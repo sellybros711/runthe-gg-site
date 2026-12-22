@@ -116,12 +116,17 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 #stick{position:fixed;left:0;top:0;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.12),rgba(255,255,255,.28));border:2px solid rgba(255,255,255,.7);z-index:4;display:none;pointer-events:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 #stick div{position:absolute;left:31px;top:31px;width:50px;height:50px;border-radius:50%;background:var(--cream);border:2.5px solid var(--deep);box-shadow:0 3px 0 var(--deep)}
 .float{position:fixed;z-index:4;pointer-events:none;font:22px var(--display);color:#fff;text-shadow:0 2px 0 var(--deep),0 0 10px rgba(13,36,21,.35);opacity:0;transform:translate(-50%,-50%)}
-.float.go{animation:rise .95s cubic-bezier(.2,.8,.3,1)}
+.float.go{animation:rise 1.25s cubic-bezier(.2,.8,.3,1)}
 .float.neg{color:#ffd8cf}
 .float.cash{font:900 16px var(--text);color:#3a2600;text-shadow:none;background:var(--gold);border:2.5px solid var(--deep);border-radius:12px;padding:3px 10px 3px 26px;box-shadow:0 3px 0 var(--deep)}
 .float.cash::before{content:"";position:absolute;left:7px;top:50%;width:13px;height:13px;margin-top:-7px;border-radius:50%;background:#ffe680;border:2px solid var(--deep)}
 .float.cash.neg{background:var(--cream);color:var(--bad)}
-.float.star{font:20px var(--display);color:#fff;margin-top:-30px}
+.float.cash.big{font-size:21px;padding:4px 14px 4px 32px;border-width:3px}
+.float.cash.big::before{width:16px;height:16px;margin-top:-9px}
+.float.word{font:900 15px var(--text);color:var(--deep);text-shadow:none;white-space:nowrap;background:var(--cream);border:2.5px solid var(--deep);border-radius:12px;padding:3px 10px;box-shadow:0 3px 0 var(--deep)}
+.float.word.neg{color:var(--bad)}
+.float.word.ok{background:#dff5cf}
+.float.star{font:900 15px var(--text);color:var(--cream);text-shadow:none;white-space:nowrap;background:var(--deep);border:2.5px solid var(--deep2);border-radius:12px;padding:3px 10px;margin-top:-52px}
 .float.star.good{color:#ffd84a}
 .float.star.neg{color:#ffb3a3}
 /* what flies: coins to and from the cash, a star to the rating, sparks off the goal bar (main.js, FEEDBACK) */
@@ -136,14 +141,40 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 #resStars i.on{background:#ffc21a}
 #resStars i.half{background:linear-gradient(90deg,#ffc21a 50%,rgba(23,61,37,.16) 50%)}
 @keyframes starIn{from{transform:scale(0) rotate(-40deg);opacity:0}}
-#resGoal .tag{animation:stamp .4s cubic-bezier(.3,1.7,.5,1) .1s both}
+#resGoal .tag{display:inline-block;animation:stamp .4s cubic-bezier(.3,1.7,.5,1) .1s both}
+#resRec p{animation:recIn .5s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes recIn{from{transform:scale(.6) rotate(-3deg);opacity:0}}
 @keyframes stamp{from{transform:scale(1.8) rotate(-8deg);opacity:0}}
-@keyframes rise{0%{opacity:0;margin-top:6px;scale:.7}15%{opacity:1;scale:1.1}30%{scale:1}100%{opacity:0;margin-top:-60px}}
+@keyframes rise{0%{opacity:0;translate:0 8px;scale:.6}14%{opacity:1;translate:0 -14px;scale:1.14}26%{scale:1}70%{opacity:1}100%{opacity:0;translate:0 -54px}}
+/* confetti in a sheet's own colours, over the day's card when the day is won */
+.fly.conf{z-index:12;width:9px;height:12px;margin:-6px 0 0 -4px;border-radius:2px;background:var(--flag)}
+.fly.p1{background:var(--gold)}.fly.p2{background:#7ed957}.fly.p3{background:#4aa8ff}.fly.p4{background:#ff6fa3}
+/* a word over somebody's head (main.js, WORDS OVER HEADS) */
+.say{position:fixed;left:0;top:0;z-index:3;pointer-events:none;opacity:0;white-space:nowrap;font:900 14px var(--text);color:var(--deep);background:#fff;border:2.5px solid var(--deep2);border-radius:13px;padding:3px 10px;box-shadow:0 3px 0 rgba(13,36,21,.55);translate:-50% calc(-100% - 30px);transform-origin:50% 130%}
+.say::after{content:"";position:absolute;left:50%;bottom:-7px;width:9px;height:9px;margin-left:-5px;background:inherit;border-right:2.5px solid var(--deep2);border-bottom:2.5px solid var(--deep2);transform:rotate(45deg)}
+.say.on{opacity:1;animation:sayIn .34s cubic-bezier(.3,1.6,.5,1)}
+.say.gold{background:var(--gold);color:#3a2600;font-size:16px}
+.say.me{background:var(--flag);color:#fff}
+.say.bad{background:#ffe3dc;color:var(--bad)}
+@keyframes sayIn{from{opacity:0;transform:scale(.4)}}
+/* the morning's title: the day, and what it has to earn */
+#dawn{position:fixed;left:0;right:0;top:27%;z-index:6;pointer-events:none;text-align:center;opacity:0;visibility:hidden}
+#dawn.on{animation:dawnShow 2.1s ease both}
+#dawnNo{display:block;font:62px/1 var(--display);color:var(--cream);text-shadow:0 4px 0 var(--deep),0 0 26px rgba(13,36,21,.5);-webkit-text-stroke:3px var(--deep);paint-order:stroke fill}
+#dawnGoal{display:inline-block;margin-top:8px;font:900 17px var(--text);color:#3a2600;background:var(--gold);border:2.5px solid var(--deep);border-radius:13px;padding:4px 14px;box-shadow:0 3px 0 var(--deep)}
+#dawn.on #dawnNo{animation:dawnUp .6s cubic-bezier(.2,1.3,.4,1) both}
+#dawn.on #dawnGoal{animation:dawnUp .5s cubic-bezier(.2,1.3,.4,1) .22s both}
+#dawn svg{display:block;width:74px;height:40px;margin:0 auto -4px;overflow:visible}
+#dawn.on svg{animation:dawnUp .9s cubic-bezier(.2,1,.4,1) both}
+@keyframes dawnShow{0%{opacity:0;visibility:visible}8%{opacity:1}80%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes dawnUp{from{transform:translateY(26px) scale(.8);opacity:0}}
 
 /* the banner: news in the middle of the screen, with a tick */
 #banner{position:fixed;left:50%;top:36%;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;z-index:6;pointer-events:none;background:var(--cream);color:var(--deep);border:3px solid var(--deep);border-radius:18px;padding:12px 22px 12px 14px;font:22px/1.15 var(--display);box-shadow:0 5px 0 var(--deep),var(--soft);opacity:0;transform:translate(-50%,-50%) scale(.85);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.35);display:flex;align-items:center;gap:12px;max-width:86vw}
 #banner::before{content:"";flex:none;width:34px;height:34px;border-radius:50%;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat;border:2.5px solid var(--deep);box-shadow:0 2px 0 var(--deep)}
 #banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#banner.low{top:auto;bottom:calc(var(--sb) + 96px);transform:translate(-50%,0) scale(.85)}   /* while you watch something being built, the news keeps off it */
+#banner.low.on{transform:translate(-50%,0) scale(1)}
 
 /* CARDS: a modal on a wide screen, a sheet from the bottom on a phone */
 .veil{position:fixed;inset:0;z-index:10;background:rgba(13,36,21,.45);display:none;align-items:center;justify-content:center;padding:16px;touch-action:auto;transition:background .3s}
@@ -585,7 +616,7 @@ body.map .mood{display:none !important}
 #fail{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--fair);color:#fff;font:22px var(--display)}
 @media (max-width:520px){#sheetLabel{display:none}}
 @media (min-width:900px){#top{max-width:560px;margin:0 auto}#sheet{justify-content:center}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.float.go{opacity:1}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -659,6 +690,7 @@ body.map .mood{display:none !important}
 <div id="arrow"><svg viewBox="0 0 40 40"><path d="M20 3 L35 30 L20 23 L5 30 Z" fill="#ff6a13" stroke="#173d25" stroke-width="3.5" stroke-linejoin="round"/></svg></div>
 <div id="stick"><div></div></div>
 <div id="banner"></div>
+<div id="dawn" aria-hidden="true"><svg viewBox="0 0 74 40"><path d="M11 38a26 26 0 0 1 52 0z" fill="#ffc21a" stroke="#0d2415" stroke-width="3"/><path d="M37 8V0M15 17l-6-6M59 17l6-6M6 32H0M68 32h6" stroke="#ffc21a" stroke-width="4" stroke-linecap="round"/></svg><b id="dawnNo"></b><span id="dawnGoal"></span></div>
 
 <div id="payTag" aria-hidden="true"></div>
 <div id="results" class="veil" role="dialog" aria-modal="true" aria-labelledby="resTitle">
@@ -820,6 +852,6 @@ body.map .mood{display:none !important}
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=121"></script>
+<script type="module" src="main.js?v=122"></script>
 </body>
 </html>

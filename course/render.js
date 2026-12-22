@@ -237,39 +237,159 @@ export function createRenderer(canvas, map, cfg) {
   const natMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   let natural = null, greenMesh = null, waterMesh = null, turf = null, pendingDetail = null, landReady = false;
   const seen = new Set(), anims = [], standing = new Set(), padBorn = {}; let builtOnce = false, padsSeen = false;
+  /* BITS (the feel pass, 2026-12-22). Everything small that moves and is not a person: dust, sparkles, confetti, clippings,
+     smoke, sprinkler drops, birds, butterflies, ducks. All of it is ONE instanced draw call, drawn sharp after the pixel
+     picture on the picture's own grid, against its depth, so a puff in front of a painted building is in front of it. (They
+     were sprites, a draw call each, under the painted buildings, so an upgrade showed no dust at all.) A fixed pool and
+     fixed arrays: nothing is made while it runs. A player who asked for less motion gets none of it. The picture only. */
+  const CALM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const BITS = 340, BITW = 19, CRIT = 100, bitD = new Float32Array(BITS * BITW), bitPos = new Float32Array((BITS + CRIT) * 3), bitA = new Float32Array((BITS + CRIT) * 4), bitC = new Float32Array((BITS + CRIT) * 3);
+  const CELL = { puff: 0, star: 1, bit: 2, birdUp: 3, birdDn: 4, flyOpen: 5, flyShut: 6, duckR: 7, duckL: 8, drop: 9, ring: 10, blade: 11, glow: 12, shade: 13, flag: 14 };
+  /* the sheet: one row of 16 by 16 cells, painted here a pixel at a time. White takes the bit's own colour. */
+  const bitTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 16; const g = c.getContext('2d');
+    const INK = { W: '#ffffff', w: '#e2e2e2', g: '#bcbcbc', k: '#3a3f47', o: '#f0932b', n: '#7a5a3a', N: '#a67c52', G: '#2f7d4f', y: '#ffe680' };
+    const art = (cell, rows) => { const h = rows.length, w = rows[0].length, x0 = cell * 16 + ((16 - w) >> 1), y0 = (16 - h) >> 1; rows.forEach((r, y) => { for (let x = 0; x < w; x++) if (INK[r[x]]) { g.fillStyle = INK[r[x]]; g.fillRect(x0 + x, y0 + y, 1, 1); } }); };
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {   // a puff: three lobes, lit from the upper left
+      const d = Math.min(Math.hypot(x - 6.5, y - 8.5) / 5.6, Math.hypot(x - 10, y - 9) / 5, Math.hypot(x - 8, y - 5.5) / 4.8); if (d > 1) continue;
+      g.fillStyle = x + y > 19 ? '#c9c9c9' : x + y > 14 ? '#e9e9e9' : '#ffffff'; g.fillRect(x, y, 1, 1); }
+    art(CELL.star, ['....W....', '....W....', '....W....', '...WWW...', 'WWWWWWWWW', '...WWW...', '....W....', '....W....', '....W....']);
+    art(CELL.bit, ['WWWW', 'WWWW', 'WWWw', 'WWww']);
+    art(CELL.birdUp, ['.W...........W.', '.WW.........WW.', '..WWW.....WWW..', '...wWWW.WWWw...', '.....wWkWw.....', '.......W.......', '.......o.......']);
+    art(CELL.birdDn, ['.......k.......', '.....WWWWW.....', '..WWWWwWwWWWW..', '.WWWw..W..wWWW.', 'WWw....W....wWW', 'w.............w']);
+    art(CELL.flyOpen, ['WW...WW', 'WwW.WwW', '.WWkWW.', '..WkW..', '.WwkwW.', '.WW.WW.']);
+    art(CELL.flyShut, ['..WW..', '.WwW..', '.WWk..', '..Wk..', '..wk..', '..W...']);
+    art(CELL.duckR, ['.........GGG..', '........GGGGG.', '........GGkGoo', '.........GGG..', 'n........WWW..', 'nnNNNNNNNNNN..', '.nNwwwwNNNNN..', '..nNNwwNNNN...', '...nnnnnnn....']);
+    art(CELL.duckL, ['..GGG.........', '.GGGGG........', 'ooGkGG........', '..GGG.........', '..WWW........n', '..NNNNNNNNNNnn', '..NNNNNwwwwNn.', '...NNNNwwNNn..', '....nnnnnnn...']);
+    art(CELL.drop, ['.W', 'WW', 'Ww']);
+    art(CELL.ring, ['....WWWWWWWW....', '..WW........WW..', 'WW............WW', 'W..............W', 'WW............WW', '..WW........WW..', '....WWWWWWWW....']);
+    art(CELL.blade, ['..W', '.WW', 'WW.', 'W..']);
+    art(CELL.glow, ['.WW.', 'WWWW', 'WWWW', '.WW.']);
+    /* the pin's flag in three frames: a pennant with a roll in the cloth */
+    art(CELL.flag, ['gWWW...........', 'gWWWWWw........', 'gWWWWwwWWW.....', 'gWWWWwWWWWWWw..', 'gWWWWwWWWWwwWWW', 'gWWWwwWWWww....', 'gWWWwWWw.......', 'gWWww..........', 'gw.............']);
+    art(CELL.flag + 1, ['gWW............', 'gWWWWW.........', 'gWWwwWWWW......', 'gWWwWWWWWwW....', 'gWwwWWWWwwWWWW.', 'gWwWWWWWwWWWW..', 'gWWWWWwwW......', 'gWWWw..........', 'gW.............']);
+    art(CELL.flag + 2, ['gWWWWw.........', 'gWWWwwWWW......', 'gWWWwWWWWWw....', 'gWWwwWWWWwWWWW.', 'gWWwWWWWWwWWWWW', 'gWwwWWWWwwW....', 'gWWWWWWw.......', 'gWWWW..........', 'gW.............']);
+    art(CELL.shade, ['..WWWWW..', 'WWWWWWWWW', '..WWWWW..']);
+    const t = new THREE.CanvasTexture(c); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false; t.colorSpace = THREE.NoColorSpace; return t; })();
+  const bitRes = new THREE.Vector2(390, 844), bitSc = { value: 1 }, bits = (() => {
+    const geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0); geo.index = q.index; geo.setAttribute('position', q.attributes.position); geo.instanceCount = 0;
+    for (const [n, a, k] of [['iPos', bitPos, 3], ['iA', bitA, 4], ['iC', bitC, 3]]) { const at = new THREE.InstancedBufferAttribute(a, k); at.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, at); }
+    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: bitTex }, res: { value: bitRes }, sc: bitSc }, transparent: true, depthWrite: false,
+      vertexShader: `attribute vec3 iPos, iC; attribute vec4 iA; uniform vec2 res; uniform float sc; varying vec2 vUv; varying vec4 vC;
+        void main(){ vec4 c = projectionMatrix * viewMatrix * vec4(iPos, 1.); vec2 at = floor((c.xy * .5 + .5) * res + .5); float h = max(1., floor(8. * iA.y * sc + .5));
+          gl_Position = vec4((at + (position.xy * 2. - 1.) * h) / res * 2. - 1., c.z - iA.w * .00067, 1.); vUv = vec2((iA.x + position.x) / 32., 1. - position.y); vC = vec4(iC, iA.z); }`,
+      fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying vec4 vC; void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard; gl_FragColor = vec4(t.rgb * vC.rgb, vC.a); }` });
+    const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 7; m.userData.flat = true; m.layers.set(1); scene.add(m); return m; })();
+  let bitAt = 0, nBit = 0;
+  /* one bit: cell, place (sim x, y and a height above the sea), speed, fall, how fast it slows, size from and to (1 is 16 art
+     pixels), life, strength, how far it is pulled toward the eye, colour, a wait before it starts, and 1 if it shines */
+  function spawn(cell, x, y, h, vx, vy, vh, fall, drag, s0, s1, life, al, bias, hex, wait, shine) {
+    if (CALM) return;
+    const o = (bitAt++ % BITS) * BITW, d = bitD; d[o] = x; d[o + 1] = y; d[o + 2] = h; d[o + 3] = vx; d[o + 4] = vy; d[o + 5] = vh; d[o + 6] = fall; d[o + 7] = drag; d[o + 8] = s0; d[o + 9] = s1; d[o + 10] = life; d[o + 11] = -(wait || 0);
+    d[o + 12] = al; d[o + 13] = bias; d[o + 14] = (hex >> 16 & 255) / 255; d[o + 15] = (hex >> 8 & 255) / 255; d[o + 16] = (hex & 255) / 255; d[o + 17] = shine ? 1 : 0; d[o + 18] = cell;
+  }
+  function lay(cell, x, y, h, s, al, bias, r, g, b, shine) {
+    if (nBit >= BITS + CRIT) return;
+    const i = nBit++; bitPos[i * 3] = x; bitPos[i * 3 + 1] = h; bitPos[i * 3 + 2] = -y; bitA[i * 4] = cell; bitA[i * 4 + 1] = s; bitA[i * 4 + 2] = al; bitA[i * 4 + 3] = bias;
+    const lo = cell === 0 ? 0.62 : 0.3;   /* what glows a little in the half light: dust and smoke more than feathers */
+    bitC[i * 3] = shine ? r : r * Math.min(1, lo + (1 - lo) * wsLight.x); bitC[i * 3 + 1] = shine ? g : g * Math.min(1, lo + (1 - lo) * wsLight.y); bitC[i * 3 + 2] = shine ? b : b * Math.min(1, lo + (1 - lo) * wsLight.z);
+  }
+  function bitStep(dt) {
+    const d = bitD;
+    for (let k = 0; k < BITS; k++) { const o = k * BITW; if (d[o + 10] <= 0) continue;
+      const a = d[o + 11] += dt; if (a < 0) continue; const t = a / d[o + 10]; if (t >= 1) { d[o + 10] = 0; continue; }
+      const f = Math.max(0, 1 - d[o + 7] * dt); d[o + 3] *= f; d[o + 4] *= f; d[o + 5] = d[o + 5] * f - d[o + 6] * dt; d[o] += d[o + 3] * dt; d[o + 1] += d[o + 4] * dt; d[o + 2] += d[o + 5] * dt;
+      lay(d[o + 18], d[o], d[o + 1], d[o + 2], d[o + 8] + (d[o + 9] - d[o + 8]) * t, d[o + 12] * Math.min(1, t * 10) * (1 - t * t), d[o + 13], d[o + 14], d[o + 15], d[o + 16], d[o + 17] > 0); }
+  }
   /* CONSTRUCTION DUST (the owner, 2026-11-30: "more of like construction clouds", not confetti): soft sandy puffs that
-     billow out and up from where something is built or cleared, then thin away. A pool of sprites, reused. */
-  const dustTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(30, 28, 2, 32, 32, 31);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const puffs = [];
-  for (let i = 0; i < 48; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xe2d6bc, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; m.renderOrder = 5; scene.add(m); puffs.push({ m, t0: -1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, life: 1 }); }
-  let puffNext = 0;
+     billow out and up from where something is built or cleared, then thin away. */
   function dust(x, y, r) {
-    const h = hAt(x, y);
-    for (let k = 0; k < 16; k++) {
-      const p = puffs[puffNext++ % puffs.length], a = k / 16 * 6.283 + Math.random() * 0.5, d = r * (0.25 + 0.55 * Math.random()), sp = r * (0.5 + 0.6 * Math.random());
-      p.x = x + Math.cos(a) * d; p.y = h + 0.2 + Math.random() * 0.4; p.z = -(y + Math.sin(a) * d);
-      p.vx = Math.cos(a) * sp; p.vz = -Math.sin(a) * sp; p.vy = 0.7 + Math.random() * 0.9; p.s = r * (1.0 + Math.random() * 0.7); p.life = 1.5 + Math.random() * 0.6; p.t0 = -1;
-      p.m.material.color.setHex(k % 3 ? 0xe2d6bc : 0xcfc2a6); p.m.visible = true; p.m.material.opacity = 0;
-    }
+    const h = hAt(x, y), n = Math.min(26, 12 + Math.round(r * 2));
+    for (let k = 0; k < n; k++) { const a = k / n * 6.283 + Math.random() * 0.5, d = r * (0.55 + 0.4 * Math.random()), sp = 1.2 + r * (0.25 + 0.35 * Math.random());
+      spawn(CELL.puff, x + Math.cos(a) * d, y + Math.sin(a) * d, h + 0.2 + Math.random() * 0.5, Math.cos(a) * sp, Math.sin(a) * sp, 0.8 + Math.random() * 1.2, 0, 1.8, 0.7 + Math.random() * 0.6, 2 + Math.random() * 1.4, 0.8 + Math.random() * 0.6, 0.78, 3, k % 3 ? 0xf4ecd8 : 0xe3d7bb, Math.random() * 0.06); }
   }
   /* SPARKLES (the owner, 2026-12-09: "the old piece bursts into sparkles"): small gold stars that fly out and up from
-     a thing being built, and again as it lands. A pool of sprites, like the dust. */
-  const sparkTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-    g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, r = i % 2 ? 7 : 30; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.fill();
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const sparks = [];
-  for (let i = 0; i < 36; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xffd84a, transparent: true, depthWrite: false, depthTest: false, opacity: 0, toneMapped: false })); m.visible = false; m.renderOrder = 6; scene.add(m); sparks.push({ m, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, life: 1, t0: -1 }); }
-  let sparkNext = 0;
+     a thing being built, and again as it lands. */
   function sparkle(x, y, r, up) {
-    const h = hAt(x, y) + (up || 0);
-    for (let k = 0; k < 12; k++) {
-      const p = sparks[sparkNext++ % sparks.length], a = k / 12 * 6.283 + Math.random() * 0.5, sp = r * (1.1 + Math.random() * 1.2);
-      p.x = x + Math.cos(a) * r * 0.3; p.y = h + 0.5 + Math.random() * 0.8; p.z = -(y + Math.sin(a) * r * 0.3);
-      p.vx = Math.cos(a) * sp; p.vz = -Math.sin(a) * sp; p.vy = 2.2 + Math.random() * 2.4; p.s = 0.38 + Math.random() * 0.4; p.life = 0.6 + Math.random() * 0.45; p.t0 = -1;
-      p.m.material.color.setHex(k % 3 === 0 ? 0xffffff : k % 3 === 1 ? 0xffd84a : 0xff9a3c); p.m.material.rotation = Math.random() * 3; p.m.visible = true; p.m.material.opacity = 0;
-    }
+    const h = hAt(x, y) + (up || 0), n = Math.min(22, 10 + Math.round(r));
+    for (let k = 0; k < n; k++) { const a = k / n * 6.283 + Math.random() * 0.5, sp = 1.4 + r * (0.5 + Math.random() * 0.6);
+      spawn(CELL.star, x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4, h + 0.5 + Math.random() * 0.8, Math.cos(a) * sp, Math.sin(a) * sp, 3 + Math.random() * 3.4, 5.5, 0.7, 1.2 + Math.random() * 0.9, 0.4, 0.75 + Math.random() * 0.5, 1, 30, k % 3 === 0 ? 0xffffff : k % 3 === 1 ? 0xffd84a : 0xffae3c, Math.random() * 0.08, 1); }
+  }
+  /* CONFETTI: for a thing worth a cheer (a place opens, an ace, a goal met) */
+  const PARTY = [0xff7a1a, 0xffd84a, 0x7ed957, 0x4aa8ff, 0xff6fa3, 0xffffff];
+  function party(x, y, n, up) {
+    const h = hAt(x, y) + (up === undefined ? 1.5 : up);
+    for (let k = 0; k < n; k++) { const a = Math.random() * 6.283, sp = 1.5 + Math.random() * 3.6; spawn(CELL.bit, x, y, h, Math.cos(a) * sp, Math.sin(a) * sp, 6 + Math.random() * 5, 9, 1.1, 1.4 + Math.random() * 0.7, 1, 1.3 + Math.random() * 0.7, 1, 30, PARTY[k % 6], Math.random() * 0.1, 1); }
+  }
+  /* A WORK RING PAYS OFF: a quick ring of stars off the ground */
+  function twinkle(x, y, r, n) { const h = hAt(x, y); for (let k = 0; k < n; k++) { const a = k / n * 6.283; spawn(CELL.star, x + Math.cos(a) * r, y + Math.sin(a) * r, h + 0.15, Math.cos(a) * 0.7, Math.sin(a) * 0.7, 1.6 + Math.random(), 1.5, 0.6, 1.35, 0.4, 0.55 + Math.random() * 0.3, 1, 10, k % 2 ? 0xffffff : 0xffe680, k / n * 0.12, 1); } }
+  const GRASS = [0x9be56f, 0x6cc24a, 0x4f9e3a, 0xc4f08a];
+  function clip(x, y, n, vx, vy) { const h = hAt(x, y); for (let k = 0; k < n; k++) { const a = Math.random() * 6.283, sp = 0.6 + Math.random() * 1.6; spawn(Math.random() < 0.6 ? CELL.blade : CELL.bit, x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.5, h + 0.35, vx + Math.cos(a) * sp, vy + Math.sin(a) * sp, 2.2 + Math.random() * 2.2, 8, 0.5, 1.5 + Math.random() * 0.8, 1.1, 0.5 + Math.random() * 0.3, 1, 4, GRASS[(Math.random() * 4) | 0]); } }
+  /* what the renderer sees happen that the page wants to hear or feel (main.js onSeen): a club on a ball, a putt that drops, a
+     hammer on a scaffold, a building landing */
+  let tell = () => {};
+  const SEE = { x: 0, y: 0 };
+  function inView(x, y, pad) { const dx = x - target.x, dy = y + target.z; return Math.abs(dx * RTX + dy * RTY) < cam.right + pad && Math.abs((dx * UPX + dy * UPY) * Math.sin(ELEV)) < cam.top + pad; }
+  /* a shot seen: grass at the strike, a white streak behind the ball, a puff where it comes down. SHOT holds the last stage
+     told for each golfer, so each is told once and a day picked up half way replays none. */
+  const SHOT = new Int16Array(256).fill(-1);
+  function shotSeen(key, j, tt, HIT, q, ax, ay, bx, by, sl) {
+    const at = j * 4 + (tt < HIT ? 0 : q < 1 ? 1 : 2), was = SHOT[key]; SHOT[key] = at;
+    if (at % 4 === 1 && inView(ax, ay, 14)) { const h = Math.sin(q * Math.PI) * Math.min(7, sl * 0.3) + 0.14, x = ax + (bx - ax) * q, y = ay + (by - ay) * q; spawn(CELL.bit, x, y, hAt(x, y) + h, 0, 0, 0, 0, 0, 0.7, 0.25, 0.3, 0.75, 2, 0xffffff); }
+    if (at === was || was !== at - 1) return;
+    if (at % 4 === 1 && inView(ax, ay, 1)) { clip(ax, ay, 5, (bx - ax) / sl * 1.6, (by - ay) / sl * 1.6); tell('hit', ax, ay, sl); }
+    if (at % 4 === 2 && inView(bx, by, 1)) for (let k = 0; k < 4; k++) spawn(CELL.puff, bx, by, hAt(bx, by) + 0.1, (Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 1.6, 0.7, 0, 2, 0.2, 0.5, 0.45, 0.7, 2, 0xe6efc8);
+  }
+  function puttSeen(key, turn, x, y) { const at = turn >= 1 ? -8 : turn > 0 ? -9 : -7, was = SHOT[key]; SHOT[key] = at; if (at === -8 && was === -9 && inView(x, y, 0)) { twinkle(x, y, 0.4, 5); tell('plop', x, y, 0); } }
+
+  /* THE COURSE IS ALIVE. Smoke from the clubhouse chimney, birds going over, butterflies by day and fireflies after dark,
+     ducks on the pond, sprinklers at dawn, clippings off the mower, dust behind the cart. None of it is the sim's: it
+     reads the state and never writes it. Only what the camera can see is made. */
+  const DUE = { site: 0, smoke: 0, clip: 0, dust: 0, spray: 0, bird: 6 }, FLOCK = { t: -1, n: 0, x: 0, y: 0, dir: 1, up: 0 }, MOWN = {}; let plotWas = 0, cutT = 0;
+  function alive(S, time, dt, px, py, mx, my, moving) {
+    if (CALM || !landReady) return;
+    const p = S.player, h = hourOf(S), day = h >= 6 && h < 18.4, wind = 0.55;
+    /* smoke */
+    const ch = map.clubhouse;
+    if ((DUE.smoke -= dt) <= 0) { DUE.smoke = 0.42; const cx = ch.x - 4.4, cy = ch.y + 1.6; if (inView(cx, cy, 5)) spawn(CELL.puff, cx, cy, hAt(ch.x, ch.y) + ch.h + 3.9 + ((L0 && L0['clubhouse:lv'] || 1) >= 8 ? 2.4 : 0), RTX * wind, RTY * wind, 1.1 + Math.random() * 0.3, 0, 0.12, 0.45, 1.75, 3.6, 0.6, 6, 0xf6f3ec); }
+    /* the mower: clippings while a green, the putting green or a plot is being cut */
+    let cut = false;
+    for (const ord of S.open) { if (S.mow[ord] > (MOWN[ord] || 0)) cut = true; MOWN[ord] = S.mow[ord]; }
+    if (S.pgMow > (MOWN.pg || 0)) cut = true; MOWN.pg = S.pgMow;
+    const left = S.plot ? S.plot.left : 0; if (left < plotWas && p.mode === 'mower') { clip(mx, my, 14, 0, 0); tell('snip', mx, my, 0); } plotWas = left;
+    if (cut) cutT = 0.25; cutT -= dt;
+    if (cutT > 0 && p.mode === 'mower' && (DUE.clip -= dt) <= 0) { DUE.clip = 0.05; clip(mx, my, 3, 0, 0); }
+    if (moving && (DUE.dust -= dt) <= 0) { const ride = p.mode !== 'walk'; DUE.dust = ride ? 0.09 : 0.24; spawn(CELL.puff, px - p.vx * 0.09, py - p.vy * 0.09, hAt(px, py) + 0.12, -p.vx * 0.06, -p.vy * 0.06, 0.5, 0, 1.5, ride ? 0.45 : 0.25, ride ? 1.2 : 0.55, ride ? 0.6 : 0.4, ride ? 0.5 : 0.4, 0, 0xe9e0c6); }
+    /* sprinklers turn on the fairways before the gates open */
+    if (S.phase === 'dawn' && (DUE.spray -= dt) <= 0) { DUE.spray = 0.03; let k = 0;
+      for (const ord of S.open) { const ho = ctxOf.route.holes[ord], x = ho.tee.x + (ho.green.x - ho.tee.x) * 0.62, y = ho.tee.y + (ho.green.y - ho.tee.y) * 0.62; if (k > 1 || !inView(x, y, 4)) continue; k++;
+        for (let q = 0; q < 3; q++) { const a = time * 1.5 + ord + q * 2.0944, sp = 3 + Math.random() * 2.2; spawn(CELL.drop, x, y, hAt(x, y) + 0.5, Math.cos(a) * sp, Math.sin(a) * sp, 4 + Math.random(), 7.5, 0.1, 1, 0.8, 1.15, 0.9, 4, 0xe4f6ff, 0, 1); } } }
+    /* birds: a few go over, now and then, with their shadows on the grass */
+    if (day && FLOCK.t < 0 && (DUE.bird -= dt) <= 0) { FLOCK.t = 0; FLOCK.n = 3 + ((Math.random() * 3) | 0); FLOCK.dir = Math.random() < 0.5 ? 1 : -1; FLOCK.x = target.x; FLOCK.y = -target.z; FLOCK.up = (Math.random() - 0.3) * cam.top * 0.8; FLOCK.reach = cam.right + 6; DUE.bird = 14 + Math.random() * 14; }
+    if (FLOCK.t >= 0) { FLOCK.t += dt; const along = -FLOCK.reach + FLOCK.t * 5.2; if (along > FLOCK.reach + 6) FLOCK.t = -1;
+      else for (let k = 0; k < FLOCK.n; k++) { const row = (k + 1) >> 1, side = k & 1 ? 1 : -1, a = (along - row * 1.5) * FLOCK.dir, u = FLOCK.up + side * row * 1.15 + along * 0.16 + Math.sin(time * 0.9 + k) * 0.25, x = FLOCK.x + RTX * a + UPX * u, y = FLOCK.y + RTY * a + UPY * u, g = hAt(x, y);
+        lay(CELL.shade, x, y, g + 0.1, 1.4, 0.2, 0, 0, 0.1, 0.05, true); lay(Math.sin(time * 9 + k * 1.3) > (k % 2 ? 0.1 : -0.2) ? CELL.birdUp : CELL.birdDn, x, y, g + 8.5, 1, 1, 0, 1, 1, 1, false); } }
+    /* butterflies, and fireflies once the light goes: a home here and there on the land, never stored */
+    if (zoom < 18) { const G = 7.5, gx = Math.round(target.x / G), gy = Math.round(-target.z / G);
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const q = hash((gx + i) * 57 + (gy + j) * 131 + 9), n = day ? (q < 0.3 ? 1 : 0) : q < 0.75 ? 2 : 0;
+        for (let k = 0; k < n; k++) { const w = q * 40 + k * 9, x = (gx + i) * G + Math.sin(time * 0.43 + w) * 2.4 + Math.sin(time * 1.9 + w) * 0.35, y = (gy + j) * G + Math.cos(time * 0.37 + w * 1.7) * 2.4, g = hAt(x, y) + 1 + Math.sin(time * 1.3 + w) * 0.4;
+          if (day) { const c = (w * 7 | 0) % 3; lay(Math.sin(time * 15 + w) > 0 ? CELL.flyOpen : CELL.flyShut, x, y, g, 1, 1, 0, 1, c === 0 ? 0.85 : c === 1 ? 0.55 : 1, c === 0 ? 0.3 : c === 1 ? 0.25 : 1, false); }
+          else { const f = Math.max(0, Math.sin(time * 1.6 + w * 3)); if (f > 0.05) { lay(CELL.glow, x, y, g, 2, f * 0.22, 2, 0.95, 1, 0.45, true); lay(CELL.glow, x, y, g, 0.5, f, 2, 1, 1, 0.6, true); } } } } }
+    /* two ducks go round the pond */
+    const po = map.pond === undefined ? { x: 22.5, y: 49.5, r: 5.5 } : map.pond;
+    if (po && inView(po.x, po.y, po.r)) for (let k = 0; k < 2; k++) { const a = time * (k ? -0.13 : 0.16) + k * 2.4, r = po.r * (k ? 0.36 : 0.52), x = po.x + Math.cos(a) * r, y = po.y + Math.sin(a) * r, vx = -Math.sin(a) * (k ? -1 : 1), vy = Math.cos(a) * (k ? -1 : 1), g = hAt(po.x, po.y) + 0.2, w = (time * 0.7 + k * 0.5) % 1;
+      lay(CELL.ring, x, y, g, 1 + w * 1.2, 0.4 * (1 - w), 1, 0.8, 0.95, 1, false); lay(vx * RTX + vy * RTY > 0 ? CELL.duckR : CELL.duckL, x, y, g + 0.2, 1, 1, 3, 1, 1, 1, false); }
+  }
+  let ctxOf = null;
+  /* THE PINS FLY THEIR FLAGS, three frames of cloth on the breeze (still, for a player who asked for less motion) */
+  const PINS = [];
+  function pins(time) { for (let i = 0; i < PINS.length; i += 3) { const x = PINS[i], y = PINS[i + 1], c = PINS[i + 2]; if (!inView(x, y, 3)) continue; const o = 0.32; lay(CELL.flag + (CALM ? 0 : Math.floor(time * 5 + x) % 3), x + RTX * o, y + RTY * o, hAt(x, y) + 2.68, 1, 1, 1, (c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255, false); } }
+  /* once a frame: move the pool, set the living things down, and hand the one draw call its count */
+  function bitsDraw(S, ctx, time, dt, snap, px, py, mx, my, moving) {
+    nBit = 0; ctxOf = ctx;
+    pins(time); if (!snap) { bitStep(dt); alive(S, time, dt, px, py, mx, my, moving); }
+    if (pxTarget) bitRes.set(pxTarget.width, pxTarget.height); else bitRes.set(viewW, viewH); bitSc.value = pxTarget ? pplScale.value : 1;
+    const g = bits.geometry; g.instanceCount = nBit; bits.visible = nBit > 0;
+    if (nBit) for (const n of ['iPos', 'iA', 'iC']) { const at = g.attributes[n]; at.clearUpdateRanges(); at.addUpdateRange(0, nBit * at.itemSize); at.needsUpdate = true; }
   }
   const greenAt = {}, greenMat = PIXEL ? land.clubTurf(new THREE.MeshLambertMaterial({ vertexColors: true })) : null; let greenF = null;
   /* THE MOWING MARK (the owner, 2026-11-30: "take the exact shape of the green"): an orange edge round each green, in
@@ -445,6 +565,9 @@ export function createRenderer(canvas, map, cfg) {
   }
   /* the staff uniform over whoever wears it, and the player's own clothes (S.wardrobe) over the player */
   const UNIFORM = { k: 'staff', v: { shirt: cStaff, top: 'collar', topC: cTrim, hat: 'cap', hatC: cStaffCap, pants: PANTS[0], shorts: false, skirt: false, glove: false, towel: false, band: false, shoe: SHOES[2] } };
+  /* people with nothing in their hands who are not staff (the crowd), the caddies in a white bib with the club's colour across it, and the caddie master in his jacket */
+  const EMPTY = { k: 'idle', v: {} }, CADDIES = new Map();
+  function caddieWear(master) { const k = 'caddie' + (master ? 'm' : club); let u = CADDIES.get(k); if (!u) CADDIES.set(k, u = { k, v: Object.assign({}, UNIFORM.v, master ? { shirt: hue(0x24405a), topC: cTrim, hatC: hue(0x2f8a5a) } : { shirt: cTrim, top: 'stripe', topC: hue(club), hatC: hue(0x2f8a5a), pants: PANTS[5] }) }); return u; }
   const BOOTS = [0xfdfbf4, 0xb98a5a, 0x7a4a26, 0x2c2f36, 0xe9b93a].map(hue);   // sneakers, tan, brown leather, black, gold
   let gearKey = '', gearNow = null;
   function gearOf(S) {
@@ -456,7 +579,7 @@ export function createRenderer(canvas, map, cfg) {
     const pick = (slot, fb) => { const it = w && cfg.wardrobe.items.find(i => i.slot === slot && i.id === w[slot]); return it && it.color != null ? hue(it.color) : fb; };
     const vest = w && w.vest !== 'none' ? pick('vest', null) : null, hat = w ? w.hat : 'cap';
     gearKey = key;
-    gearNow = { skin: pick('skin', SKINS[1]), h: 1, w: 1, hair: 'short', hairC: HAIRS[2], beard: 'none', specs: w && w.glasses === 'shades' ? 'shades' : w && w.glasses === 'aviators' ? 'glasses' : 'none',
+    gearNow = { skin: pick('skin', SKINS[1]), h: 1, w: 1, hair: 'short', hairC: HAIRS[2], beard: 'none', specs: w && w.glasses === 'shades' ? 'shades' : w && w.glasses === 'aviators' ? 'aviators' : 'none',
       hat: hat === 'nohat' ? 'none' : hat, hatC: pick('hatColor', cHeroCap), shirt: pick('shirt', cHero), top: vest ? 'vest' : 'plain', topC: vest || cTrim, pants: pick('pants', PANTS[0]), brow: 0, mouth: 'grin', blush: false, fem: false, eyeC: EYES[0], shorts: false, shoe: BOOTS[boots], glove: true, stud: false, belly: 0.86, seed: 250, nose: 0, freckles: false, lidA: 0.22, watch: true, towel: false, band: false, skirt: false };
     gearNow.bare = true;
     shades(gearNow);
@@ -501,16 +624,18 @@ export function createRenderer(canvas, map, cfg) {
   }
   /* anim: 0 standing, 1 walking, 2 a full swing (t 0..1), 3 riding, 4 a putt (t 0..1). yaw is the heading (0 faces south, the camera). A is who they are (lookA). */
   /* THE PEOPLE ARE RUN THE TOUR'S GOLFER (the owner, 2026-12-14), drawn from picture sheets baked by tools/bake-people.mjs.
-     A sheet is one head of hair under one kind of hat: 25 frames across, 8 facings down. Its pixels of skin, hair, shirt,
-     trousers, hat, shoe and beard are not colours but codes (slot and shade), and each person has a row of the palette that
-     turns the codes into their own colours. So your wardrobe still dresses you, and no two guests need look alike.
+     A sheet is one head of hair under one kind of hat: 26 frames across, 8 facings down. Its pixels of skin, hair, shirt,
+     trousers and the rest are not colours but codes (slot and shade), and each person has a row of the palette that turns the
+     codes into their own colours. So your wardrobe still dresses you, and no two guests need look alike.
      Every sheet in use is one instanced mesh: a flat picture set down on whole art pixels, facing the eye. A sheet is
      fetched the first time someone needs it; until it lands that person is drawn the old way, so nobody is ever missing.
      Only in the pixel picture: the smooth one keeps its modelled figures. */
-  const PEOPLE_V = 1, PPL = { sheets: new Map(), rows: new Map(), n: 0, go: false };   // go: the game is being played, so the sheets may be fetched (never in the way of the start: check-browser holds what it takes to start playing under 2 MB)
-  const pplPal = new THREE.DataTexture(new Uint8Array(35 * 256 * 4), 35, 256, THREE.RGBAFormat); pplPal.minFilter = pplPal.magFilter = THREE.NearestFilter;
+  const PEOPLE_V = 2, PPL_W = 165, PPL_H = 512, PPL = { sheets: new Map(), rows: new Map(), n: 0, go: false };   // go: the game is being played, so the sheets may be fetched (never in the way of the start: check-browser holds what it takes to start playing under 2 MB)
+  const pplPal = new THREE.DataTexture(new Uint8Array(PPL_W * PPL_H * 4), PPL_W, PPL_H, THREE.RGBAFormat); pplPal.minFilter = pplPal.magFilter = THREE.NearestFilter;
   const pplLight = new THREE.Vector3(1, 1, 1), pplRes = new THREE.Vector2(1, 1), pplC = new THREE.Color(), pplQuad = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0);
-  const HAIR_SHEET = { short: 'short', long: 'long', pony: 'ponytail', bun: 'topknot', afro: 'afro', bald: 'buzz', balding: 'buzz', flat: 'buzz' }, HEAD_SHEET = { none: 'none', cap: 'cap', visor: 'visor', bucket: 'cap', flatcap: 'cap', cowboy: 'cap' };
+  const HAIR_SHEET = { short: 'short', long: 'long', pony: 'ponytail', bun: 'topknot', afro: 'afro', bald: 'buzz', balding: 'buzz', flat: 'buzz' }, HEADS = ['none', 'cap', 'visor', 'bucket', 'flatcap', 'cowboy'];
+  /* the sheet a person is drawn from. A top knot under a closed hat is the short hair's sheet. */
+  function pplId(A) { const head = HEADS.includes(A.hat) ? A.hat : 'none', hair = HAIR_SHEET[A.hair] || 'short'; return (hair === 'topknot' && head !== 'none' && head !== 'visor' ? 'short' : hair) + '_' + head; }
   /* THE WORLD'S PICTURES (the owner, 2026-12-22: the country club the golf home is drawn as "would be a great fit for that
      game"). The trees and the buildings are painted ahead of time by the Putt Putt renderer, at this camera
      (course/tools/bake-world.mjs), and set down here as pictures. Each has a second picture of its own depth, so a
@@ -547,10 +672,10 @@ export function createRenderer(canvas, map, cfg) {
     const done = () => { if (--left) return;
       const tex = ims.map(im => { const t = new THREE.Texture(im); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; });
       const geo = new THREE.InstancedBufferGeometry(); geo.index = pplQuad.index; geo.setAttribute('position', pplQuad.attributes.position); geo.instanceCount = 0;
-      const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex[0] }, zmap: { value: tex[1] }, light: { value: wsLight }, res: { value: pplRes }, sheet: { value: new THREE.Vector2(meta.w, meta.h) }, art: wsArt, pz: { value: wsPZ }, tint: { value: wsTint } },
-        vertexShader: `attribute vec3 iPos; attribute vec4 iRect; attribute vec2 iAnc; uniform vec2 res, sheet; uniform float art; varying vec2 vUv; varying float vZ;
+      const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex[0] }, zmap: { value: tex[1] }, light: { value: wsLight }, res: { value: pplRes }, sheet: { value: new THREE.Vector2(meta.w, meta.h) }, art: wsArt, uT: waterTime, pz: { value: wsPZ }, tint: { value: wsTint } },
+        vertexShader: `attribute vec3 iPos, iSq; attribute vec4 iRect; attribute vec2 iAnc; uniform vec2 res, sheet; uniform float art, uT; varying vec2 vUv; varying float vZ;
           void main(){ vec4 v = viewMatrix * vec4(iPos, 1.); vZ = v.z; vec4 c = projectionMatrix * v; vec2 at = floor((c.xy * .5 + .5) * res + .5) / res * 2. - 1.;
-            vec2 q = vec2(position.x * iRect.z, (1. - position.y) * iRect.w), off = vec2(q.x - iAnc.x, iAnc.y - q.y) * art;
+            vec2 q = vec2(position.x * iRect.z, (1. - position.y) * iRect.w), off = vec2(q.x - iAnc.x, iAnc.y - q.y) * iSq.xy; off.x += off.y * iSq.z * (sin(uT * 1.25 + iPos.x * .31 + iPos.z * .23) + .5 * sin(uT * 2.3 + iPos.x * .7)) * (.6 + .4 * sin(uT * .21 + iPos.x * .04)); off *= art;
             gl_Position = vec4(at + vec2(off.x * projectionMatrix[0][0], off.y * projectionMatrix[1][1]), 0., 1.); vUv = (iRect.xy + q) / sheet; }`,
         fragmentShader: `uniform sampler2D map, zmap; uniform vec3 light; uniform vec3 tint[3]; uniform vec2 pz; varying vec2 vUv; varying float vZ;
           void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard; vec4 zt = texture2D(zmap, vUv);
@@ -564,48 +689,72 @@ export function createRenderer(canvas, map, cfg) {
   function wsTree(w) { const list = WS.trees || (WS.trees = { b: Object.keys(WS.by).filter(m => m.startsWith('tree-b')).sort((a, b) => WS.idx.sheets[WS.by[a]].models[a].h - WS.idx.sheets[WS.by[b]].models[b].h), p: Object.keys(WS.by).filter(m => m.startsWith('tree-p')).sort((a, b) => WS.idx.sheets[WS.by[a]].models[a].h - WS.idx.sheets[WS.by[b]].models[b].h) });
     const l = list[w.kind]; if (!l || !l.length) return null; const f = (w.k - 0.8) / 0.7 * l.length + (w.i % 3 - 1) * 0.6; return l[Math.max(0, Math.min(l.length - 1, Math.round(f - 0.5)))]; }
   /* lay this build's pictures out on their sheets, and let each group's shapes go dark once all of its pictures are up */
-  function wsFill() { if (!WS.idx) return; const per = new Map(), ok = new Map();
-    for (const w of WS.want) { const m = w.m || (w.m = wsTree(w)), id = m && WS.by[m], sh = id ? wsSheet(id) : null, up = !!(sh && sh.ready);
+  function wsFill() { if (!WS.idx) return; const per = new Map(), ok = new Map(), hid = new Set();   // hid: a building still inside its scaffold
+    for (const w of WS.want) { if (!w.m) w.m = wsTree(w); if ((w.old || w.hide) && WS.by[w.m]) wsSheet(WS.by[w.m]); if (w.hide) { hid.add(w.g); continue; } const m = w.old || w.m, id = m && WS.by[m], sh = id ? wsSheet(id) : null, up = !!(sh && sh.ready);
       if (w.g) ok.set(w.g, (ok.has(w.g) ? ok.get(w.g) : true) && up); if (!up) continue; let l = per.get(sh); if (!l) per.set(sh, l = []); l.push(w); }
     for (const sh of WS.sheets.values()) { if (!sh.ready) continue; const l = per.get(sh) || [], geo = sh.mesh.geometry;
-      if (l.length > sh.cap) { sh.cap = Math.max(16, l.length + (l.length >> 2)); geo.setAttribute('iPos', new THREE.InstancedBufferAttribute(new Float32Array(sh.cap * 3), 3)); geo.setAttribute('iRect', new THREE.InstancedBufferAttribute(new Float32Array(sh.cap * 4), 4)); geo.setAttribute('iAnc', new THREE.InstancedBufferAttribute(new Float32Array(sh.cap * 2), 2)); }
+      if (l.length > sh.cap) { sh.cap = Math.max(16, l.length + (l.length >> 2)); geo.setAttribute('iPos', new THREE.InstancedBufferAttribute(new Float32Array(sh.cap * 3), 3)); geo.setAttribute('iRect', new THREE.InstancedBufferAttribute(new Float32Array(sh.cap * 4), 4)); geo.setAttribute('iAnc', new THREE.InstancedBufferAttribute(new Float32Array(sh.cap * 2), 2)); geo.setAttribute('iSq', new THREE.InstancedBufferAttribute(new Float32Array(sh.cap * 3), 3)); }
       if (sh.cap) { const P = geo.attributes.iPos, R = geo.attributes.iRect, A = geo.attributes.iAnc;
-        l.forEach((w, n) => { const q = sh.meta.models[w.m]; P.setXYZ(n, w.x, w.h, -w.y); R.setXYZW(n, q.x, q.y, q.w, q.h); A.setXY(n, q.ax, q.ay); }); P.needsUpdate = R.needsUpdate = A.needsUpdate = true; }
+        l.forEach((w, n) => { const q = sh.meta.models[w.old || w.m]; w.sh = sh; w.n = n; geo.attributes.iSq.setXYZ(n, 1, 1, CALM ? 0 : w.kind ? 0.011 : w.g === 'tree' && /^shrub/.test(w.m) ? 0.012 : 0); geo.attributes.iSq.needsUpdate = true; P.setXYZ(n, w.x, w.h, -w.y); R.setXYZW(n, q.x, q.y, q.w, q.h); A.setXY(n, q.ax, q.ay); }); P.needsUpdate = R.needsUpdate = A.needsUpdate = true; }
       geo.instanceCount = l.length; sh.mesh.visible = l.length > 0; }
-    for (const [g, o] of WS.groups) { const dark = ok.get(g) === true; for (const m of o.meshes) m.traverse(q => { if (q.isMesh) { if (!q.userData.lit) q.userData.lit = q.material; q.material = dark ? shadeOnly : q.userData.lit; } }); } }
+    for (const [g, o] of WS.groups) { const dark = ok.get(g) === true; for (const m of o.meshes) { m.visible = !hid.has(g); m.traverse(q => { if (q.isMesh) { if (!q.userData.lit) q.userData.lit = q.material; q.material = dark ? shadeOnly : q.userData.lit; } }); } } }
+  /* a picture squashed or stretched from its foot, as it lands */
+  function wsSquash(w, sx, sy) { const at = w.sh && w.sh.mesh && w.sh.mesh.geometry.attributes.iSq; if (at) { at.setXY(w.n, sx, sy); at.needsUpdate = true; } }
   function pplSheet(id) { let sh = PPL.sheets.get(id); if (sh) return sh;
-    sh = { id, mesh: null, n: 0, pos: null, fr: null, sit: null }; PPL.sheets.set(id, sh);
+    sh = { id, mesh: null, n: 0, pos: null, fr: null, bod: null }; PPL.sheets.set(id, sh);
     const im = new Image(); im.onload = () => { const tex = new THREE.Texture(im); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true;
       const geo = new THREE.InstancedBufferGeometry(); geo.index = pplQuad.index; geo.setAttribute('position', pplQuad.attributes.position);
-      sh.pos = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3); sh.fr = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3); sh.sit = new THREE.InstancedBufferAttribute(new Float32Array(96), 1);
-      for (const a of [sh.pos, sh.fr, sh.sit]) a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iPos', sh.pos); geo.setAttribute('iFr', sh.fr); geo.setAttribute('iSit', sh.sit); geo.instanceCount = 0;
+      sh.pos = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3); sh.fr = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3); sh.bod = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3);
+      for (const a of [sh.pos, sh.fr, sh.bod]) a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iPos', sh.pos); geo.setAttribute('iFr', sh.fr); geo.setAttribute('iBod', sh.bod); geo.instanceCount = 0;
       const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, pal: { value: pplPal }, light: { value: wsLight }, res: { value: pplRes }, sc: pplScale },
-        vertexShader: `attribute vec3 iPos, iFr; attribute float iSit; uniform vec2 res; uniform float sc; varying vec2 vUv; varying float vRow;
-          void main(){ vec4 c = projectionMatrix * viewMatrix * vec4(iPos, 1.); vec2 at = floor((c.xy * .5 + .5) * res + .5); float hf = iSit > .5 ? 40. / 72. : 1.;
-            vec2 off = vec2(position.x * 56. - 28., iSit > .5 ? position.y * 72. * hf : position.y * 72. - 14.);
-            gl_Position = vec4((at + off * sc) / res * 2. - 1., c.z - 0.0008, 1.);
-            vUv = vec2((iFr.x + position.x) / 25., 1. - (iFr.y + 1. - (iSit > .5 ? (1. - hf) + position.y * hf : position.y)) / 8.); vRow = iFr.z; }`,
-        fragmentShader: `uniform sampler2D map, pal; uniform vec3 light; varying vec2 vUv; varying float vRow;
-          void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard; vec3 c = t.rgb, b = floor(t.rgb * 255. + .5);
-            if (b.b == 250. && mod(b.r, 20.) == 10. && mod(b.g, 40.) == 20.) c = texture2D(pal, vec2(((b.r - 10.) / 20. * 5. + (b.g - 20.) / 40. + .5) / 35., (vRow + .5) / 256.)).rgb;
+        /* iBod: sitting or not, how many art pixels taller than the sheet (in the shin), how many wider to a side (below the neck).
+           Whole rows and columns are repeated or left out, so a tall, a short or a broad person is still drawn in whole pixels. */
+        vertexShader: `attribute vec3 iPos, iFr, iBod; uniform vec2 res; uniform float sc; varying vec2 vP; varying vec4 vF; varying float vW;
+          void main(){ vec4 c = projectionMatrix * viewMatrix * vec4(iPos, 1.); vec2 at = floor((c.xy * .5 + .5) * res + .5);
+            vP = vec2(position.x * 56., position.y * (72. + iBod.y));
+            gl_Position = vec4((at + (vP - vec2(28., iBod.x > .5 ? 25. : 14.)) * sc) / res * 2. - 1., c.z - 0.0008, 1.);
+            vF = vec4(iFr, iBod.y); vW = iBod.z; }`,
+        fragmentShader: `uniform sampler2D map, pal; uniform vec3 light; varying vec2 vP; varying vec4 vF; varying float vW;
+          vec4 own(float i){ return texture2D(pal, vec2((i + .5) / ${PPL_W}., (floor(vF.z + .5) + .5) / ${PPL_H}.)); }
+          void main(){ vec2 p = floor(vP); if (p.y >= 22.) p.y = max(22., p.y - floor(vF.w + .5));
+            if (vW != 0. && p.y > 15. && p.y < 41.) { float x = p.x - 28., k = vW > 0. ? 4. : 3., w = floor(vW + .5); if (x >= k) p.x -= w; else if (x < -k) p.x += w; }
+            vec4 t = texture2D(map, vec2((floor(vF.x + .5) * 56. + p.x + .5) / 1456., 1. - ((floor(vF.y + .5) + 1.) * 72. - p.y - .5) / 576.)); if (t.a < .5) discard;
+            vec3 c = t.rgb, b = floor(t.rgb * 255. + .5); float bank = b.b > 239. ? 250. : 220., m = (bank - b.b) / 5.;
+            if (m >= 0. && m < 2.5 && m == floor(m) && mod(b.r, 16.) == 8. && mod(b.g, 40.) == 20.) {
+              c = own((floor(b.r / 16.) + (bank < 230. ? 16. : 0.)) * 5. + (b.g - 20.) / 40.).rgb;
+              if (m > .5) { vec4 g = own(159. + m); if (g.a > .5) c = g.rgb; } }
             gl_FragColor = vec4(c * light, 1.); }` });
       sh.mesh = new THREE.Mesh(geo, mat); sh.mesh.frustumCulled = false; sh.mesh.userData.flat = true; sh.mesh.layers.set(1); scene.add(sh.mesh); };   // drawn sharp, after the pixel picture, like the world's pictures: a person keeps their size on the land when the camera pulls back   // flat: it casts no shadow of its own (a soft one is laid under each person)
     im.src = 'art/people/' + id + '.png?v=' + PEOPLE_V; return sh; }
-  /* a person's row of the palette: five shades of each of their colours, dark to light, as the golfer's own renderer steps them */
-  function pplRow(A) { let r = PPL.rows.get(A); if (r !== undefined) return r; if (PPL.n >= 256) { PPL.rows.clear(); PPL.n = 0; }
-    r = PPL.n++; PPL.rows.set(A, r); const d = pplPal.image.data, cols = [A.skin, A.hairC, A.top === 'vest' ? A.topC : A.shirt, A.pants, A.hatC, A.shoe, A.beard && A.beard !== 'none' ? A.hairC : A.skin];
-    for (let sl = 0; sl < 7; sl++) { cols[sl].getRGB(pplC, THREE.SRGBColorSpace); for (let st = 0; st < 5; st++) { const k = st === 0 ? 0.58 : st === 1 ? 0.8 : 1, w = st === 3 ? 0.22 : st === 4 ? 0.44 : 0, o = (r * 35 + sl * 5 + st) * 4;
-        d[o] = Math.round((pplC.r * k + (1 - pplC.r * k) * w) * 255); d[o + 1] = Math.round((pplC.g * k + (1 - pplC.g * k) * w) * 255); d[o + 2] = Math.round((pplC.b * k + (1 - pplC.b * k) * w) * 255); d[o + 3] = 255; } }
-    pplPal.needsUpdate = true; return r; }
+  /* a person's own colours: five shades, dark to light, for each of the sheet's slots (tools/bake-people.mjs lists them), then the
+     frame and the lens of their glasses (clear for nobody's). The shades drift cool in the dark and warm in the light, and
+     skin toward red, as the golfer's own renderer steps them. */
+  const pMix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], pRgb = c => { c.getRGB(pplC, THREE.SRGBColorSpace); return [pplC.r * 255, pplC.g * 255, pplC.b * 255]; }, pLum = c => (Math.max(...c) + Math.min(...c)) / 510;
+  function pRamp(c, skin, soft) { const l = pLum(c), sp = l < 0.3 && soft ? 0.55 : 1, k0 = [0, 0, 0], k1 = [255, 255, 255], cool = skin ? [90, 35, 56] : [42, 42, 104], warm = [255, 244, 214];
+    return [pMix(pMix(c, k0, (skin ? 0.28 : 0.34) * sp), cool, 0.2), pMix(pMix(c, k0, (skin ? 0.12 : 0.15) * sp), cool, 0.1), c, pMix(pMix(c, k1, (skin ? 0.11 : 0.16) * sp), warm, 0.1), pMix(pMix(c, k1, (skin ? 0.24 : 0.34) * sp), warm, 0.2)]; }
+  function pplCols(A) { const out = new Uint8Array(PPL_W * 4), skin = pRgb(A.skin), hair = pRgb(A.hairC), shirt = pRgb(A.shirt), topC = pRgb(A.topC), pants = pRgb(A.pants), hat = pRgb(A.hatC), torso = A.top === 'vest' ? topC : shirt;
+    const sk = pRamp(skin, true, true), hr = pRamp(hair, false, true), bare = sk.map((c, i) => sk[Math.min(4, i + 1)]), cloth = c => pRamp(c, false, true), be = A.beard, full = be === 'full';   // bare: a bald head is baked a shade down, as cropped hair
+    const band = A.hat === 'cap' || A.hat === 'visor' ? (pLum(hat) > 0.6 ? [27, 43, 74] : [241, 237, 226]) : pLum(hat) < 0.25 ? pMix(hat, [255, 255, 255], 0.35) : pMix(hat, [30, 24, 40], A.hat === 'flatcap' ? 0.22 : 0.5);
+    const dye = c => pMix(skin, c, 0.42), S = { 0: sk, 1: hr, 2: cloth(torso), 3: cloth(pants), 4: cloth(hat), 5: cloth(pRgb(A.shoe)), 6: full ? hr : sk, 7: cloth(shirt), 8: cloth(A.top === 'stripe' ? topC : torso), 9: cloth(A.top === 'collar' ? topC : A.top === 'vest' ? shirt : torso),
+      10: A.shorts ? sk : cloth(pants), 11: A.hair === 'bald' ? bare : hr, 12: A.hair === 'bald' || A.hair === 'balding' ? bare : hr, 13: cloth(band), 14: A.glove ? cloth([250, 249, 244]) : sk, 15: [[42, 28, 22], [255, 255, 255], pLum(skin) < 0.5 ? [98, 62, 38] : pRgb(A.eyeC), A.fem ? dye([190, 40, 60]) : dye([130, 45, 40]), [98, 40, 40]],
+      16: be && be !== 'none' ? hr : sk, 17: full || be === 'goatee' ? hr : sk, 18: sk.map(c => pMix(c, [255, 120, 120], A.blush ? 0.4 : 0.12)), 19: cloth([255, 253, 245]) };
+    const set = (i, c, a) => { for (let q = 0; q < 3; q++) out[i * 4 + q] = Math.max(0, Math.min(255, Math.round(c[q]))); out[i * 4 + 3] = a; };
+    for (const sl in S) S[sl].forEach((c, st) => set(sl * 5 + st, c, 255));
+    const fr = A.specs === 'shades' ? [26, 29, 35] : A.specs === 'aviators' || (A.seed | 0) % 3 === 1 ? [214, 164, 60] : (A.seed | 0) % 3 === 2 ? [104, 58, 34] : [34, 36, 44];
+    set(160, fr, A.specs && A.specs !== 'none' ? 255 : 0); set(161, A.specs === 'aviators' ? [92, 60, 34] : [38, 43, 54], A.specs === 'shades' || A.specs === 'aviators' ? 255 : 0); return out; }
+  function pplRow(A) { let r = PPL.rows.get(A); if (r !== undefined) return r; if (PPL.n >= PPL_H) { PPL.rows.clear(); PPL.n = 0; }
+    r = PPL.n++; PPL.rows.set(A, r); pplPal.image.data.set(pplCols(A), r * PPL_W * 4); pplPal.needsUpdate = true; return r; }
+  /* how much taller and broader than the sheet somebody is, in art pixels */
+  const pplTall = A => Math.max(-3, Math.min(3, Math.round((A.h - 1) * 36))), pplWide = A => (A.w >= 1.07 ? 1 : A.w < 0.95 ? -1 : 0);
   /* set a person down as a picture. False if their sheet has not landed yet (figure then draws them the old way). */
   function pplPut(x, y, lift, yaw, anim, t, time, A, seed) {
     if (!PPL.go) return false;
-    const sh = pplSheet((HAIR_SHEET[A.hair] || 'short') + '_' + (HEAD_SHEET[A.hat] || 'none')); if (!sh.mesh || sh.n >= 96) return false;
+    const sh = pplSheet(pplId(A)); if (!sh.mesh || sh.n >= 96) return false;
     /* the way they face on the screen, as one of eight: a swing and a putt are drawn side on to the line, which is a quarter turn from the way the figure faces its ball */
     let hx = Math.sin(yaw), hy = -Math.cos(yaw); if (anim === 2 || anim === 4) { const q = hx; hx = -hy; hy = q; }
     const row = ((Math.round(Math.atan2(hx * RTX + hy * RTY, hx * UPX + hy * UPY) / (Math.PI / 4)) % 8) + 8) % 8, bare = A.bare && anim !== 2 && anim !== 4;
-    const col = anim === 1 ? (bare ? 16 : 0) + ((Math.floor(time * 11 + seed * 1.7) % 8) + 8) % 8 : anim === 2 ? (t < 0.3 ? 9 : t < 0.62 ? 10 : t < 0.8 ? 11 : 12) : anim === 4 ? (t <= 0 ? 13 : t < 0.4 ? 14 : t < 0.7 ? 15 : 13) : bare ? 24 : 8;
-    const i = sh.n++, sit = anim === 3; sh.pos.setXYZ(i, x, lift + (sit ? 0.5 : 0) + (level ? 0 : hAt(x, y)), -y); sh.fr.setXYZ(i, col, row, pplRow(A)); sh.sit.setX(i, sit ? 1 : 0);
+    const col = anim === 3 ? 25 : anim === 1 ? (bare ? 16 : 0) + ((Math.floor(time * 11 + seed * 1.7) % 8) + 8) % 8 : anim === 2 ? (t < 0.3 ? 9 : t < 0.62 ? 10 : t < 0.8 ? 11 : 12) : anim === 4 ? (t <= 0 ? 13 : t < 0.4 ? 14 : t < 0.7 ? 15 : 13) : bare ? 24 : 8;
+    const i = sh.n++, sit = anim === 3; sh.pos.setXYZ(i, x, lift + (sit ? 0.42 : 0) + (level ? 0 : hAt(x, y)), -y); sh.fr.setXYZ(i, col, row, pplRow(A)); sh.bod.setXYZ(i, sit ? 1 : 0, sit ? 0 : pplTall(A), anim === 2 || anim === 4 ? 0 : pplWide(A));
     if (!sit) shadow(x, y, 0.5); return true; }
   function figure(x, y, lift, yaw, anim, t, time, A, seed) {
     if (pxTarget && !level && pplPut(x, y, lift, yaw, anim, t, time, A, seed)) return;   // not a portrait: those are drawn by their own small renderer, from the model
@@ -723,12 +872,32 @@ export function createRenderer(canvas, map, cfg) {
     for (const k of SETKEYS) { const m = set[k]; if (!m) continue; m.count = k === 'club' ? set.clubs : set.n * (PER[k] || 1); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
   /* A PORTRAIT: the same person, drawn by the same code into a set of one, lit like the course and photographed from
-     the chest up by a small renderer of its own. Kept by who they are, so each is taken once. */
-  const SHOTS = new Map();
+     the chest up by a small renderer of its own. Kept by who they are, so each is taken once.
+     IN THE PIXEL PICTURE A PORTRAIT IS THE PERSON ON THE COURSE: each sheet has a portrait of its own (<sheet>_p.png, under
+     2 KB), the same golfer in the same codes drawn twice as fine, and it is coloured from the same palette. The model's
+     portrait is only shown until that file lands. Then every picture of it on the page is swapped. */
+  const SHOTS = new Map(), PORT = new Map(), PORT_K = 2, PORT_W = 112, PORT_H = 120;
+  function portFile(id) { let f = PORT.get(id); if (f) return f; f = { d: null, wait: [] }; PORT.set(id, f);
+    const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'); cv.width = PORT_W * 4; cv.height = PORT_H; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); f.d = g.getImageData(0, 0, cv.width, cv.height).data;
+      for (const w of f.wait) { const url = portPaint(f, w.A, w.size, w.full, w.feel); if (!url) continue; SHOTS.set(w.key, url); if (w.old) for (const el of document.images) if (el.src === w.old) el.src = url; } f.wait = []; };
+    im.src = 'art/people/' + id + '_p.png?v=' + PEOPLE_V; return f; }
+  /* paint one: the head and shoulders, or the whole of them standing. Taller, shorter and broader as on the course (pplTall, pplWide). */
+  function portPaint(f, A, size, full, feel) { const pal = pplCols(A), k = PORT_K, up = pplTall(A) * k, wd = pplWide(A) * k, w = (full ? 36 : 33) * k, h = (full ? 60 : 33) * k, x0 = (full ? 10 : 11.5) * k, y0 = full ? -3 * k : -up;
+    const cv = document.createElement('canvas'), n = Math.max(2, Math.ceil((size || 192) * 1.5 / w)); cv.width = w; cv.height = h; const g = cv.getContext('2d'), im = g.createImageData(w, h), o = im.data, at = (feel > 0 ? 1 : feel < 0 ? 2 : A.mouth === 'grin' ? 1 : A.mouth === 'flat' ? 3 : 0) * PORT_W;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let py = PORT_H - 1 - (y + y0), px = x + x0; if (py >= 12 * k) py = Math.max(12 * k, py - up);
+      if (wd && py >= 6 * k && py < 31 * k) { const q = px - 28 * k, m = wd > 0 ? 4 * k : 3 * k; if (q >= m) px -= wd; else if (q < -m) px += wd; }
+      if (py < 0 || py >= PORT_H || px < 0 || px >= PORT_W) continue;
+      const i = ((PORT_H - 1 - py) * PORT_W * 4 + at + px) * 4, j = (y * w + x) * 4; if (f.d[i + 3] < 128) continue;
+      let a = f.d[i], b = f.d[i + 1], c = f.d[i + 2]; const bank = c > 239 ? 250 : 220, m = (bank - c) / 5;
+      if ((m === 0 || m === 1 || m === 2) && a % 16 === 8 && b % 40 === 20) { let q = (((a >> 4) + (bank < 230 ? 16 : 0)) * 5 + (b - 20) / 40) * 4; if (m && pal[(159 + m) * 4 + 3]) q = (159 + m) * 4; a = pal[q]; b = pal[q + 1]; c = pal[q + 2]; }
+      o[j] = a; o[j + 1] = b; o[j + 2] = c; o[j + 3] = 255; }
+    g.putImageData(im, 0, 0); const big = document.createElement('canvas'); big.width = w * n; big.height = h * n; const G2 = big.getContext('2d'); G2.imageSmoothingEnabled = false; G2.drawImage(cv, 0, 0, w * n, h * n); return big.toDataURL('image/png'); }
   let shot = null;
-  function portrait(seed, uniform, size, full, feel) {
-    const key = seed + (uniform ? 'u' : '') + (full ? 'f' : '') + (feel > 0 ? '+' : feel < 0 ? '-' : '') + ':' + (size || 192);
+  function portrait(seed, uniform, size, full, feel, who) {
+    const A = who || (uniform ? lookA(seed, UNIFORM) : lookA(seed)), key = (who ? 'you' + gearKey : seed) + (uniform ? 'u' : '') + (full ? 'f' : '') + (feel > 0 ? '+' : feel < 0 ? '-' : '') + ':' + (size || 192);
     if (SHOTS.has(key)) return SHOTS.get(key);
+    const pf = pxTarget ? portFile(pplId(A)) : null;
+    if (pf && pf.d) { const got = portPaint(pf, A, size, full, feel); SHOTS.set(key, got); return got; }
     let url = '';
     try {
       if (!shot) {
@@ -741,12 +910,12 @@ export function createRenderer(canvas, map, cfg) {
       if (full) { shot.cam.position.set(1.5, 1.8, 7.0); shot.cam.lookAt(0, 1.18, 0); } else { shot.cam.position.set(0.85, 2.1, 4.1); shot.cam.lookAt(0, 1.82, 0); }
       mood = feel > 0 ? 1 : feel < 0 ? -1 : 0;
       F = shot.set; level = true; F.n = 0; F.clubs = 0;
-      figure(0, 0, 0, 0.35, 0, 0, 0, uniform ? lookA(seed, UNIFORM) : lookA(seed), 0);
+      figure(0, 0, 0, 0.35, 0, 0, 0, A, 0);
       figDone(F); F = W; level = false; mood = 0;
       shot.r.render(shot.sc, shot.cam);
       url = shot.cv.toDataURL('image/png');
     } catch (e) { F = W; level = false; mood = 0; url = ''; }
-    SHOTS.set(key, url);
+    SHOTS.set(key, url); if (pf) pf.wait.push({ key, A, size, full, feel, old: url });
     return url;
   }
   /* The order of play for a group on a hole: tee shots in turn, then the ball furthest from the pin; putts longest first.
@@ -813,26 +982,30 @@ export function createRenderer(canvas, map, cfg) {
   part(new THREE.CylinderGeometry(0.56, 0.56, 0.16, 12), C.white, 0, 2.08, 0, player);
   part(new THREE.BoxGeometry(0.5, 0.06, 0.4), C.white, 0, 2.02, 0.5, player);
   scene.add(player);
+  /* A CART FITS THE PEOPLE IN IT. In the pixel picture a person is the baked golfer, taller than the old modelled figure, and their
+     hat came up through the roof. So there the roof is higher and sits back over the seat, where it does not hide a face, and the
+     riders sit lower, in the cart and not on it. RIDE is how high a cart's seat lifts them. */
+  const ROOF = PIXEL ? 2.6 : 2.0, ROOF_D = PIXEL ? 1.5 : 2.0, ROOF_Z = PIXEL ? -0.35 : -0.1, RIDE = PIXEL ? 0.12 : 0.42;
   const cart = new THREE.Group();
   part(new THREE.BoxGeometry(1.5, 0.5, 2.4), C.cart, 0, 0.6, 0, cart);
-  part(new THREE.BoxGeometry(1.5, 0.1, 2.0), C.accent, 0, 2.0, -0.1, cart);
+  part(new THREE.BoxGeometry(1.5, 0.1, ROOF_D), C.accent, 0, ROOF, ROOF_Z, cart);
   part(new THREE.BoxGeometry(1.3, 0.5, 0.3), C.dark, 0, 1.0, -0.8, cart);
-  for (const [x, z] of [[-0.75, 0.8], [0.75, 0.8], [-0.75, -0.8], [0.75, -0.8]]) { part(new THREE.BoxGeometry(0.08, 1.2, 0.08), C.dark, x * 0.9, 1.4, z, cart); part(new THREE.CylinderGeometry(0.3, 0.3, 0.22, 10).rotateZ(Math.PI / 2), C.dark, x, 0.3, z, cart); }
+  for (const [x, z] of [[-0.75, 0.8], [0.75, 0.8], [-0.75, -0.8], [0.75, -0.8]]) { part(new THREE.BoxGeometry(0.08, ROOF - 0.8, 0.08), C.dark, x * 0.9, 0.8 + (ROOF - 0.8) / 2, PIXEL ? (z > 0 ? 0.34 : -1.04) : z, cart); part(new THREE.CylinderGeometry(0.3, 0.3, 0.22, 10).rotateZ(Math.PI / 2), C.dark, x, 0.3, z, cart); }
   scene.add(cart);
   /* YOUR CART'S UPGRADES, one a level: a bag on the back, a roof stripe, headlights, a cooler, a flag, side stripes,
      wheel caps, a windscreen, a gold roof. Each pops on the moment it is bought. */
   const cartParts = [];
   const cp = (lv, geo, color, x, y, z, extra) => { const m = part(geo, color, x, y, z, cart); if (extra) extra(m); m.visible = false; cartParts.push({ m, lv, t0: -1 }); };
   cp(2, new THREE.CylinderGeometry(0.22, 0.22, 1.1, 10), 0x2f6fd0, -0.35, 1.15, -1.25);
-  cp(3, new THREE.BoxGeometry(1.52, 0.04, 0.4), C.white, 0, 2.08, -0.1);
+  cp(3, new THREE.BoxGeometry(1.52, 0.04, 0.4), C.white, 0, ROOF + 0.08, ROOF_Z);
   cp(4, new THREE.BoxGeometry(1.2, 0.18, 0.06), 0xfff4c0, 0, 0.75, 1.22, m => { m.material.emissive = new THREE.Color(0x665500); });
   cp(5, new THREE.BoxGeometry(0.55, 0.4, 0.45), 0x2f6fd0, 0.4, 1.05, -1.15);
-  cp(6, new THREE.CylinderGeometry(0.025, 0.025, 1.6, 4), C.white, 0.72, 2.7, -1.0);
-  cp(6, new THREE.BoxGeometry(0.03, 0.3, 0.45), C.accent, 0.72, 3.35, -0.8);
+  cp(6, new THREE.CylinderGeometry(0.025, 0.025, 1.6, 4), C.white, 0.72, ROOF + 0.7, -1.0);
+  cp(6, new THREE.BoxGeometry(0.03, 0.3, 0.45), C.accent, 0.72, ROOF + 1.35, -0.8);
   cp(7, new THREE.BoxGeometry(1.54, 0.08, 2.0), C.accent, 0, 0.62, 0);
   for (const [x, z] of [[-0.88, 0.8], [0.88, 0.8], [-0.88, -0.8], [0.88, -0.8]]) cp(8, new THREE.CylinderGeometry(0.18, 0.18, 0.04, 10).rotateZ(Math.PI / 2), 0xe9eef2, x, 0.3, z);
   cp(9, new THREE.BoxGeometry(1.3, 0.75, 0.04), 0xbfe6f7, 0, 1.55, 0.95, m => { m.material.transparent = true; m.material.opacity = 0.45; });
-  cp(10, new THREE.BoxGeometry(1.56, 0.06, 2.06), C.gold, 0, 2.11, -0.1);
+  cp(10, new THREE.BoxGeometry(1.56, 0.06, ROOF_D + 0.06), C.gold, 0, ROOF + 0.11, ROOF_Z);
   let cartLv = 1, cartSeen = false;
   const mower = new THREE.Group();
   part(new THREE.BoxGeometry(1.3, 0.5, 1.9), C.mower, 0, 0.55, 0, mower);
@@ -840,7 +1013,13 @@ export function createRenderer(canvas, map, cfg) {
   part(new THREE.BoxGeometry(0.7, 0.6, 0.2), C.dark, 0, 1.0, -0.6, mower);
   for (const [x, z] of [[-0.7, 0.5], [0.7, 0.5], [-0.7, -0.7], [0.7, -0.7]]) part(new THREE.CylinderGeometry(0.3, 0.3, 0.22, 10).rotateZ(Math.PI / 2), C.dark, x, 0.3, z, mower);
   scene.add(mower);
-  const scaffold = part(new THREE.BoxGeometry(6, 1, 5), C.wood, 0, 0, 0, scene); scaffold.visible = false;
+  /* where a place's building will stand, and the open frame that climbs there while it is built (once a plain brown box) */
+  function siteOf(id) { const m = map, p = m.pads[id]; return id === 'cart_barn' ? { x: p.x + 1, y: p.y + 5.5 } : id === 'putting_green' ? m.puttingGreen : id === 'snack_shack' ? m.snackShack : id === 'driving_range' ? m.rangeRing : m.late && m.late[id] || p; }
+  const scaffold = (() => { const b = new Batch(), wood = 0xd9a55a, dark = 0xa06c3c;
+    b.box(0, 0, 6, 5, 0, 0.06, 0xb7a27c, 0x8d7a58); b.box(0, 0.3, 4.6, 3.6, 0.06, 0.8, 0xc99a5c, 0xb0824a);
+    for (const y of [-2.5, 2.5]) for (const x of [-3, -1, 1, 3]) b.box(x, y, 0.22, 0.22, 0, 1.05, wood, dark); for (const x of [-3, 3]) b.box(x, 0, 0.22, 0.22, 0, 1.05, wood, dark);
+    for (const h of [0.3, 0.64, 0.98]) { for (const y of [-2.5, 2.5]) b.box(0, y, 6.3, 0.34, h, 0.05, dark, wood); for (const x of [-3, 3]) b.box(x, 0, 0.34, 5.3, h, 0.05, dark, wood); }
+    const m = b.mesh(worldMat); m.frustumCulled = false; m.visible = false; scene.add(m); return m; })(); let siteUp = null, siteT = 0;
   const routeLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xff00ff })); routeLines.visible = false; routeLines.frustumCulled = false; scene.add(routeLines);
 
   /* ---- labels: every sign and pad on one canvas, one mesh ---- */
@@ -1025,7 +1204,11 @@ export function createRenderer(canvas, map, cfg) {
   function teeBall(B, x, y, c) { B.cyl(x, y, 0.07, 0.07, 0.05, 0.14, C.dark, 5); B.cyl(x, y, 0.13, 0.25, 0.19, 0.13, c, 8); B.cyl(x, y, 0.25, 0.25, 0.32, 0.1, c, 8); B.cyl(x, y, 0.25, 0.11, 0.42, 0.13, c, 8); }
   /* a fan in the crowd: a shirt and a head, standing at height y0 */
   const FANS = [C.bad, C.water, C.white, C.gold, C.accent, C.ok, C.cream, 0x7a4fd0];
-  function fan(B, x, y, y0, i) { B.box(x, y, 0.42, 0.32, y0, 0.62, FANS[Math.floor(hash(i + 300) * FANS.length) % FANS.length]); B.cyl(x, y, 0.17, 0.17, y0 + 0.62, 0.3, C.skin, 5); }
+  /* THE PEOPLE WHO ONLY STAND OR SIT THERE: the caddies by their shack, and the crowd on a tournament day. In the pixel picture they
+     are people like everyone else (draw), not shapes in the world. Laid out again at every rebuild. */
+  const IDLE = [];
+  function fan(B, x, y, y0, i, sit, yaw) { if (PIXEL) { if (!dryRun) IDLE.push({ x, y, lift: sit ? y0 - 0.42 : y0, sit: !!sit, yaw: yaw || 0, look: 7000 + (i * 37) % 71, over: EMPTY, i }); return; }
+     B.box(x, y, 0.42, 0.32, y0, 0.62, FANS[Math.floor(hash(i + 300) * FANS.length) % FANS.length]); B.cyl(x, y, 0.17, 0.17, y0 + 0.62, 0.3, C.skin, 5); }
   function lamp(B, x, y) { pic(B, [['postlamp', x, y]], () => lampShape(B, x, y)); }
   function lampShape(B, x, y) { B.cyl(x, y, 0.09, 0.07, 0, 2.6, C.dark, 5); B.cyl(x, y, 0.28, 0.2, 2.6, 0.3, C.glow, 6); }
   /* THE GOLF KIT: the real things a level adds (config economy.looks; the owner, 2026-12-13: "significant visual upgrades
@@ -1038,6 +1221,7 @@ export function createRenderer(canvas, map, cfg) {
   }
   /* a caddie: dark trousers, the white bib with the club's colour on it, a green cap */
   function caddie(B, x, y, jacket) {
+    if (PIXEL) return;   // in the pixel picture they are people (IDLE)
     for (const sx of [-0.1, 0.1]) B.box(x + sx, y, 0.15, 0.17, 0, 0.5, C.dark);
     B.box(x, y, 0.44, 0.3, 0.5, 0.62, jacket || C.white); if (!jacket) B.box(x, y - 0.16, 0.3, 0.02, 0.7, 0.24, club);
     B.cyl(x, y, 0.16, 0.16, 1.12, 0.28, C.skin, 6); B.cyl(x, y, 0.19, 0.17, 1.36, 0.1, 0x2f8a5a, 6);
@@ -1328,7 +1512,11 @@ export function createRenderer(canvas, map, cfg) {
     if (!dry) { land.setShelves(shelves); land.lift(); }
     const O = dry ? SINK : new land.Organic(), AO = [], WATER = POND ? [POND] : [], BUNK = [];
     const OT = dry ? SINK : new land.Organic();   // the trees' own shapes: their pictures stand in for them once they land (wsFill)
-    if (!dry) { WS.want = []; for (const o of WS.groups.values()) for (const m of o.meshes) { scene.remove(m); m.traverse(q => { if (q.geometry) q.geometry.dispose(); }); } WS.groups.clear(); }
+    /* A PAINTED BUILDING'S NEW LEVEL IS AN EVENT (the feel pass, 2026-12-22): its old picture stands on inside a scaffold until
+       the new one lands. What stood here before this build is remembered to tell which those are. */
+    const wsWas = new Map(), wsHad = new Set(); if (!dry) PINS.length = 0;
+    if (!dry) { for (const k of seen) wsHad.add(k.slice(0, k.indexOf(':'))); for (const w of WS.want) if (w.g !== 'tree' && w.g !== 'props') { wsHad.add(w.g); if (!w.hide && WS.by && w.m && WS.by[w.m]) wsWas.set(w.g, w.old || w.m); } }
+    if (!dry) { IDLE.length = 0; WS.want = []; for (const o of WS.groups.values()) for (const m of o.meshes) { scene.remove(m); m.traverse(q => { if (q.geometry) q.geometry.dispose(); }); } WS.groups.clear(); }
     /* PIECES. Anything an upgrade, a build or a new morning adds is a piece with a name. One seen before is drawn into the
        world; one new since the last rebuild gets a little mesh of its own and rises out of the ground (draw). */
     if (!dry) cartLv = L['my_cart:lv'] || 1;
@@ -1353,7 +1541,7 @@ export function createRenderer(canvas, map, cfg) {
          in that rebuild go straight into the world. A bot's spending spree once put a phone at 159 calls (2026-12-11). */
       const pg = painted(key);
       if (pg && (!isNew || riseCalls >= RISE_CALLS || wsUp(pg))) { const a = B.p.length; fn(B, O); if (!gAt && pg !== 'props') GR.push({ g: pg, a, b: B.p.length });
-        if (isNew && riseCalls < RISE_CALLS) { const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {}; fn(nb, no); fresh.push({ nb, no, art: buckets, pic: true }); riseCalls++; buckets = keep; }   // its scaffold still goes up round the picture, and the price still counts down over it (main.js peekAt waits on fresh)
+        if (isNew && riseCalls < RISE_CALLS) { const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {}; fn(nb, no); fresh.push({ nb, no, art: buckets, pic: true, pg }); riseCalls++; buckets = keep; }   // its scaffold still goes up round the picture, and the price still counts down over it (main.js peekAt waits on fresh)
         return; }   // (a prop's own shapes are put aside by pic)
       if (!isNew || riseCalls >= RISE_CALLS) { fn(B, O); return; }
       const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {};
@@ -1448,12 +1636,10 @@ export function createRenderer(canvas, map, cfg) {
         for (const z of h.hazards || []) if (z.type === 'water') WATER.push(z); else if (z.type === 'bunker') BUNK.push(z.x, z.y, z.r, h.ord);
         { let ti = 0; for (const z of h.hazards || []) if (z.type === 'trees') { ntree(z.x - 0.5, z.y, 700 + h.ord * 20 + ti++); ntree(z.x + 0.7, z.y + 0.6, 700 + h.ord * 20 + ti++); } }
         /* the tee markers, the pin and the hole's sign: a hole that opens overnight rises out of the ground in the morning */
+        if (!dry) PINS.push(gr.x, gr.y, FLAGS[Math.max(0, Math.min(3, ht | 0))]);
         piece('open:' + h.ord, (B) => {
           for (const sx of [-1, 1]) teeBall(B, tee.x + sx * 0.9, tee.y + 0.5, TEES[ht]);
-          if (!place(['flag-red', 'flag-red', 'flag-blue', 'flag-green'][ht], gr.x, gr.y, 2.6, Math.PI)) {
-            B.cyl(gr.x, gr.y, 0.05, 0.05, 0, 2.5, C.white, 5);
-            B.tri(gr.x, 2.5, -gr.y, gr.x + 1.15, 2.18, -gr.y, gr.x, 1.86, -gr.y, FLAGS[ht]);
-          }
+          B.disc(gr.x, gr.y, 0.2, 0.07, C.dark, 8); B.cyl(gr.x, gr.y, 0.05, 0.05, 0, 2.9, C.white, 5);   // the cup and the pin: its flag flies (pins)
           for (const sx of [-0.5, 0.5]) B.cyl(tee.x - 2 + sx, tee.y + 0.2, 0.07, 0.07, 0, 1.5, 0x8a5a33, 5); B.box(tee.x - 2, tee.y + 0.2, 1.25, 0.1, 0.72, 0.62, 0xf2ead2); B.box(tee.x - 2, tee.y + 0.2, 1.35, 0.14, 1.34, 0.2, TEES[ht] === 0xf7f5ee ? club : TEES[ht]);   // the hole's board: cream, under a band of colour
         });
         /* with a cart barn, a cart path runs beside the hole: the guests' carts keep to it (cartLine) */
@@ -1648,7 +1834,7 @@ export function createRenderer(canvas, map, cfg) {
           B.box(at.x, at.y + 2.75, 10, 0.2, 0, 4.3, C.roof, C.roof);
           for (const sx of [-1, 1]) { B.box(at.x + sx * 5.06, at.y, 0.12, 4.6, 0, 1.3, C.dark); B.cyl(at.x + sx * 4.8, at.y + 2.75, 0.06, 0.05, 4.3, 1.7, C.white, 4); B.box(at.x + sx * 4.8 + 0.5, at.y + 2.75, 0.9, 0.05, 5.4, 0.5, club, club); }
         });
-        if (tday) for (let i = 0; i < 5; i++) for (let j = 0; j < 13; j++) if (hash(i * 31 + j + 7) < 0.86) fan(B, at.x - 4.5 + j * 0.75, at.y - 1.8 + i * 0.9, 0.5 + i * 0.55, i * 13 + j);
+        if (tday) for (let i = 0; i < 5; i++) for (let j = 0; j < 13; j++) if (hash(i * 31 + j + 7) < 0.86) fan(B, at.x - 4.5 + j * 0.75, at.y - 1.8 + i * 0.9, 0.5 + i * 0.55, i * 13 + j, true, 0);
       } else if (id === 'tv_tower') {
         piece('tv_tower:built', (B) => {
           for (const sx of [-1, 1]) for (const sy of [-1, 1]) B.cyl(at.x + sx * 1.1, at.y + sy * 1.1, 0.09, 0.09, 0, 5, C.rock, 4);
@@ -1712,8 +1898,8 @@ export function createRenderer(canvas, map, cfg) {
           }
         });
         if (tday) for (let i = 0; i + 1 < posts.length; i++) { const p = posts[i], q = posts[i + 1]; if (!p.ok || !q.ok) continue;
-          if (hash(i + 21) < 0.8) fan(B, p.x + p.ox * 0.8, p.y + p.oy * 0.8, 0, i + 100);
-          if (hash(i + 71) < 0.6) fan(B, (p.x + q.x) / 2 + (p.ox + q.ox) * 0.75, (p.y + q.y) / 2 + (p.oy + q.oy) * 0.75, 0, i + 200); }
+          if (hash(i + 21) < 0.8) fan(B, p.x + p.ox * 0.8, p.y + p.oy * 0.8, 0, i + 100, false, Math.atan2(-p.ox, p.oy));
+          if (hash(i + 71) < 0.6) fan(B, (p.x + q.x) / 2 + (p.ox + q.ox) * 0.75, (p.y + q.y) / 2 + (p.oy + q.oy) * 0.75, 0, i + 200, false, Math.atan2(-p.ox - q.ox, p.oy + q.oy)); }
       }
     }
 
@@ -1830,6 +2016,7 @@ export function createRenderer(canvas, map, cfg) {
       /* THE CADDIE PROGRAMME: a shack on the plaza that grows, and more caddies waiting by it. The shack is one picture, by its
          level (its later levels only add their shapes to it); the caddies are drawn outside it, so they always show. */
       const kx = ch.x + 16.5, ky = ch.y - 13;
+      if (PIXEL && !dry) [[2, -2.0, -1.5], [3, -0.9, -2.6], [4, 0.3, -2.8], [5, 1.4, -2.5], [5, 2.6, -2.2], [6, -2.2, -2.9]].forEach(([lv, dx, dy], i) => { if ((L['caddies:lv'] || 1) >= lv) IDLE.push({ x: kx + dx, y: ky + dy, lift: 0, sit: false, yaw: 0, look: 640 + i * 7, over: caddieWear(lv === 6), i, roam: true }); });
       step('caddies', 2, (B) => { pic(B, [['caddies-' + Math.min(6, L['caddies:lv']), kx, ky]], () => { house(B, kx, ky, 2.6, 2.2, 2.0, C.white, 0x2f8a5a, 0.8); }); caddie(B, kx - 2.0, ky - 1.5); });
       step('caddies', 3, (B) => { pic(B, [], () => { for (const sx of [-1.3, 1.3]) B.cyl(kx + sx, ky - 2.1, 0.06, 0.06, 0, 2.1, 0xfffdf6, 5); B.box(kx, ky - 1.6, 3.0, 1.2, 2.1, 0.1, 0x2f8a5a, 0x2f8a5a); }); caddie(B, kx - 0.9, ky - 2.6); });
       step('caddies', 4, (B) => { pic(B, [], () => { B.box(kx + 2.3, ky + 0.2, 2.0, 1.9, 0, 1.8, C.white, C.white); B.box(kx + 2.3, ky + 0.1, 2.3, 2.2, 1.8, 0.12, 0x2f8a5a, 0x2f8a5a); B.box(kx + 2.3, ky - 0.77, 1.5, 0.04, 0.1, 1.45, C.dark, C.dark); }); caddie(B, kx + 0.3, ky - 2.8); });
@@ -1953,7 +2140,17 @@ export function createRenderer(canvas, map, cfg) {
     /* the new pieces: each its own group, pivoting at the middle of its foot, ready to rise */
     for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (a.sc) { scene.remove(a.sc); a.sc.geometry.dispose(); } }
     anims.length = 0; folded = false;
+    const swapped = new Set();
+    if (builtOnce && WS.idx) for (const w of WS.want) {
+      if (w.g === 'tree' || w.g === 'props' || !WS.by[w.m] || swapped.size > 3) continue;
+      const was = wsWas.get(w.g), o = WS.groups.get(w.g); if (!o || (was ? was === w.m : wsHad.has(w.g))) continue;
+      if (was) w.old = was; else w.hide = true;
+      const box = new THREE.Box3(); for (const m of o.meshes) box.expandByObject(m); if (box.isEmpty()) { w.old = null; w.hide = false; continue; }
+      const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, g = new THREE.Group(); scene.add(g);
+      anims.push({ g, sc: scaffoldFor(box, 7.5), w, beats: 0, by: box.min.y, top: box.max.y - box.min.y, t0: -1, delay: swapped.size * 0.3, x: cx, y: -cz, r: Math.max(1.6, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.5), done: false, out: false }); swapped.add(w.g);
+    }
     fresh.forEach((f, n) => {
+      if (f.pic && swapped.has(f.pg)) return;   // the whole building has one scaffold of its own
       for (let i = 0; i < f.nb.p.length; i += 3) f.nb.p[i + 1] += hAt(f.nb.p[i], -f.nb.p[i + 2]);
       const meshes = [];
       if (f.nb.p.length) meshes.push(f.nb.mesh(worldMat));
@@ -1966,13 +2163,7 @@ export function createRenderer(canvas, map, cfg) {
       for (const m of meshes) { if (f.pic) { m.geometry.dispose(); continue; } m.geometry.translate(-cx, -by, -cz); m.frustumCulled = false; g.add(m); }   // a painted piece already stands there: only its size is wanted, for the scaffold
       g.position.set(cx, by, cz); g.scale.setScalar(f.out ? 1 : 0.001); scene.add(g);
       /* THE SCAFFOLD a new piece is built inside (the owner, 2026-12-09): four posts and two rounds of rails, its size */
-      let sc = null;
-      if (!f.out) {
-        const w = Math.max(1, box.max.x - box.min.x) + 0.5, dd = Math.max(1, box.max.z - box.min.z) + 0.5, hh = Math.min(6, Math.max(1.4, box.max.y - box.min.y + 0.4)), sb = new Batch(), wood = 0xb9853f, dark = 0x8a5a33;
-        for (const sx of [-1, 1]) for (const sy of [-1, 1]) sb.box(sx * w / 2, sy * dd / 2, 0.16, 0.16, 0, hh, wood, dark);
-        for (const yb of [hh * 0.45, hh - 0.14]) { for (const sy of [-1, 1]) sb.box(0, sy * dd / 2, w + 0.3, 0.1, yb, 0.12, dark, wood); for (const sx of [-1, 1]) sb.box(sx * w / 2, 0, 0.1, dd + 0.3, yb, 0.12, dark, wood); }
-        sc = sb.mesh(worldMat); sc.frustumCulled = false; sc.position.set(cx, by, cz); sc.scale.set(1, 0.001, 1); sc.visible = false; scene.add(sc);
-      }
+      const sc = f.out ? null : scaffoldFor(box, 6);
       anims.push({ g, sc, by, top: box.max.y - by, t0: -1, delay: f.out ? 0.25 : n * 0.12, x: cx, y: -cz, r: Math.max(1.2, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.6), done: false, out: !!f.out });
     });
     builtOnce = true;
@@ -2049,6 +2240,16 @@ export function createRenderer(canvas, map, cfg) {
   }
   const tuftAt = new Float32Array(160 * 3); let tuftN = 0;
 
+  /* the scaffold round a new piece or a building: posts a few steps apart and two rounds of rails, its size */
+  function scaffoldFor(box, most) {
+    const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, w = Math.max(1, box.max.x - box.min.x) + 0.5, dd = Math.max(1, box.max.z - box.min.z) + 0.5, hh = Math.min(most, Math.max(1.4, box.max.y - box.min.y + 0.4)), sb = new Batch(), wood = 0xd9a55a, dark = 0xa06c3c, big = w > 5 || dd > 5, pw = big ? 0.24 : 0.16;
+    const nx = Math.max(1, Math.round(w / 4)), ny = Math.max(1, Math.round(dd / 4));
+    for (const sy of [-1, 1]) for (let i = 0; i <= nx; i++) sb.box(-w / 2 + w * i / nx, sy * dd / 2, pw, pw, 0, hh, wood, dark);
+    for (const sx of [-1, 1]) for (let i = 1; i < ny; i++) sb.box(sx * w / 2, -dd / 2 + dd * i / ny, pw, pw, 0, hh, wood, dark);
+    for (const yb of [hh * 0.45, hh - 0.14]) { for (const sy of [-1, 1]) sb.box(0, sy * dd / 2, w + 0.3, big ? 0.34 : 0.1, yb, 0.12, dark, wood); for (const sx of [-1, 1]) sb.box(sx * w / 2, 0, big ? 0.34 : 0.1, dd + 0.3, yb, 0.12, dark, wood); }
+    const sc = sb.mesh(worldMat); sc.frustumCulled = false; sc.position.set(cx, box.min.y, cz); sc.scale.set(1, 0.001, 1); sc.visible = false; scene.add(sc); return sc;
+  }
+
   /* ---- where things were a tick ago, for blending ---- */
   const prev = new Float32Array(2 + 2 + 2 + 64 * 2); let prevN = 0;
   function snapshot(S) {
@@ -2077,7 +2278,7 @@ export function createRenderer(canvas, map, cfg) {
   const M = new THREE.Matrix4(), col = new THREE.Color(), cGood = new THREE.Color(PIXEL ? 0x98e668 : C.greenGood), cBad = new THREE.Color(C.greenBad),
     cAccent = new THREE.Color(C.accent), cOk = new THREE.Color(C.ok), cWarn = new THREE.Color(C.warn), cBadc = new THREE.Color(C.bad),
     cSkin = new THREE.Color(C.skin), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), cPad = new THREE.Color(0xf6eed8), cPadEdge = new THREE.Color(0xd8cba6), V = new THREE.Vector3();
-  const BUILD_S = 1.35;   // how long a new piece takes to be built: scaffold up, drop in, land
+  const BUILD_S = 1.5;   // how long a new piece takes to be built: scaffold up, drop in, land
   /* a tag that something tall would hide slides along the screen (right is +): the Clubhouse's sat half behind its flower bed */
   const TAG_SLIDE = {};
   const PAD_SIZE = 4.2, PAD_TAG = 3.7 /* a pad is a diamond on the screen: its tag sits past the near corner */, PAD_NEAR = 15, PAD_FAR = 24, LABEL_NEAR = 13, LABEL_FAR = 20;
@@ -2252,8 +2453,8 @@ export function createRenderer(canvas, map, cfg) {
     for (const sx of [-0.7, 0.7]) for (const sy of [-0.72, 0.72]) b.box(sx, sy, 0.2, 0.52, 0, 0.5, C.dark, C.dark);                     // wheels
     b.box(0, 0, 1.36, 2.25, 0.26, 0.42, C.cart, C.cart); b.box(0, 0.98, 1.2, 0.3, 0.68, 0.22, C.cart, C.cart);                             // the body and its nose
     b.box(0, -0.08, 1.2, 0.5, 0.68, 0.14, 0xe8dcc0, 0xe8dcc0); b.box(0, -0.38, 1.2, 0.14, 0.68, 0.56, 0xe8dcc0, 0xe8dcc0);                 // the bench and its back
-    for (const sx of [-0.6, 0.6]) for (const sy of [-0.62, 0.78]) b.box(sx, sy, 0.07, 0.07, 0.68, 1.22, C.dark, C.dark);                   // the roof's posts
-    b.box(0, 0.06, 1.46, 1.75, 1.9, 0.1, C.accent, C.accentDark);                                                                         // the roof
+    for (const sx of [-0.6, 0.6]) for (const sy of PIXEL ? [-0.95, 0.34] : [-0.62, 0.78]) b.box(sx, sy, 0.07, 0.07, 0.68, ROOF - 0.78, C.dark, C.dark);                   // the roof's posts
+    b.box(0, PIXEL ? -0.3 : 0.06, 1.46, PIXEL ? 1.45 : 1.75, ROOF - 0.1, 0.1, C.accent, C.accentDark);                                                                         // the roof
     b.box(0, -0.92, 1.2, 0.4, 0.68, 0.3, C.dark, C.dark); b.cyl(-0.3, -0.95, 0.16, 0.18, 0.7, 0.85, 0x2f6fd0, 6); b.cyl(0.3, -0.95, 0.16, 0.18, 0.7, 0.85, C.bad, 6);   // the bag well, two bags in it
     return instanced(b.mesh(worldMat).geometry, worldMat, 48, scene); })();
   /* a cart at (x, y) heading (dx, dy): the model's nose is to the north */
@@ -2285,8 +2486,8 @@ export function createRenderer(canvas, map, cfg) {
   const lerp = (a, b, t) => a + (b - a) * t;
 
   function draw(S, ctx, alpha, time, goal, opts) {
-    const p = S.player, sh = cfg.shift;
-    if (S.tick >= 3) PPL.go = true; if (S.tick >= 3) wsStart();
+    const p = S.player, sh = cfg.shift, snapNow = !!(opts && opts.snap), bitDt = Math.min(0.1, Math.max(0, time - lastTime));
+    if (S.tick >= 3 && !PPL.go) { PPL.go = true; if (pxTarget) setTimeout(() => { for (const h of ['short', 'long', 'ponytail', 'topknot', 'afro', 'buzz']) for (const q of HEADS) if (h !== 'topknot' || q === 'none' || q === 'visor') portFile(h + '_' + q); }, 4000); }   /* the portraits, 54 KB in all, once play is well under way: a menu then opens on the right faces */ if (S.tick >= 3) wsStart();
     if (artStart && S.tick >= 3) artStart();          // the game is running: now fetch the art
     waterTime.value = time;
     /* NEW THINGS ARE BUILT (the owner, 2026-12-09: "a real swap when something levels up"): sparkles where it will
@@ -2302,45 +2503,33 @@ export function createRenderer(canvas, map, cfg) {
         if (t >= 1) { a.g.visible = false; a.done = true; continue; }
         const inb = 2.70158 * t * t * t - 1.70158 * t * t, k = Math.max(0.001, 1 - inb);
         a.g.scale.set(Math.max(0.001, 1 - t * t), k, Math.max(0.001, 1 - t * t)); a.g.rotation.y = t * t * 1.6;
-        if (!a.puffed && t > 0.1) { a.puffed = true; dust(a.x, a.y, a.r * 0.9); }
+        if (!a.puffed && t > 0.1) { a.puffed = true; dust(a.x, a.y, a.r * 0.9); tell('poof', a.x, a.y, a.r); }
         continue;
       }
       const t = (time - a.t0) / BUILD_S;
       if (t < 0) continue;
-      if (t >= 1) { a.g.scale.set(1, 1, 1); a.g.position.y = a.by; if (a.sc) a.sc.visible = false; a.done = true; continue; }
-      if (!a.puffed) { a.puffed = true; sparkle(a.x, a.y, a.r * 0.7, 0); dust(a.x, a.y, a.r * 0.6); }
+      if (t >= 1) { if (a.w) wsSquash(a.w, 1, 1); a.g.scale.set(1, 1, 1); a.g.position.y = a.by; if (a.sc) a.sc.visible = false; a.done = true; continue; }
+      if (!a.puffed) { a.puffed = true; sparkle(a.x, a.y, a.r * 0.7, 0); dust(a.x, a.y, a.r * 0.6); a.beats = 0; tell('start', a.x, a.y, a.r); }
       const UP = 0.26, DOWN = 0.7;
+      if (a.sc && a.beats < 3 && t > 0.22 + a.beats * 0.15) { a.beats++; tell('hammer', a.x, a.y, a.beats); if (a.w) for (let k = 0; k < 5; k++) { const q = Math.random() * 6.283; spawn(CELL.puff, a.x + Math.cos(q) * a.r * 0.7, a.y + Math.sin(q) * a.r * 0.7, a.by + Math.random() * a.top * 0.7, Math.cos(q), Math.sin(q), 1, 0, 1.5, 0.7, 1.8, 0.6, 0.8, 14, 0xf4ecd8); } }
       if (a.sc) {
         a.sc.visible = true;
         if (t < UP) { const u = t / UP - 1; a.sc.scale.set(1, Math.max(0.001, 1 + 2.70158 * u * u * u + 1.70158 * u * u), 1); }
         else if (t < DOWN) a.sc.scale.set(1, 1, 1);
         else { const v = (t - DOWN) / (1 - DOWN); a.sc.scale.set(1 + v * 0.15, Math.max(0.001, 1 - v * v), 1 + v * 0.15); }
       }
+      if (a.w) {
+        /* a painted building: the old picture shivers under the hammers, then the new one drops onto its foot and settles */
+        if (t < DOWN) { const j = CALM || t < 0.22 ? 0 : Math.sin(t * 62) * 0.012; if (a.w.old) wsSquash(a.w, 1 - j, 1 + j); continue; }
+        if (!a.landed) { a.landed = true; a.w.old = null; a.w.hide = false; wsFill(); dust(a.x, a.y, a.r); sparkle(a.x, a.y, a.r * 0.8, a.top * 0.6); tell('land', a.x, a.y, a.r); }
+        const v = (t - DOWN) / (1 - DOWN), e = CALM ? 0 : Math.exp(-v * 4.5) * Math.cos(v * 11) * 0.17; wsSquash(a.w, 1 + e * 0.55, 1 - e); continue;
+      }
       if (t < UP) { a.g.scale.setScalar(0.001); continue; }
       if (t < DOWN) { const u = (t - UP) / (DOWN - UP); a.g.scale.set(1, 1, 1); a.g.position.y = a.by + (1 - u * u) * (a.top + 4); continue; }
       /* landed: a squash that springs back */
-      if (!a.landed) { a.landed = true; dust(a.x, a.y, a.r * 0.9); sparkle(a.x, a.y, a.r * 0.8, a.top * 0.5); }
+      if (!a.landed) { a.landed = true; dust(a.x, a.y, a.r * 0.9); sparkle(a.x, a.y, a.r * 0.8, a.top * 0.5); tell('land', a.x, a.y, a.r); }
       const v = (t - DOWN) / (1 - DOWN), sq = Math.sin(v * Math.PI * 2.5) * (1 - v) * 0.16;
       a.g.position.y = a.by; a.g.scale.set(1 + sq * 0.6, Math.max(0.001, 1 - sq), 1 + sq * 0.6);
-    }
-    for (const p of puffs) {
-      if (!p.m.visible) continue;
-      if (p.t0 < 0) p.t0 = time;
-      const t = (time - p.t0) / p.life;
-      if (t >= 1) { p.m.visible = false; continue; }
-      const e = t * (1 - t * 0.5);   // they slow as they spread
-      p.m.position.set(p.x + p.vx * e, p.y + p.vy * e, p.z + p.vz * e);
-      p.m.scale.setScalar(p.s * (0.55 + t * 1.5));
-      p.m.material.opacity = 0.9 * Math.min(1, t * 7) * Math.pow(1 - t, 1.3);
-    }
-    for (const p of sparks) {
-      if (!p.m.visible) continue;
-      if (p.t0 < 0) p.t0 = time;
-      const t = (time - p.t0) / p.life;
-      if (t >= 1) { p.m.visible = false; continue; }
-      p.m.position.set(p.x + p.vx * t * p.life, p.y + (p.vy * t - 3.4 * t * t) * p.life, p.z + p.vz * t * p.life);
-      p.m.scale.setScalar(p.s * (1 - t * 0.6)); p.m.material.rotation += 0.12;
-      p.m.material.opacity = Math.min(1, t * 9) * (1 - t * t);
     }
     if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; if (flatGround.parent) { scene.remove(flatGround); scene.add(land.ground); } f(); flagged = 0; }
     nRing = nFill = nShadow = nBody = nBall = nGCart = 0; W.n = 0; W.clubs = 0; for (const sh of PPL.sheets.values()) sh.n = 0;
@@ -2353,7 +2542,7 @@ export function createRenderer(canvas, map, cfg) {
     if (moving) face = Math.atan2(p.vx, -p.vy);                   // the picture's heading only; the sim never sees it
     const bob = moving && p.mode === 'walk' ? Math.abs(Math.sin(time * 11)) * 0.14 : 0;
     player.visible = false;
-    figure(px, py, p.mode === 'walk' ? 0 : 0.42, face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, gearOf(S), 250);
+    figure(px, py, p.mode === 'walk' ? 0 : p.mode === 'cart' ? RIDE : 0.42, face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, gearOf(S), 250);
     cart.position.set(cx, hAt(cx, cy), -cy); mower.position.set(mx, hAt(mx, my), -my);
     for (const c of cartParts) {
       const want = cartLv >= c.lv;
@@ -2439,12 +2628,14 @@ export function createRenderer(canvas, map, cfg) {
         for (let i = 0; i < n; i++) { const at = 1.6 + off + i * gap; fill(px + dx / d * at, py + dy / d * at, 0.36, cAccent); } }
     }
 
-    /* the cart barn going up */
-    const barn = S.pads.cart_barn;
-    if (barn && barn.st === 'building') {
-      const f = 1 - barn.t / cfg.economy.pads.cart_barn.buildS, bp = map.pads.cart_barn;
-      scaffold.visible = true; scaffold.scale.y = 0.2 + f * 2.8; scaffold.position.set(bp.x + 1, scaffold.scale.y / 2, -(bp.y + 5.5));
-    } else scaffold.visible = false;
+    /* a place going up: its scaffold climbs where it will stand, with dust and hammers, until the day it opens (S.pads) */
+    let site = null; for (const id in S.pads) { const b = S.pads[id], e = cfg.economy.pads[id]; if (b.st === 'building' && e && e.kind !== 'hole' && e.buildS && b.t > 0) { site = id; break; } }
+    if (site) {
+      const f = Math.max(0, 1 - S.pads[site].t / cfg.economy.pads[site].buildS), at = siteOf(site), sx = at.x, sy = at.y;
+      if (siteUp !== site) { siteUp = site; siteT = time; } const pop = CALM ? 1 : Math.min(1, (time - siteT) / 0.45), u = pop - 1;
+      scaffold.visible = true; scaffold.scale.set(1, (0.5 + f * 2.5) * (1 + 2.7 * u * u * u + 1.7 * u * u), 1); scaffold.position.set(sx, hAt(sx, sy), -sy);
+      if (!snapNow && (DUE.site -= bitDt) <= 0) { DUE.site = 0.55 + Math.random() * 0.35; if (inView(sx, sy, 3)) { for (let q = 0; q < 7; q++) { const a = Math.random() * 6.283; spawn(CELL.puff, sx + Math.cos(a) * 3, sy + Math.sin(a) * 2.6, hAt(sx, sy) + Math.random() * scaffold.scale.y, Math.cos(a), Math.sin(a), 0.9, 0, 1.5, 0.7, 1.7, 0.8, 0.8, 8, 0xf1e8d2); } tell('hammer', sx, sy, 1 + (Math.random() * 3 | 0)); } }
+    } else { scaffold.visible = false; siteUp = null; }
 
     /* overgrowth */
     let nt = 0;
@@ -2520,6 +2711,7 @@ export function createRenderer(canvas, map, cfg) {
             const bx0 = o.rest[m * 2], by0 = o.rest[m * 2 + 1], dx = h.green.x - bx0, dy = h.green.y - by0, dl = Math.hypot(dx, dy) || 1, tx = dx / dl, ty = dy / dl;
             golfer(i * 4 + m, bx0 - ty * 0.62, by0 + tx * 0.62, 0, shirt, 1, turn > 0 && turn < 1 ? 4 : 0, turn > 0 && turn < 1 ? bx0 : h.green.x, turn > 0 && turn < 1 ? by0 : h.green.y, turn);
             const roll = turn < 0.5 ? 0 : (turn - 0.5) / 0.5;
+            if (!snapNow) puttSeen(i * 4 + m, turn, h.green.x, h.green.y);
             ball(lerp(bx0, h.green.x, roll), lerp(by0, h.green.y, roll), 0);
             continue;
           }
@@ -2536,6 +2728,7 @@ export function createRenderer(canvas, map, cfg) {
             golfer(i * 4 + m, sx, sy, 0, shirt, 1, 2, ax, ay, Math.min(1, tt / (HIT / IMPACT)));
             const q = tt < HIT ? 0 : Math.min(1, (tt - HIT) / (0.92 - HIT));
             ball(lerp(ax, bx, q), lerp(ay, by, q), Math.sin(q * Math.PI) * Math.min(7, sl * 0.3));
+            if (!snapNow) shotSeen(i * 4 + m, j, tt, HIT, q, ax, ay, bx, by, sl);
             continue;
           }
           if (e && e.m < 0 && e.who.includes(m)) {
@@ -2543,7 +2736,7 @@ export function createRenderer(canvas, map, cfg) {
             const x0 = spotX(walked), y0 = spotY(walked), x1 = spotX(hits), y1 = spotY(hits);
             if (carts) { const c = carts[m >> 1], sd = m & 1 ? 0.36 : -0.36, seatX = c.x + c.dy * sd, seatY = c.y - c.dx * sd;
               if (tt < 0.18) golfer(i * 4 + m, lerp(besideX(x0, y0), seatX, tt / 0.18), lerp(besideY(x0, y0), seatY, tt / 0.18), 0, shirt, 1, 1, NaN, NaN);
-              else if (tt < 0.82) figure(seatX, seatY, 0.42, Math.atan2(c.dx, -c.dy), 3, 0, lastTime, lookA(shirt), i * 4 + m);
+              else if (tt < 0.82) figure(seatX, seatY, RIDE, Math.atan2(c.dx, -c.dy), 3, 0, lastTime, lookA(shirt), i * 4 + m);
               else golfer(i * 4 + m, lerp(seatX, besideX(x1, y1), (tt - 0.82) / 0.18), lerp(seatY, besideY(x1, y1), (tt - 0.82) / 0.18), 0, shirt, 1, 1, NaN, NaN);
               ball(x1, y1, 0); continue; }
             golfer(i * 4 + m, lerp(besideX(x0, y0), besideX(x1, y1), tt), lerp(besideY(x0, y0), besideY(x1, y1), tt), 0, shirt, 1, 1, NaN, NaN);
@@ -2567,7 +2760,7 @@ export function createRenderer(canvas, map, cfg) {
         const mx = i < prevN ? g.x - prev[6 + i * 2] : 0, my = i < prevN ? g.y - prev[7 + i * 2] : 0, ml = Math.hypot(mx, my);
         if (ml > 0.002) { hd.dx += (mx / ml - hd.dx) * 0.3; hd.dy += (my / ml - hd.dy) * 0.3; const hl = Math.hypot(hd.dx, hd.dy) || 1; hd.dx /= hl; hd.dy /= hl; }
         for (let c = 0; c < (g.size > 2 ? 2 : 1); c++) { const cx = wx - hd.dx * 2.9 * c, cy = wy - hd.dy * 2.9 * c; gcart(cx, cy, hd.dx, hd.dy);
-          for (let m = c * 2; m < Math.min(g.size, c * 2 + 2); m++) { const sd = m & 1 ? 0.36 : -0.36; figure(cx + hd.dy * sd, cy - hd.dx * sd, 0.42, Math.atan2(hd.dx, -hd.dy), 3, 0, lastTime, lookA(g.look + m), i * 4 + m); } }
+          for (let m = c * 2; m < Math.min(g.size, c * 2 + 2); m++) { const sd = m & 1 ? 0.36 : -0.36; figure(cx + hd.dy * sd, cy - hd.dx * sd, RIDE, Math.atan2(hd.dx, -hd.dy), 3, 0, lastTime, lookA(g.look + m), i * 4 + m); } }
       } else {
         if (g.cart && g.st === 'teeWait') for (let c = 0; c < (g.size > 2 ? 2 : 1); c++) gcart(wx - map.teeWait.dy * 2.6 - map.teeWait.dx * 2.9 * c, wy + map.teeWait.dx * 2.6 - map.teeWait.dy * 2.9 * c, -map.teeWait.dx, -map.teeWait.dy);
         for (let m = 0; m < g.size; m++) golfer(i * 4 + m, wx + (line ? 0 : OFF[m][0] * sp), wy + (line ? -0.85 * m : OFF[m][1] * sp), walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking ? 1 : 0, NaN, NaN);
@@ -2583,6 +2776,9 @@ export function createRenderer(canvas, map, cfg) {
         ring(wx, wy - (line ? 1.4 : 0), 1.9, col, 0.11); fill(wx, wy - (line ? 1.4 : 0), 1.85 * Math.max(0, left), col);
       }
     }
+    /* those who only stand or sit there, last, so they never take a place from the others. A caddie looks about: down the path, at the shack, at a mate */
+    for (const w of IDLE) { const turn = w.roam ? Math.floor(time / (3.1 + w.i * 0.37) + w.i * 0.6) : 0, yaw = w.yaw + (w.roam ? [0.1, 0.8, -0.5, 0.4][(turn + w.i) % 4] : 0);
+      figure(w.x, w.y, w.lift, yaw, w.sit ? 3 : 0, 0, time, lookA(w.look, w.over), 300 + w.i); }
     for (const m of [rings, fills, shadows, bodies, heads, balls, greens, tufts]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     figDone(W);
     rings.count = nRing; fills.count = nFill; shadows.count = nShadow; bodies.count = nBody; heads.count = nBody; balls.count = nBall; gcarts.count = nGCart; gcarts.instanceMatrix.needsUpdate = true;
@@ -2611,7 +2807,8 @@ export function createRenderer(canvas, map, cfg) {
     if (pxTarget) { wsPZ.set(cam.projectionMatrix.elements[10], cam.projectionMatrix.elements[14]); pplScale.value = Math.min(1, wsArt.value * 1.04 / pxUnit); land.pull.value = pxUnit / Math.tan(ELEV) * 2 / (cam.far - cam.near); pplRes.set(pxTarget.width, pxTarget.height); pplLight.set((sun.color.r * sun.intensity * 0.62 + amb.color.r * amb.intensity) / Math.PI, (sun.color.g * sun.intensity * 0.62 + amb.color.g * amb.intensity) / Math.PI, (sun.color.b * sun.intensity * 0.62 + amb.color.b * amb.intensity) / Math.PI);
       waterLight.value.copy(pplLight);
       wsLight.set(Math.min(1.12, Math.pow(pplLight.x / WS_NOON[0], 0.4545)), Math.min(1.12, Math.pow(pplLight.y / WS_NOON[1], 0.4545)), Math.min(1.12, Math.pow(pplLight.z / WS_NOON[2], 0.4545)));
-      for (const sh of PPL.sheets.values()) if (sh.mesh) { sh.mesh.geometry.instanceCount = sh.n; sh.mesh.visible = sh.n > 0; sh.pos.needsUpdate = sh.fr.needsUpdate = sh.sit.needsUpdate = true; } }
+      for (const sh of PPL.sheets.values()) if (sh.mesh) { sh.mesh.geometry.instanceCount = sh.n; sh.mesh.visible = sh.n > 0; sh.pos.needsUpdate = sh.fr.needsUpdate = sh.bod.needsUpdate = true; } }
+    bitsDraw(S, ctx, time, bitDt, snapNow, px, py, mx, my, moving);
     routeLines.visible = !!(opts && opts.route);
     if (pxTarget) { const RI = renderer.info.render; cam.layers.set(0); renderer.setRenderTarget(pxTarget); renderer.render(scene, cam); pxCalls = RI.calls; pxTris = RI.triangles; renderer.setRenderTarget(null); renderer.render(postScene, postCam); pxCalls += RI.calls; pxTris += RI.triangles;
       /* the words and prices (layer 1), sharp, on top: no shadows to redraw, and nothing cleared */
@@ -2654,16 +2851,22 @@ export function createRenderer(canvas, map, cfg) {
     return canvas;
   }
   return { rebuild, relabel, capture, snapshot, draw, resize, pick, project, artReady,
-    fresh() { const a = anims.find(v => !v.done && v.t0 < 0); return a ? { x: a.x, y: a.y } : null; },
+    fresh() { const a = anims.find(v => !v.done && v.t0 < 0); return a ? { x: a.x, y: a.y, r: a.r, top: a.top } : null; },
     /* the new pieces wait this long before they are built: the page shows the money going in first */
     hold(sec) { let n = 0; for (const a of anims) if (!a.done && !a.out && a.t0 < 0) { a.delay += sec; n++; } return n ? sec + BUILD_S : 0; },
+    site(id) { return map.pads[id] && cfg.economy.pads[id].kind !== 'hole' ? Object.assign({ r: 4, top: 4 }, siteOf(id)) : null; },   // where a place going up will stand
     sparkle(x, y, r) { sparkle(x, y, r || 1.2, 0); },
     dust(x, y, r) { dust(x, y, r || 1.4); },
+    party(x, y, n, up) { party(x, y, n || 24, up); },
+    twinkle(x, y, r, n) { twinkle(x, y, r || 1.6, n || 12); },
+    onSeen(fn) { tell = fn; },   // what the picture shows that the page wants to hear: 'hit', 'plop', 'snip', 'start', 'hammer', 'land', 'poof'
     setHelpers(st, lk, nt, cw) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; if (cw) crewOf = cw; },
     signs: () => ({ gate: gateSign, captured: capturedSign }),
     /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
     portrait(seed, uniform, size, full, feel) { return portrait(seed | 0, !!uniform, size, !!full, feel | 0); },
+    /* and of you, in what you are wearing now */
+    selfie(S, size, full) { const A = gearOf(S); return portrait(0, false, size, !!full, 0, A); },
     turn: Math.round(YAW / (Math.PI / 8)),   // the stick's sixteen headings, turned to the screen (main.js)
-    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { pixel: !!pxTarget, gcarts: gcarts.count, calls: pxTarget ? pxCalls : renderer.info.render.calls, triangles: pxTarget ? pxTris : renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
+    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { pixel: !!pxTarget, bits: nBit, building: anims.filter(a => !a.done).length, gcarts: gcarts.count, calls: pxTarget ? pxCalls : renderer.info.render.calls, triangles: pxTarget ? pxTris : renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }

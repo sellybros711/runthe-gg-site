@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=47';
 import { createStore } from './store.js?v=49';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=78';
+import { createRenderer } from './render.js?v=79';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=9';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=2';   // and the second property beside map.js, which carries it
@@ -48,6 +48,16 @@ if (window.__load) window.__load(70);
 try { R = createRenderer($('view'), map, cfg); } catch (e) { $('fail').style.display = 'flex'; if (window.__loaded) window.__loaded(); }
 if (window.__load) window.__load(85);
 
+/* WHAT THE PICTURE SHOWS, HEARD AND FELT: a club on a ball, a putt that drops, hammers on a scaffold, a building landing. The
+   renderer says when each is seen, and only what is on the screen makes a sound. */
+if (R) R.onSeen((what, x, y, k) => {
+  if (what === 'hit') play('thwack', 0.22 + Math.min(0.3, k * 0.012));
+  else if (what === 'plop' || what === 'snip') play(what);
+  else if (what === 'hammer') { play('hammer', k); buzz(8); }
+  else if (what === 'land') { play('land'); buzz([14, 30, 30]); if (onLand) { const f = onLand; onLand = null; f(); } }
+  else if (what === 'poof') play('build');
+});
+
 let lookAt = null, opened = [], S = null, ctx = null, course = null, courseKey = '', acc = 0, last = 0, scale = 1, paused = false, showRoute = false, bot = null;
 let goal = null, goalKey = '', seenGoals = new Set(), ended = false, saving = null, pin = null, overview = false;
 const keyOf = c => c.seed + ':' + c.shiftsFiled + ':' + c.cash;
@@ -59,8 +69,8 @@ let floatAt = 0;
 function floatText(x, y, text, neg, cls) {
   if (!R) return;
   const d = floats[floatAt++ % floats.length]; R.project(x, y, P);
-  d.textContent = text; d.style.left = P.x + 'px'; d.style.top = P.y + 'px'; d.className = 'float' + (neg ? ' neg' : '') + (cls ? ' ' + cls : /^[+-]?-?\$/.test(text) ? ' cash' : '');   // money is a pill with a coin
-  void d.offsetWidth; d.classList.add('go');
+  d.textContent = text; d.style.left = P.x + 'px'; d.style.top = P.y + 'px'; d.className = 'float' + (neg ? ' neg' : '') + (cls ? ' ' + cls : /^[+-]?-?\$/.test(text) ? ' cash' : ' word');   // money is a pill with a coin, words a pill of their own
+  void d.offsetWidth; d.classList.add('go'); if (CALM) { clearTimeout(d.off); d.off = setTimeout(() => d.classList.remove('go'), 1300); }   // with no animation to end it, it is put away
 }
 /* ---- FEEDBACK (the look, 2026-12-06): what you earn and what they think comes to you ----
    Money in: coins hop out of the spot and fly to the cash pill, which pops as each lands. Money out: coins leave the
@@ -70,7 +80,7 @@ function floatText(x, y, text, neg, cls) {
    numbers without the flights. */
 const CALM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate;
 const fliers = [], F0 = { x: 0, y: 0 };
-for (let i = 0; i < 20; i++) { const d = document.createElement('i'); d.className = 'fly'; document.body.appendChild(d); fliers.push(d); }
+for (let i = 0; i < 36; i++) { const d = document.createElement('i'); d.className = 'fly'; document.body.appendChild(d); fliers.push(d); }
 let flyAt = 0;
 function flyEl(kind, x0, y0, x1, y1, delay, ms, done) {
   const d = fliers[flyAt++ % fliers.length], hop = 26 + Math.random() * 22, sx = (Math.random() - 0.5) * 44, mx = x0 + sx + (x1 - x0) * 0.2, my = Math.min(y0 - hop, y0 + (y1 - y0) * 0.2);
@@ -85,16 +95,29 @@ function flyEl(kind, x0, y0, x1, y1, delay, ms, done) {
 const centre = (el, out) => { const r = el.getBoundingClientRect(); out.x = r.left + r.width / 2; out.y = r.top + r.height / 2; return out; };
 const onScreen = q => q.x > -20 && q.y > -20 && q.x < innerWidth + 20 && q.y < innerHeight + 20;
 const pop = el => { if (!CALM) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' }); };
+/* a small buzz, where the phone has one. Never on a phone that has not been touched yet (the browser says no), never an error. */
+function buzz(v) { try { if (navigator.vibrate) navigator.vibrate(v); } catch (e) { /* no motor, no matter */ } }
+const play = (type, k) => { if (SND) SND.fx(type, k); };
+/* COINS LAND ONE AT A TIME, each a note higher, and a run of money keeps climbing: money that comes in quickly sounds like a
+   streak. The purse counts up as the first one lands, not before it leaves the ground (coinWait, read by countTo). */
+const COIN_MS = 560;
+let coinRun = 0, coinT = 0, coinWait = 0;
+function coinLands(icon, last, big) {
+  const now = performance.now(); if (now - coinT > 2200) coinRun = 0; coinT = now;
+  pop(icon); play('coin', coinRun++);
+  if (last) { const pill = $('cashPill'); pill.animate([{ transform: 'scale(1)' }, { transform: big ? 'scale(1.09)' : 'scale(1.045)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: big ? 340 : 240, easing: 'ease-out' }); if (big) buzz(18); }
+}
 /* coins between a spot on the course and the cash pill: in when you earn, out when you spend */
 function coins(x, y, n, out) {
   if (!R || CALM) return;
   R.project(x, y, P);
   if (!onScreen(P)) return;
-  const icon = $('cashPill').querySelector('svg'), to = centre(icon, F0), k = out ? 3 : n < 10 ? 2 : n < 40 ? 3 : n < 150 ? 4 : 6;
+  const icon = $('cashPill').querySelector('svg'), to = centre(icon, F0), k = out ? 3 : n < 10 ? 2 : n < 40 ? 3 : n < 150 ? 5 : n < 1000 ? 7 : 10;
   for (let i = 0; i < k; i++) {
     if (out) flyEl('coin', to.x, to.y, P.x, P.y, i * 70, 520);
-    else flyEl('coin', P.x, P.y, to.x, to.y, i * 60, 560 + i * 30, () => pop(icon));
+    else flyEl('coin', P.x, P.y, to.x, to.y, i * 60, COIN_MS + i * 30, () => coinLands(icon, i === k - 1, n >= 150));
   }
+  if (!out) coinWait = COIN_MS - 60;
 }
 /* a review lands: its stars over the group, and a star to the rating */
 let notesOf = null, notesSeen = 0, starT = 0;
@@ -105,10 +128,11 @@ function reviews() {
     if (!g || !R) continue;
     floatText(g.x, g.y, n.stars.toFixed(1) + ' \u2605', n.stars < 2.5, 'star' + (n.stars >= 4 ? ' good' : ''));
     if (CALM) continue;
+    if (n.stars < 2.5) play('poor');
     R.project(g.x, g.y, P);
     if (!onScreen(P)) continue;
     const icon = $('stars').parentNode.querySelector('svg'), to = centre(icon, F0);
-    flyEl(n.stars < 2.5 ? 'star bad' : 'star', P.x, P.y - 26, to.x, to.y, 120, 640, () => pop(icon));
+    flyEl(n.stars < 2.5 ? 'star bad' : 'star', P.x, P.y - 26, to.x, to.y, 120, 640, () => { pop(icon); if (n.stars >= 2.5) play('star', n.stars >= 4 ? 3 : 1); });
   }
 }
 function starMoved(d) {
@@ -118,49 +142,95 @@ function starMoved(d) {
 /* the day's goal is met: the bar flashes and throws a few sparks */
 function goalMoment() {
   banner('Goal met. Everything from here is extra.', 2600);
-  if (SND) SND.fx('chime');
-  if (navigator.vibrate) navigator.vibrate(30);
+  play('goal'); buzz([20, 50, 40]);
   if (CALM) return;
   const bar = $('bar'), c = centre(bar, F0), w = bar.getBoundingClientRect().width;
   bar.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(2.4)', offset: 0.3 }, { transform: 'scaleY(1)' }], { duration: 420, easing: 'ease-out' });
-  for (let i = 0; i < 8; i++) { const x0 = c.x - w / 2 + w * (i + 0.5) / 8; flyEl('spark', x0, c.y, x0 + (Math.random() - 0.5) * 60, c.y + 46 + Math.random() * 40, i * 30, 620); }
+  $('cashPill').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.1) rotate(-1.5deg)', offset: 0.3 }, { transform: 'scale(1.06) rotate(1deg)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 620, easing: 'ease-out' });
+  for (let i = 0; i < 14; i++) { const x0 = c.x - w / 2 + w * (i + 0.5) / 14; flyEl('spark p' + i % 4, x0, c.y, x0 + (Math.random() - 0.5) * 90, c.y + 60 + Math.random() * 90, i * 22, 760); }
+  if (R) R.party(S.player.x, S.player.y, 40);
 }
-const SOUND_OF = { cash: 'cash', tip: 'cash', pad: 'build', up: 'build', built: 'build', cleared: 'build', clear: 'build', layout: 'build', deco: 'build', undeco: 'build', shape: 'build',
-  walkoff: 'walkoff', regular: 'chime', tourney: 'chime', hire: 'chime', tier: 'chime', land: 'chime', gm: 'chime' };
+/* WORDS OVER HEADS: a group says something (thanks at the counter, a birdie, a walk off). A small pool that follows the group
+   for a moment, over the mood bubbles and under every button. What is said is what the sim has just done. */
+const SAYS = [], SQ = { x: 0, y: 0 };
+for (let i = 0; i < 5; i++) { const d = document.createElement('div'); d.className = 'say'; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); SAYS.push({ el: d, g: null, x: 0, y: 0, until: 0 }); }
+let sayAt = 0;
+function say(g, x, y, text, cls, ms) {
+  if (!R || overview) return;
+  R.project(x, y, SQ); if (SQ.x < 10 || SQ.x > innerWidth - 10 || SQ.y < 100 || SQ.y > innerHeight - 70) return;
+  let o = g && SAYS.find(v => v.g === g && v.until); if (!o) o = SAYS[sayAt++ % SAYS.length];
+  o.g = g; o.x = x; o.y = y; o.until = performance.now() + (ms || 1500); o.el.textContent = text; o.el.className = 'say'; void o.el.offsetWidth; o.el.className = 'say on ' + (cls || '');
+}
+const saying = g => { for (const o of SAYS) if (o.until && o.g === g) return true; return false; };
+function says(now) {
+  for (const o of SAYS) { if (!o.until) continue;
+    if (now > o.until || overview || ended) { o.until = 0; o.g = null; o.el.className = 'say'; continue; }
+    const g = o.g; R.project(g && g.st !== 'gone' ? g.x : o.x, g && g.st !== 'gone' ? g.y : o.y, SQ);
+    o.el.style.left = Math.round(Math.max(56, Math.min(innerWidth - 56, SQ.x))) + 'px'; o.el.style.top = Math.round(SQ.y) + 'px'; }
+}
+/* how a hole went, as the group walks off it: the best card in the group against par */
+const HOLE_WAS = new Int16Array(256), ORD_WAS = new Int16Array(256); let holesOfDay = null;
+function holeNews() {
+  const fresh = holesOfDay !== S; holesOfDay = S;
+  for (let i = 0; i < S.groups.length && i < 256; i++) { const g = S.groups[i];
+    if (!fresh && g.hi > HOLE_WAS[i]) { const sc = g.scores[g.hi - 1], h = ctx.route.holes[ORD_WAS[i]]; if (sc && h) { let best = 99; for (const v of sc) if (v < best) best = v; const under = h.par - best;
+      if (best === 1) { say(g, g.x, g.y, 'Hole in one!', 'gold', 3200); banner('A hole in one on hole ' + ORD_WAS[i] + '!', 3000); play('ace'); buzz([30, 40, 30, 40, 60]); if (R) R.party(h.green.x, h.green.y, 46); }
+      else if (under >= 1) { say(g, g.x, g.y, under > 1 ? 'Eagle!' : 'Birdie!', 'gold', 1700); R.project(g.x, g.y, SQ); if (onScreen(SQ)) { play('birdie'); R.twinkle(g.x, g.y, 1.2, 8); } } } }
+    HOLE_WAS[i] = g.hi; ORD_WAS[i] = g.ord; }
+}
+/* a work ring ticks up as it fills */
+let tickId = '', tickN = 0;
+function ringTicks() { const w = S.work; if (!w.id || !(w.t > 0)) { tickId = ''; tickN = 0; return; }
+  if (w.id !== tickId) { tickId = w.id; tickN = 0; }
+  let st = null; for (const v of STN) if (v.id === w.id) { st = v; break; } if (!st || !(st.secs > 0)) return;
+  const n = Math.min(4, Math.floor(w.t / st.secs * 5)); if (n > tickN) play('tick', n + 1); tickN = n; }
+/* a purchase sounds like money going out; the building going up has sounds of its own (R.onSeen, below) */
+const SOUND_OF = { pad: 'spend', up: 'spend', built: 'chime', cleared: 'chime', clear: 'spend', layout: 'spend', deco: 'build', undeco: 'build', shape: 'build', post: 'spend', train: 'record', sent: 'sent', filled: 'chime',
+  walkoff: 'walkoff', regular: 'hello', met: 'hello', tourney: 'chime', champ: 'chime', hire: 'record', tier: 'win', land: 'win', gm: 'chime' };
+const THANKS = ['Thanks!', 'Good morning!', 'Lovely day.', 'Cheers!', 'Here we go!'], OFF = ['Have a good one!', 'Play well!', 'Hit it straight!', 'Enjoy the round!'];
+const nearMe = (x, y, d) => Math.hypot(S.player.x - x, S.player.y - y) < d;
 const SPENT = { pad: 1, clear: 1, layout: 1, train: 1, post: 1, hire: 1, up: 1, deco: 1, tourney: 1, champ: 1, land: 1, gm: 1 };
 function fx(type, x, y, n, it) {
-  if (SPENT[type]) coins(x, y, 0, true);
-  if (SND && SOUND_OF[type] && !((type === 'cash' || type === 'tip') && !(n > 0))) SND.fx(SOUND_OF[type]);
-  if (type === 'cash' || type === 'tip') { if (n > 0) { floatText(x, y, '+' + money(n)); coins(x, y, n, false); } if (navigator.vibrate) navigator.vibrate(12); }
+  if (SPENT[type] && !held) coins(x, y, 0, true);   // (from a place's card the bills fly instead: payShow)
+  if (SOUND_OF[type]) play(SOUND_OF[type]);
+  if (type === 'cash' || type === 'tip') {
+    if (n > 0) { floatText(x, y, '+' + money(n) + (type === 'tip' ? ' tip' : ''), false, n >= 150 ? 'cash big' : ''); coins(x, y, n, false); if (!coinWait) play('cash'); }
+    /* the counter: whoever just paid says so. With a clerk on the job only now and then. */
+    if (type === 'cash' && x === ctx.map.counter.x && y === ctx.map.counter.y) { const mine = nearMe(x, y, 4), g = S.groups.find(v => v.check === S.tick && v.paid === n); if (mine) { play('hello'); buzz(12); if (R) R.twinkle(x, y, 1.7, 12); }
+      if (g && (mine || g.id % 3 === 0)) setTimeout(() => { if (S && !ended) say(g, g.x, g.y, THANKS[g.id % THANKS.length], '', 1600); }, 480); }   // once the money has left the spot
+    else if (nearMe(x, y, 8)) buzz(12);
+  }
+  else if (type === 'sent') { const g = S.groups[n - 1], mine = nearMe(x, y, 4); if (mine) { say(null, S.player.x, S.player.y, OFF[n % OFF.length], 'me', 1500); buzz(12); if (R) R.twinkle(x, y, 1.7, 12); } else if (g && g.id % 3 === 0) say(g, g.x, g.y, THANKS[4], '', 1400); }
+  else if (type === 'ride') play('tap');
   else if (type === 'refund') floatText(x, y, money(-n), true);
-  else if (type === 'pad') { floatText(x, y, money(-(it ? it.cost : cfg.economy.pads[n].cost)), true); burst(x, y); pin = null; analytics.track('pad_buy', it && it.layout ? { id: n, layout: it.layout } : { id: n }); if (it && it.layout) banner('Mow the plot clear. It opens the next morning.', 3200); if (R) R.rebuild(S, ctx); }
+  else if (type === 'pad') { if (!held) floatText(x, y, money(-(it ? it.cost : cfg.economy.pads[n].cost)), true); burst(x, y); pin = null; analytics.track('pad_buy', it && it.layout ? { id: n, layout: it.layout } : { id: n }); if (it && it.layout) banner('Mow the plot clear. It opens the next morning.', 3200); if (R) R.rebuild(S, ctx); }
   else if (type === 'clear') { floatText(x, y, money(-it.cost), true); burst(x, y); analytics.track('clear', { id: n }); banner(placeCard(S, ctx, 'ob:' + n).name + ' cleared', 2400); if (R) R.rebuild(S, ctx); }
   else if (type === 'layout') { floatText(x, y, money(-it.cost), true); burst(x, y); analytics.track('layout', { ord: n, layout: it.layout }); banner('Hole ' + n + ' is ' + cfg.economy.layouts[it.layout].name + ' now. Par ' + it.par + '.', 3200); if (R) R.rebuild(S, ctx); }
-  else if (type === 'tier') { banner(cfg.economy.tiers[n].name + ' from tomorrow. Higher fees. More groups.', 3600); burst(x, y); pin = null; analytics.track('tier', { id: n }); if (navigator.vibrate) navigator.vibrate(30); revealed(); }
-  else if (type === 'train') { banner(cfg.economy.staff[n].name + ' is level ' + S.staff[n]); burst(x, y); pin = null; if (R) R.rebuild(S, ctx); }
-  else if (type === 'post') { banner('The ad is out. A hiring agent comes in the morning.', 2600); burst(x, y); }
-  else if (type === 'moved') { banner((S.crew[n] ? S.crew[n].name : 'They') + ' moved to ' + cfg.economy.staff[n].name + '.', 2400); if (R) R.rebuild(S, ctx); }
-  else if (type === 'fired') { banner('The ' + cfg.economy.staff[n].name + ' job is empty.', 2400); if (R) R.rebuild(S, ctx); }
-  else if (type === 'hire') { banner((S.crew[n] ? S.crew[n].name + ' hired as ' : '') + cfg.economy.staff[n].name + (S.crew[n] ? '' : ' hired')); burst(x, y); pin = null; analytics.track('hire', { id: n }); if (navigator.vibrate) navigator.vibrate(20); if (R) R.rebuild(S, ctx); }
+  else if (type === 'tier') { banner(cfg.economy.tiers[n].name + ' from tomorrow. Higher fees. More groups.', 3600); burst(x, y); pin = null; analytics.track('tier', { id: n }); buzz([30, 40, 60]); if (R) R.party(x, y, 60); revealed(); }
+  else if (type === 'train') { tellSoon(cfg.economy.staff[n].name + ' is level ' + S.staff[n]); burst(x, y); pin = null; if (R) R.rebuild(S, ctx); }
+  else if (type === 'post') { tellSoon('The ad is out. A hiring agent comes in the morning.', 2600); burst(x, y); }
+  else if (type === 'moved') { tellSoon((S.crew[n] ? S.crew[n].name : 'They') + ' moved to ' + cfg.economy.staff[n].name + '.', 2400); if (R) R.rebuild(S, ctx); }
+  else if (type === 'fired') { tellSoon('The ' + cfg.economy.staff[n].name + ' job is empty.', 2400); if (R) R.rebuild(S, ctx); }
+  else if (type === 'hire') { if (R) R.party(S.player.x, S.player.y, 30); tellSoon((S.crew[n] ? S.crew[n].name + ' hired as ' : '') + cfg.economy.staff[n].name + (S.crew[n] ? '' : ' hired')); burst(x, y); pin = null; analytics.track('hire', { id: n }); buzz(20); if (R) R.rebuild(S, ctx); }
   else if (type === 'closed') closed();
   else if (type === 'filled') floatText(x, y, 'Balls refilled');
-  else if (type === 'up') { banner(cfg.economy.upgrades[n].name + ' is level ' + S.levels[n]); burst(x, y); analytics.track('upgrade', { id: n, level: S.levels[n] }); if (navigator.vibrate) navigator.vibrate(20); if (R) R.rebuild(S, ctx); pin = null; revealed(); }
-  else if (type === 'built' || type === 'cleared') { if (R) R.rebuild(S, ctx); banner(type === 'built' ? cfg.economy.pads[n].name + ' is open' : 'Plot cleared'); if (type === 'built') setTimeout(revealed, 1700); }
-  else if (type === 'walkoff') floatText(x, y, 'Walked off', true);
+  else if (type === 'up') { banner(cfg.economy.upgrades[n].name + ' is level ' + S.levels[n]); burst(x, y); analytics.track('upgrade', { id: n, level: S.levels[n] }); buzz(20); if (R) R.rebuild(S, ctx); pin = null; revealed(); }
+  else if (type === 'built' || type === 'cleared') { if (R) R.rebuild(S, ctx); banner(type === 'built' ? cfg.economy.pads[n].name + ' is open' : 'Plot cleared', type === 'built' ? 2600 : 0, true); if (R) { if (type === 'built') { const f = R.fresh(); R.party(f ? f.x : x, f ? f.y : y, 44); } else R.party(x, y, 24); } buzz([20, 40, 40]); if (type === 'built') revealed(); }
+  else if (type === 'walkoff') { const g = S.groups[n - 1]; say(g || null, x, y, 'Walked off', 'bad', 2200); buzz([10, 60, 10]); }
   else if (type === 'deco') { if (R) { R.rebuild(S, ctx); R.dust(x, y, 1.2); } floatText(x, y, money(-cfg.decor.kinds[n].cost), true); }
   else if (type === 'undeco') { if (R) { R.rebuild(S, ctx); R.dust(x, y, 1.2); } floatText(x, y, '+' + money(n)); }
-  else if (type === 'land') { floatText(x, y, money(-cfg.clubs.landCost), true); burst(x, y); banner('The land is yours. Travel there from Your clubs in the menu.', 4200); analytics.track('pad_buy', { id: 'land_' + n }); if (navigator.vibrate) navigator.vibrate(30); }
-  else if (type === 'gm') { burst(x, y); banner('General Manager is level ' + S.gm + '. This club runs while you are away.', 3200); analytics.track('upgrade', { id: 'gm', level: S.gm }); }
-  else if (type === 'champ') { burst(x, y); banner(cfg.championship.name + ' is tomorrow.', 3200); analytics.track('tourney', {}); }
-  else if (type === 'tourney') { floatText(x, y, money(-cfg.tourney.cost), true); burst(x, y); banner(placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'tourney').name, 2600); analytics.track('tourney', {}); }
+  else if (type === 'land') { floatText(x, y, money(-cfg.clubs.landCost), true); burst(x, y); tellSoon('The land is yours. Travel there from Your clubs in the menu.', 4200); analytics.track('pad_buy', { id: 'land_' + n }); buzz(30); }
+  else if (type === 'gm') { burst(x, y); tellSoon('General Manager is level ' + S.gm + '. This club runs while you are away.', 3200); analytics.track('upgrade', { id: 'gm', level: S.gm }); }
+  else if (type === 'champ') { burst(x, y); tellSoon(cfg.championship.name + ' is tomorrow.', 3200); analytics.track('tourney', {}); }
+  else if (type === 'tourney') { floatText(x, y, money(-cfg.tourney.cost), true); burst(x, y); tellSoon(placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'tourney').name, 2600); analytics.track('tourney', {}); }
   else if (type === 'regular') { const g = S.groups[n - 1], c = castOf(cfg, g.reg), v = S.regs[g.reg].n; if (v > 0) banner(c.name + (v < cfg.regulars.becomeAt ? ' is back' : ' is here'), 2200); }   // a stranger arrives unannounced
   else if (type === 'met') { const g = S.groups[n - 1], c = castOf(cfg, g.reg), e = S.regDay.slice().reverse().find(v => v.id === g.reg && v.ev === 'hi'); banner(c.name + ' stopped to chat: "' + (e && e.good ? cfg.regulars.meet.good : cfg.regulars.meet.bad) + '"', 3400); }
   else if (type === 'hurry') floatText(x, y, 'Pick it up!');
-  else if (type === 'mown') floatText(x, y, n ? 'Green ' + n + ' cut' : 'Putting green cut');
+  else if (type === 'mown') { floatText(x, y, n ? 'Green ' + n + ' cut' : 'Putting green cut', false, 'word ok'); if (S.player.mode === 'mower' && nearMe(x, y, 8)) { play('clean'); buzz(18); if (R) { R.twinkle(x, y, ctx.map.draw.greenR, 18); R.twinkle(x, y, ctx.map.draw.greenR * 0.5, 9); } } }
   else if (type === 'tended') floatText(x, y, 'Green ' + n + ' tended');
 }
 /* a small cloud of construction dust where you bought it (the owner, 2026-11-30: clouds, not confetti) */
-function burst(x, y) { if (R) R.dust(x, y, 1.3); }
+function burst(x, y) { if (R && !held) R.dust(x, y, 1.3); }   // (bought from a place's card, the dust is where it is built)
 /* THE REVEAL: a place shows when it is earned (sim.js shown). The ones a player has seen are kept per course on this
    device, so a new one gets its own line: at the start of a day, or the moment it is earned. A course opened here for
    the first time just takes what is showing. */
@@ -173,11 +243,29 @@ function newPlaces() {
   if (!had || fresh.length) { all = { [course.seed]: now }; try { localStorage.setItem(SEEN, JSON.stringify(all)); } catch (e) { /* kept for this visit only */ } }
   return fresh.map(id => 'New: the ' + cfg.economy.places[id].name + ' pad is open.');
 }
-function revealed() { const n = newPlaces(); if (n.length) { banner(n.join(' '), 3600); } }
+function revealed() { for (const t of newPlaces()) later(t, 2800); }
 let bannerT = 0;
 /* a banner the home screen covers is said again once you are in the day (owed) */
 let lastSaid = null, owed = null;
-function banner(text, ms) { lastSaid = [text, ms]; if (homeUp()) owed = lastSaid; const b = $('banner'); b.textContent = text; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), ms || 1600); }
+/* ONE PIECE OF NEWS AT A TIME. banner() says it now. later() waits its turn: after what is being said, after the morning's
+   title, and after an open card is put away. held is set while a purchase is made, so its news comes as the thing lands. */
+const NEWSQ = [];
+let held = null, bannerOn = false, hush = 0;
+function banner(text, ms, low) { if (held) { held.push([text, ms]); return; } lastSaid = [text, ms]; if (homeUp()) owed = lastSaid; const b = $('banner'); b.textContent = text; b.classList.toggle('low', peeking || !!low); b.classList.add('on'); bannerOn = true; clearTimeout(bannerT); bannerT = setTimeout(() => { b.classList.remove('on'); bannerOn = false; hush = performance.now() + 260; }, ms || 1600); }
+function later(text, ms, low) { if (!text) return; if (NEWSQ.length > 6) NEWSQ.shift(); NEWSQ.push([text, ms || 2600, low]); }
+/* said at once, or once the card you bought it from is put away (a card covers it on a phone) */
+function tellSoon(text, ms) { const v = document.querySelector('.veil.on'); if (v && !held && !v.classList.contains('peek')) later(text, ms || 2200); else banner(text, ms); }
+function newsNext(now) { if (NEWSQ.length && !bannerOn && !held && now > hush && !homeUp()) { const n = NEWSQ.shift(); banner(n[0], n[1], n[2]); } }
+/* THE MORNING: the day's number and what it has to earn, over the course as the light comes up. It takes no taps and hides no
+   button, and the news of the night follows it one line at a time. */
+let dawnOwed = false;
+function morning() {
+  if (homeUp()) { dawnOwed = true; return; }
+  dawnOwed = false; if (bot) return;
+  if (CALM) { banner('Day ' + S.no + '. Goal ' + money(S.goal) + '.', 2200); return; }
+  const el = $('dawn'); $('dawnNo').textContent = 'Day ' + S.no; $('dawnGoal').textContent = 'Goal ' + money(S.goal);
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); hush = performance.now() + 2100; play('dawn');
+}
 
 /* ---- the words for the day's event, the kinds of group, and what a review says ---- */
 const EVENT = { outing: ['Outing', 'An outing is booked. Busy day.'], rain: ['Rain', 'It rained overnight. The greens are rough.'],
@@ -227,13 +315,18 @@ function begin() {
   $('dayLabel').textContent = 'Day ' + S.no;
   $('results').classList.remove('on');
   const waiting = Object.keys(S.pools).map(k => cfg.economy.staff[k].name);
-  const news = [waiting.length ? 'The hiring agent is here with candidates for ' + waiting.join(' and ') + '.' : '', S.tally.gate ? 'A crowd came for the tournament. ' + money(S.tally.gate) + ' at the gates.' : '', S.tally.lessons ? 'Lessons booked: ' + money(S.tally.lessons) + '.' : '', S.tally.dues ? S.members + ' members paid ' + money(S.tally.dues) + ' in dues.' : '', S.tally.events ? 'A private event at the Pavilion paid ' + money(S.tally.events) + '.' : '', opened.length ? 'Hole ' + opened.join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' open.' : '', S.full > 0 ? 'The tee sheet is full. ' + S.full + ' more wanted a time.' : ''].concat(newPlaces()).filter(Boolean).join(' ');
+  const news = [waiting.length > 2 ? 'The hiring agent is here with candidates for ' + waiting.length + ' jobs.' : waiting.length ? 'The hiring agent is here with candidates for ' + waiting.join(' and ') + '.' : '', S.tally.gate ? 'A crowd came for the tournament. ' + money(S.tally.gate) + ' at the gates.' : '', S.tally.lessons ? 'Lessons booked: ' + money(S.tally.lessons) + '.' : '', S.tally.dues ? S.members + ' members paid ' + money(S.tally.dues) + ' in dues.' : '', S.tally.events ? 'A private event at the Pavilion paid ' + money(S.tally.events) + '.' : '', opened.length ? 'Hole ' + opened.join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' open.' : '', S.full > 0 ? 'The tee sheet is full. ' + S.full + ' more wanted a time.' : ''].concat(newPlaces()).filter(Boolean);
   opened = [];
+  NEWSQ.length = 0; clearTimeout(bannerT); $('banner').classList.remove('on'); bannerOn = false;
   if (back) banner('Day ' + S.no + '. Picked up where you left off.', 3200);
-  else if (S.no === 1) banner('Welcome to your course. Your first golfers are walking in.', 4200);
-  else if (S.event) banner('Day ' + S.no + '. ' + (news ? news + ' ' : '') + (S.champ ? CHAMP_DAY : EVENT[S.event][1]), 4200); else banner('Day ' + S.no + (news ? '. ' + news : ''), news ? 3200 : 0);
+  else {
+    morning();
+    if (S.no === 1) later('Welcome to your course. Your first golfers are walking in.', 3600);
+    if (S.event) later(S.champ ? CHAMP_DAY : EVENT[S.event][1], 3200);
+    for (const t of news) later(t);
+  }
   analytics.track('shift_start', { no: S.no });
-  if (S.sit) setTimeout(() => { if (S && S.sit && S.sit.pick < 0) banner('Something came up. Tap the ! to decide.', 2600); }, 4400);
+  if (S.sit) setTimeout(() => { if (S && S.sit && S.sit.pick < 0) later('Something came up. Tap the ! to decide.', 2600); }, 2600);
   agentArrive();
   hud(true);
   if (homeUp()) paintHome();   // the account's course can land while the home screen is up
@@ -248,7 +341,7 @@ function dayCard() {
   const tag = document.createElement('span'); tag.className = 'tag' + (r.goalMet ? '' : ' miss'); tag.textContent = r.goalMet ? 'Goal met' : 'Goal missed';
   $('resGoal').append(tag, ' ' + money(r.cash) + ' of ' + money(r.goal) + (r.event ? ' · ' + EVENT[r.event][0] : ''));
   /* the rating as five stars that land one after another: full, half or empty (the number is in its tile below) */
-  { const row = $('resStars'); row.textContent = ''; for (let i = 0; i < 5; i++) { const st = document.createElement('i'); st.className = r.stars >= i + 0.75 ? 'on' : r.stars >= i + 0.25 ? 'half' : ''; st.style.animationDelay = (0.25 + i * 0.13) + 's'; row.append(st); } }
+  { const row = $('resStars'); row.textContent = ''; for (let i = 0; i < 5; i++) { const st = document.createElement('i'); st.className = r.stars >= i + 0.75 ? 'on' : r.stars >= i + 0.25 ? 'half' : ''; st.style.animationDelay = (0.3 + i * 0.13) + 's'; row.append(st); } }
   /* THE TOWN: tomorrow's paper about today, and a scene when the day reached a milestone (story.js) */
   const here = hereAfter(end);   // this club tonight, even on a night you travel (end.course is then the other one)
   const paper = paperOf(course, here, r, cfg, castOf);
@@ -331,9 +424,22 @@ function dayCard() {
   const list = shopList(S, ctx), can = list.find(i => i.can), nextUp = list.find(i => !i.done);
   $('resNext').textContent = can ? 'You can afford something. Walk the course after hours.' : nextUp ? 'Next up: ' + nextUp.name + '. ' + money(nextUp.cost - S.cash) + ' to go.' : '';
 }
+/* THE DAY'S CARD PLAYS ITSELF IN: the stamp, the stars one by one, then the tune, and each record as it is read out. Its
+   sounds are timed to the card's own animations (index.html). A player who asked for less motion hears the tune alone. */
+let curtainT = [];
+function curtain(won) {
+  for (const t of curtainT) clearTimeout(t); curtainT = [];
+  const up = $('results'), at = (ms, fn) => curtainT.push(setTimeout(() => { if (up.classList.contains('on')) fn(); }, ms));
+  if (CALM || bot) { play(won ? 'win' : 'lose'); return; }
+  const stars = [...$('resStars').children]; let n = 0;
+  at(200, () => { play('stamp'); buzz(15); });
+  stars.forEach((st, i) => { if (st.className) { n++; at(400 + i * 130, () => play('star', i)); } });
+  const t1 = 520 + n * 130; at(t1, () => { play(won ? 'win' : 'lose'); if (won) { buzz([20, 60, 20, 60, 50]); const c = centre($('resStars'), F0); for (let i = 0; i < 26; i++) { const a = -Math.PI * (0.08 + 0.84 * i / 25); flyEl('conf p' + i % 5, c.x, c.y, c.x + Math.cos(a) * (90 + Math.random() * 90), c.y + 120 + Math.random() * 180, (i % 5) * 26, 1050 + Math.random() * 350); } } });
+  [...$('resRec').children].slice(0, 5).forEach((p, i) => { p.style.animationDelay = (t1 + 300 + i * 260) / 1000 + 's'; if (p.className !== 'sit') at(t1 + 700 + i * 260, () => play('record')); });
+}
 function closed() {
   dayCard();
-  if (SND) SND.fx(S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras >= S.goal ? 'cheer' : 'walkoff');
+  curtain(S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras >= S.goal);
   $('resSave').textContent = '';
   $('afterBtn').style.display = ''; $('endDay').style.display = 'block';
   $('results').classList.add('on');
@@ -355,6 +461,8 @@ $('shareBtn').addEventListener('click', async () => {
   } catch (e) { banner('Could not make the picture', 1800); }
   btn.disabled = false;
 });
+/* every button answers the finger */
+addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('button'); if (b && !b.disabled && b.id !== 'homePlay') play('tap'); }, true);
 $('afterBtn').addEventListener('click', () => { $('results').classList.remove('on'); paused = document.hidden; last = performance.now(); banner('After hours'); });
 /* AUTO SAVE: the day in progress is kept on this device whenever the player does something, every few seconds of play,
    and as the page is hidden or closed. Nothing is sent: the server still gets the whole day, once, when it ends. */
@@ -380,7 +488,7 @@ function finish() {
       kept: 'Saved on this device. You chose to keep this course here.' }[how] || 'Saved on this device.';
     $('resSave').textContent = text;
     /* ended from after hours, with the card already put away: straight on to the next morning */
-    if (!open) { const news = opened.length; begin(); if (!news) banner(text); }   // a hole opening is the bigger news
+    if (!open) { begin(); later(text, 2200, true); }
     return how;
   });
   if (open && nextAsked) goNext();                  // Next day was the tap that ended it: on to the morning, no second tap
@@ -394,7 +502,7 @@ const NEXT_WAIT = 4000;
 let nextAsked = false;
 function goNext() {
   nextAsked = true; $('nextDay').textContent = 'Saving.';
-  const go = () => { if (!nextAsked) return; nextAsked = false; $('nextDay').textContent = 'Next day'; const said = $('resSave').textContent, news = opened.length; begin(); if (!news && said && said !== 'Saving.') banner(said); };   // how it was saved, said over the new morning
+  const go = () => { if (!nextAsked) return; nextAsked = false; $('nextDay').textContent = 'Next day'; const said = $('resSave').textContent; begin(); if (said && said !== 'Saving.') later(said, 2200, true); };   // how it was saved, said over the new morning
   if (saving) { saving.then(go, go); setTimeout(go, NEXT_WAIT); } else go();
 }
 $('nextDay').addEventListener('click', () => {
@@ -408,13 +516,15 @@ $('nextDay').addEventListener('click', () => {
 const SH = [];
 let hudCash = -1, hudStars = -1, hudClock = '', hudSheet = '', hudMode = '';
 /* the cash counts up to its new value, and bumps when money comes in */
-let shownCash = null, countRaf = 0;
+let shownCash = null, countRaf = 0, onPill = 0;   // onPill: what the purse reads right now
 function countTo(v, up) {
-  const el = $('cash');
-  if (shownCash === null || Math.abs(v - shownCash) > 5000) { shownCash = v; el.textContent = money(v); return; }
-  const from = shownCash, t0 = performance.now(); shownCash = v; cancelAnimationFrame(countRaf);
-  if (up) { el.classList.add('bump'); setTimeout(() => el.classList.remove('bump'), 220); }
-  const tick = now => { const t = Math.min(1, (now - t0) / 450), e = 1 - Math.pow(1 - t, 3); el.textContent = money(Math.round(from + (v - from) * e)); if (t < 1) countRaf = requestAnimationFrame(tick); };
+  const el = $('cash'), wait = up ? coinWait : 0; coinWait = 0;
+  if (shownCash === null || Math.abs(v - onPill) > 50000) { cancelAnimationFrame(countRaf); shownCash = onPill = v; el.textContent = money(v); return; }
+  if (v === shownCash) return;
+  const from = onPill, t0 = performance.now() + wait; shownCash = v; cancelAnimationFrame(countRaf);
+  if (up) setTimeout(() => { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); setTimeout(() => el.classList.remove('bump'), 320); }, wait);
+  /* a frame's own time can be a little before the moment that started this: never count from behind it (it once read more than you had) */
+  const tick = now => { const t = Math.max(0, Math.min(1, (now - t0) / 450)), e = 1 - Math.pow(1 - t, 3); onPill = Math.round(from + (v - from) * e); el.textContent = money(onPill); if (t < 1) countRaf = requestAnimationFrame(tick); };
   countRaf = requestAnimationFrame(tick);
 }
 function hud(force) {
@@ -429,7 +539,7 @@ function hud(force) {
     const f = $('barFill'); f.style.width = Math.min(100, S.goal ? earned / S.goal * 100 : 100) + '%'; f.classList.toggle('met', earned >= S.goal);
   }
   if (force || S.stars !== hudStars) { const d = Math.round((S.stars - hudStars) * 100) / 100; if (!force && hudStars >= 0 && d) starMoved(d); hudStars = S.stars; $('stars').textContent = S.stars.toFixed(2); }
-  reviews();
+  reviews(); holeNews();
   const c = clockOf(S, cfg);
   if (c !== hudClock) { hudClock = c; $('clock').textContent = c; }
   sheetOf(S, S.event ? 2 : 3, SH);
@@ -540,7 +650,7 @@ function moods() {
       const g = S.groups[i];
       if (g.st === 'sched' || g.st === 'gone') continue;
       const m = moodOf(S, g, cfg, MO);
-      if (!m || m.lvl !== lvl) continue;
+      if (!m || m.lvl !== lvl || saying(g)) continue;
       R.project(g.x, g.y, MP);
       if (MP.x < 20 || MP.x > w - 20 || MP.y < 110 || MP.y > h - 60) continue;
       const b = MOODS[n++], key = m.why + lvl;
@@ -567,6 +677,7 @@ const DRAW = { route: false, overview: false, pin: null, focus: null };
 let frames = 0, frameMs = 0, ratioStep = 0, good = 0, fps = 0, tps = 0, ticksRun = 0, statT = 0;
 const RATIOS = [Math.min(devicePixelRatio || 1, 2), 1.5, 1, 0.75].filter((v, i, a) => i === 0 || v < a[0]);
 function size() { if (R) R.resize(innerWidth, innerHeight, RATIOS[ratioStep]); }
+let sizeDue = false;
 addEventListener('resize', size);
 /* THE BRAND'S FONTS load once the course is playable (its first tick), so they never hold up the start. When both are
    in, the page switches to them (html.fonts) and the signs on the ground are drawn again in them. */
@@ -578,7 +689,7 @@ function fontsLater() {
   if (!seen && !bot && !$('which').classList.contains('on')) { $('home').classList.add('first'); showHome(); }
   if (window.__loaded) window.__loaded();   // the course is playable: lift the loading screen
   /* sound comes after the start too (sound.js): every sound is made in code, so there is nothing more to download */
-  import('./sound.js?v=1').then(m => { SND = m; paintSound(); }, () => {});
+  import('./sound.js?v=2').then(m => { SND = m; paintSound(); }, () => {});
   if (!document.fonts) return;
   Promise.all([document.fonts.load('32px "Lilita One"'), document.fonts.load('900 26px Nunito')]).then(() => {
     document.documentElement.classList.add('fonts'); if (R && S) R.relabel(S, ctx, true);
@@ -590,6 +701,7 @@ function frame(now) {
   if (SND && S) { SND.mower(S.player.mode === 'mower' && !paused); SND.ambient(parseInt(clockOf(S, cfg), 10)); SND.music(); }
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!S) return;
+  if (sizeDue) { sizeDue = false; size(); }   // a new resolution clears the canvas: it is set just before a draw, never after one (that showed an empty field for a frame)
   if (paused) { if ((overview || designing || shaping || decor || peeking) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : shaping ? shaping.focus : decor ? decor.focus : peeking ? lookAt : null; DRAW.pin = pin; R.draw(S, ctx, 1, now / 1000, null, DRAW); spots(); } return; }
   DRAW.focus = lookAt; agentStep(dt); DRAW.agent = agent;
   if (!ended) {
@@ -606,13 +718,13 @@ function frame(now) {
     if (!ended) { hud(false); stand(dt); }
   }
   if (pin && S && Math.hypot(S.player.x - pin.x, S.player.y - pin.y) < 2.4) pin = null;
-  if (R) { DRAW.route = showRoute; DRAW.overview = overview; DRAW.pin = pin; R.draw(S, ctx, ended ? 1 : acc / TICK, now / 1000, ended || pin ? null : goal, DRAW); arrow(); moods(); spots(); }
+  if (R) { DRAW.route = showRoute; DRAW.overview = overview; DRAW.pin = pin; R.draw(S, ctx, ended ? 1 : acc / TICK, now / 1000, ended || pin ? null : goal, DRAW); arrow(); moods(); spots(); says(now); newsNext(now); if (!ended) ringTicks(); }
   /* dynamic resolution: drop a step when frames run long, climb back when they are short */
   frames++; frameMs += dt * 1000;
   if (frames >= 90) {
     const avg = frameMs / frames; fps = Math.round(1000 / avg);
-    if (avg > 22 && ratioStep < RATIOS.length - 1) { ratioStep++; good = 0; size(); }
-    else if (avg < 17.5 && ratioStep > 0 && ++good >= 6) { ratioStep--; good = 0; size(); }
+    if (avg > 22 && ratioStep < RATIOS.length - 1) { ratioStep++; good = 0; sizeDue = true; }
+    else if (avg < 17.5 && ratioStep > 0 && ++good >= 6) { ratioStep--; good = 0; sizeDue = true; }
     frames = 0; frameMs = 0;
   }
   if (DEBUG && now - statT > 500) {
@@ -654,9 +766,9 @@ function leaveHome() {
   try { sessionStorage.setItem('rtc_home', '1'); } catch (e) {}
   h.classList.add('go');
   /* the day starts once it can be seen: nothing ticks, draws or downloads under the transition */
-  homeT = setTimeout(() => { h.hidden = true; h.classList.remove('first'); paused = document.hidden || !!document.querySelector('.veil.on'); last = performance.now(); if (owed) banner(owed[0], owed[1]); owed = null; }, 480);
+  homeT = setTimeout(() => { h.hidden = true; h.classList.remove('first'); paused = document.hidden || !!document.querySelector('.veil.on'); last = performance.now(); if (dawnOwed) morning(); else if (owed) banner(owed[0], owed[1]); owed = null; }, 480);
 }
-$('homePlay').addEventListener('click', () => { if (!homeUp()) return; if (SND) SND.fx('thwack'); leaveHome(); });
+$('homePlay').addEventListener('click', () => { if (!homeUp()) return; play('thwack'); leaveHome(); });
 /* a tab: open that part of the menu afresh, and only that part */
 for (const b of $('home').querySelectorAll('[data-go]')) b.addEventListener('click', () => {
   const t = $(b.dataset.go), box = t.nextElementSibling;
@@ -831,6 +943,11 @@ function paintGear() {
   const box = $('gear'), W = cfg.wardrobe, w = S.wardrobe.wear, view = { wardrobe: S.wardrobe, miles: S.miles, records: S.records, shiftsFiled: S.no - 1, tier: S.tier };
   const atShop = placeAt(S, ctx) === 'shop';
   box.textContent = '';
+  /* you, as you are dressed now: it stays in sight while you go down the lists */
+  { const strip = document.createElement('div'); strip.style.cssText = 'position:sticky;top:0;z-index:1;display:flex;justify-content:center;gap:10px;padding:8px 0;background:#fff8e6';
+    for (const full of [false, true]) { const url = R && R.selfie ? R.selfie(S, 128, full) : ''; if (!url) continue; const im = document.createElement('img'); im.src = url; im.alt = full ? '' : 'Your golfer';
+      im.style.cssText = 'display:block;object-fit:cover;height:112px;width:' + (full ? 67 : 112) + 'px;border-radius:18px;border:3px solid var(--deep);background:#cfe8c6'; strip.append(im); }
+    if (strip.firstChild) box.append(strip); }
   for (const slot in W.slots) {
     const h = document.createElement('p'), row = document.createElement('div'); h.className = 'bk'; h.textContent = W.slots[slot]; row.className = 'opts';
     for (const it of W.items.filter(i => i.slot === slot)) {
@@ -1026,7 +1143,7 @@ function paintCrew() {
     if (!list.length) { closeCrew(); return; }
     if (v.role) { v.i = Math.max(0, list.indexOf(v.role)); v.role = null; }
     v.i = Math.max(0, Math.min(list.length - 1, v.i | 0)); role = list[v.i]; pid = placeOfRole(role);
-    const lv = S.staff[role] | 0; c = S.crew[role] || { name: ST[role].name, look: 0, hus: 3, foc: 3, cha: 3, gro: 3, hcp: RC.golf.fresh[1], pot: cfg.economy.grow.max, up: '', down: '' };
+    const lv = S.staff[role] | 0; c = S.crew[role] || { name: ST[role].name, look: oldLook(role), hus: 3, foc: 3, cha: 3, gro: 3, hcp: RC.golf.fresh[1], pot: cfg.economy.grow.max, up: '', down: '' };
     $('crewHead').textContent = 'Your staff ' + (v.i + 1) + '/' + list.length;
     $('crewName').textContent = c.name; $('crewJob').textContent = ST[role].name;
     $('crewFeeK').textContent = 'Level'; $('crewFee').textContent = lv + ' of ' + c.pot;
@@ -1067,6 +1184,8 @@ const PERK = { tip: v => pct(v) + ' tips', patCounter: v => secs(v) + ' wait at 
   fee: v => pct(v) + ' fees', snack: v => usd(v) + ' a golfer at the snack shack', bar: v => usd(v) + ' a golfer at the bar', rental: v => usd(v) + ' a golfer on carts', range: v => usd(v) + ' a golfer at the range',
   practice: v => usd(v) + ' a golfer to warm up', cut: v => (Math.round(v * 10) / 10) + ' cut quality', cutS: v => pct(v) + ' cutting speed', wear: v => (Math.round(v * 10) / 10) + ' green kept overnight',
   pace: v => pct(v) + ' pace of play', design: v => pct(v) + ' course looks', love: v => (Math.round(v * 10) / 10) + ' regulars\' mood' };
+/* a hire from before recruiting has no face of their own on file: this is the one the course draws them with (render.js, the hires) */
+const oldLook = role => 901 + Object.keys(cfg.economy.staff).indexOf(role);
 function openCrew(v) { crewView = v; if ($('place').classList.contains('on')) closeSheet('place'); if ($('menu').classList.contains('on')) $('menu').classList.remove('on'); $('staff').classList.remove('on'); paintCrew(); if (crewView) openSheet('crew'); }
 function closeCrew() { const v = crewView; if (v && v.mode === 'agent' && !v.ok) return;   /* the agent's list closes by a choice only */
   if (v && v.mode === 'agent' && agent) agent.leave = true;
@@ -1109,7 +1228,7 @@ function paintStaff() {
   head('Your team');
   if (!team.length) none('Nobody yet. Post a job below.');
   for (const j of team) {
-    const who = j.who, tr = j.items.find(i => i.kind === 'train'), acts = job(who ? who.look : 0, true, j.name, who ? who.name : j.name, 'Level ' + j.level + (tr ? ' of ' + tr.max : '') + '. ' + (WHO[j.role] || ''));
+    const who = j.who, tr = j.items.find(i => i.kind === 'train'), acts = job(who ? who.look : oldLook(j.role), true, j.name, who ? who.name : j.name, 'Level ' + j.level + (tr ? ' of ' + tr.max : '') + '. ' + (WHO[j.role] || ''));
     if (tr) act(acts, tr.done ? 'Fully trained' : 'Train', tr.done ? '' : money(tr.cost), tr.can, () => { staffBuy('train', j.role); paintStaff(); }, tr.done || !tr.can);
     act(acts, 'Move or let go', '', false, () => openCrew({ mode: 'staff', role: j.role, from: 'staff' }));
   }
@@ -1268,32 +1387,38 @@ let cardFor = null, standing = null, standT = 0;
 /* A PURCHASE YOU CAN SEE: the card slides down out of the way, the camera goes to what was just added, it rises out
    of the ground, and the card comes back for the next one. The game stays paused the whole time. */
 let peeking = false, peekTimer = 0;
-function peekAt(spot, close, built) {
-  const el = $('place'); el.classList.add('peek'); peeking = true; lookAt = { x: spot.x, y: spot.y, zoom: 8.5 };
+let onLand = null;   // what waits for the new piece to land (the renderer says when: a slow phone lands it late, and the card must not come back first)
+function peekAt(spot, close, built, tell) {
+  const el = $('place'); el.classList.add('peek'); peeking = true; const near = Math.max(8.5, Math.min(12.5, (spot.r || 0) * 1.15)); lookAt = { x: spot.x, y: spot.y, zoom: near };
   clearTimeout(peekTimer); clearTimeout(backTimer);
-  /* the camera pulls back as the new piece lands, so you see it in its place */
-  if (built) backTimer = setTimeout(() => { if (peeking && lookAt) lookAt = { x: spot.x, y: spot.y, zoom: 12.5 }; }, (built - 0.45) * 1000);
-  /* a cleared obstacle leaves nothing to buy there, so its card does not come back */
-  peekTimer = setTimeout(() => { if (close) closeSheet('place'); el.classList.remove('peek'); peeking = false; lookAt = null; }, built ? built * 1000 + 750 : 1800);
+  const back = () => { if (close) closeSheet('place'); el.classList.remove('peek'); peeking = false; lookAt = null; onLand = null; };
+  let told = false; const say1 = () => { if (!told && tell) { told = true; tell(); } };
+  if (!built) { say1(); peekTimer = setTimeout(back, 1800); return; }
+  /* the camera pulls back as the new piece lands, so you see it in its place, and its news comes with it */
+  const landed = () => { clearTimeout(backTimer); say1(); if (peeking && lookAt) lookAt = { x: spot.x, y: spot.y, zoom: near + 2.5 }; clearTimeout(peekTimer); peekTimer = setTimeout(back, 1250); };
+  onLand = landed; backTimer = setTimeout(() => { onLand = null; landed(); }, built * 1000 + 2500);   // and never longer than this, whatever happens
 }
 /* PAYING YOU CAN WATCH (the owner, 2026-12-09): the purchase is still one tap and already made. This only shows it:
    bills fly from your cash to the spot, a price tag there counts down to nothing, and then the thing is built (the
-   renderer holds its new pieces that long). Returns how long until it stands, in seconds. */
+   renderer holds its new pieces that long). Returns how long until it stands, in seconds. It starts on the first frame
+   after the purchase, not at the tap: laying the new course out can take a phone a moment. */
 const PAY_S = 0.85, PAY = { x: 0, y: 0 };
 let backTimer = 0, payRaf = 0;
 function payShow(spot, cost) {
   if (!R || CALM || !(cost > 0)) return R ? R.hold(0) : 0;
-  const total = R.hold(PAY_S), tag = $('payTag'), t0 = performance.now(), icon = $('cashPill').querySelector('svg');
-  for (let i = 0; i < 7; i++) setTimeout(() => { if (!R) return; R.project(spot.x, spot.y, PAY); const from = centre(icon, F0); flyEl('bill', from.x, from.y, PAY.x, PAY.y, 0, 430); }, 120 + i * 80);
+  const total = R.hold(PAY_S), tag = $('payTag'), icon = $('cashPill').querySelector('svg'), lift = 1.5 + Math.min(5, (spot.top || 0) * 0.5);
+  let t0 = 0, sent = 0;
   cancelAnimationFrame(payRaf); tag.className = 'on';
   const tick = now => {
+    if (!t0) t0 = now;
     const q = Math.max(0, Math.min(1, (now - t0) / (PAY_S * 1000)));   // a frame's own time can be a little before the tap: never count from above the price
-    R.project(spot.x, spot.y, PAY);
-    tag.style.transform = 'translate(' + Math.round(PAY.x) + 'px,' + Math.round(PAY.y) + 'px) translate(-50%,-190%)';
+    R.project(spot.x, spot.y, PAY, lift);
+    tag.style.transform = 'translate(' + Math.round(PAY.x) + 'px,' + Math.round(PAY.y) + 'px) translate(-50%,-50%)';
     tag.textContent = money(Math.round(cost * (1 - q)));
+    while (sent < 7 && q * PAY_S * 1000 >= 60 + sent * 70) { sent++; const from = centre(icon, F0); flyEl('bill', from.x, from.y, PAY.x, PAY.y, 0, 430); play('coin', 7 - sent); }
     if (q < 1) payRaf = requestAnimationFrame(tick); else { tag.className = 'on paid'; setTimeout(() => { tag.className = ''; }, 260); }
   };
-  payRaf = requestAnimationFrame(tick);
+  tag.style.transform = 'translate(-999px,0)'; tag.textContent = money(cost); payRaf = requestAnimationFrame(tick);
   return total;
 }
 function paintPlace(pid) {
@@ -1311,7 +1436,11 @@ function paintPlace(pid) {
       b.textContent = it.kind === 'post' ? 'Post' : it.kind === 'cand' ? 'Hire' : it.kind === 'pass' ? 'Send' : it.kind === 'move' ? 'Move' : it.kind === 'fire' ? 'Let go' : it.kind === 'job' ? 'Assign' : it.kind === 'clear' ? 'Clear' : it.kind === 'build' ? 'Build' : it.kind === 'layout' ? (it.locked ? 'Tonight' : 'Rebuild') : it.kind === 'hire' ? 'Hire' : it.kind === 'tier' ? (it.locked ? 'Locked' : 'Step up') : it.kind === 'tourney' || it.kind === 'champ' ? (it.locked ? (it.needs && it.needs.length ? 'Locked' : 'Soon') : 'Book') : it.kind === 'train' ? (it.locked ? 'Learning' : 'Train') : it.kind === 'land' ? 'Buy' : it.kind === 'gm' && !it.level ? 'Hire' : 'Level up'; const c = document.createElement('small'); c.textContent = money(it.cost); b.append(c);
       b.disabled = !it.can;
       b.addEventListener('click', () => { const paid = it.cost, kind = it.kind;   /* what was paid, read before the card is painted again */
-        command(S, 'buy', kind, it.id); if (R) R.snapshot(S); step(S, ctx); hud(true); paintPlace(pid); const f = R && R.fresh(); if (f) peekAt(f, kind === 'clear', kind === 'clear' ? 0 : payShow(f, paid)); });
+        const made = S.log.length; held = []; command(S, 'buy', kind, it.id); if (R) R.snapshot(S); step(S, ctx); const said = held; held = null; hud(true); paintPlace(pid);
+        /* a build that takes a while puts the card away, so the day runs and you watch it go up */
+        const f = R && (R.fresh() || (kind === 'build' && S.log.length > made ? R.site(it.id) || { x: S.player.x, y: S.player.y, r: 0 } : null)), stands = f && kind !== 'clear' ? payShow(f, paid) : 0;
+        const tell = () => { for (const [t, ms] of said) banner(t, ms); };   // its news comes as it lands
+        if (f) peekAt(f, kind === 'clear' || kind === 'build', stands, tell); else tell(); });
     }
     box.append(row(it, b, true));
   }
@@ -1393,7 +1522,7 @@ function tapDesign(sx, sy) {
     D.list.splice(best, 1); $('dMsg').textContent = 'Removed.';
   } else {
     const z = { type: D.tool, x, y, r: cfg.design.kinds[D.tool].r, own: true }, why = designCheck(S, ctx, D.ord, D.list.concat(z));
-    if (why) { $('dMsg').textContent = DWHY[why] || DWHY.bad; if (navigator.vibrate) navigator.vibrate(30); return; }
+    if (why) { $('dMsg').textContent = DWHY[why] || DWHY.bad; buzz(30); return; }
     D.list.push(z); $('dMsg').textContent = cfg.design.kinds[D.tool].name + ' placed.';
   }
   paintDesign();
@@ -1495,7 +1624,7 @@ function tapDecor(sx, sy) {
     command(S, 'undeco', best);
   } else {
     const why = decoCheck(S, ctx, decor.tool, x, y);
-    if (why) { $('xMsg').textContent = XWHY[why] || XWHY.bad; if (navigator.vibrate) navigator.vibrate(30); return; }
+    if (why) { $('xMsg').textContent = XWHY[why] || XWHY.bad; buzz(30); return; }
     command(S, 'deco', decor.tool, x + ':' + y);
   }
   step(S, ctx); hud(true); paintDecor();

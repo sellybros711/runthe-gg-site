@@ -345,6 +345,38 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(u.errors.length === 0, 'upgrades you can watch: console errors: ' + u.errors.slice(0, 4).join(' | '));
   notes.push('upgrades you can watch: one tap spent $' + (bought ? bought.spent : '?') + ', the tag counted down from ' + tag + ', the card came back');
   await u.context.close();
+  /* ---- THE FEEL (2026-12-22): a check in is answered with a word over the group and money that reaches the purse; the purse
+     never reads more than you have; a purchase's news waits for the thing to land; and a player who asked for less motion
+     gets the words and numbers with nothing flying ---- */
+  for (const calm of [false, true]) {
+    const who = calm ? 'the feel, less motion' : 'the feel', v = await open({ viewport: { width: 390, height: 844 }, reducedMotion: calm ? 'reduce' : 'no-preference' }, { device: { course: rich, queue: [], uid: null, lost: false } });
+    await v.page.waitForFunction(() => window.__course.info().pixel === false || window.__course.state().tick > 12, null, { timeout: 30000 }).catch(() => {});
+    const w = await v.page.evaluate(async () => {
+      const C = window.__course, S = C.state(), at = C.ctx().map.counter, purse = document.getElementById('cash'), wait = ms => new Promise(r => setTimeout(r, ms));
+      let most = 0, said = '', float = 0, bits = 0; const read = () => { most = Math.max(most, +purse.textContent.replace(/[^0-9]/g, '')); for (const e of document.querySelectorAll('.say.on')) said = said || e.textContent; for (const e of document.querySelectorAll('.float.cash.go')) if (+getComputedStyle(e).opacity > 0.4) float++; bits = Math.max(bits, C.info().bits); };
+      for (let i = 0; i < 300 && S.groups[0].st !== 'queue'; i++) { read(); await wait(50); }
+      const before = S.cash; S.player.go = false; S.player.dir = -1; S.player.x = at.x; S.player.y = at.y;
+      for (let i = 0; i < 300 && S.cash === before; i++) { read(); await wait(50); }
+      for (let i = 0; i < 40; i++) { read(); await wait(50); }
+      return { paid: S.cash - before, cash: S.cash, reads: +purse.textContent.replace(/[^0-9]/g, ''), most, said, float, bits };
+    });
+    ok(w.paid > 0 && w.reads === w.cash && w.most <= w.cash && w.said && w.float > 0, who + ': a check in was not answered, or the purse read wrong: ' + JSON.stringify(w));
+    ok(calm ? w.bits <= 40 : w.bits > 0, who + ': the small moving things are ' + (calm ? 'still going' : 'missing') + ': ' + JSON.stringify(w));
+    if (!calm) {
+      await v.page.evaluate(() => { const C = window.__course, S = C.state(), at = C.ctx().map.places.shed; S.player.x = at.x; S.player.y = at.y; S.player.go = false; S.player.dir = -1; });
+      await v.page.waitForSelector('#place.on #placeList button.go.can', { timeout: 15000 }).catch(() => {});
+      const up = await v.page.evaluate(async () => {
+        const C = window.__course, S = C.state(), was = S.levels.shed || 1, ban = document.getElementById('banner'); [...document.querySelectorAll('#placeList button.go.can')].find(b => /Level up/.test(b.textContent)).click();
+        const early = ban.classList.contains('on') && /is level/.test(ban.textContent); let rose = 0, news = '';
+        for (let i = 0; i < 160 && !news; i++) { await new Promise(r => setTimeout(r, 50)); rose = Math.max(rose, C.info().building); if (ban.classList.contains('on') && /is level/.test(ban.textContent)) news = ban.textContent + '|' + ban.className; }
+        return { from: was, to: S.levels.shed, early, rose, news };
+      });
+      ok(up.to === up.from + 1 && !up.early && up.rose > 0 && /is level/.test(up.news) && /low/.test(up.news), who + ': an upgrade was not built in front of you with its news as it landed: ' + JSON.stringify(up));
+    }
+    ok(v.errors.length === 0, who + ': console errors: ' + v.errors.slice(0, 4).join(' | '));
+    notes.push(who + ': $' + w.paid + ' in, "' + w.said + '", ' + w.bits + ' small things moving at most');
+    await v.context.close();
+  }
   /* ---- THE COURSE BOOK, ORGANIZED (the owner, 2026-12-10: "organized and easy to understand very quickly", "easy to
      find and locate"): what you can afford first, three tabs, one line for a thing at several places, Find shows the
      way and buys nothing, and a picture floats over each place ---- */

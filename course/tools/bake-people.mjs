@@ -12,65 +12,159 @@
  * hairline/hair looks off. And some hats are too big and the full shape is cut off".)
  *
  * A SHEET IS COLOURED IN THE GAME, NOT HERE. The renderer picks each pixel's colour as a step (0 to 4) of a five step
- * ramp for its material. So a pixel of skin, hair, shirt, trousers, hat, shoe or beard is written as a CODE: red is the
- * slot (slot * 20 + 10), green is the step (step * 40 + 20), blue is 250. The game reads the code and gives the pixel
- * that person's own colour (render.js, the people). Everything else (eyes, a mouth, a belt, a club) is its real colour.
- * One sheet is one head of hair under one kind of hat: 25 frames across, 8 facings down, each 56 by 72 with the feet at (28, 58).
+ * ramp for its material. So a pixel that takes the person's own colour is written as a CODE: red is the slot (its last four
+ * bits * 16 + 8), green is the step (step * 40 + 20), blue is 250 for slots 0 to 15 and 220 for 16 to 31. The game reads the
+ * code and gives the pixel that person's colour (render.js, pplRow has the list of slots). The rest (a belt, a club) is real colour.
+ *   0 skin · 1 brow · 2 shirt · 3 trousers · 4 hat · 5 shoe · 6 beard on the jaw · 7 sleeve · 8 the stripe across the shirt ·
+ *   9 collar · 10 shin (bare in shorts) · 11 hair at the sides · 12 hair on top (bare when balding) · 13 hat band and badge ·
+ *   14 glove · 15 the face: eye, white of the eye, iris, lips, inside of the mouth · 16 moustache · 17 beard on the chin · 18 blush · 19 teeth
+ * One sheet so dresses everybody: a vest, a stripe, shorts, a goatee and a bald head cost no download at all.
+ * GLASSES ARE ON EVERY SHEET, HIDDEN. Where a frame would cross a pixel its blue is 5 less, and where a lens would lie it is
+ * 10 less. The game paints a frame or a lens there for whoever wears them, and what is underneath for everyone else.
+ * One sheet is one head of hair under one kind of hat: 26 frames across, 8 facings down, each 56 by 72 with the feet at (28, 58).
  *   frames 0 to 7 the walk · 8 standing · 9 to 12 the swing (address, top, impact, finish) · 13 to 15 the putt
- *   frames 16 to 23 the walk with empty hands · 24 standing with empty hands     (staff, and you)
+ *   frames 16 to 23 the walk with empty hands · 24 standing with empty hands (staff, and you) · 25 SITTING (carts, seats)
+ * A top knot under a closed hat is the short hair's sheet, so it is not written twice (render.js pplId knows).
  * A FACE IS PAINTED ON (the owner, 2026-12-14: "Can we paint the faces onto the characters"): eyes with a light in them,
- * brows in the hair's colour, a mouth, and a beard's patch (its own slot: the game gives it the hair's colour, or the
- * skin's for a clean chin). Only where the head is turned to the eye.
+ * brows, a mouth, and a beard's patches. Only where the head is turned to the eye.
+ * A PORTRAIT GOES WITH EACH SHEET (<sheet>_p.png): the same golfer in the same codes, PK times finer, turned a little, four
+ * times over: smiling, grinning, sad, and a straight mouth. The menus colour it with the person's own palette.
+ *
+ * The PNGs are written with a palette of their own (a sheet has under 256 colours), which is less than half the size.
  *
  * Re-run it after Run The Tour's golfer changes and you want the change here. It needs Playwright. It writes PNGs and
- * people.json; bump PEOPLE_V in render.js when the sheets change. */
-import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+ * people.json; bump PEOPLE_V in render.js when the sheets change.   ... bake-people.mjs short_cowboy   does only the sheets named. */
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
 import { serve } from '../test/serve.mjs';
 const require = createRequire(import.meta.url); let chromium = null;
 for (const p of ['playwright', '/opt/node22/lib/node_modules/playwright', '/root/node-tools/node_modules/playwright']) { try { ({ chromium } = require(p)); break; } catch (e) {} }
 if (!chromium) { console.error('playwright is not installed'); process.exit(2); }
-const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../art/people');
-const HAIR = ['short', 'long', 'ponytail', 'topknot', 'afro', 'buzz'], HEAD = ['none', 'cap', 'visor'];
+const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../art/people'), only = process.argv.slice(2);
+const HAIR = ['short', 'long', 'ponytail', 'topknot', 'afro', 'buzz'], HEAD = ['none', 'cap', 'visor', 'bucket', 'flatcap', 'cowboy'], PK = 2, PCELL = [56, 60];
+/* an indexed PNG: d is one byte a pixel, pal is [r, g, b, a] a colour, the first one clear */
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const chunk = (t, b) => { const q = Buffer.concat([Buffer.from(t), b]); let c = 0xffffffff; for (const v of q) c = CRC[(c ^ v) & 255] ^ (c >>> 8); const o = Buffer.alloc(q.length + 8); o.writeUInt32BE(b.length, 0); q.copy(o, 4); o.writeUInt32BE((c ^ 0xffffffff) >>> 0, q.length + 4); return o; };
+function png(w, h, d, pal) { const raw = Buffer.alloc((w + 1) * h); for (let y = 0; y < h; y++) d.copy(raw, y * (w + 1) + 1, y * w, y * w + w);
+  const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 3;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('PLTE', Buffer.from(pal.flatMap(c => c.slice(0, 3)))), chunk('tRNS', Buffer.from([0])), chunk('IDAT', zlib.deflateSync(raw, { level: 9, memLevel: 9 })), chunk('IEND', Buffer.alloc(0))]); }
 const s = await serve(0), br = await chromium.launch(), pg = await br.newPage({ viewport: { width: 390, height: 844 } });
 pg.on('pageerror', e => console.log('page error', e.message.slice(0, 200)));
 await pg.route(/supabase|googlesyndication|google-analytics|googletagmanager|jsdelivr|fonts\./, r => r.abort());
 await pg.goto('http://localhost:' + s.port + '/golf/', { waitUntil: 'domcontentloaded' });
 await pg.waitForFunction(() => window.RTT_G3D && typeof DEFLOOK !== 'undefined', null, { timeout: 40000 });
-await pg.evaluate(async () => { let src = await (await fetch('/golf/golfer3d.js')).text(); const rep = (a, b) => { if (!src.includes(a)) throw new Error('the golfer changed; this no longer matches: ' + a.slice(0, 50)); src = src.replace(a, b); };
+await pg.evaluate(async () => { let src = await (await fetch('/golf/golfer3d.js')).text(); const rep = (a, b) => { if (!src.includes(a)) throw new Error('the golfer changed; this no longer matches: ' + a.slice(0, 50)); src = src.replace(a, () => b); };
   rep('WALK_N=8, WALK_EL=42', 'WALK_N=8, WALK_EL=24');
   rep("let gaze=walk?norm(add(F,sc(U,-0.14)))", "let gaze=walk?norm(add(F,sc(U,0.06)))");
   rep("const M=MO?profileModel(aim,gear):model(", "const M=(MO&&!MO.pose)?profileModel(aim,gear):model(");
   rep("window.RTT_G3D={API_VERSION:2,", "window.__setMO=v=>{MO=v}; window.__cam=p=>cam(p); window.RTT_G3D={API_VERSION:2,");
   rep("POSES[poseKey],gear);", "POSES[poseKey],gear); window.__M=M;");
   rep("const hc=tp(Pu(kind==='putt'?6.2:5.4,34.2,0));", "const hc=tp(Pu(kind==='putt'?6.2:5.4,walk?37.4:35.6,0));");
-  rep("cc=add(hc,sc(hup,hr*0.12))", "cc=add(hc,sc(hup,hr*0.4))");
+  rep("cc=add(hc,sc(hup,hr*0.12))", "cc=add(hc,sc(hup,hr*0.27))");
+  rep("CR=[hr*cw,hr*1.12,hr*cw]", "CR=[hr*cw,hr*1.05,hr*cw]");
+  rep("out.push(over(cc,AXc,CR,cr,l=>rim(l)&&Math.abs(l[0]*Math.sin(a)", "out.push(over(cc,AXc,CR.map(v=>v*0.972),cr,l=>rim(l)&&Math.abs(l[0]*Math.sin(a)");   // a seam lies in the cloth, and does not stand out of the hat's edge
+  /* the brim is shorter and sits higher than Run The Tour's, so the eyes show under it from up here */
+  rep("Cb=add(hc,sc(hup,hr*0.24-", "Cb=add(hc,sc(hup,hr*0.56-");
+  rep("foot=(Math.hypot((a-hr*0.9)/(hr*1.0),sd/(hr*(cw+0.09)))-1)*hr*1.0;", "foot=(Math.hypot((a-hr*0.9)/(hr*0.74),sd/(hr*(cw+0.03)))-1)*hr*0.74;");
+  rep("out.push(ellipsoid(add(hc,sc(hup,hr*0.28)),[look,hup,Lf],[R,1.35,R],'hat',{gloss:1}));", "out.push(ellipsoid(add(hc,sc(hup,hr*0.44)),[look,hup,Lf],[R*0.97,1.35,R*0.97],'hat',{gloss:1}));");
+  rep("out.push(ellipsoid(add(hc,sc(look,R*0.93),sc(hup,hr*0.24)),[look,hup,Lf],[hr*0.95,0.8,hr*0.95]", "out.push(ellipsoid(add(hc,sc(look,R*0.86),sc(hup,hr*0.44)),[look,hup,Lf],[hr*0.72,0.8,hr*0.95]");
+  rep("if(carry){ const cdir=", "if(carry&&!window.__bare){ const cdir=");   // empty hands: the club is not there at all
+  rep("if(MO&&!ONLY){ const ew=", "if(false){ const ew=");   // the face is painted here, in codes
+  /* the parts of the clothes and the hair that a person may wear in a colour of their own: 'cloth#slot' */
+  rep("push(ellipsoid(tc,TAX,TR,body));", "push(ellipsoid(tc,TAX,TR,body,{paint:l=>({m:l[0]>0.3&&Math.abs(l[2])<0.1&&l[1]>0.42?'shirt#9':Math.abs(l[1]-0.02)<0.17?'shirt#8':'shirt'})}));");
+  rep("[3.6,1.3,4.3],body,{dt:1}", "[4.3,1.6,5.0],'shirt#9',{dt:1}");
+  rep("push(capsule(sh,elb,2.6,body)); push(capsule(elb,hand,", "push(capsule(sh,elb,2.6,'shirt#7')); push(capsule(elb,hand,");
+  rep("push(capsule(sh,elb,2.6,body)); push(capsule(elb,add(handsW,", "push(capsule(sh,elb,2.6,'shirt#7')); push(capsule(elb,add(handsW,");
+  rep("push(capsule(knee,ank,2.7,'pants')); }", "push(capsule(knee,ank,2.45,'pants#10')); }");
+  rep("const base=(R,c,o)=>out.push(ellipsoid(c||hc,AXh,R,'hair',Object.assign({", "const hm=style==='buzz'?'skin':'hair', base=(R,c,o)=>out.push(ellipsoid(c||hc,AXh,R,'hair',Object.assign({paint:l=>({m:hm+(l[1]>(l[0]>0?0.3:0.42)?'#12':'#11')}),");
+  /* the hats: worn in the person's own hat colour, and cut down to size for a figure this small (the owner: "some hats are too big") */
+  const hat = (id, next, body) => { const a = src.indexOf('    ' + id + '(M,c){'), b = src.indexOf(next, a); if (a < 0 || b < 0) throw new Error('the golfer changed; no hat ' + id); src = src.slice(0, a) + body + src.slice(b); };
+  hat('cowboy', '    // a sombrero', `    cowboy(M,c){ const H=M.hr, rh=hairR(M);
+      return [hatSolid(M,[
+        HP.crown(H*0.44,H*1.36,rh,H*0.82,'hat',{rr:1.4,sq:1.1,dent:H*0.2,pinch:0.3}),
+        HP.crown(H*0.44,H*1.36,rh,H*0.82,'hat#13',{rr:1.4,sq:1.1,grow:0.25,clip:[H*0.5,H*0.7]}),
+        HP.brim(H*0.46,H*1.6,1.0,'hat',{r0:rh,lip:1.8,curl:(L,u)=>{ const sn=L.s/(L.r||1); return H*0.5*u*u*sn*sn-H*0.06*u*(1-sn*sn); }})],
+        {tilt:0.02,R:H*2.5}) ]; },
+`);
+  hat('bucket', '    // a flat cap', `    bucket(M,c){ const H=M.hr, rh=hairR(M);
+      return [hatSolid(M,[
+        HP.crown(H*0.44,H*1.28,rh*1.02,H*0.88,'hat',{rr:2.0}),
+        HP.crown(H*0.44,H*1.28,rh*1.02,H*0.88,'hat#13',{rr:2.0,grow:0.25,clip:[H*0.54,H*0.72]}),
+        HP.brim(H*0.54,H*1.42,0.9,'hat',{r0:rh,curl:(L,u)=>-H*0.26*u})],
+        {tilt:0.0,R:H*2.0}) ]; },
+`);
+  hat('flat', '    // a tweed newsboy', `    flat(M,c){ const H=M.hr, rh=hairR(M);
+      return [hatSolid(M,[
+        HP.crown(H*0.46,H*1.12,rh*1.03,rh*0.72,'hat',{rr:2.4,sq:1.1,a0:H*0.08}),
+        HP.brim(H*0.6,H*1.4,1.0,'hat#13',{r0:H*0.9,Rth:th=>Math.cos(th)>0.5?1:0.5,curl:(L,u)=>-H*0.1*u})],
+        {tilt:0.1,R:H*2.0}) ]; },
+`);
+  rep("const capTop=under?0.24:9;", "const capTop=under?0.5:9;");
+  /* SITTING: the thighs forward from the hips, the feet on a floor below them, the hands out in front (a wheel, or their knees) */
+  rep("if(key==='ws') return", "if(key==='sit') return {ph:0,stand:1,sit:1,phi:0,hinge:0,turn:0,hip:0,head:0,heel:0}; if(key==='ws') return");
+  rep("const ank=walk?P0(fw,3.2+lift,l)", "const ank=pose.sit?P0(8.6,5.6,l):walk?P0(fw,3.2+lift,l)");
+  rep("knee=add(sc(add(hip,ank),0.5),sc(F,1.1+lift*0.9));", "knee=pose.sit?P0(7.8,14.2,l):add(sc(add(hip,ank),0.5),sc(F,1.1+lift*0.9));");
+  rep("const hand=add(sh,rot(sc(U,-12.2),T,ang),sc(T,s*0.9))", "const hand=pose.sit?add(sh,sc(F,8.8),sc(U,-7.2),sc(T,-s*2.2)):add(sh,rot(sc(U,-12.2),T,ang),sc(T,s*0.9))");
   delete window.RTT_G3D; const el = document.createElement('script'); el.textContent = src; document.head.append(el); if (!window.RTT_G3D) throw new Error('the copy did not load'); });
 fs.mkdirSync(OUT, { recursive: true }); const sheets = [];
 for (const hair of HAIR) for (const head of HEAD) {
-  const url = await pg.evaluate(({ hair, head }) => {
-    const CW = 56, CH = 72, X0 = 4, Y0 = 14, SLOT = { skin: 0, hair: 1, shirt: 2, polo: 2, pants: 3, hat: 4, hatbtn: 4, shoe: 5 }, CLUB = { 'x:#c4ccd4': 1, 'x:#5a636e': 1, 'x:#26262e': 1 };
-    const code = (slot, step) => 'rgb(' + (slot * 20 + 10) + ',' + (step * 40 + 20) + ',250)', RAMP = [0, 1, 2, 3, 4, 5, 6].map(sl => [0, 1, 2, 3, 4].map(st => code(sl, st)));
-    const P = PXHD.Sprite.prototype; if (!P.__old) P.__old = P.paint; let bare = false;
-    const face = (ctx, g) => { const M = window.__M, cam = window.__cam; if (!M || !cam) return; const { hc, look: gz, hup, Lf, hr } = M;
-      const at = (f, u, s2) => { const p = [0, 1, 2].map(i => hc[i] + gz[i] * hr * f + hup[i] * hr * u + Lf[i] * hr * s2), q = cam(p); return { x: Math.floor(q[0] + 32), y: Math.floor(q[1] + 72), z: q[2] }; };
-      const skin = (x, y, z) => { const c = g[y] && g[y][x]; return !!c && c.m === 'skin' && Math.abs(c.z - z) < 2.6; }, px = (x, y, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, 1, 1); };
-      const front = at(0.9, 0, 0), back = at(-0.9, 0, 0); if ((g[front.y] && g[front.y][front.x] ? Math.abs(g[front.y][front.x].z - front.z) : 99) > Math.abs((g[back.y] && g[back.y][back.x] ? g[back.y][back.x].z : 1e9) - back.z) + 4) return;
-      for (let u = -0.34; u > -0.98; u -= 0.1) for (let s2 = -0.72; s2 <= 0.72; s2 += 0.1) { const c = at(Math.sqrt(Math.max(0.05, 1 - s2 * s2 - Math.min(0.9, u * u))) * 0.92, u, s2); if (skin(c.x, c.y, c.z)) px(c.x, c.y, code(6, u < -0.7 ? 1 : 2)); }   // the beard's patch
-      for (const sd of [-1, 1]) { const e = at(0.84, -0.02, sd * 0.4); if (!skin(e.x, e.y, e.z)) continue;
-        px(e.x, e.y, '#2a1c16'); if (skin(e.x, e.y + 1, e.z)) px(e.x, e.y + 1, '#2a1c16'); if (skin(e.x + 1, e.y, e.z)) px(e.x + 1, e.y, '#2a1c16'); if (skin(e.x + 1, e.y + 1, e.z)) px(e.x + 1, e.y + 1, '#4a342a'); px(e.x, e.y, '#ffffff');
-        const b = at(0.8, 0.3, sd * 0.42); for (let k = 0; k < 2; k++) if (skin(b.x + k, b.y, b.z)) px(b.x + k, b.y, code(1, 1)); }
-      const m = at(0.86, -0.46, 0); if (skin(m.x, m.y, m.z)) { px(m.x, m.y, '#a8483e'); px(m.x + 1, m.y, '#a8483e'); } };
-    P.paint = function (c2, k, fn) { if (bare) for (const row of this.g) for (let x = 0; x < row.length; x++) { const c = row[x]; if (c && CLUB[c.m]) row[x] = null; else if (c && c.m === 'glove') c.m = 'skin'; }
-      const r = P.__old.call(this, c2, k, (c, x, y) => (SLOT[c.m] !== undefined ? RAMP[SLOT[c.m]] : fn(c, x, y))); if (k === 1) face(c2, this.g); return r; };
-    const look = Object.assign({}, DEFLOOK, { hairStyle: hair, cap: head !== 'none', hatStyle: head === 'visor' ? 'visor' : 'cap', gender: hair === 'long' || hair === 'ponytail' || hair === 'topknot' ? 'female' : 'male' });
-    const K = [['walk', ['w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'ws'], 0], ['full', ['A', 'B', 'D', 'C'], 0], ['putt', ['pA', 'pB', 'pC'], 0], ['walk', ['w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'ws'], 1]];
-    const cv = document.createElement('canvas'); cv.width = CW * 25; cv.height = CH * 8; const g = cv.getContext('2d');
-    try { for (let a = 0; a < 8; a++) { let c = 0; for (const [kind, keys, b] of K) for (const k of keys) { bare = !!b; window.__setMO({ K: 1, EL: kind === 'walk' ? 24 : 26, phase: 0, only: '', part: '', pose: 1 }); let f; try { f = RTT_G3D.draw(look, a * 45, kind, k); } finally { window.__setMO(null); }
-          g.drawImage(f.cv, X0, Y0, CW, CH, c * CW, a * CH, CW, CH); c++; } } } finally { P.paint = P.__old; }
-    /* the soft ground shadow drawn under each golfer is left out: the game lays its own */
-    const im = g.getImageData(0, 0, cv.width, cv.height), d = im.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 250) d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 0; g.putImageData(im, 0, 0);
-    return cv.toDataURL('image/png'); }, { hair, head });
-  const id = hair + '_' + head; fs.writeFileSync(path.join(OUT, id + '.png'), Buffer.from(url.split(',')[1], 'base64')); sheets.push(id); console.log(id, Math.round(fs.statSync(path.join(OUT, id + '.png')).size / 1024) + ' KB');
+  const id = hair + '_' + head; if (hair === 'topknot' && head !== 'none' && head !== 'visor') continue; sheets.push(id); if (only.length && !only.includes(id)) continue;
+  const got = await pg.evaluate(({ hair, head, PK, PCELL }) => {
+    const CW = 56, CH = 72, X0 = 4, Y0 = 14, SLOT = { skin: 0, hair: 1, shirt: 2, polo: 2, pants: 3, hat: 4, hatbtn: 4, shoe: 5, patch: 13, patchmark: 4, glove: 14 };
+    const code = (slot, step) => 'rgb(' + ((slot & 15) * 16 + 8) + ',' + (step * 40 + 20) + ',' + (slot < 16 ? 250 : 220) + ')', RAMP = Array.from({ length: 20 }, (_, sl) => [0, 1, 2, 3, 4].map(st => code(sl, st)));
+    RAMP[1] = RAMP[12];   // hair with no part named (a tail, curls) is the hair on top; slot 1 is kept for the brows
+    const P = PXHD.Sprite.prototype; if (!P.__old) P.__old = P.paint; let bare = false, mood = 0, marks = new Map();
+    const face = (ctx, g, K) => { const M = window.__M, cam = window.__cam; if (!M || !cam) return; const { hc, look: gz, hup, Lf, hr } = M;
+      const at = (f, u, s2) => { const p = [0, 1, 2].map(i => hc[i] + gz[i] * hr * f + hup[i] * hr * u + Lf[i] * hr * s2), q = cam(p); return { x: Math.floor((q[0] + 32) * K), y: Math.floor((q[1] + 72) * K), z: q[2] }; };
+      const cell = (x, y) => g[y] && g[y][x], bareSkin = c => c.m === 'skin' && c.sl === undefined;
+      const skin = (x, y, z) => { const c = cell(x, y); return !!c && bareSkin(c) && Math.abs(c.z - z) < 2.6; }, px = (x, y, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, 1, 1); }, put = (x, y, z, col) => { if (skin(x, y, z)) px(x, y, col); };
+      const mark = (x, y, z, m) => { const c = cell(x, y); if (c && (c.m === 'skin' || c.m === 'hair') && Math.abs(c.z - z) < 3.4 && (m === 2 || marks.get(x + ',' + y) !== 2)) marks.set(x + ',' + y, m); };
+      const front = at(0.9, 0, 0), back = at(-0.9, 0, 0); if ((cell(front.x, front.y) ? Math.abs(cell(front.x, front.y).z - front.z) : 99) > Math.abs((cell(back.x, back.y) ? cell(back.x, back.y).z : 1e9) - back.z) + 4) return;
+      /* the beard's patches: the jaw and cheeks, the moustache, the chin */
+      const im = ctx.getImageData(0, 0, 64 * K, 94 * K).data, tone = (x, y) => Math.max(0, Math.min(4, (im[(y * 64 * K + x) * 4 + 1] - 20) / 40 | 0)), st = 0.05 / K; for (let u = -0.26; u > -0.98; u -= st) for (let s2 = -0.86; s2 <= 0.86; s2 += st) { const a = Math.abs(s2), c = at(Math.sqrt(Math.max(0.05, 1 - s2 * s2 - Math.min(0.9, u * u))) * 0.92, u, s2);
+        const sl = u > -0.42 && u < -0.27 && a < 0.36 ? 16 : u < -0.58 && a < 0.3 ? 17 : (u < -0.6 || (a > 0.42 && u < -0.3 - (0.86 - a) * 0.5)) ? 6 : -1; if (sl >= 0) put(c.x, c.y, c.z, code(sl, tone(c.x, c.y))); }
+      if (K === 1) { const e2 = [];
+        for (const sd of [-1, 1]) { const e = at(0.84, -0.02, sd * 0.4); 
+          for (let j = -1; j < 3; j++) for (let i = -1; i < 3; i++) { const ed = i < 0 || i > 1 || j < 0 || j > 1; if (!(ed && (i < 0 || i > 1) && (j < 0 || j > 1))) mark(e.x + i, e.y + j, e.z, ed ? 1 : 2); }
+          for (let f = 0.7; f > -0.12; f -= 0.05) { const t = at(f * 0.99, 0.03, sd * Math.sqrt(1 - f * f) * 0.99); mark(t.x, t.y, t.z, 1); }
+          e2.push(e); if (!skin(e.x, e.y, e.z)) continue;
+          put(e.x, e.y + 1, e.z, code(15, 0)); put(e.x + 1, e.y, e.z, code(15, 0)); put(e.x + 1, e.y + 1, e.z, code(15, 2)); px(e.x, e.y, code(15, 1));
+          const b = at(0.8, 0.3, sd * 0.42); for (let k = 0; k < 2; k++) put(b.x + k, b.y, b.z, code(1, 1)); }
+        const br = at(0.96, 0.04, 0); for (let x = Math.min(e2[0].x, e2[1].x) + 3; x < Math.max(e2[0].x, e2[1].x) - 1; x++) mark(x, br.y, br.z, 1);
+        const m = at(0.86, -0.46, 0); put(m.x, m.y, m.z, code(15, 3)); put(m.x + 1, m.y, m.z, code(15, 3)); return; }
+      /* A PORTRAIT'S FACE, with room for a real one: eyes with a light and an iris, a nose, blush, and a mouth by mood */
+      for (const sd of [-1, 1]) { const e = at(0.86, -0.06, sd * 0.38), ex = e.x - 1, ey = e.y - 1;
+        for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) if (!((i === 0 || i === 2) && j === 3 && 0)) put(ex + i, ey + j, e.z, code(15, j === 3 ? 2 : 0)); put(ex, ey, e.z, code(15, 1)); put(ex + (sd > 0 ? 0 : 0), ey + 1, e.z, code(15, 1)); put(ex + 2, ey + 2, e.z, code(15, 2));
+        for (let j = -2; j < 6; j++) for (let i = -2; i < 5; i++) { const ox = i === -2 || i === 4, oy = j === -2 || j === 5; if (ox && oy) continue; mark(ex + i, ey + j, e.z, ox || oy ? 1 : 2); }
+        for (let f = 0.66; f > -0.12; f -= 0.02) { const t = at(f * 0.99, 0.05, sd * Math.sqrt(1 - f * f) * 0.99); mark(t.x, t.y, t.z, 1); }
+        const b = at(0.8, 0.3, sd * 0.4), up = mood === 2 ? (sd > 0 ? 1 : -1) : 0; for (let k = -2; k < 3; k++) { const y = b.y + (mood === 2 ? (Math.abs(k * sd + 2) < 2 ? -1 : 0) : Math.abs(k) === 2 ? 1 : 0); put(b.x + k, y, b.z, code(1, 1)); if (Math.abs(k) < 2) put(b.x + k, y + 1, b.z, code(1, 1)); }
+        const c = at(0.74, -0.4, sd * 0.6); for (let i = -1; i < 2; i++) { put(c.x + i, c.y, c.z, code(18, tone(c.x + i, c.y))); if (i < 1) put(c.x + i, c.y + 1, c.z, code(18, tone(c.x + i, c.y))); } }
+      { const l = at(0.86, 0, 0.18), r = at(0.86, 0, -0.18); for (let x = Math.min(l.x, r.x); x <= Math.max(l.x, r.x); x++) mark(x, at(0.94, 0.0, 0).y, l.z, 1); }
+      const n = at(0.96, -0.24, 0); put(n.x, n.y, n.z, code(0, 1)); put(n.x + 1, n.y, n.z, code(0, 1));
+      const m = at(0.88, -0.5, 0), L = code(15, 3), D = code(15, 4), T = code(19, 2), row = (y, a, cols) => cols.forEach((q, i) => { if (q) put(m.x + a + i, m.y + y, m.z, q); });
+      if (mood === 0) { row(0, -3, [D, 0, 0, 0, 0, 0, D]); row(1, -2, [D, D, D, D, D]); row(2, -1, [L, L, L]); }
+      else if (mood === 1) { row(-1, -4, [D, 0, 0, 0, 0, 0, 0, 0, D]); row(0, -3, [D, T, T, T, T, T, D]); row(1, -2, [D, T, T, T, D]); row(2, -1, [D, D, D]); }
+      else if (mood === 2) { row(0, -1, [D, D, D]); row(1, -2, [D, 0, 0, 0, D]); row(2, -1, [L, L, L]); }
+      else { row(0, -2, [D, D, D, D, D]); row(1, -1, [L, L, L]); } };
+    P.paint = function (c2, k, fn) { const K = this.W / 64; for (const row of this.g) for (let x = 0; x < row.length; x++) { const c = row[x]; if (!c) continue; const h = c.m.indexOf('#'); if (h > 0 && c.m[1] !== ':') { c.sl = +c.m.slice(h + 1); c.m = c.m.slice(0, h); }
+        if (bare && c.m === 'glove') c.m = 'skin'; }
+      const r = P.__old.call(this, c2, k, (c, x, y) => (c.sl !== undefined ? RAMP[c.sl] : SLOT[c.m] !== undefined ? RAMP[SLOT[c.m]] : fn(c, x, y))); marks = new Map(); if (k === 1) face(c2, this.g, K); return r; };
+    const HATS = { bucket: 'bucket', flatcap: 'flat', cowboy: 'cowboy', visor: 'visor' };
+    const look = Object.assign({}, DEFLOOK, { hairStyle: hair, cap: head !== 'none', hatStyle: HATS[head] || 'cap', gender: hair === 'long' || hair === 'ponytail' || hair === 'topknot' ? 'female' : 'male' });
+    const W8 = ['w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'], K = [['walk', [...W8, 'ws'], 0], ['full', ['A', 'B', 'D', 'C'], 0], ['putt', ['pA', 'pB', 'pC'], 0], ['walk', [...W8, 'ws', 'sit'], 1]];
+    /* a picture as one byte a pixel: hard edged (the soft ground shadow under each golfer is left out: the game lays its own), the glasses' marks taken off the blue */
+    const pack = (g, cv, spots) => { const im = g.getImageData(0, 0, cv.width, cv.height), d = im.data, by = new Map([[-1, 0]]), pal = [[0, 0, 0, 0]], out = new Uint8Array(cv.width * cv.height);
+      for (const [x, y, m] of spots) { const o = (y * cv.width + x) * 4; if (d[o + 3] >= 250 && (d[o + 2] === 250 || d[o + 2] === 220) && d[o] % 16 === 8 && d[o + 1] % 40 === 20) d[o + 2] -= m * 5; }
+      for (let i = 0; i < out.length; i++) { const o = i * 4, k = d[o + 3] < 250 ? -1 : d[o] << 16 | d[o + 1] << 8 | d[o + 2]; let n = by.get(k); if (n === undefined) { by.set(k, n = pal.length); pal.push([d[o], d[o + 1], d[o + 2], 255]); } out[i] = n; }
+      if (pal.length > 256) throw new Error('too many colours: ' + pal.length); let str = ''; for (let i = 0; i < out.length; i += 8192) str += String.fromCharCode.apply(null, out.subarray(i, i + 8192)); return { w: cv.width, h: cv.height, d: btoa(str), pal }; };
+    const cell = (g, spots, a, kind, key, k, el, x0, y0, w, h, dx, dy) => { window.__bare = bare; window.__setMO({ K: k, EL: el, phase: 0, only: '', part: '', pose: 1 }); let f; try { f = RTT_G3D.draw(look, a, kind, key); } finally { window.__setMO(null); }
+      g.drawImage(f.cv, x0, y0, w, h, dx, dy, w, h); for (const [q, m] of marks) { const [x, y] = q.split(',').map(Number); if (x >= x0 && x < x0 + w && y >= y0 && y < y0 + h) spots.push([x - x0 + dx, y - y0 + dy, m]); } };
+    try { const cv = document.createElement('canvas'); cv.width = CW * 26; cv.height = CH * 8; const g = cv.getContext('2d'), sp = [];
+      for (let a = 0; a < 8; a++) { let c = 0; for (const [kind, keys, b] of K) for (const k of keys) { bare = !!b; cell(g, sp, a * 45, kind, k, 1, kind === 'walk' ? 24 : 26, X0, Y0, CW, CH, c * CW, a * CH); c++; } }
+      const pv = document.createElement('canvas'), w = PCELL[0] * PK, h = PCELL[1] * PK; pv.width = w * 4; pv.height = h; const pc = pv.getContext('2d'), ps = []; bare = true;
+      for (mood = 0; mood < 4; mood++) cell(pc, ps, 202, 'walk', 'ws', PK, 16, (32 - PCELL[0] / 2) * PK, (76 - PCELL[1]) * PK, w, h, mood * w, 0);
+      return [pack(g, cv, sp), pack(pc, pv, ps)]; } finally { P.paint = P.__old; } }, { hair, head, PK, PCELL });
+  const size = got.map((r, i) => { const b = png(r.w, r.h, Buffer.from(r.d, 'base64'), r.pal); fs.writeFileSync(path.join(OUT, id + (i ? '_p' : '') + '.png'), b); return Math.round(b.length / 102.4) / 10; });
+  console.log(id, size[0] + ' KB', 'portrait ' + size[1] + ' KB', got[0].pal.length + ' colours');
 }
-fs.writeFileSync(path.join(OUT, 'people.json'), JSON.stringify({ cell: [56, 72], feet: [28, 58], frames: 25, facings: 8, hair: HAIR, head: HEAD, slots: ['skin', 'hair', 'shirt', 'pants', 'hat', 'shoe', 'beard'], sheets }) + '\n');
+fs.writeFileSync(path.join(OUT, 'people.json'), JSON.stringify({ cell: [56, 72], feet: [28, 58], frames: 26, facings: 8, portrait: { cell: PCELL.map(v => v * PK), scale: PK, frames: 4 }, hair: HAIR, head: HEAD, slots: ['skin', 'brow', 'shirt', 'pants', 'hat', 'shoe', 'jaw', 'sleeve', 'stripe', 'collar', 'shin', 'hairSide', 'hairTop', 'hatBand', 'glove', 'face', 'moustache', 'chin', 'blush', 'teeth'], sheets }) + '\n');
 await br.close(); process.exit(0);
