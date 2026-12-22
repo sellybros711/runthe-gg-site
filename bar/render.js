@@ -14,14 +14,15 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=36';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=38';
 import { createPeople } from './people.js?v=22';
-import { createPov } from './pov.js?v=59';
+import { createPov } from './pov.js?v=61';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
 import { ingTarget, traySize, weatherOf } from './sim.js?v=55';
-import { buildStreet, seasonOf } from './street.js?v=18';
+import { buildFront, frontKey, frontGrade } from './front.js?v=3';
+import { buildStreet, seasonOf, setStreetHour } from './street.js?v=21';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -71,9 +72,51 @@ export function createRenderer(canvas, { cfg, upgrades }) {
      pale cold light when it snows */
   const hemi = new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55); scene.add(hemi);
   /* [the fill's colour and strength, the big warm light's colour and share, the dark beyond the street] */
-  const SKY = { clear: [0x8a6a58, 0.55, 0xffc48a, 1, 0x120c0b], rain: [0x58607a, 0.5, 0xd8b49c, 0.7, 0x0b0d14], snow: [0x9aa6c8, 0.72, 0xe9d8cc, 0.9, 0x141924] }, skyTo = new THREE.Color(0x8a6a58), keyTo = new THREE.Color(0xffc48a), bgTo = new THREE.Color(0x120c0b);
+  const SKY = { clear: [0x8a6a58, 0.55, 0xffc48a, 1, 0x120c0b], rain: [0x58607a, 0.5, 0xd8b49c, 0.7, 0x0b0d14], snow: [0x9aa6c8, 0.72, 0xe9d8cc, 0.9, 0x141924], dusk: [0xb9a8dc, 1.0, 0xffc48a, 1, 0x2a2230] }, skyTo = new THREE.Color(0x8a6a58), keyTo = new THREE.Color(0xffc48a), bgTo = new THREE.Color(0x120c0b);
   let keyShare = 1;
   let weather = 'clear';
+  /* GOLDEN HOUR, for the street view (front.js). A low sun from the south-west that is dark while you play, and a sky
+     painted in the shader: bands of colour from a peach horizon up to deep blue, in big pixels with a dither between
+     the bands, a glow where the sun went down, clouds lit from below that drift, and the first stars. It is one
+     sphere round the camera, drawn only for the street view, so a night of play costs nothing for it. */
+  const sun = new THREE.DirectionalLight(0xffb478, 0); sun.position.set(-20, 10, 24); scene.add(sun);
+  /* and the sky's own cool light on what the sun does not reach, so the shaded side is blue brick and not a black wall */
+  const skyFill = new THREE.DirectionalLight(0xb4acd8, 0); skyFill.position.set(22, 13, 5); scene.add(skyFill);
+  const skyU = { uTime: { value: 0 }, uSun: { value: new THREE.Vector3(-0.62, 0.07, -0.78).normalize() }, uWet: { value: 0 } };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false, uniforms: skyU,
+    vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 vDir; uniform float uTime; uniform vec3 uSun; uniform float uWet;
+      float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p *= 2.03; a *= 0.5; } return s; }
+      vec3 band(float e) {
+        vec3 c0 = vec3(1.0, 0.72, 0.42), c1 = vec3(0.98, 0.56, 0.5), c2 = vec3(0.72, 0.46, 0.72), c3 = vec3(0.36, 0.33, 0.66), c4 = vec3(0.13, 0.16, 0.38);
+        if (e < 0.1) return mix(c0, c1, e / 0.1); if (e < 0.25) return mix(c1, c2, (e - 0.1) / 0.15); if (e < 0.5) return mix(c2, c3, (e - 0.25) / 0.25); return mix(c3, c4, min(1.0, (e - 0.5) / 0.4));
+      }
+      void main() {
+        vec3 d = normalize(vDir);
+        /* big pixels: the sky is cut into squares by angle, and every square is one colour */
+        float PX = 0.0042; vec2 ang = vec2(atan(d.x, -d.z), asin(clamp(d.y, -1.0, 1.0))); vec2 cell = floor(ang / PX); vec2 a = (cell + 0.5) * PX;
+        float e = max(0.0, a.y) / 1.2;
+        /* nine flat bands with a checker of dither where two meet */
+        float steps = 14.0, q = e * steps, f = fract(q), dth = mod(cell.x + cell.y, 2.0) * 0.4 + 0.3;
+        vec3 col = band((floor(q) + step(dth, f)) / steps);
+        vec3 pd = vec3(sin(a.x) * cos(a.y), sin(a.y), -cos(a.x) * cos(a.y));
+        float sd = max(0.0, dot(pd, uSun));
+        col += vec3(1.0, 0.62, 0.28) * (floor(pow(sd, 6.0) * 6.0) / 6.0) * 0.55 + vec3(1.0, 0.9, 0.62) * step(0.9992, sd);
+        /* clouds: long and flat, lit peach underneath and mauve on top, drifting */
+        vec2 cp = vec2(a.x * 1.7 + uTime * 0.006, a.y * 8.0);
+        float n = fbm(cp + vec2(0.0, 3.0)) * smoothstep(0.03, 0.12, a.y) * smoothstep(0.62, 0.3, a.y);
+        float thr = mix(0.43, 0.34, uWet);
+        if (n > thr) { float lit = fbm(cp + vec2(0.0, 2.72)) - n; vec3 cc = mix(vec3(0.62, 0.42, 0.62), vec3(1.0, 0.76, 0.6), step(0.0, lit + 0.035 + sd * 0.1)); cc = mix(cc, vec3(1.0, 0.9, 0.78), step(0.06, lit) * 0.6); col = mix(col, mix(cc, vec3(0.42, 0.4, 0.5), uWet * 0.7), n > thr + 0.02 ? 1.0 : 0.6); }
+        else if (a.y > 0.5) { float st = h21(cell); col += vec3(1.0, 0.96, 0.86) * step(0.9972, st) * (0.55 + 0.45 * sin(uTime * 2.0 + st * 90.0)) * smoothstep(0.5, 0.9, a.y); }
+        /* below the horizon: the haze the town stands in */
+        if (d.y < 0.0) col = mix(band(0.0), vec3(0.4, 0.3, 0.36), min(1.0, -d.y * 6.0));
+        gl_FragColor = vec4(mix(col, vec3(0.5, 0.48, 0.56), uWet * 0.35), 1.0);
+      }` }));
+  sky.frustumCulled = false; sky.renderOrder = -100; sky.visible = false; scene.add(sky);
+  let dusk = 0;
   const key = new THREE.SpotLight(0xffc48a, 90, 30, 0.95, 0.65, 1.1);
   key.castShadow = true; key.shadow.mapSize.set(sharp > 1 ? 2048 : 1024, sharp > 1 ? 2048 : 1024); key.shadow.bias = -0.0004; key.shadow.radius = 4;
   scene.add(key, key.target);
@@ -643,6 +686,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   }
 
   let street = null, streetKey = '';
+  /* THE FRONT OF THE BUILDING (front.js): built the first time the street view asks for it, shown only then */
+  let facade = null, frontOpt = null;
   function draw(S, ctx, time, ui) {
     frameDt = Math.min(0.1, time - lastT || 0.016); lastT = time; clock = time; frameNo++;
     gTick = S.tick + S.no * 1e6; gAlpha = ui && ui.alpha != null ? Math.max(0, Math.min(1, ui.alpha)) : 1;
@@ -655,7 +700,23 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     stockBottles(S); boughtGlasses(S);
     /* THE STREET OUTSIDE: built for this room's width and this season, and built again when either changes */
     weather = weatherOf(cfg, S.no, S.seed);
-    { const sky = SKY[weather] || SKY.clear, k = Math.min(1, frameDt * 1.5); skyTo.setHex(sky[0]); hemi.color.lerp(skyTo, k); hemi.intensity += (sky[1] - hemi.intensity) * k;
+    /* the street view stands at golden hour: the sun comes up to strength, the street warms, the sky shows */
+    { const fr = !!(ui && ui.movie && ui.movie.front), cutNow = !!(ui && ui.movie && ui.movie.cut), kd = cutNow || !ui || !ui.movie ? 1 : Math.min(1, frameDt * 3);
+      dusk += ((fr ? 1 : 0) - dusk) * kd; if (Math.abs((fr ? 1 : 0) - dusk) < 0.002) dusk = fr ? 1 : 0;
+      sun.intensity = 2.6 * dusk * (weather === 'clear' ? 1 : 0.45); skyFill.intensity = 2.5 * dusk; sky.visible = dusk > 0.01;
+      if (sky.visible) { sky.position.copy(camera.position); skyU.uTime.value = time; skyU.uWet.value = weather === 'clear' ? 0 : 1; }
+      setStreetHour(fr ? 'dusk' : 'night', kd);
+      if (room && room.nameG) { const g = room.nameG, o = room.openG; if (!g.userData.home) { g.userData.home = g.position.clone(); o.userData.home = o.position.clone(); }
+        /* from the street the name hangs out over the corner on its bracket */
+        /* and OPEN hangs behind the glass of the window to the right of the door, sized to its pane */
+        const sp = fr && facade && facade.openSpot, sz = room.openSize;
+        if (fr) { g.position.set(W(map.w + 0.02), 4.72, Zof(-1.12)); g.scale.setScalar(0.56); } else { g.position.copy(g.userData.home); g.scale.setScalar(1); }
+        /* its lit tubes are drawn after the pane, so the glass does not wash the neon out */
+        if (room.openSign) for (const m of room.openSign.children) m.renderOrder = sp ? 8 : 0;
+        if (sp && sz) { o.position.set(W(sp.x), sp.h, Zof(0.07)); o.scale.setScalar(Math.min(1, sp.w / sz[0], sp.tall / sz[1])); }
+        else if (fr) { o.position.copy(o.userData.home); o.position.z = Zof(-0.3); o.scale.setScalar(1); }
+        else { o.position.copy(o.userData.home); o.scale.setScalar(1); } } }
+    { const sky = (dusk > 0.5 ? SKY.dusk : SKY[weather]) || SKY.clear, k = Math.min(1, frameDt * 1.5); skyTo.setHex(sky[0]); hemi.color.lerp(skyTo, k); hemi.intensity += (sky[1] - hemi.intensity) * k;
       keyTo.setHex(sky[2]); key.color.lerp(keyTo, k); const was = keyShare; keyShare += (sky[3] - keyShare) * k; key.intensity *= keyShare / was; bgTo.setHex(sky[4]); if (scene.background && scene.background.isColor) scene.background.lerp(bgTo, k); }
     { const sn = seasonOf(cfg, S.no), sk = sn + '|' + roomMaxX + '|' + weather;
       if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX, weather); world.add(street.group); lit = true; }
@@ -664,6 +725,15 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     ng = 0; nt = 0; nb = 0; nc = 0; people.begin();
     /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
     const mv = ui && ui.movie;
+    { const want = !!(mv && mv.front) && !!map;
+      if (want) {
+        /* the front is this pub's: how far it has come, its door and lamps, and the kind of place it is */
+        const lvl = (id) => Math.max(1, (S.layout && S.layout.lv && S.layout.lv[id]) | 0), snowy = !!(street && street.season === 'winter');
+        const fo = { snow: snowy, grade: frontGrade(cfg, S.layout, S.built, S.chapter), door: lvl('door'), lamps: lvl('lamps'), vibe: S.vibe || 'dive' };
+        const fk = frontKey(map, S.layout, snowy, fo); frontOpt = fo;
+        if (!facade || facade.key !== fk) { if (facade) { world.remove(facade.group); facade.dispose(); } facade = buildFront(map, S.layout, fo); world.add(facade.group); lit = true; }
+      }
+      if (facade) { facade.group.visible = want; if (want) facade.update(time, mv.lit === false ? 0.15 : 1); } }
     if (mv) for (const c of mv.cast) putFigure(c.key, c.x, c.y, c.yaw, c.mode, time, 0, c.look, { shirt: c.shirt, pants: c.pants, hairColor: c.hair, hair: c.hairStyle, skin: c.skin, bald: c.bald, body: c.body, face: c.face, size: c.size, lift: c.lift, talk: c.talk, apron: c.apron, carry: c.carry, ...(c.wear || {}) });
     if (!mv) {
     /* BUSSING: a seat a guest left keeps their empties, two glasses on the bar or the table, until cleared */
@@ -876,9 +946,15 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   return {
     draw, resize, project, unproject, where, dust, leveled,
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
+    /* for the checks: how many things each part of the picture asks the card to draw */
+    census: () => { const out = {}; const walk = (o, tag) => { if (!o.visible) return; const t = o === (room && room.group) ? 'room' : o === decor ? 'decor' : o === (street && street.group) ? 'street' : o === (facade && facade.group) ? 'front' : tag; if (o.isMesh || o.isPoints || o.isLine || o.isSprite) out[t] = (out[t] || 0) + (Array.isArray(o.material) ? o.material.length : 1); for (const c of o.children) walk(c, t); }; walk(scene, 'other'); return out; },
     pov: () => povBlend,
     season: () => (street ? street.season : null),
     weather: () => weather,
+    /* is the building's front up (the street view), and how far golden hour is on (0 while you play) */
+    /* where OPEN hangs now, in the room's own metres (for the checks) */
+    openAt: () => (room && room.openG && map ? { x: room.openG.position.x * K + 4, h: room.openG.position.y, scale: room.openG.scale.x, door: map.doorIn[0] } : null),
+    frontOn: () => !!(facade && facade.group.visible), dusk: () => dusk, frontOpt: () => frontOpt,
     /* the share of the screen the pour panel leaves free, [x0, y0, x1, y1] from 0 to 1 */
     povFrame: (f) => pov.frame(f),
     /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */

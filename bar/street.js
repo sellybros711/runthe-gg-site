@@ -14,7 +14,7 @@
  * sim reads. The season follows the night number and only changes how it is dressed.
  */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, Batch, canvasTex, glowTex, paintWall } from './room.js?v=36';
+import { W, Zof, K, Batch, canvasTex, glowTex, paintWall } from './room.js?v=38';
 import { pixelSurface } from './look.js?v=4';
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
@@ -35,7 +35,17 @@ const DRESS = {
    a cool even fill, tops a little brighter than sides, and a warm pool under each lamp that fades with distance. It looks
    the same and costs a few multiplies. `POOLS` is where the lamps stand, in the world's own metres. */
 const POOLS = [];
-const NIGHT = 'vec3(0.13, 0.16, 0.27)', WARM = 'vec3(1.0, 0.7, 0.4)';
+const WARM = 'vec3(1.0, 0.7, 0.4)';
+/* THE HOUR OUTSIDE. The street's fill light and how hard the lamps' pools show are two numbers every street surface
+   shares, so the same street can stand at night (the game) or at golden hour (the street view, `render.js`). */
+export const STREET_LIGHT = { fill: { value: new THREE.Vector3(0.13, 0.16, 0.27) }, pool: { value: 0.5 }, faces: [] };
+export const STREET_HOURS = { night: [[0.13, 0.16, 0.27], 0.5, [1, 1, 1]], dusk: [[0.86, 0.66, 0.6], 0.16, [2.3, 1.7, 1.42]] };
+export function setStreetHour(name, k = 1) {
+  const H = STREET_HOURS[name] || STREET_HOURS.night, f = STREET_LIGHT.fill.value;
+  f.set(f.x + (H[0][0] - f.x) * k, f.y + (H[0][1] - f.y) * k, f.z + (H[0][2] - f.z) * k);
+  STREET_LIGHT.pool.value += (H[1] - STREET_LIGHT.pool.value) * k;
+  for (const m of STREET_LIGHT.faces) { m.color.r += (H[2][0] - m.color.r) * k; m.color.g += (H[2][1] - m.color.g) * k; m.color.b += (H[2][2] - m.color.b) * k; }
+}
 /* EVERY SURFACE HAS ITS OWN GRAIN (the owner, 2026-12-14: "The surrounding scene has the same texture as the wood
    flooring. This looks weird. The scenery needs its own textures"). The room's pixel boards are for wood. Out here the
    same big pixels are laid differently for each thing: asphalt is a fine grit with the odd pale fleck, paving is square
@@ -64,11 +74,11 @@ const night = (o, size, kind) => {
   m.onBeforeCompile = (sh) => {
     px(sh);
     if (kind && GRAIN[kind] && sh.fragmentShader.includes(BOARDS)) sh.fragmentShader = sh.fragmentShader.replace(BOARDS, GRAIN[kind]);
-    sh.uniforms.pools = { value: POOLS };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 pools[5];')
+    sh.uniforms.pools = { value: POOLS }; sh.uniforms.uFill = STREET_LIGHT.fill; sh.uniforms.uPool = STREET_LIGHT.pool;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 pools[5];\nuniform vec3 uFill;\nuniform float uPool;')
       .replace('#include <opaque_fragment>', `float pool = 0.0;
         for (int i = 0; i < 5; i++) { float d = distance(vPxW.xz, pools[i].xy) / pools[i].z; pool += max(0.0, 1.0 - d) * max(0.0, 1.0 - d); }
-        outgoingLight *= ${NIGHT} * (0.8 + 0.35 * abs(vPxN.y)) + ${WARM} * min(1.0, pool) * 0.5;
+        outgoingLight *= uFill * (0.8 + 0.35 * abs(vPxN.y)) + ${WARM} * min(1.0, pool) * uPool;
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => key + 'night';
@@ -100,6 +110,7 @@ const face = (o) => canvasTex(512, 384, (g, w, h) => {
 const dim = (c, k) => (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
 export function buildStreet(map, season, east, weather) {
   const D0 = DRESS[season] || DRESS.summer, snow = season === 'winter', rain = weather === 'rain';
+  STREET_LIGHT.faces.length = 0;
   /* a wet street is darker: the paving and the road drink the light */
   const D = rain ? { ...D0, walk: dim(D0.walk, 0.7), road: dim(D0.road, 0.72), grass: dim(D0.grass, 0.85) } : D0;
   const group = new THREE.Group();
@@ -130,11 +141,12 @@ export function buildStreet(map, season, east, weather) {
   const faces = (x0, x1, y0, y1, h, o) => {
     Pl.box(x0, x1, y0 + 0.05, y1, 0, h - 0.02, o.body);
     built(x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, h, h + 0.22, 0x3a3a40, snow ? SNOW : D.roof);
-    const mat = new THREE.MeshBasicMaterial({ map: face(o) });
+    const mat = new THREE.MeshBasicMaterial({ map: face(o) }); STREET_LIGHT.faces.push(mat);
     const f = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) / K, h), mat); f.position.set(W((x0 + x1) / 2), h / 2, Zof(y0) + 0.02); group.add(f);
     /* the side that faces the camera: plain brick in the same wash */
     const so = { ...o, shop: false, floors: 0, seed: o.seed + 3 };
-    const side = new THREE.Mesh(new THREE.PlaneGeometry((y1 - y0) / K, h), new THREE.MeshBasicMaterial({ map: face(so) }));
+    const sideMat = new THREE.MeshBasicMaterial({ map: face(so) }); STREET_LIGHT.faces.push(sideMat);
+    const side = new THREE.Mesh(new THREE.PlaneGeometry((y1 - y0) / K, h), sideMat);
     side.rotation.y = Math.PI / 2; side.position.set(W(x1) + 0.02, h / 2, Zof((y0 + y1) / 2)); group.add(side);
   };
   faces(-7.0, -0.45, -0.2, 7, 3.9, { shop: 1, floors: 1, name: 'SLICE HOUSE', wash: '#d9a79a', awn: '#b3261e', lit: '#f6c56a', body: 0x5a3026, seed: 31 });
@@ -146,7 +158,7 @@ export function buildStreet(map, season, east, weather) {
   const win = new Batch();
   { const r = rnd(73);
     const block = (x0, x1, y0, y1, h) => {
-      built(x0, x1, y0, y1, 0, h, 0x2c2a30, snow ? 0xb9c2cd : 0x2a2a30);
+      built(x0, x1, y0, y1, 0, h, 0x5d5661, snow ? 0xb9c2cd : 0x46424a);
       for (let fl = 0; fl < Math.floor(h / 1.5); fl++) {
         for (let x = x0 + 0.6; x < x1 - 0.8; x += 1.5) if (r() < 0.3) win.box(x, x + 0.7, y0 - 0.03, y0, 0.6 + fl * 1.5, 1.4 + fl * 1.5, 0xe9b866);
         for (let y = y0 + 0.6; y < y1 - 0.8; y += 1.5) if (r() < 0.3) win.box(x1, x1 + 0.03, y, y + 0.7, 0.6 + fl * 1.5, 1.4 + fl * 1.5, 0xe9b866);
@@ -172,14 +184,43 @@ export function buildStreet(map, season, east, weather) {
 
   /* ---- cars, in the bar top's lacquer: a cab at the kerb and two passing ---- */
   const lights = new THREE.MeshBasicMaterial({ vertexColors: true });
+  /* A CAR, with enough in it to be looked at from the street: a body with a bonnet and a boot a step lower than the
+     waist, a cabin on pillars with glass all round, round wheels with hubs under arches, bumpers, a grille, door lines,
+     mirrors and handles. A cab adds its checker band and roof light. Built around the room's own origin (4, 7), so the
+     mesh's position is the car's. It drives toward +x. */
+  const wheel = (C, x, y0, y1, r, col, hub) => {
+    const n = 10, X = W(C.px(x)), Z0 = Zof(C.py(y0)), Z1 = Zof(C.py(y1));
+    for (let i = 0; i < n; i++) {
+      const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, p = (a, z) => [X + Math.cos(a) * r, r + Math.sin(a) * r, z];
+      C.quad(p(a0, Z0), p(a1, Z0), p(a1, Z1), p(a0, Z1), col);
+      for (const z of [Z0, Z1]) { C.tri([X, r, z], p(a0, z), p(a1, z), col); C.tri([X, r, z], p(a1, z), p(a0, z), col); const q = (a) => [X + Math.cos(a) * r * 0.5, r + Math.sin(a) * r * 0.5, z + (z === Z0 ? 0.004 : -0.004) * Math.sign(Z0 - Z1)]; C.tri([X, r, q(0)[2]], q(a0), q(a1), hub); C.tri([X, r, q(0)[2]], q(a1), q(a0), hub); }
+    }
+  };
+  const shadeOf = (c, k) => dim(c, k);
   const car = (color, roofLamp) => {
-    const C = new Batch(), L = new Batch();   // built around the room's own origin (4, 7), so the mesh's position is the car's
-    C.box(2, 6, 6.18, 7.82, 0.28, 0.82, color); C.box(2.9, 4.9, 6.28, 7.72, 0.82, 1.3, 0x151a24, snow ? SNOW : color);
-    for (const dx of [2.75, 5.25]) for (const dy of [6.25, 7.75]) C.cyl(dx, dy, 0.3, 0, 0.6, 0x0c0c0e, 8);
-    C.box(1.92, 2.0, 6.2, 7.8, 0.3, 0.46, 0xb9bcc2); C.box(6.0, 6.08, 6.2, 7.8, 0.3, 0.46, 0xb9bcc2);   // bumpers
-    L.box(5.99, 6.04, 6.3, 6.7, 0.5, 0.68, 0xfff2c0); L.box(5.99, 6.04, 7.3, 7.7, 0.5, 0.68, 0xfff2c0);
-    L.box(1.96, 2.01, 6.3, 6.7, 0.52, 0.68, 0xff3a3a); L.box(1.96, 2.01, 7.3, 7.7, 0.52, 0.68, 0xff3a3a);
-    if (roofLamp) L.box(3.75, 4.25, 6.88, 7.12, 1.3, 1.44, 0xfff2c0);
+    const C = new Batch(), L = new Batch(), G = C, dark = shadeOf(color, 0.72), GL = 0x1c2a3c;   // the glass is in the body's batch: one draw call a car, and one for its lights
+    const y0 = 6.18, y1 = 7.82;
+    C.box(2.0, 6.0, y0, y1, 0.3, 0.62, dark);                                   // the sill, a shade darker
+    C.box(2.0, 6.0, y0, y1, 0.62, 0.9, color);                                  // the waist
+    C.box(2.05, 3.0, y0 + 0.04, y1 - 0.04, 0.9, 0.96, color);                   // the boot lid
+    C.box(4.95, 5.95, y0 + 0.04, y1 - 0.04, 0.9, 0.95, color);                  // the bonnet
+    /* the cabin: a roof on four pillars, glass between them */
+    C.box(3.05, 4.9, y0 + 0.1, y1 - 0.1, 1.4, 1.47, snow ? SNOW : color);
+    for (const [px, py] of [[3.05, y0 + 0.1], [3.05, y1 - 0.18], [4.82, y0 + 0.1], [4.82, y1 - 0.18], [3.92, y0 + 0.1], [3.92, y1 - 0.18]]) C.box(px, px + 0.08, py, py + 0.08, 0.9, 1.4, color);
+    G.box(3.13, 3.92, y0 + 0.11, y0 + 0.14, 0.94, 1.38, GL); G.box(4.0, 4.82, y0 + 0.11, y0 + 0.14, 0.94, 1.38, GL);
+    G.box(3.13, 3.92, y1 - 0.14, y1 - 0.11, 0.94, 1.38, GL); G.box(4.0, 4.82, y1 - 0.14, y1 - 0.11, 0.94, 1.38, GL);
+    G.box(4.86, 4.89, y0 + 0.18, y1 - 0.18, 0.94, 1.38, GL); G.box(3.06, 3.09, y0 + 0.18, y1 - 0.18, 0.94, 1.38, GL);
+    /* arches and wheels */
+    for (const wx of [2.8, 5.2]) { for (const [a, b] of [[y0 - 0.02, y0 + 0.26], [y1 - 0.26, y1 + 0.02]]) wheel(C, wx, a, b, 0.33, 0x0d0d10, 0xb9bcc2); C.box(wx - 0.42, wx + 0.42, y0 - 0.012, y0, 0.56, 0.7, dark); C.box(wx - 0.42, wx + 0.42, y1, y1 + 0.012, 0.56, 0.7, dark); }
+    /* bumpers, grille, number plates, door lines, handles, mirrors */
+    C.box(1.9, 2.0, y0 + 0.02, y1 - 0.02, 0.3, 0.48, 0xb9bcc2); C.box(6.0, 6.1, y0 + 0.02, y1 - 0.02, 0.3, 0.48, 0xb9bcc2);
+    C.box(6.0, 6.03, y0 + 0.5, y1 - 0.5, 0.52, 0.8, 0x15171c); for (let k = 0; k < 4; k++) C.box(6.03, 6.04, y0 + 0.52, y1 - 0.52, 0.55 + k * 0.065, 0.575 + k * 0.065, 0xb9bcc2);
+    C.box(1.985, 2.0, 6.78, 7.22, 0.5, 0.62, 0xf2f2e8); C.box(6.03, 6.045, 6.78, 7.22, 0.34, 0.44, 0xf2f2e8);
+    for (const dy of [y0 - 0.006, y1 + 0.001]) { for (const lx of [3.08, 3.95, 4.86]) C.box(lx, lx + 0.02, dy, dy + 0.005, 0.36, 0.9, dark); for (const hx of [3.3, 4.2]) C.box(hx, hx + 0.14, dy - 0.01, dy + 0.012, 0.78, 0.81, 0xcfd2d8); }
+    C.box(4.78, 4.9, y0 - 0.12, y0, 0.92, 1.0, dark); C.box(4.78, 4.9, y1, y1 + 0.12, 0.92, 1.0, dark);
+    if (roofLamp) { for (const dy of [y0 - 0.008, y1 + 0.002]) for (let k = 0; k < 16; k++) C.box(2.1 + k * 0.24, 2.22 + k * 0.24, dy, dy + 0.006, k % 2 ? 0.66 : 0.72, k % 2 ? 0.72 : 0.78, 0x15171c); L.box(3.75, 4.25, 6.88, 7.12, 1.47, 1.6, 0xfff2c0); }
+    L.box(6.03, 6.05, y0 + 0.1, y0 + 0.42, 0.56, 0.74, 0xfff2c0); L.box(6.03, 6.05, y1 - 0.42, y1 - 0.1, 0.56, 0.74, 0xfff2c0);
+    L.box(1.98, 2.0, y0 + 0.1, y0 + 0.4, 0.58, 0.74, 0xff3a3a); L.box(1.98, 2.0, y1 - 0.4, y1 - 0.1, 0.58, 0.74, 0xff3a3a);
     const m = C.mesh(paint); m.add(L.mesh(lights)); group.add(m); return m;
   };
   const cab = car(0xe9b520, true); cab.position.set(W(Math.min(door + 3.4, east - 0.4)), 0, Zof(-3.75));

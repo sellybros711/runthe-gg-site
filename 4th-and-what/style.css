@@ -850,7 +850,7 @@ html:has(#vPlay:not([hidden])), html:has(#vStudio:not([hidden])), html:has(#vPla
    lined up on the field, four cards (a run, a quick pass, a shot, your own)
    and the gold Snap it. Built to fit a phone without a scroll. */
 .view.call { color: #fff; }
-.callwrap { position: relative; max-width: 980px; margin: 0 auto; display: grid; gap: 10px; padding: 14px 12px 18px; border-radius: 18px;
+.callwrap { position: relative; max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 12px 18px; border-radius: 18px;
   background: radial-gradient(40% 50% at 0% 100%, rgba(25, 198, 167, .18), transparent 70%), radial-gradient(40% 50% at 100% 100%, rgba(245, 183, 42, .16), transparent 70%),
     radial-gradient(60% 30% at 50% 0%, rgba(120, 190, 255, .12), transparent 70%), linear-gradient(#071321, #050c16 70%, #06140f); }
 .callhead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

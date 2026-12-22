@@ -64,6 +64,11 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="preload" href="fonts/archivo-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/anton-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
+<!-- THE LEAGUE STARTS DOWNLOADING WITH THE PAGE. page.js asks for it only once
+     every script above it has run, so on a phone it used to wait behind them.
+     The href is the one shell.js fetches, character for character (check-home
+     7 holds the pair), or the browser downloads it twice. -->
+<link rel="preload" href="data/players.json?v=5" as="fetch" crossorigin="anonymous">
 <!-- THE FONTS ARE SERVED FROM THIS SITE. They used to come from Google Fonts,
      loaded as print media so a slow or blocked host could not hold the boot
      script hostage (measured: 13 seconds to a playable page with the host
@@ -3564,8 +3569,13 @@
 <script src="badges.js?v=5"></script>
 <script src="courts.js?v=2"></script>
 <script src="modes.js?v=9"></script>
-<script src="career.js?v=75"></script>
-<script src="possession.js?v=6"></script>
+<!-- CAREER LOADS AFTER THE FRONT PAGE IS READY. A tag marked data-later is not
+     run by the browser: page.js (loadCareerScripts in page/shell.js) brings each one in,
+     in this order, once Start is ready, so the league and the front page are not
+     queued behind a megabyte of career. The ?v= stays here, where
+     check-cachebust reads it. check-home 7 holds the blocking count and bytes. -->
+<script type="text/plain" data-later src="career.js?v=77"></script>
+<script type="text/plain" data-later src="possession.js?v=7"></script>
 <script src="baller.js?v=29"></script>
 <script src="economy.js?v=5"></script>
 <script src="catalog.js?v=5"></script>
@@ -3596,23 +3606,23 @@
 <script src="cloud.js?v=6"></script>
 <!-- The page's own script: the draft game, the bracket, the boards, the shelf and the wiring.
      Its source is hoops/page/, built into page.js by hoops/build/bundle.mjs. -->
-<script src="page.js?v=5"></script>
+<script src="page.js?v=8"></script>
 <!-- AFTER the page, because it draws through window.RTF_PAGE, which the script
      above publishes. -->
 <script src="modes-ui.js?v=31"></script>
 <script src="career-kit.js?v=19"></script>
-<script src="sound.js?v=2"></script>
-<script src="court.js?v=21"></script>
-<script src="possession-ui.js?v=8"></script>
-<script src="ticker.js?v=4"></script>
-<script src="stage3d.js?v=7"></script>
-<script src="scenes.js?v=33"></script>
+<script type="text/plain" data-later src="sound.js?v=2"></script>
+<script type="text/plain" data-later src="court.js?v=21"></script>
+<script type="text/plain" data-later src="possession-ui.js?v=8"></script>
+<script type="text/plain" data-later src="ticker.js?v=4"></script>
+<script type="text/plain" data-later src="stage3d.js?v=7"></script>
+<script type="text/plain" data-later src="scenes.js?v=33"></script>
 <script src="itemart.js?v=4"></script>
 <script src="closet-ui.js?v=18"></script>
 <script src="shop-ui.js?v=11"></script>
 <script src="daily-ui.js?v=5"></script>
 <script src="pass-ui.js?v=4"></script>
-<script src="card-ui.js?v=2"></script>
-<script src="career-ui.js?v=84"></script>
+<script type="text/plain" data-later src="card-ui.js?v=2"></script>
+<script type="text/plain" data-later src="career-ui.js?v=84"></script>
 </body>
 </html>

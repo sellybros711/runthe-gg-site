@@ -40,6 +40,8 @@ node golf/check-tracer3d.mjs                every course draws, nothing the ball
 node golf/check-boosts.mjs                  every boost from item to golfer, sim and screen; the frozen baseline (server on :8099)
 node golf/check-home.mjs                    the First Tee's doors, the Today bar and the pin sheet popover (server on :8099)
 node golf/check-protour-hub.mjs             the Pro Tour hub: one gold button, Career's big card, the rows and tools (server on :8099)
+node golf/check-play18.mjs                  Play 18 on one screen: Tee off above the fold, the ? only on a tap, the plan, the streak (server on :8099)
+node golf/check-putthub.mjs                 the Putt Putt hub (the app's home) on one screen: the world behind it, the tiles and Play (server on :8099)
 node golf/econ-sim.mjs                      a casual, regular and heavy player through a season, then their wins
 ```
 
