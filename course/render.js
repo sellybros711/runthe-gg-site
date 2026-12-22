@@ -594,8 +594,8 @@ export function createRenderer(canvas, map, cfg) {
   let gearKey = '', gearNow = null;
   function gearOf(S) {
     /* BOOTS ARE ON YOUR FEET (the owner, 2026-12-11: "Upgrading boots causes a flower pot to be built?"). They were a pair
-       of boxes set down by the clubhouse, a level at a time. Now the upgrade is the pair you wear: better leather every two levels. */
-    const boots = Math.min(BOOTS.length - 1, ((S.levels && S.levels.boots | 0) || 1) - 1 >> 1);
+       of boxes set down by the clubhouse, a level at a time. Now the upgrade (Getting around) is the pair you wear: a better pair every step. */
+    const go = S.levels && S.levels.go | 0, boots = go > 1 ? Math.min(BOOTS.length - 1, go) : 0;
     const w = S.wardrobe && S.wardrobe.wear, key = (w ? JSON.stringify(w) : '') + boots;
     if (gearNow && key === gearKey) return gearNow;
     const pick = (slot, fb) => { const it = w && cfg.wardrobe.items.find(i => i.slot === slot && i.id === w[slot]); return it && it.color != null ? hue(it.color) : fb; };
@@ -1677,7 +1677,7 @@ export function createRenderer(canvas, map, cfg) {
     { IDLE.length = 0; WS.want = []; for (const o of WS.groups.values()) for (const m of o.proxy ? o.meshes.concat(o.proxy) : o.meshes) { m.removeFromParent(); m.traverse(q => { if (q.geometry) q.geometry.dispose(); }); } WS.groups.clear(); }
     /* PIECES. Anything an upgrade, a build or a new morning adds is a piece with a name. One seen before is drawn into the
        world; one new since the last rebuild gets a little mesh of its own and rises out of the ground (draw). */
-    cartLv = L['my_cart:lv'] || 1;
+    cartLv = 1 + 3 * ((L['go:lv'] || 1) - 1);   // Getting around: a better cart every step
     const fresh = []; let riseCalls = 0;
     /* A PAINTED BUILDING'S OWN SHAPES. Whatever is drawn between gOpen and gClose, and every piece painted() names, belongs
        to a building that has a picture (WS). Those triangles are kept apart from the world, so that once the picture is
@@ -1801,8 +1801,10 @@ export function createRenderer(canvas, map, cfg) {
         /* with a cart barn, a cart path runs beside the hole: the guests' carts keep to it (cartLine) */
         if (S.carts && !PIXEL) piece('cartpath:' + h.ord, (B) => { const pts = pathPts(cartLine(h)); B.strip(pts, 1.0, 0.03, C.pathEdge, C.pathEdge, 1); B.strip(pts, 0.78, 0.036, C.path, C.path, 1); });
         /* THE HOLE'S LADDER (config economy.looks.hole): the course itself gets better. A raised tee box, trees that frame
-           the green, a forward tee, fescue in the rough, a back tee, a stone tee sign. The sand comes with every third level. */
-        const hlv = L['hole_' + h.ord + ':lv'] || 1, hstep = (lv, fn) => { if (hlv >= lv) piece('hole_' + h.ord + ':L' + lv, fn); };
+           the green, a forward tee, fescue in the rough, a back tee, a stone tee sign. THREE STEPS since 2026-12-22, each a jump you can see:
+           1 New tees (the raised box, forward and back tees, the stone sign), 2 Bunkers and rough (the sand, the fescue),
+           3 Tour green (the trees that frame it, the rock garden round it). */
+        const hlv = L['hole_' + h.ord + ':lv'] || 1, hstep = (lv, fn) => { if (ht >= { 2: 1, 5: 1, 8: 1, 9: 1, 6: 2, 3: 3 }[lv]) piece('hole_' + h.ord + ':L' + lv, fn); };
         let hlen = 0; for (let k = 1; k < h.line.length; k++) hlen += Math.hypot(h.line[k].x - h.line[k - 1].x, h.line[k].y - h.line[k - 1].y);
         const f0 = alongLine(h.line, 0), lx0 = -f0.fy, ly0 = f0.fx;   // the way the hole leaves the tee, and its left
         if (!PIXEL) hstep(2, (B) => { B.box(tee.x, tee.y, 3.0, 3.0, 0, 0.1, C.wild, C.tee); for (let k = 0; k < 3; k++) B.rect(tee.x - 1.0 + k * 1.0, tee.y, 0.5, 2.8, 0.106, C.fairB); });
@@ -1814,12 +1816,8 @@ export function createRenderer(canvas, map, cfg) {
           for (let k = 0; k < 3; k++) B.cyl(x + (hash(i * 7 + k) - 0.5) * 0.7, y + (hash(i * 7 + k + 3) - 0.5) * 0.7, 0.17, 0.01, 0, 0.7 + hash(i + k) * 0.45, k % 2 ? 0xd9c46a : 0xc2ad55, 3); } });
         hstep(8, (B) => { const x = tee.x - f0.fx * 3.3, y = tee.y - f0.fy * 3.3; if (!PIXEL) B.disc(x, y, 1.25, 0.06, C.tee, 12); for (const sg of [-0.8, 0.8]) B.cyl(x + lx0 * sg, y + ly0 * sg, 0.13, 0.13, 0.06, 0.2, C.gold, 6); });
         hstep(9, (B) => { const x = tee.x - 2, y = tee.y + 0.2; B.box(x, y + 0.04, 1.9, 0.62, 0, 0.55, 0xb9b2a4, 0xfffdf6); B.box(x, y - 0.02, 1.45, 0.18, 1.54, 0.08, C.gold, C.gold); });
-        if (ht >= 1) { const m = h.line[h.line.length - 2], gx = gr.x - m.x, gy = gr.y - m.y, gl = Math.hypot(gx, gy), px = -gy / gl, py = gx / gl;
-          for (const sgn of [-1, 1]) { const bx = gr.x + px * sgn * (d.greenR + 1.9) - gx / gl * 1.2, by = gr.y + py * sgn * (d.greenR + 1.9) - gy / gl * 1.2; BUNK.push(bx, by, 1.25, h.ord * 3 + sgn); if (ht < 2) break; } }
-        if (ht >= 2) { for (let i = 1; i < h.line.length; i++) { const a = h.line[i - 1], c = h.line[i], f = 0.55, sgn = i % 2 ? 1 : -1, sl = Math.hypot(c.x - a.x, c.y - a.y);
-            const bx = a.x + (c.x - a.x) * f - (c.y - a.y) / sl * sgn * (d.fairwayHalf + 1.6), by = a.y + (c.y - a.y) * f + (c.x - a.x) / sl * sgn * (d.fairwayHalf + 1.6);
-            BUNK.push(bx, by, 1.55, h.ord * 7 + i, bx + 1.2, by + 0.6, 1.05, h.ord * 7 + i + 50); }
-        }
+        /* step 2: the sand, where the shot model plays it (sim.js trapsOf) */
+        if (ht >= 2) trapsOf(h.line, map).forEach((z, i) => BUNK.push(z.x, z.y, z.r, h.ord * 7 + i + (i % 2) * 50));
         if (ht >= 3) piece('hole_' + h.ord + ':rocks', (B, O) => { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + h.ord, x = gr.x + Math.cos(a) * (d.greenR + 3.4), y = gr.y + Math.sin(a) * (d.greenR + 3.4); if (!onWalk(x, y)) nrock(O, x, y, h.ord * 9 + i, 0.35 + hash(i + h.ord) * 0.25); } });
       } else {
         for (let i = 1; i < h.line.length; i++) {
@@ -2782,7 +2780,7 @@ export function createRenderer(canvas, map, cfg) {
   const clampv = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   /* stations() lives in the sim; the renderer is handed it so this file imports nothing from the game */
-  let stationsOf = () => [], looksOf = () => ({}), netOf = () => null, crewOf = (S, ctx, out) => out;
+  let stationsOf = () => [], looksOf = () => ({}), netOf = () => null, crewOf = (S, ctx, out) => out, trapsOf = () => [];
   const CW = {}, CREW = {};   // where each hire's work is (the sim's), and where their figure is now (the picture's)
   let L0 = null;              // the looks at the last rebuild
   function resize(w, h, ratio) { viewW = w; viewH = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
@@ -2844,7 +2842,7 @@ export function createRenderer(canvas, map, cfg) {
     party(x, y, n, up) { party(x, y, n || 24, up); },
     twinkle(x, y, r, n) { twinkle(x, y, r || 1.6, n || 12); },
     onSeen(fn) { tell = fn; },   // what the picture shows that the page wants to hear: 'hit', 'plop', 'snip', 'start', 'hammer', 'land', 'poof'
-    setHelpers(st, lk, nt, cw) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; if (cw) crewOf = cw; },
+    setHelpers(st, lk, nt, cw, tr) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; if (cw) crewOf = cw; if (tr) trapsOf = tr; },
     signs: () => ({ gate: gateSign, captured: capturedSign }),
     /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
     portrait(seed, uniform, size, full, feel) { return portrait(seed | 0, !!uniform, size, !!full, feel | 0); },

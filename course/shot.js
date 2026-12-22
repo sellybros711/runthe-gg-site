@@ -14,7 +14,8 @@
 import { rngNext, rngNormal, dist } from './rng.js?v=2';
 
 /* A hole's geometry in yards, from its map line (world units). `hazards`, when given, are in yards;
-   a hole's own (a layout's, MAP.layouts) are in world units like its line. */
+   a hole's own (a layout's, MAP.layouts) are in world units like its line. A hole with `half` has a fairway that wide, not
+   cfg.shot.fairwayHalf (its rough is grown in: sim.js geomOf). */
 export function holeGeom(hole, cfg, hazards) {
   const k = cfg.shot.yardsPerUnit;
   if (!hazards && hole.hazards) hazards = hole.hazards.map(z => ({ type: z.type, x: z.x * k, y: z.y * k, r: z.r * k }));
@@ -37,7 +38,7 @@ function offLine(pts, x, y) {
   return best;
 }
 function hazardAt(hazards, x, y) {
-  for (const h of hazards) if (dist(x, y, h.x, h.y) <= h.r) return h;
+  for (let i = 0; i < hazards.length; i++) { const h = hazards[i], dx = x - h.x; if (dx <= h.r && dx >= -h.r && dist(x, y, h.x, h.y) <= h.r) return h; }
   return null;
 }
 
@@ -88,7 +89,7 @@ export function playHole(S, geom, tier, cfg) {
     x = nx; y = ny;
     if (hz) lie = hz.type;
     else if (dist(x, y, pin.x, pin.y) <= sc.greenR) lie = 'green';
-    else lie = offLine(pts, x, y) <= sc.fairwayHalf ? 'fairway' : 'rough';
+    else lie = offLine(pts, x, y) <= (geom.half || sc.fairwayHalf) ? 'fairway' : 'rough';
     shots.push({ x, y, lie });
   }
   return { strokes, shots, putts, lost };

@@ -9,8 +9,11 @@
  * recorded now so earlier phases fit them. Nothing reads them yet. */
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
+/* THE HOLES' UPGRADES: one entry a hole, the same three steps on every one (economy.holeSteps), dearer by `band` as the course goes on */
+const holeUps = () => { const o = {}; for (let n = 1; n <= 18; n++) o['hole_' + n] = Object.assign({ name: 'Hole ' + n, hole: n, max: 4, costs: [145, 850, 2600], band: n < 4 ? 0.65 : n < 10 ? 1 : 1.5, fee: 0.25 }, n > 3 ? { needs: 'hole_' + n } : {}); return o; };
+
 export const CONFIG = {
-  version: 43,
+  version: 44,
   schema: 1,
 
   shift: {
@@ -171,7 +174,6 @@ export const CONFIG = {
        reviews   reviews left now, each a star rating
        fee, pat, tip   today's fees, patience and tips times this
        love      added to the regular the situation is about
-       fire      a hire who leaves
        baskets   range baskets left
        carts     carts added to today's fleet (below zero, out of it) */
   situations: {
@@ -198,7 +200,7 @@ export const CONFIG = {
       { id: 'fertilizer', text: 'The supplier has fertilizer on sale today only.',
         choices: [{ label: 'Pass', say: 'Maybe next time.', fx: {} }, { label: 'Stock up', cost: 90, say: 'The greens never looked better.', fx: { cash: -90, greens: 20 } }] },
       { id: 'poach', need: { staff: 'greenskeeper' }, text: 'Pinecrest offered your greenskeeper a raise.',
-        choices: [{ label: 'Let them go', say: 'Your greenskeeper left for Pinecrest.', fx: { fire: 'greenskeeper' } }, { label: 'Match the raise', cost: 150, say: 'They stayed. Loyal and well paid.', fx: { cash: -150 } }] },
+        choices: [{ label: 'Trust them to stay', say: 'They stayed, but took the morning off to think. The greens show it.', fx: { greens: -10 } }, { label: 'Match the raise', cost: 150, say: 'They stayed. Loyal and well paid.', fx: { cash: -150, greens: 5 } }] },
       { id: 'camp', need: { pad: 'driving_range' }, text: 'A junior camp wants the range all day.',
         choices: [{ label: 'Say no', say: 'The kids went home.', fx: {} }, { label: 'Host the camp', say: 'Twenty happy kids. No baskets left for anyone else.', fx: { cash: 100, baskets: 0 } }] },
       { id: 'birthday', need: { reg: true }, text: "It's {reg}'s birthday today.",
@@ -332,14 +334,14 @@ export const CONFIG = {
   /* THE GREEN FEE (the owner, 2026-12-09). You set tomorrow's fee: a step off the usual one. `fee` times what a
      golfer pays, `book` times the tee sheet, `score` onto each review's score (a dear round is judged harder),
      `tip` times the tips and `pat` times the patience at the counter and on tee 1. The step at `std` changes
-     nothing. A tournament's field has paid its entry: the step waits a day. */
+     nothing. `grand` is how much of your name (economy.prestige) a golfer will pay for on top. A tournament's field has paid its entry: the step waits a day. */
   price: { fromDay: 3, std: 2, steps: [
-    { name: 'Bargain', fee: 0.6, book: 1.7, score: 0.04, tip: 0.85, pat: 1.1 },
-    { name: 'Cheap', fee: 0.8, book: 1.3, score: 0.02, tip: 0.9, pat: 1.05 },
-    { name: 'Usual', fee: 1, book: 1, score: 0, tip: 1, pat: 1 },
-    { name: 'Dear', fee: 1.25, book: 0.78, score: -0.06, tip: 1, pat: 0.9 },
-    { name: 'Premium', fee: 1.5, book: 0.6, score: -0.12, tip: 1, pat: 0.8 },
-    { name: 'Top dollar', fee: 2, book: 0.4, score: -0.2, tip: 1, pat: 0.7 }] },
+    { name: 'Bargain', fee: 0.6, grand: 0, book: 1.7, score: 0.04, tip: 0.85, pat: 1.1 },
+    { name: 'Cheap', fee: 0.8, grand: 0, book: 1.3, score: 0.02, tip: 0.9, pat: 1.05 },
+    { name: 'Usual', fee: 1, grand: 0, book: 1, score: 0, tip: 1, pat: 1 },
+    { name: 'Dear', fee: 1.25, grand: 0.6, book: 0.78, score: -0.06, tip: 1, pat: 0.9 },
+    { name: 'Premium', fee: 1.5, grand: 1, book: 0.6, score: -0.12, tip: 1, pat: 0.8 },
+    { name: 'Top dollar', fee: 2, grand: 0.9, book: 0.4, score: -0.2, tip: 1, pat: 0.7 }] },
   clubs: { needTour: 1, landCost: 400000, takeBlend: 0.2, legacyFee: 0.1,
     gm: { cost: 60000, growth: 1.6, max: 5, share: [0.5, 0.9] },
     unmanaged: { share: 0.2, fade: 0.02, slip: 0.03, floor: 3, least: 2000 },
@@ -366,7 +368,7 @@ export const CONFIG = {
       { id: 'bar', name: 'Open the 19th Hole', kind: 'built', at: 'bar', reward: 1000 },
       { id: 'stars45', name: 'Four and a half stars', kind: 'stars', at: 4.5, reward: 1500 },
       { id: 'semi', name: 'Go Semi-Private', kind: 'tier', at: 'semi', reward: 2500 },
-      { id: 'level10', name: 'Twenty things at level 10', kind: 'level', at: 20, reward: 2500 },
+      { id: 'level10', name: 'Ten things at the top', kind: 'level', at: 10, reward: 2500 },
       { id: 'members50', name: '50 members', kind: 'members', at: 50, reward: 3000 },
       { id: 'pavilion', name: 'Open the Events Pavilion', kind: 'built', at: 'pavilion', reward: 4000 },
       { id: 'holes18', name: 'All eighteen holes', kind: 'holes', at: 18, reward: 6000 },
@@ -397,13 +399,6 @@ export const CONFIG = {
     { id: 'days100', name: '100 days', rec: 'days', at: 100 },
     { id: 'tourney', name: 'Host', rec: 'tourneys', at: 1 }
   ],
-
-  /* SHAPE THE HOLES (the owner, 2026-12-01: "Shape the holes"). After hours an open hole's card opens its shape:
-     bend it up to `bend` steps of `bendStep` either way (a straight par 3 gets a dogleg), and move the tee
-     `teeStep` forward or back. The layout's hazards bend with it; the player's own design is cleared. A shape may
-     not bring the hole closer than `clear` to another hole, a path, a building, a pad, an obstacle or decor than
-     it already was. Each new shape costs `cost`. Par stays; the yards change. */
-  shape: { cost: 60, bend: 2, bendStep: 3, teeStep: 3, clear: 1.2 },
 
   /* DECOR YOU PLACE (the owner, 2026-12-01: "Decor you place"). After hours the Clubhouse card opens the decor
      mode: tap the property to place a piece, anywhere clear of the holes, paths, buildings and pads (`keep`
@@ -477,19 +472,20 @@ export const CONFIG = {
     pads: {
       cart_barn: { name: 'Cart Barn', cost: 60, buildS: 10, kind: 'unlock' },
       putting_green: { name: 'Putting Green', cost: 90, buildS: 15, kind: 'unlock' },
-      snack_shack: { name: 'Snack Shack', cost: 180, buildS: 20, kind: 'unlock' },
-      driving_range: { name: 'Driving Range', cost: 450, buildS: 30, kind: 'unlock' },
+      snack_shack: { name: 'Snack Shack', cost: 220, buildS: 20, kind: 'unlock' },
+      driving_range: { name: 'Driving Range', cost: 750, buildS: 30, kind: 'unlock' },
       bev_cart: { name: 'Beverage Cart', cost: 400, buildS: 15, kind: 'unlock' },
       /* MORE TO BUILD (the owner, 2026-12-01: "always give the user a sense of wanting to earn a little more for the next
-         upgrade"). Six places for a course that has the basics, each shown once the one before it is built (places, `reveal`). */
-      bar: { name: '19th Hole', cost: 1500, buildS: 20, kind: 'unlock' },
-      short_game: { name: 'Short Game Area', cost: 2500, buildS: 25, kind: 'unlock' },
+         upgrade"). A pad with a `chapter` waits for it, and one with `holes` for that many open: what it does needs them. */
+      bar: { name: '19th Hole', cost: 4000, buildS: 20, kind: 'unlock', chapter: 'public' },
+      short_game: { name: 'Short Game Area', cost: 6000, buildS: 25, kind: 'unlock', chapter: 'public' },
       irrigation: { name: 'Irrigation', cost: 4000, buildS: 30, kind: 'unlock' },
-      halfway: { name: 'Halfway House', cost: 6000, buildS: 30, kind: 'unlock' },
+      halfway: { name: 'Halfway House', cost: 18000, buildS: 30, kind: 'unlock', chapter: 'semi', holes: 18 },
       fleet: { name: 'Maintenance Barn', cost: 8000, buildS: 35, kind: 'unlock' },
       pavilion: { name: 'Events Pavilion', cost: 12000, buildS: 40, kind: 'unlock' },
       /* THE TOURNAMENT GROUNDS (the owner, 2026-12-10: "Before hosting pro tournaments you should have to build grandstands
-         and seating around the course and other stuff required to host an event"). Four builds for a Tour Stop. The
+         and seating around the course and other stuff required to host an event"). Four builds for a Tour Stop, one after another
+         on one card since 2026-12-22 (places.grounds). The
          Championship needs all four (championship.needs), and each one adds to the gate on a tournament day (championship.crowd). */
       grandstands: { name: 'Grandstands', cost: 30000, buildS: 45, kind: 'unlock' },
       tv_tower: { name: 'Leaderboard and TV Tower', cost: 20000, buildS: 40, kind: 'unlock' },
@@ -538,17 +534,17 @@ export const CONFIG = {
     tiers: {
       muni:   { name: 'Muni', fee: 1, bookings: 0, goal: 1 },
       /* `tees: 2`: groups start on the first hole or half way round, two queues for tee 1's one */
-      public: { name: 'Public', after: 'muni', cost: 1200, holes: 9, stars: 3, fee: 1.5, bookings: 0.25, goal: 1.5, tees: 2,
+      public: { name: 'Public', after: 'muni', cost: 3000, holes: 9, stars: 3, fee: 1.5, bookings: 0.25, goal: 1.5, tees: 2,
                 typeOdds: { regular: 0.4, rush: 0.2, tourist: 0.2, league: 0.2 } },
       /* the owner, 2026-12-01: Public, all nine and 4 stars. Opens the back nine and members (CONFIG.members). */
-      semi:   { name: 'Semi-Private', after: 'public', cost: 5000, holes: 9, stars: 4, fee: 1.8, bookings: 0.35, goal: 1.8, tees: 2,
+      semi:   { name: 'Semi-Private', after: 'public', cost: 18000, holes: 9, stars: 4, fee: 1.8, bookings: 0.35, goal: 1.8, tees: 2,
                 typeOdds: { regular: 0.45, rush: 0.15, tourist: 0.15, league: 0.25 } },
       /* THE LAST TWO CHAPTERS (the owner, 2026-12-01: "Chapters after Semi-Private"). A Country Club needs all eighteen;
          its members pay more and more of them fit (CONFIG.members.byTier). A Tour Stop's tournament days bring a crowd
          that pays `gate` at the gates. */
-      club:   { name: 'Country Club', after: 'semi', cost: 25000, holes: 18, stars: 4.4, fee: 2.2, bookings: 0.4, goal: 2.1, tees: 2,
+      club:   { name: 'Country Club', after: 'semi', cost: 75000, holes: 18, stars: 4.4, fee: 2.2, bookings: 0.4, goal: 2.1, tees: 2,
                 typeOdds: { regular: 0.5, rush: 0.1, tourist: 0.1, league: 0.3 } },
-      tour:   { name: 'Tour Stop', after: 'club', cost: 250000, holes: 18, stars: 4.6, fee: 2.6, bookings: 0.45, goal: 2.4, tees: 2, gate: 3000,
+      tour:   { name: 'Tour Stop', after: 'club', cost: 350000, holes: 18, stars: 4.6, fee: 2.6, bookings: 0.45, goal: 2.4, tees: 2, gate: 3000,
                 typeOdds: { regular: 0.45, rush: 0.1, tourist: 0.2, league: 0.25 } }
     },
     /* Everything that levels up. Each has its own pad. Everything starts at level 1;
@@ -566,17 +562,33 @@ export const CONFIG = {
     looks: {
       clubhouse: ['Stone terrace', 'Upstairs dormers', 'Side porch', 'Balcony', 'Bay window', 'Clock tower', 'Second storey', 'Paved forecourt', 'Gold trim and flower beds'],
       shop: ['Shop sign', 'Glass counter', 'Wider awning', 'Shop extension', 'Shopfront window', 'Striped canopy', 'Stone base', 'Wall lanterns', 'Gold trim'],
-      starter: ['Covered desk', 'Stone plinth', "Starter's hut", 'Serving hatch', 'Veranda', 'Gable clock', "Starter's house", 'Cupola', 'Gold roof and flower beds'],
       shed: ['Barn doors', 'Concrete apron', 'Wash bay', 'Lean-to', 'Fuel store', 'Red barn boards', 'Loft', 'Sand and soil bays', 'Workshop and cupola'],
       parking: ['Entrance sign', 'Rail fence', 'Paved and lined', 'Lamp posts', 'Tree islands', 'Bigger lot', 'Covered gate', 'Stone gate pillars', 'Flower borders'],
-      hole: ['Raised tee box', 'Framing trees', 'Greenside bunker', 'Forward tee', 'Fescue rough', 'Fairway bunkers', 'Back tee', 'Stone tee sign', 'Rock garden green'],
+      hole: ['New tees', 'Bunkers and rough', 'Tour green'],
+      go: ['A tuned cart', 'A faster cart', 'A race cart'],
       lounge: ["Members' lounge", 'Lounge deck', 'Striped awning', 'Roof lantern', 'Gold crest'],
       caddies: ['Caddie shack', 'Shack porch', 'Bag room', 'More caddies', 'Caddie master'],
       first_tee: ['Championship tee', 'Stone surround', 'Tee plinth', 'Tee stand', 'First tee board'],
-      each: { boots: 'New shoes', my_cart: 'A better cart', cart_barn: 'More carts, and faster ones', gardens: 'More flower beds', putting_green: 'One more practice hole', snack_shack: 'One more table',
-        driving_range: 'One more bay', bar: 'One more table', short_game: 'More to chip at', irrigation: 'One more sprinkler', halfway: 'One more table', fleet: 'One more mower', pavilion: 'More lights and flowers' }
+      each: { cart_barn: 'More carts, and faster ones', gardens: 'More flower beds', irrigation: 'One more sprinkler', fleet: 'One more mower', pavilion: 'More lights and flowers' },
+      /* what grows without being bought: how built up each building of a place looks for each step the place has taken, and the Starter's
+         box by how far its Starter is trained (nobody, Trainee, Skilled, Expert). Levels of the drawing's own ladder (sim.js looksOf) */
+      step: 3, starter: [1, 3, 6, 10]
     },
-    snackBase: 1, rangeBase: 1, rentalBase: 2,   // dollars a golfer at the first level of each
+    rentalBase: 2,   // dollars a rider pays at the Cart Barn's first level
+    /* ONE FOOD PLACE, ONE PRACTICE PLACE (the owner, 2026-12-22: "Yes to all three"). Snack Shack, 19th Hole and Halfway House were three
+       pads and three ladders of ten that all sold the same thing; so were the Putting Green, the range and the Short Game Area.
+       Each is now one place built a step at a time (places `steps`), and each step is a real building with a job. The dollars
+       are a golfer's, times the chapter's fee, times what the hire who runs the place adds (training.sells).
+         food      every step is one more meal: a group that was fed scores the day `fed` higher a step (a hungry one is cross)
+         practice  golfers who warm up play quicker: every hole takes `quick` less a step, and the tee sends groups that much sooner */
+    food: { snack_shack: 1.5, bar: 2.5, halfway: 5, fed: 0.012 },
+    practice: { putting_green: 0.75, driving_range: 1.5, short_game: 1.5, quick: 0.02 },
+    /* THREE BIG STEPS FOR A HOLE (the owner, 2026-12-22), in place of nine small ones. Each earns the hole's fee `fee` more, and:
+         1 New tees           longer: the hole takes `slow` longer
+         2 Bunkers and rough  harder: the sand is in play (sim.js trapsOf) and the rough leaves `narrow` of the fairway. Good golfers (`good`) rate the round up to `keen` higher, a group with a
+                              beginner in it takes `lost` longer there
+         3 Tour green         that green never drops under `floor`, whoever walks on it */
+    holeSteps: { slow: 0.05, keen: 0.03, good: ['scratch', 'good'], lost: 0.05, narrow: 0.55, floor: 70 },
     /* THE PLACES. One pad a place. Standing on it opens the place's card: build it, level what it
        holds, hire who runs it. `build` names a pad above; `ups` name upgrades below; `hire` names staff. */
     places: {
@@ -584,9 +596,9 @@ export const CONFIG = {
          player meets a few things at a time and there is always a next one just out of reach (the owner,
          2026-12-01): `day` reached, `ups` levels bought in all, `built` that pad open, `tier` that chapter.
          Once shown, or once anything is bought there, it stays. Rough obstacles show from `obstacles.revealDay`. */
-      clubhouse:     { name: 'Clubhouse',     ups: ['clubhouse', 'boots', 'my_cart', 'lounge'], tier: true },
+      clubhouse:     { name: 'Clubhouse',     ups: ['clubhouse', 'go', 'lounge'], tier: true },
       shop:          { name: 'Pro Shop',      ups: ['shop', 'caddies'], hire: 'clerk' },
-      starter:       { name: 'Starter Box',   ups: ['starter', 'first_tee'], hire: 'starter' },
+      starter:       { name: 'Starter Box',   ups: ['first_tee'], hire: 'starter' },
       shed:          { name: 'Mower Shed',    ups: ['shed'], hire: 'greenskeeper' },
       parking:       { name: 'Parking Lot',   ups: ['parking'], reveal: { day: 3 } },
       gardens:       { name: 'Gardens',       ups: ['gardens'], reveal: { day: 6 } },
@@ -594,9 +606,9 @@ export const CONFIG = {
       hole_2:        { name: 'Hole 2',        ups: ['hole_2'] },
       hole_3:        { name: 'Hole 3',        ups: ['hole_3'] },
       cart_barn:     { name: 'Cart Barn',     build: 'cart_barn', ups: ['cart_barn'], hire: 'attendant', reveal: { ups: 2 } },
-      putting_green: { name: 'Putting Green', build: 'putting_green', ups: ['putting_green'], reveal: { built: 'cart_barn' } },
-      snack_shack:   { name: 'Snack Shack',   build: 'snack_shack', ups: ['snack_shack'], hire: 'cook', reveal: { built: 'putting_green' } },
-      driving_range: { name: 'Driving Range', build: 'driving_range', ups: ['driving_range'], hire: 'range_hand', pro: 'pro', reveal: { built: 'snack_shack' } },
+      /* `steps`: the place's buildings, put up one after another from the one card */
+      practice:      { name: 'Practice', steps: ['putting_green', 'driving_range', 'short_game'], ups: [], hire: 'range_hand', pro: 'pro', reveal: { built: 'cart_barn' } },
+      food:          { name: 'Food', steps: ['snack_shack', 'bar', 'halfway'], ups: [], hire: 'cook', reveal: { built: 'putting_green' } },
       hole_4:        { name: 'Hole 4',        build: 'hole_4', ups: ['hole_4'] },
       hole_5:        { name: 'Hole 5',        build: 'hole_5', ups: ['hole_5'] },
       hole_6:        { name: 'Hole 6',        build: 'hole_6', ups: ['hole_6'] },
@@ -605,17 +617,10 @@ export const CONFIG = {
       hole_9:        { name: 'Hole 9',        build: 'hole_9', ups: ['hole_9'], reveal: { built: 'hole_8' } },
       /* the Public chapter's places: locked until the course is Public (`chapter`) */
       bev_cart:      { name: 'Beverage Cart', build: 'bev_cart', ups: [], hire: 'driver', chapter: 'public', reveal: { tier: 'public' } },
-      bar:           { name: '19th Hole',        build: 'bar', ups: ['bar'], reveal: { built: 'bev_cart' } },
-      short_game:    { name: 'Short Game Area',  build: 'short_game', ups: ['short_game'], reveal: { built: 'bar' } },
-      irrigation:    { name: 'Irrigation',       build: 'irrigation', ups: ['irrigation'], reveal: { built: 'short_game' } },
-      halfway:       { name: 'Halfway House',    build: 'halfway', ups: ['halfway'], chapter: 'semi', reveal: { tier: 'semi' } },
-      fleet:         { name: 'Maintenance Barn', build: 'fleet', ups: ['fleet'], chapter: 'semi', reveal: { built: 'halfway' } },
+      irrigation:    { name: 'Irrigation',       build: 'irrigation', ups: ['irrigation'], reveal: { built: 'bev_cart' } },
+      fleet:         { name: 'Maintenance Barn', build: 'fleet', ups: ['fleet'], chapter: 'semi', reveal: { tier: 'semi' } },
       pavilion:      { name: 'Events Pavilion',  build: 'pavilion', ups: ['pavilion'], chapter: 'semi', reveal: { built: 'fleet' } },
-      /* the tournament grounds: a Tour Stop's, all four shown at once */
-      ropes:         { name: 'Ropes and Fan Paths', build: 'ropes', ups: [], chapter: 'tour', reveal: { tier: 'tour' } },
-      tv_tower:      { name: 'Leaderboard and TV Tower', build: 'tv_tower', ups: [], chapter: 'tour', reveal: { tier: 'tour' } },
-      hospitality:   { name: 'Hospitality and Overflow Parking', build: 'hospitality', ups: [], chapter: 'tour', reveal: { tier: 'tour' } },
-      grandstands:   { name: 'Grandstands', build: 'grandstands', ups: [], chapter: 'tour', reveal: { tier: 'tour' } },
+      grounds:       { name: 'Tournament Grounds', steps: ['ropes', 'tv_tower', 'hospitality', 'grandstands'], ups: [], chapter: 'tour', reveal: { tier: 'tour' } },
       /* the back nine: Semi-Private's, each shown once the one before it is built */
       hole_10:        { name: 'Hole 10',       build: 'hole_10', ups: ['hole_10'], chapter: 'semi', reveal: { tier: 'semi' } },
       hole_11:        { name: 'Hole 11',       build: 'hole_11', ups: ['hole_11'], chapter: 'semi', reveal: { built: 'hole_10' } },
@@ -627,18 +632,18 @@ export const CONFIG = {
       hole_17:        { name: 'Hole 17',       build: 'hole_17', ups: ['hole_17'], chapter: 'semi', reveal: { built: 'hole_16' } },
       hole_18:        { name: 'Hole 18',       build: 'hole_18', ups: ['hole_18'], chapter: 'semi', reveal: { built: 'hole_17' } }
     },
-    /* THE HIRES. Each runs one station for you. They work at `staffSpeed` of your own pace, after a
+    /* THE HIRES. Each runs one station for you, once the building it is in (`at`, when a place has several) stands. They work at `staffSpeed` of your own pace, after a
        beat to notice (`staffDelayS`), so doing it yourself is always quicker. Hired once, kept. */
     staff: {
       attendant:    { name: 'Cart Attendant', cost: 100, station: 'keys', skills: ['hus', 'foc'] },
       clerk:        { name: 'Shop Clerk',     cost: 80, station: 'checkin', skills: ['hus', 'cha'] },
       starter:      { name: 'Starter',        cost: 100, station: 'sendoff', also: 'sendoff2', skills: ['foc', 'cha'] },
-      cook:         { name: 'Cook',           cost: 150, station: 'snack', skills: ['hus', 'cha'] },
+      cook:         { name: 'Cook',           cost: 150, station: 'snack', at: 'snack_shack', skills: ['hus', 'cha'] },
       greenskeeper: { name: 'Greenskeeper',   cost: 120, station: 'mow', skills: ['gro', 'hus'] },
-      range_hand:   { name: 'Range Hand',     cost: 200, station: 'range', skills: ['gro', 'hus'] },
+      range_hand:   { name: 'Range Hand',     cost: 200, station: 'range', at: 'driving_range', skills: ['gro', 'hus'] },
       driver:       { name: 'Cart Driver',    cost: 300, station: 'bev', skills: ['cha', 'hus'] },
       /* a job you assign, never advertise: no station to work, and training costs from this */
-      pro:          { name: 'Teaching Pro',   cost: 350, skills: ['golf', 'cha'], assign: true }
+      pro:          { name: 'Teaching Pro',   cost: 350, at: 'driving_range', skills: ['golf', 'cha'], assign: true }
     },
     staffSpeed: 0.8, staffDelayS: 2,
     /* TRAINING IS THREE STEPS (the owner, 2026-12-22, "Yes to all three" to a plan that said: "Training adds a skill you
@@ -650,7 +655,7 @@ export const CONFIG = {
          starter     an Expert keeps the slow groups moving (nobody plays slower than `slowest` of the usual pace: the retired
                      Marshal's job) and runs a tighter sheet (`slack` in place of shift.sheetSlack), so more tee times fit
          attendant   keeps `carts` more on the road
-         cook, range_hand   what a golfer spends there is `sells` times
+         cook, range_hand   what a golfer spends on Food, or on Practice, is `sells` times
          driver      an Expert reaches a waiting group after `bevMinS`, not economy.bevMinS
        The greenskeeper's steps are `greens` (cut each dawn) and `mendS` (seconds a green mended by day). The Teaching
        Pro's lessons pay `lessons` times. A hire whose potential is under `pot` stops at Skilled. */
@@ -675,6 +680,14 @@ export const CONFIG = {
                            and upgrades.fleet.mend more a level
        You can always cut one to 100 yourself. The day's card talks about it once a green lost `say` points. */
     turf: { wear: 0.25, rest: 20, crowd: 1, cut: 90, mend: 3, over: 8, say: 14 },
+    /* A BUSY COURSE OR A GRAND ONE (the owner, 2026-12-22: "Yes to all three", the first of them that long game). A busy course sells
+       many rounds at a low fee. A grand one sells few at a high one, and what lets it is PRESTIGE: the share more a golfer pays
+       at a dear fee (price.steps `grand`) for a quiet course with a good name. It comes from
+         star    each star over `from`           look    each point the course looks better than a plain one (sim.js lookNow)
+         holes   every hole at its top step       and `pres` a level of the Clubhouse, the Members' Lounge and the Championship Tees
+       A dear round is judged harder (price.steps `score`), but not at a course worth it: at `full` prestige, on a quiet day, not at all.
+       Nobody pays it in a crowd: it is all there up to `calm` golfers over each green in a day, and gone at `crowd`. */
+    prestige: { star: 0.22, from: 3, look: 0.45, holes: 0.25, full: 0.8, calm: 28, crowd: 42 },
     /* THE HANDS-ON STATIONS. A group waits this long for cart keys, or at the snack shack, then goes
        on without. The range holds this many baskets; a golfer takes one. The putting green must be
        at least this well kept to charge for. */
@@ -684,65 +697,47 @@ export const CONFIG = {
        its wait drops by `bevCalmS`. Once a hole. */
     bevMinS: 6, bevSpend: 1.5, bevCalmS: 15,
     upgrades: {
-      boots:     { name: 'Boots',       cost: 20, walk: 0.25 },                      // your walking speed, units a second
-      shop:      { name: 'Pro Shop',    cost: 25, checkin: 0.07, fee: 0.04 },        // check in that share faster; every fee that share higher
-      starter:   { name: 'Starter Box', cost: 30, sendoff: 0.08, patience: 2 },      // send off faster; groups wait longer on tee 1, seconds
+      go:        { name: 'Getting around', max: 4, costs: [60, 400, 1800], speed: 0.15 },   // you walk and drive that share faster a step
+      shop:      { name: 'Pro Shop',    cost: 25, checkin: 0.07, sells: 0.2 },       // check in that share faster; dollars more a golfer spends on gear (times the chapter's fee)
       shed:      { name: 'Mower Shed',  cost: 30, mow: 0.2, mower: 0.4, cut: 1 },  // seconds less to cut a green yourself; mower speed; how much finer the greenskeeper cuts
-      my_cart:   { name: 'Your Cart',   cost: 35, cart: 0.6 },                       // your cart's speed
-      hole_1:    { name: 'Hole 1',      cost: 40, hole: 1, fee: 0.08, decay: 1.2 },  // that hole's fee that share higher; its green wears less a day
-      hole_2:    { name: 'Hole 2',      cost: 40, hole: 2, fee: 0.08, decay: 1.2 },
-      hole_3:    { name: 'Hole 3',      cost: 40, hole: 3, fee: 0.08, decay: 1.2 },
-      hole_4:    { name: 'Hole 4',      cost: 60, hole: 4, needs: 'hole_4', fee: 0.08, decay: 1.2 },
-      hole_5:    { name: 'Hole 5',      cost: 60, hole: 5, needs: 'hole_5', fee: 0.08, decay: 1.2 },
-      hole_6:    { name: 'Hole 6',      cost: 60, hole: 6, needs: 'hole_6', fee: 0.08, decay: 1.2 },
-      hole_7:    { name: 'Hole 7',      cost: 60, hole: 7, needs: 'hole_7', fee: 0.08, decay: 1.2 },
-      hole_8:    { name: 'Hole 8',      cost: 60, hole: 8, needs: 'hole_8', fee: 0.08, decay: 1.2 },
-      hole_9:    { name: 'Hole 9',      cost: 60, hole: 9, needs: 'hole_9', fee: 0.08, decay: 1.2 },
-      hole_10:   { name: 'Hole 10',     cost: 90, hole: 10, needs: 'hole_10', fee: 0.08, decay: 1.2 },
-      hole_11:   { name: 'Hole 11',     cost: 90, hole: 11, needs: 'hole_11', fee: 0.08, decay: 1.2 },
-      hole_12:   { name: 'Hole 12',     cost: 90, hole: 12, needs: 'hole_12', fee: 0.08, decay: 1.2 },
-      hole_13:   { name: 'Hole 13',     cost: 90, hole: 13, needs: 'hole_13', fee: 0.08, decay: 1.2 },
-      hole_14:   { name: 'Hole 14',     cost: 90, hole: 14, needs: 'hole_14', fee: 0.08, decay: 1.2 },
-      hole_15:   { name: 'Hole 15',     cost: 90, hole: 15, needs: 'hole_15', fee: 0.08, decay: 1.2 },
-      hole_16:   { name: 'Hole 16',     cost: 90, hole: 16, needs: 'hole_16', fee: 0.08, decay: 1.2 },
-      hole_17:   { name: 'Hole 17',     cost: 90, hole: 17, needs: 'hole_17', fee: 0.08, decay: 1.2 },
-      hole_18:   { name: 'Hole 18',     cost: 90, hole: 18, needs: 'hole_18', fee: 0.08, decay: 1.2 },
+      ...holeUps(),
       cart_barn: { name: 'Cart Barn',   cost: 50, growth: 1.6, needs: 'cart_barn', carts: 3, rental: 0.25, pace: 0.02 },   // carts more in the fleet; dollars more a rider pays (rentalBase is the first level's); riders' holes play that share faster
       gardens:   { name: 'Gardens',     cost: 45, design: 0.05 },                    // the course looks better: the design part of every review rises
       parking:   { name: 'Parking Lot', cost: 55, bookings: 0.06 },                  // that share more groups booked
-      clubhouse: { name: 'Clubhouse',   cost: 60, tip: 0.02, patience: 2 },          // the most a group tips rises by that share of the fee; groups wait longer at the counter
-      putting_green: { name: 'Putting Green', cost: 70, needs: 'putting_green', practice: 0.25, patience: 2 },   // dollars a golfer to warm up; groups wait longer out on the course
-      snack_shack:   { name: 'Snack Shack',   cost: 90, needs: 'snack_shack', snack: 0.5 },                      // dollars more a golfer spends at the turn
-      driving_range: { name: 'Driving Range', cost: 140, needs: 'driving_range', range: 0.5 },                   // dollars more a golfer spends on range balls
+      clubhouse: { name: 'Clubhouse',   cost: 60, fee: 0.04, tip: 0.02, pres: 0.025 },   // every fee that share higher; the most a group tips rises by that share of the fee; prestige
       /* the late builds: each level adds what is named here (the first, built, gives its `base` in economy.late) */
-      bar:        { name: '19th Hole',        cost: 250, needs: 'bar', spend: 1 },               // dollars more a golfer spends after the round
-      short_game: { name: 'Short Game Area',  cost: 350, needs: 'short_game', design: 0.02, practice: 0.5 },   // a better looking course; dollars a golfer to warm up
       irrigation: { name: 'Irrigation',       cost: 500, needs: 'irrigation', soft: 0.03 },      // every green wears that share less, day and night
-      halfway:    { name: 'Halfway House',    cost: 700, needs: 'halfway', spend: 1.5 },         // dollars more a golfer spends at the turn of a full eighteen
       fleet:      { name: 'Maintenance Barn', cost: 900, needs: 'fleet', mend: 1.5 },              // points more back on a green each time one is mended by day
       pavilion:   { name: 'Events Pavilion',  cost: 1200, needs: 'pavilion', pay: 250 },         // dollars more an event pays
-      /* TOUR GRADE (the owner, 2026-12-04: a reachable Tour season, tied to spending). The big late spends. Each shows on
-         its place's card from chapter `tier`, has its own `max` and `growth`, and goes at what the 400 day run found holds
-         the rating down at the top: a tee sends a group every `teeGapS`, so the queue outgrows its patience and groups walk
-         off the first tee. */
-      lounge:    { name: "Members' Lounge",      cost: 15000, tier: 'club', max: 6, growth: 1.6, patience: 5 },   // groups wait that much longer at the counter, seconds
-      caddies:   { name: 'Caddie Programme',     cost: 20000, tier: 'club', max: 6, growth: 1.6, pace: 0.03 },    // holes play that share faster
-      first_tee: { name: 'Championship Tees',  cost: 30000, tier: 'club', max: 6, growth: 1.6, gap: 0.6 }          // groups tee off that much closer together, seconds (shift.teeGapS)
+      /* TOUR GRADE (the owner, 2026-12-04: a reachable Tour season, tied to spending). The big late spends, on their place's card from
+         chapter `tier`, each with its own `max` and `growth`. Since 2026-12-22 each does what its name says, and together they are
+         how a grand course earns:
+           the Lounge  wins `seats` members the day it is bought and holds that many more; every member pays `dues` more a day
+           Caddies     `each` more of them. One carries for a group: it plays as fast as one that rides and tips `tip` times
+           Championship Tees  a tournament's entry and gate pay `field` more, and prestige */
+      lounge:    { name: "Members' Lounge",      cost: 15000, tier: 'club', max: 6, growth: 1.6, seats: 12, dues: 1, pres: 0.02 },
+      caddies:   { name: 'Caddie Programme',     cost: 20000, tier: 'club', max: 6, growth: 1.6, each: 2, tip: 2 },
+      first_tee: { name: 'Championship Tees',  cost: 30000, tier: 'club', max: 6, growth: 1.6, field: 0.1, pres: 0.04 }
     },
-    /* What each late build does once built, before any level: the 19th Hole's `bar` and the Halfway House's `halfway`
-       dollars a golfer; Irrigation's `soft` share less wear on every green; the Maintenance Barn's `greens` more cut
-       each dawn and `mend` more points a visit by day; the Pavilion hosts a private event every `every` days, paying `pay` at the gates. */
-    late: { bar: 2, halfway: 3, soft: 0.3, greens: 6, mend: 3, every: 4, pay: 500 }
+    /* What each late build does once built, before any level: Irrigation's `soft` share less wear on every green; the Maintenance
+       Barn's `greens` more cut each dawn and `mend` more points a visit by day; the Pavilion hosts a private event every `every`
+       days, paying `pay` at the gates. */
+    late: { soft: 0.3, greens: 6, mend: 3, every: 4, pay: 500 },
+    /* WHAT AN OLDER SAVE PAID for what is no longer sold (sim.js toPlaces), brought over once: `gone` is each retired ladder's first
+       price, `hole` the holes' by band, all of them growing by `growth` to level `max`; `shape` was the price of bending a hole.
+       What was paid for boots and a cart buys Getting around, a hole's levels buy its steps, and the rest comes back in cash.
+       The fee the Pro Shop used to raise is the Clubhouse's now, so the Clubhouse is never left a level behind it. */
+    merged: { rules: 44, growth: 1.45, max: 10, gone: { starter: 30, putting_green: 70, snack_shack: 90, driving_range: 140, bar: 250, short_game: 350, halfway: 700 }, go: { boots: 20, my_cart: 35 }, hole: { 0.65: 40, 1: 60, 1.5: 90 }, shape: 60 }
   },
 
   /* DESIGN MODE. After hours, an open hole's card opens its design: bunkers, trees and water placed
-     by the player. A hole has `points` to spend, and `perLevel` more for each level it has bought.
+     by the player. A hole has `points` to spend, and `perLevel` more for each step it has bought.
      Each kind costs `points`, has a radius `r` (world units), adds `design` to the design part of every
      review, and makes the hole take `slow` longer to play. Something placed must sit within `near` of
      the hole's line, `clearTee` from its tee, off its green by `clearGreen`, and clear of everything
      else. Placing all three kinds on one hole adds `variety`. Golfers play it from the next morning. */
   design: {
-    points: 3, perLevel: 1, maxEach: 10, near: 7, clearTee: 4, clearGreen: 1.2, variety: 0.015,
+    points: 3, perLevel: 3, maxEach: 10, near: 7, clearTee: 4, clearGreen: 1.2, variety: 0.015,
     kinds: {
       bunker: { name: 'Bunker', points: 1, r: 1.4, design: 0.012, slow: 0.03 },
       trees:  { name: 'Trees',  points: 1, r: 1.8, design: 0.01,  slow: 0.03 },

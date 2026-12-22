@@ -35,17 +35,14 @@ export function roundPlan(openOrds, twice) {
 
 /* The holes as built: a hole with layouts (map.layouts) is drawn and played on its chosen one, or
    its classic one until it is chosen. The rest are the map's own. */
-export function holesOf(map, layouts, designs, cfg, shapes) {
+export function holesOf(map, layouts, designs, cfg) {
   return map.holes.map(h => {
-    const all = map.layouts && map.layouts[h.ord], own = designs && cfg ? designDecode(designs[h.ord], cfg) : null, sh = shapes && cfg ? shapeOf(shapes[h.ord], cfg) : null;
-    if (!all && !(own && own.length) && !sh) return h;
+    const all = map.layouts && map.layouts[h.ord], own = designs && cfg ? designDecode(designs[h.ord], cfg) : null;
+    if (!all && !(own && own.length)) return h;
     const key = all ? (layouts && all[layouts[h.ord]] ? layouts[h.ord] : 'classic') : null, l = all ? all[key] : h;
-    const base = sh ? shapeLine(l.line, l.hazards || [], sh, cfg) : { line: l.line, hazards: l.hazards || [] };
-    return { ord: h.ord, par: l.par, template: h.template, line: base.line, hazards: base.hazards.concat(own || []), layout: key, own: own || [], shape: sh };
+    return { ord: h.ord, par: l.par, template: h.template, line: l.line, hazards: (l.hazards || []).concat(own || []), layout: key, own: own || [] };
   });
 }
-
-/* ---- shaping a hole (config shape) ---- */
 
 /* RECORDS (config trophies): kept with the course, cleaned when read. `low` is the lowest round on each number of
    open holes, since a longer course plays longer. */
@@ -67,7 +64,7 @@ export function milestoneOf(m, c, cfg) {
   else if (m.kind === 'regulars') { for (const id in c.regs || {}) if ((c.regs[id].n | 0) >= R.becomeAt) v++; }
   else if (m.kind === 'staff') v = Object.keys(c.staff || {}).filter(k => cfg.economy.staff[k]).length;
   else if (m.kind === 'built') v = c.unlocks && c.unlocks[m.at] === 'done' ? 1 : 0;
-  else if (m.kind === 'level') { for (const id in c.levels || {}) if ((c.levels[id] | 0) >= cfg.economy.upgradeMax) v++; }   // how many things are maxed
+  else if (m.kind === 'level') { for (const id in c.levels || {}) { const u = cfg.economy.upgrades[id]; if (u && (c.levels[id] | 0) >= (u.max || cfg.economy.upgradeMax)) v++; } }   // how many things are maxed
   const goal = typeof m.at === 'number' ? m.at : 1;
   return { v, goal, done: v >= goal };
 }
@@ -102,6 +99,9 @@ function wear(S, ctx, slot, id) {
 }
 /* what a member pays a day, and how many fit a hole, in this chapter */
 export function membersOf(cfg, tier) { const M = cfg.members, t = (M.byTier || {})[tier] || {}; return { dues: t.dues || M.dues, perHole: t.perHole || M.perHole }; }
+/* what each of yours pays this morning, and the most you can hold: the Members' Lounge adds to both (S is a shift) */
+export const duesOf = (S, cfg, l) => membersOf(cfg, S.tierDay).dues + cfg.economy.upgrades.lounge.dues * ((l || levelOf(S, cfg, 'lounge')) - 1);
+export const seatsOf = (S, cfg, l) => membersOf(cfg, S.tier).perHole * S.open.length + cfg.economy.upgrades.lounge.seats * ((l || levelOf(S, cfg, 'lounge')) - 1);
 /* RECRUITING. A saved crew, cleaned: who holds each job. And the candidates waiting, and the ads out. */
 const NAME = /^[A-Za-z .']{1,24}$/;
 function personOf(v, cfg) {
@@ -162,7 +162,7 @@ export function crewFx(S, cfg, role) {
   const pace = eco.staffSpeed * G.pace[st] * (1 + R.spd * (one - 3)) * (1 + k('pace'));
   return { pace, am: pace * (1 + k('am')), pm: pace * (1 + k('pm')), delay: Math.max(0.2, eco.staffDelayS * G.delay[st] * (1 - R.att * (two - 3)) * (1 + k('delay'))) };
 }
-function crewSet(S, cfg) { S.cx = {}; for (const role in cfg.economy.staff) S.cx[role] = crewFx(S, cfg, role); if (S.fx) applyLevels(S, cfg); }
+function crewSet(S, cfg) { S.crewNew = true; S.cx = {}; for (const role in cfg.economy.staff) S.cx[role] = crewFx(S, cfg, role); if (S.fx) applyLevels(S, cfg); }
 /* WHAT A HIRE BRINGS TO A JOB (config recruit.perks): each of the job's rows, as { k, stat, v }, v signed */
 export function perksOf(c, cfg, role) {
   const out = [];
@@ -183,6 +183,9 @@ function crewSum(S, cfg) {
   return P;
 }
 const STAFFING = { post: 1, cand: 1, pass: 1, train: 1, move: 1, fire: 1 };
+/* a place's first building, and where a job is worked (a place built in steps has one of them for each) */
+export const buildOf = pl => (pl.steps ? pl.steps[0] : pl.build || null);
+const seatOf = (cfg, pl, role) => cfg.economy.staff[role].at || buildOf(pl);
 function placeOfJob(cfg, role) { const P = cfg.economy.places; for (const pid in P) if (P[pid].hire === role || P[pid].pro === role) return pid; return null; }
 /* THE STAFF ROSTER, for the page's Staff section: every job on the course in the config's order. `open` is whether the
    job is there to be worked; `need` names the place to build when it is not. `items` are that job's choices (the same
@@ -192,17 +195,17 @@ export function staffRoster(S, ctx) {
   for (const role in eco.staff) {
     const pid = placeOfJob(cfg, role); if (!pid) continue;
     const pl = eco.places[pid], open = jobOpen(S, cfg, role), h = eco.staff[role];
-    const e = { role, name: h.name, pid, place: pl.name, open, hidden: !shown(S, cfg, pid), need: open ? '' : pl.name, who: S.crew[role] || null, level: S.staff[role] | 0, items: [] };
+    const e = { role, name: h.name, pid, place: pl.name, open, hidden: !shown(S, cfg, pid), need: open ? '' : seatOf(cfg, pl, role) ? eco.pads[seatOf(cfg, pl, role)].name : pl.name, who: S.crew[role] || null, level: S.staff[role] | 0, items: [] };
     if (open) for (const it of placeCard(S, ctx, pid).items) if ((STAFFING[it.kind] || it.kind === 'hire' || it.kind === 'job') && (it.role === role || it.id === role || String(it.id).indexOf(role + ':') === 0)) e.items.push(it);
     out.push(e);
   }
   return out;
 }
 /* is a job there to be worked: its place shows, is built, and its chapter has come */
-function jobOpen(S, cfg, role) {
+export function jobOpen(S, cfg, role) {
   const eco = cfg.economy;
   for (const pid in eco.places) { const pl = eco.places[pid]; if (pl.hire !== role && pl.pro !== role) continue;
-    return shown(S, cfg, pid) && (!pl.build || (S.pads[pl.build] && S.pads[pl.build].st === 'done')) && (!pl.chapter || tierRank(cfg, S.tierDay) >= tierRank(cfg, pl.chapter)); }
+    const at = seatOf(cfg, pl, role); return shown(S, cfg, pid) && (!at || (S.pads[at] && S.pads[at].st === 'done')) && (!pl.chapter || tierRank(cfg, S.tierDay) >= tierRank(cfg, pl.chapter)); }
   return false;
 }
 /* how far training can take whoever holds a job */
@@ -252,67 +255,36 @@ export function toSteps(c, cfg) {
   if (news.steps || news.gone) c.news = news;
   return c;
 }
+/* FEWER, BIGGER UPGRADES (the owner, 2026-12-22, "Yes to all three"; config economy.merged). A course from before is brought over once,
+   both clubs, after toSteps: every retired ladder's money comes back, a hole's levels buy as many of its three steps as they paid
+   for, boots and a cart become Getting around, a bent hole goes back to its own line and is paid back. The buildings all stand: they
+   are the steps of Food, Practice and the Tournament Grounds now. The page and the server both run this, on the raw save. */
+export function toPlaces(c, cfg) {
+  const eco = cfg.economy, W = eco.merged, near = n => Math.round(n / 5) * 5;
+  if ((c.rules | 0) >= W.rules) return c;
+  c.rules = W.rules;
+  const news = c.news && typeof c.news === 'object' ? c.news : { back: 0, gone: false, steps: false };
+  const paid = (cost, v) => { const l = Number.isInteger(v) ? Math.min(W.max, v) : 1; let n = 0, k = cost; for (let i = 1; i < l; i++) { n += near(k); k *= W.growth; } return n; };
+  const buys = (id, cash) => { let l = 1; const top = eco.upgrades[id].max; while (l < top && cash >= upgradeCost(cfg, id, l)) { cash -= upgradeCost(cfg, id, l); l++; } return [l, cash]; };
+  for (const q of [c, c.away]) {
+    if (!q || typeof q !== 'object') continue;
+    const L = q.levels && typeof q.levels === 'object' ? Object.assign({}, q.levels) : {}; let back = 0;
+    for (const id in W.gone) { back += paid(W.gone[id], L[id]); delete L[id]; }
+    { let n = 0; for (const id in W.go) { n += paid(W.go[id], L[id]); delete L[id]; } const [l, left] = buys('go', n); back += left; if (l > 1) L.go = l; }
+    for (const id in eco.upgrades) { const u = eco.upgrades[id]; if (!u.hole || L[id] === undefined) continue; const [l, left] = buys(id, paid(W.hole[u.band], L[id])); back += left; if (l > 1) L[id] = l; else delete L[id]; }
+    if ((L.shop | 0) > 1 && (L.clubhouse | 0) < L.shop) L.clubhouse = Math.min(eco.upgradeMax, L.shop);
+    if (q.shapes && typeof q.shapes === 'object') for (const k in q.shapes) if (/^-?[0-2]:-?[01]$/.test(q.shapes[k]) && q.shapes[k] !== '0:0') back += W.shape;
+    delete q.shapes; q.levels = L;
+    if (back) { q.cash = (Number(q.cash) || 0) + back; news.back += back; news.merged = true; }
+  }
+  if (news.merged) c.news = news;
+  return c;
+}
+/* every step an older save takes, in order: the page (migrateCourse) and the server (functions/_course/api.js) both start here */
+export const bringForward = (c, cfg) => toPlaces(toSteps(c, cfg), cfg);
 export function milestonesOf(c, cfg) { return cfg.milestones.list.filter(m => milestoneOf(m, c, cfg).done).map(m => m.id); }
 export function trophiesOf(rec, days, cfg) {
   return cfg.trophies.filter(t => (t.rec === 'days' ? days : rec[t.rec] || 0) >= t.at).map(t => t.id);
-}
-/* every saved shape, cleaned: a hole number and a shape that reads */
-export function shapesOf(v, cfg) {
-  const out = {};
-  if (v && typeof v === 'object') for (const k in v) { const o = k | 0, sh = shapeOf(v[k], cfg); if (o >= 1 && o <= 18 && String(o) === k && sh) out[k] = sh.b + ':' + sh.t; }
-  return out;
-}
-/* a saved shape, "bend:tee", or null for the hole as drawn */
-export function shapeOf(v, cfg) {
-  if (typeof v !== 'string') return null;
-  const f = v.split(':'), b = f[0] | 0, t = f[1] | 0, B = cfg.shape.bend;
-  if (f.length !== 2 || b < -B || b > B || t < -1 || t > 1 || (b === 0 && t === 0)) return null;
-  return { b, t };
-}
-/* the bent line: every point between tee and green moves across by the bend (a two point hole gains one in the
-   middle), the tee moves along its own first leg, and the layout's hazards move across with the fairway */
-function shapeLine(line, hazards, sh, cfg) {
-  const C = cfg.shape, tee = line[0], green = line[line.length - 1], dx = green.x - tee.x, dy = green.y - tee.y, L = Math.sqrt(dx * dx + dy * dy) || 1;
-  const nx = -dy / L, ny = dx / L, off = sh.b * C.bendStep;
-  let pts = line.map(p => ({ x: p.x, y: p.y }));
-  if (pts.length === 2 && sh.b) pts = [pts[0], { x: (tee.x + green.x) / 2, y: (tee.y + green.y) / 2 }, pts[1]];
-  for (let i = 1; i < pts.length - 1; i++) { pts[i].x += nx * off; pts[i].y += ny * off; }
-  if (sh.t) { const a = pts[0], b = pts[1], ux = b.x - a.x, uy = b.y - a.y, ul = Math.sqrt(ux * ux + uy * uy) || 1; a.x -= ux / ul * sh.t * C.teeStep; a.y -= uy / ul * sh.t * C.teeStep; }
-  const hz = hazards.map(z => {
-    const t = clamp(((z.x - tee.x) * dx + (z.y - tee.y) * dy) / (L * L), 0, 1), w = clamp(3 * (t < 1 - t ? t : 1 - t), 0, 1);
-    return Object.assign({}, z, { x: z.x + nx * off * w, y: z.y + ny * off * w });
-  });
-  return { line: pts, hazards: hz };
-}
-/* how close a hole's line comes to everything it must keep off, less the room each needs: the worst of all */
-function roomOf(S, ctx, ord, line) {
-  const cfg = ctx.cfg, map = ctx.map, half = map.draw.fairwayHalf, C = cfg.shape;
-  let worst = 1e9;
-  const pts = [];
-  for (let k = 1; k < line.length; k++) { const a = line[k - 1], b = line[k], n = Math.max(1, Math.ceil(dist(a.x, a.y, b.x, b.y) / 1.5)); for (let j = 0; j <= n; j++) pts.push({ x: a.x + (b.x - a.x) * j / n, y: a.y + (b.y - a.y) * j / n }); }
-  const see = (d, need) => { if (d - need < worst) worst = d - need; };
-  for (const p of pts) {
-    for (const h of S.holes) { if (h.ord === ord) continue; for (let k = 1; k < h.line.length; k++) see(segDist(p.x, p.y, h.line[k - 1].x, h.line[k - 1].y, h.line[k].x, h.line[k].y), half * 2 + C.clear); }
-    const P = map.paths, N = {};
-    if (P) {
-      for (const k in P.nodes) N[k] = P.nodes[k];
-      for (const o in ctx.route.holes) { const h = ctx.route.holes[o]; N['g' + o] = h.green; N['t' + o] = h.wait; }
-      for (const e of P.edges.split(' ')) { if (!e) continue; const [a, c] = e.split('-'); if (a === 't' + ord || c === 't' + ord || a === 'g' + ord || c === 'g' + ord || !N[a] || !N[c]) continue; see(segDist(p.x, p.y, N[a].x, N[a].y, N[c].x, N[c].y), half + C.clear); }
-    }
-    for (const o of [map.clubhouse, map.shed, map.parking, map.range]) if (o) see(Math.max(Math.abs(p.x - o.x) - o.w / 2, Math.abs(p.y - o.y) - o.d / 2), half + C.clear);
-    for (const pid in map.places) { const at = map.places[pid]; see(dist(p.x, p.y, at.x, at.y), cfg.shift.padR + half); }
-    for (const o of map.obstacles || []) if (!S.cleared.includes(o.id)) see(dist(p.x, p.y, o.x, o.y), half + 1.5);
-    for (const d of S.deco || []) see(dist(p.x, p.y, d[1], d[2]), half + cfg.decor.kinds[d[0]].r);
-    const b = map.bounds; see(Math.min(p.x - b.x0, b.x1 - p.x, p.y - b.y0, b.y1 - p.y), 4);
-  }
-  return worst;
-}
-/* '' when the shape may be built: it keeps at least the room the hole as drawn had */
-export function shapeCheck(S, ctx, ord, b, t) {
-  const cfg = ctx.cfg, base = holesOf(ctx.map, S.layouts, null, cfg).find(h => h.ord === ord), sh = { b, t };
-  if (!base || b < -cfg.shape.bend || b > cfg.shape.bend || t < -1 || t > 1) return 'bad';
-  const was = roomOf(S, ctx, ord, base.line), now = (b || t) ? roomOf(S, ctx, ord, shapeLine(base.line, [], sh, cfg).line) : was;
-  return now >= (was < 0 ? was : 0) - 0.01 ? '' : 'room';
 }
 /* the yards a hole plays at */
 export function yardsOf(h, cfg) {
@@ -320,16 +292,6 @@ export function yardsOf(h, cfg) {
   for (let i = 1; i < h.line.length; i++) y += dist(h.line[i - 1].x, h.line[i - 1].y, h.line[i].x, h.line[i].y) * cfg.shot.yardsPerUnit;
   return Math.round(y / 5) * 5;
 }
-function shape(S, ctx, ord, v) {
-  const cfg = ctx.cfg, f = String(v).split(':'), b = f[0] | 0, t = f[1] | 0, key = b || t ? b + ':' + t : '';
-  if (S.phase !== 'after' || !S.open.includes(ord) || f.length !== 2 || (S.shapes[ord] || '') === key || S.cash < cfg.shape.cost || shapeCheck(S, ctx, ord, b, t)) return;
-  S.cash -= cfg.shape.cost; S.tally.spent += cfg.shape.cost;
-  if (key) S.shapes[ord] = key; else delete S.shapes[ord];
-  delete S.designs[ord];
-  S.holes = holesOf(ctx.map, S.layouts, S.designs, cfg, S.shapes);
-  if (ctx.fx) ctx.fx('shape', 0, 0, ord);
-}
-
 /* ---- design mode: what the player places on a hole ---- */
 
 /* A hole's design travels as a short string, one item a kind letter and a spot: "b:-25.5:21.6|w:..." */
@@ -353,7 +315,7 @@ export function designBudget(S, cfg, ord) { return cfg.design.points + cfg.desig
 export function designPoints(list, cfg) { let n = 0; for (const z of list) n += cfg.design.kinds[z.type].points; return n; }
 /* Why a design cannot be built, or '' when it can. The hole is checked as built, without its old design. */
 export function designCheck(S, ctx, ord, list) {
-  const cfg = ctx.cfg, d = cfg.design, base = holesOf(ctx.map, S.layouts, null, cfg, S.shapes).find(h => h.ord === ord);
+  const cfg = ctx.cfg, d = cfg.design, base = holesOf(ctx.map, S.layouts, null, cfg).find(h => h.ord === ord);
   if (!list) return 'bad';
   if (list.length > d.maxEach) return 'count';
   if (designPoints(list, cfg) > designBudget(S, cfg, ord)) return 'points';
@@ -386,7 +348,7 @@ function design(S, ctx, ord, str) {
   const list = designDecode(str, ctx.cfg);
   if (S.phase !== 'after' || !S.open.includes(ord) || !list || designCheck(S, ctx, ord, list)) return;
   if (list.length) S.designs[ord] = designEncode(list); else delete S.designs[ord];
-  S.holes = holesOf(ctx.map, S.layouts, S.designs, ctx.cfg, S.shapes);
+  S.holes = holesOf(ctx.map, S.layouts, S.designs, ctx.cfg);
   if (ctx.fx) ctx.fx('design', 0, 0, ord);
 }
 export function buildRoute(map, openOrds, built) {
@@ -422,9 +384,9 @@ function onLine(h, f, out) {
 
 export function newCourse(cfg, map, seed) {
   return openStart({
-    schema: cfg.schema, rules: cfg.economy.training.was.rules, seed: seed | 0, name: 'Your Course', tier: 'muni', land: map.land || 'home', gm: 0, take: 0, days: 0, legacy: 0, price: 0,
+    schema: cfg.schema, rules: cfg.economy.merged.rules, seed: seed | 0, name: 'Your Course', tier: 'muni', land: map.land || 'home', gm: 0, take: 0, days: 0, legacy: 0, price: 0,
     cash: cfg.economy.startCash, stars: cfg.stars.start, reviews: [], shiftsFiled: 0,
-    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0, big: 0, bn: 0, bl: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, shapes: {}, records: recordsOf(null), wardrobe: wardrobeOf(null, cfg), crew: {}, pools: {}, posts: {}, sits: { seen: [] }, members: 0, miles: [], work: {}, season: { sum: 0, days: 0 },
+    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0, big: 0, bn: 0, bl: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, records: recordsOf(null), wardrobe: wardrobeOf(null, cfg), crew: {}, pools: {}, posts: {}, sits: { seen: [] }, members: 0, miles: [], work: {}, season: { sum: 0, days: 0 },
     holes: map.holes.map(h => ({ ord: h.ord, par: h.par, open: map.openAtStart.includes(h.ord),
       green: cfg.stars.greenStart, fairway: cfg.stars.fairwayStart }))
   }, cfg, map);
@@ -474,7 +436,7 @@ export function staffingOf(c, cfg) {
   const eco = cfg.economy; let need = 0, have = 0;
   for (const pid in eco.places) { const pl = eco.places[pid], role = pl.hire;
     if (!role || !eco.staff[role] || !eco.staff[role].station) continue;
-    if (pl.build && !(c.unlocks && c.unlocks[pl.build] === 'done')) continue;
+    { const at = seatOf(cfg, pl, role); if (at && !(c.unlocks && c.unlocks[at] === 'done')) continue; }
     if (pl.chapter && tierRank(cfg, c.tier) < tierRank(cfg, pl.chapter)) continue;
     need++; if (c.staff && c.staff[role]) have++; }
   return need ? have / need : 0;
@@ -520,7 +482,7 @@ export function migrateCourse(c, cfg, map) {
   if (!c.schema) c.schema = 1;
   if (!c.levels || typeof c.levels !== 'object') c.levels = {};   // a course from before upgrades had levels
   if (!c.staff || typeof c.staff !== 'object') c.staff = {};      // and from before hires
-  toSteps(c, cfg);                                                // and from before training had three steps
+  bringForward(c, cfg);                                           // and from before training had three steps, and places had theirs
   if (typeof c.pg !== 'number') c.pg = 0;
   if (typeof c.baskets !== 'number') c.baskets = cfg.economy.rangeBaskets;
   if (!c.layouts || typeof c.layouts !== 'object') c.layouts = {};     // and from before holes had layouts
@@ -530,7 +492,6 @@ export function migrateCourse(c, cfg, map) {
   if (!c.tourney || typeof c.tourney !== 'object') c.tourney = { next: 0, n: 0, last: 0, big: 0, bn: 0, bl: 0 };   // and from before tournaments
   if (!Array.isArray(c.deco)) c.deco = [];                             // and from before decor
   c.brand = brandOf(c.brand, cfg);                                     // and from before names and colours
-  c.shapes = shapesOf(c.shapes, cfg);                                  // and from before shaped holes
   c.records = recordsOf(c.records);                                    // and from before records
   if (!c.sits || !Array.isArray(c.sits.seen)) c.sits = { seen: [] };   // and from before situations
   if (!(c.members >= 0)) c.members = 0;                                  // and from before members
@@ -569,6 +530,7 @@ export function levelOf(S, cfg, id) {
 }
 /* What the next level costs: the base, grown once for each level already bought, to the nearest $5. */
 export function upgradeCost(cfg, id, level) {
+  const by = cfg.economy.upgrades[id].costs; if (by) return Math.round((by[level - 1] || 0) * (cfg.economy.upgrades[id].band || 1) / 5) * 5;   // a few big steps, each with its own price
   let c = cfg.economy.upgrades[id].cost;
   const k = cfg.economy.upgrades[id].growth || cfg.economy.upgradeGrowth;
   for (let i = 1; i < level; i++) c *= k;
@@ -586,10 +548,10 @@ const cartsAGroup = (cfg, full) => { const o = cfg.golfers.sizeOdds; if (full) r
 /* THE TEE SHEET THE COURSE CAN KEEP. A tee sends the next group once the last is out of the way. Groups that ride are out
    of the way sooner, so each one closes the gap. `ride` is how many groups the fleet carries (a cart counted once a day,
    so carts that come back early are a bonus the sheet never leans on), `k` what they leave of the walkers' gap, `slot`
-   the ticks between tee times and `cap` how many fit before the last one. More tee times share the same carts, so the
+   the ticks between tee times, `led` the groups a caddie carries for (they play as fast as riders) and `cap` how many fit before the last one. More tee times share the same carts, so the
    most that fit is found one at a time. */
-export function sheetPlan(cfg, teeGap, starts, fleet, pace, full, slack) {
-  const sh = cfg.shift, r = sh.tick, span = (sh.lastTeeS - sh.firstTeeS) * r, can = fleet / cartsAGroup(cfg, full), P = { cap: 1, slot: 1, k: 1, ride: 0 };
+export function sheetPlan(cfg, teeGap, starts, fleet, pace, full, slack, led) {
+  const sh = cfg.shift, r = sh.tick, span = (sh.lastTeeS - sh.firstTeeS) * r, can = fleet / cartsAGroup(cfg, full) + (led || 0), P = { cap: 1, slot: 1, k: 1, ride: 0 };
   for (let c = 1; c < 200; c++) {
     const ride = can < c ? can : c, k = 1 - ride / c * (1 - pace), slot = Math.ceil(teeGap * k * (slack || sh.sheetSlack) / starts * r);
     if (Math.floor(span / slot) + 1 < c) break;
@@ -606,7 +568,7 @@ function roundAt(S, ctx, P, pace) {
   for (let i = 0; i < g.sizeOdds.length; i++) size += g.sizeOdds[i] * g.sizeFactor[i];
   for (const p in g.paceOdds) speed += g.paceOdds[p] * Math.min(S.fx.slowest, g.paceFactor[p]);
   for (let i = 0; i < plan.length; i++) {
-    hole += g.holeS[H[plan[i]].par] * S.paceK * size * speed * S.fx.caddie * (1 + (S.slow[plan[i]] || 0));
+    hole += g.holeS[H[plan[i]].par] * S.paceK * size * speed * S.fx.swift * (1 + (S.slow[plan[i]] || 0));
     if (i) way += wayLen(ctx, H[plan[i - 1]].green, H[plan[i]].wait);
   }
   way += wayLen(ctx, ctx.map.waypoints.toTee[1], H[plan[0]].wait) + wayLen(ctx, H[plan[plan.length - 1]].green, ctx.map.shopExit);
@@ -615,7 +577,7 @@ function roundAt(S, ctx, P, pace) {
   return whole * (walkS + (rideS - walkS) * share);
 }
 export function cartsAt(S, ctx, l) {
-  const cfg = ctx.cfg, fleet = fleetAt(cfg, l) + (l > 0 ? moreCarts(S, cfg) : 0), pace = cartPace(cfg, l), P = sheetPlan(cfg, S.fx.teeGap, S.starts, fleet, pace, false, S.fx.slack);
+  const cfg = ctx.cfg, fleet = fleetAt(cfg, l) + (l > 0 ? moreCarts(S, cfg) : 0), pace = cartPace(cfg, l), P = sheetPlan(cfg, S.fx.teeGap, S.starts, fleet, pace, false, S.fx.slack, S.fx.caddies);
   return { level: l, fleet, groups: P.ride, cap: P.cap, roundS: roundAt(S, ctx, P, pace) };
 }
 /* how many groups asked for a time today, with one or without */
@@ -638,26 +600,44 @@ function turfOf(S, cfg, p, o) {
 /* the points `n` golfers take off a green in a day: `wear` each, and `crowd` each past the first `rest` of them */
 export const wearOf = (cfg, n) => { const T = cfg.economy.turf; return n <= T.rest ? n * T.wear : T.rest * T.wear + (n - T.rest) * T.crowd; };
 /* golfers a green will see today, from the sheet as it is booked */
-function feetOf(S, ctx) { const len = ctx.route.plan.length; let n = 0; for (const g of S.groups) if (g.slot >= 0) n += g.size * (g.n ? g.n / len : 1); return n; }
+function feetOf(S, len) { let n = 0; for (const g of S.groups) if (g.slot >= 0) n += g.size * (g.n ? g.n / len : 1); return n; }
 /* WHERE THE GREENS SETTLE, for a card and never for a rule: a fortnight of days like today with a greenskeeper, and the mean of
    the last week. `cut` is how many greens they cut a dawn, `mean` the greens through the day, `wear` what golfers take off
    each one. `o` is turfOf's "what if". */
 export function greensAt(S, ctx, o) {
-  const cfg = ctx.cfg, P = crewSum(S, cfg), F = turfOf(S, cfg, k => P[k] || 0, o), Tf = cfg.economy.turf, u = cfg.economy.upgrades, n = S.open.length, golfers = feetOf(S, ctx);
+  const cfg = ctx.cfg, P = crewSum(S, cfg), F = turfOf(S, cfg, k => P[k] || 0, o), Tf = cfg.economy.turf, n = S.open.length, golfers = feetOf(S, ctx.route.plan.length);
   const top = Math.min(100, F.cut + Tf.over), v = Math.max(1, Math.floor(cfg.shift.openS / F.mendS)), wear = wearOf(cfg, golfers) * F.soft, G = S.open.map(() => F.cut);
-  const night = S.open.map(ord => Math.max(0, cfg.stars.greenDecay - (u['hole_' + ord] ? u['hole_' + ord].decay * extra(S, cfg, 'hole_' + ord) : 0)) * F.soft);
+  const night = cfg.stars.greenDecay * F.soft, base = S.open.map(ord => floorOf(S, cfg, ord));
   let sum = 0;
   const low = () => { let k = 0; for (let i = 1; i < n; i++) if (G[i] < G[k]) k = i; return k; };
   for (let d = 0; d < 14; d++) {
-    for (let i = 0; i < n; i++) G[i] = Math.max(0, G[i] - night[i]);
+    for (let i = 0; i < n; i++) G[i] = Math.max(base[i], G[i] - night);
     for (let j = 0; j < F.greens; j++) { const k = low(); if (G[k] >= F.cut) break; G[k] = F.cut; }
     for (let j = 0; j < v; j++) {
-      let all = 0; for (let i = 0; i < n; i++) { G[i] = Math.max(0, G[i] - wear / v); all += G[i]; }
+      let all = 0; for (let i = 0; i < n; i++) { G[i] = Math.max(base[i], G[i] - wear / v); all += G[i]; }
       const k = low(); if (G[k] < top) G[k] = Math.min(top, G[k] + F.mend);
       if (d >= 7) sum += all / n;
     }
   }
   return { cut: Math.min(n, F.greens), of: n, fine: F.cut, mean: sum / (7 * v), wear, mends: v * F.mend, soft: F.soft, golfers };
+}
+/* THE THREE STEPS OF A HOLE (config economy.holeSteps): the step it is on (0 as it opened), and the least its green can be, a Tour green's floor */
+export const holeStep = (S, cfg, ord) => extra(S, cfg, 'hole_' + ord);
+const floorOf = (S, cfg, ord) => (holeStep(S, cfg, ord) >= 3 ? cfg.economy.holeSteps.floor : 0);
+/* THE SAND a hole gets at its second step, in world units: one each side of the green, and by the landing of every shot. The renderer
+   draws these and the shot model plays them, so what you see is what they are in. */
+export function trapsOf(line, map) {
+  const d = map.draw, out = [], g = line[line.length - 1], m = line[line.length - 2], gx = g.x - m.x, gy = g.y - m.y, gl = Math.sqrt(gx * gx + gy * gy) || 1, px = -gy / gl, py = gx / gl;
+  for (const s of [-1, 1]) out.push({ type: 'bunker', x: g.x + px * s * (d.greenR + 1.9) - gx / gl * 1.2, y: g.y + py * s * (d.greenR + 1.9) - gy / gl * 1.2, r: 1.25 });
+  for (let i = 1; i < line.length; i++) { const a = line[i - 1], c = line[i], s = i % 2 ? 1 : -1, l = Math.sqrt((c.x - a.x) * (c.x - a.x) + (c.y - a.y) * (c.y - a.y)) || 1;
+    const x = a.x + (c.x - a.x) * 0.55 - (c.y - a.y) / l * s * (d.fairwayHalf + 1.6), y = a.y + (c.y - a.y) * 0.55 + (c.x - a.x) / l * s * (d.fairwayHalf + 1.6);
+    out.push({ type: 'bunker', x, y, r: 1.55 }, { type: 'bunker', x: x + 1.2, y: y + 0.6, r: 1.05 }); }
+  return out;
+}
+/* a hole as the shot model plays it, at the step it is on: from the second, its sand and its grown in rough */
+export function geomOf(h, at, cfg, map) {
+  if (!(at >= 2)) return holeGeom(h, cfg);
+  const g = holeGeom(Object.assign({}, h, { hazards: (h.hazards || []).concat(trapsOf(h.line, map)) }), cfg); g.half = cfg.shot.fairwayHalf * cfg.economy.holeSteps.narrow; return g;
 }
 /* how the greens stand right now: the average, the worst one, and how many were left rough at dawn */
 export function greensNow(S) { let t = 0, low = 0; for (const o of S.open) { t += S.greens[o]; if (!low || S.greens[o] < S.greens[low]) low = o; } return { mean: t / S.open.length, low, rough: S.rough.length }; }
@@ -667,36 +647,70 @@ function applyLevels(S, cfg) {
   S.tgt.tick = -1; S.idle = 127;   // who wants a drink depends on the driver: every station is asked again (stationBits)
   const P = crewSum(S, cfg), p = k => P[k] || 0, plus = (x, k) => (x > 0 ? Math.max(0, x + p(k)) : 0);
   const u = cfg.economy.upgrades, sh = cfg.shift, g = cfg.golfers, e = id => extra(S, cfg, id), pr = priceOf(cfg, S.price), hot = (S.event === 'heat' ? cfg.events.heat.wait : 1) * (S.mods ? S.mods.pat : 1) * pr.pat;
-  const F = turfOf(S, cfg, p);
+  const name = pr.grand > 0 ? prestigeOf(S, cfg) : 0;   // what your name is worth, asked only on a day with a dear fee
+  const F = turfOf(S, cfg, p), A = cfg.economy.practice, D = cfg.economy.food, dear = cfg.economy.tiers[S.tierDay].fee, up = id => !!S.pads[id] && S.pads[id].st === 'done';
+  const warm = 1 - A.quick * stepsUp(S, cfg, 'practice');   // golfers who warmed up play quicker, and the tee sends the next group sooner for it
   S.fx = {
-    walk: sh.walk + u.boots.walk * e('boots'), cart: sh.cart + u.my_cart.cart * e('my_cart'), mower: sh.mower + u.shed.mower * e('shed'),
+    walk: sh.walk * (1 + u.go.speed * e('go')), cart: sh.cart * (1 + u.go.speed * e('go')), mower: sh.mower + u.shed.mower * e('shed'),
     mow: Math.max(0.5, sh.rings.mow - u.shed.mow * e('shed')),
     checkin: sh.rings.checkin * Math.max(0.2, 1 - u.shop.checkin * e('shop')),
-    sendoff: sh.rings.sendoff * Math.max(0.2, 1 - u.starter.sendoff * e('starter')),
-    patCounter: Math.max(5, g.patience.counter + u.clubhouse.patience * e('clubhouse') + u.lounge.patience * e('lounge') + p('patCounter')) * hot,
-    patTee: Math.max(5, g.patience.tee1 + u.starter.patience * e('starter') + p('patTee')) * hot,
-    teeGap: Math.max(3, sh.teeGapS - u.first_tee.gap * e('first_tee')),
-    patCourse: Math.max(5, g.patience.course + u.putting_green.patience * levelOf(S, cfg, 'putting_green') + p('patCourse')),
-    feeAll: (1 + u.shop.fee * e('shop')) * (1 + p('fee')) * (S.mods ? S.mods.fee : 1) * pr.fee,
+    sendoff: sh.rings.sendoff,
+    patCounter: Math.max(5, g.patience.counter + p('patCounter')) * hot,
+    patTee: Math.max(5, g.patience.tee1 + p('patTee')) * hot,
+    teeGap: sh.teeGapS * warm,
+    patCourse: Math.max(5, g.patience.course + p('patCourse')),
+    /* a dear round is judged harder, less so the more your name is worth it (review) */
+    worth: Math.min(1, name / cfg.economy.prestige.full) * S.quiet,
+    /* the fee every golfer pays: the Clubhouse, the crew, and at a dear fee what your name is worth on a quiet course (prestigeOf) */
+    feeAll: (1 + u.clubhouse.fee * e('clubhouse')) * (1 + p('fee')) * (S.mods ? S.mods.fee : 1) * (pr.fee + pr.grand * name * S.quiet),
+    shop: u.shop.sells * e('shop') * cfg.economy.tiers[S.tierDay].fee,   // dollars a golfer at the Pro Shop, dearer with each chapter
+    caddies: u.caddies.each * e('caddies'), cadPace: cartPace(cfg, levelOf(S, cfg, 'cart_barn')), field: 1 + u.first_tee.field * e('first_tee'),
     rental: levelOf(S, cfg, 'cart_barn') ? plus(cfg.economy.rentalBase + u.cart_barn.rental * e('cart_barn'), 'rental') : 0,
     fleet: Math.max(0, fleetAt(cfg, levelOf(S, cfg, 'cart_barn')) + (levelOf(S, cfg, 'cart_barn') ? moreCarts(S, cfg) : 0) + (S.mods ? S.mods.carts : 0)), pace: cartPace(cfg, levelOf(S, cfg, 'cart_barn')),
-    caddie: Math.max(0.5, 1 - u.caddies.pace * e('caddies') - p('pace')),
+    swift: Math.max(0.5, 1 - p('pace')) * warm,
     tipMax: Math.max(0, cfg.economy.tipMax + u.clubhouse.tip * e('clubhouse') + p('tip')) * (S.mods ? S.mods.tip : 1) * pr.tip,
     love: p('love'),
-    design: clamp(p('design') + cfg.stars.designNeutral + u.gardens.design * e('gardens') + u.short_game.design * levelOf(S, cfg, 'short_game') + layoutDesign(S, cfg) + cfg.economy.obstacles.design * (S.tidy || 0) + decoLook(S, cfg), 0, 1),
-    practice: plus(u.putting_green.practice * levelOf(S, cfg, 'putting_green') + u.short_game.practice * levelOf(S, cfg, 'short_game'), 'practice'),
-    /* the late builds (economy.late is what each gives once built) */
-    bar: levelOf(S, cfg, 'bar') ? plus(cfg.economy.late.bar + u.bar.spend * e('bar'), 'bar') : 0,
-    halfway: levelOf(S, cfg, 'halfway') ? cfg.economy.late.halfway + u.halfway.spend * e('halfway') : 0,
+    design: clamp(lookNow(S, cfg), 0, 1),
+    /* Practice and Food (config economy.food): dollars a golfer, dearer with the chapter, more with whoever runs the place */
+    practice: up('putting_green') ? plus(A.putting_green * dear + (up('short_game') ? A.short_game * dear : 0), 'practice') * sells(S, cfg, 'range_hand') : 0,
+    range: up('driving_range') ? plus(A.driving_range * dear, 'range') * sells(S, cfg, 'range_hand') : 0,
+    snack: up('snack_shack') ? plus(D.snack_shack * dear, 'snack') * sells(S, cfg, 'cook') * (S.event === 'heat' ? cfg.events.heat.snack : 1) : 0,
+    bar: up('bar') ? plus(D.bar * dear, 'bar') * sells(S, cfg, 'cook') : 0,
+    halfway: up('halfway') ? eachSpends(S, cfg, 'halfway') : 0,
+    fed: D.fed * stepsUp(S, cfg, 'food'),
     /* the greens: the greenskeeper's cut, how many a dawn and how long each takes, the mending by day, and what the wear is times */
     gkCut: F.cut, gkGreens: F.greens, gkS: Math.min(5, (sh.dawnS - 4) / (F.greens + 1)), mend: F.mend, mendS: F.mendS, soft: F.soft,
     /* what an Expert adds to their job (config economy.training) */
     slowest: expert(S, cfg, 'starter') ? cfg.economy.training.slowest : 9, slack: expert(S, cfg, 'starter') ? cfg.economy.training.slack : sh.sheetSlack, bevMin: expert(S, cfg, 'driver') ? cfg.economy.training.bevMinS : cfg.economy.bevMinS,
-    event: levelOf(S, cfg, 'pavilion') ? cfg.economy.late.pay + u.pavilion.pay * e('pavilion') : 0,
-    snack: levelOf(S, cfg, 'snack_shack') ? plus(cfg.economy.snackBase + u.snack_shack.snack * e('snack_shack'), 'snack') * sells(S, cfg, 'cook') * (S.event === 'heat' ? cfg.events.heat.snack : 1) : 0,
-    range: levelOf(S, cfg, 'driving_range') ? plus(cfg.economy.rangeBase + u.driving_range.range * e('driving_range'), 'range') * sells(S, cfg, 'range_hand') : 0
+    event: levelOf(S, cfg, 'pavilion') ? cfg.economy.late.pay + u.pavilion.pay * e('pavilion') : 0
   };
+  /* the holes' own steps: how much longer each takes, and how much of the course has its sand in play */
+  let sand = 0; for (const ord of S.open) { const n = holeStep(S, cfg, ord); S.slow[ord] = (S.slow0[ord] || 0) + (n ? cfg.economy.holeSteps.slow : 0); if (n > 1) sand++; }
+  S.fx.sand = sand / S.open.length;
 }
+/* WHAT A GOLFER SPENDS at each building of Food and Practice, the day's own number and the card's: dearer with the chapter, more with
+   whoever runs the place (config economy.food, economy.practice) */
+export function eachSpends(S, cfg, id) {
+  const e = cfg.economy, food = e.food[id] !== undefined, role = food ? 'cook' : 'range_hand';
+  return (food ? e.food[id] : e.practice[id]) * e.tiers[S.tierDay].fee * sells(S, cfg, role);
+}
+/* how many of a place's steps stand */
+export function stepsUp(S, cfg, pid) { let n = 0; for (const id of cfg.economy.places[pid].steps || []) if (S.pads[id] && S.pads[id].st === 'done') n++; return n; }
+/* HOW THE COURSE LOOKS, 0 to 1 in a review: the gardens, the layouts, your own designs, decor, a tidy rough and a crew that knows
+   grass. It can pass 1. A review stops there, but a good name does not (prestigeOf). `o` asks "what if", a level by its upgrade. */
+export function lookNow(S, cfg, o) {
+  const u = cfg.economy.upgrades, P = crewSum(S, cfg);
+  return (P.design || 0) + cfg.stars.designNeutral + u.gardens.design * ((o && o.gardens ? o.gardens : levelOf(S, cfg, 'gardens')) - 1) + layoutDesign(S, cfg) + cfg.economy.obstacles.design * (S.tidy || 0) + decoLook(S, cfg);
+}
+/* PRESTIGE (config economy.prestige): what your name is worth, as a share more on a dear fee on a quiet day. */
+export function prestigeOf(S, cfg, o) {
+  const N = cfg.economy.prestige, u = cfg.economy.upgrades, lv = id => (o && o[id] ? o[id] : levelOf(S, cfg, id)) - 1;
+  let holes = 0; for (const ord of S.open) holes += Math.max(0, lv('hole_' + ord)) / ((u['hole_' + ord].max || cfg.economy.upgradeMax) - 1);
+  return Math.max(0, N.star * Math.max(0, S.stars0 - N.from) + N.look * (lookNow(S, cfg, o) - cfg.stars.designNeutral) + N.holes * holes / S.open.length
+    + u.clubhouse.pres * lv('clubhouse') + u.lounge.pres * lv('lounge') + u.first_tee.pres * lv('first_tee'));
+}
+/* how quiet a day of `n` golfers over each green is: 1 up to `calm` of them, nothing left at `crowd` */
+export const quietAt = (cfg, n) => { const N = cfg.economy.prestige; return clamp((N.crowd - n) / (N.crowd - N.calm), 0, 1); };
 /* What the open holes' layouts add to the design part of a review. */
 function layoutDesign(S, cfg) {
   let d = 0;
@@ -725,6 +739,11 @@ export function lookOf(cfg, id, level) {
 export function looksOf(S, cfg, out) {
   const every = cfg.economy.tierEvery;
   for (const id in cfg.economy.upgrades) { const l = levelOf(S, cfg, id); out[id] = l === 0 ? -1 : Math.floor((l - 1) / every); out[id + ':lv'] = l; }
+  /* what grows without being bought: the buildings of a place built in steps, and the Starter's box (config economy.looks) */
+  const K = cfg.economy.looks, grow = (id, l) => { out[id] = l === 0 ? -1 : Math.floor((l - 1) / every); out[id + ':lv'] = l; };
+  for (const pid in cfg.economy.places) for (const id of cfg.economy.places[pid].steps || []) grow(id, S.pads[id].st === 'done' ? Math.min(cfg.economy.upgradeMax, 1 + K.step * stepsUp(S, cfg, pid)) : 0);
+  grow('starter', K.starter[stepOf(S, cfg, 'starter')]);
+  for (let n = 1; n <= 18; n++) out['hole_' + n] = out['hole_' + n + ':lv'] - 1;   // a hole's tier is its step
   for (const id in cfg.economy.pads) if (cfg.economy.pads[id].kind === 'unlock') out[id + ':st'] = S.pads[id].st;
   for (const id in cfg.economy.staff) out['staff:' + id] = !!S.staff[id];
   return out;
@@ -737,8 +756,11 @@ export const priceIx = (cfg, v) => { const P = cfg.price; return Number.isIntege
 export const priceOf = (cfg, v) => cfg.price.steps[cfg.price.std + priceIx(cfg, v)];
 /* every step as the page shows it: what a golfer would pay for the round at it, and its crowd against the usual one */
 export function priceList(S, ctx) {
-  const P = ctx.cfg.price, now = priceOf(ctx.cfg, S.price).fee, base = feeOf(S, ctx) - practiceFee(S, ctx.cfg);
-  return P.steps.map((st, i) => ({ step: i - P.std, name: st.name, fee: Math.round(base / now * st.fee + practiceFee(S, ctx.cfg)), book: st.book, on: i - P.std === S.priceNext }));
+  const cfg = ctx.cfg, P = cfg.price, now = priceOf(cfg, S.price), base = (feeOf(S, ctx) - practiceFee(S, cfg)) / (now.fee + now.grand * prestigeOf(S, cfg) * S.quiet), name = prestigeOf(S, cfg);
+  /* tomorrow's crowd at each step, from how many wanted a time today: a dear step on a quiet course is worth your name on top */
+  const len = ctx.route.plan.length, booked = wantedOf(S) - S.full, each = booked ? feetOf(S, len) / booked : 0, want = wantedOf(S) / now.book;
+  return P.steps.map((st, i) => { const n = Math.min(S.sheet.cap, want * st.book), quiet = quietAt(cfg, n * each), more = st.grand * name * quiet;
+    return { step: i - P.std, name: st.name, fee: Math.round(base * (st.fee + more) + practiceFee(S, cfg)), book: st.book, groups: Math.round(n), more: base * more, quiet, on: i - P.std === S.priceNext }; });
 }
 const practiceFee = (S, cfg) => (S.pg >= cfg.economy.practiceMinCondition ? S.fx.practice : 0);
 /* The priced tee sheet. A dear day: some bookings never come (never a regular, the critic or a story's group), picked
@@ -800,9 +822,9 @@ export function startShift(course, cfg, map, lean) {
   const S = {
     schema: cfg.schema, v: cfg.version, no, seed: mixSeed(course.seed, no), rng: 0,
     tick: 0, phase: 'dawn', done: false, debug: false,
-    tgt: { tick: -1, v: [undefined, undefined, undefined, undefined, undefined, undefined] }, cfg, tier: course.tier, tierDay: course.tier, layouts: Object.assign({}, course.layouts), designs: Object.assign({}, course.designs), slow: {}, holes: null,
+    tgt: { tick: -1, v: [undefined, undefined, undefined, undefined, undefined, undefined] }, cfg, tier: course.tier, tierDay: course.tier, layouts: Object.assign({}, course.layouts), designs: Object.assign({}, course.designs), slow: {}, slow0: {}, holes: null,
     cleared: (course.cleared || []).filter(id => (map.obstacles || []).some(o => o.id === id)), tidy: 0,
-    brand: brandOf(course.brand, cfg), wardrobe: wardrobeOf(course.wardrobe, cfg), crew: crewOf(course.crew, cfg), pools: poolsOf(course.pools, cfg), posts: postsOf(course.posts, cfg), cx: null, miles: Array.isArray(course.miles) ? course.miles.slice() : [], records: recordsOf(course.records), shapes: shapesOf(course.shapes, cfg), members: course.members | 0, mods: { fee: 1, pat: 1, tip: 1, carts: 0 }, sit: null,
+    brand: brandOf(course.brand, cfg), wardrobe: wardrobeOf(course.wardrobe, cfg), crew: crewOf(course.crew, cfg), pools: poolsOf(course.pools, cfg), posts: postsOf(course.posts, cfg), cx: null, miles: Array.isArray(course.miles) ? course.miles.slice() : [], records: recordsOf(course.records), members: course.members | 0, mods: { fee: 1, pat: 1, tip: 1, carts: 0 }, sit: null,
     deco: (course.deco || []).filter(d => Array.isArray(d) && cfg.decor.kinds[d[0]]).map(d => [d[0], +d[1], +d[2]]),
     cash: course.cash, cash0: course.cash, goal: Math.round(goalFor(no, cfg) * cfg.economy.tiers[course.tier].goal / 10) * 10,
     stars: course.stars, stars0: course.stars, reviews: course.reviews.slice(),
@@ -811,19 +833,19 @@ export function startShift(course, cfg, map, lean) {
     player: { x: map.start.x, y: map.start.y, vx: 0, vy: 0, mode: 'walk', dir: -1, gx: 0, gy: 0, go: false, clear: true },
     cart: { x: map.cartPark.x, y: map.cartPark.y }, mower: { x: map.mowerPark.x, y: map.mowerPark.y },
     groups: [], queue: [], teeQ: {}, busy: {}, lastTee: [-1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9],
-    pads: {}, plot: null, carts: course.unlocks.cart_barn === 'done', cartsOut: 0, levels: Object.assign({}, course.levels), fx: null, padList: [], rising: null,
+    pads: {}, plot: null, carts: course.unlocks.cart_barn === 'done', cartsOut: 0, cadOut: 0, quiet: 1, levels: Object.assign({}, course.levels), fx: null, padList: [], rising: null,
     staff: Object.assign({}, course.staff), auto: { checkin: 0, sendoff: 0, sendoff2: 0, keys: 0, snack: 0, range: 0, bev: 0 }, gk: 0, gkAt: 0,
     pg: course.unlocks.putting_green === 'done' ? (course.pg || cfg.stars.greenStart) : -1, pgMow: 0, baskets: course.baskets, afterT: 0,
     land: course.land || 'home', gm: course.gm | 0, legacy: course.legacy | 0, hasAway: !!course.away, landNew: false, travel: false, price: 0, priceNext: priceIx(cfg, course.price),
     work: { id: null, t: 0 }, event: '', notes: [],
-    tally: { revSum: 0, revN: 0, dues: 0, lessons: 0, events: 0, gate: 0, bonus: 0, rounds: 0, golfers: 0, fees: 0, refunds: 0, tips: 0, spent: 0, walkOffs: 0, roundS: 0, low: 0, stuck: 0, cutOff: 0, aces: 0, upgrades: 0, extras: 0, hires: 0, rode: 0, rodeS: 0, rentals: 0, green0: 0 },
-    log: [], pending: [], lean: !!lean, idle: 127, busyBits: 0, next: 0, out: null, due: 0, waitN: 0
+    tally: { revSum: 0, revN: 0, dues: 0, lessons: 0, events: 0, gate: 0, bonus: 0, rounds: 0, golfers: 0, fees: 0, refunds: 0, tips: 0, spent: 0, walkOffs: 0, roundS: 0, low: 0, stuck: 0, cutOff: 0, aces: 0, upgrades: 0, extras: 0, hires: 0, rode: 0, led: 0, rodeS: 0, rentals: 0, green0: 0 },
+    log: [], pending: [], lean: !!lean, idle: 127, busyBits: 0, next: 0, out: null, due: 0, waitN: 0, crewNew: true
   };
   S.rng = S.seed;
   S.dawnS = dawnOf(cfg, no);
   crewSet(S, cfg);
-  S.holes = holesOf(map, S.layouts, S.designs, cfg, S.shapes);
-  for (const h of S.holes) if (h.own && h.own.length) S.slow[h.ord] = designFx(h.own, cfg).slow;
+  S.holes = holesOf(map, S.layouts, S.designs, cfg);
+  for (const h of S.holes) if (h.own && h.own.length) S.slow[h.ord] = S.slow0[h.ord] = designFx(h.own, cfg).slow;
   /* PACE: a round on the open holes takes at most roundS on the holes themselves, so a group that tees off by
      the last tee time is in by close however many holes the course has (the owner, 2026-11-30) */
   S.paceK = paceOf(S, cfg, map);
@@ -837,7 +859,7 @@ export function startShift(course, cfg, map, lean) {
   S.tourney = Object.assign({ next: 0, n: 0, last: 0 }, course.tourney);
   if (S.tourney.next === no) S.event = 'tourney';
   S.champ = S.event === 'tourney' && S.tourney.big === no;   /* the Championship is a tournament day and more */
-  for (const h of course.holes) if (h.open) { S.greens[h.ord] = S.event === 'rain' ? clamp(h.green - ev.rain.greens, 0, 100) : no === 1 && h.green < sh.day1.green ? sh.day1.green : h.green; S.mow[h.ord] = 0; S.trod[h.ord] = 0; S.wore[h.ord] = 0; S.mended[h.ord] = 0; S.teeQ[h.ord] = []; S.busy[h.ord] = 0; }
+  for (const h of course.holes) if (h.open) { S.greens[h.ord] = S.event === 'rain' ? clamp(h.green - ev.rain.greens, floorOf(S, cfg, h.ord), 100) : no === 1 && h.green < sh.day1.green ? sh.day1.green : Math.max(h.green, floorOf(S, cfg, h.ord)); S.mow[h.ord] = 0; S.trod[h.ord] = 0; S.wore[h.ord] = 0; S.mended[h.ord] = 0; S.teeQ[h.ord] = []; S.busy[h.ord] = 0; }
   if (S.event === 'rain' && S.pg > 0) S.pg = clamp(S.pg - ev.rain.greens, 0, 100);
   for (const id in cfg.economy.pads) {
     const u = course.unlocks[id];
@@ -859,7 +881,7 @@ export function startShift(course, cfg, map, lean) {
      Bookings past the last slot never come: the sheet is full (S.full counts them). Before this the sheet booked a
      group every 5 to 9 seconds onto a tee that sent one every 15, so a queue built on tee 1 however well it was run.
      CARTS OPEN TEE TIMES (2026-12-22): the fleet decides how close together the slots are (sheetPlan). */
-  { const plan = sheetPlan(cfg, S.fx.teeGap, S.starts || 1, S.fx.fleet, S.fx.pace, S.event === 'tourney', S.fx.slack), slot = plan.slot, cap = plan.cap, t0 = Math.round((S.dawnS + sh.firstTeeS) * r), m = n < cap ? n : cap;
+  { const plan = sheetPlan(cfg, S.fx.teeGap, S.starts || 1, S.fx.fleet, S.fx.pace, S.event === 'tourney', S.fx.slack, S.fx.caddies), slot = plan.slot, cap = plan.cap, t0 = Math.round((S.dawnS + sh.firstTeeS) * r), m = n < cap ? n : cap;
     S.sheet = { slot, t0, cap, k: plan.k }; S.full = n - m;
     for (let i = 0; i < m; i++) { const j = m > 1 ? Math.round(i * (cap - 1) / (m - 1)) : 0, q = addGroup(S, cfg, t0 + j * slot + Math.round((rngNext(S) - 0.5) * 0.1 * slot)); q.slot = j; } }
   if (no === 1 && S.groups.length) { S.groups[0].arrive = 1; S.groups[0].adv = 1; }   // day one: the first group is walking in as you arrive
@@ -876,12 +898,14 @@ export function startShift(course, cfg, map, lean) {
      A tournament's field plays the whole course. */
   const plen = roundPlan(open, false).length;
   if (plen === 18 && S.event !== 'tourney') { const R6 = { rng: mixSeed(S.seed, 49979687) }; for (const q of S.groups) q.n = rngNext(R6) < cfg.golfers.types[q.type].full ? 18 : 9; }
+  /* A QUIET COURSE IS WORTH MORE at a dear fee: how many golfers each green will see is known once the sheet is booked */
+  if (S.price > 0) { S.quiet = quietAt(cfg, feetOf(S, plen)); applyLevels(S, cfg); }
   /* MEMBERS pay their dues as the gates open, played or not */
-  if (S.members > 0) { const d = S.members * membersOf(cfg, S.tierDay).dues; S.cash += d; S.tally.dues = d; }
+  if (S.members > 0) { const d = S.members * duesOf(S, cfg); S.cash += d; S.tally.dues = d; }
   /* THE PRO'S LESSONS are booked for the day */
   { const d = lessonsOf(S, cfg); if (d > 0) { S.cash += d; S.tally.lessons = d; } }
   /* A TOUR STOP's tournament day: a crowd at the gates */
-  { const base = S.champ ? cfg.championship.gate : S.event === 'tourney' ? cfg.economy.tiers[S.tierDay].gate || 0 : 0, gate = gateOf(S, cfg, base); if (gate) { S.cash += gate; S.tally.gate = gate; } }
+  { const base = S.champ ? cfg.championship.gate : S.event === 'tourney' ? cfg.economy.tiers[S.tierDay].gate || 0 : 0, gate = Math.round(gateOf(S, cfg, base) * S.fx.field); if (gate) { S.cash += gate; S.tally.gate = gate; } }
   /* THE PAVILION hosts a private event every `every` days, paid as the gates open */
   if (S.fx.event > 0 && no % cfg.economy.late.every === 0) { S.cash += S.fx.event; S.tally.events = S.fx.event; }
   /* A thin tee sheet lowers the goal: it is always within reach of good service. */
@@ -910,7 +934,7 @@ function addGroup(S, cfg, arrive) {
   const grp = { id: S.groups.length + 1, size, golfers, pace: rngPick(S, g.paceOdds), look: Math.floor(rngNext(S) * 1000),
     type: 'regular', pm: 1, critic: false, mk: 0, ms: 0,
     st: 'sched', arrive, x: 0, y: 0, path: [], pi: 0, hi: 0, ord: 0, sent: false, paid: 0,
-    s: 0, bev: -1, wc: 0, wt: 0, wo: 0, wk: 0, ws: 0, t0: 0, t1: 0, shots: null, scores: [], tot: null, check: 0, adv: arrive, cart: false, nc: 0, slot: -1, reg: null };
+    s: 0, bev: -1, wc: 0, wt: 0, wo: 0, wk: 0, ws: 0, t0: 0, t1: 0, shots: null, scores: [], tot: null, check: 0, adv: arrive, si: 0, n: 0, wake: 0, cart: false, nc: 0, cad: false, slot: -1, reg: null };
   S.groups.push(grp); S.due = 0;   // a replay looks at the whole sheet again (step)
   return grp;
 }
@@ -942,7 +966,7 @@ function applyCommand(S, c, ctx) {
   else if (t === 'deco') deco(S, ctx, String(c[2]), String(c[3]));
   else if (t === 'brand') brand(S, ctx, String(c[2]), String(c[3]));
   else if (t === 'wear') wear(S, ctx, String(c[2]), String(c[3]));
-  else if (t === 'shape') shape(S, ctx, c[2] | 0, String(c[3]));
+  else if (t === 'shape') { /* bending a hole was retired on 2026-12-22: a day filed before it still replays, and this one thing does nothing */ }
   else if (t === 'choose') choose(S, ctx, c[2] | 0);
   else if (t === 'undeco') undeco(S, ctx, c[2] | 0);
   else if (t === 'price') { if (S.no + 1 >= ctx.cfg.price.fromDay) S.priceNext = priceIx(ctx.cfg, c[2] | 0); }   // tomorrow's green fee
@@ -971,8 +995,8 @@ export function step(S, ctx) {
 
   let active = 0;
   /* `idle` is what the hires and the player's ring can skip next tick (stationBits): whether anybody ended this one waiting for
-     keys, for the snack shack, or on a tee out on the course. Only updateGroup puts a group in one of those. */
-  let keys = 0, snack = 0, bev = 0; const dog = sh.watchdogS * r, tick = S.tick, lean = S.lean;
+     keys, for the snack shack, to be sent off, or on a tee out on the course. Only updateGroup puts a group in one of those. */
+  let keys = 0, snack = 0, bev = 0, tee = 0; const dog = sh.watchdogS * r, tick = S.tick, lean = S.lean;
   /* A REPLAY (lean) walks only the groups out on the property, in the same order. The list is made again on each tick that somebody
      is due at the gate, so everyone else, still to come or long gone, costs nothing. */
   let dry = null, atKeys = null, atSnack = null;
@@ -987,10 +1011,11 @@ export function step(S, ctx) {
       if (g.st === 'gone') continue;
       if (g.st === 'sched') { if (tick >= g.arrive) arriveGroup(S, g, ctx); active++; continue; }
       active++;
-      /* where a group is along a hole is for the eye: with nobody watching it is worked out only as they hole out */
-      if (g.st === 'play' && lean && tick < g.t1) { if (tick - g.adv <= dog) continue; }
-      else updateGroup(S, g, ctx, dt);
-      { const st = g.st; if (st === 'teeWait') { if (g.hi > 0 && g.wo >= S.fx.bevMin && g.bev !== g.hi) { bev = BITS.bev; if (!dry || g.wo > dry.wo) dry = g; } }
+      /* a replay leaves a group alone while nothing can happen to it: along a hole until it holes out (teeOff), and down one leg of a
+         walk, whose steps are all taken at once (walk) */
+      if (lean && tick < g.wake) continue;
+      updateGroup(S, g, ctx, dt);
+      { const st = g.st; if (st === 'teeWait') { if (g.hi === 0) { if (!g.sent) tee = 6; } else if (g.wo >= S.fx.bevMin && g.bev !== g.hi) { bev = BITS.bev; if (!dry || g.wo > dry.wo) dry = g; } }
         else if (st === 'keys') { keys = BITS.keys; if (!atKeys) atKeys = g; } else if (st === 'snack') { snack = BITS.snack; if (!atSnack) atSnack = g; } }
       if (g.st === 'gone') { S.out = null; continue; }   // off the property: the list is made again without them
       if (tick - g.adv > dog) {
@@ -1000,10 +1025,10 @@ export function step(S, ctx) {
       }
     }
   }
-  S.idle = keys | snack | bev;
+  S.idle = keys | snack | bev | tee;
   if (lean) { const t = S.tgt; t.tick = tick + 1; t.v[0] = dry; t.v[2] = atKeys; t.v[3] = atSnack; t.v[4] = t.v[5] = undefined; }   // what scan would find next tick, found on the way
   if (S.rising) for (let u = 0, up = S.rising; u < up.length; u++) {   // only what is going up (padsOf keeps the list)
-    const id = up[u], pad = S.pads[id];
+    const id = up[u].id, pad = up[u].pad;
     if (pad.st === 'building') {
       pad.t -= dt;
       if (pad.t <= 0) { pad.st = 'done'; pad.t = 0; if (id === 'cart_barn') S.carts = true; if (id === 'putting_green') S.pg = cfg.stars.greenStart; applyLevels(S, cfg); S.padList = padsOf(S, cfg, ctx.map, false); if (ctx.fx) ctx.fx('built', ctx.map.pads[id].x, ctx.map.pads[id].y, id); }
@@ -1052,7 +1077,8 @@ function movePlayer(S, ctx, dt) {
   if (p.mode === 'cart') { S.cart.x = p.x; S.cart.y = p.y; }
   else if (p.mode === 'mower') { S.mower.x = p.x; S.mower.y = p.y; }
   else {
-    const dc = dist(p.x, p.y, S.cart.x, S.cart.y), dm = dist(p.x, p.y, S.mower.x, S.mower.y);
+    const ax = p.x - S.cart.x, bx = p.x - S.mower.x, near = !p.clear || ax < sh.enterR && ax > -sh.enterR || bx < sh.enterR && bx > -sh.enterR;   // most of a day you are nowhere near either
+    const dc = near ? dist(p.x, p.y, S.cart.x, S.cart.y) : 1e9, dm = near ? dist(p.x, p.y, S.mower.x, S.mower.y) : 1e9;
     if (!p.clear) { if (dc > sh.leaveR && dm > sh.leaveR) p.clear = true; }
     else if (dc < sh.enterR) { p.mode = 'cart'; p.x = S.cart.x; p.y = S.cart.y; p.go = false; if (ctx.fx) ctx.fx('ride', p.x, p.y, 'cart'); }
     else if (dm < sh.enterR) { p.mode = 'mower'; p.x = S.mower.x; p.y = S.mower.y; p.go = false; if (ctx.fx) ctx.fx('ride', p.x, p.y, 'mower'); }
@@ -1124,10 +1150,8 @@ const RINGS = ['checkin', 'sendoff', 'sendoff2', 'keys', 'snack', 'range', 'bev'
 /* WHICH STATIONS COULD HAVE WORK, as bits, without asking each one: a station left out has none for certain, and one that is in is
    then asked properly (ringCan). Seven stations were asked every tick of a day, and most of a day most of them are empty. */
 function stationBits(S, ctx) {
-  const r = ctx.route, st = r.starts, a = S.teeQ[r.plan[st[0]]]; let b = S.idle;
-  if (S.queue.length) b |= 1;
-  if (a && a.length) b |= 2;
-  if (st.length > 1 && S.teeQ[r.plan[st[1]]].length) b |= 4;
+  let b = S.idle;
+  if (S.queue.length && S.groups[S.queue[0] - 1].st === 'queue') b |= 1;
   if (S.baskets < ctx.cfg.economy.rangeBaskets) b |= 32;
   return b;
 }
@@ -1247,12 +1271,12 @@ export function placeCard(S, ctx, pid, noStaff) {   // noStaff: a pad's price ne
   if (pid.startsWith('ob:')) return obstacleCard(S, ctx, pid);
   const cfg = ctx.cfg, eco = cfg.economy, pl = eco.places[pid], at = ctx.map.places[pid], items = [];
   if (!pl) return null;
-  const pad = pl.build ? eco.pads[pl.build] : null;
-  let st = pl.build ? S.pads[pl.build].st : 'done';
+  const first = buildOf(pl), pad = first ? eco.pads[first] : null;
+  let st = first ? S.pads[first].st : 'done';
   /* a hole waits for the one before it to open */
   if (pl.chapter && tierRank(ctx.cfg, S.tierDay) < tierRank(ctx.cfg, pl.chapter)) return { id: pid, name: pl.name, x: at.x, y: at.y, st: 'locked', need: 'Go ' + eco.tiers[pl.chapter].name + ' first', items };
   if (pad && st === 'open' && pad.after && S.pads[pad.after].st !== 'done') return { id: pid, name: pl.name, x: at.x, y: at.y, st: 'locked', need: 'Open ' + eco.pads[pad.after].name + ' first', items };
-  const block = pad && st === 'open' ? blockerOf(S, ctx, pl.build) : null;
+  const block = pl.build && st === 'open' ? blockerOf(S, ctx, pl.build) : null;
   if (block) return { id: pid, name: pl.name, x: at.x, y: at.y, st: 'locked', need: 'Clear the ' + eco.obstacles.kinds[block.kind].name.toLowerCase() + ' first', items };
   const all = pad && pad.kind === 'hole' ? ctx.map.layouts[pad.hole] : null;
   /* a hole with layouts is bought in one of them; once open, it can be rebuilt to another after hours
@@ -1268,6 +1292,10 @@ export function placeCard(S, ctx, pid, noStaff) {   // noStaff: a pad's price ne
         water: l.hazards.some(z => z.type === 'water'), cost, locked: late, can: !late && S.cash >= cost, done: false });
     }
   };
+  /* A PLACE BUILT IN STEPS: the next building it can put up, one at a time. One that waits for a chapter, or for the holes it feeds, says so */
+  const next = pl.steps ? pl.steps.find(id => S.pads[id].st !== 'done') : null, rising = next && S.pads[next].st === 'building' ? next : null;
+  if (next && !rising) { const b = eco.pads[next], need = b.chapter && tierRank(cfg, S.tierDay) < tierRank(cfg, b.chapter) ? 'Go ' + eco.tiers[b.chapter].name + ' first' : b.holes && S.open.length < b.holes ? 'Open all ' + b.holes + ' holes first' : '';
+    items.push({ kind: 'build', id: next, name: b.name, cost: b.cost, step: pl.steps.indexOf(next) + 1, of: pl.steps.length, need, locked: !!need, can: !need && S.cash >= b.cost, done: false }); }
   if (all && st === 'open') layoutItems('build', null);
   else if (pl.build && st === 'open') items.push({ kind: 'build', id: pl.build, name: pad.name, cost: pad.cost, can: S.cash >= pad.cost, done: false });
   if (st === 'done') {
@@ -1276,9 +1304,9 @@ export function placeCard(S, ctx, pid, noStaff) {   // noStaff: a pad's price ne
       const up = eco.upgrades[id], top = up.max || eco.upgradeMax;
       if (up.tier && tierRank(cfg, S.tierDay) < tierRank(cfg, up.tier) && (S.levels[id] | 0) < 2) continue;   /* tour grade: not until its chapter */
       const l = levelOf(S, cfg, id), full = l >= top, cost = full ? 0 : upgradeCost(cfg, id, l);
-      items.push({ kind: 'up', id, name: up.name, level: l, max: top, cost, can: !full && S.cash >= cost, done: full });
+      items.push({ kind: 'up', id, name: up.name, costs: !!up.costs, level: l, max: top, cost, can: !full && S.cash >= cost, done: full });
     }
-    if (!noStaff) for (const role of [pl.hire, pl.pro]) { if (!role) continue;
+    if (!noStaff) for (const role of [pl.hire, pl.pro]) { if (!role || !jobOpen(S, cfg, role)) continue;
       const h = eco.staff[role], has = !!S.staff[role], who = S.crew[role] || null, pool = S.pools[role], posted = S.posts[role], R = cfg.recruit;
       /* who holds the job, and their training (bought, up to their own potential) */
       if (has) {
@@ -1330,22 +1358,22 @@ export function placeCard(S, ctx, pid, noStaff) {   // noStaff: a pad's price ne
       else { const wait = tn.last ? tn.last + T.every - (S.no + 1) : T.fromDay - (S.no + 1); items.push({ kind: 'tourney', id: 'host', name: 'Host the ' + name, cost: T.cost, wait: wait > 0 ? wait : 0, locked: wait > 0, can: wait <= 0 && S.cash >= T.cost, done: false }); }
     }
   }
-  return { id: pid, name: pl.name, x: at.x, y: at.y, st, items };
+  return { id: pid, name: pl.name, x: at.x, y: at.y, st, items, rising };
 }
 /* Every place's pad as it stands now. `cost` is the cheapest thing left to buy there. */
 function padsOf(S, cfg, map, labels) {
   const out = [], ctx = { cfg, map };
-  S.rising = null; for (const id in S.pads) if (S.pads[id].st === 'building' && cfg.economy.pads[id].kind === 'unlock') { if (S.rising) S.rising.push(id); else S.rising = [id]; }   // every change to a pad comes through here
+  S.rising = null; for (const id in S.pads) if (S.pads[id].st === 'building' && cfg.economy.pads[id].kind === 'unlock') { const up = { id, pad: S.pads[id] }; if (S.rising) S.rising.push(up); else S.rising = [up]; }   // every change to a pad comes through here
   if (S.lean) return out;   // the pads themselves are for the eye: a replay buys from the card (placeCard)
   for (const pid in cfg.economy.places) {
     if (!shown(S, cfg, pid)) continue;
     const card = placeCard(S, ctx, pid, true);
     let cost = Infinity;
     /* the pad's price is the cheapest thing to BUY there: a move, a goodbye, a job to assign and candidates to send home cost nothing and are not it */
-    for (const it of card.items) if (!it.done && it.cost < cost && !STAFFING[it.kind] && it.kind !== 'job') cost = it.cost;   // and the staff is run from the Staff section, never from a pad
+    for (const it of card.items) if (!it.done && !it.need && it.cost < cost && !STAFFING[it.kind] && it.kind !== 'job') cost = it.cost;   // and the staff is run from the Staff section, never from a pad
     out.push({ id: 'place:' + pid, place: pid, x: card.x, y: card.y, r: cfg.shift.padR, pad: true, st: card.st, cost, can: false,
-      label: !labels ? '' : card.st === 'open' ? 'Build ' + card.name + ' · ' + money(cost) : card.st === 'locked' ? card.name + ': ' + card.need.charAt(0).toLowerCase() + card.need.slice(1)
-        : card.st === 'clearing' ? card.name + ': mow it clear' : card.st === 'building' ? card.name + (cfg.economy.pads[cfg.economy.places[pid].build].kind === 'hole' ? ': opens tomorrow' : ': building') : card.name });
+      label: !labels ? '' : card.st === 'open' ? 'Build ' + (card.items[0] && card.items[0].step ? card.items[0].name : card.name) + ' · ' + money(cost) : card.st === 'locked' ? card.name + ': ' + card.need.charAt(0).toLowerCase() + card.need.slice(1)
+        : card.st === 'clearing' ? card.name + ': mow it clear' : card.st === 'building' ? card.name + (cfg.economy.pads[buildOf(cfg.economy.places[pid])].kind === 'hole' ? ': opens tomorrow' : ': building') : card.name });
   }
   for (const o of map.obstacles || []) {
     if (S.cleared.includes(o.id) || !obShown(S, cfg, o)) continue;
@@ -1360,7 +1388,7 @@ function padsOf(S, cfg, map, labels) {
 export function shown(S, cfg, pid) {
   const pl = cfg.economy.places[pid], r = pl && pl.reveal;
   if (!r) return true;
-  if (pl.build && S.pads[pl.build] && S.pads[pl.build].st !== 'open') return true;
+  for (const id of pl.steps || (pl.build ? [pl.build] : [])) if (S.pads[id] && S.pads[id].st !== 'open') return true;
   for (const id of pl.ups || []) if ((S.levels[id] | 0) > 1) return true;
   if (r.day && S.no < r.day) return false;
   if (r.built && (!S.pads[r.built] || S.pads[r.built].st !== 'done')) return false;
@@ -1370,7 +1398,7 @@ export function shown(S, cfg, pid) {
 }
 /* a rough obstacle shows from revealDay; one in the way of a place shows with that place */
 export function obShown(S, cfg, o) {
-  if (o.blocks) { for (const pid in cfg.economy.places) if (cfg.economy.places[pid].build === o.blocks) return shown(S, cfg, pid); return true; }
+  if (o.blocks) { for (const pid in cfg.economy.places) if (cfg.economy.places[pid].build === o.blocks) return shown(S, cfg, pid); return false; }   // (what stands where a place's later building goes is cleared by building it: buy)
   return S.no >= cfg.economy.obstacles.revealDay;
 }
 /* Which place is the player standing on? (the page opens its card) */
@@ -1400,13 +1428,13 @@ function buy(S, ctx, kind, id) {
   S.cash -= it.cost; S.tally.spent += it.cost;
   if (kind === 'build') {
     const pid2 = it.layout ? id.slice(0, id.indexOf(':')) : id, pad = eco.pads[pid2];
-    if (pad.kind === 'hole') { if (it.layout) S.layouts[pad.hole] = it.layout; S.holes = holesOf(ctx.map, S.layouts, S.designs, cfg, S.shapes); S.pads[pid2].st = 'clearing'; S.plot = makePlot(S.holes, pad.hole); }
-    else { S.pads[pid2].st = 'building'; S.pads[pid2].t = pad.buildS; }
+    if (pad.kind === 'hole') { if (it.layout) S.layouts[pad.hole] = it.layout; S.holes = holesOf(ctx.map, S.layouts, S.designs, cfg); S.pads[pid2].st = 'clearing'; S.plot = makePlot(S.holes, pad.hole); }
+    else { S.pads[pid2].st = 'building'; S.pads[pid2].t = pad.buildS; if (it.step) for (const o of ctx.map.obstacles || []) if (o.blocks === pid2 && !S.cleared.includes(o.id)) S.cleared.push(o.id); }
     if (ctx.fx) ctx.fx('pad', card.x, card.y, pid2, it);
   } else if (kind === 'layout') {
     const ord = it.hole;
-    S.layouts[ord] = it.layout; delete S.designs[ord]; delete S.shapes[ord];
-    S.holes = holesOf(ctx.map, S.layouts, S.designs, cfg, S.shapes);
+    S.layouts[ord] = it.layout; delete S.designs[ord];
+    S.holes = holesOf(ctx.map, S.layouts, S.designs, cfg);
     if (ctx.fx) ctx.fx('layout', card.x, card.y, ord, it);
   } else if (kind === 'clear') {
     S.cleared.push(id); S.tidy = tidyOf(S, ctx.map);
@@ -1429,6 +1457,7 @@ function buy(S, ctx, kind, id) {
     if (ctx.fx) ctx.fx('tier', card.x, card.y, id);
   } else if (kind === 'up') {
     S.levels[id] = it.level + 1; S.tally.upgrades++;
+    if (id === 'lounge') S.members += eco.upgrades.lounge.seats;   // they were waiting for it: they pay from tomorrow
     applyLevels(S, cfg);
     if (ctx.fx) ctx.fx('up', card.x, card.y, id);
   } else if (kind === 'train') {
@@ -1496,21 +1525,25 @@ function work(S, ctx, dt) {
 /* The hires: each watches one station, takes a beat to notice, and works slower than you do. */
 /* the roles and the stations each one covers, as an array built once a context: this runs every tick */
 function hireList(ctx) {
-  if (!ctx.hireList) { const st = ctx.cfg.economy.staff; ctx.hireList = Object.keys(st).filter(role => st[role].station).map(role => ({ role, id: st[role].station, also: st[role].also || null, bits: st[role].station === 'mow' ? 0 : BITS[st[role].station] | (st[role].also ? BITS[st[role].also] : 0) })); }
+  if (!ctx.hireList) { const st = ctx.cfg.economy.staff; ctx.hireList = Object.keys(st).filter(role => st[role].station).map(role => ({ role, id: st[role].station, also: st[role].also || null, on: false, x: null, secs: ctx.cfg.shift.rings[st[role].station] || 0, bits: st[role].station === 'mow' ? 0 : BITS[st[role].station] | (st[role].also ? BITS[st[role].also] : 0) })); }
   return ctx.hireList;
 }
 function hires(S, ctx, dt) {
   if (S.phase === 'after' && !S.staff.range_hand) return;   // after hours only the range can still want a hand
+  const could0 = stationBits(S, ctx) | S.busyBits, gk = S.staff.greenskeeper;
+  /* nothing to serve, nobody part way through a job, and no green to walk to: the whole crew is at its post */
+  if (!could0 && (!gk || S.phase === 'closing' || S.phase === 'after')) { if (gk) S.gkAt = 0; return; }
   const eco = ctx.cfg.economy, list = hireList(ctx), golfers = S.phase === 'open' || S.phase === 'closing', RC = ctx.cfg.recruit, sh = ctx.cfg.shift;
   /* only the stations that could have work, and the ones a hire had started on (their beat is wiped when the work goes) */
-  const could = stationBits(S, ctx) | S.busyBits;
-  if (!could && !S.staff.greenskeeper) return;
+  const could = could0, lean = S.lean;
+  if (lean && S.crewNew) { S.crewNew = false; for (let h = 0; h < list.length; h++) { list[h].on = !!S.staff[list[h].role]; list[h].x = S.cx[list[h].role]; } }   // a replay looks the crew up once, and again when it changes (crewSet)
   const t0 = S.dawnS * sh.tick, hour = S.tick < t0 ? sh.clockOpen - 1 : S.phase === 'open' ? sh.clockOpen + (S.tick - t0) / (sh.openS * sh.tick) * (sh.clockClose - sh.clockOpen) : sh.clockClose;
   for (let h = 0; h < list.length; h++) {
+    const bits = list[h].bits;
+    if (bits && !(could & bits)) continue;
     const role = list[h].role, id = list[h].id;
-    if (id !== 'mow' && !(could & list[h].bits)) continue;
     /* once the gates close every station looks after the last groups by itself (config shift.closeSpeed), hired or not */
-    if (!S.staff[role] && !(S.phase === 'closing' && id !== 'mow' && id !== 'range')) continue;
+    if (!(lean ? list[h].on : S.staff[role]) && !(S.phase === 'closing' && id !== 'mow' && id !== 'range')) continue;
     if (!golfers && id !== 'mow' && id !== 'range') continue;     // nobody to serve: every other station is idle
     if (id === 'mow') {
       /* the greenskeeper cuts at dawn, the worst green first, as many as they have time for (fx.gkGreens), and never quite
@@ -1541,8 +1574,8 @@ function hires(S, ctx, dt) {
       const sid = j ? list[h].also : id;
       if (!ringAt(S, ctx.map, sid) || !ringCan(S, ctx, sid, true)) { S.auto[sid] = 0; S.busyBits &= ~BITS[sid]; continue; }
       S.auto[sid] += dt; S.busyBits |= BITS[sid];
-      const x = S.cx[role];   /* their pace by the time of day, and their beat to notice (crewFx) */
-      if (S.auto[sid] >= x.delay + ringSecs(S, ctx.cfg, sid) / (hour < RC.amEnd ? x.am : hour >= RC.pmStart ? x.pm : x.pace)) { S.auto[sid] = 0; ringDo(S, ctx, sid); }
+      const x = lean ? list[h].x : S.cx[role];   /* their pace by the time of day, and their beat to notice (crewFx) */
+      if (S.auto[sid] >= x.delay + (id === 'checkin' ? S.fx.checkin : id === 'sendoff' ? S.fx.sendoff : list[h].secs) / (hour < RC.amEnd ? x.am : hour >= RC.pmStart ? x.pm : x.pace)) { S.auto[sid] = 0; ringDo(S, ctx, sid); }
     }
   }
 }
@@ -1566,7 +1599,7 @@ export function crewWork(S, ctx, out) {
 }
 function checkIn(S, ctx) {
   const eco = ctx.cfg.economy, g = S.groups[S.queue.shift() - 1], map = ctx.map;
-  g.paid = Math.round(g.size * feeOf(S, ctx) * (g.n ? g.n / ctx.route.plan.length : 1) * (S.champ ? ctx.cfg.championship.fee : S.event === 'tourney' ? ctx.cfg.tourney.fee : 1));
+  g.paid = Math.round(g.size * feeOf(S, ctx) * (g.n ? g.n / ctx.route.plan.length : 1) * (S.champ ? ctx.cfg.championship.fee * S.fx.field : S.event === 'tourney' ? ctx.cfg.tourney.fee * S.fx.field : 1));
   S.cash += g.paid; S.tally.fees += g.paid;
   g.check = S.tick; g.adv = S.tick;
   /* the starting tee with fewer groups on their way to it or waiting at it */
@@ -1581,15 +1614,20 @@ function checkIn(S, ctx) {
   if (ctx.fx) ctx.fx('cash', map.counter.x, map.counter.y, g.paid);
   /* range balls: a basket a golfer, while there are baskets */
   if (S.fx.range > 0 && S.baskets > 0) { const n = g.size < S.baskets ? g.size : S.baskets; S.baskets -= n; extra$(S, ctx, Math.round(n * S.fx.range * kind(ctx, g).spend), map.rangeRing); }
+  /* the Pro Shop: a glove, a hat, a sleeve of balls */
+  if (S.fx.shop > 0) extra$(S, ctx, Math.round(g.size * S.fx.shop * kind(ctx, g).spend), { x: map.counter.x + 3, y: map.counter.y });
+  /* A CADDIE, if one is free: they carry the bags, so the group walks straight to the tee, plays as fast as one that rides, and tips
+     more (settle). Nobody with a caddie takes a cart. */
+  if (S.cadOut < S.fx.caddies) { S.cadOut++; g.cad = true; }
   /* A CART HAS TO BE IN THE BARN. With enough free, the group's carts are held for it and it stops for the keys on the way
      to the tee. With too few it walks, straight to the tee: nobody waits for a cart, and nobody is cross about it. */
   const need = cartsFor(ctx.cfg, g.size);
-  if (S.carts && S.fx.fleet - S.cartsOut >= need) { g.nc = need; S.cartsOut += need; g.st = 'toKeys'; g.path = [map.waypoints.toTee[0], map.keys.spot]; g.pi = 0; }
+  if (!g.cad && S.carts && S.fx.fleet - S.cartsOut >= need) { g.nc = need; S.cartsOut += need; g.st = 'toKeys'; g.path = [map.waypoints.toTee[0], map.keys.spot]; g.pi = 0; }
   else { const w = map.waypoints.toTee; g.st = 'toTee'; g.path = w.concat(walkway(ctx, w[1].x, w[1].y, ctx.route.holes[g.ord].wait)); g.pi = 0; }
   requeue(S, ctx);
 }
 /* the carts go back in the barn: at the end of the round, or when a group gives up */
-function giveBack(S, g) { S.cartsOut -= g.nc; g.nc = 0; g.cart = false; }
+function giveBack(S, g) { S.cartsOut -= g.nc; g.nc = 0; g.cart = false; if (g.cad) { g.cad = false; S.cadOut--; } }
 /* to the first tee, along the paths when the straight way crosses a hole (the 10th, from the clubhouse) */
 function toTee(S, g, ctx) { const w = ctx.map.waypoints.toTee[1]; g.st = 'toTee'; g.adv = S.tick; g.path = [w].concat(walkway(ctx, w.x, w.y, ctx.route.holes[g.ord].wait)); g.pi = 0; }
 function toNext(S, g, ctx) { g.st = 'toNext'; g.adv = S.tick; g.path = walkway(ctx, g.x, g.y, ctx.route.holes[g.ord].wait); g.pi = 0; }
@@ -1728,11 +1766,17 @@ function requeue(S, ctx) {
   }
 }
 function walk(g, speed, dt, S) {
-  let left = speed * dt;
+  let left = speed * dt; const from = g.pi;
   if (S) g.adv = S.tick;   // on the way somewhere is not standing still: from the far end of the back nine a walk home is longer than the watchdog waits
   while (g.pi < g.path.length) {
     const t = g.path[g.pi], d = dist(g.x, g.y, t.x, t.y);
-    if (d > left) { g.x += (t.x - g.x) / d * left; g.y += (t.y - g.y) / d * left; return false; }
+    if (d > left) {
+      g.x += (t.x - g.x) / d * left; g.y += (t.y - g.y) / d * left;
+      /* the same steps, one after another, that the next ticks would take, stopping well short of the corner: the sums are the day's own. Not on the tick a corner is
+         turned: a group hands its cart in there, and walks on slower */
+      if (S && S.lean && g.pi === from) { const full = speed * dt, k = Math.floor(d / full) - 3; if (k > 0) { for (let i = 0; i < k; i++) { const e = dist(g.x, g.y, t.x, t.y); g.x += (t.x - g.x) / e * full; g.y += (t.y - g.y) / e * full; } g.adv = S.tick + k; g.wake = S.tick + k + 1; } }
+      return false;
+    }
     g.x = t.x; g.y = t.y; left -= d; g.pi++;
   }
   return true;
@@ -1870,13 +1914,12 @@ function choose(S, ctx, i, auto) {
   sit.pick = i;
   const f = ch.fx || {}, r = cfg.shift.tick;
   if (f.cash) { S.cash += f.cash; if (f.cash > 0) S.tally.extras += f.cash; else S.tally.spent -= f.cash; if (S.cash < 0) S.cash = 0; }
-  if (f.greens) for (const o of S.open) S.greens[o] = clamp(S.greens[o] + f.greens, 0, 100);
+  if (f.greens) for (const o of S.open) S.greens[o] = clamp(S.greens[o] + f.greens, floorOf(S, cfg, o), 100);
   if (f.groups) for (let k = 0; k < f.groups; k++) { const g = addGroup(S, cfg, S.tick + (k + 1) * 20 * r); g.pm = cfg.golfers.types[g.type].patience; }
   if (f.reviews) { for (const v of f.reviews) S.reviews.push(v); S.stars = starsOf(S.reviews, cfg); }
   for (const k of ['fee', 'pat', 'tip']) if (f[k]) S.mods[k] *= f[k];
   if (f.carts) S.mods.carts += f.carts;
   if (f.love && sit.reg && S.regs[sit.reg]) S.regs[sit.reg].love = clamp(S.regs[sit.reg].love + f.love, 0, 100);
-  if (f.fire && S.staff[f.fire]) { delete S.staff[f.fire]; delete S.crew[f.fire]; crewSet(S, S.cfg); }
   if (f.baskets !== undefined) S.baskets = f.baskets;
   applyLevels(S, cfg);
   if (ctx.fx) ctx.fx('chose', 0, 0, i);
@@ -1957,7 +2000,16 @@ function leave(S, g, ctx, finished) {
   g.si = g.path.length - 2;
   if (!finished) giveBack(S, g);   // a finished group drives back and hands the keys in as it passes the shop (settle)
 }
+/* waiting on a tee: the commonest thing a group does, so it is asked first */
+function teeWait(S, g, ctx, dt) {
+  const q = S.teeQ[g.ord], first = g.hi === 0;
+  if (q[0] === g.id && !S.busy[g.ord] && (!first || g.sent)
+    && (!first || S.tick - S.lastTee[g.ord] >= S.fx.teeGap * S.sheet.k * ctx.cfg.shift.tick)) { q.shift(); teeOff(S, g, ctx); return; }
+  if (first) { g.wt += dt; if (g.wt >= S.fx.patTee * g.pm) walkOff(S, g, ctx, 'tee'); }
+  else { g.wo += dt; if (g.wo >= S.fx.patCourse) walkOff(S, g, ctx, 'course'); }
+}
 function updateGroup(S, g, ctx, dt) {
+  if (g.st === 'teeWait') { teeWait(S, g, ctx, dt); return; }
   const cfg = ctx.cfg, gc = cfg.golfers, sh = cfg.shift, st = g.st;
   const speed = g.cart ? sh.golferCart : sh.golferWalk;
   if (st === 'toQueue') { if (walk(g, speed, dt)) { g.st = 'queue'; g.adv = S.tick; } }
@@ -1968,13 +2020,6 @@ function updateGroup(S, g, ctx, dt) {
   else if (st === 'snack') { g.ws += dt; if (g.ws >= cfg.economy.snackWaitS) { g.ms = 1; toNext(S, g, ctx); } }  // nobody came: they go on hungry
   else if (st === 'toTee' || st === 'toNext') {
     if (walk(g, speed, dt, S)) { g.st = 'teeWait'; g.adv = S.tick; S.teeQ[g.ord].push(g.id); }
-  }
-  else if (st === 'teeWait') {
-    const q = S.teeQ[g.ord], first = g.hi === 0;
-    if (q[0] === g.id && !S.busy[g.ord] && (!first || g.sent)
-      && (!first || S.tick - S.lastTee[g.ord] >= S.fx.teeGap * S.sheet.k * sh.tick)) { q.shift(); teeOff(S, g, ctx); return; }
-    if (first) { g.wt += dt; if (g.wt >= S.fx.patTee * g.pm) walkOff(S, g, ctx, 'tee'); }
-    else { g.wo += dt; if (g.wo >= S.fx.patCourse) walkOff(S, g, ctx, 'course'); }
   }
   else if (st === 'play') {
     const h = ctx.route.holes[g.ord];
@@ -2002,14 +2047,14 @@ function teeOff(S, g, ctx) {
     if (res.strokes === 1) S.tally.aces++;
   }
   g.scores.push(strokes);
-  const secs = gc.holeS[h.par] * S.paceK * gc.sizeFactor[g.size - 1] * Math.min(S.fx.slowest, gc.paceFactor[g.pace]) * gc.types[g.type].pace * (g.cart ? S.fx.pace : 1) * S.fx.caddie * (1 + (S.slow[g.ord] || 0));
+  const secs = gc.holeS[h.par] * S.paceK * gc.sizeFactor[g.size - 1] * Math.min(S.fx.slowest, gc.paceFactor[g.pace]) * gc.types[g.type].pace * (g.cart ? S.fx.pace : g.cad ? S.fx.cadPace : 1) * S.fx.swift * (1 + (S.slow[g.ord] || 0)) * (holeStep(S, cfg, g.ord) > 1 && g.golfers.includes('beginner') ? 1 + cfg.economy.holeSteps.lost : 1);
   g.t0 = S.tick; g.t1 = S.tick + Math.max(1, Math.round(secs * r));
-  g.x = h.tee.x; g.y = h.tee.y;
+  g.x = h.tee.x; g.y = h.tee.y; g.wake = Math.min(g.t1, S.tick + cfg.shift.watchdogS * r);
   if (ctx.fx) ctx.fx('tee', h.tee.x, h.tee.y, g.id);
 }
 function holeOut(S, g, ctx) {
   /* every golfer's feet, spikes and ball mark (config economy.turf) */
-  { const o = g.ord, was = S.greens[o], n = S.trod[o], now = was - (wearOf(ctx.cfg, n + g.size) - wearOf(ctx.cfg, n)) * S.fx.soft; S.greens[o] = now > 0 ? now : 0; S.trod[o] = n + g.size; S.wore[o] += was - S.greens[o]; }
+  { const o = g.ord, was = S.greens[o], n = S.trod[o], now = was - (wearOf(ctx.cfg, n + g.size) - wearOf(ctx.cfg, n)) * S.fx.soft, low = floorOf(S, ctx.cfg, o); S.greens[o] = now > low ? now : low; S.trod[o] = n + g.size; S.wore[o] += was - S.greens[o]; }
   S.busy[g.ord] = 0; g.hi++; g.adv = S.tick; g.shots = null;
   const plan = ctx.route.plan;
   if (g.hi >= (g.n || plan.length)) {
@@ -2033,9 +2078,12 @@ function settle(S, g, ctx) {
   cond = cond / (S.open.length * 100);
   const service = 1 - (g.wc / (S.fx.patCounter * g.pm) + g.wt / (S.fx.patTee * g.pm)) / 2;
   const pace = 1 - g.wo / S.fx.patCourse;
-  const fair = clamp(w.condition * cond + w.pace * pace + w.service * service + w.design * S.fx.design - cfg.stars.missPenalty * (g.mk + g.ms), 0, 1), paid = priceOf(cfg, S.price).score;
+  /* golfers who can play rate a course with real sand higher (config economy.holeSteps) */
+  let can = 0; if (S.fx.sand > 0) for (const t of g.golfers) if (cfg.economy.holeSteps.good.includes(t)) can++;
+  const keen = cfg.economy.holeSteps.keen * S.fx.sand * can / g.size;
+  const fair = clamp(w.condition * cond + w.pace * pace + w.service * service + w.design * S.fx.design - cfg.stars.missPenalty * (g.mk + g.ms) + (g.ms ? 0 : S.fx.fed) + keen, 0, 1), paid = priceOf(cfg, S.price).score * (S.price > 0 ? 1 - S.fx.worth : 1);
   const score = clamp(fair + paid, 0, 1);
-  const tip = Math.round(g.paid * S.fx.tipMax * score * ty.tip * (rc && isRegular(S, cfg, g.reg) ? 1 + cfg.regulars.tip * S.regs[g.reg].love / 100 : 1));
+  const tip = Math.round(g.paid * S.fx.tipMax * score * ty.tip * (g.cad ? cfg.economy.upgrades.caddies.tip : 1) * (rc && isRegular(S, cfg, g.reg) ? 1 + cfg.regulars.tip * S.regs[g.reg].love / 100 : 1));
   /* what the review says: happy, or the worst of the day (a service they went without, if nothing else was poor) */
   let why = 'great';
   if (score < cfg.stars.happy) {
@@ -2046,11 +2094,12 @@ function settle(S, g, ctx) {
   }
   S.cash += tip; S.tally.tips += tip;
   /* the 19th Hole after any round; the Halfway House at the turn of a full eighteen */
-  if (S.fx.bar > 0) extra$(S, ctx, Math.round(g.size * S.fx.bar * ty.spend), ctx.map.places.bar);
-  if (S.fx.halfway > 0 && g.scores.length >= 18) extra$(S, ctx, Math.round(g.size * S.fx.halfway * ty.spend), ctx.map.places.halfway);
+  if (S.fx.bar > 0) extra$(S, ctx, Math.round(g.size * S.fx.bar * ty.spend), ctx.map.late.bar);
+  if (S.fx.halfway > 0 && g.scores.length >= 18) extra$(S, ctx, Math.round(g.size * S.fx.halfway * ty.spend), ctx.map.late.halfway);
   review(S, g, cfg, Math.round((1 + 4 * score) * 10) / 10, why);
   if (rc) { regMood(S, cfg, g.reg, score >= cfg.stars.happy ? cfg.regulars.love.happy : -cfg.regulars.love.sad); if (S.regs[g.reg].n === 1 && ctx.fx) ctx.fx('met', ctx.map.shopExit.x, ctx.map.shopExit.y, g.id); }
   S.tally.rounds++; S.tally.golfers += g.size; S.tally.roundS += (S.tick - g.check) / r;
+  if (g.cad) S.tally.led++;
   if (g.cart) { S.tally.rode++; S.tally.rodeS += (S.tick - g.check) / r; }
   giveBack(S, g);
   if (!g.n || g.n === ctx.route.plan.length) for (const t of g.tot) if (!S.tally.low || t < S.tally.low) S.tally.low = t;   // a full round: a nine is no course record
@@ -2065,8 +2114,8 @@ function startsOf(cfg, tier, p) {
 }
 export function makeCtx(course, cfg, map) {
   map = landMap(map, course);
-  const open = course.holes.filter(h => h.open).map(h => h.ord), built = holesOf(map, course.layouts, course.designs, cfg, course.shapes), route = buildRoute(map, open, built), geoms = {};
-  for (const h of built) geoms[h.ord] = holeGeom(h, cfg);
+  const open = course.holes.filter(h => h.open).map(h => h.ord), built = holesOf(map, course.layouts, course.designs, cfg), route = buildRoute(map, open, built), geoms = {};
+  for (const h of built) geoms[h.ord] = geomOf(h, (course.levels && course.levels['hole_' + h.ord] | 0) - 1, cfg, map);
   /* A SECOND STARTING TEE. A public course sends groups off the 4th tee (beside the clubhouse, map.teeRing2)
      as well as the first. A group starting there plays the round from that hole, wrapping. */
   route.starts = startsOf(cfg, course.tier, route.plan);
@@ -2082,7 +2131,7 @@ export function endShift(S, ctx, course) {
     stars0: S.stars0, stars: S.stars, goal: S.goal, goalMet: t.fees - t.refunds + t.tips + t.extras >= S.goal,
     stuck: t.stuck, cutOff: t.cutOff, cashAfter: S.cash, ticks: S.tick, lessons: t.lessons,
     /* THE CARTS' DAY: groups that rode, how long they and the walkers took, what the riders paid, and who found no tee time */
-    carts: S.fx.fleet, rode: t.rode, rodeS: t.rode ? Math.round(t.rodeS / t.rode * 10) / 10 : 0, walkedS: t.rounds > t.rode ? Math.round((t.roundS - t.rodeS) / (t.rounds - t.rode) * 10) / 10 : 0, rentals: t.rentals, times: S.sheet.cap, full: S.full,
+    carts: S.fx.fleet, rode: t.rode, led: t.led, rodeS: t.rode ? Math.round(t.rodeS / t.rode * 10) / 10 : 0, walkedS: t.rounds > t.rode ? Math.round((t.roundS - t.rodeS) / (t.rounds - t.rode) * 10) / 10 : 0, rentals: t.rentals, times: S.sheet.cap, full: S.full,
     /* THE GREENS' DAY, a green on average: golfers over it, points they took, points mended, where it opened and closed; and how many were not cut at dawn */
     greens: greensDay(S)
   };
@@ -2125,11 +2174,11 @@ export function endShift(S, ctx, course) {
       if (m === 0) m = M.start;
       else if (today.length && avg >= M.happy) m += Math.round(M.join * (S.stars > 3 ? S.stars - 3 : 0));
       else if (today.length && avg < M.sad) m -= M.leave;
-      const cap = membersOf(cfg, S.tier).perHole * S.open.length; m = m < 0 ? 0 : m > cap ? cap : m;
+      const cap = seatsOf(S, cfg); m = m < 0 ? 0 : m > cap ? cap : m;
     }
     next.members = m; result.members = m; result.members0 = S.members; result.dues = t.dues; result.events = t.events; result.gate = t.gate; }
   if (S.sit) result.sit = { id: S.sit.id, pick: S.sit.pick, reg: S.sit.reg };
-  next.deco = S.deco.map(d => d.slice()); next.brand = Object.assign({}, S.brand); next.wardrobe = { wear: Object.assign({}, S.wardrobe.wear), owned: S.wardrobe.owned.slice() }; next.shapes = Object.assign({}, S.shapes);
+  next.deco = S.deco.map(d => d.slice()); next.brand = Object.assign({}, S.brand); next.wardrobe = { wear: Object.assign({}, S.wardrobe.wear), owned: S.wardrobe.owned.slice() };
   next.tourney = { next: S.tourney.next > S.no ? S.tourney.next : 0, n: S.tourney.n + (S.event === 'tourney' ? 1 : 0), last: S.event === 'tourney' ? S.no : S.tourney.last,
     big: S.tourney.big > S.no ? S.tourney.big : 0, bn: (S.tourney.bn | 0) + (S.champ ? 1 : 0), bl: S.champ ? S.no : S.tourney.bl | 0 };
   if (S.event === 'tourney') { let par = 0; for (const h of S.holes) if (S.open.includes(h.ord)) par += h.par; result.tourney = { name: S.champ ? cfg.championship.name : tourneyName(cfg, S.tourney.n), par, board: boardOf(S, cfg) }; if (champ) result.tourney.champ = champ; }
@@ -2160,8 +2209,7 @@ export function endShift(S, ctx, course) {
   /* a hole plays at its layout's par, including one rebuilt to another layout after hours */
   for (const h of next.holes) { const all = ctx.map.layouts[h.ord]; if (h.open && all && all[next.layouts[h.ord]]) h.par = all[next.layouts[h.ord]].par; }
   for (const h of next.holes) if (h.open && S.greens[h.ord] !== undefined) {   // a hole that opens tonight keeps its plot's numbers
-    const up = cfg.economy.upgrades['hole_' + h.ord];
-    h.green = Math.round(clamp(S.greens[h.ord] - Math.max(0, cfg.stars.greenDecay - (up ? up.decay * extra(S, cfg, 'hole_' + h.ord) : 0)) * S.fx.soft, 0, 100) * 10) / 10;
+    h.green = Math.round(clamp(S.greens[h.ord] - cfg.stars.greenDecay * S.fx.soft, floorOf(S, cfg, h.ord), 100) * 10) / 10;
     h.fairway = clamp(h.fairway - cfg.stars.fairwayDecay, 0, 100);
   }
   /* THE CLUBS. This club's usual day and its manager are kept. The club you are not at has its day (awayDay) and
@@ -2188,7 +2236,7 @@ export function endShift(S, ctx, course) {
     } }
   /* Canonical: a course that came back from the database has its keys in another order. */
   result.checksum = checksum(JSON.stringify([result, next.cash, next.stars, Object.keys(next.unlocks).sort().map(k => [k, next.unlocks[k]]), Object.keys(next.levels).sort().map(k => [k, next.levels[k]]), Object.keys(next.staff).sort().map(k => [k, next.staff[k]]), Object.keys(next.work).sort().map(k => [k, next.work[k]]), next.pg, next.baskets,
-    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall], Object.keys(next.wardrobe.wear).sort().map(k => [k, next.wardrobe.wear[k]]), next.wardrobe.owned.slice().sort(), Object.keys(next.shapes).sort().map(k => [k, next.shapes[k]]), next.sits.seen.map(v => v.join(':')), next.members, JSON.stringify(Object.keys(next.crew).sort().map(k => [k, next.crew[k]])), JSON.stringify(Object.keys(next.pools).sort().map(k => [k, next.pools[k].c])), next.miles.slice().sort(), [next.season.sum, next.season.days, next.records.seasons | 0, next.records.coty | 0], [next.records.cash, next.records.rounds, next.records.golfers, next.records.aces, next.records.wins, next.records.streak, next.records.best, next.records.tourneys, next.records.stars, Object.keys(next.records.low).sort().map(k => [k, next.records.low[k]])],
+    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall], Object.keys(next.wardrobe.wear).sort().map(k => [k, next.wardrobe.wear[k]]), next.wardrobe.owned.slice().sort(), next.sits.seen.map(v => v.join(':')), next.members, JSON.stringify(Object.keys(next.crew).sort().map(k => [k, next.crew[k]])), JSON.stringify(Object.keys(next.pools).sort().map(k => [k, next.pools[k].c])), next.miles.slice().sort(), [next.season.sum, next.season.days, next.records.seasons | 0, next.records.coty | 0], [next.records.cash, next.records.rounds, next.records.golfers, next.records.aces, next.records.wins, next.records.streak, next.records.best, next.records.tourneys, next.records.stars, Object.keys(next.records.low).sort().map(k => [k, next.records.low[k]])],
     [next.land, next.gm, next.take, next.days, next.legacy, next.price | 0, next.records.tour | 0, next.away ? [next.away.land, next.away.cash, next.away.stars, next.away.gm | 0, next.away.take | 0, next.away.days | 0] : 0]]));
   return { result, course: next };
 }

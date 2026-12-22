@@ -53,6 +53,16 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   level. A group rides only if enough are in when it checks in (`g.nc`, `S.cartsOut`), and hands them back at the shop.
   Riders clear the course sooner, so `sheetPlan` puts tee times closer together and more of them fit. The barn's card
   reads its numbers from `cartsAt`. The yard shows the carts that are in.
+- **Busy or grand** (2026-12-22, `economy.prestige`). At a dear fee (`price.steps` `grand`) golfers pay `prestigeOf` on top,
+  times how quiet the day is (`quietAt`, golfers over a green). Stars, looks, the Clubhouse, built up holes, the Lounge
+  and the Championship Tees make prestige. The usual fee never asks for it, so nobody loses by not choosing.
+- **Places built in steps** (`places.*.steps`): Food, Practice and the Tournament Grounds are one pad and one card each;
+  every step is a pad in `economy.pads` with its own building on the land (`map.pads`, `map.late`). A job sits at one of
+  them (`staff.*.at`). What a golfer spends there is `eachSpends`.
+- **A hole has three steps** (`economy.holeSteps`): longer, harder (`trapsOf` is the sand the renderer draws and the shot
+  model plays), then a green with a floor. A save from before (ten levels, more ladders, bent holes) comes over once in
+  `toPlaces`; `bringForward` runs every such step, on the page and the server.
+- **A replay is lean** (`startShift(..., true)`): it skips what is only for the eye, and a test steps it beside the day.
 - **What to spend on next** is one rule, `nextSpend` in `sim.js`. The goal line, the bot and the page all read it. An ad
   is suggested only when the cash covers the ad, its cheapest hire, and anyone already on the way.
 

@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { toSteps, topOf, greensAt, greensNow, wearOf, nextSpend, asksOf, owedOf, sheetPlan, fleetAt, cartPace, cartsFor, cartsAt, wantedOf, lookOf, staffRoster, groundsLeft, gateOf, FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
+import { toSteps, toPlaces, bringForward, prestigeOf, quietAt, lookNow, duesOf, seatsOf, eachSpends, stepsUp, trapsOf, holeStep, jobOpen, buildOf, topOf, greensAt, greensNow, wearOf, nextSpend, asksOf, owedOf, sheetPlan, fleetAt, cartPace, cartsFor, cartsAt, wantedOf, lookOf, staffRoster, groundsLeft, gateOf, FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
 import { makeBot } from '../bot.js';
+import { playRounds } from '../shot.js';
 import { runShifts } from '../headless.mjs';
 
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -390,7 +391,7 @@ test('upgrades: every level costs more, raises what it says, and stops at the to
   for (const id in U) {
     assert.ok(Object.values(CONFIG.economy.places).some(p => p.ups.includes(id)), id + ' is on a place\'s card');
     for (let l = 1; l < (U[id].max || max) - 1; l++) assert.ok(upgradeCost(CONFIG, id, l + 1) > upgradeCost(CONFIG, id, l), id + ' level ' + l);
-    assert.equal(upgradeCost(CONFIG, id, 1), U[id].cost);
+    assert.equal(upgradeCost(CONFIG, id, 1), U[id].costs ? Math.round(U[id].costs[0] * (U[id].band || 1) / 5) * 5 : U[id].cost);
   }
   const course = newCourse(CONFIG, MAP, 3); course.unlocks.cart_barn = 'done';
   const ctx = makeCtx(course, CONFIG, MAP), base = startShift(course, CONFIG, MAP);
@@ -398,36 +399,36 @@ test('upgrades: every level costs more, raises what it says, and stops at the to
   const S = startShift(top, CONFIG, MAP);
   assert.ok(feeOf(S, ctx) > feeOf(base, ctx) * 1.5, 'a maxed course earns more a golfer: ' + feeOf(base, ctx) + ' to ' + feeOf(S, ctx));
   assert.ok(S.fx.walk > base.fx.walk && S.fx.cart > base.fx.cart && S.fx.mower > base.fx.mower && S.fx.mow < base.fx.mow);
-  assert.ok(S.fx.checkin < base.fx.checkin && S.fx.checkin > 0 && S.fx.sendoff < base.fx.sendoff && S.fx.sendoff > 0);
-  assert.ok(S.fx.patCounter > base.fx.patCounter && S.fx.patTee > base.fx.patTee && S.fx.pace < base.fx.pace);
+  assert.ok(S.fx.checkin < base.fx.checkin && S.fx.checkin > 0 && S.fx.shop > base.fx.shop);
+  assert.ok(S.fx.tipMax > base.fx.tipMax && S.fx.pace < base.fx.pace && prestigeOf(S, CONFIG) > prestigeOf(base, CONFIG) + 0.3);
   assert.ok(S.groups.length > base.groups.length, 'a bigger parking lot books more groups');
   assert.ok(shopList(S, ctx).filter(i => i.kind === 'up').every(i => i.done && !i.can), 'nothing levels past the top');
   const list = shopList(base, ctx);
   assert.ok(list.length >= 12 && list[0].cost <= list[1].cost, 'the list is cheapest first');
-  assert.equal(levelOf(base, CONFIG, 'boots'), 1);
+  assert.equal(levelOf(base, CONFIG, 'go'), 1);
   const fresh = startShift(newCourse(CONFIG, MAP, 3), CONFIG, MAP);
   assert.equal(levelOf(fresh, CONFIG, 'cart_barn'), 0, 'the cart barn has no level until it is built');
   assert.ok(!placeCard(fresh, ctx, 'cart_barn').items.some(i => i.kind === 'up'));
 });
 
 test('upgrades: a level is bought from the place\'s card, and it carries to the next day', () => {
-  const course = newCourse(CONFIG, MAP, 4); course.cash = 20;
+  const course = newCourse(CONFIG, MAP, 4); course.cash = upgradeCost(CONFIG, 'go', 1);
   const ctx = makeCtx(course, CONFIG, MAP), S = startShift(course, CONFIG, MAP), pad = MAP.places.clubhouse, walk0 = S.fx.walk;
   S.player.x = pad.x; S.player.y = pad.y;
   for (let i = 0; i < 30; i++) step(S, ctx);
-  assert.equal(S.levels.boots, undefined, 'standing on a pad buys nothing by itself');
-  command(S, 'buy', 'up', 'boots'); step(S, ctx);
-  assert.equal(S.levels.boots, 2); assert.equal(S.cash, 0); assert.ok(S.fx.walk > walk0); assert.equal(S.tally.upgrades, 1);
-  command(S, 'buy', 'up', 'boots'); step(S, ctx);
-  assert.equal(S.levels.boots, 2, 'no cash, no second level');
+  assert.equal(S.levels.go, undefined, 'standing on a pad buys nothing by itself');
+  command(S, 'buy', 'up', 'go'); step(S, ctx);
+  assert.equal(S.levels.go, 2); assert.equal(S.cash, 0); assert.ok(S.fx.walk > walk0); assert.equal(S.tally.upgrades, 1);
+  command(S, 'buy', 'up', 'go'); step(S, ctx);
+  assert.equal(S.levels.go, 2, 'no cash, no second level');
   command(S, 'buy', 'up', 'shop'); step(S, ctx);
   assert.equal(S.levels.shop, undefined, 'the pro shop is not on the clubhouse\'s card');
   while (S.phase !== 'after') step(S, ctx);
   command(S, 'end'); step(S, ctx);
   assert.equal(S.done, true);
   const end = endShift(S, ctx, course);
-  assert.equal(end.course.levels.boots, 2);
-  assert.equal(startShift(end.course, CONFIG, MAP).fx.walk, walk0 + CONFIG.economy.upgrades.boots.walk);
+  assert.equal(end.course.levels.go, 2);
+  assert.equal(startShift(end.course, CONFIG, MAP).fx.walk, walk0 * (1 + CONFIG.economy.upgrades.go.speed));
 });
 
 test('upgrades: cash never goes below zero, even when a paid group walks off after a spend', () => {
@@ -454,9 +455,9 @@ test('new buildings: built, each has a look and a number of its own', () => {
   const built = JSON.parse(JSON.stringify(plain)); for (const id of ['putting_green', 'snack_shack', 'driving_range']) built.unlocks[id] = 'done';
   const A = startShift(plain, CONFIG, MAP), B = startShift(built, CONFIG, MAP);
   assert.equal(A.fx.snack, 0); assert.equal(A.fx.range, 0); assert.equal(A.fx.practice, 0);
-  assert.ok(B.fx.snack > 0 && B.fx.range > 0 && B.fx.practice > 0 && B.fx.patCourse > A.fx.patCourse);
+  assert.ok(B.fx.snack > 0 && B.fx.range > 0 && B.fx.practice > 0 && B.fx.fed > A.fx.fed && B.fx.swift < A.fx.swift && B.fx.teeGap < A.fx.teeGap);
   const looks = looksOf(B, CONFIG, {});
-  assert.equal(looks['snack_shack:st'], 'done'); assert.equal(looks.snack_shack, 0);
+  assert.equal(looks['snack_shack:st'], 'done'); assert.ok(looks.snack_shack >= 0 && looks['putting_green:lv'] > looks['snack_shack:lv'], 'a place looks more built up the more of it stands');
   assert.equal(looksOf(A, CONFIG, {}).snack_shack, -1, 'not built, no look');
 });
 
@@ -619,10 +620,10 @@ test('skills and the Teaching Pro: five skills, a handicap, a job you assign at 
   let S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP);
   assert.equal(S.tally.lessons, 0, 'no pro, no lessons');
   /* the range card names the job; only the golfer can be moved to it */
-  assert.ok(placeCard(S, ctx, 'driving_range').items.some(i => i.kind === 'job' && i.role === 'pro' && i.max === P.maxHcp));
+  assert.ok(placeCard(S, ctx, 'practice').items.some(i => i.kind === 'job' && i.role === 'pro' && i.max === P.maxHcp));
   assert.ok(placeCard(S, ctx, 'shop').items.some(i => i.kind === 'move' && i.to === 'pro'));
   assert.ok(!placeCard(S, ctx, 'starter').items.some(i => i.kind === 'move' && i.to === 'pro'), 'a high handicap cannot teach');
-  assert.ok(!placeCard(S, ctx, 'driving_range').items.some(i => i.kind === 'post' && i.role === 'pro'), 'the job is never advertised');
+  assert.ok(!placeCard(S, ctx, 'practice').items.some(i => i.kind === 'post' && i.role === 'pro'), 'the job is never advertised');
   /* walk to the shop and move them; the day replays */
   command(S, 'goto', MAP.places.shop.x, MAP.places.shop.y); for (let i = 0; i < 900 && placeAt(S, ctx) !== 'shop'; i++) step(S, ctx);
   command(S, 'buy', 'move', 'clerk:pro'); step(S, ctx);
@@ -1120,32 +1121,6 @@ test('your course: a name and colours, any time, cleaned, saved, and read back b
   assert.deepEqual(brandOf({ name: 'Ok', club: 'nope', roof: 'blue' }, CONFIG), { name: 'Ok', club: 'orange', roof: 'blue', wall: 'cream' });
 });
 
-test('shaping a hole: after hours, paid, bent and its hazards with it, refused when it would crowd something, saved and replayed', () => {
-  const C = CONFIG.shape;
-  let c = later(3, 4); c.cash = 2000;
-  const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), was = S.holes[0].line.map(p => ({ x: p.x, y: p.y }));
-  assert.equal(shapeCheck(S, ctx, 1, 1, 0), '', 'hole 1 bends right');
-  command(S, 'shape', 1, '1:0'); step(S, ctx);
-  assert.deepEqual(S.shapes, {}, 'not during the day');
-  while (S.phase !== 'after') step(S, ctx);
-  const cash = S.cash;
-  command(S, 'shape', 1, '1:0'); step(S, ctx);
-  assert.deepEqual(S.shapes, { 1: '1:0' });
-  assert.equal(S.cash, cash - C.cost);
-  const now = S.holes[0].line;
-  assert.equal(now.length, 3, 'a straight par 3 gains a bend in the middle');
-  assert.deepEqual([now[0], now[2]], [was[0], was[was.length - 1]], 'the tee and the green stay put');
-  assert.equal(shapeCheck(S, ctx, 1, -2, 1), 'room', 'a shape into the clubhouse side is refused');
-  command(S, 'shape', 1, '-2:1'); step(S, ctx);
-  assert.deepEqual(S.shapes, { 1: '1:0' }, 'and is not built');
-  const end = endShift(S, ctx, c);
-  assert.deepEqual(end.course.shapes, { 1: '1:0' });
-  /* tomorrow the shot model plays the bent hole */
-  const ctx2 = makeCtx(end.course, CONFIG, MAP);
-  assert.equal(ctx2.route.holes[1].green.x, was[was.length - 1].x);
-  assert.deepEqual(shapesOf({ 1: '1:0', 2: '9:9', x: '1:1', 30: '1:0' }, CONFIG), { 1: '1:0' });
-});
-
 test('records: kept with the course day by day, and trophies earned from them', () => {
   let c = newCourse(CONFIG, MAP, 5), wins = 0, rounds = 0, best = 0, run = 0, cash = 0;
   for (let d = 1; d <= 12; d++) {
@@ -1162,7 +1137,7 @@ test('records: kept with the course day by day, and trophies earned from them', 
   assert.deepEqual(recordsOf({ cash: -5, rounds: '12', low: { 6: 20, 99: 3, x: 4 }, stars: 9 }), { low: { 6: 20 }, cash: 0, rounds: 12, golfers: 0, aces: 0, wins: 0, streak: 0, best: 0, tourneys: 0, champs: 0, seasons: 0, coty: 0, tour: 0, stars: 0 });
 });
 
-test('every player command is filed: a day with decor, a name, colors and a shaped hole replays to the same result', () => {
+test('every player command is filed: a day with decor, a name and colors replays, and a retired one is refused by nobody to the same result', () => {
   /* the guard: each command the sim takes, but the debug tools, is one a filed shift may hold */
   const src = fs.readFileSync(new URL('../sim.js', import.meta.url), 'utf8'), body = src.slice(src.indexOf('function applyCommand'), src.indexOf('export function step'));
   const taken = [...body.matchAll(/t === '([a-z]+)'/g)].map(m => m[1]).filter(t => t !== 'cash' && t !== 'spawn');
@@ -1179,7 +1154,7 @@ test('every player command is filed: a day with decor, a name, colors and a shap
   const live = endShift(S, ctx, c), again = replay(c, S.log, CONFIG, MAP);
   assert.ok(again, 'the server ran it');
   assert.equal(again.result.checksum, live.result.checksum);
-  assert.equal(again.course.brand.name, 'Maple Hills'); assert.equal(again.course.deco.length, 1); assert.deepEqual(again.course.shapes, { 1: '1:0' });
+  assert.equal(again.course.brand.name, 'Maple Hills'); assert.equal(again.course.deco.length, 1); assert.equal(again.course.shapes, undefined, 'bending a hole does nothing now, and the day still files');
   assert.equal(again.course.wardrobe.wear.skin, 'skin2'); assert.equal(again.course.wardrobe.wear.hat, 'nohat');
 });
 
@@ -1300,41 +1275,69 @@ test('the back nine and Semi-Private: Public, nine holes and the stars; members 
   assert.ok(again); assert.equal(again.result.checksum, p.end.result.checksum);
 });
 
-test('more to build: six late places, each shown once the one before it is built, and each one does its job (the owner, 2026-12-01)', () => {
-  const E = CONFIG.economy, Lt = E.late, U = E.upgrades, ids = ['bar', 'short_game', 'irrigation', 'halfway', 'fleet', 'pavilion'];
+test('Food and Practice: one place each, built a step at a time, and every step does its job (the owner, 2026-12-22)', () => {
+  const E = CONFIG.economy, food = E.places.food.steps, prac = E.places.practice.steps;
+  for (const map of [MAP, MAP.lands.links]) { for (const id of food.concat(prac, E.places.grounds.steps)) assert.ok(E.pads[id] && map.pads[id], id + ' has somewhere to stand'); for (const pid of ['food', 'practice', 'grounds']) assert.ok(map.places[pid]);
+    for (const id of ['snack_shack', 'bar', 'halfway', 'putting_green', 'driving_range', 'short_game', 'ropes', 'tv_tower', 'hospitality', 'grandstands']) assert.ok(!map.places[id] && !E.places[id] && !E.upgrades[id], id + ' has no pad and no ladder of its own'); }
+  /* the card offers one building at a time, in order, and says what a later one waits for */
+  const c = newCourse(CONFIG, MAP, 4); c.cash = 99999; c.shiftsFiled = 30; c.stars = 3.8; c.unlocks.cart_barn = 'done'; c.unlocks.putting_green = 'done';
+  let S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP); const card = pid => placeCard(S, ctx, pid).items.filter(i => i.kind === 'build');
+  assert.deepEqual(card('food').map(i => [i.id, i.step, i.of, i.can]), [['snack_shack', 1, 3, true]]); assert.deepEqual(card('practice').map(i => i.id), ['driving_range']);
+  /* bought on the pad, up before the day is out, and what grew where it stands is cleared by building it */
+  const go = (pid, id) => { S.player.x = MAP.places[pid].x; S.player.y = MAP.places[pid].y; const cash = S.cash; command(S, 'buy', 'build', id); step(S, ctx); assert.equal(S.cash, cash - E.pads[id].cost); assert.equal(placeCard(S, ctx, pid).rising, id); assert.equal(card(pid).length, 0, 'one at a time'); for (let i = 0; i < 600 && S.pads[id].st !== 'done'; i++) step(S, ctx); assert.equal(S.pads[id].st, 'done'); };
+  assert.ok(!jobOpen(S, CONFIG, 'cook') && !jobOpen(S, CONFIG, 'range_hand'), 'no kitchen, no cook'); assert.ok(!obShown(S, CONFIG, MAP.obstacles.find(o => o.blocks === 'driving_range')));
+  go('food', 'snack_shack'); go('practice', 'driving_range'); assert.ok(jobOpen(S, CONFIG, 'cook') && jobOpen(S, CONFIG, 'range_hand') && jobOpen(S, CONFIG, 'pro')); assert.ok(S.cleared.includes('or1'));
+  assert.deepEqual(card('food').map(i => [i.id, i.can, i.locked, i.need]), [['bar', false, true, 'Go Public first']]);
+  { const cash = S.cash; command(S, 'buy', 'build', 'bar'); step(S, ctx); assert.equal(S.cash, cash, 'and cannot be bought before its chapter'); }
+  const semi = clone(c); semi.tier = 'semi'; for (const h of semi.holes) if (h.ord <= 9) { h.open = true; semi.unlocks['hole_' + h.ord] = 'done'; } for (const id of ['snack_shack', 'bar', 'driving_range']) semi.unlocks[id] = 'done';
+  S = startShift(semi, CONFIG, MAP); ctx = makeCtx(semi, CONFIG, MAP); assert.equal(card('food')[0].need, 'Open all 18 holes first', 'the Halfway House feeds the back nine, so it waits for it');
+  /* what each brings: dollars by the chapter and the hire, a better day for the fed, quicker holes for the warm */
+  const all = clone(semi); for (const h of all.holes) { h.open = true; all.unlocks['hole_' + h.ord] = 'done'; } for (const id of food.concat(prac)) all.unlocks[id] = 'done';
+  const at = (k, e) => { const q = clone(k); if (e) e(q); return startShift(q, CONFIG, MAP); }, F = at(all), fee = E.tiers.semi.fee;
+  assert.ok(Math.abs(F.fx.bar - E.food.bar * fee) < 1e-9 && Math.abs(F.fx.halfway - E.food.halfway * fee) < 1e-9); assert.equal(F.fx.bar, eachSpends(F, CONFIG, 'bar')); assert.ok(Math.abs(F.fx.fed - 3 * E.food.fed) < 1e-9);
+  assert.ok(Math.abs(at(all, q => { q.staff.cook = 3; }).fx.bar - F.fx.bar * E.training.sells[2]) < 1e-9, 'a better cook sells more everywhere');
+  assert.ok(Math.abs(F.fx.teeGap - CONFIG.shift.teeGapS * (1 - 3 * E.practice.quick)) < 1e-9); assert.ok(F.sheet.cap > at(all, q => { for (const id of prac) delete q.unlocks[id]; }).sheet.cap, 'and that opens tee times');
+  /* a day: the bar takes from every finished group, the halfway house only from a full eighteen; it replays */
+  all.shiftsFiled = 90; const p = play(all), T = CONFIG.golfers.types;
+  const ex = p.S.groups.filter(g => g.tot).reduce((n, g) => n + Math.round(g.size * p.S.fx.bar * T[g.type].spend) + (g.scores.length >= 18 ? Math.round(g.size * p.S.fx.halfway * T[g.type].spend) : 0), 0);
+  assert.ok(ex > 0 && p.end.result.extras >= ex, p.end.result.extras + ' of at least ' + ex); assert.equal(replay(all, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
+});
+test('more to build: Irrigation, the Maintenance Barn and the Events Pavilion, each shown in its time, and each one does its job (the owner, 2026-12-01)', () => {
+  const E = CONFIG.economy, Lt = E.late, U = E.upgrades, ids = ['irrigation', 'fleet', 'pavilion'];
   for (const id of ids) { assert.ok(E.pads[id] && E.places[id] && U[id] && MAP.places[id] && MAP.pads[id] && MAP.late[id], id + ' is complete'); }
-  for (let i = 1; i < ids.length; i++) assert.ok(E.pads[ids[i]].cost > E.pads[ids[i - 1]].cost, 'each costs more than the one before');
-  /* a Public course with the beverage cart: the 19th Hole shows, the rest wait their turn */
-  const c = newCourse(CONFIG, MAP, 4);
-  c.tier = 'public'; c.shiftsFiled = 70; c.cash = 99999; c.stars = 3.8;
+  const c = newCourse(CONFIG, MAP, 4); c.tier = 'public'; c.shiftsFiled = 70; c.cash = 99999; c.stars = 3.8;
   for (const h of c.holes) if (h.ord <= 9) { h.open = true; c.unlocks['hole_' + h.ord] = 'done'; }
-  for (const id of ['cart_barn', 'putting_green', 'snack_shack', 'driving_range', 'bev_cart']) c.unlocks[id] = 'done';
-  let S = startShift(c, CONFIG, MAP);
-  assert.deepEqual(ids.map(id => shown(S, CONFIG, id)), [true, false, false, false, false, false]);
-  for (let i = 0; i < 2; i++) { S.pads[ids[i]].st = 'done'; }
-  assert.deepEqual(ids.map(id => shown(S, CONFIG, id)), [true, true, true, false, false, false], 'irrigation follows the short game area');
-  S.pads.irrigation.st = 'done'; assert.equal(shown(S, CONFIG, 'halfway'), false, 'the halfway house waits for Semi-Private');
-  /* built, each does its job */
+  for (const id of ['cart_barn', 'bev_cart']) c.unlocks[id] = 'done';
+  assert.deepEqual(ids.map(id => shown(startShift(c, CONFIG, MAP), CONFIG, id)), [true, false, false]);
   const all = clone(c); for (const id of ids) all.unlocks[id] = 'done'; all.tier = 'semi'; all.members = 20;
   for (const h of all.holes) { h.open = true; all.unlocks['hole_' + h.ord] = 'done'; }
   all.shiftsFiled = Lt.every - 1;            // tomorrow is an event day
-  S = startShift(all, CONFIG, MAP);
-  assert.equal(S.fx.bar, Lt.bar); assert.equal(S.fx.halfway, Lt.halfway); assert.ok(Math.abs(S.fx.soft - (1 - Lt.soft)) < 1e-9);
-  assert.equal(S.fx.gkGreens, E.training.greens[0] + Lt.greens); assert.equal(S.fx.mend, E.turf.mend + Lt.mend);
+  const S = startShift(all, CONFIG, MAP);
+  assert.ok(Math.abs(S.fx.soft - (1 - Lt.soft)) < 1e-9); assert.equal(S.fx.gkGreens, E.training.greens[0] + Lt.greens); assert.equal(S.fx.mend, E.turf.mend + Lt.mend);
   assert.equal(S.tally.events, Lt.pay, 'the pavilion pays on its day'); assert.equal(S.cash, all.cash + 20 * CONFIG.members.dues + Lt.pay);
   all.shiftsFiled = Lt.every; assert.equal(startShift(all, CONFIG, MAP).tally.events, 0, 'and not the day after');
-  /* a level adds what its upgrade names */
-  const up = clone(all); up.levels = { bar: 3, irrigation: 2 };
-  const T = startShift(up, CONFIG, MAP); assert.equal(T.fx.bar, Lt.bar + 2 * U.bar.spend); assert.ok(Math.abs(T.fx.soft - (1 - Lt.soft - U.irrigation.soft)) < 1e-9);
-  /* a day: the bar takes from every finished group, the halfway house only from a full eighteen */
-  all.shiftsFiled = 90; const p = play(all);
-  const ex = p.S.groups.filter(g => g.tot).reduce((n, g) => n + Math.round(g.size * p.S.fx.bar * CONFIG.golfers.types[g.type].spend) + (g.scores.length >= 18 ? Math.round(g.size * p.S.fx.halfway * CONFIG.golfers.types[g.type].spend) : 0), 0);
-  assert.ok(p.end.result.extras >= ex, 'the bar and the halfway house earn: ' + p.end.result.extras + ' of at least ' + ex);
+  const up = clone(all); up.levels = { irrigation: 2 }; assert.ok(Math.abs(startShift(up, CONFIG, MAP).fx.soft - (1 - Lt.soft - U.irrigation.soft)) < 1e-9);
   /* irrigation: greens wear less overnight */
   const dry = clone(all); delete dry.unlocks.irrigation;
   const night = k => { const N = startShift(k, CONFIG, MAP); N.greens[1] = 80; return 80 - endShift(N, makeCtx(k, CONFIG, MAP), k).course.holes[0].green; };
   assert.ok(night(all) < night(dry) && night(dry) === CONFIG.stars.greenDecay, 'irrigated greens keep more overnight');
-  assert.equal(replay(all, JSON.parse(JSON.stringify(p.S.log)), CONFIG, MAP).result.checksum, p.end.result.checksum);
+});
+
+test('a hole has three big steps: longer, harder, and a green that never goes bad (the owner, 2026-12-22)', () => {
+  const E = CONFIG.economy, H = E.holeSteps, c = newCourse(CONFIG, MAP, 21); c.shiftsFiled = 40; c.staff = { clerk: 2, starter: 2 };
+  const at = l => { const k = clone(c); if (l > 1) for (let i = 1; i <= 6; i++) k.levels['hole_' + i] = l; return k; }, S = [1, 2, 3, 4].map(l => startShift(at(l), CONFIG, MAP)), X = [1, 2, 3, 4].map(l => makeCtx(at(l), CONFIG, MAP));
+  const warm = q => (q.pg >= E.practiceMinCondition ? q.fx.practice : 0), fee = S.map((q, i) => feeOf(q, X[i]) - warm(q));
+  for (let i = 1; i < 4; i++) assert.ok(Math.abs(fee[i] / fee[0] - (1 + i * E.upgrades.hole_1.fee)) < 1e-9, 'each step earns the hole that much more');
+  assert.equal(S[0].slow[1] | 0, 0); assert.equal(S[1].slow[1], H.slow, 'new tees: it plays longer');
+  /* the sand is in play from the second step, exactly where the renderer draws it, and it costs strokes */
+  assert.equal(X[1].geoms[2].hazards.length, X[0].geoms[2].hazards.length); assert.equal(X[2].geoms[2].hazards.length, X[0].geoms[2].hazards.length + trapsOf(MAP.holes[1].line, MAP).length);
+  const strokes = l => playRounds(7, [1, 2, 3, 4, 5, 6].map(o => X[l - 1].geoms[o]), 'average', CONFIG, 3000).average;
+  assert.ok(strokes(3) > strokes(1) + 0.1, 'a harder course: ' + strokes(3) + ' a round against ' + strokes(1)); assert.equal(S[2].fx.sand, 1); assert.equal(S[1].fx.sand, 0);
+  /* a tour green has a floor: a crowd, a burst sprinkler and a night cannot take it under */
+  const p = play(at(4), CONFIG, () => {}); for (const o of p.S.open) assert.ok(p.S.greens[o] >= H.floor); for (const h of p.end.course.holes) if (h.open) assert.ok(h.green >= H.floor, 'green ' + h.ord + ' at ' + h.green);
+  const w = play(at(3), CONFIG, () => {}); assert.ok(w.end.course.holes[0].green < H.floor);
+  /* design points: a hole built up in full has as many as ten levels used to give */
+  assert.equal(designBudget(S[3], CONFIG, 1), CONFIG.design.points + 9);
 });
 
 test('milestones: each pays once, the night it is reached; a course from before them is paid nothing for what it had (the owner, 2026-12-01)', () => {
@@ -1415,7 +1418,7 @@ test('skills with depth: every job turns its holder\'s skills into something the
   const good = clone(base); good.crew = { clerk: who({ cha: 5, hcp: 2 }), greenskeeper: who({ gro: 5, foc: 5 }), starter: who({ cha: 5, hcp: 0 }) };
   const A = startShift(plain, CONFIG, MAP).fx, B = startShift(good, CONFIG, MAP).fx;
   for (const k of ['tipMax', 'patCounter', 'patTee', 'feeAll', 'gkCut', 'gkGreens', 'love']) assert.ok(B[k] > A[k], k + ' rises');
-  for (const k of ['soft', 'caddie']) assert.ok(B[k] < A[k], k + ' falls');
+  for (const k of ['soft', 'swift']) assert.ok(B[k] < A[k], k + ' falls');
   assert.ok(teamOf(startShift(good, CONFIG, MAP), CONFIG).some(t => t.stat === 'love' && t.v > 0), 'a charming crew warms the regulars');
   /* hiring changes it at once, and the server replays the same day */
   const c = newCourse(CONFIG, MAP, 4); c.cash = 5000; c.pools = { clerk: { m: 'paper', c: [who({ name: 'Bev C.', cha: 5, fee: 10 })] } };
@@ -1443,13 +1446,15 @@ test('the big stage: Tour grade upgrades from Country Club, and a Championship t
   const club = clone(c); club.tier = 'club';
   S = startShift(club, CONFIG, MAP); ctx = makeCtx(club, CONFIG, MAP);
   for (const id of grade) { const it = cards(S, ctx).find(i => i.id === id); assert.ok(it && it.kind === 'up' && it.max === U[id].max && it.cost === U[id].cost, id); }
-  const gap0 = S.fx.teeGap, pat0 = S.fx.patCounter;
-  assert.equal(gap0, CONFIG.shift.teeGapS);
   const top = clone(club); for (const id of grade) top.levels[id] = 99;
   const Z = startShift(top, CONFIG, MAP), zc = makeCtx(top, CONFIG, MAP);
-  assert.equal(Z.fx.teeGap, gap0 - U.first_tee.gap * (U.first_tee.max - 1));
-  assert.equal(Z.fx.patCounter, pat0 + U.lounge.patience * (U.lounge.max - 1));
-  assert.ok(Z.fx.caddie < 1 && S.fx.caddie === 1);
+  assert.equal(seatsOf(Z, CONFIG), seatsOf(S, CONFIG) + 5 * U.lounge.seats); assert.equal(duesOf(Z, CONFIG), duesOf(S, CONFIG) + 5 * U.lounge.dues);
+  assert.equal(S.fx.caddies, 0); assert.equal(Z.fx.caddies, 5 * U.caddies.each); assert.ok(Math.abs(Z.fx.field - (1 + 5 * U.first_tee.field)) < 1e-9);
+  /* the Lounge wins members the moment it is bought; they pay from tomorrow */
+  { const k = clone(club); k.members = 40; const L = startShift(k, CONFIG, MAP), lx = makeCtx(k, CONFIG, MAP); L.player.x = at.x; L.player.y = at.y; command(L, 'buy', 'up', 'lounge'); step(L, lx); assert.equal(L.members, 40 + U.lounge.seats); assert.equal(L.tally.dues, 40 * CONFIG.members.byTier.club.dues); }
+  /* a caddie carries for a group: no cart, as quick as one, and the tip is doubled */
+  { const k = clone(club); k.levels.caddies = 6; k.staff = { clerk: 2, starter: 2 }; const p = play(k, CONFIG, () => {}); assert.ok(p.end.result.led > 0 && p.end.result.led <= p.end.result.rounds); assert.equal(p.S.cadOut, 0, 'every caddie came back');
+    const one = play(k, CONFIG, q => { assert.ok(q.cadOut <= q.fx.caddies); for (const g of q.groups) assert.ok(!(g.cad && g.cart)); }); assert.equal(one.end.result.checksum, p.end.result.checksum); }
   assert.ok(cards(Z, zc).filter(i => grade.includes(i.id)).every(i => i.done), 'each stops at its own top');
   /* the Championship: booked at the Clubhouse for tomorrow, a bigger day than a tournament, dearer the next time */
   const bare = clone(top); bare.tier = 'tour';
@@ -1472,7 +1477,7 @@ test('the big stage: Tour grade upgrades from Country Club, and a Championship t
   const eve = endShift(S, ctx, tour).course;
   assert.equal(eve.tourney.big, eve.shiftsFiled + 1);
   const p = play(clone(eve)), r = p.end.result;
-  assert.ok(p.S.champ && p.S.event === 'tourney'); assert.equal(p.S.tally.gate, Math.round(C.gate * (1 + C.crowd * C.needs.length)), 'a full house pays more than the bare gate');
+  assert.ok(p.S.champ && p.S.event === 'tourney'); assert.equal(p.S.tally.gate, Math.round(Math.round(C.gate * (1 + C.crowd * C.needs.length)) * p.S.fx.field), 'a full house pays more than the bare gate');
   assert.equal(r.tourney.name, C.name); assert.equal(r.tourney.champ.n, 1);
   assert.equal(r.tourney.champ.great, r.tourney.champ.avg >= C.great);
   assert.equal(p.end.course.records.champs, r.tourney.champ.great ? 1 : 0);
@@ -1523,20 +1528,22 @@ test('the tee sheet is tee times: no two closer than the tee can send them, a fu
 test('the tournament grounds: four builds for a Tour Stop, each bought on its pad, built in the day, and each adds to a tournament day\'s gate (the owner, 2026-12-10)', () => {
   const E = CONFIG.economy, C = CONFIG.championship;
   assert.equal(C.needs.length, 4);
-  for (const map of [MAP, MAP.lands.links]) for (const id of C.needs) assert.ok(E.pads[id] && E.pads[id].kind === 'unlock' && E.places[id] && E.places[id].build === id && map.places[id] && map.pads[id] && map.late[id], id + ' is complete');
+  assert.deepEqual(E.places.grounds.steps.slice().sort(), C.needs.slice().sort(), 'one place builds all four');
+  for (const map of [MAP, MAP.lands.links]) for (const id of C.needs) assert.ok(E.pads[id] && E.pads[id].kind === 'unlock' && map.places.grounds && map.pads[id] && map.late[id], id + ' is complete');
   const c = newCourse(CONFIG, MAP, 12);
   c.tier = 'club'; c.shiftsFiled = 200; c.cash = 9999999; c.stars = 4.7;
   for (const h of c.holes) { h.open = true; c.unlocks['hole_' + h.ord] = 'done'; }
   let S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP);
-  assert.ok(C.needs.every(id => !shown(S, CONFIG, id)), 'not on the map before the Tour Stop');
+  assert.ok(!shown(S, CONFIG, 'grounds'), 'not on the map before the Tour Stop');
   const tour = clone(c); tour.tier = 'tour';
   S = startShift(tour, CONFIG, MAP); ctx = makeCtx(tour, CONFIG, MAP);
-  assert.ok(C.needs.every(id => shown(S, CONFIG, id)), 'all four show at once');
+  assert.ok(shown(S, CONFIG, 'grounds'));
   /* bought standing on the pad, paid for, and up before the day is out */
-  for (const id of C.needs) {
-    const at = MAP.places[id], cash = S.cash; S.player.x = at.x; S.player.y = at.y;
+  for (const id of E.places.grounds.steps) {
+    const at = MAP.places.grounds, cash = S.cash; S.player.x = at.x; S.player.y = at.y;
     command(S, 'buy', 'build', id); step(S, ctx);
     assert.equal(S.cash, cash - E.pads[id].cost, id + ' is paid for'); assert.equal(S.pads[id].st, 'building');
+    for (let i = 0; i < 600 && S.pads[id].st !== 'done'; i++) step(S, ctx);
   }
   for (let i = 0; i < 60 * 60 && C.needs.some(id => S.pads[id].st !== 'done'); i++) step(S, ctx);
   assert.ok(C.needs.every(id => S.pads[id].st === 'done'), 'all four are built');
@@ -1775,13 +1782,13 @@ test('the green fee: set for tomorrow, it prices the round and books the tee she
   for (let i = 0; i < n; i++) { assert.equal(b.S.groups[i].arrive, a.S.groups[i].arrive); assert.equal(b.S.groups[i].size, a.S.groups[i].size); assert.equal(b.S.groups[i].type, a.S.groups[i].type); }
   assert.equal(b.S.rng, a.S.rng, 'the extra groups come from their own stream');
   const fa = feeOf(a.S, a.ctx), fd = feeOf(d.S, d.ctx), fb = feeOf(b.S, b.ctx), warm = q => (q.pg >= CONFIG.economy.practiceMinCondition ? q.fx.practice : 0);   // the practice green's few dollars are not the green fee
-  assert.ok(Math.abs((fd - warm(d.S)) / (fa - warm(a.S)) - P.steps[P.std + top].fee) < 1e-9); assert.ok(Math.abs((fb - warm(b.S)) / (fa - warm(a.S)) - P.steps[0].fee) < 1e-9);
+  assert.ok(Math.abs((fd - warm(d.S)) / (fa - warm(a.S)) - (P.steps[P.std + top].fee + P.steps[P.std + top].grand * prestigeOf(d.S, CONFIG) * d.S.quiet)) < 1e-9); assert.ok(Math.abs((fb - warm(b.S)) / (fa - warm(a.S)) - P.steps[0].fee) < 1e-9);
   assert.ok(d.S.fx.patCounter < a.S.fx.patCounter && b.S.fx.patCounter > a.S.fx.patCounter, 'a dear round waits less');
   assert.ok(d.S.goal <= a.S.goal && d.S.goal > 0, 'the goal is within reach of the sheet that came');
   /* what the page shows is what the sim charges */
   const list = priceList(d.S, d.ctx);
   assert.equal(list.length, P.steps.length); assert.equal(list.find(x => x.on).step, top);
-  assert.equal(list.find(x => x.step === top).fee, Math.round(fd)); assert.equal(list.find(x => x.step === 0).fee, Math.round(fa));
+  assert.ok(Math.abs(list.find(x => x.step === top).fee - fd) <= Math.max(1, fd * 0.12), 'about what it charged'); assert.equal(list.find(x => x.step === 0).fee, Math.round(fa));
   /* a dear round is judged harder: a played day at the top fee has reviews that say so, and the same seed replays */
   const k = clone(usual.end.course); k.price = top;
   const dear = play(k), again = play(k);
@@ -1831,8 +1838,8 @@ test('every level of every upgrade adds something with a name, and the renderer 
       if (!list) continue;
       /* a listed level is drawn by its own step, or it is a level where the building changes its look */
       const tier = (lv - 1) % E.tierEvery === 0 ? (lv - 1) / E.tierEvery : 0;
-      const own = u.hole ? src.includes('hstep(' + lv + ',') : src.includes("step('" + id + "', " + lv + ',');
-      const look = tier && (u.hole ? src.includes('ht >= ' + tier) : src.includes("'" + id + ':T' + tier + "'"));
+      const own = u.hole ? new RegExp('hstep = .*: ' + (lv - 1) + '\\b').test(src) : id === 'go' ? src.includes("L['go:lv']") && /S\.levels\.go/.test(src) : src.includes("step('" + id + "', " + lv + ',');
+      const look = tier && (src.includes("'" + id + ':T' + tier + "'"));
       assert.ok(own || look, id + ' level ' + lv + ' (' + list[lv - 2] + ') is not drawn');
     }
   }
@@ -2064,6 +2071,40 @@ test('an old course comes over once: levels become steps with the change given b
   const calm = toSteps({ staff: { clerk: 1 }, cash: 5 }, CONFIG); assert.equal(calm.news, undefined); assert.equal(calm.cash, 5); assert.equal(newCourse(CONFIG, MAP, 1).news, undefined);
   /* yesterday's log with a Marshal in it still runs */
   const old = clone(c), log = [[5, 'buy', 'post', 'marshal:sign'], [6, 'buy', 'train', 'marshal'], [7, 'buy', 'train', 'starter'], [4000, 'end']]; const done = replay(old, log, CONFIG, MAP); assert.ok(done && !done.course.staff.marshal);
+});
+test('an old course\'s ladders come over once: holes keep the steps they paid for, buildings stand, and the change comes back in one line (the owner, 2026-12-22)', () => {
+  const E = CONFIG.economy, W = E.merged, U = E.upgrades, paid = (cost, l) => { let n = 0, k = cost; for (let i = 1; i < l; i++) { n += Math.round(k / 5) * 5; k *= W.growth; } return n; }, worth = (id, l) => { let n = 0; for (let i = 1; i < l; i++) n += upgradeCost(CONFIG, id, i); return n; };
+  const save = () => { const c = turfCourse(9); c.rules = 43; c.cash = 500; c.shapes = { 1: '1:0', 3: '-2:1', 9: 'x' }; for (const id of ['snack_shack', 'driving_range', 'bar', 'short_game']) c.unlocks[id] = 'done'; c.unlocks.grandstands = 'done';
+    c.levels = { boots: 6, my_cart: 5, starter: 4, shop: 7, clubhouse: 3, shed: 4, cart_barn: 5, putting_green: 3, snack_shack: 8, driving_range: 2, bar: 5, short_game: 2, hole_1: 10, hole_2: 3, hole_4: 10, hole_5: 6, hole_9: 2 };
+    c.away = clone(c); for (const k of ['schema', 'rules', 'seed', 'name', 'shiftsFiled', 'records', 'wardrobe', 'miles', 'legacy', 'away']) delete c.away[k]; c.away.land = 'links'; c.away.cash = 0; c.away.levels = { hole_12: 10 }; c.away.shapes = {}; return c; };
+  const was = save(), c = migrateCourse(save(), CONFIG, MAP); let back = 2 * W.shape;
+  for (const id in W.gone) back += paid(W.gone[id], was.levels[id] || 1);
+  back += paid(W.go.boots, 6) + paid(W.go.my_cart, 5) - worth('go', c.levels.go);
+  for (const n of [1, 2, 4, 5, 9]) { const id = 'hole_' + n, p = paid(W.hole[U[id].band], was.levels[id]), l = c.levels[id] || 1; assert.ok(p >= worth(id, l) && (l === 4 || p < worth(id, l + 1)), id + ' gets every step it paid for'); back += p - worth(id, l); }
+  assert.equal(c.levels.hole_1, 4); assert.equal(c.levels.hole_4, 4, 'a hole at the top stays at the top'); assert.equal(c.away.levels.hole_12, 4);
+  const far = paid(W.hole[1.5], 10) - worth('hole_12', 4); assert.equal(c.cash, 500 + back); assert.equal(c.away.cash, far); assert.deepEqual(c.news, { back: back + far, gone: false, steps: false, merged: true });
+  for (const id of [...Object.keys(W.gone), ...Object.keys(W.go)]) assert.equal(c.levels[id], undefined, id); assert.equal(c.shapes, undefined); assert.equal(c.levels.shed, 4); assert.equal(c.levels.cart_barn, 5);
+  assert.equal(c.levels.clubhouse, 7, 'the fee the shop used to raise is still raised');
+  /* every building stands, as a step of its place, and the next one is on offer */
+  const S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP); assert.equal(stepsUp(S, CONFIG, 'food'), 2); assert.equal(stepsUp(S, CONFIG, 'practice'), 3); assert.ok(shown(S, CONFIG, 'grounds')); assert.equal(placeCard(S, ctx, 'food').items.find(i => i.kind === 'build').id, 'halfway');
+  assert.ok(S.fx.snack > 0 && S.fx.bar > 0 && S.fx.practice > 0);
+  /* once */ const cash = c.cash; migrateCourse(c, CONFIG, MAP); assert.equal(c.cash, cash);
+  const p = play(c, CONFIG, makeBotOnce); assert.equal(p.end.course.news, undefined); assert.equal(p.end.course.rules, W.rules); assert.equal(replay(c, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
+  /* any level a hole could have had: worth what was paid, and garbage is worth nothing */
+  for (const id of ['hole_1', 'hole_5', 'hole_18']) for (let l = 1; l <= 10; l++) { const q = toPlaces({ rules: 43, cash: 0, levels: { [id]: l } }, CONFIG); assert.equal(q.cash + worth(id, q.levels[id] || 1), paid(W.hole[U[id].band], l)); assert.equal(q.levels[id] || 1, l === 10 ? 4 : q.levels[id] || 1); }
+  const bad = toPlaces({ rules: 43, cash: 5, levels: { boots: 'x', bar: -3, hole_4: 1e9 }, shapes: 'no' }, CONFIG); assert.equal(bad.levels.hole_4, 4); assert.equal(bad.levels.boots, undefined);
+  const calm = toPlaces({ rules: 43, cash: 5, levels: { shed: 2 } }, CONFIG); assert.equal(calm.news, undefined); assert.equal(calm.cash, 5);
+  /* a day filed under the old rules, with things in it nobody sells now, still replays */
+  const done = replay(c, [[5, 'buy', 'up', 'boots'], [6, 'buy', 'up', 'snack_shack'], [7, 'shape', 1, '1:0'], [4000, 'end']], CONFIG, MAP); assert.ok(done && done.course.levels.boots === undefined);
+});
+test('a busy course and a grand one earn about the same by different means, and the middle earns less than either (the owner, 2026-12-22)', () => {
+  const run = (n, tier, price, lv) => { let cash = 0, rounds = 0, rev = 0, k = 0; for (let seed = 1; seed <= 4; seed++) { let c = turfCourse(n, Object.assign({ shop: 5, shed: 5 }, lv)); c.seed = seed * 77; c.tier = tier; c.price = price; for (const id of ['snack_shack', 'driving_range'].concat(tier === 'muni' ? [] : ['bar'])) c.unlocks[id] = 'done'; for (const r in { clerk: 1, starter: 1, greenskeeper: 1, attendant: 1, cook: 1, range_hand: 1 }) c.staff[r] = 2;
+      for (let d = 0; d < 6; d++) { c.regs = {}; c.sits = { seen: [] }; const p = play(c, CONFIG, () => {}); if (d > 2) { k++; cash += p.end.result.cash; rounds += p.end.result.rounds; rev += p.end.result.stars; } c = p.end.course; } } return { cash: cash / k, rounds: rounds / k, stars: rev / k }; };
+  for (const [n, tier] of [[6, 'muni'], [9, 'public']]) { const busy = run(n, tier, -1, { cart_barn: 10, parking: 10, clubhouse: 5, gardens: 5 }), mid = run(n, tier, 0, { cart_barn: 5, parking: 5, clubhouse: 5, gardens: 5 }), grand = run(n, tier, 2, { cart_barn: 1, parking: 1, clubhouse: 10, gardens: 10 });
+    assert.ok(grand.cash > busy.cash * 0.8 && grand.cash < busy.cash * 1.25, tier + ': grand ' + grand.cash + ', busy ' + busy.cash); assert.ok(mid.cash < Math.min(grand.cash, busy.cash), 'the middle: ' + mid.cash); assert.ok(grand.rounds < busy.rounds * 0.55 && grand.stars > busy.stars); }
+  /* prestige is only worth money when it is quiet: the same name in a crowd adds nothing */
+  const N = CONFIG.economy.prestige; assert.equal(quietAt(CONFIG, N.calm), 1); assert.equal(quietAt(CONFIG, N.crowd), 0);
+  const c = turfCourse(9, { clubhouse: 10, gardens: 10 }), S = startShift(c, CONFIG, MAP); assert.equal(S.quiet, 1, 'the usual fee never asks'); const d = clone(c); d.price = 2; const D = startShift(d, CONFIG, MAP), st = priceOf(CONFIG, 2); assert.ok(Math.abs(D.fx.feeAll / S.fx.feeAll - (st.fee + st.grand * prestigeOf(D, CONFIG) * D.quiet)) < 1e-9);
 });
 test('nobody is a Marshal any more: no job, no place, no station, no words', () => {
   assert.ok(!CONFIG.economy.staff.marshal && !CONFIG.economy.places.marshal && !CONFIG.recruit.perks.marshal && !MAP.places.marshal && !CONFIG.shift.rings.hurry);

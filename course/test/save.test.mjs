@@ -586,3 +586,17 @@ test('a stored course from before the three steps comes over on the server exact
   /* filed once, it is kept with its mark, and the money does not come back twice */
   const p = play(c), kept = toCourse({ course: Object.assign({}, stored.course, { cash: p.end.course.cash, shifts_filed: 1, state: JSON.parse(JSON.stringify(p.end.course)) }), holes: stored.holes }); assert.equal(kept.cash, p.end.course.cash); assert.equal(kept.news, undefined); assert.deepEqual(kept.staff, p.end.course.staff);
 });
+test('a stored course from before places had steps comes over on the server exactly as on the device, once (2026-12-22)', async () => {
+  const db = memoryDb(); await handle({ method: 'GET', sub: 'state', uid: 'old2', query: { seed: '7' } }, db);
+  const row = await db.open('old2', 7, []);
+  for (const rules of [undefined, 43]) {
+    const st = { rules, staff: rules ? { clerk: 2 } : { clerk: 7, marshal: 4 }, levels: { boots: 4, my_cart: 2, starter: 5, shop: 6, clubhouse: 2, snack_shack: 7, putting_green: 3, driving_range: 4, hole_1: 10, hole_4: 5, hole_6: 2, shed: 3 }, shapes: { 2: '1:0' }, unlocks: { cart_barn: 'done', putting_green: 'done', snack_shack: 'done', driving_range: 'done' } };
+    const stored = JSON.parse(JSON.stringify(row)); stored.course.state = JSON.parse(JSON.stringify(st)); stored.course.cash = 40;
+    const c = toCourse(stored), again = toCourse(stored); assert.deepEqual(c, again); assert.deepEqual(stored.course.state, JSON.parse(JSON.stringify(st)), 'the row itself is not touched');
+    const dev = migrateCourse(Object.assign(newCourse(CONFIG, MAP, 7), { cash: 40 }, JSON.parse(JSON.stringify(Object.assign({}, st, { rules: rules || 0 })))), CONFIG, MAP);
+    for (const k of ['cash', 'levels', 'staff', 'news', 'rules']) assert.deepEqual(c[k], dev[k], k); assert.equal(c.shapes, undefined); assert.equal(dev.shapes, undefined); assert.ok(c.news.merged && c.cash > 40);
+    /* the same first day on both, and filed once it does not pay twice */
+    const p = play(c), q = play(dev); assert.equal(p.end.result.checksum, q.end.result.checksum);
+    const kept = toCourse({ course: Object.assign({}, stored.course, { cash: p.end.course.cash, shifts_filed: 1, state: JSON.parse(JSON.stringify(p.end.course)) }), holes: stored.holes }); assert.equal(kept.cash, p.end.course.cash); assert.equal(kept.news, undefined); assert.deepEqual(kept.levels, p.end.course.levels);
+  }
+});

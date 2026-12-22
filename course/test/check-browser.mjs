@@ -152,9 +152,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const card = await page.evaluate(() => ({ on: document.getElementById('place').classList.contains('on'), title: document.getElementById('placeTitle').textContent,
     rows: [...document.querySelectorAll('#placeList h3')].map(x => x.textContent), buttons: [...document.querySelectorAll('#placeList button')].map(b => [b.textContent, b.disabled, Math.round(b.getBoundingClientRect().height)]), spent: window.__course.state().tally.spent }));
   ok(card.on && card.title === 'Clubhouse', name + ': standing on the clubhouse pad did not open its card: ' + JSON.stringify(card));
-  /* three levels, the next chapter (locked on day 1), a tournament (not until its day) and decor (after hours only), nothing affordable, every button a thumb's size */
-  ok(card.rows.length === 6 && card.rows[3] === 'Go Public' && /^Locked/.test(card.buttons[3][0]) && /^Host the /.test(card.rows[4]) && /^Soon/.test(card.buttons[4][0]) && card.rows[5] === 'Decorate the course' && card.buttons.every(b => b[1] && b[2] >= 44),
-    name + ': the clubhouse card should hold three levels, a locked Go Public and a tournament not yet open, none affordable on day 1: ' + JSON.stringify(card));
+  /* its own level and Getting around, the next chapter (locked on day 1), a tournament (not until its day) and decor (after hours only), nothing affordable, every button a thumb's size */
+  ok(card.rows.length === 5 && /^Clubhouse · Level 1$/.test(card.rows[0]) && /^Getting around · /.test(card.rows[1]) && card.rows[2] === 'Go Public' && /^Locked/.test(card.buttons[2][0]) && /^Host the /.test(card.rows[3]) && /^Soon/.test(card.buttons[3][0]) && card.rows[4] === 'Decorate the course' && card.buttons.every(b => b[1] && b[2] >= 44),
+    name + ': the clubhouse card should hold its level, Getting around, a locked Go Public and a tournament not yet open, none affordable on day 1: ' + JSON.stringify(card));
   ok(card.spent === 0, name + ': standing on a pad spent money');
   await page.click('#closePlace');
   ok(await page.evaluate(() => !document.getElementById('place').classList.contains('on')), name + ': the card did not close');
@@ -466,7 +466,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await b.context.close();
   /* ---- THE TOURNAMENT GROUNDS (the owner, 2026-12-10: "Before hosting pro tournaments you should have to build
      grandstands and seating around the course and other stuff required to host an event"): a Tour Stop is offered
-     the four builds, the Championship is locked and names them, and a Championship day with them built draws ---- */
+     the first of the four stages, the Championship is locked and names them, and a Championship day with them built draws ---- */
   {
     const mk = (built, champ) => { const c = sim.newCourse(CONFIG, MAP, 81); c.tier = 'tour'; c.shiftsFiled = 200; c.cash = 400000; c.stars = 4.7;
       for (const hh of c.holes) { hh.open = true; c.unlocks['hole_' + hh.ord] = 'done'; }
@@ -486,7 +486,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const full = Math.round(CONFIG.championship.gate * (1 + CONFIG.championship.crowd * CONFIG.championship.needs.length));
     const host = (seen.course || []).find(i => /Host The Championship/.test(i.text));
     ok(host && /Build first: /.test(host.text) && names.every(n => host.text.includes(n)) && host.text.includes('$' + full.toLocaleString('en-US') + ' at the gates'), 'grounds: the Championship should be locked and name the four builds: ' + JSON.stringify(host));
-    ok(names.every(n => (seen.build || []).some(i => i.text.includes(n))), 'grounds: the Build tab should offer all four: ' + JSON.stringify((seen.build || []).map(i => i.text.slice(0, 40))));
+    const first = CONFIG.economy.pads[CONFIG.economy.places.grounds.steps[0]].name;   // one place, built in four stages: the Build tab offers the first, once, and none of the others yet
+    ok((seen.build || []).filter(i => i.text.includes('Tournament Grounds')).length === 1 && (seen.build || []).some(i => i.text.includes('Build the ' + first)) && names.every(n => n === first || !(seen.build || []).some(i => i.text.includes('Build the ' + n))), 'grounds: the Build tab should offer the grounds\' first stage and only that: ' + JSON.stringify((seen.build || []).map(i => i.text.slice(0, 40))));
     ok(g.errors.length === 0, 'grounds: console errors: ' + g.errors.slice(0, 4).join(' | '));
     await g.context.close();
     const d = await open({ viewport: { width: 390, height: 844 } }, { device: { course: mk(true, true), queue: [], uid: null, lost: false } });

@@ -23,7 +23,7 @@
  * the page files those shifts, in order, after signing in. */
 import { CONFIG } from '../../course/config.js';
 import { MAP, landOf } from '../../course/map.js';
-import { newCourse, replay, addHoles, openStart, brandOf, shapesOf, recordsOf, milestonesOf, wardrobeOf, crewOf, poolsOf, postsOf, toSteps } from '../../course/sim.js';
+import { newCourse, replay, addHoles, openStart, brandOf, recordsOf, milestonesOf, wardrobeOf, crewOf, poolsOf, postsOf, bringForward } from '../../course/sim.js';
 import { cleanBatch, allowed } from './events.js';
 
 export const MAX_BODY = 200000;
@@ -32,9 +32,9 @@ const json = (status, body) => ({ status, json: body });
 /* A database row (supabase/187 course_open) as the sim's course object. */
 export function toCourse(row) {
   const c = row.course, raw = c.state || {};
-  /* a course from before training had three steps is brought over first, on a copy, with the sim's own rule (toSteps): the
+  /* a course from before training had three steps, or places had theirs, is brought over first, on a copy, with the sim's own rule (bringForward): the
      cash that comes back and the first morning's line are worked out here exactly as they are on a device */
-  const st = toSteps(Object.assign(JSON.parse(JSON.stringify(raw)), { cash: Number(c.cash) }), CONFIG), unlocks = Object.assign({}, st.unlocks), layouts = Object.assign({}, st.layouts);
+  const st = bringForward(Object.assign(JSON.parse(JSON.stringify(raw)), { cash: Number(c.cash) }), CONFIG), unlocks = Object.assign({}, st.unlocks), layouts = Object.assign({}, st.layouts);
   /* TWO CLUBS: the row is the club the player is at. Which property that is, and the whole of the club they are not
      at, are in the state. Both were written by this server's own replay, never by the page. */
   const land = CONFIG.clubs.lands[st.land] ? st.land : 'home', MAP = landOf(land), whole = n => (Number.isInteger(n) && n >= 0 ? n : 0);
@@ -47,7 +47,7 @@ export function toCourse(row) {
   const out = openStart({
     schema: c.schema_version, rules: st.rules, seed: c.seed, name: c.name, land, gm: whole(st.gm), take: whole(st.take), days: Number.isInteger(st.days) ? whole(st.days) : c.shifts_filed, legacy: whole(st.legacy), price: Number.isInteger(st.price) ? st.price : 0, away, tier: CONFIG.economy.tiers[st.tier] ? st.tier : c.tier,
     cash: st.cash, stars: Number(c.stars), reviews: Array.isArray(st.reviews) ? st.reviews : [], shiftsFiled: c.shifts_filed,
-    unlocks, layouts, designs: st.designs && typeof st.designs === 'object' ? st.designs : {}, cleared: Array.isArray(st.cleared) ? st.cleared.filter(v => typeof v === 'string') : [], regs: regsOf(st.regs), tourney: tourneyOf(st.tourney), deco: decoOf(st.deco), brand: brandOf(st.brand, CONFIG), shapes: shapesOf(st.shapes, CONFIG), records: recordsOf(st.records), sits: sitsOf(st.sits), members: Number.isInteger(st.members) && st.members >= 0 && st.members <= 1000 ? st.members : 0, wardrobe: wardrobeOf(st.wardrobe, CONFIG), crew: crewOf(st.crew, CONFIG), pools: poolsOf(st.pools, CONFIG), posts: postsOf(st.posts, CONFIG), work: workOf(st.work), season: seasonOf(st.season), miles: Array.isArray(st.miles) ? st.miles.filter(id => CONFIG.milestones.list.some(m => m.id === id)) : undefined, levels: st.levels || {}, staff: staffOf(st.staff), pg: Number(st.pg) || 0,
+    unlocks, layouts, designs: st.designs && typeof st.designs === 'object' ? st.designs : {}, cleared: Array.isArray(st.cleared) ? st.cleared.filter(v => typeof v === 'string') : [], regs: regsOf(st.regs), tourney: tourneyOf(st.tourney), deco: decoOf(st.deco), brand: brandOf(st.brand, CONFIG), records: recordsOf(st.records), sits: sitsOf(st.sits), members: Number.isInteger(st.members) && st.members >= 0 && st.members <= 1000 ? st.members : 0, wardrobe: wardrobeOf(st.wardrobe, CONFIG), crew: crewOf(st.crew, CONFIG), pools: poolsOf(st.pools, CONFIG), posts: postsOf(st.posts, CONFIG), work: workOf(st.work), season: seasonOf(st.season), miles: Array.isArray(st.miles) ? st.miles.filter(id => CONFIG.milestones.list.some(m => m.id === id)) : undefined, levels: st.levels || {}, staff: staffOf(st.staff), pg: Number(st.pg) || 0,
     baskets: typeof st.baskets === 'number' ? st.baskets : CONFIG.economy.rangeBaskets,
     /* a course made when the map had nine holes has nine rows: the rest are added, closed, as a new course would have them */
     holes: addHoles(row.holes.map(h => ({ ord: h.ord, par: lay(h.ord, h.par), open: h.open || unlocks['hole_' + h.ord] === 'done', green: Number(h.condition.green), fairway: Number(h.condition.fairway) })), CONFIG, MAP)
@@ -137,7 +137,7 @@ export async function handle({ method, sub, query, body, uid, country }, db, cfg
     filed = await db.file(uid, {
       no: r.no, seed: r.seed, v: r.v,
       result: { rounds: r.rounds, cash: r.cash, tips: r.tips, walk_offs: r.walkOffs, avg_round_s: r.avgRoundS, low_round: r.low || null },
-      cash: c.cash, stars: c.stars, state: { rules: c.rules, reviews: c.reviews, unlocks: c.unlocks, levels: c.levels, staff: c.staff, pg: c.pg, baskets: c.baskets, layouts: c.layouts, tier: c.tier, designs: c.designs, cleared: c.cleared, regs: c.regs, tourney: c.tourney, deco: c.deco, brand: c.brand, shapes: c.shapes, records: c.records, sits: c.sits, members: c.members, miles: c.miles, work: c.work, season: c.season, wardrobe: c.wardrobe, crew: c.crew, pools: c.pools, posts: c.posts,
+      cash: c.cash, stars: c.stars, state: { rules: c.rules, reviews: c.reviews, unlocks: c.unlocks, levels: c.levels, staff: c.staff, pg: c.pg, baskets: c.baskets, layouts: c.layouts, tier: c.tier, designs: c.designs, cleared: c.cleared, regs: c.regs, tourney: c.tourney, deco: c.deco, brand: c.brand, records: c.records, sits: c.sits, members: c.members, miles: c.miles, work: c.work, season: c.season, wardrobe: c.wardrobe, crew: c.crew, pools: c.pools, posts: c.posts,
         land: c.land, gm: c.gm, take: c.take, days: c.days, legacy: c.legacy, price: c.price, away: c.away },
       /* after a move the row is the other club: every hole's condition is written, not only the open ones */
       conditions: c.holes.filter(h => h.open || r.travel).map(h => ({ ord: h.ord, condition: { green: h.green, fairway: h.fairway } })),
