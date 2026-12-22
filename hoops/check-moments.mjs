@@ -927,6 +927,38 @@ async function possessions() {
     }
     console.log(`  a bot through the page: ${times.map((t) => (t / 1000).toFixed(1) + 's').join(', ')}`);
 
+    /* THE POSSESSION FILLS THE SCREEN (the arena, 2026-12-22). The floor sat in
+       a black frame: on a phone a dead band between the floor and the
+       controls, on a desk the court a box in the middle with the dark down
+       both sides. Now the arena is painted around it (the scorer's table,
+       the benches, the lit stands) and falls to navy, never to the frame's
+       black. Read off the canvas the player sees, between the bar and the
+       controls: no row and no column of it is more than half #05070d (within
+       10 a channel, which takes in the old stands' noise). And it is painted
+       once for the size: a possession played on costs no second paint. */
+    {
+      const o = await open(w, h, { dpr, hash: '#play=buzzer' });
+      await o.page.waitForSelector('.ps', { timeout: 30000 });
+      await waitPlay(o.page);
+      await ticksOn(o.page, 30);
+      const dk = await o.page.evaluate(() => {
+        const cv = document.querySelector('.ps canvas.ps-cv'), L = window.RTF_POSS_UI.live().layout();
+        const top = Math.ceil(document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom * L.dpr), bot = Math.floor(document.querySelector('.ps .ps-pad').getBoundingClientRect().top * L.dpr);
+        const W = cv.width, H = bot - top, d = cv.getContext('2d').getImageData(0, top, W, H).data;
+        const rows = new Uint32Array(H), cols = new Uint32Array(W);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.abs(d[i] - 5) <= 10 && Math.abs(d[i + 1] - 7) <= 10 && Math.abs(d[i + 2] - 13) <= 10) { rows[y]++; cols[x]++; } }
+        let wr = 0, wc = 0, nr = 0, nc = 0;
+        for (let y = 0; y < H; y++) { const f = rows[y] / W; if (f > wr) wr = f; if (f > 0.5) nr++; }
+        for (let x = 0; x < W; x++) { const f = cols[x] / H; if (f > wc) wc = f; if (f > 0.5) nc++; }
+        return { H, W, wr, wc, nr, nc };
+      });
+      ok(dk.H > 40 && dk.nr === 0 && dk.nc === 0, `14 the arena fills the screen: between the bar and the controls no row or column is the frame's black (worst row ${(dk.wr * 100).toFixed(0)}%, worst column ${(dk.wc * 100).toFixed(0)}%, ${dk.nr} rows and ${dk.nc} columns over half, of ${dk.H}x${dk.W})`);
+      await ticksOn(o.page, 60);
+      const pt = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return { n: l.floorPaints ? l.floorPaints() : -1, ms: l.floorMs ? l.floorMs() : -1 }; });
+      ok(pt.n === 1, `14 the floor and the arena are painted once for the size (${pt.n} paints, ${pt.ms}ms)`);
+      await o.ctx.close();
+    }
+
     /* YOUR MOVES ARE YOUR POSITION'S (the owner, 2026-11-30): a guard's
        buttons are a guard's and a big's a big's, a tap reaches the sim, and a
        big on a set play starts on the block */

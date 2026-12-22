@@ -204,66 +204,160 @@ function layout(w, h, dpr){
   return { dw: dw, dh: dh, dpr: dpr, R: R, S: S, V: V2, F: Fk, ox: Math.round(dw / 2), oy: Math.round(top + Math.max(0, (ah - contentH) / 2) + up), pad: pad, desk: desk, top: top, bot: dh - bot };
 }
 
-// ─── the floor ──────────────────────────────────────────────────────────────
+// ─── the floor and the arena around it ──────────────────────────────────────
 
-/* Painted once a size, a cell at a time on the same R grid as the men: boards
-   running up the floor, the lane in the home colour, the lines, the apron, and
-   the crowd beyond it, darker toward the back. */
+/* THE POSSESSION FILLS THE SCREEN. Painted once a size, a cell at a time on
+   the same R grid as the men, into one offscreen canvas: a frame costs one
+   drawImage, the same as before. On the floor: boards running up it, the lane
+   in the home colour, the lines and the apron. Around it, the arena: an LED
+   board at the edge of the apron, the scorer's table on the near side, both
+   benches in their clubs' colours (beside the table on a phone, along the
+   sidelines on a desk, where there is room), and tiers of stands in the home
+   colours, each tier a step darker, falling to navy and never to black.
+
+   THE LIGHT IS PAINTED, NOT COMPUTED: a warm pool on the half court that
+   fades to the baselines and spills into the stands, in banded steps with a
+   4x4 Bayer dither between them, per cell, done once here instead of every
+   frame. Nobody is drawn on the
+   benches or in the stands: the crowd is pixels, never a figure. */
 var FLOORS = {};
-function floorCanvas(Ly, c1, c2){
-  var key = [Ly.dw, Ly.dh, Ly.R, Ly.S, Ly.F, Ly.ox, Ly.oy, c1, c2].join('|');
+var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+/* an integer hash for a cell, cheap enough for every cell of a screen */
+function ih(a, b){ var h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; }
+/* a light level banded into n steps, dithered between steps on the cell grid */
+function band(v, n, cx, cy){ return Math.min(n, Math.floor(clamp(v, 0, 1) * n + BAYER[(cy & 3) * 4 + (cx & 3)] / 16)) / n; }
+var FLOOR_MS = 0, FLOOR_N = 0;
+function floorCanvas(Ly, c1, c2, mine, theirs){
+  var key = [Ly.dw, Ly.dh, Ly.R, Ly.S, Ly.F, Ly.ox, Ly.oy, c1, c2, mine, theirs].join('|');
   var F = Ly.F;
   if (FLOORS[key]) return FLOORS[key];
+  var t0 = window.performance ? performance.now() : 0;
+  /* Math.hypot is slow in a loop over every cell of a screen */
+  var sq = function(a, b){ return Math.sqrt(a * a + b * b); };
   var R = Ly.R, cw = Math.ceil(Ly.dw / R), ch = Math.ceil(Ly.dh / R);
   var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
   var c = cv.getContext('2d'), img = c.createImageData(cw, ch), d = img.data;
   var wood = B.ramp('#c48a52'), paint = B.ramp(mix(c1, '#c48a52', 0.35)), apron = B.ramp(mix(c1, '#1a1f33', 0.55)), ink = rgb('#f2ead6');
-  var dark = rgb('#0a0d18'), seats = [rgb(mix(c1, '#0a0d18', 0.55)), rgb(mix(c2, '#0a0d18', 0.7)), rgb('#1b2036'), rgb('#2a3150')];
   var RIM = P.RIM, S = Ly.S, SF = S * F;
-  var put = function(i, col, a){ d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = a == null ? 255 : a; };
-  var W = 25, A = 3.2;
+  var W = 25, A = 3.2, EDGE = W + A, TOP = -4.5, NEAR = 50;
+  /* the arena's colours, as numbers, once */
+  var hr = function(r){ return r.map(rgb); };
+  var home = hr(B.ramp(c1)), ours = hr(B.ramp(mine || c1)), away = hr(B.ramp(theirs || '#3a4566')), trim = hr(B.ramp(c2 || '#ffffff'));
+  var NAVY = rgb('#161a2a'), seat = rgb(mix(c1, '#2a3150', 0.55)), back = rgb(mix(c1, '#1b2036', 0.72)), riser = rgb('#20263c'), apr0 = rgb(apron[0]);
+  /* the strip of floor between the apron and the stands, a shade under the apron */
+  var strip = rgb(apron[1]), strip0 = rgb(apron[0]);
+  var tableTop = hr(B.ramp('#b9b2a2')), screen = rgb('#1b2036'), towel = rgb('#e9ecf2');
+  var SHIRT = [home[2], home[3], home[2], home[1], home[2], trim[2], trim[3], rgb('#e9ecf2'), rgb('#3a4566'), rgb('#7f8bb3')];
+  var HEAD = B.SKINS ? B.SKINS.map(rgb) : [rgb('#c88c60'), rgb('#8b5735'), rgb('#efc39f'), rgb('#6c4027')];
+  HEAD.push(rgb('#1b1714'), rgb('#3b2618'));
+  /* the crowd is quieter than the floor: every colour in it is pulled toward the seats */
+  var soft = function(cs, t){ return cs.map(function(q){ return [q[0] + (seat[0] - q[0]) * t, q[1] + (seat[1] - q[1]) * t, q[2] + (seat[2] - q[2]) * t]; }); };
+  SHIRT = soft(SHIRT, 0.4); HEAD = soft(HEAD, 0.18);
+  var trimS = soft([trim[2]], 0.3)[0];
+  /* where the benches go: along the sidelines when the screen has the feet
+     for them beside the floor (a desk), else either side of the table */
+  var sideFt = Ly.dw / 2 / S - EDGE, sideBench = sideFt >= 7;
+  /* the floor's own grain, the same hashes as ever, looked up once each */
+  var HJ = {}, HK = {}, WOOD = [rgb(wood[3]), rgb(wood[2])], PNT = [rgb(paint[3]), rgb(paint[2])], APR = [rgb(apron[3]), rgb(apron[2])];
+  var put = function(i, r, g, b){ d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; };
+  var lw = 0.62 * R / S, lh = 0.62 * R / SF, LK = 0.62 * R;
+  function circ(x, y, ox, oy, r){ var dx = x - ox, dy = y - oy, dd = sq(dx, dy) || 1; return Math.abs(dd - r) * sq(dx / dd * S, dy / dd * SF) < LK; }
+  /* a chair, `u` along the bench (0..1 inside one seat) and `v` out from the
+     floor (0 the seat's front, 1 its back): the seat, its back in the kit and
+     now and then a towel */
+  function chair(u, v, ramp, n){
+    var lu = u - Math.floor(u);
+    if (lu < 0.16 || lu > 0.84 || v < 0 || v > 1) return lu > 0.1 && lu < 0.9 && v > 1 && v < 1.18 ? strip0 : strip;
+    if (v > 0.7) return v > 0.9 ? ramp[4] : ramp[2];
+    if (ih(n, 77) % 3 === 0 && lu > 0.32 && lu < 0.68 && v > 0.2 && v < 0.6) return towel;
+    return v < 0.1 ? ramp[0] : ramp[1];
+  }
+  /* the crowd: a person is two cells of head over three of shirt, four wide,
+     in rows of five cells, the rows offset; an empty seat shows the seat */
+  function crowd(cx, cy){
+    var row = (cy / 5) | 0, sx = cx + (row & 1) * 2, col = (sx / 5) | 0, u = sx - col * 5, v = cy - row * 5;
+    var h = ih(row, col);
+    if (u === 4) return back;
+    if (h % 100 >= 84) return v < 2 ? back : seat;
+    if (v < 2) return u === 0 || u === 3 ? (v === 0 ? back : seat) : HEAD[(h >>> 8) % HEAD.length];
+    return SHIRT[(h >>> 12) % SHIRT.length];
+  }
   for (var cy = 0; cy < ch; cy++) for (var cx = 0; cx < cw; cx++) {
     var i = (cy * cw + cx) * 4, px = cx * R + R / 2, py = cy * R + R / 2;
     var x = (px - Ly.ox) / S, y = (py - Ly.oy) / SF;
-    if (y < -4.5 || y > 50 || Math.abs(x) > W + A + 0.01) {
-      /* the stands: rows of seats, a few heads, falling into the dark */
-      var row = Math.floor(cy / 3), h = B.hash(row * 7919 + Math.floor(cx / 2));
-      var col = h % 9 === 0 ? seats[(h >>> 3) % 4] : dark;
-      var gap = y < -4.5 ? -4.5 - y : y > 50 ? y - 50 : Math.abs(x) - W - A;
-      var fade = clamp(1 - gap / 14, 0.18, 0.8);
-      put(i, [col[0] * fade, col[1] * fade, col[2] * fade]);
+    /* the pool of light, 1 under the middle of the half court */
+    var pool = 1 - Math.min(1.4, sq(x / 34, (y - 22) / 30)) / 1.4;
+    if (y < TOP || y > NEAR || Math.abs(x) > EDGE + 0.01) {
+      /* how far out, in feet, from the ring the stands start at: the near
+         side and (with benches) the sidelines keep a strip of floor first */
+      var gx = Math.abs(x) - EDGE, gt = TOP - y, gn = y - NEAR;
+      var eS = gx - (sideBench ? 4.1 : 0), eN = gn - 4.5, gap = Math.max(eS, gt, eN);
+      var reg = gap === eS ? 's' : gap === gt ? 'f' : 'n';
+      var col = strip, lit = 0.9;
+      if (gap < 0) {
+        /* the strip: the scorer's table, and the benches in the clubs' colours */
+        if (reg === 'n' && Math.abs(x) < 9.5 && gn > 0.6 && gn < 4.2) {
+          var tu = (x + 9.5) % 3.2;
+          col = gn < 1.6 ? (tu > 0.7 && tu < 2.1 && gn > 0.75 && gn < 1.4 ? screen : tableTop[gn < 0.8 ? 4 : 3])
+            : gn < 1.9 || gn > 3.9 ? trim[3] : ((cx & 1) === 0 && (cy & 1) === 0) ? home[4] : gn > 2.6 && gn < 3.2 ? home[3] : home[2];
+          lit = 1;
+        } else if (reg === 'n' && !sideBench && Math.abs(x) >= 11 && gn > 0.8 && gn < 4) {
+          var hb = x < 0;
+          col = chair((Math.abs(x) - 11) / 2.4, (gn - 1) / 2.4, hb ? ours : away, ((Math.abs(x) - 11) / 2.4 | 0) + (hb ? 0 : 50));
+        } else if (reg === 's' && sideBench && y > 18 && y < 46 && gx > 0.5 && gx < 3.6) {
+          var lb = x < 0;
+          col = chair((y - 18) / 2.4, (gx - 0.8) / 2.2, lb ? ours : away, ((y - 18) / 2.4 | 0) + (lb ? 0 : 50));
+        }
+      } else if (gap < 1.3) {
+        /* the LED board in front of the stands, in the home colour */
+        var fu = gap / 1.3;
+        col = fu < 0.18 || fu > 0.86 ? home[0] : (cx & 1) === 0 && (cy & 1) === 0 && ih((reg === 's' ? cy : cx) >> 3, 5) % 3 ? home[4] : fu > 0.35 && fu < 0.6 ? home[3] : home[2];
+      } else {
+        /* the stands: tiers four and a half feet deep, each a step darker, a
+           lit rail on every riser and a ribbon board in the home colour on every fourth */
+        var tf = (gap - 1.5) / 4.5, tier = tf | 0, fr = tf - tier;
+        if (gap < 1.5) col = riser;
+        else if (fr < 0.1 && tier > 0) col = fr < 0.035 ? trimS : tier % 4 === 3 ? ((cx & 1) ? home[2] : home[3]) : riser;
+        else col = crowd(cx, cy);
+        lit = Math.max(0.3, 0.92 - tier * 0.13);
+      }
+      /* the spill of the pool, banded and dithered, then the fall to navy */
+      var k = lit * (0.42 + 0.66 * band(pool * 1.3, 6, cx, cy));
+      put(i, NAVY[0] + (col[0] - NAVY[0]) * k, NAVY[1] + (col[1] - NAVY[1]) * k, NAVY[2] + (col[2] - NAVY[2]) * k);
       continue;
     }
     var out = y < 0 || Math.abs(x) > W || y > 47;
-    var band = Math.floor((x + 40) / 0.75), inb = ((x + 40) / 0.75) - band;
-    var seam = inb * 0.75 * S < R, joint = ((y + B.hash(band * 31) % 37) % 11 + 11) % 11 < R / SF;
+    var bnd = Math.floor((x + 40) / 0.75), inb = ((x + 40) / 0.75) - bnd;
+    var hj = HJ[bnd]; if (hj == null) hj = HJ[bnd] = B.hash(bnd * 31) % 37;
+    var seam = inb * 0.75 * S < R, joint = ((y + hj) % 11 + 11) % 11 < R / SF;
     var inLane = Math.abs(x) < 8 && y >= 0 && y < 19;
     var base = out ? apron : inLane ? paint : wood;
-    var lite = rgb(base[3]), mid = rgb(base[2]), k0 = (B.hash(band * 977 + Math.floor((y + 50) / 6)) % 4) * 0.09 + (seam || joint ? 0.45 : 0);
-    var cc = [lite[0] + (mid[0] - lite[0]) * k0, lite[1] + (mid[1] - lite[1]) * k0, lite[2] + (mid[2] - lite[2]) * k0];
+    var hrow = HK[bnd] || (HK[bnd] = []), yb = Math.floor((y + 50) / 6), hv = hrow[yb]; if (hv == null) hv = hrow[yb] = B.hash(bnd * 977 + yb) % 4;
+    var lite = base === apron ? APR[0] : base === paint ? PNT[0] : WOOD[0], mid = base === apron ? APR[1] : base === paint ? PNT[1] : WOOD[1], k0 = hv * 0.09 + (seam || joint ? 0.45 : 0);
+    var r0 = lite[0] + (mid[0] - lite[0]) * k0, g1 = lite[1] + (mid[1] - lite[1]) * k0, b2 = lite[2] + (mid[2] - lite[2]) * k0;
     /* the lines, a cell wide whichever way they run on screen */
-    var lw = 0.62 * R / S, lh = 0.62 * R / SF;
-    var circ = function(ox, oy, r){ var dx = x - ox, dy = y - oy, dd = hyp(dx, dy) || 1; var k = hyp(dx / dd * S, dy / dd * SF); return Math.abs(dd - r) * k < 0.62 * R; };
     var line = false;
     if (Math.abs(y) < lh && Math.abs(x) <= W) line = true;                                   /* the baseline */
     else if (Math.abs(Math.abs(x) - W) < lw && y >= 0 && y <= 47) line = true;              /* the sidelines */
     else if (Math.abs(y - 47) < lh && Math.abs(x) <= W) line = true;                         /* half court */
     else if (Math.abs(Math.abs(x) - 8) < lw && y >= 0 && y <= 19) line = true;              /* the lane */
     else if (Math.abs(y - 19) < lh && Math.abs(x) <= 8) line = true;                         /* the free throw line */
-    else if (y > 19 && circ(0, 19, 6)) line = true;                                         /* the circle */
+    else if (y > 19 && circ(x, y, 0, 19, 6)) line = true;                                   /* the circle */
     else if (Math.abs(Math.abs(x) - 22) < lw && y >= 0 && y <= 14.2) line = true;           /* the corners */
-    else if (y > 14.2 && circ(RIM.x, RIM.y, 23.75)) line = true;                            /* the arc */
-    else if (y < 47 && y > 41 && circ(0, 47, 6)) line = true;                               /* centre circle */
-    else if (y > RIM.y && circ(RIM.x, RIM.y, 4)) line = true;                               /* restricted area */
-    if (line && !out) { cc = [cc[0] + (ink[0] - cc[0]) * 0.86, cc[1] + (ink[1] - cc[1]) * 0.86, cc[2] + (ink[2] - cc[2]) * 0.86]; }
-    /* the back of the floor is in shadow */
-    var sh = clamp(1 - (14 - y) / 60, 0.72, 1);
-    put(i, [cc[0] * sh, cc[1] * sh, cc[2] * sh]);
+    else if (y > 14.2 && circ(x, y, RIM.x, RIM.y, 23.75)) line = true;                      /* the arc */
+    else if (y < 47 && y > 41 && circ(x, y, 0, 47, 6)) line = true;                         /* centre circle */
+    else if (y > RIM.y && circ(x, y, RIM.x, RIM.y, 4)) line = true;                         /* restricted area */
+    if (line && !out) { r0 += (ink[0] - r0) * 0.86; g1 += (ink[1] - g1) * 0.86; b2 += (ink[2] - b2) * 0.86; }
+    /* the back of the floor is in shadow, and the pool lights the middle in steps */
+    var sh = clamp(1 - (14 - y) / 60, 0.72, 1), lv = band(pool, 6, cx, cy), m = sh * (0.8 + 0.28 * lv);
+    put(i, r0 * m + 10 * lv, g1 * m + 6 * lv, b2 * m);
   }
   c.putImageData(img, 0, 0);
   var big = document.createElement('canvas'); big.width = Ly.dw; big.height = Ly.dh;
   var b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(cv, 0, 0, cw * R, ch * R);
   FLOORS = {}; FLOORS[key] = big;
+  FLOOR_N++;
+  if (t0) FLOOR_MS = Math.round(performance.now() - t0);
   return big;
 }
 
@@ -497,7 +591,7 @@ function play(host, o){
     if (Ly && L2.dw === Ly.dw && L2.dh === Ly.dh) return;
     Ly = L2; R = Ly.R; F = Ly.F;
     cv.width = Ly.dw; cv.height = Ly.dh; cv.style.width = (Ly.dw / dpr) + 'px'; cv.style.height = (Ly.dh / dpr) + 'px';
-    floor = floorCanvas(Ly, o.room1 || o.c1 || '#c8102e', o.c2 || '#ffffff');
+    floor = floorCanvas(Ly, o.room1 || o.c1 || '#c8102e', o.c2 || '#ffffff', o.c1 || '#c8102e', o.oc || '#3a4566');
     restStick();
     [[meKit, DEFM ? DEF_POSES : ME_POSES], [defKit, DEFM ? OPP_POSES : DEF_POSES]].forEach(function(p){ warmKit(p[0], p[1], R); });
     mateKits.forEach(function(k){ if (k) warmKit(k, DEFM ? DEF_POSES : MATE_POSES, R); });
@@ -992,7 +1086,7 @@ function play(host, o){
   callEl.className = 'ps-call';
   callEl.textContent = o.intro || ({ buzzer: 'Your ball', post: 'On the block', poster: 'Runout', clutch: 'Your ball' }[kind] || 'Your ball');
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (x) {}
-  var api = { st: st, root: root, stop: stop, phase: function(){ return phase; }, answer: function(){ return ans; }, result: function(){ return res; }, layout: function(){ return Ly; }, target: target,
+  var api = { st: st, root: root, stop: stop, phase: function(){ return phase; }, answer: function(){ return ans; }, result: function(){ return res; }, layout: function(){ return Ly; }, target: target, floorMs: function(){ return FLOOR_MS; }, floorPaints: function(){ return FLOOR_N; },
     kits: function(){ return { me: meKit.o, def: defKit.o, mates: mateKits.slice(1).map(function(k){ return k.o; }) }; } };
   LIVE = api;
   fit();
