@@ -1391,7 +1391,7 @@ const DUEL_TEXT = {
     0: { W: 'Both off the rim. {dmate} tips the second one in at the horn.', L: 'Both clank off the rim. The other bench loves it.' } },
   poster: { MW: 'Right on top of him. That one goes on a wall. A win.', ML: 'Right on top of him. Best moment of a bad night.',
     mW: 'He holds his ground. Offensive foul. You win anyway.', mL: 'He holds his ground. Offensive foul. A long night.' },
-  layup: { MW: 'Two points. Nobody posts it. A win.', ML: 'Two points. Nobody posts it. A loss.', mW: 'It rolls off. You win anyway.', mL: 'It rolls off. A loss.' },
+  layup: { MW: '{Pts} points. Nobody posts it. A win.', ML: '{Pts} points. Nobody posts it. A loss.', mW: 'It rolls off. You win anyway.', mL: 'It rolls off. A loss.' },
   block: { MW: 'Pinned to the glass. He never saw you. A win.', ML: 'Pinned to the glass. It\'s the clip of a loss.',
     mW: 'A step late. And one. You win anyway.', mL: 'A step late. And one. A loss.' },
   letgo: { W: 'Two points for them. Nobody notices. A win.', L: 'Two points for them. Nobody notices. A loss.' },
@@ -1413,7 +1413,8 @@ const DUEL_TEXT = {
 function duelLine(L, card, key, made, won) {
   const t = DUEL_TEXT[key];
   const raw = typeof made === 'number' ? t[made][won ? 'W' : 'L'] : made == null ? t[won ? 'W' : 'L'] : t[(made ? 'M' : 'm') + (won ? 'W' : 'L')];
-  return raw.replace(/\{dmate\}/g, (card.ctx && card.ctx.mate) || 'A teammate');
+  return raw.replace(/\{dmate\}/g, (card.ctx && card.ctx.mate) || 'A teammate')
+    .replace(/\{Pts\}/g, PTS_PLAYED === 3 ? 'Three' : 'Two');
 }
 function momentResolve(L, card, i, rng, touch, touches) {
   const m = MOMENTS[card.ctx.m], o = m.opts(L)[i], opp = nick(card.ctx.opp);
