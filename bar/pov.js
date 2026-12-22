@@ -14,7 +14,7 @@
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { glow, Prop, PLAIN } from './room.js?v=46';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=6';
-import { createPeople } from './people.js?v=25';
+import { createPeople } from './people.js?v=28';
 import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=1';
 
 /* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar
@@ -99,7 +99,7 @@ export function createPov(cfg, renderer, C) {
      bar sit across it from you, at their size in this set: the one this drink is for in front, the next
      ones along the bar. Drawn with the room's own people (people.js), so they look the same up close. */
   const GK = 1.7, crowd = new THREE.Group(); crowd.scale.setScalar(GK); crowd.position.y = -1.15 * GK; scene.add(crowd);
-  const folk = C ? createPeople(THREE, crowd, { W: x => x, Zof: y => y, C, MAXF: 4 }) : null;
+  const folk = C ? createPeople(THREE, crowd, { W: x => x, Zof: y => y, C, MAXF: 4, near: 1 }) : null;
   const SPOTS = [[-1.05, -2.3], [1.75, -2.6], [-2.6, -2.9]];
   function putGuests(list, t, dt) {
     if (!folk) return;
