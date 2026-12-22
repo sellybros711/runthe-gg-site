@@ -222,7 +222,7 @@ export function createRenderer(canvas, map, cfg) {
     /* new meshes arrive only on a rebuild or when the art lands: look again then, and once a second in case */
     if (flagged > 0) { flagged--; return; }
     flagged = 60;
-    scene.traverse(o => { if (!o.isMesh) return; const lit = o.material && !o.material.isMeshBasicMaterial; o.castShadow = lit && !o.userData.flat; o.receiveShadow = lit; });   // the ground and what lies on it only receive
+    scene.traverse(o => { if (!o.isMesh) return; const lit = o.material && !o.material.isMeshBasicMaterial; o.castShadow = (lit || o.material === shadeOnly) && !o.userData.flat; o.receiveShadow = lit; });   // the ground and what lies on it only receive
   }
 
   const worldMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -511,21 +511,30 @@ export function createRenderer(canvas, map, cfg) {
      person walks behind a trunk and in front of the wall it stands against, pixel by pixel. They are drawn sharp, after
      the pixel picture, against its depth. Until a sheet has landed (and for ever, if it never does) the shapes made
      in code stand there as they always did; once it has, they only cast the shadow. */
-  const WORLD_V = 2, WS = { idx: null, by: null, asked: false, sheets: new Map(), want: [], groups: new Map() }, wsPZ = new THREE.Vector2(), wsArt = { value: 0.043 };
+  const WORLD_V = 3, WS = { idx: null, by: null, asked: false, sheets: new Map(), want: [], groups: new Map() }, wsPZ = new THREE.Vector2(), wsArt = { value: 0.043 };
   const wsTint = [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)], WS_REF = [0xa5 / 255, 0x8d / 255, 0xc9 / 255];   // the club colour, the roof, the walls: over the greys they were painted in (world-models.js TINT)
   const pplScale = { value: 1 };   // a person is drawn a pixel to an art pixel at the walking zoom, and smaller as the camera pulls back
   const wsLight = new THREE.Vector3(1, 1, 1), WS_NOON = [1.181, 1.155, 1.083];   // the day's light on a picture, as a share of noon's (the pictures are painted in noon light, and shown as painted then)
-  const shadeOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   // a shape that only casts its shadow
+  const shadeOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });   // a shape that only casts its shadow
   /* the buildings that have pictures, and which of their pieces the picture takes in (the rest stay shapes: paving, mostly) */
-  const WS_BUILT = { clubhouse: k => k !== 'clubhouse:L9', shed: k => k !== 'shed:T1' && k !== 'shed:L3' && k !== 'shed:L9', starter: k => k !== 'starter:L3' && k !== 'starter:L2',
+  const WS_BUILT = { shop: () => true, clubhouse: k => k !== 'clubhouse:L9', shed: k => k !== 'shed:T1' && k !== 'shed:L3' && k !== 'shed:L9', starter: k => k !== 'starter:L3' && k !== 'starter:L2',
     cart_barn: k => k.startsWith('cart_barn:built'), snack_shack: k => k === 'snack_shack:built', bar: k => k === 'bar:built', halfway: k => k === 'halfway:built', fleet: k => k === 'fleet:built',
     irrigation: k => k === 'irrigation:built', pavilion: k => k === 'pavilion:built', grandstands: k => k === 'grandstands:built', tv_tower: k => k === 'tv_tower:built', hospitality: k => k === 'hospitality:built', lounge: () => true };
   const WS_LATE = { bar: 'bar', halfway: 'halfway', fleet: 'fleet', irrigation: 'pump', pavilion: 'pavilion', grandstands: 'stands', tv_tower: 'tvtower', hospitality: 'marquee' };   // a late build's picture
+  /* THE SMALL THINGS (a lamp, a bench, a hedge, a parked car) are pictures too, all on the one sheet `props`. pic() draws a
+     thing's own shapes and sets its pictures down with them: list is [[model, x, y, how high above the ground], ...].
+     A batch that carries `pics` is the world's (build), and the shapes drawn there go to the group 'props', like a
+     painted building's. In any other batch (a piece rising out of the ground) there is only the shape. */
+  function pic(B, list, fn) { const P = B.pics; if (!P || dryRun) { fn(); return; }
+    const a = B.p.length, keep = buckets; if (ART) buckets = P.art; fn(); buckets = keep; if (B.p.length > a) P.GR.push({ g: 'props', a, b: B.p.length });
+    for (const [m, x, y, up] of list) WS.want.push({ g: 'props', m, x, y, h: hAt(x, y) + (up || 0) }); }
+  /* the pieces made of nothing but such pictures: with the sheet up, a new one stands there at once as its picture */
+  const WS_PROPS = /^(walk:(post|lamp|bench|lights):|parking:(T1$|L[23589]$)|first_tee:L[3-6]$|caddies:L|driving_range:(signs$|mat:|T2$)|ropes:gate$|cart_barn:cart:|putting_green:T[12]$|gardens:T1$|bar:lamps$|deco:(lamp|bench):)/;
   /* is this building's picture up? (then a new piece of it does not rise as a shape) */
   function wsUp(g) { if (!WS.idx) return false; let n = 0; for (const w of WS.want) if (w.g === g) { n++; const id = w.m && WS.by[w.m], sh = id && WS.sheets.get(id); if (!sh || !sh.ready) return false; } return n > 0; }
   const wsHex = (v, hex, ref) => v.set((hex >> 16 & 255) / 255 / ref, (hex >> 8 & 255) / 255 / ref, (hex & 255) / 255 / ref);
   function wsStart() { if (WS.asked || !pxTarget) return; WS.asked = true;
-    fetch('art/world/world.json?v=' + WORLD_V).then(r => (r.ok ? r.json() : null)).then(j => { if (!j || !j.sheets) return; WS.by = {}; for (const id in j.sheets) for (const m in j.sheets[id].models) WS.by[m] = id; wsArt.value = j.art; WS.idx = j; wsFill(); }).catch(() => {}); }
+    fetch('art/world/world.json?v=' + WORLD_V).then(r => (r.ok ? r.json() : null)).then(j => { if (!j || !j.sheets) return; WS.by = {}; for (const id in j.sheets) for (const m in j.sheets[id].models) WS.by[m] = id; wsArt.value = j.art; WS.idx = j; for (const id of ['props', 'shop']) if (j.sheets[id]) wsSheet(id); wsFill(); }).catch(() => {}); }
   function wsSheet(id) { let sh = WS.sheets.get(id); if (sh) return sh;
     const meta = WS.idx.sheets[id]; sh = { id, meta, mesh: null, ready: false, cap: 0 }; WS.sheets.set(id, sh);
     const ims = [new Image(), new Image()]; let left = 2;
@@ -965,11 +974,13 @@ export function createRenderer(canvas, map, cfg) {
       B.cyl(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.2, 0.05, 0.05, 0.3, FLOWERS[(seed + i) % FLOWERS.length], 5);
     }
   }
-  function hedge(B, x, y, w, d) {
+  function hedge(B, x, y, w, d) { const n = Math.max(1, Math.ceil(w / 1.4 - 0.05)), at = []; for (let i = 0; i < n; i++) at.push(['hedge', n > 1 ? x - w / 2 + 0.7 + i * (w - 1.4) / (n - 1) : x, y]); pic(B, at, () => hedgeShape(B, x, y, w, d)); }
+  function hedgeShape(B, x, y, w, d) {
     if (ART && ART.models.plant_bushLarge) { const n = Math.max(1, Math.round(Math.max(w, d) / 1.1)); for (let i = 0; i < n; i++) place(i % 2 ? 'plant_bushLarge' : 'plant_bushDetailed', w >= d ? x - w / 2 + (i + 0.5) * w / n : x, w >= d ? y : y - d / 2 + (i + 0.5) * d / n, 2.4, i * 1.3, 0.1); return; }
     B.box(x, y, w, d, 0, 0.8, C.hedge, C.hedge2);
   }
-  function bench(B, x, y) { B.box(x, y, 1.6, 0.5, 0.35, 0.1, C.wood); B.box(x, y + 0.25, 1.6, 0.1, 0.45, 0.5, C.wood); B.box(x - 0.65, y, 0.1, 0.4, 0, 0.35, C.dark); B.box(x + 0.65, y, 0.1, 0.4, 0, 0.35, C.dark); }
+  function bench(B, x, y) { pic(B, [['bench', x, y]], () => benchShape(B, x, y)); }
+  function benchShape(B, x, y) { B.box(x, y, 1.6, 0.5, 0.35, 0.1, C.wood); B.box(x, y + 0.25, 1.6, 0.1, 0.45, 0.5, C.wood); B.box(x - 0.65, y, 0.1, 0.4, 0, 0.35, C.dark); B.box(x + 0.65, y, 0.1, 0.4, 0, 0.35, C.dark); }
   /* THE WALKS' KIT. A beam is a box between any two points (a rail, a signpost's arm), since a box is square to the map. */
   function beam(B, x0, y0, x1, y1, yb, h, w, color, top) {
     const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l * w / 2, ny = (x1 - x0) / l * w / 2, t = yb + h;
@@ -979,18 +990,21 @@ export function createRenderer(canvas, map, cfg) {
     B.quad(x1 - nx, yb, -(y1 - ny), x1 + nx, yb, -(y1 + ny), x1 + nx, t, -(y1 + ny), x1 - nx, t, -(y1 - ny), color);
   }
   /* a park bench with slats, arms and a back, facing the camera */
-  function parkBench(B, x, y) {
+  function parkBench(B, x, y) { pic(B, [['bench', x, y]], () => parkBenchShape(B, x, y)); }
+  function parkBenchShape(B, x, y) {
     for (const k of [-0.16, 0, 0.16]) B.box(x, y + k, 1.7, 0.13, 0.42, 0.06, 0xb07a45, 0xc48a50);
     for (const k of [0.62, 0.84]) B.box(x, y + 0.3, 1.7, 0.06, k, 0.16, 0xb07a45, 0xc48a50);
     for (const sx of [-0.78, 0.78]) { B.box(x + sx, y + 0.3, 0.09, 0.09, 0, 1.02, C.dark); B.box(x + sx, y - 0.22, 0.09, 0.09, 0, 0.62, C.dark); B.box(x + sx, y + 0.04, 0.09, 0.6, 0.62, 0.06, C.dark); }
   }
   /* a lantern on a post: a collar, a glass box and a cap */
-  function lantern(B, x, y) {
+  function lantern(B, x, y) { pic(B, [['postlamp', x, y]], () => lanternShape(B, x, y)); }
+  function lanternShape(B, x, y) {
     B.cyl(x, y, 0.16, 0.12, 0, 0.3, C.dark, 6); B.cyl(x, y, 0.065, 0.055, 0.3, 2.1, C.dark, 5);
     B.box(x, y, 0.4, 0.4, 2.4, 0.06, C.dark); B.box(x, y, 0.3, 0.3, 2.46, 0.36, C.glow); B.cyl(x, y, 0.3, 0.04, 2.82, 0.2, C.dark, 4);
   }
   /* a fingerpost where walks meet: one arm along each walk, the club's colour on its point */
-  function fingerpost(B, x, y, dirs) {
+  function fingerpost(B, x, y, dirs) { const at = [['finger', x, y]]; for (let i = 0; i < dirs.length && i < 3; i++) at.push(['arm-' + (Math.round(Math.atan2(dirs[i][1], dirs[i][0]) / (Math.PI / 8)) + 16) % 16, x, y, 2.3 - i * 0.42]); pic(B, at, () => fingerpostShape(B, x, y, dirs)); }
+  function fingerpostShape(B, x, y, dirs) {
     B.cyl(x, y, 0.3, 0.22, 0, 0.26, 0x9c8b6a, 6); B.cyl(x, y, 0.11, 0.095, 0.26, 2.5, 0xf7f5ee, 6); B.cyl(x, y, 0.18, 0.02, 2.76, 0.26, club, 6);
     for (let i = 0; i < dirs.length && i < 3; i++) {
       const [ux, uy] = dirs[i], yb = 2.3 - i * 0.42, x1 = x + ux * 1.15, y1 = y + uy * 1.15, px = -uy * 0.06, py = ux * 0.06;
@@ -999,13 +1013,15 @@ export function createRenderer(canvas, map, cfg) {
     }
   }
   /* a low light beside a walk */
-  function bollard(B, x, y) { B.cyl(x, y, 0.13, 0.11, 0, 0.46, 0xb07a45, 5); B.cyl(x, y, 0.15, 0.15, 0.46, 0.24, C.glow, 5); B.cyl(x, y, 0.2, 0.03, 0.7, 0.12, C.dark, 5); }
+  function bollard(B, x, y) { pic(B, [['bollard', x, y]], () => bollardShape(B, x, y)); }
+  function bollardShape(B, x, y) { B.cyl(x, y, 0.13, 0.11, 0, 0.46, 0xb07a45, 5); B.cyl(x, y, 0.15, 0.15, 0.46, 0.24, C.glow, 5); B.cyl(x, y, 0.2, 0.03, 0.7, 0.12, C.dark, 5); }
   /* a tee marker: a ball on a peg, in the tee's colour */
   function teeBall(B, x, y, c) { B.cyl(x, y, 0.07, 0.07, 0.05, 0.14, C.dark, 5); B.cyl(x, y, 0.13, 0.25, 0.19, 0.13, c, 8); B.cyl(x, y, 0.25, 0.25, 0.32, 0.1, c, 8); B.cyl(x, y, 0.25, 0.11, 0.42, 0.13, c, 8); }
   /* a fan in the crowd: a shirt and a head, standing at height y0 */
   const FANS = [C.bad, C.water, C.white, C.gold, C.accent, C.ok, C.cream, 0x7a4fd0];
   function fan(B, x, y, y0, i) { B.box(x, y, 0.42, 0.32, y0, 0.62, FANS[Math.floor(hash(i + 300) * FANS.length) % FANS.length]); B.cyl(x, y, 0.17, 0.17, y0 + 0.62, 0.3, C.skin, 5); }
-  function lamp(B, x, y) { B.cyl(x, y, 0.09, 0.07, 0, 2.6, C.dark, 5); B.cyl(x, y, 0.28, 0.2, 2.6, 0.3, C.glow, 6); }
+  function lamp(B, x, y) { pic(B, [['postlamp', x, y]], () => lampShape(B, x, y)); }
+  function lampShape(B, x, y) { B.cyl(x, y, 0.09, 0.07, 0, 2.6, C.dark, 5); B.cyl(x, y, 0.28, 0.2, 2.6, 0.3, C.glow, 6); }
   /* THE GOLF KIT: the real things a level adds (config economy.looks; the owner, 2026-12-13: "significant visual upgrades
      that genuinely resemble enhanced golf course elements"). Each is a few boxes and cylinders, drawn to be read from
      the south at 45 degrees. */
@@ -1020,6 +1036,10 @@ export function createRenderer(canvas, map, cfg) {
     B.box(x, y, 0.44, 0.3, 0.5, 0.62, jacket || C.white); if (!jacket) B.box(x, y - 0.16, 0.3, 0.02, 0.7, 0.24, club);
     B.cyl(x, y, 0.16, 0.16, 1.12, 0.28, C.skin, 6); B.cyl(x, y, 0.19, 0.17, 1.36, 0.1, 0x2f8a5a, 6);
   }
+  /* a bush or a stone in the world is a picture, in the trees' own group; one in a rising piece keeps its shape */
+  const nPic = (names, sizes, i, r) => { let k = 0; for (let j = 1; j < sizes.length; j++) if (Math.abs(sizes[j] - r) < Math.abs(sizes[k] - r)) k = j; return names === 'shrub-' ? names + (k * 2 + (i % 2 ? 1 : 0)) : names + k; };
+  function nbush(O, x, y, i, r) { if (!O.pics || dryRun) { land.bush(O, x, y, i, r); return; } land.bush(O.pics, x, y, i, r); WS.want.push({ g: 'tree', m: nPic('shrub-', [0.36, 0.5, 0.64, 0.8, 1.0], i, r), x, y, h: hAt(x, y) }); }
+  function nrock(O, x, y, i, r, fine) { if (!O.pics || dryRun) { land.rock(O, x, y, i, r, fine); return; } land.rock(O.pics, x, y, i, r, fine); WS.want.push({ g: 'tree', m: nPic('stone-', [0.36, 0.5, 0.68], i, r), x, y, h: hAt(x, y) }); }
   function stonePier(B, x, y, w, h) { B.box(x, y, w, w, 0, h, 0xb9b2a4, 0xb9b2a4); B.box(x, y, w + 0.2, w + 0.2, h, 0.14, 0xfffdf6, 0xfffdf6); }
   /* white posts with a rope between them, seen from both sides */
   /* how far a point is from the nearest hole's line of play */
@@ -1039,7 +1059,7 @@ export function createRenderer(canvas, map, cfg) {
       case 'lamp': lamp(B, x, y); break;
       case 'bench': bench(B, x, y); break;
       case 'bed': flowers(B, x, y, 0.85, i * 13 + 5); break;
-      case 'shrub': land.bush(O, x, y, i + 300, 0.75); break;
+      case 'shrub': nbush(O, x, y, i + 300, 0.75); break;
       case 'statue': B.box(x, y, 0.8, 0.8, 0, 0.7, 0xd9d2c3, 0xe9e3d6); B.cyl(x, y, 0.22, 0.3, 0.7, 0.9, 0xc9c2b3, 8); B.cyl(x, y, 0.28, 0.2, 1.6, 0.4, 0xc9c2b3, 8); break;
     }
   }
@@ -1061,7 +1081,11 @@ export function createRenderer(canvas, map, cfg) {
     else { for (let i = 0; i < 6; i++) { const a = i * 1.05 + k * 3, r = 0.5 + hash(i + o.x) * 0.9; O.lump(x + Math.cos(a) * r, h0 + 0.45, z - Math.sin(a) * r, 0.75, 0.55, 0.75, i % 2 ? 0x4d6a2e : 0x6a6a34, 930 + i, 0, 0.3, 0.45); }
       for (let i = 0; i < 5; i++) B.cyl(x + (hash(i + 3) - 0.5) * 2, y + (hash(i + 7) - 0.5) * 2, 0.04, 0.01, 0, 1.3, 0x5b4632, 3); }
   }
-  function fence(B, x0, y0, x1, y1) {
+  function fence(B, x0, y0, x1, y1) { const l = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(l / 3)), m = Math.ceil(l / 3 - 0.05), way = Math.abs(x1 - x0) > Math.abs(y1 - y0) ? 'fence-x' : 'fence-y', at = [];   // every fence runs square to the map
+    for (let i = 0; i <= n; i++) at.push(['fence-p', x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]);
+    for (let i = 0; i < m; i++) { const s = m > 1 ? (1.5 + i * (l - 3) / (m - 1)) / l : 0.5; at.push([way, x0 + (x1 - x0) * s, y0 + (y1 - y0) * s]); }
+    pic(B, at, () => fenceShape(B, x0, y0, x1, y1)); }
+  function fenceShape(B, x0, y0, x1, y1) {
     const l = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(l / 3));
     for (let i = 0; i <= n; i++) B.cyl(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 0.11, 0.11, 0, 1.0, C.white, 4);
     const nx = -(y1 - y0) / l * 0.05, ny = (x1 - x0) / l * 0.05;
@@ -1088,7 +1112,8 @@ export function createRenderer(canvas, map, cfg) {
     B.box(x - w * 0.2, zf - 0.35, dw + 0.5, 0.6, 0, 0.42, STONE, 0xcfc8ba);
     return false;
   }
-  function car(B, x, y, i) { if (place(AUTOS[i % AUTOS.length], x, y, 1.15, i % 2 ? Math.PI : 0)) return; const c = CARS[i % CARS.length]; B.box(x, y, 1.5, 2.8, 0.25, 0.6, c); B.box(x, y - 0.15, 1.3, 1.5, 0.85, 0.5, C.glass, c); }
+  function car(B, x, y, i) { pic(B, [['car-' + i % 8, x, y]], () => carShape(B, x, y, i)); }
+  function carShape(B, x, y, i) { if (place(AUTOS[i % AUTOS.length], x, y, 1.15, i % 2 ? Math.PI : 0)) return; const c = CARS[i % CARS.length]; B.box(x, y, 1.5, 2.8, 0.25, 0.6, c); B.box(x, y - 0.15, 1.3, 1.5, 0.85, 0.5, C.glass, c); }
 
   /* THE SEASIDE (the Links, 2026-12-07): a lighthouse on the point, a footbridge over the inlet, marram grass on the
      dunes and rocks at the water's edge. Drawn into the world like any other fixed thing. */
@@ -1251,10 +1276,12 @@ export function createRenderer(canvas, map, cfg) {
     const fresh = []; let riseCalls = 0;
     /* A PAINTED BUILDING'S OWN SHAPES. Whatever is drawn between gOpen and gClose, and every piece painted() names, belongs
        to a building that has a picture (WS). Those triangles are kept apart from the world, so that once the picture is
-       up they can stop being drawn and only cast its shadow. A piece of such a building does not rise: its picture changes. */
+       up they can stop being drawn and only cast its shadow. A piece of such a building does not rise: its picture changes,
+       inside the scaffold. */
     const GR = []; let gAt = null;
     const gOpen = id => { gAt = { g: id, a: B.p.length }; }, gClose = () => { if (gAt) { gAt.b = B.p.length; GR.push(gAt); gAt = null; } };
-    const painted = key => { const g = key.slice(0, key.indexOf(':')); return WS_BUILT[g] && WS_BUILT[g](key) ? g : null; };
+    const painted = key => { const g = key.slice(0, key.indexOf(':')); return WS_BUILT[g] && WS_BUILT[g](key) ? g : WS_PROPS.test(key) ? 'props' : null; };
+    if (!dry) { B.pics = { GR, art: {} }; O.pics = OT; }
     const piece = (key, fn) => {
       if (dry) {
         if (seen.has(key)) return;
@@ -1266,7 +1293,9 @@ export function createRenderer(canvas, map, cfg) {
       /* THE DRAW BUDGET: each piece that rises is a few draw calls of its own. Pieces rise until they have used RISE_CALLS of them; any more
          in that rebuild go straight into the world. A bot's spending spree once put a phone at 159 calls (2026-12-11). */
       const pg = painted(key);
-      if (pg && (!isNew || riseCalls >= RISE_CALLS || wsUp(pg))) { const a = B.p.length; fn(B, O); if (!gAt) GR.push({ g: pg, a, b: B.p.length }); return; }
+      if (pg && (!isNew || riseCalls >= RISE_CALLS || wsUp(pg))) { const a = B.p.length; fn(B, O); if (!gAt && pg !== 'props') GR.push({ g: pg, a, b: B.p.length });
+        if (isNew && riseCalls < RISE_CALLS) { const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {}; fn(nb, no); fresh.push({ nb, no, art: buckets, pic: true }); riseCalls++; buckets = keep; }   // its scaffold still goes up round the picture, and the price still counts down over it (main.js peekAt waits on fresh)
+        return; }   // (a prop's own shapes are put aside by pic)
       if (!isNew || riseCalls >= RISE_CALLS) { fn(B, O); return; }
       const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {};
       fn(nb, no); fresh.push({ nb, no, art: buckets }); riseCalls += 1 + (nb.p.length ? 1 : 0) + (no.p.length ? 1 : 0) + Object.keys(buckets).length; buckets = keep;
@@ -1304,8 +1333,8 @@ export function createRenderer(canvas, map, cfg) {
         for (let k = 0; k < n; k++) { const ox = (hash(i * 7 + k) - 0.5) * 0.8 * sc, oy = (hash(i * 11 + k) - 0.5) * 0.5 * sc, hh = (0.4 + hash(i * 13 + k) * 0.55) * sc, w = 0.09 * sc, lean = (hash(i * 17 + k) - 0.5) * 0.5 * hh;
           B.tri(gx + ox - w, 0, -(gy + oy), gx + ox + w, 0, -(gy + oy), gx + ox + lean, hh, -(gy + oy), [0x4f9a3c, 0x3f8433, 0x62ad48][k % 3]); }   // one blade is one triangle, facing the camera
         continue; }
-      if (kind === 0) { land.rock(O, gx, gy, i, 0.35 + hash(i) * 0.4); continue; }
-      if (kind === 2) { land.bush(O, gx, gy, i, 0.55 + hash(i + 1) * 0.4); AO.push(gx, gy, 1.3, 0.2); continue; }
+      if (kind === 0) { nrock(O, gx, gy, i, 0.35 + hash(i) * 0.4); continue; }
+      if (kind === 2) { nbush(O, gx, gy, i, 0.55 + hash(i + 1) * 0.4); AO.push(gx, gy, 1.3, 0.2); continue; }
       if (kind === 1) { for (let k = 0; k < 4; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.4, fy = gy + (hash(i + k * 9) - 0.5) * 1.4; B.cyl(fx, fy, 0.03, 0.03, 0, 0.3, C.leaf, 4); B.cyl(fx, fy, 0.14, 0.14, 0.3, 0.05, k % 2 ? 0xffffff : 0xffe066, 6); } continue; }
     }
     /* THE PLAZA: a paved forecourt in front of the clubhouse. The counter, the queue, the cart and the barn's door all
@@ -1316,8 +1345,8 @@ export function createRenderer(canvas, map, cfg) {
       B.rect(px, py, pw, pd, 0.05, 0xe9dcbc);
       for (let i = 1; i < 12; i++) B.rect(px - pw / 2 + i * pw / 12, py, 0.08, pd, 0.052, 0xd8c9a6);
       for (let j = 1; j < 4; j++) B.rect(px, py - pd / 2 + j * pd / 4, pw, 0.08, 0.052, 0xd8c9a6);
-      for (const sx of [-1, 1]) { B.cyl(px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.8, 0.9, 0, 0.7, 0x9c8b6a, 10); B.cyl(px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.7, 0.7, 0.7, 0.05, C.soil, 10); flowers(B, px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.5, 70 + sx); }
-      for (const sx of [-1, 1]) { B.cyl(px + sx * 9, py - pd / 2 + 0.6, 0.09, 0.09, 0, 2.6, C.dark, 6); B.cyl(px + sx * 9, py - pd / 2 + 0.6, 0.32, 0.22, 2.6, 0.5, 0xfff2b0, 8); }
+      for (const sx of [-1, 1]) pic(B, [['planter', px + sx * (pw / 2 - 1), py - pd / 2 + 0.9]], () => { B.cyl(px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.8, 0.9, 0, 0.7, 0x9c8b6a, 10); B.cyl(px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.7, 0.7, 0.7, 0.05, C.soil, 10); flowers(B, px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.5, 70 + sx); });
+      for (const sx of [-1, 1]) lamp(B, px + sx * 9, py - pd / 2 + 0.6);
     }
     /* the road along the south edge, its centre line, and the property's fence */
     const rd = map.road;
@@ -1349,7 +1378,7 @@ export function createRenderer(canvas, map, cfg) {
     legs.push([map.waypoints.toTee[0], map.pads.cart_barn, map.snackShack], [map.waypoints.toTee[1], { x: map.puttingGreen.x - 5, y: map.puttingGreen.y - 1 }], [map.shopExit, { x: map.mowerPark.x + 2, y: map.mowerPark.y - 1 }]);
     /* (the paths are painted on the land, below, as curves) */
     /* a pond, for the look of it */
-    if (POND) for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, rx = POND.x + Math.cos(a) * (POND.r + 1.1), ry = POND.y + Math.sin(a) * (POND.r + 1.1); if (i % 3) land.rock(O, rx, ry, i + 30, 0.4 + hash(i) * 0.35, true); else for (let k = 0; k < 5; k++) B.cyl(rx + (hash(i + k) - 0.5) * 1.2, ry + (hash(i + k * 3) - 0.5) * 1.2, 0.05, 0.02, 0, 1.1 + hash(k + i) * 0.6, 0x6f8a3a, 3); }
+    if (POND) for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, rx = POND.x + Math.cos(a) * (POND.r + 1.1), ry = POND.y + Math.sin(a) * (POND.r + 1.1); if (i % 3) nrock(O, rx, ry, i + 30, 0.4 + hash(i) * 0.35, true); else for (let k = 0; k < 5; k++) B.cyl(rx + (hash(i + k) - 0.5) * 1.2, ry + (hash(i + k * 3) - 0.5) * 1.2, 0.05, 0.02, 0, 1.1 + hash(k + i) * 0.6, 0x6f8a3a, 3); }
 
     /* holes: turf for the open ones, overgrowth and rope for the rest */
     for (const h of HOLES) {
@@ -1389,7 +1418,7 @@ export function createRenderer(canvas, map, cfg) {
             const bx = a.x + (c.x - a.x) * f - (c.y - a.y) / sl * sgn * (d.fairwayHalf + 1.6), by = a.y + (c.y - a.y) * f + (c.x - a.x) / sl * sgn * (d.fairwayHalf + 1.6);
             BUNK.push(bx, by, 1.55, h.ord * 7 + i, bx + 1.2, by + 0.6, 1.05, h.ord * 7 + i + 50); }
         }
-        if (ht >= 3) piece('hole_' + h.ord + ':rocks', (B, O) => { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + h.ord; land.rock(O, gr.x + Math.cos(a) * (d.greenR + 3.4), gr.y + Math.sin(a) * (d.greenR + 3.4), h.ord * 9 + i, 0.35 + hash(i + h.ord) * 0.25); } });
+        if (ht >= 3) piece('hole_' + h.ord + ':rocks', (B, O) => { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + h.ord; nrock(O, gr.x + Math.cos(a) * (d.greenR + 3.4), gr.y + Math.sin(a) * (d.greenR + 3.4), h.ord * 9 + i, 0.35 + hash(i + h.ord) * 0.25); } });
       } else {
         for (let i = 1; i < h.line.length; i++) {
           const a = h.line[i - 1], c = h.line[i], l = Math.hypot(c.x - a.x, c.y - a.y), nx = -(c.y - a.y) / l, ny = (c.x - a.x) / l, n = Math.round(l / 5);
@@ -1446,8 +1475,11 @@ export function createRenderer(canvas, map, cfg) {
 
     /* the pro shop: the counter on the clubhouse's south wall */
     const st = T('shop'), cx0 = map.counter.x, cy0 = ch.y - ch.d / 2 - 0.6;
+    if (!dry) WS.want.push({ g: 'shop', m: 'shop-' + Math.min(10, L['shop:lv'] || 1), x: cx0, y: ch.y - ch.d / 2, h: hAt(ch.x, ch.y) });
+    gOpen('shop');
     B.box(cx0, cy0, 4.2 + st * 0.5, 1.1, 0, 1.2, C.wood, C.sand);
     for (let i = 0; i < 6 + st; i++) B.box(cx0 - 2.2 - st * 0.25 + i * 0.8 + 0.4, cy0 - 0.45, 0.8, 1.9, 2.6, 0.2, i % 2 || st === 0 ? club : C.white);
+    gClose();
     /* a wider awning on posts, then a striped canopy over the shop window, then gold round the sign (the levels between: the ladders) */
     const ex = ch.x + ch.w / 2, xe = ex + 0.8, yc = ch.y - ch.d / 2 + 1.7;   // the shop's extension stands against the clubhouse's east wall
     if (st >= 1) piece('shop:T1', (B) => { for (const sx of [-1, 1]) B.cyl(cx0 + sx * 2.7, cy0 - 1.3, 0.07, 0.07, 0, 2.6, 0xfffdf6, 5); B.box(cx0, cy0 - 1.38, 5.6, 0.06, 2.42, 0.2, club, club); });
@@ -1489,7 +1521,7 @@ export function createRenderer(canvas, map, cfg) {
         if (!house(B, p.x + 1, p.y + 5.5, w, 5, 3, C.white, C.accentDark, 1.3, 'building-e', 1.64))
           B.quad(p.x - 0.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 2.3, -(p.y + 3) + 0.02, p.x - 0.8, 2.3, -(p.y + 3) + 0.02, C.dark);
       });
-      for (let i = 0; i < lv; i++) piece('cart_barn:cart:' + i, (B) => { const qx = p.x + 6.2 + w / 2 - 3.5 + (i % 5) * 1.9, qy = p.y + 4.6 + Math.floor(i / 5) * 2.8; B.box(qx, qy, 1.3, 2.1, 0.3, 0.45, C.cart); B.box(qx, qy - 0.1, 1.3, 1.7, 1.75, 0.1, i % 3 === 2 ? 0x2f8a5a : club); for (const a of [-0.55, 0.55]) for (const c of [-0.7, 0.7]) B.cyl(qx + a, qy + c, 0.06, 0.06, 0.75, 1.0, C.dark, 4); });
+      for (let i = 0; i < lv; i++) piece('cart_barn:cart:' + i, (B) => { const qx = p.x + 6.2 + w / 2 - 3.5 + (i % 5) * 1.9, qy = p.y + 4.6 + Math.floor(i / 5) * 2.8; pic(B, [[i % 3 === 2 ? 'cart-1' : 'cart-0', qx, qy]], () => { B.box(qx, qy, 1.3, 2.1, 0.3, 0.45, C.cart); B.box(qx, qy - 0.1, 1.3, 1.7, 1.75, 0.1, i % 3 === 2 ? 0x2f8a5a : club); for (const a of [-0.55, 0.55]) for (const c of [-0.7, 0.7]) B.cyl(qx + a, qy + c, 0.06, 0.06, 0.75, 1.0, C.dark, 4); }); });
     }
 
     /* the putting green: one more practice flag every level */
@@ -1573,11 +1605,11 @@ export function createRenderer(canvas, map, cfg) {
         });
       } else if (id === 'ropes') {
         /* the fan gate; the ropes themselves run down the last hole (below) */
-        piece('ropes:built', (B) => {
-          B.rect(at.x, at.y, 4.2, 7, 0.045, C.path);
+        piece('ropes:built', (B) => B.rect(at.x, at.y, 4.2, 7, 0.045, C.path));
+        piece('ropes:gate', (B) => pic(B, [['fangate', at.x, at.y]], () => {
           for (const sx of [-1, 1]) { B.box(at.x + sx * 2.6, at.y, 0.5, 0.5, 0, 3.6, C.white, C.white); B.cyl(at.x + sx * 2.6, at.y, 0.05, 0.04, 4.5, 1.2, C.white, 4); B.box(at.x + sx * 2.6 + 0.45, at.y, 0.8, 0.05, 5.2, 0.45, club, club); }
           B.box(at.x, at.y, 5.7, 0.5, 3.6, 0.9, club, club); B.box(at.x, at.y - 0.27, 4.4, 0.04, 3.8, 0.5, C.white, C.white);
-        });
+        }));
       } else if (id === 'hospitality') {
         /* a marquee, and a mown field for more cars by the drive */
         const lx = at.x - 27, ly = at.y + 2;
@@ -1632,12 +1664,14 @@ export function createRenderer(canvas, map, cfg) {
       piece('driving_range:built', (B) => {
         B.rect(rg.x, rg.y, rg.w, rg.d, 0.04, C.fairB);
         for (let i = 0; i < 6; i++) B.rect(rg.x - rg.w / 2 + 3 + i * 5.2, rg.y, 2.6, rg.d, 0.045, i % 2 ? C.fairA : C.fairB);
-        for (let i = 1; i <= 3; i++) { const sx = rg.x + rg.w / 2 - 4 - i * 8; B.cyl(sx, rg.y + rg.d / 2 - 1, 0.08, 0.08, 0, 1.6, C.wood, 5); B.box(sx, rg.y + rg.d / 2 - 1, 1.6, 0.12, 1.2, 0.8, [C.bad, C.white, C.water][i - 1]); }
         for (let i = 0; i < 60; i++) B.disc(rg.x - rg.w / 2 + 2 + hash(i + 5) * (rg.w - 8), rg.y - rg.d / 2 + 1 + hash(i + 55) * (rg.d - 2), 0.13, 0.06, C.ball, 5);
+      });
+      piece('driving_range:signs', (B) => {
+        for (let i = 1; i <= 3; i++) { const sx = rg.x + rg.w / 2 - 4 - i * 8, sy = rg.y + rg.d / 2 - 1; pic(B, [['yards-' + (i - 1), sx, sy]], () => { B.cyl(sx, sy, 0.08, 0.08, 0, 1.6, C.wood, 5); B.box(sx, sy, 1.6, 0.12, 1.2, 0.8, [C.bad, C.white, C.water][i - 1]); }); }
         fence(B, rg.x - rg.w / 2, rg.y - rg.d / 2, rg.x - rg.w / 2, rg.y + rg.d / 2);
       });
-      for (let i = 0; i < mats; i++) piece('driving_range:mat:' + i, (B) => { const my = rg.y - rg.d / 2 + 1.2 + i * (rg.d - 2.4) / (slots - 1); B.rect(rg.x + rg.w / 2 - 1.5, my, 1.6, 1.0, 0.05, C.tee); B.cyl(rg.x + rg.w / 2 - 0.3, my, 0.25, 0.3, 0, 0.4, C.accentDark, 6); });
-      if (t >= 2) piece('driving_range:T2', (B) => B.box(rg.x + rg.w / 2 - 1.2, rg.y, 3, rg.d - 1, 2.6, 0.2, C.roof));
+      for (let i = 0; i < mats; i++) piece('driving_range:mat:' + i, (B) => { const my = rg.y - rg.d / 2 + 1.2 + i * (rg.d - 2.4) / (slots - 1); B.rect(rg.x + rg.w / 2 - 1.5, my, 1.6, 1.0, 0.05, C.tee); pic(B, [['basket', rg.x + rg.w / 2 - 0.3, my]], () => B.cyl(rg.x + rg.w / 2 - 0.3, my, 0.25, 0.3, 0, 0.4, C.accentDark, 6)); });
+      if (t >= 2) piece('driving_range:T2', (B) => pic(B, [['bays', rg.x + rg.w / 2 - 1.2, rg.y]], () => B.box(rg.x + rg.w / 2 - 1.2, rg.y, 3, rg.d - 1, 2.6, 0.2, C.roof)));
     } else { B.rect(rg.x, rg.y, rg.w, rg.d, 0.035, C.wild); for (let i = 0; i < 26; i++) B.disc(rg.x - rg.w / 2 + hash(i + 8) * rg.w, rg.y - rg.d / 2 + hash(i + 88) * rg.d, 1.2 + hash(i) * 1.6, 0.04, C.wild2, 7); }
 
     /* the gardens: two or three more flower beds every level, then hedges, a fountain and a windmill */
@@ -1651,7 +1685,7 @@ export function createRenderer(canvas, map, cfg) {
     if (gt >= 2) piece('gardens:T2', (B) => { B.cyl(gd.x, gd.y, 2.0, 2.0, 0, 0.4, C.rock, 14); B.disc(gd.x, gd.y, 1.7, 0.42, C.water, 14); B.cyl(gd.x, gd.y, 0.3, 0.2, 0.4, 1.2, C.rock, 8); B.cyl(gd.x, gd.y, 0.7, 0.5, 1.5, 0.15, C.water2, 10); bench(B, gd.x - 3.4, gd.y + 0.5); bench(B, gd.x + 3.4, gd.y + 0.5); });
     if (gt >= 3) piece('gardens:T3', (B) => { /* a rose arch over the walk from the clubhouse to the first tee (a windmill stood here once: that is another kind of golf) */
       { const ax0 = map.paths.nodes.c1.x + 0.2, ay0 = ch.y + 4.6; for (const sx of [-1.15, 1.15]) { B.cyl(ax0 + sx, ay0, 0.08, 0.08, 0, 2.4, 0xfffdf6, 5); B.cyl(ax0 + sx, ay0, 0.3, 0.2, 0, 1.6, C.hedge, 6); for (let k = 0; k < 3; k++) B.cyl(ax0 + sx, ay0 - 0.2, 0.13, 0.05, 0.5 + k * 0.5, 0.14, k % 2 ? C.blossom : C.blossom2, 5); }
-        B.box(ax0, ay0, 2.6, 0.5, 2.4, 0.3, C.hedge, C.hedge2); for (let k = 0; k < 5; k++) B.cyl(ax0 - 1 + k * 0.5, ay0 - 0.26, 0.13, 0.05, 2.5, 0.14, k % 2 ? C.blossom : C.blossom2, 5); } for (let i = 0; i < 10; i++) { const x = map.entrance.x + (i % 2 ? 2.8 : -2.8), y = map.road.y + 5 + (map.parking.y - map.parking.d / 2 - 2 - map.road.y - 5) * (Math.floor(i / 2) / 4); B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); } });
+        B.box(ax0, ay0, 2.6, 0.5, 2.4, 0.3, C.hedge, C.hedge2); for (let k = 0; k < 5; k++) B.cyl(ax0 - 1 + k * 0.5, ay0 - 0.26, 0.13, 0.05, 2.5, 0.14, k % 2 ? C.blossom : C.blossom2, 5); } for (let i = 0; i < 10; i++) { const x = map.entrance.x + (i % 2 ? 2.8 : -2.8), y = map.road.y + 5 + (map.parking.y - map.parking.d / 2 - 2 - map.road.y - 5) * (Math.floor(i / 2) / 4); pic(B, [['blossom', x, y]], () => { B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); }); } });
 
     /* DECOR THE PLAYER PLACED (config decor): each piece rises in where it was put */
     (S.deco || []).forEach((d, i) => piece('deco:' + d.join(':'), (B, O) => {
@@ -1717,12 +1751,12 @@ export function createRenderer(canvas, map, cfg) {
 
       /* THE PARKING LOT becomes an arrival: a sign on the road, a rail fence, lamps, tree islands, a covered gate, stone pillars */
       const en = map.entrance, gt0 = map.gate;
-      step('parking', 2, (B) => { const x = en.x + 3.6, y = map.road.y + 5; B.box(x, y, 3.3, 0.8, 0, 0.5, 0xb9b2a4, 0xb9b2a4); B.box(x, y, 2.9, 0.3, 0.5, 1.3, club, club); B.box(x, y - 0.16, 2.5, 0.03, 0.68, 0.9, C.cream, C.cream); B.box(x, y - 0.18, 1.7, 0.03, 1.0, 0.16, C.dark, C.dark); B.box(x, y, 3.1, 0.4, 1.8, 0.12, C.white, C.white); });
+      step('parking', 2, (B) => { const x = en.x + 3.6, y = map.road.y + 5; pic(B, [['arr-sign', x, y]], () => { B.box(x, y, 3.3, 0.8, 0, 0.5, 0xb9b2a4, 0xb9b2a4); B.box(x, y, 2.9, 0.3, 0.5, 1.3, club, club); B.box(x, y - 0.16, 2.5, 0.03, 0.68, 0.9, C.cream, C.cream); B.box(x, y - 0.18, 1.7, 0.03, 1.0, 0.16, C.dark, C.dark); B.box(x, y, 3.1, 0.4, 1.8, 0.12, C.white, C.white); }); });
       step('parking', 3, (B) => { const x0 = pk.x - pw / 2 - 0.6, x1 = pk.x + pw / 2 + 0.6, y0 = pk.y - pd / 2 - 0.3, y1 = pk.y + pd / 2 + 0.6; fence(B, x0, y0, x0, y1); fence(B, x0, y1, gt0.x - 2.2, y1); fence(B, gt0.x + 2.2, y1, x1, y1); });
       step('parking', 5, (B) => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) lamp(B, pk.x + sx * (pw / 2 - 0.4), pk.y + sy * (pd / 2 - 0.4)); });
-      step('parking', 6, (B, O) => { for (const sx of [-1, 1]) { const x = pk.x + sx * (pw / 2 + 1.7), y = pk.y; B.box(x, y, 1.5, 3.4, 0, 0.18, C.kerb, C.soil); ptree(O, x, y + 0.5, 60 + sx, 0.8); land.bush(O, x, y - 1.0, 64 + sx, 0.5); } });
-      step('parking', 8, (B) => { B.gable(gt0.x, gt0.y + 0.2, 3.6, 0.8, 2.6, 0.9, C.roof); for (const sx of [-1.6, 1.6]) B.cyl(gt0.x + sx, gt0.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); B.box(gt0.x, gt0.y + 0.2, 3.0, 0.1, 2.25, 0.3, club, club); });
-      step('parking', 9, (B) => { const y = map.road.y + 3.4; for (const sx of [-1, 1]) { const x = en.x + sx * 2.5; stonePier(B, x, y, 0.9, 2.0); B.cyl(x, y, 0.2, 0.26, 2.14, 0.34, C.glow, 6); B.box(x + sx * 1.6, y, 2.3, 0.4, 0, 0.9, 0xb9b2a4, 0xfffdf6); } });
+      step('parking', 6, (B, O) => { for (const sx of [-1, 1]) { const x = pk.x + sx * (pw / 2 + 1.7), y = pk.y; B.box(x, y, 1.5, 3.4, 0, 0.18, C.kerb, C.soil); ptree(O, x, y + 0.5, 60 + sx, 0.8); nbush(O, x, y - 1.0, 64 + sx, 0.5); } });
+      step('parking', 8, (B) => pic(B, [['arr-gate', gt0.x, gt0.y + 0.2]], () => { B.gable(gt0.x, gt0.y + 0.2, 3.6, 0.8, 2.6, 0.9, C.roof); for (const sx of [-1.6, 1.6]) B.cyl(gt0.x + sx, gt0.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); B.box(gt0.x, gt0.y + 0.2, 3.0, 0.1, 2.25, 0.3, club, club); }));
+      step('parking', 9, (B) => { const y = map.road.y + 3.4; for (const sx of [-1, 1]) { const x = en.x + sx * 2.5; pic(B, [[sx < 0 ? 'pier-w' : 'pier-e', x, y]], () => { stonePier(B, x, y, 0.9, 2.0); B.cyl(x, y, 0.2, 0.26, 2.14, 0.34, C.glow, 6); B.box(x + sx * 1.6, y, 2.3, 0.4, 0, 0.9, 0xb9b2a4, 0xfffdf6); }); } });
 
       /* THE MEMBERS' LOUNGE: its own building on the west lawn, then a deck, an awning, a roof lantern, a gold crest */
       const lx = ch.x - 17.6, ly = ch.y - 10;
@@ -1733,26 +1767,28 @@ export function createRenderer(canvas, map, cfg) {
       step('lounge', 5, (B) => { const h = 5.05; B.box(lx, ly, 1.0, 1.0, h - 0.5, 0.75, GLASSC, GLASSC); for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) B.box(lx + sx, ly + sy, 0.1, 0.1, h - 0.5, 0.75, TRIM, TRIM); B.cyl(lx, ly, 0.95, 0.05, h + 0.25, 0.6, ROOF, 4); B.cyl(lx, ly, 0.05, 0.05, h + 0.85, 0.4, C.gold, 4); });
       step('lounge', 6, (B) => { B.box(lx, ly, 4.44, 3.64, 3.18, 0.1, C.gold, C.gold); B.box(lx, ly - 2.33, 0.6, 0.05, 3.75, 0.6, C.gold, C.gold); });
 
-      /* THE CADDIE PROGRAMME: a shack on the plaza that grows, and more caddies waiting by it */
+      /* THE CADDIE PROGRAMME: a shack on the plaza that grows, and more caddies waiting by it. The shack is one picture, by its
+         level (its later levels only add their shapes to it); the caddies are drawn outside it, so they always show. */
       const kx = ch.x + 16.5, ky = ch.y - 13;
-      step('caddies', 2, (B) => { house(B, kx, ky, 2.6, 2.2, 2.0, C.white, 0x2f8a5a, 0.8); caddie(B, kx - 2.0, ky - 1.5); });
-      step('caddies', 3, (B) => { for (const sx of [-1.3, 1.3]) B.cyl(kx + sx, ky - 2.1, 0.06, 0.06, 0, 2.1, 0xfffdf6, 5); B.box(kx, ky - 1.6, 3.0, 1.2, 2.1, 0.1, 0x2f8a5a, 0x2f8a5a); caddie(B, kx - 0.9, ky - 2.6); });
-      step('caddies', 4, (B) => { B.box(kx + 2.3, ky + 0.2, 2.0, 1.9, 0, 1.8, C.white, C.white); B.box(kx + 2.3, ky + 0.1, 2.3, 2.2, 1.8, 0.12, 0x2f8a5a, 0x2f8a5a); B.box(kx + 2.3, ky - 0.77, 1.5, 0.04, 0.1, 1.45, C.dark, C.dark); caddie(B, kx + 0.3, ky - 2.8); });
+      step('caddies', 2, (B) => { pic(B, [['caddies-' + Math.min(6, L['caddies:lv']), kx, ky]], () => { house(B, kx, ky, 2.6, 2.2, 2.0, C.white, 0x2f8a5a, 0.8); }); caddie(B, kx - 2.0, ky - 1.5); });
+      step('caddies', 3, (B) => { pic(B, [], () => { for (const sx of [-1.3, 1.3]) B.cyl(kx + sx, ky - 2.1, 0.06, 0.06, 0, 2.1, 0xfffdf6, 5); B.box(kx, ky - 1.6, 3.0, 1.2, 2.1, 0.1, 0x2f8a5a, 0x2f8a5a); }); caddie(B, kx - 0.9, ky - 2.6); });
+      step('caddies', 4, (B) => { pic(B, [], () => { B.box(kx + 2.3, ky + 0.2, 2.0, 1.9, 0, 1.8, C.white, C.white); B.box(kx + 2.3, ky + 0.1, 2.3, 2.2, 1.8, 0.12, 0x2f8a5a, 0x2f8a5a); B.box(kx + 2.3, ky - 0.77, 1.5, 0.04, 0.1, 1.45, C.dark, C.dark); }); caddie(B, kx + 0.3, ky - 2.8); });
       step('caddies', 5, (B) => { caddie(B, kx + 1.4, ky - 2.5); caddie(B, kx + 2.6, ky - 2.2); });
-      step('caddies', 6, (B) => { caddie(B, kx - 2.2, ky - 2.9, 0x24405a); B.box(kx, ky - 1.72, 1.9, 0.06, 2.6, 0.4, club, club); B.box(kx, ky - 1.76, 1.3, 0.03, 2.72, 0.14, C.white, C.white); });
+      step('caddies', 6, (B) => { caddie(B, kx - 2.2, ky - 2.9, 0x24405a); pic(B, [], () => { B.box(kx, ky - 1.72, 1.9, 0.06, 2.6, 0.4, club, club); B.box(kx, ky - 1.76, 1.3, 0.03, 2.72, 0.14, C.white, C.white); }); });
 
       /* THE CHAMPIONSHIP TEES, beside tee 1: a back tee, a stone surround, a plinth, a stand, a board */
       const h1 = HOLES[0];
       if (h1 && S.open.includes(h1.ord)) {
         const t0 = h1.line[0], a = alongLine(h1.line, 0), rx = a.fy, ry = -a.fx, at1 = (r, f) => ({ x: t0.x + rx * r + a.fx * f, y: t0.y + ry * r + a.fy * f });
         const ax = Math.abs(rx) >= Math.abs(ry) ? [Math.sign(rx) || 1, 0] : [0, Math.sign(ry) || 1], fa = Math.abs(a.fx) >= Math.abs(a.fy) ? [Math.sign(a.fx) || 1, 0] : [0, Math.sign(a.fy) || 1];
+        const tn = (B, m, p, fn) => { if (ax[0] === 1 && fa[1] === 1) pic(B, [[m, p.x, p.y]], fn); else fn(); };   // the pictures are painted for a first hole that plays north; one that does not keeps its shapes
         step('first_tee', 2, (B) => { const p = at1(2.9, -1.4), q = at1(2.9, -0.7); B.box(p.x, p.y, 2.5, 2.5, 0, 0.14, C.wild, C.fairA);
           for (const sg of [-0.8, 0.8]) B.cyl(q.x + rx * sg, q.y + ry * sg, 0.14, 0.14, 0.14, 0.2, C.gold, 6); });
-        step('first_tee', 3, (B) => { const p = at1(2.9, -1.4); B.box(p.x - fa[0] * 1.38, p.y - fa[1] * 1.38, fa[0] ? 0.26 : 2.76, fa[0] ? 2.76 : 0.26, 0, 0.5, 0xb9b2a4, 0xfffdf6); B.box(p.x + ax[0] * 1.38, p.y + ax[1] * 1.38, ax[0] ? 0.26 : 2.76, ax[0] ? 2.76 : 0.26, 0, 0.5, 0xb9b2a4, 0xfffdf6); });
-        step('first_tee', 4, (B) => { const p = at1(5.0, -1.4); B.box(p.x, p.y, 0.9, 0.55, 0, 0.95, 0xb9b2a4, 0xfffdf6); B.box(p.x, p.y - 0.29, 0.62, 0.03, 0.4, 0.4, C.gold, C.gold); });
-        step('first_tee', 5, (B) => { const p = at1(5.6, 3.4); for (let i = 0; i < 3; i++) B.box(p.x + ax[0] * i * 0.85, p.y + ax[1] * i * 0.85, ax[0] ? 0.85 : 4.2, ax[0] ? 4.2 : 0.85, 0, 0.45 + i * 0.45, C.rock, C.white);
-          B.box(p.x + ax[0] * 2.15, p.y + ax[1] * 2.15, ax[0] ? 0.08 : 4.2, ax[0] ? 4.2 : 0.08, 1.75, 0.08, C.white, C.white); for (const sg of [-2, 0, 2]) B.box(p.x + ax[0] * 2.15 + (ax[0] ? 0 : sg), p.y + ax[1] * 2.15 + (ax[0] ? sg : 0), 0.08, 0.08, 1.35, 0.45, C.white, C.white); });
-        step('first_tee', 6, (B) => { const p = at1(5.6, -1.0); signBoard(B, p.x, p.y, 2.4, 1.2, 1.6, C.dark, club); for (let i = 0; i < 3; i++) { B.box(p.x - 0.25, p.y - 0.07, 1.6, 0.03, 1.35 + i * 0.45, 0.32, C.white, C.white); B.box(p.x + 0.9, p.y - 0.07, 0.4, 0.03, 1.35 + i * 0.45, 0.32, i ? C.white : C.bad, C.white); } });
+        step('first_tee', 3, (B) => { const p = at1(2.9, -1.4); tn(B, 'tee-wall', p, () => { B.box(p.x - fa[0] * 1.38, p.y - fa[1] * 1.38, fa[0] ? 0.26 : 2.76, fa[0] ? 2.76 : 0.26, 0, 0.5, 0xb9b2a4, 0xfffdf6); B.box(p.x + ax[0] * 1.38, p.y + ax[1] * 1.38, ax[0] ? 0.26 : 2.76, ax[0] ? 2.76 : 0.26, 0, 0.5, 0xb9b2a4, 0xfffdf6); }); });
+        step('first_tee', 4, (B) => { const p = at1(5.0, -1.4); tn(B, 'tee-plinth', p, () => { B.box(p.x, p.y, 0.9, 0.55, 0, 0.95, 0xb9b2a4, 0xfffdf6); B.box(p.x, p.y - 0.29, 0.62, 0.03, 0.4, 0.4, C.gold, C.gold); }); });
+        step('first_tee', 5, (B) => { const p = at1(5.6, 3.4); tn(B, 'tee-stand', p, () => { for (let i = 0; i < 3; i++) B.box(p.x + ax[0] * i * 0.85, p.y + ax[1] * i * 0.85, ax[0] ? 0.85 : 4.2, ax[0] ? 4.2 : 0.85, 0, 0.45 + i * 0.45, C.rock, C.white);
+          B.box(p.x + ax[0] * 2.15, p.y + ax[1] * 2.15, ax[0] ? 0.08 : 4.2, ax[0] ? 4.2 : 0.08, 1.75, 0.08, C.white, C.white); for (const sg of [-2, 0, 2]) B.box(p.x + ax[0] * 2.15 + (ax[0] ? 0 : sg), p.y + ax[1] * 2.15 + (ax[0] ? sg : 0), 0.08, 0.08, 1.35, 0.45, C.white, C.white); }); });
+        step('first_tee', 6, (B) => { const p = at1(5.6, -1.0); tn(B, 'tee-board', p, () => { signBoard(B, p.x, p.y, 2.4, 1.2, 1.6, C.dark, club); for (let i = 0; i < 3; i++) { B.box(p.x - 0.25, p.y - 0.07, 1.6, 0.03, 1.35 + i * 0.45, 0.32, C.white, C.white); B.box(p.x + 0.9, p.y - 0.07, 0.4, 0.03, 1.35 + i * 0.45, 0.32, i ? C.white : C.bad, C.white); } }); });
       }
     }
 
@@ -1776,11 +1812,12 @@ export function createRenderer(canvas, map, cfg) {
       if (!clear(cx, cy, d.fairwayHalf + 9) || cx > -36 && cx < 46 && cy > -52 && cy < 26 || (POND && Math.hypot(cx - POND.x, cy - POND.y) < 12) || (SEA && land.shoreD(cx, cy) < 16)) continue;
       const n = 3 + Math.floor(hash(c + 77) * 4);
       for (let k = 0; k < n; k++) { const tx = cx + (hash(c * 9 + k) - 0.5) * 9, ty = cy + (hash(c * 9 + k + 40) - 0.5) * 7; if (clear(tx, ty, d.fairwayHalf + 5) && !nearLate(tx, ty)) ntree(tx, ty, c * 11 + k + 1000, 0.85 + hash(k + c) * 0.4); }
-      for (let k = 0; k < 3; k++) { const tx = cx + (hash(c * 4 + k + 5) - 0.5) * 12, ty = cy + (hash(c * 4 + k + 9) - 0.5) * 9; if (clear(tx, ty, d.fairwayHalf + 4)) { land.bush(O, tx, ty, c + k, 0.7 + hash(c + k) * 0.5); AO.push(tx, ty, 1.5, 0.22); } }
+      for (let k = 0; k < 3; k++) { const tx = cx + (hash(c * 4 + k + 5) - 0.5) * 12, ty = cy + (hash(c * 4 + k + 9) - 0.5) * 9; if (clear(tx, ty, d.fairwayHalf + 4)) { nbush(O, tx, ty, c + k, 0.7 + hash(c + k) * 0.5); AO.push(tx, ty, 1.5, 0.22); } }
     }
 
     /* everything built stands on the land: each point rises with the ground under it (the buildings sit on flat ground) */
     for (let i = 0; i < B.p.length; i += 3) B.p[i + 1] += hAt(B.p[i], -B.p[i + 2]);
+    const lifted = B.p.length;
     /* THE WALKS ARE DRESSED (the look, 2026-12-05): a fingerpost where walks meet, a bench and a bin on a long walk, a
        run of post and rail fence, lanterns on the walks round the clubhouse. Only the walks in use get them: one that
        leads to a closed hole stays bare, and its props rise with the hole. Everything stands beside the path as drawn
@@ -1832,7 +1869,7 @@ export function createRenderer(canvas, map, cfg) {
         let side = 0;
         for (const sg of (i % 2 ? [1, -1] : [-1, 1])) { const q = beside(c, n >> 1, sg * 1.9); if (!free(q.x, q.y, 1.3) || !free(q.x - 0.8, q.y, 1.0) || !free(q.x + 0.8, q.y, 1.0) || !room(q.x, q.y, 3)) continue;
           side = sg; taken.push(q.x, q.y); AO.push(q.x, q.y + 0.1, 1.3, 0.25);
-          piece('walk:bench:' + kk, (B) => { parkBench(B, q.x, q.y); if (i % 2 === 0 && free(q.x + 1.45, q.y, 0.9)) { B.cyl(q.x + 1.45, q.y, 0.24, 0.28, 0, 0.72, 0x2f5c3c, 8); B.cyl(q.x + 1.45, q.y, 0.3, 0.3, 0.72, 0.05, C.dark, 8); } });
+          piece('walk:bench:' + kk, (B) => { parkBench(B, q.x, q.y); if (i % 2 === 0 && free(q.x + 1.45, q.y, 0.9)) pic(B, [['bin', q.x + 1.45, q.y]], () => { B.cyl(q.x + 1.45, q.y, 0.24, 0.28, 0, 0.72, 0x2f5c3c, 8); B.cyl(q.x + 1.45, q.y, 0.3, 0.3, 0.72, 0.05, C.dark, 8); }); });
           break; }
         /* a run of post and rail on a long walk, on the other side */
         if (n >= 18) { const sg = side ? -side : 1, k0 = Math.round(n * 0.14), k1 = Math.round(n * 0.4), pts = [];
@@ -1844,11 +1881,14 @@ export function createRenderer(canvas, map, cfg) {
       }
     }
     if (dry) return;
+    for (let i = lifted; i < B.p.length; i += 3) B.p[i + 1] += hAt(B.p[i], -B.p[i + 2]);   // and what dresses the walks stands on the land too
     /* the painted buildings' shapes come out of the world into meshes of their own */
-    if (GR.length) { const own = new Map(), np = [], nc = []; GR.sort((q, r) => q.a - r.a); let at = 0;
+    if (GR.length) { const own = new Map(), np = [], nc = []; GR.sort((q, r) => q.a - r.a || r.b - q.b); let at = 0;
       for (const r of GR) { if (r.a < at) continue; for (let i = at; i < r.a; i++) { np.push(B.p[i]); nc.push(B.c[i]); } let o = own.get(r.g); if (!o) own.set(r.g, o = { p: [], c: [] }); for (let i = r.a; i < r.b; i++) { o.p.push(B.p[i]); o.c.push(B.c[i]); } at = r.b; }
       for (let i = at; i < B.p.length; i++) { np.push(B.p[i]); nc.push(B.c[i]); } B.p = np; B.c = nc;
       for (const [g, o] of own) if (o.p.length) { const m = tiled(THREE, o.p, null, o.c, worldMat); scene.add(m); WS.groups.set(g, { meshes: [m] }); } }
+    if (ART) for (const key in B.pics.art) { const l = B.pics.art[key], geo = mergeGeometries(l, false), pa = geo.attributes.position.array; for (let i = 0; i < pa.length; i += 3) pa[i + 1] += hAt(pa[i], -pa[i + 2]); for (const g of l) g.dispose();
+      const m = new THREE.Mesh(geo, ART.mats[key]); m.frustumCulled = false; scene.add(m); if (!WS.groups.has('props')) WS.groups.set('props', { meshes: [] }); WS.groups.get('props').meshes.push(m); }   // the kit's own hedges and cars, under their pictures
     world = tiled(THREE, B.p, null, B.c, worldMat); scene.add(world);   // in tiles: what the camera cannot see is skipped
     /* the new pieces: each its own group, pivoting at the middle of its foot, ready to rise */
     for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (a.sc) { scene.remove(a.sc); a.sc.geometry.dispose(); } }
@@ -1863,7 +1903,7 @@ export function createRenderer(canvas, map, cfg) {
       const box = new THREE.Box3();
       for (const m of meshes) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
       const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, by = box.min.y, g = new THREE.Group();
-      for (const m of meshes) { m.geometry.translate(-cx, -by, -cz); m.frustumCulled = false; g.add(m); }
+      for (const m of meshes) { if (f.pic) { m.geometry.dispose(); continue; } m.geometry.translate(-cx, -by, -cz); m.frustumCulled = false; g.add(m); }   // a painted piece already stands there: only its size is wanted, for the scaffold
       g.position.set(cx, by, cz); g.scale.setScalar(f.out ? 1 : 0.001); scene.add(g);
       /* THE SCAFFOLD a new piece is built inside (the owner, 2026-12-09): four posts and two rounds of rails, its size */
       let sc = null;
