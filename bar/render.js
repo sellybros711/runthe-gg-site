@@ -21,8 +21,8 @@ import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
 import { ingTarget, traySize, weatherOf } from './sim.js?v=55';
-import { buildFront, frontKey } from './front.js?v=1';
-import { buildStreet, seasonOf, setStreetHour } from './street.js?v=19';
+import { buildFront, frontKey, frontGrade } from './front.js?v=2';
+import { buildStreet, seasonOf, setStreetHour } from './street.js?v=20';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -687,7 +687,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
   let street = null, streetKey = '';
   /* THE FRONT OF THE BUILDING (front.js): built the first time the street view asks for it, shown only then */
-  let facade = null;
+  let facade = null, frontOpt = null;
   function draw(S, ctx, time, ui) {
     frameDt = Math.min(0.1, time - lastT || 0.016); lastT = time; clock = time; frameNo++;
     gTick = S.tick + S.no * 1e6; gAlpha = ui && ui.alpha != null ? Math.max(0, Math.min(1, ui.alpha)) : 1;
@@ -719,7 +719,13 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
     const mv = ui && ui.movie;
     { const want = !!(mv && mv.front) && !!map;
-      if (want) { const fk = frontKey(map, S.layout, street && street.season === 'winter'); if (!facade || facade.key !== fk) { if (facade) { world.remove(facade.group); facade.dispose(); } facade = buildFront(map, S.layout, { snow: street && street.season === 'winter' }); world.add(facade.group); lit = true; } }
+      if (want) {
+        /* the front is this pub's: how far it has come, its door and lamps, and the kind of place it is */
+        const lvl = (id) => Math.max(1, (S.layout && S.layout.lv && S.layout.lv[id]) | 0), snowy = !!(street && street.season === 'winter');
+        const fo = { snow: snowy, grade: frontGrade(cfg, S.layout, S.built, S.chapter), door: lvl('door'), lamps: lvl('lamps'), vibe: S.vibe || 'dive' };
+        const fk = frontKey(map, S.layout, snowy, fo); frontOpt = fo;
+        if (!facade || facade.key !== fk) { if (facade) { world.remove(facade.group); facade.dispose(); } facade = buildFront(map, S.layout, fo); world.add(facade.group); lit = true; }
+      }
       if (facade) { facade.group.visible = want; if (want) facade.update(time, mv.lit === false ? 0.15 : 1); } }
     if (mv) for (const c of mv.cast) putFigure(c.key, c.x, c.y, c.yaw, c.mode, time, 0, c.look, { shirt: c.shirt, pants: c.pants, hairColor: c.hair, hair: c.hairStyle, skin: c.skin, bald: c.bald, body: c.body, face: c.face, size: c.size, lift: c.lift, talk: c.talk, apron: c.apron, carry: c.carry, ...(c.wear || {}) });
     if (!mv) {
@@ -933,11 +939,13 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   return {
     draw, resize, project, unproject, where, dust, leveled,
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
+    /* for the checks: how many things each part of the picture asks the card to draw */
+    census: () => { const out = {}; const walk = (o, tag) => { if (!o.visible) return; const t = o === (room && room.group) ? 'room' : o === decor ? 'decor' : o === (street && street.group) ? 'street' : o === (facade && facade.group) ? 'front' : tag; if (o.isMesh || o.isPoints || o.isLine || o.isSprite) out[t] = (out[t] || 0) + (Array.isArray(o.material) ? o.material.length : 1); for (const c of o.children) walk(c, t); }; walk(scene, 'other'); return out; },
     pov: () => povBlend,
     season: () => (street ? street.season : null),
     weather: () => weather,
     /* is the building's front up (the street view), and how far golden hour is on (0 while you play) */
-    frontOn: () => !!(facade && facade.group.visible), dusk: () => dusk,
+    frontOn: () => !!(facade && facade.group.visible), dusk: () => dusk, frontOpt: () => frontOpt,
     /* the share of the screen the pour panel leaves free, [x0, y0, x1, y1] from 0 to 1 */
     povFrame: (f) => pov.frame(f),
     /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */

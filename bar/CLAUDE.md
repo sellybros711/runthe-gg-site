@@ -385,8 +385,17 @@ fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, s
   fill (`setStreetHour` in `street.js`), and a sky painted in one shader in big pixels. No picture files.
 - The front follows the pub: its name, its width (`map.w`), a patio's way out, snow in winter. `frontKey` says when
   to build it again. The two room signs move for the street view and go back (`room.nameG`, `room.openG`).
-- Upstairs windows are one painted sheet and one mesh, every glow is one set of points. The street view stays under
-  150 draw calls at every pub size (146 at 16 m wide).
+- THE FRONT IS YOUR PUB (the owner, 2026-12-22: "the bar exterior also matches your bar and I want it to resemble a
+  much dive-ier bar to start and it should change to reflect your bar as you upgrade"). `frontGrade` is 0 to 1 from the
+  pub's levels and its chapter, and `STEPS` in `front.js` says where each thing arrives. A new pub is a dive: bare
+  timber, a ply board with the name stencilled on, boarded top lights, a taped pane, one bare bulb, dark rooms, a bin
+  and crates, a tag on the side wall. The Door and sign level paints the shopfront (level 3, as inside) and the Lamps
+  level hangs the lights. The vibe picks the paint (`PAINTS`) and the neon in the window (`paintNeon`). A new thing on
+  the front gets a step. Never show a smart front on a pub that has not earned it.
+- The front costs about 14 draw calls (stone, iron and leaves share a batch, upstairs windows are one sheet, glows are
+  one set of points), and the sky one. Measured on a wide screen: 120 for a new pub, 139 mid, 145 at level 10. The
+  widest pub with everything at level 10 is 174, but that room is already 157 in plain play, over the 150 budget
+  before the front is added. That is the room's to fix, not the front's.
 - The Look panel goes inside, because you pick clothes by looking at yourself.
 
 ## Outside, every surface has its own grain
