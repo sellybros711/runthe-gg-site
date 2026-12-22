@@ -416,6 +416,13 @@ export function createLand(THREE, map, opts) {
     const gx = Math.max(0, Math.min(GX - 1.001, (x - X0) / GS)), gy = Math.max(0, Math.min(GY - 1.001, (y - Y0) / GS)), i = Math.floor(gx), j = Math.floor(gy), tx = gx - i, ty = gy - j, k = j * GX + i, n = groundGeo.attributes.normal.array, q = tx >= ty ? k + 1 : k + GX, a = 1 - Math.max(tx, ty), c = Math.min(tx, ty), m = 1 - a - c;
     for (let d = 0; d < 3; d++) out.push(n[k * 3 + d] * a + n[q * 3 + d] * m + n[(k + GX + 1) * 3 + d] * c);
   }
+  /* is the ground under a shape all one height (a shelf, the clubhouse grounds)? Then there is no crease to cut it along. The points one
+     step further out must agree too, so the light on it, smoothed between them, is even */
+  function level(pts) {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of pts) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    const i0 = Math.floor((x0 - X0) / GS) - 1, i1 = Math.ceil((x1 - X0) / GS) + 1, j0 = Math.floor((y0 - Y0) / GS) - 1, j1 = Math.ceil((y1 - Y0) / GS) + 1; if (i0 < 0 || j0 < 0 || i1 >= GX || j1 >= GY) return false;
+    const h = mh[j0 * GX + i0]; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (Math.abs(mh[j * GX + i] - h) > 0.004) return false; return true;
+  }
   class Turf {
     constructor() { this.p = []; this.c = []; this.n = []; this.k = []; this.l = []; this.kind = 0; }
     /* what the triangles that follow are made of (KIND, by name). The classic picture takes no notice. */
@@ -432,7 +439,7 @@ export function createLand(THREE, map, opts) {
     /* a convex shape, cut along the ground's creases (the pixel picture's) */
     lay(pts, lift, cols) {
       let set = [pts.map((q, i) => ({ x: q.x, y: q.y, r: cols[i].r, g: cols[i].g, b: cols[i].b }))];
-      for (const f of CREASE) { const next = []; for (const q of set) cutAt(q, f, next); set = next; }
+      if (!level(pts)) for (const f of CREASE) { const next = []; for (const q of set) cutAt(q, f, next); set = next; }
       for (const q of set) for (let i = 1; i < q.length - 1; i++) { const u = q[0], v = q[i], w = q[i + 1], area = (v.x - u.x) * (w.y - u.y) - (v.y - u.y) * (w.x - u.x); if (Math.abs(area) < 1e-5) continue;
         for (const o of area > 0 ? [u, v, w] : [u, w, v]) { this.v(o.x, o.y, lift, o); normalAt(o.x, o.y, this.n); this.k.push(this.kind); this.l.push(LAYER(lift)); } }
     }
@@ -461,6 +468,12 @@ export function createLand(THREE, map, opts) {
     /* filled from the middle in rings, so it follows the ground: dirs are unit directions (x, y pairs), r the reach
        along each (a number, or an array per direction) */
     rings(cx, cy, dirs, r, lift, cIn, cOut, closed) {
+      /* one colour, and round enough: laid as one shape and cut along the creases, not as a wheel of wedges each cut on its own (a third of
+         the triangles). A hollow in its edge shallower than a pixel or two fills in. */
+      if (PX && cIn === cOut) { const n = dirs.length / 2, at = i => { i = (i + n) % n; const q = Array.isArray(r) ? r[i] : r; return { x: cx + dirs[i * 2] * q, y: cy + dirs[i * 2 + 1] * q }; }, pts = []; let ok = true;
+        for (let i = 0; i < n; i++) pts.push(at(i));
+        if (closed) { const a2 = pts.reduce((t, p, i) => { const q = pts[(i + 1) % n]; return t + p.x * q.y - q.x * p.y; }, 0) > 0 ? 1 : -1; for (let i = 0; i < n && ok; i++) { const a = pts[(i + n - 2) % n], b = pts[i], c = pts[(i + 2) % n], l = Math.hypot(c.x - a.x, c.y - a.y) || 1; if (((c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x)) / l * a2 > 0.09) ok = false; } }
+        if (ok) { this.lay(pts, lift, pts.map(() => cIn)); return; } }
       const m = dirs.length / 2, R = PX && cIn === cOut ? [0, 1] : [0, 0.6, 1], c0 = new THREE.Color(), c1 = new THREE.Color();
       for (let q = 0; q < R.length - 1; q++) {
         c0.copy(cIn).lerp(cOut, R[q]); c1.copy(cIn).lerp(cOut, R[q + 1]);

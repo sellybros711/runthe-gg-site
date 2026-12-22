@@ -37,14 +37,17 @@ const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable
 async function open(ctxOpts, { signedAs = null, throttle = false, url = base, device = null } = {}) {
   const context = await browser.newContext(ctxOpts);
   const page = await context.newPage();
-  const errors = [], sizes = { bytes: 0, art: 0, files: [], pending: [] };
+  const errors = [], sizes = { bytes: 0, art: 0, paint: 0, files: [], pending: [] };
   page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource/.test(m.text())) errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e.message)));
   /* the model packs load behind the game: they are counted apart from what it takes to start playing */
+  /* so are the painted pictures of the world and its people (course/art/world, course/art/people). The game plays without
+     them, on the shapes made in code, and asks for them only once its first tick has lifted the loading screen: the home
+     screen starts them (render.js preload) so they are up by the time Play is pressed. They have a budget of their own. */
   /* Reading a response's body is itself a round trip to the browser, so a size lands a moment after
      the page already has the file. Every read is kept in `pending`, and settle() waits for them
      before a size is trusted. Without that the packs were once counted as 0 bytes on a busy runner. */
-  page.on('response', r => { sizes.pending.push((async () => { try { const b = await r.body(), u = r.url().replace(/^https?:\/\/[^/]+/, ''); if (/\/course\/models\//.test(u)) sizes.art += b.length; else { sizes.bytes += b.length; sizes.files.push([u, b.length]); } } catch (e) {} })()); });
+  page.on('response', r => { sizes.pending.push((async () => { try { const b = await r.body(), u = r.url().replace(/^https?:\/\/[^/]+/, ''); if (/\/course\/models\//.test(u)) sizes.art += b.length; else if (/\/course\/art\/(world|people)\//.test(u)) sizes.paint += b.length; else { sizes.bytes += b.length; sizes.files.push([u, b.length]); } } catch (e) {} })()); });
   sizes.settle = async () => { let n = -1; while (n !== sizes.pending.length) { n = sizes.pending.length; await Promise.all(sizes.pending); } };
   /* the sign in scripts and the CDN are not this game's to test; a stand-in says who is signed in */
   await page.route(/cdn\.jsdelivr\.net|supabase\.co|\/arcade\/auth(-ui)?\.js/, r => r.abort());
@@ -95,6 +98,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const art = await page.evaluate(() => window.__course.art);
   await sizes.settle();
   ok(art === true, name + ': the model packs did not load');
+  if (phone) { notes.push('the painted pictures: ' + (sizes.paint / 1024).toFixed(0) + ' KB, asked for after the game is playable'); ok(sizes.paint < 3e6, name + ': the painted pictures are ' + sizes.paint + ' bytes, over 3 MB'); }
   if (phone) { notes.push('the model packs: ' + (sizes.art / 1024).toFixed(0) + ' KB, loaded after the game is playable'); ok(sizes.art > 0 && sizes.art < 2.2e6, name + ': the model packs are ' + sizes.art + ' bytes'); }
   /* straight into day 1: no guide, no card, the goal line says what to do */
   const first = await page.evaluate(() => ({ menu: document.getElementById('menu').classList.contains('on'), how: document.getElementById('how').hidden,
@@ -556,6 +560,32 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const later = await l.page.evaluate(async () => { const S = window.__course.state(), b = [...document.querySelectorAll('#crewActs .btn')], n = S.pools.clerk.c.length, said = b.map(x => x.textContent); const off = b[0].disabled; b[b.length - 1].click(); await new Promise(r => setTimeout(r, 400)); return { said, off, kept: S.pools.clerk && S.pools.clerk.c.length === n, open: document.getElementById('crew').classList.contains('on') }; });
     ok(later.off && /^Not yet\. \$\d+ short/.test(later.said[0]) && /^Decide later/.test(later.said[later.said.length - 1]) && later.kept && !later.open, 'the hiring agent: a hire you cannot pay should say how short you are, and Decide later should keep the list: ' + JSON.stringify(later));
     await l.context.close();
+  }
+  /* ---- THE DRAW BUDGET ON A GROWN COURSE (2026-12-22). A new course was always under it. One with every place built, every
+     level bought and all eighteen holes open was at 177,000 triangles, and the Map at 205,000, and nothing here looked. ---- */
+  {
+    const gc = sim.newCourse(CONFIG, MAP, 83); gc.cash = 100000; gc.shiftsFiled = 300; gc.tier = 'tour'; gc.stars = 4.7;
+    for (const h of gc.holes) { h.open = true; gc.unlocks['hole_' + h.ord] = 'done'; }
+    for (const id in CONFIG.economy.pads) if (CONFIG.economy.pads[id].kind !== 'hole') gc.unlocks[id] = 'done';
+    for (const id in CONFIG.economy.upgrades) gc.levels[id] = CONFIG.economy.upgrades[id].max || CONFIG.economy.upgradeMax;
+    for (const r in CONFIG.economy.staff) gc.staff[r] = 1;
+    const g = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }, { device: { course: gc, queue: [], uid: null, lost: false } });
+    await g.page.evaluate(async () => { await window.__course.art; window.__course.auto(true); window.__course.scale(20); });
+    await g.page.waitForFunction(() => window.__course.state().phase === 'open' && window.__course.state().groups.filter(q => q.st === 'play').length > 1, null, { timeout: 60000 }).catch(() => {});
+    await g.page.evaluate(() => window.__course.scale(1)); await g.page.waitForTimeout(3000);
+    const spots = [['the clubhouse', 2, -2, 9.5], ['the barn', 20, -8, 9.5], ['the first tee', 8, 16, 9.5], ['the 18th green', 28, -34, 9.5], ['the range', -28, -28, 9.5], ['the pump house', 40, 28, 9.5], ['driving past the clubhouse', 2, -2, 13], ['driving by the pump house', 40, 28, 13]], top = { calls: 0, triangles: 0 };
+    for (const [name, x, y, zoom] of spots) {
+      await g.page.evaluate(([x, y, zoom]) => window.__course.look(x, y, zoom), [x, y, zoom]); await g.page.waitForTimeout(900);
+      const i = await g.page.evaluate(() => window.__course.info());
+      ok(i.calls < 150 && i.triangles < 100000, 'a grown course at ' + name + ' is over the draw budget: ' + i.calls + ' calls, ' + i.triangles + ' triangles');
+      top.calls = Math.max(top.calls, i.calls); top.triangles = Math.max(top.triangles, i.triangles);
+    }
+    await g.page.evaluate(() => { window.__course.look(); for (const v of document.querySelectorAll('.veil.on')) v.classList.remove('on'); document.getElementById('mapBtn').click(); }); await g.page.waitForTimeout(2500);
+    const m = await g.page.evaluate(() => ({ on: document.body.classList.contains('map'), i: window.__course.info() }));
+    ok(m.on && m.i.calls < 150 && m.i.triangles < 100000, 'the Map of a grown course is over the draw budget: ' + JSON.stringify([m.on, m.i.calls, m.i.triangles]));
+    ok(g.errors.length === 0, 'a grown course: console errors: ' + g.errors.slice(0, 4).join(' | '));
+    notes.push('a grown course: at most ' + top.calls + ' draw calls and ' + top.triangles + ' triangles close up, ' + m.i.calls + ' and ' + m.i.triangles + ' on the Map');
+    await g.context.close();
   }
   /* ---- THE STAFF SECTION (the owner, 2026-12-11): one screen for every job. Post an ad, train and assign from
      wherever you stand. No place card sells a staff choice. ---- */

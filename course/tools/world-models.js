@@ -86,6 +86,10 @@ function block(B, o){ var hw = o.w / 2, hd = o.d / 2, wh = o.wh, R = o.roof || {
     /* a gable end is wall, with its barge board, up to the roof */
     if (R.k === 'ns' && inW && (dy > hd - 0.2 || dy < -hd + 0.2) && z < tz - 0.12){ c = dy > 0 && o.G ? o.G(dx, t - wh) : null; return c || (o.plain ? wall[0] : boards(t, wall)); }
     if (R.k === 'ew' && inW && (dx > hw - 0.2 || dx < -hw + 0.2) && z < tz - 0.12){ c = dx > 0 && o.G ? o.G(dy, t - wh) : null; return c || (o.plain ? wall[0] : boards(t, wall)); }
+    /* the gable end stands out as far as the eaves, so its face is what is seen: boards, and whatever G puts on it
+       (a door, a clock, a round window), inside a white edge. (It was one blank white triangle that hid them: a balcony
+       stood on it with no door behind it, 2026-12-22.) */
+    if (R.k === 'ns' && dy > hd + ov - 0.16 && z > wh + 0.2 && z < tz - 0.34 && ax < hw + ov - 0.3){ c = o.G ? o.G(dx, t - wh) : null; return c || (o.brick ? brick(dx, t) : o.plain ? wall[0] : boards(t, wall)); }
     /* the barge board: the roof's white edge over a gable end */
     if ((R.k === 'ns' && ay > hd + ov - 0.16 || R.k === 'ew' && ax > hw + ov - 0.16) && z < tz - 0.06) return WHITE;
     if (R.k === 'flat') return z > wh + th - 0.08 ? roofC[1] : WHITE;
@@ -119,6 +123,8 @@ function flag(B, x, y, z0, h){ B.solid(x - 0.15, y - 0.15, z0, x + 1.75, y + 0.1
     if (Math.hypot(dx, dy) < 0.06 && t < h) return '#f4f4f4'; if (Math.hypot(dx, dy, t - h) < 0.12) return GOLD[0];
     if (dx > 0.06 && dx < 1.6 && t > h - 1.05 && t < h - 0.1 && Math.abs(dy - 0.07 * Math.sin(dx * 3.4)) < 0.05) return Math.abs(t - (h - 0.58)) < 0.11 ? WHITE : (dx > 1.1 ? TINT.club2 : TINT.club);
     return null; }, SV); }
+/* the pole alone: the game flies a live flag from it (render.js flags) */
+function pole(B, x, y, z0, h){ B.solid(x - 0.15, y - 0.15, z0, x + 0.15, y + 0.15, z0 + h + 0.2, function(px, py, pz){ var r = Math.hypot(px - x, py - y), t = pz - z0; return r < 0.06 && t < h ? '#f4f4f4' : Math.hypot(r, t - h) < 0.12 ? GOLD[0] : null; }, SV); }
 /* a square tower on a roof: lit windows, a clock to the south, a pyramid roof */
 function tower(B, x, y, zb, h, o){ o = o || {}; var hw = (o.w || 2) / 2; var trc = o.roofC || [TINT.roof, TINT.roof2], twc = o.wall || [TINT.wall, TINT.wall2], rh = o.rh || 1.7;
   B.solid(x - hw - 0.3, y - hw - 0.3, zb, x + hw + 0.3, y + hw + 0.3, zb + h + rh + 0.2, function(px, py, pz){ var dx = px - x, dy = py - y, ax = Math.abs(dx), ay = Math.abs(dy), t = pz - zb;
@@ -134,7 +140,7 @@ function bed(B, x, y, w, d, seed){ B.solid(x - w / 2, y - d / 2, 0, x + w / 2, y
 function slab(B, x, y, w, d, z0, z1, fn){ B.solid(x - w / 2, y - d / 2, z0, x + w / 2, y + d / 2, z1, function(px, py, pz){ return fn(px - x, py - y, pz); }, SV); }
 
 /* THE CLUBHOUSE, level by level (config economy.looks.clubhouse): twelve by eight, its counter wall to the south. Level 2 a stone
-   terrace, 3 dormers, 4 the west porch, 5 a balcony, 6 a bay window, 7 the clock tower and the flag, 8 a second storey,
+   terrace, 3 dormers, 4 the west porch, 5 a balcony, 6 a bay window, 7 the clock tower and the flag's pole, 8 a second storey,
    9 the forecourt (paving: the land's), 10 gold trim and flower beds. Its foot is the middle of its floor (map.clubhouse). */
 function clubhouse(B, lv){ var W = 12, D = 8, H = 4.6 + (lv >= 8 ? 2.4 : 0), hw = W / 2, hd = D / 2, RISE = 3.0, OV = 0.75, gold = lv >= 10;
   var winsS = [-4.6, -2.5, -0.4], upS = [-4.6, -2.5, -0.4, 1.7, 3.8], uy = H - 2.4 + 0.75;
@@ -157,10 +163,10 @@ function clubhouse(B, lv){ var W = 12, D = 8, H = 4.6 + (lv >= 8 ? 2.4 : 0), hw 
   if (lv >= 3){ var dz = function(dx){ return H + (hw + OV - dx) * RISE / (hw + OV) - 0.75; }; dormer(B, 4.9, 1.9, dz(3.9), 'E'); dormer(B, 4.9, -1.7, dz(3.9), 'E'); }
   if (lv >= 4) porch(B, -hw - 1.5, 0, 3.0, D - 1.0, 3.1, [[-1.2, -2.9], [-1.2, 0], [-1.2, 2.9], [1.2, 2.9]], { deck:0.42 });
   if (lv >= 5){ /* the balcony on the gable end: a deck on brackets, a white rail */
-    slab(B, 0, hd + 0.62, 3.9, 1.25, H - 0.3, H + 1.3, function(dx, dy, z){ var t = z - H; if (t < 0.3) return Math.abs(Math.abs(dx) - 1.6) < 0.09 && dy < 0.2 && t < 0.3 - (dy + 0.62) * 0.4 ? WHITE : null;
+    slab(B, 0, hd + OV + 0.62, 3.9, 1.25, H - 0.3, H + 1.3, function(dx, dy, z){ var t = z - H; if (t < 0.3) return Math.abs(Math.abs(dx) - 1.6) < 0.09 && dy < 0.2 && t < 0.3 - (dy + 0.62) * 0.4 ? WHITE : null;
       if (t < 0.46) return (dy * 6 | 0) % 2 ? WOOD[0] : WOOD[1]; if (dy < 0.46 && Math.abs(dx) < 1.82) return null; if (t > 1.14) return WHITE; return ((dx + dy + 30) * 4.2 | 0) % 2 ? WHITE : null; }); }
   if (lv >= 6){ block(B, { x:hw + 0.45, y:-2.3, w:0.9, d:3.0, wh:3.2, base:0.5, roof:{ k:'flat', ov:0.18 }, E:function(u, t){ return win(u, t, 2.3, 1.2, 2.8) || (Math.abs(Math.abs(u) - 0.4) < 0.04 && t > 1.2 && t < 2.8 ? FRAME : null); }, S:function(u, t){ return win(u, t, 0.5, 1.2, 2.8); } }); }
-  if (lv >= 7){ tower(B, -0.6, -0.2, H + 1.3, 3.0, { clock:true, gold:gold }); flag(B, -0.6, -0.2, H + 5.9, 2.5); }
+  if (lv >= 7){ tower(B, -0.6, -0.2, H + 1.3, 3.0, { clock:true, gold:gold }); pole(B, -0.6, -0.2, H + 5.9, 2.5); }
   if (gold){ bed(B, 5.2, hd + 2.6, 2.0, 1.5, 31); bed(B, -5.2, hd + 2.6, 2.0, 1.5, 29); }
 }
 for (var lv = 1; lv <= 10; lv++) (function(lv){ model('clubhouse-' + lv, 9.6, 17, function(B){ clubhouse(B, lv); }, { tint:true, sheet:'clubhouse' + (lv <= 5 ? 'a' : 'b') }); })(lv);
@@ -184,11 +190,11 @@ for (var lv = 1; lv <= 10; lv++) (function(lv){ model('shed-' + lv, 6.6, 9, func
 /* THE STARTER'S HUT (config economy.looks.starter) from level 4, when the desk becomes a hut: 5 a serving hatch, 6 a veranda,
    7 a gable clock, 8 a bigger house and a chimney, 9 a cupola, 10 a gold roof and flowers */
 function starter(B, lv){ var hw = lv >= 8 ? 2.7 : 1.8, hd = hw / 2, H = 2.5, gold = lv >= 10, roofC = gold ? GOLD : [TINT.roof, TINT.roof2], wx = hw * 0.12 + 0.35, dxr = -hw * 0.22;
-  block(B, { x:0, y:0, w:hw, d:hw, wh:H, base:0.4, wall:['#f8f5ee', '#ece7da'], roofC:roofC, roof:{ k:'ns', rise:0.9 + hw * 0.12, ov:0.5 },
+  block(B, { x:0, y:0, w:hw, d:hw, wh:H, base:0.4, roofC:roofC, roof:{ k:'ns', rise:0.9 + hw * 0.12, ov:0.5 },
     S:function(u, t){ var c = door(u - dxr, t - 0.4, Math.min(0.8, hw * 0.3), 1.75); if (c && t > 0.4) return c; c = win(u - wx, t, 0.62, 1.2, 2.05); if (c) return c;
       if (lv >= 5 && Math.abs(Math.abs(u - wx) - 0.52) < 0.11 && t > 1.1 && t < 2.15) return (t * 7 | 0) % 2 ? '#2f8a5a' : '#27754c'; return null; },
     E:function(u, t){ return win(u, t, 0.7, 1.2, 2.05); },
-    G:function(u, t){ if (lv < 7) return null; var r = Math.hypot(u, t - 0.55); return r < 0.4 ? (r < 0.31 ? ((Math.abs(u) < 0.04 && t > 0.55 && t < 0.8) || (Math.abs(t - 0.55) < 0.04 && u > 0 && u < 0.2) ? '#1f4a2c' : '#fbf6e6') : DARK) : null; } });
+    G:function(u, t){ if (lv < 7) return null; var r = Math.hypot(u, t - 0.5); return r < 0.36 ? (r < 0.27 ? ((Math.abs(u) < 0.035 && t > 0.47 && t < 0.7) || (Math.abs(t - 0.5) < 0.03 && u > 0 && u < 0.15) ? '#1f4a2c' : '#fbf6e6') : GOLD[1]) : null; } });
   if (lv >= 5) slab(B, wx, hd + 0.2, 0.9, 0.4, 0.95, 1.1, function(dx, dy, z){ return (dx * 6 + 20 | 0) % 2 ? WOOD[0] : WOOD[1]; });
   if (lv >= 6) porch(B, 0, hd + 0.62, hw + 0.5, 1.25, 2.15, [[-(hw / 2 + 0.1), 0.45], [hw / 2 + 0.1, 0.45]], { roofC:roofC });
   if (lv >= 8) chimney(B, hw * 0.3, -0.4, H + 0.2, H + 1.9);
@@ -197,9 +203,9 @@ function starter(B, lv){ var hw = lv >= 8 ? 2.7 : 1.8, hd = hw / 2, H = 2.5, gol
 }
 for (var lv = 4; lv <= 10; lv++) (function(lv){ model('starter-' + lv, 3.6, 7, function(B){ starter(B, lv); }, { tint:true, sheet:'huts' }); })(lv);
 
-/* THE CART BARN: wider with each tier, white under the club's roof, one wide door with a cart inside it */
+/* THE CART BARN: wider with each tier, the club's walls under the club's roof, one wide door with a cart inside it */
 function cartbarn(B, t){ var W = 7 + t, D = 5, H = 3.5, hw = W / 2;
-  block(B, { x:0, y:0, w:W, d:D, wh:H, base:0.4, wall:['#f8f5ee', '#ece7da'], roof:{ k:'ns', rise:1.3 + W * 0.12, ov:0.55 },
+  block(B, { x:0, y:0, w:W, d:D, wh:H, base:0.4, roof:{ k:'ns', rise:1.3 + W * 0.12, ov:0.55 },
     S:function(u, tt){ var au = Math.abs(u); if (au < 1.8 && tt < 2.3){ if (au < 0.75 && tt > 0.25 && tt < 1.5) return tt > 1.35 ? TINT.club : tt < 0.5 ? '#1e1e22' : tt < 0.95 ? '#f4f1e6' : (au < 0.6 ? '#3a4048' : '#f4f1e6'); return '#22262c'; } if (au < 1.92 && tt < 2.42) return FRAME;
       return au > 2.4 ? win(au - (hw - 0.9), tt, 0.8, 1.4, 2.5) : null; },
     E:function(u, tt){ return win(u - 1.2, tt, 0.9, 1.4, 2.5) || win(u + 1.2, tt, 0.9, 1.4, 2.5); },
@@ -284,9 +290,11 @@ function lounge(B, lv){ var W = 4.2, D = 3.4, H = 3.3, hd = D / 2;
 for (var lv = 2; lv <= 6; lv++) (function(lv){ model('lounge-' + lv, 4.6, 7, function(B){ lounge(B, lv); }, { tint:true, sheet:'late' }); })(lv);
 
 /* words on a sign, in a small face three cells wide and five high. u is across from the sign's middle, t up from the
-   foot of the letters, s the size of a cell. True where a letter is. */
+   foot of the letters, s the size of a cell (left out: CELL). True where a letter is. */
 var FACE = { A:'25755', B:'65656', C:'34443', D:'65556', E:'74647', F:'74644', G:'34553', H:'55755', I:'72227', L:'44447', M:'57755', N:'65555', O:'75557', P:'75744', R:'65655', S:'34716', T:'72222', W:'55775', '0':'75557', '1':'26227', '5':'74716', ' ':'00000' };
-function words(u, t, str, s){ var n = str.length * 4 - 1, c = Math.floor(u / s + n / 2), r = 4 - Math.floor(t / s); if (c < 0 || c >= n || r < 0 || r > 4 || c % 4 === 3) return false; return ((FACE[str[c >> 2]] || FACE[' ']).charCodeAt(r) - 48) >> (2 - c % 4) & 1 ? true : false; }
+/* (on a face turned an eighth, 0.1216 across and 0.109 up are two of the picture's pixels: at that size every stroke is whole) */
+var CELL = [0.1216, 0.109];
+function words(u, t, str, s){ var n = str.length * 4 - 1, c = Math.floor(u / (s || CELL[0]) + n / 2), r = 4 - Math.floor(t / (s || CELL[1])); if (c < 0 || c >= n || r < 0 || r > 4 || c % 4 === 3) return false; return ((FACE[str[c >> 2]] || FACE[' ']).charCodeAt(r) - 48) >> (2 - c % 4) & 1 ? true : false; }
 function stones(u, t){ var row = Math.floor(t * 3.4); return (t * 3.4) % 1 < 0.16 || (u * 2.2 + (row & 1) * 0.5 + 40) % 1 < 0.1 ? '#9d9684' : hash(row, Math.floor(u * 2.2 + (row & 1) * 0.5 + 40), 5) < 0.4 ? STONE2 : STONE; }
 var GLASS = '#bfe3ee', IRON = ['#2a2f33', '#3a4148'], GOODS = ['#2f6fd0', '#f4f1ea', '#e5483b', '#f1d04a', '#2f8a5a', '#f4f1ea'], CLOTH = '#fbf6e6';
 
@@ -304,8 +312,8 @@ function shop(B, lv){ var st = Math.floor((lv - 1) / 3), w = 4.2 + st * 0.5, hw 
     return z < 0.14 ? '#7d5531' : WOOD[1]; });
   awning(B, 0, 0.02, aw, 1.98, 2.98, 0.42, 'S', st ? [TINT.club, CLOTH] : [TINT.club, TINT.club2]);
   if (st) slab(B, 0, 1.9, 5.8, 0.2, 0, 2.56, function(dx, dy, z){ var r = Math.hypot(Math.abs(dx) - 2.7, dy); return r < (z < 0.3 ? 0.1 : 0.065) ? (z < 0.3 ? '#ece7da' : FRAME) : null; });
-  if (lv >= 2) slab(B, 0, 0.1, 3.4, 0.2, 3.2, 4.12, function(dx, dy, z){ var ax = Math.abs(dx), t = z - 3.2; if (dy > 0.02 && (ax > 1.56 || t < 0.1 || t > 0.8)) return gold ? GOLD[ax > 1.6 || t < 0.05 || t > 0.86 ? 1 : 0] : TINT.club;
-    if (ax > 1.62) return gold ? GOLD[1] : TINT.club; if (dy > 0.02) return gold && (ax > 1.5 || t < 0.16 || t > 0.74) ? TINT.club : words(dx, t - 0.24, 'PRO SHOP', 0.088) ? '#1f4a2c' : CLOTH; return WHITE; });
+  if (lv >= 2) slab(B, 0, 0.1, 4.4, 0.2, 3.2, 4.12, function(dx, dy, z){ var ax = Math.abs(dx), t = z - 3.2; if (dy > 0.02 && (ax > 2.06 || t < 0.1 || t > 0.8)) return gold ? GOLD[ax > 2.1 || t < 0.05 || t > 0.86 ? 1 : 0] : TINT.club;
+    if (ax > 2.12) return gold ? GOLD[1] : TINT.club; if (dy > 0.02) return gold && (ax > 2.0 || t < 0.16 || t > 0.74) ? TINT.club : words(dx, t - 0.18, 'PRO SHOP') ? '#1f4a2c' : CLOTH; return WHITE; });
   if (lv >= 5){ var base = lv >= 8 ? 0.62 : 0.4;
     block(B, { x:3.8, y:-1.7, w:1.6, d:3.4, wh:2.9, base:base, roof:{ k:'hip', rise:0.6, ov:0.24 },
       S:function(u, t){ if (t > 0.4){ var c = door(u, t - 0.4, 0.8, 1.72, lv >= 6); if (c) return c; } if (gold && Math.abs(t - 2.6) < 0.07) return GOLD[0]; return t < base ? stones(u, t) : null; },
@@ -368,18 +376,18 @@ prop('arr-gate', 2.4, 5, function(B){ slab(B, 0, 0, 3.8, 1.1, 0, 3.7, function(d
 /* THE CADDIE SHACK (config economy.looks.caddies), from the level it is built: 3 a porch, 4 the bag room, 6 the caddie master's board. (The caddies themselves are the game's.) */
 var MINT = ['#2f8a5a', '#27754c'];
 function caddies(B, lv){
-  block(B, { x:0, y:0, w:2.6, d:2.2, wh:2.5, base:0.4, wall:PAPER, roofC:MINT, roof:{ k:'ns', rise:1.15, ov:0.5 },
+  block(B, { x:0, y:0, w:2.6, d:2.2, wh:2.5, base:0.4, roof:{ k:'ns', rise:1.15, ov:0.5 },
     S:function(u, t){ var c = t > 0.4 ? door(u + 0.5, t - 0.4, 0.82, 1.7) : null; return c || win(u - 0.62, t, 0.62, 1.2, 2.05); }, E:function(u, t){ return win(u, t, 0.8, 1.2, 2.05); } });
-  if (lv >= 3) porch(B, 0, 1.6, 3.0, 1.2, 2.06, [[-1.3, 0.46], [1.3, 0.46]], { roofC:MINT, deck:0.12 });
-  if (lv >= 4) block(B, { x:2.3, y:-0.2, w:2.0, d:1.9, wh:1.8, base:0.3, wall:PAPER, roofC:MINT, roof:{ k:'flat', ov:0.16 },
+  if (lv >= 3) porch(B, 0, 1.6, 3.0, 1.2, 2.06, [[-1.3, 0.46], [1.3, 0.46]], { deck:0.12 });
+  if (lv >= 4) block(B, { x:2.3, y:-0.2, w:2.0, d:1.9, wh:1.8, base:0.3, roof:{ k:'flat', ov:0.16 },
     S:function(u, t){ if (Math.abs(u) > 0.82 || t > 1.56) return null; if (Math.abs(u) > 0.74 || t > 1.48) return FRAME; var b = Math.floor((u + 0.74) / 0.37), du = Math.abs(u + 0.74 - (b + 0.5) * 0.37); if (t < 0.14) return WOOD[1]; if (du < 0.14 && t < 0.92) return Math.abs(t - 0.5) < 0.04 ? '#f4f1ea' : ['#2f6fd0', '#e5483b', '#f1d04a', '#8a5fd0'][b]; if (du < 0.1 && t < 1.2 && (u * 22 + 40 | 0) % 2) return '#c9ced1'; return '#22262c'; },
     E:function(u, t){ return win(u, t, 0.7, 0.9, 1.5); } });
-  if (lv >= 6) slab(B, 0, 1.76, 3.0, 0.16, 2.46, 3.26, function(dx, dy, z){ if (Math.abs(dx) > 1.42 || z > 3.18 || z < 2.54) return TINT.club; return dy > 0.03 && words(dx, z - 2.61, 'CADDIES', 0.1) ? '#1f4a2c' : CLOTH; }); }
+  if (lv >= 6) slab(B, 0, 1.76, 3.8, 0.16, 2.46, 3.26, function(dx, dy, z){ if (Math.abs(dx) > 1.82 || z > 3.18 || z < 2.54) return TINT.club; return dy > 0.03 && words(dx, z - 2.59, 'CADDIES') ? '#1f4a2c' : CLOTH; }); }
 for (var lv = 2; lv <= 6; lv++) (function(lv){ prop('caddies-' + lv, 4.0, 5, function(B){ caddies(B, lv); }, true); })(lv);
 /* THE FAN GATE at the head of the ropes */
 prop('fangate', 3.8, 7, function(B){ slab(B, 0, 0, 7.2, 0.8, 0, 5.8, function(dx, dy, z){ var ax = Math.abs(dx), ay = Math.abs(dy), sx = dx > 0 ? 1 : -1, q = dx - sx * 2.6;
   if (z < 3.6){ var a = Math.max(Math.abs(q), ay); return z < 0.5 ? (a < 0.34 ? stones(q + dy, z) : null) : a < 0.25 ? (a > 0.2 && Math.min(Math.abs(q), ay) < 0.12 ? '#e4dfd2' : FRAME) : null; }
-  if (z < 4.5){ if (ax > 2.85 || ay > 0.25) return null; if (dy > 0.15 && ax < 2.2 && z > 3.76 && z < 4.34) return words(dx, z - 3.85, 'WELCOME', 0.094) ? '#1f4a2c' : CLOTH; return z > 4.42 || z < 3.68 ? WHITE : TINT.club; }
+  if (z < 4.5){ if (ax > 2.85 || ay > 0.25) return null; if (dy > 0.15 && ax < 2.2 && z > 3.76 && z < 4.34) return words(dx, z - 3.78, 'WELCOME') ? '#1f4a2c' : CLOTH; return z > 4.42 || z < 3.68 ? WHITE : TINT.club; }
   if (z < 4.62) return ax < 2.95 && ay < 0.33 ? WHITE : null; if (Math.hypot(q, dy) < 0.055) return '#f4f4f4'; if (q > 0.05 && q < 0.85 && z > 5.2 && z < 5.65 && Math.abs(dy - 0.05 * Math.sin(q * 6)) < 0.05) return q > 0.5 ? TINT.club2 : TINT.club; return null; }); }, true);
 /* THE CHAMPIONSHIP TEES, for a first hole that plays north: the stone surround, the plinth, the stand (its rows climb east) and the board */
 prop('tee-wall', 2.6, 2, function(B){ var f = function(n){ return function(dx, dy, z){ var a = Math.abs(n ? dx : dy); return z < 0.42 ? (a < 0.12 ? stones(n ? dy : dx, z) : null) : a < 0.17 ? WHITE : null; }; }; slab(B, 0, 1.38, 2.76, 0.36, 0, 0.54, f(0)); slab(B, 1.38, 0, 0.36, 2.76, 0, 0.54, f(1)); });
@@ -402,8 +410,9 @@ prop('tee-board', 1.7, 4, function(B){ slab(B, 0, 0, 2.6, 0.4, 0, 3.1, function(
     if (z > roof - 0.1) return c; if (ax > hw - 0.07 && (v > v1 - 0.09 || v < v0 + 0.09 || Math.abs(v + 0.1) < 0.05)) return c; if (ax > hw - 0.07 || v > v1 - 0.1 || v < v0 + 0.1) return t > 0.55 && v > v1 - 0.1 ? '#a9d3e4' : '#5b7f92'; return '#2b343b'; });
     if (kind === 2) slab(B, 0, -1.52 * f, 0.7, 0.2, 0.45, 1.15, function(dx, dy, z){ var r = Math.hypot(dx, z - 0.8); return r < 0.33 ? (r < 0.14 ? '#c9ced1' : '#22262c') : null; }); }); });
 /* a cart parked in the barn's yard, its nose to the south: 0 under the club's colour, 1 under green */
-[[TINT.club, TINT.club2], MINT].forEach(function(o, k){ prop('cart-' + k, 1.6, 3, function(B){ slab(B, 0, 0, 1.6, 2.5, 0, 2.0, function(dx, dy, z){ var ax = Math.abs(dx), ay = Math.abs(dy), wh = Math.hypot(ay - 0.72, z - 0.24);
-  if (ax > 0.48 && ax < 0.7 && wh < 0.25) return wh < 0.1 ? '#e8e8e8' : '#22262c'; if (z > 1.74) return ax < 0.68 && ay < 0.92 && z < 1.88 ? (z > 1.84 ? o[0] : o[1]) : null; if (z > 0.8 && Math.abs(ax - 0.56) < 0.045 && Math.abs(ay - 0.72) < 0.045) return IRON[0];
+[[TINT.club, TINT.club2], MINT].forEach(function(o, k){ prop('cart-' + k, 1.6, 4, function(B){ slab(B, 0, 0, 1.6, 2.5, 0, 2.7, function(dx, dy, z){ var ax = Math.abs(dx), ay = Math.abs(dy), wh = Math.hypot(ay - 0.72, z - 0.24);
+  if (ax > 0.48 && ax < 0.7 && wh < 0.25) return wh < 0.1 ? '#e8e8e8' : '#22262c'; if (z > 2.46) return ax < 0.7 && Math.abs(dy + 0.3) < 0.74 && z < 2.6 ? (z > 2.56 ? o[0] : o[1]) : null; if (z > 0.62 && Math.abs(ax - 0.56) < 0.045 && (Math.abs(dy + 0.95) < 0.045 || Math.abs(dy - 0.34) < 0.045)) return IRON[0];   // the roof's height and place: the live cart's (render.js ROOF)
+ 
   if (ax > 0.64 || ay > 1.06 || z < 0.2) return null; if (z < 0.36) return ax > 0.44 && ay > 0.42 && wh < 0.32 ? null : IRON[1]; if (dy > 0.56) return z < 0.86 - (dy - 0.56) * 0.35 ? (dy > 0.98 && ax > 0.34 && z > 0.5 && z < 0.64 ? LIT[1] : Math.abs(z - 0.48) < 0.04 ? o[0] : '#f7f5ee') : null;
   if (dy > 0.12) return null; if (dy > -0.42) return z < 0.76 ? (z > 0.62 ? '#e9e2d0' : '#f7f5ee') : null; if (dy > -0.56) return z < 1.22 && z > 0.6 ? '#e9e2d0' : z < 0.6 ? '#f7f5ee' : null; return z < 0.66 ? '#f7f5ee' : ax > 0.08 && ax < 0.42 && z < 1.16 && dy > -0.9 ? (z > 1.06 ? IRON[0] : dx > 0 ? '#2f6fd0' : '#e5483b') : null; }); }, true); });
 /* a half barrel of flowers, and the pink blossom down the drive */

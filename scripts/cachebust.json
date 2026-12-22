@@ -2905,8 +2905,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "123",
-      "sha": "ed174d6dc3ba9577"
+      "v": "124",
+      "sha": "a20aa0feac7b1197"
     }
   },
   "disclaimer.html": {
@@ -4019,8 +4019,8 @@
       "sha": "57fe6bbd2ae4857b"
     },
     "render.js": {
-      "v": "79",
-      "sha": "863a6519cfb2245b"
+      "v": "80",
+      "sha": "5e3a86d10bd9366b"
     },
     "story.js": {
       "v": "7",
@@ -4225,8 +4225,8 @@
   },
   "course/render.js": {
     "land.js": {
-      "v": "9",
-      "sha": "016ec02b5ca2281b"
+      "v": "10",
+      "sha": "953e0801266bf4d9"
     }
   },
   "mythiball/proto3d/park.js": {

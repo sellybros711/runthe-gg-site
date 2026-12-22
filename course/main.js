@@ -15,9 +15,9 @@ import { makeBot } from './bot.js?v=47';
 import { createStore } from './store.js?v=49';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=2';
-import { createRenderer } from './render.js?v=79';
+import { createRenderer } from './render.js?v=80';
 import { paperOf, beatsOf } from './story.js?v=7';
-import './land.js?v=9';   // fetched beside render.js, which uses it, not after it
+import './land.js?v=10';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=2';   // and the second property beside map.js, which carries it
 
 const $ = id => document.getElementById(id);
@@ -877,6 +877,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!S) return;
   if (sizeDue) { sizeDue = false; size(); }   // a new resolution clears the canvas: it is set just before a draw, never after one (that showed an empty field for a frame)
+  DRAW.edit = designing || shaping || decor;   // the renderer lights the course evenly for these and marks the hole (render.js markHole)
   if (paused) { if ((overview || designing || shaping || decor || peeking) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : shaping ? shaping.focus : decor ? decor.focus : peeking ? lookAt : null; DRAW.pin = pin; R.draw(S, ctx, 1, now / 1000, null, DRAW); spots(); } return; }
   DRAW.focus = lookAt; agentStep(dt); DRAW.agent = agent;
   if (!ended) {

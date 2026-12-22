@@ -24,7 +24,7 @@
  *
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createLand, tiled } from './land.js?v=9';
+import { createLand, tiled } from './land.js?v=10';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
    1.6 MB between them. Fetched at boot they shared the line with the game's own files and pushed
@@ -140,12 +140,17 @@ export function createRenderer(canvas, map, cfg) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setClearColor(C.rough);
   const scene = new THREE.Scene();
+  /* SHADOWS WITHOUT THE SHAPE (2026-12-22). A painted building's coded shape, and the plain blocks that stand in for the painted
+     trees and props, are wanted by the sun and not by the eye. Drawn unseen in the picture they were half a grown course's
+     triangles. They live under `shade`, on a layer of their own (3), first in the scene. The gate right after it opens that
+     layer to the camera once the picture's list has gone past them, and the shadow pass, which runs next, finds them there. */
+  const shade = new THREE.Group(), shadeGate = new THREE.LOD(); shadeGate.update = c => { if (!shadeGate.closed) c.layers.enable(3); }; scene.add(shade, shadeGate);
   /* A real camera with depth: 43 degrees above the ground, looking north, a narrow lens. Walls and faces show, not only roofs. */
   /* THE CAMERA (the owner, 2026-12-09: "definitely 45 degree angle", "true orthogonal works"): a true orthographic
      view from the south east, turned YAW off north. Nothing shrinks with distance and every line stays parallel.
      UPX/UPY is "up the screen" on the ground in the sim's x,y, and RTX/RTY is "right". Anything that lies flat and
      must read (a label, a pad's picture) is turned by spin() to face this view; the page turns the stick by TURN. */
-  const YAW = Math.PI / 4, ELEV = 0.66, CAM_D = 600;
+  const YAW = Math.PI / 4, ELEV = 0.66, CAM_D = 600, PAD_TAG = 3.7;   // PAD_TAG: a pad is a diamond on the screen, and its tag sits past the near corner
   const SY = Math.sin(YAW), CY = Math.cos(YAW), UPX = -SY, UPY = CY, RTX = CY, RTY = SY;
   /* turn a flat offset (dx along the old screen right, dz along the old screen down, both in world x,z) to the view */
   const spinX = (dx, dz) => dx * CY + dz * SY, spinZ = (dx, dz) => -dx * SY + dz * CY;
@@ -156,6 +161,7 @@ export function createRenderer(canvas, map, cfg) {
      its height, colour and strength and the sky's fill light come from the hour, and everything casts a
      real shadow that swings and stretches through the day. After hours the light goes to dusk and then night. */
   const sun = new THREE.DirectionalLight(0xfff1d6, 1.9), amb = new THREE.HemisphereLight(0xdff3ff, 0x6f8f55, 1.25);
+  sun.shadow.intensity = 0.76;   // a shadow on the grass was nearly black, and where a pale path crossed it the far piece looked like a dark square of its own
   sun.castShadow = true; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05;
   scene.add(sun, sun.target, amb);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -181,7 +187,7 @@ export function createRenderer(canvas, map, cfg) {
         gl_FragColor = vec4(tx.rgb, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-        vec3 c = gl_FragColor.rgb; float l = max(dot(c, vec3(.3, .59, .11)), .001), q = floor((l + bayer(u * res) / 64.) * 13. + .5) / 13.; if (!land) c *= q / l;
+        vec3 c = gl_FragColor.rgb; float l = max(dot(c, vec3(.3, .59, .11)), .001), q = floor((l + bayer(u * res) / 170.) * 13. + .5) / 13.; if (!land) c *= q / l;
         float g2 = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g2), c, land ? .96 : .84) * .93 + .055;
         if (e > 0.00017 && !land) c *= vec3(.42, .44, .52);
         gl_FragColor = vec4(c, 1.); gl_FragDepth = z; }` });
@@ -189,14 +195,17 @@ export function createRenderer(canvas, map, cfg) {
   if (!PIXEL) cam.layers.enableAll();
   let pxCalls = 0, pxTris = 0;   // the frame's draw calls and triangles, all three passes added up (each pass is counted the way one pass always was)   // two passes a frame: the draw calls and triangles the page reports are both passes together
   /* keys by hour: [hour, sun colour, sun strength, sky colour, ground bounce, fill strength] */
+  /* Every hour is light enough to read a price and to tell a green from a path (2026-12-22: the day used to open in near darkness and
+     close in pink). The mood is in the colour, the length of the shadows and a little less light, never in the dark. */
   const SKY = [
-    [5.5, 0xff9a5a, 0.6, 0x8fa4d8, 0x4a5a48, 0.75], [7, 0xffc078, 2.2, 0xbfd6f2, 0x5f8a4c, 0.95], [9.5, 0xfff0d2, 3.3, 0xc4dcf8, 0x5f8f48, 0.8],
-    [13, 0xfffaf0, 3.7, 0xc8e0fa, 0x62924a, 0.72], [16.5, 0xffe6b8, 3.3, 0xc4d8f4, 0x5f8f48, 0.8], [18.3, 0xffab5e, 2.4, 0xc4c0e6, 0x5f7f50, 0.9],
-    [19.3, 0xff8a58, 1.6, 0xa9a6e0, 0x56705c, 1.0], [20.2, 0xa9b8ff, 1.5, 0x8fa0ec, 0x4f6a70, 1.25], [22, 0xa9b8ff, 1.5, 0x8fa0ec, 0x4f6a70, 1.25]];
+    [5.5, 0xffd6a8, 3.7, 0xb8c8ea, 0x6a8a5c, 1.0], [6.5, 0xffdcb0, 3.8, 0xbccdee, 0x66895a, 0.95], [7.5, 0xffe6c2, 3.9, 0xc4d8f4, 0x628a50, 0.86], [9.5, 0xfff0d2, 3.7, 0xc4dcf8, 0x5f8f48, 0.8],
+    [13, 0xfffaf0, 3.7, 0xc8e0fa, 0x62924a, 0.72], [16.5, 0xffeccc, 3.8, 0xc6daf4, 0x5f8f48, 0.8], [18, 0xffdfb4, 3.9, 0xc4d2ee, 0x618750, 0.9],
+    [19, 0xffd2a4, 3.6, 0xbccaec, 0x607e58, 1.0], [20.2, 0xccd8ff, 2.0, 0xaec0f0, 0x587c66, 1.2], [22, 0xccd8ff, 2.0, 0xaec0f0, 0x587c66, 1.2]];
   const cA = new THREE.Color(), cB = new THREE.Color(), SUNV = new THREE.Vector3();
-  let hourAt = null;   // the share card's picture is taken at this hour (capture), whatever the game's clock says
+  let even = false, hourAt = null;   // the share card's picture is taken at this hour (capture), whatever the game's clock says
   function hourOf(S) {
     if (hourAt !== null) return hourAt;
+    if (even) return 12.5;   // the Map and the modes that edit the course are lit like the middle of the day, whatever the hour
     const sh = cfg.shift, r = sh.tick, dawn = (S.dawnS || sh.dawnS) * r, open = sh.openS * r;
     if (S.phase === 'after') return Math.min(20.4, sh.clockClose + (S.tick - S.afterT) / (60 * r));      // dusk falls over the first minute and a half after hours, to a bright moonlit evening you can still work in
     return S.tick < dawn ? sh.clockOpen - 1 + S.tick / dawn : sh.clockOpen + Math.min(1, (S.tick - dawn) / open) * (sh.clockClose - sh.clockOpen);
@@ -208,12 +217,12 @@ export function createRenderer(canvas, map, cfg) {
     sun.color.copy(cA.set(a[1])).lerp(cB.set(b[1]), t); sun.intensity = a[2] + (b[2] - a[2]) * t;
     amb.color.copy(cA.set(a[3])).lerp(cB.set(b[3]), t); amb.groundColor.copy(cA.set(a[4])).lerp(cB.set(b[4]), t); amb.intensity = a[5] + (b[5] - a[5]) * t;
     /* the arc: east at six, south and high at one, west at eight; after that the moon, high in the south east */
-    const night = h > 20, f = night ? 0.3 : Math.min(1, Math.max(0, (h - 5.5) / 14.5)), az = Math.PI * f, el = night ? 0.9 : 0.16 + Math.sin(Math.PI * f) * 0.74;
+    const night = h > 20, f = night ? 0.3 : Math.min(1, Math.max(0, (h - 5.5) / 14.5)), az = Math.PI * f, el = night ? 0.9 : 0.42 + Math.sin(Math.PI * f) * 0.48;   // never lower than this: a sun on the horizon left the grass black and laid one shadow over everything
     SUNV.set(Math.cos(az) * Math.cos(el), Math.sin(el), 0.35 + Math.sin(az) * Math.cos(el) * 0.8).normalize();
-    sun.position.copy(target).addScaledVector(SUNV, 160); sun.target.position.copy(target); sun.target.updateMatrixWorld();
+    const reach = Math.max(26, zoom * 2.4), sc = sun.shadow.camera, far = Math.max(160, reach * 1.5);
+    sun.position.copy(target).addScaledVector(SUNV, far); sun.target.position.copy(target); sun.target.updateMatrixWorld();
     /* the shadow map covers what the camera sees, and no more */
-    const reach = Math.max(26, zoom * 2.4), sc = sun.shadow.camera;
-    if (sc.right !== reach) { sc.left = -reach; sc.right = reach; sc.top = reach; sc.bottom = -reach; sc.near = 10; sc.far = 400; sc.updateProjectionMatrix(); }
+    if (sc.right !== reach) { sc.left = -reach; sc.right = reach; sc.top = reach; sc.bottom = -reach; sc.near = 10; sc.far = far * 2 + 80; sc.updateProjectionMatrix(); }
     return h;
   }
   let shadowSize = 0, flagged = -1;
@@ -235,7 +244,7 @@ export function createRenderer(canvas, map, cfg) {
      shader and its big texture are not built in the way of the first frame */
   const flatGround = new THREE.Mesh(flatPlane(land.bounds), new THREE.MeshLambertMaterial({ color: 0x5c9f48 })); flatGround.userData.flat = true; scene.add(flatGround);
   const natMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  let natural = null, greenMesh = null, waterMesh = null, turf = null, pendingDetail = null, landReady = false;
+  let fine = null, natural = null, greenMesh = null, waterMesh = null, turf = null, pendingDetail = null, landReady = false;
   const seen = new Set(), anims = [], standing = new Set(), padBorn = {}; let builtOnce = false, padsSeen = false;
   /* BITS (the feel pass, 2026-12-22). Everything small that moves and is not a person: dust, sparkles, confetti, clippings,
      smoke, sprinkler drops, birds, butterflies, ducks. All of it is ONE instanced draw call, drawn sharp after the pixel
@@ -382,7 +391,11 @@ export function createRenderer(canvas, map, cfg) {
   let ctxOf = null;
   /* THE PINS FLY THEIR FLAGS, three frames of cloth on the breeze (still, for a player who asked for less motion) */
   const PINS = [];
-  function pins(time) { for (let i = 0; i < PINS.length; i += 3) { const x = PINS[i], y = PINS[i + 1], c = PINS[i + 2]; if (!inView(x, y, 3)) continue; const o = 0.32; lay(CELL.flag + (CALM ? 0 : Math.floor(time * 5 + x) % 3), x + RTX * o, y + RTY * o, hAt(x, y) + 2.68, 1, 1, 1, (c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255, false); } }
+  /* the clubhouse's flag, from level 7, in the club's colour: its pole is in the picture, its cloth flies here */
+  function clubFlag(time) { const lv = L0 && L0['clubhouse:lv'] || 1, ch = map.clubhouse; if (lv < 7 || !wsDone('clubhouse' + (lv <= 5 ? 'a' : 'b')) || wsOver.value || !inView(ch.x, ch.y + 9, 8)) return;
+    const h = hAt(ch.x, ch.y) + 4.6 + (lv >= 8 ? 2.4 : 0) + 5.9 + 2.5, o = 0.66; lay(CELL.flag + (CALM ? 0 : Math.floor(time * 5) % 3), ch.x - 0.6 + RTX * o, ch.y + 0.2 + RTY * o, h - 0.55, 2, 1, 1, (club >> 16 & 255) / 255, (club >> 8 & 255) / 255, (club & 255) / 255, false); }
+  function pins(time) { clubFlag(time); for (let i = 0; i < PINS.length; i += 3) { const x = PINS[i], y = PINS[i + 1], c = PINS[i + 2]; if (wsOver.value) { lay(CELL.flag, x, y, hAt(x, y), 0.9 / bitSc.value, 1, 30, (c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255, true); continue; }
+    if (!inView(x, y, 3)) continue; const o = 0.32; lay(CELL.flag + (CALM ? 0 : Math.floor(time * 5 + x) % 3), x + RTX * o, y + RTY * o, hAt(x, y) + 2.68, 1, 1, 1, (c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255, false); } }
   /* once a frame: move the pool, set the living things down, and hand the one draw call its count */
   function bitsDraw(S, ctx, time, dt, snap, px, py, mx, my, moving) {
     nBit = 0; ctxOf = ctx;
@@ -419,7 +432,7 @@ export function createRenderer(canvas, map, cfg) {
     const seaMat = new THREE.MeshPhongMaterial({ color: 0x2a7fc0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.55, depthWrite: false });
     seaMat.onBeforeCompile = waterMat.onBeforeCompile;
     /* only where the sea is: from the shore line out. Low ground inland is below the sheet's height and must stay dry. */
-    const E = land.bounds, FS = 420, FX = E.X0 + E.W + FS, FY = E.Y0 + E.D + FS, h = -0.2, cs = land.coast, pos = [], nor = [];
+    const E = land.bounds, FS = 900, FX = E.X0 + E.W + FS, FY = E.Y0 + E.D + FS, h = -0.2, cs = land.coast, pos = [], nor = [];
     const quad = (ax, ay, bx, by, cx, cy, dx, dy) => { pos.push(ax, h, -ay, bx, h, -by, cx, h, -cy, ax, h, -ay, cx, h, -cy, dx, h, -dy); for (let i = 0; i < 6; i++) nor.push(0, 1, 0); };
     /* the shore runs east along the north to the corner (its most north-easterly point), then south down the east */
     let k = 0; for (let i = 1; i < cs.length; i++) if (cs[i].x + cs[i].y > cs[k].x + cs[k].y) k = i;
@@ -430,7 +443,7 @@ export function createRenderer(canvas, map, cfg) {
     seaMat.side = THREE.DoubleSide;
     const sea = new THREE.Mesh(geo, seaMat); sea.frustumCulled = false; sea.renderOrder = 1; sea.userData.flat = true; scene.add(sea);
   }
-  let world = null, labels = null, zoom = 14, viewW = 1, viewH = 1, dpr = 1;
+  let mapK = 0, world = null, labels = null, zoom = 14, viewW = 1, viewH = 1, dpr = 1;
 
   const k = cfg.shot.yardsPerUnit;
 
@@ -441,6 +454,14 @@ export function createRenderer(canvas, map, cfg) {
   const rings = instanced(flat(new THREE.RingGeometry(0.84, 1, 36)), new THREE.MeshBasicMaterial({ polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 48, scene);
   const fills = instanced(flat(new THREE.CircleGeometry(1, 28)), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 128, scene);
   const shadows = instanced(flat(new THREE.CircleGeometry(1, 16)), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false, polygonOffset: PIXEL, polygonOffsetFactor: -2.5, polygonOffsetUnits: -2 }), 120, scene);
+  /* A RING, A PAD AND ITS NAME SHOW THROUGH WHAT STANDS IN FRONT OF THEM: each is drawn a second time, fainter, only where a picture
+     hides it (the depth test turned round), after the pictures and before the people. The two share their shapes and colours. */
+  const through = (o) => Object.assign(o, { transparent: false, blending: THREE.CustomBlending, depthFunc: THREE.GreaterDepth, depthWrite: false, toneMapped: false });   // not `transparent`, so it takes its turn by renderOrder among the solid things
+  const ghostOf = (m, n, op) => { const g = new THREE.InstancedMesh(m.geometry, through(new THREE.MeshBasicMaterial({ opacity: op })), n); g.instanceMatrix = m.instanceMatrix; g.instanceColor = m.instanceColor; g.frustumCulled = false; g.count = 0; g.renderOrder = -2; g.userData.flat = true; g.layers.set(1); g.visible = false; scene.add(g); return g; };
+  const ringsX = ghostOf(rings, 48, 0.8), fillsX = ghostOf(fills, 128, 0.42);
+  function ghostFlat(m, op) { const g = new THREE.BufferGeometry(); g.setAttribute('position', m.geometry.attributes.position); g.setAttribute('uv', m.geometry.attributes.uv); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(m.geometry.attributes.position.count * 4).fill(1), 4)); const x = new THREE.Mesh(g, through(new THREE.MeshBasicMaterial({ map: m.material.map, vertexColors: true, opacity: op, side: THREE.DoubleSide }))); x.frustumCulled = false; x.renderOrder = -2; x.userData.flat = true; x.layers.set(1); m.add(x); m.userData.ghost = g.attributes.color; return x; }
+  /* how strongly: only close by, so far pads do not hang about on the roofs */
+  const ghostNear = d => d < 8 ? 1 : d > 14 ? 0 : (14 - d) / 6;
   const bodies = instanced(new THREE.CapsuleGeometry(0.34, 0.5, 3, 8), lam({}), 96, scene);
   const heads = instanced(new THREE.SphereGeometry(0.4, 10, 8), lam({}), 96, scene);
   /* THE PEOPLE. One figure for everyone on the property (you, the golfers, the staff): a rounded body, a big
@@ -642,7 +663,7 @@ export function createRenderer(canvas, map, cfg) {
      person walks behind a trunk and in front of the wall it stands against, pixel by pixel. They are drawn sharp, after
      the pixel picture, against its depth. Until a sheet has landed (and for ever, if it never does) the shapes made
      in code stand there as they always did; once it has, they only cast the shadow. */
-  const WORLD_V = 3, WS = { idx: null, by: null, asked: false, sheets: new Map(), want: [], groups: new Map() }, wsPZ = new THREE.Vector2(), wsArt = { value: 0.043 };
+  const WORLD_V = 4, WS = { idx: null, by: null, asked: false, sheets: new Map(), want: [], groups: new Map() }, wsPZ = new THREE.Vector2(), wsArt = { value: 0.043 }, wsTap = { value: 0 }, wsOver = { value: 0 };
   const wsTint = [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)], WS_REF = [0xa5 / 255, 0x8d / 255, 0xc9 / 255];   // the club colour, the roof, the walls: over the greys they were painted in (world-models.js TINT)
   const pplScale = { value: 1 };   // a person is drawn a pixel to an art pixel at the walking zoom, and smaller as the camera pulls back
   const wsLight = new THREE.Vector3(1, 1, 1), WS_NOON = [1.181, 1.155, 1.083];   // the day's light on a picture, as a share of noon's (the pictures are painted in noon light, and shown as painted then)
@@ -657,49 +678,111 @@ export function createRenderer(canvas, map, cfg) {
      A batch that carries `pics` is the world's (build), and the shapes drawn there go to the group 'props', like a
      painted building's. In any other batch (a piece rising out of the ground) there is only the shape. */
   function pic(B, list, fn) { const P = B.pics; if (!P || dryRun) { fn(); return; }
-    const a = B.p.length, keep = buckets; if (ART) buckets = P.art; fn(); buckets = keep; if (B.p.length > a) P.GR.push({ g: 'props', a, b: B.p.length });
+    if (!wsDone('props')) { const a = B.p.length, keep = buckets, kit = ART; if (PIXEL) ART = null; else if (ART) buckets = P.art; fn(); buckets = keep; ART = kit; if (B.p.length > a) P.GR.push({ g: 'props', a, b: B.p.length }); }   // (the picture is up: the shape is never made. While it is on its way, plain shapes: the kit's hedges and cars are ten times the triangles)
     for (const [m, x, y, up] of list) WS.want.push({ g: 'props', m, x, y, h: hAt(x, y) + (up || 0) }); }
   /* the pieces made of nothing but such pictures: with the sheet up, a new one stands there at once as its picture */
-  const WS_PROPS = /^(walk:(post|lamp|bench|lights):|parking:(T1$|L[23589]$)|first_tee:L[3-6]$|caddies:L|driving_range:(signs$|mat:|T2$)|ropes:gate$|cart_barn:cart:|putting_green:T[12]$|gardens:T1$|bar:lamps$|deco:(lamp|bench):)/;
+  const WS_PROPS = /^(walk:(post|lamp|bench|lights):|parking:(T1$|L[235689]$)|first_tee:L[3-6]$|caddies:L|driving_range:(signs$|mat:|T2$)|ropes:gate$|cart_barn:cart:|putting_green:T[12]$|gardens:T1$|bar:lamps$|deco:(lamp|bench):)/;
+  const wsDone = id => { const sh = WS.sheets.get(id); return !!(sh && sh.ready && sh.fade >= 1); };
+  /* THE PLAIN BLOCKS that cast a painted thing's shadow: [x, y, w, d, how high it starts, how tall], from its foot. A tree is a
+     crown and a trunk. A depth of nothing is one upright sheet. What is not here (a stone, a signpost's arm) casts none. */
+  const SHADE = { postlamp: [[0, 0, 0.13, 0.13, 0, 2.4], [0, 0, 0.42, 0.42, 2.4, 0.55]], bench: [[0, -0.05, 1.7, 0.5, 0.36, 0.1], [0, 0.3, 1.7, 0, 0.5, 0.5]], bin: [[0, 0, 0.5, 0.5, 0, 0.75]], bollard: [[0, 0, 0.24, 0.24, 0, 0.8]], hedge: [[0, 0, 1.4, 0.7, 0, 0.85]],
+    'fence-x': [[0, 0, 3, 0, 0.44, 0.44]], 'fence-y': [[0, 0, 0, 3, 0.44, 0.44]], finger: [[0, 0, 0.2, 0.2, 0, 2.9]], yards: [[0, 0, 1.6, 0, 1.1, 0.95], [-0.55, 0, 0.1, 0, 0, 1.1], [0.55, 0, 0.1, 0, 0, 1.1]], bays: [[0, 0, 3.2, 17, 2.6, 0.2]], 'arr-sign': [[0, 0, 3.1, 0.5, 0, 1.9]], 'arr-gate': [[0, 0, 3.6, 0.8, 2.6, 0.7], [-1.6, 0, 0.3, 0.3, 0, 2.6], [1.6, 0, 0.3, 0.3, 0, 2.6]],
+    'pier-w': [[0, 0, 0.9, 0.9, 0, 2.4], [-1.6, 0, 2.3, 0.4, 0, 0.9]], 'pier-e': [[0, 0, 0.9, 0.9, 0, 2.4], [1.6, 0, 2.3, 0.4, 0, 0.9]], caddies: [[0, 0, 3.0, 2.6, 0, 3.1], [0, -1.6, 3, 1.2, 2.1, 0.3]], fangate: [[-2.6, 0, 0.5, 0.5, 0, 4.4], [2.6, 0, 0.5, 0.5, 0, 4.4], [0, 0, 5.7, 0.5, 3.6, 0.9]],
+    'tee-wall': [[0, -1.38, 2.76, 0.3, 0, 0.5]], 'tee-plinth': [[0, 0, 0.9, 0.6, 0, 1]], 'tee-stand': [[0.85, 0, 2.6, 4.2, 0, 1]], 'tee-board': [[0, 0, 2.4, 0.15, 1, 1.9]], car: [[0, 0, 1.5, 2.9, 0.15, 0.6], [0, -0.1, 1.3, 1.6, 0.75, 0.5]], cart: [[0, 0, 1.2, 2.1, 0.2, 0.55], [0, 0.3, 1.4, 1.45, 2.45, 0.12]], planter: [[0, 0, 1.6, 1.6, 0, 0.9]] };
+  const BALL = new THREE.IcosahedronGeometry(1, 0).attributes.position.array;
+  function shadeOf(list) { const p = [];
+    const q4 = (a, b, c, d) => p.push(...a, ...b, ...c, ...a, ...c, ...d), ball = (x, y, h, r, rh) => { for (let i = 0; i < BALL.length; i += 3) p.push(x + BALL[i] * r, h + BALL[i + 1] * rh, -y + BALL[i + 2] * r); };
+    for (const w of list) { const x = w.x, y = w.y, h = w.h;
+      if (w.kind) { const [, H, cr] = treeOf(w.kind, w.k, w.i), n = 6; q4([x - 0.3, h, -y], [x + 0.3, h, -y], [x + 0.3, h + H * 0.4, -y], [x - 0.3, h + H * 0.4, -y]);
+        if (w.kind === 'b') ball(x, y, h + H - cr * 1.02, cr * 0.95, cr); else for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, y0 = h + H * 0.14; p.push(x + Math.cos(a) * cr, y0, -y + Math.sin(a) * cr, x + Math.cos(b) * cr, y0, -y + Math.sin(b) * cr, x, h + H, -y); } continue; }
+      if (!w.m) continue; if (w.m.startsWith('shrub')) { const r = [0.36, 0.5, 0.64, 0.8, 1.0][+w.m.slice(6) >> 1]; for (let i = 0; i < 4; i++) { const a = i * 1.5708, b = a + 1.5708; p.push(x + Math.cos(a) * r, h + r * 0.3, -y + Math.sin(a) * r, x + Math.cos(b) * r, h + r * 0.3, -y + Math.sin(b) * r, x, h + r * 1.3, -y); } continue; }
+      if (w.m === 'blossom') { ball(x, y, h + 1.7, 1.05, 0.95); continue; }
+      for (const [dx, dy, bw, bd, b0, bh] of SHADE[w.m] || SHADE[w.m.replace(/-\d+$/, '')] || []) { const x0 = x + dx - bw / 2, x1 = x + dx + bw / 2, z0 = -(y + dy - bd / 2), z1 = -(y + dy + bd / 2), lo = h + b0, hi = lo + bh;
+        q4([x0, lo, z0], [x1, lo, bw ? z0 : z1], [x1, hi, bw ? z0 : z1], [x0, hi, z0]); if (!bw || !bd) continue;
+        q4([x0, lo, z1], [x1, lo, z1], [x1, hi, z1], [x0, hi, z1]); q4([x0, lo, z0], [x0, lo, z1], [x0, hi, z1], [x0, hi, z0]); q4([x1, lo, z0], [x1, lo, z1], [x1, hi, z1], [x1, hi, z0]); q4([x0, hi, z0], [x1, hi, z0], [x1, hi, z1], [x0, hi, z1]); } }
+    const m = tiled(THREE, p, null, new Float32Array(p.length), shadeOnly); m.traverse(o => o.layers.set(3)); m.visible = false; shade.add(m); return m; }
   /* is this building's picture up? (then a new piece of it does not rise as a shape) */
+  /* THE PICTURES COME IN TOGETHER, AND SOFTLY. Until every picture this course needs has landed (or a few seconds have gone by) the old
+     shapes stand; then the pictures dissolve in over them, a pixel at a time, and the shapes go. Asked for from the home screen
+     (preload), they are up before the first look and nothing changes at all. A picture needed later comes in by itself. */
+  const FADE_S = 0.45; let wsOpen = false, wsWait = 0;
+  function wsFade(dt, early) {
+    if (!WS.idx) return; let again = false;
+    if (!wsOpen) { wsWait += dt; let all = true; for (const sh of WS.sheets.values()) if (!sh.ready) all = false; if (!all && wsWait < 6) return; wsOpen = true; if (early) for (const sh of WS.sheets.values()) if (sh.ready) sh.fade = 1; again = true; }
+    for (const sh of WS.sheets.values()) if (sh.ready) { if (sh.fade < 1) { sh.fade = Math.min(1, sh.fade + Math.max(0.02, dt / FADE_S)); if (sh.fade >= 1) again = true; else sh.mesh.visible = sh.mesh.geometry.instanceCount > 0; } sh.mesh.material.uniforms.fade.value = sh.fade; }
+    if (again) wsFill(); }
   function wsUp(g) { if (!WS.idx) return false; let n = 0; for (const w of WS.want) if (w.g === g) { n++; const id = w.m && WS.by[w.m], sh = id && WS.sheets.get(id); if (!sh || !sh.ready) return false; } return n > 0; }
   const wsHex = (v, hex, ref) => v.set((hex >> 16 & 255) / 255 / ref, (hex >> 8 & 255) / 255 / ref, (hex & 255) / 255 / ref);
   function wsStart() { if (WS.asked || !pxTarget) return; WS.asked = true;
     fetch('art/world/world.json?v=' + WORLD_V).then(r => (r.ok ? r.json() : null)).then(j => { if (!j || !j.sheets) return; WS.by = {}; for (const id in j.sheets) for (const m in j.sheets[id].models) WS.by[m] = id; wsArt.value = j.art; WS.idx = j; for (const id of ['props', 'shop']) if (j.sheets[id]) wsSheet(id); wsFill(); }).catch(() => {}); }
   function wsSheet(id) { let sh = WS.sheets.get(id); if (sh) return sh;
-    const meta = WS.idx.sheets[id]; sh = { id, meta, mesh: null, ready: false, cap: 0 }; WS.sheets.set(id, sh);
+    const meta = WS.idx.sheets[id]; sh = { id, meta, mesh: null, ready: false, cap: 0, fade: 0 }; WS.sheets.set(id, sh);
     const ims = [new Image(), new Image()]; let left = 2;
     const done = () => { if (--left) return;
       const tex = ims.map(im => { const t = new THREE.Texture(im); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; });
       const geo = new THREE.InstancedBufferGeometry(); geo.index = pplQuad.index; geo.setAttribute('position', pplQuad.attributes.position); geo.instanceCount = 0;
-      const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex[0] }, zmap: { value: tex[1] }, light: { value: wsLight }, res: { value: pplRes }, sheet: { value: new THREE.Vector2(meta.w, meta.h) }, art: wsArt, uT: waterTime, pz: { value: wsPZ }, tint: { value: wsTint } },
-        vertexShader: `attribute vec3 iPos, iSq; attribute vec4 iRect; attribute vec2 iAnc; uniform vec2 res, sheet; uniform float art, uT; varying vec2 vUv; varying float vZ;
+      const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex[0] }, zmap: { value: tex[1] }, light: { value: wsLight }, res: { value: pplRes }, sheet: { value: new THREE.Vector2(meta.w, meta.h) }, art: wsArt, uT: waterTime, pz: { value: wsPZ }, tint: { value: wsTint }, fade: { value: 0 }, tap: wsTap, over: wsOver },
+        vertexShader: `attribute vec3 iPos, iSq; attribute vec4 iRect; attribute vec2 iAnc; uniform vec2 res, sheet; uniform float art, uT, over; varying vec2 vUv; varying float vZ;
           void main(){ vec4 v = viewMatrix * vec4(iPos, 1.); vZ = v.z; vec4 c = projectionMatrix * v; vec2 at = floor((c.xy * .5 + .5) * res + .5) / res * 2. - 1.;
-            vec2 q = vec2(position.x * iRect.z, (1. - position.y) * iRect.w), off = vec2(q.x - iAnc.x, iAnc.y - q.y) * iSq.xy; off.x += off.y * iSq.z * (sin(uT * 1.25 + iPos.x * .31 + iPos.z * .23) + .5 * sin(uT * 2.3 + iPos.x * .7)) * (.6 + .4 * sin(uT * .21 + iPos.x * .04)); off *= art;
+            vec2 q = vec2(position.x * iRect.z, (1. - position.y) * iRect.w), off = vec2(q.x - iAnc.x, iAnc.y - q.y) * iSq.xy; off.x += off.y * max(0., iSq.z) * (sin(uT * 1.25 + iPos.x * .31 + iPos.z * .23) + .5 * sin(uT * 2.3 + iPos.x * .7)) * (.6 + .4 * sin(uT * .21 + iPos.x * .04)); off *= art; if (over > .5) off *= iSq.z < 0. ? 0. : iSq.z > 0. ? 1. : 1.7;   /* the Map: the small props go, and the buildings are drawn larger than life, as on any map of a park */
             gl_Position = vec4(at + vec2(off.x * projectionMatrix[0][0], off.y * projectionMatrix[1][1]), 0., 1.); vUv = (iRect.xy + q) / sheet; }`,
-        fragmentShader: `uniform sampler2D map, zmap; uniform vec3 light; uniform vec3 tint[3]; uniform vec2 pz; varying vec2 vUv; varying float vZ;
-          void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard; vec4 zt = texture2D(zmap, vUv);
+        fragmentShader: `uniform sampler2D map, zmap; uniform vec3 light; uniform vec3 tint[3]; uniform vec2 pz, sheet; uniform float fade, tap; varying vec2 vUv; varying float vZ;
+          vec3 dye(vec3 c, float b){ float k = floor(b * 255. / 80. + .5); return k > .5 ? c * (k < 1.5 ? tint[0] : k < 2.5 ? tint[1] : tint[2]) : c; }
+          float bay(vec2 p){ vec2 q = floor(mod(p, 2.)), h = floor(mod(p * .5, 2.)); return (mod(q.x * 2. + q.y * 3., 4.) * 4. + mod(h.x * 2. + h.y * 3., 4.) + .5) / 16.; }
+          void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard; if (fade < 1. && bay(gl_FragCoord.xy * .5) > fade) discard; vec4 zt = texture2D(zmap, vUv);
             float dp = (floor(zt.r * 255. + .5) * 256. + floor(zt.g * 255. + .5)) / 65535. * 48. - 24.;
             gl_FragDepth = clamp((pz.x * (vZ + dp) + pz.y) * .5 + .5, 0., 1.);
-            vec3 c = t.rgb; float k = floor(zt.b * 255. / 80. + .5); if (k > .5) c *= k < 1.5 ? tint[0] : k < 2.5 ? tint[1] : tint[2];
+            vec3 c = dye(t.rgb, zt.b);
+            /* pulled back, a pixel on the screen covers several of the picture's: it takes the mean of four of them, so signs and boards stay readable and nothing sparkles */
+            if (tap > 0.) { float n = 1.; for (int i = 0; i < 4; i++) { vec2 p = vUv + vec2(i < 2 ? -tap : tap, i == 0 || i == 2 ? -tap : tap) / sheet; vec4 q = texture2D(map, p); if (q.a > .5) { c += dye(q.rgb, texture2D(zmap, p).b); n += 1.; } } c /= n; }
             gl_FragColor = vec4(c * light, 1.); }` });
-      sh.mesh = new THREE.Mesh(geo, mat); sh.mesh.frustumCulled = false; sh.mesh.visible = false; sh.mesh.userData.flat = true; sh.mesh.layers.set(1); scene.add(sh.mesh); sh.ready = true; wsFill(); };
+      sh.mesh = new THREE.Mesh(geo, mat); sh.mesh.frustumCulled = false; sh.mesh.visible = false; sh.mesh.userData.flat = true; sh.mesh.layers.set(1); sh.mesh.renderOrder = -3; scene.add(sh.mesh); sh.ready = true; wsFill(); };
     ims[0].onload = ims[1].onload = done; ims[0].src = 'art/world/' + id + '.png?v=' + WORLD_V; ims[1].src = 'art/world/' + id + '.z.png?v=' + WORLD_V; return sh; }
+  /* THE PAINTED TREES' SIZES, small to large: [its picture, how tall, how far its crown reaches] (world-models.js). The land's
+     clearances (treeFits) and the trees' shadows go by these, so they are known before a picture has landed. */
+  const TREES = { b: [['tree-b5', 5.4, 2.3], ['tree-b2', 6.4, 2.7], ['tree-b0', 7.4, 3.0], ['tree-b4', 7.8, 3.2], ['tree-b1', 8.6, 3.4], ['tree-b3', 9.6, 3.7]], p: [['tree-p3', 5.6, 1.9], ['tree-p2', 7.0, 2.3], ['tree-p0', 8.6, 2.7], ['tree-p1', 10.4, 3.1]] };
+  const treeOf = (kind, k, i) => { const l = TREES[kind]; return l[Math.max(0, Math.min(l.length - 1, Math.round((k - 0.8) / 0.7 * l.length + (i % 3 - 1) * 0.6 - 0.5)))]; };
   /* which painted tree stands for the tree the land asked for: by its size, with its number breaking ties */
-  function wsTree(w) { const list = WS.trees || (WS.trees = { b: Object.keys(WS.by).filter(m => m.startsWith('tree-b')).sort((a, b) => WS.idx.sheets[WS.by[a]].models[a].h - WS.idx.sheets[WS.by[b]].models[b].h), p: Object.keys(WS.by).filter(m => m.startsWith('tree-p')).sort((a, b) => WS.idx.sheets[WS.by[a]].models[a].h - WS.idx.sheets[WS.by[b]].models[b].h) });
-    const l = list[w.kind]; if (!l || !l.length) return null; const f = (w.k - 0.8) / 0.7 * l.length + (w.i % 3 - 1) * 0.6; return l[Math.max(0, Math.min(l.length - 1, Math.round(f - 0.5)))]; }
+  function wsTree(w) { const t = treeOf(w.kind, w.k, w.i); return WS.by[t[0]] ? t[0] : null; }
   /* lay this build's pictures out on their sheets, and let each group's shapes go dark once all of its pictures are up */
   function wsFill() { if (!WS.idx) return; const per = new Map(), ok = new Map(), hid = new Set();   // hid: a building still inside its scaffold
     for (const w of WS.want) { if (!w.m) w.m = wsTree(w); if ((w.old || w.hide) && WS.by[w.m]) wsSheet(WS.by[w.m]); if (w.hide) { hid.add(w.g); continue; } const m = w.old || w.m, id = m && WS.by[m], sh = id ? wsSheet(id) : null, up = !!(sh && sh.ready);
-      if (w.g) ok.set(w.g, (ok.has(w.g) ? ok.get(w.g) : true) && up); if (!up) continue; let l = per.get(sh); if (!l) per.set(sh, l = []); l.push(w); }
+      if (w.g) ok.set(w.g, (ok.has(w.g) ? ok.get(w.g) : true) && up && sh.fade >= 1); if (!up) continue; let l = per.get(sh); if (!l) per.set(sh, l = []); l.push(w); }
     for (const sh of WS.sheets.values()) { if (!sh.ready) continue; const l = per.get(sh) || [], geo = sh.mesh.geometry;
       if (l.length > sh.cap) { sh.cap = Math.max(16, l.length + (l.length >> 2)); geo.setAttribute('iPos', new THREE.InstancedBufferAttribute(new Float32Array(sh.cap * 3), 3)); geo.setAttribute('iRect', new THREE.InstancedBufferAttribute(new Float32Array(sh.cap * 4), 4)); geo.setAttribute('iAnc', new THREE.InstancedBufferAttribute(new Float32Array(sh.cap * 2), 2)); geo.setAttribute('iSq', new THREE.InstancedBufferAttribute(new Float32Array(sh.cap * 3), 3)); }
       if (sh.cap) { const P = geo.attributes.iPos, R = geo.attributes.iRect, A = geo.attributes.iAnc;
-        l.forEach((w, n) => { const q = sh.meta.models[w.old || w.m]; w.sh = sh; w.n = n; geo.attributes.iSq.setXYZ(n, 1, 1, CALM ? 0 : w.kind ? 0.011 : w.g === 'tree' && /^shrub/.test(w.m) ? 0.012 : 0); geo.attributes.iSq.needsUpdate = true; P.setXYZ(n, w.x, w.h, -w.y); R.setXYZW(n, q.x, q.y, q.w, q.h); A.setXY(n, q.ax, q.ay); }); P.needsUpdate = R.needsUpdate = A.needsUpdate = true; }
-      geo.instanceCount = l.length; sh.mesh.visible = l.length > 0; }
-    for (const [g, o] of WS.groups) { const dark = ok.get(g) === true; for (const m of o.meshes) { m.visible = !hid.has(g); m.traverse(q => { if (q.isMesh) { if (!q.userData.lit) q.userData.lit = q.material; q.material = dark ? shadeOnly : q.userData.lit; } }); } } }
+        l.forEach((w, n) => { const q = sh.meta.models[w.old || w.m]; w.sh = sh; w.n = n; geo.attributes.iSq.setXYZ(n, 1, 1, w.g === 'props' && !/^(caddies|bays|fangate|tee-stand)/.test(w.m) || /^stone/.test(w.m) ? -1 : CALM ? 0 : w.kind ? 0.011 : w.g === 'tree' ? 0.012 : 0); geo.attributes.iSq.needsUpdate = true; P.setXYZ(n, w.x, w.h, -w.y); R.setXYZW(n, q.x, q.y, q.w, q.h); A.setXY(n, q.ax, q.ay); }); P.needsUpdate = R.needsUpdate = A.needsUpdate = true; }
+      geo.instanceCount = l.length; sh.mesh.visible = l.length > 0 && sh.fade > 0; }
+    for (const [g, o] of WS.groups) { const dark = ok.get(g) === true;
+      /* the shape gives way to its picture: it moves under `shade`, or, where plain blocks stand in for it, is put away */
+      for (const m of o.meshes) { m.visible = !hid.has(g) && !(dark && o.proxy); (dark ? shade : scene).add(m); m.traverse(q => { if (q.isMesh) { if (!q.userData.lit) q.userData.lit = q.material; q.material = dark ? shadeOnly : q.userData.lit; q.layers.set(dark ? 3 : 0); } }); }
+      if (o.proxy) o.proxy.visible = dark; }
+    coverList(); }
   /* a picture squashed or stretched from its foot, as it lands */
   function wsSquash(w, sx, sy) { const at = w.sh && w.sh.mesh && w.sh.mesh.geometry.attributes.iSq; if (at) { at.setXY(w.n, sx, sy); at.needsUpdate = true; } }
+  /* WHO IS BEHIND A BUILDING STILL SHOWS (2026-12-22). The way from the counter to the first tee goes behind the clubhouse, and
+     there the player was simply gone. Anyone whose place on the screen a painted building or tree covers is drawn as a flat shape
+     through it: you in the club's bright colour with a pale edge, anyone else faint. Only where something really is in front of
+     them (the depth test, turned round), and before the people themselves, so nobody's shape lies on somebody standing in the
+     open. It is one draw call: every shape is cut from your own sheet. */
+  const COVER = [];   // what can hide a person, as it stands: [left, right, foot, top] on the screen, and its foot
+  function coverList() { COVER.length = 0; if (!WS.idx) return; const A = wsArt.value;
+    for (const w of WS.want) { if (!w.m || w.hide || w.wild || !WS.by[w.m] || !(w.kind || w.g !== 'props' && w.g !== 'tree' || /^(caddies|bays|tee-stand|blossom)/.test(w.m))) continue;
+      const q = WS.idx.sheets[WS.by[w.m]].models[w.m], u = SCU(w.x, w.y), v = SCV(w.x, w.y, w.h); COVER.push(u - q.ax * A, u + (q.w - q.ax) * A, v - (q.h - q.ay) * A, v + q.ay * A, w.x, w.y); } }
+  function hiddenAt(x, y) { const u = SCU(x, y), v = SCV(x, y, hAt(x, y) + 0.8);
+    for (let i = 0; i < COVER.length; i += 6) if (u > COVER[i] && u < COVER[i + 1] && v > COVER[i + 2] && v < COVER[i + 3] && (COVER[i + 4] - x) * -UPX + (COVER[i + 5] - y) * -UPY > -1) return true; return false; }
+  const SIL = 48, silP = new THREE.InstancedBufferAttribute(new Float32Array(SIL * 3), 3), silF = new THREE.InstancedBufferAttribute(new Float32Array(SIL * 3), 3), silB = new THREE.InstancedBufferAttribute(new Float32Array(SIL * 3), 3); let nSil = 0;
+  const silMat = new THREE.ShaderMaterial({ uniforms: { map: { value: null }, res: { value: pplRes }, sc: pplScale, ink: { value: new THREE.Vector3(1, 0.5, 0.1) } }, blending: THREE.CustomBlending, depthFunc: THREE.GreaterDepth, depthWrite: false,
+    vertexShader: `attribute vec3 iPos, iFr, iBod; uniform vec2 res; uniform float sc; varying vec2 vP; varying vec4 vF;
+      void main(){ vec4 c = projectionMatrix * viewMatrix * vec4(iPos, 1.); vec2 at = floor((c.xy * .5 + .5) * res + .5); vP = vec2(position.x * 56., position.y * (72. + iBod.y));
+        gl_Position = vec4((at + (vP - vec2(28., iBod.x > .5 ? 25. : 14.)) * sc) / res * 2. - 1., c.z - 0.0008, 1.); vF = vec4(iFr, iBod.y); }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 ink; varying vec2 vP; varying vec4 vF;
+      float on(vec2 p){ if (p.x < 0. || p.x > 55. || p.y < 0.) return 0.; if (p.y >= 22.) p.y = max(22., p.y - floor(vF.w + .5)); if (p.y > 71.) return 0.; return step(.5, texture2D(map, vec2((floor(vF.x + .5) * 56. + p.x + .5) / 1456., 1. - ((floor(vF.y + .5) + 1.) * 72. - p.y - .5) / 576.)).a); }
+      void main(){ vec2 p = floor(vP); float me = on(p), by = max(max(on(p + vec2(1., 0.)), on(p - vec2(1., 0.))), max(on(p + vec2(0., 1.)), on(p - vec2(0., 1.))));
+        if (vF.z > .5) { if (me < .5 && by < .5) discard; gl_FragColor = me > .5 ? vec4(ink * (mod(p.y, 2.) < .5 ? 1. : .9), .86) : vec4(1., .97, .9, 1.); }
+        else { if (me < .5) discard; gl_FragColor = vec4(1., .97, .9, .5); } }` });
+  const sils = (() => { const g = new THREE.InstancedBufferGeometry(); g.index = pplQuad.index; g.setAttribute('position', pplQuad.attributes.position); for (const [n, a] of [['iPos', silP], ['iFr', silF], ['iBod', silB]]) { a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); } g.instanceCount = 0;
+    const m = new THREE.Mesh(g, silMat); m.frustumCulled = false; m.visible = false; m.renderOrder = -1; m.userData.flat = true; m.layers.set(1); scene.add(m); return m; })();
   function pplSheet(id) { let sh = PPL.sheets.get(id); if (sh) return sh;
     sh = { id, mesh: null, n: 0, pos: null, fr: null, bod: null }; PPL.sheets.set(id, sh);
     const im = new Image(); im.onload = () => { const tex = new THREE.Texture(im); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true;
@@ -724,7 +807,7 @@ export function createRenderer(canvas, map, cfg) {
               c = own((floor(b.r / 16.) + (bank < 230. ? 16. : 0.)) * 5. + (b.g - 20.) / 40.).rgb;
               if (m > .5) { vec4 g = own(159. + m); if (g.a > .5) c = g.rgb; } }
             gl_FragColor = vec4(c * light, 1.); }` });
-      sh.mesh = new THREE.Mesh(geo, mat); sh.mesh.frustumCulled = false; sh.mesh.userData.flat = true; sh.mesh.layers.set(1); scene.add(sh.mesh); };   // drawn sharp, after the pixel picture, like the world's pictures: a person keeps their size on the land when the camera pulls back   // flat: it casts no shadow of its own (a soft one is laid under each person)
+      sh.tex = tex; sh.mesh = new THREE.Mesh(geo, mat); sh.mesh.frustumCulled = false; sh.mesh.userData.flat = true; sh.mesh.layers.set(1); scene.add(sh.mesh); };   // drawn sharp, after the pixel picture, like the world's pictures: a person keeps their size on the land when the camera pulls back   // flat: it casts no shadow of its own (a soft one is laid under each person)
     im.src = 'art/people/' + id + '.png?v=' + PEOPLE_V; return sh; }
   /* a person's own colours: five shades, dark to light, for each of the sheet's slots (tools/bake-people.mjs lists them), then the
      frame and the lens of their glasses (clear for nobody's). The shades drift cool in the dark and warm in the light, and
@@ -748,6 +831,7 @@ export function createRenderer(canvas, map, cfg) {
   const pplTall = A => Math.max(-3, Math.min(3, Math.round((A.h - 1) * 36))), pplWide = A => (A.w >= 1.07 ? 1 : A.w < 0.95 ? -1 : 0);
   /* set a person down as a picture. False if their sheet has not landed yet (figure then draws them the old way). */
   function pplPut(x, y, lift, yaw, anim, t, time, A, seed) {
+    if (wsOver.value && seed !== 250) return true;   // the Map is of the land: a person there is two pixels
     if (!PPL.go) return false;
     const sh = pplSheet(pplId(A)); if (!sh.mesh || sh.n >= 96) return false;
     /* the way they face on the screen, as one of eight: a swing and a putt are drawn side on to the line, which is a quarter turn from the way the figure faces its ball */
@@ -755,6 +839,8 @@ export function createRenderer(canvas, map, cfg) {
     const row = ((Math.round(Math.atan2(hx * RTX + hy * RTY, hx * UPX + hy * UPY) / (Math.PI / 4)) % 8) + 8) % 8, bare = A.bare && anim !== 2 && anim !== 4;
     const col = anim === 3 ? 25 : anim === 1 ? (bare ? 16 : 0) + ((Math.floor(time * 11 + seed * 1.7) % 8) + 8) % 8 : anim === 2 ? (t < 0.3 ? 9 : t < 0.62 ? 10 : t < 0.8 ? 11 : 12) : anim === 4 ? (t <= 0 ? 13 : t < 0.4 ? 14 : t < 0.7 ? 15 : 13) : bare ? 24 : 8;
     const i = sh.n++, sit = anim === 3; sh.pos.setXYZ(i, x, lift + (sit ? 0.42 : 0) + (level ? 0 : hAt(x, y)), -y); sh.fr.setXYZ(i, col, row, pplRow(A)); sh.bod.setXYZ(i, sit ? 1 : 0, sit ? 0 : pplTall(A), anim === 2 || anim === 4 ? 0 : pplWide(A));
+    if (seed < 300 && nSil < SIL && COVER.length && hiddenAt(x, y)) { const me = seed === 250, j = me ? 0 : Math.max(1, nSil); if (me) silMat.uniforms.map.value = sh.tex;   // slot 0 is kept for you
+      silP.copyAt(j, sh.pos, i); silF.setXYZ(j, col, row, me ? 1 : 0); silB.copyAt(j, sh.bod, i); nSil = Math.max(nSil, j + 1); }
     if (!sit) shadow(x, y, 0.5); return true; }
   function figure(x, y, lift, yaw, anim, t, time, A, seed) {
     if (pxTarget && !level && pplPut(x, y, lift, yaw, anim, t, time, A, seed)) return;   // not a portrait: those are drawn by their own small renderer, from the model
@@ -1024,7 +1110,7 @@ export function createRenderer(canvas, map, cfg) {
 
   /* ---- labels: every sign and pad on one canvas, one mesh ---- */
   function buildLabels(S, ctx) {
-    const CW = 256, CH = 64, cols = 4, cv = document.createElement('canvas'); cv.width = CW * cols; cv.height = CH * 10;
+    const CW = 256, CH = 64, cols = 4, cv = document.createElement('canvas'); cv.width = CW * cols; cv.height = CH * Math.max(10, Math.ceil((stationsOf(S, ctx, [], true).length + (S.holes || map.holes).length + 5) / cols));
     const g = cv.getContext('2d'), pos = [], uv = [];
     let n = 0;
     const fades = [];
@@ -1071,7 +1157,7 @@ export function createRenderer(canvas, map, cfg) {
     const named = signName !== null ? signName : S.brand && S.brand.name;   // the share card's capture may put a cleaner sign up (capture)
     const tn = cfg.economy.tiers[S.tierDay].name, chapter = tn === 'Muni' ? 'Municipal course' : /Club|Stop/.test(tn) ? tn : tn + ' course';   /* "Country Club", not "Country Club course" */
     gateSign = named || chapter;
-    add(named || chapter, map.gate.x - 6.5, map.gate.y + 1.5, 8, true, S.tierDay !== 'muni');
+    add(named || chapter, GATE_SIGN.x, GATE_SIGN.y, 8, true, S.tierDay !== 'muni');
     let rank = 0; for (let t = cfg.economy.tiers[S.tierDay]; t && t.after && rank < 20; t = cfg.economy.tiers[t.after]) rank++;   /* the chapter's place in the order: muni 0, public 1, semi 2 */
     if (rank < 2) add('Back nine · Semi-Private', map.backNine.sign.x, map.backNine.sign.y, 9, true, true);
     const geo = new THREE.BufferGeometry();
@@ -1088,7 +1174,7 @@ export function createRenderer(canvas, map, cfg) {
      you can do (build, level up, hire) and the cheapest price. Bright when you can afford it, faint when not. */
   let padMesh = null;
   function buildPads(S, ctx) {
-    const CELL = 160, cols = 6, cv = document.createElement('canvas'); cv.width = CELL * cols; cv.height = CELL * 4;
+    const CELL = 160, cols = 6, cv = document.createElement('canvas'); cv.width = CELL * cols; cv.height = CELL * Math.max(4, Math.ceil(stationsOf(S, ctx, [], true).filter(st => st.pad).length / cols));   // a grown course has more pads than 24: the rest were blank white squares
     const g = cv.getContext('2d'), pos = [], uv = [], index = {};
     let n = 0;
     const money = v => '$' + v.toLocaleString('en-US');
@@ -1206,7 +1292,7 @@ export function createRenderer(canvas, map, cfg) {
   const FANS = [C.bad, C.water, C.white, C.gold, C.accent, C.ok, C.cream, 0x7a4fd0];
   /* THE PEOPLE WHO ONLY STAND OR SIT THERE: the caddies by their shack, and the crowd on a tournament day. In the pixel picture they
      are people like everyone else (draw), not shapes in the world. Laid out again at every rebuild. */
-  const IDLE = [];
+  const IDLE = [], GATE_SIGN = { x: map.gate.x - 6.5, y: map.gate.y + 1.5 };
   function fan(B, x, y, y0, i, sit, yaw) { if (PIXEL) { if (!dryRun) IDLE.push({ x, y, lift: sit ? y0 - 0.42 : y0, sit: !!sit, yaw: yaw || 0, look: 7000 + (i * 37) % 71, over: EMPTY, i }); return; }
      B.box(x, y, 0.42, 0.32, y0, 0.62, FANS[Math.floor(hash(i + 300) * FANS.length) % FANS.length]); B.cyl(x, y, 0.17, 0.17, y0 + 0.62, 0.3, C.skin, 5); }
   function lamp(B, x, y) { pic(B, [['postlamp', x, y]], () => lampShape(B, x, y)); }
@@ -1219,6 +1305,8 @@ export function createRenderer(canvas, map, cfg) {
     for (const sx of [-1, 1]) B.cyl(x + sx * (w / 2 - 0.12), y + 0.08, 0.06, 0.06, 0, y0 + h, C.wood, 4);
     B.box(x, y, w, 0.1, y0, h, face, face); if (band) B.box(x, y - 0.01, w + 0.1, 0.14, y0 + h, 0.18, band, band);
   }
+  /* the pink blossom tree: small, so it can stand by a car or a drive and hide neither */
+  function blossom(B, x, y) { pic(B, [['blossom', x, y]], () => { B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); }); }
   /* a caddie: dark trousers, the white bib with the club's colour on it, a green cap */
   function caddie(B, x, y, jacket) {
     if (PIXEL) return;   // in the pixel picture they are people (IDLE)
@@ -1239,6 +1327,80 @@ export function createRenderer(canvas, map, cfg) {
     for (let k = 1; k < ln.length; k++) { const dx = ln[k].x - ln[k - 1].x, dy = ln[k].y - ln[k - 1].y, l = Math.hypot(dx, dy) || 1; if (s <= l || k === ln.length - 1) return { x: ln[k - 1].x + dx / l * s, y: ln[k - 1].y + dy / l * s, fx: dx / l, fy: dy / l }; s -= l; }
     return { x: ln[0].x, y: ln[0].y, fx: 1, fy: 0 };
   }
+  /* WHAT MUST STAY IN SIGHT, AND CLEAR (2026-12-22). The painted trees are three times the size of the shapes the old clearances
+     were made for: one grew through a roof, one stood on the parking lot, and others hid pads. Every place a building can ever
+     stand, at its biggest, is a box here; every pad, ring and place people stand is a spot. They are the same whatever has been
+     built yet, so a tree never jumps when something opens. treeFits says whether a tree may stand somewhere: off the boxes by
+     the reach of its crown, off the walks, the paving and the golf, and never where its picture would cover a box or a spot
+     that is behind it on the screen. `home` finds it the nearest place that does fit. */
+  const SCU = (x, y) => x * RTX + y * RTY, SCV = (x, y, h) => (x * UPX + y * UPY) * Math.sin(ELEV) + h * Math.cos(ELEV);
+  const ROOM = (() => { const m = map, c = m.clubhouse, L = m.late || {}, P = m.pads, box = [], spot = [];
+    const add = (x, y, w, d, h) => box.push({ x0: x - w / 2, x1: x + w / 2, y0: y - d / 2, y1: y + d / 2, h });
+    add(c.x - 1.4, c.y, 16.2, 9.6, 10); add(c.x, c.y, 3, 3, 15); add(c.x - 3, c.y - 5.6, 7, 3, 1); add(c.x + 7.2, c.y - 2.3, 3.4, 4.8, 3.6);   // the clubhouse with its porch, its tower, its terrace, the shop's extension
+    add(m.shed.x - 1.8, m.shed.y, 9.4, 5.4, 7); add(m.shed.x - 8.4, m.shed.y + 2, 3.8, 2.2, 1.2); add(m.teeRing.x - 3.6, m.teeRing.y + 2.2, 4, 5, 5.6);
+    if (P.cart_barn) { const p = P.cart_barn; add(p.x + 1, p.y + 5.5, 11.2, 6.2, 6.4); add(p.x + 11.5, p.y + 6, 9.6, 5.6, 2.7); }
+    if (m.snackShack) add(m.snackShack.x, m.snackShack.y - 0.8, 6.2, 6.2, 5);
+    const SZ = { bar: [7.2, 6, 5], halfway: [6.2, 6.2, 5], fleet: [8.2, 6.2, 6.2], irrigation: [6, 3.6, 3.6], pavilion: [9.8, 6.8, 5], grandstands: [10.4, 6, 6], ropes: [7.2, 1.2, 5.6], hospitality: [10.8, 6.8, 5.4], tv_tower: [3.2, 3.2, 6.6] };
+    for (const id in L) if (SZ[id]) add(L[id].x, L[id].y, ...SZ[id]); if (L.tv_tower) add(L.tv_tower.x, L.tv_tower.y - 4.5, 5.6, 0.6, 4.9);
+    if (L.fleet) add(L.fleet.x, L.fleet.y - 5.5, 7.4, 4.2, 1.4); if (L.short_game) add(L.short_game.x + 1, L.short_game.y, 13, 9, 0.6); if (L.pavilion) add(L.pavilion.x, L.pavilion.y - 5.5, 10, 3, 1);
+    add(c.x - 17.6, c.y - 11, 5, 6.4, 6); add(c.x + 17.2, c.y - 13.4, 6, 4.6, 4);   // the lounge, the caddie shack
+    if (m.range) add(m.range.x + m.range.w / 2 - 1.2, m.range.y, 4, m.range.d + 1, 3);
+    { const [a, c] = m.holes[0].line; if (Math.abs(c.x - a.x) < Math.abs(c.y - a.y)) add(a.x + 7, a.y + 3.4, 3.2, 4.8, 2.6); }   // the stand by the first tee
+    add(m.entrance.x + 3.6, m.road.y + 5, 3.6, 1, 2.6); add(m.gate.x, m.gate.y + 0.2, 4.2, 1, 4);
+    add(m.parking.x, m.parking.y, m.parking.w + 6, m.parking.d + 3, 1.3);   // the lot at its biggest, with cars in it
+    const flat = [[m.parking.x, m.parking.y, m.parking.w + 10, m.parking.d + 6], [4, -10, 36, 13], [m.entrance.x, (m.road.y + m.parking.y) / 2, 10, m.parking.y - m.road.y], [0, m.road.y, 9999, m.road.w + 9]].map(([x, y, w, d]) => ({ x0: x - w / 2, x1: x + w / 2, y0: y - d / 2, y1: y + d / 2 }));
+    if (m.range) flat.push({ x0: m.range.x - m.range.w / 2, x1: m.range.x + m.range.w / 2, y0: m.range.y - m.range.d / 2, y1: m.range.y + m.range.d / 2 });
+    const at = (q, rr) => { if (q) spot.push(q.x, q.y, rr); };
+    for (const set of [m.places, m.pads]) for (const k in set || {}) { at(set[k], 2.9); spot.push(set[k].x - UPX * PAD_TAG, set[k].y - UPY * PAD_TAG, 1.6); }
+    for (const q of [m.counter, m.teeRing, m.teeRing2, m.teeRing10, m.keys && m.keys.ring, m.snack && m.snack.ring, m.rangeRing]) at(q, 2);
+    for (const q of [m.queue, m.keys && m.keys.spot, m.snack && m.snack.spot, m.mowerPark, m.mowerHome, m.cartPark, m.backNine && m.backNine.sign]) at(q, 1.2);
+    at(m.puttingGreen, m.puttingGreen.r + 1);
+    /* a box as it shows on the screen: the outline of its eight corners */
+    for (const b of box) { const pts = []; for (const x of [b.x0, b.x1]) for (const y of [b.y0, b.y1]) for (const h of [0, b.h]) pts.push([SCU(x, y), SCV(x, y, h)]);
+      pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const half = l => { const o = []; for (const p of l) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(p); } o.pop(); return o; };
+      b.out = half(pts).concat(half(pts.slice().reverse())); }
+    return { box, spot, flat }; })();
+  const offBox = (b, x, y) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
+  /* does a round thing on the screen (its middle and its two reaches) touch an outline? */
+  function overOut(out, u, v, ru, rv) { let inside = true, near = 1e9; for (let i = 0; i < out.length; i++) { const a = out[i], b = out[(i + 1) % out.length], ax = (a[0] - u) / ru, ay = (a[1] - v) / rv, bx = (b[0] - u) / ru - ax, by = (b[1] - v) / rv - ay; if (ax * by - ay * bx < 0) inside = false;
+      const t = Math.max(0, Math.min(1, -(ax * bx + ay * by) / (bx * bx + by * by || 1))); near = Math.min(near, Math.hypot(ax + bx * t, ay + by * t)); } return inside || near < 1; }
+  /* a tall thing at (x, y), its middle at height hm, reaching ru across and rv up: does it stand in front of a box or a spot? */
+  function covers(x, y, hm, ru, rv, spare) { const u = SCU(x, y), v = SCV(x, y, hm);
+    for (const b of ROOM.box) { if (x <= b.x1 && y >= b.y0) continue; if (overOut(b.out, u, v, ru, rv)) return true; }   // the camera looks from the south east: a thing north and west of a box is behind it
+    const S0 = ROOM.spot; for (let i = 0; i < S0.length; i += 3) { const dx = x - S0[i], dy = y - S0[i + 1]; if (-(dx * UPX + dy * UPY) < -spare) continue; if (Math.hypot((SCU(S0[i], S0[i + 1]) - u) / (ru + S0[i + 2]), (SCV(S0[i], S0[i + 1], 0.6) - v) / (rv + S0[i + 2] * 0.6)) < 1) return true; }
+    return false; }
+  const onLegs = (NE, x, y, m) => { for (const [p0, p1] of NE) { const vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy || 1))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < m) return true; } return false; };
+  function treeFits(x, y, H, cr, HS, NE) {
+    for (const b of ROOM.box) if (offBox(b, x, y) < cr + 0.4) return false;
+    for (const f of ROOM.flat) if (offBox(f, x, y) < cr * 0.75) return false;
+    for (let i = 0; i < ROOM.spot.length; i += 3) if (Math.hypot(x - ROOM.spot[i], y - ROOM.spot[i + 1]) < ROOM.spot[i + 2] + cr * 0.8) return false;
+    if (onLegs(NE, x, y, 0.7 + cr * 0.6)) return false;
+    if (offLine(HS, x, y) < map.draw.fairwayHalf + 1.2 + cr * 0.6) return false;
+    for (const h of HS) { const t0 = h.line[0], g0 = h.line[h.line.length - 1]; if (Math.hypot(x - t0.x, y - t0.y) < 5 + cr * 0.5 || Math.hypot(x - g0.x, y - g0.y) < map.draw.greenR + 1.5 + cr * 0.6) return false; for (const z of h.hazards || []) if (z.type !== 'trees' && Math.hypot(x - z.x, y - z.y) < (z.r || 2) + 0.6 + cr * 0.4) return false; }
+    if (map.pond !== null) { const po = map.pond || { x: 22.5, y: 49.5, r: 5.5 }; if (Math.hypot(x - po.x, y - po.y) < po.r + 1.2 + cr * 0.4) return false; }
+    if (map.lighthouse && Math.hypot(x - map.lighthouse.x, y - map.lighthouse.y) < 4 + cr) return false;
+    for (const o of map.obstacles || []) if (Math.hypot(x - o.x, y - o.y) < 2 + cr * 0.6) return false;
+    if (land.coast && land.shoreD(x, y) < 15) return false;
+    for (const k in SEATS) for (const q of SEATS[k]) if (Math.hypot(x - q.x, y - q.y) < 1.2 + cr) return false;
+    return !covers(x, y, H * 0.56, cr * 1.05 + 0.25, H * 0.5 * Math.cos(ELEV) + cr * 0.2 + 0.25, 0); }
+  /* a home for a tree near (x, y): there if it fits, there as a small one, then the nearest place that will have it, or none.
+     Kept from build to build, since nothing it goes by changes but the holes' own lines. */
+  const SEATS = {};   // where the tables stand, all of them, however many are out yet (tables)
+  const HOMES = new Map(); let homesOf = '';
+  function home(kind, k, i, x, y, reach, HS, NE) { const key = kind + k.toFixed(3) + ':' + i + ':' + x.toFixed(2) + ',' + y.toFixed(2); let a = HOMES.get(key); if (a !== undefined) return a; a = null;
+    const big = treeOf(kind, k, i), sm = TREES[kind][0];
+    const tryAt = (px, py) => { if (treeFits(px, py, big[1], big[2], HS, NE)) a = { x: px, y: py, k }; else if (treeFits(px, py, sm[1], sm[2], HS, NE)) a = { x: px, y: py, k: 0.6 }; return a; };
+    if (!tryAt(x, y)) for (let q = 1.6; q <= reach && !a; q += 1.6) for (let n = 0; n < 12 && !a; n++) tryAt(x + Math.cos(n * 0.5236 + i) * q, y + Math.sin(n * 0.5236 + i) * q);
+    HOMES.set(key, a); return a; }
+  /* places for `n` tables under parasols near a building, close in, in nobody's way: off the pads, the rings, the walks and the golf, and hiding none of them */
+  function tables(cx, cy, n, HS, NE) { const all = [], out = [];
+    for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const x = cx + i * 2.3, y = cy + j * 2.4; all.push([Math.hypot(x - cx, y - cy) + (j > 0 ? 1.5 : 0), x, y]); }
+    all.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    for (const [, x, y] of all) { if (out.length >= n) break; let bad = onLegs(NE, x, y, 1.9) || offLine(HS, x, y) < map.draw.fairwayHalf + 2 || covers(x, y, 1.6, 1.3, 1.5, 0.5);
+      for (const b of ROOM.box) if (offBox(b, x, y) < 1.4) bad = true; for (const f of ROOM.flat) if (offBox(f, x, y) < 1.3) bad = true; for (let i = 0; i < ROOM.spot.length; i += 3) if (Math.hypot(x - ROOM.spot[i], y - ROOM.spot[i + 1]) < ROOM.spot[i + 2] + 1.3) bad = true;
+      for (const h of HS) for (const q of [h.line[0], h.line[h.line.length - 1]]) if (Math.hypot(x - q.x, y - q.y) < 4.6) bad = true; if (land.coast && land.shoreD(x, y) < 5) bad = true;
+      if (!bad) out.push({ x, y }); }
+    return out; }
   /* THE PROP KIT: the small things the player places as decor (config decor) (the owner, 2026-11-30: "any time you upgrade
      something, even if it's small, there needs to be a clear visual element added to the course"). */
   const BAGS2 = [0x2f6fd0, 0xe5483b, 0x2c3540, 0xf2c230, 0x35c26b, 0x8a5fd0];
@@ -1307,7 +1469,7 @@ export function createRenderer(canvas, map, cfg) {
 
   /* THE SEASIDE (the Links, 2026-12-07): a lighthouse on the point, a footbridge over the inlet, marram grass on the
      dunes and rocks at the water's edge. Drawn into the world like any other fixed thing. */
-  function seaside(B, O, AO, S) {
+  function seaside(B, O, AO, S, F) {
     const hA = (x, y) => land.H(x, y), b0 = map.bounds;
     if (map.lighthouse) { const { x, y } = map.lighthouse, h0 = hA(x, y), W0 = 0xf4f1e8, RED = 0xc8402f;
       B.cyl(x, y, 3.1, 2.7, h0 - 0.4, 1.3, 0x8d8f93, 12);                                 // the stone base
@@ -1328,7 +1490,7 @@ export function createRenderer(canvas, map, cfg) {
       if (sd < 3.5 || sd > 17 || hash(i + 5013) > 0.35 + land.H(gx, gy) * 0.5) continue;
       const h0 = hA(gx, gy), col = [0xb9b56a, 0xa3a85c, 0xcdc47a][i % 3];
       for (let k = 0; k < 4; k++) { const a = hash(i * 7 + k) * 6.28, r = 0.1 + hash(i + k * 5) * 0.22, hh = 0.45 + hash(i * 3 + k) * 0.5, bx = gx + Math.cos(a) * r, by = gy + Math.sin(a) * r;
-        B.tri(bx - 0.05, h0, -by, bx + 0.05, h0, -by, bx + Math.cos(a) * 0.28, h0 + hh, -(by + Math.sin(a) * 0.28), col); }
+        F.tri(bx - 0.05, h0, -by, bx + 0.05, h0, -by, bx + Math.cos(a) * 0.28, h0 + hh, -(by + Math.sin(a) * 0.28), col); }
     }
     /* rocks where the water meets the sand, in a few clusters */
     for (let i = 0; i < 260; i++) {
@@ -1412,18 +1574,21 @@ export function createRenderer(canvas, map, cfg) {
   function clubGround(U, S, HOLES, legs, WATER, BUNK, L, paved) {
     const d = map.draw, fh = d.fairwayHalf, G = GROUND;
     /* the land runs on past the property's edge in the same rough (on a shore, only to the south and the west) */
-    { const E = land.bounds, F = 140, x0 = E.X0, x1 = x0 + E.W, y0 = E.Y0, y1 = y0 + E.D, c = tc(G.rough); U.as('rough').beyond(x0 - F, x1 + F, y0 - F, y0, 0.01, c); U.beyond(x0 - F, x0, y0, y1, 0.01, c); if (!land.coast) { U.beyond(x0 - F, x1 + F, y1, y1 + F, 0.01, c); U.beyond(x1, x1 + F, y0, y1, 0.01, c); } }
+    { const E = land.bounds, F = 900, x0 = E.X0, x1 = x0 + E.W, y0 = E.Y0, y1 = y0 + E.D, c = tc(G.rough); U.as('rough').beyond(x0 - F, x1 + F, y0 - F, y0, 0.01, c); U.beyond(x0 - F, x0, y0, y1, 0.01, c); if (!land.coast) { U.beyond(x0 - F, x1 + F, y1, y1 + F, 0.01, c); U.beyond(x1, x1 + F, y0, y1, 0.01, c); } }
     { const px = 4, py = -10, pw = 34, pd = 11.5; U.as('plain').rect(px, py, pw + 1.2, pd + 1.2, 0, 0.036, tc(G.plazaEdge)); U.as('slab').rect(px, py, pw, pd, 0, 0.045, tc(G.plaza)); }
     /* every path's edge goes down before any path's paving, so where two meet the edge does not cross */
     const runs = [];
     for (let i = 0; i < legs.length; i++) { let run = []; for (const q of land.spline(legs[i], 1.0, 300 + i)) { if (paved(q.x, q.y)) { if (run.length > 2) runs.push(run); run = []; } else run.push(q); } if (run.length > 2) runs.push(run); }
+    /* a hole's cart path does not stop in the grass: each end runs on to the nearest walk */
+    const spur = (q, h) => { let best = null, bd = 22; for (const r of runs) for (const p of r) { const l = Math.hypot(p.x - q.x, p.y - q.y); if (l >= bd) continue; let ok = true; for (let i = 1; i < 6 && ok; i++) { const x = q.x + (p.x - q.x) * i / 6, y = q.y + (p.y - q.y) * i / 6; for (const o of HOLES) if (S.open.includes(o.ord) && offLine([o], x, y) < fh + (o === h ? 0.4 : 1)) { ok = false; break; } if (ok) for (let k = 0; k < BUNK.length; k += 4) if (Math.hypot(BUNK[k] - x, BUNK[k + 1] - y) < BUNK[k + 2] + 1.2) ok = false; for (const z of WATER) if (Math.hypot(z.x - x, z.y - y) < z.r + 1.5) ok = false; if (ok) for (const b of ROOM.box) if (offBox(b, x, y) < 1.3) ok = false; } if (ok) { bd = l; best = p; } } return best; };
     U.as('plain'); for (const r of runs) U.band(r, () => 0.7, 0.052, () => tc(G.pathEdge), true);
     U.as('brick'); for (const r of runs) U.band(r, () => 0.52, 0.056, () => tc(G.path), true);
     for (const h of HOLES) {
       if (!S.open.includes(h.ord)) continue;
       const line = land.spline(h.line, 1.0, h.ord * 7), tee = h.line[0], gr = h.line[h.line.length - 1];
       if (S.carts) { const CL = cartLine(h), pts = [], n = Math.max(2, Math.round(CL.len / 2)); for (let q = 0; q <= n; q++) pts.push(CL.at(CL.len * q / n, {}));
-        U.as('plain').band(pts, () => 1.0, 0.04, () => tc(G.cartEdge), true); U.as('cart').band(pts, () => 0.8, 0.044, () => tc(G.cart), true); }
+        const a = spur(pts[0], h), z = spur(pts[pts.length - 1], h), all = [pts]; if (a) all.push([a, pts[0]]); if (z) all.push([pts[pts.length - 1], z]);
+        for (const q of all) U.as('plain').band(q, () => 1.0, 0.04, () => tc(G.cartEdge), true); for (const q of all) U.as('cart').band(q, () => 0.8, 0.044, () => tc(G.cart), true); }
       const wave = i => 1 + 0.16 * Math.sin(i * 0.19 + h.ord * 3) + 0.08 * Math.sin(i * 0.53 + h.ord);
       U.as('rough').band(line, (t, i) => (fh + 1.7) * (1 + 0.12 * Math.sin(i * 0.21 + h.ord)) * (t < 0.08 ? 0.6 + t * 5 : 1), 0.03, () => tc(G.semi));
       let k0 = 0; while (k0 < line.length - 4 && Math.hypot(line[k0].x - tee.x, line[k0].y - tee.y) < d.teeR * 2 + 2.6) k0++;
@@ -1461,9 +1626,9 @@ export function createRenderer(canvas, map, cfg) {
   function relabel(S, ctx, fonts) {
     if (fonts) fontsOn = true;
     if (labels) { scene.remove(labels); labels.geometry.dispose(); labels.material.map.dispose(); labels.material.dispose(); }
-    labels = buildLabels(S, ctx); labels.frustumCulled = false; labels.renderOrder = 4; scene.add(labels);
+    labels = buildLabels(S, ctx); labels.frustumCulled = false; labels.renderOrder = 4; scene.add(labels); if (PIXEL) ghostFlat(labels, 0.9);
     if (padMesh) { scene.remove(padMesh); padMesh.geometry.dispose(); padMesh.material.map.dispose(); padMesh.material.dispose(); padMesh.userData.fill.geometry.dispose(); padMesh.userData.fill.material.dispose(); }
-    padMesh = buildPads(S, ctx); scene.add(padMesh);
+    padMesh = buildPads(S, ctx); scene.add(padMesh); if (PIXEL) ghostFlat(padMesh, 0.72);
   }
   /* A GHOST OF THE NEXT UPGRADE (the owner, 2026-12-09). After the world is built, the same code runs once more as a
      DRY pass: every upgrade one level on, every pad you could build built, nothing drawn. A piece the real world does
@@ -1497,10 +1662,10 @@ export function createRenderer(canvas, map, cfg) {
       if (artGroup) { scene.remove(artGroup); for (const m of artGroup.children) m.geometry.dispose(); artGroup = null; }
       for (let i = 0; i < PLAYER_SLOT; i++) if (chars[i]) { scene.remove(chars[i].root); chars[i].mixer.stopAllAction(); chars[i] = null; }
       if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-      for (const m of [natural, greenMesh, waterMesh, turf]) if (m) { scene.remove(m); m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-      natural = greenMesh = waterMesh = turf = null; pendingDetail = null;
+      for (const m of [natural, greenMesh, waterMesh, turf, fine]) if (m) { scene.remove(m); m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+      natural = greenMesh = waterMesh = turf = fine = null; pendingDetail = null;
     }
-    const B = dry ? SINK : new Batch(), b = map.bounds, d = map.draw;
+    const B = dry ? SINK : new Batch(), F = dry ? SINK : new Batch(), b = map.bounds, d = map.draw;   // F: the fine things of the rough (blades, daisies), which cast no shadow and are left out of the Map
     const T = id => (L[id] === undefined ? 0 : L[id]);
     /* THE LAND: a level shelf under every tee, green, pad and pond, then the ground follows the hills */
     /* the pond is the land's own (map.pond): a property by the sea has none */
@@ -1511,12 +1676,12 @@ export function createRenderer(canvas, map, cfg) {
     for (const o of map.obstacles || []) shelves.push({ x: o.x, y: o.y - 1.4, r: 3.2 });
     if (!dry) { land.setShelves(shelves); land.lift(); }
     const O = dry ? SINK : new land.Organic(), AO = [], WATER = POND ? [POND] : [], BUNK = [];
-    const OT = dry ? SINK : new land.Organic();   // the trees' own shapes: their pictures stand in for them once they land (wsFill)
+    const OT = dry || wsDone('land') && wsDone('props') ? SINK : new land.Organic();   // the trees' own shapes: their pictures stand in for them once they land (wsFill)
     /* A PAINTED BUILDING'S NEW LEVEL IS AN EVENT (the feel pass, 2026-12-22): its old picture stands on inside a scaffold until
        the new one lands. What stood here before this build is remembered to tell which those are. */
     const wsWas = new Map(), wsHad = new Set(); if (!dry) PINS.length = 0;
     if (!dry) { for (const k of seen) wsHad.add(k.slice(0, k.indexOf(':'))); for (const w of WS.want) if (w.g !== 'tree' && w.g !== 'props') { wsHad.add(w.g); if (!w.hide && WS.by && w.m && WS.by[w.m]) wsWas.set(w.g, w.old || w.m); } }
-    if (!dry) { IDLE.length = 0; WS.want = []; for (const o of WS.groups.values()) for (const m of o.meshes) { scene.remove(m); m.traverse(q => { if (q.geometry) q.geometry.dispose(); }); } WS.groups.clear(); }
+    if (!dry) { IDLE.length = 0; WS.want = []; for (const o of WS.groups.values()) for (const m of o.proxy ? o.meshes.concat(o.proxy) : o.meshes) { m.removeFromParent(); m.traverse(q => { if (q.geometry) q.geometry.dispose(); }); } WS.groups.clear(); }
     /* PIECES. Anything an upgrade, a build or a new morning adds is a piece with a name. One seen before is drawn into the
        world; one new since the last rebuild gets a little mesh of its own and rises out of the ground (draw). */
     if (!dry) cartLv = L['my_cart:lv'] || 1;
@@ -1547,24 +1712,27 @@ export function createRenderer(canvas, map, cfg) {
       const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {};
       fn(nb, no); fresh.push({ nb, no, art: buckets }); riseCalls += 1 + (nb.p.length ? 1 : 0) + (no.p.length ? 1 : 0) + Object.keys(buckets).length; buckets = keep;
     };
-    const ntree = (x, y, i, sc, far) => { if (dry || (SEA && land.shoreD(x, y) < 15)) return;   /* no trees on the beach or in the water */
-      land.tree(OT, x, y, i, sc, far); AO.push(x + 0.5, y - 0.4, 2.6 * (sc || 1), 0.32);
-      WS.want.push({ g: 'tree', kind: i % 3 === 0 ? 'p' : 'b', k: (0.85 + hash(i) * 0.55) * (sc || 1), i, x, y, h: hAt(x, y) }); };
+    const NE = (netOf(ctx) || {}).edges || [], lines = HOLES.map(h => h.line.map(q => q.x + ',' + q.y).join(';') + (h.hazards || []).map(z => z.x + ',' + z.y).join(';')).join('|'); if (!dry && lines !== homesOf) { homesOf = lines; HOMES.clear(); const LT = map.late || {}; for (const k in SEATS) delete SEATS[k]; if (map.snackShack) SEATS.snack = tables(map.snackShack.x + 3, map.snackShack.y, 10, HOLES, NE); if (LT.halfway) SEATS.halfway = tables(LT.halfway.x + 5, LT.halfway.y, 8, HOLES, NE); }
+    /* a tree the player's own design put there stands exactly there: it is in play */
+    const stay = (x, y, i) => { if (!dry) plant(O, x, y, i, 0.85 + hash(i) * 0.3, false, -1); };
+    const plant = (o, x, y, i, k, far, reach) => { const kind = i % 3 === 0 ? 'p' : 'b', a = reach < 0 ? { x, y, k } : home(kind, k, i, x, y, reach, HOLES, NE); if (!a) return false;
+      if (o === O) { land.tree(OT, a.x, a.y, i, a.k / (0.85 + hash(i) * 0.55), far || PIXEL); WS.want.push({ g: 'tree', kind, k: a.k, i, x: a.x, y: a.y, h: hAt(a.x, a.y) }); } else land.tree(o, a.x, a.y, i, a.k / (0.85 + hash(i) * 0.55)); AO.push(a.x + 0.5, a.y - 0.4, 2.2 + a.k, 0.32); return true; };
+    const ntree = (x, y, i, sc, far) => { if (!dry) plant(O, x, y, i, (0.85 + hash(i) * 0.55) * (sc || 1), far, 12); };   // (no trees on the beach or in the water: treeFits)
     /* a tree a piece plants: a picture like any other once it stands in the world, its own shape while the piece is rising */
-    const ptree = (o, x, y, i, sc) => { if (o === O) { land.tree(OT, x, y, i, sc); WS.want.push({ g: 'tree', kind: i % 3 === 0 ? 'p' : 'b', k: (0.85 + hash(i) * 0.55) * (sc || 1), i, x, y, h: hAt(x, y) }); } else land.tree(o, x, y, i, sc); };
+    const ptree = (o, x, y, i, sc) => { if (!dry) plant(o, x, y, i, (0.85 + hash(i) * 0.55) * (sc || 1), false, 5); };
     /* the ground beyond the property, flat, under the land's edge */
-    { const E = land.bounds, F = 140, c0 = 0x5c9f48, x0 = E.X0, x1 = E.X0 + E.W, y0 = E.Y0, y1 = E.Y0 + E.D;   // a frame round the land, not under it
-      B.rect((x0 + x1) / 2, y0 - F / 2, E.W + F * 2, F, 0, c0); B.rect(x0 - F / 2, (y0 + y1) / 2, F, E.D, 0, c0);
+    if (!PIXEL || SEA) { const E = land.bounds, F = 140, c0 = 0x5c9f48, x0 = E.X0, x1 = E.X0 + E.W, y0 = E.Y0, y1 = E.Y0 + E.D;   // a frame round the land, not under it
+      if (!PIXEL) { B.rect((x0 + x1) / 2, y0 - F / 2, E.W + F * 2, F, 0, c0); B.rect(x0 - F / 2, (y0 + y1) / 2, F, E.D, 0, c0); }
       if (!SEA) { B.rect((x0 + x1) / 2, y1 + F / 2, E.W + F * 2, F, 0, c0); B.rect(x1 + F / 2, (y0 + y1) / 2, F, E.D, 0, c0); }
       /* BY THE SEA: the north and the east are open water. The deep is a floor well under the surface; the surface is
          the same glass as a pond, one sheet over the sea bed the land paints (land.js), out to the horizon. */
-      else { const deep = 0x2f79ad, FS = 420; B.rect((x0 + x1) / 2 + FS / 2, y1 + FS / 2, E.W + FS * 3, FS, -1.7, deep); B.rect(x1 + FS / 2, (y0 + y1) / 2, FS, E.D, -1.7, deep); B.rect(x0 - FS, y1 + FS / 2, FS * 2, FS, -1.7, deep); } }
-    if (SEA) seaside(B, O, AO, S);
+      else { const deep = 0x2f79ad, FS = 900; B.rect((x0 + x1) / 2 + FS / 2, y1 + FS / 2, E.W + FS * 3, FS, -1.7, deep); B.rect(x1 + FS / 2, (y0 + y1) / 2, FS, E.D, -1.7, deep); B.rect(x0 - FS, y1 + FS / 2, FS * 2, FS, -1.7, deep); } }
+    if (SEA) seaside(B, O, AO, S, F);
     /* the rough is alive: clumps of longer grass, a few daisies and stones, kept off the holes, the paths' middle and the buildings */
     const nearHole = (x, y) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 3.6) return true; } return false; };
     const blocked = (x, y) => Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7 || Math.abs(x - 4) < 19 && Math.abs(y + 10) < 7.5 || Math.abs(x - map.entrance.x) < 3 && y < map.parking.y || Math.abs(x - map.parking.x) < 10 && Math.abs(y - map.parking.y) < 6.5 || nearHole(x, y);
     /* and off every pad, the putting green and the walks, so nothing grows through a path or a price */
-    const NE = (netOf(ctx) || {}).edges || [], pgA = map.puttingGreen;
+    const pgA = map.puttingGreen;
     const onWalk = (x, y) => { for (const [p0, p1] of NE) { const vx = p1.x - p0.x, vy = p1.y - p0.y, l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / l2)); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < 1.5) return true; } return false; };
     const onSpot = (x, y) => { if (Math.hypot(x - pgA.x, y - pgA.y) < pgA.r + 1.6) return true; for (const set of [map.places, map.pads]) for (const k in set || {}) if (Math.hypot(x - set[k].x, y - set[k].y) < 3.4) return true; return false; };
     for (let i = 0; i < 1500; i++) {
@@ -1574,15 +1742,15 @@ export function createRenderer(canvas, map, cfg) {
       { let late = false; for (const k in map.late || {}) if (Math.hypot(gx - map.late[k].x, gy - map.late[k].y) < 7) late = true; if (late) continue; }
       const kind = i < 420 ? i % 9 : 3;   // the first 420 as before; the rest are long grass, and one in eight of those a few wild flowers
       if (i >= 420 && i % 8 === 0) { for (let k = 0; k < 3; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.2, fy = gy + (hash(i + k * 9) - 0.5) * 0.9, hh = 0.26 + hash(i + k) * 0.14;
-        B.tri(fx - 0.03, 0, -fy, fx + 0.03, 0, -fy, fx, hh, -fy, 0x4f9a3c); B.disc(fx, fy, 0.13, hh, [0xffffff, 0xffe066, 0xf2a0c8][(i + k) % 3], 5); } continue; }
+        F.tri(fx - 0.03, 0, -fy, fx + 0.03, 0, -fy, fx, hh, -fy, 0x4f9a3c); F.disc(fx, fy, 0.13, hh, [0xffffff, 0xffe066, 0xf2a0c8][(i + k) % 3], 5); } continue; }
       /* LONG GRASS: a clump of blades standing out of the rough, darker at the root, so open ground has something on it */
       if (kind === 3 && i >= 420) { const n = 5 + (i % 3), sc = 0.8 + hash(i * 5 + 3) * 0.8;
         for (let k = 0; k < n; k++) { const ox = (hash(i * 7 + k) - 0.5) * 0.8 * sc, oy = (hash(i * 11 + k) - 0.5) * 0.5 * sc, hh = (0.4 + hash(i * 13 + k) * 0.55) * sc, w = 0.09 * sc, lean = (hash(i * 17 + k) - 0.5) * 0.5 * hh;
-          B.tri(gx + ox - w, 0, -(gy + oy), gx + ox + w, 0, -(gy + oy), gx + ox + lean, hh, -(gy + oy), [0x4f9a3c, 0x3f8433, 0x62ad48][k % 3]); }   // one blade is one triangle, facing the camera
+          F.tri(gx + ox - w, 0, -(gy + oy), gx + ox + w, 0, -(gy + oy), gx + ox + lean, hh, -(gy + oy), [0x4f9a3c, 0x3f8433, 0x62ad48][k % 3]); }   // one blade is one triangle, facing the camera
         continue; }
       if (kind === 0) { nrock(O, gx, gy, i, 0.35 + hash(i) * 0.4); continue; }
       if (kind === 2) { nbush(O, gx, gy, i, 0.55 + hash(i + 1) * 0.4); AO.push(gx, gy, 1.3, 0.2); continue; }
-      if (kind === 1) { for (let k = 0; k < 4; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.4, fy = gy + (hash(i + k * 9) - 0.5) * 1.4; B.cyl(fx, fy, 0.03, 0.03, 0, 0.3, C.leaf, 4); B.cyl(fx, fy, 0.14, 0.14, 0.3, 0.05, k % 2 ? 0xffffff : 0xffe066, 6); } continue; }
+      if (kind === 1) { for (let k = 0; k < 4; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.4, fy = gy + (hash(i + k * 9) - 0.5) * 1.4; F.cyl(fx, fy, 0.03, 0.03, 0, 0.3, C.leaf, 4); F.cyl(fx, fy, 0.14, 0.14, 0.3, 0.05, k % 2 ? 0xffffff : 0xffe066, 6); } continue; }
     }
     /* THE PLAZA: a paved forecourt in front of the clubhouse. The counter, the queue, the cart and the barn's door all
        sit on it, so everything you work at reads as one place. Stone paving with a darker edge and laid joints. */
@@ -1598,9 +1766,10 @@ export function createRenderer(canvas, map, cfg) {
     }
     /* the road along the south edge, its centre line, and the property's fence */
     const rd = map.road;
-    B.rect((b.x0 + b.x1) / 2, rd.y, b.x1 - b.x0 + 200, rd.w, 0.03, C.road);
-    B.rect((b.x0 + b.x1) / 2, rd.y + rd.w / 2 + 0.3, b.x1 - b.x0 + 200, 0.6, 0.032, C.kerb);
-    for (let x = b.x0 - 60; x < b.x1 + 60; x += 5) B.rect(x, rd.y, 2.2, 0.25, 0.034, C.white);
+    const rx0 = b.x0 - 800, rx1 = SEA ? map.coast[map.coast.length - 1][0] - 5 : b.x1 + 800;   // out of sight both ways, but never over the sea
+    B.rect((rx0 + rx1) / 2, rd.y, rx1 - rx0, rd.w, 0.03, C.road);
+    B.rect((rx0 + rx1) / 2, rd.y + rd.w / 2 + 0.3, rx1 - rx0, 0.6, 0.032, C.kerb);
+    for (let x = b.x0 - 60; x < Math.min(rx1, b.x1 + 60); x += 5) B.rect(x, rd.y, 2.2, 0.25, 0.034, C.white);
     fence(B, b.x0, rd.y + 4, map.entrance.x - 3, rd.y + 4); fence(B, map.entrance.x + 3, rd.y + 4, b.x1, rd.y + 4);
 
     /* the way in: a drive from the road straight up to the parking lot */
@@ -1634,7 +1803,7 @@ export function createRenderer(canvas, map, cfg) {
       if (open) {
         /* the turf, the water and the sand are painted on the land (below); the trees here are real */
         for (const z of h.hazards || []) if (z.type === 'water') WATER.push(z); else if (z.type === 'bunker') BUNK.push(z.x, z.y, z.r, h.ord);
-        { let ti = 0; for (const z of h.hazards || []) if (z.type === 'trees') { ntree(z.x - 0.5, z.y, 700 + h.ord * 20 + ti++); ntree(z.x + 0.7, z.y + 0.6, 700 + h.ord * 20 + ti++); } }
+        { let ti = 0; for (const z of h.hazards || []) if (z.type === 'trees') { stay(z.x - 0.5, z.y, 700 + h.ord * 20 + ti++); stay(z.x + 0.7, z.y + 0.6, 700 + h.ord * 20 + ti++); } }
         /* the tee markers, the pin and the hole's sign: a hole that opens overnight rises out of the ground in the morning */
         if (!dry) PINS.push(gr.x, gr.y, FLAGS[Math.max(0, Math.min(3, ht | 0))]);
         piece('open:' + h.ord, (B) => {
@@ -1651,9 +1820,9 @@ export function createRenderer(canvas, map, cfg) {
         const f0 = alongLine(h.line, 0), lx0 = -f0.fy, ly0 = f0.fx;   // the way the hole leaves the tee, and its left
         if (!PIXEL) hstep(2, (B) => { B.box(tee.x, tee.y, 3.0, 3.0, 0, 0.1, C.wild, C.tee); for (let k = 0; k < 3; k++) B.rect(tee.x - 1.0 + k * 1.0, tee.y, 0.5, 2.8, 0.106, C.fairB); });
         hstep(3, (B, O) => { const e = alongLine(h.line, hlen); [[d.greenR + 5, -3.4], [d.greenR + 6.5, 0.4], [d.greenR + 5, 4]].forEach(([f, sd], k) => { const x = gr.x + e.fx * f - e.fy * sd, y = gr.y + e.fy * f + e.fx * sd;
-          if (onSpot(x, y) || onWalk(x, y) || offLine(HOLES, x, y) < d.fairwayHalf + 4.5 || (SEA && land.shoreD(x, y) < 15)) return; ptree(O, x, y, h.ord * 13 + k + 2000, 1.05); AO.push(x + 0.5, y - 0.4, 2.6, 0.32); }); });
+          if (onSpot(x, y) || onWalk(x, y) || offLine(HOLES, x, y) < d.fairwayHalf + 4.5 || (SEA && land.shoreD(x, y) < 15)) return; ptree(O, x, y, h.ord * 13 + k + 2000, 1.05); }); });
         hstep(5, (B) => { const x = tee.x + f0.fx * 6, y = tee.y + f0.fy * 6; if (!PIXEL) B.disc(x, y, 1.3, 0.06, C.tee, 12); for (const sg of [-0.8, 0.8]) B.cyl(x + lx0 * sg, y + ly0 * sg, 0.13, 0.13, 0.06, 0.2, C.bad, 6); });
-        hstep(6, (B) => { for (let i = 0; i < 16; i++) { const p = alongLine(h.line, hlen * (0.12 + i * 0.05)), sg = i % 2 ? 1 : -1, o = d.fairwayHalf + 2.6 + hash(h.ord * 31 + i) * 1.8, x = p.x - p.fy * sg * o, y = p.y + p.fx * sg * o;
+        hstep(6, (B0) => { const B = B0 === SINK || !B0.pics ? B0 : F; for (let i = 0; i < 16; i++) { const p = alongLine(h.line, hlen * (0.12 + i * 0.05)), sg = i % 2 ? 1 : -1, o = d.fairwayHalf + 2.6 + hash(h.ord * 31 + i) * 1.8, x = p.x - p.fy * sg * o, y = p.y + p.fx * sg * o;
           if (onSpot(x, y) || onWalk(x, y)) continue;
           for (let k = 0; k < 3; k++) B.cyl(x + (hash(i * 7 + k) - 0.5) * 0.7, y + (hash(i * 7 + k + 3) - 0.5) * 0.7, 0.17, 0.01, 0, 0.7 + hash(i + k) * 0.45, k % 2 ? 0xd9c46a : 0xc2ad55, 3); } });
         hstep(8, (B) => { const x = tee.x - f0.fx * 3.3, y = tee.y - f0.fy * 3.3; if (!PIXEL) B.disc(x, y, 1.25, 0.06, C.tee, 12); for (const sg of [-0.8, 0.8]) B.cyl(x + lx0 * sg, y + ly0 * sg, 0.13, 0.13, 0.06, 0.2, C.gold, 6); });
@@ -1734,10 +1903,10 @@ export function createRenderer(canvas, map, cfg) {
 
     /* the starter's box by tee 1 */
     const sb = T('starter'), sx0 = map.teeRing.x - 3.6, sy0 = map.teeRing.y + 2.6;
-    const slv = L['starter:lv'] || 1, hw = slv >= 8 ? 2.7 : 1.8, hfy = sy0 - hw / 2, SROOF = sb >= 3 ? C.gold : C.accentDark;   // the hut is a house from level 8
+    const slv = L['starter:lv'] || 1, hw = slv >= 8 ? 2.7 : 1.8, hfy = sy0 - hw / 2, SROOF = sb >= 3 ? C.gold : ROOF;   // the hut is a house from level 8
     if (!dry && sb >= 1) WS.want.push({ g: 'starter', m: 'starter-' + Math.min(10, slv), x: sx0, y: sy0, h: hAt(sx0, sy0) });
     if (sb === 0) B.box(sx0, sy0, 0.9, 0.7, 0, 1.1, C.wood, C.sand);
-    else piece('starter:T1' + (sb >= 3 ? 'g' : '') + (slv >= 8 ? 'b' : ''), (B) => { house(B, sx0, sy0, hw, hw, 2.0, C.white, SROOF, 0.9); windows(B, sx0 + hw * 0.12, 0, 1.2, -hfy + 0.02, 0.9, 1); });
+    else piece('starter:T1' + (sb >= 3 ? 'g' : '') + (slv >= 8 ? 'b' : ''), (B) => { house(B, sx0, sy0, hw, hw, 2.0, WALL, SROOF, 0.9); windows(B, sx0 + hw * 0.12, 0, 1.2, -hfy + 0.02, 0.9, 1); });
     if (sb >= 2) piece('starter:T2' + (slv >= 8 ? 'b' : ''), (B) => { const yg = sy0 - (hw + 1.2) / 2 - 0.02, h0 = 2.78; B.box(sx0, yg, 0.74, 0.04, h0, 0.74, C.dark, C.dark); B.box(sx0, yg - 0.03, 0.6, 0.03, h0 + 0.07, 0.6, C.white, C.white); B.box(sx0, yg - 0.05, 0.05, 0.02, h0 + 0.36, 0.26, C.dark, C.dark); B.box(sx0 + 0.1, yg - 0.05, 0.22, 0.02, h0 + 0.34, 0.05, C.dark, C.dark); });   // the clock, on the gable
     if (sb >= 3) piece('starter:T3', (B) => flowers(B, sx0, sy0 - 1.7, 0.8, 21));
 
@@ -1764,7 +1933,7 @@ export function createRenderer(canvas, map, cfg) {
       AO.push(p.x + 1.5, p.y + 5, 6.5, 0.3);
       if (!dry) WS.want.push({ g: 'cart_barn', m: 'cartbarn-' + Math.min(3, t), x: p.x + 1, y: p.y + 5.5, h: hAt(p.x + 1, p.y + 5.5) });
       piece('cart_barn:built:' + t, (B) => {
-        if (!house(B, p.x + 1, p.y + 5.5, w, 5, 3, C.white, C.accentDark, 1.3, 'building-e', 1.64))
+        if (!house(B, p.x + 1, p.y + 5.5, w, 5, 3, WALL, ROOF, 1.3, 'building-e', 1.64))
           B.quad(p.x - 0.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 2.3, -(p.y + 3) + 0.02, p.x - 0.8, 2.3, -(p.y + 3) + 0.02, C.dark);
       });
       for (let i = 0; i < lv; i++) piece('cart_barn:cart:' + i, (B) => { const qx = p.x + 6.2 + w / 2 - 3.5 + (i % 5) * 1.9, qy = p.y + 4.6 + Math.floor(i / 5) * 2.8; pic(B, [[i % 3 === 2 ? 'cart-1' : 'cart-0', qx, qy]], () => { B.box(qx, qy, 1.3, 2.1, 0.3, 0.45, C.cart); B.box(qx, qy - 0.1, 1.3, 1.7, 1.75, 0.1, i % 3 === 2 ? 0x2f8a5a : club); for (const a of [-0.55, 0.55]) for (const c of [-0.7, 0.7]) B.cyl(qx + a, qy + c, 0.06, 0.06, 0.75, 1.0, C.dark, 4); }); });
@@ -1792,7 +1961,7 @@ export function createRenderer(canvas, map, cfg) {
           B.box(ss.x, ss.y - 2.1, 3.4, 0.6, 0, 1.1, C.wood, C.sand);
         }
       });
-      for (let i = 0; i < lv; i++) piece('snack_shack:table:' + i, (B) => { const tx = ss.x - 4.2 + (i % 5) * 2.3, ty = ss.y - 5.0 - Math.floor(i / 5) * 2.4; if (place(i % 2 ? 'detail-parasol-b' : 'detail-parasol-a', tx, ty, 5, 0)) return; B.cyl(tx, ty, 0.7, 0.7, 0.75, 0.1, C.white, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 2.3, C.dark, 5); B.cyl(tx, ty, 1.3, 0.1, 2.0, 0.6, i % 2 ? club : C.water, 8); });
+      SEATS.snack.slice(0, lv).forEach((q, i) => piece('snack_shack:table:' + i, (B) => { const tx = q.x, ty = q.y; if (place(i % 2 ? 'detail-parasol-b' : 'detail-parasol-a', tx, ty, 5, 0)) return; B.cyl(tx, ty, 0.7, 0.7, 0.75, 0.1, C.white, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 2.3, C.dark, 5); B.cyl(tx, ty, 1.3, 0.1, 2.0, 0.6, i % 2 ? club : C.water, 8); }));
     } else { B.rect(ss.x, ss.y, 5, 4, 0.04, C.gravel); B.cyl(ss.x, ss.y, 0.1, 0.1, 0, 1.2, C.wood, 5); }
 
     /* THE LATE BUILDS (config economy.late): a building beside each pad once it is built, and something more every level */
@@ -1816,7 +1985,7 @@ export function createRenderer(canvas, map, cfg) {
         for (let i = 0; i < Math.min(lv, 9); i++) piece('irrigation:head:' + i, (B) => { const x = at.x - 3 + (i % 3) * 3, y = at.y + 2.6 + Math.floor(i / 3) * 1.6; B.cyl(x, y, 0.12, 0.1, 0, 0.35, C.dark, 5); B.disc(x, y, 0.5, 0.36, C.water2, 8); });
       } else if (id === 'halfway') {
         piece('halfway:built', (B) => { house(B, at.x, at.y, 5, 4, 2.4, C.cream, C.barn, 1.1); });
-        for (let i = 0; i < Math.min(lv, 8); i++) piece('halfway:table:' + i, (B) => { const tx = at.x - 4.2 + (i % 4) * 2.8, ty = at.y - 5 - Math.floor(i / 4) * 2.4; if (place(i % 2 ? 'detail-parasol-b' : 'detail-parasol-a', tx, ty, 5, 0)) return; B.cyl(tx, ty, 0.7, 0.7, 0.75, 0.1, C.white, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 2.3, C.dark, 5); B.cyl(tx, ty, 1.3, 0.1, 2.0, 0.6, i % 2 ? C.bad : C.water, 8); });
+        SEATS.halfway.slice(0, lv).forEach((q, i) => piece('halfway:table:' + i, (B) => { const tx = q.x, ty = q.y; if (place(i % 2 ? 'detail-parasol-b' : 'detail-parasol-a', tx, ty, 5, 0)) return; B.cyl(tx, ty, 0.7, 0.7, 0.75, 0.1, C.white, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 2.3, C.dark, 5); B.cyl(tx, ty, 1.3, 0.1, 2.0, 0.6, i % 2 ? C.bad : C.water, 8); }));
       } else if (id === 'fleet') {
         piece('fleet:built', (B) => { house(B, at.x, at.y, 7, 5, 3.2, C.barn, C.roof, 1.4); });
         for (let i = 0; i < Math.min(lv, 6); i++) piece('fleet:mower:' + i, (B) => { const mx = at.x - 3 + (i % 3) * 3, my = at.y - 4.4 - Math.floor(i / 3) * 2.2; B.box(mx, my, 1.1, 1.6, 0.25, 0.5, C.mower); B.box(mx, my + 0.3, 0.8, 0.5, 0.75, 0.5, C.dark); });
@@ -1883,7 +2052,7 @@ export function createRenderer(canvas, map, cfg) {
         let len = 0; for (let k = 1; k < ln.length; k++) len += Math.hypot(ln[k].x - ln[k - 1].x, ln[k].y - ln[k - 1].y);
         const run = Math.min(len * 0.6, 42);
         const back = (s) => { let k = ln.length - 1; for (; k > 0; k--) { const dx = ln[k].x - ln[k - 1].x, dy = ln[k].y - ln[k - 1].y, l = Math.hypot(dx, dy) || 1; if (s <= l || k === 1) return { x: ln[k].x - dx / l * s, y: ln[k].y - dy / l * s, fx: dx / l, fy: dy / l }; s -= l; } return { x: g.x, y: g.y, fx: 1, fy: 0 }; };
-        const clear = (x, y) => { for (const pid in map.places) if (Math.hypot(map.places[pid].x - x, map.places[pid].y - y) < 3.4) return false; for (const k in LATE) if (Math.hypot(LATE[k].x - x, LATE[k].y - y) < 6) return false; return true; };
+        const clear = (x, y) => { for (const pid in map.places) if (Math.hypot(map.places[pid].x - x, map.places[pid].y - y) < 3.4) return false; for (const k in LATE) if (Math.hypot(LATE[k].x - x, LATE[k].y - y) < 6) return false; for (let i = 0; i < BUNK.length; i += 4) if (Math.hypot(BUNK[i] - x, BUNK[i + 1] - y) < BUNK[i + 2] * 1.3 + 0.7) return false; for (const z of WATER) if (Math.hypot(z.x - x, z.y - y) < z.r + 1) return false; return true; };
         const add = (x, y, ox, oy) => posts.push({ x: x + ox * off, y: y + oy * off, ox, oy, ok: clear(x + ox * off, y + oy * off) });
         for (let s = run; s >= 0; s -= 2.4) { const p = back(s); add(p.x, p.y, -p.fy, p.fx); }
         const e = back(0);
@@ -1931,7 +2100,7 @@ export function createRenderer(canvas, map, cfg) {
     if (gt >= 2) piece('gardens:T2', (B) => { B.cyl(gd.x, gd.y, 2.0, 2.0, 0, 0.4, C.rock, 14); B.disc(gd.x, gd.y, 1.7, 0.42, C.water, 14); B.cyl(gd.x, gd.y, 0.3, 0.2, 0.4, 1.2, C.rock, 8); B.cyl(gd.x, gd.y, 0.7, 0.5, 1.5, 0.15, C.water2, 10); bench(B, gd.x - 3.4, gd.y + 0.5); bench(B, gd.x + 3.4, gd.y + 0.5); });
     if (gt >= 3) piece('gardens:T3', (B) => { /* a rose arch over the walk from the clubhouse to the first tee (a windmill stood here once: that is another kind of golf) */
       { const ax0 = map.paths.nodes.c1.x + 0.2, ay0 = ch.y + 4.6; for (const sx of [-1.15, 1.15]) { B.cyl(ax0 + sx, ay0, 0.08, 0.08, 0, 2.4, 0xfffdf6, 5); B.cyl(ax0 + sx, ay0, 0.3, 0.2, 0, 1.6, C.hedge, 6); for (let k = 0; k < 3; k++) B.cyl(ax0 + sx, ay0 - 0.2, 0.13, 0.05, 0.5 + k * 0.5, 0.14, k % 2 ? C.blossom : C.blossom2, 5); }
-        B.box(ax0, ay0, 2.6, 0.5, 2.4, 0.3, C.hedge, C.hedge2); for (let k = 0; k < 5; k++) B.cyl(ax0 - 1 + k * 0.5, ay0 - 0.26, 0.13, 0.05, 2.5, 0.14, k % 2 ? C.blossom : C.blossom2, 5); } for (let i = 0; i < 10; i++) { const x = map.entrance.x + (i % 2 ? 2.8 : -2.8), y = map.road.y + 5 + (map.parking.y - map.parking.d / 2 - 2 - map.road.y - 5) * (Math.floor(i / 2) / 4); pic(B, [['blossom', x, y]], () => { B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); }); } });
+        B.box(ax0, ay0, 2.6, 0.5, 2.4, 0.3, C.hedge, C.hedge2); for (let k = 0; k < 5; k++) B.cyl(ax0 - 1 + k * 0.5, ay0 - 0.26, 0.13, 0.05, 2.5, 0.14, k % 2 ? C.blossom : C.blossom2, 5); } for (let i = 0; i < 10; i++) blossom(B, map.entrance.x + (i % 2 ? 2.8 : -2.8), map.road.y + 11 + (map.parking.y - map.parking.d / 2 - 2 - map.road.y - 11) * (Math.floor(i / 2) / 4)); });   // from clear of the sign at the road
 
     /* DECOR THE PLAYER PLACED (config decor): each piece rises in where it was put */
     (S.deco || []).forEach((d, i) => piece('deco:' + d.join(':'), (B, O) => {
@@ -2000,7 +2169,7 @@ export function createRenderer(canvas, map, cfg) {
       step('parking', 2, (B) => { const x = en.x + 3.6, y = map.road.y + 5; pic(B, [['arr-sign', x, y]], () => { B.box(x, y, 3.3, 0.8, 0, 0.5, 0xb9b2a4, 0xb9b2a4); B.box(x, y, 2.9, 0.3, 0.5, 1.3, club, club); B.box(x, y - 0.16, 2.5, 0.03, 0.68, 0.9, C.cream, C.cream); B.box(x, y - 0.18, 1.7, 0.03, 1.0, 0.16, C.dark, C.dark); B.box(x, y, 3.1, 0.4, 1.8, 0.12, C.white, C.white); }); });
       step('parking', 3, (B) => { const x0 = pk.x - pw / 2 - 0.6, x1 = pk.x + pw / 2 + 0.6, y0 = pk.y - pd / 2 - 0.3, y1 = pk.y + pd / 2 + 0.6; fence(B, x0, y0, x0, y1); fence(B, x0, y1, gt0.x - 2.2, y1); fence(B, gt0.x + 2.2, y1, x1, y1); });
       step('parking', 5, (B) => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) lamp(B, pk.x + sx * (pw / 2 - 0.4), pk.y + sy * (pd / 2 - 0.4)); });
-      step('parking', 6, (B, O) => { for (const sx of [-1, 1]) { const x = pk.x + sx * (pw / 2 + 1.7), y = pk.y; B.box(x, y, 1.5, 3.4, 0, 0.18, C.kerb, C.soil); ptree(O, x, y + 0.5, 60 + sx, 0.8); nbush(O, x, y - 1.0, 64 + sx, 0.5); } });
+      step('parking', 6, (B, O) => { for (const sx of [-1, 1]) { const x = pk.x + sx * (pw / 2 + 1.7), y = pk.y; B.box(x, y, 1.5, 3.4, 0, 0.18, C.kerb, C.soil); blossom(B, x, y + 0.9); blossom(B, x, y - 1.0); } });
       step('parking', 8, (B) => pic(B, [['arr-gate', gt0.x, gt0.y + 0.2]], () => { B.gable(gt0.x, gt0.y + 0.2, 3.6, 0.8, 2.6, 0.9, C.roof); for (const sx of [-1.6, 1.6]) B.cyl(gt0.x + sx, gt0.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); B.box(gt0.x, gt0.y + 0.2, 3.0, 0.1, 2.25, 0.3, club, club); }));
       step('parking', 9, (B) => { const y = map.road.y + 3.4; for (const sx of [-1, 1]) { const x = en.x + sx * 2.5; pic(B, [[sx < 0 ? 'pier-w' : 'pier-e', x, y]], () => { stonePier(B, x, y, 0.9, 2.0); B.cyl(x, y, 0.2, 0.26, 2.14, 0.34, C.glow, 6); B.box(x + sx * 1.6, y, 2.3, 0.4, 0, 0.9, 0xb9b2a4, 0xfffdf6); }); } });
 
@@ -2017,9 +2186,9 @@ export function createRenderer(canvas, map, cfg) {
          level (its later levels only add their shapes to it); the caddies are drawn outside it, so they always show. */
       const kx = ch.x + 16.5, ky = ch.y - 13;
       if (PIXEL && !dry) [[2, -2.0, -1.5], [3, -0.9, -2.6], [4, 0.3, -2.8], [5, 1.4, -2.5], [5, 2.6, -2.2], [6, -2.2, -2.9]].forEach(([lv, dx, dy], i) => { if ((L['caddies:lv'] || 1) >= lv) IDLE.push({ x: kx + dx, y: ky + dy, lift: 0, sit: false, yaw: 0, look: 640 + i * 7, over: caddieWear(lv === 6), i, roam: true }); });
-      step('caddies', 2, (B) => { pic(B, [['caddies-' + Math.min(6, L['caddies:lv']), kx, ky]], () => { house(B, kx, ky, 2.6, 2.2, 2.0, C.white, 0x2f8a5a, 0.8); }); caddie(B, kx - 2.0, ky - 1.5); });
-      step('caddies', 3, (B) => { pic(B, [], () => { for (const sx of [-1.3, 1.3]) B.cyl(kx + sx, ky - 2.1, 0.06, 0.06, 0, 2.1, 0xfffdf6, 5); B.box(kx, ky - 1.6, 3.0, 1.2, 2.1, 0.1, 0x2f8a5a, 0x2f8a5a); }); caddie(B, kx - 0.9, ky - 2.6); });
-      step('caddies', 4, (B) => { pic(B, [], () => { B.box(kx + 2.3, ky + 0.2, 2.0, 1.9, 0, 1.8, C.white, C.white); B.box(kx + 2.3, ky + 0.1, 2.3, 2.2, 1.8, 0.12, 0x2f8a5a, 0x2f8a5a); B.box(kx + 2.3, ky - 0.77, 1.5, 0.04, 0.1, 1.45, C.dark, C.dark); }); caddie(B, kx + 0.3, ky - 2.8); });
+      step('caddies', 2, (B) => { pic(B, [['caddies-' + Math.min(6, L['caddies:lv']), kx, ky]], () => { house(B, kx, ky, 2.6, 2.2, 2.0, WALL, ROOF, 0.8); }); caddie(B, kx - 2.0, ky - 1.5); });
+      step('caddies', 3, (B) => { pic(B, [], () => { for (const sx of [-1.3, 1.3]) B.cyl(kx + sx, ky - 2.1, 0.06, 0.06, 0, 2.1, 0xfffdf6, 5); B.box(kx, ky - 1.6, 3.0, 1.2, 2.1, 0.1, ROOF, ROOF); }); caddie(B, kx - 0.9, ky - 2.6); });
+      step('caddies', 4, (B) => { pic(B, [], () => { B.box(kx + 2.3, ky + 0.2, 2.0, 1.9, 0, 1.8, WALL, WALL); B.box(kx + 2.3, ky + 0.1, 2.3, 2.2, 1.8, 0.12, ROOF, ROOF); B.box(kx + 2.3, ky - 0.77, 1.5, 0.04, 0.1, 1.45, C.dark, C.dark); }); caddie(B, kx + 0.3, ky - 2.8); });
       step('caddies', 5, (B) => { caddie(B, kx + 1.4, ky - 2.5); caddie(B, kx + 2.6, ky - 2.2); });
       step('caddies', 6, (B) => { caddie(B, kx - 2.2, ky - 2.9, 0x24405a); pic(B, [], () => { B.box(kx, ky - 1.72, 1.9, 0.06, 2.6, 0.4, club, club); B.box(kx, ky - 1.76, 1.3, 0.03, 2.72, 0.14, C.white, C.white); }); });
 
@@ -2046,11 +2215,16 @@ export function createRenderer(canvas, map, cfg) {
       standing.add(o.id); obstacle(B, O, o); AO.push(o.x + 0.3, o.y - 0.3, 2.6, 0.25);
     }
     for (const o of gone) { const nb = new Batch(), no = new land.Organic(); obstacle(nb, no, o); fresh.push({ nb, no, art: {}, out: true }); }
+    { const q = GATE_SIGN; for (const sg of [-1, 1]) { const x = q.x + RTX * sg * 1.55, y = q.y + RTY * sg * 1.55; B.box(x, y, 0.2, 0.2, 0, 3.3, C.wood, C.wood); B.box(x, y, 0.32, 0.32, 0, 0.3, 0x9c8b6a, 0x9c8b6a); } }   // the board itself is drawn with the words (buildLabels)
     B.cyl(map.backNine.sign.x, map.backNine.sign.y, 0.15, 0.15, 0, 1.7, C.wood, 5);
     for (let i = 0; i < map.trees.length; i++) ntree(map.trees[i][0], map.trees[i][1], i);
     /* woods round the edge of the property, two deep and uneven */
     for (let i = 0; i < 64; i++) { const f = i / 64; ntree(b.x0 + 2 + f * (b.x1 - b.x0 - 4) + hash(i) * 3, b.y1 - 2 - hash(i + 9) * 4, i + 40, 1.15, true); if (i % 3 === 0) ntree(b.x0 + 4 + f * (b.x1 - b.x0 - 4) + hash(i + 2) * 3, b.y1 - 7 - hash(i + 4) * 3, i + 400, 0.95, true); }
     for (let i = 0; i < 30; i++) { const f = i / 30, y = map.road.y + 8 + f * (b.y1 - map.road.y - 10); ntree(b.x0 + 1 + hash(i + 3) * 4, y, i + 120, 1.1, true); ntree(b.x1 - 1 - hash(i + 5) * 4, y, i + 160, 1.1, true); }
+    /* THE COUNTRY BEYOND: woods out past the property's edge, so the Map's land has something on it right to the edge of the screen.
+       Pictures only, seen from far off: they cast no shadow and have no shape of their own. */
+    if (!dry) for (let c = 0; c < 90; c++) { const cx = b.x0 - 90 + hash(c * 3 + 7001) * (b.x1 - b.x0 + 180), south = SEA || c % 2, cy = south ? map.road.y - 16 - hash(c * 3 + 7002) * 150 : b.y1 + 14 + hash(c * 3 + 7002) * 170; if (SEA && cx > b.x1 - 6) continue;
+      const n = 2 + Math.floor(hash(c + 7100) * 6); for (let k = 0; k < n; k++) { const x = cx + (hash(c * 11 + k + 7200) - 0.5) * 17, y = cy + (hash(c * 11 + k + 7300) - 0.5) * 11; if (y > map.road.y - 9 && y < b.y1 + 9) continue; WS.want.push({ g: 'tree', kind: (c + k) % 4 ? 'b' : 'p', k: 0.8 + hash(c * 7 + k) * 0.7, i: c * 7 + k, x, y, h: 0, wild: true }); } }
     /* COPSES: small stands of trees and bushes out in the rough, clear of every hole's line of play and the late builds' ground */
     const nearLate = (x, y) => { for (const k in map.late || {}) if (Math.hypot(x - map.late[k].x, y - map.late[k].y) < 9) return true; return false; };
     const clear = (x, y, m) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < m) return false; } return true; };
@@ -2064,6 +2238,7 @@ export function createRenderer(canvas, map, cfg) {
 
     /* everything built stands on the land: each point rises with the ground under it (the buildings sit on flat ground) */
     for (let i = 0; i < B.p.length; i += 3) B.p[i + 1] += hAt(B.p[i], -B.p[i + 2]);
+    if (!dry) for (let i = 0; i < F.p.length; i += 3) F.p[i + 1] += hAt(F.p[i], -F.p[i + 2]);
     const lifted = B.p.length;
     /* THE WALKS ARE DRESSED (the look, 2026-12-05): a fingerpost where walks meet, a bench and a bin on a long walk, a
        run of post and rail fence, lanterns on the walks round the clubhouse. Only the walks in use get them: one that
@@ -2085,7 +2260,7 @@ export function createRenderer(canvas, map, cfg) {
       const offGolf = (x, y) => { for (const h of HOLES) { if (!S.open.includes(h.ord)) continue; const t0 = h.line[0], g0 = h.line[h.line.length - 1]; if (Math.hypot(x - t0.x, y - t0.y) < 4.6 || Math.hypot(x - g0.x, y - g0.y) < d.greenR + 2.2) return false;
         for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 1.4) return false; }
         for (const z of h.hazards || []) if (Math.hypot(x - z.x, y - z.y) < (z.r || 2) + 1.2) return false; } return true; };
-      const offLate = (x, y) => { for (const k in map.late || {}) if (Math.hypot(x - map.late[k].x, y - map.late[k].y) < 6.5) return false; for (const o of map.obstacles || []) if (Math.hypot(x - o.x, y - o.y) < 3) return false; if (SEA && land.shoreD(x, y) < 6) return false; return !POND || Math.hypot(x - POND.x, y - POND.y) > POND.r + 1.5; };
+      const offLate = (x, y) => { for (const k in map.late || {}) if (Math.hypot(x - map.late[k].x, y - map.late[k].y) < 6.5) return false; for (const o of map.obstacles || []) if (Math.hypot(x - o.x, y - o.y) < 3) return false; if (SEA && land.shoreD(x, y) < 6) return false; for (const k in SEATS) for (const q of SEATS[k]) if (Math.hypot(x - q.x, y - q.y) < 2) return false; return !POND || Math.hypot(x - POND.x, y - POND.y) > POND.r + 1.5; };
       const nTrees = AO.length, offTree = (x, y) => { for (let i = 0; i < nTrees; i += 4) if (AO[i + 2] >= 2 && Math.hypot(x - AO[i] + 0.5, y - AO[i + 1] - 0.4) < 1.9) return false; return true; };   // every tree planted above has a shadow in AO
       const free = (x, y, r) => !paved(x, y) && !onSpot(x, y) && offGolf(x, y) && offLate(x, y) && offPath(x, y, r) && offTree(x, y);
       const taken = [], room = (x, y, r) => { for (let i = 0; i < taken.length; i += 2) if (Math.hypot(x - taken[i], y - taken[i + 1]) < r) return false; return true; };
@@ -2136,7 +2311,8 @@ export function createRenderer(canvas, map, cfg) {
       for (const [g, o] of own) if (o.p.length) { const m = tiled(THREE, o.p, null, o.c, worldMat); scene.add(m); WS.groups.set(g, { meshes: [m] }); } }
     if (ART) for (const key in B.pics.art) { const l = B.pics.art[key], geo = mergeGeometries(l, false), pa = geo.attributes.position.array; for (let i = 0; i < pa.length; i += 3) pa[i + 1] += hAt(pa[i], -pa[i + 2]); for (const g of l) g.dispose();
       const m = new THREE.Mesh(geo, ART.mats[key]); m.frustumCulled = false; scene.add(m); if (!WS.groups.has('props')) WS.groups.set('props', { meshes: [] }); WS.groups.get('props').meshes.push(m); }   // the kit's own hedges and cars, under their pictures
-    world = tiled(THREE, B.p, null, B.c, worldMat); scene.add(world);   // in tiles: what the camera cannot see is skipped
+    { const o = WS.groups.get('props') || { meshes: [] }; o.proxy = shadeOf(WS.want.filter(w => w.g === 'props')); WS.groups.set('props', o); }
+    world = tiled(THREE, B.p, null, B.c, worldMat); scene.add(world); fine = tiled(THREE, F.p, null, F.c, worldMat); fine.traverse(o => { o.userData.flat = true; }); scene.add(fine);   // in tiles: what the camera cannot see is skipped
     /* the new pieces: each its own group, pivoting at the middle of its foot, ready to rise */
     for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (a.sc) { scene.remove(a.sc); a.sc.geometry.dispose(); } }
     anims.length = 0; folded = false;
@@ -2171,7 +2347,7 @@ export function createRenderer(canvas, map, cfg) {
        and at once on every rebuild after that: the game never waits on it. */
     const detail = () => {
       natural = O.tiles(natMat); scene.add(natural);
-      { const tm = OT.tiles(natMat); scene.add(tm); WS.groups.set('tree', { meshes: [tm] }); wsFill(); }
+      { const o = { meshes: [], proxy: shadeOf(WS.want.filter(w => w.g === 'tree' && !w.wild)) }; if (OT !== SINK) { const tm = OT.tiles(natMat); scene.add(tm); o.meshes.push(tm); } WS.groups.set('tree', o); wsFill(); }
       turf = groundDetail(S, HOLES, legs, WATER, BUNK, AO, L); turf.traverse(o => { o.userData.flat = true; }); scene.add(turf);
       /* THE GREENS: each its own natural shape, built in rings that follow the ground; its colour is set every frame from
          its condition (greenF keeps each point's shade: lighter in the middle) */
@@ -2212,7 +2388,9 @@ export function createRenderer(canvas, map, cfg) {
     if (landReady) detail(); else pendingDetail = detail;
     if (ART) {
       artGroup = new THREE.Group();
-      for (const key in buckets) { const geo = mergeGeometries(buckets[key], false), pa = geo.attributes.position.array; for (let i = 0; i < pa.length; i += 3) pa[i + 1] += hAt(pa[i], -pa[i + 2]); const mesh = new THREE.Mesh(geo, ART.mats[key]); mesh.frustumCulled = false; artGroup.add(mesh); for (const g of buckets[key]) g.dispose(); }
+      for (const key in buckets) { const tiles = new Map();   // in tiles, like the world: what the camera cannot see is skipped
+        for (const g of buckets[key]) { const q = g.attributes.position.array, t = Math.floor(q[0] / 60) + ',' + Math.floor(q[2] / 60); if (!tiles.has(t)) tiles.set(t, []); tiles.get(t).push(g); }
+        for (const list of tiles.values()) { const geo = mergeGeometries(list, false), pa = geo.attributes.position.array; for (let i = 0; i < pa.length; i += 3) pa[i + 1] += hAt(pa[i], -pa[i + 2]); geo.computeBoundingSphere(); artGroup.add(new THREE.Mesh(geo, ART.mats[key])); for (const g of list) g.dispose(); } }
       scene.add(artGroup);
     }
     buckets = null;
@@ -2281,7 +2459,7 @@ export function createRenderer(canvas, map, cfg) {
   const BUILD_S = 1.5;   // how long a new piece takes to be built: scaffold up, drop in, land
   /* a tag that something tall would hide slides along the screen (right is +): the Clubhouse's sat half behind its flower bed */
   const TAG_SLIDE = {};
-  const PAD_SIZE = 4.2, PAD_TAG = 3.7 /* a pad is a diamond on the screen: its tag sits past the near corner */, PAD_NEAR = 15, PAD_FAR = 24, LABEL_NEAR = 13, LABEL_FAR = 20;
+  const PAD_SIZE = 4.2, PAD_NEAR = 15, PAD_FAR = 24, LABEL_NEAR = 13, LABEL_FAR = 20;
   const ST = [];
 
   /* ---- the art: Kenney's CC0 model packs, loaded behind the game ---- */
@@ -2465,7 +2643,10 @@ export function createRenderer(canvas, map, cfg) {
   function cartLine(h) { let c = CLINES.get(h.line); if (c) return c; if (CLINES.size > 80) CLINES.clear();
     const ln = h.line, off = map.draw.fairwayHalf + 4.4, a0 = ln[0], b0 = ln[ln.length - 1]; let left = 0;
     for (const z of h.hazards || []) left += (b0.x - a0.x) * (z.y - a0.y) - (b0.y - a0.y) * (z.x - a0.x) > 0 ? 1 : -1;
-    const sg = left > 0 ? -1 : 1, pts = [], L = [0];
+    /* and never through the pond, a building or another hole, if the other side is clear of them */
+    const po = map.pond === undefined ? { x: 22.5, y: 49.5, r: 5.5 } : map.pond, bad = side => { let n = 0; for (let i = 1; i < ln.length; i++) { const p0 = ln[i - 1], p1 = ln[i], l = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1; for (let q = 0; q <= 8; q++) { const x = p0.x + (p1.x - p0.x) * q / 8 - (p1.y - p0.y) / l * side * off, y = p0.y + (p1.y - p0.y) * q / 8 + (p1.x - p0.x) / l * side * off;
+      if (po && Math.hypot(x - po.x, y - po.y) < po.r + 1.6) n += 2; for (const b of ROOM.box) if (offBox(b, x, y) < 1.2) n++; if (offLine((lastS && lastS.holes || map.holes).filter(o => o.ord !== h.ord), x, y) < map.draw.fairwayHalf + 0.6) n++; } } return n; };
+    let sg = left > 0 ? -1 : 1; if (bad(sg) > bad(-sg)) sg = -sg; const pts = [], L = [0];
     for (let i = 0; i < ln.length; i++) { const p0 = ln[Math.max(0, i - 1)], p1 = ln[Math.min(ln.length - 1, i + 1)], l = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1; pts.push({ x: ln[i].x - (p1.y - p0.y) / l * sg * off, y: ln[i].y + (p1.x - p0.x) / l * sg * off }); }
     for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
     c = { pts, len: L[L.length - 1],
@@ -2484,10 +2665,54 @@ export function createRenderer(canvas, map, cfg) {
   }
   function ball(x, y, h) { if (nBall < 96) put(balls, nBall++, x, y, 0.14 + h, 1, 1, 1, cWhite); }
   const lerp = (a, b, t) => a + (b - a) * t;
+  /* THE MAP'S BADGES KEEP OFF EACH OTHER. The page asks where each place is (project, with a height) and puts its badge there; round the
+     clubhouse that was one heap. While the Map is up each place asked for is kept here, set above what it names, and pushed clear
+     of the rest and of the buttons, and a thin line runs from the badge back to the place. */
+  const LEADS = 64, leads = (() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(LEADS * 18 * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(LEADS * 18 * 3), 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, depthTest: false, depthWrite: false, toneMapped: false, transparent: true, side: THREE.DoubleSide })); m.frustumCulled = false; m.visible = false; m.renderOrder = 9; m.userData.flat = true; m.layers.set(1); scene.add(m); return m; })();
+  function spread() {
+    const L = [...SPREAD.values()].slice(0, LEADS), W = viewW, H = viewH, GAP = 34; if (!L.length) { leads.visible = false; return; }
+    for (const q of L) { V.set(q.x, hAt(q.x, q.y), -q.y).project(cam); q.px = (V.x + 1) / 2 * W; q.py = (1 - V.y) / 2 * H; q.on = q.px > 0 && q.px < W && q.py > 90 && q.py < H - 70; q.sx = q.px; q.sy = q.py - 20; }
+    V.set(map.clubhouse.x, hAt(map.clubhouse.x, map.clubhouse.y) + 4, -map.clubhouse.y).project(cam); const hubX = (V.x + 1) / 2 * W, hubY = (1 - V.y) / 2 * H;   // the clubhouse itself is left in sight, with the badges round it
+    for (let t = 0; t < 140; t++) { const pull = t < 100 ? 0.05 : 0;
+      for (let i = 0; i < L.length; i++) { const a = L[i]; if (!a.on) continue; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (!b.on) continue; let dx = b.sx - a.sx, dy = b.sy - a.sy, d = Math.hypot(dx, dy); if (d >= GAP) continue; if (d < 0.5) { dx = Math.cos(i * 2.4 + j); dy = Math.sin(i * 2.4 + j); d = 1; } const m = (GAP - d) / d * 0.52; a.sx -= dx * m; a.sy -= dy * m; b.sx += dx * m; b.sy += dy * m; } }
+      for (const q of L) { if (!q.on) continue; const hx = q.sx - hubX, hy = q.sy - hubY, hd = Math.hypot(hx, hy) || 1; if (hd < 44) { q.sx += hx / hd * (44 - hd) * 0.5; q.sy += hy / hd * (44 - hd) * 0.5; } q.sx += (q.px - q.sx) * pull; q.sy += (q.py - 20 - q.sy) * pull; q.sy = Math.max(136, Math.min(H - 122, q.sy)); q.sx = Math.max(24, Math.min(q.sy < 400 ? W - 92 : W - 24, q.sx)); } }
+    const P = leads.geometry.attributes.position, K = leads.geometry.attributes.color, e = cam.matrixWorld.elements, u = (cam.right - cam.left) / W; let n = 0;
+    const strip = (q, w, c, end) => { const g = hAt(q.x, q.y), dx = (q.sx - q.px) * u, dy = -(q.sy - q.py) * u, l = Math.hypot(dx, dy) || 1, nx = -dy / l * w * u / 2, ny = dx / l * w * u / 2, at = (a, b) => { P.setXYZ(n, q.x + e[0] * a + e[4] * b, g + e[1] * a + e[5] * b, -q.y + e[2] * a + e[6] * b); K.setXYZ(n++, c.r, c.g, c.b); };
+      if (end) { const o = w * u / 2; at(-o, 0); at(0, o); at(o, 0); at(-o, 0); at(o, 0); at(0, -o); } else { at(nx, ny); at(-nx, -ny); at(dx - nx, dy - ny); at(nx, ny); at(dx - nx, dy - ny); at(dx + nx, dy + ny); } };
+    for (const q of L) if (q.on) { strip(q, 4, cLead); strip(q, 9, cLead, true); strip(q, 1.8, cLead2); } leads.geometry.setDrawRange(0, n); P.needsUpdate = K.needsUpdate = true; leads.visible = n > 0; }
+  const cLead = new THREE.Color(0x173d25), cLead2 = new THREE.Color(0xfff8e6);
+  /* THE HOLE BEING EDITED (design and shape modes): the rest of the course steps back under a shade, a bright edge runs round the
+     hole, and a dashed line shows the way it plays, over the line it had when the editing began. */
+  const mark = new THREE.Group(); mark.visible = false; scene.add(mark); let markKey = '', markFor = null, markWas = null;
+  function markHole(S, edit, time) {
+    if (!edit || !edit.ord) { mark.visible = false; if (!edit) markFor = null; return; }
+    const h = (S.holes || map.holes)[edit.ord - 1]; if (!h) { mark.visible = false; return; }
+    if (markFor !== edit) { markFor = edit; markWas = h.line.map(q => ({ x: q.x, y: q.y })); markKey = ''; }
+    const key = edit.ord + ':' + h.line.map(q => q.x + ',' + q.y).join(';');
+    if (key !== markKey) { markKey = key; for (const m of mark.children.slice()) { mark.remove(m); m.geometry.dispose(); }
+      const flatM = (tris, color, op, order) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = order; m.userData.flat = true; m.layers.set(1); mark.add(m); return m; };
+      const line = land.spline(h.line, 0.8, h.ord * 7), n = line.length, R0 = map.draw.fairwayHalf + 3.6, side = (o) => { const L = [], Rr = [], cap0 = [], cap1 = [];
+        for (let i = 0; i < n; i++) { const a = line[Math.max(0, i - 1)], c = line[Math.min(n - 1, i + 1)], l = Math.hypot(c.x - a.x, c.y - a.y) || 1, nx = -(c.y - a.y) / l, ny = (c.x - a.x) / l; L.push([line[i].x + nx * o, line[i].y + ny * o]); Rr.push([line[i].x - nx * o, line[i].y - ny * o]); }
+        const arc = (q, p, out) => { const a0 = Math.atan2(p[1] - q.y, p[0] - q.x); for (let k = 1; k < 12; k++) { const a = a0 - k / 12 * Math.PI; out.push([q.x + Math.cos(a) * o, q.y + Math.sin(a) * o]); } }; arc(line[n - 1], L[n - 1], cap1); arc(line[0], Rr[0], cap0); return L.concat(cap1, Rr.reverse(), cap0); };
+      const inn = side(R0), out = side(R0 + 0.42), at = (p) => [p[0], hAt(p[0], p[1]) + 0.1, -p[1]], T = [], far = []; const m = inn.length;
+      for (let i = 0; i < m; i++) { const j = (i + 1) % m; T.push(...at(inn[i]), ...at(out[i]), ...at(out[j]), ...at(inn[i]), ...at(out[j]), ...at(inn[j])); }
+      const sh = new THREE.Shape([[-900, -900], [900, -900], [900, 900], [-900, 900]].map(p => new THREE.Vector2(p[0], p[1]))); sh.holes.push(new THREE.Path(out.map(p => new THREE.Vector2(p[0], p[1])))); const sg = new THREE.ShapeGeometry(sh), sp = sg.attributes.position, si = sg.index;
+      for (let i = 0; i < si.count; i++) { const k = si.getX(i); far.push(...at([sp.getX(k), sp.getY(k)])); } sg.dispose();
+      const dash = (ln, w, on, gap) => { const o = []; let run = 0; for (let i = 1; i < ln.length; i++) { const a = ln[i - 1], c = ln[i], l = Math.hypot(c.x - a.x, c.y - a.y) || 1e-6, nx = -(c.y - a.y) / l * w / 2, ny = (c.x - a.x) / l * w / 2; if (run % (on + gap) < on) o.push(...at([a.x + nx, a.y + ny]), ...at([a.x - nx, a.y - ny]), ...at([c.x - nx, c.y - ny]), ...at([a.x + nx, a.y + ny]), ...at([c.x - nx, c.y - ny]), ...at([c.x + nx, c.y + ny])); run += l; } return o; };
+      const fine2 = ln => { const o = []; for (let i = 1; i < ln.length; i++) { const a = ln[i - 1], c = ln[i], k = Math.max(1, Math.round(Math.hypot(c.x - a.x, c.y - a.y) / 0.4)); for (let q = 0; q < k; q++) o.push({ x: a.x + (c.x - a.x) * q / k, y: a.y + (c.y - a.y) * q / k }); } o.push(ln[ln.length - 1]); return o; };
+      flatM(far, 0x0b2415, 0.4, 8); flatM(T, 0xffb03a, 1, 9);
+      if (markWas.some((q, i) => !h.line[i] || Math.hypot(q.x - h.line[i].x, q.y - h.line[i].y) > 0.2) || markWas.length !== h.line.length) flatM(dash(fine2(land.spline(markWas, 0.8, h.ord * 7)), 0.4, 0.5, 1.1), 0xffffff, 0.75, 9);
+      const way = fine2(line); flatM(dash(way, 0.95, 1.7, 1.0), 0x173d25, 0.9, 9); flatM(dash(way, 0.55, 1.7, 1.0), 0xfff8e6, 1, 10); }
+    mark.visible = true; }
+  /* THE MAP leaves out what cannot be read at its size: the blades of grass, the flower beds, the small print */
+  const SPREAD = new Map();
+  function seeAll(over) { if (!over && SPREAD.size) SPREAD.clear(); for (const m of [fine, artGroup, natural, labels, padMesh, tufts]) if (m) m.visible = !over; if (fine && !over) fine.visible = !pxTarget || wsOpen || !!lastS && lastS.tick > 400;   /* the blades wait for the pictures: until those land the old shapes are up, and that is the most there ever is to draw */ cart.visible = mower.visible = !over; if (!over) { leads.visible = false; mark.visible = false; } }
 
   function draw(S, ctx, alpha, time, goal, opts) {
+    const mapOn = !!(opts && opts.overview), edit = opts && opts.edit || null; even = mapOn || !!edit; wsOver.value = mapOn && pxTarget ? 1 : 0; seeAll(mapOn);
     const p = S.player, sh = cfg.shift, snapNow = !!(opts && opts.snap), bitDt = Math.min(0.1, Math.max(0, time - lastTime));
-    if (S.tick >= 3 && !PPL.go) { PPL.go = true; if (pxTarget) setTimeout(() => { for (const h of ['short', 'long', 'ponytail', 'topknot', 'afro', 'buzz']) for (const q of HEADS) if (h !== 'topknot' || q === 'none' || q === 'visor') portFile(h + '_' + q); }, 4000); }   /* the portraits, 54 KB in all, once play is well under way: a menu then opens on the right faces */ if (S.tick >= 3) wsStart();
+    if (S.tick >= 3 && !PPL.go) { PPL.go = true; if (pxTarget) setTimeout(() => { for (const h of ['short', 'long', 'ponytail', 'topknot', 'afro', 'buzz']) for (const q of HEADS) if (h !== 'topknot' || q === 'none' || q === 'visor') portFile(h + '_' + q); }, 4000); }   /* the portraits, 54 KB in all, once play is well under way: a menu then opens on the right faces */ if (S.tick >= 3 || mapOn && S.tick >= 1) wsStart(); wsFade(snapNow ? 0 : bitDt, S.tick < 8);
     if (artStart && S.tick >= 3) artStart();          // the game is running: now fetch the art
     waterTime.value = time;
     /* NEW THINGS ARE BUILT (the owner, 2026-12-09: "a real swap when something levels up"): sparkles where it will
@@ -2532,7 +2757,7 @@ export function createRenderer(canvas, map, cfg) {
       a.g.position.y = a.by; a.g.scale.set(1 + sq * 0.6, Math.max(0.001, 1 - sq), 1 + sq * 0.6);
     }
     if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; if (flatGround.parent) { scene.remove(flatGround); scene.add(land.ground); } f(); flagged = 0; }
-    nRing = nFill = nShadow = nBody = nBall = nGCart = 0; W.n = 0; W.clubs = 0; for (const sh of PPL.sheets.values()) sh.n = 0;
+    nRing = nFill = nShadow = nBody = nBall = nGCart = nSil = 0; silF.setX(0, 0); silP.setXYZ(0, 0, -900, 0); W.n = 0; W.clubs = 0; for (const sh of PPL.sheets.values()) sh.n = 0;
     frameDt = Math.min(0.1, Math.max(0, time - lastTime)); lastTime = time;
     for (let i = 0; i < chars.length; i++) if (chars[i]) chars[i].root.visible = false;
     /* the player and the two machines */
@@ -2593,6 +2818,7 @@ export function createRenderer(canvas, map, cfg) {
           const born = Math.min(1, (time - padBorn[s.id]) / 0.6);
           const al = (active ? Math.max(near, 0.6) * (0.92 + Math.sin(time * 4) * 0.08) : near * 0.75) * born;
           for (let v = k; v < k + 6; v++) { a[v * 4] = active ? 0.62 : 1; a[v * 4 + 1] = 1; a[v * 4 + 2] = active ? 0.5 : 1; a[v * 4 + 3] = al; }
+          if (padMesh.userData.ghost) { const q = padMesh.userData.ghost, ga = al * (wide ? 0.6 : ghostNear(d)) * (active ? 1 : isFinite(s.cost) ? 0.8 : 0.5); for (let v = k; v < k + 6; v++) q.setXYZW(v, a[v * 4], 1, a[v * 4 + 2], ga); q.needsUpdate = true; }
           /* the fill: how near your cash is to the cheapest thing here */
           const F = padMesh.userData.fill, fp = F.geometry.attributes.position.array, fc = F.geometry.attributes.color.array;
           const f = isFinite(s.cost) && s.cost > 0 && s.st !== 'locked' && s.st !== 'clearing' && s.st !== 'building' ? Math.min(1, S.cash / s.cost) : 0;
@@ -2601,7 +2827,7 @@ export function createRenderer(canvas, map, cfg) {
           fp[k * 3 + 9] = xl; fp[k * 3 + 11] = z0; fp[k * 3 + 12] = s.x + hh; fp[k * 3 + 14] = z1; fp[k * 3 + 15] = xl; fp[k * 3 + 17] = z1;
           for (let v = k; v < k + 6; v++) { fc[v * 4] = active ? 0.36 : 1; fc[v * 4 + 1] = active ? 0.86 : 0.76; fc[v * 4 + 2] = active ? 0.34 : 0.1; fc[v * 4 + 3] = fa; }
         }
-      } else ring(s.x, s.y, s.r * pulse, active ? cAccent : cGrey);
+      } else if (!mapOn) ring(s.x, s.y, s.r * pulse, active ? cAccent : cGrey);
       if (S.work.id === s.id) fill(s.x, s.y, s.r * Math.min(1, S.work.t / s.secs), cAccent);
     }
     /* pad labels: full near the player, gone far away; all of them on the map */
@@ -2610,11 +2836,12 @@ export function createRenderer(canvas, map, cfg) {
       for (let k = 0; k < f.length; k += 3) {
         const dx = f[k] - px, dy = f[k + 1] - py, d = Math.sqrt(dx * dx + dy * dy);
         const al = wide ? 1 : d < LABEL_NEAR ? 1 : d > LABEL_FAR ? 0 : 1 - (d - LABEL_NEAR) / (LABEL_FAR - LABEL_NEAR);
-        for (let v = f[k + 2]; v < f[k + 2] + 6; v++) a[v * 4 + 3] = al;
+        for (let v = f[k + 2]; v < f[k + 2] + 6; v++) { a[v * 4 + 3] = al; if (labels.userData.ghost) labels.userData.ghost.setW(v, al * (wide ? 1 : ghostNear(d))); }
       }
-      colr.needsUpdate = true;
+      colr.needsUpdate = true; if (labels.userData.ghost) labels.userData.ghost.needsUpdate = true;
     }
     if (padMesh) { padMesh.geometry.attributes.color.needsUpdate = true; padMesh.userData.fill.geometry.attributes.position.needsUpdate = true; padMesh.userData.fill.geometry.attributes.color.needsUpdate = true; padsSeen = true; }
+    if (mapOn) { const q = time * 0.9 % 1; ring(px, py, 3.4 + q * 5, cAccent, 0.14); ring(px, py, 3.6, cWhite, 0.14); fill(px, py, 3.2, cAccent); fill(px, py, 3.1, cAccent); }   // you are here
     if (goal && goal.key !== 'park' && goal.key !== 'done' && !goal.key.startsWith('mow:')) { const r = 1.1 + (time * 1.3 % 1) * 1.2; ring(goal.x, goal.y, r, cWhite, 0.13); }
     /* THE HIRING AGENT (main.js): a visitor with your candidates, walking to you from the gate. The page moves them;
        they are only drawn here, facing where they are going. */
@@ -2777,18 +3004,21 @@ export function createRenderer(canvas, map, cfg) {
       }
     }
     /* those who only stand or sit there, last, so they never take a place from the others. A caddie looks about: down the path, at the shack, at a mate */
-    for (const w of IDLE) { const turn = w.roam ? Math.floor(time / (3.1 + w.i * 0.37) + w.i * 0.6) : 0, yaw = w.yaw + (w.roam ? [0.1, 0.8, -0.5, 0.4][(turn + w.i) % 4] : 0);
+    for (const w of IDLE) { if (pxTarget && (!PPL.go || !pplSheet(pplId(lookA(w.look, w.over))).mesh)) continue;   /* (the crowd waits for its pictures: drawn the old way it is the heaviest thing on a grown course) */ const turn = w.roam ? Math.floor(time / (3.1 + w.i * 0.37) + w.i * 0.6) : 0, yaw = w.yaw + (w.roam ? [0.1, 0.8, -0.5, 0.4][(turn + w.i) % 4] : 0);
       figure(w.x, w.y, w.lift, yaw, w.sit ? 3 : 0, 0, time, lookA(w.look, w.over), 300 + w.i); }
     for (const m of [rings, fills, shadows, bodies, heads, balls, greens, tufts]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     figDone(W);
+    if (pxTarget) { ringsX.count = nRing; fillsX.count = nFill; ringsX.visible = nRing > 0 && COVER.length > 0; fillsX.visible = nFill > 0 && COVER.length > 0; sils.geometry.instanceCount = nSil; sils.visible = nSil > 0 && !!silMat.uniforms.map.value; if (sils.visible) { silP.needsUpdate = silF.needsUpdate = silB.needsUpdate = true; silMat.uniforms.ink.value.set((club >> 16 & 255) / 255, (club >> 8 & 255) / 255, (club & 255) / 255); } }
     rings.count = nRing; fills.count = nFill; shadows.count = nShadow; bodies.count = nBody; heads.count = nBody; balls.count = nBall; gcarts.count = nGCart; gcarts.instanceMatrix.needsUpdate = true;
 
 
     /* the camera: soft follow, a little wider when driving */
     const over = opts && opts.overview, foc = opts && opts.focus;
-    const asp0 = viewW / viewH, fitW = (map.bounds.x1 - map.bounds.x0) / 2 * 1.02, fitH = (map.bounds.y1 - map.bounds.y0) / 2 * 1.02;
+    /* the Map looks down more steeply on a tall screen, so the land fills it and the badges have room */
+    const asp0 = viewW / viewH, tilt = asp0 < 1 ? 1.05 : 0.85; { const to = over ? 1 : 0; mapK += (to - mapK) * (opts && opts.snap ? 1 : 0.14); if (Math.abs(to - mapK) < 0.004) mapK = to; const el = ELEV + (tilt - ELEV) * mapK; camOff.set(Math.cos(el) * SY, Math.sin(el), Math.cos(el) * CY); }
+    const fitW = (map.bounds.x1 - map.bounds.x0) / 2 * 1.02, fitH = (map.bounds.y1 - map.bounds.y0) / 2 * 1.02;
     /* the land is turned on the screen: its width across is both sides' share, and its height is the ground seen at ELEV */
-    const acr = fitW * CY + fitH * SY, tall = (fitW * SY + fitH * CY) * Math.sin(ELEV) + 6;
+    const acr = fitW * CY + fitH * SY, tall = (fitW * SY + fitH * CY) * Math.sin(tilt) + 6;
     const fit = asp0 < 1 ? Math.max(acr / 0.88, tall * asp0 / 0.88) : Math.max(tall / 1.05, acr / (1.05 * asp0));
     const want = foc ? foc.zoom : over ? fit : p.mode === 'walk' ? 9.5 : 13;
     const snap = !!(opts && opts.snap);
@@ -2804,13 +3034,13 @@ export function createRenderer(canvas, map, cfg) {
       P.x += me[0] * da + me[4] * db; P.y += me[1] * da + me[5] * db; P.z += me[2] * da + me[6] * db; cam.updateMatrixWorld(); }
     daylight(S); shadowFlags();
     /* the people are pictures, so the day's light is laid on them by hand: about what a pale surface facing the sun would take */
-    if (pxTarget) { wsPZ.set(cam.projectionMatrix.elements[10], cam.projectionMatrix.elements[14]); pplScale.value = Math.min(1, wsArt.value * 1.04 / pxUnit); land.pull.value = pxUnit / Math.tan(ELEV) * 2 / (cam.far - cam.near); pplRes.set(pxTarget.width, pxTarget.height); pplLight.set((sun.color.r * sun.intensity * 0.62 + amb.color.r * amb.intensity) / Math.PI, (sun.color.g * sun.intensity * 0.62 + amb.color.g * amb.intensity) / Math.PI, (sun.color.b * sun.intensity * 0.62 + amb.color.b * amb.intensity) / Math.PI);
+    if (pxTarget) { wsPZ.set(cam.projectionMatrix.elements[10], cam.projectionMatrix.elements[14]); pplScale.value = Math.min(1, wsArt.value * 1.04 / pxUnit); wsTap.value = pxUnit > wsArt.value * 1.25 ? Math.min(3, pxUnit / wsArt.value * 0.25) : 0; land.pull.value = pxUnit / Math.tan(ELEV) * 2 / (cam.far - cam.near); pplRes.set(pxTarget.width, pxTarget.height); { const k = sun.intensity * (0.25 + 0.55 * SUNV.y); pplLight.set((sun.color.r * k + amb.color.r * amb.intensity) / Math.PI, (sun.color.g * k + amb.color.g * amb.intensity) / Math.PI, (sun.color.b * k + amb.color.b * amb.intensity) / Math.PI); }
       waterLight.value.copy(pplLight);
       wsLight.set(Math.min(1.12, Math.pow(pplLight.x / WS_NOON[0], 0.4545)), Math.min(1.12, Math.pow(pplLight.y / WS_NOON[1], 0.4545)), Math.min(1.12, Math.pow(pplLight.z / WS_NOON[2], 0.4545)));
       for (const sh of PPL.sheets.values()) if (sh.mesh) { sh.mesh.geometry.instanceCount = sh.n; sh.mesh.visible = sh.n > 0; sh.pos.needsUpdate = sh.fr.needsUpdate = sh.bod.needsUpdate = true; } }
     bitsDraw(S, ctx, time, bitDt, snapNow, px, py, mx, my, moving);
-    routeLines.visible = !!(opts && opts.route);
-    if (pxTarget) { const RI = renderer.info.render; cam.layers.set(0); renderer.setRenderTarget(pxTarget); renderer.render(scene, cam); pxCalls = RI.calls; pxTris = RI.triangles; renderer.setRenderTarget(null); renderer.render(postScene, postCam); pxCalls += RI.calls; pxTris += RI.triangles;
+    routeLines.visible = !!(opts && opts.route); if (mapOn) spread(); markHole(S, edit, time);
+    if (pxTarget) { const RI = renderer.info.render; shadeGate.closed = false; cam.layers.set(0); renderer.setRenderTarget(pxTarget); renderer.render(scene, cam); pxCalls = RI.calls; pxTris = RI.triangles; renderer.setRenderTarget(null); renderer.render(postScene, postCam); pxCalls += RI.calls; pxTris += RI.triangles;
       /* the words and prices (layer 1), sharp, on top: no shadows to redraw, and nothing cleared */
       cam.layers.set(1); renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.render(scene, cam); pxCalls += RI.calls; pxTris += RI.triangles; renderer.shadowMap.autoUpdate = true; renderer.autoClear = true; cam.layers.set(0); }
     else renderer.render(scene, cam);
@@ -2835,7 +3065,9 @@ export function createRenderer(canvas, map, cfg) {
     for (let k = 0; k < 3; k++) { t = (hAt(out.x, out.y) - ray.y) / dir.y; out.x = ray.x + dir.x * t; out.y = -(ray.z + dir.z * t); }   // onto the hills
     return out;
   }
-  function project(x, y, out, lift) { V.set(x, (lift === undefined ? 1.5 : lift) + hAt(x, y), -y).project(cam); out.x = (V.x + 1) / 2 * viewW; out.y = (1 - V.y) / 2 * viewH; return out; }
+  function project(x, y, out, lift) {
+    if (wsOver.value && lift !== undefined) { const k = x + ',' + y; let q = SPREAD.get(k); if (!q) SPREAD.set(k, q = { x, y, on: false }); if (q.on) { out.x = q.sx; out.y = q.sy; return out; } }   // on the Map: where its badge has room (spread)
+    V.set(x, (lift === undefined ? 1.5 : lift) + hAt(x, y), -y).project(cam); out.x = (V.x + 1) / 2 * viewW; out.y = (1 - V.y) / 2 * viewH; return out; }
   let artStart = null;
   const artReady = new Promise(ok => { artStart = () => { artStart = null; loadArt().then(ok, () => ok(false)); }; });
   /* the course as it is drawn now, for the share card: drawn again and handed over in the same moment */
@@ -2850,7 +3082,13 @@ export function createRenderer(canvas, map, cfg) {
     finally { hourAt = null; zoom = z0; target.copy(t0); if (swap) { signName = null; relabel(S, ctx); } }
     return canvas;
   }
-  return { rebuild, relabel, capture, snapshot, draw, resize, pick, project, artReady,
+  /* THE PICTURES BEFORE THE FIRST LOOK: the home screen asks for them as it shows (main.js). It shows once the first tick has run and
+     the loading screen is up, so none of this is in the way of the start; asked any sooner, it waits for that (draw asks again at tick 3). */
+  function preload() { if (!pxTarget || !lastS || lastS.tick < 1) return false; wsStart(); PPL.go = true;
+    pplSheet(pplId(gearOf(lastS))); let k = 0; for (const role in cfg.economy.staff) { k++; if (lastS.staff[role]) pplSheet(pplId(lookA(lastS.crew && lastS.crew[role] ? lastS.crew[role].look : 900 + k, UNIFORM))); }
+    for (let i = 0; i < lastS.groups.length && i < 3; i++) for (let m = 0; m < lastS.groups[i].size; m++) pplSheet(pplId(lookA(lastS.groups[i].look + m)));
+    return true; }
+  return { rebuild, relabel, capture, snapshot, draw, resize, pick, project, artReady, preload,
     fresh() { const a = anims.find(v => !v.done && v.t0 < 0); return a ? { x: a.x, y: a.y, r: a.r, top: a.top } : null; },
     /* the new pieces wait this long before they are built: the page shows the money going in first */
     hold(sec) { let n = 0; for (const a of anims) if (!a.done && !a.out && a.t0 < 0) { a.delay += sec; n++; } return n ? sec + BUILD_S : 0; },
