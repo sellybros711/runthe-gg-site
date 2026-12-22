@@ -36,11 +36,11 @@ const problems = [];
 if (LINKED && !INDEXED) problems.push('LINKED without INDEXED: a page the site sends visitors to while telling crawlers to stay away.');
 
 const noindexed = (s) => /name=["']robots["'][^>]*noindex/i.test(s);
-for (const p of [NAME + '/index.html', NAME + '/booking/index.html']) {
+for (const p of [NAME + '/index.html', NAME + '/booking/index.html', NAME + '/how-to-play.html']) {
   if (!exists(p)) continue;
   const page = read(p);
   if (!INDEXED && !noindexed(page)) problems.push(p + ' is not noindexed.');
-  if (INDEXED && p === NAME + '/index.html' && noindexed(page)) problems.push(p + ' is noindexed, but INDEXED is true.');
+  if (INDEXED && p !== NAME + '/booking/index.html' && noindexed(page)) problems.push(p + ' is noindexed, but INDEXED is true.');
   if (!INDEXED && page.includes('pagead2.googlesyndication.com')) problems.push(p + ' carries the AdSense tag before launch.');
 }
 // the capitalised path only ever redirects, and never asks to be indexed

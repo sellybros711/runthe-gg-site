@@ -130,7 +130,7 @@
     var coach = COACH.indexOf(tabOf) >= 0 || tabOf === 'coach';
     document.body.classList.toggle('coachmode', coach);
     Array.prototype.forEach.call(document.querySelectorAll('.tabs .tab'), function (t) { if (t.dataset.view === (coach ? 'coach' : tabOf)) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
-    Array.prototype.forEach.call(document.querySelectorAll('.subtabs .tab'), function (t) { if (t.dataset.view === tabOf) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+    Array.prototype.forEach.call(document.querySelectorAll('.subtabs .tab'), function (t) { if (t.dataset.view === tabOf) { t.setAttribute('aria-current', 'page'); if (t.scrollIntoView && t.offsetParent) try { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} } else t.removeAttribute('aria-current'); });
     var hash = v === 'studio' && mode === 'game' ? 'draw' : v;
     /* THE BACK BUTTON (QA, 2026-12-10): a new view is a new history entry, so a phone's back goes
        to the screen before it, not off the site. The first view of a visit replaces */
@@ -230,6 +230,10 @@
      o.tick(k, res) hears the play's progress and o.stamp words the stamp (the drill's clock) */
   function watch3d(res, done, o) {
     o = o || {};
+    /* the stadium loads after Home (boot3d.js): a snap that beats it waits for it */
+    var B3 = window.FAW_3D;
+    /* closed or left while it waited (the stadium's X, Escape, back): it does not pop up later */
+    if (B3 && B3.pending()) { $('watch').hidden = false; $('cap').textContent = 'Lining up.'; B3.ready(function () { if (!$('watch').hidden) watch3d(res, done, o); }); return; }
     var w = $('watch'); w.hidden = false; $('cap').textContent = ''; $('bSkip').hidden = false; $('rCard').hidden = true; $('filmBar').hidden = true;
     if (live) live.stop();
     window.FAW_LIVE.prepare(res.BX, res.Y0, res.level);
@@ -257,7 +261,9 @@
         meas.hidden = true;
         var td = r.outcome === 'touchdown';
         if (r.events.length) $('cap').textContent = r.events[r.events.length - 1].text;
-        $('stampBig').textContent = td ? 'Touchdown' : r.win ? 'First down' : r.outcome === 'interception' ? 'Picked' : 'Stopped';
+        /* before 4th down a miss is not a stop (QA, 2026-12-21: a 3rd down incompletion said Stopped) */
+        var early = r.downNum && r.downNum < 4;
+        $('stampBig').textContent = td ? 'Touchdown' : r.win ? 'First down' : r.outcome === 'interception' ? 'Picked' : early ? (r.outcome === 'incomplete' || r.outcome === 'throwaway' ? 'Incomplete' : 'Short') : 'Stopped';
         $('stampSub').textContent = marginText(r);
         stamp.className = 'stamp ' + (td ? 'td' : r.win ? 'win' : 'lose');
         /* the Two-Minute Drill says it in its own words (drive.js) */
@@ -277,6 +283,9 @@
      the breakdown. */
   function film(res, o) {
     o = o || {};
+    var B3 = window.FAW_3D;
+    /* film() opens the breakdown itself when it cannot draw; only if the screen that asked is still up */
+    if (B3 && B3.pending()) { var at = current; B3.ready(function () { if (current === at) film(res, o); }); return true; }
     var D3 = window.FAW_LIVE3D;
     if (!D3 || !D3.ok()) { if (o.breakdown) o.breakdown(); return false; }
     var w = $('watch'); w.hidden = false; $('rCard').hidden = true; $('bSkip').hidden = true; $('stamp').hidden = true; $('measure').hidden = true;
