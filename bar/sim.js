@@ -69,7 +69,7 @@ export function newBar(cfg, seed = 1) {
   return { v: cfg.version, seed: seed | 0, night: 1, cash: cfg.economy.startCash, rep: cfg.stars.repStart, built: {}, best: 0, nights: [],
     layout: defaultLayout(), stats: { safe: 0, perfect: 0, clean: 0, rep: cfg.stars.repStart, bestTake: 0, nights: 0 }, feats: [], hires: {}, crew: {}, applicants: null, glassBuy: {}, promo: { happy: 0 }, prices: {}, pushover: 0, booked: {},
     chap: { n: 1, nights: 0, cheers: 0, season: 0 }, cheers: 0, flags: {}, seen: {}, later: [], tmr: null,
-    rentAdj: 0, rival: { pull: cfg.rival.pull, rep: cfg.rival.rep }, regs: {}, coasters: [] };
+    rentAdj: 0, rival: { pull: cfg.rival.pull, rep: cfg.rival.rep }, regs: {}, coasters: [], gift: { n: 0, happy: 0 } };
 }
 /* An older bar gains what a newer one has, so a saved bar always loads. */
 export function upgradeBar(bar, cfg) {
@@ -113,6 +113,8 @@ export function upgradeBar(bar, cfg) {
   /* the regulars' points and the coasters: only ones the game knows, so an older bar has none and a broken one is mended */
   { const rg = {}, top = cfg.regulars.hearts[cfg.regulars.hearts.length - 1]; if (b.regs && typeof b.regs === 'object') for (const id in cfg.regulars.list) { const n = b.regs[id]; if (Number.isInteger(n) && n > 0) rg[id] = Math.min(top, n); } b.regs = rg; }
   { const known = coasterList(cfg).map(c => c.id), have = Array.isArray(b.coasters) ? b.coasters : []; b.coasters = known.filter(id => have.includes(id)); }
+  /* the daily gifts: the number of the last one banked here, and the happy hours on the house still to use */
+  { const g = b.gift && typeof b.gift === 'object' ? b.gift : {}, int = (v, top) => (Number.isInteger(v) && v > 0 ? Math.min(top, v) : 0); b.gift = { n: int(g.n, 1000000), happy: int(g.happy, cfg.gift.keep) }; }
   return b;
 }
 /* ---------------------------------------------------------------- the regulars
@@ -121,6 +123,21 @@ export function upgradeBar(bar, cfg) {
 export function heartsOf(cfg, pts) { let h = 0; for (const n of cfg.regulars.hearts) if ((pts || 0) >= n) h++; return h; }
 /* the points still to go to the next heart, 0 when they have them all */
 export function toNextHeart(cfg, pts) { const n = cfg.regulars.hearts.find(x => x > (pts || 0)); return n ? n - (pts || 0) : 0; }
+/* ---------------------------------------------------------------- the daily gift
+   (the owner's cozy plan). The sim has no date. It is told of a gift by the `gift` command, and the server checks that command
+   against its own record before it plays the night (functions/_bar/api.js). `bar.gift.n` is the last gift banked in this pub, so
+   none is paid twice. */
+/* gift number `n` (1 is the first ever) for a pub in this chapter, and an account that has these pieces already */
+export function giftOf(cfg, chapter, n, have) {
+  const G = cfg.gift, day = (n - 1) % G.days + 1, last = day === G.days;
+  const cash = G.cash[Math.max(0, Math.min(G.cash.length, chapter | 0) - 1)], item = last ? G.pieces.find(p => !(have || []).includes(p)) || null : null;
+  return { n, day, cash: last && !item ? cash * G.fullMul : cash, happy: last ? 1 : 0, item };
+}
+/* a piece from the gift: [part, id], or null when it is not one */
+export function giftPiece(cfg, key) {
+  const [part, id] = String(key || '').split(':'), w = cfg.wardrobe.order.includes(part) && cfg.wardrobe[part][id];
+  return w && w.gift ? [part, id] : null;
+}
 export const visitMax = (cfg) => cfg.regulars.points.served + cfg.regulars.points.perfect + cfg.regulars.points.care;
 /* WHO COMES ON A NIGHT, and who brings a friend. The day of the week and the hearts alone decide, so the night card can
    say it the night before and it is always true: nothing bought, booked or picked in between changes it. */
@@ -467,7 +484,7 @@ export function startNight(barIn, cfg, mapIgnored) {
   /* THE STORY: tonight's two asks, the morning's card (shown once you lock up), and what this morning's choice did to tonight */
   S.asks = asksFor(cfg, bar); S.card = cardFor(cfg, bar); S.picked = null; S.said = ''; S.storyRep = 0; S.cheerBonus = 0;
   /* THE REGULARS' points and the coasters so far, and what tonight adds to them */
-  S.regs = { ...bar.regs }; S.met = []; S.coasters = bar.coasters.slice(); S.newCoasters = []; S.nextBig = null;
+  S.regs = { ...bar.regs }; S.met = []; S.coasters = bar.coasters.slice(); S.newCoasters = []; S.nextBig = null; S.gift = { ...bar.gift };
   S.flags = { ...bar.flags }; S.later = bar.later.filter(l => !(S.card && l.card === S.card && l.at <= bar.night)).map(l => ({ ...l }));
   const T = bar.tmr || {};
   S.tmr = T; S.tipMul = T.tips || 1; S.patMul = T.patience || 1;
@@ -518,7 +535,7 @@ export function startNight(barIn, cfg, mapIgnored) {
   }
   /* the rushes, and the happy hour crowd if it was promoted */
   const waves = cfg.arrive.rushes.map(r => ({ ...r, n: r.n + r.nPerNight * (bar.night - 1) }));
-  if (bar.promo.happy) waves.push({ ...cfg.happy, n: cfg.happy.extra });
+  if (happyOn(bar.promo)) waves.push({ ...cfg.happy, n: cfg.happy.extra });
   /* and some only walk in when the room calls them: fans to a sports bar, couples to a lounge */
   for (const kind in cfg.vibes.walkIn) { const w = cfg.vibes.walkIn[kind]; waves.push({ ...w, kind, n: w.n * prof.share[w.tag] }); }
   if (EV && EV.waves) for (const w of EV.waves) waves.push({ ...w, fixed: !!EV.big && w.kind === 'bach' });
@@ -948,13 +965,16 @@ function finish(S, ctx, p) {
 }
 /* Minutes after 6 PM, and whether the happy hour is on right now. */
 export function minutesIn(S, cfg) { return S.t / (S.serviceS || cfg.night.serviceS) * (cfg.night.lastCallMin - cfg.night.openMin); }
-export function happyNow(S, cfg) { if (!S.promo.happy || S.phase !== 'service') return false; const m = minutesIn(S, cfg); return m >= cfg.happy.from && m < cfg.happy.to; }
+/* is there a happy hour: your own (`happy`, on until you turn it off), or one from the daily gift (`treat`, for one night).
+   A treat is on the house: the crowd comes and every drink still sells at its full price. */
+export const happyOn = (promo) => !!(promo.happy || promo.treat);
+export function happyNow(S, cfg) { if (!happyOn(S.promo) || S.phase !== 'service') return false; const m = minutesIn(S, cfg); return m >= cfg.happy.from && m < cfg.happy.to; }
 /* TONIGHT'S PRICES: the group a drink is priced with, and the level that group is set to */
 export function priceGroup(cfg, d) { const D = cfg.drinks[d]; return !D || D.kind === 'water' ? null : D.kind === 'beer' ? 'beer' : D.kind === 'food' ? 'food' : 'mixed'; }
 export function priceLevel(prices, cfg, d) { const g = priceGroup(cfg, d); return cfg.prices.levels[(g && prices && prices[g]) || 'fair'] || cfg.prices.levels.fair; }
 /* the groups a pub sells from tonight: beer always, mixed drinks with any line that is not a tap, food with the kitchen */
 export function priceGroupsOpen(cfg, built, layout) { const out = []; for (const d of onMenu(cfg, built, layout)) { const g = priceGroup(cfg, d); if (g && !out.includes(g)) out.push(g); } if (built && built.kitchen && !out.includes('food')) out.push('food'); return out; }
-export function priceOf(S, cfg, d) { const D = cfg.drinks[d]; const base = Math.round((D.price + (S.green && D.kind === 'beer' ? cfg.events.stpat.beerUp : 0)) * priceLevel(S.prices, cfg, d).price); return D.kind === 'food' || !happyNow(S, cfg) ? base : Math.round(base * cfg.happy.priceMul); }
+export function priceOf(S, cfg, d) { const D = cfg.drinks[d]; const base = Math.round((D.price + (S.green && D.kind === 'beer' ? cfg.events.stpat.beerUp : 0)) * priceLevel(S.prices, cfg, d).price); return D.kind === 'food' || S.promo.treat || !happyNow(S, cfg) ? base : Math.round(base * cfg.happy.priceMul); }
 /* someone who storms out, is thrown out or is caught in a brawl pays what they owe at once, and no tip */
 function payTab(S, ctx, p) {
   S.take += p.tab; S.sales += p.tab;
@@ -1155,7 +1175,7 @@ function arrive(S, ctx, task) {
       if (!S.iced) { fx(S, 'note', P.x, P.y, 'Fill the ice first.'); return; }
       if (agentIn(S)) { fx(S, 'note', P.x, P.y, 'The hiring agent is waiting.'); return; }
       S.phase = 'service'; S.t = 0;
-      fx(S, 'open', P.x, P.y, S.event ? cfg.events[S.event].name + '!' : S.promo.happy ? "We're open. Happy hour!" : "We're open."); return;
+      fx(S, 'open', P.x, P.y, S.event ? cfg.events[S.event].name + '!' : happyOn(S.promo) ? "We're open. Happy hour!" : "We're open."); return;
     }
     if (id === 'phone') return;
     if (S.phase === 'open' || S.phase === 'closed' || S.phase === 'after') return;
@@ -1636,6 +1656,7 @@ export function ownsWear(S, cfg, part, id) {
   const w = cfg.wardrobe[part] && cfg.wardrobe[part][id];
   if (!w) return false;
   if (w.unlock) return S.feats.includes(w.unlock);
+  if (w.gift) return S.layout.owned.includes('me:' + part + ':' + id);
   return w.cost === 0 || S.layout.owned.includes('me:' + part + ':' + id);
 }
 export function itemUnlocked(S, cfg, id) { const d = cfg.items[id]; return !!d && (!d.unlock || S.feats.includes(d.unlock)) && (d.chapter || 1) <= S.chapter; }
@@ -1676,7 +1697,7 @@ function decorate(S, ctx, name, a, b, c, d) {
       const w = cfg.wardrobe[a] && cfg.wardrobe[a][b];
       if (!w || a === 'order' || a === 'names' || (L.me || {})[a] === b) return false;
       if (w.unlock && !S.feats.includes(w.unlock)) return false;
-      if (!ownsWear(S, cfg, a, b)) { if (!pay(w.cost)) return false; L.owned.push('me:' + a + ':' + b); }
+      if (!ownsWear(S, cfg, a, b)) { if (w.gift || !pay(w.cost)) return false; L.owned.push('me:' + a + ':' + b); }
       L.me = { ...(L.me || {}), [a]: b };
       fx(S, 'styled', 6, 7, w.name, { surface: 'me' });
       return true;
@@ -1934,8 +1955,22 @@ function apply(S, ctx, c) {
       return true;
     }
     case 'promo': {
-      if (S.phase !== 'after' || a !== 'happy') return false;
-      S.promo.happy = b ? 1 : 0; return true;
+      if (S.phase !== 'after') return false;
+      if (a === 'happy') { S.promo.happy = b ? 1 : 0; return true; }
+      /* one on the house, from the daily gift: held in `S.gift.happy`, spent for tomorrow alone, handed back if you change your mind */
+      if (a !== 'treat' || !!b === !!S.promo.treat || (b && !S.gift.happy)) return false;
+      S.gift.happy += b ? -1 : 1; S.promo.treat = b ? 1 : 0; return true;
+    }
+    case 'gift': {
+      /* THE DAILY GIFT: gift number `a` (0 is a piece alone, for another of your pubs), its cash, its happy hour and its piece.
+         Any time of the night: it goes in the safe, never in the take. A new piece goes straight on. */
+      const top = cfg.gift.most, piece = w == null ? null : giftPiece(cfg, w), owns = piece && S.layout.owned.includes('me:' + w);
+      if (S.phase === 'done' || !Number.isInteger(a) || a < 0 || !Number.isInteger(b) || b < 0 || b > top || (v !== 0 && v !== 1) || (w != null && !piece)) return false;
+      if (a ? a <= S.gift.n : b || v || !piece || owns) return false;
+      if (a) { S.gift.n = a; S.bank += b; S.gift.happy = Math.min(cfg.gift.keep, S.gift.happy + v); }
+      if (piece && !owns) S.layout.owned.push('me:' + w);
+      if (piece && a) S.layout.me = { ...(S.layout.me || {}), [piece[0]]: piece[1] };
+      return true;
     }
     case 'fire': { if (S.phase !== 'after' || !S.hires[a]) return false; delete S.hires[a]; delete S.crew[a]; return true; }
     case 'expand': case 'style': case 'wear': case 'place': case 'hang': case 'move': case 'remove': case 'rename': case 'level':
@@ -1999,7 +2034,7 @@ export function step(S, ctx) {
     const now = minutesIn(S, cfg);
     if (S.phase === 'service') {
       for (const r of cfg.arrive.rushes) if (before < r.from && now >= r.from) fx(S, 'rush', 4, 8, r.name + '!');
-      if (S.promo.happy && before < cfg.happy.to && now >= cfg.happy.to) fx(S, 'rush', 4, 8, 'Happy hour is over.');
+      if (happyOn(S.promo) && before < cfg.happy.to && now >= cfg.happy.to) fx(S, 'rush', 4, 8, 'Happy hour is over.');
     }
     while (S.arrivals.length && S.phase === 'service' && S.arrivals[0].at <= S.t) {
       const a = S.arrivals.shift();
@@ -2082,6 +2117,7 @@ function close(S, ctx) {
   S.newFeats = featsFor(statsAfter(S.stats0, r, cfg), cfg, S.feats);
   S.feats.push(...S.newFeats);
   r.feats = S.newFeats.slice();
+  S.promo.treat = 0;   // the one on the house was for tonight
   S.phase = 'closed';
   S.player.path = []; S.player.steer = null; S.player.task = null; S.player.at = null; S.player.tray = []; S.player.pouring = false;
   for (const V of S.staff) { V.plan = []; V.tray = []; V.pour = null; V.path = []; V.claimed = []; }
@@ -2104,7 +2140,7 @@ export function endNight(S, ctx, barIn) {
   const r = S.result;
   const next = {
     ...bar, night: bar.night + 1, cash: cashNow(S), built: { ...S.built }, best: Math.max(bar.best || 0, r.take),
-    layout: JSON.parse(JSON.stringify(S.layout)), stats: statsAfter(bar.stats, r, ctx.cfg), feats: S.feats.slice(), hires: { ...S.hires }, crew: JSON.parse(JSON.stringify(S.crew)), applicants: S.applicants && !S.applicants.agent ? JSON.parse(JSON.stringify(S.applicants)) : null, adOut: S.adOut ? JSON.parse(JSON.stringify(S.adOut)) : null, glassBuy: { ...S.glassBuy }, promo: { ...S.promo }, prices: { ...S.prices }, booked: S.nextBig || S.booking ? { [bar.night + 1]: S.nextBig || S.booking } : {}, regs: { ...S.regs }, coasters: S.coasters.slice(), pushover: Math.max(0, S.pushover - ctx.cfg.trouble.pushoverDecay),
+    layout: JSON.parse(JSON.stringify(S.layout)), stats: statsAfter(bar.stats, r, ctx.cfg), feats: S.feats.slice(), hires: { ...S.hires }, crew: JSON.parse(JSON.stringify(S.crew)), applicants: S.applicants && !S.applicants.agent ? JSON.parse(JSON.stringify(S.applicants)) : null, adOut: S.adOut ? JSON.parse(JSON.stringify(S.adOut)) : null, glassBuy: { ...S.glassBuy }, promo: { ...S.promo }, prices: { ...S.prices }, booked: S.nextBig || S.booking ? { [bar.night + 1]: S.nextBig || S.booking } : {}, regs: { ...S.regs }, coasters: S.coasters.slice(), gift: { ...S.gift }, pushover: Math.max(0, S.pushover - ctx.cfg.trouble.pushoverDecay),
     nights: [...(bar.nights || []).slice(-29), { no: r.no, take: r.take, stars: r.stars, safe: r.safe, goalMet: r.goalMet, bought: S.bought.slice(), cheers: r.cheers }],
     rep: Math.round(clamp(r.rep + S.storyRep, ctx.cfg.stars.min, ctx.cfg.stars.max) * 100) / 100,
     flags: { ...S.flags }, later: S.later.slice(), tmr: S.tmrNext || null,

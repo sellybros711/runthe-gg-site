@@ -255,11 +255,23 @@ function makers(THREE) {
      shirts that the customers wear"). Nothing has a print on it.
      0 a plain tee, 1 a button-up shirt, 2 a hoodie, 3 a striped tee, 4 an open jacket over a tee, 5 a flannel,
      6 a team jersey, 7 a knit sweater over a collar, 8 a suit and tie, 9 a dress, 10 a polo, 11 a v-neck tee,
-     12 a tank top, 13 a blazer over a tee */
+     12 a tank top, 13 a blazer over a tee
+     And seven only you wear, from the daily gift (`CONFIG.gift.pieces`): 14 an argyle sweater, 15 a fair isle sweater,
+     16 a waistcoat over a shirt, 17 a gingham shirt, 18 a cardigan over a tee, 19 a raglan, 20 a shirt with small flowers */
+  /* the all-over patterns of the gift pieces, a pixel at a time. They meet round the back (64 divides by each) */
+  const ISLE = ['1010', '0100', '1010'], WOVEN = {
+    14: (x, y) => { const d = Math.abs((x + 8) % 16 - 7.5) / 8 + Math.abs((y + 1) % 12 - 5.5) / 6; return d < 0.72 ? S2 : d > 1.02 && d < 1.2 ? s1(1.5) : S1; },
+    15: (x, y) => { if (y === 6 || y === 12 || y === 16 || y === 22) return S2; if (y >= 7 && y <= 11) { const d = Math.abs(x % 8 - 3.5) + Math.abs(y - 9); return d < 2 ? S2 : d > 3.4 && d < 4.6 ? s1(1.5) : s1(0.72); } if (y >= 18 && y <= 20) return ISLE[y - 18][x % 4] === '1' ? S2 : S1; return (x + y) % 4 === 0 && y < 5 ? S2 : S1; },
+    16: (x, y) => ((x + y) % 4 === 0 ? s1(0.86) : (x - y + 64) % 8 === 0 ? s1(1.2) : S1),
+    17: (x, y) => { const a = x % 4 < 2, b = y % 4 < 2; return a && b ? S1 : a || b ? s1(1.5) : S2; },
+    18: (x) => (x % 2 ? s1(0.93) : S1),
+    19: (x, y) => { const d = Math.min(Math.abs(x - 15.5), Math.abs(x - 47.5)); return y >= 14 && d < (y - 12) * 0.62 ? S2 : S1; },
+    20: (x, y) => { const row = y >> 3, i = (x + (row % 2) * 4) % 8 - 3, j = y % 8 - 3; return i === 0 && j === 0 ? BRASS : Math.abs(i) + Math.abs(j) === 1 ? S2 : (i === 2 && j === -1) || (i === -2 && j === 1) ? s1(1.6) : (i === 4 && j === 4) ? s2(0.8) : S1; },
+  };
   const torso = (kind) => () => {
-    const t = new Tex(TW, TR), tucked = [1, 4, 10].includes(kind), rib = (x) => s1(x % 2 ? 0.78 : 0.92);
+    const t = new Tex(TW, TR), tucked = [1, 4, 10, 17].includes(kind), rib = (x) => s1(x % 2 ? 0.78 : 0.92);
     for (let x = 0; x < TW; x++) for (let y = 0; y < TR; y++) t.set(x, y, y >= 26 ? [3, y === 26 ? 0.84 : 0.94] :
-      (y <= 1 && tucked) ? INK : kind === 3 ? (((y / 3) | 0) % 2 ? S1 : S2) : kind === 5 ? ((x % 5 === 2 && y % 5 === 3) ? s1(0.5) : (x % 5 === 2 || y % 5 === 3) ? S2 : S1) : kind === 7 ? ((x + y) % 2 ? s1(0.95) : S1) : S1);
+      (y <= 1 && tucked) ? INK : kind === 3 ? (((y / 3) | 0) % 2 ? S1 : S2) : kind === 5 ? ((x % 5 === 2 && y % 5 === 3) ? s1(0.5) : (x % 5 === 2 || y % 5 === 3) ? S2 : S1) : kind === 7 ? ((x + y) % 2 ? s1(0.95) : S1) : WOVEN[kind] ? WOVEN[kind](x, y) : S1);
     const F = (x0, y0, x1, y1, c) => t.box(22 + x0, y0, 22 + x1, y1, c), B = (x0, y0, x1, y1, c) => t.box(73 - x1, y0, 73 - x0, y1, c), R = (y0, y1, c) => t.box(0, y0, TW - 1, y1, c);
     const glyph = (rows, x, yTop, ink, P = F) => rows.forEach((r, i) => [...r].forEach((ch, j) => { if (ink[ch] !== undefined) P(x + j, yTop - i, x + j, yTop - i, ink[ch]); }));
     const crew = (c) => { F(8, 25, 11, 25, S3); F(7, 25, 7, 25, c); F(12, 25, 12, 25, c); F(8, 24, 11, 24, c); };
@@ -297,6 +309,20 @@ function makers(THREE) {
       F(9, 5, 10, 5, INK); F(9, 9, 10, 9, INK); F(14, 19, 15, 19, WHITE); F(2, 7, 5, 7, s1(0.75)); F(14, 7, 17, 7, s1(0.75));
     }
     if (kind === 9) { neck([5, 5, 5, 4, 3], s1(0.8)); R(1, 2, s1(0.78)); }
+    if (kind === 14 || kind === 15) { R(0, 2, rib); F(7, 25, 12, 25, rib); F(8, 24, 11, 24, rib); F(8, 25, 11, 25, S3); }
+    if (kind === 16) {
+      /* a shirt in the deep V, its collar, a pocket with a chain, and the points at the bottom */
+      for (let y = 14; y <= 25; y++) { const h = Math.min(5, (y - 12) >> 1); F(10 - h, y, 9 + h, y, CREAM); F(9 - h, y, 9 - h, y, s1(0.7)); F(10 + h, y, 10 + h, y, s1(0.7)); }
+      F(9, 24, 10, 25, S3); F(6, 23, 8, 25, WHITE); F(11, 23, 13, 25, WHITE); F(9, 20, 9, 20, 0xc9c0ae); F(9, 17, 9, 17, 0xc9c0ae);
+      F(9, 1, 9, 13, s1(0.7)); for (const y of [3, 6, 9, 12]) F(10, y, 10, y, S2); F(12, 8, 15, 8, s1(0.65)); F(4, 8, 7, 8, s1(0.65)); F(11, 7, 12, 7, S2); F(13, 6, 14, 6, S2); F(15, 7, 15, 7, S2); R(0, 0, s1(0.7));
+    }
+    if (kind === 17) shirtFront();
+    if (kind === 18) {
+      F(7, 0, 12, 25, S2); F(9, 25, 10, 25, S3); F(7, 24, 7, 25, s2(0.8)); F(12, 24, 12, 25, s2(0.8)); F(5, 0, 6, 25, s1(0.78)); F(13, 0, 14, 25, s1(0.78));
+      for (const y of [4, 9, 14, 19]) F(13, y, 13, y, 0x5a3a22); F(1, 8, 4, 8, s1(0.7)); F(15, 8, 18, 8, s1(0.7)); R(0, 1, rib); F(7, 0, 12, 1, S2);
+    }
+    if (kind === 19) { crew(S2); R(0, 0, s1(0.84)); }
+    if (kind === 20) { neck([4, 3, 3, 2, 1], s1(0.7)); F(4, 22, 5, 25, s1(1.3)); F(14, 22, 15, 25, s1(1.3)); F(9, 1, 9, 19, s1(0.75)); for (const y of [4, 9, 14, 18]) F(10, y, 10, y, CREAM); R(0, 0, s1(0.8)); }
     return part(torsoGeo(), t);
   };
   /* the apron lies over the torso and hangs below it: a skirt, a bib, a pocket, straps and a tie round the waist */
@@ -362,7 +388,7 @@ function makers(THREE) {
   for (const id in SHEETS) M[id] = () => sheet(SHEETS[id]);
   return M;
 }
-const HAIRS = 13, OUTFITS = 14;   // style 12 is shaved
+const HAIRS = 13, OUTFITS = 21;   // style 12 is shaved
 /* the parts that are drawn together, and where each lies on its sheet. The face is several layers a person. */
 const SHEETS = {
   'all:torso': Array.from({ length: OUTFITS }, (_, i) => 'torso' + i), 'all:cheeks': ['cheeks', 'cheeksBig'], 'all:glasses': ['glasses', 'glassesRound', 'shades'],
@@ -444,8 +470,8 @@ export function createPeople(THREE, scene, opt) {
   const IRIS = [0x6b4423, 0x2f86d6, 0x3fa05a, 0x4a2c16, 0xb9862f, 0x6b4423, 0x7f9bb0, 0x5fb7e6, 0x4a2c16, 0x7a8f3a, 0x8a5a2a, 0x2f86d6], TIES = [0xb23a3a, 0x2a4a8a, 0x1f6b3a, 0x8a6a2a];
   /* the outfits, by number (the makers list them). A crowd is dealt from MIX, so tees and shirts are common and a suit
      is rare; a dress or a tank top goes to a softer look only, and the rest take one from EVERYDAY. */
-  const PATTERN = { plain: 0, collar: 1, check: 5, stripes: 3, hoodie: 2, jacket: 4, sweater: 7, dress: 9, polo: 10, vneck: 11, tank: 12, blazer: 13 };
-  const LONG = new Set([2, 4, 5, 7, 8, 13]), SHORT = new Set([3, 6, 9, 10, 12]);
+  const PATTERN = { plain: 0, collar: 1, check: 5, stripes: 3, hoodie: 2, jacket: 4, sweater: 7, dress: 9, polo: 10, vneck: 11, tank: 12, blazer: 13, argyle: 14, fairisle: 15, vest: 16, gingham: 17, cardigan: 18, raglan: 19, garden: 20 };
+  const LONG = new Set([2, 4, 5, 7, 8, 13, 14, 15, 16, 17, 18, 19]), SHORT = new Set([3, 6, 9, 10, 12, 20]);
   const MIX = [0, 0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 7, 7, 8, 9, 9, 10, 10, 11, 11, 12, 13, 13], EVERYDAY = [0, 1, 2, 4, 5, 7, 10, 11], WORK = [0, 1, 10, 11];
   const GLASSES = ['glasses', 'glassesRound', 'glasses', 'shades'], SHOES = ['shoe', 'shoeBoot', 'shoeSmart'];
   /* a build: how wide the frame is, and how heavy (the shader's weight, 0 lean to 1 heavy) */
@@ -650,7 +676,7 @@ export function createPeople(THREE, scene, opt) {
 
     /* DRAW: every part into its instanced mesh, in this person's colours */
     const light = lum(shirt) > 0.62, legs = bottom === 1 && opts.pants == null ? DENIM[bit(2, DENIM.length)] : pants;
-    const accent = outfit === 3 ? (light ? shade(shirt, 0.55) : CREAM) : outfit === 4 ? (bit(7, 2) ? CREAM : 0x2a2a30) : outfit === 5 ? shade(shirt, 0.68) : outfit === 6 ? (light ? shade(shirt, 0.5) : 0xf2c94c) : outfit === 7 ? (bit(7, 2) ? CREAM : 0xdfe6ee) : outfit === 13 ? [CREAM, 0x2a2a30, 0x9aa7b5][bit(7, 3)] : outfit === 8 ? TIES[bit(7, TIES.length)] : shade(shirt, light ? 0.82 : 1.25);
+    const accent = opts.trim != null ? opts.trim : outfit === 3 ? (light ? shade(shirt, 0.55) : CREAM) : outfit === 4 ? (bit(7, 2) ? CREAM : 0x2a2a30) : outfit === 5 ? shade(shirt, 0.68) : outfit === 6 ? (light ? shade(shirt, 0.5) : 0xf2c94c) : outfit === 7 ? (bit(7, 2) ? CREAM : 0xdfe6ee) : outfit === 13 ? [CREAM, 0x2a2a30, 0x9aa7b5][bit(7, 3)] : outfit === 8 ? TIES[bit(7, TIES.length)] : shade(shirt, light ? 0.82 : 1.25);
     emit('pelvis', pelvisN, outfit === 9 ? shirt : legs); emit('torso' + outfit, chest, shirt, accent, skin);
     if (bottom === 3) emit('skirt', pelvisN, outfit === 9 ? shirt : legs);
     /* a face that goes red with the drink, and bubbles over the head */
@@ -673,10 +699,12 @@ export function createPeople(THREE, scene, opt) {
     if (hat) { emit('hair' + hairStyle, head, opts.capColor != null ? opts.capColor : hairStyle === 3 ? shirt : shade(pants, 1.5)); if (!opts.bald) emit('under', head, hairC); }
     else if (!bald) emit('hair' + hairStyle, head, hairC);
     if (opts.apron) emit('apron', chest, typeof opts.apronColor === 'string' ? parseInt(opts.apronColor.slice(1), 16) : opts.apronColor != null ? opts.apronColor : 0x1b1b1b);
-    const cuff = shade(shirt, light ? 0.82 : 1.25), shoeKind = opts.shoe != null ? SHOES[opts.shoe] || 'shoe' : outfit === 8 ? 'shoeSmart' : ['shoe', 'shoe', 'shoeBoot', 'shoe', 'shoeSmart'][bit(4, 5)], bare = outfit === 12;
+    /* the sleeves: the top's own colour, but a waistcoat shows its shirt and a raglan its trim */
+    const arm = outfit === 16 ? CREAM : outfit === 19 ? accent : shirt;
+    const cuff = shade(arm, lum(arm) > 0.62 ? 0.82 : 1.25), shoeKind = opts.shoe != null ? SHOES[opts.shoe] || 'shoe' : outfit === 8 ? 'shoeSmart' : ['shoe', 'shoe', 'shoeBoot', 'shoe', 'shoeSmart'][bit(4, 5)], bare = outfit === 12;
     for (const S of [L, Rt]) {
-      emit(outfit === 3 ? 'upperArmStripe' : 'upperArm', S.up, bare ? skin : shirt, shortSleeves ? skin : shirt, outfit === 3 ? accent : bare ? skin : shortSleeves ? shade(shirt, 0.86) : shirt);
-      emit('foreArm', S.el, shortSleeves ? skin : shirt, skin, shortSleeves ? skin : cuff);
+      emit(outfit === 3 ? 'upperArmStripe' : 'upperArm', S.up, bare ? skin : arm, shortSleeves ? skin : arm, outfit === 3 ? accent : bare ? skin : shortSleeves ? shade(shirt, 0.86) : arm);
+      emit('foreArm', S.el, shortSleeves ? skin : arm, skin, shortSleeves ? skin : cuff);
       for (const n of [S.up, S.el, S.thigh, S.knee]) emit('cast:limb', n);
       if (bottom === 3) emit('thigh', S.thigh, skin); else if (bottom === 2) emit('thighShort', S.thigh, legs, skin); else emit('thigh', S.thigh, legs);
       if (bottom >= 2) emit('shinBare', S.knee, skin, CREAM); else emit(bottom === 1 ? 'shinCuff' : 'shin', S.knee, legs);

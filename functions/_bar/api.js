@@ -10,6 +10,8 @@
  *   POST /api/bar/reset          start over: a new bar at night one, from { seed }
  *   POST /api/bar/replace        the player chose this device's bar over the account's: { bar }
  *   POST /api/bar/mid            keep the night in progress beside the pub: { no, seed, tick, sum, v, log }
+ *   POST /api/bar/gift           open today's gift, for the pub in { slot, seed }
+ *   GET  /api/bar/gift           are there gifts at all: no account needed, and nothing about anyone in it
  *
  * THE SERVER OWNS THE BAR. A filed night is the player's command log, nothing else. The server plays the
  * night again with the game's own simulation (bar/sim.js, the same file the page runs) from the bar it has
@@ -28,11 +30,18 @@
  * only a log the page will play again, and the night is still played here when it is filed. The furthest tick wins.
  * The database functions are 201. Before 201 is run they fail, and a save works as it did.
  *
+ * THE DAILY GIFT (the owner's cozy plan). One a day an account, by the database's own date (202, New York). What is in it is
+ * worked out here from the pub THIS server has stored (`giftOf`), never from the page. The cash is not added to the stored
+ * bar: that would change the night the page is part way through. The answer says what the pub is owed (`pays`), the page puts
+ * each in its night with the `gift` command, and the night is played with it here. `honest` takes out of a log every gift the
+ * record does not have, word for word, and the rest of the night still counts. `bar.gift.n` is the last one banked, so a gift
+ * is paid once, and one that never reached a filed night is handed out again. Before 202 is run no gift is offered.
+ *
  * A CLAIM is for a bar played on a device before its nights could be replayed (an older save, or more
  * unsent nights than a device keeps). It is taken once, into an account with no bar yet, checked against
  * the game's limits and marked as claimed rather than replayed. */
 import { CONFIG } from '../../bar/config.js';
-import { newBar, upgradeBar, replay, endNight, visitMax } from '../../bar/sim.js';
+import { newBar, upgradeBar, replay, endNight, visitMax, giftOf } from '../../bar/sim.js';
 
 export const MAX_BODY = 400000;
 export const MAX_LOG = 20000;
@@ -80,9 +89,44 @@ export function claimable(bar, cfg = CONFIG) {
   return b;
 }
 
+/* THE GIFT RECORD of an account, and what the pub in this slot is owed. Null when the database has none (202 not run yet).
+   Any other failure throws. */
+const gone = (e) => !!e && e.status === 404;
+const tidy = (g) => (!g || typeof g !== 'object' ? null : { n: g.n | 0, ready: g.ready === true, next: Math.max(0, g.next_s | 0),
+  items: (Array.isArray(g.items) ? g.items : []).filter(i => typeof i === 'string'),
+  pays: (Array.isArray(g.pays) ? g.pays : []).map(p => ({ n: p.n | 0, cash: p.cash | 0, happy: p.happy ? 1 : 0, item: typeof p.item === 'string' ? p.item : null })) });
+async function giftRecord(db, uid, slot) {
+  if (!db.gift) return null;
+  try { return tidy(await db.gift(uid, slot)); } catch (e) { if (gone(e)) return null; throw e; }
+}
+/* a log with only the gifts that are really this pub's. A forged or a stale one is taken out and the night is still played. */
+export function honest(log, rec) {
+  const pays = new Map((rec ? rec.pays : []).map(p => [p.n, p])), items = rec ? rec.items : [];
+  return log.filter(c => {
+    if (c[1] !== 'gift') return true;
+    const [, , n, cash, happy, item = null] = c, p = pays.get(n);
+    return n === 0 ? items.includes(item) : !!p && p.cash === cash && p.happy === happy && p.item === item;
+  });
+}
+/* a bar that came from a device keeps only the pieces and the happy hours its account was really given */
+export function giftless(b, rec, cfg = CONFIG) {
+  const G = cfg.gift, n = rec ? rec.n : 0, have = rec ? rec.items : [], start = newBar(cfg, 1).layout.me, weeks = Math.floor(n / G.days);
+  const real = (part, id) => !(cfg.wardrobe[part] && cfg.wardrobe[part][id] && cfg.wardrobe[part][id].gift) || have.includes(part + ':' + id);
+  const me = { ...b.layout.me };
+  for (const part of cfg.wardrobe.order) if (!real(part, me[part])) me[part] = start[part];
+  const owned = b.layout.owned.filter(o => { const [k, part, id] = String(o).split(':'); return k !== 'me' || real(part, id); });
+  return { ...b, layout: { ...b.layout, me, owned }, promo: weeks ? b.promo : { ...b.promo, treat: 0 }, gift: { n: Math.min(b.gift.n, n), happy: Math.min(b.gift.happy, weeks) } };
+}
+
 export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG) {
   const s = String(sub || '').replace(/\/+$/, '');
-  if (s !== 'state' && s !== 'night' && s !== 'claim' && s !== 'reset' && s !== 'replace' && s !== 'slots' && s !== 'drop' && s !== 'mid') return json(404, { error: 'not found' });
+  if (s !== 'state' && s !== 'night' && s !== 'claim' && s !== 'reset' && s !== 'replace' && s !== 'slots' && s !== 'drop' && s !== 'mid' && s !== 'gift') return json(404, { error: 'not found' });
+  if (s === 'gift' && method === 'GET') {
+    /* a guest's home asks before it says a sign in brings gifts */
+    let on = false;
+    if (db.gift) try { await db.gift(null, 1); on = true; } catch (e) { on = false; }
+    return { ...json(200, { on }), cache: on ? 3600 : 0 };
+  }
   if (!uid) return json(401, { error: 'sign in' });
   if (s === 'slots') {
     /* the home screen's cards: read only, nothing is made */
@@ -109,7 +153,10 @@ export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG
     /* the night in progress, if one is kept for the night this pub is on. A database without 201 has none. */
     let mid = null;
     try { const m = db.mid ? await db.mid(uid, slot) : null; if (m && m.night === bar.night && m.seed === bar.seed && Number.isInteger(m.tick) && m.tick > 0 && cleanLog(m.log)) mid = { night: m.night, seed: m.seed, tick: m.tick, v: m.v | 0, sum: typeof m.sum === 'string' ? m.sum : null, log: m.log }; } catch (e) { mid = null; }
-    return json(200, mid ? { bar, ...info, mid } : { bar, ...info });
+    /* and the daily gift. No record (202 not run, or the database hiccuped): no gift is offered, and the load is as it was. */
+    let gift = null;
+    try { gift = await giftRecord(db, uid, slot); } catch (e) { gift = null; }
+    return json(200, { bar, ...info, ...(mid ? { mid } : {}), ...(gift ? { gift } : {}) });
   }
   if (method !== 'POST') return json(405, { error: 'method' });
   if (!body || typeof body !== 'object') return json(400, { error: 'body' });
@@ -124,12 +171,28 @@ export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG
     if (!db.midPut) return json(503, { error: 'database' });
     try { const r = await db.midPut(uid, { night: bar.night, seed: bar.seed, tick: body.tick, v: cfg.version, sum, log }, slot); return json(200, { ok: true, kept: !!(r && r.kept) }); } catch (e) { return json(503, { error: 'database' }); }
   }
+  if (s === 'gift') {
+    /* only into the pub the player is looking at */
+    if (body.seed !== bar.seed) return json(409, { error: 'pub' });
+    try {
+      let gift = await giftRecord(db, uid, slot), claimed = false;
+      if (!gift) return json(404, { error: 'no gifts' });
+      if (gift.ready) {
+        const r = await db.giftClaim(uid, slot, bar.seed, giftOf(cfg, bar.chap.n, gift.n + 1, gift.items));
+        if (!r || !tidy(r.gift)) return json(503, { error: 'database' });
+        claimed = !!r.claimed; gift = tidy(r.gift);
+      }
+      return json(200, { ok: true, claimed, gift });
+    } catch (e) { return json(503, { error: 'database' }); }
+  }
   if (s === 'reset') {
     /* the player asked to start over: the server makes the new bar itself */
     const seed = seedOf(body.seed);
     if (seed === null) return json(400, { error: 'seed' });
     const b = newBar(cfg, seed);
     let r = null;
+    /* every gift so far was the old pub's: a new pub from the same seed is not paid them again */
+    try { const g = await giftRecord(db, uid, slot); if (g) b.gift.n = g.n; } catch (e) { return json(503, { error: 'database' }); }
     try { r = await db.reset(uid, b, slot); } catch (e) { return json(503, { error: 'database' }); }
     if (!r || !r.reset) return json(503, { error: 'database' });
     return json(200, { ok: true, bar: b, filed: 0, claimed: false });
@@ -137,9 +200,10 @@ export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG
   if (s === 'replace') {
     /* the player was shown both bars and chose this device's. It is checked like a claim, then the account's bar
        starts over and takes it in, with the two functions 193 already has (no new SQL). */
-    const b = claimable(body.bar, cfg);
+    let b = claimable(body.bar, cfg);
     if (!b) return json(400, { error: 'bar' });
     try {
+      b = giftless(b, await giftRecord(db, uid, slot), cfg);
       const z = await db.reset(uid, newBar(cfg, b.seed), slot);
       if (!z || !z.reset) return json(503, { error: 'database' });
       const r = await db.claim(uid, b, slot);
@@ -150,18 +214,20 @@ export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG
   if (s === 'claim') {
     /* only into an account whose bar has never been played */
     if (info.filed > 0 || bar.night > 1) return json(409, { error: 'has bar', bar, ...info });
-    const b = claimable(body.bar, cfg);
+    let b = claimable(body.bar, cfg);
     if (!b) return json(400, { error: 'bar' });
     let r = null;
-    try { r = await db.claim(uid, b, slot); } catch (e) { return json(503, { error: 'database' }); }
+    try { b = giftless(b, await giftRecord(db, uid, slot), cfg); r = await db.claim(uid, b, slot); } catch (e) { return json(503, { error: 'database' }); }
     if (!r || !r.claimed) return json(409, { error: 'has bar', bar, ...info });
     return json(200, { ok: true, bar: b, filed: 0, claimed: true });
   }
 
   /* a night */
   if (body.no !== bar.night) return json(409, { error: 'night', bar, ...info });
-  const log = cleanLog(body.log);
+  let log = cleanLog(body.log);
   if (!log) return json(400, { error: 'log' });
+  /* its gifts, against the record. When the record cannot be read the night waits on the device and is sent again. */
+  if (log.some(c => c[1] === 'gift')) { try { log = honest(log, await giftRecord(db, uid, slot)); } catch (e) { return json(503, { error: 'database' }); } }
   const end = replay(bar, log, cfg);
   if (!end) return json(400, { error: 'log' });
   const { bar: next, result } = endNight(end.S, end.ctx, bar);

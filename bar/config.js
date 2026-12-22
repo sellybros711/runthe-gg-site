@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 41,
+  version: 42,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -193,6 +193,23 @@ export const CONFIG = Object.freeze({
     },
   },
   happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
+
+  /* THE DAILY GIFT (the owner's cozy plan: "a small coin amount based on your chapter each day and then a free happy hour
+     on the 7th day or something and maybe also a special clothing item each week"). Seven days, then round again.
+       cash     a day's cash, by the pub's chapter (Chapter 1 first; past the end, the last)
+       days     how many days a round takes. The last one brings the happy hour and the week's piece too
+       pieces   the week's pieces, in order: 'part:id' in `wardrobe`, each marked `gift` there so it cannot be bought. Add to
+                the end only. An account gets the first one it does not have
+       fullMul  once every piece is yours, the last day's cash is times this instead
+       zone     whose midnight a new day starts at. The database keeps it (supabase/202_bar_gift.sql); `zoneName` says it
+       most     no single gift is ever more than this (202 holds the same)
+       keep     how many happy hours on the house a pub can hold */
+  gift: {
+    cash: [20, 40, 60, 80, 100], days: 7, fullMul: 2, zone: 'America/New_York', zoneName: 'New York time', most: 1000, keep: 99,
+    pieces: ['shirt:argyle', 'hair:harborCap', 'apron:barn', 'shirt:fairIsle', 'shoes:cherry', 'shirt:plumVest', 'bottom:rust', 'shirt:gingham', 'hair:mustardBeanie', 'apron:indigo',
+      'shirt:oatCardigan', 'shoes:oxblood', 'shirt:garden', 'bottom:forest', 'hair:wineCap', 'shirt:raglan', 'apron:mustard', 'shirt:berryArgyle', 'shoes:sand', 'shirt:midnightIsle',
+      'hair:pineBeanie', 'shirt:tweedVest', 'bottom:plum', 'shirt:picnic', 'apron:copper', 'shirt:eveningGarden'],
+  },
 
   /* THE FIRST NIGHTS (the owner, 2026-12-11: "make the first few nights a little faster too? Maybe less people so
      it's not so chaotic at first"). One row a night, from night 1. `crowd` is times the people who walk in, `len`
@@ -781,7 +798,10 @@ export const CONFIG = Object.freeze({
     names: { body: 'Build', skin: 'Skin', hair: 'Hair', hairColor: 'Hair colour', face: 'Face', eyes: 'Eyes', glasses: 'Glasses', shirt: 'Top', bottom: 'Legs', shoes: 'Shoes', apron: 'Apron' },
     body: { medium: { name: 'Medium build', cost: 0 }, slim: { name: 'Slim build', cost: 0 }, broad: { name: 'Broad build', cost: 0 }, heavy: { name: 'Big build', cost: 0 } },
     skin: { s1: { name: 'Fair', cost: 0, color: '#f6d7b8' }, s2: { name: 'Light', cost: 0, color: '#f2c9a1' }, s3: { name: 'Tan', cost: 0, color: '#d9a47a' }, s4: { name: 'Brown', cost: 0, color: '#a86f48' }, s5: { name: 'Deep', cost: 0, color: '#7a4b2e' } },
-    hair: { short: { name: 'Short', cost: 0 }, long: { name: 'Long', cost: 0 }, bun: { name: 'Bun', cost: 0 }, buzzed: { name: 'Buzzed', cost: 0 }, curly: { name: 'Curly', cost: 0 }, bald: { name: 'Shaved', cost: 0 }, cap: { name: 'Pub cap', cost: 60, color: '#1f4a2f' } },
+    hair: { short: { name: 'Short', cost: 0 }, long: { name: 'Long', cost: 0 }, bun: { name: 'Bun', cost: 0 }, buzzed: { name: 'Buzzed', cost: 0 }, curly: { name: 'Curly', cost: 0 }, bald: { name: 'Shaved', cost: 0 }, cap: { name: 'Pub cap', cost: 60, color: '#1f4a2f' },
+      /* `gift` is a piece from the daily gift (`CONFIG.gift.pieces`): never sold, and in the list only once it is yours. `hat` is the hat it is */
+      harborCap: { name: 'Harbor cap', gift: 1, cost: 0, color: '#27457a', hat: 'cap' }, wineCap: { name: 'Wine red cap', gift: 1, cost: 0, color: '#7c2136', hat: 'cap' },
+      mustardBeanie: { name: 'Mustard beanie', gift: 1, cost: 0, color: '#d9a02e', hat: 'beanie' }, pineBeanie: { name: 'Pine beanie', gift: 1, cost: 0, color: '#2c6148', hat: 'beanie' } },
     hairColor: { brown: { name: 'Brown', cost: 0, color: '#5a3a22' }, black: { name: 'Black', cost: 0, color: '#111111' }, blonde: { name: 'Blonde', cost: 0, color: '#c9a25a' }, auburn: { name: 'Auburn', cost: 0, color: '#8a4a2a' }, grey: { name: 'Grey', cost: 0, color: '#9a9a9a' },
       pink: { name: 'Hot pink', cost: 0, unlock: 'tenNights', color: '#ff5ab0' }, teal: { name: 'Teal', cost: 0, unlock: 'clean', color: '#2fa89a' } },
     face: { clean: { name: 'Clean shaven', cost: 0 }, beard: { name: 'Beard', cost: 0 }, stache: { name: 'Moustache', cost: 0 } },
@@ -798,12 +818,22 @@ export const CONFIG = Object.freeze({
       vneck: { name: 'Grey v-neck', cost: 0, color: '#8a8f96', pattern: 'vneck' }, tank: { name: 'Black tank top', cost: 0, color: '#1c1c1e', pattern: 'tank' },
       hoodie: { name: 'Grey hoodie', cost: 100, color: '#6f747c', pattern: 'hoodie' }, sweater: { name: 'Navy sweater', cost: 120, color: '#24365a', pattern: 'sweater' },
       dress: { name: 'Little black dress', cost: 150, color: '#1c1c1e', pattern: 'dress' }, jacket: { name: 'Leather jacket', cost: 200, color: '#2a2422', pattern: 'jacket' },
-      blazer: { name: 'Owner blazer', cost: 250, color: '#2c3440', pattern: 'blazer' } },
+      blazer: { name: 'Owner blazer', cost: 250, color: '#2c3440', pattern: 'blazer' },
+      /* from the daily gift. `trim` is the second colour the painting uses */
+      argyle: { name: 'Argyle sweater', gift: 1, cost: 0, color: '#2f6b57', trim: '#e6c26a', pattern: 'argyle' }, berryArgyle: { name: 'Berry argyle', gift: 1, cost: 0, color: '#7d2f55', trim: '#f0b7c4', pattern: 'argyle' },
+      fairIsle: { name: 'Fair isle sweater', gift: 1, cost: 0, color: '#a5372f', trim: '#f4ead6', pattern: 'fairisle' }, midnightIsle: { name: 'Midnight fair isle', gift: 1, cost: 0, color: '#22335c', trim: '#bfe0ee', pattern: 'fairisle' },
+      plumVest: { name: 'Plum waistcoat', gift: 1, cost: 0, color: '#5a2b55', trim: '#d8b24a', pattern: 'vest' }, tweedVest: { name: 'Tweed waistcoat', gift: 1, cost: 0, color: '#7a6446', trim: '#3f6b4a', pattern: 'vest' },
+      gingham: { name: 'Blue gingham shirt', gift: 1, cost: 0, color: '#3f73b8', trim: '#f2ede2', pattern: 'gingham' }, picnic: { name: 'Picnic gingham', gift: 1, cost: 0, color: '#c23b34', trim: '#f2ede2', pattern: 'gingham' },
+      oatCardigan: { name: 'Oat cardigan', gift: 1, cost: 0, color: '#c4a679', trim: '#3a4a63', pattern: 'cardigan' }, raglan: { name: 'Softball raglan', gift: 1, cost: 0, color: '#efe8d8', trim: '#2f7d6f', pattern: 'raglan' },
+      garden: { name: 'Garden shirt', gift: 1, cost: 0, color: '#2f8a86', trim: '#ffd9a0', pattern: 'garden' }, eveningGarden: { name: 'Evening garden shirt', gift: 1, cost: 0, color: '#2b2547', trim: '#ff9fb4', pattern: 'garden' } },
     bottom: { trousers: { name: 'Black trousers', cost: 0, color: '#22252b', cut: 0 }, jeans: { name: 'Blue jeans', cost: 0, color: '#2f4f7f', cut: 1 }, chinos: { name: 'Tan chinos', cost: 0, color: '#a88a5a', cut: 0 },
-      shorts: { name: 'Shorts', cost: 0, color: '#4a5a44', cut: 2 }, skirt: { name: 'Black skirt', cost: 0, color: '#22252b', cut: 3 } },
-    shoes: { trainers: { name: 'White trainers', cost: 0, color: '#e8e4dc', kind: 0 }, black: { name: 'Black trainers', cost: 0, color: '#1a1a1a', kind: 0 }, boots: { name: 'Brown boots', cost: 0, color: '#5a3a22', kind: 1 }, smart: { name: 'Smart shoes', cost: 0, color: '#1a1a1a', kind: 2 } },
+      shorts: { name: 'Shorts', cost: 0, color: '#4a5a44', cut: 2 }, skirt: { name: 'Black skirt', cost: 0, color: '#22252b', cut: 3 },
+      rust: { name: 'Rust trousers', gift: 1, cost: 0, color: '#a0522d', cut: 0 }, forest: { name: 'Forest jeans', gift: 1, cost: 0, color: '#2e5a41', cut: 1 }, plum: { name: 'Plum trousers', gift: 1, cost: 0, color: '#643058', cut: 0 } },
+    shoes: { trainers: { name: 'White trainers', cost: 0, color: '#e8e4dc', kind: 0 }, black: { name: 'Black trainers', cost: 0, color: '#1a1a1a', kind: 0 }, boots: { name: 'Brown boots', cost: 0, color: '#5a3a22', kind: 1 }, smart: { name: 'Smart shoes', cost: 0, color: '#1a1a1a', kind: 2 },
+      cherry: { name: 'Cherry trainers', gift: 1, cost: 0, color: '#c4303a', kind: 0 }, oxblood: { name: 'Oxblood boots', gift: 1, cost: 0, color: '#7a2a2a', kind: 1 }, sand: { name: 'Sand smart shoes', gift: 1, cost: 0, color: '#c79a62', kind: 2 } },
     apron: { black: { name: 'Black apron', cost: 0, color: '#1b1b1b' }, none: { name: 'No apron', cost: 0 }, green: { name: 'Green apron', cost: 90, color: '#1f4a2f' },
-      leather: { name: 'Leather apron', cost: 220, color: '#6a3f22' }, white: { name: 'Big night whites', cost: 0, unlock: 'bigNight', color: '#f0ece0' } },
+      leather: { name: 'Leather apron', cost: 220, color: '#6a3f22' }, white: { name: 'Big night whites', cost: 0, unlock: 'bigNight', color: '#f0ece0' },
+      barn: { name: 'Barn red apron', gift: 1, cost: 0, color: '#96302b' }, indigo: { name: 'Indigo apron', gift: 1, cost: 0, color: '#34508c' }, mustard: { name: 'Mustard apron', gift: 1, cost: 0, color: '#c9912b' }, copper: { name: 'Copper apron', gift: 1, cost: 0, color: '#b0623a' } },
   },
   styles: {
     floor: {

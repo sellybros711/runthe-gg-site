@@ -12,15 +12,15 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=52';
+import { CONFIG, GAME } from './config.js?v=53';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=69';
-import { weatherOf, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, usualOf, coastersFor, dueOn } from './sim.js?v=57';
-import { tomorrowOf } from './tomorrow.js?v=1';
+import { createSnap } from './snap.js?v=70';
+import { weatherOf, giftOf, giftPiece, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, usualOf, coastersFor, dueOn } from './sim.js?v=58';
+import { tomorrowOf } from './tomorrow.js?v=2';
 import { drinkArt, ingArt, stationArt, glassArt, keepArt, coasterArt, coasterKind, heartArt } from './icons.js?v=4';
-import { makeBot } from './bot.js?v=55';
-import { createStore } from './store.js?v=50';
-import { createRenderer, wearOpts } from './render.js?v=95';
+import { makeBot } from './bot.js?v=56';
+import { createStore } from './store.js?v=51';
+import { createRenderer, wearOpts } from './render.js?v=96';
 import { createSound } from './sound.js?v=8';
 import { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } from './juice.js?v=1';
 
@@ -83,6 +83,7 @@ function resync() {
     /* or the account holds this night further on than this phone does (played on another phone): pick it up */
     const came = store.midArrived();
     if ((sb !== bar || came) && (!S || (S.phase === 'open' && !S.iced))) { bar = sb; begin(); restBack(); }
+    bankGifts();   // a gift this pub is owed, when the night under way was kept
     paintAcct(); decideOpening(); paintHome();
   }).catch(() => { openingDecided = true; holdOpen = false; });
 }
@@ -196,10 +197,22 @@ function begin() {
   vis = null;
   settleFrames = 2;
   store.keep(bar);
+  bankGifts();   // before the look below: a piece from a gift has to be yours to be worn
   /* what the player changed on the home screen for this night, kept through a refresh */
   const pre = store.pre();
   if (pre.length && !back) { for (const c of pre) command(S, ...c); step(S, ctx); }
   if (movie && bar.night > 1) endMovie();   // the account's bar came in, further on: no opening for it
+}
+
+/* THE DAILY GIFT GOES IN THE NIGHT, as a command, so the server plays it too (it checks each against its own record). What the
+   pub is owed comes from the store, and is owed until a filed night has it: a refresh, a night started over or another phone
+   puts it in again. On the home nothing steps the night, so one step takes it in. Returns the commands it sent. */
+function bankGifts() {
+  if (!S || S.done) return [];
+  const owed = store.owed(S.gift.n, S.layout.owned);
+  for (const [, n, cash, happy, item] of owed) command(S, 'gift', n, cash, happy, item);
+  if (owed.length && (homeOn || S.phase === 'open')) step(S, ctx);
+  return owed;
 }
 
 /* ---------------------------------------------------------------- the overlays */
@@ -1260,6 +1273,7 @@ function wearRows() {
     out.push('<h5>' + WR.names[part] + '</h5>');
     for (const id in WR[part]) {
       const w = WR[part][id], cur = me[part] === id, owned = ownsWear(S, CONFIG, part, id), locked = w.unlock && !S.feats.includes(w.unlock);
+      if (w.gift && !owned) continue;   // from the daily gift: here once it is yours
       const sub = locked ? 'Locked. ' + CONFIG.feats[w.unlock].text : cur ? 'Wearing it.' : owned ? 'Yours.' : '';
       out.push(itemRow(w.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Wear' : money(w.cost), 'data-wear="' + part + ':' + id + '"', cur || locked || (!owned && cash < w.cost), w.color || null));
     }
@@ -1502,7 +1516,10 @@ const deco = (() => {
       out.push(...staffRows());
     } else if (tab === 'menu') {
       { const hp = CONFIG.happy, hon = !!S.promo.happy, mins = (m) => { const t = CONFIG.night.openMin + m, h = Math.floor(t / 60) % 24; return ((h + 11) % 12 + 1) + (h >= 12 ? ' PM' : ' AM'); };
-        out.push(row('Happy hour', 'Tomorrow, ' + mins(hp.from) + ' to ' + mins(hp.to) + '. Drinks cost less. More walk in.', hon ? 'On' : 'Off', 'data-promo="' + (hon ? 0 : 1) + '"', false)); }
+        out.push(row('Happy hour', 'Tomorrow, ' + mins(hp.from) + ' to ' + mins(hp.to) + '. Drinks cost less. More walk in.', hon ? 'On' : 'Off', 'data-promo="' + (hon ? 0 : 1) + '"', false));
+        /* one on the house, from the daily gift: only there while you hold one */
+        const tr = S.promo.treat, left = S.gift.happy;
+        if (tr || left) out.push(row('Happy hour on the house', tr ? 'Tomorrow, ' + mins(hp.from) + ' to ' + mins(hp.to) + '. Drinks sell at full price. Tap to save it.' : 'You have ' + left + '. More walk in, and drinks sell at full price. For one night.', tr ? 'On' : 'Use', 'data-treat="' + (tr ? 0 : 1) + '"', false)); }
       /* THE MENU: pick a line, then what it pours. Each drink says what it costs, who likes it and what it does to the vibe. */
       const m = menuOf(CONFIG, S.layout), LN = { tap0: 'Tap 1', tap1: 'Tap 2', tap2: 'Tap 3', shot: 'Shots', mix0: 'Rail 1', mix1: 'Rail 2', wine0: 'Wine 1', wine1: 'Wine 2', rocks0: 'Shelf 1', rocks1: 'Shelf 2', ck0: 'Cocktail 1', ck1: 'Cocktail 2' };
       /* what you pour is what you are (the owner, 2026-12-03): what each kind of drink brings */
@@ -1605,6 +1622,7 @@ const deco = (() => {
     else if (b.dataset.fire) { if (letGo === b.dataset.fire) { command(S, 'fire', letGo); letGo = null; later(); } else { letGo = b.dataset.fire; render(); } }
     else if (b.dataset.glass) { command(S, 'glasses', b.dataset.glass); later(); }
     else if (b.dataset.train) { command(S, 'train', b.dataset.train); later(); }
+    else if (b.dataset.treat != null) { command(S, 'promo', 'treat', +b.dataset.treat); later(); }
     else if (b.dataset.promo != null) { command(S, 'promo', 'happy', +b.dataset.promo); later(); }
     else if (b.dataset.book != null) { if (b.dataset.book) command(S, 'book', b.dataset.book); else command(S, 'unbook'); later(); }
     else if (b.dataset.style) { const [k, id] = b.dataset.style.split(':'); command(S, 'style', k, id); later(); }
@@ -1975,7 +1993,7 @@ const H_IC = {
   book: HI('<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>'),
   film: HI('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5l4.5 2.5-4.5 2.5z"/>'),
 };
-const H_SHEETS = { you: ['Your look', null], pubs: ['Three to an account', 'Your pubs'], how: ['How to play', 'Learn the ropes'], more: ['Run The Pub', 'Settings'] };
+const H_SHEETS = { you: ['Your look', null], pubs: ['Three to an account', 'Your pubs'], how: ['How to play', 'Learn the ropes'], gift: ['From Uncle Ray', 'A gift a day'], more: ['Run The Pub', 'Settings'] };
 function paintHome() {
   if (!homeOn || !S) return;
   const a = window.RTG_AUTH, st = a && a.state ? a.state() : null, signed = !!(st && st.signedIn);
@@ -2002,11 +2020,17 @@ function paintHome() {
     out.push(slotRow(n, cur ? ' on' : '', cur ? 'Playing' : '', esc(info.name || 'Your pub'), 'Night ' + info.night + ' · ' + money(Math.round(+info.cash || 0)), cur ? '' : 'Switch', 'data-slot="' + n + '"'));
   }
   $('hSlots').innerHTML = out.join('');
+  /* the gift button: only when there are gifts to open. The dot says one is ready. */
+  const gf = store.gift(), gOn = signed ? !!gf : guestGifts;
+  $('hGiftBtn').hidden = !gOn; $('hGiftBtn').classList.toggle('ready', signed && !!gf && gf.ready);
+  $('hGiftBtn').setAttribute('aria-label', signed && gf && gf.ready ? 'Gift. One is ready.' : 'Gift');
+  if (homeTab === 'gift' && !gOn) homeTab = null;
+  $('home').classList.toggle('giving', homeTab === 'gift');
   /* the panel that is open, if one is */
   const sheet = homeTab && H_SHEETS[homeTab];
   $('hSheet').hidden = $('hDim').hidden = !sheet;
   $('home').classList.toggle('look', homeTab === 'you');
-  for (const [id, t] of [['hYou', 'you'], ['hPubs', 'pubs'], ['hHow', 'how'], ['hMore', 'more']]) $(id).hidden = homeTab !== t;
+  for (const [id, t] of [['hYou', 'you'], ['hPubs', 'pubs'], ['hHow', 'how'], ['hGift', 'gift'], ['hMore', 'more']]) $(id).hidden = homeTab !== t;
   if (!sheet) return;
   const WR = CONFIG.wardrobe;
   $('hSheetEb').textContent = sheet[0];
@@ -2016,8 +2040,9 @@ function paintHome() {
     const me = (S.layout && S.layout.me) || {}, cash = cashNow(S), tiles = [];
     for (const id in WR[wearPart]) {
       const w = WR[wearPart][id], cur = me[wearPart] === id, owned = ownsWear(S, CONFIG, wearPart, id), locked = w.unlock && !S.feats.includes(w.unlock);
+      if (w.gift && !owned) continue;   // from the daily gift: here once it is yours
       const cant = !cur && !locked && !owned && cash < w.cost;
-      const tag = cur ? '<em class="on">Wearing</em>' : locked ? '<em class="own">' + esc(CONFIG.feats[w.unlock].name || 'Locked') + '</em>' : owned ? '<em class="own">' + (w.cost ? 'Owned' : 'Free') + '</em>' : '<em>' + money(w.cost) + '</em>';
+      const tag = cur ? '<em class="on">Wearing</em>' : locked ? '<em class="own">' + esc(CONFIG.feats[w.unlock].name || 'Locked') + '</em>' : owned ? '<em class="own">' + (w.gift ? 'A gift' : w.cost ? 'Owned' : 'Free') + '</em>' : '<em>' + money(w.cost) + '</em>';
       const pic = w.color ? '<i style="background:' + w.color + '"></i>' : '<i>' + (H_IC[wearPart] || H_IC.body) + '</i>';
       tiles.push('<button class="hTile' + (cur ? ' on' : '') + (locked ? ' lk' : '') + (cant ? ' cant' : '') + '" data-wear="' + wearPart + ':' + id + '"' + (cur || locked || cant || !canWear ? ' aria-disabled="true"' : '') + (locked ? ' title="' + esc(CONFIG.feats[w.unlock].text) + '"' : '') + '>' + pic + '<b>' + esc(w.name) + '</b>' + tag + '</button>');
     }
@@ -2028,6 +2053,8 @@ function paintHome() {
     if (on) seg.scrollLeft = on.offsetLeft - (seg.clientWidth - on.offsetWidth) / 2;
   } else if (homeTab === 'pubs') {
     /* drawn above */
+  } else if (homeTab === 'gift') {
+    paintGift(signed, gf);
   } else if (homeTab === 'how') {
     $('hHow').innerHTML = CLIPS.map(([id, t, d]) => '<div class="clip"><video muted loop playsinline preload="none" poster="howto/' + id + '.jpg?v=9" data-src="howto/' + id + '.mp4?v=9"></video><div><b>' + t + '</b><p>' + d + '</p></div></div>').join('') +
       '<div class="hList"><button class="hRow" data-act="rules"><i>' + H_IC.book + '</i><span>All the rules</span></button><button class="hRow" data-act="opening"><i>' + H_IC.film + '</i><span>Watch the opening</span></button></div>';
@@ -2041,6 +2068,80 @@ function paintHome() {
       '<a class="hRow" href="/"><i>' + H_IC.games + '</i><span>More games<small>runthe.gg</small></span></a>' +
       '</div>';
   }
+}
+/* THE DAILY GIFT (the owner's cozy plan): seven days on a shelf. The count goes up by one a gift and waits for you, so nothing here
+   says a day was missed. What is in one is `giftOf`, the sum the server does. Whether one is ready is the server's word. */
+let guestGifts = false, giftWait = false, giftWon = null, giftNote = '';
+const PARCEL = [['#b8543f', '#f6d99a'], ['#4d7d5c', '#f3e6c8'], ['#c08a35', '#8a2f2a'], ['#5b6fa0', '#f6d99a'], ['#8d5a86', '#f3e6c8'], ['#3f8a86', '#f7c46a'], ['#a83238', '#ffe3a0']];
+const parcelArt = (i, open) => { const [c, r] = PARCEL[(i - 1) % PARCEL.length]; return '<svg class="pcl" viewBox="0 0 48 48" aria-hidden="true">' + (open
+  ? '<path d="M9 23h30v18a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z" fill="' + c + '" opacity=".55"/><path d="M9 23l-5-7 14 2 6 5zM39 23l5-7-14 2-6 5z" fill="' + c + '" opacity=".75"/><path d="M17 33l5 5 9-11" fill="none" stroke="#8ff0dd" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>'
+  : '<rect x="8" y="21" width="32" height="23" rx="3" fill="' + c + '"/><path d="M8 36h32v5a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="#000" opacity=".16"/><rect x="21" y="21" width="6" height="23" fill="' + r + '"/><rect x="5" y="14" width="38" height="9" rx="2.5" fill="' + c + '"/><rect x="5" y="14" width="38" height="3" rx="1.5" fill="#fff" opacity=".2"/><rect x="21" y="14" width="6" height="9" fill="' + r + '"/><path d="M24 14C21 5 11 4 11 9.500c0 4 7 4.5 13 4.500zM24 14c3-9 13-10 13-4.5 0 4-7 4.5-13 4.500z" fill="none" stroke="' + r + '" stroke-width="3.2" stroke-linejoin="round"/>') + '</svg>'; };
+/* you in a piece: head and shoulders for a top or a hat, head to toe for the rest. A top is shown without the apron over it. */
+function pieceShot(key) {
+  const [part, id] = giftPiece(CONFIG, key), me = { ...((S.layout && S.layout.me) || {}), [part]: id };
+  if (part === 'shirt') me.apron = 'none';
+  return '<img alt="" data-snap="' + snap.personKey(ME_LOOK, wearOpts(CONFIG, me), part !== 'shirt' && part !== 'hair') + '">';
+}
+const pieceName = (key) => { const [part, id] = giftPiece(CONFIG, key); return CONFIG.wardrobe[part][id].name; };
+function paintGift(signed, gf) {
+  const G = CONFIG.gift, n = gf ? gf.n : 0, ready = !signed || (gf && gf.ready), items = gf ? gf.items : [], el = $('hGift'), pub = esc(S.layout.name || 'your pub');
+  if (giftWon && giftWon.item) {
+    const [part] = giftPiece(CONFIG, giftWon.item), under = part === 'shirt' && S.layout.me.apron !== 'none';
+    el.innerHTML = '<div class="gWon"><span class="pic">' + pieceShot(giftWon.item) + '</span><b>' + pieceName(giftWon.item) + '</b><p>' + (under ? 'You have it on now, under the apron.' : 'You have it on now.') + ' It is yours in every pub. Change it in Look.</p>' +
+      '<div class="gTags"><i>' + money(giftWon.cash) + ' for ' + pub + '</i><i>A happy hour on the house</i></div></div>' +
+      '<div class="gFoot"><button class="brass gGo" data-gift="done"><span><b>Take a look</b></span></button></div>';
+    snap.fill(el); return;
+  }
+  /* where the round is: the day to open now, or the last one opened */
+  const at = ready ? n % G.days + 1 : (n - 1) % G.days + 1, opened = ready ? at - 1 : at, base = n - opened;
+  const days = [];
+  for (let d = 1; d < G.days; d++) {
+    const done = d <= opened, now = ready && d === at, g = giftOf(CONFIG, bar.chap.n, base + d, items);
+    days.push('<div class="gDay' + (done ? ' done' : now ? ' now' : '') + '" data-day="' + d + '"><small>' + (now && signed ? 'Today' : 'Day ' + d) + '</small>' + parcelArt(d, done) + '<b>' + (done ? 'Opened' : money(g.cash)) + '</b></div>');
+  }
+  const big = giftOf(CONFIG, bar.chap.n, base + G.days, items), bigDone = opened === G.days, bigNow = ready && at === G.days;
+  const bigHtml = '<div class="gBig' + (bigDone ? ' done' : bigNow ? ' now' : '') + '" data-day="' + G.days + '"><span class="pic">' + (!bigDone && big.item ? pieceShot(big.item) : parcelArt(G.days, bigDone)) + '</span><span class="t"><small>' + (bigNow && signed ? 'Today' : 'Day ' + G.days) + '</small>' +
+    (bigDone ? '<b>Opened</b><p>A fresh round starts with the next one.</p>' : '<b>' + (big.item ? pieceName(big.item) : 'Double cash') + '</b><p>' + money(big.cash) + ' and a happy hour on the house.' + (big.item ? '' : ' You have every piece there is.') + '</p>') + '</span></div>';
+  const today = ready ? giftOf(CONFIG, bar.chap.n, base + at, items) : null, held = S.gift.happy;
+  const foot = !signed ? '<button class="brass gGo" data-signin="1"><span><b>Sign in</b><small>Gifts come with an account</small></span></button>'
+    : ready ? '<button class="brass gGo" data-gift="open"' + (giftWait ? ' disabled' : '') + '><span><b>' + (giftWait ? 'Opening' : 'Open it') + '</b><small>' + money(today.cash) + ' for ' + pub + '</small></span></button>'
+    : '<div class="gSaid"><b>' + (giftWon ? money(giftWon.cash) + ' for ' + pub : 'All opened for today') + '</b><small>The next one is ready tomorrow.</small></div>';
+  el.innerHTML = '<div class="gGrid">' + days.join('') + '</div>' + bigHtml +
+    (held ? '<p class="gLine held">You have ' + held + (held === 1 ? ' happy hour' : ' happy hours') + ' on the house. Use ' + (held === 1 ? 'it' : 'one') + ' after close: Shop, then Menu.</p>' : '') +
+    '<p class="gLine">' + (!signed ? 'They are kept with your account. Sign in and the first one is ready.' : 'Skip a day and you lose nothing. They wait for you. A new day starts at midnight, ' + G.zoneName + '.') + '</p>' +
+    '<div class="gFoot">' + (giftNote ? '<p class="gLine note" role="status">' + giftNote + '</p>' : '') + foot + '</div>';
+  snap.fill(el);
+}
+/* OPEN TODAY'S: the server says yes, the gift goes in the night, and then it is a moment */
+async function openGift() {
+  if (giftWait) return;
+  const was = Math.round(cashNow(S)), mine = store; giftWait = true; giftNote = ''; paintHome();
+  const res = await mine.openGift().catch(() => 'offline');
+  giftWait = false;
+  if (mine !== store) { paintHome(); return; }   // another pub was opened meanwhile: this one has it when you come back
+  const won = bankGifts().filter(c => c[1] > 0).pop();
+  if (!won) {
+    giftNote = res === 'offline' ? 'Could not reach your account. Try again in a minute.' : res === 'moved' ? 'Your pub just caught up with your account. Try once more.' : '';
+    if (res === 'moved') resync();
+    paintHome(); return;
+  }
+  const [, n, cash, happy, item] = won, day = (n - 1) % CONFIG.gift.days + 1;
+  midTick = -1; keepMid();
+  if (!homeOn || homeTab !== 'gift') { toast(parcelArt(day), money(cash) + ' from Uncle Ray', item ? pieceName(item) + ' too. It is on you now.' : 'It is in the safe.', 'gift'); paintHome(); return; }
+  giftWon = { n, cash, happy, item }; paintHome();
+  const from = $('hGift').querySelector(item ? '.pic' : '[data-day="' + day + '"]'), purse = $('hRes').firstChild, r = from.getBoundingClientRect(), at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  sound.ding(); buzz(item ? [14, 60, 20] : 14); sparkle(document.body, at.x, at.y, item ? 16 : 10, item ? 110 : 54);
+  if (!isCalm()) from.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1.07)', offset: 0.5 }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  if (item) sound.goal();
+  /* the cash counts up from what it was as the coins land. It is already in: this is only the telling. */
+  const num = purse.lastChild, now = Math.round(cashNow(S)), say = (v) => money(was + v).replace('$', '');
+  if (!isCalm()) num.textContent = say(0);
+  coins(document.body, at, purse, item ? 9 : 6, () => { sound.cash(); countTo(num, now - was, say, 520); });
+}
+/* a guest has no record to count on, so gifts come with an account. The home only says so where there are gifts to open. */
+async function askGuestGifts() {
+  try { const r = await fetch('/api/bar/gift'); guestGifts = r.ok && (await r.json()).on === true; } catch (_) { guestGifts = false; }
+  if (!auth()) paintHome();
 }
 /* the clips play only while they are on screen */
 let clipWatch = null;
@@ -2089,8 +2190,8 @@ function useSlot(n, quiet) {
 }
 $('hPlay').addEventListener('click', playFromHome);
 $('homeBtn').addEventListener('click', showHome);
-$('home').addEventListener('click', (e) => { const b = e.target.closest('[data-ht]'); if (!b) return; homeTab = homeTab === b.dataset.ht ? null : b.dataset.ht; paintHome(); });
-const closeSheet = () => { homeTab = null; if (clipWatch) for (const v of $('hHow').querySelectorAll('video')) v.pause(); paintHome(); };
+$('home').addEventListener('click', (e) => { const b = e.target.closest('[data-ht]'); if (!b) return; homeTab = homeTab === b.dataset.ht ? null : b.dataset.ht; giftWon = null; giftNote = ''; paintHome(); });
+const closeSheet = () => { homeTab = null; giftWon = null; giftNote = ''; if (clipWatch) for (const v of $('hHow').querySelectorAll('video')) v.pause(); paintHome(); };
 $('hClose').addEventListener('click', closeSheet);
 $('hDim').addEventListener('click', closeSheet);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && homeOn && homeTab) closeSheet(); });
@@ -2103,6 +2204,7 @@ $('home').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b || b.closest('#hSlots') || b.dataset.ht || b.id === 'hClose') return;
   if (b.dataset.part) { wearPart = b.dataset.part; paintHome(); return; }
   if (b.dataset.signin && b.id !== 'hAcct') { $('hAcct').click(); return; }
+  if (b.dataset.gift) { if (b.dataset.gift === 'open') openGift(); else closeSheet(); return; }
   if (b.dataset.wear) {
     if (b.getAttribute('aria-disabled')) return;
     const [k, id] = b.dataset.wear.split(':');
@@ -2129,6 +2231,8 @@ $('home').addEventListener('click', async (e) => {
 });
 $('howClose').addEventListener('click', () => { if (homeOn) $('scrim').classList.remove('on'); });
 if (homeOn) { document.body.classList.add('home'); }
+/* the day can turn while the page is put away: the dot is right when you are back */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && homeOn && !homeTab) paintHome(); });
 
 /* ---------------------------------------------------------------- the loop */
 let acc = 0, last = performance.now(), frames = 0, fpsT = last, fps = 0, wasPhase = '';
@@ -2210,7 +2314,7 @@ if (window.RTG_AUTH && window.RTG_AUTH.onChange) {
   window.RTG_AUTH.onChange(s => {
     if (!s.resolved) return; const id = s.signedIn ? s.userId : ''; if (id === authSeen) return; authSeen = id;
     if (id) { resync(); loadSlots(); }
-    else { slotList = null; if (slot !== 1) useSlot(1, true); paintAcct(); decideOpening(); paintHome(); }
+    else { slotList = null; if (slot !== 1) useSlot(1, true); paintAcct(); decideOpening(); paintHome(); askGuestGifts(); }
   });
 }
 
