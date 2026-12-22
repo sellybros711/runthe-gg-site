@@ -833,7 +833,7 @@ async function possessions() {
         const iv = setInterval(() => {
           const l = PU.live();
           if (!l) { clearInterval(iv); return done({ gone: true }); }
-          if (l.phase() === 'end') { clearInterval(iv); ['a', 'd', 'w', 's', 'Shift'].forEach((k) => key(k, false)); return done({ ms: performance.now() - t0, ans: l.answer(), end: l.st.end, res: l.result(), text: (document.querySelector('.ps .ps-end p') || {}).textContent || '', call: (document.querySelector('.ps .ps-end .eye') || {}).textContent || '', moved: Math.hypot(l.st.def[0].x - l.st.hist[0].x, l.st.def[0].y - l.st.hist[0].y) }); }
+          if (l.phase() === 'end') { clearInterval(iv); ['a', 'd', 'w', 's', 'Shift'].forEach((k) => key(k, false)); return done({ ms: performance.now() - t0, sim: l.st.tick * P.DT, ans: l.answer(), end: l.st.end, res: l.result(), text: (document.querySelector('.ps .ps-end p') || {}).textContent || '', call: (document.querySelector('.ps .ps-end .eye') || {}).textContent || '', moved: Math.hypot(l.st.def[0].x - l.st.hist[0].x, l.st.def[0].y - l.st.hist[0].y) }); }
           if (l.phase() !== 'play') return;
           const w = bot(l.st), s = w.stick || [0, 0];
           key('d', s[0] > 0.35); key('a', s[0] < -0.35); key('w', s[1] > 0.35); key('s', s[1] < -0.35); key('Shift', !!w.sprint);
@@ -843,7 +843,9 @@ async function possessions() {
       }));
       const rec = await page.evaluate(() => window.__rec);
       ok(r && r.ans && r.end && rec.length === 1 && rec[0][0] === r.ans.i && JSON.stringify(rec[0][1]) === JSON.stringify(r.ans.extra), `14 ${m}: it ends by itself, and the engine is told the possession's answer (${JSON.stringify(rec[0])})`);
-      ok(r && r.text.length > 8 && r.call.length > 2 && r.ms < 16000, `14 ${m}: the court says how it went (${r && r.call}: ${r && r.text}) in ${r && (r.ms / 1000).toFixed(1)}s`);
+      /* the game's seconds, not the machine's: a starved page stretches a
+         possession's wall time without making it any longer to play */
+      ok(r && r.text.length > 8 && r.call.length > 2 && r.sim < 16, `14 ${m}: the court says how it went (${r && r.call}: ${r && r.text}) in ${r && r.sim.toFixed(1)}s of play (${r && (r.ms / 1000).toFixed(1)}s on this machine)`);
       ok(r && r.ans && (m === 'steal' ? (r.end.kind === 'jump' && r.ans.i === 0) : m === 'block' ? r.ans.i === 0 : r.end.kind === 'dshot'), `14 ${m}: the keys play it (Space ${m === 'block' ? 'blocks' : 'contests'}, J steals, Shift sprints): ${r && r.end && r.end.kind}, answer ${r && r.ans && r.ans.i}`);
       await page.evaluate(() => document.querySelector('#scov .ct-go, .ps .ps-cont').click());
       await page.keyboard.press('Escape');
@@ -870,10 +872,10 @@ async function possessions() {
       /* PRESSED ON THE GAME'S STATE, NOT ON TIME. Polled from node every
          100ms, a loaded machine let the moment's own window close between two
          looks. Polled on animation frames it still lost, and a trace under
-         load showed why: the steal's whole window (the glances, the throw,
-         "Too late" 1.1s on) opened and closed in the node round trip between
-         pressing the choice and starting to look, so it answered itself
-         unpressed ("0 press"). Now the looker is in place BEFORE the choice
+         load showed why: a one-press moment's whole window (the steal's, when
+         it was one: the glances, the throw, "Too late" 1.1s on) opened and
+         closed in the node round trip between pressing the choice and
+         starting to look, so it answered itself unpressed ("0 press"). Now the looker is in place BEFORE the choice
          is pressed, in the same turn, and a MutationObserver presses in the
          turn the court arms its button and shows it ([data-armed]), before
          any of the moment's timers can fire. The same click on the same
