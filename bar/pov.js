@@ -12,7 +12,7 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { glow } from './room.js?v=38';
+import { glow } from './room.js?v=40';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=4';
 import { createPeople } from './people.js?v=22';
 import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=1';
@@ -97,7 +97,7 @@ export function createPov(cfg, renderer, C) {
     folk.begin();
     (list || []).slice(0, SPOTS.length).forEach((g, i) => {
       const [x, z] = SPOTS[i];
-      folk.put('g' + g.id, x / GK, z / GK, Math.atan2(-x, -z) * 0.5, g.cheer ? 'cheer' : 'sit', t + g.id, g.sway || 0, g.look, { shirt: g.shirt, talk: !g.cheer && i === 0 }, dt);
+      folk.put('g' + g.id, x / GK, z / GK, Math.atan2(-x, -z) * 0.5, g.cheer ? 'cheer' : 'sit', t + g.id, g.sway || 0, g.look, { shirt: g.shirt, ...g.wear, talk: !g.cheer && i === 0 }, dt);
     });
     folk.end();
   }

@@ -652,3 +652,57 @@ export function buildPiece(map, it, cfg, ghostColor) {
   [B, M, G].forEach((b, i) => { if (b.p.length) group.add(b.mesh(mats[i])); });
   return group;
 }
+
+/* ---------------------------------------------------------------- what the regulars left, and the coaster board
+   (the owner's cozy plan: a keepsake "that hangs on your wall", and coasters "on a board on the wall"). Both hang by
+   themselves on the wall behind the bar, the one wall that is on every screen: the keepsakes in a row over the back
+   shelf, each over the stool of whoever left it, and the board in the corner past the shelf's end. Flat shapes on the
+   wall in one batch, so all of it is one draw call. `u` runs along the wall (right as you look at it), `v` is up. */
+const KEEPS = {
+  glove: (q) => { q.poly([[-.2, -.02], [-.15, -.17], [-.02, -.23], [.12, -.19], [.21, -.05], [.2, .05], [.12, .02], [-.12, .04]], .05, 0xa8622c); for (const [u, h] of [[-.17, .1], [-.085, .2], [.005, .215], [.095, .17]]) q.slab(u - .036, u + .036, -.05, h, .05, .075, 0xb06a32); q.slab(.13, .2, -.06, .09, .05, .075, 0x9a5826); q.disc(.02, -.07, .085, .08, 0xfff3df); q.rect(-.02, -.008, -.12, -.02, .084, 0xd8302a); q.rect(.048, .06, -.12, -.02, .084, 0xd8302a); },
+  dart: (q) => { for (const [r, c, d] of [[.25, 0x1a1412, .05], [.215, 0xf6e7c0, .055], [.16, 0x1f8a3a, .06], [.11, 0xf6e7c0, .065], [.055, 0xc0262b, .07]]) q.disc(0, 0, r, d, c, 20); q.poly([[-.012, 0], [.012, -.02], [.17, .13], [.145, .155]], .09, 0xffd24a); q.poly([[.12, .13], [.16, .11], [.27, .2], [.2, .26]], .095, 0xb59ad6); },
+  plate: (q) => { q.slab(-.28, .28, -.14, .14, .04, .06, 0xf6f0dc); q.rect(-.255, .255, -.115, .115, .064, 0x24508f); const w = 0xfff3df, L = (u0, u1, v0, v1) => q.rect(u0, u1, v0, v1, .068, w); L(-.2, -.17, -.08, .08); L(-.11, -.08, -.08, .08); L(-.2, -.08, .05, .08); L(-.2, -.08, -.02, .008); L(-.03, 0, -.08, .08); L(-.03, .07, -.08, -.05); L(.12, .15, -.08, .08); },
+  guitar: (q) => { q.poly([[.02, .02], [.05, -.01], [.22, .2], [.19, .225]], .06, 0x5a3420); q.poly([[.175, .2], [.215, .165], [.275, .235], [.235, .275]], .065, 0x2a1a12); q.disc(-.03, -.03, .115, .07, 0xd98a3a); q.disc(-.12, -.12, .14, .07, 0xd98a3a); q.disc(-.055, -.055, .046, .075, 0x3a2014); q.poly([[-.17, -.155], [-.155, -.17], [.2, .2], [.19, .21]], .08, 0xfff3df); },
+  wheel: (q) => { for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), w = .02, r = .26; q.poly([[-c * r + s * w, -s * r - c * w], [c * r + s * w, s * r - c * w], [c * r - s * w, s * r + c * w], [-c * r - s * w, -s * r + c * w]], .055, 0x9a6a38); } q.ring(0, 0, .125, .18, .07, 0xb87a42); q.disc(0, 0, .055, .08, 0xffd24a); },
+  shoe: (q) => { q.ring(0, .02, .13, .22, .06, 0xb4bcc2, -.9, Math.PI + .9); for (let k = 0; k < 6; k++) { const a = -.6 + k * (Math.PI + 1.2) / 5; q.disc(Math.cos(a) * .175, .02 + Math.sin(a) * .175, .017, .065, 0x1a1412, 6); } },
+  page: (q) => { q.slab(-.2, .2, -.25, .25, .04, .065, 0xc99a4a); q.rect(-.17, .17, -.22, .22, .07, 0xf6f0dc); q.rect(-.14, .14, .11, .185, .075, 0x1a1412); q.rect(-.14, 0, -.05, .08, .075, 0x8a7a68); for (let k = 0; k < 3; k++) q.rect(.03, .14, .045 - k * .045, .06 - k * .045, .075, 0x8a7a68); for (let k = 0; k < 3; k++) q.rect(-.14, .14 - k * .03, -.1 - k * .045, -.085 - k * .045, .075, 0x8a7a68); },
+  record: (q) => { q.slab(-.23, .23, -.23, .23, .04, .06, 0x1a1412); q.disc(0, 0, .2, .065, 0xffc83d, 22); q.ring(0, 0, .15, .158, .07, 0xb87a18); q.ring(0, 0, .11, .118, .07, 0xb87a18); q.disc(0, 0, .065, .07, 0xc0262b); q.disc(0, 0, .016, .075, 0x1a1412, 6); },
+};
+/* where each keepsake hangs along the wall: over its stool's place in the row, north to south */
+export const keepAt = (map, i) => { const a = 12.35, b = map.counter.y0 + 0.75; return a - (a - b) * i / 7; };
+/* `mem` is { keeps: [regular ids], coasters: [colours or null, one a coaster there is] }; `only` builds one keepsake alone */
+export function buildMemory(map, cfg, mem, only) {
+  const B = new Batch(), X0 = W(-0.2), group = new THREE.Group(), ids = Object.keys(cfg.regulars.list);
+  const pen = (y, v0, k = 1) => {
+    const Z = Zof(y), P = (u, v, d) => [X0 + d, v0 + v * k, Z - u * k];
+    const q = {
+      poly: (pts, d, col) => { let A = 0; pts.forEach(([u, v], i) => { const [a, b] = pts[(i + 1) % pts.length]; A += u * b - a * v; }); const L = A < 0 ? pts.slice().reverse() : pts; for (let i = 1; i < L.length - 1; i++) B.tri(P(...L[0], d), P(...L[i], d), P(...L[i + 1], d), col); },
+      rect: (u0, u1, v0, v1, d, col) => B.quad(P(u0, v0, d), P(u1, v0, d), P(u1, v1, d), P(u0, v1, d), col),
+      disc: (u, v, r, d, col, n = 14) => { for (let k = 0; k < n; k++) { const a = k / n * TAU, b = (k + 1) / n * TAU; B.tri(P(u, v, d), P(u + Math.cos(a) * r, v + Math.sin(a) * r, d), P(u + Math.cos(b) * r, v + Math.sin(b) * r, d), col); } },
+      ring: (u, v, r0, r1, d, col, a0 = 0, a1 = TAU) => { const n = 20; for (let k = 0; k < n; k++) { const a = a0 + (a1 - a0) * k / n, b = a0 + (a1 - a0) * (k + 1) / n, at = (r, t) => P(u + Math.cos(t) * r, v + Math.sin(t) * r, d); B.quad(at(r0, a), at(r1, a), at(r1, b), at(r0, b), col); } },
+      /* a flat box: its face, its top and its south end, the three sides the camera can see */
+      slab: (u0, u1, v0, v1, d0, d1, col) => { q.rect(u0, u1, v0, v1, d1, col); B.quad(P(u0, v1, d1), P(u1, v1, d1), P(u1, v1, d0), P(u0, v1, d0), col); B.quad(P(u0, v0, d0), P(u0, v0, d1), P(u0, v1, d1), P(u0, v1, d0), col); },
+    };
+    return q;
+  };
+  for (const id of mem.keeps) {
+    if (only && only !== id) continue;
+    const q = pen(keepAt(map, ids.indexOf(id)), 2.96, 1.24), r = cfg.regulars.list[id];
+    q.slab(-0.36, 0.36, -0.33, 0.33, 0, 0.03, 0x2e1a10); q.rect(-0.33, 0.33, -0.3, 0.3, 0.034, 0x6b4226); q.rect(-0.09, 0.09, -0.295, -0.255, 0.04, 0xd8b24a);
+    KEEPS[r.keep.id](q);
+  }
+  if (!only && mem.coasters.some(c => c)) {
+    /* the board: cork in a wood frame, a place for every coaster there is, the ones you have in their colours */
+    const q = pen(13.68, 2.42), n = mem.coasters.length, cols = 7, rows = Math.ceil(n / cols), cw = 0.158, ch = 0.158, w = cols * cw / 2 + 0.04, h = rows * ch / 2 + 0.04;
+    q.slab(-w - 0.06, w + 0.06, -h - 0.06, h + 0.06, 0, 0.05, 0x3a2014); q.rect(-w, w, -h, h, 0.054, 0xb98a56);
+    mem.coasters.forEach((c, i) => {
+      const u = (i % cols - (cols - 1) / 2) * cw, v = ((rows - 1) / 2 - Math.floor(i / cols)) * ch;
+      if (!c) { q.disc(u, v, 0.05, 0.057, 0xa57847, 10); return; }
+      q.disc(u, v, 0.074, 0.062, 0xf3e2ba, 14); q.disc(u, v, 0.057, 0.067, c[0], 12); q.disc(u, v, 0.026, 0.072, c[1], 8);
+    });
+  }
+  if (!B.p.length) return group;
+  const m = B.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, emissive: 0xffffff, emissiveIntensity: 0 }));
+  m.receiveShadow = true; group.add(m);
+  return group;
+}

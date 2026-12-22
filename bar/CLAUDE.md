@@ -483,6 +483,37 @@ waves on the way out. A few happy guests a night say goodnight. Keep true:
   complaint.
 - A thanks that would land behind the pour view waits until the room is back.
 
+## Regulars who remember, coasters, and tomorrow on the night card
+
+The owner's cozy plan (2026-12-13), "Reasons to come back": eight named regulars with a usual and a stool, coasters to
+collect, and tomorrow on the night card. Of the rewards the owner said "Sure". Everything is in `CONFIG.regulars` and
+`sim.js` ("the regulars"). `bar/test/regulars.test.mjs` holds each rule here. Keep true:
+
+- POINTS NEVER GO DOWN. A visit earns up to three: served, a perfect pour from you, looked after. A bad visit earns less
+  or none. `befriend` runs once a visit, as they leave, or when the cab comes for one who needs a ride.
+- Who comes is the day of the week (`days`) and nothing else, so it is the same in every pub and the night card can say it.
+  They are among the regulars who were coming anyway. Only the friend is an extra guest, `friends` a night at most.
+  A regular and their friend are never turned away at the door.
+- They take their own stool. Others leave it free while there is another seat. No stool, or taken: any seat.
+- THE USUAL IS ONE TAP (`use` or `then` with 'u'). You walk to where it is poured, you pour it, and it is walked over.
+  The pour is always yours: never skip it. A stranger still has their order taken. The auto-player does not send it.
+- `usualOf` always finds something the pub pours. The first drink on a regular's list is a wish the book shows.
+- Keepsakes and the coaster board hang by themselves over the back shelf (`buildMemory` in `room.js`), the one wall that is
+  on a phone while you work. All of it is one mesh and one draw call. A new keepsake needs a shape in `KEEPS` and the same
+  thing in `KEEP` (`icons.js`).
+- The coaster list is worked out (`coasterList`), never typed: every drink on a line, every regular, every big night. A
+  new drink needs its own picture and adds a coaster. A drink only a story choice opens counts once the story opens it.
+- TOMORROW NEVER LIES (`tomorrow.js`). It says only what holds whatever is done after close. A big night on the card is
+  booked by the card (`S.nextBig`), so selling the TV does not call it off. One the pub is not ready for is shown as what
+  it still needs. A new line on it needs a check in the test that plays the next night.
+- A new heart or coaster shows on a small card up top (`toast`, `stepToast` in `main.js`). It keeps its own time and waits
+  while `rest` is set, a card is open or the page is hidden, so nothing pops over the welcome back card or its count. A new
+  keepsake waits too (`ui.held`). Neither ever runs the clock.
+- A one tap pour that came up short or ran over is not walked over. It stays with you to pour again.
+- The bar keeps two small fields, `regs` (points by id) and `coasters` (ids). `upgradeBar` drops what it does not know.
+- A regular wears the same clothes everywhere (`wear`): in the room, on the cards, and when Earl, Dot or Ruth come by in
+  the morning. The weather does not dress them.
+
 ## One next step, and the goal line, the chapter card and the auto-player all read it
 
 The owner, 2026-12-10: upgrades and things to do must be "organized and easy to understand very quickly". `nextStep` in
