@@ -5250,16 +5250,12 @@ function renderHero(){
   function bestVerdict(t){ return t.verdict || (t.score != null && C.verdictOf ? C.verdictOf(t.score) : ''); }
   var cur = $('ch-cur'), say = $('ch-say'), go = $('b-career'), best = $('ch-best'), path = $('ch-path');
   if (!go) return;
-  /* The stage stands in the same pixel arena the mode is played in, in the
-     colours of the career in progress (or the league's orange). */
+  /* The stage stands in the arena the cutscenes use, in the colours of the
+     career in progress (or the league's orange). See heroSet. */
   var hero = $('career'), stageEl = $('ch-stage');
   if (hero && stageEl) {
-    var hk = L ? C.colorsOf(L) : { primary: '#ff7a1a', secondary: '#ffd166' };
-    var art = K.room(L ? stageKind(L) : 'nba', 132, 80, { c1: hk.primary, c2: hk.secondary, spotAt: 0.5, seed: 'hero' });
-    var set = stageEl.querySelector('.ch-set');
-    if (!set) { set = document.createElement('div'); set.className = 'ch-set'; stageEl.insertBefore(set, stageEl.firstChild); }
-    if (set.getAttribute('data-src') !== art.url) { set.innerHTML = '<img src="' + art.url + '" alt="" draggable="false">'; set.setAttribute('data-src', art.url); }
     heroCast(L && !L.retired ? L : null);
+    heroSet(L && !L.retired ? L : null);
   }
   if (L && !L.retired && L.stage === 'kid') {
     /* a childhood in progress: who and how old, and nothing a child has not got */
@@ -5398,6 +5394,114 @@ function heroCast(L){
   ric(function(){ cast.next = castFig(2); });
   cast.timer = setInterval(castTick, 3400);
 }
+
+/* THE FRONT PAGE STANDS IN THE ARENA. The stage behind the cast is the 3D
+   arena the cutscenes use (stage3d.js BUILD.arena: maple that recedes, the
+   ribbon board, tiers of people rising into the dark, the rig's light),
+   traced from the camera the men are drawn with, so the floor runs back the
+   way their feet do. The camera is pinned so the room's main spot lands under
+   the middle man's feet. A career in progress stands in his own club's
+   colours, and a high school career in the gym; none stands in the league's
+   orange.
+
+   IT NEVER COSTS START. stage3d.js is one of the scripts loaded after Start is
+   ready (check-home 7), and the trace waits for an idle moment on top of
+   that: a coarse one first (a cell a pixel, a few frames), then the fine one,
+   both in 12 ms slices across frames (stage3d draw), cached for the visit.
+   Until it lands, the card shows the arena the stylesheet paints (index.html,
+   .ch-stage), so it is never a flat fill. Nothing is traced while the front
+   page is off screen. A page whose stage3d.js is missing or stale keeps the
+   flat kit room it had before. */
+var HERO_COST = 90000;
+var heroArena = { key: null, stop: null, want: null };
+function heroStageOk(){ var S = window.RTF_STAGE; return S && S.API_VERSION >= 1 && S.build && S.draw && S.frame && S.project ? S : null; }
+function heroPlan(stageEl, S){
+  var fig = stageEl.querySelector('.ch-p.c .rtf-baller');
+  var W = stageEl.clientWidth, H = stageEl.clientHeight;
+  if (!fig || !W || !H) return null;
+  var fr = fig.getBoundingClientRect(), sr = stageEl.getBoundingClientRect();
+  if (!fr.height || !sr.width) return null;
+  /* a cell is the middle man's: his 64 rows over the height he is drawn at */
+  var k = fr.height / 64, dpr = window.devicePixelRatio || 1, cw = Math.ceil(W / k), ch = Math.ceil(H / k);
+  /* the fine trace: the most fine pixels a cell that land on whole device
+     pixels and stay under the budget, else a cell a pixel */
+  var kd = k * dpr, r = 1;
+  for (var q = 3; q >= 2; q--) if (Math.abs(kd / q - Math.round(kd / q)) < 0.02 && cw * ch * q * q <= HERO_COST) { r = q; break; }
+  return { k: k, cw: cw, ch: ch, r: r,
+    /* where his feet are, in cells from the stage's top left */
+    fx: (fr.left - sr.left) / k + S.FOOT_X, fy: (fr.top - sr.top) / k + S.FOOT_Y };
+}
+function heroFlat(stageEl, L, hk){
+  var art = K.room(L ? stageKind(L) : 'nba', 132, 80, { c1: hk.primary, c2: hk.secondary, spotAt: 0.5, seed: 'hero' });
+  var set = stageEl.querySelector('.ch-set');
+  if (!set) { set = document.createElement('div'); set.className = 'ch-set'; stageEl.insertBefore(set, stageEl.firstChild); }
+  if (set.getAttribute('data-src') !== art.url) { set.innerHTML = '<img src="' + art.url + '" alt="" draggable="false">'; set.setAttribute('data-src', art.url); }
+}
+function heroSet(L){
+  var stageEl = $('ch-stage');
+  if (!stageEl) return;
+  var hk = L ? C.colorsOf(L) : { primary: '#ff7a1a', secondary: '#ffd166' };
+  var S = heroStageOk();
+  if (!S) { heroFlat(stageEl, L, hk); return; }
+  heroArena.want = L;
+  if (heroSet.queued) return;
+  heroSet.queued = true;
+  var ric = window.requestIdleCallback || function(f){ return setTimeout(f, 120); };
+  ric(function(){ heroSet.queued = false; heroTrace(heroArena.want); }, { timeout: 1500 });
+}
+function heroTrace(L){
+  var stageEl = $('ch-stage'), S = heroStageOk();
+  if (!stageEl || !S || !castOnScreen()) return;
+  var pl = heroPlan(stageEl, S);
+  if (!pl) return;
+  var hk = L ? C.colorsOf(L) : { primary: '#ff7a1a', secondary: '#ffd166' };
+  var kind = L ? stageKind(L) : 'nba', room = kind === 'hs' ? 'gym' : 'arena';
+  var spec = S.build(room, { c1: hk.primary, c2: hk.secondary, kind: kind, board: '', nick: '', loud: false, tex: '' });
+  if (!spec) return;
+  var c0 = S.frame(spec, pl.cw, pl.ch), p = S.project(c0, spec.spots.main);
+  var cam = { ox: c0.ox + (pl.fx - p[0]), oy: c0.oy + (pl.fy - p[1]) };
+  var key = spec.key + '@' + pl.cw + 'x' + pl.ch + 'x' + pl.r + '@' + cam.ox.toFixed(2) + ',' + cam.oy.toFixed(2);
+  if (heroArena.key === key) return;
+  heroArena.key = key;
+  if (heroArena.stop) heroArena.stop();
+  var set = stageEl.querySelector('.ch-set');
+  if (!set) { set = document.createElement('div'); set.className = 'ch-set'; stageEl.insertBefore(set, stageEl.firstChild); }
+  var t0 = window.performance ? performance.now() : 0;
+  stageEl.setAttribute('data-trace-at', String(Math.round(t0)));
+  var fine = false;
+  var put = function(out, isFine){
+    if (heroArena.key !== key || (fine && !isFine)) return;
+    if (isFine) fine = true;
+    var box = set.querySelector('.ch-3d');
+    if (!box) {
+      set.innerHTML = '<div class="ch-3d"></div>';
+      box = set.firstChild;
+      set.removeAttribute('data-src');
+    }
+    box.style.width = pl.cw * pl.k + 'px'; box.style.height = pl.ch * pl.k + 'px';
+    [['st-back', out.back], ['st-glow', out.glow]].forEach(function(a){
+      var el = box.querySelector('.' + a[0]);
+      if (el !== a[1]) { a[1].className = a[0]; if (el) box.replaceChild(a[1], el); else box.appendChild(a[1]); }
+    });
+    set.classList.add('a3');
+    stageEl.classList.add('lit');
+    stageEl.setAttribute('data-res', String(out.res));
+    /* check-home 9 reads the room and the camera back, to find his feet on its spot */
+    stageEl._hero = { spec: spec, cam: cam, k: pl.k, cw: pl.cw, ch: pl.ch };
+    if (isFine) stageEl.setAttribute('data-fine', '1');
+    if (t0) stageEl.setAttribute('data-trace-ms', String(Math.round(performance.now() - t0)));
+  };
+  stageEl.removeAttribute('data-fine');
+  /* the coarse one first, then the fine one over it; a cached fine one comes back at once */
+  heroArena.stop = S.draw(spec, pl.cw, pl.ch, pl.r, function(out){ put(out, true); }, cam);
+  if (pl.r > 1 && !fine) S.draw(spec, pl.cw, pl.ch, 1, function(out){ put(out, false); }, cam);
+}
+/* a resize that changes the stage's grid (a phone turned, a window dragged
+   across 920) traces again, once it has settled */
+window.addEventListener('resize', function(){
+  clearTimeout(heroSet.rs);
+  heroSet.rs = setTimeout(function(){ if (castOnScreen() && heroStageOk()) heroSet(heroArena.want); }, 250);
+});
 
 window.RTF_CAREER_UI = {
   rivalLine: rivalLine,

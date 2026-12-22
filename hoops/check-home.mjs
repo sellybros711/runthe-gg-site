@@ -751,10 +751,12 @@ section('7. what blocks the front page: counted, weighed, and career after Start
   const boom = [], order = [];
   page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
   await page.route('**/*', (route) => { const u = new URL(route.request().url()); if (u.hostname === 'local.test') order.push(u.pathname); return serve(route); });
-  await page.addInitScript(() => { window.__startAt = null; document.addEventListener('DOMContentLoaded', () => {
-    const b = document.querySelector('#b-start'); if (!b) return;
-    new MutationObserver(() => { if (!b.disabled && window.__startAt == null) window.__startAt = { career: !!window.RTF_CAREER, ui: !!window.RTF_CAREER_UI }; }).observe(b, { attributes: true });
-  }); });
+  /* watched from the document's first node: a watcher set up at
+     DOMContentLoaded missed a Start that was ready before it, and read null */
+  await page.addInitScript(() => { window.__startAt = null;
+    new MutationObserver(() => { const b = document.querySelector('#b-start'); if (b && !b.disabled && window.__startAt == null) window.__startAt = { career: !!window.RTF_CAREER, ui: !!window.RTF_CAREER_UI }; })
+      .observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled'] });
+  });
   await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#b-start:not([disabled])', { state: 'attached', timeout: 30000 });
   await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 }).catch(() => {});
@@ -832,6 +834,108 @@ for (const [w, h] of [[390, 844], [360, 640], [1440, 900]]) {
   ok(r.cls < 0.02, `${w}: the page's layout shift while it loads is under 0.02 (${r.cls.toFixed(3)}${r.big.length ? ': ' + r.big.slice(0, 3).join('; ') : ''})`);
   ok(r.tops.length === 1, `${w}: the Career card is laid out where it first drew, and stays there (its entrance rise aside) (${r.tops.join(' to ')})`);
   ok(boom.length === 0, `${w}: no page errors (${boom.join(' | ') || 'none'})`);
+  await ctx.close();
+}
+
+// ── 9. the hero stands in the arena, and Start does not wait for it ───────────
+/* THE FRONT PAGE STANDS IN THE ARENA (2026-12-22). The Career card's stage was
+   a flat kit room at a third of its light, and until the career scripts
+   arrived (after Start, section 7) it was an empty dark gradient: on a slow
+   phone, seconds of a black box at the top of the page. Now the stylesheet
+   paints an arena from the first paint, and career-ui.js (heroSet) lays the
+   traced 3D arena the cutscenes use over it once the page is idle.
+
+   A place has edges: rows of people, a ribbon board, a floor line. A flat
+   fill or a gradient has none. So the stage's own pixels are read, and the
+   share of neighbouring pixels that step by more than a little is counted
+   (EDGES), in the upper half of the stage, where the stands are. Main's
+   dark gradient scores about nothing there. The traced arena is held on the
+   character's grid (whole device pixels a fine pixel) with the middle man's
+   feet on the room's own spot, as check-career holds a cutscene room, and it
+   is held to start only after Start is ready. */
+section('9. the hero stands in a lit arena, and Start does not wait for it');
+{
+  const EDGES = 0.01;
+  /* the stage's pixels: how many neighbours step by more than 10 of 255 in
+     light, in its upper half, and how many distinct colours it has there */
+  const readStage = async (page) => {
+    const el = await page.$('#ch-stage');
+    const png = (await el.screenshot()).toString('base64');
+    return page.evaluate(async (b64) => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+      const cv = document.createElement('canvas'); cv.width = img.width; cv.height = Math.floor(img.height / 2);
+      const c = cv.getContext('2d'); c.drawImage(img, 0, 0);
+      const d = c.getImageData(0, 0, cv.width, cv.height).data, W = cv.width, H = cv.height;
+      const L = (i) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      let steps = 0, pairs = 0, sum = 0; const cols = new Set();
+      for (let y = 0; y < H; y++) for (let x = 0; x < W - 1; x++) {
+        const i = (y * W + x) * 4; pairs++; sum += L(i);
+        if (Math.abs(L(i) - L(i + 4)) > 10) steps++;
+        if (cols.size < 400) cols.add((d[i] >> 3) + ',' + (d[i + 1] >> 3) + ',' + (d[i + 2] >> 3));
+      }
+      return { edges: steps / pairs, mean: sum / pairs, cols: cols.size };
+    }, png);
+  };
+  for (const [w, h, dpr] of [[390, 844, 2], [360, 640, 2], [1440, 900, 1]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
+    const page = await ctx.newPage();
+    const boom = [];
+    page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+    /* career-ui.js is held at the door until the first paint is read, the way a
+       slow phone has it for seconds after Start */
+    let release; const held = new Promise((d) => { release = d; });
+    await page.route('**/*', async (route) => { if (/\/career-ui\.js/.test(route.request().url())) await held; return serve(route); });
+    /* watched from the document's first node, not from DOMContentLoaded: on a
+       quick load Start can be ready before that event, and a watcher set up
+       then never sees it change */
+    await page.addInitScript(() => { window.__startT = null;
+      new MutationObserver(() => { const b = document.querySelector('#b-start'); if (b && !b.disabled && window.__startT == null) window.__startT = performance.now(); })
+        .observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled'] });
+    });
+    await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#b-start:not([disabled])', { state: 'attached', timeout: 30000 });
+    await page.evaluate(() => { const b = document.querySelector('#frg-x'); if (b) b.click(); });
+    await page.waitForTimeout(200);
+    const first = await readStage(page);
+    ok(first.edges > EDGES && first.mean > 8, `${w}: at Start, before Career is in, the stage is an arena and not a flat fill (edges ${first.edges.toFixed(3)}, light ${first.mean.toFixed(0)}, ${first.cols} colours)`);
+    release();
+    await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+    const fine = await page.waitForSelector('#ch-stage[data-fine] .ch-set.a3 canvas.st-back', { state: 'attached', timeout: 20000 }).then(() => true, () => false);
+    ok(fine, `${w}: once the page is idle the stage is the traced 3D arena (.ch-set.a3, its fine trace in)`);
+    if (!fine) { await ctx.close(); continue; }
+    await page.waitForTimeout(700);
+    const lit = await readStage(page);
+    ok(lit.edges > EDGES && lit.cols > 60, `${w}: and it reads as a place, stands and floor (edges ${lit.edges.toFixed(3)}, ${lit.cols} colours)`);
+    const g = await page.evaluate(() => {
+      const st = document.querySelector('#ch-stage'), S = window.RTF_STAGE, hh = st._hero;
+      const back = st.querySelector('canvas.st-back'), box = st.querySelector('.ch-3d');
+      const fig = st.querySelector('.ch-p.c .rtf-baller'), fr = fig.getBoundingClientRect(), sr = st.getBoundingClientRect();
+      const p = S.project({ ox: hh.cam.ox, oy: hh.cam.oy }, hh.spec.spots.main);
+      const foot = [(fr.left - sr.left) / hh.k + S.FOOT_X, (fr.top - sr.top) / hh.k + S.FOOT_Y];
+      const dpr = window.devicePixelRatio || 1, res = back.width / hh.cw;
+      return { dx: p[0] - foot[0], dy: p[1] - foot[1], res, devPer: hh.k * dpr / res, boxW: box.getBoundingClientRect().width, cw: hh.cw, k: hh.k,
+        covers: box.getBoundingClientRect().width >= sr.width - 0.5 && box.getBoundingClientRect().height >= sr.height - 0.5,
+        traceAt: +st.getAttribute('data-trace-at'), startAt: window.__startT, room: hh.spec.key.split('|')[0] };
+    });
+    ok(Math.abs(g.dx) < 0.5 && Math.abs(g.dy) < 0.5, `${w}: the middle man's feet are on the room's own spot (${g.dx.toFixed(2)}, ${g.dy.toFixed(2)} cells off)`);
+    ok(Number.isInteger(g.res) && Math.abs(g.devPer - Math.round(g.devPer)) < 0.02, `${w}: the room is on the character's grid: ${g.res} fine pixels a cell, ${g.devPer.toFixed(2)} device pixels each`);
+    ok(g.covers, `${w}: the room covers the whole stage`);
+    ok(g.room === 'arena', `${w}: with no career, the league's arena (${g.room})`);
+    ok(g.startAt != null && g.traceAt > g.startAt, `${w}: the trace starts after Start is ready (${Math.round(g.traceAt)} ms against ${Math.round(g.startAt)} ms)`);
+    ok(boom.length === 0, `${w}: no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
+  /* reduced motion gets the still: no fade, no breathing light */
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  await page.route('**/*', serve);
+  await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+  const there = await page.waitForSelector('#ch-stage[data-fine] .ch-set.a3', { state: 'attached', timeout: 30000 }).then(() => true, () => false);
+  const still = there && await page.evaluate(() => {
+    const set = document.querySelector('#ch-stage .ch-set.a3'), st = document.querySelector('#ch-stage');
+    return getComputedStyle(set).animationName === 'none' && getComputedStyle(st, '::before').animationName === 'none';
+  });
+  ok(there && still, 'reduced motion: the arena is a still (no fade, no breathing light)');
   await ctx.close();
 }
 

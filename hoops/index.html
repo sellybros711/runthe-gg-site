@@ -1802,15 +1802,42 @@
   .career-hero .ch-chip{position:absolute;top:12px;right:12px;z-index:3;font-size:10.5px;font-weight:800;padding:2px 9px;
     background:#ff7a1a;color:#160b02;white-space:nowrap;}
   .career-hero:not(.live) .ch-chip{display:none;}
-  /* THE STAGE: the arena drawn by the kit behind, a pool of light on the floor,
-     and the cast standing in it. Its height is fixed so nothing under it moves
-     while the figures are painted. */
-  .ch-stage{position:relative;height:230px;overflow:hidden;transition:filter .15s;
-    background:linear-gradient(180deg,rgba(13,17,32,0) 55%,#0d1120 100%);}
+  /* THE STAGE: the arena behind, a pool of light on the floor, and the cast
+     standing in it. Its height is fixed so nothing under it moves while the
+     figures are painted.
+     THE ARENA IS THERE FROM THE FIRST PAINT. The stylesheet paints it before
+     any script runs: tiers of people falling into the dark (a pixel tile, a
+     person two cells of head over three of shirt), the ribbon board, the
+     maple and the rig's light. It costs no script and no request, so Start is
+     no later for it. Once the career scripts are in and the page is idle,
+     career-ui.js (heroSet) lays the traced 3D arena the cutscenes use over it
+     (.ch-set.a3), and a page without stage3d.js keeps the kit's flat room. */
+  .ch-stage{position:relative;height:230px;overflow:hidden;transition:filter .15s;background-color:#0b0f1c;
+    background-image:
+      radial-gradient(46% 78% at 50% 0,rgba(255,206,140,.2),rgba(255,206,140,0)),
+      linear-gradient(180deg,rgba(0,0,0,0) 61%,#4b3322 61%,#6e4b2f 70%,#59402a 84%,#241a14),
+      linear-gradient(180deg,rgba(0,0,0,0) 55%,#ff7a1a 55%,#ff7a1a 57%,#ffd166 57%,#ffd166 58%,#1d2440 58%,#1d2440 61%,rgba(0,0,0,0) 61%),
+      linear-gradient(180deg,rgba(5,7,13,.9),rgba(5,7,13,.25) 55%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20' shape-rendering='crispEdges'%3E%3Crect width='28' height='20' fill='%23141a2c'/%3E%3Cpath fill='%23222a44' d='M0 9h28v1H0zM0 19h28v1H0z'/%3E%3Cpath fill='%238b5735' d='M1 2h2v2H1zM22 11h2v2h-2z'/%3E%3Cpath fill='%23c88c60' d='M8 1h2v2H8zM15 12h2v2h-2z'/%3E%3Cpath fill='%236c4027' d='M15 2h2v2h-2zM1 12h2v2H1z'/%3E%3Cpath fill='%23efc39f' d='M8 11h2v2H8z'/%3E%3Cpath fill='%238a3f16' d='M0 4h4v3H0zM21 13h4v3h-4z'/%3E%3Cpath fill='%23313b60' d='M7 3h4v3H7zM14 14h4v3h-4z'/%3E%3Cpath fill='%23a8742e' d='M14 4h4v3h-4z'/%3E%3Cpath fill='%23444a5c' d='M0 14h4v3H0zM7 13h4v3H7z'/%3E%3C/svg%3E");
+    background-size:auto,auto,auto,auto,84px 60px;}
   .ch-stage .ch-set{position:absolute;inset:0;z-index:0;opacity:.38;pointer-events:none;}
   .ch-stage .ch-set img{position:absolute;left:50%;top:0;height:100%;width:auto;transform:translateX(-50%);image-rendering:pixelated;}
+  /* the traced arena: a little under full light, so the men stand out of it */
+  .ch-stage .ch-set.a3{opacity:1;}
+  .ch-3d{position:absolute;left:0;top:0;filter:brightness(.8) saturate(.92);}
+  .ch-3d canvas{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;}
+  .ch-3d .st-glow{image-rendering:auto;mix-blend-mode:screen;opacity:.5;filter:blur(10px);}
   .ch-stage:after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;z-index:1;pointer-events:none;
     background:linear-gradient(180deg,transparent,rgba(13,17,32,.82) 70%,#0d1120);}
+  /* in the traced arena the fade is lower, so the floor reads under their feet */
+  .ch-stage.lit:after{height:20%;background:linear-gradient(180deg,transparent,rgba(13,17,32,.7) 60%,#0d1120);}
+  /* motion on: the arena fades up over the painted one, and the pool of
+     light under the man breathes. Reduced motion gets the still. */
+  @media (prefers-reduced-motion:no-preference){
+    .ch-stage .ch-set.a3{animation:fadein .45s ease-out;}
+    .ch-stage.lit:before{animation:chpool 4.6s ease-in-out infinite alternate;}
+  }
+  @keyframes chpool{from{opacity:.7}to{opacity:1}}
   .ch-stage:before{content:"";position:absolute;left:50%;bottom:22px;width:300px;height:56px;margin-left:-150px;z-index:1;
     background:radial-gradient(closest-side,rgba(255,174,61,.42),rgba(255,122,26,.14) 60%,transparent);pointer-events:none;}
   .ch-cast{position:absolute;left:0;right:0;bottom:16px;z-index:2;display:flex;align-items:flex-end;justify-content:center;}
@@ -3637,6 +3664,6 @@
 <script src="daily-ui.js?v=6"></script>
 <script src="pass-ui.js?v=5"></script>
 <script type="text/plain" data-later src="card-ui.js?v=2"></script>
-<script type="text/plain" data-later src="career-ui.js?v=91"></script>
+<script type="text/plain" data-later src="career-ui.js?v=93"></script>
 </body>
 </html>
