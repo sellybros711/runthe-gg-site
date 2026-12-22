@@ -190,6 +190,7 @@ var CSS = [
 '.st3{position:absolute;}',
 '.st3 canvas{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none;}',
 '.st3 .st-back{z-index:1;}',
+'.scov.sc-hold .sc-lens,.scov.sc-hold .sc-cap,.scov.sc-hold .sc-tape{visibility:hidden;}',
 '.st3 .st-glow{z-index:1;image-rendering:auto;mix-blend-mode:screen;opacity:.55;filter:blur(10px);}',
 '.st3 .st-l1{z-index:3;}',
 '.st3 .st-l2{z-index:5;}',
@@ -357,6 +358,8 @@ function S3(){ var S = window.RTF_STAGE; return S && S.API_VERSION >= 1 && B && 
 function stageRoom(room, c){ var kind = pixKind(room, c); return room === 'arena' && kind === 'hs' ? 'gym' : room; }
 /* rows traced above and below the stage, so it can grow without a new trace */
 var PAD3 = 40;
+/* the longest a beat waits for its room to be drawn (see paint) */
+var HOLD_MAX = 1500;
 function stageO(room, c){
   var o = { c1: c.c1, c2: c.c2, oc: c.oc, board: c.board || '', nick: c.nick || '', kind: pixKind(room, c), loud: !!c.loud, tex: c.tex || '' };
   /* the studio wears its show's name over the video wall */
@@ -1316,7 +1319,7 @@ function play(beats, ctx, opts){
       var was = ov.querySelector('.sc-3d'), held = was && was.getAttribute('data-room') === stageRoom(r, rk.c) ? [].slice.call(was.querySelectorAll('.st3 canvas')) : [], hs = held.length ? was.querySelector('.st3').style.cssText : '';
       $('.sc-rooms').innerHTML = roomHTML(r, rk.c);
       var nb = ov.querySelector('.sc-3d .st3');
-      if (nb && held.length) { nb.innerHTML = ''; held.forEach(function(c){ nb.appendChild(c); }); nb.style.cssText = hs; }
+      if (nb && held.length) { nb.innerHTML = ''; held.forEach(function(c){ nb.appendChild(c); }); nb.style.cssText = hs; ov.querySelector('.sc-3d')._held = true; }
     }
     $('.sc-conf').innerHTML = bt.confetti ? confettiHTML(ctx) : '';
     fitPix(ov);
@@ -1499,8 +1502,34 @@ function play(beats, ctx, opts){
     setRoom(bt); setCast(bt); setShot(bt); setTape(bt); plate(bt);
     frame(bt, was !== room);
     $('.sc-when').textContent = ctx.when || '';
-    var body = $('.sc-body');
     $('.sc-skip').hidden = false;
+    /* A SCENE WAITS FOR ITS ROOM (2026-12-21). A fresh room is traced off the
+       main thread and lands a beat later, and until it did the scene showed
+       its people standing in a black void, the first thing draft night ever
+       showed (0.3 to 0.7s on a slow phone, longer on a desktop). So the beat
+       is held: the broadcast bar is up, the room, the cast and the caption
+       wait, and all of them arrive together once the room is drawn. A held
+       picture of the same room counts as drawn. Never longer than HOLD_MAX,
+       so a slow trace can only cost that much. */
+    var rm3 = ov.querySelector('.sc-3d');
+    if (rm3 && !rm3.hasAttribute('data-res') && !rm3._held) {
+      var t0 = Date.now(), mine = bt;
+      ov.classList.add('sc-hold');
+      /* and what the caption said before is gone while it waits: the last
+         scene's choices stayed in the page under the hold, hidden but there */
+      $('.sc-body').innerHTML = ''; typing = false; $('.sc-tap').hidden = true;
+      var wait = function(){
+        if (done || list[i] !== mine) { ov.classList.remove('sc-hold'); return; }
+        if (rm3.hasAttribute('data-res') || !rm3.isConnected || Date.now() - t0 >= HOLD_MAX) { ov.classList.remove('sc-hold'); ov._held = Date.now() - t0; return say(bt); }
+        setTimeout(wait, 30);
+      };
+      return wait();
+    }
+    ov.classList.remove('sc-hold');
+    say(bt);
+  }
+  function say(bt){
+    var body = $('.sc-body');
     if (bt.choice) return paintChoice(bt);
     var full = T(bt.tx, ctx) || '';
     var feed = bt.feed ? '<ul class="sc-feed">' + bt.feed.map(function(p){ return '<li><b>' + esc(p.h) + '</b>' + esc(p.t) + '<small>' + p.likes.toLocaleString('en-US') + ' likes</small></li>'; }).join('') + '</ul>' : '';
@@ -1668,7 +1697,8 @@ function play(beats, ctx, opts){
     return out;
   }
   function advance(){
-    if (choosing || playing) return;
+    /* a tap while the beat waits for its room would pass a line nobody saw */
+    if (choosing || playing || ov.classList.contains('sc-hold')) return;
     var bt = list[i];
     if (typing && bt) {
       stopType(); typing = false;
