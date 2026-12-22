@@ -452,6 +452,46 @@ section('4. The daily puzzles on top, Classic, the Daily Draft, then More ways t
   }
 }
 
+// ── 7. the front page keeps Career's 10px floor ────────────────────────────
+/* NO TEXT ON THE FRONT PAGE UNDER 10px (the art audit, 2026-12-21), the floor
+   Career has held since batch 4: the hero's "Career mode" was 8px, the puzzle
+   days 9.5px, Unlimited 9px, the desktop mode tags 9.5px and the wordmark 8px
+   on a small phone. The wordmark still fits its bar, uncut. And on a desktop
+   the Daily Draft tile, as tall as the two rows of tiles beside it, has no
+   empty block in it: its five slots fill the card down to Play today. */
+section('7. the front page keeps the 10px floor, and the desktop Daily Draft tile is filled');
+/* and every screen the page and the modes draw, by their own rules: the draft,
+   the season, the result, Six Passes' shot clock, Conquest, Fix History. No
+   font-size under 10px is written in the page or in modes-ui.js. */
+{
+  const low = (file) => { const t = fs.readFileSync(path.join(HERE, file), 'utf8'); return [...t.matchAll(/font-size:\s*([0-9](?:\.[0-9]+)?)px/g)].map((m) => m[1] + 'px'); };
+  const a = low('index.html'), m = low('modes-ui.js');
+  ok(a.length === 0 && m.length === 0, `no rule in the page or in modes-ui.js sets type under 10px (page ${a.length}, modes ${m.length})`);
+}
+for (const [w, h] of [[390, 844], [360, 640], [1440, 900]]) {
+  const { page, ctx, boom } = await homePage(browser, w, h);
+  await page.waitForTimeout(600);
+  const t = await page.evaluate(() => { const out = []; for (const sc of ['#s-home', '.appbar']) { const root = document.querySelector(sc); if (!root) continue; const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while ((n = tw.nextNode())) { if (!n.textContent.trim()) continue; const p = n.parentElement, r = p.getBoundingClientRect(), cs = getComputedStyle(p); if (!r.width || !r.height || cs.visibility === 'hidden' || p.closest('[hidden]')) continue;
+      const f = parseFloat(cs.fontSize); if (f < 9.95 && out.length < 5) out.push(String(p.className || p.tagName).split(' ').pop() + ' ' + f + 'px "' + n.textContent.trim().slice(0, 14) + '"'); } }
+    const wm = document.querySelector('.appbar .wm'); return { small: out, wmCut: !!wm && wm.scrollWidth > wm.clientWidth + 1 }; });
+  ok(t.small.length === 0, `${w}: no text on the front page or its bar is under 10px (${t.small.join('; ') || 'none'})`);
+  ok(!t.wmCut, `${w}: the wordmark fits its bar, uncut`);
+  if (w >= 1000) {
+    const d = await page.evaluate(() => { const g = document.querySelector('#dl-go').getBoundingClientRect(), sl = document.querySelector('#dl-slots').getBoundingClientRect(), c = document.querySelector('#b-daily-go').getBoundingClientRect(), m = document.querySelector('#mw-grid').getBoundingClientRect();
+      return { gap: Math.round(g.top - sl.bottom), slot: Math.round(sl.height), over: Math.round(c.bottom - m.bottom) }; });
+    const q = await page.evaluate(() => { const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+      const row = document.querySelector('#home-quiet').getBoundingClientRect(), above = Math.max(document.querySelector('#b-daily-go').getBoundingClientRect().bottom, document.querySelector('#mw-grid').getBoundingClientRect().bottom);
+      const named = [...document.querySelectorAll('#s-home button, #s-home summary h2')].filter(vis).filter((e) => /^how to play/i.test(e.textContent.trim())).length;
+      return { clear: Math.round(row.top - above), named }; });
+    ok(q.clear >= 12, `${w}: the row of doors stands clear of the tiles above it (${q.clear}px)`);
+    ok(q.named === 1, `${w}: How to play is named once on the page, not twice (${q.named})`);
+    ok(d.gap <= 30 && d.slot >= 60 && d.over <= 2, `${w}: the Daily Draft tile's five slots fill it down to Play today, and it is no taller than the tiles beside it (${d.gap}px gap, slots ${d.slot}px, ${d.over}px past the row)`);
+  }
+  ok(boom.length === 0, `${w}: no page errors (${boom.join(' | ') || 'none'})`);
+  await ctx.close();
+}
+
 // ── 5. a load that fails says so, and Retry brings it back ─────────────────
 section('5. a failed load: a sentence a player reads, and a Retry that works');
 {
