@@ -90,7 +90,7 @@
      run wiped today's run in progress, and Today's run then started over on the same seeds: the
      day's run could be replayed until it was perfect. Today's run keeps its own slot, so it always
      resumes, and it is never started twice on one day. */
-  var KEY = 'faw_go_run', KEYD = 'faw_go_today', BEST = 'faw_go_best', SEEN = 'faw_go_seen';
+  var KEY = 'faw_go_run', KEYD = 'faw_go_today', LAST = 'faw_go_last', BEST = 'faw_go_best', SEEN = 'faw_go_seen';
   var st = null, active = false, stash = null, wasBest = false, posted = null, lastHit = null, lastCost = 1, prevBest = null;
   var D = root.FAW_DAILY;
   function today() { return D && D.day ? D.day() : new Date().toISOString().slice(0, 10); }
@@ -119,6 +119,7 @@
   function enter() {
     if (root.FAW_DAILY && root.FAW_DAILY.leave) root.FAW_DAILY.leave();
     if (!active) { stash = A.copy(A.SC); active = true; document.body.classList.add('gofor'); }
+    save(LAST, st && st.daily ? 'today' : 'practice');
     apply(); renderPlay();
     A.show('call');
   }
@@ -317,7 +318,13 @@
   renderPlay();
   /* a reload in the middle of a run (the page opens on #call) picks the run
      back up on the same down, against the same look */
-  window.addEventListener('DOMContentLoaded', function () { if (location.hash === '#call' && st && !st.over) enter(); });
+  /* the run that was up when the page went: today's or practice (QA, 2026-12-21: a reload in today's
+     run came back in the practice run, or in no run) */
+  window.addEventListener('DOMContentLoaded', function () {
+    if (location.hash !== '#call') return;
+    var s = load(LAST) === 'today' ? todayRun() : practiceRun();
+    if (s) { st = s; enter(); }
+  });
 
   root.FAW_GO = { startDaily: startDaily, posted: function () { return posted; }, firstHand: firstHand, active: function () { return active; }, run: function () { return st; }, seed: seed, snapped: snapped, card: card, start: start, enter: enter, leave: leave, core: CORE };
 })(typeof window !== 'undefined' ? window : this);
