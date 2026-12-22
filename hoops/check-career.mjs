@@ -5498,7 +5498,31 @@ async function scenesWalk(b, serve) {
     TK.play = function(d, o){ window.__age.boards.push(d ? d.kind : ''); window.__age.paces.push(o && o.pace > 0 ? o.pace : 1); if (d && d.missed) window.__age.missed++; return play.apply(this, arguments); };
   });
   await page.evaluate(() => { window.played = 0; });
+  /* A SCENE NEVER SHOWS ITS PEOPLE IN AN UNDRAWN ROOM (2026-12-21). Every
+     frame the overlay is up, the room is read: a 3D room with no trace on it
+     yet (no data-res, and no held picture of the same room) must have the
+     beat held, the cast and the caption hidden, never a man in a black void.
+     And a hold ends: none is longer than the cap in scenes.js. */
+  await page.evaluate(() => {
+    const w = window.__hold = { frames: 0, bare: 0, held: 0, holds: 0, longest: 0, at: 0, seen: [] };
+    const tick = () => {
+      const ov = document.querySelector('#scov');
+      if (ov && !ov.hidden) {
+        const rm = ov.querySelector('.sc-3d');
+        const undrawn = !!rm && !rm.hasAttribute('data-res') && !rm._held;
+        const hold = ov.classList.contains('sc-hold');
+        const vis = (s) => { const e = ov.querySelector(s); return !!e && getComputedStyle(e).visibility !== 'hidden'; };
+        w.frames++;
+        if (undrawn && (vis('.sc-cast') || vis('.sc-cap'))) { w.bare++; if (w.seen.length < 4) w.seen.push((rm.className.match(/rm-\w+/) || [''])[0]); }
+        if (hold) { w.held++; if (!w.at) { w.at = performance.now(); w.holds++; } w.longest = Math.max(w.longest, performance.now() - w.at); } else w.at = 0;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
   while (presses++ < 1400) {
+    /* a beat held for its room is not a press: wait for the room */
+    if (await page.evaluate(() => !!document.querySelector('#scov.sc-hold:not([hidden])'))) { presses--; await page.waitForTimeout(40); continue; }
     const st = await page.evaluate(() => {
       const s = RTF_CAREER_UI.state();
       const ov = document.querySelector('#scov');
@@ -5565,6 +5589,8 @@ async function scenesWalk(b, serve) {
         if (!skipHeld) {
           const shown = await page.evaluate(() => !document.querySelector('#scov .sc-skip').hidden);
           await page.keyboard.press('Escape');
+          /* a beat waiting for its room shows its buttons once the room is drawn */
+          await page.waitForFunction(() => !document.querySelector('#scov.sc-hold'), null, { timeout: 4000 }).catch(() => {});
           const still = await page.evaluate(() => !!document.querySelector('#scov .sc-ch button') && !document.querySelector('#scov').hidden);
           ok(!shown && still, 'a decision in a scene cannot be skipped past');
           /* And the same card is on the plain screen underneath. */
@@ -5601,6 +5627,11 @@ async function scenesWalk(b, serve) {
   ok(jobs.length === 0, `no plate names a person by job alone (${jobs.slice(0, 2).join(', ') || 'none'})`);
   ok(rooms['rm-draft'] && rooms['rm-press'] && rooms['rm-arena'], `the draft stage, the press room and the arena all appear (${Object.keys(rooms).join(', ')})`);
   ok(choseInScene >= 1, `decisions are answered inside scenes (${choseInScene})`);
+  {
+    const h = await page.evaluate(() => window.__hold);
+    ok(h.frames > 100 && h.bare === 0, `no scene shows its cast or its words in a room not yet drawn: the beat waits for the room (${h.bare} bare frames of ${h.frames}${h.seen.length ? ', in ' + h.seen.join(', ') : ''})`);
+    ok(h.longest <= 1700, `and a beat never waits longer than the cap (longest ${Math.round(h.longest)}ms over ${h.holds} holds)`);
+  }
   {
     /* THE PLAYOFFS PLAY ON THE LIVE TICKER: your games and the rest of the
        bracket (the owner's call, 2026-11-25). Every board the walk met is
@@ -5640,8 +5671,11 @@ async function scenesWalk(b, serve) {
         if (!pick) continue;
         const beats = S.build(L2, pick, null).beats, ctx = S.build(L2, null, null).ctx;
         S.play(beats, ctx, {});
+        /* a beat held for its room takes no tap until the room is drawn */
+        const unheld = async () => { for (let t = 0; t < 100 && document.querySelector('#scov.sc-hold'); t++) await new Promise((d) => setTimeout(d, 30)); };
         for (let i = 0; i < beats.length; i++) {
           await new Promise((d) => setTimeout(d, 60));
+          await unheld();
           const who = document.querySelector('#scov .sc-who');
           if (who && /gm$/.test(beats[i].who || '')) out.push(who.innerText.replace(/\s+/g, ' '));
           const st = document.querySelector('#scov .sc-stage'); if (st) st.click();
@@ -5688,9 +5722,12 @@ async function scenesWalk(b, serve) {
       /* the walk itself, played the way the page plays draft night */
       const SC = window.RTF_SCENES, L = window.__liveL, bb = SC.build(L, { id: 'draft', x: { pick: (L.draft && L.draft.pick) || 7 } }, null);
       SC.play(bb.beats, bb.ctx, {});
+      const unheld = async () => { for (let t = 0; t < 100 && document.querySelector('#scov.sc-hold'); t++) await new Promise((d) => setTimeout(d, 30)); };
       await new Promise((d) => setTimeout(d, 400));
+      await unheld();
       document.querySelector('#scov .sc-stage').click();
       await new Promise((d) => setTimeout(d, 600));
+      await unheld();
       const ov = document.querySelector('#scov'), cs = ov._shotStage, rm = ov.querySelector('.sc-3d.rm-draft');
       const stg = ov.querySelector('.sc-stage').getBoundingClientRect(), cv = ov.querySelector('.sc-shot canvas');
       const w = { shot: !!cv, stage3d: !!(rm && rm.offsetParent), bare: !!ov.querySelector('.sc-shot .ct-bare'), cs: !!cs };
