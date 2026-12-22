@@ -1114,8 +1114,22 @@ async function possessions() {
       });
       ok(dk.H > 40 && dk.nr === 0 && dk.nc === 0, `14 the arena fills the screen: between the bar and the controls no row or column is the frame's black (worst row ${(dk.wr * 100).toFixed(0)}%, worst column ${(dk.wc * 100).toFixed(0)}%, ${dk.nr} rows and ${dk.nc} columns over half, of ${dk.H}x${dk.W})`);
       await ticksOn(o.page, 60);
+      const pt0 = await o.page.evaluate(() => window.RTF_POSS_UI.live().floorPaints());
+      /* and for any club: a black one (its trim and its seats) still falls to navy */
+      const clubs = await o.page.evaluate(() => {
+        const PU = window.RTF_POSS_UI, L = PU.live().layout();
+        const top = Math.ceil(document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom * L.dpr), bot = Math.floor(document.querySelector('.ps .ps-pad').getBoundingClientRect().top * L.dpr);
+        return [['#000000', '#FFFFFF', '#000000', '#C8102E'], ['#000000', '#C4CED4', '#5A2D81', '#000000'], ['#C8102E', '#000000', '#C8102E', '#002B5C'], ['#002B5C', '#F9A01B', '#007A33', '#FDB927']].map((k) => {
+          const cv = PU.floor(L, k[0], k[1], k[2], k[3]), H = bot - top, W = cv.width, d = cv.getContext('2d').getImageData(0, top, W, H).data;
+          const rows = new Uint32Array(H), cols = new Uint32Array(W);
+          for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.abs(d[i] - 5) <= 10 && Math.abs(d[i + 1] - 7) <= 10 && Math.abs(d[i + 2] - 13) <= 10) { rows[y]++; cols[x]++; } }
+          let nr = 0, nc = 0; for (let y = 0; y < H; y++) if (rows[y] > W / 2) nr++; for (let x = 0; x < W; x++) if (cols[x] > H / 2) nc++;
+          return k[0] + ':' + nr + '/' + nc;
+        });
+      });
+      ok(clubs.length === 4 && clubs.every((c) => /:0\/0$/.test(c)), `14 for a black club, a red one and a navy one, the arena never falls to the frame's black (${clubs.join(', ')} rows/columns)`);
       const pt = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return { n: l.floorPaints ? l.floorPaints() : -1, ms: l.floorMs ? l.floorMs() : -1 }; });
-      ok(pt.n === 1, `14 the floor and the arena are painted once for the size (${pt.n} paints, ${pt.ms}ms)`);
+      ok(pt0 === 1, `14 the floor and the arena are painted once for the size (${pt0} paints, ${pt.ms}ms)`);
       await o.ctx.close();
     }
 
