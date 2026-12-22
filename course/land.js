@@ -82,7 +82,7 @@ export function tiled(THREE, p, n, c, material, size) {
   return g;
 }
 
-export function createLand(THREE, map) {
+export function createLand(THREE, map, opts) {
   const b = map.bounds, M = 12, X0 = b.x0 - M, Y0 = b.y0 - M, W = b.x1 - b.x0 + 2 * M, D = b.y1 - b.y0 + 2 * M;
 
   /* ---- the height field, kept at the ground mesh's own points (every 3 units) ---- */
@@ -170,12 +170,18 @@ export function createLand(THREE, map) {
     }
     for (let n = 0; n < 40; n++) { const x = hashN(n * 3 + 701) * 256, y = hashN(n * 3 + 702) * 256; wrap(x, y, (px, py) => { bg.fillStyle = 'rgba(255,255,255,0.5)'; bg.beginPath(); bg.arc(px, py, 1.5, 0, 6.3); bg.fill(); }); } }
   const blades = new THREE.CanvasTexture(bcv); blades.wrapS = blades.wrapT = THREE.RepeatWrapping; blades.anisotropy = 4;
+  /* THE PIXEL PICTURE'S GROUND (render.js sets pix): the country club's turf, a calm colour with small flecks of a lighter
+     and a darker green laid on a grid that lines up with the screen, in place of the grain and the drawn blades */
+  const pix = { value: 0 };
+  const FLECK = '  vec2 fw = vGrain * 4.0, fh = vec2(fw.x - fw.y, fw.x + fw.y) * 0.70710678, fc = floor(fh / vec2(0.172, 0.14));\n'
+    + '  float f1 = fract(sin(dot(floor(fc * 0.5), vec2(127.1, 311.7))) * 43758.5453), f2 = fract(sin(dot(fc, vec2(269.5, 183.3))) * 43758.5453);\n'
+    + '  float fleck = f1 < 0.13 ? (f2 < 0.5 ? 0.9 : 1.08) : 1.0;\n';
   const groundMat = new THREE.MeshLambertMaterial({ map: tex });
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.grain = { value: grain }; sh.uniforms.blades = { value: blades };
+    sh.uniforms.grain = { value: grain }; sh.uniforms.blades = { value: blades }; sh.uniforms.pix = pix;
     sh.vertexShader = 'varying vec2 vGrain;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGrain = (modelMatrix * vec4(transformed, 1.0)).xz * 0.25;');
-    sh.fragmentShader = 'uniform sampler2D grain;\nuniform sampler2D blades;\nvarying vec2 vGrain;\n' + sh.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\n  float gr = texture2D(grain, vGrain).r * 0.6 + texture2D(grain, vGrain * 0.23).r * 0.4;\n'
+    sh.fragmentShader = 'uniform sampler2D grain;\nuniform sampler2D blades;\nuniform float pix;\nvarying vec2 vGrain;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n  float gr = texture2D(grain, vGrain).r * 0.6 + texture2D(grain, vGrain * 0.23).r * 0.4;\n  vec3 plain = diffuseColor.rgb;\n'
       /* how green the surface is here: the rough yes, a path or the plaza no */
       + '  float grassM = smoothstep(0.03, 0.14, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));\n'
       + '  float bl = texture2D(blades, vGrain).r * 0.75 + texture2D(blades, vGrain * 0.37 + 0.31).r * 0.25;\n'
@@ -183,7 +189,8 @@ export function createLand(THREE, map) {
       /* drifts of drier, warmer grass, a few units across */
       + '  float dry = smoothstep(0.47, 0.62, texture2D(grain, vGrain * 0.06 + 0.17).r);\n  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.2, 1.06, 0.7), grassM * dry * 0.8);\n'
       /* and drifts of deeper, lusher grass between them */
-      + '  float lush = smoothstep(0.5, 0.64, texture2D(grain, vGrain * 0.045 + 0.63).r);\n  diffuseColor.rgb *= mix(1.0, 0.8, grassM * lush * (1.0 - dry));');
+      + '  float lush = smoothstep(0.5, 0.64, texture2D(grain, vGrain * 0.045 + 0.63).r);\n  diffuseColor.rgb *= mix(1.0, 0.8, grassM * lush * (1.0 - dry));\n'
+      + FLECK + '  if (pix > 0.5) diffuseColor.rgb = plain * mix(1.0, fleck * 1.12, grassM);');
   };
   const groundGeo = new THREE.BufferGeometry();
   {
@@ -212,7 +219,8 @@ export function createLand(THREE, map) {
     const lw = TW >> 2, lh = TH >> 2, low = document.createElement('canvas'); low.width = lw; low.height = lh;
     const lg = low.getContext('2d'), id = lg.createImageData(lw, lh), d = id.data;
     /* the rough: a mid green that drifts toward a cooler deep green and a warm dry green in big soft patches */
-    const deep = [70, 142, 58], mid = [92, 166, 70], warm = [128, 168, 78];
+    /* (the pixel picture's rough is the country club's: three greens close together, so the land reads as one calm lawn) */
+    const PX = !!(opts && opts.pixel), deep = PX ? [84, 150, 66] : [70, 142, 58], mid = PX ? [98, 164, 74] : [92, 166, 70], warm = PX ? [112, 166, 78] : [128, 168, 78];
     for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) {
       const x = X0 + i / lw * W, y = Y0 + D - j / lh * D;
       const a = vnoise(x / 22, y / 22, 21), w = step(0.55, 0.85, vnoise(x / 30 + 7, y / 30, 22)) * 0.7, f = (vnoise(x / 4, y / 4, 23) - 0.5) * 0.14;
@@ -396,11 +404,12 @@ export function createLand(THREE, map) {
   const turfMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   /* (no map here, so the grain goes in after the vertex colour) */
   turfMat.onBeforeCompile = sh => {
-    sh.uniforms.grain = { value: grain };
+    sh.uniforms.grain = { value: grain }; sh.uniforms.pix = pix;
     sh.vertexShader = 'varying vec2 vGrain;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGrain = (modelMatrix * vec4(transformed, 1.0)).xz * 0.25;');
-    sh.fragmentShader = 'uniform sampler2D grain;\nvarying vec2 vGrain;\n' + sh.fragmentShader.replace('#include <color_fragment>',
-      '#include <color_fragment>\n  float gr = texture2D(grain, vGrain).r * 0.6 + texture2D(grain, vGrain * 0.23).r * 0.4;\n  diffuseColor.rgb *= 0.84 + gr * 0.32;');
+    sh.fragmentShader = 'uniform sampler2D grain;\nuniform float pix;\nvarying vec2 vGrain;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\n  float gr = texture2D(grain, vGrain).r * 0.6 + texture2D(grain, vGrain * 0.23).r * 0.4;\n' + FLECK
+      + '  diffuseColor.rgb *= pix > 0.5 ? mix(1.0, fleck * 1.1, step(0.04, diffuseColor.g - max(diffuseColor.r, diffuseColor.b))) : 0.84 + gr * 0.32;');
   };
 
-  return { H, setShelves, lift, ground, P, Organic, Turf, turfMat, tree, bush, rock, spline, blobPts, hash: hashN, noise: vnoise, bounds: { X0, Y0, W, D }, shoreD, coast };
+  return { H, setShelves, lift, ground, pix, P, Organic, Turf, turfMat, tree, bush, rock, spline, blobPts, hash: hashN, noise: vnoise, bounds: { X0, Y0, W, D }, shoreD, coast };
 }

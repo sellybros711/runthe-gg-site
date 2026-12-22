@@ -478,13 +478,16 @@ body.map .mood{display:none !important}
 #debug button{min-width:44px;min-height:44px;margin:2px;border:0;border-radius:10px;background:#fff;color:var(--ink);font:800 13px var(--text)}
 #debug pre{margin:4px 2px 0;white-space:pre-wrap}
 /* the loading screen */
-#loader{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:radial-gradient(120% 90% at 50% 20%,#3fae4c,#1f7a35 70%,#17602b);transition:opacity .4s}
+#loader{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;padding:max(24px,6vh) 24px max(24px,5vh);background:#2a6a3c url(art/front/club-p.png?v=1) center bottom/cover no-repeat;image-rendering:pixelated;transition:opacity .4s}
+#loader::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,36,21,.34),rgba(13,36,21,0) 46%,rgba(13,36,21,.3));pointer-events:none}
+#loader>*{position:relative}
+@media (min-aspect-ratio:1/1){#loader{background-image:url(art/front/club-d.png?v=1);background-position:center}}
 #loader.done{opacity:0;pointer-events:none}
 #loader img{border-radius:26px;box-shadow:0 5px 0 var(--deep)}
 #loader .lname{display:flex;flex-direction:column;align-items:center;line-height:.95;font-family:"Lilita One",system-ui,sans-serif;color:#ffc21a;-webkit-text-stroke:2px #173d25;paint-order:stroke;text-shadow:0 4px 0 #0d2415}
 #loader .lname span:first-child{font-size:40px}
 #loader .lname span:last-child{font-size:52px}
-#loader .lgreen{position:relative;width:min(280px,74vw);height:34px;margin-top:10px;border-radius:17px;background:linear-gradient(180deg,#6fd36a,#3fae4c);border:3px solid #173d25;box-shadow:0 4px 0 #0d2415}
+#loader .lgreen{position:relative;width:min(280px,74vw);height:34px;margin-top:auto;border-radius:17px;background:linear-gradient(180deg,#6fd36a,#3fae4c);border:3px solid #173d25;box-shadow:0 4px 0 #0d2415}
 #loader .lcup{position:absolute;right:12px;top:50%;width:22px;height:10px;margin-top:-5px;border-radius:50%;background:#0d2415}
 #loader .lpin{position:absolute;right:21px;bottom:50%;width:3px;height:38px;background:#fff8e6;border-radius:2px}
 #loader .lpin i{position:absolute;left:3px;top:0;width:20px;height:13px;background:#ff6a13;clip-path:polygon(0 0,100% 50%,0 100%);animation:wave 1.2s ease-in-out infinite alternate;transform-origin:left center}
@@ -492,7 +495,7 @@ body.map .mood{display:none !important}
 #loader .lball{position:absolute;left:0;top:50%;width:18px;height:18px;margin:-9px 0 0 6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#dfe8e1);border:2px solid #173d25;transition:left .35s ease-out,transform .35s ease-out}
 #loader .lball::after{content:"";position:absolute;left:4px;top:4px;width:3px;height:3px;border-radius:50%;background:#c9d3cc;box-shadow:5px 1px 0 #c9d3cc,2px 5px 0 #c9d3cc}
 #loader .lball.in{transition:transform .3s ease-in,opacity .3s;transform:translateY(5px) scale(.45) !important;opacity:0}
-#ltip{margin:0;color:#e7f7e2;font:800 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;min-height:1.3em}
+#ltip{margin:0;color:#fff;text-shadow:0 2px 0 #0d2415,0 0 8px rgba(13,36,21,.8);font:800 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;min-height:1.3em}
 #fail{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--fair);color:#fff;font:22px var(--display)}
 @media (max-width:520px){#sheetLabel{display:none}}
 @media (min-width:900px){#top{max-width:560px;margin:0 auto}#sheet{justify-content:center}}
@@ -714,6 +717,6 @@ body.map .mood{display:none !important}
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=115"></script>
+<script type="module" src="main.js?v=116"></script>
 </body>
 </html>

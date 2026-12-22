@@ -24,7 +24,7 @@
  *
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createLand, tiled } from './land.js?v=7';
+import { createLand, tiled } from './land.js?v=8';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
    1.6 MB between them. Fetched at boot they shared the line with the game's own files and pushed
@@ -181,7 +181,7 @@ export function createRenderer(canvas, map, cfg) {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         vec3 c = gl_FragColor.rgb; float l = max(dot(c, vec3(.3, .59, .11)), .001), q = floor((l + bayer(u * res) / 64.) * 13. + .5) / 13.; c *= q / l;
-        float g2 = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g2), c, 1.14);
+        float g2 = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g2), c, .84) * .93 + .055;
         if (e > 0.00017) c *= vec3(.42, .44, .52);
         gl_FragColor = vec4(c, 1.); gl_FragDepth = z; }` });
   postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
@@ -228,7 +228,7 @@ export function createRenderer(canvas, map, cfg) {
   const worldMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   /* THE LAND (land.js): rolling ground under a painted surface, and natural trees and rocks. hAt(x, y) is the
      ground's height; everything that stands or moves on the course stands on it. */
-  const land = createLand(THREE, map), hAt = land.H;
+  const land = createLand(THREE, map, { pixel: PIXEL }), hAt = land.H;
   land.ground.userData.flat = true;
   /* until the land's detail arrives (after the game is playable), the property is one flat green: the ground's own
      shader and its big texture are not built in the way of the first frame */
@@ -305,6 +305,7 @@ export function createRenderer(canvas, map, cfg) {
     const sea = new THREE.Mesh(geo, seaMat); sea.frustumCulled = false; sea.renderOrder = 1; sea.userData.flat = true; scene.add(sea);
   }
   let world = null, labels = null, zoom = 14, viewW = 1, viewH = 1, dpr = 1;
+
   const k = cfg.shot.yardsPerUnit;
 
   /* ---- instanced things ---- */
@@ -504,23 +505,74 @@ export function createRenderer(canvas, map, cfg) {
   const pplPal = new THREE.DataTexture(new Uint8Array(35 * 256 * 4), 35, 256, THREE.RGBAFormat); pplPal.minFilter = pplPal.magFilter = THREE.NearestFilter;
   const pplLight = new THREE.Vector3(1, 1, 1), pplRes = new THREE.Vector2(1, 1), pplC = new THREE.Color(), pplQuad = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0);
   const HAIR_SHEET = { short: 'short', long: 'long', pony: 'ponytail', bun: 'topknot', afro: 'afro', bald: 'buzz', balding: 'buzz', flat: 'buzz' }, HEAD_SHEET = { none: 'none', cap: 'cap', visor: 'visor', bucket: 'cap', flatcap: 'cap', cowboy: 'cap' };
+  /* THE WORLD'S PICTURES (the owner, 2026-12-22: the country club the golf home is drawn as "would be a great fit for that
+     game"). The trees and the buildings are painted ahead of time by the Putt Putt renderer, at this camera
+     (course/tools/bake-world.mjs), and set down here as pictures. Each has a second picture of its own depth, so a
+     person walks behind a trunk and in front of the wall it stands against, pixel by pixel. They are drawn sharp, after
+     the pixel picture, against its depth. Until a sheet has landed (and for ever, if it never does) the shapes made
+     in code stand there as they always did; once it has, they only cast the shadow. */
+  const WORLD_V = 1, WS = { idx: null, by: null, asked: false, sheets: new Map(), want: [], groups: new Map() }, wsPZ = new THREE.Vector2(), wsArt = { value: 0.043 };
+  const wsTint = [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)], WS_REF = [0xa5 / 255, 0x8d / 255, 0xc9 / 255];   // the club colour, the roof, the walls: over the greys they were painted in (world-models.js TINT)
+  const pplScale = { value: 1 };   // a person is drawn a pixel to an art pixel at the walking zoom, and smaller as the camera pulls back
+  const wsLight = new THREE.Vector3(1, 1, 1), WS_NOON = [1.181, 1.155, 1.083];   // the day's light on a picture, as a share of noon's (the pictures are painted in noon light, and shown as painted then)
+  const shadeOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   // a shape that only casts its shadow
+  /* the buildings that have pictures, and which of their pieces the picture takes in (the rest stay shapes: paving, mostly) */
+  const WS_BUILT = { clubhouse: k => k !== 'clubhouse:L9', shed: k => k !== 'shed:T1' && k !== 'shed:L3' && k !== 'shed:L9', starter: k => k !== 'starter:L3' && k !== 'starter:L2',
+    cart_barn: k => k.startsWith('cart_barn:built'), snack_shack: k => k === 'snack_shack:built' };
+  /* is this building's picture up? (then a new piece of it does not rise as a shape) */
+  function wsUp(g) { if (!WS.idx) return false; let n = 0; for (const w of WS.want) if (w.g === g) { n++; const id = w.m && WS.by[w.m], sh = id && WS.sheets.get(id); if (!sh || !sh.ready) return false; } return n > 0; }
+  const wsHex = (v, hex, ref) => v.set((hex >> 16 & 255) / 255 / ref, (hex >> 8 & 255) / 255 / ref, (hex & 255) / 255 / ref);
+  function wsStart() { if (WS.asked || !pxTarget) return; WS.asked = true;
+    fetch('art/world/world.json?v=' + WORLD_V).then(r => (r.ok ? r.json() : null)).then(j => { if (!j || !j.sheets) return; WS.by = {}; for (const id in j.sheets) for (const m in j.sheets[id].models) WS.by[m] = id; wsArt.value = j.art; WS.idx = j; wsFill(); }).catch(() => {}); }
+  function wsSheet(id) { let sh = WS.sheets.get(id); if (sh) return sh;
+    const meta = WS.idx.sheets[id]; sh = { id, meta, mesh: null, ready: false, cap: 0 }; WS.sheets.set(id, sh);
+    const ims = [new Image(), new Image()]; let left = 2;
+    const done = () => { if (--left) return;
+      const tex = ims.map(im => { const t = new THREE.Texture(im); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; });
+      const geo = new THREE.InstancedBufferGeometry(); geo.index = pplQuad.index; geo.setAttribute('position', pplQuad.attributes.position); geo.instanceCount = 0;
+      const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex[0] }, zmap: { value: tex[1] }, light: { value: wsLight }, res: { value: pplRes }, sheet: { value: new THREE.Vector2(meta.w, meta.h) }, art: wsArt, pz: { value: wsPZ }, tint: { value: wsTint } },
+        vertexShader: `attribute vec3 iPos; attribute vec4 iRect; attribute vec2 iAnc; uniform vec2 res, sheet; uniform float art; varying vec2 vUv; varying float vZ;
+          void main(){ vec4 v = viewMatrix * vec4(iPos, 1.); vZ = v.z; vec4 c = projectionMatrix * v; vec2 at = floor((c.xy * .5 + .5) * res + .5) / res * 2. - 1.;
+            vec2 q = vec2(position.x * iRect.z, (1. - position.y) * iRect.w), off = vec2(q.x - iAnc.x, iAnc.y - q.y) * art;
+            gl_Position = vec4(at + vec2(off.x * projectionMatrix[0][0], off.y * projectionMatrix[1][1]), 0., 1.); vUv = (iRect.xy + q) / sheet; }`,
+        fragmentShader: `uniform sampler2D map, zmap; uniform vec3 light; uniform vec3 tint[3]; uniform vec2 pz; varying vec2 vUv; varying float vZ;
+          void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard; vec4 zt = texture2D(zmap, vUv);
+            float dp = (floor(zt.r * 255. + .5) * 256. + floor(zt.g * 255. + .5)) / 65535. * 48. - 24.;
+            gl_FragDepth = clamp((pz.x * (vZ + dp) + pz.y) * .5 + .5, 0., 1.);
+            vec3 c = t.rgb; float k = floor(zt.b * 255. / 80. + .5); if (k > .5) c *= k < 1.5 ? tint[0] : k < 2.5 ? tint[1] : tint[2];
+            gl_FragColor = vec4(c * light, 1.); }` });
+      sh.mesh = new THREE.Mesh(geo, mat); sh.mesh.frustumCulled = false; sh.mesh.visible = false; sh.mesh.userData.flat = true; sh.mesh.layers.set(1); scene.add(sh.mesh); sh.ready = true; wsFill(); };
+    ims[0].onload = ims[1].onload = done; ims[0].src = 'art/world/' + id + '.png?v=' + WORLD_V; ims[1].src = 'art/world/' + id + '.z.png?v=' + WORLD_V; return sh; }
+  /* which painted tree stands for the tree the land asked for: by its size, with its number breaking ties */
+  function wsTree(w) { const list = WS.trees || (WS.trees = { b: Object.keys(WS.by).filter(m => m.startsWith('tree-b')).sort((a, b) => WS.idx.sheets[WS.by[a]].models[a].h - WS.idx.sheets[WS.by[b]].models[b].h), p: Object.keys(WS.by).filter(m => m.startsWith('tree-p')).sort((a, b) => WS.idx.sheets[WS.by[a]].models[a].h - WS.idx.sheets[WS.by[b]].models[b].h) });
+    const l = list[w.kind]; if (!l || !l.length) return null; const f = (w.k - 0.8) / 0.7 * l.length + (w.i % 3 - 1) * 0.6; return l[Math.max(0, Math.min(l.length - 1, Math.round(f - 0.5)))]; }
+  /* lay this build's pictures out on their sheets, and let each group's shapes go dark once all of its pictures are up */
+  function wsFill() { if (!WS.idx) return; const per = new Map(), ok = new Map();
+    for (const w of WS.want) { const m = w.m || (w.m = wsTree(w)), id = m && WS.by[m], sh = id ? wsSheet(id) : null, up = !!(sh && sh.ready);
+      if (w.g) ok.set(w.g, (ok.has(w.g) ? ok.get(w.g) : true) && up); if (!up) continue; let l = per.get(sh); if (!l) per.set(sh, l = []); l.push(w); }
+    for (const sh of WS.sheets.values()) { if (!sh.ready) continue; const l = per.get(sh) || [], geo = sh.mesh.geometry;
+      if (l.length > sh.cap) { sh.cap = Math.max(16, l.length + (l.length >> 2)); geo.setAttribute('iPos', new THREE.InstancedBufferAttribute(new Float32Array(sh.cap * 3), 3)); geo.setAttribute('iRect', new THREE.InstancedBufferAttribute(new Float32Array(sh.cap * 4), 4)); geo.setAttribute('iAnc', new THREE.InstancedBufferAttribute(new Float32Array(sh.cap * 2), 2)); }
+      if (sh.cap) { const P = geo.attributes.iPos, R = geo.attributes.iRect, A = geo.attributes.iAnc;
+        l.forEach((w, n) => { const q = sh.meta.models[w.m]; P.setXYZ(n, w.x, w.h, -w.y); R.setXYZW(n, q.x, q.y, q.w, q.h); A.setXY(n, q.ax, q.ay); }); P.needsUpdate = R.needsUpdate = A.needsUpdate = true; }
+      geo.instanceCount = l.length; sh.mesh.visible = l.length > 0; }
+    for (const [g, o] of WS.groups) { const dark = ok.get(g) === true; for (const m of o.meshes) m.traverse(q => { if (q.isMesh) { if (!q.userData.lit) q.userData.lit = q.material; q.material = dark ? shadeOnly : q.userData.lit; } }); } }
   function pplSheet(id) { let sh = PPL.sheets.get(id); if (sh) return sh;
     sh = { id, mesh: null, n: 0, pos: null, fr: null, sit: null }; PPL.sheets.set(id, sh);
     const im = new Image(); im.onload = () => { const tex = new THREE.Texture(im); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true;
       const geo = new THREE.InstancedBufferGeometry(); geo.index = pplQuad.index; geo.setAttribute('position', pplQuad.attributes.position);
       sh.pos = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3); sh.fr = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3); sh.sit = new THREE.InstancedBufferAttribute(new Float32Array(96), 1);
       for (const a of [sh.pos, sh.fr, sh.sit]) a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iPos', sh.pos); geo.setAttribute('iFr', sh.fr); geo.setAttribute('iSit', sh.sit); geo.instanceCount = 0;
-      const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, pal: { value: pplPal }, light: { value: pplLight }, res: { value: pplRes } },
-        vertexShader: `attribute vec3 iPos, iFr; attribute float iSit; uniform vec2 res; varying vec2 vUv; varying float vRow;
+      const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, pal: { value: pplPal }, light: { value: wsLight }, res: { value: pplRes }, sc: pplScale },
+        vertexShader: `attribute vec3 iPos, iFr; attribute float iSit; uniform vec2 res; uniform float sc; varying vec2 vUv; varying float vRow;
           void main(){ vec4 c = projectionMatrix * viewMatrix * vec4(iPos, 1.); vec2 at = floor((c.xy * .5 + .5) * res + .5); float hf = iSit > .5 ? 40. / 72. : 1.;
             vec2 off = vec2(position.x * 56. - 28., iSit > .5 ? position.y * 72. * hf : position.y * 72. - 14.);
-            gl_Position = vec4((at + off) / res * 2. - 1., c.z - 0.0008, 1.);
+            gl_Position = vec4((at + off * sc) / res * 2. - 1., c.z - 0.0008, 1.);
             vUv = vec2((iFr.x + position.x) / 25., 1. - (iFr.y + 1. - (iSit > .5 ? (1. - hf) + position.y * hf : position.y)) / 8.); vRow = iFr.z; }`,
         fragmentShader: `uniform sampler2D map, pal; uniform vec3 light; varying vec2 vUv; varying float vRow;
           void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard; vec3 c = t.rgb, b = floor(t.rgb * 255. + .5);
             if (b.b == 250. && mod(b.r, 20.) == 10. && mod(b.g, 40.) == 20.) c = texture2D(pal, vec2(((b.r - 10.) / 20. * 5. + (b.g - 20.) / 40. + .5) / 35., (vRow + .5) / 256.)).rgb;
-            gl_FragColor = vec4(pow(c, vec3(2.2)) * light, 1.); }` });
-      sh.mesh = new THREE.Mesh(geo, mat); sh.mesh.frustumCulled = false; sh.mesh.userData.flat = true; scene.add(sh.mesh); };   // flat: it casts no shadow of its own (a soft one is laid under each person)
+            gl_FragColor = vec4(c * light, 1.); }` });
+      sh.mesh = new THREE.Mesh(geo, mat); sh.mesh.frustumCulled = false; sh.mesh.userData.flat = true; sh.mesh.layers.set(1); scene.add(sh.mesh); };   // drawn sharp, after the pixel picture, like the world's pictures: a person keeps their size on the land when the camera pulls back   // flat: it casts no shadow of its own (a soft one is laid under each person)
     im.src = 'art/people/' + id + '.png?v=' + PEOPLE_V; return sh; }
   /* a person's row of the palette: five shades of each of their colours, dark to light, as the golfer's own renderer steps them */
   function pplRow(A) { let r = PPL.rows.get(A); if (r !== undefined) return r; if (PPL.n >= 256) { PPL.rows.clear(); PPL.n = 0; }
@@ -1189,10 +1241,18 @@ export function createRenderer(canvas, map, cfg) {
     for (const o of map.obstacles || []) shelves.push({ x: o.x, y: o.y - 1.4, r: 3.2 });
     if (!dry) { land.setShelves(shelves); land.lift(); }
     const O = dry ? SINK : new land.Organic(), AO = [], WATER = POND ? [POND] : [], BUNK = [];
+    const OT = dry ? SINK : new land.Organic();   // the trees' own shapes: their pictures stand in for them once they land (wsFill)
+    if (!dry) { WS.want = []; for (const o of WS.groups.values()) for (const m of o.meshes) { scene.remove(m); m.traverse(q => { if (q.geometry) q.geometry.dispose(); }); } WS.groups.clear(); }
     /* PIECES. Anything an upgrade, a build or a new morning adds is a piece with a name. One seen before is drawn into the
        world; one new since the last rebuild gets a little mesh of its own and rises out of the ground (draw). */
     if (!dry) cartLv = L['my_cart:lv'] || 1;
     const fresh = []; let riseCalls = 0;
+    /* A PAINTED BUILDING'S OWN SHAPES. Whatever is drawn between gOpen and gClose, and every piece painted() names, belongs
+       to a building that has a picture (WS). Those triangles are kept apart from the world, so that once the picture is
+       up they can stop being drawn and only cast its shadow. A piece of such a building does not rise: its picture changes. */
+    const GR = []; let gAt = null;
+    const gOpen = id => { gAt = { g: id, a: B.p.length }; }, gClose = () => { if (gAt) { gAt.b = B.p.length; GR.push(gAt); gAt = null; } };
+    const painted = key => { const g = key.slice(0, key.indexOf(':')); return WS_BUILT[g] && WS_BUILT[g](key) ? g : null; };
     const piece = (key, fn) => {
       if (dry) {
         if (seen.has(key)) return;
@@ -1203,12 +1263,17 @@ export function createRenderer(canvas, map, cfg) {
       const isNew = builtOnce && !seen.has(key); seen.add(key);
       /* THE DRAW BUDGET: each piece that rises is a few draw calls of its own. Pieces rise until they have used RISE_CALLS of them; any more
          in that rebuild go straight into the world. A bot's spending spree once put a phone at 159 calls (2026-12-11). */
+      const pg = painted(key);
+      if (pg && (!isNew || riseCalls >= RISE_CALLS || wsUp(pg))) { const a = B.p.length; fn(B, O); if (!gAt) GR.push({ g: pg, a, b: B.p.length }); return; }
       if (!isNew || riseCalls >= RISE_CALLS) { fn(B, O); return; }
       const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {};
       fn(nb, no); fresh.push({ nb, no, art: buckets }); riseCalls += 1 + (nb.p.length ? 1 : 0) + (no.p.length ? 1 : 0) + Object.keys(buckets).length; buckets = keep;
     };
     const ntree = (x, y, i, sc, far) => { if (dry || (SEA && land.shoreD(x, y) < 15)) return;   /* no trees on the beach or in the water */
-      land.tree(O, x, y, i, sc, far); AO.push(x + 0.5, y - 0.4, 2.6 * (sc || 1), 0.32); };
+      land.tree(OT, x, y, i, sc, far); AO.push(x + 0.5, y - 0.4, 2.6 * (sc || 1), 0.32);
+      WS.want.push({ g: 'tree', kind: i % 3 === 0 ? 'p' : 'b', k: (0.85 + hash(i) * 0.55) * (sc || 1), i, x, y, h: hAt(x, y) }); };
+    /* a tree a piece plants: a picture like any other once it stands in the world, its own shape while the piece is rising */
+    const ptree = (o, x, y, i, sc) => { if (o === O) { land.tree(OT, x, y, i, sc); WS.want.push({ g: 'tree', kind: i % 3 === 0 ? 'p' : 'b', k: (0.85 + hash(i) * 0.55) * (sc || 1), i, x, y, h: hAt(x, y) }); } else land.tree(o, x, y, i, sc); };
     /* the ground beyond the property, flat, under the land's edge */
     { const E = land.bounds, F = 140, c0 = 0x5c9f48, x0 = E.X0, x1 = E.X0 + E.W, y0 = E.Y0, y1 = E.Y0 + E.D;   // a frame round the land, not under it
       B.rect((x0 + x1) / 2, y0 - F / 2, E.W + F * 2, F, 0, c0); B.rect(x0 - F / 2, (y0 + y1) / 2, F, E.D, 0, c0);
@@ -1309,7 +1374,7 @@ export function createRenderer(canvas, map, cfg) {
         const f0 = alongLine(h.line, 0), lx0 = -f0.fy, ly0 = f0.fx;   // the way the hole leaves the tee, and its left
         hstep(2, (B) => { B.box(tee.x, tee.y, 3.0, 3.0, 0, 0.1, C.wild, C.tee); for (let k = 0; k < 3; k++) B.rect(tee.x - 1.0 + k * 1.0, tee.y, 0.5, 2.8, 0.106, C.fairB); });
         hstep(3, (B, O) => { const e = alongLine(h.line, hlen); [[d.greenR + 5, -3.4], [d.greenR + 6.5, 0.4], [d.greenR + 5, 4]].forEach(([f, sd], k) => { const x = gr.x + e.fx * f - e.fy * sd, y = gr.y + e.fy * f + e.fx * sd;
-          if (onSpot(x, y) || onWalk(x, y) || offLine(HOLES, x, y) < d.fairwayHalf + 4.5 || (SEA && land.shoreD(x, y) < 15)) return; land.tree(O, x, y, h.ord * 13 + k + 2000, 1.05); AO.push(x + 0.5, y - 0.4, 2.6, 0.32); }); });
+          if (onSpot(x, y) || onWalk(x, y) || offLine(HOLES, x, y) < d.fairwayHalf + 4.5 || (SEA && land.shoreD(x, y) < 15)) return; ptree(O, x, y, h.ord * 13 + k + 2000, 1.05); AO.push(x + 0.5, y - 0.4, 2.6, 0.32); }); });
         hstep(5, (B) => { const x = tee.x + f0.fx * 6, y = tee.y + f0.fy * 6; B.disc(x, y, 1.3, 0.06, C.tee, 12); for (const sg of [-0.8, 0.8]) B.cyl(x + lx0 * sg, y + ly0 * sg, 0.13, 0.13, 0.06, 0.2, C.bad, 6); });
         hstep(6, (B) => { for (let i = 0; i < 16; i++) { const p = alongLine(h.line, hlen * (0.12 + i * 0.05)), sg = i % 2 ? 1 : -1, o = d.fairwayHalf + 2.6 + hash(h.ord * 31 + i) * 1.8, x = p.x - p.fy * sg * o, y = p.y + p.fx * sg * o;
           if (onSpot(x, y) || onWalk(x, y)) continue;
@@ -1339,6 +1404,8 @@ export function createRenderer(canvas, map, cfg) {
     const ch = map.clubhouse, ct = T('clubhouse'), zf = -(ch.y - ch.d / 2), W = ch.w, D = ch.d, clv = L['clubhouse:lv'] || 1, H = ch.h + 0.6 + (clv >= 8 ? 2.4 : 0);   // level 8 is a second storey: everything above the walls rides up with it
     const BR = cfg.brand, BW = BR.wall[S.brand ? S.brand.wall : 'cream'] || BR.wall.cream, BRF = BR.roof[S.brand ? S.brand.roof : 'green'] || BR.roof.green;
     const WALL = ct >= 3 ? BW[1] : BW[0], TRIM = 0xfffdf6, ROOF = BRF[0], ROOF2 = BRF[1], STONE = 0xb9b2a4, SHUT = BRF[0], GLASSC = 0x9fd8f2;
+    if (!dry) { wsHex(wsTint[0], club, WS_REF[0]); wsHex(wsTint[1], ROOF, WS_REF[1]); wsHex(wsTint[2], BW[0], WS_REF[2]); WS.want.push({ g: 'clubhouse', m: 'clubhouse-' + Math.min(10, clv), x: ch.x, y: ch.y, h: hAt(ch.x, ch.y) }); }
+    gOpen('clubhouse');
     B.box(ch.x, ch.y, W + 0.5, D + 0.5, 0, 0.5, STONE, STONE);                                   // the base
     B.box(ch.x, ch.y, W, D, 0.5, H - 0.5, WALL, WALL);                                           // the walls
     for (let i = 1; i < 5; i++) B.box(ch.x, ch.y - D / 2 - 0.01, W, 0.03, 0.5 + i * (H - 0.5) / 5, 0.04, 0xe2d9c4);   // board lines on the front
@@ -1357,6 +1424,7 @@ export function createRenderer(canvas, map, cfg) {
       for (const sx of [-1, 1]) B.box(wx + sx * 0.86, wz - 0.02, 0.36, 0.06, 1.3, 2.0, SHUT, SHUT);
       B.box(wx, wz - 0.3, 1.5, 0.5, 0.95, 0.3, C.wood, C.soil); for (let k = 0; k < 4; k++) B.cyl(wx - 0.5 + k * 0.33, wz - 0.3, 0.14, 0.1, 1.25, 0.22, FLOWERS[(i + k) % 5], 6);   // a window box
     }
+    gClose();
     hedge(B, ch.x - 3.4, ch.y - D / 2 - 1.15, 5.6, 0.7);
     if (ct >= 1) piece('clubhouse:T1', (B) => {                                                  // a porch on the west side
       const px0 = ch.x - W / 2 - 1.5;
@@ -1387,6 +1455,7 @@ export function createRenderer(canvas, map, cfg) {
     /* the starter's box by tee 1 */
     const sb = T('starter'), sx0 = map.teeRing.x - 3.6, sy0 = map.teeRing.y + 2.6;
     const slv = L['starter:lv'] || 1, hw = slv >= 8 ? 2.7 : 1.8, hfy = sy0 - hw / 2, SROOF = sb >= 3 ? C.gold : C.accentDark;   // the hut is a house from level 8
+    if (!dry && sb >= 1) WS.want.push({ g: 'starter', m: 'starter-' + Math.min(10, slv), x: sx0, y: sy0, h: hAt(sx0, sy0) });
     if (sb === 0) B.box(sx0, sy0, 0.9, 0.7, 0, 1.1, C.wood, C.sand);
     else piece('starter:T1' + (sb >= 3 ? 'g' : '') + (slv >= 8 ? 'b' : ''), (B) => { house(B, sx0, sy0, hw, hw, 2.0, C.white, SROOF, 0.9); windows(B, sx0 + hw * 0.12, 0, 1.2, -hfy + 0.02, 0.9, 1); });
     if (sb >= 2) piece('starter:T2' + (slv >= 8 ? 'b' : ''), (B) => { const yg = sy0 - (hw + 1.2) / 2 - 0.02, h0 = 2.78; B.box(sx0, yg, 0.74, 0.04, h0, 0.74, C.dark, C.dark); B.box(sx0, yg - 0.03, 0.6, 0.03, h0 + 0.07, 0.6, C.white, C.white); B.box(sx0, yg - 0.05, 0.05, 0.02, h0 + 0.36, 0.26, C.dark, C.dark); B.box(sx0 + 0.1, yg - 0.05, 0.22, 0.02, h0 + 0.34, 0.05, C.dark, C.dark); });   // the clock, on the gable
@@ -1397,8 +1466,11 @@ export function createRenderer(canvas, map, cfg) {
     AO.push(sh.x + 0.4, sh.y - 0.4, 5, 0.3);
     {
       const sdl = L['shed:lv'] || 1, shH = sh.h + (sdl >= 8 ? 0.9 : 0), fy = sh.y - sh.d / 2, lx2 = sh.x - sh.w / 2 - 1.6, TR = 0xfffdf6;   // level 8 raises the roof for a loft
+      if (!dry) WS.want.push({ g: 'shed', m: 'shed-' + Math.min(10, sdl), x: sh.x, y: sh.y, h: hAt(sh.x, sh.y) });
+      gOpen('shed');
       house(B, sh.x, sh.y, sh.w, sh.d, shH, sd >= 2 ? C.barn : C.wood, C.roof, 1.2);
       B.quad(sh.x - 1.1, 0, -fy + 0.02, sh.x + 1.1, 0, -fy + 0.02, sh.x + 1.1, 2.2, -fy + 0.02, sh.x - 1.1, 2.2, -fy + 0.02, C.dark);
+      gClose();
       /* a wash bay, then red boards with white corner boards, then a workshop beside it and a cupola (the levels between: the ladders) */
       if (sd >= 1) piece('shed:T1', (B) => { const x = sh.x - sh.w / 2 - 1.2, y = fy - 1.5; B.rect(x, y, 2.4, 3.0, 0.05, 0xa9adb1); B.rect(x, y, 0.5, 0.5, 0.056, C.dark); B.disc(x + 0.5, y - 0.7, 0.5, 0.058, C.water2, 9); B.box(x - 1.2, y, 0.16, 3.0, 0, 0.5, 0xb8bcc0, 0xb8bcc0); });
       if (sd >= 2) piece('shed:T2' + (sdl >= 8 ? 'b' : ''), (B) => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) B.box(sh.x + sx * sh.w / 2, sh.y + sy * sh.d / 2, 0.16, 0.16, 0.4, shH + 0.1, TR, TR); B.box(sh.x, fy - 0.03, sh.w, 0.05, 2.3, 0.12, TR, TR); });
@@ -1410,6 +1482,7 @@ export function createRenderer(canvas, map, cfg) {
     if (L['cart_barn:st'] === 'done') {
       const p = map.pads.cart_barn, t = T('cart_barn'), w = 7 + t, lv = L['cart_barn:lv'] || 1;
       AO.push(p.x + 1.5, p.y + 5, 6.5, 0.3);
+      if (!dry) WS.want.push({ g: 'cart_barn', m: 'cartbarn-' + Math.min(3, t), x: p.x + 1, y: p.y + 5.5, h: hAt(p.x + 1, p.y + 5.5) });
       piece('cart_barn:built:' + t, (B) => {
         if (!house(B, p.x + 1, p.y + 5.5, w, 5, 3, C.white, C.accentDark, 1.3, 'building-e', 1.64))
           B.quad(p.x - 0.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 2.3, -(p.y + 3) + 0.02, p.x - 0.8, 2.3, -(p.y + 3) + 0.02, C.dark);
@@ -1432,6 +1505,7 @@ export function createRenderer(canvas, map, cfg) {
     if (L['snack_shack:st'] === 'done') {
       const lv = L['snack_shack:lv'] || 1;
       AO.push(ss.x + 0.5, ss.y - 0.4, 5, 0.3);
+      if (!dry) WS.want.push({ g: 'snack_shack', m: 'snack', x: ss.x, y: ss.y, h: hAt(ss.x, ss.y) });
       piece('snack_shack:built', (B) => {
         if (!house(B, ss.x, ss.y, 5, 4, 2.6, C.cream, C.bad, 1.2, 'building-c', 0.88)) {
           for (let i = 0; i < 6; i++) B.box(ss.x - 2.5 + i * 0.84 + 0.42, ss.y - 2.6, 0.84, 1.4, 2.2, 0.15, i % 2 ? C.white : C.bad);
@@ -1643,7 +1717,7 @@ export function createRenderer(canvas, map, cfg) {
       step('parking', 2, (B) => { const x = en.x + 3.6, y = map.road.y + 5; B.box(x, y, 3.3, 0.8, 0, 0.5, 0xb9b2a4, 0xb9b2a4); B.box(x, y, 2.9, 0.3, 0.5, 1.3, club, club); B.box(x, y - 0.16, 2.5, 0.03, 0.68, 0.9, C.cream, C.cream); B.box(x, y - 0.18, 1.7, 0.03, 1.0, 0.16, C.dark, C.dark); B.box(x, y, 3.1, 0.4, 1.8, 0.12, C.white, C.white); });
       step('parking', 3, (B) => { const x0 = pk.x - pw / 2 - 0.6, x1 = pk.x + pw / 2 + 0.6, y0 = pk.y - pd / 2 - 0.3, y1 = pk.y + pd / 2 + 0.6; fence(B, x0, y0, x0, y1); fence(B, x0, y1, gt0.x - 2.2, y1); fence(B, gt0.x + 2.2, y1, x1, y1); });
       step('parking', 5, (B) => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) lamp(B, pk.x + sx * (pw / 2 - 0.4), pk.y + sy * (pd / 2 - 0.4)); });
-      step('parking', 6, (B, O) => { for (const sx of [-1, 1]) { const x = pk.x + sx * (pw / 2 + 1.7), y = pk.y; B.box(x, y, 1.5, 3.4, 0, 0.18, C.kerb, C.soil); land.tree(O, x, y + 0.5, 60 + sx, 0.8); land.bush(O, x, y - 1.0, 64 + sx, 0.5); } });
+      step('parking', 6, (B, O) => { for (const sx of [-1, 1]) { const x = pk.x + sx * (pw / 2 + 1.7), y = pk.y; B.box(x, y, 1.5, 3.4, 0, 0.18, C.kerb, C.soil); ptree(O, x, y + 0.5, 60 + sx, 0.8); land.bush(O, x, y - 1.0, 64 + sx, 0.5); } });
       step('parking', 8, (B) => { B.gable(gt0.x, gt0.y + 0.2, 3.6, 0.8, 2.6, 0.9, C.roof); for (const sx of [-1.6, 1.6]) B.cyl(gt0.x + sx, gt0.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); B.box(gt0.x, gt0.y + 0.2, 3.0, 0.1, 2.25, 0.3, club, club); });
       step('parking', 9, (B) => { const y = map.road.y + 3.4; for (const sx of [-1, 1]) { const x = en.x + sx * 2.5; stonePier(B, x, y, 0.9, 2.0); B.cyl(x, y, 0.2, 0.26, 2.14, 0.34, C.glow, 6); B.box(x + sx * 1.6, y, 2.3, 0.4, 0, 0.9, 0xb9b2a4, 0xfffdf6); } });
 
@@ -1766,6 +1840,11 @@ export function createRenderer(canvas, map, cfg) {
       }
     }
     if (dry) return;
+    /* the painted buildings' shapes come out of the world into meshes of their own */
+    if (GR.length) { const own = new Map(), np = [], nc = []; GR.sort((q, r) => q.a - r.a); let at = 0;
+      for (const r of GR) { if (r.a < at) continue; for (let i = at; i < r.a; i++) { np.push(B.p[i]); nc.push(B.c[i]); } let o = own.get(r.g); if (!o) own.set(r.g, o = { p: [], c: [] }); for (let i = r.a; i < r.b; i++) { o.p.push(B.p[i]); o.c.push(B.c[i]); } at = r.b; }
+      for (let i = at; i < B.p.length; i++) { np.push(B.p[i]); nc.push(B.c[i]); } B.p = np; B.c = nc;
+      for (const [g, o] of own) if (o.p.length) { const m = tiled(THREE, o.p, null, o.c, worldMat); scene.add(m); WS.groups.set(g, { meshes: [m] }); } }
     world = tiled(THREE, B.p, null, B.c, worldMat); scene.add(world);   // in tiles: what the camera cannot see is skipped
     /* the new pieces: each its own group, pivoting at the middle of its foot, ready to rise */
     for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (a.sc) { scene.remove(a.sc); a.sc.geometry.dispose(); } }
@@ -1797,6 +1876,7 @@ export function createRenderer(canvas, map, cfg) {
        and at once on every rebuild after that: the game never waits on it. */
     const detail = () => {
       natural = O.tiles(natMat); scene.add(natural);
+      { const tm = OT.tiles(natMat); scene.add(tm); WS.groups.set('tree', { meshes: [tm] }); wsFill(); }
       turf = groundDetail(S, HOLES, legs, WATER, BUNK, AO, L); turf.traverse(o => { o.userData.flat = true; }); scene.add(turf);
       /* THE GREENS: each its own natural shape, built in rings that follow the ground; its colour is set every frame from
          its condition (greenF keeps each point's shade: lighter in the middle) */
@@ -2102,7 +2182,7 @@ export function createRenderer(canvas, map, cfg) {
 
   function draw(S, ctx, alpha, time, goal, opts) {
     const p = S.player, sh = cfg.shift;
-    if (S.tick >= 3) PPL.go = true;
+    if (S.tick >= 3) PPL.go = true; if (S.tick >= 3) wsStart();
     if (artStart && S.tick >= 3) artStart();          // the game is running: now fetch the art
     waterTime.value = time;
     /* NEW THINGS ARE BUILT (the owner, 2026-12-09: "a real swap when something levels up"): sparkles where it will
@@ -2424,7 +2504,8 @@ export function createRenderer(canvas, map, cfg) {
       P.x += me[0] * da + me[4] * db; P.y += me[1] * da + me[5] * db; P.z += me[2] * da + me[6] * db; cam.updateMatrixWorld(); }
     daylight(S); shadowFlags();
     /* the people are pictures, so the day's light is laid on them by hand: about what a pale surface facing the sun would take */
-    if (pxTarget) { pplRes.set(pxTarget.width, pxTarget.height); pplLight.set((sun.color.r * sun.intensity * 0.62 + amb.color.r * amb.intensity) / Math.PI, (sun.color.g * sun.intensity * 0.62 + amb.color.g * amb.intensity) / Math.PI, (sun.color.b * sun.intensity * 0.62 + amb.color.b * amb.intensity) / Math.PI);
+    if (pxTarget) { wsPZ.set(cam.projectionMatrix.elements[10], cam.projectionMatrix.elements[14]); pplScale.value = Math.min(1, wsArt.value * 1.04 / pxUnit); land.pix.value = 1; pplRes.set(pxTarget.width, pxTarget.height); pplLight.set((sun.color.r * sun.intensity * 0.62 + amb.color.r * amb.intensity) / Math.PI, (sun.color.g * sun.intensity * 0.62 + amb.color.g * amb.intensity) / Math.PI, (sun.color.b * sun.intensity * 0.62 + amb.color.b * amb.intensity) / Math.PI);
+      wsLight.set(Math.min(1.12, Math.pow(pplLight.x / WS_NOON[0], 0.4545)), Math.min(1.12, Math.pow(pplLight.y / WS_NOON[1], 0.4545)), Math.min(1.12, Math.pow(pplLight.z / WS_NOON[2], 0.4545)));
       for (const sh of PPL.sheets.values()) if (sh.mesh) { sh.mesh.geometry.instanceCount = sh.n; sh.mesh.visible = sh.n > 0; sh.pos.needsUpdate = sh.fr.needsUpdate = sh.sit.needsUpdate = true; } }
     routeLines.visible = !!(opts && opts.route);
     if (pxTarget) { const RI = renderer.info.render; cam.layers.set(0); renderer.setRenderTarget(pxTarget); renderer.render(scene, cam); pxCalls = RI.calls; pxTris = RI.triangles; renderer.setRenderTarget(null); renderer.render(postScene, postCam); pxCalls += RI.calls; pxTris += RI.triangles;
