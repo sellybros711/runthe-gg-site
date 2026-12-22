@@ -445,7 +445,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
      as every wall does: the name hangs out from the front wall on its bracket, the way a pub's sign hangs over the street,
      and OPEN sits square in the wall over the door. They are big enough to read at that slant. */
   const hang = (x, y, z, turn, id) => { const G = new THREE.Group(); G.rotation.y = turn; G.position.set(x, y, z); return padd(id, G); };
-  const nameG = hang(sx, 2.75, sz, Math.PI / 2, 'door');
+  const nameG = hang(sx, 2.75, sz, Math.PI / 2, 'door'); out.nameG = nameG;
   const sign = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.17, 0.06), [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.7 })));
   nameG.add(sign);
   const iron = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.6, roughness: 0.5 });
@@ -495,7 +495,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
     if (okind === 'arrow') tube(GOLD[0], GOLD[1], 11, () => { g.beginPath(); g.moveTo(96, 524); g.lineTo(96, 650); g.moveTo(56, 606); g.lineTo(96, 654); g.lineTo(136, 606); g.stroke(); });
   }));
   /* a blade sign stands up from over the door; the others hang square in the wall over it */
-  const openG = hang(W(map.doorIn[0]), 2.68 + oh / 2, Zof(-0.05), 0, 'open');
+  const openG = hang(W(map.doorIn[0]), 2.68 + oh / 2, Zof(-0.05), 0, 'open'); out.openG = openG;
   /* unlit on purpose: a shiny black board picks up the studio's reflections and goes grey. An oval is cut out of its board. */
   const dark = openArt(false);
   if (oOval) for (const turn of [0, Math.PI]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(ow, oh), new THREE.MeshBasicMaterial({ map: dark, alphaTest: 0.5, transparent: false })); m.rotation.y = turn; m.position.z = turn ? -0.02 : 0.02; openG.add(m); }
