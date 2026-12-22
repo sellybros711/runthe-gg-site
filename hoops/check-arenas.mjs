@@ -225,7 +225,13 @@ function fakeAuth(opts) {
   return (o) => {
     window.__acct = o.acct;
     window.__sent = [];
-    const fake = { boot() {}, onChange(f) { window.__authCb = f; setTimeout(f, 30); },
+    /* EVERY LISTENER, the way auth.js keeps them. This kept only the last one,
+       which was the page's while career-ui.js loaded first; now the career
+       scripts load after Start, career-ui's is last, and a change of account
+       never reached the page's arena. __authCb tells them all. */
+    const subs = window.__authSubs = [];
+    window.__authCb = () => subs.slice().forEach((g) => { try { g(); } catch (e) {} });
+    const fake = { boot() {}, onChange(f) { subs.push(f); setTimeout(f, 30); },
       /* the profile row, stood in: what the server holds, and every write sent to it */
       getProfile() { return Promise.resolve(window.__acct ? (o.row === undefined ? {} : o.row) : null); },
       setProfile(f) { window.__sent.push(f); return Promise.resolve({}); },
