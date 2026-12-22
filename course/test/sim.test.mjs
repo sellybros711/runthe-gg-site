@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { toSteps, toPlaces, bringForward, prestigeOf, quietAt, lookNow, duesOf, seatsOf, eachSpends, stepsUp, trapsOf, holeStep, jobOpen, buildOf, topOf, greensAt, greensNow, wearOf, nextSpend, asksOf, owedOf, sheetPlan, fleetAt, cartPace, cartsFor, cartsAt, wantedOf, lookOf, staffRoster, groundsLeft, gateOf, FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
+import { toSteps, toPlaces, bringForward, prestigeOf, quietAt, lookNow, duesOf, seatsOf, eachSpends, stepsUp, trapsOf, holeStep, jobOpen, buildOf, topOf, greensAt, greensNow, wearOf, nextSpend, asksOf, owedOf, sheetPlan, fleetAt, cartPace, cartsFor, cartsAt, wantedOf, lookOf, staffRoster, groundsLeft, gateOf, FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, coast, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { playRounds } from '../shot.js';
 import { runShifts } from '../headless.mjs';
@@ -482,6 +482,9 @@ test('a filed shift replays well inside the server\'s 10 ms of CPU, late in the 
       for (let k = 0; k < 8; k++) time();
       for (let k = 0; k < 24 && best >= 6; k++) time();
       worst = Math.max(worst, best);
+      /* and one full day with the engine warm, held tighter, so a day that grows is seen long before it is late: it took 3.4 ms before
+         the replay learned to coast (2026-12-22), and about 2 since */
+      if (d === 35) { for (let k = 0; k < 24 && best >= 4; k++) time(); assert.ok(best < 4, 'day 36 took ' + best.toFixed(2) + ' ms'); }
     }
     c = endShift(S, ctx, c).course;
   }
@@ -501,6 +504,81 @@ test('a replay takes shortcuts and changes nothing: tick by tick it is the same 
     assert.equal(endShift(L, ctx, c).result.checksum, end.result.checksum);
     c = end.course;
   }
+});
+
+/* A PLAYER WHO CHANGES EVERYTHING ALL DAY LONG: walks the property at random, buys what is there, runs the staff from anywhere, answers the
+   day's situation, sets tomorrow's fee. For the shortcuts of a replay: each one rests on something that a command can change. */
+function meddler(seed) {
+  let a = seed | 0, until = 0; const R = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, one = l => l[Math.floor(R() * l.length)];
+  return (S, ctx) => {
+    if (S.phase === 'after' && R() < 0.004) command(S, 'end');
+    else if (S.player.mode !== 'walk' && R() < 0.03) command(S, 'exit');
+    else if (R() < 0.003) command(S, 'choose', Math.floor(R() * 3));
+    else if (R() < 0.003) command(S, 'price', Math.floor(R() * 6) - 2);
+    else if (R() < 0.03) { const can = staffRoster(S, ctx).flatMap(r => r.items).filter(i => i.can && i.kind !== 'pass' && (i.kind !== 'fire' || R() < 0.2) && (i.kind !== 'move' || R() < 0.3)); if (can.length) { const it = one(can); command(S, 'buy', it.kind, it.id); } }
+    else {
+      const at = S.tick % 5 === 0 ? placeAt(S, ctx) : null, can = at ? placeCard(S, ctx, at).items.filter(i => i.can && !['fire', 'pass', 'move'].includes(i.kind)) : [];
+      if (can.length && R() < 0.6) { const it = one(can); command(S, 'buy', it.kind, it.id); }
+      else if (S.tick >= until) { const to = R() < 0.1 ? S.mower : R() < 0.1 ? S.cart : one(Object.values(ctx.map.places)); command(S, 'goto', Math.round(to.x * 10) / 10, Math.round(to.y * 10) / 10); until = S.tick + 40 + Math.floor(R() * 160); }
+    }
+  };
+}
+/* a course somewhere along the way: a chapter, a club, some holes, some levels, some of the buildings, a crew or none */
+function partWay(seed, tier, land, holes, level) {
+  const E = CONFIG.economy, c = newCourse(CONFIG, landMap(MAP, { land }), seed);
+  Object.assign(c, { land, tier, cash: 3000000, stars: 4.3, shiftsFiled: 25 + seed, members: 12, reviews: new Array(CONFIG.stars.window).fill(4.3) }); c.records.tour = 1;
+  for (const id in E.pads) if (E.pads[id].kind === 'unlock' && seed % 3) c.unlocks[id] = 'done';
+  for (const h of c.holes) if (h.ord <= holes) { h.open = true; c.unlocks['hole_' + h.ord] = 'done'; }
+  for (const id in E.upgrades) c.levels[id] = Math.min(level, E.upgrades[id].max || E.upgradeMax);
+  if (seed % 2) for (const r in E.staff) c.staff[r] = 1 + seed % 3;
+  return migrateCourse(c, CONFIG, MAP);
+}
+test('every shortcut a replay takes, off and on, is the same day: buying, hiring, training and building at any hour, in every chapter, at both clubs', () => {
+  const open = {}; let seed = 0;
+  for (const land of ['home', 'links']) for (const tier in CONFIG.economy.tiers) for (const [holes, level] of [[6, 1], [9, 2], [18, 5]]) {
+    let c = partWay(++seed, tier, land, holes, level);
+    for (let d = 0; d < 3; d++) {
+      const { S, end } = play(c, CONFIG, meddler(seed * 100 + d)), closeAt = (S.dawnS + CONFIG.shift.openS) * CONFIG.shift.tick;
+      for (const k of S.log) if (k[1] === 'buy' && k[0] > S.dawnS * CONFIG.shift.tick && k[0] < closeAt) open[k[2]] = (open[k[2]] || 0) + 1;
+      const quick = replay(c, S.log, CONFIG, MAP), slow = replay(c, S.log, CONFIG, MAP, 0, true), what = [land, tier, holes, 'day', S.no].join(' ');
+      assert.equal(JSON.stringify(quick), JSON.stringify(end), 'the quick replay, ' + what); assert.equal(JSON.stringify(slow), JSON.stringify(end), 'the slow replay, ' + what);
+      c = end.course;
+    }
+  }
+  for (const k of ['up', 'train', 'cand', 'post', 'move', 'fire', 'build', 'clear']) assert.ok(open[k] > 2, k + ' happened with the gates open: ' + (open[k] | 0));
+});
+test('a replay that coasts lands on the very state of the day, and every cache says what a fresh look says', () => {
+  let coasted = 0, ticks = 0;
+  for (const [seed, tier, land, holes, level] of [[2, 'public', 'home', 9, 1], [5, 'tour', 'home', 18, 3], [7, 'semi', 'links', 18, 2], [3, 'muni', 'links', 6, 1]]) {
+    let c = partWay(seed, tier, land, holes, level);
+    for (let d = 0; d < 3; d++) {
+      const { S, end } = play(c, CONFIG, d === 1 ? undefined : meddler(seed * 7 + d)), qc = makeCtx(c, CONFIG, MAP), pc = makeCtx(c, CONFIG, MAP, true), Q = startShift(c, CONFIG, MAP, true), P = startShift(c, CONFIG, MAP, false, true);
+      for (const k of S.log) { Q.pending.push(k); P.pending.push(k); }
+      while (!Q.done) {
+        const n = coast(Q, qc); if (n) coasted += n; else step(Q, qc);
+        while (P.tick < Q.tick) { step(P, pc); ticks++; }
+        const see = T => [T.tick, T.phase, T.done, T.rng, T.cash, T.stars, T.cartsOut, T.cadOut, T.baskets, T.auto, T.work, T.gk, T.gkAt, T.gkN, T.greens, T.pg, T.trod, T.queue, T.teeQ, T.busy, T.lastTee, T.tally, T.staff, T.crew, T.levels, T.pads, T.fx, T.player.x, T.player.y, T.player.vx, T.player.mode,
+          T.groups.map(g => [g.st, g.ord, g.hi, g.wc, g.wt, g.wo, g.wk, g.ws, g.bev, g.sent, g.paid, g.cart, g.cad, g.t0, g.t1])];
+        assert.equal(JSON.stringify(see(Q)), JSON.stringify(see(P)), 'seed ' + seed + ' tick ' + Q.tick);
+        for (const o of Q.open) assert.equal(Q.steps[o], holeStep(Q, CONFIG, o));
+        assert.equal(feeOf(Q, qc), feeOf(P, pc));
+        for (const [k, id] of [['snackUp', 'snack_shack'], ['rangeUp', 'driving_range'], ['bevUp', 'bev_cart']]) assert.equal(Q[k], Q.pads[id].st === 'done', id);
+      }
+      assert.equal(JSON.stringify(endShift(Q, qc, c)), JSON.stringify(end)); assert.equal(P.done, true);
+      c = end.course;
+    }
+  }
+  assert.ok(coasted > ticks * 0.2, 'it really coasts: ' + coasted + ' of ' + ticks + ' ticks');
+});
+
+test('a ring that opens under a player standing still is worked, in a replay too', () => {
+  const c = partWay(3, 'muni', 'home', 6, 1), at = MAP.rangeRing; c.unlocks.driving_range = 'building'; c.baskets = 0;
+  const run = plain => {
+    const ctx = makeCtx(c, CONFIG, MAP, plain), S = startShift(c, CONFIG, MAP, !plain, plain); S.pads.driving_range.t = 80; S.pending.push([0, 'goto', at.x, at.y]);
+    let built = 0; while (S.tick < 1200) { if (plain || !coast(S, ctx)) step(S, ctx); if (!built && S.pads.driving_range.st === 'done') { built = S.tick; assert.equal(S.baskets, 0); assert.ok(plain || S.player.still, 'there already, and still'); } if (S.baskets) break; }
+    assert.ok(built > 0 && S.baskets > 0, 'the baskets were filled'); return S.tick;
+  };
+  assert.equal(run(false), run(true));
 });
 
 test('after hours: the day ends on the player\'s word, not on the last group', () => {

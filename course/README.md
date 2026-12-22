@@ -63,6 +63,10 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   model plays), then a green with a floor. A save from before (ten levels, more ladders, bent holes) comes over once in
   `toPlaces`; `bringForward` runs every such step, on the page and the server.
 - **A replay is lean** (`startShift(..., true)`): it skips what is only for the eye, and a test steps it beside the day.
+  It leaves a group asleep until something can happen to it (`doze`, `setOff`, `hurry`), and `coast` takes the ticks where
+  the whole day only counts all at once. Each cache in `sim.js` says CACHE and what clears it. `replay(..., true)` as its
+  last word (`plain`) turns every shortcut off: a test holds the two to the same day. Anything new that changes how long a
+  group waits, who works, a level, a layout or a pad must go through `applyLevels`, `crewSet` or `padsOf`, as they do now.
 - **What to spend on next** is one rule, `nextSpend` in `sim.js`. The goal line, the bot and the page all read it. An ad
   is suggested only when the cash covers the ad, its cheapest hire, and anyone already on the way.
 
