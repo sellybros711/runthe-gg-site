@@ -17364,7 +17364,7 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
 .ft-land.ft-ls1 .ft-cbs{display:none}
 .ft-land.ft-ls2 .ft-tds{display:none}
 .ft-land.ft-ls2 .ft-giftnote b{white-space:normal;font-size:13px;width:78px} .ft-land.ft-ls2 .ft-giftnote{gap:7px;padding:4px 7px}
-.ft-land.ft-ls2 .ft-today .ft-tdpins{padding:4px 8px} .ft-land.ft-ls2 .ft-today .ft-tdpass{padding:4px 8px;gap:8px} .ft-land.ft-ls2 .ft-tdn{font-size:16px}
+.ft-land.ft-ls2 .ft-lbody{gap:6px;padding-top:5px} .ft-land.ft-ls2 .ft-today .ft-tdpins{padding:4px 8px;gap:4px} .ft-land.ft-ls2 .ft-today .ft-tdpass{padding:4px 8px;gap:8px} .ft-land.ft-ls2 .ft-tdn{font-size:16px}
 .ft-land.ft-ls2 .ft-cbt{font-size:14px;white-space:normal}
 .ft-land.ft-ls2 .ft-lstrip .ft-cd{padding:5px 7px;font-size:9px} .ft-land.ft-ls2 .ft-lstrip .ft-cdt{font-size:12px}
 .ft-land.ft-lwrap .ft-lstrip{flex-wrap:wrap} .ft-land.ft-lwrap .ft-lstrip .ft-cb{flex:1 0 100%;box-sizing:border-box;order:3}
@@ -17387,6 +17387,9 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
 .ft-land.ft-flat .ft-fig,.ft-land.ft-flat .ft-teebox{display:none}
 .ft-land.ft-flat .ft-tee{position:absolute;left:0;right:0;top:0;margin:0 auto;width:max-content;max-width:calc(100% - 300px)}
 .ft-land.ft-flat .ft-tag{margin:0;padding:4px 11px 4px 8px} .ft-land.ft-flat .ft-nm{font-size:13px} .ft-land.ft-flat .ft-stk{margin-top:1px}
+.ft-land.ft-flat.ft-ls2 .ft-dbtn{min-height:32px} .ft-land.ft-flat.ft-ls2 .ft-lmain{padding-bottom:7px} .ft-land.ft-flat.ft-ls2 .ft-play{padding-top:3px;padding-bottom:3px}
+/* a small phone with a notch: "Members · Hole 18" fits whole beside the lives */
+@media (max-width:700px){ .ft-land.ft-flat .ft-dacts{gap:6px} .ft-land.ft-flat .ft-dacts .ft-hub{padding:0 8px;font-size:10.5px;letter-spacing:0} .ft-land.ft-flat .ft-hub .ft-chev{display:none} .ft-land.ft-flat .ft-door.putt .ft-play{gap:6px;padding-left:9px;padding-right:5px} }
 .ft-land.ft-flat.solo .ft-lmain{grid-template-columns:minmax(0,1fr)}
 /* not even that fits: the home scrolls, the play buttons first */
 .ft-land.ft-lscroll .ft-lbody{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
