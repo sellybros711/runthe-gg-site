@@ -131,7 +131,7 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   (`pourOf`), charm is their tips. Training (`train`) makes them quicker at all of it. The cook fires an order the
   moment it is taken, with nothing on the pass or not. The goal line never sends you into a hire's seats.
 - **The home comes first** (the owner, 2026-12-03: "a home page for this game before the game"). The page opens
-  on the home: you in the bar, the counters, the pub's name on a sign, Play (Continue once a pub has a night
+  on the home: the pub from the street with you at the door (since 2026-12-22, see below), the counters, the pub's name on a sign, Play (Continue once a pub has a night
   behind it), and round buttons for Look, Pubs, Learn and the account, each opening a panel over the scene. It
   is one screen with no scrolling, in brass on walnut with a green Play (the owner, 2026-12-04: Pint Pop's
   layout, "not how childish it looks", "Green play"). The night and the opening wait under it until Play. `?play` skips it
@@ -370,6 +370,33 @@ station. While the task in hand is a guest or a table, the tap waits its turn (`
 The owner's call (2026-12-14): yes to impact frames, used gently. `impact(ms, px)` in `main.js` holds the room still
 for a beat and nudges the picture. It is called for the goal met, a new chapter and a punch. Never for a serve, a
 pour or a tab: this is a cozy game. The sim is only stepped a beat late. Reduced motion gets neither.
+
+## The home is the pub from the street, at golden hour
+
+The owner's call (2026-12-22), of another game's golden hour scene: "Option 3 and make no mistakes and I want maximum
+detail". Option 3 was a street view for the home, then that look in the live game. `front.js` is the rest of the
+building the cutaway room leaves out: a brick front with real openings, a timber shopfront with the pub's name on the
+fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, string lights, baskets. Keep true:
+
+- It is up only for the street view (`ui.movie.front`, `homeFront` in `main.js`). While you play, in the Look panel and
+  in the opening it is hidden, the sun is off and the street is at night. A browser check holds all three.
+- The room behind the glass is the live room. Never paint a picture of an interior on the shopfront's glass.
+- Golden hour is a low sun and a sky fill (`sun`, `skyFill` in `render.js`, both dark in play), the street's shared
+  fill (`setStreetHour` in `street.js`), and a sky painted in one shader in big pixels. No picture files.
+- The front follows the pub: its name, its width (`map.w`), a patio's way out, snow in winter. `frontKey` says when
+  to build it again. The two room signs move for the street view and go back (`room.nameG`, `room.openG`).
+- THE FRONT IS YOUR PUB (the owner, 2026-12-22: "the bar exterior also matches your bar and I want it to resemble a
+  much dive-ier bar to start and it should change to reflect your bar as you upgrade"). `frontGrade` is 0 to 1 from the
+  pub's levels and its chapter, and `STEPS` in `front.js` says where each thing arrives. A new pub is a dive: bare
+  timber, a ply board with the name stencilled on, boarded top lights, a taped pane, one bare bulb, dark rooms, a bin
+  and crates, a tag on the side wall. The Door and sign level paints the shopfront (level 3, as inside) and the Lamps
+  level hangs the lights. The vibe picks the paint (`PAINTS`) and the neon in the window (`paintNeon`). A new thing on
+  the front gets a step. Never show a smart front on a pub that has not earned it.
+- The front costs about 14 draw calls (stone, iron and leaves share a batch, upstairs windows are one sheet, glows are
+  one set of points), and the sky one. Measured on a wide screen: 120 for a new pub, 139 mid, 145 at level 10. The
+  widest pub with everything at level 10 is 174, but that room is already 157 in plain play, over the 150 budget
+  before the front is added. That is the room's to fix, not the front's.
+- The Look panel goes inside, because you pick clothes by looking at yourself.
 
 ## Outside, every surface has its own grain
 

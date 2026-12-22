@@ -16946,36 +16946,48 @@ function scrProTour(){
 
 /* ── PUTT PUTT: the scorecard. Your world, your hole, your hearts, the way in, the Daily Hole and the
    Members Tour. Everything inside is the Putt Putt module's own (openPutt). ── */
+/* THE PUTT PUTT HUB, the app's home (the owner, 2026-12-21: "more action than words", "immersed in the world no
+   matter what device you're on"). The world you are in is the screen: its picture behind everything (ftScene's
+   plate), its name big, a ring of its stars and the next reward. At the foot, the Daily Hole and the Members Tour
+   as two small tiles and one big Play button. Lives are a heart chip, the 24 hour rule lives in Putt Putt's own
+   Lives sheet. All worlds opens the world map. */
+const PPH_I={ cal:'<path d="M4 6h16v14H4zM8 3v5M16 3v5M4 10h16M9 15l2 2 4-4"/>', crown:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+  go:'<path d="M5 12h14M13 6l6 6-6 6"/>', lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  heart:'<path d="M12 21s-8-5.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.5-8 11-8 11z"/>', grid:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+  chk:'<path d="M5 12l5 5 9-10"/>' };
+function pphI(k,cls){ return `<svg class="pph-i${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true">${PPH_I[k]||''}</svg>`; }
 function scrPuttHub(){
   ftStyleOnce();
   const root=$(`<div class="ft ft-hub ft-putthub"></div>`);
   root.appendChild(ftScene()); root.appendChild(ftTopBar({back:true}));
-  const body=$(`<div class="ft-body"><div class="ft-hhead"><div class="ft-k">Worlds · Stars · Members</div><h1 class="ft-ht">Putt Putt</h1></div></div>`);
+  const body=$(`<div class="ft-body"></div>`);
   let m=null; try{ if(puttOn()) m=window.RTT_PUTT.summary(puttHost()); }catch(e){}
   if(!m){ body.appendChild($(`<div class="ft-card"><b>Putt Putt Tour did not load.</b><p>Check your connection and open it again.</p></div>`)); root.appendChild(body); add(root); return; }
-  let art=''; try{ art=window.RTT_PUTT.cardArt(m.theme); }catch(e){}
   const d=m.daily||{}, out=m.lives<=0;
-  // the hero is your world: its picture, its stars, how far into the tour you are, and the way in. Then a tile each
-  // for the Daily Hole, the Members Tour and your lives, each with its own colour and icon (Clubhouse glass).
-  const ws=m.wStars!=null?`${m.wStars}/${m.wMax}`:'', pct=Math.round(100*Math.max(0,Math.min(1,(m.lv-1)/Math.max(1,m.levels))));
-  const PL=(function(){ try{ return puttPassLives(); }catch(e){ return null; } })();
-  const card=$(`<div class="ft-pp">
-    <div class="ft-pp-hero">
-      <div class="ft-pp-art">${art}<div class="ft-k">${m.w?`World ${m.w} of ${m.worlds}`:`Hole ${m.lv} of ${m.levels}`}</div><b>${esc(m.world)}</b></div>
-      <div class="ft-pp-prog">${ws?`<span class="st">★</span><span>${ws}</span>`:''}<div class="ft-pp-bar"><i style="width:${pct}%"></i></div><span class="dim">Hole ${m.lv} of ${m.levels}</span></div>
-      ${m.next&&m.next.line?`<div class="ft-pp-next">★ ${esc(m.next.line)}</div>`:''}
-      <button type="button" class="ft-big">Into the world <small>${out?'Out of lives: the Daily Hole is free':'Hole '+m.lv}</small></button>
+  const hasStars=m.wStars!=null, frac=hasStars?Math.max(0,Math.min(1,m.wStars/Math.max(1,m.wMax))):Math.max(0,Math.min(1,(m.lv-1)/Math.max(1,m.levels)));
+  const kick=m.w?`World ${m.w} of ${m.worlds}`:`Hole ${m.lv} of ${m.levels}`;
+  const hearts=out&&m.refillAt?`Next life in ${esc(hmShort(m.refillAt-Date.now()))}`:`${m.lives}`;
+  const wrap=$(`<div class="pph">
+    <div class="pph-top">
+      <div class="pph-k"><i></i>${kick}</div>
+      <h1 class="pph-nm">${esc(m.world)}</h1>
+      <div class="pph-prog"><span class="pph-ring" style="--p:${(frac*100).toFixed(1)}"><span>${hasStars?m.wStars:m.lv}</span></span>
+        <span class="pph-pt"><b>${hasStars?`${m.wStars} of ${m.wMax} stars`:`Hole ${m.lv} of ${m.levels}`}</b>${m.next&&m.next.line?`<span>${esc(m.next.line)}</span>`:''}</span></div>
+      <div class="pph-chips"><span class="pph-chip lives${out?' out':''}" aria-label="Lives: ${m.lives} of ${m.max}">${pphI('heart')}${hearts}</span>
+        <button type="button" class="pph-chip" data-k="map">${pphI('grid')}All worlds</button></div>
     </div>
-    <div class="ft-pp-tiles">
-      <button type="button" class="ft-pp-tile" data-k="daily"><b>Daily Hole</b><span>${esc(d.name||'Today')} · ${d.done?`${d.s} on a par ${d.par}`:'one try, never costs a life'}</span><em>${d.done?'Done':'+'+window.RTT_PUTT.COINS.daily+' coins'}</em></button>
-      <button type="button" class="ft-pp-tile" data-k="members"><b>Members Tour</b><span>${esc(window.RTT_PUTT.TOURS.members.worlds.map(w=>w.name).join(' · '))}</span><em>${m.members?'Open':'Tour Pass'}</em></button>
-      <div class="ft-pp-tile wide" data-k="lives"><div><b>Lives</b><span>${ftHearts(m.lives,m.max)}</span><span>${out&&m.refillAt?`Next life in ${esc(hmShort(m.refillAt-Date.now()))}`:'Each one comes back 24 hours after you lose it.'}${PL&&m.max<PL.pass?` A Tour Pass doubles them: ${PL.pass}.`:''}</span></div><em>${m.lives}/${m.max}</em></div>
-    </div>
-  </div>`);
-  card.querySelector('.ft-big').onclick=function(){ openPutt({tour:'main'}); };
-  card.querySelector('[data-k="daily"]').onclick=openPuttDaily;
-  card.querySelector('[data-k="members"]').onclick=()=>{ if(m.members) openPutt(); else { S.overlay='tourpass'; render(); } };
-  body.appendChild(card); root.appendChild(body); add(root);
+    <div class="pph-dock">
+      <div class="pph-tiles">
+        <button type="button" class="pph-tile" data-k="daily"><span class="ic daily">${pphI(d.done?'chk':'cal')}</span><span><b>Daily hole</b><small>${d.done?`${d.s} on a par ${d.par}`:'+'+window.RTT_PUTT.COINS.daily+' coins'}</small></span></button>
+        <button type="button" class="pph-tile" data-k="members"><span class="ic members">${pphI('crown')}</span><span><b>Members</b><small>${m.members?'Open':pphI('lock','sm')+'Tour Pass'}</small></span></button>
+      </div>
+      <button type="button" class="pph-go"><span><b>${out?'Out of lives':'Play hole '+m.lv}</b><small>${out?'The Daily Hole is free':esc(m.world)}</small></span><span class="ar">${pphI('go')}</span></button>
+    </div></div>`);
+  wrap.querySelector('.pph-go').onclick=function(){ try{ track('putthub_play',{lv:m.lv, out:out}); }catch(e){} if(out) openPuttDaily(); else openPutt({tour:'main'}); };
+  wrap.querySelector('[data-k="daily"]').onclick=openPuttDaily;
+  wrap.querySelector('[data-k="members"]').onclick=()=>{ if(m.members) openPutt(); else { S.overlay='tourpass'; render(); } };
+  wrap.querySelector('[data-k="map"]').onclick=()=>openPutt();
+  body.appendChild(wrap); root.appendChild(body); add(root);
 }
 function hmShort(ms){ const m=Math.max(0,Math.round(ms/60000)); return Math.floor(m/60)+'h '+(m%60)+'m'; }
 
@@ -17572,6 +17584,45 @@ body.ftmode .topmask{display:none}
   .ft-protour .ft-cards .gcard .gc-title{font-size:30px!important} .ft-protour .ft-cards .gcard .gc-mid{font-size:14px}
   .ft-putthub .ft-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);column-gap:32px;align-content:start}
   .ft-putthub .ft-hhead{grid-column:1} .ft-putthub .ft-pp{grid-column:2;grid-row:1/3;max-width:none}
+}
+/* the Putt Putt hub as the world itself (scrPuttHub). The scene's shade lifts so the world shows. */
+.ft-hub.ft-putthub .ft-shade{opacity:.35!important} .ft-hub.ft-putthub .ft-haze{display:none!important}
+.ft-hub.ft-putthub .ft-plate{top:0!important;background-position:center 40%!important} .ft-hub.ft-putthub .ft-cloud{display:none}
+.pph .pph-go,.pph .pph-go b,.pph .pph-go small{color:#17120a!important;text-shadow:none!important} .pph .pph-go .ar{color:#ffe07a!important}
+.ft-putthub .ft-body{display:block!important;padding:0!important;max-width:none!important}
+.pph{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:space-between;min-height:calc(100svh - 64px - var(--ftnav,0px));padding:18px 16px 16px;box-sizing:border-box;color:var(--cream);font-family:var(--body)}
+.pph::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(4,14,9,.72),rgba(4,14,9,.08) 34%,rgba(4,14,9,0) 52%,rgba(4,14,9,.82) 86%)}
+.pph-i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pph-k{display:flex;align-items:center;gap:8px;font:800 11px var(--body);letter-spacing:2.2px;text-transform:uppercase;color:#ffe07a}
+.pph-k i{width:6px;height:6px;border-radius:50%;background:#ffe07a;box-shadow:0 0 10px #ffe07a}
+.pph-nm{margin:8px 0 0;font:400 46px/.95 var(--display);text-transform:uppercase;color:var(--cream);text-shadow:0 3px 22px rgba(0,0,0,.6);max-width:14ch}
+.pph-prog{display:flex;align-items:center;gap:12px;margin-top:14px}
+.pph-ring{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ffe07a calc(var(--p)*1%),rgba(255,255,255,.2) 0)}
+.pph-ring span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(7,19,13,.88);font:400 17px var(--display)}
+.pph-pt{display:flex;flex-direction:column;gap:2px;font:800 13px/1.25 var(--body);color:rgba(244,232,214,.78);text-shadow:0 1px 8px rgba(0,0,0,.7)} .pph-pt b{color:var(--cream)}
+.pph-chips{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.pph-chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:999px;background:rgba(7,19,13,.6);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(244,232,214,.18);font:800 14px var(--body);color:var(--cream);cursor:pointer}
+.pph-chip.lives{cursor:default;color:#ff8a96} .pph-chip.lives .pph-i{fill:#ff6b7a;stroke:none;width:15px;height:15px} .pph-chip.lives.out{color:#ffd0d4}
+.pph-dock{margin-top:22px}
+.pph-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.pph-tile{display:flex;align-items:center;gap:10px;padding:12px;border-radius:18px;background:rgba(7,19,13,.66);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(244,232,214,.16);color:var(--cream);text-align:left;cursor:pointer;font:inherit;min-width:0}
+.pph-tile .ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff}
+.pph-tile .ic.daily{background:linear-gradient(160deg,#ff6b5a,#d9343a)} .pph-tile .ic.members{background:linear-gradient(160deg,#a47cff,#6a3fd8)}
+.pph-tile b{display:block;font:400 18px/1 var(--display);text-transform:uppercase}
+.pph-tile small{display:flex;align-items:center;gap:4px;margin-top:3px;font:800 12px var(--body);color:#ffe07a;white-space:nowrap} .pph-i.sm{width:12px;height:12px}
+.pph-go{display:flex;align-items:center;justify-content:space-between;width:100%;height:70px;border-radius:20px;border:0;padding:0 10px 0 22px;background:linear-gradient(180deg,#fff0a6,#ffe07a 40%,#ebb02e);color:#17120a;box-shadow:0 14px 34px rgba(241,208,74,.32),inset 0 1px 0 rgba(255,255,255,.7);cursor:pointer;text-align:left;font:inherit}
+.pph-go b{display:block;font:400 30px/1 var(--display);letter-spacing:1px;text-transform:uppercase}
+.pph-go small{display:block;font:800 11px var(--body);letter-spacing:1.4px;opacity:.66;margin-top:3px;text-transform:uppercase}
+.pph-go .ar{width:50px;height:50px;border-radius:14px;background:#17120a;color:#ffe07a;display:grid;place-items:center} .pph-go .ar .pph-i{width:22px;height:22px;stroke-width:2.6}
+.pph-go:active,.pph-tile:active{transform:translateY(1px)}
+.pph-go:focus-visible,.pph-tile:focus-visible,.pph-chip:focus-visible{outline:3px solid #ffe07a;outline-offset:2px}
+@media(min-width:900px){
+  .pph{min-height:calc(100vh - 64px);padding:6vh 56px 7vh 64px}
+  .pph::before{background:linear-gradient(90deg,rgba(4,14,9,.66),rgba(4,14,9,0) 42%),linear-gradient(180deg,rgba(4,14,9,.5),rgba(4,14,9,0) 24%,rgba(4,14,9,0) 70%,rgba(4,14,9,.45))}
+  .pph-k{font-size:13px} .pph-nm{font-size:clamp(56px,6.2vw,104px);max-width:none}
+  .pph-dock{align-self:flex-end;width:440px;margin-top:0}
+}
+@media (min-width:900px) and (min-height:560px){
   .ft-pp-art{min-height:220px} .ft-pp-art b{font-size:52px;line-height:1.15} .ft-pp-tile{min-height:150px}
 }
 `; document.head.appendChild(st); }

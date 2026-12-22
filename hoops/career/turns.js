@@ -12,6 +12,11 @@ let GREEN = null;
    The draw is still made, so the stream does not move. Only the possession
    sets it, and the simulator sends nothing. */
 let LOST = false;
+/* WHAT THE PLAYED SHOT WAS WORTH. extra.pts is the possession's (possession.js
+   PTS, off the zone it went up from), so a line that says the points says the
+   ones the court played. Only the possession sets it; with nothing sent, the
+   card's own number stands. It moves no draw. */
+let PTS_PLAYED = null;
 function touched(p, touch, L, k) {
   if (LOST) return 0;
   if (touch >= 1 && GREEN && (k == null ? GREEN.one : GREEN.ft && GREEN.ft[k])) return 1;
@@ -29,6 +34,7 @@ function choose(L, i, extra) {
   const rng = rngAt(L, 'pick:' + card.key + ':' + i);
   TRADED = null;
   LOST = !!(extra && extra.lost === true);
+  PTS_PLAYED = extra && (extra.pts === 2 || extra.pts === 3) ? extra.pts : null;
   GREEN = extra && (extra.green === true || Array.isArray(extra.greens)) ? { one: extra.green === true && touch >= 1, ft: Array.isArray(extra.greens) ? extra.greens.map((g, j) => g === true && touches && touches[j] >= 1) : null } : null;
   const before = snapshot(L);
   let text = '', tone = '', beats = [], made = null, won = null, shots = null, contest = null;
@@ -70,6 +76,7 @@ function choose(L, i, extra) {
   if (shots) res.shots = shots;
   /* A lost ball is this answer's alone. */
   LOST = false;
+  PTS_PLAYED = null;
   L.last = { title: card.title, label: opt.label, text, tone, diff: res.diff };
   return res;
 }

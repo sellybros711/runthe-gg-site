@@ -14,12 +14,12 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=48';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=62';
+import { createSnap } from './snap.js?v=64';
 import { weatherOf, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen } from './sim.js?v=55';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
 import { makeBot } from './bot.js?v=53';
 import { createStore } from './store.js?v=48';
-import { createRenderer, wearOpts } from './render.js?v=88';
+import { createRenderer, wearOpts } from './render.js?v=90';
 import { createSound } from './sound.js?v=5';
 import { buzz, coins, slide, sparkle, countTo, reveal, veil } from './juice.js?v=1';
 
@@ -1726,11 +1726,28 @@ const HOME_FULL = { at: [1.6, 10.3, 2.3], look: [6, 10.3, -0.45], fov: 60 }, HOM
 const FULL_PARTS = { body: 1, shirt: 1, bottom: 1, shoes: 1, apron: 1 };
 let HOME_SHOT = null, HOME_AT = [1.3, 10.3, Math.PI / 2], homeFull = false;
 const esc = (t) => String(t == null ? '' : t).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+/* THE HOME IS THE PUB FROM THE STREET, at golden hour (the owner, 2026-12-22: option 3, "maximum detail"). The camera
+   stands across the road off the east corner, so the front and the side both show, the sign hangs over the corner and
+   the sky fills the top of the screen. You stand by your own door. The room behind the glass is the one you built.
+   The Look panel still goes inside (`HOME_LOOK`, `HOME_FULL`), because you pick clothes by looking at yourself.
+   A wider pub pushes the camera back and along, so the whole front is still in the picture. */
+const homeFront = () => !HOME_SHOT && homeTab !== 'you';
+function homeExt(wide) {
+  const w = ctx && ctx.map ? ctx.map.w : 8, more = Math.max(0, w - 8);
+  return wide ? { at: [w + 3.6 + more * 0.4, -10.6 - more * 0.5, 4.9], look: [w / 2 + 1.4, 0.6, 2.9], fov: 44 }
+    : { at: [w / 2 + 5.2 + more * 0.45, -25.5 - more * 3.4, 9.8 + more * 0.5], look: [w / 2 - 0.1 + more * 0.1, 0, 0.2], fov: 53 };
+}
 function homeUi() {
   if (!homeOn || !S) return null;
+  if (homeFront()) {
+    const wide = innerWidth > innerHeight && (innerWidth >= 900 || innerHeight < 520), dxm = ctx.map.doorIn[0], cam = homeExt(wide);
+    const cut = homeCut || homeFull !== 'ext'; homeCut = false; homeFull = 'ext';
+    const px = dxm + 1.32, py = -0.72;
+    return { cast: [{ key: 'm-ext', x: px, y: py, yaw: Math.atan2(cam.at[0] - px, -(cam.at[1] - py)), mode: 'stand', look: ME_LOOK, wear: wearOpts(CONFIG, S.layout && S.layout.me) }], cam, lit: true, cut, front: true };
+  }
   const wide = innerWidth > innerHeight && (innerWidth >= 900 || innerHeight < 520), full = !!(!HOME_SHOT && homeTab === 'you' && FULL_PARTS[wearPart]), at = full ? FULL_AT : HOME_AT;
   const cut = homeCut || full !== homeFull; homeCut = false; homeFull = full;   // the two spots are a cut apart: nobody slides across the room
-  return { cast: [{ key: full ? 'm-full' : 'm-home', x: at[0], y: at[1], yaw: at[2], mode: 'stand', look: ME_LOOK, wear: wearOpts(CONFIG, S.layout && S.layout.me) }], cam: HOME_SHOT || (full ? (wide ? HOME_FULL_WIDE : HOME_FULL) : wide ? HOME_WIDE : homeTab === 'you' ? HOME_LOOK : HOME_PHONE), lit: true, cut };
+  return { cast: [{ key: full ? 'm-full' : 'm-home', x: at[0], y: at[1], yaw: at[2], mode: 'stand', look: ME_LOOK, wear: wearOpts(CONFIG, S.layout && S.layout.me) }], cam: HOME_SHOT || (full ? (wide ? HOME_FULL_WIDE : HOME_FULL) : wide ? HOME_WIDE : homeTab === 'you' ? HOME_LOOK : HOME_PHONE), lit: true, cut, front: HOME_SHOT ? !!HOME_SHOT.front : false };
 }
 /* the how to play clips: recorded from the game (bar/howto/), each with what it shows */
 const CLIPS = [
@@ -2001,6 +2018,8 @@ window.__bar = {
   wide: () => renderer.side(),
   look: (x, y) => renderer.look(x, y),
   season: () => renderer.season(),
+  front: () => ({ on: renderer.frontOn(), dusk: renderer.dusk(), ...(renderer.frontOpt() || {}) }),
+  census: () => renderer.census(),
   visit: () => (vis ? vis.phase : null),
   state: () => S, bar: () => bar, ctx: () => ctx, info: () => renderer.info(), fps: () => fps, lite: () => wentLite, pov: () => renderer.pov(),
   project: (x, y, h) => { const o = {}; renderer.project(x, y, h, o); return o; },
@@ -2012,5 +2031,5 @@ window.__bar = {
   marker: () => fightMarker(S, CONFIG),
   game: GAME,
   movie: () => (movie ? movie.i : -1), movieShown: () => movieShown, skipMovie: () => endMovie(),
-  home: () => homeOn, slot: () => slot, play: () => playFromHome(), homeShot(at, look, pos, fov) { HOME_SHOT = { at, look, fov }; if (pos) HOME_AT = pos; homeCut = true; },
+  home: () => homeOn, slot: () => slot, play: () => playFromHome(), homeShot(at, look, pos, fov, front) { HOME_SHOT = { at, look, fov, front: !!front }; if (pos) HOME_AT = pos; homeCut = true; },
 };
