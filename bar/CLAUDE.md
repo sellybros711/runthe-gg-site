@@ -385,6 +385,10 @@ fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, s
   fill (`setStreetHour` in `street.js`), and a sky painted in one shader in big pixels. No picture files.
 - The front follows the pub: its name, its width (`map.w`), a patio's way out, snow in winter. `frontKey` says when
   to build it again. The two room signs move for the street view and go back (`room.nameG`, `room.openG`).
+- OPEN hangs in the window to the right of the door (the owner, 2026-12-22: "Can we put the open sign in the window to
+  the right of the door"). It is the room's own sign at its own level, moved behind that pane and sized to it
+  (`openSpot`). That pane has no upright bar, the tubes draw after the glass, and you stand to the left of the door so
+  nothing covers it. In play the sign is still over the door: the cutaway room has no window.
 - THE FRONT IS YOUR PUB (the owner, 2026-12-22: "the bar exterior also matches your bar and I want it to resemble a
   much dive-ier bar to start and it should change to reflect your bar as you upgrade"). `frontGrade` is 0 to 1 from the
   pub's levels and its chapter, and `STEPS` in `front.js` says where each thing arrives. A new pub is a dive: bare

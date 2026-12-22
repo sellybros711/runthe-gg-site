@@ -189,6 +189,42 @@ function careerFailed(){
   go.onclick = function(){ go.disabled = true; location.reload(); };
 }
 
+/* THE CAREER SCRIPTS, LOADED AFTER START IS READY. Every <script data-later>
+   in index.html (career.js, the court, the scenes, career-ui.js and the rest)
+   is brought in here, in the page's order (async false keeps it), once the
+   league is in. They are a megabyte the front page does not need to draw, so
+   on a phone Start no longer waits behind them. Nothing on the front page
+   reads them at parse time; what reads them at call time is guarded and is
+   asked again when they land (careerArrived). If career-ui.js is not there
+   once every one has settled, the Career card says so (careerFailed). */
+var careerLoad = null;
+function loadCareerScripts(){
+  if (careerLoad) return careerLoad;
+  var tags = [].slice.call(document.querySelectorAll('script[data-later]'));
+  careerLoad = new Promise(function(done){
+    var left = tags.length;
+    if (!left) return done();
+    var settle = function(){ if (--left === 0) done(); };
+    tags.forEach(function(t){
+      var s = document.createElement('script');
+      s.src = t.getAttribute('src');
+      s.async = false;
+      s.onload = settle; s.onerror = settle;
+      document.body.appendChild(s);
+    });
+  }).then(function(){ if (window.RTF_CAREER_UI) careerArrived(); else careerFailed(); });
+  return careerLoad;
+}
+/* What drew itself without the career asks again now it is here: the coin
+   pill (it opens the Locker through career-ui), the daily strip's Locker tile
+   and the Floor Pass banner's figure. */
+function careerArrived(){
+  var on = document.querySelector('.screen.active');
+  renderCoins(on ? on.id : null);
+  try { if (window.RTF_DAILY_UI) window.RTF_DAILY_UI.render(); } catch (e) {}
+  try { if (window.RTF_PASS_UI) window.RTF_PASS_UI.render(); } catch (e) {}
+}
+
 var BOOT_FAILED = 'The league did not load. Check your connection and retry.';
 function boot(){
   bootReset();
@@ -238,7 +274,8 @@ function boot(){
     if (yrs.length) $('home-era').textContent = yrs[0] + ' to ' + yrs[yrs.length - 1];
     $('b-start').disabled = false;
     bootStep('Real seasons. Real stats. From Basketball-Reference.');
-    if (!window.RTF_CAREER_UI) careerFailed();
+    /* The career scripts come next, once the page has painted (loadCareerScripts). */
+    if (window.requestIdleCallback) requestIdleCallback(loadCareerScripts, { timeout: 1200 }); else setTimeout(loadCareerScripts, 200);
 
     /* A SAVED RUN NO LONGER HIJACKS THE LOAD. It used to jump straight to
        whatever screen the run was on, so a returning player never saw this page
