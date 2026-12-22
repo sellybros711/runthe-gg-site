@@ -669,10 +669,36 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 .hero .rate b{display:block;font:950 28px/1 system-ui,sans-serif;color:var(--amber2)}
 .hero .rate .stars{display:block;font-size:13px;margin-top:4px;letter-spacing:1px}
 .hero .rate small{display:block;font:850 10.5px system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin-top:3px}
-#resTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
-#resTiles div{border-radius:16px;padding:10px 8px;text-align:center;background:rgba(255,230,190,.07);box-shadow:inset 0 0 0 1px rgba(255,220,170,.1)}
-#resTiles b{display:block;font:950 22px/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-#resTiles small{display:block;font:800 11px/1.2 system-ui,sans-serif;color:var(--ink2);margin-top:3px}
+#resTiles,#restTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
+#resTiles div,#restTiles div{border-radius:16px;padding:10px 8px;text-align:center;background:rgba(255,230,190,.07);box-shadow:inset 0 0 0 1px rgba(255,220,170,.1)}
+#resTiles b,#restTiles b{display:block;font:950 22px/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#resTiles small,#restTiles small{display:block;font:800 11px/1.2 system-ui,sans-serif;color:var(--ink2);margin-top:3px}
+/* THE PAUSE CARD and the count back in (main.js, `rest`). The take is the HUD's pint, the next line is the chapter card's.
+   The count is a beer mat over the room: the mat is placed by its parent, so the number inside is free to animate. */
+#restTitle{font-size:28px;margin:2px 0 10px}
+.pintG{flex:none;display:block;width:42px;height:62px;padding:0 3px 4px;background:#f6e9cc;clip-path:polygon(0 0,100% 0,85% 100%,15% 100%)}
+.pintG>i{display:block;position:relative;width:100%;height:100%;background:#22130b;clip-path:polygon(0 0,100% 0,84% 100%,16% 100%);overflow:hidden}
+.pintG s{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#ffd978,#f2a431 55%,#d9831c)}
+.pintG s::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;max-height:100%;background:#fff8e8;border-radius:0 0 6px 6px}
+#restHero .big em{font-size:14px}
+#restHero .togo{flex:none;text-align:right;font:900 15px system-ui,sans-serif;color:var(--amber2)}
+#restHero .togo b{display:block;font:950 22px/1.05 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#restHero .togo small{font:800 12px system-ui,sans-serif;color:var(--ink2)}
+#restHero .togo.met{color:var(--ok)}
+#restTiles b{display:flex;align-items:center;justify-content:center;gap:5px;min-height:26px;white-space:nowrap}
+#restTiles b i{font:900 12px system-ui,sans-serif;font-style:normal;color:var(--ink2);margin-left:-2px}
+#restTiles svg.mood{width:24px;height:24px}
+#restTiles .tk{display:flex;flex-wrap:wrap;justify-content:center;max-width:62px}#restTiles .tk svg{width:20px;height:20px}
+#restNext{margin:12px 0 0;padding:10px 14px;border-radius:16px;background:rgba(255,230,190,.07);box-shadow:inset 0 0 0 1px rgba(255,220,170,.1)}
+#restNext small{display:block;font:900 10.5px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--amber2)}
+#restNext b{display:block;margin-top:2px;font:850 15.5px/1.3 system-ui,sans-serif}
+#restGo{min-height:56px;font-size:18px}
+body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidden!important}
+.mrow[hidden],#countIn[hidden]{display:none}.mrow[hidden]+.mrow{border-top:0}
+#countIn{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;width:100%;padding:46vh 0 0;border:0;background:none;color:var(--ink);outline:none}
+#countIn .mat{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#fff6e0 0 56%,#c4622d 56.5% 60%,#fff6e0 60.5% 64%,#f0dcb4 64.5%);box-shadow:0 0 0 3px #c79a5a,0 12px 26px rgba(0,0,0,.55),inset 0 -4px 8px rgba(120,70,20,.25)}
+#countN{display:block;font:900 72px/1 Fraunces,Georgia,serif;font-variant-numeric:lining-nums;color:#3a2217}
+#countIn small{font:850 13px Figtree,system-ui,sans-serif;padding:7px 14px;border-radius:99px;background:rgba(24,14,10,.8)}
 /* the guests the pub had no seat for (the night's card), and the chapter card: what the next chapter asks for, ticked off */
 #resLost{margin:8px 0 0;padding:9px 12px;border-radius:14px;background:rgba(255,138,61,.12);box-shadow:inset 0 0 0 1px rgba(255,138,61,.3);color:var(--ink);font-weight:800;font-size:13.5px}
 #resChap{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border:0;border-radius:12px;background:rgba(255,230,190,.08);color:var(--amber2);font:800 13px system-ui,sans-serif;text-align:left}
@@ -910,6 +936,17 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   /* an upgrade's card sits on the right, clear of the spot the camera is showing */
   #padCard{left:auto;right:max(6px,env(safe-area-inset-right));bottom:6px;width:min(44vw,400px);transform:translateX(115%)}
   #padCard.on{transform:none}
+  /* the pause card docks there too, so the room and the guests are seen beside it */
+  #restCard{left:auto;right:max(6px,env(safe-area-inset-right));bottom:6px;width:min(46vw,400px);max-height:calc(100% - 12px);transform:translateX(115%);padding-top:12px}
+  #restCard.on{transform:none}
+  #restCard .grab{display:none}
+  #restTitle{font-size:22px;margin:0 0 6px}
+  #restHero{padding:8px 14px}#restHero .big b{font-size:26px}#restHero .big em{display:inline}.pintG{width:32px;height:48px}
+  #restTiles{margin:8px 0 0}#restTiles div{padding:6px 6px}#restTiles b{font-size:19px}
+  #restNext{margin-top:8px;padding:7px 12px}#restNext b{font-size:14px}
+  #restCard .btns.stick{margin-top:4px}#restGo{min-height:48px}
+  /* the gap in the top bar: the bar and its guests stay in view */
+  #countIn{padding:calc(var(--st) + 6px) 0 0;gap:6px}#countIn .mat{width:92px;height:92px}#countN{font-size:50px}#countIn small{padding:4px 11px;font-size:12px}
   body.carded #endNight{display:none}
   /* Decorate is a panel on the right, as on a computer, so the room stays in view beside it */
   #deco{left:auto;right:max(6px,env(safe-area-inset-right));bottom:6px;top:calc(var(--st) + 6px);width:min(46vw,420px);max-height:none;border-radius:20px;transform:translateX(110%)}
@@ -1217,6 +1254,7 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
     <button class="btn ghost" id="olderBtn" style="display:none">Bring back an earlier pub</button>
   </div>
   <div class="mlist">
+    <button class="mrow" id="pauseBtn" hidden><i class="mi"><svg viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></svg></i><span>Pause</span><b class="chev">›</b></button>
     <button class="mrow" id="chapBtn"><i class="mi"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></i><span>Next chapter</span><small id="chapWord"></small><b class="chev">›</b></button>
     <button class="mrow" id="homeBtn"><i class="mi"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg></i><span>Home</span><b class="chev">›</b></button>
     <button class="mrow" id="howBtn"><i class="mi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></i><span>How it works</span><b class="chev">›</b></button>
@@ -1230,6 +1268,16 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
     <button class="btn" id="closeMenu">Back to the pub</button>
   </div>
 </section>
+<section id="restCard" class="card glass sheet" role="dialog" aria-labelledby="restTitle">
+  <i class="grab"></i>
+  <small class="eb" id="restEb"></small>
+  <h2 id="restTitle">Welcome back</h2>
+  <div id="restHero" class="hero"></div>
+  <div id="restTiles"></div>
+  <div id="restNext"><small>Do this next</small><b id="restStep"></b></div>
+  <div class="btns stick"><button class="btn" id="restGo">Back to it</button></div>
+</section>
+<button id="countIn" hidden><span class="mat"><b id="countN" aria-live="assertive"></b></span><small>Tap to skip</small></button>
 <section id="chapCard" class="card glass sheet" aria-label="Next chapter">
   <i class="grab"></i>
   <small class="eb" id="chapEb"></small>
@@ -1278,6 +1326,6 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=117"></script>
+<script type="module" src="main.js?v=118"></script>
 </body>
 </html>

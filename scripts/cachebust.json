@@ -2551,8 +2551,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "117",
-      "sha": "9b8be744cd5e2253"
+      "v": "118",
+      "sha": "f80d0d70cd31a52a"
     }
   },
   "baseball/how-to-play.html": {
@@ -3951,8 +3951,8 @@
   },
   "bar/main.js": {
     "config.js": {
-      "v": "49",
-      "sha": "86e213e78c9e3305"
+      "v": "50",
+      "sha": "03b8dc85fb9c1e3d"
     },
     "map.js": {
       "v": "23",
@@ -3983,8 +3983,8 @@
       "sha": "27e599f6164cd119"
     },
     "sound.js": {
-      "v": "5",
-      "sha": "34cf93f7059835c2"
+      "v": "7",
+      "sha": "1c0b28a5a128239a"
     },
     "juice.js": {
       "v": "1",
