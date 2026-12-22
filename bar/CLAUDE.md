@@ -330,6 +330,27 @@ so until then it is the command log and tick in `rtbar.mid`. Signed in, that als
   has that seed.
 - A database without 201 must change nothing: the load works and the night stays on the device.
 
+## Leaving stops the night, and coming back is gentle (`rest`)
+
+The owner's cozy plan (2026-12-22): "Auto pause. The night stops by itself when you leave the app", and "Welcome back card.
+The night, the time, who is waiting, your take against the goal. Then a three count before the clock runs". `rest` in
+`main.js` is the pause: `away` while the page is hidden, `card` while the card is up, `count` for 3, 2, 1. Keep true:
+
+- The pause is the page not stepping the sim. No command starts or ends it, nothing in `sim.js` knows of it, and a replay
+  matches. The one thing sent is letting go of a held pour or key, as a lifted finger would.
+- `rest` is not `paused`. `paused` belongs to the cards a player opens, and closing one must never end a rest.
+- The card comes up after `CONFIG.rest.awayS` seconds away (read off the wall clock, because a sleeping phone stops
+  `performance.now`), on Continue into a night under way, and from Pause in the menu. Only in service or last call. Never
+  before the sign is flipped, after hours, over the night card, over another card or for the auto-player on Continue.
+- It is not a guide. Every number on it is read from the state as it opens, and its line is `goalOf`.
+- The night never runs until the count is done. Leaving during the count puts the card back. A tap
+  at any moment skips it, with no dead time at the start.
+  Reduced motion goes straight on from the button.
+- Keeping and sending the night (`keepMid`, `store.sendMid`) has its own listener, and it runs first.
+- The sound sleeps while the page is hidden.
+- On a sideways phone the card docks right like `#padCard`, and the count sits in the gap of the top bar.
+  Elsewhere the count sits on the open floor, below the guests at the bar. A guest at a table can still be under it for a moment.
+
 ## People are drawn between ticks
 
 The owner's call (2026-12-13): "smooth out all animations". The sim moves people ten times a second. `glide` in
@@ -379,9 +400,9 @@ building the cutaway room leaves out: a brick front with real openings, a timber
 fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, string lights, baskets. Keep true:
 
 - It is up only for the street view (`ui.movie.front`, `homeFront` in `main.js`). While you play, in the Look panel and
-  in the opening it is hidden, the sun is off and the street is at night. A browser check holds all three.
+  in the opening it is hidden. The Look panel and the opening stay at night. Play has its own light (the next section).
 - The room behind the glass is the live room. Never paint a picture of an interior on the shopfront's glass.
-- Golden hour is a low sun and a sky fill (`sun`, `skyFill` in `render.js`, both dark in play), the street's shared
+- Golden hour is a low sun and a sky fill (`sun`, `skyFill` in `render.js`), the street's shared
   fill (`setStreetHour` in `street.js`), and a sky painted in one shader in big pixels. No picture files.
 - The front follows the pub: its name, its width (`map.w`), a patio's way out, snow in winter. `frontKey` says when
   to build it again. The two room signs move for the street view and go back (`room.nameG`, `room.openG`).
@@ -397,10 +418,52 @@ fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, s
   level hangs the lights. The vibe picks the paint (`PAINTS`) and the neon in the window (`paintNeon`). A new thing on
   the front gets a step. Never show a smart front on a pub that has not earned it.
 - The front costs about 14 draw calls (stone, iron and leaves share a batch, upstairs windows are one sheet, glows are
-  one set of points), and the sky one. Measured on a wide screen: 120 for a new pub, 139 mid, 145 at level 10. The
-  widest pub with everything at level 10 is 174, but that room is already 157 in plain play, over the 150 budget
-  before the front is added. That is the room's to fix, not the front's.
+  one set of points), and the sky one. Measured on a wide screen: 84 for a new pub, 96 mid, 108 for the widest at
+  level 10 and 117 with that one furnished and staffed.
 - The Look panel goes inside, because you pick clothes by looking at yourself.
+
+## Under 150 draw calls, whatever the pub
+
+The widest pub at level 10 had crept to 173 in play and 201 on a full night. Measured now at 1440x900: 69 for a new pub, 82
+mid, 97 for the widest at level 10, 111 at most over a whole night with it furnished, staffed and 49 guests in, and 132 at
+the height of an upgrade moment. Phones are lower. The browser check loads a late pub, busy and on the home, and fails past
+130. Keep true:
+
+- One material, one mesh. Shapes that stay put and share a material go through `fuse` in `room.js` (taps, lamps, stools,
+  signs, walls), not a mesh each. A box with a painted face is a `boardGeometry`: a plain box with six materials is six calls.
+- An upgrade is drawn alone only while it rises. Then its two batches join everyone else's (`settleUpgrades`), so its boxes
+  go in `b` and `m` in `placeUpgrades`. Anything put straight in `g` costs a call for good.
+- People's parts that share a shape share a sheet (`SHEETS` in `people.js`): all the torsos, all the layers of a face, all
+  the shoes. A new outfit, eye or shoe goes on its sheet and costs nothing. A new shape is a call.
+- Light that adds nothing (`opacity` 0) is hidden, not drawn. Hide the glow, never the lamp: a light that goes off builds
+  the shaders again.
+- The page is weighed in the same check: every file of ours asked for until the home is ready, gzipped as it is sent, under
+  640 KB (`START_KB`). It is 535 now, 1774 unpacked. Before 2026-12-22 that line lost most of what it counted.
+- `window.__bar.info().calls` is what counts. `census()` says which part of the scene to look in.
+
+## A night opens at golden hour and fades with the clock
+
+The owner's call (2026-12-22): golden hour as a street view for the home, "then that look in the live game". The pub is
+open 6 PM to 2 AM, so a night starts in low sun at 6, goes red and long by 7:30, is blue by 8 and is night from about 9.
+The curve is `CONFIG.light`, `dusk.js` reads the sim's clock against it, and `lightRoom` in `render.js` sets the lights.
+Keep true:
+
+- Drawing only. Nothing in `sim.js` reads the light (`bar/test/light.test.mjs`). It follows the clock on the wall, so a
+  short first night gets the whole evening too. Before the sign flips it is 6 PM. Closed and after hours are night.
+- No light is added, removed or switched on and off. That builds every shader again and stalls a phone. The hour only
+  changes the strength and colour of the lights already there.
+- THE SUN COMES IN THROUGH THE SHOPFRONT (`sunlight.js`). The panes and the door that light the floor are the ones on the
+  home's front (`frontHoles` in `front.js`), so a change to the shopfront moves the light with it. Every lit material
+  works it out in its own shader (`patchSun`, which must run before the first material is made). A strength of 0 skips
+  it: the home, the pour, the portraits and a room after dark never ask.
+- The numbers every material shares are typed arrays. three.js copies a vector or a plain list for each material, and
+  then one write would not reach them.
+- What stands on the floor has a soft shade under it (one draw call, all night) and a long shadow while the sun is in.
+  A new piece gets its height in `shadeOf`. The beams and the dust are two more draw calls, only while the sun is up.
+- The street has named hours (`STREET_HOURS`). 'night' is play after dark and 'dusk' is the home: leave those two alone.
+  The neighbours' windows come on one at a time (`windows`), and at 1 they are as painted.
+- The weather still reads. Rain lets no sun in and turns the street grey, snow pales it (`CONFIG.light.weather`).
+- The home, the Look panel and the opening take nothing from this. The browser check holds the home's numbers.
 
 ## Outside, every surface has its own grain
 
@@ -437,6 +500,62 @@ waves on the way out. A few happy guests a night say goodnight. Keep true:
 - The goodnight lines are the page's (`BYE` in `main.js`), at most `BYE_MAX` a night, and never over a guest's own
   complaint.
 - A thanks that would land behind the pour view waits until the room is back.
+
+## Regulars who remember, coasters, and tomorrow on the night card
+
+The owner's cozy plan (2026-12-13), "Reasons to come back": eight named regulars with a usual and a stool, coasters to
+collect, and tomorrow on the night card. Of the rewards the owner said "Sure". Everything is in `CONFIG.regulars` and
+`sim.js` ("the regulars"). `bar/test/regulars.test.mjs` holds each rule here. Keep true:
+
+- POINTS NEVER GO DOWN. A visit earns up to three: served, a perfect pour from you, looked after. A bad visit earns less
+  or none. `befriend` runs once a visit, as they leave, or when the cab comes for one who needs a ride.
+- Who comes is the day of the week (`days`) and nothing else, so it is the same in every pub and the night card can say it.
+  They are among the regulars who were coming anyway. Only the friend is an extra guest, `friends` a night at most.
+  A regular and their friend are never turned away at the door.
+- They take their own stool. Others leave it free while there is another seat. No stool, or taken: any seat.
+- THE USUAL IS ONE TAP (`use` or `then` with 'u'). You walk to where it is poured, you pour it, and it is walked over.
+  The pour is always yours: never skip it. A stranger still has their order taken. The auto-player does not send it.
+- `usualOf` always finds something the pub pours. The first drink on a regular's list is a wish the book shows.
+- Keepsakes and the coaster board hang by themselves over the back shelf (`buildMemory` in `room.js`), the one wall that is
+  on a phone while you work. All of it is one mesh and one draw call: a new one is alone only while it drops. A new keepsake needs a shape in `KEEPS` and the same
+  thing in `KEEP` (`icons.js`).
+- The coaster list is worked out (`coasterList`), never typed: every drink on a line, every regular, every big night. A
+  new drink needs its own picture and adds a coaster. A drink only a story choice opens counts once the story opens it.
+- TOMORROW NEVER LIES (`tomorrow.js`). It says only what holds whatever is done after close. A big night on the card is
+  booked by the card (`S.nextBig`), so selling the TV does not call it off. One the pub is not ready for is shown as what
+  it still needs. A new line on it needs a check in the test that plays the next night.
+- A new heart or coaster shows on a small card up top (`toast`, `stepToast` in `main.js`). It keeps its own time and waits
+  while `rest` is set, a card is open or the page is hidden, so nothing pops over the welcome back card or its count. A new
+  keepsake waits too (`ui.held`). Neither ever runs the clock.
+- A one tap pour that came up short or ran over is not walked over. It stays with you to pour again.
+- The bar keeps two small fields, `regs` (points by id) and `coasters` (ids). `upgradeBar` drops what it does not know.
+- A regular wears the same clothes everywhere (`wear`): in the room, on the cards, and when Earl, Dot or Ruth come by in
+  the morning. The weather does not dress them.
+
+## A gift a day, and it waits for you
+
+The owner's cozy plan: "a weekly cycle of daily rewards that is a small coin amount based on your chapter each day and then a
+free happy hour on the 7th day or something and maybe also a special clothing item each week". Numbers and pieces are
+`CONFIG.gift`, the sum is `giftOf` in `sim.js`, SQL 202, `bar/test/gift.test.mjs` holds each rule. Keep true:
+
+- NEVER A STREAK. The count goes up by one a gift and waits. No copy says a day was missed, no countdown, nothing runs out. The
+  dot on the button is all that says one is ready. Nothing opens by itself.
+- The date is the database's (midnight in New York, as `bar_nights.server_day`). The page's clock only lights the dot when a day
+  turns with the page open. What is in a gift is worked out on the server from the pub it has stored.
+- THE CASH IS NEVER ADDED TO THE STORED BAR. That would change a night the page is part way through. The record (`bar_gifts`) says
+  what a pub is owed, the page puts it in the night with the `gift` command (`bankGifts`), and it is owed until a filed night
+  has banked it (`bar.gift.n`). So it is paid once, and a refresh or a night started over pays it again.
+- The server takes a gift it has no record of out of the log (`honest`) and plays the rest. A night is never refused for one. If
+  the record cannot be read the night waits and is sent again: taking a real gift out would undo what was bought with it.
+- One count an account, whichever pub is open. The cash and the happy hour go to the pub on the home, and the button names it.
+  A piece is yours in every pub: a pub without it gets it with number 0, which pays nothing and does not put it on.
+- A gift piece has `gift: 1` in the wardrobe, is never sold, shows in Look only once it is yours, and is painted pixels on the shared
+  sheets (outfits 14 and up, never dealt to a guest). Add new pieces to the END of `gift.pieces`. When an account has them
+  all, the last day pays double and the panel says so. Never hand one out twice.
+- The happy hour on the house (`promo.treat`) is one night: the crowd of a happy hour with drinks at full price. Your own happy
+  hour (`promo.happy`) is free to turn on but sells cheaper, so full price is what makes this one a gift.
+- A guest has no record, so gifts come with an account. The home asks `GET /api/bar/gift` before it says so.
+- A database without 202 offers nothing and changes nothing else.
 
 ## One next step, and the goal line, the chapter card and the auto-player all read it
 

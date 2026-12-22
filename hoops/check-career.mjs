@@ -3416,12 +3416,12 @@ async function browser() {
           return bad;
         });
         ok(keep.length === 0, `${tag}: switching tabs redraws nothing that did not change (${keep.slice(0, 3).join(', ') || 'face, tab bar, card and meters kept'})`);
-        const pr = { n: 0, face: 0, bar: 0, card: 0, stale: [] };
+        const pr = { n: 0, face: 0, bar: 0, card: 0, stale: [], same: 0, actor: 0 };
         for (let i = 0; i < 40 && pr.n < 16; i++) {
           /* the year's summary is tapped through, as every walk does (Age up) */
           if (await passYear(page)) { await page.waitForTimeout(150); continue; }
           if (await page.$('#tkov:not([hidden]) #tk-go')) { await page.click('#tkov #tk-go').catch(() => {}); await page.waitForTimeout(150); continue; }
-          const before = await page.evaluate(() => { window.__m = [document.querySelector('#cr-lookbtn'), document.querySelector('.k-tabbar'), document.querySelector('.cr-id')]; return !!RTF_CAREER_UI.state().cur; });
+          const before = await page.evaluate(() => { const id = document.querySelector('.cr-id'); window.__m = [document.querySelector('#cr-lookbtn'), document.querySelector('.k-tabbar'), id, document.querySelector('.cr-id .k-actor > *'), id && id.getAttribute('data-ident')]; return !!RTF_CAREER_UI.state().cur; });
           const sel = (await page.$('.cr-choice')) ? '.cr-choice' : (await page.$('#cr-next')) ? '#cr-next' : null;
           if (!before || !sel) break;
           await page.waitForFunction((sel) => { const e = document.querySelector(sel); return e && !e.disabled; }, sel, { timeout: 3000 }).catch(() => {});
@@ -3429,13 +3429,16 @@ async function browser() {
           await page.waitForTimeout(450);
           const a = await page.evaluate(() => { const L = RTF_CAREER_UI.state().cur; if (!L) return null; const C = window.RTF_CAREER, m = window.__m;
             return { face: document.querySelector('#cr-lookbtn') === m[0], bar: document.querySelector('.k-tabbar') === m[1], card: document.querySelector('.cr-id') === m[2],
-              ovr: (document.querySelector('#cr-ovr') || {}).textContent, eng: String(C.show(C.ovrOf(L))), team: L.team }; });
+              ovr: (document.querySelector('#cr-ovr') || {}).textContent, eng: String(C.show(C.ovrOf(L))), team: L.team,
+              /* his figure on the card, while the face it shows did not change */
+              same: !!document.querySelector('.cr-id') && document.querySelector('.cr-id').getAttribute('data-ident') === m[4], actor: document.querySelector('.cr-id .k-actor > *') === m[3] }; });
           if (!a) break;
-          pr.n++; pr.face += a.face; pr.bar += a.bar; pr.card += a.card;
+          pr.n++; pr.face += a.face; pr.bar += a.bar; pr.card += a.card; if (a.same) { pr.same++; pr.actor += a.actor; }
           if (a.ovr !== a.eng && pr.stale.length < 3) pr.stale.push(a.ovr + ' for ' + a.eng);
         }
         ok(pr.n >= 10 && pr.face === pr.n && pr.bar === pr.n, `${tag}: across ${pr.n} presses his face and the tab bar are never redrawn (${pr.face} and ${pr.bar} kept)`);
         ok(pr.n >= 10 && pr.card * 2 >= pr.n && !pr.stale.length, `${tag}: the player card is kept when it did not change, and never shows a stale overall (${pr.card} of ${pr.n} kept; ${pr.stale.join(', ') || 'none stale'})`);
+        ok(pr.same >= 8 && pr.actor === pr.same, `${tag}: a new overall, age or contract changes the number on the card, never his figure (${pr.actor} of ${pr.same} presses kept him)`);
         const running = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#s-car, #cr-sheet') && (a.effect.getComputedTiming().duration || 0) > 0)
           .map((a) => ({ name: a.animationName || '', el: (a.effect.target.id || a.effect.target.className || '').toString().slice(0, 24), tf: JSON.stringify(a.effect.getKeyframes()).indexOf('transform') >= 0 })));
         /* reduced motion (this context): nothing moves on a tab or a sheet */
@@ -3785,6 +3788,29 @@ async function browser() {
           return { clear: a.height > 0 && (a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right), t: [Math.round(a.top), Math.round(a.bottom)], s: [Math.round(b.top), Math.round(b.bottom)] };
         });
         ok(toast && toast.clear, `${tag}: a toast that lands while the summary is up does not cover it (toast ${toast ? toast.t.join(' to ') : 'none'}, sheet ${toast ? toast.s.join(' to ') : 'none'})`);
+        /* ONE POP AT A TIME (2026-12-22): a signed in season close raises its
+           coins, its Pass XP and often a quest in one press. They used to
+           stack over the summary's meters and its Continue. Raised here by the
+           real producers (a stood in sign in, put back after), they take turns
+           in one slot that keeps off the sheet and off the toast. */
+        await page.evaluate(() => { const st = RTF_AUTH.state; window.__st = st; RTF_AUTH.state = () => Object.assign({}, st(), { signedIn: true }); RTF_EARN.pay('cc:7f:' + Date.now(), 50, 'run'); });
+        const seenPop = new Set(); let mostUp = 0, onSheet = [], onToast = false;
+        for (let i = 0; i < 70 && !(seenPop.has('xp') && seenPop.has('coins')); i++) {
+          const r = await page.evaluate(() => {
+            const vis = (e) => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && s.visibility !== 'hidden' && Number(s.opacity) > 0.05; };
+            const bx = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, x: e.textContent.trim().slice(0, 24) }; };
+            const cut = (a, c) => a.l < c.r - 1 && c.l < a.r - 1 && a.t < c.b - 1 && c.t < a.b - 1;
+            const up = [...document.querySelectorAll('.k-lane > *')].filter(vis).map(bx), sh = document.querySelector('#cr-sheet .k-sheet'), s = sh ? bx(sh) : null;
+            const ts = [...document.querySelectorAll('.k-toasts .k-toast')].filter(vis).map(bx);
+            return { up: up.map((p) => p.x), sheet: s ? up.filter((p) => cut(p, s)).map((p) => p.x + ' ' + Math.round(p.t) + '-' + Math.round(p.b) + ' on ' + Math.round(s.t)) : [], toast: up.some((p) => ts.some((t) => cut(p, t))) };
+          });
+          mostUp = Math.max(mostUp, r.up.length); onSheet = onSheet.concat(r.sheet); onToast = onToast || r.toast;
+          r.up.forEach((x) => { if (/Pass XP/.test(x)) seenPop.add('xp'); if (/coins/.test(x)) seenPop.add('coins'); });
+          await page.waitForTimeout(100);
+        }
+        await page.evaluate(() => { RTF_AUTH.state = window.__st; });
+        ok(seenPop.has('xp') && seenPop.has('coins') && mostUp === 1, `${tag}: a season's coins and Pass XP over the summary come one at a time, both seen (${[...seenPop].join(', ') || 'none seen'}; ${mostUp} up at most)`);
+        ok(!onSheet.length && !onToast, `${tag}: and no pop lands on the summary or on a toast (${onSheet.slice(0, 2).join('; ') || 'clear'})`);
         await tryPress('#cr-yr-go');
         await page.waitForTimeout(350);
         const gone = await page.evaluate(() => { const L = RTF_CAREER_UI.state().cur, sh = document.querySelector('#cr-sheet'); return { hidden: sh.hidden, empty: !document.querySelector('#cr-yr-go'), steps: L.steps, car: !!document.querySelector('#s-car.active') }; });
@@ -5063,6 +5089,21 @@ async function browser() {
         await page.waitForTimeout(300);
         await press('#cr-next');
         await page.waitForSelector('#cr-yr-go', { timeout: 4000 }).catch(() => {});
+        /* THE SEASON TURNS (2026-12-22): the screen behind the summary dips
+           through navy once, with the new season's years over the sheet, while
+           Continue is live under nothing; reduced motion gets no dip */
+        const dip = await page.evaluate(() => {
+          const d = document.querySelector('.cr-dip'), yb = document.querySelector('.cr-dip-y'), go = document.querySelector('#cr-yr-go'), box = document.querySelector('#cr-sheet .k-sheet');
+          const C = window.RTF_CAREER, s = C.yearSummary(RTF_CAREER_UI.state().cur), y = s.y + 1, want = (y - 1) + '-' + String(y).slice(2);
+          let free = false; if (go) { const r = go.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); free = !!e && go.contains(e); }
+          const yr = yb && !yb.hidden ? yb.getBoundingClientRect() : null, br = box ? box.getBoundingClientRect() : null;
+          return { on: !!d && d.classList.contains('on'), runs: d ? +d.getAttribute('data-runs') : 0, text: yb ? yb.textContent : '', want, free, tap: d ? getComputedStyle(d).pointerEvents : 'none',
+            clear: !yr || !br || yr.bottom <= br.top + 1, shown: !!yr };
+        });
+        if (moving) {
+          ok(dip.on && dip.runs === 1 && dip.text === dip.want, `${tag}: the closed season dips the screen once, with the new season's years (${dip.runs} runs, "${dip.text}" for ${dip.want})`);
+          ok(dip.free && dip.tap === 'none' && dip.clear, `${tag}: the dip takes no tap and lies under the sheet: Continue is live at once and the years stay off it (${dip.free ? 'live' : 'covered'}, ${dip.shown ? 'years shown' : 'no room for the years'})`);
+        } else ok(!dip.on && !dip.runs && dip.free, `${tag}: with reduced motion the summary comes with no dip (${dip.runs} runs)`);
         await page.waitForTimeout(450);
         const y = await sheetNow();
         ok(!!y && y.alpha >= 0.6 && /blur\(\d/.test(y.blur), `${tag}: the year summary stands on the same scrim (${y ? y.alpha + ', ' + y.blur : 'not up'})`);
@@ -5128,6 +5169,23 @@ async function browser() {
       /* WHAT MOVED: answer cards and Age up until meters and the bank have moved */
       if (await find('card')) {
         await page.waitForTimeout(300);
+        /* WHAT MOVED FLIES THERE (2026-12-22): a recorder in the page keeps
+           every flight piece's last place before it is put away, against the
+           box of the meter (or the bank) it was sent to at that frame */
+        await page.evaluate(() => {
+          window.__fl = []; const last = new Map();
+          const f = () => {
+            document.querySelectorAll('.k-fly').forEach((e) => {
+              if (e.hidden) { if (last.has(e)) { window.__fl.push(last.get(e)); last.delete(e); } return; }
+              const r = e.getBoundingClientRect(), k = e.getAttribute('data-k');
+              const m = k === 'cash' ? document.querySelector('#s-car .cr-bank') : document.querySelector('#s-car .cr-meters .k-meter.cr-m-' + k);
+              const t = m ? m.getBoundingClientRect() : null, x = r.left + r.width / 2, y = r.top + r.height / 2;
+              last.set(e, { k, out: e.classList.contains('k-fly-out'), inside: !!t && x >= t.left && x <= t.right && y >= t.top && y <= t.bottom, mark: !!(m && m.querySelector('.k-md')), tap: getComputedStyle(e).pointerEvents });
+            });
+            requestAnimationFrame(f);
+          };
+          requestAnimationFrame(f);
+        });
         let meterSeen = 0, bankSeen = 0, ovrSeen = 0, counted = 0, live = 0, liveOf = 0, lit = 0, litOf = 0;
         const bad = [];
         for (let i = 0; i < 40 && (meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4); i++) {
@@ -5193,6 +5251,11 @@ async function browser() {
         if (moving) ok(counted >= 1, `${tag}: a meter that moved four or more counts there rather than jumping (${counted} seen counting)`);
         ok(liveOf >= 3 && live === liveOf, `${tag}: right after every press the next one is under nothing at once and answers when the page's double-tap arm is over (${live} of ${liveOf})`);
         ok(litOf >= 1 && lit === litOf, `${tag}: a new card ${moving ? 'lights its band as it lands' : 'arrives with nothing moving'} (${lit} of ${litOf})`);
+        const fl = await page.evaluate(() => window.__fl || []), gain = fl.filter((x) => !x.out);
+        if (moving) {
+          ok(gain.length >= 1 && gain.every((x) => x.inside), `${tag}: what an answer moved flies from its receipt and ends inside that meter's box (${gain.filter((x) => x.inside).length} of ${gain.length} pieces, to ${[...new Set(gain.map((x) => x.k))].join(', ') || 'nothing'})`);
+          ok(fl.every((x) => x.mark && x.tap === 'none'), `${tag}: a piece flies only to a meter the engine moved, and takes no tap (${fl.filter((x) => !x.mark).length} to an unmoved meter, ${fl.filter((x) => x.tap !== 'none').length} pressable)`);
+        } else ok(!fl.length, `${tag}: with reduced motion nothing flies (${fl.length} pieces)`);
       } else ok(false, `${tag}: a life with a card waiting is found`);
 
       /* THE RIBBON: the line a life is remembered by unfurls as the end screen lands */
@@ -5435,7 +5498,31 @@ async function scenesWalk(b, serve) {
     TK.play = function(d, o){ window.__age.boards.push(d ? d.kind : ''); window.__age.paces.push(o && o.pace > 0 ? o.pace : 1); if (d && d.missed) window.__age.missed++; return play.apply(this, arguments); };
   });
   await page.evaluate(() => { window.played = 0; });
+  /* A SCENE NEVER SHOWS ITS PEOPLE IN AN UNDRAWN ROOM (2026-12-21). Every
+     frame the overlay is up, the room is read: a 3D room with no trace on it
+     yet (no data-res, and no held picture of the same room) must have the
+     beat held, the cast and the caption hidden, never a man in a black void.
+     And a hold ends: none is longer than the cap in scenes.js. */
+  await page.evaluate(() => {
+    const w = window.__hold = { frames: 0, bare: 0, held: 0, holds: 0, longest: 0, at: 0, seen: [] };
+    const tick = () => {
+      const ov = document.querySelector('#scov');
+      if (ov && !ov.hidden) {
+        const rm = ov.querySelector('.sc-3d');
+        const undrawn = !!rm && !rm.hasAttribute('data-res') && !rm._held;
+        const hold = ov.classList.contains('sc-hold');
+        const vis = (s) => { const e = ov.querySelector(s); return !!e && getComputedStyle(e).visibility !== 'hidden'; };
+        w.frames++;
+        if (undrawn && (vis('.sc-cast') || vis('.sc-cap'))) { w.bare++; if (w.seen.length < 4) w.seen.push((rm.className.match(/rm-\w+/) || [''])[0]); }
+        if (hold) { w.held++; if (!w.at) { w.at = performance.now(); w.holds++; } w.longest = Math.max(w.longest, performance.now() - w.at); } else w.at = 0;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
   while (presses++ < 1400) {
+    /* a beat held for its room is not a press: wait for the room */
+    if (await page.evaluate(() => !!document.querySelector('#scov.sc-hold:not([hidden])'))) { presses--; await page.waitForTimeout(40); continue; }
     const st = await page.evaluate(() => {
       const s = RTF_CAREER_UI.state();
       const ov = document.querySelector('#scov');
@@ -5502,6 +5589,8 @@ async function scenesWalk(b, serve) {
         if (!skipHeld) {
           const shown = await page.evaluate(() => !document.querySelector('#scov .sc-skip').hidden);
           await page.keyboard.press('Escape');
+          /* a beat waiting for its room shows its buttons once the room is drawn */
+          await page.waitForFunction(() => !document.querySelector('#scov.sc-hold'), null, { timeout: 4000 }).catch(() => {});
           const still = await page.evaluate(() => !!document.querySelector('#scov .sc-ch button') && !document.querySelector('#scov').hidden);
           ok(!shown && still, 'a decision in a scene cannot be skipped past');
           /* And the same card is on the plain screen underneath. */
@@ -5538,6 +5627,11 @@ async function scenesWalk(b, serve) {
   ok(jobs.length === 0, `no plate names a person by job alone (${jobs.slice(0, 2).join(', ') || 'none'})`);
   ok(rooms['rm-draft'] && rooms['rm-press'] && rooms['rm-arena'], `the draft stage, the press room and the arena all appear (${Object.keys(rooms).join(', ')})`);
   ok(choseInScene >= 1, `decisions are answered inside scenes (${choseInScene})`);
+  {
+    const h = await page.evaluate(() => window.__hold);
+    ok(h.frames > 100 && h.bare === 0, `no scene shows its cast or its words in a room not yet drawn: the beat waits for the room (${h.bare} bare frames of ${h.frames}${h.seen.length ? ', in ' + h.seen.join(', ') : ''})`);
+    ok(h.longest <= 1700, `and a beat never waits longer than the cap (longest ${Math.round(h.longest)}ms over ${h.holds} holds)`);
+  }
   {
     /* THE PLAYOFFS PLAY ON THE LIVE TICKER: your games and the rest of the
        bracket (the owner's call, 2026-11-25). Every board the walk met is
@@ -5577,8 +5671,11 @@ async function scenesWalk(b, serve) {
         if (!pick) continue;
         const beats = S.build(L2, pick, null).beats, ctx = S.build(L2, null, null).ctx;
         S.play(beats, ctx, {});
+        /* a beat held for its room takes no tap until the room is drawn */
+        const unheld = async () => { for (let t = 0; t < 100 && document.querySelector('#scov.sc-hold'); t++) await new Promise((d) => setTimeout(d, 30)); };
         for (let i = 0; i < beats.length; i++) {
           await new Promise((d) => setTimeout(d, 60));
+          await unheld();
           const who = document.querySelector('#scov .sc-who');
           if (who && /gm$/.test(beats[i].who || '')) out.push(who.innerText.replace(/\s+/g, ' '));
           const st = document.querySelector('#scov .sc-stage'); if (st) st.click();
@@ -5625,9 +5722,12 @@ async function scenesWalk(b, serve) {
       /* the walk itself, played the way the page plays draft night */
       const SC = window.RTF_SCENES, L = window.__liveL, bb = SC.build(L, { id: 'draft', x: { pick: (L.draft && L.draft.pick) || 7 } }, null);
       SC.play(bb.beats, bb.ctx, {});
+      const unheld = async () => { for (let t = 0; t < 100 && document.querySelector('#scov.sc-hold'); t++) await new Promise((d) => setTimeout(d, 30)); };
       await new Promise((d) => setTimeout(d, 400));
+      await unheld();
       document.querySelector('#scov .sc-stage').click();
       await new Promise((d) => setTimeout(d, 600));
+      await unheld();
       const ov = document.querySelector('#scov'), cs = ov._shotStage, rm = ov.querySelector('.sc-3d.rm-draft');
       const stg = ov.querySelector('.sc-stage').getBoundingClientRect(), cv = ov.querySelector('.sc-shot canvas');
       const w = { shot: !!cv, stage3d: !!(rm && rm.offsetParent), bare: !!ov.querySelector('.sc-shot .ct-bare'), cs: !!cs };
