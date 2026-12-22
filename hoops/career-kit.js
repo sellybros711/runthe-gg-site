@@ -1364,7 +1364,7 @@ function laneFoot(){
    own timer still gets its turn, for LANE_HOLD. Removed from the page, a pop
    leaves the line at once (a tap on it, a sheet that puts it away). */
 var LANE_MIN = 1500, LANE_HOLD = 2400, LANE_GAP = 220, LANE_MAX = 6000;
-var laneQ = [], laneUp = null, laneT = null, laneT0 = 0, laneGap = false, laneMo = null;
+var laneQ = [], laneUp = null, laneT = null, laneT0 = 0, laneGap = false, laneMo = null, laneHeld = false, laneHeldT = null;
 function laneNow(){ return Date.now(); }
 function laneWatch(box){
   if (typeof MutationObserver === 'undefined') return;
@@ -1394,7 +1394,7 @@ function laneSeen(box, recs){
 function laneAsk(el){
   if (el === laneUp){ laneTime(el); return; }
   if (laneQ.indexOf(el) < 0) laneQ.push(el);
-  if (!laneUp && !laneGap) laneNext();
+  if (!laneUp && !laneGap && !laneHeld) laneNext();
   else if (laneUp) laneTime(laneUp);
 }
 function laneNext(){
@@ -1431,11 +1431,21 @@ function laneEnd(el, atLeast){
   var p = el._kPost;
   if (p){ el._kPost = null; el.classList.remove('on'); if (p.done) setTimeout(function(){ p.done(el); }, LANE_GAP); }
   laneGap = true;
-  setTimeout(function(){ laneGap = false; if (!laneUp) laneNext(); }, LANE_GAP);
+  setTimeout(function(){ laneGap = false; if (!laneUp && !laneHeld) laneNext(); }, LANE_GAP);
 }
 function laneDrop(n){
   var i = laneQ.indexOf(n); if (i >= 0) laneQ.splice(i, 1);
-  if (n === laneUp){ clearTimeout(laneT); laneUp = null; n.classList.remove('k-up'); n._kOn = false; laneGap = true; setTimeout(function(){ laneGap = false; if (!laneUp) laneNext(); }, LANE_GAP); }
+  if (n === laneUp){ clearTimeout(laneT); laneUp = null; n.classList.remove('k-up'); n._kOn = false; laneGap = true; setTimeout(function(){ laneGap = false; if (!laneUp && !laneHeld) laneNext(); }, LANE_GAP); }
+}
+/* The lane waits ms before its next turn (a dip between seasons plays
+   first). The pop that is up steps back to the head of the line and comes
+   up again after, so nothing is lost under the dip. */
+function laneHold(ms){
+  if (typeof document === 'undefined') return;
+  if (laneUp){ var el = laneUp; clearTimeout(laneT); laneUp = null; el.classList.remove('k-up'); if (el._kOn){ el._kOn = false; el.classList.remove('on'); } laneQ.unshift(el); }
+  laneHeld = true;
+  clearTimeout(laneHeldT);
+  laneHeldT = setTimeout(function(){ laneHeld = false; if (!laneUp && !laneGap) laneNext(); }, ms);
 }
 /* Hand a pop to the lane: it is shown at its turn for ms, and done(el) is
    called once it has been put away (the caller removes it, or keeps it). */
@@ -1564,7 +1574,7 @@ var API = {
   API_VERSION: API_VERSION, T: T, CSS: CSS,
   mix: mix, contrast: contrast, ramp: ramp, teamVars: teamVars, theme: theme,
   crowd: crowd, wood: wood, brick: brick, room: room, icon: icon, img: img, iconHtml: iconHtml, badgeHtml: badgeHtml, ICONS_L: Object.keys(ICONS_L), ICONS: Object.keys(ICONS), ICON16: Object.keys(ICON16), icon16: icon16,
-  pips: pips, bar: bar, tickerHtml: tickerHtml, wireTips: wireTips, countUp: countUp, fly: fly, flyStop: flyStop, toast: toast, lane: lane, post: post, laneState: laneState, closeX: closeX, wipe: wipe, dialog: dialog, closeTop: closeTop, reduced: reduced, inject: inject,
+  pips: pips, bar: bar, tickerHtml: tickerHtml, wireTips: wireTips, countUp: countUp, fly: fly, flyStop: flyStop, toast: toast, lane: lane, post: post, laneHold: laneHold, laneState: laneState, closeX: closeX, wipe: wipe, dialog: dialog, closeTop: closeTop, reduced: reduced, inject: inject,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 if (typeof window !== 'undefined'){ window.RTF_KIT = API; inject(); }
