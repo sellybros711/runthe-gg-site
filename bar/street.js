@@ -184,7 +184,6 @@ export function buildStreet(map, season, east, weather) {
 
   /* ---- cars, in the bar top's lacquer: a cab at the kerb and two passing ---- */
   const lights = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const carGlass = night({ vertexColors: true }, 30, 'paintwork');
   /* A CAR, with enough in it to be looked at from the street: a body with a bonnet and a boot a step lower than the
      waist, a cabin on pillars with glass all round, round wheels with hubs under arches, bumpers, a grille, door lines,
      mirrors and handles. A cab adds its checker band and roof light. Built around the room's own origin (4, 7), so the
@@ -199,7 +198,7 @@ export function buildStreet(map, season, east, weather) {
   };
   const shadeOf = (c, k) => dim(c, k);
   const car = (color, roofLamp) => {
-    const C = new Batch(), L = new Batch(), G = new Batch(), dark = shadeOf(color, 0.72), GL = 0x1c2a3c;
+    const C = new Batch(), L = new Batch(), G = C, dark = shadeOf(color, 0.72), GL = 0x1c2a3c;   // the glass is in the body's batch: one draw call a car, and one for its lights
     const y0 = 6.18, y1 = 7.82;
     C.box(2.0, 6.0, y0, y1, 0.3, 0.62, dark);                                   // the sill, a shade darker
     C.box(2.0, 6.0, y0, y1, 0.62, 0.9, color);                                  // the waist
@@ -222,7 +221,7 @@ export function buildStreet(map, season, east, weather) {
     if (roofLamp) { for (const dy of [y0 - 0.008, y1 + 0.002]) for (let k = 0; k < 16; k++) C.box(2.1 + k * 0.24, 2.22 + k * 0.24, dy, dy + 0.006, k % 2 ? 0.66 : 0.72, k % 2 ? 0.72 : 0.78, 0x15171c); L.box(3.75, 4.25, 6.88, 7.12, 1.47, 1.6, 0xfff2c0); }
     L.box(6.03, 6.05, y0 + 0.1, y0 + 0.42, 0.56, 0.74, 0xfff2c0); L.box(6.03, 6.05, y1 - 0.42, y1 - 0.1, 0.56, 0.74, 0xfff2c0);
     L.box(1.98, 2.0, y0 + 0.1, y0 + 0.4, 0.58, 0.74, 0xff3a3a); L.box(1.98, 2.0, y1 - 0.4, y1 - 0.1, 0.58, 0.74, 0xff3a3a);
-    const m = C.mesh(paint); m.add(L.mesh(lights)); m.add(G.mesh(carGlass)); group.add(m); return m;
+    const m = C.mesh(paint); m.add(L.mesh(lights)); group.add(m); return m;
   };
   const cab = car(0xe9b520, true); cab.position.set(W(Math.min(door + 3.4, east - 0.4)), 0, Zof(-3.75));
   const span = X1 - X0 + 22;

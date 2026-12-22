@@ -74,6 +74,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForTimeout(700);
   const ext = await page.evaluate(() => ({ ...window.__bar.front(), calls: window.__bar.info().calls }));
   ok(ext.on && ext.dusk > 0.9, name + ': the home does not show the pub from the street (' + JSON.stringify(ext) + ')');
+  /* and a new pub is a dive from the street: nothing upgraded, chapter 1, the dive's own vibe */
+  ok(ext.grade === 0 && ext.door === 1 && ext.lamps === 1 && ext.vibe === 'dive', name + ': a new pub\'s front is not the dive it starts as (' + JSON.stringify(ext) + ')');
   ok(ext.calls > 20 && ext.calls < 150, name + ': the street view takes ' + ext.calls + ' draw calls');
   /* the look panel opens, and its close button shuts it before Play. It goes inside: no front, no golden hour. */
   await page.evaluate(() => document.querySelector('#hTabs [data-ht="you"]').click());
