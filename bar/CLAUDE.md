@@ -60,7 +60,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **The room is painted in big pixels** (the owner, 2026-12-07: "Yes pixel", of the room next to the pixel people). The
   floor, walls and signs are shrunk to big pixels in a short palette with hard edges (`canvasTex` in `room.js`), and
   furniture gets pixel boards painted in the shader (`pixelSurface` in `look.js`). Light, shadow, chrome and glass stay
-  rendered. A new painted surface goes through `canvasTex`; a new piece of furniture uses a `pixelSurface` material.
+  rendered. A new painted surface goes through `canvasTex`; a new piece of furniture is made on the bench (see "How a piece is
+  made") and goes in the room's shared meshes.
 - **What a thing needs is shown and enforced** (the owner, 2026-12-01). An event, big night or hire with
   a requirement lists it as a checklist, and the sim refuses it when one is missed. The bar's design
   (tags on every piece) sets its vibe, and the vibe sets the crowd.
@@ -136,7 +137,7 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   is one screen with no scrolling, in brass on walnut with a green Play (the owner, 2026-12-04: Pint Pop's
   layout, "not how childish it looks", "Green play"). The night and the opening wait under it until Play. `?play` skips it
   for checks. The How to play clips in `bar/howto/` are recorded from real play: no hands, no mock-ups. They
-  play only while on screen, and nothing on the home opens a guide.
+  play only while on screen, and nothing on the home opens a guide. `node bar/howto/record.mjs` records them again.
 - **Three pubs an account** (the owner, 2026-12-03: "give each signed in user 3 save spaces"). `config.js`
   `saves.slots`. Slot 1 keeps the old keys and 193's functions, so an older page still works; slots 2 and 3
   use 194's `bar_slot_*` functions and `.s2`/`.s3` keys. A guest has one pub. Deleting a pub asks first.
@@ -181,9 +182,9 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   of clean glass (`glassArt` in `icons.js`) and the empties in hand. A new HUD piece is a thing from a pub, never a blurred pill.
 - **Everything in the room is one scale, and it is small** (the owner, 2026-12-08: "make the scale of everything smaller so we
   can fit more into the scene and also space it out more so it doesn't feel overwhelming", then "make people smaller and make
-  sure everything is scaled properly"). `K` in `room.js` is the size of everything standing in the room. The floor plan is the
+  sure everything is scaled properly"). `K` in `props.js` is the size of everything standing in the room. The floor plan is the
   sim's and does not change. The renderer draws the world in one group scaled by `K`. A new piece that stands on its own is
-  drawn around a pivot (`Batch.at`), and a guest sits where the shrunken chair is (`seat.mid`). Never size one thing by hand.
+  drawn around a pivot (`Prop.go`), and a guest sits where the shrunken chair is (`seat.mid`). Never size one thing by hand.
   On screen, a bubble is a 34 px chip inside its 44 px tap.
 - **The page stays put, and a chip stays where it is placed** (the owner, 2026-12-08: "Clear still flies around the screen",
   and "I double tapped a few times and the game scrolled out of screen and I can't get it back"). The body is fixed. The
@@ -200,6 +201,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   - A level bought hides its card for a moment so the upgrade is seen, then the card is back for the next level.
   - The next step line is a button after hours. It opens the shop where that step is bought.
   - The camera steps round only on the Furnish pages (`deco.front`).
+  - Every row has a picture of the thing itself, made by `snap.js` from the room's own code: pieces for the floor and the
+    walls, upgrades, levels, styles, your clothes. A drink shows its own art. Only a skin, hair or eye colour is a plain chip.
 - **A night in progress is kept** (the owner, 2026-12-08: "if you refresh mid day I don't want it to restart you"). The page
   keeps the night's command log and tick on the device every few seconds and when it is hidden (`store.keepMid`). On load,
   `resume` in `sim.js` plays the same night to that tick, every tick, and the page takes what it gets. The home says
@@ -418,28 +421,58 @@ fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, s
   level hangs the lights. The vibe picks the paint (`PAINTS`) and the neon in the window (`paintNeon`). A new thing on
   the front gets a step. Never show a smart front on a pub that has not earned it.
 - The front costs about 14 draw calls (stone, iron and leaves share a batch, upstairs windows are one sheet, glows are
-  one set of points), and the sky one. Measured on a wide screen: 84 for a new pub, 96 mid, 108 for the widest at
-  level 10 and 117 with that one furnished and staffed.
+  one set of points), and the sky one. Measured on a wide screen: 84 for a new pub, 94 mid, 106 for the widest at
+  level 10 and 115 with that one furnished and staffed.
 - The Look panel goes inside, because you pick clothes by looking at yourself.
 
 ## Under 150 draw calls, whatever the pub
 
-The widest pub at level 10 had crept to 173 in play and 201 on a full night. Measured now at 1440x900: 69 for a new pub, 82
-mid, 97 for the widest at level 10, 111 at most over a whole night with it furnished, staffed and 49 guests in, and 132 at
+The widest pub at level 10 had crept to 173 in play and 201 on a full night. Measured now at 1440x900: 72 for a new pub, 75
+mid, 95 for the widest at level 10, 104 at most over a whole night with it furnished and staffed, and 132 at
 the height of an upgrade moment. Phones are lower. The browser check loads a late pub, busy and on the home, and fails past
 130. Keep true:
 
 - One material, one mesh. Shapes that stay put and share a material go through `fuse` in `room.js` (taps, lamps, stools,
   signs, walls), not a mesh each. A box with a painted face is a `boardGeometry`: a plain box with six materials is six calls.
 - An upgrade is drawn alone only while it rises. Then its two batches join everyone else's (`settleUpgrades`), so its boxes
-  go in `b` and `m` in `placeUpgrades`. Anything put straight in `g` costs a call for good.
+  go in `b` and `m` in `drawUpgrade`. Anything put straight in `g` costs a call for good.
 - People's parts that share a shape share a sheet (`SHEETS` in `people.js`): all the torsos, all the layers of a face, all
   the shoes. A new outfit, eye or shoe goes on its sheet and costs nothing. A new shape is a call.
 - Light that adds nothing (`opacity` 0) is hidden, not drawn. Hide the glow, never the lamp: a light that goes off builds
   the shaders again.
 - The page is weighed in the same check: every file of ours asked for until the home is ready, gzipped as it is sent, under
-  640 KB (`START_KB`). It is 535 now, 1774 unpacked. Before 2026-12-22 that line lost most of what it counted.
+  640 KB (`START_KB`). It is 591 now, 1935 unpacked. Before 2026-12-22 that line lost most of what it counted.
 - `window.__bar.info().calls` is what counts. `census()` says which part of the scene to look in.
+
+## How a piece is made
+
+The owner, 2026-12-22: "We need alot more detail and refined furniture and decorations". Every piece, fitting and bought
+upgrade was a few plain boxes. Now each is built from the parts a real one has. The next piece must match. Keep true:
+
+- Three files. `props.js` is the bench: a batch (`Prop`) that makes boxes with eased edges (`bx`), turned shapes (`lathe`),
+  bent bars (`tube`, `rod`, `hoop`), sawn shapes (`sawn`), frames (`mould`) and leaves. `art.js` is one sheet of pixel art with
+  every small picture on it. `pieces.js` is the furniture and the wall pieces. The building's own fittings stay in `room.js`
+  and the bought upgrades in `drawUpgrade` (`render.js`).
+- DETAIL COSTS NO DRAW CALL. Everything goes in the three batches a room has already: `B` painted, `M` metal, `G` glowing. A
+  painted face points at its own corner of the sheet (`t: { front: 'dart' }`, `pic`, `mat`). Never give a piece its own
+  material, texture or mesh.
+- Shape for the outline, paint for the surface. Anything that shows against the floor at phone size is shape: a chair's
+  back, a foot ring, a pocket. Stitching, joints, wear, labels and lettering are painted. A phone shows about 40 dots a metre,
+  so a part thinner than 2 cm is only for the close look. Give it a strong colour or leave it out.
+- Say what a thing is made of (`as(WOOD)`, `CROSS` for wood standing up, `PLAIN`, `CLOTH`, `STONE`). That picks its grain.
+- Stand it at its middle with `go(x, y, turn)` and build it facing south. Inside, x is right, y is up, z comes out of the front.
+  Seats stay at 0.5, tables at 0.8, a high top and the bar at 1.1: a guest and a glass stand there.
+- Humble first. A level 1 piece is worn, patched and wooden, and each level still adds its one thing (`lvOf`). Never put a
+  higher level's part (brass, a cast foot, panels) on a lower one.
+- Nothing painted says a price, a score or a stock. A bottle is drawn only by `bottles.js`, so it is always one you have. The
+  wine fridge is hollow for that reason.
+- The wall on the east is cut away while you play. What hangs there keeps only the faces
+  that look into the room (`facing`), and its lit parts. Over a window it hangs off the frame.
+- Pieces used more than once are made once: `stamp` for a chair or a stool, and `drawPiece` keeps every finished piece.
+- The shop takes its pictures from the same models, framed to fit. A long flex or a tall rod makes the whole picture small.
+- A piece is a few hundred to 1500 triangles (the pool table is 2300). They are drawn twice, once for the shadow. The late
+  pub, furnished and staffed, draws 176,000 with six guests in and 400,000 with fifty: people are most of it. Setting out the
+  biggest room takes about 30 ms on the check's machine.
 
 ## A night opens at golden hour and fades with the clock
 

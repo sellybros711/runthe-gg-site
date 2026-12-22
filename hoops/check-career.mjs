@@ -2863,6 +2863,11 @@ async function browser() {
     /* The reload arm above dropped the stood-in Pro. */
     await page.evaluate(() => { window.RTF_MODES_UI.proOpen = () => true; });
     const card = await page.evaluate(() => { const c = RTF_CAREER_UI.state().hof[0]; return { story: c.story, id: c.id, ids: c.ids, found: c.found }; });
+    /* THE RIVAL IN WORDS (2026-12-21): "0x All-Star, 0 rings." was the line. */
+    const riv = await page.evaluate(() => { const U = RTF_CAREER_UI, p = [...document.querySelectorAll('#s-car p')].find((x) => { const k = x.querySelector('.k'); return k && k.textContent === 'Your rival'; });
+      return { shown: p ? p.textContent : null, has: !!RTF_CAREER_UI.state().hof[0].rival, zero: U.rivalLine({ name: 'Dre Calloway', pts: 2116, star: 0, rings: 0 }), one: U.rivalLine({ name: 'Dre Calloway', pts: 9000, star: 3, rings: 1 }) }; });
+    ok(riv.zero === 'Dre Calloway: 2,116 points. Never an All-Star. No rings.' && riv.one === 'Dre Calloway: 9,000 points. 3x All-Star. 1 ring.', `the rival line says a zero in words, in short sentences (${riv.zero} | ${riv.one})`);
+    ok(!riv.has || (riv.shown && !/\b0x\b|\b0 rings?\b|, \d+x/.test(riv.shown)), `and the Hall card's own rival line reads that way (${riv.shown || 'no rival this career'})`);
     ok(Array.isArray(card.story) && card.story.length >= 3 && !card.story.some((x) => /undefined|NaN/.test(x.p) || DASH.test(x.p)), `the Hall card keeps a written story (${card.story && card.story.map((x) => x.h).join(', ')})`);
     ok(card.found && card.found.length > 0, `a first career puts its ending and its road in the Vault (${(card.found || []).length})`);
     await page.evaluate(() => RTF_CAREER_UI.open());
@@ -3161,6 +3166,17 @@ async function browser() {
       });
       const floor = [];
       for (const stp of ['player', 'look', 'story', 'start']) { await page.click(`[data-bstep="${stp}"]`); await page.waitForTimeout(120); floor.push(...(await tiny()).map((x) => 'builder ' + x)); }
+      /* THE BUILDER'S FIRST STEP FITS (2026-12-21). On a phone the name was 122px
+         beside the number and New and a generated name did not fit in it, the two
+         size sliders were 30 to 45px of track, and the start button took two lines
+         beside the next step. */
+      await page.click('[data-bstep="player"]'); await page.waitForTimeout(150);
+      const fit = await page.evaluate(() => { const nm = document.querySelector('#cr-name'), go = document.querySelector('#cr-go'), rg = document.createRange(); rg.selectNodeContents(go);
+        return { nameW: Math.round(nm.getBoundingClientRect().width), nameH: Math.round(nm.getBoundingClientRect().height), nameFits: nm.scrollWidth <= nm.clientWidth + 1, name: nm.value,
+          ranges: [...document.querySelectorAll('.cr-range')].map((e) => Math.round(e.getBoundingClientRect().width)), goLines: rg.getClientRects().length, goCut: go.scrollWidth > go.clientWidth + 1, go: go.textContent }; });
+      ok(fit.nameFits && fit.nameH >= 44, `${w}x${h}: the builder's name field shows the whole name and is a 44px target ("${fit.name}" in ${fit.nameW}px, ${fit.nameH}px tall)`);
+      ok(fit.ranges.length === 2 && fit.ranges.every((x) => x >= 120), `${w}x${h}: the height and weight sliders each have at least 120px of track (${fit.ranges.join(', ')})`);
+      ok(fit.goLines === 1 && !fit.goCut, `${w}x${h}: "${fit.go}" is one line, none of it cut (${fit.goLines} lines)`);
       await page.click('#cr-go');
       const press = (sel) => touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 });
       const tryPress = async (sel) => { try { await press(sel); return true; } catch (e) { return false; } };

@@ -2226,6 +2226,14 @@
      own colour is its edge while the puzzle is open; done, it goes quiet and
      the chip turns green, the same rule as the daily card. */
   .hp-puzzles{margin:4px 0 12px;}
+  /* the puzzle strip keeps its place while modes-ui draws it, so Classic and
+     the rest do not slide down a beat after the page is up */
+  .hp-puzzles[hidden]{display:block;visibility:hidden;}
+  .hp-puzzles[hidden] .pz-slot{min-height:var(--pz-h,108px);}
+  /* and the streak strip and the Floor Pass banner, drawn once the wallet
+     answers, keep a guest's height: both always draw, signed in or not */
+  #hp-daily[hidden]{display:block;visibility:hidden;min-height:55px;margin:0 0 12px;}
+  #hp-pass[hidden]{display:block;visibility:hidden;min-height:82px;margin:0 0 12px;}
   .hp-puzzles[hidden]{display:none;}
   .pz-head{display:flex;align-items:baseline;gap:10px;margin:0 2px 7px;}
   .pz-head h2{margin:0;font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.03em;
@@ -2421,7 +2429,13 @@
   .lgstrip{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin:-4px 0 14px;
     font-size:12px;color:var(--dim);font-weight:700;text-align:center;}
   .lgstrip b{color:var(--mut);font-family:var(--num);font-variant-numeric:tabular-nums;}
-  .lgstrip .boot{flex:1 0 100%;margin:6px 0 0;}
+  /* THE BAR FLOATS OVER THE TOP OF THE CAREER CARD (2026-12-21). It used to
+     take its own 35px above the card and give it back when the league was in,
+     so the card, and everything under it, jumped up as the page became ready.
+     It takes no room now: the strip is a zero height line, and the bar and its
+     words sit over the card's dark stage while it loads. */
+  .lgstrip{position:relative;z-index:3;}
+  .lgstrip .boot{position:absolute;left:12px;right:12px;top:14px;margin:0;text-shadow:0 1px 2px #000;}
   .lgstrip .boot.done{display:none;}
   .lgstrip #loadmsg{font-size:12px;margin:6px 0 0;}
   .boot{margin:12px 0 0;}
@@ -3611,9 +3625,9 @@
      above publishes. -->
 <script src="modes-ui.js?v=35"></script>
 <script src="career-kit.js?v=23"></script>
-<script type="text/plain" data-later src="sound.js?v=3"></script>
+<script type="text/plain" data-later src="sound.js?v=4"></script>
 <script type="text/plain" data-later src="court.js?v=26"></script>
-<script type="text/plain" data-later src="possession-ui.js?v=12"></script>
+<script type="text/plain" data-later src="possession-ui.js?v=14"></script>
 <script type="text/plain" data-later src="ticker.js?v=4"></script>
 <script type="text/plain" data-later src="stage3d.js?v=7"></script>
 <script type="text/plain" data-later src="scenes.js?v=39"></script>
@@ -3623,6 +3637,6 @@
 <script src="daily-ui.js?v=6"></script>
 <script src="pass-ui.js?v=5"></script>
 <script type="text/plain" data-later src="card-ui.js?v=2"></script>
-<script type="text/plain" data-later src="career-ui.js?v=88"></script>
+<script type="text/plain" data-later src="career-ui.js?v=91"></script>
 </body>
 </html>

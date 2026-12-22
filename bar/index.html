@@ -414,7 +414,10 @@ body.carded #goal{display:none}
 .item.locked:not(.done) b,.item.locked:not(.done) small,.item.locked:not(.done) .ic,.item.locked:not(.done) .sw,.item.locked:not(.done) .pic{opacity:.5}
 .item .sw{width:44px;height:44px;border-radius:12px}
 .item .ic{width:44px;height:44px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(255,220,170,.2),rgba(0,0,0,.25));box-shadow:inset 0 0 0 1px rgba(255,220,170,.12)}
-.item .ic svg{width:28px;height:28px}
+.item .ic svg{width:32px;height:32px}
+.item.locked:not(.done) .pc,.item.locked:not(.done) .pic{opacity:.8}
+.item .ic.pc{width:56px;height:56px;overflow:hidden;background:radial-gradient(circle at 50% 38%,rgba(255,214,160,.46),rgba(0,0,0,.22) 78%)}
+.item .ic.pc img{width:100%;height:100%;object-fit:contain}
 .item em.price,#padPrice{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:34px;padding:0 13px;border-radius:999px;font:900 13.5px system-ui,sans-serif;white-space:nowrap}
 .item em.price svg,#padPrice svg{width:15px;height:15px}
 #padPrice{font-style:normal}
@@ -426,7 +429,7 @@ body.carded #goal{display:none}
 .item.card2 .pic{flex:none;display:flex;align-items:center;justify-content:center;height:96px;border-radius:14px;background:radial-gradient(ellipse at 50% 40%,rgba(255,200,140,.22),rgba(0,0,0,.35) 75%);overflow:hidden}
 .item.card2 .pic img{width:100%;height:100%;object-fit:contain}
 .item.card2 .pic svg{width:44px;height:44px}
-.item.card2 .pic .sw{width:100%;height:100%;border-radius:0}
+.item.card2 .pic img.cover{object-fit:cover}
 .item.card2 .emo{font-size:40px;line-height:1}
 .item.card2 em.price{align-self:flex-start}
 .item.card2 small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -737,8 +740,8 @@ body.home #chapCard{z-index:15}
 .padTop{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .padTop > span{flex:1;min-width:0}
 .padTop h2{margin:0}
-.padIc{flex:none;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;box-shadow:0 4px 12px rgba(255,160,60,.3),inset 0 1px 0 rgba(255,255,255,.45)}
-.padIc svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.padIc{flex:none;width:64px;height:64px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 38%,rgba(255,214,160,.4),rgba(0,0,0,.25) 78%);box-shadow:inset 0 0 0 1px rgba(255,220,170,.18)}
+.padIc img{display:block;width:100%;height:100%;object-fit:contain}
 #padPrice{flex:none}
 #padMore{margin:-4px 0 12px;display:flex;flex-direction:column;gap:6px}
 #padMore .tags{display:flex;flex-wrap:wrap;gap:6px}
@@ -1455,6 +1458,6 @@ body.home #won{visibility:hidden}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=122"></script>
+<script type="module" src="main.js?v=126"></script>
 </body>
 </html>

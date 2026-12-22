@@ -524,12 +524,27 @@ section('5. a failed load: a sentence a player reads, and a Retry that works');
     });
     return { page, ctx, boom, gate };
   }
+  /* A RETRY IS MEASURED ONCE IT HAS ARRIVED. The failure can land inside the
+     screen's own entrance (screenin, .28s of translateY), and a box read
+     through a fractional translate comes back 43.99998px for a 44px button.
+     A player presses what has stopped moving, so this waits for every finite
+     animation on the button or a parent of it to end. The infinite ones
+     elsewhere on the page (the shine, the bob) are not the button's. */
+  const settle = (page, sel) => page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    return Promise.allSettled(document.getAnimations().filter((a) => {
+      const t = a.effect && a.effect.target;
+      return t && t.contains(el) && a.effect.getComputedTiming().endTime !== Infinity;
+    }).map((a) => a.finished));
+  }, sel);
 
   /* 5a. THE LEAGUE: data/players.json. */
   {
     const { page, ctx, boom, gate } = await failingPage((u) => u.hostname === 'local.test' && /\/data\/players\.json$/.test(u.pathname));
     await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#boot.failed', { timeout: 30000 }).catch(() => {});
+    await settle(page, '#b-boot-retry');
     const down = await page.evaluate(() => {
       const r = document.querySelector('#b-boot-retry');
       return { failed: document.querySelector('#boot').classList.contains('failed'),
@@ -595,6 +610,7 @@ section('5. a failed load: a sentence a player reads, and a Retry that works');
     await page.waitForSelector('#b-start:not([disabled])', { state: 'attached', timeout: 30000 });
     await page.evaluate(() => document.querySelector('#b-home-board').click());
     await page.waitForSelector('#bd-list .bd-empty.bad', { timeout: 15000 }).catch(() => {});
+    await settle(page, '#bd-retry');
     const down = await page.evaluate(() => {
       const r = document.querySelector('#bd-retry');
       return { note: (document.querySelector('#bd-list .bd-empty') || { textContent: '' }).textContent.trim(),
@@ -750,6 +766,36 @@ section('7. what blocks the front page: counted, weighed, and career after Start
   await page.evaluate(() => document.querySelector('#b-career').click());
   await page.waitForSelector('#s-car.active', { timeout: 10000 }).then(() => true, () => false).then((on) => ok(on, 'and the Career button opens Career'));
   ok(boom.length === 0, `no page errors (${boom.join(' | ') || 'none'})`);
+}
+
+// ── 8. the page does not jump as it becomes ready ──────────────────────────
+/* NOTHING SLIDES WHEN THE LEAGUE COMES IN (the art audit, 2026-12-21). The
+   loading bar took 35px above the Career card and gave it back when the league
+   was in, and the puzzle strip, the streak strip and the Floor Pass banner were
+   inserted a beat later, so the card and everything under it jumped as the page
+   became ready. The scripts that draw the late parts are held back here on
+   purpose (modes-ui, daily-ui, pass-ui and the league's players), the way a slow
+   phone gets them, and the page's own layout shift is read, with where the
+   card is laid out (offsetTop, so its own entrance rise is not a move). */
+section('8. the front page does not jump as it becomes ready');
+for (const [w, h] of [[390, 844], [360, 640], [1440, 900]]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const boom = [];
+  page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+  await page.addInitScript(() => { window.__ls = []; window.__top = [];
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__ls.push({ v: e.value, src: (e.sources || []).map((x) => x.node ? (x.node.id || String(x.node.className).split(' ')[0] || x.node.nodeName) : '?').slice(0, 3).join(',') }); }).observe({ type: 'layout-shift', buffered: true });
+    const tick = () => { const c = document.querySelector('#career'); if (c) { let y = 0; for (let e = c; e; e = e.offsetParent) y += e.offsetTop; window.__top.push(y); } if (window.__top.length < 400) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick); });
+  await page.route('**/*', async (route) => { if (/(modes-ui|daily-ui|pass-ui)\.js|players\.json/.test(route.request().url())) await new Promise((d) => setTimeout(d, 900)); return serve(route); });
+  await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+  await page.waitForSelector('#hp-puzzles:not([hidden])', { state: 'attached', timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(1200);
+  const r = await page.evaluate(() => ({ cls: window.__ls.reduce((a, e) => a + e.v, 0), big: window.__ls.filter((e) => e.v > 0.002).map((e) => e.v.toFixed(3) + ' ' + e.src), tops: [...new Set(window.__top)] }));
+  ok(r.cls < 0.02, `${w}: the page's layout shift while it loads is under 0.02 (${r.cls.toFixed(3)}${r.big.length ? ': ' + r.big.slice(0, 3).join('; ') : ''})`);
+  ok(r.tops.length === 1, `${w}: the Career card is laid out where it first drew, and stays there (its entrance rise aside) (${r.tops.join(' to ')})`);
+  ok(boom.length === 0, `${w}: no page errors (${boom.join(' | ') || 'none'})`);
   await ctx.close();
 }
 

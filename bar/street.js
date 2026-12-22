@@ -14,8 +14,8 @@
  * sim reads. The season follows the night number and only changes how it is dressed.
  */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, Batch, canvasTex, glowTex, paintWall } from './room.js?v=41';
-import { pixelSurface } from './look.js?v=4';
+import { W, Zof, K, Batch, canvasTex, glowTex, paintWall, glowing } from './room.js?v=45';
+import { pixelSurface } from './look.js?v=6';
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 /* a season lasts as long as one of the game's own seasons (`config.js` `season.nights`); a new pub opens in spring */
@@ -226,7 +226,7 @@ export function buildStreet(map, season, east, weather) {
   for (const [bt, kind, size] of [[B, null, 14], [Rd, 'asphalt', 10], [Wk, 'paving', 10], [Gr, 'grass', 10], [Rf, 'roof', 8], [Sn, 'snow', 10], [Pl, 'plain', 14]]) if (bt.p.length) group.add(bt.mesh(night({ vertexColors: true }, size, kind)));
 
   /* ---- cars, in the bar top's lacquer: a cab at the kerb and two passing ---- */
-  const lights = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const lights = glowing();   // the room's own lit surface, so the two share one shader (a car has no place on the sheet, and no place is its white edge)
   /* A CAR, with enough in it to be looked at from the street: a body with a bonnet and a boot a step lower than the
      waist, a cabin on pillars with glass all round, round wheels with hubs under arches, bumpers, a grille, door lines,
      mirrors and handles. A cab adds its checker band and roof light. Built around the room's own origin (4, 7), so the
@@ -332,7 +332,7 @@ export function buildStreet(map, season, east, weather) {
   }
   update(0);
   /* a new season or a bigger pub builds the street again: what this one made is let go */
-  const dispose = () => group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const k of ['map', 'emissiveMap']) if (o.material[k] && o.material[k] !== glowTex) o.material[k].dispose(); o.material.dispose(); } });
+  const dispose = () => group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const k of ['map', 'emissiveMap']) if (o.material[k] && o.material[k] !== glowTex && !o.material[k].userData.sheet) o.material[k].dispose(); o.material.dispose(); } });
   /* the street lamps come up as it gets dark: 1 is full on */
   const lampsAt = (k) => { heads.material.opacity = 0.8 * k; for (const L of real) L.intensity = 60 * k; };
   /* what stands out here and would throw a shadow, for `sunlight.js`: the trees, and the cars where they are now */
