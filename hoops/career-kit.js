@@ -1006,6 +1006,20 @@ var CSS = [
 '.k-wipe.is-on{animation:k-wipe var(--k-m-wipe) var(--k-e-wipe) both;}',
 '@keyframes k-wipe{0%{transform:translateX(-101%);}45%,55%{transform:translateX(0);}100%{transform:translateX(101%);}}',
 
+/* What flies from a receipt to its meter (fly(), below): pips in the meter's
+   colour, a bill for money, square and hard edged like every kit piece. */
+'.k-flies{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden;}',
+'.k-fly{position:absolute;left:0;top:0;display:block;pointer-events:none;translate:-50% -50%;}',
+'.k-fly[hidden]{display:none;}',
+'.k-fly-pip{width:8px;height:8px;background:var(--kf);box-shadow:0 0 0 2px #05070d,0 0 10px 1px var(--kf);}',
+'.k-fly-bill{width:14px;height:8px;background:#3ecf8e;box-shadow:inset 0 0 0 2px #1d5c42,0 0 0 2px #05070d,0 0 10px 1px rgba(62,207,142,.6);}',
+'.k-fly-out.k-fly-pip,.k-fly-out.k-fly-bill{box-shadow:0 0 0 2px #05070d;}',
+'.k-hit{animation:k-hit 300ms var(--k-e-move) both;}',
+'.k-hit-dn{animation:k-hit-dn 300ms ease-out both;}',
+'@keyframes k-hit{0%{scale:1;filter:none;}35%{scale:1.06;filter:brightness(1.6);}100%{scale:1;filter:none;}}',
+'@keyframes k-hit-dn{0%,100%{translate:0 0;filter:none;}25%{translate:-3px 0;filter:brightness(1.3) saturate(.6);}60%{translate:3px 0;}}',
+'@media (prefers-reduced-motion:reduce){.k-flies{display:none;}.k-hit,.k-hit-dn{animation:none;}}',
+
 /* Toasts. */
 '.k-toasts{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;display:grid;gap:8px;width:min(420px,calc(100% - 32px));pointer-events:none;}',
 '.k-toast{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--k-panel-3);color:var(--k-ink);font:700 14px var(--k-f-text);pointer-events:auto;',
@@ -1215,6 +1229,94 @@ function countUp(el, to, opts){
   }
   requestAnimationFrame(f);
 }
+
+/* A DELTA FLIES TO ITS METER (2026-12-22), like coins that
+   hop to the cash pill. fly(from, to, o) sends o.n pieces (pips, or bills for
+   money) from one box to another on an arc, and the target pops as the first
+   one lands (o.land is called then). A loss (o.out) flies out of the target
+   instead: the pieces leave it and fall away. Nothing here holds a number:
+   the meter's own figure, written by the page from the engine, is what is
+   read. The layer takes no tap, the pieces are placed with left and top so
+   the frame owns transform, and both boxes are read every frame, so a scroll
+   is followed and a repaint that drops either end puts the flight away.
+   Reduced motion: nothing flies. A fixed pool, so a busy press makes no
+   garbage. */
+var flyEl = null, flyPool = [], flyRuns = [], flyRaf = 0, FLY_N = 12, FLY_MS = 460, FLY_GAP = 70;
+function flyLayer(){
+  if (!flyEl || !flyEl.isConnected){
+    flyEl = document.createElement('div'); flyEl.className = 'k-flies'; flyEl.setAttribute('aria-hidden', 'true');
+    flyPool = [];
+    for (var i = 0; i < FLY_N; i++){ var e = document.createElement('i'); e.hidden = true; flyEl.appendChild(e); flyPool.push(e); }
+    document.body.appendChild(flyEl);
+  }
+  return flyEl;
+}
+function flyMid(el){ var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }
+function fly(from, to, o){
+  o = o || {};
+  if (typeof document === 'undefined' || reduced() || !to || !to.isConnected || (!o.out && (!from || !from.isConnected))) return false;
+  var t = to.getBoundingClientRect();
+  if (t.bottom < 0 || t.top > window.innerHeight || !t.width) return false;
+  flyLayer();
+  var n = Math.max(1, Math.min(o.n || 3, 5)), t0 = performance.now(), run = { from: from, to: to, o: o, t0: t0, bits: [], landed: false };
+  var a = o.out ? null : flyMid(from);
+  for (var i = 0; i < n; i++){
+    var e = flyPool.filter(function(x){ return x.hidden; })[0];
+    if (!e) break;
+    e.hidden = false;
+    e.className = 'k-fly ' + (o.money ? 'k-fly-bill' : 'k-fly-pip') + (o.out ? ' k-fly-out' : '');
+    e.style.setProperty('--kf', o.color || '#ffd166');
+    e.setAttribute('data-k', o.key || '');
+    /* the pieces leave a little apart, so they read as a handful */
+    run.bits.push({ e: e, at: i * FLY_GAP, dx: a ? (i - (n - 1) / 2) * Math.min(18, a.w / (n + 1)) : (i - (n - 1) / 2) * 10 });
+  }
+  if (!run.bits.length) return false;
+  flyRuns.push(run);
+  if (!flyRaf) flyRaf = requestAnimationFrame(flyFrame);
+  return true;
+}
+function flyHit(run){
+  if (run.landed) return;
+  run.landed = true;
+  var el = run.to;
+  el.classList.remove('k-hit', 'k-hit-dn'); void el.offsetWidth;
+  el.classList.add(run.o.out ? 'k-hit-dn' : 'k-hit');
+  setTimeout(function(){ el.classList.remove('k-hit', 'k-hit-dn'); }, 320);
+  if (run.o.land) { try { run.o.land(el); } catch (e) {} }
+}
+function flyFrame(now){
+  flyRaf = 0;
+  flyRuns = flyRuns.filter(function(run){
+    var gone = !run.to.isConnected || (!run.o.out && !run.from.isConnected);
+    var b = gone ? null : flyMid(run.to), a = gone || run.o.out ? null : flyMid(run.from), live = 0;
+    run.bits.forEach(function(bit){
+      if (bit.e.hidden) return;
+      var k = (now - run.t0 - bit.at) / FLY_MS;
+      if (gone || k >= 1){ bit.e.hidden = true; if (!gone && k >= 1 && !run.o.out) flyHit(run); return; }
+      live++;
+      if (k < 0){ bit.e.style.opacity = '0'; k = 0; } else bit.e.style.opacity = '';
+      var x, y, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      if (run.o.out){
+        /* out of the meter: a hop up, then a fall below it */
+        x = b.x + bit.dx * (1 + k);
+        y = b.y - 14 * Math.sin(Math.PI * Math.min(1, k * 1.6)) + (k > .6 ? (k - .6) * 120 : 0);
+        bit.e.style.opacity = String(Math.max(0, 1 - Math.max(0, k - .5) * 2));
+        if (k > 0 && !run.landed) flyHit(run);
+      } else {
+        var sx = a.x + bit.dx, lift = Math.min(90, 30 + Math.abs(b.y - a.y) * .25);
+        x = sx + (b.x - sx) * e;
+        y = a.y + (b.y - a.y) * e - lift * Math.sin(Math.PI * k);
+      }
+      bit.e.style.left = Math.round(x) + 'px';
+      bit.e.style.top = Math.round(y) + 'px';
+    });
+    if (!live){ run.bits.forEach(function(bit){ bit.e.hidden = true; }); return false; }
+    return true;
+  });
+  if (flyRuns.length) flyRaf = requestAnimationFrame(flyFrame);
+}
+/* every flight up now ends: a tab or a screen change asks for none of them */
+function flyStop(){ flyRuns.forEach(function(run){ run.bits.forEach(function(bit){ bit.e.hidden = true; }); }); flyRuns = []; }
 
 function reduced(){ return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches; }
 
@@ -1462,7 +1564,7 @@ var API = {
   API_VERSION: API_VERSION, T: T, CSS: CSS,
   mix: mix, contrast: contrast, ramp: ramp, teamVars: teamVars, theme: theme,
   crowd: crowd, wood: wood, brick: brick, room: room, icon: icon, img: img, iconHtml: iconHtml, badgeHtml: badgeHtml, ICONS_L: Object.keys(ICONS_L), ICONS: Object.keys(ICONS), ICON16: Object.keys(ICON16), icon16: icon16,
-  pips: pips, bar: bar, tickerHtml: tickerHtml, wireTips: wireTips, countUp: countUp, toast: toast, lane: lane, post: post, laneState: laneState, closeX: closeX, wipe: wipe, dialog: dialog, closeTop: closeTop, reduced: reduced, inject: inject,
+  pips: pips, bar: bar, tickerHtml: tickerHtml, wireTips: wireTips, countUp: countUp, fly: fly, flyStop: flyStop, toast: toast, lane: lane, post: post, laneState: laneState, closeX: closeX, wipe: wipe, dialog: dialog, closeTop: closeTop, reduced: reduced, inject: inject,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 if (typeof window !== 'undefined'){ window.RTF_KIT = API; inject(); }
