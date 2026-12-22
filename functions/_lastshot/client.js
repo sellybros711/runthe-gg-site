@@ -139,11 +139,31 @@ const ui = {
 function defaultHint() {
   if (!board) return '';
   if (!play.steps.length && !board.tool && mode === 'daily') return 'Tap Plays to start from one. Or draw your own.';
-  if (!play.steps.length && !board.tool) return 'Drag players to set the floor. Then pick a tool.';
+  if (!play.steps.length && !board.tool) return 'Pick a tool. Then draw on the court.';
   const why = problems(SCX(), play);
-  if (!why.length) return starterLocked(play) ? OWN_HINT : 'Ready. Run It.';
+  if (!why.length) return starterLocked(play) ? OWN_HINT : (earlyHint() || 'Ready. Run It.');
   /* Run It is off: say why (playbook.js problems, "Pick a shooter.") */
   return play.steps.length ? why[0] : '';
+}
+
+/* TOO EARLY, said before the run (playtest, 2026-12-21: a one tap shot at Go at
+   went up with 5.7 left and lost, and the rule was only told after). Three
+   fixed seeds; if most shots go up with winWindow or more left, say when and
+   what wins. Cached by the play and the situation, so a hint refresh is free. */
+let earlyKey = null, earlyText = '';
+function earlyHint() {
+  const sc = SCX(), key = playKey(play) + '|' + sc.clock + '|' + sc.winWindow + '|' + (play.goAt == null ? '' : play.goAt);
+  if (key === earlyKey) return earlyText;
+  earlyKey = key; earlyText = '';
+  try {
+    const runs = [101, 202, 303].map(seed => simulate(sc, play, seed));
+    const at = runs.filter(r => r.shot && !r.shot.bailout && r.shotAt != null).map(r => r.shotAt).sort((x, y) => x - y);
+    /* and the other side (pass 2, 2026-12-21): held one tap too long, the play never gets its shot off before the bail-out mark */
+    const heaves = runs.filter(r => r.shot && r.shot.bailout).length;
+    if (heaves >= 2) earlyText = 'Too late. It is a heave at ' + sc.bailoutAt.toFixed(1) + '. Go sooner.';
+    else if (at.length >= 2 && at[1] >= sc.winWindow) earlyText = 'Shot at ' + at[1].toFixed(1) + '. Under ' + sc.winWindow.toFixed(1) + ' wins. Hold longer.';
+  } catch (e) { earlyText = ''; }
+  return earlyText;
 }
 
 function savePlay(p) {
@@ -360,7 +380,7 @@ function optsSync(p) {
   if (b.hidden) optsOpen(false);
   if (key === optsKey) return;
   optsKey = key;
-  $('optLine').textContent = o.map(x => x.n + ' ' + x.who).join(' · ');
+  $('optLine').textContent = o.map(x => x.who).join(' › ');   // the order is the arrows: "1 O2" read as 101 on a phone (playtest, 2026-12-21)
   $('optHead').textContent = own ? 'Your reads' : 'Options';
   b.setAttribute('aria-label', (own ? 'Your read order: ' : 'Scoring options: ') + o.map(optionLine).join(', '));
   list.innerHTML = '';
@@ -868,9 +888,11 @@ function showLevelResult(res) {
   if (canNext && n >= 1) goNext();
   btn('Run it again', canNext && n >= 1 ? 'alt' : 'go', () => run(freshSeed()), 'bReplay');
   if (canNext && n < 1) goNext();
+  /* a loss wants the play changed: Edit the play sits next to Run it again (playtest, 2026-12-21) */
+  if (n < 1) btn('Edit the play', 'alt', backToBoard, 'bBack');
   const row2 = add('div', 'row xtra');
   saveButton(row2, runOf(res));
-  btn('Edit the play', 'alt', backToBoard, 'bBack', row2);
+  if (n >= 1) btn('Edit the play', 'alt', backToBoard, 'bBack', row2);
   btn('Back to Ladder', 'alt', openLadder, 'bLadder', row2);
   const ch = beatOf(res);
   if (ch) btn('Beat my play', 'alt', b => shareChallenge(ch, b), 'bBeat', row2);
@@ -883,11 +905,17 @@ function showLevelResult(res) {
 }
 /* Up with the card: the clipboard's controls aside, the last frame behind
    it, the stars landing one at a time, a ding each; three of them is a party. */
+/* A keyboard player gets the card's first button focused (pass 2, 2026-12-21: focus fell to the
+   page, three Tabs from Run it again). A tap or click turns it off, so a phone never gets a ring. */
+let keyed = false;
+document.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') keyed = true; }, true);
+document.addEventListener('pointerdown', () => { keyed = false; }, true);
 function cardUp(res, n) {
   const c = $('card'), reduce = reduced();
   $('vGame').classList.add('lres');
   if (res) court.redraw();   // the last picture of the run, the ball where it came to rest
   $('sheet').classList.add('on');
+  if (keyed) { const b = c.querySelector('.row .btn.go') || c.querySelector('.row .btn'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {} }
   c.scrollTop = 0;
   clearStars();
   for (let i = 0; i < n; i++) starTimers.push(setTimeout(() => { sound.star(i + 1); buzz(12); }, reduce ? 0 : (250 + i * 400 + 200)));
@@ -1344,6 +1372,8 @@ window.__lastShot = { run, get result() { return lastResult; }, get play() { ret
   cardOpen, courtView: () => { const V = court.view(); return V ? { s: V.s, ox: V.ox, oy: V.oy } : null; } };
 $('cut').addEventListener('pointerdown', () => { if (live && live.skip) live.skip(); });
 
+for (const e of document.querySelectorAll('.winw')) e.textContent = SC.winWindow.toFixed(1);
+for (const e of document.querySelectorAll('.bail')) e.textContent = SC.bailoutAt.toFixed(1);   // How it works says the sim's own number
 setScore(SC.us, SC.them, SC.clock);
 homeSync();
 /* the first event of the page load: where it came in, and whether this

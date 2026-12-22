@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How to Play Run The Ropes | Wrestling Career Game</title>
+<!-- Unlisted until launch, like the game itself: wrestling/check-posture.mjs holds this page
+     noindexed with no ad tag. The launch commit gives it a canonical and takes the noindex off. -->
+<meta name="robots" content="noindex, nofollow" />
+<meta name="description" content="How to play Run The Ropes: build a wrestler, run a career from the indies to the main event, call your moves live from the pad, read their offense, and win the belt.">
+<meta name="theme-color" content="#0e0b08">
+<meta property="og:title" content="How to Play Run The Ropes">
+<meta property="og:description" content="Build a wrestler, call the match from the pad, and work your way to the main event.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://runthe.gg/wrestling/og.png?v=1">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  @font-face{font-family:'Jersey 10';src:url(fonts/jersey-10.woff2) format('woff2');font-display:swap}
+  @font-face{font-family:'Barlow Semi Condensed';font-weight:400;src:url(fonts/barlow-sc-400.woff2) format('woff2');font-display:swap}
+  @font-face{font-family:'Barlow Semi Condensed';font-weight:700;src:url(fonts/barlow-sc-700.woff2) format('woff2');font-display:swap}
+  :root{--bg:#0e0b08;--panel:#18151f;--line:#3a3546;--text:#f4ecdf;--dim:#c9bfae;--faint:#9a9080;--red:#ea4a36;--gold:#f2c14e;
+    --display:'Jersey 10',Impact,sans-serif;--body:'Barlow Semi Condensed',system-ui,'Segoe UI',Roboto,sans-serif;}
+  *{box-sizing:border-box}
+  html{background:var(--bg);color:var(--text);font-family:var(--body);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  body{margin:0}
+  .wrap{max-width:680px;margin:0 auto;padding:18px 16px 64px}
+  a{color:var(--gold)}
+  .crumb{font-size:13px;color:var(--faint);margin-bottom:18px}
+  .crumb a{color:var(--dim);text-decoration:none}
+  h1{font-family:var(--display);font-weight:400;font-size:clamp(38px,10vw,58px);line-height:1;letter-spacing:.02em;margin:0 0 8px}
+  h1 b{color:var(--red);font-weight:400}
+  .lede{color:var(--dim);margin:0 0 22px}
+  h2{font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.03em;margin:30px 0 6px;color:var(--gold)}
+  p{margin:0 0 12px}
+  ul{margin:0 0 14px;padding-left:20px} li{margin:4px 0}
+  b{color:var(--text)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+  .keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px}
+  .keys span:nth-child(odd){color:var(--gold);font-weight:700;white-space:nowrap}
+  .play{display:inline-block;margin-top:26px;background:var(--red);color:#0e0b08;font-family:var(--display);font-size:26px;letter-spacing:.06em;
+    text-decoration:none;padding:10px 22px;border-radius:6px;box-shadow:0 4px 0 #8f2416}
+  .play:hover{filter:brightness(1.08)}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="crumb"><a href="https://runthe.gg/">RunThe.GG</a> · <a href="./">Run The Ropes</a> · How to play</div>
+  <h1>How to play <b>Run The Ropes</b></h1>
+  <p class="lede">Build a wrestler and run a whole career. Start on the indies, cut promos, pick feuds, sign with bigger companies and win the belt. The matches are live, and you call your side of them.</p>
+
+  <h2>Start a career</h2>
+  <p><b>Quick setup</b> rolls a wrestler for you and puts you on a show. <b>Design my wrestler</b> lets you pick the name, the look, the style and the stats. Either way you start at the bottom, on the indies.</p>
+  <p>You can change your look any week. Gear is cosmetic. Skills are earned in the ring, never bought.</p>
+
+  <h2>Your week</h2>
+  <p>Each week has a show. Before it you pick one thing to do with your time: hit the gym, study the tape on your opponent, rest, or work the room backstage. Then you head to the ring.</p>
+  <p>On the walk to the ring there's often a backstage scene. What you say there is remembered. People bring it back up, sometimes years later.</p>
+
+  <h2>The match: you call it</h2>
+  <p>On your beat the match waits for you. Four buttons come up under the ring:</p>
+  <ul>
+    <li><b>Strike</b> is the safe call.</li>
+    <li><b>Grapple</b> is steady, and it works the body part you target.</li>
+    <li><b>High risk</b> hits hardest and gets reversed the most.</li>
+    <li><b>Taunt</b> feeds your special meter and gets your breath back.</li>
+  </ul>
+  <p>Each button names the move it throws, from your own move set. The arrows pick a body part to work. Stay on it and it starts to give out.</p>
+  <p>Call the same kind of move again and again and they see it coming. A red SEEN tag shows when they're waiting for it.</p>
+
+  <h2>Read their offense</h2>
+  <p>When they go for a move, a ring closes in on your wrestler. Press as it meets the target to reverse it. You only get a few a match, so pick your spots. Letting one go costs nothing. Going too early costs you the reversal and you eat the move anyway.</p>
+
+  <h2>The meter and the finisher</h2>
+  <p>Moves that land, taunts and reversals fill your special meter. Half full arms your signature. Full arms your finisher.</p>
+  <p>Big moves also cost stamina. It comes back between beats. Run it down and you're gassed: your moves hit softer and they read you more.</p>
+
+  <h2>The comeback</h2>
+  <p>Once a match, when you're hurt and losing the crowd, Taunt becomes <b>Fire up</b>. Mash it to fight back. They can fire up too when you've been beating them up. Read it to cut them off.</p>
+
+  <h2>A good match beats a win</h2>
+  <p>You're graded on how good the match is. Near falls, big spots, a feud the crowd cares about and a hot finish all lift the rating. The crowd lights under the clock show how hot the room is. A great loss can do more for your career than a flat win.</p>
+  <p>After the bell you can share the result as a card.</p>
+
+  <h2>Contracts and the climb</h2>
+  <p>Good matches raise your standing with the office. When you outgrow a company, a bigger one calls. Read the contract before you sign: the weekly guarantee, the signing bonus, and the no-compete, which keeps you away from a rival company for a while after you leave. You don't take a belt with you.</p>
+
+  <h2>Coins, gear and the Ropes Pass</h2>
+  <p>Coins come from matches, the daily goals and the streak. They buy gear and packs in the Merch Stand. It's all cosmetic. Your coins, gear and pass stay with you when you start a new career.</p>
+
+  <h2>Practice and settings</h2>
+  <p>An <b>Exhibition match</b> on the hub lets you play anyone on your roster in any of a handful of match types. It never touches your career.</p>
+  <div class="card keys">
+    <span>Timing off</span><span>Every timed press becomes one choice, with the odds shown.</span>
+    <span>Difficulty</span><span>Easy, Normal or Hard: how wide the reversal window is and how often they read you.</span>
+    <span>Offense: Auto</span><span>Hands your calls back to the game, and you watch.</span>
+    <span>Keyboard</span><span>1 2 3 4 call the move, Space reverses and throws the finisher, Esc pauses.</span>
+    <span>Controller</span><span>A X Y B call the move, RT reverses and throws the finisher, Start pauses, the d-pad works every menu.</span>
+  </div>
+
+  <a class="play" href="./">Play Run The Ropes</a>
+</main>
+</body>
+</html>

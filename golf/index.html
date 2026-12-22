@@ -13158,6 +13158,7 @@ function render(){
   if(keep){ app.querySelectorAll(':scope > [data-ovn]').forEach(n=>n.remove()); card=_scrKeep.card; screen=_scrKeep.screen_el; }
   else {
   app.innerHTML='';
+  try{ document.querySelectorAll('body > .p18sheet').forEach(e=>e.remove()); }catch(e){}
   // opaque status-bar mask (mounted once on <body>, persists across renders) so scrolling content
   // never smears under the translucent iOS status bar.
   if(!document.getElementById('topmask')){ const tm=document.createElement('div'); tm.id='topmask'; tm.className='topmask'; document.body.appendChild(tm); }
@@ -36472,7 +36473,7 @@ function beginDailyAttempt(extra){
   S.dailyCourse=dailyCourseKey(seed); S.dailyCond=dailyConditions(seed,S.dailyCourse); S.dailyPlan='balanced';
   S.dailyClaimed=false;   // an attempt isn't consumed until the FIRST WHEEL SPIN (claimDailyAttempt), not on preview entry
   track('daily_started',{seed,course:S.dailyCourse,attempt:att+1});
-  S.screen=LS.get('bag_daily_howto_seen',false)?'dailyprev':'dailyintro'; render();   // INSTANT, never "does nothing"
+  S.screen='dailyprev'; S.p18Sheet=null; render();   // INSTANT, never "does nothing"
 }
 // An attempt is CLAIMED at the first wheel spin (or when a Legend Token round begins), NOT when the
 // preview opens - so opening the Daily Challenge and backing out costs nothing. Runs once per attempt
@@ -36537,121 +36538,248 @@ async function enforceDailyAttempt(seed){
     }
   }catch(e){ /* fail open, local gate stands until the next check */ }
 }
-function scrDailyIntro(){
-  const c=DAILY_COURSES[S.dailyCourse];
-  add($(`<div class="center"><span class="tag" style="color:var(--gold);border-color:var(--gold)">⛳ Daily Challenge · how to play</span></div>`));
-  add($(`<h1 class="center" style="font-size:30px;margin:10px 0 2px">One round.<br>One championship course.</h1>`));
-  add($(`<p class="lede center" style="margin:2px 0 14px">Today you're playing <b style="color:var(--gold)">${esc(dShort(c.v))}</b>. Post the lowest round and the course record is yours.</p>`));
-  const steps=[
-    // ITEM 10: the layout is a real championship test; the name is ours (see the how-to-play note).
-    ['⛳','A championship layout, every day','It\'s a real championship test: the par, the hole-by-hole yardages and what tour pros average there. The name and setting are ours. A new course drops at midnight ET.'],
-    ['🎯','Build for the course','The preview shows which skills win here, plus today\'s conditions. Then spin a golfer built to attack it.'],
-    ['♟️','Play it your way','Pick a game plan. Then call Attack or Play Safe on the signature holes. Aggressive chases a low number, but it can blow up on you.'],
-    ['🏆','Claim the course record','Your score posts to the course. Beat the record and your name stays on it until somebody takes it.'],
-  ];
-  const list=$(`<div class="perks" style="max-width:560px;margin:0 auto 16px"></div>`);
-  steps.forEach(s=>list.appendChild($(`<div class="perk"><span class="pic">${s[0]}</span><span class="pt"><b>${s[1]}</b><span>${s[2]}</span></span></div>`)));
-  add(list);
-  const chk=$(`<label class="remember" style="display:flex;align-items:center;justify-content:center;gap:9px;max-width:520px;margin:0 auto 14px;cursor:pointer;color:var(--oncard);font-weight:600">
-    <input type="checkbox" id="daily-gotit" ${LS.get('bag_daily_howto_seen',false)?'checked':''} style="width:17px;height:17px;accent-color:var(--gold);flex:0 0 auto">
-    <span>Got it, don't show this again</span></label>`);
-  chk.querySelector('input').onchange=e=>{ LS.set('bag_daily_howto_seen',e.target.checked); };
-  add(chk);
-  const go=$(`<button class="btn goldfill" style="max-width:520px;margin:0 auto">See today's course ▸<span class="sub">Then build your golfer</span></button>`);
-  go.onclick=()=>{ LS.set('bag_daily_howto_seen',chk.querySelector('input').checked); S.screen='dailyprev'; render(); }; add(go);
-  const cr=$(`<button class="btn ghost" style="max-width:520px;margin:10px auto 0">Course Records</button>`);
-  cr.onclick=()=>{ S.overlay='courserecords'; render(); }; add(cr);
+// The how-to screen is gone (the owner, 2026-12-21): Play 18's ? opens how it works. A saved screen of 'dailyintro' lands on Play 18.
+function scrDailyIntro(){ S.screen='dailyprev'; scrDailyPreview(); }
+/* PLAY 18 (the owner, 2026-12-21: "more action than words", "people see how to play without scrolling").
+   One screen: today's course drawn in its own colours, the number to beat and the record, the streak week,
+   the plan, Quick round, and Tee off pinned to the foot so it never scrolls away. Everything else is a tap
+   away: the course's story, what wins here and the signature holes behind the course name (or the
+   Signature chip), how Play 18 works behind the ? (never opened by itself), the records behind the record. */
+const P18I={
+  q:'<circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
+  flag:'<path d="M6 21V4M6 4l11 4-11 4"/>', yds:'<path d="M3 12h18M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+  wind:'<path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/>',
+  safe:'<path d="M12 3l7 3v5c0 5-3.4 8.5-7 10-3.6-1.5-7-5-7-10V6z"/>',
+  bal:'<path d="M12 4v16M7 20h10M5 8h14M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z"/>',
+  atk:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', go:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  cup:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 17h6v4H9z"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  fire:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5"/>', chk:'<path d="M5 12l5 5 9-10"/>',
+  gift:'<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>' };
+function p18I(k,cls){ return `<svg class="p18i${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true">${P18I[k]||''}</svg>`; }
+// today's course, drawn in its own biome: the fairway, green, sand and (where the course has it) water
+function p18Hero(key){
+  const B=hvBiome(key)||{}, th=dailyTheme(key), sh=(c,f)=>{ try{ return hvHexShift(c,0,f,1); }catch(e){ return c; } };
+  const base=B.base||'#2d6b43', fw=B.fw||'#5fbf63', gr=B.green||'#a6ea98', sand=B.sand||'#ead9a2', water=B.water||null, deep=B.deep||'#12381f';
+  const fl=(function(){ try{ return hvFlag(key)||{}; }catch(e){ return {}; } })(), flc=fl.col||fl.c||'#ff5a4e';
+  return `<svg class="p18art" viewBox="0 0 390 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+    <linearGradient id="p18sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2a3e"/><stop offset=".6" stop-color="#2f6a7a"/><stop offset="1" stop-color="${th.accent}"/></linearGradient>
+    <radialGradient id="p18sun" cx=".7" cy=".55" r=".32"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></radialGradient>
+    <linearGradient id="p18h1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sh(base,.9)}"/><stop offset="1" stop-color="${deep}"/></linearGradient>
+    <linearGradient id="p18h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${base}"/><stop offset="1" stop-color="${sh(base,.55)}"/></linearGradient>
+    <linearGradient id="p18fw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sh(fw,1.15)}"/><stop offset="1" stop-color="${sh(fw,.8)}"/></linearGradient></defs>
+    <rect width="390" height="330" fill="url(#p18sky)"/><rect width="390" height="330" fill="url(#p18sun)"/>
+    <path d="M0 160 C70 135 120 150 180 135 S300 113 390 135 V330 H0z" fill="url(#p18h1)"/>
+    <g fill="${deep}" opacity=".95"><circle cx="40" cy="153" r="16"/><circle cx="62" cy="147" r="20"/><circle cx="330" cy="135" r="18"/><circle cx="352" cy="130" r="22"/><circle cx="372" cy="137" r="15"/></g>
+    <path d="M0 200 C90 175 160 190 230 175 S340 163 390 175 V330 H0z" fill="url(#p18h2)"/>
+    ${water?`<path d="M20 330 C40 285 90 262 140 270 C120 292 112 312 118 330z" fill="${water}" opacity=".9"/>`:''}
+    <path d="M150 330 C175 270 205 230 250 205 C275 190 300 188 318 193 C296 208 268 243 250 280 C240 304 234 318 232 330z" fill="url(#p18fw)"/>
+    <ellipse cx="303" cy="197" rx="32" ry="9" fill="${gr}"/><ellipse cx="250" cy="232" rx="20" ry="6" fill="${sand}"/>
+    <path d="M308 196 V160" stroke="#f4f4f4" stroke-width="1.6"/><path d="M308 160 l14 4.5 -14 4.5z" fill="${flc}"/>
+    <path d="M176 330 C196 284 226 248 288 208" stroke="#fff" stroke-width="1.4" stroke-dasharray="1 6" stroke-linecap="round" opacity=".7" fill="none"/></svg>`; }
+// the same course for a big screen (the owner, 2026-12-21: "it should feel like you are immersed in the world
+// no matter what device you're on"): the whole window is the hole, the player's golfer stands on the tee
+function p18HeroWide(key){
+  const B=hvBiome(key)||{}, th=dailyTheme(key), sh=(c,f)=>{ try{ return hvHexShift(c,0,f,1); }catch(e){ return c; } };
+  const base=B.base||'#2d6b43', fw=B.fw||'#5fbf63', gr=B.green||'#a6ea98', sand=B.sand||'#ead9a2', water=B.water||null, deep=B.deep||'#12381f';
+  const fl=(function(){ try{ return hvFlag(key)||{}; }catch(e){ return {}; } })(), flc=fl.col||fl.c||'#ff5a4e';
+  const tree=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x+r*.8}" cy="${y+r*.25}" r="${r*.8}"/><circle cx="${x-r*.75}" cy="${y+r*.3}" r="${r*.7}"/>`;
+  return `<svg class="p18artw" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+    <linearGradient id="p18wsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081c2c"/><stop offset=".45" stop-color="#1f4f63"/><stop offset=".78" stop-color="#3f7c7f"/><stop offset="1" stop-color="${th.accent}"/></linearGradient>
+    <radialGradient id="p18wsun" cx=".72" cy=".42" r=".38"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".75"/><stop offset=".5" stop-color="#ffd27a" stop-opacity=".18"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></radialGradient>
+    <linearGradient id="p18wfw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sh(fw,1.12)}"/><stop offset="1" stop-color="${sh(fw,.72)}"/></linearGradient>
+    <linearGradient id="p18wh3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${base}"/><stop offset="1" stop-color="${sh(base,.45)}"/></linearGradient></defs>
+    <rect width="1600" height="900" fill="url(#p18wsky)"/><rect width="1600" height="900" fill="url(#p18wsun)"/>
+    <g fill="#fff" opacity=".1"><ellipse cx="300" cy="150" rx="140" ry="18"/><ellipse cx="380" cy="135" rx="90" ry="16"/><ellipse cx="1180" cy="110" rx="170" ry="16"/><ellipse cx="1260" cy="96" rx="80" ry="14"/></g>
+    <path d="M0 470 C200 430 380 455 600 430 S1000 400 1200 420 S1480 410 1600 425 V900 H0z" fill="${sh(base,.62)}" opacity=".7"/>
+    <g fill="${sh(deep,.9)}" opacity=".8">${tree(120,440,26)}${tree(210,432,20)}${tree(520,425,22)}${tree(1330,405,24)}${tree(1420,400,30)}${tree(1520,410,22)}</g>
+    <path d="M0 540 C260 500 480 520 760 500 S1240 470 1600 495 V900 H0z" fill="${sh(base,.85)}"/>
+    <g fill="${deep}">${tree(60,520,40)}${tree(1470,470,46)}${tree(1560,480,34)}</g>
+    <path d="M0 640 C300 590 560 610 860 585 S1350 560 1600 580 V900 H0z" fill="url(#p18wh3)"/>
+    ${water?`<path d="M60 694 C150 666 330 670 410 694 C340 716 150 720 60 694z" fill="${water}" opacity=".9"/>`:''}
+    <path d="M360 900 C430 800 600 680 820 612 C880 594 950 586 1000 590 C930 626 820 700 740 790 C705 832 688 870 682 900z" fill="url(#p18wfw)"/>
+    <ellipse cx="960" cy="592" rx="88" ry="20" fill="${gr}"/><ellipse cx="840" cy="640" rx="48" ry="11" fill="${sand}"/><ellipse cx="1060" cy="606" rx="30" ry="8" fill="${sand}"/>
+    <path d="M972 590 V500" stroke="#f4f4f4" stroke-width="3"/><path d="M972 500 l32 10 -32 10z" fill="${flc}"/>
+    <path d="M520 872 C590 780 720 680 950 600" stroke="#fff" stroke-width="2.4" stroke-dasharray="2 12" stroke-linecap="round" opacity=".55" fill="none"/>
+    <ellipse cx="496" cy="884" rx="140" ry="24" fill="${sh(fw,1.25)}" opacity=".9"/></svg>`; }
+// the streak week (streakWeekState / STREAK_WEEK_TRACK): signed in only, as the rewards are the account's
+function p18StreakHTML(){
+  if(!sbSignedIn() || S.special || PRACTICE) return '';
+  const w=streakWeekState(), claimed=Math.min(7,w.days||0), playedToday=(w.lastDay===todayKey());
+  const next=playedToday?0:Math.min(7,claimed+1), play=streakDisplay();
+  const k7=STREAK_WEEK_TRACK[7], r7=k7==='tourpack'?'Tour pack':k7==='champpack'?'Champion pack':(k7==='basepack'||k7==='pack')?'a pack':k7==='mulligan'?'a Mulli-Spin':coinFmt(streakDayCoins(7))+' coins';
+  let trk='';
+  for(let d=1;d<=7;d++){ const got=d<=claimed, now=d===next;
+    if(d>1) trk+=`<span class="p18l${d<=claimed?' d':''}"></span>`;
+    trk+=`<span class="p18n${got?' d':''}${now?' c':''}${d===7&&!got?' g':''}" aria-label="Day ${d}${got?', played':now?', today':''}">${got?p18I('chk'):d===7?p18I('gift'):d}</span>`; }
+  return `<div class="p18stk"><div class="p18stkh"><span>${p18I('fire','fire')}<b>${play>0?play+'-day streak':'Start a streak'}</b></span><span class="g">Day 7 · ${r7}</span></div><div class="p18trk">${trk}</div></div>`; }
+// a sheet over the screen: how Play 18 works (the ?), or the course's story and signature holes
+function p18Sheet(kind, c, key){
+  const wrap=$(`<div class="p18sheet" role="dialog" aria-modal="true"><div class="p18scrim"></div><div class="p18sbox"><div class="p18grab"></div>
+    <button type="button" class="p18x" aria-label="Close">${p18I('x')}</button><div class="p18sbody"></div></div></div>`);
+  const body=wrap.querySelector('.p18sbody'), close=()=>{ S.p18Sheet=null; render(); };
+  if(kind==='help'){
+    const rows=[['flag','One course a day','Everyone plays the same one.'],['bal','Pick a plan','Attack scores low. It can blow up.'],
+      ['star','Draft your golfer','Spin for skills that fit the course.'],['cup','Take the record','Your name stays till someone beats it.']];
+    body.innerHTML=`<div class="p18st">How Play 18 works</div><div class="p18rows">${rows.map(r=>`<div class="p18row"><span class="p18ic">${p18I(r[0])}</span><span><b>${r[1]}</b><span>${r[2]}</span></span></div>`).join('')}</div>
+      <button type="button" class="p18ok">Got it</button>`;
+    body.querySelector('.p18ok').onclick=close;
+  } else {
+    const top=dCourseSkillTop(c,3).map(x=>`<span class="tag" style="font-size:12px">${x.short}</span>`).join(' ');
+    const sigRows=[...c.sig].sort((a,b)=>a[0]-b[0]).map(s=>{ const h=c.holes[s[0]-1]; return `<div class="lb" style="grid-template-columns:34px 1fr"><span class="pos" style="color:var(--gold)">${s[0]}</span><span class="pl" style="min-width:0"><div style="font-weight:700">Par ${h[0]} · ${h[1]}y${h[2]?' · '+esc(h[2]):''}</div><div class="small muted" style="font-size:10.5px;line-height:1.3">${esc(s[1])}</div></span></div>`; }).join('');
+    const th=dailyTheme(key), rw=(function(){ try{ return realWeekStripHTML(); }catch(e){ return ''; } })();
+    body.innerHTML=`<div class="p18st">${esc(dShort(c.v))}</div>
+      <div class="p18sm">${esc(c.loc)} · Par ${c.par} · ${c.yd.toLocaleString()} yds · ${dWindCondLabel()}</div>
+      <div class="p18sm" style="margin-top:6px">${c.fantasy?'An original course, invented for Run The Tour.':'Our name and setting. A real championship layout: its par, its hole-by-hole yardages and what tour pros average there.'}</div>
+      ${th.tag?`<div style="font:italic 700 16px/1.3 Georgia,serif;color:${th.accent};margin-top:12px">${esc(th.tag)}</div>`:''}
+      <div class="p18sm" style="margin-top:8px">${esc(c.blurb)}</div>
+      <div class="p18lab">What wins here</div><div style="display:flex;gap:6px;flex-wrap:wrap">${top}</div>
+      <div class="p18lab">Signature holes</div><div class="board">${sigRows}</div>
+      ${rw?`<div style="margin-top:14px">${rw}</div>`:''}`;
+  }
+  wrap.querySelector('.p18scrim').onclick=close; wrap.querySelector('.p18x').onclick=close;
+  return wrap; }
+function p18StyleOnce(){ if(document.getElementById('p18-css')) return; const st=document.createElement('style'); st.id='p18-css';
+  st.textContent=`.scr-dailyprev{padding-top:0!important;padding-bottom:0!important}
+.p18{--p18soft:rgba(244,232,214,.64);--p18line:rgba(244,232,214,.12);max-width:560px;margin:0 auto;color:var(--cream);font-family:var(--body)}
+.p18i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:inline-block;vertical-align:middle}
+.p18hero{position:relative;height:300px;margin:0 -16px;overflow:hidden}
+.p18bgw{position:absolute;inset:0;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.p18art{position:absolute;inset:0;width:100%;height:100%;display:block}
+.p18fade{position:absolute;left:0;right:0;bottom:0;height:210px;background:linear-gradient(180deg,rgba(4,14,9,0),rgba(4,14,9,.8) 70%)}
+.p18help{position:absolute;right:14px;top:14px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(7,19,13,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16);color:var(--cream);cursor:pointer;padding:0}
+.p18help .p18i{width:20px;height:20px}
+.p18ht{position:absolute;left:20px;right:20px;bottom:6px}
+.p18kick{display:flex;align-items:center;gap:8px;font:800 11px var(--body);letter-spacing:2.2px;text-transform:uppercase;color:var(--gold)}
+.p18kick i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.p18name{display:block;background:none;border:0;padding:0;margin-top:7px;text-align:left;font:400 36px/.98 var(--display);letter-spacing:.5px;color:#fff;text-transform:uppercase;text-shadow:0 2px 18px rgba(0,0,0,.4);cursor:pointer}
+.p18meta{display:flex;gap:14px;margin-top:9px;font:700 13.5px var(--body);color:var(--p18soft);flex-wrap:wrap}
+.p18meta span{display:flex;align-items:center;gap:5px}.p18meta .p18i{width:15px;height:15px;color:var(--cream);opacity:.85}
+.p18prac{margin:10px 0 0;text-align:center;font:800 12px var(--body);color:#16b5a6}
+.p18goal{display:flex;margin-top:10px;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid var(--p18line)}
+.p18goal>*{flex:1;padding:12px 16px;background:none;border:0;color:inherit;text-align:left;font:inherit}.p18goal>*+*{border-left:1px solid var(--p18line)}
+.p18goal button{cursor:pointer}
+.p18gl{font:800 10.5px var(--body);letter-spacing:2px;text-transform:uppercase;color:var(--p18soft)}
+.p18gv{font:400 36px/1 var(--display);margin-top:5px;white-space:nowrap}.p18gv.g{color:var(--gold)}.p18gv small{font:700 13px var(--body);color:var(--p18soft);margin-left:6px;letter-spacing:0}
+.p18stk{margin-top:10px;padding:10px 12px 12px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid var(--p18line)}
+.p18stkh{display:flex;justify-content:space-between;align-items:center;gap:8px;font:800 12px var(--body);letter-spacing:1.2px;text-transform:uppercase;color:var(--p18soft);margin-bottom:9px}
+.p18stkh span{display:flex;align-items:center;gap:6px;white-space:nowrap}.p18stkh b{color:var(--cream)}.p18stkh .g{color:var(--gold)}.p18stkh .fire{width:15px;height:15px;color:#ff9a3c}
+.p18trk{display:flex;align-items:center}
+.p18n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 11px var(--body);border:1.5px solid var(--p18line);color:var(--p18soft);background:#0b1d14}
+.p18n .p18i{width:14px;height:14px;stroke-width:3}.p18n.d{background:#2fd3b8;border-color:#2fd3b8;color:#05241e}
+.p18n.c{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 4px rgba(241,208,74,.15)}.p18n.g{width:30px;height:30px;border-color:var(--gold);color:var(--gold)}
+.p18l{flex:1;height:2px;background:var(--p18line)}.p18l.d{background:#2fd3b8}
+.p18lab{font:800 10.5px var(--body);letter-spacing:2px;text-transform:uppercase;color:var(--p18soft);margin:14px 2px 8px}
+.p18seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;border-radius:16px;background:rgba(0,0,0,.35);border:1px solid var(--p18line)}
+.p18seg button{display:flex;align-items:center;justify-content:center;gap:6px;height:44px;border:0;border-radius:12px;background:none;font:800 13.5px var(--body);letter-spacing:.8px;color:var(--p18soft);cursor:pointer;text-transform:uppercase}
+.p18seg button.on{color:#17120a;background:linear-gradient(180deg,#fff0a6,var(--gold));box-shadow:0 4px 14px rgba(241,208,74,.35)}
+.p18watch{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font:700 13.5px var(--body);color:var(--p18soft)}
+.p18watch b{color:var(--cream)}
+.p18tog{display:flex;align-items:center;gap:8px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:4px 0}
+.p18sw{position:relative;width:42px;height:26px;border-radius:999px;background:rgba(255,255,255,.14);transition:background .15s}
+.p18sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--cream);transition:transform .15s}
+.p18tog[aria-checked="true"] .p18sw{background:var(--gold)}.p18tog[aria-checked="true"] .p18sw::after{transform:translateX(16px);background:#17120a}
+.p18foot{position:sticky;bottom:0;z-index:5;margin:12px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(6,20,13,0),rgba(6,20,13,.92) 34%)}
+.p18go{display:flex;align-items:center;justify-content:space-between;width:100%;height:66px;border-radius:20px;border:0;padding:0 9px 0 22px;background:linear-gradient(180deg,#fff0a6 0%,var(--gold) 40%,#d9a91c);color:#17120a;box-shadow:0 14px 34px rgba(241,208,74,.3),inset 0 1px 0 rgba(255,255,255,.7);cursor:pointer;text-align:left}
+.p18go b{display:block;font:400 30px/1 var(--display);letter-spacing:1px;text-transform:uppercase}.p18go small{display:block;font:800 11px var(--body);letter-spacing:1.4px;opacity:.66;margin-top:3px;text-transform:uppercase}
+.p18go .ar{width:48px;height:48px;border-radius:14px;background:#17120a;color:var(--gold);display:grid;place-items:center}.p18go .ar .p18i{width:22px;height:22px;stroke-width:2.6}
+.p18go:focus-visible,.p18seg button:focus-visible,.p18tog:focus-visible,.p18help:focus-visible,.p18name:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.p18out{border-radius:18px;border:1px solid #7ec8ff;background:rgba(126,200,255,.08);padding:14px;text-align:center}.p18out b{color:#7ec8ff;font:400 22px var(--display);letter-spacing:.5px}
+.p18sub{display:flex;justify-content:center;gap:22px;margin-top:10px;font:700 13px var(--body);color:var(--p18soft)}
+.p18sub button{display:flex;align-items:center;gap:5px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:4px}.p18sub .p18i{width:15px;height:15px}
+.p18after{padding-bottom:24px}
+.p18sheet{position:fixed;inset:0;z-index:300}.p18scrim{position:absolute;inset:0;background:rgba(3,10,6,.62)}
+.p18sbox{position:absolute;left:0;right:0;bottom:0;max-height:86vh;overflow:auto;border-radius:26px 26px 0 0;background:#0c1f15;border-top:1px solid rgba(244,232,214,.14);padding:12px 22px calc(28px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;color:var(--cream);font-family:var(--body)}
+.p18grab{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin:0 auto 14px}
+.p18x{position:absolute;right:14px;top:14px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);color:var(--cream);display:grid;place-items:center;cursor:pointer;padding:0}
+.p18st{font:400 28px/1.05 var(--display);text-transform:uppercase;margin-right:44px}
+.p18sm{font:600 14px/1.45 var(--body);color:rgba(244,232,214,.72)}
+.p18rows{margin-top:16px;display:flex;flex-direction:column;gap:14px}
+.p18row{display:flex;gap:14px;align-items:center}.p18row b{display:block;font:800 16px var(--body)}.p18row span span{display:block;font:600 14px var(--body);color:rgba(244,232,214,.64)}
+.p18ic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--gold)}.p18ic .p18i{width:22px;height:22px}
+.p18ok{text-transform:uppercase;width:100%;height:58px;margin-top:22px;border-radius:18px;border:0;font:400 26px var(--display);letter-spacing:1px;color:#17120a;background:linear-gradient(180deg,#fff0a6,var(--gold) 45%,#d9a91c);cursor:pointer}
+/* a big screen is the course itself: the hole fills the window, your golfer is on the tee, the card floats on the right */
+.p18artw,.p18fig{display:none}
+@media(min-width:900px){
+  .scr-dailyprev{max-width:none!important;padding:0!important}
+  .p18{max-width:none;position:relative;min-height:calc(100vh - 64px)}
+  .p18hero{position:fixed;inset:0;height:auto!important;margin:0!important;border-radius:0!important;z-index:0}
+  .p18bgw{-webkit-mask-image:none!important;mask-image:none!important}
+  .p18art{display:none} .p18artw{display:block;position:absolute;inset:0;width:100%;height:100%}
+  .p18fade{top:0;height:auto!important;background:linear-gradient(90deg,rgba(4,14,9,.6),rgba(4,14,9,.05) 45%,rgba(4,14,9,0) 60%,rgba(4,14,9,.35)),linear-gradient(180deg,rgba(4,14,9,0) 60%,rgba(4,14,9,.5))!important}
+  .p18fig{display:block;position:absolute;left:31%;bottom:6vh;transform:translateX(-50%);filter:drop-shadow(0 18px 24px rgba(0,0,0,.45));pointer-events:none}
+  .p18fig .pxfigsm,.p18fig img,.p18fig canvas{height:clamp(200px,34vh,340px)!important;width:auto!important}
+  .p18ht{left:6vw;right:auto;top:calc(56px + 7vh);bottom:auto;max-width:54vw}
+  .p18name{font-size:clamp(46px,4.6vw,84px);line-height:.94}
+  .p18kick{font-size:13px} .p18meta{font-size:17px;gap:22px;margin-top:14px} .p18meta .p18i{width:19px;height:19px}
+  .p18help{top:calc(64px + 20px);right:28px;width:46px;height:46px}
+  .p18body{position:relative;z-index:2;margin-left:auto;margin-right:max(4vw,24px);padding-top:calc(64px + 4vh);padding-bottom:5vh;width:440px;min-height:calc(100vh - 64px);display:flex;flex-direction:column;justify-content:flex-end}
+  .p18body>*{position:relative}
+  .p18goal,.p18stk,.p18seg{background:rgba(6,18,12,.62)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:rgba(244,232,214,.16)!important}
+  .p18lab,.p18watch{text-shadow:0 1px 8px rgba(0,0,0,.6)} .p18watch{color:rgba(244,232,214,.82)}
+  .p18foot{position:relative!important;margin:14px 0 0!important;padding:0!important;background:none!important}
+  .p18sub{text-shadow:0 1px 8px rgba(0,0,0,.6);color:rgba(244,232,214,.85)}
+  .p18after{position:relative;z-index:2;width:440px;margin:0 max(4vw,24px) 0 auto}
 }
+@media(min-width:900px) and (max-height:760px){ .p18ht{top:calc(64px + 3vh)} .p18name{font-size:clamp(44px,5vw,70px)} .p18body{padding-bottom:3vh} }
+@media(max-height:760px){ .p18hero{height:196px} .p18name{font-size:30px} .p18goal>*{padding:9px 14px} .p18gv{font-size:30px} .p18lab{margin:10px 2px 6px} .p18stk{padding:8px 12px 10px} .p18stkh{margin-bottom:6px} .p18foot{padding-top:8px} .p18sub{margin-top:6px} }
+@media(min-width:700px){ .p18hero{margin:6px 0 0;border-radius:24px;height:320px} .p18bgw{-webkit-mask-image:none;mask-image:none} .p18fade{background:linear-gradient(180deg,rgba(4,14,9,0),rgba(4,14,9,.82) 70%)} .p18foot{position:relative;margin:12px 0 0;padding:6px 0 0;background:none} }
+@media(min-width:700px) and (max-height:820px){ .p18hero{height:210px} .p18sbox{bottom:auto;top:50%;transform:translateY(-50%);border-radius:24px;border:1px solid rgba(244,232,214,.14)} }`;
+  document.head.appendChild(st); }
 function scrDailyPreview(){
   if(sb && boardStale(crCache)) crLoad();   // pull global course records so the record box is global, not just local
+  p18StyleOnce();
   const key=S.dailyCourse, c=DAILY_COURSES[key], rec=courseRecords()[key];
-  add(scrHero(S.special?'Monthly Spotlight':'Play 18', S.special?'Special event · today only':"Today's course"));
-  if(PRACTICE && !S.special) add($(`<div class="center" style="margin-top:5px"><span class="tag" style="color:#16b5a6;border-color:#16b5a6">Practice mode · unlimited rounds, nothing counts</span></div>`));
-  // ITEM 05: what week it is in real golf, above today's fictional course, so the two read as a pair.
-  { const rw=realWeekStripHTML(); if(rw) add($(rw)); }
-  // CS240: themed "today's course" feature card - name, tagline, vibe, palette + motif chips, accent from
-  // the course's own biome so every day's Daily feels special (owner-picked Option 3).
-  add($(`<div style="height:6px"></div>`));
-  // CS483f (owner): fold "What wins here", the game-plan note and the signature holes into the course card's
-  // "More about this course" dropdown, so the main Play 18 screen is just the essential decisions + fits a phone.
-  const top=dCourseSkillTop(c,3).map(x=>`<span class="tag" style="font-size:12px">${x.short}</span>`).join(' ');
-  const sigRows=[...c.sig].sort((a,b)=>a[0]-b[0]).map(s=>{ const h=c.holes[s[0]-1]; return `<div class="lb" style="grid-template-columns:34px 1fr"><span class="pos" style="color:var(--gold)">${s[0]}</span><span class="pl" style="min-width:0"><div style="font-weight:700">Par ${h[0]} · ${h[1]}y${h[2]?' · '+esc(h[2]):''}</div><div class="small muted" style="font-size:10.5px;line-height:1.3">${esc(s[1])}</div></span></div>`; }).join('');
-  const details=$(`<div>
-    <div style="margin-top:14px"><div class="small muted" style="letter-spacing:.14em;text-transform:uppercase;font-weight:800">What wins here</div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${top}</div></div>
-    <div style="margin-top:16px"><div class="small muted" style="letter-spacing:.14em;text-transform:uppercase;font-weight:800">Signature holes</div><div class="board" style="margin-top:8px">${sigRows}</div></div>
-    <div style="margin-top:16px"><div class="small muted" style="letter-spacing:.14em;text-transform:uppercase;font-weight:800">Your game plan</div><div class="small muted" style="margin-top:6px;line-height:1.4">Pick how boldly to play below. You'll still make the big calls on the signature holes.</div></div>
-  </div>`);
-  add(dailyFeatureCard(key, details));
-  // SIGNATURE HOLES, compact and OUTSIDE the fold. CS483f deliberately folded the full signature list into
-  // "More about this course" to keep this screen on one phone (owner: "way too much scrolling"), so this is
-  // a one-line marker - the three holes to watch for - not a second copy of that list.
-  {
-    const sh=hvSigHoles(key);
-    if(sh.length){
-      const chips=sh.map(n=>{ const s=hvSig(key,n); const nm=s&&s.name?` <span style="font-style:italic;opacity:.85">${esc(s.name)}</span>`:''; return `<span class="tag" style="color:var(--gold);border-color:rgba(241,208,74,.45);font-size:11px">${n}${nm}</span>`; }).join(' ');
-      add($(`<div class="center" style="margin:10px auto 0;max-width:600px;display:flex;gap:7px;align-items:center;justify-content:center;flex-wrap:wrap">
-        <span class="small" style="letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--gold)">★ Signature holes</span>${chips}</div>`));
-    }
-  }
-  if(!S.special) add($(`<div class="small center" style="margin:9px 0 0;color:var(--muted)">Playable for <span style="color:var(--gold);font-weight:800">${dCd('clock')}</span>, then a new course rotates in</div>`));
-  // the main objective: beat the real tour scoring average for this venue. CS483h (owner): the course record
-  // now sits on the SAME line as the target (split card), removing the standalone Course Record card.
-  const av=dTourAvg(c);
-  // record column: number (mint) + a sub line, so it mirrors the target column's number + "par" sub (even grid)
-  const recNum = rec?`<span class="mono mintgrad dtnum">${dTot(rec.toPar, c.par)}</span>`
-    :`<span class="dtnum mintgrad" style="font-size:18px">${sbSignedIn()?'Unclaimed':'Sign in'}</span>`;
-  const recSub = rec?`by ${esc(crHolders(rec))}`:(sbSignedIn()?'be the first':'to post a score');
-  // the record half of the card is TAPPABLE (owner): opens the same Course Records overlay as the bottom button
-  const dtc=$(`<div class="dtcard">
-    <div class="dtgrid">
-      <div class="dtlab" style="color:#e2c25e">Target · beat the tour avg</div>
-      <div class="dtdiv"></div>
-      <div class="dtlab dtrec" style="color:#63d9bb" data-crlink role="button" tabindex="0" aria-label="Open course records">Course record ▸</div>
-      <div class="mono goldgrad dtnum">${(c.par+av).toFixed(1)} (${dAvgTxt(av)})</div>
-      <div class="dtrec" data-crlink>${recNum}</div>
-      <div class="dtsub">par ${c.par}</div>
-      <div class="dtsub dtrec" data-crlink>${recSub}</div>
-    </div>
-    <div class="dtnote">What real tour pros average here. Post a lower round to win the day.</div></div>`);
-  dtc.querySelectorAll('[data-crlink]').forEach(x=>{ x.style.cursor='pointer';
-    x.onclick=()=>{ track('preview_record_tap'); S.overlay='courserecords'; render(); };
-    x.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); x.onclick(); } }; });
-  add(dtc);
-  // CS257: streak calendar in the Beat-the-Pro flow. (CS302: quests/weekly/rep panel removed from here -
-  // it lives in the ≡ Challenges overlay; the owner wanted the Beat-the-Pro page decluttered.)
-  if(!S.special && !PRACTICE && sbSignedIn()){
-    const an=streakAdventNode(); if(an) add(an);   // CS402: play/win streak counters + 7-day advent calendar
-  }
-  add($(`<h2 class="center" style="margin:16px 0 6px;font-size:15px">Your game plan</h2>`));
-  const dial=$(`<div class="mini" style="max-width:520px;margin:0 auto;gap:8px"></div>`);
-  [['conservative','🛡 Safe'],['balanced','⚖ Balanced'],['aggressive','⚡ Aggressive']].forEach(([k,lab])=>{
-    const on=S.dailyPlan===k; const b=$(`<button class="btn ${on?'goldsel':'ghost'}" style="font-size:13px">${lab}</button>`);
-    b.onclick=()=>{ S.dailyPlan=k; render(); }; dial.appendChild(b); });
-  add(dial);
-  // Watch mode: Quick Play (fast-sim routine holes, watch the ones that matter) vs Watch Full Round.
-  add($(`<div class="small" style="text-align:center;color:var(--muted);font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin:14px 0 6px">How do you want to watch?</div>`));
-  const wm=LS.get('bag_daily_mode','quick')==='full'?'full':'quick';
-  const wdial=$(`<div style="display:flex;gap:8px;max-width:520px;margin:0 auto"></div>`);
-  [['quick','Quick Play','~2 min · watch the key holes'],['full','Full Round','watch every shot']].forEach(([k,lab,sub])=>{
-    const on=wm===k; const btn=$(`<button class="btn ${on?'goldsel':'ghost'}" style="flex:1;font-size:13px">${lab}<span class="sub" style="font-size:9.5px">${sub}</span></button>`);
-    btn.onclick=()=>{ LS.set('bag_daily_mode',k); render(); }; wdial.appendChild(btn); });
-  add(wdial);
-  add($(`<div style="height:14px"></div>`));
+  const av=dTourAvg(c), sigs=hvSigHoles(key)||[];
+  const root=$(`<div class="p18"></div>`);
+  const kick=S.special?'Monthly Spotlight · today only':PRACTICE?'Practice round':`Today's course · <span class="dc-val" data-cd="clock">${dCd('clock')}</span> left`;
+  const w=curWind(), wtxt=w&&w.mph?`${w.mph} mph ${w.dir||''}`.trim():dWindCondLabel();
+  root.appendChild($(`<div class="p18hero"><div class="p18bgw">${p18Hero(key)}${p18HeroWide(key)}<div class="p18fade"></div></div><div class="p18fig" aria-hidden="true">${(function(){ try{ return pxFigureHTML(S.look,300); }catch(e){ return ''; } })()}</div>
+    <button type="button" class="p18help" aria-label="How Play 18 works">${p18I('q')}</button>
+    <div class="p18ht"><div class="p18kick"><i></i>${kick}</div>
+      <button type="button" class="p18name" aria-label="${esc(c.v)}. More about this course">${esc(dShort(c.v))}</button>
+      <div class="p18meta"><span>${p18I('flag')}Par ${c.par}</span><span>${p18I('yds')}${c.yd.toLocaleString()} yds</span><span>${p18I('wind')}${esc(wtxt)}</span></div></div></div>`));
+  const body=$(`<div class="p18body"></div>`); root.appendChild(body);
+  if(PRACTICE && !S.special) body.appendChild($(`<div class="p18prac">Practice mode · unlimited rounds, nothing counts</div>`));
+  // the goal: beat the real tour scoring average here; the record beside it opens the course records
+  const recBig=rec?`${c.par+rec.toPar}<small>${esc(crHolders(rec))}</small>`:`-<small>${sbSignedIn()?'be the first':'sign in to post'}</small>`;
+  body.appendChild($(`<div class="p18goal"><div><div class="p18gl">Beat the pros</div><div class="p18gv g">${(c.par+av).toFixed(1)}</div></div>
+    <button type="button" data-crlink aria-label="Course record. Open the course records"><div class="p18gl">Course record</div><div class="p18gv">${recBig}</div></button></div>`));
+  const stk=p18StreakHTML(); if(stk) body.appendChild($(stk));
+  body.appendChild($(`<div class="p18lab">Your plan</div>`));
+  const seg=$(`<div class="p18seg" role="radiogroup" aria-label="Your game plan"></div>`);
+  [['conservative','safe','Safe'],['balanced','bal','Balanced'],['aggressive','atk','Attack']].forEach(([k,ico,lab])=>{
+    const on=S.dailyPlan===k; const b=$(`<button type="button" role="radio" aria-checked="${on}" class="${on?'on':''}">${p18I(ico)}${lab}</button>`);
+    b.onclick=()=>{ S.dailyPlan=k; render(); }; seg.appendChild(b); });
+  body.appendChild(seg);
+  // watch mode: Quick round (fast-sim the routine holes, watch the ones that matter) or every shot
+  const quick=LS.get('bag_daily_mode','quick')!=='full';
+  const wat=$(`<div class="p18watch"><span>${quick?'Watch <b>the key holes</b> · 2 min':'Watch <b>every shot</b>'}</span>
+    <button type="button" class="p18tog" role="switch" aria-checked="${quick}">Quick round<span class="p18sw"></span></button></div>`);
+  wat.querySelector('.p18tog').onclick=()=>{ LS.set('bag_daily_mode',quick?'full':'quick'); render(); };
+  body.appendChild(wat);
+  // Tee off, pinned to the foot of the screen
+  const foot=$(`<div class="p18foot"></div>`);
   const canDraft = PRACTICE || dailyAttemptsLeft()>0;
   if(canDraft){
-    const go=$(`<button class="btn goldfill" style="max-width:520px;margin:0 auto">Draft your golfer ▸<span class="sub">For ${esc(dShort(c.v))}${PRACTICE?'':` · uses 1 of ${dailyMaxAttempts()} attempts`}</span></button>`);
-    // CS353: character creation is CAREER-ONLY. The Daily uses your existing name/look and goes straight
-    // to the draft (no appearance screen) - "other modes just use your name".
-    go.onclick=()=>{ S.screen='draft'; render(); }; add(go);
+    const sub=PRACTICE?'Practice · nothing counts':dailyUncapped()?'Unlimited plays today':`Play ${Math.min(dailyMaxAttempts(),dailyAttempts()+1)} of ${dailyMaxAttempts()} today`;
+    const go=$(`<button type="button" class="p18go" aria-label="Tee off: draft your golfer for ${esc(dShort(c.v))}"><span><b>Tee off</b><small>${sub}</small></span><span class="ar">${p18I('go')}</span></button>`);
+    // CS353: character creation is CAREER-ONLY. The Daily uses your existing name/look and goes straight to the draft.
+    go.onclick=()=>{ try{ track('p18_tee_off',{plan:S.dailyPlan, quick:quick}); }catch(e){} S.screen='draft'; render(); }; foot.appendChild(go);
   } else {
-    add($(`<div class="scout" style="max-width:520px;margin:0 auto;text-align:center;border-color:#7ec8ff"><b style="color:#7ec8ff">Out of attempts today</b><div class="small muted" style="margin-top:3px">A fresh course drops at midnight ET. Your Legend golfers play free any time, so pick one below.</div></div>`));
+    foot.appendChild($(`<div class="p18out"><b>Out of plays today</b><div class="p18sm" style="margin-top:3px">A new course drops in ${dCd('clock')}.</div></div>`));
   }
-  const cr=$(`<button class="btn ghost" style="max-width:520px;margin:10px auto 0">Course Records</button>`);
-  cr.onclick=()=>{ S.overlay='courserecords'; render(); }; add(cr);
-  // CS237/CS311: play the Daily FREE as any of your created career golfers (Legend builds). Doesn't use a
-  // draft attempt, reusable, posts to the Career Golfers board. Shown on the preview AND the result screen
-  // (via legendPlaySection) so a Legend can ALWAYS be played, even once all draft attempts are used.
-  if(!S.special){ const w=legendPlaySection(); if(w) add(w); }
+  foot.appendChild($(`<div class="p18sub"><button type="button" data-crlink>${p18I('cup')}Records</button>${sigs.length?`<button type="button" data-sig>${p18I('star')}Signature ${sigs.join(' · ')}</button>`:''}</div>`));
+  body.appendChild(foot);
+  root.querySelectorAll('[data-crlink]').forEach(x=>{ x.onclick=()=>{ track('preview_record_tap'); S.overlay='courserecords'; render(); }; });
+  root.querySelector('.p18help').onclick=()=>{ try{ track('p18_help'); }catch(e){} S.p18Sheet='help'; render(); };
+  const more=()=>{ S.p18Sheet='course'; render(); };
+  root.querySelector('.p18name').onclick=more; const sg=root.querySelector('[data-sig]'); if(sg) sg.onclick=more;
+  add(root);
+  // CS237/CS311: play the Daily FREE as any of your created career golfers (Legend builds). Under Tee off.
+  if(!S.special){ const lw=legendPlaySection(); if(lw){ const af=$(`<div class="p18 p18after"></div>`); af.appendChild(lw); add(af); } }
+  // the sheet goes on <body>, over the page's footer too (render() takes it off again)
+  if(S.p18Sheet) document.body.appendChild(p18Sheet(S.p18Sheet, c, key));
 }
 // The "Your Legend golfers · FREE PLAY" section (or null if the player owns no Legend tokens). Reusable so
 // it appears on both the daily preview and the daily result screen - a Legend is playable regardless of attempts.

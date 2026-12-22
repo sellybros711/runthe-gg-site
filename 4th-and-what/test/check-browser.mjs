@@ -515,6 +515,17 @@ async function run(name, viewport, scale) {
     if (await page.isVisible('#rGoAgain')) break;
     const k = await page.evaluate(() => { const G = window.FAW_GO, r = G.run(); return r.seed === G.core.dailySeed(r.daily, r.log.length); });
     if (!k) { ok(false, "every snap of today's run is the day's seed for its number"); break; }
+    if (i === 0) {
+      /* QA, 2026-12-21: closing the card showed the last down and its look; a practice run wiped today's */
+      await page.click('#bClose3d');
+      const cx = await page.evaluate(() => { const r = window.FAW_GO.run(); return { seed: window.FAW_CALLS.seed() === r.seed, sit: document.getElementById('cSit').textContent, want: window.FAW_APP.sitText().down }; });
+      ok(cx.seed && cx.sit.indexOf(cx.want) === 0, 'closing the card goes back to Call it on the next down and its look: ' + cx.sit);
+      await page.click('.logo'); await page.click('#hGo'); await page.click('#cBack');
+      await page.click('#goDaily');
+      const rs = await page.evaluate(() => { const r = window.FAW_GO.run(); return { daily: !!r.daily, n: r.log.length }; });
+      ok(rs.daily && rs.n === 1, "a practice run never wipes today's run: it resumes at its second snap");
+      continue;
+    }
     await page.click('#rGoOn');
   }
   await page.waitForFunction(() => window.FAW_GO.posted() && !window.FAW_GO.posted().pending, null, { timeout: 5000 });
@@ -795,7 +806,8 @@ async function run(name, viewport, scale) {
   });
   ok(leak.call === 'cover1' && !leak.text && !leak.dom && leak.url === '' && /deep · \d+ in the box/i.test(leak.read) && leak.sc === '10/10',
     'the friend draws from the 10 against the look, never the call (not in the text, not in the DOM, not in the url): ' + leak.read);
-  await B.page.click('#h2Cards'); await B.page.click('#h2Hand .h2deal >> nth=2');
+  if (await B.page.isHidden('#h2Hand')) await B.page.click('#h2Cards');
+  await B.page.click('#h2Hand .h2deal >> nth=2');
   await B.page.click('#h2Test');
   await B.page.waitForSelector('#h2TestOut .h2bar');
   ok((await B.page.$$('#h2TestOut .h2bar')).length === 7, 'Test it first tests every call, never the hidden one alone');
@@ -817,7 +829,7 @@ async function run(name, viewport, scale) {
         if ((await st(p)).stage === 'wait') return p.evaluate(() => window.FAW_H2HV.link());
         continue;
       }
-      if (x.drawing) { await p.click('#h2Cards'); await p.click('#h2Hand .h2deal >> nth=' + (di++ % 3)); await p.click('#h2Snap'); continue; }
+      if (x.drawing) { if (await p.isHidden('#h2Hand')) await p.click('#h2Cards'); await p.click('#h2Hand .h2deal >> nth=' + (di++ % 3)); await p.click('#h2Snap'); continue; }
       if (x.stage === 'pick') { await p.click('.h2call[data-call="' + calls[ci++ % 7] + '"]'); await p.click('#h2Send'); return p.evaluate(() => window.FAW_H2HV.link()); }
       if (x.stage === 'wait') return p.evaluate(() => window.FAW_H2HV.link());
       if (x.stage === 'card' && x.over) return null;

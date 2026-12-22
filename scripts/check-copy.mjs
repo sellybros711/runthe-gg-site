@@ -95,6 +95,7 @@ const GUARDED = [
      build what a player reads (the screens, the result's reason and the
      captions, the clipboard's hints, the share line). */
   '4th-and-what/index.html',
+  '4th-and-what/how-to-play.html',
   '4th-and-what/engine.js',
   '4th-and-what/share.js',
   /* the 2026-10-31 redesign: the shell, the Studio, Play, Learn, Playbooks, Test and Print */
