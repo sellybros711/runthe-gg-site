@@ -4,9 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#2f9b45">
+<meta name="theme-color" content="#173d25">
 <title>Run The Course</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg?v=2">
+<!-- ADD TO HOME SCREEN: full screen, its own icon, and a launch picture that is the loading screen's own first frame.
+     The deep green here, in manifest.json, in the splash pictures and in #loader is one colour: change them together.
+     The pictures in art/app/ are drawn from logo.svg. A browser fetches them only when the game is installed. -->
+<link rel="manifest" href="manifest.json?v=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Run The Course">
+<link rel="apple-touch-icon" href="art/app/icon-180.png?v=1">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="art/app/splash-750x1334.png?v=1">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="art/app/splash-828x1792.png?v=1">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="art/app/splash-1125x2436.png?v=1">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="art/app/splash-1170x2532.png?v=1">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="art/app/splash-1179x2556.png?v=1">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="art/app/splash-1206x2622.png?v=1">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="art/app/splash-1242x2688.png?v=1">
+<link rel="apple-touch-startup-image" media="(device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="art/app/splash-1260x2736.png?v=1">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="art/app/splash-1284x2778.png?v=1">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="art/app/splash-1290x2796.png?v=1">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="art/app/splash-1320x2868.png?v=1">
 <style>
 /* THE BRAND (Pin Flag): a putting green, a flag and a gold name. Deep green outlines everything, with a solid
    drop under it; faces are flat. Lilita One names things, Nunito counts them. Both are self-hosted (fonts/). */
@@ -138,7 +158,7 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .veil.peek .card{transform:translateY(115vh);opacity:.6}
 .card h2{margin:0 0 4px;font:28px/1.1 var(--display);color:var(--deep)}
 /* A SHEET HAS A HEAD: its name on a band of the club's green, the cash on it in gold. It scrolls away with the sheet. */
-.card > h2:first-child,.card > .pager:first-child{margin:calc(-1 * var(--pt)) calc(-1 * var(--px)) 14px;padding:calc(var(--pt) - 2px) var(--px) 13px;background:var(--deep);color:var(--cream);border-radius:20px 20px 0 0;box-shadow:inset 0 -4px 0 var(--deep2);text-shadow:0 2px 0 var(--deep2)}
+.card > h2:first-child,.card > .pager:first-child,#soloTitle{margin:calc(-1 * var(--pt)) calc(-1 * var(--px)) 14px;padding:calc(var(--pt) - 2px) var(--px) 13px;background:var(--deep);color:var(--cream);border-radius:20px 20px 0 0;box-shadow:inset 0 -4px 0 var(--deep2);text-shadow:0 2px 0 var(--deep2)}
 .card > h2:first-child::after{content:"";display:block;clear:both}
 /* the menu's head is the logo: the icon and the gold name */
 .card h2.brand{display:flex;align-items:center;gap:12px}
@@ -170,17 +190,20 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 #menuGrid .btn:has(+ div:not([hidden]))::before{background:var(--deep)}
 #menuGrid .btn[aria-pressed="false"]{background:var(--card2);color:var(--ink2)}
 #menuGrid .btn[aria-pressed="false"]::before{background:#9aa69e}
-#sndBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9h4l6-5v16l-6-5H3z'/%3E%3Cpath d='M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-#musBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l11-2.5V16a3 3 0 1 1-2.4-2.9V7.6L11.4 9v9a3 3 0 1 1-2.4-2.9z'/%3E%3C/svg%3E")}
+#sndBtn,[data-i="sndBtn"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9h4l6-5v16l-6-5H3z'/%3E%3Cpath d='M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+#musBtn,[data-i="musBtn"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l11-2.5V16a3 3 0 1 1-2.4-2.9V7.6L11.4 9v9a3 3 0 1 1-2.4-2.9z'/%3E%3C/svg%3E")}
 #clubsBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 20c1.5-4 3.5-6 5.5-6s4 2 5.5 6z'/%3E%3Cpath d='M11 20c1.5-4 3.5-6 5.5-6s4 2 5.5 6z'/%3E%3Cpath d='M7.5 14V5l4 1.8-4 1.8M16.5 14V5l4 1.8-4 1.8' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E")}
-#recBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 3h10v5a5 5 0 0 1-10 0z'/%3E%3Cpath d='M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M10 13h4l1 5H9z'/%3E%3Crect x='7' y='18' width='10' height='3' rx='1'/%3E%3C/svg%3E")}
+#recBtn,[data-i="recBtn"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 3h10v5a5 5 0 0 1-10 0z'/%3E%3Cpath d='M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M10 13h4l1 5H9z'/%3E%3Crect x='7' y='18' width='10' height='3' rx='1'/%3E%3C/svg%3E")}
 #milesBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3v18' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M6 4h12l-3 4 3 4H6z'/%3E%3C/svg%3E")}
 #backBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12a8 8 0 1 0 2.6-5.9M4 4v4h4M12 8v4.5l3 2' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-#brandBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.5 11.5L12 4l9.5 7.5-1.3 1.6-1.2-1V20h-5v-5h-4v5H5v-7.9l-1.2 1z'/%3E%3C/svg%3E")}
-#gearBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 3l4 2 4-2 5.5 4-3 3.5-2-1.4V21h-9V9.1l-2 1.4-3-3.5z'/%3E%3C/svg%3E")}
+#brandBtn,[data-i="brandBtn"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.5 11.5L12 4l9.5 7.5-1.3 1.6-1.2-1V20h-5v-5h-4v5H5v-7.9l-1.2 1z'/%3E%3C/svg%3E")}
+#gearBtn,[data-i="gearBtn"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 3l4 2 4-2 5.5 4-3 3.5-2-1.4V21h-9V9.1l-2 1.4-3-3.5z'/%3E%3C/svg%3E")}
 #staffBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='8' cy='8' r='3.4'/%3E%3Ccircle cx='17' cy='9' r='2.8'/%3E%3Cpath d='M1.5 20c0-4 2.9-6.4 6.5-6.4s6.5 2.4 6.5 6.4zM16 20c0-2-.6-3.8-1.7-5.2a5.4 5.4 0 0 1 8.2 5.2z'/%3E%3C/svg%3E")}
 #regsBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5S4 15.6 4 9.8A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 20 9.8c0 5.8-8 10.7-8 10.7z'/%3E%3C/svg%3E")}
-#howBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8.6 8.6a3.6 3.6 0 1 1 5.3 3.2c-1.2.7-1.9 1.4-1.9 2.9' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='19' r='1.6'/%3E%3C/svg%3E")}
+#howBtn,[data-i="howBtn"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8.6 8.6a3.6 3.6 0 1 1 5.3 3.2c-1.2.7-1.9 1.4-1.9 2.9' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='19' r='1.6'/%3E%3C/svg%3E")}
+#homeBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm.5 3v12h9V5zM10 18.7v1.3h4v-1.3z' fill-rule='evenodd'/%3E%3C/svg%3E")}
+#menuGrid #brand .btn{min-height:48px;font-size:18px}
+#menuGrid #brand .btn::before{content:none}
 /* AN ITEM: a tile with its picture, what it is, its level, and what it costs */
 .item{display:grid;grid-template-columns:46px 1fr auto;gap:2px 12px;align-items:center;padding:12px;margin:10px 0;background:#fff;border:2px solid rgba(23,61,37,.16);border-radius:18px;box-shadow:0 3px 0 rgba(23,61,37,.16);animation:itemIn .4s cubic-bezier(.2,.9,.3,1.1) both}
 #placeList .item:nth-child(2),#bookList .item:nth-child(2){animation-delay:.04s}
@@ -477,38 +500,88 @@ body.map .mood{display:none !important}
 #debug{position:fixed;left:8px;bottom:calc(var(--sb) + 76px);z-index:7;display:none;background:rgba(34,48,58,.86);color:#fff;border-radius:14px;padding:8px;font:600 12px ui-monospace,monospace;max-width:230px}
 #debug button{min-width:44px;min-height:44px;margin:2px;border:0;border-radius:10px;background:#fff;color:var(--ink);font:800 13px var(--text)}
 #debug pre{margin:4px 2px 0;white-space:pre-wrap}
-/* the loading screen */
-#loader{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;background:#1f7a35;transition:opacity .3s}
+/* the loading screen: the logo dead centre (where the installed app's launch picture has it, so nothing jumps), a bar under it */
+#loader{position:fixed;inset:0;z-index:30;background:#173d25;transition:opacity .3s}
 #loader.done{opacity:0;pointer-events:none}
-#loader img{border-radius:26px;box-shadow:0 5px 0 var(--deep)}
-#loader .lbar{width:min(180px,50vw);height:8px;border-radius:4px;background:rgba(13,36,21,.4);overflow:hidden}
-#loader .lbar i{display:block;height:100%;width:8%;border-radius:4px;background:#fff8e6;transition:width .3s ease-out}
-#ltip{margin:0;color:#fff8e6;font:800 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;min-height:1.3em}
-/* THE HOME SCREEN (the owner, 2026-12-22: "a Home Screen like a real iPhone app"). The country club picture, the game's name,
-   the course you are running, one big Play button in reach of a thumb, and the four places people go from a home screen. */
-#home{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--st) + max(18px,4vh)) 16px calc(var(--sb) + 16px);background:#2a6a3c center bottom/cover no-repeat;image-rendering:pixelated;transition:opacity .28s,transform .28s;touch-action:manipulation}
+#loader>*{position:absolute;left:50%;transform:translateX(-50%)}
+#loader img{top:50%;margin-top:-56px}
+#loader .lbar{top:calc(50% + 88px);width:112px;height:6px;border-radius:3px;background:rgba(255,248,230,.16);overflow:hidden}
+#loader .lbar i{display:block;height:100%;width:8%;border-radius:3px;background:#fff8e6;transition:width .3s ease-out}
+#ltip{top:calc(50% + 114px);width:calc(100% - 48px);margin:0;color:#fff8e6;font:800 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+/* THE HOME SCREEN (the owner, 2026-12-22: "a Home Screen like a real iPhone app"). The country club picture is the hero. The
+   gold name in the sky, account and sound in the corners, the course you are running, one big Play button in reach of a thumb,
+   and a tab bar for the four places people go. On a wide screen the bottom is one long bar: the course, Play, the tabs. */
+#home{position:fixed;inset:0;z-index:25;overflow:hidden;background:#173d25;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;transition:opacity .3s .16s;--in:0s}
+#home.first{--in:.3s}   /* the first time, the pieces wait for the loading screen to lift */
 #home[hidden]{display:none}
-#home.art{background-image:url(art/front/club-p.png?v=1)}
-@media (min-aspect-ratio:1/1){#home.art{background-image:url(art/front/club-d.png?v=1);background-position:center}}
-#home.go{opacity:0;transform:scale(1.04);pointer-events:none}
-#home::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,36,21,.3),rgba(13,36,21,0) 40%,rgba(13,36,21,.55));pointer-events:none}
-#home>*{position:relative;image-rendering:auto}
-#home .hbrand{display:flex;flex-direction:column;align-items:center;gap:8px}
-#home .hbrand img{border-radius:22px;box-shadow:0 5px 0 var(--deep)}
-#home .hname{display:flex;flex-direction:column;align-items:center;line-height:.95;font-family:var(--display);color:#ffc21a;-webkit-text-stroke:2px #173d25;paint-order:stroke;text-shadow:0 4px 0 #0d2415}
-#home .hname span:first-child{font-size:34px}
-#home .hname span:last-child{font-size:46px}
-#home .hsheet{width:min(430px,100%);display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:28px;background:rgba(255,248,230,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:2.5px solid var(--deep);box-shadow:0 6px 0 var(--deep)}
-#home .hcard{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 6px;color:var(--deep)}
-#home .hcard b{display:block;font:22px var(--display);line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:56vw}
-#home .hcard small{font:800 14px var(--text);opacity:.75}
-#home .hstats{display:flex;gap:8px;flex:none}
-#home .hstats span{padding:6px 10px;border-radius:12px;background:#fff;border:2px solid var(--deep);font:900 15px var(--text);color:var(--deep)}
-#home .btn{margin:0}
-#homePlay{min-height:64px;font-size:28px;border-radius:20px}
-#home .hgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#home .hgrid .btn{min-height:50px;font-size:17px;border-radius:16px}
-#homeSign{border:0;background:none;padding:6px;color:var(--deep);font:800 14px var(--text);text-decoration:underline;min-height:36px}
+#home>*{position:relative;flex:none}
+#home .hpic{position:absolute;inset:0;background:center 40%/cover no-repeat;image-rendering:pixelated;transform-origin:50% 62%;transition:transform .46s cubic-bezier(.5,0,.8,.4);animation:hPic 1.1s cubic-bezier(.2,.8,.2,1) var(--in) backwards}
+#home.art .hpic{background-image:url(art/front/club-p.png?v=1)}
+@media (min-aspect-ratio:1/1){#home.art .hpic{background-image:url(art/front/club-d.png?v=1);background-position:center;transform-origin:50% 58%}}
+#home .hpic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,36,21,.34),rgba(13,36,21,0) 22%,rgba(13,36,21,0) 62%,rgba(13,36,21,.4))}
+#home .htop{width:100%;display:flex;align-items:center;gap:8px;min-height:44px;margin-top:calc(var(--st) + 10px);padding:0 14px;animation:hFade .4s ease-out calc(var(--in) + .25s) backwards}
+#home .htop button{height:44px;border:2.5px solid var(--deep);border-radius:14px;background:var(--cream);color:var(--deep);box-shadow:0 3px 0 var(--deep);transition:transform .12s,box-shadow .12s}
+#home .htop button:active{transform:translateY(3px);box-shadow:0 0 0 var(--deep)}
+#homeSign{display:flex;align-items:center;gap:7px;margin-right:auto;min-width:0;padding:0 13px 0 10px;font:800 14px var(--text)}
+#homeSign svg{width:20px;height:20px;flex:none}
+#homeSign span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home .hs{width:46px;padding:0;position:relative;flex:none}
+#home .hs[hidden]{display:none}
+#home .hs::before,#home .hdock button::before{content:"";display:block;width:26px;height:26px;margin:0 auto;background:var(--deep);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#home .hs[aria-pressed="false"]{background:var(--card2)}
+#home .hs[aria-pressed="false"]::before{opacity:.4}
+#home .hs[aria-pressed="false"]::after{content:"";position:absolute;left:8px;top:18px;width:24px;height:3px;border-radius:2px;background:var(--bad);transform:rotate(-45deg)}
+#home h1{margin:10px 0 0;line-height:0;transition:transform .4s cubic-bezier(.5,0,.8,.4);animation:hName .55s cubic-bezier(.2,.9,.3,1.25) calc(var(--in) + .1s) backwards}
+#home h1 svg{height:min(200px,17vh,34vw);width:auto;filter:drop-shadow(0 6px 10px rgba(13,36,21,.35))}
+#home .hbase{width:100%;margin-top:auto;display:flex;flex-direction:column;align-items:center;transition:transform .4s cubic-bezier(.5,0,.8,.4);animation:hRise .6s cubic-bezier(.2,.9,.25,1) calc(var(--in) + .15s) backwards}
+#home .hcard,#homePlay{width:min(440px,calc(100% - 32px))}
+#home .hcard{padding:10px 12px 11px 16px;border:2.5px solid var(--deep);border-radius:20px;background:var(--cream);color:var(--deep);box-shadow:0 4px 0 var(--deep)}
+#home .hrow{display:flex;flex-wrap:wrap;align-items:center;gap:7px}   /* a long line of money wraps, it is never cut short */
+#home .hcard b{display:block;margin-bottom:5px;font:21px/1.15 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home .hrow small{flex:1 0 auto;max-width:100%;font:800 13.5px/1.25 var(--text);color:var(--ink2);white-space:nowrap}
+#home .hrow span{flex:none;display:flex;align-items:center;gap:5px;height:30px;padding:0 9px;border-radius:10px;border:2px solid var(--deep);font:900 15px var(--text);font-variant-numeric:tabular-nums;background:#fff}
+#home .hp{display:flex;gap:7px}
+#home .hrow span i{font-style:normal}
+#home .hrow span svg{width:15px;height:15px}
+#home .hrow .c{background:var(--gold);color:#3a2600}
+#home .hbar{height:8px;margin:9px 0 1px;border-radius:4px;background:rgba(23,61,37,.14);overflow:hidden}
+#home .hbar[hidden]{display:none}
+#home .hbar i{display:block;height:100%;border-radius:4px;background:var(--flag)}
+#home .hbar i.met{background:var(--fair)}
+#homePlay{margin:12px 0 20px;min-height:74px;padding:6px 12px 8px;border-radius:22px;font-size:29px;line-height:1.05;box-shadow:0 6px 0 var(--deep),0 14px 26px rgba(13,36,21,.35)}
+#homePlay small{display:block;margin-top:3px;font:800 14px var(--text);text-shadow:0 1px 0 var(--flagD)}
+#homePlay:active{transform:translateY(6px);box-shadow:0 0 0 var(--deep),0 4px 10px rgba(13,36,21,.35);background:#f05f0a}
+#home .hdock{width:100%;display:flex;justify-content:center;padding:7px 8px calc(6px + max(var(--sb) - 8px,0px));background:var(--cream);border-top:2.5px solid var(--deep)}
+#home .hdock button{flex:1;max-width:120px;min-width:0;min-height:54px;padding:5px 2px 3px;border:0;border-radius:14px;background:none;color:var(--deep);font:13px/1.1 var(--display);transition:transform .12s,background .12s}
+#home .hdock button::before{margin-bottom:4px;background:var(--fair)}
+#home .hdock button:active{transform:translateY(2px);background:var(--gold)}
+@media (max-width:380px){#home .hrow small{font-size:12.5px}#home .hrow span{height:28px;padding:0 7px;font-size:13px}#home .hp{gap:5px}}
+#home.go{opacity:0;pointer-events:none}
+#home.go>*{animation:none}
+#home.go .hpic{transform:scale(1.5)}
+#home.go h1{transform:translateY(-60px)}
+#home.go .hbase{transform:translateY(110%)}
+@keyframes hPic{from{transform:scale(1.09)}}
+@keyframes hFade{from{opacity:0}}
+@keyframes hName{from{opacity:0;transform:translateY(-22px) scale(.94)}}
+@keyframes hRise{from{opacity:0;transform:translateY(70px)}}
+@media (min-width:700px) and (min-aspect-ratio:1/1){
+  #home .htop{padding:0 24px;margin-top:calc(var(--st) + 18px)}
+  #home h1{margin-top:-44px}   /* the name shares the top row: the corners are far away */
+  #home h1 svg{height:min(150px,20vh)}
+  #home .hbase{flex-direction:row;gap:18px;width:min(1120px,calc(100% - 48px));margin-bottom:calc(var(--sb) + 26px);padding:12px 14px 12px 22px;background:var(--cream);border:2.5px solid var(--deep);border-radius:28px;box-shadow:0 6px 0 var(--deep),0 24px 50px rgba(13,36,21,.4)}
+  #home .hcard{flex:1 1 0;min-width:0;width:auto;padding:0;border:0;background:none;box-shadow:none}
+  #homePlay{flex:0 0 clamp(190px,27vw,320px);width:auto;margin:0 0 5px;min-height:70px;box-shadow:0 5px 0 var(--deep)}
+  #home .hdock{flex:1 1 0;width:auto;min-width:0;padding:0;border:0;background:none}
+  #home.go .hbase{transform:translateY(180%)}
+}
+@media (max-width:999px) and (min-width:700px) and (min-aspect-ratio:1/1){#home .hbase{gap:12px;padding-left:16px}#home .hrow{gap:5px}#home .hrow small{font-size:12px}#home .hrow span{height:26px;padding:0 6px;font-size:12px}#home .hdock button{font-size:11.5px}}
+/* A TAB'S SHEET: the menu, showing only the part that was asked for, over the home screen. Closing it is back to home. */
+#which,#menu.solo{z-index:26}
+#soloTitle,#menu.solo #menuTitle,#menu.solo #acct,#menu.solo #signIn,#menu.solo #menuGrid>:not(.open){display:none}
+#menu.solo #soloTitle{display:block}
+#menu.solo #closeMenu{position:sticky;bottom:0;z-index:2;box-shadow:0 4px 0 var(--deep),0 44px 0 20px var(--cream)}   /* the way back stays in reach on a long list */
+@media (display-mode:standalone){html{height:100vh}}   /* installed on iOS, 100% can stop short of the home indicator */
 #fail{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--fair);color:#fff;font:22px var(--display)}
 @media (max-width:520px){#sheetLabel{display:none}}
 @media (min-width:900px){#top{max-width:560px;margin:0 auto}#sheet{justify-content:center}}
@@ -520,7 +593,7 @@ body.map .mood{display:none !important}
      main.js moves the bar (window.__load) and lifts it at the first tick (window.__loaded). It is the logo and a bar, nothing more
      (the owner, 2026-12-22: "the loading screen can be simplified"). The home screen comes up behind it. -->
 <div id="loader" role="status" aria-live="polite">
-  <img src="logo.svg?v=2" alt="Run The Course" width="104" height="104">
+  <img src="logo.svg?v=2" alt="Run The Course" width="112" height="112">
   <div class="lbar" aria-hidden="true"><i id="lfill"></i></div>
   <p id="ltip"></p>
 </div>
@@ -541,18 +614,27 @@ body.map .mood{display:none !important}
   };
 })();
 </script>
-<div id="home" hidden>
-  <div class="hbrand"><img src="logo.svg?v=2" alt="" width="84" height="84"><div class="hname" role="heading" aria-level="1" aria-label="Run The Course"><span>RUN THE</span><span>COURSE</span></div></div>
-  <div class="hsheet">
-    <div class="hcard"><div><b id="hName">Your course</b><small id="hDay"></small></div><div class="hstats"><span id="hStars"></span><span id="hCash"></span></div></div>
-    <button class="btn" id="homePlay" type="button">Play</button>
-    <div class="hgrid">
-      <button class="btn plain" type="button" data-go="brandBtn">Your course</button>
-      <button class="btn plain" type="button" data-go="gearBtn">Your golfer</button>
-      <button class="btn plain" type="button" data-go="recBtn">Records</button>
-      <button class="btn plain" type="button" data-go="howBtn">How to play</button>
+<div id="home" role="region" aria-label="Home screen" hidden>
+  <div class="hpic"></div>
+  <div class="htop">
+    <button id="homeSign" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="#2f9b45"/><path d="M4 20.5c.6-4.4 3.8-6.7 8-6.7s7.4 2.3 8 6.7z" fill="#2f9b45"/></svg><span id="hAcct">Sign in to save</span></button>
+    <button class="hs" id="hSnd" data-i="sndBtn" type="button" aria-label="Sound" hidden></button>
+    <button class="hs" id="hMus" data-i="musBtn" type="button" aria-label="Music" hidden></button>
+  </div>
+  <h1><svg viewBox="0 0 372 170" role="img" aria-label="Run The Course"><defs><linearGradient id="goldHome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#ffc21a"/><stop offset="1" stop-color="#f29a00"/></linearGradient></defs><g font-family="Lilita One,system-ui,sans-serif" text-anchor="middle" stroke-linejoin="round"><g font-size="70"><text x="186" y="74" fill="#0d2415" stroke="#0d2415" stroke-width="16">RUN THE</text><text x="186" y="67" fill="#173d25" stroke="#173d25" stroke-width="16">RUN THE</text><text x="186" y="67" fill="url(#goldHome)" stroke="#fff8e6" stroke-width="2.4" paint-order="stroke">RUN THE</text></g><g font-size="86"><text x="186" y="160" fill="#0d2415" stroke="#0d2415" stroke-width="16">COURSE</text><text x="186" y="153" fill="#173d25" stroke="#173d25" stroke-width="16">COURSE</text><text x="186" y="153" fill="url(#goldHome)" stroke="#fff8e6" stroke-width="2.4" paint-order="stroke">COURSE</text></g></g></svg></h1>
+  <div class="hbase">
+    <div class="hcard">
+      <b id="hName">Your course</b>
+      <div class="hrow"><small id="hDay"></small><div class="hp"><span aria-label="Stars"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l2.1 4.5 4.9.6-3.6 3.4.9 4.9L8 12l-4.3 2.4.9-4.9L1 6.1l4.9-.6z" fill="#ffc21a" stroke="#173d25" stroke-width="1.3" stroke-linejoin="round"/></svg><i id="hStars"></i></span><span class="c" aria-label="Cash"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="#ffe680" stroke="#173d25" stroke-width="2"/></svg><i id="hCash"></i></span></div></div>
+      <div class="hbar" id="hBar" hidden><i id="hFill"></i></div>
     </div>
-    <button id="homeSign" type="button"></button>
+    <button class="btn" id="homePlay" type="button"><span id="hPlay">Play</span><small id="hNext"></small></button>
+    <nav class="hdock" aria-label="More">
+      <button type="button" data-go="brandBtn" data-i="brandBtn">Your course</button>
+      <button type="button" data-go="gearBtn" data-i="gearBtn">Your golfer</button>
+      <button type="button" data-go="recBtn" data-i="recBtn">Records</button>
+      <button type="button" data-go="howBtn" data-i="howBtn">How to play</button>
+    </nav>
   </div>
 </div>
 <canvas id="view" aria-label="Your golf course"></canvas>
@@ -689,6 +771,7 @@ body.map .mood{display:none !important}
 <div id="menu" class="veil" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
   <div class="card">
     <h2 id="menuTitle" class="brand"><img src="logo.svg?v=2" alt="" width="76" height="76"><svg viewBox="0 0 372 170" role="img" aria-label="Run The Course"><defs><linearGradient id="goldName" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#ffc21a"/><stop offset="1" stop-color="#f29a00"/></linearGradient></defs><g font-family="Lilita One,system-ui,sans-serif" text-anchor="middle" stroke-linejoin="round"><g font-size="70"><text x="186" y="74" fill="#0d2415" stroke="#0d2415" stroke-width="16">RUN THE</text><text x="186" y="67" fill="#173d25" stroke="#173d25" stroke-width="16">RUN THE</text><text x="186" y="67" fill="url(#goldName)" stroke="#fff8e6" stroke-width="2.4" paint-order="stroke">RUN THE</text></g><g font-size="86"><text x="186" y="160" fill="#0d2415" stroke="#0d2415" stroke-width="16">COURSE</text><text x="186" y="153" fill="#173d25" stroke="#173d25" stroke-width="16">COURSE</text><text x="186" y="153" fill="url(#goldName)" stroke="#fff8e6" stroke-width="2.4" paint-order="stroke">COURSE</text></g></g></svg></h2>
+    <h2 id="soloTitle"></h2>
     <p id="acct"></p>
     <button class="btn small" id="signIn" type="button">Sign in</button>
     <div id="menuGrid">
@@ -715,8 +798,8 @@ body.map .mood{display:none !important}
     <button class="btn plain small" id="regsBtn" type="button">Your regulars</button>
     <div id="regs" hidden></div>
     <button class="btn plain small" id="howBtn" type="button">How to play</button>
-    <button class="btn plain small" id="homeBtn" type="button">Home screen</button>
     <div id="how" hidden></div>
+    <button class="btn plain small" id="homeBtn" type="button">Home screen</button>
     </div>
     <button class="btn plain small" id="closeMenu" type="button">Back to the course</button>
   </div>
@@ -737,6 +820,6 @@ body.map .mood{display:none !important}
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=118"></script>
+<script type="module" src="main.js?v=119"></script>
 </body>
 </html>

@@ -65,7 +65,8 @@ async function open(ctxOpts, { signedAs = null, throttle = false, url = base, de
   await page.waitForFunction(() => window.__course && window.__course.state() && (window.__course.state().tick > 0 || document.getElementById('which').classList.contains('on')), null, { timeout: 30000 });
   const bootMs = Date.now() - t0;
   /* a fresh launch opens on the home screen: Play goes into the day */
-  const home = await page.evaluate(() => { const h = document.getElementById('home'); return !!h && !h.hidden; });
+  /* (a question about which course to keep sits over it, and is answered first) */
+  const home = await page.evaluate(() => { const h = document.getElementById('home'); return !!h && !h.hidden && !document.getElementById('which').classList.contains('on'); });
   if (home) { await page.click('#homePlay'); await page.waitForFunction(() => document.getElementById('home').hidden, null, { timeout: 5000 }); }
   return { context, page, errors, sizes, bootMs, home };
 }

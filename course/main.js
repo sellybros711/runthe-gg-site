@@ -175,7 +175,9 @@ function newPlaces() {
 }
 function revealed() { const n = newPlaces(); if (n.length) { banner(n.join(' '), 3600); } }
 let bannerT = 0;
-function banner(text, ms) { const b = $('banner'); b.textContent = text; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), ms || 1600); }
+/* a banner the home screen covers is said again once you are in the day (owed) */
+let lastSaid = null, owed = null;
+function banner(text, ms) { lastSaid = [text, ms]; if (homeUp()) owed = lastSaid; const b = $('banner'); b.textContent = text; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), ms || 1600); }
 
 /* ---- the words for the day's event, the kinds of group, and what a review says ---- */
 const EVENT = { outing: ['Outing', 'An outing is booked. Busy day.'], rain: ['Rain', 'It rained overnight. The greens are rough.'],
@@ -234,6 +236,7 @@ function begin() {
   if (S.sit) setTimeout(() => { if (S && S.sit && S.sit.pick < 0) banner('Something came up. Tap the ! to decide.', 2600); }, 4400);
   agentArrive();
   hud(true);
+  if (homeUp()) paintHome();   // the account's course can land while the home screen is up
 }
 /* THE DAY'S CARD comes up when the course closes: the last group is in and the numbers are final.
    From it the player walks the course after hours, or goes straight to the next day. */
@@ -572,7 +575,7 @@ function fontsLater() {
   fontsAsked = true;
   /* a fresh launch opens on the home screen; a reload goes straight back into the day */
   let seen = false; try { seen = !!sessionStorage.getItem('rtc_home'); } catch (e) {}
-  if (!seen && !bot && !$('which').classList.contains('on')) showHome();
+  if (!seen && !bot && !$('which').classList.contains('on')) { $('home').classList.add('first'); showHome(); }
   if (window.__loaded) window.__loaded();   // the course is playable: lift the loading screen
   /* sound comes after the start too (sound.js): every sound is made in code, so there is nothing more to download */
   import('./sound.js?v=1').then(m => { SND = m; paintSound(); }, () => {});
@@ -583,7 +586,7 @@ function fontsLater() {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (!fontsAsked && S && S.tick > 0) fontsLater();
+  if (!fontsAsked && S && (S.tick > 0 || $('which').classList.contains('on'))) fontsLater();   // a question about which course is not left under the loading screen
   if (SND && S) { SND.mower(S.player.mode === 'mower' && !paused); SND.ambient(parseInt(clockOf(S, cfg), 10)); SND.music(); }
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!S) return;
@@ -626,18 +629,51 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---- the menu: sign in, and the guide behind a button ---- */
 /* ---- THE HOME SCREEN (the owner, 2026-12-22: "We need a Home Screen like a real iPhone app"). The game is paused under it.
-   Play goes into the day. The four tiles open their part of the menu. Menu, Home screen comes back to it. ---- */
+   Play goes into the day. A tab opens its part of the menu over it, and closing that is back to home. Menu, Home screen
+   comes back to it. Every number on it is the one the game's own top bar shows. ---- */
+let homeT = 0;
+function homeUp() { const h = $('home'); return !h.hidden && !h.classList.contains('go'); }
 function paintHome() {
-  $('hName').textContent = (S && S.brand && S.brand.name) || 'Your course';
-  $('hDay').textContent = S ? 'Day ' + S.no : '';
-  $('hStars').textContent = course ? (course.stars || 0).toFixed(1) + ' \u2605' : ''; $('hCash').textContent = course ? money(course.cash) : '';
-  const a = window.RTG_AUTH, st = a && a.state ? a.state() : null; $('homeSign').textContent = st && st.signedIn ? 'Signed in' + (st.name ? ' as ' + st.name : '') : 'Sign in to save everywhere';
+  if (S) {
+    const earned = S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras, mid = S.tick >= KEEP_TICKS || S.phase !== 'dawn';
+    $('hName').textContent = S.brand.name || 'Your course';
+    $('hDay').textContent = 'Day ' + S.no + (mid ? ' \u00b7 ' + money(earned) + ' of ' + money(S.goal) : ' \u00b7 Goal ' + money(S.goal));
+    $('hStars').textContent = S.stars.toFixed(2); $('hCash').textContent = money(S.cash);
+    $('hBar').hidden = !mid; $('hFill').style.width = Math.min(100, S.goal ? earned / S.goal * 100 : 100) + '%'; $('hFill').classList.toggle('met', earned >= S.goal);
+    $('hPlay').textContent = mid ? 'Continue' : 'Play';
+    $('hNext').textContent = !mid ? (S.no === 1 ? 'Open for your first day' : 'Start day ' + S.no) : S.phase === 'after' ? 'After hours' : 'Pick up at ' + clockOf(S, cfg);
+  }
+  const a = window.RTG_AUTH, st = a && a.state ? a.state() : null; $('hAcct').textContent = st && st.signedIn ? st.name || 'Account' : 'Sign in to save';
 }
-function showHome() { const h = $('home'); paintHome(); h.classList.add('art'); h.classList.remove('go'); h.hidden = false; paused = true; input.release(); }
-function leaveHome() { const h = $('home'); if (h.hidden) return; try { sessionStorage.setItem('rtc_home', '1'); } catch (e) {} h.classList.add('go'); setTimeout(() => { h.hidden = true; }, 300); }
-$('homePlay').addEventListener('click', () => { leaveHome(); paused = document.hidden; last = performance.now(); });
-for (const b of $('home').querySelectorAll('[data-go]')) b.addEventListener('click', () => { leaveHome(); $('menuBtn').click(); const t = $(b.dataset.go), box = t.nextElementSibling; if (box && box.hidden) t.click(); else if (!box) t.click(); t.scrollIntoView({ block: 'start' }); });
-$('homeSign').addEventListener('click', () => { leaveHome(); $('menuBtn').click(); $('signIn').click(); });
+function showHome() {
+  const h = $('home'); clearTimeout(homeT); if ($('banner').classList.contains('on')) owed = lastSaid;
+  paintHome(); h.classList.add('art'); h.classList.remove('go'); h.hidden = false; paused = true; input.release();
+}
+function leaveHome() {
+  const h = $('home'); if (!homeUp()) return;
+  try { sessionStorage.setItem('rtc_home', '1'); } catch (e) {}
+  h.classList.add('go');
+  /* the day starts once it can be seen: nothing ticks, draws or downloads under the transition */
+  homeT = setTimeout(() => { h.hidden = true; h.classList.remove('first'); paused = document.hidden || !!document.querySelector('.veil.on'); last = performance.now(); if (owed) banner(owed[0], owed[1]); owed = null; }, 480);
+}
+$('homePlay').addEventListener('click', () => { if (!homeUp()) return; if (SND) SND.fx('thwack'); leaveHome(); });
+/* a tab: open that part of the menu afresh, and only that part */
+for (const b of $('home').querySelectorAll('[data-go]')) b.addEventListener('click', () => {
+  const t = $(b.dataset.go), box = t.nextElementSibling;
+  if (!box.hidden) t.click();
+  t.click(); box.classList.add('open');
+  $('soloTitle').textContent = b.textContent; $('closeMenu').textContent = 'Back';
+  const m = $('menu'); m.classList.add('solo', 'on'); m.setAttribute('aria-labelledby', 'soloTitle'); m.querySelector('.card').scrollTop = 0;
+});
+function endSolo() {
+  const m = $('menu'), box = m.querySelector('#menuGrid > .open'); if (!m.classList.contains('solo')) return;
+  m.classList.remove('solo'); m.setAttribute('aria-labelledby', 'menuTitle'); $('closeMenu').textContent = 'Back to the course';
+  if (box) { box.classList.remove('open'); box.hidden = true; }
+  paintHome();
+}
+$('homeSign').addEventListener('click', () => $('signIn').click());
+$('hSnd').addEventListener('click', () => $('sndBtn').click());
+$('hMus').addEventListener('click', () => $('musBtn').click());
 $('homeBtn').addEventListener('click', () => { $('menu').classList.remove('on'); showHome(); });
 function paintAcct() {
   const a = window.RTG_AUTH, s = a && a.state ? a.state() : null;
@@ -645,9 +681,10 @@ function paintAcct() {
   $('backBtn').hidden = !store.backups().length;
   $('clubsBtn').hidden = !owns2(); if (!owns2()) $('clubs').hidden = true; else if (!$('clubs').hidden) paintClubs();
   $('signIn').textContent = s && s.signedIn ? 'Account' : 'Sign in to save everywhere';
+  if (homeUp()) paintHome();
 }
 $('menuBtn').addEventListener('click', () => { paintAcct(); $('menu').classList.add('on'); paused = true; input.release(); });
-$('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); paused = document.hidden; last = performance.now(); });
+$('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); endSolo(); paused = document.hidden || homeUp(); last = performance.now(); });
 /* HOW TO PLAY, behind its button (nothing opens by itself): a section a topic, every number from the config */
 function guide() {
   const e = cfg.economy, R = cfg.regulars, T = cfg.tourney, rv = cfg.rival, pub = e.tiers.public, D = cfg.decor, sh = cfg.shape, K = cfg.clubs;
@@ -714,7 +751,8 @@ function paintBrand() {
 }
 function setBrand(key, val) { command(S, 'brand', key, val); step(S, ctx); if (R) R.rebuild(S, ctx); paintBrand(); }
 /* SOUND AND MUSIC in the menu, each on or off, remembered on this device */
-function paintSound() { if (!SND) return; const st = SND.state(); $('sndBtn').textContent = 'Sound: ' + (st.sound ? 'On' : 'Off'); $('musBtn').textContent = 'Music: ' + (st.music ? 'On' : 'Off'); $('sndBtn').setAttribute('aria-pressed', String(!!st.sound)); $('musBtn').setAttribute('aria-pressed', String(!!st.music)); $('sndRow').hidden = false; }
+function paintSound() { if (!SND) return; const st = SND.state(); $('sndBtn').textContent = 'Sound: ' + (st.sound ? 'On' : 'Off'); $('musBtn').textContent = 'Music: ' + (st.music ? 'On' : 'Off'); $('sndBtn').setAttribute('aria-pressed', String(!!st.sound)); $('musBtn').setAttribute('aria-pressed', String(!!st.music)); $('sndRow').hidden = false;
+  for (const [id, on] of [['hSnd', st.sound], ['hMus', st.music]]) { $(id).hidden = false; $(id).setAttribute('aria-pressed', String(!!on)); } }
 $('sndBtn').addEventListener('click', () => { if (SND) { SND.set('sound', !SND.state().sound); paintSound(); } });
 $('musBtn').addEventListener('click', () => { if (SND) { SND.set('music', !SND.state().music); paintSound(); } });
 /* RECORDS in the menu: the clubhouse plaque, and every trophy, earned or still to win */
@@ -900,7 +938,7 @@ for (const id in cfg.economy.pads) if (cfg.economy.pads[id].kind === 'hole') { c
 const LAYOUT = { short: 'Plays fast. Fewer jams. The lowest fee.', classic: 'A fair test. A little more a round.', signature: 'Water and sand. Golfers pay the most. Reviews love it.' };
 function openSheet(id) { $(id).classList.add('on'); paused = true; input.release(); }
 let managing = null;   // the place whose move and let-go rows are open
-function closeSheet(id) { if (id === 'place') managing = null; $(id).classList.remove('on'); paused = document.hidden; last = performance.now(); }
+function closeSheet(id) { if (id === 'place') managing = null; $(id).classList.remove('on'); paused = document.hidden || homeUp(); last = performance.now(); }
 const WHO = { clerk: 'Checks groups in for you.', starter: 'Sends groups off tee 1 for you.', greenskeeper: 'Cuts the greens at dawn for you.', attendant: 'Hands out cart keys for you.',
   cook: 'Serves at the Snack Shack for you.', range_hand: 'Keeps the range in balls for you.',
   driver: 'Takes drinks to waiting groups for you.', marshal: 'Hurries slow groups for you.', pro: 'Gives lessons at the range.' };
