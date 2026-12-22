@@ -14,6 +14,7 @@
  *   lock up, buy from the shop after hours (an upgrade, a level), furnish (a floor, a four-top), open tomorrow, and it is night 2
  *   a refresh keeps the bar (on the device); a party in line at the door shows on the chalk chip;
  *   cash left at a seat shows as its sum on the Clear chip
+ *   every row of every page of the shop has a picture, and none is blank, one colour or cut off
  *   trouble: a Trouble bubble, the choice card, a fight won with the SWING timing, your own drinks blur the room
  *   chapter 2: happy hour shows, the kitchen tile is up, a rum and cola is two holds, sound switches
  *   the regulars: tomorrow on the night card, the book and the coasters, the usual in one tap, a new heart shown
@@ -97,12 +98,17 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(/^Play/.test(home.play || ''), name + ': a new pub\'s button says "' + home.play + '", not Play');
   ok(home.movie < 0 && home.tick === 0, name + ': the night or the opening ran under the home (' + JSON.stringify(home) + ')');
   ok(home.slots === 3, name + ': the home shows ' + home.slots + ' pub slots, not 3');
-  ok(home.tabs === 4 && home.clips === 6 && home.sheet, name + ': the home buttons or how to play clips are missing (' + home.tabs + ' buttons, ' + home.clips + ' clips, panel ' + home.sheet + ')');
+  ok(home.tabs === 4 && home.clips === 9 && home.sheet, name + ': the home buttons or how to play clips are missing (' + home.tabs + ' buttons, ' + home.clips + ' clips, panel ' + home.sheet + ')');
   /* the daily gift is offered only where the server says there are gifts: none here, so no button */
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('hGiftBtn')).display === 'none'), name + ': the gift button shows with no gifts to open');
   ok(home.hud === 'hidden', name + ': the HUD shows over the home');
+  /* a clip is asked for when it is on screen and not before, and plays only there */
+  await page.waitForFunction(() => { const v = document.querySelectorAll('#hHow video'); return v[0].src && !v[0].paused; }, null, { timeout: 15000 }).catch(() => {});
+  const clipPlay = await page.evaluate(() => [...document.querySelectorAll('#hHow video')].map(v => { const b = v.getBoundingClientRect(), s = document.getElementById('hSheet').getBoundingClientRect(); return [b.top < s.bottom && b.top < innerHeight, !!v.src, !v.paused]; }));
+  ok(clipPlay[0][1] && clipPlay[0][2] && clipPlay.every(([seen, src, on]) => seen || (!src && !on)), name + ': the clips do not load and play only on screen (' + JSON.stringify(clipPlay) + ')');
+  ok([...files.keys()].every(u => !/howto/.test(u)), name + ': a clip was loaded before the Learn panel was opened');
   const clipFiles = await page.evaluate(async () => Promise.all([...document.querySelectorAll('#hHow video')].map(v => fetch(v.dataset.src || v.src).then(r => r.ok && /video/.test(r.headers.get('content-type') || 'video'), () => false))));
-  ok(clipFiles.length === 6 && clipFiles.every(Boolean), name + ': a how to play clip did not load');
+  ok(clipFiles.length === 9 && clipFiles.every(Boolean), name + ': a how to play clip did not load');
   /* THE HOME IS THE PUB FROM THE STREET at golden hour: the building's front is up, under the draw budget */
   await page.waitForTimeout(700);
   const ext = await page.evaluate(() => ({ ...window.__bar.front(), calls: window.__bar.info().calls }));
@@ -605,6 +611,47 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForTimeout(450);
   /* the vibe meter sits under the shop's lists (not levels, staff or events) */
   ok(await page.evaluate(() => /reads as a dive/.test(document.getElementById('decoVibe').textContent)), name + ': the vibe meter does not say the bar reads as a dive');
+  /* EVERY ROW HAS ITS PICTURE. Each page of each tab is opened and its pictures waited for. Then what is on them is read: a
+     thing to buy, wear, hang or pour shows itself, whole, and never a blank, a black shape or a plain colour. */
+  const shopPages = await page.evaluate(() => [...document.querySelectorAll('#decoTabs button')].map(b => b.dataset.top)), seenRows = {};
+  for (const top of shopPages) {
+    await page.evaluate(t => document.querySelector('#decoTabs button[data-top="' + t + '"]').click(), top);
+    const pages = await page.evaluate(() => { const l = [...document.querySelectorAll('#decoSub button')].map(b => b.dataset.tab); return l.length ? l : ['']; });
+    for (const sub of pages) {
+      if (sub) await page.evaluate(t => document.querySelector('#decoSub button[data-tab="' + t + '"]').click(), sub);
+      await page.waitForFunction(() => [...document.querySelectorAll('#decoList img[data-snap]')].every(im => im.classList.contains('on') && im.complete && im.naturalWidth), null, { timeout: 240000, polling: 200 }).catch(() => {});
+      const rows = await page.evaluate(async () => {
+        const N = 48, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }), out = [];
+        const drawn = async (el) => { if (el.tagName === 'IMG') return el; const im = new Image(), k = el.cloneNode(true); k.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); k.setAttribute('width', N); k.setAttribute('height', N); im.src = 'data:image/svg+xml,' + encodeURIComponent(k.outerHTML); await im.decode(); return im; };
+        for (const el of document.querySelectorAll('#decoList .item, #decoList .staff.on, #decoList .youCard')) {
+          const kind = ['up', 'lv', 'expand', 'item', 'style', 'wear', 'menu', 'glass'].find(k => el.dataset[k] != null) || (el.dataset.none || el.tagName === 'BUTTON' ? '' : 'face');
+          if (!kind) continue;
+          const name = (el.querySelector('b') || el).textContent, key = el.dataset[kind] || '', chip = el.querySelector('.sw'), pic = el.querySelector('img[data-snap], .ic svg');
+          /* a colour to wear is a chip of that colour, and nothing else is */
+          if (chip) { out.push([kind, name, /^(skin|hairColor|eyes):/.test(key) && getComputedStyle(chip).backgroundColor !== 'rgba(0, 0, 0, 0)' ? '' : 'only a colour']); continue; }
+          if (!pic || (pic.tagName === 'IMG' && !pic.naturalWidth)) { out.push([kind, name, 'no picture']); continue; }
+          let bad = '';
+          try {
+            g.clearRect(0, 0, N, N); g.drawImage(await drawn(pic), 0, 0, N, N);
+            const d = g.getImageData(0, 0, N, N).data, lo = [255, 255, 255], hi = [0, 0, 0]; let n = 0, edge = 0;
+            for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 64) continue; n++; const x = i / 4 % N, y = Math.floor(i / 4 / N); if (!x || !y || x === N - 1 || y === N - 1) edge++; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], d[i + k]); hi[k] = Math.max(hi[k], d[i + k]); } }
+            if (n < N * N * 0.015) bad = 'blank (' + n + ' pixels)';
+            else if (Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) < 16) bad = 'all one colour';
+            else if (/^([iulx]:|s:(bartop|stools|lamps))/.test(pic.dataset.snap || '') && (edge || getComputedStyle(pic).objectFit !== 'contain')) bad = 'cut off at the edge';
+          } catch (e) { bad = 'unreadable'; }
+          out.push([kind, name, bad]);
+        }
+        return out;
+      });
+      for (const [kind] of rows) seenRows[kind] = (seenRows[kind] || 0) + 1;
+      const bad = rows.filter(r => r[2]);
+      ok(!bad.length, name + ': the shop, ' + top + (sub ? ' ' + sub : '') + ': ' + bad.map(r => r[1] + ' (' + r[2] + ')').join(', '));
+    }
+  }
+  const wantRows = { item: Object.keys(CONFIG.items).length, lv: 8, style: Object.values(CONFIG.styles).reduce((n, o) => n + Object.keys(o).length, 0), wear: CONFIG.wardrobe.order.reduce((n, k) => n + Object.values(CONFIG.wardrobe[k]).filter(w => !w.gift).length, 0), expand: Object.keys(CONFIG.expand).length, up: 5, menu: 5, glass: 2, face: 1 };
+  ok(Object.keys(wantRows).every(k => (seenRows[k] || 0) >= wantRows[k]), name + ': the shop walk missed rows (' + JSON.stringify(seenRows) + ' of ' + JSON.stringify(wantRows) + ')');
+  notes.push(name + ': the shop, ' + Object.values(seenRows).reduce((a, b) => a + b, 0) + ' rows with a picture each');
+  await page.evaluate(() => document.querySelector('#decoTabs button[data-top="build"]').click());
   /* the week: the Events tab books tomorrow (a Tuesday after night 1, trivia not open yet) */
   await tap('#decoTabs button[data-top="menu"]', () => !!document.querySelector('#decoSub button[data-tab="events"]'));
   await tap('#decoSub button[data-tab="events"]', () => !!document.querySelector('#decoList button.item[data-book]'));

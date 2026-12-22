@@ -198,6 +198,8 @@ function surfTex(kind, id, repeat) {
   texCache.set(key, t);
   return t;
 }
+/* a square of a floor or a wall on its own, for its picture in the shop (`snap.js`): the paint the room wears */
+export const patch = (kind, id, m = kind === 'floor' ? 2 : 3) => new THREE.Mesh(new THREE.PlaneGeometry(m, m), new THREE.MeshBasicMaterial({ map: surfTex(kind, id, kind === 'floor' ? [m / 2, m / 2] : [m / 2, m / 1.7]) }));
 /* the street outside paints its walls with the pub's own bricks (`street.js`) */
 export const paintWall = (g, w, h, id, seed) => (WALLS[id] || WALLS.brick)(g, w, h, grain(seed || 977));
 export const glowTex = canvasTex(64, 64, (g) => {
@@ -235,7 +237,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
      in it, a runner along the bar, a medallion, and gold in the border */
   const lf = lvOf('floor');
   const fw = W8 + 0.4, floor = new THREE.Mesh(new THREE.PlaneGeometry(fw, 14.4), new THREE.MeshStandardMaterial({ map: surfTex('floor', st.floor, [fw / 2 / K, 7.2 / K]), color: lf >= 2 ? 0xffffff : 0x9c9288, roughness: lf >= 3 ? 0.24 : lf >= 2 ? 0.38 : 0.72, metalness: 0.05 }));
-  floor.scale.set(1 / K, 1 / K, 1); floor.rotation.x = -Math.PI / 2; floor.position.set(W(fw / 2), 0, Zof(7)); floor.receiveShadow = true; group.add(floor);
+  floor.scale.set(1 / K, 1 / K, 1); floor.rotation.x = -Math.PI / 2; floor.position.set(W(fw / 2), 0, Zof(7)); floor.receiveShadow = true; padd('floor', floor);
   /* the sidewalk in front of the door, below the cutaway south wall */
   const walk = new THREE.Mesh(new THREE.PlaneGeometry(fw + (map.patio ? 4.8 : 0), 2.4), new THREE.MeshStandardMaterial({ color: 0x3a3836, roughness: 0.95 }));
   walk.scale.set(1 / K, 1 / K, 1); walk.rotation.x = -Math.PI / 2; walk.position.set(W((fw + (map.patio ? 4.8 : 0)) / 2), -0.01, Zof(-1.2)); group.add(walk);
@@ -396,7 +398,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
     if (ll >= 8) M.cyl(x, y, 0.32 * lampWide + 0.02, 2.585, 2.605, ltrim, 20);
     if (ll >= 10) for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, r = (0.32 * lampWide + 0.02) * K; G.box(x + Math.cos(a) * r - 0.014, x + Math.cos(a) * r + 0.014, y + Math.sin(a) * r - 0.014, y + Math.sin(a) * r + 0.014, 2.47, 2.58, 0xfff2c8); }
   }
-  for (const b of [B, M, G]) b.tag();
+  for (const b of [B, M, G]) b.tag('floor');
   {
     const fx0 = cn.x1 + 1.15, fx1 = W8 - 0.25, fy0 = 1.3, fy1 = 13.5, ftrim = lf >= 10 ? GD : BR;
     const ring = (b, d, wd, h, col) => { b.box(fx0 + d, fx1 - d, fy0 + d, fy0 + d + wd, 0, h, col); b.box(fx0 + d, fx1 - d, fy1 - d - wd, fy1 - d, 0, h, col); b.box(fx0 + d, fx0 + d + wd, fy0 + d, fy1 - d, 0, h, col); b.box(fx1 - d - wd, fx1 - d, fy0 + d, fy1 - d, 0, h, col); };
@@ -408,6 +410,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
     if (lf >= 9) { const mx = (fx0 + fx1) / 2; B.cyl(mx, 7.4, 0.95, 0, 0.008, 0x2a1810, 24); M.cyl(mx, 7.4, 0.8, 0, 0.011, ftrim, 24); B.cyl(mx, 7.4, 0.68, 0, 0.014, 0x5a1f1f, 24); M.cyl(mx, 7.4, 0.2, 0, 0.017, ftrim, 10); }
     if (lf >= 10) ring(M, 0.03, 0.05, 0.009, GD);
   }
+  for (const b of [B, M, G]) b.tag();
   const cut = (b) => opt.only || opt.skip ? b.part(keep) : b;
   const bm = cut(B).mesh(flat), mm = cut(M).mesh(shiny);
   bm.castShadow = mm.castShadow = true; bm.receiveShadow = mm.receiveShadow = true;
@@ -544,6 +547,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   /* a lamp inside the door, over where the line waits: the lamps over the bar do not reach this far */
   { const L = new THREE.PointLight(0xffb878, 5, 5.5, 1.4); L.position.set(W(map.doorIn[0] - 1.2), 2.3, Zof(0.15)); group.add(L); }
   out.openGlow = glow(0xff5a4a, 1.4, 0); out.openGlow.position.set(0, 0, 0.15); openG.add(out.openGlow);
+  out.neon.userData.piece = 'neon';
   out.lvOf = lvOf;
   if (opt.only || opt.skip) {
     const mine = group.children.filter(o => o.userData.piece === (opt.only || opt.skip));
@@ -570,7 +574,7 @@ function drawFloorPiece(B, M, G, it, def) {
 }
 /* the level of the tables being drawn (`CONFIG.upgrade.pieces.tables`), set by whoever builds the decor */
 let tableLv = 1;
-export const setTableLevel = (lv) => { tableLv = Math.max(1, lv | 0); };
+export const setTableLevel = (lv) => { const was = tableLv; tableLv = Math.max(1, lv | 0); return was; };
 function drawFloorPieceAt(B, M, G, it, c, x0, x1, y0, y1, cx, cy) {
   const wood = 0x5a3420, dark = 0x2a1a12, chair = (x, y) => { B.box(x - 0.2, x + 0.2, y - 0.2, y + 0.2, 0.44, 0.5, 0x6b3f22); for (const [a, b] of [[-0.16, -0.16], [0.16, -0.16], [-0.16, 0.16], [0.16, 0.16]]) B.box(x + a - 0.02, x + a + 0.02, y + b - 0.02, y + b + 0.02, 0, 0.44, dark); };
   switch (it.id) {

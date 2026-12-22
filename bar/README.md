@@ -235,21 +235,20 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   (Look, Pubs, Learn, and the account), the pub's name on a hanging sign, and one green Play or Continue
   with the night's goal. Each side button opens a panel over the scene (`#hSheet`, one pane each:
   `#hYou`, `#hPubs`, `#hHow`, `#hMore`), shut by its close button, the dim, or Escape. Look is a part
-  row and a three-wide tile grid; Pubs is the three slot rows; Learn is six clips with a line each
-  (`bar/howto/*.mp4`, a poster `.jpg` each); the gear's Settings holds sound, the account, start over,
+  row and a three-wide tile grid; Pubs is the three slot rows; Learn is nine clips with a line each
+  (`CLIPS` in `main.js`, `bar/howto/*.mp4`, a poster `.jpg` each); the gear's Settings holds sound, the account, start over,
   delete and more games. The house style is brass rims on warm walnut, Fraunces for names and titles,
   Figtree for the rest (Google Fonts). The frame loop holds the sim while it shows.
 - **Slots**: `createStore({ slot })` keeps slot 1 on the old keys and adds `.s2`/`.s3` for the others. The
   API takes `slot` (query on GET, body on POST). `GET /api/bar/slots` lists what is in each slot without
   making anything; `POST /api/bar/drop` deletes one. SQL: `supabase/194_bar_slots.sql`. The slot in use is
   `rtbar.slot` on the device.
-- **Recording the clips**: a scratch Playwright script with `page.clock` plays the bot at speed until a
-  moment it wants, then taps it at normal speed and screenshots frames; ffmpeg makes a 264x352 h264 mp4.
-  Re-record when the look changes enough that a clip no longer matches the game, and bump the clips' `?v=`
-  in `main.js` (`hHow`). Watch for the moment inside the page (a `requestAnimationFrame` check that drops the
-  speed to 1 and turns the bot off), or a fast clock runs past it. Pause the clock a second ahead, then step
-  it 83 ms a frame (12 fps). A rare moment (a guest who needs a ride) is set on one guest in the page's own
-  state rather than waited for: the bot is too careful to make one.
+- **Recording the clips**: `node bar/howto/record.mjs` records them all from real play, and
+  `node bar/howto/record.mjs pour usual` only those. It needs Playwright and an ffmpeg with libx264. It plays the same
+  pub with no page first to find the night and the tick that has the moment, opens the page there, taps what a player
+  would tap, and steps the clock a twelfth of a second a picture. Each clip is a 264x352 h264 mp4 of a few seconds
+  whose end fades into its start. `--look DIR` keeps every frame uncropped, to check. Record again when the look of the
+  game moves on, look at every clip, and bump `CLIP_V` in `main.js`.
 
 ## What you pour decides what you are (2026-12-03)
 
@@ -310,10 +309,13 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 - **The sheet.** Icon tabs (the open one slides into view), a title for each tab, the cash as a chip, and a price
   pill on every row: buy, done (a check), can't afford, or locked (a padlock). Seats and decor are a grid of cards.
   The vibe meter sits at the bottom, except on Staff and Events. On a desktop the sheet is a panel on the right.
-- **Pictures (`snap.js`).** A second, small offscreen renderer draws a person or a floor piece once in the studio
-  light and keeps it as an image. `<img data-snap="key">` is filled one per frame by `snap.fill(root)`. A person's
-  key is their look and the options people.js draws them with; a piece's key is `i:` and its id. The room's
-  renderer is never touched.
+- **Pictures (`snap.js`).** A second, small offscreen renderer draws a thing once in the studio light and keeps it as an
+  image. `<img data-snap="key">` is filled one per frame by `snap.fill(root)`, what is on screen first. The key says what:
+  `p:` a person (their look, and the options people.js draws them with), `i:id:level` a piece to furnish with, on the floor
+  or on a wall, `u:id` an upgrade (`drawUpgrade` in `render.js`), `l:id:level:styles` a piece at a level (`buildRoom` with
+  `only`), `s:kind:id` a style on what wears it, `x:id` a bigger pub with the new part lit. Each is built by the room's own
+  code and the camera backs off until all of it is in the picture, so a new one needs nothing here. The room's renderer is
+  never touched. The browser check opens every page of the shop and fails on a blank, flat or cut off picture.
 - **The hire screen (`#hire`).** Posting an ad opens it on the first applicant, one card at a time like a card you
   flip: name, role, wage, a 3D portrait with their average, a row for each rating, an overall bar, a line they say
   (`recruit.says`), their tags, the signing fee, and Hire. Swipe or the arrows move through them; a dot each.
