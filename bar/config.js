@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 38,
+  version: 42,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -194,6 +194,23 @@ export const CONFIG = Object.freeze({
   },
   happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
 
+  /* THE DAILY GIFT (the owner's cozy plan: "a small coin amount based on your chapter each day and then a free happy hour
+     on the 7th day or something and maybe also a special clothing item each week"). Seven days, then round again.
+       cash     a day's cash, by the pub's chapter (Chapter 1 first; past the end, the last)
+       days     how many days a round takes. The last one brings the happy hour and the week's piece too
+       pieces   the week's pieces, in order: 'part:id' in `wardrobe`, each marked `gift` there so it cannot be bought. Add to
+                the end only. An account gets the first one it does not have
+       fullMul  once every piece is yours, the last day's cash is times this instead
+       zone     whose midnight a new day starts at. The database keeps it (supabase/202_bar_gift.sql); `zoneName` says it
+       most     no single gift is ever more than this (202 holds the same)
+       keep     how many happy hours on the house a pub can hold */
+  gift: {
+    cash: [20, 40, 60, 80, 100], days: 7, fullMul: 2, zone: 'America/New_York', zoneName: 'New York time', most: 1000, keep: 99,
+    pieces: ['shirt:argyle', 'hair:harborCap', 'apron:barn', 'shirt:fairIsle', 'shoes:cherry', 'shirt:plumVest', 'bottom:rust', 'shirt:gingham', 'hair:mustardBeanie', 'apron:indigo',
+      'shirt:oatCardigan', 'shoes:oxblood', 'shirt:garden', 'bottom:forest', 'hair:wineCap', 'shirt:raglan', 'apron:mustard', 'shirt:berryArgyle', 'shoes:sand', 'shirt:midnightIsle',
+      'hair:pineBeanie', 'shirt:tweedVest', 'bottom:plum', 'shirt:picnic', 'apron:copper', 'shirt:eveningGarden'],
+  },
+
   /* THE FIRST NIGHTS (the owner, 2026-12-11: "make the first few nights a little faster too? Maybe less people so
      it's not so chaotic at first"). One row a night, from night 1. `crowd` is times the people who walk in, `len`
      is times the length of service, `goal` is times the night's goal. After the last row a night is full size. */
@@ -209,6 +226,26 @@ export const CONFIG = Object.freeze({
      share in a beanie when it snows. It changes how a night looks and sounds. It does not change who comes or what
      they spend. */
   weather: { wet: [0.3, 0.15, 0.35, 0.5], coats: { rain: 0.6, snow: 0.85 }, hats: 0.35 },
+
+  /* THE LIGHT (the owner, 2026-12-22: golden hour "in the live game"). A night opens in golden hour at 6 PM and fades to
+     full night with the clock. Each stop is a minute after 6 PM, and the light eases from one to the next (`dusk.js`).
+     `sun` is how hard the low sun comes in and `low` how far down it is, `sky` the sky's cool light on the shaded side,
+     `fill` the light that is everywhere, `key` the share of the big warm light over the room, `lamps` the pub's own
+     lamps, `windows` how many neighbours have a light on. `golden`, `blue` and `night` are the street's hours and add up
+     to 1. From the last stop on it is night, and night is the weather's own light (`SKY` in render.js).
+     `weather` says how much of the sun and the sky's light gets through, and how far the evening is `pull`ed toward the
+     weather's own colours, and how `grey` the street is instead of golden. It changes how a night looks. It changes no rule. */
+  light: {
+    stops: [
+      { at: 0,   sun: 1,    low: 0,    sunC: 0xffb066, sky: 1.0,  skyC: 0xa9b4ec, fillC: 0xb7a6d6, fill: 2.9,  keyC: 0xffd2a8, key: 0.3,  lamps: 0.25, windows: 0.1, golden: 1,    blue: 0,    night: 0 },
+      { at: 45,  sun: 0.95, low: 0.45, sunC: 0xff9c4c, sky: 0.95, skyC: 0xa6a8e6, fillC: 0xb89cc8, fill: 2.4,  keyC: 0xffc898, key: 0.32, lamps: 0.3 , windows: 0.3, golden: 0.95, blue: 0.05, night: 0 },
+      { at: 90,  sun: 0.6,  low: 0.9,  sunC: 0xff7038, sky: 0.8,  skyC: 0x9690dc, fillC: 0xa884b4, fill: 1.5,  keyC: 0xffbc88, key: 0.36, lamps: 0.55, windows: 0.6, golden: 0.55, blue: 0.4,  night: 0.05 },
+      { at: 112, sun: 0,    low: 1,    sunC: 0xff5a34, sky: 0.8,  skyC: 0x6c84ec, fillC: 0x6a74c8, fill: 1.35, keyC: 0xffbc88, key: 0.28, lamps: 0.8,  windows: 0.8, golden: 0.12, blue: 0.8,  night: 0.08 },
+      { at: 150, sun: 0,    low: 1,    sunC: 0xff5a34, sky: 0.6,  skyC: 0x5c78dc, fillC: 0x6070b8, fill: 1.05, keyC: 0xffc08a, key: 0.5,  lamps: 1,    windows: 0.95, golden: 0,   blue: 0.55, night: 0.45 },
+      { at: 195, sun: 0,    low: 1,    sunC: 0xff5a34, sky: 0,    skyC: 0x5c78dc, fillC: 0x8a6a58, fill: 0.55, keyC: 0xffc48a, key: 1,    lamps: 1,    windows: 1,   golden: 0,    blue: 0,    night: 1 },
+    ],
+    weather: { clear: { sun: 1, sky: 1, pull: 0, grey: 0 }, rain: { sun: 0, sky: 0.8, pull: 0.3, grey: 0.9 }, snow: { sun: 0.4, sky: 0.9, pull: 0.4, grey: 0.5 } },
+  },
 
   /* VIBE: what the room reads as decides who walks in. Every style, piece and upgrade carries
      tags; the room's share of each tag shifts the crowd. A base crowd kind is times
@@ -233,6 +270,8 @@ export const CONFIG = Object.freeze({
     days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
     crowd: [0.75, 0.8, 0.85, 0.95, 1.25, 1.35, 0.9],
     goalBase: 0.55, goalCrowd: 0.45,
+    /* what the night card calls tomorrow: the word for a day whose crowd is at least `from` */
+    says: [{ from: 1.2, text: 'The room fills up' }, { from: 0.9, text: 'A steady crowd' }, { from: 0, text: 'An easy one' }],
   },
 
   /* EVENTS. A weekly event is booked after hours for tomorrow (on one of its `days`, once its
@@ -304,6 +343,11 @@ export const CONFIG = Object.freeze({
   /* SAVES (the owner, 2026-12-03: "give each signed in user 3 save spaces"): a signed in player keeps up to
      this many pubs, each its own; a guest keeps one, on the device. */
   saves: { slots: 3 },
+
+  /* STEPPING AWAY. The page stops the clock while it is out of sight. Away for `awayS` real seconds or more and the
+     welcome back card comes up. After its button the room counts in from `count`, `beatS` seconds a number, and then
+     the clock runs. The page reads this. The sim never does. */
+  rest: { awayS: 5, count: 3, beatS: 0.8 },
 
   /* RENT. Mrs. Petrakis takes it at close every `day` (6 is Sunday): `base`, plus `perChapter` for each
      chapter past the first, plus whatever the lease has added. Short and she comes by in the morning. */
@@ -587,6 +631,42 @@ export const CONFIG = Object.freeze({
     },
   },
 
+  /* THE REGULARS (the owner's cozy plan, 2026-12-13: "Regulars who remember", and "Sure" to the rewards). Eight people with
+     names, each with their own days, drink and stool. They always come on their `days` (0 is Monday). A visit earns up to
+     `served` + `perfect` + `care` points: a drink without giving up, a perfect pour from you, and nobody over-served,
+     rude or in trouble. Points are never taken away. `hearts` is the points each heart takes, all told.
+     What hearts bring: at `usualAt` they need no order taken and the usual is one tap; every heart past the first adds
+     `tipStep` to their tips; at `friendAt` they bring a friend (`friends` in all on one night, at most) and their coaster
+     goes on the board; at `keepAt` they leave a keepsake for the wall.
+     In `list`: `stool` is a place at the bar from the north end, 0 is stool one. `usual` is what they want, best first:
+     tonight's usual is the first one the pub pours. `look` is the number people.js draws them from (Earl, Dot and Ruth
+     keep the one the mornings use) and `wear` is what they always have on. */
+  regulars: {
+    points: { served: 1, perfect: 1, care: 1 },
+    hearts: [2, 5, 9, 14, 21],
+    usualAt: 1, tipStep: 0.1, friendAt: 3, friends: 2, keepAt: 4,
+    list: {
+      earl:    { name: 'Earl', about: 'On stool one since forever.', stool: 0, days: [0, 2, 4, 6], usual: ['lager'], keep: { id: 'glove', name: 'His old ball glove' },
+                 look: 9570397, wear: { shirt: 0x8a2b22, pants: 0x3a3a44, body: 'broad', hair: 0, hairColor: 0xc2c0ba, skin: 0xf2c9a1, face: 'beard', glasses: false, outfit: 5 } },
+      dot:     { name: 'Dot', about: 'Eighty, and still the best darts in the room.', stool: 1, days: [0, 3, 5], usual: ['housered', 'amber'], keep: { id: 'dart', name: 'Her lucky dart' },
+                 look: 308194, wear: { shirt: 0xb59ad6, pants: 0x5a4a6a, body: 'slim', hair: 2, hairColor: 0xd8d6d2, skin: 0xf6d7b8, face: 'clean', glasses: 'glassesRound', outfit: 7 } },
+      bigal:   { name: 'Big Al', about: 'Drives a truck. Laughs like one.', stool: 2, days: [1, 4, 5], usual: ['stout', 'dark', 'lager'], keep: { id: 'plate', name: 'The plate off his first truck' },
+                 look: 77120, wear: { shirt: 0x3a5a8a, pants: 0x2c3a55, body: 'heavy', hair: 3, hairColor: 0x5a3a22, skin: 0xd9a47a, face: 'beard', glasses: false, outfit: 1 } },
+      marisol: { name: 'Marisol', about: 'Plays guitar on the corner. Tips in coins.', stool: 3, days: [1, 3, 4], usual: ['margarita', 'vodsoda', 'lager'], keep: { id: 'guitar', name: 'Her first guitar' },
+                 look: 51877, wear: { shirt: 0xe0604a, pants: 0x2f4f7f, body: 'medium', hair: 1, hairColor: 0x2b1d14, skin: 0xd9a47a, face: 'clean', glasses: false, outfit: 4 } },
+      sully:   { name: 'Sully', about: 'Fishes all morning. Tells you about it all night.', stool: 4, days: [2, 5, 6], usual: ['ipa', 'amber'], keep: { id: 'wheel', name: 'The wheel off his old boat' },
+                 look: 640233, wear: { shirt: 0x24476a, pants: 0x3a3a3a, body: 'medium', hair: 11, hairColor: 0xa04a22, skin: 0xf2c9a1, face: 'beard', glasses: false, outfit: 7 } },
+      hank:    { name: 'Hank', about: 'Says he is retired. Nobody knows from what.', stool: 5, days: [1, 3, 6], usual: ['bourbon', 'shot'], keep: { id: 'shoe', name: 'A lucky horseshoe' },
+                 look: 90411, wear: { shirt: 0x4f7a3a, pants: 0x5b4a36, body: 'broad', hair: 12, hairColor: 0x9a9a9a, skin: 0xf2c9a1, face: 'stache', glasses: false, outfit: 10 } },
+      ruth:    { name: 'Ruth', about: 'Runs the neighborhood paper. Misses nothing.', stool: 6, days: [2, 4], usual: ['martini', 'gintonic', 'amber'], keep: { id: 'page', name: 'Your front page' },
+                 look: 9976958, wear: { shirt: 0x2f8a8a, pants: 0x4a3a2a, body: 'medium', hair: 7, hairColor: 0x2b1d14, skin: 0x7a4b2e, face: 'clean', glasses: 'glasses', outfit: 13 } },
+      otis:    { name: 'Otis', about: 'Had one hit record. Will hum it for you.', stool: 7, days: [5, 6], usual: ['oldfash', 'whiskeyginger', 'dark', 'amber'], keep: { id: 'record', name: 'His gold record' },
+                 look: 233719, wear: { shirt: 0x6a3a6a, pants: 0x2a2430, body: 'slim', hair: 10, hairColor: 0x8a8884, skin: 0xa86f48, face: 'stache', glasses: false, outfit: 8 } },
+    },
+  },
+  /* COASTERS: one for every drink first poured perfectly, every regular who brings a friend, every big night you ran.
+     The list is worked out from the menu, the regulars and `bigOrder` (`coasterList` in sim.js), so it is always finite. */
+
   /* The arrivals for a night: how many of each kind, and when (minutes after 6 PM). */
   arrive: {
     regular:   { n: 4, nPerNight: 0.1, from: 0, to: 360 },
@@ -718,7 +798,10 @@ export const CONFIG = Object.freeze({
     names: { body: 'Build', skin: 'Skin', hair: 'Hair', hairColor: 'Hair colour', face: 'Face', eyes: 'Eyes', glasses: 'Glasses', shirt: 'Top', bottom: 'Legs', shoes: 'Shoes', apron: 'Apron' },
     body: { medium: { name: 'Medium build', cost: 0 }, slim: { name: 'Slim build', cost: 0 }, broad: { name: 'Broad build', cost: 0 }, heavy: { name: 'Big build', cost: 0 } },
     skin: { s1: { name: 'Fair', cost: 0, color: '#f6d7b8' }, s2: { name: 'Light', cost: 0, color: '#f2c9a1' }, s3: { name: 'Tan', cost: 0, color: '#d9a47a' }, s4: { name: 'Brown', cost: 0, color: '#a86f48' }, s5: { name: 'Deep', cost: 0, color: '#7a4b2e' } },
-    hair: { short: { name: 'Short', cost: 0 }, long: { name: 'Long', cost: 0 }, bun: { name: 'Bun', cost: 0 }, buzzed: { name: 'Buzzed', cost: 0 }, curly: { name: 'Curly', cost: 0 }, bald: { name: 'Shaved', cost: 0 }, cap: { name: 'Pub cap', cost: 60, color: '#1f4a2f' } },
+    hair: { short: { name: 'Short', cost: 0 }, long: { name: 'Long', cost: 0 }, bun: { name: 'Bun', cost: 0 }, buzzed: { name: 'Buzzed', cost: 0 }, curly: { name: 'Curly', cost: 0 }, bald: { name: 'Shaved', cost: 0 }, cap: { name: 'Pub cap', cost: 60, color: '#1f4a2f' },
+      /* `gift` is a piece from the daily gift (`CONFIG.gift.pieces`): never sold, and in the list only once it is yours. `hat` is the hat it is */
+      harborCap: { name: 'Harbor cap', gift: 1, cost: 0, color: '#27457a', hat: 'cap' }, wineCap: { name: 'Wine red cap', gift: 1, cost: 0, color: '#7c2136', hat: 'cap' },
+      mustardBeanie: { name: 'Mustard beanie', gift: 1, cost: 0, color: '#d9a02e', hat: 'beanie' }, pineBeanie: { name: 'Pine beanie', gift: 1, cost: 0, color: '#2c6148', hat: 'beanie' } },
     hairColor: { brown: { name: 'Brown', cost: 0, color: '#5a3a22' }, black: { name: 'Black', cost: 0, color: '#111111' }, blonde: { name: 'Blonde', cost: 0, color: '#c9a25a' }, auburn: { name: 'Auburn', cost: 0, color: '#8a4a2a' }, grey: { name: 'Grey', cost: 0, color: '#9a9a9a' },
       pink: { name: 'Hot pink', cost: 0, unlock: 'tenNights', color: '#ff5ab0' }, teal: { name: 'Teal', cost: 0, unlock: 'clean', color: '#2fa89a' } },
     face: { clean: { name: 'Clean shaven', cost: 0 }, beard: { name: 'Beard', cost: 0 }, stache: { name: 'Moustache', cost: 0 } },
@@ -735,12 +818,22 @@ export const CONFIG = Object.freeze({
       vneck: { name: 'Grey v-neck', cost: 0, color: '#8a8f96', pattern: 'vneck' }, tank: { name: 'Black tank top', cost: 0, color: '#1c1c1e', pattern: 'tank' },
       hoodie: { name: 'Grey hoodie', cost: 100, color: '#6f747c', pattern: 'hoodie' }, sweater: { name: 'Navy sweater', cost: 120, color: '#24365a', pattern: 'sweater' },
       dress: { name: 'Little black dress', cost: 150, color: '#1c1c1e', pattern: 'dress' }, jacket: { name: 'Leather jacket', cost: 200, color: '#2a2422', pattern: 'jacket' },
-      blazer: { name: 'Owner blazer', cost: 250, color: '#2c3440', pattern: 'blazer' } },
+      blazer: { name: 'Owner blazer', cost: 250, color: '#2c3440', pattern: 'blazer' },
+      /* from the daily gift. `trim` is the second colour the painting uses */
+      argyle: { name: 'Argyle sweater', gift: 1, cost: 0, color: '#2f6b57', trim: '#e6c26a', pattern: 'argyle' }, berryArgyle: { name: 'Berry argyle', gift: 1, cost: 0, color: '#7d2f55', trim: '#f0b7c4', pattern: 'argyle' },
+      fairIsle: { name: 'Fair isle sweater', gift: 1, cost: 0, color: '#a5372f', trim: '#f4ead6', pattern: 'fairisle' }, midnightIsle: { name: 'Midnight fair isle', gift: 1, cost: 0, color: '#22335c', trim: '#bfe0ee', pattern: 'fairisle' },
+      plumVest: { name: 'Plum waistcoat', gift: 1, cost: 0, color: '#5a2b55', trim: '#d8b24a', pattern: 'vest' }, tweedVest: { name: 'Tweed waistcoat', gift: 1, cost: 0, color: '#7a6446', trim: '#3f6b4a', pattern: 'vest' },
+      gingham: { name: 'Blue gingham shirt', gift: 1, cost: 0, color: '#3f73b8', trim: '#f2ede2', pattern: 'gingham' }, picnic: { name: 'Picnic gingham', gift: 1, cost: 0, color: '#c23b34', trim: '#f2ede2', pattern: 'gingham' },
+      oatCardigan: { name: 'Oat cardigan', gift: 1, cost: 0, color: '#c4a679', trim: '#3a4a63', pattern: 'cardigan' }, raglan: { name: 'Softball raglan', gift: 1, cost: 0, color: '#efe8d8', trim: '#2f7d6f', pattern: 'raglan' },
+      garden: { name: 'Garden shirt', gift: 1, cost: 0, color: '#2f8a86', trim: '#ffd9a0', pattern: 'garden' }, eveningGarden: { name: 'Evening garden shirt', gift: 1, cost: 0, color: '#2b2547', trim: '#ff9fb4', pattern: 'garden' } },
     bottom: { trousers: { name: 'Black trousers', cost: 0, color: '#22252b', cut: 0 }, jeans: { name: 'Blue jeans', cost: 0, color: '#2f4f7f', cut: 1 }, chinos: { name: 'Tan chinos', cost: 0, color: '#a88a5a', cut: 0 },
-      shorts: { name: 'Shorts', cost: 0, color: '#4a5a44', cut: 2 }, skirt: { name: 'Black skirt', cost: 0, color: '#22252b', cut: 3 } },
-    shoes: { trainers: { name: 'White trainers', cost: 0, color: '#e8e4dc', kind: 0 }, black: { name: 'Black trainers', cost: 0, color: '#1a1a1a', kind: 0 }, boots: { name: 'Brown boots', cost: 0, color: '#5a3a22', kind: 1 }, smart: { name: 'Smart shoes', cost: 0, color: '#1a1a1a', kind: 2 } },
+      shorts: { name: 'Shorts', cost: 0, color: '#4a5a44', cut: 2 }, skirt: { name: 'Black skirt', cost: 0, color: '#22252b', cut: 3 },
+      rust: { name: 'Rust trousers', gift: 1, cost: 0, color: '#a0522d', cut: 0 }, forest: { name: 'Forest jeans', gift: 1, cost: 0, color: '#2e5a41', cut: 1 }, plum: { name: 'Plum trousers', gift: 1, cost: 0, color: '#643058', cut: 0 } },
+    shoes: { trainers: { name: 'White trainers', cost: 0, color: '#e8e4dc', kind: 0 }, black: { name: 'Black trainers', cost: 0, color: '#1a1a1a', kind: 0 }, boots: { name: 'Brown boots', cost: 0, color: '#5a3a22', kind: 1 }, smart: { name: 'Smart shoes', cost: 0, color: '#1a1a1a', kind: 2 },
+      cherry: { name: 'Cherry trainers', gift: 1, cost: 0, color: '#c4303a', kind: 0 }, oxblood: { name: 'Oxblood boots', gift: 1, cost: 0, color: '#7a2a2a', kind: 1 }, sand: { name: 'Sand smart shoes', gift: 1, cost: 0, color: '#c79a62', kind: 2 } },
     apron: { black: { name: 'Black apron', cost: 0, color: '#1b1b1b' }, none: { name: 'No apron', cost: 0 }, green: { name: 'Green apron', cost: 90, color: '#1f4a2f' },
-      leather: { name: 'Leather apron', cost: 220, color: '#6a3f22' }, white: { name: 'Big night whites', cost: 0, unlock: 'bigNight', color: '#f0ece0' } },
+      leather: { name: 'Leather apron', cost: 220, color: '#6a3f22' }, white: { name: 'Big night whites', cost: 0, unlock: 'bigNight', color: '#f0ece0' },
+      barn: { name: 'Barn red apron', gift: 1, cost: 0, color: '#96302b' }, indigo: { name: 'Indigo apron', gift: 1, cost: 0, color: '#34508c' }, mustard: { name: 'Mustard apron', gift: 1, cost: 0, color: '#c9912b' }, copper: { name: 'Copper apron', gift: 1, cost: 0, color: '#b0623a' } },
   },
   styles: {
     floor: {

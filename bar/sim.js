@@ -53,13 +53,14 @@ export const LINES = Object.freeze({
   kicked: ['Fine. FINE.', 'I was leaving anyway.', 'This place stinks. Love you.'],
   order: ['{d}, please.', "I'll have {an}.", 'Can I get {an}?', '{D} for me.'],
   usual: ['The usual.', 'You know mine.', 'Same again.'],
+  /* a regular who knows you, sitting down to their first */
+  hello: ['The usual?', 'You know mine.', 'The usual, please.'],
   food: ['Ooh, wings!', 'Now we are talking.', 'You read my mind.', 'Carbs. Yes.'],
 });
 /* 'a Lager', 'an Amber' */
 const an = (w) => (/^[AEIOU]/i.test(w) ? 'an ' : 'a ') + w;
 const pickLine = (k, n) => LINES[k][((n % LINES[k].length) + LINES[k].length) % LINES[k].length];
 
-const REGULARS = ['Dot', 'Big Al', 'Sully', 'Marisol', 'Hank', 'June'];
 const NAMES = ['Mike', 'Jess', 'Tony', 'Kayla', 'Dev', 'Rosa', 'Chris', 'Tash', 'Ben', 'Nina', 'Luis', 'Kim', 'Ray', 'Ann', 'Theo', 'Gabby',
   'Pete', 'Lena', 'Omar', 'Sam', 'Vic', 'Bree', 'Cole', 'Ivy', 'Marco', 'Dana', 'Eli', 'Tara', 'Gus', 'Mel'];
 
@@ -68,7 +69,7 @@ export function newBar(cfg, seed = 1) {
   return { v: cfg.version, seed: seed | 0, night: 1, cash: cfg.economy.startCash, rep: cfg.stars.repStart, built: {}, best: 0, nights: [],
     layout: defaultLayout(), stats: { safe: 0, perfect: 0, clean: 0, rep: cfg.stars.repStart, bestTake: 0, nights: 0 }, feats: [], hires: {}, crew: {}, applicants: null, glassBuy: {}, promo: { happy: 0 }, prices: {}, pushover: 0, booked: {},
     chap: { n: 1, nights: 0, cheers: 0, season: 0 }, cheers: 0, flags: {}, seen: {}, later: [], tmr: null,
-    rentAdj: 0, rival: { pull: cfg.rival.pull, rep: cfg.rival.rep } };
+    rentAdj: 0, rival: { pull: cfg.rival.pull, rep: cfg.rival.rep }, regs: {}, coasters: [], gift: { n: 0, happy: 0 } };
 }
 /* An older bar gains what a newer one has, so a saved bar always loads. */
 export function upgradeBar(bar, cfg) {
@@ -109,7 +110,83 @@ export function upgradeBar(bar, cfg) {
   if (b.tmr === undefined) b.tmr = null;
   if (typeof b.rentAdj !== 'number') b.rentAdj = 0;
   if (!b.rival || typeof b.rival !== 'object') b.rival = { pull: cfg.rival.pull, rep: cfg.rival.rep };
+  /* the regulars' points and the coasters: only ones the game knows, so an older bar has none and a broken one is mended */
+  { const rg = {}, top = cfg.regulars.hearts[cfg.regulars.hearts.length - 1]; if (b.regs && typeof b.regs === 'object') for (const id in cfg.regulars.list) { const n = b.regs[id]; if (Number.isInteger(n) && n > 0) rg[id] = Math.min(top, n); } b.regs = rg; }
+  { const known = coasterList(cfg).map(c => c.id), have = Array.isArray(b.coasters) ? b.coasters : []; b.coasters = known.filter(id => have.includes(id)); }
+  /* the daily gifts: the number of the last one banked here, and the happy hours on the house still to use */
+  { const g = b.gift && typeof b.gift === 'object' ? b.gift : {}, int = (v, top) => (Number.isInteger(v) && v > 0 ? Math.min(top, v) : 0); b.gift = { n: int(g.n, 1000000), happy: int(g.happy, cfg.gift.keep) }; }
   return b;
+}
+/* ---------------------------------------------------------------- the regulars
+   (the owner's cozy plan: "Regulars who remember"). `bar.regs` is a number a regular, the points of every visit so far. */
+/* how many hearts so many points are */
+export function heartsOf(cfg, pts) { let h = 0; for (const n of cfg.regulars.hearts) if ((pts || 0) >= n) h++; return h; }
+/* the points still to go to the next heart, 0 when they have them all */
+export function toNextHeart(cfg, pts) { const n = cfg.regulars.hearts.find(x => x > (pts || 0)); return n ? n - (pts || 0) : 0; }
+/* ---------------------------------------------------------------- the daily gift
+   (the owner's cozy plan). The sim has no date. It is told of a gift by the `gift` command, and the server checks that command
+   against its own record before it plays the night (functions/_bar/api.js). `bar.gift.n` is the last gift banked in this pub, so
+   none is paid twice. */
+/* gift number `n` (1 is the first ever) for a pub in this chapter, and an account that has these pieces already */
+export function giftOf(cfg, chapter, n, have) {
+  const G = cfg.gift, day = (n - 1) % G.days + 1, last = day === G.days;
+  const cash = G.cash[Math.max(0, Math.min(G.cash.length, chapter | 0) - 1)], item = last ? G.pieces.find(p => !(have || []).includes(p)) || null : null;
+  return { n, day, cash: last && !item ? cash * G.fullMul : cash, happy: last ? 1 : 0, item };
+}
+/* a piece from the gift: [part, id], or null when it is not one */
+export function giftPiece(cfg, key) {
+  const [part, id] = String(key || '').split(':'), w = cfg.wardrobe.order.includes(part) && cfg.wardrobe[part][id];
+  return w && w.gift ? [part, id] : null;
+}
+export const visitMax = (cfg) => cfg.regulars.points.served + cfg.regulars.points.perfect + cfg.regulars.points.care;
+/* WHO COMES ON A NIGHT, and who brings a friend. The day of the week and the hearts alone decide, so the night card can
+   say it the night before and it is always true: nothing bought, booked or picked in between changes it. */
+export function dueOn(cfg, night, regs) {
+  const R = cfg.regulars, day = dayOf(night), out = Object.keys(R.list).filter(id => R.list[id].days.includes(day)).map(id => ({ id, friend: false }));
+  let left = R.friends;
+  for (let k = 0; k < out.length && left > 0; k++) { const d = out[(k + night) % out.length]; if (heartsOf(cfg, regs && regs[d.id]) >= R.friendAt) { d.friend = true; left--; } }
+  return out;
+}
+/* what a regular calls the usual tonight: the first drink on their list the pub pours, else another of the same kind,
+   else nothing and they order like anyone */
+export function usualOf(ctx, id) {
+  const r = ctx.cfg.regulars.list[id]; if (!r) return null;
+  const fams = drinkFamilies(ctx);
+  for (const d of r.usual) if (fams.some(f => f.drinks.includes(d))) return d;
+  for (const d of r.usual) { const f = fams.find(f => f.fam === ctx.cfg.menu.family[ctx.cfg.drinks[d].line]); if (f) return f.drinks[0]; }
+  return null;
+}
+/* they know you, and they are waiting on the usual: no order to take, and one tap fetches it (`use` 'u') */
+export const usualUp = (p) => !!p && !!p.who && p.knows && p.state === 'want' && !!p.taken && p.want === p.usual;
+/* A VISIT IS OVER, and it went as it went: up to three points, once a visit, and never any taken away */
+function befriend(S, ctx, p) {
+  if (!p.who || p.hearted) return;
+  p.hearted = true;
+  if (p.gaveUp || p.thrown || !p.drinks) return;
+  const R = ctx.cfg.regulars, G = R.points, was = S.regs[p.who] || 0, top = R.hearts[R.hearts.length - 1];
+  const n = G.served + (p.perf ? G.perfect : 0) + (!p.over && !p.rude && !p.brawled && !p.troubled ? G.care : 0);
+  const now = Math.min(top, was + n), h0 = heartsOf(ctx.cfg, was), h1 = heartsOf(ctx.cfg, now);
+  S.regs[p.who] = now;
+  S.met.push({ id: p.who, was, now });
+  fx(S, 'heart', p.x, p.y, p.name, { id: p.id, who: p.who, up: h1 > h0 ? h1 : 0 });
+  if (h0 < R.friendAt && h1 >= R.friendAt) coaster(S, ctx, 'r:' + p.who);
+}
+/* ---------------------------------------------------------------- the coasters */
+/* Every coaster there is, in the order the page shows them: a drink ('d:lager'), a regular ('r:dot'), a big night
+   ('n:playoff'). A drink that only a story choice opens (`unlock.flag`) is `rare`: it counts once you have it or could. */
+export function coasterList(cfg) {
+  const out = [];
+  for (const line of Object.values(cfg.menu.lines).filter((l, i, a) => a.indexOf(l) === i)) for (const d in cfg.drinks) if (cfg.drinks[d].line === line) out.push({ id: 'd:' + d, kind: 'drink', of: d, rare: !!(cfg.drinks[d].unlock && cfg.drinks[d].unlock.flag) });
+  for (const r in cfg.regulars.list) out.push({ id: 'r:' + r, kind: 'regular', of: r, rare: false });
+  for (const n of cfg.bigOrder) out.push({ id: 'n:' + n, kind: 'night', of: n, rare: false });
+  return out;
+}
+/* the ones this pub can collect: a rare one only when it is in hand, or the story has opened it */
+export function coastersFor(cfg, have, flags) { return coasterList(cfg).filter(c => !c.rare || (have || []).includes(c.id) || !!(flags || {})[cfg.drinks[c.of].unlock.flag]); }
+function coaster(S, ctx, id) {
+  if (S.coasters.includes(id)) return;
+  S.coasters.push(id); S.newCoasters.push(id);
+  fx(S, 'coaster', S.player.x, S.player.y, id);
 }
 export function makeCtx(bar, cfg, mapIgnored) {
   const layout = bar.layout || defaultLayout();
@@ -406,6 +483,8 @@ export function startNight(barIn, cfg, mapIgnored) {
   S.used = {};
   /* THE STORY: tonight's two asks, the morning's card (shown once you lock up), and what this morning's choice did to tonight */
   S.asks = asksFor(cfg, bar); S.card = cardFor(cfg, bar); S.picked = null; S.said = ''; S.storyRep = 0; S.cheerBonus = 0;
+  /* THE REGULARS' points and the coasters so far, and what tonight adds to them */
+  S.regs = { ...bar.regs }; S.met = []; S.coasters = bar.coasters.slice(); S.newCoasters = []; S.nextBig = null; S.gift = { ...bar.gift };
   S.flags = { ...bar.flags }; S.later = bar.later.filter(l => !(S.card && l.card === S.card && l.at <= bar.night)).map(l => ({ ...l }));
   const T = bar.tmr || {};
   S.tmr = T; S.tipMul = T.tips || 1; S.patMul = T.patience || 1;
@@ -439,19 +518,24 @@ export function startNight(barIn, cfg, mapIgnored) {
   const prof = vibeProfile(cfg, bar.built, bar.layout);
   S.vibe = prof.top;
   const vmul = (kind) => { const c = cfg.vibes.crowd[kind]; if (!c) return 1; let m = c.base; for (const t in prof.share) if (c[t]) m += prof.share[t] * c[t]; return m; };
+  /* the regulars whose day it is are among the regulars who come, and they always come. A friend is one more. */
+  const due = dueOn(cfg, bar.night, S.regs);
   for (const kind of ['regular', 'afterwork', 'party']) {
-    const k = a[kind];
-    let n = Math.max(0, Math.round((k.n + k.nPerNight * (bar.night - 1)) * mul * vmul(kind)) + (T.kinds && T.kinds[kind] || 0));
+    const k = a[kind], named = kind === 'regular' ? due.slice() : [];
+    let n = Math.max(named.length, Math.max(named.length, Math.round((k.n + k.nPerNight * (bar.night - 1)) * mul * vmul(kind))) + (T.kinds && T.kinds[kind] || 0));
     while (n > 0) {
       const g = k.group ? Math.min(n, rngInt(S, k.group[0], k.group[1])) : 1;
-      const at = rngRange(S, k.from, k.to) / span * svc;
-      S.arrivals.push({ at: Math.round(at * cfg.tickHz) / cfg.tickHz, kind, n: g });
+      const at = rngRange(S, k.from, k.to) / span * svc, d = named.shift();
+      const ar = { at: Math.round(at * cfg.tickHz) / cfg.tickHz, kind, n: g };
+      if (d) ar.who = d.id;
+      S.arrivals.push(ar);
+      if (d && d.friend) S.arrivals.push({ at: ar.at + 1, kind, n: 1, pal: d.id });
       n -= g;
     }
   }
   /* the rushes, and the happy hour crowd if it was promoted */
   const waves = cfg.arrive.rushes.map(r => ({ ...r, n: r.n + r.nPerNight * (bar.night - 1) }));
-  if (bar.promo.happy) waves.push({ ...cfg.happy, n: cfg.happy.extra });
+  if (happyOn(bar.promo)) waves.push({ ...cfg.happy, n: cfg.happy.extra });
   /* and some only walk in when the room calls them: fans to a sports bar, couples to a lounge */
   for (const kind in cfg.vibes.walkIn) { const w = cfg.vibes.walkIn[kind]; waves.push({ ...w, kind, n: w.n * prof.share[w.tag] }); }
   if (EV && EV.waves) for (const w of EV.waves) waves.push({ ...w, fixed: !!EV.big && w.kind === 'bach' });
@@ -475,7 +559,6 @@ export function startNight(barIn, cfg, mapIgnored) {
     if (ar.at - lastAt < gap) ar.at = Math.min(Math.max(ar.at, endAt), Math.round((lastAt + gap) * cfg.tickHz) / cfg.tickHz);
     lastAt = ar.at;
   }
-  S.regularNo = 0;
   return S;
 }
 /* LEVELS (`config.js` `upgrade`): what a piece is at, what the next one costs, and what all of them are worth */
@@ -616,11 +699,14 @@ function findSeats(S, ctx, n, kind) {
     }
     if (best) return best.slice(0, n);
   }
-  const out = [];
-  for (let pass = 0; pass < 2 && out.length < n; pass++) {
+  /* people leave a regular's stool for them while they are still due and there is another seat */
+  const out = [], kept = []; for (const a of S.arrivals) if (a.who) kept.push(cfgStool(ctx, a.who));
+  const theirs = (i) => seats[i].kind === 'stool' && kept.includes(i);
+  for (let pass = 0; pass < 3 && out.length < n; pass++) {
     for (let i = 0; i < seats.length && out.length < n; i++) {
       if (S.seats[i] || S.mess[i] || out.includes(i) || held(i)) continue;
       if (pass === 0 && seats[i].kind !== 'stool') continue;
+      if (pass < 2 && theirs(i)) continue;
       out.push(i);
     }
   }
@@ -633,23 +719,35 @@ function pathToSeat(ctx, seat) {
   if (map.patio && seat.x > map.w + 0.2) return lead.concat([[map.w - 0.8, inY + 0.4], [map.w - 0.8, 8], [map.w + 0.6, 8], [seat.x, seat.y]]);
   return lead.concat([[seat.x, inY + 0.4], [seat.x, seat.y]]);
 }
-function spawnGroup(S, ctx, kind, n) {
-  const idx = findSeats(S, ctx, n, kind);
+const cfgStool = (ctx, who) => ctx.cfg.regulars.list[who].stool;
+/* a regular's own stool, when the pub has it and it is free and clean; a friend sits beside whoever brought them */
+function ownSeat(S, ctx, who, pal) {
+  const ok = (i) => ctx.seats[i] && ctx.seats[i].kind === 'stool' && !S.seats[i] && !S.mess[i];
+  if (who) { const i = cfgStool(ctx, who); return ok(i) ? i : -1; }
+  const q = pal ? S.patrons.find(p => p.who === pal && p.seat >= 0 && ctx.seats[p.seat].kind === 'stool') : null;
+  return q ? (ok(q.seat + 1) ? q.seat + 1 : ok(q.seat - 1) ? q.seat - 1 : -1) : -1;
+}
+function spawnGroup(S, ctx, kind, n, who, pal) {
+  const own = ownSeat(S, ctx, who, pal), idx = own >= 0 ? [own] : findSeats(S, ctx, n, kind);
   /* no room for all of them: they wait at the door. The booked party is the one that sits as it can. */
-  if (idx.length < n && kind !== 'bach') { joinLine(S, ctx, kind, n); return; }
+  if (idx.length < n && kind !== 'bach') { joinLine(S, ctx, kind, n, who, pal); return; }
   if (kind === 'bach') S.reserved = 0;
   if (idx.length < n) S.turned += n - idx.length;
   if (!idx.length) { fx(S, 'turned', ctx.map.doorIn[0], ctx.map.doorIn[1], 'Full. They left.'); return; }
-  for (const i of idx) spawn(S, ctx, kind, i);
+  for (const i of idx) spawn(S, ctx, kind, i, who, pal);
 }
 /* THE LINE AT THE DOOR (the owner, 2026-12-09). A party with nowhere to sit waits just inside the door, one of them
    holding the place, and is seated the moment the room has seats for all of them. They wait `door.waitS` and then
    leave. The line holds `door.lineMax` parties: past that the door is turned away from, as it always was. */
 export const lineSpot = (map, i) => [map.doorIn[0] - 0.7 - 0.5 * i, 0.6];   // along the front wall, clear of the sidewalk sign
-function joinLine(S, ctx, kind, n) {
+function joinLine(S, ctx, kind, n, who, pal) {
   const D = ctx.cfg.door, map = ctx.map;
-  if (S.line.length >= D.lineMax) { S.turned += n; fx(S, 'turned', map.doorIn[0], map.doorIn[1], 'Full. They left.'); return; }
-  S.line.push({ id: S.nextId++, kind, n, t: D.waitS, look: rngInt(S, 0, 1 << 20), x: map.door[0], y: map.door[1], face: -1, path: [] });
+  /* a regular and the friend they bring are never turned away at the door: they wait, however long the line */
+  if (S.line.length >= D.lineMax && !who && !pal) { S.turned += n; fx(S, 'turned', map.doorIn[0], map.doorIn[1], 'Full. They left.'); return; }
+  const e = { id: S.nextId++, kind, n, t: D.waitS, look: rngInt(S, 0, 1 << 20), x: map.door[0], y: map.door[1], face: -1, path: [] };
+  if (who) { e.who = who; e.look = ctx.cfg.regulars.list[who].look; }
+  if (pal) e.pal = pal;
+  S.line.push(e);
   if (S.line.length === 1) fx(S, 'note', map.doorIn[0], map.doorIn[1], 'No seats. They wait.');
 }
 function stepLine(S, ctx) {
@@ -657,11 +755,11 @@ function stepLine(S, ctx) {
   for (let i = 0; i < S.line.length; i++) {
     const e = S.line[i];
     /* first in the line that fits: a pair is not kept out by the four ahead of them */
-    const idx = findSeats(S, ctx, e.n, e.kind);
+    const own = ownSeat(S, ctx, e.who, e.pal), idx = own >= 0 ? [own] : findSeats(S, ctx, e.n, e.kind);
     if (idx.length >= e.n) {
       S.line.splice(i--, 1);
       let lead = true;
-      for (const k of idx) { const p = spawn(S, ctx, e.kind, k); if (lead) { p.x = e.x; p.y = e.y; p.look = e.look; lead = false; } }
+      for (const k of idx) { const p = spawn(S, ctx, e.kind, k, e.who, e.pal); if (lead) { p.x = e.x; p.y = e.y; p.look = e.look; lead = false; } }
       continue;
     }
     e.t -= dt;
@@ -673,10 +771,10 @@ function stepLine(S, ctx) {
     walk(e, 2.1, dt);
   }
 }
-function spawn(S, ctx, kind, seatIdx) {
+function spawn(S, ctx, kind, seatIdx, who, pal) {
   const cfg = ctx.cfg, map = ctx.map, K = cfg.patrons.kinds[kind], seat = ctx.seats[seatIdx];
   const id = S.nextId++;
-  const name = kind === 'regular' ? REGULARS[(S.regularNo++ + S.no) % REGULARS.length] : NAMES[rngInt(S, 0, NAMES.length - 1)];
+  const name = NAMES[rngInt(S, 0, NAMES.length - 1)];
   const patMul = upgradeMul(ctx, 'patience') * levelMul(ctx, 'patience') * levelMul(ctx, seat.kind === 'stool' ? 'patStool' : 'patTable') * vibeMul(ctx, 'patience') * (seat.kind === 'stool' ? 1 : cfg.tables.patience) * (S.patMul || 1);
   const p = {
     id, kind, name, look: rngInt(S, 0, 1 << 20), x: map.door[0], y: map.door[1], face: -1, path: pathToSeat(ctx, seat),
@@ -688,6 +786,11 @@ function spawn(S, ctx, kind, seatIdx) {
   if (gc > 0 && rngNext(S) < gc) p.plan += 1;
   const EV = S.event ? cfg.events[S.event] : null;
   if (EV && EV.stay && kind === 'regular') p.plan += EV.stay;
+  /* ONE OF THE REGULARS: their name, their look, and what they call the usual tonight. With a heart they know you. */
+  if (who) {
+    const R = cfg.regulars, r = R.list[who], h = heartsOf(cfg, S.regs[who]);
+    p.who = who; p.name = r.name; p.look = r.look; p.hearts = h; p.knows = h >= R.usualAt; p.usual = usualOf(ctx, who); p.tipUp = 1 + R.tipStep * Math.max(0, h - 1); p.perf = 0;
+  } else if (pal) p.pal = pal;
   if (kind === 'bach' && !S.brideId) { p.bride = true; S.brideId = id; p.name = 'The bride'; }
   S.seats[seatIdx] = id;
   S.patrons.push(p);
@@ -714,6 +817,8 @@ function chooseWant(S, ctx, p) {
     return ids[ids.length - 1];
   };
   if (ctx.built.kitchen && !p.ate && !p.fired && rngNext(S) < K.food * priceLevel(S.prices, ctx.cfg, 'wings').orders * (p.buzz >= ctx.cfg.buzz.loud ? 2 : 1)) return pick(ctx.built.boards ? ['wings', 'fries', 'charcuterie'] : ['wings', 'fries']);
+  /* a regular has the usual */
+  if (p.usual) return p.usual;
   /* WHAT KIND OF DRINK (the owner, 2026-12-03: "the type of bar you are also depends on what drinks you decide to
      sell"): the kinds the bar pours tonight, each as much as this crowd leans to it, then a drink of that kind */
   const fams = drinkFamilies(ctx), O = K.orders || {};
@@ -745,9 +850,10 @@ function orderNext(S, ctx, p) {
   p.want = chooseWant(S, ctx, p);
   /* at a cheap price they wait longer for it; at a dear one they want it fast */
   p.pat = p.patMax * priceLevel(S.prices, ctx.cfg, p.want).patience;
-  p.taken = p.kind === 'regular' && p.want === p.lastDrink;
+  /* a regular who knows you needs no visit for the usual, not even for the first one */
+  p.taken = p.kind === 'regular' && (p.want === p.lastDrink || (!!p.knows && p.want === p.usual));
   setState(S, p, 'want');
-  if (p.taken) say(S, p, pickLine('usual', p.id + p.drinks));
+  if (p.taken) say(S, p, pickLine(p.lastDrink ? 'usual' : 'hello', p.id + p.drinks));
 }
 export const waving = (p) => p.state === 'want' && !p.taken;
 function takeOrder(S, ctx, p) {
@@ -837,6 +943,7 @@ function leave(S, ctx, p) {
   } else {
     p.path = back.concat([[map.doorIn[0], map.doorIn[1]], [map.door[0], map.door[1]]]);
     setState(S, p, 'out');
+    befriend(S, ctx, p);
   }
 }
 function finish(S, ctx, p) {
@@ -858,13 +965,16 @@ function finish(S, ctx, p) {
 }
 /* Minutes after 6 PM, and whether the happy hour is on right now. */
 export function minutesIn(S, cfg) { return S.t / (S.serviceS || cfg.night.serviceS) * (cfg.night.lastCallMin - cfg.night.openMin); }
-export function happyNow(S, cfg) { if (!S.promo.happy || S.phase !== 'service') return false; const m = minutesIn(S, cfg); return m >= cfg.happy.from && m < cfg.happy.to; }
+/* is there a happy hour: your own (`happy`, on until you turn it off), or one from the daily gift (`treat`, for one night).
+   A treat is on the house: the crowd comes and every drink still sells at its full price. */
+export const happyOn = (promo) => !!(promo.happy || promo.treat);
+export function happyNow(S, cfg) { if (!happyOn(S.promo) || S.phase !== 'service') return false; const m = minutesIn(S, cfg); return m >= cfg.happy.from && m < cfg.happy.to; }
 /* TONIGHT'S PRICES: the group a drink is priced with, and the level that group is set to */
 export function priceGroup(cfg, d) { const D = cfg.drinks[d]; return !D || D.kind === 'water' ? null : D.kind === 'beer' ? 'beer' : D.kind === 'food' ? 'food' : 'mixed'; }
 export function priceLevel(prices, cfg, d) { const g = priceGroup(cfg, d); return cfg.prices.levels[(g && prices && prices[g]) || 'fair'] || cfg.prices.levels.fair; }
 /* the groups a pub sells from tonight: beer always, mixed drinks with any line that is not a tap, food with the kitchen */
 export function priceGroupsOpen(cfg, built, layout) { const out = []; for (const d of onMenu(cfg, built, layout)) { const g = priceGroup(cfg, d); if (g && !out.includes(g)) out.push(g); } if (built && built.kitchen && !out.includes('food')) out.push('food'); return out; }
-export function priceOf(S, cfg, d) { const D = cfg.drinks[d]; const base = Math.round((D.price + (S.green && D.kind === 'beer' ? cfg.events.stpat.beerUp : 0)) * priceLevel(S.prices, cfg, d).price); return D.kind === 'food' || !happyNow(S, cfg) ? base : Math.round(base * cfg.happy.priceMul); }
+export function priceOf(S, cfg, d) { const D = cfg.drinks[d]; const base = Math.round((D.price + (S.green && D.kind === 'beer' ? cfg.events.stpat.beerUp : 0)) * priceLevel(S.prices, cfg, d).price); return D.kind === 'food' || S.promo.treat || !happyNow(S, cfg) ? base : Math.round(base * cfg.happy.priceMul); }
 /* someone who storms out, is thrown out or is caught in a brawl pays what they owe at once, and no tip */
 function payTab(S, ctx, p) {
   S.take += p.tab; S.sales += p.tab;
@@ -932,6 +1042,7 @@ function stepPatron(S, ctx, p) {
         fx(S, 'safe', p.x, p.y, p.bride ? 'The bride got home safe!' : 'Safe home', { id: p.id });
         if (p.bride) S.brideSafe = true;
         setState(S, p, 'out');
+        befriend(S, ctx, p);
       }
       break;
     case 'out':
@@ -949,6 +1060,8 @@ function targetOf(S, ctx, task) {
   if (task.k === 'pad') { const s = map.pads[task.id]; return s ? [s.x, s.y] : null; }
   if (task.k === 'm') { const s = ctx.seats[task.id]; return s && S.mess[task.id] ? clampRoom(map, s.serve[0], s.serve[1]) : null; }
   const p = patronById(S, task.id); if (!p) return null;
+  /* THE USUAL, in one tap: straight to them when it is on the tray, else to where it is poured */
+  if (task.k === 'u') { if (!usualUp(p) || p.seat < 0) return null; if (bestOf(S.player.tray, p.want) >= 0) return targetOf(S, ctx, { k: 'p', id: p.id }); const s = map.stations[stationFor(map, p.want)]; return s ? [s.x, s.y] : null; }
   if (task.verb === 'cab') return [map.stations.phone.x, map.stations.phone.y];
   if (p.seat >= 0) { const s = ctx.seats[p.seat]; return clampRoom(map, s.serve[0], s.serve[1]); }
   return null;
@@ -1010,10 +1123,19 @@ function plate(S, ctx, d, q, label, grade, tm, short) {
   P.tray.push({ d, q, short, tm, g });
   P.lastPour = { d, f, q, label, tick: S.tick, streak: S.streak, tm, parts };
   P.fill = 0;
+  if (grade === 'perfect') { P.tray[P.tray.length - 1].pf = 1; coaster(S, ctx, 'd:' + d); }
   /* YOU STAY AT THE STATION (the owner, 2026-12-07: "you can pour as many fill your tray"). A full tray steps
      you back; so does any other move. */
+  const from = P.at, A = P.after;
   if (P.tray.length >= traySize(cfg, S.built)) P.at = null;
   fx(S, 'pour', P.x, P.y, label, { q, streak: S.streak, tm });
+  /* poured for a regular's usual (one tap, `use` 'u'): you walk it over. One that ran over or came up short (a call came in
+     and your hand let go) stays with you: pour again, and the best one goes. */
+  if (A && A.at === from && grade !== 'spilled' && !short) {
+    P.after = null;
+    const task = { k: 'p', id: A.id, verb: null }, p = patronById(S, A.id), tg = usualUp(p) && p.want === d ? targetOf(S, ctx, task) : null;
+    if (tg) { P.at = null; P.task = task; P.path = route(ctx.map, P.x, P.y, tg[0], tg[1]); }
+  }
 }
 /* what was tapped to do next (`then`): start on the first that can still be done, once the hands are free */
 function nextQueued(S, ctx) {
@@ -1029,6 +1151,21 @@ function nextQueued(S, ctx) {
 }
 function arrive(S, ctx, task) {
   const P = S.player, cfg = ctx.cfg;
+  P.after = null;
+  if (task.k === 'u') {
+    const p = patronById(S, task.id); if (!usualUp(p)) return;
+    /* it was on the tray when you set off, or it is now: hand it over. Else you are at the tap: pour it. */
+    if (bestOf(P.tray, p.want) >= 0) {
+      const sv = targetOf(S, ctx, { k: 'p', id: p.id });
+      if (dist(P.x, P.y, sv[0], sv[1]) < 0.1) { arrive(S, ctx, { k: 'p', id: p.id, verb: null }); return; }
+      P.task = { k: 'p', id: p.id, verb: null }; P.path = route(ctx.map, P.x, P.y, sv[0], sv[1]); return;
+    }
+    const id = stationFor(ctx.map, p.want);
+    if (dist(P.x, P.y, ctx.map.stations[id].x, ctx.map.stations[id].y) > 0.1) return;
+    arrive(S, ctx, { k: 'st', id });
+    if (P.at === id) P.after = { id: p.id, at: id };
+    return;
+  }
   if (task.k === 'st') {
     const id = task.id;
     if (!stationOpen(ctx, id)) return;
@@ -1038,7 +1175,7 @@ function arrive(S, ctx, task) {
       if (!S.iced) { fx(S, 'note', P.x, P.y, 'Fill the ice first.'); return; }
       if (agentIn(S)) { fx(S, 'note', P.x, P.y, 'The hiring agent is waiting.'); return; }
       S.phase = 'service'; S.t = 0;
-      fx(S, 'open', P.x, P.y, S.event ? cfg.events[S.event].name + '!' : S.promo.happy ? "We're open. Happy hour!" : "We're open."); return;
+      fx(S, 'open', P.x, P.y, S.event ? cfg.events[S.event].name + '!' : happyOn(S.promo) ? "We're open. Happy hour!" : "We're open."); return;
     }
     if (id === 'phone') return;
     if (S.phase === 'open' || S.phase === 'closed' || S.phase === 'after') return;
@@ -1133,7 +1270,7 @@ function handOver(S, ctx, P, p) {
     const atTable = ctx.seats[p.seat].kind !== 'stool';
     if (D.kind === 'food') {
       p.tab += D.price;
-      p.tip += D.price * cfg.patrons.tipRate * cfg.buzz.tip[stage] * K.tip * vibeMul(ctx, 'tip') * (atTable ? cfg.tables.tip : 1) * (S.foodMul || 1);
+      p.tip += D.price * cfg.patrons.tipRate * cfg.buzz.tip[stage] * K.tip * vibeMul(ctx, 'tip') * (atTable ? cfg.tables.tip : 1) * (S.foodMul || 1) * (p.tipUp || 1);
       p.ate = true; p.fed = true; p.fired = null; S.food++;
       addBuzz(S, ctx, p, D.buzz);
       say(S, p, pickLine('food', p.id + S.food));
@@ -1152,8 +1289,8 @@ function handOver(S, ctx, P, p) {
     /* what they thought of the price: a dear drink costs a little of their rating, a cheap one earns a little */
     { const ps = priceLevel(S.prices, cfg, c.d).stars; p.priceStars = p.priceStars == null ? ps : Math.min(p.priceStars, ps); p.purse = (p.purse || 0) + priceLevel(S.prices, cfg, c.d).rounds; }
     p.tab += price;
-    const tipNow = (hosp(S, cfg) ? cfg.me.tip : 1) * price * cfg.patrons.tipRate * (c.tm != null ? c.tm : c.q) * cfg.buzz.tip[stage] * K.tip * upgradeMul(ctx, 'tip') * levelMul(ctx, 'tip') * levelMul(ctx, ctx.seats[p.seat].kind === 'stool' ? 'tipStool' : 'tipTable') * vibeMul(ctx, 'tip') * (ctx.seats[p.seat].kind !== 'stool' ? cfg.tables.tip : 1) * (P.st ? lean(cfg, P.st, 'charm') : 1);
-    p.tip += tipNow;
+    const tipNow = (hosp(S, cfg) ? cfg.me.tip : 1) * price * cfg.patrons.tipRate * (c.tm != null ? c.tm : c.q) * cfg.buzz.tip[stage] * K.tip * upgradeMul(ctx, 'tip') * levelMul(ctx, 'tip') * levelMul(ctx, ctx.seats[p.seat].kind === 'stool' ? 'tipStool' : 'tipTable') * vibeMul(ctx, 'tip') * (ctx.seats[p.seat].kind !== 'stool' ? cfg.tables.tip : 1) * (P.st ? lean(cfg, P.st, 'charm') : 1) * (p.tipUp || 1);
+    p.tip += tipNow; if (c.pf && p.who) p.perf++;
     p.qSum += c.q; p.qN++; if (c.short) p.shortN++;
     p.drinks++; S.served++; p.lastDrink = c.d;
     if (p.glass) S.glassAt[p.seat].push(p.glass);
@@ -1447,7 +1584,7 @@ function startTrouble(S, ctx, p) {
 function endTrouble(S, p) { if (S.trouble === p.id) S.trouble = 0; if (S.choice === p.id) S.choice = 0; }
 /* out the door, in a cab if they need one: trouble never ends in a drunk drive home */
 function walkOut(S, ctx, p, line) {
-  endTrouble(S, p); p.brawlIn = 0;
+  endTrouble(S, p); p.brawlIn = 0; p.thrown = true;
   if (line) say(S, p, pickLine(line, p.id));
   payTab(S, ctx, p); leave(S, ctx, p);
 }
@@ -1519,6 +1656,7 @@ export function ownsWear(S, cfg, part, id) {
   const w = cfg.wardrobe[part] && cfg.wardrobe[part][id];
   if (!w) return false;
   if (w.unlock) return S.feats.includes(w.unlock);
+  if (w.gift) return S.layout.owned.includes('me:' + part + ':' + id);
   return w.cost === 0 || S.layout.owned.includes('me:' + part + ':' + id);
 }
 export function itemUnlocked(S, cfg, id) { const d = cfg.items[id]; return !!d && (!d.unlock || S.feats.includes(d.unlock)) && (d.chapter || 1) <= S.chapter; }
@@ -1559,7 +1697,7 @@ function decorate(S, ctx, name, a, b, c, d) {
       const w = cfg.wardrobe[a] && cfg.wardrobe[a][b];
       if (!w || a === 'order' || a === 'names' || (L.me || {})[a] === b) return false;
       if (w.unlock && !S.feats.includes(w.unlock)) return false;
-      if (!ownsWear(S, cfg, a, b)) { if (!pay(w.cost)) return false; L.owned.push('me:' + a + ':' + b); }
+      if (!ownsWear(S, cfg, a, b)) { if (w.gift || !pay(w.cost)) return false; L.owned.push('me:' + a + ':' + b); }
       L.me = { ...(L.me || {}), [a]: b };
       fx(S, 'styled', 6, 7, w.name, { surface: 'me' });
       return true;
@@ -1631,11 +1769,13 @@ function apply(S, ctx, c) {
        itself is unchanged, so an older night's log plays as it did. */
     case 'then': {
       if (S.phase === 'done' || S.fight || P.stun > 0) return false;
-      const task = a === 'p' ? { k: 'p', id: b | 0, verb: v || null } : a === 'm' ? { k: 'm', id: b | 0 } : { k: 'st', id: String(b) };
+      const task = a === 'p' ? { k: 'p', id: b | 0, verb: v || null } : a === 'u' ? { k: 'u', id: b | 0 } : a === 'm' ? { k: 'm', id: b | 0 } : { k: 'st', id: String(b) };
       if (!targetOf(S, ctx, task)) return false;
       const same = (x) => x && x.k === task.k && x.id === task.id && (x.verb || null) === (task.verb || null);
       const Q = P.queue || (P.queue = []), last = Q.length ? Q[Q.length - 1] : P.task;
-      if (!P.task || P.steer || !P.path.length || !last || last.k === 'st') return apply(S, ctx, ['use', a, b, v]);
+      /* on the way to pour a usual is on the way to a station, like any other */
+      const pours = last && last.k === 'u' && !(usualUp(patronById(S, last.id)) && bestOf(P.tray, patronById(S, last.id).want) >= 0);
+      if (!P.task || P.steer || !P.path.length || !last || last.k === 'st' || pours) return apply(S, ctx, ['use', a, b, v]);
       if (same(P.task) || Q.some(same)) return false;
       if (Q.length >= cfg.player.queue) return false;
       Q.push(task);
@@ -1644,7 +1784,7 @@ function apply(S, ctx, c) {
     case 'use': {
       if (S.phase === 'done' || S.fight || P.stun > 0) return false;
       P.steer = null; P.queue = [];
-      const task = a === 'p' ? { k: 'p', id: b | 0, verb: v || null } : a === 'pad' ? { k: 'pad', id: String(b) } : a === 'm' ? { k: 'm', id: b | 0 } : { k: 'st', id: String(b) };
+      const task = a === 'p' ? { k: 'p', id: b | 0, verb: v || null } : a === 'u' ? { k: 'u', id: b | 0 } : a === 'pad' ? { k: 'pad', id: String(b) } : a === 'm' ? { k: 'm', id: b | 0 } : { k: 'st', id: String(b) };
       const tg = targetOf(S, ctx, task); if (!tg) return false;
       if (P.pouring) stopPour(S, ctx);
       P.at = null; P.fill = 0; P.stage = 0; P.parts = []; letGo(P);
@@ -1799,7 +1939,7 @@ function apply(S, ctx, c) {
       if (S.phase !== 'after') return false;
       const refund = S.booking ? cfg.events[S.booking].cost : 0;
       if (name === 'unbook') { if (!S.booking) return false; S.spent -= refund; S.booking = null; return true; }
-      const ev = cfg.events[a]; if (!ev || ev.big || S.booking === a) return false;
+      const ev = cfg.events[a]; if (!ev || ev.big || S.booking === a || S.nextBig) return false;
       const info = unlockInfo(cfg, S.no, S.built, S.hires, S.layout);
       const row = eventsFor(cfg, info, S.no + 1).find(e => e.id === a);
       if (!row || !row.ok || cashNow(S) + refund < ev.cost) return false;
@@ -1815,8 +1955,22 @@ function apply(S, ctx, c) {
       return true;
     }
     case 'promo': {
-      if (S.phase !== 'after' || a !== 'happy') return false;
-      S.promo.happy = b ? 1 : 0; return true;
+      if (S.phase !== 'after') return false;
+      if (a === 'happy') { S.promo.happy = b ? 1 : 0; return true; }
+      /* one on the house, from the daily gift: held in `S.gift.happy`, spent for tomorrow alone, handed back if you change your mind */
+      if (a !== 'treat' || !!b === !!S.promo.treat || (b && !S.gift.happy)) return false;
+      S.gift.happy += b ? -1 : 1; S.promo.treat = b ? 1 : 0; return true;
+    }
+    case 'gift': {
+      /* THE DAILY GIFT: gift number `a` (0 is a piece alone, for another of your pubs), its cash, its happy hour and its piece.
+         Any time of the night: it goes in the safe, never in the take. A new piece goes straight on. */
+      const top = cfg.gift.most, piece = w == null ? null : giftPiece(cfg, w), owns = piece && S.layout.owned.includes('me:' + w);
+      if (S.phase === 'done' || !Number.isInteger(a) || a < 0 || !Number.isInteger(b) || b < 0 || b > top || (v !== 0 && v !== 1) || (w != null && !piece)) return false;
+      if (a ? a <= S.gift.n : b || v || !piece || owns) return false;
+      if (a) { S.gift.n = a; S.bank += b; S.gift.happy = Math.min(cfg.gift.keep, S.gift.happy + v); }
+      if (piece && !owns) S.layout.owned.push('me:' + w);
+      if (piece && a) S.layout.me = { ...(S.layout.me || {}), [piece[0]]: piece[1] };
+      return true;
     }
     case 'fire': { if (S.phase !== 'after' || !S.hires[a]) return false; delete S.hires[a]; delete S.crew[a]; return true; }
     case 'expand': case 'style': case 'wear': case 'place': case 'hang': case 'move': case 'remove': case 'rename': case 'level':
@@ -1880,11 +2034,11 @@ export function step(S, ctx) {
     const now = minutesIn(S, cfg);
     if (S.phase === 'service') {
       for (const r of cfg.arrive.rushes) if (before < r.from && now >= r.from) fx(S, 'rush', 4, 8, r.name + '!');
-      if (S.promo.happy && before < cfg.happy.to && now >= cfg.happy.to) fx(S, 'rush', 4, 8, 'Happy hour is over.');
+      if (happyOn(S.promo) && before < cfg.happy.to && now >= cfg.happy.to) fx(S, 'rush', 4, 8, 'Happy hour is over.');
     }
     while (S.arrivals.length && S.phase === 'service' && S.arrivals[0].at <= S.t) {
       const a = S.arrivals.shift();
-      spawnGroup(S, ctx, a.kind, a.n);
+      spawnGroup(S, ctx, a.kind, a.n, a.who, a.pal);
     }
     if (S.line.length) stepLine(S, ctx);
     /* the night's moments: a touchdown, a trivia round, a song: everybody it moves orders at once */
@@ -1943,6 +2097,10 @@ function close(S, ctx) {
   const take = Math.round(S.take);
   const goalMet = take >= S.goal;
   const EVc = S.event ? cfg.events[S.event] : null;
+  if (EVc && EVc.big) coaster(S, ctx, 'n:' + S.event);
+  /* A BIG NIGHT ON THE CARD IS A PROMISE. If tomorrow's is on now, it is on: `endNight` books it, so selling the TV after
+     close does not call it off. */
+  S.nextBig = bigNightOn(cfg, unlockInfo(cfg, S.no, S.built, S.hires, S.layout), S.no + 1);
   const brideBonus = S.brideSafe && EVc && EVc.brideBonus ? EVc.brideBonus : 0;
   const bonus = (goalMet ? cfg.economy.goalBonus : 0) + brideBonus;
   const rep = Math.round((S.rep * cfg.stars.repKeep + stars * (1 - cfg.stars.repKeep)) * 100) / 100;
@@ -1951,12 +2109,15 @@ function close(S, ctx) {
   /* CHEERS: one for the goal, one for each ask met */
   r.asks = S.asks.map(a => ({ id: a.id, text: a.text, ok: askMet(cfg, a, r) }));
   r.cheers = (goalMet ? 1 : 0) + r.asks.filter(a => a.ok).length;
+  /* the regulars you looked after tonight, their points before and after, and the coasters won */
+  r.met = S.met.map(m => ({ ...m })); r.coasters = S.newCoasters.slice();
   r.checksum = checksum(JSON.stringify(r));
   S.result = r;
   /* FEATS: counted across nights; a new one unlocks its look at once, for after hours tonight */
   S.newFeats = featsFor(statsAfter(S.stats0, r, cfg), cfg, S.feats);
   S.feats.push(...S.newFeats);
   r.feats = S.newFeats.slice();
+  S.promo.treat = 0;   // the one on the house was for tonight
   S.phase = 'closed';
   S.player.path = []; S.player.steer = null; S.player.task = null; S.player.at = null; S.player.tray = []; S.player.pouring = false;
   for (const V of S.staff) { V.plan = []; V.tray = []; V.pour = null; V.path = []; V.claimed = []; }
@@ -1979,7 +2140,7 @@ export function endNight(S, ctx, barIn) {
   const r = S.result;
   const next = {
     ...bar, night: bar.night + 1, cash: cashNow(S), built: { ...S.built }, best: Math.max(bar.best || 0, r.take),
-    layout: JSON.parse(JSON.stringify(S.layout)), stats: statsAfter(bar.stats, r, ctx.cfg), feats: S.feats.slice(), hires: { ...S.hires }, crew: JSON.parse(JSON.stringify(S.crew)), applicants: S.applicants && !S.applicants.agent ? JSON.parse(JSON.stringify(S.applicants)) : null, adOut: S.adOut ? JSON.parse(JSON.stringify(S.adOut)) : null, glassBuy: { ...S.glassBuy }, promo: { ...S.promo }, prices: { ...S.prices }, booked: S.booking ? { [bar.night + 1]: S.booking } : {}, pushover: Math.max(0, S.pushover - ctx.cfg.trouble.pushoverDecay),
+    layout: JSON.parse(JSON.stringify(S.layout)), stats: statsAfter(bar.stats, r, ctx.cfg), feats: S.feats.slice(), hires: { ...S.hires }, crew: JSON.parse(JSON.stringify(S.crew)), applicants: S.applicants && !S.applicants.agent ? JSON.parse(JSON.stringify(S.applicants)) : null, adOut: S.adOut ? JSON.parse(JSON.stringify(S.adOut)) : null, glassBuy: { ...S.glassBuy }, promo: { ...S.promo }, prices: { ...S.prices }, booked: S.nextBig || S.booking ? { [bar.night + 1]: S.nextBig || S.booking } : {}, regs: { ...S.regs }, coasters: S.coasters.slice(), gift: { ...S.gift }, pushover: Math.max(0, S.pushover - ctx.cfg.trouble.pushoverDecay),
     nights: [...(bar.nights || []).slice(-29), { no: r.no, take: r.take, stars: r.stars, safe: r.safe, goalMet: r.goalMet, bought: S.bought.slice(), cheers: r.cheers }],
     rep: Math.round(clamp(r.rep + S.storyRep, ctx.cfg.stars.min, ctx.cfg.stars.max) * 100) / 100,
     flags: { ...S.flags }, later: S.later.slice(), tmr: S.tmrNext || null,
@@ -2265,7 +2426,7 @@ export function goalOf(S, ctx) {
     }
     const d = cfg.drinks[w.want], g = glassFor(cfg, d);
     if (g && S.clean[g] <= 0 && !P.glass) return glassRun(g);
-    return { text: (d.recipe ? 'Make ' : 'Pour ') + an(d.name) + ' for ' + w.name + '.', ...st(stationFor(map, w.want)) };
+    return { text: usualUp(w) ? 'The usual for ' + w.name + '. ' + (d.recipe ? 'Make ' : 'Pour ') + an(d.name) + '.' : (d.recipe ? 'Make ' : 'Pour ') + an(d.name) + ' for ' + w.name + '.', ...st(stationFor(map, w.want)) };
   }
   /* OUT OF A GLASS: put a clean rack up, run the washer, or pick up the empties where they are */
   const rackName = (g) => cfg.glasses.racks[g].name;

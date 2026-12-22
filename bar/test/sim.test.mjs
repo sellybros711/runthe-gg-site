@@ -1375,7 +1375,8 @@ test("TONIGHT'S PRICES: one setting each for beer, mixed drinks and food; it is 
 });
 
 test("TONIGHT'S PRICES: pricey takes more and is rated lower, cheap is rated higher; every such night replays", () => {
-  const run = (lv) => { let take = 0, stars = 0; for (const seed of [41, 42, 43]) { const bar = newBar(CONFIG, seed); bar.night = 8; bar.rep = 4.3; bar.built = { tap3: 1 }; Object.assign(bar.layout, { stool5: 1, stool6: 1 }); if (lv) bar.prices = { beer: lv }; const r = runNights({ nights: 1, bar, check: true }).results[0]; take += r.take; stars += r.stars; } return { take, stars }; };
+  /* a night's luck is bigger than the price of a pint, so it takes a few weeks of Mondays to see it */
+  const run = (lv) => { let take = 0, stars = 0; for (let seed = 41; seed < 41 + 24; seed++) { const bar = newBar(CONFIG, seed); bar.night = 8; bar.rep = 4.3; bar.built = { tap3: 1 }; Object.assign(bar.layout, { stool5: 1, stool6: 1 }); if (lv) bar.prices = { beer: lv }; const r = runNights({ nights: 1, bar, check: true }).results[0]; take += r.take; stars += r.stars; } return { take, stars }; };
   const cheap = run('cheap'), fair = run(null), dear = run('dear');
   assert.ok(dear.take > fair.take && fair.take > cheap.take, 'take: ' + [cheap.take, fair.take, dear.take]);
   assert.ok(dear.stars < fair.stars && fair.stars <= cheap.stars, 'stars: ' + [cheap.stars, fair.stars, dear.stars]);
@@ -1400,13 +1401,13 @@ test('the first nights are smaller and shorter, and Chapter 2 can open after fou
   }
   assert.equal(startNight({ ...newBar(CONFIG, 3), night: CONFIG.early.length + 1 }, CONFIG).serviceS, full, 'the night after the first ones is not full length');
   /* the auto-player, which follows the goal line, opens Chapter 2 after night 4 in most pubs and never later than 5 */
-  let four = 0;
-  for (let seed = 1; seed <= 10; seed++) {
+  let four = 0; const PUBS = 40;
+  for (let seed = 1; seed <= PUBS; seed++) {
     const up = runNights({ nights: 5, seed }).results.find(r => r.chapterUp);
     assert.ok(up, 'seed ' + seed + ' did not reach Chapter 2 in five nights');
     if (up.no === CONFIG.chapters[1].nights) four++;
   }
-  assert.ok(four >= 6, 'only ' + four + ' of 10 pubs opened Chapter 2 on the first night it could');
+  assert.ok(four >= PUBS * 0.6, 'only ' + four + ' of ' + PUBS + ' pubs opened Chapter 2 on the first night it could');
 });
 
 test('a tap on the way to a guest is done next, not lost; a tap of your own clears it; an old log plays the same', () => {

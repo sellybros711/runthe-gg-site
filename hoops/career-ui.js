@@ -1207,6 +1207,15 @@ var CSS = [
 '.cr-yr .cr-yr-d,.cr-yr .cr-yr-m > i.up,.cr-yr .cr-yr-m > i.down{animation:k-md-in 260ms var(--k-e-move) 160ms both;}',
 '.cr-yr .cr-yr-moved > span{display:inline-block;animation:k-in 240ms var(--k-e-move) 220ms both;}',
 '@media (prefers-reduced-motion:reduce){.cr-yr .cr-yr-d,.cr-yr .cr-yr-m > i.up,.cr-yr .cr-yr-m > i.down,.cr-yr .cr-yr-moved > span{animation:none;}}',
+/* the dip between seasons (seasonDip): under the sheet's scrim, over the hub, no tap */
+'.cr-dip{position:fixed;inset:0;z-index:69;pointer-events:none;opacity:0;visibility:hidden;background:radial-gradient(120% 80% at 50% 0%,#18204a,#070a1a 70%);}',
+'.cr-dip.on{visibility:visible;animation:cr-dip 720ms ease-in-out both;}',
+'.cr-dip-y{position:fixed;left:0;right:0;top:var(--cr-dip-y,40px);z-index:71;pointer-events:none;opacity:0;visibility:hidden;translate:0 -50%;text-align:center;font:400 44px/1 var(--k-f-display);letter-spacing:.02em;color:#fff;text-shadow:0 3px 0 #05070d,0 0 24px rgba(242,194,58,.35);}',
+'.cr-dip-y[hidden]{display:none;}',
+'.cr-dip-y.on{visibility:visible;animation:cr-dip-y 720ms var(--k-e-move) both;}',
+'@keyframes cr-dip{0%{opacity:0;}30%{opacity:.94;}65%{opacity:.94;}100%{opacity:0;}}',
+'@keyframes cr-dip-y{0%{opacity:0;translate:0 -30%;}30%{opacity:1;translate:0 -50%;}75%{opacity:1;}100%{opacity:0;}}',
+'@media (prefers-reduced-motion:reduce){.cr-dip,.cr-dip-y{display:none;}}',
 /* a toast that lands while the year is up (a new club's welcome) goes above the card, not across its meters */
 'body:has(#cr-sheet:not([hidden]) .cr-yr) .k-toasts{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px);}',
 /* one tap continues, and the button is always on the sheet however short the screen */
@@ -1982,6 +1991,40 @@ function countMoved(L, d){
   if (bk && cashMoved(L, d)) K.countUp(bk, L.cash, { from: d.cash, ms: 700, format: money });
   var ab = $('cr-ab-ovr');
   if (ab && ovrMoved(L, d)) K.countUp(ab, C.show(C.ovrOf(L)), { from: d.ovr, ms: 600 });
+  flyMoved(L, d);
+}
+/* WHAT MOVED FLIES THERE (2026-12-22). After an answer, pips leave the receipt
+   for each meter the press moved and bills for the bank, and the meter pops as
+   they land; a loss leaves the meter and falls away. What moved is read the
+   way countMoved reads it (the press's snapshot against the engine's life),
+   and no piece carries a figure: the meter's own number, counting as before,
+   is the engine's. It waits a frame for the page to scroll the stage in, and
+   flies nothing under a scene or a sheet. A press with no receipt (Age up)
+   flies nothing. */
+function flyMoved(L, d){
+  if (!K.fly || K.reduced() || !d) return;
+  K.flyStop();
+  requestAnimationFrame(function(){
+    var rc = document.querySelector('#s-car .cr-result.k-in'), SC = window.RTF_SCENES, sh = $('cr-sheet');
+    if (!rc || !rc.getClientRects().length || (SC && SC.isOpen && SC.isOpen()) || yearOpen || (sh && !sh.hidden)) return;
+    var rows = [].filter.call(rc.querySelectorAll('li'), function(li){ return li.querySelector('b.up, b.down') && li.getBoundingClientRect().height > 0; });
+    var from = function(label){
+      for (var i = 0; i < rows.length; i++) if (rows[i].textContent.indexOf(label) >= 0) return rows[i];
+      return rc.querySelector('.cr-rows') || rc;
+    };
+    var go = [];
+    [].forEach.call(document.querySelectorAll('#s-car .cr-meters .k-meter'), function(m){
+      var k = ((m.className.match(/cr-m-(\w+)/) || [])[1]), was = d.m ? d.m[k] : null, val = L.m[k];
+      if (was == null || val === was) return;
+      var pip = m.querySelector('.k-pips i.on') || m.querySelector('.k-pips i'), col = pip ? getComputedStyle(pip).backgroundColor : '';
+      go.push({ to: m, key: k, out: val < was, color: col, label: k === 'trust' ? 'Coach' : TIPS[k] ? TIPS[k][0] : k });
+    });
+    var bk = document.querySelector('#s-car .cr-bank'), dc = cashMoved(L, d);
+    if (bk && dc) go.push({ to: bk, key: 'cash', out: dc < 0, money: true, label: 'Cash' });
+    go.forEach(function(g, i){
+      setTimeout(function(){ K.fly(from(g.label), g.to, { n: 3, key: g.key, out: g.out, money: g.money, color: g.color }); }, i * 90);
+    });
+  });
 }
 function cashMoved(L, d){ return d && d.cash != null && C.money(d.cash) !== C.money(L.cash) ? L.cash - d.cash : 0; }
 function ovrMoved(L, d){ return d && d.ovr != null ? C.show(C.ovrOf(L)) - d.ovr : 0; }
@@ -3652,9 +3695,37 @@ function openYear(yr, then){
   } });
   /* Continue holds the focus, as it always has: Change sits ahead of it in the sheet */
   var go = $('cr-yr-go'); if (go) go.focus({ preventScroll: true });
+  seasonDip(yr, box);
   /* the overall counts from where the year began to the engine's figure */
   var dO = yr.s.ovrShownChange || 0;
   if (dO) K.countUp($('cr-yr-ovr'), yr.s.ovrShown, { from: yr.s.ovrShown - dO, ms: 600 });
+}
+/* THE SEASON TURNS (2026-12-22), a dip like closing time.
+   As the summary rises, the screen behind it dips through dark navy and
+   back, with the new season's years in the band the sheet leaves above it.
+   It sits under the sheet and takes no tap, so Continue is there and live at
+   once; the pops the close raised wait until it has gone. Once a closed
+   season; reduced motion gets the summary alone. */
+var dipEl = null, DIP_MS = 720;
+function seasonDip(yr, box){
+  if (K.reduced() || !yr || !yr.s) return;
+  if (!dipEl || !dipEl.isConnected){
+    dipEl = document.createElement('div'); dipEl.className = 'cr-dip'; dipEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(dipEl);
+    /* the years ride over the scrim, in the band the sheet leaves, so they are not dimmed with the hub */
+    var yb = document.createElement('b'); yb.className = 'cr-dip-y'; yb.setAttribute('aria-hidden', 'true'); document.body.appendChild(yb); dipEl._y = yb;
+  }
+  var y = yr.s.y + 1, b = dipEl._y;
+  b.textContent = seasonTag(y);
+  /* the years sit in the band over the sheet, or not at all */
+  var top = box ? box.offsetTop : 0;
+  b.hidden = top < 72;
+  dipEl.setAttribute('data-y', String(y));
+  dipEl.setAttribute('data-runs', String((+dipEl.getAttribute('data-runs') || 0) + 1));
+  b.style.setProperty('--cr-dip-y', Math.round(top / 2) + 'px');
+  [dipEl, b].forEach(function(e){ e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); });
+  clearTimeout(dipEl._t);
+  dipEl._t = setTimeout(function(){ dipEl.classList.remove('on'); b.classList.remove('on'); }, DIP_MS);
+  if (K.laneHold) K.laneHold(DIP_MS - 120);
 }
 function drawYear(box, yr){
   box.innerHTML = yearHtml(yr);
