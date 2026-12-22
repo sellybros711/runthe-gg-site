@@ -413,3 +413,55 @@ test('the green fee: the server replays the price command and the club comes bac
   await day(-CONFIG.price.std);
   assert.equal(course.price, -CONFIG.price.std, 'a cheap fee is a negative step, and it is kept');
 });
+
+/* WHOSE DAYS THESE ARE (2026-12-22). An account's course is made once, from one seed. A day filed onto a course of another
+   seed is replayed as another day, so it must never be sent there. */
+const days = async (p, n) => { let c = p.store.course(); for (let i = 0; i < n; i++) { const g = play(c); await p.store.finish(g.end, g.log, false); c = g.end.course; } return c; };
+
+test('the store: a device\'s days are never filed onto an account\'s course of another seed, asked or not', async () => {
+  const db = memoryDb(), acct = page(db, { id: 'u1' });
+  await acct.store.sync();                                   // the account opened the game once: an empty course on seed 5
+  const guest = { id: null }, storage = mem(), p = page(db, guest, storage, 4242), c = await days(p, 2);
+  guest.id = 'u1';
+  assert.equal(await p.store.sync(), 'ask');
+  assert.equal(p.store.where(), 'ask');
+  /* they close the page without choosing, and open it again: asked again, and nothing was sent */
+  const again = page(db, guest, storage, 1);
+  assert.equal(await again.store.sync(), 'ask', 'asked again, not filed');
+  /* or they play on with the question open */
+  const g = play(again.store.course());
+  assert.equal(await again.store.finish(g.end, g.log, false), 'ask');
+  assert.equal(db.shifts.length, 0, 'no day of seed 4242 was replayed on seed 5');
+  assert.equal(again.store.course().seed, 4242); assert.equal(again.store.course().shiftsFiled, c.shiftsFiled + 1);
+});
+
+test('the store: keeping this device\'s course on an empty account is said as it is, and filing starts only when the account\'s course is this one', async () => {
+  const db = memoryDb(); await page(db, { id: 'u1' }).store.sync();
+  const guest = { id: null }, storage = mem(), p = page(db, guest, storage, 4242); await days(p, 2);
+  assert.equal(p.store.where(), 'guest');
+  guest.id = 'u1'; await p.store.sync(); p.store.choose(false);
+  assert.equal(p.store.where(), 'kept'); assert.equal(db.courses.get('u1').shifts_filed, 0);
+  /* another account that has never been opened takes the device's course, seed and all, day by day */
+  const other = { id: null }, q = page(db, other, mem(), 777), c = await days(q, 2);
+  other.id = 'u2';
+  assert.equal(await q.store.sync(), 'saved'); assert.equal(q.store.where(), 'account');
+  assert.equal(db.courses.get('u2').seed, 777); assert.deepEqual(q.store.course(), c);
+});
+
+test('the store: a brand new account whose first word from the page is a finished day still gets this course', async () => {
+  const db = memoryDb(), who = { id: 'u1' }, storage = mem(), p = page(db, who, storage, 31337);
+  p.net.up = false; assert.equal(await p.store.sync(), 'offline'); assert.equal(p.store.where(), 'device', 'not claimed as saved before the account has answered');
+  const a = play(p.store.course()); p.net.up = true;
+  assert.equal(await p.store.finish(a.end, a.log, false), 'saved');
+  assert.equal(db.courses.get('u1').seed, 31337); assert.deepEqual(p.store.course(), a.end.course);
+  assert.equal(p.store.where(), 'account');
+});
+
+test('the store: too many unfiled days to file is asked about, never answered with the account\'s older course', async () => {
+  const db = memoryDb(), who = { id: 'u1' }, p = page(db, who); await p.store.sync();
+  p.net.up = false; await days(p, QUEUE_MAX + 2); p.net.up = true;
+  assert.equal(p.store.where(), 'pending');
+  const g = play(p.store.course()), n = g.end.course.shiftsFiled;
+  assert.equal(await p.store.finish(g.end, g.log, false), 'ask');
+  assert.equal(p.store.course().shiftsFiled, n, 'still the device\'s'); assert.deepEqual(p.store.asked(), { device: n, account: 0, same: true });
+});

@@ -16,6 +16,12 @@
  * one and the server replays each. An account that already has a course
  * keeps it: the server's copy wins.
  *
+ * AN ACCOUNT'S COURSE IS MADE ONCE, FROM THE FIRST SEED IT IS ASKED WITH, AND NOTHING CHANGES THAT SEED (supabase/187
+ * course_open). So a device's days can only be filed onto a course of the same seed: played again on another seed they are
+ * other days. `acct` is the seed of the account's course as last heard, and nothing is filed unless it is this course's.
+ * A device whose course has another seed is asked which to keep, and keeping the device's leaves it on the device: the
+ * server has no way yet to start an unplayed account's course over from the device's seed. The page says so (where()).
+ *
  * A day played with a debug tool is never saved, here or anywhere. */
 import { newCourse, migrateCourse } from './sim.js?v=53';
 
@@ -56,6 +62,8 @@ export function createStore({ cfg, map, api = '/api/course/', fetchFn, storage, 
   }
   let asking = null;   // the account's course, while the player decides which to keep (sync returns 'ask')
   function write() { try { ls.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* a browser that will not save keeps the session in memory */ } }
+  /* the account's course, as last heard, is this one: the days here may be filed onto it */
+  const linked = (d, s) => d.uid === s.userId && d.acct === d.course.seed;
   const who = () => { const s = auth && auth(); return s && s.token ? s : null; };
   async function call(path, body) {
     const s = who();
@@ -72,10 +80,13 @@ export function createStore({ cfg, map, api = '/api/course/', fetchFn, storage, 
   /* File the queue, oldest first. Stops at the first shift that will not go. */
   async function drain(d) {
     while (d.queue.length) {
-      const q = d.queue[0], r = await call('shift', q);
+      const q = d.queue[0], r = await call('shift?seed=' + d.course.seed, q);   // the seed is only read if the account has no course yet
       if (!r) return 'offline';
       if (r.status === 200 && r.body && r.body.course) { d.queue.shift(); if (!d.queue.length) d.course = r.body.course; write(); continue; }
-      if (r.status === 409 && r.body && r.body.course) { d.queue = []; take(d, r.body.course, 'newer'); write(); return 'server'; }
+      if (r.status === 409 && r.body && r.body.course) {
+        const c = r.body.course; d.acct = c.seed;
+        if (ahead(d, c)) { write(); asking = c; return 'ask'; }              // the account is behind this device (or on another course): never replaced without asking
+        d.queue = []; take(d, c, 'newer'); write(); return 'server'; }
       if (r.status === 401) return 'signedout';
       if (r.status >= 500) return 'offline';             // the server or its database is down: keep the day, try again later
       /* A shift the server will not run. A played day is never dropped on the first refusal (2026-12-01: the owner lost
@@ -90,32 +101,31 @@ export function createStore({ cfg, map, api = '/api/course/', fetchFn, storage, 
     }
     return 'saved';
   }
+  /* this device is further along than the account, or holds another course with days on it: the player decides */
+  const ahead = (d, c) => d.course.shiftsFiled > c.shiftsFiled || (d.course.shiftsFiled > 0 && c.seed !== d.course.seed);
+  async function meet() {
+    let d = read();
+    const s = who();
+    if (!s) return 'guest';
+    if (d.uid && d.uid !== s.userId) { backup(d.course, 'account'); mem = d = fresh(); write(); }      // another account's copy is never used here (it is backed up)
+    if (d.keep && d.keep === s.userId) return 'kept';                    // they chose this device's course: it is not replaced
+    const r = await call('state?seed=' + d.course.seed);
+    if (!r) return 'offline';
+    if (r.status !== 200 || !r.body || !r.body.course) return r.status === 401 ? 'signedout' : 'offline';
+    const server = r.body.course;
+    d.uid = s.userId; d.acct = server.seed;
+    if (d.queue.length && !d.lost && server.seed === d.course.seed && d.queue[0].no === server.shiftsFiled + 1) { write(); return drain(d); }
+    if (ahead(d, server)) { write(); asking = server; return 'ask'; }
+    d.queue = []; take(d, server, 'account'); d.lost = false; write();
+    return 'saved';
+  }
   function once(fn) { if (busy) return busy; busy = fn().finally(() => { busy = null; }); return busy; }
 
   return {
     course() { return read().course; },
     pending() { return read().queue.length; },
     /* On load and on a change of account: take the account's course, or claim the guest's. */
-    sync() {
-      return once(async () => {
-        let d = read();
-        const s = who();
-        if (!s) return 'guest';
-        if (d.uid && d.uid !== s.userId) { backup(d.course, 'account'); mem = d = fresh(); write(); }      // another account's copy is never used here (it is backed up)
-        if (d.keep && d.keep === s.userId) return 'kept';                    // they chose this device's course: it is not replaced
-        const r = await call('state?seed=' + d.course.seed);
-        if (!r) return 'offline';
-        if (r.status !== 200 || !r.body || !r.body.course) return r.status === 401 ? 'signedout' : 'offline';
-        const server = r.body.course;
-        const mine = d.uid === s.userId || (d.uid == null && !d.lost && server.shiftsFiled === 0 && server.seed === d.course.seed);
-        d.uid = s.userId;
-        if (d.queue.length && mine && d.queue[0].no === server.shiftsFiled + 1) { write(); return drain(d); }
-        /* this device is further along, or holds another course with days on it: the player decides */
-        if (d.course.shiftsFiled > server.shiftsFiled || (d.course.shiftsFiled > 0 && server.seed !== d.course.seed)) { write(); asking = server; return 'ask'; }
-        d.queue = []; take(d, server, 'account'); d.lost = false; write();
-        return 'saved';
-      });
-    },
+    sync() { return once(meet); },
     /* A shift just ended. Keep it, and file it if somebody is signed in. */
     finish(end, log, debug) {
       if (debug) return Promise.resolve('debug');
@@ -126,14 +136,14 @@ export function createStore({ cfg, map, api = '/api/course/', fetchFn, storage, 
       write();
       if (!who()) return Promise.resolve('device');
       if (d.keep && d.keep === who().userId) return Promise.resolve('kept');   // kept on this device by their choice
-      return once(() => drain(d));
+      return once(linked(d, who()) && !d.lost ? () => drain(d) : meet);         // the account's course is not known to be this one: ask it first
     },
     /* WHICH COURSE: what the device and the account each have, while the player decides; then their choice */
     asked() { return asking ? { device: read().course.shiftsFiled, account: asking.shiftsFiled, same: asking.seed === read().course.seed } : null; },
     choose(useAccount) {
       const d = read(), s = who();
       if (!asking || !s) return 'none';
-      if (useAccount) { d.queue = []; take(d, asking, 'account'); d.keep = null; d.lost = false; }
+      if (useAccount) { d.queue = []; take(d, asking, 'account'); d.acct = asking.seed; d.keep = null; d.lost = false; }
       else d.keep = s.userId;
       asking = null; write();
       return useAccount ? 'saved' : 'kept';
@@ -147,6 +157,9 @@ export function createStore({ cfg, map, api = '/api/course/', fetchFn, storage, 
       try { ls.removeItem(DAY_KEY); } catch (e) { /* nothing kept */ }
       return d.course;
     },
+    /* where this course really is, for the menu to say: 'guest', 'kept' (on this device by their choice), 'ask' (they have not said which),
+       'pending' (some days not filed yet), 'account' (the account has all of it), or 'device' (the account has not answered) */
+    where() { const d = read(), s = who(); if (!s) return 'guest'; if (d.keep && d.keep === s.userId) return 'kept'; if (asking) return 'ask'; if (!linked(d, s)) return 'device'; return d.queue.length || d.lost ? 'pending' : 'account'; },
     keptHere() { const d = read(), s = who(); return !!(s && d.keep && d.keep === s.userId); },
     /* THE DAY IN PROGRESS, on this device only (nothing is sent): kept as the player plays, read back on a reload */
     keepDay(d) { try { ls.setItem(DAY_KEY, JSON.stringify(d)); } catch (e) { /* no room: the day restarts on a reload, as before */ } },

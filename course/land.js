@@ -201,6 +201,14 @@ export function createLand(THREE, map, opts) {
   /* the ground writes a low alpha into the art pixels, which is how the post pass knows it (render.js, postMat): the land's
      close greens are not banded or dithered, and a hill's own edge is not inked */
   const MARK = '#include <opaque_fragment>\n  gl_FragColor.a = 0.4;';
+  /* ONE SHADOW, ONE DEPTH (2026-12-22: "the clubhouse shadow is cut by a pale path so it reads as a detached dark square"). The tone curve
+     takes far more off dark grass than off pale paving, so one shadow came out as two. Here the ground's own colour says how much of the
+     shadow it takes, a little less on the grass and more on the paving, and the shadow reads as one shape across all of it. */
+  const SHADE = `#include <lights_fragment_end>
+  #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+    float lit = directLight.color.g / max(directionalLights[0].color.g, 0.001), pale = smoothstep(0.18, 0.42, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
+    reflectedLight.directDiffuse *= max(0.0, 1.0 - (1.0 - lit) * mix(0.86, 1.2, pale)) / max(lit, 0.001);
+  #endif`;
   /* layers a few thousandths apart fight for depth once a pixel is wide (a corner is snapped to a fraction of a pixel, and
      the ground is steep in depth), so each is also drawn a fraction of a pixel's depth nearer than the one under it */
   const pull = { value: 0 }, LAYER = lift => Math.max(0, (lift - 0.045) * 75);
@@ -208,7 +216,7 @@ export function createLand(THREE, map, opts) {
     mat.onBeforeCompile = sh => {
       sh.uniforms.grain = { value: grain }; sh.uniforms.pull = pull;
       sh.vertexShader = 'uniform float pull;\nattribute float kind;\nattribute float layer;\nvarying float vKind;\nvarying vec2 vWorld;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vKind = kind; vWorld = (modelMatrix * vec4(transformed, 1.0)).xz;').replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z -= layer * pull;');
-      sh.fragmentShader = 'uniform sampler2D grain;\nvarying float vKind;\nvarying vec2 vWorld;\n' + CLUB + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= club(floor(vKind + 0.5), vWorld);').replace('#include <opaque_fragment>', MARK);
+      sh.fragmentShader = 'uniform sampler2D grain;\nvarying float vKind;\nvarying vec2 vWorld;\n' + CLUB + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= club(floor(vKind + 0.5), vWorld);').replace('#include <opaque_fragment>', MARK).replace('#include <lights_fragment_end>', SHADE);
     };
     return mat;
   }
@@ -231,7 +239,7 @@ export function createLand(THREE, map, opts) {
     sh.uniforms.grain = { value: grain };
     sh.vertexShader = 'varying vec2 vWorld;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWorld = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = 'uniform sampler2D grain;\nvarying vec2 vWorld;\n' + CLUB + sh.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\n  diffuseColor.rgb *= mix(1.0, club(1.0, vWorld), smoothstep(0.03, 0.14, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)));').replace('#include <opaque_fragment>', MARK);
+      '#include <map_fragment>\n  diffuseColor.rgb *= mix(1.0, club(1.0, vWorld), smoothstep(0.03, 0.14, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)));').replace('#include <opaque_fragment>', MARK).replace('#include <lights_fragment_end>', SHADE);
   };
   const groundGeo = new THREE.BufferGeometry();
   {

@@ -79,6 +79,11 @@ async function playShift(page) {
   /* the bot serves the day, spends after hours and ends it; the day's card is up from the close */
   await page.waitForFunction(() => window.__course.summary().ended && document.getElementById('results').classList.contains('on'), null, { timeout: 180000 });
   await page.waitForFunction(() => !/^(Saving\.?|)$/.test(document.getElementById('resSave').textContent.trim()), null, { timeout: 15000 });
+  /* the card's big numbers count up from nothing: read them once they have arrived at the day's own figures, not on the way */
+  const tiles = () => page.evaluate(() => { const v = k => { const t = [...document.querySelectorAll('#resRows .tile')].find(q => q.querySelector('.k').textContent === k); return t ? +t.querySelector('.v').textContent.replace(/[^0-9.-]/g, '') : null; }, t = window.__course.state().tally;
+    return { cash: v('Cash earned'), rounds: v('Rounds played'), is: { cash: t.fees - t.refunds + t.tips + t.extras, rounds: t.rounds } }; });
+  let seen = await tiles(); for (let i = 0; i < 60 && (seen.cash !== seen.is.cash || seen.rounds !== seen.is.rounds); i++) { await page.waitForTimeout(150); seen = await tiles(); }
+  ok(seen.cash === seen.is.cash && seen.rounds === seen.is.rounds, 'the results card did not settle on the day\'s own numbers: ' + JSON.stringify(seen));
 }
 
 for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['desktop 1440x900', { viewport: { width: 1440, height: 900 } }]]) {

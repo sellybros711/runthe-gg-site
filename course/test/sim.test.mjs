@@ -1825,7 +1825,7 @@ test('mood bubbles: a group feels what the sim says it is waiting on, and no rul
 });
 
 test('every level of every upgrade adds something with a name, and the renderer draws it', () => {
-  const E = CONFIG.economy, K = E.looks, src = fs.readFileSync(new URL('../render.js', import.meta.url), 'utf8');
+  const E = CONFIG.economy, K = E.looks, src = ['render.js', 'grown.js'].map(f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');   // the ladders are drawn in grown.js
   for (const id in E.upgrades) {
     const u = E.upgrades[id], top = u.max || E.upgradeMax, list = K[id] || (u.hole ? K.hole : null);
     assert.equal(lookOf(CONFIG, id, 1), '', 'level 1 is the thing itself');

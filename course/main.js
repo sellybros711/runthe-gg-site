@@ -12,12 +12,12 @@ import { MAP } from './map.js?v=19';
 import { cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=53';
 import { holeGeom, playRounds } from './shot.js?v=2';
 import { makeBot } from './bot.js?v=48';
-import { createStore } from './store.js?v=50';
+import { createStore } from './store.js?v=51';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=2';
-import { createRenderer } from './render.js?v=81';
+import { createRenderer } from './render.js?v=82';
 import { paperOf, beatsOf } from './story.js?v=7';
-import './land.js?v=10';   // fetched beside render.js, which uses it, not after it
+import './land.js?v=11';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=2';   // and the second property beside map.js, which carries it
 
 const $ = id => document.getElementById(id);
@@ -511,10 +511,11 @@ function finish() {
       offline: 'Saved on this device. It will send when you are back online.', server: 'Your account had a newer course. That one is loaded.',
       held: 'Not saved yet. It is kept on this device and sent again next time you open the game.',
       refused: 'That day could not be saved. Your account course is loaded.', signedout: 'Saved on this device. Sign in to keep it everywhere.',
-      kept: 'Saved on this device. You chose to keep this course here.' }[how] || 'Saved on this device.';
+      kept: 'Saved on this device. You chose to keep this course here.', ask: 'Saved on this device. Pick which course to keep.' }[how] || 'Saved on this device.';
     $('resSave').textContent = text;
     /* ended from after hours, with the card already put away: straight on to the next morning */
     if (!open) { begin(); later(text, 2200, true); }
+    if (how === 'ask') setTimeout(askWhich, 0);      // the account holds another course, or less of this one: asked once the next morning, if it is on its way, is up
     return how;
   });
   if (open && nextAsked) goNext();                  // Next day was the tap that ended it: on to the morning, no second tap
@@ -592,9 +593,10 @@ function hud(force) {
     while (box.children.length > 1 && box.lastChild.offsetLeft + box.lastChild.offsetWidth > innerWidth - 2) box.lastChild.remove();   // a tee time that does not fit is not shown cut in half
   }
   goal = bot ? goalOf(S, ctx) : goalNow();
+  if (goal.text !== $('goalText').textContent) $('goalText').textContent = goal.text;   // the step can stay the same while its numbers move: what is left to save, the next tee time
   if (goal.key !== goalKey) {
     goalKey = goal.key;
-    const g = $('goalText'); g.textContent = goal.text; g.classList.add('pop'); setTimeout(() => g.classList.remove('pop'), 200);
+    const g = $('goalText'); g.classList.add('pop'); setTimeout(() => g.classList.remove('pop'), 200);
     const kind = goal.key.split(':')[0];
     if (!seenGoals.has(kind)) { seenGoals.add(kind); analytics.track('goal_step', { key: kind, no: S.no }); }
   }
@@ -611,7 +613,7 @@ const stepGoal = (it, pre) => {
   return { key: 'buy:' + it.kind + ':' + it.id + ':' + (it.level || 0), act: 'buy', staff, kind: it.kind, id: it.id, x: staff ? S.player.x : it.x, y: staff ? S.player.y : it.y,
     text: pre + (it.kind === 'clear' ? (pre ? 'Clear' : 'You can clear') + ' the ' + it.place.toLowerCase() + '. Go to its pad.' : it.kind === 'cand' ? 'You can hire a ' + it.job + '. Open Staff.' : it.kind === 'post' ? 'Advertise for a ' + it.job + '. Open Staff.' : it.kind === 'train' ? 'Train ' + it.name + '. Open Staff.' : it.kind === 'up' ? (pre ? 'Level up ' : 'You can level up ') + it.name + (it.name === it.place ? '. Go to its pad.' : ' at the ' + it.place + ' pad.') : (pre ? 'Open' : 'You can afford more. Go to') + ' the ' + it.place + ' pad.') };
 };
-const saveFor = big => money(big.cost - S.cash) + ' to go ' + (big.it.kind === 'post' || big.it.kind === 'cand' ? 'to hire a ' + big.it.job : big.it.kind === 'clear' ? 'to clear the ' + big.it.name.replace(/^Clear (the )?/, '').toLowerCase() : 'for the ' + big.it.name) + '.';
+const saveFor = big => money(big.cost - S.cash) + ' more ' + (big.it.kind === 'post' || big.it.kind === 'cand' ? 'to hire a ' + big.it.job : big.it.kind === 'clear' ? 'to clear the ' + big.it.name.replace(/^Clear (the )?/, '').toLowerCase() : 'for the ' + big.it.name) + '.';
 let goalMemo = null, goalAt = '';
 function goalNow() {
   const g = goalOf(S, ctx), after = S.phase === 'after' && (g.act === 'buy' || g.act === 'end' || g.key === 'mower2');
@@ -836,7 +838,7 @@ let frames = 0, frameMs = 0, ratioStep = 0, good = 0, fps = 0, tps = 0, ticksRun
 const RATIOS = [Math.min(devicePixelRatio || 1, 2), 1.5, 1, 0.75].filter((v, i, a) => i === 0 || v < a[0]);
 function size() { if (R) R.resize(innerWidth, innerHeight, RATIOS[ratioStep]); }
 let sizeDue = false;
-addEventListener('resize', () => { size(); if (S && !ended) hud(true); });
+addEventListener('resize', () => { size(); if (S && !ended) hud(true); frameEdit(); });
 /* THE BRAND'S FONTS load once the course is playable (its first tick), so they never hold up the start. When both are
    in, the page switches to them (html.fonts) and the signs on the ground are drawn again in them. */
 let fontsAsked = false, SND = null;
@@ -950,7 +952,10 @@ $('hMus').addEventListener('click', () => $('musBtn').click());
 $('homeBtn').addEventListener('click', () => { $('menu').classList.remove('on'); showHome(); });
 function paintAcct() {
   const a = window.RTG_AUTH, s = a && a.state ? a.state() : null;
-  $('acct').textContent = s && s.signedIn ? 'Signed in' + (s.name ? ' as ' + s.name : '') + (store.keptHere() ? '. This course is kept on this device, not in your account.' : store.pending() ? '. ' + (store.pending() === 1 ? '1 day is' : store.pending() + ' days are') + ' on this device and not in your account yet.' : '. Your course is saved to your account.') : 'Playing as a guest. Your course is saved on this device.';
+  const days = store.pending(), at = s && s.signedIn ? store.where() : 'guest';   // said as it is: 'saved to your account' only when the account has all of it
+  $('acct').textContent = at === 'guest' ? 'Playing as a guest. Your course is saved on this device.' : 'Signed in' + (s.name ? ' as ' + s.name : '') + '. '
+    + (at === 'account' ? 'Your course is saved to your account.' : at === 'kept' ? 'This course is kept on this device, not in your account.' : at === 'ask' ? 'This course is on this device, not in your account. Pick which to keep.'
+      : at === 'pending' && days ? (days === 1 ? '1 day is' : days + ' days are') + ' on this device and not in your account yet.' : 'This course is on this device. Your account has not answered yet.');
   $('backBtn').hidden = !store.backups().length;
   $('clubsBtn').hidden = !owns2(); if (!owns2()) $('clubs').hidden = true; else if (!$('clubs').hidden) paintClubs();
   $('signIn').textContent = s && s.signedIn ? 'Account' : 'Sign in to save everywhere';
@@ -1685,6 +1690,14 @@ function paintPlace(pid) {
     box.append(row({ kind: 'clothes', name: 'Clothes for your golfer', done: false }, b, true));
   }
 }
+/* WHAT YOU ARE EDITING SITS IN THE PART OF THE SCREEN THE SHEET LEAVES OPEN, under the bar at the top: the whole hole, tee to green, or
+   for decor the ground you stand on. Asked again when the hole changes shape or the window changes size. */
+function frameEdit() {
+  const on = designing || shaping || decor; if (!on || !R) return;
+  const card = $(designing ? 'design' : shaping ? 'shape' : 'decor'), clear = { l: 10, r: 10, t: Math.max(0, $('top').getBoundingClientRect().bottom) + 14, b: innerHeight - card.offsetTop + 14 };   // offsetTop: where it comes to rest, not where its entrance has got to
+  if (decor) { on.focus = on.focus || R.frame([[S.player.x, S.player.y, 1]], clear, 0, 22); return; }
+  on.focus = R.frame(S.holes[on.ord - 1].line.map(q => [q.x, q.y, map.draw.greenR + 4]), clear, 12);   // out to the bright edge drawn round it (markHole)
+}
 /* DESIGN MODE. After hours, an open hole's card opens its design: the camera goes to the hole, and a tap
    places the chosen kind there. The sim's own rules (designCheck) say yes or no, and Save sends one
    'design' command, so the server builds exactly what the player built. Test rounds are the shot model's. */
@@ -1693,9 +1706,7 @@ const DWHY = { tee: 'Too close to the tee.', green: 'Keep it off the green.', fa
   points: 'Not enough points. Level the hole up for more.', count: 'That is all this hole can hold.', bad: 'That cannot go there.' };
 function openDesign(ord) {
   closeSheet('place');
-  const h = S.holes[ord - 1], a = h.line[0], b = h.line[h.line.length - 1], len = Math.hypot(b.x - a.x, b.y - a.y);
-  designing = { ord, tool: 'bunker', list: (designDecode(S.designs[ord], cfg) || []).map(z => Object.assign({}, z)),
-    focus: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 4, zoom: Math.max(16, Math.min(40, len * 0.62)) } };
+  designing = { ord, tool: 'bunker', list: (designDecode(S.designs[ord], cfg) || []).map(z => Object.assign({}, z)), focus: null };
   paused = true; input.release(); document.body.classList.add('designing'); $('design').hidden = false;
   $('dMsg').textContent = 'Tap the course to place it.';
   paintDesign();
@@ -1715,6 +1726,7 @@ function paintDesign() {
   if (R) R.rebuild(S, ctx);
   const h = S.holes[D.ord - 1], avg = playRounds(7, [holeGeom(h, cfg)], 'average', cfg, 300).average;
   $('dTest').textContent = 'Test rounds: an average golfer takes ' + avg.toFixed(1) + ' here. Par ' + h.par + '.';
+  if (!D.focus) frameEdit();                        // once: the picture holds still under a tap
 }
 function tapDesign(sx, sy) {
   const D = designing;
@@ -1756,8 +1768,8 @@ let shaping = null;
 const BENDS = ['Hard left', 'Left', 'Straight', 'Right', 'Hard right'], TEES = ['Forward', 'Middle', 'Back'];
 function openShape(ord) {
   closeSheet('place');
-  const h = S.holes[ord - 1], a = h.line[0], b = h.line[h.line.length - 1], len = Math.hypot(b.x - a.x, b.y - a.y), sh = shapeOf(S.shapes[ord], cfg) || { b: 0, t: 0 };
-  shaping = { ord, b: sh.b, t: sh.t, was: sh.b + ':' + sh.t, focus: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 4, zoom: Math.max(16, Math.min(40, len * 0.62)) } };
+  const sh = shapeOf(S.shapes[ord], cfg) || { b: 0, t: 0 };
+  shaping = { ord, b: sh.b, t: sh.t, was: sh.b + ':' + sh.t, focus: null };
   paused = true; input.release(); document.body.classList.add('designing'); $('shape').hidden = false;
   paintShape();
 }
@@ -1777,6 +1789,7 @@ function paintShape() {
   $('sTitle').textContent = 'Shape hole ' + D.ord; $('sYards').textContent = yardsOf(h, cfg) + ' yards · par ' + h.par;
   $('sMsg').textContent = why ? 'Too close to something. Try another shape.' : D.b + ':' + D.t === D.was ? 'Pick a bend and a tee.' : money(cfg.shape.cost) + ' to build it.' + (S.designs[D.ord] ? ' Clears your design here.' : '');
   $('sSave').disabled = !!why || D.b + ':' + D.t === D.was || S.cash < cfg.shape.cost;
+  frameEdit();                                      // the tee and the bend may have moved
 }
 function closeShape(save) {
   const D = shaping;
@@ -1796,10 +1809,10 @@ const XWHY = { full: 'That is all the decor the course can hold.', edge: 'Too cl
   building: 'Too close to a building.', pad: 'Keep the pads clear.', obstacle: 'Clear that first.', overlap: 'Something is there already.', bad: 'That cannot go there.' };
 function openDecor() {
   closeSheet('place');
-  decor = { tool: 'flowers', focus: { x: S.player.x, y: S.player.y + 6, zoom: 22 }, down: null };
+  decor = { tool: 'flowers', focus: null, down: null };
   paused = true; input.release(); document.body.classList.add('designing'); $('decor').hidden = false;
   $('xMsg').textContent = 'Drag to look round. Tap to place.';
-  paintDecor();
+  paintDecor(); frameEdit();
 }
 function paintDecor() {
   const box = $('xTools');
@@ -1979,13 +1992,13 @@ function askWhich() {
   if (!q) return;
   const none = !q.account; $('whichAccount').textContent = none ? 'Start over on day 1' : 'Use my account\'s course';   // an account nobody has finished a day on has nothing to go back to
   $('whichText').textContent = 'This device has a course on day ' + (q.device + 1) + '. ' + (none ? 'Your account has no days saved yet.' : 'Your account has ' + (q.same ? 'the same course on day ' : 'a course on day ') + (q.account + 1) + '.');
-  $('whichNote').textContent = 'Keep this device\'s and it stays on this device. ' + (none ? 'Start over' : 'Use your account\'s') + ' and this one is backed up in Menu, Older courses.';
+  $('whichNote').textContent = 'Keep this device\'s and it stays here only, not in your account. ' + (none ? 'Start over' : 'Use your account\'s') + ' and this one is backed up in Menu, Older courses.';
   openSheet('which');
 }
 function chose(useAccount) {
   store.choose(useAccount); closeSheet('which');
   if (keyOf(store.course()) !== courseKey && !ended) begin();
-  banner(useAccount ? 'Your account\'s course is loaded.' : 'Kept this device\'s course.', 2600); paintAcct();
+  banner(useAccount ? 'Your account\'s course is loaded.' : 'Kept on this device. It is not in your account.', 2600); paintAcct();
 }
 $('whichDevice').addEventListener('click', () => chose(false));
 $('whichAccount').addEventListener('click', () => chose(true));

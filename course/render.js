@@ -24,14 +24,14 @@
  *
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createLand, tiled } from './land.js?v=10';
+import { createLand, tiled } from './land.js?v=11';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
-   1.6 MB between them. Fetched at boot they shared the line with the game's own files and pushed
+   0.9 MB between them. Fetched at boot they shared the line with the game's own files and pushed
    the time to playable from about 2.2 s to about 2.8 s on a 4G link. So nothing below is imported
    up front: draw() starts the load once the first ticks have run. */
 const ADDONS = '/assets/vendor/three-0.180.0/addons/';
-let GLTFLoader = null, mergeGeometries = null, cloneRig = null;
+let GLTFLoader = null, mergeGeometries = null;
 
 const C = {
   rough: 0x5aa644, rough2: 0x62ae4b, rough3: 0x529c3e, semi: 0x6fba4e, fairA: 0x93d95d, fairB: 0x80ca4e, collar: 0xa2e26b, tee: 0x4c9538,
@@ -651,7 +651,7 @@ export function createRenderer(canvas, map, cfg) {
      Every sheet in use is one instanced mesh: a flat picture set down on whole art pixels, facing the eye. A sheet is
      fetched the first time someone needs it; until it lands that person is drawn the old way, so nobody is ever missing.
      Only in the pixel picture: the smooth one keeps its modelled figures. */
-  const PEOPLE_V = 2, PPL_W = 165, PPL_H = 512, PPL = { sheets: new Map(), rows: new Map(), n: 0, go: false };   // go: the game is being played, so the sheets may be fetched (never in the way of the start: check-browser holds what it takes to start playing under 2 MB)
+  const PEOPLE_V = 3, PPL_W = 165, PPL_H = 512, PPL = { sheets: new Map(), rows: new Map(), n: 0, go: false };   // go: the game is being played, so the sheets may be fetched (never in the way of the start: check-browser holds what it takes to start playing under 2 MB)
   const pplPal = new THREE.DataTexture(new Uint8Array(PPL_W * PPL_H * 4), PPL_W, PPL_H, THREE.RGBAFormat); pplPal.minFilter = pplPal.magFilter = THREE.NearestFilter;
   const pplLight = new THREE.Vector3(1, 1, 1), pplRes = new THREE.Vector2(1, 1), pplC = new THREE.Color(), pplQuad = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0);
   const HAIR_SHEET = { short: 'short', long: 'long', pony: 'ponytail', bun: 'topknot', afro: 'afro', bald: 'buzz', balding: 'buzz', flat: 'buzz' }, HEADS = ['none', 'cap', 'visor', 'bucket', 'flatcap', 'cowboy'];
@@ -677,7 +677,7 @@ export function createRenderer(canvas, map, cfg) {
      thing's own shapes and sets its pictures down with them: list is [[model, x, y, how high above the ground], ...].
      A batch that carries `pics` is the world's (build), and the shapes drawn there go to the group 'props', like a
      painted building's. In any other batch (a piece rising out of the ground) there is only the shape. */
-  function pic(B, list, fn) { const P = B.pics; if (!P || dryRun) { fn(); return; }
+  function pic(B, list, fn) { const P = B.pics; if (!P) { fn(); return; }
     if (!wsDone('props')) { const a = B.p.length, keep = buckets, kit = ART; if (PIXEL) ART = null; else if (ART) buckets = P.art; fn(); buckets = keep; ART = kit; if (B.p.length > a) P.GR.push({ g: 'props', a, b: B.p.length }); }   // (the picture is up: the shape is never made. While it is on its way, plain shapes: the kit's hedges and cars are ten times the triangles)
     for (const [m, x, y, up] of list) WS.want.push({ g: 'props', m, x, y, h: hAt(x, y) + (up || 0) }); }
   /* the pieces made of nothing but such pictures: with the sheet up, a new one stands there at once as its picture */
@@ -826,7 +826,8 @@ export function createRenderer(canvas, map, cfg) {
     const band = A.hat === 'cap' || A.hat === 'visor' ? (pLum(hat) > 0.6 ? [27, 43, 74] : [241, 237, 226]) : pLum(hat) < 0.25 ? pMix(hat, [255, 255, 255], 0.35) : pMix(hat, [30, 24, 40], A.hat === 'flatcap' ? 0.22 : 0.5);
     const dye = c => pMix(skin, c, 0.42), S = { 0: sk, 1: hr, 2: cloth(torso), 3: cloth(pants), 4: cloth(hat), 5: cloth(pRgb(A.shoe)), 6: full ? hr : sk, 7: cloth(shirt), 8: cloth(A.top === 'stripe' ? topC : torso), 9: cloth(A.top === 'collar' ? topC : A.top === 'vest' ? shirt : torso),
       10: A.shorts ? sk : cloth(pants), 11: A.hair === 'bald' ? bare : hr, 12: A.hair === 'bald' || A.hair === 'balding' ? bare : hr, 13: cloth(band), 14: A.glove ? cloth([250, 249, 244]) : sk, 15: [[42, 28, 22], [255, 255, 255], pLum(skin) < 0.5 ? [98, 62, 38] : pRgb(A.eyeC), A.fem ? dye([190, 40, 60]) : dye([130, 45, 40]), [98, 40, 40]],
-      16: be && be !== 'none' ? hr : sk, 17: full || be === 'goatee' ? hr : sk, 18: sk.map(c => pMix(c, [255, 120, 120], A.blush ? 0.4 : 0.12)), 19: cloth([255, 253, 245]) };
+      16: be && be !== 'none' ? hr : sk, 17: full || be === 'goatee' ? hr : sk, 18: sk.map(c => pMix(c, [255, 120, 120], A.blush ? 0.4 : 0.12)), 19: cloth([255, 253, 245]),
+      20: Array(5).fill(pMix([255, 255, 255], sk[3], Math.max(0, Math.min(0.7, (0.62 - pLum(skin)) * 2)))), 21: cloth(A.top === 'stripe' ? topC : shirt) };   // 20: on a dark face a white light in the eye was a white dot
     const set = (i, c, a) => { for (let q = 0; q < 3; q++) out[i * 4 + q] = Math.max(0, Math.min(255, Math.round(c[q]))); out[i * 4 + 3] = a; };
     for (const sl in S) S[sl].forEach((c, st) => set(sl * 5 + st, c, 255));
     const fr = A.specs === 'shades' ? [26, 29, 35] : A.specs === 'aviators' || (A.seed | 0) % 3 === 1 ? [214, 164, 60] : (A.seed | 0) % 3 === 2 ? [104, 58, 34] : [34, 36, 44];
@@ -1299,7 +1300,7 @@ export function createRenderer(canvas, map, cfg) {
   /* THE PEOPLE WHO ONLY STAND OR SIT THERE: the caddies by their shack, and the crowd on a tournament day. In the pixel picture they
      are people like everyone else (draw), not shapes in the world. Laid out again at every rebuild. */
   const IDLE = [], GATE_SIGN = { x: map.gate.x - 6.5, y: map.gate.y + 1.5 };
-  function fan(B, x, y, y0, i, sit, yaw) { if (PIXEL) { if (!dryRun) IDLE.push({ x, y, lift: sit ? y0 - 0.42 : y0, sit: !!sit, yaw: yaw || 0, look: 7000 + (i * 37) % 71, over: EMPTY, i }); return; }
+  function fan(B, x, y, y0, i, sit, yaw) { if (PIXEL) { IDLE.push({ x, y, lift: sit ? y0 - 0.42 : y0, sit: !!sit, yaw: yaw || 0, look: 7000 + (i * 37) % 71, over: EMPTY, i }); return; }
      B.box(x, y, 0.42, 0.32, y0, 0.62, FANS[Math.floor(hash(i + 300) * FANS.length) % FANS.length]); B.cyl(x, y, 0.17, 0.17, y0 + 0.62, 0.3, C.skin, 5); }
   function lamp(B, x, y) { pic(B, [['postlamp', x, y]], () => lampShape(B, x, y)); }
   function lampShape(B, x, y) { B.cyl(x, y, 0.09, 0.07, 0, 2.6, C.dark, 5); B.cyl(x, y, 0.28, 0.2, 2.6, 0.3, C.glow, 6); }
@@ -1322,8 +1323,8 @@ export function createRenderer(canvas, map, cfg) {
   }
   /* a bush or a stone in the world is a picture, in the trees' own group; one in a rising piece keeps its shape */
   const nPic = (names, sizes, i, r) => { let k = 0; for (let j = 1; j < sizes.length; j++) if (Math.abs(sizes[j] - r) < Math.abs(sizes[k] - r)) k = j; return names === 'shrub-' ? names + (k * 2 + (i % 2 ? 1 : 0)) : names + k; };
-  function nbush(O, x, y, i, r) { if (!O.pics || dryRun) { land.bush(O, x, y, i, r); return; } land.bush(O.pics, x, y, i, r); WS.want.push({ g: 'tree', m: nPic('shrub-', [0.36, 0.5, 0.64, 0.8, 1.0], i, r), x, y, h: hAt(x, y) }); }
-  function nrock(O, x, y, i, r, fine) { if (!O.pics || dryRun) { land.rock(O, x, y, i, r, fine); return; } land.rock(O.pics, x, y, i, r, fine); WS.want.push({ g: 'tree', m: nPic('stone-', [0.36, 0.5, 0.68], i, r), x, y, h: hAt(x, y) }); }
+  function nbush(O, x, y, i, r) { if (!O.pics) { land.bush(O, x, y, i, r); return; } land.bush(O.pics, x, y, i, r); WS.want.push({ g: 'tree', m: nPic('shrub-', [0.36, 0.5, 0.64, 0.8, 1.0], i, r), x, y, h: hAt(x, y) }); }
+  function nrock(O, x, y, i, r, fine) { if (!O.pics) { land.rock(O, x, y, i, r, fine); return; } land.rock(O.pics, x, y, i, r, fine); WS.want.push({ g: 'tree', m: nPic('stone-', [0.36, 0.5, 0.68], i, r), x, y, h: hAt(x, y) }); }
   function stonePier(B, x, y, w, h) { B.box(x, y, w, w, 0, h, 0xb9b2a4, 0xb9b2a4); B.box(x, y, w + 0.2, w + 0.2, h, 0.14, 0xfffdf6, 0xfffdf6); }
   /* white posts with a rope between them, seen from both sides */
   /* how far a point is from the nearest hole's line of play */
@@ -1392,7 +1393,7 @@ export function createRenderer(canvas, map, cfg) {
   /* a home for a tree near (x, y): there if it fits, there as a small one, then the nearest place that will have it, or none.
      Kept from build to build, since nothing it goes by changes but the holes' own lines. */
   const SEATS = {};   // where the tables stand, all of them, however many are out yet (tables)
-  const HOMES = new Map(); let homesOf = '';
+  const HOMES = new Map(); let homesOf = '', cartLegs = [];   // cartLegs: the walks and every hole's cart path, built yet or not, so no tree stands on one
   function home(kind, k, i, x, y, reach, HS, NE) { const key = kind + k.toFixed(3) + ':' + i + ':' + x.toFixed(2) + ',' + y.toFixed(2); let a = HOMES.get(key); if (a !== undefined) return a; a = null;
     const big = treeOf(kind, k, i), sm = TREES[kind][0];
     const tryAt = (px, py) => { if (treeFits(px, py, big[1], big[2], HS, NE)) a = { x: px, y: py, k }; else if (treeFits(px, py, sm[1], sm[2], HS, NE)) a = { x: px, y: py, k: 0.6 }; return a; };
@@ -1575,6 +1576,7 @@ export function createRenderer(canvas, map, cfg) {
     if (L['putting_green:st'] === 'done') { const pg = map.puttingGreen; U.fan(land.blobPts(pg.x, pg.y, pg.r + 0.8, 77, 0.12, 30), pg.x, pg.y, 0.06, tc(0x8fcf5c)); U.fan(land.blobPts(pg.x, pg.y, pg.r, 77, 0.12, 30), pg.x, pg.y, 0.07, tc(0xb4e874), tc(0xa2dc66)); }
     return U.tiles(land.turfMat);
   }
+  const pathPts = CL => { const pts = [], n = Math.max(2, Math.round(CL.len / 2)); for (let q = 0; q <= n; q++) pts.push(CL.at(CL.len * q / n, {})); return pts; };   // in short lengths, so it lies on the hills
   /* THE CLUB'S GROUND, the crisp things (the pixel picture's; the classic picture's are above, unchanged). The same shapes
      in the same places, laid in order from the lowest up: paving, the cart paths, each hole's cuts, sand, water. */
   function clubGround(U, S, HOLES, legs, WATER, BUNK, L, paved) {
@@ -1585,15 +1587,14 @@ export function createRenderer(canvas, map, cfg) {
     /* every path's edge goes down before any path's paving, so where two meet the edge does not cross */
     const runs = [];
     for (let i = 0; i < legs.length; i++) { let run = []; for (const q of land.spline(legs[i], 1.0, 300 + i)) { if (paved(q.x, q.y)) { if (run.length > 2) runs.push(run); run = []; } else run.push(q); } if (run.length > 2) runs.push(run); }
-    /* a hole's cart path does not stop in the grass: each end runs on to the nearest walk */
-    const spur = (q, h) => { let best = null, bd = 22; for (const r of runs) for (const p of r) { const l = Math.hypot(p.x - q.x, p.y - q.y); if (l >= bd) continue; let ok = true; for (let i = 1; i < 6 && ok; i++) { const x = q.x + (p.x - q.x) * i / 6, y = q.y + (p.y - q.y) * i / 6; for (const o of HOLES) if (S.open.includes(o.ord) && offLine([o], x, y) < fh + (o === h ? 0.4 : 1)) { ok = false; break; } if (ok) for (let k = 0; k < BUNK.length; k += 4) if (Math.hypot(BUNK[k] - x, BUNK[k + 1] - y) < BUNK[k + 2] + 1.2) ok = false; for (const z of WATER) if (Math.hypot(z.x - x, z.y - y) < z.r + 1.5) ok = false; if (ok) for (const b of ROOM.box) if (offBox(b, x, y) < 1.3) ok = false; } if (ok) { bd = l; best = p; } } return best; };
+    const ends = S.carts && GROWN ? GROWN.cartEnds(S, HOLES, runs, WATER, BUNK, { ROOM, WS, cartLine, homesOf, land, map, offBox, offLine, pathPts }) : null;   // a hole's cart path does not stop in the grass
     U.as('plain'); for (const r of runs) U.band(r, () => 0.7, 0.052, () => tc(G.pathEdge), true);
     U.as('brick'); for (const r of runs) U.band(r, () => 0.52, 0.056, () => tc(G.path), true);
     for (const h of HOLES) {
       if (!S.open.includes(h.ord)) continue;
       const line = land.spline(h.line, 1.0, h.ord * 7), tee = h.line[0], gr = h.line[h.line.length - 1];
-      if (S.carts) { const CL = cartLine(h), pts = [], n = Math.max(2, Math.round(CL.len / 2)); for (let q = 0; q <= n; q++) pts.push(CL.at(CL.len * q / n, {}));
-        const a = spur(pts[0], h), z = spur(pts[pts.length - 1], h), all = [pts]; if (a) all.push([a, pts[0]]); if (z) all.push([pts[pts.length - 1], z]);
+      if (S.carts) { const pts = pathPts(cartLine(h));
+        const all = ends ? [pts].concat(ends.get(h.ord)) : [pts];
         for (const q of all) U.as('plain').band(q, () => 1.0, 0.04, () => tc(G.cartEdge), true); for (const q of all) U.as('cart').band(q, () => 0.8, 0.044, () => tc(G.cart), true); }
       const wave = i => 1 + 0.16 * Math.sin(i * 0.19 + h.ord * 3) + 0.08 * Math.sin(i * 0.53 + h.ord);
       U.as('rough').band(line, (t, i) => (fh + 1.7) * (1 + 0.12 * Math.sin(i * 0.21 + h.ord)) * (t < 0.08 ? 0.6 + t * 5 : 1), 0.03, () => tc(G.semi));
@@ -1636,42 +1637,27 @@ export function createRenderer(canvas, map, cfg) {
     if (padMesh) { scene.remove(padMesh); padMesh.geometry.dispose(); padMesh.material.map.dispose(); padMesh.material.dispose(); padMesh.userData.fill.geometry.dispose(); padMesh.userData.fill.material.dispose(); }
     padMesh = buildPads(S, ctx); scene.add(padMesh); if (PIXEL) ghostFlat(padMesh, 0.72);
   }
-  /* A GHOST OF THE NEXT UPGRADE (the owner, 2026-12-09). After the world is built, the same code runs once more as a
-     DRY pass: every upgrade one level on, every pad you could build built, nothing drawn. A piece the real world does
-     not have yet is caught instead of built: that is exactly what the next purchase adds, and where. Each place's
-     pieces become one faint white shape that shows when you are near. The dry pass writes to sinks that swallow
-     everything, skips the land, the trees and the models, and stops before any mesh is made, so it costs a fraction
-     of a rebuild and never needs a second list of what each level adds. */
+  /* somewhere to draw what is not wanted: it swallows everything */
   const SINK = new Proxy(function () {}, { get: (t, k) => (k === 'length' ? 0 : k === Symbol.toPrimitive ? () => 0 : SINK), apply: () => SINK, set: () => true });
-  let dryRun = false, catching = 0;
   /* NO PREVIEWS OF WHAT IS NOT BUILT (the owner, 2026-12-13: "I don't like the hollowed out objects that aren't built it's too
      messy"). The see-through shapes of the next upgrade and their pegged out footprints are gone. A place shows what
-     stands there, its pad says the price, and its card names what the next level adds. (`build` still takes `dry`, the
-     pass that drew them. Nothing calls it.) */
-  function rebuild(S, ctx) { build(S, ctx, null); }
-  function build(S, ctx, dry) {
+     stands there, its pad says the price, and its card names what the next level adds. */
+  /* THE REST OF A GROWN COURSE (grown.js). A course that has some of it when the renderer first looks is drawn without it for the moment
+     the file takes, then drawn again whole, with nothing rising: it was all there yesterday. */
+  let GROWN = null, grownAsked = false, grownMissed = false;
+  function askGrown() { if (grownAsked) return; grownAsked = true;
+    import('./grown.js?v=1').then(m => { GROWN = m; if (grownMissed && lastS) { grownMissed = false; builtOnce = false; rebuild(lastS, lastCtx); } }, () => { grownAsked = false; }); }   // it did not come: asked for again at the next build
+  function rebuild(S, ctx) {
     const HOLES = S.holes || map.holes;
-    club = cfg.brand.club[S.brand ? S.brand.club : 'orange'] || C.accent;
+    club = cfg.brand.club[S.brand ? S.brand.club : 'orange'] || C.accent; cartRoof();
     const L = looksOf(S, cfg, {});
-    if (!dry) L0 = L;
-    if (dry) {
-      /* the looks one purchase on: each upgrade a level up, each place you could build now built at its first level */
-      const every = cfg.economy.tierEvery, can = {};
-      for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.st === 'open' && cfg.economy.places[st.place] && cfg.economy.places[st.place].build) can[cfg.economy.places[st.place].build] = true;
-      for (const id in cfg.economy.upgrades) {
-        const u = cfg.economy.upgrades[id], lv = L[id + ':lv'];
-        if (lv > 0) { if (lv < (u.max || cfg.economy.upgradeMax)) { L[id + ':lv'] = lv + 1; L[id] = Math.floor(lv / every); } }
-        else if (u.needs && can[u.needs]) { L[u.needs + ':st'] = 'done'; L[id + ':lv'] = 1; L[id] = 0; }
-      }
-    } else {
-      lastS = S; lastCtx = ctx; buckets = {}; flagged = 0;
-      if (artGroup) { scene.remove(artGroup); for (const m of artGroup.children) m.geometry.dispose(); artGroup = null; }
-      for (let i = 0; i < PLAYER_SLOT; i++) if (chars[i]) { scene.remove(chars[i].root); chars[i].mixer.stopAllAction(); chars[i] = null; }
-      if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-      for (const m of [natural, greenMesh, waterMesh, turf, fine]) if (m) { scene.remove(m); m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-      natural = greenMesh = waterMesh = turf = fine = null; pendingDetail = null;
-    }
-    const B = dry ? SINK : new Batch(), F = dry ? SINK : new Batch(), b = map.bounds, d = map.draw;   // F: the fine things of the rough (blades, daisies), which cast no shadow and are left out of the Map
+    L0 = L;
+    lastS = S; lastCtx = ctx; buckets = {}; flagged = 0;
+    if (artGroup) { scene.remove(artGroup); for (const m of artGroup.children) m.geometry.dispose(); artGroup = null; }
+    if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    for (const m of [natural, greenMesh, waterMesh, turf, fine]) if (m) { scene.remove(m); m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    natural = greenMesh = waterMesh = turf = fine = null; pendingDetail = null;
+    const B = new Batch(), F = new Batch(), b = map.bounds, d = map.draw;   // F: the fine things of the rough (blades, daisies), which cast no shadow and are left out of the Map
     const T = id => (L[id] === undefined ? 0 : L[id]);
     /* THE LAND: a level shelf under every tee, green, pad and pond, then the ground follows the hills */
     /* the pond is the land's own (map.pond): a property by the sea has none */
@@ -1680,17 +1666,17 @@ export function createRenderer(canvas, map, cfg) {
     for (const id in map.places) shelves.push({ x: map.places[id].x, y: map.places[id].y, r: 3 });
     for (const id in map.late || {}) shelves.push({ x: map.late[id].x, y: map.late[id].y, r: 5 });   // a late build sits level
     for (const o of map.obstacles || []) shelves.push({ x: o.x, y: o.y - 1.4, r: 3.2 });
-    if (!dry) { land.setShelves(shelves); land.lift(); }
-    const O = dry ? SINK : new land.Organic(), AO = [], WATER = POND ? [POND] : [], BUNK = [];
-    const OT = dry || wsDone('land') && wsDone('props') ? SINK : new land.Organic();   // the trees' own shapes: their pictures stand in for them once they land (wsFill)
+    { land.setShelves(shelves); land.lift(); }
+    const O = new land.Organic(), AO = [], WATER = POND ? [POND] : [], BUNK = [];
+    const OT = wsDone('land') && wsDone('props') ? SINK : new land.Organic();   // the trees' own shapes: their pictures stand in for them once they land (wsFill)
     /* A PAINTED BUILDING'S NEW LEVEL IS AN EVENT (the feel pass, 2026-12-22): its old picture stands on inside a scaffold until
        the new one lands. What stood here before this build is remembered to tell which those are. */
-    const wsWas = new Map(), wsHad = new Set(); if (!dry) PINS.length = 0;
-    if (!dry) { for (const k of seen) wsHad.add(k.slice(0, k.indexOf(':'))); for (const w of WS.want) if (w.g !== 'tree' && w.g !== 'props') { wsHad.add(w.g); if (!w.hide && WS.by && w.m && WS.by[w.m]) wsWas.set(w.g, w.old || w.m); } }
-    if (!dry) { IDLE.length = 0; WS.want = []; for (const o of WS.groups.values()) for (const m of o.proxy ? o.meshes.concat(o.proxy) : o.meshes) { m.removeFromParent(); m.traverse(q => { if (q.geometry) q.geometry.dispose(); }); } WS.groups.clear(); }
+    const wsWas = new Map(), wsHad = new Set(); PINS.length = 0;
+    { for (const k of seen) wsHad.add(k.slice(0, k.indexOf(':'))); for (const w of WS.want) if (w.g !== 'tree' && w.g !== 'props') { wsHad.add(w.g); if (!w.hide && WS.by && w.m && WS.by[w.m]) wsWas.set(w.g, w.old || w.m); } }
+    { IDLE.length = 0; WS.want = []; for (const o of WS.groups.values()) for (const m of o.proxy ? o.meshes.concat(o.proxy) : o.meshes) { m.removeFromParent(); m.traverse(q => { if (q.geometry) q.geometry.dispose(); }); } WS.groups.clear(); }
     /* PIECES. Anything an upgrade, a build or a new morning adds is a piece with a name. One seen before is drawn into the
        world; one new since the last rebuild gets a little mesh of its own and rises out of the ground (draw). */
-    if (!dry) cartLv = L['my_cart:lv'] || 1;
+    cartLv = L['my_cart:lv'] || 1;
     const fresh = []; let riseCalls = 0;
     /* A PAINTED BUILDING'S OWN SHAPES. Whatever is drawn between gOpen and gClose, and every piece painted() names, belongs
        to a building that has a picture (WS). Those triangles are kept apart from the world, so that once the picture is
@@ -1699,14 +1685,8 @@ export function createRenderer(canvas, map, cfg) {
     const GR = []; let gAt = null;
     const gOpen = id => { gAt = { g: id, a: B.p.length }; }, gClose = () => { if (gAt) { gAt.b = B.p.length; GR.push(gAt); gAt = null; } };
     const painted = key => { const g = key.slice(0, key.indexOf(':')); return WS_BUILT[g] && WS_BUILT[g](key) ? g : WS_PROPS.test(key) ? 'props' : null; };
-    if (!dry) { B.pics = { GR, art: {} }; O.pics = OT; }
+    { B.pics = { GR, art: {} }; O.pics = OT; }
     const piece = (key, fn) => {
-      if (dry) {
-        if (seen.has(key)) return;
-        const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {};
-        catching++; fn(nb, no); catching--; dry.push({ key, nb, no, art: buckets }); buckets = keep;
-        return;
-      }
       const isNew = builtOnce && !seen.has(key); seen.add(key);
       /* THE DRAW BUDGET: each piece that rises is a few draw calls of its own. Pieces rise until they have used RISE_CALLS of them; any more
          in that rebuild go straight into the world. A bot's spending spree once put a phone at 159 calls (2026-12-11). */
@@ -1718,14 +1698,14 @@ export function createRenderer(canvas, map, cfg) {
       const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {};
       fn(nb, no); fresh.push({ nb, no, art: buckets }); riseCalls += 1 + (nb.p.length ? 1 : 0) + (no.p.length ? 1 : 0) + Object.keys(buckets).length; buckets = keep;
     };
-    const NE = (netOf(ctx) || {}).edges || [], lines = HOLES.map(h => h.line.map(q => q.x + ',' + q.y).join(';') + (h.hazards || []).map(z => z.x + ',' + z.y).join(';')).join('|'); if (!dry && lines !== homesOf) { homesOf = lines; HOMES.clear(); const LT = map.late || {}; for (const k in SEATS) delete SEATS[k]; if (map.snackShack) SEATS.snack = tables(map.snackShack.x + 3, map.snackShack.y, 10, HOLES, NE); if (LT.halfway) SEATS.halfway = tables(LT.halfway.x + 5, LT.halfway.y, 8, HOLES, NE); }
+    const NE = (netOf(ctx) || {}).edges || [], lines = HOLES.map(h => h.line.map(q => q.x + ',' + q.y).join(';') + (h.hazards || []).map(z => z.x + ',' + z.y).join(';')).join('|'); if (lines !== homesOf) { homesOf = lines; HOMES.clear(); CLINES.clear(); const LT = map.late || {}; cartLegs = NE.concat(...HOLES.map(h => cartLine(h).pts.slice(1).map((q, i) => [cartLine(h).pts[i], q]))); for (const k in SEATS) delete SEATS[k]; if (map.snackShack) SEATS.snack = tables(map.snackShack.x + 3, map.snackShack.y, 10, HOLES, cartLegs); if (LT.halfway) SEATS.halfway = tables(LT.halfway.x + 5, LT.halfway.y, 8, HOLES, cartLegs); }
     /* a tree the player's own design put there stands exactly there: it is in play */
-    const stay = (x, y, i) => { if (!dry) plant(O, x, y, i, 0.85 + hash(i) * 0.3, false, -1); };
-    const plant = (o, x, y, i, k, far, reach) => { const kind = i % 3 === 0 ? 'p' : 'b', a = reach < 0 ? { x, y, k } : home(kind, k, i, x, y, reach, HOLES, NE); if (!a) return false;
+    const stay = (x, y, i) => { plant(O, x, y, i, 0.85 + hash(i) * 0.3, false, -1); };
+    const plant = (o, x, y, i, k, far, reach) => { const kind = i % 3 === 0 ? 'p' : 'b', a = reach < 0 ? { x, y, k } : home(kind, k, i, x, y, reach, HOLES, cartLegs); if (!a) return false;
       if (o === O) { land.tree(OT, a.x, a.y, i, a.k / (0.85 + hash(i) * 0.55), far || PIXEL); WS.want.push({ g: 'tree', kind, k: a.k, i, x: a.x, y: a.y, h: hAt(a.x, a.y) }); } else land.tree(o, a.x, a.y, i, a.k / (0.85 + hash(i) * 0.55)); AO.push(a.x + 0.5, a.y - 0.4, 2.2 + a.k, 0.32); return true; };
-    const ntree = (x, y, i, sc, far) => { if (!dry) plant(O, x, y, i, (0.85 + hash(i) * 0.55) * (sc || 1), far, 12); };   // (no trees on the beach or in the water: treeFits)
+    const ntree = (x, y, i, sc, far) => { plant(O, x, y, i, (0.85 + hash(i) * 0.55) * (sc || 1), far, 12); };   // (no trees on the beach or in the water: treeFits)
     /* a tree a piece plants: a picture like any other once it stands in the world, its own shape while the piece is rising */
-    const ptree = (o, x, y, i, sc) => { if (!dry) plant(o, x, y, i, (0.85 + hash(i) * 0.55) * (sc || 1), false, 5); };
+    const ptree = (o, x, y, i, sc) => { plant(o, x, y, i, (0.85 + hash(i) * 0.55) * (sc || 1), false, 5); };
     /* the ground beyond the property, flat, under the land's edge */
     if (!PIXEL || SEA) { const E = land.bounds, F = 140, c0 = 0x5c9f48, x0 = E.X0, x1 = E.X0 + E.W, y0 = E.Y0, y1 = E.Y0 + E.D;   // a frame round the land, not under it
       if (!PIXEL) { B.rect((x0 + x1) / 2, y0 - F / 2, E.W + F * 2, F, 0, c0); B.rect(x0 - F / 2, (y0 + y1) / 2, F, E.D, 0, c0); }
@@ -1739,7 +1719,7 @@ export function createRenderer(canvas, map, cfg) {
     const blocked = (x, y) => Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7 || Math.abs(x - 4) < 19 && Math.abs(y + 10) < 7.5 || Math.abs(x - map.entrance.x) < 3 && y < map.parking.y || Math.abs(x - map.parking.x) < 10 && Math.abs(y - map.parking.y) < 6.5 || nearHole(x, y);
     /* and off every pad, the putting green and the walks, so nothing grows through a path or a price */
     const pgA = map.puttingGreen;
-    const onWalk = (x, y) => { for (const [p0, p1] of NE) { const vx = p1.x - p0.x, vy = p1.y - p0.y, l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / l2)); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < 1.5) return true; } return false; };
+    const onWalk = (x, y) => { for (const [p0, p1] of cartLegs) { const vx = p1.x - p0.x, vy = p1.y - p0.y, l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / l2)); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < 1.5) return true; } return false; };
     const onSpot = (x, y) => { if (Math.hypot(x - pgA.x, y - pgA.y) < pgA.r + 1.6) return true; for (const set of [map.places, map.pads]) for (const k in set || {}) if (Math.hypot(x - set[k].x, y - set[k].y) < 3.4) return true; return false; };
     for (let i = 0; i < 1500; i++) {
       const gx = b.x0 + hash(i * 3 + 11) * (b.x1 - b.x0), gy = map.road.y + 4 + hash(i * 3 + 12) * (b.y1 - map.road.y - 4);
@@ -1798,7 +1778,7 @@ export function createRenderer(canvas, map, cfg) {
     const onGreen = q => HOLES.some(h => { const g = h.line[h.line.length - 1]; return Math.hypot(q.x - g.x, q.y - g.y) < 0.1; });
     const trim = (q, o) => { const dx = o.x - q.x, dy = o.y - q.y, l = Math.hypot(dx, dy) || 1, k = Math.min(0.45, (d.greenR + 1.6) / l); return { x: q.x + dx * k, y: q.y + dy * k }; };
     const net = netOf(ctx), legs = net ? net.edges.map(([a, c]) => [onGreen(a) ? trim(a, c) : a, onGreen(c) ? trim(c, a) : c]) : [];   // a path stops at a green's edge
-    legs.push([map.waypoints.toTee[0], map.pads.cart_barn, map.snackShack], [map.waypoints.toTee[1], { x: map.puttingGreen.x - 5, y: map.puttingGreen.y - 1 }], [map.shopExit, { x: map.mowerPark.x + 2, y: map.mowerPark.y - 1 }]);
+    legs.push(...(L['snack_shack:st'] === 'done' ? [[map.waypoints.toTee[0], map.pads.cart_barn, map.snackShack]] : []), ...(L['putting_green:st'] === 'done' ? [[map.waypoints.toTee[1], { x: map.puttingGreen.x - 5, y: map.puttingGreen.y - 1 }]] : []), [map.shopExit, { x: map.mowerPark.x + 2, y: map.mowerPark.y - 1 }]);   // (the way to a place not built yet led nowhere)
     /* (the paths are painted on the land, below, as curves) */
     /* a pond, for the look of it */
     if (POND) for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, rx = POND.x + Math.cos(a) * (POND.r + 1.1), ry = POND.y + Math.sin(a) * (POND.r + 1.1); if (i % 3) nrock(O, rx, ry, i + 30, 0.4 + hash(i) * 0.35, true); else for (let k = 0; k < 5; k++) B.cyl(rx + (hash(i + k) - 0.5) * 1.2, ry + (hash(i + k * 3) - 0.5) * 1.2, 0.05, 0.02, 0, 1.1 + hash(k + i) * 0.6, 0x6f8a3a, 3); }
@@ -1811,14 +1791,14 @@ export function createRenderer(canvas, map, cfg) {
         for (const z of h.hazards || []) if (z.type === 'water') WATER.push(z); else if (z.type === 'bunker') BUNK.push(z.x, z.y, z.r, h.ord);
         { let ti = 0; for (const z of h.hazards || []) if (z.type === 'trees') { stay(z.x - 0.5, z.y, 700 + h.ord * 20 + ti++); stay(z.x + 0.7, z.y + 0.6, 700 + h.ord * 20 + ti++); } }
         /* the tee markers, the pin and the hole's sign: a hole that opens overnight rises out of the ground in the morning */
-        if (!dry) PINS.push(gr.x, gr.y, FLAGS[Math.max(0, Math.min(3, ht | 0))]);
+        PINS.push(gr.x, gr.y, FLAGS[Math.max(0, Math.min(3, ht | 0))]);
         piece('open:' + h.ord, (B) => {
           for (const sx of [-1, 1]) teeBall(B, tee.x + sx * 0.9, tee.y + 0.5, TEES[ht]);
           B.disc(gr.x, gr.y, 0.2, 0.07, C.dark, 8); B.cyl(gr.x, gr.y, 0.05, 0.05, 0, 2.9, C.white, 5);   // the cup and the pin: its flag flies (pins)
           for (const sx of [-0.5, 0.5]) B.cyl(tee.x - 2 + sx, tee.y + 0.2, 0.07, 0.07, 0, 1.5, 0x8a5a33, 5); B.box(tee.x - 2, tee.y + 0.2, 1.25, 0.1, 0.72, 0.62, 0xf2ead2); B.box(tee.x - 2, tee.y + 0.2, 1.35, 0.14, 1.34, 0.2, TEES[ht] === 0xf7f5ee ? club : TEES[ht]);   // the hole's board: cream, under a band of colour
         });
         /* with a cart barn, a cart path runs beside the hole: the guests' carts keep to it (cartLine) */
-        if (S.carts && !PIXEL) piece('cartpath:' + h.ord, (B) => { const CL = cartLine(h), pts = [], n = Math.max(2, Math.round(CL.len / 2)); for (let q = 0; q <= n; q++) pts.push(CL.at(CL.len * q / n, {})); B.strip(pts, 1.0, 0.03, C.pathEdge, C.pathEdge, 1); B.strip(pts, 0.78, 0.036, C.path, C.path, 1); });   // in short lengths, so it lies on the hills
+        if (S.carts && !PIXEL) piece('cartpath:' + h.ord, (B) => { const pts = pathPts(cartLine(h)); B.strip(pts, 1.0, 0.03, C.pathEdge, C.pathEdge, 1); B.strip(pts, 0.78, 0.036, C.path, C.path, 1); });
         /* THE HOLE'S LADDER (config economy.looks.hole): the course itself gets better. A raised tee box, trees that frame
            the green, a forward tee, fescue in the rough, a back tee, a stone tee sign. The sand comes with every third level. */
         const hlv = L['hole_' + h.ord + ':lv'] || 1, hstep = (lv, fn) => { if (hlv >= lv) piece('hole_' + h.ord + ':L' + lv, fn); };
@@ -1828,7 +1808,7 @@ export function createRenderer(canvas, map, cfg) {
         hstep(3, (B, O) => { const e = alongLine(h.line, hlen); [[d.greenR + 5, -3.4], [d.greenR + 6.5, 0.4], [d.greenR + 5, 4]].forEach(([f, sd], k) => { const x = gr.x + e.fx * f - e.fy * sd, y = gr.y + e.fy * f + e.fx * sd;
           if (onSpot(x, y) || onWalk(x, y) || offLine(HOLES, x, y) < d.fairwayHalf + 4.5 || (SEA && land.shoreD(x, y) < 15)) return; ptree(O, x, y, h.ord * 13 + k + 2000, 1.05); }); });
         hstep(5, (B) => { const x = tee.x + f0.fx * 6, y = tee.y + f0.fy * 6; if (!PIXEL) B.disc(x, y, 1.3, 0.06, C.tee, 12); for (const sg of [-0.8, 0.8]) B.cyl(x + lx0 * sg, y + ly0 * sg, 0.13, 0.13, 0.06, 0.2, C.bad, 6); });
-        hstep(6, (B0) => { const B = B0 === SINK || !B0.pics ? B0 : F; for (let i = 0; i < 16; i++) { const p = alongLine(h.line, hlen * (0.12 + i * 0.05)), sg = i % 2 ? 1 : -1, o = d.fairwayHalf + 2.6 + hash(h.ord * 31 + i) * 1.8, x = p.x - p.fy * sg * o, y = p.y + p.fx * sg * o;
+        hstep(6, (B0) => { const B = !B0.pics ? B0 : F; for (let i = 0; i < 16; i++) { const p = alongLine(h.line, hlen * (0.12 + i * 0.05)), sg = i % 2 ? 1 : -1, o = d.fairwayHalf + 2.6 + hash(h.ord * 31 + i) * 1.8, x = p.x - p.fy * sg * o, y = p.y + p.fx * sg * o;
           if (onSpot(x, y) || onWalk(x, y)) continue;
           for (let k = 0; k < 3; k++) B.cyl(x + (hash(i * 7 + k) - 0.5) * 0.7, y + (hash(i * 7 + k + 3) - 0.5) * 0.7, 0.17, 0.01, 0, 0.7 + hash(i + k) * 0.45, k % 2 ? 0xd9c46a : 0xc2ad55, 3); } });
         hstep(8, (B) => { const x = tee.x - f0.fx * 3.3, y = tee.y - f0.fy * 3.3; if (!PIXEL) B.disc(x, y, 1.25, 0.06, C.tee, 12); for (const sg of [-0.8, 0.8]) B.cyl(x + lx0 * sg, y + ly0 * sg, 0.13, 0.13, 0.06, 0.2, C.gold, 6); });
@@ -1839,7 +1819,7 @@ export function createRenderer(canvas, map, cfg) {
             const bx = a.x + (c.x - a.x) * f - (c.y - a.y) / sl * sgn * (d.fairwayHalf + 1.6), by = a.y + (c.y - a.y) * f + (c.x - a.x) / sl * sgn * (d.fairwayHalf + 1.6);
             BUNK.push(bx, by, 1.55, h.ord * 7 + i, bx + 1.2, by + 0.6, 1.05, h.ord * 7 + i + 50); }
         }
-        if (ht >= 3) piece('hole_' + h.ord + ':rocks', (B, O) => { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + h.ord; nrock(O, gr.x + Math.cos(a) * (d.greenR + 3.4), gr.y + Math.sin(a) * (d.greenR + 3.4), h.ord * 9 + i, 0.35 + hash(i + h.ord) * 0.25); } });
+        if (ht >= 3) piece('hole_' + h.ord + ':rocks', (B, O) => { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + h.ord, x = gr.x + Math.cos(a) * (d.greenR + 3.4), y = gr.y + Math.sin(a) * (d.greenR + 3.4); if (!onWalk(x, y)) nrock(O, x, y, h.ord * 9 + i, 0.35 + hash(i + h.ord) * 0.25); } });
       } else {
         for (let i = 1; i < h.line.length; i++) {
           const a = h.line[i - 1], c = h.line[i], l = Math.hypot(c.x - a.x, c.y - a.y), nx = -(c.y - a.y) / l, ny = (c.x - a.x) / l, n = Math.round(l / 5);
@@ -1856,7 +1836,7 @@ export function createRenderer(canvas, map, cfg) {
     const ch = map.clubhouse, ct = T('clubhouse'), zf = -(ch.y - ch.d / 2), W = ch.w, D = ch.d, clv = L['clubhouse:lv'] || 1, H = ch.h + 0.6 + (clv >= 8 ? 2.4 : 0);   // level 8 is a second storey: everything above the walls rides up with it
     const BR = cfg.brand, BW = BR.wall[S.brand ? S.brand.wall : 'cream'] || BR.wall.cream, BRF = BR.roof[S.brand ? S.brand.roof : 'green'] || BR.roof.green;
     const WALL = ct >= 3 ? BW[1] : BW[0], TRIM = 0xfffdf6, ROOF = BRF[0], ROOF2 = BRF[1], STONE = 0xb9b2a4, SHUT = BRF[0], GLASSC = 0x9fd8f2;
-    if (!dry) { wsHex(wsTint[0], club, WS_REF[0]); wsHex(wsTint[1], ROOF, WS_REF[1]); wsHex(wsTint[2], BW[0], WS_REF[2]); WS.want.push({ g: 'clubhouse', m: 'clubhouse-' + Math.min(10, clv), x: ch.x, y: ch.y, h: hAt(ch.x, ch.y) }); }
+    { wsHex(wsTint[0], club, WS_REF[0]); wsHex(wsTint[1], ROOF, WS_REF[1]); wsHex(wsTint[2], BW[0], WS_REF[2]); WS.want.push({ g: 'clubhouse', m: 'clubhouse-' + Math.min(10, clv), x: ch.x, y: ch.y, h: hAt(ch.x, ch.y) }); }
     gOpen('clubhouse');
     B.box(ch.x, ch.y, W + 0.5, D + 0.5, 0, 0.5, STONE, STONE);                                   // the base
     B.box(ch.x, ch.y, W, D, 0.5, H - 0.5, WALL, WALL);                                           // the walls
@@ -1896,7 +1876,7 @@ export function createRenderer(canvas, map, cfg) {
 
     /* the pro shop: the counter on the clubhouse's south wall */
     const st = T('shop'), cx0 = map.counter.x, cy0 = ch.y - ch.d / 2 - 0.6;
-    if (!dry) WS.want.push({ g: 'shop', m: 'shop-' + Math.min(10, L['shop:lv'] || 1), x: cx0, y: ch.y - ch.d / 2, h: hAt(ch.x, ch.y) });
+    WS.want.push({ g: 'shop', m: 'shop-' + Math.min(10, L['shop:lv'] || 1), x: cx0, y: ch.y - ch.d / 2, h: hAt(ch.x, ch.y) });
     gOpen('shop');
     B.box(cx0, cy0, 4.2 + st * 0.5, 1.1, 0, 1.2, C.wood, C.sand);
     for (let i = 0; i < 6 + st; i++) B.box(cx0 - 2.2 - st * 0.25 + i * 0.8 + 0.4, cy0 - 0.45, 0.8, 1.9, 2.6, 0.2, i % 2 || st === 0 ? club : C.white);
@@ -1910,7 +1890,7 @@ export function createRenderer(canvas, map, cfg) {
     /* the starter's box by tee 1 */
     const sb = T('starter'), sx0 = map.teeRing.x - 3.6, sy0 = map.teeRing.y + 2.6;
     const slv = L['starter:lv'] || 1, hw = slv >= 8 ? 2.7 : 1.8, hfy = sy0 - hw / 2, SROOF = sb >= 3 ? C.gold : ROOF;   // the hut is a house from level 8
-    if (!dry && sb >= 1) WS.want.push({ g: 'starter', m: 'starter-' + Math.min(10, slv), x: sx0, y: sy0, h: hAt(sx0, sy0) });
+    if (sb >= 1) WS.want.push({ g: 'starter', m: 'starter-' + Math.min(10, slv), x: sx0, y: sy0, h: hAt(sx0, sy0) });
     if (sb === 0) B.box(sx0, sy0, 0.9, 0.7, 0, 1.1, C.wood, C.sand);
     else piece('starter:T1' + (sb >= 3 ? 'g' : '') + (slv >= 8 ? 'b' : ''), (B) => { house(B, sx0, sy0, hw, hw, 2.0, WALL, SROOF, 0.9); windows(B, sx0 + hw * 0.12, 0, 1.2, -hfy + 0.02, 0.9, 1); });
     if (sb >= 2) piece('starter:T2' + (slv >= 8 ? 'b' : ''), (B) => { const yg = sy0 - (hw + 1.2) / 2 - 0.02, h0 = 2.78; B.box(sx0, yg, 0.74, 0.04, h0, 0.74, C.dark, C.dark); B.box(sx0, yg - 0.03, 0.6, 0.03, h0 + 0.07, 0.6, C.white, C.white); B.box(sx0, yg - 0.05, 0.05, 0.02, h0 + 0.36, 0.26, C.dark, C.dark); B.box(sx0 + 0.1, yg - 0.05, 0.22, 0.02, h0 + 0.34, 0.05, C.dark, C.dark); });   // the clock, on the gable
@@ -1921,7 +1901,7 @@ export function createRenderer(canvas, map, cfg) {
     AO.push(sh.x + 0.4, sh.y - 0.4, 5, 0.3);
     {
       const sdl = L['shed:lv'] || 1, shH = sh.h + (sdl >= 8 ? 0.9 : 0), fy = sh.y - sh.d / 2, lx2 = sh.x - sh.w / 2 - 1.6, TR = 0xfffdf6;   // level 8 raises the roof for a loft
-      if (!dry) WS.want.push({ g: 'shed', m: 'shed-' + Math.min(10, sdl), x: sh.x, y: sh.y, h: hAt(sh.x, sh.y) });
+      WS.want.push({ g: 'shed', m: 'shed-' + Math.min(10, sdl), x: sh.x, y: sh.y, h: hAt(sh.x, sh.y) });
       gOpen('shed');
       house(B, sh.x, sh.y, sh.w, sh.d, shH, sd >= 2 ? C.barn : C.wood, C.roof, 1.2);
       B.quad(sh.x - 1.1, 0, -fy + 0.02, sh.x + 1.1, 0, -fy + 0.02, sh.x + 1.1, 2.2, -fy + 0.02, sh.x - 1.1, 2.2, -fy + 0.02, C.dark);
@@ -1937,7 +1917,7 @@ export function createRenderer(canvas, map, cfg) {
     if (L['cart_barn:st'] === 'done') {
       const p = map.pads.cart_barn, t = T('cart_barn'), w = 7 + t, lv = L['cart_barn:lv'] || 1;
       AO.push(p.x + 1.5, p.y + 5, 6.5, 0.3);
-      if (!dry) WS.want.push({ g: 'cart_barn', m: 'cartbarn-' + Math.min(3, t), x: p.x + 1, y: p.y + 5.5, h: hAt(p.x + 1, p.y + 5.5) });
+      WS.want.push({ g: 'cart_barn', m: 'cartbarn-' + Math.min(3, t), x: p.x + 1, y: p.y + 5.5, h: hAt(p.x + 1, p.y + 5.5) });
       piece('cart_barn:built:' + t, (B) => {
         if (!house(B, p.x + 1, p.y + 5.5, w, 5, 3, WALL, ROOF, 1.3, 'building-e', 1.64))
           B.quad(p.x - 0.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 2.3, -(p.y + 3) + 0.02, p.x - 0.8, 2.3, -(p.y + 3) + 0.02, C.dark);
@@ -1962,7 +1942,7 @@ export function createRenderer(canvas, map, cfg) {
     if (L['snack_shack:st'] === 'done') {
       const lv = L['snack_shack:lv'] || 1;
       AO.push(ss.x + 0.5, ss.y - 0.4, 5, 0.3);
-      if (!dry) WS.want.push({ g: 'snack_shack', m: 'snack', x: ss.x, y: ss.y, h: hAt(ss.x, ss.y) });
+      WS.want.push({ g: 'snack_shack', m: 'snack', x: ss.x, y: ss.y, h: hAt(ss.x, ss.y) });
       piece('snack_shack:built', (B) => {
         if (!house(B, ss.x, ss.y, 5, 4, 2.6, C.cream, C.bad, 1.2, 'building-c', 0.88)) {
           for (let i = 0; i < 6; i++) B.box(ss.x - 2.5 + i * 0.84 + 0.42, ss.y - 2.6, 0.84, 1.4, 2.2, 0.15, i % 2 ? C.white : C.bad);
@@ -1972,113 +1952,10 @@ export function createRenderer(canvas, map, cfg) {
       SEATS.snack.slice(0, lv).forEach((q, i) => piece('snack_shack:table:' + i, (B) => { const tx = q.x, ty = q.y; if (place(i % 2 ? 'detail-parasol-b' : 'detail-parasol-a', tx, ty, 5, 0)) return; B.cyl(tx, ty, 0.7, 0.7, 0.75, 0.1, C.white, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 2.3, C.dark, 5); B.cyl(tx, ty, 1.3, 0.1, 2.0, 0.6, i % 2 ? club : C.water, 8); }));
     } else { B.rect(ss.x, ss.y, 5, 4, 0.04, C.gravel); B.cyl(ss.x, ss.y, 0.1, 0.1, 0, 1.2, C.wood, 5); }
 
-    /* THE LATE BUILDS (config economy.late): a building beside each pad once it is built, and something more every level */
-    const LATE = map.late || {};
-    const tday = S.event === 'tourney';   // a tournament day: fans in the stands, on the ropes and in the field
-    for (const id in LATE) {
-      const at = LATE[id], st = L[id + ':st'], lv = L[id + ':lv'] || 1;
-      if (st === 'building') { piece(id + ':plot', (B) => { B.rect(at.x, at.y, 6, 5, 0.04, C.gravel); B.cyl(at.x - 2.6, at.y, 0.1, 0.1, 0, 1.2, C.wood, 5); B.cyl(at.x + 2.6, at.y, 0.1, 0.1, 0, 1.2, C.wood, 5); }); continue; }
-      if (st !== 'done') continue;
-      AO.push(at.x + 0.4, at.y - 0.4, 4.5, 0.3);
-      if (!dry && WS_LATE[id]) WS.want.push({ g: id, m: WS_LATE[id], x: at.x, y: at.y, h: hAt(at.x, at.y) });
-      if (id === 'bar') {
-        piece('bar:built', (B) => { house(B, at.x, at.y, 6, 4, 2.6, C.brick, C.roof, 1.1); B.box(at.x, at.y - 2.3, 4.6, 0.5, 2.3, 0.3, C.gold, C.gold); });
-        for (let i = 0; i < Math.min(lv, 8); i++) piece('bar:table:' + i, (B) => { const side = i % 2 ? 1 : -1, tx = at.x + side * (5 + Math.floor(i / 4) * 2.4), ty = at.y + 1.2 - (Math.floor(i / 2) % 2) * 2.6; B.cyl(tx, ty, 0.6, 0.6, 0.75, 0.1, C.deck, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 0.75, C.dark, 5); bench(B, tx, ty - 1); });
-        if (lv >= 4) piece('bar:lamps', (B) => { lamp(B, at.x - 3.6, at.y - 2.8); lamp(B, at.x + 3.6, at.y - 2.8); });
-      } else if (id === 'short_game') {
-        piece('short_game:built', (B) => { B.disc(at.x, at.y, 3.6, 0.05, C.puttGreen, 20); B.disc(at.x + 4.6, at.y - 0.6, 1.5, 0.04, C.sand, 14); B.cyl(at.x + 0.6, at.y + 0.4, 0.04, 0.04, 0, 1.6, C.white, 4); B.box(at.x + 0.9, at.y + 0.4, 0.6, 0.05, 1.3, 0.35, C.accent, C.accent); });
-        for (let i = 0; i < Math.min(lv - 1, 6); i++) piece('short_game:extra:' + i, (B) => { const a = Math.PI / 2 + i / 5 * Math.PI, x = at.x + Math.cos(a) * 5.4, y = at.y + Math.sin(a) * 4.2;   /* the west half: the pad is to the east */ if (i % 2) B.disc(x, y, 1.1, 0.04, C.sand, 12); else flowers(B, x, y, 0.8, 70 + i); });
-      } else if (id === 'irrigation') {
-        piece('irrigation:built', (B) => { house(B, at.x, at.y, 2.6, 2.4, 1.8, C.white, C.water, 0.7); B.cyl(at.x + 2.2, at.y, 0.7, 0.7, 0, 2.4, C.rock, 10); });
-        for (let i = 0; i < Math.min(lv, 9); i++) piece('irrigation:head:' + i, (B) => { const x = at.x - 3 + (i % 3) * 3, y = at.y + 2.6 + Math.floor(i / 3) * 1.6; B.cyl(x, y, 0.12, 0.1, 0, 0.35, C.dark, 5); B.disc(x, y, 0.5, 0.36, C.water2, 8); });
-      } else if (id === 'halfway') {
-        piece('halfway:built', (B) => { house(B, at.x, at.y, 5, 4, 2.4, C.cream, C.barn, 1.1); });
-        SEATS.halfway.slice(0, lv).forEach((q, i) => piece('halfway:table:' + i, (B) => { const tx = q.x, ty = q.y; if (place(i % 2 ? 'detail-parasol-b' : 'detail-parasol-a', tx, ty, 5, 0)) return; B.cyl(tx, ty, 0.7, 0.7, 0.75, 0.1, C.white, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 2.3, C.dark, 5); B.cyl(tx, ty, 1.3, 0.1, 2.0, 0.6, i % 2 ? C.bad : C.water, 8); }));
-      } else if (id === 'fleet') {
-        piece('fleet:built', (B) => { house(B, at.x, at.y, 7, 5, 3.2, C.barn, C.roof, 1.4); });
-        for (let i = 0; i < Math.min(lv, 6); i++) piece('fleet:mower:' + i, (B) => { const mx = at.x - 3 + (i % 3) * 3, my = at.y - 4.4 - Math.floor(i / 3) * 2.2; B.box(mx, my, 1.1, 1.6, 0.25, 0.5, C.mower); B.box(mx, my + 0.3, 0.8, 0.5, 0.75, 0.5, C.dark); });
-      } else if (id === 'pavilion') {
-        piece('pavilion:built', (B) => {
-          B.box(at.x, at.y, 9, 6, 0, 0.3, C.deck, C.deck);
-          for (const sx of [-1, 1]) for (const sy of [-1, 0, 1]) B.box(at.x + sx * 4.2, at.y + sy * 2.6, 0.3, 0.3, 0.3, 2.8, C.white, C.white);
-          B.gable(at.x, at.y, 9.6, 6.6, 3.1, 1.6, C.white);
-        });
-        for (let i = 0; i < Math.min(lv, 10); i++) piece('pavilion:deco:' + i, (B) => { const x = at.x - 4.5 + (i % 5) * 2.25, y = at.y - 4.6 - Math.floor(i / 5) * 1.8; if (i % 2) lamp(B, x, y); else flowers(B, x, y, 0.8, 90 + i); });
-      } else if (id === 'grandstands') {
-        /* THE TOURNAMENT GROUNDS (config championship.needs). Five rows of seats facing the 18th green, south of them */
-        piece('grandstands:built', (B) => {
-          for (let i = 0; i < 5; i++) B.box(at.x, at.y - 1.8 + i * 0.9, 10, 0.9, 0, 0.5 + i * 0.55, C.rock, C.white);
-          B.box(at.x, at.y + 2.75, 10, 0.2, 0, 4.3, C.roof, C.roof);
-          for (const sx of [-1, 1]) { B.box(at.x + sx * 5.06, at.y, 0.12, 4.6, 0, 1.3, C.dark); B.cyl(at.x + sx * 4.8, at.y + 2.75, 0.06, 0.05, 4.3, 1.7, C.white, 4); B.box(at.x + sx * 4.8 + 0.5, at.y + 2.75, 0.9, 0.05, 5.4, 0.5, club, club); }
-        });
-        if (tday) for (let i = 0; i < 5; i++) for (let j = 0; j < 13; j++) if (hash(i * 31 + j + 7) < 0.86) fan(B, at.x - 4.5 + j * 0.75, at.y - 1.8 + i * 0.9, 0.5 + i * 0.55, i * 13 + j, true, 0);
-      } else if (id === 'tv_tower') {
-        piece('tv_tower:built', (B) => {
-          for (const sx of [-1, 1]) for (const sy of [-1, 1]) B.cyl(at.x + sx * 1.1, at.y + sy * 1.1, 0.09, 0.09, 0, 5, C.rock, 4);
-          for (const h of [1.6, 3.3]) { B.box(at.x, at.y - 1.1, 2.3, 0.08, h, 0.1, C.rock); B.box(at.x + 1.1, at.y, 0.08, 2.3, h, 0.1, C.rock); }
-          B.box(at.x, at.y, 2.8, 2.8, 5, 0.2, C.deck, C.deck);
-          B.box(at.x, at.y - 1.36, 2.8, 0.08, 5.2, 0.7, C.white); B.box(at.x + 1.36, at.y, 0.08, 2.8, 5.2, 0.7, C.white);
-          B.cyl(at.x - 0.3, at.y + 0.3, 0.07, 0.07, 5.2, 0.8, C.dark, 4); B.box(at.x - 0.3, at.y + 0.3, 0.5, 1.0, 6.0, 0.45, C.dark);
-          /* the leaderboard, south of the tower and facing the camera */
-          const bx = at.x, by = at.y - 4.5;
-          for (const sx of [-1, 1]) B.cyl(bx + sx * 2.2, by, 0.1, 0.1, 0, 1.4, C.dark, 4);
-          B.box(bx, by, 5.4, 0.3, 1.4, 3.4, C.dark, C.dark);
-          B.box(bx, by - 0.17, 5.0, 0.04, 4.15, 0.5, club, club);
-          for (let i = 0; i < 5; i++) { B.box(bx - 0.6, by - 0.17, 3.4, 0.04, 1.6 + i * 0.5, 0.36, C.white, C.white); B.box(bx + 1.9, by - 0.17, 0.9, 0.04, 1.6 + i * 0.5, 0.36, i > 2 ? C.bad : C.white, C.white); }
-        });
-      } else if (id === 'ropes') {
-        /* the fan gate; the ropes themselves run down the last hole (below) */
-        piece('ropes:built', (B) => B.rect(at.x, at.y, 4.2, 7, 0.045, C.path));
-        piece('ropes:gate', (B) => pic(B, [['fangate', at.x, at.y]], () => {
-          for (const sx of [-1, 1]) { B.box(at.x + sx * 2.6, at.y, 0.5, 0.5, 0, 3.6, C.white, C.white); B.cyl(at.x + sx * 2.6, at.y, 0.05, 0.04, 4.5, 1.2, C.white, 4); B.box(at.x + sx * 2.6 + 0.45, at.y, 0.8, 0.05, 5.2, 0.45, club, club); }
-          B.box(at.x, at.y, 5.7, 0.5, 3.6, 0.9, club, club); B.box(at.x, at.y - 0.27, 4.4, 0.04, 3.8, 0.5, C.white, C.white);
-        }));
-      } else if (id === 'hospitality') {
-        /* a marquee, and a mown field for more cars by the drive */
-        const lx = at.x - 27, ly = at.y + 2;
-        piece('hospitality:built', (B) => {
-          B.box(at.x, at.y, 10, 6, 0, 0.2, C.deck, C.deck);
-          for (const sx of [-1, 0, 1]) for (const sy of [-1, 1]) B.box(at.x + sx * 4.7, at.y + sy * 2.8, 0.25, 0.25, 0.2, 2.6, C.white, C.white);
-          B.box(at.x, at.y + 2.9, 10, 0.12, 0.2, 2.6, C.white, C.white);
-          B.box(at.x, at.y, 10.6, 6.6, 2.8, 0.15, C.white, C.white); B.box(at.x, at.y - 3.3, 10.6, 0.08, 2.4, 0.4, club, club);
-          for (const sx of [-1, 1]) { B.cyl(at.x + sx * 2.6, at.y, 3.2, 0.12, 2.95, 2.1, C.white, 10); B.cyl(at.x + sx * 2.6, at.y, 0.05, 0.04, 5.0, 1.0, C.white, 4); B.box(at.x + sx * 2.6 + 0.4, at.y, 0.7, 0.05, 5.55, 0.4, club, club); }
-          for (let i = 0; i < 3; i++) { const tx = at.x - 3 + i * 3, ty = at.y - 0.8; B.cyl(tx, ty, 0.07, 0.07, 0.2, 0.7, C.dark, 4); B.cyl(tx, ty, 0.65, 0.65, 0.9, 0.08, C.white, 10); }
-          B.rect(lx, ly, 13, 8, 0.04, C.fairB); B.rect(lx + 9.6, ly, 6.2, 2.2, 0.04, C.gravel);
-          for (let i = 0; i < 5; i++) B.rect(lx - 6 + i * 3, ly, 0.12, 7.2, 0.045, C.white);
-          for (const sx of [-0.55, 0.55]) B.cyl(lx + 7 + sx, ly - 2.4, 0.06, 0.06, 0, 1.3, C.wood, 4);
-          B.box(lx + 7, ly - 2.4, 1.5, 0.1, 0.75, 0.6, club, club);
-        });
-        if (tday) { for (let i = 0; i < 8; i++) if (i !== 5) car(B, lx - 4.5 + (i % 4) * 3, ly + (i < 4 ? 1.9 : -1.9), i + 3); for (let i = 0; i < 7; i++) fan(B, at.x - 4 + i * 1.3 + hash(i + 40) * 0.5, at.y - 0.6 - hash(i + 41) * 1.6, 0.2, i + 60); }
-      }
-    }
-    /* THE ROPES run down both sides of the last hole open and round the back of its green. A post that would stand on a
-       pad or a build is left out. On a tournament day the fans line them. */
-    if (L['ropes:st'] === 'done') {
-      let last = null; for (const h of HOLES) if (S.open.includes(h.ord) && (!last || h.ord > last.ord)) last = h;
-      if (last) {
-        const ln = last.line, g = ln[ln.length - 1], off = 4.2, posts = [];
-        let len = 0; for (let k = 1; k < ln.length; k++) len += Math.hypot(ln[k].x - ln[k - 1].x, ln[k].y - ln[k - 1].y);
-        const run = Math.min(len * 0.6, 42);
-        const back = (s) => { let k = ln.length - 1; for (; k > 0; k--) { const dx = ln[k].x - ln[k - 1].x, dy = ln[k].y - ln[k - 1].y, l = Math.hypot(dx, dy) || 1; if (s <= l || k === 1) return { x: ln[k].x - dx / l * s, y: ln[k].y - dy / l * s, fx: dx / l, fy: dy / l }; s -= l; } return { x: g.x, y: g.y, fx: 1, fy: 0 }; };
-        const clear = (x, y) => { for (const pid in map.places) if (Math.hypot(map.places[pid].x - x, map.places[pid].y - y) < 3.4) return false; for (const k in LATE) if (Math.hypot(LATE[k].x - x, LATE[k].y - y) < 6) return false; for (let i = 0; i < BUNK.length; i += 4) if (Math.hypot(BUNK[i] - x, BUNK[i + 1] - y) < BUNK[i + 2] * 1.3 + 0.7) return false; for (const z of WATER) if (Math.hypot(z.x - x, z.y - y) < z.r + 1) return false; return true; };
-        const add = (x, y, ox, oy) => posts.push({ x: x + ox * off, y: y + oy * off, ox, oy, ok: clear(x + ox * off, y + oy * off) });
-        for (let s = run; s >= 0; s -= 2.4) { const p = back(s); add(p.x, p.y, -p.fy, p.fx); }
-        const e = back(0);
-        for (let k = 1; k < 6; k++) { const a = k / 6 * Math.PI, c = Math.cos(a), sn = Math.sin(a); add(g.x, g.y, -e.fy * c + e.fx * sn, e.fx * c + e.fy * sn); }
-        for (let s = 0; s <= run; s += 2.4) { const p = back(s); add(p.x, p.y, p.fy, -p.fx); }
-        piece('ropes:line:' + last.ord, (B) => {
-          for (let i = 0; i < posts.length; i++) {
-            const p = posts[i], q = posts[i + 1];
-            if (!p.ok) continue;
-            B.cyl(p.x, p.y, 0.07, 0.07, 0, 0.9, C.white, 4);
-            if (q && q.ok) { B.quad(p.x, 0.82, -p.y, q.x, 0.82, -q.y, q.x, 0.7, -q.y, p.x, 0.7, -p.y, C.rope); B.quad(q.x, 0.82, -q.y, p.x, 0.82, -p.y, p.x, 0.7, -p.y, q.x, 0.7, -q.y, C.rope); }
-          }
-        });
-        if (tday) for (let i = 0; i + 1 < posts.length; i++) { const p = posts[i], q = posts[i + 1]; if (!p.ok || !q.ok) continue;
-          if (hash(i + 21) < 0.8) fan(B, p.x + p.ox * 0.8, p.y + p.oy * 0.8, 0, i + 100, false, Math.atan2(-p.ox, p.oy));
-          if (hash(i + 71) < 0.6) fan(B, (p.x + q.x) / 2 + (p.ox + q.ox) * 0.75, (p.y + q.y) / 2 + (p.oy + q.oy) * 0.75, 0, i + 200, false, Math.atan2(-p.ox - q.ox, p.oy + q.oy)); }
-      }
-    }
+    /* what a grown course has and a new one does not is drawn by grown.js, fetched when it is first wanted. `step` is one rung of a place's ladder */
+    const grown = S.carts || Object.keys(L).some(k => k.endsWith(':lv') && L[k] > 1) || Object.keys(map.late || {}).some(id => L[id + ':st'] === 'done' || L[id + ':st'] === 'building');
+    if (grown && !GROWN) { grownMissed = true; askGrown(); }
+    if (GROWN) GROWN.late({ AO, B, BUNK, C, HOLES, L, S, SEATS, WATER, WS, WS_LATE, bench, car, club, fan, flowers, hAt, hash, house, lamp, map, pic, piece, place });
 
     /* the driving range: one more hitting mat every level */
     const rg = map.range;
@@ -2117,104 +1994,10 @@ export function createRenderer(canvas, map, cfg) {
       else prop(B, O, k === 'flowers' ? 'bed' : k === 'hedge' ? 'shrub' : k, x, y, i);
     }));
 
-    /* THE LADDERS (config economy.looks): what each level of a place adds, by name. The levels where a building changes
-       its look (every tierEvery) are drawn with the building above; these are the levels between. Nothing here is a
-       planter or a barrel: each piece is the thing its name says, where a real club would put it. */
     const step = (id, lv, fn) => { if ((L[id + ':lv'] || 1) >= lv) piece(id + ':L' + lv, fn); };
-    {
-      /* THE CLUBHOUSE grows as a building: a stone terrace, dormers, a balcony, a bay window, a second storey, a forecourt */
-      const cz = ch.y - D / 2, PAVE = 0xddd3bd;
-      step('clubhouse', 2, (B) => { const x = ch.x - 3.1, y = cz - 1.5; B.box(x, y, 6.6, 2.6, 0, 0.16, STONE, PAVE); B.box(x - 3.2, y, 0.25, 2.6, 0.16, 0.5, STONE, TRIM); B.box(x - 2.1, y - 1.2, 2.3, 0.25, 0.16, 0.5, STONE, TRIM); B.box(x + 2.2, y - 1.2, 2.2, 0.25, 0.16, 0.5, STONE, TRIM); });
-      step('clubhouse', 3, (B) => { for (const yy of [-1.9, 1.7]) {
-        B.box(ch.x + 3.7, ch.y + yy, 2.0, 1.3, H + 1.0, 1.5, WALL, WALL); B.box(ch.x + 4.7, ch.y + yy, 0.04, 1.0, H + 1.3, 1.05, TRIM, TRIM); B.box(ch.x + 4.73, ch.y + yy, 0.04, 0.78, H + 1.42, 0.8, GLASSC, GLASSC);
-        B.box(ch.x + 3.6, ch.y + yy, 2.5, 1.7, H + 2.5, 0.14, ROOF2, ROOF); } });
-      step('clubhouse', 5, (B) => { const by = cz - 1.36;
-        for (const sx of [-1, 1]) B.box(ch.x + sx * 1.6, cz - 1.1, 0.14, 0.7, H - 0.25, 0.55, TRIM, TRIM);
-        B.box(ch.x, by, 3.8, 1.1, H + 0.3, 0.14, C.deck, C.wood);
-        B.box(ch.x, cz - 0.87, 1.36, 0.05, H + 0.44, 1.95, TRIM, TRIM); B.box(ch.x, cz - 0.91, 1.06, 0.05, H + 0.5, 1.75, GLASSC, GLASSC); B.box(ch.x, cz - 0.94, 0.07, 0.04, H + 0.5, 1.75, TRIM, TRIM);
-        for (let i = 0; i <= 8; i++) B.box(ch.x - 1.86 + i * 0.465, by - 0.52, 0.06, 0.06, H + 0.44, 0.72, TRIM, TRIM);
-        B.box(ch.x, by - 0.52, 3.8, 0.07, H + 1.16, 0.08, TRIM, TRIM); for (const sx of [-1, 1]) B.box(ch.x + sx * 1.87, by, 0.07, 1.1, H + 1.16, 0.08, TRIM, TRIM); });
-      step('clubhouse', 6, (B) => { const y = ch.y + 2.3; B.box(ex + 0.45, y, 1.0, 3.1, 0, 0.5, STONE, STONE); B.box(ex + 0.45, y, 0.9, 3.0, 0.5, 2.7, WALL, WALL);
-        B.box(ex + 0.91, y, 0.04, 2.5, 1.1, 1.8, TRIM, TRIM); B.box(ex + 0.94, y, 0.04, 2.3, 1.2, 1.6, GLASSC, GLASSC); for (const sy of [-0.4, 0.4]) B.box(ex + 0.97, y + sy, 0.03, 0.07, 1.2, 1.6, TRIM, TRIM);
-        B.box(ex + 0.45, y - 1.52, 0.6, 0.04, 1.2, 1.6, GLASSC, GLASSC); B.box(ex + 0.5, y, 1.25, 3.35, 3.2, 0.16, ROOF2, ROOF); });
-      step('clubhouse', 8, (B) => { const y0 = H - 2.4 + 0.75;   // the upper floor's windows, and a band where the old eaves were
-        B.box(ch.x, ch.y, W + 0.14, D + 0.14, H - 2.4, 0.14, TRIM, TRIM);
-        for (const wx of [-4.6, -2.5, -0.4, 1.7, 3.8]) { B.box(ch.x + wx, cz - 0.04, 1.2, 0.08, y0, 1.35, TRIM, TRIM); B.box(ch.x + wx, cz - 0.07, 0.96, 0.06, y0 + 0.1, 1.15, GLASSC, GLASSC); B.box(ch.x + wx, cz - 0.1, 0.07, 0.04, y0 + 0.1, 1.15, TRIM, TRIM); for (const sx of [-1, 1]) B.box(ch.x + wx + sx * 0.78, cz - 0.02, 0.3, 0.06, y0, 1.35, SHUT, SHUT); }
-        for (const wy of [-2.4, 0, 2.4]) { B.box(ex + 0.04, ch.y + wy, 0.08, 1.2, y0, 1.35, TRIM, TRIM); B.box(ex + 0.07, ch.y + wy, 0.06, 0.96, y0 + 0.1, 1.15, GLASSC, GLASSC); } });
-      step('clubhouse', 9, (B) => { const x = ch.x - 3, y = cz - 7; B.disc(x, y, 4.6, 0.056, 0xa99f8c, 28); B.disc(x, y, 4.3, 0.06, 0xf3ead2, 28); B.disc(x, y, 2.5, 0.064, 0xa99f8c, 22); B.disc(x, y, 2.2, 0.068, 0xf3ead2, 22); B.disc(x, y, 0.95, 0.072, club, 16); B.disc(x, y, 0.62, 0.076, C.cream, 14); });
-
-      /* THE PRO SHOP becomes a shop: a sign, a glass counter, an extension with a shopfront, a stone base, wall lanterns */
-      step('shop', 2, (B) => { B.box(cx0, cy0 + 0.5, 3.2, 0.08, 3.25, 0.8, club, club); B.box(cx0, cy0 + 0.45, 2.8, 0.04, 3.38, 0.54, C.cream, C.cream); B.box(cx0, cy0 + 0.42, 1.9, 0.03, 3.58, 0.14, C.dark, C.dark); });
-      step('shop', 3, (B) => { B.box(cx0, cy0 - 0.57, 3.4, 0.03, 0.28, 0.72, GLASSC, GLASSC); for (let k = 0; k < 4; k++) B.box(cx0 - 1.7 + k * 1.13, cy0 - 0.585, 0.06, 0.03, 0.28, 0.72, TRIM, TRIM); B.box(cx0, cy0, 4.3 + st * 0.5, 1.16, 1.2, 0.05, 0xd9b36a, 0xd9b36a); });
-      step('shop', 5, (B) => { B.box(xe, yc, 1.7, 3.5, 0, 0.4, STONE, STONE); B.box(xe, yc, 1.6, 3.4, 0.4, 2.5, WALL, WALL); B.box(xe + 0.1, yc - 0.1, 2.0, 3.8, 2.9, 0.16, ROOF2, ROOF);
-        B.box(xe, cz - 0.03, 0.9, 0.05, 0.4, 1.9, TRIM, TRIM); B.box(xe, cz - 0.06, 0.7, 0.05, 0.4, 1.75, C.wood, C.wood); });
-      step('shop', 6, (B) => { B.box(xe, cz - 0.09, 0.7, 0.04, 0.5, 1.6, GLASSC, GLASSC); B.box(ex + 1.62, yc, 0.04, 2.6, 1.0, 1.5, TRIM, TRIM); B.box(ex + 1.65, yc, 0.04, 2.4, 1.1, 1.3, GLASSC, GLASSC);
-        for (const sy of [-0.6, 0.6]) B.box(ex + 1.68, yc + sy, 0.03, 0.07, 1.1, 1.3, TRIM, TRIM); [BAGS2[0], C.white, BAGS2[1]].forEach((c, k) => B.box(ex + 1.675, yc - 0.9 + k * 0.9, 0.02, 0.4, 1.25, 0.7, c, c)); });
-      step('shop', 8, (B) => { B.box(cx0, cy0, 4.4 + st * 0.5, 1.26, 0, 0.36, STONE, STONE); B.box(xe, yc, 1.84, 3.64, 0, 0.62, STONE, STONE); });
-      step('shop', 9, (B) => { for (const [x, y, h] of [[cx0 - 2.7, cy0 + 0.46, 3.0], [cx0 + 2.7, cy0 + 0.46, 3.0], [xe - 0.62, cz - 0.1, 2.3], [xe + 0.62, cz - 0.1, 2.3]]) { B.box(x, y, 0.2, 0.16, h, 0.34, C.glow, C.glow); B.box(x, y, 0.26, 0.22, h + 0.34, 0.07, C.dark, C.dark); B.box(x, y, 0.08, 0.2, h - 0.08, 0.08, C.dark, C.dark); } });
-
-      /* THE STARTER'S BOX becomes a starter's house: a canopy over the desk, a stone plinth, a hatch, a veranda, a bigger house, a cupola */
-      const tr = map.teeRing;
-      if (sb === 0) step('starter', 2, (B) => { for (const sx of [-0.62, 0.62]) B.cyl(sx0 + sx, sy0 + 0.3, 0.05, 0.05, 0, 2.0, C.wood, 4); B.box(sx0, sy0 + 0.1, 1.7, 1.3, 2.0, 0.12, C.accentDark, C.accentDark); });
-      step('starter', 3, (B) => { B.box(sx0, sy0 - 0.5, hw + 1.6, hw + 2.2, 0, 0.12, STONE, PAVE); });   // a stone plinth under the desk, and under the hut that replaces it
-      if (sb >= 1) step('starter', 5, (B) => { const x = sx0 + hw * 0.12; B.box(x, hfy - 0.2, 1.3, 0.4, 0.82, 0.08, C.wood, C.wood); for (const sx of [-1, 1]) B.box(x + sx * 0.72, hfy - 0.04, 0.22, 0.05, 0.9, 1.0, 0x2f8a5a, 0x2f8a5a); });
-      if (sb >= 1) step('starter', 6, (B) => { for (const sx of [-1, 1]) B.cyl(sx0 + sx * (hw / 2 + 0.1), hfy - 1.15, 0.06, 0.06, 0, 2.15, 0xfffdf6, 5); B.box(sx0, hfy - 0.62, hw + 0.5, 1.25, 2.15, 0.1, SROOF, SROOF); });
-      step('starter', 8, (B) => { B.box(sx0 + hw * 0.3, sy0 + 0.4, 0.42, 0.42, 2.4, 1.7, C.brick, 0x8d4636); B.box(sx0 + hw * 0.3, sy0 + 0.4, 0.54, 0.54, 4.1, 0.12, STONE, STONE); });
-      step('starter', 9, (B) => { const top = 2.5 + 0.16 + 0.9 + hw * 0.12; B.box(sx0, sy0 - 0.3, 0.6, 0.6, top - 0.15, 0.5, 0xfffdf6, 0xfffdf6); B.cyl(sx0, sy0 - 0.3, 0.56, 0.04, top + 0.35, 0.45, SROOF, 4); B.cyl(sx0, sy0 - 0.3, 0.03, 0.03, top + 0.8, 0.5, C.gold, 4); B.box(sx0 + 0.12, sy0 - 0.3, 0.36, 0.03, top + 1.1, 0.1, C.gold, C.gold); });
-
-      /* THE MOWER SHED becomes a maintenance yard: barn doors, a concrete apron, a lean-to, a fuel store, a loft, sand and soil bays */
-      const fy = sh.y - sh.d / 2, e2 = sh.x + sh.w / 2, slv2 = L['shed:lv'] || 1, shH = sh.h + (slv2 >= 8 ? 0.9 : 0), DOOR = 0x2f5c3c;
-      step('shed', 2, (B) => { for (const sx of [-1, 1]) { B.box(sh.x + sx * 1.72, fy - 0.05, 1.14, 0.06, 0.06, 2.2, DOOR, DOOR); B.box(sh.x + sx * 1.72, fy - 0.085, 1.14, 0.02, 1.1, 0.1, 0xfffdf6, 0xfffdf6); B.box(sh.x + sx * 1.72, fy - 0.085, 0.1, 0.02, 0.06, 2.2, 0xfffdf6, 0xfffdf6); } B.box(sh.x, fy - 0.07, 4.7, 0.07, 2.28, 0.1, C.dark, C.dark); });
-      step('shed', 3, (B) => { B.rect(sh.x, fy - 1.6, sh.w + 1.2, 3.2, 0.042, 0x9a9ea2); B.rect(sh.x, fy - 1.6, sh.w + 0.8, 2.8, 0.046, 0xb8bcc0); });
-      step('shed', 5, (B) => { const lx = sh.x - sh.w / 2 - 1.6; for (const sy of [-1, 1]) B.cyl(lx - 1.4, sh.y + sy * 1.8, 0.1, 0.1, 0, 2.3, 0xfffdf6, 5); B.box(lx, sh.y, 3.2, 4.0, 2.3, 0.14, C.roof, C.roof); });
-      step('shed', 6, (B) => { const x = e2 + 0.55, y = sh.y - 0.7; B.box(x, y, 1.1, 1.7, 0, 0.3, 0xb8bcc0, 0xb8bcc0); B.box(x, y, 1.0, 1.6, 0.3, 1.5, C.bad, 0xc23a2e); B.box(x + 0.51, y, 0.02, 0.7, 0.4, 1.3, 0xc23a2e, 0xc23a2e); B.box(x, y - 0.81, 0.5, 0.02, 1.1, 0.34, C.white, C.white); B.box(x + 0.05, y, 1.25, 1.8, 1.8, 0.1, C.roof, C.roof); });
-      step('shed', 8, (B) => { const y0 = sh.h + 0.55; B.box(sh.x, fy - 0.03, 1.2, 0.05, y0, 0.95, 0xfffdf6, 0xfffdf6); B.box(sh.x, fy - 0.06, 1.0, 0.05, y0 + 0.05, 0.85, DOOR, DOOR); B.box(sh.x, fy - 0.55, 0.12, 1.0, y0 + 1.25, 0.12, C.dark, C.dark); });
-      step('shed', 9, (B) => { const x = sh.x - 8.4, y = sh.y + 1.9, CON = 0xb8bcc0; B.box(x, y + 0.9, 3.6, 0.2, 0, 1.1, CON, CON); for (const sx of [-1.7, 0, 1.7]) B.box(x + sx, y, 0.2, 1.8, 0, 1.1, CON, CON);
-        B.cyl(x - 0.85, y + 0.1, 0.72, 0.1, 0, 0.75, C.sand, 7); B.cyl(x + 0.85, y + 0.1, 0.72, 0.1, 0, 0.7, C.soil, 7); });
-
-      /* THE PARKING LOT becomes an arrival: a sign on the road, a rail fence, lamps, tree islands, a covered gate, stone pillars */
-      const en = map.entrance, gt0 = map.gate;
-      step('parking', 2, (B) => { const x = en.x + 3.6, y = map.road.y + 5; pic(B, [['arr-sign', x, y]], () => { B.box(x, y, 3.3, 0.8, 0, 0.5, 0xb9b2a4, 0xb9b2a4); B.box(x, y, 2.9, 0.3, 0.5, 1.3, club, club); B.box(x, y - 0.16, 2.5, 0.03, 0.68, 0.9, C.cream, C.cream); B.box(x, y - 0.18, 1.7, 0.03, 1.0, 0.16, C.dark, C.dark); B.box(x, y, 3.1, 0.4, 1.8, 0.12, C.white, C.white); }); });
-      step('parking', 3, (B) => { const x0 = pk.x - pw / 2 - 0.6, x1 = pk.x + pw / 2 + 0.6, y0 = pk.y - pd / 2 - 0.3, y1 = pk.y + pd / 2 + 0.6; fence(B, x0, y0, x0, y1); fence(B, x0, y1, gt0.x - 2.2, y1); fence(B, gt0.x + 2.2, y1, x1, y1); });
-      step('parking', 5, (B) => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) lamp(B, pk.x + sx * (pw / 2 - 0.4), pk.y + sy * (pd / 2 - 0.4)); });
-      step('parking', 6, (B, O) => { for (const sx of [-1, 1]) { const x = pk.x + sx * (pw / 2 + 1.7), y = pk.y; B.box(x, y, 1.5, 3.4, 0, 0.18, C.kerb, C.soil); blossom(B, x, y + 0.9); blossom(B, x, y - 1.0); } });
-      step('parking', 8, (B) => pic(B, [['arr-gate', gt0.x, gt0.y + 0.2]], () => { B.gable(gt0.x, gt0.y + 0.2, 3.6, 0.8, 2.6, 0.9, C.roof); for (const sx of [-1.6, 1.6]) B.cyl(gt0.x + sx, gt0.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); B.box(gt0.x, gt0.y + 0.2, 3.0, 0.1, 2.25, 0.3, club, club); }));
-      step('parking', 9, (B) => { const y = map.road.y + 3.4; for (const sx of [-1, 1]) { const x = en.x + sx * 2.5; pic(B, [[sx < 0 ? 'pier-w' : 'pier-e', x, y]], () => { stonePier(B, x, y, 0.9, 2.0); B.cyl(x, y, 0.2, 0.26, 2.14, 0.34, C.glow, 6); B.box(x + sx * 1.6, y, 2.3, 0.4, 0, 0.9, 0xb9b2a4, 0xfffdf6); }); } });
-
-      /* THE MEMBERS' LOUNGE: its own building on the west lawn, then a deck, an awning, a roof lantern, a gold crest */
-      const lx = ch.x - 17.6, ly = ch.y - 10;
-      if (!dry && (L['lounge:lv'] || 1) >= 2) WS.want.push({ g: 'lounge', m: 'lounge-' + Math.min(6, L['lounge:lv']), x: lx, y: ly, h: hAt(lx, ly) });
-      step('lounge', 2, (B) => { house(B, lx, ly, 4.2, 3.4, 2.8, WALL, ROOF, 1.0); B.rect(lx + 2.9, ly - 0.6, 1.8, 1.2, 0.045, C.path); AO.push(lx + 0.4, ly - 0.4, 4, 0.3); });
-      step('lounge', 3, (B) => { B.box(lx, ly - 2.7, 4.6, 1.8, 0, 0.25, C.deck, C.deck); for (const sx of [-2.2, 2.2]) B.box(lx + sx, ly - 2.7, 0.1, 1.8, 0.25, 0.6, TRIM, TRIM); });
-      step('lounge', 4, (B) => { for (let i = 0; i < 6; i++) B.box(lx - 1.75 + i * 0.7, ly - 2.55, 0.7, 1.6, 2.5, 0.12, i % 2 ? C.white : club); for (const sx of [-2.0, 2.0]) B.cyl(lx + sx, ly - 3.3, 0.07, 0.07, 0.25, 2.25, TRIM, 5); });
-      step('lounge', 5, (B) => { const h = 5.05; B.box(lx, ly, 1.0, 1.0, h - 0.5, 0.75, GLASSC, GLASSC); for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) B.box(lx + sx, ly + sy, 0.1, 0.1, h - 0.5, 0.75, TRIM, TRIM); B.cyl(lx, ly, 0.95, 0.05, h + 0.25, 0.6, ROOF, 4); B.cyl(lx, ly, 0.05, 0.05, h + 0.85, 0.4, C.gold, 4); });
-      step('lounge', 6, (B) => { B.box(lx, ly, 4.44, 3.64, 3.18, 0.1, C.gold, C.gold); B.box(lx, ly - 2.33, 0.6, 0.05, 3.75, 0.6, C.gold, C.gold); });
-
-      /* THE CADDIE PROGRAMME: a shack on the plaza that grows, and more caddies waiting by it. The shack is one picture, by its
-         level (its later levels only add their shapes to it); the caddies are drawn outside it, so they always show. */
-      const kx = ch.x + 16.5, ky = ch.y - 13;
-      if (PIXEL && !dry) [[2, -2.0, -1.5], [3, -0.9, -2.6], [4, 0.3, -2.8], [5, 1.4, -2.5], [5, 2.6, -2.2], [6, -2.2, -2.9]].forEach(([lv, dx, dy], i) => { if ((L['caddies:lv'] || 1) >= lv) IDLE.push({ x: kx + dx, y: ky + dy, lift: 0, sit: false, yaw: 0, look: 640 + i * 7, over: caddieWear(lv === 6), i, roam: true }); });
-      step('caddies', 2, (B) => { pic(B, [['caddies-' + Math.min(6, L['caddies:lv']), kx, ky]], () => { house(B, kx, ky, 2.6, 2.2, 2.0, WALL, ROOF, 0.8); }); caddie(B, kx - 2.0, ky - 1.5); });
-      step('caddies', 3, (B) => { pic(B, [], () => { for (const sx of [-1.3, 1.3]) B.cyl(kx + sx, ky - 2.1, 0.06, 0.06, 0, 2.1, 0xfffdf6, 5); B.box(kx, ky - 1.6, 3.0, 1.2, 2.1, 0.1, ROOF, ROOF); }); caddie(B, kx - 0.9, ky - 2.6); });
-      step('caddies', 4, (B) => { pic(B, [], () => { B.box(kx + 2.3, ky + 0.2, 2.0, 1.9, 0, 1.8, WALL, WALL); B.box(kx + 2.3, ky + 0.1, 2.3, 2.2, 1.8, 0.12, ROOF, ROOF); B.box(kx + 2.3, ky - 0.77, 1.5, 0.04, 0.1, 1.45, C.dark, C.dark); }); caddie(B, kx + 0.3, ky - 2.8); });
-      step('caddies', 5, (B) => { caddie(B, kx + 1.4, ky - 2.5); caddie(B, kx + 2.6, ky - 2.2); });
-      step('caddies', 6, (B) => { caddie(B, kx - 2.2, ky - 2.9, 0x24405a); pic(B, [], () => { B.box(kx, ky - 1.72, 1.9, 0.06, 2.6, 0.4, club, club); B.box(kx, ky - 1.76, 1.3, 0.03, 2.72, 0.14, C.white, C.white); }); });
-
-      /* THE CHAMPIONSHIP TEES, beside tee 1: a back tee, a stone surround, a plinth, a stand, a board */
-      const h1 = HOLES[0];
-      if (h1 && S.open.includes(h1.ord)) {
-        const t0 = h1.line[0], a = alongLine(h1.line, 0), rx = a.fy, ry = -a.fx, at1 = (r, f) => ({ x: t0.x + rx * r + a.fx * f, y: t0.y + ry * r + a.fy * f });
-        const ax = Math.abs(rx) >= Math.abs(ry) ? [Math.sign(rx) || 1, 0] : [0, Math.sign(ry) || 1], fa = Math.abs(a.fx) >= Math.abs(a.fy) ? [Math.sign(a.fx) || 1, 0] : [0, Math.sign(a.fy) || 1];
-        const tn = (B, m, p, fn) => { if (ax[0] === 1 && fa[1] === 1) pic(B, [[m, p.x, p.y]], fn); else fn(); };   // the pictures are painted for a first hole that plays north; one that does not keeps its shapes
-        step('first_tee', 2, (B) => { const p = at1(2.9, -1.4), q = at1(2.9, -0.7); B.box(p.x, p.y, 2.5, 2.5, 0, 0.14, C.wild, C.fairA);
-          for (const sg of [-0.8, 0.8]) B.cyl(q.x + rx * sg, q.y + ry * sg, 0.14, 0.14, 0.14, 0.2, C.gold, 6); });
-        step('first_tee', 3, (B) => { const p = at1(2.9, -1.4); tn(B, 'tee-wall', p, () => { B.box(p.x - fa[0] * 1.38, p.y - fa[1] * 1.38, fa[0] ? 0.26 : 2.76, fa[0] ? 2.76 : 0.26, 0, 0.5, 0xb9b2a4, 0xfffdf6); B.box(p.x + ax[0] * 1.38, p.y + ax[1] * 1.38, ax[0] ? 0.26 : 2.76, ax[0] ? 2.76 : 0.26, 0, 0.5, 0xb9b2a4, 0xfffdf6); }); });
-        step('first_tee', 4, (B) => { const p = at1(5.0, -1.4); tn(B, 'tee-plinth', p, () => { B.box(p.x, p.y, 0.9, 0.55, 0, 0.95, 0xb9b2a4, 0xfffdf6); B.box(p.x, p.y - 0.29, 0.62, 0.03, 0.4, 0.4, C.gold, C.gold); }); });
-        step('first_tee', 5, (B) => { const p = at1(5.6, 3.4); tn(B, 'tee-stand', p, () => { for (let i = 0; i < 3; i++) B.box(p.x + ax[0] * i * 0.85, p.y + ax[1] * i * 0.85, ax[0] ? 0.85 : 4.2, ax[0] ? 4.2 : 0.85, 0, 0.45 + i * 0.45, C.rock, C.white);
-          B.box(p.x + ax[0] * 2.15, p.y + ax[1] * 2.15, ax[0] ? 0.08 : 4.2, ax[0] ? 4.2 : 0.08, 1.75, 0.08, C.white, C.white); for (const sg of [-2, 0, 2]) B.box(p.x + ax[0] * 2.15 + (ax[0] ? 0 : sg), p.y + ax[1] * 2.15 + (ax[0] ? sg : 0), 0.08, 0.08, 1.35, 0.45, C.white, C.white); }); });
-        step('first_tee', 6, (B) => { const p = at1(5.6, -1.0); tn(B, 'tee-board', p, () => { signBoard(B, p.x, p.y, 2.4, 1.2, 1.6, C.dark, club); for (let i = 0; i < 3; i++) { B.box(p.x - 0.25, p.y - 0.07, 1.6, 0.03, 1.35 + i * 0.45, 0.32, C.white, C.white); B.box(p.x + 0.9, p.y - 0.07, 0.4, 0.03, 1.35 + i * 0.45, 0.32, i ? C.white : C.bad, C.white); } }); });
-      }
-    }
+    if (GROWN) GROWN.ladders({ AO, BAGS2, C, D, GLASSC, H, HOLES, IDLE, L, PIXEL, ROOF, ROOF2, S, SHUT, SROOF, STONE, TRIM, W, WALL, WS, alongLine, blossom,
+      caddie, caddieWear, ch, club, cx0, cy0, ex, fence, hAt, hfy, house, hw, lamp, map, pd, pic, pk, pw, sb, sh, signBoard, st,
+      step, stonePier, sx0, sy0, xe, yc });
 
     /* NATURAL OBSTACLES: drawn until cleared; one cleared since the last rebuild sinks away (draw) */
     const gone = [];
@@ -2231,7 +2014,7 @@ export function createRenderer(canvas, map, cfg) {
     for (let i = 0; i < 30; i++) { const f = i / 30, y = map.road.y + 8 + f * (b.y1 - map.road.y - 10); ntree(b.x0 + 1 + hash(i + 3) * 4, y, i + 120, 1.1, true); ntree(b.x1 - 1 - hash(i + 5) * 4, y, i + 160, 1.1, true); }
     /* THE COUNTRY BEYOND: woods out past the property's edge, so the Map's land has something on it right to the edge of the screen.
        Pictures only, seen from far off: they cast no shadow and have no shape of their own. */
-    if (!dry) for (let c = 0; c < 90; c++) { const cx = b.x0 - 90 + hash(c * 3 + 7001) * (b.x1 - b.x0 + 180), south = SEA || c % 2, cy = south ? map.road.y - 16 - hash(c * 3 + 7002) * 150 : b.y1 + 14 + hash(c * 3 + 7002) * 170; if (SEA && cx > b.x1 - 6) continue;
+    for (let c = 0; c < 90; c++) { const cx = b.x0 - 90 + hash(c * 3 + 7001) * (b.x1 - b.x0 + 180), south = SEA || c % 2, cy = south ? map.road.y - 16 - hash(c * 3 + 7002) * 150 : b.y1 + 14 + hash(c * 3 + 7002) * 170; if (SEA && cx > b.x1 - 6) continue;
       const n = 2 + Math.floor(hash(c + 7100) * 6); for (let k = 0; k < n; k++) { const x = cx + (hash(c * 11 + k + 7200) - 0.5) * 17, y = cy + (hash(c * 11 + k + 7300) - 0.5) * 11; if (y > map.road.y - 9 && y < b.y1 + 9) continue; WS.want.push({ g: 'tree', kind: (c + k) % 4 ? 'b' : 'p', k: 0.8 + hash(c * 7 + k) * 0.7, i: c * 7 + k, x, y, h: 0, wild: true }); } }
     /* COPSES: small stands of trees and bushes out in the rough, clear of every hole's line of play and the late builds' ground */
     const nearLate = (x, y) => { for (const k in map.late || {}) if (Math.hypot(x - map.late[k].x, y - map.late[k].y) < 9) return true; return false; };
@@ -2241,12 +2024,12 @@ export function createRenderer(canvas, map, cfg) {
       if (!clear(cx, cy, d.fairwayHalf + 9) || cx > -36 && cx < 46 && cy > -52 && cy < 26 || (POND && Math.hypot(cx - POND.x, cy - POND.y) < 12) || (SEA && land.shoreD(cx, cy) < 16)) continue;
       const n = 3 + Math.floor(hash(c + 77) * 4);
       for (let k = 0; k < n; k++) { const tx = cx + (hash(c * 9 + k) - 0.5) * 9, ty = cy + (hash(c * 9 + k + 40) - 0.5) * 7; if (clear(tx, ty, d.fairwayHalf + 5) && !nearLate(tx, ty)) ntree(tx, ty, c * 11 + k + 1000, 0.85 + hash(k + c) * 0.4); }
-      for (let k = 0; k < 3; k++) { const tx = cx + (hash(c * 4 + k + 5) - 0.5) * 12, ty = cy + (hash(c * 4 + k + 9) - 0.5) * 9; if (clear(tx, ty, d.fairwayHalf + 4)) { nbush(O, tx, ty, c + k, 0.7 + hash(c + k) * 0.5); AO.push(tx, ty, 1.5, 0.22); } }
+      for (let k = 0; k < 3; k++) { const tx = cx + (hash(c * 4 + k + 5) - 0.5) * 12, ty = cy + (hash(c * 4 + k + 9) - 0.5) * 9; if (clear(tx, ty, d.fairwayHalf + 4) && !onWalk(tx, ty)) { nbush(O, tx, ty, c + k, 0.7 + hash(c + k) * 0.5); AO.push(tx, ty, 1.5, 0.22); } }
     }
 
     /* everything built stands on the land: each point rises with the ground under it (the buildings sit on flat ground) */
     for (let i = 0; i < B.p.length; i += 3) B.p[i + 1] += hAt(B.p[i], -B.p[i + 2]);
-    if (!dry) for (let i = 0; i < F.p.length; i += 3) F.p[i + 1] += hAt(F.p[i], -F.p[i + 2]);
+    for (let i = 0; i < F.p.length; i += 3) F.p[i + 1] += hAt(F.p[i], -F.p[i + 2]);
     const lifted = B.p.length;
     /* THE WALKS ARE DRESSED (the look, 2026-12-05): a fingerpost where walks meet, a bench and a bin on a long walk, a
        run of post and rail fence, lanterns on the walks round the clubhouse. Only the walks in use get them: one that
@@ -2270,7 +2053,7 @@ export function createRenderer(canvas, map, cfg) {
         for (const z of h.hazards || []) if (Math.hypot(x - z.x, y - z.y) < (z.r || 2) + 1.2) return false; } return true; };
       const offLate = (x, y) => { for (const k in map.late || {}) if (Math.hypot(x - map.late[k].x, y - map.late[k].y) < 6.5) return false; for (const o of map.obstacles || []) if (Math.hypot(x - o.x, y - o.y) < 3) return false; if (SEA && land.shoreD(x, y) < 6) return false; for (const k in SEATS) for (const q of SEATS[k]) if (Math.hypot(x - q.x, y - q.y) < 2) return false; return !POND || Math.hypot(x - POND.x, y - POND.y) > POND.r + 1.5; };
       const nTrees = AO.length, offTree = (x, y) => { for (let i = 0; i < nTrees; i += 4) if (AO[i + 2] >= 2 && Math.hypot(x - AO[i] + 0.5, y - AO[i + 1] - 0.4) < 1.9) return false; return true; };   // every tree planted above has a shadow in AO
-      const free = (x, y, r) => !paved(x, y) && !onSpot(x, y) && offGolf(x, y) && offLate(x, y) && offPath(x, y, r) && offTree(x, y);
+      const free = (x, y, r) => !onLegs(cartLegs.slice(E.length), x, y, 1.7) && !paved(x, y) && !onSpot(x, y) && offGolf(x, y) && offLate(x, y) && offPath(x, y, r) && offTree(x, y);
       const taken = [], room = (x, y, r) => { for (let i = 0; i < taken.length; i += 2) if (Math.hypot(x - taken[i], y - taken[i + 1]) < r) return false; return true; };
       const beside = (c, k, off) => { const a = c[Math.max(0, k - 1)], e = c[Math.min(c.length - 1, k + 1)], l = Math.hypot(e.x - a.x, e.y - a.y) || 1; return { x: c[k].x - (e.y - a.y) / l * off, y: c[k].y + (e.x - a.x) / l * off }; };
       const home = q => q === JN.gate || q === JN.shop || q === JN.c1 || q === JN.j1 || q === JN.j2 || q === JN.h;
@@ -2310,7 +2093,6 @@ export function createRenderer(canvas, map, cfg) {
           if (at.length) piece('walk:lights:' + kk, (B) => { for (const q of at) bollard(B, q.x, q.y); }); }
       }
     }
-    if (dry) return;
     for (let i = lifted; i < B.p.length; i += 3) B.p[i + 1] += hAt(B.p[i], -B.p[i + 2]);   // and what dresses the walks stands on the land too
     /* the painted buildings' shapes come out of the world into meshes of their own */
     if (GR.length) { const own = new Map(), np = [], nc = []; GR.sort((q, r) => q.a - r.a || r.b - q.b); let at = 0;
@@ -2473,9 +2255,6 @@ export function createRenderer(canvas, map, cfg) {
   /* ---- the art: Kenney's CC0 model packs, loaded behind the game ---- */
   let ART = null, lastS = null, lastCtx = null, artGroup = null, buckets = null;
   const BLOOMS = ['flower_redA', 'flower_yellowA', 'flower_purpleA'], AUTOS = ['sedan', 'suv', 'hatchback-sports', 'van', 'truck'];
-  const GOLFERS = ['character-male-a', 'character-female-b', 'character-male-f', 'character-female-c'], STAFF = 'character-male-e';
-  const VISORS = [0xff7a1a, 0xf7f5ee, 0x3d7fd9, 0xe5483b, 0xf2c230, 0x2fa89a], BAGS = [0x3d7fd9, 0xe5483b, 0x2c3540, 0x2fa89a, 0x8a5fd0, 0xe0a030];
-  const CLUBHOUSE = ['building-type-h', 'building-type-a', 'building-type-d', 'building-type-b'];
   const PM = new THREE.Matrix4(), PQ = new THREE.Quaternion(), PP = new THREE.Vector3(), PS = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   function toFloat(g) {
     for (const k of Object.keys(g.attributes)) {
@@ -2520,22 +2299,14 @@ export function createRenderer(canvas, map, cfg) {
   }
   async function loadArt() {
     try {
-      const [a, b, c] = await Promise.all([import(ADDONS + 'loaders/GLTFLoader.js'), import(ADDONS + 'utils/BufferGeometryUtils.js'), import(ADDONS + 'utils/SkeletonUtils.js')]);
-      GLTFLoader = a.GLTFLoader; mergeGeometries = b.mergeGeometries; cloneRig = c.clone;
+      const [a, b] = await Promise.all([import(ADDONS + 'loaders/GLTFLoader.js'), import(ADDONS + 'utils/BufferGeometryUtils.js')]);
+      GLTFLoader = a.GLTFLoader; mergeGeometries = b.mergeGeometries;
     } catch (e) { return false; }
-    const loader = new GLTFLoader(), art = { models: {}, mats: { flat: new THREE.MeshLambertMaterial({ vertexColors: true }) }, people: {}, clips: {} };
+    const loader = new GLTFLoader(), art = { models: {}, mats: { flat: new THREE.MeshLambertMaterial({ vertexColors: true }) } };
     const get = n => new Promise((ok, no) => loader.load('models/' + n + '.glb', ok, undefined, no));
     return Promise.all(['nature', 'golf', 'cars', 'town'].map(get)).then(([nature, golf, cars, town]) => {
-      const people = { scene: { children: [] }, animations: [] };       // the people are drawn in code now (figure)
       bakePack(nature, art, true);
       for (const g of [golf, cars, town]) bakePack(g, art, false);
-      /* the people share one skeleton, so the first one's clips play on all of them. The loader made
-         each bone name unique with a _N suffix; take it off so the clips find their bones. */
-      for (const top of people.scene.children) {
-        top.traverse(o => { o.name = o.name.replace(/_\d+$/, ''); if (o.isMesh) { const m = o.material; o.material = new THREE.MeshLambertMaterial({ map: m.map }); if (m.map) { m.map.magFilter = THREE.NearestFilter; m.map.minFilter = THREE.NearestFilter; m.map.generateMipmaps = false; m.map.needsUpdate = true; } o.frustumCulled = false; } });
-        art.people[top.name] = top;
-      }
-      for (const c of people.animations) art.clips[c.name] = c;
       ART = art;
       if (lastS) rebuild(lastS, lastCtx);
       return true;
@@ -2545,90 +2316,13 @@ export function createRenderer(canvas, map, cfg) {
   function place(name, x, y, scale, rot, lift) {
     const parts = ART && ART.models[name];
     if (!parts) return false;
-    if (dryRun && !catching) return true;   // a dry pass keeps only the pieces it is catching
     PM.compose(PP.set(x, lift || 0, -y), PQ.setFromAxisAngle(UP, rot || 0), PS.set(scale, scale, scale));
     for (const part of parts) (buckets[part.key] || (buckets[part.key] = [])).push(part.geo.clone().applyMatrix4(PM));
     return true;
   }
 
-  /* the people: a small pool of rigged characters, each with its own mixer */
-  const chars = [], CHAR_MAX = 49, PLAYER_SLOT = 48;
-  /* What a pose is: 0 idle, 1 walk, 2 a full swing, 3 sitting (in the cart, on the mower), 4 a putt.
-     Idle, walk and sit are the kit's clips. The swing and the putt are not in any free kit, so they
-     are posed here by hand on the kit's seven bones: address, the top, impact, the finish. */
-  const ANIM = ['idle', 'walk', null, 'sit', null];
-  const LEFT = new THREE.Vector3(1, 0, 0), RIGHT = new THREE.Vector3(-1, 0, 0), AV = new THREE.Vector3(), EU = new THREE.Euler();
-  /* [when, how far the chest has turned, how far it bends, where the lead arm points, where the trail arm points] */
-  const SWING = [
-    [0.00, 0, 0.36, -0.32, -0.72, 0.62, 0.32, -0.72, 0.62],
-    [0.18, 0, 0.36, -0.32, -0.72, 0.62, 0.32, -0.72, 0.62],
-    [0.50, -0.95, 0.30, -0.75, 0.55, 0.45, -0.55, 0.75, 0.05],
-    [0.62, 0.12, 0.36, -0.26, -0.74, 0.62, 0.34, -0.72, 0.60],
-    [0.82, 1.15, 0.10, 0.55, 0.75, 0.05, 0.75, 0.55, 0.45],
-    [1.00, 1.15, 0.10, 0.55, 0.75, 0.05, 0.75, 0.55, 0.45]];
+  /* where in a full swing the club meets the ball */
   const IMPACT = 0.62;
-  const smooth = x => x * x * (3 - 2 * x);
-  function swingPose(c, t) {
-    let i = 0;
-    while (i < SWING.length - 2 && t > SWING[i + 1][0]) i++;
-    const a = SWING[i], b = SWING[i + 1], f = smooth(Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])))), m = k => a[k] + (b[k] - a[k]) * f;
-    const yaw = m(1), bend = m(2), bn = c.bones;
-    bn.torso.quaternion.setFromEuler(EU.set(bend, yaw, 0, 'YXZ'));
-    bn.head.quaternion.setFromEuler(EU.set(-bend * 0.5, -yaw * 0.7, 0, 'YXZ'));
-    bn['arm-left'].quaternion.setFromUnitVectors(LEFT, AV.set(m(3), m(4), m(5)).normalize());
-    bn['arm-right'].quaternion.setFromUnitVectors(RIGHT, AV.set(m(6), m(7), m(8)).normalize());
-    bn['leg-left'].quaternion.identity(); bn['leg-right'].quaternion.identity(); bn.root.position.set(0, 0, 0);
-  }
-  /* a putt: the same address, and a small rock of the shoulders back and through */
-  function puttPose(c, t) {
-    const yaw = t <= 0 ? 0 : t < 0.5 ? -0.22 * smooth(t / 0.5) : -0.22 + 0.5 * smooth(Math.min(1, (t - 0.5) / 0.3)), bn = c.bones;
-    bn.torso.quaternion.setFromEuler(EU.set(0.4, yaw, 0, 'YXZ'));
-    bn.head.quaternion.setFromEuler(EU.set(-0.1, -yaw * 0.8, 0, 'YXZ'));
-    bn['arm-left'].quaternion.setFromUnitVectors(LEFT, AV.set(-0.32, -0.8, 0.5).normalize());
-    bn['arm-right'].quaternion.setFromUnitVectors(RIGHT, AV.set(0.32, -0.8, 0.5).normalize());
-    bn['leg-left'].quaternion.identity(); bn['leg-right'].quaternion.identity(); bn.root.position.set(0, 0, 0);
-  }
-  function charAt(slot, model) {
-    let c = chars[slot];
-    if (c && c.model === model) return c;
-    if (c) { scene.remove(c.root); c.mixer.stopAllAction(); }
-    const src = ART.people[model];
-    if (!src) return null;
-    const root = cloneRig(src), mixer = new THREE.AnimationMixer(root), actions = ANIM.map(n => (n && ART.clips[n] ? mixer.clipAction(ART.clips[n]) : null)), bones = {};
-    root.traverse(o => { if (o.isBone) bones[o.name] = o; });
-    root.scale.setScalar(3.8); root.visible = false; scene.add(root);
-    c = chars[slot] = { root, mixer, actions, bones, model, cur: -1, x: 0, y: 0, face: 0, seen: false, club: null, bag: null };
-    /* what makes a golfer a golfer: a visor, a club in the hands when playing, a bag on the back when walking */
-    if (slot < PLAYER_SLOT && bones.head && bones.torso && bones['arm-left']) {
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.025, 0.17), lam({ color: VISORS[slot % VISORS.length] })); visor.position.set(0, 0.268, 0.22); bones.head.add(visor);
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.05, 0.02), lam({ color: VISORS[slot % VISORS.length] })); band.position.set(0, 0.285, 0.145); bones.head.add(band);
-      /* the club: a pale shaft and a steel head, thick enough to read from the camera's height */
-      const club = new THREE.Group(), shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.36, 6), lam({ color: C.white })), head = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.1), lam({ color: C.rock }));
-      shaft.rotation.z = Math.PI / 2; shaft.position.x = 0.18; head.position.set(0.36, 0, 0.04);
-      club.add(shaft, head); club.position.set(0.1, 0, 0); club.visible = false; bones['arm-left'].add(club); c.club = club;
-      const bag = new THREE.Group(), tube = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.27, 0.1), lam({ color: BAGS[slot % BAGS.length] }));
-      const heads = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.08), lam({ color: C.rock })); heads.position.set(0, 0.17, 0);
-      bag.add(tube, heads); bag.position.set(-0.03, 0.06, -0.13); bag.rotation.set(0.25, 0, 0.35); bones.torso.add(bag); c.bag = bag;
-    }
-    return c;
-  }
-  function pose(c, x, y, lift, anim, fx, fy, dt, t) {
-    const dx = fx === fx ? fx - x : x - c.x, dy = fx === fx ? fy - y : y - c.y;
-    if (dx * dx + dy * dy > 0.0004) { let want = Math.atan2(dx, -dy), d = want - c.face; while (d > Math.PI) d -= 6.283185; while (d < -Math.PI) d += 6.283185; c.face += d * (c.seen ? 0.3 : 1); }
-    c.x = x; c.y = y;
-    c.root.position.set(x, lift, -y); c.root.rotation.y = Math.PI - c.face; c.root.visible = true; c.seen = true;
-    const byHand = anim === 2 || anim === 4;
-    if (anim !== c.cur) {
-      const next = c.actions[anim] || null, was = c.cur >= 0 ? c.actions[c.cur] : null;
-      if (was && was !== next) was.fadeOut(byHand ? 0 : 0.15);
-      if (byHand) c.mixer.stopAllAction();
-      else if (next) next.reset().fadeIn(c.cur === 2 || c.cur === 4 ? 0 : 0.15).play();
-      c.cur = anim;
-    }
-    if (c.club) c.club.visible = byHand;
-    if (c.bag) c.bag.visible = !byHand;
-    if (anim === 2) swingPose(c, t || 0); else if (anim === 4) puttPose(c, t || 0); else c.mixer.update(dt);
-  }
   let face = 0, lastTime = 0, frameDt = 0;
   let nRing = 0, nFill = 0, nShadow = 0, nBody = 0, nBall = 0, nGCart = 0;
   /* THE GUESTS' CARTS (the owner, 2026-12-14: "Once you build a cart barn, your guests should be riding in carts, up to 2 people
@@ -2640,22 +2334,45 @@ export function createRenderer(canvas, map, cfg) {
     b.box(0, 0, 1.36, 2.25, 0.26, 0.42, C.cart, C.cart); b.box(0, 0.98, 1.2, 0.3, 0.68, 0.22, C.cart, C.cart);                             // the body and its nose
     b.box(0, -0.08, 1.2, 0.5, 0.68, 0.14, 0xe8dcc0, 0xe8dcc0); b.box(0, -0.38, 1.2, 0.14, 0.68, 0.56, 0xe8dcc0, 0xe8dcc0);                 // the bench and its back
     for (const sx of [-0.6, 0.6]) for (const sy of PIXEL ? [-0.95, 0.34] : [-0.62, 0.78]) b.box(sx, sy, 0.07, 0.07, 0.68, ROOF - 0.78, C.dark, C.dark);                   // the roof's posts
-    b.box(0, PIXEL ? -0.3 : 0.06, 1.46, PIXEL ? 1.45 : 1.75, ROOF - 0.1, 0.1, C.accent, C.accentDark);                                                                         // the roof
     b.box(0, -0.92, 1.2, 0.4, 0.68, 0.3, C.dark, C.dark); b.cyl(-0.3, -0.95, 0.16, 0.18, 0.7, 0.85, 0x2f6fd0, 6); b.cyl(0.3, -0.95, 0.16, 0.18, 0.7, 0.85, C.bad, 6);   // the bag well, two bags in it
-    return instanced(b.mesh(worldMat).geometry, worldMat, 48, scene); })();
+    const at = b.p.length; b.box(0, PIXEL ? -0.3 : 0.06, 1.46, PIXEL ? 1.45 : 1.75, ROOF - 0.1, 0.1, C.accent, C.accentDark);   // the roof, last, so cartRoof can find it
+    const m = instanced(b.mesh(worldMat).geometry, worldMat, 48, scene); m.userData.roof = at; return m; })();
+  /* its roof is the club's colour, like the carts parked at the barn. Those are painted and take no light. The live one does, and the
+     sun and the tone curve turned its orange brown beside them, so in the pixel picture it is given the colour that comes out right */
+  let roofOf = null;
+  function cartRoof() { if (roofOf === club) return; roofOf = club; const at = gcarts.userData.roof / 3, a = gcarts.geometry.attributes.color, p = gcarts.geometry.attributes.position, c = PIXEL ? untone(club) : new THREE.Color(club);
+    for (let i = at; i < a.count; i += 3) { const k = Math.min(p.getY(i), p.getY(i + 1), p.getY(i + 2)) > ROOF - 0.01 ? 1 : 0.62; for (let j = 0; j < 3; j++) a.setXYZ(i + j, c.r * k, c.g * k, c.b * k); }
+    a.needsUpdate = true; }
+  /* the colour a level, sunlit surface must be to show as `hex` on the screen: the post pass and the tone curve (three's ACES), run backwards */
+  function untone(hex) {
+    const I = new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.076, 0.90834, 0.01566, 0.0284, 0.13383, 0.83777).invert(), O = new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602).invert();
+    const t = [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(v => (v / 255 - 0.055) / 0.93), g = t[0] * 0.3 + t[1] * 0.59 + t[2] * 0.11, SUN = 0.8;
+    const c = new THREE.Color().setRGB(...t.map(v => Math.max(0, Math.min(0.93, g + (v - g) / 0.84))), THREE.SRGBColorSpace), v = new THREE.Vector3(c.r, c.g, c.b).applyMatrix3(O);
+    const back = y => { y = Math.max(0, Math.min(0.97, y)); const A = 1 - 0.983729 * y, B = 0.0245786 - 0.432951 * y, D = -0.000090537 - 0.238081 * y; return (Math.sqrt(B * B - 4 * A * D) - B) / (2 * A); };
+    v.set(back(v.x), back(v.y), back(v.z)).applyMatrix3(I).multiplyScalar(0.6 / renderer.toneMappingExposure / SUN); return c.setRGB(Math.max(0, v.x), Math.max(0, v.y), Math.max(0, v.z)); }
   /* a cart at (x, y) heading (dx, dy): the model's nose is to the north */
   function gcart(x, y, dx, dy) { if (nGCart >= 48) return; M.makeRotationY(Math.atan2(-dx, dy)); M.setPosition(x, hAt(x, y), -y); gcarts.setMatrixAt(nGCart++, M); }
   /* THE CART PATH BESIDE A HOLE: the hole's own line, moved off to the side with fewer hazards, from the tee to beside the green.
      `at` gives the point and the heading a distance along it; `proj` gives the distance along it nearest a point. Kept per line. */
   const CLINES = new Map();
   function cartLine(h) { let c = CLINES.get(h.line); if (c) return c; if (CLINES.size > 80) CLINES.clear();
+    const all = lastS && lastS.holes || map.holes, haz = (all.find(o => o.line === h.line) || h).hazards || [];   // the route's own holes carry no hazards, and the drawn path and the driven one must be the same line
     const ln = h.line, off = map.draw.fairwayHalf + 4.4, a0 = ln[0], b0 = ln[ln.length - 1]; let left = 0;
-    for (const z of h.hazards || []) left += (b0.x - a0.x) * (z.y - a0.y) - (b0.y - a0.y) * (z.x - a0.x) > 0 ? 1 : -1;
+    for (const z of haz) left += (b0.x - a0.x) * (z.y - a0.y) - (b0.y - a0.y) * (z.x - a0.x) > 0 ? 1 : -1;
     /* and never through the pond, a building or another hole, if the other side is clear of them */
     const po = map.pond === undefined ? { x: 22.5, y: 49.5, r: 5.5 } : map.pond, bad = side => { let n = 0; for (let i = 1; i < ln.length; i++) { const p0 = ln[i - 1], p1 = ln[i], l = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1; for (let q = 0; q <= 8; q++) { const x = p0.x + (p1.x - p0.x) * q / 8 - (p1.y - p0.y) / l * side * off, y = p0.y + (p1.y - p0.y) * q / 8 + (p1.x - p0.x) / l * side * off;
-      if (po && Math.hypot(x - po.x, y - po.y) < po.r + 1.6) n += 2; for (const b of ROOM.box) if (offBox(b, x, y) < 1.2) n++; if (offLine((lastS && lastS.holes || map.holes).filter(o => o.ord !== h.ord), x, y) < map.draw.fairwayHalf + 0.6) n++; } } return n; };
-    let sg = left > 0 ? -1 : 1; if (bad(sg) > bad(-sg)) sg = -sg; const pts = [], L = [0];
+      if (po && Math.hypot(x - po.x, y - po.y) < po.r + 1.6) n += 2; for (const b of ROOM.box) if (offBox(b, x, y) < 1.2) n++; if (offLine(all.filter(o => o.ord !== h.ord), x, y) < map.draw.fairwayHalf + 0.6) n++; } } return n; };
+    let sg = left > 0 ? -1 : 1; if (bad(sg) > bad(-sg)) sg = -sg; let pts = []; const L = [0];
     for (let i = 0; i < ln.length; i++) { const p0 = ln[Math.max(0, i - 1)], p1 = ln[Math.min(ln.length - 1, i + 1)], l = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1; pts.push({ x: ln[i].x - (p1.y - p0.y) / l * sg * off, y: ln[i].y + (p1.x - p0.x) / l * sg * off }); }
+    /* and it bends round the hole's own trees, sand and water, whichever side is the shorter way: `need` is how far out each short
+       length must move to pass, and its neighbours lean out with it */
+    { const fine = [], S0 = [0]; for (let i = 1; i < pts.length; i++) { const p0 = pts[i - 1], p1 = pts[i], l = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1, n = Math.max(1, Math.round(l / 1.5)); for (let q = i > 1 ? 1 : 0; q <= n; q++) { fine.push({ x: p0.x + (p1.x - p0.x) * q / n, y: p0.y + (p1.y - p0.y) * q / n, nx: -(p1.y - p0.y) / l * sg, ny: (p1.x - p0.x) / l * sg }); if (fine.length > 1) S0.push(S0[S0.length - 1] + l / n); } }
+      const need = fine.map(q => { let m = 0; for (const z of haz) { const tr = z.type === 'trees', dx = z.x + (tr ? 0.1 : 0) - q.x, dy = z.y + (tr ? 0.3 : 0) - q.y, u = dx * q.nx + dy * q.ny, v = dx * q.ny - dy * q.nx, R = tr ? 2.3 : (z.r || 2) + 1.3; if (Math.abs(v) >= R || Math.abs(u) >= R) continue; const w = Math.sqrt(R * R - v * v), way = w - u < 1.5 ? u - w : u + w; if ((way > 0 ? u + w > 0 : u - w < 0) && Math.abs(way) > Math.abs(m)) m = way; } return m; });
+      const lean = fine.map((q, i) => { let m = 0; for (let j = 0; j < fine.length; j++) if (need[j]) { const t = Math.abs(S0[i] - S0[j]) / 9; if (t < 1) { const v = need[j] * (1 - t * t) * (1 - t * t); if (Math.abs(v) > Math.abs(m)) m = v; } } return m; });
+      if (need.some(v => v)) pts = fine.map((q, i) => ({ x: q.x + q.nx * lean[i], y: q.y + q.ny * lean[i] })); }
+    /* it starts and stops clear of the buildings: hole 1's used to begin inside the starter's hut */
+    const inside = q => ROOM.box.some(b => offBox(b, q.x, q.y) < 1.4), cut = () => { while (pts.length > 1 && inside(pts[0])) { const a = pts[0], b = pts[1], l = Math.hypot(b.x - a.x, b.y - a.y); if (l <= 0.5) pts.shift(); else { a.x += (b.x - a.x) * 0.5 / l; a.y += (b.y - a.y) * 0.5 / l; } } };
+    const whole = pts.map(q => ({ x: q.x, y: q.y })); cut(); pts.reverse(); cut(); pts.reverse(); if (pts.length < 2) pts.splice(0, pts.length, ...whole);
     for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
     c = { pts, len: L[L.length - 1],
       at(s, out) { s = Math.max(0, Math.min(this.len, s)); let i = 1; while (i < L.length - 1 && L[i] < s) i++; const p0 = pts[i - 1], p1 = pts[i], l = (L[i] - L[i - 1]) || 1, t = (s - L[i - 1]) / l; out.x = p0.x + (p1.x - p0.x) * t; out.y = p0.y + (p1.y - p0.y) * t; out.dx = (p1.x - p0.x) / l; out.dy = (p1.y - p0.y) / l; return out; },
@@ -2721,7 +2438,9 @@ export function createRenderer(canvas, map, cfg) {
     const mapOn = !!(opts && opts.overview), edit = opts && opts.edit || null; even = mapOn || !!edit; wsOver.value = mapOn && pxTarget ? 1 : 0; seeAll(mapOn);
     const p = S.player, sh = cfg.shift, snapNow = !!(opts && opts.snap), bitDt = Math.min(0.1, Math.max(0, time - lastTime));
     if (S.tick >= 3 && !PPL.go) { PPL.go = true; if (pxTarget) setTimeout(() => { for (const h of ['short', 'long', 'ponytail', 'topknot', 'afro', 'buzz']) for (const q of HEADS) if (h !== 'topknot' || q === 'none' || q === 'visor') portFile(h + '_' + q); }, 4000); }   /* the portraits, 54 KB in all, once play is well under way: a menu then opens on the right faces */ if (S.tick >= 3 || mapOn && S.tick >= 1) wsStart(); wsFade(snapNow ? 0 : bitDt, S.tick < 8);
-    if (artStart && S.tick >= 3) artStart();          // the game is running: now fetch the art
+    /* the game is running: now fetch the kit. In the pixel picture the painted sheets go first (they are what a player sees, and the kit
+       stands behind them): it waits until they are in, or KIT_WAIT seconds, and so never shares the line with the start */
+    if (artStart && S.tick >= 3) { if (kitFrom < 0) kitFrom = time; if (!pxTarget || time - kitFrom > KIT_WAIT || time - kitFrom > 1 && WS.idx && ![...WS.sheets.values()].some(q => !q.ready)) artStart(); }
     waterTime.value = time;
     /* NEW THINGS ARE BUILT (the owner, 2026-12-09: "a real swap when something levels up"): sparkles where it will
        stand, a scaffold goes up, the piece drops in and lands with a squash and a ring of dust, the scaffold comes down. */
@@ -2767,7 +2486,6 @@ export function createRenderer(canvas, map, cfg) {
     if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; if (flatGround.parent) { scene.remove(flatGround); scene.add(land.ground); } f(); flagged = 0; }
     nRing = nFill = nShadow = nBody = nBall = nGCart = nSil = 0; silF.setX(0, 0); silP.setXYZ(0, 0, -900, 0); W.n = 0; W.clubs = 0; for (const sh of PPL.sheets.values()) sh.n = 0;
     frameDt = Math.min(0.1, Math.max(0, time - lastTime)); lastTime = time;
-    for (let i = 0; i < chars.length; i++) if (chars[i]) chars[i].root.visible = false;
     if (S.carts) yardShow(Math.max(0, S.fx.fleet - S.cartsOut));
     /* the player and the two machines */
     const px = lerp(prev[0], p.x, alpha), py = lerp(prev[1], p.y, alpha);
@@ -2938,7 +2656,7 @@ export function createRenderer(canvas, map, cfg) {
           const SX = (m, q) => { const sh = g.shots[m]; return q === 0 ? h.tee.x + (m - (sz - 1) / 2) * 1.3 : q >= sh.length ? o.rest[m * 2] : sh[q - 1].x / k; }, SY = (m, q) => { const sh = g.shots[m]; return q === 0 ? h.tee.y - (m % 2) * 0.5 : q >= sh.length ? o.rest[m * 2 + 1] : sh[q - 1].y / k; };
           for (let c = 0; c < nC; c++) { let s0 = 0, s1 = 0, n2 = 0, mv = false;
             for (let m = c * 2; m < Math.min(sz, c * 2 + 2); m++) { const wq = f >= F ? 99 : o.walked[kq + m], hq = f >= F ? 99 : o.hits[kq + m]; s0 += CL.proj(SX(m, wq), SY(m, wq)); s1 += CL.proj(SX(m, hq), SY(m, hq)); n2++; if (f < F && e && e.m < 0 && e.who.includes(m)) mv = true; }
-            s0 = s0 / n2 - c * 2.9; s1 = s1 / n2 - c * 2.9; const t = CT[c]; CL.at(mv ? s0 + (s1 - s0) * Math.min(1, Math.max(0, (tt - 0.18) / 0.64)) : s0, t); t.mv = mv; gcart(t.x, t.y, t.dx, t.dy); } }
+            const lead = (nC - 1) * 2.9; s0 = Math.max(lead, s0 / n2) - c * 2.9; s1 = Math.max(lead, s1 / n2) - c * 2.9; const t = CT[c]; CL.at(mv ? s0 + (s1 - s0) * Math.min(1, Math.max(0, (tt - 0.18) / 0.64)) : s0, t); t.mv = mv; gcart(t.x, t.y, t.dx, t.dy); } }
         for (let m = 0; m < sz; m++) {
           const shots = g.shots[m], n = shots.length, shirt = g.look + m, teeX = h.tee.x + (m - (sz - 1) / 2) * 1.3, teeY = h.tee.y - (m % 2) * 0.5;
           if (f >= F) {
@@ -3066,6 +2784,17 @@ export function createRenderer(canvas, map, cfg) {
         pxTarget = new THREE.WebGLRenderTarget(tw, th, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(tw, th) });
         postMat.uniforms.t.value = pxTarget.texture; postMat.uniforms.d.value = pxTarget.depthTexture; postMat.uniforms.px.value.set(1 / tw, 1 / th); postMat.uniforms.res.value.set(tw, th); } } }
   const ray = new THREE.Vector3(), dir = new THREE.Vector3();
+  /* WHERE TO STAND THE CAMERA so that `pts` ([x, y, room round it]) fill the part of the screen that `clear` ({ l, t, r, b }, in CSS pixels
+     from each edge) leaves open: what an edit mode's sheet covers is not somewhere to look. `at` fixes the zoom. The answer is a draw focus. */
+  function frame(pts, clear, least, at) {
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; const SE = Math.sin(ELEV), CE = Math.cos(ELEV);
+    for (const [x, y, m] of pts) { const u = SCU(x, y), v = SCV(x, y, hAt(x, y)); u0 = Math.min(u0, u - m); u1 = Math.max(u1, u + m); v0 = Math.min(v0, v - m * SE); v1 = Math.max(v1, v + m * SE); }
+    const w = Math.max(60, viewW - clear.l - clear.r), h = Math.max(60, viewH - clear.t - clear.b), asp = viewW / viewH, k = asp < 1 ? 0.88 / asp : 1.05;   // k: half the screen's height in world units, for a zoom of 1 (draw)
+    const z = at || Math.max(least, Math.max((u1 - u0) / w, (v1 - v0) / h) * viewH / 2 / k), per = 2 * z * k / viewH;   // per: world units a pixel
+    const tu = (u0 + u1) / 2 - (clear.l - clear.r) / 2 * per, tv = (v0 + v1) / 2 + (clear.t - clear.b) / 2 * per;
+    const out = { x: 0, y: 0, zoom: z }; let a = tv / SE;
+    for (let i = 0; i < 3; i++) { out.x = tu * RTX + a * UPX; out.y = tu * RTY + a * UPY; a = (tv - hAt(out.x, out.y) * CE) / SE; }
+    return out; }
   function pick(sx, sy, out) {
     ray.set(sx / viewW * 2 - 1, -(sy / viewH) * 2 + 1, -1).unproject(cam);   // orthographic: the ray starts at the pixel, and every ray runs the same way
     dir.copy(camOff).negate();
@@ -3077,8 +2806,9 @@ export function createRenderer(canvas, map, cfg) {
   function project(x, y, out, lift) {
     if (wsOver.value && lift !== undefined) { const k = x + ',' + y; let q = SPREAD.get(k); if (!q) SPREAD.set(k, q = { x, y, on: false }); if (q.on) { out.x = q.sx; out.y = q.sy; return out; } }   // on the Map: where its badge has room (spread)
     V.set(x, (lift === undefined ? 1.5 : lift) + hAt(x, y), -y).project(cam); out.x = (V.x + 1) / 2 * viewW; out.y = (1 - V.y) / 2 * viewH; return out; }
-  let artStart = null;
+  const KIT_WAIT = 6; let artStart = null, kitFrom = -1;
   const artReady = new Promise(ok => { artStart = () => { artStart = null; loadArt().then(ok, () => ok(false)); }; });
+  artReady.then(askGrown);   // before the first thing is built or levelled, and after everything the start needs
   /* the course as it is drawn now, for the share card: drawn again and handed over in the same moment */
   function capture(S, ctx, sign) {
     /* early afternoon light, framed on the clubhouse and the first holes; the next frame is the game's own again.
@@ -3097,7 +2827,7 @@ export function createRenderer(canvas, map, cfg) {
     pplSheet(pplId(gearOf(lastS))); let k = 0; for (const role in cfg.economy.staff) { k++; if (lastS.staff[role]) pplSheet(pplId(lookA(lastS.crew && lastS.crew[role] ? lastS.crew[role].look : 900 + k, UNIFORM))); }
     for (let i = 0; i < lastS.groups.length && i < 3; i++) for (let m = 0; m < lastS.groups[i].size; m++) pplSheet(pplId(lookA(lastS.groups[i].look + m)));
     return true; }
-  return { rebuild, relabel, capture, snapshot, draw, resize, pick, project, artReady, preload,
+  return { rebuild, relabel, capture, snapshot, draw, resize, pick, frame, project, artReady, preload,
     fresh() { const a = anims.find(v => !v.done && v.t0 < 0); return a ? { x: a.x, y: a.y, r: a.r, top: a.top } : null; },
     /* the new pieces wait this long before they are built: the page shows the money going in first */
     hold(sec) { let n = 0; for (const a of anims) if (!a.done && !a.out && a.t0 < 0) { a.delay += sec; n++; } return n ? sec + BUILD_S : 0; },
