@@ -1019,13 +1019,23 @@ var CSS = [
    of each other and on top of whatever sheet was open. They all go in one lane
    now: under the top bar, stacked, one width. While a full screen sheet is up
    the lane moves to the foot of the screen, so it never covers that sheet's
-   title or its close button. */
+   title or its close button.
+   ONE POP AT A TIME (2026-12-22). The lane is one slot: what lands while a pop
+   is up waits its turn (laneTurn, below), hidden and taking no tap, so a
+   season's coins, Pass XP and a quest never stack over the sheet under them.
+   Only .k-up is shown; the pop's own .on no longer places it. With a sheet up
+   the slot goes where that sheet has room (above it, or under it), and to the
+   foot only when the sheet fills the screen. */
 '.k-lane{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:96;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 12px;pointer-events:none;}',
 '.k-lane>*{position:relative!important;left:auto!important;top:auto!important;bottom:auto!important;max-width:min(420px,100%);pointer-events:auto;transform:translateY(-10px) scale(.95)!important;}',
-'.k-lane>.on{transform:none!important;}',
-'.k-lane>:not(.on){position:absolute!important;pointer-events:none;}',
+'.k-lane>.k-up{transform:none!important;opacity:1!important;visibility:visible!important;}',
+'.k-lane>:not(.k-up){position:absolute!important;pointer-events:none!important;opacity:0!important;visibility:hidden!important;transition:opacity .2s,transform .2s,visibility 0s .2s!important;}',
 '.k-lane.foot{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);flex-direction:column-reverse;}',
-'.k-lane.foot>*{transform:translateY(10px) scale(.95)!important;}.k-lane.foot>.on{transform:none!important;}',
+'.k-lane.foot>*{transform:translateY(10px) scale(.95)!important;}.k-lane.foot>.k-up{transform:none!important;}',
+'.k-lane.over{top:auto!important;bottom:var(--k-lane-b,50%)!important;}',
+/* a pop on its way out fades where it stood: a lane held by its foot keeps it by the foot */
+'.k-lane.over>:not(.k-up),.k-lane.foot>:not(.k-up){top:auto!important;bottom:0!important;}',
+'@media (prefers-reduced-motion:reduce){.k-lane>*,.k-lane>:not(.k-up){transition:none!important;}}',
 '.k-lane b,.k-lane i,.k-lane em,.k-lane span{white-space:nowrap;}',
 /* Kit controls are square wherever they are drawn: the page's own button
    rule rounds every button, and a kit key inside a sheet that is not a kit
@@ -1214,12 +1224,131 @@ var toastBox = null;
 var laneEl = null;
 function lane(){
   if (typeof document === 'undefined') return null;
-  if (!laneEl || !laneEl.isConnected){ laneEl = document.createElement('div'); laneEl.className = 'k-lane'; document.body.appendChild(laneEl); }
+  if (!laneEl || !laneEl.isConnected){ laneEl = document.createElement('div'); laneEl.className = 'k-lane'; document.body.appendChild(laneEl); laneWatch(laneEl); }
   laneFoot();
   return laneEl;
 }
 var SHEETS = '.dy-ov,.fp-ov,.sh-ov,.pc-ov,.k-scrim:not([hidden])';
-function laneFoot(){ if (laneEl) laneEl.classList.toggle('foot', !!document.querySelector(SHEETS)); }
+/* Where the slot goes while a sheet is up. A sheet that leaves a band of the
+   screen free (the year summary rises from the foot on a phone and sits mid
+   screen on a desk) keeps the pop in that band, under it first, so it never
+   lands on the sheet's own Continue. Over it (.over), the slot sits just above
+   the sheet's top edge, clear of a toast at the top of the screen; the scrim
+   has put the top bar out of reach there. A sheet that fills the screen sends it to
+   the foot, as before. Layout boxes, not drawn ones: the sheet may be rising. */
+var LANE_ROOM = 84;
+function laneFoot(){
+  if (!laneEl) return;
+  var sh = document.querySelector(SHEETS), foot = !!sh, over = false;
+  if (sh && laneEl.firstElementChild){
+    var p = sh.querySelector(':scope > .k-sheet');
+    if (p && p.offsetHeight){
+      var top = sh.getBoundingClientRect().top + p.offsetTop, bot = top + p.offsetHeight, h = window.innerHeight;
+      over = h - 18 - bot < LANE_ROOM && top - 12 >= LANE_ROOM;
+      foot = !over;
+      if (over) laneEl.style.setProperty('--k-lane-b', Math.round(h - top + 8) + 'px');
+    }
+  }
+  if (laneEl.classList.contains('foot') !== foot) laneEl.classList.toggle('foot', foot);
+  if (laneEl.classList.contains('over') !== over) laneEl.classList.toggle('over', over);
+}
+
+/* ONE POP AT A TIME. Every pop in the lane takes a turn in its one slot.
+   A pop handed over with post() lives as long as the lane says: it is shown at
+   its turn for its time (shorter when others wait, never under LANE_MIN), then
+   put away and handed back through done(). A pop its own file keeps (the coin
+   line, the Pass XP line) is seen arriving: its .on asks for a turn, and its
+   own timer ends the turn once LANE_MIN has passed. A pop that waited past its
+   own timer still gets its turn, for LANE_HOLD. Removed from the page, a pop
+   leaves the line at once (a tap on it, a sheet that puts it away). */
+var LANE_MIN = 1500, LANE_HOLD = 2400, LANE_GAP = 220, LANE_MAX = 6000;
+var laneQ = [], laneUp = null, laneT = null, laneT0 = 0, laneGap = false, laneMo = null;
+function laneNow(){ return Date.now(); }
+function laneWatch(box){
+  if (typeof MutationObserver === 'undefined') return;
+  if (laneMo) laneMo.disconnect();
+  laneMo = new MutationObserver(function(recs){ laneSeen(box, recs); });
+  laneMo.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+}
+function laneSeen(box, recs){
+    recs.forEach(function(r){
+      if (r.type === 'childList' && r.target === box){
+        r.removedNodes.forEach(function(n){ laneDrop(n); });
+        r.addedNodes.forEach(function(n){ if (n.nodeType === 1 && !n._kPost && n.classList.contains('on')) laneAsk(n); });
+        return;
+      }
+      var el = r.target;
+      if (r.type !== 'attributes' || el.parentNode !== box || el._kPost) return;
+      var was = /(^|\s)on(\s|$)/.test(r.oldValue || ''), is = el.classList.contains('on');
+      if (is && !was) laneAsk(el);
+      else if (was && !is && el === laneUp){
+        /* its own timer ran out before its turn had: the lane keeps it lit, so .on still means up */
+        if (laneNow() - laneT0 < LANE_MIN){ el._kOn = true; el.classList.add('on'); }
+        laneEnd(el, LANE_MIN);
+      }
+    });
+}
+/* a turn asked for: shown now if the slot is free, else in the line */
+function laneAsk(el){
+  if (el === laneUp){ laneTime(el); return; }
+  if (laneQ.indexOf(el) < 0) laneQ.push(el);
+  if (!laneUp && !laneGap) laneNext();
+  else if (laneUp) laneTime(laneUp);
+}
+function laneNext(){
+  var el = null;
+  while (laneQ.length && !el){ var c = laneQ.shift(); if (c.isConnected && c.parentNode === laneEl) el = c; }
+  laneUp = el;
+  if (!el) return;
+  laneT0 = laneNow();
+  laneFoot();
+  el.classList.add('k-up');
+  /* a pop that waited past its own timer is lit again for its turn, so .on
+     still means up; the lane takes that .on back when the turn ends */
+  if (!el._kPost && !el.classList.contains('on')) el._kOn = true;
+  if (el._kPost || el._kOn) el.classList.add('on');
+  laneTime(el);
+}
+/* how long the pop that is up stays: its own time alone, LANE_MIN when another waits */
+function laneTime(el){
+  clearTimeout(laneT);
+  var gone = laneNow() - laneT0, want;
+  if (laneQ.length) want = LANE_MIN;
+  else if (el._kPost) want = el._kPost.ms;
+  else want = el._kOn || !el.classList.contains('on') ? LANE_HOLD : LANE_MAX;
+  laneT = setTimeout(function(){ laneEnd(el, 0); }, Math.max(0, want - gone));
+}
+function laneEnd(el, atLeast){
+  if (el !== laneUp) return;
+  var gone = laneNow() - laneT0;
+  if (gone < atLeast){ clearTimeout(laneT); laneT = setTimeout(function(){ laneEnd(el, 0); }, atLeast - gone); return; }
+  clearTimeout(laneT);
+  laneUp = null;
+  el.classList.remove('k-up');
+  if (el._kOn){ el._kOn = false; el.classList.remove('on'); }
+  var p = el._kPost;
+  if (p){ el._kPost = null; el.classList.remove('on'); if (p.done) setTimeout(function(){ p.done(el); }, LANE_GAP); }
+  laneGap = true;
+  setTimeout(function(){ laneGap = false; if (!laneUp) laneNext(); }, LANE_GAP);
+}
+function laneDrop(n){
+  var i = laneQ.indexOf(n); if (i >= 0) laneQ.splice(i, 1);
+  if (n === laneUp){ clearTimeout(laneT); laneUp = null; n.classList.remove('k-up'); n._kOn = false; laneGap = true; setTimeout(function(){ laneGap = false; if (!laneUp) laneNext(); }, LANE_GAP); }
+}
+/* Hand a pop to the lane: it is shown at its turn for ms, and done(el) is
+   called once it has been put away (the caller removes it, or keeps it). */
+function post(el, ms, done){
+  if (typeof document === 'undefined' || !el) return;
+  var box = lane();
+  /* what has already landed goes first: read the watcher's waiting notes now */
+  if (laneMo) laneSeen(box, laneMo.takeRecords());
+  el._kPost = { ms: ms || LANE_HOLD, done: done || null };
+  if (el.parentNode !== box) box.appendChild(el);
+  laneAsk(el);
+  laneFoot();
+}
+/* what the lane holds now, for the checks: the pop that is up and the line */
+function laneState(){ return { up: laneUp ? (laneUp.id || laneUp.className) : null, waiting: laneQ.length }; }
 if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined'){
   new MutationObserver(function(){ laneFoot(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
 }
@@ -1333,7 +1462,7 @@ var API = {
   API_VERSION: API_VERSION, T: T, CSS: CSS,
   mix: mix, contrast: contrast, ramp: ramp, teamVars: teamVars, theme: theme,
   crowd: crowd, wood: wood, brick: brick, room: room, icon: icon, img: img, iconHtml: iconHtml, badgeHtml: badgeHtml, ICONS_L: Object.keys(ICONS_L), ICONS: Object.keys(ICONS), ICON16: Object.keys(ICON16), icon16: icon16,
-  pips: pips, bar: bar, tickerHtml: tickerHtml, wireTips: wireTips, countUp: countUp, toast: toast, lane: lane, closeX: closeX, wipe: wipe, dialog: dialog, closeTop: closeTop, reduced: reduced, inject: inject,
+  pips: pips, bar: bar, tickerHtml: tickerHtml, wireTips: wireTips, countUp: countUp, toast: toast, lane: lane, post: post, laneState: laneState, closeX: closeX, wipe: wipe, dialog: dialog, closeTop: closeTop, reduced: reduced, inject: inject,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 if (typeof window !== 'undefined'){ window.RTF_KIT = API; inject(); }

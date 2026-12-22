@@ -3367,8 +3367,8 @@
   },
   "hoops/design/style-guide.html": {
     "../career-kit.js": {
-      "v": "19",
-      "sha": "627186bfdcb819d8"
+      "v": "20",
+      "sha": "bbb5c5dc44aed8b5"
     },
     "../util.js": {
       "v": "1",
@@ -3489,8 +3489,8 @@
       "sha": "7a08d8666d57882c"
     },
     "career-kit.js": {
-      "v": "19",
-      "sha": "627186bfdcb819d8"
+      "v": "20",
+      "sha": "bbb5c5dc44aed8b5"
     },
     "sound.js": {
       "v": "2",
@@ -3529,12 +3529,12 @@
       "sha": "c0482b9514184ff8"
     },
     "daily-ui.js": {
-      "v": "5",
-      "sha": "c9ca8341cfda673b"
+      "v": "6",
+      "sha": "7e6fe1be575dfd43"
     },
     "pass-ui.js": {
-      "v": "4",
-      "sha": "b57f042e392bc4a1"
+      "v": "5",
+      "sha": "ed3d68a454482e17"
     },
     "card-ui.js": {
       "v": "2",
