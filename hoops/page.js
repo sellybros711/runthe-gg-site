@@ -7482,6 +7482,16 @@ function renderCareerNote(){
  * A signed out player has a complete game and a complete career; what they do
  * not have is a row anybody else can see.
  */
+/* BEFORE THE LEAGUE IS IN, nobody else repaints the sheet. boot() registers
+   the page's own onChange only once the league has loaded, so with a league
+   that failed, an open sheet said "Checking" past the moment auth.js gave
+   up. This one stands in until then and steps aside after. */
+A.onChange(function(){
+  if (DATA || !$('sheet') || !$('sheet').classList.contains('open')) return;
+  renderAccount();
+  if (badgeTab === 'badges') renderBadges();
+});
+
 function renderAccount(){
   var el = $('pf-acct');
   if (!el) return;
@@ -7516,9 +7526,10 @@ function renderAccount(){
   };
 
   if (!st.ready && st.waiting) { say('Checking for your account.'); return; }
+  /* NOT COMING (a blocked CDN, or the deadline in auth.js passed): the
+     signed out state, said in one short line. */
   if (!st.ready) {
-    say('Accounts are down right now. Runs still count, just without a name. '
-      + 'Everything else works.');
+    say('Sign in did not load. You are playing signed out. Your runs still count.');
     return;
   }
 
@@ -7726,7 +7737,7 @@ function renderBadges(){
       g.appendChild(h); g.appendChild(p);
     } else if (!st.ready) {
       h.textContent = 'Badges need an account';
-      p.textContent = 'Accounts are down right now. Your runs still count toward them.';
+      p.textContent = 'Sign in did not load. Your runs still count toward them.';
       g.appendChild(h); g.appendChild(p);
     } else {
       h.textContent = 'Badges are for accounts';
