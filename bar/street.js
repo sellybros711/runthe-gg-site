@@ -14,7 +14,7 @@
  * sim reads. The season follows the night number and only changes how it is dressed.
  */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, Batch, canvasTex, glowTex, paintWall } from './room.js?v=41';
+import { W, Zof, K, Batch, canvasTex, glowTex, paintWall } from './room.js?v=43';
 import { pixelSurface } from './look.js?v=4';
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];

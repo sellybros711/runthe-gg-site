@@ -14,18 +14,18 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed } from './room.js?v=41';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed } from './room.js?v=43';
 import { createPeople } from './people.js?v=25';
-import { createPov } from './pov.js?v=66';
+import { createPov } from './pov.js?v=68';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
 import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=58';
 import { COASTER_COL, coasterKind } from './icons.js?v=4';
-import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=7';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=9';
 import { minuteOf, lightAt } from './dusk.js?v=4';
-import { patchSun, createSunlight } from './sunlight.js?v=4';
-import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=25';
+import { patchSun, createSunlight } from './sunlight.js?v=6';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=27';
 
 patchSun();   // before the first material is made
 
@@ -51,6 +51,157 @@ export function wearOpts(cfg, me) {
     capColor: hr && hr.color ? parseInt(hr.color.slice(1), 16) : undefined, shirt: hex('shirt') != null ? hex('shirt') : 0xf3efe6, pattern: (sh && sh.pattern) || 'plain',
     ...(sh && sh.trim ? { trim: num(sh.trim) } : {}), apron: !ap || m.apron !== 'none', apronColor: ap && ap.color, sleeves: 1,
     iris: hex('eyes') != null ? hex('eyes') : 0x6b4423, glasses: (gl && gl.frame) || false, bottom: bt.cut, pants: parseInt(bt.color.slice(1), 16), shoe: so.kind, shoeColor: parseInt(so.color.slice(1), 16) };
+}
+
+/* where a line's open bottles stand: [x, base height, spacing]. The wine fridge has two shelves. */
+export const wellOfLine = (w, cn) => ({ shot: [cn.x0 + 0.2, 0.98, 0.15], rail: [cn.x0 + 0.22, 0.95, 0.15], shaker: [0.45, 0.95, 0.15], rocks: [0.38, 1.6, 0.16], wine: [0.5, 0.06, 0.17] })[w];
+/* the `i`th of `of` open bottles standing there, down to its level */
+export function openBottle(b, w, at, of, i) {
+  const per = poursOf(b.style), n = w === 'wine' ? Math.ceil(of / 2) : of, k = w === 'wine' ? Math.floor(i / 2) : i;
+  return { ...b, level: 1 - (b.used % per) / per, x: W(at[0]), y: w === 'wine' && i % 2 ? 0.52 : at[1], z: Zof(b.at + (k - (n - 1) / 2) * at[2]), yaw: 0 };
+}
+/* AN UPGRADE'S OWN MODEL: a tap, a jukebox, a wine fridge. The room stands it up when it is bought (`placeUpgrades`), and the
+   shop takes its picture (`snap.js`). `g` holds what is drawn by itself, `b` and `m` the painted and the metal boxes, `at`
+   where it stands, and `anim` what moves. */
+export function drawUpgrade(id, map, cfg, lvOf, chromeMat) {
+  const g = new THREE.Group(), b = new Batch(), m = new Batch(), cn = map.counter, S = map.stations;
+  let at, anim = null;
+  if (id === 'tap3') {
+    const s = S.tap2;
+    g.add(tapTower(cn.x0, s.y, new THREE.Color(cfg.drinks[s.drink].color), chromeMat, lvOf('taps')));
+    m.box(cn.x0 + 0.06, cn.x0 + 0.3, s.y - 0.12, s.y + 0.12, 1.02, 1.11, 0x8a9298);
+    at = [cn.x0 + 0.2, s.y];
+  } else if (id === 'jukebox') {
+    const x = map.pads.jukebox.x, y = 13.65;
+    b.box(x - 0.5, x + 0.5, y - 0.35, y + 0.35, 0, 1.3, 0x5a2a18, 0x7a3a22);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 0.05), new THREE.MeshBasicMaterial({ color: 0xff5ab0 }));
+    strip.position.set(W(x), 0.85, Zof(y - 0.37)); g.add(strip);
+    const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.7, 16, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x7a3a22, roughness: 0.4 }));
+    arch.rotation.x = Math.PI / 2; arch.rotation.y = Math.PI / 2; arch.position.set(W(x), 1.3, Zof(y)); g.add(arch);
+    const L = new THREE.PointLight(0xff5ab0, 2.5, 4, 1.5); L.position.set(W(x), 1.2, Zof(y - 0.9)); g.add(L);
+    const gl = glow(0xff5ab0, 1.6, 0.5); gl.position.set(W(x), 1.0, Zof(y - 0.45)); g.add(gl);
+    anim = (t) => { const c = strip.material.color; c.setHSL((t * 0.12) % 1, 0.9, 0.6); L.color.copy(c); gl.material.color.copy(c); };
+    /* its levels: a kick plate, pipes, a grille, a plinth, brass, speakers, a brighter glow, a topper, and gold */
+    { const jl = lvOf('jukebox'), jt = jl >= 10 ? 0xffc83d : jl >= 6 ? 0xc99a4a : 0xc7ccd1;
+      if (jl >= 2) m.box(x - 0.5, x + 0.5, y - 0.37, y - 0.35, 0, 0.12, jt);
+      if (jl >= 3) for (const k of [-1, 1]) m.cyl(x + k * 0.46, y - 0.37, 0.035, 0.12, 1.3, jt, 8);
+      if (jl >= 4) b.box(x - 0.34, x + 0.34, y - 0.38, y - 0.35, 0.14, 0.33, 0x151515);
+      if (jl >= 5) b.box(x - 0.58, x + 0.58, y - 0.43, y + 0.35, 0, 0.07, 0x2a1810);
+      if (jl >= 7) for (const k of [-1, 1]) { b.box(x + k * 0.78 - 0.2, x + k * 0.78 + 0.2, y - 0.28, y + 0.3, 0, 0.95, 0x2a1810, 0x3a2416); b.box(x + k * 0.78 - 0.14, x + k * 0.78 + 0.14, y - 0.295, y - 0.28, 0.3, 0.85, 0x111111); }
+      if (jl >= 8) { L.intensity = 4; gl.scale.setScalar(2.1); }
+      if (jl >= 9) { m.cyl(x, y, 0.05, 1.8, 1.92, jt, 8); m.cyl(x, y, 0.12, 1.92, 1.96, jt, 12); } }
+    at = [x, y];
+  } else if (id === 'mixers') {
+    /* a speed rail of bottles and a soda gun on its hose, at the mixing spot */
+    const s = S.mix0;
+    m.box(cn.x0 + 0.04, cn.x0 + 0.4, s.y - 0.45, s.y + 0.45, 0.85, 0.95, 0x6a7076);
+    m.box(cn.x0 + 0.05, cn.x0 + 0.17, s.y + 0.42, s.y + 0.5, 1.05, 1.32, 0xc7ccd1);
+    b.cyl(cn.x0 + 0.1, s.y + 0.46, 0.03, 0.4, 1.05, 0x151515, 6);
+    at = [cn.x0 + 0.2, s.y];
+  } else if (id === 'kitchen') {
+    /* the pass: a lit window in the back wall over the north end of the lane, heat lamps, the bell */
+    const y = 14.1, x0 = 0.3, x1 = 2.0;
+    b.box(x0 - 0.1, x1 + 0.1, y - 0.08, y + 0.05, 1.0, 1.12, 0xa9b0b5);
+    b.box(x0 - 0.1, x0, y - 0.08, y + 0.05, 1.12, 2.3, 0x3a2416); b.box(x1, x1 + 0.1, y - 0.08, y + 0.05, 1.12, 2.3, 0x3a2416);
+    b.box(x0 - 0.1, x1 + 0.1, y - 0.08, y + 0.05, 2.3, 2.42, 0x3a2416);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 1.18), new THREE.MeshBasicMaterial({ color: 0xffb066 }));
+    win.position.set(W((x0 + x1) / 2), 1.71, Zof(y + 0.06)); g.add(win);
+    for (const x of [0.75, 1.55]) { m.box(x - 0.15, x + 0.15, y - 0.25, y - 0.05, 2.12, 2.2, 0x8a1f1f); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(x), 2.0, Zof(y - 0.15)); g.add(hl); }
+    m.cyl(1.9, y - 0.1, 0.06, 1.12, 1.2, 0xe0b050, 10);
+    /* its levels: a steel sill, a ticket rail, tickets, a third heat lamp, brass, a hood, plates, trim on the hood, gold */
+    { const kl = lvOf('pass'), kt = kl >= 10 ? 0xffc83d : kl >= 6 ? 0xc99a4a : 0xc7ccd1;
+      if (kl >= 2) m.box(x0 - 0.1, x1 + 0.1, y - 0.24, y - 0.08, 1.1, 1.13, kt);
+      if (kl >= 3) m.box(x0, x1, y - 0.12, y - 0.09, 2.22, 2.25, kt);
+      if (kl >= 4) for (let k = 0; k < 5; k++) b.box(x0 + 0.2 + k * 0.3, x0 + 0.32 + k * 0.3, y - 0.115, y - 0.105, 2.02 + (k % 2) * 0.04, 2.22, 0xf4f0e0);
+      if (kl >= 5) { m.box(1.0, 1.3, y - 0.25, y - 0.05, 2.12, 2.2, 0x8a1f1f); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(1.15), 2.0, Zof(y - 0.15)); g.add(hl); }
+      if (kl >= 7) b.box(x0 - 0.16, x1 + 0.16, y - 0.42, y + 0.05, 2.42, 2.56, 0x7a1f1f, 0x8a2626);
+      if (kl >= 8) for (let k = 0; k < 4; k++) m.cyl(0.5, y - 0.16, 0.11, 1.13 + k * 0.025, 1.15 + k * 0.025, 0xf0f0f0, 12);
+      if (kl >= 9) m.box(x0 - 0.17, x1 + 0.17, y - 0.43, y + 0.05, 2.42, 2.45, kt); }
+    const L = new THREE.PointLight(0xff9a4a, 3, 4, 1.5); L.position.set(W(1.15), 1.7, Zof(13.4)); g.add(L);
+    anim = (t) => { win.material.color.setHSL(0.07, 1, 0.62 + Math.sin(t * 9) * 0.02); };
+    at = [1.15, 13.9];
+  } else if (id === 'shelf') {
+    /* THE TOP SHELF: a lit glass shelf on the back wall behind the lane, good bottles, a rocks glass and a bucket of big cubes */
+    const s = S.rocks0, y0 = s.y - 0.55, y1 = s.y + 0.55;
+    b.box(0.3, 0.45, y0, y1, 1.55, 1.6, 0x2a1810);
+    const L = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, y1 - y0), new THREE.MeshBasicMaterial({ color: 0xffd08a })); L.position.set(W(0.42), 1.54, Zof(s.y)); g.add(L);
+    m.box(cn.x0 + 0.06, cn.x0 + 0.3, s.y - 0.18, s.y + 0.18, 1.02, 1.12, 0x8a9298);
+    m.cyl(cn.x0 + 0.18, s.y + 0.32, 0.09, 1.02, 1.2, 0xc7ccd1, 12);
+    const gl2 = glow(0xffc070, 0.9, 0.35); gl2.position.set(W(0.5), 1.75, Zof(s.y)); g.add(gl2);
+    at = [cn.x0 + 0.1, s.y];
+  } else if (id === 'wine') {
+    /* THE WINE FRIDGE: a glass-front cold case under the bar, racked bottles, stemware hung upside down above */
+    const s = S.wine0, y0 = s.y - 0.5, y1 = s.y + 0.5;
+    b.box(0.2, 0.75, y0, y1, 0, 1.0, 0x1a1a1c);
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(y1 - y0 - 0.1, 0.85), new THREE.MeshBasicMaterial({ color: 0x9ad0ff, transparent: true, opacity: 0.22 }));
+    front.rotation.y = Math.PI / 2; front.position.set(W(0.76), 0.5, Zof(s.y)); g.add(front);
+    b.box(0.22, 0.74, y0 + 0.05, y1 - 0.05, 0.47, 0.49, 0x3a3a3e);   // the rack shelf inside
+    const cold = new THREE.PointLight(0x9ad0ff, 1.6, 2.2, 1.6); cold.position.set(W(0.9), 0.5, Zof(s.y)); g.add(cold);
+    /* the furthest first, so they are laid down in the order the corner camera would sort them */
+    { const cone = new THREE.ConeGeometry(0.06, 0.12, 12, 1, true); g.add(new THREE.Mesh(fuse([3, 2, 1, 0].map(i => [cone, placed(W(1.3), 2.2, Zof(y0 + 0.2 + i * 0.2))])), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 }))); }
+    b.box(1.1, 1.5, y0, y1, 2.28, 2.32, 0x3a2416);
+    at = [0.5, s.y];
+  } else if (id === 'cocktails') {
+    /* THE COCKTAIL STATION: a mat of tins and mixing glasses on the bar, bitters, a jar of limes */
+    const s = S.ck0;
+    m.box(cn.x0 + 0.04, cn.x0 + 0.42, s.y - 0.32, s.y + 0.32, 1.02, 1.04, 0x1a1a1a);
+    m.cyl(cn.x0 + 0.14, s.y - 0.18, 0.06, 1.04, 1.32, 0xc7ccd1, 12);
+    m.cyl(cn.x0 + 0.14, s.y - 0.18, 0.045, 1.32, 1.42, 0xc7ccd1, 12);
+    m.cyl(cn.x0 + 0.3, s.y - 0.12, 0.055, 1.04, 1.22, 0xdfeef0, 12);
+    for (let i = 0; i < 3; i++) m.cyl(cn.x0 + 0.12 + i * 0.09, s.y + 0.16, 0.022, 1.04, 1.16, [0x7a2a1a, 0x3a2216, 0xc0302a][i], 8);
+    m.cyl(cn.x0 + 0.3, s.y + 0.18, 0.06, 1.04, 1.18, 0x8fd14f, 10);
+    const gl3 = glow(0xff9ad0, 0.8, 0.35); gl3.position.set(W(cn.x0 + 0.2), 1.4, Zof(s.y)); g.add(gl3);
+    at = [cn.x0 + 0.2, s.y];
+  } else if (id === 'boards') {
+    /* CHARCUTERIE: a board on the pass ledge, cheese and meat on it */
+    const y = 14.0, x = 0.7;
+    b.box(x - 0.22, x + 0.22, y - 0.15, y + 0.05, 1.12, 1.15, 0x9a6a3a);
+    for (let i = 0; i < 4; i++) b.box(x - 0.16 + i * 0.08, x - 0.12 + i * 0.08, y - 0.1, y - 0.04, 1.15, 1.19, i % 2 ? 0xb8443a : 0xf2d27a);
+    at = [x, y - 0.1];
+  } else if (id === 'glassware') {
+    /* EXTRA GLASSWARE: racks of clean glasses stacked on the back counter by the washer, upside down */
+    const y = S.wash.y;
+    b.box(0.12, 0.58, y - 0.32, y + 0.32, 0.95, 0.99, 0x3a3a3e);
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) m.cyl(0.24 + k * 0.2, y - 0.24 + i * 0.16, 0.045, 0.99 + r * 0.17, 1.13 + r * 0.17, 0xe8f2f6, 10);
+    at = [0.35, y];
+  } else if (id === 'tray4' || id === 'tray5' || id === 'tray6') {
+    /* A BIGGER TRAY: each one bought is another on the stack on the back counter by the shots, a size up */
+    const n = id === 'tray4' ? 0 : id === 'tray5' ? 1 : 2, y = S.shot.y + 0.5;
+    b.cyl(0.36, y, 0.2 + n * 0.03, 0.95 + n * 0.035, 0.975 + n * 0.035, [0x2a2a2e, 0x7a4a22, 0x9a9ea4][n], 20);
+    b.cyl(0.36, y, 0.16 + n * 0.03, 0.975 + n * 0.035, 0.98 + n * 0.035, [0x3a3a40, 0x94602e, 0xc8ced4][n], 20);
+    at = [0.36, y];
+  } else if (id === 'tv') {
+    const x = map.pads.tv.x, y = 14.05;
+    b.box(x - 0.95, x + 0.95, y - 0.12, y + 0.05, 1.9, 3.0, 0x111111);
+    /* its levels: a trim bar, a sound bar, a wooden surround, pennants, a brass top, a shelf with a trophy, more
+       trophies, banners, and gold */
+    { const vl = lvOf('tv'), vt = vl >= 10 ? 0xffc83d : 0xc99a4a;
+      if (vl >= 2) m.box(x - 0.95, x + 0.95, y - 0.135, y - 0.12, 1.9, 1.95, vl >= 10 ? vt : 0x8a9298);
+      if (vl >= 3) b.box(x - 0.8, x + 0.8, y - 0.16, y + 0.05, 1.72, 1.86, 0x1c1c1e);
+      if (vl >= 4) b.box(x - 1.07, x + 1.07, y - 0.09, y + 0.05, 1.66, 3.08, 0x4a2c1c);
+      if (vl >= 5) for (let k = -3; k <= 3; k++) b.box(x + k * 0.28 - 0.1, x + k * 0.28 + 0.1, y - 0.06, y + 0.05, 3.1, 3.3 - Math.abs(k % 2) * 0.05, [0xd94f4f, 0xf4f0e0, 0x2f5fa8][(k + 3) % 3]);
+      if (vl >= 6) m.box(x - 1.09, x + 1.09, y - 0.11, y + 0.05, 3.08, 3.11, vt);
+      if (vl >= 7) { b.box(x - 0.7, x + 0.7, y - 0.34, y + 0.05, 1.6, 1.66, 0x4a2c1c); m.cyl(x, y - 0.2, 0.06, 1.66, 1.7, vt, 10); m.cyl(x, y - 0.2, 0.025, 1.7, 1.78, vt, 6); m.cyl(x, y - 0.2, 0.075, 1.78, 1.9, vt, 10); }
+      if (vl >= 8) for (const k of [-1, 1]) { m.cyl(x + k * 0.45, y - 0.2, 0.045, 1.66, 1.7, vt, 8); m.cyl(x + k * 0.45, y - 0.2, 0.055, 1.7, 1.82, vt, 8); }
+      if (vl >= 9) for (const k of [-1, 1]) b.box(x + k * 1.3 - 0.14, x + k * 1.3 + 0.14, y - 0.03, y + 0.05, 1.9, 3.0, k < 0 ? 0xa82a2a : 0x2f5fa8); }
+    const tvCan = document.createElement('canvas'); tvCan.width = 128; tvCan.height = 72;
+    const tg = tvCan.getContext('2d'), tvTex = new THREE.CanvasTexture(tvCan); tvTex.colorSpace = THREE.SRGBColorSpace;
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.98), new THREE.MeshBasicMaterial({ map: tvTex }));
+    screen.position.set(W(x), 2.45, Zof(y - 0.13)); g.add(screen);
+    const L = new THREE.PointLight(0x7ab8ff, 2.5, 6, 1.4); L.position.set(W(x), 2.2, Zof(y - 1.2)); g.add(L);
+    let last = -1;
+    anim = (t) => {
+      const f = Math.floor(t * 8); if (f === last) return; last = f;
+      tg.fillStyle = '#2f7d3a'; tg.fillRect(0, 0, 128, 72);
+      tg.strokeStyle = 'rgba(255,255,255,.6)'; tg.lineWidth = 1;
+      for (let i = 1; i < 6; i++) { tg.beginPath(); tg.moveTo(i * 21, 8); tg.lineTo(i * 21, 64); tg.stroke(); }
+      for (let i = 0; i < 11; i++) { const a = t * 0.7 + i * 1.7; tg.fillStyle = i < 5 ? '#e8e8f0' : i < 10 ? '#d94f4f' : '#7a4a22'; tg.fillRect(64 + Math.sin(a) * (30 + i * 2) + Math.sin(t * 0.3) * 18, 36 + Math.cos(a * 1.3) * 18, i === 10 ? 3 : 4, i === 10 ? 2 : 6); }
+      tg.fillStyle = 'rgba(0,0,0,.6)'; tg.fillRect(4, 4, 46, 10); tg.fillStyle = '#fff'; tg.font = 'bold 8px sans-serif'; tg.fillText('HOME 14 . 10 AWAY', 6, 12);
+      tvTex.needsUpdate = true; L.intensity = 2.2 + Math.sin(t * 13) * 0.4;
+    };
+    at = [x, y - 0.5];
+  }
+  return { g, b, m, at, anim };
 }
 
 export function createRenderer(canvas, { cfg, upgrades }) {
@@ -268,150 +419,14 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     for (const id in ups) {
       const u = ups[id];
       while (u.piv.children.length) { const c = u.piv.children[0]; u.piv.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-      const g = new THREE.Group(), b = new Batch(), m = new Batch(), cn = map.counter, S = map.stations;
-      let at;
-      if (id === 'tap3') {
-        const s = S.tap2;
-        g.add(tapTower(cn.x0, s.y, new THREE.Color(cfg.drinks[s.drink].color), chromeMat, room.lvOf('taps')));
-        m.box(cn.x0 + 0.06, cn.x0 + 0.3, s.y - 0.12, s.y + 0.12, 1.02, 1.11, 0x8a9298);
-        at = [cn.x0 + 0.2, s.y];
-      } else if (id === 'jukebox') {
-        const x = map.pads.jukebox.x, y = 13.65;
-        b.box(x - 0.5, x + 0.5, y - 0.35, y + 0.35, 0, 1.3, 0x5a2a18, 0x7a3a22);
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 0.05), new THREE.MeshBasicMaterial({ color: 0xff5ab0 }));
-        strip.position.set(W(x), 0.85, Zof(y - 0.37)); g.add(strip);
-        const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.7, 16, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x7a3a22, roughness: 0.4 }));
-        arch.rotation.x = Math.PI / 2; arch.rotation.y = Math.PI / 2; arch.position.set(W(x), 1.3, Zof(y)); g.add(arch);
-        const L = new THREE.PointLight(0xff5ab0, 2.5, 4, 1.5); L.position.set(W(x), 1.2, Zof(y - 0.9)); g.add(L);
-        const gl = glow(0xff5ab0, 1.6, 0.5); gl.position.set(W(x), 1.0, Zof(y - 0.45)); g.add(gl);
-        u_anim(u, (t) => { const c = strip.material.color; c.setHSL((t * 0.12) % 1, 0.9, 0.6); L.color.copy(c); gl.material.color.copy(c); });
-        /* its levels: a kick plate, pipes, a grille, a plinth, brass, speakers, a brighter glow, a topper, and gold */
-        { const jl = room.lvOf('jukebox'), jt = jl >= 10 ? 0xffc83d : jl >= 6 ? 0xc99a4a : 0xc7ccd1;
-          if (jl >= 2) m.box(x - 0.5, x + 0.5, y - 0.37, y - 0.35, 0, 0.12, jt);
-          if (jl >= 3) for (const k of [-1, 1]) m.cyl(x + k * 0.46, y - 0.37, 0.035, 0.12, 1.3, jt, 8);
-          if (jl >= 4) b.box(x - 0.34, x + 0.34, y - 0.38, y - 0.35, 0.14, 0.33, 0x151515);
-          if (jl >= 5) b.box(x - 0.58, x + 0.58, y - 0.43, y + 0.35, 0, 0.07, 0x2a1810);
-          if (jl >= 7) for (const k of [-1, 1]) { b.box(x + k * 0.78 - 0.2, x + k * 0.78 + 0.2, y - 0.28, y + 0.3, 0, 0.95, 0x2a1810, 0x3a2416); b.box(x + k * 0.78 - 0.14, x + k * 0.78 + 0.14, y - 0.295, y - 0.28, 0.3, 0.85, 0x111111); }
-          if (jl >= 8) { L.intensity = 4; gl.scale.setScalar(2.1); }
-          if (jl >= 9) { m.cyl(x, y, 0.05, 1.8, 1.92, jt, 8); m.cyl(x, y, 0.12, 1.92, 1.96, jt, 12); } }
-        at = [x, y];
-      } else if (id === 'mixers') {
-        /* a speed rail of bottles and a soda gun on its hose, at the mixing spot */
-        const s = S.mix0;
-        m.box(cn.x0 + 0.04, cn.x0 + 0.4, s.y - 0.45, s.y + 0.45, 0.85, 0.95, 0x6a7076);
-        m.box(cn.x0 + 0.05, cn.x0 + 0.17, s.y + 0.42, s.y + 0.5, 1.05, 1.32, 0xc7ccd1);
-        b.cyl(cn.x0 + 0.1, s.y + 0.46, 0.03, 0.4, 1.05, 0x151515, 6);
-        at = [cn.x0 + 0.2, s.y];
-      } else if (id === 'kitchen') {
-        /* the pass: a lit window in the back wall over the north end of the lane, heat lamps, the bell */
-        const y = 14.1, x0 = 0.3, x1 = 2.0;
-        b.box(x0 - 0.1, x1 + 0.1, y - 0.08, y + 0.05, 1.0, 1.12, 0xa9b0b5);
-        b.box(x0 - 0.1, x0, y - 0.08, y + 0.05, 1.12, 2.3, 0x3a2416); b.box(x1, x1 + 0.1, y - 0.08, y + 0.05, 1.12, 2.3, 0x3a2416);
-        b.box(x0 - 0.1, x1 + 0.1, y - 0.08, y + 0.05, 2.3, 2.42, 0x3a2416);
-        const win = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 1.18), new THREE.MeshBasicMaterial({ color: 0xffb066 }));
-        win.position.set(W((x0 + x1) / 2), 1.71, Zof(y + 0.06)); g.add(win);
-        for (const x of [0.75, 1.55]) { m.box(x - 0.15, x + 0.15, y - 0.25, y - 0.05, 2.12, 2.2, 0x8a1f1f); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(x), 2.0, Zof(y - 0.15)); g.add(hl); }
-        m.cyl(1.9, y - 0.1, 0.06, 1.12, 1.2, 0xe0b050, 10);
-        /* its levels: a steel sill, a ticket rail, tickets, a third heat lamp, brass, a hood, plates, trim on the hood, gold */
-        { const kl = room.lvOf('pass'), kt = kl >= 10 ? 0xffc83d : kl >= 6 ? 0xc99a4a : 0xc7ccd1;
-          if (kl >= 2) m.box(x0 - 0.1, x1 + 0.1, y - 0.24, y - 0.08, 1.1, 1.13, kt);
-          if (kl >= 3) m.box(x0, x1, y - 0.12, y - 0.09, 2.22, 2.25, kt);
-          if (kl >= 4) for (let k = 0; k < 5; k++) b.box(x0 + 0.2 + k * 0.3, x0 + 0.32 + k * 0.3, y - 0.115, y - 0.105, 2.02 + (k % 2) * 0.04, 2.22, 0xf4f0e0);
-          if (kl >= 5) { m.box(1.0, 1.3, y - 0.25, y - 0.05, 2.12, 2.2, 0x8a1f1f); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(1.15), 2.0, Zof(y - 0.15)); g.add(hl); }
-          if (kl >= 7) b.box(x0 - 0.16, x1 + 0.16, y - 0.42, y + 0.05, 2.42, 2.56, 0x7a1f1f, 0x8a2626);
-          if (kl >= 8) for (let k = 0; k < 4; k++) m.cyl(0.5, y - 0.16, 0.11, 1.13 + k * 0.025, 1.15 + k * 0.025, 0xf0f0f0, 12);
-          if (kl >= 9) m.box(x0 - 0.17, x1 + 0.17, y - 0.43, y + 0.05, 2.42, 2.45, kt); }
-        const L = new THREE.PointLight(0xff9a4a, 3, 4, 1.5); L.position.set(W(1.15), 1.7, Zof(13.4)); g.add(L);
-        u_anim(u, (t) => { win.material.color.setHSL(0.07, 1, 0.62 + Math.sin(t * 9) * 0.02); });
-        at = [1.15, 13.9];
-      } else if (id === 'shelf') {
-        /* THE TOP SHELF: a lit glass shelf on the back wall behind the lane, good bottles, a rocks glass and a bucket of big cubes */
-        const s = S.rocks0, y0 = s.y - 0.55, y1 = s.y + 0.55;
-        b.box(0.3, 0.45, y0, y1, 1.55, 1.6, 0x2a1810);
-        const L = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, y1 - y0), new THREE.MeshBasicMaterial({ color: 0xffd08a })); L.position.set(W(0.42), 1.54, Zof(s.y)); g.add(L);
-        m.box(cn.x0 + 0.06, cn.x0 + 0.3, s.y - 0.18, s.y + 0.18, 1.02, 1.12, 0x8a9298);
-        m.cyl(cn.x0 + 0.18, s.y + 0.32, 0.09, 1.02, 1.2, 0xc7ccd1, 12);
-        const gl2 = glow(0xffc070, 0.9, 0.35); gl2.position.set(W(0.5), 1.75, Zof(s.y)); g.add(gl2);
-        at = [cn.x0 + 0.1, s.y];
-      } else if (id === 'wine') {
-        /* THE WINE FRIDGE: a glass-front cold case under the bar, racked bottles, stemware hung upside down above */
-        const s = S.wine0, y0 = s.y - 0.5, y1 = s.y + 0.5;
-        b.box(0.2, 0.75, y0, y1, 0, 1.0, 0x1a1a1c);
-        const front = new THREE.Mesh(new THREE.PlaneGeometry(y1 - y0 - 0.1, 0.85), new THREE.MeshBasicMaterial({ color: 0x9ad0ff, transparent: true, opacity: 0.22 }));
-        front.rotation.y = Math.PI / 2; front.position.set(W(0.76), 0.5, Zof(s.y)); g.add(front);
-        b.box(0.22, 0.74, y0 + 0.05, y1 - 0.05, 0.47, 0.49, 0x3a3a3e);   // the rack shelf inside
-        const cold = new THREE.PointLight(0x9ad0ff, 1.6, 2.2, 1.6); cold.position.set(W(0.9), 0.5, Zof(s.y)); g.add(cold);
-        /* the furthest first, so they are laid down in the order the corner camera would sort them */
-        { const cone = new THREE.ConeGeometry(0.06, 0.12, 12, 1, true); g.add(new THREE.Mesh(fuse([3, 2, 1, 0].map(i => [cone, placed(W(1.3), 2.2, Zof(y0 + 0.2 + i * 0.2))])), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 }))); }
-        b.box(1.1, 1.5, y0, y1, 2.28, 2.32, 0x3a2416);
-        at = [0.5, s.y];
-      } else if (id === 'cocktails') {
-        /* THE COCKTAIL STATION: a mat of tins and mixing glasses on the bar, bitters, a jar of limes */
-        const s = S.ck0;
-        m.box(cn.x0 + 0.04, cn.x0 + 0.42, s.y - 0.32, s.y + 0.32, 1.02, 1.04, 0x1a1a1a);
-        m.cyl(cn.x0 + 0.14, s.y - 0.18, 0.06, 1.04, 1.32, 0xc7ccd1, 12);
-        m.cyl(cn.x0 + 0.14, s.y - 0.18, 0.045, 1.32, 1.42, 0xc7ccd1, 12);
-        m.cyl(cn.x0 + 0.3, s.y - 0.12, 0.055, 1.04, 1.22, 0xdfeef0, 12);
-        for (let i = 0; i < 3; i++) m.cyl(cn.x0 + 0.12 + i * 0.09, s.y + 0.16, 0.022, 1.04, 1.16, [0x7a2a1a, 0x3a2216, 0xc0302a][i], 8);
-        m.cyl(cn.x0 + 0.3, s.y + 0.18, 0.06, 1.04, 1.18, 0x8fd14f, 10);
-        const gl3 = glow(0xff9ad0, 0.8, 0.35); gl3.position.set(W(cn.x0 + 0.2), 1.4, Zof(s.y)); g.add(gl3);
-        at = [cn.x0 + 0.2, s.y];
-      } else if (id === 'boards') {
-        /* CHARCUTERIE: a board on the pass ledge, cheese and meat on it */
-        const y = 14.0, x = 0.7;
-        b.box(x - 0.22, x + 0.22, y - 0.15, y + 0.05, 1.12, 1.15, 0x9a6a3a);
-        for (let i = 0; i < 4; i++) b.box(x - 0.16 + i * 0.08, x - 0.12 + i * 0.08, y - 0.1, y - 0.04, 1.15, 1.19, i % 2 ? 0xb8443a : 0xf2d27a);
-        at = [x, y - 0.1];
-      } else if (id === 'glassware') {
-        /* EXTRA GLASSWARE: racks of clean glasses stacked on the back counter by the washer, upside down */
-        const y = S.wash.y;
-        b.box(0.12, 0.58, y - 0.32, y + 0.32, 0.95, 0.99, 0x3a3a3e);
-        for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) m.cyl(0.24 + k * 0.2, y - 0.24 + i * 0.16, 0.045, 0.99 + r * 0.17, 1.13 + r * 0.17, 0xe8f2f6, 10);
-        at = [0.35, y];
-      } else if (id === 'tray4' || id === 'tray5' || id === 'tray6') {
-        /* A BIGGER TRAY: each one bought is another on the stack on the back counter by the shots, a size up */
-        const n = id === 'tray4' ? 0 : id === 'tray5' ? 1 : 2, y = S.shot.y + 0.5;
-        b.cyl(0.36, y, 0.2 + n * 0.03, 0.95 + n * 0.035, 0.975 + n * 0.035, [0x2a2a2e, 0x7a4a22, 0x9a9ea4][n], 20);
-        b.cyl(0.36, y, 0.16 + n * 0.03, 0.975 + n * 0.035, 0.98 + n * 0.035, [0x3a3a40, 0x94602e, 0xc8ced4][n], 20);
-        at = [0.36, y];
-      } else if (id === 'tv') {
-        const x = map.pads.tv.x, y = 14.05;
-        b.box(x - 0.95, x + 0.95, y - 0.12, y + 0.05, 1.9, 3.0, 0x111111);
-        /* its levels: a trim bar, a sound bar, a wooden surround, pennants, a brass top, a shelf with a trophy, more
-           trophies, banners, and gold */
-        { const vl = room.lvOf('tv'), vt = vl >= 10 ? 0xffc83d : 0xc99a4a;
-          if (vl >= 2) m.box(x - 0.95, x + 0.95, y - 0.135, y - 0.12, 1.9, 1.95, vl >= 10 ? vt : 0x8a9298);
-          if (vl >= 3) b.box(x - 0.8, x + 0.8, y - 0.16, y + 0.05, 1.72, 1.86, 0x1c1c1e);
-          if (vl >= 4) b.box(x - 1.07, x + 1.07, y - 0.09, y + 0.05, 1.66, 3.08, 0x4a2c1c);
-          if (vl >= 5) for (let k = -3; k <= 3; k++) b.box(x + k * 0.28 - 0.1, x + k * 0.28 + 0.1, y - 0.06, y + 0.05, 3.1, 3.3 - Math.abs(k % 2) * 0.05, [0xd94f4f, 0xf4f0e0, 0x2f5fa8][(k + 3) % 3]);
-          if (vl >= 6) m.box(x - 1.09, x + 1.09, y - 0.11, y + 0.05, 3.08, 3.11, vt);
-          if (vl >= 7) { b.box(x - 0.7, x + 0.7, y - 0.34, y + 0.05, 1.6, 1.66, 0x4a2c1c); m.cyl(x, y - 0.2, 0.06, 1.66, 1.7, vt, 10); m.cyl(x, y - 0.2, 0.025, 1.7, 1.78, vt, 6); m.cyl(x, y - 0.2, 0.075, 1.78, 1.9, vt, 10); }
-          if (vl >= 8) for (const k of [-1, 1]) { m.cyl(x + k * 0.45, y - 0.2, 0.045, 1.66, 1.7, vt, 8); m.cyl(x + k * 0.45, y - 0.2, 0.055, 1.7, 1.82, vt, 8); }
-          if (vl >= 9) for (const k of [-1, 1]) b.box(x + k * 1.3 - 0.14, x + k * 1.3 + 0.14, y - 0.03, y + 0.05, 1.9, 3.0, k < 0 ? 0xa82a2a : 0x2f5fa8); }
-        const tvCan = document.createElement('canvas'); tvCan.width = 128; tvCan.height = 72;
-        const tg = tvCan.getContext('2d'), tvTex = new THREE.CanvasTexture(tvCan); tvTex.colorSpace = THREE.SRGBColorSpace;
-        const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.98), new THREE.MeshBasicMaterial({ map: tvTex }));
-        screen.position.set(W(x), 2.45, Zof(y - 0.13)); g.add(screen);
-        const L = new THREE.PointLight(0x7ab8ff, 2.5, 6, 1.4); L.position.set(W(x), 2.2, Zof(y - 1.2)); g.add(L);
-        let last = -1;
-        u_anim(u, (t) => {
-          const f = Math.floor(t * 8); if (f === last) return; last = f;
-          tg.fillStyle = '#2f7d3a'; tg.fillRect(0, 0, 128, 72);
-          tg.strokeStyle = 'rgba(255,255,255,.6)'; tg.lineWidth = 1;
-          for (let i = 1; i < 6; i++) { tg.beginPath(); tg.moveTo(i * 21, 8); tg.lineTo(i * 21, 64); tg.stroke(); }
-          for (let i = 0; i < 11; i++) { const a = t * 0.7 + i * 1.7; tg.fillStyle = i < 5 ? '#e8e8f0' : i < 10 ? '#d94f4f' : '#7a4a22'; tg.fillRect(64 + Math.sin(a) * (30 + i * 2) + Math.sin(t * 0.3) * 18, 36 + Math.cos(a * 1.3) * 18, i === 10 ? 3 : 4, i === 10 ? 2 : 6); }
-          tg.fillStyle = 'rgba(0,0,0,.6)'; tg.fillRect(4, 4, 46, 10); tg.fillStyle = '#fff'; tg.font = 'bold 8px sans-serif'; tg.fillText('HOME 14 . 10 AWAY', 6, 12);
-          tvTex.needsUpdate = true; L.intensity = 2.2 + Math.sin(t * 13) * 0.4;
-        });
-        at = [x, y - 0.5];
-      }
+      const made = drawUpgrade(id, map, cfg, room.lvOf, chromeMat), { g, b, m, at } = made;
+      if (made.anim) u.anim = made.anim;
       u.solid = [];
       if (b.p.length) { const mm = b.mesh(flat); mm.castShadow = true; g.add(mm); u.solid.push(mm); }
       if (m.p.length) { const mm = m.mesh(shiny); mm.castShadow = true; g.add(mm); u.solid.push(mm); }
       u.piv.position.set(W(at[0]), 0, Zof(at[1])); g.position.set(-W(at[0]), 0, -Zof(at[1])); u.piv.add(g); u.at = at;
     }
   }
-  function u_anim(u, f) { u.anim = f; }
   /* ONCE IT HAS RISEN, an upgrade's boxes join one mesh with everyone else's: two draw calls for all of them (the painted
      and the metal), and not two each. While one rises it is drawn by itself, because it is being stretched. Each batch is
      drawn in the room's own coordinates, so nothing has to be moved. */
@@ -713,17 +728,13 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const key = JSON.stringify(Object.values(st).map(b => [b.key, b.where, b.at, b.used])) + map.counter.y0;
     if (key === stockKey) return; stockKey = key;
     const cn = map.counter, list = [], groups = {}, spares = [];
-    /* where each line's open bottles stand: [x, base height, spacing]; the wine fridge has two shelves */
-    const WELL = { shot: [cn.x0 + 0.2, 0.98, 0.15], rail: [cn.x0 + 0.22, 0.95, 0.15], shaker: [0.45, 0.95, 0.15], rocks: [0.38, 1.6, 0.16], wine: [0.5, 0.06, 0.17] };
     for (const b of Object.values(st)) (groups[b.where || ''] = groups[b.where || ''] || []).push(b);
     for (const w in groups) {
-      const g = groups[w], at = WELL[w];
+      const g = groups[w], at = wellOfLine(w, cn);
       g.forEach((b, i) => {
-        const per = poursOf(b.style), wine = b.style === 'wine' || b.style === 'sparkling';
+        const wine = b.style === 'wine' || b.style === 'sparkling';
         if (at) {
-          const n = w === 'wine' ? Math.ceil(g.length / 2) : g.length, k = w === 'wine' ? Math.floor(i / 2) : i;
-          const y = b.at + (k - (n - 1) / 2) * at[2], h = w === 'wine' && i % 2 ? 0.52 : at[1];
-          list.push({ ...b, level: 1 - (b.used % per) / per, x: W(at[0]), y: h, z: Zof(y), yaw: 0 });
+          list.push(openBottle(b, w, at, g.length, i));
         }
         for (let s = 0; s < (wine ? 2 : 1) + (at ? 0 : 1); s++) spares.push({ ...b, level: 1, anchor: at ? b.at : 8 });
       });
