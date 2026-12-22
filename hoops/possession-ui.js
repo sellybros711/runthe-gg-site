@@ -176,6 +176,8 @@ function sprite(k, pose, R, may){
 function warmKit(k, poses, R){ poses.forEach(function(p){ sprite(k, p, R, { n: 0 }); }); }
 var ME_POSES = ['block1', 'dribble0', 'dribble1', 'dribble2', 'dribble3', 'walk0', 'walk1', 'walk2', 'walk3', 'stand', 'shot0', 'shot1', 'shot2', 'shot3', 'shot4', 'cheer0', 'cheer1', 'sad0', 'dunk2', 'dunk3', 'dunk4'];
 var MATE_POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'ball', 'shot1', 'shot2', 'shot3', 'shot4', 'cheer0'];
+/* their five with the ball, when you are the one defending */
+var OPP_POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'dribble0', 'dribble1', 'dribble2', 'dribble3', 'ball', 'shot0', 'shot1', 'shot2', 'shot3', 'shot4', 'cheer0', 'sad0'];
 var DEF_POSES = ['block0', 'walk0', 'walk1', 'walk2', 'walk3', 'stand', 'block1', 'block2', 'sad2', 'sad0', 'cheer0'];
 
 /* THE FIT. Device pixels throughout: a cell is R whole device pixels, the
@@ -273,11 +275,14 @@ var CALLS = {
   mate: ['FOUND HIM. BUCKET!', 'WHAT A PASS!', 'THE OPEN MAN. YES!'],
   miss: ['NO GOOD', 'OFF THE IRON', 'RIMS OUT'], mateMiss: ['GOOD LOOK. NO GOOD.', 'OFF THE RIM'],
   picked: ['PICKED OFF'], stripped: ['STRIPPED'], charge: ['CHARGE'], hook: ['HOOK SHOT. GOOD!', 'SKY HOOK!'], layup: ['LAYS IT IN!', 'OFF THE GLASS!', 'AND THE FINISH!'], floater: ['THE FLOATER. GOOD!', 'TEARDROP!'], out: ['OUT OF BOUNDS'], clock: ['OUT OF TIME'],
+  /* on defense: the stop, the block, the pick, and the nights it goes the other way */
+  dstop: ['LOCKED UP!', 'NO GOOD!', 'GREAT D!'], dscore: ['HE BURIES IT', 'HE GOT HIS SPOT'], dblock: ['PINNED!', 'GET THAT OUT!'], dlay: ['AND THE LAYUP'], dpick: ['PICKED OFF!', 'JUMPED IT!'],
+  dbite: ['BACKDOOR'], dfoul: ['FOUL'], dlet: ['TWO FOR THEM'], ddouble: ['THE DOUBLE WORKS!'], dkick: ['THE OPEN MAN HITS'],
 };
 var MOVE_WORD = { cross: 'Crossover', spin: 'Spin move', hesi: 'Hesitation', stepback: 'Step back', drop: 'Drop step', fake: 'Pump fake' };
 /* how open the shot was, said with the release */
 function lookWord(op){ return op > 0.6 ? 'Wide open' : op > 0 ? 'Open' : op > -0.6 ? 'Contested' : 'Smothered'; }
-var CTX_WORD = { buzzer: 'TIED', clutch: 'TIED', post: 'DOWN 1', poster: 'RUNOUT' };
+var CTX_WORD = { buzzer: 'TIED', clutch: 'TIED', post: 'DOWN 1', poster: 'RUNOUT', stop: 'UP 1', steal: 'DEFENSE', block: 'CHASE' };
 var KEYS = { w: [0, 1], arrowup: [0, 1], s: [0, -1], arrowdown: [0, -1], a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0] };
 
 /* o: { spec, card, me {look,c1,c2,num,age,cwear,dress}, c1, c2 (your kit), oc,
@@ -292,7 +297,11 @@ function play(host, o){
      fake), in its order, on Q, R and Shift */
   var st = P.start(spec);
   var MV = (P.movesOf ? P.movesOf(st) : [{ id: 'cross', label: 'Cross' }, { id: 'burst', label: 'Sprint' }]).slice(0, 3);
-  var MVKEY = ['Q', 'R', 'Shift'];
+  /* ON DEFENSE (possession.js, st.side) you are st.def[0]: the big button is
+     Contest (Block on a chase), the other one Steal, and nothing is held */
+  var DEFM = st.side === 'def', ME = DEFM ? 'def0' : 'off0';
+  var SHOOT_WORD = DEFM ? (kind === 'block' ? 'Block' : 'Contest') : 'Shoot', PASS_WORD = DEFM ? 'Steal' : 'Pass';
+  var MVKEY = DEFM ? (MV.length > 1 ? ['Q', 'Shift'] : ['Shift']) : ['Q', 'R', 'Shift'];
   var root = document.createElement('div');
   root.className = 'ps sc-court';
   root.setAttribute('data-kind', kind);
@@ -304,9 +313,9 @@ function play(host, o){
     + '<div class="ps-tag">' + esc(o.tag || '') + '</div><div class="ps-clk"><b>0.0</b><small>Clock</small></div></div>'
     + '<div class="ps-call" aria-live="polite"></div><div class="ps-fbk" hidden></div>'
     + '<div class="ps-pad"><div class="ps-zone" aria-label="Move"><div class="ps-base"><i class="ps-knob"></i></div></div>'
-    + '<div class="ps-btns">' + MV.map(function(m, i){ return '<button type="button" class="ps-b ps-mv ps-mv' + i + '" data-mv="' + m.id + '" aria-label="' + esc(m.label) + '"><span>' + esc(m.label) + '</span><small class="ps-k">' + MVKEY[i] + '</small></button>'; }).join('')
-    + '<button type="button" class="ps-b ps-pass" aria-label="Pass">Pass<small class="ps-k">J</small></button>'
-    + '<button type="button" class="ps-b ps-shoot ct-go" aria-label="Shoot: hold, let go in the green">Shoot<small class="ps-k">Space</small></button></div>'
+    + '<div class="ps-btns">' + MV.map(function(m, i){ return '<button type="button" class="ps-b ps-mv ps-mv' + (DEFM && m.id === 'burst' ? 2 : i) + '" data-mv="' + m.id + '" aria-label="' + esc(m.label) + '"><span>' + esc(m.label) + '</span><small class="ps-k">' + MVKEY[i] + '</small></button>'; }).join('')
+    + '<button type="button" class="ps-b ps-pass" aria-label="' + PASS_WORD + '"' + (DEFM && kind === 'block' ? ' hidden style="display:none"' : '') + '>' + PASS_WORD + '<small class="ps-k">J</small></button>'
+    + '<button type="button" class="ps-b ps-shoot ct-go" aria-label="' + (DEFM ? SHOOT_WORD + ': press as he goes up' : 'Shoot: hold, let go in the green') + '">' + SHOOT_WORD + '<small class="ps-k">Space</small></button></div>'
     + '<div class="ps-keys"></div></div>'
     + '<div class="ps-end" hidden><div class="eye"></div><p></p><div class="row"><button type="button" class="ps-cont">Continue</button><button type="button" class="sec ps-again" hidden>Again</button></div></div>';
   host.appendChild(root);
@@ -323,27 +332,27 @@ function play(host, o){
   var pick = function(list, k){ return list[(seedH + (k || 0)) % list.length]; };
 
   /* the kits */
-  var meKit = kit('me', B.normal(o.me.look), { c1: o.me.c1 || o.c1, c2: o.me.c2 || o.c2, num: o.me.num, age: o.me.age, dress: o.me.dress, cwear: o.me.cwear, yaw: OFF_YAW });
+  var meKit = kit('me', B.normal(o.me.look), { c1: o.me.c1 || o.c1, c2: o.me.c2 || o.c2, num: o.me.num, age: o.me.age, dress: o.me.dress, cwear: o.me.cwear, yaw: DEFM ? DEF_YAW : OFF_YAW });
   /* a big backing his man down has his back to the rim: seen from the front */
   var meBack = kit('meback', B.normal(o.me.look), { c1: o.me.c1 || o.c1, c2: o.me.c2 || o.c2, num: o.me.num, age: o.me.age, dress: o.me.dress, cwear: o.me.cwear, yaw: DEF_YAW });
-  var realMates = kit('mates', B.normal(B.lookFor('rtf:mates')), { c1: o.c1, c2: o.c2, num: 0, faceless: true, yaw: OFF_YAW });
+  var realMates = kit(DEFM ? 'matesd' : 'mates', B.normal(B.lookFor('rtf:mates')), { c1: o.c1, c2: o.c2, num: 0, faceless: true, yaw: DEFM ? DEF_YAW : OFF_YAW });
   /* two kits that read alike on the floor: the road team wears white, as
      it does in the league */
   var near = function(a, b){ var x = rgb(a), y = rgb(b); return hyp(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 120; };
   if (near(o.oc || '#3a4566', o.c1 || '#c8102e')) { o = Object.assign({}, o, { oc2: o.oc || '#3a4566', oc: '#f2f2f0' }); }
-  var defKit = kit('def', B.normal(B.lookFor('rtf:def')), { c1: o.oc || '#3a4566', c2: o.oc2 || '#c9ccd6', num: 0, faceless: true, yaw: DEF_YAW });
+  var defKit = kit(DEFM ? 'defo' : 'def', B.normal(B.lookFor('rtf:def')), { c1: o.oc || '#3a4566', c2: o.oc2 || '#c9ccd6', num: 0, faceless: true, yaw: DEFM ? OFF_YAW : DEF_YAW });
   var mateKits = [null];
   for (var mi = 0; mi < 4; mi++) {
     var md = (o.mates || [])[mi] || {}, sm = spec.mates[mi] || {};
     if (md.faceless || sm.real || !md.look) mateKits.push(realMates);
-    else mateKits.push(kit('mate' + mi, B.normal(md.look), { c1: o.c1, c2: o.c2, num: md.num || 0, yaw: OFF_YAW }));
+    else mateKits.push(kit((DEFM ? 'mated' : 'mate') + mi, B.normal(md.look), { c1: o.c1, c2: o.c2, num: md.num || 0, yaw: DEFM ? DEF_YAW : OFF_YAW }));
   }
   /* each man's walk cycle, and which way he faces */
   var anim = { off: [], def: [] };
   for (var a0 = 0; a0 < 5; a0++) { anim.off.push({ ph: 0, flip: a0 % 2 === 1 }); anim.def.push({ ph: 0, flip: a0 % 2 === 0 }); }
 
   /* ── input ── */
-  var IN = { stick: [0, 0], ptr: null, keys: {}, pass: 0, move: null, shoot: null, holding: false, holdT: 0, zone: 0.08, pos: 0, dribble: 0, sprint: false, sprintMin: 0 };
+  var IN = { stick: [0, 0], ptr: null, keys: {}, pass: 0, move: null, shoot: null, holding: false, holdT: 0, zone: 0.08, pos: 0, dribble: 0, sprint: false, sprintMin: 0, contest: false, steal: false };
   var keyStick = function(){ var x = 0, y = 0; for (var k in IN.keys) if (IN.keys[k] && KEYS[k]) { x += KEYS[k][0]; y += KEYS[k][1]; } var m = hyp(x, y); return m ? [x / m, y / m] : null; };
   var stickNow = function(){ return keyStick() || IN.stick; };
   /* where the stick sits when no thumb is on it */
@@ -383,12 +392,14 @@ function play(host, o){
   /* SHOOT: held and let go. The fill climbs while you hold and the touch is
      where it stopped, court.js's hold meter to the number. */
   var lastDown = 0;
-  function haveBall(){ return st.ball.at === 0 && !st.ball.fly && !st.end; }
+  function haveBall(){ return !DEFM && st.ball.at === 0 && !st.ball.fly && !st.end; }
   function shotRating(){
     var rt = spec.you.rt || {}, z = P.zoneOf(st.off[0]);
     return z === 'rim' ? ((rt.fin || 60) + (rt.ath || 60)) / 2 : z === 'mid' ? ((rt.sho || 60) + (rt.iq || 60)) / 2 : (rt.sho || 60);
   }
   function holdStart(){
+    /* on defense the button is a press: you leave your feet now */
+    if (DEFM) { if (phase === 'play') { IN.contest = true; SND().cue('squeak'); } return false; }
     if (phase !== 'play' || IN.holding || !haveBall()) return false;
     IN.holding = true; IN.holdT = 0; IN.pos = 0; IN.zone = zoneFor(shotRating());
     bShoot.classList.add('dn');
@@ -424,7 +435,7 @@ function play(host, o){
     for (var k = 1; k < 5; k++) { var v = (P.openOf(st, st.off[k]) + 1) / 2 * (P.laneSafe ? P.laneSafe(st, k) : 1); if (v > bv) { bv = v; best = k; } }
     return best;
   }
-  function doPass(){ if (phase !== 'play' || IN.holding || !haveBall()) return; IN.pass = target(); }
+  function doPass(){ if (DEFM) { if (phase === 'play' && kind !== 'block') IN.steal = true; return; } if (phase !== 'play' || IN.holding || !haveBall()) return; IN.pass = target(); }
   bPass.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); bPass.classList.add('dn'); bPass._t = performance.now(); doPass(); });
   bPass.addEventListener('pointerup', function(){ bPass.classList.remove('dn'); });
   bPass.addEventListener('pointercancel', function(){ bPass.classList.remove('dn'); });
@@ -434,7 +445,7 @@ function play(host, o){
      fills back up as it comes back (st.cool). */
   var cdMax = {};
   /* SPRINT is held: down is on, up is off, and a tap is a few quick steps */
-  function doMove(id){ if (phase !== 'play' || IN.holding || !id) return; if (id === 'burst') { IN.sprintMin = Math.max(IN.sprintMin, 40); return; } IN.move = id; }
+  function doMove(id){ if (phase !== 'play' || IN.holding || !id) return; if (DEFM && id !== 'burst') { IN.move = id; return; } if (id === 'burst') { IN.sprintMin = Math.max(IN.sprintMin, 40); return; } IN.move = id; }
   function sprintOn(){ if (phase !== 'play') return; IN.sprint = true; IN.sprintMin = Math.max(IN.sprintMin, 12); }
   function sprintOff(){ IN.sprint = false; }
   bMv.forEach(function(bt){
@@ -454,7 +465,7 @@ function play(host, o){
     if (KEYS[k]) { IN.keys[k] = true; e.preventDefault(); e.stopPropagation(); return; }
     if (k === ' ' || k === 'spacebar') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) holdStart(); return; }
     if (k === 'j' || k === 'e') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) doPass(); return; }
-    var mk = k === 'q' ? 0 : k === 'r' ? 1 : k === 'shift' ? 2 : -1;
+    var mk = DEFM ? (k === 'shift' ? MV.length - 1 : k === 'q' && MV.length > 1 ? 0 : -1) : k === 'q' ? 0 : k === 'r' ? 1 : k === 'shift' ? 2 : -1;
     if (mk >= 0) { e.preventDefault(); e.stopPropagation(); if (!e.repeat && MV[mk]) { if (MV[mk].id === 'burst') sprintOn(); else doMove(MV[mk].id); } return; }
     if (k === 'escape' || k === 'enter') { e.preventDefault(); e.stopPropagation(); }
   }
@@ -481,15 +492,15 @@ function play(host, o){
     var L2 = layout(w, h, dpr);
     root.classList.toggle('desk', L2.desk);
     root.style.setProperty('--padh', L2.pad + 'px');
-    keysEl.textContent = L2.desk ? 'WASD: move · Space: shoot · J: pass · ' + MV.map(function(m, i){ return MVKEY[i] + ': ' + m.label.toLowerCase(); }).join(' · ') : '';
+    keysEl.textContent = L2.desk ? 'WASD: move · Space: ' + SHOOT_WORD.toLowerCase() + (DEFM && kind === 'block' ? '' : ' · J: ' + PASS_WORD.toLowerCase()) + ' · ' + MV.map(function(m, i){ return MVKEY[i] + ': ' + m.label.toLowerCase(); }).join(' · ') : '';
     root.querySelectorAll('.ps-k').forEach(function(x){ x.hidden = !L2.desk; });
     if (Ly && L2.dw === Ly.dw && L2.dh === Ly.dh) return;
     Ly = L2; R = Ly.R; F = Ly.F;
     cv.width = Ly.dw; cv.height = Ly.dh; cv.style.width = (Ly.dw / dpr) + 'px'; cv.style.height = (Ly.dh / dpr) + 'px';
     floor = floorCanvas(Ly, o.room1 || o.c1 || '#c8102e', o.c2 || '#ffffff');
     restStick();
-    [[meKit, ME_POSES], [defKit, DEF_POSES]].forEach(function(p){ warmKit(p[0], p[1], R); });
-    mateKits.forEach(function(k){ if (k) warmKit(k, MATE_POSES, R); });
+    [[meKit, DEFM ? DEF_POSES : ME_POSES], [defKit, DEFM ? OPP_POSES : DEF_POSES]].forEach(function(p){ warmKit(p[0], p[1], R); });
+    mateKits.forEach(function(k){ if (k) warmKit(k, DEFM ? DEF_POSES : MATE_POSES, R); });
     if (st.role === 'big') warmKit(meBack, ['dribble0', 'dribble1', 'dribble2', 'dribble3'], R);
   }
   var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
@@ -509,12 +520,22 @@ function play(host, o){
     if (IN.shoot) { inp.shoot = IN.shoot; IN.shoot = null; }
     if (IN.holding) inp.hold = true;
     if (IN.sprint || IN.sprintMin > 0) inp.sprint = true;
+    if (IN.contest) { inp.contest = true; IN.contest = false; }
+    if (IN.steal) { inp.steal = true; IN.steal = false; }
     if (IN.sprintMin > 0) IN.sprintMin--;
     var n0 = st.events.length;
     P.step(st, inp);
     for (var i = n0; i < st.events.length; i++) {
       var ev = st.events[i];
-      if (ev.kind === 'cross' || ev.kind === 'stepback' || ev.kind === 'drop' || ev.kind === 'fake') { feedback(ev.bit ? 'Bit!' : MOVE_WORD[ev.as || ev.kind], ev.bit ? 'g' : 'b'); SND().cue('squeak'); }
+      if (DEFM) {
+        if (ev.kind === 'fake') feedback(ev.bit ? 'You bit!' : 'Pump fake', ev.bit ? 'b' : 'g');
+        else if (ev.kind === 'pfake') feedback('Pass fake', 'b');
+        else if (ev.kind === 'poke') { feedback('Poked it loose', 'g'); SND().cue('squeak'); }
+        else if (ev.kind === 'double') feedback('Double coming', 'g');
+        else if (ev.kind === 'cross' || ev.kind === 'stepback') SND().cue('squeak');
+        else if (ev.kind === 'pass') SND().cue('swish');
+      }
+      else if (ev.kind === 'cross' || ev.kind === 'stepback' || ev.kind === 'drop' || ev.kind === 'fake') { feedback(ev.bit ? 'Bit!' : MOVE_WORD[ev.as || ev.kind], ev.bit ? 'g' : 'b'); SND().cue('squeak'); }
       else if (ev.kind === 'screen') feedback('Screen set', 'g');
       else if (ev.kind === 'switch') feedback('Switch', 'b');
       else if (ev.kind === 'roll') feedback('He rolls', 'g');
@@ -562,6 +583,7 @@ function play(host, o){
     ans = P.answerOf(card, st);
     try { res = o.resolve ? o.resolve(ans) : null; } catch (e) { res = null; }
     var e = st.end, made = !!(res && (res.made === true || res.made > 0));
+    if (DEFM) return endedDef(e, made);
     out = { e: e, made: made, shooter: e.kind === 'shot' ? e.who : -1, at: e.at || null };
     if (e.kind === 'shot') {
       var from = st.off[e.who], dist = hyp(from.x - P.RIM.x, from.y - P.RIM.y);
@@ -580,6 +602,23 @@ function play(host, o){
       if (how === 'picked' || how === 'stripped') out.thief = e.by != null ? e.by : 0;
     }
     if (e.kind === 'shot' && e.who === 0 && st.ball.at === 0) st.ball = { at: 0, fly: null };
+  }
+  /* ON DEFENSE the engine's `made` is yours: the stop, the pick, the block.
+     So their shot goes in when it is false, and the court shows that. */
+  function endedDef(e, good){
+    out = { e: e, made: good, goes: false, shooter: -1, at: e.at || null, land: 0.05 };
+    if (e.kind === 'dshot') {
+      var from = st.off[e.who], dist = hyp(from.x - P.RIM.x, from.y - P.RIM.y), let0 = kind === 'block' && !e.jumped;
+      out.e = { kind: 'shot', who: e.who, zone: e.zone, d: e };
+      out.shooter = e.who; out.goes = !good; out.layup = e.zone === 'rim';
+      out.blocked = good && kind === 'block' && e.jumped;
+      out.fly = clamp(0.5 + dist * 0.02, 0.5, 1.15) * (out.layup ? 0.8 : 1); out.rise = 0.7;
+      out.land = out.fly + (REDUCED ? 0.3 : 0.15);
+      out.call = let0 ? pick(CALLS.dlet) : good ? pick(out.blocked ? CALLS.dblock : e.doubled ? CALLS.ddouble : CALLS.dstop) : pick(e.doubled ? CALLS.dkick : out.layup ? CALLS.dlay : CALLS.dscore);
+    } else if (e.kind === 'jump') {
+      if (good) { out.thief = 0; out.call = pick(CALLS.dpick); }
+      else { out.call = pick(CALLS.dbite); st.ball = { at: 1, fly: null }; }
+    } else out.call = pick(CALLS.dfoul);
   }
   function showEnd(){
     if (phase !== 'result') return;
@@ -600,6 +639,13 @@ function play(host, o){
      the play is said, and the game's result is the engine's. */
   function endText(){
     var e = out.e, lost = e.kind === 'turnover' || e.kind === 'clock';
+    if (DEFM) {
+      var dl = e.kind === 'foul' ? (e.how === 'and1' ? 'You got him on the arm. And one.' : e.how === 'bit' ? 'You left your feet on the fake and fouled him.' : 'You reached. Foul.')
+        : e.kind === 'jump' && e.early ? (e.how === 'fake' ? 'You jumped the fake. Backdoor layup.' : e.how === 'cheat' ? 'You sat in the lane. He went backdoor.' : 'You went before he threw it. Backdoor layup.') : '';
+      if (!dl) return res && res.text ? res.text : '';
+      var w2 = res ? res.won : undefined;
+      return dl + (w2 === true ? ' You win it anyway.' : w2 === false ? ' A loss.' : '');
+    }
     if (!lost) return res && res.text ? res.text : '';
     var what = e.kind === 'clock' ? 'The clock ran out before a shot went up.' : e.how === 'picked' ? 'The pass was picked off.' : e.how === 'out' ? 'You stepped out of bounds.' : e.how === 'charge' ? 'Offensive foul. He held his ground.' : 'He took it off your dribble.';
     var won = res ? res.won : undefined;
@@ -639,6 +685,11 @@ function play(host, o){
     var a = anim[side][i], m = side === 'off' ? st.off[i] : st.def[i];
     var walk = 'walk' + (Math.floor(a.ph * 2) % 4);
     var reacting = (phase === 'result' || phase === 'end') && resT > (out ? out.land + 0.25 : 9);
+    if (reacting && DEFM) {
+      /* your five are the ones in the stance */
+      if (side === 'def') return out.thief === i ? walk : out.made ? (i === 0 ? 'cheer' + (Math.floor(resT * 3) % 2) : 'cheer0') : (i === 0 ? 'sad0' : 'stand');
+      return out.made ? 'sad0' : 'cheer0';
+    }
     if (reacting) {
       var good = out.made;
       if (side === 'off') return good ? (i === 0 || i === out.shooter ? 'cheer' + (Math.floor(resT * 3) % 2) : 'cheer0') : (i === 0 ? 'sad0' : 'stand');
@@ -652,6 +703,9 @@ function play(host, o){
         return resT < 0.12 ? 'shot2' : resT < 0.45 ? 'shot3' : 'shot4';
       }
       /* a gather is two more steps and then the ball goes up */
+      /* their man going up: the ball comes up, and a fake looks the same until it is not */
+      if (DEFM && phase === 'play' && st.shot && st.shot.who === i) return st.shot.t < 0.14 ? 'shot0' : st.shot.t < st.shot.dur * 0.8 ? 'shot1' : 'shot2';
+      if (DEFM && phase === 'play' && i === 0 && st.swing && st.swing.faked && !st.swing.thrown && st.t - st.swing.fakeAt < 0.3) return 'shot0';
       if (i === 0 && IN.holding && st.gather) return IN.pos < 0.45 ? 'walk' + (Math.floor(IN.holdT / 0.08) % 4) : 'shot1';
       if (i === 0 && IN.holding) return IN.pos < 0.25 ? 'shot0' : 'shot1';
       /* the moves, as they run: a pump fake is the ball up and down, a step
@@ -663,7 +717,7 @@ function play(host, o){
         return 'dribble1';
       }
       if (st.ball.at === i && !st.ball.fly) {
-        if (i === 0) return 'dribble' + (Math.floor(IN.dribble * 4) % 4);
+        if (i === 0 || DEFM) return 'dribble' + (Math.floor(IN.dribble * 4) % 4);
         return 'ball';
       }
       if (crashing() && i !== out.shooter) return walk;
@@ -674,12 +728,14 @@ function play(host, o){
     if (out && out.e.how === 'charge' && out.e.by === i) return 'sad2';
     /* a man who bit: off his feet on a fake, off balance on a cross */
     if (m.air > 0) return 'block2';
+    /* you, on defense: in the air, or reaching */
+    if (DEFM && i === 0 && phase === 'play') { if (st.jump > 0) return 'block2'; if (st.froze > 0) return 'block1'; }
     if (m.bite > 0) return 'sad2';
     if (crashing()) return walk;
     return a.sp > 1.5 ? walk : 'block0';
   }
   function closest(m){ var b = 0, bd = 1e9; for (var i = 0; i < 5; i++) { var d = hyp(st.def[i].x - m.x, st.def[i].y - m.y); if (d < bd) { bd = d; b = i; } } return b; }
-  function kitOf(side, i){ return side === 'def' ? defKit : i === 0 ? (st.backing && phase === 'play' ? meBack : meKit) : mateKits[i] || realMates; }
+  function kitOf(side, i){ if (DEFM) return side === 'off' ? defKit : i === 0 ? meKit : mateKits[i] || realMates; return side === 'def' ? defKit : i === 0 ? (st.backing && phase === 'play' ? meBack : meKit) : mateKits[i] || realMates; }
 
   /* where a man is drawn, with the result's own moves added */
   function placeOf(side, i){
@@ -700,6 +756,8 @@ function play(host, o){
     } else if (side === 'off' && i === 0 && IN.holding && st.gather) jump = IN.pos < 0.45 ? 0 : Math.sin(Math.min(1, (IN.pos - 0.45) / 0.55) * Math.PI / 2) * 2.4;
     else if (side === 'off' && i === 0 && IN.holding) jump = Math.sin(Math.min(1, IN.pos) * Math.PI / 2) * 2.2;
     else if (side === 'off' && i === 0 && st.move && st.move.id === 'stepback') jump = Math.sin(clamp(st.move.t / st.move.dur, 0, 1) * Math.PI) * 0.8;
+    else if (DEFM && side === 'def' && i === 0 && st.jump > 0) jump = Math.sin(clamp((0.55 - st.jump) / 0.55, 0, 1) * Math.PI) * 2.6;
+    else if (DEFM && side === 'off' && st.shot && st.shot.who === i) jump = Math.sin(clamp(st.shot.t / st.shot.dur, 0, 1) * Math.PI / 2) * (st.shot.zone === 'rim' ? 2.4 : 1.8);
     else if (side === 'def' && m.air > 0) jump = Math.sin(clamp((0.75 - m.air) / 0.75, 0, 1) * Math.PI) * 2.4;
     /* a defender in his stance is on the balls of his feet */
     else if (side === 'def' && phase === 'play' && !REDUCED && !(m.bite > 0)) jump = Math.abs(Math.sin(anim.def[i].ph * 2.4 + i * 1.3)) * 0.16;
@@ -740,7 +798,7 @@ function play(host, o){
     g.strokeRect(X(-1), by - 11.5 * V, X(1) - X(-1), 1.5 * V);
     var rr = 0.78 * Ly.S, shake = out && phase !== 'play' && out.made && out.dunk && resT > out.fly && resT < out.fly + 0.3 && !REDUCED ? (Math.floor(resT * 30) % 2 ? R : -R) : 0;
     /* the net hangs from the rim and snaps when the ball goes through */
-    var snap = out && out.made && resT > out.fly && resT < out.fly + 0.35 ? 1.25 : 1;
+    var snap = out && (out.goes != null ? out.goes : out.made) && resT > out.fly && resT < out.fly + 0.35 ? 1.25 : 1;
     g.strokeStyle = 'rgba(238,241,246,.85)'; g.lineWidth = Math.max(1, R * 0.75);
     for (var n = -3; n <= 3; n++) { g.beginPath(); g.moveTo(rx + n * rr / 3, ry + shake); g.lineTo(rx + n * rr / 5.5, ry + 1.6 * V * snap + shake); g.stroke(); }
     g.beginPath(); g.moveTo(rx - rr * 0.62, ry + 0.8 * V * snap + shake); g.lineTo(rx + rr * 0.62, ry + 0.8 * V * snap + shake); g.stroke();
@@ -766,7 +824,7 @@ function play(host, o){
     g.clearRect(0, 0, Ly.dw, Ly.dh);
     if (floor) g.drawImage(floor, 0, 0);
     may.n = 3;
-    var me = st.off[0], playing = phase === 'play' || phase === 'ready';
+    var me = DEFM ? st.def[0] : st.off[0], playing = phase === 'play' || phase === 'ready';
     /* a pool of light on the ball */
     var bm = st.off[st.ball.at == null ? 0 : st.ball.at] || me;
     var lg = g.createRadialGradient(X(bm.x), Y(bm.y), 2, X(bm.x), Y(bm.y), 9 * Ly.S);
@@ -783,6 +841,8 @@ function play(host, o){
       ring(X(tm.x), Y(tm.y), 1.5 * Ly.S, col, 2 * R);
       root.setAttribute('data-target', String(tg)); root.setAttribute('data-safe', safe.toFixed(2));
     } else root.removeAttribute('data-target');
+    /* on defense: the man who is yours, in their colour, so you know who to stay with */
+    if (DEFM && playing) { var mm = st.off[st.ai ? st.ai.who : st.gd[0]]; ring(X(mm.x), Y(mm.y), 1.3 * Ly.S, '#ff9f6b', 2 * R, [4 * R, 3 * R]); }
     /* you: a gold ring on the floor */
     if (!(out && out.thief != null)) ring(X(me.x), Y(me.y), 1.45 * Ly.S, '#ffd166', 2 * R);
 
@@ -799,14 +859,14 @@ function play(host, o){
     root.setAttribute('data-drawn', String(Object.keys(drawn).filter(function(k){ return drawn[k]; }).length));
 
     /* over their heads: you, and who is open */
-    var md = drawn.off0;
+    var md = drawn[ME];
     if (md && !(out && out.thief != null)) {
       var bob = REDUCED || !playing ? 0 : Math.round(Math.sin(performance.now() / 180) * R);
       var tx = md.fx, ty = md.top + 2 * R + bob;
       g.fillStyle = '#ffd166';
       g.beginPath(); g.moveTo(tx - 4 * R, ty - 6 * R); g.lineTo(tx + 4 * R, ty - 6 * R); g.lineTo(tx, ty - R); g.closePath(); g.fill();
     }
-    if (playing) for (var j = 1; j < 5; j++) {
+    if (playing && !DEFM) for (var j = 1; j < 5; j++) {
       var d = drawn['off' + j]; if (!d) continue;
       if (P.openOf(st, st.off[j]) > 0.3) { g.fillStyle = '#3ecf8e'; g.fillRect(d.fx - 2 * R, d.top + 2 * R, 4 * R, 4 * R); g.fillStyle = '#05070d'; g.fillRect(d.fx - R, d.top + 3 * R, 2 * R, 2 * R); }
     }
@@ -825,7 +885,8 @@ function play(host, o){
       var h0 = drawn['off' + st.ball.at];
       if (h0) {
         if (st.ball.at === 0 && st.move && st.move.id === 'fake') { var hf = handPt(h0); ballAt(hf.x, hf.y, 0); }
-        else if (st.ball.at === 0 && !IN.holding) {
+        else if (DEFM && st.shot && st.shot.who === st.ball.at) { var hs = handPt(h0); ballAt(hs.x, hs.y, 0); }
+        else if ((st.ball.at === 0 || DEFM) && !IN.holding) {
           var hp = handPt(h0), uu = IN.dribble % 1, fl = h0.fy - 3 * R, bh = 1 - Math.abs(1 - 2 * uu);
           ballAt(hp.x, hp.y + (fl - hp.y) * bh, spin);
         } else if (st.ball.at === 0) { ballAt(h0.fx, h0.top + 4 * R, 0); }
@@ -834,7 +895,7 @@ function play(host, o){
     }
 
     /* the shot meter, beside you while you hold */
-    if (md && (IN.holding || (phase === 'result' && resT < 0.6 && out && out.shooter === 0))) {
+    if (!DEFM && md && (IN.holding || (phase === 'result' && resT < 0.6 && out && out.shooter === 0))) {
       var mx = md.fx + 15 * R, my = md.top + 8 * R, mh = 40 * R, mw = 5 * R, pos = IN.holding ? IN.pos : (IN.relPos || 0);
       g.fillStyle = '#05070d'; g.fillRect(mx - R, my - R, mw + 2 * R, mh + 2 * R);
       g.fillStyle = '#0b0e1a'; g.fillRect(mx, my, mw, mh);
@@ -854,6 +915,13 @@ function play(host, o){
       var start = out.dunk ? { x: sd.fx, y: sd.top + 4 * R } : handPt(sd);
       if (!out.from) out.from = start;
       var t = resT, fly = out.fly;
+      /* pinned: it never gets there. It comes off your hand and away. */
+      if (out.blocked && t >= fly * 0.3) {
+        var s1 = out.from, kb = Math.min(1, (t - fly * 0.3) / 0.6), bx0 = s1.x + (hp.x - s1.x) * 0.3, by0 = s1.y + (hp.y - s1.y) * 0.3 - 10 * R;
+        if (!out.called) { out.called = 1; callEl.className = 'ps-call g'; callEl.textContent = out.call; SND().cue('clank'); }
+        ballAt(bx0 + kb * 9 * Ly.S * (s1.x < hp.x ? -1 : 1), by0 - Math.sin(kb * Math.PI) * 14 * R + kb * (Y(P.RIM.y + 9) - by0), spin);
+        return;
+      }
       if (t < fly) {
         var u = t / fly, s0 = out.from, ex = hp.x, ey = hp.y - 2 * R;
         var apex = out.dunk ? 6 * R : out.layup ? 12 * R : out.hook ? 44 * R : clamp(Math.abs(s0.y - ey) * 0.4 + 26 * R, 20 * R, 70 * R);
@@ -861,8 +929,9 @@ function play(host, o){
         if (!out.shotCue) { out.shotCue = 1; }
       } else {
         var k2 = t - fly, rr = 0.78 * Ly.S;
-        if (!out.called) { out.called = 1; callEl.className = 'ps-call ' + (out.made ? 'g' : 'b'); callEl.textContent = out.call; SND().cue(out.made ? 'swish' : 'clank'); }
-        if (out.made) {
+        var goes = out.goes != null ? out.goes : out.made;
+        if (!out.called) { out.called = 1; callEl.className = 'ps-call ' + (out.made ? 'g' : 'b'); callEl.textContent = out.call; SND().cue(goes ? 'swish' : 'clank'); }
+        if (goes) {
           var drop = Math.min(1, k2 / 0.3), fy = hp.y + drop * 1.9 * Ly.V;
           if (k2 < 0.3) ballAt(hp.x, fy, spin);
           else { var b2 = Math.min(1, (k2 - 0.3) / 0.5), floorY = Y(P.RIM.y + 1.5); ballAt(hp.x + b2 * 3 * R, fy + (floorY - fy) * b2 - Math.sin(b2 * Math.PI) * 8 * R, spin); }
@@ -877,7 +946,7 @@ function play(host, o){
     if (!out.called) { out.called = 1; callEl.className = 'ps-call b'; callEl.textContent = out.call; SND().cue('whistle'); }
     if (out.thief != null) {
       var td = drawn['def' + out.thief], from = out.from;
-      if (!from) { var f = st.ball.fly, md = drawn.off0; out.from = from = md ? handPt(md) : { x: X(st.off[0].x), y: Y(st.off[0].y) }; if (f) { var A = drawn['off' + f.from], Bd = drawn['off' + f.to]; if (A && Bd) { var u0 = clamp(f.t / f.dur, 0, 1); out.from = from = { x: A.fx + (Bd.fx - A.fx) * u0, y: A.top + 30 * R + (Bd.top - A.top) * u0 }; } } }
+      if (!from) { var f = st.ball.fly, md = drawn[DEFM ? 'off' + (st.ball.at == null ? 0 : st.ball.at) : 'off0']; out.from = from = md ? handPt(md) : { x: X(st.off[0].x), y: Y(st.off[0].y) }; if (f) { var A = drawn['off' + f.from], Bd = drawn['off' + f.to]; if (A && Bd) { var u0 = clamp(f.t / f.dur, 0, 1); out.from = from = { x: A.fx + (Bd.fx - A.fx) * u0, y: A.top + 30 * R + (Bd.top - A.top) * u0 }; } } }
       if (!td) return;
       var u2 = clamp(resT / 0.3, 0, 1), hq = handPt(td);
       ballAt(from.x + (hq.x - from.x) * u2, from.y + (hq.y - from.y) * u2, spin);
@@ -891,8 +960,8 @@ function play(host, o){
     var c = Math.max(0, st.clock);
     clkB.textContent = c >= 10 ? c.toFixed(0) : c.toFixed(1);
     clkEl.classList.toggle('hot', c < 3 && phase === 'play');
-    bShoot.classList.toggle('off', !haveBall());
-    bPass.classList.toggle('off', !haveBall());
+    bShoot.classList.toggle('off', DEFM ? st.cool.contest > 0 : !haveBall());
+    bPass.classList.toggle('off', DEFM ? st.cool.steal > 0 : !haveBall());
     bMv.forEach(function(bt){
       var id = bt.getAttribute('data-mv'), c = (st.cool && st.cool[id]) || 0;
       /* Sprint shows the legs: it empties as you run and is dark while you are spent */
@@ -901,7 +970,7 @@ function play(host, o){
       if (c <= 0) cdMax[id] = 0;
       bt.style.setProperty('--cd', cdMax[id] ? (c / cdMax[id]).toFixed(3) : '0');
       bt.classList.toggle('cd', c > 0);
-      bt.classList.toggle('off', id !== 'burst' && !haveBall());
+      bt.classList.toggle('off', DEFM ? (id === 'double' && !!st.doubled) : id !== 'burst' && !haveBall());
     });
   }
 
@@ -965,13 +1034,13 @@ function optsFor(L, card, me){
     room1: road && ok ? ok.primary : k.primary, home: home, away: away, mates: mates, tag: card.eyebrow || '' };
 }
 
-// ─── practice: #play=buzzer, post, poster or clutch ─────────────────────────
+// ─── practice: #play=buzzer, post, poster, clutch, stop, steal or block ─────────────────────────
 
 /* THE OWNER TESTS IT HERE, and nothing links to it. A throwaway copy of the
    career on this device (or a new draft night, played on into its first
    season), a made-up card of the kind asked for, and the possession at once.
    No save is written: the copy is dropped when it ends. */
-var PRACTICE = ['buzzer', 'post', 'poster', 'clutch'];
+var PRACTICE = ['buzzer', 'post', 'poster', 'clutch', 'stop', 'steal', 'block'];
 var LOOK_LINE = { drop: 'Their big drops back into the paint.', switch: 'They switch their center onto you.', chase: 'Their best defender is glued to you.', double: 'They send two at you on the catch.' };
 var practiceOn = null;
 function practiceLife(){
@@ -1011,6 +1080,9 @@ function practiceCard(L, kind){
     buzzer: [P.KINDS.buzzer.title || 'Tied. Last shot. Who takes it?', 'Tied with the ' + nick + '. The ball finds you.', ['Take the shot yourself', 'Drive and kick it out']],
     post: ['Down one. You have him on the block.', 'They feed you on the left block against the ' + nick + '.', ['Back him down and score', 'Kick it out to a shooter']],
     poster: ['One man between you and the rim', 'A runout against the ' + nick + '. Their big is planted in the lane.', ['Rise up and dunk on him', 'Lay it in']],
+    stop: ['Up one, last possession. Who guards him?', 'The ' + nick + ' clear out a side for their best scorer.', ['Guard him yourself', 'Send the double team']],
+    steal: ['You know this play. Jump it?', 'The ' + nick + ' run the same swing pass you watched on film all week.', ['Jump the passing lane', 'Stay in your stance']],
+    block: ["He thinks he's gone. Chase him?", 'A steal at the other end and a ' + nick + " guard's all alone.", ['Chase him down', 'Let it go']],
   }[kind];
   return { id: 'moment', kind: 'moment', key: key, eyebrow: 'Practice · vs ' + nick, title: T[0], text: T[1],
     ctx: { m: kind, opp: opp, plays: [kind, null], won: (h >>> 7) % 2, g: (L.season && L.season.g) || 40, home: home, mate: mate ? mate.n : 'A teammate', mateReal: mate && mate.real ? 1 : undefined },
@@ -1049,7 +1121,7 @@ function practice(kind, pos){
 /* The address is read once the career and the players are there, and then
    taken off, so a reload is the front page again. */
 function practiceLink(){
-  var m = /^#play=(buzzer|post|poster|clutch)(?:&pos=(PG|SG|SF|PF|C))?$/i.exec(location.hash || '');
+  var m = /^#play=(buzzer|post|poster|clutch|stop|steal|block)(?:&pos=(PG|SG|SF|PF|C))?$/i.exec(location.hash || '');
   if (!m) return;
   var kind = m[1].toLowerCase(), pos = m[2] ? m[2].toUpperCase() : null, tries = 0;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
@@ -1067,6 +1139,8 @@ window.RTF_POSS_UI = {
   ok: function(){ return !!(window.RTF_POSSESSION && window.RTF_CAREER); },
   play: play, warm: warm, optsFor: optsFor, practice: practice, layout: layout,
   live: function(){ return LIVE; },
+  /* the line under a card's Play it button: what you will be doing */
+  how: function(card){ var k = P.kindOf(card); return P.DKINDS && P.DKINDS[k] ? (k === 'block' ? 'One possession. Sprint, then time the block.' : k === 'steal' ? 'One possession. Read the pass. Jump it or stay home.' : 'One possession. Stay in front. Get a hand up.') : 'One possession. Move, pass, shoot.'; },
   /* the checks: a throwaway life and a made-up card, as practice makes them */
   practiceLife: practiceLife, practiceCard: practiceCard,
 };

@@ -813,8 +813,57 @@ async function possessions() {
     await page.evaluate(() => document.querySelector('#scov .ct-go').click());
     await page.keyboard.press('Escape');
 
-    /* free throws and the defensive moments still play as one press */
-    for (const m of ['ft', 'stop', 'block', 'steal']) {
+    /* YOU ON DEFENSE (Phase 3): the stop, the passing lane and the chase are
+       possessions too. The card asks Play it or Skip, the buttons are the
+       defense's, the sim's decent defender plays it on the real controls,
+       and what the engine is told is the possession's own answer. */
+    for (const m of ['stop', 'steal', 'block']) {
+      await deal(page, 'buzzer', m);
+      await toChoice(page);
+      const ask = await page.evaluate(() => ({ btn: [...document.querySelectorAll('#scov .sc-ch button')].map((x) => x.textContent), how: (document.querySelector('#scov .ps-how') || {}).textContent || '' }));
+      await page.evaluate(() => document.querySelector('#scov .sc-ch button').click());
+      await waitPlay(page);
+      const at = await page.evaluate(() => { const l = window.RTF_POSS_UI.live(), s = l.st; return { side: s.side, kind: s.kind, btn: [...document.querySelectorAll('.ps .ps-b')].filter((b) => b.offsetParent).map((b) => b.textContent.replace(/(Q|R|Shift|J|Space)$/, '')), on: [...document.querySelectorAll('.ps .ps-b')].filter((b) => b.offsetParent).every((b) => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }), drawn: +document.querySelector('.ps').getAttribute('data-drawn') }; });
+      const want = m === 'block' ? ['Sprint', 'Block'] : m === 'stop' ? ['Double', 'Sprint', 'Steal', 'Contest'] : ['Sprint', 'Steal', 'Contest'];
+      ok(/^Play it/.test(ask.btn[0] || '') && /^Skip/.test(ask.btn[1] || '') && !/shoot/i.test(ask.how) && ask.how.length > 10, `14 ${m}: the card asks Play it or Skip, and says what you will do (${ask.how})`);
+      ok(at.side === 'def' && at.kind === m && want.every((x) => at.btn.includes(x)) && at.btn.length === want.length && !at.btn.includes('Shoot') && !at.btn.includes('Pass') && at.on && at.drawn === 10, `14 ${m}: you are on defense, with ${at.btn.join(', ')} on the screen and all ten men drawn`);
+      const r = await page.evaluate(() => new Promise((done) => {
+        const PU = window.RTF_POSS_UI, P = window.RTF_POSSESSION, bot = P.dbots.decent(), t0 = performance.now();
+        const key = (k, on) => window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true, cancelable: true }));
+        const iv = setInterval(() => {
+          const l = PU.live();
+          if (!l) { clearInterval(iv); return done({ gone: true }); }
+          if (l.phase() === 'end') { clearInterval(iv); ['a', 'd', 'w', 's', 'Shift'].forEach((k) => key(k, false)); return done({ ms: performance.now() - t0, ans: l.answer(), end: l.st.end, res: l.result(), text: (document.querySelector('.ps .ps-end p') || {}).textContent || '', call: (document.querySelector('.ps .ps-end .eye') || {}).textContent || '', moved: Math.hypot(l.st.def[0].x - l.st.hist[0].x, l.st.def[0].y - l.st.hist[0].y) }); }
+          if (l.phase() !== 'play') return;
+          const w = bot(l.st), s = w.stick || [0, 0];
+          key('d', s[0] > 0.35); key('a', s[0] < -0.35); key('w', s[1] > 0.35); key('s', s[1] < -0.35); key('Shift', !!w.sprint);
+          if (w.contest) { key(' ', true); key(' ', false); }
+          if (w.steal) { key('j', true); key('j', false); }
+        }, 16);
+      }));
+      const rec = await page.evaluate(() => window.__rec);
+      ok(r && r.ans && r.end && rec.length === 1 && rec[0][0] === r.ans.i && JSON.stringify(rec[0][1]) === JSON.stringify(r.ans.extra), `14 ${m}: it ends by itself, and the engine is told the possession's answer (${JSON.stringify(rec[0])})`);
+      ok(r && r.text.length > 8 && r.call.length > 2 && r.ms < 16000, `14 ${m}: the court says how it went (${r && r.call}: ${r && r.text}) in ${r && (r.ms / 1000).toFixed(1)}s`);
+      ok(r && r.ans && (m === 'steal' ? (r.end.kind === 'jump' && r.ans.i === 0) : m === 'block' ? r.ans.i === 0 : r.end.kind === 'dshot'), `14 ${m}: the keys play it (Space ${m === 'block' ? 'blocks' : 'contests'}, J steals, Shift sprints): ${r && r.end && r.end.kind}, answer ${r && r.ans && r.ans.i}`);
+      await page.evaluate(() => document.querySelector('#scov .ct-go, .ps .ps-cont').click());
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => { const ov = document.querySelector('#scov'); if (ov && !ov.hidden && document.querySelector('#scov .sc-skip')) document.querySelector('#scov .sc-skip').click(); });
+      await page.waitForTimeout(100);
+    }
+    /* a bare click on the big button, the way the walkers press, never hangs a defensive possession: it ends by itself */
+    await deal(page, 'buzzer', 'stop');
+    await toChoice(page);
+    await page.evaluate(() => document.querySelector('#scov .sc-ch button').click());
+    await waitPlay(page);
+    await page.evaluate(() => document.querySelector('#scov .ct-go').click());
+    await page.waitForSelector('.ps .ps-end:not([hidden])', { timeout: 20000 });
+    const wk = await page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return { end: l.st.end && l.st.end.kind, jumped: l.st.events.some((e) => e.kind === 'jump') }; });
+    ok(wk.end && wk.jumped, `14 stop: a bare click on Contest is a jump, and the possession ends without another press (${wk.end})`);
+    await page.evaluate(() => document.querySelector('#scov .ct-go, .ps .ps-cont').click());
+    await page.keyboard.press('Escape');
+
+    /* free throws still play as one press */
+    for (const m of ['ft']) {
       await deal(page, 'buzzer', m);
       await toChoice(page);
       const opt = await page.evaluate(() => ({ ask: !!document.querySelector('#scov .ps-ask'), first: (document.querySelector('#scov .sc-ch button') || {}).textContent || '' }));
