@@ -14,7 +14,7 @@
  * sim reads. The season follows the night number and only changes how it is dressed.
  */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, Batch, canvasTex, glowTex, paintWall } from './room.js?v=38';
+import { W, Zof, K, Batch, canvasTex, glowTex, paintWall } from './room.js?v=41';
 import { pixelSurface } from './look.js?v=4';
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
@@ -38,14 +38,46 @@ const POOLS = [];
 const WARM = 'vec3(1.0, 0.7, 0.4)';
 /* THE HOUR OUTSIDE. The street's fill light and how hard the lamps' pools show are two numbers every street surface
    shares, so the same street can stand at night (the game) or at golden hour (the street view, `render.js`). */
-export const STREET_LIGHT = { fill: { value: new THREE.Vector3(0.13, 0.16, 0.27) }, pool: { value: 0.5 }, faces: [] };
-export const STREET_HOURS = { night: [[0.13, 0.16, 0.27], 0.5, [1, 1, 1]], dusk: [[0.86, 0.66, 0.6], 0.16, [2.3, 1.7, 1.42]] };
-export function setStreetHour(name, k = 1) {
-  const H = STREET_HOURS[name] || STREET_HOURS.night, f = STREET_LIGHT.fill.value;
+export const STREET_LIGHT = { fill: { value: new THREE.Vector3(0.13, 0.16, 0.27) }, pool: { value: 0.5 }, sun: { value: new THREE.Vector3() }, windows: { value: 1 }, faces: [] };
+/* an hour is [the fill, how hard the pools show, the painted fronts' tint]. 'night' is play after dark and 'dusk' is the
+   home's golden hour: leave both as they are. 'golden' and 'blue' are the evening a night of play opens in,
+   and 'grey' is golden hour with the sun behind the clouds. */
+export const STREET_HOURS = { night: [[0.13, 0.16, 0.27], 0.5, [1, 1, 1]], dusk: [[0.86, 0.66, 0.6], 0.16, [2.3, 1.7, 1.42]],
+  golden: [[0.76, 0.46, 0.5], 0.03, [2.1, 1.6, 1.45]], grey: [[0.4, 0.44, 0.54], 0.06, [1.5, 1.6, 1.85]], blue: [[0.26, 0.33, 0.62], 0.34, [1.15, 1.35, 1.9]] };
+/* `hour` is a name, or a mix of names and their shares ({ golden: 0.6, night: 0.4 }, adding up to 1) */
+export function setStreetHour(hour, k = 1) {
+  const f = STREET_LIGHT.fill.value, H = typeof hour === 'string' ? STREET_HOURS[hour] || STREET_HOURS.night : blend(hour);
   f.set(f.x + (H[0][0] - f.x) * k, f.y + (H[0][1] - f.y) * k, f.z + (H[0][2] - f.z) * k);
   STREET_LIGHT.pool.value += (H[1] - STREET_LIGHT.pool.value) * k;
   for (const m of STREET_LIGHT.faces) { m.color.r += (H[2][0] - m.color.r) * k; m.color.g += (H[2][1] - m.color.g) * k; m.color.b += (H[2][2] - m.color.b) * k; }
 }
+const mixed = [[0, 0, 0], 0, [0, 0, 0]];
+function blend(parts) {
+  mixed[0].fill(0); mixed[1] = 0; mixed[2].fill(0);
+  for (const n in parts) { const H = STREET_HOURS[n], w = parts[n]; mixed[1] += H[1] * w; for (let i = 0; i < 3; i++) { mixed[0][i] += H[0][i] * w; mixed[2][i] += H[2][i] * w; } }
+  return mixed;
+}
+/* THE NEIGHBOURS PUT THEIR LIGHTS ON one window at a time as it gets dark. `windows` is how far along that is, and at 1
+   (the home, and any night after dark) every window is as it was painted. Each window has its own number, `id`, and
+   comes on when `windows` passes it. Before that it is dark glass with a little of the sky in it. */
+const windowsOn = (id) => `mix(vec3(0.1, 0.11, 0.17), diffuseColor.rgb, smoothstep(${id} * 0.8, ${id} * 0.8 + 0.2, uWindows))`;
+/* a painted front: what is lit on it is known by its colour (warm and bright), and which window it is by where it is:
+   `cols` is the first window's corner and the step to the next, in the painting's pixels. Below `shop` it is one shop,
+   its window, its door and its name, and a shop puts everything on at once and early. */
+const faceMat = (map, cols, shop) => {
+  const m = new THREE.MeshBasicMaterial({ map }), grid = new THREE.Vector4(...cols), from = { value: shop };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWindows = STREET_LIGHT.windows; sh.uniforms.uGrid = { value: grid }; sh.uniforms.uShop = from;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWindows;\nuniform vec4 uGrid;\nuniform float uShop;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        if (uWindows < 1.0 && sampledDiffuseColor.r - sampledDiffuseColor.b > 0.5 && sampledDiffuseColor.g > 0.35) {
+          vec2 at = vec2(vMapUv.x, 1.0 - vMapUv.y) * vec2(512.0, 384.0), win = floor((at - uGrid.xy) / uGrid.zw);
+          float id = at.y > uShop ? 0.2 : fract(sin(dot(win, vec2(12.9898, 78.233)) + uGrid.x) * 43758.5453);
+          diffuseColor.rgb = ${windowsOn('id')};
+        }`);
+  };
+  m.customProgramCacheKey = () => 'face'; return m;
+};
 /* EVERY SURFACE HAS ITS OWN GRAIN (the owner, 2026-12-14: "The surrounding scene has the same texture as the wood
    flooring. This looks weird. The scenery needs its own textures"). The room's pixel boards are for wood. Out here the
    same big pixels are laid differently for each thing: asphalt is a fine grit with the odd pale fleck, paving is square
@@ -74,11 +106,11 @@ const night = (o, size, kind) => {
   m.onBeforeCompile = (sh) => {
     px(sh);
     if (kind && GRAIN[kind] && sh.fragmentShader.includes(BOARDS)) sh.fragmentShader = sh.fragmentShader.replace(BOARDS, GRAIN[kind]);
-    sh.uniforms.pools = { value: POOLS }; sh.uniforms.uFill = STREET_LIGHT.fill; sh.uniforms.uPool = STREET_LIGHT.pool;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 pools[5];\nuniform vec3 uFill;\nuniform float uPool;')
+    sh.uniforms.pools = { value: POOLS }; sh.uniforms.uFill = STREET_LIGHT.fill; sh.uniforms.uPool = STREET_LIGHT.pool; sh.uniforms.uLow = STREET_LIGHT.sun;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 pools[5];\nuniform vec3 uFill;\nuniform float uPool;\nuniform vec3 uLow;')
       .replace('#include <opaque_fragment>', `float pool = 0.0;
         for (int i = 0; i < 5; i++) { float d = distance(vPxW.xz, pools[i].xy) / pools[i].z; pool += max(0.0, 1.0 - d) * max(0.0, 1.0 - d); }
-        outgoingLight *= uFill * (0.8 + 0.35 * abs(vPxN.y)) + ${WARM} * min(1.0, pool) * uPool;
+        outgoingLight *= uFill * (0.8 + 0.35 * abs(vPxN.y)) + uLow * max(0.0, dot(vPxN, vec3(-0.42, 0.32, 0.85))) + ${WARM} * min(1.0, pool) * uPool;
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => key + 'night';
@@ -141,11 +173,11 @@ export function buildStreet(map, season, east, weather) {
   const faces = (x0, x1, y0, y1, h, o) => {
     Pl.box(x0, x1, y0 + 0.05, y1, 0, h - 0.02, o.body);
     built(x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, h, h + 0.22, 0x3a3a40, snow ? SNOW : D.roof);
-    const mat = new THREE.MeshBasicMaterial({ map: face(o) }); STREET_LIGHT.faces.push(mat);
+    const mat = faceMat(face(o), o.shop ? [25, 0, 114, 384] : [17, 14, 94, 344 / o.floors], o.shop ? (o.floors > 1 ? 140 : 0) : 999); STREET_LIGHT.faces.push(mat);
     const f = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) / K, h), mat); f.position.set(W((x0 + x1) / 2), h / 2, Zof(y0) + 0.02); group.add(f);
     /* the side that faces the camera: plain brick in the same wash */
     const so = { ...o, shop: false, floors: 0, seed: o.seed + 3 };
-    const sideMat = new THREE.MeshBasicMaterial({ map: face(so) }); STREET_LIGHT.faces.push(sideMat);
+    const sideMat = faceMat(face(so), [0, 0, 512, 384], 999); STREET_LIGHT.faces.push(sideMat);
     const side = new THREE.Mesh(new THREE.PlaneGeometry((y1 - y0) / K, h), sideMat);
     side.rotation.y = Math.PI / 2; side.position.set(W(x1) + 0.02, h / 2, Zof((y0 + y1) / 2)); group.add(side);
   };
@@ -168,7 +200,18 @@ export function buildStreet(map, season, east, weather) {
     for (let y = -0.2; y < 30; y += 8) block(X0 - 10 - r() * 2, X0 - 1.2, y, y + 7, 4.5 + r() * 4);      // past the shops
     for (let x = X0 - 22; x < X0 - 2; x += 7.5) block(x, x + 6.6, 9 + r() * 2, 20, 5 + r() * 3);
   }
-  if (win.p.length) group.add(win.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
+  if (win.p.length) {
+    const wm = win.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })), n = win.p.length / 3, id = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const h = Math.sin(Math.floor(i / 30) * 12.9898 + 4.1) * 43758.5453; id[i] = h - Math.floor(h); }   // a window is one box, 30 corners
+    wm.geometry.setAttribute('aWin', new THREE.BufferAttribute(id, 1));
+    wm.material.onBeforeCompile = (sh) => {
+      sh.uniforms.uWindows = STREET_LIGHT.windows;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aWin;\nvarying float vWin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWin = aWin;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWindows;\nvarying float vWin;')
+        .replace('#include <color_fragment>', `#include <color_fragment>\nif (uWindows < 1.0) diffuseColor.rgb = ${windowsOn('vWin')};`);
+    };
+    wm.material.customProgramCacheKey = () => 'win'; group.add(wm);
+  }
 
   /* ---- street furniture: lamp posts, a parked cab, a bench, a bin ---- */
   const lamps = [[-10.5, -2.35], [-3.2, -2.35], [-7, -9.3], [3.5, -9.3], [east + 3, -9.3]];   // none in front of the room: nothing tall stands between you and the bar
@@ -245,10 +288,11 @@ export function buildStreet(map, season, east, weather) {
 
   /* ---- the lamps: a glow on every head, and a warm pool painted on the pavement under five of them (`POOLS`) ---- */
   const lp = []; for (const [x, y] of lamps) lp.push(W(x), 3.3, Zof(y));
-  group.add(new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)),
-    new THREE.PointsMaterial({ map: glowTex, color: 0xffd9a0, size: 3.4, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })));
+  const heads = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)),
+    new THREE.PointsMaterial({ map: glowTex, color: 0xffd9a0, size: 3.4, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+  group.add(heads); const real = [];
   /* two real lamps, as the street has had since it was built: they light the people walking by, who are not painted */
-  for (const [x, y] of [[-6.5, -1.6], [door + 2.5, -1.5]]) { const L = new THREE.PointLight(0xffcf90, 60, 13, 1.3); L.position.set(W(x), 3.1, Zof(y)); group.add(L); }
+  for (const [x, y] of [[-6.5, -1.6], [door + 2.5, -1.5]]) { const L = new THREE.PointLight(0xffcf90, 60, 13, 1.3); L.position.set(W(x), 3.1, Zof(y)); group.add(L); real.push(L); }
   POOLS.length = 0;
   for (const [x, y, r] of [[-10.5, -2.2, 6.5], [-3.6, -1.8, 6.5], [door + 2.5, -1.7, 6], [1, -9.2, 6.5], [east + 3, -9.2, 6]]) POOLS.push(new THREE.Vector3(x - 4, 7 - y, r));
   /* RAIN: short streaks falling over the street and the green, never inside the pub's own walls */
@@ -289,5 +333,9 @@ export function buildStreet(map, season, east, weather) {
   update(0);
   /* a new season or a bigger pub builds the street again: what this one made is let go */
   const dispose = () => group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const k of ['map', 'emissiveMap']) if (o.material[k] && o.material[k] !== glowTex) o.material[k].dispose(); o.material.dispose(); } });
-  return { group, update, walkers, season, weather: weather || 'clear', dispose };
+  /* the street lamps come up as it gets dark: 1 is full on */
+  const lampsAt = (k) => { heads.material.opacity = 0.8 * k; for (const L of real) L.intensity = 60 * k; };
+  /* what stands out here and would throw a shadow, for `sunlight.js`: the trees, and the cars where they are now */
+  const trees = spots.map(([x, y, s]) => [x, y, s]), autos = () => [[cab.position.x, cab.position.z], ...cars.map(c => [c.m.position.x, c.m.position.z])].map(([x, z]) => [x * K + 4, 7 - z * K]);
+  return { group, update, lampsAt, trees, autos, walkers, season, weather: weather || 'clear', dispose };
 }

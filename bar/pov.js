@@ -12,9 +12,9 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { glow } from './room.js?v=38';
+import { glow } from './room.js?v=41';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=4';
-import { createPeople } from './people.js?v=22';
+import { createPeople } from './people.js?v=24';
 import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=1';
 
 /* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar
@@ -28,10 +28,19 @@ export function createPov(cfg, renderer, C) {
   camera.position.set(0, 1.55, 2.25);
   camera.lookAt(0, 0.62, 0);
 
-  scene.add(new THREE.HemisphereLight(0x9a7a68, 0x1a100c, 0.7));
+  const fill = new THREE.HemisphereLight(0x9a7a68, 0x1a100c, 0.7); scene.add(fill);
   const key = new THREE.SpotLight(0xffc48a, 30, 10, 0.7, 0.6, 1.2);
   key.position.set(0.6, 3.4, 1.4); key.target.position.set(0, 0.6, -0.2); scene.add(key, key.target);
   const rim = new THREE.PointLight(0xff5a9a, 4, 6, 1.5); rim.position.set(-1.6, 1.6, -2.4); scene.add(rim);
+
+  /* THE HOUR (`dusk.js`): early on a little of the evening reaches the glass, gold first and then blue. By dark, and
+     whenever the caller has nothing to say, it is the light above, unchanged. */
+  const NIGHT_FILL = fill.color.clone(), NIGHT_KEY = key.color.clone(), NIGHT_WALL = new THREE.Color(0x2a1812);
+  const GOLD = new THREE.Color(0xe0b090), BLUE = new THREE.Color(0x8088b8), GOLD_KEY = new THREE.Color(0xffb870), GOLD_WALL = new THREE.Color(0x76583e);
+  function setHour(golden, blue) {
+    fill.color.copy(NIGHT_FILL).lerp(BLUE, blue * 0.5).lerp(GOLD, golden); fill.intensity = 0.7 + 0.45 * golden + 0.1 * blue;
+    key.color.copy(NIGHT_KEY).lerp(GOLD_KEY, golden); key.intensity = 30 + 8 * golden; backWall.material.color.copy(NIGHT_WALL).lerp(GOLD_WALL, golden);
+  }
 
   /* the bar top, and the back bar out of focus behind it */
   const topMat = lacquer({ color: 0x3a1f12, roughness: 0.45, metalness: 0.1 });
@@ -88,7 +97,7 @@ export function createPov(cfg, renderer, C) {
     folk.begin();
     (list || []).slice(0, SPOTS.length).forEach((g, i) => {
       const [x, z] = SPOTS[i];
-      folk.put('g' + g.id, x / GK, z / GK, Math.atan2(-x, -z) * 0.5, g.cheer ? 'cheer' : 'sit', t + g.id, g.sway || 0, g.look, { shirt: g.shirt, talk: !g.cheer && i === 0 }, dt);
+      folk.put('g' + g.id, x / GK, z / GK, Math.atan2(-x, -z) * 0.5, g.cheer ? 'cheer' : 'sit', t + g.id, g.sway || 0, g.look, { shirt: g.shirt, ...g.wear, talk: !g.cheer && i === 0 }, dt);
     });
     folk.end();
   }
@@ -587,5 +596,5 @@ export function createPov(cfg, renderer, C) {
     camera.updateProjectionMatrix();
   }
   if (env) shine(scene, env, 1);
-  return { scene, camera, setStation, update, resize, setShelf, frame };
+  return { scene, camera, setStation, setHour, update, resize, setShelf, frame };
 }

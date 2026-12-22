@@ -14,15 +14,20 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=38';
-import { createPeople } from './people.js?v=22';
-import { createPov } from './pov.js?v=61';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed } from './room.js?v=41';
+import { createPeople } from './people.js?v=24';
+import { createPov } from './pov.js?v=65';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
-import { ingTarget, traySize, weatherOf } from './sim.js?v=55';
-import { buildFront, frontKey, frontGrade } from './front.js?v=3';
-import { buildStreet, seasonOf, setStreetHour } from './street.js?v=21';
+import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=57';
+import { COASTER_COL, coasterKind } from './icons.js?v=4';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=7';
+import { minuteOf, lightAt } from './dusk.js?v=3';
+import { patchSun, createSunlight } from './sunlight.js?v=4';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=25';
+
+patchSun();   // before the first material is made
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -72,7 +77,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
      pale cold light when it snows */
   const hemi = new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55); scene.add(hemi);
   /* [the fill's colour and strength, the big warm light's colour and share, the dark beyond the street] */
-  const SKY = { clear: [0x8a6a58, 0.55, 0xffc48a, 1, 0x120c0b], rain: [0x58607a, 0.5, 0xd8b49c, 0.7, 0x0b0d14], snow: [0x9aa6c8, 0.72, 0xe9d8cc, 0.9, 0x141924], dusk: [0xb9a8dc, 1.0, 0xffc48a, 1, 0x2a2230] }, skyTo = new THREE.Color(0x8a6a58), keyTo = new THREE.Color(0xffc48a), bgTo = new THREE.Color(0x120c0b);
+  const SKY = { clear: [0x8a6a58, 0.55, 0xffc48a, 1, 0x120c0b], rain: [0x58607a, 0.5, 0xd8b49c, 0.7, 0x0b0d14], snow: [0x9aa6c8, 0.72, 0xe9d8cc, 0.9, 0x141924], dusk: [0xb9a8dc, 1.0, 0xffc48a, 1, 0x2a2230] }, skyTo = new THREE.Color(0x8a6a58), keyTo = new THREE.Color(0xffc48a), bgTo = new THREE.Color(0x120c0b), evening = new THREE.Color();
   let keyShare = 1;
   let weather = 'clear';
   /* GOLDEN HOUR, for the street view (front.js). A low sun from the south-west that is dark while you play, and a sky
@@ -120,6 +125,11 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const key = new THREE.SpotLight(0xffc48a, 90, 30, 0.95, 0.65, 1.1);
   key.castShadow = true; key.shadow.mapSize.set(sharp > 1 ? 2048 : 1024, sharp > 1 ? 2048 : 1024); key.shadow.bias = -0.0004; key.shadow.radius = 4;
   scene.add(key, key.target);
+  /* THE HOUR IN PLAY (`dusk.js`, `CONFIG.light`): golden hour as a night opens, dusk, the blue hour, night. It drives the
+     lights that are already here, by strength and colour only: a light switched on or off would build every shader again,
+     and a phone stalls. `sunlight.js` lets the sun in through the shopfront and lays the shade on the floor. */
+  const sunlight = createSunlight(scene), HOME_SUN = sun.color.clone(), HOME_FILL = skyFill.color.clone(), calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const NIGHT = lightAt(cfg, Infinity); let hour = NIGHT, ownLamps = [], still = [];
 
   /* ---------------------------------------------------------------- the room, rebuilt from the layout */
   let map = null, room = null, decor = null, roomKey = '', decorKey = '', seats = [];
@@ -176,6 +186,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       room = buildRoom(map, L, cfg, moment && ROOM_PIECES.has(moment.id) ? { skip: moment.id } : {}); world.add(room.group); lit = true;
       key.position.set(WX(map.w * 0.5 + 0.2), 8.5, WZ(6.5)); key.target.position.set(WX(Math.min(6.5, map.w * 0.4)), 0, WZ(8));
       key.distance = 14 + map.w * 1.4;
+      sunlight.setRoom(map, frontHoles(map));
+      /* the pub's own lamps, with how bright each was built: they read stronger as it gets dark */
+      ownLamps = []; room.group.traverse(o => { if (o.isPointLight && !room.pendants.includes(o) && o !== room.neonLight) ownLamps.push([o, 'intensity', o.intensity]); else if (o.isSprite && o.userData.piece === 'lamps') ownLamps.push([o.material, 'opacity', o.material.opacity]); });
       placeUpgrades();
       if (!first && !settle && !same) dust(map.w / 2, 7, 3);
       resize();
@@ -198,8 +211,48 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         dust(at[0], at[1], 1.2);
       }
       seats = seatsOf(map, L, cfg.items);
+      still = shadeOf(L);
     }
     if (lit) { lit = false; shine(scene, env, ROOM_SHINE); }
+  }
+
+  /* WHAT THE REGULARS LEFT and the coaster board (`buildMemory` in room.js): one mesh, built again only when there is
+     something new on the wall. A keepsake that has just come drops onto its nail on its own first. */
+  const HANG_WAIT = 2.4;   // after the card up top that says what it is (main.js `toast`) has gone
+  let memory = null, memKey = '', memFrom = null, hung = null;
+  function memSync(S, time, settle) {
+    const keeps = Object.keys(cfg.regulars.list).filter(id => heartsOf(cfg, S.regs[id]) >= cfg.regulars.keepAt), k = roomKey.length + '|' + map.counter.y0 + '|' + keeps.join() + '|' + S.coasters.length + '|' + S.seed;
+    if (k === memKey) return;
+    memKey = k;
+    const list = coastersFor(cfg, S.coasters, S.flags).map(c => S.coasters.includes(c.id) ? [parseInt(COASTER_COL[coasterKind(cfg, c)].slice(1), 16), c.kind === 'drink' ? new THREE.Color(cfg.drinks[c.of].color).getHex() : 0xfff3df] : null);
+    if (hung) { dispose(hung.g); hung = null; }
+    const fresh = memFrom && memFrom.seed === S.seed && !settle ? keeps.find(id => !memFrom.keeps.includes(id)) : null;
+    memFrom = { seed: S.seed, keeps };
+    dispose(memory);
+    memory = buildMemory(map, cfg, { keeps: keeps.filter(id => id !== fresh), coasters: list }); world.add(memory);
+    if (fresh) { const g = buildMemory(map, cfg, { keeps: [fresh], coasters: [] }, fresh); g.visible = false; world.add(g); hung = { g, t: -HANG_WAIT }; }
+  }
+  /* what stands still on the floor and how much shade it makes: [x, y, how wide, how tall, how dark], in metres */
+  function shadeOf(L) {
+    const out = [];
+    for (const st of map.seats) if (st.kind === 'stool') out.push([st.x, st.y, 0.2, 0.6, 0.9]);
+    const TALL = { table2: 0.62, table4: 0.62, hightop: 0.88, booth: 0.8, picnic: 0.6, plant: 1.1, arcade: 1.3, pool: 0.7, popcorn: 1.1 };
+    for (const it of L.items) {
+      const def = cfg.items[it.id]; if (!def || it.gx == null) continue;
+      const c = cellsOf(def, it), w = Math.min(c.cw, c.cd) * K / 2; out.push([c.cx, c.cy, Math.max(0.34, w * 0.9), TALL[it.id] || 0.5, 1]);
+    }
+    return out;
+  }
+  /* the lights for this minute of this night. The weather still reads: rain lets no sun in and dulls the sky, snow pales it. */
+  function lightRoom(H, time) {
+    const Wx = cfg.light.weather[weather] || cfg.light.weather.clear, sunK = H.sun * Wx.sun;
+    sun.color.setRGB(H.sunC[0], H.sunC[1], H.sunC[2], THREE.SRGBColorSpace); sun.intensity = 11 * sunK;
+    skyFill.color.setRGB(H.skyC[0], H.skyC[1], H.skyC[2], THREE.SRGBColorSpace); skyFill.intensity = 2.2 * H.sky * Wx.sky;
+    /* a little of it reaches every south face whatever the panes do, so the shaded side of a guest still has a warm edge */
+    sunlight.sun(sunK, H.low, 0.09, H.sunC, calm ? 0 : time, sharp * 2);
+    setStreetHour({ golden: H.golden * (1 - Wx.grey), grey: H.golden * Wx.grey, blue: H.blue, night: H.night });
+    STREET_LIGHT.sun.value.set(H.sunC[0], H.sunC[1] * H.sunC[1], H.sunC[2] * H.sunC[2]).multiplyScalar(1.7 * sunK);
+    STREET_LIGHT.windows.value = Math.min(1, H.windows + (weather === 'clear' ? 0 : 0.3 * H.golden));
   }
 
   /* ---------------------------------------------------------------- the upgrades */
@@ -210,6 +263,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   for (const id of upgrades) ups[id] = { piv: new THREE.Group(), rise: -1, anim: null, built: false };
   for (const id in ups) { ups[id].piv.visible = false; world.add(ups[id].piv); }
   function placeUpgrades() {
+    settledKey = '-';   // built again, so gathered again
     for (const id in ups) {
       const u = ups[id];
       while (u.piv.children.length) { const c = u.piv.children[0]; u.piv.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
@@ -286,7 +340,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         front.rotation.y = Math.PI / 2; front.position.set(W(0.76), 0.5, Zof(s.y)); g.add(front);
         b.box(0.22, 0.74, y0 + 0.05, y1 - 0.05, 0.47, 0.49, 0x3a3a3e);   // the rack shelf inside
         const cold = new THREE.PointLight(0x9ad0ff, 1.6, 2.2, 1.6); cold.position.set(W(0.9), 0.5, Zof(s.y)); g.add(cold);
-        for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 12, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 })); st.position.set(W(1.3), 2.2, Zof(y0 + 0.2 + i * 0.2)); g.add(st); }
+        /* the furthest first, so they are laid down in the order the corner camera would sort them */
+        { const cone = new THREE.ConeGeometry(0.06, 0.12, 12, 1, true); g.add(new THREE.Mesh(fuse([3, 2, 1, 0].map(i => [cone, placed(W(1.3), 2.2, Zof(y0 + 0.2 + i * 0.2))])), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 }))); }
         b.box(1.1, 1.5, y0, y1, 2.28, 2.32, 0x3a2416);
         at = [0.5, s.y];
       } else if (id === 'cocktails') {
@@ -349,12 +404,35 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         });
         at = [x, y - 0.5];
       }
-      if (b.p.length) { const mm = b.mesh(flat); mm.castShadow = true; g.add(mm); }
-      if (m.p.length) { const mm = m.mesh(shiny); mm.castShadow = true; g.add(mm); }
+      u.solid = [];
+      if (b.p.length) { const mm = b.mesh(flat); mm.castShadow = true; g.add(mm); u.solid.push(mm); }
+      if (m.p.length) { const mm = m.mesh(shiny); mm.castShadow = true; g.add(mm); u.solid.push(mm); }
       u.piv.position.set(W(at[0]), 0, Zof(at[1])); g.position.set(-W(at[0]), 0, -Zof(at[1])); u.piv.add(g); u.at = at;
     }
   }
   function u_anim(u, f) { u.anim = f; }
+  /* ONCE IT HAS RISEN, an upgrade's boxes join one mesh with everyone else's: two draw calls for all of them (the painted
+     and the metal), and not two each. While one rises it is drawn by itself, because it is being stretched. Each batch is
+     drawn in the room's own coordinates, so nothing has to be moved. */
+  const settled = new THREE.Group(); world.add(settled);
+  let settledKey = '';
+  function settleUpgrades() {
+    let key = ''; for (const id in ups) if (ups[id].piv.visible && ups[id].rise < 0) key += id + ',';
+    if (key === settledKey) return; settledKey = key;
+    while (settled.children.length) { const c = settled.children[0]; settled.remove(c); c.geometry.dispose(); }
+    const parts = [[flat, []], [shiny, []]];
+    for (const id in ups) { const u = ups[id], on = u.piv.visible && u.rise < 0; for (const m of u.solid || []) { m.visible = !on; if (on) parts.find(p => p[0] === m.material)[1].push(m.geometry); } }
+    for (const [mat, list] of parts) {
+      if (!list.length) continue;
+      const g = new THREE.BufferGeometry();
+      for (const k of ['position', 'normal', 'color']) {
+        const out = new Float32Array(list.reduce((n, q) => n + q.attributes[k].array.length, 0)); let at = 0;
+        for (const q of list) { out.set(q.attributes[k].array, at); at += q.attributes[k].array.length; }
+        g.setAttribute(k, new THREE.BufferAttribute(out, 3));
+      }
+      const m = new THREE.Mesh(g, mat); m.castShadow = true; settled.add(m);
+    }
+  }
 
   /* ---------------------------------------------------------------- pads (after hours) */
   const pads = {};
@@ -463,7 +541,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
      clothes. Which guests is by their look, so one guest is dressed the same all night. */
   const COATS = [4, 4, 2, 7, 13];
   const dressFor = (p) => {
-    const Wc = cfg.weather; if (!Wc || weather === 'clear' || p.bride || p.kind === 'fans' || p.kind === 'bach') return null;
+    const Wc = cfg.weather; if (!Wc || weather === 'clear' || p.who || p.bride || p.kind === 'fans' || p.kind === 'bach') return null;
     const r = ((p.look >>> 3) % 97) / 97, o = {};
     if (r < Wc.coats[weather]) { if (p.kind !== 'date') o.outfit = COATS[(p.look >>> 5) % COATS.length]; o.bottom = (p.look >>> 9) & 1; o.sleeves = true; }
     if (weather === 'snow' && ((p.look >>> 7) % 89) / 89 < Wc.hats) o.hair = 11;
@@ -493,6 +571,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (opts.glide) { const g = glide(key, x, y); x = g[0]; y = g[1]; }
     const r = people.put(key, x, y, yaw, mode, t, sway, look, { ...opts, tray: opts.carry ? opts.carry.length : 0 }, frameDt);
     if (key === 'me') meYaw = yaw;
+    if (y > -0.15) sunlight.stand(x, y, 0.2, mode === 'sit' || mode === 'head-down' ? 0 : 1.25, opts.lift ? 0.6 : 1);
     /* what is in hand: one glass, or a tray of them on the right hand */
     if (opts.carry && opts.carry.length) {
       const h = r.hand;
@@ -697,6 +776,11 @@ export function createRenderer(canvas, { cfg, upgrades }) {
        was then drawn for the old shape and stretched to the new one. So the canvas is measured every frame. */
     if (canvas.clientWidth !== sizedW || canvas.clientHeight !== sizedH) resize();
     sync(S.layout, time, ui && ui.settle);
+    if (hung && hung.t > 1.2) memKey = '';   // it hangs still now: it joins the others in their one mesh
+    memSync(S, time, ui && ui.settle);
+    /* its time stands still while the night does, so a keepsake is never hung behind the pause card */
+    if (hung && !(ui && ui.held)) hung.t += Math.min(0.1, frameDt);
+    if (hung && hung.t >= 0) { hung.g.visible = true; const t = Math.min(1, calm ? 1 : hung.t / 0.9), v = t - 0.45; hung.g.position.y = v < 0 ? 1.1 * (1 - Math.pow(t / 0.45, 2)) : Math.abs(Math.sin(v * 11)) * 0.12 * Math.exp(-v * 6); }
     stockBottles(S); boughtGlasses(S);
     /* THE STREET OUTSIDE: built for this room's width and this season, and built again when either changes */
     weather = weatherOf(cfg, S.no, S.seed);
@@ -705,7 +789,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       dusk += ((fr ? 1 : 0) - dusk) * kd; if (Math.abs((fr ? 1 : 0) - dusk) < 0.002) dusk = fr ? 1 : 0;
       sun.intensity = 2.6 * dusk * (weather === 'clear' ? 1 : 0.45); skyFill.intensity = 2.5 * dusk; sky.visible = dusk > 0.01;
       if (sky.visible) { sky.position.copy(camera.position); skyU.uTime.value = time; skyU.uWet.value = weather === 'clear' ? 0 : 1; }
-      setStreetHour(fr ? 'dusk' : 'night', kd);
+      if (ui && ui.movie) { hour = NIGHT; sun.color.copy(HOME_SUN); skyFill.color.copy(HOME_FILL); STREET_LIGHT.sun.value.set(0, 0, 0); STREET_LIGHT.windows.value = 1; sunlight.off(); setStreetHour(fr ? 'dusk' : 'night', kd); }
+      else { hour = lightAt(cfg, minuteOf(S, cfg)); lightRoom(hour, time); }
+      sunlight.show(!ui || !ui.movie);
       if (room && room.nameG) { const g = room.nameG, o = room.openG; if (!g.userData.home) { g.userData.home = g.position.clone(); o.userData.home = o.position.clone(); }
         /* from the street the name hangs out over the corner on its bracket */
         /* and OPEN hangs behind the glass of the window to the right of the door, sized to its pane */
@@ -716,13 +802,18 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         if (sp && sz) { o.position.set(W(sp.x), sp.h, Zof(0.07)); o.scale.setScalar(Math.min(1, sp.w / sz[0], sp.tall / sz[1])); }
         else if (fr) { o.position.copy(o.userData.home); o.position.z = Zof(-0.3); o.scale.setScalar(1); }
         else { o.position.copy(o.userData.home); o.scale.setScalar(1); } } }
-    { const sky = (dusk > 0.5 ? SKY.dusk : SKY[weather]) || SKY.clear, k = Math.min(1, frameDt * 1.5); skyTo.setHex(sky[0]); hemi.color.lerp(skyTo, k); hemi.intensity += (sky[1] - hemi.intensity) * k;
-      keyTo.setHex(sky[2]); key.color.lerp(keyTo, k); const was = keyShare; keyShare += (sky[3] - keyShare) * k; key.intensity *= keyShare / was; bgTo.setHex(sky[4]); if (scene.background && scene.background.isColor) scene.background.lerp(bgTo, k); }
+    { const sky = (dusk > 0.5 ? SKY.dusk : SKY[weather]) || SKY.clear, k = Math.min(1, frameDt * 1.5); skyTo.setHex(sky[0]); keyTo.setHex(sky[2]); bgTo.setHex(sky[4]);
+      /* the evening's own light over the weather's: all of it at 6 PM on a clear night, none of it by dark */
+      const H = hour, e = dusk > 0.5 ? 0 : (1 - H.night) * (1 - ((cfg.light.weather[weather] || {}).pull || 0));
+      if (e > 0) { evening.setRGB(H.fillC[0], H.fillC[1], H.fillC[2], THREE.SRGBColorSpace); skyTo.lerp(evening, e); evening.setRGB(H.keyC[0], H.keyC[1], H.keyC[2], THREE.SRGBColorSpace); keyTo.lerp(evening, e); }
+      const fillK = sky[1] + (H.fill - sky[1]) * e, keyK = sky[3] + (sky[3] * H.key - sky[3]) * e;
+      hemi.color.lerp(skyTo, k); hemi.intensity += (fillK - hemi.intensity) * k;
+      key.color.lerp(keyTo, k); const was = keyShare; keyShare += (keyK - keyShare) * k; key.intensity *= keyShare / was; if (scene.background && scene.background.isColor) scene.background.lerp(bgTo, k); }
     { const sn = seasonOf(cfg, S.no), sk = sn + '|' + roomMaxX + '|' + weather;
       if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX, weather); world.add(street.group); lit = true; }
-      if (street) street.update(time); }
+      if (street) { street.update(time); street.lampsAt(hour.lamps); } }
     const P = S.player;
-    ng = 0; nt = 0; nb = 0; nc = 0; people.begin();
+    ng = 0; nt = 0; nb = 0; nc = 0; people.begin(); sunlight.begin();
     /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
     const mv = ui && ui.movie;
     { const want = !!(mv && mv.front) && !!map;
@@ -821,7 +912,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
           if (nb) { G.chat = gz(nb.x, nb.y) / 1.1; const c = (time * 0.09 + key * 0.137) % 1; if (c < 0.1) G.laugh = Math.sin(c / 0.1 * Math.PI); }
         }
       } else if (!seated && time - g.outAt < 1.6) { G.bye = (time - g.outAt) / 1.6; G.gaze = gz(P.x, P.y); }
-      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { glide: true, lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined, ...G, ...dressFor(p) });
+      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { glide: true, lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined, ...G, ...dressFor(p), ...(p.who ? cfg.regulars.list[p.who].wear : null) });
       /* the drink: on the bar in front of them, or in hand on its way up for a sip */
       if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = pull(seat, drinkSpot(seat)); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
     }
@@ -830,7 +921,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     for (const e of S.line || []) {
       let yaw = Math.PI * 0.3 + Math.sin(time * 0.4 + e.id * 1.7) * 0.5, mode = 'stand';   // glancing about, faces to the room's open side
       if (e.path.length) { const [tx, ty] = e.path[0]; yaw = Math.atan2(tx - e.x, e.y - ty); mode = 'walk'; }
-      putFigure('q' + e.id, e.x, e.y, yaw, mode, time + e.id, 0, e.look, { glide: true, shirt: shirtOf(e), outfit: outfitOf(e) });
+      putFigure('q' + e.id, e.x, e.y, yaw, mode, time + e.id, 0, e.look, { glide: true, shirt: shirtOf(e), outfit: outfitOf(e), ...(e.who ? cfg.regulars.list[e.who].wear : null) });
     }
     /* CASH ON THE TABLE: what a guest left when they went, on the bar by their stool or in the middle of their table */
     if (S.cashN) for (let i = 0; i < S.cash.length; i++) {
@@ -841,20 +932,32 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     }
     /* the morning's visitor, walking in to see you */
     const vz = ui && ui.visitor;
-    if (vz) putFigure('visitor', vz.x, vz.y, vz.yaw, vz.mode, time, 0, vz.look, { shirt: vz.shirt, pants: vz.pants, talk: vz.mode === 'stand' });
+    if (vz) putFigure('visitor', vz.x, vz.y, vz.yaw, vz.mode, time, 0, vz.look, { shirt: vz.shirt, pants: vz.pants, ...vz.wear, talk: vz.mode === 'stand' });
     /* people passing on the sidewalk: the same rig, walking the way they are headed */
     if (street && povBlend < 0.5) for (const w of street.walkers) putFigure('sw' + w.look, w.at, w.y, w.v > 0 ? Math.PI / 2 : -Math.PI / 2, 'walk', time + w.look, 0, w.look * 9173, {});
     people.end();
+    for (const q of still) sunlight.stand(q[0], q[1], q[2], q[3], q[4]);
+    { const cn = map.counter; sunlight.run(cn.x1, cn.x1 + 0.55, cn.y0, cn.y1, 'w', 0.5); sunlight.run(cn.x0 - 0.5, cn.x0, cn.y0, cn.y1, 'e', 0.45);
+      sunlight.run(-0.15, map.w + 0.15, 13.4, 14.15, 'n', 0.42); }
+    if (street) {
+      for (const [x, y, sz] of street.trees) sunlight.street(x, y, 0.75 * sz, 0.75 * sz, 2.2 * sz, 0.62 * sz);
+      for (const [x, y] of street.autos()) sunlight.street(x, y, 2.0, 1.05);
+      if (povBlend < 0.5) for (const w of street.walkers) sunlight.street(w.at, w.y, 0.3, 0.3, 1.25, 0.2);
+    }
+    sunlight.end();
     for (const m of Object.values(P_)) { m.count = m === P_.glass ? ng : m === P_.bill ? nb : m === P_.coin ? nc : nt; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 
     /* the room's moving light */
     const open = mv ? !!mv.lit : S.phase === 'service' || S.phase === 'last';
     const o = open ? 0.95 + Math.sin(time * 40) * 0.03 : 0;
-    { const tubes = room.openSign.children, m0 = tubes[0].material; m0.opacity += (o - m0.opacity) * Math.min(1, frameDt * 6); for (const t of tubes) t.material.opacity = m0.opacity; room.openGlow.material.opacity = m0.opacity * 0.1; }
+    { const tubes = room.openSign.children, m0 = tubes[0].material; m0.opacity += (o - m0.opacity) * Math.min(1, frameDt * 6); for (const t of tubes) t.material.opacity = m0.opacity; room.openGlow.material.opacity = m0.opacity * 0.1;
+      /* light that adds nothing is not drawn: the sign while the pub is shut, and the headlights between two cars */
+      room.openSign.visible = room.openGlow.visible = m0.opacity > 0.002; }
     room.neon.material.opacity = 0.92 + (Math.sin(time * 31) > 0.97 ? -0.4 : 0);
     if (room.rainbow) room.neonLight.color.setHSL((time * 0.1) % 1, 0.9, 0.6);
-    for (const w of room.wins) { const ph = (time * 0.13 + w.y * 0.17) % 1; w.sweep.material.opacity = ph < 0.12 ? Math.sin(ph / 0.12 * Math.PI) * 0.7 : 0; w.sweep.position.z = Zof(w.y) + (ph / 0.12 - 0.5) * 2; }
-    room.pendants.forEach((L, i) => { L.intensity = room.lampGain + Math.sin(time * 1.3 + i) * 0.25; });
+    for (const w of room.wins) { const ph = (time * 0.13 + w.y * 0.17) % 1; w.sweep.material.opacity = ph < 0.12 ? Math.sin(ph / 0.12 * Math.PI) * 0.7 : 0; w.sweep.visible = w.sweep.material.opacity > 0; w.sweep.position.z = Zof(w.y) + (ph / 0.12 - 0.5) * 2; }
+    room.pendants.forEach((L, i) => { L.intensity = (room.lampGain + Math.sin(time * 1.3 + i) * 0.25) * hour.lamps; });
+    for (const [o, what, full] of ownLamps) o[what] = full * hour.lamps;
     if (decor) decor.children.forEach(c => { if (c.userData.flicker) c.material.opacity = 0.55 + Math.sin(time * 17) * 0.1 + Math.sin(time * 7) * 0.08; if (c.userData.spin) c.material.color.setHSL((time * 0.3) % 1, 0.6, 0.8); });
     /* upgrades: shown when built; a new one rises with a little overshoot and a ring of dust */
     for (const id in ups) {
@@ -867,6 +970,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       if (u.rise >= 0) { const t = (time - u.rise) / 0.8, e = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.12; u.piv.scale.set(1, Math.max(0.01, e), 1); if (t >= 1) u.rise = -1; }
       if (u.anim) u.anim(time);
     }
+    settleUpgrades();
     if (rising) {
       const t = (time - rising.t0) / 0.8, e = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.12;
       rising.g.scale.set(1, Math.max(0.01, e), 1);
@@ -896,7 +1000,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     /* who sits across the bar in the close-up: the ones waiting on this drink first, then anyone else waiting */
     function povGuests(S, d) {
       const w = S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && p.taken).sort((a, b) => (b.want === d) - (a.want === d) || a.pat - b.pat || a.id - b.id);
-      return w.slice(0, 3).map(p => ({ id: p.id, look: p.look, shirt: shirtOf(p), sway: STAGE_SWAY[stageOf(p.buzz)] || 0 }));
+      return w.slice(0, 3).map(p => ({ id: p.id, look: p.look, shirt: shirtOf(p), wear: p.who ? cfg.regulars.list[p.who].wear : null, sway: STAGE_SWAY[stageOf(p.buzz)] || 0 }));
     }
     /* THE POUR, up close. Swoop in when the bartender is at a tap or the rail; hold on the
        finished drink a moment after letting go; swoop back out. */
@@ -932,6 +1036,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       const target = ing && !showing ? ingTarget(cfg, pd, P.parts || [], ing, P.pouring ? P.lvl0 : P.fill) : null;
       pov.update({ fill: P.fill, pouring: P.pouring, t: time, endFill: showing ? povEndFill : null, parts: ps, ing: showing ? null : ing, target,
         rate: pd.recipe ? (ing ? cfg.ingredients[ing].rate : 0) : 1 / pd.fillS, tray: showing ? trayNow.slice(0, -1) : trayNow, traySize: traySize(cfg, S.built), guests: povGuests(S, povDrink) });
+      pov.setHour(hour.golden * (weather === 'clear' ? 1 : 0.4), hour.blue);
       renderer.render(pov.scene, pov.camera);
     } else {
       if (povBlend > 0) {
@@ -945,20 +1050,23 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   }
   return {
     draw, resize, project, unproject, where, dust, leveled,
-    info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
+    info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs.length }),
     /* for the checks: how many things each part of the picture asks the card to draw */
     census: () => { const out = {}; const walk = (o, tag) => { if (!o.visible) return; const t = o === (room && room.group) ? 'room' : o === decor ? 'decor' : o === (street && street.group) ? 'street' : o === (facade && facade.group) ? 'front' : tag; if (o.isMesh || o.isPoints || o.isLine || o.isSprite) out[t] = (out[t] || 0) + (Array.isArray(o.material) ? o.material.length : 1); for (const c of o.children) walk(c, t); }; walk(scene, 'other'); return out; },
     pov: () => povBlend,
     season: () => (street ? street.season : null),
     weather: () => weather,
-    /* is the building's front up (the street view), and how far golden hour is on (0 while you play) */
     /* where OPEN hangs now, in the room's own metres (for the checks) */
     openAt: () => (room && room.openG && map ? { x: room.openG.position.x * K + 4, h: room.openG.position.y, scale: room.openG.scale.x, door: map.doorIn[0] } : null),
+    /* the hour in play, for the checks: how much of it is golden, blue and night, and what the lights are at.
+       `panes` is how hard the sun comes in through the shopfront */
+    light: () => ({ golden: hour.golden, blue: hour.blue, night: hour.night, lamps: hour.lamps, sun: sun.intensity, sky: skyFill.intensity, fill: hemi.intensity, key: keyShare, windows: STREET_LIGHT.windows.value, panes: sunlight.strength(), programs: renderer.info.programs.length, shades: sunlight.count() }),
+    /* is the building's front up (the street view), and how far golden hour is on (0 while you play) */
     frontOn: () => !!(facade && facade.group.visible), dusk: () => dusk, frontOpt: () => frontOpt,
     /* the share of the screen the pour panel leaves free, [x0, y0, x1, y1] from 0 to 1 */
     povFrame: (f) => pov.frame(f),
     /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */
-    lite() { goLite(scene, pov.scene); renderer.setPixelRatio(Math.min(1.25, sharp)); resize(); },
+    lite() { sunlight.lite(); goLite(scene, pov.scene); renderer.setPixelRatio(Math.min(1.25, sharp)); resize(); },
     /* a drag moves the look by what the finger moved, across and up the screen, from where the camera is */
     pan(dxPixels, dyPixels) {
       sv.set(WX(lastPx), 0.9 * K, WZ(lastPy));

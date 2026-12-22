@@ -6,10 +6,10 @@
  * made one at a time between frames (`fill` finds the <img data-snap> that are waiting and fills them), and kept
  * for the visit. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createPeople, peopleReady } from './people.js?v=22';
+import { createPeople, peopleReady } from './people.js?v=24';
 import { studio } from './look.js?v=4';
-import { buildPiece } from './room.js?v=38';
-import { C } from './render.js?v=91';
+import { buildPiece } from './room.js?v=41';
+import { C } from './render.js?v=95';
 
 export function createSnap(cfg) {
   let R = null, people = null, scene = null, cam = null, env = null;
