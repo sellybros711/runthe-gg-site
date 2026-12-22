@@ -203,7 +203,7 @@ var CSS = [
 '.cr-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 var(--k-px) 14px;}',
 '.cr-fact{padding:10px;background:var(--k-panel);box-shadow:0 -2px 0 0 var(--k-frame),0 2px 0 0 var(--k-frame),-2px 0 0 0 var(--k-frame),2px 0 0 0 var(--k-frame);margin:2px;min-width:0;}',
 '.cr-fact .k{display:block;font:800 10px var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);}',
-'.cr-fact b{display:block;font-family:var(--k-f-pixel);font-size:12px;line-height:1.2;margin:7px 0 5px;color:var(--k-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+'.cr-fact b{display:block;font-family:var(--k-f-pixel);font-size:12px;line-height:1.2;margin:7px 0 5px;color:var(--k-ink);white-space:normal;}',
 '.cr-fact small{display:block;font-size:11.5px;line-height:1.35;color:var(--k-ink-2);}',
 /* the stage: what just happened, then what is next */
 '.cr-stage{margin:0 0 14px;}',
@@ -552,7 +552,10 @@ var CSS = [
 /* the builder */
 '.cr-build .lab{display:block;margin:18px 0 8px;}',
 '.cr-build .cr-intro{margin:0;color:var(--k-ink-2);font-size:14px;}',
-'.cr-name{display:flex;gap:6px;}',
+/* THE NAME GETS ITS OWN LINE on a phone (2026-12-21): beside the number and New it
+   was 122px at 360, and "Andre Kessler" did not fit in it. */
+'.cr-name{display:flex;gap:6px;flex-wrap:wrap;}',
+'@media (max-width:719px){.cr-name #cr-name{flex:1 1 100%;min-height:46px;}.cr-name .k-btn{flex:1 1 auto;}}',
 '.cr-name input{flex:1 1 auto;min-width:0;font:700 16px var(--k-f-text);color:var(--k-ink);background:var(--k-panel-2);border:0;padding:12px;margin:2px;',
 '  box-shadow:0 -2px 0 0 var(--k-frame),0 2px 0 0 var(--k-frame),-2px 0 0 0 var(--k-frame),2px 0 0 0 var(--k-frame);}',
 '.cr-name input:focus{outline:2px solid var(--k-gold);outline-offset:3px;}',
@@ -585,6 +588,9 @@ var CSS = [
 '.cr-chips{display:flex;gap:4px;flex-wrap:wrap;}',
 /* room between the two, or the height ran into the next label: "6\'7\" WEIGHT" */
 '.cr-size{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px;}',
+/* one above the other on a phone: side by side, each slider was 30 to 45px of
+   track between its two buttons, too short to drag */
+'@media (max-width:719px){.cr-size{grid-template-columns:minmax(0,1fr);}}',
 '.cr-step{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;gap:4px 6px;}',
 '.cr-step .k-label{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:6px;}',
 '.cr-step .k-label output{font:700 14px var(--k-f-text);text-transform:none;letter-spacing:0;color:var(--k-ink);font-variant-numeric:tabular-nums;}',
@@ -662,6 +668,10 @@ var CSS = [
 '.cr-cta{position:sticky;bottom:0;z-index:5;display:flex;gap:6px;margin:16px -16px -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#0d1120;box-shadow:0 -16px 14px -4px rgba(13,17,32,.92);}',
 '.cr-cta #cr-go{flex:1 1 auto;margin:0;font-size:15px;padding:0 10px;}',
 '.cr-cta #cr-bnext{flex:0 0 auto;margin:0;min-height:52px;display:inline-flex;align-items:center;gap:8px;}',
+/* the start button on one line on a phone: "Go to the draft combine" took two
+   lines at 390 and 360 beside the next step */
+'@media (max-width:479px){.cr-cta #cr-go{font-size:13px;letter-spacing:0;padding:0 6px;white-space:normal;}.cr-cta #cr-bnext{padding:0 12px;font-size:13px;gap:6px;}}',
+'@media (max-width:379px){.cr-cta #cr-go{padding:0 4px;}.cr-cta #cr-bnext{padding:0 8px;gap:4px;}}',
 '@media (min-width:720px){.cr-opts.cr-pick{grid-template-columns:repeat(3,minmax(0,1fr));}}',
 /* the look chooser (the options are the sprite\'s and are not changed here) */
 '.cr-look{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;}',

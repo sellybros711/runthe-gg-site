@@ -3161,6 +3161,17 @@ async function browser() {
       });
       const floor = [];
       for (const stp of ['player', 'look', 'story', 'start']) { await page.click(`[data-bstep="${stp}"]`); await page.waitForTimeout(120); floor.push(...(await tiny()).map((x) => 'builder ' + x)); }
+      /* THE BUILDER'S FIRST STEP FITS (2026-12-21). On a phone the name was 122px
+         beside the number and New and a generated name did not fit in it, the two
+         size sliders were 30 to 45px of track, and the start button took two lines
+         beside the next step. */
+      await page.click('[data-bstep="player"]'); await page.waitForTimeout(150);
+      const fit = await page.evaluate(() => { const nm = document.querySelector('#cr-name'), go = document.querySelector('#cr-go'), rg = document.createRange(); rg.selectNodeContents(go);
+        return { nameW: Math.round(nm.getBoundingClientRect().width), nameH: Math.round(nm.getBoundingClientRect().height), nameFits: nm.scrollWidth <= nm.clientWidth + 1, name: nm.value,
+          ranges: [...document.querySelectorAll('.cr-range')].map((e) => Math.round(e.getBoundingClientRect().width)), goLines: rg.getClientRects().length, goCut: go.scrollWidth > go.clientWidth + 1, go: go.textContent }; });
+      ok(fit.nameFits && fit.nameH >= 44, `${w}x${h}: the builder's name field shows the whole name and is a 44px target ("${fit.name}" in ${fit.nameW}px, ${fit.nameH}px tall)`);
+      ok(fit.ranges.length === 2 && fit.ranges.every((x) => x >= 120), `${w}x${h}: the height and weight sliders each have at least 120px of track (${fit.ranges.join(', ')})`);
+      ok(fit.goLines === 1 && !fit.goCut, `${w}x${h}: "${fit.go}" is one line, none of it cut (${fit.goLines} lines)`);
       await page.click('#cr-go');
       const press = (sel) => touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 });
       const tryPress = async (sel) => { try { await press(sel); return true; } catch (e) { return false; } };
