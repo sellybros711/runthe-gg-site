@@ -418,10 +418,28 @@ fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, s
   level hangs the lights. The vibe picks the paint (`PAINTS`) and the neon in the window (`paintNeon`). A new thing on
   the front gets a step. Never show a smart front on a pub that has not earned it.
 - The front costs about 14 draw calls (stone, iron and leaves share a batch, upstairs windows are one sheet, glows are
-  one set of points), and the sky one. Measured on a wide screen: 120 for a new pub, 139 mid, 145 at level 10. The
-  widest pub with everything at level 10 is 174, but that room is already 157 in plain play, over the 150 budget
-  before the front is added. That is the room's to fix, not the front's.
+  one set of points), and the sky one. Measured on a wide screen: 84 for a new pub, 96 mid, 108 for the widest at
+  level 10 and 117 with that one furnished and staffed.
 - The Look panel goes inside, because you pick clothes by looking at yourself.
+
+## Under 150 draw calls, whatever the pub
+
+The widest pub at level 10 had crept to 173 in play and 201 on a full night. Measured now at 1440x900: 69 for a new pub, 82
+mid, 97 for the widest at level 10, 111 at most over a whole night with it furnished, staffed and 49 guests in, and 132 at
+the height of an upgrade moment. Phones are lower. The browser check loads a late pub, busy and on the home, and fails past
+130. Keep true:
+
+- One material, one mesh. Shapes that stay put and share a material go through `fuse` in `room.js` (taps, lamps, stools,
+  signs, walls), not a mesh each. A box with a painted face is a `boardGeometry`: a plain box with six materials is six calls.
+- An upgrade is drawn alone only while it rises. Then its two batches join everyone else's (`settleUpgrades`), so its boxes
+  go in `b` and `m` in `placeUpgrades`. Anything put straight in `g` costs a call for good.
+- People's parts that share a shape share a sheet (`SHEETS` in `people.js`): all the torsos, all the layers of a face, all
+  the shoes. A new outfit, eye or shoe goes on its sheet and costs nothing. A new shape is a call.
+- Light that adds nothing (`opacity` 0) is hidden, not drawn. Hide the glow, never the lamp: a light that goes off builds
+  the shaders again.
+- The page is weighed in the same check: every file of ours asked for until the home is ready, gzipped as it is sent, under
+  640 KB (`START_KB`). It is 535 now, 1774 unpacked. Before 2026-12-22 that line lost most of what it counted.
+- `window.__bar.info().calls` is what counts. `census()` says which part of the scene to look in.
 
 ## A night opens at golden hour and fades with the clock
 
@@ -499,7 +517,7 @@ collect, and tomorrow on the night card. Of the rewards the owner said "Sure". E
   The pour is always yours: never skip it. A stranger still has their order taken. The auto-player does not send it.
 - `usualOf` always finds something the pub pours. The first drink on a regular's list is a wish the book shows.
 - Keepsakes and the coaster board hang by themselves over the back shelf (`buildMemory` in `room.js`), the one wall that is
-  on a phone while you work. All of it is one mesh and one draw call. A new keepsake needs a shape in `KEEPS` and the same
+  on a phone while you work. All of it is one mesh and one draw call: a new one is alone only while it drops. A new keepsake needs a shape in `KEEPS` and the same
   thing in `KEEP` (`icons.js`).
 - The coaster list is worked out (`coasterList`), never typed: every drink on a line, every regular, every big night. A
   new drink needs its own picture and adds a coaster. A drink only a story choice opens counts once the story opens it.
