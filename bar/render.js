@@ -14,18 +14,18 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed } from './room.js?v=43';
+import { W, Zof, K, LOOK, Prop, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed } from './room.js?v=45';
 import { createPeople } from './people.js?v=25';
-import { createPov } from './pov.js?v=68';
+import { createPov } from './pov.js?v=70';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
-import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
+import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=6';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
 import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=58';
 import { COASTER_COL, coasterKind } from './icons.js?v=4';
-import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=9';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=11';
 import { minuteOf, lightAt } from './dusk.js?v=4';
-import { patchSun, createSunlight } from './sunlight.js?v=6';
-import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=27';
+import { patchSun, createSunlight } from './sunlight.js?v=8';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=29';
 
 patchSun();   // before the first material is made
 
@@ -54,7 +54,7 @@ export function wearOpts(cfg, me) {
 }
 
 /* where a line's open bottles stand: [x, base height, spacing]. The wine fridge has two shelves. */
-export const wellOfLine = (w, cn) => ({ shot: [cn.x0 + 0.2, 0.98, 0.15], rail: [cn.x0 + 0.22, 0.95, 0.15], shaker: [0.45, 0.95, 0.15], rocks: [0.38, 1.6, 0.16], wine: [0.5, 0.06, 0.17] })[w];
+export const wellOfLine = (w, cn) => ({ shot: [cn.x0 + 0.2, 0.98, 0.15], rail: [cn.x0 + 0.22, 0.95, 0.15], shaker: [0.45, 0.95, 0.15], rocks: [0.38, 1.6, 0.16], wine: [0.69, 0.06, 0.17] })[w];
 /* the `i`th of `of` open bottles standing there, down to its level */
 export function openBottle(b, w, at, of, i) {
   const per = poursOf(b.style), n = w === 'wine' ? Math.ceil(of / 2) : of, k = w === 'wine' ? Math.floor(i / 2) : i;
@@ -64,130 +64,177 @@ export function openBottle(b, w, at, of, i) {
    shop takes its picture (`snap.js`). `g` holds what is drawn by itself, `b` and `m` the painted and the metal boxes, `at`
    where it stands, and `anim` what moves. */
 export function drawUpgrade(id, map, cfg, lvOf, chromeMat) {
-  const g = new THREE.Group(), b = new Batch(), m = new Batch(), cn = map.counter, S = map.stations;
+  const g = new THREE.Group(), b = new Prop(400), m = new Prop(400), cn = map.counter, S = map.stations, EAST = Math.PI / 2;
   let at, anim = null;
   if (id === 'tap3') {
     const s = S.tap2;
     g.add(tapTower(cn.x0, s.y, new THREE.Color(cfg.drinks[s.drink].color), chromeMat, lvOf('taps')));
-    m.box(cn.x0 + 0.06, cn.x0 + 0.3, s.y - 0.12, s.y + 0.12, 1.02, 1.11, 0x8a9298);
+    { const c = lvOf('taps') >= 2 ? 0x8a9298 : 0x666c70; m.go(cn.x0 + 0.18, s.y, EAST).bx(-0.17, 0.17, 1.09, 1.118, -0.15, 0.15, c, { r: 0.012 }); b.go(cn.x0 + 0.18, s.y, EAST).mat(-0.15, 0.15, -0.13, 0.02, 1.121, 'grate'); }
     at = [cn.x0 + 0.2, s.y];
   } else if (id === 'jukebox') {
     const x = map.pads.jukebox.x, y = 13.65;
-    b.box(x - 0.5, x + 0.5, y - 0.35, y + 0.35, 0, 1.3, 0x5a2a18, 0x7a3a22);
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 0.05), new THREE.MeshBasicMaterial({ color: 0xff5ab0 }));
-    strip.position.set(W(x), 0.85, Zof(y - 0.37)); g.add(strip);
-    const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.7, 16, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x7a3a22, roughness: 0.4 }));
-    arch.rotation.x = Math.PI / 2; arch.rotation.y = Math.PI / 2; arch.position.set(W(x), 1.3, Zof(y)); g.add(arch);
+    /* THE JUKEBOX: a round shouldered cabinet with a tube of light bent over it (the tube is what changes colour), a
+       record on the deck under the dome, the song cards, a row of keys and the coin slot */
+    b.go(x, y); m.go(x, y);
+    const arc = (r, n, y0 = 1.25) => { const p = []; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; p.push([Math.cos(a) * r, y0 + Math.sin(a) * r]); } return p; };
+    b.sawn([[-0.5, 0], ...arc(0.5, 16).reverse(), [0.5, 0]], -0.35, 0.28, 0x6a3018, { side: 0x7a3a22 });
+    b.as(PLAIN).sawn([...arc(0.29, 14, 1.26)], 0.28, 0.284, 0x1a0c14, { side: 0x1a0c14 });
+    b.push(0, 1.33, 0.29, EAST).disc(0, 0, 0, 0.17, 0x0c0c10, null, 18).ring(0, 0.002, 0, 0.09, 0.096, 0x3a3a44, 16).ring(0, 0.002, 0, 0.13, 0.136, 0x3a3a44, 18).disc(0, 0.003, 0, 0.055, 0xffc83d, null, 12).disc(0, 0.005, 0, 0.01, 0x101010, null, 6).pop();
+    m.tube([[0.2, 1.3, 0.3], [0.15, 1.42, 0.31], [0.05, 1.38, 0.305]], 0.009, 0xd8dee2, 5);
+    b.push(0, 1.1, 0.33, -0.35).bx(-0.31, 0.31, -0.1, 0.1, -0.05, 0, 0x2a1410, { r: 0.008, tc: 0xffffff, t: { front: 'songs' } }).pop();
+    const tubes = [];
+    for (const [r, w, z] of [[0.44, 0.032, 0.3], [0.355, 0.02, 0.3]]) { const p = [new THREE.Vector3(-r, 0.16, z), new THREE.Vector3(-r, 0.7, z), ...arc(r, 10).reverse().map(([a, q]) => new THREE.Vector3(a, q, z)), new THREE.Vector3(r, 0.7, z), new THREE.Vector3(r, 0.16, z)]; tubes.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 40, w, 7), placed(0, 0, 0)]); }
+    const strip = new THREE.Mesh(fuse(tubes), new THREE.MeshBasicMaterial({ color: 0xff5ab0 })); for (const [q] of tubes) q.dispose();
+    strip.position.set(W(x), 0, Zof(y)); g.add(strip);
     const L = new THREE.PointLight(0xff5ab0, 2.5, 4, 1.5); L.position.set(W(x), 1.2, Zof(y - 0.9)); g.add(L);
     const gl = glow(0xff5ab0, 1.6, 0.5); gl.position.set(W(x), 1.0, Zof(y - 0.45)); g.add(gl);
     anim = (t) => { const c = strip.material.color; c.setHSL((t * 0.12) % 1, 0.9, 0.6); L.color.copy(c); gl.material.color.copy(c); };
     /* its levels: a kick plate, pipes, a grille, a plinth, brass, speakers, a brighter glow, a topper, and gold */
     { const jl = lvOf('jukebox'), jt = jl >= 10 ? 0xffc83d : jl >= 6 ? 0xc99a4a : 0xc7ccd1;
-      if (jl >= 2) m.box(x - 0.5, x + 0.5, y - 0.37, y - 0.35, 0, 0.12, jt);
-      if (jl >= 3) for (const k of [-1, 1]) m.cyl(x + k * 0.46, y - 0.37, 0.035, 0.12, 1.3, jt, 8);
-      if (jl >= 4) b.box(x - 0.34, x + 0.34, y - 0.38, y - 0.35, 0.14, 0.33, 0x151515);
-      if (jl >= 5) b.box(x - 0.58, x + 0.58, y - 0.43, y + 0.35, 0, 0.07, 0x2a1810);
-      if (jl >= 7) for (const k of [-1, 1]) { b.box(x + k * 0.78 - 0.2, x + k * 0.78 + 0.2, y - 0.28, y + 0.3, 0, 0.95, 0x2a1810, 0x3a2416); b.box(x + k * 0.78 - 0.14, x + k * 0.78 + 0.14, y - 0.295, y - 0.28, 0.3, 0.85, 0x111111); }
+      /* keys and the coin slot, over a plain door until the grille comes */
+      for (let k = 0; k < 8; k++) b.bx(-0.27 + k * 0.068, -0.215 + k * 0.068, 0.905, 0.945, 0.28, 0.315, k === 7 ? 0xc0392b : 0xf4ead0, { r: 0.008 });
+      b.pic(-0.1, 0.06, 0.785, 0.875, 0.2835, 'coinslot'); m.mould(0, 0.45, [[0.3, 0.3, 0.28], [0.3, 0.3, 0.3], [0.28, 0.28, 0.305], [0.265, 0.265, 0.285]], jt);
+      b.pic(-0.27, 0.27, 0.18, 0.72, 0.2845, jl >= 4 ? 'jukegrille' : 'panel', jl >= 4 ? 0xffffff : 0x9a5230);
+      if (jl >= 2) { m.bx(-0.5, 0.5, 0.015, 0.13, 0.27, 0.305, jt, { r: 0.012 }); for (const k of [-0.4, 0, 0.4]) m.ball(k, 0.07, 0.305, 0.014, jt, 6, 3); }
+      if (jl >= 3) for (const k of [-1, 1]) { m.rod([k * 0.505, 0.13, 0.26], [k * 0.505, 1.25, 0.26], 0.026, jt, 8); m.rod([k * 0.505, 0.13, 0.2], [k * 0.505, 1.25, 0.2], 0.018, jt, 6); for (const h of [0.14, 0.7, 1.25]) m.bx(k * 0.505 - 0.036, k * 0.505 + 0.036, h - 0.02, h + 0.02, 0.17, 0.295, jt, { r: 0.01, under: true }); }
+      if (jl >= 5) { b.as(WOOD).bx(-0.58, 0.58, 0, 0.07, -0.35, 0.38, 0x2a1810, { r: 0.018 }); b.bx(-0.55, 0.55, 0.06, 0.1, -0.35, 0.34, 0x4a2816, { r: 0.012 }); }
+      if (jl >= 7) for (const k of [-1, 1]) { b.as(WOOD).bx(k * 0.8 - 0.2, k * 0.8 + 0.2, 0.03, 0.95, -0.28, 0.27, 0x3a2014, { r: 0.022, top: 0x5a3420 }); b.pic(k * 0.8 - 0.165, k * 0.8 + 0.165, 0.08, 0.48, 0.2715, 'grille'); b.pic(k * 0.8 - 0.12, k * 0.8 + 0.12, 0.54, 0.86, 0.2715, 'grille'); for (const [h, r] of [[0.28, 0.15], [0.7, 0.1]]) { m.push(k * 0.8, h, 0.272, EAST).hoop(0, 0, 0, r, 0.011, jt, 14, 4).pop(); b.push(k * 0.8, h, 0.274, EAST).as(PLAIN).lathe([[r * 0.45, 0], [r * 0.3, 0.02], [0, 0.03]], 9, 0x2c2c30).pop(); } }
       if (jl >= 8) { L.intensity = 4; gl.scale.setScalar(2.1); }
-      if (jl >= 9) { m.cyl(x, y, 0.05, 1.8, 1.92, jt, 8); m.cyl(x, y, 0.12, 1.92, 1.96, jt, 12); } }
+      if (jl >= 9) { m.push(0, 1.74, 0.0).lathe([[0.16, 0], [0.15, 0.03], [0.05, 0.05], [0.035, 0.08]], 12, jt).pop(); const s = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.055 : 0.13, a = i / 10 * Math.PI * 2 + Math.PI / 2; s.push([Math.cos(a) * r, 1.94 + Math.sin(a) * r]); } m.sawn(s, -0.022, 0.022, jt, { back: true }); }
+      b.as(WOOD); }
     at = [x, y];
   } else if (id === 'mixers') {
-    /* a speed rail of bottles and a soda gun on its hose, at the mixing spot */
+    /* a speed rail of bottles, and a soda gun in its cup with the hose looped under the bar */
     const s = S.mix0;
-    m.box(cn.x0 + 0.04, cn.x0 + 0.4, s.y - 0.45, s.y + 0.45, 0.85, 0.95, 0x6a7076);
-    m.box(cn.x0 + 0.05, cn.x0 + 0.17, s.y + 0.42, s.y + 0.5, 1.05, 1.32, 0xc7ccd1);
-    b.cyl(cn.x0 + 0.1, s.y + 0.46, 0.03, 0.4, 1.05, 0x151515, 6);
-    at = [cn.x0 + 0.2, s.y];
+    b.go(cn.x0 + 0.22, s.y, EAST, 1.1); m.go(cn.x0 + 0.22, s.y, EAST, 1.1);
+    b.lay(-0.37, 0.37, -0.16, 0.16, 0.003, 0x141416);
+    for (const z of [-0.16, 0.16]) m.bx(-0.39, 0.39, 0, 0.05, z - 0.012, z + 0.012, 0xaab2b8, { r: 0.005 }); for (const x of [-0.38, 0.38]) m.bx(x - 0.012, x + 0.012, 0, 0.05, -0.16, 0.16, 0xaab2b8, { r: 0.005 });
+    m.push(0.33, 0, -0.225); m.lathe([[0.05, 0], [0.055, 0.015], [0.04, 0.03], [0.046, 0.12], [0.05, 0.125]], 10, 0xc7ccd1); m.push(0, 0.1, 0, 0.25, 0, 0).bx(-0.036, 0.036, 0, 0.17, -0.026, 0.026, 0xc7ccd1, { r: 0.012 }).pop(); m.pop();
+    b.as(PLAIN).push(0.33, 0.1, -0.225).push(0, 0, 0, 0.25); b.bx(-0.03, 0.03, 0.06, 0.165, 0.02, 0.031, 0x16181a, { r: 0 }); [0xd84a3a, 0x3a7ad8, 0xf0c83a, 0xf4f0e8, 0x3f9a5a, 0x7a3a1a].forEach((c, i) => b.patch(-0.02 + (i % 2) * 0.022, -0.004 + (i % 2) * 0.022, 0.075 + (i >> 1) * 0.028, 0.093 + (i >> 1) * 0.028, 0.032, c)); b.pop();
+    b.tube([[0, 0.15, 0.03], [0, 0.22, 0], [0.03, 0.19, -0.07], [0.1, 0.03, -0.09], [0.1, -0.3, -0.09]], 0.014, 0x141416, 5).pop();
+    b.go(); m.go(); at = [cn.x0 + 0.2, s.y];
   } else if (id === 'kitchen') {
     /* the pass: a lit window in the back wall over the north end of the lane, heat lamps, the bell */
     const y = 14.1, x0 = 0.3, x1 = 2.0;
-    b.box(x0 - 0.1, x1 + 0.1, y - 0.08, y + 0.05, 1.0, 1.12, 0xa9b0b5);
-    b.box(x0 - 0.1, x0, y - 0.08, y + 0.05, 1.12, 2.3, 0x3a2416); b.box(x1, x1 + 0.1, y - 0.08, y + 0.05, 1.12, 2.3, 0x3a2416);
-    b.box(x0 - 0.1, x1 + 0.1, y - 0.08, y + 0.05, 2.3, 2.42, 0x3a2416);
+    b.go(1.15, 14.18); m.go(1.15, 14.18); const HW = (x1 - x0) / 2 / 0.8, f = 0.125;
+    b.mould(0, 1.71, [[HW + f, 0.71, 0], [HW + f, 0.71, 0.13], [HW + f - 0.03, 0.68, 0.16], [HW + 0.02, 0.61, 0.15], [HW, 0.59, 0.0]], 0x5a3420);
+    b.bx(-HW - f - 0.03, HW + f + 0.03, 1.0, 1.12, 0, 0.23, 0x9aa2a8, { r: 0.016 });
+    /* what you can see of the kitchen: a shelf of plates, pans on their hooks, a pot on the stove */
+    b.as(PLAIN).push(0, 0, 0.075); b.lay(-HW, HW, 0, 0.02, 1.66, 0x6a4630); b.bx(-HW, HW, 1.62, 1.66, -0.06, 0.0, 0x7a5236, { r: 0 }); for (const [x, n] of [[-0.82, 5], [-0.52, 3], [0.8, 4]]) for (let i = 0; i < n; i++) b.push(x, 1.665 + i * 0.022, -0.03).lathe([[0.05, 0], [0.105, 0.016], [0.1, 0.02]], 9, i % 2 ? 0xf4f0e8 : 0xd8d4cc, { sz: 0.3 }).pop();
+    for (const [x, r] of [[-0.12, 0.085], [0.14, 0.11], [0.42, 0.075]]) { b.push(x, 1.98 - r, -0.02, EAST).lathe([[r, -0.01], [r * 1.05, 0.012], [r * 0.9, 0.014], [0, 0.006]], 10, 0x4a4442).pop(); b.rod([x, 1.98, -0.015], [x, 2.14, -0.015], 0.009, 0x3a3432, 4); }
+    b.push(0.2, 1.12, -0.02).lathe([[0.15, 0], [0.16, 0.02], [0.16, 0.2], [0.17, 0.21], [0.12, 0.24], [0.02, 0.25], [0.02, 0.28], [0, 0.285]], 12, 0x7a7f86, { sz: 0.35 }).pop(); b.push(-0.4, 1.12, -0.02).bx(-0.16, 0.16, 0, 0.07, -0.02, 0.02, 0xc08a58, { r: 0.01 }).bx(-0.12, 0.12, 0.07, 0.13, -0.02, 0.02, 0xe0b070, { r: 0.025 }).pop();
+    b.pop().as(WOOD);
     const win = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 1.18), new THREE.MeshBasicMaterial({ color: 0xffb066 }));
     win.position.set(W((x0 + x1) / 2), 1.71, Zof(y + 0.06)); g.add(win);
-    for (const x of [0.75, 1.55]) { m.box(x - 0.15, x + 0.15, y - 0.25, y - 0.05, 2.12, 2.2, 0x8a1f1f); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(x), 2.0, Zof(y - 0.15)); g.add(hl); }
-    m.cyl(1.9, y - 0.1, 0.06, 1.12, 1.2, 0xe0b050, 10);
+    /* heat lamps: a red enamel bell on a cord with a hot bulb in it, and the bell you ring */
+    const heat = (x) => { b.go(x, y - 0.13).as(PLAIN).lathe([[0.105, 2.06], [0.11, 2.075], [0.085, 2.12], [0.035, 2.17], [0.03, 2.2]], 12, 0xb8262a); b.rod([0, 2.2, 0], [0, 2.32, 0], 0.008, 0x141414, 4).ball(0, 2.06, 0, 0.04, 0xffb060, 7, 4).go(); b.as(WOOD); };
+    for (const x of [0.75, 1.55]) { heat(x); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(x), 2.0, Zof(y - 0.15)); g.add(hl); }
+    m.go(1.86, y - 0.12).lathe([[0.075, 1.12], [0.075, 1.135], [0.07, 1.14], [0.066, 1.165], [0.045, 1.195], [0.012, 1.205], [0.012, 1.225], [0, 1.23]], 12, 0xe0b050).go(1.15, 14.18);
+    b.go(1.15, 14.18);
     /* its levels: a steel sill, a ticket rail, tickets, a third heat lamp, brass, a hood, plates, trim on the hood, gold */
     { const kl = lvOf('pass'), kt = kl >= 10 ? 0xffc83d : kl >= 6 ? 0xc99a4a : 0xc7ccd1;
-      if (kl >= 2) m.box(x0 - 0.1, x1 + 0.1, y - 0.24, y - 0.08, 1.1, 1.13, kt);
-      if (kl >= 3) m.box(x0, x1, y - 0.12, y - 0.09, 2.22, 2.25, kt);
-      if (kl >= 4) for (let k = 0; k < 5; k++) b.box(x0 + 0.2 + k * 0.3, x0 + 0.32 + k * 0.3, y - 0.115, y - 0.105, 2.02 + (k % 2) * 0.04, 2.22, 0xf4f0e0);
-      if (kl >= 5) { m.box(1.0, 1.3, y - 0.25, y - 0.05, 2.12, 2.2, 0x8a1f1f); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(1.15), 2.0, Zof(y - 0.15)); g.add(hl); }
-      if (kl >= 7) b.box(x0 - 0.16, x1 + 0.16, y - 0.42, y + 0.05, 2.42, 2.56, 0x7a1f1f, 0x8a2626);
-      if (kl >= 8) for (let k = 0; k < 4; k++) m.cyl(0.5, y - 0.16, 0.11, 1.13 + k * 0.025, 1.15 + k * 0.025, 0xf0f0f0, 12);
-      if (kl >= 9) m.box(x0 - 0.17, x1 + 0.17, y - 0.43, y + 0.05, 2.42, 2.45, kt); }
+      if (kl >= 2) m.bx(-HW - 0.16, HW + 0.16, 1.1, 1.13, 0.06, 0.26, kt, { r: 0.01 });
+      if (kl >= 3) { m.bx(-HW, HW, 2.2, 2.245, 0.12, 0.145, kt, { r: 0.008, under: true }); for (const k of [-HW + 0.03, HW - 0.03]) m.ball(k, 2.222, 0.15, 0.018, kt, 6, 3); }
+      if (kl >= 4) for (let k = 0; k < 5; k++) b.push(-0.72 + k * 0.36, 2.21, 0.147, 0.05, 0, (k % 3 - 1) * 0.05).pic(-0.062, 0.062, -0.2 + (k % 2) * 0.03, 0, 0, 'ticket').pop();
+      if (kl >= 5) { heat(1.15); b.go(1.15, 14.18); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(1.15), 2.0, Zof(y - 0.15)); g.add(hl); }
+      if (kl >= 7) { b.as(PLAIN); b.push(0, 2.42, 0); const q = HW + 0.2, n = 12, w = q * 2 / n; for (let i = 0; i < n; i++) { const a = -q + i * w, c = i % 2 ? 0xf4ead6 : 0xa82a2a; b.quad([a, 0.24, 0.02], [a, 0.02, 0.44], [a + w, 0.02, 0.44], [a + w, 0.24, 0.02], c); b.tri([a, 0.02, 0.44], [a + w / 2, -0.06, 0.44], [a + w, 0.02, 0.44], c); }   // a striped awning with a scalloped hem
+        for (const s of [-1, 1]) { const A = [s * q, 0.24, 0.02], B1 = [s * q, 0.02, 0.44], C = [s * q, 0.02, 0.02]; if (s > 0) b.tri(A, B1, C, 0x8a1f1f); else b.tri(A, C, B1, 0x8a1f1f); } b.pop().as(WOOD); }
+      if (kl >= 8) { m.go(0.5, y - 0.17); for (let k = 0; k < 4; k++) b.go(0.5, y - 0.17).as(PLAIN).lathe([[0.06, 1.13 + k * 0.022], [0.125, 1.145 + k * 0.022], [0.12, 1.15 + k * 0.022]], 12, 0xf4f0ea); b.disc(0, 1.217, 0, 0.115, 0xffffff, 'dish', 12); b.as(WOOD).go(1.15, 14.18); m.go(1.15, 14.18); }
+      if (kl >= 9) { m.rod([-HW - 0.21, 2.44, 0.45], [HW + 0.21, 2.44, 0.45], 0.016, kt, 6); for (const k of [-1, 1]) { m.ball(k * (HW + 0.21), 2.44, 0.45, 0.028, kt, 7, 4); m.rod([k * (HW + 0.19), 2.44, 0.44], [k * (HW + 0.19), 2.3, 0.02], 0.01, kt, 4); } } }
+    b.go(); m.go();
     const L = new THREE.PointLight(0xff9a4a, 3, 4, 1.5); L.position.set(W(1.15), 1.7, Zof(13.4)); g.add(L);
     anim = (t) => { win.material.color.setHSL(0.07, 1, 0.62 + Math.sin(t * 9) * 0.02); };
     at = [1.15, 13.9];
   } else if (id === 'shelf') {
     /* THE TOP SHELF: a lit glass shelf on the back wall behind the lane, good bottles, a rocks glass and a bucket of big cubes */
     const s = S.rocks0, y0 = s.y - 0.55, y1 = s.y + 0.55;
-    b.box(0.3, 0.45, y0, y1, 1.55, 1.6, 0x2a1810);
+    b.go(0.38, s.y, EAST); m.go(0.38, s.y, EAST); b.bx(-0.7, 0.7, 1.555, 1.6, -0.14, 0.1, 0x3a2014, { r: 0.012, under: true });
+    m.bx(-0.705, 0.705, 1.572, 1.586, 0.098, 0.106, 0xc99a4a, { r: 0 }); m.rod([-0.7, 1.68, 0.1], [0.7, 1.68, 0.1], 0.007, 0xc99a4a, 5); for (const x of [-0.69, 0, 0.69]) { m.rod([x, 1.6, 0.1], [x, 1.69, 0.1], 0.007, 0xc99a4a, 5); m.ball(x, 1.695, 0.1, 0.013, 0xc99a4a, 6, 3); }
+    for (const x of [-0.5, 0.5]) m.tube([[x, 1.56, 0.06], [x, 1.5, 0.0], [x, 1.4, -0.12]], 0.012, 0xc99a4a, 5);
     const L = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, y1 - y0), new THREE.MeshBasicMaterial({ color: 0xffd08a })); L.position.set(W(0.42), 1.54, Zof(s.y)); g.add(L);
-    m.box(cn.x0 + 0.06, cn.x0 + 0.3, s.y - 0.18, s.y + 0.18, 1.02, 1.12, 0x8a9298);
-    m.cyl(cn.x0 + 0.18, s.y + 0.32, 0.09, 1.02, 1.2, 0xc7ccd1, 12);
+    /* on the bar: a little tray with rocks glasses upside down on a cloth, and the bucket of big cubes with its tongs */
+    b.go(cn.x0 + 0.22, s.y, EAST, 1.1); m.go(cn.x0 + 0.22, s.y, EAST, 1.1);
+    m.bx(-0.22, 0.2, 0, 0.014, -0.15, 0.15, 0x9aa2a8, { r: 0.005 }); b.as(CLOTH).lay(-0.2, 0.18, -0.13, 0.13, 0.0155, 0xe8e0d0); b.as(PLAIN); for (const [x, z] of [[-0.12, -0.06], [0.0, -0.06], [0.12, -0.06], [-0.12, 0.06], [0.0, 0.06]]) b.push(x, 0.016, z).lathe([[0.046, 0], [0.042, 0.085], [0.036, 0.095], [0, 0.088]], 8, 0xc4dce4).pop();
+    m.push(0.38, 0, 0).lathe([[0.075, 0], [0.095, 0.02], [0.115, 0.17], [0.122, 0.178], [0.11, 0.17]], 12, 0xc7ccd1).hoop(0, 0.1, 0, 0.107, 0.006, 0xc99a4a, 12, 3).rod([0.02, 0.12, 0.02], [0.11, 0.27, 0.05], 0.008, 0xd8dee2, 4).pop();
+    b.push(0.38, 0.13, 0); for (const [x, z, t] of [[-0.04, 0.02, 0.3], [0.04, -0.03, 0.9], [0.01, 0.05, 1.3]]) b.push(x, 0, z, 0.1, t, 0.1).bx(-0.038, 0.038, 0, 0.075, -0.038, 0.038, 0xe4f2fa, { r: 0.01, top: 0xffffff }).pop(); b.pop().as(WOOD); b.go(); m.go();
     const gl2 = glow(0xffc070, 0.9, 0.35); gl2.position.set(W(0.5), 1.75, Zof(s.y)); g.add(gl2);
     at = [cn.x0 + 0.1, s.y];
   } else if (id === 'wine') {
     /* THE WINE FRIDGE: a glass-front cold case under the bar, racked bottles, stemware hung upside down above */
     const s = S.wine0, y0 = s.y - 0.5, y1 = s.y + 0.5;
-    b.box(0.2, 0.75, y0, y1, 0, 1.0, 0x1a1a1c);
+    /* the case is hollow, so the bottles standing in it are the ones you have in stock */
+    b.go(0.63, s.y, EAST); m.go(0.63, s.y, EAST); const X = 0.625, D = 0.152, I = 0x1c1c20, P = 0x3a4650; b.as(PLAIN);
+    b.bx(-X, X, 0, 0.055, 0, D, I, { r: 0.008, top: P }); b.bx(-X, X, 0.95, 1.0, -0.53, D, I, { r: 0.014, under: true }); for (const k of [-1, 1]) b.bx(k > 0 ? X - 0.05 : -X, k > 0 ? X : -X + 0.05, 0.04, 0.96, 0, D, I, { r: 0.008 }); b.patch(-X, X, 0.05, 0.95, 0.008, P);
+    m.mould(0, 0.5, [[X - 0.02, 0.47, D], [X - 0.02, 0.47, D + 0.025], [X - 0.045, 0.445, D + 0.03], [X - 0.06, 0.43, D + 0.008]], 0xaab2b8); m.rod([X - 0.1, 0.3, D + 0.06], [X - 0.1, 0.7, D + 0.06], 0.013, 0xc99a4a, 6); for (const h of [0.33, 0.67]) m.rod([X - 0.1, h, D], [X - 0.1, h, D + 0.06], 0.009, 0xc99a4a, 5);
+    for (let k = 0, h = 0.5; k < 4; k++) m.rod([-X + 0.05, h, 0.02 + k * 0.035], [X - 0.05, h, 0.02 + k * 0.035], 0.007, 0xc7ccd1, 4);
+    b.patch(-0.09, 0.09, 0.955, 0.99, D + 0.001, 0x0a1a24); b.patch(-0.06, -0.02, 0.963, 0.982, D + 0.002, 0x8ae0ff); b.patch(0.0, 0.04, 0.963, 0.982, D + 0.002, 0x8ae0ff);
     const front = new THREE.Mesh(new THREE.PlaneGeometry(y1 - y0 - 0.1, 0.85), new THREE.MeshBasicMaterial({ color: 0x9ad0ff, transparent: true, opacity: 0.22 }));
-    front.rotation.y = Math.PI / 2; front.position.set(W(0.76), 0.5, Zof(s.y)); g.add(front);
-    b.box(0.22, 0.74, y0 + 0.05, y1 - 0.05, 0.47, 0.49, 0x3a3a3e);   // the rack shelf inside
+    front.rotation.y = Math.PI / 2; front.position.set(W(0.758), 0.5, Zof(s.y)); g.add(front);
     const cold = new THREE.PointLight(0x9ad0ff, 1.6, 2.2, 1.6); cold.position.set(W(0.9), 0.5, Zof(s.y)); g.add(cold);
     /* the furthest first, so they are laid down in the order the corner camera would sort them */
-    { const cone = new THREE.ConeGeometry(0.06, 0.12, 12, 1, true); g.add(new THREE.Mesh(fuse([3, 2, 1, 0].map(i => [cone, placed(W(1.3), 2.2, Zof(y0 + 0.2 + i * 0.2))])), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 }))); }
-    b.box(1.1, 1.5, y0, y1, 2.28, 2.32, 0x3a2416);
+    { const cone = new THREE.LatheGeometry([[0.05, 0.2], [0.012, 0.19], [0.007, 0.18], [0.007, 0.1], [0.03, 0.085], [0.058, 0.04], [0.054, 0], [0.046, -0.03]].map(q => new THREE.Vector2(...q)), 10); g.add(new THREE.Mesh(fuse([4, 3, 2, 1, 0].map(i => [cone, placed(W(1.3), 2.12, Zof(y0 + 0.1 + i * 0.2))])), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 }))); cone.dispose(); }
+    /* the glass rack over the lane: slotted rails on two hangers */
+    b.as(WOOD).go(1.3, s.y, EAST); m.go(1.3, s.y, EAST); for (const z of [-0.22, 0.22]) b.bx(-0.64, 0.64, 2.32, 2.37, z - 0.025, z + 0.025, 0x5a3420, { r: 0.01, under: true }); for (let i = 0; i <= 5; i++) b.bx(-0.64 + i * 0.25, -0.61 + i * 0.25, 2.29, 2.325, -0.24, 0.24, 0x4a2816, { r: 0, under: true }); for (const x of [-0.5, 0.5]) for (const z of [-0.22, 0.22]) m.rod([x, 2.37, z], [x, 3.38, z], 0.008, 0xc99a4a, 4);
+    b.go(); m.go();
     at = [0.5, s.y];
   } else if (id === 'cocktails') {
     /* THE COCKTAIL STATION: a mat of tins and mixing glasses on the bar, bitters, a jar of limes */
     const s = S.ck0;
-    m.box(cn.x0 + 0.04, cn.x0 + 0.42, s.y - 0.32, s.y + 0.32, 1.02, 1.04, 0x1a1a1a);
-    m.cyl(cn.x0 + 0.14, s.y - 0.18, 0.06, 1.04, 1.32, 0xc7ccd1, 12);
-    m.cyl(cn.x0 + 0.14, s.y - 0.18, 0.045, 1.32, 1.42, 0xc7ccd1, 12);
-    m.cyl(cn.x0 + 0.3, s.y - 0.12, 0.055, 1.04, 1.22, 0xdfeef0, 12);
-    for (let i = 0; i < 3; i++) m.cyl(cn.x0 + 0.12 + i * 0.09, s.y + 0.16, 0.022, 1.04, 1.16, [0x7a2a1a, 0x3a2216, 0xc0302a][i], 8);
-    m.cyl(cn.x0 + 0.3, s.y + 0.18, 0.06, 1.04, 1.18, 0x8fd14f, 10);
+    b.go(cn.x0 + 0.26, s.y, EAST, 1.1).as(PLAIN); m.go(cn.x0 + 0.26, s.y, EAST, 1.1);
+    b.bx(-0.36, 0.36, 0, 0.012, -0.2, 0.2, 0x1a1a1c, { r: 0.004 }); b.mat(-0.35, 0.35, -0.19, 0.19, 0.0135, 'barmat');
+    m.push(-0.22, 0.014, -0.06).lathe([[0.055, 0], [0.062, 0.01], [0.078, 0.2], [0.082, 0.205], [0.076, 0.21], [0.07, 0.25], [0.04, 0.29], [0.042, 0.295], [0.04, 0.34], [0.02, 0.355], [0, 0.357]], 14, 0xc7ccd1).pop();   // the shaker
+    b.push(-0.05, 0.014, -0.06).lathe([[0.056, 0], [0.062, 0.01], [0.066, 0.16], [0.056, 0.15], [0.052, 0.05], [0, 0.045]], 10, 0xb8d4dc).hoop(0, 0.11, 0, 0.066, 0.004, 0xffffff, 10, 3).pop(); m.rod([-0.05, 0.06, -0.06], [0.02, 0.31, -0.1], 0.006, 0xd8dee2, 4); m.ball(0.022, 0.315, -0.102, 0.012, 0xd8dee2, 6, 3);
+    m.push(-0.13, 0.014, 0.1).lathe([[0.034, 0], [0.012, 0.055], [0.012, 0.06], [0.027, 0.105]], 9, 0xc99a4a).pop();   // the jigger
+    [[0x5a1f14, 0xf4ecd8], [0x3a2216, 0xf0c83a], [0xb0302a, 0xf4ecd8]].forEach(([c, d], i) => b.push(0.08 + i * 0.07, 0.014, -0.1).lathe([[0.024, 0], [0.024, 0.075, d], [0.024, 0.09, c], [0.009, 0.11], [0.009, 0.135], [0.013, 0.14, 0x1a1412], [0.011, 0.165, 0x1a1412], [0, 0.17, 0x1a1412]], 8, c).pop());
+    b.push(0.24, 0.014, 0.05).lathe([[0.05, 0], [0.09, 0.04], [0.095, 0.055], [0.085, 0.05]], 11, 0xe8e0d0); for (const [x, z, c] of [[-0.03, 0.02, 0x7ac040], [0.035, 0.015, 0x8fd14f], [0, -0.035, 0xf0c83a], [0.005, 0.01, 0x7ac040]]) b.ball(x, 0.07 + (c === 0x7ac040 ? 0.012 : 0), z, 0.032, c, 7, 4); b.pop();
+    for (const [x, z] of [[0.05, 0.1], [0.1, 0.13]]) b.push(x, 0.018, z, 0.12).disc(0, 0, 0, 0.034, 0xffffff, 'citrus', 8).pop();
+    b.as(WOOD).go(); m.go();
     const gl3 = glow(0xff9ad0, 0.8, 0.35); gl3.position.set(W(cn.x0 + 0.2), 1.4, Zof(s.y)); g.add(gl3);
     at = [cn.x0 + 0.2, s.y];
   } else if (id === 'boards') {
     /* CHARCUTERIE: a board on the pass ledge, cheese and meat on it */
     const y = 14.0, x = 0.7;
-    b.box(x - 0.22, x + 0.22, y - 0.15, y + 0.05, 1.12, 1.15, 0x9a6a3a);
-    for (let i = 0; i < 4; i++) b.box(x - 0.16 + i * 0.08, x - 0.12 + i * 0.08, y - 0.1, y - 0.04, 1.15, 1.19, i % 2 ? 0xb8443a : 0xf2d27a);
+    b.go(x, y - 0.12, 0.12, 1.13); b.bx(-0.26, 0.2, 0, 0.026, -0.11, 0.11, 0x9a6a3a, { r: 0.01, t: { top: 'seatwood' } }); b.bx(0.19, 0.3, 0.002, 0.022, -0.028, 0.028, 0x9a6a3a, { r: 0.008 });
+    b.as(PLAIN); b.push(-0.17, 0.026, -0.03, 0, 0.5).sawn([[-0.07, 0], [0.07, 0], [0.07, 0.055], [-0.07, 0.035]], -0.04, 0.03, 0xf4c850, { side: 0xe8b43a }).pop(); b.push(-0.15, 0.026, 0.065).lathe([[0.045, 0], [0.045, 0.03], [0.038, 0.036], [0, 0.036]], 9, 0xf6efe0).pop();
+    for (let i = 0; i < 6; i++) b.push(-0.035 + i * 0.026, 0.03 + i * 0.004, -0.055 + (i % 2) * 0.012, 0.25, 0, 0.3).lathe([[0.034, 0], [0.034, 0.007, 0x8a2a24], [0.028, 0.008, 0xc85a4c], [0, 0.008, 0xd87a68]], 8, 0x8a2a24).pop();
+    for (let i = 0; i < 9; i++) b.ball(0.11 + (i % 3) * 0.026, 0.04 + (i > 5 ? 0.02 : 0), 0.0 + (i / 3 | 0) * 0.024, 0.016, i % 4 ? 0x5a2a5a : 0x7a3f78, 5, 3); for (let i = 0; i < 4; i++) b.push(-0.03 + i * 0.03, 0.03, 0.06, 0.5, 0.2, 0).bx(-0.03, 0.03, 0, 0.05, -0.004, 0.004, i % 2 ? 0xe8c48a : 0xd8b070, { r: 0 }).pop();
+    b.as(WOOD).go();
     at = [x, y - 0.1];
   } else if (id === 'glassware') {
     /* EXTRA GLASSWARE: racks of clean glasses stacked on the back counter by the washer, upside down */
     const y = S.wash.y;
-    b.box(0.12, 0.58, y - 0.32, y + 0.32, 0.95, 0.99, 0x3a3a3e);
-    for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) m.cyl(0.24 + k * 0.2, y - 0.24 + i * 0.16, 0.045, 0.99 + r * 0.17, 1.13 + r * 0.17, 0xe8f2f6, 10);
+    b.go(0.35, y, EAST, 0.95).as(PLAIN); m.go(0.35, y, EAST, 0.95);
+    for (const h of [0, 0.19]) { b.bx(-0.38, 0.38, h, h + 0.03, -0.26, 0.26, 0x2f5f8a, { r: 0.01 }); for (const x of [-0.37, 0.37]) b.bx(x - 0.012, x + 0.012, h + 0.03, h + 0.11, -0.26, 0.26, 0x3a6f9c, { r: 0 }); for (const z of [-0.25, 0.25]) b.bx(-0.38, 0.38, h + 0.075, h + 0.11, z - 0.012, z + 0.012, 0x3a6f9c, { r: 0 });
+      for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) if (h || k === 2 || !i || i === 4) b.push(-0.29 + i * 0.145, h + 0.03, -0.165 + k * 0.165).lathe([[0.056, 0], [0.05, 0.13], [0.046, 0.145], [0, 0.14, 0xe8f6fa]], 7, (i + k) % 2 ? 0xb4d0da : 0xc8e0e8).pop(); }
+    b.as(WOOD).go(); m.go();
     at = [0.35, y];
   } else if (id === 'tray4' || id === 'tray5' || id === 'tray6') {
     /* A BIGGER TRAY: each one bought is another on the stack on the back counter by the shots, a size up */
     const n = id === 'tray4' ? 0 : id === 'tray5' ? 1 : 2, y = S.shot.y + 0.5;
-    b.cyl(0.36, y, 0.2 + n * 0.03, 0.95 + n * 0.035, 0.975 + n * 0.035, [0x2a2a2e, 0x7a4a22, 0x9a9ea4][n], 20);
-    b.cyl(0.36, y, 0.16 + n * 0.03, 0.975 + n * 0.035, 0.98 + n * 0.035, [0x3a3a40, 0x94602e, 0xc8ced4][n], 20);
+    { const r = 0.2 + n * 0.03, c = [0x2a2a2e, 0x7a4a22, 0x9a9ea4][n], h = n * 0.035; b.go(0.36, y, 0, 0.95 + h).as(PLAIN).lathe([[r - 0.03, 0], [r, 0.026], [r + 0.004, 0.032], [r - 0.012, 0.03], [r - 0.03, 0.008]], 20, c); b.disc(0, 0.009, 0, r - 0.03, [0x3a3a40, 0x94602e, 0xc8ced4][n], null, 20); b.ring(0, 0.0105, 0, r - 0.06, r - 0.05, [0xc99a4a, 0xe8c070, 0x7a1f1f][n], 20); b.as(WOOD).go(); }
     at = [0.36, y];
   } else if (id === 'tv') {
     const x = map.pads.tv.x, y = 14.05;
-    b.box(x - 0.95, x + 0.95, y - 0.12, y + 0.05, 1.9, 3.0, 0x111111);
+    /* THE TV, on an arm off the wall: a thin bezel, a chin with its badge and its standby light, vents and a lead */
+    b.go(x, 14.18); m.go(x, 14.18); const vl = lvOf('tv'), vt = vl >= 10 ? 0xffc83d : 0xc99a4a, TW = 1.19;
+    b.as(PLAIN).bx(-TW + 0.05, TW - 0.05, 1.97, 2.93, 0.04, 0.12, 0x101012, { r: 0.01 }); b.mould(0, 2.45, [[TW, 0.57, 0.1], [TW, 0.57, 0.15], [TW - 0.02, 0.55, 0.165], [TW - 0.06, 0.505, 0.165], [TW - 0.075, 0.49, 0.15]], 0x1c1c20);
+    b.patch(-0.09, 0.09, 1.905, 1.93, 0.166, 0x9aa0a6); b.patch(TW - 0.16, TW - 0.13, 1.91, 1.925, 0.166, 0xff5a4a); b.tube([[0.8, 1.9, 0.05], [0.84, 1.8, 0.02], [0.9, 1.7, 0.03]], 0.009, 0x141416, 3); b.bx(0.85, 0.95, 1.6, 1.7, 0, 0.02, 0xe8e0d0, { r: 0.006 });
     /* its levels: a trim bar, a sound bar, a wooden surround, pennants, a brass top, a shelf with a trophy, more
        trophies, banners, and gold */
-    { const vl = lvOf('tv'), vt = vl >= 10 ? 0xffc83d : 0xc99a4a;
-      if (vl >= 2) m.box(x - 0.95, x + 0.95, y - 0.135, y - 0.12, 1.9, 1.95, vl >= 10 ? vt : 0x8a9298);
-      if (vl >= 3) b.box(x - 0.8, x + 0.8, y - 0.16, y + 0.05, 1.72, 1.86, 0x1c1c1e);
-      if (vl >= 4) b.box(x - 1.07, x + 1.07, y - 0.09, y + 0.05, 1.66, 3.08, 0x4a2c1c);
-      if (vl >= 5) for (let k = -3; k <= 3; k++) b.box(x + k * 0.28 - 0.1, x + k * 0.28 + 0.1, y - 0.06, y + 0.05, 3.1, 3.3 - Math.abs(k % 2) * 0.05, [0xd94f4f, 0xf4f0e0, 0x2f5fa8][(k + 3) % 3]);
-      if (vl >= 6) m.box(x - 1.09, x + 1.09, y - 0.11, y + 0.05, 3.08, 3.11, vt);
-      if (vl >= 7) { b.box(x - 0.7, x + 0.7, y - 0.34, y + 0.05, 1.6, 1.66, 0x4a2c1c); m.cyl(x, y - 0.2, 0.06, 1.66, 1.7, vt, 10); m.cyl(x, y - 0.2, 0.025, 1.7, 1.78, vt, 6); m.cyl(x, y - 0.2, 0.075, 1.78, 1.9, vt, 10); }
-      if (vl >= 8) for (const k of [-1, 1]) { m.cyl(x + k * 0.45, y - 0.2, 0.045, 1.66, 1.7, vt, 8); m.cyl(x + k * 0.45, y - 0.2, 0.055, 1.7, 1.82, vt, 8); }
-      if (vl >= 9) for (const k of [-1, 1]) b.box(x + k * 1.3 - 0.14, x + k * 1.3 + 0.14, y - 0.03, y + 0.05, 1.9, 3.0, k < 0 ? 0xa82a2a : 0x2f5fa8); }
+    if (vl >= 2) { m.bx(-TW, TW, 1.875, 1.895, 0.1, 0.175, vl >= 10 ? vt : 0x8a9298, { r: 0.006, under: true }); m.bx(-TW, TW, 3.005, 3.025, 0.1, 0.175, vl >= 10 ? vt : 0x8a9298, { r: 0.006 }); }
+    if (vl >= 3) { b.bx(-0.95, 0.95, 1.725, 1.855, 0.06, 0.2, 0x1c1c1e, { r: 0.03, under: true }); for (const k of [-0.62, 0.62]) b.pic(k - 0.28, k + 0.28, 1.755, 1.825, 0.2015, 'grille'); b.patch(-0.06, 0.06, 1.78, 1.8, 0.2015, 0x5ab0ff); }
+    if (vl >= 4) b.as(WOOD).mould(0, 2.37, [[TW + 0.16, 0.72, 0], [TW + 0.16, 0.72, 0.09], [TW + 0.12, 0.68, 0.13], [TW + 0.04, 0.6, 0.12], [TW + 0.0, 0.56, 0.05]], 0x6a3f26);
+    if (vl >= 5) { b.as(CLOTH); for (let k = -3; k <= 3; k++) { const u = k * 0.35, h = 3.33 + Math.abs(k) * 0.012, c = [0xd94f4f, 0xf4f0e0, 0x2f5fa8][(k + 3) % 3]; b.tri([u - 0.15, h, 0.05], [u, h - 0.25, 0.1], [u + 0.15, h, 0.05], c); b.patch(u - 0.155, u + 0.155, h - 0.035, h + 0.005, 0.056, 0xfff4dc); } b.as(PLAIN).tube([[-1.22, 3.38, 0.04], [0, 3.335, 0.05], [1.22, 3.38, 0.04]], 0.008, 0xf4ecd8, 3); }
+    if (vl >= 6) m.bx(-TW - 0.18, TW + 0.18, 3.075, 3.105, 0, 0.15, vt, { r: 0.012 });
+    const cup = (u, k) => m.push(u, 1.66, 0.3).lathe([[0.07 * k, 0], [0.07 * k, 0.03 * k], [0.03 * k, 0.045 * k], [0.02 * k, 0.09 * k], [0.05 * k, 0.12 * k], [0.082 * k, 0.17 * k], [0.09 * k, 0.24 * k], [0.08 * k, 0.24 * k], [0.05 * k, 0.16 * k], [0, 0.14 * k]], 12, vt) && [-1, 1].forEach(s => m.tube([[s * 0.085 * k, 0.22 * k, 0], [s * 0.13 * k, 0.21 * k, 0], [s * 0.125 * k, 0.15 * k, 0], [s * 0.065 * k, 0.13 * k, 0]], 0.009 * k, vt, 4)) || m.pop();
+    if (vl >= 7) { b.as(WOOD).bx(-0.88, 0.88, 1.605, 1.66, 0, 0.42, 0x5a3420, { r: 0.014, under: true }); for (const k of [-0.7, 0.7]) b.push(k, 1.61, 0, 0, -EAST).sawn([[0, 0], [0.32, 0], [0.3, -0.05], [0.1, -0.12], [0, -0.24]], -0.025, 0.025, 0x4a2816, { back: true }).pop(); cup(0, 1); }
+    if (vl >= 8) for (const k of [-1, 1]) cup(k * 0.52, 0.72);
+    if (vl >= 9) for (const k of [-1, 1]) { const u = k * 1.62, c = k < 0 ? 0xa82a2a : 0x2f5fa8; b.as(CLOTH).sawn([[u - 0.17, 3.0], [u + 0.17, 3.0], [u + 0.17, 1.95], [u, 1.82], [u - 0.17, 1.95]], 0.03, 0.045, c, { side: 0xf0d8a0 }); b.patch(u - 0.17, u + 0.17, 2.86, 2.9, 0.046, 0xf0d8a0); b.patch(u - 0.17, u + 0.17, 2.06, 2.09, 0.046, 0xf0d8a0); const s = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.05 : 0.115, a = i / 10 * Math.PI * 2 + Math.PI / 2; s.push([u + Math.cos(a) * r, 2.5 + Math.sin(a) * r]); } b.sawn(s, 0.045, 0.047, 0xf0d8a0); m.rod([u - 0.21, 3.0, 0.04], [u + 0.21, 3.0, 0.04], 0.014, vt, 6); for (const e of [-0.21, 0.21]) m.ball(u + e, 3.0, 0.04, 0.024, vt, 6, 4); }
+    b.as(WOOD).go(); m.go();
     const tvCan = document.createElement('canvas'); tvCan.width = 128; tvCan.height = 72;
     const tg = tvCan.getContext('2d'), tvTex = new THREE.CanvasTexture(tvCan); tvTex.colorSpace = THREE.SRGBColorSpace;
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.98), new THREE.MeshBasicMaterial({ map: tvTex }));
-    screen.position.set(W(x), 2.45, Zof(y - 0.13)); g.add(screen);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 0.99), new THREE.MeshBasicMaterial({ map: tvTex }));
+    screen.position.set(W(x), 2.45, Zof(14.18) + 0.151); g.add(screen);
     const L = new THREE.PointLight(0x7ab8ff, 2.5, 6, 1.4); L.position.set(W(x), 2.2, Zof(y - 1.2)); g.add(L);
     let last = -1;
     anim = (t) => {
@@ -289,7 +336,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio + ((L.lv || {}).tables || 1);
   function dispose(g) {
     if (!g) return; world.remove(g);
-    g.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of o.material ? [].concat(o.material) : []) { const own = m.map && m.map.userData.temp; if (own) m.map.dispose(); if (!m.map || own) m.dispose(); } });
+    g.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of o.material ? [].concat(o.material) : []) { const own = m.map && m.map.userData.temp; if (own) m.map.dispose(); if (!m.map || own || m.map.userData.sheet) m.dispose(); } });
   }
   const known = new Set();
   let rising = null;
@@ -408,8 +455,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   }
 
   /* ---------------------------------------------------------------- the upgrades */
-  const flat = pixelSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05 }));
-  const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 });
+  const flat = painted({ roughness: 0.78, metalness: 0.05 }), shiny = polished();
   const chromeMat = chrome();
   const ups = {};
   for (const id of upgrades) ups[id] = { piv: new THREE.Group(), rise: -1, anim: null, built: false };
@@ -422,8 +468,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       const made = drawUpgrade(id, map, cfg, room.lvOf, chromeMat), { g, b, m, at } = made;
       if (made.anim) u.anim = made.anim;
       u.solid = [];
-      if (b.p.length) { const mm = b.mesh(flat); mm.castShadow = true; g.add(mm); u.solid.push(mm); }
-      if (m.p.length) { const mm = m.mesh(shiny); mm.castShadow = true; g.add(mm); u.solid.push(mm); }
+      if (b.n) { const mm = b.mesh(flat); mm.castShadow = true; g.add(mm); u.solid.push(mm); }
+      if (m.n) { const mm = m.mesh(shiny); mm.castShadow = true; g.add(mm); u.solid.push(mm); }
       u.piv.position.set(W(at[0]), 0, Zof(at[1])); g.position.set(-W(at[0]), 0, -Zof(at[1])); u.piv.add(g); u.at = at;
     }
   }
@@ -441,10 +487,10 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     for (const [mat, list] of parts) {
       if (!list.length) continue;
       const g = new THREE.BufferGeometry();
-      for (const k of ['position', 'normal', 'color']) {
+      for (const k of ['position', 'normal', 'color', 'uv']) {
         const out = new Float32Array(list.reduce((n, q) => n + q.attributes[k].array.length, 0)); let at = 0;
         for (const q of list) { out.set(q.attributes[k].array, at); at += q.attributes[k].array.length; }
-        g.setAttribute(k, new THREE.BufferAttribute(out, 3));
+        g.setAttribute(k, new THREE.BufferAttribute(out, k === 'uv' ? 2 : 3));
       }
       const m = new THREE.Mesh(g, mat); m.castShadow = true; settled.add(m);
     }
@@ -768,9 +814,11 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (!kinds.length) return;
     const y0 = map.stations.wash.y, rows = kinds.map(g => buy[g] * cfg.glasses.buy.n), n = rows.reduce((a, b) => a + b, 0);
     /* four kinds to a shelf, a second shelf above for the rest; a kind stacks up in layers of 16 */
-    const wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.7 }), pg = new THREE.BoxGeometry(0.34, 0.04, 1.36);
+    const wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.7 }), 
+      /* the plank, a lip along its front so nothing walks off, and a bracket near each end */
+      pg = fuse([[new THREE.BoxGeometry(0.34, 0.035, 1.4), placed(0, 0, 0)], [new THREE.BoxGeometry(0.018, 0.05, 1.4), placed(0.175, 0.012, 0)], ...[-0.52, 0.52].flatMap(z => [[new THREE.BoxGeometry(0.035, 0.2, 0.035), placed(-0.15, -0.11, z)], [new THREE.BoxGeometry(0.3, 0.03, 0.03), placed(-0.02, -0.075, z, 0, 0, 0.55)]])]);
     for (let t = 0; t <= Math.floor((kinds.length - 1) / 4); t++) { const pl = new THREE.Mesh(pg, wood); pl.position.set(W(0.2), 2.3 + t * 0.45, Zof(y0)); glassShelf.add(pl); }
-    const inst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.026, 0.1, 10, 1, true), shelfGlass, n);
+    const inst = new THREE.InstancedMesh(new THREE.LatheGeometry([[0.031, -0.05], [0.029, 0.02], [0.024, 0.04], [0.0, 0.043]].map(q => new THREE.Vector2(...q)), 8), shelfGlass, n);   // tumblers, upside down on their rims
     const m = new THREE.Matrix4(); let k = 0;
     rows.forEach((cnt, r) => { for (let i = 0; i < cnt; i++) { const col = i % 16, lay = Math.floor(i / 16); m.makeTranslation(W(0.09 + (r % 4) * 0.075), 2.37 + Math.min(lay, 3) * 0.1 + Math.floor(r / 4) * 0.45, Zof(y0 - 0.6 + col * 0.08)); inst.setMatrixAt(k++, m); } });
     inst.instanceMatrix.needsUpdate = true; glassShelf.add(inst);

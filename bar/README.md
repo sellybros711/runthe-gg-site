@@ -22,7 +22,10 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `tomorrow.js` | what the night card may say about tomorrow. Pure: it reads the night and the page draws it |
 | `bot.js` | a player who only follows the goal line. The headless script, the tests and the browser check play nights with it |
 | `render.js` | the renderer: the camera (follows in a wide room, a drag pans), people as instanced parts (the whole crowd is about ten draw calls), upgrades and pieces rising in, the placing ghost |
-| `room.js` | the room and the decor, built from the layout in its styles and baked into a few meshes |
+| `room.js` | the room and its fittings, built from the layout in its styles and baked into a few meshes |
+| `props.js` | the bench: the shapes a piece is made of (eased boxes, turned profiles, bent bars, sawn boards), all into shared meshes |
+| `art.js` | the painted sheet: every small picture on the furniture, in one texture |
+| `pieces.js` | the furniture and the wall pieces, built on the bench |
 | `pov.js` | the pour up close, as liquid: the drink is clipped flat at its level in the world (so a tilted pint keeps a level surface), a surface that ripples where the stream lands and sloshes as the glass comes upright, a head of foam, rising bubbles, a stream that arcs from a bottle under gravity, splashes and drips; the fill is smoothed between the sim's ticks. A pint starts tilted under the tap. A finished drink slides onto the tray beside the glass |
 | `sound.js` | every sound, synthesized with Web Audio (no files): the pour, glasses, the register, the bells, the crowd, the jukebox's band. Starts on the first tap; mute is in the menu |
 | `main.js`, `index.html` | the loop, the HUD, the overlays (station tiles, patrons' bubbles and buzz tags), the pour sheet, the cards |
