@@ -492,6 +492,37 @@ for (const [w, h] of [[390, 844], [360, 640], [1440, 900]]) {
   await ctx.close();
 }
 
+// ── 4b. the tiles that sell a career leave once you have one ──────────────────
+/* "Build him / Live it / Call it" is the pitch to somebody with no career.
+   career-ui.js hides it (#ch-path) with the line above it once a career is in
+   progress, and shows the career's own card in the same place. The rule that
+   made `hidden` stick named a class nothing wears (.ch-path), so .ch-feats's
+   own display:grid won and the pitch stayed under a man already 23 years old.
+   Read as a box on the page, never as the attribute, which was right all
+   along. On a phone under 700 tall the tiles are never drawn. */
+section('4b. the tiles that sell a career show without one and leave with one');
+{
+  const saves = JSON.parse(fs.readFileSync(path.join(HERE, 'build/fixtures/career-v1-saves.json'), 'utf8')).saves;
+  for (const [w, h] of [[390, 844], [1440, 900]]) for (const k of [null, 'hs_sophomore', 'nba_mid']) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const boom = [];
+    page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+    await page.addInitScript((c) => { try { localStorage.setItem('rtf.guide.v1', '1'); if (c) localStorage.setItem('rtf.life.v1', JSON.stringify({ cur: c, hof: [] })); } catch (e) {} }, k ? saves[k] : null);
+    await page.route('**/*', serve);
+    await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+    const g = await page.evaluate(() => {
+      const px = (s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().height) : -1; };
+      return { tiles: px('#ch-path'), n: document.querySelectorAll('#ch-path li').length, cur: px('#ch-cur'), say: px('#ch-say'), go: document.querySelector('#b-career').textContent.trim() };
+    });
+    if (k) ok(g.tiles === 0 && g.cur > 30 && g.say === 0 && /^Continue/.test(g.go), `${w}, a career in progress (${k}): his own card, and no tiles (tiles ${g.tiles}px, his card ${g.cur}px, "${g.go}")`);
+    else ok(g.n === 3 && g.tiles > 30 && g.cur === 0 && g.say > 0 && /^Start/.test(g.go), `${w}, no career: the three tiles are there (${g.tiles}px, "${g.go}")`);
+    ok(boom.length === 0, `${w}, ${k || 'no career'}: no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
+}
+
 // ── 5. a load that fails says so, and Retry brings it back ─────────────────
 section('5. a failed load: a sentence a player reads, and a Retry that works');
 {
