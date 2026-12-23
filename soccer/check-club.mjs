@@ -70,6 +70,14 @@ if (args.includes('--names')) {
 }
 
 ok(units.length >= 400 && clubs.length >= 200, `${units.length} club and decade squads to spin, ${clubs.length} club names`);
+{
+  // a rights request: one line in HIDE takes a club off the wheel and out of the cup, by id or by shown name
+  const byId = units[0], byName = units.find(u => u.id !== byId.id);
+  C.HIDE[byId.id] = 1; C.HIDE[byName.club] = 1;
+  const after = C.clubUnits(C.build(players), C.buildPool(poolFile, wcById, 2026));
+  delete C.HIDE[byId.id]; delete C.HIDE[byName.club];
+  ok(after.length > 0 && !after.some(u => u.id === byId.id || u.club === byName.club) && C.opponents(after, []).every(o => o.u ? o.u.id !== byId.id : true), 'a club in HIDE is left off the club side, by id or by name');
+}
 const branded = clubs.filter(c => C.BRAND_WORDS.test(c));
 ok(branded.length === 0, `no shown club name carries a brand${branded.length ? ': ' + branded.join(', ') : ''}`);
 ok(!clubs.some(c => C.SKIP[c]), 'no "Free agent" or federation shown as a club');

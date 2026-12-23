@@ -268,6 +268,8 @@ export function createPeople(THREE, scene, opt) {
       for (const S of [L, Rt]) { S.up.rotation.x = -0.55; S.up.rotation.z = -S.s * 0.15; S.el.rotation.x = -1.05; S.el.rotation.y = -S.s * 0.25; }
       spine.rotation.x = 0.12;
     }
+    /* down in a sofa: the seat takes them in, they lean back, knees up, a hand along the arm of it */
+    if (opts.sunk && seated) { hips.position.y -= 0.03; spine.rotation.x = -0.2; neck.rotation.x += 0.14; for (const S of [L, Rt]) { S.thigh.rotation.x = -1.5; S.knee.rotation.x = 1.42; S.up.rotation.x = -0.3; S.el.rotation.x = -0.75; S.sh.rotation.z += S.s * 0.16; } }
     if (mode === 'pour') { Rt.up.rotation.x = -1.25; Rt.el.rotation.x = -0.5; L.up.rotation.x = -0.5; L.el.rotation.x = -1.1; }
     else if (mode === 'carry' || (opts.tray || 0) > 0) {
       /* a tray (or a glass) held out on the right forearm; two hands for a full tray */
@@ -309,6 +311,8 @@ export function createPeople(THREE, scene, opt) {
         toastE = ease(Math.min(1, e * 1.3)); head.rotation.y = (opts.gaze || 0) * e + head.rotation.y * (1 - e); sipping = e > 0.25;
       }
     }
+    /* hands held out to the fire on a cold night */
+    if (opts.warm > 0 && mode === 'sit') { const e = opts.warm; spine.rotation.y += opts.fire * 0.35 * e; head.rotation.y += (opts.fire * 0.7 - head.rotation.y) * e; for (const S of [L, Rt]) { S.up.rotation.x += (-1.05 - S.up.rotation.x) * e; S.el.rotation.x += (-0.42 + Math.sin(t * 5 + S.s) * 0.05 - S.el.rotation.x) * e; } }
     if (opts.bye > 0 && !seated) {
       /* a wave on the way out, with a look back at you */
       const e = Math.sin(Math.min(1, opts.bye) * Math.PI), k = Math.sin(t * 7 + look);

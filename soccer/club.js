@@ -26,6 +26,13 @@
   /* Not clubs. Men listed here are left off the club side. */
   var SKIP = { 'Free agent': 1, 'Free agent [ a ]': 1, 'Unattached': 1, 'United States Soccer Federation': 1 };
 
+  /* Rights requests (vault: agents/run-the-pitch/run-the-pitch-rights-runbook.md). A club
+   * listed here, by club_id or by the name the game shows, is left off the club side: it is
+   * never spun and never met in the cup. To rename one instead, add it to NAMES below.
+   * One line, one bump of this file's ?v=, and it is done. */
+  var HIDE = {};
+  function hidden(u) { return !!(u && (HIDE[u.id] || HIDE[u.club])); }
+
   var NAMES = {
     /* a company's brand in the name: show the city or the unbranded common name */
     'Bayer Leverkusen': 'Leverkusen',
@@ -218,7 +225,7 @@
       taken[shownKey] = units.length;
       units.push({ id: u.id, club: club, era: u.era, decade: u.decade, key: key, squad: squad });
     });
-    return units.filter(Boolean);
+    return units.filter(function (u) { return u && !hidden(u); });
   }
 
   /* ---- The club pool (data/club_players.json, the Rosters Agent's, free Wikidata) ----
@@ -342,8 +349,8 @@
      stay in, so the club side always has a wheel to spin. */
   var FULL_MIN = 200;
   function clubUnits(base, pool) {
-    if (pool && pool.length >= FULL_MIN) return pool.slice();
-    return mergeUnits(base, pool);
+    var out = (pool && pool.length >= FULL_MIN) ? pool.slice() : mergeUnits(base, pool);
+    return out.filter(function (u) { return !hidden(u); });
   }
 
   /* How good a unit's best eleven is, before it is placed on the World Cup scale. */
@@ -571,7 +578,7 @@
   }
 
   var api = { CUP: 'The Club Cup', SEASON: SEASON, matchGoals: matchGoals, seasonOpponents: seasonOpponents, seasonStart: seasonStart,
-    seasonOpponentAt: seasonOpponentAt, seasonPlay: seasonPlay, seasonTable: seasonTable, seasonCup: seasonCup, swapTarget: swapTarget, MIN_SPIN: MIN_SPIN, MIN_OPP: MIN_OPP, NAMES: NAMES, SKIP: SKIP, BRAND_WORDS: BRAND_WORDS,
+    seasonOpponentAt: seasonOpponentAt, seasonPlay: seasonPlay, seasonTable: seasonTable, seasonCup: seasonCup, swapTarget: swapTarget, MIN_SPIN: MIN_SPIN, MIN_OPP: MIN_OPP, NAMES: NAMES, SKIP: SKIP, HIDE: HIDE, BRAND_WORDS: BRAND_WORDS,
     clubName: clubName, eraOf: eraOf, personKey: personKey, build: build, buildPool: buildPool, poolLeagues: poolLeagues, poolFromParts: poolFromParts, mergeUnits: mergeUnits, clubUnits: clubUnits, FULL_MIN: FULL_MIN, POOL_SQUAD: POOL_SQUAD, spinWeight: spinWeight, strength: strength, opponents: opponents, spin: spin,
     cupWords: cupWords, chip: chip };
   root.RTPClub = api;

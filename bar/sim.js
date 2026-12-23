@@ -16,7 +16,7 @@
  * rename, and the hiring ones: advertise, hire, train, fire, and glasses. The page turns taps into commands; the bot turns the goal line
  * into them. */
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=24';
+import { buildMap, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf } from './map.js?v=28';
 
 /* WHAT PATRONS SAY. Picked by id and stage, never by the generator, so a line
    can change without moving a single draw. */
@@ -82,6 +82,8 @@ export function upgradeBar(bar, cfg) {
   if (sixStools) { b.layout.stool5 = 1; b.layout.stool6 = 1; }
   if (!Array.isArray(b.layout.items)) b.layout.items = d.items;
   if (!Array.isArray(b.layout.owned)) b.layout.owned = [];
+  /* what is put away: yours still, and free to bring back (`stow`) */
+  if (!Array.isArray(b.layout.away)) b.layout.away = [];
   if (!b.layout.lv || typeof b.layout.lv !== 'object' || Array.isArray(b.layout.lv)) b.layout.lv = {};
   b.layout.me = { ...d.me, ...(b.layout.me && typeof b.layout.me === 'object' ? b.layout.me : {}) };
   /* the checker floor used to come with the bar: a bar still on it moves to the old planks and keeps the
@@ -435,7 +437,10 @@ export function cardFor(cfg, bar) {
   const ids = Object.keys(C).filter(id => !C[id].follow && (C[id].chapter || 1) <= chap.n && (!C[id].flag || bar.flags[C[id].flag]));
   const beat = ids.find(id => C[id].beat && (C[id].chapter || 1) === chap.n && !bar.seen[id]);
   if (beat) return beat;
-  const open = ids.filter(id => !C[id].beat && (bar.seen[id] === undefined || night - bar.seen[id] >= cfg.story.cooldown));
+  /* something that comes once, on the first morning with nothing else to tell */
+  const once = ids.find(id => C[id].once && bar.seen[id] === undefined && !bar.flags[id]);
+  if (once) return once;
+  const open = ids.filter(id => !C[id].beat && !C[id].once && (bar.seen[id] === undefined || night - bar.seen[id] >= cfg.story.cooldown));
   if (!open.length) return null;
   const g = { rng: mixSeed(bar.seed + 104729, night) };
   return open[Math.floor(rngNext(g) * open.length)];
@@ -449,12 +454,14 @@ export function choiceOf(cfg, cardId, i, flags) {
   return { ...c, ...(pass ? c.pass : c.fail), pass };
 }
 export const isFood = (cfg, d) => !!d && cfg.drinks[d] && cfg.drinks[d].kind === 'food';
-/* The chance a patron stays for one more, from the dartboards and pool tables in the room. */
+/* The chance a patron stays for one more, from the games in the room (`CONFIG.games`). */
 function gamesChance(ctx) {
   const g = ctx.cfg.games; let c = 0;
-  for (const it of ctx.layout.items) { if (it.id === 'dart') c += g.dart; if (it.id === 'pool') c += g.pool; }
+  for (const it of ctx.layout.items) if (it.id !== 'max' && g[it.id]) c += g[it.id];
   return Math.min(g.max, c);
 }
+/* what the pieces in the room do for everyone (`patience` on an item): once each, however many there are */
+function itemMul(ctx, key) { let m = 1; const had = {}; for (const it of ctx.layout.items) { const d = ctx.cfg.items[it.id]; if (d && d[key] && !had[it.id]) { had[it.id] = 1; m *= d[key]; } } return m; }
 const vibeMul = (ctx, k) => { const v = ctx.cfg.vibe[k]; return 1 + Math.min(v[1], ctx.vibe * v[0]); };
 
 /* ---------------------------------------------------------------- a night */
@@ -775,7 +782,7 @@ function spawn(S, ctx, kind, seatIdx, who, pal) {
   const cfg = ctx.cfg, map = ctx.map, K = cfg.patrons.kinds[kind], seat = ctx.seats[seatIdx];
   const id = S.nextId++;
   const name = NAMES[rngInt(S, 0, NAMES.length - 1)];
-  const patMul = upgradeMul(ctx, 'patience') * levelMul(ctx, 'patience') * levelMul(ctx, seat.kind === 'stool' ? 'patStool' : 'patTable') * vibeMul(ctx, 'patience') * (seat.kind === 'stool' ? 1 : cfg.tables.patience) * (S.patMul || 1);
+  const patMul = upgradeMul(ctx, 'patience') * levelMul(ctx, 'patience') * levelMul(ctx, seat.kind === 'stool' ? 'patStool' : 'patTable') * vibeMul(ctx, 'patience') * (seat.kind === 'stool' ? 1 : cfg.tables.patience) * (S.patMul || 1) * itemMul(ctx, 'patience') * ((cfg.items[seat.kind] || {}).soft || 1);
   const p = {
     id, kind, name, look: rngInt(S, 0, 1 << 20), x: map.door[0], y: map.door[1], face: -1, path: pathToSeat(ctx, seat),
     state: 'in', seat: seatIdx, stool: seatIdx, t: 0, since: S.tick, want: null, pat: 0, patMax: cfg.patrons.patienceS * K.patience * patMul,
@@ -1659,10 +1666,17 @@ export function ownsWear(S, cfg, part, id) {
   if (w.gift) return S.layout.owned.includes('me:' + part + ':' + id);
   return w.cost === 0 || S.layout.owned.includes('me:' + part + ':' + id);
 }
-export function itemUnlocked(S, cfg, id) { const d = cfg.items[id]; return !!d && (!d.unlock || S.feats.includes(d.unlock)) && (d.chapter || 1) <= S.chapter; }
+export function itemUnlocked(S, cfg, id) { const d = cfg.items[id]; return !!d && (!d.unlock || S.feats.includes(d.unlock)) && (!d.flag || !!S.flags[d.flag]) && (d.chapter || 1) <= S.chapter; }
 export function liveMap(S) { return buildMap(S.layout); }
+/* FINISHES (`styles` on an item): a piece with none of its own, or one this page does not know, wears the first */
+export const finishOk = (def, f) => !!(def && def.styles && Object.prototype.hasOwnProperty.call(def.styles, f));
+export const finishOf = (def, it) => (!def || !def.styles ? null : finishOk(def, it && it.fin) ? it.fin : Object.keys(def.styles)[0]);
+export const isAway = (L, id) => (L.away || []).some(o => o.id === id);
+/* a piece on its way into the room: from the back room in what it wore, or in the finish picked for it */
+function wearFin(L, def, it, back, fin) { const f = fin != null ? fin : back >= 0 ? L.away[back].fin : null; if (back >= 0) { if (def.pet && L.away[back].fin) it.fin = L.away[back].fin; else if (f) it.fin = f; L.away.splice(back, 1); } else if (f) it.fin = f; }
+function putAway(L, it) { L.items.splice(L.items.indexOf(it), 1); L.away.push({ id: it.id, ...(it.fin ? { fin: it.fin } : {}) }); }
 
-function decorate(S, ctx, name, a, b, c, d) {
+function decorate(S, ctx, name, a, b, c, d, e) {
   const cfg = ctx.cfg, L = S.layout;
   const pay = (cost) => { if (cashNow(S) < cost) return false; S.spent += cost; return true; };
   switch (name) {
@@ -1703,20 +1717,60 @@ function decorate(S, ctx, name, a, b, c, d) {
       return true;
     }
     case 'place': case 'hang': {
-      const def = cfg.items[a];
-      if (!def || !itemUnlocked(S, cfg, a)) return false;
+      const def = cfg.items[a], back = L.away.findIndex(o => o.id === a);
+      if (!def || back < 0 && !itemUnlocked(S, cfg, a)) return false;
       if (def.max && L.items.filter(o => o.id === a).length >= def.max) return false;
       const map = buildMap(L);
       const why = name === 'place' ? canPlace(map, L, cfg, a, b, c, d ? 1 : 0) : canHang(map, L, cfg, a, b, c);
-      if (why || !pay(def.cost)) return false;
+      const fin = name === 'place' ? e : d;
+      if (why || fin != null && !finishOk(def, fin) || !(back >= 0 || pay(def.cost))) return false;
       const it = name === 'place' ? { uid: L.nextUid++, id: a, gx: b, gy: c, rot: d ? 1 : 0 } : { uid: L.nextUid++, id: a, wall: b, at: c };
+      wearFin(L, def, it, back, fin);
       L.items.push(it);
       fx(S, 'placed', 6, 7, def.name, { uid: it.uid });
       return true;
     }
+    case 'stand': {
+      /* A BIG PIECE IN ITS SPOT (`map.js` `spots`): the corner, the back wall or by the door. Whatever stood there is put away, and
+         is still yours. A tall one moves along what hangs behind it. One that is put away comes back free. */
+      const def = cfg.items[a], back = L.away.findIndex(o => o.id === a), map = buildMap(L);
+      if (!def || back < 0 && !itemUnlocked(S, cfg, a) || L.items.some(o => o.id === a) || canSpot(map, cfg, a, b) || c != null && !finishOk(def, c)) return false;
+      const along = shuffleWall(map, L, cfg, def, b); if (!along) return false;
+      const was = L.items.find(o => o.spot === b); if (was && !cfg.items[was.id]) return false;
+      if (back < 0 && !pay(def.cost)) return false;
+      const it = { uid: L.nextUid++, id: a, spot: b }; wearFin(L, def, it, back, c);
+      if (was) putAway(L, was);
+      for (const [o, wall, at] of along) { o.wall = wall; o.at = at; }
+      L.items.push(it);
+      fx(S, 'placed', 6, 7, def.name, { uid: it.uid });
+      return true;
+    }
+    case 'restyle': {
+      /* free, and as often as you like. The dog is the dog it is. */
+      const it = L.items.find(o => o.uid === a), def = it && cfg.items[it.id];
+      if (!def || def.pet || !finishOk(def, b) || finishOf(def, it) === b) return false;
+      it.fin = b; fx(S, 'styled', 6, 7, def.name, { uid: it.uid });
+      return true;
+    }
+    case 'stow': {
+      /* put a piece away: it leaves the room and stays yours. Only what comes one to a pub. */
+      const it = L.items.find(o => o.uid === a), def = it && cfg.items[it.id];
+      if (!def || !(def.spot || def.pet)) return false;
+      putAway(L, it); return true;
+    }
     case 'move': {
       const it = L.items.find(o => o.uid === a); if (!it || !cfg.items[it.id]) return false;
       const map = buildMap(L);
+      if (it.spot) {
+        /* to another spot: what stands there takes this one */
+        if (it.spot === b || canSpot(map, cfg, it.id, b)) return false;
+        const o = L.items.find(q => q.spot === b); if (o && !cfg.items[o.id]) return false;
+        const from = it.spot, undo = L.items.map(q => ({ ...q }));
+        it.spot = b; if (o) o.spot = from;
+        for (const q of [it, o]) { if (!q) continue; const along = shuffleWall(map, L, cfg, cfg.items[q.id], q.spot); if (!along) { L.items = undo; return false; } for (const [h, wall, at] of along) { h.wall = wall; h.at = at; } }
+        fx(S, 'placed', 6, 7, cfg.items[it.id].name, { uid: it.uid });
+        return true;
+      }
       if (it.gx != null) { if (canPlace(map, L, cfg, it.id, b, c, d ? 1 : 0, it.uid)) return false; it.gx = b; it.gy = c; it.rot = d ? 1 : 0; }
       else { if (canHang(map, L, cfg, it.id, b, c, it.uid)) return false; it.wall = b; it.at = c; }
       fx(S, 'placed', 6, 7, cfg.items[it.id].name, { uid: it.uid });
@@ -1724,7 +1778,7 @@ function decorate(S, ctx, name, a, b, c, d) {
     }
     case 'remove': {
       const i = L.items.findIndex(o => o.uid === a); if (i < 0) return false;
-      const def = cfg.items[L.items[i].id]; if (!def) return false;   // a piece from a newer page: never dropped here
+      const def = cfg.items[L.items[i].id]; if (!def || def.pet) return false;   // a piece from a newer page is never dropped here, and the dog is never sold
       S.spent -= Math.floor(def.cost * cfg.sellBack);
       L.items.splice(i, 1);
       return true;
@@ -1740,7 +1794,7 @@ function decorate(S, ctx, name, a, b, c, d) {
 
 function apply(S, ctx, c) {
   const P = S.player, map = S.phase === 'after' ? buildMap(S.layout) : ctx.map, cfg = ctx.cfg;
-  const [name, a, b, v, w] = c;
+  const [name, a, b, v, w, extra] = c;
   switch (name) {
     case 'steer': {
       /* the keys: a direction held, or none. Steering drops a pour and any walk that was under way. */
@@ -1973,11 +2027,11 @@ function apply(S, ctx, c) {
       return true;
     }
     case 'fire': { if (S.phase !== 'after' || !S.hires[a]) return false; delete S.hires[a]; delete S.crew[a]; return true; }
-    case 'expand': case 'style': case 'wear': case 'place': case 'hang': case 'move': case 'remove': case 'rename': case 'level':
+    case 'expand': case 'style': case 'wear': case 'place': case 'hang': case 'stand': case 'restyle': case 'stow': case 'move': case 'remove': case 'rename': case 'level':
       /* your look and the pub's name can also change on the home screen, before the night opens (the owner,
          2026-12-03: a home page "where you can... customize your character") */
       if (S.phase !== 'after' && !((name === 'wear' || name === 'rename') && S.phase === 'open' && !S.iced)) return false;
-      return decorate(S, ctx, name, a, b, v, w);
+      return decorate(S, ctx, name, a, b, v, w, extra);
     case 'menu': {
       /* put a drink on a line: it must fit the line, be open, and not be on another line. The first time costs the stocking. */
       if (S.phase !== 'after') return false;

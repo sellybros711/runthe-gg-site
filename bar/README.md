@@ -29,7 +29,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `art.js` | the painted sheet: every small picture on the furniture, in one texture |
 | `pieces.js` | the furniture and the wall pieces, built on the bench |
 | `outdoors.js` | what stands on the street and on your front (cars, benches, lamp posts, awnings, crates, kegs), built on the same bench |
-| `pieces2.js`, `art2.js` | twelve more pieces in several finishes, and their painted sheet. NOT IN PLAY: only `window.__bar.pieces(...)` and `newPic(...)` load them |
+| `pieces2.js`, `art2.js` | the twelve pieces with finishes (fireplace, piano, sofa, dog and the rest) and their half of the painted sheet. Loaded late |
 | `pov.js` | the pour up close, as liquid: the drink is clipped flat at its level in the world (so a tilted pint keeps a level surface), a surface that ripples where the stream lands and sloshes as the glass comes upright, a head of foam, rising bubbles, a stream that arcs from a bottle under gravity, splashes and drips; the fill is smoothed between the sim's ticks. A pint starts tilted under the tap. A finished drink slides onto the tray beside the glass |
 | `sound.js` | every sound, synthesized with Web Audio (no files): the pour, glasses, the register, the bells, the crowd, the jukebox's band. Starts on the first tap; mute is in the menu |
 | `main.js`, `index.html` | the loop, the HUD, the overlays (station tiles, patrons' bubbles and buzz tags), the pour sheet, the cards |
