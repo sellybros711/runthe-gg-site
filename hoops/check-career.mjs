@@ -5487,6 +5487,7 @@ async function browser() {
             const c = L.pending[0];
             if (c && kind === 'po' && c.id === 'moment' && c.ctx.po) return show(L, i);
             if (c && (kind === 'both' || kind === 'only') && c.kind === 'event' && L.stage === 'nba') { const r = C.choose(copy(L), 0); if (r && r.also.length && (kind === 'both' ? r.diff.length : !r.diff.length && !r.tone && r.won == null && !r.beats.length)) { const T = copy(L); C.choose(T, 0); if (!(T.pending[0] && T.pending[0].id === 'moment')) return show(L, i); } }
+            if (c && kind === 'tone' && c.kind === 'event' && L.stage === 'nba') { const T = copy(L), r = C.choose(T, 0); if (r && /^(good|bad)$/.test(r.tone) && r.won == null && r.made == null && !r.contest && !(T.pending[0] && T.pending[0].id === 'moment')) return show(L, i); }
             if (!c && kind === 'year' && L.history.length >= 1 && L.phase !== 'off') { const T = copy(L), r = C.ageUp(T); if (r.turned && !T.retired && r.beats.some((b) => b.kind === 'filed')) return show(L, i); }
             if (c) C.choose(L, (g + i) % c.options.length); else C.step(L);
           }
@@ -5511,8 +5512,15 @@ async function browser() {
       ok(al.length >= 5 && al.every(alOk), `${tag}: what has no meter (fans, respect, work ethic, durability) is told on the sheet and the receipt, each from what it was to what it is (${al.map((x) => x.s && x.s.rows.join(', ')).join('; ')}${al.every(alOk) ? '' : ' WANT ' + JSON.stringify(al.filter((x) => !alOk(x))[0])})`);
       ok(al.filter((x) => !x.only).every((x) => x.s && x.s.fs && x.s.fs < x.s.main) && al.some((x) => x.only) && al.filter((x) => x.only).every((x) => x.s && !/Locked in/.test(x.s.word)), `${tag}: they are drawn smaller than the meters' rows, and an answer that moved only them does not say Locked in (${al.map((x) => x.s && x.s.word).join(', ')})`);
       /* THE ENGINE'S TONE, where it gives one, is the sheet's */
-      const tn = seen.filter((x) => x.res.tone && x.res.won == null && x.res.made == null && x.word !== 'Your play');
-      ok(tn.length >= 1 && tn.every((x) => x.tone === x.res.tone), `${tag}: an answer the engine calls good or bad wears that, not a guess (${tn.map((x) => x.res.tone + ' ' + x.tone).join(', ') || 'none seen'})`);
+      const tn = []; from = 0;
+      for (let t = 0; t < 4; t++) {
+        const f = await alsoFind('tone', from); if (!f) break; from = f.i + 1;
+        await page.waitForTimeout(60);
+        if (!(await pick('.cr-choice[data-i="0"]'))) continue;
+        await told7(); const x = await read(); if (x.up) tn.push(x);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+      }
+      ok(tn.length >= 3 && tn.every((x) => x.tone === x.res.tone), `${tag}: an answer the engine calls good or bad wears that, not a guess (${tn.map((x) => x.res.tone + ' ' + x.tone).join(', ') || 'none seen'})`);
       /* A PLAYOFF NIGHT IS A ROUND AND A GAME (ctx.po, never a game of the season): on the card, the sheet, the receipt and the scene's board */
       const pn = []; from = 0;
       for (let t = 0; t < 3; t++) {
