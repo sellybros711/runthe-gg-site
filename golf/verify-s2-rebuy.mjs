@@ -53,17 +53,17 @@ window.__R = {
       card:tourPassCard().textContent.replace(/\\s+/g,' ').trim()}; },
   settle(){ var st=passArchive()['1']; var p=passSettle(); var led=passSettled()['1']||{free:[],prem:[]};
     return {archivedPro:!!(st&&st.pro), paid:(p['1']||[]).length, free:led.free.length, prem:led.prem.length}; },
-  launch(){ try{ localStorage.removeItem(seasonLaunchKey(passSeason().n)); }catch(e){} S.overlay=null; S.screen='title'; S._welcomePop=null;
+  launch(){ try{ localStorage.removeItem(seasonLaunchKey(passSeason().n)); LS.set('bag_played1',true); }catch(e){}   /* the popup waits for a first round (the owner, 2026-12-08) */ S.overlay=null; S.screen='title'; S._welcomePop=null;
     maybeS1LaunchPopup(); var o=S.overlay; var d=document.createElement('div'); document.body.appendChild(d);
     if(o==='seasonlaunch') overlaySeasonLaunch(d);
-    var t=d.innerText.replace(/\\s+/g,' '); var b=d.querySelector('.store'); if(b) b.click(); var next=S.overlay; d.remove(); S.overlay=null;
+    var t=d.innerText.replace(/\\s+/g,' '); var b=d.querySelector('.sl-track'); if(b) b.click(); var next=S.overlay; d.remove(); S.overlay=null;
     return {shown:o, txt:t.slice(0,160), opens:next}; },
   trackBuy(){ this.invoked=[]; var d=document.createElement('div'); document.body.appendChild(d); S.overlay='tourpass'; overlayTourPass(d);
     var b=d.querySelector('[data-buypass]'); var t=b?b.innerText.replace(/\\s+/g,' '):null; if(b) b.click(); d.remove(); S.overlay=null;
     return {button:t, invoked:this.invoked.slice()}; },
   heroBuy(){ this.invoked=[]; var d=document.createElement('div'); document.body.appendChild(d); S.overlay='tourpass'; overlayTourPass(d);
-    var h=d.querySelector('.tps-hero'), t=h&&h.querySelector('.tps-title'), kick=t?t.textContent:''; if(h) h.click(); d.remove(); S.overlay=null;
-    return {kick:kick.slice(0,80), invoked:this.invoked.slice()}; },
+    var r=d.querySelector('.tpm-m'); if(r) r.click(); var on=d.querySelector('.tpm-nm'), h=d.querySelector('[data-buypass]'), kick=h?h.textContent:''; if(h) h.click(); var gold=d.querySelectorAll('.tpm-panel .tpm-go').length; d.remove(); S.overlay=null;
+    return {kick:kick.slice(0,80), tried:!!r&&d.querySelectorAll('.tpm-m.sel').length===1&&!!on, gold:gold, invoked:this.invoked.slice()}; },
   storeBuy(){ this.invoked=[]; var n=bucketShopNode('pass'); document.body.appendChild(n);
     var b=[].slice.call(n.querySelectorAll('button')).find(function(x){ return /Pass/.test(x.textContent)&&x.textContent.indexOf('14.99')>=0; });
     var t=b?b.textContent.replace(/\\s+/g,' '):null; if(b) b.click(); n.remove(); return {button:t, invoked:this.invoked.slice()}; },
@@ -90,6 +90,8 @@ try {
   for (const period of ['S2', 'S1']) {
     const page = await b.newPage({ viewport: { width: 390, height: 844 } });
     page.on('pageerror', (e) => errs.push(String(e)));
+    // no live Supabase: its client, loading after the rig signs in, can sign the rig back out (as in check-pass-season)
+    await page.route(/supabase|googlesyndication|google-analytics|googletagmanager|jsdelivr/, (r) => r.abort());
     await page.clock.setSystemTime(new Date('2026-10-06T16:00:00Z'));
     await page.goto(HOST + '/golf/__test_rebuy.html');
     await page.waitForFunction(() => window.__R && typeof passSeason === 'function');
@@ -116,7 +118,7 @@ try {
     ok('the track shows a buy button', !!T.button, T);
     ok('...which starts checkout for the Tour Pass and nothing else', T.invoked.length === 1 && T.invoked[0].fn === 'create-checkout' && T.invoked[0].body.package_id === 'tourpass', T.invoked);
     const GH = await E('heroBuy');
-    ok('pressing the Go Pro card itself starts the same checkout', /Go Pro/i.test(GH.kick) && GH.invoked.length === 1 && GH.invoked[0].body.package_id === 'tourpass', GH);
+    ok('with a reward on show the one button is still "Get the Tour Pass", and it starts the same checkout', GH.tried && GH.gold === 0 && /Get the Tour Pass/i.test(GH.kick) && !/Go Pro/i.test(GH.kick) && GH.invoked.length === 1 && GH.invoked[0].body.package_id === 'tourpass', GH);
     const SB = await E('storeBuy');
     ok('the store sells the Season 2 pass at $14.99', !!SB.button && /Season 2/.test(SB.button), SB.button);
     ok('...and starts the same checkout', SB.invoked.length === 1 && SB.invoked[0].body.package_id === 'tourpass', SB.invoked);
