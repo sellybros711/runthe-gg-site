@@ -5,7 +5,12 @@
  *   node golf/check-play18.mjs
  *
  * Holds:
- *   ONE SCREEN   Tee off sits inside the first screen at 390x844, 375x667, 1440x900 and 1280x720, signed
+ *   NO DEAD SPACE (the owner, 2026-12-23, on a desktop: "too much dead space on desktop"). At seven desktop sizes,
+ *                his own window among them (1310x1100): the golfer stands at least 35% of the window tall, the card
+ *                misses him, neither covers the flag or the course name, the course name, golfer, card and flag
+ *                fill at least 42% of the window, and no empty rectangle is over 22% of it.
+ *   REACHABLE    on a desktop nothing clear lies over a button (the card's column once covered the ?).
+ *   ONE SCREEN   Tee off sits inside the first screen at 390x844, 375x667 and every desktop size, signed
  *                in (with the streak week) and as a guest, and the words on it stay under 80.
  *   NO GUIDE     tapping Play 18 lands on the course, never a how-to screen, whatever was saved before.
  *                The ? opens How Play 18 works only when tapped, and closing it takes it off the page.
@@ -51,6 +56,27 @@ const READ = () => {
     want7: STREAK_WEEK_TRACK[7] };
 };
 
+/* The dead space on a desktop. The pieces are the boxes of the course name block, the golfer, the card and the flag.
+   `fill` is the share of the window they cover, `gap` the largest rectangle that touches none of them, also as a
+   share, both on a 60 x 60 grid of the window under the top bar. */
+const SPACE = () => {
+  const box = (...qs) => { const r = qs.map((q) => document.querySelector(q)).filter(Boolean).map((e) => e.getBoundingClientRect()).filter((q) => q.width);
+    return r.length ? { l: Math.min(...r.map((q) => q.left)), t: Math.min(...r.map((q) => q.top)), r: Math.max(...r.map((q) => q.right)), b: Math.max(...r.map((q) => q.bottom)) } : null; };
+  const wide = (q) => { const e = document.querySelector(q); if (!e) return null; const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+  const P = { name: wide('.p18name'), meta: wide('.p18meta'), golfer: box('.p18fig img'), card: box('.p18goal', '.p18foot', '.p18card'), flag: box('.p18flag') };
+  const hit = (a, c) => !!(a && c && a.l < c.r && c.l < a.r && a.t < c.b && c.t < a.b);
+  const N = 60, top = 53, W = innerWidth, H = innerHeight - top, all = Object.values(P).filter(Boolean), g = [];
+  let full = 0;
+  for (let y = 0; y < N; y++) { g.push([]); for (let x = 0; x < N; x++) { const X = (x + .5) / N * W, Y = top + (y + .5) / N * H, on = all.some((p) => X > p.l && X < p.r && Y > p.t && Y < p.b); g[y].push(on ? 1 : 0); full += on ? 1 : 0; } }
+  let gap = 0; const up = new Array(N).fill(0);
+  for (let y = 0; y < N; y++) { for (let x = 0; x < N; x++) up[x] = g[y][x] ? 0 : up[x] + 1;
+    for (let x = 0; x < N; x++) { let m = 1e9; for (let q = x; q < N; q++) { m = Math.min(m, up[q]); if (!m) break; gap = Math.max(gap, m * (q - x + 1)); } } }
+  return { tall: P.golfer ? +((P.golfer.b - P.golfer.t) / innerHeight).toFixed(2) : 0, fill: +(full / N / N).toFixed(2), gap: +(gap / N / N).toFixed(2), flag: !!P.flag,
+    flagIn: !!P.flag && P.flag.l > 0 && P.flag.r < W && P.flag.b < innerHeight,
+    over: [['card', 'golfer'], ['card', 'flag'], ['golfer', 'flag'], ['card', 'name'], ['golfer', 'name'], ['golfer', 'meta']].filter((q) => hit(P[q[0]], P[q[1]])).map((q) => q.join(' on ')), side: document.documentElement.scrollWidth > innerWidth };
+};
+const DESKS = [[1440, 900], [1280, 720], [1920, 1080], [1310, 1100], [2000, 1600], [2560, 1440], [1100, 1000]];
+
 const b = await chromium.launch();
 const page = await b.newPage({ viewport: { width: 390, height: 844 } });
 const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
@@ -58,7 +84,7 @@ await page.goto(HOST + '/golf/', { waitUntil: 'load' }); await page.waitForTimeo
 const E = (fn, ...a) => page.evaluate(fn, ...a);
 try {
   head('one screen: Tee off inside the first screen, under 80 words');
-  for (const [w, h] of [[390, 844], [375, 667], [1440, 900], [1280, 720]]) {
+  for (const [w, h] of [[390, 844], [375, 667], ...DESKS]) {
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150);
     for (const signed of [true, false]) {
       await E(STAGE, { signed }); await page.waitForTimeout(250);
@@ -66,6 +92,39 @@ try {
       ok(`${w}x${h} ${signed ? 'signed in' : 'guest'}: Tee off on the first screen, ${R.words} words`, R.screen === 'dailyprev' && R.go && R.go.b <= R.vh && R.words < 80, R);
     }
   }
+
+  head('no dead space on a desktop');
+  for (const [w, h] of DESKS) {
+    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150);
+    for (const signed of [true, false]) {
+      await E(STAGE, { signed }); await page.waitForTimeout(450);
+      const D = await E(SPACE), who = `${w}x${h} ${signed ? 'signed in' : 'guest'}`;
+      ok(`${who}: the golfer is ${Math.round(D.tall * 100)}% of the window tall`, D.tall >= .35);
+      ok(`${who}: the flag is on screen and nothing covers anything`, D.flag && D.flagIn && !D.over.length && !D.side, D);
+      ok(`${who}: ${Math.round(D.fill * 100)}% filled, the largest gap ${Math.round(D.gap * 100)}%`, D.fill >= .42 && D.gap <= .22);
+    }
+  }
+  // every control can be reached: the point in its middle belongs to it, not to something clear laid over it
+  for (const [w, h] of DESKS) {
+    await page.setViewportSize({ width: w, height: h }); await E(STAGE, { signed: true }); await page.waitForTimeout(250);
+    const shut = await E(() => { const out = []; const at = (e, x, y) => { const q = document.elementFromPoint(x, y); return !!q && (q === e || e.contains(q)); };
+      document.querySelectorAll('.p18 button').forEach((e) => { const r = e.getBoundingClientRect(); if (!r.width) return;
+        if (!at(e, r.left + r.width / 2, r.top + r.height / 2) || !at(e, r.right - Math.min(12, r.width / 4), r.top + r.height / 2)) out.push(e.className || e.innerText.trim()); }); return out; });
+    ok(`${w}x${h}: every button takes a click, the ? and the whole course name included`, shut.length === 0, shut);
+  }
+  // the longest and the shortest course names, and a window resized from phone to desktop and back
+  await page.setViewportSize({ width: 1440, height: 900 }); await E(STAGE, { signed: true });
+  const names = await E(async () => { const out = []; for (const k of Object.keys(DAILY_COURSES)) { S.dailyCourse = k; render(); const r = document.createRange(); r.selectNodeContents(document.querySelector('.p18name')); const q = r.getBoundingClientRect(), c = document.querySelector('.p18card').getBoundingClientRect(), p = document.querySelector('.p18help').getBoundingClientRect();
+    if (q.right > p.left || (q.bottom > c.top && q.right > c.left) || !document.querySelector('.p18artw')) out.push(document.querySelector('.p18name').textContent); } return out; });
+  ok('every course is drawn, and its name clears the ? and the card', names.length === 0, names);
+  await page.setViewportSize({ width: 390, height: 844 }); await E(STAGE, { signed: true });
+  const phone = await E(() => ({ art: !!document.querySelector('.p18artw'), sigs: document.querySelectorAll('.p18sigs button').length }));
+  ok('a phone draws none of the big scene', !phone.art && !phone.sigs, phone);
+  await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(400);
+  const grown = await E(SPACE); ok('growing the window to a desktop lays it out', grown.flag && grown.tall >= .35 && !grown.over.length, grown);
+  await page.click('.p18sigs button'); await page.waitForTimeout(150);
+  ok('a signature hole picture opens the course sheet', await E(() => /Signature holes/i.test((document.querySelector('.p18sheet') || {}).innerText || '')));
+  await page.click('.p18x');
   await page.setViewportSize({ width: 390, height: 844 });
 
   head('no guide opens by itself');
