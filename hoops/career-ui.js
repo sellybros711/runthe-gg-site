@@ -61,12 +61,17 @@ function backfill(st){
 }
 var S = null;
 function store(){ if (!S) S = load(); return S; }
-/* `wait` hands back the account's answer to this write, or null for a guest
-   (modes-ui.js modePush). Only Delete career and New career ask for it. */
-function save(wait){
+function save(){
   /* A season pays the moment it is filed, keyed on the career and the year,
      so this is asked on every save and pays each season once. */
   if (S && S.cur && window.RTF_EARN) { try { window.RTF_EARN.career(S.cur); } catch (e) {} }
+  keep();
+}
+/* The write itself, here and on the account. `wait` hands back the account's
+   answer to it, or null for a guest (modes-ui.js modePush). Delete career and
+   New career call this directly: they need the answer, and with nobody left in
+   `cur` there is no season to pay. */
+function keep(wait){
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   /* the player card republishes who he is when the career moves (debounced) */
   if (window.RTF_CARD && window.RTF_CARD.changed) { try { window.RTF_CARD.changed(); } catch (e) {} }
@@ -5530,7 +5535,7 @@ function renderHero(){
    (hof, arc, the Vault), the coins, the closet, the packs, the badges Floor Rep
    counts, the daily and the streak are other records, and none is written here.
    ON THE ACCOUNT it is the slot's own rule (hoops/cloud.js): a clearing is a
-   write like any other, so save() with nobody in `cur` takes him off every
+   write like any other, so keep() with nobody in `cur` takes him off every
    device that has not played him further. Deleting the row instead would let a
    second device put him back.
    THE ACCOUNT CAN SAY NO: another device played him further, so its save wins
@@ -5581,7 +5586,7 @@ function frontAsk(fresh, no){
     if (him) {
       st.cur = null;
       if (fresh) { st.last = null; st.rest = null; form = null; }
-      var said = save(true);
+      var said = keep(true);
       if (said && said.then) {
         var free = frontHold(fresh);
         said.then(function(res){ free(); frontDone(fresh, seed, res); }, function(){ free(); frontDone(fresh, seed, null); });
