@@ -2235,6 +2235,12 @@ window.GA_ID='G-L29P5MRWKE';
   /* the strip of five numbers under the header said again what the hub says
      bigger; one row of chrome fewer on every screen */
   #topbar{display:none !important;}
+  /* the title: the 3D face-off over the pixel ring */
+  .homering{position:relative;}
+  .homering.r3d{height:min(48vh,380px);overflow:hidden;}
+  .homering.r3d > :not(.r3d-canvas){visibility:hidden;}
+  .homering.r3d .r3d-canvas{visibility:visible;}
+  .sc-kick{font-family:var(--display);font-weight:900;text-transform:uppercase;}
   /* ---- the hub, broadcast: the wrestler, tonight, one button ---- */
   .hero{position:relative;height:min(52vh,400px);min-height:300px;margin:0 0 14px;overflow:hidden;background:#05060a;
     clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);}
@@ -8220,6 +8226,23 @@ const HOME_CARDS=[
   {n:5, stip:'Battle Royal',       pose:['grapple','reel','strike','ready','taunt']},
   {n:3, stip:'Triple Threat',      pose:['grapple','ready','strike']},
 ];
+/* THE TITLE, IN 3D. The first two of the card square off on the real stage, in
+   the same building, the camera swaying the way an entrance shot does. The
+   pixel ring underneath stays for a device with no WebGL. */
+let TITLE3D=null;
+function titleStage(venue, cast){
+  const ring=$('homeRing'); if(!ring) return;
+  if(!(window.RTR_3D && RTR_3D.on()) || cast.length<2){ ring.classList.remove('r3d'); return; }
+  try{
+    if(!TITLE3D){ TITLE3D=RTR_3D.make(ring,{quality:'low'}); ['ref','extra'].forEach(k=>TITLE3D.show(k,false)); }
+    const pr=promoById(venue); TITLE3D.setArena(arenaOf(venue),(pr&&pr.short)||String(venue).toUpperCase());
+    TITLE3D.look('me',cast[0].look); TITLE3D.look('opp',cast[1].look); TITLE3D.show('me',true); TITLE3D.show('opp',true);
+    TITLE3D.move('me',{pose:'ready',x:-46},0,400); TITLE3D.move('opp',{pose:'ready',x:46},0,400);
+    TITLE3D.setCamera('pose');
+    ring.classList.add('r3d');
+  }catch(e){ console.warn('title3d',e); ring.classList.remove('r3d'); }
+}
+addEventListener('rtr3d',()=>{ try{ if(!G || G.screen==='home' || !G.screen) homeRing(); }catch(_){} });
 function homeRing(){
   const wrap=$('hrCast'); if(!wrap) return;
   const card=HOME_CARDS[Math.floor(Math.random()*HOME_CARDS.length)];
@@ -8235,6 +8258,7 @@ function homeRing(){
   if(save && Math.random()<0.55) cast.push({name:save.w.name,look:save.w.look,you:true});
   pool.slice(0,card.n-cast.length).forEach(c=>cast.push({name:c.name,look:c.look}));
   while(cast.length<card.n) cast.push({name:'-',look:oppLook('h'+cast.length,'x')});
+  titleStage(venue, cast);
   // lay them across the ring, biggest at the front
   const n=cast.length;
   // a two-man match works the middle of the ring; a rumble fills it corner to corner
@@ -8260,8 +8284,7 @@ function renderHome(){
     const anySave = SLOT_KEYS.some(k=>{ try{ return !!localStorage.getItem(k); }catch(_){ return false; } });
     el.innerHTML=`<div class="startcard">
       <div class="sc-kick">Nobody starts<br>in the main event</div>
-      <div class="sc-sub">Create a rookie and work your way up. Every attribute point and every move is earned in the ring, never bought.</div>
-      <button class="big btnglow" style="font-size:18px;padding:15px 36px;" onclick="go('start')">Start Career →</button>
+      <button class="big btnglow" style="padding:16px 40px;" onclick="go('start')">Start Career</button>
       ${hasBackup?`<button class="ghost" style="margin-top:10px;padding:8px 16px;font-size:12px;" onclick="restoreBackup()">Restore last career</button>`:''}
       <div class="featstrip">
         <div class="feat"><b>${MOVES.length}</b><span>moves to earn</span></div>
