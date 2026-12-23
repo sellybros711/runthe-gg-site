@@ -600,3 +600,15 @@ test('a stored course from before places had steps comes over on the server exac
     const kept = toCourse({ course: Object.assign({}, stored.course, { cash: p.end.course.cash, shifts_filed: 1, state: JSON.parse(JSON.stringify(p.end.course)) }), holes: stored.holes }); assert.equal(kept.cash, p.end.course.cash); assert.equal(kept.news, undefined); assert.deepEqual(kept.levels, p.end.course.levels);
   }
 });
+
+test('signature holes: the server keeps what its own replay bought, and a course stored before them reads back with none', async () => {
+  const db = memoryDb(), row = { course: { state: { rules: CONFIG.economy.merged.rules, reviews: [], sig: { own: [4, 4, 99], ord: 6, left: 2 } }, stars: '4', cash: '90', shifts_filed: 3, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
+    holes: newCourse(CONFIG, MAP, 5).holes.map(h => ({ ord: h.ord, par: h.par, open: h.open, condition: { green: h.green, fairway: h.fairway } })) };
+  const c = toCourse(row); assert.deepEqual(c.sig, { own: [4], ord: 6, left: 2 });
+  delete row.course.state.sig; const old = toCourse(row); assert.deepEqual(old.sig, { own: [], ord: 0, left: 0 }); assert.deepEqual(migrateCourse(JSON.parse(JSON.stringify(old)), CONFIG, MAP).sig, old.sig, 'the page and the server agree');
+  /* filed through the route, it comes back as the replay left it */
+  const call = (method, sub, body) => handle({ method, sub, uid: 'sig', query: { seed: '7' }, body }, db);
+  const first = (await call('GET', 'state')).json.course; let sent = null; const real = db.file; db.file = (uid, r) => { sent = r; return real.call(db, uid, r); };
+  const { end, log } = play(first), out = await call('POST', 'shift', { no: 1, v: CONFIG.version, checksum: end.result.checksum, log });
+  assert.equal(out.json.match, true); assert.deepEqual(sent.state.sig, end.course.sig);
+});

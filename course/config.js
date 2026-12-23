@@ -13,7 +13,7 @@ export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo
 const holeUps = () => { const o = {}; for (let n = 1; n <= 18; n++) o['hole_' + n] = Object.assign({ name: 'Hole ' + n, hole: n, max: 4, costs: [145, 850, 2600], band: n < 4 ? 0.65 : n < 10 ? 1 : 1.5, fee: 0.25 }, n > 3 ? { needs: 'hole_' + n } : {}); return o; };
 
 export const CONFIG = {
-  version: 45,
+  version: 46,
   schema: 1,
 
   shift: {
@@ -534,7 +534,7 @@ export const CONFIG = {
     layouts: {
       short:     { name: 'Short',     cost: 0.8, fee: -0.25, design: -0.02 },
       classic:   { name: 'Classic',   cost: 1,   fee: 0.1,   design: 0.03 },
-      signature: { name: 'Signature', cost: 1.4, fee: 0.45,  design: 0.08 }
+      signature: { name: 'Water', cost: 1.4, fee: 0.45,  design: 0.08 }   // called Signature until 2026-12-23: a signature hole is something else now (`signature` below)
     },
     /* THE CHAPTERS. A course steps up from the Clubhouse's card, once it has the holes and the stars.
        The step takes effect the next morning: every fee times `fee`, that share more groups booked,
@@ -700,6 +700,17 @@ export const CONFIG = {
        A dear round is judged harder (price.steps `score`), but not at a course worth it: at `full` prestige, on a quiet day, not at all.
        Nobody pays it in a crowd: it is all there up to `calm` golfers over each green in a day, and gone at `crowd`. */
     prestige: { star: 0.15, from: 3, look: 0.55, holes: 0.4, greens: 0.015, full: 0.8, calm: 28, crowd: 42 },
+    /* SIGNATURE HOLES (the owner, 2026-12-23: "rebuild a hole as a named signature hole, $100k and up, one at a time, closed for a few days"). From
+       chapter `tier`, a hole with all three steps can be rebuilt, one at a time across the course: `cost` for the first, `growth` times more for each
+       one after. The hole is closed for `days` days: golfers walk past it, and every round pays `off` less (so does the day's goal). Then, for good:
+         pays   golfers pay that many times the hole's own part of the fee
+         pres   prestige, which a dear fee turns into money (prestige above)
+       `names` are made up: no real course and no real hole. sim.js sigName picks from them by the course's own seed, `step` apart. */
+    signature: { tier: 'tour', cost: 100000, growth: 1.18, days: 3, off: 0.2, pays: 3, pres: 0.05, step: 7,
+      names: ['Copper Kettle', 'Lantern Walk', 'The Last Biscuit', "Fiddler's Rest", 'Old Wheelbarrow', 'The Long Goodnight', 'Tin Whistle', 'Paper Boat', 'The Clockmaker', 'Lost Umbrella',
+        'Quiet Thunder', 'Blackberry Jam', 'The Candlemaker', 'Silver Teaspoon', 'Penny Bridge', 'The Storyteller', 'Lemon Slice', 'The Picnic Blanket', 'Second Helping', "Grandma's Quilt",
+        'The Wishing Jar', 'Feather Pillow', 'The Tall Tale', "Cobbler's Bench", 'Apple Crate', 'The Night Kitchen', 'Rusty Gate', 'Button Box', 'The Music Teacher', 'Sleepy Fox',
+        'The Honey Spoon', 'Wooden Horse', 'Pocket Watch', 'The Kite String', 'Brass Doorbell', 'Pepper Mill', 'The Sunday Hat', 'Marble Jar', 'Patchwork Lane', 'The Porch Swing'] },
     /* THE HANDS-ON STATIONS. A group waits this long for cart keys, or at the snack shack, then goes
        on without. The range holds this many baskets; a golfer takes one. The putting green must be
        at least this well kept to charge for. */

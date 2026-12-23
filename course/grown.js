@@ -268,3 +268,90 @@ export function cartEnds(S, HOLES, runs, WATER, BUNK, kit) {
       if (!w || w.length > 2 && (w[1].x - q.x) * ox + (w[1].y - q.y) * oy < -0.35 * Math.hypot(w[1].x - q.x, w[1].y - q.y) * Math.hypot(ox, oy)) more.push(circle(q, ox, oy, h)); }
     out.set(h.ord, more); }
   cendKey = key; return (cendWas = out); }
+
+/* SIGNATURE HOLES (config economy.signature): what makes one look like no other hole on the course. A stone terrace round the tee between
+   two blossom trees, with a carved stone that carries its name; a fairway mown in broad stripes; long borders in full flower beside it;
+   and a green set in a crescent of flowers under a low stone wall, with blossom behind. The flowers are each hole's own colours.
+   `signature` draws what stands up, `signatureGround` what lies on the land (render.js clubGround), and `works` and `worksGround` are
+   the same hole while it is being made: turned earth, a rope round it, a digger and two of the crew. */
+const BEDS = [[0xff5c93, 0xffd3e2], [0xffc02e, 0xfff3c4], [0xa65cf0, 0xe9d2ff], [0xf0473c, 0xffd9a8], [0x3f78f0, 0xd3e2ff]];
+const STONES = 0xb9b2a4, CAP = 0xf1ead9, EARTH = 0x8f6640, EARTH2 = 0xa67a4e, EARTH3 = 0x76512f;
+/* where its borders run: down both sides, from past the tee to short of the green, broken for a walk, a pad, a pond or sand */
+function borders(h, kit) {
+  const { alongLine, map, clearOf } = kit, d = map.draw, out = []; let len = 0; for (let k = 1; k < h.line.length; k++) len += Math.hypot(h.line[k].x - h.line[k - 1].x, h.line[k].y - h.line[k - 1].y);
+  for (const sg of [-1, 1]) { let run = []; const flush = () => { if (run.length > 3) out.push(run); run = []; };
+    for (let s = 6.5; s <= len - d.greenR - 4.5; s += 0.85) { const p = alongLine(h.line, s), o = d.fairwayHalf + 2.6 + 0.35 * Math.sin(s * 0.45 + sg), x = p.x - p.fy * sg * o, y = p.y + p.fx * sg * o;
+      if (!clearOf(h, x, y)) { flush(); continue; }
+      const was = run[run.length - 1], gap = was ? Math.hypot(x - was.x, y - was.y) : 0; for (let k = 1; k < Math.round(gap / 0.85) && gap < 6; k++) { const q = k / Math.round(gap / 0.85); run.push({ x: was.x + (x - was.x) * q, y: was.y + (y - was.y) * q }); }   // round the outside of a bend
+      run.push({ x, y }); } flush(); }
+  return out;
+}
+/* the crescent behind the green, as points at a distance from the pin */
+function crescent(h, r, kit) {
+  const { alongLine, clearOf } = kit, g = h.line[h.line.length - 1], e = alongLine(h.line, 1e9), a0 = Math.atan2(e.fy, e.fx), runs = []; let run = [];
+  for (let i = -14; i <= 14; i++) { const a = a0 + i / 14 * 1.45, x = g.x + Math.cos(a) * r, y = g.y + Math.sin(a) * r; if (clearOf(h, x, y)) run.push({ x, y }); else { if (run.length > 2) runs.push(run); run = []; } }
+  if (run.length > 2) runs.push(run); return runs;
+}
+/* a border in full bloom: heads of flowers at three heights, crowded enough to hide the bed. A head is one flat round shape, which is all the camera
+   sees of it, so a hole in flower costs little more to draw than a tree. They go with the fine things of the rough: on the Map the bed under them, in
+   the same colour, stands for them */
+function bloom(B, pts, seed, hash, half) {
+  const [c0, c1] = BEDS[seed % BEDS.length];
+  for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(c.x - a.x, c.y - a.y) || 1, nx = -(c.y - a.y) / l, ny = (c.x - a.x) / l;
+    for (let k = 0; k < 3; k++) { const j = hash(seed + i * 7 + k), o = (k - 1) * half * 0.85 + (j - 0.5) * 0.25, x = pts[i].x + nx * o + (hash(seed * 3 + i + k * 11) - 0.5) * 0.6, y = pts[i].y + ny * o, r = 0.3 + j * 0.16, h = 0.2 + hash(i * 5 + k * 3) * 0.34, col = (i + k * 2) % 5 < 2 ? c1 : j > 0.6 ? LIGHTER(c0) : c0, v = q => [x + Math.cos(q * 1.2566) * r, h, -(y + Math.sin(q * 1.2566) * r)];
+      for (let q = 1; q < 4; q++) B.tri(...v(0), ...v(q), ...v(q + 1), col); } }
+}
+const mix = (c, to, k) => { let o = 0; for (const s of [16, 8, 0]) o |= Math.round((c >> s & 255) + ((to >> s & 255) - (c >> s & 255)) * k) << s; return o; }, LIGHTER = c => mix(c, 0xffffff, 0.28);
+export function signature(h, kit) {
+  const { C, F, S, WS, alongLine, beam, clearOf, hAt, hash, map, piece, pic, stonePier } = kit, d = map.draw, tee = h.line[0], g = h.line[h.line.length - 1], f = alongLine(h.line, 0), e = alongLine(h.line, 1e9), id = 'sig:' + h.ord + ':', lx = -f.fy, ly = f.fx;
+  const at = (fw, sd) => ({ x: tee.x + f.fx * fw + lx * sd, y: tee.y + f.fy * fw + ly * sd });
+  /* a blossom tree that stands on the Map too (`big`: the small props are left off it) */
+  const tree = (B, x, y) => { if (!clearOf(h, x, y)) return; const n = WS.want.length; kit.blossom(B, x, y); for (let i = n; i < WS.want.length; i++) WS.want[i].big = true; };
+  /* the tee: a low wall on three sides of the terrace, a pier at each front corner, and the name stone beside it */
+  piece(id + 'tee', (B) => { const W = d.teeR * 1.5 + 1.25, D = d.teeR * 1.15 + 1.25, q = [at(W, D), at(-W, D), at(-W, -D), at(W, -D)];
+    for (let k = 0; k < 3; k++) beam(B, q[k].x, q[k].y, q[k + 1].x, q[k + 1].y, 0, 0.42, 0.34, STONES, CAP);
+    for (const p of [q[0], q[3]]) { stonePier(B, p.x, p.y, 0.62, 0.95); B.cyl(p.x, p.y, 0.42, 0.2, 1.09, 0.45, BEDS[h.ord % BEDS.length][0], 5); } });
+  piece(id + 'stone', (B) => { const p = nameSpot(h, kit); B.box(p.x, p.y, 2.5, 0.9, 0, 0.3, STONES, CAP); B.box(p.x, p.y + 0.05, 2.0, 0.55, 0.3, 1.25, 0xa9a192, CAP); B.box(p.x, p.y - 0.24, 1.6, 0.05, 0.55, 0.75, C.gold, C.gold); B.box(p.x, p.y - 0.28, 1.4, 0.04, 0.63, 0.59, 0x173d25, 0x173d25);
+    bloom(B, [-1.4, -0.9, -0.4, 0.1, 0.6, 1.1].map(o => ({ x: p.x + 0.15 + o, y: p.y - 0.85 })), h.ord, hash, 0.35); });
+  piece(id + 'trees', (B) => { for (const [fw, sd] of [[-3.4, 3.6], [-3.4, -3.6]]) { const p = at(fw, sd); tree(B, p.x, p.y); } });
+  /* the borders */
+  borders(h, kit).forEach((run, i) => piece(id + 'bed' + i, (B) => bloom(B.pics ? F : B, run, h.ord, hash, 0.85)));
+  /* the green: the crescent, the wall behind it, and blossom over the wall */
+  piece(id + 'green', (B) => { for (const run of crescent(h, d.greenR + 1.75, kit)) bloom(B.pics ? F : B, run, h.ord, hash, 0.62);
+    for (const run of crescent(h, d.greenR + 2.95, kit)) { for (let i = 0; i < run.length - 1; i += 3) { const q = run[Math.min(run.length - 1, i + 3)]; beam(B, run[i].x, run[i].y, q.x, q.y, 0, 0.62, 0.42, STONES, CAP); } for (const p of [run[0], run[run.length - 1]]) stonePier(B, p.x, p.y, 0.66, 0.95); } });
+  piece(id + 'blossom', (B) => { const a0 = Math.atan2(e.fy, e.fx); for (const a of [-1.1, -0.4, 0.4, 1.1]) { const r = d.greenR + 4.9; tree(B, g.x + Math.cos(a0 + a) * r, g.y + Math.sin(a0 + a) * r); } });
+}
+/* the name stone stands by the tee on the side with more room (its words are drawn with the other signs: render.js buildLabels) */
+export function nameSpot(h, kit) { const { alongLine, clearOf } = kit, t = h.line[0], f = alongLine(h.line, 0); let best = null;
+  for (const [fw, sd] of [[1.2, 5.2], [1.2, -5.2], [-1.6, 5.4], [-1.6, -5.4], [4.2, 5.4], [4.2, -5.4]]) { const p = { x: t.x + f.fx * fw - f.fy * sd, y: t.y + f.fy * fw + f.fx * sd }; if (!best) best = p; if (clearOf(h, p.x, p.y)) return p; } return best; }
+export function signatureGround(U, h, sub, wave, kit) {
+  const { G, alongLine, tc, map } = kit, d = map.draw, fh = d.fairwayHalf, tee = h.line[0], f = alongLine(h.line, 0), ang = Math.atan2(f.fy, f.fx);
+  /* broad stripes across the line of play, light over the fairway's own green */
+  const n = sub.length, at = (i, s) => { const a = sub[Math.max(0, i - 1)], c = sub[Math.min(n - 1, i + 1)], l = Math.hypot(c.x - a.x, c.y - a.y) || 1, w = fh * wave(i) * Math.min(1, 0.5 + i / (n - 1) * 4) * s; return { x: sub[i].x - (c.y - a.y) / l * w, y: sub[i].y + (c.x - a.x) / l * w }; };
+  U.as('fair'); for (let i = 1; i + 3 < n; i += 6) U.quad(at(i, -1), at(i, 1), at(i + 3, 1), at(i + 3, -1), 0.061, tc(0xa4de74));
+  /* the terrace the tee is set in, and the beds under the flowers, in the flowers' own colour */
+  U.as('slab').rect(tee.x, tee.y, d.teeR * 3 + 2.5, d.teeR * 2.3 + 2.5, ang, 0.061, tc(G.plaza));
+  const bed = mix(BEDS[h.ord % BEDS.length][0], 0x2a5a24, 0.25); U.as('plain'); for (const [runs, w] of [[borders(h, kit), 1.0], [crescent(h, d.greenR + 1.75, kit), 0.78]]) for (const run of runs) U.band(run, () => w, 0.064, () => tc(bed));
+}
+export function worksGround(U, h, line, wave, kit) {
+  const { tc, land, map } = kit, d = map.draw, fh = d.fairwayHalf, tee = h.line[0], g = h.line[h.line.length - 1];
+  U.as('plain').band(line, (t, i) => (fh + 0.7) * wave(i), 0.058, () => tc(EARTH3)); U.band(line, (t, i) => (fh + 0.35) * wave(i), 0.06, i => tc(Math.floor(i / 3) % 2 ? EARTH : EARTH2));
+  for (const [p, r] of [[tee, 2.7], [g, d.greenR + 1.6]]) { U.fan(land.blobPts(p.x, p.y, r + 0.3, h.ord * 5, 0.14, 28), p.x, p.y, 0.062, tc(EARTH3)); U.fan(land.blobPts(p.x, p.y, r, h.ord * 5, 0.14, 28), p.x, p.y, 0.064, tc(EARTH2)); }
+  U.fan(land.blobPts(g.x, g.y, d.greenR * 0.7, h.ord * 5 + 2, 0.14, 24), g.x, g.y, 0.066, tc(EARTH));
+}
+export function works(h, kit) {
+  const { B, C, IDLE, alongLine, beam, clearOf, crewWear, hash, map, piece } = kit, d = map.draw, g = h.line[h.line.length - 1], tee = h.line[0]; let len = 0; for (let k = 1; k < h.line.length; k++) len += Math.hypot(h.line[k].x - h.line[k - 1].x, h.line[k].y - h.line[k - 1].y);
+  /* a rope on stakes, all round, open where a walk crosses it */
+  const o = d.fairwayHalf + 1.7; for (const sg of [-1, 1]) { let last = null; for (let s = 1; s <= len - 2; s += 2.6) { const p = alongLine(h.line, s), x = p.x - p.fy * sg * o, y = p.y + p.fx * sg * o; if (!clearOf(h, x, y)) { last = null; continue; }
+    B.cyl(x, y, 0.1, 0.1, 0, 1.0, C.white, 5); B.cyl(x, y, 0.13, 0.13, 0.72, 0.2, C.accent, 5); if (last) beam(B, last.x, last.y, x, y, 0.78, 0.09, 0.08, C.accent); last = { x, y }; } }
+  /* the digger, at work by the green, with what it has dug */
+  const s0 = Math.max(4, len - d.greenR - 5), q = alongLine(h.line, s0);
+  piece('works:' + h.ord + ':digger', (B) => { const x = q.x, y = q.y, Y = 0xf2b01e, Y2 = 0xd8930f, K = C.dark;
+    for (const sy of [-0.75, 0.75]) B.box(x, y + sy, 2.6, 0.55, 0, 0.55, K, 0x47525e);
+    B.box(x - 0.1, y, 2.1, 1.7, 0.55, 0.7, Y, Y2); B.box(x - 0.5, y - 0.15, 1.1, 1.2, 1.25, 1.15, C.glass, Y); B.box(x - 0.5, y - 0.15, 1.25, 1.35, 2.4, 0.14, Y, Y2);
+    beam(B, x + 0.7, y - 0.2, x + 2.1, y - 0.5, 1.9, 0.34, 0.34, Y, Y2); beam(B, x + 2.0, y - 0.5, x + 3.1, y - 0.7, 1.35, 0.3, 0.3, Y2, Y); B.box(x + 3.2, y - 0.72, 0.7, 0.8, 0.45, 0.8, K, 0x47525e); });
+  piece('works:' + h.ord + ':earth', (B) => { for (const [fw, sd, r] of [[-3.4, 1.3, 1.25], [-5.2, 0.7, 0.9], [-4.3, -0.6, 0.75]]) { const x = q.x + q.fx * fw - q.fy * sd, y = q.y + q.fy * fw + q.fx * sd; B.cyl(x, y, r, r * 0.3, 0, r * 0.9, 0xb5885a, 8); }
+    /* new turf in rolls, and stone for the wall, by the tee */
+    for (let i = 0; i < 4; i++) B.box(tee.x + 0.4 + (i % 2) * 0.95, tee.y - 0.6, 0.85, 1.6, i > 1 ? 0.5 : 0, 0.5, C.fairB, C.fairA); B.box(tee.x - 1.3, tee.y + 0.3, 1.4, 1.1, 0, 0.75, STONES, CAP); });
+  IDLE.push({ x: q.x - q.fy * 1.9 - 0.4, y: q.y + q.fx * 1.9 + 1.0, lift: 0, sit: false, yaw: 0, look: 655, over: crewWear, i: h.ord, roam: true }, { x: g.x + 0.8, y: g.y - 0.6, lift: 0, sit: false, yaw: 0, look: 668, over: crewWear, i: h.ord + 3, roam: true });
+}

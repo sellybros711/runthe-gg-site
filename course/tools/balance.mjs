@@ -5,6 +5,7 @@
  *   node course/tools/balance.mjs fees   [--seeds 6]                fee against build, cash a day, at four stages of the game
  *   node course/tools/balance.mjs bot    [--seeds 4]                fee against the bot's own course, a fortnight at each
  *   node course/tools/balance.mjs greens [--seeds 6]                what a Mower Shed level and a greenskeeper's step are worth
+ *   node course/tools/balance.mjs signature [--seeds 4]            what each signature hole gives back, on three builds; what a closed hole costs; and (--days 1000) how long the bot takes to all eighteen
  *   --dir <folder>   measure another copy of the course (its config.js, sim.js and the rest), to set a before beside an after
  *
  * Not a test: it prints, and holds nothing. Everything it reads is the sim's own. */
@@ -31,8 +32,8 @@ function day(c, who = 'bot', opt = {}) {
 }
 
 if (what === 'wins') {
-  const seeds = +arg('seeds', 4), days = +arg('days', 250), bands = [[1, 5], [6, 15], [16, 30], [31, 60], [61, 100], [101, 150], [151, 200], [201, 250]], who = arg('who', 'bot'), look = +arg('look', 6), pick = arg('fee') === undefined ? undefined : +arg('fee');
-  const out = bands.map(() => ({ n: 0, w: 0, ratio: [], step: [] })), tiers = {}, bank = { 100: [], 200: [], 250: [] }; let one = 0;
+  const seeds = +arg('seeds', 4), days = +arg('days', 250), bands = [[1, 5], [6, 15], [16, 30], [31, 60], [61, 100], [101, 150], [151, 200], [201, 250], [251, 300], [301, 400], [401, 600], [601, 1200]], who = arg('who', 'bot'), look = +arg('look', 6), pick = arg('fee') === undefined ? undefined : +arg('fee');
+  const out = bands.map(() => ({ n: 0, w: 0, ratio: [], step: [] })), tiers = {}, bank = { 100: [], 150: [], 200: [], 250: [], 300: [], 350: [], 400: [], 500: [], 600: [], 800: [], 1000: [] }; let one = 0;
   for (let k = 1; k <= seeds; k++) {
     let c = sim.newCourse(CONFIG, MAP, k * 541), lost = 0, worst = 0, won = 0, best = 0, up = {};
     for (let d = 1; d <= days; d++) {
@@ -112,4 +113,14 @@ if (what === 'greens') {
     const g = [1, 2, 3].map(n => go(st(n))); say('greenskeeper 1 to 2', g[0], g[1], sim.trainCost(CONFIG, 'greenskeeper', 1)); say('greenskeeper 2 to 3', g[1], g[2], sim.trainCost(CONFIG, 'greenskeeper', 2)); say('nobody, against step 1', go(c => { delete c.staff.greenskeeper; }), g[0], 0);
     if (b === 'busy') { const barn = l => c => { c.levels.cart_barn = l; }, x = go(barn(1)), y = go(barn(mid)), z = go(barn(top)); say('cart barn 1 to ' + mid, x, y, sum('cart_barn', 1, mid)); say('cart barn ' + mid + ' to ' + top, y, z, sum('cart_barn', mid, top)); }
   }
+}
+/* SIGNATURE HOLES (config economy.signature): the next one's price against what it adds a day, at the fee that build does best at */
+if (what === 'signature') {
+  const seeds = +arg('seeds', 4), days = +arg('days', 1000), G = CONFIG.economy.signature, o = STAGE.tour, own = n => c => { c.sig = { own: Array.from({ length: n }, (_, i) => 18 - i), ord: 0, left: 0 }; for (let i = 1; i <= 18; i++) c.levels['hole_' + i] = 4; };
+  for (const [b, fee] of [['busy', -1], ['plain', 0], ['grand', 2]]) {
+    const at = [0, 1, 4, 5, 9, 10, 17, 18], r = at.map(n => stay(o, b, fee, seeds, own(n))), shut = stay(o, b, fee, seeds, c => { own(0)(c); c.sig = { own: [], ord: 7, left: G.days }; }, 3, 0), whole = stay(o, b, fee, seeds, own(0), 3, 0);
+    console.log((b === 'plain' ? 'mixed' : b) + ' (' + CONFIG.price.steps[fee + CONFIG.price.std].name + ' fee)  a closed day $' + Math.round(shut.cash) + ' against $' + Math.round(whole.cash) + ' (' + Math.round((shut.cash / whole.cash - 1) * 100) + '%)');
+    for (let i = 0; i < at.length; i += 2) { const n = at[i], add = r[i + 1].cash - r[i].cash, cost = sim.sigCost(CONFIG, n); console.log('  number ' + String(n + 1).padEnd(3) + ' costs $' + cost.toLocaleString('en-US').padEnd(10) + ' day $' + Math.round(r[i].cash) + ' to $' + Math.round(r[i + 1].cash) + ' (+$' + Math.round(add) + ')  back in ' + Math.round(cost / add) + ' days'); }
+  }
+  for (let k = 1; k <= Math.min(3, seeds); k++) { let c = sim.newCourse(CONFIG, MAP, k * 541), n = 0; const when = []; for (let d = 1; d <= days && n < 18; d++) { c = day(c).c; if (c.sig.own.length > n) { n = c.sig.own.length; when.push(d); } } console.log('seed ' + k * 541 + ': opened on days ' + when.join(' ')); }
 }

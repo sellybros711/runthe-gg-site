@@ -883,6 +883,45 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   notes.push('a tester\'s finds: "' + lost.why + '"; a decision put off was back ' + again.late.toFixed(0) + ' s after the gates opened; ' + read + ' cards and rows read for a change that is not one; the evening offered ' + (eve ? eve.night.map(p => p.pid + ' $' + p.cost).join(', ') : '?'));
 }
 
+/* SIGNATURE HOLES (2026-12-23): bought from the hole's own pad after hours, with the card's numbers the sim's own; the hole is closed and the day's card
+   says until when; it opens with its name; and a course with all eighteen is still inside the draw budget, on the Map too */
+{
+  const sim = await import('../sim.js'), { CONFIG } = await import('../config.js'), { MAP } = await import('../map.js');
+  const tour = sim.newCourse(CONFIG, MAP, 87), G = CONFIG.economy.signature; tour.cash = 640000; tour.tier = 'tour'; tour.stars = 4.7; tour.shiftsFiled = 249; tour.days = 249; tour.take = 9000; tour.price = 2; tour.reviews = Array.from({ length: 40 }, () => 4.7); tour.miles = CONFIG.milestones.list.map(m => m.id);
+  for (const h of tour.holes) { h.open = true; h.green = 88; tour.unlocks['hole_' + h.ord] = 'done'; tour.levels['hole_' + h.ord] = 4; } for (const id in CONFIG.economy.pads) tour.unlocks[id] = 'done'; for (const id of ['clubhouse', 'shop', 'cart_barn', 'gardens', 'shed', 'parking']) tour.levels[id] = 8;
+  for (const role in CONFIG.economy.staff) if (role !== 'pro') tour.staff[role] = 3; tour.sits = { seen: CONFIG.situations.list.map(x => [x.id, 249]) };
+  const evening = async p => { await p.evaluate(() => { const C = window.__course, S = C.state(); S.sit = null; for (const g of S.groups) g.st = 'gone'; S.queue.length = 0; C.scale(20); }); await p.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 }); await p.evaluate(() => window.__course.scale(1)); };
+  const read = p => p.evaluate(async () => { const C = window.__course, S = C.state(), m = await import('/course/sim.js'), $ = id => document.getElementById(id), g = [...document.querySelectorAll('#placeGains .gain')].map(x => x.textContent), it = m.placeCard(S, C.ctx(), 'hole_2').items.find(i => i.kind === 'sig');
+    const won = Object.assign({}, S, { feeBase: -1, sig: { own: S.sig.own.concat(2), ord: 0, left: 0 } });
+    return { title: $('placeTitle').textContent, lv: $('placeLv').textContent, note: $('placeNote').textContent, buy: $('placeBuy').textContent, shown: !$('placeBuy').hidden && $('placeBuy').offsetHeight > 0, g, name: it.title, cost: it.cost, fee: ['$' + m.feeOf(S, C.ctx()).toFixed(2), '$' + m.feeOf(won, C.ctx()).toFixed(2)], pres: [S, won].map(v => String(Math.round(m.prestigeOf(v, C.ctx().cfg) * 100))), sig: JSON.parse(JSON.stringify(S.sig)), cash: S.cash, no: S.no, half: document.querySelector('#place .card').offsetHeight / innerHeight }; });
+  const t = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, { device: { course: tour, queue: [] } }), p = t.page;
+  await evening(p); await p.click('#afterBtn'); await p.waitForTimeout(900);
+  const night = await p.evaluate(() => window.__course.night());
+  ok(night.length <= 3 && night.filter(q => /^hole_/.test(q.pid) && q.cost === 100000).length === 1 && night.some(q => q.pid === 'clubhouse'), 'signature holes: one of them should be among the evening\'s prices, beside the Championship: ' + JSON.stringify(night));
+  await p.evaluate(() => { const C = window.__course, S = C.state(), a = C.ctx().map.places.hole_2; Object.assign(S.player, { x: a.x, y: a.y, vx: 0, vy: 0, go: false, mode: 'walk' }); });
+  await p.waitForFunction(() => document.getElementById('place').classList.contains('on'), null, { timeout: 8000 }); await p.waitForTimeout(500);
+  const a = await read(p);
+  ok(a.cost === G.cost && a.shown && a.buy === 'Rebuild$' + G.cost.toLocaleString('en-US') && a.lv === 'Signature hole: ' + a.name && a.g.length === 3 && a.g[0].includes(a.fee[0] + ' \u2192 ' + a.fee[1]) && a.g[1].includes(a.pres[0] + ' \u2192 ' + a.pres[1]) && a.g[2] === 'Closed for ' + G.days + ' days. Rounds cost ' + Math.round(G.off * 100) + '% less until it opens.' && a.half <= 0.5, 'signature holes: the card should say what it costs, how long it closes and what it gives, in the sim\'s numbers: ' + JSON.stringify(a));
+  await p.click('#placeBuy'); await p.waitForFunction(() => !document.getElementById('place').classList.contains('peek') && document.getElementById('placeNote').textContent, null, { timeout: 15000 });
+  const b = await read(p); ok(b.cash === a.cash - G.cost && b.sig.ord === 2 && b.sig.left === G.days && !b.shown && b.title === 'Hole 2 · ' + a.name && b.note === 'Closed for the rebuild. It opens on day ' + (a.no + G.days + 1) + '.', 'signature holes: bought from the pad, the card should say it is closed and until when: ' + JSON.stringify(b));
+  await p.click('#closePlace'); await p.click('#endDay'); await p.waitForFunction(n => window.__course.state().no === n, a.no + 1, { timeout: 15000 });
+  const line = await lineSays(p, /Hole 2 is closed/, 12000), shut = await p.evaluate(() => window.__course.state().shut);
+  ok(shut === 2 && line === 'Hole 2 is closed. It opens on day ' + (a.no + G.days + 1) + '.', 'signature holes: the morning should say the hole is closed: ' + JSON.stringify({ shut, line }));
+  ok(t.errors.length === 0, 'signature holes: console errors: ' + t.errors.slice(0, 4).join(' | ')); await t.context.close();
+  /* the last closed day, and the morning it opens, on a course that has every other one */
+  const last = JSON.parse(JSON.stringify(tour)); last.sig = { own: Array.from({ length: 18 }, (_, i) => i + 1).filter(n => n !== 2), ord: 2, left: 1 };
+  const f = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, { device: { course: last, queue: [] } }), q = f.page;
+  await evening(q); const says = await q.evaluate(() => { const e = document.getElementById('resCause'); return e.offsetHeight > 0 ? e.textContent : ''; });
+  ok(/Hole 2 opens tomorrow\.$/.test(says), 'signature holes: the day\'s card should say the hole opens tomorrow: ' + JSON.stringify(says));
+  await q.click('#nextDay'); await q.waitForFunction(() => window.__course.state().no === 251, null, { timeout: 15000 });
+  const news = await lineSays(q, /is open\./, 12000), own = await q.evaluate(() => window.__course.state().sig.own.length); await q.evaluate(() => window.__course.openPlace('hole_2')); const c = await read(q); await q.click('#closePlace');
+  ok(own === 18 && news === c.name + ' is open. Golfers pay ' + G.pays + ' times as much for hole 2.' && c.title === 'Hole 2 · ' + c.name && !c.shown, 'signature holes: it should open with its name, and nothing left to sell: ' + JSON.stringify({ own, news, c }));
+  await q.evaluate(() => window.__course.look(40, 45, 24)); await q.waitForTimeout(1500); const near = await q.evaluate(() => window.__course.info()); await viaMenu(q, 'mapBtn'); await q.waitForTimeout(1500); const far = await q.evaluate(() => window.__course.info());
+  for (const [where, i] of [['the course', near], ['the Map', far]]) ok(i.calls < 150 && i.triangles < 100000, 'signature holes: all eighteen on ' + where + ' drew ' + i.calls + ' calls and ' + i.triangles + ' triangles');
+  ok(f.errors.length === 0, 'signature holes: console errors: ' + f.errors.slice(0, 4).join(' | ')); await f.context.close();
+  notes.push('signature holes: "' + a.name + '" for $' + a.cost.toLocaleString('en-US') + ', a round ' + a.fee.join(' to ') + ', prestige ' + a.pres.join(' to ') + '; closed and said so, opened by name; all eighteen drew ' + near.triangles + ' triangles close up and ' + far.triangles + ' on the Map');
+}
+
 await browser.close(); await s.close();
 for (const n of notes) console.log('  ' + n);
 if (problems.length) { console.error('Run The Course browser check: ' + problems.length + ' problem(s)\n  ' + problems.join('\n  ')); process.exit(1); }

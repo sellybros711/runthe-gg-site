@@ -213,6 +213,7 @@ body.placing #menuBtn,body.placing #foot,body.placing #arrow,body.placing #you,b
 #resLesson{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin-top:14px;padding:11px 14px;border:2px solid rgba(23,61,37,.16);border-radius:16px;background:#fff;color:var(--deep);font:900 17px/1.25 var(--text);text-align:left}
 #resLesson[hidden]{display:none}
 #results #resCause{margin:14px 0 0;color:#a8321f;font:900 17px/1.25 var(--text)}
+#results #resCause.calm{color:var(--deep)}
 #resLesson::before{content:"!";flex:none;width:40px;height:40px;border:2.5px solid var(--deep);border-radius:12px;background:var(--accent);color:#fff;font:24px/35px var(--display);text-align:center}
 #results #afterBtn{margin-top:18px}
 #results .btn{min-height:58px;font-size:22px}
@@ -283,6 +284,7 @@ body.placing #menuBtn,body.placing #foot,body.placing #arrow,body.placing #you,b
 .item .ico svg{width:24px;height:24px}
 .item .ico.k-hire{background:var(--fair)}
 .item .ico.k-build,.item .ico.k-layout{background:#2f7fd8}
+.item .ico.k-sig{background:var(--deep)}
 .item .ico.k-tier{background:var(--gold)}
 .item .ico.k-tier svg [fill="#fff"]{fill:var(--deep)}
 .item .ico.k-tier svg [stroke="#fff"]{stroke:var(--deep)}
@@ -906,6 +908,6 @@ body.map .mood,body.placing .mood{display:none!important}
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=136"></script>
+<script type="module" src="main.js?v=137"></script>
 </body>
 </html>

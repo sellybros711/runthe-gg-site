@@ -65,6 +65,10 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 - **A hole has three steps** (`economy.holeSteps`): longer, harder (`trapsOf` is the sand the renderer draws and the shot
   model plays), then a green with a floor. A save from before (ten levels, more ladders, bent holes) comes over once in
   `toPlaces`; `bringForward` runs every such step, on the page and the server.
+- **Signature holes** (2026-12-23, `economy.signature`): the late game's sink. From a Tour Stop, a hole with its three steps is
+  rebuilt from its own pad after hours (`buy` kind `sig`), one at a time. `course.sig` is `{ own, ord, left }`. A closed hole stays in the
+  round's plan and groups walk past it (`S.shut`, `goOn`), so no tee, path or sheet moves; `S.play` is the holes that can be played.
+  `grown.js` draws the finished hole and the works. `balance.mjs signature` is the payback.
 - **A replay is lean** (`startShift(..., true)`): it skips what is only for the eye, and a test steps it beside the day.
   It leaves a group asleep until something can happen to it (`doze`, `setOff`, `hurry`), and `coast` takes the ticks where
   the whole day only counts all at once. Each cache in `sim.js` says CACHE and what clears it. `replay(..., true)` as its

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { rateGreens, shyOf, toSteps, toPlaces, bringForward, prestigeOf, quietAt, lookNow, duesOf, seatsOf, eachSpends, stepsUp, trapsOf, holeStep, jobOpen, buildOf, topOf, greensAt, greensNow, wearOf, nextSpend, asksOf, owedOf, sheetPlan, fleetAt, cartPace, cartsFor, cartsAt, wantedOf, lookOf, staffRoster, groundsLeft, gateOf, FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, coast, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
+import { sigOf, sigCost, sigName, leftOf, opensOn, rateGreens, shyOf, toSteps, toPlaces, bringForward, prestigeOf, quietAt, lookNow, duesOf, seatsOf, eachSpends, stepsUp, trapsOf, holeStep, jobOpen, buildOf, topOf, greensAt, greensNow, wearOf, nextSpend, asksOf, owedOf, sheetPlan, fleetAt, cartPace, cartsFor, cartsAt, wantedOf, lookOf, staffRoster, groundsLeft, gateOf, FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, coast, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { playRounds } from '../shot.js';
 import { runShifts } from '../headless.mjs';
@@ -2221,4 +2221,82 @@ test('a Short hole is quicker, less waiting behind it, and no other hole pays fo
     while (S.phase !== 'after') { step(S, ctx); for (const g of S.groups) if (g.st === 'teeWait' && g.hi > 0) T.wait++; else if (g.st === 'play' && (g.ord === 4 || g.ord === 6)) T.play++; } T.n += S.tally.rounds; } T.wait /= T.n; T.play /= T.n; return T; };
   const usual = run('classic'), short = run('short'); assert.equal(short.k, usual.k, 'the other holes play as they did'); assert.ok(short.play < usual.play * 0.92 && short.wait < usual.wait * 0.8, 'waits ' + short.wait + ' against ' + usual.wait);
   assert.ok(run('signature').k <= usual.k);
+});
+
+/* ---- signature holes (the owner, 2026-12-23) ---- */
+const SIG = CONFIG.economy.signature;
+/* a Tour Stop with all eighteen open and every hole's three steps built */
+function famous(seed, over) {
+  const c = newCourse(CONFIG, MAP, seed); c.tier = 'tour'; c.stars = 4.7; c.shiftsFiled = 200; c.days = 200; c.take = 20000; c.cash = 5000000; c.miles = CONFIG.milestones.list.map(m => m.id);
+  for (const h of c.holes) { h.open = true; h.green = 88; c.unlocks['hole_' + h.ord] = 'done'; c.levels['hole_' + h.ord] = 4; }
+  for (const id in CONFIG.economy.pads) c.unlocks[id] = 'done'; c.levels.cart_barn = 9; c.levels.shed = 8; c.levels.clubhouse = 8;
+  for (const r of ['clerk', 'starter', 'greenskeeper', 'attendant', 'cook', 'range_hand', 'driver']) c.staff[r] = 3;
+  c.sits = { seen: CONFIG.situations.list.map(x => [x.id, 200]) }; return Object.assign(c, over);
+}
+/* the day with nobody at the controls, up to the evening */
+function evening(c) { const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP); while (S.phase !== 'after') step(S, ctx); return { S, ctx }; }
+const buySig = (S, ctx, ord) => { const at = MAP.places['hole_' + ord]; for (let i = 0; i < 900 && placeAt(S, ctx) !== 'hole_' + ord; i++) { if (!S.player.go) command(S, 'goto', at.x, at.y); step(S, ctx); } command(S, 'buy', 'sig', 'hole_' + ord); step(S, ctx); };
+const finishDay = (S, ctx, c) => { command(S, 'end'); while (!S.done) step(S, ctx); return endShift(S, ctx, c); };
+const sigItem = (S, ctx, ord) => placeCard(S, ctx, 'hole_' + ord).items.find(i => i.kind === 'sig');
+
+test('a signature hole is offered only on a hole with its three steps, after hours, from its chapter, and one at a time', () => {
+  const c = famous(3); c.levels.hole_5 = 3; const { S, ctx } = evening(c);
+  assert.equal(sigItem(S, ctx, 5), undefined, 'two steps are not enough');
+  assert.ok(sigItem(S, ctx, 7).can);
+  { const cash = S.cash; command(S, 'buy', 'sig', 'hole_7'); step(S, ctx); assert.equal(S.cash, cash, 'only from its own pad'); assert.equal(S.sig.ord, 0); }
+  const cash = S.cash, cost = sigItem(S, ctx, 7).cost; buySig(S, ctx, 7);
+  assert.equal(cost, SIG.cost); assert.equal(S.cash, cash - cost); assert.deepEqual(S.sig, { own: [], ord: 7, left: SIG.days });
+  assert.equal(sigItem(S, ctx, 8).why, 'busy'); assert.ok(!sigItem(S, ctx, 8).can); const after = S.cash; buySig(S, ctx, 8); assert.equal(S.cash, after); assert.equal(S.sig.ord, 7);
+  /* its card stops selling a layout or a design, and nobody books a tournament onto a course with a hole missing */
+  for (const k of ['tourney', 'champ']) assert.equal(placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === k).shut, 7);
+  const early = evening(famous(3, { tier: 'club' })); assert.equal(sigItem(early.S, early.ctx, 7).why, 'tier'); assert.ok(!sigItem(early.S, early.ctx, 7).can);
+  const booked = evening(famous(3, { tourney: { next: 202, n: 0, last: 0, big: 0, bn: 0, bl: 0 } })); assert.equal(sigItem(booked.S, booked.ctx, 7).why, 'tourney');
+  const day = startShift(c, CONFIG, MAP); assert.equal(sigItem(day, makeCtx(c, CONFIG, MAP), 7).why, 'day');
+});
+
+test('a signature hole: the price rises, the days count down, it opens as it said, and it pays for good', () => {
+  for (let n = 1; n < 18; n++) assert.ok(sigCost(CONFIG, n) > sigCost(CONFIG, n - 1));
+  let c = famous(4); const first = evening(c); buySig(first.S, first.ctx, 12); const day = opensOn(first.S); let end = finishDay(first.S, first.ctx, c); c = end.course;
+  for (let d = SIG.days; d >= 1; d--) {
+    assert.deepEqual(c.sig, { own: [], ord: 12, left: d }); const x = evening(c);
+    assert.equal(x.S.shut, 12); assert.equal(x.S.tally.stuck, 0); assert.equal(x.S.tally.cutOff, 0); assert.ok(x.S.tally.rounds > 5); assert.equal(x.S.trod[12], 0, 'nobody plays a closed hole'); assert.equal(x.S.tally.low, 0, 'and no course record on seventeen');
+    assert.equal(opensOn(x.S), day); assert.ok(x.S.goal < 20000 * 1.25 * (1 - SIG.off));
+    end = finishDay(x.S, x.ctx, c); assert.equal(end.result.shut, 12); c = end.course;
+  }
+  assert.equal(end.result.sig, 12); assert.deepEqual(c.sig, { own: [12], ord: 0, left: 0 }); assert.equal(c.shiftsFiled + 1, day); assert.ok(c.holes[11].green >= 90);
+  /* the fee and the prestige it was sold on */
+  const with1 = startShift(c, CONFIG, MAP), without = startShift(Object.assign(clone(c), { sig: undefined }), CONFIG, MAP), closed = startShift(Object.assign(clone(c), { sig: { own: [], ord: 12, left: 1 } }), CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP);
+  const up = CONFIG.economy.upgrades.hole_12, part = CONFIG.economy.feePerHole * (1 + up.fee * 3) * CONFIG.economy.tiers.tour.fee * with1.fx.feeAll;
+  assert.ok(Math.abs(feeOf(with1, ctx) - feeOf(without, ctx) - part * (SIG.pays - 1)) < 1e-9); assert.ok(Math.abs(prestigeOf(with1, CONFIG) - prestigeOf(without, CONFIG) - SIG.pres) < 1e-9);
+  const pf = S => (S.pg >= CONFIG.economy.practiceMinCondition ? S.fx.practice : 0); assert.ok(Math.abs((feeOf(closed, ctx) - pf(closed)) / (feeOf(without, ctx) - pf(without)) - (1 - SIG.off)) < 1e-9);
+  const e = evening(c); assert.equal(sigItem(e.S, e.ctx, 8).cost, sigCost(CONFIG, 1)); assert.ok(sigItem(e.S, e.ctx, 12).done);
+});
+
+test('any hole can be closed, the first tee and the tenth too: nobody is stuck, nobody plays it, and the replay agrees', () => {
+  for (const ord of [1, 2, 9, 10, 17, 18]) for (const days of [1]) {
+    const c = famous(30 + ord, { sig: { own: [3, 5], ord, left: days } }), { S, ctx, end } = play(c);
+    assert.equal(end.result.stuck, 0, 'hole ' + ord); assert.equal(end.result.cutOff, 0); assert.ok(end.result.walkOffs <= 3, 'hole ' + ord + ' walk offs ' + end.result.walkOffs);
+    for (const g of S.groups) if (g.tot) { const at = ctx.route.plan.indexOf(ord), all = g.n || 18, met = (at - g.s + 18) % 18 < all; assert.equal(g.scores.length, all - (met ? 1 : 0)); assert.equal(leftOf(S, Object.assign({}, g, { hi: 0 }), ctx), g.scores.length); }
+    for (const plain of [false, true]) assert.equal(replay(c, S.log, CONFIG, MAP, 0, plain).result.checksum, end.result.checksum, 'hole ' + ord + (plain ? ' the slow way' : ''));
+    assert.equal(end.result.sig, ord);
+  }
+});
+
+test('the bot buys signature holes, and a day with the purchase in it replays', () => {
+  let c = famous(9, { cash: 130000 }); for (const id in CONFIG.economy.upgrades) c.levels[id] = CONFIG.economy.upgrades[id].max || CONFIG.economy.upgradeMax; for (const r in c.staff) c.staff[r] = 3;
+  const { S, end } = play(c); assert.ok(S.log.some(e => e[1] === 'buy' && e[2] === 'sig'), 'nothing else was for sale'); assert.ok(end.course.sig.ord > 0);
+  const again = replay(c, S.log, CONFIG, MAP); assert.equal(again.result.checksum, end.result.checksum); assert.deepEqual(again.course.sig, end.course.sig);
+  /* with a chapter still to buy, that is what is saved for */
+  const poor = famous(9, { tier: 'club', cash: 130000 }), e = evening(poor), n = nextSpend(e.S, e.ctx); assert.ok(!n.big || n.big.it.kind !== 'sig');
+});
+
+test('a signature hole has a made up name of its own, and a save from before has none', () => {
+  assert.equal(new Set(SIG.names).size, SIG.names.length);
+  for (let seed = 1; seed < 200; seed += 7) { const all = new Set(); for (const land of ['home', 'links']) for (let o = 1; o <= 18; o++) all.add(sigName(CONFIG, seed, land, o)); assert.equal(all.size, 36, 'no two holes share a name'); }
+  const old = famous(5); delete old.sig; const before = clone(old), c = migrateCourse(clone(old), CONFIG, MAP); assert.deepEqual(c.sig, { own: [], ord: 0, left: 0 });
+  assert.equal(play(before).end.result.cash, play(c).end.result.cash);
+  assert.deepEqual(sigOf({ own: [3, 3, 40, 'x', 9], ord: 9, left: 2 }, CONFIG), { own: [3, 9], ord: 0, left: 0 }); assert.deepEqual(sigOf({ own: [3], ord: 9, left: 99 }, CONFIG), { own: [3], ord: 9, left: SIG.days });
+  /* the club you are not at: its crew carries on */
+  const two = famous(6, { legacy: 1 }); const far = famous(6, { land: 'links', gm: 1, sig: { own: [], ord: 4, left: 2 } }); delete far.away; two.away = far;
+  const one = play(two).end.course; assert.deepEqual(one.away.sig, { own: [], ord: 4, left: 1 }); assert.deepEqual(play(one).end.course.away.sig, { own: [4], ord: 0, left: 0 });
 });
