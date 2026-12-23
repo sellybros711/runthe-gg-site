@@ -16,7 +16,7 @@
  *   SHEET    opens on a tap, holds the focus, closes by its button, the backdrop and Escape, gives the focus back, stays
  *            through a redraw of its own screen, goes with the screen, and holds still for reduced motion
  *   APART    the home, the Pro Tour hub, Play 18 and the Putt Putt hub are the same with the kit's CSS on and off
- *   ICONS    every icon p18I() and pphI() ask for is in the one set
+ *   ICONS    every icon p18I(), p18dI() and pphI() ask for is in the one set
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -167,8 +167,8 @@ try {
     await p.context().close(); if (q) await q.context().close(); }
 
   head('icons and page errors');
-  p = await open(390, 844); const have = await p.evaluate(() => [Object.keys(TK_I), P18I === TK_I && PPH_I === TK_I]);
-  const asked = [...new Set([...SRC.matchAll(/\b(?:p18I|pphI|tkI)\(([^()]*)\)/g)].flatMap((m) => [...m[1].split(',')[0].matchAll(/'([a-z]+)'/g)].map((x) => x[1])))];
+  p = await open(390, 844); const have = await p.evaluate(() => [Object.keys(TK_I), P18I === TK_I && PPH_I === TK_I && P18D_I === TK_I]);
+  const asked = [...new Set([...SRC.matchAll(/\b(?:p18I|p18dI|pphI|tkI)\(([^()]*)\)/g)].flatMap((m) => [...m[1].split(',')[0].matchAll(/'([a-z]+)'/g)].map((x) => x[1])))];
   ok(`the ${asked.length} icons asked for by name are in the one set, and the old names are the same set`, have[1] && asked.length > 10 && asked.every((k) => have[0].includes(k)), asked.filter((k) => !have[0].includes(k)));
   await p.context().close();
   ok('no page or console error anywhere', !errs.length, [...new Set(errs)].slice(0, 4));

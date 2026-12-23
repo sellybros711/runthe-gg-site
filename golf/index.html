@@ -16880,7 +16880,7 @@ ftBigSet(); try{ window.addEventListener('resize', ftBigSet, {passive:true}); }c
    PARTS    tkGo tkBuy tkBtn tkChip tkDelta tkTile tkTabs tkBar tkStats tkRow tkTop
    SCREEN   tkScreen(name) with .tk-one, tkScene(place, o), tkStage(look, o)
    SHEET    tkSheet({title, body, action, second})                                                             */
-/* One icon set: 24 box, stroke 2, round. P18I and PPH_I are this same object, so p18I() and pphI() still work.
+/* One icon set: 24 box, stroke 2, round. P18I, P18D_I and PPH_I are this same object, so p18I(), p18dI() and pphI() still work.
    Pixel icons (ic()) stay for coins, packs, trophies and items. */
 const TK_I={
   q:'<circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
@@ -16902,7 +16902,8 @@ const TK_I={
   list:'<path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>', chart:'<path d="M4 20v-7h4v7M10 20V5h4v15M16 20V9h4v11M3 20h18"/>',
   users:'<circle cx="8.5" cy="9" r="3.5"/><path d="M2 20c0-4 3-6 6.5-6s6.500 2 6.5 6M15.500 5.8a3.500 3.5 0 0 1 0 6.4M18 14.5c2.500.8 4 2.7 4 5.5"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>', share:'<path d="M12 15V4M8 8l4-4 4 4M5 12v8h14v-8"/>', warn:'<path d="M12 4l9 16H3zM12 10v4M12 17v.200"/>',
-  up:'<path d="M12 19V5M6 11l6-6 6 6"/>', dn:'<path d="M12 5v14M6 13l6 6 6-6"/>', hanger:'<path d="M12 10V8.5a2 2 0 1 0-2-2M12 10l9 7H3z"/>', turn:'<path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v4.5h-4.5"/>' };
+  up:'<path d="M12 19V5M6 11l6-6 6 6"/>', dn:'<path d="M12 5v14M6 13l6 6 6-6"/>', hanger:'<path d="M12 10V8.5a2 2 0 1 0-2-2M12 10l9 7H3z"/>',
+  re:'<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>' };
 function tkI(k,cls){ return `<svg class="tk-i${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true">${TK_I[k]||''}</svg>`; }
 
 /* SEASONS. The pass theme picks the row. A theme with no row here is summer, which every part and scene must have: winter
@@ -21939,8 +21940,7 @@ function scrBuild(){
    is set (Play 18, a Spotlight, practice); Career keeps its own screens above. The mechanics are the shared ones:
    spin_, reSpin, takeAttr, reveal and slotSpin (which finds .osreel .name and rolls 34px rows through it).
    Everything is sized in --u, one pixel of the 1440x900 (or 390x844) drawing, so the layout grows with the window. */
-const P18D_I={ re:'<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>', plus:'<path d="M12 5v14M5 12h14"/>',
-  up:'<path d="M12 19V5M6 11l6-6 6 6"/>', dn:'<path d="M12 5v14M6 13l6 6 6-6"/>' };
+const P18D_I=TK_I;   // the kit's one icon set
 const P18D_RAR={Legendary:'var(--gold)',Epic:'#c7a6f2',Rare:'#82c1e8',Common:'var(--cream)'};
 let _p18dPrev=null;   // the web's last shape and whose draft it was, so a pick grows from it
 function p18dI(k){ return P18D_I[k]?`<svg class="p18i" viewBox="0 0 24 24" aria-hidden="true">${P18D_I[k]}</svg>`:p18I(k); }

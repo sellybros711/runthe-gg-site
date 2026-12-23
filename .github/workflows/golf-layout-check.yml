@@ -1,7 +1,7 @@
 name: Golf layout check
 
 # The golf page's layout, in a real browser: the shared design kit, the First Tee home, the Pro Tour and
-# Putt Putt hubs, Play 18 and the Tour Pass's seasonal dress. A screen that no longer fits, a button under
+# Putt Putt hubs, Play 18 and its draft, and the Tour Pass's seasonal dress. A screen that no longer fits, a button under
 # another or a sheet that will not close fails the pull request. One job a check, side by side: the home and
 # the pass theme take several minutes each, the rest are quick. Runs locally, unchanged:
 #
@@ -43,6 +43,7 @@ jobs:
           - { check: check-protour-hub, minutes: 15 }
           - { check: check-putthub, minutes: 15 }
           - { check: check-play18, minutes: 15 }
+          - { check: check-play18-draft, minutes: 15 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
