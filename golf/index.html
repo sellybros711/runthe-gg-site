@@ -784,6 +784,20 @@ window.GA_ID='G-L29P5MRWKE';
        .cupctrl control bar, and everything in them is reachable from the ≡ menu anyway. */
     #app.has-cupbar .foot{display:none}
   }
+  /* the captain's pairings grid: minmax(0,1fr), because a bare 1fr track never goes under its content and one long
+     name pushed the second column off a phone. A name that needs the room takes a second line and is never cut.
+     .btn twice, so .btn.ghost further down does not win the size and the padding back. */
+  .cappairs{max-width:520px; margin:0 auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px}
+  .cappairs .btn.btn{display:flex; align-items:center; gap:6px; padding:9px 11px; text-align:left}
+  .cappairs .cp-nm{flex:1; min-width:0; line-height:1.1; overflow-wrap:anywhere}
+  .cappairs .cp-meta{flex:0 0 auto; display:flex; align-items:center; gap:6px; white-space:nowrap}
+  .cappairs .cp-meta i,.cappairs .cp-meta b{font-style:normal; font-weight:inherit}
+  @media(max-width:700px){
+    .cappairs .btn.btn{font-size:14px; letter-spacing:.01em; gap:5px; padding:9px 8px}
+    .cappairs .cp-meta{flex-direction:column; align-items:flex-end; gap:2px; line-height:1.1}
+    .cappairs .cp-dot{display:none} .cappairs .cp-meta b{display:block; text-align:right}
+  }
+  @media(max-width:370px){ .cappairs .btn.btn{font-size:13px} }
   .cols{display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start}
   .col{min-width:0}
   /* CS482: Race-to-the-Cup / team-Cup result cards fill their column + match heights (was floaty/narrow). */
@@ -2465,6 +2479,7 @@ window.GA_ID='G-L29P5MRWKE';
     .seasonmain,.seasonside{min-width:0}
     .seasonside > .sgcard{max-width:none; margin:0 0 12px}
     .seasonside > *{max-width:none}
+    .seasonside > .seasonctrl{margin:0 0 14px!important}   /* its phone margin is inline */
     /* the banner was three stacked rows in 1108px of width; on desktop the stat row sits INLINE with the
        identity, which is ~75px of pure empty space returned to the tournament below it */
     .careerbanner .cb-stats{flex:1 1 auto; flex-basis:auto; width:auto; margin-top:0; padding-top:0;
@@ -10300,7 +10315,7 @@ function overlayCoinLog(screen){
   const ov=$(`<div class="ov" role="dialog" aria-modal="true" style="text-align:center">
     <button class="btn ghost x" style="width:auto;padding:8px 12px;font-size:14px">Close ✕</button>
     <div class="tag" style="color:var(--gold);border-color:var(--gold);margin:0 auto">🧾 Coin History</div>
-    <div style="display:inline-flex;align-items:center;gap:8px;margin:12px auto 0;font:900 30px var(--body);color:#ffd45e"><span style="width:24px;height:24px;flex:0 0 auto">${ic('coin',{size:'24px'})}</span>${coinFmt(coinBalance())}</div>
+    <div class="cl-total" style="display:flex;align-items:center;justify-content:center;gap:8px;margin:12px auto 0;font:900 30px var(--body);color:#ffd45e"><span style="width:24px;height:24px;flex:0 0 auto">${ic('coin',{size:'24px'})}</span>${coinFmt(coinBalance())}</div>
     <div class="small muted" style="margin-bottom:12px">your current balance</div>
     ${es.length?`<div style="max-width:500px;margin:0 auto;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;overflow:hidden">${rows}</div>`
       :`<p class="lede" style="max-width:420px;margin:0 auto">Nothing recorded on this device yet. Coins you earn and spend show up here as you play.</p>`}
@@ -25188,7 +25203,10 @@ function g3dOn(){
 const G3M_BUDGET=90;
 const G3M_BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 function g3dMenuOn(){ try{ return g3dOn() && typeof RTT_G3D.pic==='function'; }catch(e){ return false; } }
-let _g3mSpent=0, _g3mN=0; const _g3mQ=[], _g3mIds=new Map(), _g3mDone=new Map();
+let _g3mSpent=0, _g3mN=0, _g3mKick=0; const _g3mQ=[], _g3mIds=new Map(), _g3mDone=new Map();
+// Every ask for a picture still waiting wakes the queue, not only the first. On a phone the First Tee asks for the avatar
+// chip in a button only a desktop shows, and a hidden picture waits: the top bar then asked for the same chip on the next
+// screen, nothing woke the queue, and the avatar stayed an empty circle until a scroll.
 function g3dPic(look,part){
   if(!g3dMenuOn()) return null;
   try{
@@ -25199,7 +25217,8 @@ function g3dPic(look,part){
     if(_g3mSpent<G3M_BUDGET && ((part==='fig'&&_g3wState!==2)||_g3wState<0)){ if(!_g3mSpent) setTimeout(()=>{ _g3mSpent=0; },0);
       const t=performance.now(), r=RTT_G3D.pic(look,part); _g3mSpent+=Math.max(1,performance.now()-t); return r; }
     const k=part+'|'+JSON.stringify(look); let id=_g3mIds.get(k);
-    if(!id){ id='g'+(++_g3mN); _g3mIds.set(k,id); _g3mQ.push([look,part,id]); setTimeout(g3dDrain,0); }
+    if(!id){ id='g'+(++_g3mN); _g3mIds.set(k,id); _g3mQ.push([look,part,id]); }
+    if(!_g3mKick) _g3mKick=setTimeout(()=>{ _g3mKick=0; g3dDrain(); },0);
     return {url:G3M_BLANK,pend:id};
   }catch(e){ return null; }
 }
@@ -29726,14 +29745,14 @@ function scrCaptainPairs(day){
       <span class="small muted" style="width:44px">Pair ${i+1}</span>${pr?`<span style="flex:1;font-size:13px;color:#dce8ff">${natFlag(natOf(pr[0]))} ${esc(pr[0])} &amp; ${natFlag(natOf(pr[1]))} ${esc(pr[1])}</span>`:`<span class="small muted" style="flex:1">empty</span>`}</div>`));
   }
   add(slots);
-  const grid=$(`<div style="max-width:520px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>`);
+  const grid=$(`<div class="cappairs"></div>`);
   team.forEach(p=>{ const nm=teamNm(p), pi=inPair(nm), paired=pi>=0, pend=bd.pending===nm;
     let formTag='';
     if(form){ const r=form[nm]; if(r){ const played=r.w+r.l+r.h;
       const col = !played?'#7f93a6' : r.w>r.l?'#35d6a0' : r.l>r.w?'#e88a5b' : '#d9c26a';
-      formTag = played ? `<span style="color:${col};font-weight:800;font-size:10px;margin-right:5px">${r.w}-${r.l}-${r.h}</span>` : `<span class="small muted" style="margin-right:5px;font-size:10px">sat</span>`; } }
-    const b=$(`<button class="btn ${pend?'gold':paired?'teal':'ghost'}" style="text-align:left;padding:9px 11px;display:flex;align-items:center;gap:6px">
-      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${natFlag(p.nation||p.nat)} ${esc(nm)}</span>${formTag}<span class="small muted">${p.eo}${paired?` · P${pi+1}`:''}</span></button>`);
+      formTag = played ? `<span style="color:${col};font-weight:800;font-size:10px">${r.w}-${r.l}-${r.h}</span>` : `<span class="small muted" style="font-size:10px">sat</span>`; } }
+    const b=$(`<button class="btn ${pend?'gold':paired?'teal':'ghost'}">
+      ${natFlag(p.nation||p.nat)}<span class="cp-nm">${esc(nm)}</span><span class="cp-meta">${formTag}<span class="small muted">${Math.round(p.eo)}${paired?`<i class="cp-dot"> · </i><b>P${pi+1}</b>`:''}</span></span></button>`);
     b.onclick=()=>{
       if(paired){ bd.pairs.splice(pi,1); bd.pending=null; }
       else if(pend){ bd.pending=null; }
@@ -31598,8 +31617,10 @@ function seasonRailNode(){
 // DESKTOP (>=1000px): the season screen was one 1140px column, so the live tournament started ~600px
 // down (below the fold on landing) under a 520px Season Goals island floating in all that width. This
 // re-parents the ALREADY-BUILT nodes once, at the end of the render, into a two-column wrap: the
-// tournament + its controls are the hero on the left, and the season's context (goals, Race to the Cup,
-// briefs, sponsors, the story feed, momentum) becomes a right-hand rail. The banner and the season rail
+// tournament is the hero on the left, and the season's context (goals, Race to the Cup,
+// briefs, sponsors, the story feed, momentum) becomes a right-hand rail. The controls lead that rail: under the
+// leaderboard they started about 810px down, behind the floating tab bar on a 900px window and below a shorter one.
+// The banner and the season rail
 // stay full width above it. Nothing about what scrSeason BUILDS changes, and on a phone this is a no-op,
 // so the mobile layout is untouched by construction.
 function seasonDesktopCols(scr){
@@ -31614,7 +31635,8 @@ function seasonDesktopCols(scr){
       const c=' '+(el.className||'')+' ';
       if(/ careerbanner | seasonrail /.test(c)) return;               // full width, above the two columns
       if(!placed){ scr.insertBefore(wrap, el); placed=true; }
-      (/ seasoncols | seasonctrl | majorbanner /.test(c) ? main : side).appendChild(el);
+      if(/ seasonctrl /.test(c)) side.prepend(el);
+      else (/ seasoncols | majorbanner /.test(c) ? main : side).appendChild(el);
     });
   }catch(e){}
 }
