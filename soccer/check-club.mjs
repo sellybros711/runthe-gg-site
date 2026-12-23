@@ -660,6 +660,38 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   await ctx.close();
 }
 
+// The January transfer window (the owner's pick, 2026-12-23): two spins a window, still one signing
+{
+  const saved = JSON.parse(savedSeason.phone); saved.R.jan = true; saved.R.signed = 0;
+  const { ctx, page, errors } = await open('/soccer/', { width: 390, height: 844 }, ['rtp_season', JSON.stringify(saved)]);
+  const dates = await page.evaluate(() => [new Date(2027, 0, 1), new Date(2027, 1, 2, 23), new Date(2027, 1, 3), new Date(2026, 11, 31, 23), new Date(2027, 5, 1)].map(d => janWindowOn(d)));
+  ok(dates.join() === 'true,true,false,false,false', 'the January window runs from 1 January to 2 February, on the player\'s own date');
+  await page.click('#ko-resume-go');
+  await page.waitForFunction(() => document.getElementById('screen-season').classList.contains('active') && !!SEASONRUN, null, { timeout: 30000 });
+  const btn = await page.evaluate(() => document.getElementById('cs-window').innerText);
+  ok(/January window/i.test(btn) && /Two spins/i.test(btn), `a January season's window says it has two spins (${btn.replace(/\s+/g, ' ')})`);
+  await page.click('#cs-window');
+  await page.waitForFunction(() => SEASONRUN.stage === 'window' && !document.getElementById('spin-overlay').classList.contains('show'), null, { timeout: 30000 });
+  const first = await page.evaluate(() => ({ tag: document.querySelector('.cs-tag').textContent, again: !!document.getElementById('cs-spin2'), spins: SEASONRUN.wspins }));
+  ok(/January window/.test(first.tag) && /Spin 1 of 2/.test(first.tag) && first.again && first.spins === 1, `the first spin offers a second (${first.tag})`);
+  if (shots) await page.screenshot({ path: `${shots}/club-january-window.png` });
+  await page.click('#cs-spin2');
+  await page.waitForFunction(() => SEASONRUN.stage === 'window' && SEASONRUN.wspins === 2 && !document.getElementById('spin-overlay').classList.contains('show'), null, { timeout: 30000 });
+  const second = await page.evaluate(() => ({ tag: document.querySelector('.cs-tag').textContent, again: !!document.getElementById('cs-spin2'), saved: JSON.parse(localStorage.getItem('rtp_season')).R.wspins }));
+  ok(/Spin 2 of 2/.test(second.tag) && !second.again && second.saved === 2, 'the second spin is the last, and a reload cannot give a third');
+  await page.click('.cs-pl'); await page.click('#cs-sign');
+  const after = await page.evaluate(() => ({ stage: SEASONRUN.stage, signed: SEASONRUN.signed, spins: SEASONRUN.wspins }));
+  ok(after.stage === 'block' && after.signed === 1 && after.spins === 0, 'one signing closes the window');
+  await page.click('#cs-play');
+  await page.waitForTimeout(150);
+  const dd = await page.evaluate(() => document.getElementById('cs-window').innerText);
+  ok(/Deadline Day/i.test(dd), 'the second window is Deadline Day');
+  const plain = await page.evaluate(() => { SEASONRUN.jan = false; renderSeason(); return document.getElementById('cs-window').innerText; });
+  ok(/One spin/i.test(plain) && !/Deadline/i.test(plain), 'a season started outside January keeps one spin a window');
+  ok(errors.length === 0, `no page errors${errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''}`);
+  await ctx.close();
+}
+
 // a season survives a reload: a visit that starts with a saved season is offered it, and carries on
 {
   const saved = savedSeason.phone;
