@@ -1248,7 +1248,8 @@ var CSS = [
 '.cr-yr-why li.up{box-shadow:inset 3px 0 0 var(--k-good);}.cr-yr-why li.down{box-shadow:inset 3px 0 0 var(--k-bad);}',
 '.cr-yr-why i,.cr-yr-why em{font-style:normal;color:var(--k-ink-2);}.cr-yr-why li > b{font:800 13.5px/1 var(--k-f-text);}.cr-yr-why li.up > b{color:var(--k-good);}.cr-yr-why li.down > b{color:var(--k-bad);}',
 '.cr-yr-why small{grid-column:1 / -1;font:500 12.5px/1.3 var(--k-f-text);color:var(--k-ink-2);}',
-'@media (min-width:640px){.cr-yr-why li{grid-template-columns:auto auto auto minmax(0,1fr) auto;}.cr-yr-why small{grid-column:4;grid-row:1;}.cr-yr-why li > b{grid-column:5;}}',
+'.cr-yr-why .cr-yr-aft{color:var(--k-ink);}',
+'@media (min-width:640px){.cr-yr-why li{grid-template-columns:auto auto auto minmax(0,1fr) auto;}.cr-yr-why small{grid-column:4;grid-row:1;}.cr-yr-why .cr-yr-aft{grid-row:2;}.cr-yr-why li > b{grid-column:5;}}',
 '.cr-yr-line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}',
 '.cr-yr-line.sm{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}',
 '.cr-yr-st{display:flex;flex-direction:column;align-items:center;min-width:0;padding:8px 2px 6px;background:rgba(143,160,214,.08);box-shadow:inset 0 2px 0 0 var(--k-team-ring);}',
@@ -3920,20 +3921,27 @@ function yearHtml(yr){
   var champ = s.playoffs === 'Champion';
   var chip = function(d, unit){ return d ? '<b class="cr-yr-d ' + (d > 0 ? 'up' : 'down') + '">' + K.iconHtml(d > 0 ? 'up' : 'down', 2) + (unit === '$' ? money(Math.abs(d)) : Math.abs(d)) + '</b>' : ''; };
   /* what moved, in words, biggest first: the overall, then the meter that
-     fell furthest and the one that rose furthest */
+     fell furthest and the one that rose furthest. Over the closing rows
+     (filed, below) it is headed as the whole year and says where each ended,
+     so a year that rose 14 does not read against a close that took 3. */
+  var closed = !!(s.filed && s.filed.length), to = function(v){ return (closed ? ' to ' + v : '') + '.'; };
   var moved = [];
-  if (dOvr) moved.push({ t: 'Overall ' + (dOvr > 0 ? 'up ' : 'down ') + Math.abs(dOvr) + '.', c: dOvr > 0 ? 'up' : 'down' });
+  if (dOvr) moved.push({ t: 'Overall ' + (dOvr > 0 ? 'up ' : 'down ') + Math.abs(dOvr) + to(ovr), c: dOvr > 0 ? 'up' : 'down' });
   var md = base ? YR_METERS.map(function(m){ return { k: m[0], n: m[1], d: s.meters[m[0]] - base.m[m[0]] }; }) : [];
   var fell = md.filter(function(x){ return x.d < 0; }).sort(function(a, b){ return a.d - b.d; })[0];
   var rose = md.filter(function(x){ return x.d > 0; }).sort(function(a, b){ return b.d - a.d; })[0];
-  if (fell) moved.push({ t: fell.n + ' down ' + Math.abs(fell.d) + '.', c: 'down' });
-  if (rose) moved.push({ t: rose.n + ' up ' + rose.d + '.', c: 'up' });
+  if (fell) moved.push({ t: fell.n + ' down ' + Math.abs(fell.d) + to(s.meters[fell.k]), c: 'down' });
+  if (rose) moved.push({ t: rose.n + ' up ' + rose.d + to(s.meters[rose.k]), c: 'up' });
   var dCash = base ? Math.round((s.cash - base.cash) * 10) / 10 : 0;
   /* WHY (2026-12-23): what filing the season did to fame, morale and the coach,
-     with the engine's reason for each. A save from before has none (null). */
+     with the engine's reason for each. A save from before has none (null).
+     The summer's answers come after the close and before this screen, and most
+     years they move a meter again. A row that is not where the meter stands now
+     says where it went, so the rows always end on the headline's figure. */
   var why = (s.filed || []).map(function(r){
     return '<li class="' + (r.d > 0 ? 'up' : 'down') + '" data-k="' + esc(r.k) + '">' + K.iconHtml(METER_ICON[r.k], 2) + '<span>' + esc(r.label) + '</span><i>' + r.was + ' <em aria-label="to">&gt;</em> ' + r.now + '</i><b>' + signed(r.d) + '</b>'
-      + (r.why ? '<small>' + esc(r.why) + '</small>' : '') + '</li>';
+      + (r.why ? '<small>' + esc(r.why) + '</small>' : '')
+      + (s.meters[r.k] !== r.now ? '<small class="cr-yr-aft">After the offseason: ' + s.meters[r.k] + '.</small>' : '') + '</li>';
   }).join('');
   var stat = function(k, v, big){ return '<div class="cr-yr-st' + (big ? ' big' : '') + '"><b>' + v + '</b><span>' + k + '</span></div>'; };
   var one = function(n){ return n == null ? '-' : n; };
@@ -3950,7 +3958,8 @@ function yearHtml(yr){
     + '<div class="cr-yr-ovr" role="img" aria-label="Overall ' + ovr + (dOvr ? ', ' + (dOvr > 0 ? 'up ' : 'down ') + Math.abs(dOvr) : '') + '"><b id="cr-yr-ovr">' + ovr + '</b><small>OVR</small>' + chip(dOvr) + '</div></div>'
     /* "A steady year" is only said when the engine marked where the year
        began and nothing moved: with no mark, the line is left out */
-    + (moved.length || base ? '<p class="cr-yr-moved" id="cr-yr-moved">' + (moved.length ? moved.map(function(x){ return '<span class="' + x.c + '">' + esc(x.t) + '</span>'; }).join(' ') : '<span>A steady year.</span>') + '</p>' : '')
+    + (closed && (moved.length || base) ? '<div class="cr-yr-wh"><small class="k-eyebrow" id="cr-yr-whole">The whole year</small>' : '')
+    + (moved.length || base ? '<p class="cr-yr-moved" id="cr-yr-moved">' + (moved.length ? moved.map(function(x){ return '<span class="' + x.c + '">' + esc(x.t) + '</span>'; }).join(' ') : '<span>A steady year.</span>') + '</p>' : '') + (closed && (moved.length || base) ? '</div>' : '')
     + (why ? '<div class="cr-yr-wh"><small class="k-eyebrow">When the season closed</small><ul class="cr-yr-why" id="cr-yr-why">' + why + '</ul></div>' : '')
     + '<div class="cr-yr-line" id="cr-yr-line">' + stat('PTS', one(ln.pts), 1) + stat('REB', one(ln.reb), 1) + stat('AST', one(ln.ast), 1) + '</div>'
     + '<div class="cr-yr-line sm">' + stat('GP', one(s.gp)) + stat('MIN', one(ln.min)) + stat('STL', one(ln.stl)) + stat('BLK', one(ln.blk)) + stat('FG%', one(ln.fgp)) + stat('3P%', one(ln.tpp)) + stat('FT%', one(ln.ftp)) + '</div>'

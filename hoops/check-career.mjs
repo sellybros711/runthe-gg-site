@@ -5489,6 +5489,8 @@ async function browser() {
             if (c && (kind === 'both' || kind === 'only') && c.kind === 'event' && L.stage === 'nba') { const r = C.choose(copy(L), 0); if (r && r.also.length && (kind === 'both' ? r.diff.length : !r.diff.length && !r.tone && r.won == null && !r.beats.length)) { const T = copy(L); C.choose(T, 0); if (!(T.pending[0] && T.pending[0].id === 'moment')) return show(L, i); } }
             if (c && kind === 'tone' && c.kind === 'event' && L.stage === 'nba') { const T = copy(L), r = C.choose(T, 0); if (r && /^(good|bad)$/.test(r.tone) && r.won == null && r.made == null && !r.contest && !(T.pending[0] && T.pending[0].id === 'moment')) return show(L, i); }
             if (!c && kind === 'year' && L.history.length >= 1 && L.phase !== 'off') { const T = copy(L), r = C.ageUp(T); if (r.turned && !T.retired && r.beats.some((b) => b.kind === 'filed')) return show(L, i); }
+            /* a year whose close and whole pull a meter opposite ways, and whose summer moved a closing row again (and left one) */
+            if (!c && kind === 'against' && L.history.length >= 1 && L.phase === 'off') { const T = copy(L), r = C.ageUp(T), s = r.turned && !T.retired && C.yearSummary(T); if (s && s.start && s.filed && s.filed.some((x) => x.now !== s.meters[x.k]) && s.filed.some((x) => x.now === s.meters[x.k]) && s.filed.some((x) => x.d * (s.meters[x.k] - s.start.meters[x.k]) < 0)) return show(L, i); }
             if (c) C.choose(L, (g + i) % c.options.length); else C.step(L);
           }
         }
@@ -5537,8 +5539,8 @@ async function browser() {
       ok(cl.every((x) => /Game \d/.test(x.night)), `${tag}: and any played night says which game it was (${cl.map((x) => x.night).join('; ')})`);
       /* WHY THE METERS MOVED WHEN THE SEASON CLOSED: the engine's rows and reasons on the year summary, its line in the feed, and nothing at all on a save from before they were kept */
       const yr = [];
-      for (const old of [false, true]) {
-        if (!(await alsoFind('year', 0))) break;
+      for (const [old, kind] of [[false, 'year'], [true, 'year'], [false, 'against']]) {
+        if (!(await alsoFind(kind, 0))) break;
         await page.waitForTimeout(500);
         await page.evaluate((old) => { const C = window.RTF_CAREER; if (!window.__ys) window.__ys = C.yearSummary; C.yearSummary = function (L) { const s = window.__ys.apply(this, arguments); if (s && old) s.filed = null; return s; }; const a = C.ageUp; C.ageUp = function () { C.ageUp = a; return (window.__fb = a.apply(this, arguments)); }; document.querySelector('#cr-next').disabled = false; document.querySelector('#cr-next').click(); }, old);
         await page.waitForSelector('#cr-yr-go', { timeout: 8000 }).catch(() => {});
@@ -5548,15 +5550,29 @@ async function browser() {
           const rows = [...box.querySelectorAll('#cr-yr-why li')].map((e) => [e.querySelector('span').textContent, e.querySelector('i').textContent, e.querySelector('b').textContent, (e.querySelector('small') || {}).textContent || ''].join(' · '));
           const want = (s.filed || []).map((r) => [r.label, r.was + ' > ' + r.now, (r.d > 0 ? '+' : '') + r.d, r.why].join(' · '));
           const head = !!box.querySelector('.cr-yr-wh'), moved = !!box.querySelector('#cr-yr-moved'), meters = box.querySelectorAll('.cr-yr-m').length, cut = box.scrollWidth - box.clientWidth;
+          /* the year's line and the closing rows, each read for where it says a meter ended */
+          const NAME = { Overall: 'ovr', Health: 'health', Morale: 'morale', Fame: 'fame', Coach: 'trust' }, end = Object.assign({ ovr: s.ovrShown }, s.meters), from = s.start ? Object.assign({ ovr: s.ovrShown - s.ovrShownChange }, s.start.meters) : null;
+          const said = [...box.querySelectorAll('#cr-yr-moved > span')].map((e) => e.textContent), whole = box.querySelector('#cr-yr-whole'), wh = box.querySelector('#cr-yr-why');
+          const sum = {
+            head: whole ? whole.textContent : '', first: !!whole && !!wh && !!(whole.compareDocumentPosition(wh) & 4) && whole.nextElementSibling === box.querySelector('#cr-yr-moved'), said,
+            ends: said.map((t) => { const m = /^(\w+) (up|down) (\d+) to (\d+)\.$/.exec(t), k = m && NAME[m[1]]; return !!k && !!from && +m[4] === end[k] && (m[2] === 'up' ? 1 : -1) * m[3] === end[k] - from[k]; }),
+            rows: [...box.querySelectorAll('#cr-yr-why li')].map((e) => { const k = e.getAttribute('data-k'), a = e.querySelector('.cr-yr-aft'), now = +e.querySelector('i').textContent.split('>')[1], at = a ? +(/^After the offseason: (\d+)\.$/.exec(a.textContent) || [])[1] : now; return { k, at, want: end[k], aft: !!a, need: now !== end[k] }; }),
+          };
           document.querySelector('#cr-yr-go').click();
           const fb = window.__fb.beats.filter((b) => b.kind === 'filed')[0], li = document.querySelector('#cr-feed > li[data-k="filed"]');
-          return { rows, want, head, moved, meters, cut, feed: li ? { t: li.textContent, icon: !!li.querySelector('.k-ico'), d: getComputedStyle(li.querySelector('span'), '::after').content.replace(/"/g, ''), down: li.classList.contains('down') } : null, fb: { t: fb.text, d: fb.now - fb.was } };
+          return { sum, rows, want, head, moved, meters, cut, feed: li ? { t: li.textContent, icon: !!li.querySelector('.k-ico'), d: getComputedStyle(li.querySelector('span'), '::after').content.replace(/"/g, ''), down: li.classList.contains('down') } : null, fb: fb ? { t: fb.text, d: fb.now - fb.was } : null };
         }));
         await page.waitForTimeout(200);
       }
       await page.evaluate(() => { if (window.__ys) window.RTF_CAREER.yearSummary = window.__ys; });
       ok(yr[0] && yr[0].want.length && yr[0].rows.join('|') === yr[0].want.join('|') && yr[0].cut <= 0, `${tag}: the year summary says why fame, morale and the coach moved when the season closed, in C.yearSummary's rows (${yr[0] ? yr[0].rows.join('; ') || 'none drawn' : 'no summary'})`);
       ok(yr[1] && !yr[1].rows.length && !yr[1].head && yr[1].meters === 4, `${tag}: a save from before the reasons were kept shows what it did before, with no empty heading (${yr[1] ? yr[1].rows.length + ' rows' : 'no summary'})`);
+      /* THE YEAR'S TOTAL IS NOT READ AGAINST ITS LAST STEP ("Fame up 14" over "Fame -3"): the line is headed as the whole year and says where
+         each meter ended, and a closing row the summer moved again says where that left it, so both land on the figure the meter stands at */
+      const sm = yr.filter((x, i) => x && i !== 1).map((x) => x.sum);
+      ok(sm.length === 2 && sm.every((x) => x.head === 'The whole year' && x.first && x.said.length && x.ends.every(Boolean)), `${tag}: over the closing rows the headline is the whole year's, and says where each meter ended (${sm.map((x) => (x.head || 'no heading') + ': ' + x.said.join(' ')).join('; ') || 'no summary'})`);
+      ok(sm.length === 2 && sm.every((x) => x.rows.length && x.rows.every((r) => r.at === r.want && r.aft === r.need)) && sm[1].rows.some((r) => r.aft) && sm[1].rows.some((r) => !r.aft), `${tag}: every closing row ends on the figure the meter stands at, the summer's answers told when they moved it (${sm.map((x) => x.rows.map((r) => r.k + ' ' + r.at + ' of ' + r.want + (r.aft ? ' after the offseason' : '')).join(', ')).join('; ')})`);
+      ok(yr[1] && !yr[1].sum.head && yr[1].sum.said.length && yr[1].sum.said.every((t) => /^(\w+ (up|down) \d+|A steady year)\.$/.test(t)), `${tag}: and with no closing rows the headline reads as it always did (${yr[1] ? yr[1].sum.said.join(' ') : 'no summary'})`);
       ok(yr[0] && yr[0].feed && yr[0].feed.t === yr[0].fb.t && yr[0].feed.icon && yr[0].feed.down === yr[0].fb.d < 0 && yr[0].feed.d === (yr[0].fb.d > 0 ? '+' : '') + yr[0].fb.d, `${tag}: the fall is a headline of the feed, in the engine's line, with the meter's icon and the size (${yr[0] && yr[0].feed ? yr[0].feed.t + ' ' + yr[0].feed.d : 'not above the fold'})`);
       /* A TRADE OFF LEANS THE WAY IT WENT, and a card that hands you the ball says so */
       const LEAD = { 'Coach likes it': 'trust', 'People notice': 'fame', 'Feels good': 'morale', 'Good for the body': 'health', 'Closer now': 'bond', 'Money in': 'cash', 'More minutes': 'min' };
