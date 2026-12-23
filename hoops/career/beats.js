@@ -1112,6 +1112,8 @@ function beatMoment(L, card, side) {
   const m = MOMENTS[id], opts = m.opts(L);
   const ctx = { m: id, opp: k.c, plays: opts.map((o) => o.play || null), won: k.won, g: k.g, home: k.at === 'vs' ? 1 : 0, mate: duelMate(L, 'beat:' + card.key), b: card.ctx.b };
   if (mateIsReal(L)) ctx.mateReal = 1;
+  /* A playoff night is a game of a series, not of a stretch. */
+  if (k.pg) { ctx.po = { round: L.season.po.results[L.season.po.results.length - 1].round, n: k.pg }; delete ctx.g; }
   L.pending.unshift({ id: 'moment', kind: 'moment', key: 'moment:' + L.year + ':' + card.ctx.slot + ':' + card.ctx.b, eyebrow: card.eyebrow, scene: m.scene, title: m.title, text: m.text(L, k.opp), ctx,
     options: opts.map((o) => ({ label: o.label, hint: o.hint })) });
 }
