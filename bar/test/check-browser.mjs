@@ -62,12 +62,37 @@ const s = await serve(0);
 const base = 'http://localhost:' + s.port + '/bar/';
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
+/* THE START WEIGHT IS READ OFF THE PAGE'S OWN CLOCK. Everything of ours that the page asked for until its loading screen was gone counts: that is
+   what stands between a player and the pub. The page itself notes the moment, as the screen is taken out, and each file's own start time is
+   held against it. It used to be whatever had come in by the time this script looked. On a busy runner that was seconds later, and the
+   pour (`pov.js`, asked for 1.2 s after the pub is up) was on the scales one run and not the next. What was on its way by then is waited for. */
+async function scales(page) {
+  await page.addInitScript(() => {
+    performance.setResourceTimingBufferSize(2000);
+    let was = false; const look = () => { const on = !!document.getElementById('loading'); if (was && !on && document.body.classList.contains('ready')) { window.__upAt = performance.now(); eye.disconnect(); } was = was || on; };
+    const eye = new MutationObserver(look); eye.observe(document, { childList: true, subtree: true });
+  });
+  const got = new Map(), out = new Set(), mine = (r) => r.url().startsWith('http://localhost:' + s.port + '/'), done = (r) => out.delete(r);
+  const asked = (r) => { if (mine(r)) out.add(r); }, came = (r) => { if (mine(r) && !got.has(r.url())) got.set(r.url(), r.body().catch(() => null)); };
+  page.on('request', asked); page.on('requestfinished', done); page.on('requestfailed', done); page.on('response', came);
+  return async () => {
+    await page.waitForFunction(() => window.__upAt > 0, null, { timeout: 90000 }).catch(() => { throw new Error('the loading screen never lifted'); });
+    for (let i = 0; out.size && i < 600; i++) await page.waitForTimeout(50);
+    const stuck = out.size;   // read here: a file asked for after this is a late one, and not lost
+    const names = await page.evaluate(() => [location.href, ...performance.getEntriesByType('resource').filter(e => e.startTime <= window.__upAt && e.name.startsWith(location.origin + '/')).map(e => e.name)]);
+    page.off('request', asked); page.off('requestfinished', done); page.off('requestfailed', done); page.off('response', came);
+    const all = await Promise.all([...new Set(names)].map(async (u) => [u, await (got.get(u) || null)]));
+    return { all, lost: all.filter(([, b]) => !b).map(([u]) => u).concat(stuck ? ['still loading: ' + stuck] : []), raw: all.reduce((n, [, b]) => n + (b ? b.length : 0), 0),
+      sent: all.reduce((n, [u, b]) => n + (!b ? 0 : /\.(png|jpg|mp4|woff2)\b/.test(u) ? b.length : gzipSync(b).length), 0) };
+  };
+}
+
 for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['desktop 1440x900', { viewport: { width: 1440, height: 900 } }]]) {
   const context = await browser.newContext(vp);
   const page = await context.newPage();
   const errors = [];
-  /* WHAT IT TAKES TO START PLAYING: every file of our own that was asked for until the home was ready, and nothing asked for
-     later (a panel's clips). Text is counted as it is sent, gzipped. */
+  /* WHAT IT TAKES TO START PLAYING: every file of our own that was asked for until the home was ready (`scales`), and nothing
+     asked for later (a panel's clips). Text is counted as it is sent, gzipped. */
   const files = new Map();
   /* the site's account needs Supabase, which a check has no way to reach: its library and server are
      blocked here (a load error for those is expected), and the shared sign-in scripts must fail soft */
@@ -76,6 +101,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   page.on('pageerror', e => errors.push(String(e.message)));
   const own = (r) => { if (r.url().startsWith('http://localhost:' + s.port + '/') && !files.has(r.url())) files.set(r.url(), r.body().catch(() => null)); };
   page.on('response', own);
+  const weigh = await scales(page);
   /* the loading screen (the owner, 2026-12-10: a black page "looks broken") is in the page before any script runs, and it
      lifts once the room is drawn */
   await page.goto(base, { waitUntil: 'commit' });
@@ -85,8 +111,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     .catch(() => { throw new Error('the loading screen never lifted'); });
   page.off('response', own);
   {
-    const got = await Promise.all([...files].map(async ([u, b]) => [u, await b])), lost = got.filter(([, b]) => !b).map(([u]) => u), KB = (n) => Math.round(n / 1024);
-    const raw = got.reduce((n, [, b]) => n + (b ? b.length : 0), 0), sent = got.reduce((n, [u, b]) => n + (!b ? 0 : /\.(png|jpg|mp4|woff2)\b/.test(u) ? b.length : gzipSync(b).length), 0);
+    const { all: got, lost, raw, sent } = await weigh(), KB = (n) => Math.round(n / 1024);
     notes.push(name + ': ' + KB(sent) + ' KB to start playing, ' + KB(raw) + ' KB unpacked, ' + got.length + ' files');
     ok(!lost.length && got.length > 20, name + ': could not weigh the page: ' + got.length + ' files, lost ' + lost.join(' '));
     ok(sent < START_KB * 1024, name + ': ' + KB(sent) + ' KB to start playing, over ' + START_KB);
@@ -956,11 +981,11 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
 
   /* A PUB THAT OWNS THEM: its pieces are there when the loading screen lifts, not after, and it is still under the weight */
   {
-    const c2 = await browser.newContext(vp), p2 = await c2.newPage(), got = new Map(); await p2.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort()); p2.on('pageerror', e => errors.push('owner: ' + e.message));
+    const c2 = await browser.newContext(vp), p2 = await c2.newPage(); await p2.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort()); p2.on('pageerror', e => errors.push('owner: ' + e.message));
     await p2.addInitScript((bar) => { try { localStorage.setItem('rtbar.v2', JSON.stringify({ bar, queue: [], uid: null, start: { seed: bar.seed, night: bar.night }, kept: true })); } catch (e) {} }, latePub());
-    const own2 = (r) => { if (r.url().startsWith('http://localhost:' + s.port + '/') && !got.has(r.url())) got.set(r.url(), r.body().catch(() => null)); }; p2.on('response', own2);
-    await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready'), null, { timeout: 90000 }); const there = await p2.evaluate(() => window.__bar.late() && window.__bar.state().layout.items.some(o => o.id === 'piano')); p2.off('response', own2);
-    const all = await Promise.all([...got].map(async ([u, b]) => [u, await b])), kb = Math.round(all.reduce((n, [u, b]) => n + (!b ? 0 : /\.(png|jpg|mp4|woff2)\b/.test(u) ? b.length : gzipSync(b).length), 0) / 1024);
+    const weigh2 = await scales(p2);
+    await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready'), null, { timeout: 90000 }); const there = await p2.evaluate(() => window.__bar.late() && window.__bar.state().layout.items.some(o => o.id === 'piano'));
+    const { all, lost, sent } = await weigh2(), kb = Math.round(sent / 1024); ok(!lost.length && all.length > 20, name + ': could not weigh the late pub: ' + all.length + ' files, lost ' + lost.join(' '));
     ok(there && all.some(([u]) => /pieces2/.test(u)), name + ': the loading screen lifted before the pub\'s own pieces were there'); ok(kb < START_KB, name + ': ' + kb + ' KB to start for a pub that owns everything, over ' + START_KB); notes.push(name + ': ' + kb + ' KB to start for a pub that owns everything'); await c2.close();
   }
 
