@@ -1265,6 +1265,9 @@ function play(host, o){
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = true;
     g.setTransform(v.z, 0, 0, v.z, v.x, v.y);
+    /* a dense screen takes the floor as it is, which costs a phone less; on a
+       plain one the cells are smoothed so they do not crawl as the camera moves */
+    g.imageSmoothingEnabled = Ly.dpr < 2;
     if (floor) g.drawImage(floor, 0, 0);
     var goes = out && (out.goes != null ? out.goes : out.made) && phase !== 'play' && resT > out.fly, ours = out && phase !== 'play' && out.made && resT > (out.land || 0), wild = goes && !DEFM || ours;
     if (!REDUCED) {
