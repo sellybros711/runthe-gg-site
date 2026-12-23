@@ -1,0 +1,113 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tour Pass mockup B: The Mountain</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Semi+Condensed:wght@500;600;700;800&family=Cinzel:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="common.css">
+<style>
+.app{position:fixed;inset:0}
+#scene{position:absolute;inset:auto;left:0;top:0;width:100%;height:100%}
+.map{position:absolute;inset:0;overflow:hidden}.world{position:relative;width:100%;height:100%}
+.head{position:absolute;left:36px;top:46px;z-index:5}
+.head .row{gap:14px}.head .ttl{font-size:56px;margin:15px 0 15px}
+.head .pg{gap:12px;align-items:center;font:800 16px/1.25 var(--body)}.head .pg i{font-style:normal;color:var(--soft)}
+.n{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;display:grid;place-items:center;z-index:2}
+.n>b{min-width:27px;height:27px;border-radius:14px;display:grid;place-items:center;font:800 14px/1 var(--body);background:#24406f;color:#fff;border:2px solid #dbe9ff;box-shadow:0 2px 0 rgba(20,40,90,.5)}
+.n.done>b{background:#eaf5ff;color:#12305c;border-color:#5fb0f0}
+.n.yours>b{background:#c4242e;border-color:#ffd0d2}
+.m{position:absolute;width:54px;height:54px;margin:-78px 0 0 -27px;border-radius:15px;padding:6px;z-index:3;background:radial-gradient(circle at 50% 35%,#4c6ec0,#1f2d68);border:2px solid #b9a4ff;box-shadow:0 5px 12px rgba(8,20,60,.45)}
+.m::after{content:"";position:absolute;left:50%;top:100%;margin-left:-7px;border:7px solid transparent;border-top:8px solid #b9a4ff;border-bottom:0;margin-top:1px}
+.m.off::after{display:none}.m em{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);padding:3px 6px 2px;border-radius:7px;background:#152449;border:1px solid #dbe9ff;color:#fff;font:800 12px/1 var(--body)}.n.at>b{color:transparent}
+.m .art{height:100%}
+.mir .plate{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);z-index:2}
+.m.done{border-color:#5fb0f0;background:radial-gradient(circle at 50% 35%,#5d86ba,#27446f)}.m.done::after{border-top-color:#5fb0f0}
+.m.yours{border-color:#ff7d84;background:radial-gradient(circle at 50% 35%,#96405c,#4b1c3d)}.m.yours::after{border-top-color:#ff7d84}
+.m.ready{border-color:#ffe07a;box-shadow:0 0 0 4px rgba(255,224,122,.35),0 0 30px rgba(255,214,90,.8)}.m.ready::after{border-top-color:#ffe07a}
+.m.sel{outline:3px solid #fff;outline-offset:2px}
+.m .ck{position:absolute;right:-8px;top:-8px;width:20px;height:20px;border-radius:50%;background:#2fb98a;color:#04231a;display:grid;place-items:center}.ck .i{width:12px;height:12px;stroke-width:3.6}
+.m .lk{position:absolute;right:-7px;top:-7px;width:20px;height:20px;border-radius:50%;background:#152449;border:1px solid #b9a4ff;display:grid;place-items:center}.lk .i{width:11px;height:11px;stroke-width:2.6}
+.me{position:absolute;z-index:4;transform:translate(-50%,-100%);height:101px;pointer-events:none}
+.you{position:absolute;z-index:5;transform:translate(-50%,0);padding:4px 9px 3px;border-radius:8px;background:#fff;color:#12305c;font:800 13px/1 var(--body);white-space:nowrap;pointer-events:none}
+.start{position:absolute;z-index:5;transform:translate(-50%,0);padding:7px 11px 6px;border-radius:9px;background:linear-gradient(180deg,#d22a33,#a3121b);border:1px solid #ff9ea2;font:800 14px/1 var(--body);white-space:nowrap;pointer-events:none}
+.top{position:absolute;z-index:4;transform:translate(-50%,-100%);width:130px;height:172px}
+.top .g{position:absolute;left:50%;bottom:0;height:130px;transform:translateX(-50%)}.top .fx{position:absolute;left:50%;bottom:-28px;height:186px;transform:translateX(-50%)}
+.topt{position:absolute;z-index:4;padding:0;white-space:nowrap}.topt .nm{font-size:20px}
+.panel{position:absolute;right:28px;top:28px;bottom:28px;width:384px;z-index:6;display:flex;flex-direction:column;padding:0 20px 20px;overflow:hidden}
+.mir{position:relative;flex:1;min-height:0;margin:0 -20px;background:radial-gradient(70% 46% at 50% 58%,rgba(150,205,255,.34),rgba(150,205,255,0)),linear-gradient(180deg,rgba(26,48,104,.5),rgba(12,26,62,0))}
+.mir .fig{left:50%;bottom:34px;height:338px;width:300px}.mir .fl{position:absolute;left:50%;bottom:20px;width:250px;height:44px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(#fff,#cfe0fa 60%,#8fabdb);opacity:.95}
+.mir .tr{position:absolute;left:20px;top:18px}
+.arr{position:absolute;top:50%;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(10,24,54,.55);border:1px solid var(--line)}
+.info{padding:14px 0 15px}.info .nm{margin:8px 0 9px;font-size:27px}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px}.lanes>div{border-radius:14px;padding:11px 13px;background:rgba(207,238,255,.07);border:1px solid var(--line);font:700 15px/1.25 var(--body)}
+.lanes .pp{background:rgba(140,100,255,.2);border-color:rgba(181,139,255,.45)}.lanes small{display:flex;justify-content:space-between;align-items:center;font:800 12px/1 var(--body);letter-spacing:1.5px;margin-bottom:7px;color:var(--soft)}
+.foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.foot button{height:48px;border-radius:14px;border:1px solid var(--line);background:rgba(207,238,255,.06);display:flex;align-items:center;justify-content:center;gap:8px;font:800 14.5px/1 var(--body);white-space:nowrap}.foot .i{color:var(--ice);width:18px;height:18px}.foot u{text-decoration:none;color:var(--gold)}
+.panel h3{margin:16px 0 0;font:400 30px/1.05 var(--disp);text-transform:uppercase;color:#fff;text-align:center}.panel .haul{margin:13px 0 14px}.panel .perks{padding:13px 0 0;margin-bottom:20px;border-top:1px solid var(--line)}
+.ev2{position:absolute;left:36px;bottom:30px;z-index:5;padding:12px 16px;border-radius:14px}
+@media(max-width:899px){
+ .map{overflow-y:auto;overflow-x:hidden;bottom:276px;scrollbar-width:none}.map::-webkit-scrollbar{display:none}
+ .head{left:0;right:0;top:0;padding:12px 14px 20px;background:linear-gradient(180deg,rgba(6,14,38,.97),rgba(6,14,38,.92) 86%,rgba(6,14,38,0))}.head .ttl{font-size:25px;margin:6px 0 0}
+ .head .pg{display:none}.head .ring{margin-left:auto;width:54px;height:54px}.head .ring>span{width:45px;height:45px;font-size:20px}
+ .xpm{margin-top:10px}.xpm .row{font:800 14px/1 var(--body);margin-bottom:7px}.xpm .row span{color:var(--soft)}
+ .panel{left:0;right:0;top:auto;bottom:0;width:auto;height:300px;border-radius:24px 24px 0 0;padding:14px 14px 16px;background:rgba(8,20,46,.95);display:block;overflow:visible}
+ .mir{position:absolute;left:0;top:0;width:136px;height:216px;margin:0;background:none}.mir .fig{left:74px;bottom:16px;height:186px;width:130px}.mir .plate{left:74px;bottom:0;font-size:11px;padding:6px 9px 5px;letter-spacing:.4px}.mir .fl{left:74px;bottom:5px;width:112px;height:24px}.mir .tr,.arr{display:none}
+ .info{margin-left:138px;padding:4px 0 0;height:150px}.info .nm{font-size:20px;margin:7px 0 7px}
+ .lanes{display:block;margin:0}.lanes>div{padding:0;background:none!important;border:0;font-size:15px;line-height:1.25}.lanes small{display:none}.lanes .fr{color:var(--soft)}
+ .foot{margin:0 0 12px 138px;gap:8px;grid-template-columns:1.35fr 1fr}.foot button{height:44px;font-size:14px;gap:5px}.foot img{height:34px;width:20px;object-fit:cover;object-position:50% 0}
+ .haul{margin:0 0 0!important}.haul b{font-size:25px}.haul span{font-size:13px}.sale{margin-left:138px;height:150px;padding-top:4px}.sale .k{margin-bottom:6px}.sale .nm{font-size:19px;margin-bottom:13px}
+}
+</style></head><body><div class="app" id="app"></div>
+<script src="data.js"></script><script src="common.js"></script><script>
+let SEL=OWN?20:'full', PTS=[], POLY=[], WW, WH;
+/* the trail: switchbacks up the mountain, sixty tiers spaced evenly along it. It is worked out from the window. */
+function trail(){ const pw=DESK?384+28:0; WW=innerWidth; WH=DESK?innerHeight:1560; const W=WW-pw; const raw=[]; const row=(x0,x1,y,dip)=>{ for(let i=0;i<=60;i++){ const f=i/60; raw.push([x0+(x1-x0)*f, y+Math.sin(f*Math.PI)*dip-(DESK?16:8)*f]); } };
+ if(DESK){ const y0=WH-62, g=(WH-62-262)/4; const X=[[.055,.93],[.945,.13],[.115,.875],[.86,.39],[.375,.62]]; X.forEach((q,i)=>row(q[0]*W,q[1]*W,y0-i*g,i%2?-6:7)); }
+ else { const g=122; for(let i=0;i<11;i++) row((i%2?.88:.12)*W,(i%2?.12:.88)*W,WH-70-i*g,i%2?-5:5); }
+ /* round the hairpins */
+ const R=[]; const N=61; for(let r=0;r*N<raw.length;r++){ const a=raw.slice(r*N,(r+1)*N); R.push(...a); const b=raw[(r+1)*N]; if(b){ const p=a[N-1], dir=p[0]>a[0][0]?1:-1, bul=DESK?46:26; for(let i=1;i<14;i++){ const f=i/14; R.push([p[0]+(b[0]-p[0])*f+dir*bul*Math.sin(f*Math.PI), p[1]+(b[1]-p[1])*(.5-.5*Math.cos(f*Math.PI))]); } } }
+ POLY=R; const L=[0]; for(let i=1;i<R.length;i++) L.push(L[i-1]+Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1])); const at=d=>{ let i=1; while(i<L.length-1&&L[i]<d)i++; const f=(d-L[i-1])/(L[i]-L[i-1]||1); return [R[i-1][0]+(R[i][0]-R[i-1][0])*f,R[i-1][1]+(R[i][1]-R[i-1][1])*f]; };
+ const tot=L[L.length-1]; PTS=T.map((_,i)=>at(tot*i/59)); window.atTier=t=>at(tot*(t-1)/59); }
+function scene(){ const w=Math.ceil(WW/S),h=Math.ceil(WH/S),cv=$('#scene'); cv.width=w;cv.height=h; const c=cv.getContext('2d',{willReadFrequently:true});
+ const pk=PTS[59], px=pk[0]/S, py=(pk[1]+4)/S, hz=DESK?Math.round(h*.62):Math.round(h*.2);
+ grad(c,0,0,w,hz+4,['#070d2a','#0d1945','#17296a','#2a4386','#4a66a8','#7f8cc6']); stars(c,w,hz*.8,DESK?170:60); aurora(c,w,h*(DESK?.1:.035),h*(DESK?.3:.1),.42);
+ if(DESK) c.drawImage(IMG.moon,Math.round(w*.6),Math.round(h*.09),32,32);
+ const far=ridge(w,hz,h*(DESK?.17:.04),h*.03,41); for(let x=0;x<w;x++) for(let y=far[x]|0;y<h;y++){ const d=y-far[x], lit=((x*7+y*3)%23)<11; c.fillStyle=d<h*.03+((x*5)%7)?(lit?'#a9bbe4':'#8fa5d6'):(lit?'#5f76b2':'#526aa5'); c.fillRect(x,y,1,1); }
+ /* the mountain: half width at each height follows the switchbacks, then opens to the whole foot */
+ const X=y=>{ const f=(y-py)/(h-py); if(DESK) return [px-10-(px+30)*Math.pow(f,.72)*1.02, px+10+(w*.8-px+60)*Math.pow(f,.62)]; return [px-14-w*Math.min(1.2,Math.pow(f,.5)*3),px+14+w*Math.min(1.2,Math.pow(f,.5)*3)]; };
+ seed=5; const jag=[]; for(let y=0;y<h+2;y++) jag.push([(rnd()-.5)*5,(rnd()-.5)*5]);
+ const facet=(x,y)=>Math.sin(x*.11+Math.sin(y*.09)*2.2)+Math.sin(x*.047-y*.06+1.7)*1.1+Math.sin((x+y*1.7)*.021)*1.2;
+ const SN=['#8ba4d4','#a5bbe3','#bfd0f0','#d5e2f8','#e8f0fd','#ffffff'].map(hex), d=c.getImageData(0,0,w,h);
+ for(let y=Math.max(0,Math.floor(py));y<h;y++){ const e=X(y),j=jag[(y/3|0)*3],l=Math.max(0,e[0]+j[0]|0),r=Math.min(w,e[1]+j[1]|0); for(let x=l;x<r;x++){ const n=facet(x,y), side=(px-x)/(w*.6); let v=2.9+n*.62+side*1.3+(1-(y-py)/(h-py))*.5+(BAY[(y%4)*4+x%4]/16-.5)*1.1; const k=SN[Math.max(0,Math.min(5,Math.round(v)))]; const q=(y*w+x)*4; d.data[q]=k[0];d.data[q+1]=k[1];d.data[q+2]=k[2];d.data[q+3]=255; } }
+ c.putImageData(d,0,0);
+ /* rock showing under each bench of the trail */
+ const P=POLY.map(p=>[p[0]/S,p[1]/S]);
+ const cl={}; P.forEach((p,i)=>{ const q=P[i+1]; if(!q||Math.abs(q[1]-p[1])>Math.abs(q[0]-p[0])*.8) return; const a=Math.min(p[0],q[0])|0,z=Math.max(p[0],q[0]); for(let x=a;x<=z;x++) cl[x+'|'+Math.floor(i/75)]=[x,p[1]]; });
+ Object.values(cl).forEach(([x,y])=>{ const hh=Math.round(4+3*Math.sin(x*.21+y)+2.500*Math.sin(x*.57)+((x*7)%3)); y=(y+6)|0; for(let k=0;k<hh+3;k++){ c.fillStyle=k<2?'#93a6d2':((x*3+k)%7<2?'#8193c2':(x%5<2?'#5c6fa3':'#6b7eb1')); if(k<Math.max(2,hh)) c.fillRect(x,y+k,1,1); } });
+ const line=(pts,wd,col,dy)=>{ c.strokeStyle=col; c.lineWidth=wd; c.lineJoin=c.lineCap='round'; c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]+dy):c.moveTo(p[0],p[1]+dy)); c.stroke(); };
+ line(P,13,'#8ea3cf',2); line(P,12,'#f7fbff',0); line(P,8,'#d9c9a4',0); line(P,6,'#ecdfbd',-.5);
+ const upto=t=>{ const q=PTS[t-1]; let b=0,bd=1e9; POLY.forEach((p,i)=>{ const d=Math.hypot(p[0]-q[0],p[1]-q[1]); if(d<bd){bd=d;b=i;} }); return b; };
+ if(!OWN) line(P.slice(upto(TIER),upto(START)+1),5,'#e2444d',0); line(P.slice(0,upto(TIER)+1),5,'#5fb0f0',0);
+ /* pines on the benches, never on a tier or its reward */
+ seed=101; const clear=(x,y,s)=>y/1&&!P.some(p=>Math.abs(p[0]-x)<s*.42+6&&y>p[1]-34&&y-s<p[1]+9); const trees=[]; for(let i=0;i<(DESK?2600:2600)&&trees.length<(DESK?70:60);i++){ const s=11+rnd()*(DESK?20:14), x=rnd()*w, y=py+18+rnd()*(h-py), e=X(Math.min(h-1,y)); if(x<e[0]+5||x>e[1]-5||y>h+8) continue; if(clear(x,y,s)&&!trees.some(t=>Math.abs(t[0]-x)<7&&Math.abs(t[1]-y)<7)) trees.push([x,y,s]); }
+ trees.sort((a,b)=>a[1]-b[1]).forEach(t=>{ c.fillStyle='rgba(84,112,172,.4)'; c.beginPath(); c.ellipse(t[0]+t[2]*.25,t[1],t[2]*.5,t[2]*.1,0,0,7); c.fill(); pine(c,...t); });
+ snowfall(c,w,h,DESK?150:130); if(DESK) lights(c,w,2,96); }
+const GOAL=`<button data-s="60" aria-label="Tier 60: Snowman Skin"><img class="px" src="assets/fig_capstone.png" alt="">Tier 60</button>`;
+/* where each reward hangs: over its tier, or beside it on a hairpin, so nothing covers a number, a reward or the golfer */
+let SPOT={}; function hang(){ const boxes=PTS.map(p=>[p[0]-16,p[1]-16,p[0]+16,p[1]+16]), g=PTS[TIER-1], k=PTS[59], pw=DESK?412:0; boxes.push([g[0]-30,g[1]-96,g[0]+30,g[1]+36],[k[0]-46,k[1]-130,k[0]+50,k[1]+10]); if(!OWN){ const s=PTS[START-1]; boxes.push([s[0]-62,s[1]+16,s[0]+62,s[1]+46]); }
+ const hit=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]; const mid=(WW-pw)/2, ord=T.map((x,i)=>i).sort((a,b)=>Math.abs(PTS[b][0]-mid)-Math.abs(PTS[a][0]-mid)); ord.forEach(i=>{ const x=T[i]; if(!x.prem.cos||x.t===60) return; const p=PTS[i], C=[[0,-51],[-18,-51],[18,-51],[-50,-32],[50,-32],[-60,-48],[60,-48],[-54,0],[54,0],[-54,-6],[54,-6],[-54,9],[54,9],[-66,-44],[66,-44],[-72,-36],[72,-36],[-50,38],[50,38],[0,56]]; let best=C[0]; for(const c of C){ const q=[p[0]+c[0]-28,p[1]+c[1]-29,p[0]+c[0]+30,p[1]+c[1]+27]; if(q[0]<3||q[2]>WW-pw-3) continue; if(!boxes.some(b=>hit(q,b))){ best=c; break; } } SPOT[x.t]=best; boxes.push([p[0]+best[0]-28,p[1]+best[1]-29,p[0]+best[0]+30,p[1]+best[1]+27]); }); }
+function render(){ hang(); const node=T.map((x,i)=>{ const t=x.t,p=PTS[i],c=x.prem.cos,done=t<=TIER,cls=(done?' done':'')+(t===TIER?' at':'')+(!OWN&&t<=START&&!done?' yours':''); if(t===60) return ''; const ready=OWN&&t===TIER;
+  return `<button class="n${cls}" data-s="${t}" style="left:${p[0]}px;top:${p[1]}px" aria-label="Tier ${t}"><b>${t}</b></button>`+(c?`<button class="m${done&&OWN&&!ready?' done':''}${!OWN&&t<=START?' yours':''}${ready?' ready':''}${SEL===t?' sel':''}${SPOT[t][0]||SPOT[t][1]>0?' off':''}" data-s="${t}" style="left:${p[0]+SPOT[t][0]}px;top:${p[1]+SPOT[t][1]+51}px" aria-label="Tier ${t}: ${c.name}">${art(x.prem,t)}${SPOT[t][0]||SPOT[t][1]>0?`<em>${t}</em>`:''}${OWN?(done&&!ready?`<span class="ck">${I('chk')}</span>`:''):`<span class="lk">${I('lock')}</span>`}</button>`:''); }).join('');
+ const me=PTS[TIER-1], pk=PTS[59], s20=PTS[START-1];
+ const x=SEL==='full'?null:T[SEL-1], r=x&&x.prem, ready=OWN&&SEL===TIER;
+ const mir=`<div class="mir"><div class="fl"></div><div class="fig">${fig(SEL,DESK?(OWN||innerHeight>=1000?338:253.500):186)}</div>${r&&r.cos&&r.cos.cat==='plate'?`<span class="plate p${SEL}">Your Golfer</span>`:''}<div class="tr k">${OWN?`Tier ${SEL}`:SEL==='full'?'The Season 3 look':'Trying on'}</div><button class="arr" style="left:16px" aria-label="Previous exclusive">${I('l')}</button><button class="arr" style="right:16px" aria-label="Next exclusive">${I('r')}</button></div>`;
+ const go=`<button class="go"><span><b>Claim</b><small>Tier 20 · 1 reward ready</small></span><span class="ar">${I('go','width:24px;height:24px')}</span></button>`;
+ const panel=OWN||(x&&!DESK&&0)?`${mir}<div class="info"><div class="k" style="${ready?'color:#ffe07a':''}">${ready?'Ready to claim':SEL<=TIER?'Yours':(SEL-TIER)+' tiers to go'}</div><div class="nm">${main(r)}</div><div class="lanes"><div class="pp"><small><span class="pro">PRO</span></small>${full(r).slice(DESK?0:1).join('<br>')||'&nbsp;'}</div><div class="fr"><small>FREE ${SEL<=TIER?I('chk','width:15px;height:15px;color:#4fd8a6;stroke-width:3'):''}</small>${full(x.free).join('<br>')}</div></div>${DESK?go:''}</div>${DESK?'':''}<div class="foot"><button>${I('list')}Challenges <u>0/3</u></button>${DESK?`<button>${I('stamp')}Stamp at tier 30</button>`:GOAL}</div>${DESK?'':go}`
+  :DESK?`${mir}<h3>Yours the moment you buy</h3>${haul()}${perks()}${buyBtn()}<div class="fine">One purchase. No subscription. 41 days left.</div>`
+  :`${mir}<div class="sale"><div class="k" style="color:#ffd98a">Yours the moment you buy</div><div class="nm">The first 20 tiers</div>${haul()}</div><div class="foot"><button>${I('list')}All perks</button>${GOAL}</div>${buyBtn()}`;
+ const keep=$('.map')?$('.map').scrollTop:null;
+ $('#app').innerHTML=`<div class="map"><div class="world" style="height:${WH}px"><canvas id="scene"></canvas>${node}
+  <button class="top" data-s="60" style="left:${pk[0]}px;top:${pk[1]+6}px" aria-label="Tier 60: Snowman Skin and Northern Lights Aura"><img class="fx" src="assets/fx_full.png" alt=""><img class="g px" src="assets/fig_capstone.png" alt=""></button>
+  <div class="topt" style="left:${pk[0]+(DESK?52:-150)}px;top:${pk[1]-96}px"><div class="k" style="color:#8af0c0;margin-bottom:6px">Tier 60</div><div class="nm">Snowman<br>Skin</div><div class="sub">+ Northern<br>Lights Aura</div></div>
+  <img class="me px" src="assets/${OWN?'o':'n'}_0.png" style="left:${me[0]}px;top:${me[1]+9}px" alt="Your golfer on tier ${TIER}"><span class="you" style="left:${me[0]}px;top:${me[1]+15}px">Tier ${TIER}</span>${OWN?'':`<span class="start" style="left:${s20[0]}px;top:${s20[1]+17}px">Start here today</span>`}</div></div>
+  <div class="head"><div class="row"><button class="back glass" aria-label="Back">${I('back')}</button><div><div class="k">Tour Pass · Season 3 ${OWN?'<span class="pro" style="margin-left:6px;vertical-align:1px">PRO</span>':''}</div>${DESK?'':'<h1 class="ttl">Winter Wonderlinks</h1>'}</div>${DESK?'':`<span class="ring" style="--p:${pct}"><span>${TIER}</span></span>`}</div>
+  ${DESK?`<h1 class="ttl">Winter<br>Wonderlinks</h1><div class="row pg"><span class="ring" style="--p:${pct}"><span>${TIER}</span></span><span>${fmt(togo)} XP to tier ${TIER+1}<br><i>41 days left</i></span></div><div class="ev" style="margin-top:15px">${I('bolt')}2x Pass XP starts tomorrow</div>`:`<div class="xpm"><div class="row sb"><b>${fmt(togo)} XP to tier ${TIER+1}</b><span>41 days left</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`}</div>
+  <aside class="panel glass">${panel}</aside>`;
+ scene(); if(!DESK){ const mp=$('.map'); mp.scrollTop=keep!==null?keep:PTS[(OWN?22:14)-1][1]-mp.clientHeight*.62; }
+ $$('[data-s]').forEach(b=>b.onclick=()=>{ SEL=+b.dataset.s; if(!OWN&&!T[SEL-1].prem.cos) return; render(); }); }
+load(['moon']).then(()=>{ trail(); render(); onresize=()=>location.reload(); document.fonts.ready.then(()=>document.body.dataset.ready=1); });
+</script></body></html>

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>On the tee</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Semi+Condensed:wght@500;600;700;800&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+/* ON THE TEE, third pass. ?world=clubhouse|pirate|candy|neon|dino  &season=winter|summer|harvest
+   The picture is three layers laid on each other: the season's base, the player's world as an overlay cut to its own box,
+   and that world's turning piece. Every desktop size is in --u, the picture's own scale, so a control keeps its place
+   beside the golfer at 1280 and at 1920. */
+:root{--u:1; --bg:#4a6fb0; --shadow:20,40,10;
+  --glass1:rgba(14,40,30,.86); --glass2:rgba(6,20,14,.88); --rim:rgba(215,178,99,.55); --ink-ic:#f6dc97;
+  --pass-bg:var(--gold-grad); --pass-ink:#3a2a06; --pass-lite:#f6e08a; --bar1:#123d29; --bar2:#08251a; --bar-on:#f6dc97;
+  --pro-bg:var(--gold-grad); --pro-lip:#8a6414; --w1:#5fd27a; --w2:#2a9e50; --w3:#1f8444; --wl:#14602f}
+html[data-season=winter]{--bg:#0e1b42; --shadow:20,34,90;
+  --glass1:rgba(23,48,88,.9); --glass2:rgba(9,20,42,.92); --rim:rgba(160,212,250,.55); --ink-ic:#dff1ff;
+  --pass-bg:linear-gradient(180deg,#eef8ff 0%,#bfe2fb 38%,#7cc0f4 72%,#5fb0f0 100%); --pass-ink:#06203a; --pass-lite:#cfeeff; --bar1:#173456; --bar2:#0a172c; --bar-on:#cfeeff}
+html[data-season=harvest]{--bg:#2c1846; --shadow:40,14,20;
+  --glass1:rgba(70,34,16,.9); --glass2:rgba(34,16,8,.92); --rim:rgba(240,160,80,.6); --ink-ic:#ffd9a0;
+  --pass-bg:linear-gradient(180deg,#ffd9a0 0%,#ffb35a 40%,#ec8434 78%,#dc6e24 100%); --pass-ink:#341504; --pass-lite:#ffc27a; --bar1:#4e2610; --bar2:#1e0e06; --bar-on:#ffc27a;
+  --pro-bg:linear-gradient(178deg,#fff0c0 0%,#ffdc86 18%,#f8bf4c 45%,#fbd27a 64%,#eda63a 84%,#dc8c26 100%); --pro-lip:#8a4a10}
+/* the Putt Putt button wears the player's world */
+html[data-world=pirate]{--w1:#3cc0b4;--w2:#13857f;--w3:#0e6d6a;--wl:#074845}
+html[data-world=candy]{--w1:#ff8cbc;--w2:#dc3478;--w3:#c42468;--wl:#8a1446}
+html[data-world=neon]{--w1:#d66cff;--w2:#9a2ee0;--w3:#7c1cc4;--wl:#4c0c80}
+html[data-world=dino]{--w1:#b4c04a;--w2:#6f8220;--w3:#5c6e18;--wl:#3c4a0c}
+body{background:var(--bg)}
+.glass{background:linear-gradient(180deg,var(--glass1),var(--glass2));box-shadow:inset 0 0 0 1.5px var(--rim),0 4px 14px -6px rgba(0,0,0,.6)}
+#world{position:fixed;inset:0;overflow:hidden}
+#bg{position:absolute;inset:0;background-repeat:no-repeat}
+.lay{position:absolute;left:0;top:0;pointer-events:none}
+.lay img{display:block}
+.mover{display:block;animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.glowset{animation:breathe2 4.2s ease-in-out infinite alternate}
+.glowset i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,232,160,.5),rgba(255,200,100,.16) 45%,rgba(255,190,80,0))}
+@keyframes breathe2{from{opacity:.3}to{opacity:1}}
+/* the golfer and the bag: his closet and his clubs, both buttons */
+#golfer{position:absolute;left:0;top:0;z-index:4;padding:0;border-radius:18px;pointer-events:none}
+#golfer .body{position:absolute;left:19%;right:16%;top:2%;bottom:7%;pointer-events:auto}
+#golfer .halo{position:absolute;left:-22%;right:-22%;top:-4%;bottom:6%;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,226,120,.26),rgba(255,214,90,.1) 55%,rgba(255,214,90,0))}
+html[data-season=winter] #golfer .halo{background:radial-gradient(closest-side,rgba(180,214,255,.3),rgba(150,190,255,.1) 55%,rgba(150,190,255,0))}
+#golfer img{position:relative;display:block;width:100%;height:100%;image-rendering:pixelated;transform-origin:48% 92%;animation:sway 5.5s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-.4deg)}50%{transform:rotate(.4deg) scaleY(.994)}}
+#bag{position:absolute;left:0;top:0;z-index:4;padding:0;border-radius:10px}
+#bag img{position:relative;display:block;width:100%;height:100%;image-rendering:pixelated}
+#bag .shadow{position:absolute;left:-10%;right:-60%;bottom:-3%;height:11%;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--shadow),.5),rgba(var(--shadow),0))}
+html[data-season=winter] #bag img{filter:brightness(.92)}
+#golfer:focus-visible,#bag:focus-visible{outline:none}
+#golfer:hover img,#golfer:focus-visible img,#bag:hover img,#bag:focus-visible img{filter:drop-shadow(0 0 1.5px #fff8dc) drop-shadow(0 0 10px rgba(255,236,170,.75))}
+
+/* THE TOP ROW */
+.topbar .iconbtn,.topbar .gift{border-radius:50%}
+.pass .gold{background:var(--pass-bg);color:var(--pass-ink)} .pass .tier{background:var(--pass-ink);color:var(--pass-lite)}
+.iconbtn svg{stroke:var(--ink-ic)}
+.pass svg path:first-child,.bbar .disc svg path:first-child{fill:var(--pass-ink)} .pass svg path:last-child,.bbar .disc svg path:last-child{fill:var(--pass-lite)}
+.badge-red{position:absolute;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e03a36;color:#fff;font:800 11px/18px var(--body);text-align:center;box-shadow:0 0 0 2px var(--glass2)}
+/* THE TWO WAYS IN */
+.tours button{position:fixed;z-index:21;display:flex;align-items:center;text-align:left;white-space:nowrap;color:#fff;transition:transform .1s var(--ease-out),box-shadow .1s var(--ease-out)}
+.tours .pro{background:var(--pro-bg);color:#3a2206;--lip:var(--pro-lip);--edge:rgba(120,74,14,.6);--hi:rgba(255,255,235,.75)}
+.tours .putt{background:linear-gradient(180deg,var(--w1) 0%,var(--w2) 46%,var(--w3) 100%);text-shadow:0 2px 0 rgba(0,0,0,.28);--lip:var(--wl);--edge:rgba(0,0,0,.32);--hi:rgba(255,255,255,.5)}
+.tours button{box-shadow:inset 0 0 0 1.5px var(--edge),inset 0 2.5px 0 var(--hi),0 var(--d) 0 var(--lip),0 calc(var(--d) * 2.6) 22px -6px rgba(10,10,40,.6);--d:5px}
+.tours button:hover{filter:brightness(1.06)}
+.tours button:active{transform:translateY(calc(var(--d) - 1px));box-shadow:inset 0 0 0 1.5px var(--edge),inset 0 2.5px 0 var(--hi),0 1px 0 var(--lip)}
+.tours button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.tours .t{font-family:var(--display);font-weight:400;letter-spacing:.045em;text-transform:uppercase;line-height:1;display:block}
+.tours .s{display:flex;align-items:center;font-family:var(--body);font-weight:700}
+.tours .ic{flex:none;display:grid;place-items:center;position:relative} .tours .ic svg{width:100%;height:100%} .tours .ic img{image-rendering:auto;position:absolute;left:0;top:0;width:100%;height:100%}
+/* snow lies on the two big buttons in winter */
+.snowcap{display:none;position:absolute;left:9px;right:9px;top:-5px;height:12px;pointer-events:none;background:no-repeat;image-rendering:pixelated}
+html[data-season=winter] .snowcap{display:block}
+
+/* ---- DESKTOP: everything in --u ---- */
+@media (min-width:760px) and (min-aspect-ratio:1/1){
+  :root{--gut:calc(28px * var(--u)); --h:max(44px,calc(52px * var(--u)))}
+  .topbar{padding-top:calc(16px * var(--u));gap:calc(10px * var(--u))}
+  .topbar .iconbtn,.topbar .gift{width:var(--h);height:var(--h)}
+  .topbar .iconbtn svg{width:46%;height:46%} .topbar .gift svg{width:58%;height:58%}
+  .topbar .chip,.topbar .pill,.topbar .pass{height:var(--h)}
+  .topbar .chip{padding:0 calc(16px * var(--u)) 0 calc(9px * var(--u));gap:calc(9px * var(--u));font-size:max(13px,calc(15px * var(--u)))}
+  .topbar .chip .ok{width:calc(30px * var(--u));height:calc(30px * var(--u))} .topbar .chip .ok svg{width:50%;height:50%}
+  .topbar .pips i{width:calc(9px * var(--u));height:calc(9px * var(--u))} .topbar .pips .pack{width:calc(15px * var(--u));height:calc(17px * var(--u))}
+  .topbar .chip b{display:none}
+  .topbar .pill{font-size:calc(18px * var(--u));padding:0 calc(17px * var(--u)) 0 calc(9px * var(--u))} .topbar .coin{width:calc(32px * var(--u));height:calc(32px * var(--u))}
+  .topbar .pass .gold{font-size:calc(18px * var(--u));padding:0 calc(13px * var(--u));gap:calc(8px * var(--u))} .topbar .pass .tier{font-size:calc(14px * var(--u))} .topbar .pass .price{font-size:calc(17px * var(--u));padding:0 calc(15px * var(--u)) 0 calc(12px * var(--u))}
+  .topbar .pass svg{width:calc(21px * var(--u));height:calc(21px * var(--u))}
+  /* the golfer's own places, one tidy bar in the middle of the top row */
+  .dock{position:fixed;z-index:21;left:50%;top:calc(16px * var(--u));transform:translateX(-50%);display:flex;height:var(--h);border-radius:999px;padding:0 calc(8px * var(--u))}
+  .dock button{position:relative;display:flex;align-items:center;gap:calc(7px * var(--u));height:100%;padding:0 calc(13px * var(--u));border-radius:999px;color:var(--cream);font:700 calc(16px * var(--u))/1 var(--body);letter-spacing:.02em}
+  .dock button svg{width:calc(23px * var(--u));height:calc(23px * var(--u))} .dock button:hover{background:rgba(255,255,255,.12)}
+  .dock button:focus-visible{outline:3px solid var(--cream);outline-offset:-2px}
+  .dock .badge-red{position:static;margin-left:-2px;box-shadow:none;min-width:calc(20px * var(--u));height:calc(20px * var(--u));border-radius:calc(10px * var(--u));font-size:calc(12.5px * var(--u));line-height:calc(20px * var(--u))}
+  .topbar .gift .dot{width:calc(15px * var(--u));height:calc(15px * var(--u));top:calc(-2px * var(--u));right:calc(-2px * var(--u))}
+  .topbar .chip .pins svg{width:calc(14px * var(--u));height:calc(16px * var(--u))} .topbar .chip .pins{padding-left:calc(10px * var(--u));gap:calc(4px * var(--u))}
+  .tours button{--d:calc(8px * var(--u));bottom:calc(30px * var(--u));width:var(--bw);height:calc(118px * var(--u));border-radius:calc(24px * var(--u));gap:calc(16px * var(--u));padding:0 calc(20px * var(--u))}
+  .tours .pro{left:var(--gut)} .tours .putt{right:var(--gut)}
+  .tours .ic{width:calc(80px * var(--u));height:calc(80px * var(--u))}
+  .tours .t{font-size:calc(47px * var(--u))} .tours .s{font-size:calc(18.5px * var(--u));gap:calc(7px * var(--u));margin-top:calc(8px * var(--u))}
+  .tours .s svg{width:calc(17px * var(--u));height:calc(17px * var(--u))} .tours .dot{opacity:.6}
+  .snowcap{left:calc(15px * var(--u));right:calc(15px * var(--u));top:calc(-8px * var(--u));height:calc(20px * var(--u))}
+}
+/* ---- PHONE: as the owner liked it ---- */
+@media (max-width:759px),(max-aspect-ratio:1/1){
+  .dock{display:none}
+  .topbar .iconbtn,.topbar .gift{width:44px;height:44px} .topbar .pill{height:44px} .gift svg{width:24px;height:24px}
+  .topbar .chip{display:inline-flex;height:44px;padding:0 10px 0 6px;gap:6px} .topbar .chip b{display:none} .topbar .chip .ok{width:20px;height:20px}
+  .topbar .chip .pips i{width:5px;height:7px} .topbar .chip .pips .pack{width:11px;height:13px} .topbar .chip .pins{padding-left:6px;font-size:12.5px}
+  .topbar{padding-top:calc(8px + var(--sat))}
+  .tours button{justify-content:center;top:calc(60px + var(--sat));width:calc(50vw - 21px);height:54px;border-radius:14px;gap:9px}
+  .tours .pro{left:16px} .tours .putt{right:16px}
+  .tours .ic{width:28px;height:28px} .tours .t{font-size:21px} .tours .s{display:none}
+  .bbar{background:linear-gradient(180deg,var(--bar1),var(--bar2))} .bbar button{position:relative} .bbar button.on{color:var(--bar-on)} .bbar .badge-red{top:8px;right:calc(50% - 20px)}
+  .bbar .passbtn .disc{background:var(--pass-bg);box-shadow:0 0 0 3px var(--bar2),0 0 0 4.5px var(--rim),0 6px 12px rgba(0,0,0,.5)} .bbar .passbtn .badge{background:var(--bar2);color:var(--bar-on);box-shadow:inset 0 0 0 1.5px var(--rim)}
+}
+@media (max-width:759px) and (max-height:700px){ .tours button{top:calc(56px + var(--sat));height:48px} .tours .t{font-size:20px} }
+
+/* WHAT MOVES IN THE AIR: snow in winter, leaves and fog at harvest. Behind every control, transform only */
+.air{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3} .air.front{z-index:5}
+.air i{position:absolute;top:-3%;animation:fall linear infinite}
+.air .fl{width:var(--s);height:var(--s);background:#f4f9ff;opacity:var(--o)}
+.air .lf img{display:block;width:100%;image-rendering:pixelated;animation:lsway ease-in-out infinite alternate}
+@keyframes fall{to{transform:translate3d(var(--dx),110vh,0)}}
+@keyframes lsway{from{transform:translateX(-14px) rotate(-30deg)}to{transform:translateX(14px) rotate(36deg)}}
+/* the string of lights under the top row (winter), the same bulbs as today's winter home */
+.lights{position:absolute;left:0;right:0;pointer-events:none;z-index:2} .lights svg{position:absolute;left:0;top:0;width:100%;overflow:visible}
+.lights span{position:absolute;inset:0;animation:tw 2.4s ease-in-out infinite alternate} .lights span+span{animation-direction:alternate-reverse}
+.lights i{position:absolute;background-size:100% 100%;image-rendering:pixelated;filter:drop-shadow(0 0 4px rgba(255,226,160,.6))} @keyframes tw{from{opacity:1}to{opacity:.55}}
+@media (prefers-reduced-motion:reduce){ .air{display:none} }
+</style></head>
+<body>
+<div id="world">
+  <div id="bg"></div><div id="layers"></div><div class="lights" id="lights"></div><div class="air" id="air"></div>
+  <button id="bag" aria-label="Your bag. Open your clubs" data-check="bag"><span class="shadow"></span><img src="art/bag-pro.png" alt=""></button>
+  <button id="golfer" aria-label="Your golfer. Open the closet"><span class="halo"></span><img id="fig" alt=""><span class="body" data-check="golfer"></span></button>
+  <div class="air front" id="air2"></div>
+</div>
+<nav class="tours" aria-label="Play">
+  <button class="pro" data-check="t-pro"><span class="snowcap"></span><span class="ic"><svg viewBox="0 0 20 20" shape-rendering="crispEdges"><path fill="#2f7d36" d="M2 16h16v2H2zM4 15h12v4H4z"/><path fill="#4fae4c" d="M5 15h10v1H5zM3 16h13v1H3z"/><path fill="#1c4a22" d="M10 16h3v1h-3z"/><path fill="#4a2c0a" d="M7 1h1v16H7z"/><path fill="#fff6dc" d="M8 1h1v15H8z"/><path fill="#a81f1c" d="M9 2h9v1h-9zM9 7h7v1H9zM17 3h1v2h-1zM16 5h1v2h-1z"/><path fill="#e8413c" d="M9 3h8v2H9zM9 5h7v2H9z"/><path fill="#ff8276" d="M9 3h5v1H9z"/></svg></span>
+    <span><span class="t">Pro Tour</span><span class="s">Play 18 <span class="dot">·</span> <span id="course"></span></span></span></button>
+  <button class="putt" data-check="t-putt"><span class="snowcap"></span><span class="ic"><img id="wicon" alt=""></span>
+    <span><span class="t">Putt Putt</span><span class="s"><span id="wname"></span> <span class="dot">·</span> <span id="whole"></span> <span class="dot">·</span> <svg viewBox="0 0 11 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#5a0c14" d="M1 1h4v1h1V1h4v4H9v1H8v1H7v1H6v1H5V8H4V7H3V6H2V5H1z"/><path fill="#ff4d5a" d="M2 1h2v1h1v1h1V2h1V1h2v1h1v2H9v1H8v1H7v1H6v1H5V7H4V6H3V5H2V4H1V2h1z"/><path fill="#ffc0c0" d="M2 2h2v1H3v1H2z"/></svg><span id="lives"></span></span></span></button>
+</nav>
+<nav class="dock glass" aria-label="Your golfer" data-check="dock">
+  <button aria-label="Closet, 3 new" data-check="d-closet"><svg viewBox="0 0 22 18" fill="none" stroke="var(--ink-ic)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6.5a2.3 2.3 0 1 1 2.3-2.3c0 1.2-2.3 1.6-2.3 3.4L2 14h18z"/></svg>Closet<span class="badge-red">3</span></button>
+  <button data-check="d-clubs"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ink-ic)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V9M12 21V6M16 21V10"/><path d="M6 7.5c0-1.5 3.5-1.5 3.5 0M10.5 4.5h3M14.5 8.5h3"/><rect x="6" y="14" width="12" height="7" rx="1.5" fill="var(--ink-ic)" stroke="none"/></svg>Clubs</button>
+  <button data-check="d-shop"><svg viewBox="0 0 24 24" fill="var(--ink-ic)"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="var(--ink-ic)" stroke-width="2" fill="none"/></svg>Shop</button>
+  <button data-check="d-leaders"><svg viewBox="0 0 24 24" fill="var(--ink-ic)"><path d="M3 20h5v-8H3zM9.5 20h5V5h-5zM16 20h5v-11h-5z"/></svg>Leaders</button>
+</nav>
+<script>
+const Q = new URLSearchParams(location.search), LAYERS = /*LAYERS*/{};
+const SEASON = ['winter','summer','harvest'].includes(Q.get('season')) ? Q.get('season') : 'winter';
+const WORLD = LAYERS[SEASON + '-d'].worlds[Q.get('world')] ? Q.get('world') : 'clubhouse';
+document.documentElement.dataset.season = SEASON; document.documentElement.dataset.world = WORLD;
+// stand-in facts: the game fills these from the daily course, the player's place on the trail and his lives
+const FACTS = { course:'Lantern Ridge', hole:23, lives:9, max:9 };
+const wname = LAYERS[SEASON + '-d'].worlds[WORLD].name;
+course.textContent = FACTS.course; document.getElementById('wname').textContent = wname; whole.textContent = 'Hole ' + FACTS.hole; lives.textContent = FACTS.lives + '/' + FACTS.max;
+document.querySelector('.tours .pro').setAttribute('aria-label', 'Pro Tour. Play 18 at ' + FACTS.course);
+document.querySelector('.tours .putt').setAttribute('aria-label', `Putt Putt. ${wname}, hole ${FACTS.hole}. ${FACTS.lives} of ${FACTS.max} lives`);
+wicon.src = `art/icon-${WORLD}.png`; fig.src = `art/fig-${SEASON}.png`;
+</script>
+<script src="common.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const me = [...document.querySelectorAll('.bbar button')].find(b => b.textContent.trim() === 'Me'); me.insertAdjacentHTML('beforeend', '<span class="badge-red" aria-hidden="true">3</span>'); me.setAttribute('aria-label', 'Me, 3 new in your closet');
+  const PHONE = matchMedia('(max-width:759px),(max-aspect-ratio:1/1)'), R = el => el.getBoundingClientRect();
+  const FIG = { w:100, h:180, footX:48, footY:166, tall:156, l:13, r:83 };   // art/fig-*.png in cells: size, feet, height, his body
+  const BULB = ['#ff4d5a','#ffd24d','#4dd27a','#5fc0ff','#ff9a3a'];
+  const pix = (rows, pal) => { const c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length; const x = c.getContext('2d'); rows.forEach((r, j) => [...r].forEach((ch, i) => { if (pal[ch]) { x.fillStyle = pal[ch]; x.fillRect(i, j, 1, 1); } })); return c.toDataURL(); };
+  const bulbURL = BULB.map(c => pix(['..k..','.kkk.','.ccc.','chccc','ccccc','.ccc.','..c..'], { k:'#39424e', c, h:'#ffffff' }));
+  const LEAF = ['....a....','...aaa...','a..aaa..a','aa.aaa.aa','aaabbbaaa','.aabbbaa.','..aaaaa..','.aaaaaaa.','....s....','....s....'];
+  const leafURL = [['#f2a23a','#d8641c'],['#e0483e','#a8281e'],['#ffd060','#e0962a'],['#d8641c','#9a3c14']].map(([a, b]) => pix(LEAF, { a, b, s:'#7a3a12' }));
+  // a drift of snow along each big button's top edge, drawn to its width: rounded at the ends, deeper in the middle
+  const DR = [0,1,2,2,3,3,2,2,1,1,0,1,1,2,3,3,2,1,1,0,0,1,2,3,2,1,1,0], RISE = [0,0,0,1,1,1,1,0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,1,1,1,0,0,0];
+  function snowcaps() { if (SEASON !== 'winter') return; document.querySelectorAll('.snowcap').forEach((e, q) => { const b = R(e), k = b.height / 7, n = Math.round(b.width / k), c = document.createElement('canvas'); c.width = n; c.height = 7; const x = c.getContext('2d');
+    for (let i = 0; i < n; i++) { const m = Math.min(i, n - 1 - i), end = m < 1 ? 3 : m < 3 ? 2 : m < 6 ? 1 : 0, top = Math.max(end, 1 - RISE[(i + q * 9) % RISE.length]), bot = Math.min(m < 2 ? 4 : 7, 4 + DR[(i + q * 13) % DR.length]); x.fillStyle = '#f6faff'; x.fillRect(i, top, 1, bot - top); x.fillStyle = '#b9d0ee'; x.fillRect(i, bot - 1, 1, 1); }
+    e.style.backgroundImage = `url(${c.toDataURL()})`; e.style.backgroundSize = '100% 100%'; }); }
+  let W = { s:1, ox:0, oy:0 }, L = null, painted = '';
+  const M = p => [W.ox + p[0] * W.s, W.oy + p[1] * W.s];
+  const keep = () => { const w = L.worlds[WORLD], f = L.greenFlag, c = L.greenCup, box = (n, b) => { const [l, t] = M([b[0], b[1]]), [r, bb] = M([b[2], b[3]]); return { n, l, t, r, b:bb }; };
+    return [box('flag', [c[0] - 3, f[1] - 32, c[0] + (PHONE.matches ? 41 : 54), f[1] + 30]), box('landmark', w.landmark), box('clubflag', [L.clubFlag[0] - 14, L.clubFlag[1] - 8, L.clubFlag[0] + 14, L.clubFlag[1] + 10])]; };
+  window.KEEP = keep;
+  function layout() {
+    const v = PHONE.matches ? 'p' : 'd', vw = innerWidth, vh = innerHeight; L = LAYERS[SEASON + '-' + v];
+    const [iw, ih] = L.size, s = Math.max(vw / iw, vh / ih), root = document.documentElement.style;
+    if (v === 'd') { root.setProperty('--u', clamp(Math.min(s / .9, vh / 720), .8, 1.7).toFixed(4)); }
+    let oy = vh - ih * s;
+    if (v === 'p') { // the crop slides down until the far clubhouse's flag clears the buttons
+      const need = R($('.tours .pro')).bottom + 10 - (L.clubFlag[1] - 10) * s, ballMax = R($('.bbar')).top - 2 - (L.ball[1] + 16) * s; oy = clamp(Math.max(oy, need), oy, Math.min(0, Math.max(need, ballMax))); }
+    W = { s, ox:(vw - iw * s) / 2, oy };
+    const bg = $('#bg').style; bg.backgroundImage = `url("art/base-${SEASON}-${v}.webp")`; bg.backgroundSize = `${iw * s}px ${ih * s}px`; bg.backgroundPosition = `${W.ox}px ${W.oy}px`;
+    const floor = v === 'p' ? Math.min(R($('.bbar')).top, R($('.bbar .disc')).top) - 8 : vh - 10;
+    const gh = v === 'p' ? clamp(4 * L.pxPerFoot * s, .45 * vh, .46 * vh) : 4 * L.pxPerFoot * s, cell = gh / FIG.tall;
+    let [fx, fy] = M(L.feet); fy = Math.min(fy, floor); const g = $('#golfer').style; g.width = FIG.w * cell + 'px'; g.height = FIG.h * cell + 'px'; const gx = fx - FIG.footX * cell; g.transform = `translate(${gx}px,${fy - FIG.footY * cell}px)`;
+    const bl = gx + FIG.l * cell, br = gx + FIG.r * cell, gut = v === 'p' ? 12 : 28;
+    let bh, bw, bx, by;
+    if (v === 'p') { bw = Math.min(.26 * vh * 44 / 112, bl - 6 - gut); bh = bw * 112 / 44; const at = M([110, 1560]); bx = clamp(at[0] - bw / 2, gut, bl - 6 - bw); by = Math.min(at[1], floor) - 14; }
+    else { bh = gh * .62; bw = bh * 44 / 112; bx = br + .03 * gh; by = M(L.bag)[1]; }
+    const b = $('#bag').style; b.width = bw + 'px'; b.height = bh + 'px'; b.transform = `translate(${bx}px,${by - bh}px)`;
+    if (v === 'd') { const u = +root.getPropertyValue('--u'), G = 28 * u; root.setProperty('--bw', Math.min(392 * u, bl - G - 14 * u, vw - G - bx - bw - 14 * u) + 'px'); }
+    const key = v + vw + 'x' + vh; if (key === painted) return; painted = key;
+    const w = L.worlds[WORLD], m = w.mover, at = p => { const [x, y] = M(p); return `translate(${x}px,${y}px)`; };
+    const pts = L.glows.filter(q => q[0] !== 'tree' && q[0] !== 'board').slice(0, v === 'p' ? 6 : 10).concat(w.glows.filter(q => q[0] !== 'tree').slice(0, 6)).map(q => { const [x, y] = M([q[1], q[2]]), z = (q[0] === 'lamp' || q[0] === 'beacon' ? 64 : 48) * s; return `<i style="left:${x - z / 2}px;top:${y - z / 2}px;width:${z}px;height:${z}px"></i>`; }).join('');
+    $('#layers').innerHTML = `<div class="lay" style="transform:${at(w.box)}"><img src="art/mini-${WORLD}-${SEASON}-${v}.webp" alt="" style="width:${(w.box[2] - w.box[0]) * s}px;height:${(w.box[3] - w.box[1]) * s}px"></div>
+      <div class="lay" style="transform:${at(m.place)}"><img class="mover" src="art/mover-${WORLD}-${SEASON}-${v}.png" alt="" style="width:${m.size[0] * s}px;height:${m.size[1] * s}px;transform-origin:${m.pivot[0] * s}px ${m.pivot[1] * s}px"></div><div class="lay glowset">${pts}</div>`;
+    air(v, vw, vh); snowcaps();
+  }
+  function air(v, vw, vh) { let seed = 977; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, back = [], front = [];
+    if (SEASON === 'winter') for (let i = 0; i < (v === 'p' ? 30 : 64); i++) { const k = rnd(), sz = (k < .25 ? 5 : k < .6 ? 4 : 3), d = (sz === 5 ? 9 : sz === 4 ? 13 : 18) + rnd() * 6; (i % 6 ? back : front).push(`<i class="fl" style="left:${(rnd() * 100).toFixed(1)}%;--s:${sz}px;--o:${(.5 + rnd() * .4).toFixed(2)};--dx:${Math.round(20 + rnd() * 60)}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s"></i>`); }
+    if (SEASON === 'harvest') for (let i = 0; i < (v === 'p' ? 7 : 13); i++) { const d = 11 + rnd() * 6, w = 14 + rnd() * 9; back.push(`<i class="lf" style="left:${(4 + rnd() * 92).toFixed(1)}%;width:${w.toFixed(0)}px;--dx:-40px;animation-duration:${d.toFixed(1)}s;animation-delay:-${(rnd() * d).toFixed(1)}s"><img src="${leafURL[i % 4]}" alt="" style="animation-duration:${(2.6 + rnd()).toFixed(1)}s"></i>`); }
+    $('#air').innerHTML = back.join(''); $('#air2').innerHTML = front.join('');
+    const li = $('#lights'); li.innerHTML = ''; if (SEASON !== 'winter' || (v === 'p' && vh < 700)) return;
+    const n = v === 'p' ? 4 : 8, per = v === 'p' ? 4 : 5, u = v === 'p' ? 1 : +document.documentElement.style.getPropertyValue('--u'), sag = v === 'p' ? 12 : 20 * u, bh = v === 'p' ? 13 : 17 * u, top = v === 'p' ? R($('.tours .pro')).bottom + 9 : R($('.topbar')).bottom + 6 * u;
+    li.style.top = top + 'px'; let wire = 'M0 0', gs = ['', '']; for (let k = 0; k < n; k++) for (let j = 1; j <= 12; j++) { const t = j / 12; wire += `L${(k + t) * 100} ${(sag * 4 * t * (1 - t)).toFixed(1)}`; }
+    for (let k = 0, i = 0; k < n; k++) for (let j = 0; j < per; j++, i++) { const t = (j + .5) / per, w = bh * 5 / 7; gs[i % 2] += `<i style="left:calc(${((k + t) / n * 100).toFixed(2)}% - ${w / 2}px);top:${sag * 4 * t * (1 - t)}px;width:${w}px;height:${bh}px;background-image:url(${bulbURL[i % 5]})"></i>`; }
+    li.innerHTML = `<svg viewBox="0 0 ${n * 100} ${sag + 2}" preserveAspectRatio="none" style="height:${sag + 2}px"><path d="${wire}" fill="none" stroke="#6a7a98" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><span>${gs[0]}</span><span>${gs[1]}</span>`; }
+  layout(); addEventListener('resize', () => requestAnimationFrame(layout)); document.fonts && document.fonts.ready.then(() => { painted = ''; layout(); });
+})();
+</script>
+</body></html>

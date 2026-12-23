@@ -1,0 +1,125 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tour Pass mockup A: The Stage</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Semi+Condensed:wght@500;600;700;800&family=Cinzel:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="common.css">
+<style>
+.app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr)}
+.vig{position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(4,10,30,.62),rgba(4,10,30,0) 46%),linear-gradient(180deg,rgba(4,10,30,.3),rgba(4,10,30,0) 30%,rgba(4,10,30,0) 60%,rgba(4,10,30,.55))}
+header{position:relative;z-index:3;display:flex;align-items:center;gap:16px;padding:30px 44px 0}
+.prog{margin-left:auto;display:flex;align-items:center;gap:14px;padding:9px 20px 9px 10px;border-radius:40px;width:388px}
+.prog .t{flex:1;min-width:0}.prog .t .row{font:800 15px/1 var(--body);margin-bottom:8px;white-space:nowrap}.prog .t span{color:var(--soft)}
+.stage{position:relative;z-index:2;min-height:0}
+.lead{position:absolute;left:44px;top:5vh;width:440px;z-index:3}
+.wear{margin-top:3.4vh}.wear .nm{font-size:34px;margin:10px 0 8px}
+.wear .sub{font-size:17px}
+.fig{left:44%;bottom:32px;height:338px;width:300px}
+.under{position:absolute;left:44%;bottom:8px;transform:translateX(-50%);z-index:3}
+.bgcard{position:absolute;left:44%;bottom:0;transform:translateX(-50%);height:396px;width:288px;object-fit:cover;border-radius:18px;border:2px solid rgba(207,238,255,.5);box-shadow:0 20px 50px rgba(0,5,20,.5)}
+.side{position:absolute;right:44px;bottom:20px;width:388px;z-index:3}
+.card{padding:18px 20px}
+.card h3{margin:0;font:400 27px/1.05 var(--disp);text-transform:uppercase;color:#fff}
+.card .chal{margin-top:15px}
+.card .stamp{margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
+.claim{margin-top:14px}
+/* the track: one path, sideways */
+.dock{position:relative;z-index:3;height:264px;border-top:1px solid var(--line);background:linear-gradient(180deg,rgba(9,22,48,.74),rgba(6,14,34,.9));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:flex}
+.lab{flex:none;width:104px;padding-left:44px;display:grid;grid-template-rows:76px 34px 1fr;align-items:center;font:800 13px/1 var(--body);letter-spacing:2px;color:var(--soft);padding-top:8px}
+.lab .pro{justify-self:start;letter-spacing:1.4px}
+.trk{flex:1;overflow-x:auto;scrollbar-width:none;display:flex;padding-top:8px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 50px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 50px),transparent);cursor:grab;position:relative}
+.trk::-webkit-scrollbar{display:none}
+.col{flex:none;width:78px;display:grid;grid-template-rows:76px 34px 1fr;justify-items:center;position:relative}
+.col.x{width:132px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:14px;border:1px solid var(--line);background:rgba(207,238,255,.06);transition:transform .12s}
+.tile:hover{transform:translateY(-2px)}
+.f{width:64px;height:66px;align-self:center;gap:4px}.f .art{height:32px;width:40px}.f span.q,.p span.q{font:800 13px/1 var(--body);color:#ffe39a}
+.p{width:66px;height:92px;margin-top:4px;gap:7px;background:linear-gradient(180deg,rgba(150,110,255,.24),rgba(90,60,190,.14));border-color:rgba(181,139,255,.38)}.p .art{height:42px;width:46px}
+.x .p{width:120px;height:132px;padding:8px 6px;gap:6px;background:radial-gradient(90% 70% at 50% 34%,rgba(170,215,255,.34),rgba(110,80,220,.26) 70%),linear-gradient(180deg,#26306a,#1c1f4d);border:1.5px solid #9f8bff}
+.x .p .art{height:78px;width:84px}.x .p .q{font:700 13.5px/1.05 var(--body);color:#fff;text-align:center;letter-spacing:0;min-height:28px;display:grid;place-items:center}
+.done .f,.done.own .p{opacity:.6}
+.ck{position:absolute;right:-6px;top:-6px;width:21px;height:21px;border-radius:50%;background:#2fb98a;color:#04231a;display:grid;place-items:center}.ck .i{width:13px;height:13px;stroke-width:3.4}
+.lk{position:absolute;right:5px;top:5px;color:rgba(226,238,250,.75)}.lk .i{width:14px;height:14px;stroke-width:2.2}
+.rail{position:relative;width:100%;height:34px;display:grid;place-items:center}
+.rail::before{content:"";position:absolute;left:0;right:0;top:14px;height:6px;background:rgba(207,238,255,.18)}
+.done .rail::before{background:linear-gradient(90deg,var(--acc),var(--ice))}
+.now .rail::before{background:linear-gradient(90deg,var(--ice) var(--np),rgba(207,238,255,.18) 0)}
+.rail b{position:relative;min-width:26px;height:26px;padding:0 5px;border-radius:13px;background:#12244a;border:1.5px solid rgba(207,238,255,.36);display:grid;place-items:center;font:800 14px/1 var(--body);color:var(--soft)}
+.done .rail b{background:var(--ice);color:#0b2140;border-color:#fff}
+.cur .rail b{min-width:34px;height:34px;border-radius:17px;font-size:17px;background:#fff;box-shadow:0 0 0 4px rgba(207,238,255,.3)}
+.ready .p{border:2.5px solid #ffe07a;opacity:1!important;box-shadow:0 0 26px rgba(255,214,90,.5)}
+.sel .p{outline:3px solid #fff;outline-offset:2px}.ready.sel .p{outline:0}
+.tag{position:absolute;left:50%;top:-10px;transform:translateX(-50%);padding:4px 9px 3px;border-radius:8px;font:800 12px/1 var(--body);letter-spacing:.8px;background:linear-gradient(180deg,#fff0a6,#ebb02e);color:#17120a;white-space:nowrap}
+.yours .p{border-color:#ff6a70;background:radial-gradient(90% 70% at 50% 34%,rgba(255,200,150,.34),rgba(200,40,60,.3) 75%),linear-gradient(180deg,#4a1f45,#331436)}
+.goal{flex:none;width:176px;margin:12px 44px 12px 0;border-radius:18px;position:relative;overflow:hidden;border:1.5px solid #7fe6b8;background:radial-gradient(80% 60% at 50% 42%,rgba(95,240,154,.5),rgba(40,70,140,.35) 70%),#0d1c40;display:block}
+.goal .g{position:absolute;left:50%;top:14px;height:173px;transform:translateX(-50%)}
+.goal .c{position:absolute;left:0;right:0;bottom:0;padding:26px 8px 11px;text-align:center;background:linear-gradient(180deg,rgba(8,20,42,0),rgba(8,20,42,.94) 42%);font:700 14px/1.1 var(--body);color:var(--soft)}
+.goal .c b{display:block;font:700 16px/1.1 var(--name);color:#fff}
+.goal .n{position:absolute;left:9px;top:9px;padding:4px 8px 3px;border-radius:8px;background:#7fe6b8;color:#062a1c;font:800 13px/1 var(--body)}
+.arr{position:absolute;top:99px;width:44px;height:44px;margin-top:-22px;border-radius:14px;display:grid;place-items:center;z-index:4;background:#12244a;border:1px solid var(--line)}
+.tabs{display:none}
+.offer h3{font-size:31px}.offer .haul{margin:15px 0 15px}.offer .perks{margin:0 0 20px;padding-top:14px;border-top:1px solid var(--line)}
+.mob{display:none}
+.flagtab{position:absolute;left:44px;top:-50px;height:38px;padding:0 15px;border-radius:12px;display:flex;align-items:center;gap:8px;z-index:5;background:linear-gradient(180deg,#d22a33,#a3121b);border:1px solid #ff8a8f;font:800 15px/1 var(--body);color:#fff}
+@media(min-width:900px) and (max-height:860px){.ttl{font-size:56px}}
+@media(min-width:900px) and (max-height:800px){.stamp,.offer .fine{display:none}.offer .perks{margin-bottom:16px}.card{padding:14px 20px}.side{bottom:14px}}
+@media(max-width:899px){
+ .mob{display:block}.desk{display:none!important}
+ .app{grid-template-rows:auto auto 1fr auto auto}.vig{background:linear-gradient(90deg,rgba(4,10,30,.72),rgba(4,10,30,.3) 48%,rgba(4,10,30,0) 70%),linear-gradient(180deg,rgba(4,10,30,.35),rgba(4,10,30,0) 30%)}
+ header{padding:12px 14px 0;gap:11px}.hd .ttl{margin-top:6px;font-size:25px;white-space:nowrap}
+ .prog{width:auto;padding:0;background:none!important;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}.prog .t{display:none}
+ .prog .ring{width:54px;height:54px}.prog .ring>span{width:45px;height:45px;font-size:20px}
+ .xp{padding:10px 14px 0;position:relative;z-index:3}.xp .row{font:800 14px/1 var(--body);margin-bottom:7px}.xp .row span{color:var(--soft)}
+ .lead{left:16px;top:22px;width:172px}.wear{margin:0}.wear .nm{font-size:24px}.wear .sub{font-size:15px}
+ .fig{left:71%;bottom:30px;height:253px;width:200px}.under{left:71%;bottom:2px}.plate{font-size:13px;padding:8px 13px 7px}.bgcard{left:71%;width:190px;height:270px;bottom:10px}
+ .side{left:14px;right:14px;width:auto;position:relative;bottom:auto;order:3;padding:10px 0 14px;z-index:4;background:#081430}
+ .side.w{left:0;right:0;padding:12px 14px 16px;margin:0}
+ .claim{margin:0}
+ .dock{height:236px;border-top:1px solid var(--line)}
+ .lab{display:none}.trk{padding:8px 0 0 0;-webkit-mask-image:none;mask-image:none}
+ .col,.lab{grid-template-rows:66px 32px 1fr}.col{width:70px}.col.x{width:112px}.f{width:58px;height:56px}.f .art{height:26px}.p{width:60px;height:86px}.x .p{width:102px;height:118px}.x .p .art{height:62px;width:70px}.x .p .q{font-size:13px;line-height:1}
+ .goal,.arr{display:none}
+ .tabs{position:absolute;left:14px;bottom:10px;display:grid;gap:8px;z-index:4}
+ .tabs button{height:44px;padding:0 13px 0 11px;border-radius:14px;display:flex;align-items:center;gap:8px;font:800 14px/1 var(--body)}.tabs .i{color:var(--ice)}.tabs u{text-decoration:none;color:var(--gold)}
+ .mh{display:grid;gap:7px;margin-top:12px;font:700 15px/1.1 var(--body);color:var(--soft)}.mh span{color:#dfeafa}.mh b{font:400 22px/1 var(--disp);color:#fff;margin-right:5px}
+}
+</style></head><body><canvas id="scene"></canvas><div class="vig"></div><div class="app" id="app"></div>
+<script src="data.js"></script><script src="common.js"></script><script>
+let SEL=OWN?25:'full';
+function scene(){ const w=Math.ceil(innerWidth/S),h=Math.ceil(innerHeight/S),cv=$('#scene'); cv.width=w;cv.height=h; const c=cv.getContext('2d',{willReadFrequently:true}); const hz=Math.round(h*(DESK?.47:.36));
+ grad(c,0,0,w,hz+4,['#070d2a','#0c1740','#142459','#233a78','#40589a','#7583bd','#a9a7d2']); stars(c,w,hz*.8,DESK?170:70); aurora(c,w,h*.1,hz*.5,.34);
+ c.drawImage(IMG.moon,Math.round(w*(DESK?.585:.60)),Math.round(h*(DESK?.14:.15)),DESK?34:22,DESK?34:22);
+ const far=ridge(w,hz,h*.11,h*.03,41),nr=ridge(w,hz+3,h*.05,h*.015,12);
+ for(let x=0;x<w;x++){ for(let y=far[x]|0;y<hz+6;y++){ const d=y-far[x]; const lit=((x*7+y*3)%23)<11; c.fillStyle=d<h*.035+((x*5)%7)?(lit?'#e3ecfb':'#b3c3e6'):(lit?'#6d82b8':'#5a6ea6'); c.fillRect(x,y,1,1);} }
+ for(let x=0;x<w;x++){ c.fillStyle='#5c78ae'; c.fillRect(x,nr[x]|0,1,hz+8-nr[x]); }
+ seed=57; for(let x=-2;x<w;x+=5+rnd()*5) pine(c,x,hz+4+rnd()*3,9+rnd()*9,true);
+ grad(c,0,hz+2,w,h-hz,['#aebfe2','#c4d2ef','#d8e3f7','#cbd8f1','#aabce0','#8299c8','#5f78ad']);
+ /* soft drifts, a groomed fairway and a green with its flag */
+ seed=77; for(let i=0;i<26;i++){ const x=rnd()*w,y=hz+8+rnd()*(h-hz),r=20+rnd()*60; c.fillStyle='rgba(120,148,204,.13)'; c.beginPath(); c.ellipse(x|0,y|0,r,3+rnd()*5,0,0,7); c.fill(); }
+ const gx=w*(DESK?.6:.2),gy=hz+13; if(DESK){ c.fillStyle='#7fa3c9'; c.beginPath(); c.ellipse(gx,gy+2,36,6,0,0,7); c.fill(); c.fillStyle='#4f9d6a'; c.beginPath(); c.ellipse(gx,gy,34,5,0,0,7); c.fill(); c.fillStyle='#6fbd7f'; c.beginPath(); c.ellipse(gx-4,gy-1,24,3,0,0,7); c.fill(); c.fillStyle='#fff'; c.fillRect(gx|0,gy-22,1,22); c.fillStyle='#e2343f'; c.fillRect((gx|0)+1,gy-22,9,3); c.fillRect((gx|0)+1,gy-19,6,2); }
+ if(DESK) cabin(c,Math.round(w*.29),hz+2); 
+ seed=23; const spots=DESK?[[.02,.63,46],[.075,.6,34],[.13,.66,52],[.2,.585,30],[.245,.61,38],[.355,.575,26],[.56,.6,34],[.655,.585,28],[.7,.64,46],[.77,.6,38],[.84,.67,58],[.91,.61,42],[.98,.66,54]]:[[.05,.43,22],[.17,.415,16],[.33,.42,18],[.47,.41,13],[.93,.43,24]];
+ spots.forEach(p=>{ c.fillStyle='rgba(84,112,172,.45)'; c.beginPath(); c.ellipse(w*p[0]+p[2]*.3,h*p[1],p[2]*.6,p[2]*.1,0,0,7); c.fill(); pine(c,w*p[0],h*p[1],p[2]); });
+ /* the mound under the golfer */
+ const st=$('.stage').getBoundingClientRect(), mx=(DESK?.44:.71)*w, my=(st.bottom-42)/S; for(let k=0;k<34;k++){ const f=k/34; c.fillStyle=k<3?'#ffffff':k<9?'#eef4ff':k<18?'#d5e1f7':'#b9caea'; c.beginPath(); const r=(DESK?92:46)*Math.sqrt(f+.04); c.fillRect((mx-r)|0,(my-6+k)|0,(r*2)|0,1);} 
+ if(DESK){ c.drawImage(IMG.tree,Math.round(mx+58),Math.round(my-57),52,64); c.drawImage(IMG.gifts,Math.round(mx-104),Math.round(my-20),52,26); }
+ snowfall(c,w,h,DESK?150:60); if(DESK) lights(c,w,2,96); }
+function selInfo(){ if(SEL==='full') return {k:'Wear it all',n:'The Season 3 Look',s:'Tap any reward to try it on'};
+ const r=T[SEL-1].prem, left=SEL-TIER, own=SEL<TIER||(SEL===TIER&&OWN); return {k:SEL===25&&OWN?'Next exclusive':'Trying on',n:main(r),s:own&&OWN?`Tier ${SEL} · yours`:`<b>Tier ${SEL}</b> · ${left} to go`}; }
+function col(x){ const t=x.t,ex=!!x.prem.cos,done=t<=TIER,ready=OWN&&t===TIER; const cls=['col',ex?'x':'',done?'done':'',t===TIER?'cur':'',t===TIER+1?'now':'',OWN?'own':'',ready?'ready':'',!OWN&&t<=START?'yours':'',SEL===t?'sel':''].join(' ');
+ return `<div class="${cls}" data-t="${t}" style="--np:${pct}%"><button class="tile f" aria-label="Tier ${t}, free: ${main(x.free)}"><span>${art(x.free,t)}</span>${x.free.coins&&!x.free.pack?`<span class="q">${fmt(x.free.coins)}</span>`:''}${done?`<span class="ck">${I('chk')}</span>`:''}</button>
+ <div class="rail"><b>${t}</b></div><button class="tile p" data-try="${t}" aria-label="Tier ${t}, Pro: ${full(x.prem).join(', ')}">${art(x.prem,t)}<span class="q">${ex?main(x.prem):x.prem.coins?fmt(x.prem.coins):x.prem.pack?'Pack':'Shard'}</span>${ready?'<span class="tag">CLAIM</span>':OWN?(done?`<span class="ck">${I('chk')}</span>`:''):`<span class="lk">${I('lock')}</span>`}</button></div>`; }
+function render(){ const s=selInfo(), c=SEL!=='full'&&T[SEL-1].prem.cos;
+ const side=OWN?`<div class="glass card desk"><div class="row sb"><h3>Challenges</h3><span class="ev">${I('bolt')}2x XP starts tomorrow</span></div>${chal()}<div class="stamp"><i>S3</i><span class="sub"><b>Season 3 stamp</b><br>Reach tier 30. Keep it for good.</span></div></div>
+   <button class="go claim"><span><b>Claim</b><small>Winter Wonderlinks Plate + 1,500 coins</small></span><span class="ar">${I('go','width:24px;height:24px')}</span></button>`
+  :`<div class="glass card offer desk"><h3>Yours the moment you buy</h3>${haul()}${perks()}${buyBtn()}<div class="fine">One purchase. No subscription. 41 days left.</div></div><div class="mob">${buyBtn()}</div>`;
+ $('#app').innerHTML=`<header><button class="back glass" aria-label="Back">${I('back')}</button><div class="hd"><div class="k">Tour Pass · Season 3 ${OWN?'<span class="pro" style="margin-left:6px;vertical-align:1px">PRO</span>':''}</div><h1 class="ttl mob">Winter Wonderlinks</h1></div>
+  <div class="prog glass"><span class="ring" style="--p:${pct}"><span>${TIER}</span></span><span class="t"><span class="row sb"><b>${fmt(togo)} XP to tier ${TIER+1}</b><span>41 days left</span></span><span class="bar" style="display:block"><i style="width:${pct}%"></i></span></span></div></header>${DESK?'':`<div class="xp mob"><div class="row sb"><b>${fmt(togo)} XP to tier ${TIER+1}</b><span>41 days left</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`}
+  <section class="stage">${''}<div class="lead"><h1 class="ttl desk">Winter<br>Wonderlinks</h1><div class="wear"><div class="k">${s.k}</div><div class="nm">${s.n}</div><div class="sub desk">${s.s}</div>${SEL==="full"?"":`<div class="sub mob">${s.s}</div>`}</div>${OWN?'':`<div class="mh mob"><span style="color:#ffd98a;font-weight:800;font-size:17px;white-space:nowrap">Yours when you buy</span><span><b>${HAUL.ex}</b>exclusives</span><span><b>${fmt(HAUL.coins)}</b>coins</span><span><b>${HAUL.packs}</b>packs</span></div>`}</div>
+   ${c&&c.cat==='cardbg'?`<img class="bgcard px" src="assets/item_${SEL}.png" alt="">`:''}<div class="fig">${fig(SEL,DESK?338:253)}</div><div class="under"><span class="plate ${c&&c.cat==='plate'?'p'+SEL:''}">Your Golfer</span></div>
+   ${OWN?`<div class="tabs"><button class="glass">${I('list')}Challenges <u>0/3</u></button><button class="glass">${I('stamp')}Stamp at tier 30</button></div>`:`<div class="tabs"><button class="glass">${I('list')}All perks</button></div>`}
+   ${DESK?`<div class="side">${side}</div>`:''}</section>
+  <section class="dock">${OWN?"":`<span class="flagtab desk">${I("flag")}Buy today: tiers 1 to 20 open</span>`}<div class="lab"><span>FREE</span><span></span><span class="pro" style="align-self:start;margin-top:44px">PRO</span></div><div class="trk">${T.map(col).join('')}</div>
+   <button class="goal" data-try="60" aria-label="Tier 60: Snowman Skin and Northern Lights Aura"><img class="g px" src="assets/fig_capstone.png" alt=""><span class="n">60</span><span class="c"><b>Snowman Skin</b>+ Northern Lights Aura</span></button></section>${DESK?'':`<div class="side w">${side}</div>`}`;
+ $$('[data-try]').forEach(b=>b.onclick=()=>{ if(drag) return; const t=+b.dataset.try, x=$('.trk').scrollLeft; if(!T[t-1].prem.cos) return; SEL=t; render(); $('.trk').scrollLeft=x; });
+ const k=$('.trk'), el=k.querySelector(`[data-t="${OWN?(DESK?TIER+2:TIER+1):(DESK?12:8)}"]`); k.scrollLeft=(!OWN&&DESK)?k.querySelector('[data-t="7"]').offsetLeft-k.offsetLeft-44:el.offsetLeft-k.offsetLeft+el.offsetWidth/2-k.clientWidth/2;
+ let sx=null,sl=0; k.onpointerdown=e=>{ if(e.pointerType!=='mouse')return; sx=e.clientX; sl=k.scrollLeft; drag=false; }; window.onpointermove=e=>{ if(sx===null)return; if(Math.abs(e.clientX-sx)>5)drag=true; k.scrollLeft=sl-(e.clientX-sx); }; window.onpointerup=()=>{ sx=null; setTimeout(()=>drag=false,0); }; k.onwheel=e=>{ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)) k.scrollLeft+=e.deltaY; };
+}
+let drag=false; load(['moon','tree','gifts']).then(()=>{ render(); scene(); onresize=()=>location.reload(); document.fonts.ready.then(()=>document.body.dataset.ready=1); });
+</script></body></html>

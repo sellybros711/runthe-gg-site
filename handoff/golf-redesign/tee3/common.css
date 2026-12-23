@@ -1,0 +1,110 @@
+/* Shared chrome for the three home concepts: top bar, today chip, gift, coins, the Tour Pass, the phone bar,
+   grass signs. The concepts only draw their world and place the golfer. */
+:root{
+  --cream:#f5ead0; --cream2:#efe1bd; --brass:#d7b263;
+  --gold-grad:linear-gradient(178deg,#FFF8CE 0%,#FBEC9C 15%,#F4DE75 29%,#EBCF54 43%,#EFD968 55%,#F7E88E 66%,#EAD054 79%,#D6B534 90%,#C7A31F 100%);
+  --display:'Anton',Impact,sans-serif; --serif:'Cinzel',Georgia,serif; --body:'Barlow Semi Condensed',system-ui,sans-serif;
+  --gut:28px; --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --ease-out:cubic-bezier(.2,.8,.2,1); --ease-spring:cubic-bezier(.3,1.5,.5,1);
+  --bh:40px; --ph:50px; --pw:11px; --fs:19px; --tip:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;color:var(--cream);font-family:var(--body);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg{display:block}
+img.px{image-rendering:pixelated;display:block}
+.stage{position:fixed;inset:0;overflow:hidden}
+
+/* ---------- top bar ---------- */
+.topbar{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(16px + var(--sat)) var(--gut) 0;pointer-events:none}
+.topbar > *{pointer-events:auto}
+.topbar .sp{flex:1}
+.glass{background:linear-gradient(180deg,rgba(14,40,30,.86),rgba(6,20,14,.86));box-shadow:inset 0 0 0 1.5px rgba(215,178,99,.55),0 4px 14px -6px rgba(0,0,0,.6)}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
+.pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px 0 7px;border-radius:999px;font:800 16px/1 var(--body);letter-spacing:.02em}
+.coin{width:26px;height:26px;flex:none}
+.chip{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px 0 6px;border-radius:999px;font:700 13.5px/1 var(--body);white-space:nowrap}
+.chip .ok{width:24px;height:24px;border-radius:50%;background:#2fae64;display:grid;place-items:center;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.pips{display:inline-flex;gap:2.5px;align-items:center}
+.pips i{width:7px;height:7px;border-radius:1.5px;background:rgba(245,234,208,.2);box-shadow:inset 0 0 0 1px rgba(245,234,208,.25)}
+.pips i.on{background:#f0a83a}
+.pips .pack{width:13px;height:15px}
+.chip b{font-weight:800;color:#ffd27a}
+.chip .pins{display:inline-flex;align-items:center;gap:3px;padding-left:8px;margin-left:2px;border-left:1px solid rgba(245,234,208,.2);color:var(--cream2)}
+/* the daily gift: a wrapped box with a red dot, it bobs once in a while */
+.gift{position:relative;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none}
+.gift svg{width:28px;height:28px;animation:giftbob 3.2s var(--ease-out) infinite}
+.gift .dot{position:absolute;top:-3px;right:-3px;width:14px;height:14px;border-radius:50%;background:#ff4a4a;box-shadow:0 0 0 2px #0b1f15}
+@keyframes giftbob{0%,70%,100%{transform:translateY(0) rotate(0)}78%{transform:translateY(-4px) rotate(-6deg)}86%{transform:translateY(0) rotate(4deg)}92%{transform:rotate(-2deg)}}
+/* the Tour Pass sells itself: gold pill with tier, and the price on a cream tag */
+.pass{display:inline-flex;align-items:stretch;height:40px;border-radius:999px;overflow:hidden;position:relative;
+  box-shadow:inset 0 0 0 1.5px rgba(120,84,14,.55),0 4px 14px -6px rgba(0,0,0,.6)}
+.pass .gold{display:inline-flex;align-items:center;gap:7px;padding:0 12px 0 11px;background:var(--gold-grad);color:#3a2a06;font:400 16px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+.pass .tier{font:800 12px/1 var(--body);background:#3a2a06;color:#f6e08a;border-radius:6px;padding:4px 6px;letter-spacing:0}
+.pass .price{display:inline-flex;align-items:center;padding:0 13px 0 10px;background:#fff6dc;color:#2b5a2f;font:800 15px/1 var(--body);border-left:1.5px dashed rgba(120,84,14,.55)}
+.pass::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:30%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.7) 50%,rgba(255,255,255,0));
+  transform:translateX(-200%) skewX(-18deg);animation:shine 5s var(--ease-out) 1.2s infinite}
+@keyframes shine{0%{transform:translateX(-200%) skewX(-18deg)}22%,100%{transform:translateX(520%) skewX(-18deg)}}
+.iconbtn:focus-visible,.pill:focus-visible,.chip:focus-visible,.gift:focus-visible,.pass:focus-visible,.bbar button:focus-visible,.tap:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+
+/* ---------- grass signs: post, arrow board, tuft, shadow ---------- */
+.gsign{position:absolute;z-index:6;display:block;width:max-content;padding-top:12px;isolation:isolate;border-radius:6px}
+.gsign.l{--px:72%; --shape:polygon(var(--tip) 0,100% 0,100% 100%,var(--tip) 100%,0 50%)}
+.gsign.r{--px:28%; --shape:polygon(0 0,calc(100% - var(--tip)) 0,100% 50%,calc(100% - var(--tip)) 100%,0 100%)}
+.gsign .arm{position:relative;display:block;height:var(--bh);transform-origin:var(--px) 30%;filter:drop-shadow(0 3px 2px rgba(20,10,0,.45))}
+.gsign .edge{display:block;height:100%;padding:2px;background:#3a2210;clip-path:var(--shape)}
+.gsign .face{display:flex;align-items:center;height:100%;clip-path:var(--shape);white-space:nowrap;
+  font:700 var(--fs)/1 var(--serif);letter-spacing:.06em;color:#f6ebcb;text-shadow:0 1px 0 rgba(30,12,2,.6);
+  background:repeating-linear-gradient(180deg,rgba(0,0,0,.08) 0 1px,rgba(0,0,0,0) 1px 4px,rgba(255,220,170,.06) 4px 5px,rgba(0,0,0,0) 5px 7px),
+    linear-gradient(180deg,#8a5a34,#6c4224 60%,#58331b);box-shadow:inset 0 1px 0 rgba(255,225,180,.35)}
+.gsign.l .face{padding:0 14px 0 calc(var(--tip) + 6px)}
+.gsign.r .face{padding:0 calc(var(--tip) + 6px) 0 14px}
+.gsign .stem{display:block;height:var(--ph)}
+.gsign .post{position:absolute;z-index:-1;top:4px;bottom:3px;left:var(--px);width:var(--pw);margin-left:calc(var(--pw) / -2);
+  background:linear-gradient(90deg,#3a210f,#714828 45%,#4a2a14);border-radius:2px}
+.gsign .post::before{content:"";position:absolute;left:-2px;right:-2px;top:-3px;height:6px;border-radius:3px 3px 1px 1px;background:#2e1a0b}
+.gsign .shadow{position:absolute;z-index:-2;bottom:-4px;left:var(--px);width:46px;height:10px;margin-left:-14px;border-radius:50%;background:radial-gradient(closest-side,rgba(10,30,5,.5),rgba(10,30,5,0))}
+.gsign .tuft{position:absolute;bottom:-3px;left:var(--px);width:30px;height:12px;margin-left:-15px;image-rendering:pixelated}
+.gsign:hover .arm{animation:wobble .8s var(--ease-out)}
+.gsign:focus-visible{outline:3px solid var(--cream);outline-offset:4px}
+@keyframes wobble{0%{transform:rotate(0)}20%{transform:rotate(-4deg)}42%{transform:rotate(3deg)}64%{transform:rotate(-1.5deg)}84%{transform:rotate(.6deg)}100%{transform:rotate(0)}}
+
+/* worn-item slot chips (pixel tiles drawn by the game's 3D menu golfer) */
+.slot{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;position:relative}
+.slot img{max-width:34px;max-height:34px;width:auto;height:auto;image-rendering:pixelated}
+.slot.wide img{max-width:40px}
+
+/* golfer idle breath */
+.breathe{animation:breathe 3s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.006,.994)}}
+
+/* ---------- phone ---------- */
+.bbar{display:none}
+@media (max-width:759px),(max-aspect-ratio:1/1){
+  :root{--gut:14px; --bh:32px; --ph:34px; --pw:9px; --fs:15px; --tip:14px}
+  .topbar{padding-top:calc(10px + var(--sat));gap:8px}
+  .topbar .pass,.topbar .chip{display:none}
+  .iconbtn,.gift{width:40px;height:40px}
+  .pill{height:36px;font-size:15px;padding:0 12px 0 6px}
+  .coin{width:22px;height:22px}
+  .gsign.l .face{padding:0 10px 0 calc(var(--tip) + 4px)}
+  .gsign.r .face{padding:0 calc(var(--tip) + 4px) 0 10px}
+  .gsign{padding-top:6px}
+  .slot{width:40px;height:40px;border-radius:10px}
+  .slot img{max-width:28px;max-height:28px}
+  .phonechip{position:fixed;z-index:20;top:calc(60px + var(--sat));left:50%;transform:translateX(-50%)}
+  .phonechip .chip{display:inline-flex;height:32px;font-size:12.5px}
+  .bbar{display:flex;position:fixed;z-index:30;left:0;right:0;bottom:0;height:calc(70px + max(var(--sab),14px));padding:0 4px max(var(--sab),14px);align-items:stretch;
+    background:linear-gradient(180deg,#123d29,#08251a);box-shadow:inset 0 1.5px 0 rgba(215,178,99,.55),0 -8px 20px -8px rgba(0,0,0,.6)}
+  .bbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 10.5px/1 var(--body);letter-spacing:.03em;color:rgba(245,234,208,.7)}
+  .bbar button svg{width:24px;height:24px}
+  .bbar button.on{color:#f6dc97}
+  .bbar .passbtn{position:relative;margin-top:-18px}
+  .bbar .passbtn .disc{position:relative;width:54px;height:54px;border-radius:50%;background:var(--gold-grad);display:grid;place-items:center;
+    box-shadow:0 0 0 3px #0b2c1d,0 0 0 4.5px rgba(215,178,99,.8),0 6px 12px rgba(0,0,0,.5)}
+  .bbar .passbtn .disc svg{width:28px;height:28px}
+  .bbar .passbtn .badge{position:absolute;top:-4px;right:-8px;min-width:24px;height:20px;padding:0 5px;border-radius:10px;background:#0b2c1d;color:#f6dc97;font:800 12px/20px var(--body);box-shadow:inset 0 0 0 1.5px var(--brass)}
+  .bbar .passbtn .cost{padding:3px 6px;border-radius:6px;background:#fff6dc;color:#2b5a2f;font:800 11px/1 var(--body);letter-spacing:0}
+}
+.phonechip{display:none !important}
+@media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none !important;transition-duration:.01ms !important} }
