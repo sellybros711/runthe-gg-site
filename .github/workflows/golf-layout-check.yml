@@ -49,9 +49,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      # newer than the other golf jobs: check-home sets the phone's safe areas, which 1.47's browser cannot do
       - name: Install Playwright
         run: |
-          npm install --no-save playwright@1.47.2
+          npm install --no-save playwright@1.63.0
           npx playwright install --with-deps chromium
       - name: ${{ matrix.check }}
         run: |
