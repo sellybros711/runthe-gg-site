@@ -228,7 +228,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 - **The home** (`#home` in `index.html`, the HOME section of `main.js`) is the first screen. The 3D room
   stays behind it: the renderer's movie cast puts you by the bar in your full look (`homeUi()`), with a
   wider camera on desktop. It is one screen with no scrolling (the owner, 2026-12-04): the counters
-  (cash, stars, cheers) and a gear up top, the logo plate (`icon.png`), four round buttons down the sides
+  (cash, stars, cheers) and a gear up top, the logo plate (`icon.webp`), four round buttons down the sides
   (Look, Pubs, Learn, and the account), the pub's name on a hanging sign, and one green Play or Continue
   with the night's goal. Each side button opens a panel over the scene (`#hSheet`, one pane each:
   `#hYou`, `#hPubs`, `#hHow`, `#hMore`), shut by its close button, the dim, or Escape. Look is a part
