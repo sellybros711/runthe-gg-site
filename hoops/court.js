@@ -104,6 +104,10 @@ var CSS = [
 '.ct-fbk{position:absolute;left:50%;top:40%;z-index:4;transform:translateX(-50%);padding:7px 10px;background:rgba(5,7,13,.82);box-shadow:0 0 0 2px #05070d;white-space:nowrap;font-family:var(--k-f-pixel,"Press Start 2P",var(--display,Impact));font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#fff;pointer-events:none;animation:ctPop .7s steps(6) both;}',
 '.ct-fbk.p{color:#ffd166;font-size:16px;box-shadow:0 0 0 2px #ffd166;}.ct-fbk.g{color:#8ff0c2;}.ct-fbk.b{color:#ff8a7a;}',
 '@keyframes ctPop{0%{transform:translate(-50%,8px) scale(.8);opacity:0}25%{transform:translate(-50%,0);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-10px);opacity:0}}',
+/* a release: the word comes up off the shooter, not out of a box (st.feedback's `at`) */
+'.ct-fbk.rise{transform:translate(-50%,-100%);}',
+'@media (prefers-reduced-motion:no-preference){.ct-fbk.rise{animation:ctRise .9s cubic-bezier(.2,.8,.2,1) both;}}',
+'@keyframes ctRise{0%{transform:translate(-50%,-70%);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translate(-50%,-100%) translateY(-36px);opacity:0}}',
 '.ct-bars:before,.ct-bars:after{content:"";position:absolute;left:0;right:0;height:9%;background:#000;z-index:4;}',
 '.ct-bars:before{top:0}.ct-bars:after{bottom:0}',
 '.ct-rp{position:absolute;right:10px;top:12%;z-index:5;font-family:var(--k-f-pixel,"Press Start 2P",monospace);font-size:9px;color:#fff;background:#c8102e;padding:5px 7px;box-shadow:0 0 0 2px #05070d;}',
@@ -486,7 +490,7 @@ function stage(host, opts){
     rect(px - 2, ry - 6 + pU * UY, 4, base - (ry - 6 + pU * UY), METAL[2]); rect(px - 2, ry - 6 + pU * UY, 1, base - (ry - 6 + pU * UY), METAL[4]);
     rect(px - 5, base - 12, 10, 12, mix(roomC1 || '#c8102e', '#05070d', 0.25)); rect(px - 5, base - 12, 10, 1, mix(roomC1 || '#c8102e', '#ffffff', 0.25));
     quad([[gx, gy - 5], [px, ry - 6 + pU * UY], [px, ry - 3 + pU * UY], [gx, gy - 2]], METAL[2]);
-    var back = B.propCanvas('rim', { half: 'back', res: st.R });
+    var back = rimArt('back');
     ctx.drawImage(back, Math.round(rx - back.cw / 2), Math.round(ry - back.chh / 2), back.cw, back.chh);
   }
   /* the glass, a pane across the court behind the rim, seen from the corner */
@@ -513,8 +517,78 @@ function stage(host, opts){
       }
     }
     for (var j = 0; j < 4; j++) rect(rx - 4 + j * 2, ry + 1 + Math.round(len * 0.45), 2, 1, '#aab2c4');
-    var front = B.propCanvas('rim', { half: 'front', res: st.R });
+    var front = rimArt('front');
     ctx.drawImage(front, Math.round(rx - front.cw / 2), Math.round(ry - front.chh / 2), front.cw, front.chh);
+  }
+
+  /* A GREEN RELEASE PAYS OFF, as it does on a possession you play
+     (possession-ui.js): when your green goes down the rim is gold for three
+     frames and pixel sparks fly off it, in the men's own cells. The clip that
+     shows the ball going through carries `green`, and st.play sets it off on
+     the clip's first tick, never on a replay. A miss throws nothing, and
+     reduced motion gets the word only. Nothing here is read by a clip, a
+     meter or the engine. */
+  var FX = st.fx = { green: false, word: '', wordAt: null, me: null, rise: false, up: null, spawned: 0, flashed: 0, flash: 0, sparks: [], t: 0 };
+  function rimArt(half){
+    var o = { half: half, res: st.R };
+    if (FX.flash > 0) o.ink = { rim: '#ffd166' };
+    return B.propCanvas('rim', o);
+  }
+  /* the gold rim is traced while the ball is in the air, not on the frame it
+     is needed */
+  st.warmGold = function(){
+    if (REDUCED || !opts.hoop) return;
+    var ric = window.requestIdleCallback || function(f){ return setTimeout(f, 60); };
+    ric(function(){ if (!st.dead) ['back', 'front'].forEach(function(h){ B.propCanvas('rim', { half: h, res: st.R, ink: { rim: '#ffd166' } }); }); });
+  };
+  function burst(){
+    if (REDUCED) return;
+    FX.flash = 3; FX.t = performance.now();
+    for (var k = 0; k < 24; k++) {
+      var h = B.hash('spark:' + (FX.spawned + k)), a = Math.PI * (1.05 + ((h & 255) / 255) * 0.9), v = 45 + ((h >>> 8) & 15) * 6.5;
+      FX.sparks.push({ x: st.rim[0], y: st.rim[1], vx: Math.cos(a) * v * 0.9, vy: Math.sin(a) * v * 0.8, t: 0, life: 0.35 + ((h >>> 12) & 7) * 0.05, c: ['#fff7dc', '#ffd166', '#ffd166', '#e8a530'][(h >>> 16) & 3], big: (h >>> 20) % 2 === 0 });
+    }
+    FX.spawned += 24;
+  }
+  function sparks(){
+    if (!FX.sparks.length) return;
+    var now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - FX.t) / 1000)); FX.t = now;
+    FX.sparks = FX.sparks.filter(function(p){
+      p.t += dt; if (p.t >= p.life) return false;
+      p.vy += 220 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      var z = p.big && p.t < p.life * 0.6 ? 2 : 1;
+      rect(p.x, p.y, z, z, p.c);
+      return true;
+    });
+  }
+  /* where the top of him is on the screen now (his hair, his hands or the
+     ball over them), in CSS pixels of the court's box: the camera is a
+     transform on the canvas, so the canvas is asked where it is */
+  st.overMe = function(){
+    var a = (st.state.actors || []).filter(function(x){ return x.who === 'me'; })[0];
+    if (!a || !opts.me) return null;
+    var top = sy(a.x, a.y) - 62 - (a.jump || 0), n = 64;
+    try {
+      var c = document.createElement('canvas'); c.width = B.W; c.height = B.H;
+      var x = c.getContext('2d'); x.drawImage(sprite(opts.me, a.pose, st.yaw, st.R, false, true, st), 0, 0, B.W, B.H);
+      var d = x.getImageData(0, 0, B.W, B.H).data;
+      for (var i = 3; i < d.length; i += 4) if (d[i] > 200) { n = Math.floor((i >> 2) / B.W); break; }
+    } catch (e) {}
+    top += n < 64 ? n : 0;
+    var b = st.state.ball;
+    if (b && Math.abs(b.x - a.x) < 16) top = Math.min(top, sy(b.x, b.y) - 5);
+    var r = cv.getBoundingClientRect(), e0 = el.getBoundingClientRect();
+    return { jump: a.jump || 0, x: r.left - e0.left + a.x / st.cw * r.width, y: r.top - e0.top + (top - 1) / st.ch * r.height };
+  };
+
+  /* he can go up after he lets go (a dunk is loaded on the floor), and he
+     went up through his own word: it stays over him, and never comes down */
+  function carry(s){
+    var w = FX.up;
+    if (!w || !w.el.parentNode) { FX.up = null; return; }
+    var a = (s.actors || []).filter(function(x){ return x.who === 'me'; })[0], j = a ? a.jump || 0 : 0;
+    var y = Math.max(w.roof, w.y - Math.max(0, j - w.jump) * st.k);
+    if (y < w.at - 0.5) { w.at = y; w.el.style.top = Math.round(y) + 'px'; }
   }
 
   var conf = [];
@@ -618,6 +692,7 @@ function stage(host, opts){
     if (opts.hoop) hoopFront(s);
     if (ball && !ball.behind) drawBall(ball);
     if (opts.hoop) glass(s);
+    if (opts.hoop) { sparks(); if (FX.flash > 0) { FX.flash--; FX.flashed++; } }
     if (s.dust) s.dust.forEach(function(d0){ var d = { x: d0.x, y: sy(d0.x, d0.y), t: d0.t }, r = d.t; rect(d.x - r, d.y - 1, 1, 1, 'rgba(230,214,190,.7)'); rect(d.x + r, d.y - 1, 1, 1, 'rgba(230,214,190,.7)'); rect(d.x - r + 1, d.y - 2, 1, 1, 'rgba(230,214,190,.45)'); rect(d.x + r - 1, d.y - 2, 1, 1, 'rgba(230,214,190,.45)'); });
     if (s.props) s.props.forEach(function(p){ drawProp(p); });
     if (s.confetti && !REDUCED) {
@@ -625,6 +700,7 @@ function stage(host, opts){
       conf.forEach(function(p){ p.y += p.v; p.x += Math.sin((p.y + p.v * 9) / 6) * 0.4; rect(p.x, p.y, (p.y | 0) % 3 ? 2 : 1, 1, p.c); });
       conf = conf.filter(function(p){ return p.y < st.ch; });
     } else if (!s.confetti) conf = [];
+    if (FX.up) carry(s);
     if (!st.bare) { lens(s); camera(s); }
   }
   /* THE BROADCAST CAMERA. It leans in when the building gets loud and further
@@ -807,6 +883,7 @@ function stage(host, opts){
       while (acc >= per) {
         acc -= per;
         if (cues[t] && !clip.slow) S.cue(cues[t]);
+        if (t === 0 && clip.green && !clip.slow) burst();
         /* CONTACT HAS WEIGHT: a dunk landing on the rim (the thud) or a block
            (clip.impact) holds that frame a beat and kicks the camera, the way
            a console sells the hit. Never on a replay. */
@@ -848,11 +925,21 @@ function stage(host, opts){
     l.innerHTML = '<i></i><div><b>' + esc(name) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
   };
   st.say = function(text, big){ var c = el.querySelector('.ct-call'); c.textContent = text || ''; c.classList.toggle('big', !!big); };
-  /* How the press went, over the court for a beat. */
-  st.feedback = function(text, tone){
+  /* How the press went, over the court for a beat. `at` (st.overMe) sends
+     the word up from the shooter instead, kept inside the court's box and
+     under the score bug. */
+  st.feedback = function(text, tone, at){
     var o = el.querySelector('.ct-fbk'); if (o) o.parentNode.removeChild(o);
+    FX.word = text || ''; FX.rise = !!(text && at); FX.me = at || null; FX.wordAt = null; FX.up = null;
     if (!text) return;
-    o = document.createElement('div'); o.className = 'ct-fbk ' + (tone || ''); o.textContent = text; el.appendChild(o);
+    o = document.createElement('div'); o.className = 'ct-fbk ' + (tone || '') + (at ? ' rise' : ''); o.textContent = text; el.appendChild(o);
+    if (at) {
+      var hw = o.offsetWidth / 2 + 6, ww = el.clientWidth || 360, bug = el.querySelector('.ct-bug');
+      var roof = (bug ? bug.offsetTop + bug.offsetHeight : 0) + 6 + o.offsetHeight;
+      var lx = Math.round(clamp(at.x, hw, Math.max(hw, ww - hw))), ty = Math.round(Math.max(roof, at.y));
+      o.style.left = lx + 'px'; o.style.top = ty + 'px'; FX.wordAt = { x: lx, y: ty };
+      FX.up = { el: o, y: ty, at: ty, roof: roof, jump: at.jump };
+    }
     setTimeout(function(){ if (o.parentNode) o.parentNode.removeChild(o); }, 900);
   };
   /* THE REST OF THE FLOOR. A moment is two or three men, and the other
@@ -1191,7 +1278,12 @@ function controls(spec, st){
     st.hold = true;
     ctl.hidden = true; ctl.removeAttribute('data-armed');
     st.say('');
-    st.feedback(words, tone);
+    /* a release (a hold or a launch: info says whether it was a green) sends
+       its word up off the man who let it go; a read or a shot clock does not */
+    var rel = !!(info && info.green != null);
+    st.fx.green = rel && info.green;
+    st.feedback(words, tone, rel ? st.overMe() : null);
+    if (st.fx.green) st.warmGold();
     if (tone === 'p') S.cue('perfect');
     done(Math.round(q * 100) / 100, info || {});
   }
@@ -1249,6 +1341,9 @@ function controls(spec, st){
       cur.release = function(){
         if (!held || !cur) return;
         var q = holdTouch(pos, zone, center), d = pos - center, gr = grade(q), words;
+        /* "Green" is the gold core and nothing beside it, because that is what
+           the engine is told: a 0.98 read Green, and then could miss */
+        if (gr[1] === 'p' && q < 1) gr = ['Good', 'g'];
         if (pos >= 1) words = 'Held too long';
         else if (gr[1] === 'p') words = 'Green';
         else words = (gr[1] === 'g' ? 'Good, ' : '') + (d < 0 ? 'early' : 'late');
@@ -1546,6 +1641,8 @@ function moment(host, spec, cb){
     if (!made || REDUCED || !(pressure >= 1 || spec.kind === 'buzzer')) return list;
     return list.concat([function(){ st.replay(true); var c = replay(); c.slow = 2.2; return c; }, function(){ st.replay(false); return null; }]);
   }
+  /* the clip the ball goes through on, when it was a green and it went down */
+  function pay(clip, green, made){ if (green && made) clip.green = true; return clip; }
   function callFor(made){ return made ? calls(spec.makeCall) : calls(spec.missCall); }
 
   /* ── a jumper: pull-up, catch-and-shoot, step-back, fadeaway or a heave ── */
@@ -1590,7 +1687,7 @@ function moment(host, spec, cb){
       arm();
     }
     function shoot(q, info){
-      var res = resolve({ touch: q, green: !!(info && info.green) }), made = !!res.made;
+      var green = !!(info && info.green), res = resolve({ touch: q, green: green }), made = !!res.made;
       var sx = heldRise && step ? x - 8 : x;
       var moves = [];
       if (variant === 'stepback' && !heldRise) {
@@ -1604,7 +1701,7 @@ function moment(host, spec, cb){
       var flyActors = function(t){ return [{ who: 'me', x: sx - drift - (drift ? Math.min(4, t) : 0), y: st.playY, pose: t < 5 ? 'shot3' : 'shot4', jump: Math.max(0, 10 - t * 2) }, D(t < 4 ? 'block2' : 'stand', Math.max(0, 15 - t * 4))]; };
       var flen = variant === 'heave' ? 20 : spec.kind === 'three' || spec.kind === 'buzzer' ? 16 : 13;
       moves.push(function(){ return CLIPS.flight(st, from(), made, flyActors, flen, hi); });
-      moves.push(function(){ return CLIPS.result(st, made, function(){ return [{ who: 'me', x: sx - drift, y: st.playY, pose: 'shot4' }, D('stand')]; }); });
+      moves.push(function(){ return pay(CLIPS.result(st, made, function(){ return [{ who: 'me', x: sx - drift, y: st.playY, pose: 'shot4' }, D('stand')]; }), green, made); });
       st.run(withReplay(moves, made, function(){ return CLIPS.flight(st, from(), made, flyActors, flen, hi); }), function(){
         if (spec.kind === 'buzzer' || spec.kind === 'three') S.cue('buzzer');
         finish(made, callFor(made), sx - drift);
@@ -1675,7 +1772,7 @@ function moment(host, spec, cb){
           var acts = [a].concat(poster ? [big(t > 4 ? 'block1' : 'block0', t > 4 ? (t - 4) * 4 : 0)] : guards);
           return { actors: acts, ball: { x: hn[0] - 1, y: hn[1] - 2 }, loud: 3, focus: xx };
         }, cues: { 2: 'squeak' } },
-        function(){ return made
+        function(){ return pay(made
           ? (layup ? CLIPS.result(st, true, function(t){ return withG([{ who: 'me', x: rev ? st.rim[0] + 7 : end, y: st.playY, pose: 'shot4', jump: Math.max(0, top - t * 6), flip: rev }]); })
             : { len: 14, key: 3, at: function(t){
               var a = { who: 'me', x: end, y: st.playY, pose: t < 8 ? 'dunk4' : 'shot4', jump: t < 8 ? top : Math.max(0, top - (t - 7) * 12) };
@@ -1686,7 +1783,7 @@ function moment(host, spec, cb){
             var a = { who: 'me', x: end - Math.min(8, t), y: st.playY, pose: t < 5 ? 'dunk3' : 'sad1', jump: Math.max(0, top - t * 8) };
             return { actors: [a, big('block0')], ball: { x: lerp(st.rim[0] - 10, st.rim[0] - 40, t / 13), y: st.playY - 3 - Math.max(0, 20 - t * 3), spin: t }, loud: 1, focus: end };
           }, cues: { 1: 'thud', 3: 'whistle' } }
-            : CLIPS.result(st, false, function(t){ return withG([{ who: 'me', x: end, y: st.playY, pose: 'shot4', jump: Math.max(0, top - t * 10) }]); }); },
+            : CLIPS.result(st, false, function(t){ return withG([{ who: 'me', x: end, y: st.playY, pose: 'shot4', jump: Math.max(0, top - t * 10) }]); }), !!info.green, made); },
       ];
       st.run(withReplay(list, made && (!layup || euro || rev), function(){ return list[0]; }), function(){ finish(made, callFor(made), rev ? st.rim[0] + 7 : end); });
     }
@@ -1714,7 +1811,7 @@ function moment(host, spec, cb){
             seq.push(CLIPS.dribble(st, x, build, 8));
             seq.push(CLIPS.rise(st, x, build));
             seq.push(function(){ var aa = { who: 'me', x: x, y: st.playY, pose: 'shot2', jump: 10 }; var f = hand('shot2', aa, build); return CLIPS.flight(st, [f[0], f[1] - 2], mk, function(t){ return [{ who: 'me', x: x, y: st.playY, pose: t < 5 ? 'shot3' : 'shot4', jump: Math.max(0, 10 - t * 2) }]; }, 12); });
-            seq.push(function(){ return Object.assign(CLIPS.result(st, mk, function(){ return [{ who: 'me', x: x, y: st.playY, pose: 'shot4' }]; }), { call: si === 0 ? (mk ? 'One.' : 'Off the front.') : '' }); });
+            seq.push(function(){ return pay(Object.assign(CLIPS.result(st, mk, function(){ return [{ who: 'me', x: x, y: st.playY, pose: 'shot4' }]; }), { call: si === 0 ? (mk ? 'One.' : 'Off the front.') : '' }), si ? !!ib.green : !!ia.green, mk); });
           });
           st.run(seq, function(){ finish(n, n === 2 ? calls(spec.makeCall) : n === 1 ? spec.halfCall || calls(spec.missCall) : calls(spec.missCall), x); });
         });
@@ -1844,13 +1941,13 @@ function moment(host, spec, cb){
       var n = Math.max(5, Math.round(dur * 12)), dr = variant === 'turn' ? 5 : 0, seq = ['shot0', 'shot0', 'shot1', 'shot1', 'shot2', 'shot2'], jmp = [0, 0, 3, 6, 9, 10];
       st.play({ len: n, at: function(t){ var k = Math.min(5, Math.floor(t / (n - 1) * 6)), a = { who: 'me', x: mx - dr * t / (n - 1), y: st.playY, pose: seq[k], jump: jmp[k] }, hn = hand(seq[k], a, build); return { actors: [a, D(mx, k > 2 ? 'block1' : 'block0', k > 2 ? (k - 2) * 3 : 0)], ball: { x: hn[0], y: hn[1] - 2 }, loud: 3, focus: mx }; }, cues: { 0: 'squeak' } });
     } }, function(q, info){
-      var res = resolve({ touch: q, green: !!(info && info.green) }), made = !!res.made;
+      var green = !!(info && info.green), res = resolve({ touch: q, green: green }), made = !!res.made;
       var sx = mx, list = [];
       if (variant === 'dropstep') {
         var end = rx() - 22;
         list.push({ len: 6, at: function(t){ var xx = lerp(sx, end, t / 5), a = { who: 'me', x: xx, y: st.playY + (t < 3 ? 2 : 0), pose: cyc('walk', t, 1), flip: t < 2 }; var hn = hand(a.pose, a, build); return { actors: [a, D(sx, 'block0')], ball: { x: hn[0], y: hn[1] }, loud: 3, focus: xx }; }, cues: { 0: 'squeak' } });
         list.push({ len: 8, at: function(t){ var seq = ['dunk0', 'dunk1', 'dunk2', 'dunk2', 'dunk3', 'dunk3', 'dunk3', 'dunk3'], a = { who: 'me', x: end, y: st.playY, pose: seq[t], jump: [0, 4, 12, 22, 28, 30, 30, 30][t] }, hn = hand(seq[t], a, build); return { actors: [a, D(sx, t > 2 ? 'block1' : 'block0', t > 2 ? (t - 2) * 3 : 0)], ball: { x: hn[0], y: hn[1] - 1 }, loud: 3, focus: end }; } });
-        list.push(function(){ return CLIPS.result(st, made, function(t){ return [{ who: 'me', x: end, y: st.playY, pose: made ? 'dunk4' : 'shot4', jump: Math.max(0, 30 - t * 8) }, D(sx, 'stand')]; }); });
+        list.push(function(){ return pay(CLIPS.result(st, made, function(t){ return [{ who: 'me', x: end, y: st.playY, pose: made ? 'dunk4' : 'shot4', jump: Math.max(0, 30 - t * 8) }, D(sx, 'stand')]; }), green, made); });
         st.run(withReplay(list, made, function(){ return list[1]; }), function(){ finish(made, callFor(made), end); });
         return;
       }
@@ -1859,7 +1956,7 @@ function moment(host, spec, cb){
       var from = function(){ var a = { who: 'me', x: sx - drift, y: st.playY, pose: 'shot2', jump: 10 }, f = hand('shot2', a, build); return [f[0], f[1] - 2]; };
       var fly = function(t){ return [{ who: 'me', x: sx - drift, y: st.playY, pose: t < 5 ? 'shot3' : 'shot4', jump: Math.max(0, 10 - t * 2) }, D(sx, 'block2', Math.max(0, 9 - t * 3))]; };
       list.push(function(){ return CLIPS.flight(st, from(), made, fly, 11, variant === 'hook' ? 1.3 : 0.9); });
-      list.push(function(){ return CLIPS.result(st, made, function(){ return [{ who: 'me', x: sx - drift, y: st.playY, pose: 'shot4' }, D(sx, 'stand')]; }); });
+      list.push(function(){ return pay(CLIPS.result(st, made, function(){ return [{ who: 'me', x: sx - drift, y: st.playY, pose: 'shot4' }, D(sx, 'stand')]; }), green, made); });
       st.run(withReplay(list, made, function(){ return CLIPS.flight(st, from(), made, fly, 11, variant === 'hook' ? 1.3 : 0.9); }), function(){ finish(made, callFor(made), sx - drift); });
     });
   }
