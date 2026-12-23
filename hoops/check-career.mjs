@@ -5219,7 +5219,11 @@ async function browser() {
         });
         let meterSeen = 0, bankSeen = 0, ovrSeen = 0, counted = 0, live = 0, liveOf = 0, lit = 0, litOf = 0;
         const bad = [];
-        for (let i = 0; i < 40 && (meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4); i++) {
+        /* a season's beats (career/beats.js) move a meter by a point or three, so two moves can be
+           two small ones: it plays on until one was big enough to be seen counting. The presses
+           past the sample below are read for what moved, not for what the next press is under */
+        for (let i = 0; i < 40 && (meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4 || (moving && counted < 1)); i++) {
+          const sample = meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4;
           await passYear(page);
           await page.waitForTimeout(250);
           const pre = await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; if (!L) return null; const c = document.querySelector('#cr-card'); return { m: Object.assign({}, L.m), cash: L.cash, ovr: C.show(C.ovrOf(L)), key: c ? c.querySelector('#cr-card-h').textContent : null, card: L.pending.length }; });
@@ -5247,7 +5251,7 @@ async function browser() {
             const n = (yr && yr.getBoundingClientRect().height ? yr : null) || document.querySelector('.cr-choice') || document.querySelector('#cr-next');
             return !!n && !n.disabled;
           });
-          if (nx && !nx.skip) { liveOf++; if (nx.mine && on) live++; else bad.push(`the next press was ${nx.mine ? 'still off at 600ms' : 'covered by ' + nx.by} (${nx.what}) after press ${i}`); }
+          if (sample && nx && !nx.skip) { liveOf++; if (nx.mine && on) live++; else bad.push(`the next press was ${nx.mine ? 'still off at 600ms' : 'covered by ' + nx.by} (${nx.what}) after press ${i}`); }
           /* an answer is told first (7l): what is under it arrives, and what it moved counts, once it has gone */
           if (await passOut(page)) {
             t0 = Date.now(); cd = await landed();
