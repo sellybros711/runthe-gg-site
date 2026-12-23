@@ -35,9 +35,11 @@ const open = async (w, h, q, host, opt) => {
   const c = await b.newContext({ viewport: { width: w, height: h }, ...(opt || {}) });
   await c.addInitScript(() => { localStorage.setItem('bag_tour_done', 'true');
     for (let i = 1; i < 6; i++) localStorage.setItem(i === 1 ? 'bag_s1_launch_seen' : 'bag_s' + i + '_launch_seen', '1'); });
+  // the page, its fonts and its libraries only: ads, analytics and accounts log errors of their own
+  await c.route((u) => !['localhost', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'].includes(u.hostname) && /^http/.test(u.protocol), (r) => r.abort());
   const p = await c.newPage();
   p.on('pageerror', (e) => errs.push(String(e)));
-  // a blocked ad or analytics host is the machine's network, not the page
+  // a request that did not go through is the network, not the page
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Failed to fetch|ERR_|net::/.test(m.text())) errs.push(m.text()); });
   await p.goto((host || HOST) + '/golf/' + (q || ''), { waitUntil: 'load' });
   await p.waitForFunction(() => typeof render === 'function' && window.RTT_PUTT && !document.getElementById('rttboot'), null, { timeout: 20000 }).catch(() => {});

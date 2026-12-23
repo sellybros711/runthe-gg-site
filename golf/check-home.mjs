@@ -78,7 +78,9 @@ const READ = () => {
 };
 const hit = (a, c) => !!(a && c && a.l < c.r && a.r > c.l && a.t < c.b && a.b > c.t);
 
-const b = await chromium.launch();
+// unhinted type, so words are the same width on every machine (a runner's hinting rounds each letter to a whole pixel,
+// and the name tag then does not scale by exactly --ftk)
+const b = await chromium.launch({ args: ['--font-render-hinting=none'] });
 const errs = [];
 const open = async (iso, w, h, insets, phone = w < 600) => {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: phone, hasTouch: phone });
