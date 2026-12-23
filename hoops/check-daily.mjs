@@ -19,6 +19,8 @@
  *  9. A Coin Rush doubles what play pays, and only play.
  * 10. The page: the strip, the hub, a spin that stops on the prize it paid,
  *     the streak and the quests, and a daily finished filing its day.
+ * 11. The wheel's prizes face right side up at rest and all through a spin,
+ *     each inside its own wedge, clear of the hub, on a phone and a desktop.
  */
 import fs from 'fs';
 import path from 'path';
@@ -288,9 +290,78 @@ async function browser(){
   ok(!wide.length, '10 nothing runs off a 390px phone (' + wide.join(', ') + ')');
   await page.click('.dy-ov .dy-x');
   ok(await page.evaluate(() => !document.querySelector('.dy-ov')), '10 the hub closes');
+  await upright(b, serve, boom);
   ok(!out.length, '10 no request reached a payment endpoint');
   ok(!boom.length, '10 nothing threw (' + boom.join(' | ') + ')');
   await b.close();
+}
+/* 11. every label's angle ON SCREEN is every transform above it multiplied
+   out, so a label put back on the turning face fails as surely as one that
+   lost its counter turn. The spin is paused at set times, so a slow machine
+   reads the same frames a fast one does. */
+async function upright(b, serve, boom){
+  const read = (page) => page.evaluate(() => {
+    const deg = (el) => { let m = new DOMMatrix(); for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const t = getComputedStyle(e).transform; if (t && t !== 'none') m = new DOMMatrix(t).multiply(m); } return Math.atan2(m.b, m.a) * 180 / Math.PI; };
+    const wrap = document.querySelector('.dy-wwrap').getBoundingClientRect(), cx = wrap.left + wrap.width / 2, cy = wrap.top + wrap.height / 2;
+    const face = document.querySelector('.dy-wface'), turned = deg(face), labs = [...document.querySelectorAll('.dy-wwrap .dy-wlab')], seg = 360 / labs.length;
+    const rim = face.offsetWidth * 259 / 560, hub = document.querySelector('.dy-whub').offsetWidth / 2 + 4;
+    let tilt = 0, side = 0, far = 0, near = 1e9, blank = 0;
+    labs.forEach((l, i) => {
+      const bits = [l.querySelector('img'), l.querySelector('b')];
+      if (!bits[0].naturalWidth || !bits[1].textContent) blank++;
+      bits.forEach((el) => {
+        tilt = Math.max(tilt, Math.abs(deg(el)));
+        const r = el.getBoundingClientRect();
+        [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]].forEach(([x, y]) => {
+          const a = Math.atan2(x - cx, cy - y) * 180 / Math.PI, off = ((a - turned - i * seg) % 360 + 540) % 360 - 180, d = Math.hypot(x - cx, y - cy);
+          side = Math.max(side, Math.abs(off) / (seg / 2)); far = Math.max(far, d / rim); near = Math.min(near, d / hub);
+        });
+      });
+    });
+    return { n: labs.length, turned, tilt, side, far, near, blank };
+  });
+  const good = (r) => r.n === 13 && !r.blank && r.tilt < 0.01 && r.side <= 1 && r.far <= 1 && r.near >= 1;
+  const say = (rs) => { const w = (k, f) => f(...rs.map((r) => r[k])); return rs.length + ' angles, ' + w('n', Math.min) + ' labels, worst tilt ' + w('tilt', Math.max).toFixed(3) + ' deg, side ' + w('side', Math.max).toFixed(2) + ', rim ' + w('far', Math.max).toFixed(2) + ', hub ' + w('near', Math.min).toFixed(2); };
+  for (const [w, h, rank, still] of [[390, 844, 0], [390, 844, 19], [1440, 900, 19], [390, 844, 0, true]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: still ? 'reduce' : 'no-preference' }), page = await ctx.newPage();
+    page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+    await page.addInitScript(() => { try { localStorage.setItem('rtf.guide.v1', '1'); localStorage.setItem('rtf.scenes.v1', 'off'); } catch (e) {} window.RTF_BOARD_URL = 'http://local.test/sb'; });
+    await page.route('**/*', serve);
+    await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+    await page.waitForSelector('#hp-daily:not([hidden]) .dy-guest', { timeout: 10000 });
+    /* the prize is picked here, so the wheel lands where the check says */
+    await page.evaluate((idx) => {
+      const st = RTF_AUTH.state; RTF_AUTH.state = () => Object.assign({}, st(), { signedIn: true });
+      const rp = RTF_DAILY.rep; RTF_DAILY.rep = (c) => Object.assign({}, rp(c), { idx });
+      const D = RTF_WARD.daily, sp = D.spins; D.spins = () => Object.assign({}, sp(), { free: true, total: 1 });
+      D.spin = (r) => ({ index: window.__land, prize: RTF_DAILY.wheel(r)[window.__land] });
+      RTF_DAILY_UI.open('wheel');
+    }, rank);
+    await page.waitForSelector('.dy-ov .dy-wface canvas');
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(300);
+    const at = w + 'px, rank ' + rank + (still ? ', reduced motion' : ''), rest = [await read(page)], mid = [];
+    for (const land of [7, 10, 3]) {
+      await page.evaluate((i) => { window.__land = i; document.querySelector('.dy-spin').click(); }, land);
+      if (!still) {
+        await page.waitForFunction(() => document.querySelector('.dy-wface').getAnimations().length > 0);
+        for (const t of [120, 400, 900, 1600, 2600, 4200]) {
+          await page.evaluate((ms) => document.querySelector('.dy-wwrap').getAnimations({ subtree: true }).filter((a) => a.transitionProperty === 'transform').forEach((a) => { a.pause(); a.currentTime = ms; }), t);
+          mid.push(await read(page));
+        }
+        await page.evaluate(() => document.querySelector('.dy-wwrap').getAnimations({ subtree: true }).filter((a) => a.transitionProperty === 'transform').forEach((a) => a.finish()));
+      }
+      /* .won on the wheel, not the prize card: the last spin's card is still up */
+      await page.waitForSelector('.dy-ov .dy-wwrap.won', { timeout: 9000 });
+      rest.push(await read(page));
+      await page.waitForFunction(() => { const s = document.querySelector('.dy-spin'); return s && !s.disabled; }, null, { timeout: 5000 });
+      rest.push(await read(page));
+    }
+    ok(new Set(rest.map((r) => Math.round(r.turned))).size >= 4 && rest.every(good), '11 at rest every prize is upright and in its wedge (' + at + ': ' + say(rest) + ')');
+    if (!still) ok(new Set(mid.map((r) => Math.round(r.turned))).size >= 12 && mid.every(good), '11 and all through a spin (' + at + ': ' + say(mid) + ')');
+    await ctx.close();
+  }
 }
 if (!QUICK) await browser();
 
