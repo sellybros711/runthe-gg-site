@@ -2446,7 +2446,7 @@ window.GA_ID='G-L29P5MRWKE';
 
   <!-- STEP 1 -->
   <div id="createStep1">
-    <h2>Who Are You? <span class="sub2">Step 1 of 2. The rest you earn in the ring</span></h2>
+    <h2>Who are you?</h2>
     <div class="grid g2">
       <div class="card">
         <label class="fld"><div class="flab">Ring Name</div>
@@ -2495,7 +2495,7 @@ window.GA_ID='G-L29P5MRWKE';
 
   <!-- STEP 2 -->
   <div id="createStep2" style="display:none;">
-    <h2>Your Look <span class="sub2">change it any time in the Locker</span></h2>
+    <h2>Your look</h2>
     <div class="custom-wrap">
       <div>
         <div class="avwrap big" id="cAvWrap"></div>
@@ -2630,7 +2630,7 @@ window.GA_ID='G-L29P5MRWKE';
 <!-- ============ ARSENAL / MOVES ============ -->
 <div class="screen" id="s-moves">
   <div class="gnav" data-scr="moves"></div>
-  <h2>Arsenal <span class="sub2">unlock by hitting the attribute + mastery gates</span></h2>
+  <h2>Moves</h2>
   <div id="movesBody"></div>
 </div>
 
@@ -2644,14 +2644,14 @@ window.GA_ID='G-L29P5MRWKE';
 <!-- ============ MENTORS ============ -->
 <div class="screen" id="s-mentors">
   <div class="gnav" data-scr="mentors"></div>
-  <h2>Mentors <span class="sub2">train under a legend to earn their signature</span></h2>
+  <h2>Mentors</h2>
   <div id="mentorBody"></div>
 </div>
 
 <!-- ============ LOCKER ============ -->
 <div class="screen" id="s-locker">
   <div class="gnav" data-scr="locker"></div>
-  <h2>Locker Room <span class="sub2">equip what you own · locked items come from the Merch Stand</span></h2>
+  <h2>Your Look</h2>
   <div class="custom-wrap">
     <div>
       <div class="avwrap big" id="lockAv"></div>
@@ -2667,7 +2667,7 @@ window.GA_ID='G-L29P5MRWKE';
 <!-- ============ SHOP ============ -->
 <div class="screen" id="s-shop">
   <div class="gnav" data-scr="shop"></div>
-  <h2>Merch Stand <span class="sub2">cosmetics only: skills are earned, never sold</span></h2>
+  <h2>Merch</h2>
   <div id="shopBody"></div>
 </div>
 
@@ -2681,7 +2681,7 @@ window.GA_ID='G-L29P5MRWKE';
 <!-- ============ LOCKER ROOM ============ -->
 <div class="screen" id="s-crew">
   <div class="gnav" data-scr="crew"></div>
-  <h2>The Locker Room <span class="sub2">who has your back, and who wants it broken</span></h2>
+  <h2>Friends</h2>
   <div id="crewBody"></div>
 </div>
 
@@ -2715,21 +2715,21 @@ window.GA_ID='G-L29P5MRWKE';
 <!-- ============ CONTRACT / THE BUSINESS ============ -->
 <div class="screen" id="s-deal">
   <div class="gnav" data-scr="deal"></div>
-  <h2>The Business <span class="sub2">your deal, your schedule, your character</span></h2>
+  <h2>Contract</h2>
   <div id="dealBody"></div>
 </div>
 
 <!-- ============ WORLD ============ -->
 <div class="screen" id="s-world">
   <div class="gnav" data-scr="world"></div>
-  <h2>The World <span class="sub2">nine promotions · everyone you'll meet on the way up</span></h2>
+  <h2>World</h2>
   <div id="worldBody"></div>
 </div>
 
 <!-- ============ BACKSTAGE ============ -->
 <div class="screen" id="s-backstage">
   <div class="gnav" data-scr="backstage"></div>
-  <h2>Backstage <span class="sub2">the halls before the bell · who's around, who wants a word</span></h2>
+  <h2>Backstage</h2>
   <div id="backstageBody"></div>
 </div>
 
@@ -4787,7 +4787,9 @@ function loyaltyLabel(v){
   return {t:'About to turn on you',c:'#f0907f'};
 }
 // can you ask? real wrestling logic: they have to rate you first
-function canAlly(id){ const R=rel(id); return !isAlly(id) && R.respect>=55 && R.heat<40; }
+// the bar an alliance asks for; the Friends screen reads these, so the two agree
+const ALLY_RESPECT=55, ALLY_HEAT=40;
+function canAlly(id){ const R=rel(id); return !isAlly(id) && R.respect>=ALLY_RESPECT && R.heat<ALLY_HEAT; }
 function canTag(id){ const a=allyOf(id); return a && !a.tag && !myTeam(); }
 function canStable(){ return !myStable() && allies().length>=2; }
 // A manager is an ally standing at ringside. They will not wrestle, but they
@@ -16582,7 +16584,7 @@ function restoreBackup(){
    TRAINING / MOVES / MENTORS / SHOP / RECORD
    ============================================================ */
 function renderTrain(){
-  $('tpLbl').textContent=G.w.tp+' training point'+(G.w.tp===1?'':'s')+' available · '+G.w.xp+'/100 XP to next';
+  $('tpLbl').textContent=G.w.tp+' point'+(G.w.tp===1?'':'s')+' to spend · '+G.w.xp+'/100 XP';
   $('trainBody').innerHTML=`<div class="grid g2">`+ATTRS.map(([k,label])=>{
     const v=G.w.attrs[k], cost=1;
     return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;">
@@ -16592,13 +16594,12 @@ function renderTrain(){
       <div style="text-align:right;"><div class="mono" style="font-size:22px;font-weight:800;">${Math.round(v)}<span class="numband">${bandOf('attr',v)}</span></div>
       <button ${G.w.tp<cost||v>=99?'disabled':''} onclick="spendTP('${k}')">+1</button></div></div>
       <div class="bar" style="margin-top:8px;"><i style="width:${clamp(v)}%"></i></div></div>`;
-  }).join('')+`</div>
-  <p class="hint" style="margin-top:14px;">Training points come from matches and training weeks. You also get better on your own every year until around 30-32, then it starts to slide. Make the most of your prime.</p>`;
+  }).join('')+`</div>`;
 }
 function gateHint(k){
   const cats=MCATS.filter(c=>c.attr===k).map(c=>c.name);
   const next=MOVES.filter(m=>catById(m.cat).attr===k&&!moveUnlocked(m)&&m.val>G.w.attrs[k]).sort((a,b)=>a.val-b.val)[0];
-  return (cats.length?'Drives '+cats.join(' & ')+'. ':'')+(next?`Next gate: ${next.val} → ${next.name}`:'');
+  return next?`At ${next.val}: ${next.name}`:'';
 }
 function spendTP(k){ if(G.w.tp<1) return; G.w.tp--; G.w.attrs[k]=clamp(G.w.attrs[k]+growMult(k));
   const u=checkUnlocks(); save(); renderTrain(); refreshHud();
@@ -16619,10 +16620,8 @@ function renderMoves(){
       <div style="font-weight:800;color:var(--cream);">${catIcon(c.id,20)} ${c.name}
         ${mastMult(c.id)>1.05?`<span class="badge b-leg" style="margin-left:4px;">×${mastMult(c.id).toFixed(1)}</span>`:''}</div>
       <span class="badge b-com">T${t} ${MTIERS[t-1].name}</span></div>
-    <div class="hint" style="margin-top:4px;">${c.blurb}</div>
-    <div class="hint" style="margin-top:6px;">Governed by ${ATTRS.find(a=>a[0]===c.attr)[1]} · mastery ${m0}${nx?' / '+nx.mastery:''}</div>
+    <div class="hint" style="margin-top:6px;">${ATTRS.find(a=>a[0]===c.attr)[1]} · mastery ${m0}${nx?' / '+nx.mastery:''}</div>
     <div class="bar gd" style="margin-top:6px;"><i style="width:${nx?clamp(m0/nx.mastery*100):100}%"></i></div>
-    <div class="hint" style="margin-top:8px;">Emphasize this category in your game plan to build mastery. A move unlocks when you clear <b>both</b> its attribute gate and its tier's mastery gate.</div>
   </div>`;
   MTIERS.forEach(tr=>{
     const list=MOVES.filter(m=>m.cat===c.id&&m.tier===tr.t);
@@ -16765,26 +16764,22 @@ function renderPass(){
     <div class="ph-l">
       <div class="ph-tier">TIER <b>${tier}</b><span> / ${PASS_TIERS}</span></div>
       <div class="ph-bar"><i style="width:${pct}%"></i></div>
-      <div class="hint">${tier>=PASS_TIERS?'Track complete. Every tier is yours.':`${into.toLocaleString()} / ${need.toLocaleString()} XP to tier ${tier+1}`}</div>
+      <div class="hint">${tier>=PASS_TIERS?'Track complete.':`${(need-into).toLocaleString()} XP to tier ${tier+1}`}</div>
     </div>
     <div class="ph-r">
       <div class="ph-days">${ssn.daysLeft}</div>
-      <div class="hint">day${ssn.daysLeft===1?'':'s'} left, then the track resets</div>
+      <div class="hint">day${ssn.daysLeft===1?'':'s'} left</div>
     </div>
   </div>`;
   // what feeds the track, said plainly, and what today has left in it
   const left=Math.max(0, PASS_XP_DAY-(p.dayKey===dayKey()?(p.dayXp||0):0));
-  h+=`<div class="passnote">
-    <b>Everything that pays coins climbs this track.</b> Matches, feuds, promos, the daily objectives and the streak.
-    A day can add at most ${PASS_XP_DAY.toLocaleString()} XP, so the track is paced in days: you can't sim ten careers tonight and finish it.
-    <span class="${left?'':'bad'}">${left?`${left.toLocaleString()} XP left in today.`:'Today is capped out. It resets at midnight.'}</span>
-  </div>`;
+  h+=`<div class="passnote">Coins you earn climb the track. <span class="${left?'':'bad'}">${left?`${left.toLocaleString()} XP left today.`:'Today is full. It resets at midnight.'}</span></div>`;
   if(!pro){
     const can=G.bag.coins>=PASS_PRO_PRICE;
     h+=`<div class="passpro">
       <div>
         <div class="pp-t">Unlock the PRO lane</div>
-        <div class="hint">Every tier pays twice. ${PASS_PRO_MULT}x coins from everything you do, all season. Both lanes stay claimable to tier ${PASS_TIERS}.</div>
+        <div class="hint">Every tier pays twice.</div>
       </div>
       <button ${can?'':'disabled'} onclick="buyPassPro()">${coinFmt(PASS_PRO_PRICE)}</button>
     </div>`;
@@ -16810,8 +16805,11 @@ function renderPass(){
     </div>`});
   }
   const ready=rows.filter(r=>r.ready), rest=rows.filter(r=>!r.ready);
-  if(ready.length) h+=`<div class="flab">Ready to claim <span class="hint">${freeReady+proReady} waiting</span></div>`+ready.map(r=>r.html).join('');
-  h+=`<div class="flab">The track</div>`+rest.map(r=>r.html).join('');
+  if(ready.length) h+=`<div class="flab">Ready to claim</div>`+ready.map(r=>r.html).join('');
+  // the next few tiers, and the whole track a tap away
+  const all=!!G.car._passAll, shown=all?rest:rest.slice(0,4);
+  h+=`<div class="flab">Next up</div>`+shown.map(r=>r.html).join('')
+    +(rest.length>4?`<button class="ghost morebtn" onclick="G.car._passAll=!G.car._passAll;renderPass()">${all?'Less':'Whole track'}</button>`:'');
   $('passBody').innerHTML=h;
 }
 function doPassClaim(t,lane){
@@ -19478,7 +19476,7 @@ function renderCrew(){
   // ---- the one thing to do ----
   const cand=CHARS.filter(x=>x.promo===myPromo().id&&canAlly(x.id));
   if(!allies().length&&!cand.length){
-    h+=`<div class="advice ok"><span class="ad-i">${pico('handshake',22)}</span><span class="ad-t">Nobody in this locker room rates you enough yet. Wrestle them, or get on the mic and show them respect. An alliance opens up at 55 respect.</span>
+    h+=`<div class="advice ok"><span class="ad-i">${pico('handshake',22)}</span><span class="ad-t">No allies yet. Earn ${ALLY_RESPECT} respect to team up.</span>
       <button class="ad-b" onclick="openPromoPicker()">Cut a promo →</button></div>`;
   } else if(cand.length){
     h+=`<div class="advice act"><span class="ad-i">${pico('handshake',22)}</span><span class="ad-t"><b>${cand[0].name}</b> rates you enough to work together. That's how tag teams and stables start.</span>
@@ -19522,7 +19520,7 @@ function renderCrew(){
   const roster=houseRoster(myPromo().id).filter(x=>!isAlly(x.id));
   const anyLocked = roster.some(ch=>!canAlly(ch.id));
   h+=`<div class="flab">The rest of the locker room</div>
-    ${anyLocked?`<div class="hint" style="margin-bottom:8px;">Alliances open at <b>55 respect</b> with <b>under 40 heat</b>. Wrestle them or work them at the mic to build both.</div>`:''}
+    ${anyLocked?`<div class="hint" style="margin-bottom:8px;">Team up at <b>${ALLY_RESPECT} respect</b> and under <b>${ALLY_HEAT} heat</b>.</div>`:''}
     <div class="grid g2" style="gap:10px;">`+roster.map(ch=>{
     const R=rel(ch.id), lb=relLabel(R);
     const ok=canAlly(ch.id);
