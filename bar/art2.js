@@ -1,8 +1,6 @@
-/* Run The Pub: the second painted sheet, for the pieces in `pieces2.js`. Made the way `art.js` is: small pictures in big
- * pixels, painted in code, all on ONE sheet, so a painted face costs nothing to draw. It has a sheet of its own so that it can
- * come with the pieces, after the pub is up: nobody who has none of them loads it. Its pictures join the bench's list
- * (`ART`), with names of their own, so `Prop` finds them the same way. Every name, title and picture here is made up. */
-import { ART, brush } from './art.js?v=14';
+/* Run The Pub: the bottom half of the painted sheet, for the pieces in `pieces2.js`. Made as `art.js` is, and painted when they
+ * arrive, so a pub with none of them never loads it. Every name, title and picture is made up. */
+import { ART, brush, lower } from './art.js?v=17';
 
 const WIDE = 512, HIGH = 256, cells = [];
 const art = (name, w, h, paint) => cells.push({ name, w, h, paint });
@@ -120,16 +118,13 @@ art('zpane', 24, 24, (b) => { for (let x = 0; x < 24; x++) b.r(x, 0, 1, 24, grey
     if (x + c.w + 4 > WIDE) { x = 6; y += row + 4; row = 0; }
     c.x = x; c.y = y; x += c.w + 4; row = Math.max(row, c.h);
     if (y + c.h + 2 > HIGH) throw new Error('art2.js: the sheet is full at ' + c.name);
-    ART[c.name] = [c.x / WIDE, 1 - (c.y + c.h) / HIGH, (c.x + c.w) / WIDE, 1 - c.y / HIGH];
+    ART[c.name] = [c.x / WIDE, (1 - (c.y + c.h) / HIGH) / 2, (c.x + c.w) / WIDE, (1 - c.y / HIGH) / 2];
   }
 }
-let made = null;
-export function sheet2(tex) {
-  if (made) return made;
-  made = tex(WIDE * 2, HIGH * 2, (g) => {
+/* `tex` is `canvasTex`: the same big pixels and short palette as the top half */
+export function hang(tex) {
+  lower(tex, tex(WIDE * 2, HIGH * 2, (g) => {
     g.scale(2, 2); g.fillStyle = '#ffffff'; g.fillRect(0, 0, WIDE, HIGH);
     cells.forEach((c, i) => { g.save(); g.translate(c.x, c.y); g.beginPath(); g.rect(-2, -2, c.w + 4, c.h + 4); g.clip(); c.paint(brush(g, c.w, c.h, i + 1)); g.restore(); });
-  });
-  made.userData.sheet = true;
-  return made;
+  }).image);
 }

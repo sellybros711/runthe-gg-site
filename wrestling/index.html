@@ -2176,6 +2176,125 @@ window.GA_ID='G-L29P5MRWKE';
   .navfab .nf-disc,.pf-av,.sb-prof .pf-av,.av-circle{border-radius:50% !important;}
   .navfab .nf-disc{box-shadow:0 0 0 2px #9b7413,0 4px 0 0 rgba(0,0,0,.6);}
   @media (prefers-reduced-motion:reduce){ button{transition:none;} }
+  /* ============================================================
+     THE BROADCAST LOOK (the rebrand, the owner's call 2026-12-23)
+     ------------------------------------------------------------
+     "Simple but detailed, career based, sick graphics." The 3D
+     wrestlers lead; around them the game dresses like a wrestling
+     broadcast: heavy condensed capitals, angled slabs for the
+     actions, dark glass panels with a cut corner, and a red bar on
+     every heading. Pixel art stays as icons. This layer sits last,
+     so it wins over the pixel frames above without touching the
+     markup the rest of the game and its checks read.
+     ============================================================ */
+  :root{
+    --bg:#06070c; --panel:#11141d; --panel-raised:#171b27; --line:rgba(255,255,255,.09);
+    --steel:rgba(255,255,255,.13); --steel2:rgba(255,255,255,.24);
+    --text:#f6f4ef; --text-dim:#bcc0cf; --text-faint:#9095aa; --cream:#f6f4ef; --oncard:#f6f4ef;
+    --brandred:#ff3d2e; --brandred-bright:#ff6a4a; --gold:#ffc83d; --onaccent:#140d08;
+    --display:'Barlow Semi Condensed',Impact,'Arial Narrow',sans-serif;
+    --label:'Barlow Semi Condensed',system-ui,sans-serif;
+    --tex:none;
+    --pagebg:radial-gradient(900px 420px at 50% -10%,rgba(255,61,46,.16),transparent 60%),radial-gradient(700px 520px at 100% 0%,rgba(70,110,255,.10),transparent 60%),linear-gradient(180deg,#0b0d15,#06070c 70%);
+  }
+  h2,h3{font-family:var(--display);font-weight:900;text-transform:uppercase;letter-spacing:.005em;}
+  h2{font-size:30px;line-height:.95;border-bottom:0 !important;border-left:6px solid var(--brandred);padding:2px 0 2px 12px;}
+  .lab,.badge,.scene-tag,.arc-k,.flab,.hud .label{font-family:var(--label);font-weight:700;text-transform:uppercase;letter-spacing:.14em;}
+  .hud .value{font-family:var(--display);font-weight:900;}
+  .card,.modal,.decopt,.tile-opt{
+    background:linear-gradient(180deg,var(--panel-raised),var(--panel));
+    box-shadow:inset 0 0 0 1px var(--line),0 12px 26px -14px rgba(0,0,0,.8);
+    clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);
+  }
+  .modal{background:linear-gradient(180deg,#1a1e2b,#10131b);box-shadow:inset 0 0 0 1px rgba(255,61,46,.45);}
+  .decopt:hover,.tile-opt:hover{box-shadow:inset 0 0 0 1px var(--steel2);}
+  .decopt.on,.tile-opt.on,.decopt.sel{box-shadow:inset 0 0 0 2px var(--gold);}
+  /* the actions are angled slabs; focus is drawn inside, where the cut corners cannot clip it */
+  button{
+    font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:14px;
+    background:linear-gradient(180deg,#ff5a3c,#d92a1a);color:#fff;box-shadow:none;
+    clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);padding:11px 22px;
+  }
+  button:active{transform:translateY(1px);box-shadow:none;}
+  button:focus-visible,[role=button]:focus-visible{outline:none;box-shadow:inset 0 0 0 3px var(--gold) !important;}
+  button.ghost{background:rgba(255,255,255,.06);color:var(--text);box-shadow:inset 0 0 0 1px var(--steel);}
+  button.ghost:hover{background:rgba(255,255,255,.11);color:#fff;}
+  button.gold{background:linear-gradient(180deg,#ffdc72,#f0b020);color:#140d08;box-shadow:none;}
+  button.gold:hover{background:linear-gradient(180deg,#ffe594,#f5bd3a);}
+  button.big{font-size:22px;font-weight:900;letter-spacing:.08em;padding:16px 30px;filter:drop-shadow(0 10px 18px rgba(255,61,46,.35));}
+  button.big:hover{filter:drop-shadow(0 10px 22px rgba(255,61,46,.5)) brightness(1.06);}
+  .sitebar{background:rgba(6,7,12,.94);border-bottom:1px solid var(--line);box-shadow:inset 0 -3px 0 -1px var(--promo,transparent);}
+  .sitebar .sb-home,.sitebar .sb-prof,.sitebar .sb-coin{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--line);clip-path:none;}
+  .sb-mark{font-family:var(--display);font-weight:900;letter-spacing:.02em;font-style:italic;}
+  .botnav{background:rgba(6,7,12,.96);border-top:1px solid var(--line);}
+  .botnav button{clip-path:none;font-weight:800;letter-spacing:.08em;}
+  .botnav button.on{color:#fff;box-shadow:inset 0 3px 0 0 var(--brandred);}
+  .topbar{background:#0a0c13;border-bottom:1px solid var(--line);}
+  .subnav button{clip-path:none;}
+
+  /* the strip of five numbers under the header said again what the hub says
+     bigger; one row of chrome fewer on every screen */
+  #topbar{display:none !important;}
+  /* ---- the hub, broadcast: the wrestler, tonight, one button ---- */
+  .hero{position:relative;height:min(52vh,400px);min-height:300px;margin:0 0 14px;overflow:hidden;background:#05060a;
+    clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);}
+  .hero-stage{position:absolute;inset:0;}
+  .hero-2d{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:70px;}
+  .hero-2d svg{height:78%;width:auto;image-rendering:var(--pxr);}
+  .hero.r3d .hero-2d{display:none;}
+  .hero::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(180deg,transparent,rgba(5,6,10,.92));z-index:3;pointer-events:none;}
+  .l3{position:absolute;left:14px;right:14px;bottom:14px;z-index:4;display:flex;align-items:flex-end;gap:10px;}
+  .l3-txt{flex:1;min-width:0;}
+  .l3-name{display:inline-block;max-width:100%;background:linear-gradient(90deg,#ff3d2e,#c01d10);color:#fff;font:900 30px/1 var(--display);
+    text-transform:uppercase;letter-spacing:.01em;padding:7px 18px 6px 12px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .l3-sub{display:block;width:max-content;max-width:100%;background:rgba(6,7,12,.9);color:var(--text);font:700 13px/1.2 var(--label);
+    letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;}
+  .l3-ovr{flex:none;background:var(--gold);color:#140d08;text-align:center;padding:6px 10px 5px;clip-path:polygon(8px 0,100% 0,100% 100%,0 100%,0 8px);}
+  .l3-ovr b{display:block;font:900 34px/0.9 var(--display);}
+  .l3-ovr span{font:800 10px var(--label);letter-spacing:.16em;}
+  .nm{padding:16px 16px 18px;}
+  .bksheet.nm{background:none;border:0;box-shadow:none;margin:0;}
+  .nm-k{font:700 12px var(--label);letter-spacing:.16em;text-transform:uppercase;color:var(--text-faint);}
+  .nm-row{display:flex;align-items:center;gap:14px;margin:8px 0 12px;}
+  .nm-face{flex:none;width:76px;height:76px;background:radial-gradient(circle at 50% 35%,#3a2a2a,#140d0d);box-shadow:inset 0 0 0 2px #ff3d2e;
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);overflow:hidden;cursor:pointer;}
+  .nm-face svg{width:100%;height:auto;transform:scaleX(-1);image-rendering:var(--pxr);}
+  .nm-vs{font:900 15px/1 var(--display);color:var(--brandred);letter-spacing:.1em;}
+  .nm-opp{font:900 34px/0.95 var(--display);text-transform:uppercase;color:#fff;cursor:pointer;}
+  .nm-stip{font:700 14px var(--label);letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim);margin-top:3px;}
+  .nm-book{display:inline-block;font:800 13px var(--label);letter-spacing:.1em;text-transform:uppercase;padding:5px 10px;margin-bottom:12px;
+    background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line);}
+  .nm .big{width:100%;margin:0;}
+  .nm-tease{font:600 13px var(--body);color:var(--text-faint);margin-top:10px;text-align:center;}
+  .wkrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 4px;}
+  .wkrow .wk{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--line);padding:12px 4px 10px;text-align:center;cursor:pointer;
+    clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);}
+  .wkrow .wk:hover{background:rgba(255,255,255,.09);}
+  .wkrow .wk.done{box-shadow:inset 0 0 0 2px var(--gold);background:rgba(255,200,61,.1);}
+  .wkrow .wk.off{opacity:.4;cursor:default;}
+  .wkrow .wk-i{display:block;margin-bottom:4px;}
+  .wkrow .wk-l{font:800 13px/1.1 var(--display);text-transform:uppercase;letter-spacing:.04em;}
+  .wk-k{font:700 12px var(--label);letter-spacing:.16em;text-transform:uppercase;color:var(--text-faint);margin-top:14px;}
+  /* four numbers, big, one tap each for the why */
+  #carTiles{display:block;margin:12px 0;}
+  #carTiles .rooms{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:none;box-shadow:none;border:0;margin:0;}
+  #carTiles .rm-row{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--line);padding:10px 10px 9px;border:0;}
+  #carTiles .rm-top{display:block;}
+  #carTiles .rm-l{font:700 11px var(--label);letter-spacing:.14em;text-transform:uppercase;color:var(--text-faint);}
+  #carTiles .rm-v{font:900 28px/1 var(--display);margin-top:3px;}
+  #carTiles .rm-d{display:none;}
+  #carTiles .rm-s{display:none;}
+  #carTiles .rm-b{height:4px;margin-top:6px;}
+  @media(max-width:520px){ #carTiles .rooms{grid-template-columns:repeat(2,1fr);} }
+  /* everything else, one tap away */
+  .morebtn{display:block;width:100%;margin:6px 0 14px;}
+  .hubmore{display:none;} .hubmore.open{display:block;}
+  .hubmore #carTitle{margin-top:6px;}
+  @media(min-width:861px){
+    #s-career .hubtop{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start;}
+    #s-career .hero{height:520px;margin:0;}
+  }
 </style>
 </head>
 <body>
@@ -2396,21 +2515,23 @@ window.GA_ID='G-L29P5MRWKE';
 <!-- ============ CAREER HUB ============ -->
 <div class="screen" id="s-career">
   <div class="gnav" data-scr="career"></div>
-  <h2 id="carTitle">The Grind</h2>
-  <div class="grid g2 hubgrid">
-    <div class="hub-side">
-      <div class="avwrap" id="carAv"></div>
-      <div class="grid g3" style="margin-top:12px;" id="carTiles"></div>
-      <div id="hubPager" style="margin-top:12px;"></div>
-      <div id="hubPanel"></div>
+  <!-- THE HUB, BROADCAST. Your wrestler in your building, tonight's match and one
+       button, then four numbers and the week. Everything else is under More. -->
+  <div class="hubtop">
+    <div class="hero" id="carHero"><div class="hero-stage" id="carStage"></div><div class="hero-2d avwrap" id="carAv"></div><div class="l3" id="carL3"></div></div>
+    <div>
+      <div class="card" id="weekBody"></div>
+      <div id="carTiles"></div>
     </div>
-    <div class="hub-main">
-      <div id="storyPanel"></div>
-      <div class="card" style="margin-top:12px;">
-        <h3 style="margin-top:0;">This Week</h3>
-        <div id="weekBody"></div>
-      </div>
-    </div>
+  </div>
+  <button class="ghost morebtn" id="carMoreBtn" onclick="toggleHubMore()">More</button>
+  <div class="hubmore" id="carMore">
+    <h2 id="carTitle">The Grind</h2>
+    <div id="weekMore"></div>
+    <div id="carStats"></div>
+    <div id="storyPanel"></div>
+    <div id="hubPager" style="margin-top:12px;"></div>
+    <div id="hubPanel"></div>
   </div>
 </div>
 
@@ -7313,12 +7434,13 @@ function pagerBar(id,labels,fn){
    actually think about (this week, getting better, how you look, who is
    out there, where your career stands), with the siblings on a second
    row once you are inside a group. */
+/* FOUR TABS (the rebrand). Your career, your wrestler, everybody else, the
+   store. It was five tabs and a raised Pass button over thirteen screens. */
 const NAVG=[
-  {id:'hub',    label:'Hub',    subs:[['career','Hub']]},
-  {id:'skills', label:'Skills', subs:[['moves','Arsenal'],['train','Training'],['mentors','Mentors']]},
-  {id:'gear',   label:'Gear',   subs:[['locker','Locker'],['shop','Merch Stand'],['pass','Ropes Pass'],['card','My Card']]},
-  {id:'roster', label:'Roster', subs:[['crew','Locker Room'],['backstage','Backstage'],['world','The World']]},
-  {id:'legacy', label:'Career', subs:[['deal','Business'],['record','Record']]},
+  {id:'hub',    label:'Career',   subs:[['career','This week'],['deal','Contract'],['record','Record']]},
+  {id:'skills', label:'Wrestler', subs:[['moves','Moves'],['train','Train'],['mentors','Mentors'],['locker','Look'],['card','Card']]},
+  {id:'roster', label:'Roster',   subs:[['crew','Friends'],['backstage','Backstage'],['world','World']]},
+  {id:'gear',   label:'Store',    subs:[['shop','Merch'],['pass','Pass']]},
 ];
 function groupOf(scr){ return NAVG.find(g=>g.subs.some(s=>s[0]===scr)); }
 function goGroup(id){ const g=NAVG.find(x=>x.id===id); if(g) go(g.subs[0][0]); }
@@ -7336,7 +7458,7 @@ function navHTML(scr){
 }
 /* The tab bar. One icon per group, the current one lit. It is the primary way
    around the game on a phone, so it is painted on every screen change. */
-const NAV_ICON={hub:'star', skills:'dumbbell', gear:'mask', roster:'swords', legacy:'trophy'};
+const NAV_ICON={hub:'star', skills:'dumbbell', gear:'ticket', roster:'swords'};
 /* The tab bar, laid out the way the golf game lays its one out: the everyday
    destinations either side, and the PASS in a raised seat in the middle because
    it is the thing you want a player to open. A red badge means something is
@@ -7356,27 +7478,19 @@ function paintBotNav(scr){
   if(top) top.innerHTML='';
   if(!playing || !bar) return;
   const g=groupOf(scr)||NAVG[0];
-  const cur = (scr==='pass') ? 'pass' : g.id;
+  const cur = g.id;
   const dot=(n)=>n?`<i class="navdot">${n}</i>`:'';
-  const on=(id)=>id===cur&&scr!=='pass'?'on':'';
+  const on=(id)=>id===cur?'on':'';
   const half=Math.ceil(NAVG.length/2);
   const tab=(x)=>`<button class="${on(x.id)}" onclick="goGroup('${x.id}')">
-      ${pico(NAV_ICON[x.id]||'star',21)}<span>${x.label}</span>${x.id==='hub'?dot(hubBadge()):''}</button>`;
-  bar.innerHTML=`<div class="botnav-in">`
-    + NAVG.slice(0,half).map(tab).join('')
-    + `<button class="navfab ${scr==='pass'?'on':''}" onclick="go('pass')">
-         <span class="nf-disc">${pico('ticket',25)}</span><span class="nf-lab">Pass</span>${dot(passBadge())}</button>`
-    + NAVG.slice(half).map(tab).join('')
-    + `</div>`;
+      ${pico(NAV_ICON[x.id]||'star',21)}<span>${x.label}</span>${x.id==='hub'?dot(hubBadge()):x.id==='gear'?dot(passBadge()):''}</button>`;
+  bar.innerHTML=`<div class="botnav-in">` + NAVG.map(tab).join('') + `</div>`;
   // The same six destinations in the header. One source of truth for which one
   // is current and where the badges sit, so the two rails can never disagree.
   if(top){
     const ttab=(x)=>`<button class="${on(x.id)}" onclick="goGroup('${x.id}')">
         ${pico(NAV_ICON[x.id]||'star',14)}<span>${x.label}</span>${x.id==='hub'?dot(hubBadge()):''}</button>`;
-    top.innerHTML = NAVG.slice(0,half).map(ttab).join('')
-      + `<button class="pass ${scr==='pass'?'on':''}" onclick="go('pass')">
-           ${pico('ticket',14)}<span>Pass</span>${dot(passBadge())}</button>`
-      + NAVG.slice(half).map(ttab).join('');
+    top.innerHTML = NAVG.map(ttab).join('');
   }
 }
 /* Who you are, top right. Tapping it opens your card; with no career it is the
@@ -8284,6 +8398,31 @@ function continueCareer(dest){ G=load(); if(!G){ renderHome(); return; }
 /* ============================================================
    CAREER HUB
    ============================================================ */
+/* THE HERO. Your wrestler in your own building on the 3D stage, posing for the
+   camera, which drifts the way a broadcast holds a shot before the bell. One
+   stage, made once; it draws nothing while the hub is hidden. A device that
+   cannot draw 3D keeps the pixel figure in the same frame. */
+let HERO3D=null, HERO_POSE=0;
+function heroStage(){
+  const box=$('carHero'), host=$('carStage'); if(!box || !host || !G || !G.w) return;
+  if(!(window.RTR_3D && RTR_3D.on())){ box.classList.remove('r3d'); return; }
+  try{
+    if(!HERO3D){ HERO3D=RTR_3D.make(host,{quality:'low'});
+      ['opp','ref','extra'].forEach(k=>HERO3D.show(k,false));
+      setInterval(()=>{ if(!HERO3D || !G || G.screen!=='career') return; const P=['ready','taunt','point','celebrate'];
+        HERO_POSE=(HERO_POSE+1)%P.length; try{ HERO3D.move('me',{pose:P[HERO_POSE],x:0},700,400); }catch(_){} }, 3200);
+    }
+    const pid=myPromoId(), pr=promoById(pid);
+    if(HERO3D._pid!==pid){ HERO3D._pid=pid; HERO3D.setArena(arenaOf(pid),(pr&&pr.short)||String(pid).toUpperCase()); }
+    HERO3D.look('me',G.w.look); HERO3D.show('me',true);
+    const fb=myFigBelt(); HERO3D.belt('me', fb?(fb.carry==='shoulder'?'shoulder':'waist'):null);
+    HERO3D.move('me',{pose:'ready',x:0},0,400); HERO3D.setCamera('pose');
+    box.classList.add('r3d');
+  }catch(e){ console.warn('hero3d',e); box.classList.remove('r3d'); }
+}
+function toggleHubMore(){ G.car._hubMore=!G.car._hubMore; renderCareer(); }
+// the 3D module can land after the hub drew: put the wrestler up when it does
+addEventListener('rtr3d',()=>{ try{ if(G && G.screen==='career') heroStage(); }catch(_){} });
 function renderCareer(){
   const c=G.car;
   const t=workTier(), ti=tierIdx(), next=TIERS[ti+1];
@@ -8373,13 +8512,21 @@ function renderCareer(){
   const _dd=(k,v)=>_snap[k]==null?null:Math.round(v-_snap[k]);
   $('carTiles').innerHTML = `<div class="rooms">
       ${meter('Pop',_pop,_pop,_pb,_popCol,"explainHud('pop')",_dd('pop',_pop))}
-      ${meter('Office trust',_off,_off,_ob.t,_ob.c,"explainSentiment('office')",_dd('off',_off))}
+      ${meter('Trust',_off,_off,_ob.t,_ob.c,"explainSentiment('office')",_dd('off',_off))}
       ${meter('Health',_hp,_hp,_hb,_hpCol,"explainHealth()",_dd('hp',_hp))}
-      ${meter('Money',Math.min(100,_cash/_yard*100),money(_cash),_cb,'var(--green)',"explainMoney()",null)}
-    </div>
-    ${notesRow?`<div class="headline-notes">${notesRow}</div>`:''}
+      ${meter('Cash',Math.min(100,_cash/_yard*100),money(_cash),_cb,'var(--green)',"explainMoney()",null)}
+    </div>`;
+  // the rest of the story behind More: what moved, every stat, the detail panel
+  $('carStats').innerHTML = `${notesRow?`<div class="headline-notes">${notesRow}</div>`:''}
     <button class="ghost detailtoggle" onclick="toggleVitalsDetail()">${detailsOpen?'Hide':'Show'} every stat</button>
     ${detailPanel}`;
+  // the lower third under the wrestler: the name, who and where, and the number
+  const _rec=c.rec||{w:0,l:0,d:0};
+  $('carL3').innerHTML=`<div class="l3-txt"><div class="l3-name">${G.w.name}</div>
+      <div class="l3-sub">${c.title?c.title:`${styleOf().name} · ${myPromo().short}`} · ${_rec.w}-${_rec.l}${_rec.d?'-'+_rec.d:''}</div></div>
+    <div class="l3-ovr"><b>${ovr(G.w)}</b><span>OVR</span></div>`;
+  const _mo=!!c._hubMore; $('carMore').classList.toggle('open',_mo); $('carMoreBtn').textContent=_mo?'Less':'More';
+  heroStage();
   // secondary detail lives behind a pager so the week's decision stays on screen
   const HUB=['Business','Attributes'];
   $('hubPager').innerHTML=pagerBar('hub',HUB,renderCareer);
@@ -8703,27 +8850,30 @@ function renderWeek(){
   bookWeek();
   const _daily = dailyPanel(), _fx = fxStrip(), _wk = weekArcHeader(), _season = seasonChip();
   const arc = _daily + _fx + _wk + _season;
+  // the hub shows tonight; the banners, goals and the rest go under More
+  const more=$('weekMore'); if(more) more.innerHTML=arc;
   if(c.freeAgent){
-    el.innerHTML=`${arc}<p class="log">Your deal with <b>${myPromo().name}</b> has expired. You're a <b style="color:var(--gold)">free agent</b>.</p>
-      <button class="big" onclick="go('deal')">See Who Wants You →</button>`; return;
+    el.innerHTML=`<div class="nm"><div class="nm-k">Free agent</div>
+      <div class="nm-opp" style="margin:8px 0 14px;">Your deal is up</div>
+      <button class="big" onclick="go('deal')">See offers</button></div>`; return;
   }
   if(c.injWeeks>0){
     const h=c.hurt;
     const canWork=h && c.injWeeks<=Math.ceil(h.wk*0.55) && (c.cond>=42);
-    el.innerHTML=`${arc}<div class="injcard">
+    el.innerHTML=`<div class="nm"><div class="injcard">
         <div class="ih">${pico('cross',16)} ${h?h.part:'Injured'}</div>
         <div class="id">${h?cap(h.nm):'You\'re hurt'} · <b>${c.injWeeks}</b> week${c.injWeeks>1?'s':''} of rehab left</div>
         ${h?`<div class="hint" style="margin-top:5px;">Carrying −${h.pen} ${(ATTRS.find(a=>a[0]===h.attr)||['','?'])[1]} until you're cleared.</div>`:''}
       </div>
-      <button class="big" onclick="doRest()">Rest &amp; Rehab →</button>
-      ${canWork?`<button class="ghost" style="margin-top:8px;width:100%;" onclick="workHurt()">Work Through It (risky)</button>
-        <div class="hint" style="margin-top:5px;">The office will love you for it. Your ${h.part.toLowerCase()} won't.</div>`:''}`;
+      <button class="big" onclick="doRest()">Rest</button>
+      ${canWork?`<button class="ghost" style="margin-top:8px;width:100%;" onclick="workHurt()">Work hurt (risky)</button>`:''}</div>`;
     return;
   }
   if(c.mentorWeeks>0){
     const m=MENTORS.find(x=>x.id===c.mentor);
-    el.innerHTML=`${arc}<p class="log">You're in camp with <b>${m?m.name:'a mentor'}</b>, ${c.mentorWeeks} week${c.mentorWeeks>1?'s':''} to go.</p>
-      <button class="big" onclick="doMentorWeek()">Train This Week →</button>`; return;
+    el.innerHTML=`<div class="nm"><div class="nm-k">Training camp · ${c.mentorWeeks} week${c.mentorWeeks>1?'s':''} left</div>
+      <div class="nm-opp" style="margin:8px 0 14px;">${m?m.name:'Your mentor'}</div>
+      <button class="big" onclick="doMentorWeek()">Train</button></div>`; return;
   }
   bookWeek();
   const b=c.booking||{type:'dark'};
@@ -8797,7 +8947,21 @@ function renderWeek(){
         }
       } catch(_){}
     }
-    sheet=`<div class="bksheet ${o.ppv?'ppv':''}">
+    // TONIGHT, BROADCAST: who, what, booked how, and one button. The poster, the
+    // debut card, the PPV card, the quick row and the details went under More.
+    const _oc=charById(o.oppId), _ol=(_oc&&_oc.look)||oppLook(o.oppId||'x',o.oppName||'x');
+    let _face=''; try{ _face=wrestlerSVG(_ol,{frame:'head'}); }catch(_){}
+    const _wkLine=`Year ${c.year} · Week ${c.week}${o.ppv?' · '+o.ppv:''}`;
+    const tonight=`<div class="bksheet nm ${o.ppv?'ppv':''}">
+      <div class="nm-k">${_wkLine}</div>
+      <div class="nm-row"><div class="nm-face" onclick="openDossier('${o.oppId}')">${_face}</div>
+        <div style="min-width:0;"><div class="nm-vs">VS</div><div class="nm-opp" onclick="openDossier('${o.oppId}')">${o.oppName}</div>
+          ${o.stip==='triple'&&o.third?`<div class="nm-stip">and ${o.third.name}</div>`:''}
+          <div class="nm-stip">${o.stipLabel} · ${stakesTag.toLowerCase()}</div></div></div>
+      <div class="nm-book" style="color:${dCol}">${dLab} · ${money(o.purse)}</div>
+      <button class="big" onclick="goBooking()">Fight</button>
+    </div>`;
+    const moreSheet=`<div class="bksheet ${o.ppv?'ppv':''}" style="margin-top:12px;">
       ${bookPoster(o)}
       ${debutIntro}
       ${ppvCard}
@@ -8810,7 +8974,6 @@ function renderWeek(){
       ${bookDetailsOpen?'':`<div class="bs-oddline"><span style="color:${dCol}">${dLab}</span> · purse <b>${money(o.purse)}</b></div>`}
       ${o.nonTitleVsChamp?`<div class="bs-nontitle">${pico('star',12)} A clean pin over the champion earns the shot.</div>`:''}
       ${(!segmentsPlayedThisWeek() && pickSegment())?`<div class="bs-scene-tease">${pico('microphone',12)} A backstage scene plays on the walk to gorilla.</div>`:''}
-      <button class="big" style="width:100%;margin-top:13px;" onclick="goBooking()">Head To The Ring →</button>
       <div class="bk-quickrow">
         <button class="ghost" onclick="toggleBookingDetail()">${bookDetailsOpen?'Hide':'Show'} the details</button>
         <button class="ghost" onclick="go('backstage')">Backstage</button>
@@ -8819,15 +8982,17 @@ function renderWeek(){
       </div>
       ${details}
     </div>`;
+    sheet=tonight;
+    if(more) more.innerHTML=arc+moreSheet;
   } else if(b.type==='promo'){
     const t=b.targetId?charById(b.targetId):null;
-    sheet=`<div class="bksheet promo">
-      <div class="bs-k">You're booked</div>
-      <div class="bs-t">Live Microphone</div>
-      <div class="bs-vs">${t?`They're sending you out to ${t.name}`:'Open mic, in front of the crowd'}</div>
-      <div class="bs-pos">${b.why||'Say something worth hearing.'}</div>
-      <button class="big" style="width:100%;margin-top:13px;" onclick="goBooking()">Take The Microphone →</button>
+    sheet=`<div class="bksheet promo nm">
+      <div class="nm-k">Year ${c.year} · Week ${c.week} · On the mic</div>
+      <div class="nm-opp" style="margin:8px 0 4px;">${t?t.name:'The crowd'}</div>
+      <div class="nm-stip" style="margin-bottom:14px;">${t?'Call them out':'Open mic'}</div>
+      <button class="big" onclick="goBooking()">Take the mic</button>
     </div>`;
+    if(more) more.innerHTML=arc+(b.why?`<p class="log">${b.why}</p>`:'');
   } else {
     // Arc header already frames the off-week. Sheet keeps just the "what
     // happens now" line and the CTA.
@@ -8836,23 +9001,24 @@ function renderWeek(){
     // says so, because a week with nothing visible to do reads as a week the
     // game forgot about.
     const _offScene = (function(){ try{ return pickScene('any'); }catch(_){ return null; } })();
-    sheet=`<div class="bksheet dark">
-      <div class="bs-vs">${b.pulled ? (b.why||'You\'re off tonight\'s card.')
-        : (c.standing||50)<45?'No card this week. Weeks like this build careers.':'No card this week. Get ready for the ones coming.'}</div>
-      ${_offScene?`<div class="bs-scene-tease">${pico('microphone',12)} Something happens on the way out: <b>${String(_offScene.tag||'').trim().toLowerCase()}</b></div>`:''}
-      ${!c.prep?`<div class="bs-scene-tease">${pico('dumbbell',12)} The gym pays double on an off week. Pick it below.</div>`:''}
-      <button class="big" style="width:100%;margin-top:13px;" onclick="endDarkWeek()">Call It A Week →</button>
+    sheet=`<div class="bksheet dark nm">
+      <div class="nm-k">Year ${c.year} · Week ${c.week}</div>
+      <div class="nm-opp" style="margin:8px 0 4px;">${b.pulled?'Off the card':'Off week'}</div>
+      <div class="nm-stip" style="margin-bottom:14px;">${!c.prep?'The gym pays double':'Rest up'}</div>
+      <button class="big" onclick="endDarkWeek()">Next week</button>
     </div>`;
+    if(more) more.innerHTML=arc+`<p class="log">${b.pulled ? (b.why||'You\'re off tonight\'s card.') : 'No card this week. Weeks like this build careers.'}</p>`
+      +(_offScene?`<div class="bs-scene-tease">${pico('microphone',12)} Something happens on the way out: <b>${String(_offScene.tag||'').trim().toLowerCase()}</b></div>`:'');
   }
 
   // your half of the week, before the show: one piece of prep, paid on the spot
+  const PREP_SHORT={gym:'Gym',tape:'Study tape',spar:'Spar',rest:'Rest',room:'Schmooze'};
   const prep=`
-    <div class="flab" style="display:flex;justify-content:space-between;align-items:baseline;">Your week
-      <span class="hint" style="text-transform:none;letter-spacing:0;">${c.prep?'prep done, the rest is the show':'pick one, the rest of the week is theirs'}</span></div>
-    <div class="preprow">${prepOptions().map(o=>{
+    <div class="wk-k">${c.prep?'This week: done':'This week: pick one'}</div>
+    <div class="wkrow">${prepOptions().map(o=>{
       const done=c.prep===o.id, off=c.prep&&!done;
-      return `<div class="wk-alt prep ${done?'done':''} ${off?'off':''}" ${c.prep?'':`onclick="doPrep('${o.id}')"`}>
-        <div class="wa-n">${o.ico} ${o.l}${done?' ✓':''}</div><div class="wa-d">${o.d}</div></div>`;
+      return `<div class="wk wk-alt prep ${done?'done':''} ${off?'off':''}" title="${o.l}: ${o.d}" ${c.prep?'':`onclick="doPrep('${o.id}')"`}>
+        <span class="wk-i">${o.ico}</span><span class="wk-l">${PREP_SHORT[o.id]||o.l}${done?' ✓':''}</span></div>`;
     }).join('')}</div>`;
 
   const catOpt=(sel,other)=>MCATS.map(x=>`<option value="${x.id}" ${sel===x.id?'selected':''}>${x.name}${x.id===other?' (already picked)':''}</option>`).join('');
@@ -8862,16 +9028,13 @@ function renderWeek(){
   // it sat under three panels of chores: on a phone the match you were booked
   // in started below the fold. The arc header stays above it, because that is
   // the context the match is played in (the PPV, the build, the farewell).
-  el.innerHTML=`
-    ${_fx}${_wk}
-    ${sheet}
+  el.innerHTML=`${sheet}<div style="padding:0 16px 16px;">${prep}</div>`;
+  if(more) more.insertAdjacentHTML('beforeend',`
     <div class="advice ${adv.sev}">
       <span class="ad-i">${adv.ico}</span>
       <span class="ad-t">${adv.t}</span>
       ${adv.cta?`<button class="ad-b" onclick="${adv.cta.f}">${adv.cta.l} →</button>`:''}
     </div>
-    ${prep}
-    ${_daily}${_season}
     <div class="wk-extras-toggle"><button class="ghost" onclick="toggleWkExtras()">${wkOpen?'Hide':'Show'} game plan &amp; goals</button> <button class="ghost" onclick="exhibitionOpen()">Exhibition match</button></div>
     ${wkOpen ? `
       <div class="flab" style="margin-top:12px;">Game plan <span class="hint" style="text-transform:none;letter-spacing:0;">(the two things you emphasize in every match)</span></div>
@@ -8892,7 +9055,7 @@ function renderWeek(){
         <div class="goal"><div class="go-h"><span>${g.l}</span><b>${Math.round(g.p)}%</b></div>
           <div class="bar g"><i style="width:${clamp(g.p)}%"></i></div>
           <div class="hint">${g.sub}</div></div>`).join('')}</div>
-    ` : ''}`;
+    ` : ''}`);
 }
 function toggleWkExtras(){ G.car._wkExtras = !G.car._wkExtras; renderWeek(); }
 // picking the same category twice wastes half your week, so swap instead

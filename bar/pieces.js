@@ -5,8 +5,8 @@
  * metal, `G` is what glows, and each is one mesh for the whole room however many pieces it holds. A piece stands on
  * its own middle (`go`), keeps the size of its place on the floor, and keeps the heights a guest and a glass use: a
  * seat at 0.5, a table at 0.8, a high top at 1.1. The front of a piece looks south, toward the street. Drawing only. */
-import { cellsOf } from './map.js?v=24';
-import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=14';
+import { cellsOf } from './map.js?v=28';
+import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=17';
 
 const TAU = Math.PI * 2, Q = Math.PI / 2, BR = 0xc99a4a, GD = 0xffc83d, STEEL = 0xc7ccd1;
 const OAK = 0x6b3f22, WALNUT = 0x5a3420, DARK = 0x3a2114, INK = 0x1c1512, IRON = 0x2c2a2c, CREAM = 0xf0e2c0;
@@ -349,7 +349,7 @@ export function bulbString(B, G, pts, r, cols) {
   pts.forEach(([x, y, z], i) => { if (i === 0 && pts.skip) return; B.push(x, y - 0.035, z).lathe([[0.017, -0.012], [0.008, 0.035]], 5, 0x1c2224).pop(); G.push(x, y - 0.05, z).lathe([[0, -r * 2.1], [r * 0.9, -r * 1.1], [r * 0.35, 0]], 6, cols[i % cols.length]).pop(); });
 }
 /* where a piece hangs. Over a window it hangs off the frame: any closer to the wall and it would be behind the glass */
-function wallSpot(map, it) { const pane = it.wall === 'e' && (map.patio ? [3.2, 12] : [5.5, 9.5]).some(y => Math.abs(y - it.at) < 1.35); return it.wall === 'b' ? [it.at, 14.18, 0] : [map.w + (pane ? 0.115 : 0.18), it.at, -Q]; }
+export function wallSpot(map, it) { const pane = it.wall === 'e' && (map.patio ? [3.2, 12] : [5.5, 9.5]).some(y => Math.abs(y - it.at) < 1.35); return it.wall === 'b' ? [it.at, 14.18, 0] : [map.w + (pane ? 0.115 : 0.18), it.at, -Q]; }
 function bass(B, M) {
   B.as(WOOD).sawn([[-0.36, 1.72], [-0.33, 1.64], [-0.2, 1.58], [0, 1.56], [0.2, 1.58], [0.33, 1.64], [0.36, 1.72], [0.36, 1.92], [0.3, 1.99], [0.12, 2.02], [0, 2.05], [-0.12, 2.02], [-0.3, 1.99], [-0.36, 1.92]], 0, 0.035, 0x7a4526, { side: DARK });
   B.sawn([[-0.32, 1.73], [-0.29, 1.67], [-0.18, 1.62], [0, 1.6], [0.18, 1.62], [0.29, 1.67], [0.32, 1.73], [0.32, 1.91], [0.27, 1.96], [0.1, 1.985], [-0.1, 1.985], [-0.27, 1.96], [-0.32, 1.91]], 0.035, 0.045, 0x5a3018, { side: 0x9a6236 });
@@ -414,7 +414,7 @@ function wallPiece(B, M, G, it) {
 
 /* THE EAST WALL IS CUT AWAY while you play, so what hangs on it is seen from behind. It keeps only what faces into the room:
    an edge left over would hang in the air like a bent wire. What is lit stays whole, so a neon still shows through. */
-const facing = (b) => b.some(i => { const P = b.P, a = i * 9; return (P[a + 3] - P[a]) * (P[a + 7] - P[a + 1]) - (P[a + 4] - P[a + 1]) * (P[a + 6] - P[a]) > 1e-7; });
+export const facing = (b) => b.some(i => { const P = b.P, a = i * 9; return (P[a + 3] - P[a]) * (P[a + 7] - P[a + 1]) - (P[a + 4] - P[a + 1]) * (P[a + 6] - P[a]) > 1e-7; });
 /* ONE PLACED PIECE into the three batches. Each is worked out once and kept (its level and its turn are in its name), so
    building the room again to move a chair only sets the finished pieces down. */
 const made = new Map();

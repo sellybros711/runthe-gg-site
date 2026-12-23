@@ -8,7 +8,8 @@
  * once, the first time a room is built. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 
-const WIDE = 512, HIGH = 256, cells = [];
+/* the top half is painted here. The bottom half is white until the pieces in `pieces2.js` arrive with their own pictures (`lower`) */
+const WIDE = 512, HIGH = 512, MINE = 256, cells = [];
 /* each picture's corners on the sheet, [left, bottom, right, top] from 0 to 1 */
 export const ART = {};
 const art = (name, w, h, paint) => cells.push({ name, w, h, paint });
@@ -123,7 +124,7 @@ art('bark', 12, 12, (b) => { b.all('#c89a62'); b.circle(6, 6, 3, '#9a6a38'); b.c
   for (const c of cells.slice().sort((a, b) => b.h - a.h || b.w - a.w)) {
     if (x + c.w + 4 > WIDE) { x = 6; y += row + 4; row = 0; }
     c.x = x; c.y = y; x += c.w + 4; row = Math.max(row, c.h);
-    if (y + c.h + 2 > HIGH) throw new Error('art.js: the sheet is full at ' + c.name);
+    if (y + c.h + 2 > MINE) throw new Error('art.js: the sheet is full at ' + c.name);
     ART[c.name] = [c.x / WIDE, 1 - (c.y + c.h) / HIGH, (c.x + c.w) / WIDE, 1 - c.y / HIGH];
   }
 }
@@ -140,3 +141,6 @@ export function sheet(tex) {
   made.userData.sheet = true;
   return made;
 }
+/* pictures that came later, painted on a canvas half as tall as the sheet, go in the bottom half. Everything already standing
+   looks at the top, so nothing is built again. */
+export function lower(tex, half) { const t = sheet(tex); t.image.getContext('2d').drawImage(half, 0, MINE); t.needsUpdate = true; }

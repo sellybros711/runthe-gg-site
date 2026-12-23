@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 42,
+  version: 43,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -321,9 +321,9 @@ export const CONFIG = Object.freeze({
      patience up); too much and the room blurs, your pours wobble and you walk slower. */
   me: { cost: 6, buzz: 25, decayPerS: 0.25, tip: 1.2, patience: 0.85, slowWalk: 0.85, wobble: 0.45 },
 
-  /* GAMES. Each dartboard or pool table gives every patron this much chance of
+  /* GAMES. Each of these in the room gives every patron this much chance of
      staying for one more drink, up to `max` in all. */
-  games: { dart: 0.15, pool: 0.3, max: 0.5 },
+  games: { dart: 0.15, pool: 0.3, arcade: 0.1, pinball: 0.1, shuffle: 0.2, books: 0.05, max: 0.5 },
 
   /* CHAPTERS. The next one opens at the end of a night once the bar has what it
      `unlock`s with (the same checklist as events), `cheers` earned in this
@@ -421,6 +421,13 @@ export const CONFIG = Object.freeze({
     },
     visit: { speed: 1.7, sayS: 3.5 },   // how fast they walk in, and how long their answer stays up
     cards: {
+      /* THE DOG (the owner, 2026-12-22, saying yes to this card). It comes once from Chapter 2, on a morning with no beat of its
+         own, and it waits: turned away kindly, it is back in a few days. Taking it in opens it in the shop. */
+      dog: { who: 'dot', once: 1, chapter: 2, text: 'There is a dog at the door. Dot says it followed her here. It seems to like the place.',
+        choices: [
+          { label: 'Let it stay', say: 'A tail thumps. Now it needs a basket.', flag: 'dog', opens: 'dog' },
+          { label: 'Not just yet', say: 'Dot will feed it for a few days. It will be back.', later: { card: 'dog', in: 3 } },
+        ] },
       /* chapter 1 */
       earlTab: { who: 'earl', beat: 1, text: 'Earl says your uncle let him run a tab. For twenty years.',
         choices: [
@@ -887,7 +894,11 @@ export const CONFIG = Object.freeze({
 
   /* THINGS YOU PLACE. Floor pieces sit on a 1 m grid (w by d cells, turned
      with rot); wall pieces hang on a wall spot. `seats` makes it a table.
-     `wall: true` floor pieces must touch a wall; `patio: true` only go outside. */
+     `wall: true` floor pieces must touch a wall; `patio: true` only go outside.
+     `styles` are its finishes, the first one first: free to change once it is yours (the owner, 2026-12-22: "Free to swap once
+     you own"). `spot: 'back'` stands in the corner or against the back wall and `spot: 'door'` just inside the door, both off
+     the grid (`map.js` `spots`). `tall` closes the wall spots behind it. `patience` is everyone's, `soft` is whoever sits on it.
+     `pet` is never sold. `flag` waits for the story. What a game is worth is in `games`. */
   items: {
     table2:  { name: 'Table for two', cat: 'seat', cost: 220, vibe: 1, w: 2, d: 1, seats: 2, tags: { lounge: 1 } },
     table4:  { name: 'Four-top', cat: 'seat', cost: 380, vibe: 1, w: 2, d: 2, seats: 4, tags: { pub: 1 } },
@@ -913,6 +924,30 @@ export const CONFIG = Object.freeze({
     tvwall:  { name: 'Wall TV', cat: 'wall', cost: 300, vibe: 2, tags: { sports: 3 } },
     stage:   { name: 'Stage', cat: 'floor', cost: 600, vibe: 4, w: 2, d: 2, wall: true, chapter: 2, tags: { party: 3 } },
     beer:    { name: 'Neon beer sign', cat: 'wall', cost: 200, vibe: 3, tags: { dive: 2 } },
+    fireplace: { name: 'Fireplace', cat: 'floor', cost: 1400, vibe: 7, w: 2, d: 1, spot: 'back', tall: true, max: 1, chapter: 3, tags: { pub: 2, lounge: 2 },
+      styles: { brick: 'Red brick', stone: 'Field stone', marble: 'White marble', tile: 'Painted tile' } },
+    piano:   { name: 'Upright piano', cat: 'floor', cost: 1200, vibe: 5, w: 2, d: 1, spot: 'back', max: 1, chapter: 2, patience: 1.05, blurb: 'Everyone waits a little longer.', tags: { pub: 1, lounge: 2 },
+      styles: { walnut: 'Walnut', ebony: 'Ebony', cream: 'Cream and gold', barn: 'Saloon red', teal: 'Painted teal' } },
+    sofa:    { name: 'Chesterfield sofa', cat: 'seat', cost: 600, vibe: 4, w: 2, d: 2, spot: 'back', max: 1, chapter: 2, seats: 2, soft: 1.25, blurb: 'Whoever sits here waits longer.', tags: { lounge: 3 },
+      styles: { oxblood: 'Oxblood', bottle: 'Bottle green', tan: 'Tobacco tan', navy: 'Midnight blue', rose: 'Dusty rose' } },
+    books:   { name: 'Bookshelf and games', cat: 'floor', cost: 350, vibe: 3, w: 1, d: 1, spot: 'back', tall: true, max: 1, chapter: 2, tags: { pub: 1, wine: 1 },
+      styles: { walnut: 'Walnut', pine: 'Pine', black: 'Black', sage: 'Sage paint' } },
+    barrel:  { name: 'Barrel table', cat: 'seat', cost: 240, vibe: 2, w: 1, d: 1, seats: 2, stand: true, tags: { pub: 1, dive: 1 },
+      styles: { oak: 'Oak cask', char: 'Charred oak', green: 'Brewery green', red: 'Port red' } },
+    shuffle: { name: 'Shuffleboard table', cat: 'floor', cost: 1000, vibe: 6, w: 3, d: 1, chapter: 3, tags: { pub: 1, sports: 2 },
+      styles: { maple: 'Maple and walnut', black: 'Black and gold', sea: 'Seaside blue', barn: 'Barn board' } },
+    pinball: { name: 'Pinball machine', cat: 'floor', cost: 650, vibe: 5, w: 1, d: 1, wall: true, chapter: 2, tags: { dive: 2, party: 1 },
+      styles: { goat: 'Moon Goat', kraken: 'Kraken Cove', noodle: 'Neon Noodle', moth: 'Moth Manor' } },
+    coats:   { name: 'Coat stand', cat: 'floor', cost: 140, vibe: 2, w: 1, d: 1, spot: 'door', max: 1, tags: { pub: 1 },
+      styles: { bent: 'Bentwood', black: 'Black iron', white: 'White paint', brass: 'Brass' } },
+    dog:     { name: 'Pub dog', cat: 'floor', cost: 250, vibe: 3, w: 1, d: 1, max: 1, pet: true, flag: 'dog', blurb: 'A basket, a bowl and a good vet.', wait: 'It has not found you yet.', tags: { pub: 2 },
+      styles: { golden: 'Golden retriever', collie: 'Border collie', beagle: 'Beagle', frenchie: 'French bulldog', scruff: 'Scruffy terrier', lab: 'Black lab' } },
+    parasol: { name: 'Umbrella and heater', cat: 'floor', cost: 450, vibe: 3, w: 2, d: 1, patio: true, tags: { party: 1, lounge: 1 },
+      styles: { red: 'Red and cream', green: 'Garden green', navy: 'Navy stripe', sunset: 'Sunset' } },
+    cues:    { name: 'Cue rack', cat: 'wall', cost: 180, vibe: 2, blurb: 'Looks best by a pool table.', tags: { sports: 1, dive: 1 },
+      styles: { oak: 'Oak', mahogany: 'Mahogany', black: 'Black', green: 'Racing green' } },
+    stained: { name: 'Stained glass', cat: 'wall', cost: 260, vibe: 3, blurb: 'Lights up at golden hour.', tags: { lounge: 1, pub: 1 },
+      styles: { hops: 'Hop vine', harbor: 'Harbor at dusk', fox: 'The fox', sunrise: 'Sun and pint' } },
   },
   sellBack: 0.5,          // what a placed piece is worth when you take it out
 

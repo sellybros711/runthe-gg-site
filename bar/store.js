@@ -30,7 +30,7 @@
  * page puts it in the night (`owed`), and it is owed until a filed night has banked it.
  *
  * Every storage call is wrapped: private windows and blocked storage throw, and the game must still play. */
-import { newBar, upgradeBar, giftPiece } from './sim.js?v=59';
+import { newBar, upgradeBar, giftPiece } from './sim.js?v=63';
 
 export const KEY = 'rtbar.v2', OLD_KEY = 'rtbar.v1', BACKUP_KEY = 'rtbar.prev';
 export const QUEUE_MAX = 150;
