@@ -69,6 +69,7 @@ function choose(L, i, extra) {
   headlines(L, beats);
   sayAll(L, beats);
   const after = snapshot(L);
+  if (card.ctx && card.ctx.b) beatMoved(L, before, after);
   const res = { card, picked: i, label: opt.label, text, tone, diff: diffOf(before, after), beats };
   if (contest) res.contest = contest;
   if (made != null) res.made = made;
@@ -144,6 +145,7 @@ function step(L) {
       rollInjury(L, 'mid', beats);
       L.phase = 'early';
       queueEvents(L, 'early', storyStretch(L, 'early') ? 1 : 0);
+      dealBeats(L, 'early');
       break;
     }
     case 'early':
@@ -158,6 +160,7 @@ function step(L) {
       L.season.race = mvpRace(L); debate(L);
       L.phase = 'mid';
       queueEvents(L, 'mid', storyStretch(L, 'mid') ? 1 : 0);
+      dealBeats(L, 'mid');
       break;
     case 'mid': {
       playChunk(L, 'late', beats);
@@ -182,6 +185,7 @@ function step(L) {
       pay(L, beats);
       L.phase = 'late';
       queueEvents(L, 'late', storyStretch(L, 'late') ? 1 : 0);
+      dealBeats(L, 'late');
       break;
     }
     case 'late':
@@ -322,6 +326,7 @@ function closeSeason(L, beats) {
   badgeSeason(L, beats);
   goalSeason(L, beats);
   leagueChamp(L, beats);
+  beatSettle(L, s);
   /* Fame settles toward what the season said. */
   const target = clamp(15 + (pg.pts - 8) * 2.2 + (s.allstar ? 12 : 0) + (po.champ ? 8 : 0), 5, 99);
   L.m.fame = clamp(Math.round(L.m.fame * 0.7 + target * 0.3 + (s.awards.length ? 3 : 0)), 0, 100);
@@ -419,6 +424,7 @@ function openYear(L) {
   if (askGoal(L)) goalCard(L);
   if (L.seasonsDone > 0) queueEvents(L, 'pre', storyStretch(L, 'pre') ? 1 : 0);
   rollInjury(L, 'early', []);
+  dealBeats(L, 'pre');
 }
 
 // ─── things you can do between cards ────────────────────────────────────────

@@ -509,7 +509,17 @@ const OPT_ALT = {
     'Rise up and dunk on him': ['Put him on a poster', 'Take off and finish'],
     'Lay it in': ['Just lay it up', 'Take the easy two'],
     'Chase him down': ['Run him down', 'Go for the chase-down'],
-    'Let it go': ['Let him have it', 'Save your legs'],
+    'Let it go': ['Let him have it', 'Give him the two'],
+    /* The four that had one wording each, met more often since a season's big
+       nights can put the ball in your hands too (beats.js). */
+    'Guard him yourself': ['Take the assignment', 'Pick him up yourself', 'Stay in front of him'],
+    'Send the double team': ['Bring a second man', 'Double him early'],
+    'Back him down and score': ['Go to work on the block', 'Back him all the way in'],
+    'Kick it out to a shooter': ['Find a shooter', 'Kick it to the corner'],
+    'Call for the lob': ['Point at the rim', 'Go get the lob'],
+    'Let him lay it in': ['Let him finish it', 'Run the lane for him'],
+    'Jump the passing lane': ['Shoot the gap', 'Go for the steal'],
+    'Stay in your stance': ['Stay home', 'Play it straight up'],
   },
   tm_lost_media: {
     'Back the front office': ['Trust the front office', 'Give the company answer'],

@@ -495,6 +495,127 @@ section('17. an answer matters later: every remembered answer is read, every arc
   ok(!unreadF.length, `every field an answer hands an arc is read by it (${[...new Set(unreadF)].join(', ') || 'all'})`);
 }
 
+section('18. more in every season: the beats are true, they come back, and they pay nothing extra');
+{
+  /* The owner's call of 2026-12-23 (career/beats.js). A beat says things about a season that
+     was really played, so what can go wrong is a number that was not the night's, a comeback
+     about a club he left, a stretch gone quiet again, or a meter walked up by having more to
+     answer. Each is asked for directly. */
+  const B = C.BEATS, SLOT = ['pre', 'early', 'mid', 'late'], METER = { health: 1, morale: 1, fame: 1, trust: 1, cash: 1 };
+  const ids = Object.keys(B), wrong = [], parts = [], comebacks = new Set();
+  const bw = (s) => words(String(s).replace(/<\w+>/g, 'X')), ends = (s) => (String(s).match(/[.!?](\s|$)/g) || []).length;
+  const setsOf = (v) => Array.isArray(v) ? { '': v } : v;
+  for (const id of ids) {
+    const b = B[id], bad = (x) => wrong.push(id + ' ' + x);
+    if (!b.tag || words(b.tag) > 3) bad('place');
+    if (b.then ? b.at.length : !b.at.length || b.at.some((a) => SLOT.indexOf(a) < 0)) bad('slots');
+    const T = setsOf(b.t), X = setsOf(b.x), O = setsOf(b.o);
+    for (const k in O) {
+      parts.push(id + (k ? ':' + k : ''));
+      if (!(T[k] || T['']) || !(X[k] || X[''])) bad('has no words for ' + k);
+      if (O[k].length < 2) bad('one answer');
+      for (const j of [0, 1]) if (Math.abs(O[k].reduce((a, o) => a + o.rep[j], 0)) > 0.25) bad('raises a reputation whatever you answer');
+      for (const o of O[k]) {
+        if (bw(o.l) > 7 || !o.sub || bw(o.sub) > 6) bad('answer "' + o.l + '"');
+        for (const x of [o].concat(o.no || [])) {
+          for (const f in x.fx || {}) if (!METER[f] || Math.abs(x.fx[f]) > 4) bad(f + ' ' + x.fx[f] + ': a beat moves a meter a little and nothing else');
+          for (const s of typeof x.s === 'object' ? Object.values(x.s) : [x.s]) if (!s || bw(s) > 16) bad('result ' + bw(s) + ': ' + s);
+        }
+        if (o.p != null && !(o.no && o.no.s)) bad('a gamble with no way to lose');
+        if (o.then) { comebacks.add(o.then[0]); if (!B[o.then[0]] || !B[o.then[0]].then || !o.then[1]) bad('comes back as nothing'); }
+      }
+    }
+    for (const k in T) for (const t of T[k]) if (bw(t) > 10) bad('title: ' + t);
+    for (const k in X) for (const t of X[k]) if (bw(t) > 22 || ends(t) > 3) bad('text: ' + t);
+  }
+  ok(ids.length >= 50 && parts.length >= 70, `a season draws from a deep pool (${ids.length} beats, ${parts.length} ways they go)`);
+  ok(!wrong.length, `every beat is short, has two answers or more, moves a meter by a little and nothing else (${wrong.slice(0, 5).join('; ') || 'all'})`);
+  const orphan = ids.filter((id) => B[id].then && !comebacks.has(id));
+  ok(!orphan.length && comebacks.size >= 10, `every comeback is left by an answer (${comebacks.size} of them; ${orphan.join(', ') || 'no orphan'})`);
+
+  /* Played: each card is read against the games in the save while they are still there. */
+  const met = {}, lie = [], odd = [], quiet = [], tooSoon = [], shape = [], perSeason = [], nights = [];
+  let came = 0, played = 0, seasons = 0, dealt = 0, early = 0;
+  const truth = (L, c, sink) => {
+    const k = c.ctx.k, box = (L.season.box || []);
+    if (k.g) { const r = box.find((x) => x[0] === k.g); if (!r || r[1] !== k.c || r[4] !== k.p || !!r[3] !== !!k.won || (r[2] ? 'vs' : 'at') !== k.at) sink.push(c.key + ' game ' + k.g); }
+    if (c.ctx.b === 'cold' || c.ctx.b === 'hot') { const m = box.filter((x) => x[4] >= 0).slice(-6), a = Math.round(m.reduce((s, x) => s + x[4], 0) / m.length * 10) / 10; if (a !== k.last) sink.push(c.key + ' ' + k.last + ' was ' + a); }
+    if (c.ctx.b === 'road' || c.ctx.b === 'road_2') { const w = box.filter((x) => !x[2] && x[3]).length; if (w !== k.w) sink.push(c.key + ' road ' + k.w + ' was ' + w); }
+    if (/[<>{}]|undefined|NaN/.test(c.title + c.text + c.eyebrow + c.options.map((o) => o.label + o.hint).join(''))) sink.push(c.key + ' has a hole in it: ' + c.title);
+  };
+  const go = (seed, start, strip) => {
+    const L = C.newLife({ seed, league, start }), r = E.createSeededRNG(E.hashSeed(seed + ':b')), last = {};
+    let g = 0, y = null, at = {}, left = {}, used = {};
+    const file = () => { if (y && L.history.some((h) => h.y === y)) { seasons++; for (const s of ['early', 'mid', 'late']) if (!at[s]) quiet.push(seed + ' ' + y + ' ' + s); perSeason.push((at.early || 0) + (at.mid || 0) + (at.late || 0)); } };
+    while (!L.retired && g++ < 4000) {
+      if (strip && L.season) { delete L.season.bt; delete L.season.btq; delete L.season.bd; delete L.flags.bt; }
+      if (L.season && L.stage === 'nba' && L.year !== y) { file(); y = L.year; at = {}; left = {}; used = {}; }
+      if (!L.pending.length) { C.step(L); continue; }
+      const c = clone(L.pending[0]), n = Math.floor(r() * c.options.length);
+      if (L.season && at) at[L.phase] = (at[L.phase] || 0) + 1;
+      if (c.ctx && c.ctx.b && c.kind === 'event') {
+        const b = B[c.ctx.b], id = c.ctx.b + (c.ctx.k.key ? ':' + c.ctx.k.key : '');
+        if (!L.season || !L.team || c.ctx.t !== L.team || c.ctx.y !== L.year) { odd.push(seed + ' ' + c.key + ' is about a club or a season he left'); C.choose(L, n); continue; }
+        met[id] = (met[id] || 0) + 1;
+        truth(L, c, lie);
+        if (c.ctx.k.g) { if (used[c.ctx.k.g]) odd.push(c.key + ' is a night already told'); used[c.ctx.k.g] = 1; }
+        if (b.then) { came++; if (left[c.ctx.b] !== L.team) odd.push(seed + ' ' + c.key + ' was never left for him here'); }
+        else if (!strip) { dealt++; const d = last[c.ctx.b] ? L.year - last[c.ctx.b] : 99, gap = b.gap || C.BEAT_PACE.gap; if (d < Math.min(gap, 2)) tooSoon.push(c.ctx.b); else if (d < gap) early++; last[c.ctx.b] = L.year; }
+        const res = C.choose(L, n), q = ((L.season && L.season.btq) || []);
+        for (const x of q) left[x.b] = x.t;
+        if (!res || typeof res.text !== 'string' || !res.text || /[<>{}]|undefined|NaN/.test(res.text) || !Array.isArray(res.diff) || !Array.isArray(res.beats) || res.label !== c.options[n].label || res.diff.some((d) => !d.label || !Number.isFinite(d.d))) shape.push(c.key + ' ' + n + ': ' + (res && res.text));
+        const top = L.pending[0];
+        if (top && top.id === 'moment' && top.ctx.b === c.ctx.b && !nights.includes(top)) {
+          played++;
+          if (top.ctx.g !== c.ctx.k.g || top.ctx.opp !== c.ctx.k.c || !!top.ctx.won !== !!c.ctx.k.won) lie.push(c.key + ' opened another night');
+          const m = C.choose(L, 0, { touch: 0 });
+          if (!m || !!m.won !== !!c.ctx.k.won || m.made == null) shape.push(top.key + ' result');
+        }
+      } else { if (c.kind === 'moment' && c.ctx.g) used[c.ctx.g] = 1; C.choose(L, n); }
+    }
+    file();
+    return L;
+  };
+  const NB = QUICK ? 120 : 260;
+  for (let i = 0; i < NB; i++) go('beat' + i, i % 2 ? 'hs' : 'draft');
+  const dark = () => parts.filter((p) => !met[p]);
+  for (let i = 0; i < 500 && dark().length; i++) go('beat+' + i, i % 2 ? 'hs' : 'draft');
+  ok(!dark().length, `every beat comes up, every way it can go (${dark().join(', ') || parts.length + ' of ' + parts.length})`);
+  ok(seasons > 1000 && !quiet.length, `no stretch of a season is empty: early, mid and late each ask something (${quiet.length} empty in ${seasons} seasons; ${quiet.slice(0, 3).join(', ') || 'none'})`);
+  const avg = perSeason.reduce((a, x) => a + x, 0) / Math.max(1, perSeason.length);
+  ok(avg >= 5 && avg <= 8, `a season asks about six things from tip-off to game 82, up from 2.3 (${avg.toFixed(1)})`);
+  ok(!lie.length, `every night, run and road record a beat names is the one in the box scores (${lie.slice(0, 4).join('; ') || 'all'})`);
+  ok(!odd.length && came > 200, `a comeback follows its own answer, the same season, at the same club, and a night is told once (${came} came back; ${odd.slice(0, 3).join('; ') || 'none out of place'})`);
+  /* When everything true of a stretch is resting, the longest rested comes back early: rare, and never two seasons running. */
+  ok(!tooSoon.length && early / dealt < 0.01, `a beat rests before it comes round again (${[...new Set(tooSoon)].join(', ') || 'never two seasons running'}; ${early} of ${dealt} came back early to fill a quiet stretch)`);
+  ok(!shape.length && played > 50, `every answer hands back what every card does, and a big night opens the possession of that same game (${played} played; ${shape.slice(0, 3).join('; ') || 'all whole'})`);
+  /* The truth check has to be able to fail. */
+  const M = C.newLife({ seed: 'beat-lie', league, start: 'draft' }); let g = 0, hit = null;
+  while (g++ < 900 && !hit) { if (M.pending.length) { const c = M.pending[0]; if (c.ctx && c.ctx.b && c.ctx.k && c.ctx.k.g) { hit = clone(c); hit.ctx.k.p += 7; } else C.choose(M, 0); } else C.step(M); }
+  const caught = []; if (hit) truth(M, hit, caught);
+  ok(caught.length === 1, `a night with seven points added to it is caught (${caught[0] || 'missed'})`);
+  /* A good week is this season's: what beats moved is handed back when it is filed. */
+  const drift = [];
+  for (let i = 0; i < 40; i++) {
+    const L = C.newLife({ seed: 'beat-d' + i, league, start: 'draft' }); let n = 0;
+    while (!L.retired && n++ < 4000) {
+      if (L.pending.length) { C.choose(L, 0); continue; }
+      if (L.season && L.season.po && L.season.po.out && L.phase === 'po' && !L.season.tested) {
+        L.season.tested = 1;
+        const X = clone(L), Z = clone(L);
+        X.m.health = Z.m.health = 40; X.season.bd = { health: 9 }; Z.season.bd = {};
+        C.step(X); C.step(Z);
+        drift.push(X.m.health - Z.m.health);
+      }
+      C.step(L);
+    }
+  }
+  ok(drift.length > 100 && drift.every((d) => d === -9), `what the beats moved is handed back when a season is filed (${drift.length} seasons, ${drift.filter((d) => d !== -9).length} kept some)`);
+  /* A season saved before beats, and one that loses its beat fields at every step, plays on. */
+  const st = go('beat-old', 'draft', true);
+  ok(st.retired, 'a career whose save has no beat fields plays on to the end');
+}
+
 section('16. the bracket is the one the engine played');
 {
   /* The playoff screen draws the whole bracket off bracketOf. Every series
@@ -679,6 +800,25 @@ await (async () => {
   }
   ok(s2.errs.length === 0, `an old save opens without an error (${s2.errs.join(' | ') || 'none'})`);
   await s2.ctx.close();
+  /* A season's beat on a phone: the card draws with the night over it, and asking for the ball
+     puts that same night's possession up next. */
+  let bl = null;
+  for (let i = 0; i < 80 && !bl; i++) {
+    const L = C.newLife({ seed: 'beat-pg' + i, league, start: 'draft' }); let n = 0;
+    while (!L.retired && n++ < 700) { const c = L.pending[0]; if (!c) { C.step(L); continue; } if (c.kind === 'event' && c.ctx && c.ctx.b === 'rival' && L.season.role.min >= 24) { bl = L; break; } C.choose(L, 0); }
+  }
+  ok(!!bl, 'a rival night is found for the page');
+  if (bl) {
+    const night = bl.pending[0].eyebrow, s3 = await open(bl);
+    const seen = await s3.page.$eval('#cr-card', (e) => ({ when: e.querySelector('.cr-when').textContent, n: e.querySelectorAll('.cr-choice').length, t: e.textContent }));
+    ok(seen.when === night && seen.n === 3 && !/undefined|NaN|[<>{}]/.test(seen.t), `a beat draws on a phone with its night and three answers (${seen.when}, ${seen.n})`);
+    await s3.page.click('#cr-card .cr-choice[data-i="0"]');
+    await s3.page.waitForFunction(() => { const L = window.RTF_CAREER_UI.state().cur; return L && L.pending[0] && L.pending[0].id === 'moment'; }, null, { timeout: 15000 }).catch(() => {});
+    const nx = await s3.page.evaluate(() => { const c = window.RTF_CAREER_UI.state().cur.pending[0]; return c && { id: c.id, when: c.eyebrow, b: c.ctx && c.ctx.b }; });
+    ok(nx && nx.id === 'moment' && nx.when === night && nx.b === 'rival', `asking for him puts that night's possession up next (${nx && nx.id}, ${nx && nx.when})`);
+    ok(s3.errs.length === 0, `no page error on the beat (${s3.errs.join(' | ') || 'none'})`);
+    await s3.ctx.close();
+  }
   await b.close();
 })();
 

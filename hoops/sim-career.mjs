@@ -66,6 +66,8 @@ const SYSTEM = new Set(['training', 'hs_summer', 'injury', 'clutch', 'amclutch',
   'allstar', 'retire', 'declare', 'portal', 'commit', 'signing', 'build_arch', 'build_pos', 'build_sig', 'goal', 'nickname',
   // the front office and the bench: a deadline, a talk and a review come every season they apply
   'deadline', 'coach_talk', 'coach_review',
+  // the season's beats (career/beats.js): one id, sixty cards behind it, the way 'moment' is
+  'beat', 'beat_room',
   // a career's own moves and the brands that call some summers (moves.js, deals.js)
   'deal', 'holdout', 'posmove', 'legendcamp', 'bodymove', 'shoemove']);
 /* Your club's moments (career.js TEAM_EV) come back whenever the club gives
