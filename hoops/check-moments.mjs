@@ -185,13 +185,19 @@ section('3b. a duel career: the game is the team\'s, the moment is yours');
   ok(C.newLife({ seed: 'd0', start: 'draft' }).opt.duel === 1, 'a new story career is a duel career');
   ok(C.migrate(clone(JSON.parse(fs.readFileSync(path.join(HERE, 'build/fixtures/career-v1-saves.json'), 'utf8')).saves.nba_mid)).opt.duel === 1, 'and so is a career from before the story engine, once it loads');
   let nights = 0, match = 0, g7 = { MW: 0, ML: 0, mW: 0, mL: 0 }, read = { best: 0, bestN: 0, worst: 0, worstN: 0 }, looks = 0;
+  let poN = 0, poOk = 0;
   for (let k = 0; k < 500 && (nights < 120 || g7.ML + g7.mW < 20); k++) {
     const L = C.newLife({ seed: 'dl' + k, start: k % 4 ? 'draft' : 'hs' });
     let g = 0;
     while (!L.retired && g++ < 3000) {
       const c = L.pending[0];
       if (!c) { C.step(L); continue; }
-      if (c.id === 'moment' && c.ctx.won != null) {
+      if (c.id === 'moment' && c.ctx.po) {
+        /* a playoff night is a game of the series just played (career/beats.js) */
+        poN++;
+        const x = L.season.po.results.find((z) => z.round === c.ctx.po.round);
+        if (x && x.opp === c.ctx.opp && x.games[c.ctx.po.n - 1] === c.ctx.won) poOk++;
+      } else if (c.id === 'moment' && c.ctx.won != null) {
         nights++;
         const row = (L.season.box || []).find((r) => r[0] === c.ctx.g);
         if (row && row[1] === c.ctx.opp && (row[3] ? 1 : 0) === c.ctx.won) match++;
@@ -213,6 +219,7 @@ section('3b. a duel career: the game is the team\'s, the moment is yours');
       C.choose(L, (L.steps * 3 + k) % c.options.length);
     }
   }
+  ok(poN >= 10 && poOk === poN, `a playoff moment is a real game of the series, its opponent and result the engine's (${poOk}/${poN})`);
   ok(nights >= 60 && match === nights, `a regular-season moment is a real game from the stretch, its opponent and result the box score's (${match}/${nights})`);
   ok(looks >= 30, `the defense shows a look on Game 7 and tournament clutch cards (${looks})`);
   ok(read.best / read.bestN > read.worst / read.worstN + 0.1, `reading the look pays: ${(read.best / read.bestN * 100).toFixed(0)}% against ${(read.worst / read.worstN * 100).toFixed(0)}% playing into it`);

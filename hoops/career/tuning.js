@@ -152,7 +152,8 @@ const TOUCH = 0.12, TOUCH_DUEL = 0.2;
 
 /* MORE IN EVERY SEASON (the owner's call, 2026-12-23). pre is the chance of a
    beat before opening night. Every stretch of the season deals one, and two is
-   the chance of a second. gap is how many seasons a beat rests before it can
+   the chance of a second. po is the chance of one
+   after each series. gap is how many seasons a beat rests before it can
    come back, and full is how many cards can be waiting before a stretch deals
    one beat and no more. Measured by build/season-shape.mjs. */
-const BEAT_PACE = { pre: 0.35, two: { early: 0.15, mid: 0.15, late: 0.2 }, gap: 3, full: 5 };
+const BEAT_PACE = { pre: 0.35, two: { early: 0.15, mid: 0.15, late: 0.2 }, gap: 3, full: 5, po: 0.9 };

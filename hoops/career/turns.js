@@ -37,6 +37,8 @@ function choose(L, i, extra) {
   PTS_PLAYED = extra && (extra.pts === 2 || extra.pts === 3) ? extra.pts : null;
   GREEN = extra && (extra.green === true || Array.isArray(extra.greens)) ? { one: extra.green === true && touch >= 1, ft: Array.isArray(extra.greens) ? extra.greens.map((g, j) => g === true && touches && touches[j] >= 1) : null } : null;
   const before = snapshot(L);
+  let ordinary = false;
+  ROLLED = null;
   let text = '', tone = '', beats = [], made = null, won = null, shots = null, contest = null;
   L.pending.shift();
   const road = card.id === 'presser' ? choosePresser(L, card, opt, rng) : chooseAm(L, card, i, opt, rng, beats, touch);
@@ -47,6 +49,7 @@ function choose(L, i, extra) {
     if (sys) ({ text, tone, made, won, shots, contest } = sys(L, card, i, opt, rng, beats, touch, touches));
     else {
       const ev = evById(card.id);
+      ordinary = true;
       if (!card.take) watchPick(L, card.id, i, beats);
       if (ev && card.take && ev.takes && ev.takes[card.take - 1]) {
         /* A take runs its own answers and carries its own reputation. */
@@ -64,13 +67,21 @@ function choose(L, i, extra) {
       }
     }
   }
+  /* A Game 7 closes its series here, not in a step. */
+  if (card.id === 'clutch') dealBeats(L, 'po');
   text = say(L, text);
   tradeBeat(L, beats, card.id === 'deadline' ? 'deadline' : card.id);
   headlines(L, beats);
   sayAll(L, beats);
-  const after = snapshot(L);
-  if (card.ctx && card.ctx.b) beatMoved(L, before, after);
-  const res = { card, picked: i, label: opt.label, text, tone, diff: diffOf(before, after), beats };
+  const after = snapshot(L, before.m.morale);
+  const moved = diffOf(before, after);
+  /* AN ORDINARY EVENT SAYS HOW ITS GAMBLE WENT. It came off and he is no worse
+     for it, or it did not and he is: anything between is left to what moved. */
+  if (ordinary && !tone && ROLLED != null) {
+    const net = moved.reduce((a, x) => a + (x.k === 'cash' ? x.d * 4 : RATINGS.indexOf(x.k) >= 0 ? x.d * 3 : x.k === 'min' ? x.d * 2 : METERS.indexOf(x.k) >= 0 ? x.d : 0), 0);
+    tone = ROLLED ? (net >= 0 ? 'good' : '') : net < 0 ? 'bad' : '';
+  }
+  const res = { card, picked: i, label: opt.label, text, tone, diff: moved, also: alsoOf(before, after), beats };
   if (contest) res.contest = contest;
   if (made != null) res.made = made;
   if (won != null) res.won = won;
@@ -192,11 +203,13 @@ function step(L) {
       L.phase = 'po';
       if (L.season.po.out) return step(L);
       playRound(L, beats);
+      dealBeats(L, 'po');
       break;
     case 'po': {
       const po = L.season.po;
       if (po.out) { closeSeason(L, beats); L.phase = 'off'; offseason(L, beats); break; }
       playRound(L, beats);
+      dealBeats(L, 'po');
       break;
     }
     case 'off':
@@ -273,6 +286,8 @@ function yearSummary(L) {
     record: [h.w, h.l], seed: h.seed, playoffs: h.po, playoffsText: PO_WORDS[h.po] || h.po, awards: (h.aw || []).slice(),
     line: { min: h.min, pts: h.pts, reb: h.reb, ast: h.ast, stl: h.stl, blk: h.blk, fgp: h.fgp, tpp: h.tpp, ftp: h.ftp },
     salary: h.sal, cash: L.cash, earned: L.earned, worth: netWorth(L), upkeep: upkeepOf(L), meters: Object.assign({}, L.m),
+    /* what filing the season moved, and why: null on a save from before */
+    filed: L.flags.filed && L.flags.filed.y === h.y ? L.flags.filed.rows.map((r) => Object.assign({}, r)) : null,
     /* where the year began, when it was marked: null on a save from before */
     start: mk ? { meters: Object.assign({}, mk.m), cash: mk.cash } : null,
   };
@@ -291,12 +306,13 @@ function pay(L, beats) {
   L.endorse = endorse;
   L.earned = round1(L.earned + sal + endorse);
   const habit = trait(L, 'spender') ? 0.05 : trait(L, 'saver') ? -0.03 : 0;
-  L.cash = round1(L.cash + sal * (0.5 - AGENTS[L.agent].fee - habit) + endorse * 0.55 - Math.min(L.cash * (0.08 + habit), 3));
+  L.cash = round2(L.cash + sal * (0.5 - AGENTS[L.agent].fee - habit) + endorse * 0.55 - Math.min(L.cash * (0.08 + habit), 3));
   if (L.season) L.season.salary = sal;
 }
 function closeSeason(L, beats) {
   const s = L.season;
   if (!s) return;
+  const began = Object.assign({}, L.m);
   const pg = perGame(s);
   const po = s.po || { path: 'Missed' };
   const path = po.champ ? 'Champion' : po.path || 'Missed';
@@ -326,7 +342,7 @@ function closeSeason(L, beats) {
   badgeSeason(L, beats);
   goalSeason(L, beats);
   leagueChamp(L, beats);
-  beatSettle(L, s);
+  const filed = Object.assign({}, L.m);
   /* Fame settles toward what the season said. */
   const target = clamp(15 + (pg.pts - 8) * 2.2 + (s.allstar ? 12 : 0) + (po.champ ? 8 : 0), 5, 99);
   L.m.fame = clamp(Math.round(L.m.fame * 0.7 + target * 0.3 + (s.awards.length ? 3 : 0)), 0, 100);
@@ -334,6 +350,34 @@ function closeSeason(L, beats) {
   else if (s.w < s.l) bump(L, { morale: -6 });
   const bar = rotationBar(clubNet(L, L.team || s.team));
   L.m.trust = clamp(Math.round(L.m.trust * 0.7 + (55 + (effOvr(L) - bar) * 1.2) * 0.3), 0, 100);
+  filedSay(L, began, filed, pg, beats);
+}
+/* A METER NEVER FALLS WITHOUT A REASON. Filing a season moves fame, morale and
+   the coach toward what the season was. Each move is kept with its reason
+   (yearSummary().filed), and the biggest fall is said. */
+function filedSay(L, began, mid, pg, beats) {
+  const s = L.season, G = (L.goals || [])[(L.goals || []).length - 1], goal = G && G.y === s.year ? G : null;
+  /* What the season's own marks moved first (a goal, a milestone), then what filing it does. */
+  const first = {
+    fame: () => goal && goal.met ? 'You hit your goal.' : 'You passed a career mark.',
+    morale: (d) => d > 0 ? 'You hit your goal.' : 'You missed your goal.', trust: () => '',
+  };
+  const then = {
+    fame: (d) => d < 0 ? 'It follows the season you had: ' + per(pg.pts, 'points') + ' a night.' : 'People saw the season you had: ' + per(pg.pts, 'points') + ' a night.',
+    morale: (d) => d < 0 ? 'A losing season wears on you.' : 'You won it all.',
+    trust: (d) => d < 0 ? 'It follows how you rate on this club.' : 'You rate well on this club, and the coach knows it.',
+  };
+  const rows = [];
+  for (const k of ['fame', 'morale', 'trust']) {
+    const a = mid[k] - began[k], b = L.m[k] - mid[k], d = a + b;
+    if (!d) continue;
+    /* Only the reasons that pull the way it went. */
+    const why = (a && a > 0 === d > 0 ? [first[k](a)] : []).concat(b && b > 0 === d > 0 ? [then[k](b)] : []).join(' ');
+    rows.push({ k, label: k === 'trust' ? 'Coach trust' : k[0].toUpperCase() + k.slice(1), was: began[k], now: L.m[k], d, why });
+  }
+  L.flags.filed = { y: s.year, rows };
+  const fell = rows.filter((r) => r.d < 0).sort((a, b) => a.d - b.d)[0];
+  if (fell) beats.push({ kind: 'filed', text: fell.label + ' ' + fell.was + ' to ' + fell.now + '. ' + fell.why, tone: '', k: fell.k, was: fell.was, now: fell.now });
 }
 function overseasYear(L, beats) {
   if (L.age >= 37) { retire(L, beats, 'Retired overseas at ' + L.age + '.'); return; }
@@ -346,7 +390,7 @@ function overseasYear(L, beats) {
   const up = (L.age > 25) ? Math.max(0, d - 2) : d;
   for (const k of RATINGS) L.rt[k] = clamp(L.rt[k] + (L.age <= 28 ? up : -1), 25, 99);
   L.earned = round1(L.earned + 0.8);
-  L.cash = round1(L.cash + 0.4);
+  L.cash = round2(L.cash + 0.4);
   beats.push({ kind: 'overseas', text: 'A year in Europe. Twenty a night and a lot of pasta.', tone: '' });
   logIt(L, 'Played a season overseas.', '');
   L.season = null;
@@ -491,12 +535,12 @@ function act(L, id) {
   if (!L.flags.acts || L.flags.acts.y !== L.year) L.flags.acts = { y: L.year };
   L.flags.acts[id] = 1;
   const before = snapshot(L);
-  if (open.cost) L.cash = round1(L.cash - open.cost);
+  if (open.cost) L.cash = round2(L.cash - open.cost);
   if (open.cost >= 0.5) tw(L).spent = (tw(L).spent || 0) + 1;
   const text = say(L, a.run(L, rngAt(L, 'act:' + id)));
   const nm = say(L, a.name);
   sayAll(L);
-  const res = { title: nm, label: nm, text, tone: '', diff: diffOf(before, snapshot(L)) };
+  const res = { title: nm, label: nm, text, tone: '', diff: diffOf(before, snapshot(L, before.m.morale)), also: alsoOf(before, snapshot(L)) };
   L.last = res;
   return res;
 }

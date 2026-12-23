@@ -501,7 +501,7 @@ section('18. more in every season: the beats are true, they come back, and they 
      was really played, so what can go wrong is a number that was not the night's, a comeback
      about a club he left, a stretch gone quiet again, or a meter walked up by having more to
      answer. Each is asked for directly. */
-  const B = C.BEATS, SLOT = ['pre', 'early', 'mid', 'late'], METER = { health: 1, morale: 1, fame: 1, trust: 1, cash: 1 };
+  const B = C.BEATS, SLOT = ['pre', 'early', 'mid', 'late', 'po'], METER = { health: 1, morale: 1, fame: 1, trust: 1, cash: 1 };
   const ids = Object.keys(B), wrong = [], parts = [], comebacks = new Set();
   const bw = (s) => words(String(s).replace(/<\w+>/g, 'X')), ends = (s) => (String(s).match(/[.!?](\s|$)/g) || []).length;
   const setsOf = (v) => Array.isArray(v) ? { '': v } : v;
@@ -534,10 +534,19 @@ section('18. more in every season: the beats are true, they come back, and they 
   ok(!orphan.length && comebacks.size >= 10, `every comeback is left by an answer (${comebacks.size} of them; ${orphan.join(', ') || 'no orphan'})`);
 
   /* Played: each card is read against the games in the save while they are still there. */
+  const series = new Set(); let rounds = 0;
   const met = {}, lie = [], odd = [], quiet = [], tooSoon = [], shape = [], perSeason = [], nights = [];
   let came = 0, played = 0, seasons = 0, dealt = 0, early = 0;
   const truth = (L, c, sink) => {
     const k = c.ctx.k, box = (L.season.box || []);
+    if (c.ctx.slot === 'po') {
+      const po = L.season.po, x = po.results[po.results.length - 1];
+      if (x ? k.opp && (C.nick(x.opp) !== k.opp || x.w !== k.w || x.l !== k.l) : !po.pi) sink.push(c.key + ' is not the series he played');
+      if (k.pg && !!x.games[k.pg - 1] !== !!k.won) sink.push(c.key + ' game ' + k.pg);
+      if (k.b != null && !x.games.some((g, i) => { const w = x.games.slice(0, i + 1).filter(Boolean).length; return w === k.a && i + 1 - w === k.b; })) sink.push(c.key + ' was never ' + k.a + '-' + k.b);
+      if (k.next && (po.out || po.cur)) sink.push(c.key + ' has nobody next');
+      series.add(L.seed + L.year + (x ? x.round : 'p'));
+    }
     if (k.g) { const r = box.find((x) => x[0] === k.g); if (!r || r[1] !== k.c || r[4] !== k.p || !!r[3] !== !!k.won || (r[2] ? 'vs' : 'at') !== k.at) sink.push(c.key + ' game ' + k.g); }
     if (c.ctx.b === 'cold' || c.ctx.b === 'hot') { const m = box.filter((x) => x[4] >= 0).slice(-6), a = Math.round(m.reduce((s, x) => s + x[4], 0) / m.length * 10) / 10; if (a !== k.last) sink.push(c.key + ' ' + k.last + ' was ' + a); }
     if (c.ctx.b === 'road' || c.ctx.b === 'road_2') { const w = box.filter((x) => !x[2] && x[3]).length; if (w !== k.w) sink.push(c.key + ' road ' + k.w + ' was ' + w); }
@@ -548,7 +557,7 @@ section('18. more in every season: the beats are true, they come back, and they 
     let g = 0, y = null, at = {}, left = {}, used = {};
     const file = () => { if (y && L.history.some((h) => h.y === y)) { seasons++; for (const s of ['early', 'mid', 'late']) if (!at[s]) quiet.push(seed + ' ' + y + ' ' + s); perSeason.push((at.early || 0) + (at.mid || 0) + (at.late || 0)); } };
     while (!L.retired && g++ < 4000) {
-      if (strip && L.season) { delete L.season.bt; delete L.season.btq; delete L.season.bd; delete L.flags.bt; }
+      if (strip && L.season) { delete L.season.bt; delete L.season.btq; delete L.flags.bt; }
       if (L.season && L.stage === 'nba' && L.year !== y) { file(); y = L.year; at = {}; left = {}; used = {}; }
       if (!L.pending.length) { C.step(L); continue; }
       const c = clone(L.pending[0]), n = Math.floor(r() * c.options.length);
@@ -574,6 +583,7 @@ section('18. more in every season: the beats are true, they come back, and they 
       } else { if (c.kind === 'moment' && c.ctx.g) used[c.ctx.g] = 1; C.choose(L, n); }
     }
     file();
+    for (const h of L.history) rounds += { R1: 1, R2: 2, CF: 3, Finals: 3, Champion: 3, 'Play-in': 1 }[h.po] || 0;
     return L;
   };
   const NB = QUICK ? 120 : 260;
@@ -584,6 +594,7 @@ section('18. more in every season: the beats are true, they come back, and they 
   ok(seasons > 1000 && !quiet.length, `no stretch of a season is empty: early, mid and late each ask something (${quiet.length} empty in ${seasons} seasons; ${quiet.slice(0, 3).join(', ') || 'none'})`);
   const avg = perSeason.reduce((a, x) => a + x, 0) / Math.max(1, perSeason.length);
   ok(avg >= 5 && avg <= 8, `a season asks about six things from tip-off to game 82, up from 2.3 (${avg.toFixed(1)})`);
+  ok(series.size / Math.max(1, rounds) > 0.75, `most playoff series short of the Finals are followed by a beat (${series.size} of ${rounds})`);
   ok(!lie.length, `every night, run and road record a beat names is the one in the box scores (${lie.slice(0, 4).join('; ') || 'all'})`);
   ok(!odd.length && came > 200, `a comeback follows its own answer, the same season, at the same club, and a night is told once (${came} came back; ${odd.slice(0, 3).join('; ') || 'none out of place'})`);
   /* When everything true of a stretch is resting, the longest rested comes back early: rare, and never two seasons running. */
@@ -594,23 +605,52 @@ section('18. more in every season: the beats are true, they come back, and they 
   while (g++ < 900 && !hit) { if (M.pending.length) { const c = M.pending[0]; if (c.ctx && c.ctx.b && c.ctx.k && c.ctx.k.g) { hit = clone(c); hit.ctx.k.p += 7; } else C.choose(M, 0); } else C.step(M); }
   const caught = []; if (hit) truth(M, hit, caught);
   ok(caught.length === 1, `a night with seven points added to it is caught (${caught[0] || 'missed'})`);
-  /* A good week is this season's: what beats moved is handed back when it is filed. */
-  const drift = [];
-  for (let i = 0; i < 40; i++) {
+  /* A METER NEVER FALLS WITHOUT A REASON (2026-12-23). What a beat gave is his: nothing is taken
+     back when the season is filed. What filing does move (fame, morale, the coach) is handed over
+     with its reason, adds up, and the biggest fall is said. */
+  let filed = 0, falls = 0; const unsaid = [];
+  for (let i = 0; i < 60; i++) {
     const L = C.newLife({ seed: 'beat-d' + i, league, start: 'draft' }); let n = 0;
     while (!L.retired && n++ < 4000) {
-      if (L.pending.length) { C.choose(L, 0); continue; }
-      if (L.season && L.season.po && L.season.po.out && L.phase === 'po' && !L.season.tested) {
-        L.season.tested = 1;
-        const X = clone(L), Z = clone(L);
-        X.m.health = Z.m.health = 40; X.season.bd = { health: 9 }; Z.season.bd = {};
-        C.step(X); C.step(Z);
-        drift.push(X.m.health - Z.m.health);
-      }
-      C.step(L);
+      if (L.pending.length) { C.choose(L, L.steps % L.pending[0].options.length); continue; }
+      const closing = L.season && L.season.po && L.season.po.out && L.phase === 'po', was = clone(L.m), y = L.year, res = C.step(L);
+      if (!closing || L.history[L.history.length - 1].y !== y) continue;
+      const S = C.yearSummary(L), rows = S && S.filed;
+      if (!rows) { unsaid.push(y + ' has no reasons'); continue; }
+      filed++;
+      for (const x of rows) if (!x.why || x.d !== x.now - x.was || x.was !== was[x.k] || !x.d) unsaid.push(y + ' ' + x.k + ' ' + JSON.stringify(x));
+      const drop = rows.filter((x) => x.d < 0).sort((a, b) => a.d - b.d)[0], said = (res.beats || []).find((b) => b.kind === 'filed');
+      if (drop) { falls++; if (!said || said.text.indexOf(drop.label + ' ' + drop.was + ' to ' + drop.now + '. ') !== 0) unsaid.push(y + ' fell quietly'); } else if (said) unsaid.push(y + ' says a fall there was not');
     }
   }
-  ok(drift.length > 100 && drift.every((d) => d === -9), `what the beats moved is handed back when a season is filed (${drift.length} seasons, ${drift.filter((d) => d !== -9).length} kept some)`);
+  ok(filed > 300 && falls > 100 && !unsaid.length, `a season is filed with a reason for every meter it moves, and the biggest fall is said (${filed} seasons, ${falls} falls; ${unsaid.slice(0, 3).join('; ') || 'all said'})`);
+  /* THE ANSWERS ARE EVEN, so nothing has to be taken back: across a card, what the answers give
+     fame, morale and the coach together is a point or two at most. */
+  const rich = [];
+  for (const id of ids) for (const [w, set] of Object.entries(setsOf(B[id].o))) for (const m of ['fame', 'morale', 'trust']) {
+    const sum = set.reduce((a, o) => a + ((o.fx || {})[m] || 0) * (o.no ? 0.5 : 1) + (o.no && o.no.fx ? (o.no.fx[m] || 0) * 0.5 : 0), 0);
+    if (sum > 2.01 && sum / set.length > 1) rich.push(id + (w ? ':' + w : '') + ' ' + m + ' ' + sum);
+  }
+  ok(!rich.length, `no beat pays whatever you answer (${rich.slice(0, 5).join(', ') || 'all even'})`);
+
+  /* WHAT AN ANSWER MOVES IS ALL IN ITS RESULT. Asked of every answer in the sweep: the bank to the
+     ten thousand, the reputation, the habits, the body, and a club's interest before the draft. */
+  const hid = [], kinds = {}; let bills = 0;
+  for (let i = 0; i < 80; i++) {
+    const L = C.newLife({ seed: 'told' + i, league, start: i % 2 ? 'hs' : 'draft' }), r = E.createSeededRNG(E.hashSeed('told' + i)); let n = 0;
+    const see = () => ({ cash: L.cash, fans: Math.round(C.repOf(L).fans), resp: Math.round(C.repOf(L).resp), eth: Math.round(L.eth), dur: Math.round(L.dur), intr: Object.assign({}, L.flags.intr) });
+    while (!L.retired && n++ < 4000) {
+      if (!L.pending.length) { C.step(L); continue; }
+      const c = L.pending[0], a = see(), res = C.choose(L, Math.floor(r() * c.options.length)), b = see(), row = (k, club) => ((k === 'cash' ? res.diff : res.also).find((x) => x.k === k && (!club || x.club === club)) || { d: 0 }).d;
+      for (const k of ['fans', 'resp', 'eth', 'dur']) { if (b[k] - a[k]) kinds[k] = (kinds[k] || 0) + 1; if (row(k) !== b[k] - a[k]) hid.push(c.id + ' ' + k); }
+      for (const club in b.intr) { const d = b.intr[club] - (a.intr[club] || 0); if (d) kinds.club = (kinds.club || 0) + 1; if (row('club', club) !== d) hid.push(c.id + ' interest'); }
+      const spent = Math.round((b.cash - a.cash) * 100); if (Math.abs(Math.round(row('cash') * 100) - spent) > 0) hid.push(c.id + ' cash ' + spent);
+      if (spent < 0 && spent > -10) bills++;
+      if ((L.phase === 'combine' || L.phase === 'draft') && /NBA season|Rookie year|on a locker/.test(c.lead || '')) hid.push(c.id + ' calls him a rookie before the draft');
+    }
+  }
+  ok(!hid.length && ['fans', 'resp', 'eth', 'dur', 'club'].every((k) => kinds[k] > 0), `every answer reports what it moved, the reputation, the habits, the body and a club's interest with it (${hid.slice(0, 4).join('; ') || JSON.stringify(kinds)})`);
+  ok(bills > 20, `a small bill is charged (${bills} under a hundred thousand dollars)`);
   /* A season saved before beats, and one that loses its beat fields at every step, plays on. */
   const st = go('beat-old', 'draft', true);
   ok(st.retired, 'a career whose save has no beat fields plays on to the end');

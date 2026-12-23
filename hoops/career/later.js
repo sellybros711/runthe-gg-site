@@ -125,7 +125,7 @@ function laterAge(L) {
   const cash0 = L.cash;
   for (let y = 0; y < LATER_STEP; y++) {
     L.age++; L.year++;
-    L.cash = round1(L.cash + laterJob(L).pay[P.rung]);
+    L.cash = round2(L.cash + laterJob(L).pay[P.rung]);
     wealthSeason(L, beats);
   }
   P.n++;
