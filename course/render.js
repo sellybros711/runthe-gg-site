@@ -2604,7 +2604,7 @@ export function createRenderer(canvas, map, cfg) {
     /* THE HIRES ARE AT WORK (the owner, 2026-12-11: a hire "just stand there motionless and don't actually do anything").
        Each one walks to where the sim says their job is (crewWork) and is seen doing it. With nothing to do they
        potter about their post. The greenskeeper strides from green to green, at dawn and all day. The picture only:
-       where they stand is never the sim's. */
+       where they stand is never the sim's. They hurry with the day when the page runs it fast (opts.rate), or their work leaves them behind. */
     {
       let k = 0;
       crewOf(S, ctx, CW);
@@ -2625,7 +2625,7 @@ export function createRenderer(canvas, map, cfg) {
           if (c.wait <= 0) { c.n++; c.wait = 2.5 + hash(k * 13 + c.n) * 5; const r = role === 'clerk' ? 0.5 : far ? 2.6 : 1.5; c.ix = hx + (hash(k * 29 + c.n) - 0.5) * 2 * r; c.iy = hy + (hash(k * 31 + c.n) - 0.5) * r; }
           tx = c.ix; ty = c.iy;
         }
-        const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy), sp = (far ? 10 : 3) * frameDt, moving = d > 0.12;
+        const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy), sp = (far ? 10 : 3) * frameDt * (opts && opts.rate || 1), moving = d > 0.12;
         if (moving) { const m = sp < d ? sp / d : 1; c.x += dx * m; c.y += dy * m; }
         const there = busy && !moving;
         /* at work: tending a green is a slow sweep of the rake; the Teaching Pro shows a swing; the rest lean in and bob */

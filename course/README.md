@@ -46,6 +46,8 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   more past `rest` golfers a day. The greenskeeper cuts so many greens each dawn, the worst first, and mends one at a
   time by day. The Mower Shed is a finer cut, Irrigation a share less wear, the Maintenance Barn more greens a dawn and
   bigger mends. The cards read where the greens would settle from `greensAt`; the day card reads `result.greens`.
+  **Shaggy greens cost** (2026-12-23): reviews (`rateGreens`), prestige (`prestige.greens`), and the next day some groups
+  with a time do not show up (`shyOf`, `S.shy`), judged on how the greens closed last night (`S.word`).
 - **Training is three steps** (2026-12-22, `economy.training`): `S.staff[role]` is 1 Trainee, 2 Skilled, 3 Expert. A save
   from the ten levels, or with a Marshal, is brought over once by `toSteps` (the page in `migrateCourse`, the server in
   `toCourse`), marked by `rules`, with the change paid back and `news` for the first morning.
@@ -55,7 +57,8 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   reads its numbers from `cartsAt`. The yard shows the carts that are in.
 - **Busy or grand** (2026-12-22, `economy.prestige`). At a dear fee (`price.steps` `grand`) golfers pay `prestigeOf` on top,
   times how quiet the day is (`quietAt`, golfers over a green). Stars, looks, the Clubhouse, built up holes, the Lounge
-  and the Championship Tees make prestige. The usual fee never asks for it, so nobody loses by not choosing.
+  and the Championship Tees make prestige. At a cheap fee golfers `spend` more once they are here (food, practice, carts, the
+  shop), so a course built for volume does best cheap and one built for prestige does best dear (2026-12-23).
 - **Places built in steps** (`places.*.steps`): Food, Practice and the Tournament Grounds are one pad and one card each;
   every step is a pad in `economy.pads` with its own building on the land (`map.pads`, `map.late`). A job sits at one of
   them (`staff.*.at`). What a golfer spends there is `eachSpends`.
@@ -83,8 +86,18 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 - **Reviews you can read**: every group leaves a note in `S.notes` (stars and a reason code). The
   page turns the code into a sentence on the day's card. A service a group went without (cart keys,
   the snack) costs `stars.missPenalty`.
-- **Won or lost**: the goal is a share of the fees booked at today's prices, rising a little each day
-  (`goalShareStep` to `goalShareMax`). Meeting it wins the day and pays `goalBonus` at the close.
+- **Won or lost** (2026-12-23, `economy.goal`): the goal is a share of the club's usual day (`take`, the running average the
+  night keeps), a little more for every win in a row, and a loss starts that over. It does not look at tonight's
+  purchases or the fee you picked: a good buy or the right fee is how you beat it. Meeting it pays `goalBonus` at the close.
+  A sale, an outing and a tournament ask for their own share (`goal.on`) and do not bend the usual day.
+
+## The quiet end of the day (2026-12-23)
+
+- Once the last group is off its first tee and nothing needs the player, the page runs the day `shift.fastSpeed` times as
+  fast until the gates close (then `closeSpeed`, as before). `calm()` in `main.js` is the whole rule, asked before every tick.
+- A job, an open decision, a touch on the course or walking about gives normal speed back at once. A job that is run by hand
+  gives it back before it can start (`shift.aheadS`), so speed never costs a golfer.
+- It is the page's clock only. The ticks, the commands and the day's checksum are the same at any speed.
 
 ## Six holes to start, and the step to Public (2026-11-27, reworked 2026-11-30)
 
@@ -173,6 +186,7 @@ the owner's to confirm: shadows cost a second pass.
 ```
 node course/test/serve.mjs                    play locally at http://localhost:8788/course/ (?debug for the tools)
 node --test course/test/*.test.mjs            shot model, routing, economy, save and load, the save route
+node course/tools/balance.mjs wins            is every choice real? won days by stage (also: fees, bot, greens). --set tries a number, --dir another copy
 node course/headless.mjs --shifts 20          twenty shifts with no renderer; exits 1 on a stuck group
 node course/check-posture.mjs                 unlisted, linked from nowhere
 node course/test/check-browser.mjs            a whole shift at 390x844 and 1440x900 in Chromium

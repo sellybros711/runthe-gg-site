@@ -255,8 +255,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
      The bot plays day 2 up to the close and lets go, so the card comes up as it does for a player: paused, not ended. */
   if (phone) {
     await page.evaluate(() => { window.__course.auto(true); window.__course.scale(16); });
-    await page.waitForFunction(() => { const p = window.__course.state().phase; return p === 'closing' || p === 'after'; }, null, { timeout: 180000 });
-    await page.evaluate(() => { window.__course.auto(false); window.__course.scale(1); });
+    await page.waitForFunction(() => { const C = window.__course, p = C.state().phase, on = p === 'closing' || p === 'after'; if (on) { C.auto(false); C.scale(1); } return on; }, null, { timeout: 180000 });   // the bot lets go in the frame the gates close: a round trip later it could have spent the evening and ended the day
+   
     await page.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 });
     ok(!(await sum(page)).ended, name + ': the day had ended before Next day was pressed');
     await page.waitForTimeout(500); await page.click('#nextDay');
@@ -689,7 +689,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       const says = [...document.querySelectorAll('#goalText,[role=alert],.toast,#banner,.say,.float')].filter(e => vis(e) && e.textContent.trim()).length, n = [...document.querySelectorAll('.price')].filter(vis).length; q.looks++;
       if (says > 1 || (C.line().now && C.line().text !== C.line().now)) q.two++; if (S.phase === 'after') { q.night = Math.max(q.night, C.night().length); q.most = Math.max(q.most, n); } else if (n || C.night().length) q.day++; }, 60);
       C.auto(true); C.scale(14); });
-    await page.waitForFunction(() => { const p = window.__course.state().phase; return p === 'closing' || p === 'after'; }, null, { timeout: 180000 }); await page.evaluate(() => { window.__course.auto(false); window.__course.scale(1); });
+    await page.waitForFunction(() => { const C = window.__course, p = C.state().phase, on = p === 'closing' || p === 'after'; if (on) { C.auto(false); C.scale(1); } return on; }, null, { timeout: 180000 });   // the bot lets go in the frame the gates close: a round trip later it could have spent the evening and ended the day
+   
     await page.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 }); await page.waitForTimeout(500);
     const front = await page.evaluate(() => { const C = window.__course, S = C.state(), l = C.lesson(), el = document.getElementById('resLesson'); return { lesson: l && l.text, shown: !el.hidden && el.textContent, why: l && S.notes.filter(n => n.why === l.why).length, n: l && l.n, full: S.full, orange: [...document.querySelectorAll('#results button')].filter(b => b.offsetParent && getComputedStyle(b).backgroundColor === 'rgb(200, 72, 0)').map(b => b.id), spend: document.getElementById('afterBtn').textContent, cash: S.cash }; });
     ok((front.lesson || false) === front.shown && (!front.lesson || front.n === (front.why || front.full)) && front.orange.length === 1, 'the day card: one orange button, and a lesson only if there is one, counted from the day\'s own reviews: ' + JSON.stringify(front));
@@ -800,12 +801,33 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* 3: every group is off. A tap on the line leaves the day running and the course in view, and the Map says it is paused */
   const c = await play(poor), pc = c.page;
   await pc.evaluate(() => { window.__course.auto(true); window.__course.scale(10); });
-  await pc.waitForFunction(() => /^closing/.test(window.__course.goal().key) && window.__course.state().phase === 'open', null, { timeout: 180000, polling: 20 }); await pc.evaluate(() => { window.__course.auto(false); window.__course.scale(1); });
+  await pc.waitForFunction(() => /^closing/.test(window.__course.goal().key) && window.__course.state().phase === 'open', null, { timeout: 180000, polling: 20 }); await pc.evaluate(() => { window.__course.auto(false); window.__course.scale(1); window.__course.ctx().cfg.shift.openS += 300; });   // (the gates stay open longer here: this stretch runs fast, and everything below is looked at inside it)
   await pc.waitForFunction(() => /sent off|still out|walking in/.test(document.getElementById('goalText').textContent), null, { timeout: 12000 }).catch(() => {});
   const t0 = (await sum(pc)).tick, saidOff = await pc.evaluate(() => document.getElementById('goalText').textContent); await pc.click('#goalText'); await pc.waitForTimeout(1200);
   const tap = await pc.evaluate(() => ({ tick: window.__course.state().tick, map: document.body.classList.contains('map'), sheet: !!document.querySelector('.veil.on'), line: document.getElementById('goalText').textContent }));
   ok(/sent off|still out|walking in/.test(saidOff) && tap.tick > t0 + 3 && !tap.map && !tap.sheet && /^Nothing to do/.test(tap.line), 'every group off: a tap on the line stopped the day or opened something: ' + JSON.stringify([saidOff, t0, tap]));
   if (await pc.evaluate(() => window.__course.state().phase === 'open')) { await viaMenu(pc, 'mapBtn'); await pc.waitForTimeout(300); ok(await pc.evaluate(() => { const h = document.getElementById('mapHint'); return getComputedStyle(h).display !== 'none' && h.textContent === 'Paused. Tap to go back.'; }), 'the Map: it stops the day and does not say so'); }
+  /* THE QUIET STRETCH RUNS ON (main.js calm): fast with nothing to do, normal speed under a hand and before a job of yours can start, and
+     speed never costs a golfer. Speed is read against the page's own clock (a frame counts for 0.1 s at most), so a slow machine reads the same */
+  await pc.evaluate(() => { if (document.body.classList.contains('map')) document.getElementById('view').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    const C = window.__course, W = window.__watch = { off: 0, was: C.state().tally.walkOffs, fast: 0, early: 0, sent: false }; let p = C.pace();
+    const f = () => { const S = C.state(), n = S.tally.walkOffs, q = C.pace(); if (n > W.was && S.phase === 'open' && (p > 1 || q > 1)) W.off += n - W.was; W.was = n; p = q; if (q > 1) W.fast++; if (W.sent && q > 1 && S.groups.some(g => g.st === 'toSnack' || g.st === 'snack')) W.early++; requestAnimationFrame(f); }; f(); });
+  const speed = ms => pc.evaluate(ms => new Promise(res => { const C = window.__course, k = C.state().tick; let last = performance.now(), t = 0; const from = last;
+    const f = now => { t += Math.min(0.1, Math.max(0, now - last) / 1000); last = now; if (now - from < ms) requestAnimationFrame(f); else res((C.state().tick - k) / 10 / t); }; requestAnimationFrame(f); }), ms);
+  const upToSpeed = () => pc.waitForFunction(() => window.__course.pace() === window.__course.ctx().cfg.shift.fastSpeed, null, { timeout: 15000, polling: 20 }).then(() => true, () => false);
+  const quick = CONFIG.shift.fastSpeed, came = await upToSpeed(), ran = await speed(700), fastLine = await lineSays(pc, /Fast forward to closing/, 3000);
+  ok(came && ran > quick * 0.6 && fastLine, 'the quiet stretch: with every group off and nothing to do the day should run ' + quick + ' times as fast and say so: ' + JSON.stringify([came, ran, fastLine]));
+  await pc.mouse.move(195, 420); await pc.mouse.down(); await pc.mouse.move(150, 420, { steps: 3 }); const dragged = await speed(500); await pc.mouse.up(); const let0 = await speed(500), again8 = await upToSpeed();
+  ok(dragged < 1.6 && let0 < 1.6 && again8, 'the quiet stretch: a drag should bring normal speed back, hold it for a moment after, and then let the day run on: ' + JSON.stringify([dragged, let0, again8]));
+  /* a group heads for a Snack Shack with nobody hired in it: normal speed from its first step there, not once it is waiting */
+  await pc.evaluate(() => { const C = window.__course, S = C.state(), at = C.ctx().map.snack.spot, g = S.groups.find(v => v.st === 'play') || S.groups[S.groups.length - 1]; window.__watch.sent = true;
+    S.pads.snack_shack = Object.assign({}, S.pads.snack_shack, { st: 'done' }); S.snackUp = true; S.fx.snack = 2; if (S.busy[g.ord] === g.id) S.busy[g.ord] = 0; g.hi = 1; g.st = 'toSnack'; g.ws = 0; g.adv = S.tick; g.x = at.x - 6; g.y = at.y; g.path = [{ x: at.x, y: at.y }]; g.pi = 0; });
+  const walkIn = await speed(400); await pc.waitForFunction(() => window.__course.goal().key === 'snack', null, { timeout: 8000, polling: 20 }).catch(() => {});
+  const job = await pc.evaluate(() => ({ key: window.__course.goal().key, early: window.__watch.early, pace: window.__course.pace() }));
+  ok(walkIn < 1.6 && job.key === 'snack' && job.early <= 1 && job.pace === 1, 'the quiet stretch: a group on its way to a stand you run should bring normal speed back before it gets there: ' + JSON.stringify([walkIn, job]));
+  await pc.evaluate(() => { window.__course.state().fx.snack = 0; window.__course.auto(true); }); await pc.waitForFunction(() => window.__course.state().groups.every(g => g.st === 'gone'), null, { timeout: 120000 });
+  const calmDay = await pc.evaluate(() => window.__watch); ok(calmDay.off === 0 && calmDay.fast > 10, 'the quiet stretch: a group walked off while the day ran fast: ' + JSON.stringify(calmDay));
+  notes.push('the quiet stretch: ran ' + ran.toFixed(1) + ' times as fast, ' + dragged.toFixed(1) + ' under a thumb, ' + walkIn.toFixed(1) + ' with a job on its way');
   ok(c.errors.length === 0, 'every group off: console errors: ' + c.errors.slice(0, 4).join(' | ')); await c.context.close();
 
   /* 6: a decision comes up in the first seconds. Put off, it is back as the gates open, with golfers still to come. Every line in between is watched */

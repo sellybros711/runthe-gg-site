@@ -7,15 +7,15 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=51';
+import { CONFIG, GAME } from './config.js?v=52';
 import { MAP } from './map.js?v=21';
-import { crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown } from './sim.js?v=57';
+import { crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown } from './sim.js?v=58';
 import { holeGeom, playRounds } from './shot.js?v=4';
-import { makeBot } from './bot.js?v=52';
-import { createStore } from './store.js?v=56';
+import { makeBot } from './bot.js?v=53';
+import { createStore } from './store.js?v=57';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=2';
-import { createRenderer } from './render.js?v=85';
+import { createRenderer } from './render.js?v=86';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=11';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=4';   // and the second property beside map.js, which carries it
@@ -415,9 +415,9 @@ function dayCard() {
       + (r.led ? some(r.led, 'group', 'groups') + ' had a caddie and tipped for it. ' : '')
       + (r.full > 0 ? some(r.full, 'group', 'groups') + ' found no tee time.' : ''); }
   /* WHAT TRAFFIC DID TO THE GREENS, in one line, on a day it mattered (config economy.turf.say) */
-  { const el = $('resGreens'), g = r.greens; el.hidden = !(g.wore >= cfg.economy.turf.say || g.rough) || !r.rounds;
+  { const el = $('resGreens'), g = r.greens; el.hidden = !(g.wore >= cfg.economy.turf.say || g.rough || g.shy) || !r.rounds;
     el.textContent = 'Greens: ' + some(Math.round(g.golfers), 'golfer', 'golfers') + ' wore each one down ' + some(Math.round(g.wore), 'point', 'points') + '. ' + (g.mended >= 1 ? 'Your crew mended ' + Math.round(g.mended) + '. ' : '')
-      + 'They closed at ' + Math.round(g.close) + '.' + (g.rough ? ' ' + (g.rough === 1 ? '1 was' : g.rough + ' were') + ' not cut at dawn.' : ''); }
+      + 'They closed at ' + Math.round(g.close) + '.' + (g.rough ? ' ' + (g.rough === 1 ? '1 was' : g.rough + ' were') + ' not cut at dawn.' : '') + (g.shy ? ' ' + some(g.shy, 'group', 'groups') + " did not show up after last night's greens." : ''); }
   /* what they said: the worst reviews of the day first, and the best one last */
   const said = $('resSaid'), notes = S.notes.slice().sort((a, b) => a.stars - b.stars || a.id - b.id), pickN = notes.length > 4 ? notes.slice(0, 3).concat(notes[notes.length - 1]) : notes;
   said.textContent = '';
@@ -670,11 +670,10 @@ function goalNow() {
 }
 /* A DECISION YOU PUT OFF COMES BACK WHILE IT STILL COUNTS: as the gates open if it was put off at dawn, and after that at the first quiet
    moment SIT_QUIET seconds on, or SIT_BUSY seconds on however busy it is. (It once waited for the player to have no job at all. Without a
-   crew that is only once the last group has teed off, when there is nobody left for it to help.) With every group off it is not
-   brought up again: it is on Your course, and it goes the first way by itself. */
+   crew that is only once the last group has teed off, when there is nobody left for it to help.) With every group off it is still
+   brought up: the day does not speed on to closing over an open question (calm), so the line has to say what it is waiting for. */
 const SIT_QUIET = 15, SIT_BUSY = 40;
 function sitDue(j) {
-  if (j.key.startsWith('closing')) return false;
   if (!sitOff) return true;
   if (sitOff.dawn) return S.phase === 'open';
   const t = S.tick * TICK - sitOff.at; return t > (j.key === 'next' || j.act === 'info' ? SIT_QUIET : SIT_BUSY);
@@ -691,6 +690,7 @@ function sayJob(g) {
   if (k === 'park') return a && g.act !== 'exit' ? 'Golfers are waiting. Drive back.' : a ? 'Golfers are waiting. Tap Leave.' : 'Tap Leave to get off.';
   if (k === 'mow') return here ? 'Stay here to cut it.' : a === 'pg' ? 'Drive to the putting green.' : 'Drive to green ' + a + '.';
   if (k === 'clear') return 'Mow the tall grass on hole ' + S.plot.ord + '.';
+  if (k === 'closing' && pace > 1) return (+a === 0 ? 'Nobody left to serve.' : 'All sent off.') + ' Fast forward to closing.';
   if (k === 'closing') return +a === 0 ? 'The last golfers are walking in.' : +a === 1 ? 'One group still out. ' + (+b === 1 ? '1 hole' : b + ' holes') + ' to go.' : 'All sent off. They are playing.';
   return { keys: 'Hand out the cart keys.', snack: 'Serve the Snack Shack.', bev: 'Take drinks to the waiting group.', range: 'Refill the range balls.', home: 'All cut. Drive back to the shop.', mower: g.low ? g.text : 'Cut the greens. Walk to the mower.', mower2: 'Take the mower to hole ' + (S.plot ? S.plot.ord : '') + '.' }[k] || g.text;
 }
@@ -767,7 +767,7 @@ function goalGo() {
   const g = pinned() || goal; analytics.track('goal_tap', { key: g.key.split(':')[0] });
   if (g.open === 'sit') openSit();
   else if (g.staff) openStaff();
-  else if (g.open === 'rest') tell('Nothing to do right now.', 1600);   // the day plays on. The map stops it, so only the Map button opens the map
+  else if (g.open === 'rest') tell(pace > 1 ? 'Nothing to do. Tap the course to slow down.' : 'Nothing to do right now.', pace > 1 ? 2400 : 1600);   // the day plays on. The map stops it, so only the Map button opens the map
   else if (g.act === 'end') return;                     // the day ends on its own button, never by a tap on a sentence
   else if (g.act === 'exit') command(S, 'exit');
   else if (Math.hypot(S.player.x - g.x, S.player.y - g.y) < 1.2) { tell('You are in the right spot.', 1400); }
@@ -954,9 +954,9 @@ function moods() {
 const T = { x: 0, y: 0 };
 const input = createInput($('view'), $('stick'), {
   /* the stick steers on the SCREEN: the view is turned off north (render.js), so a heading is turned with it */
-  onDir(h) { if (h >= 0) { firstDrag(); if (!paused) lookAt = null; } if (S && !ended && !bot) heading(h < 0 || !R ? h : (h + R.turn) % 16); },
-  onTap(x, y) { if (!S || ended || bot || !R) return; R.pick(x, y, T); stickH = sentH = -1; goTo(T.x, T.y); },
-  onLeave() { if (S && !ended && S.player.mode !== 'walk') command(S, 'exit'); },
+  onDir(h) { handsOn(); if (h >= 0) { firstDrag(); if (!paused) lookAt = null; } if (S && !ended && !bot) heading(h < 0 || !R ? h : (h + R.turn) % 16); },
+  onTap(x, y) { handsOn(); if (!S || ended || bot || !R) return; R.pick(x, y, T); stickH = sentH = -1; goTo(T.x, T.y); },
+  onLeave() { handsOn(); if (S && !ended && S.player.mode !== 'walk') command(S, 'exit'); },
   /* the keys are the game's only while the course is in front: never under a sheet, the map or the home screen */
   busy: () => !S || overview || !!designing || !!decor || homeUp() || !!document.querySelector('.veil.on:not(.peek)')
 });
@@ -968,10 +968,33 @@ for (const el of document.querySelectorAll('#top .pill')) input.over(el, () => {
 for (const o of PRICES) { const go = () => { if (o.p && S && !ended) { if (placeAt(S, ctx) === o.p.pid) { cardFor = null; standT = 1; return; }   // already there: its card comes back up
     pin = { id: o.p.pid, name: o.p.name, x: o.p.x, y: o.p.y }; goTo(o.p.x, o.p.y); } }; input.over(o.el, go); o.el.addEventListener('click', e => { if (!e.detail) go(); }); }
 $('goalText').addEventListener('click', e => { if (!e.detail) goalGo(); });   // from the keyboard: a finger or a mouse has been dealt with above
-$('leave').addEventListener('click', () => { if (S && !ended) command(S, 'exit'); });
+$('leave').addEventListener('click', () => { handsOn(); if (S && !ended) command(S, 'exit'); });
 
 /* ---- the loop: a fixed tick, drawn in between ---- */
-const DRAW = { route: false, overview: false, focus: null, job: null, way: null, pads: null, you: true };
+/* NOTHING NEEDS YOU, SO THE DAY RUNS ON (the owner, 2026-12-23; config shift.fastSpeed). calm() is asked before every tick, so the
+   first one that is not calm is played at normal speed. It is the page's clock only: the ticks, the commands and the day are the same.
+   Calm is: the gates open, every group off its first tee or gone home, the sim's own goal line with no job in it, no question open,
+   nobody on their way to you, and your hands off (not walking, riding, working a ring or going to a place you picked).
+   A JOB STILL TO COME ENDS IT EARLY, so speed never costs a golfer: a group bound for the Snack Shack, or about to finish the hole
+   before it, and a group whose wait on a tee is about to want drinks, when those are yours to run. */
+let pace = 1, handT = 0;   // how fast the day runs now, and how long your hands were last on it
+function handsOn() { handT = cfg.shift.handsS; pace = 1; }
+$('view').addEventListener('pointerdown', handsOn);
+const afoot = p => p.go || p.dir >= 0 || p.vx !== 0 || p.vy !== 0;
+function calm() {
+  if (S.phase !== 'open' || handT > 0 || pin || (agent && !agent.leave) || S.work.id || afoot(S.player) || sitOpen()) return false;
+  const ahead = cfg.shift.aheadS, snack = S.fx.snack > 0 && !S.staff.cook, bev = S.bevUp && !S.staff.driver;
+  for (const g of S.groups) {
+    const st = g.st; if (st === 'gone' || st === 'off' || st === 'leave') continue;
+    if (g.hi === 0 && st !== 'play') return false;                      // still to come, or not off the first tee yet
+    if (snack && (st === 'toSnack' || st === 'snack' || (st === 'play' && g.t1 - S.tick <= ahead * cfg.shift.tick && turnNext(g)))) return false;
+    if (bev && g.bev !== g.hi && g.wo + ahead >= S.fx.bevMin && (st === 'teeWait' || (st === 'toNext' && (S.busy[g.ord] || S.teeQ[g.ord].length)))) return false;
+  }
+  return goalOf(S, ctx).key.startsWith('closing');
+}
+/* does this group stop at the shack after the hole it is on? The sim works the turn out the first time a group needs it (turnOf): until then, it might */
+function turnNext(g) { const len = g.n || ctx.route.plan.length, at = ctx.route.turns[g.s * 100 + len]; return at === undefined ? g.hi + 1 < len : g.hi + 1 === at; }
+const DRAW = { route: false, overview: false, focus: null, job: null, way: null, pads: null, you: true, rate: 1 };
 let frames = 0, frameMs = 0, ratioStep = 0, good = 0, fps = 0, tps = 0, ticksRun = 0, statT = 0;
 const RATIOS = [Math.min(devicePixelRatio || 1, 2), 1.5, 1, 0.75].filter((v, i, a) => i === 0 || v < a[0]);
 function size() { if (R) R.resize(innerWidth, innerHeight, RATIOS[ratioStep]); }
@@ -1001,18 +1024,23 @@ function frame(now) {
   if (!S) return;
   if (sizeDue) { sizeDue = false; size(); }   // a new resolution clears the canvas: it is set just before a draw, never after one (that showed an empty field for a frame)
   DRAW.edit = designing || decor;   // the renderer lights the course evenly for these and marks the hole (render.js markHole)
-  if (paused) { const up = $('place').classList.contains('on') && !homeUp(); if ((overview || designing || decor || up) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : decor ? decor.focus : up ? lookAt : null; DRAW.job = DRAW.way = null; if (up) { DRAW.night = null; moods(); } R.draw(S, ctx, 1, now / 1000, null, DRAW); spots(); } return; }
+  if (paused) { pace = 1; const up = $('place').classList.contains('on') && !homeUp(); if ((overview || designing || decor || up) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : decor ? decor.focus : up ? lookAt : null; DRAW.job = DRAW.way = null; if (up) { DRAW.night = null; moods(); } R.draw(S, ctx, 1, now / 1000, null, DRAW); spots(); } return; }
   DRAW.focus = lookAt; agentStep(dt); DRAW.agent = agent;
   if (!ended) {
-    acc += dt * scale * (S.phase === 'closing' ? cfg.shift.closeSpeed : 1);   // no waiting at the close: the last groups come in fast
+    if (!bot && afoot(S.player)) handT = cfg.shift.handsS; else handT -= dt;
+    pace = calm() ? Math.min(cfg.shift.fastSpeed, pace + cfg.shift.fastSpeed * dt) : 1;   // up to speed over a second, back down at once
+    const part = S.phase, rate = part === 'closing' ? cfg.shift.closeSpeed : pace;   // no waiting at the close: the last groups come in fast
+    acc += dt * scale * rate; DRAW.rate = rate;
     if (!bot) steer();
     let n = 0;
-    while (acc >= TICK && n < (S.phase === 'closing' ? 12 * cfg.shift.closeSpeed : 12)) {
+    while (acc >= TICK && n < 12 * rate) {
       if (R) R.snapshot(S);
       if (bot) bot(S, ctx);
       step(S, ctx); acc -= TICK; n++; ticksRun++;
       if (S.log.length !== keptLog || S.tick - keptAt >= KEEP_TICKS) keepDay();
       if (S.done) { hud(false); finish(); break; }
+      /* something needs you, or the gates opened or closed: what is left of a fast frame is not played into it */
+      if (S.phase !== part || (pace > 1 && !calm())) { pace = 1; acc %= TICK; break; }
     }
     if (acc >= TICK) acc = 0;
     if (!ended) { hud(false); stand(dt); }
@@ -1135,10 +1163,10 @@ function guide() {
   return [
     ['Your day', ['Dawn: mow the greens before the gates open. Walk into the mower to ride it.', 'Open: check groups in at the counter and send them off tee 1. Stand in a ring to work.',
       'The line at the bottom always says what is next.', 'Most days something comes up. Tap Decide to make the call.', 'After the last group: walk the course and spend. Then end the day.']],
-    ['Winning a day', ['Each day has a goal. Beat it to win the day and earn a bonus.', 'Groups lose patience. Keep them moving and they tip.',
+    ['Winning a day', ['Each day has a goal. Beat it to win the day and earn a bonus.', 'The goal follows your usual day. It asks for ' + pc0(e.goal.share) + ' of it, and ' + pc0(e.goal.streak) + ' more for each win in a row. A loss starts that over.', 'Groups lose patience. Keep them moving and they tip.',
       'Rush groups wait less and tip more. Tourists wait longer and spend more.', 'Check everyone in on time and the last group is in by close.']],
-    ['Your greens', ['Every golfer wears a green down a little. After ' + cfg.economy.turf.rest + ' in a day, each one does more harm. Shaggy greens cost you stars.', 'A greenskeeper cuts so many greens each dawn, the worst first, and mends them by day. Training them covers more.', 'The Mower Shed cuts finer. Irrigation slows the wear. The Maintenance Barn adds a mower and mends more by day.', 'A busy course earns more and needs all of it. A quiet one can charge more and stay perfect.']],
-    ['The green fee', ['From day ' + cfg.price.fromDay + ', set tomorrow\'s fee on the day card or at the Pro Shop.', 'A cheap round packs the tee sheet. Many golfers, small fees. That is a busy course: carts, a big lot, good upkeep.', 'A dear round brings few. That is a grand course: golfers pay your prestige on top, if it is quiet.', 'Prestige comes from stars, the Clubhouse, a pretty course and holes built up in full.', 'In between earns the least. Without prestige, a dear round reviews harder.',
+    ['Your greens', ['Every golfer wears a green down a little. After ' + cfg.economy.turf.rest + ' in a day, each one does more harm. Shaggy greens cost you stars, and some groups do not show up the next day.', 'A greenskeeper cuts so many greens each dawn, the worst first, and mends them by day. Training them covers more.', 'The Mower Shed cuts finer. Irrigation slows the wear. The Maintenance Barn adds a mower and mends more by day.', 'A busy course earns more and needs all of it. A quiet one can charge more and stay perfect.']],
+    ['The green fee', ['From day ' + cfg.price.fromDay + ', set tomorrow\'s fee on the day card or at the Pro Shop.', 'A cheap round packs the tee sheet. Many golfers, small fees, and they spend more once they are here. That is a busy course: carts, a big lot, good upkeep.', 'A dear round brings few. That is a grand course: golfers pay your prestige on top, if it is quiet.', 'Prestige comes from stars, good greens, the Clubhouse, a pretty course and holes built up in full.', 'Pick the fee your course is built for. Without prestige, a dear round reviews harder.',
       'A red ! over a group means they are about to leave. Go to them.', 'The button at the top right has Build, Staff, the Map and the clock.']],
     ['Building', ['After hours, up to three prices light up. Walk to one to see what it does.', "Stand on a place's pad to open its card, any time. Build shows you the way to every pad.", 'Every level adds something you can see. Food, Practice and each hole have three big steps.',
       'Buy the next hole from its pad. Mow its plot clear and it opens the next morning.', 'With ' + pub.holes + ' holes and ' + pub.stars + ' stars, the Clubhouse card lets you go Public.']],
@@ -1225,7 +1253,7 @@ function feeBox(after) {
   box.className = 'fee'; h.textContent = "Tomorrow's green fee"; v.className = 'v'; v.textContent = money(now.fee) + ' · ' + now.name;
   sl.type = 'range'; sl.min = String(list[0].step); sl.max = String(list[list.length - 1].step); sl.step = '1'; sl.value = String(now.step); sl.setAttribute('aria-label', "Tomorrow's green fee");
   ends.className = 'ends'; { const a = document.createElement('i'), b = document.createElement('i'); a.textContent = money(list[0].fee); b.textContent = money(list[list.length - 1].fee); ends.append(a, b); }
-  p.textContent = (now.book > 1 ? 'About ' + pc0(now.book - 1) + ' more groups. They tip less.' : now.book < 1 ? 'About ' + pc0(1 - now.book) + ' fewer groups. ' + (now.more >= 1 ? 'Your prestige adds ' + money(Math.round(now.more)) + ' to the fee.' + (now.quiet < 0.9 ? ' A quieter course adds more.' : '') : now.quiet > 0 ? 'They review harder.' : 'Still too busy for your prestige to count. They review harder.') : 'The usual crowd.')
+  p.textContent = (now.book > 1 ? 'About ' + pc0(now.book - 1) + ' more groups. They tip less, but spend ' + pc0(now.spend - 1) + ' more on food, carts and the shop.' : now.book < 1 ? 'About ' + pc0(1 - now.book) + ' fewer groups. ' + (now.more >= 1 ? 'Your prestige adds ' + money(Math.round(now.more)) + ' to the fee.' + (now.quiet < 0.9 ? ' A quieter course adds more.' : '') : now.quiet > 0 ? 'They review harder.' : 'Still too busy for your prestige to count. They review harder.') : 'The usual crowd.')
     + (S.tourney.next === S.no + 1 ? ' Tomorrow is a tournament. This starts the day after.' : '') + (today && today.step !== now.step ? ' Today it is ' + money(today.fee) + '.' : '');
   sl.addEventListener('change', () => { if (ended) return; command(S, 'price', +sl.value); step(S, ctx); keepDay(); after(); });
   sl.addEventListener('input', () => { const x = list.find(q => q.step === +sl.value); if (x) v.textContent = money(x.fee) + ' · ' + x.name; });
@@ -2290,7 +2318,7 @@ window.__course = {
   game: GAME, state: () => S, ctx: () => ctx, info: () => (R ? R.info() : null), store, art: R ? R.artReady : Promise.resolve(false),
   auto(on) { bot = on ? makeBot() : null; }, scale(n) { scale = n; },
   project(x, y, out) { return R ? R.project(x, y, out) : out; },
-  pin: () => pin, agent: () => agent, goal: () => goal, tell, line: () => ({ text: $('goalText').textContent, kind: laidAs, now: news.now && news.now.text, waiting: news.q.map(n => n.text) }), night: () => night().map(p => ({ pid: p.pid, cost: p.it.cost, sort: p.sort })), lesson: () => tip, way: to => { WAY.length = 0; return wayTo(to).map(q => [q.x, q.y]); }, mainOf: pid => mainOf(placeCard(S, ctx, pid)), minSec, openPlace: pid => { paintPlace(pid); openSheet('place'); liftCam(pid); },
+  pace: () => pace, pin: () => pin, agent: () => agent, goal: () => goal, tell, line: () => ({ text: $('goalText').textContent, kind: laidAs, now: news.now && news.now.text, waiting: news.q.map(n => n.text) }), night: () => night().map(p => ({ pid: p.pid, cost: p.it.cost, sort: p.sort })), lesson: () => tip, way: to => { WAY.length = 0; return wayTo(to).map(q => [q.x, q.y]); }, mainOf: pid => mainOf(placeCard(S, ctx, pid)), minSec, openPlace: pid => { paintPlace(pid); openSheet('place'); liftCam(pid); },
   portrait(seed, uniform, size, full, feel) { return R && R.portrait ? R.portrait(seed, uniform, size, full, feel) : ''; },
   /* the share card's capture, for the browser check: what the gate sign said in the picture, and after it */
   async capture() { const m = await import('./share.js?v=1'); R.capture(S, ctx, m.signFor(S.brand.name)); return R.signs(); },

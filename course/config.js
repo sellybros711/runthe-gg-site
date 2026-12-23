@@ -13,7 +13,7 @@ export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo
 const holeUps = () => { const o = {}; for (let n = 1; n <= 18; n++) o['hole_' + n] = Object.assign({ name: 'Hole ' + n, hole: n, max: 4, costs: [145, 850, 2600], band: n < 4 ? 0.65 : n < 10 ? 1 : 1.5, fee: 0.25 }, n > 3 ? { needs: 'hole_' + n } : {}); return o; };
 
 export const CONFIG = {
-  version: 44,
+  version: 45,
   schema: 1,
 
   shift: {
@@ -29,6 +29,11 @@ export const CONFIG = {
        Once the gates close every station serves the last groups by itself, and the page runs the close `closeSpeed` times
        as fast, so the day's card is seconds away. */
     closeSpeed: 12,
+    /* NO WAITING BEFORE IT EITHER (the owner, 2026-12-23: "the day speeds up once the last group is off the first tee and
+       nothing needs you, slowing again if something does"). The page runs that stretch `fastSpeed` times as fast (main.js calm).
+       A touch on the course gives normal speed back until `handsS` seconds after you let go or stop walking, and a job you
+       run by hand gives it back `aheadS` seconds before it can start. Pacing only: the sim never reads these three. */
+    fastSpeed: 8, handsS: 5, aheadS: 4,
     afterMaxS: 300,           // after hours has no clock for the player; this is only the longest it can run
     lastTeeS: 90,             // no tee time later than this into the open phase (130 until six holes; 120 until the owner's "earlier last tee", both 2026-11-30)
     firstTeeS: 6,
@@ -330,18 +335,19 @@ export const CONFIG = {
   /* MOOD BUBBLES over groups (the owner, 2026-12-09): the page only, no rule reads them. A wait shows at `show` of
      the patience and turns angry at `cross`; a green under `shaggy` gets a look and under `rough` a glare; a thought
      on a hole lasts the first `hole` of it; a happy group says so every `happyEvery` holes. */
-  mood: { show: 0.35, cross: 0.7, shaggy: 45, rough: 25, hole: 0.3, happyEvery: 3 },
+  mood: { show: 0.35, cross: 0.7, shaggy: 65, rough: 50, hole: 0.3, happyEvery: 3 },
   /* THE GREEN FEE (the owner, 2026-12-09). You set tomorrow's fee: a step off the usual one. `fee` times what a
-     golfer pays, `book` times the tee sheet, `score` onto each review's score (a dear round is judged harder),
+     golfer pays, `book` times the tee sheet, `spend` times what they buy once they are here (food, practice, carts, the shop: who paid little for
+     the round spends it on the rest, which is what a course built for volume lives on), `score` onto each review's score (a dear round is judged harder),
      `tip` times the tips and `pat` times the patience at the counter and on tee 1. The step at `std` changes
      nothing. `grand` is how much of your name (economy.prestige) a golfer will pay for on top. A tournament's field has paid its entry: the step waits a day. */
   price: { fromDay: 3, std: 2, steps: [
-    { name: 'Bargain', fee: 0.6, grand: 0, book: 1.7, score: 0.04, tip: 0.85, pat: 1.1 },
-    { name: 'Cheap', fee: 0.8, grand: 0, book: 1.3, score: 0.02, tip: 0.9, pat: 1.05 },
-    { name: 'Usual', fee: 1, grand: 0, book: 1, score: 0, tip: 1, pat: 1 },
-    { name: 'Dear', fee: 1.25, grand: 0.6, book: 0.78, score: -0.06, tip: 1, pat: 0.9 },
-    { name: 'Premium', fee: 1.5, grand: 1, book: 0.6, score: -0.12, tip: 1, pat: 0.8 },
-    { name: 'Top dollar', fee: 2, grand: 0.9, book: 0.4, score: -0.2, tip: 1, pat: 0.7 }] },
+    { name: 'Bargain', fee: 0.6, grand: 0, book: 1.7, spend: 1.8, score: 0.04, tip: 0.85, pat: 1.1 },
+    { name: 'Cheap', fee: 0.8, grand: 0, book: 1.3, spend: 1.4, score: 0.02, tip: 0.9, pat: 1.05 },
+    { name: 'Usual', fee: 1, grand: 0, book: 1, spend: 1, score: 0, tip: 1, pat: 1 },
+    { name: 'Dear', fee: 1.25, grand: 0.6, book: 0.74, spend: 1, score: -0.06, tip: 1, pat: 0.9 },
+    { name: 'Premium', fee: 1.5, grand: 0.95, book: 0.6, spend: 1, score: -0.12, tip: 1, pat: 0.8 },
+    { name: 'Top dollar', fee: 2, grand: 0.8, book: 0.4, spend: 1, score: -0.2, tip: 1, pat: 0.7 }] },
   clubs: { needTour: 1, landCost: 400000, takeBlend: 0.2, legacyFee: 0.1,
     gm: { cost: 60000, growth: 1.6, max: 5, share: [0.5, 0.9] },
     unmanaged: { share: 0.2, fade: 0.02, slip: 0.03, floor: 3, least: 2000 },
@@ -464,9 +470,11 @@ export const CONFIG = {
   economy: {
     feePerHole: 1,            // dollars a golfer a hole played
     tipMax: 0.3,              // of the fee, scaled by satisfaction
-    goalDay1: 60, goalGrowth: 1.15,
-    goalShare: 0.75,          // the goal is never more than this share of the fees booked on day 1
-    goalShareStep: 0.02, goalShareMax: 0.95,   // that share rises this much a day, to this: later days leave less room for walk offs
+    /* THE DAY'S GOAL FOLLOWS WHAT THE COURSE EARNS (the owner, 2026-12-23: "so a win takes a good day"). It is `share` of your usual day (the
+       club's `take`, a running average: clubs.takeBlend), and `streak` more of it for every won day in a row, up to `most` of them. A lost day
+       starts that over. The usual day follows a few days behind, so what you buy tonight helps you win tomorrow before it is asked for. A
+       day known to be thin or fat asks for `on` times that, and does not bend the usual day (sim.js endShift). A club with no usual day yet is asked for `first` of the fees booked. To the nearest `step` below. */
+    goal: { first: 0.6, share: 0.8, streak: 0.05, most: 10, on: { sale: 0.85, outing: 1.1, tourney: 2.2 }, step: 5 },
     goalBonus: 0.1,           // a day that meets its goal pays this share of the goal on top, at the close
     startCash: 0,
     pads: {
@@ -530,21 +538,21 @@ export const CONFIG = {
     },
     /* THE CHAPTERS. A course steps up from the Clubhouse's card, once it has the holes and the stars.
        The step takes effect the next morning: every fee times `fee`, that share more groups booked,
-       the goal times `goal`, and the kinds of group drawn by `typeOdds`. */
+       and the kinds of group drawn by `typeOdds`. */
     tiers: {
-      muni:   { name: 'Muni', fee: 1, bookings: 0, goal: 1 },
+      muni:   { name: 'Muni', fee: 1, bookings: 0 },
       /* `tees: 2`: groups start on the first hole or half way round, two queues for tee 1's one */
-      public: { name: 'Public', after: 'muni', cost: 3000, holes: 9, stars: 3, fee: 1.5, bookings: 0.25, goal: 1.5, tees: 2,
+      public: { name: 'Public', after: 'muni', cost: 3000, holes: 9, stars: 3, fee: 1.5, bookings: 0.25, tees: 2,
                 typeOdds: { regular: 0.4, rush: 0.2, tourist: 0.2, league: 0.2 } },
       /* the owner, 2026-12-01: Public, all nine and 4 stars. Opens the back nine and members (CONFIG.members). */
-      semi:   { name: 'Semi-Private', after: 'public', cost: 18000, holes: 9, stars: 4, fee: 1.8, bookings: 0.35, goal: 1.8, tees: 2,
+      semi:   { name: 'Semi-Private', after: 'public', cost: 18000, holes: 9, stars: 4, fee: 1.8, bookings: 0.35, tees: 2,
                 typeOdds: { regular: 0.45, rush: 0.15, tourist: 0.15, league: 0.25 } },
       /* THE LAST TWO CHAPTERS (the owner, 2026-12-01: "Chapters after Semi-Private"). A Country Club needs all eighteen;
          its members pay more and more of them fit (CONFIG.members.byTier). A Tour Stop's tournament days bring a crowd
          that pays `gate` at the gates. */
-      club:   { name: 'Country Club', after: 'semi', cost: 75000, holes: 18, stars: 4.4, fee: 2.2, bookings: 0.4, goal: 2.1, tees: 2,
+      club:   { name: 'Country Club', after: 'semi', cost: 75000, holes: 18, stars: 4.4, fee: 2.2, bookings: 0.4, tees: 2,
                 typeOdds: { regular: 0.5, rush: 0.1, tourist: 0.1, league: 0.3 } },
-      tour:   { name: 'Tour Stop', after: 'club', cost: 350000, holes: 18, stars: 4.6, fee: 2.6, bookings: 0.45, goal: 2.4, tees: 2, gate: 3000,
+      tour:   { name: 'Tour Stop', after: 'club', cost: 350000, holes: 18, stars: 4.6, fee: 2.6, bookings: 0.45, tees: 2, gate: 3000,
                 typeOdds: { regular: 0.45, rush: 0.1, tourist: 0.2, league: 0.25 } }
     },
     /* Everything that levels up. Each has its own pad. Everything starts at level 1;
@@ -657,12 +665,12 @@ export const CONFIG = {
          attendant   keeps `carts` more on the road
          cook, range_hand   what a golfer spends on Food, or on Practice, is `sells` times
          driver      an Expert reaches a waiting group after `bevMinS`, not economy.bevMinS
-       The greenskeeper's steps are `greens` (cut each dawn) and `mendS` (seconds a green mended by day). The Teaching
+       The greenskeeper's steps are `greens` (cut each dawn), `cut` (points finer than turf.cut) and `mendS` (seconds a green mended by day). The Teaching
        Pro's lessons pay `lessons` times. A hire whose potential is under `pot` stops at Skilled. */
     training: {
       steps: ['Trainee', 'Skilled', 'Expert'], cost: [4, 60], pot: 7,
       pace: [1, 1.15, 1.3], delay: [1, 0, 0],
-      greens: [7, 12, 18], mendS: [14, 10, 7], lessons: [1, 1.7, 2.4],
+      greens: [7, 12, 18], cut: [0, 3, 6], mendS: [14, 10, 7], lessons: [1, 1.7, 2.4],
       phone: 0.1, slowest: 1, slack: 1.02, carts: [0, 2, 4], sells: [1, 1.4, 2], bevMinS: 2,
       /* WHAT AN OLDER SAVE PAID (sim.js toSteps): `train` was the growth of ten levels, `marshal` the retired job's price, its
          `ad` the cheapest one. What was paid buys the highest step it covers, and the change comes back once. */
@@ -678,16 +686,20 @@ export const CONFIG = {
          Irrigation        every green wears that share less, day and night (late.soft, upgrades.irrigation.soft)
          the Maintenance Barn  a second mower: `late.greens` more greens each dawn. Its crew mends `late.mend` more a visit,
                            and upgrades.fleet.mend more a level
+       What shaggy greens cost (the owner, 2026-12-23: greens have to matter): the greens' part of a review is nothing at `bare` and full from
+       `fine` up. For every point the greens closed under `fine` last night, `shy` of the groups booked do not show up, to `shyMax`; and your
+       prestige moves with the same points (prestige.greens).
        You can always cut one to 100 yourself. The day's card talks about it once a green lost `say` points. */
-    turf: { wear: 0.25, rest: 20, crowd: 1, cut: 90, mend: 3, over: 8, say: 14 },
+    turf: { wear: 0.3, rest: 20, crowd: 1.5, cut: 78, mend: 3, over: 12, say: 14, bare: 40, fine: 92, shy: 0.008, shyMax: 0.3 },
     /* A BUSY COURSE OR A GRAND ONE (the owner, 2026-12-22: "Yes to all three", the first of them that long game). A busy course sells
        many rounds at a low fee. A grand one sells few at a high one, and what lets it is PRESTIGE: the share more a golfer pays
        at a dear fee (price.steps `grand`) for a quiet course with a good name. It comes from
          star    each star over `from`           look    each point the course looks better than a plain one (sim.js lookNow)
+         greens  each point the greens closed last night over turf.fine, or under it
          holes   every hole at its top step       and `pres` a level of the Clubhouse, the Members' Lounge and the Championship Tees
        A dear round is judged harder (price.steps `score`), but not at a course worth it: at `full` prestige, on a quiet day, not at all.
        Nobody pays it in a crowd: it is all there up to `calm` golfers over each green in a day, and gone at `crowd`. */
-    prestige: { star: 0.22, from: 3, look: 0.45, holes: 0.25, full: 0.8, calm: 28, crowd: 42 },
+    prestige: { star: 0.15, from: 3, look: 0.55, holes: 0.4, greens: 0.015, full: 0.8, calm: 28, crowd: 42 },
     /* THE HANDS-ON STATIONS. A group waits this long for cart keys, or at the snack shack, then goes
        on without. The range holds this many baskets; a golfer takes one. The putting green must be
        at least this well kept to charge for. */
@@ -699,15 +711,15 @@ export const CONFIG = {
     upgrades: {
       go:        { name: 'Getting around', max: 4, costs: [60, 400, 1800], speed: 0.15 },   // you walk and drive that share faster a step
       shop:      { name: 'Pro Shop',    cost: 25, checkin: 0.07, sells: 0.2 },       // check in that share faster; dollars more a golfer spends on gear (times the chapter's fee)
-      shed:      { name: 'Mower Shed',  cost: 30, mow: 0.2, mower: 0.4, cut: 1 },  // seconds less to cut a green yourself; mower speed; how much finer the greenskeeper cuts
+      shed:      { name: 'Mower Shed',  cost: 30, mow: 0.2, mower: 0.4, cut: 1.8 },  // seconds less to cut a green yourself; mower speed; how much finer the greenskeeper cuts
       ...holeUps(),
       cart_barn: { name: 'Cart Barn',   cost: 50, growth: 1.6, needs: 'cart_barn', carts: 3, rental: 0.25, pace: 0.02 },   // carts more in the fleet; dollars more a rider pays (rentalBase is the first level's); riders' holes play that share faster
       gardens:   { name: 'Gardens',     cost: 45, design: 0.05 },                    // the course looks better: the design part of every review rises
       parking:   { name: 'Parking Lot', cost: 55, bookings: 0.06 },                  // that share more groups booked
-      clubhouse: { name: 'Clubhouse',   cost: 60, fee: 0.04, tip: 0.02, pres: 0.025 },   // every fee that share higher; the most a group tips rises by that share of the fee; prestige
+      clubhouse: { name: 'Clubhouse',   cost: 60, fee: 0.04, tip: 0.02, pres: 0.035 },   // every fee that share higher; the most a group tips rises by that share of the fee; prestige
       /* the late builds: each level adds what is named here (the first, built, gives its `base` in economy.late) */
-      irrigation: { name: 'Irrigation',       cost: 500, needs: 'irrigation', soft: 0.03 },      // every green wears that share less, day and night
-      fleet:      { name: 'Maintenance Barn', cost: 900, needs: 'fleet', mend: 1.5 },              // points more back on a green each time one is mended by day
+      irrigation: { name: 'Irrigation',       cost: 500, needs: 'irrigation', soft: 0.035 },      // every green wears that share less, day and night
+      fleet:      { name: 'Maintenance Barn', cost: 900, needs: 'fleet', mend: 2.25 },              // points more back on a green each time one is mended by day
       pavilion:   { name: 'Events Pavilion',  cost: 1200, needs: 'pavilion', pay: 250 },         // dollars more an event pays
       /* TOUR GRADE (the owner, 2026-12-04: a reachable Tour season, tied to spending). The big late spends, on their place's card from
          chapter `tier`, each with its own `max` and `growth`. Since 2026-12-22 each does what its name says, and together they are
