@@ -2235,6 +2235,80 @@ window.GA_ID='G-L29P5MRWKE';
   /* the strip of five numbers under the header said again what the hub says
      bigger; one row of chrome fewer on every screen */
   #topbar{display:none !important;}
+  /* ---- THE MATCH IS A BROADCAST ----
+     The ring is the screen. The scorebug sits on the picture, the call is one
+     caption line at the foot of it (tap it for the whole call), and the rules
+     text, the OVR labels and the bar's footnote are gone. Every id is where it
+     was, so the engine, the pad and the checks see the same page. */
+  #s-fight{--arenaH:min(66svh,600px);position:relative;}
+  #s-fight .arena{height:var(--arenaH);border:0;border-radius:0;margin:0 -12px;}
+  #s-fight .fhud{position:absolute;z-index:6;top:8px;left:0;right:0;margin:0;padding:0;background:none;border:0;box-shadow:none;
+    display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:start;pointer-events:none;}
+  #s-fight .fhud button,#s-fight .fhud [onclick]{pointer-events:auto;}
+  #s-fight .fhud{width:100%;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) !important;grid-template-areas:"l mid r" !important;}
+  #s-fight .fhud .fs.left{grid-area:l;} #s-fight .fhud .fs.right{grid-area:r;}
+  #s-fight .fhud .fmid{grid-area:mid;display:block;}
+  #s-fight .fsin{min-width:0;flex:1;}
+  #s-fight .fcrowd{justify-content:center;margin-top:2px;}
+  #s-fight .fs{background:linear-gradient(180deg,rgba(6,7,12,.86),rgba(6,7,12,.7));padding:5px 7px;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);}
+  #s-fight .fs.right{clip-path:polygon(0 0,100% 0,100% 100%,8px 100%);}
+  #s-fight .fnm{font-family:var(--display);font-weight:900;font-size:13px;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #s-fight .fsub,#s-fight .frules,#s-fight .fstip,#s-fight .fcrowd-l,.momsub{display:none !important;}
+  #s-fight .fpt{width:28px;height:28px;}
+  #s-fight .fmid{background:rgba(6,7,12,.86);padding:4px 8px;text-align:center;min-width:64px;}
+  #s-fight .fclock{font-size:16px;font-weight:900;}
+  #s-fight .fphase{font-size:9px;}
+  #s-fight .momwrap{position:absolute;z-index:6;top:62px;left:8px;right:8px;margin:0;padding:0;background:none;border:0;pointer-events:none;}
+  #s-fight .momhead{display:none;}
+  #s-fight .mombar{height:4px;opacity:.9;}
+  /* the call: the newest line as a caption on the picture */
+  #s-fight .fbottom{display:block;}
+  #s-fight .flog{position:absolute;z-index:6;left:0;right:0;top:calc(var(--arenaH) - 62px);margin:0 -12px;height:auto;max-height:62px;overflow:hidden;
+    background:linear-gradient(90deg,rgba(6,7,12,.92),rgba(6,7,12,.75));border:0;border-left:4px solid var(--brandred);border-radius:0;padding:8px 14px;cursor:pointer;
+    font-family:var(--display);font-weight:600;font-size:15px;line-height:1.3;}
+  #s-fight .flog > div{display:none;}
+  #s-fight .flog > div:last-child{display:block;}
+  #s-fight .flog.open{top:auto;bottom:0;position:fixed;max-height:60vh;overflow:auto;z-index:150;margin:0;}
+  #s-fight .flog.open > div{display:block;margin-bottom:6px;}
+  #s-fight .fpad,#s-fight .fdec{margin-top:10px;}
+  #s-fight .frow{justify-content:center;gap:10px;margin-top:10px;}
+  #s-fight .frow .fr-x{display:none;}
+  /* the result: the 3D last shot, the headline, four numbers */
+  .mh-3d{display:none;}
+  .mh-stage.r3d{height:min(48vh,400px);}
+  .mh-stage.r3d .mh-3d{display:block;position:absolute;inset:0;}
+  .mh-stage.r3d .mh-fig,.mh-stage.r3d .mh-beam{display:none;}
+  .mh-stage.r3d .mh-plate{position:absolute;left:0;right:auto;top:auto;bottom:16px;transform:none;z-index:3;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:0;}
+  .mh-stage.r3d .mh-vs{position:static;transform:none;border-radius:0;background:rgba(6,7,12,.9);color:var(--text-dim);font-size:12px;letter-spacing:.1em;padding:5px 14px;}
+  .mh-stage.r3d .mh-stamp{text-shadow:none !important;color:#fff !important;}
+  .mh-stage.r3d .mh-stamp{font-family:var(--display);font-weight:900;font-size:54px;letter-spacing:.02em;text-transform:uppercase;border:0;
+    background:var(--brandred);color:#fff;padding:0 22px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);display:inline-block;transform:none;}
+  .mh-stage.r3d.mh-loss .mh-stamp{background:#2a2f3d;}
+  #mHead{text-align:center;margin:12px 0;}
+  #mHead .starrow{justify-content:center;}
+  .mh-fin{font-family:var(--display);font-weight:800;font-size:19px;margin-top:6px;}
+  .mh-scr{color:var(--text-dim);font-size:14px;margin-top:4px;}
+  .mtiles4{grid-template-columns:repeat(4,1fr) !important;gap:6px;}
+  .mtiles4 .tile .lab{font-size:10px;} .mtiles4 .tile .val{font-size:20px;} .mtiles4 .numband{display:none;}
+  /* the chapters: a strip on the hub, a title card when one opens */
+  #carChap{position:absolute;top:10px;left:10px;right:10px;z-index:4;}
+  .chap{display:inline-block;max-width:100%;background:rgba(6,7,12,.84);border-left:4px solid var(--gold);padding:6px 12px;cursor:pointer;}
+  .chap-k{font-family:var(--display);font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);}
+  .chap-g{font-family:var(--display);font-weight:700;font-size:14px;color:#fff;}
+  .chapback{position:fixed;inset:0;z-index:210;background:#000;display:none;align-items:flex-end;justify-content:center;}
+  .chapback.open{display:flex;}
+  .chap-stage{position:absolute;inset:0;display:none;}
+  .chapback.r3d .chap-stage{display:block;}
+  .chapback::before{content:'';position:absolute;left:0;right:0;top:0;height:8vh;background:#000;z-index:1;}
+  .chap-card{position:relative;z-index:2;width:min(680px,100%);padding:22px 20px max(22px,env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.85) 30%,#000);text-align:left;}
+  .chap-n{font-family:var(--display);font-weight:900;font-size:14px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);}
+  .chap-t{font-family:var(--display);font-weight:900;font-size:clamp(40px,11vw,72px);line-height:.95;text-transform:uppercase;color:#fff;margin:4px 0 10px;}
+  .chap-l{font-family:var(--display);font-weight:600;font-size:18px;color:#e9e4da;margin-bottom:14px;}
+  .chap-goal{display:flex;gap:10px;align-items:baseline;margin-bottom:16px;}
+  .chap-goal span{font-family:var(--display);font-weight:900;font-size:12px;letter-spacing:.2em;text-transform:uppercase;background:var(--brandred);color:#fff;padding:2px 8px;}
+  .chap-goal b{font-family:var(--display);font-weight:800;font-size:17px;color:#fff;}
+  @media (prefers-reduced-motion:reduce){ .chapback *{animation:none !important;transition:none !important;} }
   /* a scene is a cutscene: the 3D stage behind, letterboxed, the dialogue box at the bottom */
   .scene-stage{display:none;}
   .sceneback.cine{background:#000;align-items:flex-end;justify-content:center;padding:0;}
@@ -2546,7 +2620,7 @@ window.GA_ID='G-L29P5MRWKE';
   <!-- THE HUB, BROADCAST. Your wrestler in your building, tonight's match and one
        button, then four numbers and the week. Everything else is under More. -->
   <div class="hubtop">
-    <div class="hero" id="carHero"><div class="hero-stage" id="carStage"></div><div class="hero-2d avwrap" id="carAv"></div><div class="l3" id="carL3"></div></div>
+    <div class="hero" id="carHero"><div class="hero-stage" id="carStage"></div><div class="hero-2d avwrap" id="carAv"></div><div class="l3" id="carL3"></div><div id="carChap"></div></div>
     <div>
       <div class="card" id="weekBody"></div>
       <div id="carTiles"></div>
@@ -2628,14 +2702,14 @@ window.GA_ID='G-L29P5MRWKE';
 
   <div class="fpad" id="fPad" aria-live="polite"></div>
   <div class="fbottom">
-    <div class="flog" id="fLog"></div>
+    <div class="flog" id="fLog" onclick="this.classList.toggle('open')" title="Tap for the whole call"></div>
     <div class="fdec" id="fDec"></div>
   </div>
   <div class="frow">
     <button class="ghost" id="fPauseBtn" onclick="pauseOpen()"><span class="kg" data-k="START"></span>Pause</button>
-    <button class="ghost" onclick="matchGuide()">How to play</button>
-    <button class="ghost" id="fSpeed" onclick="cycleSpeed()">Speed 1x</button>
-    <button class="ghost" id="fTiming" onclick="toggleTiming()">Timing on</button>
+    <button class="ghost fr-x" onclick="matchGuide()">How to play</button>
+    <button class="ghost fr-x" id="fSpeed" onclick="cycleSpeed()">Speed 1x</button>
+    <button class="ghost fr-x" id="fTiming" onclick="toggleTiming()">Timing on</button>
     <button class="ghost" onclick="skipFight()">Skip to Result</button>
   </div>
   <div class="fpause" id="fPause" role="dialog" aria-modal="true" aria-label="Paused"></div>
@@ -2645,14 +2719,15 @@ window.GA_ID='G-L29P5MRWKE';
 <!-- ============ MATCH RESULT ============ -->
 <div class="screen" id="s-match">
   <div class="mhero" id="mTitle">Match Result</div>
-  <div class="grid g2">
+  <!-- the broadcast's last shot: the headline, four numbers, one button; the report is a tap away -->
+  <div id="mHead"></div>
+  <div class="grid g2 mtiles4" id="mTiles"></div>
+  <div class="row" style="margin-top:14px;"><button class="big" onclick="leaveResult()">Continue</button><button class="ghost" onclick="shareResult(false)">Share result</button><span id="postMicSlot"></span></div>
+  <button class="morebtn" onclick="$('mMore').classList.toggle('open')">The full report</button>
+  <div class="hubmore" id="mMore">
     <div class="card"><div id="mBody" class="log"></div></div>
-    <div>
-      <div class="grid g2" id="mTiles"></div>
-      <div class="card" style="margin-top:12px;"><h3 style="margin-top:0;">Payoff</h3><div id="mRewards" class="log"></div></div>
-    </div>
+    <div class="card" style="margin-top:12px;"><h3 style="margin-top:0;">Payoff</h3><div id="mRewards" class="log"></div></div>
   </div>
-  <div class="row" style="margin-top:18px;"><button class="big" onclick="leaveResult()">Continue →</button><button class="ghost" onclick="shareResult(false)">Share result</button><span id="postMicSlot"></span></div>
 </div>
 
 <!-- ============ ARSENAL / MOVES ============ -->
@@ -2789,6 +2864,9 @@ window.GA_ID='G-L29P5MRWKE';
 
 <div class="modalback" id="modalBack"><div class="modal"><h3 id="modalTitle"></h3><div id="modalBody"></div><div class="row" style="justify-content:flex-end;margin-top:16px;" id="modalBtns"></div></div></div>
 <!-- Backstage scene overlay: full-screen cinematic takeover for pre-match segments. -->
+<div class="chapback" id="chapBack" role="dialog" aria-modal="true" aria-label="Chapter"><div class="chap-stage" id="chapStage" aria-hidden="true"></div>
+  <div class="chap-card"><div class="chap-n" id="chapN"></div><div class="chap-t" id="chapT"></div><div class="chap-l" id="chapL"></div>
+  <div class="chap-goal"><span>Goal</span><b id="chapG"></b></div><button class="big" id="chapGo">Let's go</button></div></div>
 <div class="sceneback" id="sceneBack"><div class="scene-stage" id="sceneStage" aria-hidden="true"></div><div class="scenecard">
   <div class="scene-ident" id="sceneIdent">BACKSTAGE</div>
   <div class="scene-body" id="sceneBody"></div>
@@ -4266,12 +4344,19 @@ function showCoach(id, title, body){
    there is a fourth week. It is also seven numbers with no anchor. This card
    runs once, after the very first match, and points at two of them: the
    rating, because it is what pays, and standing, because it is what books. */
+/* The first night's debrief is a guide, so it waits behind a button on the
+   result (the owner's rule: no guide opens by itself). */
 function firstNightDebrief(o,res){
   const c=G.car; if(!c||!res) return;
   const total=(c.rec.w||0)+(c.rec.l||0)+(c.rec.d||0);
   if(total!==1) return;
-  c.coachSeen=c.coachSeen||{}; if(c.coachSeen.firstNight) return;
-  c.coachSeen.firstNight=true; save();
+  const h=$('mHead'); if(!h || h.querySelector('.fnbtn')) return;
+  const b=document.createElement('button'); b.className='ghost fnbtn'; b.textContent='What do these numbers mean?';
+  b.onclick=()=>firstNightDebriefOpen(o,res); h.appendChild(b);
+}
+function firstNightDebriefOpen(o,res){
+  const c=G.car; if(!c||!res) return;
+  c.coachSeen=c.coachSeen||{}; c.coachSeen.firstNight=true; save();
   const s=starsOf(res.quality);
   const st=Math.round(c.standing||50);
   const stBand = st>=72?'Protected':st>=52?'Trusted':st>=34?'Just a body':'In the doghouse';
@@ -4308,7 +4393,7 @@ function firstNightDebrief(o,res){
     if(busyNow) return;
     try{ closeModal(); modal('Your first night', body, [{label:'Got it',cls:'primary',fn:closeModal}]); }catch(_){}
   };
-  setTimeout(show, 1100);
+  show();
 }
 function starBand(s){
   return s>=5   ? 'A perfect match. They\'ll talk about this forever.'
@@ -8614,6 +8699,7 @@ function renderCareer(){
       <div class="l3-sub">${c.title?c.title:`${styleOf().name} · ${myPromo().short}`} · ${_rec.w}-${_rec.l}${_rec.d?'-'+_rec.d:''}</div></div>
     <div class="l3-ovr"><b>${ovr(G.w)}</b><span>OVR</span></div>`;
   const _mo=!!c._hubMore; $('carMore').classList.toggle('open',_mo); $('carMoreBtn').textContent=_mo?'Less':'More';
+  try{ $('carChap').innerHTML=chapStrip(); chapCard(false); }catch(e){ console.warn('chapter strip',e); }
   heroStage();
   // secondary detail lives behind a pager so the week's decision stays on screen
   const HUB=['Business','Attributes'];
@@ -13433,7 +13519,10 @@ async function submissionAttempt(byMe, mvName){
     return false;
   }
   pTap = scriptLean(byMe,pTap);
-  const willTap = rulesAllowSub && MS.phase>=3 && rnd()<pTap;
+  // a pinned steal (the harness only) needs the match to end on YOUR fall or
+  // hold: the third can only steal from you, so their tap on you is waived.
+  // The roll is drawn exactly as before, so the stream order does not move.
+  const willTap = (rulesAllowSub && MS.phase>=3 && rnd()<pTap) && !(isTriple() && pinnedIs('steal') && !byMe);
   if(rulesAllowSub && MS.phase>=3 && (pTap>0.25 || willTap)){
     $('arena').classList.add('tense');
     for(let n=1;n<=3;n++){
@@ -15013,6 +15102,7 @@ function applyMatch(o,res){
                 row(`${o.oppName} respects you`,'respect','respect',o.oppName), row(`Bad blood with ${o.oppName}`,'heat','heat',o.oppName) ];
     res.roomsBefore = c._sentPrev || null;
   }catch(_){}
+  chapAfterMatch(o,res);
   advanceWeek();
 }
 /* PPV RESULTS CARD.
@@ -15306,8 +15396,29 @@ function resultHero(o,res,draw){
       ${fig(G.w.look,pose(res.win&&!draw),'me'+(res.win||draw?' up':' down'))}
       ${fig(oLook,pose(!res.win&&!draw),'opp'+(!res.win||draw?' up':' down'))}
       ${conf}
+      <div class="mh-3d" id="mRes3d"></div>
       <div class="mh-plate"><div class="mh-stamp">${word}</div><div class="mh-vs">vs <b>${o.oppName}</b></div></div>
     </div>`;
+}
+/* the result's last shot, in 3D: the winner celebrates over the loser, in the
+   building the match was in. No WebGL keeps the pixel pair above. */
+let RES3D=null;
+function resultStage(o,res){
+  const host=$('mRes3d'), st=host&&host.closest('.mh-stage'); if(!host||!st) return;
+  if(!(window.RTR_3D && RTR_3D.on())){ st.classList.remove('r3d'); return; }
+  try{
+    const draw=res.draw||res.win===null;
+    const oc=o.oppId?charById(o.oppId):null, oLook=(oc&&oc.look)||oppLook(o.oppId||'x',o.oppName||'x');
+    if(RES3D && RES3D._host!==host){ try{ RES3D.dispose&&RES3D.dispose(); }catch(_){} RES3D=null; }
+    if(!RES3D){ RES3D=RTR_3D.make(host,{quality:'low'}); RES3D._host=host; ['ref','extra'].forEach(k=>RES3D.show(k,false)); }
+    const pid=myPromoId(), pr=promoById(pid);
+    RES3D.setArena(arenaOf(pid),(pr&&pr.short)||'');
+    RES3D.look('me',G.w.look); RES3D.look('opp',oLook); RES3D.show('me',true); RES3D.show('opp',true);
+    const up=draw?'stagger':'celebrate', dn=draw?'stagger':'kneel';
+    RES3D.move('me',{pose:res.win?up:dn,x:-36},0,400); RES3D.move('opp',{pose:res.win?dn:up,x:36},0,400);
+    RES3D.setCamera('pose');
+    st.classList.add('r3d');
+  }catch(e){ console.warn('res3d',e); st.classList.remove('r3d'); }
 }
 // What the night meant against the plan. Read off the grade, never the win.
 function scriptLine(res){
@@ -15322,6 +15433,7 @@ function renderMatch(o,res){
   LAST_RESULT={o,res};
   const draw=res.draw||res.win===null;
   $('mTitle').innerHTML=resultHero(o,res,draw);
+  resultStage(o,res);
 
   // every number in the tiles ticks up instead of sitting there
   const tileOf=(l,id,col,band)=>`<div class="tile"><div class="lab">${termLabel(l)}</div><div class="val"><span id="${id}" ${col?`style="color:${col}"`:''}>0</span>${band?`<span class="numband">${band}</span>`:''}</div></div>`;
@@ -15378,7 +15490,14 @@ function renderMatch(o,res){
          <div class="pcb-t">${res.pinnedChamp.oppName} took a clean loss non-title.</div>
          <div class="pcb-s">${pico('trophy',12)} #1 contender for the <b>${res.pinnedChamp.belt}</b>.</div></div>`
     : '');
-  $('mBody').innerHTML=ppvCardHTML(o,res)+nightCardHTML(o,res)+banner+pinChampBanner+`
+  const _mm=$('mMore'); if(_mm) _mm.classList.remove('open');
+  $('mHead').innerHTML=banner+pinChampBanner+`
+    <div class="mhead-l">
+      <div class="starrow">${starRowHTML(s)}</div>
+      <div class="mh-fin">${finishLine(res,o)}</div>
+      ${res.grade?`<div class="mh-scr">${scriptLine(res)}</div>`:''}
+    </div>`;
+  $('mBody').innerHTML=ppvCardHTML(o,res)+nightCardHTML(o,res)+`
     <div class="starbox${classic?' classic':''}">
       <div class="sb-lab">Match Rating</div>
       <div class="starrow">${starRowHTML(s)}</div>
@@ -15628,6 +15747,7 @@ function matchStory(o,res){
    WEEK ACTIONS
    ============================================================ */
 function advanceWeek(){
+  chapTick();
   dailyProgress('week',1);
   tickFx(); tickArcs();      // temporary effects expire and follow-ups come due in WEEKS
   const c=G.car, sc=schedOf(c.deal&&c.deal.sched);
@@ -18745,11 +18865,15 @@ function applyWorld(spec){
   PROMOS.forEach(P=>{
     const W=WPROMO[P.id]; if(!W) return;
     const local=(P.tier==='indie');
-    const town = local ? uniq(()=>pick(home.towns)) : uniq(()=>pick(otherTowns));
     const big = (P.tier==='national'||P.tier==='global');
-    const place = big ? uniq(()=>pick(WPLACE)) : town;
-    P.name = `${place} ${pick(W.suf)}`;
-    P.short = initials(P.name);
+    // a name whose initials no other promotion has, so no two belts can share a name
+    let town, place, tries=0;
+    do{ town = local ? uniq(()=>pick(home.towns)) : uniq(()=>pick(otherTowns));
+        place = big ? uniq(()=>pick(WPLACE)) : town;
+        P.name = `${place} ${pick(W.suf)}`; P.short = initials(P.name);
+    }while(used.has('#'+P.short) && ++tries<30);
+    if(used.has('#'+P.short)) P.short = P.short + (P.tier==='global'?'G':P.tier[0].toUpperCase());
+    used.add('#'+P.short);
     P.region = local ? `${town}, ${home.n.replace(/^The /,'')}` : (P.tier==='global'?'Worldwide':town);
     P.blurb = pick(W.blurb);
     if(P.id==='rose') P.product='Speed and Strikes';
@@ -18786,6 +18910,177 @@ function applyWorld(spec){
   const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   const map=new Map(pairs.filter(p=>p[0]&&p[1]&&p[0]!==p[1]).map(p=>[p[0],p[1]]));
   WORLD_MAP=map.size?{re:new RegExp('(?<![A-Za-z])('+[...map.keys()].map(esc).join('|')+')(?![A-Za-z])','g'), map}:null;
+}
+
+/* ============================================================
+   THE CHAPTERS (story mode, S3)
+   ------------------------------------------------------------
+   A career is told in chapters. Each has a title card, a goal on the hub
+   and a moment when it closes. Chapter one is always Day One; every one
+   after is drawn from a pool by who you are (where you are from, your
+   size, your alignment) and what has happened (your record, your belts,
+   your allies, your streak), from the world's own seed, so two careers
+   do not take the same road. Chapters read the engine and never roll its
+   dice: no rnd(), no coins, no stats. A chapter that runs 24 weeks closes
+   and the story moves on.
+   ============================================================ */
+const CHAP_WEEKS=24;
+function chapRng(n){ const sd=(G.world2&&G.world2.seed)||G.seed||1; return wrng((sd^Math.imul(n+1,2654435761))>>>0); }
+function chapRival(r, pool){ return pool.length ? pool[Math.floor(r()*pool.length)] : null; }
+function chapHouse(){ try{ return houseRoster(myPromoId()).filter(ch=>ch && ch.id && !(allyOf && allyOf(ch.id))); }catch(_){ return []; } }
+function chapHome(){ const h=G.world2&&worldHome(G.world2.home); const p=myPromo(); return !!(h && p && p.region && p.region.indexOf(h.n.replace(/^The /,''))>=0); }
+const CHAPTERS=[
+  { id:'dayone', t:'Day One', line:'Nobody knows your name. Change that.',
+    ok:()=>false, w:()=>0, goal:()=>({k:'wins',n:3}) },
+  { id:'grudge', t:'The Grudge', line:x=>`${x.rival.name} wants you gone. Prove them wrong.`,
+    ok:()=>chapHouse().length>0, w:()=>3,
+    cast:r=>{ const pool=chapHouse(); const hot=pool.slice().sort((a,b)=>(rel(b.id).heat||0)-(rel(a.id).heat||0))[0];
+      return (hot && (rel(hot.id).heat||0)>=20) ? hot : chapRival(r,pool); },
+    goal:x=>({k:'beat',n:2,who:x.rival.id}) },
+  { id:'remember', t:'Make Them Remember', line:'The crowd is polite. Make them loud.',
+    ok:c=>c.pop<80, w:()=>2, goal:()=>({k:'pop',n:Math.min(95,Math.round(G.car.pop)+12)}) },
+  { id:'hometown', t:'Hometown Hero', line:'These are your streets. Run them.',
+    ok:()=>chapHome(), w:()=>4, goal:()=>({k:'streak',n:3}) },
+  { id:'steal', t:'Steal The Show', line:'Anyone can win. Give them a match they never forget.',
+    ok:()=>true, w:()=>2, goal:()=>({k:'classic',n:Math.min(85,Math.max(55,((G.car.careerBest&&G.car.careerBest.q)||50)+4))}) },
+  { id:'gold', t:'Gold', line:'Win a championship. Any one.',
+    ok:c=>!heldBelts().length && c.chapterN>=2, w:()=>3, goal:()=>({k:'belt'}) },
+  { id:'mainevent', t:'The Main Event', line:'The top of the card. The top belt.',
+    ok:c=>!c.title && (c.secondary || c.chapterN>=5), w:()=>4, goal:()=>({k:'world'}) },
+  { id:'reign', t:'The Long Reign', line:'Anyone can win it. Keep it.',
+    ok:c=>!!c.title, w:()=>5, goal:()=>({k:'defend',n:(G.car.defenses||0)+3}) },
+  { id:'leaving', t:'Leaving Home', line:'You have outgrown this place. Find a bigger room.',
+    ok:c=>c.chapterN>=3 && promoTierIdx()<3, w:()=>2, goal:()=>({k:'climb',n:promoTierIdx()+1}) },
+  { id:'giant', t:'Giant Killer', line:'They are all bigger than you. Good.',
+    ok:()=>G.world2&&G.world2.size==='cruiser', w:()=>4, goal:()=>({k:'upset',n:2}) },
+  { id:'monster', t:'The Monster', line:'Nobody stands in front of you for long.',
+    ok:()=>G.world2&&G.world2.size==='super', w:()=>4, goal:()=>({k:'streak',n:5}) },
+  { id:'betrayal', t:'Betrayal', line:x=>`${x.rival.name} was your friend. Was.`,
+    ok:()=>allies().some(a=>charById(a.id)), w:()=>3,
+    cast:r=>{ const a=allies().filter(a=>charById(a.id)); const p=a[Math.floor(r()*a.length)]; return p&&charById(p.id); },
+    goal:x=>({k:'beat',n:1,who:x.rival.id}) },
+  { id:'comeback', t:'The Comeback', line:'They wrote you off. Write back.',
+    ok:c=>(c.streak||0)<=-2 || (c.rec.l>c.rec.w && c.chapterN>=2), w:()=>6, goal:()=>({k:'wins',n:3}) },
+  { id:'heat', t:'Public Enemy', line:'They boo you out of the building. Make it louder.',
+    ok:()=>G.w.align==='heel', w:()=>2, goal:()=>({k:'pop',n:Math.min(95,Math.round(G.car.pop)+10)}) },
+];
+function chapDef(id){ return CHAPTERS.find(ch=>ch.id===id)||CHAPTERS[0]; }
+function chapStart(){
+  const c=G.car; c.chapterN=(c.chapterN||0);
+  const n=c.chapterN, r=chapRng(n);
+  let def;
+  if(n===0) def=CHAPTERS[0];
+  else {
+    const done=(c.chapters||[]).slice(-3).map(x=>x.id);
+    const pool=CHAPTERS.filter(ch=>ch.id!=='dayone' && !done.includes(ch.id) && (()=>{ try{ return ch.ok(c); }catch(_){ return false; } })());
+    const list=pool.length?pool:[CHAPTERS.find(ch=>ch.id==='steal')];
+    const tot=list.reduce((s,ch)=>s+ch.w(),0); let k=r()*tot; def=list[list.length-1];
+    for(const ch of list){ k-=ch.w(); if(k<=0){ def=ch; break; } }
+  }
+  const x={};
+  if(def.cast){ const rv=def.cast(r); if(!rv){ def=CHAPTERS.find(ch=>ch.id==='steal'); } else x.rival={id:rv.id,name:rv.name}; }
+  const g=def.goal(x);
+  c.chapter={id:def.id, n:n+1, y:c.year, wk:absWk(), base:{w:c.rec.w, def:c.defenses||0}, goal:g, prog:0, rival:x.rival||null, card:n>0};
+  c.chapterN=n+1;
+}
+function chapTitle(ch){ return chapDef(ch.id).t; }
+function chapLine(ch){ const d=chapDef(ch.id); return typeof d.line==='function' ? d.line({rival:ch.rival||{name:'They'}}) : d.line; }
+function chapGoalText(ch){
+  const g=ch.goal, rv=ch.rival&&ch.rival.name, p=chapProgress(ch);
+  switch(g.k){
+    case 'wins':   return `Win ${g.n} matches · ${p}/${g.n}`;
+    case 'beat':   return `Beat ${rv}${g.n>1?' '+g.n+' times':''} · ${p}/${g.n}`;
+    case 'pop':    return `Popularity ${g.n} · now ${Math.round(G.car.pop)}`;
+    case 'streak': return `Win ${g.n} in a row · ${Math.min(g.n,ch.run||0)}/${g.n}`;
+    case 'classic':return `Have a ${g.n}+ match`;
+    case 'belt':   return 'Win any title';
+    case 'world':  return 'Win the world title';
+    case 'defend': return `Defend the title · ${Math.min(G.car.defenses||0,g.n)}/${g.n}`;
+    case 'climb':  return 'Sign with a bigger promotion';
+    case 'upset':  return `Beat a higher-rated opponent ${g.n} times · ${p}/${g.n}`;
+  }
+  return '';
+}
+function chapProgress(ch){ const g=ch.goal, c=G.car;
+  if(g.k==='wins') return Math.min(g.n, c.rec.w-ch.base.w);
+  return Math.min(g.n||1, ch.prog||0);
+}
+function chapDone(ch){ const g=ch.goal, c=G.car;
+  switch(g.k){
+    case 'wins': case 'beat': case 'upset': return chapProgress(ch)>=g.n;
+    case 'pop': return c.pop>=g.n;
+    case 'streak': return (ch.run||0)>=g.n;
+    case 'classic': return (ch.prog||0)>=1;
+    case 'belt': return heldBelts().length>0;
+    case 'world': return !!c.title;
+    case 'defend': return (c.defenses||0)>=g.n;
+    case 'climb': return promoTierIdx()>=g.n;
+  }
+  return false;
+}
+// after every match: count it toward the chapter, close it if it is done
+function chapAfterMatch(o,res){
+  try{
+    const c=G.car; if(!c) return;
+    if(!c.chapter) chapStart();
+    const ch=c.chapter, g=ch.goal;
+    if(res.win && !(res.draw||res.win===null)){
+      if(g.k==='beat' && o.oppId===g.who) ch.prog=(ch.prog||0)+1;
+      if(g.k==='upset' && (o.oppOvr||0)>=ovr(G.w)+3) ch.prog=(ch.prog||0)+1;
+    }
+    if(g.k==='classic' && (res.quality||0)>=g.n) ch.prog=1;
+    // a run counts from the chapter's first bell, not from before it
+    ch.run = (res.win && !(res.draw||res.win===null)) ? (ch.run||0)+1 : 0;
+  }catch(e){ console.warn('chapter',e); }
+}
+// every week: close a chapter that is done, or has run its course
+function chapTick(){
+  try{
+    const c=G&&G.car; if(!c||c.retired) return;
+    if(!c.chapter){ chapStart(); return; }
+    const ch=c.chapter;
+    const timeUp = absWk()-ch.wk >= CHAP_WEEKS;
+    if(chapDone(ch) || timeUp){
+      c.chapters=(c.chapters||[]).concat([{id:ch.id,n:ch.n,y:c.year,won:!timeUp||chapDone(ch),rival:ch.rival&&ch.rival.name}]).slice(-40);
+      queueMoment(pico('starBig',36), chapTitle(ch), {kick:`Chapter ${ch.n} ${chapDone(ch)?'complete':'closes'}`});
+      if(ch.id==='betrayal' && ch.rival){ /* the story is told; the friendship stays where the engine left it */ }
+      chapStart();
+    }
+  }catch(e){ console.warn('chapter',e); }
+}
+function chapStrip(){
+  const c=G.car; if(!c) return '';
+  if(!c.chapter) chapStart();
+  const ch=c.chapter;
+  return `<div class="chap" onclick="chapCard(true)"><div class="chap-k">Chapter ${ch.n} · ${chapTitle(ch)}</div><div class="chap-g">${chapGoalText(ch)}</div></div>`;
+}
+/* the title card: a chapter opens on the 3D stage, you and its rival (or you
+   alone), the chapter's number, its name and one line. A story beat, not a
+   guide: it plays once when a chapter opens, and the strip on the hub plays it
+   again. */
+let CHAP3D=null;
+function chapCard(force){
+  const c=G&&G.car; if(!c||!c.chapter) return;
+  const ch=c.chapter; if(!force && !ch.card) return;
+  const busy=['momentBack','sceneBack','ceremonyBack','modalBack'].some(id=>{ const e=$(id); return e&&e.classList.contains('open'); }) || (MOMENT_Q&&MOMENT_Q.length) || TOUR_I>=0 || G.screen!=='career';
+  if(busy){ if(!force){ clearTimeout(chapCard._t); chapCard._t=setTimeout(()=>chapCard(false),700); } return; }
+  ch.card=false; save();
+  const back=$('chapBack'); if(!back) return;
+  $('chapN').textContent=`Chapter ${ch.n}`; $('chapT').textContent=chapTitle(ch);
+  $('chapL').textContent=genderText(chapLine(ch)); $('chapG').textContent=chapGoalText(ch);
+  back.classList.add('open'); back.classList.remove('r3d');
+  try{
+    if(window.RTR_3D && RTR_3D.on()){
+      if(!CHAP3D){ CHAP3D=RTR_3D.make($('chapStage'),{quality:'low'}); ['ref','extra'].forEach(k=>CHAP3D.show(k,false)); }
+      const pid=myPromoId(), pr=promoById(pid); CHAP3D.setArena(arenaOf(pid),(pr&&pr.short)||'');
+      CHAP3D.look('me',G.w.look); CHAP3D.show('me',true);
+      const rv=ch.rival&&charById(ch.rival.id);
+      if(rv){ CHAP3D.look('opp',rv.look); CHAP3D.show('opp',true); CHAP3D.move('me',{pose:'ready',x:-40},0,400); CHAP3D.move('opp',{pose:'point',x:40},0,400); }
+      else { CHAP3D.show('opp',false); CHAP3D.move('me',{pose:'taunt',x:0},0,400); }
+      CHAP3D.setCamera('entrance'); back.classList.add('r3d');
+    }
+  }catch(e){ console.warn('chap3d',e); }
+  const b=$('chapGo'); if(b){ b.onclick=()=>back.classList.remove('open'); try{ b.focus(); }catch(_){} }
 }
 
 function bookerFor(pid){ return BOOKERS[pid] || {name:'The Office', arch:'protector', voice:'The office has a plan.', likes:['sell']}; }

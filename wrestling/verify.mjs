@@ -385,6 +385,28 @@ section('a new world every career (story mode)');
   await page.close();
 }
 
+section('the career is told in chapters');
+{
+  const {page, errs} = await fresh(URL+'/wrestling/');
+  const r = await page.evaluate(()=>{
+    const run=(size,home)=>{ go('start'); doStartCreate(); $('cSize').value=size; $('cHome').value=home; finishCreate(); closeModal(); try{ endTour(); }catch(_){}
+      const rngBefore=RNG; const ids=[]; let first=null, bad=null;
+      for(let i=0;i<200 && !G.car.retired;i++){ bookWeek(); const bk=G.car.booking; if(bk&&bk.type==='match'){ const m=simMatch(bk.o); applyMatch(bk.o,m); } else advanceWeek(); MOMENT_Q=[];
+        const ch=G.car.chapter; if(ch){ if(!first) first=ch.id; if(ids[ids.length-1]!==ch.id+':'+ch.n) ids.push(ch.id+':'+ch.n);
+          const t=chapGoalText(ch); if(!t || /undefined|NaN/.test(t+chapLine(ch))) bad=ch.id+' '+t; } }
+      return {first, ids, bad, strip:/Chapter \d+/.test(chapStrip())}; };
+    const a=run('cruiser','rust'); eraseCareer(); const b=run('super','jp');
+    return {a,b};
+  });
+  (r.a.first==='dayone' && r.b.first==='dayone') ? ok('every career opens on Day One') : bad('first chapter: '+r.a.first+' / '+r.b.first);
+  (r.a.ids.length>=5 && r.b.ids.length>=5) ? ok('chapters keep coming: '+r.a.ids.length+' and '+r.b.ids.length+' in two careers') : bad('too few chapters: '+r.a.ids.join(',')+' | '+r.b.ids.join(','));
+  (r.a.ids.slice(1).join()!==r.b.ids.slice(1).join()) ? ok('two careers take different roads') : bad('two careers told the same story: '+r.a.ids.join(','));
+  (!r.a.bad && !r.b.bad) ? ok('every goal and line reads clean') : bad('a chapter reads wrong: '+(r.a.bad||r.b.bad));
+  (r.a.strip && r.b.strip) ? ok('the hub shows the chapter') : bad('no chapter strip on the hub');
+  errs.length ? bad('page errors: '+errs.slice(0,3).join(' | ')) : ok('no page errors');
+  await page.close();
+}
+
 section('the first night is a show, not a sheet');
 {
   const {page, errs} = await fresh(URL+'/wrestling/');
@@ -427,6 +449,11 @@ section('the first night is a show, not a sheet');
       else break;
     }
     await new Promise(r=>setTimeout(r,1400));
+    // the debrief is a guide, so it waits behind a button on the result
+    out.autoOpened = !!(G.car.coachSeen && G.car.coachSeen.firstNight);
+    const fnb=document.querySelector('#mHead .fnbtn'); out.fnBtn=!!fnb;
+    closeModal(); if(fnb) fnb.click();
+    await new Promise(r=>setTimeout(r,300));
     out.debrief = !!(G.car.coachSeen && G.car.coachSeen.firstNight);
     out.modalTitle = (document.getElementById('modalTitle')||{}).textContent||'';
     out.modalOpen = document.getElementById('modalBack').classList.contains('open');
@@ -447,7 +474,8 @@ section('the first night is a show, not a sheet');
     (!r.nonTitleBanner) ? ok('no non-title banner on the debut') : bad('debut sheet shows the non-title banner');
   }
   (r.sceneTag==='YOUR FIRST NIGHT') ? ok('the night-one scene plays at the curtain') : bad('night-one scene did not play: '+r.sceneTag);
-  (r.debrief && r.modalOpen && /first night/i.test(r.modalTitle)) ? ok('the first-result debrief opened') : bad('no first-result debrief: '+JSON.stringify({debrief:r.debrief, open:r.modalOpen, title:r.modalTitle, skip:r.skipErr}));
+  (!r.autoOpened && r.fnBtn) ? ok('the first-result debrief waits behind a button') : bad('the debrief opened by itself or has no button: '+JSON.stringify({auto:r.autoOpened, btn:r.fnBtn}));
+  (r.debrief && r.modalOpen && /first night/i.test(r.modalTitle)) ? ok('the button opens the first-result debrief') : bad('no first-result debrief: '+JSON.stringify({debrief:r.debrief, open:r.modalOpen, title:r.modalTitle, skip:r.skipErr}));
   (r.moved && r.movedStrip) ? ok('the result carries what moved (7 rows) and renders the strip') : bad('what-moved missing: '+JSON.stringify({moved:r.moved, strip:r.movedStrip}));
   (/dirt sheet/i.test(r.dirtTitle) && r.dirtHead) ? ok(`Continue opens the dirt sheet: "${r.dirtHead}"`) : bad('no dirt sheet after Continue: '+JSON.stringify({title:r.dirtTitle}));
   await page.close();
