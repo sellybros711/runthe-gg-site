@@ -1035,6 +1035,15 @@ CARD_INTROS.wp_rocket = function(card, c){ return [
 CARD_INTROS.wp_wrestle = function(card, c){ return [
   { who: 'narr', room: 'arena', pic: 'me', pose: 'stand', name: 'Pro wrestling', role: 'Backstage', board: 'LIVE',
     tx: 'Pyro, a fog machine, and a man in a cape asking if you are ready to bleed. Kidding. Mostly.' }]; };
+/* THE SEASON'S BEATS (career/beats.js). The few a season is remembered by are
+   put to you in a room: the studio, the podium, the locker room with the door
+   shut. The line is the card's own, so nothing here can disagree with it. */
+var BEAT_POSE = { ringnight: 'trophy', reunion: 'ball', sunday: 'ball', roytalk: 'suit', mvptalk: 'suit', snub: 'suit' };
+CARD_INTROS.beat_room = function(card, c){
+  var x = card.ctx || {};
+  return [{ who: 'narr', room: x.room || 'arena', pic: 'me', pose: BEAT_POSE[x.b] || 'stand',
+    name: card.scene || 'This season', role: card.eyebrow || '', tx: card.text }];
+};
 var PRESENTABLE = Object.keys(CARD_INTROS);
 /* What the analyst sees in the defense on a duel career's last possession:
    the read the card asks for, said in the booth's words. */
