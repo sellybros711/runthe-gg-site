@@ -1137,22 +1137,59 @@ var CACHE = {}, CKEYS = [];
    focus where the caller wants it, so a stage that grows or shrinks (the
    caption under it changes height) slides the picture instead of tracing it
    again. An orthographic camera makes that exact. */
-function draw(R, cw, ch, res, cb, camIn){
+/* ONE SLICE A FRAME FOR EVERY ROOM (2026-12-23). Each trace ran its own loop
+   and took its own 12ms of every frame: a room's coarse and fine traces side
+   by side, and the ones a player had already tapped past, came to 25 to 70ms
+   a frame on a slow phone, and ran on under a possession. Now they are one
+   list, and SLICE is what all of them take together. A coarse trace goes first
+   (a scene waits on it, scenes.js), then the room asked for last, then a room
+   traced ahead (later). A room asked for twice is traced once. And nothing is
+   traced while a possession is being played: it goes on when the play ends. */
+var SLICE = 12, JOBS = [], jobRaf = 0, SPENT = 0;
+function playingNow(){
+  var U = window.RTF_POSS_UI, l = U && U.live && U.live(), p = l && l.phase ? l.phase() : '';
+  return p === 'ready' || p === 'play' || p === 'result';
+}
+function nextJob(){
+  var best = null;
+  JOBS.forEach(function(j){ if (!best || j.rank > best.rank || (j.rank === best.rank && (j.rank === 2 ? j.n < best.n : j.n > best.n))) best = j; });
+  return best;
+}
+function land(j, out){ keep(j.key, out); JOBS.splice(JOBS.indexOf(j), 1); j.cbs.slice().forEach(function(f){ f(out); }); }
+function runJobs(){
+  jobRaf = 0;
+  if (!JOBS.length) return;
+  jobRaf = (window.requestAnimationFrame || setTimeout)(runJobs);
+  if (playingNow()) return;
+  var t0 = Date.now(), left = SLICE;
+  while (JOBS.length && left > 0) {
+    var j = nextJob(), out = j.r.step(left);
+    if (!out) break;
+    land(j, out);
+    left = SLICE - (Date.now() - t0);
+  }
+  SPENT += Date.now() - t0;
+}
+function keep(key, out){ CACHE[key] = out; CKEYS.push(key); if (CKEYS.length > 10) delete CACHE[CKEYS.shift()]; }
+function draw(R, cw, ch, res, cb, camIn, later){
   var key = R.key + '@' + cw + 'x' + ch + 'x' + res + (camIn ? '@' + camIn.ox.toFixed(3) + ',' + camIn.oy.toFixed(3) : '');
   if (CACHE[key]) { cb(CACHE[key]); return function(){}; }
-  var r = renderer(R, cw, ch, res, camIn), stop = false;
-  function keep(out){ CACHE[key] = out; CKEYS.push(key); if (CKEYS.length > 10) delete CACHE[CKEYS.shift()]; }
-  var first = r.step(cw * ch * res * res < 9000 ? 1e9 : 14);
-  if (first) { keep(first); cb(first); return function(){}; }
-  function go(){
-    if (stop) return;
-    var out = r.step(12);
-    if (out) { keep(out); cb(out); return; }
-    (window.requestAnimationFrame || setTimeout)(go);
+  var rank = res === 1 ? 2 : later ? 0 : 1, j = JOBS.filter(function(x){ return x.key === key; })[0];
+  if (j) { j.cbs.push(cb); if (rank > j.rank) { j.rank = rank; j.n = ++jobSeq; } }
+  else {
+    j = { key: key, r: renderer(R, cw, ch, res, camIn), cbs: [cb], rank: rank, n: ++jobSeq };
+    /* a small one comes back at once, and a coarse one starts at once */
+    var small = cw * ch * res * res < 9000, first = small || rank === 2 ? j.r.step(small ? 1e9 : 14) : null;
+    if (first) { keep(key, first); cb(first); return function(){}; }
+    JOBS.push(j);
   }
-  (window.requestAnimationFrame || setTimeout)(go);
-  return function(){ stop = true; };
+  if (!jobRaf) jobRaf = (window.requestAnimationFrame || setTimeout)(runJobs);
+  return function(){
+    var i = j.cbs.indexOf(cb); if (i >= 0) j.cbs.splice(i, 1);
+    if (!j.cbs.length && JOBS.indexOf(j) >= 0) JOBS.splice(JOBS.indexOf(j), 1);
+  };
 }
+var jobSeq = 0;
 /* a figure's shadow on the floor: a soft dithered ellipse, cast a little back
    and to the right, away from the top-left light, on the same fine grid */
 var SHC = {};
@@ -1173,6 +1210,8 @@ function shadow(res){
 window.RTF_STAGE = {
   API_VERSION: 1, FT: FT, FOOT_X: FOOT_X, FOOT_Y: FOOT_Y, WT: WT, ROOMS: Object.keys(ROOM_OF),
   build: build, frame: frame, project: project, draw: draw, shadow: shadow, textTex: textTex, setTex: setTex,
+  /* the checker's: the rooms still being traced, and the ms spent on them */
+  _jobs: function(){ return { n: JOBS.length, ms: SPENT }; },
   /* the checker's: the camera this file shares with baller.js */
   _cam: { pitch: PITCH, yaw: YAW, light: LV, rot: rot, unrot: unrot }
 };

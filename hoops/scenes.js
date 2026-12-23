@@ -1340,7 +1340,7 @@ function play(beats, ctx, opts){
     var spec = S.build(stageRoom(r, rk.c), stageO(r, rk.c)), pl = plan3(ov);
     if (!spec || !pl) return;
     var c0 = S.frame(spec, pl.cw, pl.ch);
-    S.draw(spec, pl.cw, pl.ch + PAD3 * 2 + pl.below, pl.r, function(){}, { ox: c0.ox, oy: c0.oy + PAD3 });
+    S.draw(spec, pl.cw, pl.ch + PAD3 * 2 + pl.below, pl.r, function(){}, { ox: c0.ox, oy: c0.oy + PAD3 }, true);
   }
   function setCast(bt){
     var old = bt.club === 'from' && ctx.fc1;

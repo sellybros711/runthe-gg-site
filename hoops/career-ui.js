@@ -5346,7 +5346,7 @@ function heroBoxH(sel, fallback){
   if (w >= 920) return fallback[2];
   return t < 700 ? fallback[1] : fallback[0];
 }
-function castFig(n){
+function castSpec(n){
   var B = window.RTF_BALLER;
   var h = B.hash('cast:' + n + ':' + (cast.salt || (cast.salt = Math.random()))), club = CAST_CLUBS[h % CAST_CLUBS.length];
   var col = E && E.teamColors ? E.teamColors(club) : ['#334', '#ccd'];
@@ -5355,8 +5355,26 @@ function castFig(n){
   var r = cast.fine ? heroRes(heroBoxH('.ch-p.s', [160, 128, 256])) : 2;
   /* scale = res keeps baller.js canvas() on whole fine pixels */
   var o = { c1: col[0], c2: col[1], num: (h >>> 12) % 55, pose: 'stand', scale: r, res: r, frame: 0 };
-  var a = B.url(look, o), b = B.url(look, Object.assign({}, o, { frame: 1 }));
+  return { look: look, o: o, flat: true };
+}
+function castFig(f){
+  var B = window.RTF_BALLER, a = B.url(f.look, f.o), b = B.url(f.look, Object.assign({}, f.o, { frame: 1 }));
   return '<img class="rtf-baller" src="' + a + '" data-b0="' + a + '" data-b1="' + b + '" width="176" height="256" alt="" draggable="false">';
+}
+/* THE CAST IS PAINTED BY THE WORKERS (2026-12-23). Three men at the fine trace
+   were painted on the main thread the moment Start was up, and another each
+   time a side man changed: a slow phone froze for a second and a half, and
+   again every few seconds. Now they are asked for ahead (B.ahead) and put on
+   the stage when they are all in, all three at once as before. */
+function castAhead(list, done){
+  var B = window.RTF_BALLER, left = list.length;
+  if (!B.ahead) return done();
+  list.forEach(function(f){ B.ahead(f.look, f.o, function(){ if (--left === 0) done(); }, f.flat); });
+}
+/* the man who walks on next, painted while nothing else is happening */
+function castNext(n){
+  var ric = window.requestIdleCallback || function(f){ return setTimeout(f, 200); };
+  ric(function(){ var f = castSpec(n); castAhead([f], function(){ cast.next = castFig(f); }); });
 }
 function castOnScreen(){ var h = document.getElementById('s-home'); return h && h.classList.contains('active') && !document.hidden; }
 function castTick(){
@@ -5368,8 +5386,7 @@ function castTick(){
   el.classList.add('swap');
   setTimeout(function(){ el.innerHTML = html; el.classList.remove('swap'); }, 450);
   cast.n++;
-  var ric = window.requestIdleCallback || function(f){ return setTimeout(f, 200); };
-  ric(function(){ cast.next = castFig(cast.n + 2); });
+  castNext(cast.n + 2);
 }
 function heroCast(L){
   var B = window.RTF_BALLER, box = $('ch-cast');
@@ -5387,15 +5404,21 @@ function heroCast(L){
      he was see-through. The stylesheet sets the size he is shown at. */
   var mo = L ? dressed({ c1: k.primary, c2: k.secondary, num: L.num, age: L.age, pose: 'ball', scale: res, res: res }) : { c1: k.primary, c2: k.secondary, num: 23, age: 20, pose: 'ball', scale: res, res: res };
   if (L && window.RTF_WARD && window.RTF_WARD.idle) mo = window.RTF_WARD.idle(mo, 'court');
-  var mid = B.img(look, mo);
-  box.innerHTML = '<div class="ch-p s l">' + castFig(0) + '</div><div class="ch-p c">' + mid + '</div><div class="ch-p s r">' + castFig(1) + '</div>';
+  var l = castSpec(0), r = castSpec(1);
+  castAhead([{ look: look, o: mo }, l, r], function(){
+    if (cast.key === key) castPut(box, B.img(look, mo), l, r);
+  });
+}
+function castPut(box, mid, l, r){
+  box.innerHTML = '<div class="ch-p s l">' + castFig(l) + '</div><div class="ch-p c">' + mid + '</div><div class="ch-p s r">' + castFig(r) + '</div>';
   cast.n = 0;
+  /* the arena is traced from where the middle man's feet are (heroPlan) */
+  if (heroStageOk()) heroSet(cast.L);
   var ric0 = window.requestIdleCallback || function(f){ return setTimeout(f, 200); };
   if (!cast.fine && !cast.fineAsked) { cast.fineAsked = true; ric0(function(){ cast.fine = true; if (castOnScreen()) heroCast(cast.L); }); }
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
   if (reduce || cast.timer) return;
-  var ric = window.requestIdleCallback || function(f){ return setTimeout(f, 200); };
-  ric(function(){ cast.next = castFig(2); });
+  castNext(2);
   cast.timer = setInterval(castTick, 3400);
 }
 
