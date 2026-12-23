@@ -42,7 +42,7 @@ node golf/check-kit.mjs                     the design kit's gallery: every part
 node golf/check-home.mjs                    the home on the tee: the two big buttons, the Today sheet, the fit at every size, the view by season and world (server on :8099; ONLY="every phone" runs a part)
 node golf/build-home-tee.mjs <what>         the home's pictures: a season's base, a world's corner and turning piece, the logos (then bump FTH_V)
 node golf/check-protour-hub.mjs             the Pro Tour hub: one gold button, Career's big card, the rows and tools (server on :8099)
-node golf/check-play18.mjs                  Play 18 on one screen: Tee off above the fold, the ? only on a tap, the plan, the streak (server on :8099)
+node golf/check-play18.mjs                  Play 18 on one screen: Tee off above the fold, the ? only on a tap, the plan, the streak, no dead space on a desktop (server on :8099)
 node golf/check-putthub.mjs                 the Putt Putt hub (the app's home) on one screen: the world behind it, the tiles and Play (server on :8099)
 node golf/check-play18-draft.mjs            Play 18's draft and Your Creation on one screen at every size, eight taps to Tee off, the course's own stars, Career untouched (server on :8099)
 node golf/econ-sim.mjs                      a casual, regular and heavy player through a season, then their wins

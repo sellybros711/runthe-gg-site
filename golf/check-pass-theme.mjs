@@ -11,7 +11,7 @@
  *            card all carry the theme's class and its drawn pieces
  *   NOTHING ELSE  the theme is colour and drawings: no tier, price or reward moves
  *   COLOURS  the First Tee's Tour Pass (in the Today bar) names the theme's word (Hallows, Harvest, Winter) or the short dress's
- *            (Christmas, New Year), never the season's name, in the theme's colours. The Tour Pass page's ribbon, hero frame and kicker take the live accent
+ *            (Christmas, New Year), never the season's name, in the theme's colours. The Tour Pass page's offer panel (its strip, frame and kicker) takes the live accent
  *            from Season 3; Season 2's stay the purple they shipped with.
  *   WINTER   the First Tee's winter look (night sky, snow, lights) shows only from Dec 4 to Feb 1, the Christmas tree
  *            and presents only from Dec 20 to Dec 27, the fireworks only from Dec 31 to Jan 3, and Season 2's dates
@@ -92,7 +92,7 @@ try {
     await page.close();
   }
   head('the home card and the Tour Pass page wear the colours');
-  // Season 2 shipped a purple ribbon and hero frame; those stay. From Season 3 they take the live accent.
+  // Season 2 shipped a purple ribbon and hero frame; those stay (now the offer panel's strip and frame). From Season 3 they take the live accent.
   const PURPLE = { rib: 'linear-gradient(rgb(192, 107, 255), rgb(122, 47, 208))', bd: 'rgba(167, 139, 250, 0.5)', kick: 'rgb(201, 170, 255)' };
   const CARD = { '2026-10-10': ['halloween', 'Season 2 · Hallows'], '2026-11-12': ['harvest', 'Season 2 · Harvest'], '2026-12-05': ['frost', 'Season 3 · Winter'],
     '2026-12-19': ['frost', 'Season 3 · Winter'], '2026-12-20': ['frost', 'Season 3 · Christmas'], '2026-12-27': ['frost', 'Season 3 · Christmas'],
@@ -116,11 +116,11 @@ try {
       const want = document.createElement('div'); document.body.appendChild(want);
       want.style.background = `linear-gradient(180deg,${_logoShade(passAcc(), .12)},${_logoShade(passAcc(), -.38)})`; want.style.borderColor = hexRgba(passAcc2(), .6); want.style.color = passAcc2();
       const ws = getComputedStyle(want); out.want = { rib: ws.backgroundImage, bd: ws.borderTopColor, kick: ws.color }; want.remove();
-      const look = (d) => { const r = d.querySelector('.tps-ribbon'), h = d.querySelector('.tps-hero'), k = d.querySelector('.tps-hero .tps-kick');
-        return { rib: r ? getComputedStyle(r).backgroundImage : null, bd: h ? getComputedStyle(h).borderTopColor : null, kick: k ? getComputedStyle(k).color : null }; };
-      // signed out: the sales page, with the ribbon and the hero
+      const look = (d) => { const h = d.querySelector('.tpm-panel.offer'), k = h && h.querySelector('.tpm-offk');   // the offer panel: its strip, its frame and its kicker
+        return { rib: h ? getComputedStyle(h, '::before').backgroundImage : null, bd: h ? getComputedStyle(h).borderTopColor : null, kick: k ? getComputedStyle(k).color : null }; };
+      // signed out: the offer panel
       sbUser = null; let d = document.createElement('div'); document.body.appendChild(d); S.overlay = 'tourpass'; overlayTourPass(d); out.out = look(d); d.remove();
-      // signed in without the pass: the track page's Go Pro hero
+      // signed in without the pass: the same panel
       sbUser = { id: 'x', email: 'x@example.com' };
       _walletCache = { paid: 0, lifePurchased: 0, lifeGranted: 0, tokens: 0, passActive: false, passPeriod: '' };
       d = document.createElement('div'); document.body.appendChild(d); overlayTourPass(d); out.gopro = look(d); d.remove();
@@ -130,11 +130,11 @@ try {
     ok(`${day}: the home card says "${kick}" in the ${th} colours`, R.kick === kick && R.ac1 === pair[0] && R.ac2 === pair[1], R);
     ok(`${day}: the home card never names the season`, !(R.cardTxt + ' ' + R.aria).includes(R.name) && !/wonderlinks/i.test(R.cardTxt + ' ' + R.aria), R.name);
     if (R.n === 2) {
-      ok(`${day}: Season 2's ribbon, hero frame and kicker stay purple`, R.out.rib === PURPLE.rib && R.out.bd === PURPLE.bd && R.out.kick === PURPLE.kick, R.out);
-      ok(`${day}: Season 2's Go Pro frame stays purple`, R.gopro.bd === PURPLE.bd && R.gopro.kick === PURPLE.kick, R.gopro);
+      ok(`${day}: Season 2's strip, offer frame and kicker stay purple`, R.out.rib === PURPLE.rib && R.out.bd === PURPLE.bd && R.out.kick === PURPLE.kick, R.out);
+      ok(`${day}: Season 2's signed in offer stays purple`, R.gopro.rib === PURPLE.rib && R.gopro.bd === PURPLE.bd && R.gopro.kick === PURPLE.kick, R.gopro);
     } else {
-      ok(`${day}: the ribbon, hero frame and kicker take the ${th} accent`, R.out.rib === R.want.rib && R.out.bd === R.want.bd && R.out.kick === R.want.kick && R.out.rib !== PURPLE.rib, { got: R.out, want: R.want });
-      ok(`${day}: so does the Go Pro frame`, R.gopro.bd === R.want.bd && R.gopro.kick === R.want.kick, R.gopro);
+      ok(`${day}: the strip, offer frame and kicker take the ${th} accent`, R.out.rib === R.want.rib && R.out.bd === R.want.bd && R.out.kick === R.want.kick && R.out.rib !== PURPLE.rib, { got: R.out, want: R.want });
+      ok(`${day}: so does the signed in offer`, R.gopro.rib === R.want.rib && R.gopro.bd === R.want.bd && R.gopro.kick === R.want.kick, R.gopro);
     }
     await page.close();
   }

@@ -912,7 +912,6 @@ window.GA_ID='G-L29P5MRWKE';
   .tpd-web{width:150px;height:150px;color:rgba(230,220,255,.16)}
   .tpd-web.l{top:0;left:0}
   .tpd-web.r{top:0;right:0;transform:scaleX(-1)}
-  .tp-track-page .tpd-web{top:150px}
   .tpd-bat{width:30px;height:12px;color:rgba(8,4,14,.85);filter:drop-shadow(0 0 6px rgba(255,170,90,.18));animation:tpdBat var(--d) ease-in-out infinite}
   .tpd-bat svg{animation:tpdFlap .32s ease-in-out infinite alternate;transform-origin:50% 40%}
   @keyframes tpdBat{0%,100%{transform:translate(0,0)}25%{transform:translate(38px,-16px)}50%{transform:translate(70px,6px)}75%{transform:translate(28px,18px)}}
@@ -927,14 +926,10 @@ window.GA_ID='G-L29P5MRWKE';
   .tpd-tg .tpd-fog{background:radial-gradient(60% 70% at 30% 100%,rgba(244,184,78,.12),transparent 70%),radial-gradient(60% 70% at 80% 100%,rgba(176,58,32,.14),transparent 70%)}
   @media (prefers-reduced-motion:reduce){ .tpd-bat,.tpd-bat svg,.tpd-leaf{animation:none!important} }
   /* the harvest palette: a warm brown night in place of the purple one (Pro stays purple) */
-  .ov.tpskin.tpth-harvest,.tpov.tp-track-page.tpth-harvest,.tpov.tps-page.tpth-harvest,.ov.slov.tpth-harvest{--muted:#cdb79c;background:#170b06;
+  .ov.tpskin.tpth-harvest,.ov.slov.tpth-harvest{--muted:#cdb79c;background:#170b06;
     background-image:radial-gradient(110% 55% at 50% -8%,rgba(244,184,78,.22),transparent 62%),radial-gradient(90% 60% at 0% 60%,rgba(176,58,32,.22),transparent 70%),linear-gradient(180deg,#26130a 0%,#190c07 55%,#0f0704 100%)!important}
-  .tpov.tpth-harvest .tp-head{background:linear-gradient(180deg,rgba(46,22,12,.97),rgba(30,15,8,.95));border-bottom-color:rgba(244,184,78,.45)}
-  .tpov.tpth-harvest .tp-ringin{background:radial-gradient(circle at 50% 30%,#3a1e10,#1e0f08)}
-  .tpov.tpth-harvest .tp-kick{color:#f6dcb4}
-  .ov.tpskin.tpth-halloween,.tpov.tp-track-page.tpth-halloween,.tpov.tps-page.tpth-halloween,.ov.slov.tpth-halloween{background-color:#100919;
+  .ov.tpskin.tpth-halloween,.ov.slov.tpth-halloween{background-color:#100919;
     background-image:radial-gradient(110% 55% at 50% -8%,rgba(224,118,42,.24),transparent 62%),radial-gradient(70% 45% at 0% 100%,rgba(110,210,120,.12),transparent 70%),radial-gradient(90% 60% at 100% 45%,rgba(130,70,220,.2),transparent 70%),linear-gradient(180deg,#170d29 0%,#110a1d 55%,#0b0713 100%)}
-  .tpov.tpth-halloween .tp-head{border-bottom-color:rgba(224,118,42,.55)}
   /* cards (home Tour Pass card, store pass card) */
   .tpcard{position:relative;overflow:hidden}
   .tpdc{position:absolute;pointer-events:none;display:block;z-index:0}
@@ -948,8 +943,6 @@ window.GA_ID='G-L29P5MRWKE';
   .gc-pass.tpth-halloween{background:linear-gradient(158deg,#d66a22,#a5450f 50%,#4a2a9a)}
   /* ---- Season 3: frost, the one winter look, Dec 4 to Feb 1. The holiday classes stay for ?ptheme=holiday. ---- */
   .tpd-lights{top:0;left:-2%;width:104%;height:46px;filter:drop-shadow(0 0 6px rgba(255,220,140,.35))}
-  .tp-track-page .tpd-lights{top:150px}
-  .tp-track-page .tpd-aur{top:150px}
   .tpd-lights g{animation:tpdTwinkle 2.2s ease-in-out infinite alternate}
   @keyframes tpdTwinkle{from{opacity:1}to{opacity:.45}}
   .tpd-flake{top:-30px;width:calc(14px*var(--s));height:calc(14px*var(--s));color:rgba(240,248,255,.45);animation:tpdSnow var(--d) linear infinite}
@@ -961,16 +954,10 @@ window.GA_ID='G-L29P5MRWKE';
   .tpd-hol .tpd-fog{background:radial-gradient(60% 70% at 30% 100%,rgba(255,210,122,.10),transparent 70%),radial-gradient(60% 70% at 80% 100%,rgba(216,52,58,.14),transparent 70%)}
   .tpd-fr .tpd-fog{background:radial-gradient(60% 70% at 30% 100%,rgba(200,236,255,.14),transparent 70%),radial-gradient(60% 70% at 80% 100%,rgba(95,176,240,.12),transparent 70%)}
   @media (prefers-reduced-motion:reduce){ .tpd-flake,.tpd-lights g,.tpd-aur{animation:none!important} }
-  .ov.tpskin.tpth-holiday,.tpov.tp-track-page.tpth-holiday,.tpov.tps-page.tpth-holiday,.ov.slov.tpth-holiday{--muted:#d2c4b8;background:#0b120e;
+  .ov.tpskin.tpth-holiday,.ov.slov.tpth-holiday{--muted:#d2c4b8;background:#0b120e;
     background-image:radial-gradient(110% 55% at 50% -8%,rgba(216,52,58,.24),transparent 62%),radial-gradient(90% 60% at 100% 60%,rgba(47,138,58,.18),transparent 70%),linear-gradient(180deg,#14201a 0%,#0e1712 55%,#080d0a 100%)!important}
-  .tpov.tpth-holiday .tp-head{background:linear-gradient(180deg,rgba(24,34,28,.97),rgba(16,24,19,.95));border-bottom-color:rgba(255,210,122,.45)}
-  .tpov.tpth-holiday .tp-ringin{background:radial-gradient(circle at 50% 30%,#1e3226,#0e1712)}
-  .tpov.tpth-holiday .tp-kick{color:#ffe2c8}
-  .ov.tpskin.tpth-frost,.tpov.tp-track-page.tpth-frost,.tpov.tps-page.tpth-frost,.ov.slov.tpth-frost{--muted:#b8cadc;background:#060c18;
+  .ov.tpskin.tpth-frost,.ov.slov.tpth-frost{--muted:#b8cadc;background:#060c18;
     background-image:radial-gradient(110% 55% at 50% -8%,rgba(95,176,240,.24),transparent 62%),radial-gradient(90% 60% at 0% 60%,rgba(180,138,255,.14),transparent 70%),linear-gradient(180deg,#0e1a30 0%,#0a1324 55%,#050a14 100%)!important}
-  .tpov.tpth-frost .tp-head{background:linear-gradient(180deg,rgba(16,28,48,.97),rgba(10,19,36,.95));border-bottom-color:rgba(207,238,255,.45)}
-  .tpov.tpth-frost .tp-ringin{background:radial-gradient(circle at 50% 30%,#1a2c48,#0a1324)}
-  .tpov.tpth-frost .tp-kick{color:#dceeff}
   .tpdc-holly{top:6px;right:10px;width:30px;height:24px;transform:rotate(-12deg)}
   .tpdc-fl{top:8px;right:14px;width:22px;height:22px;color:rgba(255,255,255,.75)}
   .tpdc-fl2{top:34px;right:44px;width:14px;height:14px;color:rgba(255,255,255,.55)}
@@ -10720,6 +10707,7 @@ const PASS_SEASONS={
       // New Year. A dress changes drawings and one word on the home card. It moves no colour, tier, price or reward.
       dress:[ {id:'christmas', from:20261220, to:20261227}, {id:'newyear', from:20261231, to:20270103} ],
       capstone:{fx:'aurora', plate:'pass3plate', body:'snowgolfer'},
+      show:{hw:'trapper'},   // which of the season's hats its whole look wears on the Tour Pass page
       launch:{ tag:'❄️ Winter Wonderlinks', lede:'Holiday and winter pieces, all on one track. A Snowman waits at the top.',
         pal:{glow:'95,176,240', glow2:'180,138,255', lede:'#dceeff', head:['#ffffff','#cfeeff','#5fb0f0'], btn:['#e4f4ff','#7cc0f4','#3a7ec0'], ink:'#06203a'} },
       swap:{ prem:[10,45,48,53] },
@@ -37396,31 +37384,160 @@ function p18Hero(key){
     <ellipse cx="303" cy="197" rx="32" ry="9" fill="${gr}"/><ellipse cx="250" cy="232" rx="20" ry="6" fill="${sand}"/>
     <path d="M308 196 V160" stroke="#f4f4f4" stroke-width="1.6"/><path d="M308 160 l14 4.5 -14 4.5z" fill="${flc}"/>
     <path d="M176 330 C196 284 226 248 288 208" stroke="#fff" stroke-width="1.4" stroke-dasharray="1 6" stroke-linecap="round" opacity=".7" fill="none"/></svg>`; }
-// the same course for a big screen (the owner, 2026-12-21: "it should feel like you are immersed in the world
-// no matter what device you're on"): the whole window is the hole, the player's golfer stands on the tee
-function p18HeroWide(key){
-  const B=hvBiome(key)||{}, th=dailyTheme(key), sh=(c,f)=>{ try{ return hvHexShift(c,0,f,1); }catch(e){ return c; } };
-  const base=B.base||'#2d6b43', fw=B.fw||'#5fbf63', gr=B.green||'#a6ea98', sand=B.sand||'#ead9a2', water=B.water||null, deep=B.deep||'#12381f';
-  const fl=(function(){ try{ return hvFlag(key)||{}; }catch(e){ return {}; } })(), flc=fl.col||fl.c||'#ff5a4e';
-  const tree=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x+r*.8}" cy="${y+r*.25}" r="${r*.8}"/><circle cx="${x-r*.75}" cy="${y+r*.3}" r="${r*.7}"/>`;
-  return `<svg class="p18artw" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
-    <linearGradient id="p18wsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081c2c"/><stop offset=".45" stop-color="#1f4f63"/><stop offset=".78" stop-color="#3f7c7f"/><stop offset="1" stop-color="${th.accent}"/></linearGradient>
-    <radialGradient id="p18wsun" cx=".72" cy=".42" r=".38"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".75"/><stop offset=".5" stop-color="#ffd27a" stop-opacity=".18"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></radialGradient>
-    <linearGradient id="p18wfw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sh(fw,1.12)}"/><stop offset="1" stop-color="${sh(fw,.72)}"/></linearGradient>
-    <linearGradient id="p18wh3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${base}"/><stop offset="1" stop-color="${sh(base,.45)}"/></linearGradient></defs>
-    <rect width="1600" height="900" fill="url(#p18wsky)"/><rect width="1600" height="900" fill="url(#p18wsun)"/>
-    <g fill="#fff" opacity=".1"><ellipse cx="300" cy="150" rx="140" ry="18"/><ellipse cx="380" cy="135" rx="90" ry="16"/><ellipse cx="1180" cy="110" rx="170" ry="16"/><ellipse cx="1260" cy="96" rx="80" ry="14"/></g>
-    <path d="M0 470 C200 430 380 455 600 430 S1000 400 1200 420 S1480 410 1600 425 V900 H0z" fill="${sh(base,.62)}" opacity=".7"/>
-    <g fill="${sh(deep,.9)}" opacity=".8">${tree(120,440,26)}${tree(210,432,20)}${tree(520,425,22)}${tree(1330,405,24)}${tree(1420,400,30)}${tree(1520,410,22)}</g>
-    <path d="M0 540 C260 500 480 520 760 500 S1240 470 1600 495 V900 H0z" fill="${sh(base,.85)}"/>
-    <g fill="${deep}">${tree(60,520,40)}${tree(1470,470,46)}${tree(1560,480,34)}</g>
-    <path d="M0 640 C300 590 560 610 860 585 S1350 560 1600 580 V900 H0z" fill="url(#p18wh3)"/>
-    ${water?`<path d="M60 694 C150 666 330 670 410 694 C340 716 150 720 60 694z" fill="${water}" opacity=".9"/>`:''}
-    <path d="M360 900 C430 800 600 680 820 612 C880 594 950 586 1000 590 C930 626 820 700 740 790 C705 832 688 870 682 900z" fill="url(#p18wfw)"/>
-    <ellipse cx="960" cy="592" rx="88" ry="20" fill="${gr}"/><ellipse cx="840" cy="640" rx="48" ry="11" fill="${sand}"/><ellipse cx="1060" cy="606" rx="30" ry="8" fill="${sand}"/>
-    <path d="M972 590 V500" stroke="#f4f4f4" stroke-width="3"/><path d="M972 500 l32 10 -32 10z" fill="${flc}"/>
-    <path d="M520 872 C590 780 720 680 950 600" stroke="#fff" stroke-width="2.4" stroke-dasharray="2 12" stroke-linecap="round" opacity=".55" fill="none"/>
-    <ellipse cx="496" cy="884" rx="140" ry="24" fill="${sh(fw,1.25)}" opacity=".9"/></svg>`; }
+/* PLAY 18 ON A BIG SCREEN (the owner, 2026-12-21: "it should feel like you are immersed in the world no matter what
+   device you're on", and 2026-12-23: "too much dead space on desktop"). The window is the hole. p18Stage measures the
+   window and lays the screen out in it: how far the card grows (--p18k), how tall the golfer stands, how big the course
+   name can run, and where the flag goes, which is always the gap between the golfer and the card. p18Scene then paints
+   the hole AROUND those places, in the golfer's own pixels and the course's biome colours, so nothing ever covers the
+   flag. It is a picture, not a hole: it decides nothing about the round. Nothing here runs on a phone. */
+const P18_BIG_MAX=2.2, P18_CARD_W=464;
+function p18Wide(){ return innerWidth>=900; }
+function p18Layout(){
+  let ad=0; try{ if(document.body.classList.contains('rtg-sticky-on')) ad=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-ad-h'))||0; }catch(e){}
+  const W=innerWidth, H=innerHeight-ad, k=Math.max(1,Math.min(P18_BIG_MAX, W/1160, H/840));
+  const pad=Math.max(24,W*.026), cardL=W-pad-P18_CARD_W*k;
+  // the golfer: over half the window's height, unless the room left of the card is too narrow for him and the flag
+  const figH=Math.min(H*.58, cardL*.5/.6), figW=figH*.6, figX=Math.max(figW*.5+W*.012, cardL*.31), footY=H*.955;
+  const flagX=Math.min(cardL-Math.max(46,cardL*.09), figX+figW*.5+(cardL-figX-figW*.5)*.6);
+  const hz=H*.47, greenY=hz+(H-hz)*.24;
+  return {W,H,ad,k,pad,cardL,figH,figW,figX,footY,flagX,hz,greenY,poleH:H*.15,u:Math.max(2,Math.round(H/340))}; }
+const _p18Scenes={};
+function p18Scene(key,L){
+  const id=[key,L.W,L.H].join(':'); if(_p18Scenes.id===id) return _p18Scenes.cv;
+  const u=L.u, GW=Math.ceil(L.W/u), GH=Math.ceil((L.H+L.ad)/u), cv=document.createElement('canvas'); cv.width=GW; cv.height=GH; cv.className='p18artw';
+  const ctx=cv.getContext('2d'), im=ctx.createImageData(GW,GH), D=im.data;
+  const B=hvBiome(key)||{}, st=hvStyle(key), sd=dHash('p18:'+key)>>>0, rnd=(a,b)=>hvHash(sd,a|0,b|0);
+  const hex=h=>{ h=String(h).replace('#',''); return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); };
+  const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t], mul=(c,f)=>[c[0]*f,c[1]*f,c[2]*f];
+  const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5], bay=(x,y)=>(BAY[(y&3)*4+(x&3)]+.5)/16-.5;
+  const put=(x,y,c)=>{ if(x<0||y<0||x>=GW||y>=GH) return; const i=(y*GW+x)*4; D[i]=c[0]; D[i+1]=c[1]; D[i+2]=c[2]; D[i+3]=255; };
+  // value noise off a table made once: a hash for every pixel took this from a tenth of a second to a whole one
+  const NT=p18Scene.nt||(p18Scene.nt=Float32Array.from({length:65536},(_,i)=>hvHash(18,i,3))), n0=sd&255;
+  const noise=(x,y,s)=>{ const xi=Math.floor(x),yi=Math.floor(y),a=x-xi,b=y-yi,p=a*a*(3-2*a),q=b*b*(3-2*b),
+      x0=(xi+n0+s*57)&255,x1=(x0+1)&255,y0=((yi+s*131)&255)<<8,y1=(y0+256)&65535;
+    return (NT[y0+x0]*(1-p)+NT[y0+x1]*p)*(1-q)+(NT[y1+x0]*(1-p)+NT[y1+x1]*p)*q; };
+  // everything below is in these scene pixels
+  const hz=L.hz/u, W=GW, H=L.H/u, fx=L.flagX/u, gy=L.greenY/u, cl=L.cardL/u, px=L.figX/u, foot=L.footY/u, fw=L.figW/u, fh=L.figH/u;
+  const rough=hex(B.base||'#5f8a30'), fair=hex(B.fw||'#96bf4d'), cut=hex(B.cut||B.fw||'#84ad42'), green=hex(B.green||'#b9d96e'), sand=hex(B.sand||'#f2f0e4'),
+    water=hex(B.water||'#3f9fe0'), dusk=[255,208,132], haze=[150,176,168], night=[16,34,58];
+  const open=B.ground==='links'||B.ground==='desert', kinds=(B.scatter||[]).map(s=>s[0]);
+  // --- the sky: evening blue down to a warm horizon, in dithered steps. The sun stays clear of the trees over the card
+  const SK=[[9,28,48],[14,46,70],[26,74,98],[58,112,124],[122,152,136],[214,184,128],[250,208,138]], sunX=Math.min(cl+W*.045-H*.155,fx+cl*.1), sunY=hz-H*.075, sunR=H*.042;
+  for(let y=0;y<Math.min(GH,hz+4);y++) for(let x=0;x<GW;x++){
+    const d=Math.hypot((x-sunX)/W*1.1,(y-sunY)/H*1.5); let v=Math.pow(y/hz,1.35)*4.9+Math.max(0,1-d*2.6)*1.5+bay(x,y)*.34; v=Math.max(0,Math.min(5.999,v));
+    const i=Math.floor(v*3)/3, a=Math.floor(i); put(x,y,mix(SK[a],SK[a+1],i-a)); }
+  for(let y=-sunR|0;y<=sunR;y++) for(let x=-sunR|0;x<=sunR;x++) if(x*x+y*y<=sunR*sunR) put(Math.round(sunX+x),Math.round(sunY+y),[255,238,190]);
+  // --- clouds: flat bottoms, lit tops
+  const cloud=(cx,cy,w,s)=>{ const n=5+(rnd(s,1)*3|0), bl=[]; for(let i=0;i<n;i++){ const t=(i+.5)/n; bl.push([cx+(t-.5)*w, cy-rnd(s,i+5)*w*.05, w*(.08+.1*Math.sin(t*3.14)*(.6+rnd(s,i+20)*.7))]); }
+    for(let y=Math.floor(cy-w*.3);y<=cy;y++) for(let x=Math.floor(cx-w*.62);x<cx+w*.62;x++){ if(x<0||x>=GW||y<0) continue; let top=1e9; for(const b of bl) if(Math.hypot(x-b[0],(y-b[1])*1.15)<=b[2]) top=Math.min(top,Math.hypot(x-b[0]+b[2]*.3,y-b[1]+b[2]*.5)/b[2]);
+      if(top<1e9){ const i=(y*GW+x)*4, bg=[D[i],D[i+1],D[i+2]], t=top+bay(x,y)*.3; put(x,y,mix(bg,t<.55?[255,236,206]:t<1?[206,204,204]:[128,152,172],t<.55?.72:.5)); } } };
+  [[.31,.31,.12],[.53,.3,.17],[.76,.31,.2],[.95,.27,.15],[(sunX-cl*.23)/W,.375,.09]].forEach((c,i)=>cloud(c[0]*W+(rnd(i,90)-.5)*W*.04,c[1]*H,c[2]*W,i*37+3));
+  // --- far ridges, then the sea where the course has one
+  const ridge=(y0,amp,fr,s,col,jag)=>{ for(let x=0;x<GW;x++){ const n=noise(x/W*fr,1.5,s), m=jag?Math.abs(noise(x/W*fr*3,4.5,s)-.5)*.8:noise(x/W*fr*3,4.5,s)*.3, top=y0-(n+m)*amp;
+      for(let y=Math.max(0,Math.floor(top));y<hz+3;y++){ const lit=jag?(noise(x/9+y/7,y/11,s+1)>.52?1.1:.9):1-.12*(y-top)/amp; put(x,y,mul(col,lit+bay(x,y)*.05)); } } };
+  const mount=B.backdrop==='mountains', rk=B.rockA?hex(B.rockA):rough;
+  ridge(hz-H*.012,H*(mount?.2:.1),4,11,mix(mount?rk:mix(rough,night,.4),haze,.5),mount);
+  ridge(hz-H*.002,H*(mount?.09:.065),6,12,mix(mix(rough,night,.42),haze,.2),false);
+  if(B.ocean){ const deep=hex(B.deep||'#1663b4'), sh=hex(B.shallow||'#4fb6ea');
+    for(let y=Math.floor(hz-H*.045);y<hz+3;y++) for(let x=0;x<GW;x++){ const e=cl*1.02+Math.sin(y*.5)*3; if(x>e) continue; const t=(y-hz+H*.045)/(H*.05); let c=mix(deep,sh,t*.7);
+      if(noise(x/7,y*.9,60)>.72) c=mix(c,dusk,.55*Math.max(.15,1-Math.abs(x-sunX)/(W*.2))); put(x,y,c); } }
+  // --- the ground. s runs from 0 at the green to 1 at the tee
+  const sOf=y=>(y-gy)/(foot-gy), mid=s=>fx+(px+fw*.25-fx)*Math.pow(s,1.25)+Math.sin(Math.min(1,s)*3.1416)*(cl-px)*.2, half=s=>cl*(.05+.2*s);
+  const rx=Math.min(cl*.17,(cl-fx)*1.35,H*.21), ry=rx*.24, pond=st.water>=.1;
+  const sands=[[fx-rx*1.25,gy+ry*1.35,rx*.5,ry*.62],[fx+rx*.55,gy+ry*1.75,rx*.4,ry*.5],[mid(.42)+half(.42)*1.1,gy+(foot-gy)*.42,cl*.085,H*.02]];
+  if(st.bunk>=1.2) sands.push([mid(.24)-half(.24)*1.35,gy+(foot-gy)*.24,cl*.06,H*.013],[fx-rx*.2,gy-ry*1.35,rx*.45,ry*.35]);
+  const pd=[px+fw*.5+(fx-px-fw*.5)*.34,gy+(foot-gy)*.37,cl*.15,H*.034];
+  const inE=(e,x,y,j)=>{ const a=(x-e[0])/e[2], b=(y-e[1])/e[3], r2=a*a+b*b; if(r2>1.5) return 1; const an=Math.atan2(b,a); return a*a+b*b-(1+(j||0)*(Math.sin(an*3+e[0])+.6*Math.sin(an*5+e[1]))); };
+  const fringe=mul(hex(B.fringe||'#a4c95d'),.92), bank=hex(B.waterBank||'#7d6238'), teeW=fw*.92, teeH=H*.052, teeY=foot-H*.004;
+  for(let x=0;x<GW;x++){ const top=hz-noise(x/W*5,2.5,31)*H*.018;
+    for(let y=Math.max(0,Math.floor(top));y<GH;y++){
+      const t=Math.max(.02,(y-hz)/(H-hz)), s=sOf(y), z=1/(t+.05), gx=(x-W*.45)*z/40, b=bay(x,y);
+      let n=noise(gx*1.6+40,z*2.4,41)*.6+noise(gx*6,z*9,42)*.4, c=mul(rough,.74+Math.round((n+b*.16)*5)/5*.4);
+      if(noise(x/2.2,y/1.4,43)>.83&&t>.12) c=mul(c,.86);
+      const m=mid(s), h=half(s), off=(x-m)/h+(noise(y/9,x>m?1:7,44)-.5)*.22;
+      if(s>-.02&&s<.8){ const end=s>.66?Math.sqrt(Math.max(0,1-Math.pow((s-.66)/.14,2))):1;
+        if(Math.abs(off)<end){ const band=Math.floor(Math.log(s+.16)*7+60)&1; c=mul(band?fair:cut,1.02+b*.05); if(Math.abs(off)>end-.09) c=mul(cut,.9); }
+        else if(Math.abs(off)<end+.16) c=mix(rough,cut,.5); }
+      const g=inE([fx,gy,rx,ry],x,y,.05), fr=inE([fx,gy,rx*1.17,ry*1.3],x,y,.05);
+      if(g<0) c=mul(green,(Math.floor((x+y*2)/6)&1?1.04:.98)+b*.03); else if(fr<0) c=fringe;
+      if(pond){ const w=inE(pd,x,y,.07), w2=inE([pd[0],pd[1],pd[2]*1.07,pd[3]*1.16],x,y,.07);
+        if(w<0){ c=mix(water,mul(water,.62),Math.max(0,Math.min(1,.5-(y-pd[1])/pd[3]*.5+b*.2))); if(noise(x/6,y*.8,50)>.74) c=mix(c,[255,232,180],.5); } else if(w2<0) c=bank; }
+      for(const e of sands){ const v=inE(e,x,y,.05); if(v<0) c=mul(sand,(y-e[1])/e[3]<-.45+b*.3?.74:1+b*.05); else if(inE([e[0],e[1]-1,e[2]*1.08,e[3]*1.16],x,y,.05)<0) c=mul(cut,.72); }
+      c=mix(c,haze,Math.max(0,.26-t*1.5)); c=mul(c,1.02-.3*Math.max(0,(y-H*.8)/(H*.2)));
+      put(x,y,c); } }
+  // --- the trees, back to front, in the biome's own kinds
+  const ramp=(a,f)=>(a||['#2e5c1e','#3f7a28','#5d9c34']).map(h=>mul(hex(h),f)), trunk=hex(B.trunk||'#6b4a2a');
+  const ball=(cx,cy,r,R,sq)=>{ for(let y=-r*sq;y<=r*sq;y++) for(let x=-r;x<=r;x++){ const q=x*x/(r*r)+y*y/(r*r*sq*sq), X=Math.round(cx+x), Y=Math.round(cy+y); if(q>1-.22*noise(X/2,Y/2,70)) continue;
+      const l=(-x*.45/r-y*.85/(r*sq))*.5+.5+(noise(X/2.5,Y/2.5,71)-.5)*.5+bay(X,Y)*.18; put(X,Y,R[Math.max(0,Math.min(R.length-1,Math.floor(l*R.length)))]); } };
+  const pole=(x,y0,y1,w,c)=>{ for(let y=y0;y<=y1;y++) for(let i=0;i<w;i++) put(Math.round(x-w/2+i),Math.round(y),mul(c,i<w*.4?1.1:.75)); };
+  const plant=(kind,x,y,h,f,s)=>{ const w=Math.max(1,h*.055);
+    if(kind==='pine'||kind==='spruce'||kind==='cypress'){ const R=ramp(kind==='spruce'?B.spruce||B.pine:kind==='cypress'?B.cypress||B.pine:B.pine,f); if(R.length<3) R.push(mul(R[1],1.25)); pole(x,y-h*.2,y,w,mul(trunk,f));
+      const tiers=Math.max(3,Math.min(7,h/7|0)), ww=kind==='cypress'?.17:.25;
+      for(let yy=0;yy<h*.9;yy++){ const p=yy/(h*.9), q=(p*tiers)%1, r=Math.max(.6,h*ww*(p*.72+q*.28)*(.92+.2*noise(yy/2,s,72))); for(let xx=-r;xx<=r;xx++){ const X=Math.round(x+xx),Y=Math.round(y-h+yy), l=.55-xx/r*.32-q*.42+(noise(X/2,Y/2,73)-.5)*.5+bay(X,Y)*.2; put(X,Y,R[Math.max(0,Math.min(R.length-1,Math.floor(l*R.length)))]); } } }
+    else if(kind==='palm'){ const P=B.palm||['#8a6b42','#2e7a30','#4aa348'], lean=(rnd(s,3)-.5)*h*.25; for(let i=0;i<h*.82;i++) pole(x+lean*Math.pow(i/h,2),y-i,y-i,Math.max(1,w*.8),mul(hex(P[0]),f*((i>>1)&1?1:.86)));
+      const tx=x+lean*.67, ty=y-h*.82, C1=mul(hex(P[1]),f), C2=mul(hex(P[2]),f); for(let a=0;a<9;a++){ const an=-3.5+a*.49, len=h*(.3+.08*rnd(s,a)); for(let i=0;i<len;i+=.5){ const p=i/len, X=tx+Math.cos(an)*i, Y=ty+Math.sin(an)*i*.7+p*p*h*.2, th=Math.max(1,h*.045*(1-p*.6)); for(let j=0;j<th;j++) put(Math.round(X),Math.round(Y+j),j<th*.45?C2:C1); } } }
+    else if(kind==='saguaro'){ const C=ramp(B.cactus||['#4f8f3f','#6aa74f'],f), k=Math.max(2,h*.1); pole(x,y-h*.8,y,k,C[1]); pole(x-k*1.7,y-h*.6,y-h*.32,k*.7,C[0]); pole(x+k*1.7,y-h*.7,y-h*.42,k*.7,C[1]); for(let i=-k*1.7;i<k*1.7;i++) put(Math.round(x+i),Math.round(y-h*(i<0?.32:.42)),C[0]); }
+    else if(kind==='rock') ball(x,y-h*.12,h*.24,[mul(hex(B.rockB||'#736e64'),f),mul(hex(B.rockA||'#a49f94'),f),mul(hex(B.rockHi||'#c8c4ba'),f)],.6);
+    else if(kind==='dune'||kind==='gorse'||kind==='heather'||kind==='scrub'||kind==='fescue'||kind==='barrel'||kind==='ocotillo'||kind==='flower'){
+      const R=ramp(kind==='heather'?B.heather:kind==='gorse'?[B.gorse[0],B.gorse[0],B.gorse[1]]:kind==='flower'?B.treeG:(B.dune||[B.tickD||B.base,B.base,B.tickL||B.fw]),f); [-.2,.17,0].forEach((o,i)=>ball(x+o*h,y-h*.1,h*(.17+rnd(s,i)*.05),R,.62));
+      if(kind==='flower') for(let i=0;i<h*h*.09;i++){ const a=rnd(s,i+300)*6.28, q=Math.sqrt(rnd(s,i+600)), X=Math.round(x+Math.cos(a)*q*h*.33), Y=Math.round(y-h*.13+Math.sin(a)*q*h*.12), c=mul(hex((B.flowerCols||['#ff9ecb'])[i%3?0:1]||'#ffffff'),f); put(X,Y,c); if(h>22){ put(X+1,Y,c); put(X,Y+1,mul(c,.8)); } } }
+    else { const R=ramp(kind==='birch'&&B.birch?B.birch.slice(1).concat(B.treeG||[]):kind==='broadleaf'?B.broadleaf:(rnd(s,8)<(B.autumnP||0)*.6?B.treeA:B.treeG),f); pole(x,y-h*.42,y,w*1.3,mul(trunk,f));
+      [[-.2,.5,.2],[.21,.48,.19],[-.1,.7,.2],[.13,.68,.19],[0,.56,.24]].forEach((o,i)=>ball(x+o[0]*h,y-o[1]*h,h*o[2]*(.9+rnd(s,i+30)*.25),R,.86)); } };
+  const tall=kinds.filter(k=>/pine|spruce|cypress|decid|broadleaf|palm|birch|saguaro/.test(k)), low=kinds.filter(k=>tall.indexOf(k)<0), T=[];
+  const any=(a,s)=>a[Math.floor(rnd(s,55)*a.length)%a.length], woods=tall.length&&!(B.ground==='desert')&&kinds.indexOf('dune')<0;
+  // the far tree line, thinner on open ground, with a gap where the flag stands against the sky
+  for(let i=0,n=woods?(B.sparse?46:92):20;i<n;i++){ const x=(i+rnd(i,1))/n*W, near=Math.abs(x-fx)<rx*.45; T.push([any(woods?tall:(low.length?low:tall),i),x,hz+H*.012+rnd(i,2)*H*.014,H*(near?.03:.05+rnd(i,3)*.055),.62+rnd(i,4)*.1,i]); }
+  for(let i=0,n=open?26:34;i<n;i++){ const t=.1+Math.pow(rnd(i,11),1.3)*.62, y=hz+t*(H-hz), s=sOf(y), x=rnd(i,12)*W, clr=half(s)*1.35+H*.03;
+    if(Math.abs(x-mid(s))<clr||Math.abs(x-fx)<rx*1.9&&y<gy+ry*5||(pond&&Math.abs(x-pd[0])<pd[2]*1.25&&Math.abs(y-pd[1])<H*.09)) continue;
+    const lowly=!tall.length||x>px-fw*.5&&x<cl||rnd(i,13)<(open?.7:.25); T.push([any(lowly&&low.length?low:tall.length?tall:low,i+200),x,y,H*(lowly?.05+t*.1:.12+t*.3),.86+t*.16,i+200]); }
+  // the big ones that frame the picture: behind the golfer on the left, over the card on the right
+  if(tall.length&&kinds.indexOf('dune')<0){ [[-.005,.68,.5],[.062,.6,.34],[.93,.62,.42],[1.0,.7,.56],[cl/W+.045,.555,.24],[cl/W+.13,.57,.3]].forEach((f,i)=>T.push([any(tall,i+400),f[0]*W,f[1]*H,f[2]*H*(.92+rnd(i,60)*.12),.84,i+400])); }
+  T.sort((a,b)=>a[2]-b[2]).forEach(t=>{ const rx=t[3]*.3, ry=Math.max(1,t[3]*.045); for(let i=-rx;i<=rx;i++) for(let j=-ry;j<=ry;j++){ if(i*i/(rx*rx)+j*j/(ry*ry)>1) continue; const X=Math.round(t[1]+rx*.2+i),Y=Math.round(t[2]+j); if(X>=0&&X<GW&&Y>=0&&Y<GH){ const q=(Y*GW+X)*4; D[q]*=.74;D[q+1]*=.78;D[q+2]*=.8; } } plant(t[0],t[1],t[2],t[3],t[4],t[5]); });
+  // --- flowers and tufts at the front, then the tee he stands on
+  const fl=(B.flowerCols||['#ffffff']).map(hex);
+  for(let i=0;i<W*.35;i++){ const x=rnd(i,81)*W|0, y=H*(.8+rnd(i,82)*.2)|0; if(noise(x/22,y/9,83)<.55||Math.abs(x-px)<teeW*1.1) continue; if(rnd(i,84)<.3){ put(x,y,fl[i%fl.length]); put(x+1,y,mul(fl[i%fl.length],.8)); } else { put(x,y,mul(rough,1.25)); put(x,y-1,mul(rough,1.35)); } }
+  const inTee=(x,y)=>Math.pow(Math.abs((x-px)/teeW),3.2)+Math.pow(Math.abs((y-teeY)/teeH),3.2)<=1, lip=Math.max(3,H*.014|0);
+  for(let y=Math.floor(teeY-teeH);y<teeY+teeH+lip;y++) for(let x=Math.floor(px-teeW);x<=px+teeW;x++){
+    if(inTee(x,y)){ const q=Math.floor((x-px+(y-teeY)*.55)/(teeW*.17))&1; put(x,y,mul(q?fair:green,.96+bay(x,y)*.04)); }
+    else if(y>teeY&&inTee(x,y-lip)) put(x,y,mul(cut,.55+bay(x,y)*.12)); }
+  for(let y=-teeH*.34;y<=teeH*.34;y++) for(let x=-fw*.34;x<=fw*.44;x++) if(Math.pow((x-fw*.05)/(fw*.39),2)+Math.pow(y/(teeH*.34),2)<1){ const X=Math.round(px+x),Y=Math.round(foot+y); if(X>=0&&X<GW&&Y>=0&&Y<GH){ const q=(Y*GW+X)*4; D[q]*=.55;D[q+1]*=.6;D[q+2]*=.6; } }
+  [-1,1].forEach(q=>ball(px+q*teeW*.78,teeY+teeH*.2,Math.max(2,H*.0125),[[150,104,20],[226,176,48],[255,232,140]],1));
+  // the cup
+  for(let x=-2;x<=2;x++) put(Math.round(fx)+x,Math.round(gy),mul(green,.4));
+  ctx.putImageData(im,0,0); _p18Scenes.id=id; _p18Scenes.cv=cv; return cv; }
+// the live pieces over the picture: the flag in the course's colours, and the shot he is about to hit
+function p18Live(key,L){
+  const f=(function(){ try{ return hvFlag(key)||{}; }catch(e){ return {}; } })(), u=L.u, h=Math.round(L.poleH/u), fw=Math.round(h*.42), fh=Math.round(h*.3); let r='';
+  for(let x=0;x<fw;x++){ const nd=x>fw*.66?Math.round((x-fw*.66)*.9):0, dy=Math.round(Math.sin(x/fw*5)*1.1), c=x%7>4?hvHexShift(f.c||'#ff5a4e',0,1,.82):(f.c||'#ff5a4e');
+    if(!nd) r+=`<rect x="${x+2}" y="${1+dy}" width="1" height="${fh}" fill="${c}"/>`; else { const a=Math.max(1,Math.round(fh/2)-nd); r+=`<rect x="${x+2}" y="${1+dy}" width="1" height="${a}" fill="${c}"/><rect x="${x+2}" y="${1+dy+fh-a}" width="1" height="${a}" fill="${c}"/>`; } }
+  const x0=L.figX+L.figW*.62, y0=L.footY-L.H*.012, x1=L.flagX-L.H*.02, y1=L.greenY, cx=x0+(x1-x0)*.4, cy=L.H*.02, d=`M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}`;
+  return `<svg class="p18arc" width="${L.W}" height="${L.H}" aria-hidden="true"><path d="${d}" fill="none" stroke="#ffe27a" stroke-width="${u*1.5}" stroke-linecap="round" stroke-dasharray="0.1 ${u*4.6}" opacity=".85"/>
+    <rect x="${x0-u/2}" y="${y0}" width="${u}" height="${u*3}" fill="#f1d04a"/><circle cx="${x0}" cy="${y0-u*1.2}" r="${u*1.9}" fill="#fff"/></svg>
+    <svg class="p18flag" shape-rendering="crispEdges" viewBox="0 0 ${fw+4} ${h}" style="left:${L.flagX-u}px;top:${L.greenY-h*u}px;width:${(fw+4)*u}px;height:${h*u}px" aria-hidden="true"><rect width="2" height="${h}" fill="#f4f4f4"/><g>${r}</g></svg>`; }
+// the three signature holes as pictures: the round's own tile of each (hvQuickBgURL), so they are also ready to play
+function p18SigFill(box,key,sigs){
+  if(!box||box.childNodes.length||!sigs.length) return; const c=DAILY_COURSES[key];
+  sigs.forEach(n=>{ const b=$(`<button type="button" data-sig aria-label="Signature hole ${n}. More about this course"><i></i><span><b>${n}</b>Par ${c.holes[n-1][0]}</span></button>`);
+    b.onclick=()=>{ S.p18Sheet='course'; render(); }; box.appendChild(b); });
+  // one tile a task, once the screen is up: drawing one can take 50 ms the first time
+  const next=i=>{ const b=box.children[i]; if(!b||!box.isConnected) return; const url=hvQuickBgURL(key,sigs[i]-1); if(url) b.firstChild.style.backgroundImage=`url(${url})`; setTimeout(()=>next(i+1),30); };
+  setTimeout(()=>next(0),60); }
+function p18Stage(){
+  const root=document.querySelector('.p18'); if(!root||!p18Wide()) return;
+  const key=S.dailyCourse, L=p18Layout(), v=(k,x)=>root.style.setProperty(k,x), name=root.querySelector('.p18name');
+  document.documentElement.style.setProperty('--p18k',L.k.toFixed(3));
+  v('--p18fig',Math.round(L.figH)+'px'); v('--p18figx',Math.round(L.figX)+'px'); v('--p18foot',Math.round(L.ad+L.H-L.footY-L.figH*.066)+'px'); v('--p18pad',Math.round(L.pad)+'px'); v('--p18ad',L.ad+'px');
+  p18SigFill(root.querySelector('.p18sigs'),key,hvSigHoles(key)||[]);
+  // the course name runs the whole width when it clears the card, and stays on the golfer's side when it would not
+  v('--p18nf','100px'); v('--p18sig','104px'); const w=name.offsetWidth/100||1, x=Math.max(28,L.W*.045), card=root.querySelector('.p18card').getBoundingClientRect(), cardT=innerHeight-L.ad-L.H*.032-card.height, y=root.querySelector('.p18ht').offsetTop;
+  let nf=Math.min(L.H*.135,(L.W-x-L.pad-Math.min(1.5,L.k)*48-Math.max(20,L.W*.018))/w); if(y+30*Math.min(1.4,L.k)+nf>cardT-14) nf=Math.min(L.H*.135,(L.cardL-x-30)/w);
+  v('--p18nf',Math.floor(nf)+'px');
+  // a tall window (or a guest, who has no streak row) gives its spare height to the signature hole pictures
+  v('--p18sig',Math.round(104+Math.max(0,Math.min(96,(cardT-y-nf-L.k*110)/L.k)))+'px'); v('--p18nx',Math.round(x)+'px');
+  let cv; try{ cv=p18Scene(key,L); }catch(e){ console.warn('Play 18 picture failed', e); return; }   // a picture never takes the screen down
+  const box=root.querySelector('.p18wide'); box.textContent=''; box.appendChild(cv); box.insertAdjacentHTML('beforeend',p18Live(key,L)); }
+// a resize is laid out once it settles, as a new size paints a new picture
+let _p18rs=0; ['resize','rtg-sticky'].forEach(e=>window.addEventListener(e,()=>{ clearTimeout(_p18rs); _p18rs=setTimeout(()=>{ try{ if(S.screen==='dailyprev') p18Stage(); }catch(x){} },e==='resize'?120:0); },{passive:true}));
 // the streak week (streakWeekState / STREAK_WEEK_TRACK): signed in only, as the rewards are the account's
 function p18StreakHTML(){
   if(!sbSignedIn() || S.special || PRACTICE) return '';
@@ -37517,30 +37634,48 @@ function p18StyleOnce(){ if(document.getElementById('p18-css')) return; const st
 .p18row{display:flex;gap:14px;align-items:center}.p18row b{display:block;font:800 16px var(--body)}.p18row span span{display:block;font:600 14px var(--body);color:rgba(244,232,214,.64)}
 .p18ic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--gold)}.p18ic .p18i{width:22px;height:22px}
 .p18ok{text-transform:uppercase;width:100%;height:58px;margin-top:22px;border-radius:18px;border:0;font:400 26px var(--display);letter-spacing:1px;color:#17120a;background:linear-gradient(180deg,#fff0a6,var(--gold) 45%,#d9a91c);cursor:pointer}
-/* a big screen is the course itself: the hole fills the window, your golfer is on the tee, the card floats on the right */
-.p18artw,.p18fig{display:none}
+/* a big screen is the course itself: the hole fills the window, your golfer is on the tee, the card is one glass panel on
+   the right. p18Stage sets every size here from the window: --p18k (how far the card and small type grow), --p18fig,
+   --p18figx and --p18foot (the golfer), --p18nf (the course name) */
+.p18wide,.p18fig,.p18sigs{display:none}
+.p18card{display:contents}
 @media(min-width:900px){
   .scr-dailyprev{max-width:none!important;padding:0!important}
   .p18{max-width:none;position:relative;min-height:calc(100vh - 64px)}
   .p18hero{position:fixed;inset:0;height:auto!important;margin:0!important;border-radius:0!important;z-index:0}
   .p18bgw{-webkit-mask-image:none!important;mask-image:none!important}
-  .p18art{display:none} .p18artw{display:block;position:absolute;inset:0;width:100%;height:100%}
-  .p18fade{top:0;height:auto!important;background:linear-gradient(90deg,rgba(4,14,9,.6),rgba(4,14,9,.05) 45%,rgba(4,14,9,0) 60%,rgba(4,14,9,.35)),linear-gradient(180deg,rgba(4,14,9,0) 60%,rgba(4,14,9,.5))!important}
-  .p18fig{display:block;position:absolute;left:31%;bottom:6vh;transform:translateX(-50%);filter:drop-shadow(0 18px 24px rgba(0,0,0,.45));pointer-events:none}
-  .p18fig .pxfigsm,.p18fig img,.p18fig canvas{height:clamp(200px,34vh,340px)!important;width:auto!important}
-  .p18ht{left:6vw;right:auto;top:calc(56px + 7vh);bottom:auto;max-width:54vw}
-  .p18name{font-size:clamp(46px,4.6vw,84px);line-height:.94}
-  .p18kick{font-size:13px} .p18meta{font-size:17px;gap:22px;margin-top:14px} .p18meta .p18i{width:19px;height:19px}
-  .p18help{top:calc(64px + 20px);right:28px;width:46px;height:46px}
-  .p18body{position:relative;z-index:2;margin-left:auto;margin-right:max(4vw,24px);padding-top:calc(64px + 4vh);padding-bottom:5vh;width:440px;min-height:calc(100vh - 64px);display:flex;flex-direction:column;justify-content:flex-end}
-  .p18body>*{position:relative}
-  .p18goal,.p18stk,.p18seg{background:rgba(6,18,12,.62)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:rgba(244,232,214,.16)!important}
-  .p18lab,.p18watch{text-shadow:0 1px 8px rgba(0,0,0,.6)} .p18watch{color:rgba(244,232,214,.82)}
-  .p18foot{position:relative!important;margin:14px 0 0!important;padding:0!important;background:none!important}
-  .p18sub{text-shadow:0 1px 8px rgba(0,0,0,.6);color:rgba(244,232,214,.85)}
-  .p18after{position:relative;z-index:2;width:440px;margin:0 max(4vw,24px) 0 auto}
+  .p18art{display:none} .p18wide{display:block;position:absolute;inset:0}
+  .p18artw{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+  .p18arc{position:absolute;left:0;top:0} .p18flag{position:absolute;overflow:visible}
+  .p18flag g{animation:p18wave 1.4s steps(2) infinite}
+  .p18fade{top:0;height:auto!important;background:linear-gradient(180deg,rgba(4,14,24,.62),rgba(4,14,24,.3) 24%,rgba(4,14,9,0) 40%)!important}
+  .p18fig{display:block;position:absolute;left:var(--p18figx,24%);bottom:var(--p18foot,5vh);transform:translateX(-50%);filter:drop-shadow(0 10px 16px rgba(0,0,0,.3));pointer-events:none}
+  .p18fig .pxfigsm,.p18fig img,.p18fig canvas{height:var(--p18fig,50vh)!important;width:auto!important}
+  .p18ht{left:var(--p18nx,4.5vw);right:auto;top:calc(56px + 3.4vh);bottom:auto}
+  .p18name{font-size:var(--p18nf,64px)!important;line-height:1;margin-top:.04em;white-space:nowrap;text-shadow:0 .03em 0 rgba(0,0,0,.35),0 4px 26px rgba(0,0,0,.45)}
+  .p18kick,.p18meta{zoom:min(var(--p18k,1),1.7)} .p18kick{font-size:14px} .p18meta{font-size:18px;gap:22px;margin-top:8px;color:rgba(244,232,214,.92);text-shadow:0 1px 8px rgba(0,0,0,.7)} .p18meta .p18i{width:19px;height:19px}
+  .p18help{top:calc((56px + 3vh)/min(var(--p18k,1),1.5));right:calc(var(--p18pad,28px)/min(var(--p18k,1),1.5));zoom:min(var(--p18k,1),1.5);width:48px;height:48px}
+  .p18body{position:relative;z-index:2;zoom:var(--p18k,1);margin-left:auto;margin-right:calc(var(--p18pad,28px)/var(--p18k,1));width:464px;min-height:calc((100vh - 53px - var(--p18ad,0px))/var(--p18k,1));padding-bottom:calc(3.2vh/var(--p18k,1));display:flex;flex-direction:column;justify-content:flex-end}
+  /* the body is as tall as the window, over the ? and the end of the course name: only its card takes a click */
+  .p18body{pointer-events:none} .p18card{pointer-events:auto}
+  .p18card{display:block;padding:14px 14px 10px;border-radius:28px;background:rgba(5,18,13,.74);border:1px solid rgba(244,232,214,.18);box-shadow:0 24px 60px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+  .p18card .p18goal{margin-top:0} .p18card .p18lab{margin:12px 4px 7px} .p18watch{margin:10px 4px 0;color:rgba(244,232,214,.82)}
+  .p18sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .p18sigs button{position:relative;height:var(--p18sig,104px);border-radius:14px;overflow:hidden;border:1px solid rgba(244,232,214,.22);padding:0;background:#17301f;color:#fff;cursor:pointer}
+  .p18sigs i{position:absolute;inset:0;background-size:128% auto;background-position:50% 6%;image-rendering:pixelated;transition:transform .2s}
+  .p18sigs button:hover i{transform:scale(1.07)} .p18sigs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .p18sigs span{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:baseline;justify-content:space-between;padding:16px 9px 5px;font:800 12px var(--body);background:linear-gradient(180deg,rgba(4,14,9,0),rgba(4,14,9,.85))}
+  .p18sigs b{font:400 23px/1 var(--display);color:var(--gold)} .p18sigt{display:none!important}
+  .p18foot{position:relative!important;margin:12px 0 0!important;padding:0!important;background:none!important}
+  .p18sub{margin-top:7px;color:rgba(244,232,214,.85)}
+  .p18after{position:relative;z-index:2;zoom:var(--p18k,1);width:464px;min-height:0;margin:0 calc(var(--p18pad,28px)/var(--p18k,1)) 0 auto}
+  .p18after>*{background:rgba(5,18,13,.8)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+  .card:has(>.scr-dailyprev)+.foot{position:relative;z-index:2;width:max-content;max-width:94vw;margin:24px auto 0;padding:12px 22px;border-radius:20px;background:rgba(5,18,13,.84)}
+  .p18sbox{zoom:var(--p18k,1);max-height:calc(86vh/var(--p18k,1))}
 }
-@media(min-width:900px) and (max-height:760px){ .p18ht{top:calc(64px + 3vh)} .p18name{font-size:clamp(44px,5vw,70px)} .p18body{padding-bottom:3vh} }
+@media(min-width:900px) and (max-height:779px){ .p18sigs{display:none} .p18sigt{display:flex!important} }
+@keyframes p18wave{50%{transform:translateY(1px)}}
+@media(prefers-reduced-motion:reduce){ .p18flag g{animation:none} }
 @media(max-height:760px){ .p18hero{height:196px} .p18name{font-size:30px} .p18goal>*{padding:9px 14px} .p18gv{font-size:30px} .p18lab{margin:10px 2px 6px} .p18stk{padding:8px 12px 10px} .p18stkh{margin-bottom:6px} .p18foot{padding-top:8px} .p18sub{margin-top:6px} }
 @media(min-width:700px){ .p18hero{margin:6px 0 0;border-radius:24px;height:320px} .p18bgw{-webkit-mask-image:none;mask-image:none} .p18fade{background:linear-gradient(180deg,rgba(4,14,9,0),rgba(4,14,9,.82) 70%)} .p18foot{position:relative;margin:12px 0 0;padding:6px 0 0;background:none} }
 @media(min-width:700px) and (max-height:820px){ .p18hero{height:210px} .p18sbox{bottom:auto;top:50%;transform:translateY(-50%);border-radius:24px;border:1px solid rgba(244,232,214,.14)} }`;
@@ -37553,18 +37688,20 @@ function scrDailyPreview(){
   const root=$(`<div class="p18"></div>`);
   const kick=S.special?'Monthly Spotlight · today only':PRACTICE?'Practice round':`Today's course · <span class="dc-val" data-cd="clock">${dCd('clock')}</span> left`;
   const w=curWind(), wtxt=w&&w.mph?`${w.mph} mph ${w.dir||''}`.trim():dWindCondLabel();
-  root.appendChild($(`<div class="p18hero"><div class="p18bgw">${p18Hero(key)}${p18HeroWide(key)}<div class="p18fade"></div></div><div class="p18fig" aria-hidden="true">${(function(){ try{ return pxFigureHTML(S.look,300); }catch(e){ return ''; } })()}</div>
+  root.appendChild($(`<div class="p18hero"><div class="p18bgw">${p18Hero(key)}<div class="p18wide"></div><div class="p18fade"></div></div><div class="p18fig" aria-hidden="true">${(function(){ try{ return pxFigureHTML(S.look,300); }catch(e){ return ''; } })()}</div>
     <button type="button" class="p18help" aria-label="How Play 18 works">${p18I('q')}</button>
     <div class="p18ht"><div class="p18kick"><i></i>${kick}</div>
       <button type="button" class="p18name" aria-label="${esc(c.v)}. More about this course">${esc(dShort(c.v))}</button>
       <div class="p18meta"><span>${p18I('flag')}Par ${c.par}</span><span>${p18I('yds')}${c.yd.toLocaleString()} yds</span><span>${p18I('wind')}${esc(wtxt)}</span></div></div></div>`));
-  const body=$(`<div class="p18body"></div>`); root.appendChild(body);
+  // .p18card is the one glass panel on a big screen; on a phone it is display:contents, so it is not there at all
+  const shell=$(`<div class="p18body"><div class="p18card"></div></div>`), body=shell.firstChild; root.appendChild(shell);
   if(PRACTICE && !S.special) body.appendChild($(`<div class="p18prac">Practice mode · unlimited rounds, nothing counts</div>`));
   // the goal: beat the real tour scoring average here; the record beside it opens the course records
   const recBig=rec?`${c.par+rec.toPar}<small>${esc(crHolders(rec))}</small>`:`-<small>${sbSignedIn()?'be the first':'sign in to post'}</small>`;
   body.appendChild($(`<div class="p18goal"><div><div class="p18gl">Beat the pros</div><div class="p18gv g">${(c.par+av).toFixed(1)}</div></div>
     <button type="button" data-crlink aria-label="Course record. Open the course records"><div class="p18gl">Course record</div><div class="p18gv">${recBig}</div></button></div>`));
   const stk=p18StreakHTML(); if(stk) body.appendChild($(stk));
+  body.appendChild($(`<div class="p18sigs"></div>`));   // filled by p18Stage on a big screen only
   body.appendChild($(`<div class="p18lab">Your plan</div>`));
   const seg=$(`<div class="p18seg" role="radiogroup" aria-label="Your game plan"></div>`);
   [['conservative','safe','Safe'],['balanced','bal','Balanced'],['aggressive','atk','Attack']].forEach(([k,ico,lab])=>{
@@ -37588,13 +37725,13 @@ function scrDailyPreview(){
   } else {
     foot.appendChild($(`<div class="p18out"><b>Out of plays today</b><div class="p18sm" style="margin-top:3px">A new course drops in ${dCd('clock')}.</div></div>`));
   }
-  foot.appendChild($(`<div class="p18sub"><button type="button" data-crlink>${p18I('cup')}Records</button>${sigs.length?`<button type="button" data-sig>${p18I('star')}Signature ${sigs.join(' · ')}</button>`:''}</div>`));
+  foot.appendChild($(`<div class="p18sub"><button type="button" data-crlink>${p18I('cup')}Records</button>${sigs.length?`<button type="button" class="p18sigt" data-sig>${p18I('star')}Signature ${sigs.join(' · ')}</button>`:''}</div>`));
   body.appendChild(foot);
   root.querySelectorAll('[data-crlink]').forEach(x=>{ x.onclick=()=>{ track('preview_record_tap'); S.overlay='courserecords'; render(); }; });
   root.querySelector('.p18help').onclick=()=>{ try{ track('p18_help'); }catch(e){} S.p18Sheet='help'; render(); };
   const more=()=>{ S.p18Sheet='course'; render(); };
-  root.querySelector('.p18name').onclick=more; const sg=root.querySelector('[data-sig]'); if(sg) sg.onclick=more;
-  add(root);
+  root.querySelector('.p18name').onclick=more; const sg=root.querySelector('.p18sigt'); if(sg) sg.onclick=more;
+  add(root); p18Stage();
   // CS237/CS311: play the Daily FREE as any of your created career golfers (Legend builds). Under Tee off.
   if(!S.special){ const lw=legendPlaySection(); if(lw){ const af=$(`<div class="p18 p18after"></div>`); af.appendChild(lw); add(af); } }
   // the sheet goes on <body>, over the page's footer too (render() takes it off again)
@@ -40256,157 +40393,11 @@ function passRewardCell(r){
 }
 let _tpcss=false;
 function passStyleOnce(){ if(_tpcss) return; _tpcss=true; const st=document.createElement('style'); st.textContent=`
-  /* ---- the Tour Pass hub. The page wears the SEASON, not the game's green: night purple with the
-     season's accent (--tp-acc, from PASS_SEASONS) for progress and gold for anything you can take. ---- */
-  @property --tpp{syntax:'<number>';inherits:true;initial-value:0}
-  .tpov.tp-track-page,.tpov.tps-page{--tp-acc:#e0762a;--tp-acc2:#ffb35a;--tp-pro:#a66bff;--tp-bg:#140b22;--muted:#b9abcb;
-    background:#100919;background-image:radial-gradient(110% 55% at 50% -8%,rgba(224,118,42,.22),transparent 62%),radial-gradient(90% 60% at 100% 45%,rgba(130,70,220,.18),transparent 70%),linear-gradient(180deg,#170d29 0%,#110a1d 55%,#0b0713 100%);background-attachment:fixed}
+  /* the reward tiles the claim summary draws, and the perk rows. The Tour Pass page's own look is tpmStyleOnce. */
   .tpov{overflow-x:hidden}
-  .tpov.tp-track-page{padding-top:0}
-  .tpov .x{z-index:8}   /* stays tappable above the full-bleed season bar */
-  .tpov .tp-head{position:sticky;top:0;z-index:6;
-    margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);
-    padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;
-    background:linear-gradient(180deg,rgba(30,16,48,.97),rgba(20,11,34,.95));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
-    border-bottom:1px solid rgba(224,118,42,.4);box-shadow:0 14px 30px -18px #000}
-  .tp-hin{max-width:600px;margin:0 auto}
-  .tp-hrow{display:flex;align-items:center;gap:13px;padding-right:96px;min-height:70px}
-  .tp-htxt{min-width:0}
-  .tp-htop{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-  .tp-kick{font:900 11px/1 var(--body);letter-spacing:.2em;color:#d9c4ff}
-  .tp-ssnbig{font-family:var(--display);font-style:italic;font-size:30px;line-height:1;color:var(--tp-acc2);letter-spacing:.01em;white-space:nowrap;margin-top:5px;text-shadow:0 4px 20px rgba(224,118,42,.45)}
-  .tp-sname{font:800 11.5px/1.2 var(--body);color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tp-new{background:linear-gradient(180deg,#e8823a,#a5450f);color:#fff;font:900 9.5px/1 var(--body);letter-spacing:.13em;padding:4px 7px;border-radius:6px}
-  .tp-pro{background:linear-gradient(180deg,#c08bff,#7048d6);color:#fff;font:900 9.5px/1 var(--body);letter-spacing:.13em;padding:4px 7px;border-radius:6px;box-shadow:0 5px 14px -5px rgba(160,90,255,.9)}
-  /* the tier ring: the season's progress to the NEXT tier, drawn round the tier number */
-  .tp-tblock{flex:0 0 auto;--tpp:var(--p)}
-  .tp-fresh .tp-tblock{animation:tpRing 1.1s cubic-bezier(.2,.8,.2,1) both}
-  @keyframes tpRing{from{--tpp:0}}
-  .tp-ring{width:70px;height:70px;border-radius:50%;padding:5px;
-    background:conic-gradient(var(--tp-acc2) 0,var(--tp-acc) calc(var(--tpp)*1%),rgba(255,255,255,.1) calc(var(--tpp)*1%));
-    box-shadow:0 0 22px -6px rgba(224,118,42,.75)}
-  .tp-ringin{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2a1840,#150b24);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
-  .tp-tlab{display:block;font:900 7.5px/1 var(--body);letter-spacing:.16em;color:rgba(255,255,255,.55)}
-  .tp-ringin b{font:900 25px/1 var(--body);color:#ffe7b0;margin-top:2px}
-  .tp-ringin i{font:900 9px/1 var(--body);color:rgba(255,255,255,.45);font-style:normal;margin-top:1px}
-  .tp-prog{margin-top:10px}
-  .tp-bar{position:relative;height:12px;border-radius:8px;background:rgba(0,0,0,.45);overflow:hidden;border:1px solid rgba(255,255,255,.1)}
-  .tp-fill{position:relative;height:100%;border-radius:7px;background:linear-gradient(90deg,var(--tp-acc),var(--tp-acc2) 70%,#ffe488);box-shadow:0 0 14px rgba(255,160,70,.6);transform-origin:left;overflow:hidden}
-  .tp-fresh .tp-fill{animation:tpFill 1.1s cubic-bezier(.2,.8,.2,1) both}
-  @keyframes tpFill{from{transform:scaleX(0)}}
-  .tp-fill:after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:tpShine 2.6s ease-in-out infinite}
-  @keyframes tpShine{0%{transform:translateX(0)}60%,100%{transform:translateX(350%)}}
-  .tp-xprow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
-  .tp-xp{font:800 11px/1 var(--body);color:rgba(255,255,255,.88)}
-  .tp-days{font:800 10.5px/1 var(--body);color:var(--tp-acc2);white-space:nowrap}
-  .tp-meta{font:700 10.5px/1.3 var(--body);color:var(--muted);margin-top:7px}
-  .tp-ev{font:700 11.5px/1.35 var(--body);color:#ffcf96;margin-top:7px;padding:6px 9px;border-radius:9px;background:rgba(255,140,40,.12);border:1px solid rgba(255,179,90,.35)}
-  .tp-ev b{color:#ffb35a}
-  .tp-body{max-width:600px;margin:14px auto 0}
-  /* rewards waiting: the loudest thing on the page, because it is the one thing that pays right now */
-  .tp-claimbar{position:relative;display:flex;align-items:center;gap:12px;width:100%;border:0;cursor:pointer;text-align:left;overflow:hidden;
-    padding:13px 14px;border-radius:16px;background:linear-gradient(180deg,#ffd862,#eb9e1c);color:#2a1b03;
-    box-shadow:0 12px 30px -14px rgba(255,190,50,.95),inset 0 1px 0 rgba(255,255,255,.5);animation:tpGlow 2.2s ease-in-out infinite}
-  .tp-claimbar:active{transform:translateY(1px)}
-  .tp-claimbar:after{content:'';position:absolute;top:0;bottom:0;left:-50%;width:35%;transform:skewX(-18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:tpSweep 2.8s ease-in-out infinite}
-  @keyframes tpSweep{0%{left:-50%}55%,100%{left:130%}}
-  @keyframes tpGlow{0%,100%{box-shadow:0 12px 30px -14px rgba(255,190,50,.8),inset 0 1px 0 rgba(255,255,255,.5)}50%{box-shadow:0 14px 36px -10px rgba(255,190,50,1),inset 0 1px 0 rgba(255,255,255,.5)}}
-  .tp-cbgift{font-size:30px;line-height:1;animation:tpBob 1.4s ease-in-out infinite;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
-  @keyframes tpBob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-4px) rotate(6deg)}}
-  .tp-cbtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-  .tp-cbtxt b{font:900 17px/1.05 var(--body)}
-  .tp-cbtxt span{font:800 11px/1.2 var(--body);opacity:.75}
-  .tp-cbgo{flex:0 0 auto;font:900 12px/1 var(--body);letter-spacing:.04em;background:#2a1b03;color:#ffd862;border-radius:10px;padding:9px 12px}
-  /* next up: what the very next tier pays, on both lanes */
-  .tp-next{margin-top:12px;padding:12px;border-radius:16px;border:1px solid rgba(224,118,42,.4);background:linear-gradient(180deg,rgba(224,118,42,.14),rgba(255,255,255,.02))}
-  .tp-nhd{display:flex;align-items:baseline;gap:8px}
-  .tp-nk{font:900 10px/1 var(--body);letter-spacing:.18em;color:var(--tp-acc2)}
-  .tp-nhd b{font:900 15px/1 var(--body);color:var(--oncard)}
-  .tp-ngo{margin-left:auto;font:800 11px/1 var(--body);color:var(--muted)}
-  .tp-nlanes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
-  .tp-nslot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;min-height:86px;padding:16px 6px 9px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.1)}
-  .tp-nslot.prem{border-color:rgba(166,107,255,.5);background:linear-gradient(180deg,rgba(140,90,240,.2),rgba(0,0,0,.15))}
-  .tp-nslot.lk>*:not(.tp-nl){opacity:.55;filter:saturate(.6)}
-  .tp-nl{position:absolute;top:6px;left:8px;font:900 8.5px/1 var(--body);letter-spacing:.14em;color:rgba(255,255,255,.55)}
-  .tp-nslot.prem .tp-nl{color:#cfb2ff}
-  /* coming up: the exclusives still ahead, the chase in one swipe */
-  .tp-feat{margin-top:14px}
-  .tp-fh{display:flex;align-items:baseline;justify-content:space-between;font:900 10.5px/1 var(--body);letter-spacing:.18em;color:var(--muted);margin:0 2px 8px}
-  .tp-fh span{letter-spacing:.02em;font-weight:800;color:var(--tp-acc2)}
-  .tp-frow{display:flex;gap:9px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-  .tp-frow::-webkit-scrollbar{display:none}
-  .tp-fi{flex:0 0 104px;scroll-snap-align:start;position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 6px 9px;border-radius:14px;cursor:pointer;text-align:center;color:inherit;
-    border:1.5px solid var(--rc,rgba(255,255,255,.2));background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));box-shadow:0 0 18px -10px var(--rc,transparent)}
-  .tp-fi:active{transform:translateY(1px)}
-  .tp-fth{width:50px;height:50px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.4))}
-  .tp-fth .sthumb,.tp-fth img,.tp-fth canvas,.tp-fth svg{width:100%;height:100%;display:block;object-fit:contain}
-  .tp-fn{font:800 10.5px/1.2 var(--body);color:var(--oncard);min-height:2.4em;display:flex;align-items:center}
-  .tp-ft{font:900 9.5px/1 var(--body);letter-spacing:.06em;color:var(--tp-acc2)}
-  .tp-fpro{position:absolute;top:-7px;right:6px;font:900 8px/1 var(--body);letter-spacing:.1em;padding:3px 6px;border-radius:6px;background:linear-gradient(180deg,#c08bff,#7048d6);color:#fff}
-  .tp-proon{display:flex;align-items:center;gap:10px;margin-top:12px;padding:11px 13px;border-radius:14px;border:1px solid rgba(166,107,255,.55);background:linear-gradient(90deg,rgba(150,95,240,.25),rgba(150,95,240,.06))}
-  .tp-proon .tp-pro{flex:0 0 auto}
-  .tp-proon b{font:900 13px/1.2 var(--body);color:#e6d8ff}
-  .tp-proon div span{font:700 11px/1.3 var(--body);color:var(--muted);display:block}
-  .tpov .pchal{margin:12px 0 0;max-width:none;background:rgba(20,10,34,.55);border-color:rgba(255,255,255,.12)}
-  .tp-stamps{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.035)}
-  .tp-stl{font:900 10px/1 var(--body);letter-spacing:.16em;color:rgba(255,255,255,.55)}
-  .tp-stq{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);z-index:2;font:900 7px/1 var(--body);letter-spacing:.1em;font-style:normal;padding:2px 4px;border-radius:5px;background:#f1d04a;color:#1b1406;white-space:nowrap}
-  .tp-ot{max-width:600px;margin:6px auto 14px;padding:13px 14px;border-radius:16px;border:1.5px dashed rgba(201,160,255,.35);background:rgba(162,75,224,.06);text-align:center}
-  .tp-ot.live{border-style:solid;border-color:rgba(201,160,255,.6);background:rgba(162,75,224,.12)}
-  .tp-oth{font:900 11px/1 var(--body);letter-spacing:.16em;color:#c9a0ff}
-  .tp-otms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .tp-otm{padding:9px 4px;border-radius:12px;border:1.5px solid rgba(255,255,255,.12);background:rgba(0,0,0,.18);opacity:.55}
-  .tp-otm b{display:block;font:900 16px/1 var(--body);color:#f1d04a;letter-spacing:.05em}
-  .tp-otm span{display:block;font:800 9.5px/1 var(--body);letter-spacing:.12em;color:rgba(255,255,255,.6);margin-top:5px}
-  .tp-otm.on{opacity:1;border-color:#f1d04a;background:rgba(241,208,74,.12);box-shadow:0 0 18px -6px rgba(241,208,74,.7)}
-  .tp-cta{margin:14px auto 0;max-width:600px}
-  .tp-jump{max-width:340px;margin:12px auto 0}
-  /* ---- the track: a rail of tier nodes, the free lane and the Pro lane either side of nothing ---- */
-  .tp-legend{display:grid;grid-template-columns:52px 1fr 1fr;max-width:600px;margin:20px auto 10px;padding:0 2px;gap:9px}
-  .tp-legend span{text-align:center;font:900 10px/1 var(--body);letter-spacing:.18em;color:rgba(255,255,255,.6);padding-bottom:7px;border-bottom:2px solid rgba(255,255,255,.14)}
-  .tp-legend .pro{color:#cfb2ff;border-color:rgba(166,107,255,.6)}
-  .tp-track{max-width:600px;margin:0 auto;padding-bottom:10px}
-  .tp-row{display:grid;grid-template-columns:52px 1fr 1fr;gap:9px;align-items:stretch;margin-bottom:10px;border-radius:16px;transition:box-shadow .3s ease}
-  .tp-row.tp-flash{box-shadow:0 0 0 3px rgba(255,179,90,.65)}
-  .tp-tnum{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-  .tp-tnum::before{content:'';position:absolute;left:50%;top:-10px;bottom:-10px;width:4px;margin-left:-2px;background:rgba(255,255,255,.1);border-radius:2px}
-  .tp-track .tp-row:first-child .tp-tnum::before{top:50%}
-  .tp-track .tp-row:last-child .tp-tnum::before{bottom:50%}
-  .tp-tnum b{position:relative;z-index:1;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 15px/1 var(--body);color:rgba(255,255,255,.75);
-    background:#1e1231;border:2px solid rgba(255,255,255,.16)}
-  .tp-tnum span{position:relative;z-index:1;font:800 8px/1 var(--body);color:rgba(255,255,255,.45);background:#140b22;padding:1px 4px;border-radius:4px}
-  .tp-row.reached .tp-tnum::before{background:linear-gradient(180deg,var(--tp-acc),var(--tp-acc2));box-shadow:0 0 10px rgba(224,118,42,.6)}
-  .tp-row.reached .tp-tnum b{background:linear-gradient(180deg,var(--tp-acc2),var(--tp-acc));border-color:#ffd9a8;color:#2a1405}
-  .tp-row.cur .tp-tnum b{border-color:var(--tp-acc2);color:#fff;background:#2a1838;animation:tpPulse 1.8s ease-in-out infinite}
-  .tp-row.cur .tp-tnum::after{content:'NEXT';position:absolute;top:50%;left:50%;transform:translate(-50%,-38px);z-index:2;font:900 7.5px/1 var(--body);letter-spacing:.12em;padding:3px 5px;border-radius:5px;background:var(--tp-acc);color:#fff}
-  @keyframes tpPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,179,90,.6)}50%{box-shadow:0 0 0 7px rgba(255,179,90,0)}}
-  .tp-row.cap .tp-tnum b{width:46px;height:46px;font-size:21px;color:#ffd862;border-color:#ffd862;box-shadow:0 0 18px -4px rgba(255,216,98,.8)}
-  .tp-row.cap.reached .tp-tnum b{color:#2a1405}
-  .tp-row.ten:not(.cap) .tp-tnum b{border-width:2.5px}
   .tp-cell{position:relative;border-radius:14px;border:1.5px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.015));padding:12px 8px 38px;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:96px;justify-content:center;text-align:center}
-  .tp-cell.prem{border-color:rgba(166,107,255,.38);background:linear-gradient(180deg,rgba(140,90,240,.22),rgba(110,70,210,.05))}
-  .tp-cell.ms{border-color:var(--rc);background:radial-gradient(90% 70% at 50% 30%,color-mix(in srgb,var(--rc) 26%,transparent),transparent 75%),linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.015));box-shadow:0 0 22px -10px var(--rc)}
-  .tp-cell.ms .prc-thumb{width:50px;height:50px}
-  .tp-ex{position:absolute;top:-7px;left:50%;transform:translateX(-50%);font:900 7.5px/1 var(--body);letter-spacing:.12em;font-style:normal;padding:3px 6px;border-radius:6px;background:var(--rc);color:#170c05;white-space:nowrap}
-  .tp-cell.locked{opacity:.4;filter:saturate(.5)}
-  .tp-cell.prolock{opacity:.6;filter:saturate(.7)}
   .tp-cell.claimed{opacity:.55}
   .tp-cell.claimed:after{content:'✓';position:absolute;top:7px;right:8px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 11px/1 var(--body);background:#35d6a0;color:#06210f}
-  .tp-cell.claimable{border-color:#ffd862;background:radial-gradient(90% 70% at 50% 30%,rgba(255,216,98,.28),transparent 75%),linear-gradient(180deg,rgba(255,216,98,.12),rgba(255,216,98,.02));animation:tpReady 2.2s ease-in-out infinite}
-  .tp-cell.prem.claimable{border-color:#c08bff;background:radial-gradient(90% 70% at 50% 30%,rgba(192,139,255,.32),transparent 75%),linear-gradient(180deg,rgba(176,120,255,.2),rgba(120,80,214,.04));animation:tpReadyP 2.2s ease-in-out infinite}
-  .tp-cell.claimable>:first-child{animation:tpBob2 1.6s ease-in-out infinite}
-  @keyframes tpBob2{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-  @keyframes tpReady{0%,100%{box-shadow:0 0 0 1px rgba(255,216,98,.45),0 10px 26px -16px rgba(255,216,98,.7)}50%{box-shadow:0 0 0 1px rgba(255,216,98,.9),0 12px 30px -10px rgba(255,216,98,1)}}
-  @keyframes tpReadyP{0%,100%{box-shadow:0 0 0 1px rgba(192,139,255,.45),0 10px 26px -16px rgba(167,139,250,.7)}50%{box-shadow:0 0 0 1px rgba(192,139,255,.9),0 12px 30px -10px rgba(167,139,250,1)}}
-  /* the moment a reward is taken: the tile pops and throws sparks */
-  .tp-cell.tp-burst{animation:tpPop .55s cubic-bezier(.2,1.6,.4,1)}
-  @keyframes tpPop{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
-  .tp-spk{position:absolute;left:50%;top:42%;z-index:3;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:var(--sc,#ffd862);box-shadow:0 0 8px var(--sc,#ffd862);pointer-events:none;
-    animation:tpSpark .8s ease-out forwards}
-  @keyframes tpSpark{0%{transform:rotate(var(--a)) translateY(0) scale(1);opacity:1}100%{transform:rotate(var(--a)) translateY(-54px) scale(.3);opacity:0}}
-  @media (prefers-reduced-motion:reduce){ .tp-cell.claimable,.tp-cell.prem.claimable,.tp-claimbar,.tp-cbgift,.tp-cell.claimable>:first-child,.tp-row.cur .tp-tnum b,.tp-fill:after,.tp-claimbar:after{animation:none}
-    .tp-fresh .tp-fill,.tp-fresh .tp-tblock,.tp-cell.tp-burst,.tp-spk{animation:none} .tp-spk{display:none} }
-  @media (max-width:360px){ .tp-hrow{padding-right:88px;gap:10px} .tp-ring{width:62px;height:62px} .tp-ringin b{font-size:22px} .tp-ssnbig{font-size:26px} }
   .prc-ic{font:900 23px/1 var(--body)}
   .prc-lab{font:800 11px/1.2 var(--body);color:var(--oncard)}
   .prc-thumb{width:38px;height:38px}
@@ -40414,89 +40405,13 @@ function passStyleOnce(){ if(_tpcss) return; _tpcss=true; const st=document.crea
   .prc-thumb img,.prc-thumb canvas,.prc-thumb svg{width:100%;height:100%;object-fit:contain}
   .prc-pack{width:32px;height:41px;object-fit:contain;image-rendering:pixelated}
   .prc-extra{display:inline-flex;align-items:center;gap:3px;font:800 9px/1 var(--body);color:#ffd45e}
-  .tp-badge{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font:900 9.5px/1 var(--body);letter-spacing:.03em;padding:5px 10px;border-radius:8px;white-space:nowrap}
-  .tp-badge.done{background:rgba(53,214,160,.18);color:#4fe0ad}
-  .tp-badge.lock{background:rgba(255,255,255,.07);color:rgba(255,255,255,.55)}
-  .tp-claim{position:absolute;bottom:7px;left:8px;right:8px;border:0;border-radius:9px;padding:8px 6px;font:900 11.5px/1 var(--body);letter-spacing:.06em;background:linear-gradient(180deg,#ffd862,#eb9e1c);color:#2a1b03;cursor:pointer;box-shadow:0 6px 16px -6px rgba(255,190,50,1)}
-  .tp-cell.prem .tp-claim{background:linear-gradient(180deg,#c08bff,#7048d6);color:#fff;box-shadow:0 6px 16px -6px rgba(160,90,255,1)}
-  /* ---------- Tour Pass sales surfaces (signed-out page + the Go Pro pitch) ---------- */
-  .tps-gopro{cursor:pointer;transition:transform .12s ease,box-shadow .2s ease}
-  .tps-gopro:hover{box-shadow:0 0 0 2px rgba(241,208,74,.55),0 0 34px -10px rgba(241,208,74,.6)}
-  .tps-gopro:active{transform:translateY(1px)}
-  .tps-gopro:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-  .tps-chip.tps-gobuy{background:var(--gold-grad);color:#20160a;border-color:transparent;font-weight:900}
-  .tps-ribbon{position:relative;max-width:540px;margin:30px auto 0;padding:11px 34px;text-align:center;color:#fff;
-    font:900 12.5px/1 var(--body);letter-spacing:.2em;text-transform:uppercase;
-    background:linear-gradient(180deg,var(--tps-r1,#c06bff),var(--tps-r2,#7a2fd0));text-shadow:var(--tps-rts,none);
-    clip-path:polygon(0 0,100% 0,calc(100% - 15px) 50%,100% 100%,0 100%,15px 50%);
-    filter:drop-shadow(0 8px 16px var(--tps-rsh,rgba(162,75,224,.45)))}
-  .tps-hero{position:relative;max-width:540px;margin:10px auto 0;border-radius:18px;overflow:hidden;
-    border:1px solid var(--tps-bd,rgba(167,139,250,.5));padding:16px 14px 18px;text-align:center;
-    background:radial-gradient(120% 95% at 50% 0%,var(--tps-gl,rgba(162,75,224,.45)),rgba(13,8,24,.15) 64%),radial-gradient(80% 60% at 100% 100%,var(--tps-gl2,rgba(224,118,42,.22)),transparent 70%),linear-gradient(180deg,#1c0f33,#110a1e 72%);
-    box-shadow:0 18px 44px -26px var(--tps-hsh,rgba(162,75,224,.9)),inset 0 1px 0 rgba(255,255,255,.08)}
-  .tps-rays{position:absolute;left:50%;top:-60%;width:200%;height:200%;transform:translateX(-50%);pointer-events:none;
-    background:conic-gradient(from 0deg,rgba(255,212,71,.13) 0 5deg,transparent 5deg 28deg);animation:tpsSpin 34s linear infinite}
-  @keyframes tpsSpin{to{transform:translateX(-50%) rotate(360deg)}}
-  .tps-spark{position:absolute;color:#ffd447;font-size:13px;pointer-events:none;opacity:.85;animation:tpsFloat 3.6s ease-in-out infinite}
-  @keyframes tpsFloat{0%,100%{transform:translateY(0) scale(1);opacity:.3}50%{transform:translateY(-9px) scale(1.25);opacity:.95}}
-  .tps-hero-in{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
-  .tps-fig{flex:0 0 auto;filter:drop-shadow(0 10px 16px rgba(0,0,0,.55))}
-  .tps-htxt{flex:1 1 210px;min-width:180px;text-align:left}
-  .tps-kick{font:900 10.5px/1 var(--body);letter-spacing:.2em;color:var(--tps-kc,#c9aaff);margin-bottom:6px}
-  .tps-title{font-family:var(--display);font-size:clamp(30px,9vw,44px);line-height:.94;margin:0;color:var(--oncard);text-transform:uppercase}
-  .tps-title b{background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
-  .tps-sub{font:700 12.5px/1.4 var(--body);color:#dfe9e1;margin:7px 0 0}
-  .tps-chips{position:relative;display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:13px}
-  .tps-chip{font:900 10px/1 var(--body);letter-spacing:.1em;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.09);color:#e6efe8;border:1px solid rgba(255,255,255,.14)}
-  .tps-chip.hot{background:linear-gradient(180deg,rgba(241,208,74,.22),rgba(241,208,74,.08));border-color:var(--gold);color:var(--gold)}
-  .tps-sec{max-width:540px;margin:18px auto 0}
-  .tps-h{font:900 11px/1 var(--body);letter-spacing:.2em;color:var(--muted);text-align:center;margin:0 0 10px}
-  .tps-loot{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px}
-  .tps-item{position:relative;border-radius:13px;border:1px solid rgba(255,255,255,.12);padding:13px 6px 9px;min-height:104px;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
-    background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02))}
-  .tps-item .tps-n{font:900 10.5px/1.2 var(--body);color:var(--oncard)}
-  .tps-item .tps-q{font:900 12px/1 var(--body);color:var(--gold)}
-  .tps-item.ex{border-color:var(--gold);box-shadow:0 0 0 1px rgba(241,208,74,.35),0 0 22px -8px rgba(241,208,74,.8);
-    background:linear-gradient(180deg,rgba(241,208,74,.16),rgba(255,255,255,.02))}
-  .tps-item.pro{border-color:rgba(167,139,250,.65);box-shadow:0 0 20px -10px #a24be0;background:linear-gradient(180deg,rgba(162,75,224,.18),rgba(255,255,255,.02))}
-  .tps-tag{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font:900 8px/1 var(--body);letter-spacing:.1em;padding:4px 8px;border-radius:7px;white-space:nowrap}
-  .tps-thumb{width:44px;height:44px}
-  .tps-thumb .sthumb{width:100%;height:100%;display:block}
-  .tps-thumb img,.tps-thumb canvas,.tps-thumb svg{width:100%;height:100%;object-fit:contain}
-  .tps-lanes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .tps-lane{border-radius:14px;padding:13px 11px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);text-align:center}
-  .tps-lane.pro{border-color:#a78bfa;background:linear-gradient(180deg,rgba(162,75,224,.22),rgba(255,255,255,.02));box-shadow:0 0 30px -16px #a24be0}
-  .tps-lname{font:900 12px/1 var(--body);letter-spacing:.16em;color:var(--muted)}
-  .tps-lane.pro .tps-lname{color:#c9aaff}
-  .tps-lbig{font-family:var(--display);font-size:24px;line-height:1;margin:7px 0 8px;color:var(--oncard)}
-  .tps-lane.pro .tps-lbig{background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
-  .tps-ll{list-style:none;padding:0;margin:0;font:700 11.5px/1.5 var(--body);color:#cfe0d4;text-align:left}
-  .tps-ll li{display:flex;gap:6px;align-items:flex-start;margin-top:4px}
-  .tps-ll li i{font-style:normal;color:#35d6a0;flex:0 0 auto}
-  .tps-lane.pro .tps-ll li i{color:var(--gold)}
   .tps-perks{display:grid;grid-template-columns:1fr;gap:7px}
   .tps-perk{display:flex;gap:11px;align-items:center;padding:10px 12px;border-radius:11px;border:1px solid rgba(167,139,250,.28);background:rgba(162,75,224,.08)}
   .tps-perk .tps-pi{width:34px;height:34px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:var(--gold);
     border-radius:9px;background:rgba(241,208,74,.15);border:1px solid rgba(241,208,74,.3)}
   .tps-perk b{font:900 12.5px/1.2 var(--body);color:var(--oncard);display:block}
   .tps-perk span{font:700 11px/1.3 var(--body);color:var(--muted)}
-  .tps-cta{max-width:540px;margin:18px auto 0;text-align:center}
-  .tps-buy{position:relative;display:block;width:100%;border:0;cursor:pointer;border-radius:15px;padding:15px 16px 14px;
-    background:linear-gradient(180deg,#b45cff,#6f28c6);color:#fff;box-shadow:0 14px 30px -16px rgba(162,75,224,1),inset 0 1px 0 rgba(255,255,255,.28);
-    font:900 19px/1 var(--body);letter-spacing:.02em;overflow:hidden}
-  .tps-buy .tps-price{display:block;font-family:var(--display);font-size:34px;line-height:1;margin-top:8px;
-    background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
-  .tps-buy .tps-fine{display:block;font:700 11px/1.3 var(--body);color:rgba(255,255,255,.82);margin-top:7px;letter-spacing:0}
-  /* the sheen slides on transform rather than the left offset: it runs forever on the page whose
-     whole job is selling, and animating a layout property lays the button out on every frame.
-     500% of the sheen's own 38% width is the same 190% of the button it used to travel. */
-  .tps-buy:after{content:'';position:absolute;top:0;left:-60%;width:38%;height:100%;transform:skewX(-18deg) translateX(0);
-    background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);animation:tpsSheen 3.4s ease-in-out infinite}
-  @keyframes tpsSheen{0%{transform:skewX(-18deg) translateX(0)}55%,100%{transform:skewX(-18deg) translateX(500%)}}
-  .tps-note{font:700 11.5px/1.45 var(--body);color:var(--muted);margin:10px auto 0;max-width:460px}
-  @media (max-width:430px){ .tps-htxt{text-align:center;flex-basis:100%} .tps-lanes{grid-template-columns:1fr} }
-  @media (prefers-reduced-motion:reduce){ .tps-rays,.tps-spark{animation:none} .tps-spark{opacity:.6} .tps-buy:after{display:none} }`;
+`;
   document.head.appendChild(st);
 }
 /* ---- Tour Pass SALES surfaces -----------------------------------------------------------------
@@ -40525,50 +40440,7 @@ function passProExclusivesTxt(){ const c=passLootSummary('prem').cos; if(!c.leng
   if(c.length===1) return 'the '+cap.name;
   if(c.length===2) return 'the '+c[0].name+' and the '+cap.name;
   return c.length+' season exclusives, including the '+cap.name; }
-// The colour a pass cosmetic wears on the track: its rarity's, so an epic reads as an epic.
-function passCosCol(c){ try{ const o=(cosmeticItems(c.cat)||[]).find(x=>x.id===c.id); const rr=ACC_RARITY[(o&&o.rar)||'epic']; return rr?rr.c:'#b06be0'; }catch(e){ return '#b06be0'; } }
 function passCosThumb(c){ const col=(c.cat==='fx'&&PXFX_BY[c.id])?PXFX_BY[c.id].col:null; return cosThumbHTML(c.cat,{id:c.id,col:col}); }
-// The visual loot pile for a lane: exclusives first (they're the chase), then packs, shards, coins.
-function passLootTilesHTML(lane){
-  const a=passLootSummary(lane), pro=lane==='prem', out=[];
-  a.cos.forEach(c=>out.push(`<div class="tps-item ex"><span class="tps-tag" style="background:var(--gold-grad-d);color:#241a05">EXCLUSIVE</span>
-    <div class="tps-thumb">${passCosThumb(c)}</div><span class="tps-n">${esc(c.name)}</span></div>`));
-  ['champ','seasonal','tour','base'].forEach(t=>{ const n=a.packs[t]; if(!n) return;
-    out.push(`<div class="tps-item${t==='champ'?' ex':(t==='tour'&&pro?' pro':'')}"><img src="${pxPackURL(t)}" alt="" style="width:40px;height:50px;object-fit:contain;image-rendering:pixelated">
-      <span class="tps-n">${esc(packType(t).name)}</span><span class="tps-q">×${n}</span></div>`); });
-  ['legendary','epic','rare','common'].forEach(r=>{ const n=a.shards[r]; if(!n) return; const rr=ACC_RARITY[r];
-    out.push(`<div class="tps-item${r==='legendary'?' ex':''}"><span style="font:900 30px/1 var(--body);color:${rr.c};text-shadow:0 0 14px ${rr.c}">◆</span>
-      <span class="tps-n" style="color:${rr.c}">${rr.label} shard${n>1?'s':''}</span><span class="tps-q" style="color:${rr.c}">×${n}</span></div>`); });
-  if(a.spins>0) out.push(`<div class="tps-item"><span style="font:900 34px/1 var(--body)">🎡</span>
-    <span class="tps-n" style="color:#ff7ab8">Prize Wheel spins</span><span class="tps-q" style="color:#ff7ab8">×${a.spins}</span></div>`);
-  if(a.coins>0) out.push(`<div class="tps-item"><span style="width:38px;height:38px;display:block">${ic('coin',{size:'38px'})}</span>
-    <span class="tps-n" style="color:#ffd45e">Coins</span><span class="tps-q">${coinFmt(a.coins)}</span></div>`);
-  return out.join('');
-}
-function passSparkHTML(){
-  const pts=[[8,18],[26,64],[52,10],[74,52],[90,24],[40,80],[63,78],[16,44]];
-  return pts.map((p,i)=>`<span class="tps-spark" style="left:${p[0]}%;top:${p[1]}%;animation-delay:${(i*0.42).toFixed(2)}s">✦</span>`).join('');
-}
-// The hero: your own golfer wearing the tier-50 capstone aura, under the season + countdown.
-function passHeroNode(ssn, opts){
-  opts=opts||{};
-  const look=passCapstoneLook();
-  return $(`<div class="tps-hero">
-    <div class="tps-rays"></div>${passSparkHTML()}
-    <div class="tps-hero-in">
-      <div class="tps-fig">${pxFigureHTML(look,132)}</div>
-      <div class="tps-htxt">
-        <div class="tps-kick">SEASON ${ssn.n} · ${PASS_TIERS} TIERS</div>
-        <h2 class="tps-title">Tour<br><b>Pass</b></h2>
-        <p class="tps-sub">${opts.sub||'Play any mode to climb the track. Cash in packs, shards, coins and gear you only get this season.'}</p>
-      </div>
-    </div>
-    <div class="tps-chips">
-      <span class="tps-chip hot">⏳ ${ssn.daysLeft} DAY${ssn.daysLeft===1?'':'S'} LEFT</span>
-      <span class="tps-chip">FREE LANE FOR EVERYONE</span>
-      <span class="tps-chip">RESETS AT SEASON END</span>
-    </div></div>`);
-}
 // Putt Putt's lives with and without the pass, from the module, so the pitch is the game's own numbers.
 // Null before Putt Putt is live for this player (the one launch: it shows when the switch flips).
 function puttPassLives(){ try{ const L=window.RTT_PUTT&&window.RTT_PUTT.LIVES; return L&&L.pass>L.free?L:null; }catch(e){ return null; } }
@@ -40590,193 +40462,395 @@ function passPerksHTML(){
     ['clock','Fast simulation','The quickest sim pace in career mode. Blow through a season in half the time']];
   return rows.map(r=>`<div class="tps-perk"><span class="tps-pi">${r[0]==='heart'?puttHeartIcon('20px'):ic(r[0],{size:'20px'})}</span><div><b>${esc(r[1])}</b><span>${esc(r[2])}</span></div></div>`).join('');
 }
-// The giant, unmissable price CTA.
-function passBuyButtonHTML(label){
-  if(!sbSignedIn()) label='Sign in to get the Tour Pass';
-  return `<button class="tps-buy" data-buypass>${esc(label||'Unlock the PRO lane')}
-    <span class="tps-price">$${TOURPASS.usd.toFixed(2)}</span>
-    <span class="tps-fine">One purchase · the full ${TOURPASS_LEN}-day season · no subscription</span></button>`;
-}
+/* ---- THE TOUR PASS PAGE IS A MOUNTAIN (the owner, 2026-12-23: "i love the mountain") --------------------------
+   All sixty tiers are one trail up a mountain, with every exclusive hanging over its tier, the capstone on the
+   summit and your golfer standing on the tier you have reached. A desktop shows the whole climb at once beside a
+   panel; on a phone the trail scrolls inside the screen over a sheet. The panel holds a bigger golfer who tries on
+   whatever reward you tap, that tier's two rewards, and ONE action button:
+     - a reward is ready: Claim (gold, one tap). Several: Claim all.
+     - nothing to claim: "Play Now for more rewards", which closes the pass and leaves you where you were.
+     - no pass: "Get the Tour Pass" with its price. Free rewards still waiting get a small gold button beside it.
+   The offer's numbers are TOURPASS's own and the track's exclusive count, the same three the home's pass card shows.
+   Nothing here is summed. The buy now head start is shown as the red stretch of the trail (passBoostTiers).
+   A SEASON SKINS THE MOUNTAIN through TPM_SCENE, keyed by passThemeNow(); a theme with no entry gets `plain`.
+   Everything else reads the live season table, so a new season needs no code here.
+   State between renders is _tpm: the tier on show, the open sheet and the phone's scroll. It resets when the page opens. */
+let _tpm=null;
+const TPM_SCENE={
+  // Season 3: a snow peak under the northern lights
+  frost:{ sky:['#070d2a','#0d1945','#17296a','#2a4386','#4a66a8','#7f8cc6'], far:['#a9bbe4','#8fa5d6','#5f76b2','#526aa5'],
+    ground:['#8ba4d4','#a5bbe3','#bfd0f0','#d5e2f8','#e8f0fd','#ffffff'], rock:['#93a6d2','#8193c2','#5c6fa3','#6b7eb1'],
+    edge:'#f7fbff', drop:'#8ea3cf', path:['#d9c9a4','#ecdfbd'], shade:'rgba(84,112,172,.4)',
+    pine:['#12402f','#1d5a3f','#2f7a55','#eef6ff','#b9d2ee'], stars:1, aurora:.42, moon:1, snow:1, lights:1 },
+  // any season nobody has drawn yet: a green hill at dusk
+  plain:{ sky:['#0c1530','#16264c','#254269','#3d6480','#6f8f93','#b9ab8c'], far:['#7f9aa0','#6c8890','#46646e','#3c5963'],
+    ground:['#2c5a3f','#376b49','#447d54','#548f60','#68a26f','#82b683'], rock:['#8f7d62','#7c6b53','#5d5040','#6b5c48'],
+    edge:'#f1e6c9', drop:'#3b5b3f', path:['#d3c094','#e8d8ae'], shade:'rgba(18,44,30,.4)',
+    pine:['#153a2a','#205039','#33704d','#4c8a60','#3d7a55'], stars:.6, aurora:0, moon:1, snow:0, lights:0 } };
+TPM_SCENE.holiday=TPM_SCENE.frost;
+function tpmScene(){ return TPM_SCENE[passThemeNow()]||TPM_SCENE.plain; }
+const TPM_IC={ back:'<path d="M15 5l-7 7 7 7"/>', next:'<path d="M9 5l7 7-7 7"/>', go:'<path d="M5 12h14M13 6l6 6-6 6"/>', ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  lock:'<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 017 0v3"/>', bolt:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', how:'<path d="M9 9a3 3 0 115 2.2c-1.2.9-2 1.400-2 2.800M12 17.500h.01"/>',
+  coin:'<circle cx="12" cy="12" r="8.5"/><path d="M14.800 9.200c-.6-1-1.600-1.400-2.800-1.400-1.600 0-2.800.8-2.800 2.100 0 3 5.800 1.300 5.800 4.300 0 1.300-1.300 2.100-3 2.100-1.300 0-2.500-.5-3-1.600M12 6v12"/>',
+  target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/>', heart:'<path d="M12 20s-7.500-4.600-7.500-10A4.200 4.200 0 0112 7.500 4.200 4.200 0 0119.500 10c0 5.400-7.500 10-7.500 10z"/>',
+  ff:'<path d="M4 6l7 6-7 6zM12.500 6l7 6-7 6z"/>', tag:'<path d="M4 12V4h8l8 8-8 8z"/><circle cx="8.500" cy="8.500" r="1.200"/>', list:'<path d="M9 7h11M9 12h11M9 17h11M4.500 7h.01M4.500 12h.01M4.500 17h.01"/>',
+  stamp:'<circle cx="12" cy="9.500" r="5.500"/><path d="M9 14.500L7.500 21l4.500-2.500 4.500 2.500-1.500-6.500"/>', peak:'<path d="M3 19l6.500-11 3.500 5.500 2-3L21 19zM9.500 8V3.500h4L12 5l1.500 1.500h-4"/>', star:'<path d="M12 4l2.400 5.200 5.600.7-4.100 3.900 1.100 5.600L12 16.600l-5 2.800 1.100-5.600L4 9.900l5.600-.7z"/>',
+  spin:'<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M3.500 12h17M6 6l12 12M18 6L6 18"/>' };
+function tpmI(k){ return `<svg class="tpm-i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${TPM_IC[k]}</svg>`; }
+/* ---- what the page says: one read of the season, the track and the offer ---- */
+function tpmModel(){
+  const ssn=passSeason(), def=passSeasonDef(), signed=sbSignedIn(), s=signed?passState():{xp:0,claimed:{free:[],prem:[]}};
+  const tier=passTierAt(s.xp), tx=signed?passTierShown(s.xp):0, pro=signed&&passProActive();
+  const ot=passSystemsOn()&&tier>=PASS_TIERS, top=ot?PASS_OT_MAX:PASS_TIERS, capX=passXpForTierX(top);   // past tier 60 the count is overtime's
+  const base=tx<top?passXpForTierX(tx):capX, nxt=tx<top?passXpForTierX(tx+1):capX, into=Math.round(Math.min(s.xp,capX)-base), need=Math.max(1,nxt-base);
+  const offer=!pro&&TOURPASS_ENABLED, bt=offer&&passBoostGain()>0?passBoostTiers():0;
+  const T=[null]; for(let t=1;t<=PASS_TIERS;t++){ const free=passTierReward(t,'free'), prem=passTierReward(t,'prem'), lane=prem.cos?'prem':free.cos?'free':'', c=lane?(lane==='prem'?prem:free).cos:null;
+    const got={free:s.claimed.free.indexOf(t)>=0, prem:s.claimed.prem.indexOf(t)>=0};
+    T.push({t, free, prem, c, lane, got, ready:{free:signed&&t<=tier&&!got.free, prem:pro&&t<=tier&&!got.prem}}); }
+  const ready=[]; T.forEach(x=>{ if(x) ['free','prem'].forEach(l=>{ if(x.ready[l]) ready.push({t:x.t,lane:l}); }); });
+  let waiting=0; if(offer&&signed) for(let t=1;t<=tier;t++) if(!T[t].got.prem) waiting++;   // Pro rewards already banked on tiers reached
+  return {ssn, def, signed, s, tier, tx, pro, ot, top, into, need, togo:Math.max(0,need-into), pct:tx<top?Math.max(0,Math.min(100,100*into/need)):100, offer, bt, T, ready, waiting,
+    name:def.name&&!def.legacy&&PASS_SEASONS[ssn.n]?def.name:`Season ${ssn.n}`, left:`${ssn.daysLeft} day${ssn.daysLeft===1?'':'s'} left`,
+    sys:passSystemsOn(), ex:T.filter(x=>x&&x.c).map(x=>x.t)}; }
+// a tier's rewards as short lines, the headline first
+function tpmLines(r){ const o=[], n=x=>x>1?' ×'+x:''; if(r.cos) o.push(r.cos.name); if(r.cos2) o.push(r.cos2.name); if(r.pack) o.push(packType(r.pack.tier).name+n(r.pack.n));
+  if(r.shard) o.push(ACC_RARITY[r.shard.r].label+' shard'+n(r.shard.n)); if(r.spin) o.push('Wheel spin'+n(r.spin.n)); if(r.coins) o.push(coinFmt(r.coins)+' coins'); return o; }
+function tpmPrize(r){ if(r.pack) return `<img src="${pxPackURL(r.pack.tier)}" alt="">`; if(r.shard) return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 10-7 10-7-10z" fill="${ACC_RARITY[r.shard.r].c}"/><path d="M12 2l7 10h-7z" fill="#fff" opacity=".35"/><path d="M12 22l-7-10h7z" opacity=".22"/></svg>`;
+  return r.spin?tpmI('spin'):ic('coin',{size:'100%'}); }
+// the player's golfer with one pass piece on, the way the closet would put it on
+function tpmWear(cs){ const look=Object.assign({},S.look||DEFLOOK); cs.forEach(c=>{ const k=c&&COS_CATS.find(x=>x.k===c.cat); if(!k||!k.lookKey) return; look[k.lookKey]=c.id; if(c.cat==='hw') look.cap=true; if(c.cat==='pat') look.top=''; }); return look; }
+// the season's look for somebody without the pass: its outerwear, legs, boots, clubs, a hat (def.show names one) and the capstone's aura
+function tpmSeasonLook(m){ const by={}; m.ex.forEach(t=>{ const c=m.T[t].c; by[c.cat]=c; }); const show=m.def.show||{}; if(show.hw){ const h=m.ex.map(t=>m.T[t].c).find(c=>c.cat==='hw'&&c.id===show.hw); if(h) by.hw=h; }
+  const cap=m.def.capstone||{}; return tpmWear([by.top||by.pat,by.leg,by.cleats,by.club,by.hw,cap.fx?{cat:'fx',id:cap.fx}:null]); }
+function tpmLook(m,sel){ if(sel==='full') return tpmSeasonLook(m); const x=m.T[sel], r=x&&(x.lane==='free'?x.free:x.prem); return r&&r.cos?tpmWear([r.cos,r.cos2]):(S.look||DEFLOOK); }
+function tpmFirst(m){   // what the panel opens on: the reward to claim, or the next exclusive to climb for, or the season's whole look
+  if(m.offer) return 'full'; if(m.ready.length){ const c=m.ready.filter(q=>m.T[q.t].c&&q.lane===m.T[q.t].lane); return (c.length?c[c.length-1]:m.ready[m.ready.length-1]).t; }
+  return m.ex.find(t=>t>m.tier)||PASS_TIERS; }
+/* ---- the trail: switchbacks worked out from the window, the tiers spaced evenly along them. Tier 0 is its foot. ---- */
+function tpmTrail(W,H,desk,u){ const rows=[], raw=[]; let WH;
+  if(desk){ WH=H; const y0=WH-62*u, top=Math.max(176,Math.min(330,WH*.29)), g=(y0-top)/4;
+    [[.055,.93],[.945,.13],[.115,.875],[.86,.39],[.375,.62]].forEach((q,i)=>rows.push([q[0]*W,q[1]*W,y0-i*g,i%2?-6:7,16*u,Math.min(46*u,W*.045)])); }
+  else { WH=1640; for(let i=0;i<11;i++) rows.push([(i%2?.88:.12)*W,(i%2?.12:.88)*W,WH-70-i*122,i%2?-5:5,8,Math.min(26,W*.067)]); }
+  rows.forEach(([x0,x1,y,dip,rise,bul],r)=>{ let last; for(let i=0;i<=60;i++){ const f=i/60; raw.push(last=[x0+(x1-x0)*f, y+Math.sin(f*Math.PI)*dip-rise*f, r]); }
+    const n=rows[r+1]; if(!n) return; const dir=x1>x0?1:-1; for(let i=1;i<14;i++){ const f=i/14; raw.push([last[0]+(n[0]-last[0])*f+dir*bul*Math.sin(f*Math.PI), last[1]+(n[2]-last[1])*(.5-.5*Math.cos(f*Math.PI)), r]); } });
+  const L=[0]; for(let i=1;i<raw.length;i++) L.push(L[i-1]+Math.hypot(raw[i][0]-raw[i-1][0],raw[i][1]-raw[i-1][1])); const tot=L[L.length-1];
+  const at=d=>{ let i=1; while(i<L.length-1&&L[i]<d) i++; const f=(d-L[i-1])/((L[i]-L[i-1])||1); return [raw[i-1][0]+(raw[i][0]-raw[i-1][0])*f, raw[i-1][1]+(raw[i][1]-raw[i-1][1])*f]; };
+  const P=[]; for(let t=0;t<=PASS_TIERS;t++) P.push(at(tot*t/PASS_TIERS));
+  return {WH, poly:raw, P, cut:(a,b)=>{ const da=tot*a/PASS_TIERS, db=tot*b/PASS_TIERS; return [at(da)].concat(raw.filter((p,i)=>L[i]>da&&L[i]<db),[at(db)]); }}; }
+/* ---- the drawing: small pixels blown up, like every picture in the game. One canvas, kept until something in it changes. ---- */
+let _tpmCv=null;
+function tpmDraw(G,W,desk,u,m){
+  const K=tpmScene(), Q=desk&&u>=1.18?4:3, w=Math.ceil(W/Q), h=Math.ceil(G.WH/Q), key=[w,h,desk,passThemeNow(),m.tier,m.bt,passAcc()].join('|'); if(_tpmCv&&_tpmCv.key===key) return _tpmCv.cv;
+  const cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.className='tpm-scene'; cv.setAttribute('aria-hidden','true'); const c=cv.getContext('2d',{willReadFrequently:true});
+  let sd=7; const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647, hex=x=>[1,3,5].map(i=>parseInt(x.substr(i,2),16)), B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5], pk=G.P[PASS_TIERS], px=pk[0]/Q, py=(pk[1]+4)/Q, hz=Math.round(h*(desk?.62:.2));
+  const im=c.createImageData(w,h), D=im.data, put=(x,y,k)=>{ const q=(y*w+x)*4; D[q]=k[0]; D[q+1]=k[1]; D[q+2]=k[2]; D[q+3]=255; };
+  const sky=K.sky.map(hex), sn=sky.length-1; for(let y=0;y<h;y++){ const f=Math.min(1,y/(hz+4))*sn; for(let x=0;x<w;x++) put(x,y,sky[Math.min(sn,Math.floor(f+(B[(y%4)*4+x%4]+.5)/16))]); }
+  c.putImageData(im,0,0);
+  sd=91; for(let i=0;i<(desk?170:60)*K.stars;i++){ const x=rnd()*w|0, y=Math.pow(rnd(),1.3)*hz|0; c.fillStyle=rnd()>.8?'#fff':'rgba(205,225,255,.6)'; c.fillRect(x,y,1,1); }
+  if(K.aurora) [['95,240,154',0],['95,208,255',.33],['180,138,255',.66]].forEach(([k,o],n)=>{ const ah=h*(desk?.1:.035), y0=h*(desk?.3:.1); for(let x=0;x<w;x+=2){ const y=y0+ah*.5*Math.sin(x/(w/5)+o*9)+ah*.25*Math.sin(x/(w/13)+n), ln=ah*(.8+.5*Math.sin(x/9+n*2)), a=K.aurora*(.45+.55*Math.sin(x/(w/4)+o*7)); if(a>0) for(let i=0;i<ln;i+=2){ c.fillStyle=`rgba(${k},${(a*(1-i/ln)).toFixed(3)})`; c.fillRect(x,(y-i)|0,2,2); } } });
+  if(K.moon&&desk){ const R=14, mx=Math.round(w*.6)+R, my=Math.round(h*.09)+R+2; for(let j=-R;j<=R;j++) for(let i=-R;i<=R;i++){ const d=Math.hypot(i,j); if(d>R+.3) continue; const l=(-i*.6-j*.6)/R; c.fillStyle=d>R-1?'#b4c4e0':l>.35?'#ffffff':l>-.25?'#e6eefc':l>-.6?'#c4d2ea':'#9fb0d0'; c.fillRect(mx+i,my+j,1,1); }
+    [[-6,-6,3],[4,3,3],[-4,6,2],[6,-7,2]].forEach(([a,b,r])=>{ for(let j=-r;j<=r;j++) for(let i=-r;i<=r;i++) if(i*i+j*j<=r*r){ c.fillStyle=i+j<0?'#b0c0dc':'#d4e0f4'; c.fillRect(mx+a+i,my+b+j,1,1); } }); }
+  // the far range
+  sd=41; const a1=rnd()*9, a2=rnd()*9, a3=rnd()*9, am=h*(desk?.17:.04), ro=h*.03; for(let x=0;x<w;x++){ const top=(hz-am*(.5+.5*Math.sin(x/(w/7)+a1))-am*.45*Math.sin(x/(w/17)+a2)-ro*Math.abs((((x/14+a3)%2)-1)))|0; for(let y=Math.max(0,top);y<h;y++){ const d=y-top, lit=((x*7+y*3)%23)<11; c.fillStyle=K.far[(d<h*.03+((x*5)%7)?0:2)+(lit?0:1)]; c.fillRect(x,y,1,1); } }
+  // the mountain: its half width at each height follows the switchbacks, then opens to the whole foot
+  const X=y=>{ const f=Math.max(0,(y-py)/(h-py)); return desk?[px-10-(px+30)*Math.pow(f,.72)*1.02, px+10+(w*.8-px+60)*Math.pow(f,.62)]:[px-14-w*Math.min(1.2,Math.pow(f,.5)*3), px+14+w*Math.min(1.2,Math.pow(f,.5)*3)]; };
+  sd=5; const jag=[]; for(let y=0;y<h+2;y++) jag.push([(rnd()-.5)*5,(rnd()-.5)*5]);
+  const gr=K.ground.map(hex), im2=c.getImageData(0,0,w,h), D2=im2.data; for(let y=Math.max(0,Math.floor(py));y<h;y++){ const e=X(y), j=jag[((y/3)|0)*3], l=Math.max(0,(e[0]+j[0])|0), r=Math.min(w,(e[1]+j[1])|0); for(let x=l;x<r;x++){
+    const n=Math.sin(x*.11+Math.sin(y*.09)*2.2)+Math.sin(x*.047-y*.06+1.7)*1.1+Math.sin((x+y*1.7)*.021)*1.2, v=2.9+n*.62+(px-x)/(w*.6)*1.3+(1-(y-py)/(h-py))*.5+(B[(y%4)*4+x%4]/16-.5)*1.1, k=gr[Math.max(0,Math.min(5,Math.round(v)))], q=(y*w+x)*4; D2[q]=k[0]; D2[q+1]=k[1]; D2[q+2]=k[2]; D2[q+3]=255; } }
+  c.putImageData(im2,0,0);
+  // rock under each bench, then the trail itself and the stretches that are walked or bought
+  const S2=p=>[p[0]/Q,p[1]/Q,p[2]], P=G.poly.map(S2), cl={}; P.forEach((p,i)=>{ const q=P[i+1]; if(!q||Math.abs(q[1]-p[1])>Math.abs(q[0]-p[0])*.8) return; for(let x=Math.min(p[0],q[0])|0,z=Math.max(p[0],q[0]);x<=z;x++) cl[x+'|'+p[2]]=[x,p[1]]; });
+  Object.keys(cl).forEach(k0=>{ const x=cl[k0][0], y0=cl[k0][1], hh=Math.round(4+3*Math.sin(x*.21+y0)+2.5*Math.sin(x*.57)+((x*7)%3)), y=(y0+6)|0; for(let k=0;k<Math.max(2,hh);k++){ c.fillStyle=k<2?K.rock[0]:((x*3+k)%7<2?K.rock[1]:(x%5<2?K.rock[2]:K.rock[3])); c.fillRect(x,y+k,1,1); } });
+  const line=(pts,wd,col,dy)=>{ c.strokeStyle=col; c.lineWidth=wd; c.lineJoin=c.lineCap='round'; c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]+dy):c.moveTo(p[0],p[1]+dy)); c.stroke(); };
+  line(P,13,K.drop,2); line(P,12,K.edge,0); line(P,8,K.path[0],0); line(P,6,K.path[1],-.5);
+  if(m.bt>m.tier) line(G.cut(m.tier,m.bt).map(S2),5,'#e2444d',0); if(m.tier>0) line(G.cut(0,m.tier).map(S2),5,passAcc(),0);
+  // pines on the benches, never on a tier or where its reward hangs
+  sd=101; const tr=[]; for(let i=0;i<2600&&tr.length<(desk?70:60);i++){ const s=11+rnd()*(desk?20:14), x=rnd()*w, y=py+18+rnd()*(h-py), e=X(Math.min(h-1,y)); if(x<s*.4||x<e[0]+5||x>e[1]-5||y>h+8||tr.some(t=>Math.abs(t[0]-x)<7&&Math.abs(t[1]-y)<7)) continue;
+    if(!P.some(p=>Math.abs(p[0]-x)<s*.42+6&&y>p[1]-34&&y-s<p[1]+9)) tr.push([x,y,s]); }
+  const G5=K.pine; tr.sort((a,b)=>a[1]-b[1]).forEach(([x,y,ht])=>{ c.fillStyle=K.shade; c.beginPath(); c.ellipse(x+ht*.25,y,ht*.5,ht*.1,0,0,7); c.fill(); x|=0; y|=0; c.fillStyle='#3a2a26'; c.fillRect(x-1,y-2,2,3); const N=Math.max(3,Math.round(ht/7)), top=y-ht;
+    for(let r=0;r<ht-2;r++){ const seg=(ht-2)/N, k=(r%seg)/seg, lay=Math.floor(r/seg), wd=Math.max(1,Math.round((ht*.34)*((lay+k*1.5)/(N+.6)))), yy=Math.round(top+r); c.fillStyle=G5[0]; c.fillRect(x-wd,yy,wd*2,1); c.fillStyle=G5[1]; c.fillRect(x-wd,yy,Math.round(wd*1.3),1); c.fillStyle=G5[2]; c.fillRect(x-wd+1,yy,Math.max(1,Math.round(wd*.5)),1);
+      if(k<.2+((x*13+lay*7)%5)*.05){ const q=(r*5+lay*3)%4; c.fillStyle=G5[3]; c.fillRect(x-Math.round(wd*.85)+q%2,yy,Math.max(1,Math.round(wd*.95)-q),1); c.fillStyle=G5[4]; c.fillRect(x+Math.round(wd*.1)-q+1,yy,Math.max(1,Math.round(wd*.55)),1); } } });
+  if(K.snow){ sd=333; for(let i=0;i<(desk?150:130);i++){ const s=rnd()>.8?2:1; c.fillStyle=`rgba(255,255,255,${(.35+rnd()*.5).toFixed(2)})`; c.fillRect(rnd()*w|0,rnd()*h|0,s,s); } }
+  _tpmCv={key,cv}; return cv; }
+// the season's string of lights along the top. Two canvases: the wire and bulbs, and the glow that breathes over them.
+function tpmLights(W,desk){ const Q=desk?3:2, w=Math.ceil(W/Q), h=desk?30:12, per=desk?96:66, dip=desk?9:4, C=['#ff4d5a','#ffd24d','#4dd27a','#5fb0f0','#ff9a3a'], sag=x=>1+dip*4*((x%per)/per)*(1-(x%per)/per), step=desk?11:13;
+  return [0,1].map(glow=>{ const cv=document.createElement('canvas'); cv.width=w; cv.height=h; if(glow) cv.className='gl'; const c=cv.getContext('2d'); if(!glow){ c.fillStyle='#aebfda'; for(let x=0;x<w;x++) c.fillRect(x,sag(x)|0,1,1); }
+    for(let x=5,i=0;x<w;x+=step,i++){ const y=sag(x)|0; if(glow){ c.fillStyle=C[i%5]+'59'; c.fillRect(x-3,y-1,7,9); continue; } c.fillStyle='#26324a'; c.fillRect(x-1,y+1,3,1); c.fillStyle=C[i%5]; c.fillRect(x-1,y+2,3,3); c.fillRect(x,y+5,1,1); c.fillStyle='#fff'; c.fillRect(x-1,y+2,1,1); } return cv; }); }
+/* where each reward hangs: over its tier, or beside it on a hairpin, so it never covers a number, another reward, the
+   golfer, the flag or the words. Worked out from the edges in, since a hairpin has the least room. */
+function tpmHang(G,W,desk,u,m,ts,keep){ const nb=14*u+2, boxes=G.P.slice(1).map(p=>[p[0]-nb,p[1]-nb,p[0]+nb,p[1]+nb]).concat(keep), k=ts/54, up=-(ts/2+24*u), hs=ts/2+1;
+  const hit=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1], out={}, C=[];   // every spot near a tier, the one straight above it first
+  for(let x=-114;x<=114;x+=6) for(let y=-102;y<=72;y+=6) C.push([x*k,up+(y+51)*k]); C.sort((a,b)=>tpmFar(a,up)-tpmFar(b,up));
+  m.ex.filter(t=>t<PASS_TIERS||m.tier>=PASS_TIERS).sort((a,b)=>Math.abs(G.P[b][0]-W/2)-Math.abs(G.P[a][0]-W/2)).forEach(t=>{ const p=G.P[t]; if(!desk&&t===PASS_TIERS){ out[t]=[80-p[0],-120]; return; }   // on a phone the summit's own reward sits over the Overtime button
+    const bx=q=>{ const off=Math.abs(q[0])>3||Math.abs(q[1]-up)>9; return [p[0]+q[0]-hs-(off?3:0),p[1]+q[1]-hs-8,p[0]+q[0]+hs+9,p[1]+q[1]+hs+(off?9:0)]; };
+    const best=C.find(q=>{ const b=bx(q); return b[0]>=2&&b[2]<=W-2&&b[3]<=G.WH-2&&!boxes.some(z=>hit(b,z)); })||[0,up]; out[t]=best; boxes.push(bx(best)); }); return out; }
+function tpmFar(q,up){ return Math.hypot(q[0],q[1]-up)+(q[1]>0?30:0); }
+/* ---- the words and the button ---- */
+// a name on two lines, broken at the space nearest its middle
+function tpmTwo(t){ const w=String(t).split(' '); let b=0, bd=1e9, n=0; w.slice(0,-1).forEach((x,i)=>{ n+=x.length+(i?1:0); const d=Math.abs(n-(t.length-n-1)); if(d<=bd){ bd=d; b=i+1; } }); return b?esc(w.slice(0,b).join(' '))+'<br>'+esc(w.slice(b).join(' ')):esc(t); }
+function tpmHead(m,desk){ const tierTxt=m.ot?`Overtime tier ${m.tx} of ${m.top}`:`Tier ${m.tx} of ${m.top}`, xp=!m.signed?'Sign in to climb':m.tx<m.top?`${coinFmt(m.togo)} XP to tier ${m.tx+1}`:'Every tier reached';
+  const ring=`<span class="tpm-ring" role="img" aria-label="${tierTxt}" style="--p:${m.pct.toFixed(1)}"><span>${m.tx}</span></span>`, chips=`${m.pro?`<span class="tpm-pro">PRO${devMode()&&!dailyPassActive()?' dev':''}</span>`:''}${desk&&m.ssn.day<=14?'<span class="tpm-new">NEW SEASON</span>':''}`;
+  const e=passEventNow(), sn=e?null:passEventSoon(3), left=e?passDk(e.to)-passDk(todayKey())+1:0, ev=e||sn?`<div class="tpm-ev">${tpmI('bolt')}<span><b>${((e||sn.e).mult||2)}× Pass XP${e?'':' starts '+(sn.inDays===1?'tomorrow':'in '+sn.inDays+' days')}</b> <i>${esc((e||sn.e).name)}${e?' · '+(left<=1?'Last day':left+' days left'):''}</i></span></div>`:'';
+  const nm=esc(m.name), back=`<button type="button" class="tpm-back tpm-ibtn" aria-label="Close the Tour Pass">${tpmI('back')}</button>`, how=`<button type="button" class="tpm-ibtn" data-sheet="how" aria-label="How the Tour Pass works">${tpmI('how')}</button>`, k=`<div class="tpm-k">Tour Pass${m.name===`Season ${m.ssn.n}`?'':` · Season ${m.ssn.n}`} ${chips}</div>`;
+  return desk?`<div class="tpm-hrow">${back}${k}${how}</div><h1 class="tpm-ttl">${tpmTwo(m.name)}</h1><div class="tpm-pg">${ring}<span><b class="tpm-xp">${xp}</b><i>${m.left}</i></span></div>${ev}`
+    :`<div class="tpm-hrow">${back}<div class="tpm-hn">${k}<h1 class="tpm-ttl">${nm}</h1></div>${how}${ring}</div><div class="tpm-xpr"><b class="tpm-xp">${xp}</b><span>${m.left}</span></div><div class="tpm-bar"><i style="width:${m.pct.toFixed(1)}%"></i></div>${ev}`; }
+function tpmOfferLine(m){ const b=passComeback(), a=b?`<b>Welcome back. You had the Season ${b} pass.</b>`:'', w=m.waiting?`<b>${m.waiting} Pro reward${m.waiting===1?'':'s'} already waiting</b> on tiers you reached.`:''; return a||w?`<p class="tpm-sub">${a}${a&&w?' ':''}${w?`<span${a?' class="two"':''}>${w}</span>`:''}</p>`:''; }
+// The offer in three numbers, the home pass card's own: how many exclusives the track has, and what the pass pays at once.
+function tpmHaul(){ return `<div class="tpm-haul"><div><b>${passLootSummary('prem').cos.length}</b><span>exclusives</span></div><div><b>${coinFmt(TOURPASS.coins)}</b><span>coins</span></div><div><b>${TOURPASS.packs}</b><span>packs</span></div></div>`; }
+const TPM_BOOST_WHERE='Play 18, Career and Head to Head';   // where PASS_REWARD_MULT applies, as every buy spot says it
+function tpmPerks(){ const L=puttPassLives(), p=[['coin',PASS_REWARD_MULT+'×','coins'],['target','Unlimited','daily plays']]; if(L) p.push(['heart',L.pass+' lives','Putt Putt']); p.push(['ff','Fast','simulation']); if(winterSaleLive()) p.push(['tag',winterSalePct()+'% off','Winter Shop']);
+  return `<button type="button" class="tpm-perks" data-sheet="perks" aria-label="Everything the Tour Pass adds"><span class="r">${p.map(q=>`<span>${tpmI(q[0])}<b>${q[1]}</b>${q[2]}</span>`).join('')}</span><small>${PASS_REWARD_MULT}× coins in ${TPM_BOOST_WHERE}</small></button>`; }
+function tpmGo(m){
+  if(m.offer){ const x=passXmas(), sub=m.bt?`${m.signed?'Start':'and start'} at tier ${m.bt} today`:m.left;
+    return m.signed?`<button type="button" class="tpm-buy${x?' xmasbuy':''}" data-buypass>${x?XMAS_HOLLY:''}<span class="l"><b>Get the Tour Pass</b><small>${sub}</small></span><span class="pr">$${TOURPASS.usd.toFixed(2)}</span></button>`
+      :`<button type="button" class="tpm-buy guest${x?' xmasbuy':''}" id="tp-signin">${x?XMAS_HOLLY:''}<span class="l"><small>Sign in to</small> <b>Get the Tour Pass</b></span><span class="pr">$${TOURPASS.usd.toFixed(2)}</span></button>`; }
+  const n=m.ready.length; if(n) return `<button type="button" class="tpm-go" data-claimall><span class="l"><b>${n>1?'Claim all':'Claim'}</b> <small>${n>1?`${n} rewards ready`:`Tier ${m.ready[0].t} · 1 reward ready`}</small></span><span class="ar">${tpmI('go')}</span></button>`;
+  return `<button type="button" class="tpm-go play" data-playnow><span class="l"><b>Play Now</b> <small>for more rewards</small></span><span class="ar">${tpmI('go')}</span></button>`; }
+function tpmFoot(m,desk){ const set=m.sys&&m.signed?passChalSet():[], w=set.length?passChalState():null, done=w?set.filter(c=>w.done[c.id]).length:0, st=(m.sys&&m.signed)?(m.tx>=PASS_STAMP_TIER?`Season ${m.ssn.n} stamp`:`Stamp at tier ${PASS_STAMP_TIER}`):'';
+  const free=m.offer&&m.ready.length, ib=(s,i,l,x)=>`<button type="button" class="ico" data-${x||'sheet'}="${s}" aria-label="${l}">${i}</button>`, out=[];
+  const cBig=set.length?`<button type="button" class="big" data-sheet="chal">${tpmI('list')}<span>Challenges</span> <u>${done}/${set.length}</u></button>`:'', claim=free?`<button type="button" class="big gold" data-claimall aria-label="Claim ${m.ready.length} free reward${m.ready.length===1?'':'s'}"><span>Claim ${m.ready.length}${desk?`<i> free reward${m.ready.length===1?'':'s'}</i>`:''}</span></button>`:'';
+  if(desk){ if(claim) out.push(claim); else if(cBig) out.push(cBig); if(claim&&cBig) out.push(ib('chal',tpmI('list'),`Pass challenges, ${done} of ${set.length} done`)); if(st) out.push(m.offer?ib('stamp',tpmI('stamp'),st):`<button type="button" class="big" data-sheet="stamp">${tpmI('stamp')}<span>${st}</span></button>`); if(m.offer) out.push(`<button type="button" class="big perk" data-sheet="perks">${tpmI('star')}<span>All perks</span></button>`); }
+  else { if(claim) out.push(claim); if(m.offer) out.push(claim?ib('perks',tpmI('star'),'All perks'):`<button type="button" class="big" data-sheet="perks">${tpmI('star')}<span>Perks</span></button>`); else if(cBig) out.push(cBig); if(m.offer&&cBig) out.push(ib('chal',tpmI('list'),`Pass challenges, ${done} of ${set.length} done`)); if(st) out.push(ib('stamp',tpmI('stamp'),st)); if(!claim) out.push(ib(PASS_TIERS,tpmI('peak'),`See the summit, tier ${PASS_TIERS}`,'sum')); }
+  return out.length?`<div class="tpm-foot">${out.join('')}</div>`:''; }
+function tpmPanel(m,sel,desk){
+  const full=sel==='full', x=full?null:m.T[sel], main=x?(x.lane==='free'?x.free:x.prem):null, L=x?{prem:tpmLines(x.prem),free:tpmLines(x.free)}:null, plate=main&&main.cos&&main.cos.cat==='plate'?main.cos.id:'', bg=main&&main.cos&&main.cos.cat==='cardbg'?main.cos.id:'';
+  const rd=x&&(x.ready.free||x.ready.prem), st=!x?'':rd?'Ready to claim':sel<=m.tier?(m.offer?'Yours with the Tour Pass':'Yours'):m.offer&&sel<=m.bt?'Yours the moment you buy':`${sel-m.tier} tier${sel-m.tier===1?'':'s'} to go`;
+  const lane=(l,a0)=>{ const a=desk||!main.cos||l!==(x.lane||'prem')?a0:a0.slice(1); return !a.length?'':`<div class="${l}"><small>${l==='prem'?'<span class="tpm-pro">PRO</span>':'<span>FREE</span>'}${x.got[l]?tpmI('ok'):x.ready[l]?'<em>Ready</em>':l==='prem'&&m.offer?tpmI('lock'):''}</small><span>${a.map(esc).join(desk?'<br>':' · ')}</span></div>`; };
+  const mir=`<div class="tpm-mir${bg?' bg':''}"${bg?` style="--bgp:url(${pxCardBgURL(bg)})"`:''}><div class="fl"></div><div class="fig" data-look></div>${plate?`<span class="plate" style="${plateCss(plate)}">Your Golfer</span>`:''}${x&&!x.c?`<span class="prize" aria-hidden="true">${tpmPrize(x.prem)}</span>`:''}
+    <span class="tpm-k tpm-tag">${full?`The Season ${m.ssn.n} look`:(m.offer&&x.c?'Trying on · ':'')+'Tier '+sel}</span><button type="button" class="arr l" data-step="-1" aria-label="Previous exclusive">${tpmI('back')}</button><button type="button" class="arr r" data-step="1" aria-label="Next exclusive">${tpmI('next')}</button></div>`;
+  const info=x?`<div class="tpm-info" aria-live="polite"><div class="tpm-k${rd?' rd':''}">${st}</div><div class="tpm-nm">${esc((x.lane==='free'?L.free:L.prem)[0])}</div><div class="tpm-lanes">${lane('prem',L.prem)}${lane('free',L.free)}</div></div>`
+    :`<div class="tpm-info offer"><div class="tpm-k tpm-offk">Season ${m.ssn.n} · ${PASS_TIERS} tiers</div><h2 class="tpm-h">The Tour Pass</h2>${tpmOfferLine(m)}${tpmHaul()}</div>`;
+  const fine=m.offer?`<div class="tpm-fine">One purchase. No subscription. ${m.left}.</div>`:'';
+  return desk?mir+info+(m.offer&&full?tpmPerks():'')+tpmGo(m)+tpmFoot(m,1)+fine:mir+info+tpmFoot(m,0)+tpmGo(m); }
+/* ---- the sheets: challenges, the stamp, overtime, what the pass adds, how it works. Each opens from its button only. ---- */
+function tpmSheetHTML(m,id){ const H=(t,b)=>`<div class="tpm-sh-h"><h2 id="tpm-sh-t">${t}</h2><button type="button" class="tpm-ibtn" data-shut aria-label="Close this">${tpmI('x')}</button></div><div class="tpm-sh-b">${b}</div>`;
+  if(id==='chal'){ const w=passChalState(), set=passChalSet(), th=passChalTheme(); return H(th?esc(th.name):'Pass Challenges',`<p>Pays Pass XP only. New ones every Thursday.</p>${set.map(c=>{ const v=Math.min(w.prog[c.metric]||0,c.target), ok=!!w.done[c.id]; return `<div class="tpm-ch${ok?' ok':''}"><span>${esc(c.label)} <em>+${c.xp} XP</em></span><u>${ok?tpmI('ok'):v+'/'+c.target}</u><span class="tpm-bar"><i style="width:${ok?100:100*v/c.target}%"></i></span></div>`; }).join('')}`); }
+  if(id==='stamp'){ const st=passStampsHTML(), got=m.tx>=PASS_STAMP_TIER; return H('Season stamps',`<div class="tpm-st"><i class="${got?'on':''}">S${m.ssn.n}</i><p>${got?`Season ${m.ssn.n} stamp earned. Overtime marks at ${PASS_MARKS.join(', ')}.`:`Reach tier ${PASS_STAMP_TIER} to keep a Season ${m.ssn.n} stamp on your nameplate for good.`}</p></div>${st?`<p>Your stamps ${st}</p>`:''}${tpmTease(m)}`); }
+  if(id==='ot') return H(`Overtime · Tiers ${PASS_TIERS+1} to ${PASS_OT_MAX}`,`<p>${m.ot?`You are on overtime tier ${m.tx}. `:''}After tier ${PASS_TIERS} the climb keeps going, ${coinFmt(PASS_OT_COST)} XP a tier. Each mark goes on your Season ${m.ssn.n} stamp for good.</p><div class="tpm-ot">${PASS_MARKS.map((q,i)=>`<div class="tpm-otm${m.tx>=q?' on':''}"><b>${tpmI('star').repeat(i+1)}</b><span>TIER ${q}</span></div>`).join('')}</div>`);
+  if(id==='perks') return H('What the pass adds',`<div class="tps-perks">${passPerksHTML()}</div>`);
+  return H('How it works',`<ul><li>Play any mode to earn Pass XP and climb.</li><li>Every tier pays a free reward. The Tour Pass adds a Pro one.</li><li>Tap a reward to try it on.</li>${m.bt?`<li>Buy now and you start at tier ${m.bt}.</li>`:''}<li>Season ${m.ssn.n} ends ${esc(passSeasonEndTxt(m.ssn.n))}. Pro lasts until then.</li></ul>`); }
+// NEXT SEASON teaser, for a season's last two weeks and only while PASS_NEXT_TEASE is on and the next one is written
+function tpmTease(m){ const nx=PASS_SEASONS[m.ssn.n+1]; if(!PASS_NEXT_TEASE||!nx||nx.legacy||m.ssn.daysLeft>14) return ''; const it=Object.keys(nx.items||{}).map(t=>nx.items[t]);
+  return `<p><b>Season ${m.ssn.n+1}: ${esc(nx.name)}.</b> ${it.length} new exclusives. Starts ${esc(passSeasonStartTxt(m.ssn.n+1))}.</p>`; }
 function overlayTourPass(screen){
   if(!passEnabled()){ S.overlay=null; return; }   // dev/early-access gate until the Tour Pass launches
-  passStyleOnce(); clearPassScrollCue();
-  const ssn=passSeason();
-  if(!sbSignedIn()){
-    const ov=$(`<div class="ov tpov tps-page${passThemeCls()}" role="dialog" aria-modal="true" aria-label="Tour Pass" style="--tp-acc:${passAcc()};--tp-acc2:${passAcc2()}${passHeroVars()}">${passThemeDeco('page')}
-      <button class="btn ghost x" style="width:auto;padding:8px 12px;font-size:14px">Close ✕</button></div>`);
-    ov.appendChild($(`<div class="tps-ribbon">The Season Is Live</div>`));
-    ov.appendChild(passHeroNode(ssn));
-    const free=$(`<div class="tps-sec"><div class="tps-h">FREE LANE · EVERY PLAYER EARNS THIS</div><div class="tps-loot">${passLootTilesHTML('free')}</div></div>`);
-    ov.appendChild(free);
-    ov.appendChild($(`<div class="tps-sec"><div class="tps-h">PRO LANE · WITH THE TOUR PASS</div><div class="tps-loot">${passLootTilesHTML('prem')}</div></div>`));
-    ov.appendChild($(`<div class="tps-sec"><div class="tps-h">TWO LANES, ONE TRACK</div><div class="tps-lanes">
-      <div class="tps-lane"><div class="tps-lname">FREE</div><div class="tps-lbig">$0</div><ul class="tps-ll">
-        <li><i>✓</i>All 60 tiers of the free lane</li><li><i>✓</i>Packs, shards and coins</li>${(function(){ const n=passLootSummary('free').cos.length; return n?`<li><i>✓</i>${n} ${esc(passSeasonDef().freeKind)}</li>`:''; })()}</ul></div>
-      <div class="tps-lane pro"><div class="tps-lname">PRO</div><div class="tps-lbig">$${TOURPASS.usd.toFixed(2)}</div><ul class="tps-ll">
-        <li><i>★</i>Everything in FREE</li><li><i>★</i>All ${PASS_TIERS} PRO rewards</li><li><i>★</i>Unlimited daily plays</li>${puttPassLives()?`<li><i>${puttHeartIcon()}</i>Double lives in Putt Putt</li>`:''}<li><i>★</i>${PASS_REWARD_MULT}× coins all season</li><li><i>★</i>Fast simulation</li></ul></div>
-      </div></div>`));
-    ov.appendChild($(`<div class="tps-sec"><div class="tps-h">WHAT THE PASS UNLOCKS</div><div class="tps-perks">${passPerksHTML()}</div></div>`));
-    const cta=$(`<div class="tps-cta">
-      <button class="tps-buy" id="tp-signin">Start climbing, free
-        <span class="tps-price">Sign in ▸</span>
-        <span class="tps-fine">Create a free RunThe.GG account and your Season ${ssn.n} track starts on the next round you play</span></button>
-      <div class="tps-note">The Tour Pass ($${TOURPASS.usd.toFixed(2)}) is in the store once you sign in. ${ssn.daysLeft} day${ssn.daysLeft===1?'':'s'} left in Season ${ssn.n}, then the track resets.</div></div>`);
-    ov.appendChild(cta);
-    ov.appendChild($(`<button class="btn red" style="margin-top:16px">Close</button>`));
-    ov.querySelectorAll('.x,.red').forEach(el=>el.onclick=()=>{S.overlay=null;render();});
-    ov.querySelector('#tp-signin').onclick=()=>{ S.overlay='account'; S.acctMode='signin'; S.acctErr=''; render(); };
-    screen.appendChild(ov); return;
-  }
-  const s=passState(), tier=passTierAt(s.xp), capXp=passXpForTier(PASS_TIERS), pro=passProActive();
-  // Past tier 60 the header counts OVERTIME (to PASS_OT_MAX) instead of stopping at "max tier".
-  const tx=passTierShown(s.xp), ot=passSystemsOn()&&tier>=PASS_TIERS, top=ot?PASS_OT_MAX:PASS_TIERS, capX=passXpForTierX(top);
-  const base=tx<top?passXpForTierX(tx):capX, nxt=tx<top?passXpForTierX(tx+1):capX;
-  const into=Math.round(Math.min(s.xp,capX)-base), need=Math.max(1,nxt-base), pct=tx<top?Math.min(100,Math.round(100*into/need)):100;
-  const claimable=passClaimable(), evLine=passEventLine(), sdef=passSeasonDef();
-  // The first paint animates (the ring and the bar fill up); a re-render after a claim does not replay it.
-  const fresh=(_lastView||'').split('|')[1]!=='tourpass';
-  const burst=S._tpBurst; S._tpBurst=null;
-  const ov=$(`<div class="ov tpov tp-track-page${fresh?' tp-fresh':''}${passThemeCls()}" role="dialog" aria-modal="true" aria-label="Tour Pass" style="--tp-acc:${passAcc()};--tp-acc2:${passAcc2()}${passHeroVars()}">
-    ${passThemeDeco('page')}<button class="btn ghost x" style="width:auto;padding:8px 12px;font-size:14px">Close ✕</button></div>`);
-  // Full-bleed sticky season bar: the tier ring, the season, and the bar to the next tier.
-  ov.appendChild($(`<div class="tp-head"><div class="tp-hin">
-    <div class="tp-hrow">
-      <div class="tp-tblock" style="--p:${pct}"><div class="tp-ring"><div class="tp-ringin"><span class="tp-tlab">${ot?'OVERTIME':'TIER'}</span><b>${tx}</b><i>/${top}</i></div></div></div>
-      <div class="tp-htxt">
-        <div class="tp-htop"><span class="tp-kick">TOUR PASS</span>${ssn.day<=14?'<span class="tp-new">NEW SEASON</span>':''}${pro?'<span class="tp-pro">PRO</span>':''}</div>
-        <div class="tp-ssnbig">Season ${ssn.n}</div>
-        ${sdef.name&&!sdef.legacy?`<div class="tp-sname">${esc(sdef.name)}</div>`:''}
-      </div>
-    </div>
-    <div class="tp-prog">
-      <div class="tp-bar"><div class="tp-fill" style="width:${pct}%"></div></div>
-      <div class="tp-xprow"><span class="tp-xp">${tx<top?into+' / '+need+' XP to Tier '+(tx+1):'EVERY TIER REACHED'}</span><span class="tp-days">${ssn.daysLeft} day${ssn.daysLeft===1?'':'s'} left</span></div></div>
-    ${evLine?`<div class="tp-ev">${evLine}</div>`:''}
-  </div></div>`));
-  // ---- the hub above the track: what you can take now, what is next, and what is worth chasing ----
-  const hub=$(`<div class="tp-body"></div>`);
-  if(claimable>0) hub.appendChild($(`<button class="tp-claimbar" data-claimall><span class="tp-cbgift">🎁</span>
-    <span class="tp-cbtxt"><b>${claimable} reward${claimable===1?'':'s'} ready</b><span>Tap to claim ${claimable===1?'it':'them all'}</span></span><span class="tp-cbgo">Claim ▸</span></button>`));
-  if(tier<PASS_TIERS){ const nt=tier+1, toGo=Math.max(0,passXpForTier(nt)-s.xp);
-    hub.appendChild($(`<div class="tp-next"><div class="tp-nhd"><span class="tp-nk">NEXT UP</span><b>Tier ${nt}</b><span class="tp-ngo">${coinFmt(toGo)} XP to go</span></div>
-      <div class="tp-nlanes"><div class="tp-nslot free"><span class="tp-nl">FREE</span>${passRewardCell(passTierReward(nt,'free'))}</div>
-      <div class="tp-nslot prem${pro?'':' lk'}"><span class="tp-nl">PRO${pro?'':' · LOCKED'}</span>${passRewardCell(passTierReward(nt,'prem'))}</div></div></div>`)); }
-  // Every exclusive still ahead, nearest first. Tapping one takes you to its tier on the track.
-  const feat=[]; for(let t=tier+1;t<=PASS_TIERS;t++) ['free','prem'].forEach(l=>{ const r=passTierReward(t,l); if(r.cos) feat.push({t:t,lane:l,c:r.cos}); if(r.cos2) feat.push({t:t,lane:l,c:r.cos2}); });
-  if(feat.length) hub.appendChild($(`<div class="tp-feat"><div class="tp-fh">COMING UP<span>${feat.length} exclusive${feat.length===1?'':'s'} to unlock</span></div>
-    <div class="tp-frow">${feat.slice(0,12).map(f=>`<button class="tp-fi" data-goto="${f.t}" style="--rc:${passCosCol(f.c)}">${f.lane==='prem'&&!pro?'<span class="tp-fpro">PRO</span>':''}
-      <span class="tp-fth">${passCosThumb(f.c)}</span><span class="tp-fn">${esc(f.c.name)}</span><span class="tp-ft">TIER ${f.t}</span></button>`).join('')}</div></div>`));
-  ov.appendChild(hub);
-  const cta=$(`<div class="tp-cta"></div>`);
-  if(!pro){
-    if(TOURPASS_ENABLED){
-      // The ONE way to go Pro: the $14.99 60-day Tour Pass (server-authoritative; Stripe checkout).
-      // Sell it with the actual goods: the exclusive cosmetics on your own golfer, the real pack art,
-      // the perk stack, then an unmissable price.
-      const look=passCapstoneLook();
-      let locked=0; for(let i=1;i<=tier;i++) if(s.claimed.prem.indexOf(i)<0) locked++;   // Pro rewards already banked up on tiers you have reached
-      // The whole card is a way to buy: "Go Pro" reads as a button, so pressing it has to do what it says.
-      cta.appendChild($(`<div class="tps-hero tps-gopro" data-gopro role="button" tabindex="0" aria-label="Go Pro: buy the Season ${ssn.n} Tour Pass" style="margin-top:2px">
-        <div class="tps-rays"></div>${passSparkHTML()}
-        <div class="tps-hero-in">
-          <div class="tps-fig">${pxFigureHTML(look,116)}</div>
-          <div class="tps-htxt">
-            <div class="tps-kick">PRO LANE · LOCKED</div>
-            <h2 class="tps-title" style="font-size:clamp(26px,7.5vw,36px)">Go <b>Pro</b></h2>
-            <p class="tps-sub">${passComeback()?`<b style="color:var(--gold)">Welcome back. You had the Season ${passComeback()} pass.</b> `:''}${locked>0?`<b style="color:var(--gold)">${locked} Pro reward${locked===1?'':'s'} are already waiting</b> on tiers you have reached. `:''}Unlock all ${PASS_TIERS} Pro rewards and ${esc(passProExclusivesTxt())} for the rest of Season ${ssn.n}.${passBoostGain()>0?` <b style="color:var(--gold)">Buy now and start at tier ${passBoostTiers()}.</b>`:''}</p>
-          </div>
-        </div>
-        <div class="tps-chips"><span class="tps-chip hot">⏳ ${ssn.daysLeft} DAY${ssn.daysLeft===1?'':'S'} LEFT</span><span class="tps-chip">SEASON EXCLUSIVE</span><span class="tps-chip tps-gobuy">GO PRO · $${TOURPASS.usd.toFixed(2)} ▸</span></div></div>`));
-      cta.appendChild($(`<div class="tps-sec" style="margin-top:12px"><div class="tps-h">EVERYTHING IN THE PRO LANE</div><div class="tps-loot">${passLootTilesHTML('prem')}</div></div>`));
-      cta.appendChild($(`<div class="tps-sec" style="margin-top:12px"><div class="tps-perks">${passPerksHTML()}</div></div>`));
-      cta.appendChild($(`<div class="tps-cta" style="margin-top:14px">${passBuyButtonHTML('Unlock the PRO lane')}</div>`));
-    } else {
-      cta.appendChild($(`<div class="scout" style="text-align:center;border-color:#a78bfa;margin:0"><b style="color:#a78bfa">Pro lane</b> <span class="small muted">· unlocks with the Tour Pass, coming soon</span></div>`));
-    }
-  }
-  else cta.appendChild($(`<div class="tp-proon" style="margin-top:0"><span class="tp-pro">PRO</span><div><b>Pro active${devMode()&&!dailyPassActive()?' (dev)':''} · Season ${ssn.n}</b><span>Both lanes pay out on every tier you reach.</span></div></div>`));
-  try{ const pc=passChalHTML(); if(pc) cta.appendChild($(pc)); }catch(e){}
-  // Your stamps so far, and what this season's stamp still needs. Nothing to show before the first one.
-  if(passSystemsOn()) try{ const stH=passStampsHTML(), got=passTierX(s.xp)>=PASS_STAMP_TIER;
-    cta.appendChild($(`<div class="tp-stamps"><span class="tp-stl">SEASON STAMPS</span>${stH||'<span class="small muted">none yet</span>'}<span class="small muted" style="flex-basis:100%;margin-top:4px">${got?`Season ${ssn.n} stamp earned. Overtime marks at ${PASS_MARKS.join(', ')}.`:`Reach tier ${PASS_STAMP_TIER} to keep a Season ${ssn.n} stamp on your nameplate for good.`}</span></div>`)); }catch(e){}
-  // NEXT SEASON teaser, for the last two weeks of a season and only once the next one is authored. The
-  // hardest days to keep somebody are the ones after they finish a track, so the end of one season shows
-  // what the next pays out, read off the same table that will pay it.
-  try{ const nx=PASS_SEASONS[ssn.n+1];
-    if(PASS_NEXT_TEASE && nx && !nx.legacy && ssn.daysLeft<=14){
-      const items=Object.keys(nx.items||{}).map(t=>nx.items[t]);
-      const th=items.slice(0,6).map(c=>`<span style="width:30px;height:30px;display:inline-block">${passCosThumb(c)}</span>`).join('');
-      cta.appendChild($(`<div class="scout" style="margin:10px 0 0;border-color:${nx.accent||'#a78bfa'};text-align:center">
-        <div style="font:900 10px/1 var(--body);letter-spacing:.16em;color:${nx.accent||'#a78bfa'}">NEXT UP · SEASON ${ssn.n+1}</div>
-        <div style="font-family:var(--display);font-size:20px;margin:5px 0 4px;color:var(--oncard)">${esc(nx.name)}</div>
-        <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:4px 0">${th}</div>
-        <div class="small muted">${items.length} new exclusives. Starts ${esc(passSeasonStartTxt(ssn.n+1))}.</div></div>`)); } }catch(e){}
-  // The track never jumps on its own: you scroll it, or you tap this (and the matching floating cue below).
-  cta.appendChild($(`<button class="btn ghost tp-jump" data-jump>▾ Scroll to last reward</button>`));
-  ov.appendChild(cta);
-  ov.appendChild($(`<div class="tp-legend"><span>TIER</span><span>FREE</span><span class="pro">PRO${pro?'':' · locked'}</span></div>`));
-  const track=$(`<div class="tp-track"></div>`);
-  for(let t=1;t<=PASS_TIERS;t++){
-    const reached=tier>=t, fC=s.claimed.free.indexOf(t)>=0, pC=s.claimed.prem.indexOf(t)>=0;
-    const cell=(lane)=>{ const r=passTierReward(t,lane), claimed=lane==='prem'?pC:fC;
-      let badge, st;
-      const ms=r.cos?` ms" style="--rc:${passCosCol(r.cos)}`:'', ex=r.cos?'<em class="tp-ex">EXCLUSIVE</em>':'';
-      const pop=(burst&&burst.t===t&&burst.lane===lane)?' tp-burst':'';
-      const sparks=pop?Array.from({length:10},(_,i)=>`<i class="tp-spk" style="--a:${i*36}deg;--sc:${lane==='prem'?'#c08bff':'#ffd862'}"></i>`).join(''):'';
-      if(claimed){ badge=`<span class="tp-badge done">✓ Claimed</span>`; st='claimed'; }
-      else if(reached && (lane==='free'||pro)){ badge=`<button class="tp-claim" data-claim="${t}" data-lane="${lane}">Claim</button>`; st='claimable'; }
-      else if(reached && lane==='prem'){ badge=`<span class="tp-badge lock">Pro only</span>`; st='prolock'; }
-      else { badge=`<span class="tp-badge lock">🔒 Tier ${t}</span>`; st='locked'; }
-      return `<div class="tp-cell ${lane} ${st}${pop}${ms}">${ex}${passRewardCell(r)}${badge}${sparks}</div>`; };
-    track.appendChild($(`<div class="tp-row ${reached?'reached':''} ${t===tier+1?'cur':''} ${t===PASS_TIERS?'cap':''} ${t%10===0?'ten':''}" data-t="${t}">
-      <div class="tp-tnum"><b>${t===PASS_TIERS?'★':t}</b><span>${passXpForTier(t)>=1000?(passXpForTier(t)/1000).toFixed(1).replace(/\.0$/,'')+'k':passXpForTier(t)}</span>${t===PASS_STAMP_TIER?'<em class="tp-stq">STAMP</em>':''}</div>
-      ${cell('free')}${cell('prem')}</div>`));
-  }
-  ov.appendChild(track);
-  // OVERTIME: one panel rather than thirty more rows, because nothing on it is claimable. It shows from the
-  // start so the climb past 60 is known about before anybody gets there.
-  if(passSystemsOn()) try{ const marks=PASS_MARKS.map(m=>`<div class="tp-otm${tx>=m?' on':''}"><b>${'★'.repeat(PASS_MARKS.indexOf(m)+1)}</b><span>TIER ${m}</span></div>`).join('');
-    ov.appendChild($(`<div class="tp-ot${ot?' live':''}"><div class="tp-oth">OVERTIME · TIERS ${PASS_TIERS+1} TO ${PASS_OT_MAX}</div>
-      <p class="small muted" style="margin:4px 0 10px">${ot?`You are on overtime tier ${tx}. `:''}After tier ${PASS_TIERS} the track keeps going, ${coinFmt(PASS_OT_COST)} XP a tier. Each mark below goes on your Season ${ssn.n} stamp for good.</p>
-      <div class="tp-otms">${marks}</div></div>`)); }catch(e){}
-  ov.appendChild($(`<button class="btn red">Close</button>`));
-  ov.querySelectorAll('.x,.red').forEach(el=>el.onclick=()=>{clearPassScrollCue();S.overlay=null;render();});
-  const bp=ov.querySelector('[data-buypass]'); if(bp) bp.onclick=()=>{ beginPassPurchase(); };
-  const gp=ov.querySelector('[data-gopro]'); if(gp){ gp.onclick=()=>{ beginPassPurchase(); };
-    gp.onkeydown=(e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); beginPassPurchase(); } }; }
-  const ca=ov.querySelector('[data-claimall]'); if(ca) ca.onclick=()=>{ const got=passClaimAll(); if(got.length){ S.passClaimSummary=passClaimAgg(got); S.overlay='passclaim'; render(); } };
-  ov.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{ const t=+b.getAttribute('data-claim'), ln=b.getAttribute('data-lane'), rr=passClaim(t, ln);
-    if(rr.ok){ S._tpBurst={t:t, lane:ln}; try{ sfx('holeGood'); }catch(e){} try{ buzz(12); }catch(e){} toast('<span style="color:var(--gold);font-weight:800">Claimed!</span> '+passRewardLabel(rr.reward),3200); render(); } else toast(rr.msg); });
-  screen.appendChild(ov);
-  // NEVER auto-scroll: the page always opens at the top and only moves when the player asks it to.
-  const jumpRow=()=>ov.querySelector('.tp-row.cur')||ov.querySelector('[data-t="'+Math.max(1,Math.min(tier,PASS_TIERS))+'"]');
-  let _tpRed=false; try{ _tpRed=matchMedia('(prefers-reduced-motion:reduce)').matches; }catch(e){}
-  const jump=()=>{ const cur=jumpRow(); if(!cur) return;
-    cur.scrollIntoView({block:'center', behavior:_tpRed?'auto':'smooth'});
-    cur.classList.add('tp-flash'); setTimeout(()=>{ cur.classList.remove('tp-flash'); },1700); };
-  ov.querySelectorAll('[data-jump]').forEach(b=>b.onclick=jump);
-  ov.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{ const row=ov.querySelector('[data-t="'+b.getAttribute('data-goto')+'"]'); if(!row) return;
-    row.scrollIntoView({block:'center', behavior:_tpRed?'auto':'smooth'}); row.classList.add('tp-flash'); setTimeout(()=>{ row.classList.remove('tp-flash'); },1700); });
-  setupPassScrollCue(ov, jumpRow(), jump);
-}
-// Floating "scroll to last reward" pill at the bottom of the Tour Pass, same pattern as the results page:
-// it only shows while your tier row is off screen, and tapping it takes you there.
-let _tpCueObs=null;
-function clearPassScrollCue(){ if(_tpCueObs){ try{_tpCueObs.disconnect();}catch(e){} _tpCueObs=null; } }
-function setupPassScrollCue(ov, target, jump){
-  clearPassScrollCue();
-  if(!ov || !target) return;
-  const cue=$(`<button class="scrollcue" aria-label="Scroll to last reward"><span class="cuearrow" aria-hidden="true">▾</span><span class="cuelabel">Scroll to last reward</span></button>`);
-  cue.onclick=jump;
-  ov.appendChild(cue);
-  try{
-    _tpCueObs=new IntersectionObserver(ents=>{
-      if(!cue.isConnected){ clearPassScrollCue(); return; }   // overlay was re-rendered or closed
-      const vis=ents.some(e=>e.isIntersecting); cue.classList.toggle('show', !vis);
-    }, {root:null, threshold:0.4});
-    _tpCueObs.observe(target);
-  }catch(e){ cue.classList.add('show'); }   // no IntersectionObserver support → just show it
-}
+  passStyleOnce(); tpmStyleOnce();
+  if(!_tpm || (_lastView||'').split('|')[1]!=='tourpass') _tpm={sel:null, sheet:null, y:null, fresh:true};
+  const ov=$(`<div class="ov tpov tpm${passThemeCls()}" role="dialog" aria-modal="true" aria-label="Tour Pass" tabindex="-1" style="--tp-acc:${passAcc()};--tp-acc2:${passAcc2()}${passHeroVars()}"><div class="tpm-app"></div></div>`);
+  screen.appendChild(ov); const box=ov.firstElementChild, st=_tpm; tpmBuild(box,st);
+  let last=box.clientWidth+'x'+box.clientHeight; try{ new ResizeObserver(()=>{ const z=box.clientWidth+'x'+box.clientHeight; if(z===last||!box.isConnected||!box.clientWidth) return; last=z; st.y=null; tpmBuild(box,st); }).observe(box); }catch(e){}
+  // Escape and Back close the open sheet first, the pass second
+  ov.addEventListener('keydown',e=>{ if(e.key==='Escape'&&st.sheet){ e.preventDefault(); e.stopPropagation(); tpmSheet(box,st,null); } });
+  if(st.fresh){ st.fresh=false; try{ ov.focus({preventScroll:true}); }catch(e){} } }
+function tpmBuild(box,st){
+  const m=tpmModel(), W=box.clientWidth||window.innerWidth, H=box.clientHeight||window.innerHeight, desk=W>=900&&H>=560, land=!desk&&W>H&&H<560&&W>=560, u=desk?Math.max(.8,Math.min(1.6,H/900,W/1440)):1;
+  const pw=desk?Math.round(412*Math.max(.86,u)):land?360:0, G=tpmTrail(W-pw,H,desk,u), ts=desk?Math.max(46,Math.round(54*u)):54, P=G.P, pk=P[PASS_TIERS], me=P[Math.min(PASS_TIERS,m.tier)], up=m.tier>=PASS_TIERS, n=v=>v.toFixed(1);
+  if(st.sel===null||(!m.offer&&st.sel==='full')) st.sel=tpmFirst(m);
+  const mineLook=S.look||DEFLOOK, fh=Math.round(101*Math.max(.86,u)), ch=Math.round(130*Math.max(.86,u)), flag=m.bt?P[m.bt]:null, near=flag&&Math.abs(flag[0]-me[0])<100&&Math.abs(flag[1]-me[1])<30, topT=m.T[PASS_TIERS], tw=desk?60*u:-156;
+  const keep=[[me[0]-32*u,me[1]-fh-2,me[0]+32*u,me[1]+38*u],[pk[0]-46*u,pk[1]-ch-6,pk[0]+46*u,pk[1]+10],[pk[0]+tw-4,pk[1]-(desk?104*u:128),pk[0]+tw+150*u,pk[1]+4]]; if(flag) keep.push([flag[0]-66*u,flag[1]+14*u,flag[0]+66*u,flag[1]+(near?80:50)*u]); if(desk) keep.push([0,0,336*u,Math.min(H*.45,360*u)]);
+  [mineLook,tpmLook(m,st.sel),up?mineLook:passCapstoneLook()].forEach(l=>g3dPic(l,'fig'));   // the golfers are drawn before the tiles
+  const low=desk&&H<800, side=low&&pk[0]+tw+272*u<W-pw, otx=desk?pk[0]+tw+(side?140*u:0):14, oty=desk?pk[1]+(side?-24:2):pk[1]-78;   // the Overtime button: past the summit, where the sky or the snow is clear
+  if(m.sys) keep.push([otx-2,oty-2,otx+126*u,oty+46]);
+  const spot=tpmHang(G,W-pw,desk,u,m,ts,keep), row=[];
+  for(let t=1;t<=PASS_TIERS;t++){ const x=m.T[t], p=P[t], on=t<=m.tier, rd=x.ready.free||x.ready.prem, cls=(on?' done':m.bt&&t<=m.bt?' yours':'')+(rd?' ready':'')+(t===Math.min(m.tier,PASS_TIERS)||t===PASS_TIERS?' at':''), nm=tpmLines(x.lane==='free'?x.free:x.prem)[0], q=spot[t];
+    const say=`Tier ${t}: ${nm}${rd?', ready to claim':on?', reached':''}`;
+    row.push(`<button type="button" class="tpm-n${cls}" data-s="${t}" tabindex="-1" style="left:${n(p[0])}px;top:${n(p[1])}px" aria-label="${esc(say)}"><b>${t}</b></button>`);
+    if(!q) continue; const off=Math.abs(q[0])>3||Math.abs(q[1]+ts/2+24*u)>9, lockd=m.offer&&x.lane==='prem', rdc=x.ready[x.lane], got=x.got[x.lane];
+    row.push(`<button type="button" class="tpm-m${rdc?' ready':got?' done':''}${lockd&&m.bt&&t<=m.bt?' yours':''}${off?' off':''}" data-s="${t}" tabindex="-1" aria-hidden="true" style="left:${n(p[0]+q[0])}px;top:${n(p[1]+q[1])}px;width:${ts}px;height:${ts}px">${passCosThumb(x.c)}${off?`<em>${t}</em>`:''}${got?`<span class="ck">${tpmI('ok')}</span>`:lockd?`<span class="lk">${tpmI('lock')}</span>`:''}</button>`); }
+  const capL=tpmLines(topT.prem), deco=tpmScene().lights?'<div class="tpdeco tpd-fr" aria-hidden="true"><i class="tpd-lights"></i></div>':passThemeDeco('page'), mine=mineLook;
+  box.className='tpm-app '+(desk?'dk':'ph')+(low?' low':'')+(!desk&&!land&&H<740?' low':'')+(land?' land':'')+(m.offer?' sell':'')+(m.offer&&m.ready.length?' both':''); box.style.setProperty('--u',desk?Math.max(.86,u).toFixed(3):'1'); box.style.setProperty('--pw',pw+'px');
+  box.innerHTML=`${desk?'':'<div class="tpm-hbg"></div>'}${tpmScene().lights?deco:''}<header class="tpm-head">${tpmHead(m,desk)}</header><aside class="tpm-panel${m.offer?' offer':''}" aria-label="${m.offer?'The Tour Pass offer':'The reward on show'}"></aside>
+    <div class="tpm-map"><div class="tpm-world" style="height:${G.WH}px" role="group" aria-label="The trail, ${PASS_TIERS} tiers. Arrow keys walk it.">${tpmScene().lights?'':deco}${tpmScene().snow?`<div class="tpm-fall" aria-hidden="true">${Array.from({length:desk?16:12},(_,i)=>`<i style="left:${(i*61+7)%100}%;--d:${9+(i*5)%8}s;--s:${3+i%3}px;animation-delay:-${(i*7)%13}s"></i>`).join('')}</div>`:''}${row.join('')}
+    ${up?'':`<button type="button" class="tpm-top" data-s="${PASS_TIERS}" tabindex="-1" aria-hidden="true" style="left:${n(pk[0])}px;top:${n(pk[1]+6)}px">${pxFigureHTML(m.def.capstone?passCapstoneLook():mine,ch)}</button>`}
+    <div class="tpm-topt" style="left:${n(pk[0]+tw)}px;top:${n(pk[1]-(desk?98*u:122))}px"><div class="tpm-k">Tier ${PASS_TIERS}</div><div class="tpm-nm">${tpmTwo(capL[0])}</div>${topT.prem.cos2?`<div class="s">+ ${desk?esc(capL[1]):esc(capL[1]).replace(' ','<br>')}</div>`:''}</div>
+    ${m.sys?`<button type="button" class="tpm-otb${m.ot?' on':''}" data-sheet="ot" style="left:${n(otx)}px;top:${n(oty)}px">${tpmI('star')}<span>Overtime${m.ot?` ${m.tx}/${PASS_OT_MAX}`:''}</span></button>`:''}
+    <span class="tpm-me" style="left:${n(me[0])}px;top:${n(me[1]+9*u)}px">${pxFigureHTML(mine,up?ch:fh)}</span><span class="tpm-you" style="left:${n(me[0])}px;top:${n(me[1]+15*u)}px">${!m.signed?'You':m.tx?'Tier '+m.tx:'Start'}</span>${flag?`<span class="tpm-start" style="left:${n(flag[0])}px;top:${n(flag[1]+(near?44:17)*u)}px">Start here today</span>`:''}</div></div>`;
+  const map=box.querySelector('.tpm-map'), world=map.firstElementChild, cv=tpmDraw(G,desk?W:W-pw,desk,u,m); cv.style.width=Math.ceil((desk?W:W-pw)/(desk&&u>=1.18?4:3))*(desk&&u>=1.18?4:3)+'px'; world.insertBefore(cv,world.firstChild);
+  const lg=box.querySelector('.tpd-fr .tpd-lights'); if(lg&&tpmScene().lights) tpmLights(desk?W:W-pw,desk).forEach(c=>lg.appendChild(c));
+  tpmShow(box,st,m,desk);
+  // a phone opens on the stretch that matters (your tier, or the head start), with the golfer always on show
+  if(!desk){ box.querySelector('.tpm-hbg').style.height=box.querySelector('.tpm-head').offsetHeight+26+'px'; const aim=m.bt?(m.tier+m.bt)/2:m.tier+2, y=P[Math.round(Math.max(0,Math.min(PASS_TIERS,aim)))][1]; map.scrollTop=st.y===null?Math.max(tpmMid(map,y),Math.min(me[1]-map.clientHeight+66,tpmMid(map,me[1])+60)):st.y; map.addEventListener('scroll',()=>{ if(box.isConnected) st.y=map.scrollTop; },{passive:true}); }
+  // ---- what a tap does ----
+  const pick=(t,o)=>{ st.sel=t; tpmShow(box,st,m,desk); if(o&&o.focus){ const b=world.querySelector('.tpm-n[data-s="'+t+'"]'); if(b){ b.focus({preventScroll:true}); if(!desk) tpmScrollTo(map,P[t][1]); } } };
+  box.onclick=e=>{ const b=e.target.closest('button'); if(!b){ if(e.target.classList.contains('tpm-scrim')) tpmSheet(box,st,null); return; } const d=b.dataset;
+    if(b.classList.contains('tpm-back')||d.playnow!==undefined){ if(d.playnow!==undefined) try{ track('tourpass_play_now',{tier:m.tx}); }catch(x){} S.overlay=null; render(); return; }
+    if(d.shut!==undefined){ tpmSheet(box,st,null); return; }
+    if(d.sheet){ tpmSheet(box,st,d.sheet,m,b); return; }
+    if(d.sum){ if(!desk) tpmScrollTo(map,P[PASS_TIERS][1]); pick(PASS_TIERS); return; }
+    if(d.s){ const t=+d.s; pick(m.offer&&st.sel===t?'full':t,{}); return; }
+    if(d.step){ const L=(m.offer?['full']:[]).concat(m.ex), i=L.indexOf(st.sel), s=+d.step; let j=i; if(i>=0) j=(i+s+L.length)%L.length; else { j=L.findIndex(t=>t!=='full'&&t>st.sel); j=j<0?0:s>0?j:(j-1+L.length)%L.length; } if(!L.length) return; pick(L[j]); const a=box.querySelector(`.arr[data-step="${d.step}"]`); if(a) a.focus({preventScroll:true}); return; }
+    if(d.buypass!==undefined){ beginPassPurchase(); return; }
+    if(b.id==='tp-signin'){ S.overlay='account'; S.acctMode='signin'; S.acctErr=''; render(); return; }
+    if(d.claimall!==undefined){
+      if(m.ready.length>1){ const got=passClaimAll(); if(got.length){ S.passClaimSummary=passClaimAgg(got); S.overlay='passclaim'; render(); } return; }
+      const c=m.ready[0], rr=passClaim(c.t,c.lane); if(!rr.ok){ toast(rr.msg); return; }
+      st.sel=c.t; st.pop=true; try{ sfx('holeGood'); }catch(x){} try{ buzz(12); }catch(x){} render(); toast('<span style="color:var(--gold);font-weight:800">Claimed!</span> '+passRewardLabel(rr.reward),3200); } };
+  // the trail is one stop on the Tab key; the arrows walk it a tier at a time
+  world.onkeydown=e=>{ const b=e.target.closest('.tpm-n'); if(!b) return; const t=+b.dataset.s, k={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:10,PageDown:-10,Home:-99,End:99}[e.key]; if(!k) return; e.preventDefault(); pick(Math.max(1,Math.min(PASS_TIERS,t+k)),{focus:1}); };
+  if(st.sheet) tpmSheet(box,st,st.sheet,m); }
+// how far to scroll a phone's trail so a height on it sits in the middle of what the head and the sheet leave open
+function tpmMid(map,y){ const hb=map.parentNode.querySelector('.tpm-hbg'); return y-45-((hb?hb.offsetHeight-20:0)+map.clientHeight-24)/2; }
+function tpmScrollTo(map,y){ let still=false; try{ still=matchMedia('(prefers-reduced-motion:reduce)').matches; }catch(e){} map.scrollTo({top:tpmMid(map,y),behavior:still?'auto':'smooth'}); }
+// the panel for the reward on show, and the mark on the trail that says which one it is
+function tpmShow(box,st,m,desk){ const pn=box.querySelector('.tpm-panel'), had=pn.contains(document.activeElement), sel=st.sel; pn.innerHTML=tpmPanel(m,sel,desk);
+  const at=sel==='full'?Math.max(1,Math.min(PASS_TIERS,m.tier)):sel; box.querySelectorAll('[data-s]').forEach(b=>{ const t=+b.dataset.s; b.classList.toggle('sel',t===sel); if(b.classList.contains('tpm-n')){ b.tabIndex=t===at?0:-1; if(t===sel) b.setAttribute('aria-current','true'); else b.removeAttribute('aria-current'); } });
+  const mir=pn.querySelector('.tpm-mir'), fig=pn.querySelector('[data-look]'), look=tpmLook(m,sel), aura=!!fxOf(look), room=mir.clientHeight-(desk?(aura?104:78):30); let k=1;
+  try{ const a=g3dPic(look,'fig'), b=g3dPic(S.look||DEFLOOK,'fig'); if(a&&b&&a.h&&b.h) k=Math.max(1,Math.min(1.12,a.h/b.h)); }catch(e){}   // a tall hat makes a taller picture, not a smaller golfer
+  fig.innerHTML=pxFigureHTML(look,Math.round(Math.max(70,Math.min(room,(desk?345*parseFloat(box.style.getPropertyValue('--u')||1):200)*k))));
+  if(st.pop){ st.pop=false; mir.classList.add('pop'); mir.insertAdjacentHTML('beforeend',`<span class="spk" aria-hidden="true">${Array.from({length:12},(_,i)=>`<i style="--a:${i*30}deg"></i>`).join('')}</span>`); const g=pn.querySelector('.tpm-go'); if(g) g.focus({preventScroll:true}); }
+  else if(had){ const g=pn.querySelector('.tpm-go,.tpm-buy'); if(g) g.focus({preventScroll:true}); } }
+function tpmSheet(box,st,id,m,from){ const old=box.querySelector('.tpm-sheet'); if(old){ old.remove(); box.querySelector('.tpm-scrim').remove(); }
+  const rest=[...box.children]; if(!id){ st.sheet=null; rest.forEach(n=>{ n.inert=false; }); const b=st.from&&box.querySelector(`[data-sheet="${st.from}"]`); if(b) b.focus({preventScroll:true}); return; }
+  st.sheet=id; if(from) st.from=id; rest.forEach(n=>{ n.inert=true; });
+  box.insertAdjacentHTML('beforeend',`<div class="tpm-scrim"></div><div class="tpm-sheet tpm-s-${id}" role="dialog" aria-modal="true" aria-labelledby="tpm-sh-t">${tpmSheetHTML(m,id)}</div>`);
+  const x=box.querySelector('.tpm-sheet [data-shut]'); if(x&&from) x.focus({preventScroll:true}); }
+let _tpmcss=false;
+function tpmStyleOnce(){ if(_tpmcss) return; _tpmcss=true; const st=document.createElement('style'), z=n=>`calc(${n}px*var(--u))`, f=n=>`max(12px,calc(${n}px*var(--u)))`; st.textContent=`
+  .ov.tpm{--ice:var(--tp-acc2,#cfeeff);--soft:rgba(226,238,250,.74);--line:rgba(207,238,255,.17);--tpf:env(safe-area-inset-bottom,0px);padding:0!important;overflow:hidden;background:#060d20;color:#f4e8d6;outline:0;font-family:var(--body)}
+  body.rtg-sticky-on .ov.tpm{--tpf:var(--sticky-ad-h,0px)}
+  .tpm-app{position:absolute;left:0;right:0;top:0;bottom:0}
+  .tpm-app.dk{bottom:var(--tpf)}
+  .tpm button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .tpm button:focus-visible{outline:3px solid #ffe07a;outline-offset:2px}
+  .tpm-i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .tpm-k{font:800 ${f(12)}/1 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--ice);white-space:nowrap;display:flex;align-items:center;gap:8px}
+  .tpm-pro,.tpm-new{display:inline-block;padding:4px 7px 3px;border-radius:7px;font:800 11px/1 var(--body);letter-spacing:.12em;color:#fff;background:linear-gradient(180deg,#a47cff,#6a3fd8)}
+  .tpm-new{background:rgba(207,238,255,.16);color:var(--ice)}
+  .tpm-nm{font:700 ${z(27)}/1.08 var(--serif);color:#fff;text-shadow:0 2px 14px rgba(2,8,28,.7);text-wrap:balance}
+  .tpm-ibtn{width:46px;height:46px;border-radius:14px;display:grid!important;place-items:center;flex:none;background:rgba(8,20,42,.62)!important;border:1px solid var(--line)!important}
+  .tpm-ttl{font:400 ${z(56)}/.98 var(--display);text-transform:uppercase;letter-spacing:0;color:#fff;text-shadow:0 3px 24px rgba(2,8,28,.6);margin:0}
+  .tpm-ring{width:${z(62)};height:${z(62)};border-radius:50%;display:grid;place-items:center;flex:none;background:conic-gradient(var(--ice) calc(var(--p)*1%),rgba(207,238,255,.2) 0)}
+  .tpm-ring>span{width:82%;height:82%;border-radius:50%;background:#0b1a36;display:grid;place-items:center;font:400 ${z(23)}/1 var(--display);color:#fff}
+  .tpm-bar{display:block;height:8px;border-radius:9px;background:rgba(207,238,255,.17);overflow:hidden}.tpm-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--tp-acc),var(--tp-acc2))}
+  /* the mountain */
+  .tpm-map{position:absolute;inset:0;z-index:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.tpm-map::-webkit-scrollbar{display:none}
+  .tpm-world{position:relative;width:100%;overflow:hidden}
+  .tpm-scene{position:absolute;left:0;top:0;height:100%;image-rendering:pixelated}
+  .tpm .tpdeco{position:absolute;inset:0;z-index:1}
+  .tpm .tpdeco.tpd-fr{bottom:auto;height:56px}.tpm .ph .tpdeco.tpd-fr{height:24px}   /* the string of lights, and no lower than it hangs */
+  .tpm .tpdeco .tpd-pk,.tpm .tpdeco .tpd-web,.tpm .tpdeco .tpd-fog,.tpm .tpdeco .tpd-moon,.tpm .tpdeco .tpd-hmoon{display:none}
+  .tpm .tpd-lights{left:0;top:0;width:100%;height:auto;filter:none}.tpm .tpd-lights canvas{position:absolute;left:0;top:0;width:100%;image-rendering:pixelated}
+  .tpm-fall{position:absolute;inset:0;pointer-events:none;overflow:hidden}.tpm-fall i{position:absolute;top:-12px;width:var(--s);height:var(--s);background:#fff;opacity:.8;animation:tpmFall var(--d) linear infinite}
+  .ph .tpm-fall i{--k:1640px}
+  @keyframes tpmFall{to{transform:translate(38px,var(--k,112vh))}}
+  @keyframes tpmGlow{to{opacity:.25}}
+  .tpm .tpd-lights .gl{animation:tpmGlow 1.8s ease-in-out infinite alternate}
+  .tpm-n{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px!important;display:grid;place-items:center;z-index:2}
+  .tpm-n>b{min-width:${z(27)};height:${z(27)};border-radius:99px;display:grid;place-items:center;font:800 ${f(14)}/1 var(--body);background:#24406f;color:#fff;border:2px solid #dbe9ff;box-shadow:0 2px 0 rgba(20,40,90,.5)}
+  .tpm-n.done>b{background:#eaf5ff;color:#12305c;border-color:var(--tp-acc)}
+  .tpm-n.yours>b{background:#c4242e;border-color:#ffd0d2}
+  .tpm-n.ready>b{background:#ffe07a;color:#2a1b03;border-color:#fff}
+  .tpm-n.at>b{opacity:0}
+  .tpm-n.sel>b{outline:3px solid #fff;outline-offset:1px}
+  .tpm-m{position:absolute;transform:translate(-50%,-50%);border-radius:${z(15)};z-index:3;padding:${z(6)}!important;background:radial-gradient(circle at 50% 35%,#4c6ec0,#1f2d68)!important;border:2px solid #b9a4ff!important;box-shadow:0 5px 12px rgba(8,20,60,.45);transition:transform .14s ease}
+  .tpm-m::after{content:"";position:absolute;left:50%;top:100%;margin:1px 0 0 -7px;border:7px solid transparent;border-top:8px solid #b9a4ff;border-bottom:0}
+  .tpm-m.off::after{display:none}.tpm-m em{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);padding:3px 6px 2px;border-radius:7px;background:#152449;border:1px solid #dbe9ff;color:#fff;font:800 12px/1 var(--body);font-style:normal}
+  .tpm-m .sthumb{width:100%;height:100%}.tpm-m .sthumb:not(.color){background:none!important;border:0!important;box-shadow:none!important}
+  .tpm-m .sthumb img{width:100%!important;height:100%!important;object-fit:contain;margin:0!important;filter:drop-shadow(0 3px 4px rgba(0,5,20,.5))}.tpm-m .sthumb[style*="overflow:hidden"]{border-radius:9px}
+  .tpm-m.done{border-color:var(--tp-acc)!important;background:radial-gradient(circle at 50% 35%,#5d86ba,#27446f)!important}.tpm-m.done::after{border-top-color:var(--tp-acc)}
+  .tpm-m.yours{border-color:#ff7d84!important;background:radial-gradient(circle at 50% 35%,#96405c,#4b1c3d)!important}.tpm-m.yours::after{border-top-color:#ff7d84}
+  .tpm-m.ready{border-color:#ffe07a!important;box-shadow:0 0 0 4px rgba(255,224,122,.35),0 0 30px rgba(255,214,90,.8)}.tpm-m.ready::after{border-top-color:#ffe07a}
+  .tpm-m.sel{outline:3px solid #fff;outline-offset:2px}
+  @media (hover:hover){.tpm-m:hover,.tpm-top:hover{transform:translate(-50%,-50%) scale(1.07)}.tpm-top:hover{transform:translate(-50%,-100%) scale(1.03)}}
+  .tpm-m .ck,.tpm-m .lk{position:absolute;right:-8px;top:-8px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#2fb98a;color:#04231a}.tpm-m .lk{background:#152449;color:#fff;border:1px solid #b9a4ff}.tpm-m .ck .tpm-i{width:12px;height:12px;stroke-width:3.6}.tpm-m .lk .tpm-i{width:11px;height:11px;stroke-width:2.6}
+  .tpm-me{position:absolute;z-index:4;transform:translate(-50%,-100%);pointer-events:none}
+  .tpm-me::before{content:"";position:absolute;left:12%;right:12%;bottom:-3px;height:10px;border-radius:50%;background:rgba(20,40,90,.35)}.tpm-me>*{position:relative}
+  .tpm-you,.tpm-start{position:absolute;z-index:5;transform:translate(-50%,0);white-space:nowrap;pointer-events:none;border-radius:9px}
+  .tpm-you{padding:4px 9px 3px;background:#fff;color:#12305c;font:800 ${f(13)}/1 var(--body)}
+  .tpm-start{padding:7px 11px 6px;background:linear-gradient(180deg,#d22a33,#a3121b);border:1px solid #ff9ea2;color:#fff;font:800 ${f(14)}/1 var(--body)}
+  .tpm img.pxfigsm[data-g3d]{aspect-ratio:1/2}   /* a golfer still being drawn holds a golfer's shape, not a square */
+  .tpm-top{position:absolute;z-index:4;transform:translate(-50%,-100%);transition:transform .14s ease}
+  .tpm-topt{position:absolute;z-index:3;white-space:nowrap;pointer-events:none}.tpm-topt .tpm-k{color:#8af0c0;margin-bottom:6px}.tpm-topt .tpm-nm{font-size:${z(20)}}.tpm-topt .s{font:700 ${f(14)}/1.25 var(--body);color:var(--soft);margin-top:3px}
+  .ph .tpm-topt{text-shadow:0 1px 8px #0a1436}
+  .tpm-otb{position:absolute;z-index:4;display:flex!important;align-items:center;gap:6px;min-height:44px;padding:0 13px!important;border-radius:14px;background:rgba(8,20,42,.72)!important;border:1px solid var(--line)!important;font:800 ${f(13)}/1 var(--body)!important;white-space:nowrap}.tpm-otb .tpm-i{width:16px;height:16px;color:#c9a0ff}.tpm-otb.on{border-color:#c9a0ff!important}
+  /* the head */
+  .tpm-head{position:absolute;z-index:5;pointer-events:none}.tpm-head button{pointer-events:auto}
+  .tpm-hrow{display:flex;align-items:center;gap:12px}
+  .dk .tpm-head{left:${z(36)};top:max(${z(46)},36px)}
+  .dk .tpm-ttl{margin:${z(14)} 0}
+  .tpm-pg{display:flex;gap:12px;align-items:center;font:800 ${f(16)}/1.25 var(--body)}.tpm-pg b,.tpm-pg i{display:block;font:inherit;font-style:normal}.tpm-pg i{color:var(--soft)}
+  .tpm-ev{display:flex;align-items:flex-start;gap:7px;margin-top:${z(13)};font:800 ${f(14.5)}/1.25 var(--body);color:#ffd98a}.tpm-ev .tpm-i{width:17px;height:17px}.tpm-ev b,.tpm-ev i{display:block;font:inherit;font-style:normal}.tpm-ev i{color:var(--soft)}
+  /* the panel */
+  .tpm-panel{position:absolute;z-index:6;display:flex;flex-direction:column;background:rgba(8,20,42,.66);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 18px 44px rgba(0,6,22,.38),inset 0 1px 0 rgba(255,255,255,.07)}
+  .tpm-panel.offer{border-color:var(--tps-bd,rgba(167,139,250,.5))}
+  .tpm-panel.offer::before{content:"";position:absolute;z-index:3;left:24px;right:24px;top:-1px;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(180deg,var(--tps-r1,#c06bff),var(--tps-r2,#7a2fd0))}
+  .tpm-offk{color:var(--tps-kc,#c9aaff)}
+  .dk .tpm-panel{right:${z(28)};top:max(${z(28)},20px);bottom:max(${z(28)},20px);width:calc(var(--pw) - ${z(28)});border-radius:22px;padding:0 ${z(20)} ${z(18)};overflow:hidden auto;scrollbar-width:none}
+  .tpm-mir{position:relative;flex:1 1 0;min-height:120px;background:radial-gradient(70% 46% at 50% 58%,rgba(150,205,255,.34),rgba(150,205,255,0)),linear-gradient(180deg,rgba(26,48,104,.5),rgba(12,26,62,0))}
+  .dk .tpm-mir{margin:0 calc(-20px*var(--u))}
+  .tpm-mir.bg::before{content:"";position:absolute;inset:0;background:var(--bgp) center/cover;image-rendering:pixelated;opacity:.85;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+  .tpm-mir .fig{position:absolute;left:50%;bottom:${z(36)};transform:translateX(-50%);display:flex;justify-content:center;pointer-events:none}
+  .tpm-mir .fl{position:absolute;left:50%;bottom:${z(20)};width:${z(250)};height:${z(44)};transform:translateX(-50%);border-radius:50%;background:radial-gradient(#fff,#cfe0fa 60%,#8fabdb);opacity:.95}
+  .tpm-mir .tpm-tag{position:absolute;left:${z(20)};top:${z(18)}}
+  .tpm-mir .plate{position:absolute;z-index:2;left:50%;bottom:-2px;transform:translateX(-50%);padding:8px 17px 7px;border-radius:9px;font:700 ${f(15)}/1 var(--serif);letter-spacing:.05em;white-space:nowrap}
+  .tpm-mir .prize{position:absolute;right:${z(28)};bottom:${z(24)};width:${z(74)};height:${z(74)};color:#ff9ccb;filter:drop-shadow(0 5px 8px rgba(0,5,20,.5))}.tpm-mir .prize>*{width:100%!important;height:100%!important;object-fit:contain;image-rendering:pixelated;display:block}
+  .tpm .arr{position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:14px;display:grid;place-items:center;background:rgba(10,24,54,.55);border:1px solid var(--line)}.tpm .arr.l{left:14px}.tpm .arr.r{right:14px}
+  .tpm-info{padding:${z(12)} 0 ${z(14)}}.tpm-info .tpm-nm{margin:${z(8)} 0 ${z(9)}}.tpm-k.rd{color:#ffe07a}
+  .tpm-lanes{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tpm-lanes>div{border-radius:14px;padding:${z(11)} ${z(13)};background:rgba(207,238,255,.07);border:1px solid var(--line);font:700 ${f(15)}/1.25 var(--body)}
+  .tpm-lanes .prem{background:rgba(140,100,255,.2);border-color:rgba(181,139,255,.45)}.tpm-lanes small{display:flex;justify-content:space-between;align-items:center;min-height:18px;margin-bottom:6px;font:800 12px/1 var(--body);letter-spacing:.12em;color:var(--soft)}.tpm-lanes small .tpm-i{width:15px;height:15px;color:#4fd8a6;stroke-width:3}.tpm-lanes .prem small .tpm-i:last-child{stroke-width:2.6}.sell .tpm-lanes .prem small .tpm-i{color:var(--soft)}.tpm-lanes em{font-style:normal;color:#ffe07a;letter-spacing:.04em}
+  .tpm-info.offer{text-align:center}.tpm-info.offer .tpm-k{justify-content:center}
+  .tpm-h{margin:${z(8)} 0 0;font:400 ${z(32)}/1.02 var(--display);text-transform:uppercase;letter-spacing:0;color:#fff}
+  .tpm-sub{margin:${z(8)} 0 0;font:700 ${f(14)}/1.3 var(--body);color:var(--soft)}.tpm-sub b{color:var(--gold)}
+  .tpm-haul{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:${z(13)}}.tpm-haul div+div{border-left:1px solid var(--line)}
+  .tpm-haul b{display:block;font:400 ${z(30)}/1 var(--display);color:#fff}.tpm-haul span{display:block;margin-top:5px;font:800 ${f(13)}/1 var(--body);color:var(--soft)}
+  .tpm .tpm-perks{display:block;width:100%;padding:${z(12)} 0 ${z(15)};border-top:1px solid var(--line);text-align:center}.tpm-perks .r{display:flex;justify-content:space-between;gap:4px}.tpm-perks .r>span{flex:1;font:700 ${f(12.5)}/1.12 var(--body);color:var(--soft)}.tpm-perks .tpm-i{display:block;margin:0 auto 5px;color:var(--ice);width:21px;height:21px}.tpm-perks b{display:block;color:#fff}.tpm-perks small{display:block;margin-top:9px;font:700 12px/1.2 var(--body);color:var(--soft)}
+  .tpm-foot i{font-style:normal}.low .tpm-foot i,.low .tpm-perks,.dk:not(.low) .tpm-foot .perk{display:none!important}
+  /* the one action */
+  .tpm .tpm-go,.tpm .tpm-buy{position:relative;display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;flex:none;min-height:${z(70)};border-radius:20px;padding:0 10px 0 20px}
+  .tpm .tpm-go{background:linear-gradient(180deg,#fff0a6,#ffe07a 40%,#ebb02e);color:#17120a;box-shadow:0 14px 34px rgba(241,208,74,.3),inset 0 1px 0 rgba(255,255,255,.7)}
+  .tpm .tpm-go.play{background:linear-gradient(180deg,#fff,var(--tp-acc2) 45%,var(--tp-acc));box-shadow:0 14px 34px rgba(4,12,40,.4),inset 0 1px 0 rgba(255,255,255,.8);color:#0a1a36}
+  .tpm-go:active,.tpm-buy:active{transform:translateY(1px)}
+  .tpm-go b,.tpm-buy b{display:block;font:400 ${z(29)}/1 var(--display);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}.tpm-go small,.tpm-buy small{display:block;margin-top:5px;font:800 ${f(13.5)}/1 var(--body);white-space:nowrap}
+  .tpm-go .ar{width:${z(50)};height:${z(50)};border-radius:14px;background:#17120a;color:#ffe07a;display:grid;place-items:center;flex:none}.tpm-go.play .ar{background:#0a1a36;color:var(--tp-acc2)}.tpm-go .tpm-i{width:24px;height:24px}
+  .tpm .tpm-buy{padding:8px 15px 12px 14px;min-height:${z(78)};color:#fff;background:linear-gradient(180deg,var(--tps-r1,#b45cff),var(--tps-r2,#6f28c6));box-shadow:0 14px 34px rgba(4,8,30,.5),inset 0 1px 0 rgba(255,255,255,.28)}
+  .tpm-buy .l{flex:1}.tpm-buy b{font-size:${z(24)}}.tpm-buy small{color:#ffe9c2}.tpm-buy.guest small{margin:0 0 4px}.tpm-buy .pr{font:400 ${z(31)}/1 var(--display);white-space:nowrap}
+  .tpm-foot{display:flex;gap:8px;margin-top:${z(12)}}.tpm .tpm-foot button{height:max(44px,${z(48)});border-radius:14px;border:1px solid var(--line);background:rgba(207,238,255,.06);display:flex;align-items:center;justify-content:center;gap:7px;font:800 ${f(14.5)}/1 var(--body);white-space:nowrap}.tpm-foot .big{flex:1;min-width:0}.tpm-foot .ico{width:48px;flex:none}.tpm-foot .tpm-i{color:var(--ice);width:18px;height:18px}.tpm-foot u{text-decoration:none;color:var(--gold)}
+  .tpm .tpm-foot .gold{background:linear-gradient(180deg,#fff0a6,#ffe07a 40%,#ebb02e);color:#17120a;border-color:#ffe07a}
+  .tpm-fine{font:700 ${f(13)}/1.25 var(--body);color:var(--soft);text-align:center;margin-top:${z(10)}}
+  .dk .tpm-info,.dk .tpm-foot,.dk .tpm-fine,.dk .tpm-perks{flex:none}
+  /* a phone: the trail scrolls between a head and a sheet that holds the golfer and the button */
+  .ph{--sh:300px}.ph.low{--sh:246px}
+  .ph .tpm-map{bottom:calc(var(--sh) + var(--tpf) - 24px)}
+  .tpm-hbg{position:absolute;z-index:1;left:0;right:0;top:0;background:linear-gradient(180deg,rgba(6,14,38,.97),rgba(6,14,38,.93) 84%,rgba(6,14,38,0));pointer-events:none}
+  .ph .tpm-head{pointer-events:auto;left:0;right:0;top:0;padding:calc(19px + env(safe-area-inset-top,0px)) 14px 0}
+  .ph .tpm-hrow{gap:9px}.ph .tpm-hn{flex:1;min-width:0}.ph .tpm-k{letter-spacing:.13em;gap:6px}.ph .tpm-ttl{font-size:clamp(19px,5.9vw,25px);line-height:1.05;margin:5px 0 0;white-space:nowrap}.ph .tpm-head .tpm-ibtn{width:44px;height:44px}.ph .tpm-ring{width:50px;height:50px}.ph .tpm-ring>span{font-size:19px}
+  .tpm-xpr{display:flex;justify-content:space-between;margin:9px 0 6px;font:800 14px/1 var(--body)}.tpm-xpr span{color:var(--soft)}
+  .ph .tpm-ev{margin-top:8px;font-size:13px;line-height:1.1}.ph .tpm-ev b,.ph .tpm-ev i{display:inline}.ph .tpm-ev .tpm-i{width:14px;height:14px}.ph .tpm-ev i::before{content:"· "}
+  .ph .tpm-panel{left:0;right:0;bottom:0;height:calc(var(--sh) + var(--tpf));border-width:1px 0 0;border-radius:24px 24px 0 0;padding:14px max(14px,calc((100% - 560px)/2)) calc(14px + var(--tpf));background:rgba(8,20,46,.96);display:grid;grid-template:minmax(0,1fr) auto auto/clamp(112px,33vw,136px) minmax(0,1fr);column-gap:10px;row-gap:9px}
+  .ph .tpm-mir{grid-area:1/1/3/2;min-height:0;background:radial-gradient(closest-side at 50% 54%,rgba(150,205,255,.26),rgba(150,205,255,0))}.ph .tpm-mir .fig{bottom:14px}.ph .tpm-mir .fl{width:108px;height:23px;bottom:3px}.ph .tpm-mir .plate{bottom:0;font-size:11px;padding:6px 9px 5px}.ph .tpm-mir .tpm-tag,.ph .arr{display:none!important}.ph .tpm-mir .prize{width:42px;height:42px;right:0;bottom:6px}.ph .tpm-mir.bg::before{border-radius:14px}
+  .ph .tpm-info{grid-area:1/2;padding:3px 0 0;overflow:hidden}.ph .tpm-foot{grid-area:2/2;margin:0;gap:6px}.ph .tpm-go,.ph .tpm-buy{grid-area:3/1/4/3}
+  .ph .tpm-info .tpm-nm{font-size:20px;margin:7px 0 8px}
+  .ph .tpm-lanes{display:block}.ph .tpm-lanes>div{display:flex;gap:7px;align-items:baseline;padding:0;border:0;background:none;font-size:14.5px;margin-top:5px}.ph .tpm-lanes small{min-height:0;margin:0;flex:none;min-width:34px;font-size:11px;letter-spacing:.06em}.ph .tpm-lanes .tpm-pro{padding:3px 5px 2px;font-size:10.5px}.ph .tpm-lanes small .tpm-i,.ph .tpm-lanes small em{display:none}.ph .tpm-lanes .free{color:var(--soft)}
+  .ph .tpm-info.offer{text-align:left}.ph .tpm-info.offer .tpm-k{justify-content:flex-start}.ph .tpm-h{font-size:27px;margin-top:6px}.ph .tpm-sub{font-size:13px;margin-top:5px}.ph .tpm-sub .two{display:none}.ph .tpm-haul{margin-top:10px}.ph .tpm-haul b{font-size:23px}.ph .tpm-haul span{font-size:12px}.ph .tpm-haul{grid-template-columns:.95fr 1.1fr .8fr}
+  .ph .tpm-go,.ph .tpm-buy{min-height:66px}.ph .tpm-go b{font-size:27px}.ph .tpm-foot button{height:44px;font-size:14px;gap:5px}.ph .tpm-foot .ico{width:44px}
+  .ph.low .tpm-panel{padding-top:10px;row-gap:7px}.ph.low .tpm-go,.ph.low .tpm-buy{min-height:58px}.ph.low .tpm-h,.ph.low .tpm-info.offer .tpm-k{display:none}.ph.low .tpm-info .tpm-nm{font-size:18px;margin:5px 0}.ph.low .tpm-sub{margin-top:0}
+  .ph.low .tpm-info.offer:not(:has(.tpm-sub)) .tpm-h{display:block;margin-top:0;font-size:24px}
+  /* a phone on its side: the same page with the sheet standing at the right */
+  .ph.land .tpm-map,.ph.land .tpdeco{right:var(--pw)}.ph.land .tpm-map{bottom:0}.ph.land .tpm-hbg,.ph.land .tpm-head{right:var(--pw)}
+  .ph.land .tpm-panel{left:auto;top:0;width:var(--pw);height:auto;padding-left:14px;border-width:0 0 0 1px;border-radius:0;grid-template-columns:112px minmax(0,1fr);padding-top:calc(16px + env(safe-area-inset-top,0px));padding-right:calc(14px + env(safe-area-inset-right,0px))}
+  .ph.land .tpm-foot .big .tpm-i{display:none}.ph.land .tpm-buy b{font-size:22px}.ph.land .tpm-buy .pr{font-size:27px}
+  @media (max-width:380px){.ph .tpm-foot .big .tpm-i{display:none}.ph .tpm-k{letter-spacing:.06em}}
+  /* the sheets */
+  .tpm-scrim{position:absolute;inset:0;z-index:8;background:rgba(3,8,24,.62)}
+  .tpm-sheet{position:absolute;z-index:9;display:flex;flex-direction:column;background:#0d1d40;border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,4,18,.6)}
+  .dk .tpm-sheet{left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,92%);max-height:86%;border-radius:22px;padding:18px 20px 20px}
+  .ph .tpm-sheet{left:0;right:0;bottom:0;max-height:82%;border-radius:24px 24px 0 0;border-width:1px 0 0;padding:14px max(16px,calc((100% - 560px)/2)) calc(20px + var(--tpf))}
+  .tpm-sh-h{display:flex;align-items:center;justify-content:space-between;gap:12px}.tpm-sh-h h2{margin:0;font:400 25px/1.05 var(--display);text-transform:uppercase;letter-spacing:0;color:#fff}
+  .tpm-sh-b{overflow-y:auto;margin-top:8px;font:700 15px/1.4 var(--body)}.tpm-sh-b p{margin:0 0 12px;color:var(--soft)}.tpm-sh-b ul{margin:0;padding:0 0 0 18px}.tpm-sh-b li{margin:8px 0}
+  .tpm-ch{display:grid;grid-template-columns:1fr auto;gap:7px 10px;align-items:center;margin-top:14px;font:700 16px/1.2 var(--body)}.tpm-ch .tpm-bar{grid-column:1/-1;height:6px}.tpm-ch em{font-style:normal;color:var(--gold);font-weight:800;white-space:nowrap}.tpm-ch u{text-decoration:none;color:var(--soft)}.tpm-ch.ok u{color:#4fd8a6}
+  .tpm-st{display:flex;align-items:center;gap:14px;margin:6px 0 12px}.tpm-st p{margin:0}.tpm-st i{width:56px;height:56px;flex:none;border-radius:50%;border:2px dashed rgba(207,238,255,.45);display:grid;place-items:center;font:400 20px/1 var(--display);color:var(--ice)}.tpm-st i.on{border:2px solid var(--tp-acc);background:var(--tp-acc);color:#06203a}
+  .tpm-ot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tpm-otm{padding:12px 4px;border-radius:14px;border:1px solid var(--line);text-align:center;opacity:.62}.tpm-otm b{display:block;color:#c9a0ff}.tpm-otm .tpm-i{width:16px;height:16px}.tpm-otm span{font:800 12px/1 var(--body);letter-spacing:.08em}.tpm-otm.on{opacity:1;border-color:#f1d04a;background:rgba(241,208,74,.12)}.tpm-otm.on b{color:#f1d04a}
+  .tpm .tps-perk span{font-size:13px;color:var(--soft)}.tpm .tps-perk b{font-size:15px}
+  .tpm-mir .spk{position:absolute;left:50%;top:52%}.tpm-mir .spk i{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:#ffd862;box-shadow:0 0 8px #ffd862;transform:rotate(var(--a)) translateY(-150px) scale(.3);opacity:0}
+  @media (prefers-reduced-motion:no-preference){
+    .tpm-mir .spk i{animation:tpmSpark .9s ease-out}.tpm-mir.pop .fig{animation:tpmPop .55s cubic-bezier(.2,1.6,.4,1)}
+    .tpm-m.ready{animation:tpmReady 2s ease-in-out infinite}.tpm-panel .tpm-go:not(.play){animation:tpmGold 2.2s ease-in-out infinite} }
+  @keyframes tpmSpark{0%{transform:rotate(var(--a)) translateY(0);opacity:1}100%{transform:rotate(var(--a)) translateY(-150px) scale(.3);opacity:0}}
+  @keyframes tpmPop{0%{transform:translateX(-50%) scale(.92)}60%{transform:translateX(-50%) scale(1.05)}100%{transform:translateX(-50%) scale(1)}}
+  @keyframes tpmReady{50%{box-shadow:0 0 0 6px rgba(255,224,122,.5),0 0 38px rgba(255,214,90,1)}}
+  @keyframes tpmGold{50%{box-shadow:0 14px 42px rgba(241,208,74,.55),inset 0 1px 0 rgba(255,255,255,.7)}}
+  @media (prefers-reduced-motion:reduce){ .tpm-fall,.tpm .tpdeco:not(.tpd-fr){display:none} .tpm .tpd-lights .gl{animation:none} .tpm-m,.tpm-top{transition:none} }`;
+  document.head.appendChild(st); }
 // Home-screen Tour Pass card (a mode card in the .stack)
 function tourPassCard(){
   const ssn=passSeason(); let mid, badge='';   // the season is the card's top line, so no S<n> chip
