@@ -5,8 +5,8 @@
  * metal, `G` is what glows, and each is one mesh for the whole room however many pieces it holds. A piece stands on
  * its own middle (`go`), keeps the size of its place on the floor, and keeps the heights a guest and a glass use: a
  * seat at 0.5, a table at 0.8, a high top at 1.1. The front of a piece looks south, toward the street. Drawing only. */
-import { cellsOf } from './map.js?v=28';
-import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=17';
+import { cellsOf } from './map.js?v=32';
+import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=28';
 
 const TAU = Math.PI * 2, Q = Math.PI / 2, BR = 0xc99a4a, GD = 0xffc83d, STEEL = 0xc7ccd1;
 const OAK = 0x6b3f22, WALNUT = 0x5a3420, DARK = 0x3a2114, INK = 0x1c1512, IRON = 0x2c2a2c, CREAM = 0xf0e2c0;

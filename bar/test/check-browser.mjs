@@ -54,7 +54,7 @@ const latePub = () => {
     if (CONFIG.items[id].cat === 'wall') { const at = map.wallSlots.find(w => !canHang(map, L, CONFIG, id, w.wall, w.at)); if (at) L.items.push({ uid: L.items.length + 1, id, wall: at.wall, at: at.at }); continue; }
     place: for (const g of map.grid) for (let y = g.gy1 - 1; y >= g.gy0; y--) for (let x = g.gx1 - 1; x >= g.gx0; x--) if (!canPlace(map, L, CONFIG, id, x, y, 0)) { L.items.push({ uid: L.items.length + 1, id, gx: x, gy: y, rot: 0 }); break place; }
   }
-  return { v: 3, seed: 5, night: 23, cash: 300, rep: 4.9, built, hires: { server: 1, bartender: 1, barback: 1, security: 1, cook: 1 }, glassBuy: { pint: 2, shot: 1, tall: 1 }, feats: [], promo: {}, chap: { n: 5, nights: 1, cheers: 2, season: 0 }, layout: L,
+  return { v: 3, seed: 5, night: 23, cash: 300, rep: 4.9, built, hires: { server: 1, bartender: 1, barback: 1, security: 1, cook: 1 }, glassBuy: { pint: 2, shot: 1, tall: 1 }, act: { id: 'teddy', st: { talent: 8, charm: 8 }, wage: 50, days: [0, 1, 2, 3, 4, 5, 6], n: 10, photo: 1 }, feats: [], promo: {}, chap: { n: 5, nights: 1, cheers: 2, season: 0 }, layout: L,
     regs: Object.fromEntries(Object.keys(CONFIG.regulars.list).map(id => [id, CONFIG.regulars.hearts[CONFIG.regulars.keepAt - 1]])), coasters: coastersFor(CONFIG, [], {}).map(c => c.id) };
 };
 const ok = (cond, what) => { if (!cond) problems.push(what); return cond; };
@@ -689,14 +689,14 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       ok(!bad.length, name + ': the shop, ' + top + (sub ? ' ' + sub : '') + ': ' + bad.map(r => r[1] + ' (' + r[2] + ')').join(', '));
     }
   }
-  const wantRows = { item: Object.keys(CONFIG.items).length, lv: 8, style: Object.values(CONFIG.styles).reduce((n, o) => n + Object.keys(o).length, 0), wear: CONFIG.wardrobe.order.reduce((n, k) => n + Object.values(CONFIG.wardrobe[k]).filter(w => !w.gift).length, 0), expand: Object.keys(CONFIG.expand).length, up: 5, menu: 5, glass: 2, face: 1 };
+  const wantRows = { item: Object.values(CONFIG.items).filter(d => !d.given).length, lv: 8, style: Object.values(CONFIG.styles).reduce((n, o) => n + Object.keys(o).length, 0), wear: CONFIG.wardrobe.order.reduce((n, k) => n + Object.values(CONFIG.wardrobe[k]).filter(w => !w.gift).length, 0), expand: Object.keys(CONFIG.expand).length, up: 5, menu: 5, glass: 2, face: 1 };
   ok(Object.keys(wantRows).every(k => (seenRows[k] || 0) >= wantRows[k]), name + ': the shop walk missed rows (' + JSON.stringify(seenRows) + ' of ' + JSON.stringify(wantRows) + ')');
   /* A PIECE'S OWN PAGE: every finish is a picture of the piece in it, and no two are the same */
   {
     await page.evaluate(() => { const S = window.__bar.state(); S.bank += 9000; S.chapter = 5; S.flags.dog = 1; });
     let n = 0; const odd = [];
     for (const id in CONFIG.items) {
-      const d = CONFIG.items[id]; if (!d.styles) continue;
+      const d = CONFIG.items[id]; if (!d.styles) continue; if (d.given) { ok(!await page.evaluate((id) => !!document.querySelector('#decoList [data-item="' + id + '"]'), id), name + ': ' + id + ' is given, and the shop sells it'); continue; }
       await page.evaluate(([t]) => document.querySelector('#decoTabs button[data-top="furnish"]').click() || document.querySelector('#decoSub button[data-tab="' + t + '"]').click(), [d.spot === 'back' ? 'back' : d.cat === 'seat' ? 'seats' : d.cat === 'wall' ? 'wall' : 'floor']);
       await page.evaluate((id) => document.querySelector('#decoList [data-item="' + id + '"]').click(), id);
       await page.waitForFunction((k) => { const l = [...document.querySelectorAll('#decoList .fins img')]; return l.length === k && l.every(im => im.classList.contains('on') && im.naturalWidth); }, Object.keys(d.styles).length, { timeout: 120000, polling: 100 }).catch(() => {});
@@ -771,6 +771,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tap('#endNight', () => window.__bar.state().no === 2);
   await page.waitForFunction(() => window.__bar.state().no === 2, null, { timeout: 8000 }).catch(() => {});
   ok(await page.evaluate(() => document.getElementById('nightLabel').textContent).then(t => /^Night 2 · Tue/.test(t)), name + ': opening tomorrow did not start night 2');
+  ok(await page.evaluate(() => { const S = window.__bar.state(); return S.phase === 'open' && S.tick < 1200 && !S.served; }), name + ': night 2 did not start at the beginning: last night was played into it');
 
   /* a refresh keeps the bar */
   await page.reload({ waitUntil: 'load' });
@@ -973,12 +974,50 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     if (view === 'play') {
       await page.evaluate(() => { window.__bar.auto(true); window.__bar.scale(8); });
       ok(await settled(() => window.__bar.state().phase === 'service' && window.__bar.state().patrons.length >= 15), name + ': the late pub never filled up');
-      await page.evaluate(() => window.__bar.scale(2));
+      /* counted with the house act mid set: the guitar, the stool and the light are on the card too */
+      ok(await settled(() => { const g = window.__bar.gig(); return !!g && g.playing; }), name + ': the house act never played the late pub');
+      await page.evaluate(() => window.__bar.scale(1));
     } else ok(await settled(() => window.__bar.front().on && window.__bar.front().dusk > 0.99), name + ': the late pub\'s home never came up');
     const most = await page.evaluate(() => new Promise(done => { let top = 0, n = 0, all = 0; const look = () => { if (window.__bar.pov() < 0.5) { top = Math.max(top, window.__bar.info().calls); n++; } if (n < 40 && ++all < 400) requestAnimationFrame(look); else done(top); }; requestAnimationFrame(look); }));
     { const late = await page.evaluate(() => ({ on: window.__bar.late(), ids: window.__bar.state().layout.items.map(o => o.id) })), L = latePub().layout, map = buildMap(L), full = map.wallSlots.every(w => canHang(map, L, CONFIG, 'clock', w.wall, w.at)), miss = Object.keys(CONFIG.items).filter(id => !late.ids.includes(id) && !(full && CONFIG.items[id].cat === 'wall' && !CONFIG.items[id].styles)); ok(late.on && !miss.length, name + ': the late pub does not own everything there is room for (' + miss.join() + (late.on ? '' : ', and the models never came') + ')'); }
     notes.push(name + ': the late pub, ' + (view === 'play' ? 'a busy night' : 'the home') + ', at most ' + most + ' draw calls');
     ok(most > 40 && most < LATE_MAX, name + ': the late pub takes ' + most + ' draw calls (' + view + ')');
+  }
+
+  /* THE ENTERTAINMENT (2026-12-23): a one-night booking, the house act from the ad to their nights, and what the dog is called */
+  {
+    const spec = { v: 3, seed: 5, night: 15, cash: 3000, rep: 4.3, built: { tap3: 1, jukebox: 1, tv: 1 }, hires: { server: 1 }, feats: [], promo: {}, flags: { dog: 1 }, chap: { n: 2, nights: 1, cheers: 0, season: 0 },
+      layout: { wide: 1, stool5: 1, stool6: 1, nextUid: 20, items: [{ uid: 1, id: 'piano', spot: 'corner' }, { uid: 2, id: 'stage', gx: 9, gy: 2, rot: 0 }, { uid: 3, id: 'table4', gx: 5, gy: 8, rot: 0 }] } };
+    const is = (f, a) => page.waitForFunction(f, a, { timeout: 120000, polling: 100 }).then(() => true, () => false), click = (q) => page.evaluate(q => { const e = document.querySelector(q); if (e) e.click(); return !!e; }, q);
+    const toShop = async (tab) => {
+      await page.evaluate(() => { window.__bar.auto(true); window.__bar.scale(40); }); ok(await is(() => window.__bar.state().phase === 'closed'), name + ': the entertainment night never closed'); await page.evaluate(() => { window.__bar.auto(false); window.__bar.scale(1); });
+      await is(() => document.querySelector('#results.on')); };
+    const lock = async () => { await click('#lockBtn'); for (let i = 0; i < 150; i++) { if (await page.evaluate(() => { const S = window.__bar.state(), b = document.querySelector('#story.on #storyBtns [data-pick="0"]'); if (b && S.picked === null) b.click(); return !document.querySelector('#story.on') && !document.body.classList.contains('morning') && S.phase === 'after' && getComputedStyle(document.getElementById('decoBtn')).display !== 'none'; })) break; await page.waitForTimeout(200); } await click('#decoBtn'); await is(() => document.body.classList.contains('decorating')); };
+    await page.goto(base + '?play&noopening', { waitUntil: 'load', timeout: 90000 }); await page.waitForFunction(() => window.__bar && document.body.classList.contains('ready'), null, { timeout: 90000 });
+    await page.evaluate(b => window.__bar.load(b), spec); await toShop(); await lock();
+    /* the week: Gloria is a row with her price, and a tap books her */
+    await click('#decoTabs button[data-top="menu"]'); await click('#decoSub button[data-tab="events"]'); ok(await is(() => !!document.querySelector('button.item[data-book="gloria"]') && !!document.querySelector('button.item[data-book="teddy"]')), name + ': no row to book an act');
+    ok(await page.evaluate(() => { const c = window.__bar.ctx().cfg, b = document.querySelector('button.item[data-book="gloria"]'); return b.textContent.includes('$' + c.events.gloria.cost) && b.getBoundingClientRect().height >= 44; }), name + ': the booking row does not say what Gloria costs');
+    ok(await is(() => { const L = [...document.querySelectorAll('.gigPic img')]; return L.length === 2 && L.every(i => { const r = i.getBoundingClientRect(), b = i.closest('button').getBoundingClientRect(); return i.naturalWidth && r.width > 40 && r.width < 60 && r.top >= b.top && r.bottom <= b.bottom; }); }), name + ': an act\'s picture is missing or does not fit its row');
+    await click('button.item[data-book="gloria"]'); ok(await is(() => window.__bar.state().booking === 'gloria'), name + ': Gloria was not booked');
+    /* the job: an ad tonight, a list tomorrow */
+    await click('#decoTabs button[data-top="staff"]'); ok(await is(() => !!document.querySelector('button.item[data-find="act"]')), name + ': no entertainment job on the Staff page'); await click('button.item[data-find="act"]'); await is(() => !!document.querySelector('button.item[data-ad="act:paper"]')); await click('button.item[data-ad="act:paper"]'); ok(await is(() => !!window.__bar.state().actOut), name + ': the ad for an act was not posted');
+    /* the dog moves in and is asked its name. Tags and marks are taken out, as they are from the pub's own */
+    await click('#decoTabs button[data-top="furnish"]'); await click('#decoSub button[data-tab="floor"]'); await is(() => !!document.querySelector('#decoList [data-item="dog"]')); await click('#decoList [data-item="dog"]'); await is(() => !!document.querySelector('[data-act="place"]')); await click('[data-act="place"]'); await is(() => { const m = window.__bar.deco().mode; return !!m && m.id === 'dog'; }); await page.waitForTimeout(300); await click('#placeOk');
+    ok(await is(() => !!document.getElementById('petName')), name + ': the dog moved in and nobody asked its name');
+    const f = await page.evaluate(() => { const q = document.getElementById('petName').getBoundingClientRect(), b = document.getElementById('petBtn').getBoundingClientRect(); return [q.height, b.height, b.width, document.documentElement.scrollWidth - innerWidth]; }); ok(f[0] >= 44 && f[1] >= 44 && f[2] >= 44 && f[3] <= 0, name + ': the name field does not fit (' + f + ')');
+    await page.evaluate(() => { document.getElementById('petName').value = '<b>WWWWWWWWWWWWWWWWWWWWWWWW'; }); await click('#petBtn'); ok(await is(() => (window.__bar.state().layout.items.find(o => o.id === 'dog') || {}).called === 'bWWWWWWWWWWWWWWWWW'), name + ': the dog\'s name was not cleaned and kept');
+    ok(await is(() => /bWWWW/.test(document.querySelector('.pieceTop b').textContent)) && await page.evaluate(() => { const t = document.querySelector('.pieceTop b').getBoundingClientRect(), l = document.getElementById('decoList').getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth && t.right <= l.right + 1; }), name + ': the longest name breaks the dog\'s page');
+    await click('#decoList .backrow'); ok(await is(() => { const c = document.querySelector('#decoList [data-item="dog"]'), b = c && c.querySelector('b'); return !!b && /bWWWW/.test(b.textContent) && b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().right <= c.getBoundingClientRect().right; }), name + ': the longest name runs out of the dog\'s card in the list');
+    /* the next night: June brings the list, and one of them is hired on the same screen as any hire */
+    await click('#decoClose'); await page.waitForTimeout(300); await click('#endNight'); ok(await is(() => window.__bar.state().no === 16 && document.querySelector('#hire.on #hireBtn')), name + ': June did not bring the acts'); ok(await page.evaluate(() => window.__bar.state().event === 'gloria' && window.__bar.state().show.id === 'gloria'), name + ': Gloria is not on tonight');
+    ok(await page.evaluate(() => /Talent/.test(document.getElementById('hireCard').textContent) && !document.getElementById('hireBtn').disabled), name + ': an act cannot be hired'); await click('#hireBtn'); ok(await is(() => !!window.__bar.state().act), name + ': the act was not hired');
+    /* she comes in, plays, and the card says so */
+    await page.evaluate(() => { window.__bar.auto(true); window.__bar.scale(6); }); ok(await is(() => { const g = window.__bar.gig(); return !!g && g.playing && g.who === 'gloria'; }), name + ': Gloria never sat down to play');
+    await toShop(); ok(await page.evaluate(() => /Gloria Vance played/.test(document.getElementById('resFeats').textContent) && document.getElementById('resFeats').textContent.includes('$' + window.__bar.ctx().cfg.events.gloria.cost)), name + ': the night card does not say who played');
+    await lock(); await click('#decoTabs button[data-top="staff"]'); ok(await is(() => document.querySelectorAll('.gig').length === 7), name + ': no nights to tick'); const was = await page.evaluate(() => window.__bar.state().act.days.length), sm = await page.evaluate(() => [...document.querySelectorAll('.gig')].filter(b => { const q = b.getBoundingClientRect(); return q.width < 43.9 || q.height < 43.9; }).length); ok(!sm, name + ': a night is too small to tick');
+    await click('.gig:not(.on)'); ok(await is((n) => window.__bar.state().act.days.length === n + 1, was), name + ': ticking a night did nothing');
+    notes.push(name + ': an act booked, an act hired, seven nights to tick, and a dog with a name');
   }
 
   ok(!errors.length, name + ': console errors: ' + errors.slice(0, 5).join(' | '));

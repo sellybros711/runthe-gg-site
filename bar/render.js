@@ -14,17 +14,17 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed, isLate, newModels, loadNew } from './room.js?v=61';
-import { createPeople } from './people.js?v=32';
+import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed, isLate, newModels, loadNew } from './room.js?v=72';
+import { createPeople } from './people.js?v=43';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=6';
-import { buildMap, cellsOf, placeOf, seatsOf } from './map.js?v=28';
-import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=63';
+import { buildMap, cellsOf, placeOf, seatsOf } from './map.js?v=32';
+import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=74';
 import { COASTER_COL, coasterKind } from './icons.js?v=4';
-import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=27';
-import { minuteOf, lightAt } from './dusk.js?v=9';
-import { patchSun, createSunlight } from './sunlight.js?v=24';
-import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=45';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=38';
+import { minuteOf, lightAt } from './dusk.js?v=20';
+import { patchSun, createSunlight } from './sunlight.js?v=35';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=56';
 
 patchSun();   // before the first material is made
 
@@ -274,7 +274,11 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* THE POUR UP CLOSE is its own file. Nobody can pour in the first second, so it is asked for once the pub is on screen (`main.js`).
      Until then what it is told is kept, the last of each kind, and told to it when it comes. */
   let pov = null, povComing = null; const told = new Map(), tell = (what, ...a) => { if (pov) return pov[what](...a); const k = what + (what === 'setStation' && a[1] != null ? ' top' : ''); told.delete(k); told.set(k, [what, a]); };
-  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || import('./pov.js?v=86').then((M) => { const p = M.createPov(cfg, renderer, C); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }, () => { setTimeout(() => { povComing = null; }, 1500); return false; }));
+  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || import('./pov.js?v=97').then((M) => { const p = M.createPov(cfg, renderer, C); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }, () => { setTimeout(() => { povComing = null; }, 1500); return false; }));
+
+  /* THE ENTERTAINMENT is its own file too (acts.js): asked for by the first night with an act on */
+  let show = null, showComing = null;
+  const loadShow = () => showComing = showComing || import('./acts.js?v=1').then((M) => { show = M.createShow(cfg, world); }, () => { setTimeout(() => { showComing = null; }, 1500); });
 
   /* THE WORLD: everything in the room lives in one group at the world's scale (room.js, K). The lights and the camera
      stay outside it, in the room's own metres. */
@@ -1034,6 +1038,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
           if (nb) { G.chat = gz(nb.x, nb.y) / 1.1; const c = (time * 0.09 + key * 0.137) % 1; if (c < 0.1) G.laugh = Math.sin(c / 0.1 * Math.PI); }
         }
       } else if (!seated && time - g.outAt < 1.6) { G.bye = (time - g.outAt) / 1.6; G.gaze = gz(P.x, P.y); }
+      if (show && seated && (mode === 'sit' || seat.stand) && (p.state !== 'want' || p.taken) && !(G.toast > 0) && STAGE_DRUNK[stage] < 1) Object.assign(G, show.react(p, x, y, !seat.stand, time, (q) => gz(q[0], q[1])));
       const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { glide: true, lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined, ...G, ...dressFor(p), ...(p.who ? cfg.regulars.list[p.who].wear : null) });
       /* the drink: on the bar in front of them, or in hand on its way up for a sip */
       if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill, fr.tip, yaw); else { const [dx, dy, dh] = pull(seat, drinkSpot(seat)); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
@@ -1052,6 +1057,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       if (st.kind === 'stool') putCash(W(ctx.map.counter.x1 - 0.55), 1.1, Zof(st.y + 0.02), S.cash[i], i);
       else { const m = st.mid || [st.x, st.y]; putCash(W(m[0]), st.stand ? 1.1 : st.kind === 'picnic' ? 0.76 : st.kind === 'sofa' ? 0.4 : 0.8, Zof(m[1] - (st.kind === 'sofa' ? 0.42 : 0)), S.cash[i], i); }
     }
+    /* whoever plays tonight */
+    if (S.show || S.event && cfg.events[S.event].host) { if (show) show.draw(S, ctx, time, frameDt, putFigure); else if (S.phase !== 'open') loadShow(); } else if (show) show.draw(S, ctx, time, frameDt, putFigure);
     /* the morning's visitor, walking in to see you */
     const vz = ui && ui.visitor;
     if (vz) putFigure('visitor', vz.x, vz.y, vz.yaw, vz.mode, time, 0, vz.look, { shirt: vz.shirt, pants: vz.pants, ...vz.wear, talk: vz.mode === 'stand' });
@@ -1190,7 +1197,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     /* is the building's front up (the street view), and how far golden hour is on (0 while you play) */
     frontOn: () => !!(facade && facade.group.visible), dusk: () => dusk, frontOpt: () => frontOpt,
     /* the share of the screen the pour panel leaves free, [x0, y0, x1, y1] from 0 to 1 */
-    povFrame: (f) => tell('frame', f), loadPov,
+    povFrame: (f) => tell('frame', f), loadPov, show: () => show,
     /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */
     lite() { sunlight.lite(); goLite(scene, ...(pov ? [pov.scene] : [])); renderer.setPixelRatio(Math.min(1.25, sharp)); resize(); },
     /* a drag moves the look by what the finger moved, across and up the screen, from where the camera is */

@@ -7,12 +7,12 @@
  * made one at a time between frames (`fill` finds the <img data-snap> that are waiting and fills them), and kept
  * for the visit. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createPeople, peopleReady } from './people.js?v=32';
+import { createPeople, peopleReady } from './people.js?v=43';
 import { studio, chrome } from './look.js?v=6';
-import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=61';
+import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=72';
 import { createBottleSet, stockOf } from './bottles.js?v=1';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=116';
-import { buildMap, defaultLayout } from './map.js?v=28';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=127';
+import { buildMap, defaultLayout } from './map.js?v=32';
 
 export function createSnap(cfg) {
   let R = null, people = null, scene = null, cam = null, env = null, rim = null;

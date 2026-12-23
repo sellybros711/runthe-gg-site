@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 43,
+  version: 45,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -281,7 +281,7 @@ export const CONFIG = Object.freeze({
      once. Unlocks: nights (run so far), built (an upgrade), chapter, hires (how many on staff),
      seats (a table or booth for a big group). */
   events: {
-    trivia:    { name: 'Trivia Tuesday', days: [1], cost: 40, unlock: { nights: 7, tables: 3 }, blurb: 'Regulars come in teams and stay for every round.',
+    trivia:    { name: 'Trivia Tuesday', host: 'Quizmaster Pim', days: [1], cost: 40, unlock: { nights: 7, tables: 3 }, blurb: 'Regulars come in teams and stay for every round. Quizmaster Pim asks the questions.',
                  waves: [{ kind: 'regular', n: 6, from: 50, to: 110, group: [2, 4] }], stay: 1,
                  moments: [{ at: 150, text: 'Trivia, round two!', kinds: ['regular'] }, { at: 270, text: 'Final round!', kinds: ['regular'] }] },
     watch:     { name: 'Watch party', days: [0, 3, 6], cost: 20, unlock: { tvs: 2, seats: 12 }, blurb: 'The game is on. Fans pack in, and every score sends them to the bar.',
@@ -290,6 +290,12 @@ export const CONFIG = Object.freeze({
     karaoke:   { name: 'Karaoke night', days: [3], cost: 60, unlock: { built: 'jukebox', stage: 1 }, blurb: 'The loud ones take the mic. The crowd buys rounds.',
                  waves: [{ kind: 'party', n: 6, from: 150, to: 300, group: [2, 3] }],
                  moments: [{ at: 220, text: 'Someone is singing!', kinds: null }, { at: 330, text: 'Encore!', kinds: null }] },
+    gloria:    { name: 'Gloria Vance', act: 'gloria', days: [0, 1, 2, 3, 4, 5, 6], cost: 60, unlock: { chapter: 2, piano: 1 }, blurb: 'Plays the pub piano, all the old ones. Couples and regulars come for her.',
+                 waves: [{ kind: 'regular', n: 2, from: 30, to: 150, group: [1, 2] }, { kind: 'date', n: 2, from: 60, to: 200, group: [2, 2] }],
+                 moments: [{ at: 105, text: 'Gloria takes a bow!', kinds: ['date'] }, { at: 230, text: 'One more, Gloria!', kinds: ['regular', 'date'] }] },
+    teddy:     { name: 'Teddy Marsh', act: 'teddy', days: [0, 1, 2, 3, 4, 5, 6], cost: 70, unlock: { chapter: 2, stage: 1 }, blurb: 'One guitar and a stool. Regulars and the after-work folks stay to listen.',
+                 waves: [{ kind: 'regular', n: 2, from: 30, to: 150, group: [1, 2] }, { kind: 'afterwork', n: 1, from: 20, to: 120, group: [2, 2] }],
+                 moments: [{ at: 105, text: 'Teddy tips his hat!', kinds: ['afterwork'] }, { at: 230, text: 'Encore for Teddy!', kinds: ['regular', 'afterwork'] }] },
     playoff:   { name: 'Playoff night', big: true, day: 3, unlock: { chapter: 2, tvs: 2, seats: 16 }, blurb: 'Win or go home. Overtime runs past last call.',
                  waves: [{ kind: 'fans', n: 12, from: 30, to: 150, group: [2, 4] }], crowd: 1.1, goal: 1.3, overtimeS: 30,
                  moments: [{ at: 200, text: 'TOUCHDOWN!', kinds: ['fans'] }, { at: 330, text: 'OVERTIME!', kinds: ['fans'] }] },
@@ -304,6 +310,27 @@ export const CONFIG = Object.freeze({
                  moments: [{ at: 210, text: 'Everybody is Irish tonight!', kinds: null }] },
   },
   bigOrder: ['playoff', 'bach', 'superbowl', 'stpat'],
+
+  /* ENTERTAINMENT (the owner, 2026-12-23: "I want to be able to hire entertainment", then yes to one-night bookings and a house act).
+     Two acts for now, the pub piano and one guitar. `kinds` is where each performs and what must be there. The two one-night
+     bookings are `events` with an `act`. THE HOUSE ACT is `job`: found with an ad like any hire, with a talent and a charm, a
+     fee once and a wage only on the nights they play. It keeps guests for one more by talent (`stay`, from a talent of 1 to
+     one of 10), inside the same cap as the games (`games.max`). A busy pub has no seat to spare, so what pays for an act is tips: `tip` is what a charm of 10 adds,
+     times `room`, how much a room that day of the week gives a player (Monday first). That is why the night matters. The numbers are from
+     pubs the headless player grew: a good act loses a little Sunday to Thursday and earns on Friday and Saturday. `pay` is the wage: a base, and
+     so much a point of each rating. `booked` is what the one-night acts are rated. The house act have the night off,
+     unpaid, when anything else is booked. A big night they play if it is one of their days. `photoAt` nights in, a framed photo of them goes on
+     the wall. `sets` are when they play, in minutes after 6 PM (looks and sound only). `who` is everyone there is to hire. */
+  acts: {
+    kinds: { piano: { name: 'Pub piano', place: 'piano', need: 'Needs the piano in the pub.' }, guitar: { name: 'One guitar', place: 'stage', need: 'Needs a stage.' } },
+    job: { name: 'House act', blurb: 'Plays the nights you pick. Paid only for those.', cost: 60, stats: ['talent', 'charm'], pay: { base: 5, talent: 1, charm: 4.5 }, does: { talent: 'keeps guests for one more', charm: 'brings bigger tips' }, chapter: 2 },
+    stay: [0.1, 0.2], tip: 0.35, room: [0.5, 0.55, 0.6, 0.75, 1.5, 1.5, 0.7], booked: { gloria: { talent: 9, charm: 9 }, teddy: { talent: 8, charm: 10 } }, days: [4, 5], photoAt: 10,
+    sets: [[45, 110], [165, 235], [300, 365]],
+    who: {
+      gloria: { name: 'Gloria Vance', kind: 'piano' }, otto: { name: 'Otto Finch', kind: 'piano' }, mabel: { name: 'Mabel Crisp', kind: 'piano' }, linus: { name: 'Linus Pell', kind: 'piano' },
+      teddy: { name: 'Teddy Marsh', kind: 'guitar' }, josie: { name: 'Josie Quill', kind: 'guitar' }, wes: { name: 'Wes Tolley', kind: 'guitar' }, nan: { name: 'Nan Birch', kind: 'guitar' },
+    },
+  },
 
   /* TROUBLE. A sloppy patron may start trouble (a chance a second, more for the party crowd and
      for a bar known as a pushover, less with Security on). It simmers for fuseS; if nobody deals
@@ -764,15 +791,16 @@ export const CONFIG = Object.freeze({
     },
     mid: 5, speed: 0.07, skill: 0.07, charm: 0.05,
     fee: [0.4, 0.12], wage: [0.6, 0.08],
-    names: { speed: 'Speed', skill: 'Skill', charm: 'Charm' },
-    good: { speed: 'Quick on their feet.', skill: 'Knows the job cold.', charm: 'People love them.' },
-    bad: { speed: 'Slow on their feet.', skill: 'Still learning.', charm: 'Not a talker.' },
+    names: { speed: 'Speed', skill: 'Skill', charm: 'Charm', talent: 'Talent' },
+    good: { talent: 'Stops a room.', speed: 'Quick on their feet.', skill: 'Knows the job cold.', charm: 'People love them.' },
+    bad: { talent: 'Knows four songs.', speed: 'Slow on their feet.', skill: 'Still learning.', charm: 'Not a talker.' },
     goodAt: 8, badAt: 3,
     /* what an applicant says on their card: by what they are best at, or by how keen they are */
     says: {
       speed: ['I move fast. You will see.', 'Point me at it. It is done.', 'Busy nights are my favorite.'],
       skill: ['I have done this a long time.', 'Give me a rush. I like a rush.', 'I keep a tidy station.'],
       charm: ['People like me. Tips follow.', 'I know half the town by name.', 'I can talk anyone down.'],
+      talent: ['Give me a warm room and a glass of water.', 'I know what they want to hear.', 'I played a boat once. It was a good boat.'],
       green: ['Thanks for calling me back!', 'I learn fast. Promise.', 'This would be my first real job.'],
     },
   },
@@ -923,6 +951,7 @@ export const CONFIG = Object.freeze({
     jersey:  { name: 'Framed jersey', cat: 'wall', cost: 160, vibe: 2, tags: { sports: 2 } },
     tvwall:  { name: 'Wall TV', cat: 'wall', cost: 300, vibe: 2, tags: { sports: 3 } },
     stage:   { name: 'Stage', cat: 'floor', cost: 600, vibe: 4, w: 2, d: 2, wall: true, chapter: 2, tags: { party: 3 } },
+    frame:   { name: 'Framed photo', cat: 'wall', cost: 0, vibe: 0, given: 1, tags: {}, styles: { gloria: 'Gloria Vance', otto: 'Otto Finch', mabel: 'Mabel Crisp', linus: 'Linus Pell', teddy: 'Teddy Marsh', josie: 'Josie Quill', wes: 'Wes Tolley', nan: 'Nan Birch' } },   // of a house act, `photoAt` nights in. Never on sale
     beer:    { name: 'Neon beer sign', cat: 'wall', cost: 200, vibe: 3, tags: { dive: 2 } },
     fireplace: { name: 'Fireplace', cat: 'floor', cost: 1400, vibe: 7, w: 2, d: 1, spot: 'back', tall: true, max: 1, chapter: 3, tags: { pub: 2, lounge: 2 },
       styles: { brick: 'Red brick', stone: 'Field stone', marble: 'White marble', tile: 'Painted tile' } },
