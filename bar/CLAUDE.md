@@ -258,6 +258,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   - Buying closes the card and plays the moment in the room (`leveled` in `render.js`): the old piece shakes, dust, the
     new one drops and bounces, stars, the till, a cheer. The room is built without the piece while it plays (`buildRoom`
     `skip` and `only`), so tag new geometry with `tag(id)` or `padd(id, ...)`.
+  - All thirteen but the floor do it: the tables are lifted out of the decor, the jukebox, TV and pass out of the bought
+    upgrades. The new model is never seen before the dust. A light is never copied for it.
   - The moment stays under 150 draw calls. Prices and steps come from `CONFIG.upgrade`, never from copy.
 - **Complaints are hints, said on the way out** (the owner, 2026-12-09: "I just want you to be able to see and recognize
   complaints yourself as just like tiny tips or hints", and 2026-12-10: "nightly but they don't have to be very frequent
@@ -433,7 +435,7 @@ fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, s
 
 ## Under 150 draw calls, whatever the pub
 
-The widest pub at level 10 had crept to 173 in play and 201 on a full night. Measured now at 1440x900: 66 for a new pub, 89
+The widest pub at level 10 had crept to 173 in play and 201 on a full night. Measured now at 1440x900: 66 for a new pub, 87
 for the widest at level 10, 97 at most over a whole night with it furnished and staffed, and 132 at
 the height of an upgrade moment. Phones are lower. The browser check loads a late pub, busy and on the home, and fails past
 130. Keep true:
@@ -447,7 +449,7 @@ the height of an upgrade moment. Phones are lower. The browser check loads a lat
 - Light that adds nothing (`opacity` 0) is hidden, not drawn. Hide the glow, never the lamp: a light that goes off builds
   the shaders again.
 - The page is weighed in the same check: every file of ours asked for until the home is ready, gzipped as it is sent, under
-  640 KB (`START_KB`). It is 613 now, 1996 unpacked. Before 2026-12-22 that line lost most of what it counted.
+  640 KB (`START_KB`). It is 614 now, 2020 unpacked. Before 2026-12-22 that line lost most of what it counted.
 - `window.__bar.info().calls` is what counts. `census()` says which part of the scene to look in.
 
 ## How a piece is made
@@ -455,10 +457,11 @@ the height of an upgrade moment. Phones are lower. The browser check loads a lat
 The owner, 2026-12-22: "We need alot more detail and refined furniture and decorations". Every piece, fitting and bought
 upgrade was a few plain boxes. Now each is built from the parts a real one has. The next piece must match. Keep true:
 
-- Three files. `props.js` is the bench: a batch (`Prop`) that makes boxes with eased edges (`bx`), turned shapes (`lathe`),
+- Four files. `props.js` is the bench: a batch (`Prop`) that makes boxes with eased edges (`bx`), turned shapes (`lathe`),
   bent bars (`tube`, `rod`, `hoop`), sawn shapes (`sawn`), frames (`mould`) and leaves. `art.js` is one sheet of pixel art with
-  every small picture on it. `pieces.js` is the furniture and the wall pieces. The building's own fittings stay in `room.js`
-  and the bought upgrades in `drawUpgrade` (`render.js`).
+  every small picture on it. `pieces.js` is the furniture and the wall pieces. `outdoors.js` is what stands in the street and on
+  your front, called by `street.js` and `front.js`: `bench(w, s)` takes the batches it goes in. The building's own fittings
+  stay in `room.js` and the bought upgrades in `drawUpgrade` (`render.js`).
 - DETAIL COSTS NO DRAW CALL. Everything goes in the three batches a room has already: `B` painted, `M` metal, `G` glowing. A
   painted face points at its own corner of the sheet (`t: { front: 'dart' }`, `pic`, `mat`). Never give a piece its own
   material, texture or mesh.
@@ -476,8 +479,10 @@ upgrade was a few plain boxes. Now each is built from the parts a real one has. 
   that look into the room (`facing`), and its lit parts. Over a window it hangs off the frame.
 - Pieces used more than once are made once: `stamp` for a chair or a stool, and `drawPiece` keeps every finished piece.
 - The shop takes its pictures from the same models, framed to fit. A long flex or a tall rod makes the whole picture small.
+- A SHADOW IS DRAWN FROM THE BIG TRIANGLES ONLY (`thinShadow` in `props.js`): it sorts a mesh once and leaves the beads and
+  bevels out of the shadow. A new batch that casts one goes through it. A bottle in the room has 11 sides, in the pour 24.
 - A piece is a few hundred to 1500 triangles (the pool table is 2300). They are drawn twice, once for the shadow. The late
-  pub, furnished and staffed, draws 175,000 with six guests in and 403,000 with fifty: people are most of it. Setting out the
+  pub, furnished and staffed, draws 174,000 with six guests in and about 400,000 with fifty: people are most of it. Setting out the
   biggest room takes about 30 ms on the check's machine.
 
 ## How a person is made
@@ -540,9 +545,13 @@ The scenery needs its own textures to make each element feel natural". The pixel
 each kind of surface is its own batch with its own grain (`GRAIN`): asphalt, paving, grass, roof, snow, paintwork,
 leaf, plain. Keep true:
 
-- A new thing on the street goes in the batch of what it is made of. Only wood (the bench) uses the boards.
+- A new thing on the street goes in the batch of what it is made of. Only wood (`as(WOOD)`: a bench's slats) uses the boards.
 - A grain is a few lines in the shader over the same big pixels, not a picture file. Everything is still drawn in code.
 - One batch a kind is one draw call. The whole scene stays under 150.
+- What stands outside is made like the furniture ("How a piece is made") and joins `Pl`, the street's painted batch, which
+  shares the room's art sheet. It is unlit: give the parts their own light and dark colours.
+- The street pays its own way. When it was detailed (2026-12-22) the triangles came out of bottles, bulbs and tree crowns, and
+  no view went up. A new thing outside finds its own saving.
 
 ## The weather dresses the night and changes no rule
 
@@ -555,7 +564,7 @@ snowy days", and it changes what the crowd wears. `weatherOf(cfg, night, seed)` 
 - The same night has the same weather on every phone and every reload. Night 1 is clear. It snows only in winter.
 - Rain: streaks outside (never inside the walls), a darker street, a lower cooler light so the lamps do the work, a
   soft rain sound, a "Rain tonight" chip. Snow: flakes, a pale light, a hushed room, a chip.
-- Guests come in dressed for it (`dressFor` in `render.js`). The bride, the teams and a date keep their own clothes.
+- Guests come in dressed for it (`dressFor` in `render.js`). Passers-by wear a coat in the rain and all winter (`passer`). The bride, the teams and a date keep their own clothes.
 
 ## Guests settle in, and it is drawing only
 

@@ -14,18 +14,18 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Prop, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed } from './room.js?v=47';
+import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed } from './room.js?v=58';
 import { createPeople } from './people.js?v=28';
-import { createPov } from './pov.js?v=74';
-import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
+import { createPov } from './pov.js?v=83';
+import { createBottleSet, stockOf, poursOf } from './bottles.js?v=14';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=6';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=24';
 import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=59';
 import { COASTER_COL, coasterKind } from './icons.js?v=4';
-import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=13';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=24';
 import { minuteOf, lightAt } from './dusk.js?v=5';
-import { patchSun, createSunlight } from './sunlight.js?v=10';
-import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=31';
+import { patchSun, createSunlight } from './sunlight.js?v=21';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=42';
 
 patchSun();   // before the first material is made
 
@@ -221,29 +221,35 @@ export function drawUpgrade(id, map, cfg, lvOf, chromeMat) {
     b.patch(-0.09, 0.09, 1.905, 1.93, 0.166, 0x9aa0a6); b.patch(TW - 0.16, TW - 0.13, 1.91, 1.925, 0.166, 0xff5a4a); b.tube([[0.8, 1.9, 0.05], [0.84, 1.8, 0.02], [0.9, 1.7, 0.03]], 0.009, 0x141416, 3); b.bx(0.85, 0.95, 1.6, 1.7, 0, 0.02, 0xe8e0d0, { r: 0.006 });
     /* its levels: a trim bar, a sound bar, a wooden surround, pennants, a brass top, a shelf with a trophy, more
        trophies, banners, and gold */
-    if (vl >= 2) { m.bx(-TW, TW, 1.875, 1.895, 0.1, 0.175, vl >= 10 ? vt : 0x8a9298, { r: 0.006, under: true }); m.bx(-TW, TW, 3.005, 3.025, 0.1, 0.175, vl >= 10 ? vt : 0x8a9298, { r: 0.006 }); }
+    if (vl >= 2) m.mould(0, 2.45, [[TW + 0.03, 0.6, 0.09], [TW + 0.03, 0.6, 0.155], [TW + 0.012, 0.582, 0.172], [TW - 0.02, 0.55, 0.168]], vl >= 10 ? vt : 0xb8c0c8);   // a bright metal trim all round it
     if (vl >= 3) { b.bx(-0.95, 0.95, 1.725, 1.855, 0.06, 0.2, 0x1c1c1e, { r: 0.03, under: true }); for (const k of [-0.62, 0.62]) b.pic(k - 0.28, k + 0.28, 1.755, 1.825, 0.2015, 'grille'); b.patch(-0.06, 0.06, 1.78, 1.8, 0.2015, 0x5ab0ff); }
     if (vl >= 4) b.as(WOOD).mould(0, 2.37, [[TW + 0.16, 0.72, 0], [TW + 0.16, 0.72, 0.09], [TW + 0.12, 0.68, 0.13], [TW + 0.04, 0.6, 0.12], [TW + 0.0, 0.56, 0.05]], 0x6a3f26);
     if (vl >= 5) { b.as(CLOTH); for (let k = -3; k <= 3; k++) { const u = k * 0.35, h = 3.33 + Math.abs(k) * 0.012, c = [0xd94f4f, 0xf4f0e0, 0x2f5fa8][(k + 3) % 3]; b.tri([u - 0.15, h, 0.05], [u, h - 0.25, 0.1], [u + 0.15, h, 0.05], c); b.patch(u - 0.155, u + 0.155, h - 0.035, h + 0.005, 0.056, 0xfff4dc); } b.as(PLAIN).tube([[-1.22, 3.38, 0.04], [0, 3.335, 0.05], [1.22, 3.38, 0.04]], 0.008, 0xf4ecd8, 3); }
-    if (vl >= 6) m.bx(-TW - 0.18, TW + 0.18, 3.075, 3.105, 0, 0.15, vt, { r: 0.012 });
+    if (vl >= 6) { m.mould(0, 2.37, [[TW + 0.125, 0.685, 0.128], [TW + 0.125, 0.685, 0.142], [TW + 0.085, 0.645, 0.142], [TW + 0.085, 0.645, 0.125]], vt); for (const a of [-1, 1]) for (const b of [-1, 1]) m.ball(a * (TW + 0.105), 2.37 + b * 0.665, 0.14, 0.035, vt, 7, 4); }   // a brass bead let into the surround, a boss at each corner
     const cup = (u, k) => m.push(u, 1.66, 0.3).lathe([[0.07 * k, 0], [0.07 * k, 0.03 * k], [0.03 * k, 0.045 * k], [0.02 * k, 0.09 * k], [0.05 * k, 0.12 * k], [0.082 * k, 0.17 * k], [0.09 * k, 0.24 * k], [0.08 * k, 0.24 * k], [0.05 * k, 0.16 * k], [0, 0.14 * k]], 12, vt) && [-1, 1].forEach(s => m.tube([[s * 0.085 * k, 0.22 * k, 0], [s * 0.13 * k, 0.21 * k, 0], [s * 0.125 * k, 0.15 * k, 0], [s * 0.065 * k, 0.13 * k, 0]], 0.009 * k, vt, 4)) || m.pop();
     if (vl >= 7) { b.as(WOOD).bx(-0.88, 0.88, 1.605, 1.66, 0, 0.42, 0x5a3420, { r: 0.014, under: true }); for (const k of [-0.7, 0.7]) b.push(k, 1.61, 0, 0, -EAST).sawn([[0, 0], [0.32, 0], [0.3, -0.05], [0.1, -0.12], [0, -0.24]], -0.025, 0.025, 0x4a2816, { back: true }).pop(); cup(0, 1); }
     if (vl >= 8) for (const k of [-1, 1]) cup(k * 0.52, 0.72);
     if (vl >= 9) for (const k of [-1, 1]) { const u = k * 1.62, c = k < 0 ? 0xa82a2a : 0x2f5fa8; b.as(CLOTH).sawn([[u - 0.17, 3.0], [u + 0.17, 3.0], [u + 0.17, 1.95], [u, 1.82], [u - 0.17, 1.95]], 0.03, 0.045, c, { side: 0xf0d8a0 }); b.patch(u - 0.17, u + 0.17, 2.86, 2.9, 0.046, 0xf0d8a0); b.patch(u - 0.17, u + 0.17, 2.06, 2.09, 0.046, 0xf0d8a0); const s = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.05 : 0.115, a = i / 10 * Math.PI * 2 + Math.PI / 2; s.push([u + Math.cos(a) * r, 2.5 + Math.sin(a) * r]); } b.sawn(s, 0.045, 0.047, 0xf0d8a0); m.rod([u - 0.21, 3.0, 0.04], [u + 0.21, 3.0, 0.04], 0.014, vt, 6); for (const e of [-0.21, 0.21]) m.ball(u + e, 3.0, 0.04, 0.024, vt, 6, 4); }
     b.as(WOOD).go(); m.go();
-    const tvCan = document.createElement('canvas'); tvCan.width = 128; tvCan.height = 72;
-    const tg = tvCan.getContext('2d'), tvTex = new THREE.CanvasTexture(tvCan); tvTex.colorSpace = THREE.SRGBColorSpace;
+    /* THE GAME ON IT, in the wall TV's big pixels: the crowd, a striped field with its yard lines and posts, two teams in line
+       that break and run, the ball, a LIVE flag. Nine pictures a second. It says no score: any number would be made up */
+    const TX = 112, TY = 50, tvCan = document.createElement('canvas'); tvCan.width = TX; tvCan.height = TY;
+    const tg = tvCan.getContext('2d'), tvTex = new THREE.CanvasTexture(tvCan); tvTex.colorSpace = THREE.SRGBColorSpace; tvTex.magFilter = THREE.NearestFilter;
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 0.99), new THREE.MeshBasicMaterial({ map: tvTex }));
     screen.position.set(W(x), 2.45, Zof(14.18) + 0.151); g.add(screen);
     const L = new THREE.PointLight(0x7ab8ff, 2.5, 6, 1.4); L.position.set(W(x), 2.2, Zof(y - 1.2)); g.add(L);
+    const px = (a, b, c, d, col) => { tg.fillStyle = col; tg.fillRect(Math.round(a), Math.round(b), c, d); };
     let last = -1;
     anim = (t) => {
-      const f = Math.floor(t * 8); if (f === last) return; last = f;
-      tg.fillStyle = '#2f7d3a'; tg.fillRect(0, 0, 128, 72);
-      tg.strokeStyle = 'rgba(255,255,255,.6)'; tg.lineWidth = 1;
-      for (let i = 1; i < 6; i++) { tg.beginPath(); tg.moveTo(i * 21, 8); tg.lineTo(i * 21, 64); tg.stroke(); }
-      for (let i = 0; i < 11; i++) { const a = t * 0.7 + i * 1.7; tg.fillStyle = i < 5 ? '#e8e8f0' : i < 10 ? '#d94f4f' : '#7a4a22'; tg.fillRect(64 + Math.sin(a) * (30 + i * 2) + Math.sin(t * 0.3) * 18, 36 + Math.cos(a * 1.3) * 18, i === 10 ? 3 : 4, i === 10 ? 2 : 6); }
-      tg.fillStyle = 'rgba(0,0,0,.6)'; tg.fillRect(4, 4, 46, 10); tg.fillStyle = '#fff'; tg.font = 'bold 8px sans-serif'; tg.fillText('HOME 14 . 10 AWAY', 6, 12);
+      const f = Math.floor(t * 9); if (f === last) return; last = f;
+      const pan = f % 14, run = (t % 7) / 7, go = Math.max(0, run - 0.25) / 0.75;   // each play: they line up, then go
+      for (let i = 0; i < 9; i++) px(i * 14 - pan % 14, 9, 14, TY, i % 2 ? '#2f7d3a' : '#38903f');
+      px(0, 0, TX, 9, '#20243a'); for (let i = 0; i < 56; i++) { const h = Math.sin(i * 12.9) * 43758.5, r = h - Math.floor(h); px(i * 2, 1 + (i % 3) * 2 + (r > 0.7 && f % 4 < 2 ? -1 : 0), 1, 2, ['#d8a878', '#8a5a3a', '#e8505a', '#4a8ae0', '#f4e8d0'][i % 5]); } px(0, 8, TX, 2, '#e8e4d8');
+      for (let i = -1; i < 6; i++) { const X = i * 24 + 12 - pan * 24 / 14; px(X, 10, 1, TY, '#d8f0d8'); for (let k = 0; k < 4; k++) px(X + 11, 14 + k * 11, 2, 1, '#a8d8a8'); }
+      px(100, 4, 1, 14, '#ffd84a'); px(97, 4, 7, 1, '#ffd84a'); px(97, 0, 1, 5, '#ffd84a'); px(103, 0, 1, 5, '#ffd84a');
+      for (let k = 0; k < 2; k++) for (let i = 0; i < 6; i++) { const s = k ? 1 : -1, w = Math.sin(t * 5 + i * 2.1 + k), X = 52 + s * (5 - go * (8 + (i * 7) % 11)) + go * 18 + w * go * 3, Y = 14 + i * 5.6 + Math.cos(t * 3 + i * 1.7) * go * 3; px(X, Y + 4, 3, 1, '#1d4f26'); px(X, Y, 3, 3, k ? '#e04a3a' : '#f4f0e4'); px(X + (k ? 0 : 1), Y - 1, 2, 1, k ? '#ffd070' : '#2f5fa8'); px(X + (f + i) % 2, Y + 3, 1, 1, '#2a2420'); }
+      px(44 + go * 44, 28 - Math.sin(go * Math.PI) * 18, 2, 1, '#8a4a22'); px(45 + go * 44, 27 - Math.sin(go * Math.PI) * 18, 1, 1, '#f4e8d0');
+      px(3, 12, 21, 7, '#16202c'); px(5, 14, 3, 3, f % 8 < 5 ? '#ff4a3a' : '#5a2420'); for (const [a, b, c, d] of [[10, 14, 1, 3], [10, 16, 2, 1], [13, 14, 1, 3], [15, 14, 1, 2], [17, 14, 1, 2], [16, 16, 1, 1], [19, 14, 1, 3], [20, 14, 2, 1], [20, 16, 2, 1]]) px(a, b, c, d, '#ffffff');
       tvTex.needsUpdate = true; L.intensity = 2.2 + Math.sin(t * 13) * 0.4;
     };
     at = [x, y - 0.5];
@@ -287,9 +293,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* and the sky's own cool light on what the sun does not reach, so the shaded side is blue brick and not a black wall */
   const skyFill = new THREE.DirectionalLight(0xb4acd8, 0); skyFill.position.set(22, 13, 5); scene.add(skyFill);
   const skyU = { uTime: { value: 0 }, uSun: { value: new THREE.Vector3(-0.62, 0.07, -0.78).normalize() }, uWet: { value: 0 } };
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), new THREE.ShaderMaterial({
+  const sky = new THREE.Mesh(new THREE.BoxGeometry(480, 480, 480), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false, uniforms: skyU,
-    vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec3 vDir; uniform float uTime; uniform vec3 uSun; uniform float uWet;
       float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -335,7 +341,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* PIECES THAT ARE NOT IN PLAY YET (`pieces2.js`): only `window.__bar.pieces` stands them in the room, to look at */
   let trial = null, trialOf = null, trialMap = null;
   const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.wide2, L.patio, L.styles, L.name, L.stool5, L.stool6]) + JSON.stringify(L.menu || {});
-  const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio + ((L.lv || {}).tables || 1);
+  const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio + ((L.lv || {}).tables || 1) + (moment && moment.id === 'tables' ? 'm' : '');
   function dispose(g) {
     if (!g) return; world.remove(g);
     g.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of o.material ? [].concat(o.material) : []) { const own = m.map && m.map.userData.temp; if (own) m.map.dispose(); if (!m.map || own || m.map.userData.sheet) m.dispose(); } });
@@ -347,10 +353,14 @@ export function createRenderer(canvas, { cfg, upgrades }) {
      sparkles. The room is built without that piece while it plays (`buildRoom`'s `skip` and `only`). */
   const ROOM_PIECES = new Set(['stools', 'bartop', 'taps', 'shelf', 'washer', 'door', 'lamps', 'open']);
   const HUNG = { lamps: 2.75, open: 2.86 };
+  /* the tables are in the decor and these three are bought upgrades, so each is lifted out of where it is drawn */
+  const BOUGHT = { jukebox: 'jukebox', tv: 'tv', pass: 'kitchen' };
+  const seatsOnly = (L, seat) => ({ ...L, items: L.items.filter(i => ((cfg.items[i.id] || {}).cat === 'seat') === seat) });
+  const strip = (g) => { world.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); };   // for a copy in materials the room goes on using
   let moment = null, shell = '';
   const pivot = (g, at, h) => { const piv = new THREE.Group(); piv.position.set(W(at[0]), h, Zof(at[1])); g.position.set(-W(at[0]), -h, -Zof(at[1])); piv.add(g); world.add(piv); return piv; };
   function leveled(id, lv, at, L) {
-    if (moment) { dispose(moment.old); dispose(moment.neu); moment = null; }
+    if (moment) endMoment();
     if (!map || !at) return;
     moment = { id, at, t0: clock, stage: 0, old: null, neu: null };
     if (ROOM_PIECES.has(id)) {
@@ -361,13 +371,27 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       moment.old = pivot(was, at, h);
       moment.neu = pivot(buildRoom(map, L, cfg, { only: id }).group, at, h); moment.neu.visible = false;
       lit = true;
+    } else if (id === 'tables') {
+      const all = seatsOnly(L, true), mids = all.items.filter(i => i.gx != null).map(i => { const c = cellsOf(cfg.items[i.id], i); return [c.cx, c.cy, at[2]]; });
+      if (mids.length) moment.spots = [mids[0], mids[mids.length >> 1], mids[mids.length - 1]];
+      moment.old = pivot(buildDecor(map, { ...all, lv: { ...L.lv, tables: lv - 1 } }, cfg, -1), at, 0);
+      moment.neu = pivot(buildDecor(map, all, cfg, -1), at, 0); moment.neu.visible = false; lit = true;
+    } else if (BOUGHT[id] && room) {
+      const now = room.lvOf, d = drawUpgrade(BOUGHT[id], map, cfg, (k) => k === id ? lv - 1 : now(k), chromeMat);
+      if (d.b.n) d.g.add(d.b.mesh(flat)); if (d.m.n) d.g.add(d.m.mesh(shiny));
+      d.g.children.filter(c => c.isLight).forEach(c => d.g.remove(c));   // the piece's own light stays in the room all through: one more would build every shader again
+      moment.old = pivot(d.g, at, 0); moment.oldAnim = d.anim; moment.up = ups[BOUGHT[id]]; if (moment.up.rise >= 0) { moment.up.rise = -1; moment.up.piv.scale.set(1, 1, 1); }
     }
   }
-  const spot = (m, k) => m.run ? [m.run[0] + m.run[2] * k, m.run[1] + m.run[3] * k, m.at[2]] : m.at;
+  /* an upgrade's own group is what drops in, so it only has to be put back */
+  const showUp = (u, on) => { for (const g of u.piv.children) for (const c of g.children) if (!c.isLight) c.visible = on; };
+  function endMoment() { const m = moment; if (m.up) { if (m.old) strip(m.old); showUp(m.up, true); m.up.piv.position.y = 0; m.up.piv.scale.set(1, 1, 1); settledKey = '-'; } else { dispose(m.old); dispose(m.neu); } moment = null; }
+  const spot = (m, k) => m.spots ? m.spots[Math.round(Math.max(-1, Math.min(1, k))) + 1] : m.run ? [m.run[0] + m.run[2] * k, m.run[1] + m.run[3] * k, m.at[2]] : m.at;
   function playMoment() {
     const m = moment, t = clock - m.t0, u = t - 0.5;
-    if (m.old) { const a = Math.min(1, t / 0.5); m.old.position.x = W(m.at[0]) + Math.sin(t * 70) * 0.04 * a; m.old.position.z = Zof(m.at[1]) + Math.cos(t * 55) * 0.03 * a; m.old.rotation.z = Math.sin(t * 46) * 0.012 * a; }
-    if (m.stage === 0 && u >= 0) { m.stage = 1; for (const k of [-1, 0, 1]) dust(spot(m, k)[0], spot(m, k)[1], 1.5, 6); dispose(m.old); m.old = null; if (m.neu) m.neu.visible = true; }
+    if (m.up) showUp(m.up, u >= 0); if (m.old && m.oldAnim) m.oldAnim(clock);
+    if (m.old) { const a = Math.min(1, t / 0.5); m.old.position.x = W(m.at[0]) + Math.sin(t * 70) * 0.04 * a; m.old.position.z = Zof(m.at[1]) + Math.cos(t * 55) * 0.03 * a; m.old.rotation.z = Math.sin(t * 46) * (m.spots ? 0.002 : 0.012) * a; }
+    if (m.stage === 0 && u >= 0) { m.stage = 1; for (const k of [-1, 0, 1]) dust(spot(m, k)[0], spot(m, k)[1], 1.5, 6); if (m.up) { if (m.old) strip(m.old); m.neu = m.up.piv; } else dispose(m.old); m.old = null; if (m.neu) m.neu.visible = true; }
     if (m.neu && u >= 0) {
       /* a fall, then two bounces that die away, with a squash as it lands */
       const v = u - 0.26, base = HUNG[m.id] || 0;
@@ -378,7 +402,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (t >= 1.7) m.done = true;
   }
   function sync(L, time, settle) {
-    if (moment && moment.done) { dispose(moment.neu); moment = null; }
+    if (moment && moment.done) endMoment();
     const sh = shellKey(L), sk = sh + JSON.stringify(L.lv || {}) + (moment && ROOM_PIECES.has(moment.id) ? moment.id : '');
     if (sk !== roomKey) {
       const first = !roomKey, same = sh === shell; roomKey = sk; shell = sh;
@@ -402,7 +426,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       /* the newest piece rises in on its own, then joins the bake */
       let fresh = null;
       for (const it of L.items) if (!known.has(it.uid) && cfg.items[it.id]) { if (roomKey && !settle && decor) fresh = it; known.add(it.uid); }
-      dispose(decor); decor = buildDecor(map, L, cfg, fresh ? fresh.uid : -1); world.add(decor); lit = true;
+      dispose(decor); decor = buildDecor(map, moment && moment.id === 'tables' ? seatsOnly(L, false) : L, cfg, fresh ? fresh.uid : -1); world.add(decor); lit = true;
       if (rising) { dispose(rising.g); rising = null; }
       if (fresh) {
         const piv = new THREE.Group(), g = buildPiece(map, fresh, cfg);
@@ -481,12 +505,13 @@ export function createRenderer(canvas, { cfg, upgrades }) {
      drawn in the room's own coordinates, so nothing has to be moved. */
   const settled = new THREE.Group(); world.add(settled);
   let settledKey = '';
+  const atRest = (u) => u.piv.visible && u.rise < 0 && !(moment && !moment.done && moment.up === u);
   function settleUpgrades() {
-    let key = ''; for (const id in ups) if (ups[id].piv.visible && ups[id].rise < 0) key += id + ',';
+    let key = ''; for (const id in ups) if (atRest(ups[id])) key += id + ',';
     if (key === settledKey) return; settledKey = key;
     while (settled.children.length) { const c = settled.children[0]; settled.remove(c); c.geometry.dispose(); }
     const parts = [[flat, []], [shiny, []]];
-    for (const id in ups) { const u = ups[id], on = u.piv.visible && u.rise < 0; for (const m of u.solid || []) { m.visible = !on; if (on) parts.find(p => p[0] === m.material)[1].push(m.geometry); } }
+    for (const id in ups) { const u = ups[id], on = atRest(u); for (const m of u.solid || []) { m.visible = !on; if (on) parts.find(p => p[0] === m.material)[1].push(m.geometry); } }
     for (const [mat, list] of parts) {
       if (!list.length) continue;
       const g = new THREE.BufferGeometry();
@@ -495,7 +520,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         for (const q of list) { out.set(q.attributes[k].array, at); at += q.attributes[k].array.length; }
         g.setAttribute(k, new THREE.BufferAttribute(out, k === 'uv' ? 2 : 3));
       }
-      const m = new THREE.Mesh(g, mat); m.castShadow = true; settled.add(m);
+      const m = new THREE.Mesh(g, mat); m.castShadow = true; settled.add(m); thinShadow(m);
     }
   }
 
@@ -612,6 +637,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (weather === 'snow' && ((p.look >>> 7) % 89) / 89 < Wc.hats) o.hat = (p.look >>> 11) % 3 ? 11 : 26;
     return o;
   };
+  /* whoever walks by outside is out in it: a coat and trousers in the rain, and all winter, when the ground is white on a clear night too */
+  const passer = (look) => { const w = street.season === 'winter' ? 'snow' : weather; return w === 'clear' ? {} : { outfit: COATS[w][(look >>> 5) % 7], bottom: (look >>> 9) & 1, sleeves: true }; };
   const gest = new Map(), tableToast = new Map();   // each guest's small gestures: when they sat, were served, got up to go
   const glides = new Map(), gOut = [0, 0];
   let gTick = -1, gAlpha = 1;
@@ -769,7 +796,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* ---------------------------------------------------------------- THE STOCK (bottles.js)
      The open bottle of everything you pour stands where it is poured and goes down as you pour it; the full
      spares stand on the back bar, near their station. Rebuilt only when the stock or a level changes. */
-  const bottleSet = createBottleSet(env); world.add(bottleSet.group);
+  const bottleSet = createBottleSet(env, true); world.add(bottleSet.group);
   let stockKey = '';
   function stockBottles(S) {
     if (!map) return;
@@ -997,7 +1024,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const vz = ui && ui.visitor;
     if (vz) putFigure('visitor', vz.x, vz.y, vz.yaw, vz.mode, time, 0, vz.look, { shirt: vz.shirt, pants: vz.pants, ...vz.wear, talk: vz.mode === 'stand' });
     /* people passing on the sidewalk: the same rig, walking the way they are headed */
-    if (street && povBlend < 0.5 && !(mv && !mv.front)) for (const w of street.walkers) putFigure('sw' + w.look, w.at, w.y, w.v > 0 ? Math.PI / 2 : -Math.PI / 2, 'walk', time + w.look, 0, w.look * 9173, {});
+    if (street && povBlend < 0.5 && !(mv && !mv.front)) for (const w of street.walkers) putFigure('sw' + w.look, w.at, w.y, w.v > 0 ? Math.PI / 2 : -Math.PI / 2, 'walk', time + w.look, 0, w.look * 9173, passer(w.look * 9173));
     people.end();
     for (const q of still) sunlight.stand(q[0], q[1], q[2], q[3], q[4]);
     if (trial) { trial.tick(time, hour); for (const q of trial.shades) sunlight.stand(q[0], q[1], q[2], q[3], q[4]); }

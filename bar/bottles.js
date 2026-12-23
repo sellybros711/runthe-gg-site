@@ -84,14 +84,16 @@ export function stockOf(cfg, map, built, layout, used) {
 
 /* ---------------------------------------------------------------- building them */
 const V2 = (r, y) => new THREE.Vector2(r, y);
-const geoCache = new Map();
+/* `low` is for the room: a bottle there is a dozen dots tall, and twelve sides look as round as twenty four. The pour is up
+   close and keeps them all. */
+const geoCache = new Map(), LOW = 11;
 /* the glass, the liquid at a level (0 to 1 of the body), the cap, and the label, for one style, one unit tall */
-function parts(style) {
-  if (geoCache.has(style)) return geoCache.get(style);
-  const s = STYLES[style], phi = s.seg === 4 ? Math.PI / 4 : s.seg === 6 ? Math.PI / 6 : 0;
-  const glass = new THREE.LatheGeometry(s.p.map(([r, y]) => V2(r, y)), s.seg, phi);
+function parts(style, low) {
+  const key = style + (low ? '-' : ''); if (geoCache.has(key)) return geoCache.get(key);
+  const s = STYLES[style], seg = low ? Math.min(LOW, s.seg) : s.seg, phi = s.seg === 4 ? Math.PI / 4 : s.seg === 6 ? Math.PI / 6 : 0;
+  const glass = new THREE.LatheGeometry(s.p.map(([r, y]) => V2(r, y)), seg, phi);
   const [cr, ch] = s.cap;
-  const cap = new THREE.CylinderGeometry(cr * (style === 'tequila' ? 1.15 : 1), cr, ch, 16); cap.translate(0, s.top + ch / 2 - 0.01, 0);
+  const cap = new THREE.CylinderGeometry(cr * (style === 'tequila' ? 1.15 : 1), cr, ch, low ? 8 : 16); cap.translate(0, s.top + ch / 2 - 0.01, 0);
   /* the label: a flat panel on a square or six sided bottle, a curved band on a round one, facing +x */
   const [l0, l1] = s.label, rAt = s.p.find(q => q[1] >= (l0 + l1) / 2)[0];
   let label;
@@ -99,21 +101,21 @@ function parts(style) {
     const face = rAt * Math.cos(Math.PI / s.seg) + 0.004, w = 2 * rAt * Math.sin(Math.PI / s.seg) * 0.86;
     label = new THREE.PlaneGeometry(w, l1 - l0); label.rotateY(Math.PI / 2); label.translate(face, (l0 + l1) / 2, 0);
   } else {
-    label = new THREE.CylinderGeometry(rAt + 0.004, rAt + 0.004, l1 - l0, 16, 1, true, Math.PI / 2 - 0.95, 1.9);
+    label = new THREE.CylinderGeometry(rAt + 0.004, rAt + 0.004, l1 - l0, low ? 5 : 16, 1, true, Math.PI / 2 - 0.95, 1.9);
     label.translate(0, (l0 + l1) / 2, 0);
   }
   const out = { glass, cap, label, s };
-  geoCache.set(style, out);
+  geoCache.set(key, out);
   return out;
 }
 /* the liquid inside, cut at its level: the glass's profile pulled in, from the base to the level */
-function liquidGeo(style, level) {
+function liquidGeo(style, level, low) {
   const s = STYLES[style], y0 = 0.02, y1 = y0 + Math.max(0.02, Math.min(1, level)) * (s.body - y0);
   /* the glass's radius at a height, from its profile */
   const rAt = (y) => { for (let i = 1; i < s.p.length; i++) { const [r0, a] = s.p[i - 1], [r1, b] = s.p[i]; if (y <= b && b > a) return r0 + (r1 - r0) * (y - a) / (b - a); } return s.p[s.p.length - 2][0]; };
   const ys = [y0]; for (const [, y] of s.p) if (y > y0 && y < y1) ys.push(y); ys.push(y1);
   const pts = [V2(0, y0)].concat(ys.map(y => V2(rAt(y) * 0.9, y)), [V2(0, y1)]);
-  return new THREE.LatheGeometry(pts, s.seg, s.seg === 4 ? Math.PI / 4 : s.seg === 6 ? Math.PI / 6 : 0);
+  return new THREE.LatheGeometry(pts, low ? Math.min(LOW, s.seg) : s.seg, s.seg === 4 ? Math.PI / 4 : s.seg === 6 ? Math.PI / 6 : 0);
 }
 
 /* the label art: a name on the style's label colours, with a band and a rule, drawn into one cell */
@@ -153,7 +155,7 @@ function meshOf(acc, mat) {
 
 /* A set of bottles drawn as four meshes (glass, liquid, caps, labels), whatever how many there are.
    set(list) takes [{ style, name, color, red, level, x, y, z, yaw, s }] in world units and rebuilds. */
-export function createBottleSet(env) {
+export function createBottleSet(env, low) {
   const group = new THREE.Group();
   const glassMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.05, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.22, depthWrite: false, envMapIntensity: 2.6, side: THREE.DoubleSide });
   const darkMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.9, envMapIntensity: 2 });
@@ -173,10 +175,10 @@ export function createBottleSet(env) {
     const g2 = can.getContext('2d'); g2.clearRect(0, 0, 1024, 1024);
     const cells = new Map(), col = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(), at = new THREE.Vector3();
     for (const b of list) {
-      const pr = parts(b.style), s = pr.s, k = b.s || s.h;
+      const pr = parts(b.style, low), s = pr.s, k = b.s || s.h;
       m.compose(at.set(b.x, b.y, b.z), q.setFromAxisAngle(up, b.yaw || 0), sc.set(k, k, k));
       pushGeo(s.dark ? Dk : G, pr.glass, m, col.setHex(s.glass));
-      if (b.level > 0.01) pushGeo(L, liquidGeo(b.style, b.level), m, col.set(b.color));
+      if (b.level > 0.01) pushGeo(L, liquidGeo(b.style, b.level, low), m, col.set(b.color));
       pushGeo(C, pr.cap, m, col.setHex(b.style === 'wine' ? (b.red ? 0x7a1424 : 0xc9a24a) : s.cap[2]));
       /* one label cell per name, 8 by 8 in the atlas */
       const lk = b.style + ':' + b.name;

@@ -6,7 +6,7 @@
  * its own middle (`go`), keeps the size of its place on the floor, and keeps the heights a guest and a glass use: a
  * seat at 0.5, a table at 0.8, a high top at 1.1. The front of a piece looks south, toward the street. Drawing only. */
 import { cellsOf } from './map.js?v=24';
-import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=2';
+import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=14';
 
 const TAU = Math.PI * 2, Q = Math.PI / 2, BR = 0xc99a4a, GD = 0xffc83d, STEEL = 0xc7ccd1;
 const OAK = 0x6b3f22, WALNUT = 0x5a3420, DARK = 0x3a2114, INK = 0x1c1512, IRON = 0x2c2a2c, CREAM = 0xf0e2c0;
@@ -72,6 +72,8 @@ function squareTable(B, M, G, tl, tm) {
   for (const s of [-1, 1]) { B.bx(-0.45, 0.45, 0.655, 0.75, s * 0.45 - 0.016, s * 0.45 + 0.016, DARK, { r: 0 }); B.as(CROSS).bx(s * 0.45 - 0.016, s * 0.45 + 0.016, 0.655, 0.75, -0.45, 0.45, DARK, { r: 0 }).as(WOOD); }
   pedestal(B, M, tl, 0.75, tm, 1.15);
   if (tl >= 6) { const I = tl >= 10 ? M : B, c = tl >= 10 ? tm : 0xd09a58, w = tl >= 10 ? 0.03 : 0.024, q = 0.47; for (const s of [-1, 1]) { I.lay(-q, q, s * q - w / 2, s * q + w / 2, h + 0.003, c); I.lay(s * q - w / 2, s * q + w / 2, -q, q, h + 0.0034, c); } for (const x of [-1, 1]) for (const z of [-1, 1]) I.disc(x * q, h + 0.004, z * q, 0.05, tl >= 10 ? tm : 0x3a2014, null, 4); }
+  /* level 7 caps its corners in brass, over the collar on its post: the collar alone is under the top, out of sight */
+  if (tl >= 7) for (const x of [-1, 1]) for (const z of [-1, 1]) { const o = a + 0.034, i = a - 0.075; M.bx(...(x > 0 ? [i, o] : [-o, -i]), 0.705, h + 0.008, ...(z > 0 ? [i, o] : [-o, -i]), tm, { r: 0.012 }); }
   if (tl >= 9) { B.as(CLOTH); for (const [z0, z1] of [[-a, 0], [0, a]]) B.mat(-0.15, 0.15, z0, z1, h + 0.006, 'runner', 0x8a2430, true); for (const s of [-1, 1]) { B.push(0, 0, 0, 0, s > 0 ? 0 : Math.PI); B.pic(-0.15, 0.15, 0.7, h + 0.006, a + 0.004, 'runner', 0x8a2430); B.pic(-0.15, 0.15, 0.665, 0.7, a + 0.004, 'fringe'); B.pop(); } B.as(WOOD); }
   if (tl >= 2) coasters(B, h + (tl >= 9 ? 0.006 : 0.001), [[-0.38, 0.05], [0.38, -0.05], [0.05, 0.38], [-0.05, -0.38]]);
   onTable(B, M, G, tl, tm, h + 0.006, 0.02, tl >= 8 ? 0 : -0.03);
@@ -81,6 +83,7 @@ function roundTable(B, M, G, tl, tm, r, h, worn) {
   B.lathe([[r - 0.03, h - 0.05], [r - 0.004, h - 0.042], [r, h - 0.025], [r, h - 0.012], [r - 0.012, h]], 16, c);
   B.disc(0, h, 0, r - 0.012, worn ? 0x6a4a34 : 0x8a5230, worn ? 'roundworn' : 'roundclean', 16);
   if (tl >= 3) { B.as(PLAIN); B.lathe([[r - 0.04, h - 0.078], [r + 0.018, h - 0.072], [r + 0.022, h - 0.04], [r, h - 0.034]], 16, 0x2a1810); B.as(WOOD); }
+  if (tl >= 7) M.lathe([[r + 0.024, h - 0.07], [r + 0.03, h - 0.055], [r + 0.03, h - 0.04], [r + 0.02, h - 0.03]], 16, tm);   // and a round one gets a brass band
   if (tl >= 6) { const I = tl >= 10 ? M : B; I.ring(0, h + 0.003, 0, r * 0.76, r * 0.76 + (tl >= 10 ? 0.034 : 0.026), tl >= 10 ? tm : 0xd09a58, 16); }
 }
 

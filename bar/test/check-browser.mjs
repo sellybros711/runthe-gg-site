@@ -89,6 +89,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* the home comes first (the owner, 2026-12-03): the pub, Play, the slots, the side buttons and their panels. The night and the
      opening both wait under it until Play. */
   await page.waitForFunction(() => window.__bar && window.__bar.home(), null, { timeout: 30000 }).catch(() => {});
+  /* which clips were ever started, noted as it happens (see the clips below) */
+  await page.evaluate(() => { window.__started = new Set(); document.addEventListener('play', e => window.__started.add(e.target), true); });
   await page.evaluate(() => document.querySelector('#hTabs [data-ht="how"]').click());
   const home = await page.evaluate(() => ({
     on: window.__bar.home(), play: (document.getElementById('hPlay') || {}).textContent, movie: window.__bar.movie(), tick: window.__bar.state().tick,
@@ -102,10 +104,12 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* the daily gift is offered only where the server says there are gifts: none here, so no button */
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('hGiftBtn')).display === 'none'), name + ': the gift button shows with no gifts to open');
   ok(home.hud === 'hidden', name + ': the HUD shows over the home');
-  /* a clip is asked for when it is on screen and not before, and plays only there */
-  await page.waitForFunction(() => { const v = document.querySelectorAll('#hHow video'); return v[0].src && !v[0].paused; }, null, { timeout: 15000 }).catch(() => {});
-  const clipPlay = await page.evaluate(() => [...document.querySelectorAll('#hHow video')].map(v => { const b = v.getBoundingClientRect(), s = document.getElementById('hSheet').getBoundingClientRect(); return [b.top < s.bottom && b.top < innerHeight, !!v.src, !v.paused]; }));
-  ok(clipPlay[0][1] && clipPlay[0][2] && clipPlay.every(([seen, src, on]) => seen || (!src && !on)), name + ': the clips do not load and play only on screen (' + JSON.stringify(clipPlay) + ')');
+  /* a clip is asked for when it is on screen and not before, and plays only there. A Chromium built without H.264 starts a clip,
+     fails to decode it and pauses it again a moment later, so looking for one that is playing was a race there. Where the
+     clips can be decoded the first must be playing. Where they cannot it must have been started. */
+  await page.waitForFunction(() => { const v = document.querySelectorAll('#hHow video')[0], can = v.canPlayType('video/mp4; codecs="avc1.64001e"') !== ''; return v.src && window.__started.has(v) && (!can || !v.paused); }, null, { timeout: 15000 }).catch(() => {});
+  const clipPlay = await page.evaluate(() => [...document.querySelectorAll('#hHow video')].map(v => { const b = v.getBoundingClientRect(), s = document.getElementById('hSheet').getBoundingClientRect(), can = v.canPlayType('video/mp4; codecs="avc1.64001e"') !== ''; return [b.top < s.bottom && b.top < innerHeight, !!v.src, window.__started.has(v) && (!can || !v.paused), window.__started.has(v)]; }));
+  ok(clipPlay[0][1] && clipPlay[0][2] && clipPlay.every(([seen, src, , began]) => seen || (!src && !began)), name + ': the clips do not load and play only on screen (' + JSON.stringify(clipPlay) + ')');
   ok([...files.keys()].every(u => !/howto/.test(u)), name + ': a clip was loaded before the Learn panel was opened');
   const clipFiles = await page.evaluate(async () => Promise.all([...document.querySelectorAll('#hHow video')].map(v => fetch(v.dataset.src || v.src).then(r => r.ok && /video/.test(r.headers.get('content-type') || 'video'), () => false))));
   ok(clipFiles.length === 9 && clipFiles.every(Boolean), name + ': a how to play clip did not load');
@@ -673,8 +677,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tap('#decoSub button[data-tab="menu"]', () => document.querySelectorAll('#decoList .ln').length === Object.keys(window.__bar.ctx().cfg.menu.lines).length);
   ok(await page.evaluate(() => /Tap 1\s*Lager/.test(document.querySelector('#decoList .ln[data-line="tap0"]').textContent) && /nights in/.test(document.querySelector('button.item[data-menu="tap0:wheat"]').textContent) && !!document.querySelector('button.item[data-menu="tap0:wheat"].locked')), name + ': the menu does not show the lines, or the wheat beer is not locked with its checklist');
   /* tonight's prices (the owner, 2026-12-10: one setting each): a group that is on the menu has three buttons, the
-     line under it shows a real drink at the price the game will charge, and the setting is the sim's */
-  const pr = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#decoList .prow .sg.on')].map(b => b.dataset.price), food: !!document.querySelector('button.sg[data-price="food:fair"]'), h: Math.min(...[...document.querySelectorAll('#decoList .prow .sg')].map(b => b.getBoundingClientRect().height)) }));
+     line under it shows a real drink at the price the game will charge, and the setting is the sim's. The height is the
+     laid out one: on a list resting between two pixels the screen's own reads 43.99997 for a 44 px button */
+  const pr = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#decoList .prow .sg.on')].map(b => b.dataset.price), food: !!document.querySelector('button.sg[data-price="food:fair"]'), h: Math.min(...[...document.querySelectorAll('#decoList .prow .sg')].map(b => b.offsetHeight)) }));
   ok(pr.rows.includes('beer:fair') && !pr.food && pr.h >= 44, name + ': the Menu tab does not open on fair prices for what the pub sells (' + JSON.stringify(pr) + ')');
   await tap('button.sg[data-price="beer:dear"]', () => window.__bar.state().prices.beer === 'dear');
   await page.waitForFunction(() => { const b = document.querySelector('button.sg[data-price="beer:dear"]'); return b && b.classList.contains('on'); }, null, { timeout: 5000 }).catch(() => {});

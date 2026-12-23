@@ -11,10 +11,10 @@
  * WHAT MOVES COSTS NO DRAW CALL. A flame, a dog's head and a flipper are corners in those same meshes. Each keeps the run of
  * corners it is made of and a pose worked out from the time (`moves`), and only that run is written again. Drawing only. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE, W, Zof } from './props.js?v=2';
-import { ART } from './art.js?v=2';
-import { canvasTex, painted, polished } from './room.js?v=47';
-import { sheet2, PINS } from './art2.js?v=1';
+import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE, W, Zof } from './props.js?v=14';
+import { ART } from './art.js?v=14';
+import { canvasTex, painted, polished } from './room.js?v=58';
+import { sheet2, PINS } from './art2.js?v=5';
 
 const TAU = Math.PI * 2, Q = Math.PI / 2, BR = 0xc99a4a, GD = 0xffc83d, STEEL = 0xc7ccd1;
 const INK = 0x1c1512, IRON = 0x2c2a2c, CREAM = 0xf0e2c0, DARK = 0x3a2114;

@@ -9,7 +9,7 @@
  * building. The new way is for a thing that stands or hangs on its own: `go(x, y, turn)` puts you at its middle, and
  * from there x runs right, y runs up and z comes out of its front, in the world's own scale. Drawing only. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { ART } from './art.js?v=2';
+import { ART } from './art.js?v=14';
 
 /* THE WORLD'S SCALE (the owner, 2026-12-08: "make the scale of everything smaller so we can fit more into the scene and
    also space it out more", then "make people smaller and make sure everything is scaled properly"). The room keeps its
@@ -17,49 +17,10 @@ import { ART } from './art.js?v=2';
    renderer draws the whole world inside one group scaled by K, and W and Zof place things in that group so a spot on
    the floor stays where the sim has it. So a height or a mesh's own size is scaled for free. A length along the floor
    that passes through W and Zof is NOT scaled: that is right for the bar and the walls, and a thing that stands on its
-   own (a table, a chair, a door) is drawn around a pivot (`Batch.at`, `Prop.go`) so it shrinks toward its own middle. */
+   own (a table, a chair, a door) is drawn around a pivot (`Prop.go`) so it shrinks toward its own middle. */
 export const K = 0.8;
 export const W = (x) => (x - 4) / K, Zof = (y) => (7 - y) / K;
 const TAU = Math.PI * 2;
-
-/* ---------------------------------------------------------------- a vertex coloured batch of plain boxes */
-export class Batch {
-  constructor() { this.p = []; this.c = []; this.k = new THREE.Color(); this.pv = null; this.tg = []; this.cur = null; }
-  /* what follows belongs to one piece of the pub (`CONFIG.upgrade.pieces`); no argument ends it. `part` keeps only
-     the triangles a test passes, so the room can be built without one piece, or one piece built alone. */
-  tag(t) { this.cur = t || null; return this; }
-  /* draw what follows around this spot on the floor, at the world's scale; no arguments ends it */
-  at(x, y) { this.pv = x == null ? null : [x, y]; return this; }
-  px(x) { return this.pv ? this.pv[0] + (x - this.pv[0]) * K : x; }
-  py(y) { return this.pv ? this.pv[1] + (y - this.pv[1]) * K : y; }
-  quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
-  tri(a, b, c, col) { this.tg.push(this.cur); this.p.push(...a, ...b, ...c); this.k.set(col); for (let i = 0; i < 3; i++) this.c.push(this.k.r, this.k.g, this.k.b); }
-  /* a box from x0..x1 and y0..y1 (sim), height h0..h1 */
-  box(x0, x1, y0, y1, h0, h1, col, top) {
-    const X0 = W(this.px(x0)), X1 = W(this.px(x1)), Z0 = Zof(this.py(y0)), Z1 = Zof(this.py(y1));
-    this.quad([X0, h1, Z0], [X1, h1, Z0], [X1, h1, Z1], [X0, h1, Z1], top == null ? col : top);
-    this.quad([X0, h0, Z0], [X1, h0, Z0], [X1, h1, Z0], [X0, h1, Z0], col);
-    this.quad([X1, h0, Z1], [X0, h0, Z1], [X0, h1, Z1], [X1, h1, Z1], col);
-    this.quad([X0, h0, Z1], [X0, h0, Z0], [X0, h1, Z0], [X0, h1, Z1], col);
-    this.quad([X1, h0, Z0], [X1, h0, Z1], [X1, h1, Z1], [X1, h1, Z0], col);
-  }
-  cyl(x, y, r, h0, h1, col, n = 10, top) {
-    const X = W(this.px(x)), Z = Zof(this.py(y));
-    for (let i = 0; i < n; i++) {
-      const a = i / n * TAU, b = (i + 1) / n * TAU;
-      const pa = [X + Math.cos(a) * r, Z + Math.sin(a) * r], pb = [X + Math.cos(b) * r, Z + Math.sin(b) * r];
-      this.quad([pb[0], h0, pb[1]], [pa[0], h0, pa[1]], [pa[0], h1, pa[1]], [pb[0], h1, pb[1]], col);
-      this.tri([X, h1, Z], [pb[0], h1, pb[1]], [pa[0], h1, pa[1]], top == null ? col : top);
-    }
-  }
-  mesh(mat) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.computeVertexNormals();
-    return new THREE.Mesh(g, mat);
-  }
-}
 
 /* ---------------------------------------------------------------- surfaces
    What a colour is made of. The painted sheet sits at u 0 to 1; a plain colour carries its grain as a u below 0, which
@@ -74,10 +35,16 @@ const stamps = new Map();
 const circ = new Map();
 const circle = (n, ph) => { const k = n + ':' + ph; let c = circ.get(k); if (!c) { c = []; for (let i = 0; i <= n; i++) { const a = ph + i / n * TAU; c.push([Math.cos(a), Math.sin(a)]); } circ.set(k, c); } return c; };
 
-export class Prop extends Batch {
-  constructor(size = 1500) { super(); this.n = 0; this.P = new Float32Array(size * 9); this.N = new Float32Array(size * 9); this.C = new Float32Array(size * 9); this.U = new Float32Array(size * 6); this.m = ID.clone(); this.st = []; this.kind = WOOD; this.foot = false; }
+/* A BATCH: everything of one material, one mesh. It starts out standing in the building's own metres */
+export class Prop {
+  constructor(size = 1500) { this.tg = []; this.cur = null; this.n = 0; this.P = new Float32Array(size * 9); this.N = new Float32Array(size * 9); this.C = new Float32Array(size * 9); this.U = new Float32Array(size * 6); this.m = ID.clone(); this.st = []; this.kind = WOOD; this.foot = false; }
   get p() { return this.P.subarray(0, this.n * 3); }
-  set p(v) { /* the plain batch starts with a list here; this one keeps its own */ }
+  /* what follows belongs to one piece of the pub (`CONFIG.upgrade.pieces`); no argument ends it. `part` keeps only
+     the triangles a test passes, so the room can be built without one piece, or one piece built alone. */
+  tag(t) { this.cur = t || null; return this; }
+  quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
+  /* a plain box in the building's metres, x0..x1 and y0..y1 (sim), height h0..h1 */
+  box(x0, x1, y0, y1, h0, h1, col, top) { return this.rbox(x0, x1, y0, y1, h0, h1, col, { r: 0, top }); }
   grow() { for (const k of ['P', 'N', 'C', 'U']) { const a = new Float32Array(this[k].length * 2); a.set(this[k]); this[k] = a; } }
   /* one corner: where it is, which way it faces, its colour, its place on the sheet */
   v(x, y, z, nx, ny, nz, c, u, w) {
@@ -98,6 +65,8 @@ export class Prop extends Batch {
     const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx, q = colOf(col), k = -1 - this.kind;
     this.v(a[0], a[1], a[2], x, y, z, q, uv ? uv[0] : k, uv ? uv[1] : 0.5); this.v(b[0], b[1], b[2], x, y, z, q, uv ? uv[2] : k, uv ? uv[3] : 0.5); this.v(c[0], c[1], c[2], x, y, z, q, uv ? uv[4] : k, uv ? uv[5] : 0.5);
   }
+  /* one corner with a facing of its own, for a shape the bench has no name for: three make a triangle */
+  point(q, n, col) { this.v(q[0], q[1], q[2], n[0], n[1], n[2], colOf(col), -1 - this.kind, 0.5); return this; }
   part(keep) { return this.some(i => keep(this.tg[i])); }
   /* a copy with only the triangles whose number passes */
   some(ok) {
@@ -167,10 +136,10 @@ export class Prop extends Batch {
     return this;
   }
   /* the same box in the building's metres, in place of `box` */
-  rbox(x0, x1, y0, y1, h0, h1, col, o) { return this.bx(W(this.px(x0)), W(this.px(x1)), h0, h1, Zof(this.py(y1)), Zof(this.py(y0)), col, o); }
+  rbox(x0, x1, y0, y1, h0, h1, col, o) { return this.bx(W(x0), W(x1), h0, h1, Zof(y1), Zof(y0), col, o); }
   cyl(x, y, r, h0, h1, col, n = 10, top) {
     const b = Math.min(0.012, r * 0.25, (h1 - h0) * 0.3);
-    this.push(W(this.px(x)), 0, Zof(this.py(y))); this.lathe([[r, h0], [r, h1 - b], [r - b, h1], [0, h1, top]], n, col); this.pop();
+    this.push(W(x), 0, Zof(y)); this.lathe([[r, h0], [r, h1 - b], [r - b, h1], [0, h1, top]], n, col); this.pop();
   }
   /* A TURNED SHAPE: [radius, height, colour] from the bottom up, round the y axis. A sharp step in the profile stays
      sharp and a gentle one is smooth. `sx`, `sz` squash it, `a0`, `a1` cut a slice. */
@@ -255,4 +224,17 @@ export class Prop extends Batch {
     this.tri(a, s, b, col); this.tri(a, b, t, col); if (dark != null) { this.tri(a, b, s, dark); this.tri(a, t, b, dark); }
     return this;
   }
+}
+
+/* A SHADOW NEEDS NO BUTTONS. A shadow is drawn from the light's side by drawing every shape a second time, into a picture
+   whose dots are a couple of centimetres across. A bead, a bevel or a coaster is lost in it and costs as much as a table.
+   So the big triangles of a mesh go first and the shadow is drawn from those alone. What you see is untouched. */
+const TINY = 0.0011;
+export function thinShadow(mesh) {
+  const g = mesh.geometry, P = g.attributes.position.array, n = P.length / 9, big = [], small = [];
+  for (let i = 0; i < n; i++) { const a = i * 9, ux = P[a + 3] - P[a], uy = P[a + 4] - P[a + 1], uz = P[a + 5] - P[a + 2], vx = P[a + 6] - P[a], vy = P[a + 7] - P[a + 1], vz = P[a + 8] - P[a + 2]; (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) > TINY * 2 ? big : small).push(i); }
+  const ord = big.concat(small);
+  for (const k in g.attributes) { const at = g.attributes[k], w = at.itemSize * 3, src = at.array, out = new Float32Array(src.length); ord.forEach((from, to) => { for (let j = 0; j < w; j++) out[to * w + j] = src[from * w + j]; }); at.array = out; }
+  mesh.onBeforeShadow = () => g.setDrawRange(0, big.length * 3); mesh.onAfterShadow = () => g.setDrawRange(0, Infinity);
+  return mesh;
 }
