@@ -1210,6 +1210,46 @@ async function possessions() {
       await o.ctx.close();
     }
 
+    /* THE PLAY NEVER STOPS TO PAINT A MAN (2026-12-23). A man whose frame the
+       workers had not handed back was painted on the main thread in the middle
+       of the play, up to thirty times in one possession, 45ms each on a slow
+       phone, and the whole floor was painted on the press. Now both are ready
+       before they are needed: the floor while the card is read, the men by
+       the workers, and a man holds the frame he is in for a beat, never
+       long enough to read as frozen. A defensive card is the one that was
+       never warmed at all. */
+    for (const kind of ['buzzer', 'stop']) {
+      const o = await open(w, h, { dpr });
+      await deal(o.page, kind);
+      await toChoice(o.page);
+      const warm = await o.page.waitForFunction(() => !window.RTF_POSS_UI.floorWarm || window.RTF_POSS_UI.floorWarm() === 1, null, { timeout: 20000 }).then(() => o.page.evaluate(() => window.RTF_POSS_UI.floorWarm ? window.RTF_POSS_UI.floorWarm() : -1), () => 0);
+      ok(warm === 1, `14 ${kind}: the floor is painted while the card is read, before Play it is pressed (${warm})`);
+      await o.page.click('#scov .ps-go');
+      await waitPlay(o.page);
+      const r = await o.page.evaluate(() => new Promise((done) => {
+        const BL = window.RTF_BALLER, paint = BL.paint; let n = 0, drew = 0;
+        BL.paint = function(){ n++; return paint.apply(this, arguments); };
+        const t0 = performance.now(), look = () => {
+          const l = window.RTF_POSS_UI.live(); drew++;
+          if (l && l.phase() !== 'end' && performance.now() - t0 < 40000) return requestAnimationFrame(look);
+          BL.paint = paint; done({ n, drew, held: l && l.heldFor ? l.heldFor() : -1, end: !!l && l.phase() === 'end' });
+        };
+        requestAnimationFrame(look);
+      }));
+      ok(r.end && r.n === 0, `14 ${kind}: no man is painted on the main thread while the play is live (${r.n} in ${r.drew} frames)`);
+      ok(r.held >= 0 && r.held < 1000, `14 ${kind}: a man waiting on his next frame holds the one he is in for a beat, never frozen (${r.held}ms at most)`);
+      if (kind === 'buzzer') {
+        const same = await o.page.evaluate(() => {
+          const PU = window.RTF_POSS_UI; if (!PU.floorSliced) return -1;
+          const L = PU.live().layout(), px = (f) => { const cv = f(L, '#00471B', '#EEE1C6', '#00471B', '#C8102E'); return cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; };
+          const a = px(PU.floor), b = px(PU.floorSliced); let d = a.length === b.length ? 0 : 1; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++; return d;
+        });
+        ok(same === 0, `14 a floor painted a few rows at a time is the same floor, pixel for pixel (${same} off)`);
+      }
+      ok(!o.boom.length, `14 ${kind}: no page errors (${o.boom.join(' | ') || 'none'})`);
+      await o.ctx.close();
+    }
+
     /* YOUR MOVES ARE YOUR POSITION'S (the owner, 2026-11-30): a guard's
        buttons are a guard's and a big's a big's, a tap reaches the sim, and a
        big on a set play starts on the block */

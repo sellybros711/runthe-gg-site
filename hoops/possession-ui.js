@@ -161,23 +161,58 @@ function kit(id, look, o){
   return { key: id + '|' + JSON.stringify([look, oo]), look: look, o: oo, build: look };
 }
 function paintOpts(k, pose, res){ var o = {}; for (var x in k.o) o[x] = k.o[x]; o.pose = pose; if (res) o.res = res; return o; }
-/* The fine trace when the worker has handed it back, else the coarse one
-   (painted here, once), drawn R times bigger. `may` is how many coarse paints
-   this frame can still afford; a man is never left out because of it. */
-function sprite(k, pose, R, may){
+/* The fine trace when the worker has handed it back, else the coarse stand-in
+   drawn R times bigger, else nothing yet.
+
+   THE STAND-INS ARE PAINTED BY THE WORKERS TOO (2026-12-23). They were
+   painted here, on the main thread, up to three in a frame of the live play,
+   and each one is 45ms on a slow phone: up to thirty of them ran a possession
+   at a few frames a second. Now one is asked for at the front of the queue,
+   and the man holds the frame he was in until it is back (drawMan), which is a
+   frame or two on a phone that keeps up. `now` paints it here all the same:
+   for a man with no frame to hold yet, so nobody is ever left out, and for a
+   page with no workers. */
+var CASK = {}, NSYNC = 0;
+function paintStandIn(k, pose, key){
+  NSYNC++;
+  try { COARSE[key] = B.gridCanvas(B._gridData(B.paint(k.look, paintOpts(k, pose)))); } catch (e) { return false; }
+  return true;
+}
+function askStandIn(k, pose, key, first){
+  if (COARSE[key] || !B.paintAsync || CASK[key] === 'no') return;
+  /* asked for early and drawn now: it moves to the front */
+  if (CASK[key]) { if (first !== true || CASK[key].first || !B.paintDrop || !B.paintDrop(CASK[key].j)) return; }
+  var ask = CASK[key] = { first: first === true, j: null };
+  ask.j = B.paintAsync(k.look, paintOpts(k, pose), function(img){
+    if (!img) { CASK[key] = 'no'; return; }
+    delete CASK[key]; COARSE[key] = B.gridCanvas(img);
+  }, first);
+}
+function askSharp(k, pose, R, fk){
+  if (!(R > 1 && B.paintAsync) || ASKED[fk]) return;
+  ASKED[fk] = 1;
+  B.paintAsync(k.look, paintOpts(k, pose, R), function(img){ if (!img) return; if (++NFINE > 500) { FINE = {}; ASKED = {}; NFINE = 0; } FINE[fk] = B.gridCanvas(img); }, false);
+}
+function sprite(k, pose, R, now){
   var key = k.key + '|' + pose, fk = key + '|' + R;
   if (FINE[fk]) return { cv: FINE[fk], s: 1 };
-  if (R > 1 && B.paintAsync && !ASKED[fk]) {
-    ASKED[fk] = 1;
-    B.paintAsync(k.look, paintOpts(k, pose, R), function(img){ if (!img) return; if (++NFINE > 500) { FINE = {}; ASKED = {}; NFINE = 0; } FINE[fk] = B.gridCanvas(img); }, false);
+  askSharp(k, pose, R, fk);
+  if (!COARSE[key]) {
+    askStandIn(k, pose, key, true);
+    if (!COARSE[key] && (now || !B.paintAsync || CASK[key] === 'no')) paintStandIn(k, pose, key);
   }
-  if (COARSE[key]) return { cv: COARSE[key], s: R };
-  if (may && may.n <= 0) return null;
-  if (may) may.n--;
-  try { COARSE[key] = B.gridCanvas(B._gridData(B.paint(k.look, paintOpts(k, pose)))); } catch (e) { return null; }
-  return { cv: COARSE[key], s: R };
+  return COARSE[key] ? { cv: COARSE[key], s: R } : null;
 }
-function warmKit(k, poses, R){ poses.forEach(function(p){ sprite(k, p, R, { n: 0 }); }); }
+/* Ahead of time: every stand-in first (small, a ninth of a fine trace on a
+   phone), then the fine ones behind them. Nothing is painted here. */
+function warmKit(k, poses, R){
+  poses.forEach(function(p){
+    var key = k.key + '|' + p, fk = key + '|' + R;
+    if (FINE[fk]) return;
+    askStandIn(k, p, key, 2);
+    askSharp(k, p, R, fk);
+  });
+}
 var ME_POSES = ['block1', 'dribble0', 'dribble1', 'dribble2', 'dribble3', 'walk0', 'walk1', 'walk2', 'walk3', 'stand', 'shot0', 'shot1', 'shot2', 'shot3', 'shot4', 'cheer0', 'cheer1', 'sad0', 'dunk2', 'dunk3', 'dunk4'];
 var MATE_POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'ball', 'shot1', 'shot2', 'shot3', 'shot4', 'cheer0'];
 /* their five with the ball, when you are the one defending */
@@ -230,12 +265,36 @@ var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function ih(a, b){ var h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; }
 /* a light level banded into n steps, dithered between steps on the cell grid */
 function band(v, n, cx, cy){ return Math.min(n, Math.floor(clamp(v, 0, 1) * n + BAYER[(cy & 3) * 4 + (cx & 3)] / 16)) / n; }
-var FLOOR_MS = 0, FLOOR_N = 0;
+var FLOOR_MS = 0, FLOOR_N = 0, FLOORJOB = null;
+/* THE FLOOR IS PAINTED WHILE THE CARD IS READ (2026-12-23). It is every cell
+   of the screen, 0.4 seconds on a slow phone, and it was painted on the press
+   of Play it. Now warm() starts it when the card goes up and works at it only
+   in the time a frame has left over, a few rows at a go. The press paints what
+   is left, if anything is, so the floor is there from the first frame. */
+function floorKey(Ly, c1, c2, mine, theirs){ return [Ly.dw, Ly.dh, Ly.R, Ly.S, Ly.F, Ly.ox, Ly.oy, c1, c2, mine, theirs].join('|'); }
 function floorCanvas(Ly, c1, c2, mine, theirs){
-  var key = [Ly.dw, Ly.dh, Ly.R, Ly.S, Ly.F, Ly.ox, Ly.oy, c1, c2, mine, theirs].join('|');
-  var F = Ly.F;
+  var key = floorKey(Ly, c1, c2, mine, theirs);
   if (FLOORS[key]) return FLOORS[key];
-  var t0 = window.performance ? performance.now() : 0;
+  if (!FLOORJOB || FLOORJOB.key !== key) FLOORJOB = floorPainter(key, Ly, c1, c2, mine, theirs);
+  var t0 = window.performance ? performance.now() : 0, big = FLOORJOB.step(1e9);
+  if (t0) FLOOR_MS = Math.round(performance.now() - t0);
+  return big;
+}
+function warmFloor(Ly, c1, c2, mine, theirs){
+  var key = floorKey(Ly, c1, c2, mine, theirs), ric = window.requestIdleCallback;
+  if (FLOORS[key] || !ric || LIVE) return;
+  if (!FLOORJOB || FLOORJOB.key !== key) FLOORJOB = floorPainter(key, Ly, c1, c2, mine, theirs);
+  var job = FLOORJOB;
+  if (job.warming) return;
+  job.warming = true;
+  ric(function go(dl){
+    if (FLOORJOB !== job) return;
+    var left = dl.timeRemaining();
+    if (left < 2 || !job.step(Math.min(8, left - 1))) ric(go);
+  });
+}
+function floorPainter(key, Ly, c1, c2, mine, theirs){
+  var F = Ly.F;
   /* Math.hypot is slow in a loop over every cell of a screen */
   var sq = function(a, b){ return Math.sqrt(a * a + b * b); };
   var R = Ly.R, cw = Math.ceil(Ly.dw / R), ch = Math.ceil(Ly.dh / R);
@@ -286,7 +345,7 @@ function floorCanvas(Ly, c1, c2, mine, theirs){
     if (v < 2) return u === 0 || u === 3 ? (v === 0 ? back : seat) : HEAD[(h >>> 8) % HEAD.length];
     return SHIRT[(h >>> 12) % SHIRT.length];
   }
-  for (var cy = 0; cy < ch; cy++) for (var cx = 0; cx < cw; cx++) {
+  function row(cy){ for (var cx = 0; cx < cw; cx++) {
     var i = (cy * cw + cx) * 4, px = cx * R + R / 2, py = cy * R + R / 2;
     var x = (px - Ly.ox) / S, y = (py - Ly.oy) / SF;
     /* the pool of light, 1 under the middle of the half court */
@@ -357,14 +416,20 @@ function floorCanvas(Ly, c1, c2, mine, theirs){
     /* the back of the floor is in shadow, and the pool lights the middle in steps */
     var sh = clamp(1 - (14 - y) / 60, 0.72, 1), lv = band(pool, 6, cx, cy), m = sh * (0.8 + 0.28 * lv);
     put(i, r0 * m + 10 * lv, g1 * m + 6 * lv, b2 * m);
-  }
-  c.putImageData(img, 0, 0);
-  var big = document.createElement('canvas'); big.width = Ly.dw; big.height = Ly.dh;
-  var b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(cv, 0, 0, cw * R, ch * R);
-  FLOORS = {}; FLOORS[key] = big;
-  FLOOR_N++;
-  if (t0) FLOOR_MS = Math.round(performance.now() - t0);
-  return big;
+  } }
+  var at = 0;
+  return { key: key, warming: false, at: function(){ return at / ch; },
+    /* paint rows for up to `ms`, and hand back the floor once it is whole */
+    step: function(ms){
+      var t1 = Date.now() + ms;
+      while (at < ch) { row(at++); if (at < ch && Date.now() >= t1) return null; }
+      c.putImageData(img, 0, 0);
+      var big = document.createElement('canvas'); big.width = Ly.dw; big.height = Ly.dh;
+      var b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(cv, 0, 0, cw * R, ch * R);
+      FLOORS = {}; FLOORS[key] = big; FLOORJOB = null;
+      FLOOR_N++;
+      return big;
+    } };
 }
 
 // ─── a possession on the screen ─────────────────────────────────────────────
@@ -385,6 +450,30 @@ function lookWord(op){ return op > 0.6 ? 'Wide open' : op > 0 ? 'Open' : op > -0
 var CTX_WORD = { buzzer: 'TIED', clutch: 'TIED', post: 'DOWN 1', poster: 'RUNOUT', stop: 'UP 1', steal: 'DEFENSE', block: 'CHASE' };
 var KEYS = { w: [0, 1], arrowup: [0, 1], s: [0, -1], arrowdown: [0, -1], a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0] };
 
+/* EVERYONE'S KIT FOR ONE POSSESSION, the same for the play and for the warm-up
+   while its card is read. They were worked out twice, and the warm-up dressed
+   an offense for every card: on a defensive one it traced men nobody drew. */
+function kitsOf(o, DEFM){
+  var me = o.me || {}, mk = { c1: me.c1 || o.c1, c2: me.c2 || o.c2, num: me.num, age: me.age, dress: me.dress, cwear: me.cwear };
+  var dressed = function(yaw){ return Object.assign({}, mk, { yaw: yaw }); };
+  var meKit = kit('me', B.normal(me.look), dressed(DEFM ? DEF_YAW : OFF_YAW));
+  /* a big backing his man down has his back to the rim: seen from the front */
+  var meBack = kit('meback', B.normal(me.look), dressed(DEF_YAW));
+  var realMates = kit(DEFM ? 'matesd' : 'mates', B.normal(B.lookFor('rtf:mates')), { c1: o.c1, c2: o.c2, num: 0, faceless: true, yaw: DEFM ? DEF_YAW : OFF_YAW });
+  /* two kits that read alike on the floor: the road team wears white, as
+     it does in the league */
+  var near = function(a, b){ var x = rgb(a), y = rgb(b); return hyp(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 120; };
+  if (near(o.oc || '#3a4566', o.c1 || '#c8102e')) o = Object.assign({}, o, { oc2: o.oc || '#3a4566', oc: '#f2f2f0' });
+  var defKit = kit(DEFM ? 'defo' : 'def', B.normal(B.lookFor('rtf:def')), { c1: o.oc || '#3a4566', c2: o.oc2 || '#c9ccd6', num: 0, faceless: true, yaw: DEFM ? OFF_YAW : DEF_YAW });
+  var mates = [null];
+  for (var mi = 0; mi < 4; mi++) {
+    var md = (o.mates || [])[mi] || {}, sm = o.spec.mates[mi] || {};
+    if (md.faceless || sm.real || !md.look) mates.push(realMates);
+    else mates.push(kit((DEFM ? 'mated' : 'mate') + mi, B.normal(md.look), { c1: o.c1, c2: o.c2, num: md.num || 0, yaw: DEFM ? DEF_YAW : OFF_YAW }));
+  }
+  return { o: o, me: meKit, back: meBack, def: defKit, real: realMates, mates: mates };
+}
+function floorOf(o, Ly){ return [Ly, o.room1 || o.c1 || '#c8102e', o.c2 || '#ffffff', o.c1 || '#c8102e', o.oc || '#3a4566']; }
 /* o: { spec, card, me {look,c1,c2,num,age,cwear,dress}, c1, c2 (your kit), oc,
    oc2 (theirs), room1 (the floor's colour), home, away (the bug), mates [{look,
    faceless,num}], tag, practice, resolve(answer) -> res, done(res), again() } */
@@ -436,22 +525,9 @@ function play(host, o){
   var seedH = B.hash(String(spec.seed));
   var pick = function(list, k){ return list[(seedH + (k || 0)) % list.length]; };
 
-  /* the kits */
-  var meKit = kit('me', B.normal(o.me.look), { c1: o.me.c1 || o.c1, c2: o.me.c2 || o.c2, num: o.me.num, age: o.me.age, dress: o.me.dress, cwear: o.me.cwear, yaw: DEFM ? DEF_YAW : OFF_YAW });
-  /* a big backing his man down has his back to the rim: seen from the front */
-  var meBack = kit('meback', B.normal(o.me.look), { c1: o.me.c1 || o.c1, c2: o.me.c2 || o.c2, num: o.me.num, age: o.me.age, dress: o.me.dress, cwear: o.me.cwear, yaw: DEF_YAW });
-  var realMates = kit(DEFM ? 'matesd' : 'mates', B.normal(B.lookFor('rtf:mates')), { c1: o.c1, c2: o.c2, num: 0, faceless: true, yaw: DEFM ? DEF_YAW : OFF_YAW });
-  /* two kits that read alike on the floor: the road team wears white, as
-     it does in the league */
-  var near = function(a, b){ var x = rgb(a), y = rgb(b); return hyp(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 120; };
-  if (near(o.oc || '#3a4566', o.c1 || '#c8102e')) { o = Object.assign({}, o, { oc2: o.oc || '#3a4566', oc: '#f2f2f0' }); }
-  var defKit = kit(DEFM ? 'defo' : 'def', B.normal(B.lookFor('rtf:def')), { c1: o.oc || '#3a4566', c2: o.oc2 || '#c9ccd6', num: 0, faceless: true, yaw: DEFM ? OFF_YAW : DEF_YAW });
-  var mateKits = [null];
-  for (var mi = 0; mi < 4; mi++) {
-    var md = (o.mates || [])[mi] || {}, sm = spec.mates[mi] || {};
-    if (md.faceless || sm.real || !md.look) mateKits.push(realMates);
-    else mateKits.push(kit((DEFM ? 'mated' : 'mate') + mi, B.normal(md.look), { c1: o.c1, c2: o.c2, num: md.num || 0, yaw: DEFM ? DEF_YAW : OFF_YAW }));
-  }
+  /* the kits, and the colours they settled (kitsOf) */
+  var K5 = kitsOf(o, DEFM), meKit = K5.me, meBack = K5.back, defKit = K5.def, realMates = K5.real, mateKits = K5.mates;
+  o = K5.o;
   /* each man's walk cycle, and which way he faces */
   var anim = { off: [], def: [] };
   for (var a0 = 0; a0 < 5; a0++) { anim.off.push({ ph: 0, flip: a0 % 2 === 1 }); anim.def.push({ ph: 0, flip: a0 % 2 === 0 }); }
@@ -605,7 +681,7 @@ function play(host, o){
     if (Ly && L2.dw === Ly.dw && L2.dh === Ly.dh) return;
     Ly = L2; R = Ly.R; F = Ly.F;
     cv.width = Ly.dw; cv.height = Ly.dh; cv.style.width = (Ly.dw / dpr) + 'px'; cv.style.height = (Ly.dh / dpr) + 'px';
-    floor = floorCanvas(Ly, o.room1 || o.c1 || '#c8102e', o.c2 || '#ffffff', o.c1 || '#c8102e', o.oc || '#3a4566');
+    floor = floorCanvas.apply(null, floorOf(o, Ly));
     restStick();
     [[meKit, DEFM ? DEF_POSES : ME_POSES], [defKit, DEFM ? OPP_POSES : DEF_POSES]].forEach(function(p){ warmKit(p[0], p[1], R); });
     mateKits.forEach(function(k){ if (k) warmKit(k, DEFM ? DEF_POSES : MATE_POSES, R); });
@@ -919,10 +995,16 @@ function play(host, o){
   }
 
   /* ── drawing ── */
-  var may = { n: 3 };
+  /* the longest a man has held a frame for his next one, in ms (the checks) */
+  var HOLD = 0;
   function drawMan(side, i, pl){
     var k = kitOf(side, i), pose = poseOf(side, i), a = anim[side][i];
-    var sp = sprite(k, pose, R, may) || sprite(k, 'stand', R, null);
+    /* his frame, or the one he was in until it is back from the workers, or
+       (the first time he is drawn) his stand, painted here if it has to be */
+    var sp = sprite(k, pose, R, false);
+    if (sp) { a.held = sp; a.since = 0; }
+    else if (a.held) { sp = a.held; var tn = performance.now(); if (!a.since) a.since = tn; HOLD = Math.max(HOLD, tn - a.since); }
+    else sp = a.held = sprite(k, 'stand', R, true);
     if (!sp) return null;
     var fx = Math.round(X(pl.x)), fy = Math.round(Y(pl.y)), lift = Math.round(pl.jump * Ly.V);
     /* the shadow: a patch on the floor, smaller and fainter in the air */
@@ -977,7 +1059,6 @@ function play(host, o){
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, Ly.dw, Ly.dh);
     if (floor) g.drawImage(floor, 0, 0);
-    may.n = 3;
     var me = DEFM ? st.def[0] : st.off[0], playing = phase === 'play' || phase === 'ready';
     /* a pool of light on the ball */
     var bm = st.off[st.ball.at == null ? 0 : st.ball.at] || me;
@@ -1151,7 +1232,7 @@ function play(host, o){
   callEl.className = 'ps-call';
   callEl.textContent = o.intro || ({ buzzer: 'Your ball', post: 'On the block', poster: 'Runout', clutch: 'Your ball' }[kind] || 'Your ball');
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (x) {}
-  var api = { st: st, root: root, stop: stop, phase: function(){ return phase; }, answer: function(){ return ans; }, result: function(){ return res; }, layout: function(){ return Ly; }, target: target, floorMs: function(){ return FLOOR_MS; }, floorPaints: function(){ return FLOOR_N; },
+  var api = { st: st, root: root, stop: stop, phase: function(){ return phase; }, answer: function(){ return ans; }, result: function(){ return res; }, layout: function(){ return Ly; }, target: target, floorMs: function(){ return FLOOR_MS; }, standIns: function(){ return NSYNC; }, heldFor: function(){ return Math.round(HOLD); }, floorPaints: function(){ return FLOOR_N; },
     fx: function(){ return { green: FX.green, spawned: FX.spawned, flashed: FX.flashed, word: FX.word, wordAt: FX.wordAt, me: meAt, rise: fbk.classList.contains('rise') }; },
     hold: function(){ return { on: IN.holding, pos: IN.pos, zone: IN.zone }; },
     kits: function(){ return { me: meKit.o, def: defKit.o, mates: mateKits.slice(1).map(function(k){ return k.o; }) }; } };
@@ -1165,10 +1246,11 @@ function play(host, o){
 function warm(o){
   try {
     var w = window.innerWidth, h = window.innerHeight, Ly = layout(w, h, window.devicePixelRatio || 1);
-    var me = o.me || {};
-    warmKit(kit('me', B.normal(me.look), { c1: me.c1 || o.c1, c2: me.c2 || o.c2, num: me.num, age: me.age, dress: me.dress, cwear: me.cwear, yaw: OFF_YAW }), ME_POSES.slice(0, 10), Ly.R);
-    warmKit(kit('def', B.normal(B.lookFor('rtf:def')), { c1: o.oc || '#3a4566', c2: o.oc2 || '#c9ccd6', num: 0, faceless: true, yaw: DEF_YAW }), DEF_POSES.slice(0, 6), Ly.R);
-    warmKit(kit('mates', B.normal(B.lookFor('rtf:mates')), { c1: o.c1, c2: o.c2, num: 0, faceless: true, yaw: OFF_YAW }), MATE_POSES.slice(0, 6), Ly.R);
+    var DEFM = !!(P.DKINDS && P.DKINDS[o.spec.kind]), K = kitsOf(o, DEFM);
+    warmKit(K.me, (DEFM ? DEF_POSES : ME_POSES).slice(0, 10), Ly.R);
+    warmKit(K.def, (DEFM ? OPP_POSES : DEF_POSES).slice(0, DEFM ? 10 : 6), Ly.R);
+    K.mates.forEach(function(k){ if (k) warmKit(k, (DEFM ? DEF_POSES : MATE_POSES).slice(0, 6), Ly.R); });
+    warmFloor.apply(null, floorOf(K.o, Ly));
   } catch (e) {}
 }
 
@@ -1302,6 +1384,10 @@ window.RTF_POSS_UI = {
   /* the checks: the floor and the arena, painted for a layout and a club's colours */
   floor: function(Ly, c1, c2, mine, theirs){ var cv = floorCanvas(Ly, c1, c2, mine, theirs); FLOORS = {}; return cv; },
   live: function(){ return LIVE; },
+  /* the checks: how much of the floor the card's warm-up has painted (1 is all
+     of it), and a floor painted a row at a time, to hold against one in one go */
+  floorWarm: function(){ return FLOORJOB ? FLOORJOB.at() : Object.keys(FLOORS).length ? 1 : 0; },
+  floorSliced: function(Ly, c1, c2, mine, theirs){ var j = floorPainter('', Ly, c1, c2, mine, theirs), cv; while (!(cv = j.step(0))) {} FLOORS = {}; return cv; },
   /* the line under a card's Play it button: what you will be doing */
   how: function(card){ var k = P.kindOf(card); return P.DKINDS && P.DKINDS[k] ? (k === 'block' ? 'One possession. Sprint, then time the block.' : k === 'steal' ? 'One possession. Read the pass. Jump it or stay home.' : 'One possession. Stay in front. Get a hand up.') : 'One possession. Move, pass, shoot.'; },
   /* the checks: a throwaway life and a made-up card, as practice makes them */
