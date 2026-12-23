@@ -381,6 +381,7 @@ body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
 #decoSub{flex:none;display:flex;gap:6px;margin:0 0 8px;overflow-x:auto;scrollbar-width:none}
 #decoSub:empty{display:none}
 #decoSub button{flex:none;border:0;min-height:44px;padding:0 16px;border-radius:99px;background:rgba(255,230,190,.08);color:var(--ink2);font:850 13.5px system-ui,sans-serif;white-space:nowrap}
+@media (max-width:430px),(max-height:430px){#decoSub button{padding:0 11px;font-size:12.5px}#decoSub{gap:5px}}
 #decoSub button.on{background:rgba(255,190,100,.22);color:var(--amber2);box-shadow:inset 0 0 0 1.5px var(--amber)}
 #decoList .item .pips{display:flex;gap:3px;margin-top:6px}
 #decoList .item .pips s{width:13px;height:6px;border-radius:3px;background:rgba(255,230,190,.16)}
@@ -405,6 +406,17 @@ body.carded #goal{display:none}
 #decoList .grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 #decoList .grid3 .item.card2 .pic{height:64px}
 #decoList.grid h4,#decoList.grid h5,#decoList.grid .hintp,#decoList.grid .note,#decoList.grid .vibe{grid-column:1/-1}
+#decoList .spots{display:flex;flex-direction:column;gap:6px;grid-column:1/-1}
+#decoList .spots .pic{width:56px;height:56px;flex:none}
+#decoList .spots .pic img{width:100%;height:100%;object-fit:contain}
+#decoList .pieceTop{display:flex;align-items:center;gap:12px;padding:4px 4px 0;flex:none}
+#decoList .pieceTop img{width:132px;height:132px;object-fit:contain;flex:none;border-radius:18px;background:radial-gradient(circle at 50% 40%,rgba(255,200,130,.2),rgba(0,0,0,.18))}
+#decoList .pieceTop b{display:block;font-size:20px;font-weight:900}
+#decoList .pieceTop small{display:block;margin:4px 0 8px;color:var(--ink2);font-weight:700;font-size:13px;line-height:1.35}
+#decoList .pieceTop em{font:900 14px system-ui,sans-serif;color:var(--amber2)}
+#decoList .fins .item.on{box-shadow:inset 0 0 0 2px var(--amber2)}
+#decoList .backrow{min-height:44px;flex:none}
+.slot.swap{border-style:solid;background:rgba(90,60,30,.7)}
 #decoList .note{margin:2px 2px 4px;color:var(--ink2);font-weight:700;font-size:13px}
 #decoList h4{margin:12px 2px 2px;font:900 12px system-ui,sans-serif;letter-spacing:.12em;color:var(--amber2)}
 .item{min-height:60px;border-radius:18px;background:linear-gradient(180deg,rgba(255,230,190,.09),rgba(255,230,190,.05));box-shadow:inset 0 1px 0 rgba(255,240,210,.08),inset 0 0 0 1px rgba(255,220,170,.07);padding:8px 10px 8px 10px;gap:12px}
@@ -1278,7 +1290,7 @@ body.home #won{visibility:hidden}
 </section>
 <div id="placeBar" class="glass">
   <p><b id="placeName"></b><span id="placeText"></span></p>
-  <div id="placeBtns"><button id="placeCancel">Back</button><button id="placeTurn">Turn</button><button id="placeSell">Sell</button><button id="placeOk">Place</button></div>
+  <div id="placeBtns"><button id="placeCancel">Back</button><button id="placeTurn">Turn</button><button id="placeFin">Finishes</button><button id="placeSell">Sell</button><button id="placeOk">Place</button></div>
 </div>
 <div id="cutMenu" class="glass"><button id="cutBtn">Cut off</button></div>
 <div id="dbg"></div>
@@ -1458,6 +1470,6 @@ body.home #won{visibility:hidden}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=139"></script>
+<script type="module" src="main.js?v=142"></script>
 </body>
 </html>
