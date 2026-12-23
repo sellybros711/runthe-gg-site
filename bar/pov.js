@@ -12,7 +12,7 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { glow, Prop, PLAIN } from './room.js?v=46';
+import { glow, Prop, PLAIN } from './room.js?v=47';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=6';
 import { createPeople } from './people.js?v=28';
 import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=1';

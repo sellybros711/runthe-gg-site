@@ -16,7 +16,7 @@
  * rename, and the hiring ones: advertise, hire, train, fire, and glasses. The page turns taps into commands; the bot turns the goal line
  * into them. */
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=23';
+import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=24';
 
 /* WHAT PATRONS SAY. Picked by id and stage, never by the generator, so a line
    can change without moving a single draw. */
@@ -1715,7 +1715,7 @@ function decorate(S, ctx, name, a, b, c, d) {
       return true;
     }
     case 'move': {
-      const it = L.items.find(o => o.uid === a); if (!it) return false;
+      const it = L.items.find(o => o.uid === a); if (!it || !cfg.items[it.id]) return false;
       const map = buildMap(L);
       if (it.gx != null) { if (canPlace(map, L, cfg, it.id, b, c, d ? 1 : 0, it.uid)) return false; it.gx = b; it.gy = c; it.rot = d ? 1 : 0; }
       else { if (canHang(map, L, cfg, it.id, b, c, it.uid)) return false; it.wall = b; it.at = c; }
@@ -1724,7 +1724,7 @@ function decorate(S, ctx, name, a, b, c, d) {
     }
     case 'remove': {
       const i = L.items.findIndex(o => o.uid === a); if (i < 0) return false;
-      const def = cfg.items[L.items[i].id];
+      const def = cfg.items[L.items[i].id]; if (!def) return false;   // a piece from a newer page: never dropped here
       S.spent -= Math.floor(def.cost * cfg.sellBack);
       L.items.splice(i, 1);
       return true;

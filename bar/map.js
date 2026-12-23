@@ -36,6 +36,7 @@ export function defaultLayout() {
 
 const BASE_STOOLS = [11.6, 10.3, 9.0, 7.7], STOOL5 = 6.4, STOOL6 = 5.1, EXT_STOOLS = [3.8, 2.5];
 
+const ONE = { w: 1, d: 1 };
 export function cellsOf(def, it) {
   const cw = it.rot ? def.d : def.w, cd = it.rot ? def.w : def.d;
   return { x0: it.gx, y0: it.gy, cw, cd, cx: it.gx + cw / 2, cy: it.gy + cd / 2 };
@@ -148,7 +149,8 @@ export function canPlace(map, layout, cfg, id, gx, gy, rot, skipUid) {
   }
   for (const o of layout.items) {
     if (o.uid === skipUid || o.gx == null) continue;
-    const od = cfg.items[o.id], oc = cellsOf(od, o);
+    /* a piece this page does not know (bought on a newer one) keeps at least the cell it stands on */
+    const oc = cellsOf(cfg.items[o.id] || ONE, o);
     if (gx < oc.x0 + oc.cw && gx + c.cw > oc.x0 && gy < oc.y0 + oc.cd && gy + c.cd > oc.y0) return 'Something is there.';
   }
   if (def.wall && !(gx + c.cw >= first.gx1 || gy + c.cd >= first.gy1 || gx <= first.gx0 && first.patio)) return 'Put it against a wall.';

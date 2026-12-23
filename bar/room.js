@@ -11,11 +11,11 @@
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { cellsOf } from './map.js?v=23';
+import { cellsOf } from './map.js?v=24';
 import { chrome, lacquer, handleGeometry, pixelSurface } from './look.js?v=6';
 import { K, W, Zof, Batch, Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=2';
 import { sheet } from './art.js?v=2';
-import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=2';
+import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=3';
 
 /* the bench's things, for the files that have always had them from here */
 export { K, W, Zof, Batch, Prop, WOOD, PLAIN, CLOTH, setTableLevel };
@@ -652,7 +652,8 @@ export function buildDecor(map, layout, cfg, skip) {
   /* a few lights for pieces that make their own: the fire pit, the mirror ball, the arcade */
   for (const it of layout.items) {
     if (it.uid === skip || it.gx == null) continue;
-    const def = cfg.items[it.id], c = cellsOf(def, it);
+    const def = cfg.items[it.id]; if (!def) continue;
+    const c = cellsOf(def, it);
     if (it.id === 'firepit') { const g = glow(0xff8a2a, 2.2, 0.7); g.position.set(W(c.cx), 0.7, Zof(c.cy)); g.userData.flicker = true; group.add(g); }
     if (it.id === 'arcade') { const g = glow(0x3dd6ff, 1.2, 0.45); g.position.set(W(c.cx), 1.3, Zof(c.cy - 0.4)); group.add(g); }
     if (it.id === 'disco') { const g = glow(0xffffff, 1.4, 0.5); g.position.set(W(c.cx), 2.5, Zof(c.cy)); g.userData.spin = true; group.add(g); }

@@ -736,6 +736,15 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(after.night === 2, name + ': a refresh lost the bar (night ' + after.night + ')');
   if (canBuy) ok(after.built, name + ': a refresh lost the upgrade');
 
+  /* A PUB FROM A NEWER PAGE: pieces this one has never heard of are skipped, not a crash, and stay in the pub */
+  {
+    const was = errors.length, odd = [{ uid: 10, id: 'zz-floor', gx: 5, gy: 5, rot: 0, fin: 'zz' }, { uid: 11, id: 'zz-wall', wall: 'b', at: 6.5 }, { uid: 12, id: 'zz-spot', spot: 'zz' }, { uid: 13, id: 'arcade', gx: 7, gy: 8, rot: 0, fin: 'zz' }];
+    await page.evaluate((items) => window.__bar.load({ v: 3, seed: 5, night: 3, cash: 100, rep: 4, built: {}, hires: {}, feats: [], promo: {}, layout: { nextUid: 20, items } }), odd);
+    await page.waitForTimeout(900);
+    const kept = await page.evaluate(() => ({ ids: window.__bar.state().layout.items.map(o => o.id).join(), calls: window.__bar.info().calls }));
+    ok(kept.ids === odd.map(o => o.id).join() && kept.calls > 10 && errors.length === was, name + ': a pub with pieces from a newer page did not load whole (' + JSON.stringify(kept) + ' ' + errors.slice(was).join(' ') + ')');
+  }
+
   /* CHAPTER 2: a bar with the mixers and the kitchen. A mixed drink is two holds of the real button. */
   await page.evaluate(() => window.__bar.load({ v: 3, seed: 5, night: 4, cash: 900, rep: 4.2, built: { tap3: 1, jukebox: 1, tv: 1, mixers: 1, kitchen: 1 }, hires: {}, feats: [], promo: { happy: 1 },
     /* the playoffs need two TVs and sixteen seats */

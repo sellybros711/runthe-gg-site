@@ -13,14 +13,14 @@
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=53';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=77';
-import { weatherOf, giftOf, giftPiece, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, usualOf, coastersFor, dueOn } from './sim.js?v=58';
-import { tomorrowOf } from './tomorrow.js?v=2';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=24';
+import { createSnap } from './snap.js?v=78';
+import { weatherOf, giftOf, giftPiece, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, usualOf, coastersFor, dueOn } from './sim.js?v=59';
+import { tomorrowOf } from './tomorrow.js?v=3';
 import { drinkArt, ingArt, stationArt, glassArt, keepArt, coasterArt, coasterKind, heartArt } from './icons.js?v=4';
-import { makeBot } from './bot.js?v=56';
-import { createStore } from './store.js?v=51';
-import { createRenderer, wearOpts } from './render.js?v=103';
+import { makeBot } from './bot.js?v=57';
+import { createStore } from './store.js?v=52';
+import { createRenderer, wearOpts } from './render.js?v=104';
 import { createSound } from './sound.js?v=8';
 import { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } from './juice.js?v=1';
 
@@ -1682,10 +1682,10 @@ const pic = '<img class="snapImg" alt="" data-snap="i:' + id + ':' + (d.seats ? 
         const d = CONFIG.items[mode.id], cw = mode.rot ? d.d : d.w, cd = mode.rot ? d.w : d.d;
         mode.gx = Math.round(at.x - cw / 2); mode.gy = Math.round(at.y - cd / 2); showMode(); return true;
       }
-      const hit = S.layout.items.find(o => { if (o.gx == null) return false; const c = cellsOf(CONFIG.items[o.id], o); return at.x >= c.x0 && at.x < c.x0 + c.cw && at.y >= c.y0 && at.y < c.y0 + c.cd; });
+      const hit = S.layout.items.find(o => { if (o.gx == null || !CONFIG.items[o.id]) return false; const c = cellsOf(CONFIG.items[o.id], o); return at.x >= c.x0 && at.x < c.x0 + c.cw && at.y >= c.y0 && at.y < c.y0 + c.cd; });
       if (hit) { start(hit.id, hit.uid); mode.gx = hit.gx; mode.gy = hit.gy; mode.rot = hit.rot; showMode(); return true; }
       const map = liveMap(S);
-      const wp = S.layout.items.filter(o => o.wall).map(o => ({ o, d: o.wall === 'b' ? Math.abs(at.x - o.at) + Math.abs(at.y - 13.6) : Math.abs(at.y - o.at) + Math.abs(at.x - map.w) })).sort((a, b) => a.d - b.d)[0];
+      const wp = S.layout.items.filter(o => o.wall && CONFIG.items[o.id]).map(o => ({ o, d: o.wall === 'b' ? Math.abs(at.x - o.at) + Math.abs(at.y - 13.6) : Math.abs(at.y - o.at) + Math.abs(at.x - map.w) })).sort((a, b) => a.d - b.d)[0];
       if (wp && wp.d < 1.2) { mode = { kind: 'hang', id: wp.o.id, uid: wp.o.uid }; showMode(); return true; }
       return true;
     },
@@ -2324,8 +2324,8 @@ window.__bar = {
   summary: () => ({ phase: S.phase, night: S.no, take: Math.round(S.take), result: S.result, built: { ...S.built }, cash: cashNow(S) }),
   load(b) { bar = upgradeBar(b, CONFIG); debugPlay = true; store.debug(bar); begin(); },
   /* THE NEW PIECES, to look at only: nothing is bought, nothing is saved, and the game never asks for the file (pieces2.js) */
-  pieces: async (items) => { const N = await import('./pieces2.js?v=1'); renderer.trial(items && items.length ? (map) => N.buildNew(map, items) : null); return N.NEW_PIECES; },
-  newPic: async (id, style, t = 12.4) => { const N = await import('./pieces2.js?v=1'); return snap.model(() => { const b = N.buildNew(null, [{ id, style }], { light: false }); b.tick(t, null); return b.group; }, N.NEW_PIECES[id].cat === 'wall'); },
+  pieces: async (items) => { const N = await import('./pieces2.js?v=2'); renderer.trial(items && items.length ? (map) => N.buildNew(map, items) : null); return N.NEW_PIECES; },
+  newPic: async (id, style, t = 12.4) => { const N = await import('./pieces2.js?v=2'); return snap.model(() => { const b = N.buildNew(null, [{ id, style }], { light: false }); b.tick(t, null); return b.group; }, N.NEW_PIECES[id].cat === 'wall'); },
   deco: () => ({ open: deco.open, mode: deco.mode() }),
   marker: () => fightMarker(S, CONFIG),
   game: GAME,
