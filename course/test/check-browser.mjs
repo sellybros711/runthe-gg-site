@@ -489,7 +489,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await viaMenu(b.page, 'mapBtn');
   await b.page.waitForFunction(() => [...document.querySelectorAll('.spot')].some(e => e.style.display === 'flex'), null, { timeout: 8000 }).catch(() => {});
   const badges = await shownSpots();
-  await b.page.mouse.click(195, 420); await b.page.waitForTimeout(900);   // a tap closes the Map
+  /* a tap on a picture names it, at the foot of the Map, and stays there. No two stand closer than a finger. A tap on the ground closes the Map */
+  const named = await b.page.evaluate(() => { const on = [...document.querySelectorAll('.spot')].filter(e => e.style.display === 'flex'), at = on.map(e => { const q = e.getBoundingClientRect(); return [q.x, q.y]; }); let near = 999; at.forEach((p, i) => at.slice(i + 1).forEach(q => { near = Math.min(near, Math.hypot(p[0] - q[0], p[1] - q[1])); })); on[0].click(); return { name: on[0].getAttribute('aria-label'), says: document.getElementById('mapHint').textContent, map: document.body.classList.contains('map'), near }; });
+  ok(named.name && named.says === named.name && named.map && named.near >= 40, 'organized: a tap on a picture on the Map should name the place, and the pictures should stand apart: ' + JSON.stringify(named));
+  await b.page.mouse.click(195, 700); await b.page.waitForTimeout(900);
   ok(close === 0 && (await shownSpots()) === 0, 'organized: a picture floats over a place away from the Map: ' + close);
   ok(badges > 0, 'organized: no picture floats over any place on the Map');
   await viaMenu(b.page, 'bookBtn'); await b.page.waitForTimeout(400);
@@ -902,7 +905,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await p.waitForFunction(() => document.getElementById('place').classList.contains('on'), null, { timeout: 8000 }); await p.waitForTimeout(500);
   const a = await read(p);
   ok(a.cost === G.cost && a.shown && a.buy === 'Rebuild$' + G.cost.toLocaleString('en-US') && a.lv === 'Signature hole: ' + a.name && a.g.length === 3 && a.g[0].includes(a.fee[0] + ' \u2192 ' + a.fee[1]) && a.g[1].includes(a.pres[0] + ' \u2192 ' + a.pres[1]) && a.g[2] === 'Closed for ' + G.days + ' days. Rounds cost ' + Math.round(G.off * 100) + '% less until it opens.' && a.half <= 0.5, 'signature holes: the card should say what it costs, how long it closes and what it gives, in the sim\'s numbers: ' + JSON.stringify(a));
+  /* a purchase this size asks once, on its own button. The small ones here have a word of their own, and say why they are shut */
+  await p.click('#placeBuy'); await p.waitForTimeout(450); const asked = await p.evaluate(() => ({ cash: window.__course.state().cash, says: document.getElementById('placeBuy').textContent, small: null }));
+  await p.evaluate(() => window.__course.openPlace('hole_4')); asked.small = await p.evaluate(() => [...document.querySelectorAll('#placeList button.go')].map(b => b.textContent)); await p.evaluate(() => window.__course.openPlace('hole_2')); await p.click('#placeBuy'); await p.waitForTimeout(450);
+  ok(asked.cash === a.cash && asked.says === 'Sure? $' + G.cost.toLocaleString('en-US') && asked.small.some(x => /^Change/.test(x)) && !asked.small.some(x => /Rebuild/.test(x)), 'signature holes: the first tap should ask and spend nothing, and no small button may share its word: ' + JSON.stringify(asked));
   await p.click('#placeBuy'); await p.waitForFunction(() => !document.getElementById('place').classList.contains('peek') && document.getElementById('placeNote').textContent, null, { timeout: 15000 });
+  { const off = await p.evaluate(() => [...document.querySelectorAll('#placeList .item')].filter(e => /^(Layout|Design)/.test(e.querySelector('h3').textContent)).map(e => [e.querySelector('button').disabled, e.querySelector('p').textContent]));
+    ok(off.length && off.every(x => x[0] && x[1] === 'Closed until day ' + (a.no + G.days + 1) + '.'), 'signature holes: while the hole is closed, what else it offers should say until when: ' + JSON.stringify(off)); }
   const b = await read(p); ok(b.cash === a.cash - G.cost && b.sig.ord === 2 && b.sig.left === G.days && !b.shown && b.title === 'Hole 2 · ' + a.name && b.note === 'Closed for the rebuild. It opens on day ' + (a.no + G.days + 1) + '.', 'signature holes: bought from the pad, the card should say it is closed and until when: ' + JSON.stringify(b));
   await p.click('#closePlace'); await p.click('#endDay'); await p.waitForFunction(n => window.__course.state().no === n, a.no + 1, { timeout: 15000 });
   const line = await lineSays(p, /Hole 2 is closed/, 12000), shut = await p.evaluate(() => window.__course.state().shut);
@@ -920,6 +929,56 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   for (const [where, i] of [['the course', near], ['the Map', far]]) ok(i.calls < 150 && i.triangles < 100000, 'signature holes: all eighteen on ' + where + ' drew ' + i.calls + ' calls and ' + i.triangles + ' triangles');
   ok(f.errors.length === 0, 'signature holes: console errors: ' + f.errors.slice(0, 4).join(' | ')); await f.context.close();
   notes.push('signature holes: "' + a.name + '" for $' + a.cost.toLocaleString('en-US') + ', a round ' + a.fee.join(' to ') + ', prestige ' + a.pres.join(' to ') + '; closed and said so, opened by name; all eighteen drew ' + near.triangles + ' triangles close up and ' + far.triangles + ' on the Map');
+}
+
+/* ---- WHAT A THIRD TESTER FOUND (2026-12-23), by real touch: one tap is one thing, no card comes up over a job, the line says only what is
+   true, a decision says what it costs and gives, and the fee promises no more golfers than there are tee times ---- */
+{
+  const sim = await import('../sim.js'), { CONFIG } = await import('../config.js'), { MAP } = await import('../map.js');
+  let seed = 0; const mk = i => { const c = sim.newCourse(CONFIG, MAP, i); c.shiftsFiled = 4; c.cash = 400; c.reviews = Array.from({ length: CONFIG.stars.window }, () => 4); c.stars = sim.starsOf(c.reviews, CONFIG); c.unlocks.cart_barn = 'done'; c.price = -2; return c; };
+  for (let i = 1; i < 600 && !seed; i++) { const x = sim.startShift(mk(i), CONFIG, MAP); if (x.sit && x.sit.id === 'celebrity' && !x.event) seed = i; }
+  const t = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, { device: { course: mk(seed), queue: [], uid: null, lost: false } }), p = t.page;
+  const tap = async sel => { const q = await p.evaluate(s => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, sel); await p.touchscreen.tap(q[0], q[1]); }, up = () => p.evaluate(() => [...document.querySelectorAll('.veil.on')].map(e => e.id).join());
+  /* the words of the line, not its button: the decision opens and stays, and each choice says what the sim would do */
+  await p.waitForFunction(() => !document.getElementById('sitBtn').hidden, null, { timeout: 20000 }).catch(() => {});
+  await tap('#goalText'); await p.waitForTimeout(600); const sit = await up();
+  const stakes = await p.evaluate(async () => { const m = await import('/course/sim.js'), C = window.__course, S = C.state(), k = [0, 1].map(i => m.stakesOf(S, C.ctx().cfg, i)); return { k, says: [...document.querySelectorAll('#sitChoices .btn small')].map(e => e.textContent) }; });
+  ok(sit === 'sit', 'one touch: a tap on "Something came up." should open it and leave it open, this is up: "' + sit + '"');
+  ok(stakes.k[0].cash > 0 && stakes.says[0] === 'You get $' + stakes.k[0].cash + '.' && stakes.says[1].startsWith(stakes.k[1].reviews.length + ' reviews of 5 stars.') && stakes.says[1].includes(' to ' + stakes.k[1].stars[1].toFixed(1)), 'a decision: each choice should say what it gives, in the sim\'s numbers: ' + JSON.stringify(stakes));
+  await p.evaluate(() => { document.getElementById('closeSit').click(); window.__course.state().sit = null; });
+  /* the cart keys' ring lies over the edge of the Pro Shop's pad: no card there, and the card as ever in the middle of the pad */
+  const work = await p.evaluate(async () => {
+    const C = window.__course, S = C.state(), m = C.ctx().map, k = m.keys.ring, s = m.places.shop, d = Math.hypot(s.x - k.x, s.y - k.y), wait = ms => new Promise(q => setTimeout(q, ms)), out = {}, box = document.getElementById('place');
+    S.staff.greenskeeper = 1; C.scale(10); while (S.phase === 'dawn') await wait(20); C.scale(1);
+    const last = S.groups[0]; for (const g of S.groups) if (g !== last) g.st = 'gone'; S.queue.length = 0;
+    const hold = async (st, far, ms) => { let seen = false; Object.assign(S.player, { x: k.x + (s.x - k.x) * far / d, y: k.y + (s.y - k.y) * far / d, vx: 0, vy: 0, go: false, dir: -1, mode: 'walk' });
+      for (let i = 0; i < ms / 30; i++) { Object.assign(last, { st, s: 0, ord: C.ctx().route.plan[0], sent: true, hi: 0, wk: 0, wt: 0, pi: 0, x: k.x + 30, y: k.y, path: [{ x: k.x + 60, y: k.y }] }); if (st === 'sched') last.arrive = S.tick + 400; await wait(30); seen = seen || box.classList.contains('on'); } return seen; };
+    out.between = await hold('sched', 1.9, 1300); out.job = await hold('toKeys', 2.9, 1500); out.line = [document.getElementById('goalText').textContent];
+    S.staff.attendant = 1; S.staff.starter = 1; Object.assign(S.player, { x: m.counter.x, y: m.counter.y }); out.pace = 1;
+    for (const st of ['toKeys', 'toTee', 'teeWait']) { S.player.x = m.counter.x; for (let i = 0; i < 25; i++) { Object.assign(last, { st, s: 0, ord: C.ctx().route.plan[0], sent: true, hi: 0, wk: 0, wt: 0, pi: 0, x: k.x + 30, y: k.y, path: [{ x: k.x + 60, y: k.y }] }); out.pace = Math.max(out.pace, C.pace()); await wait(30); } out.line.push(document.getElementById('goalText').textContent); }
+    S.staff = {}; out.pad = await hold('sched', d, 1200); document.getElementById('closePlace').click(); return out; });
+  ok(!work.between && !work.job && work.pad, 'at work: a card came up at the cart keys, or did not on the Pro Shop\'s own pad: ' + JSON.stringify(work));
+  ok(work.line[0] === 'Cart keys next. Wait at the barn.' && work.line.slice(1).every(x => x === 'The last group is heading to the tee.') && work.pace === 1, 'every group off: said, or run fast, with a group still to tee off: ' + JSON.stringify(work));
+  /* the evening: the price over the pad you stand on brings its card back, by touch */
+  await p.evaluate(() => { const C = window.__course, S = C.state(); for (const g of S.groups) g.st = 'gone'; S.queue.length = 0; C.scale(20); }); await p.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 }); await p.evaluate(() => window.__course.scale(1)); await p.waitForTimeout(500);
+  /* a fee that brings more groups than there are tee times says so, and by how many */
+  const fee = await p.evaluate(async () => { const m = await import('/course/sim.js'), C = window.__course, S = C.state(), l = m.priceList(S, C.ctx()), on = l.find(x => x.on); return { cap: S.sheet.cap, full: S.full, on, gain: on.groups - l[C.ctx().cfg.price.std].groups, says: document.querySelector('#resFee .fee p').textContent, card: document.getElementById('resCarts').textContent }; });
+  ok(fee.on.step === -2 && fee.on.want > fee.cap && fee.says.startsWith('About ' + fee.on.want + ' groups would want one of your ' + fee.cap + ' tee times. ' + (fee.gain > 0 ? 'So only ' + fee.gain + ' more can play.' : 'So no more can play.')) && fee.full > 0 && fee.card.includes(fee.full + (fee.full === 1 ? ' group' : ' groups') + ' found no tee time at the Bargain fee.'), 'the green fee: past the last tee time it should say how many can play, and the day\'s card should name the fee: ' + JSON.stringify(fee));
+  await tap('#afterBtn'); await p.waitForTimeout(700);
+  const pid = await p.evaluate(() => { const C = window.__course, S = C.state(), n = C.night()[0], a = n && C.ctx().map.places[n.pid]; if (a) Object.assign(S.player, { x: a.x, y: a.y, vx: 0, vy: 0, go: false, mode: 'walk' }); return n && n.pid; });
+  await p.waitForFunction(() => document.getElementById('place').classList.contains('on'), null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(450); await tap('#closePlace'); await p.waitForTimeout(700);
+  const mine = await p.evaluate(id => { const n = window.__course.night().findIndex(q => q.pid === id); return n >= 0 && document.getElementById('price' + n).classList.contains('on') ? '#price' + n : ''; }, pid);
+  if (ok(mine, 'one touch: no price over the pad you stand on: ' + pid)) { await tap(mine); await p.waitForTimeout(1100); ok(await up() === 'place', 'one touch: the price over your own pad should bring its card back, this is up: "' + await up() + '"'); }
+  await p.evaluate(() => document.getElementById('closePlace').click());
+  /* cash kept for a hire is not "all spent", and an ad's range holds everybody it brings. Then the line opens Staff, and Staff stays */
+  const kept = await p.evaluate(async () => { const m = await import('/course/sim.js'), C = window.__course, S = C.state(), wait = ms => new Promise(q => setTimeout(q, ms));
+    document.getElementById('nightStaff').click(); await wait(100); const ad = [...document.querySelectorAll('#staffList .job')].find(e => /Clerk/.test(e.textContent)).querySelector('.acts button').textContent.match(/Then \$(\d+)-\$(\d+)/).slice(1).map(Number), fees = m.candidates(C.ctx().cfg, S.seed, S.no, 'clerk', 'sign').map(c => c.fee); document.getElementById('closeStaff').click();
+    S.posts.clerk = 'sign'; S.tally.spent = 40; const owe = m.owedOf(S, C.ctx()); S.cash = owe + 3; await wait(1300); const says = document.getElementById('goalText').textContent;
+    delete S.posts.clerk; S.pools.clerk = { c: m.candidates(C.ctx().cfg, S.seed, S.no, 'clerk', 'sign') }; S.cash = owe + 4; await wait(1300); return { ad, fees: [Math.min(...fees), Math.max(...fees)], owe, says, next: C.goal().staff && document.getElementById('goalText').textContent }; });
+  ok(kept.says === 'Keep $' + kept.owe + ' for your new hire. See you in the morning.' && kept.ad.join() === kept.fees.join(), 'the evening: cash kept for a hire should be said, by how much, and an ad\'s range should be what its candidates ask: ' + JSON.stringify(kept));
+  if (ok(/Open Staff\.$/.test(kept.next || ''), 'one touch: the line did not send the player to Staff: ' + JSON.stringify(kept))) { await tap('#goalText'); await p.waitForTimeout(600); ok(await up() === 'staff', 'one touch: a tap on "Open Staff." should open it and leave it open, this is up: "' + await up() + '"'); }
+  ok(t.errors.length === 0, 'a third tester: console errors: ' + t.errors.slice(0, 4).join(' | ')); await t.context.close();
+  notes.push('a third tester\'s finds: a tap opens one thing and it stays; "' + stakes.says[1] + '"; "' + fee.says.slice(0, 80) + '"; "' + kept.says + '"');
 }
 
 await browser.close(); await s.close();

@@ -36,9 +36,12 @@ export function createInput(el, stick, { onDir, onTap, onLeave, busy }) {
       if (e.pointerId !== id) return;
       id = null; stick.style.display = 'none';
       if (moved) setDir(-1);
-      else if (e.type === 'pointerup' && e.timeStamp - t0 < 600) tap(e.clientX, e.clientY);
+      else if (e.type === 'pointerup' && e.timeStamp - t0 < 600) tap(e.clientX, e.clientY, e.pointerType === 'touch');
     }
     node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up);
+    /* A TOUCH THAT STARTS HERE IS DEALT WITH HERE. After a tap a phone sends one more click, to whatever is under the finger by then:
+       a sheet the tap has just opened had one of its buttons pressed, or was closed. Saying the touch is used up is what stops it. */
+    node.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   }
   listen(el, onTap);
   el.addEventListener('contextmenu', e => e.preventDefault());

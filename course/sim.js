@@ -795,7 +795,7 @@ export function priceList(S, ctx) {
   /* tomorrow's crowd at each step, from how many wanted a time today: a dear step on a quiet course is worth your name on top */
   const len = ctx.route.plan.length, booked = wantedOf(S) - S.full, each = booked ? feetOf(S, len) / booked : 0, want = wantedOf(S) / now.book;
   return P.steps.map((st, i) => { const n = Math.min(S.sheet.cap, want * st.book), quiet = quietAt(cfg, n * each), more = st.grand * name * quiet;
-    return { step: i - P.std, name: st.name, fee: Math.round(base * (st.fee + more) + practiceFee(S, cfg) / now.spend * st.spend), book: st.book, spend: st.spend, groups: Math.round(n), more: base * more, quiet, on: i - P.std === S.priceNext }; });
+    return { step: i - P.std, name: st.name, fee: Math.round(base * (st.fee + more) + practiceFee(S, cfg) / now.spend * st.spend), book: st.book, spend: st.spend, groups: Math.round(n), want: Math.round(want * st.book), more: base * more, quiet, on: i - P.std === S.priceNext }; });
 }
 const practiceFee = (S, cfg) => (S.pg >= cfg.economy.practiceMinCondition ? S.fx.practice : 0);
 /* The priced tee sheet. A dear day: some bookings never come (never a regular, the critic or a story's group), picked
@@ -2252,6 +2252,13 @@ function situationDay(S, cfg, course, no) {
   const x = can[Math.floor(rngNext(R5) * can.length)];
   S.sit = { id: x.id, pick: -1, reg: x.need && x.need.reg ? met[Math.floor(rngNext(R5) * met.length)] : null };
   S.sits.seen.push([x.id, no]);
+}
+/* WHAT A CHOICE WOULD DO, for its button and never for a rule: each number as `choose` below would leave it */
+export function stakesOf(S, cfg, i) {
+  const x = S.sit ? situationOf(cfg, S.sit.id) : null, ch = x && x.choices[i]; if (!ch) return null;
+  const f = ch.fx || {}, mean = d => { let t = 0; for (const o of S.open) t += d ? clamp(S.greens[o] + d, floorOf(S, cfg, o), 100) : S.greens[o]; return t / S.open.length; };
+  return { cost: ch.cost | 0, cash: f.cash > 0 ? f.cash : 0, greens: f.greens ? [mean(0), mean(f.greens)] : null, reviews: f.reviews || [], stars: [S.stars, f.reviews ? starsOf(S.reviews.concat(f.reviews), cfg) : S.stars],
+    groups: f.groups | 0, fee: f.fee || 1, pat: f.pat || 1, tip: f.tip || 1, love: f.love | 0, carts: f.carts | 0, baskets: f.baskets === undefined ? -1 : f.baskets };
 }
 /* the player's choice, before the gates close (or the first one, at close): what it does happens now */
 function choose(S, ctx, i, auto) {

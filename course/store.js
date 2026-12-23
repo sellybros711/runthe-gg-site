@@ -26,7 +26,7 @@
  * days than the queue holds, or one restored from a backup can only stay on the device (`keep`), and the page says so.
  *
  * A day played with a debug tool is never saved, here or anywhere. */
-import { newCourse, migrateCourse } from './sim.js?v=59';
+import { newCourse, migrateCourse } from './sim.js?v=60';
 
 export const KEY = 'rtc_course_v1';
 export const QUEUE_MAX = 30;
