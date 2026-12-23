@@ -918,20 +918,21 @@ function beatMoved(L, a, b) {
 function beatSettle(L, s) {
   for (const k in s.bd || {}) L.m[k] = clamp(L.m[k] - s.bd[k], 0, 100);
 }
-/* The answers to a beat (choose() runs them). `made` is whether a gamble came
-   off and `won` the box score of the night the card was about, the two words
-   every other card already answers in. */
+/* The answers to a beat (choose() runs them). `won` is the box score of the
+   night the card was about. A gamble says how it went in its tone, and never
+   in `made`, which is a shot (the outcome sheet reads it as one). */
 ANSWER.beat = function(L, card, i, opt, rng, beats, touch, touches) {
   let text = '', tone = '', made = null, won = null, shots = null, contest = null;
   const b = BEATS[card.ctx.b], k = card.ctx.k, o = b && beatOpts(L, b, k)[i];
   if (!o) return { text, tone, made, won, shots, contest };
   let x = o;
-  if (o.p != null) { made = rng() < clamp(typeof o.p === 'function' ? o.p(L) : o.p, 0.1, 0.9); if (!made) x = o.no; tone = made ? 'good' : 'bad'; }
+  let off = true;
+  if (o.p != null) { off = rng() < clamp(typeof o.p === 'function' ? o.p(L) : o.p, 0.1, 0.9); if (!off) x = o.no; tone = off ? 'good' : 'bad'; }
   if (o.won) { won = !!k.won; tone = won ? 'good' : ''; }
   const names = (o.rel || []).map(([tok, d, note]) => [tok, d, note, peopleKey(L, tok)]);
   if (x.fx) bump(L, x.fx);
   applyRel(L, names);
-  if (made !== false) moveRep(L, o.rep[0], o.rep[1]);
+  if (off) moveRep(L, o.rep[0], o.rep[1]);
   text = beatFill(typeof x.s === 'object' ? x.s[k.won ? 'W' : 'L'] : x.s, k);
   /* Below the rotation there is no last possession to ask for: a man who
      plays fourteen minutes a night is let down gently, by the box score. */

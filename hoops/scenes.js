@@ -1263,7 +1263,7 @@ function play(beats, ctx, opts){
   ov.hidden = false;
   document.documentElement.style.overflow = 'hidden';
   var $ = function(s){ return ov.querySelector(s); };
-  var list = beats.slice(), i = 0, timer = null, typing = false, choosing = false, room = null, roomName = 'studio', castKey = '', walked = false, done = false, playing = false, moment = null;
+  var list = beats.slice(), i = 0, timer = null, typing = false, choosing = false, room = null, roomName = 'studio', castKey = '', walked = false, done = false, playing = false, telling = false, moment = null;
   ctx.vseed = ctx.vseed != null ? ctx.vseed : B.hash(ctx.L.seed + ':' + ctx.L.year + ':' + (ctx.sceneId || '')) % 997;
 
   function stopType(){ if (timer) { clearInterval(timer); timer = null; } }
@@ -1507,6 +1507,14 @@ function play(beats, ctx, opts){
     var bt = list[i];
     stopType();
     choosing = false;
+    /* THE OUTCOME (2026-12-23). What an answer did is told by the Career
+       screen, over the room it was given in, before the story goes on. */
+    if (bt.outcome) {
+      telling = true;
+      $('.sc-skip').hidden = true; $('.sc-tap').hidden = true;
+      $('.sc-body').innerHTML = '';
+      return opts.tell(bt.outcome, function(){ telling = false; if (!done) advance(); });
+    }
     var was = room;
     setRoom(bt); setCast(bt); setShot(bt); setTape(bt); plate(bt);
     frame(bt, was !== room);
@@ -1637,7 +1645,11 @@ function play(beats, ctx, opts){
         choosing = false;
         if (btn.getAttribute('data-ps') === 'play' && po) return playPossession(card, po);
         var res = opts.choose ? opts.choose(0) : null;
-        var tail = aftermath(card, card.options[0], res).concat(opts.follow && res ? opts.follow(res) || [] : []);
+        /* a Game 7 nobody played is called first, and its outcome told after
+           the call; one you played was seen, so its outcome comes straight on */
+        var tail = opts.follow && res ? opts.follow(res) || [] : [], at = 0;
+        if (opts.tell) while (at < tail.length && tail[at].call) at++;
+        Array.prototype.splice.apply(tail, [at, 0].concat(aftermath(card, card.options[0], res)));
         list.splice.apply(list, [i + 1, 0].concat(tail));
         advance();
       };
@@ -1651,7 +1663,7 @@ function play(beats, ctx, opts){
       moment = null;
       castKey = ''; room = null;
       /* the court said the result and its text; what follows is the engine's */
-      var tail = opts.follow && res ? opts.follow(res) || [] : [];
+      var tail = told(res).concat(opts.follow && res ? opts.follow(res) || [] : []);
       list.splice.apply(list, [i + 1, 0].concat(tail));
       advance();
     };
@@ -1689,17 +1701,21 @@ function play(beats, ctx, opts){
       },
     });
   }
+  function told(res){ return res && opts.tell ? [{ outcome: res }] : []; }
   function aftermath(card, opt, res){
     var out = [];
     if (!res) return out;
     if (card.id === 'presser') {
       out.push({ who: 'me', room: 'press', pic: 'me', pose: CARD_INTROS.presser(card, ctx)[0].pose, tx: '"' + opt.label + '"', quote: true });
-      out.push({ who: 'hollis', room: 'studio', pic: null, tx: res.text });
+      if (opts.tell) out = out.concat(told(res));
+      else out.push({ who: 'hollis', room: 'studio', pic: null, tx: res.text });
       out.push({ who: 'feed', room: 'studio', pic: null, tx: 'The Timeline has thoughts.', feed: feedFor(opt.tone, ctx, res.tone === 'bad') });
       var pr = C.personaOf ? C.personaOf(ctx.L) : '';
       if (pr && pr !== ctx.persona) out.push({ who: 'whit', room: 'studio', pic: 'me', pose: 'stand', tx: 'New word on ' + ctx.last + ' around the league: ' + pr.toLowerCase() + '.' });
       return out;
     }
+    /* told by the outcome; the scene that follows a Game 7 plays after it */
+    if (opts.tell) return told(res);
     if (card.id === 'clutch' || card.id === 'amclutch') return out;   /* the scene that follows tells it */
     out.push({ who: CARD_INTROS[card.id] ? CARD_INTROS[card.id](card, ctx)[0].who : 'bell', room: CARD_INTROS[card.id] ? CARD_INTROS[card.id](card, ctx)[0].room : 'studio',
       pic: 'me', pose: 'stand', tx: res.text || opt.label });
@@ -1707,7 +1723,7 @@ function play(beats, ctx, opts){
   }
   function advance(){
     /* a tap while the beat waits for its room would pass a line nobody saw */
-    if (choosing || playing || ov.classList.contains('sc-hold')) return;
+    if (choosing || playing || telling || ov.classList.contains('sc-hold')) return;
     var bt = list[i];
     if (typing && bt) {
       stopType(); typing = false;
@@ -1721,11 +1737,11 @@ function play(beats, ctx, opts){
     if (i >= list.length) { finish(); return; }
     paint();
   }
-  /* Skip never skips a decision: it jumps to the next one, or out. */
+  /* Skip never skips a decision or what one did: it jumps to the next, or out. */
   function skip(e){
     if (e) e.stopPropagation();
-    for (var k = i + 1; k < list.length; k++) if (list[k].choice) { i = k; paint(); return; }
-    if (playing || (list[i] && list[i].choice)) return;
+    for (var k = i + 1; k < list.length; k++) if (list[k].choice || list[k].outcome) { i = k; paint(); return; }
+    if (playing || telling || (list[i] && list[i].choice)) return;
     finish();
   }
   ov.querySelector('.sc-stage').onclick = advance;
@@ -1754,6 +1770,8 @@ function build(L, pick, card){
   var beats = [];
   if (pick && pick.pre && SCENES[pick.pre]) beats = beats.concat(SCENES[pick.pre]);
   if (pick && SCENES[pick.id]) beats = beats.concat(SCENES[pick.id]);
+  /* how many of them call the play itself (g7_make and the rest) */
+  var calls = !pick ? 0 : pick.pre && SCENES[pick.pre] ? SCENES[pick.pre].length : /^g7_/.test(pick.id) && SCENES[pick.id] ? SCENES[pick.id].length : 0;
   if (pick && pick.then && SCENES[pick.then]) beats = beats.concat(SCENES[pick.then]);
   if (card && CARD_INTROS[card.id]) {
     var intro = CARD_INTROS[card.id](card, c);
@@ -1763,7 +1781,7 @@ function build(L, pick, card){
      scene chained onto another (the title after a Game 7 winner) tells its
      own facts rather than the first scene's. */
   c.vseed = B.hash(L.seed + ':' + L.year + ':' + c.sceneId) % 997;
-  beats = beats.map(function(b){ var o = {}; for (var k in b) o[k] = b[k]; o.tx = T(b.tx, c); o.board = T(b.board, c); if (b.feed) o.feed = T(b.feed, c);
+  beats = beats.map(function(b, bi){ var o = {}; for (var k in b) o[k] = b[k]; if (bi < calls) o.call = 1; o.tx = T(b.tx, c); o.board = T(b.board, c); if (b.feed) o.feed = T(b.feed, c);
     /* the name plate too: a trade's GMs are named off this moment's facts
        (oldgm, fromNick), which the scene's opening context does not carry, and
        read there the plate said "General manager, undefined" over no name */

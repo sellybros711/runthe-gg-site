@@ -245,6 +245,27 @@ ok('no menu picture has a magenta (unknown material) pixel', mn.magenta.length =
 ok('the closet tiles use the 3D pictures for a tester (hats, clubs, putters, the cape, balls, the scythe)', mn.tile === true);
 ok('the cape, the floatie, the scythe, the sword and a ball each show on the menu golfer', mn.same.length === 0, mn.same);
 
+head('5b. NOTHING OF THE HEAD SHOWS THROUGH THE SANTA HAT OR THE ELF HAT');
+// The Santa Hat's cone sweeps back, and both hats' course art has gaps, so the forehead or the hair once stood through the cloth. Draw the
+// golfer twice, with other skin and other hair: a cell that changes is the head, and none may have the hat's cloth (its red or its green) below it.
+// Hair that hangs behind the head (long, a mullet, a ponytail) is rightly seen past the hat, so there it must have cloth above it too.
+const hat = await pg.evaluate(() => { const out = { n: 0, santa: 0, elf: 0, bad: [] };
+  const px = cv => cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  const cv = async url => { const i = new Image(); i.src = url; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); return c; };
+  const test = (hat, name, A, B, tail) => { const a = px(A), b = px(B), W = A.width, H = A.height; let through = 0; out.n++;
+    const cloth = (d, j) => d[j + 3] >= 200 && (hat === 'santa' ? d[j] > 140 && d[j + 1] < 115 && d[j + 2] < 115 : d[j + 1] > 60 && d[j + 1] > d[j] + 25 && d[j + 1] > d[j + 2] + 10);
+    for (let x = 0; x < W; x++) { let on = false, top = H; for (let y = 0; y < H; y++) if (cloth(a, (y * W + x) * 4)) { top = y; break; }
+      for (let y = H - 1; y >= 0; y--) { const j = (y * W + x) * 4;
+      if (a[j + 3] < 200) continue; const head = a[j] !== b[j] || a[j + 1] !== b[j + 1] || a[j + 2] !== b[j + 2];
+      if (head) { if (on && (!tail || y > top)) through++; } else if (cloth(a, j)) { on = true; out[hat]++; } } }
+    if (through) out.bad.push({ name: hat + ' ' + name, through }); };
+  return (async () => { for (const hat of ['santa', 'elf']) for (const hs of Object.keys(PXG_HAIR)) { const L = (skinTone, hair) => Object.assign({}, DEFLOOK, { cap: true, hatStyle: hat, hairStyle: hs, skinTone, hair }), tail = /long|mullet|ponytail/.test(hs);
+      const a = L(5, 'blonde'), b = L(95, 'black');
+      for (const p of ['fig', 'chip']) test(hat, p + ' ' + hs, await cv(RTT_G3D.pic(a, p).url), await cv(RTT_G3D.pic(b, p).url), tail);
+      for (const g of [0, 45, 90, 135, 180, 225, 270, 315]) test(hat, 'course ' + hs + ' ' + g, RTT_G3D.draw(a, g, 'walk', 'ws').cv, RTT_G3D.draw(b, g, 'walk', 'ws').cv, tail); }
+    return out; })(); });
+ok('the menu golfer and the course golfer from every side, every hairstyle: no skin or hair through the cloth', hat.n > 120 && hat.santa > 1000 && hat.elf > 1000 && hat.bad.length === 0, { drawn: hat.n, santa: hat.santa, elf: hat.elf, bad: hat.bad.slice(0, 6), nBad: hat.bad.length });
+
 head('6. THE WORKER DRAWS THE SAME PICTURES: every store item and hairstyle, pixel for pixel');
 // The menus draw their 3D pictures in a worker (g3wBoot in index.html), so a long list never freezes the page.
 // The worker holds copies of the page globals golfer3d.js reads. A global it failed to copy would not always

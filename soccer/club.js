@@ -26,6 +26,13 @@
   /* Not clubs. Men listed here are left off the club side. */
   var SKIP = { 'Free agent': 1, 'Free agent [ a ]': 1, 'Unattached': 1, 'United States Soccer Federation': 1 };
 
+  /* Rights requests (vault: agents/run-the-pitch/run-the-pitch-rights-runbook.md). A club
+   * listed here, by club_id or by the name the game shows, is left off the club side: it is
+   * never spun and never met in the cup. To rename one instead, add it to NAMES below.
+   * One line, one bump of this file's ?v=, and it is done. */
+  var HIDE = {};
+  function hidden(u) { return !!(u && (HIDE[u.id] || HIDE[u.club])); }
+
   var NAMES = {
     /* a company's brand in the name: show the city or the unbranded common name */
     'Bayer Leverkusen': 'Leverkusen',
@@ -218,7 +225,7 @@
       taken[shownKey] = units.length;
       units.push({ id: u.id, club: club, era: u.era, decade: u.decade, key: key, squad: squad });
     });
-    return units.filter(Boolean);
+    return units.filter(function (u) { return u && !hidden(u); });
   }
 
   /* ---- The club pool (data/club_players.json, the Rosters Agent's, free Wikidata) ----
@@ -239,10 +246,29 @@
    */
   var POOL_SQUAD = 40, POOL_LINES = { GK: 3, DEF: 8, MID: 8, FWD: 6 };
 
+  /* A World Cup man's rating on the club side (the owner's yes, 2026-12-23). A World Cup rating is
+   * how he played at that tournament; a club decade wants how good he was then. So: the World Cup
+   * nearest his spell, averaged with his career rating (skill_rating) where the file has one, then
+   * 2 off for each year past two that the World Cup sits from the spell. A teenager is not rated
+   * on the World Cup he starred at nine years later. Never under CLUB_FLOOR. The World Cup side
+   * keeps its own numbers: this only rates the club side's copies. */
+  var CLUB_FLOOR = 55;
+  function clubRating(row, gap) {
+    var wc = ovOf(row), sk = row.skill_rating;
+    var base = (sk != null && !isNaN(sk)) ? (wc + sk) / 2 : wc;
+    return Math.max(CLUB_FLOOR, Math.round(base - Math.max(0, gap - 2) * 2));
+  }
+
   function buildPool(file, wcById, nowYear) {
     if (!file || !file.clubs || !Array.isArray(file.players)) return [];
     var now = nowYear || new Date().getFullYear(), units = [];
-    var byClub = {};
+    var byClub = {}, wcAt = {};
+    Object.keys(wcById || {}).sort().forEach(function (pid) {
+      var r = wcById[pid]; if (!r || !r.club_id || r.year == null) return;
+      var k = r.club_id + '|' + eraOf(r.year); (wcAt[k] = wcAt[k] || []).push(r);
+    });
+    // his best World Cup of the decade first, so that is the one he is kept at
+    Object.keys(wcAt).forEach(function (k) { wcAt[k].sort(function (x, y) { return clubRating(y, 0) - clubRating(x, 0) || (x.player_id < y.player_id ? -1 : 1); }); });
     file.players.forEach(function (m) {
       (m.spells || []).forEach(function (sp) {
         if (sp.loan || sp.from == null) return;
@@ -258,13 +284,17 @@
         (byClub[id] || []).forEach(function (x) {
           if (x.from > b || x.to < a) return;
           var m = x.m, row = null, wcs = [];
+          // the years of this spell inside this decade, and how far a World Cup sits from them
+          var lo = Math.max(a, x.from), hi = Math.min(b, x.to);
+          var gapOf = function (r) { return r.year < lo ? lo - r.year : (r.year > hi ? r.year - hi : 0); };
           (m.wc_ids || []).forEach(function (pid) {
             var r = wcById[pid]; if (!r) return;
             if (wcs.indexOf(r.year) < 0) wcs.push(r.year);
-            if (!row || ovOf(r) > ovOf(row) || (ovOf(r) === ovOf(row) && r.year > row.year)) row = r;
+            // the World Cup nearest the spell, the better one on a tie (not his best anywhere)
+            if (!row || gapOf(r) < gapOf(row) || (gapOf(r) === gapOf(row) && ovOf(r) > ovOf(row))) row = r;
           });
           var man = {};
-          if (row) { for (var k in row) man[k] = row[k]; man.overall = ovOf(row); }
+          if (row) { for (var k in row) man[k] = row[k]; man.overall = man.wc_overall = clubRating(row, gapOf(row)); }
           else {
             man = { player_id: m.id, person: 'wd:' + m.id, name: m.name, country: m.nation || '', year: '', position: m.pos,
               overall: m.overall, wc_overall: m.overall, born: m.born || null, is_captain: false, award: '' };
@@ -273,6 +303,15 @@
           if (seen[pk]) return;
           seen[pk] = 1;
           man.club_side = { club: club, id: id, era: era, wcs: wcs.sort(function (x1, y1) { return x1 - y1; }), rated: row ? 'wc' : 'rule' };
+          men.push(man);
+        });
+        // A World Cup man the pool has no spell for (Wikidata misses some: Messi at Barcelona) is
+        // still his club's man in the decade of that World Cup.
+        (wcAt[id + '|' + era] || []).forEach(function (r) {
+          var pk = personKey(r); if (seen[pk]) return; seen[pk] = 1;
+          var man = {}; for (var k in r) man[k] = r[k];
+          man.overall = man.wc_overall = clubRating(r, 0);
+          man.club_side = { club: club, id: id, era: era, wcs: [r.year], rated: 'wc' };
           men.push(man);
         });
         men.sort(function (x, y) { return ovOf(y) - ovOf(x) || (x.name < y.name ? -1 : 1); });
@@ -342,8 +381,8 @@
      stay in, so the club side always has a wheel to spin. */
   var FULL_MIN = 200;
   function clubUnits(base, pool) {
-    if (pool && pool.length >= FULL_MIN) return pool.slice();
-    return mergeUnits(base, pool);
+    var out = (pool && pool.length >= FULL_MIN) ? pool.slice() : mergeUnits(base, pool);
+    return out.filter(function (u) { return !hidden(u); });
   }
 
   /* How good a unit's best eleven is, before it is placed on the World Cup scale. */
@@ -432,7 +471,7 @@
   var SEASON = {
     clubs: 10, matches: 9, blocks: [3, 3, 3], cupSpots: 4,
     // Nine opponents, drawn by rating band so every league has favourites, a middle and strugglers.
-    bands: [[92, 99, 1], [87, 91, 2], [81, 86, 2], [74, 80, 2], [60, 73, 2]],
+    bands: [[87, 94, 1], [82, 86, 2], [76, 81, 2], [69, 75, 2], [55, 68, 2]],
     goals: 1.3,     // a side's mean goals against an equal
     lean: 0.07     // how hard a rating point leans the means
   };
@@ -571,7 +610,7 @@
   }
 
   var api = { CUP: 'The Club Cup', SEASON: SEASON, matchGoals: matchGoals, seasonOpponents: seasonOpponents, seasonStart: seasonStart,
-    seasonOpponentAt: seasonOpponentAt, seasonPlay: seasonPlay, seasonTable: seasonTable, seasonCup: seasonCup, swapTarget: swapTarget, MIN_SPIN: MIN_SPIN, MIN_OPP: MIN_OPP, NAMES: NAMES, SKIP: SKIP, BRAND_WORDS: BRAND_WORDS,
+    seasonOpponentAt: seasonOpponentAt, seasonPlay: seasonPlay, seasonTable: seasonTable, seasonCup: seasonCup, swapTarget: swapTarget, MIN_SPIN: MIN_SPIN, MIN_OPP: MIN_OPP, NAMES: NAMES, SKIP: SKIP, HIDE: HIDE, clubRating: clubRating, BRAND_WORDS: BRAND_WORDS,
     clubName: clubName, eraOf: eraOf, personKey: personKey, build: build, buildPool: buildPool, poolLeagues: poolLeagues, poolFromParts: poolFromParts, mergeUnits: mergeUnits, clubUnits: clubUnits, FULL_MIN: FULL_MIN, POOL_SQUAD: POOL_SQUAD, spinWeight: spinWeight, strength: strength, opponents: opponents, spin: spin,
     cupWords: cupWords, chip: chip };
   root.RTPClub = api;

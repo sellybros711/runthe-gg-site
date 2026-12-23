@@ -831,9 +831,12 @@ section('the coin economy is a grind, not a giveaway');
   (careersForAll>=8) ? ok(`the locked catalogue costs ${r.catalogue.toLocaleString()}: ${careersForAll.toFixed(1)} careers to own everything`)
     : bad(`the catalogue is ${careersForAll.toFixed(1)} careers of coins, which is not a grind (want 8+)`);
   (r.careerCoins < r.catalogue) ? ok('one career does not buy the whole store') : bad(`one career earns ${r.careerCoins} against a ${r.catalogue} catalogue`);
-  (r.careerCoins >= r.legendary*0.25 && r.careerCoins <= r.legendary*4)
-    ? ok(`a career is worth ${(r.careerCoins/r.legendary).toFixed(2)} legendary items, so the top of the ladder is reachable and not free`)
-    : bad(`a career is worth ${(r.careerCoins/r.legendary).toFixed(2)} legendaries (want 0.25 to 4)`);
+  // a career can end early (a serious injury ends some), so the measure is the
+  // rate, scaled to the ten years the loop asks for
+  const tenYear=r.careerCoins/Math.max(1,r.years)*10;
+  (tenYear >= r.legendary*0.25 && tenYear <= r.legendary*4)
+    ? ok(`a ten year career is worth ${(tenYear/r.legendary).toFixed(2)} legendary items, so the top of the ladder is reachable and not free`)
+    : bad(`a ten year career is worth ${(tenYear/r.legendary).toFixed(2)} legendaries (want 0.25 to 4)`);
   (r.perItemPack < r.commonPrice) ? ok(`packs are the cheap route: ${Math.round(r.perItemPack).toLocaleString()} a pull against ${r.commonPrice.toLocaleString()} to buy a common outright`)
     : bad('packs cost more per item than buying outright, so nobody would open one');
   (r.earnings > r.careerCoins*20) ? ok('kayfabe money and coins are genuinely separate currencies') : bad(`money (${Math.round(r.earnings)}) is not clearly bigger than coins (${r.careerCoins}), so they are still the same number`);
