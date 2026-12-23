@@ -89,8 +89,8 @@
       "sha": "9609705d886c4bc0"
     },
     "app.js": {
-      "v": "22",
-      "sha": "da5ad8ff6e4dcb4e"
+      "v": "23",
+      "sha": "d1d628c18d917055"
     },
     "home.js": {
       "v": "5",
@@ -113,24 +113,24 @@
       "sha": "ddb1ef723ba470fc"
     },
     "daily.js": {
-      "v": "13",
-      "sha": "00503b8fa6bb86c8"
+      "v": "14",
+      "sha": "866ea43a7a221bec"
     },
     "trivia.js": {
-      "v": "11",
-      "sha": "05dca3e991624c01"
+      "v": "12",
+      "sha": "08a9e99250bec918"
     },
     "calls.js": {
       "v": "17",
       "sha": "8320c2c09e47e5a0"
     },
     "goforit.js": {
-      "v": "13",
-      "sha": "1276e9b053f85ae9"
+      "v": "14",
+      "sha": "4867b6ca454c3329"
     },
     "drive.js": {
-      "v": "4",
-      "sha": "6d6f7c90db3a4b78"
+      "v": "5",
+      "sha": "b6b1f7dbb9491242"
     },
     "pushview.js": {
       "v": "5",
