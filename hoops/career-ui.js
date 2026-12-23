@@ -262,6 +262,14 @@ var CSS = [
 '.cr-o-r.up .d{color:#06170e;background:#3ecf8e;}.cr-o-r.down .d{color:#fff;background:#c43c3c;}',
 '.cr-o-r .g{grid-column:1/-1;position:relative;height:6px;background:#1b2340;}',
 '.cr-o-r .g i{position:absolute;left:0;top:0;bottom:0;background:#8fa0d6;}.cr-o-r.up .g .m{background:#3ecf8e;}.cr-o-r.down .g .m{background:#c43c3c;}',
+/* what else it moved: no meter on the page, slower to move, so quieter than a row */
+'.cr-o-al{display:grid;gap:5px;}.cr-o-al p{margin:0;font:800 11px/1.2 var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);}',
+'.cr-also{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px 14px;}',
+'.cr-also li{display:inline-flex;align-items:center;gap:6px;font:600 13px/1.3 var(--k-f-text);color:var(--k-ink-3);white-space:nowrap;}',
+'.cr-also i,.cr-also em{font-style:normal;color:var(--k-ink-2);}.cr-also b{font:800 13px/1.3 var(--k-f-text);}.cr-also b.up{color:var(--k-good);}.cr-also b.down{color:var(--k-bad);}',
+'#s-car .cr-result .cr-also{display:flex;gap:4px 14px;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(143,160,214,.18);}#s-car .cr-result .cr-also li{display:inline-flex;padding:0;border:0;font-size:12px;background:none;box-shadow:none;}#s-car .cr-result .cr-also b{font:800 12px/1.3 var(--k-f-text);}',
+/* the night a game was: the round and the game */
+'.cr-o-when{flex:1 0 100%;margin-top:-4px;font:800 13px/1.25 var(--k-f-text);}.cr-res-n{font:700 12px/1.3 var(--k-f-text);color:var(--k-ink-2);}',
 '.cr-o-more{margin:0;font:600 12px/1.3 var(--k-f-text);color:var(--k-ink-3);}',
 '.cr-o-ft{position:sticky;bottom:0;z-index:4;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--k-panel);}',
 '.cr-o-ft .k-btn{flex-direction:column;gap:4px;}.cr-o-ft small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 12px/1.2 var(--k-f-text);letter-spacing:.02em;text-transform:none;text-shadow:none;}',
@@ -752,6 +760,10 @@ var CSS = [
 '#s-car .cr-beats li.cr-big:before{display:none;}',
 '#s-car .cr-beats li.cr-big > .k-ico{position:absolute;left:8px;top:50%;width:18px;height:18px;margin-top:-9px;z-index:1;}',
 '#s-car .cr-beats li:not(.cr-big):not(.gold):not(.good):not(.bad):not(.cr-fold){color:var(--k-ink-2);font-size:13.5px;}',
+/* the season was filed and a meter fell: its own icon in place of the dot, and the size at the end (drawn, so the line stays the engine's) */
+'#s-car .cr-beats li.cr-filed{font-weight:600;box-shadow:inset 3px 0 0 var(--k-good);}#s-car .cr-beats li.cr-filed.down{box-shadow:inset 3px 0 0 var(--k-bad);}',
+'#s-car .cr-beats li.cr-filed:before{display:none;}#s-car .cr-beats li.cr-filed > .k-ico{position:absolute;left:10px;top:50%;translate:0 -50%;z-index:1;}',
+'#s-car .cr-beats li.cr-filed > span:after{content:attr(data-d);margin-left:8px;font-weight:800;color:var(--k-good);}#s-car .cr-beats li.cr-filed.down > span:after{color:var(--k-bad);}',
 '#s-car .cr-beats.k-in li.cr-big{animation:cr-big-in 300ms var(--k-e-move) both;}',
 '@keyframes cr-big-in{0%{opacity:0;transform:translateX(-12px);background-color:var(--cr-bt-a);}55%{opacity:1;transform:translateX(2px);}100%{transform:none;background-color:rgba(0,0,0,0);}}',
 '@media (prefers-reduced-motion:reduce){#s-car .cr-beats.k-in li.cr-big{animation:none;}}',
@@ -1230,6 +1242,13 @@ var CSS = [
 '.cr-yr-ovr .cr-yr-d{margin-top:3px;font-size:13px;}',
 '.cr-yr-moved{margin:0;font:700 14.5px/1.35 var(--k-f-text);color:var(--k-ink);}',
 '.cr-yr-moved .up{color:var(--k-good);}.cr-yr-moved .down{color:var(--k-bad);}',
+/* why a meter moved when the season was filed */
+'.cr-yr-why{list-style:none;margin:0;padding:0;display:grid;gap:4px;}',
+'.cr-yr-why li{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:1px 8px;padding:5px 9px;background:rgba(143,160,214,.08);box-shadow:inset 3px 0 0 var(--k-ink-3);font:700 13.5px/1.25 var(--k-f-text);color:var(--k-ink);}',
+'.cr-yr-why li.up{box-shadow:inset 3px 0 0 var(--k-good);}.cr-yr-why li.down{box-shadow:inset 3px 0 0 var(--k-bad);}',
+'.cr-yr-why i,.cr-yr-why em{font-style:normal;color:var(--k-ink-2);}.cr-yr-why li > b{font:800 13.5px/1 var(--k-f-text);}.cr-yr-why li.up > b{color:var(--k-good);}.cr-yr-why li.down > b{color:var(--k-bad);}',
+'.cr-yr-why small{grid-column:1 / -1;font:500 12.5px/1.3 var(--k-f-text);color:var(--k-ink-2);}',
+'@media (min-width:640px){.cr-yr-why li{grid-template-columns:auto auto auto minmax(0,1fr) auto;}.cr-yr-why small{grid-column:4;grid-row:1;}.cr-yr-why li > b{grid-column:5;}}',
 '.cr-yr-line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}',
 '.cr-yr-line.sm{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}',
 '.cr-yr-st{display:flex;flex-direction:column;align-items:center;min-width:0;padding:8px 2px 6px;background:rgba(143,160,214,.08);box-shadow:inset 0 2px 0 0 var(--k-team-ring);}',
@@ -2350,6 +2369,8 @@ function feedOf(list){
     head.forEach(function(b, i){ if (b.kind === 'summer') keep.push(i); });
     /* and so is every big beat (BIG_BEAT): an award never folds under the record */
     head.forEach(function(b, i){ if (keep.indexOf(i) < 0 && BIG_BEAT[b.kind]) keep.push(i); });
+    /* and why a meter fell (kind filed) */
+    head.forEach(function(b, i){ if (b.kind === 'filed') keep.push(i); });
     head.forEach(function(b, i){ if (keep.indexOf(i) < 0 && (b.tone || b.kind === 'record' || b.kind === 'year')) keep.push(i); });
     head.forEach(function(b, i){ if (keep.indexOf(i) < 0) keep.push(i); });
     keep = keep.slice(0, FEED_MAX);
@@ -2373,6 +2394,11 @@ var BIG_BEAT = { award: 'trophy', champ: 'ring', finals_loss: 'trophy', trade: '
   summer: 'dumbbell', cut: 'paper', retire: 'home', sign: 'moneybag', draft: 'star' };
 function beatLi(b, i){
   var big = BIG_BEAT[b.kind] || null;
+  /* the season was filed and a meter fell: its icon, the engine's line, the size */
+  if (b.kind === 'filed' && METER_ICON[b.k]) {
+    var fd = b.now - b.was;
+    return '<li class="cr-filed ' + (fd > 0 ? 'up' : 'down') + '" data-k="filed" style="animation-delay:' + (REDUCED ? 0 : i * 90) + 'ms">' + K.iconHtml(METER_ICON[b.k], 2) + '<span data-d="' + signed(fd) + '">' + esc(b.text) + '</span></li>';
+  }
   return '<li class="' + (b.tone || '') + (big ? ' cr-big' : '') + '" data-k="' + esc(b.kind || '') + '" style="animation-delay:' + (REDUCED ? 0 : i * 90) + 'ms">'
     + (big ? K.iconHtml(big, 2) : '') + '<span>' + esc(b.text) + '</span></li>';
 }
@@ -2399,7 +2425,8 @@ function beatsHtml(list, fresh){
                  the one thing it does not hear (ARM_MS)
    The word is read off what the engine says, never guessed: a played moment by
    its game and its shot, a contest by its place, then the engine's tone, and
-   an answer the engine gives no tone by the balance of what it moved. */
+   an answer the engine gives no tone by the balance of what it moved.
+   Under the rows, quieter, is what has no meter (alsoRows). */
 var OUT_WORD = { gold: 'Huge', good: 'That worked', bad: 'That hurt', mixed: 'Give and take', flat: 'Locked in', paid: 'Money spent' };
 /* A TRADE OFF SAYS WHICH WAY IT LEANED (2026-12-23). Half of what a season asks
    gives with one hand and takes with the other, and half of all sheets said the
@@ -2437,11 +2464,33 @@ function outRows(L, b, res){
   for (var id in L.people || {}) if (b.pp && b.pp[id] != null) add('bond', 'With ' + L.people[id].n, b.pp[id], L.people[id].rel, { bar: 1, ic: 'people', w: OUT_WT.bond });
   return out.sort(function(x, y){ return y.w - x.w; });
 }
+/* WHAT ELSE IT MOVED (2026-12-23). The engine's `also` rows: fans, respect,
+   work ethic, durability, a club's interest before the draft. No meter shows
+   them, so nothing else on the page says they moved. Its own was and now. */
+var ALSO_ICON = { fans: 'mic', resp: 'shield', eth: 'dumbbell', dur: 'bandage', club: 'shirt' };
+function alsoRows(res){
+  return (res.also || []).map(function(x){ return { k: x.k, label: x.label, was: x.was, now: x.now, up: x.d > 0, d: (x.d > 0 ? '+' : '-') + Math.abs(x.d), ic: ALSO_ICON[x.k] || 'check' }; });
+}
+function alsoHtml(rows){
+  return rows.length ? '<ul class="cr-also">' + rows.map(function(r){
+    return '<li data-k="' + esc(r.k) + '">' + K.iconHtml(r.ic, 1) + '<span>' + esc(r.label) + '</span><i>' + r.was + ' <em aria-label="to">&gt;</em> ' + r.now + '</i><b class="' + (r.up ? 'up' : 'down') + '">' + esc(r.d) + '</b></li>';
+  }).join('') + '</ul>' : '';
+}
+/* Which night a card is: a playoff night by its round and its game (ctx.po, or
+   a Game 7's own round), a night of the season by its number. */
+function nightOf(c){
+  var x = c && c.ctx;
+  if (!x || (c.kind !== 'moment' && c.id !== 'clutch')) return c && c.eyebrow || '';
+  var g = c.id === 'clutch' ? { round: x.round, n: 7 } : x.po;
+  var t = g ? (C.ROUNDS[g.round] ? C.ROUNDS[g.round] + ' · ' : '') + 'Game ' + g.n : x.g ? 'Game ' + x.g : '';
+  return !t ? c.eyebrow || '' : t + (x.opp ? (x.home === undefined ? ' against the ' : x.home ? ' vs ' : ' at ') + (E.TEAM_NAMES[x.opp] || x.opp) : '');
+}
 function outcomeOf(L, b, res){
   if (!res) return null;
   var rows = outRows(L, b, res), up = 0, down = 0, pay = 0;
   rows.forEach(function(r){ if (r.k === 'cash' && !r.up) pay += r.w; else if (r.up) up += r.w; else down += r.w; });
-  var most = rows.length ? rows[0].w : 0, o = { rows: rows, tone: '', word: '', play: null, big: false, lines: [] };
+  var also = alsoRows(res), aUp = also.some(function(r){ return r.up; }), aDn = also.some(function(r){ return !r.up; });
+  var most = rows.length ? rows[0].w : 0, o = { rows: rows, also: also, night: res.won != null ? nightOf(res.card) : '', tone: '', word: '', play: null, big: false, lines: [] };
   var ct = res.contest && res.contest.rows ? res.contest.rows.filter(function(x){ return x.you; })[0] : null;
   var made = typeof res.made === 'number' ? res.made : null, hit = res.made != null && res.tone !== '' && (made != null ? made === 2 : !!res.made), miss = res.made != null && res.tone === 'bad';
   if (res.won != null) {
@@ -2459,8 +2508,8 @@ function outcomeOf(L, b, res){
     o.word = ct.place === 1 ? 'You won it' : ct.place ? 'You finish ' + C.ordinal(ct.place) : OUT_WORD.mixed;
     o.tone = ct.place === 1 ? 'gold' : 'mixed'; o.big = ct.place === 1;
   } else {
-    o.tone = OUT_WORD[res.tone] ? res.tone : !rows.length ? 'flat' : !up && !down ? 'paid' : up >= down * 3 && up >= pay ? 'good' : down >= up * 4 ? 'bad' : 'mixed';
-    o.word = most && most <= 3 && !res.tone ? (o.tone === 'good' ? 'A little help' : o.tone === 'bad' ? 'A small hit' : OUT_WORD[o.tone]) : OUT_WORD[o.tone];
+    o.tone = OUT_WORD[res.tone] ? res.tone : /* only slow things moved: they say which way */ !rows.length ? (aUp && aDn ? 'mixed' : aUp ? 'good' : aDn ? 'bad' : 'flat') : !up && !down ? 'paid' : up >= down * 3 && up >= pay ? 'good' : down >= up * 4 ? 'bad' : 'mixed';
+    o.word = (most ? most <= 3 : also.length) && !res.tone ? (o.tone === 'good' ? 'A little help' : o.tone === 'bad' ? 'A small hit' : OUT_WORD[o.tone]) : OUT_WORD[o.tone];
     if (o.tone === 'mixed') o.word = outLean(rows, up, down + pay);
     /* an answer that puts the ball in your hands has not gone well or badly yet */
     var pb = L.pending[0], cb = res.card && res.card.ctx && res.card.ctx.b;
@@ -2492,12 +2541,13 @@ function outRowHtml(r, i){
 function outHtml(L, res, o){
   var rest = o.rows.length - OUT_MAX, nx = L.pending[0];
   return '<div class="cr-o-top"><span class="cr-o-rays" aria-hidden="true"></span>' + K.iconHtml(OUT_ICON[o.tone], o.big ? 4 : 3, null) + '<h3 id="cr-o-w">' + esc(o.word) + '</h3>'
-    + (o.play ? '<span class="cr-o-play ' + (o.play.up ? 'up' : 'down') + '">' + K.iconHtml(o.play.up ? 'check' : 'close', 2) + esc(o.play.t) + '</span>' : '') + '</div>'
+    + (o.play ? '<span class="cr-o-play ' + (o.play.up ? 'up' : 'down') + '">' + K.iconHtml(o.play.up ? 'check' : 'close', 2) + esc(o.play.t) + '</span>' : '') + (o.night ? '<span class="cr-o-when">' + esc(o.night) + '</span>' : '') + '</div>'
     + '<div class="cr-o-in"><p class="cr-o-you"><span>You chose</span> ' + esc(res.label) + '</p><p class="cr-o-t">' + esc(res.text) + '</p>'
     + (o.lines.length ? '<ul class="cr-o-ls">' + o.lines.map(function(x){ return '<li class="' + x.tone + '">' + K.iconHtml(x.ic, 2) + '<span>' + esc(x.t) + '</span></li>'; }).join('') + '</ul>' : '')
     + (o.rows.length ? '<ul class="cr-o-rs">' + o.rows.slice(0, OUT_MAX).map(outRowHtml).join('') + '</ul>' + (rest > 0 ? '<p class="cr-o-more">' + rest + ' more on your screen.</p>' : '') : '')
+    + (o.also.length ? '<div class="cr-o-al"><p>Also</p>' + alsoHtml(o.also) + '</div>' : '')
     + contestHtml(res.contest) + '</div>'
-    + '<div class="cr-o-ft"><button class="k-btn k-block k-big" id="cr-o-go" type="button" disabled><span>Continue</span>' + (nx ? '<small>Next: ' + esc(nx.scene || nx.eyebrow || nx.title) + '</small>' : '') + '</button></div>';
+    + '<div class="cr-o-ft"><button class="k-btn k-block k-big" id="cr-o-go" type="button" disabled><span>Continue</span>' + (nx ? '<small>Next: ' + esc(nx.kind === 'moment' ? nightOf(nx) : nx.scene || nx.eyebrow || nx.title) + '</small>' : '') + '</button></div>';
 }
 var outOpen = null;
 function openOut(res, o, then){
@@ -2539,11 +2589,11 @@ function outChips(o){
 /* The receipt: what you chose, what happened, and what it moved. */
 function resultHtml(r, fresh){
   if (!r) return '';
-  var o = stage.out || { rows: [], tone: r.tone || 'flat', word: OUT_WORD[r.tone] || OUT_WORD.flat };
+  var o = stage.out || { rows: [], also: alsoRows(r), night: '', tone: r.tone || 'flat', word: OUT_WORD[r.tone] || OUT_WORD.flat };
   return '<div class="k-panel k-receipt cr-result ' + o.tone + (fresh ? ' k-in' : '') + '" aria-live="polite">'
-    + '<div class="cr-res-h"><b class="cr-res-w">' + K.iconHtml(OUT_ICON[o.tone], 2) + esc(o.word) + '</b><span class="cr-you">You: ' + esc(r.label) + '</span></div><p class="k-what">' + esc(r.text) + '</p>'
+    + '<div class="cr-res-h"><b class="cr-res-w">' + K.iconHtml(OUT_ICON[o.tone], 2) + esc(o.word) + '</b><span class="cr-you">You: ' + esc(r.label) + '</span>' + (o.night ? '<span class="cr-res-n">' + esc(o.night) + '</span>' : '') + '</div><p class="k-what">' + esc(r.text) + '</p>'
     + (r.more && r.more.length ? '<ul class="cr-wd-more">' + r.more.map(function(t){ return '<li>' + K.iconHtml('flame', 2) + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul>' : '')
-    + contestHtml(r.contest) + outChips(o) + '</div>';
+    + contestHtml(r.contest) + outChips(o) + alsoHtml(o.also) + '</div>';
 }
 /* A Saturday contest: who was in it, round one, the final, and where you
    finished. Out in round one is a hyphen in the final column. */
@@ -3879,6 +3929,12 @@ function yearHtml(yr){
   if (fell) moved.push({ t: fell.n + ' down ' + Math.abs(fell.d) + '.', c: 'down' });
   if (rose) moved.push({ t: rose.n + ' up ' + rose.d + '.', c: 'up' });
   var dCash = base ? Math.round((s.cash - base.cash) * 10) / 10 : 0;
+  /* WHY (2026-12-23): what filing the season did to fame, morale and the coach,
+     with the engine's reason for each. A save from before has none (null). */
+  var why = (s.filed || []).map(function(r){
+    return '<li class="' + (r.d > 0 ? 'up' : 'down') + '" data-k="' + esc(r.k) + '">' + K.iconHtml(METER_ICON[r.k], 2) + '<span>' + esc(r.label) + '</span><i>' + r.was + ' <em aria-label="to">&gt;</em> ' + r.now + '</i><b>' + signed(r.d) + '</b>'
+      + (r.why ? '<small>' + esc(r.why) + '</small>' : '') + '</li>';
+  }).join('');
   var stat = function(k, v, big){ return '<div class="cr-yr-st' + (big ? ' big' : '') + '"><b>' + v + '</b><span>' + k + '</span></div>'; };
   var one = function(n){ return n == null ? '-' : n; };
   var aw = (s.awards || []).map(function(a){ return tag(C.AWARD_NAME[a] || a, 'k-gold'); }).join('');
@@ -3895,6 +3951,7 @@ function yearHtml(yr){
     /* "A steady year" is only said when the engine marked where the year
        began and nothing moved: with no mark, the line is left out */
     + (moved.length || base ? '<p class="cr-yr-moved" id="cr-yr-moved">' + (moved.length ? moved.map(function(x){ return '<span class="' + x.c + '">' + esc(x.t) + '</span>'; }).join(' ') : '<span>A steady year.</span>') + '</p>' : '')
+    + (why ? '<div class="cr-yr-wh"><small class="k-eyebrow">When the season closed</small><ul class="cr-yr-why" id="cr-yr-why">' + why + '</ul></div>' : '')
     + '<div class="cr-yr-line" id="cr-yr-line">' + stat('PTS', one(ln.pts), 1) + stat('REB', one(ln.reb), 1) + stat('AST', one(ln.ast), 1) + '</div>'
     + '<div class="cr-yr-line sm">' + stat('GP', one(s.gp)) + stat('MIN', one(ln.min)) + stat('STL', one(ln.stl)) + stat('BLK', one(ln.blk)) + stat('FG%', one(ln.fgp)) + stat('3P%', one(ln.tpp)) + stat('FT%', one(ln.ftp)) + '</div>'
     + '<div class="cr-yr-rec' + (champ ? ' champ' : '') + '"><div><small>Record' + (s.seed ? ' <span>' + C.ordinal(s.seed) + ' seed</span>' : '') + '</small><b id="cr-yr-rec">' + s.record[0] + '-' + s.record[1] + '</b></div>'
