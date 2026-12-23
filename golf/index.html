@@ -39826,6 +39826,7 @@ function tpmStyleOnce(){ if(_tpmcss) return; _tpmcss=true; const st=document.cre
   .tpm-world{position:relative;width:100%;overflow:hidden}
   .tpm-scene{position:absolute;left:0;top:0;height:100%;image-rendering:pixelated}
   .tpm .tpdeco{position:absolute;inset:0;z-index:1}
+  .tpm .tpdeco.tpd-fr{bottom:auto;height:56px}.tpm .ph .tpdeco.tpd-fr{height:24px}   /* the string of lights, and no lower than it hangs */
   .tpm .tpdeco .tpd-pk,.tpm .tpdeco .tpd-web,.tpm .tpdeco .tpd-fog,.tpm .tpdeco .tpd-moon,.tpm .tpdeco .tpd-hmoon{display:none}
   .tpm .tpd-lights{left:0;top:0;width:100%;height:auto;filter:none}.tpm .tpd-lights canvas{position:absolute;left:0;top:0;width:100%;image-rendering:pixelated}
   .tpm-fall{position:absolute;inset:0;pointer-events:none;overflow:hidden}.tpm-fall i{position:absolute;top:-12px;width:var(--s);height:var(--s);background:#fff;opacity:.8;animation:tpmFall var(--d) linear infinite}
@@ -39910,7 +39911,7 @@ function tpmStyleOnce(){ if(_tpmcss) return; _tpmcss=true; const st=document.cre
   .ph{--sh:300px}.ph.low{--sh:246px}
   .ph .tpm-map{bottom:calc(var(--sh) + var(--tpf) - 24px)}
   .tpm-hbg{position:absolute;z-index:1;left:0;right:0;top:0;background:linear-gradient(180deg,rgba(6,14,38,.97),rgba(6,14,38,.93) 84%,rgba(6,14,38,0));pointer-events:none}
-  .ph .tpm-head{left:0;right:0;top:0;padding:calc(19px + env(safe-area-inset-top,0px)) 14px 0}
+  .ph .tpm-head{pointer-events:auto;left:0;right:0;top:0;padding:calc(19px + env(safe-area-inset-top,0px)) 14px 0}
   .ph .tpm-hrow{gap:9px}.ph .tpm-hn{flex:1;min-width:0}.ph .tpm-k{letter-spacing:.13em;gap:6px}.ph .tpm-ttl{font-size:clamp(19px,5.9vw,25px);line-height:1.05;margin:5px 0 0;white-space:nowrap}.ph .tpm-head .tpm-ibtn{width:44px;height:44px}.ph .tpm-ring{width:50px;height:50px}.ph .tpm-ring>span{font-size:19px}
   .tpm-xpr{display:flex;justify-content:space-between;margin:9px 0 6px;font:800 14px/1 var(--body)}.tpm-xpr span{color:var(--soft)}
   .ph .tpm-ev{margin-top:8px;font-size:13px;line-height:1.1}.ph .tpm-ev b,.ph .tpm-ev i{display:inline}.ph .tpm-ev .tpm-i{width:14px;height:14px}.ph .tpm-ev i::before{content:"· "}

@@ -53,10 +53,10 @@ window.__R = {
       card:tourPassCard().textContent.replace(/\\s+/g,' ').trim()}; },
   settle(){ var st=passArchive()['1']; var p=passSettle(); var led=passSettled()['1']||{free:[],prem:[]};
     return {archivedPro:!!(st&&st.pro), paid:(p['1']||[]).length, free:led.free.length, prem:led.prem.length}; },
-  launch(){ try{ localStorage.removeItem(seasonLaunchKey(passSeason().n)); }catch(e){} S.overlay=null; S.screen='title'; S._welcomePop=null;
+  launch(){ try{ localStorage.removeItem(seasonLaunchKey(passSeason().n)); LS.set('bag_played1',true); }catch(e){}   /* the popup waits for a first round (the owner, 2026-12-08) */ S.overlay=null; S.screen='title'; S._welcomePop=null;
     maybeS1LaunchPopup(); var o=S.overlay; var d=document.createElement('div'); document.body.appendChild(d);
     if(o==='seasonlaunch') overlaySeasonLaunch(d);
-    var t=d.innerText.replace(/\\s+/g,' '); var b=d.querySelector('.store'); if(b) b.click(); var next=S.overlay; d.remove(); S.overlay=null;
+    var t=d.innerText.replace(/\\s+/g,' '); var b=d.querySelector('.sl-track'); if(b) b.click(); var next=S.overlay; d.remove(); S.overlay=null;
     return {shown:o, txt:t.slice(0,160), opens:next}; },
   trackBuy(){ this.invoked=[]; var d=document.createElement('div'); document.body.appendChild(d); S.overlay='tourpass'; overlayTourPass(d);
     var b=d.querySelector('[data-buypass]'); var t=b?b.innerText.replace(/\\s+/g,' '):null; if(b) b.click(); d.remove(); S.overlay=null;
@@ -90,6 +90,8 @@ try {
   for (const period of ['S2', 'S1']) {
     const page = await b.newPage({ viewport: { width: 390, height: 844 } });
     page.on('pageerror', (e) => errs.push(String(e)));
+    // no live Supabase: its client, loading after the rig signs in, can sign the rig back out (as in check-pass-season)
+    await page.route(/supabase|googlesyndication|google-analytics|googletagmanager|jsdelivr/, (r) => r.abort());
     await page.clock.setSystemTime(new Date('2026-10-06T16:00:00Z'));
     await page.goto(HOST + '/golf/__test_rebuy.html');
     await page.waitForFunction(() => window.__R && typeof passSeason === 'function');
