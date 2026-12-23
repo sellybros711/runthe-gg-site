@@ -228,6 +228,16 @@ function warmKit(k, poses, R){
     askSharp(k, p, R, fk);
   });
 }
+/* THE SAME MAN, TURNED. The rig is drawn from any side, so a man who runs is
+   the poses he always had seen from where he is going: across the floor from
+   his side, up it from behind, back down it from the front. */
+var SIDE_YAW = 90, STEPS = ['walk0', 'walk1', 'walk2', 'walk3'], BOUNCE = ['dribble0', 'dribble1', 'dribble2', 'dribble3'];
+function turnKit(k, yaw){
+  if (k.o.yaw === yaw) return k;
+  var c = k.turns || (k.turns = {});
+  return c[yaw] || (c[yaw] = kit('turn', k.look, Object.assign({}, k.o, { yaw: yaw })));
+}
+function hasFrame(k, pose, R){ var key = k.key + '|' + pose; return !!(FINE[key + '|' + R] || COARSE[key]); }
 var ME_POSES = ['block1', 'dribble0', 'dribble1', 'dribble2', 'dribble3', 'walk0', 'walk1', 'walk2', 'walk3', 'stand', 'shot0', 'shot1', 'shot2', 'shot3', 'shot4', 'cheer0', 'cheer1', 'sad0', 'dunk2', 'dunk3', 'dunk4'];
 var MATE_POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'ball', 'shot1', 'shot2', 'shot3', 'shot4', 'cheer0'];
 /* their five with the ball, when you are the one defending */
@@ -248,11 +258,16 @@ var DEF_POSES = ['block0', 'walk0', 'walk1', 'walk2', 'walk3', 'stand', 'block1'
 var CELL_FT = 8.8, PAD_PHONE = 196, PAD_DESK = 112, HUD = 50;
 var PITCH = 37, YAW = 9, FAR = 68, LOOK = { x: 0, y: 20 }, TALL = 1.36, ZMAX = 1.7;
 function isDesk(w){ return w >= 760 && !(window.matchMedia && window.matchMedia('(pointer:coarse)').matches); }
-var CAM = (function(){
-  var p = PITCH * Math.PI / 180, a = YAW * Math.PI / 180, sa = Math.sin(a), ca = Math.cos(a), sp = Math.sin(p), cp = Math.cos(p);
-  return { C: [LOOK.x + FAR * sa * cp, LOOK.y + FAR * ca * cp, FAR * sp], r: [ca, -sa], u: [-sa * sp, -ca * sp, cp], f: [-sa * cp, -ca * cp, -sp], zk: TALL / cp };
-})();
+/* A camera: FAR feet from the point it looks at, up `pitch`, round `yaw`, and
+   how tall heights are drawn. This screen has one (ARENA). court.js has its own,
+   from the corner, and hands it to the same painter (L.cam). */
+function cameraAt(pitch, yaw, far, at, tall){
+  var p = pitch * Math.PI / 180, a = yaw * Math.PI / 180, sa = Math.sin(a), ca = Math.cos(a), sp = Math.sin(p), cp = Math.cos(p);
+  return { C: [at.x + far * sa * cp, at.y + far * ca * cp, far * sp], r: [ca, -sa], u: [-sa * sp, -ca * sp, cp], f: [-sa * cp, -ca * cp, -sp], zk: tall / cp };
+}
+var ARENA = cameraAt(PITCH, YAW, FAR, LOOK, TALL);
 function project(L, x, y, z){
+  var CAM = L.cam || ARENA;
   var qx = x - CAM.C[0], qy = y - CAM.C[1], qz = (z || 0) * CAM.zk - CAM.C[2];
   var D = qx * CAM.f[0] + qy * CAM.f[1] + qz * CAM.f[2], s = L.f0 / D;
   var v = qx * CAM.u[0] + qy * CAM.u[1] + qz * CAM.u[2];
@@ -309,7 +324,7 @@ var FLOOR_MS = 0, FLOOR_N = 0, FLOORJOB = null;
    of Play it. Now warm() starts it when the card goes up and works at it only
    in the time a frame has left over, a few rows at a go. The press paints what
    is left, if anything is, so the floor is there from the first frame. */
-function floorKey(Ly, c1, c2, mine, theirs){ return [Ly.dw, Ly.dh, Ly.C, Ly.f0, Ly.ox, Ly.oy, c1, c2, mine, theirs].join('|'); }
+function floorKey(Ly, c1, c2, mine, theirs){ return [Ly.dw, Ly.dh, Ly.C, Ly.f0, Ly.ox, Ly.oy, Ly.small ? 1 : 0, c1, c2, mine, theirs].join('|'); }
 function floorCanvas(Ly, c1, c2, mine, theirs){
   var key = floorKey(Ly, c1, c2, mine, theirs);
   if (FLOORS[key]) return FLOORS[key];
@@ -318,9 +333,16 @@ function floorCanvas(Ly, c1, c2, mine, theirs){
   if (t0) FLOOR_MS = Math.round(performance.now() - t0);
   return big;
 }
+/* the ball's four turns, traced before they are needed, one at a time: each is
+   40ms on a slow phone, and they were traced as the ball first turned in play */
+var BALLS = {};
+function ballArt(spin, R){ BALLS[spin + '|' + R] = 1; return B.propCanvas('ball', { spin: spin, r: 5, w: 12, h: 12, res: R }); }
+function nextBall(R){ for (var i = 0; i < 4; i++) if (!BALLS[i + '|' + R]) { ballArt(i, R); return false; } return true; }
 function warmFloor(Ly, c1, c2, mine, theirs){
   var key = floorKey(Ly, c1, c2, mine, theirs), ric = window.requestIdleCallback;
-  if (FLOORS[key] || !ric || LIVE) return;
+  if (!ric || LIVE) return;
+  ric(function balls(dl){ if (!LIVE && !(dl.timeRemaining() > 8 && nextBall(Ly.R))) ric(balls); });
+  if (FLOORS[key]) return;
   if (!FLOORJOB || FLOORJOB.key !== key) FLOORJOB = floorPainter(key, Ly, c1, c2, mine, theirs);
   var job = FLOORJOB;
   if (job.warming) return;
@@ -356,8 +378,13 @@ function floorPainter(key, Ly, c1, c2, mine, theirs){
   var SHIRT = [home[3], home[2], home[3], home[4], trim[2], trim[3], home[2], rgb('#e9ecf2'), rgb('#59627f'), rgb('#7f8bb3'), rgb('#b0563c'), rgb('#3f6d5b')].map(function(q){ return pull(q, 0.26); });
   var HEAD = (B.SKINS ? B.SKINS.map(rgb) : [rgb('#c88c60'), rgb('#8b5735'), rgb('#efc39f'), rgb('#6c4027')]).map(function(q){ return pull(q, 0.12); });
   var HAIR = [rgb('#1b1714'), rgb('#2b1d14'), rgb('#4a3020'), rgb('#8a6a3c'), rgb('#6d6a68'), home[2]].map(function(q){ return pull(q, 0.12); });
-  var HJ = {}, HK = {};
+  var HJ = {}, HK = {}, WALL = [rgb(mix(c1, '#4a5068', 0.86)), rgb(mix(c1, '#5b6280', 0.88))];
   var put = function(i, r, g, b){ d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; };
+  /* where it is seen from, and how big the people and the boards are against
+     the floor (court.js draws its floor small under big men) */
+  var CAM = Ly.cam || ARENA, corner = !!Ly.cam, pm = Ly.people || 1, hb = HB * (Ly.boards || 1), hs = HS * (Ly.boards || 1), small = !!Ly.small, xb = Ly.wall || XB, xs = xb - XB + XS, thin = Ly.line || 0.17;
+  /* from a corner a row runs across the screen on a slope: he still sits up straight */
+  var lean = corner ? 0.49 : 0;
   var RIM = P.RIM, Cx = CAM.C[0], Cy = CAM.C[1], Cz = CAM.C[2], f0 = Ly.f0;
 
   /* a fan: u along the row in feet, v up the slope in feet. A row is 3 feet
@@ -365,7 +392,7 @@ function floorPainter(key, Ly, c1, c2, mine, theirs){
   function fan(u, v){
     var au = u - Math.floor(u / 24) * 24;
     if (au < 1.9) { var sv = v / 1.5; return sv - Math.floor(sv) < 0.45 ? step : seatLo; }
-    var row = Math.floor(v / 3), fv = v - row * 3, uu = u + (row & 1) * 1.05, col = Math.floor(uu / 2.1), h = ih(row * 7 + 3, col), du = uu - col * 2.1 - 1.05 + ((h & 15) - 7) * 0.022, a = abs(du);
+    var row = Math.floor(v / 3), fv = v - row * 3, uu = u + (row & 1) * 1.05 - lean * fv, col = Math.floor(uu / 2.1), h = ih(row * 7 + 3, col), du = uu - col * 2.1 - 1.05 + ((h & 15) - 7) * 0.022, a = abs(du);
     if (h % 100 >= 90) return fv < 1.7 && a < 0.82 ? (fv > 1.45 ? home[1] : seat) : seatLo;
     fv += ((h >>> 5) & 7) * 0.03;
     var hv = fv - 2.2, hd = du * du + hv * hv * 0.86;
@@ -377,8 +404,12 @@ function floorPainter(key, Ly, c1, c2, mine, theirs){
   }
   /* the stands up a wall: u along it, w feet up the slope */
   function stands(u, w, cx, cy, i, away2){
-    var col, lit = 1;
-    if (w < 0.9) col = w < 0.4 ? table[1] : dark;
+    var col, lit = 1; u /= pm; w /= pm;
+    /* a school gym: a few rows of bleachers, then a block wall with a stripe */
+    if (small && w > 13.5) {
+      var bk = Math.floor(w / 1.1), sm = w / 1.1 - bk < 0.1 || (u + (bk & 1) * 1.2) / 2.4 - Math.floor((u + (bk & 1) * 1.2) / 2.4) < 0.05;
+      col = w < 14.2 ? table[1] : w > 19 && w < 21.5 ? (w > 20.7 && w < 21 ? trim[2] : home[2]) : sm ? WALL[0] : WALL[1];
+    } else if (w < 0.9) col = w < 0.4 ? table[1] : dark;
     else if (w > 24 && w < 27.4) {
       /* the ribbon between the decks */
       var ru = Math.floor(u / 1.5);
@@ -419,32 +450,36 @@ function floorPainter(key, Ly, c1, c2, mine, theirs){
     var dz = Math.min(-0.02, CAM.f[2] + CAM.u[2] * b), bx = CAM.f[0] + CAM.u[0] * b, by = CAM.f[1] + CAM.u[1] * b;
     var t = -Cz / dz, sgn = 0;
     /* a cell in feet here, across and going away: a line is a third of a foot, never thinner than a cell */
-    var fx = Q * t / f0, fy = fx * t / Cz, wx = Math.max(0.17, fx * 0.52), wy = Math.max(0.17, fy * 0.52);
+    var fx = Q * t / f0, fy = fx * t / Cz, wx = Math.max(thin, fx * 0.52), wy = Math.max(thin, fy * 0.52);
+    /* from a corner a line can run either way on the screen */
+    if (corner) wx = wy = Math.max(thin, fx * 0.6);
     for (var cx = 0; cx < cw; cx++) {
       var i = (cy * cw + cx) * 4, a = ((cx + 0.5) * Q - Ly.ox) / f0, dx = bx + CAM.r[0] * a, dy = by + CAM.r[1] * a;
       var x = Cx + t * dx, y = Cy + t * dy, ax = abs(x), col = null, u, z, te;
       /* the benches and the table stand in front of what is behind them */
-      if (ax > XS) {
-        sgn = x < 0 ? -1 : 1; te = (sgn * XS - Cx) / dx; z = (Cz + te * dz) / CAM.zk; u = Cy + te * dy;
-        if (te > 0 && z > 0 && z < HS && u > 4 && u < 46 && (col = side(u - 4, z, sgn > 0))) { put(i, Math.max(DEEP[0], col[0] * 0.86), Math.max(DEEP[1], col[1] * 0.86), Math.max(DEEP[2], col[2] * 0.86)); continue; }
+      if (ax > xs && dx * x > 0) {
+        sgn = x < 0 ? -1 : 1; te = (sgn * xs - Cx) / dx; z = (Cz + te * dz) / CAM.zk; u = Cy + te * dy;
+        if (te > 0 && z > 0 && z < hs && u > 4 && u < 46 && (col = side((u - 4) / pm + (corner ? 10 : 0), z * HS / hs, sgn > 0))) { put(i, Math.max(DEEP[0], col[0] * 0.86), Math.max(DEEP[1], col[1] * 0.86), Math.max(DEEP[2], col[2] * 0.86)); continue; }
       }
-      if (y < YB || ax > XB) {
+      /* a camera outside the bowl looks in over its near walls: only a far one is hit */
+      if ((y < YB && dy < 0) || (ax > xb && dx * x > 0)) {
         /* past the edge of the bowl: which wall the line of sight left by */
-        var tb = dy < 0 ? (YB - Cy) / dy : 1e9, ts = dx < 0 ? (-XB - Cx) / dx : dx > 0 ? (XB - Cx) / dx : 1e9, back = tb < ts;
+        var tb = dy < 0 ? (YB - Cy) / dy : 1e9, ts = dx < 0 ? (-xb - Cx) / dx : dx > 0 ? (xb - Cx) / dx : 1e9, back = tb < ts;
         te = back ? tb : ts; sgn = dx < 0 ? -1 : 1; z = (Cz + te * dz) / CAM.zk;
-        if (z < HB) {
-          col = board((back ? Cx + te * dx : Cy + te * dy) + (back ? 24 : 0), z, back);
+        if (z < hb) {
+          col = corner ? board(24 - (Cy + te * dy) / pm, z * HB / hb, true) : board((back ? Cx + te * dx : Cy + te * dy) + (back ? 24 : 0), z, back);
           put(i, Math.max(DEEP[0], col[0]), Math.max(DEEP[1], col[1]), Math.max(DEEP[2], col[2])); continue;
         }
         /* the slopes: from the top of the board, RISE feet up for each foot back */
-        var hz = HB * CAM.zk, t1 = ((YB - Cy) * RISE + hz - Cz) / (dz + dy * RISE), t2 = ((sgn * Cx - XB) * RISE + hz - Cz) / (dz - sgn * dx * RISE);
-        if (t1 <= 0) t1 = 1e9; if (t2 <= 0) t2 = 1e9;
+        var hz = hb * CAM.zk, t1 = ((YB - Cy) * RISE + hz - Cz) / (dz + dy * RISE), t2 = ((sgn * Cx - xb) * RISE + hz - Cz) / (dz - sgn * dx * RISE);
+        if (t1 <= 0 || dy >= 0) t1 = 1e9; if (t2 <= 0) t2 = 1e9;
         back = t1 < t2; te = Math.min(t1, t2);
-        stands(back ? Cx + te * dx : Cy + te * dy, (back ? YB - (Cy + te * dy) : sgn * (Cx + te * dx) - XB) * 1.177, cx, cy, i, back ? Math.max(0, abs(Cx + te * dx) - 26) * 0.005 : 0.1);
+        stands(back ? Cx + te * dx : Cy + te * dy, (back ? YB - (Cy + te * dy) : sgn * (Cx + te * dx) - xb) * 1.177, cx, cy, i, back ? Math.max(0, abs(Cx + te * dx) - 26) * 0.005 : 0.1);
         continue;
       }
       var r0, g1, b2, W = 25, inb = ax <= W && y >= 0;
-      if (ax > 28.6 || y < -5.2) { r0 = strip[0]; g1 = strip[1]; b2 = strip[2]; }
+      /* where a wall is set back (court.js) the apron runs out to the benches */
+      if (ax > (corner && x < 0 ? Math.max(28.6, xs - 2.4) : 28.6) || y < -5.2) { r0 = strip[0]; g1 = strip[1]; b2 = strip[2]; }
       else {
         /* the boards run up the floor, each its own shade, with a seam and a joint */
         var bnd = Math.floor((x + 40) / 0.8), hj = HJ[bnd]; if (hj == null) hj = HJ[bnd] = B.hash(bnd * 31) % 37;
@@ -468,7 +503,8 @@ function floorPainter(key, Ly, c1, c2, mine, theirs){
       sh = sh > 0 ? band(sh, 8, cx, cy) * 34 : 0;
       r0 = r0 * m + sh; g1 = g1 * m + sh * 0.93; b2 = b2 * m + sh * 0.78;
       /* and the board's own light, lying on the floor under it */
-      if (y < 5) { var bl = band((5 - y) / 14 * (0.7 + 0.3 * Math.sin(x * 0.9)), 6, cx, cy) * 0.55; r0 += (LED[2][0] - r0) * bl; g1 += (LED[2][1] - g1) * bl; b2 += (LED[2][2] - b2) * bl; }
+      var near = corner ? 13 - xb - x : 5 - y;
+      if (near > 0) { var bl = band(near / 14 * (0.7 + 0.3 * Math.sin(x * 0.9)), 6, cx, cy) * 0.55; r0 += (LED[2][0] - r0) * bl; g1 += (LED[2][1] - g1) * bl; b2 += (LED[2][2] - b2) * bl; }
       put(i, Math.max(DEEP[0], r0), Math.max(DEEP[1], g1), Math.max(DEEP[2], b2));
     }
   }
@@ -481,10 +517,26 @@ function floorPainter(key, Ly, c1, c2, mine, theirs){
       c.putImageData(img, 0, 0);
       var big = document.createElement('canvas'); big.width = Ly.dw; big.height = Ly.dh;
       var b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(cv, 0, 0, cw * Q, ch * Q);
-      FLOORS = {}; FLOORS[key] = big; FLOORJOB = null;
-      FLOOR_N++;
+      if (!corner) { FLOORS = {}; FLOORS[key] = big; FLOORJOB = null; FLOOR_N++; }
       return big;
     } };
+}
+
+/* the crowd in strips, each on its own beat: a and b are the two ends of the
+   top of the board in front of them, t seconds, amt feet */
+function hop(g, pic, a, b, W, n, t, amt){
+  for (var i = 0, w = W / n; i < n; i++) {
+    var x = Math.floor(i * w), x2 = Math.floor((i + 1) * w), mx = (x + x2) / 2; if (mx < a.x || mx > b.x) continue;
+    var yb = Math.floor(a.y + (b.y - a.y) * (mx - a.x) / (b.x - a.x)), h = B.hash('hop' + i) % 628 / 100, up = Math.round(Math.abs(Math.sin(t * 7.5 + h)) * amt * a.s);
+    if (up > 0 && yb > up) g.drawImage(pic, x, up, x2 - x, yb - up, x, 0, x2 - x, yb - up);
+  }
+}
+/* cameras going off up there: a few white cells for a blink, above yb */
+function bulbs(g, t, n, W, yb, u){
+  var b = Math.floor(t * 9);
+  if (t * 9 - b > 0.45) return;
+  g.fillStyle = 'rgba(255,255,255,.9)';
+  for (var i = 0; i < n; i++) { var h = B.hash('fl' + b + ':' + i), x = Math.floor((h % 997) / 997 * W / u) * u, y = Math.floor(((h >>> 10) % 991) / 991 * yb * 0.9 / u) * u; g.fillRect(x, y - u, u, u * 3); g.fillRect(x - u, y, u * 3, u); }
 }
 
 // ─── a possession on the screen ─────────────────────────────────────────────
@@ -571,7 +623,7 @@ function play(host, o){
   var bShoot = $('.ps-shoot'), bPass = $('.ps-pass'), endEl = $('.ps-end');
   var bMv = [].slice.call(root.querySelectorAll('.ps-mv'));
 
-  var R = 1, Ly = null, floor = null, dead = false, raf = 0, last = 0, acc = 0, slow = 1 / 60;
+  var R = 1, Ly = null, floor = null, dead = false, balls = false, SLICES = 0, raf = 0, last = 0, acc = 0, slow = 1 / 60;
   /* A GREEN RELEASE PAYS OFF: pixel sparks off the rim and the rim gold for
      three frames when your green goes down, on the cell grid like the men.
      The word comes up off you either way (a green that rims out still says
@@ -741,11 +793,26 @@ function play(host, o){
     if (Ly && L2.dw === Ly.dw && L2.dh === Ly.dh) return;
     Ly = L2; R = Ly.R; VW.on = false;
     cv.width = Ly.dw; cv.height = Ly.dh; cv.style.width = (Ly.dw / dpr) + 'px'; cv.style.height = (Ly.dh / dpr) + 'px';
-    floor = floorCanvas.apply(null, floorOf(o, Ly));
+    /* pressed before the card's warm-up was through: the rest is painted a few
+       rows a frame behind "Your ball", never in one go (layFloor) */
+    if (phase === 'ready') { floor = null; layFloor(0); } else floor = floorCanvas.apply(null, floorOf(o, Ly));
     restStick();
     [[meKit, DEFM ? DEF_POSES : ME_POSES], [defKit, DEFM ? OPP_POSES : DEF_POSES]].forEach(function(p){ warmKit(p[0], p[1], R); });
     mateKits.forEach(function(k){ if (k) warmKit(k, DEFM ? DEF_POSES : MATE_POSES, R); });
+    /* and turned, behind everything the play cannot start without */
+    [OFF_YAW, SIDE_YAW, DEF_YAW].forEach(function(yaw){
+      if (meKit.o.yaw !== yaw) warmKit(turnKit(meKit, yaw), DEFM ? STEPS : BOUNCE.concat(STEPS), R);
+      [defKit].concat(mateKits).forEach(function(k){ if (k && k.o.yaw !== yaw) warmKit(turnKit(k, yaw), k === defKit && DEFM ? STEPS.concat(BOUNCE) : STEPS, R); });
+    });
     if (st.role === 'big') warmKit(meBack, ['dribble0', 'dribble1', 'dribble2', 'dribble3'], R);
+  }
+  function layFloor(ms){
+    var a = floorOf(o, Ly), key = floorKey.apply(null, a);
+    if (!FLOORS[key]) {
+      if (!FLOORJOB || FLOORJOB.key !== key) FLOORJOB = floorPainter.apply(null, [key].concat(a));
+      if (ms) { var t0 = performance.now(); FLOORJOB.step(ms); FLOOR_MS = Math.round(performance.now() - t0); }
+    }
+    floor = FLOORS[key] || null;
   }
   var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
   if (ro) ro.observe(root); else window.addEventListener('resize', fit);
@@ -829,7 +896,8 @@ function play(host, o){
     var dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; if (last) slow += ((now - last) / 1000 - slow) * 0.08; last = now; fdt = dt;
     if (phase === 'ready') {
       readyT -= dt;
-      if (readyT <= 0) { phase = 'play'; callEl.textContent = ''; }
+      if (!floor) { layFloor(10); SLICES++; } else if (!balls) balls = nextBall(R);
+      if (readyT <= 0 && floor && balls) { phase = 'play'; callEl.textContent = ''; }
     } else if (phase === 'play') {
       if (IN.holding) {
         IN.holdT += dt;
@@ -842,6 +910,7 @@ function play(host, o){
       if (st.end) ended();
     } else if (phase !== 'replay') resT += dt;
     if (phase === 'replay') drawReplay(dt);
+    else if (!floor) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#121624'; g.fillRect(0, 0, Ly.dw, Ly.dh); }
     else { animate(dt); draw(); }
     hud();
     soundBed();
@@ -963,8 +1032,16 @@ function play(host, o){
            keeps his eyes on you. Only a man at a run faces where he is going. */
         var watch = !(p[0] === 'off' && i === bk) && (p[0] === 'def' ? sp < 9 : sp < 5);
         if (p[0] === 'off' && i === 0 && st.move && st.move.id === 'drop') a.flip = Math.floor(st.move.t / 0.09) % 2 === 0;
-        else if (watch) { if (Math.abs(bx - m.x) > 1.5) a.flip = p[0] === 'off' ? bx < m.x : bx > m.x; }
-        else if (Math.abs(m.vx || 0) > 1.2) a.flip = p[0] === 'off' ? m.vx < 0 : m.vx > 0;
+        /* every figure is drawn facing right, from the front as from behind: the
+           defense was turned the wrong way round, its back to the ball */
+        else if (watch) { if (Math.abs(bx - m.x) > 1.5) a.flip = bx < m.x; }
+        else if (Math.abs(m.vx || 0) > 1.2) a.flip = m.vx < 0;
+        /* the side of him the camera sees: where he is going, once he has gone
+           that way for a beat, so a jab step never spins him */
+        var want = 0, vx = m.vx || 0, vy = m.vy || 0;
+        if (!watch && sp > 4 && phase === 'play') want = Math.abs(vx) > Math.abs(vy) * 1.2 ? SIDE_YAW : vy < 0 ? OFF_YAW : DEF_YAW;
+        if (want === a.want) a.wait = (a.wait || 0) + dt; else { a.want = want; a.wait = 0; }
+        if (a.wait > 0.1) a.yaw = want;
         a.sp = phase === 'play' ? sp : 0;
       });
     });
@@ -1126,6 +1203,10 @@ function play(host, o){
     var men = [];
     ['off', 'def'].forEach(function(side){ for (var i = 0; i < 5; i++) {
       var k = kitOf(side, i), pose = poseOf(side, i), a = anim[side][i], pl = placeOf(side, i);
+      /* turned the way he runs, once that side of him is back from the workers */
+      if (a.yaw && phase === 'play' && /^(walk|dribble)/.test(pose) && !(side === 'off' && i === 0 && !DEFM && (IN.holding || st.move || st.backing))) {
+        var tk = turnKit(k, a.yaw); if (tk === k || hasFrame(tk, pose, R)) k = tk;
+      }
       /* his frame, or the one he was in until it is back from the workers, or
          (the first time he is drawn) his stand, painted here if it has to be */
       var sp = sprite(k, pose, R, false);
@@ -1229,7 +1310,7 @@ function play(host, o){
   function drawBall(q){
     if (!q) return;
     if (q.gx != null && q.gy - q.y > 6 * q.c) { var w0 = 4.4 * q.c; g.fillStyle = 'rgba(8,6,14,.3)'; g.beginPath(); g.ellipse(q.gx, q.gy, w0, w0 * 0.5, 0, 0, Math.PI * 2); g.fill(); }
-    var bc = B.propCanvas('ball', { spin: q.spin, r: 5, w: 12, h: 12, res: R }), w = (bc.cw || 12) * q.c, h = (bc.chh || 12) * q.c;
+    var bc = ballArt(q.spin, R), w = (bc.cw || 12) * q.c, h = (bc.chh || 12) * q.c;
     g.drawImage(bc, q.x - w / 2, q.y - h / 2, w, h);
   }
   function handPt(d, side){
@@ -1242,21 +1323,8 @@ function play(host, o){
      each hops on its own beat: the picture that is already painted, drawn again
      a few pixels up. Nothing is traced and nothing is kept. A building that is
      not yours stays in its seats when you score. */
-  function crowdUp(t, amt){
-    var l = Ly.at(-XB, YB, HB), r = Ly.at(XB, YB, HB), n = Ly.desk ? 40 : 18, w = Ly.dw / n;
-    for (var i = 0; i < n; i++) {
-      var x = Math.floor(i * w), x2 = Math.floor((i + 1) * w), mx = (x + x2) / 2; if (mx < l.x || mx > r.x) continue;
-      var yb = Math.floor(l.y + (r.y - l.y) * (mx - l.x) / (r.x - l.x)), h = B.hash('hop' + i) % 628 / 100, up = Math.round(Math.abs(Math.sin(t * 7.5 + h)) * amt * l.s);
-      if (up > 0 && yb > up) g.drawImage(floor, x, up, x2 - x, yb - up, x, 0, x2 - x, yb - up);
-    }
-  }
-  /* cameras going off up there: a few white cells for a blink */
-  function flashes(t, n){
-    var b = Math.floor(t * 9), yb = Ly.at(0, YB, HB).y;
-    if (t * 9 - b > 0.45) return;
-    g.fillStyle = 'rgba(255,255,255,.9)';
-    for (var i = 0; i < n; i++) { var h = B.hash('fl' + b + ':' + i), u = Ly.C, x = Math.floor((h % 997) / 997 * Ly.dw / u) * u, y = Math.floor(((h >>> 10) % 991) / 991 * yb * 0.9 / u) * u; g.fillRect(x, y - u, u, u * 3); g.fillRect(x - u, y, u * 3, u); }
-  }
+  function crowdUp(t, amt){ hop(g, floor, Ly.at(-XB, YB, HB), Ly.at(XB, YB, HB), Ly.dw, Ly.desk ? 40 : 18, t, amt); }
+  function flashes(t, n){ bulbs(g, t, n, Ly.dw, Ly.at(0, YB, HB).y, Ly.C); }
 
   /* the picture: the floor and the stands, then everybody back to front with
      the basket at its own depth. `live` is the play itself (its marks and
@@ -1482,7 +1550,7 @@ function play(host, o){
      canvas's own pixels, in this frame */
   function look(){
     var on = function(b){ return [b[0] * VT.z + VT.x, b[1] * VT.z + VT.y, b[2] * VT.z + VT.x, b[3] * VT.z + VT.y].map(Math.round); }, men = {};
-    menNow().forEach(function(m){ var d = placeMan(m); men[m.side + m.i] = on([d.fx - 9 * d.c, d.top + 6 * d.c, d.fx + 9 * d.c, d.fy]).concat([+(d.c * VT.z).toFixed(3), +(d.F).toFixed(3)]); });
+    menNow().forEach(function(m){ var d = placeMan(m); men[m.side + m.i] = on([d.fx - 9 * d.c, d.top + 6 * d.c, d.fx + 9 * d.c, d.fy]).concat([+(d.c * VT.z).toFixed(3), +(d.F).toFixed(3), m.k.o.yaw, m.flip ? 1 : 0]); });
     return { z: VT.z, x: VT.x, y: VT.y, me: ME, men: men, rim: on(boxOf([{ rim: 1 }])), ball: BQ ? [Math.round(BQ.x * VT.z + VT.x), Math.round(BQ.y * VT.z + VT.y)] : null };
   }
   function clockWord(){ var c = Math.max(0, st.clock); return c >= 10 ? c.toFixed(0) : c.toFixed(1); }
@@ -1524,7 +1592,7 @@ function play(host, o){
   callEl.className = 'ps-call';
   callEl.textContent = o.intro || ({ buzzer: 'Your ball', post: 'On the block', poster: 'Runout', clutch: 'Your ball' }[kind] || 'Your ball');
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (x) {}
-  var api = { st: st, root: root, stop: stop, phase: function(){ return phase; }, answer: function(){ return ans; }, result: function(){ return res; }, layout: function(){ return Ly; }, view: function(){ return VT; }, look: look, target: target, floorMs: function(){ return FLOOR_MS; }, standIns: function(){ return NSYNC; }, sharp: function(){ var n = 0; menNow().forEach(function(m){ if (m.sp && m.sp.s === 1) n++; }); return n; }, heldFor: function(){ return Math.round(HOLD); }, floorPaints: function(){ return FLOOR_N; },
+  var api = { st: st, root: root, stop: stop, phase: function(){ return phase; }, answer: function(){ return ans; }, result: function(){ return res; }, layout: function(){ return Ly; }, view: function(){ return VT; }, look: look, target: target, floorMs: function(){ return FLOOR_MS; }, standIns: function(){ return NSYNC; }, sharp: function(){ var n = 0; menNow().forEach(function(m){ if (m.sp && m.sp.s === 1) n++; }); return n; }, heldFor: function(){ return Math.round(HOLD); }, floorPaints: function(){ return FLOOR_N; }, floorSlices: function(){ return SLICES; }, ballsReady: function(){ return balls; },
     fx: function(){ return { green: FX.green, spawned: FX.spawned, flashed: FX.flashed, word: FX.word, wordAt: FX.wordAt, me: meAt, rise: fbk.classList.contains('rise') }; },
     hold: function(){ return { on: IN.holding, pos: IN.pos, zone: IN.zone }; },
     kits: function(){ return { me: meKit.o, def: defKit.o, mates: mateKits.slice(1).map(function(k){ return k.o; }) }; } };
@@ -1669,7 +1737,14 @@ function practiceLink(){
 window.addEventListener('hashchange', practiceLink);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', practiceLink); else setTimeout(practiceLink, 0);
 
+/* THE SAME BUILDING, FOR court.js: the one-press moments are played in it from
+   their own corner camera. painter() paints a few rows at a go, line() the top
+   of the board in front of the far stands, which is where the crowd starts. */
+var ARENA_API = { cameraAt: cameraAt, project: project, hop: hop, bulbs: bulbs,
+  painter: function(L, c1, c2, mine, theirs){ return floorPainter('', L, c1, c2, mine, theirs); },
+  line: function(L){ return [project(L, -(L.wall || XB), 90, HB * (L.boards || 1)), project(L, -(L.wall || XB), -60, HB * (L.boards || 1))]; } };
 window.RTF_POSS_UI = {
+  arena: ARENA_API,
   API_VERSION: 1, PRACTICE: PRACTICE,
   ok: function(){ return !!(window.RTF_POSSESSION && window.RTF_CAREER); },
   play: play, warm: warm, optsFor: optsFor, practice: practice, layout: layout,
