@@ -988,7 +988,7 @@ async function possessions() {
     k2 = await live(page);
     await page.mouse.up();
     if (tryNo === 1) {
-      const cam = await page.evaluate(() => { const w = window.__cam; return { n: w.n, bad: w.bad.slice(0, 3), nb: w.bad.length, cell: Math.max(...w.cells), z: [Math.min(...w.zs), Math.max(...w.zs)], x: Math.max(...w.xs) - Math.min(...w.xs), edge: w.edge }; });
+      const cam = await page.evaluate(() => { const w = window.__cam; return { n: w.n, bad: w.bad.slice(0, 3), nb: w.bad.length, cell: Math.max(0, ...w.cells), z: [Math.min(...w.zs), Math.max(...w.zs)], x: Math.max(...w.xs) - Math.min(...w.xs), edge: w.edge }; });
       ok(cam.n >= 3 && !cam.nb, `14 in every frame of play you, the ball, the basket and your teammates are on the screen, clear of the bar and the controls (${cam.n} frames, ${cam.nb} off${cam.nb ? ': ' + cam.bad.join('; ') : ''})`);
       ok(cam.edge === 0 && (cam.z[1] - cam.z[0] > 0.005 || cam.x > 2), `14 the camera eases with the play and never shows past the edge of the picture (zoom ${cam.z.map((q) => q.toFixed(2)).join(' to ')}, ${Math.round(cam.x)}px of pan)`);
       const was = w < 760 ? 1 : 2;   /* css pixels a cell of a man was, before this camera */
@@ -1189,11 +1189,12 @@ async function possessions() {
         await waitPlay(q.page);
         await greenShot(q.page);
         const rp = await q.page.evaluate((skip) => new Promise((done) => {
+          const vis = () => { const e = document.querySelector('.ps .ps-rep'); return e ? getComputedStyle(e).visibility : 'none'; };
           const t0 = performance.now(), seen = { rep: 0, z: 0, live: 0, marks: 0, order: [] };
           const see = () => { const l = window.RTF_POSS_UI.live(), p = l.phase(); if (seen.order[seen.order.length - 1] !== p) seen.order.push(p);
             if (p === 'result' && l.view) seen.live = Math.max(seen.live, l.view().z);
-            if (p === 'replay') { seen.rep++; seen.word = getComputedStyle(document.querySelector('.ps .ps-rep')).visibility; if (skip && seen.rep === 40) document.querySelector('.ps').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 9 })); }
-            if (p === 'end' || performance.now() - t0 > 40000) { seen.gone = getComputedStyle(document.querySelector('.ps .ps-rep')).visibility; seen.end = !document.querySelector('.ps .ps-end').hidden; return done(seen); } requestAnimationFrame(see); };
+            if (p === 'replay') { seen.rep++; seen.word = vis(); if (skip && seen.rep === 40) document.querySelector('.ps').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 9 })); }
+            if (p === 'end' || performance.now() - t0 > 40000) { seen.gone = vis(); seen.end = !document.querySelector('.ps .ps-end').hidden; return done(seen); } requestAnimationFrame(see); };
           requestAnimationFrame(see); }), skip);
         ok(rp.rep > 0 && rp.word === 'visible' && rp.gone === 'hidden' && rp.end && rp.order.filter((x) => x === 'replay').length === 1 && (!skip || rp.rep < 60), `14 a make is shown again once${skip ? ', and a press skips it' : ''}, then the end card (${rp.order.join(', ')}; ${rp.rep} frames)`);
         ok(!q.boom.length, `14 the replay: no page errors (${q.boom.join(' | ') || 'none'})`);
@@ -1203,7 +1204,7 @@ async function possessions() {
         /* the bug says the club, and one clock: the bar, the glass and the sim agree */
         const q = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG' });
         await q.page.waitForSelector('.ps', { timeout: 30000 }); await waitPlay(q.page); await ticksOn(q.page, 20);
-        const bug = await q.page.evaluate(() => { const l = window.RTF_POSS_UI.live(), b = document.querySelector('.ps .ps-bug'), r = b.getBoundingClientRect(), c = [...b.children].map((x) => x.getBoundingClientRect()); return { clk: +b.querySelector('.ps-clk b').textContent, sim: l.st.clock, tm: b.querySelector('.tm').textContent, op: b.querySelector('.op').textContent, on: r.left >= 0 && r.right <= innerWidth && r.top >= 0, cut: c.some((x) => x.height > r.height + 1 || x.right > r.right + 1), has: b.querySelector('.has').className }; });
+        const bug = await q.page.evaluate(() => { const l = window.RTF_POSS_UI.live(), b = document.querySelector('.ps .ps-bug'), r = b.getBoundingClientRect(), c = [...b.children].map((x) => x.getBoundingClientRect()); return { clk: +(b.querySelector('.ps-clk b') || {}).textContent, sim: l.st.clock, tm: b.querySelector('.tm').textContent, op: b.querySelector('.op').textContent, on: r.left >= 0 && r.right <= innerWidth && r.top >= 0, cut: c.some((x) => x.height > r.height + 1 || x.right > r.right + 1), has: (b.querySelector('.has') || {}).className || '' }; });
         ok(Math.abs(bug.clk - bug.sim) < 0.2 && bug.tm && bug.op && bug.on && !bug.cut && /tm/.test(bug.has), `14 the bug: both clubs, the arrow on the side with the ball, and the sim's own clock (${bug.tm} ${bug.op} ${bug.clk} against ${bug.sim.toFixed(2)})`);
         await q.ctx.close();
       }
