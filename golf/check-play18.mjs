@@ -9,6 +9,7 @@
  *                his own window among them (1310x1100): the golfer stands at least 35% of the window tall, the card
  *                misses him, neither covers the flag or the course name, the course name, golfer, card and flag
  *                fill at least 42% of the window, and no empty rectangle is over 22% of it.
+ *   REACHABLE    on a desktop nothing clear lies over a button (the card's column once covered the ?).
  *   ONE SCREEN   Tee off sits inside the first screen at 390x844, 375x667 and every desktop size, signed
  *                in (with the streak week) and as a guest, and the words on it stay under 80.
  *   NO GUIDE     tapping Play 18 lands on the course, never a how-to screen, whatever was saved before.
@@ -102,6 +103,14 @@ try {
       ok(`${who}: the flag is on screen and nothing covers anything`, D.flag && D.flagIn && !D.over.length && !D.side, D);
       ok(`${who}: ${Math.round(D.fill * 100)}% filled, the largest gap ${Math.round(D.gap * 100)}%`, D.fill >= .42 && D.gap <= .22);
     }
+  }
+  // every control can be reached: the point in its middle belongs to it, not to something clear laid over it
+  for (const [w, h] of DESKS) {
+    await page.setViewportSize({ width: w, height: h }); await E(STAGE, { signed: true }); await page.waitForTimeout(250);
+    const shut = await E(() => { const out = []; const at = (e, x, y) => { const q = document.elementFromPoint(x, y); return !!q && (q === e || e.contains(q)); };
+      document.querySelectorAll('.p18 button').forEach((e) => { const r = e.getBoundingClientRect(); if (!r.width) return;
+        if (!at(e, r.left + r.width / 2, r.top + r.height / 2) || !at(e, r.right - Math.min(12, r.width / 4), r.top + r.height / 2)) out.push(e.className || e.innerText.trim()); }); return out; });
+    ok(`${w}x${h}: every button takes a click, the ? and the whole course name included`, shut.length === 0, shut);
   }
   // the longest and the shortest course names, and a window resized from phone to desktop and back
   await page.setViewportSize({ width: 1440, height: 900 }); await E(STAGE, { signed: true });
