@@ -582,7 +582,7 @@ section('4c. New career and Delete career ask first, and take only the career in
       const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top + scrollY, r: b.right, b: b.bottom + scrollY, h: b.height }; };
       const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
       const btn = ['b-newcareer', 'b-delcareer'].map((i) => document.getElementById(i)), men = [...document.querySelectorAll('#ch-cast .rtf-baller')].map(r);
-      const rest = ['#ch-cur', '#b-pcard', '#ch-best', '#b-career'].map((q) => document.querySelector(q)).filter((e) => e && e.getClientRects().length).map(r);
+      const rest = ['#ch-cur', '#b-pcard', '#ch-best', '#b-career'].map((q) => document.querySelector(q)).filter((e) => e && e.getClientRects().length && !e.closest('#dock')).map(r); /* the dock is pinned over the page and the page scrolls clear of it */
       const bs = btn.map(r);
       return { h: Math.min(...bs.map((b) => b.h)), bottom: Math.max(...bs.map((b) => b.b)), px: Math.min(...btn.map((e) => parseFloat(getComputedStyle(e).fontSize))),
         men: bs.some((b) => men.some((m) => hit(b, m))), rest: bs.some((b) => rest.some((m) => hit(b, m))) || hit(bs[0], bs[1]),
