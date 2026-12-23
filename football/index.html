@@ -5117,15 +5117,18 @@ window.GA_ID='G-L29P5MRWKE';
      dark band between the money and the field. Absolute below the bar keeps the promise
      (the sticky block never changes height) without the band: they are a strip laid over
      whatever has scrolled under, and invisible and untouchable until it has. */
+  /* CLIPPED TO THE BAR. Full Team has twelve pips, and as they filled with names the strip
+     outgrew a phone (390px wide became 490 by the ninth pick) and the whole page scrolled
+     sideways. The pips may shrink to their minimum, and whatever is left over is cut. */
   .dpips{display:flex;gap:5px;justify-content:center;height:34px;align-items:center;
     opacity:var(--sq);pointer-events:none;position:absolute;left:0;right:0;top:100%;
-    padding:4px 0 6px;box-sizing:content-box;background:var(--bg);
+    padding:4px 0 6px;box-sizing:content-box;background:var(--bg);overflow:hidden;
     border-bottom:1px solid var(--line)}
   /* A hairline under the bar, fading in with the pips, so the pinned header has an edge once
      content is scrolling behind it. Without one the pips float over the reels. */
   .capwrap:after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;
     background:var(--line);opacity:0}
-  .dpips i{flex:0 0 auto;min-width:27px;height:32px;padding:0 6px;border-radius:7px;
+  .dpips i{flex:0 1 auto;min-width:27px;overflow:hidden;height:32px;padding:0 6px;border-radius:7px;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
     font-family:var(--fn);font-size:9.5px;font-weight:600;line-height:1.05;
     letter-spacing:.04em;font-style:normal;background:rgba(255,255,255,.05);
@@ -6670,6 +6673,8 @@ window.GA_ID='G-L29P5MRWKE';
   .schemepanel .stripe{position:absolute;top:0;left:0;right:0;height:3px}
   .scheme-none .stripe{display:none}
   .scheme-badge{display:flex;align-items:center;gap:10px;margin:8px 0 10px}
+  /* display:flex beats the hidden attribute, so a badge with no scheme still drew a lone "+3%". */
+  .scheme-badge[hidden]{display:none}
   .scheme-icon{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;
     flex-shrink:0}
   .scheme-icon svg{width:19px;height:19px}
@@ -8831,7 +8836,7 @@ affiliated with or endorsed by the NFL, the NFLPA or any club.
 
 <div class="sheet" id="sheet"><div class="inner" id="sheet-in"></div></div>
 
-<script src="engine.js?v=102"></script>
+<script src="engine.js?v=103"></script>
 <script src="run.js?v=104"></script>
 <!-- WHO CAN SEE FULL TEAM. Its own file rather than an array in this one, because three
      separate things ask and a list written three times drifts. Not optional in the way the
@@ -20978,7 +20983,9 @@ function playPlayoffGame(r,after){
     youEl.querySelector('.sc').textContent=r.shownYou;
     themEl.querySelector('.sc').textContent=r.shownThem;
     setLead(r.shownYou,r.shownThem);
-    bug.className='bug final '+rcls+(run.era==='2000s'?' led':'');
+    /* STILL THE SLIM BUG IN THE STANDS at the final (the owner's call, 2026-10-30). Without
+       `stand` the old big bug came back at the whistle and pushed the field down the page. */
+    bug.className='bug stand final '+rcls+(run.era==='2000s'?' led':'');
     $('po-q').textContent='FINAL';
     $('po-ck').textContent=r.won?'YOU WIN':'YOU LOSE';
     $('po-log').innerHTML='';
@@ -21005,6 +21012,10 @@ function playPlayoffGame(r,after){
       fireConfetti(confettiTheme(perfectRun));
     }
     poTimer=setTimeout(after,round==='Super Bowl'?1900:1250);
+    /* THE BUTTON SAYS CONTINUE, SO IT CONTINUES. It read Continue and did nothing, because
+       poSkip was cleared above: the page just moved on by itself. Pressing it now goes on at
+       once, and exactly once, since the timer is cleared with it. */
+    poSkip=()=>{ clearTimeout(poTimer); poSkip=null; after(); };
   };
   poSkip=finish;
 
@@ -21052,8 +21063,10 @@ function playPlayoffGame(r,after){
     :d.result==='miss'?'NO GOOD'
     :String(d.result).toUpperCase();
   const logDrive=(d)=>{
-    const q=Math.floor(Math.max(0,d.tEnd-1)/900)+1;
-    const clock=clockText(Math.max(0,900-(d.tEnd-(q-1)*900)));
+    /* Clamped to the whistle unless the game really went to overtime, as bossLogDrive is. */
+    const tLog=script.ot?d.tEnd:Math.min(3600,d.tEnd);
+    const q=Math.floor(Math.max(0,tLog-1)/900)+1;
+    const clock=clockText(Math.max(0,900-(tLog-(q-1)*900)));
     $('po-log').insertAdjacentHTML('afterbegin',
       '<div class="pl '+d.team+' quiet"><span class="t">'+(q>4?qLabel(q):'Q'+q)+' '+clock+'</span>'+
       '<span class="w">'+esc(driveWho(d))+' &middot; '+esc(driveHead(d).toLowerCase())+
@@ -22243,8 +22256,13 @@ function bossRescoreLast(){
 }
 function bossLogDrive(d){
   const el=$('bg-log'); if(!el) return;
-  const q=Math.floor(d.tEnd/900)+1;
-  const clock=clockText(Math.max(0,900-(d.tEnd-(q-1)*900)));
+  /* A REGULATION DRIVE NEVER READS "OT". The last drive's clock can run a few seconds past the
+     whistle, and unclamped that printed "OT 14:20" in a game that never went to overtime.
+     The minus one is the playoff log's: a drive ending on a quarter's last second is that
+     quarter's 0:00, not the next one's 15:00. */
+  const tLog=bossSim&&bossSim.ot?d.tEnd:Math.min(3600,d.tEnd);
+  const q=Math.floor(Math.max(0,tLog-1)/900)+1;
+  const clock=clockText(Math.max(0,900-(tLog-(q-1)*900)));
   const yds=bossDriveYards(d), plays=d.plays||0;
   /* The drive in one phrase, then what it cost to get there. A kick names its distance for
      the reason the playoff log gives: three points is three points, and the difference
@@ -23523,7 +23541,7 @@ function drawShareCard(){
        and all thirty-two clear 3.8:1 or better, so no row needs a hand-picked exception. */
     /* The city and not the nickname, on every row, in every mode. This is a graphic that
        gets posted somewhere we do not control, so no mascot name appears on it at all. */
-    const meta=p.season+' '+E.city(p.franchise);
+    const meta=p.season+' '+E.city(p.franchise,p.season);
     /* The name face, at 700, which is a real cut of Big Shoulders Display rather than a
        faked one. It is narrower than Anton at the same size, so it starts a little larger
        and still fits more names without shrinking. */
