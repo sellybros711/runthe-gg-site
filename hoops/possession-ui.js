@@ -273,7 +273,10 @@ function layout(w, h, dpr){
   /* rows to spare on a tall phone go two thirds over the glass, to the stands */
   L.oy = Math.round(top - L.f0 * y0 + (ah - L.f0 * (y1 - y0)) * 0.62);
   var m = project(L, 0, 22), cell = m.s * TALL / CELL_FT;
-  L.R = clamp(Math.round(cell * 1.3), 1, 4);
+  /* three on a phone, what it always traced: a fourth costs the workers near
+     twice the time, and the men would stand coarse for longer to gain nothing
+     an eye can see at that density */
+  L.R = clamp(Math.round(cell * 1.3), 1, desk ? 4 : 3);
   L.C = clamp(Math.round(dpr), 1, 3) + (dpr < 1.5 ? 1 : 0);
   L.S = m.s; L.V = m.s * TALL; L.F = m.k; L.pad = pad; L.desk = desk; L.top = top; L.bot = bot;
   L.at = function(x, y, z){ return project(L, x, y, z); };
@@ -1055,8 +1058,8 @@ function play(host, o){
      A pan and a zoom inside the widest shot (layout), eased. It holds a box of
      what matters now in the space the bar and the controls leave: you, the
      ball, the rim and your teammates while you play, the shooter and the rim
-     once a shot is held, whoever made the play after it. You and the ball are
-     never let off the edge, whatever the easing is behind on. With reduced
+     once a shot is held, whoever made the play after it. You, the ball and
+     the basket are never let off the edge, whatever the easing is behind on. With reduced
      motion it is the widest shot and it holds still. */
   var VW = { z: 1, x: 0, y: 0, on: false, kick: 0 };
   function cellAt(p){ return p.s * TALL / CELL_FT; }
@@ -1095,12 +1098,13 @@ function play(host, o){
     var w = wanted(men);
     if (!VW.on) { VW.on = true; VW.z = 1; VW.x = w.v.x; VW.y = w.v.y; }
     var k = 1 - Math.exp(-w.rate * dt);
-    VW.z += (w.v.z - VW.z) * k; VW.x += (w.v.x - VW.x) * k; VW.y += (w.v.y - VW.y) * k;
+    /* out quicker than in: a play that spreads is never cut off by the easing */
+    VW.z += (w.v.z - VW.z) * (w.v.z < VW.z ? 1 - Math.exp(-7 * dt) : k); VW.x += (w.v.x - VW.x) * k; VW.y += (w.v.y - VW.y) * k;
     var t = txOf(VW);
-    /* you, and whoever has the ball, are always in it */
+    /* the basket, whoever has the ball, and last of all you, are always in it */
     if (phase === 'play') {
-      var keep = [w.hold], bh = st.ball.at != null ? men.filter(function(m){ return m.side === 'off' && m.i === st.ball.at; })[0] : null;
-      if (bh && bh !== w.hold) keep.unshift(bh);
+      var keep = [{ rim: 1 }, w.hold], bh = st.ball.at != null ? men.filter(function(m){ return m.side === 'off' && m.i === st.ball.at; })[0] : null;
+      if (bh && bh !== w.hold) keep.splice(1, 0, bh);
       keep.forEach(function(m){
         var b = boxOf([m]), e = 6 * Ly.dpr, l = b[0] * t.z + t.x - e, r = b[2] * t.z + t.x - (Ly.dw - e), u = b[1] * t.z + t.y - Ly.top, d = b[3] * t.z + t.y - Ly.bot;
         var sx = l < 0 ? -l : r > 0 ? -r : 0, sy = u < 0 ? -u : d > 0 ? -d : 0;
