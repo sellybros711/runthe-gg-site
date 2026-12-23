@@ -4,9 +4,9 @@
  * standing there breathing. So this is a small timeline player on a pixel
  * half court. Everything on it is drawn the same way as the man: the players
  * by baller.js's rig, and the ball, the rim, a trophy, a podium and a ring by
- * the same sphere tracer and the same ramps (B.propCanvas). The floor is
- * painted here as boards in perspective, the lane under the rim in the home
- * colour, with a light pool and a reflection of whoever stands on it.
+ * the same sphere tracer and the same ramps (B.propCanvas). The floor and the
+ * stands are the building a possession is played in, painted by its painter
+ * from this court's corner, with a reflection of whoever stands on it.
  *
  * ONE GRID, TRACED FINE. Every coordinate here is a sprite cell, and the
  * canvas holds R fine pixels a cell (st.R, 2 to 4), chosen so a fine pixel
@@ -267,60 +267,34 @@ function ballArt(spin, R){ return B.propCanvas('ball', { spin: (spin | 0) % 4, r
 
 // ─── the floor ──────────────────────────────────────────────────────────────
 
-/* THE FLOOR UNDER THE CORNER CAMERA. Every pixel is turned back into a
-   point on the court (U toward the rim, V across it, in world cells, the rim
-   at the origin) and painted by what is there: boards running the length of
-   the court, the lane in the home colour, the baseline, the lane lines, the
-   free throw circle, the arc and its corners. So the lines converge and turn
-   exactly the way the men standing on them do. Painted once per size, on the
-   same five-step ramp as everything else, darker toward the back. */
-var FLOORS = {};
+/* THE SAME BUILDING AS A POSSESSION (the owner's call, 2026-12-23). The floor,
+   the boards, the benches and the stands are possession-ui.js's own painter
+   (RTF_POSS_UI.arena), seen from this screen's corner camera: 30 degrees down,
+   turned so the court runs toward the rim on the right. Clips are written in
+   cells, three to a foot of floor, with the rim's spot on the floor as the one
+   point the picture hangs from, so the men, the ball and the hoop never moved.
+   A long lens (130 feet) keeps a man his own size anywhere on the play line, and
+   foot() puts him on the floor exactly where that lens draws it.
+
+   Painted once a size and TALLER THAN THE SCREEN NEEDS, so the frame that grows
+   when you let go finds its extra floor already there. */
+var CELLS = 3, RIMY = 5.25, LENS = null, FLOORS = [], PAINTS = 0;
 var DET = UX * VY - UY * VX;
 function courtAt(dx, dy){ return [(dx * VY - dy * VX) / DET, (UX * dy - UY * dx) / DET]; }
-function courtFloor(cw, ch, fy, rimX, playY, c1, RF){
-  RF = RF || 1;
-  var key = [cw, ch, fy, rimX, playY, c1, RF].join('|');
-  if (FLOORS[key]) return FLOORS[key];
-  var cv = document.createElement('canvas'); cv.width = cw * RF; cv.height = ch * RF;
-  var c = cv.getContext('2d');
-  var R = B.ramp('#c48a52'), paint = B.ramp(mix(c1, '#c48a52', 0.3)), ink = '#f2ead6';
-  /* one scale, about three cells to the foot: 16 ft lane, free throw line 19 ft out, 23 ft 9 arc, 22 ft corners */
-  var BASE = 12, FT = -45, LANE = 24, FTR = 18, ARC = 72, CORNER = 66;
-  var FW = cw * RF, img = c.createImageData(FW, ch * RF), d = img.data;
-  var put = function(x, y, hex){ var i = (y * FW + x) * 4, v = parseInt(hex.slice(1), 16); d[i] = v >> 16; d[i + 1] = (v >> 8) & 255; d[i + 2] = v & 255; d[i + 3] = 255; };
-  var near = function(v, w){ return Math.abs(v) < w; };
-  /* the grain stays a cell wide (the boards' pixel texture); the lines and
-     the seams are traced at the fine resolution, so they run clean */
-  for (var py = fy * RF; py < ch * RF; py++) for (var px = 0; px < FW; px++) {
-    var x = Math.floor(px / RF), y = Math.floor(py / RF);
-    var q = courtAt((px + 0.5) / RF - rimX, (py + 0.5) / RF - playY), U = q[0], V = q[1];
-    var u = (y - fy) / Math.max(1, ch - fy);
-    var t = u < 0.22 ? 1 : u < 0.62 ? 2 : 3;
-    /* boards: bands across V, each with its own joints along U */
-    var band = Math.floor(V / 3.2), seam = near(V - band * 3.2, 0.5);
-    var joint = near(((U + B.hash(band * 31) % 40) % 40 + 40) % 40, 0.6);
-    var h = B.hash(band * 977 + Math.floor((U + 400) / 13));
-    if (h % 5 === 0) t = Math.max(0, t - 1);
-    var inLane = U < BASE && U > FT && Math.abs(V) < LANE;
-    var col = (inLane ? paint : R)[seam || joint || h % 23 === 0 ? Math.max(0, t - 1) : t];
-    /* the lines, about a cell wide whichever way they run on screen */
-    var w = 0.75 - 0.2 * (RF > 1 ? 1 : 0), r = Math.hypot(U, V), line =
-      (near(U - BASE, w) && Math.abs(V) < CORNER + 2) ||
-      (U < BASE + w && U > FT - w && near(Math.abs(V) - LANE, w)) ||
-      (near(U - FT, w) && Math.abs(V) < LANE) ||
-      (U < FT && near(Math.hypot(U - FT, V) - FTR, w)) ||
-      (U <= -Math.sqrt(Math.max(0, ARC * ARC - CORNER * CORNER)) + 0.5 && near(r - ARC, w * 1.1)) ||
-      (U > -Math.sqrt(Math.max(0, ARC * ARC - CORNER * CORNER)) && U < BASE && near(Math.abs(V) - CORNER, w));
-    put(px, py, line ? mix(col, ink, 0.85) : col);
-  }
-  c.putImageData(img, 0, 0);
-  c.setTransform(RF, 0, 0, RF, 0, 0);
-  /* the back of the floor falls into shadow */
-  var gr = c.createLinearGradient(0, fy, 0, fy + (ch - fy) * 0.45);
-  gr.addColorStop(0, 'rgba(10,12,30,.55)'); gr.addColorStop(1, 'rgba(10,12,30,0)');
-  c.fillStyle = gr; c.fillRect(0, fy, cw, ch - fy);
-  FLOORS[key] = cv;
-  return cv;
+function arena(){ return window.RTF_POSS_UI && window.RTF_POSS_UI.arena || null; }
+function lensOf(cw, ch, rimX, playY, R, small){
+  var A = arena(); if (!A) return null;
+  if (!LENS) LENS = A.cameraAt(CAM.pitch, 180 - COURT_YAW, 130, { x: 0, y: RIMY }, 1.36);
+  return { cam: LENS, dw: cw * R, dh: ch * R, dpr: 1, C: 1, f0: CELLS * R * 130, ox: rimX * R, oy: playY * R, people: 2, boards: 1.25, line: 0.22, small: small };
+}
+/* the floor for a lens and a club's colours: { cv } once it is painted, and
+   step(ms) paints a few rows more until it is */
+function arenaFloor(L, c1, c2, mine, theirs){
+  var key = [L.dw, L.dh, L.f0, L.ox, L.oy, L.small ? 1 : 0, c1, c2, mine, theirs].join('|');
+  for (var i = 0; i < FLOORS.length; i++) if (FLOORS[i].key === key) return FLOORS[i];
+  var job = arena().painter(L, c1, c2, mine, theirs), f = { key: key, cv: null, step: function(ms){ if (!f.cv && (f.cv = job.step(ms))) { job = null; PAINTS++; } return f.cv; } };
+  FLOORS.unshift(f); FLOORS.length = Math.min(FLOORS.length, 2);
+  return f;
 }
 
 // ─── the stage ───────────────────────────────────────────────────────────────
@@ -357,7 +331,7 @@ function stage(host, opts){
   host.appendChild(el);
   var cv = el.querySelector('canvas'), ctx = cv.getContext('2d');
   var st = { el: el, cw: 160, ch: 128, k: 3, R: 1, room: null, floor: null, fy: 70, floorY: 120, playY: 120, rim: [120, 30], tick: 0, state: {}, opts: opts, raf: 0, timer: 0, dead: false, slow: 1 };
-  var roomC1 = opts.roomC1 || opts.c1, roomC2 = opts.roomC2 || opts.c2;
+  var road = !!(opts.roomC1 && opts.roomC1 !== opts.c1), roomC1 = opts.roomC1 || opts.c1, roomC2 = opts.roomC2 || opts.c2;
   function fit(){
     var W = el.clientWidth || 360, H = el.clientHeight || 280;
     /* A CEREMONY ON A 3D STAGE (opts.grid, from scenes.js): the room is the
@@ -394,7 +368,7 @@ function stage(host, opts){
       var ch2 = Math.max(st.floorY + 8, Math.ceil((H - top0) / st.k));
       if (ch2 !== st.ch) {
         st.ch = ch2; cv.height = ch2 * st.R; cv.style.height = (ch2 * st.k) + 'px';
-        if (opts.hoop) st.floor = courtFloor(st.cw, ch2, st.fy, st.rim[0], st.playY, roomC1 || '#c8102e', st.R);
+        if (ch2 > st.tall) pave();
       }
       st.top = top0; cv.style.top = top0 + 'px'; cv.style.bottom = 'auto';
       draw();
@@ -427,7 +401,16 @@ function stage(host, opts){
     st.yaw = opts.hoop ? COURT_YAW : CAM.yaw;
     var rimX = Math.round(Math.min(cw * 0.8, cw / 2 + 74));
     st.rim = [rimX, Math.max(18, st.floorY - 86)];  /* ten feet, foreshortened by the camera looking down */
-    st.floor = opts.hoop ? courtFloor(cw, ch, st.fy, rimX, st.playY, roomC1 || '#c8102e', R) : null;
+    st.floor = null;
+    if (opts.hoop && arena()) {
+      /* A TALL PHONE SPENDS ITS SPARE ROWS ON FLOOR: the play stands higher and
+         the near side of the court runs down under it. st.fy is where the floor
+         ends behind the play, at the foot of the boards. */
+      var gap = st.playY - backLine(cw, ch, rimX, R);
+      if (ch > 160 && ch > cw * 0.9) { st.playY = st.floorY = Math.min(st.floorY, Math.max(124, Math.round(ch * 0.385 + gap))); st.rim[1] = Math.max(18, st.playY - 86); }
+      st.fy = Math.round(st.playY - gap);
+      pave();
+    }
     /* his whole vocabulary, in the background behind anything urgent: the
        next moment of this career starts fine from its first frame */
     /* the men on the floor now come before his vocabulary for later */
@@ -441,36 +424,47 @@ function stage(host, opts){
       st.warmed = R;
       Object.keys(B.SETS || {}).forEach(function(n){ for (var i = 0; i < B.SETS[n]; i++) askFine(opts.me, n + i, st.yaw, R, false, st); });
     });
+    if (opts.hoop && arena()) { draw(); return; }
     var art = K.room(opts.room || 'nba', cw, ch, { c1: roomC1, c2: roomC2, floorAt: st.fy / ch, seed: 'court:' + (opts.room || 'nba'), spotAt: 0.5 });
     var im = new Image();
-    /* only a court's stands are soft: a ceremony's room IS the shot, and blurred
-       it read as broken, the way the 3D rooms were before they went sharp */
-    im.onload = function(){ st.room = im; st.soft = opts.hoop ? softRoom(im, cw, ch, R, st.fy) : null; draw(); };
+    im.onload = function(){ st.room = im; draw(); };
     im.src = art.url;
     draw();
   }
   st.fit = fit;
+  function backLine(cw, ch, rimX, R){
+    var L = lensOf(cw, ch, rimX, st.playY, R), q = arena().line(L).map(function(p){ return [p.x / R, p.y / R]; }), x = rimX - 40;
+    return q[0][1] + (q[1][1] - q[0][1]) * (x - q[0][0]) / (q[1][0] - q[0][0]);
+  }
+  function pave(){
+    st.tall = Math.max(st.ch, Math.ceil((window.innerHeight || 0) / st.k));
+    st.lens = lensOf(st.cw, st.tall, st.rim[0], st.playY, st.R, /^(hs|gl)$/.test(opts.room || ''));
+    var f = arenaFloor(st.lens, roomC1 || '#c8102e', roomC2 || '#ffffff', opts.c1 || '#c8102e', opts.oc || '#3a4566');
+    st.laid = f; st.floor = st.room = f.cv;
+    /* painted a few rows a frame, so a slow phone never stops on the press; a
+       refit in the middle of a play finishes it, since the play is on screen */
+    if (!f.cv && st.held) st.floor = st.room = f.step(1e9);
+    if (!f.cv && !st.laying) {
+      st.laying = true;
+      (function more(){
+        if (st.dead) return;
+        var g = st.laid; if (!g.step(10)) return requestAnimationFrame(more);
+        st.laying = false; st.held = true; st.floor = st.room = g.cv; draw();
+      })();
+    }
+  }
+  /* where a man at (x, y) stands on the painted floor. Clips count cells evenly
+     and the lens does not, by a few cells at the arc and none at the rim. */
+  function foot(x, y){
+    var ay = sy(x, y);
+    if (!st.lens) return [x, ay];
+    var q = courtAt(x - st.rim[0], ay - st.playY), p = arena().project(st.lens, q[1] / CELLS, RIMY - q[0] / CELLS, 0);
+    return [p.x / st.R, p.y / st.R];
+  }
+  st.foot = foot;
   var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
   if (ro) ro.observe(el); else window.addEventListener('resize', fit);
 
-  /* THE BUILDING IS IN SOFT FOCUS, the way a console renders pixel figures
-     in front of a deep scene: the stands above the floor are blurred a little
-     and dimmed, so the sharp men and the ball are what the eye lands on. Built
-     once per size. Reduced motion keeps it; it is a picture, not a motion. */
-  function softRoom(im, cw, ch, R, fy){
-    try {
-      var c = document.createElement('canvas'); c.width = cw * R; c.height = fy * R;
-      var x = c.getContext('2d');
-      x.imageSmoothingEnabled = false;
-      x.drawImage(im, 0, 0, cw, fy, 0, 0, cw * R, fy * R);
-      if (!('filter' in x)) return null;
-      var o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
-      var y = o.getContext('2d');
-      y.filter = 'blur(' + (0.75 * R).toFixed(2) + 'px) saturate(1.1) brightness(.86)';
-      y.drawImage(c, 0, 0);
-      return o;
-    } catch (e) { return null; }
-  }
   /* a position on the fine grid: a third or a quarter of a cell */
   function fine(v){ return Math.round(v * st.R) / st.R; }
   function rect(x, y, w, h, c){ ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
@@ -567,7 +561,7 @@ function stage(host, opts){
   st.overMe = function(){
     var a = (st.state.actors || []).filter(function(x){ return x.who === 'me'; })[0];
     if (!a || !opts.me) return null;
-    var top = sy(a.x, a.y) - 62 - (a.jump || 0), n = 64;
+    var ft = foot(a.x, a.y), top = ft[1] - 62 - (a.jump || 0), n = 64;
     try {
       var c = document.createElement('canvas'); c.width = B.W; c.height = B.H;
       var x = c.getContext('2d'); x.drawImage(sprite(opts.me, a.pose, st.yaw, st.R, false, true, st), 0, 0, B.W, B.H);
@@ -576,9 +570,9 @@ function stage(host, opts){
     } catch (e) {}
     top += n < 64 ? n : 0;
     var b = st.state.ball;
-    if (b && Math.abs(b.x - a.x) < 16) top = Math.min(top, sy(b.x, b.y) - 5);
+    if (b && Math.abs(b.x - a.x) < 16) top = Math.min(top, ballOn(b)[1] - 5);
     var r = cv.getBoundingClientRect(), e0 = el.getBoundingClientRect();
-    return { jump: a.jump || 0, x: r.left - e0.left + a.x / st.cw * r.width, y: r.top - e0.top + (top - 1) / st.ch * r.height };
+    return { jump: a.jump || 0, x: r.left - e0.left + ft[0] / st.cw * r.width, y: r.top - e0.top + (top - 1) / st.ch * r.height };
   };
 
   /* he can go up after he lets go (a dunk is loaded on the floor), and he
@@ -595,14 +589,14 @@ function stage(host, opts){
   function drawActor(a, refl){
     var who = a.who === 'me' ? opts.me : a.who;
     if (!who) return;
-    var ay = sy(a.x, a.y), sp = sprite(who, a.pose, st.yaw, st.R, false, !st.settled, st);
-    var j = a.jump || 0, x = fine(a.x) - 22, y = fine(ay - 62 - j);
+    var ft = foot(a.x, a.y), ax = ft[0], ay = ft[1], sp = sprite(who, a.pose, st.yaw, st.R, false, !st.settled, st);
+    var j = a.jump || 0, x = fine(ax) - 22, y = fine(ay - 62 - j);
     if (refl) {
       /* the floor is varnished: a faint, upside-down copy under the feet */
-      ctx.save(); ctx.globalAlpha = 0.1;
+      ctx.save(); ctx.globalAlpha = 0.13;
       ctx.beginPath(); ctx.rect(0, ay + 1, st.cw, 20); ctx.clip();
       ctx.translate(a.flip ? x + 44 : x, ay * 2 + 2 + j); ctx.scale(a.flip ? -1 : 1, -1);
-      ctx.drawImage(sp, 0, Math.round(ay - 62), B.W, B.H);
+      ctx.drawImage(sp, 0, fine(ay - 62), B.W, B.H);
       ctx.restore();
       return;
     }
@@ -633,36 +627,32 @@ function stage(host, opts){
     ctx.clearRect(0, 0, st.cw, st.ch);
     ctx.imageSmoothingEnabled = false;
     var fy = st.fy;
-    if (st.room) {
-      /* A loud building jumps: the crowd above the floor moves a cell. */
-      var bump = s.loud >= 2 && !REDUCED && (st.tick % 4 < 2) ? 1 : 0;
+    /* the lights come up on a finished floor */
+    if (opts.hoop && !st.floor && arena()) { rect(0, 0, st.cw, st.ch, '#121624'); return; }
+    if (st.floor) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(st.floor, 0, 0);
+      if (!REDUCED) {
+        /* whoever the building is for, on their feet when it goes their way */
+        var A = arena(), ln = A.line(st.lens), now = performance.now() / 1000;
+        if (s.mood && (s.mood === 'us') !== road) A.hop(ctx, st.floor, ln[0], ln[1], cv.width, Math.round(st.cw / 9), now, 2);
+        A.bulbs(ctx, now, s.flash ? 4 : s.loud >= 3 ? 2 : 1, cv.width, st.fy * st.R, st.R);
+      }
+      ctx.setTransform(st.R, 0, 0, st.R, 0, 0);
+    } else if (st.room) {
       /* the top of the picture is the top of the room, never the whole room
          squeezed into it: drawn whole, a ceremony showed its floor twice, a
          black seam between (the walkout, the enshrinement) */
-      if (st.soft) ctx.drawImage(st.soft, 0, 0, st.soft.width, Math.min(st.soft.height, Math.round(fy * st.R)), 0, -bump, st.cw, Math.min(st.soft.height / st.R, fy));
-      else ctx.drawImage(st.room, 0, 0, st.cw, fy, 0, -bump, st.cw, fy);
+      ctx.drawImage(st.room, 0, 0, st.cw, fy, 0, 0, st.cw, fy);
       ctx.drawImage(st.room, 0, fy, st.cw, st.ch - fy, 0, fy, st.cw, st.ch - fy);
-      if (bump) rect(0, fy - 1, st.cw, 1, '#05070d');
     } else if (!st.bare) rect(0, 0, st.cw, st.ch, '#0b0e1a');
-    /* depth: the upper deck falls into the dark */
-    if (!st.bare) {
+    /* depth: a room's upper half falls into the dark (the arena's own light does it on a court) */
+    if (!st.bare && !st.floor) {
       var gr = ctx.createLinearGradient(0, 0, 0, fy);
       gr.addColorStop(0, 'rgba(4,6,14,.62)'); gr.addColorStop(0.7, 'rgba(4,6,14,.18)'); gr.addColorStop(1, 'rgba(4,6,14,0)');
       ctx.fillStyle = gr; ctx.fillRect(0, 0, st.cw, fy);
     }
-    if (st.floor) {
-      ctx.drawImage(st.floor, 0, 0, st.cw, st.ch);
-      /* the scorer's table ribbon, in the building's colours, scrolling when it's loud */
-      rect(0, fy - 6, st.cw, 6, '#05070d');
-      var off = s.loud >= 2 && !REDUCED ? (st.tick * 2) % 24 : 0, rc1 = roomC1 || '#c8102e', rc2 = roomC2 || '#ffffff';
-      for (var bx = -24 + off; bx < st.cw; bx += 24) { rect(bx, fy - 5, 16, 4, rc1); rect(bx + 3, fy - 4, 10, 1, rc2); rect(bx + 3, fy - 2, 6, 1, mix(rc2, rc1, 0.5)); }
-      /* a pool of light where the play is */
-      var fx = s.focus != null ? s.focus : st.rim[0] - 40;
-      var lg = ctx.createRadialGradient(fx, sy(fx, st.playY) - 6, 2, fx, sy(fx, st.playY) - 6, 70);
-      lg.addColorStop(0, 'rgba(255,236,196,.22)'); lg.addColorStop(1, 'rgba(255,236,196,0)');
-      ctx.fillStyle = lg; ctx.fillRect(0, fy, st.cw, st.ch - fy);
-    }
-    if (s.flash && !REDUCED) for (var f = 0; f < 6; f++) { var fx2 = ((st.tick * 37 + f * 53) % st.cw), fyy = ((st.tick * 11 + f * 29) % Math.round(st.ch * 0.5)); rect(fx2, fyy, 1, 1, '#fffbe8'); rect(fx2 - 1, fyy, 3, 1, 'rgba(255,251,232,.5)'); rect(fx2, fyy - 1, 1, 3, 'rgba(255,251,232,.5)'); }
+    if (s.flash && !REDUCED && !st.floor) for (var f = 0; f < 6; f++) { var fx2 = ((st.tick * 37 + f * 53) % st.cw), fyy = ((st.tick * 11 + f * 29) % Math.round(st.ch * 0.5)); rect(fx2, fyy, 1, 1, '#fffbe8'); rect(fx2 - 1, fyy, 3, 1, 'rgba(255,251,232,.5)'); rect(fx2, fyy - 1, 1, 3, 'rgba(255,251,232,.5)'); }
     if (s.spot) { ctx.fillStyle = 'rgba(5,7,13,.55)'; ctx.fillRect(0, 0, st.cw, st.ch); }
     if (opts.hoop) hoopBack(s);
     var acts = (s.actors || []).concat(floorCast(s)).sort(function(a, b){ return (a.y + (a.z || 0)) - (b.y + (b.z || 0)); });
@@ -673,27 +663,27 @@ function stage(host, opts){
     var ball = s.ball;
     if (!ball) trail = [];
     /* the ball's shadow on the floor, smaller and fainter the higher it is */
-    if (ball && st.floor) { var gy = ball.floor || st.playY, hgt = Math.max(0, gy - ball.y), sw = Math.max(1, 4 - Math.round(hgt / 18));
-      ctx.fillStyle = 'rgba(0,0,0,' + Math.max(0.08, 0.32 - hgt / 260).toFixed(2) + ')'; ctx.beginPath(); ctx.ellipse(ball.x, sy(ball.x, gy), sw, Math.max(0.6, sw * 0.32), 0, 0, Math.PI * 2); ctx.fill(); }
+    if (ball && st.floor) { var gy = ball.floor || st.playY, bf = foot(ball.x, gy), hgt = Math.max(0, gy - ball.y), sw = Math.max(1, 4 - Math.round(hgt / 18));
+      ctx.fillStyle = 'rgba(0,0,0,' + Math.max(0.08, 0.32 - hgt / 260).toFixed(2) + ')'; ctx.beginPath(); ctx.ellipse(bf[0], bf[1], sw, Math.max(0.6, sw * 0.32), 0, 0, Math.PI * 2); ctx.fill(); }
     if (ball && ball.behind) drawBall(ball);
     acts.forEach(function(a){
-      var ay2 = sy(a.x, a.y);
-      if (s.spot) { var sw2 = 30; ctx.fillStyle = 'rgba(255,236,196,.16)'; ctx.fillRect(Math.round(a.x) - sw2 / 2, 0, sw2, ay2 + 2); }
+      var ft = foot(a.x, a.y), ax2 = ft[0], ay2 = ft[1];
+      if (s.spot) { var sw2 = 30; ctx.fillStyle = 'rgba(255,236,196,.16)'; ctx.fillRect(Math.round(ax2) - sw2 / 2, 0, sw2, ay2 + 2); }
       var j = a.jump || 0;
       /* seen from above, a shadow is a patch on the floor, not a line */
       var shw = Math.max(5, 11 - j / 4), al = Math.max(0.12, 0.42 - j / 120);
       /* a soft contact shadow, an ellipse on the floor, fainter in the air */
-      var sg = ctx.createRadialGradient(a.x, ay2, 0, a.x, ay2, shw);
+      var sg = ctx.createRadialGradient(ax2, ay2, 0, ax2, ay2, shw);
       sg.addColorStop(0, 'rgba(0,0,0,' + al.toFixed(2) + ')'); sg.addColorStop(0.6, 'rgba(0,0,0,' + (al * 0.55).toFixed(2) + ')'); sg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.save(); ctx.translate(0, ay2); ctx.scale(1, 0.32); ctx.translate(0, -ay2);
-      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(a.x, ay2, shw, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(ax2, ay2, shw, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       drawActor(a, false);
     });
     if (opts.hoop) hoopFront(s);
     if (ball && !ball.behind) drawBall(ball);
     if (opts.hoop) glass(s);
     if (opts.hoop) { sparks(); if (FX.flash > 0) { FX.flash--; FX.flashed++; } }
-    if (s.dust) s.dust.forEach(function(d0){ var d = { x: d0.x, y: sy(d0.x, d0.y), t: d0.t }, r = d.t; rect(d.x - r, d.y - 1, 1, 1, 'rgba(230,214,190,.7)'); rect(d.x + r, d.y - 1, 1, 1, 'rgba(230,214,190,.7)'); rect(d.x - r + 1, d.y - 2, 1, 1, 'rgba(230,214,190,.45)'); rect(d.x + r - 1, d.y - 2, 1, 1, 'rgba(230,214,190,.45)'); });
+    if (s.dust) s.dust.forEach(function(d0){ var df = foot(d0.x, d0.y), d = { x: df[0], y: df[1], t: d0.t }, r = d.t; rect(d.x - r, d.y - 1, 1, 1, 'rgba(230,214,190,.7)'); rect(d.x + r, d.y - 1, 1, 1, 'rgba(230,214,190,.7)'); rect(d.x - r + 1, d.y - 2, 1, 1, 'rgba(230,214,190,.45)'); rect(d.x + r - 1, d.y - 2, 1, 1, 'rgba(230,214,190,.45)'); });
     if (s.props) s.props.forEach(function(p){ drawProp(p); });
     if (s.confetti && !REDUCED) {
       if (conf.length < 70) for (var c = 0; c < 4; c++) conf.push({ x: Math.random() * st.cw, y: -2, v: 0.6 + Math.random() * 0.9, c: [opts.c1, opts.c2, '#ffd166', '#ffffff'][(Math.random() * 4) | 0] });
@@ -744,8 +734,10 @@ function stage(host, opts){
      drawn as fading discs behind it, the motion streak a console puts on a
      fast object. A cut (a jump of more than a few cells) starts it over. */
   var trail = [];
+  /* the ball is where the man under it is: moved with the floor below it */
+  function ballOn(b){ var f = foot(b.x, st.playY); return [f[0], sy(b.x, b.y) + f[1] - sy(b.x, st.playY)]; }
   function drawBall(b){
-    var bx = fine(b.x), by = fine(sy(b.x, b.y)), last = trail[trail.length - 1];
+    var on = ballOn(b), bx = fine(on[0]), by = fine(on[1]), last = trail[trail.length - 1];
     if (last && Math.hypot(bx - last[0], by - last[1]) > 14) trail = [];
     if (!last || last[0] !== bx || last[1] !== by) { trail.push([bx, by]); if (trail.length > 6) trail.shift(); }
     if (!REDUCED && trail.length > 2) {
@@ -1288,7 +1280,7 @@ function controls(spec, st){
     done(Math.round(q * 100) / 100, info || {});
   }
   /* armed once the court is on screen, the frame holds (see fit) */
-  function arm(kind){ if (st.room) st.hold = true; ctl.hidden = false; ctl.setAttribute('data-armed', kind); }
+  function arm(kind){ if (st.room && st.settled) st.hold = true; ctl.hidden = false; ctl.setAttribute('data-armed', kind); }
   var api = {
     el: ctl,
     /* o: { zone, speed (passes a second), nerves 0..1, rn, tip, btn } */
@@ -1550,6 +1542,10 @@ function moment(host, spec, cb){
     bugFin = function(won){ var c = bug.querySelector('.clk'); c.className = 'fin ' + (won ? 'w' : 'l'); c.textContent = 'Final · ' + (won ? 'W' : 'L'); };
   }
   var ctl = controls(spec, st);
+  /* the controls have taken their room: the court is fitted to what is left
+     before anybody is placed on it. A desktop fitted twice, and the shooter
+     stood where the first fit's rim was, nine feet too far out. */
+  st.fit();
   /* Space or Enter is the button: held for a hold, pressed for a tap. 1 and 2,
      or the arrows, pick a lane. A held key repeats, and a repeat is not a press. */
   function onKey(e){
@@ -2181,5 +2177,5 @@ function ceremony(host, name, c, opts){
   return { stop: st.stop, stage: st };
 }
 
-window.RTF_COURT = { API_VERSION: 2, holdTouch: holdTouch, launchTouch: launchTouch, launchLines: launchLines, laneTouch: laneTouch, laneWindow: laneWindow, HOLD_C: HOLD_C, stage: stage, moment: moment, ceremony: ceremony, CEREMONY: CEREMONY, CLIPS: CLIPS, MOMENTS: MOMENTS, VARIANTS: VARIANTS, CLUTCH_KIND: CLUTCH_KIND, touchOf: touchOf, reactTouch: reactTouch, zoneFor: zoneFor };
+window.RTF_COURT = { API_VERSION: 2, paints: function(){ return PAINTS; }, holdTouch: holdTouch, launchTouch: launchTouch, launchLines: launchLines, laneTouch: laneTouch, laneWindow: laneWindow, HOLD_C: HOLD_C, stage: stage, moment: moment, ceremony: ceremony, CEREMONY: CEREMONY, CLIPS: CLIPS, MOMENTS: MOMENTS, VARIANTS: VARIANTS, CLUTCH_KIND: CLUTCH_KIND, touchOf: touchOf, reactTouch: reactTouch, zoneFor: zoneFor };
 })();

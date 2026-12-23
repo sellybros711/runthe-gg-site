@@ -636,6 +636,49 @@ async function browser() {
     ok(Math.abs(wide.fy / wide.ch - 0.46) < 0.02, `a landscape screen keeps its broadcast floor line (${(wide.fy / wide.ch * 100).toFixed(0)}%)`);
   }
 
+  /* ONE BUILDING (2026-12-23). The one-press court had its own floor and a
+     blurred room behind it, so the two playable scenes were two places. The
+     court is painted by the possession's painter now, from its own corner. */
+  section('12b. the court is the building a possession is played in');
+  for (const [w, h, dpr] of [[390, 844, 3], [1440, 900, 1]]) {
+    const { ctx, page, boom } = await open(w, h, false, dpr);
+    const run = (road) => page.evaluate(({ ME, road }) => new Promise((done) => {
+      const CT = window.RTF_COURT, A = window.RTF_POSS_UI && window.RTF_POSS_UI.arena, o = document.getElementById('h');
+      o.innerHTML = '<div style="position:fixed;inset:0;display:flex;flex-direction:column"><div id="cs" style="position:relative;flex:1;min-height:0"></div><div style="padding:12px">A caption.<div id="cc"></div></div></div>';
+      if (!A) return done({ none: true });
+      const hop0 = A.hop, pt0 = A.painter; let hops = 0, made = [], blank = 0, live = 0;
+      A.hop = function () { hops++; return hop0.apply(this, arguments); };
+      A.painter = function () { made.push([].slice.call(arguments)); return pt0.apply(this, arguments); };
+      const n0 = CT.paints(); let armed = 0, first = null;
+      const m = CT.moment(document.getElementById('cs'), { kind: 'three', variant: 'pullup', rating: 72, rateName: 'Shooting', room: 'nba', c1: ME.c1, c2: road ? '#EEE1C5' : ME.c2, roomC1: road ? '#1D428A' : ME.c1, roomC2: '#FFC72C', oc: '#1D428A', me: ME, seed: 'one', bug: { home: 'MIL', away: 'GSW', clock: '0:07' }, intro: 'Go.', ctlHost: document.getElementById('cc') }, { resolve: () => ({ made: true, won: true }), done: () => end() });
+      const st = m.stage, look = () => { if (st.dead) return; if (!st.floor) blank++; else { live++; if (!first) first = { x: (st.state.actors || []).filter((a) => a.who === 'me').map((a) => a.x - st.rim[0])[0], n: CT.paints() - n0 }; } if (document.querySelector('#cc .ct-ctl[data-armed]') && st.floor && ++armed === 20) document.querySelector('#cc .ct-go').click(); requestAnimationFrame(look); };
+      requestAnimationFrame(look);
+      const end = () => {
+        const L = st.lens, R = st.R, cv = st.floor, px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), at = (x, y) => { const q = A.project(L, x, y, 0); return [q.x, q.y]; };
+        /* the painted lines are where the lens says they are: brighter than the boards two feet off them */
+        const lum = (x, y) => { let v = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = ((Math.round(y) + j) * cv.width + Math.round(x) + i) * 4; v = Math.max(v, px.data[k + 2]); } return v; };
+        const on = [[0, 29], [-8, 10], [-4, 19], [-12, 47], [-25, 20], [-22, 8]].filter(([x, y]) => { const a = at(x, y); return a[0] > 4 && a[1] > 4 && a[0] < cv.width - 4 && a[1] < cv.height - 4; }).map(([x, y]) => { const a = at(x, y), b = at(x * 0.86, y - 2.2); return lum(a[0], a[1]) - lum(b[0], b[1]); });
+        /* a man on the three point line stands on the painted three point line */
+        const f = st.foot(st.rim[0] - 23.75 * 3 * Math.sin(Math.PI / 3), st.playY), arc = at(0, 29);
+        /* fans, not a blur: hard edges between neighbours up in the stands */
+        let edge = 0, tot = 0; const yy = Math.round(st.fy * R * 0.5); for (let y = Math.max(2, yy - 30); y < yy + 30; y++) for (let x = 1; x < cv.width; x++) { const i = (y * cv.width + x) * 4; tot++; if (Math.abs(px.data[i] - px.data[i - 4]) > 24) edge++; }
+        A.hop = hop0; A.painter = pt0;
+        const again = pt0.apply(A, made[made.length - 1]).step(1e9).getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let off = 0; for (let i = 0; i < again.length; i++) if (again[i] !== px.data[i]) off++;
+        const out = { on, foot: Math.hypot(f[0] * R - arc[0], f[1] * R - arc[1]) / R, edge: edge / tot, off, hops, blank, live, first, paints: CT.paints() - n0, x: -70 };
+        m.stop(); done(out);
+      };
+    }), { ME, road });
+    const r = await run(false), v = await run(true);
+    ok(!r.none && r.off === 0 && r.on.length >= 4 && r.on.every((d) => d > 12), `12b ${w}: the court is the possession's own floor, with its lines where this camera sees them (${r.none ? 'no shared arena' : r.on.join(', ') + ' brighter, ' + r.off + ' pixels off'})`);
+    ok(!r.none && r.foot < 0.6, `12b ${w}: a man at the three point line stands on the painted one (${r.foot && r.foot.toFixed(2)} cells off)`);
+    ok(!r.none && r.edge > 0.04, `12b ${w}: there are fans in the stands, not a blur (${r.edge && (r.edge * 100).toFixed(1)}% hard edges)`);
+    ok(!r.none && r.blank >= 1 && r.first && r.first.n === r.paints && r.paints <= 2, `12b ${w}: the floor is painted a few rows a frame before the lights come up, and never again when you let go (${r.blank} frames dark, ${r.first && r.first.n} painted then, ${r.paints} in all)`);
+    ok(!r.none && r.first && Math.abs(r.first.x - r.x) < 1, `12b ${w}: the shooter stands where the play puts him from the first frame (${r.first && r.first.x} cells from the rim)`);
+    ok(!r.none && r.hops > 0 && v.hops === 0, `12b ${w}: your building gets up when you win it, theirs stays down (${r.hops} and ${v.hops} frames)`);
+    ok(!boom.length, `12b ${w}: and nothing threw (${boom.join(' | ')})`);
+    await ctx.close();
+  }
+
   section('13. inside a scene: the floor never jumps and nobody leaves it');
   {
     /* Found playing the game, with every check above green. In a scene the
@@ -1299,6 +1342,22 @@ async function possessions() {
         ok(same === 0, `14 a floor painted a few rows at a time is the same floor, pixel for pixel (${same} off)`);
       }
       ok(!o.boom.length, `14 ${kind}: no page errors (${o.boom.join(' | ') || 'none'})`);
+      await o.ctx.close();
+    }
+
+    /* PRESSED BEFORE THE WARM-UP WAS THROUGH (2026-12-23): with no idle time to
+       warm in, the floor was painted whole on the press, up to half a second
+       of frozen page on a slow phone, and the ball was traced as it first
+       turned. Both come a piece a frame behind the call, before the clock. */
+    {
+      const o = await open(w, h, { dpr, init: () => { window.requestIdleCallback = undefined; } });
+      await deal(o.page, 'buzzer'); await toChoice(o.page);
+      await o.page.evaluate(() => { const B = window.RTF_BALLER, p = B.propCanvas; window.__late = 0; B.propCanvas = function (k) { const l = window.RTF_POSS_UI.live(), t = performance.now(), r = p.apply(this, arguments); if (k === 'ball' && l && l.phase() === 'play' && !window.__had[arguments[1].spin]) window.__late++; window.__had[(arguments[1] || {}).spin] = 1; return r; }; window.__had = {}; });
+      await o.page.click('#scov .ps-go');
+      await waitPlay(o.page); await ticksOn(o.page, 60);
+      const c = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return { n: l.floorSlices ? l.floorSlices() : 0, paints: l.floorPaints(), late: window.__late }; });
+      ok(c.n >= 2 && c.paints === 1, `14 pressed early, the floor is painted a few rows a frame before the clock starts, never in one go (${c.n} frames, ${c.paints} floor)`);
+      ok(c.late === 0, `14 and the ball's turns are traced before the clock starts (${c.late} in play)`);
       await o.ctx.close();
     }
 
