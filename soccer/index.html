@@ -237,6 +237,7 @@
   .rtg-pill .rtg-arrow{color:var(--gold);font-weight:900;font-size:13px;margin-left:1px;}
 
   /* site-wide navigation footer (additive; sits at natural bottom of every screen) */
+  .side-fine{display:block;margin-top:6px;font-size:10px;line-height:1.3;opacity:.62;letter-spacing:.2px;}
   .site-footer{margin-top:40px;padding:20px 0 8px;text-align:center;
     font-size:12px;color:#9a9387;font-family:'Archivo',system-ui,sans-serif;}
   .site-footer a{color:#9a9387;text-decoration:none;}
@@ -3463,6 +3464,7 @@ window.GA_ID='G-L29P5MRWKE';
           <div class="side-name">Club <br>Season</div>
           <p class="side-kicker">Spin a club and a decade. Draft your XI. Win the league, then The Club Cup.</p>
           <button id="btn-club" type="button" class="ko-play" disabled><span class="btn-label">Loading…</span></button>
+          <span class="side-fine">Unofficial. No club or league is involved.</span>
         </div>
         <div class="side side-wc">
           <span class="side-tag">The original</span>
@@ -4157,6 +4159,7 @@ window.GA_ID='G-L29P5MRWKE';
       <a href="/golf" target="_blank" rel="noopener" class="footer-btn footer-btn-cross"><span class="footer-btn-hook">↗ Love golf?</span> Try RunTheTour</a>
       <button id="btn-feedback-foot" type="button" class="footer-btn fb-footer"><svg class="tl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Feedback</button>
     </div>
+    <p class="fan-note" style="font-size:11.5px;opacity:.7;margin:10px 0 0;">Unofficial fan game. Not affiliated with FIFA or any league, club or player.</p>
     <div class="x-follow"><a href="https://x.com/RunTheGG" target="_blank" rel="noopener noreferrer">Follow <b>@RunTheGG</b> on X for News and Updates</a></div>
     <div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:14px 0;"><span style="font-size:12px;opacity:.72;">Free to play, funded by players.</span><a href="https://ko-fi.com/runthegames" target="_blank" rel="noopener noreferrer" aria-label="Support RunThe.GG on Ko-fi" style="display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:12.5px;line-height:1;color:#fff;background:linear-gradient(180deg,#ff7a6b,#ec4863);border-radius:999px;padding:9px 16px;text-decoration:none;box-shadow:0 8px 18px -10px rgba(236,72,99,.85);white-space:nowrap;">&#9829; Support us</a></div>
       <a href="/">Home</a><span class="sep">·</span><a href="/soccer/how-to-play.html">How to play</a><span class="sep">·</span><a href="/soccer/about.html">About</a><span class="sep">·</span><a href="/soccer/privacy.html">Privacy</a><span class="sep">·</span><a href="/terms.html">Terms</a><span class="sep">·</span><a href="/disclaimer.html">Disclaimer</a><span class="sep">·</span><a href="/soccer/contact.html">Contact</a>
@@ -4475,7 +4478,7 @@ window.GA_ID='G-L29P5MRWKE';
      a fresh index.html never pairs with a stale gameLogic.js / players file. -->
 <script src="/gameLogic.js?v=0.0.32"></script>
 <!-- The club side: Club Draft and The Club Cup (soccer/club.js, checked by soccer/check-club.mjs). -->
-<script src="/soccer/club.js?v=8"></script>
+<script src="/soccer/club.js?v=9"></script>
 <!-- The player dataset is fetched async by boot() (data/players_all.json), so it
      no longer blocks first paint. The players_all.js wrapper is loaded on demand
      only as a file:// fallback (see loadEmbeddedPlayers). -->
@@ -9326,7 +9329,7 @@ function shareLeadScorer(){
 }
 // Tweet body. The runthe.gg link is appended by reportText() (clipboard/desktop)
 // and passed as the share-sheet url on mobile.
-const SHARE_HASHTAGS = '#RunThePitch #WorldCup #FIFA';
+const SHARE_HASHTAGS = '#RunThePitch #WorldCup';   // no governing body's name in share text (the owner's yes, 2026-12-23)
 function shareTextCore(){
   const rating=(gs.result && gs.result.teamOverall!=null) ? (+gs.result.teamOverall).toFixed(1) : '-';
   return `${shareFirstSentence()}. `
