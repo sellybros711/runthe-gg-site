@@ -5540,6 +5540,7 @@ async function browser() {
       /* WHY THE METERS MOVED WHEN THE SEASON CLOSED: the engine's rows and reasons on the year summary, its line in the feed, and nothing at all on a save from before they were kept */
       const yr = [];
       for (const [old, kind] of [[false, 'year'], [true, 'year'], [false, 'against']]) {
+        await page.evaluate(() => { if (window.__ys) window.RTF_CAREER.yearSummary = window.__ys; }); /* the search reads the engine's own rows */
         if (!(await alsoFind(kind, 0))) break;
         await page.waitForTimeout(500);
         await page.evaluate((old) => { const C = window.RTF_CAREER; if (!window.__ys) window.__ys = C.yearSummary; C.yearSummary = function (L) { const s = window.__ys.apply(this, arguments); if (s && old) s.filed = null; return s; }; const a = C.ageUp; C.ageUp = function () { C.ageUp = a; return (window.__fb = a.apply(this, arguments)); }; document.querySelector('#cr-next').disabled = false; document.querySelector('#cr-next').click(); }, old);
@@ -5549,7 +5550,7 @@ async function browser() {
           const s = window.__ys(RTF_CAREER_UI.state().cur), box = document.querySelector('#cr-sheet .cr-yr'); if (!box) return null;
           const rows = [...box.querySelectorAll('#cr-yr-why li')].map((e) => [e.querySelector('span').textContent, e.querySelector('i').textContent, e.querySelector('b').textContent, (e.querySelector('small') || {}).textContent || ''].join(' · '));
           const want = (s.filed || []).map((r) => [r.label, r.was + ' > ' + r.now, (r.d > 0 ? '+' : '') + r.d, r.why].join(' · '));
-          const head = !!box.querySelector('.cr-yr-wh'), moved = !!box.querySelector('#cr-yr-moved'), meters = box.querySelectorAll('.cr-yr-m').length, cut = box.scrollWidth - box.clientWidth;
+          const head = !!box.querySelector('.cr-yr-wh'), moved = !!box.querySelector('#cr-yr-moved'), meters = box.querySelectorAll('.cr-yr-m').length, cut = box.scrollWidth - box.clientWidth, over = box.scrollHeight - box.clientHeight, twoUp = !!box.querySelector('.cr-yr-cols');
           /* the year's line and the closing rows, each read for where it says a meter ended */
           const NAME = { Overall: 'ovr', Health: 'health', Morale: 'morale', Fame: 'fame', Coach: 'trust' }, end = Object.assign({ ovr: s.ovrShown }, s.meters), from = s.start ? Object.assign({ ovr: s.ovrShown - s.ovrShownChange }, s.start.meters) : null;
           const said = [...box.querySelectorAll('#cr-yr-moved > span')].map((e) => e.textContent), whole = box.querySelector('#cr-yr-whole'), wh = box.querySelector('#cr-yr-why');
@@ -5558,9 +5559,12 @@ async function browser() {
             ends: said.map((t) => { const m = /^(\w+) (up|down) (\d+) to (\d+)\.$/.exec(t), k = m && NAME[m[1]]; return !!k && !!from && +m[4] === end[k] && (m[2] === 'up' ? 1 : -1) * m[3] === end[k] - from[k]; }),
             rows: [...box.querySelectorAll('#cr-yr-why li')].map((e) => { const k = e.getAttribute('data-k'), a = e.querySelector('.cr-yr-aft'), now = +e.querySelector('i').textContent.split('>')[1], at = a ? +(/^After the offseason: (\d+)\.$/.exec(a.textContent) || [])[1] : now; return { k, at, want: end[k], aft: !!a, need: now !== end[k] }; }),
           };
+          /* Change opens the summer's list: its heading is clear of the first of them */
+          const ch = box.querySelector('#cr-yr-sm .cr-sm-b'); let gap = null;
+          if (ch) { ch.click(); gap = Math.round(document.querySelector('.cr-smp-o').getBoundingClientRect().top - document.querySelector('#cr-smp-h').getBoundingClientRect().bottom); document.querySelector('#cr-smp-x').click(); }
           document.querySelector('#cr-yr-go').click();
           const fb = window.__fb.beats.filter((b) => b.kind === 'filed')[0], li = document.querySelector('#cr-feed > li[data-k="filed"]');
-          return { sum, rows, want, head, moved, meters, cut, feed: li ? { t: li.textContent, icon: !!li.querySelector('.k-ico'), d: getComputedStyle(li.querySelector('span'), '::after').content.replace(/"/g, ''), down: li.classList.contains('down') } : null, fb: fb ? { t: fb.text, d: fb.now - fb.was } : null };
+          return { gap, over, twoUp, sum, rows, want, head, moved, meters, cut, feed: li ? { t: li.textContent, icon: !!li.querySelector('.k-ico'), d: getComputedStyle(li.querySelector('span'), '::after').content.replace(/"/g, ''), down: li.classList.contains('down') } : null, fb: fb ? { t: fb.text, d: fb.now - fb.was } : null };
         }));
         await page.waitForTimeout(200);
       }
@@ -5572,6 +5576,9 @@ async function browser() {
       const sm = yr.filter((x, i) => x && i !== 1).map((x) => x.sum);
       ok(sm.length === 2 && sm.every((x) => x.head === 'The whole year' && x.first && x.said.length && x.ends.every(Boolean)), `${tag}: over the closing rows the headline is the whole year's, and says where each meter ended (${sm.map((x) => (x.head || 'no heading') + ': ' + x.said.join(' ')).join('; ') || 'no summary'})`);
       ok(sm.length === 2 && sm.every((x) => x.rows.length && x.rows.every((r) => r.at === r.want && r.aft === r.need)) && sm[1].rows.some((r) => r.aft) && sm[1].rows.some((r) => !r.aft), `${tag}: every closing row ends on the figure the meter stands at, the summer's answers told when they moved it (${sm.map((x) => x.rows.map((r) => r.k + ' ' + r.at + ' of ' + r.want + (r.aft ? ' after the offseason' : '')).join(', ')).join('; ')})`);
+      const gaps = yr.filter(Boolean).map((x) => x.gap).filter((x) => x != null);
+      ok(gaps.length && gaps.every((x) => x >= 10), `${tag}: the summer's list stands clear of its heading (${gaps.join(', ') || 'no held summer seen'}px)`);
+      if (w >= 920) ok(yr[0] && yr[2] && yr[0].over <= 0 && yr[2].over <= 0 && !yr[1].twoUp, `${tag}: on a desktop a summary with the closing rows is all on screen, nothing under Continue, and one without them is the sheet it was (${yr.map((x) => x && x.over).join(', ')}px past it)`);
       ok(yr[1] && !yr[1].sum.head && yr[1].sum.said.length && yr[1].sum.said.every((t) => /^(\w+ (up|down) \d+|A steady year)\.$/.test(t)), `${tag}: and with no closing rows the headline reads as it always did (${yr[1] ? yr[1].sum.said.join(' ') : 'no summary'})`);
       ok(yr[0] && yr[0].feed && yr[0].feed.t === yr[0].fb.t && yr[0].feed.icon && yr[0].feed.down === yr[0].fb.d < 0 && yr[0].feed.d === (yr[0].fb.d > 0 ? '+' : '') + yr[0].fb.d, `${tag}: the fall is a headline of the feed, in the engine's line, with the meter's icon and the size (${yr[0] && yr[0].feed ? yr[0].feed.t + ' ' + yr[0].feed.d : 'not above the fold'})`);
       /* A TRADE OFF LEANS THE WAY IT WENT, and a card that hands you the ball says so */
@@ -5750,7 +5757,26 @@ async function browser() {
       return false;
     });
     if (found) {
-      await passOut(page); if (await page.$('#cr-t-me')) await page.click('#cr-t-me');
+      /* DESKTOP SPACING (2026-12-23): the faults a 1440px window showed, each held where it was */
+      await passOut(page); await page.waitForTimeout(200);
+      const box = (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom) }; }), sel);
+      const hd7 = (await box('.cr-tabsec > .cr-feedh'))[0], sp = (await box('.cr-tabsec'))[0];
+      ok(hd7 && sp && hd7.l === sp.l && hd7.r === sp.r, `on a desktop the Story heading runs edge to edge of its panel (${JSON.stringify([hd7, sp])})`);
+      const fc = await page.evaluate(() => { const e = document.querySelector('.cr-spec'); const out = {}; for (const odd of [true, false]) { if ((e.children.length % 2 === 1) !== odd) e.lastElementChild.remove(); const a = e.getBoundingClientRect(), z = e.lastElementChild.getBoundingClientRect(); out[odd ? 'odd' : 'even'] = Math.round(a.right - z.left) >= Math.round(a.width) - 1 && Math.abs(z.right - a.right) < 1.5; } return out; });
+      ok(fc.odd === true && fc.even === false, `on a desktop the last of an odd number of facts takes its row, and of an even number does not (${JSON.stringify(fc)})`);
+      await page.click('#cr-t-team'); await page.waitForTimeout(250);
+      await page.evaluate(() => { const t = document.querySelector('[data-tab="team"]'); if (t) t.click(); }); await page.waitForTimeout(250);
+      const rot = await page.evaluate(() => { const q = (e) => e.getBoundingClientRect(), li = [...document.querySelectorAll('.cr-tabsec .cr-rot > .cr-rot-r')], sep = document.querySelector('.cr-rot-sep'), h = document.querySelector('.cr-rot-h');
+        const far = li.map((e) => { const r = document.createRange(); r.selectNodeContents(e.querySelector('.who b')); return q(e.querySelector('.ovr')).left - r.getBoundingClientRect().right; });
+        return { n: li.length, far: Math.round(Math.max(...far)), beside: !!li[5] && q(li[5]).left >= q(li[0]).right && Math.abs(q(li[5]).top - q(li[0]).top) < 2, order: li.slice(1, 5).every((e, i) => q(e).top > q(li[i]).top) && li.slice(6).every((e, i) => q(e).top > q(li[i + 5]).top), heads: sep && Math.abs(q(sep).top - q(h).top) < 2 && [...sep.querySelectorAll('.v')].filter((e) => q(e).width).length === 4 }; });
+      ok(rot.n > 5 && rot.beside && rot.order && rot.heads && rot.far < 400, `on a desktop the bench stands beside the starters, in order and under its own headings, and no name is far from its numbers (${JSON.stringify(rot)})`);
+      const tp = (await box('.cr-tabsec'))[0];
+      await page.click('#cr-t-moves'); await page.waitForSelector('.cr-mvroot'); await page.waitForTimeout(250);
+      const mp = (await box('#cr-sheet .cr-mvroot'))[0];
+      ok(tp && mp && Math.abs(mp.l - tp.l) <= 1 && Math.abs(mp.r - tp.r) <= 1, `on a desktop Moves stands in the column every other tab stands in (${JSON.stringify([mp, tp])})`);
+      await page.click('#cr-t-me'); await page.waitForTimeout(250);
+      const ws = await box('.cr-wlist > li > *'), rows = {}; ws.forEach((x) => { (rows[x.t] = rows[x.t] || []).push(x.b); });
+      ok(ws.length >= 6 && Object.values(rows).some((v) => v.length === 2) && Object.values(rows).every((v) => v.every((x) => x === v[0])), `on a desktop two things for sale in a row are one height (${ws.length} seen)`);
       await page.click('#cr-quit'); await page.click('#cr-retire-yes');
       for (let k = 0; k < 8 && !(await page.evaluate(() => !!RTF_CAREER_UI.state().last)); k++) { await page.evaluate(() => { const c = document.querySelector('.cr-choice'); if (c) c.click(); }); await page.waitForTimeout(100); }
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -5769,6 +5795,8 @@ async function browser() {
       let a = await art();
       ok(a.cover && a.whole, `the Hall card's set fills the card at whole pixels a cell (${a.w}px over ${a.cw}, ${a.px}px a cell)`);
       ok(a.frame && a.foil, 'the Hall card wears a cast frame and a foil sheen');
+      const fo = await page.evaluate(() => [...document.querySelectorAll('#s-car details.cr-sec.k-fold > summary')].map((e) => { const a = e.getBoundingClientRect(), z = e.parentElement.getBoundingClientRect(); return [Math.round(a.left - z.left), Math.round(z.right - a.right)]; }));
+      ok(fo.length >= 1 && fo.every((x) => x.every((n) => n === 0 || n === 1)), `a folded panel's heading is as wide as its panel (${fo.map((x) => x.join(' and ')).join('; ') || 'none'}px in)`);
       s = await sound();
       ok(s.side <= 0 && !s.cut.length, `the Hall card scrolls nowhere sideways and cuts nothing (${s.side}px, ${s.cut.slice(0, 3).join(', ') || 'none'})`);
       /* the type floor on the Hall card and the Vault (batch 4) */
