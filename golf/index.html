@@ -13101,6 +13101,7 @@ function render(){
   if(_rendering){ setTimeout(render,0); return; }
   _rendering=true;
   try{
+  tkKitLink();   // ?tkkit=1 only
   app.classList.remove('has-cupbar');   // CS298: cleared each render; only the team-cup reveal re-adds it (reserves space for the fixed control bar)
   app.classList.remove('has-roundbar'); // CS513: cleared each render; scrDailyRound re-adds it when the fixed round-control bar is shown
   app.classList.remove('has-brbar');    // cleared each render; scrBracket re-adds it for the fortnight's fixed control bar
@@ -13156,6 +13157,7 @@ function render(){
   // Clearing vnew on a same-view rebuild means the recreated DOM shows its final state instead of replaying.
   if(newView){ app.classList.add('vnew'); clearTimeout(_vnewT); _vnewT=setTimeout(()=>{ try{ app.classList.remove('vnew'); }catch(e){} }, 420); }
   else if(app.classList.contains('vnew')){ app.classList.remove('vnew'); clearTimeout(_vnewT); }
+  tkStyleOnce(); tkSeasonSet(); tkSheetSweep();   // the kit: its CSS, the season on <body>, and a sheet whose screen has gone
   let card, screen;
   if(keep){ app.querySelectorAll(':scope > [data-ovn]').forEach(n=>n.remove()); card=_scrKeep.card; screen=_scrKeep.screen_el; }
   else {
@@ -13165,14 +13167,15 @@ function render(){
   // never smears under the translucent iOS status bar.
   if(!document.getElementById('topmask')){ const tm=document.createElement('div'); tm.id='topmask'; tm.className='topmask'; document.body.appendChild(tm); }
   const ftm=ftOn(), ftc=ftClosetOn(); document.body.classList.toggle('ftmode', ftm); document.body.classList.toggle('ftcloset', ftc);
-  if(!ftm && !ftc) app.appendChild(header());
+  const tkm=tkOn(); document.body.classList.toggle('tkmode', tkm);   // a kit screen draws its own top bar and no footer
+  if(!ftm && !ftc && !tkm) app.appendChild(header());
   card=$(`<main class="card"></main>`);
   screen=$(`<div class="screen scr-${S.screen}${['title','draft','season','setup','offseason','build','summary','dailyintro','dailyprev','dailyround','dailyresult','playoffwatch','rules','h2hhome','h2hlobby','h2hdraft','h2hplay','h2hpreview','h2hwatch','h2hresult','h2hboard'].includes(S.screen)?' wide':''}"></div>`);
   card.appendChild(screen);
   app.appendChild(card);
   // CS483/483c: the season-summary + off-season are focused, one-screen action pages, skip the footer link
   // row there (About/Privacy/Terms/Feedback all stay in the ≡ menu) so they fit without scrolling.
-  if(!ftm && !ftc && S.screen!=='summary' && S.screen!=='offseason') app.appendChild(footer());
+  if(!ftm && !ftc && !tkm && S.screen!=='summary' && S.screen!=='offseason') app.appendChild(footer());
   // returning from a Google redirect, the token exchange + profile fetch take a few network
   // round-trips. Show a visible "finishing" pill so the wait reads as in-progress instead of
   // "sign-in is broken" (otherwise the confirmation can land mid-sim and feel like a bug).
@@ -13258,7 +13261,7 @@ function render(){
   else {
   HV_FULL=null;   // the full-screen tracer is the round screen's to claim, per render (see hvFullFrame)
   try{
-    ({title:scrTitle,protour:scrProTour,putthub:scrPuttHub,me:scrMe,setup:scrSetup,draft:scrDraft,build:scrBuild,offseason:scrOffseason,qschool:scrQSchool,entry:scrEntry,season:scrSeason,summary:scrSummary,recap:scrRecap,careerend:scrCareerEnd,circuitend:scrCircuitEnd,rules:scrRules,dailyintro:scrDailyIntro,dailyprev:scrDailyPreview,dailyround:scrDailyRound,dailyresult:scrDailyResult,playoffwatch:scrPlayoffWatch,h2hhome:scrH2HHome,h2hlobby:scrH2HLobby,h2hdraft:scrH2HDraft,h2hplay:scrH2HPlay,h2hpreview:scrH2HPreview,h2hwatch:scrH2HWatch,h2hresult:scrH2HResult,h2hboard:scrH2HBoard})[S.screen]();
+    ({title:scrTitle,protour:scrProTour,putthub:scrPuttHub,me:scrMe,setup:scrSetup,draft:scrDraft,build:scrBuild,offseason:scrOffseason,qschool:scrQSchool,entry:scrEntry,season:scrSeason,summary:scrSummary,recap:scrRecap,careerend:scrCareerEnd,circuitend:scrCircuitEnd,rules:scrRules,dailyintro:scrDailyIntro,dailyprev:scrDailyPreview,dailyround:scrDailyRound,dailyresult:scrDailyResult,playoffwatch:scrPlayoffWatch,h2hhome:scrH2HHome,h2hlobby:scrH2HLobby,h2hdraft:scrH2HDraft,h2hplay:scrH2HPlay,h2hpreview:scrH2HPreview,h2hwatch:scrH2HWatch,h2hresult:scrH2HResult,h2hboard:scrH2HBoard,tkkit:scrTkKit})[S.screen]();
   }catch(err){
     HV_FULL=null;
     console.error('[RunTheTour] screen render failed:', S.screen, err);
@@ -16831,6 +16834,364 @@ const FT_BIG_MAX=1.75;
 function ftBigK(){ try{ return Math.max(1, Math.min(FT_BIG_MAX, innerWidth/1440, innerHeight/900)); }catch(e){ return 1; } }
 function ftBigSet(){ try{ document.documentElement.style.setProperty('--ftk', ftBigK().toFixed(3)); }catch(e){} }
 ftBigSet(); try{ window.addEventListener('resize', ftBigSet, {passive:true}); }catch(e){}
+/* ═══════════════════════════ THE KIT (tk) ═══════════════════════════
+   One design system for every redesigned screen. CSS is .tk-*, helpers are tk*(). A new screen uses these and never
+   copies them, and keeps only its own layout beside its own function. ?tkkit=1 opens the gallery of every part.
+   Hold it with golf/check-kit.mjs.
+
+   ICONS    tkI(name)
+   SEASON   tkSeason() is winter, harvest, halloween or summer. render() writes it on <body data-season>, CSS reads it.
+   PARTS    tkGo tkBuy tkBtn tkChip tkDelta tkTile tkTabs tkBar tkStats tkRow tkTop
+   SCREEN   tkScreen(name) with .tk-one, tkScene(place, o), tkStage(look, o)
+   SHEET    tkSheet({title, body, action, second})                                                             */
+/* One icon set: 24 box, stroke 2, round. P18I and PPH_I are this same object, so p18I() and pphI() still work.
+   Pixel icons (ic()) stay for coins, packs, trophies and items. */
+const TK_I={
+  q:'<circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
+  flag:'<path d="M6 21V4M6 4l11 4-11 4"/>', yds:'<path d="M3 12h18M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+  wind:'<path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/>',
+  safe:'<path d="M12 3l7 3v5c0 5-3.4 8.5-7 10-3.6-1.5-7-5-7-10V6z"/>',
+  bal:'<path d="M12 4v16M7 20h10M5 8h14M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z"/>',
+  atk:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', go:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  cup:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 17h6v4H9z"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  fire:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5"/>', chk:'<path d="M5 12l5 5 9-10"/>',
+  gift:'<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  cal:'<path d="M4 6h16v14H4zM8 3v5M16 3v5M4 10h16M9 15l2 2 4-4"/>', crown:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  heart:'<path d="M12 21s-8-5.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.5-8 11-8 11z"/>',
+  grid:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>', home:'<path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6"/>', menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', bag:'<path d="M5 8h14l1 13H4zM9 8V7a3 3 0 0 1 6 0v1"/>', bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>',
+  list:'<path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>', chart:'<path d="M4 20v-7h4v7M10 20V5h4v15M16 20V9h4v11M3 20h18"/>',
+  users:'<circle cx="8.5" cy="9" r="3.5"/><path d="M2 20c0-4 3-6 6.5-6s6.500 2 6.5 6M15.500 5.8a3.500 3.5 0 0 1 0 6.4M18 14.5c2.500.8 4 2.7 4 5.5"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>', share:'<path d="M12 15V4M8 8l4-4 4 4M5 12v8h14v-8"/>', warn:'<path d="M12 4l9 16H3zM12 10v4M12 17v.200"/>',
+  up:'<path d="M12 19V5M6 11l6-6 6 6"/>', dn:'<path d="M12 5v14M6 13l6 6 6-6"/>', hanger:'<path d="M12 10V8.5a2 2 0 1 0-2-2M12 10l9 7H3z"/>', turn:'<path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v4.5h-4.5"/>' };
+function tkI(k,cls){ return `<svg class="tk-i${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true">${TK_I[k]||''}</svg>`; }
+
+/* SEASONS. The pass theme picks the row. A theme with no row here is summer, which every part and scene must have: winter
+   ends Feb 1 2027. A NEW SEASON (the next one is dressed for the Super Bowl, Valentine's Day and St. Patrick's Day) is:
+   its theme id in PASS_THEME_COL, a row here with its scene, and a [data-season="<row>"] block of tokens in tkStyleOnce.
+   A theme id that is itself a row name needs no `themes`. `scene` is tkLand's paint; what a row leaves out is summer's. */
+const TK_SEASONS={
+  summer:{ scene:{ sky:['#081c2c','#1f4f63','#3f7c7f','#e9b873'], sun:'#ffe7a8', far:'#1c4a38', mid:'#26603c', near:'#2d6b43', low:'#163a24', fw:'#5fae5c', green:'#a6ea98', sand:'#ead9a2', water:'#3f8fb4', tree:'#12381f', flag:'#ff5a4e' } },
+  winter:{ themes:['frost','holiday'], scene:{ sky:['#0a1440','#1b2a66','#4a4c8c','#8f7fb0'], sun:'#e6ecff', far:'#6b7db4', mid:'#7e90c4', near:'#8b9dce', low:'#4c5c94', fw:'#7fa6b4', green:'#9cc9bd', sand:'#b9c4e6', water:'#4f7fc0', tree:'#1f4a48', cap:'#dfe8ff', stars:1, pines:1, flag:'#e0474c' } },
+  harvest:{ themes:['harvest'], scene:{ sky:['#2a1526','#6b3338','#b8623a','#f4b84e'], sun:'#ffd98a', far:'#5a3a2c', mid:'#6d5a2c', near:'#7a6a30', low:'#3c3018', fw:'#9a9a48', green:'#c4cf74', sand:'#ecd29a', water:'#5c7f96', tree:'#8c3f1c', flag:'#ff7a3c' } },
+  halloween:{ themes:['halloween'], scene:{ sky:['#0d0818','#241238','#4a2350','#a04a34'], sun:'#ffd9a0', far:'#24183a', mid:'#2a2440', near:'#2c3438', low:'#141420', fw:'#4c6a4c', green:'#7da866', sand:'#b09a80', water:'#3a3f6e', tree:'#140e22', stars:1, pines:1, flag:'#ff8a2c' } } };
+let _tkForce=null;   // the gallery's season, nobody else's
+function tkSeason(){ if(_tkForce) return _tkForce; const t=passThemeNow(); if(!t) return 'summer'; if(TK_SEASONS[t]) return t;
+  for(const k in TK_SEASONS) if((TK_SEASONS[k].themes||[]).includes(t)) return k; return 'summer'; }
+// On <body>, every render: the season, the short dress (christmas, newyear), the hidden hunt (spooky), and the pass's two
+// colours as --tk-acc and --tk-acc2, for trim only, never for words.
+function tkSeasonSet(){ try{ const b=document.body, put=(k,v)=>{ if(v) b.dataset[k]=v; else delete b.dataset[k]; };
+  if(S.screen!=='tkkit') _tkForce=null;
+  put('season',tkSeason()); put('dress',_tkForce?null:passDressNow()); put('decor',_tkForce?null:decorLive());
+  ['--tk-acc','--tk-acc2'].forEach((k,i)=>{ if(_tkForce) b.style.removeProperty(k); else b.style.setProperty(k,i?passAcc2():passAcc()); }); }catch(e){} }
+function tkXmas(){ return tkSeason()==='winter'; }   // passXmas(), and right in the gallery too
+
+/* SCENES. One layer behind a screen, filling the whole window and never the layout: tkScene(place, {key}). `place` is where
+   the screen is (tee, range, course, lodge, closet, shop, mountain, stadium). TK_SCENES holds a place's art by season: a
+   function giving markup, or {d, p} picture addresses for a wide and a tall window (files go in golf/home/). A place or
+   season with no art gets the drawn hole in the season's colours, so no screen is ever empty. The drawing is 2400 wide:
+   a wider window shows more of the land, never a bigger crop. `course` paints that course's own colours all year. */
+const TK_SCENES={ course:{ summer:(o)=>tkLand(tkCoursePaint(o&&o.key)) } };
+const _tkArt={};
+function tkCoursePaint(key){ const B=(key&&hvBiome(key))||{}, base=B.base||'#2d6b43', sh=(c,f)=>{ try{ return hvHexShift(c,0,f,1); }catch(e){ return c; } };
+  let acc='#e9b873', fl=null; try{ acc=dailyTheme(key).accent||acc; }catch(e){} try{ const f=hvFlag(key)||{}; fl=f.col||f.c; }catch(e){}
+  return {sky:['#081c2c','#1f4f63','#3f7c7f',acc], far:sh(base,.62), mid:sh(base,.85), near:base, low:sh(base,.45), fw:B.fw, green:B.green, sand:B.sand, water:B.water||'', tree:B.deep, flag:fl}; }
+let _tkLandN=0;
+function tkLand(paint){
+  const p=Object.assign({},TK_SEASONS.summer.scene); for(const k in paint||{}) if(paint[k]!=null) p[k]=paint[k];
+  const n='tkl'+(++_tkLandN), lg=(id,a)=>`<linearGradient id="${n+id}" x1="0" y1="0" x2="0" y2="1">${a.map((c,i)=>`<stop offset="${(i/(a.length-1)).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+  const tri=(x,y,w,h)=>`M${x-w} ${y}L${x} ${y-h}L${x+w} ${y}z`;
+  const round=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x+r*.8}" cy="${y+r*.25}" r="${r*.8}"/><circle cx="${x-r*.75}" cy="${y+r*.3}" r="${r*.7}"/>`;
+  const pine=(x,y,r)=>`<path d="${tri(x,y+r*.9,r,r*1.5)}${tri(x,y+r*.1,r*.8,r*1.3)}${tri(x,y-r*.6,r*.55,r*1.1)}"/>${p.cap?`<path fill="${p.cap}" opacity=".85" d="${tri(x,y-r*1.15,r*.27,r*.55)}${tri(x-r*.3,y+r*.1,r*.3,r*.25)}${tri(x+r*.35,y+r*.9,r*.35,r*.3)}"/>`:''}`;
+  const T=p.pines?pine:round, grove=(l)=>l.map(a=>T(a[0],a[1],a[2])).join('');
+  let st=''; if(p.stars) for(let i=0;i<70;i++) st+=`<rect x="${-400+(i*577)%2400}" y="${(i*211)%380}" width="${2+i%2}" height="${2+i%2}" opacity="${(.3+(i%5)*.13).toFixed(2)}"/>`;
+  return `<svg class="tk-land" viewBox="-400 0 2400 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>${lg('s',p.sky)}${lg('n',[p.near,p.low])}${lg('f',[p.fw,p.low])}
+    <radialGradient id="${n}u" cx=".62" cy=".46" r=".3"><stop offset="0" stop-color="${p.sun}" stop-opacity=".6"/><stop offset="1" stop-color="${p.sun}" stop-opacity="0"/></radialGradient></defs>
+    <rect x="-400" width="2400" height="560" fill="url(#${n}s)"/><rect x="-400" width="2400" height="900" fill="url(#${n}u)"/><g fill="#fff">${st}</g>
+    <g fill="#fff" opacity=".1"><ellipse cx="300" cy="150" rx="140" ry="18"/><ellipse cx="380" cy="135" rx="90" ry="16"/><ellipse cx="1180" cy="110" rx="170" ry="16"/><ellipse cx="1260" cy="96" rx="80" ry="14"/><ellipse cx="-160" cy="190" rx="150" ry="16"/><ellipse cx="1780" cy="170" rx="150" ry="16"/></g>
+    <path d="M-400 440C-240 415-120 480 0 470C200 430 380 455 600 430S1000 400 1200 420S1480 410 1600 425S1880 400 2000 430V900H-400z" fill="${p.far}"/>
+    <g fill="${p.tree}" opacity=".7">${grove([[-300,425,24],[-120,455,22],[120,440,26],[210,432,20],[520,425,22],[1080,398,18],[1330,405,24],[1420,400,30],[1520,410,22],[1700,410,26],[1880,408,24]])}</g>
+    <path d="M-400 520C-240 500-120 560 0 540C260 500 480 520 760 500S1240 470 1600 495S1880 480 2000 500V900H-400z" fill="${p.mid}"/>
+    <g fill="${p.tree}">${grove([[-260,512,44],[-60,540,36],[60,520,40],[1330,470,30],[1470,470,46],[1560,480,34],[1760,480,42],[1900,482,50]])}</g>
+    <path d="M-400 620C-240 600-120 665 0 640C300 590 560 610 860 585S1350 560 1600 580S1880 570 2000 590V900H-400z" fill="url(#${n}n)"/>
+    ${p.water?`<path d="M60 694C150 666 330 670 410 694C340 716 150 720 60 694z" fill="${p.water}" opacity=".9"/>`:''}
+    <path d="M360 900C430 800 600 680 820 612C880 594 950 586 1000 590C930 626 820 700 740 790C705 832 688 870 682 900z" fill="url(#${n}f)"/>
+    <ellipse cx="960" cy="592" rx="88" ry="20" fill="${p.green}"/><ellipse cx="840" cy="640" rx="48" ry="11" fill="${p.sand}"/><ellipse cx="1060" cy="606" rx="30" ry="8" fill="${p.sand}"/>
+    <path d="M972 590V500" stroke="#f4f4f4" stroke-width="3"/><path d="M972 500l32 10-32 10z" fill="${p.flag}"/></svg>`; }
+function tkTall(){ return innerWidth<innerHeight*.9; }
+function tkScene(place,o){ o=o||{}; const s=o.season||tkSeason(), row=TK_SCENES[place]||{}, art=row[s]||row.summer, id=place+'|'+s+'|'+(o.key||'');
+  const el=$(`<div class="tk-scene" data-place="${place}" aria-hidden="true"><div class="tk-art"></div><div class="tk-shade"></div></div>`), a=el.firstChild;
+  if(art && typeof art==='object'){ a._tkPic=art; a.classList.add('pic'); }
+  else a.innerHTML=_tkArt[id]||(_tkArt[id]=art?art(o):tkLand((TK_SEASONS[s]||TK_SEASONS.summer).scene));
+  tkSceneFit(el); return el; }
+// a tall window looks down the hole at the green, a wide one takes in the whole land
+function tkSceneFit(el){ const t=tkTall(), a=el.querySelector('.tk-art'), l=el.querySelector('.tk-land');
+  if(l) l.setAttribute('viewBox',t?'690 130 360 770':'-400 0 2400 900'); if(a&&a._tkPic) a.style.backgroundImage=`url(${t?a._tkPic.p:a._tkPic.d})`; }
+try{ window.addEventListener('resize',()=>document.querySelectorAll('.tk-scene').forEach(tkSceneFit),{passive:true}); }catch(e){}
+
+/* THE GOLFER. tkStage(look, {tap, label, kind}): your golfer standing on the ground, at the screen's own size (36% of a
+   phone, 60% of a desktop, less when the room is less, never more). Always through modeLook, so gear, aura and age are his.
+   `kind` is modeLook's: putt or walk puts the putter in his hand. With `tap` he is a button. */
+function tkStage(look,o){ o=o||{}; const tag=o.tap?'button':'div';
+  const el=$(`<${tag} class="tk-stage"${o.tap?` type="button" aria-label="${esc(o.label||'Your golfer')}"`:' aria-hidden="true"'}><span class="tk-fig">${pxFigureHTML(modeLook(look||S.look,o.kind),320)}</span></${tag}>`);
+  if(o.tap) el.onclick=o.tap; return el; }
+
+/* A SCREEN. tkScreen('name') is the full window root. Add .tk-one for one screen with no scrolling, holding a scene, then
+   tkTop(), .tk-hold (name and number), tkStage() and .tk-dock (panel and gold button): a column on a phone, golfer left and
+   panel right sideways, three columns on a desktop. Its S.screen goes in TK_FULL, so the old header and footer stay off.
+   .tk-hide1 then .tk-hide2 name what a short phone drops first. .tk-scroll is a list, the only thing that may scroll. */
+const TK_FULL=['tkkit'];
+function tkOn(){ return TK_FULL.includes(S.screen); }
+function tkScreen(name,cls){ return $(`<div class="tk tk-screen ${name?'tks-'+name:''} ${cls||''}"></div>`); }
+
+/* PARTS. Each gives a node. o.on is the tap. */
+function _tkTap(el,o){ if(o&&o.on) el.onclick=o.on; return el; }
+function tkGo(o){ return _tkTap($(`<button type="button" class="tk-go${o.red?' red':''}${o.cls?' '+o.cls:''}"${o.aria?` aria-label="${esc(o.aria)}"`:''}><span class="tk-got"><b>${esc(o.label)}</b>${o.sub?`<small>${esc(o.sub)}</small>`:''}</span><span class="tk-ar">${tkI(o.icon||'go')}</span></button>`),o); }
+// the pass's own button: Christmas red in a winter season, else the gold one. `price` is ready to print.
+function tkBuy(o){ const x=tkXmas();
+  return _tkTap($(`<button type="button" class="tk-go tk-buy${x?' xmasbuy':''}">${x?XMAS_HOLLY:''}<span class="tk-got"><b>${esc(o.label)}</b>${o.sub?`<small>${esc(o.sub)}</small>`:''}</span><span class="tk-pr">${esc(o.price||'')}</span></button>`),o); }
+function tkBtn(o){ return _tkTap($(`<button type="button" class="tk-btn${o.red?' red':''}">${o.icon?tkI(o.icon):''}<span>${esc(o.label)}</span></button>`),o); }
+// tone: gold, teal, up, down, violet
+function tkChip(o){ const t=o.on?'button':'span'; return _tkTap($(`<${t}${o.on?' type="button"':''} class="tk-chip${o.tone?' '+o.tone:''}">${o.icon?tkI(o.icon):''}${o.pix?ic(o.pix,{size:'15px'}):''}<span>${esc(o.label)}</span></${t}>`),o); }
+function tkDelta(n,stat){ return $(`<span class="tk-chip tk-delta ${n<0?'down':'up'}"><span>${n<0?'-':'+'}${Math.abs(n)} ${esc(stat)}</span></span>`); }
+function tkTile(o){ const t=o.on?'button':'div'; return _tkTap($(`<${t}${o.on?' type="button"':''} class="tk-tile${o.done?' done':''}">${tkI(o.done?'chk':o.icon)}<span class="tk-tt"><b>${esc(o.title)}</b>${o.sub?`<small>${esc(o.sub)}</small>`:''}</span>${o.badge?`<span class="tk-badge">${esc(String(o.badge))}</span>`:''}</${t}>`),o); }
+// tabs: [[id, label]]. Arrow keys move along them. pick(id) redraws.
+function tkTabs(list,on,pick,label){ const el=$(`<div class="tk-seg" role="tablist"${label?` aria-label="${esc(label)}"`:''}></div>`);
+  list.forEach(([id,lab],i)=>{ const b=$(`<button type="button" role="tab" data-tab="${esc(id)}" aria-selected="${id===on}" tabindex="${id===on?0:-1}">${esc(lab)}</button>`); b.onclick=()=>pick(id);
+    b.onkeydown=e=>{ const d={ArrowRight:1,ArrowLeft:-1}[e.key]; if(!d) return; e.preventDefault(); e.stopPropagation(); const n=list[(i+d+list.length)%list.length][0]; pick(n); setTimeout(()=>{ const x=[...document.querySelectorAll('.tk-seg [role=tab]')].find(t=>t.dataset.tab===String(n)); if(x) x.focus(); },0); };
+    el.appendChild(b); }); return el; }
+function tkBar(pct,label,tone){ const v=Math.max(0,Math.min(100,Math.round(pct||0))); return $(`<div class="tk-bar${tone?' '+tone:''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}" aria-label="${esc(label||'Progress')}"><i style="width:${v}%"></i></div>`); }
+function tkStats(list){ return $(`<div class="tk-stats">${list.map(([n,l])=>`<div><b>${esc(String(n))}</b><small>${esc(l)}</small></div>`).join('')}</div>`); }
+function tkRow(o){ return $(`<div class="tk-lb${o.me?' me':''}"><span class="p">${esc(String(o.pos))}</span><span class="n">${esc(o.name)}</span><b>${esc(String(o.val))}</b></div>`); }
+// the top bar. left: back, home or menu. title is the screen's name, else the wordmark. help opens on a tap only.
+function tkTop(o){ o=o||{}; const el=$(`<header class="tk-top"></header>`), names={back:'Back',home:'Home',menu:'Menu',q:'How it works'};
+  const rb=(k,f)=>{ const b=$(`<button type="button" class="tk-x" aria-label="${names[k]}">${tkI(k)}</button>`); b.onclick=f; return b; };
+  if(o.onLeft) el.appendChild(rb(o.left||'back',o.onLeft));
+  el.appendChild($(o.title?`<h1 class="tk-tn">${esc(o.title)}</h1>`:`<div class="tk-word">Run The <b>Tour</b></div>`));
+  if(o.coins!=null){ const c=$(`<button type="button" class="tk-purse" aria-label="Coins: ${coinFmt(o.coins)}">${ic('coin',{size:'16px'})}<span>${coinShort(o.coins)}</span></button>`); c.onclick=o.onCoins||(()=>{ S.overlay='shop'; S.shopSec='packs'; render(); }); el.appendChild(c); }
+  if(o.help) el.appendChild(rb('q',o.help));
+  return el; }
+
+/* THE SHEET. Every pop-up and confirm: tkSheet({title, kick, body, action, second, at, onClose}) gives {el, close}.
+   A bottom sheet as tall as what is in it on a phone; a centred card on a desktop, or a panel on the right with at:'side'.
+   body is markup or a node. action is a tkGo (or {buy:true}) and second a tkBtn: a tap closes the sheet, then runs `on`
+   (`stay:true` keeps it open). The close button, the backdrop and Escape all close it, Tab stays inside, and the focus goes
+   back to what opened it. It lives on <body>. render() takes it off when the screen or the overlay changes, and leaves it be
+   when the same screen only redraws under it (a board landing must not shut a confirm). Never open one without a tap. */
+let _tkSh=null;
+function tkSheetView(){ return S.screen+'|'+(S.overlay||''); }
+function tkSheetSweep(){ if(_tkSh && _tkSh.view!==tkSheetView()) _tkSh.close(true); }
+function tkSheet(o){
+  if(_tkSh) _tkSh.close(true);
+  const was=document.activeElement, under=[...document.body.children].filter(e=>!e.inert && !/^(SCRIPT|STYLE)$/.test(e.tagName));
+  const el=$(`<div class="tk tk-sheet ${o.at==='side'?'side':'mid'}" role="dialog" aria-modal="true" aria-labelledby="tk-sht"><div class="tk-scrim"></div><div class="tk-shbox" tabindex="-1"><i class="tk-grab"></i>
+    <div class="tk-shh"><div>${o.kick?`<div class="tk-kick">${esc(o.kick)}</div>`:''}<h2 class="tk-h2" id="tk-sht">${esc(o.title)}</h2></div><button type="button" class="tk-x" aria-label="Close">${tkI('x')}</button></div>
+    <div class="tk-shb tk-scroll"></div><div class="tk-shf"></div></div></div>`), box=el.querySelector('.tk-shbox'), bd=el.querySelector('.tk-shb'), ft=el.querySelector('.tk-shf');
+  if(o.body==null) bd.remove(); else if(typeof o.body==='string') bd.innerHTML=o.body; else bd.appendChild(o.body);
+  const me={el, view:tkSheetView(), close};
+  function close(quiet){ if(_tkSh!==me) return; _tkSh=null; window.removeEventListener('keydown',key,true); el.remove(); under.forEach(e=>{ e.inert=false; });
+    if(quiet!==true){ let t=was; if(t && t!==document.body && !t.isConnected) t=[...document.querySelectorAll(t.tagName)].find(e=>e.className===was.className && e.textContent===was.textContent && e.getAttribute('aria-label')===was.getAttribute('aria-label'));
+      try{ if(t && t!==document.body) t.focus({preventScroll:true}); }catch(e){} }
+    if(o.onClose) o.onClose(); }
+  const act=(a,mk)=>{ if(a) ft.appendChild(mk(Object.assign({},a,{on:()=>{ if(!a.stay) close(); if(a.on) a.on(); }}))); };
+  act(o.action,o.action&&o.action.buy?tkBuy:tkGo); act(o.second,tkBtn); if(!ft.children.length) ft.remove();
+  function key(e){ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); return; }
+    if(e.key!=='Tab') return; const f=[...box.querySelectorAll('button,a[href],input,select,textarea,[tabindex="0"]')].filter(x=>!x.disabled && x.tabIndex>=0 && x.offsetParent!==null); if(!f.length) return;
+    const a=document.activeElement, i=f.indexOf(a); if(i<0 || (e.shiftKey?i===0:i===f.length-1)){ e.preventDefault(); f[e.shiftKey?f.length-1:0].focus(); } }
+  el.addEventListener('keydown',e=>e.stopPropagation());   // the arrow keys never reach the screen under it
+  window.addEventListener('keydown',key,true);
+  el.querySelector('.tk-scrim').onclick=()=>close(); el.querySelector('.tk-x').onclick=()=>close();
+  _tkSh=me; under.forEach(e=>{ e.inert=true; }); document.body.appendChild(el); try{ box.focus({preventScroll:true}); }catch(e){}
+  return me; }
+
+function tkStyleOnce(){ if(document.getElementById('tk-css')) return; const st=document.createElement('style'); st.id='tk-css'; st.textContent=`
+/* TOKENS. Summer is the base; a season only says what differs. */
+body{--tk-cream:#F4E8D6;--tk-gold:#F1D04A;--tk-teal:#2fd3b8;--tk-up:#41dea6;--tk-down:#ff9a7a;--tk-violet:#b69bff;--tk-ink:#17120a;--tk-red:#ff9c8c;
+  --tk-soft:rgba(244,232,214,.72);--tk-line:rgba(244,232,214,.14);--tk-common:#b8c4bd;--tk-rare:#4aa3ff;--tk-epic:#c07bf5;--tk-legend:#F1D04A;
+  --tk-glass:rgba(6,18,12,.66);--tk-solid:rgba(6,18,12,.86);--tk-sheet:linear-gradient(180deg,rgb(15,42,30),rgb(6,22,15));--tk-bg:#0a2230;--tk-shade:4,14,9;
+  --tk-shadow:0 14px 40px rgba(0,0,0,.34);--tk-goldsh:0 14px 34px rgba(241,208,74,.26);
+  --tk-r1:12px;--tk-r2:16px;--tk-r3:20px;--tk-r4:22px;--tk-s1:4px;--tk-s2:8px;--tk-s3:12px;--tk-s4:16px;--tk-s5:24px;
+  --tk-display:var(--display);--tk-body:var(--body);--tk-names:var(--serif)}
+body[data-season="winter"]{--tk-line:rgba(190,212,255,.2);--tk-glass:rgba(8,20,42,.66);--tk-solid:rgba(8,18,44,.88);--tk-sheet:linear-gradient(180deg,rgb(24,37,86),rgb(9,15,42));--tk-bg:#0a1440;--tk-shade:6,12,38}
+body[data-season="harvest"]{--tk-line:rgba(255,214,160,.18);--tk-glass:rgba(34,18,8,.7);--tk-solid:rgba(32,17,8,.88);--tk-sheet:linear-gradient(180deg,rgb(58,33,16),rgb(26,14,7));--tk-bg:#2a1526;--tk-shade:26,12,6}
+body[data-season="halloween"]{--tk-line:rgba(214,186,255,.18);--tk-glass:rgba(24,13,36,.7);--tk-solid:rgba(22,12,34,.88);--tk-sheet:linear-gradient(180deg,rgb(46,26,64),rgb(18,9,27));--tk-bg:#0d0818;--tk-shade:12,6,20}
+body[data-season="winter"]:not([style*="--tk-acc"]){--tk-acc:#5fb0f0;--tk-acc2:#cfeeff}
+body[data-season="harvest"]:not([style*="--tk-acc"]){--tk-acc:#cf5a26;--tk-acc2:#f4b84e}
+body[data-season="halloween"]:not([style*="--tk-acc"]){--tk-acc:#e0762a;--tk-acc2:#ffb35a}
+body[data-season="summer"]:not([style*="--tk-acc"]){--tk-acc:#2fd3b8;--tk-acc2:#F1D04A}
+/* a room has its own glass, whatever the season */
+.tk[data-room="closet"]{--tk-glass:rgba(24,13,7,.74);--tk-solid:rgba(24,13,7,.9);--tk-shade:20,11,6}
+.tk[data-room="shop"]{--tk-glass:rgba(4,26,18,.78);--tk-solid:rgba(4,26,18,.9);--tk-shade:4,20,13}
+/* THE PHONE'S UNIT. --tk-u is one design pixel of a 390 x 844 phone, less what the tab bar, the ad banner and the notch
+   take: calc(46*var(--tk-u)). A desktop's is a plain pixel, and its panels grow with .tk-grow (--ftk) instead. */
+.tk{--tk-foot:calc(var(--botnav-space,0px) + env(safe-area-inset-bottom,0px));
+  --tk-u:max(.72px,min(1.25px,100vw/390,(100vh - var(--tk-foot) - env(safe-area-inset-top,0px))/844));
+  --tk-hero:calc(84*var(--tk-u));--tk-title:calc(46*var(--tk-u));--tk-panel:calc(30*var(--tk-u));--tk-btnf:calc(28*var(--tk-u));--tk-text:max(13px,calc(15*var(--tk-u)));--tk-figh:36vh;
+  color:var(--tk-cream);font:600 var(--tk-text)/1.35 var(--tk-body)}
+@supports(height:1dvh){.tk{--tk-u:max(.72px,min(1.25px,100vw/390,(100dvh - var(--tk-foot) - env(safe-area-inset-top,0px))/844));--tk-figh:36dvh}}
+body.rtg-sticky-on.has-botnav .tk{--tk-foot:var(--botnav-space,0px)}
+body.rtg-sticky-on:not(.has-botnav) .tk{--tk-foot:var(--sticky-ad-h,0px)}
+.tk *{box-sizing:border-box}
+.tk button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tk button:focus-visible,.tk a:focus-visible{outline:3px solid var(--tk-gold);outline-offset:3px}
+.tk-i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:inline-block;vertical-align:middle}
+/* TYPE */
+.tk-hero{font:400 var(--tk-hero)/.92 var(--tk-display);text-transform:uppercase;color:var(--tk-gold);text-shadow:0 3px 22px rgba(0,0,0,.45);margin:0}
+.tk-h1{font:400 var(--tk-title)/.96 var(--tk-display);text-transform:uppercase;letter-spacing:.4px;text-shadow:0 3px 22px rgba(0,0,0,.45);margin:0}
+.tk-h2{font:400 var(--tk-panel)/1.05 var(--tk-display);text-transform:uppercase;letter-spacing:.3px;margin:0;color:var(--tk-cream)}
+.tk-kick{font:800 11px/1.3 var(--tk-body);letter-spacing:2px;text-transform:uppercase;color:var(--tk-cream)}
+.tk-name{font:700 calc(20*var(--tk-u))/1.2 var(--tk-names);letter-spacing:.5px}
+.tk-p{font:600 var(--tk-text)/1.4 var(--tk-body);margin:0}.tk-soft{color:var(--tk-soft)}
+/* GLASS: three blurred panels a screen at most. Tiles, tabs and numbers sit inside one, flat, never bare on a scene. */
+.tk-glass{background:var(--tk-glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--tk-line);border-radius:var(--tk-r4);box-shadow:var(--tk-shadow);padding:calc(16*var(--tk-u))}
+.tk-tiles{display:grid;grid-template-columns:repeat(var(--tk-cols,2),minmax(0,1fr));gap:calc(8*var(--tk-u))}
+.tk-tile{position:relative;display:flex;align-items:center;gap:calc(11*var(--tk-u));min-width:0;min-height:max(48px,calc(58*var(--tk-u)));padding:calc(8*var(--tk-u)) calc(13*var(--tk-u));border:1px solid var(--tk-line);border-radius:var(--tk-r2);background:rgba(255,255,255,.055);text-align:left}
+.tk-tile>.tk-i{color:var(--tk-gold);width:21px;height:21px}
+.tk-tt{min-width:0}.tk-tt b{display:block;font:400 max(15px,calc(17*var(--tk-u)))/1.15 var(--tk-display);letter-spacing:.3px}.tk-tt small{display:block;font:700 max(12px,calc(13*var(--tk-u)))/1.25 var(--tk-body);color:var(--tk-cream);opacity:.92}
+.tk-tile.done{border-color:rgba(65,222,166,.6);background:rgba(47,211,184,.13)}.tk-tile.done>.tk-i{color:var(--tk-up)}
+.tk-badge{position:absolute;right:-5px;top:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;display:grid;place-items:center;background:#c9281c;color:#fff;font:800 12px/1 var(--tk-body)}
+/* CHIPS. One that taps has a 44 hit area round a 32 pill, so rows of them keep 12 between. */
+.tk-chips{display:flex;flex-wrap:wrap;gap:12px 8px}
+.tk-chip{position:relative;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--tk-line);background:var(--tk-solid);color:var(--tk-cream);font:800 13.5px/1 var(--tk-body);white-space:nowrap}
+.tk-chip .tk-i{width:15px;height:15px}button.tk-chip::after{content:"";position:absolute;left:-1px;right:-1px;top:-7px;bottom:-7px}
+.tk-chip.gold{color:var(--tk-gold);border-color:rgba(241,208,74,.5)}.tk-chip.teal{color:#8ff0dc;border-color:rgba(47,211,184,.5)}.tk-chip.violet{color:#cbb8ff;border-color:rgba(182,155,255,.55)}
+.tk-chip.up{color:var(--tk-up);border-color:rgba(65,222,166,.45)}.tk-chip.down{color:var(--tk-down);border-color:rgba(255,154,122,.45)}
+.tk-delta{height:28px;padding:0 10px;letter-spacing:.4px}
+/* BUTTONS. One gold one a screen. */
+.tk-go,.tk-btn{flex:none}.tk-btns .tk-btn{flex:1;width:auto}
+.tk-go{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:max(54px,calc(64*var(--tk-u)));padding:0 9px 0 22px;border:0;border-radius:var(--tk-r3);background:linear-gradient(180deg,#fff0a6 0%,var(--tk-gold) 40%,#d9a91c);color:var(--tk-ink)!important;box-shadow:var(--tk-goldsh),inset 0 1px 0 rgba(255,255,255,.7);text-align:left}
+.tk-got{min-width:0;flex:1}.tk-got b{display:block;font:400 var(--tk-btnf)/1 var(--tk-display);letter-spacing:1px;text-transform:uppercase;white-space:nowrap}
+.tk-got small{display:block;margin-top:3px;font:800 11.5px/1.1 var(--tk-body);letter-spacing:1.2px;text-transform:uppercase;color:#3d3007;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-ar{flex:none;width:max(38px,calc(46*var(--tk-u)));height:max(38px,calc(46*var(--tk-u)));border-radius:14px;background:var(--tk-ink);color:var(--tk-gold);display:grid;place-items:center}.tk-ar .tk-i{width:22px;height:22px;stroke-width:2.6}
+.tk-pr{flex:none;margin-right:11px;padding:7px 11px;border-radius:12px;background:var(--tk-ink);color:var(--tk-gold);font:400 19px/1 var(--tk-display)}
+.tk-go.red{background:linear-gradient(180deg,#c93a2a,#a92518);color:#fff!important;box-shadow:0 14px 34px rgba(190,50,36,.3),inset 0 1px 0 rgba(255,255,255,.3)}.tk-go.red small{color:#fff}
+.tk-go.xmasbuy{color:#fff!important;gap:10px;padding:0 9px 7px 16px;min-height:60px}.tk-go.xmasbuy small{color:#ffe9c2}.tk-go.xmasbuy .tk-pr{background:#fff;color:#a3121b}
+.tk-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:max(44px,calc(48*var(--tk-u)));padding:0 16px;border-radius:15px;border:1px solid rgba(244,232,214,.26);background:var(--tk-solid);font:800 15.5px/1.1 var(--tk-body)}
+.tk-btn .tk-i{color:var(--tk-gold)}.tk-btn.red{border-color:rgba(255,130,112,.6)}.tk-btn.red,.tk-btn.red .tk-i{color:var(--tk-red)}
+.tk-btns{display:flex;gap:8px}
+@media(hover:hover){.tk-go:hover{filter:brightness(1.05)}.tk-btn:hover,button.tk-tile:hover,button.tk-chip:hover,.tk-x:hover{border-color:var(--tk-gold)}}
+/* TABS, BAR, NUMBERS, ROWS */
+.tk-seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border-radius:var(--tk-r2);background:rgba(0,0,0,.36);border:1px solid var(--tk-line)}
+.tk-seg button{height:44px;padding:0 4px;border:0;border-radius:var(--tk-r1);background:none;font:800 14px/1 var(--tk-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-seg [aria-selected="true"]{color:var(--tk-gold);background:rgba(241,208,74,.14);box-shadow:inset 0 0 0 1px rgba(241,208,74,.6)}
+.tk-bar{height:8px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden}.tk-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#d9a91c,#fff0a6)}
+.tk-bar.teal i{background:var(--tk-teal)}.tk-bar.acc i{background:var(--tk-acc)}
+.tk-stats{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;text-align:center}.tk-stats>div{min-width:0;padding:0 2px;border-left:1px solid var(--tk-line)}.tk-stats>div:first-child{border-left:0}
+.tk-stats b{display:block;font:400 calc(26*var(--tk-u))/1 var(--tk-display)}.tk-stats small{display:block;margin-top:5px;font:800 11px/1.1 var(--tk-body);letter-spacing:.8px;text-transform:uppercase;color:var(--tk-soft);white-space:nowrap}
+.tk-lb{display:flex;align-items:center;gap:9px;min-height:34px;font:700 14.5px/1.2 var(--tk-body);border-bottom:1px solid var(--tk-line)}.tk-lb:last-child{border-bottom:0}
+.tk-lb .p{flex:none;width:28px;color:var(--tk-soft);font-weight:800}.tk-lb .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tk-lb b{font:400 17px/1 var(--tk-display)}
+.tk-lb.me,.tk-lb.me .p{color:var(--tk-gold)}.tk-lb.me{background:rgba(241,208,74,.13);border-radius:9px;border-color:transparent;margin:0 -8px;padding:0 8px}
+/* THE TOP BAR. It clears the notch itself. */
+.tk-x{flex:none;width:44px;height:44px;border-radius:14px;border:1px solid var(--tk-line);background:var(--tk-solid);display:grid;place-items:center;padding:0}.tk-x .tk-i{width:20px;height:20px}
+.tk-top{position:relative;z-index:3;display:flex;align-items:center;gap:8px;min-height:calc(56px + env(safe-area-inset-top,0px));padding:calc(6px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) 6px calc(12px + env(safe-area-inset-left,0px))}
+.tk-tn{flex:1;min-width:0;margin:0;font:400 24px/1.1 var(--tk-display);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.tk-word{flex:1;min-width:0;font:700 16px/1.2 var(--tk-names);letter-spacing:1px;text-transform:uppercase;white-space:nowrap}.tk-word b{color:var(--tk-gold)}
+.tk-purse{flex:none;display:flex;align-items:center;gap:7px;height:44px;padding:0 13px;border-radius:99px;border:1px solid var(--tk-line);background:var(--tk-solid);font:800 14.5px/1 var(--tk-body)}
+/* SCENE AND GOLFER */
+.tk-scene,.tk-art,.tk-shade{position:absolute;inset:0;overflow:hidden}.tk-scene{z-index:0;background:var(--tk-bg)}.tk-land{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tk-art.pic{background-size:cover;background-position:50% 100%}
+.tk-shade{background:linear-gradient(180deg,rgba(var(--tk-shade),.62),rgba(var(--tk-shade),.18) 34%,rgba(var(--tk-shade),.1) 52%,rgba(var(--tk-shade),.72))}
+.tk-stage{position:relative;z-index:1;display:block;height:var(--tk-figh);min-height:0;min-width:0;width:100%;padding:0;border:0;background:none;container-type:size}
+.tk-fig{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center}
+.tk-fig .pxfigsm{position:relative;height:min(var(--tk-figh),100cqh)!important;width:auto!important}   /* the picture carries his own shadow */
+.tk-fig .au-parts{font-size:max(6px,calc(var(--tk-figh)*.1))!important}
+/* THE SCREEN */
+.tk-screen{position:fixed;inset:0;z-index:1;overflow-x:hidden;overflow-y:auto;background:var(--tk-bg);padding-bottom:var(--tk-foot)}
+.tk-screen>.tk-scene{position:fixed}
+.tk-hold,.tk-dock{position:relative;z-index:2;min-width:0}.tk-dock,.tk-hold,.tk-stack{display:flex;flex-direction:column;gap:calc(10*var(--tk-u))}
+.tk-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.tk-one{overflow:hidden;display:grid;grid-template:"top" auto "hold" auto "stage" minmax(0,1fr) "dock" auto / minmax(0,1fr)}
+.tk-one>.tk-top{grid-area:top}.tk-one>.tk-hold{grid-area:hold}.tk-one>.tk-stage{grid-area:stage;height:auto}.tk-one>.tk-dock{grid-area:dock}
+.tk-one>.tk-hold{padding:2px calc(16px + env(safe-area-inset-right,0px)) 0 calc(16px + env(safe-area-inset-left,0px))}
+.tk-one>.tk-dock{width:100%;max-width:620px;margin:0 auto;padding:calc(10*var(--tk-u)) 16px calc(14*var(--tk-u))}
+body.has-botnav .tk-one>.tk-dock{padding-bottom:22px}   /* the tab bar's round Pass button stands above the bar */
+.tk-one>.tk-stage{margin-top:calc(6*var(--tk-u))}
+@media(max-height:690px) and (max-width:899px){.tk-hide1{display:none!important}}
+@media(max-height:600px) and (max-width:899px){.tk-hide2{display:none!important}}
+@media(max-height:760px) and (max-width:899px){body.rtg-sticky-on .tk-hide1{display:none!important}}
+@media(max-height:670px) and (max-width:899px){body.rtg-sticky-on .tk-hide2{display:none!important}}
+/* sideways: golfer left, words and panel right, a short bar */
+@media(max-height:559px) and (orientation:landscape){
+  .tk{--tk-u:.8px;--tk-figh:72vh}
+  .tk-one{grid-template:"top top" auto "stage hold" auto "stage dock" minmax(0,1fr) / minmax(0,.8fr) minmax(0,1fr)}
+  .tk-one>.tk-dock{justify-content:flex-end;max-width:none;padding:6px calc(16px + env(safe-area-inset-right,0px)) 10px 8px}.tk-one>.tk-stage{margin-top:0}.tk-one>.tk-hold{padding-left:8px;gap:4px}
+  .tk-top{min-height:48px;padding-top:2px;padding-bottom:2px}
+  .tk-one>.tk-dock .tk-glass{padding:8px}.tk-one>.tk-dock .tk-tile{min-height:44px}.tk-one>.tk-dock .tk-tt small{display:none}
+  .tk-hide1,.tk-hide2{display:none!important} }
+/* A DESKTOP: ftDesk()'s own rule. The scene fills the window, panels grow by --ftk (1 at 1440 x 900, up to FT_BIG_MAX). */
+@media(min-width:900px) and (min-height:560px){
+  .tk{--tk-foot:0px!important;--tk-u:1px;--tk-hero:132px;--tk-title:72px;--tk-text:16px;--tk-figh:60vh}
+  body.rtg-sticky-on .tk{--tk-foot:var(--sticky-ad-h,0px)!important}
+  body.tkmode #rttnav{display:none}
+  .tk-grow{zoom:var(--ftk,1)}
+  .tk-top{min-height:64px;padding:10px 40px;gap:12px}.tk-tn{font-size:32px}
+  .tk-word{position:absolute;left:50%;transform:translateX(-50%);font-size:22px}.tk-word+*{margin-left:auto}
+  .tk-kick{font-size:13px}.tk-name{font-size:26px}.tk-lb{font-size:16px}.tk-stats b{font-size:32px}.tk-stats small{font-size:12px}
+  .tk-shade{background:linear-gradient(90deg,rgba(var(--tk-shade),.62),rgba(var(--tk-shade),.06) 46%,rgba(var(--tk-shade),.34)),linear-gradient(180deg,rgba(var(--tk-shade),.4),transparent 30%,transparent 60%,rgba(var(--tk-shade),.5))}
+  .tk-one{grid-template:"top top top" auto "hold stage dock" minmax(0,1fr) / minmax(0,1fr) minmax(0,1fr) auto;column-gap:2vw}
+  .tk-one>.tk-hold{padding:5vh 0 0 40px}.tk-one>.tk-stage{align-self:end;height:calc(var(--tk-figh) + 5vh);padding:0}.tk-one>.tk-stage .tk-fig{bottom:5vh}
+  .tk-one>.tk-dock{align-self:end;width:440px;margin:0;padding:0 40px 40px 0!important;box-sizing:content-box}
+}
+/* THE SHEET */
+.tk-sheet{position:fixed;inset:0;z-index:300}.tk-scrim{position:absolute;inset:0;background:rgba(3,8,8,.6)}
+.tk-shbox{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:620px;max-height:88vh;display:flex;flex-direction:column;gap:14px;padding:26px 16px calc(16px + max(env(safe-area-inset-bottom,0px),var(--sticky-ad-h,0px)));border-radius:26px 26px 0 0;background:var(--tk-sheet);border:1px solid var(--tk-line);border-bottom:0;box-shadow:0 -10px 50px rgba(0,0,0,.45)}.tk-shbox:focus-visible{outline:none!important}
+.tk-grab{position:absolute;left:50%;top:10px;width:42px;height:4px;margin-left:-21px;border-radius:3px;background:rgba(255,255,255,.26)}
+.tk-shh{flex:none;display:flex;align-items:center;gap:12px}.tk-shh>div{flex:1;min-width:0}.tk-shh .tk-x{border-radius:50%}
+.tk-shb{flex:0 1 auto;margin:-3px;padding:3px}.tk-shf{flex:none;display:flex;flex-direction:column;gap:10px}.tk-shb .tk-lb.me{margin:0}
+@media(max-height:559px) and (orientation:landscape){.tk-shbox{max-height:94vh;gap:8px}}
+@media(min-width:900px) and (min-height:560px){
+  .tk-shbox{zoom:var(--ftk,1);padding:26px;gap:18px;border:1px solid var(--tk-line);border-radius:26px;box-shadow:0 30px 80px rgba(0,0,0,.5)}.tk-grab{display:none}
+  .tk-sheet.mid{display:grid;place-items:center}.tk-sheet.mid .tk-shbox{position:relative;left:auto;right:auto;bottom:auto;width:520px;max-height:calc(86vh/var(--ftk,1))}
+  .tk-sheet.side .tk-shbox{left:auto;right:40px;top:40px;bottom:40px;margin:0;width:560px;max-height:none}.tk-sheet.side .tk-shb{flex:1 1 auto}
+}
+@media(prefers-reduced-motion:no-preference){
+  .tk-scrim{animation:tkFade .18s ease-out}.tk-shbox{animation:tkUp .22s cubic-bezier(.2,.8,.3,1)}
+  .tk-go:active,.tk-btn:active,button.tk-tile:active,.tk-x:active{transform:translateY(1px)}
+  @keyframes tkFade{from{opacity:0}}@keyframes tkUp{from{opacity:0;transform:translateY(28px)}} }
+body.tkmode #app{padding:0}body.tkmode .topmask{display:none}
+.tks-kit .tk-kit{position:relative;z-index:2;display:grid;gap:18px;padding:8px 16px 28px}
+.tks-kit .tk-kit h2{margin-bottom:10px}
+@media(min-width:900px) and (min-height:560px){.tks-kit .tk-kit{grid-template-columns:repeat(2,minmax(0,1fr));width:min(1100px,calc(100% - 80px)/var(--ftk,1));margin:0 auto}.tks-kit .tk-wide{grid-column:1/-1}}
+`; document.head.appendChild(st); }
+
+/* THE GALLERY, for agents and check-kit only: ?tkkit=1, or S.screen='tkkit' as a tester. No screen links to it and nothing
+   opens it. S.tkSeason picks the season, S.tkPage a page: parts, or a whole sample screen. */
+function tkKitOk(){ try{ return /[?&]tkkit=1\b/.test(location.search) || passTester(); }catch(e){ return false; } }
+let _tkKitWent=false;
+function tkKitLink(){ if(!_tkKitWent && S.screen==='title' && /[?&]tkkit=1\b/.test(location.search||'')){ _tkKitWent=true; S.screen='tkkit'; S.overlay=null; } }
+function scrTkKit(){
+  if(!tkKitOk()){ S.screen='title'; setTimeout(render,0); return; }
+  _tkForce=TK_SEASONS[S.tkSeason]?S.tkSeason:null; tkSeasonSet();
+  const page=S.tkPage==='screen'?'screen':'parts', root=tkScreen('kit',page==='screen'?'tk-one':''), nop=()=>{};
+  const sheet=(at)=>tkSheet({title:'Retire for good?', kick:'Sample', at, body:at==='side'?kids('tk-stack',tkTabs([['a','Today'],['b','Week']],'a',nop,'Sample'),...[1,2,3,4,5,6].map(i=>tkRow({pos:i,name:i===3?'You':'A Golfer',val:'-'+(12-i),me:i===3}))):kids('tk-chips',tkChip({label:'29 years left',icon:'clock'}),tkChip({label:'No coming back',icon:'warn'}),tkChip({label:'Trophies stay',icon:'safe'})), action:{label:'Retire',sub:'Sample golfer',red:true}, second:{label:'Keep playing'}});
+  const kids=(cls,...n)=>{ const d=$(`<div class="${cls}"></div>`); n.forEach(x=>d.appendChild(x)); return d; };
+  const H=(t)=>$(`<h2 class="tk-h2">${t}</h2>`);
+  root.appendChild(tkScene(page==='screen'?'tee':'course',{key:dailyCourseKey(todayKey())}));
+  root.appendChild(tkTop({left:'home', onLeft:()=>{ S.screen='title'; render(); }, title:page==='screen'?'':'The kit', coins:186400, onCoins:nop, help:()=>tkSheet({title:'How it works', body:'<p class="tk-p">Tap a season. Every part redraws.</p>', second:{label:'Got it'}})}));
+  const seasons=()=>tkTabs(Object.keys(TK_SEASONS).map(k=>[k,k[0].toUpperCase()+k.slice(1)]),tkSeason(),k=>{ S.tkSeason=k; render(); },'Season');
+  if(page==='screen'){
+    const hold=$(`<div class="tk-hold tk-grow"><div class="tk-name">Sample Golfer</div><div><div class="tk-kick">Tour Rep</div><div class="tk-h1" style="color:var(--tk-gold)">Qualifier</div></div></div>`), b=tkBar(72,'Tour Rep'); b.style.maxWidth='340px'; hold.appendChild(b);
+    root.appendChild(hold); root.appendChild(tkStage(S.look,{tap:()=>sheet('side'), label:'Your golfer'}));
+    root.appendChild(kids('tk-dock tk-grow', kids('tk-glass tk-stack', kids('tk-hide1',tkStats([[6,'seasons'],[11,'wins'],[0,'majors'],[51,'stars']])),
+      kids('tk-tiles',tkTile({icon:'cup',title:'Trophy Room',on:nop}),tkTile({icon:'list',title:'Challenges',sub:'0 of 4',on:nop}),tkTile({icon:'bag',title:'Pro Shop',sub:'1 free pack',badge:1,on:nop}),tkTile({icon:'chart',title:'Leaders',on:nop}))),
+      tkGo({label:'Change look',sub:'3 new in your closet',icon:'hanger',on:()=>sheet('mid')})));
+    add(root); return; }
+  const k=$('<div class="tk-kit tk-grow"></div>'), box=(t,...n)=>{ const g=kids('tk-glass tk-stack',...n); g.insertBefore(H(t),g.firstChild); k.appendChild(g); return g; };
+  k.appendChild(kids('tk-wide',seasons()));
+  const type=kids('tk-stack'); type.innerHTML='<div class="tk-kick">Label</div><div class="tk-hero">87</div><div class="tk-h1">Screen title</div><div class="tk-name">Golfer Name</div><p class="tk-p">Body words, short.</p>'; k.appendChild(type);
+  k.appendChild(tkStage(S.look));
+  box('Buttons',tkGo({label:'Tee off',sub:'Play 1 of 3 today',on:nop}),tkBuy({label:'Tour Pass',sub:'Season pass',price:'$'+TOURPASS.usd.toFixed(2),on:nop}),tkGo({label:'Start over',sub:'No coming back',red:true,on:nop}),kids('tk-btns',tkBtn({label:'Keep mine',on:nop}),tkBtn({label:'Reset',icon:'warn',red:true,on:nop})));
+  box('Chips',kids('tk-chips',tkDelta(2,'PUT'),tkDelta(-1,'ACC'),tkChip({label:'5 lives',icon:'heart',tone:'down'}),tkChip({label:'Windy',icon:'wind'}),tkChip({label:'Pass',icon:'crown',tone:'violet'}),tkChip({label:'Done',icon:'chk',tone:'teal'}),tkChip({label:'All worlds',icon:'grid',on:nop}),tkChip({label:'Records',icon:'cup',tone:'gold',on:nop})));
+  box('Tiles',kids('tk-tiles',tkTile({icon:'cal',title:'Daily hole',sub:'+50 coins',on:nop}),tkTile({icon:'gift',title:'Gift',sub:'Waiting',badge:1,on:nop}),tkTile({icon:'cup',title:'Play 18',sub:'Done',done:true,on:nop}),tkTile({icon:'users',title:'Friends',on:nop})));
+  box('Numbers',tkStats([[6,'seasons'],[11,'wins'],[0,'majors']]),tkBar(72,'Gold'),tkBar(48,'Teal','teal'),tkBar(30,'Season','acc'),tkRow({pos:1,name:'A Golfer',val:'-9'}),tkRow({pos:2,name:'You',val:'-7',me:true}));
+  box('Sheets',tkBtn({label:'Centred card',icon:'warn',on:()=>sheet('mid')}),tkBtn({label:'Side panel',icon:'list',on:()=>sheet('side')}),tkBtn({label:'Sample screen',icon:'flag',on:()=>{ S.tkPage='screen'; render(); }}));
+  const ic_=box('Icons',kids('tk-chips')); ic_.lastChild.innerHTML=Object.keys(TK_I).map(n=>`<span title="${n}">${tkI(n)}</span>`).join('');
+  root.appendChild(k); add(root); }
+/* ═════════════════════════ end of the kit ═════════════════════════ */
+
 // Putt Putt's lives, on the right of its gold button (the owner, 2026-12-22), so the door's title has nothing under it
 // and lines up with Pro Tour's. The button's own label reads them out.
 function ftLives(lives,max){ lives=lives|0; max=max||9;
@@ -16954,10 +17315,7 @@ function scrProTour(){
    plate), its name big, a ring of its stars and the next reward. At the foot, the Daily Hole and the Members Tour
    as two small tiles and one big Play button. Lives are a heart chip, the 24 hour rule lives in Putt Putt's own
    Lives sheet. All worlds opens the world map. */
-const PPH_I={ cal:'<path d="M4 6h16v14H4zM8 3v5M16 3v5M4 10h16M9 15l2 2 4-4"/>', crown:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
-  go:'<path d="M5 12h14M13 6l6 6-6 6"/>', lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-  heart:'<path d="M12 21s-8-5.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.5-8 11-8 11z"/>', grid:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
-  chk:'<path d="M5 12l5 5 9-10"/>' };
+const PPH_I=TK_I;   // the kit's one icon set
 function pphI(k,cls){ return `<svg class="pph-i${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true">${PPH_I[k]||''}</svg>`; }
 function scrPuttHub(){
   ftStyleOnce();
@@ -36612,17 +36970,7 @@ function scrDailyIntro(){ S.screen='dailyprev'; scrDailyPreview(); }
    the plan, Quick round, and Tee off pinned to the foot so it never scrolls away. Everything else is a tap
    away: the course's story, what wins here and the signature holes behind the course name (or the
    Signature chip), how Play 18 works behind the ? (never opened by itself), the records behind the record. */
-const P18I={
-  q:'<circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
-  flag:'<path d="M6 21V4M6 4l11 4-11 4"/>', yds:'<path d="M3 12h18M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
-  wind:'<path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/>',
-  safe:'<path d="M12 3l7 3v5c0 5-3.4 8.5-7 10-3.6-1.5-7-5-7-10V6z"/>',
-  bal:'<path d="M12 4v16M7 20h10M5 8h14M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z"/>',
-  atk:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', go:'<path d="M5 12h14M13 6l6 6-6 6"/>',
-  cup:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 17h6v4H9z"/>',
-  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
-  fire:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5"/>', chk:'<path d="M5 12l5 5 9-10"/>',
-  gift:'<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>' };
+const P18I=TK_I;   // the kit's one icon set
 function p18I(k,cls){ return `<svg class="p18i${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true">${P18I[k]||''}</svg>`; }
 // today's course, drawn in its own biome: the fairway, green, sand and (where the course has it) water
 function p18Hero(key){
