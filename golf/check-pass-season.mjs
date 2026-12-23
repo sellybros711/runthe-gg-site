@@ -30,6 +30,12 @@
  *              button and no repeat. It never opens over another sheet. Checkout is stubbed: nothing goes out.
  *              In a winter season Buy is dressed for Christmas (the owner: "Don't do gold"), and its lights hold still
  *              under reduced motion.
+ *   MOUNTAIN   the Tour Pass page (the owner, 2026-12-23: "i love the mountain"): one trail of sixty tiers, no page
+ *              scroll on a desktop, and ONE action button on the first screen at every size. Claim takes a reward in
+ *              one tap; with nothing to claim it says "Play Now for more rewards" and closes the pass; without the
+ *              pass it says "Get the Tour Pass" with TOURPASS's price. The offer's coins and packs are TOURPASS's own
+ *              and the home pass card's, never a sum. A tapped reward goes on the panel's golfer. Nothing overlaps,
+ *              every target is 44px, and no sheet opens by itself.
  *   COUNTDOWN  the next season's countdown on the First Tee home shows in a season's last 14 days, only when the
  *              next season is written, names its number and nothing it holds, opens the Tour Pass, and leaves
  *              on its own at Eastern midnight.
@@ -113,10 +119,10 @@ window.__P = {
   claimAll(){ var s=passState(); s.xp=passXpForTier(PASS_TIERS); passSave(s); var got=passClaimAll(); var own=coinState().owned;
     var cs=[]; got.forEach(function(r){ [r.cos,r.cos2].forEach(function(c){ if(c) cs.push({cat:c.cat,id:c.id,owned:!!own[cosKey(c.cat,c.id)]}); }); });
     return {n:got.length, cos:cs}; },
-  /* the Go Pro pitch, which only a player WITHOUT the pass sees */
+  /* the whole page as a player WITHOUT the pass sees it */
   sales(){ var had=_walletCache.passActive; _walletCache.passActive=false;
     var d=document.createElement('div'); document.body.appendChild(d); S.overlay='tourpass'; overlayTourPass(d);
-    var pitch=d.querySelector('.tp-cta'), t=pitch?pitch.innerText:''; d.remove(); S.overlay=null; _walletCache.passActive=had; return t; },
+    var t=d.innerText; d.remove(); S.overlay=null; _walletCache.passActive=had; return t; },
   launch(){ var d=document.createElement('div'); document.body.appendChild(d); overlaySeasonLaunch(d); var t=d.innerText.replace(/\\s+/g,' '); var n=d.querySelectorAll('.sl-th').length; d.remove(); return {txt:t, thumbs:n}; },
   launchGate(){ try{ localStorage.removeItem('bag_s2_launch_seen'); localStorage.removeItem('bag_s3_launch_seen'); }catch(e){} return {owed:seasonLaunchOwed(), pending:s1LaunchPending(), key:seasonLaunchKey(passSeason().n)}; },
   /* ---- overtime, stamps, holiday XP, Pass challenges ---- */
@@ -207,7 +213,10 @@ window.__P = {
   board(){ var n=challengesNode(); return n?n.textContent.replace(/\\s+/g,' '):''; },
   trackPage(){ var d=document.createElement('div'); document.body.appendChild(d); S.overlay='tourpass'; overlayTourPass(d);
     var q=function(x){ var e=d.querySelector(x); return e?e.textContent.replace(/\\s+/g,' '):null; };
-    var out={head:q('.tp-tblock'), xp:q('.tp-xp'), ev:q('.tp-ev'), chal:q('.pchal'), stamps:q('.tp-stamps'), ot:q('.tp-ot'), otOn:d.querySelectorAll('.tp-otm.on').length, stampTag:!!d.querySelector('[data-t="30"] .tp-stq')};
+    // the sheets open from their buttons; a season without one of them has no button for it
+    var on=0, sheet=function(id){ var b=d.querySelector('[data-sheet="'+id+'"]'); if(!b) return null; b.click(); var e=d.querySelector('.tpm-s-'+id), t=e?e.textContent.replace(/\\s+/g,' '):null; if(id==='ot') on=d.querySelectorAll('.tpm-otm.on').length; var x=d.querySelector('[data-shut]'); if(x) x.click(); return t; };
+    var ring=d.querySelector('.tpm-ring'), sb=d.querySelector('[data-sheet="stamp"]');
+    var out={head:ring.textContent+' '+ring.getAttribute('aria-label'), xp:q('.tpm-xp'), ev:q('.tpm-ev'), auto:d.querySelectorAll('.tpm-sheet').length, chal:sheet('chal'), stamps:sheet('stamp'), ot:sheet('ot'), otOn:on, stampTag:!!sb&&/tier 30/.test(sb.textContent+' '+(sb.getAttribute('aria-label')||''))};
     d.remove(); S.overlay=null; return out; },
   /* the next season's countdown on the First Tee home: what it says, where it sits, what it opens */
   cd(){ S.overlay=null; S.ftSheetOpen=false; S.screen='title'; render(); var e=document.querySelector('.ft-cd'); if(!e) return null;
@@ -268,11 +277,35 @@ window.__P = {
   cbView(){ S.overlay=null; S.screen='title'; render();
     var cb=document.querySelector('.ft-cb'), q=function(x){ var e=cb&&cb.querySelector(x); return e?e.innerText.replace(/\\s+/g,' ').trim():null; };
     var card=cb?{k:q('.ft-cbk'), t:q('.ft-cbt'), s:q('.ft-cbs'), v:q('.ft-cbv'), buy:q('.ft-cbbuy'), thumbs:cb.querySelectorAll('.ft-cbth').length}:null, row=!!document.querySelector('.ft-tdpass');
-    var d=document.createElement('div'); document.body.appendChild(d); S.overlay='tourpass'; overlayTourPass(d); var sub=(d.querySelector('.tps-sub')||{innerText:''}).innerText; d.remove();
+    var d=document.createElement('div'); document.body.appendChild(d); S.overlay='tourpass'; overlayTourPass(d); var sub=(d.querySelector('.tpm-sub')||{innerText:''}).innerText; d.remove();
     S.overlay=null; var L=window.__P.launch().txt;
     return {card:card, row:row, page:sub, launch:L, offer:puttHost().passOffer()}; },
   cbHide(){ S.overlay=null; S.screen='title'; render(); var x=document.querySelector('.ft-cb .ft-cbx'); if(x) x.click(); var r={card:!!document.querySelector('.ft-cb'), row:!!document.querySelector('.ft-tdpass')}; LS.set(acctKey('bag_cb_hide'),''); return r; },
   cbBuy(){ S.overlay=null; S.screen='title'; render(); window.__lpCalls=[]; var b=document.querySelector('.ft-cb .ft-cbbuy'); if(b) b.click(); return window.__lpCalls.slice(); },
+  /* ---- the mountain: a player of each kind, on the real page. It goes straight to the pass: closing an open sheet
+     first would step history back over the new one ---- */
+  mtAs(who){ S._loginPending=false; S._slOff=false; window.__P.lpAs(who==='guest'?'guest':who==='free'||who==='freeclaim'?'free':'own'); LS.set('bag_played1',true);
+    S.screen='protour'; if(who!=='guest'){ var own=who==='claim'||who==='none'||who==='many', T=own?20:7, A=function(n){ return Array.from({length:n},function(_,i){ return i+1; }); }, s=passState();
+      s.xp=passXpForTier(T)+100; s.claimed={free:A(who==='freeclaim'?4:T), prem:own?A(who==='none'?T:who==='many'?T-3:T-1):[]}; passSave(s); }
+    _tpm=null; S.overlay='tourpass'; render(); return passClaimable(); },
+  mt(){ var a=document.querySelector('.ov.tpm .tpm-app'), box=function(e){ var r=e.getBoundingClientRect(); return {l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height}; }, all=function(q){ return [].slice.call(a.querySelectorAll(q)); };
+    var go=a.querySelector('.tpm-go,.tpm-buy'), g=box(go), top=document.elementFromPoint((g.l+g.r)/2,(g.t+g.b)/2), map=a.querySelector('.tpm-map');
+    var name=function(e){ return (e.className||e.tagName)+':'+(e.dataset.s||e.dataset.sheet||e.textContent.trim().slice(0,14)); }, hit=function(p,q){ return p.l<q.r-.5&&p.r>q.l+.5&&p.t<q.b-.5&&p.b>q.t+.5; };
+    var pairs=function(L){ var out=[]; for(var i=0;i<L.length;i++) for(var j=i+1;j<L.length;j++) if(!L[i].contains(L[j])&&!L[j].contains(L[i])&&hit(box(L[i]),box(L[j]))) out.push(name(L[i])+' x '+name(L[j])); return out; };
+    var shown=function(e){ var r=e.getBoundingClientRect(), c=getComputedStyle(e); return r.width>0&&c.visibility!=='hidden'&&c.opacity!=='0'; };
+    var trail=all('.tpm-n>b,.tpm-m,.tpm-top,.tpm-otb,.tpm-start,.tpm-you,.tpm-topt').filter(shown), chrome=all('.tpm-head button,.tpm-head .tpm-k,.tpm-ttl,.tpm-ring,.tpm-xp,.tpm-ev,.tpm-go,.tpm-buy,.tpm-foot button,.tpm-info,.tpm-perks,.tpm-fine,.arr').filter(shown);
+    var pn=box(a.querySelector('.tpm-panel'));
+    return {who:who_(), n:all('.tpm-go,.tpm-buy').length, txt:go.textContent.replace(/\\s+/g,' ').trim(), cls:go.className, box:g, vis:g.l>=0&&g.t>=0&&g.r<=innerWidth&&g.b<=innerHeight&&(top===go||go.contains(top)), vw:innerWidth, vh:innerHeight,
+      scroll:[document.querySelector('.ov.tpm').scrollHeight-innerHeight, map.scrollHeight-map.clientHeight, a.querySelector('.tpm-panel').scrollHeight-a.querySelector('.tpm-panel').clientHeight], tiers:all('.tpm-n').length, desk:a.classList.contains('dk'),
+      small:all('button').filter(shown).filter(function(e){ var r=e.getBoundingClientRect(); return r.width<43.5||r.height<43.5; }).map(name), over:pairs(trail).concat(pairs(chrome)), out:chrome.filter(function(e){ var r=box(e); return r.l<0||r.r>innerWidth||r.t<0||r.b>innerHeight; }).map(name),
+      clip:all('.tpm-go,.tpm-buy,.tpm-foot button,.tpm-otb,.tpm-haul b').filter(shown).filter(function(e){ return e.scrollWidth>e.clientWidth+1; }).map(name), sheet:all('.tpm-sheet').length, haul:all('.tpm-haul b').map(function(e){ return e.textContent; }), price:(a.querySelector('.tpm-buy .pr')||{}).textContent||null,
+      flag:(a.querySelector('.tpm-start')||{}).textContent||null, yours:all('.tpm-n.yours').length, me:(a.querySelector('.tpm-you')||{}).textContent, text:a.innerText, over60:!!a.querySelector('[data-sheet="ot"]')};
+    function who_(){ return S.overlay; } },
+  mtOffer(){ var c=ftPassMini(), v=c.querySelector('.ft-tdv'); return {coins:coinFmt(TOURPASS.coins), packs:String(TOURPASS.packs), ex:String(passLootSummary('prem').cos.length), usd:'$'+TOURPASS.usd.toFixed(2), home:v?v.textContent:''}; },
+  mtGo(){ document.querySelector('.ov.tpm .tpm-go,.ov.tpm .tpm-buy').click(); return {ov:S.overlay, up:document.querySelectorAll('.ov.tpm').length, scr:S.screen, claimable:passClaimable(), calls:(window.__lpCalls||[]).slice(), mode:S.acctMode, sum:S.passClaimSummary?S.passClaimSummary.n:0}; },
+  /* what the panel's golfer has on: the look the page asked for, and the picture that came of it */
+  mtTry(t){ var f0=pxFigureHTML, seen=[]; pxFigureHTML=function(l,h){ seen.push(l); return f0(l,h); }; document.querySelector('.ov.tpm .tpm-m[data-s="'+t+'"]').click(); pxFigureHTML=f0; var c=passTierReward(t,'prem').cos, k=COS_CATS.find(function(x){ return x.k===c.cat; }).lookKey, a=document.querySelector('.ov.tpm');
+    return {worn:seen.length>0&&seen[seen.length-1][k]===c.id, mine:(S.look||DEFLOOK)[k]===c.id, name:(a.querySelector('.tpm-nm')||{}).textContent, want:c.name, lanes:a.querySelectorAll('.tpm-lanes>div').length, sel:a.querySelectorAll('.tpm-m.sel').length, fig:!!a.querySelector('.tpm-mir .fig img')}; },
   lpSeenTrue(){ LS.set(seasonLaunchKey(passSeason().n), true); },
   lpSeason4(on){ if(on){ window.__s4=PASS_SEASONS[4]; PASS_SEASONS[4]=Object.assign({}, PASS_SEASONS[3]); } else { if(window.__s4) PASS_SEASONS[4]=window.__s4; else delete PASS_SEASONS[4]; } return !!PASS_SEASONS[4]; },
   levelUp(fromTier, toTier){ var s=passState(); s.xp=passXpForTierX(toTier); passSave(s);
@@ -452,7 +485,7 @@ try {
   head('the sales pages and the launch popup read the Season 2 table');
   await page.clock.setSystemTime(new Date('2026-10-10T16:00:00Z'));
   const sales = await E('sales');
-  ok('the Go Pro pitch names the Season 2 capstone', /Will-o'-Wisp Aura/.test(sales) && /Go\s*Pro/i.test(sales), sales.replace(/\s+/g, ' ').slice(0, 260));
+  ok('the page sells the Season 2 capstone, and the button says Get the Tour Pass', /Will-o'-Wisp Aura/.test(sales) && /Pumpkin Head/i.test(sales.replace(/\s+/g, ' ')) && /Get the Tour Pass/i.test(sales) && !/Go\s*Pro\b/i.test(sales), sales.replace(/\s+/g, ' ').slice(0, 260));
   ok('...and not Season 1\'s', !/Champion Aura|Summer Smash/.test(sales));
   const L = await E('launch');
   ok('the launch popup says Season 2 and shows the exclusives', /season 2 is here/i.test(L.txt) && L.thumbs >= 6, L);
@@ -463,7 +496,7 @@ try {
   head('...and on Dec 4 they read the Season 3 table');
   await page.clock.setSystemTime(new Date('2026-12-10T16:00:00Z'));
   const sales3 = await E('sales');
-  ok('the Go Pro pitch names the Season 3 capstone', /Northern Lights Aura/.test(sales3) && /Go\s*Pro/i.test(sales3), sales3.replace(/\s+/g, ' ').slice(0, 260));
+  ok('the page sells the Season 3 capstone, and the button says Get the Tour Pass', /Northern\s+Lights Aura/.test(sales3) && /Snowman/i.test(sales3) && /Get the Tour Pass/i.test(sales3) && !/Go\s*Pro\b/i.test(sales3), sales3.replace(/\s+/g, ' ').slice(0, 260));
   ok('...and not Season 2\'s', !/Will-o'-Wisp|Pumpkin Head/.test(sales3));
   const L3 = await E('launch');
   ok('the launch popup says Season 3 and shows the exclusives', /season 3 is here/i.test(L3.txt) && L3.thumbs >= 6 && /Snowman/.test(L3.txt), L3.txt.slice(0, 300));
@@ -499,7 +532,7 @@ try {
   ok('overtime adds nothing to claim', X.claim === claim60, { at60: claim60, at90: X.claim });
   await E('setXp', await E('xpAt', 75));
   let TP = await E('trackPage');
-  ok('the header counts overtime', /OVERTIME/.test(TP.head) && /75/.test(TP.head) && /\/90/.test(TP.head), TP.head);
+  ok('the header counts overtime', /^75 Overtime tier 75 of 90$/.test(TP.head) && TP.auto === 0, TP.head);
   ok('the overtime panel lights one mark at 75', TP.otOn === 1 && /TIER 70/.test(TP.ot), TP.ot);
   let LU = await E('levelUp', 60, 71);
   ok('crossing 70 is a level-up moment', LU.pend && LU.tier1 === 71 && /Overtime tier 71 reached/.test(LU.txt), LU.txt.slice(0, 200));
@@ -659,7 +692,7 @@ try {
   await E('histReset');
   await E('setXp', (await E('xpAt', 60)) + 20000);
   TP = await E('trackPage');
-  ok('a Season 1 player past tier 60 still reads 60/60, with no overtime panel', /60/.test(TP.head) && /\/60/.test(TP.head) && !/OVERTIME/.test(TP.head) && TP.ot === null && TP.chal === null && TP.stamps === null, TP);
+  ok('a Season 1 player past tier 60 still reads 60/60, with no overtime panel', /^60 Tier 60 of 60$/.test(TP.head) && TP.ot === null && TP.chal === null && TP.stamps === null, TP);
   LU = await E('levelUp', 58, 70);
   ok('and a level-up stops at 60', LU.tier1 === 60 && !/Overtime/.test(LU.txt), LU.tier1);
   H = await E('hist');
@@ -958,6 +991,66 @@ try {
     ok('a guest is never greeted (the account has not answered)', n === 0, n);
     await E('lpAs', 'free'); await E('cbSet', [], {});
     await page.clock.setSystemTime(new Date('2026-10-10T16:00:00Z')); await E('signIn');
+  }
+
+  head('the mountain: one button on the first screen, at every size and for every player');
+  {
+    await page.clock.setSystemTime(new Date('2026-12-23T17:00:00Z'));   // the day with the most on it: the sale, Christmas, and the Double XP line
+    const SIZES = [[390, 844], [375, 667], [360, 640], [1440, 900], [1920, 1080], [1280, 720], [844, 390]];   // the last is a phone on its side
+    const WANT = { claim: /^Claim Tier 20 · 1 reward ready$/, many: /^Claim all 3 rewards ready$/, none: /^Play Now for more rewards$/, free: /^Get the Tour Pass\s?Start at tier 20 today\$14\.99$/, freeclaim: /^Get the Tour Pass\s?Start at tier 20 today\$14\.99$/, guest: /^Sign in to Get the Tour Pass\$14\.99$/ };
+    const settle = () => page.waitForTimeout(500);
+    const O = await E('mtOffer');
+    for (const [w, h] of SIZES) { await page.setViewportSize({ width: w, height: h });
+      for (const who of Object.keys(WANT)) {
+        await E('mtAs', who); await settle();
+        const M = await E('mt'), sell = /free|guest/.test(who), tag = `${w}x${h} ${who}`;
+        ok(`${tag}: one action button, on the first screen, saying what it does`, M.n === 1 && M.vis && WANT[who].test(M.txt), { txt: M.txt, box: M.box });
+        ok(`${tag}: gold only to claim${sell ? ', Christmas red to buy' : ''}`, sell ? /xmasbuy/.test(M.cls) && !/tpm-go/.test(M.cls) : /tpm-go/.test(M.cls) && /play/.test(M.cls) === (who === 'none'), M.cls);
+        ok(`${tag}: ${M.desk ? 'no scrolling at all' : 'only the trail scrolls'}, all ${M.tiers} tiers on it, and no sheet opened itself`, M.scroll[0] <= 0 && M.scroll[2] <= 0 && (M.desk ? M.scroll[1] <= 0 : M.scroll[1] > 0) && M.desk === (w >= 900) && M.tiers === 60 && M.sheet === 0, M.scroll);
+        ok(`${tag}: every target is 44px, nothing overlaps, runs off the screen or is cut short`, !M.small.length && !M.over.length && !M.out.length && !M.clip.length, { small: M.small.slice(0, 4), over: M.over.slice(0, 6), out: M.out, clip: M.clip });
+        if (sell) { ok(`${tag}: the offer is the game's own numbers, the home card's (${O.home})`, M.haul.join('|') === [O.ex, O.coins, O.packs].join('|') && M.price === O.usd && O.home.includes(`${O.coins} coins · ${O.packs} packs`) && new RegExp(`${O.ex} [a-z ]*exclusives`).test(O.home), { haul: M.haul, O });
+          ok(`${tag}: the head start is painted, with its flag`, M.flag === 'Start here today' && M.yours === (who === 'guest' ? 20 : 13), { flag: M.flag, yours: M.yours });
+          ok(`${tag}: no "Go Pro", and no summed coins`, !/go pro\b/i.test(M.text) && !/46,050/.test(M.text)); }
+        else ok(`${tag}: nothing is sold to an owner`, M.price === null && M.flag === null && M.yours === 0, M.price);
+        ok(`${tag}: overtime has its button at the summit`, M.over60);
+      } }
+    for (const [w, h] of [[390, 844], [1440, 900]]) { await page.setViewportSize({ width: w, height: h });
+      await E('mtAs', 'claim'); await settle();
+      let R = await E('mtGo'); await settle();
+      ok(`${w}x${h}: one tap claims it and stays on the pass`, R.claimable === 0 && R.ov === 'tourpass', R);
+      let M = await E('mt');
+      ok(`${w}x${h}: ...and the button turns into Play Now`, WANT.none.test(M.txt), M.txt);
+      R = await E('mtGo'); await settle();
+      ok(`${w}x${h}: Play Now closes the pass, back to the screen it was opened from`, R.ov === null && R.scr === 'protour' && R.up === 0, R);
+      await E('mtAs', 'many'); await settle(); R = await E('mtGo'); await settle();
+      ok(`${w}x${h}: Claim all takes the three and shows them`, R.claimable === 0 && R.ov === 'passclaim' && R.sum === 3, R);
+      await E('mtAs', 'free'); await settle();
+      for (const t of [3, 13, 45]) { const T = await E('mtTry', t); ok(`${w}x${h}: tapping tier ${t} puts the ${T.want} on the golfer, with both lanes' rewards`, T.worn && !T.mine && T.name === T.want && T.lanes === 2 && T.sel === 1 && T.fig, T); }
+      M = await E('mt'); ok(`${w}x${h}: ...and Get the Tour Pass has not moved off the screen`, M.vis && WANT.free.test(M.txt) && !M.over.length, { over: M.over, txt: M.txt });
+      R = await E('mtGo'); ok(`${w}x${h}: it starts the pass checkout (stubbed)`, R.calls.join() === 'create-checkout:tourpass', R.calls);
+      await E('mtAs', 'freeclaim'); await settle(); await page.click('.tpm-foot [data-claimall]'); await settle();
+      ok(`${w}x${h}: a free player's waiting rewards are one tap too`, (await page.evaluate(() => passClaimable())) === 0);
+      await E('mtAs', 'guest'); await settle(); R = await E('mtGo'); await settle();
+      ok(`${w}x${h}: a guest's button opens sign in, and no checkout`, R.ov === 'account' && R.mode === 'signin' && R.calls.length === 0, R);
+    }
+    // the keyboard: the trail is one stop, the arrows walk it, Escape shuts a sheet and then the pass
+    await E('mtAs', 'none'); await settle();
+    const stops = await page.evaluate(() => document.querySelectorAll('.tpm-map [tabindex="0"]').length);
+    await page.focus('.tpm-n[tabindex="0"]'); const t0 = await page.evaluate(() => +document.activeElement.dataset.s);
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('PageUp');
+    const t1 = await page.evaluate(() => ({ t: +document.activeElement.dataset.s, k: document.querySelector('.tpm-tag').textContent }));
+    ok('keyboard: one stop on the trail, and the arrows walk it', stops === 1 && t1.t === t0 + 11 && t1.k === 'Tier ' + t1.t, { stops, t0, t1 });
+    await page.click('[data-sheet="how"]'); const s1 = await page.evaluate(() => ({ n: document.querySelectorAll('.tpm-sheet').length, f: document.activeElement.hasAttribute('data-shut') }));
+    await page.keyboard.press('Escape'); const s2 = await page.evaluate(() => ({ n: document.querySelectorAll('.tpm-sheet').length, ov: S.overlay, f: document.activeElement.dataset.sheet }));
+    await page.keyboard.press('Escape'); await settle(); const s3 = await page.evaluate(() => S.overlay);
+    ok('keyboard: the ? opens how it works, Escape shuts it, and a second Escape closes the pass', s1.n === 1 && s1.f && s2.n === 0 && s2.ov === 'tourpass' && s2.f === 'how' && s3 === null, { s1, s2, s3 });
+    // reduced motion, and a season with no scene of its own
+    await page.emulateMedia({ reducedMotion: 'reduce' }); await E('mtAs', 'claim'); await settle();
+    const still = await page.evaluate(() => [...document.querySelectorAll('.ov.tpm *')].filter((e) => e.offsetParent && !e.closest('.pxfxwrap')).flatMap((e) => [getComputedStyle(e), getComputedStyle(e, '::after')].filter((c) => c.animationName !== 'none' && parseFloat(c.animationDuration) > 0.1).map(() => e.className)).slice(0, 5));
+    ok('reduced motion: nothing on the page moves by itself', !still.length, still); await page.emulateMedia({ reducedMotion: 'no-preference' });
+    for (const [iso, n] of [['2026-10-10T16:00:00Z', 2], ['2027-02-10T17:00:00Z', 4]]) { await page.clock.setSystemTime(new Date(iso)); for (const [w, h] of [[390, 844], [1440, 900]]) { await page.setViewportSize({ width: w, height: h }); await E('mtAs', 'free'); await settle(); const M = await E('mt');
+      ok(`Season ${n} at ${w}x${h} falls back to the plain mountain and still sells the pass`, M.vis && /^Get the Tour Pass/.test(M.txt) && M.tiers === 60 && !M.over.length && M.flag === null && !(await page.$('.tpm .tpd-fr')), { txt: M.txt, over: M.over.slice(0, 5) }); } }
+    await page.evaluate(() => { S.overlay = null; S.screen = 'title'; render(); });
   }
 
   head('page errors');
