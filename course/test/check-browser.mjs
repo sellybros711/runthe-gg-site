@@ -922,11 +922,33 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const f = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, { device: { course: last, queue: [] } }), q = f.page;
   await evening(q); const says = await q.evaluate(() => { const e = document.getElementById('resCause'); return e.offsetHeight > 0 ? e.textContent : ''; });
   ok(/Hole 2 opens tomorrow\.$/.test(says), 'signature holes: the day\'s card should say the hole opens tomorrow: ' + JSON.stringify(says));
+  /* on a slow machine: three frames a second. The line once kept the sim's clock, which gives a frame 0.1 s at most, so the third
+     message of a morning came after more than twelve seconds (CI, 2026-12-23). A CPU throttle alone does not slow a frame the GPU draws. */
+  await q.evaluate(() => { window.__lag = 300; const f = () => { if (!window.__lag) return; requestAnimationFrame(f); const end = performance.now() + window.__lag; while (performance.now() < end); }; f(); });
   await q.click('#nextDay'); await q.waitForFunction(() => window.__course.state().no === 251, null, { timeout: 15000 });
   const news = await lineSays(q, /is open\./, 12000), own = await q.evaluate(() => window.__course.state().sig.own.length); await q.evaluate(() => window.__course.openPlace('hole_2')); const c = await read(q); await q.click('#closePlace');
   ok(own === 18 && news === c.name + ' is open. Golfers pay ' + G.pays + ' times as much for hole 2.' && c.title === 'Hole 2 · ' + c.name && !c.shown, 'signature holes: it should open with its name, and nothing left to sell: ' + JSON.stringify({ own, news, c }));
+  await q.evaluate(() => { window.__lag = 0; });
   await q.evaluate(() => window.__course.look(40, 45, 24)); await q.waitForTimeout(1500); const near = await q.evaluate(() => window.__course.info()); await viaMenu(q, 'mapBtn'); await q.waitForTimeout(1500); const far = await q.evaluate(() => window.__course.info());
   for (const [where, i] of [['the course', near], ['the Map', far]]) ok(i.calls < 150 && i.triangles < 100000, 'signature holes: all eighteen on ' + where + ' drew ' + i.calls + ' calls and ' + i.triangles + ' triangles');
+  /* NO LASTING FACT IS LOST. Five messages in one frame on a page three times slower, with bad news cutting in on the first and a card
+     opened over the next: every kept one is shown, for long enough to read, one at a time. */
+  await q.keyboard.press('Escape'); const cdp = await f.context.newCDPSession(q); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 3 });
+  const five = await q.evaluate(async () => {
+    const C = window.__course, wait = ms => new Promise(r => setTimeout(r, ms)), seen = {}, el = document.getElementById('goalText'); let bad = false, card = false, two = 0;
+    for (let i = 0; i < 200 && (C.line().now || C.line().waiting.length); i++) await wait(40);
+    C.tell('Passing 1', 1400, 'day'); C.tell('Kept 1', 1400, 'good', 'today'); C.tell('Kept 2', 1400, 'day', 'today'); C.tell('Passing 2', 1400, 'good'); C.tell('Kept 3', 1400, 'good', 'always');
+    let was = performance.now(); const t0 = was;
+    while (performance.now() - t0 < 20000) {
+      await wait(30); const now = performance.now(), l = C.line(); if (l.now) { seen[l.now] = (seen[l.now] || 0) + now - was; if (el.textContent !== l.now) two++; } was = now;
+      if (!bad && l.now === 'Kept 1') { bad = true; C.tell('Bad news', 1400, 'bad'); }
+      if (!card && l.now === 'Kept 2') { card = true; C.openPlace('hole_2'); await wait(600); document.getElementById('closePlace').click(); was = performance.now(); }
+      if (!l.now && !l.waiting.length) break;
+    }
+    return { seen, bad, card, two };
+  });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  ok(five.bad && five.card && !five.two && ['Kept 1', 'Kept 2', 'Kept 3', 'Bad news'].every(k => five.seen[k] >= 1000), 'one voice, three times slower: every kept message should be shown long enough to read, whatever cut in: ' + JSON.stringify(five));
   ok(f.errors.length === 0, 'signature holes: console errors: ' + f.errors.slice(0, 4).join(' | ')); await f.context.close();
   notes.push('signature holes: "' + a.name + '" for $' + a.cost.toLocaleString('en-US') + ', a round ' + a.fee.join(' to ') + ', prestige ' + a.pres.join(' to ') + '; closed and said so, opened by name; all eighteen drew ' + near.triangles + ' triangles close up and ' + far.triangles + ' on the Map');
 }

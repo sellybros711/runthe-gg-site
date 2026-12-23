@@ -166,7 +166,7 @@ function fx(type, x, y, n, it) {
   else if (type === 'pad') { burst(x, y); pin = null; analytics.track('pad_buy', it && it.layout ? { id: n, layout: it.layout } : { id: n }); if (R) R.rebuild(S, ctx); }
   else if (type === 'clear') { burst(x, y); analytics.track('clear', { id: n }); if (R) R.rebuild(S, ctx); }
   else if (type === 'layout') { burst(x, y); analytics.track('layout', { ord: n, layout: it.layout }); if (R) R.rebuild(S, ctx); }
-  else if (type === 'tier') { tell(cfg.economy.tiers[n].name + ' from tomorrow. Higher fees.', 3000, 'good'); burst(x, y); pin = null; analytics.track('tier', { id: n }); buzz([30, 40, 60]); if (R) R.party(x, y, 60); }
+  else if (type === 'tier') { tell(cfg.economy.tiers[n].name + ' from tomorrow. Higher fees.', 3000, 'good', TODAY); burst(x, y); pin = null; analytics.track('tier', { id: n }); buzz([30, 40, 60]); if (R) R.party(x, y, 60); }
   else if (type === 'train') { burst(x, y); pin = null; if (R) R.rebuild(S, ctx); }
   else if (type === 'post') burst(x, y);
   else if (type === 'moved' || type === 'fired') { if (R) R.rebuild(S, ctx); }
@@ -177,7 +177,7 @@ function fx(type, x, y, n, it) {
   else if (type === 'built' || type === 'cleared') { if (R) R.rebuild(S, ctx); if (R) { if (type === 'built') { const f = R.fresh(); R.party(f ? f.x : x, f ? f.y : y, 44); } else R.party(x, y, 24); } buzz([20, 40, 40]); }
   else if (type === 'walkoff') { buzz([10, 60, 10]); walkedOff(S.groups[n - 1]); }
   else if (type === 'deco' || type === 'undeco') { if (R) { R.rebuild(S, ctx); R.dust(x, y, 1.2); } }
-  else if (type === 'land') { burst(x, y); tell('The land is yours. Travel from Your clubs.', 3000, 'good'); analytics.track('pad_buy', { id: 'land_' + n }); buzz(30); }
+  else if (type === 'land') { burst(x, y); tell('The land is yours. Travel from Your clubs.', 3000, 'good', TODAY); analytics.track('pad_buy', { id: 'land_' + n }); buzz(30); }
   else if (type === 'gm') { burst(x, y); analytics.track('upgrade', { id: 'gm', level: S.gm }); }
   else if (type === 'champ' || type === 'tourney') { burst(x, y); analytics.track('tourney', {}); }
   else if (type === 'mown') { if (S.player.mode === 'mower' && nearMe(x, y, 8)) { play('clean'); buzz(18); if (R) { R.twinkle(x, y, ctx.map.draw.greenR, 18); R.twinkle(x, y, ctx.map.draw.greenR * 0.5, 9); } } }
@@ -212,18 +212,27 @@ function newPlaces() {
      3. GOOD NEWS: the day's number and event, a goal met, an ace, a new chapter.
      4. SOMETHING CAME UP, with its Decide button, until it is decided or put off.
      5. THE JOB: what to do next.
-   News stays 2 to 3 seconds and then the job comes back. At most NEWS_MAX wait: past that the least important goes (good before
-   bad, then the oldest), and what has waited NEWS_OLD seconds of play is no longer news and is dropped. Nothing is lost by it:
-   the day's card and Your course hold it all. WHERE YOUR COURSE IS SAVED is kept nowhere else a player looks, so it is never
-   dropped (`keep`): it is next in its rank and goes ahead of the day's number, a new morning does not wipe it, and the hiring agent waits until it has been read. The clock on all of this stops while a sheet covers the line. */
+   News stays 2 to 3 seconds and then the job comes back.
+   WHAT CAN BE LOST. News is one of three things, and tell() is told which (`keep`):
+     passing   (nothing)  the day's number and event, a goal met, a walk off. At most NEWS_MAX wait: past that the least important goes
+                          (good before bad, then the oldest), and after NEWS_OLD seconds of waiting it is no longer news.
+     TODAY     a lasting fact about the course: a hole closed or open, a chapter, what a decision did. Never dropped for
+               room or for age, and not by anything that cuts in: it waits its turn again. Only the end of its day drops it.
+     ALWAYS    where your course is saved. The same, and the end of the day does not drop it either.
+   In its rank a kept one goes first, ahead of the day's number, and the hiring agent waits until it has been read.
+   THE CLOCK IS THE PLAYER'S, NOT THE SIM'S. A frame gives the sim 0.1 s at most, so on a slow machine the sim runs slow. Counted that
+   way three messages took over twelve seconds, and the last was not seen (2026-12-23). So voice() is given real seconds. It
+   stops while the line is covered or the day is paused, and a kept message that was covered has its full time again. */
+const TODAY = 'today', ALWAYS = 'always';
 const NEWS_MAX = 3, NEWS_OLD = 12, NEWS_RANK = { bad: 2, good: 1, day: 1 };
-const news = { q: [], now: null }, rankOf = n => NEWS_RANK[n.kind] + (n.keep ? 0.5 : 0);
+const news = { q: [], now: null, hid: false }, rankOf = n => NEWS_RANK[n.kind] + (n.keep ? 0.5 : 0);
 let asking = 0;   // an answer from the account is on its way, and the player is waiting for it
 let steady = '', steadyT = 0, laid = '', laidAs = '', sitOff = false;
 function tell(text, ms, kind, keep) {
-  if (!text || (news.now && news.now.text === text) || news.q.some(n => n.text === text)) return;
-  const left = Math.max(1.4, Math.min(3, (ms || 2400) / 1000)); news.q.push({ text, left, full: left, kind: kind || 'good', keep: !!keep, age: 0 });
-  while (news.q.length > NEWS_MAX) { let k = -1; news.q.forEach((n, i) => { if (!n.keep && (k < 0 || NEWS_RANK[n.kind] < NEWS_RANK[news.q[k].kind])) k = i; }); if (k < 0) break; news.q.splice(k, 1); }
+  const same = text && [news.now].concat(news.q).find(n => n && n.text === text); if (same && !same.keep) same.keep = keep || '';
+  if (!text || same) return;
+  const left = Math.max(1.4, Math.min(3, (ms || 2400) / 1000)); news.q.push({ text, left, full: left, kind: kind || 'good', keep: keep || '', age: 0 });
+  while (news.q.filter(n => !n.keep).length > NEWS_MAX) { let k = -1; news.q.forEach((n, i) => { if (!n.keep && (k < 0 || NEWS_RANK[n.kind] < NEWS_RANK[news.q[k].kind])) k = i; }); news.q.splice(k, 1); }
 }
 /* somebody is about to leave a station that is yours to run, and you are not there: the sim's own reading of their patience */
 const JOB_OF = { counter: 'checkin', tee: 'sendoff', pace: 'bev', keys: 'keys', snack: 'snack' };
@@ -234,14 +243,19 @@ function urgent(g) {
   return false;
 }
 const covered = () => homeUp() || overview || !!designing || !!decor || !!document.querySelector('.veil.on');
-/* one step of the voice: `dt` seconds of play in front of the player */
+/* something else takes the line: what was kept, or `unread`, waits its turn again */
+function cut(unread) { const n = news.now; news.now = null; if (n && (n.keep || unread)) { n.left = n.full; news.q.unshift(n); } }
+/* one step of the voice: `dt` real seconds with the line in front of the player */
 function voice(dt) {
   if (!S || ended || covered()) return;
+  if (news.hid) { news.hid = false; if (news.now && news.now.keep) news.now.left = news.now.full; }
   const now = urgent(goal);
   for (let i = news.q.length - 1; i >= 0; i--) if ((news.q[i].age += dt) > NEWS_OLD && !news.q[i].keep) news.q.splice(i, 1);
-  if (news.now && ((news.now.left -= dt) <= 0 || now)) { const n = news.now; news.now = null; if (now && (n.full - n.left < 1 || (n.keep && n.left > 0))) { n.left = n.full; news.q.unshift(n); } }   // cut before it could be read: it waits its turn again
-  if (news.now && news.now.kind !== 'bad' && news.q.some(n => n.kind === 'bad')) news.now = null;   // bad news does not wait for good news to finish
-  if (news.now && news.now.kind === 'day' && news.q.some(n => n.keep)) { const n = news.now; news.now = null; if (n.full - n.left < 1) { n.left = n.full; news.q.push(n); } }   // nor does the answer to a save wait for the day's number, which comes after it if it was not read
+  if (news.now && (news.now.left -= dt) <= 0) news.now = null;
+  const n = news.now, unread = n && n.full - n.left < 1;
+  if (n && now) cut(unread);
+  else if (n && n.kind !== 'bad' && news.q.some(q => q.kind === 'bad')) cut(false);          // bad news does not wait for good news to finish
+  else if (n && n.kind === 'day' && !n.keep && news.q.some(q => q.keep)) cut(unread);        // nor does a kept one wait for the day's number, which comes after it if it was not read
   if (!news.now && !now && news.q.length) { let k = 0; news.q.forEach((n, i) => { if (rankOf(n) > rankOf(news.q[k])) k = i; }); news.now = news.q.splice(k, 1)[0]; }
   if (news.now) { layLine(news.now.text, news.now.kind); return; }
   /* the job, once it has held still for a moment: a line that flickers is not read */
@@ -260,9 +274,10 @@ function layLine(text, kind, g) {
   laid = text; laidAs = kind || ''; $('goalText').textContent = text; el.className = (kind || '') + (text === EVENT.rain[1] ? ' rain' : '');
   if (!CALM) { el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 200); }
 }
-function hush() { news.q = (news.now ? [news.now] : []).concat(news.q).filter(n => n.keep); news.now = null; steady = laid = ''; }
+/* the day is over, or another one begins: its news goes with it */
+function hush() { news.q = (news.now ? [news.now] : []).concat(news.q).filter(n => n.keep === ALWAYS); news.now = null; steady = laid = ''; }
 /* the account's answer is still to come, or not yet read. (An answer that never comes does not hold anybody for long: agentStep) */
-const saveUnread = () => asking > 0 || !!(news.now && news.now.keep) || news.q.some(n => n.keep);
+const keptUnread = () => asking > 0 || !!(news.now && news.now.keep) || news.q.some(n => n.keep);
 
 /* ---- the words for the day's event, the kinds of group, and what a review says ---- */
 const EVENT = { outing: ['Outing', 'An outing is booked. Busy day.'], rain: ['Rain', 'It rained. The greens are rough.'],
@@ -311,7 +326,7 @@ function agentStep(dt) {
   a.walk = false;
   if (a.leave) { agent = null; return; }
   if (!Object.keys(S.pools).length) { a.leave = true; return; }   // nothing left to hand over
-  if (saveUnread() && a.t < 15) return;                             // a list over the line would hide where your course is saved
+  if (keptUnread() && a.t < 15) return;                             // a list over the line would hide where your course is saved, and what the night changed
   if (!document.querySelector('.veil.on')) { openCrew({ mode: 'agent', i: 0, hired: 0, ok: false }); analytics.track('agent_list', { no: S.no }); }
 }
 let morning = [];   // what the night brought, for Your course: [what, how much]
@@ -338,10 +353,10 @@ function begin() {
     play('dawn');
     if (S.no > 1) tell('Day ' + S.no + '. Earn ' + money(S.goal) + '.', 2200, 'day');   // on day one the line goes straight to the golfers on their way
     if (S.event) tell(S.champ ? CHAMP_DAY : EVENT[S.event][1], 2800, 'day');
-    if (opened.length) tell('Hole ' + opened.join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' open.', 2600);
-    if (sigNew) tell(sigNew + ' is open. Golfers pay ' + cfg.economy.signature.pays + ' times as much for hole ' + S.sig.own[S.sig.own.length - 1] + '.', 3000);
-    if (S.shut) tell('Hole ' + S.shut + ' is closed. ' + reopens(), 2800, 'day');
-    if (moved) tell(moved, 3000);
+    if (opened.length) tell('Hole ' + opened.join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' open.', 2600, 'good', TODAY);
+    if (sigNew) tell(sigNew + ' is open. Golfers pay ' + cfg.economy.signature.pays + ' times as much for hole ' + S.sig.own[S.sig.own.length - 1] + '.', 3000, 'good', TODAY);
+    if (S.shut) tell('Hole ' + S.shut + ' is closed. ' + reopens(), 2800, 'day', TODAY);
+    if (moved) tell(moved, 3000, 'good', TODAY);
   }
   opened = []; sigNew = '';
   analytics.track('shift_start', { no: S.no });
@@ -611,7 +626,7 @@ function finish() {
    device the moment it ends, so a slow or lost connection never holds the morning: after NEXT_WAIT it starts anyway and
    the day is filed when the answer comes (store.js keeps it queued). */
 /* a day that was kept is not news. One that was not is. */
-function savedNews(how) { if (how === 'server') tell('Your account had a newer course.', 3000, 'bad', true); else if (how === 'refused') tell('That day could not be saved.', 3000, 'bad', true); else if (how === 'held') tell('Not saved yet. We will try again.', 3000, 'bad', true); }
+function savedNews(how) { if (how === 'server') tell('Your account had a newer course.', 3000, 'bad', ALWAYS); else if (how === 'refused') tell('That day could not be saved.', 3000, 'bad', ALWAYS); else if (how === 'held') tell('Not saved yet. We will try again.', 3000, 'bad', ALWAYS); }
 const NEXT_WAIT = 4000;
 let nextAsked = false;
 function goNext() {
@@ -1075,11 +1090,11 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (!fontsAsked && S && (S.tick > 0 || $('which').classList.contains('on'))) fontsLater();   // a question about which course is not left under the loading screen
   if (SND && S) { SND.mower(S.player.mode === 'mower' && !paused); SND.ambient(parseInt(clockOf(S, cfg), 10)); SND.music(); }
-  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const real = Math.min(0.5, (now - last) / 1000), dt = Math.min(0.1, real); last = now;   // `dt` is the sim's, `real` is the reader's (voice)
   if (!S) return;
   if (sizeDue) { sizeDue = false; size(); }   // a new resolution clears the canvas: it is set just before a draw, never after one (that showed an empty field for a frame)
   DRAW.edit = designing || decor;   // the renderer lights the course evenly for these and marks the hole (render.js markHole)
-  if (paused) { pace = 1; const up = $('place').classList.contains('on') && !homeUp(); if ((overview || designing || decor || up) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : decor ? decor.focus : up ? lookAt : null; DRAW.job = DRAW.way = null; if (up) { DRAW.night = null; moods(); } R.draw(S, ctx, 1, now / 1000, null, DRAW); spots(); } return; }
+  if (paused) { news.hid = true; pace = 1; const up = $('place').classList.contains('on') && !homeUp(); if ((overview || designing || decor || up) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : decor ? decor.focus : up ? lookAt : null; DRAW.job = DRAW.way = null; if (up) { DRAW.night = null; moods(); } R.draw(S, ctx, 1, now / 1000, null, DRAW); spots(); } return; }
   DRAW.focus = lookAt; agentStep(dt); DRAW.agent = agent;
   if (!ended) {
     if (!bot && afoot(S.player)) handT = cfg.shift.handsS; else handT -= dt;
@@ -1105,7 +1120,7 @@ function frame(now) {
     if (!ended) prices();
     const to = target(), day = S.phase !== 'after';
     DRAW.route = showRoute; DRAW.overview = overview; DRAW.job = to; DRAW.way = to && !overview ? wayTo(to) : null; DRAW.night = day || bot ? null : DRAW.pads;
-    R.draw(S, ctx, ended ? 1 : acc / TICK, now / 1000, to, DRAW); arrow(to); moods(); you(); stickShow(to); spots(); voice(dt); if (!ended) ringTicks();
+    R.draw(S, ctx, ended ? 1 : acc / TICK, now / 1000, to, DRAW); arrow(to); moods(); you(); stickShow(to); spots(); voice(real); if (!ended) ringTicks();
   }
   /* dynamic resolution: drop a step when frames run long, climb back when they are short */
   frames++; frameMs += dt * 1000;
@@ -1123,7 +1138,7 @@ function frame(now) {
 }
 document.addEventListener('visibilitychange', () => {
   paused = document.hidden || !$('home').hidden || overview || !!designing || !!decor || !!document.querySelector('.veil.on:not(#results)') || (!bot && !ended && $('results').classList.contains('on'));
-  if (document.hidden) { input.release(); analytics.last(); keepDay(); }
+  if (document.hidden) { news.hid = true; input.release(); analytics.last(); keepDay(); }
   last = performance.now();
 });
 
@@ -1400,7 +1415,7 @@ $('backBtn').addEventListener('click', () => {
     const p = document.createElement('p'), t = document.createElement('span'), go = document.createElement('button');
     t.textContent = (b.course.brand && b.course.brand.name ? b.course.brand.name + ' · ' : '') + 'Day ' + (b.course.shiftsFiled + 1) + ' · ' + money(b.course.cash) + ' · ' + new Date(b.at).toLocaleDateString();
     go.type = 'button'; go.className = 'btn small'; go.textContent = 'Restore';
-    go.addEventListener('click', () => { if (store.restore(i)) { $('menu').classList.remove('on'); paused = document.hidden; begin(); tell('Restored. It is kept on this device.', 3000); } });
+    go.addEventListener('click', () => { if (store.restore(i)) { $('menu').classList.remove('on'); paused = document.hidden; begin(); tell('Restored. It is kept on this device.', 3000, 'good', ALWAYS); } });
     p.append(t, go); box.append(p);
   });
 });
@@ -2166,7 +2181,7 @@ function closeDesign(save) {
   if (save) {
     command(S, 'design', D.ord, designEncode(D.list)); if (R) R.snapshot(S); step(S, ctx);
     analytics.track('design', { ord: D.ord, points: designPoints(D.list, cfg) });
-    tell('Hole ' + D.ord + ' is set. Golfers play it tomorrow.', 2600);
+    tell('Hole ' + D.ord + ' is set. Golfers play it tomorrow.', 2600, 'good', TODAY);
   }
   S.holes = holesOf(map, S.layouts, S.designs, cfg);
   if (R) R.rebuild(S, ctx);
@@ -2355,7 +2370,7 @@ function openSit() {
   x.choices.forEach((ch, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (i === 0 ? ' plain' : ''); b.disabled = !!(ch.cost && S.cash < ch.cost);
     b.textContent = ch.label + (ch.cost ? ' · ' + money(ch.cost) : ''); { const sm = document.createElement('small'); sm.textContent = stakeText(i); b.append(sm); }
-    b.addEventListener('click', () => { command(S, 'choose', i); step(S, ctx); closeSheet('sit'); tell(fill(ch.say, sit), 2800); hud(true); analytics.track('situation', { id: sit.id, pick: i }); });
+    b.addEventListener('click', () => { command(S, 'choose', i); step(S, ctx); closeSheet('sit'); tell(fill(ch.say, sit), 2800, 'good', TODAY); hud(true); analytics.track('situation', { id: sit.id, pick: i }); });
     box.append(b);
   });
   $('sitNote').textContent = (x.choices.some(c => c.cost) ? 'You have ' + money(S.cash) + '. ' : '') + 'Leave it, and it goes the first way when the gates close.';
@@ -2405,7 +2420,7 @@ function chose(useAccount) {
   const how = store.choose(useAccount); $('menu').classList.remove('on'); endSolo(); closeSheet('which'); leaveHome();
   if (how === 'sending') { tell('Saving this course to your account.', 2600); paintAcct(); resync(true); return; }
   if (keyOf(store.course()) !== courseKey && !ended) begin();
-  tell(useAccount ? 'Your account\'s course is loaded.' : 'Kept on this device, not in your account.', 2800, 'good', true); paintAcct();
+  tell(useAccount ? 'Your account\'s course is loaded.' : 'Kept on this device, not in your account.', 2800, 'good', ALWAYS); paintAcct();
 }
 $('whichDevice').addEventListener('click', () => chose(false));
 $('whichAccount').addEventListener('click', () => chose(true));
@@ -2417,7 +2432,7 @@ function resync(told) {
     if (how === 'ask') { askWhich(); return; }
     /* a different course arrived (the account's): the day starts again on it */
     if (keyOf(store.course()) !== courseKey && (!ended || $('results').classList.contains('on'))) { if (!ended) begin(); }
-    if (told) { news.q = news.q.filter(n => !/^Saving/.test(n.text)); if (news.now && /^Saving/.test(news.now.text)) news.now = null; tell(how === 'saved' ? 'Saved to your account.' : how === 'refused' || how === 'server' ? 'Your account\'s course is loaded.' : 'Not saved to your account yet. We will try again.', 3000, how === 'saved' ? 'good' : 'bad', true); }
+    if (told) { news.q = news.q.filter(n => !/^Saving/.test(n.text)); if (news.now && /^Saving/.test(news.now.text)) news.now = null; tell(how === 'saved' ? 'Saved to your account.' : how === 'refused' || how === 'server' ? 'Your account\'s course is loaded.' : 'Not saved to your account yet. We will try again.', 3000, how === 'saved' ? 'good' : 'bad', ALWAYS); }
     paintAcct();
   }, done);
 }
