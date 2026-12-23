@@ -712,6 +712,38 @@ async function main() {
     ok(run1 && run1.v === 1 && Array.isArray(run1.roster), 'and the first device picks that run up on its next pull');
     await two.page.evaluate(() => { document.querySelector('#b-mark').click(); });
 
+    // ---- a career deleted on the front page is deleted on the account ----
+    /* Delete career writes the slot with nobody in it, one write past the shelf. A row
+       dropped, or a write the shelf refused, would let the other device put him back. */
+    const him = JSON.parse(fs.readFileSync(path.join(HERE, 'build/fixtures/career-v1-saves.json'), 'utf8')).saves.nba_mid;
+    for (const d of [one, two]) {
+      await d.page.evaluate(() => { document.querySelector('#b-mark').click(); });
+      await d.page.waitForFunction(() => !!window.RTF_CAREER_UI, null, { timeout: 30000 });
+    }
+    await one.page.evaluate((c) => {
+      localStorage.setItem('rtf.life.v1', JSON.stringify({ cur: c, hof: [] }));
+      const r = JSON.parse(localStorage.getItem('rtf.rev.v1') || '{}'); r.life = 5; localStorage.setItem('rtf.rev.v1', JSON.stringify(r));
+      return window.RTF_SYNC.pull();
+    }, him);
+    await quiet(one.page);
+    await two.page.evaluate(() => window.RTF_SYNC.pull());
+    await two.page.waitForFunction(() => { const v = JSON.parse(localStorage.getItem('rtf.life.v1') || 'null'); return !!(v && v.cur); }, null, { timeout: 15000 }).catch(() => {});
+    ok((await readLs(two.page, 'rtf.life.v1') || {}).cur, 'a career in progress is on both devices');
+    const hadBtn = await two.page.evaluate(() => { window.RTF_CAREER_UI.reload(); const b = document.querySelector('#b-delcareer'); if (b) b.click(); return !!b; });
+    ok(hadBtn, 'the second device can delete it from the front page');
+    if (hadBtn) {
+      const walletRow = JSON.stringify(shelf.rows.get('user-one/rtf/wallet') || null), recRow = JSON.stringify(shelf.rows.get('user-one/rtf/career') || null);
+      await two.page.evaluate(() => document.querySelector('#fr-yes').click());
+      await quiet(two.page);
+      const lifeRow = shelf.rows.get('user-one/rtf/life');
+      ok(lifeRow && lifeRow.payload.v && lifeRow.payload.v.cur === null && lifeRow.payload.rev === 6, `deleting it clears it on the account, one write past the shelf (rev ${lifeRow && lifeRow.payload.rev})`);
+      ok(JSON.stringify(shelf.rows.get('user-one/rtf/wallet') || null) === walletRow && JSON.stringify(shelf.rows.get('user-one/rtf/career') || null) === recRow, 'and the coins and the badge record on the account do not move');
+      await one.page.evaluate(() => window.RTF_SYNC.pull());
+      await one.page.waitForFunction(() => { const v = JSON.parse(localStorage.getItem('rtf.life.v1') || 'null'); return !!v && !v.cur; }, null, { timeout: 15000 }).catch(() => {});
+      await quiet(one.page);
+      ok((await readLs(one.page, 'rtf.life.v1')).cur === null, 'and the first device lets him go on its next pull, rather than putting him back');
+    }
+
     // ---- somebody else's browser -----------------------------------------
     /* TWO ACCOUNTS ON ONE BROWSER. Signing in as somebody else must NOT fold the previous
        reader's runs, rings and streak into their cabinet: that is a disclosure rather than a

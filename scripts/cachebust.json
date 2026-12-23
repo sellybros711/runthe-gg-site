@@ -3501,8 +3501,8 @@
       "sha": "3010b0841f90f639"
     },
     "possession-ui.js": {
-      "v": "18",
-      "sha": "8a166c69f7c3ddcd"
+      "v": "20",
+      "sha": "25d490c6fc267e6f"
     },
     "ticker.js": {
       "v": "4",
@@ -3541,8 +3541,8 @@
       "sha": "14d401c9313d16be"
     },
     "career-ui.js": {
-      "v": "99",
-      "sha": "c2bf1cba82d00604"
+      "v": "100",
+      "sha": "765a2de7784e62d9"
     }
   },
   "ideas/index.html": {

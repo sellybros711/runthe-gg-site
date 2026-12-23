@@ -894,7 +894,8 @@ async function possessions() {
     requestAnimationFrame(look);
   }));
   const fxEnd = (page) => page.waitForSelector('.ps .ps-end:not([hidden])', { timeout: 20000 }).then(() => page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return Object.assign(l.fx(), { end: l.st.end, made: !!(l.result() && (l.result().made === true || l.result().made > 0)) }); }));
-  const waitPlay = (page) => page.waitForFunction(() => { const l = window.RTF_POSS_UI.live(); return l && l.phase() === 'play'; }, null, { timeout: 8000 });
+  /* a cap on the wall, not a claim: on the steady clock the walk-on is 96 frames, more than 8s on a starved box */
+  const waitPlay = (page) => page.waitForFunction(() => { const l = window.RTF_POSS_UI.live(); return l && l.phase() === 'play'; }, null, { timeout: 20000 });
   /* THE BOT, through the page: possession.js's decent bot reads the state and
      its wish is played on the controls, a thumb on the stick, J to pass and
      Space held until the meter is in the green. */
@@ -953,8 +954,14 @@ async function possessions() {
     await page.click('#scov .ps-go');
     await waitPlay(page);
     if (!lay) {
-    lay = await page.evaluate(() => { const L = window.RTF_POSS_UI.live().layout(), pad = document.querySelector('.ps .ps-pad').getBoundingClientRect(); return { left: (L.ox - 25 * L.S) / L.dpr, right: (L.ox + 25 * L.S) / L.dpr, bottom: (L.oy + 47 * L.S * L.F) / L.dpr, top: (L.oy + (4 * L.S * L.F) - 12.6 * L.V) / L.dpr, padTop: pad.top, w: innerWidth, hud: document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom, R: L.R, dpr: L.dpr }; });
-    ok(lay.left >= 0 && lay.right <= lay.w && lay.top >= lay.hud - 1 && lay.bottom <= lay.padTop, `14 the whole half court is on the screen and none of it is under the controls (${Math.round(lay.left)}..${Math.round(lay.right)} across, ${Math.round(lay.top)}..${Math.round(lay.bottom)} down, controls from ${Math.round(lay.padTop)})`);
+    /* THE BROADCAST CAMERA (the owner's call, 2026-12-23). The half court used
+       to be fitted whole and flat, and the claim here was that it was all on
+       the screen. The camera now follows the play, so what is held is what a
+       player needs: in every frame of play you, the ball and the whole basket
+       are between the bar and the controls, head to foot, and so is every
+       teammate of a set play. Sampled a few ticks apart, moving. */
+    lay = await page.evaluate(() => { const l = window.RTF_POSS_UI.live(), L = l.layout(), v = l.view ? l.view() : null, pad = document.querySelector('.ps .ps-pad').getBoundingClientRect(); return { padTop: pad.top * L.dpr, w: L.dw, h: L.dh, hud: document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom * L.dpr, R: L.R, dpr: L.dpr, persp: !!L.at, near: L.at ? L.at(0, 40).s : 0, far: L.at ? L.at(0, 0).s : 0, z: v && v.z }; });
+    ok(lay.persp && lay.near > lay.far * 1.3, `14 the floor is in perspective: a foot at half court is drawn bigger than a foot at the baseline (${lay.near && (lay.near / lay.far).toFixed(2)} times)`);
     ok(Number.isInteger(lay.R) && lay.R >= 1, `14 a cell is a whole number of device pixels (${lay.R} at ${lay.dpr}x)`);
     /* Who is real is read in the page, beside the kits. It was read in node,
        where there is no window, and only reached when a teammate had a face
@@ -964,12 +971,29 @@ async function possessions() {
     ok(kits.real.length === kits.mates.length && kits.def.faceless && kits.mates.every((k, i) => k.faceless || !kits.real[i]) && !kits.me.faceless, `14 every defender and every real teammate is faceless; you are drawn as you (faces on: ${faced.join(', ') || 'none'})`);
     }
     a = await live(page);
+    await page.evaluate(() => { const w = window.__cam = { n: 0, bad: [], cells: [], zs: [], xs: [], edge: 0, pic: 0 }; const top = document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom, padEl = document.querySelector('.ps .ps-pad').getBoundingClientRect().top;
+      const see = () => { const l = window.RTF_POSS_UI.live(); if (!l || !l.look || l.phase() !== 'play' || l.hold().on || l.st.t < 0.5) { if (l && l.phase() === 'play' && l.look) requestAnimationFrame(see); return; }
+        const L = l.layout(), k = l.look(), t = top * L.dpr - 2, b = padEl * L.dpr + 2, inn = (q, px, py) => q[0] >= -px && q[2] <= L.dw + px && q[1] >= t - py && q[3] <= b + py; w.n++;
+        if (!inn(k.men[k.me], 0, 0)) w.bad.push('you ' + k.men[k.me]); if (!inn(k.rim, 0, 0)) w.bad.push('rim ' + k.rim); if (k.ball && (k.ball[0] < 0 || k.ball[0] > L.dw || k.ball[1] < t || k.ball[1] > b)) w.bad.push('ball ' + k.ball);
+        /* a teammate cutting may lead the easing by half his own width, no more */
+        for (let i = 1; i < 5; i++) { const m = k.men['off' + i], hw = (m[2] - m[0]) / 2; if (!inn(m, hw, hw)) w.bad.push('mate ' + i + ' ' + m); }
+        w.cells.push(k.men[k.me][4] / L.dpr); w.zs.push(k.z); w.xs.push(k.x);
+        if (k.x > 0.5 || k.x + L.dw * k.z < L.dw - 0.5 || k.y > 0.5 || k.y + L.dh * k.z < L.dh - 0.5) w.edge++;
+        requestAnimationFrame(see); };
+      requestAnimationFrame(see); });
     await page.keyboard.down('ArrowUp'); await ticksOn(page, 36); await page.keyboard.up('ArrowUp');
     k1 = await live(page);
     const zb = await page.evaluate(() => { const r = document.querySelector('.ps .ps-zone').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
     await page.mouse.move(zb.x, zb.y); await page.mouse.down(); await page.mouse.move(zb.x + 55, zb.y, { steps: 4 }); await ticksOn(page, 30);
     k2 = await live(page);
     await page.mouse.up();
+    if (tryNo === 1) {
+      const cam = await page.evaluate(() => { const w = window.__cam; return { n: w.n, bad: w.bad.slice(0, 3), nb: w.bad.length, cell: Math.max(0, ...w.cells), z: [Math.min(...w.zs), Math.max(...w.zs)], x: Math.max(...w.xs) - Math.min(...w.xs), edge: w.edge }; });
+      ok(cam.n >= 3 && !cam.nb, `14 in every frame of play you, the ball, the basket and your teammates are on the screen, clear of the bar and the controls (${cam.n} frames, ${cam.nb} off${cam.nb ? ': ' + cam.bad.join('; ') : ''})`);
+      ok(cam.edge === 0 && (cam.z[1] - cam.z[0] > 0.005 || cam.x > 2), `14 the camera eases with the play and never shows past the edge of the picture (zoom ${cam.z.map((q) => q.toFixed(2)).join(' to ')}, ${Math.round(cam.x)}px of pan)`);
+      const was = w < 760 ? 1 : 2;   /* css pixels a cell of a man was, before this camera */
+      ok(cam.cell > was * 1.2, `14 you are drawn bigger than the flat camera drew you (${cam.cell.toFixed(2)} css pixels a cell, was ${was})`);
+    }
     await page.keyboard.down('Space'); await page.waitForTimeout(700); await page.keyboard.up('Space');
     await ticksOn(page, 3);
     s1 = await live(page);
@@ -1156,6 +1180,34 @@ async function possessions() {
       ok(!g.made || (g.spawned > 0 && g.flashed === 3), `14 a green that goes down throws sparks off the rim and turns it gold for three frames (${g.made ? 'made' : 'missed'}, ${g.spawned} sparks, ${g.flashed} gold frames)`);
       ok(g.made ? true : g.spawned === 0 && /^Green/.test(g.word), `14 a green that rims out still says Green and throws nothing (${g.made ? 'made' : g.spawned + ' sparks, ' + g.word})`);
       await o.ctx.close();
+      /* A MAKE IS SHOWN AGAIN, once, close, and a press skips it. The engine's
+         answer is set here (a make), because the claim is about the picture. */
+      for (const skip of [false, true]) {
+        const q = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG', init: steady });
+        await q.page.evaluate(() => { const C = window.RTF_CAREER, ch = C.choose; C.choose = function(){ return Object.assign({}, ch.apply(C, arguments), { made: true, won: true, text: 'It goes.' }); }; });
+        await q.page.waitForSelector('.ps', { timeout: 30000 });
+        await waitPlay(q.page);
+        await greenShot(q.page);
+        const rp = await q.page.evaluate((skip) => new Promise((done) => {
+          const vis = () => { const e = document.querySelector('.ps .ps-rep'); return e ? getComputedStyle(e).visibility : 'none'; };
+          const t0 = performance.now(), seen = { rep: 0, z: 0, live: 0, marks: 0, order: [] };
+          const see = () => { const l = window.RTF_POSS_UI.live(), p = l.phase(); if (seen.order[seen.order.length - 1] !== p) seen.order.push(p);
+            if (p === 'result' && l.view) seen.live = Math.max(seen.live, l.view().z);
+            if (p === 'replay') { seen.rep++; seen.word = vis(); if (skip && seen.rep === 40) document.querySelector('.ps').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 9 })); }
+            if (p === 'end' || performance.now() - t0 > 40000) { seen.gone = vis(); seen.end = !document.querySelector('.ps .ps-end').hidden; return done(seen); } requestAnimationFrame(see); };
+          requestAnimationFrame(see); }), skip);
+        ok(rp.rep > 0 && rp.word === 'visible' && rp.gone === 'hidden' && rp.end && rp.order.filter((x) => x === 'replay').length === 1 && (!skip || rp.rep < 60), `14 a make is shown again once${skip ? ', and a press skips it' : ''}, then the end card (${rp.order.join(', ')}; ${rp.rep} frames)`);
+        ok(!q.boom.length, `14 the replay: no page errors (${q.boom.join(' | ') || 'none'})`);
+        await q.ctx.close();
+      }
+      {
+        /* the bug says the club, and one clock: the bar, the glass and the sim agree */
+        const q = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG' });
+        await q.page.waitForSelector('.ps', { timeout: 30000 }); await waitPlay(q.page); await ticksOn(q.page, 20);
+        const bug = await q.page.evaluate(() => { const l = window.RTF_POSS_UI.live(), b = document.querySelector('.ps .ps-bug'), r = b.getBoundingClientRect(), c = [...b.children].map((x) => x.getBoundingClientRect()); return { clk: +(b.querySelector('.ps-clk b') || {}).textContent, sim: l.st.clock, tm: b.querySelector('.tm').textContent, op: b.querySelector('.op').textContent, on: r.left >= 0 && r.right <= innerWidth && r.top >= 0, cut: c.some((x) => x.height > r.height + 1 || x.right > r.right + 1), has: (b.querySelector('.has') || {}).className || '' }; });
+        ok(Math.abs(bug.clk - bug.sim) < 0.2 && bug.tm && bug.op && bug.on && !bug.cut && /tm/.test(bug.has), `14 the bug: both clubs, the arrow on the side with the ball, and the sim's own clock (${bug.tm} ${bug.op} ${bug.clk} against ${bug.sim.toFixed(2)})`);
+        await q.ctx.close();
+      }
       const o2 = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG' });
       await o2.page.waitForSelector('.ps', { timeout: 30000 });
       await waitPlay(o2.page);
@@ -1413,8 +1465,11 @@ async function possessions() {
     const o = await open(390, 844, { dpr: 2, reduced: true, hash: '#play=buzzer' });
     await o.page.waitForSelector('.ps', { timeout: 30000 });
     await waitPlay(o.page);
+    await o.page.evaluate(() => { window.__still = { z: [], ph: [] }; const see = () => { const l = window.RTF_POSS_UI.live(); if (!l || !l.view) return; const v = l.view(); window.__still.z.push([v.z, v.x, v.y].join()); window.__still.ph.push(l.phase()); if (l.phase() !== 'end') requestAnimationFrame(see); }; requestAnimationFrame(see); });
     const r = await botPlay(o.page);
     ok(r.end && r.ans, `14 with reduced motion a possession plays to its end (${r.end && r.end.kind}, ${Math.round(r.ms)}ms)`);
+    const still = await o.page.evaluate(() => ({ n: window.__still.z.length, v: [...new Set(window.__still.z)], rep: window.__still.ph.includes('replay') }));
+    ok(still.n > 3 && still.v.length === 1 && /^1,/.test(still.v[0]) && !still.rep, `14 with reduced motion the camera holds one wide shot and nothing is replayed (${still.v.length} views in ${still.n} frames, ${still.v[0]})`);
     ok(!o.boom.length, `14 no page errors (${o.boom.join(' | ') || 'none'})`);
     await o.ctx.close();
     const o3 = await open(390, 844, { dpr: 2, reduced: true, hash: '#play=buzzer&pos=SG', init: steady });
