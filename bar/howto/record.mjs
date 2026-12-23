@@ -115,8 +115,8 @@ async function record(page, name, secs, clip, during, lead = 0) {
   /* out goes picture FADE to the last, and the last FADE of them turn into the first FADE: the end meets the start */
   const src = ['-framerate', String(FPS), '-i', path.join(dir, 'f%03d.png')], size = 'scale=' + W + ':' + H + ':flags=lanczos,format=yuv420p,setsar=1';
   const graph = '[0:v]' + size + ',split[a][b];[a]trim=start_frame=' + FADE + ',setpts=PTS-STARTPTS[body];[b]trim=end_frame=' + FADE + ',setpts=PTS-STARTPTS[head];[body][head]xfade=transition=fade:duration=' + FADE / FPS + ':offset=' + (n - 2 * FADE) / FPS + '[v]';
-  execFileSync('ffmpeg', ['-v', 'error', '-y', ...src, '-filter_complex', graph, '-map', '[v]', '-c:v', 'libx264', '-preset', 'veryslow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-crf', '27', '-movflags', '+faststart', path.join(OUT, name + '.mp4')]);
-  return (at) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(dir, 'f' + String(Math.min(n - 1, Math.round(at * FPS))).padStart(3, '0') + '.png'), '-vf', 'scale=' + W + ':' + H + ':flags=lanczos', '-q:v', '5', path.join(OUT, name + '.jpg')]);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', ...src, '-filter_complex', graph, '-map', '[v]', '-c:v', 'libx264', '-preset', 'veryslow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-crf', '28.8', '-movflags', '+faststart', path.join(OUT, name + '.mp4')]);
+  return (at) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(dir, 'f' + String(Math.min(n - 1, Math.round(at * FPS))).padStart(3, '0') + '.png'), '-vf', 'scale=' + W + ':' + H + ':flags=lanczos', '-pix_fmt', 'yuvj420p', '-q:v', '5', path.join(OUT, name + '.jpg')]);
 }
 
 const pathLeft = (P) => { let d = 0, x = P.x, y = P.y; for (const [a, b] of P.path) { d += Math.hypot(a - x, b - y); x = a; y = b; } return d; };
@@ -209,7 +209,8 @@ const JOBS = {
   /* the next level of a piece, and the piece changing in the room */
   async level() {
     const page = await closeUp({ ...EARLY, seed: 3, cash: 3000, layout: { ...EARLY.layout, lv: { stools: 5 } } });
-    await tap(page, '#decoBtn'); await page.waitForTimeout(500); await tap(page, '#decoTabs [data-top="levels"]'); await page.waitForTimeout(500);
+    await tap(page, '#decoBtn'); await page.waitForTimeout(500); /* on a busy machine the sheet is still sliding up and the tap on its tab misses, so it is tried again */
+    for (let i = 0; i < 20 && !(await page.$('#decoList [data-lv="stools"]')); i++) { await tap(page, '#decoTabs [data-top="levels"]'); await page.waitForTimeout(1000); }
     await tap(page, '#decoList [data-lv="stools"]'); await page.waitForTimeout(3000);
     (await record(page, 'level', 4, LOW, async (i) => { if (i === FADE + 8) await tap(page, '#buyBtn'); }))(1.6);
     return page;

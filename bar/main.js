@@ -14,13 +14,13 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=53';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=24';
-import { createSnap } from './snap.js?v=78';
+import { createSnap } from './snap.js?v=87';
 import { weatherOf, giftOf, giftPiece, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, usualOf, coastersFor, dueOn } from './sim.js?v=59';
 import { tomorrowOf } from './tomorrow.js?v=3';
 import { drinkArt, ingArt, stationArt, glassArt, keepArt, coasterArt, coasterKind, heartArt } from './icons.js?v=4';
 import { makeBot } from './bot.js?v=57';
 import { createStore } from './store.js?v=52';
-import { createRenderer, wearOpts } from './render.js?v=104';
+import { createRenderer, wearOpts } from './render.js?v=113';
 import { createSound } from './sound.js?v=8';
 import { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } from './juice.js?v=1';
 
@@ -1954,7 +1954,7 @@ function homeUi() {
 }
 /* THE HOW TO PLAY CLIPS, in the order a new player meets each thing. Recorded from the game by `howto/record.mjs`: a clip
    named here is a job there. Record them again when the look of the game moves on, and bump CLIP_V. */
-const CLIP_V = 10;
+const CLIP_V = 12;
 const CLIPS = [
   ['order', 'Take the order', 'A raised hand is ready to order. Tap it and you walk over. A whole table orders at once.'],
   ['pour', 'Pour it right', 'Tap a station and pick a drink. Hold the button. Let go between the green rings. Perfect pours tip the most.'],
@@ -2324,8 +2324,8 @@ window.__bar = {
   summary: () => ({ phase: S.phase, night: S.no, take: Math.round(S.take), result: S.result, built: { ...S.built }, cash: cashNow(S) }),
   load(b) { bar = upgradeBar(b, CONFIG); debugPlay = true; store.debug(bar); begin(); },
   /* THE NEW PIECES, to look at only: nothing is bought, nothing is saved, and the game never asks for the file (pieces2.js) */
-  pieces: async (items) => { const N = await import('./pieces2.js?v=2'); renderer.trial(items && items.length ? (map) => N.buildNew(map, items) : null); return N.NEW_PIECES; },
-  newPic: async (id, style, t = 12.4) => { const N = await import('./pieces2.js?v=2'); return snap.model(() => { const b = N.buildNew(null, [{ id, style }], { light: false }); b.tick(t, null); return b.group; }, N.NEW_PIECES[id].cat === 'wall'); },
+  pieces: async (items) => { const N = await import('./pieces2.js?v=5'); renderer.trial(items && items.length ? (map) => N.buildNew(map, items) : null); return N.NEW_PIECES; },
+  newPic: async (id, style, t = 12.4) => { const N = await import('./pieces2.js?v=5'); return snap.model(() => { const b = N.buildNew(null, [{ id, style }], { light: false }); b.tick(t, null); return b.group; }, N.NEW_PIECES[id].cat === 'wall'); },
   deco: () => ({ open: deco.open, mode: deco.mode() }),
   marker: () => fightMarker(S, CONFIG),
   game: GAME,

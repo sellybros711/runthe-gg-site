@@ -16,8 +16,8 @@
  * Sizes are in the room's own units (`room.js` W, Zof; a wall is 3.4 high). The front wall stands at y = 0, the east
  * wall at x = map.w + 0.2, and the street is y < 0. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, Batch, canvasTex, glowTex, paintWall } from './room.js?v=47';
-import { pixelSurface } from './look.js?v=6';
+import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=58';
+import { bench, barrel, crate, wheelie, keg, basket, windowBox, swan } from './outdoors.js?v=1';
 
 const GROUND = 3.4, TOP = 6.3, ROOF = 6.62;   // the shopfront's height, the upper floor's, the parapet's
 const IRON = 0x18181b;
@@ -148,7 +148,9 @@ export function buildFront(map, layout, opt = {}) {
   const tex = (t) => { temps.push(t); return t; };
 
   /* stone, iron and leaves share one batch: each batch is a draw call, and the street view has a budget */
-  const timber = new Batch(), stone = new Batch(), metal = stone, glass = new Batch(), lit = new Batch(), leaf = stone;
+  const timber = new Prop(1500), stone = new Prop(3000), metal = stone, glass = new Prop(100), lit = new Prop(200), leaf = stone; stone.as(PLAIN);
+  /* stand both at a spot on the pavement or the wall, facing the road, and put them back */
+  const put = (x, y, f, ...a) => { timber.go(x, y); stone.go(x, y); f(...a); timber.go().as(WOOD); stone.go().as(PLAIN); };
   const bricks = new Bricks();
   const glows = [], bulbs = [], rooms = [];
 
@@ -247,8 +249,7 @@ export function buildFront(map, layout, opt = {}) {
   }
   /* swan neck lamps over the fascia, one to each bay, washing the board with light */
   const lampAt = (x) => {
-    metal.box(x - 0.018, x + 0.018, YF - 0.42, YF, F1 + 0.3, F1 + 0.336, IRON); metal.box(x - 0.018, x + 0.018, YF - 0.42, YF - 0.384, F1 + 0.12, F1 + 0.336, IRON);
-    metal.cyl(x, YF - 0.42, 0.1, F1 + 0.04, F1 + 0.13, IRON, 8); lit.cyl(x, YF - 0.42, 0.06, F1 + 0.02, F1 + 0.05, 0xffe2a8, 8);
+    put(x, YF, () => { stone.push(0, F1, 0); swan(stone, 0.52); stone.pop(); }); lit.cyl(x, YF - 0.42, 0.06, F1 + 0.02, F1 + 0.05, 0xffe2a8, 8);
     glows.push([x, YF - 0.42, F1 - 0.1, 0xffc070, 1.5, 0.5]);
   };
   /* the Lamps level hangs them: one bare bulb on a flex to start, then a swan neck to every other bay, then to every bay */
@@ -271,9 +272,7 @@ export function buildFront(map, layout, opt = {}) {
     if (on) glows.push(face === 's' ? [(a + b) / 2, at - 0.2, (h0 + h1) / 2, 0xffb860, 2.2, 0.22] : [at + 0.2, (a + b) / 2, (h0 + h1) / 2, 0xffb860, 2.2, 0.22]);
     /* a flower box on the sill of every other window, then on every one */
     if (!boarded && (has('allBoxes') || (has('boxes') && k % 2 === 0))) {
-      bx(a - 0.04, b + 0.04, h0, h0 + 0.16, 0.26, 0x3a2416, timber);
-      const fl = [0xe0483f, 0xf2c94c, 0xe98ac0, 0xffffff, 0xd86a2a];
-      for (let i = 0; i < 9; i++) { const u = a + (b - a) * (i + 0.5) / 9, hh = 0.12 + ((i * 7 + k) % 4) * 0.035; bx(u - 0.07, u + 0.07, h0 + 0.14, h0 + 0.16 + hh, 0.25 - (i % 2) * 0.05, snow ? 0xdfe6ee : 0x3f7a45, leaf); if (!snow) bx(u - 0.035, u + 0.035, h0 + 0.16 + hh, h0 + 0.21 + hh, 0.2, fl[(i + k) % fl.length], leaf); }
+      const t = face === 's' ? 0 : Math.PI / 2, m = (a + b) / 2, X = face === 's' ? m : at, Y = face === 's' ? at : m; timber.go(X, Y, t, h0); stone.go(X, Y, t, h0); windowBox(timber, stone, (b - a) / K + 0.08, k, snow); timber.go().as(WOOD); stone.go().as(PLAIN);
     }
   };
   upper.forEach(([a, b, h0, h1], k) => sash('s', a, b, h0, h1, YF, k));
@@ -297,17 +296,23 @@ export function buildFront(map, layout, opt = {}) {
   /* THE ROOF and the ceiling under it. The ceiling is what you see past the lamps when you look in at the window. */
   stone.box(X0, X1, YF, YB, TOP + 0.1, TOP + 0.2, snow ? 0xe6ecf3 : 0x2c2a30);
   lit.box(X0, X1, YF + 0.02, YB, GROUND + 0.02, GROUND + 0.04, 0x1c120d);
+  /* THE FELT on it, which a phone's home looks straight down on: strips laid side by side, each lapped over the last, with a few
+     patches, a cooler with its fan, two vents and the hatch you come up by. Snow lies in drifts and leaves the kit showing */
+  { const w = 1.15; for (let y = YF + 0.1, i = 0; y < YB - 0.2; y += w, i++) { const e = Math.min(YB - 0.1, y + w), c = snow ? [0xe6ecf3, 0xdce4ee, 0xeef2f7][i % 3] : [0x2c2a30, 0x34313a, 0x2f2c35][i % 3]; stone.go((X0 + X1) / 2, (y + e) / 2, 0, TOP + 0.2); const a = (X1 - X0) / 2 / K - 0.05, b = (e - y) / 2 / K; stone.lay(-a, a, -b, b, 0.004, c).lay(-a, a, b - 0.05, b, 0.008, snow ? 0xc9d3df : 0x1c1a20); if (!snow && i % 3 === 1) stone.lay(a * (i % 2 ? -0.5 : 0.35), a * (i % 2 ? -0.5 : 0.35) + 1.1, -b * 0.6, b * 0.5, 0.011, 0x413d49); }
+    const kx = X0 + (X1 - X0) * 0.64; stone.go(kx, 5.6, 0, TOP + 0.2).bx(-0.7, 0.7, 0.1, 0.82, -0.5, 0.5, 0x9aa0a6, { r: 0, off: 'back', top: snow ? 0xeef2f7 : 0xb0b6bc }); if (!snow) stone.disc(0, 0.825, 0, 0.36, 0x34383e, null, 9).ring(0, 0.83, 0, 0.32, 0.4, 0xd0d6dc, 9); for (let k = 0; k < 4; k++) stone.patch(-0.58, 0.58, 0.24 + k * 0.13, 0.29 + k * 0.13, 0.504, 0x5a6066);
+    for (const [x, y] of [[X0 + 1.1, 9.2], [kx - 1.6, 3.1]]) stone.go(x, y, 0, TOP + 0.2).lathe([[0.08, 0], [0.075, 0.45], [0.17, 0.48], [0, 0.64]], 6, 0x8a9096);
+    stone.go(X0 + 2.6, 12.4, 0, TOP + 0.2).bx(-0.5, 0.5, 0, 0.28, -0.5, 0.5, 0x5e5852, { r: 0, off: 'back', top: snow ? 0xeef2f7 : 0x77716a }).bx(-0.12, 0.12, 0.28, 0.32, 0.3, 0.36, 0x1c1c20, { r: 0 }).go(); }
   /* a chimney stack with three pots, an aerial, a skylight glowing, a water tank on legs */
   const cx = X0 + 1.4, cy = 5.2;
   bricks.rect('s', cx - 0.5, cx + 0.5, TOP + 0.2, TOP + 1.55, cy - 0.35); bricks.rect('e', cy - 0.35, cy + 0.35, TOP + 0.2, TOP + 1.55, cx + 0.5); bricks.rect('w', cy - 0.35, cy + 0.35, TOP + 0.2, TOP + 1.55, cx - 0.5);
   stone.box(cx - 0.58, cx + 0.58, cy - 0.43, cy + 0.43, TOP + 1.55, TOP + 1.66, snow ? 0xeef2f7 : STONE_D);
-  for (const k of [-0.28, 0, 0.28]) stone.cyl(cx + k, cy, 0.1, TOP + 1.66, TOP + 2.0, 0xa6562f, 8, 0x1a1210);
+  for (const k of [-0.28, 0, 0.28]) stone.go(cx + k, cy, 0, TOP + 1.66).lathe([[0.12, 0], [0.12, 0.04], [0.085, 0.07], [0.075, 0.26], [0.1, 0.28], [0.1, 0.34], [0.07, 0.34], [0, 0.24, 0x1a1210]], 9, 0xa6562f).go();
   metal.box(X1 - 1.2, X1 - 1.17, 3, 3.03, TOP + 0.2, TOP + 1.9, IRON); for (const [h, l] of [[1.8, 0.5], [1.6, 0.4], [1.4, 0.3]]) metal.box(X1 - 1.185 - l, X1 - 1.185 + l, 3, 3.03, TOP + h, TOP + h + 0.025, IRON);
   stone.box(map.w / 2 - 0.9, map.w / 2 + 0.9, 8.4, 9.9, TOP + 0.2, TOP + 0.36, STONE_D); lit.box(map.w / 2 - 0.8, map.w / 2 + 0.8, 8.5, 9.8, TOP + 0.36, TOP + 0.38, 0xffc87a);
-  for (const [ax, ay] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) metal.box(X1 - 2.2 + ax - 0.04, X1 - 2.2 + ax + 0.04, 11.4 + ay - 0.04, 11.4 + ay + 0.04, TOP + 0.2, TOP + 0.75, IRON);
-  timber.cyl(X1 - 2.2, 11.4, 0.62, TOP + 0.75, TOP + 1.7, 0x6a4a2e, 12, snow ? 0xeef2f7 : 0x4a3220); metal.cyl(X1 - 2.2, 11.4, 0.64, TOP + 1.0, TOP + 1.04, IRON, 12); metal.cyl(X1 - 2.2, 11.4, 0.64, TOP + 1.4, TOP + 1.44, IRON, 12);
+  stone.box(X1 - 2.65, X1 - 1.75, 10.95, 11.85, TOP + 0.68, TOP + 0.76, 0x4a3a2c); for (const [ax, ay] of [[-0.38, -0.38], [0.38, -0.38], [-0.38, 0.38], [0.38, 0.38]]) metal.box(X1 - 2.2 + ax - 0.04, X1 - 2.2 + ax + 0.04, 11.4 + ay - 0.04, 11.4 + ay + 0.04, TOP + 0.2, TOP + 0.75, IRON);
+  put(X1 - 2.2, 11.4, () => { timber.push(0, TOP + 0.75, 0).lathe([[0.6, 0], [0.63, 0.45], [0.6, 0.95], [0.66, 0.94], [0.4, 1.16], [0, 1.3]], 14, 0x6a4a2e); timber.pop(); for (const y of [0.12, 0.45, 0.78]) stone.hoop(0, TOP + 0.75 + y, 0, 0.635, 0.014, IRON, 14, 3); if (snow) stone.lathe([[0.62, TOP + 1.72], [0.38, TOP + 1.95], [0, TOP + 2.08]], 12, 0xeef2f7); });
   /* a dive has a satellite dish bolted to the parapet, and a patch of new felt on the roof */
-  if (G < 0.5) { metal.box(X1 - 3.4, X1 - 3.36, 0.5, 0.54, ROOF, ROOF + 0.5, IRON); metal.cyl(X1 - 3.38, 0.4, 0.3, ROOF + 0.4, ROOF + 0.46, 0xc9ccd2, 10, 0xdfe2e8); metal.box(X1 - 3.39, X1 - 3.37, 0.18, 0.42, ROOF + 0.46, ROOF + 0.5, IRON); if (!snow) stone.box(map.w / 2 + 1.4, map.w / 2 + 3.2, 3.2, 5.0, TOP + 0.2, TOP + 0.215, 0x3a3840); }
+  if (G < 0.5) { metal.box(X1 - 3.4, X1 - 3.36, 0.5, 0.54, ROOF, ROOF + 0.5, IRON); stone.go(X1 - 3.38, 0.4, 0, ROOF + 0.5).push(0, 0, 0, 1.15).lathe([[0, -0.05], [0.13, -0.015], [0.2, 0.04], [0.18, 0.04], [0, -0.025]], 10, 0x8f949c).pop().go(); metal.box(X1 - 3.39, X1 - 3.37, 0.18, 0.42, ROOF + 0.46, ROOF + 0.5, IRON); if (!snow) stone.box(map.w / 2 + 1.4, map.w / 2 + 3.2, 3.2, 5.0, TOP + 0.2, TOP + 0.215, 0x3a3840); }
   /* a downpipe on the east wall, and a hopper at its head */
   metal.box(X1 + 0.02, X1 + 0.1, 0.5, 0.58, 0.14, TOP - 0.02, 0x23252b); metal.box(X1 + 0.02, X1 + 0.16, 0.44, 0.64, TOP - 0.3, TOP - 0.06, 0x23252b);
 
@@ -341,19 +346,7 @@ export function buildFront(map, layout, opt = {}) {
 
   /* ---------------------------------------------------------------- baskets, bulbs and the things on the pavement */
   /* a hanging basket on a bracket at each end pier and beside the door */
-  const basket = (x) => {
-    metal.box(x - 0.012, x + 0.012, YF - 0.5, YF, 2.72, 2.745, IRON); metal.box(x - 0.006, x + 0.006, YF - 0.468, YF - 0.456, 2.4, 2.72, IRON);
-    leaf.cyl(x, YF - 0.46, 0.15, 2.2, 2.34, 0x5a3f28, 10, snow ? 0xe6ecf3 : 0x356f3c);
-    leaf.cyl(x, YF - 0.46, 0.1, 2.12, 2.2, 0x4a3424, 10);
-    if (!snow) {
-      const fl = [0xe0483f, 0xf2c94c, 0xe98ac0, 0xb98be0, 0xffffff];
-      /* a mound of leaves, small flowers set into it, and three trails of ivy */
-      for (let i = 0; i < 10; i++) { const an = i / 10 * Math.PI * 2, r = 0.1 + (i % 3) * 0.02, px = x + Math.cos(an) * r, py = YF - 0.46 + Math.sin(an) * r, hh = 2.34 + ((i * 5) % 4) * 0.025; leaf.box(px - 0.045, px + 0.045, py - 0.045, py + 0.045, 2.3, hh + 0.05, i % 2 ? 0x3f8a4a : 0x2f6f3a); leaf.box(px - 0.022, px + 0.022, py - 0.022, py + 0.022, hh + 0.05, hh + 0.085, fl[i % fl.length]); }
-      leaf.box(x - 0.03, x + 0.03, YF - 0.49, YF - 0.43, 2.36, 2.46, 0x3f8a4a); leaf.box(x - 0.02, x + 0.02, YF - 0.48, YF - 0.44, 2.46, 2.5, 0xe0483f);
-      for (const [ox, len] of [[-0.14, 0.26], [0.02, 0.36], [0.13, 0.2]]) leaf.box(x + ox - 0.014, x + ox + 0.014, YF - 0.6, YF - 0.572, 2.2 - len, 2.24, 0x3f8a4a);
-    }
-  };
-  if (has('baskets')) { basket(D0 - 0.42); basket(D1 + 0.42); } if (has('allBaskets')) { basket(X0 + 0.22); basket(X1 - 0.22); }
+  for (const [k, xs] of [['baskets', [D0 - 0.42, D1 + 0.42]], ['allBaskets', [X0 + 0.22, X1 - 0.22]]]) if (has(k)) for (const x of xs) put(x, YF, () => { stone.push(0, 0, 0.1); basket(stone, 2.72, snow); stone.pop(); });
   /* STRING LIGHTS: swags of bulbs along the cornice over the shopfront, and one line out to the lamp post */
   const swag = (x0, x1, y0, y1, h, sag, n) => { for (let i = 0; i <= n; i++) { const t = i / n; bulbs.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, h - Math.sin(t * Math.PI) * sag, i]); } };
   const posts = [X0 - 0.05].concat(left.map(([a, b]) => b + 0.15), [D1 + 0.15], right.map(([a, b]) => b + 0.15));
@@ -364,21 +357,18 @@ export function buildFront(map, layout, opt = {}) {
   /* at the top, a ring of bulbs round the fascia, as a marquee has */
   if (has('marquee')) { const n = Math.round((X1 - X0) / 0.22); for (const hh of [F0 + 0.02, F1 - 0.02]) for (let i = 0; i <= n; i++) bulbs.push([X0 + (X1 - X0) * i / n, YF - 0.215, hh, i === 0 ? 0 : i * 5]); }
   /* out on the pavement: two barrels to stand a pint on, a bench under the long window, a bicycle against the pier */
-  const barrel = (x, y) => { timber.cyl(x, y, 0.3, 0, 0.92, 0x6a4526, 12, 0x7a5230); for (const h of [0.12, 0.42, 0.76]) metal.cyl(x, y, 0.315, h, h + 0.045, 0x2a2a2e, 12); };
   if (!has('barrels')) {
     /* a dive's pavement: a wheelie bin with its lid up, a stack of crates, an empty keg, weeds along the wall */
     const bx = X0 + 0.9, by = YF - 0.55;
-    stone.box(bx - 0.3, bx + 0.3, by - 0.34, by + 0.3, 0.1, 1.05, 0x2f4a3a); stone.box(bx - 0.32, bx + 0.32, by + 0.22, by + 0.32, 1.05, 1.5, 0x263c2f);
-    for (const wx of [bx - 0.24, bx + 0.24]) metal.cyl(wx, by + 0.3, 0.09, 0, 0.18, 0x111114, 8);
-    for (let i = 0; i < 3; i++) { timber.box(X0 + 1.9, X0 + 2.5, YF - 0.75, YF - 0.3, i * 0.3, i * 0.3 + 0.27, [0xb8383a, 0x2f6fd0, 0xe0a52a][i]); for (let k = 0; k < 3; k++) metal.box(X0 + 1.94 + k * 0.19, X0 + 2.08 + k * 0.19, YF - 0.76, YF - 0.75, i * 0.3 + 0.06, i * 0.3 + 0.2, 0x1c1c20); }
-    metal.cyl(X0 + 3.0, YF - 0.5, 0.2, 0, 0.56, 0x9aa0a8, 12, 0xb9bec6); metal.cyl(X0 + 3.0, YF - 0.5, 0.215, 0.16, 0.2, 0x6f757d, 12); metal.cyl(X0 + 3.0, YF - 0.5, 0.215, 0.38, 0.42, 0x6f757d, 12);
+    put(bx, by, wheelie, stone); for (let i = 0; i < 3; i++) put(X0 + 2.2, YF - 0.5, () => { timber.push((i % 2) * 0.04, i * 0.28, 0, 0, (i - 1) * 0.07); crate(timber, [0xb8383a, 0x2f6fd0, 0xe0a52a][i], i === 2); timber.pop(); });
+    put(X0 + 3.0, YF - 0.45, keg, stone); put(X0 + 3.45, YF - 0.42, () => stone.push(0, 0.2, 0, 0, 0.3, Math.PI / 2) && keg(stone) || stone.pop());
     if (!snow) for (let i = 0; i < 14; i++) { const wx = X0 + 0.3 + hash(i) * (X1 - X0 - 0.6); if (wx > D0 - 0.2 && wx < D1 + 0.2) continue; leaf.box(wx, wx + 0.03, YF - 0.14, YF - 0.11, 0, 0.1 + hash(i + 9) * 0.16, 0x4a7a3a); leaf.box(wx + 0.04, wx + 0.065, YF - 0.16, YF - 0.13, 0, 0.06 + hash(i + 5) * 0.1, 0x3f6b34); }
-  } else { barrel(X0 + 1.0, YF - 0.95); barrel(X0 + 2.5, YF - 1.1); }
+  } else for (const [x, y] of [[X0 + 1.0, YF - 0.95], [X0 + 2.5, YF - 1.1]]) put(x, y, barrel, timber, stone);
   if (has('barrels')) for (const [bx, by] of [[X0 + 1.0, YF - 0.95], [X0 + 2.5, YF - 1.1]]) { glass.cyl(bx - 0.08, by + 0.04, 0.045, 0.92, 1.08, 0xf2b23a, 8); lit.cyl(bx - 0.08, by + 0.04, 0.04, 1.06, 1.1, 0xfff3d6, 8); glass.cyl(bx + 0.1, by - 0.06, 0.045, 0.92, 1.08, 0x7a3a14, 8); lit.cyl(bx + 0.1, by - 0.06, 0.04, 1.06, 1.1, 0xf3e2c0, 8); }
-  if (has('bench') && right.length) { const [a, b] = right[right.length - 1], m = (a + b) / 2; timber.box(m - 0.6, m + 0.6, YF - 0.62, YF - 0.22, 0.4, 0.46, 0x7a4f2c); timber.box(m - 0.6, m + 0.6, YF - 0.26, YF - 0.2, 0.46, 0.9, 0x7a4f2c); for (const k of [-0.5, 0.5]) metal.box(m + k - 0.03, m + k + 0.03, YF - 0.62, YF - 0.22, 0, 0.4, IRON); }
+  if (has('bench') && right.length) { const [a, b] = right[right.length - 1], m = (a + b) / 2; put(m, YF - 0.44, bench, timber, stone, 1.5); }
 
   /* ---------------------------------------------------------------- meshes */
-  const timberMat = pixelSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.04 }));
+  const timberMat = painted({ roughness: 0.62, metalness: 0.04 });
   const stoneMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 });
   const brickTex = canvasTex(512, 512, (g, w, h) => paintWall(g, w, h, 'brick', 4242));
   brickTex.wrapS = brickTex.wrapT = THREE.RepeatWrapping; temps.push(brickTex);
@@ -401,13 +391,13 @@ export function buildFront(map, layout, opt = {}) {
   }
   const glassMat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.2, roughness: 0.06, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide });
   const litMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-  const add = (b, mat, order) => { if (!b.p.length) return null; const m = b.mesh(mat); if (order) m.renderOrder = order; group.add(m); return m; };
+  const add = (b, mat, order) => { if (!b.n) return null; const m = b.mesh(mat); if (order) m.renderOrder = order; group.add(m); return m; };
   group.add(bricks.mesh(brickMat));
   add(stone, stoneMat); add(timber, timberMat); add(lit, litMat);
   const glassMesh = add(glass, glassMat, 6);
 
   /* the bulbs: one instanced mesh, and one set of points for their glow */
-  const bulbMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 6, 5), new THREE.MeshBasicMaterial({ toneMapped: false }), bulbs.length);
+  const bulbMesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.042, 0), new THREE.MeshBasicMaterial({ toneMapped: false }), bulbs.length);
   const BC = [0xffd27a, 0xff8a5a, 0xffe9b8, 0x8ad0ff, 0xffb04a], m4 = new THREE.Matrix4(), col = new THREE.Color(), gp = new Float32Array(bulbs.length * 3), gc = new Float32Array(bulbs.length * 3);
   bulbs.forEach(([x, y, h, i], k) => { m4.makeTranslation(W(x), h, Zof(y)); bulbMesh.setMatrixAt(k, m4); col.set(BC[i % BC.length]); bulbMesh.setColorAt(k, col); gp[k * 3] = W(x); gp[k * 3 + 1] = h; gp[k * 3 + 2] = Zof(y) + 0.02; gc[k * 3] = col.r; gc[k * 3 + 1] = col.g; gc[k * 3 + 2] = col.b; });
   group.add(bulbMesh);

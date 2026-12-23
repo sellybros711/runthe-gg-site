@@ -13,12 +13,12 @@
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { cellsOf } from './map.js?v=24';
 import { chrome, lacquer, handleGeometry, pixelSurface } from './look.js?v=6';
-import { K, W, Zof, Batch, Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=2';
-import { sheet } from './art.js?v=2';
-import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=3';
+import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=14';
+import { sheet } from './art.js?v=14';
+import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=14';
 
 /* the bench's things, for the files that have always had them from here */
-export { K, W, Zof, Batch, Prop, WOOD, PLAIN, CLOTH, setTableLevel };
+export { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CLOTH, setTableLevel };
 const TAU = Math.PI * 2, Q = Math.PI / 2;
 
 export const LOOK = {
@@ -56,7 +56,7 @@ function boardGeometry(w, h, d) { const g = new THREE.BoxGeometry(w, h, d); g.cl
 /* A TAP on the bar: a chrome column and arm, a nozzle over the drip line, and a lacquered handle in the drink's
    colour with a gold band. Used for the two starting taps and the third. */
 const turned = (p, n) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), n);
-const tapParts = { col: turned([[0.088, -0.2], [0.088, -0.188], [0.07, -0.178], [0.056, -0.15], [0.05, -0.06], [0.046, 0.12], [0.056, 0.128], [0.056, 0.15], [0.046, 0.158], [0.048, 0.19], [0.036, 0.212], [0.014, 0.222], [0, 0.224]], 13), arm: new THREE.CylinderGeometry(0.03, 0.03, 0.15, 10), noz: turned([[0.017, -0.05], [0.021, -0.05], [0.024, -0.01], [0.03, 0.0], [0.03, 0.02], [0.024, 0.045]], 12), collar: new THREE.CylinderGeometry(0.04, 0.045, 0.05, 12), band: new THREE.TorusGeometry(0.043, 0.008, 5, 14), handle: handleGeometry(14) };
+const tapParts = { col: turned([[0.088, -0.2], [0.088, -0.188], [0.07, -0.178], [0.056, -0.15], [0.05, -0.06], [0.046, 0.12], [0.056, 0.128], [0.056, 0.15], [0.046, 0.158], [0.048, 0.19], [0.036, 0.212], [0, 0.224]], 11), arm: new THREE.CylinderGeometry(0.03, 0.03, 0.15, 10), noz: turned([[0.017, -0.05], [0.021, -0.05], [0.024, -0.01], [0.03, 0.0], [0.03, 0.02], [0.024, 0.045]], 12), collar: new THREE.CylinderGeometry(0.04, 0.045, 0.05, 12), band: new THREE.TorusGeometry(0.043, 0.008, 5, 14), handle: handleGeometry(14) };
 const gold = new THREE.MeshStandardMaterial({ color: 0xffb43d, metalness: 0.7, roughness: 0.25 });
 const tapMetal = { dull: new THREE.MeshStandardMaterial({ color: 0x7c8286, metalness: 0.6, roughness: 0.62 }), brass: new THREE.MeshStandardMaterial({ color: 0xc99a4a, metalness: 0.9, roughness: 0.22 }), gold: new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.95, roughness: 0.16 }) };
 /* how tall a tap stands at a level: the towers grow twice on the way up */
@@ -162,7 +162,6 @@ export function glow(color, size, opacity = 0.8) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
   s.scale.set(size, size, 1); return s;
 }
-const leopardTex = canvasTex(128, 128, (g, w, h) => { const r = grain(7); g.fillStyle = '#c99a4f'; g.fillRect(0, 0, w, h); for (let k = 0; k < 40; k++) { const x = r() * w, y = r() * h; g.fillStyle = '#3a2412'; g.beginPath(); g.ellipse(x, y, 6, 4, r() * 3, 0, TAU); g.fill(); g.fillStyle = '#8a5a2a'; g.beginPath(); g.ellipse(x, y, 3, 2, 0, 0, TAU); g.fill(); } });
 
 /* ---------------------------------------------------------------- the shell */
 /* `opt` is for the upgrade moment (`render.js` `leveled`): `skip` builds the room without one piece, `only` returns that
@@ -187,8 +186,12 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   const fw = W8 + 0.4, floor = new THREE.Mesh(new THREE.PlaneGeometry(fw, 14.4), new THREE.MeshStandardMaterial({ map: surfTex('floor', st.floor, [fw / 2 / K, 7.2 / K]), color: lf >= 2 ? 0xffffff : 0x9c9288, roughness: lf >= 3 ? 0.24 : lf >= 2 ? 0.38 : 0.72, metalness: 0.05 }));
   floor.scale.set(1 / K, 1 / K, 1); floor.rotation.x = -Math.PI / 2; floor.position.set(W(fw / 2), 0, Zof(7)); floor.receiveShadow = true; padd('floor', floor);
   /* the sidewalk in front of the door, below the cutaway south wall */
-  const walk = new THREE.Mesh(new THREE.PlaneGeometry(fw + (map.patio ? 4.8 : 0), 2.4), new THREE.MeshStandardMaterial({ color: 0x3a3836, roughness: 0.95 }));
-  walk.scale.set(1 / K, 1 / K, 1); walk.rotation.x = -Math.PI / 2; walk.position.set(W((fw + (map.patio ? 4.8 : 0)) / 2), -0.01, Zof(-1.2)); group.add(walk);
+  const pw = fw + (map.patio ? 4.8 : 0), slabs = canvasTex(256, 256, (g, w, h) => {
+    const r = grain(53); for (let i = 0; i < 4; i++) { const X = i % 2 * 128, Y = (i >> 1) * 128, v = 218 + ((r() * 30) | 0); g.fillStyle = `rgb(${v},${v - 3},${v - 8})`; g.fillRect(X, Y, 128, 128); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(X, Y, 128, 5); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(X, Y + 122, 128, 6); g.fillRect(X + 122, Y, 6, 128); }
+    for (let i = 0; i < 90; i++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.2)'; g.fillRect((r() * 60 | 0) * 4, (r() * 60 | 0) * 4, 4 + (r() * 3 | 0) * 4, 4); }
+  }, [pw / 2 / K, 1.2 / K]);
+  const walk = new THREE.Mesh(new THREE.PlaneGeometry(pw, 2.4), new THREE.MeshStandardMaterial({ map: slabs, color: 0x45433f, roughness: 0.95 }));
+  walk.scale.set(1 / K, 1 / K, 1); walk.rotation.x = -Math.PI / 2; walk.position.set(W(pw / 2), -0.01, Zof(-1.2)); group.add(walk);
   const wallH = 3.4, wt = surfTex('walls', st.walls, [Math.max(2, fw / 2) / K, 2]);
   const wallMat = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.9 });
   const back = new THREE.Mesh(new THREE.PlaneGeometry(fw, wallH), wallMat); back.scale.x = 1 / K; back.position.set(W(fw / 2), wallH / 2, Zof(14.2)); back.receiveShadow = true; group.add(back);
@@ -241,18 +244,20 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   if (lb >= 6) B.bx(-L2, L2, 1.09, 1.135, oz - 0.1, oz + 0.02, 0x2e1a10, { r: 0.02 });
   if (lb >= 7) (lb >= 10 ? M : B).lay(-HL + 0.1, HL - 0.1, -0.17, -0.12, 1.104, lb >= 10 ? GD : 0xc08a48);
   if (lb >= 8) for (let x = -HL + 0.02; x < HL; x += 2) { B.push(x + 0.02, 0, 0, 0, -Q).sawn([[0, 0.14], [0.05, 0.14], [0.06, 0.5], [0.085, 0.66], [0.17, 0.78], [0.19, 0.92], [0, 0.92]], -0.045, 0.045, 0x4a2816, { back: true, side: 0x5e3520 }).pop(); M.bx(x - 0.04, x + 0.08, 0.885, 0.935, 0.0, 0.205, btrim, { r: 0.008, under: true }); M.ball(x + 0.02, 0.62, 0.085, 0.022, btrim, 6, 3); }
-  if (lb >= 9) G.bx(-HL, HL, 0.922, 0.938, 0.056, 0.075, 0xffc070, { r: 0, under: true });
+  if (lb >= 9) G.bx(-L2, L2, 0.945, 0.972, oz - 0.031, oz - 0.018, 0xffc878, { r: 0, under: true });   // on the face of the apron: tucked up under the lip nobody would ever see it
   leave(); tagAll();
   /* WHAT STANDS ON IT: a mat at the taps, a coaster at every stool, and between the stools a bowl of nuts, napkins in a
      chrome holder, a card in its stand and a jar for tips. Nothing here is stock */
-  { const h = 1.1, my = (S.tap0.y + S.tap1.y) / 2; B.go(2.66, my, EAST).mat(-0.5, 0.5, -0.13, 0.13, h + 0.005, 'barmat'); B.go(2.66, S.shot.y, EAST).mat(-0.36, 0.36, -0.1, 0.1, h + 0.005, 'barmat'); }
-  map.stools.forEach((y, i) => B.go(cn.x1 + 0.03, y).disc(0, 1.106, 0, 0.074, 0xffffff, i % 2 ? 'coaster2' : 'coaster', 8, 1, 0.4 + i));
+  { const h = 1.1, my = (S.tap0.y + S.tap1.y) / 2; B.go(2.66, my, EAST).mat(-0.5, 0.5, -0.16, 0.16, h + 0.005, 'barmat'); B.go(2.66, S.shot.y, EAST).mat(-0.36, 0.36, -0.1, 0.1, h + 0.005, 'barmat'); }
+  /* they are made to be read from the game's own camera, where a hand's width is three dots: a size up, in strong colours, each
+     on a dark ring so it stands off the wood */
+  map.stools.forEach((y, i) => B.go(cn.x1 + 0.01, y).disc(0, 1.103, 0, 0.108, 0x140a06, null, 10).disc(0, 1.106, 0, 0.092, 0xffffff, i % 2 ? 'coaster2' : 'coaster', 10, 1, 0.4 + i));
   map.stools.slice().sort((a, b) => b - a).forEach((y, i, L) => {
-    if (i + 1 >= L.length) return; const q = (y + L[i + 1]) / 2; if (Math.abs(q - S.phone.y) < 0.6) return; stand(2.86, q, 0, 1.1); B.as(PLAIN);
-    if (i % 4 === 0) { B.lathe([[0.045, 0], [0.085, 0.045], [0.09, 0.05], [0.08, 0.048], [0.055, 0.03]], 10, 0x7a4a2a); B.lathe([[0.076, 0.04], [0.05, 0.055], [0, 0.062]], 8, 0xd8a45c); for (let k = 0; k < 5; k++) B.ball(Math.cos(k * 1.4) * 0.036, 0.06, Math.sin(k * 1.4) * 0.036, 0.013, k % 2 ? 0xe8bc74 : 0xb87a3a, 5, 3); }
-    else if (i % 4 === 1) { M.bx(-0.05, 0.05, 0, 0.1, -0.065, 0.065, STEEL, { r: 0.012 }); B.bx(-0.03, 0.054, 0.018, 0.088, -0.052, 0.052, 0xf8f4ea, { r: 0 }); }
-    else if (i % 4 === 2) { B.bx(-0.04, 0.04, 0, 0.018, -0.06, 0.06, 0x3a2216, { r: 0.005 }); B.push(0, 0.016, 0, 0, Q * 0.6).bx(-0.055, 0.055, 0, 0.15, -0.006, 0.006, 0x1f3a2c, { r: 0, tc: 0xffffff, t: { front: 'ticket' } }).pop(); }
-    else { B.lathe([[0.05, 0], [0.062, 0.02], [0.062, 0.1], [0.045, 0.125], [0.05, 0.135], [0.04, 0.13], [0.03, 0.09]], 9, 0xa8c4c0); B.pic(-0.034, 0.034, 0.03, 0.085, 0.0625, 'label'); for (const [a, c] of [[0.3, 0x7ab06a], [1.4, 0x8fc07a]]) B.push(0, 0.1, 0, 0, a, 0.25).bx(-0.022, 0.022, 0, 0.075, -0.003, 0.003, c, { r: 0 }).pop(); }
+    if (i + 1 >= L.length) return; const q = (y + L[i + 1]) / 2; if (Math.abs(q - S.phone.y) < 0.6) return; stand(2.8, q, 0, 1.1); B.as(PLAIN).disc(0, 0.003, 0, 0.15, 0x140a06, null, 10);
+    if (i % 4 === 0) { B.lathe([[0.06, 0], [0.12, 0.06], [0.13, 0.08], [0.115, 0.075], [0.09, 0.05]], 10, 0x2f6f9c); B.lathe([[0.112, 0.065], [0.07, 0.09], [0, 0.1]], 8, 0xc8863c); for (let k = 0; k < 6; k++) B.ball(Math.cos(k * 1.1) * 0.055, 0.092, Math.sin(k * 1.1) * 0.055, 0.021, k % 2 ? 0xf0c070 : 0x9a5a28, 4, 2); }
+    else if (i % 4 === 1) { M.bx(-0.075, 0.075, 0, 0.13, -0.095, 0.095, STEEL, { r: 0.014 }); B.bx(-0.05, 0.05, 0.12, 0.165, -0.07, 0.07, 0xf4ecd8, { r: 0.008 }); B.bx(0.07, 0.08, 0.03, 0.1, -0.07, 0.07, 0xc8322a, { r: 0 }); }
+    else if (i % 4 === 2) { B.bx(-0.06, 0.06, 0, 0.026, -0.1, 0.1, 0x3a2216, { r: 0.006 }); B.push(0, 0.02, 0, 0, Q * 0.6); B.bx(-0.09, 0.09, 0, 0.22, -0.008, 0.008, 0x1f4a34, { r: 0 }); for (const [a, b, c] of [[0.17, 0.195, 0xffd070], [0.12, 0.135, 0xf6f2e4], [0.085, 0.1, 0xf6f2e4], [0.05, 0.065, 0xf6f2e4]]) B.patch(-0.065, a > 0.15 ? 0.065 : 0.03, a, b, 0.009, c); B.pop(); }
+    else { B.lathe([[0.075, 0], [0.09, 0.025], [0.09, 0.14], [0.066, 0.18], [0.074, 0.192], [0.06, 0.19], [0.05, 0.12]], 9, 0x3f8f86); B.pic(-0.055, 0.055, 0.045, 0.125, 0.0905, 'label'); for (const [a, c] of [[0.3, 0x9ad07a], [1.4, 0xb8e08a], [2.4, 0x7ab06a]]) B.push(0, 0.13, 0, 0, a, 0.28).bx(-0.034, 0.034, 0, 0.125, -0.004, 0.004, c, { r: 0 }).pop(); }
   });
   leave();
   /* the back bar, its mirror and its bottles */
@@ -285,7 +290,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   leave(); tagAll();
   /* the bottles on it are your stock (bottles.js, placed by render.js): a new pub's shelves are bare. What does live on the
      counter below them is the bar's own: folded towels, the old radio, a jar of pickled eggs, a knife and a board */
-  stand(0.36, 10.55, EAST, 0.95); B.as(CLOTH); [0xf0ece0, 0xe4dccb, 0xf4f0e4].forEach((c, i) => { B.bx(-0.13 + i * 0.006, 0.13 - i * 0.004, i * 0.045, i * 0.045 + 0.043, -0.1, 0.1, c, { r: 0.018 }); B.patch(-0.075, -0.05, i * 0.045 + 0.006, i * 0.045 + 0.037, 0.1015, 0xc0392b); });
+  stand(0.36, 10.55, EAST, 0.95); B.as(CLOTH); [0x2f7a80, 0xf0e8d8, 0xb8483a].forEach((c, i) => { B.bx(-0.13 + i * 0.006, 0.13 - i * 0.004, i * 0.045, i * 0.045 + 0.043, -0.1, 0.1, c, { r: 0.018 }); B.patch(-0.075, -0.05, i * 0.045 + 0.006, i * 0.045 + 0.037, 0.1015, 0xc0392b); });
   stand(0.32, 9.45, EAST, 0.95); B.as(PLAIN).bx(-0.19, 0.19, 0, 0.22, -0.08, 0.08, 0xb8442e, { r: 0.03, top: 0xd05a3c }); B.pic(-0.165, 0.02, 0.035, 0.185, 0.0815, 'grille'); B.push(0.1, 0.125, 0.081, Q).disc(0, 0, 0, 0.055, 0xf4e8c8, null, 12).pop(); B.push(0.1, 0.125, 0.084, 0, 0, 0.5).patch(-0.004, 0.004, 0, 0.05, 0, 0xc0261f).pop(); for (const x of [0.06, 0.14]) M.push(x, 0.045, 0.08, Q).lathe([[0.018, 0], [0.016, 0.02], [0, 0.022]], 8, BR).pop(); M.rod([0.14, 0.2, -0.04], [0.3, 0.52, -0.06], 0.006, STEEL, 4); M.tube([[-0.13, 0.215, 0], [-0.12, 0.265, 0], [0.12, 0.265, 0], [0.13, 0.215, 0]], 0.01, BR, 5);
   stand(0.36, 7.15, EAST, 0.95); B.as(PLAIN).lathe([[0.075, 0], [0.085, 0.02], [0.085, 0.17], [0.06, 0.2], [0.066, 0.205, 0xb03a2a], [0.066, 0.24, 0xb03a2a], [0, 0.245, 0xb03a2a]], 11, 0xc8d4b0); for (const [x, y, z] of [[0.05, 0.05, 0.056], [-0.03, 0.07, 0.07], [0.02, 0.12, 0.072], [-0.055, 0.13, 0.048]]) B.ball(x, y, z, 0.026, 0xfff4e0, 6, 4); B.pic(-0.04, 0.04, 0.075, 0.13, 0.0865, 'label');
   stand(0.38, 6.3, EAST, 0.95); B.bx(-0.15, 0.15, 0, 0.022, -0.1, 0.1, 0xa87444, { r: 0.008, t: { top: 'seatwood' } }); B.as(PLAIN); for (const [x, z] of [[-0.07, -0.02], [-0.02, 0.05]]) B.disc(x, 0.028, z, 0.032, 0xffffff, 'citrus', 8); B.ball(0.05, 0.05, -0.04, 0.034, 0xf0c83a, 7, 5); M.bx(0.01, 0.15, 0.024, 0.03, 0.045, 0.07, STEEL, { r: 0 }); B.bx(0.15, 0.22, 0.02, 0.036, 0.045, 0.07, 0x1a1412, { r: 0.004 });
@@ -324,7 +329,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   for (const x of [-ww + 0.07, ww - 0.07]) B.lathe([[0.035, 0], [0.03, 0.05]], 7, 0x1c1e20) && B.push(x, 0, wf - 0.08).lathe([[0.035, 0], [0.028, 0.06]], 7, 0x1c1e20).pop();
   if (lw < 2) { B.patch(ww * 0.2, ww * 0.62, 0.2, 0.34, wf + 0.003, 0x8a5a3a); B.push(-ww * 0.4, 0.44, wf + 0.004, 0, 0, 0.12).patch(-0.14, 0.14, -0.022, 0.022, 0, 0xd8ccaa).pop(); }   // rust, and a strip of tape
   M.rod([-ww + 0.09, 0.545, wf + 0.05], [ww - 0.09, 0.545, wf + 0.05], 0.016, wtrim, 7); for (const x of [-ww + 0.13, ww - 0.13]) M.rod([x, 0.545, wf], [x, 0.545, wf + 0.05], 0.011, wtrim, 5);
-  if (lw >= 3) { const f = lw >= 9 ? G : B; f.pic(-ww + 0.1, ww - 0.1, 0.14, 0.45, wf + 0.006, 'washglass', lw >= 9 ? 0xb4ecff : 0xffffff); f.pop && M.mould(0, 0.295, [[ww - 0.08, 0.175, wf], [ww - 0.085, 0.17, wf + 0.014], [ww - 0.1, 0.155, wf + 0.008]], wtrim); }
+  if (lw >= 3) { const f = lw >= 9 ? G : B; f.pic(-ww + 0.1, ww - 0.1, 0.14, 0.45, wf + 0.006, lw >= 9 ? 'washlit' : 'washglass'); f.pop && M.mould(0, 0.295, [[ww - 0.08, 0.175, wf], [ww - 0.085, 0.17, wf + 0.014], [ww - 0.1, 0.155, wf + 0.008]], wtrim); }
   const lampOn = (x, c) => { M.push(x, 0.675, wf, Q).lathe([[0.03, 0], [0.028, 0.01], [0.02, 0.011]], 9, STEEL).pop(); G.push(x, 0.675, wf + 0.006, Q).lathe([[0.02, 0], [0.012, 0.014], [0, 0.017]], 8, c).pop(); };
   if (lw >= 4) lampOn(-ww + 0.09, 0x4dff7a);
   if (lw >= 7) { lampOn(-ww + 0.18, 0xffc83d); B.bx(0, ww - 0.07, 0.62, 0.73, wf - 0.01, wf + 0.008, 0x15171a, { r: 0.005 }); for (let k = 0; k < 4; k++) B.patch(0.04 + k * 0.08, 0.09 + k * 0.08, 0.65, 0.7, wf + 0.0095, [0x9fe8ff, 0xe8f4f8, 0xe8f4f8, 0xff8a6a][k]); }
@@ -363,20 +368,20 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   tagAll('stools');
   for (const y of map.stools) {
     for (const b of [B, M, T]) b.go(map.stoolX, y);
-    if (lst < 2) B.stamp(key + 'b', (p) => { p.foot = true; p.as(CROSS).lathe([[0.2, 0], [0.205, 0.02], [0.17, 0.045], [0.07, 0.07], [0.045, 0.12], [0.055, 0.2], [0.075, 0.24], [0.055, 0.28], [0.042, 0.34], [0.048, 0.52], [0.065, 0.6], [0.05, 0.64], [0.08, 0.7], [0.16, 0.72]], 9, 0x5a3a22); p.hoop(0, 0.26, 0, 0.13, 0.014, 0x4a2e1a, 10, 4); for (const a of [0, Q, 2 * Q, 3 * Q]) p.rod([Math.cos(a) * 0.05, 0.26, Math.sin(a) * 0.05], [Math.cos(a) * 0.13, 0.26, Math.sin(a) * 0.13], 0.011, 0x4a2e1a, 4); });
+    if (lst < 2) B.stamp(key + 'b', (p) => { p.foot = true; p.as(CROSS).lathe([[0.205, 0], [0.18, 0.04], [0.06, 0.08], [0.05, 0.18], [0.076, 0.24], [0.044, 0.32], [0.046, 0.52], [0.066, 0.6], [0.06, 0.67], [0.16, 0.72]], 9, 0x5a3a22); p.hoop(0, 0.26, 0, 0.13, 0.014, 0x4a2e1a, 10, 3); for (const a of [0, Q, 2 * Q, 3 * Q]) p.rod([Math.cos(a) * 0.05, 0.26, Math.sin(a) * 0.05], [Math.cos(a) * 0.13, 0.26, Math.sin(a) * 0.13], 0.011, 0x4a2e1a, 4); });
     else M.stamp(key + 'm', (p) => {
-      p.lathe([[0.228, 0], [0.222, 0.026], [0.1, 0.055], [0.044, 0.11], [0.04, 0.4], [0.054, 0.41], [0.034, 0.44], [0.036, 0.66], [0.15, 0.715]], 10, smet);
+      p.lathe([[0.228, 0], [0.2, 0.034], [0.05, 0.1], [0.04, 0.4], [0.054, 0.41], [0.035, 0.45], [0.036, 0.7]], 10, smet);
       if (lst >= 3) { p.hoop(0, 0.3, 0, 0.185, 0.017, sring, 12, 3); for (const a of [0.5, 0.5 + TAU / 3, 0.5 + 2 * TAU / 3]) p.rod([Math.cos(a) * 0.04, 0.3, Math.sin(a) * 0.04], [Math.cos(a) * 0.18, 0.3, Math.sin(a) * 0.18], 0.012, sring, 4); }
       if (lst >= 7) p.lathe([[0.262, 0.708], [0.288, 0.72], [0.278, 0.75]], 14, sring);
-      if (lst >= 6) for (const d of [-0.15, 0.15]) p.tube([[0.2, 0.72, d], [0.29, 0.74, d], [0.315, 0.8, d], [0.33, backTop - 0.03, d]], 0.014, smet, 5);
+      if (lst >= 6) for (const d of [-0.15, 0.15]) p.tube([[0.2, 0.72, d], [0.29, 0.74, d], [0.325, 0.8, d * 1.04], [0.33, 0.9, d * 1.04]], 0.014, smet, 5);
       if (lst >= 10) p.push(0, seatTop, 0).lathe([[0.034, 0], [0.026, 0.012], [0, 0.018]], 9, GD).pop();
     });
-    if (lst >= 2) B.stamp(key + 'p', (p) => { p.as(PLAIN); if (lst < 7) p.hoop(0, lst >= 4 ? 0.772 : 0.748, 0, seatR + 0.002, 0.011, pipe, 14, 3); if (lst >= 4) p.hoop(0, seatTop - 0.018, 0, seatR - 0.018, 0.009, pipe, 14, 3); });
+    if (lst >= 2) B.stamp(key + 'p', (p) => { p.as(PLAIN); if (lst < 7) p.hoop(0, lst >= 4 ? 0.772 : 0.748, 0, seatR + 0.002, 0.011, pipe, 12, 3); if (lst >= 4) p.hoop(0, seatTop - 0.018, 0, seatR - 0.018, 0.009, pipe, 12, 3); });
     (lst >= 2 ? T : B).stamp(key + 's', (p) => {   // the cushion: buttoned and stitched, with a shine where it is sat on, or a patch in a dive
-      p.as(PLAIN); const h = seatTop - 0.72; p.lathe([[seatR - 0.03, 0.716], [seatR, 0.72 + h * 0.3], [seatR, 0.72 + h * 0.62], [seatR - 0.018, 0.72 + h * 0.88], [seatR - 0.05, seatTop]], 16, vinyl); p.disc(0, seatTop, 0, seatR - 0.05, spotted ? 0xffffff : new THREE.Color(vinyl).multiplyScalar(1.12).getHex(), spotted ? 'leopard' : lst < 2 ? 'seatworn' : 'seat', 16);
-      if (lst >= 6) for (let k = -2; k < 2; k++) { const a = k * 0.36, b = a + 0.36, R0 = 0.315, R1 = 0.375, y0 = 0.86, P = (t, r, h2) => [Math.cos(t) * r, h2, Math.sin(t) * r], r = 0.018; /* a back rest that curves round you */
-        p.quad(P(a, R0, y0 + r), P(a, R0, backTop - r), P(b, R0, backTop - r), P(b, R0, y0 + r), vinyl); p.quad(P(b, R1, y0 + r), P(b, R1, backTop - r), P(a, R1, backTop - r), P(a, R1, y0 + r), dim(vinyl, 0.85)); p.quad(P(a, R0, backTop - r), P(a, R0 + r, backTop), P(b, R0 + r, backTop), P(b, R0, backTop - r), vinyl); p.quad(P(a, R0 + r, backTop), P(a, R1 - r, backTop), P(b, R1 - r, backTop), P(b, R0 + r, backTop), vinyl); p.quad(P(a, R1 - r, backTop), P(a, R1, backTop - r), P(b, R1, backTop - r), P(b, R1 - r, backTop), vinyl);
-        if (k === -2) p.quad(P(a, R0, y0 + r), P(a, R1, y0 + r), P(a, R1, backTop - r), P(a, R0, backTop - r), vinyl); if (k === 1) p.quad(P(b, R1, y0 + r), P(b, R0, y0 + r), P(b, R0, backTop - r), P(b, R1, backTop - r), vinyl); }
+      p.as(PLAIN); const h = seatTop - 0.72; p.lathe([[seatR - 0.03, 0.716], [seatR, 0.72 + h * 0.3], [seatR, 0.72 + h * 0.62], [seatR - 0.018, 0.72 + h * 0.88], [seatR - 0.05, seatTop]], 12, vinyl); p.disc(0, seatTop, 0, seatR - 0.05, spotted ? 0xffffff : new THREE.Color(vinyl).multiplyScalar(1.12).getHex(), spotted ? 'leopard' : lst < 2 ? 'seatworn' : 'seat', 12);
+      if (lst >= 6) for (let k = -2; k < 2; k++) { const a = k * 0.36, b = a + 0.36, R0 = 0.315, R1 = 0.375, y0 = 0.86, P = (t, r, h2) => [Math.cos(t) * r, h2, Math.sin(t) * r], r = 0.018; /* a back rest that curves round you, buttoned down its middle */ const Q4 = (e, f, g, h, c) => p.quad(h, g, f, e, c);
+        Q4(P(a, R0, y0 + r), P(a, R0, backTop - r), P(b, R0, backTop - r), P(b, R0, y0 + r), vinyl); Q4(P(b, R1, y0 + r), P(b, R1, backTop - r), P(a, R1, backTop - r), P(a, R1, y0 + r), dim(vinyl, 0.85)); Q4(P(a, R0, backTop - r), P(a, R0 + r, backTop), P(b, R0 + r, backTop), P(b, R0, backTop - r), vinyl); Q4(P(a, R0 + r, backTop), P(a, R1 - r, backTop), P(b, R1 - r, backTop), P(b, R0 + r, backTop), vinyl); Q4(P(a, R1 - r, backTop), P(a, R1, backTop - r), P(b, R1, backTop - r), P(b, R1 - r, backTop), vinyl);
+        if (k === -2) Q4(P(a, R0, y0 + r), P(a, R1, y0 + r), P(a, R1, backTop - r), P(a, R0, backTop - r), vinyl); if (k === 1) Q4(P(b, R1, y0 + r), P(b, R0, y0 + r), P(b, R0, backTop - r), P(b, R1, backTop - r), vinyl); }
     });
     if (lst >= 6) B.stamp(key + 'r', (p) => { const a = []; for (let k = -2; k <= 2; k++) a.push([Math.cos(k * 0.36) * 0.376, backTop - 0.016, Math.sin(k * 0.36) * 0.376]); p.as(PLAIN).tube(a, 0.009, pipe, 3); p.tube(a.map(([x, , z]) => [x, 0.878, z]), 0.009, pipe, 3); });
   }
@@ -447,10 +452,12 @@ export function buildRoom(map, layout, cfg, opt = {}) {
     for (const b of all) b.go(x, y); B.as(PLAIN);
     /* a rose in the ceiling, then a cord with a twist in it, or a chain */
     B.lathe([[0.03, 3.34], [0.07, 3.36], [0.08, 3.4]], 9, ll >= 4 ? 0x8a6a34 : 0x2a2624);
-    if (ll >= 4) M.stamp('lampchain' + ltrim, (p) => { p.lathe([[0.085, 2.87], [0.08, 2.91], [0.02, 2.99]], 10, ltrim); for (let k = 0; k < 4; k++) p.push(0, 3.03 + k * 0.092, 0, Q, 0, k % 2 ? Q : 0).hoop(0, 0, 0, 0.02, 0.006, ltrim, 5, 3, 2.7).pop(); });
+    if (ll >= 4) M.stamp('lampchain' + ltrim, (p) => { p.lathe([[0.085, 2.87], [0.08, 2.91], [0.02, 2.99]], 10, ltrim); for (let k = 0; k < 4; k++) p.push(0, 3.03 + k * 0.092, 0, Q, 0, k % 2 ? Q : 0).hoop(0, 0, 0, 0.02, 0.006, ltrim, 4, 3, 2.7).pop(); });
     else { B.tube([[0, ll >= 2 ? 2.88 : 2.7, 0], [0.006, 3.0, 0.004], [-0.005, 3.2, 0], [0, 3.36, 0]], 0.009, 0x1a1a1a, 4); if (ll < 2) { B.lathe([[0.036, 2.655], [0.04, 2.7], [0.03, 2.73], [0.012, 2.75]], 8, 0x1c1a18); B.bx(0.03, 0.055, 2.69, 2.71, -0.006, 0.006, 0xd8d0c0, { r: 0 }); } }
     if (ll >= 6) B.lathe([[0.2, 2.885], [0.13, 2.97], [0.06, 3.0]], 12, lcol);
+    if (ll >= 7) G.lathe([[0.195, 2.868], [0.208, 2.876], [0.203, 2.896]], 12, 0xffd890);   // the light spills out round the second tier: the globe itself is under the shade, where only a guest can see it
     if (ll >= 8) M.hoop(0, 2.598, 0, 0.325 * lampWide + 0.008, 0.013, ltrim, 16, 3);
+    if (ll >= 9) M.lathe([[0.115, 2.94], [0.12, 2.955], [0.055, 3.01], [0.05, 3.04], [0.028, 3.07], [0, 3.08]], 10, ltrim);   // a brass crown on the top tier, to go with the brighter bulb
     if (ll >= 10) for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, r = 0.32 * lampWide + 0.01; G.push(Math.cos(a) * r, 2.585, Math.sin(a) * r, 0, 0, 0).lathe([[0, -0.12], [0.022, -0.07], [0, 0]], 4, k % 2 ? 0xfff2c8 : 0xffffff, { flat: true }).pop(); }
   }
   leave(); tagAll('floor');
@@ -478,7 +485,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   stand(2.6, 14.15); B.as(PLAIN); for (const h of [2.56, 2.94]) B.bx(-1.7, 1.7, h - 0.012, h + 0.012, 0, 0.018, 0x17130f, { r: 0 }); B.bx(1.62, 1.8, 2.38, 2.5, 0, 0.07, 0x1c1a18, { r: 0.012 }); B.tube([[1.7, 2.5, 0.03], [1.68, 2.55, 0.02], [1.66, 2.6, 0.02]], 0.008, 0x0c0a08, 4); leave();
   const cut = (b) => opt.only || opt.skip ? b.part(keep) : b;
   const bm = cut(B).mesh(flat), mm = cut(M).mesh(shiny);
-  bm.castShadow = mm.castShadow = true; bm.receiveShadow = mm.receiveShadow = true;
+  thinShadow(bm); thinShadow(mm); bm.castShadow = mm.castShadow = true; bm.receiveShadow = mm.receiveShadow = true;
   if (opt.only) bm.userData.piece = mm.userData.piece = opt.only;
   group.add(bm, mm);
   if (cut(T).n) { const m = cut(T).mesh(varnish); m.castShadow = m.receiveShadow = true; if (opt.only) m.userData.piece = opt.only; group.add(m); }
@@ -525,6 +532,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
      dark green board, hung from an iron bracket by the door, the way a pub's name hangs over its street */
   const signTex = temp(canvasTex(512, 240, (g, w, h) => {
     g.fillStyle = '#1d3a2a'; g.fillRect(0, 0, w, h);
+    if (ld >= 4) { const L = g.createLinearGradient(0, 0, 0, h); L.addColorStop(0, 'rgba(255,206,120,.26)'); L.addColorStop(0.6, 'rgba(255,190,100,.03)'); g.fillStyle = L; g.fillRect(0, 0, w, h); }
     const leaf = ld >= 10 ? '#ffd35a' : '#c9a24a';
     if (ld >= 2) { g.strokeStyle = leaf; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.lineWidth = 2; g.strokeRect(20, 20, w - 40, h - 40); }
     if (ld >= 7) { g.fillStyle = leaf; for (const [x, y] of [[32, 32], [w - 32, 32], [32, h - 32], [w - 32, h - 32]]) { g.beginPath(); g.moveTo(x, y - 11); g.lineTo(x + 11, y); g.lineTo(x, y + 11); g.lineTo(x - 11, y); g.fill(); } g.lineWidth = 2; g.strokeStyle = leaf; g.strokeRect(27, 27, w - 54, h - 54); }
@@ -555,7 +563,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   for (const dx of [-0.95, 0.95]) bracket.push([new THREE.CylinderGeometry(0.014, 0.014, 0.3, 6), placed(dx, 0.73, 0)]);
   /* a scroll of iron under the arm at each end, a ball on its tip, and eyes where the chain meets the board */
   { const curl = new THREE.TorusGeometry(0.11, 0.014, 5, 14, Math.PI * 1.5), knob = new THREE.SphereGeometry(0.045, 8, 6), eye = new THREE.TorusGeometry(0.03, 0.009, 5, 10); for (const s of [-1, 1]) { bracket.push([curl, placed(s * 1.18, 0.74, 0, 0, s > 0 ? 0 : Math.PI, 0.4)], [knob, placed(s * 1.38, 0.88, 0)], [eye, placed(s * 0.95, 0.6, 0)]); } }
-  if (ld >= 4) { const signLamp = glow(0xffc070, 1.2, 0.35); signLamp.position.set(0, 0.3, 0.3); nameG.add(signLamp); bracket.push([new THREE.BoxGeometry(0.04, 0.04, 0.34), placed(0, 0.86, 0.16)]); }
+  if (ld >= 4) { const signLamp = glow(0xffc070, 1.2, 0.35); signLamp.position.set(0, 0.3, 0.3); nameG.add(signLamp); for (const x of [-0.6, 0.6]) bracket.push([new THREE.BoxGeometry(0.035, 0.035, 0.36), placed(x, 0.88, 0.17)]); bracket.push([new THREE.CylinderGeometry(0.075, 0.075, 1.7, 6), placed(0, 0.84, 0.36, 0, 0, Math.PI / 2)]); }   // a trough lamp reaching out over the board, which is painted lit from the top
   nameG.add(new THREE.Mesh(fuse(bracket), iron));
   /* OPEN, over the door (the owner, 2026-12-09: "I want the open sign to look like a true open sign"): the neon sign every
      bar has in its window. A black board in a frame, OPEN in red tube and a blue tube round it. The tubes are there, cold and
@@ -648,7 +656,7 @@ export function buildDecor(map, layout, cfg, skip) {
     const def = cfg.items[it.id]; if (def) drawPiece(B, M, G, map, it, def);
   }
   const mats = [painted({ roughness: 0.62 }), polished(), glowing()];
-  [B, M, G].forEach((b, i) => { if (!b.n) return; const m = b.mesh(mats[i]); m.castShadow = i < 2; m.receiveShadow = i === 0; group.add(m); });
+  [B, M, G].forEach((b, i) => { if (!b.n) return; const m = b.mesh(mats[i]); if (i < 2) thinShadow(m); m.castShadow = i < 2; m.receiveShadow = i === 0; group.add(m); });
   /* a few lights for pieces that make their own: the fire pit, the mirror ball, the arcade */
   for (const it of layout.items) {
     if (it.uid === skip || it.gx == null) continue;
@@ -691,7 +699,7 @@ const KEEPS = {
 export const keepAt = (map, i) => { const a = 12.35, b = map.counter.y0 + 0.75; return a - (a - b) * i / 7; };
 /* `mem` is { keeps: [regular ids], coasters: [colours or null, one a coaster there is] }; `only` builds one keepsake alone */
 export function buildMemory(map, cfg, mem, only) {
-  const B = new Batch(), X0 = W(-0.2), group = new THREE.Group(), ids = Object.keys(cfg.regulars.list);
+  const B = new Prop(1200), X0 = W(-0.2), group = new THREE.Group(), ids = Object.keys(cfg.regulars.list);
   const pen = (y, v0, k = 1) => {
     const Z = Zof(y), P = (u, v, d) => [X0 + d, v0 + v * k, Z - u * k];
     const q = {

@@ -2,7 +2,7 @@
  * pixels, painted in code, all on ONE sheet, so a painted face costs nothing to draw. It has a sheet of its own so that it can
  * come with the pieces, after the pub is up: nobody who has none of them loads it. Its pictures join the bench's list
  * (`ART`), with names of their own, so `Prop` finds them the same way. Every name, title and picture here is made up. */
-import { ART, brush } from './art.js?v=2';
+import { ART, brush } from './art.js?v=14';
 
 const WIDE = 512, HIGH = 256, cells = [];
 const art = (name, w, h, paint) => cells.push({ name, w, h, paint });

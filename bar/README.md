@@ -28,6 +28,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `props.js` | the bench: the shapes a piece is made of (eased boxes, turned profiles, bent bars, sawn boards), all into shared meshes |
 | `art.js` | the painted sheet: every small picture on the furniture, in one texture |
 | `pieces.js` | the furniture and the wall pieces, built on the bench |
+| `outdoors.js` | what stands on the street and on your front (cars, benches, lamp posts, awnings, crates, kegs), built on the same bench |
 | `pieces2.js`, `art2.js` | twelve more pieces in several finishes, and their painted sheet. NOT IN PLAY: only `window.__bar.pieces(...)` and `newPic(...)` load them |
 | `pov.js` | the pour up close, as liquid: the drink is clipped flat at its level in the world (so a tilted pint keeps a level surface), a surface that ripples where the stream lands and sloshes as the glass comes upright, a head of foam, rising bubbles, a stream that arcs from a bottle under gravity, splashes and drips; the fill is smoothed between the sim's ticks. A pint starts tilted under the tap. A finished drink slides onto the tray beside the glass |
 | `sound.js` | every sound, synthesized with Web Audio (no files): the pour, glasses, the register, the bells, the crowd, the jukebox's band. Starts on the first tap; mute is in the menu |
@@ -227,7 +228,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 - **The home** (`#home` in `index.html`, the HOME section of `main.js`) is the first screen. The 3D room
   stays behind it: the renderer's movie cast puts you by the bar in your full look (`homeUi()`), with a
   wider camera on desktop. It is one screen with no scrolling (the owner, 2026-12-04): the counters
-  (cash, stars, cheers) and a gear up top, the logo plate (`icon.png`), four round buttons down the sides
+  (cash, stars, cheers) and a gear up top, the logo plate (`icon.webp`), four round buttons down the sides
   (Look, Pubs, Learn, and the account), the pub's name on a hanging sign, and one green Play or Continue
   with the night's goal. Each side button opens a panel over the scene (`#hSheet`, one pane each:
   `#hYou`, `#hPubs`, `#hHow`, `#hMore`), shut by its close button, the dim, or Escape. Look is a part

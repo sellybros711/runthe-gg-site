@@ -9,9 +9,9 @@
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { createPeople, peopleReady } from './people.js?v=28';
 import { studio, chrome } from './look.js?v=6';
-import { W, Zof, Batch, buildPiece, buildRoom, setTableLevel, patch, painted, polished } from './room.js?v=47';
-import { createBottleSet, stockOf } from './bottles.js?v=1';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=104';
+import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished } from './room.js?v=58';
+import { createBottleSet, stockOf } from './bottles.js?v=14';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=113';
 import { buildMap, defaultLayout } from './map.js?v=24';
 
 export function createSnap(cfg) {
@@ -115,7 +115,7 @@ export function createSnap(cfg) {
   const short = (id) => { const m = buildMap(pub()); m.stools = m.stools.slice(0, 1); m.counter = { ...m.counter, y0: id === 'shelf' ? 11.4 : 10.6, y1: 12.2 }; return m; };
 
   /* something you furnish with, on the floor or on the wall. A table wears its level. */
-  const PART = { disco: (q) => q.y < 2.7 };   // most of a mirror ball is its cord
+  const PART = { disco: (q) => q.y < 2.78, stage: (q) => q.y < 1.55 && !(q.z < Zof(1.6) && Math.abs(Math.abs(q.x - W(1)) - 0.9) < 0.12 && q.y > 0.4) };   // most of a mirror ball is its cord, and the truss over the stage would shrink what stands on it
   function piece(id, lv) {
     const def = cfg.items[id]; if (!def || !init()) return null;
     const wall = def.cat === 'wall', was = setTableLevel(lv || 1);
@@ -167,7 +167,7 @@ export function createSnap(cfg) {
     const more = {}; for (let k = id; k; k = cfg.expand[k].needs) more[k] = 1;
     const L = pub({}, more), map = buildMap(L), cn = map.counter, g = buildRoom(map, L, cfg).group;
     /* what is new in it is lit up, so the four rooms can be told apart */
-    const was = { ...more }; delete was[id]; const old = buildMap(pub({}, was)), B = new Batch(), pb = map.patioBox;
+    const was = { ...more }; delete was[id]; const old = buildMap(pub({}, was)), B = new Prop(40), pb = map.patioBox;
     if (id === 'barExt') B.box(cn.x0 - 0.1, map.stoolX + 0.4, cn.y0, old.counter.y0, 0.01, 1.2, 0xffb84a);
     else if (id === 'patio') B.box(pb.x0, pb.x1, pb.y0, pb.y1, 0.01, 0.06, 0xffb84a);
     else B.box(old.w + 0.2, map.w + 0.2, 0, 14, 0.01, 0.06, 0xffb84a);
