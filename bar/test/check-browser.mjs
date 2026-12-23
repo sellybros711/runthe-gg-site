@@ -21,6 +21,7 @@
  *   leaving the page stops the night: a short look away goes straight on, a longer one (or Continue on the home) gets
  *   the welcome back card with the night's own numbers, then 3, 2, 1, and only then does the clock run
  *   under 150 draw calls, and the biggest pub there is, furnished and staffed, under 130; every tile, bubble and button a thumb uses is 44 by 44
+ *   on a desktop no words are under 15 px on the home, in a night, at the taps, on the night card or in the shop
  *   what it takes to start playing, as it is sent (gzip), is under 640 KB
  *
  * The frame rate on a real phone is not something a software renderer can
@@ -92,17 +93,42 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     /* a new pub has none of the pieces that come later, so it does not load them */
     ok(!got.some(([u]) => /pieces2|art2/.test(u)), name + ': a new pub loads the models of pieces it does not have');
   }
+  /* A COMPUTER'S WORDS CAN BE READ (the owner, 2026-12-23: "on desktop the words shouldn't be tiny at the bottom"). On a wide
+     screen nothing a player reads is under 15 px. `words` reads every text on the page as it stands, what a list has scrolled
+     away too, and it is asked on the home, in a night, at the taps, on the night card and on every page of the shop. What sits
+     still along the edges must be whole on the screen as well. Phones have their own sizes and are not asked. */
+  const LEAST_PX = 15;
+  const words = async (where) => {
+    if (vp.hasTouch) return;
+    const r = await page.evaluate((least) => {
+      const seen = (e) => { if (getComputedStyle(e).visibility === 'hidden') return false; for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || +c.opacity === 0) return false; } return true; };
+      const out = { n: 0, small: new Set(), off: new Set() }, tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let t; (t = tw.nextNode());) {
+        const e = t.parentElement, says = t.data.trim(); if (!says || /^(SCRIPT|STYLE)$/.test(e.tagName) || !seen(e)) continue;
+        const g = document.createRange(); g.selectNodeContents(t); const b = g.getBoundingClientRect(); if (!b.width || !b.height) continue;
+        out.n++; const px = parseFloat(getComputedStyle(e).fontSize), at = '"' + says.slice(0, 24) + '" in ' + (e.id || e.className || e.tagName) + ' at ' + px;
+        if (px < least) out.small.add(at);
+        if (e.closest('#top, #chips, #goal, #tray, #meBtn, #decoBtn, #endNight, #decoTop, #decoVibe, .hLow, .hBtn') && (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight)) out.off.add(at);
+      }
+      return { n: out.n, small: [...out.small], off: [...out.off] };
+    }, LEAST_PX);
+    ok(r.n > 8, name + ': no words to read ' + where + ' (' + r.n + ')');
+    ok(!r.small.length, name + ': words under ' + LEAST_PX + ' px ' + where + ': ' + r.small.slice(0, 12).join(', ') + (r.small.length > 12 ? ' and ' + (r.small.length - 12) + ' more' : ''));
+    ok(!r.off.length, name + ': words off the screen ' + where + ': ' + r.off.join(', '));
+  };
   /* the home comes first (the owner, 2026-12-03): the pub, Play, the slots, the side buttons and their panels. The night and the
      opening both wait under it until Play. */
   await page.waitForFunction(() => window.__bar && window.__bar.home(), null, { timeout: 30000 }).catch(() => {});
   /* which clips were ever started, noted as it happens (see the clips below) */
   await page.evaluate(() => { window.__started = new Set(); document.addEventListener('play', e => window.__started.add(e.target), true); });
+  await words('on the home');
   await page.evaluate(() => document.querySelector('#hTabs [data-ht="how"]').click());
   const home = await page.evaluate(() => ({
     on: window.__bar.home(), play: (document.getElementById('hPlay') || {}).textContent, movie: window.__bar.movie(), tick: window.__bar.state().tick,
     slots: document.querySelectorAll('#hSlots .pubslot').length, tabs: document.querySelectorAll('#hTabs [data-ht]').length, sheet: !document.getElementById('hSheet').hidden,
     clips: document.querySelectorAll('#hHow video').length, hud: getComputedStyle(document.getElementById('goalText')).visibility }));
   ok(home.on, name + ': the page did not open on the home');
+  await words('in the Learn panel');
   ok(/^Play/.test(home.play || ''), name + ': a new pub\'s button says "' + home.play + '", not Play');
   ok(home.movie < 0 && home.tick === 0, name + ': the night or the opening ran under the home (' + JSON.stringify(home) + ')');
   ok(home.slots === 3, name + ': the home shows ' + home.slots + ' pub slots, not 3');
@@ -270,6 +296,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     return { hold: h.bottom <= innerHeight && h.right <= innerWidth && h.top >= 0, picks: p.bottom <= h.top + 1 || p.right <= h.left || p.top >= h.bottom, done: d.right <= h.left + 1 || d.left >= h.right - 1 || d.bottom <= h.top || d.top >= h.bottom,
       small: [...document.querySelectorAll('#picks .pick')].filter(b => b.offsetWidth < 44 || b.offsetHeight < 40).length }; });
   ok(lay.hold && lay.picks && lay.done && !lay.small, name + ': the pour panel overlaps itself or runs off the screen (' + JSON.stringify(lay) + ')');
+  await words('at the taps');
   const pourOne = async () => {
     const n = await page.evaluate(() => window.__bar.state().player.tray.length);
     const hb = await (await page.$('#hold')).boundingBox();
@@ -351,6 +378,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     return { chips: R.length, overlapping: n };
   });
   ok(crowd.overlapping === 0, name + ': chips over the room overlap (' + JSON.stringify(crowd) + ')');
+  await words('in a night');
   await page.waitForTimeout(200);
   await page.evaluate(() => { const P = window.__bar.state().player; P.at = window.__at[0]; P.pouring = window.__at[1]; });
   ok(await page.evaluate(() => !document.querySelector('.bub.tab') && !window.__bar.state().patrons.some(p => p.state === 'tab')), name + ': a guest is waiting to have a tab closed');
@@ -361,6 +389,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(back.play === 'Continue' && back.over, name + ': a night in progress does not offer Continue and Start over on the home (' + JSON.stringify(back) + ')');
   await page.waitForTimeout(600);
   ok(await page.evaluate(t => window.__bar.state().tick === t, back.tick), name + ': the saved night ran on under the home');
+  await words('on the home, with a night in progress');
   await page.click('#hPlay');
   ok(await page.evaluate(() => window.__bar.movie()) === -1, name + ': the opening played over a night in progress');
   /* SHORT SESSIONS (the owner's cozy plan, 2026-12-22): Continue on a night under way brings the welcome back card. Its
@@ -513,6 +542,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => document.getElementById('results').classList.contains('on')), name + ': the night card did not come back after the page was reopened');
   await page.waitForTimeout(600);
 
+  await words('on the night card');
   /* the queue you lost is on the card with the number the night counted, and the chapter card opens from it: what the next
      chapter asks for, ticked off, and one thing to do next */
   ok(await page.evaluate(() => { const r = window.__bar.state().result, el = document.getElementById('resLost'); return r.turned ? !el.hidden && el.textContent.startsWith(r.turned + ' guest') : el.hidden; }), name + ': the night card does not show the guests who found no seat');
@@ -630,6 +660,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     for (const sub of pages) {
       if (sub) await page.evaluate(t => document.querySelector('#decoSub button[data-tab="' + t + '"]').click(), sub);
       await page.waitForFunction(() => [...document.querySelectorAll('#decoList img[data-snap]')].every(im => im.classList.contains('on') && im.complete && im.naturalWidth), null, { timeout: 240000, polling: 200 }).catch(() => {});
+      await words('in the shop, ' + top + (sub ? ' ' + sub : ''));
       const rows = await page.evaluate(async () => {
         const N = 48, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }), out = [];
         const drawn = async (el) => { if (el.tagName === 'IMG') return el; const im = new Image(), k = el.cloneNode(true); k.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); k.setAttribute('width', N); k.setAttribute('height', N); im.src = 'data:image/svg+xml,' + encodeURIComponent(k.outerHTML); await im.decode(); return im; };

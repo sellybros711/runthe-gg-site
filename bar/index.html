@@ -1200,6 +1200,144 @@ body.home #won{visibility:hidden}
 @media (orientation:landscape) and (max-height:520px){#won{top:calc(var(--st) + 58px)}#book{width:min(780px,calc(100% - 20px))}#bookList.regs{display:grid;grid-template-columns:1fr 1fr;gap:8px}#bookList.regs .reg{margin:0}}
 @media (min-width:900px) and (min-height:521px){#won{top:calc(var(--st) + 92px)}#book{width:min(820px,calc(100% - 20px))}#bookList.regs{display:grid;grid-template-columns:1fr 1fr;gap:10px}#bookList.regs .reg{margin:0}}
 @media (prefers-reduced-motion:reduce){#won{transition:none}}
+/* A COMPUTER'S TEXT SIZES (the owner, 2026-12-23: "on desktop the words shouldn't be tiny at the bottom", and of which
+   words: "All of them"). On a wide screen nothing a player reads is under 15 px, and what sits along the bottom while you
+   play is 16 to 20. Four sizes, each growing a little with the window: --t1 a small label, --t2 a line of help, --t3 what
+   you play by, --t4 the goal line. It stays last in this sheet, so it wins over the sizes above it, and phones, upright
+   or turned, never match it. A new label under 15 px above needs a line here. The browser check reads the sizes. */
+@media (min-width:900px) and (min-height:521px){
+  :root{--t1:clamp(15px,9px + .42vw,18px);--t2:clamp(15.5px,8.8px + .5vw,20px);--t3:clamp(16.5px,8.4px + .62vw,21px);--t4:clamp(18px,8.6px + .7vw,23px)}
+  /* the top bar and the chalkboards */
+  .plq{min-height:62px}
+  .plq small{font-size:var(--t1);letter-spacing:.03em}
+  #clock i{font-size:max(15px,.6em)}
+  .star{font-size:16px}
+  #chips{top:calc(var(--st) + 92px)}
+  #eventChip,#hhChip,#lineChip,#wxChip,#asks{font-size:var(--t1);letter-spacing:.04em}
+  #lineChip svg.mood{width:19px;height:19px}
+  #asks .pips i{width:13px;height:13px}
+  #won small{font-size:var(--t1)}
+  /* the stations */
+  #rail{top:calc(var(--st) + 94px)}
+  #railHead{font-size:var(--t1);letter-spacing:.05em}
+  .tile{font-size:15px}
+  .tile .badge{font-size:15px;padding:2px 8px}
+  /* over the room */
+  .bub,.bub.mess,.bub.lv,.bub.tbl .dk{font-size:var(--t1)}
+  .bub i{font-size:15px}
+  .bub.mess svg{width:20px;height:20px}
+  .bub .bang{font-size:16px}
+  .pat .bub.usual{min-width:86px;min-height:62px}.pat .bub.usual>svg:not(.mood){margin-top:-16px}
+  .bub .ub{bottom:7px;padding:1px 7px 1px 4px;gap:3px;font-size:15px;line-height:17px}.bub .ub .hrt{width:12px;height:12px}
+  .tag,.tag em{font-size:var(--t1)}
+  .tag{min-height:26px;padding:3px 10px 3px 8px}
+  .tag .hn .hrt{width:13px;height:13px}
+  .edgechip,.float.say,.float.big small{font-size:var(--t2)}
+  .float{font-size:var(--t3)}.float.cash{font-size:18px}.float.big{font-size:26px}
+  .spotTag,#cutMenu button{font-size:var(--t2)}
+  /* along the bottom: the glasses, the tray, one for you, the goal line, the shop and the way to tomorrow */
+  #goalText{font-size:var(--t4);max-width:min(640px,46vw);padding:12px 20px}
+  #tray{gap:22px}
+  #rack .gl svg{width:30px;height:30px}#rack .gl b{font-size:calc(var(--t3) + 2px)}
+  #trayItems .tcount{top:-15px;padding:2px 9px 3px;font-size:var(--t2);letter-spacing:.04em}
+  #dumpBtn{width:62px;height:62px;font-size:15px}
+  #meBtn{font-size:var(--t3);padding:8px 14px}#meBtn small{font-size:var(--t2)}
+  body #meBtn{bottom:calc(var(--sb) + 222px)}
+  #decoBtn,#endNight{font-size:var(--t3)}#decoBtn b{font-size:var(--t1)}
+  #placeBar p,#placeBtns button{font-size:var(--t2)}
+  /* the pour */
+  #pourWait,#pourTray,#recipeCard .rcT{font-size:var(--t1)}
+  #pourHint,#recipeCard span,#pourRow #stepBack,#mixBtn{font-size:var(--t3)}
+  .pick,body.mixing .pick{font-size:var(--t2)}.pick .badge{font-size:15px}
+  .ing,body.mixing .ing{font-size:var(--t1)}
+  /* trouble */
+  #troubleCard .btn{padding:0 12px;white-space:nowrap}
+  #fightPips{font-size:var(--t2)}
+  /* the shop: a wider panel for the bigger words */
+  #deco{top:calc(var(--st) + 92px);width:clamp(520px,37vw,660px)}
+  body.decorating #goal{top:calc(var(--st) + 94px);right:calc(clamp(520px,37vw,660px) + 12px)}
+  #decoTop .dt small{font-size:var(--t1);letter-spacing:.08em}
+  .cashChip{font-size:var(--t3)!important}.cashChip::before{width:22px;height:22px;font-size:15px}
+  #decoClose{font-size:var(--t2)}
+  #decoTabs button{font-size:var(--t1);min-height:58px}
+  #decoSub button{font-size:var(--t2)}
+  #decoList h4,#decoList h5{font-size:var(--t1);letter-spacing:.08em}
+  #decoList .note,.hintp,.weekline,.item small,.staff .sMain>small:not(.role),.staff .wage,.prow .pt small,#decoList .pieceTop small,#decoList .pieceTop em,.youCard small,.feat span{font-size:var(--t1)}
+  .item b,.acts .item b{font-size:var(--t3)}.staff .sMain b{font-size:max(18px,var(--t3))}
+  .item em.price,#padPrice,.prow .sg{font-size:var(--t2)}
+  .staff .role,.youCard small:first-child,.rename label{font-size:var(--t1);letter-spacing:.06em}
+  .staff .st,.cand .st{grid-template-columns:62px 1fr 26px;font-size:var(--t1)}.st b{font-size:var(--t1)}
+  .traits i,.needs i,.stars{font-size:var(--t1)}
+  .lines .ln b,.lines .ln small,.lines .ln.shut small{font-size:var(--t1)}
+  .prow .seg{flex-basis:clamp(270px,20vw,340px)}
+  #decoList.grid,.ads{grid-template-columns:repeat(auto-fill,minmax(236px,1fr))}#decoList .grid3{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}
+  .item.card2 small{-webkit-line-clamp:4}
+  #decoVibe p{font-size:var(--t2)}
+  .vbar{height:12px;border-radius:6px;margin-bottom:7px}
+  .vkey{gap:3px 13px;font-size:var(--t2)}.vkey span{white-space:nowrap}.vkey span::before{width:11px;height:11px;border-radius:3px;margin-right:5px}
+  /* the hire screen */
+  #hireCard{max-width:clamp(520px,31vw,600px)}
+  #hireBack,.apSay{font-size:var(--t3)}
+  #hireBar small,.apSt em{font-size:var(--t1)}
+  .apSt small{font-size:var(--t2)}
+  .apName small,.apWage small,.apDeal small,.apPow small{font-size:var(--t1);letter-spacing:.04em}
+  /* the cards: the night, the morning, an upgrade, the menu, the chapter, the book, the guide */
+  .card{width:min(clamp(500px,31vw,600px),calc(100% - 20px))}
+  .card p,.rows,.btn,.mrow{font-size:var(--t3)}
+  .card .eb,.card .sh,#resCheers h4,#resMet h4,#bookList h4,.tomTop small{font-size:var(--t1);letter-spacing:.07em}
+  .hero .big small,.hero .rate small,#restNext small,#chapNext small{font-size:var(--t1);letter-spacing:.06em}
+  .hero .big em,#restHero .big em,.hero .rate .stars,#restHero .togo small,#restTiles b i{font-size:var(--t1)}
+  #resTiles small,#restTiles small{font-size:var(--t1)}
+  #restTiles .tk{max-width:none}
+  #resLost,#resChap,#resMore summary,.lnk,.tomBook,#restNext b,#chapNext b,#chapList div{font-size:var(--t2)}
+  #lockBtn{padding-top:8px;padding-bottom:8px}#lockBtn small{font-size:var(--t2)}
+  #resCheers small,.metRow small,.tomBig small,.due small,.tomTags i,.wonRow small,#chooseBtns small{font-size:var(--t1)}
+  .metRow b,.due b{font-size:var(--t2)}
+  .feat b,.tomBig b,.lvRow b,#bookTabs button,.reg .rt b,.prow .pt b,#placeName,.rename input,.rename button{font-size:var(--t3)}
+  .wonRow{gap:10px}.wonRow span{width:102px}.wonRow svg{width:58px;height:58px}
+  .tomDue{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}
+  #chapList div i{width:26px;height:26px;font-size:15px}
+  #story .who .eb,#story .who #storyRole,#storyBtns small i,#padMore .tags i,.lvRow small,.lvRow i,.lvRow em{font-size:var(--t1)}
+  #storyText{font-size:var(--t4)}
+  .menuHead small:last-child,.mrow small,.acct,.card .acct{font-size:var(--t2)}
+  .hrow span{font-size:var(--t2)}.hrow b{font-size:var(--t3)}
+  #countIn small{font-size:var(--t3)}
+  #book{width:min(clamp(820px,65vw,1120px),calc(100% - 20px))}
+  .card .rm p,.rf span,.reg small,#bookList h4 small{font-size:var(--t1)}
+  .rd i{width:25px;height:25px;font-size:15px}
+  #coSay{font-size:var(--t2)}
+  /* the opening and the loading screen */
+  #mvWho,#mvSkip,#ldSlow{font-size:var(--t2)}
+  #ldLines{height:26px;font-size:var(--t1);letter-spacing:.14em}
+  /* the home */
+  .hRes span{font-size:var(--t3)}
+  .hLogo small{font-size:15px;letter-spacing:.24em}
+  .hBtn,.hBtn em{max-width:132px}
+  .hBtn em{font-size:var(--t2);letter-spacing:.06em;padding:3px 10px}
+  .hSide{bottom:calc(var(--sb) + 268px)}
+  .hSign{margin-bottom:16px}.hSign small{font-size:var(--t2);letter-spacing:.1em}.hSign b{font-size:26px}
+  #hPlay{height:90px}#hPlay small{font-size:var(--t3);letter-spacing:.08em;color:rgba(255,244,226,.92)}
+  #hOver{font-size:var(--t2)}
+  #hSheet{width:510px}
+  #home .hTile{display:flex;flex-direction:column;justify-content:flex-start}.hTile i{flex:none}.hTile b,.hTile em{white-space:normal}
+  #hPubLine{font-size:var(--t4);padding:6px 16px;color:var(--foam);background:rgba(52,31,20,.78)}
+  .hSheetHead small{font-size:var(--t1);letter-spacing:.12em}
+  #home .hSeg button,.hNote,.hCash,.clip p,.gBig p,.gLine,.gWon p,.gTags i{font-size:var(--t2)}
+  .hTile b,.hTile em,.pubslot .s,.pubslot .go,.hRow small,.gDay small,.gDay.done b,.gBig small,.gGo small,.gSaid small,.credit{font-size:var(--t1)}
+  .pubslot small{font-size:var(--t1);letter-spacing:.08em}
+  .clip b,.gBig b{font-size:max(17px,var(--t3))}
+  .pubslot b,.hRow,#home .hRow{font-size:var(--t3)}
+}
+@media (min-width:1100px) and (min-height:521px){
+  .tile{width:clamp(226px,16.4vw,310px);font-size:var(--t3)}
+  .tile .fn{max-height:3em}
+  .tile small.sub{font-size:var(--t1)}
+}
+/* a night to start over puts one more line under the button: the round buttons make room for it */
+@media (min-width:900px) and (min-height:800px){#home:has(#hOver:not([hidden])) .hSide{bottom:calc(var(--sb) + 312px)}}
+/* the pour's panel starts under the top bar where there is height for it, and closes up where there is not */
+@media (min-width:1100px) and (min-height:800px){#pour,body.pov #pour{top:calc(var(--st) + 90px)}}
+@media (min-width:1100px) and (min-height:700px) and (max-height:799px){#pour,body.pov #pour{gap:11px;padding:14px 22px}}
 </style>
 </head>
 <body>
