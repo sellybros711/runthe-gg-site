@@ -5290,6 +5290,7 @@ function renderHero(){
   }
   go.disabled = !league();
   go.onclick = open;
+  frontActs(L && !L.retired ? L : null, go.disabled);
   /* The card answers a press anywhere on it, the way the puzzle cards do. The
      button stays the one focusable control, so a keyboard and a screen reader
      meet a single door rather than a button nested in a button. */
@@ -5302,6 +5303,79 @@ function renderHero(){
       open();
     };
   }
+}
+
+/* NEW CAREER AND DELETE CAREER, ON THE FRONT PAGE (the owner, 2026-12-23: "there
+   should be a way on the home page to start a new career or delete the one that
+   pops up"). Two quiet buttons under a career in progress (#ch-acts in
+   index.html), and neither is there without one.
+   ONE CAREER AT A TIME: `cur` is one life in one slot, so a new one takes the
+   place of the one on the card. Both buttons therefore lose him, both ask
+   first, and both say who. The way to safety is the first button and has the
+   focus, so Enter, Escape and a tap outside all keep him.
+   WHAT GOES is the career in progress and nothing else. The finished careers
+   (hof, arc, the Vault), the coins, the closet, the packs, the badges Floor Rep
+   counts, the daily and the streak are other records, and none is written here.
+   ON THE ACCOUNT it is the slot's own rule (hoops/cloud.js): a clearing is a
+   write like any other, so save() with nobody in `cur` takes him off every
+   device that has not played him further. Deleting the row instead would let a
+   second device put him back. */
+var frontDlg = null;
+function frontActs(L, off){
+  var box = $('ch-acts'), nw = $('b-newcareer'), del = $('b-delcareer');
+  if (!box || !nw || !del) return;
+  box.hidden = !L;
+  nw.disabled = del.disabled = !!off;
+  nw.onclick = function(){ frontAsk(true); };
+  del.onclick = function(){ frontAsk(false); };
+}
+/* who he is, in one line, off the save: the season, his age, his overall */
+function frontWho(L){
+  if (L.stage === 'kid') return 'Growing up · Age ' + L.age;
+  var y = L.season ? L.season.year : L.year;
+  return (y ? seasonTag(y) + ' · ' : '') + 'Age ' + L.age + ' · ' + C.show(C.view(L).ovr) + ' OVR';
+}
+function frontAsk(fresh){
+  var L = store().cur;
+  if (!L || L.retired || !league()) return;
+  var seed = String(L.seed), sh = $('rtf-front');
+  if (!sh) {
+    sh = document.createElement('div');
+    sh.className = 'k-scrim k-root'; sh.id = 'rtf-front'; sh.hidden = true;
+    sh.innerHTML = '<div class="k-sheet in"></div>';
+    document.body.appendChild(sh);
+  }
+  var h = fresh ? 'Start a new career?' : 'Delete this career?', box = sh.querySelector('.in');
+  box.innerHTML = '<h3 class="k-h1">' + h + '</h3>'
+    + '<div class="fr-who"><b id="fr-name">' + esc(L.name) + '</b><span id="fr-line">' + esc(frontWho(L)) + '</span></div>'
+    + '<div id="fr-say">' + (fresh ? '<p>You get one career at a time. A new one replaces ' + esc(L.name) + '.</p>' : '')
+    + '<p><b>This cannot be undone.</b> He will not go in your Hall of Fame.</p>'
+    + '<p>Your coins, closet, packs, Floor Rep, streak and finished careers stay.</p></div>'
+    + '<div class="fr-btns"><button class="k-btn k-sec" id="fr-no" type="button">Keep him</button>'
+    + '<button class="k-btn fr-bad" id="fr-yes" type="button">' + (fresh ? 'Replace him' : 'Delete career') + '</button></div>';
+  box.setAttribute('aria-describedby', 'fr-name fr-line fr-say');
+  $('fr-no').onclick = function(){ if (frontDlg) frontDlg.close(); };
+  $('fr-yes').onclick = function(){
+    /* A pull or another tab can put a different man on the card while this is
+       open. What was asked about is what goes, or nothing does. */
+    if (!onScreen()) S = null;
+    var st = store(), him = st.cur && !st.cur.retired && String(st.cur.seed) === seed;
+    if (him) {
+      st.cur = null;
+      if (fresh) { st.last = null; st.rest = null; form = null; }
+      save();
+    }
+    if (frontDlg) frontDlg.close();
+    if (him && fresh) { open(); window.scrollTo(0, 0); return; }
+    renderHero();
+    /* what else on the front page draws him: the daily strip and the Floor Pass */
+    try { if (window.RTF_DAILY_UI) window.RTF_DAILY_UI.render(); } catch (e) {}
+    try { if (window.RTF_PASS_UI) window.RTF_PASS_UI.render(); } catch (e) {}
+    P.toast(him ? 'Career deleted.' : 'That career has changed. Nothing was deleted.');
+    var go = $('b-career');
+    if (go) go.focus({ preventScroll: true });
+  };
+  frontDlg = K.dialog(sh, { label: h, onClose: function(){ frontDlg = null; } });
 }
 
 /* THE CAST ON THE FRONT PAGE'S STAGE. In the middle, yours: the career in

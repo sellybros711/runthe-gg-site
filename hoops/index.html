@@ -1871,6 +1871,25 @@
   .ch-cur .o{margin-left:auto;text-align:center;}
   .ch-cur .o b{font-family:var(--pixel);font-weight:400;font-size:22px;line-height:1;}
   .ch-cur .o span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;}
+  /* New career and Delete career: quieter than Continue and than the gold card. */
+  .ch-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 2px 10px;}
+  .ch-acts[hidden]{display:none;}
+  .ch-acts button{min-height:44px;min-width:0;padding:8px;border:0;border-radius:0;background:#141a2e;color:#c3cdec;
+    font:inherit;font-size:13px;font-weight:700;line-height:1.2;cursor:pointer;box-shadow:0 0 0 2px #2d3a66;}
+  .ch-acts #b-delcareer{color:#ff9d94;}
+  .ch-acts button:hover{background:#1b2340;}
+  .ch-acts button:active{transform:translateY(2px);}
+  .ch-acts button:focus-visible{outline:3px solid #ffd166;outline-offset:3px;}
+  /* the question either one asks (career-ui.js frontAsk) */
+  #rtf-front .fr-who{margin:12px 0 14px;padding:10px 12px;background:#0b0f1c;box-shadow:inset 4px 0 0 #ff7a1a;overflow-wrap:anywhere;}
+  #rtf-front .fr-who b{display:block;font-size:18px;font-weight:800;color:#fff;}
+  #rtf-front .fr-who span{display:block;font-size:13px;color:#c3cdec;margin-top:2px;}
+  #rtf-front p{margin:0 0 8px;font-size:14.5px;line-height:1.45;color:#c3cdec;}
+  #rtf-front p b{color:#fff;}
+  #rtf-front .fr-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;}
+  #rtf-front .fr-btns .k-btn{padding:12px 8px;font-size:14px;}
+  #rtf-front .fr-bad{color:#fff;background:#b3261e;
+    box-shadow:0 -3px 0 0 #05070d,-3px 0 0 0 #05070d,3px 0 0 0 #05070d,0 3px 0 0 #6e130d,0 6px 0 0 #05070d;}
   .ch-best{font-size:12.5px;color:var(--mut);margin:10px 0 0;}
   .ch-best b{color:#ffe3a0;}
   .ch-cur[hidden],.ch-feats[hidden],.ch-say[hidden]{display:none;}
@@ -2752,6 +2771,12 @@
       </ul>
       <div class="ch-cur" id="ch-cur" hidden></div>
       <button class="big" id="b-career" disabled>Start your career</button>
+      <!-- shown by career-ui.js (frontActs) while a career is in progress.
+           Both ask before anything goes. -->
+      <div class="ch-acts" id="ch-acts" role="group" aria-label="Your career" hidden>
+        <button type="button" id="b-newcareer">New career</button>
+        <button type="button" id="b-delcareer">Delete career</button>
+      </div>
       <!-- his trading card, drawn by card-ui.js, shown once he exists -->
       <button class="ch-pcard" id="b-pcard" type="button" hidden>Your player card</button>
       <p class="ch-best" id="ch-best" hidden></p>
@@ -3664,6 +3689,6 @@
 <script src="daily-ui.js?v=6"></script>
 <script src="pass-ui.js?v=5"></script>
 <script type="text/plain" data-later src="card-ui.js?v=2"></script>
-<script type="text/plain" data-later src="career-ui.js?v=97"></script>
+<script type="text/plain" data-later src="career-ui.js?v=98"></script>
 </body>
 </html>
