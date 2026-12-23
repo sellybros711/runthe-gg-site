@@ -225,6 +225,57 @@ var CSS = [
 /* the rows a press moved, two to a line so a long receipt does not push the next card off the screen */
 '.cr-result ul{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;}',
 '.cr-result li{font-size:12.5px;}',
+/* ═══ THE OUTCOME ═══ the sheet an answer is told on (openOut). Its colour is
+   the result: green, red, gold, or a quiet blue. A big one is taller, louder
+   and moves more than a small one. */
+'.cr-outov{z-index:95;}',
+'#s-car.cr-telling #cr-card{visibility:hidden;}#s-car.cr-telling #cr-card,#s-car.cr-telling #cr-card *{animation:none!important;}',
+'.cr-out{--o:#3a4676;--oi:#fff;position:relative;z-index:4;padding:0;cursor:pointer;box-shadow:0 -6px 0 0 var(--o);display:flex;flex-direction:column;}',
+'.cr-out.good{--o:#3ecf8e;--oi:#06170e;}.cr-out.bad{--o:#c43c3c;--oi:#fff;}.cr-out.gold{--o:#ffc94a;--oi:#1f1300;}.cr-out.mixed{--o:#7fb2ff;--oi:#06122a;}',
+'@media (min-width:640px){.cr-out{box-shadow:0 -3px 0 0 var(--o),0 3px 0 0 var(--o),-3px 0 0 0 var(--o),3px 0 0 0 var(--o),0 9px 0 0 var(--k-shade);}}',
+'.cr-o-top{position:relative;overflow:hidden;flex:none;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:var(--o);color:var(--oi);}',
+'.cr-o-top > *{position:relative;}.cr-o-top > .k-ico{background:#05070d;padding:6px;box-sizing:content-box;}',
+'.cr-o-top h3{margin:0;font:400 30px/1 var(--k-f-display);letter-spacing:.02em;text-transform:uppercase;color:inherit;}',
+'.cr-out.big .cr-o-top{padding:22px 16px;}.cr-out.big .cr-o-top h3{font-size:50px;}',
+'.cr-o-rays{display:none;}.cr-out.big .cr-o-rays{display:block;position:absolute;left:50%;top:50%;width:900px;height:900px;margin:-450px 0 0 -450px;opacity:.16;background:repeating-conic-gradient(#fff 0 9deg,transparent 9deg 18deg);}',
+'.cr-out.big.bad .cr-o-rays{display:none;}',
+'.cr-o-play{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;background:#05070d;color:#fff;font:800 14px/1.2 var(--k-f-text);}',
+'.cr-o-play.up{box-shadow:inset 3px 0 0 var(--k-good);}.cr-o-play.down{box-shadow:inset 3px 0 0 var(--k-bad);}',
+'.cr-o-in{display:grid;gap:10px;padding:14px 16px 4px;}',
+'.cr-o-you{margin:0;font:800 14px/1.35 var(--k-f-text);color:var(--k-ink);}.cr-o-you span{display:block;margin-bottom:2px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);}',
+'.cr-o-t{margin:0;font:500 17px/1.45 var(--k-f-text);color:var(--k-ink);}',
+'.cr-o-ls,.cr-o-rs{list-style:none;margin:0;padding:0;display:grid;gap:6px;}',
+'.cr-o-ls li{display:flex;align-items:center;gap:10px;padding:8px 10px;background:rgba(143,160,214,.1);font:700 14px/1.35 var(--k-f-text);color:var(--k-ink);box-shadow:inset 3px 0 0 var(--k-ink-3);}',
+'.cr-o-ls li.gold{box-shadow:inset 3px 0 0 var(--k-gold);}.cr-o-ls li.good{box-shadow:inset 3px 0 0 var(--k-good);}.cr-o-ls li.bad{box-shadow:inset 3px 0 0 var(--k-bad);}',
+'.cr-o-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(52px,auto);align-items:center;gap:6px 10px;padding:8px 10px;background:#0a0d18;}',
+'.cr-o-r .l{font:700 14px/1.25 var(--k-f-text);color:var(--k-ink-2);overflow:hidden;text-overflow:ellipsis;}',
+'.cr-o-r .v{display:inline-flex;align-items:baseline;gap:7px;font:400 22px/1 var(--k-f-display);color:#fff;white-space:nowrap;}',
+'.cr-o-r .v i{font-style:normal;font-size:17px;color:var(--k-ink-3);}.cr-o-r .v em{font:800 13px/1 var(--k-f-text);font-style:normal;color:var(--k-ink-3);}',
+'.cr-o-r .d{justify-self:end;padding:5px 6px;font:400 11px/1 var(--k-f-pixel);white-space:nowrap;}',
+'.cr-o-r.up .d{color:#06170e;background:#3ecf8e;}.cr-o-r.down .d{color:#fff;background:#c43c3c;}',
+'.cr-o-r .g{grid-column:1/-1;position:relative;height:6px;background:#1b2340;}',
+'.cr-o-r .g i{position:absolute;left:0;top:0;bottom:0;background:#8fa0d6;}.cr-o-r.up .g .m{background:#3ecf8e;}.cr-o-r.down .g .m{background:#c43c3c;}',
+'.cr-o-more{margin:0;font:600 12px/1.3 var(--k-f-text);color:var(--k-ink-3);}',
+'.cr-o-ft{position:sticky;bottom:0;z-index:4;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--k-panel);}',
+'.cr-o-ft .k-btn{flex-direction:column;gap:4px;}.cr-o-ft small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 12px/1.2 var(--k-f-text);letter-spacing:.02em;text-transform:none;text-shadow:none;}',
+/* for as long as a fresh card is armed: the second tap of a double tap */
+'.cr-o-arm{position:absolute;inset:0;z-index:3;}.cr-o-arm[hidden]{display:none;}',
+'.cr-out.play .cr-o-top h3{animation:cr-o-in 300ms var(--k-e-move) both;}.cr-out.play.big .cr-o-top h3{animation:cr-o-slam 420ms var(--k-e-move) 60ms both;}',
+'.cr-out.play.big .cr-o-rays{animation:cr-o-turn 24s linear infinite;}.cr-out.play.big.bad .cr-o-top{animation:cr-o-shake 380ms linear 200ms both;}',
+'.cr-out.play .cr-o-play,.cr-out.play .cr-o-r .d{animation:k-md-in 260ms var(--k-e-move) both;animation-delay:calc(220ms + var(--i,0)*70ms);}',
+'.cr-out.play .cr-o-r .g .m{animation:cr-o-grow 380ms var(--k-e-move) both;animation-delay:calc(160ms + var(--i,0)*70ms);transform-origin:0 50%;}.cr-out.play .cr-o-r.down .g .m{animation-name:cr-o-drop;}',
+'@keyframes cr-o-in{from{opacity:0;translate:-10px 0;}}@keyframes cr-o-slam{0%{opacity:0;scale:1.9;}60%{opacity:1;scale:.95;}100%{scale:1;}}',
+'@keyframes cr-o-turn{to{rotate:360deg;}}@keyframes cr-o-shake{0%,100%{translate:0 0;}20%{translate:-7px 0;}40%{translate:6px 0;}60%{translate:-4px 0;}80%{translate:2px 0;}}',
+'@keyframes cr-o-grow{from{scale:0 1;}}@keyframes cr-o-drop{0%{background:#8fa0d6;}40%{background:#ff6a5e;}100%{background:#c43c3c;}}',
+/* the same word and rows on the receipt that stays */
+'.cr-result.mixed{--cr-tone:#7fb2ff;}',
+'.cr-res-h{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;}',
+'.cr-res-w{display:inline-flex;align-items:center;gap:7px;padding:5px 8px;font:400 17px/1 var(--k-f-display);letter-spacing:.02em;text-transform:uppercase;color:#fff;background:#3a4676;}',
+'.cr-result.good .cr-res-w{color:#06170e;background:#3ecf8e;}.cr-result.bad .cr-res-w{background:#c43c3c;}.cr-result.gold .cr-res-w{color:#1f1300;background:#ffc94a;}.cr-result.mixed .cr-res-w{color:#06122a;background:#7fb2ff;}',
+'.cr-result .cr-rows{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;}',
+'.cr-result .cr-rows li{grid-template-columns:auto minmax(0,1fr) auto auto;}.cr-result .cr-rows li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+'.cr-result .cr-rows i{font-style:normal;color:var(--k-ink-2);white-space:nowrap;}',
+'@media (max-width:719px){.cr-result .cr-rows{grid-template-columns:minmax(0,1fr);gap:0;}.cr-result .cr-rows li{padding:4px 0;}}',
 /* the contest table: one row an entrant, names give way before scores do */
 '.cr-ct{display:grid;gap:2px;font-size:12.5px;}',
 '.cr-ct-r{display:grid;grid-template-columns:minmax(0,1fr) 3.4em 3.4em;gap:8px;align-items:center;padding:5px 8px;background:rgba(143,160,214,.07);color:var(--k-ink-2);}',
@@ -325,12 +376,6 @@ var CSS = [
 /* A position:fixed tray inside a transformed screen is positioned against the
    screen, not the window, so the career screen enters on opacity alone. */
 '@keyframes cr-scrin{from{opacity:0;}to{opacity:1;}}',
-/* the receipt's moved rows, folded on a phone to one line you can open */
-'.cr-rows > summary{cursor:pointer;list-style:none;font-size:12.5px;color:var(--k-ink-2);padding:6px 0 2px;}',
-'.cr-rows > summary::-webkit-details-marker{display:none;}',
-'.cr-rows > summary b{color:var(--k-accent);font:800 10px var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;margin-left:6px;}',
-'.cr-rows[open] > summary b.op{display:none;}.cr-rows:not([open]) > summary b.cl{display:none;}',
-'.cr-rows > summary .up{color:var(--k-good);}.cr-rows > summary .down{color:var(--k-bad);}',
 '@media (prefers-reduced-motion:reduce){#s-car .cr-tray-rise,#s-car .cr-tray-swap > *,.cr-card .k-opts li{animation:none;}}',
 '.cr-acts{display:flex;gap:4px;flex-wrap:wrap;margin:0;}',
 '.cr-acts .k-btn{flex:1 1 0;min-width:120px;font-size:12.5px;padding:10px;}',
@@ -1980,7 +2025,15 @@ function wireBuild(){
    replay them. */
 var stage = { beats: [], result: null, draft: null };
 var tab = 'log';
-function snap(L){ return { ovr: C.show(C.ovrOf(L)), m: Object.assign({}, L.m), rt: Object.assign({}, L.rt), team: L.team, sh: (L.shades || []).join('|'), cash: L.cash }; }
+function snap(L){
+  var a = L.am, col = a && a.level === 'col' && L.stage !== 'nba', board = L.phase === 'combine' || L.phase === 'draft', pp = {}, v = L.stage === 'nba' && L.team && L.season ? C.roleOf(L) : null;
+  for (var id in L.people || {}) pp[id] = L.people[id].rel;
+  return { ovr: C.show(C.ovrOf(L)), m: Object.assign({}, L.m), rt: Object.assign({}, L.rt), team: L.team, sh: (L.shades || []).join('|'), cash: L.cash,
+    /* where the board has him, the class ranking, his minutes, and how he
+       stands with the people he knows: all the engine's own */
+    pick: board ? C.projectedPick(L) : col ? C.projectedPick(L, a.stock || 0) : null, rank: a && a.level === 'hs' && L.stage !== 'nba' ? a.rank : null,
+    min: v ? v.min : null, pp: pp, per: C.personaOf ? C.personaOf(L) : '' };
+}
 /* WHAT MOVED (the owner, 2026-11-30). A meter, the bank or the overall that a
    press moved wears a small signed delta in its direction, and its figure
    counts from where it was to where the engine has it now. The delta is the
@@ -2016,7 +2069,7 @@ function flyMoved(L, d){
   K.flyStop();
   requestAnimationFrame(function(){
     var rc = document.querySelector('#s-car .cr-result.k-in'), SC = window.RTF_SCENES, sh = $('cr-sheet');
-    if (!rc || !rc.getClientRects().length || (SC && SC.isOpen && SC.isOpen()) || yearOpen || (sh && !sh.hidden)) return;
+    if (!rc || !rc.getClientRects().length || (SC && SC.isOpen && SC.isOpen()) || yearOpen || outOpen || (sh && !sh.hidden)) return;
     var rows = [].filter.call(rc.querySelectorAll('li'), function(li){ return li.querySelector('b.up, b.down') && li.getBoundingClientRect().height > 0; });
     var from = function(label){
       for (var i = 0; i < rows.length; i++) if (rows[i].textContent.indexOf(label) >= 0) return rows[i];
@@ -2318,34 +2371,147 @@ function beatsHtml(list, fresh){
     + f.more.map(function(b){ return beatLi(b, 0); }).join('') + '</ul></details></li>' : '';
   return '<ul class="k-panel k-tight cr-beats' + (fresh ? ' k-in' : '') + '" id="cr-feed">' + f.head.map(beatLi).join('') + fold + '</ul>';
 }
+/* ─── THE OUTCOME (the owner, 2026-12-23: "we need to emphasize the outcome of
+   the scenarios you choose") ──────────────────────────────────────────────
+   The result of an answer used to be one more grey panel over a bright orange
+   tray that already asked the next thing, and most players would never have
+   read it. Now an answer is told before anything else is asked: a sheet with
+   how it went in a word, by colour and size, then what you chose, what
+   happened, and each thing it moved, from what it was to what it is.
+     outcomeOf   reads the press: the engine's result and the life before and
+                 after it. EVERY FIGURE IS THE ENGINE'S, on the scale the
+                 screen prints it (C.show for a rating, C.money for the bank),
+                 so a row can never disagree with the meter it is about
+     openOut     the sheet. Any tap takes it away, and so do Enter, Escape and
+                 back; nothing is waited for. The tap that made the choice is
+                 the one thing it does not hear (ARM_MS)
+   The word is read off what the engine says, never guessed: a played moment by
+   its game and its shot, a contest by its place, then the engine's tone, and
+   an answer the engine gives no tone by the balance of what it moved. */
+var OUT_WORD = { gold: 'Huge', good: 'That worked', bad: 'That hurt', mixed: 'Give and take', flat: 'Locked in', paid: 'Money spent' };
+var OUT_ICON = { gold: 'trophy', good: 'up', bad: 'down', mixed: 'arrow', flat: 'check', paid: 'cash' };
+/* how much one point of a thing is worth against another, for the balance and
+   the size of the sheet. Drawing only: nothing here is shown or saved. */
+var OUT_WT = { rt: 3, min: 1.5, cash: 2, pick: 1.5, rank: 0.1, bond: 0.4 };
+function outRows(L, b, res){
+  var out = [];
+  var add = function(k, label, was, now, o){
+    var d = now - was; if (!d) return;
+    o = o || {};
+    out.push({ k: k, label: label, was: o.f ? o.f(was) : String(was), now: o.f ? o.f(now) : String(now), a: was, b: now, up: o.low ? d < 0 : d > 0,
+      d: o.fd ? o.fd(d) : (d > 0 ? '+' : '-') + Math.abs(d), bar: !!o.bar, ic: o.ic, w: Math.abs(d) * (o.w || 1), cnt: !o.f && !o.low });
+  };
+  if (b.pick != null) add('pick', 'Mock draft', b.pick, C.projectedPick(L, L.phase === 'combine' || L.phase === 'draft' ? 0 : (L.am || {}).stock || 0), { low: 1, ic: 'clip', w: OUT_WT.pick, f: function(p){ return p > 60 ? 'Undrafted' : C.ordinal(p); }, fd: function(d){ return (d < 0 ? 'Up ' : 'Down ') + Math.abs(d); } });
+  if (b.rank != null && L.am && L.am.level === 'hs' && Math.min(b.rank, L.am.rank) <= 600) add('rank', 'Class rank', b.rank, L.am.rank, { low: 1, ic: 'clip', w: OUT_WT.rank, f: function(r){ return r > 600 ? '-' : '#' + r; }, fd: function(d){ return (d < 0 ? 'Up ' : 'Down ') + Math.abs(d); } });
+  add('ovr', 'Overall', b.ovr, C.show(C.ovrOf(L)), { bar: 1, ic: 'star', w: 4 });
+  ['health', 'morale', 'fame', 'trust'].forEach(function(k){ add(k, k === 'trust' ? 'Coach trust' : TIPS[k][0], b.m[k], L.m[k], { bar: 1, ic: METER_ICON[k] }); });
+  /* a small bill out of a big bank prints the same before and after ($12M):
+     the row still says what it cost, beside the one figure */
+  if (cashMoved(L, b) || (res.diff || []).some(function(x){ return x.k === 'cash'; })) add('cash', 'Cash', b.cash, L.cash, { ic: 'cash', w: OUT_WT.cash, f: money, fd: function(d){ return (d > 0 ? '+' : '-') + money(Math.abs(d)); } });
+  C.RATINGS.forEach(function(k){ add(k, C.RATING_NAME[k], C.show(b.rt[k]), C.show(L.rt[k]), { bar: 1, ic: 'ball', w: OUT_WT.rt }); });
+  /* his minutes, when the engine says the answer moved them */
+  var mn = (res.diff || []).filter(function(x){ return x.k === 'min'; })[0];
+  if (mn && L.team && L.season) { var now = Math.round(C.roleOf(L).min); add('min', 'Minutes a night', now - mn.d, now, { ic: 'clock', w: OUT_WT.min }); }
+  for (var id in L.people || {}) if (b.pp && b.pp[id] != null) add('bond', 'With ' + L.people[id].n, b.pp[id], L.people[id].rel, { bar: 1, ic: 'people', w: OUT_WT.bond });
+  return out.sort(function(x, y){ return y.w - x.w; });
+}
+function outcomeOf(L, b, res){
+  if (!res) return null;
+  var rows = outRows(L, b, res), up = 0, down = 0, pay = 0;
+  rows.forEach(function(r){ if (r.k === 'cash' && !r.up) pay += r.w; else if (r.up) up += r.w; else down += r.w; });
+  var most = rows.length ? rows[0].w : 0, o = { rows: rows, tone: '', word: '', play: null, big: false, lines: [] };
+  var ct = res.contest && res.contest.rows ? res.contest.rows.filter(function(x){ return x.you; })[0] : null;
+  var made = typeof res.made === 'number' ? res.made : null, hit = res.made != null && res.tone !== '' && (made != null ? made === 2 : !!res.made), miss = res.made != null && res.tone === 'bad';
+  if (res.won != null) {
+    /* a played moment: the game is the team's, the play is yours */
+    o.word = res.won ? 'You win' : 'You lose';
+    o.tone = res.won ? (hit && res.tone === 'gold' ? 'gold' : 'good') : 'bad';
+    o.play = made != null ? { t: made + ' of 2 at the line', up: made > 0 } : hit ? { t: 'Your play worked', up: true } : miss ? { t: 'Your play missed', up: false } : null;
+    o.big = true;
+  } else if (res.made != null && (hit || miss || made != null)) {
+    o.word = made != null ? made + ' for 2' : hit ? 'You made it' : 'You missed';
+    o.tone = hit ? 'gold' : miss ? 'bad' : 'mixed'; o.big = true;
+  } else if (ct) {
+    o.word = ct.place === 1 ? 'You won it' : ct.place ? 'You finish ' + C.ordinal(ct.place) : OUT_WORD.mixed;
+    o.tone = ct.place === 1 ? 'gold' : 'mixed'; o.big = ct.place === 1;
+  } else {
+    o.tone = OUT_WORD[res.tone] ? res.tone : !rows.length ? 'flat' : !up && !down ? 'paid' : up >= down * 3 && up >= pay ? 'good' : down >= up * 4 ? 'bad' : 'mixed';
+    o.word = most && most <= 3 && !res.tone ? (o.tone === 'good' ? 'A little help' : o.tone === 'bad' ? 'A small hit' : OUT_WORD[o.tone]) : OUT_WORD[o.tone];
+    /* a deal is a signature, whatever the size of it */
+    if (o.tone === 'gold' && res.card && res.card.kind === 'fa') o.word = 'Signed';
+    o.big = o.tone === 'gold' || most >= 8;
+  }
+  /* what else the answer set off, in the engine's lines: an injury, a trade */
+  o.lines = (res.beats || []).filter(function(x){ return BIG_BEAT[x.kind]; }).slice(0, 2).map(function(x){ return { ic: BIG_BEAT[x.kind], t: x.text, tone: x.tone || '' }; });
+  if (o.lines.length) o.big = true;
+  var per = C.personaOf ? C.personaOf(L) : '';
+  if (b.per != null && per && per !== b.per && per !== 'Still writing it') o.lines.push({ ic: 'mic', t: 'Around the league now: ' + per + '.', tone: '' });
+  return o;
+}
+var OUT_MAX = 6;
+function outRowHtml(r, i){
+  /* how two people stand runs from -100 to 100; everything else from nought */
+  var at = function(v){ return Math.max(0, Math.min(100, r.k === 'bond' ? (v + 100) / 2 : v)); }, lo = at(Math.min(r.a, r.b)), hi = at(Math.max(r.a, r.b));
+  return '<li class="cr-o-r ' + (r.up ? 'up' : 'down') + '" data-k="' + esc(r.k) + '" data-was="' + esc(r.was) + '" data-now="' + esc(r.now) + '" style="--i:' + i + '">'
+    + K.iconHtml(r.ic, 2) + '<span class="l">' + esc(r.label) + '</span>'
+    + '<span class="v">' + (r.was === r.now ? '' : '<i>' + esc(r.was) + '</i><em aria-label="to">&gt;</em>') + '<b>' + esc(r.now) + '</b></span><span class="d">' + esc(r.d) + '</span>'
+    + (r.bar ? '<span class="g" aria-hidden="true"><i style="width:' + lo + '%"></i><i class="m" style="left:' + lo + '%;width:' + (hi - lo) + '%"></i></span>' : '') + '</li>';
+}
+function outHtml(L, res, o){
+  var rest = o.rows.length - OUT_MAX, nx = L.pending[0];
+  return '<div class="cr-o-top"><span class="cr-o-rays" aria-hidden="true"></span>' + K.iconHtml(OUT_ICON[o.tone], o.big ? 4 : 3, null) + '<h3 id="cr-o-w">' + esc(o.word) + '</h3>'
+    + (o.play ? '<span class="cr-o-play ' + (o.play.up ? 'up' : 'down') + '">' + K.iconHtml(o.play.up ? 'check' : 'close', 2) + esc(o.play.t) + '</span>' : '') + '</div>'
+    + '<div class="cr-o-in"><p class="cr-o-you"><span>You chose</span> ' + esc(res.label) + '</p><p class="cr-o-t">' + esc(res.text) + '</p>'
+    + (o.lines.length ? '<ul class="cr-o-ls">' + o.lines.map(function(x){ return '<li class="' + x.tone + '">' + K.iconHtml(x.ic, 2) + '<span>' + esc(x.t) + '</span></li>'; }).join('') + '</ul>' : '')
+    + (o.rows.length ? '<ul class="cr-o-rs">' + o.rows.slice(0, OUT_MAX).map(outRowHtml).join('') + '</ul>' + (rest > 0 ? '<p class="cr-o-more">' + rest + ' more on your screen.</p>' : '') : '')
+    + contestHtml(res.contest) + '</div>'
+    + '<div class="cr-o-ft"><button class="k-btn k-block k-big" id="cr-o-go" type="button" disabled><span>Continue</span>' + (nx ? '<small>Next: ' + esc(nx.scene || nx.eyebrow || nx.title) + '</small>' : '') + '</button></div>';
+}
+var outOpen = null;
+function openOut(res, o, then){
+  var L = store().cur;
+  if (!L || !res || !o) { if (then) then(); return; }
+  if (outOpen) outOpen.close();
+  var ov = $('cr-out');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'cr-out'; ov.className = 'k-root k-scrim cr-outov'; ov.hidden = true; ov.innerHTML = '<div class="k-sheet cr-out"></div><span class="cr-o-arm" aria-hidden="true"></span>'; document.body.appendChild(ov); }
+  var box = ov.firstChild, arm = ov.lastChild, k = C.colorsOf(L), was = kbd || kbdFocus(), root = $('s-car');
+  /* the next card waits behind it, and arrives (its rise, its band) when it goes */
+  root.classList.add('cr-telling');
+  K.theme(ov, k.primary, k.secondary);
+  box.className = 'k-sheet cr-out ' + o.tone + (o.big ? ' big' : '') + (K.reduced() ? '' : ' play');
+  box.innerHTML = outHtml(L, res, o);
+  box.scrollTop = 0;
+  outOpen = K.dialog(ov, { label: o.word + '. ' + res.label, onClose: function(){ outOpen = null; box.innerHTML = ''; root.classList.remove('cr-telling'); if (then) then(was); } });
+  /* the second tap of a double tap: the sheet does not hear it while Continue
+     is arming, and a shield behind the sheet stops one that lands beside it,
+     where a desktop's does */
+  var go = box.querySelector('#cr-o-go');
+  box.onclick = function(){ if (outOpen && !go.disabled) outOpen.close(); };
+  arm.hidden = false;
+  setTimeout(function(){
+    if (!go.isConnected) return;
+    arm.hidden = true; go.disabled = false; go.focus({ preventScroll: true });
+  }, ARM_MS);
+  if (K.reduced()) return;
+  [].forEach.call(box.querySelectorAll('.cr-o-r'), function(li, i){
+    var r = o.rows[i];
+    if (r && r.cnt) K.countUp(li.querySelector('.v b'), r.b, { from: r.a, ms: 420 + i * 60 });
+  });
+}
+/* The rows on the receipt, which stays on the page after the sheet has gone. */
+function outChips(o){
+  return o.rows.length ? '<ul class="cr-rows">' + o.rows.slice(0, OUT_MAX).map(function(r){
+    return '<li>' + K.iconHtml(r.ic, 2) + '<span>' + esc(r.label) + '</span><i>' + (r.was === r.now ? '' : esc(r.was) + ' &gt; ') + esc(r.now) + '</i><b class="' + (r.up ? 'up' : 'down') + '">' + esc(r.d) + '</b></li>';
+  }).join('') + '</ul>' : '';
+}
 /* The receipt: what you chose, what happened, and what it moved. */
 function resultHtml(r, fresh){
   if (!r) return '';
-  var rows = (r.diff || []).map(function(x){
-    var v = x.money ? (x.d > 0 ? '+' : '-') + money(Math.abs(x.d)) : (x.d > 0 ? '+' : '') + x.d;
-    var ic = METER_ICON[x.k] || (x.d > 0 ? 'up' : 'down');
-    return '<li>' + K.iconHtml(ic, 2) + '<span>' + esc(x.k === 'trust' ? 'Coach trust' : x.label) + '</span><b class="' + (x.d > 0 ? 'up' : 'down') + '">' + v + '</b></li>';
-  }).join('');
-  return '<div class="k-panel k-receipt cr-result ' + (r.tone || '') + (fresh ? ' k-in' : '') + '" aria-live="polite">'
-    + '<div class="k-eyebrow">' + K.iconHtml('check', 2) + 'What changed</div>'
-    + '<div class="cr-you">You: ' + esc(r.label) + '</div><p class="k-what">' + esc(r.text) + '</p>'
-    /* what else it did, in the engine's lines (a habit taking hold) */
+  var o = stage.out || { rows: [], tone: r.tone || 'flat', word: OUT_WORD[r.tone] || OUT_WORD.flat };
+  return '<div class="k-panel k-receipt cr-result ' + o.tone + (fresh ? ' k-in' : '') + '" aria-live="polite">'
+    + '<div class="cr-res-h"><b class="cr-res-w">' + K.iconHtml(OUT_ICON[o.tone], 2) + esc(o.word) + '</b><span class="cr-you">You: ' + esc(r.label) + '</span></div><p class="k-what">' + esc(r.text) + '</p>'
     + (r.more && r.more.length ? '<ul class="cr-wd-more">' + r.more.map(function(t){ return '<li>' + K.iconHtml('flame', 2) + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul>' : '')
-    + contestHtml(r.contest)
-    + rowsFold(r.diff || [], rows) + '</div>';
-}
-/* On a phone the rows a press moved fold to one line (the first three, then
-   how many more), so the receipt above the tray stays short. Open on a wide
-   screen, where there is room. */
-function rowsFold(diff, rows){
-  if (!rows) return '';
-  if (!trayMode()) return '<ul>' + rows + '</ul>';
-  var bit = function(x){
-    var v = x.money ? (x.d > 0 ? '+' : '-') + money(Math.abs(x.d)) : (x.d > 0 ? '+' : '') + x.d;
-    return esc(x.k === 'trust' ? 'Trust' : x.label) + ' <span class="' + (x.d > 0 ? 'up' : 'down') + '">' + v + '</span>';
-  };
-  var line = diff.slice(0, 3).map(bit).join(' · ') + (diff.length > 3 ? ' · ' + (diff.length - 3) + ' more' : '');
-  return '<details class="cr-rows"><summary>' + line + '<b class="op">Show</b><b class="cl">Hide</b></summary><ul>' + rows + '</ul></details>';
+    + contestHtml(r.contest) + outChips(o) + '</div>';
 }
 /* A Saturday contest: who was in it, round one, the final, and where you
    finished. Out in round one is a hyphen in the final column. */
@@ -2612,7 +2778,10 @@ function openPerson(pid){
 /* The receipt is on the screen the act was made from, and on Now. */
 function lifeDone(at, res, before){
   closeOff();
-  stage = { beats: [], result: res, draft: null, delta: before, at: at };
+  var o = outcomeOf(lifeNow() || store().cur, before, res);
+  /* what an act did to the two of them goes first, whatever else it moved */
+  if (o && at === 'people') o.rows.sort(function(x, y){ return (y.k === 'bond') - (x.k === 'bond'); });
+  stage = { beats: [], result: res, draft: null, delta: before, at: at, out: o };
   save();
   render();
   var el = at === 'people' ? document.querySelector('#s-car .cr-tabsec, #cr-ltpp') : $('cr-money');
@@ -2927,7 +3096,7 @@ function doWild(id, amt){
   if (!L) return;
   var before = snap(L), res = C.wildAct(L, id, amt);
   if (!res) return;
-  stage = { beats: [], result: Object.assign({}, res, { label: res.title + (amt != null ? ' · ' + money(amt) : '') }), draft: null, delta: before, at: 'wild' };
+  stage = { beats: [], result: Object.assign({}, res, { label: res.title + (amt != null ? ' · ' + money(amt) : '') }), draft: null, delta: before, at: 'wild', out: outcomeOf(L, before, res) };
   save();
   wildSel = null;
   if (res.card || !C.wildOpen(L)) { closeOff(); render(); scrollStage(); arm(); return; }
@@ -3459,7 +3628,8 @@ function wireLife(L, d){
   var dr = $('cr-draftbox');
   if (dr) K.theme(dr, dr.getAttribute('data-c1'), dr.getAttribute('data-c2'));
   if (d && d.ovr != null && d.ovr !== C.show(C.ovrOf(L))) K.countUp($('cr-ovr'), C.show(C.ovrOf(L)), { from: d.ovr, ms: 700 });
-  if (d) countMoved(L, d);
+  /* under an outcome the counting waits for it to go (told) */
+  if (d && !stage.tell) countMoved(L, d);
   if (stage.draft) animateDraft();
   fitTray();
   var tc = $('cr-card');
@@ -3492,7 +3662,7 @@ function onKey(e){
   var t = e.target, tn = t && t.tagName;
   if (tn === 'INPUT' || tn === 'TEXTAREA' || tn === 'SELECT') return;
   var sh = $('cr-sheet');
-  if (sh && !sh.hidden) return;
+  if ((sh && !sh.hidden) || outOpen) return;
   var SC = window.RTF_SCENES;
   if (SC && SC.isOpen && SC.isOpen()) return;
   if (window.RTF_TICKER && window.RTF_TICKER.isOpen()) return;
@@ -3591,6 +3761,7 @@ function doAge(){
   /* never under the year summary: a scripted or keyboard press on the button
      behind the sheet would play a year nobody saw */
   if (!L || yearOpen) return;
+  if (outOpen) { outOpen.close(); if (window.RTF_SCENES && RTF_SCENES.isOpen()) return; }
   var before = snap(L), kb = kbdFocus(), s0 = L.season;
   var was = { phase: L.phase, poDone: L.season && L.season.po ? L.season.po.results.length : 0 };
   var res = C.ageUp(L);
@@ -3826,16 +3997,26 @@ function doChoose(i){
   var L = store().cur;
   /* the card the new year opened with is answered after the summary, not under it */
   if (!L || yearOpen) return;
+  /* and never under the last answer's outcome: a scripted press takes that
+     away first, and stops there if it opened a scene */
+  if (outOpen) { outOpen.close(); if (window.RTF_SCENES && RTF_SCENES.isOpen()) return; }
   if (L.stage === 'kid') return doKid(i);
   var before = snap(L), kb = kbd || kbdFocus();
   kbd = false;
   var res = C.choose(L, i);
   if (!res) return;
-  stage = { beats: res.beats || [], result: res, draft: null, delta: before };
+  stage = { beats: res.beats || [], result: res, draft: null, delta: before, out: outcomeOf(L, before, res), tell: true };
   if (L.retired) return finish();
   save();
   render();
-  if (!scene(res)) { scrollStage(); refocus(kb); if (!kb) arm(); }
+  /* the outcome first, then the scene it set off or the next card */
+  openOut(res, stage.out, function(key){ told(before); if (!scene(res)) { scrollStage(); refocus(kb || key); if (!kb && !key) arm(); } });
+}
+/* The sheet has gone: the meters count, and what moved flies to them. */
+function told(before){
+  var L = store().cur;
+  stage.tell = false;
+  if (L && !L.retired && onScreen() && ctab === 'now') countMoved(L, before);
 }
 
 /* ─── scenes (hoops/scenes.js) ───────────────────────────────────────────
@@ -3869,9 +4050,15 @@ function scene(res, o){
         var before = snap(L2);
         var r = C.choose(L2, n, extra);
         if (!r) return null;
-        stage = { beats: r.beats || [], result: r, draft: null, delta: before };
+        stage = { beats: r.beats || [], result: r, draft: null, delta: before, out: outcomeOf(L2, before, r), tell: true, was: before };
         if (!L2.retired) { save(); render(); }
         return r;
+      },
+      /* the outcome, told over the room the answer was given in */
+      tell: function(r, cb){
+        var L2 = store().cur;
+        if (!L2 || L2.retired || !stage.out || stage.result !== r) { cb(); return; }
+        openOut(r, stage.out, cb);
       },
       follow: function(r){
         var L2 = store().cur;
@@ -3881,7 +4068,9 @@ function scene(res, o){
       done: function(){
         var L2 = store().cur;
         if (L2 && L2.retired) { finish(); return; }
+        var was = stage.tell ? stage.was : null;
         render();
+        if (was) told(was);
         if (o && o.then) { o.then(); return; }
         scrollStage();
       },
@@ -3996,10 +4185,12 @@ function doAct(id){
   var res = C.act(L, id);
   if (!res) return;
   closeOff();
-  stage = { beats: [], result: res, draft: null, delta: before };
+  /* a move that leaves a card is answered on the card */
+  var ask = L.pending.length > 0;
+  stage = { beats: [], result: res, draft: null, delta: before, out: outcomeOf(L, before, res), tell: !ask };
   save();
   render();
-  scrollStage();
+  if (ask) scrollStage(); else openOut(res, stage.out, function(){ told(before); scrollStage(); });
 }
 /* The stage is where the eye goes after a press, not the top of the page. */
 function scrollStage(){
@@ -4951,11 +5142,11 @@ function doKid(i){
   if (!L || L.stage !== 'kid') return;
   var kb = kbd || kbdFocus();
   kbd = false;
-  var res = C.choose(L, i);
+  var before = snap(L), res = C.choose(L, i);
   if (!res) return;
   var done = L.stage !== 'kid';
   /* the last page turns into the first screen of the high school game */
-  stage = { beats: [], result: res, draft: null, shades: done };
+  stage = { beats: [], result: res, draft: null, shades: done, out: outcomeOf(L, before, res) };
   save();
   render();
   window.scrollTo(0, 0);
@@ -5166,7 +5357,7 @@ function toastClear(html, cls){
   var n = 0;
   var go = function(){
     var SC = window.RTF_SCENES, tk = document.querySelector('#tkov');
-    if (((SC && SC.isOpen && SC.isOpen()) || (tk && !tk.hidden) || yearOpen) && n++ < 480) { setTimeout(go, 250); return; }
+    if (((SC && SC.isOpen && SC.isOpen()) || (tk && !tk.hidden) || yearOpen || outOpen) && n++ < 480) { setTimeout(go, 250); return; }
     if (!onScreen()) return;
     toastLift();
     K.toast(html, cls);
