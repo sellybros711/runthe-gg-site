@@ -2308,6 +2308,7 @@ window.GA_ID='G-L29P5MRWKE';
   .tv-l3.big.in{transform:translate(-50%,0);}
   .tv-l3.big .tv-t{font-size:clamp(44px,13vw,86px);border-left:0;border-bottom:6px solid var(--brandred);background:rgba(6,7,12,.75);}
   .tv-l3.main .tv-t{font-size:30px;border-left-color:var(--gold);}
+  .tv-l3.quote .tv-t{font-size:20px;text-transform:none;font-weight:800;line-height:1.25;}
   @media (prefers-reduced-motion:reduce){ .tv-l3{transition:none;transform:none !important;} }
   /* the chapters: a strip on the hub, a title card when one opens */
   #carChap{position:absolute;top:10px;left:10px;right:10px;z-index:4;}
@@ -3934,6 +3935,15 @@ function showSeasonBriefing(){
       <div class="sb-term"><span class="sb-term-l">If you miss it</span><span class="sb-term-v">No bonus. The year still ends, and they remember.</span></div>
     </div>
   </div>`;
+  // the office tells you to your face: the booker's ask, then the goal in one line
+  if($('tvBack') && !$('tvBack').classList.contains('open')){
+    const goal = rows.length ? rows.map(r=>r.bool ? r.l : `${r.l} ${r.now.toLocaleString()}/${r.goal.toLocaleString()}`).join(' · ') : String(g.desc(c)).replace(/<[^>]+>/g,'');
+    // the booker stands across from you, in street clothes
+    const bkLook=Object.assign(oppLook('booker:'+myPromo().id, bk.name), {attire:'jacket', mask:'none', face:'none', acc:'none', boots:'sneak', aura:'none'});
+    tvPlay([{cam:'pose', cast:[G.w.look, bkLook], pose:'ready', pose2:'point', quote:true, wait:true, next:'Got it',
+      k:`Year ${c.year} · ${bk.name}`, t:`"${String(plain).replace(/<[^>]+>/g,'')}"`, s:`${goal} · by week ${WEEKS_PER_YEAR} · ${money(g.payout.coins)} bonus`}], ()=>{});
+    return;
+  }
   modal(`Year ${c.year}: what they want from you`, body, [{label:'Got it',cls:'primary',fn:closeModal}]);
 }
 
@@ -15389,6 +15399,13 @@ function showDirtSheet(o,res,onDone){
         <div class="dirt-row"><span class="dirt-l">Match of the night</span><span>${motn}</span></div>
       </div>
     </div>`;
+  // the morning after is the post-show: the pundit's headline over you in the ring.
+  // No room for the show (the page has no stage) keeps the old written sheet.
+  if($('tvBack')){
+    tvPlay([{cam:'pose', cast:[G.w.look], pose:res.win?'celebrate':(res.draw||res.win===null)?'stagger':'kneel', quote:true, wait:true, next:'Next week',
+      k:`${p.name} · ${p.outlet}`, t:genderText(head).replace(/<[^>]+>/g,''), s:`Match of the night: ${motn}`}], ()=>{ if(onDone) onDone(); });
+    return;
+  }
   modal('The dirt sheet', body, [{label:'On to next week',cls:'primary',fn:()=>{ closeModal(); if(onDone) onDone(); }}]);
 }
 /* Tonight's card as a poster: the two of you squared up under the lights, the
@@ -19166,6 +19183,13 @@ function tvShow(kind, then){
   } else {
     beats.push({cam:'wide', cast:[], k:'Not on the card', t:'Next week', s:'The show goes on without you. Rest up.', main:true});
   }
+  tvPlay(beats, then);
+}
+// plays any run of broadcast beats on the show's stage, then hands off
+function tvPlay(beats, then){
+  const back=$('tvBack'); if(!back){ then(); return; }
+  if(back.classList.contains('open')) return;
+  const pid=myPromoId(), pr=promoById(pid)||{short:''};
   const run=++TV_RUN; let i=-1, timer=null;
   const key=(e)=>{ if(run!==TV_RUN) return; if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); done(); } else if(e.key==='Enter'||e.key===' '){ e.preventDefault(); e.stopImmediatePropagation(); step(); } };
   const done=()=>{ if(run!==TV_RUN) return; TV_RUN++; clearTimeout(timer); back.classList.remove('open'); back.onclick=null; removeEventListener('keydown',key,true); then(); };
@@ -19177,15 +19201,18 @@ function tvShow(kind, then){
     try{
       if(TV3D){
         TV3D.show('me', bt.cast.length>0); TV3D.show('opp', bt.cast.length>1);
-        if(bt.cast[0]){ TV3D.look('me',bt.cast[0]); TV3D.move('me',{pose:bt.main?'taunt':'ready',x:bt.cast.length>1?(bt.main?-40:-24):0},0,400); }
-        if(bt.cast[1]){ TV3D.look('opp',bt.cast[1]); TV3D.move('opp',{pose:bt.main?'point':'ready',x:bt.main?40:24},0,400); }
+        if(bt.cast[0]){ TV3D.look('me',bt.cast[0]); TV3D.move('me',{pose:bt.pose||(bt.main?'taunt':'ready'),x:bt.cast.length>1?(bt.main?-40:-24):0},0,400); }
+        if(bt.cast[1]){ TV3D.look('opp',bt.cast[1]); TV3D.move('opp',{pose:bt.pose2||(bt.main?'point':'ready'),x:bt.main?40:24},0,400); }
         TV3D.setCamera(bt.cam);
       }
     }catch(_){}
-    $('tvL3').className='tv-l3'+(bt.big?' big':'')+(bt.main?' main':'');
+    $('tvL3').className='tv-l3'+(bt.big?' big':'')+(bt.main?' main':'')+(bt.quote?' quote':'');
     $('tvK').textContent=bt.k; $('tvT').textContent=bt.t; $('tvS').textContent=bt.s||'';
     void $('tvL3').offsetWidth; $('tvL3').classList.add('in');
-    clearTimeout(timer); timer=setTimeout(step, bt.big?1900:bt.main?1900:1500);
+    clearTimeout(timer);
+    // a beat with words worth reading waits for the tap; the rest move on by themselves
+    $('tvSkip').textContent = bt.wait ? (bt.next||'Continue') : 'Skip';
+    if(!bt.wait) timer=setTimeout(step, bt.big?1900:bt.main?1900:1500);
   };
   back.classList.add('open'); back.classList.remove('r3d');
   try{
@@ -22728,7 +22755,8 @@ let SCENE3D=null;
 function sceneStageOpen(x){
   const back=$('sceneBack'), host=$('sceneStage'); if(!back||!host) return;
   const cast=[x&&x.a, x&&x.b].filter(p=>p&&p.look);
-  const on=!!(window.RTR_3D && RTR_3D.on() && cast.length && G && G.w);
+  // a scene with nobody else in it (the world's events) is you alone on the stage
+  const on=!!(window.RTR_3D && RTR_3D.on() && G && G.w);
   back.classList.toggle('cine', on);
   if(!on) return;
   try{
@@ -22736,9 +22764,11 @@ function sceneStageOpen(x){
     const pid=myPromoId(), pr=promoById(pid);
     SCENE3D.setArena(arenaOf(pid),(pr&&pr.short)||'');
     SCENE3D.look('me',G.w.look); SCENE3D.show('me',true);
-    SCENE3D.look('opp',cast[0].look); SCENE3D.show('opp',true);
     SCENE3D._cast=cast;
-    SCENE3D.move('me',{pose:'ready',x:-34},0,400); SCENE3D.move('opp',{pose:'ready',x:34},0,400);
+    if(cast.length){ SCENE3D.look('opp',cast[0].look); SCENE3D.show('opp',true);
+      SCENE3D.move('me',{pose:'ready',x:-34},0,400); SCENE3D.move('opp',{pose:'ready',x:34},0,400); }
+    else { SCENE3D.show('opp',false); SCENE3D.move('me',{pose:'ready',x:0},0,400); }
+    SCENE3D.setCamera('pose');
   }catch(e){ console.warn('scene3d',e); back.classList.remove('cine'); }
 }
 function sceneStageBeat(who, n){
@@ -23124,14 +23154,18 @@ function evRecallHtml(e){
   return r.map(m=>`<div class="ev-recall">${evAgo(m)}, you chose: <b>\u201c${m.t.replace(/[.]$/,'')}.\u201d</b></div>`).join('');
 }
 function evTitle(id){ return evCap(id.replace(/^(a\d+_\d+[a-z]?|day|org)_/,'').replace(/_/g,' ')); }
-function evSetup(t){ t=(t||'').trim(); if(!t) return ''; t=evCap(t); return /[.!?]$/.test(t)?t:t+'.'; }
+function evSetup(t){
+  // the doc's scheduling note ("recurring, cooldown 12 weeks, ...") is for the builder, not the player
+  t=(t||'').trim().replace(/^recurring(\s*,\s*cooldown\s+\d+\s+weeks?)?\s*,?\s*/i,'');
+  if(!t) return ''; t=evCap(t); return /[.!?]$/.test(t)?t:t+'.'; }
 const EV_STAGE_NAME={1:'The indies',2:'The territory',3:'Abroad',4:'National TV',5:'The top',6:'Twilight'};
 function playCatalogEvent(e, onDone){
   const back=$('sceneBack'), body=$('sceneBody');
   if(!back||!body){ catalogApply(e,0); if(onDone) onDone(); return; }
   if(typeof endTour==='function' && TOUR_I>=0) endTour();
   const stg=evStages().find(n=>e.st.indexOf(n)>=0)||e.st[0];
-  body.innerHTML=`<div class="scene-tag">${EV_STAGE_NAME[stg]||''} · ${e.rar}</div>
+  sceneStageOpen({});
+  body.innerHTML=`<div class="scene-tag">${EV_STAGE_NAME[stg]||''}</div>
     <div class="scene-head"><div class="scene-av scene-av-narr">${pico('microphone',36)}</div>
       <div><div class="scene-who">${evTitle(e.id)}</div><div class="scene-line">${evSetup(e.setup)}</div>${evRecallHtml(e)}</div></div>
     <div class="scene-optlist">${e.opts.map((o,i)=>`<div class="scene-opt" data-i="${i}">

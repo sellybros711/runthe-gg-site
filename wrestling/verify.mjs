@@ -500,8 +500,14 @@ section('the first night is a show, not a sheet');
     out.movedStrip = !!document.querySelector('#mBody .moved');
     closeModal(); leaveResult();
     await new Promise(r=>setTimeout(r,400));
-    out.dirtTitle = (document.getElementById('modalTitle')||{}).textContent||'';
-    out.dirtHead = (document.querySelector('#modalBody .dirt-head')||{}).textContent||'';
+    // the morning after is the post-show: the pundit's headline on the show's stage
+    out.dirtOpen = document.getElementById('tvBack').classList.contains('open');
+    out.dirtTitle = (document.getElementById('tvK')||{}).textContent||'';
+    out.dirtHead = (document.getElementById('tvT')||{}).textContent||'';
+    await new Promise(r=>setTimeout(r,2500));
+    out.dirtWaits = document.getElementById('tvBack').classList.contains('open');   // words to read wait for the tap
+    document.getElementById('tvBack').click(); await new Promise(r=>setTimeout(r,200));
+    out.dirtDone = !document.getElementById('tvBack').classList.contains('open') && G.screen==='career';
     return out;
   });
   if(errs.length) bad('first night page errors: '+errs.slice(0,2).join(' | '));
@@ -515,7 +521,8 @@ section('the first night is a show, not a sheet');
   (!r.autoOpened && r.fnBtn) ? ok('the first-result debrief waits behind a button') : bad('the debrief opened by itself or has no button: '+JSON.stringify({auto:r.autoOpened, btn:r.fnBtn}));
   (r.debrief && r.modalOpen && /first night/i.test(r.modalTitle)) ? ok('the button opens the first-result debrief') : bad('no first-result debrief: '+JSON.stringify({debrief:r.debrief, open:r.modalOpen, title:r.modalTitle, skip:r.skipErr}));
   (r.moved && r.movedStrip) ? ok('the result carries what moved (7 rows) and renders the strip') : bad('what-moved missing: '+JSON.stringify({moved:r.moved, strip:r.movedStrip}));
-  (/dirt sheet/i.test(r.dirtTitle) && r.dirtHead) ? ok(`Continue opens the dirt sheet: "${r.dirtHead}"`) : bad('no dirt sheet after Continue: '+JSON.stringify({title:r.dirtTitle}));
+  (r.dirtOpen && r.dirtTitle && r.dirtHead) ? ok(`Continue opens the post-show: ${r.dirtTitle}: "${r.dirtHead}"`) : bad('no post-show after Continue: '+JSON.stringify({open:r.dirtOpen,title:r.dirtTitle}));
+  (r.dirtWaits && r.dirtDone) ? ok('the headline waits for the tap, then the hub') : bad('the post-show did not wait or did not hand off: '+JSON.stringify({waits:r.dirtWaits, done:r.dirtDone}));
   await page.close();
 }
 
