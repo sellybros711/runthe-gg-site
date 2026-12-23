@@ -38,14 +38,26 @@ node golf/putt/build-cards.mjs              re-cut the home cards from the signa
 node golf/check-golfer3d.mjs                every look, every aim, every shot (server on :8099)
 node golf/check-tracer3d.mjs                every course draws, nothing the ball rests on moves (server on :8099)
 node golf/check-boosts.mjs                  every boost from item to golfer, sim and screen; the frozen baseline (server on :8099)
+node golf/check-kit.mjs                     the design kit's gallery: every part in every season, taps, contrast, the sheet; BASE=<url> also holds the live screens pixel for pixel (server on :8099)
 node golf/check-home.mjs                    the First Tee's doors, the Today bar and the pin sheet popover (server on :8099)
 node golf/check-protour-hub.mjs             the Pro Tour hub: one gold button, Career's big card, the rows and tools (server on :8099)
 node golf/check-play18.mjs                  Play 18 on one screen: Tee off above the fold, the ? only on a tap, the plan, the streak, no dead space on a desktop (server on :8099)
 node golf/check-putthub.mjs                 the Putt Putt hub (the app's home) on one screen: the world behind it, the tiles and Play (server on :8099)
+node golf/check-play18-draft.mjs            Play 18's draft and Your Creation on one screen at every size, eight taps to Tee off, the course's own stars, Career untouched (server on :8099)
 node golf/econ-sim.mjs                      a casual, regular and heavy player through a season, then their wins
 ```
 
 ## Rules a change here must keep
+
+**The kit** (`.tk-*` and `tk*()` in `golf/index.html`, the block marked THE KIT)
+
+- **New screens use the kit.** Its tokens, parts (`tkGo`, `tkTile`, `tkChip`, `tkTabs`), sheet (`tkSheet`), scene (`tkScene`), golfer
+  (`tkStage`) and icons (`tkI`) are the only copy. A screen's own CSS is its layout, in its own `...StyleOnce()`. A change to the kit is its own pull request.
+- One gold button (`tkGo`) a screen, and `tkBuy` for the pass. Three blurred panels (`.tk-glass`) at most. Tiles, tabs and numbers sit in one, never bare on a scene.
+- A kit screen adds its `S.screen` to `TK_FULL`, uses `.tk-one` so it never scrolls to play, and names what a short phone drops with `.tk-hide1` and `.tk-hide2`.
+- **Every scene has its summer version from day one.** `tkSeason()` is summer whenever no theme is on. A new season is a row in `TK_SEASONS` and its token block.
+- Every pop-up and confirm is `tkSheet`, opened by a tap only.
+- `?tkkit=1` opens the gallery. Never link it. A new part goes in it, so `check-kit.mjs` holds it.
 
 **Holes**
 

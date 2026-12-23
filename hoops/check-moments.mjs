@@ -1210,6 +1210,46 @@ async function possessions() {
       await o.ctx.close();
     }
 
+    /* THE PLAY NEVER STOPS TO PAINT A MAN (2026-12-23). A man whose frame the
+       workers had not handed back was painted on the main thread in the middle
+       of the play, up to thirty times in one possession, 45ms each on a slow
+       phone, and the whole floor was painted on the press. Now both are ready
+       before they are needed: the floor while the card is read, the men by
+       the workers, and a man holds the frame he is in for a beat, never
+       long enough to read as frozen. A defensive card is the one that was
+       never warmed at all. */
+    for (const kind of ['buzzer', 'stop']) {
+      const o = await open(w, h, { dpr });
+      await deal(o.page, kind);
+      await toChoice(o.page);
+      const warm = await o.page.waitForFunction(() => !window.RTF_POSS_UI.floorWarm || window.RTF_POSS_UI.floorWarm() === 1, null, { timeout: 20000 }).then(() => o.page.evaluate(() => window.RTF_POSS_UI.floorWarm ? window.RTF_POSS_UI.floorWarm() : -1), () => 0);
+      ok(warm === 1, `14 ${kind}: the floor is painted while the card is read, before Play it is pressed (${warm})`);
+      await o.page.click('#scov .ps-go');
+      await waitPlay(o.page);
+      const r = await o.page.evaluate(() => new Promise((done) => {
+        const BL = window.RTF_BALLER, paint = BL.paint; let n = 0, drew = 0;
+        BL.paint = function(){ n++; return paint.apply(this, arguments); };
+        const t0 = performance.now(), look = () => {
+          const l = window.RTF_POSS_UI.live(); drew++;
+          if (l && l.phase() !== 'end' && performance.now() - t0 < 40000) return requestAnimationFrame(look);
+          BL.paint = paint; done({ n, drew, held: l && l.heldFor ? l.heldFor() : -1, end: !!l && l.phase() === 'end' });
+        };
+        requestAnimationFrame(look);
+      }));
+      ok(r.end && r.n === 0, `14 ${kind}: no man is painted on the main thread while the play is live (${r.n} in ${r.drew} frames)`);
+      ok(r.held >= 0 && r.held < 1000, `14 ${kind}: a man waiting on his next frame holds the one he is in for a beat, never frozen (${r.held}ms at most)`);
+      if (kind === 'buzzer') {
+        const same = await o.page.evaluate(() => {
+          const PU = window.RTF_POSS_UI; if (!PU.floorSliced) return -1;
+          const L = PU.live().layout(), px = (f) => { const cv = f(L, '#00471B', '#EEE1C6', '#00471B', '#C8102E'); return cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; };
+          const a = px(PU.floor), b = px(PU.floorSliced); let d = a.length === b.length ? 0 : 1; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++; return d;
+        });
+        ok(same === 0, `14 a floor painted a few rows at a time is the same floor, pixel for pixel (${same} off)`);
+      }
+      ok(!o.boom.length, `14 ${kind}: no page errors (${o.boom.join(' | ') || 'none'})`);
+      await o.ctx.close();
+    }
+
     /* YOUR MOVES ARE YOUR POSITION'S (the owner, 2026-11-30): a guard's
        buttons are a guard's and a big's a big's, a tap reaches the sim, and a
        big on a set play starts on the block */
@@ -1321,6 +1361,52 @@ async function possessions() {
     ok(!off.ctx && off.bed === 0 && !off.hold, `14 with sound off a possession makes no sound at all (${JSON.stringify(off)})`);
     ok(!o.boom.length && !o2.boom.length && !o3.boom.length && !o4.boom.length, `14 the crowd: no page errors (${o.boom.concat(o2.boom, o3.boom, o4.boom).join(' | ') || 'none'})`);
     await o4.ctx.close();
+  }
+  {
+    /* ONE SLICE A FRAME FOR EVERY ROOM (2026-12-23). Every 3D room being
+       traced took its own 12ms of every frame, so four of them were four
+       times that, and they ran on under a possession. Four rooms are asked
+       for at once here and the page's frames are read: all of them together
+       take about one slice. Then a coarse trace lands before a fine one asked
+       for first (a scene waits on the coarse one), a room asked for twice is
+       traced once, and nothing is traced while a possession is played. */
+    section('14. the rooms share one slice a frame, and wait for the play');
+    const o = await open(390, 844, { dpr: 3 });
+    const r = await o.page.evaluate(() => new Promise((done) => {
+      const S = window.RTF_STAGE, spec = (kind, tag) => S.build(kind, { c1: '#00471B', c2: '#EEE1C6', oc: '#3a4566', board: '', nick: tag, kind: 'nba', loud: false, tex: '' });
+      const raf = window.requestAnimationFrame.bind(window), ms = []; let cur = null;
+      window.requestAnimationFrame = (f) => raf((ts) => { const t = performance.now(); f(ts); if (cur != null) cur += performance.now() - t; });
+      const order = [], big = ['studio', 'press', 'locker', 'office'].map((k) => spec(k, 'chk'));
+      let left = big.length + 2, twice = [];
+      const got = () => { if (--left === 0) { window.requestAnimationFrame = raf; done({ mid: ms.slice().sort((a, b) => a - b)[ms.length >> 1], n: ms.length, order: order.join(','), once: twice.length === 2 && twice[0] === twice[1] }); } };
+      S.draw(big[0], 92, 200, 3, (x) => { order.push('fine'); twice.push(x); got(); });
+      S.draw(big[0], 92, 200, 1, () => { order.push('coarse'); got(); });
+      S.draw(big[0], 92, 200, 3, (x) => { twice.push(x); got(); });
+      big.slice(1).forEach((b) => S.draw(b, 92, 200, 3, got));
+      const tick = () => { if (cur != null && left > 2) ms.push(cur); cur = 0; if (left > 0) raf(tick); }; raf(tick);
+      setTimeout(() => { if (left > 0) done({ mid: 999, n: ms.length, order: order.join(',') + ' (stuck)', once: false }); }, 60000);
+    }));
+    ok(r.n > 10 && r.mid < 24, `14 four rooms traced at once take one slice of a frame between them (${r.mid.toFixed(1)}ms a frame over ${r.n} frames)`);
+    ok(/^coarse,fine/.test(r.order), `14 a room's coarse trace lands before its fine one (${r.order})`);
+    ok(r.once, `14 a room asked for twice is traced once`);
+    await deal(o.page, 'buzzer');
+    await toChoice(o.page);
+    await o.page.click('#scov .ps-go');
+    await waitPlay(o.page);
+    const w0 = await o.page.evaluate(() => {
+      const S = window.RTF_STAGE; window.__late = 0;
+      S.draw(S.build('hall', { c1: '#00471B', c2: '#EEE1C6', oc: '#3a4566', board: '', nick: 'chk2', kind: 'nba', loud: false, tex: '' }), 92, 200, 3, () => { window.__late++; });
+      return S._jobs ? S._jobs() : { n: -1, ms: -1 };
+    });
+    await ticksOn(o.page, 60);
+    const w1 = await o.page.evaluate(() => ({ j: window.RTF_STAGE._jobs ? window.RTF_STAGE._jobs() : { n: -1, ms: -2 }, late: window.__late, playing: window.RTF_POSS_UI.live() && window.RTF_POSS_UI.live().phase() !== 'end' }));
+    ok(w1.playing && !w1.late && w1.j.ms === w0.ms && w1.j.n >= 1, `14 no room is traced while a possession is played (${w1.j.ms - w0.ms}ms spent, ${w1.j.n} waiting)`);
+    const over = await o.page.waitForFunction(() => { const l = window.RTF_POSS_UI.live(); return l && l.phase() === 'end'; }, null, { timeout: 60000 }).then(() => '', () => o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return l ? l.phase() + ' at ' + l.st.clock + 's, tick ' + l.st.tick : 'gone'; }));
+    ok(!over, `14 and the play it waited on ends (${over || 'ended'})`);
+    const after = await o.page.waitForFunction(() => window.__late === 1, null, { timeout: 30000 }).then(() => true, () => false);
+    ok(after, '14 and the room that waited is traced once the play ends');
+    ok(!o.boom.length, `14 the rooms: no page errors (${o.boom.join(' | ') || 'none'})`);
+    await o.ctx.close();
   }
   {
     section('14. reduced motion still plays');

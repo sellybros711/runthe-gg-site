@@ -1014,6 +1014,58 @@ section('10. with motion reduced, each front page figure is solid');
   }
 }
 
+// ── 11. the front page's men are painted by the workers ──────────────────────
+/* START UP, AND THEN A SECOND AND A HALF OF NOTHING (2026-12-23). The three men
+   were traced on the main thread as soon as Start was ready, and one more each
+   time a side man changed, so a slow phone's page froze, and froze again. A
+   side man is drawn a pixel at a time into a canvas as wide as his trace, so
+   those fills are counted, on a whole visit and through two changes of man:
+   there are none, and baller.js traced nobody on this thread either. The men
+   still come, all three together, they still change, and one painted by the
+   workers is the one that was painted here, pixel for pixel. */
+section('11. the front page\'s men never hold up the page');
+for (const [w, h, dpr] of [[390, 844, 3], [1440, 900, 1]]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
+  const page = await ctx.newPage();
+  const boom = [];
+  page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+  await page.addInitScript(() => {
+    try { localStorage.setItem('rtf.guide.v1', '1'); } catch (e) {}
+    window.__fills = 0; window.__few = 0;
+    const fr = CanvasRenderingContext2D.prototype.fillRect;
+    CanvasRenderingContext2D.prototype.fillRect = function(x, y, a, b){ const c = this.canvas; if (c && c.height * 44 === c.width * 64 && c.width >= 88) window.__fills++; return fr.call(this, x, y, a, b); };
+    const look = () => { const n = document.querySelectorAll('#ch-cast .rtf-baller').length; if (n && n !== 3) window.__few++; requestAnimationFrame(look); }; requestAnimationFrame(look);
+  });
+  await page.route('**/*', serve);
+  await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+  const fine = await page.waitForFunction(() => { const s = document.querySelector('#ch-cast .ch-p.s img'); return s && s.naturalWidth > 88; }, null, { timeout: 40000 }).then(() => true, () => false);
+  const srcs = () => page.evaluate(() => [...document.querySelectorAll('#ch-cast .ch-p.s img')].map((i) => i.getAttribute('data-b0')).join('|'));
+  const a = await srcs();
+  const swap = await page.waitForFunction((a) => [...document.querySelectorAll('#ch-cast .ch-p.s img')].map((i) => i.getAttribute('data-b0')).every((s) => !a.includes(s)), a, { timeout: 40000 }).then(() => true, () => false);
+  ok(fine && swap, `${w}: the men are on the stage, traced fine, and both side men change (${fine}, ${swap})`);
+  const r = await page.evaluate(() => ({ fills: window.__fills, few: window.__few, traced: window.RTF_BALLER._painted ? window.RTF_BALLER._painted() : -1 }));
+  ok(r.fills === 0 && r.traced === 0, `${w}: not one of them is painted on the main thread (${r.fills} pixels filled, ${r.traced} figures traced)`);
+  ok(r.few === 0, `${w}: the three of them arrive together (${r.few} frames with fewer)`);
+  if (w === 390) {
+    const same = await page.evaluate(async () => {
+      const BL = window.RTF_BALLER; if (!BL.ahead) return { n: 0, off: -1 };
+      const read = async (u) => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };
+      let n = 0, off = 0;
+      for (const [k, s] of [['a', 2], ['b', 3], ['c', 4], ['d', 4]]) for (const frame of [0, 1]) {
+        const look = BL.lookFor('ahead:' + k), o = { c1: '#0b2240', c2: '#ffc72c', num: 7, pose: 'stand', scale: s, res: s, frame };
+        const here = await read(BL.canvas(look, o).toDataURL('image/png'));
+        await new Promise((d) => BL.ahead(look, Object.assign({}, o, { frame: 0 }), d, true));
+        const t0 = BL._painted(), there = await read(BL.url(look, o));
+        n++; if (BL._painted() !== t0 || here.length !== there.length) off++; else for (let i = 0; i < here.length; i++) if (here[i] !== there[i]) { off++; break; }
+      }
+      return { n, off };
+    });
+    ok(same.n === 8 && same.off === 0, `a man painted by the workers is the man painted here, pixel for pixel (${same.off} of ${same.n} off)`);
+  }
+  ok(boom.length === 0, `${w}: no page errors (${boom.join(' | ') || 'none'})`);
+  await ctx.close();
+}
+
 await browser.close();
 
 console.log('');

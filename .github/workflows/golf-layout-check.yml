@@ -1,0 +1,61 @@
+name: Golf layout check
+
+# The golf page's layout, in a real browser: the shared design kit, the First Tee home, the Pro Tour and
+# Putt Putt hubs, Play 18 and its draft, and the Tour Pass's seasonal dress. A screen that no longer fits, a button under
+# another or a sheet that will not close fails the pull request. One job a check, side by side: the home and
+# the pass theme take several minutes each, the rest are quick. Runs locally, unchanged:
+#
+#   (nohup python3 -m http.server 8099 &) ; node golf/check-kit.mjs
+#
+# No secrets, no deploy.
+
+on:
+  pull_request:
+    paths:
+      - 'golf/**'
+      - '.github/workflows/golf-layout-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'golf/**'
+      - '.github/workflows/golf-layout-check.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: golf-layout-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { check: check-kit, minutes: 20 }
+          - { check: check-home, minutes: 45 }
+          - { check: check-pass-theme, minutes: 45 }
+          - { check: check-protour-hub, minutes: 15 }
+          - { check: check-putthub, minutes: 15 }
+          - { check: check-play18, minutes: 15 }
+          - { check: check-play18-draft, minutes: 15 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      # newer than the other golf jobs: check-home sets the phone's safe areas, which 1.47's browser cannot do
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: ${{ matrix.check }}
+        run: |
+          (python3 -m http.server 8099 >/dev/null 2>&1 &)
+          sleep 2
+          node golf/${{ matrix.check }}.mjs

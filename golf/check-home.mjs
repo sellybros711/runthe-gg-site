@@ -16,6 +16,10 @@
  *            the pass, the countdown, the welcome back card, a guest, and the bottom ad banner landing AFTER the home is
  *            drawn (it moves the doors and resizes nothing). The two titles share a line, and Putt Putt's lives are inside
  *            its gold button (the owner, 2026-12-22).
+ *   SIDEWAYS a phone held sideways has its own layout (.ft-land): a strip with the gift note and the Today bar, the two
+ *            doors at the sides and the golfer between them. Every state and five sizes, with and without a notch and the ad:
+ *            nothing overlaps, is cut or sits under the notch, and the play buttons are on the first screen. Turning the
+ *            phone swaps the layout, and portrait and desktop never carry any of it (the owner, 2026-12-22).
  *   KEPT     the event pennant and the login gift note are still on the home.
  */
 import { chromium } from 'playwright';
@@ -74,10 +78,12 @@ const READ = () => {
 };
 const hit = (a, c) => !!(a && c && a.l < c.r && a.r > c.l && a.t < c.b && a.b > c.t);
 
-const b = await chromium.launch();
+// unhinted type, so words are the same width on every machine (a runner's hinting rounds each letter to a whole pixel,
+// and the name tag then does not scale by exactly --ftk)
+const b = await chromium.launch({ args: ['--font-render-hinting=none'] });
 const errs = [];
-const open = async (iso, w, h, insets) => {
-  const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 600, hasTouch: w < 600 });
+const open = async (iso, w, h, insets, phone = w < 600) => {
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: phone, hasTouch: phone });
   const page = await ctx.newPage();
   if (insets) await (await ctx.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets });
   page.on('pageerror', (e) => errs.push(String(e)));
@@ -256,6 +262,70 @@ try {
         await page.context().close();
       }
     }
+  }
+
+  head('a phone held sideways: a strip on top, the doors at the sides (the owner, 2026-12-22: "fix sideways phone layout")');
+  {
+    const AD = () => { golfAds(); const i = document.querySelector('[data-ad-zone="sticky"] ins'); if (!i) return false; i.setAttribute('data-ad-status', 'filled'); return true; };
+    const LAND = ([il, ir]) => {
+      const R = (e) => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right, w: r.width, h: r.height }; };
+      const seen = (q) => { const e = document.querySelector('.ft-home ' + q); return e && e.getBoundingClientRect().height ? e : null; };
+      const home = document.querySelector('.ft-home'), body = document.querySelector('.ft-lbody'); if (!body) return { cls: home.className };
+      const names = ['.ft-fig', '.ft-tag', '.ft-giftnote', '.ft-cb', '.ft-today', '.ft-door.pro .ft-dt', '.ft-door.putt .ft-dt', '.ft-door.pro .ft-play', '.ft-door.putt .ft-play', '.ft-door.pro .ft-hub', '.ft-door.putt .ft-hub'];
+      const over = [], off = [], small = [], cut = [], first = [], scrolls = home.classList.contains('ft-lscroll');
+      const nav = R(document.querySelector('.botnav')), disc = R(document.querySelector('.botnav .nf-disc')), top = R(document.querySelector('.ft-tb')).b;
+      const hit = (a, c) => a.l < c.r - .5 && a.r > c.l + .5 && a.t < c.b - .5 && a.b > c.t + .5;
+      const read = () => names.map((n) => [n, seen(n)]).filter((x) => x[1]).map(([n, e]) => [n, R(e)]);
+      let bx = read();
+      for (let i = 0; i < bx.length; i++) { const a = bx[i][1];
+        // the golfer stands on his tag, which is drawn a few px up over his shoes
+        for (let j = i + 1; j < bx.length; j++) if (!(bx[i][0] === '.ft-fig' && bx[j][0] === '.ft-tag') && hit(a, bx[j][1])) over.push(bx[i][0] + ' on ' + bx[j][0]);
+        if (a.l < il - .5 || a.r > innerWidth - ir + .5) off.push(bx[i][0] + ' under a side inset'); }
+      const inside = (list, say) => list.forEach(([n, a]) => { if (a.t < top - .5 || a.b > nav.t + .5 || hit(a, disc)) say.push(n); });
+      inside(bx.filter(([n]) => /ft-door/.test(n) || !scrolls), first);   // what must be on the first screen
+      if (scrolls) { body.scrollTop = 1e6; inside(read().filter(([n]) => !/ft-door|ft-tag/.test(n)), off); body.scrollTop = 0; }
+      for (const q of ['.ft-giftnote', '.ft-tdpins', '.ft-tdpass', '.ft-cd', '.ft-cbbuy', '.ft-cbtop', '.ft-cbx', '.ft-door.pro .ft-play', '.ft-door.putt .ft-play', '.ft-door.pro .ft-hub', '.ft-door.putt .ft-hub']) { const e = seen(q); if (e && (R(e).h < 43.5 || R(e).w < 43.5)) small.push(q); }
+      document.querySelectorAll('.ft-lstrip,.ft-lstrip *,.ft-door .ft-play,.ft-door .ft-hub,.ft-door .ft-pl,.ft-door small,.ft-nm').forEach((e) => { if (!e.closest('svg,.ft-tdt') && !/ft-tdpass|ft-tdring|ft-today|ft-lstrip|xmas/.test(e.className) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') cut.push(e.className || e.tagName); });
+      [['.ft-tdpass', '.ft-tdb'], ['.ft-tdpass', '.ft-tdn'], ['.ft-tdpass', '.ft-tdgo'], ['.ft-today', '.ft-tdpins'], ['.ft-today', '.ft-cd'], ['.ft-cb', '.ft-cbbuy'], ['.ft-cb', '.ft-cbtop'], ['.ft-cb', '.ft-cbx'], ['.ft-tag', '.ft-nm'], ['.ft-tag', '.ft-stk'], ['.ft-giftnote', 'b'], ['.ft-door.putt .ft-play', '.ft-lives'], ['.ft-door.putt .ft-play', '.ft-pl'], ['.ft-door.pro .ft-play', '.ft-pl']].forEach(([o, i]) => { const a = seen(o), c = a && a.querySelector(i); if (!c) return; const x = R(a), y = R(c);
+        if (y.h && (y.t < x.t - .5 || y.b > x.b + .5 || y.l < x.l - .5 || y.r > x.r + .5)) cut.push(i + ' out of ' + o); });
+      for (const [a, c] of [['.ft-tdb', '.ft-tdgo'], ['.ft-tdn', '.ft-tdgo'], ['.ft-cbtop', '.ft-cbbuy'], ['.ft-cbbuy', '.ft-cbx'], ['.ft-door.putt .ft-pl', '.ft-lives']]) { const x = seen(a), y = seen(c); if (x && y && hit(R(x), R(y))) over.push(a + ' on ' + c); }
+      const ti = ['pro', 'putt'].map((d) => R(seen('.ft-door.' + d + ' .ft-dt'))), f = seen('.ft-fig'), se = document.scrollingElement;
+      return { over, off, small, cut, first, line: Math.abs(ti[0].t - ti[1].t) <= 2, scrolls, golfer: f ? Math.round(R(f).h) : 0, side: se.scrollWidth > innerWidth || body.scrollWidth > body.clientWidth + 1,
+        has: ['.ft-giftnote', '.ft-cb', '.ft-tdpass', '.ft-cd'].filter(seen).join(' '), ad: (document.querySelector('[data-ad-zone="sticky"]') || {}).offsetHeight || 0, cls: home.className }; };
+    const own = { uid: 'h-own', pro: true, gift: true, lv: 88, name: 'Lonnie Hawkins' }, DEC = '2026-12-22T16:00:00Z', LAST = '2026-12-01T16:00:00Z';
+    const WHO = [['the owner\'s home (gift, 5 pins, the pass)', DEC, own, '.ft-giftnote .ft-tdpass'], ['a guest', DEC, {}, '.ft-tdpass'],
+      ['the longest hole name (Members, hole 18)', DEC, { ...own, cur: { tid: 'members', n: 18, s: 1, b: [1, 2], t: 1 } }, '.ft-giftnote .ft-tdpass'],
+      ['no pass, a gift', DEC, { ...own, pro: false }, '.ft-giftnote .ft-tdpass'], ['welcome back', DEC, { ...own, pro: false, back: true, gift: false }, '.ft-cb'], ['welcome back and a gift', DEC, { ...own, pro: false, back: true }, '.ft-giftnote .ft-cb'],
+      ['the countdown, a gift', LAST, own, '.ft-giftnote .ft-tdpass .ft-cd'], ['the countdown, a gift, no pass', LAST, { ...own, pro: false }, '.ft-giftnote .ft-tdpass .ft-cd'], ['welcome back, a gift and the countdown', LAST, { ...own, pro: false, back: true }, '.ft-giftnote .ft-cb .ft-cd']];
+    for (const [w, h] of [[844, 390], [667, 375], [852, 393], [932, 430], [740, 360]]) for (const insets of [null, { left: 47, right: 47, bottom: 21 }]) for (const iso of [DEC, LAST]) {
+      const page = await open(iso, w, h, insets, true), at = `${w}x${h}${insets ? ' with a notch' : ''}`, side = insets ? [47, 47] : [0, 0];
+      for (const [who, when, o, has] of WHO) { if (when !== iso) continue;
+        await page.evaluate(() => { RTG_ADS.dropSticky(); });
+        await stage(page, o);
+        const a = await page.evaluate(LAND, side), up = await page.evaluate(AD); await page.waitForTimeout(250);
+        const c = await page.evaluate(LAND, side);
+        await page.evaluate(() => { document.querySelector('.rtg-sticky-x').click(); }); await page.waitForTimeout(200);
+        const z = await page.evaluate(LAND, side);
+        await page.evaluate(() => { render(); }); await page.waitForTimeout(200); const n = await page.evaluate(LAND, side); await page.evaluate(() => sessionStorage.clear());
+        for (const [k, r] of [['no ad', a], ['the ad lands', c]])
+          ok(`${at}, ${who}, ${k}: nothing overlaps, is cut or is under the notch, the doors are on the first screen, taps are 44px, the titles line up`,
+            /ft-land/.test(r.cls) && up && r.has === has && (k === 'no ad' ? r.ad === 0 && !r.scrolls : r.ad >= 70) && !r.over.length && !r.off.length && !r.first.length && !r.small.length && !r.cut.length && r.line && !r.side, r);
+        ok(`${at}, ${who}: closing the ad hands its room back`, z.cls === n.cls && z.golfer === n.golfer, [a.golfer, c.golfer, z.golfer, n.golfer]);
+        if (o === own && iso === DEC) { ok(`${at}, ${who}: the golfer is on the tee, and the ad needs no scrolling`, a.golfer >= 64 && !c.scrolls, [a.golfer, c.golfer, c.cls]); }
+      }
+      if (iso === DEC) { await stage(page, own); await page.click('.ft-today .ft-tdpins'); await page.waitForTimeout(450);
+        const s = await page.evaluate(() => { const e = document.querySelector('.ft-sheetbox'), r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, nav: document.querySelector('.botnav').getBoundingClientRect().top }; });
+        ok(`${at}: the pin sheet fits the short screen`, s.t >= 0 && s.b <= s.nav + 6, s); }
+      await page.context().close();
+    }
+    const page = await open(DEC, 390, 844), shape = () => page.evaluate(() => ({ land: document.querySelectorAll('.ft-land,.ft-lbody').length, bar: !!document.querySelector('.ft-tee > .ft-today') }));
+    await stage(page, own); const p = await shape();
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(400); const l = await shape(), fit = await page.evaluate(LAND, [0, 0]);
+    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(400); const q = await shape();
+    ok('turning the phone swaps the layout, and turning it back brings the column back', p.land === 0 && p.bar && l.land === 2 && !fit.over.length && !fit.first.length && q.land === 0 && q.bar, [p, l, q]);
+    await page.context().close();
+    for (const [w, h] of [[1440, 900], [1280, 720], [768, 1024]]) { const d = await open(DEC, w, h); await stage(d, own);
+      ok(`${w}x${h}: none of the sideways layout is on the page`, (await d.evaluate(() => document.querySelectorAll('.ft-land,.ft-lbody,.ft-lstrip').length)) === 0); await d.context().close(); }
   }
 
   head('the pin sheet: a popover on a desktop, the bottom sheet on a phone');

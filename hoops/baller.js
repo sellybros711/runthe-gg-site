@@ -1494,7 +1494,9 @@ function wearKey(o){ return o && o.ctx === 'street' ? JSON.stringify(wearNorm(o.
      frame    0 or 1, the breath
      dress    suit or cap, for a moving frame
      parts    hand back the part in every cell instead of a colour */
+var PAINTED = 0;
 function paint(look, opts){
+  PAINTED++;
   var o = opts || {}, was = YAW;
   setYaw(o.yaw);
   try { return paint0(look, o); } finally { setYaw(was); }
@@ -1808,16 +1810,20 @@ function resFor(o){
   return s <= 3 ? s : s % 3 === 0 ? 3 : s % 2 === 0 ? 2 : 1;
 }
 
-function canvas(look, opts){
-  var o = opts || {};
-  var s = Math.max(1, Math.round(o.scale || 4));
+function shadowed(s, o){
   var cv = document.createElement('canvas');
   cv.width = W * s; cv.height = H * s;
-  var ctx = cv.getContext('2d');
   if (o.shadow !== false) {
+    var ctx = cv.getContext('2d');
     ctx.fillStyle = 'rgba(0,0,0,.28)';
     ctx.beginPath(); ctx.ellipse(22 * s, 63.1 * s, 11 * s, 1.3 * s, 0, 0, Math.PI * 2); ctx.fill();
   }
+  return cv;
+}
+function canvas(look, opts){
+  var o = opts || {};
+  var s = Math.max(1, Math.round(o.scale || 4));
+  var cv = shadowed(s, o), ctx = cv.getContext('2d');
   var res = resFor(o), px = s / res;
   var g = paint(look, Object.assign({}, o, { res: res }));
   for (var y = 0; y < H * res; y++) for (var x = 0; x < W * res; x++) {
@@ -1835,10 +1841,44 @@ function url(look, opts){
   var o = opts || {};
   var k = keyOf(look, o);
   if (CACHE[k]) return CACHE[k];
-  var u = canvas(look, o).toDataURL('image/png');
+  return urlKeep(k, canvas(look, o));
+}
+function urlKeep(k, cv){
+  var u = cv.toDataURL('image/png');
   CACHE[k] = u; KEYS.push(k);
   if (KEYS.length > 80) delete CACHE[KEYS.shift()];
   return u;
+}
+/* A FIGURE PAINTED AHEAD, BY THE WORKERS (2026-12-23): everything img() would
+   paint on the main thread for these options is painted in the pool and kept
+   where img() and url() look first, then done() is called. So a screen that
+   can wait a moment for its figures asks here, and draws them after without a
+   pixel of tracing. The same paint(), so the same pixels. `flat` is for a
+   figure the screen draws with url() itself, two frames that swap. */
+function ahead(look, opts, done, flat){
+  var o = Object.assign({}, opts || {}), left = 1, one = function(){ if (--left === 0) done(); };
+  if (o.idle && !idleOk(o.idle)) delete o.idle;
+  if (o.idle && (o.still || reducedNow())) { o = idleStill(o); o.still = true; }
+  if (!flat && !o.still && o.pose !== 'trophy' && !ANIM[o.pose] && !reducedNow()) {
+    var f = firstOf(look, o);
+    if (!FIRSTS[f.key]) { left++; paintAsync(look, Object.assign({}, f.o, { frame: 0 }), function(g){ if (g && !FIRSTS[f.key]) firstKeep(f.key, g); one(); }, true); }
+  } else {
+    (!flat && (o.pose === 'trophy' || o.still || ANIM[o.pose]) ? [0] : [0, 1]).forEach(function(n){
+      var q = Object.assign({}, o, { frame: n }), k = keyOf(look, q), res = resFor(q), s = Math.max(1, Math.round(q.scale || 4));
+      /* a trace that does not divide the size is left for url() to draw */
+      if (CACHE[k] || s % res) return;
+      left++;
+      paintAsync(look, Object.assign({}, q, { res: res }), function(g){
+        if (g && !CACHE[k]) {
+          var cv = shadowed(s, q), x = cv.getContext('2d');
+          x.imageSmoothingEnabled = false; x.drawImage(toCanvas(g), 0, 0, W * s, H * s);
+          urlKeep(k, cv);
+        }
+        one();
+      }, true);
+    });
+  }
+  one();
 }
 /* An <img> that breathes: two frames, swapped by one timer for every figure
    on the page. Reduced motion gets the first frame and no timer. */
@@ -2067,6 +2107,14 @@ function ballArt(res, spin, sq){
   var r = 3.7 * res, n = Math.ceil(r * 2 * 1.3) + 4;
   return (BALLS[k] = propCanvas('ball', { r: r, w: n, h: n, spin: spin, sq: sq }));
 }
+function firstOf(look, opts){
+  var base = Object.assign({}, opts), idle = base.idle && idleOk(base.idle) ? base.idle : null;
+  base.res = resFor(base);
+  delete base.enter; delete base.idle; delete base.scale;
+  var o = idle ? idleStill(Object.assign({}, base, { idle: idle })) : base;
+  return { base: base, o: o, key: JSON.stringify([normal(look), o]) };
+}
+function firstKeep(key, g){ FIRSTS[key] = g; FKEYS.push(key); if (FKEYS.length > 40) delete FIRSTS[FKEYS.shift()]; return g; }
 function live(look, opts, cls){
   var o = Object.assign({}, opts || {});
   var s = Math.max(1, Math.round(o.scale || 4)), res = resFor(o);
@@ -2074,12 +2122,10 @@ function live(look, opts, cls){
   var enter = !!o.enter; delete o.enter;
   var idle = o.idle && idleOk(o.idle) ? o.idle : null; delete o.idle;
   var mode = idle ? 'idle' : o.pose === 'ball' ? 'dribble' : 'breath';
-  var id = 'L' + (++liveN), base = Object.assign({}, o); delete base.scale;
+  var id = 'L' + (++liveN), f0 = firstOf(look, opts || {}), base = f0.base;
   /* the first frame is painted here, once per look: the career screen redraws
      on every press and must not repaint the man each time */
-  var firstO = idle ? idleStill(Object.assign({}, base, { idle: idle })) : base;
-  var fk = JSON.stringify([normal(look), firstO]), first = FIRSTS[fk];
-  if (!first) { first = FIRSTS[fk] = gridData(paint(look, Object.assign({}, firstO, { frame: 0 }))); FKEYS.push(fk); if (FKEYS.length > 40) delete FIRSTS[FKEYS.shift()]; }
+  var first = FIRSTS[f0.key] || firstKeep(f0.key, gridData(paint(look, Object.assign({}, f0.o, { frame: 0 }))));
   LIVE[id] = { look: look, o: base, mode: mode, idle: idle, res: res, still: first, el: null, born: Date.now(), next: 0, blinkAt: 0, t0: Math.random() * BOUNCE_MS };
   if (!reducedNow() && typeof document !== 'undefined') {
     /* the walk is asked for FIRST, so it is painted before the idle loop */
@@ -2231,7 +2277,7 @@ var API = {
   CAM: { pitch: 30, yaw: DEF_YAW },
   SETS: Object.keys(SETS).reduce(function(m, k){ m[k] = SETS[k].length; return m; }, {}), isFrame: function(p){ return !!ANIM[p]; },
   DEFAULT: DEFAULT, normal: normal, lookFor: lookFor, hash: hash, inkOn: inkOn, contrast: contrast,
-  paint: paint, canvas: canvas, url: url, img: img, breathe: breathe, live: live, warm: warm, _gridData: gridData,
+  paint: paint, canvas: canvas, url: url, img: img, breathe: breathe, live: live, warm: warm, ahead: ahead, _gridData: gridData,
   prop: prop, propCanvas: propCanvas, paintAsync: paintAsync, paintDrop: paintDrop, paintWarm: paintWarm, gridCanvas: toCanvas, ramp: ramp, PROPS: Object.keys(PROP_SIZE),
   WEAR_KINDS: WEAR_KINDS, wearNorm: wearNorm, CWEAR_KINDS: CWEAR_KINDS, cwearNorm: cwearNorm,
   /* 1 is the first version with the street look. A page that needs it pins
@@ -2240,6 +2286,8 @@ var API = {
   /* 2: an idle (o.idle, from hoops/idles.js) plays as a live figure */
   API_VERSION: 2, _frOf: frOf, _idleStep: idleStep, _idleStill: idleStill,
   /* for the checks: the fast lengths, and the paint pool's size */
+  /* the checker's: figures traced on this thread */
+  _painted: function(){ return PAINTED; },
   _hyp2: hyp2, _hyp3: hyp3, _pool: function(){ return { max: POOL_MAX, workers: POOL.length, ok: workerOk, queued: QUEUE.length }; },
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
