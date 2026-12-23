@@ -806,13 +806,15 @@ async function main() {
       if (q.up) { await press('#fr-yes'); await settled(); }
       ok(lifeRow().v.cur === null, 'and Delete career on that very sheet finishes it');
       /* a different man there: he is named, and never called the same one played on */
-      await behind(94, Object.assign(wire(newer), { seed: 'somebody-else', name: 'Other Fella' }));
+      /* never the count of a write that already went up: a real count only climbs, and the
+         transport answers for bytes it has sent before without asking the shelf */
+      await behind(98, Object.assign(wire(newer), { seed: 'somebody-else', name: 'Other Fella' }));
       await press('#b-delcareer'); await press('#fr-yes'); await settled();
       const o = await front();
       ok(o.up && /Other Fella/.test(o.text) && /different career/i.test(o.text) && !/played further/i.test(o.text) && lifeRow().v.cur, `a different career on the account is asked about by name (${JSON.stringify(o.text.slice(0, 40))})`);
       if (o.up) await press('#fr-no');
       /* the career had already ended there: nobody is left to ask about */
-      await behind(100, null);
+      await behind(110, null);
       await press('#b-delcareer'); await press('#fr-yes'); await settled();
       const e = await front();
       ok(!e.up && !e.shown && /already over/i.test(e.toast), `a career that ended on the other device is said to be over ("${e.toast}")`);
