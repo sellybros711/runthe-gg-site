@@ -356,6 +356,11 @@ section('5c. real people: on the court, and in the room on a story career');
   real.lastIndex = 0;
   ok(arcBad.length === 0, `no arc uses a real person (${arcBad.join(', ') || 'none'})`);
   ok(Object.keys(C.BASKETBALL_ONLY).every((id) => C.EVENTS[id] || (C.AM_EVENTS && C.AM_EVENTS[id])), 'every entry on the basketball list is a real event');
+  /* The season's beats (career/beats.js) are a pool too, held the same way: a real coach only in
+     a beat that says why it is basketball, and no reason kept for a beat that names nobody. */
+  const beatReal = Object.keys(C.BEATS).filter((id) => { real.lastIndex = 0; const hit = real.test(JSON.stringify(C.BEATS[id], (k, v) => typeof v === 'function' ? v.toString() : v)); real.lastIndex = 0; return hit; });
+  const beatBad = beatReal.filter((id) => !C.BEAT_BASKETBALL[id]).concat(Object.keys(C.BEAT_BASKETBALL).filter((id) => beatReal.indexOf(id) < 0));
+  ok(Object.keys(C.BEATS).length >= 50 && beatReal.length > 0 && beatBad.length === 0, `no beat uses a real person except the basketball ones, each with its reason (${beatBad.join(', ') || beatReal.length + ' of ' + Object.keys(C.BEATS).length})`);
   /* Strings outside both pools: allowed only where the line is a known
      basketball context. Comments and the token switch itself are not copy. */
   const src = fs.readFileSync(path.join(HERE, 'career.js'), 'utf8').split('\n');
@@ -363,7 +368,7 @@ section('5c. real people: on the court, and in the room on a story career');
   const outside = [];
   let inPool = false, depth = 0;
   src.forEach((line, i) => {
-    if (/^const (EVENTS|AM_EVENTS|ARC_EVENTS|TAKES) = \{/.test(line)) { inPool = true; depth = 0; }
+    if (/^const (EVENTS|AM_EVENTS|ARC_EVENTS|TAKES|BEATS) = \{/.test(line)) { inPool = true; depth = 0; }
     if (inPool) { depth += (line.match(/\{/g) || []).length - (line.match(/\}/g) || []).length; if (depth <= 0 && /^\};/.test(line)) inPool = false; return; }
     if (real.test(line) && !okLine.some((r) => r.test(line))) outside.push(i + 1);
     real.lastIndex = 0;
