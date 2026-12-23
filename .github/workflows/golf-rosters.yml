@@ -63,6 +63,8 @@ jobs:
           fi
       - name: The roster gate (only ratings moved, legends held, no wild movers)
         if: steps.diff.outputs.changed == '1'
+        # bash with pipefail: under the default shell, tee hid a failing gate and the run went on to merge
+        shell: bash
         run: |
           python3 golf/roster/check_refresh.py | tee /tmp/gate.txt
       - name: The page still parses, and the repo rules hold

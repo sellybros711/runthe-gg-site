@@ -341,6 +341,7 @@
   "_min_club_spells": "A club in a league season with fewer player spells than this stops the build: the season names an item its players don't point to (Juventus once led to Exor, with none). Real clubs here have dozens to thousands.",
   "name_fix": {
     "Q3779221": "Guido Carrillo",
+    "Q16302370": "Guido Vadalá",
     "Q133760": "Jordan Spence",
     "Q294204": "Joaquín",
     "Q6509701": "Leandro Montagud",
@@ -354,7 +355,7 @@
     "Q946473": "Umut Bulut",
     "Q15044075": "Zana Allée"
   },
-  "_name_fix": "A man whose English Wikidata label was vandalised (or is another man's name), by Wikidata id, with the name his other labels agree on (checked 2026-12-10). check.mjs fails on a name that looks vandalised until it is fixed here or upstream.",
+  "_name_fix": "A man whose English Wikidata label was vandalised (or is another man's name), by Wikidata id, with the name his other labels agree on (checked 2026-12-10; Vadalá 2026-12-23). check.mjs fails on a name that looks vandalised until it is fixed here or upstream.",
   "spell_fix": {
     "Q531814": [
       {
