@@ -941,10 +941,14 @@ var MOMENT_SETUP = {
 var MOMENT_SETUPS = { buzzer: ['huddle', 'sideline', 'studio'], ft: ['huddle', 'sideline'], stop: ['huddle', 'studio'], post: ['huddle', 'studio'], poster: ['studio'], block: ['studio'], lob: ['studio', 'sideline'], steal: ['studio', 'sideline'] };
 CARD_INTROS.moment = function(card, c){
   var k = card.ctx && card.ctx.m, ways = MOMENT_SETUPS[k] || [], h = B.hash(String(card.key || '') + ':setup');
-  var live = { who: 'vance', room: 'arena', pic: 'me', pose: 'ball', loud: true, board: 'LIVE', tx: card.text || 'It comes down to this.' };
+  /* a playoff night says which game it is on the board, the way a Game 7 does */
+  var po = card.ctx && card.ctx.po, board = po ? 'GAME ' + po.n : 'LIVE', set = null;
+  var live = { who: 'vance', room: 'arena', pic: 'me', pose: 'ball', loud: true, board: board, tx: card.text || 'It comes down to this.' };
   /* About one moment in four goes straight to the call. */
   if (!ways.length || h % 4 === 0) return [live];
-  return [MOMENT_SETUP[ways[h % ways.length]](k), live];
+  set = MOMENT_SETUP[ways[h % ways.length]](k);
+  if (set.board) set.board = board;
+  return [set, live];
 };
 /* YOUR CLUB'S MOMENTS (the tm_ cards in career.js). The engine wrote down
    what the summer, the deadline or the season did to your club, and the card

@@ -4150,7 +4150,7 @@ async function browser() {
       await page.evaluate(() => {
         const C = window.RTF_CAREER, pa = C.personAct, wa = C.wealthAct, act = C.act;
         window.__calls = [];
-        C.personAct = function(L, pid, aid){ const r = pa.apply(this, arguments); window.__calls.push({ f: 'person', pid, aid, ok: !!r, text: r && r.text, who: r && r.who, diff: r ? r.diff : null }); return r; };
+        C.personAct = function(L, pid, aid){ const r = pa.apply(this, arguments); window.__calls.push({ f: 'person', pid, aid, ok: !!r, text: r && r.text, who: r && r.who, diff: r ? r.diff : null, also: r ? r.also : null }); return r; };
         C.wealthAct = function(L, verb, id, arg){ const r = wa.apply(this, arguments); window.__calls.push({ f: 'wealth', verb, id: String(id), arg: arg == null ? null : arg, ok: !!r, text: r && r.text, diff: r ? r.diff : null }); return r; };
         C.act = function(L, id){ const r = act.apply(this, arguments); window.__calls.push({ f: 'move', id, ok: !!r, text: r && r.text }); return r; };
         window.__pa = pa; window.__bot = { i: 0, L: null, seen: {} };
@@ -4259,9 +4259,9 @@ async function browser() {
         await page.waitForTimeout(300);
         const R = await page.evaluate((o) => {
           const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur, c = window.__calls.slice(), rec = document.querySelector('.cr-tabsec .cr-result');
-          const rows = rec ? [...rec.querySelectorAll('ul li')].map((e) => e.querySelector('span').textContent + ' ' + e.querySelector('b').textContent) : [];
+          const read = (q) => rec ? [...rec.querySelectorAll(q)].map((e) => e.querySelector('span').textContent + ' ' + e.querySelector('b').textContent) : [], rows = read('.cr-rows li'), also = read('.cr-also li');
           const p = L.people[o.pid], left = document.querySelector('#cr-pp-left');
-          return { calls: c, hidden: document.querySelector('#cr-sheet').hidden, rec: rec ? rec.querySelector('.k-what').textContent : null, you: rec ? rec.querySelector('.cr-you').textContent : '', rows,
+          return { calls: c, hidden: document.querySelector('#cr-sheet').hidden, rec: rec ? rec.querySelector('.k-what').textContent : null, you: rec ? rec.querySelector('.cr-you').textContent : '', rows, also,
             dRel: p ? p.rel - o.rel0 : 0, left: left ? left.textContent : null, wantLeft: C.bondsLeft(L) + ' of ' + C.BOND_MAX, bonds: C.bondsLeft(L), tab: document.querySelector('#s-car').getAttribute('data-ctab'),
             saved: (() => { try { const s = JSON.parse(localStorage.getItem('rtf.life.v1')); return !!(s && s.cur && s.cur.flags && s.cur.flags.bonds && s.cur.flags.bonds.n === L.flags.bonds.n); } catch (e) { return false; } })() };
         }, { pid: hit.pid, rel0 });
@@ -4271,8 +4271,8 @@ async function browser() {
         if (call && call.ok) {
           const sg = (x) => (x > 0 ? '+' : '') + x;
           const wantRows = (R.dRel ? ['With ' + String(call.who).split(' ')[0] + ' ' + sg(R.dRel)] : []).length + (call.diff || []).length;
-          if (R.rec !== call.text || !R.hidden || !R.you.includes(hit.name) || !R.you.includes(call.who) || R.rows.length !== wantRows || (R.dRel && !R.rows[0].endsWith(sg(R.dRel)))
-            || R.left !== R.wantLeft || R.bonds !== before.left - 1 || R.tab !== 'team' || !R.saved) recBad.push(hit.aid + ': ' + JSON.stringify({ rec: R.rec, text: call.text, you: R.you, rows: R.rows, want: wantRows, left: R.left, wl: R.wantLeft, saved: R.saved }).slice(0, 260));
+          if (R.rec !== call.text || !R.hidden || !R.you.includes(hit.name) || !R.you.includes(call.who) || R.rows.length !== wantRows || R.also.join('|') !== (call.also || []).map((x) => x.label + ' ' + sg(x.d)).join('|') || (R.dRel && !R.rows[0].endsWith(sg(R.dRel)))
+            || R.left !== R.wantLeft || R.bonds !== before.left - 1 || R.tab !== 'team' || !R.saved) recBad.push(hit.aid + ': ' + JSON.stringify({ rec: R.rec, text: call.text, you: R.you, rows: R.rows, want: wantRows, also: R.also, wantAlso: call.also, left: R.left, wl: R.wantLeft, saved: R.saved }).slice(0, 260));
         }
         n++;
         await page.evaluate((a) => { window.__bot.seen[a] = 1; }, hit.aid);
@@ -5373,7 +5373,7 @@ async function browser() {
         const small = []; const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
         while (w.nextNode()) { const e = w.currentNode.parentElement; if (w.currentNode.textContent.trim() && e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 10) small.push(w.currentNode.textContent); }
         const moves = [box, ...box.querySelectorAll('*')].filter((e) => getComputedStyle(e).animationName !== 'none').length;
-        return { up: true, word: tx('#cr-o-w'), size: parseFloat(getComputedStyle(box.querySelector('#cr-o-w')).fontSize), color: cs.backgroundColor, tone: (box.className.match(/\b(gold|good|bad|mixed|flat|paid)\b/) || [''])[0], big: box.classList.contains('big'), play: tx('.cr-o-play'),
+        return { up: true, word: tx('#cr-o-w'), size: parseFloat(getComputedStyle(box.querySelector('#cr-o-w')).fontSize), color: cs.backgroundColor, tone: (box.className.match(/\b(gold|good|bad|mixed|flat|paid)\b/) || [''])[0], big: box.classList.contains('big'), play: tx('.cr-o-play'), night: tx('.cr-o-when'),
           you: tx('.cr-o-you').includes(co.r.label), told: tx('.cr-o-t') === co.r.text, rows, bad, small, moves, res: { won: co.r.won, made: co.r.made, tone: co.r.tone }, pick: [co.pick, co.pickNow],
           go: { h: g.height, seen: g.top >= 0 && g.bottom <= innerHeight + 0.5 }, asks: !!card && getComputedStyle(card).visibility !== 'hidden', wide: box.scrollWidth - box.clientWidth };
       });
@@ -5475,6 +5475,81 @@ async function browser() {
       if (first) { await page.waitForTimeout(60); await pick('.cr-choice[data-i="0"]'); await page.waitForTimeout(400); await page.keyboard.press('Escape'); await page.waitForTimeout(60); }
       const order = await page.evaluate(() => { const r = document.querySelector('#cr-stage .cr-result'), b = document.querySelector('#cr-roadbox'); return r ? { road: !!b, top: !b || !!(r.compareDocumentPosition(b) & 4), first: document.querySelector('#cr-stage').firstElementChild === r } : null; });
       ok(!!order && order.top && order.first, `${tag}: what a press did is the first thing on Now (${JSON.stringify(order)})`);
+      /* WHAT HAS NO METER IS TOLD TOO (2026-12-23): the engine's `also` rows, quieter than the
+         rows above them, with its own was and now, on the sheet and on the receipt after it */
+      const alsoFind = (kind, from) => page.evaluate(({ kind, from }) => {
+        const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league;
+        const copy = (L) => { const g = L.league; L.league = null; const t = JSON.parse(JSON.stringify(L)); L.league = g; t.league = JSON.parse(JSON.stringify(g)); return t; };
+        const show = (L, i) => { st.cur = L; RTF_CAREER_UI.paintPress({ beats: [], result: null }); window.scrollTo(0, 0); return { i }; };
+        for (let i = from; i < from + 200; i++) {
+          const L = C.newLife({ seed: 'also' + i, league: lg, start: 'draft', pos: C.POS[i % 5] }); let g = 0;
+          while (!L.retired && g++ < 1500) {
+            const c = L.pending[0];
+            if (c && kind === 'po' && c.id === 'moment' && c.ctx.po) return show(L, i);
+            if (c && (kind === 'both' || kind === 'only') && c.kind === 'event' && L.stage === 'nba') { const r = C.choose(copy(L), 0); if (r && r.also.length && (kind === 'both' ? r.diff.length : !r.diff.length && !r.tone && r.won == null && !r.beats.length)) { const T = copy(L); C.choose(T, 0); if (!(T.pending[0] && T.pending[0].id === 'moment')) return show(L, i); } }
+            if (!c && kind === 'year' && L.history.length >= 1 && L.phase !== 'off') { const T = copy(L), r = C.ageUp(T); if (r.turned && !T.retired && r.beats.some((b) => b.kind === 'filed')) return show(L, i); }
+            if (c) C.choose(L, (g + i) % c.options.length); else C.step(L);
+          }
+        }
+        return null;
+      }, { kind, from });
+      const told7 = async () => { await page.waitForFunction(() => { const g = document.querySelector('#cr-out:not([hidden]) #cr-o-go'); return g && !g.disabled; }, null, { timeout: 3000 }).catch(() => {}); };
+      const alsoRead = (q) => page.evaluate((q) => { const box = document.querySelector(q); return box ? { rows: [...box.querySelectorAll('.cr-also li')].map((e) => [e.querySelector('span').textContent, e.querySelector('i').textContent, e.querySelector('b').textContent, e.querySelector('b').className].join(' ')), cut: [...box.querySelectorAll('.cr-also li')].filter((e) => { const a = e.getBoundingClientRect(), b = box.getBoundingClientRect(); return a.right > b.right + 0.5 || a.left < b.left - 0.5; }).length,
+        fs: Math.max(0, ...[...box.querySelectorAll('.cr-also li *')].map((e) => parseFloat(getComputedStyle(e).fontSize))), main: Math.min(99, ...[...box.querySelectorAll('.cr-o-r .v b')].map((e) => parseFloat(getComputedStyle(e).fontSize))), word: (box.querySelector('#cr-o-w') || {}).textContent, want: window.__co.r.also.map((x) => [x.label, x.was + ' > ' + x.now, (x.d > 0 ? '+' : '-') + Math.abs(x.d), x.d > 0 ? 'up' : 'down'].join(' ')) } : null; }, q);
+      const al = []; from = 0;
+      for (let t = 0; t < 6; t++) {
+        const f = await alsoFind(t < 4 ? 'both' : 'only', from); if (!f) break; from = t === 3 ? 0 : f.i + 1;
+        await page.waitForTimeout(60);
+        if (!(await pick('.cr-choice[data-i="0"]'))) continue;
+        await told7();
+        const s = await alsoRead('#cr-out .cr-out');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+        const q = await alsoRead('#cr-stage .cr-result');
+        al.push({ s, q, only: t >= 4 });
+      }
+      const alOk = (x) => x.s && x.q && x.s.want.length && x.s.rows.join('|') === x.s.want.join('|') && x.q.rows.join('|') === x.s.want.join('|') && !x.s.cut && !x.q.cut;
+      ok(al.length >= 5 && al.every(alOk), `${tag}: what has no meter (fans, respect, work ethic, durability) is told on the sheet and the receipt, each from what it was to what it is (${al.map((x) => x.s && x.s.rows.join(', ')).join('; ')}${al.every(alOk) ? '' : ' WANT ' + JSON.stringify(al.filter((x) => !alOk(x))[0])})`);
+      ok(al.filter((x) => !x.only).every((x) => x.s && x.s.fs && x.s.fs < x.s.main) && al.some((x) => x.only) && al.filter((x) => x.only).every((x) => x.s && !/Locked in/.test(x.s.word)), `${tag}: they are drawn smaller than the meters' rows, and an answer that moved only them does not say Locked in (${al.map((x) => x.s && x.s.word).join(', ')})`);
+      /* THE ENGINE'S TONE, where it gives one, is the sheet's */
+      const tn = seen.filter((x) => x.res.tone && x.res.won == null && x.res.made == null && x.word !== 'Your play');
+      ok(tn.length >= 1 && tn.every((x) => x.tone === x.res.tone), `${tag}: an answer the engine calls good or bad wears that, not a guess (${tn.map((x) => x.res.tone + ' ' + x.tone).join(', ') || 'none seen'})`);
+      /* A PLAYOFF NIGHT IS A ROUND AND A GAME (ctx.po, never a game of the season): on the card, the sheet, the receipt and the scene's board */
+      const pn = []; from = 0;
+      for (let t = 0; t < 3; t++) {
+        const f = await alsoFind('po', from); if (!f) break; from = f.i + 1;
+        await page.waitForTimeout(60);
+        const want = await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur, c = L.pending[0], S = window.RTF_SCENES; return { say: C.ROUNDS[c.ctx.po.round] + ' · Game ' + c.ctx.po.n, n: c.ctx.po.n, card: document.querySelector('#cr-card').textContent, boards: S.build(L, null, c).beats.filter((b) => b.board).map((b) => b.board) }; });
+        if (!(await pick('.cr-choice[data-i="0"]'))) continue;
+        await told7();
+        const s = await page.evaluate(() => (document.querySelector('#cr-out .cr-o-top') || {}).textContent || '');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+        pn.push({ want, s, q: await page.evaluate(() => (document.querySelector('#cr-stage .cr-result') || {}).textContent || '') });
+      }
+      ok(pn.length >= 2 && pn.every((x) => x.want.card.includes(x.want.say) && x.s.includes(x.want.say) && x.q.includes(x.want.say) && x.want.boards.length && x.want.boards.every((b) => b === 'GAME ' + x.want.n) && !/undefined/.test(x.s + x.q)), `${tag}: a playoff night says its round and its game on the card, the sheet, the receipt and the scene's board (${pn.map((x) => x.want.say + ' on ' + x.want.boards.join()).join('; ') || 'none'})`);
+      ok(cl.every((x) => /Game \d/.test(x.night)), `${tag}: and any played night says which game it was (${cl.map((x) => x.night).join('; ')})`);
+      /* WHY THE METERS MOVED WHEN THE SEASON CLOSED: the engine's rows and reasons on the year summary, its line in the feed, and nothing at all on a save from before they were kept */
+      const yr = [];
+      for (const old of [false, true]) {
+        if (!(await alsoFind('year', 0))) break;
+        await page.waitForTimeout(500);
+        await page.evaluate((old) => { const C = window.RTF_CAREER; if (!window.__ys) window.__ys = C.yearSummary; C.yearSummary = function (L) { const s = window.__ys.apply(this, arguments); if (s && old) s.filed = null; return s; }; const a = C.ageUp; C.ageUp = function () { C.ageUp = a; return (window.__fb = a.apply(this, arguments)); }; document.querySelector('#cr-next').disabled = false; document.querySelector('#cr-next').click(); }, old);
+        await page.waitForSelector('#cr-yr-go', { timeout: 8000 }).catch(() => {});
+        await page.waitForTimeout(500);
+        yr.push(await page.evaluate(() => {
+          const s = window.__ys(RTF_CAREER_UI.state().cur), box = document.querySelector('#cr-sheet .cr-yr'); if (!box) return null;
+          const rows = [...box.querySelectorAll('#cr-yr-why li')].map((e) => [e.querySelector('span').textContent, e.querySelector('i').textContent, e.querySelector('b').textContent, (e.querySelector('small') || {}).textContent || ''].join(' · '));
+          const want = (s.filed || []).map((r) => [r.label, r.was + ' > ' + r.now, (r.d > 0 ? '+' : '') + r.d, r.why].join(' · '));
+          const head = !!box.querySelector('.cr-yr-wh'), moved = !!box.querySelector('#cr-yr-moved'), meters = box.querySelectorAll('.cr-yr-m').length, cut = box.scrollWidth - box.clientWidth;
+          document.querySelector('#cr-yr-go').click();
+          const fb = window.__fb.beats.filter((b) => b.kind === 'filed')[0], li = document.querySelector('#cr-feed > li[data-k="filed"]');
+          return { rows, want, head, moved, meters, cut, feed: li ? { t: li.textContent, icon: !!li.querySelector('.k-ico'), d: getComputedStyle(li.querySelector('span'), '::after').content.replace(/"/g, ''), down: li.classList.contains('down') } : null, fb: { t: fb.text, d: fb.now - fb.was } };
+        }));
+        await page.waitForTimeout(200);
+      }
+      await page.evaluate(() => { if (window.__ys) window.RTF_CAREER.yearSummary = window.__ys; });
+      ok(yr[0] && yr[0].want.length && yr[0].rows.join('|') === yr[0].want.join('|') && yr[0].cut <= 0, `${tag}: the year summary says why fame, morale and the coach moved when the season closed, in C.yearSummary's rows (${yr[0] ? yr[0].rows.join('; ') || 'none drawn' : 'no summary'})`);
+      ok(yr[1] && !yr[1].rows.length && !yr[1].head && yr[1].meters === 4, `${tag}: a save from before the reasons were kept shows what it did before, with no empty heading (${yr[1] ? yr[1].rows.length + ' rows' : 'no summary'})`);
+      ok(yr[0] && yr[0].feed && yr[0].feed.t === yr[0].fb.t && yr[0].feed.icon && yr[0].feed.down === yr[0].fb.d < 0 && yr[0].feed.d === (yr[0].fb.d > 0 ? '+' : '') + yr[0].fb.d, `${tag}: the fall is a headline of the feed, in the engine's line, with the meter's icon and the size (${yr[0] && yr[0].feed ? yr[0].feed.t + ' ' + yr[0].feed.d : 'not above the fold'})`);
       /* A TRADE OFF LEANS THE WAY IT WENT, and a card that hands you the ball says so */
       const LEAD = { 'Coach likes it': 'trust', 'People notice': 'fame', 'Feels good': 'morale', 'Good for the body': 'health', 'Closer now': 'bond', 'Money in': 'cash', 'More minutes': 'min' };
       const mixed = seen.filter((x) => x.tone === 'mixed');
