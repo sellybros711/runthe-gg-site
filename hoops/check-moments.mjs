@@ -1363,6 +1363,52 @@ async function possessions() {
     await o4.ctx.close();
   }
   {
+    /* ONE SLICE A FRAME FOR EVERY ROOM (2026-12-23). Every 3D room being
+       traced took its own 12ms of every frame, so four of them were four
+       times that, and they ran on under a possession. Four rooms are asked
+       for at once here and the page's frames are read: all of them together
+       take about one slice. Then a coarse trace lands before a fine one asked
+       for first (a scene waits on the coarse one), a room asked for twice is
+       traced once, and nothing is traced while a possession is played. */
+    section('14. the rooms share one slice a frame, and wait for the play');
+    const o = await open(390, 844, { dpr: 3 });
+    const r = await o.page.evaluate(() => new Promise((done) => {
+      const S = window.RTF_STAGE, spec = (kind, tag) => S.build(kind, { c1: '#00471B', c2: '#EEE1C6', oc: '#3a4566', board: '', nick: tag, kind: 'nba', loud: false, tex: '' });
+      const raf = window.requestAnimationFrame.bind(window), ms = []; let cur = null;
+      window.requestAnimationFrame = (f) => raf((ts) => { const t = performance.now(); f(ts); if (cur != null) cur += performance.now() - t; });
+      const order = [], big = ['studio', 'press', 'locker', 'office'].map((k) => spec(k, 'chk'));
+      let left = big.length + 2, twice = [];
+      const got = () => { if (--left === 0) { window.requestAnimationFrame = raf; done({ mid: ms.slice().sort((a, b) => a - b)[ms.length >> 1], n: ms.length, order: order.join(','), once: twice.length === 2 && twice[0] === twice[1] }); } };
+      S.draw(big[0], 92, 200, 3, (x) => { order.push('fine'); twice.push(x); got(); });
+      S.draw(big[0], 92, 200, 1, () => { order.push('coarse'); got(); });
+      S.draw(big[0], 92, 200, 3, (x) => { twice.push(x); got(); });
+      big.slice(1).forEach((b) => S.draw(b, 92, 200, 3, got));
+      const tick = () => { if (cur != null && left > 2) ms.push(cur); cur = 0; if (left > 0) raf(tick); }; raf(tick);
+      setTimeout(() => { if (left > 0) done({ mid: 999, n: ms.length, order: order.join(',') + ' (stuck)', once: false }); }, 60000);
+    }));
+    ok(r.n > 10 && r.mid < 24, `14 four rooms traced at once take one slice of a frame between them (${r.mid.toFixed(1)}ms a frame over ${r.n} frames)`);
+    ok(/^coarse,fine/.test(r.order), `14 a room's coarse trace lands before its fine one (${r.order})`);
+    ok(r.once, `14 a room asked for twice is traced once`);
+    await deal(o.page, 'buzzer');
+    await toChoice(o.page);
+    await o.page.click('#scov .ps-go');
+    await waitPlay(o.page);
+    const w0 = await o.page.evaluate(() => {
+      const S = window.RTF_STAGE; window.__late = 0;
+      S.draw(S.build('hall', { c1: '#00471B', c2: '#EEE1C6', oc: '#3a4566', board: '', nick: 'chk2', kind: 'nba', loud: false, tex: '' }), 92, 200, 3, () => { window.__late++; });
+      return S._jobs ? S._jobs() : { n: -1, ms: -1 };
+    });
+    await ticksOn(o.page, 60);
+    const w1 = await o.page.evaluate(() => ({ j: window.RTF_STAGE._jobs ? window.RTF_STAGE._jobs() : { n: -1, ms: -2 }, late: window.__late, playing: window.RTF_POSS_UI.live() && window.RTF_POSS_UI.live().phase() !== 'end' }));
+    ok(w1.playing && !w1.late && w1.j.ms === w0.ms && w1.j.n >= 1, `14 no room is traced while a possession is played (${w1.j.ms - w0.ms}ms spent, ${w1.j.n} waiting)`);
+    const over = await o.page.waitForFunction(() => { const l = window.RTF_POSS_UI.live(); return l && l.phase() === 'end'; }, null, { timeout: 60000 }).then(() => '', () => o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return l ? l.phase() + ' at ' + l.st.clock + 's, tick ' + l.st.tick : 'gone'; }));
+    ok(!over, `14 and the play it waited on ends (${over || 'ended'})`);
+    const after = await o.page.waitForFunction(() => window.__late === 1, null, { timeout: 30000 }).then(() => true, () => false);
+    ok(after, '14 and the room that waited is traced once the play ends');
+    ok(!o.boom.length, `14 the rooms: no page errors (${o.boom.join(' | ') || 'none'})`);
+    await o.ctx.close();
+  }
+  {
     section('14. reduced motion still plays');
     const o = await open(390, 844, { dpr: 2, reduced: true, hash: '#play=buzzer' });
     await o.page.waitForSelector('.ps', { timeout: 30000 });
