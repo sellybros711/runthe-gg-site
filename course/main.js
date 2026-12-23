@@ -515,6 +515,7 @@ function curtain(won) {
   [...$('resRec').children].slice(0, 5).forEach((p, i) => { p.style.animationDelay = (t1 + 300 + i * 260) / 1000 + 's'; if (p.className !== 'sit') at(t1 + 700 + i * 260, () => play('record')); });
 }
 function closed() {
+  hush();   // the card tells the day: news of it still waiting does not follow you into the evening (a save's answer is kept)
   dayCard();
   curtain(S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras >= S.goal);
   $('resSave').textContent = '';
