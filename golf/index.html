@@ -36644,31 +36644,160 @@ function p18Hero(key){
     <ellipse cx="303" cy="197" rx="32" ry="9" fill="${gr}"/><ellipse cx="250" cy="232" rx="20" ry="6" fill="${sand}"/>
     <path d="M308 196 V160" stroke="#f4f4f4" stroke-width="1.6"/><path d="M308 160 l14 4.5 -14 4.5z" fill="${flc}"/>
     <path d="M176 330 C196 284 226 248 288 208" stroke="#fff" stroke-width="1.4" stroke-dasharray="1 6" stroke-linecap="round" opacity=".7" fill="none"/></svg>`; }
-// the same course for a big screen (the owner, 2026-12-21: "it should feel like you are immersed in the world
-// no matter what device you're on"): the whole window is the hole, the player's golfer stands on the tee
-function p18HeroWide(key){
-  const B=hvBiome(key)||{}, th=dailyTheme(key), sh=(c,f)=>{ try{ return hvHexShift(c,0,f,1); }catch(e){ return c; } };
-  const base=B.base||'#2d6b43', fw=B.fw||'#5fbf63', gr=B.green||'#a6ea98', sand=B.sand||'#ead9a2', water=B.water||null, deep=B.deep||'#12381f';
-  const fl=(function(){ try{ return hvFlag(key)||{}; }catch(e){ return {}; } })(), flc=fl.col||fl.c||'#ff5a4e';
-  const tree=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x+r*.8}" cy="${y+r*.25}" r="${r*.8}"/><circle cx="${x-r*.75}" cy="${y+r*.3}" r="${r*.7}"/>`;
-  return `<svg class="p18artw" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
-    <linearGradient id="p18wsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081c2c"/><stop offset=".45" stop-color="#1f4f63"/><stop offset=".78" stop-color="#3f7c7f"/><stop offset="1" stop-color="${th.accent}"/></linearGradient>
-    <radialGradient id="p18wsun" cx=".72" cy=".42" r=".38"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".75"/><stop offset=".5" stop-color="#ffd27a" stop-opacity=".18"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></radialGradient>
-    <linearGradient id="p18wfw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sh(fw,1.12)}"/><stop offset="1" stop-color="${sh(fw,.72)}"/></linearGradient>
-    <linearGradient id="p18wh3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${base}"/><stop offset="1" stop-color="${sh(base,.45)}"/></linearGradient></defs>
-    <rect width="1600" height="900" fill="url(#p18wsky)"/><rect width="1600" height="900" fill="url(#p18wsun)"/>
-    <g fill="#fff" opacity=".1"><ellipse cx="300" cy="150" rx="140" ry="18"/><ellipse cx="380" cy="135" rx="90" ry="16"/><ellipse cx="1180" cy="110" rx="170" ry="16"/><ellipse cx="1260" cy="96" rx="80" ry="14"/></g>
-    <path d="M0 470 C200 430 380 455 600 430 S1000 400 1200 420 S1480 410 1600 425 V900 H0z" fill="${sh(base,.62)}" opacity=".7"/>
-    <g fill="${sh(deep,.9)}" opacity=".8">${tree(120,440,26)}${tree(210,432,20)}${tree(520,425,22)}${tree(1330,405,24)}${tree(1420,400,30)}${tree(1520,410,22)}</g>
-    <path d="M0 540 C260 500 480 520 760 500 S1240 470 1600 495 V900 H0z" fill="${sh(base,.85)}"/>
-    <g fill="${deep}">${tree(60,520,40)}${tree(1470,470,46)}${tree(1560,480,34)}</g>
-    <path d="M0 640 C300 590 560 610 860 585 S1350 560 1600 580 V900 H0z" fill="url(#p18wh3)"/>
-    ${water?`<path d="M60 694 C150 666 330 670 410 694 C340 716 150 720 60 694z" fill="${water}" opacity=".9"/>`:''}
-    <path d="M360 900 C430 800 600 680 820 612 C880 594 950 586 1000 590 C930 626 820 700 740 790 C705 832 688 870 682 900z" fill="url(#p18wfw)"/>
-    <ellipse cx="960" cy="592" rx="88" ry="20" fill="${gr}"/><ellipse cx="840" cy="640" rx="48" ry="11" fill="${sand}"/><ellipse cx="1060" cy="606" rx="30" ry="8" fill="${sand}"/>
-    <path d="M972 590 V500" stroke="#f4f4f4" stroke-width="3"/><path d="M972 500 l32 10 -32 10z" fill="${flc}"/>
-    <path d="M520 872 C590 780 720 680 950 600" stroke="#fff" stroke-width="2.4" stroke-dasharray="2 12" stroke-linecap="round" opacity=".55" fill="none"/>
-    <ellipse cx="496" cy="884" rx="140" ry="24" fill="${sh(fw,1.25)}" opacity=".9"/></svg>`; }
+/* PLAY 18 ON A BIG SCREEN (the owner, 2026-12-21: "it should feel like you are immersed in the world no matter what
+   device you're on", and 2026-12-23: "too much dead space on desktop"). The window is the hole. p18Stage measures the
+   window and lays the screen out in it: how far the card grows (--p18k), how tall the golfer stands, how big the course
+   name can run, and where the flag goes, which is always the gap between the golfer and the card. p18Scene then paints
+   the hole AROUND those places, in the golfer's own pixels and the course's biome colours, so nothing ever covers the
+   flag. It is a picture, not a hole: it decides nothing about the round. Nothing here runs on a phone. */
+const P18_BIG_MAX=2.2, P18_CARD_W=464;
+function p18Wide(){ return innerWidth>=900; }
+function p18Layout(){
+  let ad=0; try{ if(document.body.classList.contains('rtg-sticky-on')) ad=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-ad-h'))||0; }catch(e){}
+  const W=innerWidth, H=innerHeight-ad, k=Math.max(1,Math.min(P18_BIG_MAX, W/1160, H/840));
+  const pad=Math.max(24,W*.026), cardL=W-pad-P18_CARD_W*k;
+  // the golfer: over half the window's height, unless the room left of the card is too narrow for him and the flag
+  const figH=Math.min(H*.58, cardL*.5/.6), figW=figH*.6, figX=Math.max(figW*.5+W*.012, cardL*.31), footY=H*.955;
+  const flagX=Math.min(cardL-Math.max(46,cardL*.09), figX+figW*.5+(cardL-figX-figW*.5)*.6);
+  const hz=H*.47, greenY=hz+(H-hz)*.24;
+  return {W,H,ad,k,pad,cardL,figH,figW,figX,footY,flagX,hz,greenY,poleH:H*.15,u:Math.max(2,Math.round(H/340))}; }
+const _p18Scenes={};
+function p18Scene(key,L){
+  const id=[key,L.W,L.H].join(':'); if(_p18Scenes.id===id) return _p18Scenes.cv;
+  const u=L.u, GW=Math.ceil(L.W/u), GH=Math.ceil((L.H+L.ad)/u), cv=document.createElement('canvas'); cv.width=GW; cv.height=GH; cv.className='p18artw';
+  const ctx=cv.getContext('2d'), im=ctx.createImageData(GW,GH), D=im.data;
+  const B=hvBiome(key)||{}, st=hvStyle(key), sd=dHash('p18:'+key)>>>0, rnd=(a,b)=>hvHash(sd,a|0,b|0);
+  const hex=h=>{ h=String(h).replace('#',''); return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); };
+  const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t], mul=(c,f)=>[c[0]*f,c[1]*f,c[2]*f];
+  const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5], bay=(x,y)=>(BAY[(y&3)*4+(x&3)]+.5)/16-.5;
+  const put=(x,y,c)=>{ if(x<0||y<0||x>=GW||y>=GH) return; const i=(y*GW+x)*4; D[i]=c[0]; D[i+1]=c[1]; D[i+2]=c[2]; D[i+3]=255; };
+  // value noise off a table made once: a hash for every pixel took this from a tenth of a second to a whole one
+  const NT=p18Scene.nt||(p18Scene.nt=Float32Array.from({length:65536},(_,i)=>hvHash(18,i,3))), n0=sd&255;
+  const noise=(x,y,s)=>{ const xi=Math.floor(x),yi=Math.floor(y),a=x-xi,b=y-yi,p=a*a*(3-2*a),q=b*b*(3-2*b),
+      x0=(xi+n0+s*57)&255,x1=(x0+1)&255,y0=((yi+s*131)&255)<<8,y1=(y0+256)&65535;
+    return (NT[y0+x0]*(1-p)+NT[y0+x1]*p)*(1-q)+(NT[y1+x0]*(1-p)+NT[y1+x1]*p)*q; };
+  // everything below is in these scene pixels
+  const hz=L.hz/u, W=GW, H=L.H/u, fx=L.flagX/u, gy=L.greenY/u, cl=L.cardL/u, px=L.figX/u, foot=L.footY/u, fw=L.figW/u, fh=L.figH/u;
+  const rough=hex(B.base||'#5f8a30'), fair=hex(B.fw||'#96bf4d'), cut=hex(B.cut||B.fw||'#84ad42'), green=hex(B.green||'#b9d96e'), sand=hex(B.sand||'#f2f0e4'),
+    water=hex(B.water||'#3f9fe0'), dusk=[255,208,132], haze=[150,176,168], night=[16,34,58];
+  const open=B.ground==='links'||B.ground==='desert', kinds=(B.scatter||[]).map(s=>s[0]);
+  // --- the sky: evening blue down to a warm horizon, in dithered steps
+  const SK=[[9,28,48],[14,46,70],[26,74,98],[58,112,124],[122,152,136],[214,184,128],[250,208,138]], sunX=Math.min(cl-W*.02,fx+cl*.1), sunY=hz-H*.075, sunR=H*.042;
+  for(let y=0;y<Math.min(GH,hz+4);y++) for(let x=0;x<GW;x++){
+    const d=Math.hypot((x-sunX)/W*1.1,(y-sunY)/H*1.5); let v=Math.pow(y/hz,1.35)*4.9+Math.max(0,1-d*2.6)*1.5+bay(x,y)*.34; v=Math.max(0,Math.min(5.999,v));
+    const i=Math.floor(v*3)/3, a=Math.floor(i); put(x,y,mix(SK[a],SK[a+1],i-a)); }
+  for(let y=-sunR|0;y<=sunR;y++) for(let x=-sunR|0;x<=sunR;x++) if(x*x+y*y<=sunR*sunR) put(Math.round(sunX+x),Math.round(sunY+y),[255,238,190]);
+  // --- clouds: flat bottoms, lit tops
+  const cloud=(cx,cy,w,s)=>{ const n=5+(rnd(s,1)*3|0), bl=[]; for(let i=0;i<n;i++){ const t=(i+.5)/n; bl.push([cx+(t-.5)*w, cy-rnd(s,i+5)*w*.05, w*(.08+.1*Math.sin(t*3.14)*(.6+rnd(s,i+20)*.7))]); }
+    for(let y=Math.floor(cy-w*.3);y<=cy;y++) for(let x=Math.floor(cx-w*.62);x<cx+w*.62;x++){ if(x<0||x>=GW||y<0) continue; let top=1e9; for(const b of bl) if(Math.hypot(x-b[0],(y-b[1])*1.15)<=b[2]) top=Math.min(top,Math.hypot(x-b[0]+b[2]*.3,y-b[1]+b[2]*.5)/b[2]);
+      if(top<1e9){ const i=(y*GW+x)*4, bg=[D[i],D[i+1],D[i+2]], t=top+bay(x,y)*.3; put(x,y,mix(bg,t<.55?[255,236,206]:t<1?[206,204,204]:[128,152,172],t<.55?.72:.5)); } } };
+  [[.31,.31,.12],[.53,.3,.17],[.76,.31,.2],[.95,.27,.15],[.42,.375,.09]].forEach((c,i)=>cloud(c[0]*W+(rnd(i,90)-.5)*W*.04,c[1]*H,c[2]*W,i*37+3));
+  // --- far ridges, then the sea where the course has one
+  const ridge=(y0,amp,fr,s,col,jag)=>{ for(let x=0;x<GW;x++){ const n=noise(x/W*fr,1.5,s), m=jag?Math.abs(noise(x/W*fr*3,4.5,s)-.5)*.8:noise(x/W*fr*3,4.5,s)*.3, top=y0-(n+m)*amp;
+      for(let y=Math.max(0,Math.floor(top));y<hz+3;y++){ const lit=jag?(noise(x/9+y/7,y/11,s+1)>.52?1.1:.9):1-.12*(y-top)/amp; put(x,y,mul(col,lit+bay(x,y)*.05)); } } };
+  const mount=B.backdrop==='mountains', rk=B.rockA?hex(B.rockA):rough;
+  ridge(hz-H*.012,H*(mount?.2:.1),4,11,mix(mount?rk:mix(rough,night,.4),haze,.5),mount);
+  ridge(hz-H*.002,H*(mount?.09:.065),6,12,mix(mix(rough,night,.42),haze,.2),false);
+  if(B.ocean){ const deep=hex(B.deep||'#1663b4'), sh=hex(B.shallow||'#4fb6ea');
+    for(let y=Math.floor(hz-H*.045);y<hz+3;y++) for(let x=0;x<GW;x++){ const e=cl*1.02+Math.sin(y*.5)*3; if(x>e) continue; const t=(y-hz+H*.045)/(H*.05); let c=mix(deep,sh,t*.7);
+      if(noise(x/7,y*.9,60)>.72) c=mix(c,dusk,.55*Math.max(.15,1-Math.abs(x-sunX)/(W*.2))); put(x,y,c); } }
+  // --- the ground. s runs from 0 at the green to 1 at the tee
+  const sOf=y=>(y-gy)/(foot-gy), mid=s=>fx+(px+fw*.25-fx)*Math.pow(s,1.25)+Math.sin(Math.min(1,s)*3.1416)*(cl-px)*.2, half=s=>cl*(.05+.2*s);
+  const rx=Math.min(cl*.17,(cl-fx)*1.35,H*.3), ry=rx*.24, pond=st.water>=.1;
+  const sands=[[fx-rx*1.25,gy+ry*1.35,rx*.5,ry*.62],[fx+rx*.55,gy+ry*1.75,rx*.4,ry*.5],[mid(.42)+half(.42)*1.1,gy+(foot-gy)*.42,cl*.085,H*.02]];
+  if(st.bunk>=1.2) sands.push([mid(.24)-half(.24)*1.35,gy+(foot-gy)*.24,cl*.06,H*.013],[fx-rx*.2,gy-ry*1.35,rx*.45,ry*.35]);
+  const pd=[px+fw*.5+(fx-px-fw*.5)*.34,gy+(foot-gy)*.37,cl*.15,H*.034];
+  const inE=(e,x,y,j)=>{ const a=(x-e[0])/e[2], b=(y-e[1])/e[3], r2=a*a+b*b; if(r2>1.5) return 1; const an=Math.atan2(b,a); return a*a+b*b-(1+(j||0)*(Math.sin(an*3+e[0])+.6*Math.sin(an*5+e[1]))); };
+  const fringe=mul(hex(B.fringe||'#a4c95d'),.92), bank=hex(B.waterBank||'#7d6238'), teeW=fw*.92, teeH=H*.052, teeY=foot-H*.004;
+  for(let x=0;x<GW;x++){ const top=hz-noise(x/W*5,2.5,31)*H*.018;
+    for(let y=Math.max(0,Math.floor(top));y<GH;y++){
+      const t=Math.max(.02,(y-hz)/(H-hz)), s=sOf(y), z=1/(t+.05), gx=(x-W*.45)*z/40, b=bay(x,y);
+      let n=noise(gx*1.6+40,z*2.4,41)*.6+noise(gx*6,z*9,42)*.4, c=mul(rough,.74+Math.round((n+b*.16)*5)/5*.4);
+      if(noise(x/2.2,y/1.4,43)>.83&&t>.12) c=mul(c,.86);
+      const m=mid(s), h=half(s), off=(x-m)/h+(noise(y/9,x>m?1:7,44)-.5)*.22;
+      if(s>-.02&&s<.8){ const end=s>.66?Math.sqrt(Math.max(0,1-Math.pow((s-.66)/.14,2))):1;
+        if(Math.abs(off)<end){ const band=Math.floor(Math.log(s+.16)*7+60)&1; c=mul(band?fair:cut,1.02+b*.05); if(Math.abs(off)>end-.09) c=mul(cut,.9); }
+        else if(Math.abs(off)<end+.16) c=mix(rough,cut,.5); }
+      const g=inE([fx,gy,rx,ry],x,y,.05), fr=inE([fx,gy,rx*1.17,ry*1.3],x,y,.05);
+      if(g<0) c=mul(green,(Math.floor((x+y*2)/6)&1?1.04:.98)+b*.03); else if(fr<0) c=fringe;
+      if(pond){ const w=inE(pd,x,y,.07), w2=inE([pd[0],pd[1],pd[2]*1.07,pd[3]*1.16],x,y,.07);
+        if(w<0){ c=mix(water,mul(water,.62),Math.max(0,Math.min(1,.5-(y-pd[1])/pd[3]*.5+b*.2))); if(noise(x/6,y*.8,50)>.74) c=mix(c,[255,232,180],.5); } else if(w2<0) c=bank; }
+      for(const e of sands){ const v=inE(e,x,y,.05); if(v<0) c=mul(sand,(y-e[1])/e[3]<-.45+b*.3?.74:1+b*.05); else if(inE([e[0],e[1]-1,e[2]*1.08,e[3]*1.16],x,y,.05)<0) c=mul(cut,.72); }
+      c=mix(c,haze,Math.max(0,.26-t*1.5)); c=mul(c,1.02-.3*Math.max(0,(y-H*.8)/(H*.2)));
+      put(x,y,c); } }
+  // --- the trees, back to front, in the biome's own kinds
+  const ramp=(a,f)=>(a||['#2e5c1e','#3f7a28','#5d9c34']).map(h=>mul(hex(h),f)), trunk=hex(B.trunk||'#6b4a2a');
+  const ball=(cx,cy,r,R,sq)=>{ for(let y=-r*sq;y<=r*sq;y++) for(let x=-r;x<=r;x++){ const q=x*x/(r*r)+y*y/(r*r*sq*sq), X=Math.round(cx+x), Y=Math.round(cy+y); if(q>1-.22*noise(X/2,Y/2,70)) continue;
+      const l=(-x*.45/r-y*.85/(r*sq))*.5+.5+(noise(X/2.5,Y/2.5,71)-.5)*.5+bay(X,Y)*.18; put(X,Y,R[Math.max(0,Math.min(R.length-1,Math.floor(l*R.length)))]); } };
+  const pole=(x,y0,y1,w,c)=>{ for(let y=y0;y<=y1;y++) for(let i=0;i<w;i++) put(Math.round(x-w/2+i),Math.round(y),mul(c,i<w*.4?1.1:.75)); };
+  const plant=(kind,x,y,h,f,s)=>{ const w=Math.max(1,h*.055);
+    if(kind==='pine'||kind==='spruce'||kind==='cypress'){ const R=ramp(kind==='spruce'?B.spruce||B.pine:kind==='cypress'?B.cypress||B.pine:B.pine,f); if(R.length<3) R.push(mul(R[1],1.25)); pole(x,y-h*.2,y,w,mul(trunk,f));
+      const tiers=Math.max(3,Math.min(7,h/7|0)), ww=kind==='cypress'?.17:.25;
+      for(let yy=0;yy<h*.9;yy++){ const p=yy/(h*.9), q=(p*tiers)%1, r=Math.max(.6,h*ww*(p*.72+q*.28)*(.92+.2*noise(yy/2,s,72))); for(let xx=-r;xx<=r;xx++){ const X=Math.round(x+xx),Y=Math.round(y-h+yy), l=.55-xx/r*.32-q*.42+(noise(X/2,Y/2,73)-.5)*.5+bay(X,Y)*.2; put(X,Y,R[Math.max(0,Math.min(R.length-1,Math.floor(l*R.length)))]); } } }
+    else if(kind==='palm'){ const P=B.palm||['#8a6b42','#2e7a30','#4aa348'], lean=(rnd(s,3)-.5)*h*.25; for(let i=0;i<h*.82;i++) pole(x+lean*Math.pow(i/h,2),y-i,y-i,Math.max(1,w*.8),mul(hex(P[0]),f*((i>>1)&1?1:.86)));
+      const tx=x+lean*.67, ty=y-h*.82, C1=mul(hex(P[1]),f), C2=mul(hex(P[2]),f); for(let a=0;a<9;a++){ const an=-3.5+a*.49, len=h*(.3+.08*rnd(s,a)); for(let i=0;i<len;i+=.5){ const p=i/len, X=tx+Math.cos(an)*i, Y=ty+Math.sin(an)*i*.7+p*p*h*.2, th=Math.max(1,h*.045*(1-p*.6)); for(let j=0;j<th;j++) put(Math.round(X),Math.round(Y+j),j<th*.45?C2:C1); } } }
+    else if(kind==='saguaro'){ const C=ramp(B.cactus||['#4f8f3f','#6aa74f'],f), k=Math.max(2,h*.1); pole(x,y-h*.8,y,k,C[1]); pole(x-k*1.7,y-h*.6,y-h*.32,k*.7,C[0]); pole(x+k*1.7,y-h*.7,y-h*.42,k*.7,C[1]); for(let i=-k*1.7;i<k*1.7;i++) put(Math.round(x+i),Math.round(y-h*(i<0?.32:.42)),C[0]); }
+    else if(kind==='rock') ball(x,y-h*.12,h*.24,[mul(hex(B.rockB||'#736e64'),f),mul(hex(B.rockA||'#a49f94'),f),mul(hex(B.rockHi||'#c8c4ba'),f)],.6);
+    else if(kind==='dune'||kind==='gorse'||kind==='heather'||kind==='scrub'||kind==='fescue'||kind==='barrel'||kind==='ocotillo'||kind==='flower'){
+      const R=ramp(kind==='heather'?B.heather:kind==='gorse'?[B.gorse[0],B.gorse[0],B.gorse[1]]:kind==='flower'?B.treeG:(B.dune||[B.tickD||B.base,B.base,B.tickL||B.fw]),f); [-.2,.17,0].forEach((o,i)=>ball(x+o*h,y-h*.1,h*(.17+rnd(s,i)*.05),R,.62));
+      if(kind==='flower') for(let i=0;i<h*h*.09;i++){ const a=rnd(s,i+300)*6.28, q=Math.sqrt(rnd(s,i+600)), X=Math.round(x+Math.cos(a)*q*h*.33), Y=Math.round(y-h*.13+Math.sin(a)*q*h*.12), c=mul(hex((B.flowerCols||['#ff9ecb'])[i%3?0:1]||'#ffffff'),f); put(X,Y,c); if(h>22){ put(X+1,Y,c); put(X,Y+1,mul(c,.8)); } } }
+    else { const R=ramp(kind==='birch'&&B.birch?B.birch.slice(1).concat(B.treeG||[]):kind==='broadleaf'?B.broadleaf:(rnd(s,8)<(B.autumnP||0)*.6?B.treeA:B.treeG),f); pole(x,y-h*.42,y,w*1.3,mul(trunk,f));
+      [[-.2,.5,.2],[.21,.48,.19],[-.1,.7,.2],[.13,.68,.19],[0,.56,.24]].forEach((o,i)=>ball(x+o[0]*h,y-o[1]*h,h*o[2]*(.9+rnd(s,i+30)*.25),R,.86)); } };
+  const tall=kinds.filter(k=>/pine|spruce|cypress|decid|broadleaf|palm|birch|saguaro/.test(k)), low=kinds.filter(k=>tall.indexOf(k)<0), T=[];
+  const any=(a,s)=>a[Math.floor(rnd(s,55)*a.length)%a.length], woods=tall.length&&!(B.ground==='desert')&&kinds.indexOf('dune')<0;
+  // the far tree line, thinner on open ground, with a gap where the flag stands against the sky
+  for(let i=0,n=woods?(B.sparse?46:92):20;i<n;i++){ const x=(i+rnd(i,1))/n*W, near=Math.abs(x-fx)<rx*.45; T.push([any(woods?tall:(low.length?low:tall),i),x,hz+H*.012+rnd(i,2)*H*.014,H*(near?.03:.05+rnd(i,3)*.055),.62+rnd(i,4)*.1,i]); }
+  for(let i=0,n=open?26:34;i<n;i++){ const t=.1+Math.pow(rnd(i,11),1.3)*.62, y=hz+t*(H-hz), s=sOf(y), x=rnd(i,12)*W, clr=half(s)*1.35+H*.03;
+    if(Math.abs(x-mid(s))<clr||Math.abs(x-fx)<rx*1.9&&y<gy+ry*5||(pond&&Math.abs(x-pd[0])<pd[2]*1.25&&Math.abs(y-pd[1])<H*.09)) continue;
+    const lowly=!tall.length||x>px-fw*.5&&x<cl||rnd(i,13)<(open?.7:.25); T.push([any(lowly&&low.length?low:tall.length?tall:low,i+200),x,y,H*(lowly?.05+t*.1:.12+t*.3),.86+t*.16,i+200]); }
+  // the big ones that frame the picture: behind the golfer on the left, over the card on the right
+  if(tall.length&&kinds.indexOf('dune')<0){ [[-.005,.68,.5],[.062,.6,.34],[.93,.62,.42],[1.0,.7,.56],[cl/W+.045,.555,.24],[cl/W+.13,.57,.3]].forEach((f,i)=>T.push([any(tall,i+400),f[0]*W,f[1]*H,f[2]*H*(.92+rnd(i,60)*.12),.84,i+400])); }
+  T.sort((a,b)=>a[2]-b[2]).forEach(t=>{ const rx=t[3]*.3, ry=Math.max(1,t[3]*.045); for(let i=-rx;i<=rx;i++) for(let j=-ry;j<=ry;j++){ if(i*i/(rx*rx)+j*j/(ry*ry)>1) continue; const X=Math.round(t[1]+rx*.2+i),Y=Math.round(t[2]+j); if(X>=0&&X<GW&&Y>=0&&Y<GH){ const q=(Y*GW+X)*4; D[q]*=.74;D[q+1]*=.78;D[q+2]*=.8; } } plant(t[0],t[1],t[2],t[3],t[4],t[5]); });
+  // --- flowers and tufts at the front, then the tee he stands on
+  const fl=(B.flowerCols||['#ffffff']).map(hex);
+  for(let i=0;i<W*.35;i++){ const x=rnd(i,81)*W|0, y=H*(.8+rnd(i,82)*.2)|0; if(noise(x/22,y/9,83)<.55||Math.abs(x-px)<teeW*1.1) continue; if(rnd(i,84)<.3){ put(x,y,fl[i%fl.length]); put(x+1,y,mul(fl[i%fl.length],.8)); } else { put(x,y,mul(rough,1.25)); put(x,y-1,mul(rough,1.35)); } }
+  const inTee=(x,y)=>Math.pow(Math.abs((x-px)/teeW),3.2)+Math.pow(Math.abs((y-teeY)/teeH),3.2)<=1, lip=Math.max(3,H*.014|0);
+  for(let y=Math.floor(teeY-teeH);y<teeY+teeH+lip;y++) for(let x=Math.floor(px-teeW);x<=px+teeW;x++){
+    if(inTee(x,y)){ const q=Math.floor((x-px+(y-teeY)*.55)/(teeW*.17))&1; put(x,y,mul(q?fair:green,.96+bay(x,y)*.04)); }
+    else if(y>teeY&&inTee(x,y-lip)) put(x,y,mul(cut,.55+bay(x,y)*.12)); }
+  for(let y=-teeH*.34;y<=teeH*.34;y++) for(let x=-fw*.34;x<=fw*.44;x++) if(Math.pow((x-fw*.05)/(fw*.39),2)+Math.pow(y/(teeH*.34),2)<1){ const X=Math.round(px+x),Y=Math.round(foot+y); if(X>=0&&X<GW&&Y>=0&&Y<GH){ const q=(Y*GW+X)*4; D[q]*=.55;D[q+1]*=.6;D[q+2]*=.6; } }
+  [-1,1].forEach(q=>ball(px+q*teeW*.78,teeY+teeH*.2,Math.max(2,H*.0125),[[150,104,20],[226,176,48],[255,232,140]],1));
+  // the cup
+  for(let x=-2;x<=2;x++) put(Math.round(fx)+x,Math.round(gy),mul(green,.4));
+  ctx.putImageData(im,0,0); _p18Scenes.id=id; _p18Scenes.cv=cv; return cv; }
+// the live pieces over the picture: the flag in the course's colours, and the shot he is about to hit
+function p18Live(key,L){
+  const f=(function(){ try{ return hvFlag(key)||{}; }catch(e){ return {}; } })(), u=L.u, h=Math.round(L.poleH/u), fw=Math.round(h*.42), fh=Math.round(h*.3); let r='';
+  for(let x=0;x<fw;x++){ const nd=x>fw*.66?Math.round((x-fw*.66)*.9):0, dy=Math.round(Math.sin(x/fw*5)*1.1), c=x%7>4?hvHexShift(f.c||'#ff5a4e',0,1,.82):(f.c||'#ff5a4e');
+    if(!nd) r+=`<rect x="${x+2}" y="${1+dy}" width="1" height="${fh}" fill="${c}"/>`; else { const a=Math.max(1,Math.round(fh/2)-nd); r+=`<rect x="${x+2}" y="${1+dy}" width="1" height="${a}" fill="${c}"/><rect x="${x+2}" y="${1+dy+fh-a}" width="1" height="${a}" fill="${c}"/>`; } }
+  const x0=L.figX+L.figW*.62, y0=L.footY-L.H*.012, x1=L.flagX-L.H*.02, y1=L.greenY, cx=x0+(x1-x0)*.4, cy=L.H*.02, d=`M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}`;
+  return `<svg class="p18arc" width="${L.W}" height="${L.H}" aria-hidden="true"><path d="${d}" fill="none" stroke="#ffe27a" stroke-width="${u*1.5}" stroke-linecap="round" stroke-dasharray="0.1 ${u*4.6}" opacity=".85"/>
+    <rect x="${x0-u/2}" y="${y0}" width="${u}" height="${u*3}" fill="#f1d04a"/><circle cx="${x0}" cy="${y0-u*1.2}" r="${u*1.9}" fill="#fff"/></svg>
+    <svg class="p18flag" shape-rendering="crispEdges" viewBox="0 0 ${fw+4} ${h}" style="left:${L.flagX-u}px;top:${L.greenY-h*u}px;width:${(fw+4)*u}px;height:${h*u}px" aria-hidden="true"><rect width="2" height="${h}" fill="#f4f4f4"/><g>${r}</g></svg>`; }
+// the three signature holes as pictures: the round's own tile of each (hvQuickBgURL), so they are also ready to play
+function p18SigFill(box,key,sigs){
+  if(!box||box.childNodes.length||!sigs.length) return; const c=DAILY_COURSES[key];
+  sigs.forEach(n=>{ const b=$(`<button type="button" data-sig aria-label="Signature hole ${n}. More about this course"><i></i><span><b>${n}</b>Par ${c.holes[n-1][0]}</span></button>`);
+    b.onclick=()=>{ S.p18Sheet='course'; render(); }; box.appendChild(b); });
+  // one tile a task, once the screen is up: drawing one can take 50 ms the first time
+  const next=i=>{ const b=box.children[i]; if(!b||!box.isConnected) return; const url=hvQuickBgURL(key,sigs[i]-1); if(url) b.firstChild.style.backgroundImage=`url(${url})`; setTimeout(()=>next(i+1),30); };
+  setTimeout(()=>next(0),60); }
+function p18Stage(){
+  const root=document.querySelector('.p18'); if(!root||!p18Wide()) return;
+  const key=S.dailyCourse, L=p18Layout(), v=(k,x)=>root.style.setProperty(k,x), name=root.querySelector('.p18name');
+  document.documentElement.style.setProperty('--p18k',L.k.toFixed(3));
+  v('--p18fig',Math.round(L.figH)+'px'); v('--p18figx',Math.round(L.figX)+'px'); v('--p18foot',Math.round(L.ad+L.H-L.footY-L.figH*.066)+'px'); v('--p18pad',Math.round(L.pad)+'px'); v('--p18ad',L.ad+'px');
+  p18SigFill(root.querySelector('.p18sigs'),key,hvSigHoles(key)||[]);
+  // the course name runs the whole width when it clears the card, and stays on the golfer's side when it would not
+  v('--p18nf','100px'); v('--p18sig','104px'); const w=name.offsetWidth/100||1, x=Math.max(28,L.W*.045), card=root.querySelector('.p18card').getBoundingClientRect(), cardT=innerHeight-L.ad-L.H*.032-card.height, y=root.querySelector('.p18ht').offsetTop;
+  let nf=Math.min(L.H*.135,(L.W-x-L.pad-Math.min(1.5,L.k)*48-Math.max(20,L.W*.018))/w); if(y+30*Math.min(1.4,L.k)+nf>cardT-14) nf=Math.min(L.H*.135,(L.cardL-x-30)/w);
+  v('--p18nf',Math.floor(nf)+'px');
+  // a tall window (or a guest, who has no streak row) gives its spare height to the signature hole pictures
+  v('--p18sig',Math.round(104+Math.max(0,Math.min(96,(cardT-y-nf-L.k*110)/L.k)))+'px'); v('--p18nx',Math.round(x)+'px');
+  let cv; try{ cv=p18Scene(key,L); }catch(e){ console.warn('Play 18 picture failed', e); return; }   // a picture never takes the screen down
+  const box=root.querySelector('.p18wide'); box.textContent=''; box.appendChild(cv); box.insertAdjacentHTML('beforeend',p18Live(key,L)); }
+// a resize is laid out once it settles, as a new size paints a new picture
+let _p18rs=0; ['resize','rtg-sticky'].forEach(e=>window.addEventListener(e,()=>{ clearTimeout(_p18rs); _p18rs=setTimeout(()=>{ try{ if(S.screen==='dailyprev') p18Stage(); }catch(x){} },e==='resize'?120:0); },{passive:true}));
 // the streak week (streakWeekState / STREAK_WEEK_TRACK): signed in only, as the rewards are the account's
 function p18StreakHTML(){
   if(!sbSignedIn() || S.special || PRACTICE) return '';
@@ -36765,30 +36894,46 @@ function p18StyleOnce(){ if(document.getElementById('p18-css')) return; const st
 .p18row{display:flex;gap:14px;align-items:center}.p18row b{display:block;font:800 16px var(--body)}.p18row span span{display:block;font:600 14px var(--body);color:rgba(244,232,214,.64)}
 .p18ic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--gold)}.p18ic .p18i{width:22px;height:22px}
 .p18ok{text-transform:uppercase;width:100%;height:58px;margin-top:22px;border-radius:18px;border:0;font:400 26px var(--display);letter-spacing:1px;color:#17120a;background:linear-gradient(180deg,#fff0a6,var(--gold) 45%,#d9a91c);cursor:pointer}
-/* a big screen is the course itself: the hole fills the window, your golfer is on the tee, the card floats on the right */
-.p18artw,.p18fig{display:none}
+/* a big screen is the course itself: the hole fills the window, your golfer is on the tee, the card is one glass panel on
+   the right. p18Stage sets every size here from the window: --p18k (how far the card and small type grow), --p18fig,
+   --p18figx and --p18foot (the golfer), --p18nf (the course name) */
+.p18wide,.p18fig,.p18sigs{display:none}
+.p18card{display:contents}
 @media(min-width:900px){
   .scr-dailyprev{max-width:none!important;padding:0!important}
   .p18{max-width:none;position:relative;min-height:calc(100vh - 64px)}
   .p18hero{position:fixed;inset:0;height:auto!important;margin:0!important;border-radius:0!important;z-index:0}
   .p18bgw{-webkit-mask-image:none!important;mask-image:none!important}
-  .p18art{display:none} .p18artw{display:block;position:absolute;inset:0;width:100%;height:100%}
-  .p18fade{top:0;height:auto!important;background:linear-gradient(90deg,rgba(4,14,9,.6),rgba(4,14,9,.05) 45%,rgba(4,14,9,0) 60%,rgba(4,14,9,.35)),linear-gradient(180deg,rgba(4,14,9,0) 60%,rgba(4,14,9,.5))!important}
-  .p18fig{display:block;position:absolute;left:31%;bottom:6vh;transform:translateX(-50%);filter:drop-shadow(0 18px 24px rgba(0,0,0,.45));pointer-events:none}
-  .p18fig .pxfigsm,.p18fig img,.p18fig canvas{height:clamp(200px,34vh,340px)!important;width:auto!important}
-  .p18ht{left:6vw;right:auto;top:calc(56px + 7vh);bottom:auto;max-width:54vw}
-  .p18name{font-size:clamp(46px,4.6vw,84px);line-height:.94}
-  .p18kick{font-size:13px} .p18meta{font-size:17px;gap:22px;margin-top:14px} .p18meta .p18i{width:19px;height:19px}
-  .p18help{top:calc(64px + 20px);right:28px;width:46px;height:46px}
-  .p18body{position:relative;z-index:2;margin-left:auto;margin-right:max(4vw,24px);padding-top:calc(64px + 4vh);padding-bottom:5vh;width:440px;min-height:calc(100vh - 64px);display:flex;flex-direction:column;justify-content:flex-end}
-  .p18body>*{position:relative}
-  .p18goal,.p18stk,.p18seg{background:rgba(6,18,12,.62)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:rgba(244,232,214,.16)!important}
-  .p18lab,.p18watch{text-shadow:0 1px 8px rgba(0,0,0,.6)} .p18watch{color:rgba(244,232,214,.82)}
-  .p18foot{position:relative!important;margin:14px 0 0!important;padding:0!important;background:none!important}
-  .p18sub{text-shadow:0 1px 8px rgba(0,0,0,.6);color:rgba(244,232,214,.85)}
-  .p18after{position:relative;z-index:2;width:440px;margin:0 max(4vw,24px) 0 auto}
+  .p18art{display:none} .p18wide{display:block;position:absolute;inset:0}
+  .p18artw{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+  .p18arc{position:absolute;left:0;top:0} .p18flag{position:absolute;overflow:visible}
+  .p18flag g{animation:p18wave 1.4s steps(2) infinite}
+  .p18fade{top:0;height:auto!important;background:linear-gradient(180deg,rgba(4,14,24,.62),rgba(4,14,24,.3) 24%,rgba(4,14,9,0) 40%)!important}
+  .p18fig{display:block;position:absolute;left:var(--p18figx,24%);bottom:var(--p18foot,5vh);transform:translateX(-50%);filter:drop-shadow(0 10px 16px rgba(0,0,0,.3));pointer-events:none}
+  .p18fig .pxfigsm,.p18fig img,.p18fig canvas{height:var(--p18fig,50vh)!important;width:auto!important}
+  .p18ht{left:var(--p18nx,4.5vw);right:auto;top:calc(56px + 3.4vh);bottom:auto}
+  .p18name{font-size:var(--p18nf,64px)!important;line-height:1;margin-top:.04em;white-space:nowrap;text-shadow:0 .03em 0 rgba(0,0,0,.35),0 4px 26px rgba(0,0,0,.45)}
+  .p18kick,.p18meta{zoom:min(var(--p18k,1),1.7)} .p18kick{font-size:14px} .p18meta{font-size:18px;gap:22px;margin-top:8px;color:rgba(244,232,214,.92);text-shadow:0 1px 8px rgba(0,0,0,.7)} .p18meta .p18i{width:19px;height:19px}
+  .p18help{top:calc((56px + 3vh)/min(var(--p18k,1),1.5));right:calc(var(--p18pad,28px)/min(var(--p18k,1),1.5));zoom:min(var(--p18k,1),1.5);width:48px;height:48px}
+  .p18body{position:relative;z-index:2;zoom:var(--p18k,1);margin-left:auto;margin-right:calc(var(--p18pad,28px)/var(--p18k,1));width:464px;min-height:calc((100vh - 53px - var(--p18ad,0px))/var(--p18k,1));padding-bottom:calc(3.2vh/var(--p18k,1));display:flex;flex-direction:column;justify-content:flex-end}
+  .p18card{display:block;padding:14px 14px 10px;border-radius:28px;background:rgba(5,18,13,.74);border:1px solid rgba(244,232,214,.18);box-shadow:0 24px 60px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+  .p18card .p18goal{margin-top:0} .p18card .p18lab{margin:12px 4px 7px} .p18watch{margin:10px 4px 0;color:rgba(244,232,214,.82)}
+  .p18sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .p18sigs button{position:relative;height:var(--p18sig,104px);border-radius:14px;overflow:hidden;border:1px solid rgba(244,232,214,.22);padding:0;background:#17301f;color:#fff;cursor:pointer}
+  .p18sigs i{position:absolute;inset:0;background-size:128% auto;background-position:50% 6%;image-rendering:pixelated;transition:transform .2s}
+  .p18sigs button:hover i{transform:scale(1.07)} .p18sigs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .p18sigs span{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:baseline;justify-content:space-between;padding:16px 9px 5px;font:800 12px var(--body);background:linear-gradient(180deg,rgba(4,14,9,0),rgba(4,14,9,.85))}
+  .p18sigs b{font:400 23px/1 var(--display);color:var(--gold)} .p18sigt{display:none!important}
+  .p18foot{position:relative!important;margin:12px 0 0!important;padding:0!important;background:none!important}
+  .p18sub{margin-top:7px;color:rgba(244,232,214,.85)}
+  .p18after{position:relative;z-index:2;zoom:var(--p18k,1);width:464px;min-height:0;margin:0 calc(var(--p18pad,28px)/var(--p18k,1)) 0 auto}
+  .p18after>*{background:rgba(5,18,13,.8)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+  .card:has(>.scr-dailyprev)+.foot{position:relative;z-index:2;width:max-content;max-width:94vw;margin:24px auto 0;padding:12px 22px;border-radius:20px;background:rgba(5,18,13,.84)}
+  .p18sbox{zoom:var(--p18k,1);max-height:calc(86vh/var(--p18k,1))}
 }
-@media(min-width:900px) and (max-height:760px){ .p18ht{top:calc(64px + 3vh)} .p18name{font-size:clamp(44px,5vw,70px)} .p18body{padding-bottom:3vh} }
+@media(min-width:900px) and (max-height:779px){ .p18sigs{display:none} .p18sigt{display:flex!important} }
+@keyframes p18wave{50%{transform:translateY(1px)}}
+@media(prefers-reduced-motion:reduce){ .p18flag g{animation:none} }
 @media(max-height:760px){ .p18hero{height:196px} .p18name{font-size:30px} .p18goal>*{padding:9px 14px} .p18gv{font-size:30px} .p18lab{margin:10px 2px 6px} .p18stk{padding:8px 12px 10px} .p18stkh{margin-bottom:6px} .p18foot{padding-top:8px} .p18sub{margin-top:6px} }
 @media(min-width:700px){ .p18hero{margin:6px 0 0;border-radius:24px;height:320px} .p18bgw{-webkit-mask-image:none;mask-image:none} .p18fade{background:linear-gradient(180deg,rgba(4,14,9,0),rgba(4,14,9,.82) 70%)} .p18foot{position:relative;margin:12px 0 0;padding:6px 0 0;background:none} }
 @media(min-width:700px) and (max-height:820px){ .p18hero{height:210px} .p18sbox{bottom:auto;top:50%;transform:translateY(-50%);border-radius:24px;border:1px solid rgba(244,232,214,.14)} }`;
@@ -36801,18 +36946,20 @@ function scrDailyPreview(){
   const root=$(`<div class="p18"></div>`);
   const kick=S.special?'Monthly Spotlight · today only':PRACTICE?'Practice round':`Today's course · <span class="dc-val" data-cd="clock">${dCd('clock')}</span> left`;
   const w=curWind(), wtxt=w&&w.mph?`${w.mph} mph ${w.dir||''}`.trim():dWindCondLabel();
-  root.appendChild($(`<div class="p18hero"><div class="p18bgw">${p18Hero(key)}${p18HeroWide(key)}<div class="p18fade"></div></div><div class="p18fig" aria-hidden="true">${(function(){ try{ return pxFigureHTML(S.look,300); }catch(e){ return ''; } })()}</div>
+  root.appendChild($(`<div class="p18hero"><div class="p18bgw">${p18Hero(key)}<div class="p18wide"></div><div class="p18fade"></div></div><div class="p18fig" aria-hidden="true">${(function(){ try{ return pxFigureHTML(S.look,300); }catch(e){ return ''; } })()}</div>
     <button type="button" class="p18help" aria-label="How Play 18 works">${p18I('q')}</button>
     <div class="p18ht"><div class="p18kick"><i></i>${kick}</div>
       <button type="button" class="p18name" aria-label="${esc(c.v)}. More about this course">${esc(dShort(c.v))}</button>
       <div class="p18meta"><span>${p18I('flag')}Par ${c.par}</span><span>${p18I('yds')}${c.yd.toLocaleString()} yds</span><span>${p18I('wind')}${esc(wtxt)}</span></div></div></div>`));
-  const body=$(`<div class="p18body"></div>`); root.appendChild(body);
+  // .p18card is the one glass panel on a big screen; on a phone it is display:contents, so it is not there at all
+  const shell=$(`<div class="p18body"><div class="p18card"></div></div>`), body=shell.firstChild; root.appendChild(shell);
   if(PRACTICE && !S.special) body.appendChild($(`<div class="p18prac">Practice mode · unlimited rounds, nothing counts</div>`));
   // the goal: beat the real tour scoring average here; the record beside it opens the course records
   const recBig=rec?`${c.par+rec.toPar}<small>${esc(crHolders(rec))}</small>`:`-<small>${sbSignedIn()?'be the first':'sign in to post'}</small>`;
   body.appendChild($(`<div class="p18goal"><div><div class="p18gl">Beat the pros</div><div class="p18gv g">${(c.par+av).toFixed(1)}</div></div>
     <button type="button" data-crlink aria-label="Course record. Open the course records"><div class="p18gl">Course record</div><div class="p18gv">${recBig}</div></button></div>`));
   const stk=p18StreakHTML(); if(stk) body.appendChild($(stk));
+  body.appendChild($(`<div class="p18sigs"></div>`));   // filled by p18Stage on a big screen only
   body.appendChild($(`<div class="p18lab">Your plan</div>`));
   const seg=$(`<div class="p18seg" role="radiogroup" aria-label="Your game plan"></div>`);
   [['conservative','safe','Safe'],['balanced','bal','Balanced'],['aggressive','atk','Attack']].forEach(([k,ico,lab])=>{
@@ -36836,13 +36983,13 @@ function scrDailyPreview(){
   } else {
     foot.appendChild($(`<div class="p18out"><b>Out of plays today</b><div class="p18sm" style="margin-top:3px">A new course drops in ${dCd('clock')}.</div></div>`));
   }
-  foot.appendChild($(`<div class="p18sub"><button type="button" data-crlink>${p18I('cup')}Records</button>${sigs.length?`<button type="button" data-sig>${p18I('star')}Signature ${sigs.join(' · ')}</button>`:''}</div>`));
+  foot.appendChild($(`<div class="p18sub"><button type="button" data-crlink>${p18I('cup')}Records</button>${sigs.length?`<button type="button" class="p18sigt" data-sig>${p18I('star')}Signature ${sigs.join(' · ')}</button>`:''}</div>`));
   body.appendChild(foot);
   root.querySelectorAll('[data-crlink]').forEach(x=>{ x.onclick=()=>{ track('preview_record_tap'); S.overlay='courserecords'; render(); }; });
   root.querySelector('.p18help').onclick=()=>{ try{ track('p18_help'); }catch(e){} S.p18Sheet='help'; render(); };
   const more=()=>{ S.p18Sheet='course'; render(); };
-  root.querySelector('.p18name').onclick=more; const sg=root.querySelector('[data-sig]'); if(sg) sg.onclick=more;
-  add(root);
+  root.querySelector('.p18name').onclick=more; const sg=root.querySelector('.p18sigt'); if(sg) sg.onclick=more;
+  add(root); p18Stage();
   // CS237/CS311: play the Daily FREE as any of your created career golfers (Legend builds). Under Tee off.
   if(!S.special){ const lw=legendPlaySection(); if(lw){ const af=$(`<div class="p18 p18after"></div>`); af.appendChild(lw); add(af); } }
   // the sheet goes on <body>, over the page's footer too (render() takes it off again)
