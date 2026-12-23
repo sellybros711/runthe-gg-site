@@ -501,7 +501,7 @@ section('18. more in every season: the beats are true, they come back, and they 
      was really played, so what can go wrong is a number that was not the night's, a comeback
      about a club he left, a stretch gone quiet again, or a meter walked up by having more to
      answer. Each is asked for directly. */
-  const B = C.BEATS, SLOT = ['pre', 'early', 'mid', 'late'], METER = { health: 1, morale: 1, fame: 1, trust: 1, cash: 1 };
+  const B = C.BEATS, SLOT = ['pre', 'early', 'mid', 'late', 'po'], METER = { health: 1, morale: 1, fame: 1, trust: 1, cash: 1 };
   const ids = Object.keys(B), wrong = [], parts = [], comebacks = new Set();
   const bw = (s) => words(String(s).replace(/<\w+>/g, 'X')), ends = (s) => (String(s).match(/[.!?](\s|$)/g) || []).length;
   const setsOf = (v) => Array.isArray(v) ? { '': v } : v;
@@ -534,10 +534,19 @@ section('18. more in every season: the beats are true, they come back, and they 
   ok(!orphan.length && comebacks.size >= 10, `every comeback is left by an answer (${comebacks.size} of them; ${orphan.join(', ') || 'no orphan'})`);
 
   /* Played: each card is read against the games in the save while they are still there. */
+  const series = new Set(); let rounds = 0;
   const met = {}, lie = [], odd = [], quiet = [], tooSoon = [], shape = [], perSeason = [], nights = [];
   let came = 0, played = 0, seasons = 0, dealt = 0, early = 0;
   const truth = (L, c, sink) => {
     const k = c.ctx.k, box = (L.season.box || []);
+    if (c.ctx.slot === 'po') {
+      const po = L.season.po, x = po.results[po.results.length - 1];
+      if (x ? k.opp && (C.nick(x.opp) !== k.opp || x.w !== k.w || x.l !== k.l) : !po.pi) sink.push(c.key + ' is not the series he played');
+      if (k.pg && !!x.games[k.pg - 1] !== !!k.won) sink.push(c.key + ' game ' + k.pg);
+      if (k.b != null && !x.games.some((g, i) => { const w = x.games.slice(0, i + 1).filter(Boolean).length; return w === k.a && i + 1 - w === k.b; })) sink.push(c.key + ' was never ' + k.a + '-' + k.b);
+      if (k.next && (po.out || po.cur)) sink.push(c.key + ' has nobody next');
+      series.add(L.seed + L.year + (x ? x.round : 'p'));
+    }
     if (k.g) { const r = box.find((x) => x[0] === k.g); if (!r || r[1] !== k.c || r[4] !== k.p || !!r[3] !== !!k.won || (r[2] ? 'vs' : 'at') !== k.at) sink.push(c.key + ' game ' + k.g); }
     if (c.ctx.b === 'cold' || c.ctx.b === 'hot') { const m = box.filter((x) => x[4] >= 0).slice(-6), a = Math.round(m.reduce((s, x) => s + x[4], 0) / m.length * 10) / 10; if (a !== k.last) sink.push(c.key + ' ' + k.last + ' was ' + a); }
     if (c.ctx.b === 'road' || c.ctx.b === 'road_2') { const w = box.filter((x) => !x[2] && x[3]).length; if (w !== k.w) sink.push(c.key + ' road ' + k.w + ' was ' + w); }
@@ -574,6 +583,7 @@ section('18. more in every season: the beats are true, they come back, and they 
       } else { if (c.kind === 'moment' && c.ctx.g) used[c.ctx.g] = 1; C.choose(L, n); }
     }
     file();
+    for (const h of L.history) rounds += { R1: 1, R2: 2, CF: 3, Finals: 3, Champion: 3, 'Play-in': 1 }[h.po] || 0;
     return L;
   };
   const NB = QUICK ? 120 : 260;
@@ -584,6 +594,7 @@ section('18. more in every season: the beats are true, they come back, and they 
   ok(seasons > 1000 && !quiet.length, `no stretch of a season is empty: early, mid and late each ask something (${quiet.length} empty in ${seasons} seasons; ${quiet.slice(0, 3).join(', ') || 'none'})`);
   const avg = perSeason.reduce((a, x) => a + x, 0) / Math.max(1, perSeason.length);
   ok(avg >= 5 && avg <= 8, `a season asks about six things from tip-off to game 82, up from 2.3 (${avg.toFixed(1)})`);
+  ok(series.size / Math.max(1, rounds) > 0.75, `most playoff series short of the Finals are followed by a beat (${series.size} of ${rounds})`);
   ok(!lie.length, `every night, run and road record a beat names is the one in the box scores (${lie.slice(0, 4).join('; ') || 'all'})`);
   ok(!odd.length && came > 200, `a comeback follows its own answer, the same season, at the same club, and a night is told once (${came} came back; ${odd.slice(0, 3).join('; ') || 'none out of place'})`);
   /* When everything true of a stretch is resting, the longest rested comes back early: rare, and never two seasons running. */

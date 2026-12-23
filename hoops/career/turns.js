@@ -67,6 +67,8 @@ function choose(L, i, extra) {
       }
     }
   }
+  /* A Game 7 closes its series here, not in a step. */
+  if (card.id === 'clutch') dealBeats(L, 'po');
   text = say(L, text);
   tradeBeat(L, beats, card.id === 'deadline' ? 'deadline' : card.id);
   headlines(L, beats);
@@ -201,11 +203,13 @@ function step(L) {
       L.phase = 'po';
       if (L.season.po.out) return step(L);
       playRound(L, beats);
+      dealBeats(L, 'po');
       break;
     case 'po': {
       const po = L.season.po;
       if (po.out) { closeSeason(L, beats); L.phase = 'off'; offseason(L, beats); break; }
       playRound(L, beats);
+      dealBeats(L, 'po');
       break;
     }
     case 'off':

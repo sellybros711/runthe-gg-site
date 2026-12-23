@@ -25,12 +25,30 @@
    the season is meant to hold more, not to pay more. season-shape.mjs
    measures both. */
 
-const BEAT_SLOTS = ['pre', 'early', 'mid', 'late'];
-const BEAT_MONTH = { pre: 'October', early: 'December', mid: 'February', late: 'April' };
+const BEAT_SLOTS = ['pre', 'early', 'mid', 'late', 'po'];
+const BEAT_MONTH = { pre: 'October', early: 'December', mid: 'February', late: 'April', po: 'May' };
 
+/* THE PLAYOFFS, as they stand when a series (or the play-in) is over: who, the
+   score, the games in order, and who is next. The series is the engine's
+   (po.results), so a beat only ever says how it went. Your own points in it are
+   not kept, so no beat claims any. */
+function poFacts(L) {
+  const s = L.season, po = s.po;
+  if (!po || po.cur || po.champ) return null;
+  const x = po.results[po.results.length - 1] || null;
+  if (x && x.round === 3) return null;
+  const next = po.out ? null : opponentFor(L), out = { x, next: next ? nick(next) : null, round: po.round, into: !x && po.pi ? (po.out ? 'no' : 'yes') : null, seed: ordinal(po.seed) };
+  if (!x) return out.into ? out : null;
+  /* the deepest hole he climbed out of, as the series stood */
+  let w = 0, l = 0, hole = null;
+  x.games.forEach((g) => { if (g) w++; else l++; if (l - w >= 2 && (!hole || l - w >= hole[1] - hole[0])) hole = [w, l]; });
+  return Object.assign(out, { won: x.won, w: x.w, l: x.l, opp: nick(x.opp), c: x.opp, n: x.games.length, games: x.games, hole, first: x.won && po.results.filter((r) => r.won).length === 1 && !L.history.some((h) => /^(R2|CF|Finals|Champion)$/.test(h.po)) });
+}
+/* What a playoff card is about, in the facts every wording can use. */
+const seriesOf = (P) => ({ opp: P.opp, w: P.w, l: P.l, next: P.next });
 /* THE FACTS a beat reads, once a stretch. */
 function beatFacts(L, slot) {
-  const s = L.season, box = (slot === 'pre' ? [] : s.box) || [], mine = box.filter((r) => r[4] >= 0);
+  const s = L.season, box = (slot === 'pre' || slot === 'po' ? [] : s.box) || [], mine = box.filter((r) => r[4] >= 0);
   const avg = (a, i) => a.length ? round1(a.reduce((x, r) => x + r[i], 0) / a.length) : 0;
   const pg = perGame(s), last = mine.slice(-6);
   let run = 0;
@@ -38,14 +56,14 @@ function beatFacts(L, slot) {
   const road = box.filter((r) => !r[2]), by = mine.slice().sort((a, b) => b[4] - a[4] || a[0] - b[0]);
   const H = L.history, was = H.length ? H[H.length - 1] : null;
   return {
-    slot, box, mine, pg, run, avg: avg(mine, 4), last6: last.length === 6 ? avg(last, 4) : null,
+    slot, box, mine, pg, P: slot === 'po' ? poFacts(L) : null, run, avg: avg(mine, 4), last6: last.length === 6 ? avg(last, 4) : null,
     /* before the last six, so a cold week is set against the weeks around it */
     rest: mine.length >= 12 ? avg(mine.slice(0, -6), 4) : null,
     roadW: road.filter((r) => r[3]).length, roadL: road.filter((r) => !r[3]).length,
     w: box.filter((r) => r[3]).length, l: box.filter((r) => !r[3]).length,
     hurt: s.injury ? box.filter((r) => r[4] < 0 && r[0] >= s.injury.from && r[0] < s.injury.until).length : 0,
     best: by[0] || null, worst: by[by.length - 1] || null,
-    role: s.role || roleOf(L), min: (s.role || roleOf(L)).min, rank: slot === 'pre' ? null : slot === 'late' ? s.seed : confRank(L), was,
+    role: s.role || roleOf(L), min: (s.role || roleOf(L)).min, rank: slot === 'pre' || slot === 'po' ? null : slot === 'late' ? s.seed : confRank(L), was,
     champ: ((L.league && L.league.champs) || {})[L.year - 1] || null, rookie: L.seasonsDone === 0,
     old: was && was.t !== L.team ? was.t : (H.slice().reverse().find((h) => h.t !== L.team) || {}).t || null,
   };
@@ -652,6 +670,158 @@ const BEATS = {
       Y('Say it out loud', 'By name, on TV', { fame: 1, trust: 1, morale: -1 }, 'You list eleven names in a postgame. They all have it saved.', { rep: [1, 2] }),
     ],
   },
+  // ── the playoffs: what a series was, and what is next ──
+  po_next: {
+    at: 'po', w: 4, tag: 'Postgame', f: (L, F) => F.P && F.P.won && F.P.next ? seriesOf(F.P) : null,
+    t: ['The <opp> are done. The <next> aren\'t.', 'Bags packed. It\'s the <next>.', '<w>-<l> over the <opp>. Next.', 'The <next> are next', 'One down. Here come the <next>.', 'You draw the <next>'],
+    x: ['You had one good dinner. Now it\'s the <next>.', 'The <next> were watching. They weren\'t impressed. They never are.', 'Somebody has already written the <next> on the whiteboard. Twice.', 'You beat the <opp> <w>-<l>. {beat} already has a question about the next one.', 'Nobody has washed the <opp> off yet. The <next> film is already loaded.'],
+    o: [
+      Y('Call the series', 'Say it on camera', { fame: 1, trust: -2 }, '"We\'re winning it." The other locker room prints it.', { rep: [2, -2], then: ['po_said', 'po', {}] }),
+      Y('Film until two', 'Find one thing', { trust: 2, health: -2 }, 'You find it. Third quarter, left side, every time.', { rep: [0, 1] }),
+      Y('Sleep', 'Radical idea', { health: 2, fame: -1 }, 'Ten hours. You dream about free throws. You make them.'),
+    ],
+  },
+  po_said: {
+    then: 1, tag: 'Postgame', f: (L, F, d) => F.P && F.P.opp && d.k && F.P.opp === d.k.next ? Object.assign(seriesOf(F.P), { key: F.P.won ? 'right' : 'wrong' }) : null,
+    t: { right: ['Your quote held up', '<w>-<l>. Just like you said.', 'You called it', 'You said it on camera. Then you did it.'], wrong: ['Your quote didn\'t hold up', 'About that thing you said', 'You called it. It went the other way.'] },
+    x: { right: ['You said you\'d beat the <opp>. You beat the <opp> <w>-<l>.', '<w>-<l> over the <opp>. {beat} plays you your own quote.'], wrong: ['<w>-<l>. The <opp> read your quote back to you in the handshake line.', 'The <opp> took it. Somebody taped your quote to your chair.'] },
+    o: {
+      right: [Y('Smile and say nothing', 'It\'s already out there', { trust: 1 }, 'Best quote of the year. You didn\'t say a word.', { rep: [1, 1] }), Y('Call the next one too', 'Why stop', { fame: 1, trust: -2 }, '{gm} puts his head on the desk.', { rep: [2, -2] })],
+      wrong: [Y('Read it out loud', 'Own all of it', { trust: 1, morale: -2 }, 'You read it out loud. Then you say you\'d say it again.', { rep: [1, 2] }), Y('Throw it out', 'Trash can, corner', { morale: 1, fame: -1 }, 'It goes in. Nice touch, at least.')],
+    },
+  },
+  po_sweep: {
+    at: 'po', w: 9, gap: 2, tag: 'Empty calendar', f: (L, F) => F.P && F.P.won && F.P.l === 0 ? seriesOf(F.P) : null,
+    t: ['Brooms out against the <opp>', '<w>-<l> over the <opp>. Nothing to do.', 'You swept the <opp>. Now you wait.', 'Four games. Four wins. A week off.'],
+    x: ['The <next> had to work for theirs. You had to find a hobby.', 'No game until who knows when. {trainer} calls it a gift.', 'Everybody else is still playing. Your legs feel like October.', 'Sweeps are great. Sitting around after them is not.'],
+    o: [
+      Y('Scrimmage like it counts', 'Keep the edge', { trust: 1, health: -2 }, 'It gets chippy. {coach} doesn\'t blow the whistle once.', { rep: [0, 1] }),
+      Y('Go home and be a person', 'Groceries, a nap', { health: 2, morale: 1, trust: -1 }, 'The checkout lady says good luck. She means it.', { rep: [1, 0] }),
+      Y('Watch the <next> game live', 'Sit in the stands', { fame: 1, health: -1 }, 'You buy a ticket and a hot dog. The whole arena finds you.', { rep: [2, 0] }),
+    ],
+  },
+  po_hole: {
+    at: 'po', w: 12, gap: 2, tag: 'Locker room', f: (L, F) => F.P && F.P.won && F.P.hole ? Object.assign(seriesOf(F.P), { a: F.P.hole[0], b: F.P.hole[1] }) : null,
+    t: ['<a>-<b> down to the <opp>, and look at you now', 'You were down <a>-<b>. You\'re through.', 'The <opp> had you <b>-<a>. Had.'],
+    x: ['The <opp> had the champagne measured. You could smell it.', 'Somebody had already booked a flight home. He\'s pretending he didn\'t.', '<w>-<l> in the end. The room can\'t sit down.'],
+    o: [
+      Y('Say you never doubted it', 'You did', { fame: 1, trust: -1 }, 'You say it with a straight face. {tm} laughs first.', { rep: [2, -1] }),
+      Y('Thank the bench', 'They found it first', { trust: 1 }, 'You name all of them. It takes a while. Good.', { rep: [0, 2] }),
+      Y('Sit there a minute', 'Let it be real', { morale: 1, fame: -1 }, 'Ice on both knees, eyes closed. The noise is wonderful.'),
+    ],
+  },
+  po_night: {
+    at: 'po', w: 9, gap: 1, tag: 'Fourth quarter', f: (L, F) => {
+      const P = F.P; if (!P || !P.x || P.n < 5 || F.min < 18) return null;
+      const n = 3 + Math.floor(rngAt(L, 'beatpo:' + P.x.round)() * (P.n - 3)), won = P.games[n - 1];
+      return Object.assign(seriesOf(P), { pg: n, c: P.c, won, at: poHome(L, P.x, n) ? 'vs' : 'at', key: P.won ? 'in' : 'out' });
+    },
+    t: { in: ['Game <pg> against the <opp>. The good one.', 'Ask anybody about Game <pg>', 'Game <pg> turned the series', 'The one they\'ll replay: Game <pg>'], out: ['Game <pg> against the <opp>. The bad one.', 'Game <pg>, over and over', 'Game <pg> is the one that stays with you', 'You keep going back to Game <pg>'] },
+    x: { in: ['Two minutes left with the <opp>. Nobody in the building is sitting.', 'Fourth quarter against the <opp>, and nobody led by more than three. The ball finds you.', 'Late, loud and tied with the <opp>. This is the part you came for.'], out: ['Two minutes left with the <opp>. You can still hear it.', 'Fourth quarter against the <opp>, and nobody led by more than three. The ball finds you.', 'Late, loud and tied with the <opp>. You remember every second of it.'] },
+    o: {
+      in: [Y('Ask for the ball', 'It\'s May. Go.', {}, 'You clap for it. It comes.', { play: 'o' }), Y('Ask for their best man', 'End it on defense', {}, 'You point at him. He shakes his head and smiles.', { play: 'd' })],
+      out: [Y('Ask for the ball', 'It\'s May. Go.', {}, 'You clap for it. It comes.', { play: 'o' }), Y('Ask for their best man', 'End it on defense', {}, 'You point at him. He shakes his head and smiles.', { play: 'd' })],
+    },
+  },
+  po_first: {
+    at: 'po', w: 30, tag: 'Your phone', f: (L, F) => F.P && F.P.first ? seriesOf(F.P) : null, gap: 40,
+    t: ['Your first playoff series win'],
+    x: ['<w>-<l> over the <opp>. Your phone has more texts than it has room for.'],
+    o: [
+      Y('Call {mom} first', 'Before anybody', { morale: 1 }, 'She\'s already crying. She\'s been crying since the third quarter.', { rel: [['mom', 7, 'You called her first after your first series win.']] }),
+      Y('Keep the box score', 'Paper, folded twice', { trust: 1 }, 'It goes in your wallet. It\'ll be there in twenty years.'),
+      Y('Act like you\'ve been here', 'You haven\'t', { fame: 1, morale: -1 }, 'You nod a lot. {tvet} takes a picture of you nodding.', { rep: [1, 0] }),
+    ],
+  },
+  po_finals: {
+    at: 'po', w: 40, gap: 1, tag: 'Team plane', f: (L, F) => F.P && F.P.won && F.P.next && F.P.round === 3 ? seriesOf(F.P) : null,
+    t: ['Four wins from a ring', 'One more series. The <next>.', 'You\'re going to the Finals', 'The Finals. You and the <next>.'],
+    x: ['{mom} has watched the last minute eleven times.', 'Somebody hands you a Finals patch. It\'s smaller than you thought.', 'Nobody on the plane is asleep. Nobody is talking either.', 'They hand you the conference hat. {tvet} won\'t touch the trophy.'],
+    o: [
+      Y('Say something to the room', 'Short is better', { trust: 1, morale: -1 }, 'You say, "Four more." That\'s the whole speech.', { rep: [0, 2] }),
+      Y('Get everybody you love a seat', 'Every single one', { morale: 1, cash: -0.1 }, 'Two rows. One of them is just cousins.', { rel: [['mom', 5], ['cousin', 5]] }),
+      Y('Turn the phone off', 'Until it\'s over', { health: 1, fame: -1 }, 'You drop it in a drawer. The quiet is loud.'),
+    ],
+  },
+  po_city: {
+    at: 'po', w: 3, gap: 4, tag: 'Downtown', f: (L, F) => F.P && F.P.won && F.P.next ? seriesOf(F.P) : null,
+    t: ['Your team is on every porch in town', 'The city hasn\'t slept since the <opp>', 'The whole city is wearing your colors', 'They painted the street outside the arena'],
+    x: ['The mayor called. You thought it was {tm} doing a voice.', 'A kid on your street is charging a dollar to point at your house.', 'A bakery is selling a bun with your number on it. It\'s a good bun.', 'You can\'t buy a coffee. Nobody will let you pay.'],
+    o: [
+      Y('Walk to the arena', 'With everybody else', { fame: 1, health: -1 }, 'It takes an hour. It\'s two blocks. Worth it.', { rep: [2, 1] }),
+      Y('Use the back door', 'Save it for the game', { trust: 1 }, 'The guard back there has waited all year to talk to you.'),
+      Y('Buy out the bakery', 'Buns for the block', { morale: 1, cash: -0.02 }, 'The line goes around the corner. You work the register.', { rep: [2, 0] }),
+    ],
+  },
+  po_body: {
+    at: 'po', w: 6, gap: 3, tag: 'Training room', f: (L, F) => F.P && F.P.won && F.P.next && (L.m.health < 70 || F.P.n >= 6) ? Object.assign(seriesOf(F.P), { n: F.P.n }) : null,
+    t: ['Everything clicks when you stand up', 'You beat the <opp>. They left marks.', '<n> games with the <opp> took something', 'Your body would like a word'],
+    x: ['You sit down to put socks on now. {trainer} has seen it.', 'Ice on the knees, ice on the back. {trainer} runs a tight kitchen.', 'Everything is taped. {trainer} is running out of tape.', 'You go down the stairs sideways. {trainer} pretends not to see.'],
+    o: [
+      Y('Give her two full days', 'Whatever she says', { health: 3, trust: -1 }, 'Pool, table, pool, table. You feel nearly human.', { rel: [['trainer', 5]] }),
+      Y('Practice anyway', 'Everybody\'s hurt', { trust: 1, health: -2 }, 'You finish every drill. Slowly, but every one.', { rep: [0, 1] }),
+      Y('Shootaround only', 'Meet in the middle', { health: 1 }, 'Set shots and jokes. It\'s enough.'),
+    ],
+  },
+  po_bench: {
+    at: 'po', w: 9, gap: 2, tag: 'The bench', f: (L, F) => F.P && F.P.x && F.min < 18 ? seriesOf(F.P) : null,
+    t: ['Big games, small minutes', 'You\'re dressed. That\'s about it.', 'The games got bigger. Your minutes didn\'t.', 'You have the best seat in the playoffs'],
+    x: ['You\'ve clapped more than you\'ve run. Your hands are sore.', 'The coaches look down the bench. Then they look away.', 'The rotation is down to eight. You can count. You\'re not in the eight.', 'You know every play the <opp> ran. You called most of them out from your chair.'],
+    o: [
+      Y('Stay ready', 'One ankle away', { trust: 1, health: -1 }, 'You break a sweat at every timeout. Somebody notices.'),
+      Y('Be the loudest man there', 'It helps', { morale: 1, fame: 1, trust: -2 }, 'You lose your voice by halftime. They hear you anyway.', { rep: [2, 0] }),
+      Y('Scout for the starters', 'Bring a notebook', { trust: 1, morale: -1 }, '{tvet} asks for your notebook. Then he asks again.', { rep: [0, 2] }),
+    ],
+  },
+  po_in: {
+    at: 'po', w: 30, gap: 1, tag: 'Tunnel', f: (L, F) => F.P && F.P.into === 'yes' ? { next: F.P.next, seed: F.P.seed } : null,
+    t: ['Through the play-in. Hello, <next>.', 'The <seed> seed is yours', 'You\'re in. The <seed> seed. Barely.', 'The play-in is over. You\'re still here.'],
+    x: ['You flew in at two. The <next> have been asleep since ten.', 'Everybody wrote you off this week. Some of them twice.', 'Next is the <next>. Nobody on TV gives you a game.', 'The <next> have been resting. You\'ve been surviving.'],
+    o: [
+      Y('"Good. Keep it that way."', 'Let them sleep on you', { trust: 1, fame: 1, morale: -1 }, 'You like it out here. Nobody\'s watching the door.', { rep: [1, 0] }),
+      Y('Enjoy tonight', 'You earned one', { morale: 1, health: -1 }, 'One song, one dance, one bus. Then it\'s work.'),
+      Y('Start on the <next> now', 'On the bus', { trust: 1, health: -2 }, 'Eleven clips before the highway. {coach} sits down next to you.', { rep: [0, 1] }),
+    ],
+  },
+  po_notin: {
+    at: 'po', w: 30, gap: 2, tag: 'Locker room', f: (L, F) => F.P && F.P.into === 'no' ? {} : null,
+    t: ['No playoffs. Not this year.', 'So close to the bracket', 'The play-in sends you home', 'Out in the play-in', 'One game short of the real thing'],
+    x: ['The bracket goes up on every screen. You\'re not on it.', 'They were better for one night. One night was all it took.', '{beat} asks one question. You don\'t have an answer yet.', 'Eighty-two games to get here. One night to go home.', 'The playoffs start in two days. You\'ll watch them like everybody else.'],
+    o: [
+      Y('Watch every minute', 'Let it sting', { trust: 1, morale: -2 }, 'You watch all of it. You take notes nobody asked for.', { rep: [0, 1] }),
+      Y('Go somewhere warm', 'No televisions', { morale: 2, trust: -1 }, 'There\'s a TV at the bar. There\'s always a TV at the bar.'),
+      Y('Thank the fans', 'All the way up', { fame: 1 }, 'You climb to the top row. They\'re still up there.', { rep: [2, 1] }),
+    ],
+  },
+  po_lost: {
+    at: 'po', w: 6, gap: 2, tag: 'Locker room', f: (L, F) => F.P && F.P.x && !F.P.won ? seriesOf(F.P) : null,
+    t: ['The <opp> were better this time', '<w>-<l> to the <opp>. Go home.', 'The <opp> end your season', '<w>-<l>. Season over.', 'That\'s it. The <opp> move on.'],
+    x: ['The bus takes the long way. Nobody asks why.', 'Your name is still on the whiteboard. Somebody has to erase it.', 'Nobody has taken their shoes off yet. That would make it real.', 'You can hear them singing through the wall.', 'The clubhouse guy is quietly folding towels. It\'s the loudest sound in the room.'],
+    o: [
+      Y('Go around the room', 'A word for each man', { trust: 1, morale: -1 }, 'Fifteen short talks. You mean every one.', { rep: [0, 2] }),
+      Y('Keep the jersey on', 'Just for a while', { morale: -1, fame: 1 }, 'An hour later you\'re still in it. Somebody took a picture.', { rep: [2, 0] }),
+      Y('Make a list for summer', 'While it hurts', { trust: 1, health: -1 }, 'Six things. The first one is underlined.', { rep: [-1, 1] }),
+    ],
+  },
+  po_swept: {
+    at: 'po', w: 14, gap: 2, tag: 'Handshake line', f: (L, F) => F.P && F.P.x && !F.P.won && F.P.w === 0 ? seriesOf(F.P) : null,
+    t: ['<w>-<l>. That was quick.', 'Swept by the <opp>', 'Four games. None of them yours.'],
+    x: ['You kept waiting for your game. It never came.', 'They were better. Four times. The line to shake hands feels a mile long.', 'Somebody in the stands brought an actual broom. It\'s a nice broom.'],
+    o: [
+      Y('Shake hands with all of them', 'Look at each man', { trust: 1, morale: -2 }, 'Every hand, every eye. It\'s the longest walk in sports.', { rep: [0, 2] }),
+      Y('Walk straight off', 'Not tonight', { morale: 1, fame: 1, trust: -2 }, 'It\'s on every show by midnight. {critic} has a lot of thoughts.', { rep: [-2, -2] }),
+      Y('Ask what they saw', 'They\'ll tell you', { trust: 1 }, 'One of them tells you. It\'s your left hand. It\'s always been your left hand.', { rep: [0, 1] }),
+    ],
+  },
+  po_seven: {
+    at: 'po', w: 9, gap: 2, tag: 'Team bus', f: (L, F) => F.P && F.P.x && F.P.n === 7 ? Object.assign(seriesOf(F.P), { key: F.P.won ? 'in' : 'out' }) : null,
+    t: { in: ['You and the <opp> went the distance', 'Seven games. You got the last one.'], out: ['The <opp> in seven', 'Seven games, and they got the last one'] },
+    x: { in: ['Fourteen days with the <opp>. You\'ll miss them. You won\'t miss them.', 'You and the <opp> know each other\'s middle names by now.'], out: ['Seven games with the <opp> and it came down to nothing much.', 'One more bounce and it\'s the <opp> on this bus.'] },
+    o: {
+      in: [Y('Trade jerseys with one of them', 'Somebody you fought', { fame: 1 }, 'You held him for two weeks. Now you\'re holding his shirt.', { rep: [1, 1] }), Y('Throw the scouting report out', 'Never again', { morale: 1, trust: -1 }, 'It goes out the window. Then you go back and get it.')],
+      out: [Y('Sit up front, alone', 'Forehead on the glass', { morale: -1, health: 1 }, 'The city goes by. Nobody bothers you. That\'s kind.'), Y('Sit in the back with them', 'Nobody goes home alone', { trust: 1 }, 'Somebody starts a card game. Nobody wants to win it.', { rep: [0, 1] })],
+    },
+  },
 };
 /* A NAME, NOT A RAISE. What the answers of one card do to a reputation is set
    against each other: the average answer moves it nowhere, so a career is who
@@ -669,7 +839,7 @@ const BEAT_IDS = Object.keys(BEATS);
 const BEAT_BASKETBALL = {
   camp: 'the coach sets the rotation', circled_2: 'asking for a defensive assignment', reunion: 'telling the coach a set play',
   champs: 'the opponent on the whiteboard', cold: 'the coach and your shots', hot: 'the coach calls the plays',
-  dnp: 'the coach decides who plays', minutes_2: 'the coach decides minutes', sixthtalk: 'the coach checks you in', dogdays: 'the coach runs practice',
+  dnp: 'the coach decides who plays', minutes_2: 'the coach decides minutes', sixthtalk: 'the coach checks you in', dogdays: 'the coach runs practice', po_sweep: 'the coach runs practice', po_in: 'film with the coach',
 };
 
 /* The parts of a beat this career is seeing: most have one set, a comeback has
@@ -821,21 +991,56 @@ OPT_ALT.beat = OPT_ALT.beat_room = {
   'Sign the sign': ['Grab a marker', 'Sign it and write a note'],
   'Write {topp}': ['Vote for {topp}', 'Put down {topp}'],
   'Write your own name': ['Vote for yourself', 'Pick the guy in the mirror'],
+  'Call the series': ['Guarantee it', 'Promise them the next one'],
+  'Film until two': ['Find their one bad habit', 'Live in the film room'],
+  'Smile and say nothing': ['Just wink', 'Let the clip talk'],
+  'Read it out loud': ['Own the quote', 'Say it again, louder'],
+  'Scrimmage like it counts': ['Practice hard all week', 'Keep the legs angry'],
+  'Go home and be a person': ['Disappear for a few days', 'Be normal for a week'],
+  'Say you never doubted it': ['"Never in doubt"', '"Told you so"'],
+  'Thank the bench': ['Credit the bench guys', 'Name the bench, one by one'],
+  'Ask for the ball': ['Demand the ball', 'Clap for it', '"Me. Right now."'],
+  'Ask for their best man': ['Take their best man', 'Call the matchup', '"I\'ve got him"'],
+  'Say something to the room': ['Stand up on the plane', 'Talk to the group'],
+  'Get everybody you love a seat': ['Fly the whole family in', 'Two rows of family'],
+  'Walk to the arena': ['Walk in with the fans', 'Skip the car today'],
+  'Use the back door': ['Slip in the side', 'Take the loading dock'],
+  'Give her two full days': ['Do whatever she says', 'Live on the table'],
+  'Practice anyway': ['Go through all of it', 'Tape it up and go'],
+  'Stay ready': ['Keep warm the whole night', 'Be ready for one call'],
+  'Be the loudest man there': ['Yell until it hurts', 'Bring the noise'],
+  '"Good. Keep it that way."': ['"Nobody sees us coming"', '"Perfect"'],
+  'Enjoy tonight': ['One night off', 'Turn the music up'],
+  'Watch every minute': ['Watch every game', 'Sit down and watch it'],
+  'Go somewhere warm': ['Get on a plane', 'Find a beach'],
+  'Go around the room': ['Talk to every man', 'Hug everybody'],
+  'Keep the jersey on': ['Don\'t change yet', 'Just sit there'],
+  'Walk straight off': ['Head for the tunnel', 'Skip the line'],
+  'Ask what they saw': ['Ask for the truth', 'Ask how they beat you'],
+  'Trade jerseys with one of them': ['Swap shirts with one of them', 'Find the man you guarded'],
+  'Sit up front, alone': ['Take the front seat', 'Sit by yourself'],
   'An envelope for each': ['Cash and a note', 'Tip everybody big'],
   'Cook for them': ['Make them breakfast', 'Grill in the parking lot'],
 };
 
+/* The round a playoff beat is about: the one just played, not the one ahead. */
+const poRound = (L) => { const R = L.season.po.results; return R.length ? ROUNDS[R[R.length - 1].round] : 'Play-in'; };
 function beatCard(L, slot, b, k) {
   const r = rngAt(L, 'beatsay:' + slot + ':' + b.id), way = k.key != null ? ':' + k.key : '';
   k.club = nick(L.team);
   const titles = (b.when && b.when(L, k)) || beatPart(b.t, k), texts = beatPart(b.x, k);
   return {
     id: b.room ? 'beat_room' : 'beat', kind: 'event', key: 'beat:' + slot + ':' + b.id,
-    eyebrow: b.night || (k.g && k.opp) ? 'Game ' + k.g + ' · ' + (k.at || 'vs') + ' ' + k.opp : BEAT_MONTH[slot] + ' ' + (slot === 'pre' || slot === 'early' ? L.year - 1 : L.year),
+    eyebrow: slot === 'po' ? (k.key !== undefined && k.pg ? poRound(L) + ' · Game ' + k.pg : poRound(L) + ' ' + L.year) : b.night || (k.g && k.opp) ? 'Game ' + k.g + ' · ' + (k.at || 'vs') + ' ' + k.opp : BEAT_MONTH[slot] + ' ' + (slot === 'pre' || slot === 'early' ? L.year - 1 : L.year),
     scene: b.tag, title: beatFill(freshPick(L, 'bt:' + b.id + way, titles, r), k), text: beatFill(freshPick(L, 'bx:' + b.id + way, texts, r), k),
     ctx: Object.assign({ b: b.id, slot, k, y: L.year, t: L.team }, b.room ? { room: b.room } : {}),
     options: beatOpts(L, b, k).map((o) => ({ label: beatFill(o.l, k), hint: beatFill(o.sub, k) })),
   };
+}
+/* Whose building game n of a series was in: the higher seat has 1, 2, 5 and 7. */
+function poHome(L, x, n) {
+  const s = L.season, po = s.po, hi = x.round < 3 ? po.field[po.cf].indexOf(L.team) < po.field[po.cf].indexOf(x.opp) : s.recs[L.team].w >= s.recs[x.opp].w;
+  return hi === ([1, 1, 0, 0, 1, 0, 1][n - 1] === 1);
 }
 /* A stretch deals: what an earlier answer left first, then what is true of
    this stretch. Two at the most, and one when the table is already full. */
@@ -843,7 +1048,8 @@ function dealBeats(L, slot) {
   const s = L.season;
   if (!s || !L.team || L.stage !== 'nba' || s.amateur || L.retired || L.flags.banned) return;
   const F = beatFacts(L, slot), r = rngAt(L, 'beat:' + slot), out = [];
-  let n = slot === 'pre' ? (r() < BEAT_PACE.pre ? 1 : 0) : 1 + (r() < BEAT_PACE.two[slot] ? 1 : 0);
+  if (slot === 'po' && !F.P) return;
+  let n = slot === 'pre' ? (r() < BEAT_PACE.pre ? 1 : 0) : slot === 'po' ? (r() < BEAT_PACE.po ? 1 : 0) : 1 + (r() < BEAT_PACE.two[slot] ? 1 : 0);
   if (L.pending.length >= BEAT_PACE.full) n = Math.min(n, 1);
   /* One night is one card: a game a moment or another beat is about is taken. */
   const taken = {};
@@ -857,7 +1063,7 @@ function dealBeats(L, slot) {
     if (!b || q.t !== L.team) continue;
     const k = q.at.indexOf(slot) >= 0 && out.length < 2 ? b.f(L, F, q.d) : null;
     if (k && free(k)) { deal(b, k); continue; }
-    if (q.at.some((a) => BEAT_SLOTS.indexOf(a) > i)) left.push(q);
+    if (q.at.some((a) => BEAT_SLOTS.indexOf(a) > i || a === 'po')) left.push(q);
   }
   s.btq = left;
   const seen = L.flags.bt || (L.flags.bt = {}), now = s.bt || (s.bt = {});
@@ -929,12 +1135,12 @@ ANSWER.beat = function(L, card, i, opt, rng, beats, touch, touches) {
      plays fourteen minutes a night is let down gently, by the box score. */
   if (o.play) {
     if (roleOf(L).min >= 18) beatMoment(L, card, o.play);
-    else { won = !!k.won; tone = won ? 'good' : ''; text = beatFill(won ? 'You ask. You watch the end from the bench. A win anyway. <p> points.' : 'You ask. You watch the end from the bench. A loss. <p> points.', k); }
+    else { won = !!k.won; tone = won ? 'good' : ''; text = beatFill(won ? 'You ask. You watch the end from the bench. A win anyway.' : 'You ask. You watch the end from the bench. A loss.', k); }
   }
   if (o.then) {
     const [id, at, d] = o.then, s = L.season;
     /* What a comeback is set against: the card's own facts, and where he stood. */
-    if (s) (s.btq = s.btq || []).push({ b: id, at: at.split(' ').filter((a) => BEAT_SLOTS.indexOf(a) > BEAT_SLOTS.indexOf(card.ctx.slot)), t: L.team, d: Object.assign({ k, min: Math.round(roleOf(L).min), avg: s.gp ? perGame(s).pts : 0 }, d) });
+    if (s) (s.btq = s.btq || []).push({ b: id, at: at.split(' ').filter((a) => BEAT_SLOTS.indexOf(a) > BEAT_SLOTS.indexOf(card.ctx.slot) || a === 'po'), t: L.team, d: Object.assign({ k, min: Math.round(roleOf(L).min), avg: s.gp ? perGame(s).pts : 0 }, d) });
   }
   return { text, tone, made, won, shots, contest };
 };
