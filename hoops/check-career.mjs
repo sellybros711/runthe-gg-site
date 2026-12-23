@@ -2256,7 +2256,8 @@ console.log(`${passed} assertions passed.`);
    does, and says whether it did. What the button and the summary must be is
    claimed in 7f; no walk's own claim moved. */
 /* THE OUTCOME (7l). An answer is told on a sheet before the next thing is asked, and any tap takes it away. A walk that is about something else takes it away and plays on. */
-function passOut(page) { return page.evaluate(() => { const g = document.querySelector('#cr-out:not([hidden]) #cr-o-go'); if (!g) return false; document.querySelector('#cr-out .cr-o-t').click(); return true; }); }
+/* It does not hear a tap until Continue is live (the double-tap arm, 320ms), so a walk waits for that rather than spending presses on it. */
+function passOut(page) { return page.evaluate(async () => { const go = () => document.querySelector('#cr-out:not([hidden]) #cr-o-go'); if (!go()) return false; for (let i = 0; i < 100 && go() && go().disabled; i++) await new Promise((d) => setTimeout(d, 20)); if (go()) document.querySelector('#cr-out .cr-o-t').click(); return true; }); }
 async function passYear(page) { if (await passOut(page)) return true; return turnYear(page); }
 function turnYear(page) { return page.evaluate(() => { const g = document.querySelector('#cr-yr-go'); if (!g || g.getBoundingClientRect().height === 0) return false; g.click(); return true; }); }
 
@@ -2641,6 +2642,11 @@ async function browser() {
     if (!keyed && st.card && st.steps >= 3) {
       keyed = true;
       await page.keyboard.press('1');
+      /* the outcome takes the focus while it is up, and Enter on it hands the focus on */
+      const told = await page.evaluate(() => !!document.querySelector('#cr-out:not([hidden])') && document.querySelector('#cr-out').contains(document.activeElement));
+      ok(told, 'a key press is told its outcome with the focus on it');
+      await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'cr-o-go', null, { timeout: 2000 }).catch(() => {});
+      await page.keyboard.press('Enter');
       const after = await page.evaluate(() => { const s = RTF_CAREER_UI.state(); return { card: s.cur && s.cur.pending[0] ? s.cur.pending[0].key : null, steps: s.cur ? s.cur.steps : 0,
         you: (document.querySelector('.cr-result .cr-you') || {}).textContent || '', focus: document.activeElement ? document.activeElement.id : '' }; });
       ok(after.focus === 'cr-card-h' || after.focus === 'cr-next', `after a key press, focus lands on what is next, not on the page (${after.focus || 'body'})`);
