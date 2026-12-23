@@ -92,7 +92,16 @@ ok(units.every(u => u.squad.every(p => p.club_side && p.overall >= 1 && p.overal
   const rule = poolUnits.flatMap(u => u.squad.filter(p => p.club_side.rated === 'rule'));
   ok(rule.length > 100 && rule.every(p => p.overall <= poolFile.rule_ceiling && p.person && !wcById[p.player_id]), `${rule.length} squad places go to men who never went to a World Cup, none rated above the file's ceiling of ${poolFile.rule_ceiling}`);
   const linked = poolUnits.flatMap(u => u.squad.filter(p => p.club_side.rated === 'wc'));
-  ok(linked.every(p => wcById[p.player_id] && p.overall === wcById[p.player_id].wc_overall), 'a World Cup man in the pool is his own World Cup row, id and rating');
+  ok(linked.every(p => wcById[p.player_id] && p.overall === p.wc_overall && p.overall <= Math.max(C.clubRating(wcById[p.player_id], 0), 55)), 'a World Cup man in the pool is his own World Cup row, rated for the club side from it');
+  // the owner's yes (2026-12-23): rated from the World Cup nearest the spell, with his career rating, and
+  // a World Cup man Wikidata has no spell for is still at the club he went to that World Cup from
+  const at = (id, era, name) => { const u = poolUnits.find(x => x.id === id && x.era === era); const p = u && u.squad.find(q => q.name === name); return p ? p.overall : null; };
+  ok(at('barcelona', '2010s', 'Lionel Messi') >= 95 && at('real-madrid', '2010s', 'Sergio Ramos') >= 88 && at('manchester-city', '2010s', 'Sergio Agüero') >= 85 && at('bayern-munich', '2010s', 'Manuel Neuer') >= 90,
+    'the stars Wikidata misses are at their clubs: Messi, Ramos, Agüero, Neuer');
+  const deb = at('rennes', '2010s', 'Ousmane Dembélé'), kane = at('tottenham-hotspur', '2000s', 'Harry Kane');
+  ok(deb != null && deb <= 88 && kane != null && kane <= 86, `a teenager is not rated on a World Cup years later (Dembélé at Rennes ${deb}, Kane at Tottenham in the 2000s ${kane})`);
+  const wcSide = players.filter(p => p.year === 2026 && p.wc_overall === 99).length;
+  ok(wcSide >= 5, `the World Cup side keeps its own ratings (${wcSide} men at 99 in 2026)`);
   ok(poolUnits.every(u => u.squad.length <= C.POOL_SQUAD + 12 && ['GK', 'DEF', 'MID', 'FWD'].every(pos => u.squad.some(p => p.position === pos))), `a pool squad is a club's best ${C.POOL_SQUAD} or so, with every line in it`);
   const loaned = new Set(); poolFile.players.forEach(m => m.spells.forEach(sp => { if (sp.loan) loaned.add(m.id + '|' + sp.club_id); }));
   const onlyLoan = (m, id) => loaned.has(m + '|' + id) && !poolFile.players.find(x => x.id === m).spells.some(sp => sp.club_id === id && !sp.loan);
