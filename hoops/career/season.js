@@ -1420,18 +1420,21 @@ function momentResolve(L, card, i, rng, touch, touches) {
   const m = MOMENTS[card.ctx.m], o = m.opts(L)[i], opp = nick(card.ctx.opp);
   const f = L.flags, duel = duelOn(L) && card.ctx.won != null, won = !!card.ctx.won;
   const mate = card.ctx.mate;
+  /* A night a season's beat opened (beats.js) is one of many this year, so what
+     it lifts is worth half a rare moment's. What it costs is the same. */
+  const pay = (d) => { if (!card.ctx.b) return d; const o = {}; for (const k in d) o[k] = d[k] > 0 && (k === 'fame' || k === 'morale') ? Math.max(1, Math.floor(d[k] / 2)) : d[k]; return o; };
   if (card.ctx.m === 'ft') {
     const p1 = touched(o.p, touches ? touches[0] : touch, L, touches ? 0 : null), p2 = touched(o.p, touches ? touches[1] : touch, L, touches ? 1 : null);
     const s1 = rng() < p1, s2 = rng() < p2, n = (s1 ? 1 : 0) + (s2 ? 1 : 0);
     if (duel) {
-      if (n === 2) { f.ftIce = (f.ftIce || 0) + 1; bump(L, { fame: 3, morale: 6 }); logIt(L, 'Two free throws with the game on them against the ' + opp + '.', 'gold'); }
-      else if (n === 1) bump(L, { morale: -2 });
-      else { bump(L, { morale: -6 }); logIt(L, 'Missed two at the line against the ' + opp + '.', 'bad'); if (won && mate) relate(L, 'tm', 10, 'He bailed you out at the line.', mate); }
+      if (n === 2) { f.ftIce = (f.ftIce || 0) + 1; bump(L, pay({ fame: 3, morale: 6 })); logIt(L, 'Two free throws with the game on them against the ' + opp + '.', 'gold'); }
+      else if (n === 1) bump(L, pay({ morale: -2 }));
+      else { bump(L, pay({ morale: -6 })); logIt(L, 'Missed two at the line against the ' + opp + '.', 'bad'); if (won && mate) relate(L, 'tm', 10, 'He bailed you out at the line.', mate); }
       return { text: duelLine(L, card, 'ft', n, won), tone: n === 2 ? 'gold' : n === 0 ? 'bad' : '', made: n, won, shots: [s1, s2] };
     }
-    if (n === 2) { f.ftIce = (f.ftIce || 0) + 1; bump(L, { fame: 3, morale: 6 }); logIt(L, 'Two free throws to beat the ' + opp + '.', 'gold'); return { text: 'Two for two. Ice.', tone: 'gold', made: 2 }; }
-    if (n === 1) { bump(L, { morale: -2 }); return { text: 'One of two. You win it in overtime, but the miss nags all night.', tone: '', made: 1 }; }
-    bump(L, { morale: -6 }); logIt(L, 'Missed two at the line against the ' + opp + '.', 'bad');
+    if (n === 2) { f.ftIce = (f.ftIce || 0) + 1; bump(L, pay({ fame: 3, morale: 6 })); logIt(L, 'Two free throws to beat the ' + opp + '.', 'gold'); return { text: 'Two for two. Ice.', tone: 'gold', made: 2 }; }
+    if (n === 1) { bump(L, pay({ morale: -2 })); return { text: 'One of two. You win it in overtime, but the miss nags all night.', tone: '', made: 1 }; }
+    bump(L, pay({ morale: -6 })); logIt(L, 'Missed two at the line against the ' + opp + '.', 'bad');
     return { text: 'Both clank off the rim. The other bench is loving it.', tone: 'bad', made: 0 };
   }
   if (!o.play) {
@@ -1441,11 +1444,11 @@ function momentResolve(L, card, i, rng, touch, touches) {
     const ok = rng() < touched(o.p, touch, L);
     if (duel) {
       const key = { buzzer: 'kick', poster: 'layup', stop: 'double', post: 'kickout', lob: 'layin', steal: 'stance' }[card.ctx.m];
-      bump(L, ok ? { trust: 2 } : { morale: -1 });
+      bump(L, pay(ok ? { trust: 2 } : { morale: -1 }));
       if (card.ctx.m === 'buzzer' && mate) relate(L, 'tm', ok ? 10 : 4, ok ? 'You gave him the last shot and he hit it.' : 'You gave him the last shot.', mate);
       return { text: duelLine(L, card, key, ok, won), tone: ok ? 'good' : '', made: ok, won };
     }
-    bump(L, ok ? { trust: 2 } : { morale: -1 });
+    bump(L, pay(ok ? { trust: 2 } : { morale: -1 }));
     return { text: ok ? 'The right play, and it works.' : "The right play. It just doesn't work.", tone: ok ? 'good' : '', made: ok };
   }
   const made = rng() < touched(o.p + (card.ctx.m === 'buzzer' ? clutchBonus(L) : 0), touch, L);
@@ -1463,11 +1466,11 @@ function momentResolve(L, card, i, rng, touch, touches) {
     if (!duel || won || card.ctx.m !== 'buzzer') f[T[1]] = (f[T[1]] || 0) + 1;
     if (card.ctx.m === 'buzzer' && (!duel || won)) clutchHit(L);
     if (card.ctx.m === 'lob' && mate) relate(L, 'tm', 6, 'He threw you the lob.', mate);
-    bump(L, { fame: card.ctx.m === 'buzzer' || card.ctx.m === 'poster' || card.ctx.m === 'lob' ? 4 : 3, morale: 5 });
+    bump(L, pay({ fame: card.ctx.m === 'buzzer' || card.ctx.m === 'poster' || card.ctx.m === 'lob' ? 4 : 3, morale: 5 }));
     logIt(L, { buzzer: duel && !won ? 'Forced overtime at the horn against the ' + opp + '.' : 'Hit a shot at the horn against the ' + opp + '.', poster: 'Dunked on a ' + opp + ' big.', block: 'A chase-down block against the ' + opp + '.', stop: 'Got the last stop against the ' + opp + '.',
       post: 'Scored on the block against the ' + opp + '.', lob: 'Threw down a lob against the ' + opp + '.', steal: 'Jumped the lane and took it the distance against the ' + opp + '.' }[card.ctx.m], 'gold');
   } else {
-    bump(L, { morale: -3 });
+    bump(L, pay({ morale: -3 }));
     if (duel && won && mate && (card.ctx.m === 'buzzer' || card.ctx.m === 'stop' || card.ctx.m === 'post')) relate(L, 'tm', 8, 'He saved the night you missed.', mate);
   }
   if (duel) return { text: duelLine(L, card, card.ctx.m, made, won), tone: made ? 'gold' : 'bad', made, won };

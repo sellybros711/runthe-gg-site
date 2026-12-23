@@ -263,10 +263,13 @@ const clubRec = (L) => { const s = L.season; return s && !s.amateur && L.team &&
 const ringCount = (L) => (L.history || []).filter((h) => (h.aw || []).indexOf('champ') >= 0).length;
 /* [id, applies, line]. Lines are short and say one thing. A place name for a
    program takes a singular verb; a club's nickname is plural. */
+/* His first season, once there is one: a club, and a camp to go to. The weeks
+   before the draft and draft night are the league's calendar and not his yet. */
+const rookieYear = (L) => nbaSeasons(L) === 0 && !!L.team && !!L.season && ['drafted', 'pre', 'early', 'mid', 'late', 'po'].indexOf(L.phase) >= 0;
 const NARR_NBA = [
-  ['rookie1', (L) => nbaSeasons(L) === 0 && L.phase !== 'off', () => 'Your first NBA season. You still check the schedule twice.'],
-  ['rookie2', (L) => nbaSeasons(L) === 0 && L.phase !== 'off', () => 'Rookie year. You still get lost in the tunnels under the arena.'],
-  ['rookie3', (L) => nbaSeasons(L) === 0 && L.phase !== 'off', () => 'A year ago you were a prospect. Now your name is on a locker.'],
+  ['rookie1', (L) => rookieYear(L), () => 'Your first NBA season. You still check the schedule twice.'],
+  ['rookie2', (L) => rookieYear(L), () => 'Rookie year. You still get lost in the tunnels under the arena.'],
+  ['rookie3', (L) => rookieYear(L), () => 'A year ago you were a prospect. Now your name is on a locker.'],
   ['year2', (L) => nbaSeasons(L) === 1, () => 'Year two. The league has film on you now.'],
   ['cyear', (L) => L.contract && L.contract.years === 1 && !SUMMERY[L.phase], () => 'Contract year. Every box score is a job interview.'],
   ['hot', (L) => { const s = clubRec(L); return s && s.w - s.l >= 10; }, (L) => { const s = clubRec(L); return 'The ' + nick(L.team) + ' are ' + s.w + '-' + s.l + '. The city is starting to believe.'; }],
@@ -1374,11 +1377,11 @@ const GOAL_ASK = {
     ['{agent} slides the contract over: "Hit this and the next deal gets easier."', '"Pick the clause," {agent:first} says. "I\'ll sell it to them."', '{agent:first} calls from an airport: "One incentive. Make it one you hit."'], (L) => !!L.contract && L.contract.years <= 2],
   beat: [['Going on the record?', '{beat} wants a quote for Sunday', 'A goal, in print', 'The preseason interview'],
     ['{beat} has the recorder out: "One goal. It runs in Sunday\'s paper."', '{beat} asks the question every reader wants answered.', '"What would make this year a success?" {beat} asks. The recorder blinks.'], (L) => L.m.fame >= 30],
-  trainer: [['WHY?', 'The whiteboard question', '{trainer:first} wants a reason', 'One word on the board'],
-    ['{trainer} writes one word on the whiteboard and waits for your answer.', '{trainer} won\'t start the workout until you say it.', 'Six in the morning. {trainer:first} asks what all this is for.'], () => true],
-  mom: [['What\'s this year about, baby?', 'Your mom has a question', 'Sunday dinner, and a question', 'Mom wants to know the plan'],
+  trainer: [['What are you chasing?', 'What goes on the whiteboard?', '{trainer:first} wants to know the goal', 'One goal before you lift'],
+    ['{trainer} uncaps a marker and waits for your answer.', '{trainer} won\'t start the workout until you say it.', 'Six in the morning. {trainer:first} asks what all this is for.'], () => true],
+  mom: [['What\'s this year about, baby?', 'Your mom wants one goal', 'Sunday dinner. What are you after?', 'Mom wants to know the plan'],
     ['Your mom asks over Sunday dinner. She\'ll ask again in April.', 'Your mom puts the fork down. "So what\'s this year for?"', 'Your mom calls, like every Sunday. This time she wants a goal.'], () => true],
-  self: [['One goal on the mirror', 'A note to yourself', 'Nobody has to know', 'Your phone\'s lock screen'],
+  self: [['One goal on the mirror', 'A goal, in your own handwriting', 'A goal nobody else has to know', 'The goal on your lock screen'],
     ['Nobody else will see it. You will, every single morning.', 'You write it on tape and stick it on the mirror.', 'You set it as your lock screen. You\'ll see it fifty times a day.'], () => true],
 };
 const BACK_SAY = {

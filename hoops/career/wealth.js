@@ -48,7 +48,6 @@ const INVEST = {
 /* What a fire sale gets, and what selling on purpose costs. */
 const FIRE_SALE = 0.6, SELL_FEE = 0.06;
 /* Values keep cents of a million: at one decimal a condo never climbed. */
-const round2 = (x) => Math.round(x * 100) / 100;
 const wealthOf = (L) => L.wealth || null;
 const wealthMake = (L) => L.wealth || (L.wealth = { own: [], staff: {}, inv: {} });
 /* To the thousand: at one decimal of a million a condo cost nothing to keep. */
@@ -96,7 +95,7 @@ function wealthSeason(L, beats) {
     else if (x >= 2) { beats.push({ kind: 'money', text: I.n + ' took off. ' + money(was) + ' is now ' + money(v.val) + '.', tone: 'gold' }); logIt(L, I.n + ' took off.', 'gold'); }
     else if (x <= 0.5) beats.push({ kind: 'money', text: I.n + ' had a bad year. ' + money(was) + ' is now ' + money(v.val) + '.', tone: 'bad' });
   }
-  if (paid) L.cash = round1(L.cash + paid);
+  if (paid) L.cash = round2(L.cash + paid);
   if (L.cash < 0) wealthCrash(L, beats);
 }
 /* Out of cash: the money at work comes out first, then things go at fire
@@ -104,9 +103,9 @@ function wealthSeason(L, beats) {
    payroll walks and the papers find out. */
 function wealthCrash(L, beats) {
   const W = wealthOf(L), sold = [];
-  for (const k of Object.keys(W.inv)) { if (L.cash >= 0) break; L.cash = round1(L.cash + W.inv[k].val * (1 - SELL_FEE)); sold.push(INVEST[k].n); delete W.inv[k]; }
+  for (const k of Object.keys(W.inv)) { if (L.cash >= 0) break; L.cash = round2(L.cash + W.inv[k].val * (1 - SELL_FEE)); sold.push(INVEST[k].n); delete W.inv[k]; }
   W.own.sort((a, b) => b.val - a.val);
-  while (L.cash < 0 && W.own.length) { const o = W.own.shift(); L.cash = round1(L.cash + o.val * FIRE_SALE); sold.push(THINGS[o.id].n); }
+  while (L.cash < 0 && W.own.length) { const o = W.own.shift(); L.cash = round2(L.cash + o.val * FIRE_SALE); sold.push(THINGS[o.id].n); }
   if (sold.length) { beats.push({ kind: 'money', text: 'The bills came due. Sold in a hurry: ' + sold.length + (sold.length === 1 ? ' thing.' : ' things.'), tone: 'bad' }); bump(L, { morale: -5 }); }
   if (L.cash < 0) {
     L.cash = 0; W.staff = {};
@@ -143,17 +142,17 @@ function wealthAct(L, verb, id, arg) {
   let title = '', text = '', tone = '';
   if (verb === 'buy') {
     const s = V.shop.find((x) => x.id === id); if (!s || !s.ok) return null;
-    L.cash = round1(L.cash - s.cost); W.own.push({ id, y: L.year, paid: s.cost, val: s.cost });
+    L.cash = round2(L.cash - s.cost); W.own.push({ id, y: L.year, paid: s.cost, val: s.cost });
     if (s.cost >= 0.5) tw(L).spent = (tw(L).spent || 0) + 1;
     title = s.name; text = s.blurb; tone = 'gold';
     if (s.cost >= 5) logIt(L, 'Bought ' + s.name.replace(/^A /, 'a ') + '.', 'gold');
   } else if (verb === 'sell') {
     const o = V.own.find((x) => x.i === +id); if (!o) return null;
-    W.own.splice(o.i, 1); L.cash = round1(L.cash + o.sell);
+    W.own.splice(o.i, 1); L.cash = round2(L.cash + o.sell);
     title = 'Sold'; text = o.name + ' goes for ' + money(o.sell) + '.';
   } else if (verb === 'hire') {
     const s = V.hire.find((x) => x.id === id); if (!s || !s.ok) return null;
-    L.cash = round1(L.cash - s.pay); W.staff[id] = L.year;
+    L.cash = round2(L.cash - s.pay); W.staff[id] = L.year;
     title = s.name; text = s.blurb;
   } else if (verb === 'fire') {
     if (!W.staff[id]) return null;
@@ -162,16 +161,16 @@ function wealthAct(L, verb, id, arg) {
   } else if (verb === 'invest') {
     const s = V.invest.find((x) => x.id === id), amt = round1(+arg);
     if (!s || !s.ok || !(amt >= s.min) || amt > L.cash) return null;
-    L.cash = round1(L.cash - amt);
+    L.cash = round2(L.cash - amt);
     const v = W.inv[id] || (W.inv[id] = { put: 0, val: 0, y: L.year });
     v.put = round1(v.put + amt); v.val = round1(v.val + amt);
     title = s.name; text = money(amt) + ' in. ' + s.blurb;
   } else if (verb === 'cashout') {
     const v = V.inv.find((x) => x.id === id); if (!v) return null;
-    delete W.inv[id]; L.cash = round1(L.cash + v.out);
+    delete W.inv[id]; L.cash = round2(L.cash + v.out);
     title = 'Cashed out'; text = v.name + ' pays out ' + money(v.out) + '.'; tone = v.out >= v.put ? 'good' : 'bad';
   } else return null;
-  const res = { title, label: title, text, tone, diff: diffOf(before, snapshot(L)) };
+  const res = { title, label: title, text, tone, diff: diffOf(before, snapshot(L, before.m.morale)) };
   L.last = res;
   return res;
 }

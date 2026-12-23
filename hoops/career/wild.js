@@ -107,7 +107,7 @@ ANSWER.wildarrest = function(L, card, i, opt, rng) {
     logIt(L, 'Sentenced to four months. The league adds nothing. It did not need to.', 'bad');
   };
   if (i === 0) {
-    L.cash = round1(L.cash - Math.min(card.ctx.fee, Math.max(0, L.cash)));
+    L.cash = round2(L.cash - Math.min(card.ctx.fee, Math.max(0, L.cash)));
     if (ok(rng, 0.7)) { bump(L, { morale: 4 }); return said('Charges dropped on a technicality. The lawyer sends a bill and a fruit basket.', 'good'); }
     sitOut(L, TEST_GAMES, 'probation'); bump(L, { trust: -6 });
     return said('Even the best lawyer can\'t beat the video. Probation, and the league sits you ' + TEST_GAMES + ' games.', 'bad');
@@ -152,7 +152,7 @@ const WILD = {
     when: (L) => L.age >= 21, shut: 'You have to be 21.',
     run(L, r, amt, out) {
       const W = wildMake(L), win = ok(r, 0.46);
-      L.cash = round1(L.cash + (win ? amt : -amt)); W.net = round2(W.net + (win ? amt : -amt));
+      L.cash = round2(L.cash + (win ? amt : -amt)); W.net = round2(W.net + (win ? amt : -amt));
       habitUp(L, 'bet', 10, out);
       if (win && amt >= 1) logIt(L, 'Won ' + money(amt) + ' at the tables.', 'gold');
       if (!win && amt >= 1) logIt(L, 'Lost ' + money(amt) + ' at the tables.', 'bad');
@@ -165,7 +165,7 @@ const WILD = {
     when: (L) => L.stage === 'nba', shut: 'Not until you are in the league.',
     run(L, r, amt, out) {
       const W = wildMake(L), win = ok(r, 0.5), pay = round2(amt * 0.9);
-      L.cash = round1(L.cash + (win ? pay : -amt)); W.net = round2(W.net + (win ? pay : -amt));
+      L.cash = round2(L.cash + (win ? pay : -amt)); W.net = round2(W.net + (win ? pay : -amt));
       W.heat = clamp(W.heat + 15, 0, 100);
       habitUp(L, 'bet', 12, out);
       remember(L, 'wild.bookie', L.year);
@@ -251,10 +251,10 @@ function wildAct(L, id, amount) {
   const W = wildYear(wildMake(L), L);
   W.n++;
   const before = snapshot(L), out = [];
-  if (open.cost) L.cash = round1(L.cash - open.cost);
+  if (open.cost) L.cash = round2(L.cash - open.cost);
   const text = say(L, a.run(L, rngAt(L, 'wild:' + id + ':' + L.year + ':' + W.n), amt, out));
   sayAll(L);
-  const res = { title: a.name, label: a.name, text, more: out.map((t) => say(L, t)), tone: '', card: L.pending.length > 0, diff: diffOf(before, snapshot(L)) };
+  const res = { title: a.name, label: a.name, text, more: out.map((t) => say(L, t)), tone: '', card: L.pending.length > 0, diff: diffOf(before, snapshot(L, before.m.morale)) };
   L.last = res;
   return res;
 }
@@ -267,7 +267,7 @@ function wildSeason(L, beats) {
   const say1 = (t, tone) => { beats.push({ kind: 'wild', text: say(L, t), tone: tone || 'bad' }); };
   if (W.hook.bet) {
     const lost = round1(Math.max(0, L.cash) * (0.15 + r('bet')() * 0.2));
-    if (lost >= 0.1) { L.cash = round1(L.cash - lost); W.net = round2(W.net - lost); say1('You lost ' + money(lost) + ' at the tables this year. You stopped counting in March.'); logIt(L, 'Lost ' + money(lost) + ' gambling.', 'bad'); }
+    if (lost >= 0.1) { L.cash = round2(L.cash - lost); W.net = round2(W.net - lost); say1('You lost ' + money(lost) + ' at the tables this year. You stopped counting in March.'); logIt(L, 'Lost ' + money(lost) + ' gambling.', 'bad'); }
     bump(L, { morale: -4 });
   }
   if (W.hook.drink) {

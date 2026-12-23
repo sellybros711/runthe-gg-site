@@ -75,8 +75,8 @@ const BEATS = {
     t: ['Lights, anthem, tip. The season starts Tuesday.', 'Opening night is Tuesday. How do you start?', 'Six months of waiting. Tip is tomorrow.', 'The first one counts like the rest. Sure.'],
     x: ['Your phone\'s been buzzing since breakfast. {beat} is call number nine.', 'New shoes by the door. {beat} wants a quote before the lights come on.', 'The arena smells like fresh paint. {beat} has one question: "How good are you guys?"', 'You\'ve run this night in your head since June. {beat} is on the phone.'],
     o: [
-      Y('Promise a win', 'Say it out loud', { fame: 2, trust: -2 }, '"We\'re winning it. Write that down." He writes it down.', { rep: [2, -1], then: ['opener_2', 'early', { said: 1 }] }),
-      Y('Send {mom} two tickets', 'Row three, center', { morale: 2 }, 'She wears your jersey over a coat. She\'s early by two hours.', { rel: [['mom', 6, 'You flew her in for opening night.']], then: ['opener_2', 'early', { mom: 1 }] }),
+      Y('Promise a win', 'Say it out loud', { fame: 1, trust: -2 }, '"We\'re winning it. Write that down." He writes it down.', { rep: [2, -1], then: ['opener_2', 'early', { said: 1 }] }),
+      Y('Send {mom} two tickets', 'Row three, center', { morale: 1 }, 'She wears your jersey over a coat. She\'s early by two hours.', { rel: [['mom', 6, 'You flew her in for opening night.']], then: ['opener_2', 'early', { mom: 1 }] }),
       Y('Say nothing, sleep nine hours', 'Same as any night', { health: 2, fame: -1 }, 'Lights out at ten. The season can wait until morning.', { rep: [-1, 1] }),
     ],
   },
@@ -85,8 +85,8 @@ const BEATS = {
     t: ['{critic} has the <club> <say>', 'The preview show has the <club> <say>'],
     x: ['He pounded the desk for it. The desk has seen better takes.', 'Your cousin sent it to you. So did your dentist.', 'He said it with a straight face. The clip has been in your group chat all day.', 'Ten seconds of TV. {tm} has already played it on the locker room speaker.'],
     o: [
-      Y('Tape it to your locker', 'Look at it every day', { morale: 2, health: -1 }, 'You tape it up at eye level. It stays there until April.', { then: ['critic_2', 'late', { tape: 1 }] }),
-      Y('Call into his show', 'Say it to his face', { fame: 3, trust: -2 }, 'He didn\'t expect you to call. The switchboard melts.', { rep: [2, -2], rel: [['critic', -6, 'You called his show to argue.']], then: ['critic_2', 'late', { call: 1 }] }),
+      Y('Tape it to your locker', 'Look at it every day', { morale: 1, health: -1 }, 'You tape it up at eye level. It stays there until April.', { then: ['critic_2', 'late', { tape: 1 }] }),
+      Y('Call into his show', 'Say it to his face', { fame: 1, trust: -2 }, 'He didn\'t expect you to call. The switchboard melts.', { rep: [2, -2], rel: [['critic', -6, 'You called his show to argue.']], then: ['critic_2', 'late', { call: 1 }] }),
       Y('Don\'t watch it', 'It\'s only October', { trust: 1 }, 'You hear about it anyway. You shrug anyway.', { rep: [0, 1] }),
     ],
   },
@@ -98,8 +98,8 @@ const BEATS = {
     t: ['The schedule is out. You see the <opp>.', 'You scroll straight to the <opp> game'],
     x: ['<why> You could circle it. You could also act like a grown man.', '<why> {tm} reads over your shoulder and starts to smile.'],
     o: [
-      Y('Circle it in red', 'You want that one', { morale: 2, trust: -1 }, 'Red marker, two circles. It goes on the fridge.', { rep: [1, 0], then: ['circled_2', 'early mid late', { red: 1 }] }),
-      Y('Buy the team dinner on it', 'Make it everybody\'s game', { trust: 2, cash: -0.02 }, 'Steaks for fifteen. Now it\'s everybody\'s game.', { rep: [0, 1], then: ['circled_2', 'early mid late', { team: 1 }] }),
+      Y('Circle it in red', 'You want that one', { morale: 1, trust: -2 }, 'Red marker, two circles. It goes on the fridge.', { rep: [1, 0], then: ['circled_2', 'early mid late', { red: 1 }] }),
+      Y('Buy the team dinner on it', 'Make it everybody\'s game', { trust: 1, cash: -0.02 }, 'Steaks for fifteen. Now it\'s everybody\'s game.', { rep: [0, 1], then: ['circled_2', 'early mid late', { team: 1 }] }),
       Y('One of eighty-two', 'Keep it moving', { trust: 1, morale: -1 }, 'You close the app. You already know the date by heart.'),
     ],
   },
@@ -108,9 +108,9 @@ const BEATS = {
     t: ['Ring night. The banner goes up first.', 'They dim the lights for the banner'],
     x: ['The box is heavier than you thought. The other team has to stand there and watch.', 'Everybody gets a ring and ten seconds at the mic. It\'s your turn.'],
     o: [
-      Y('"Let\'s get another one"', 'Say it to the building', { fame: 2, health: -1 }, 'The roof comes off. {gm} winces a little.', { rep: [2, 0] }),
+      Y('"Let\'s get another one"', 'Say it to the building', { fame: 1, health: -1 }, 'The roof comes off. {gm} winces a little.', { rep: [2, 0] }),
       Y('Thank the ball boys by name', 'All six of them', { trust: 1 }, 'The equipment room gets the loudest cheer of the night.', { rep: [1, 2] }),
-      Y('Put it on, then put it away', 'That was last year', { trust: 2, morale: -1 }, 'You look at it once. Then it goes in a drawer.', { rep: [-1, 2] }),
+      Y('Put it on, then put it away', 'That was last year', { trust: 1, morale: -1 }, 'You look at it once. Then it goes in a drawer.', { rep: [-1, 2] }),
     ],
   },
   newkid: {
@@ -118,9 +118,9 @@ const BEATS = {
     t: ['First day as one of the <club>', 'Somebody else\'s locker, your name on it'],
     x: ['Nobody here knows your coffee order. {tvet} nods at the seat next to his.', 'You reach for the old <was> bag out of habit. {tvet} sees it.'],
     o: [
-      Y('Take the seat', 'Start with the old head', { trust: 2 }, 'He tells you who\'s funny and who isn\'t. Good to know.', { rep: [0, 1] }),
-      Y('Bring speakers', 'Win the room fast', { morale: 2, trust: -1 }, 'Half the room dances. The other half wants its quiet back.', { rep: [1, 0] }),
-      Y('First in, last out', 'Let the work talk', { trust: 2, health: -2 }, 'By Friday the guard at the door knows your name.'),
+      Y('Take the seat', 'Start with the old head', { trust: 1 }, 'He tells you who\'s funny and who isn\'t. Good to know.', { rep: [0, 1] }),
+      Y('Bring speakers', 'Win the room fast', { morale: 1, trust: -2 }, 'Half the room dances. The other half wants its quiet back.', { rep: [1, 0] }),
+      Y('First in, last out', 'Let the work talk', { trust: 1, health: -2 }, 'By Friday the guard at the door knows your name.'),
     ],
   },
   camp: {
@@ -128,7 +128,7 @@ const BEATS = {
     t: ['The depth chart has you at about <min> minutes', 'Last week of camp. The rotation isn\'t set.'],
     x: ['Two spots, four guys. {coach} says he hasn\'t decided. He\'s looking right at you.', 'Every drill is an audition. {coach} writes something down after your turn.'],
     o: [
-      Y('Dive for everything', 'Leave skin on the floor', { trust: 3, health: -3 }, 'You leave with floor burn on both elbows. He saw it.', { then: ['minutes_2', 'mid', {}] }),
+      Y('Dive for everything', 'Leave skin on the floor', { trust: 1, health: -3 }, 'You leave with floor burn on both elbows. He saw it.', { then: ['minutes_2', 'mid', {}] }),
       Y('Ask him what he needs', 'Then do only that', { trust: 1 }, 'Corners and box-outs. So you do corners and box-outs.', { then: ['minutes_2', 'mid', { ask: 1 }] }),
       Y('Shoot your way in', 'Bet on the jumper', { morale: 3, trust: 1 }, 'You can\'t miss for three days. Hard to sit that.', { p: (L) => 0.3 + (L.rt.sho - 55) * 0.008, no: { fx: { morale: -2, trust: -2 }, s: 'Three for fourteen in the scrimmage. The pen moves again.' } }),
     ],
@@ -141,10 +141,10 @@ const BEATS = {
     x: { said: ['<p> points and a win over the <opp>. {beat} holds up his notebook and laughs.'], ate: ['<p> points in a loss to the <opp>. {beat} still has the quote. So does everybody.'],
       momw: ['<p> points in a win over the <opp>. She waits by the tunnel with your coat.'], moml: ['<p> points in a loss to the <opp>. She waits by the tunnel anyway.'] },
     o: {
-      said: [Y('Do it again for Friday', 'Why stop now', { fame: 2, trust: -2 }, 'Now it\'s a bit. {gm} hates the bit.', { rep: [2, -1] }), Y('Say you got lucky', 'Cash out', { trust: 2 }, 'You quit while you\'re ahead. {gm} nods.', { rep: [0, 1] })],
-      ate: [Y('Stand there and eat it', 'Answer every question', { trust: 2, morale: -2 }, 'Eleven minutes of questions. You answer all of them.', { rep: [1, 2] }), Y('Say it was one game', 'Which is true', { morale: 1, fame: -1 }, 'It is one game. The headline says otherwise.', { rep: [-1, -1] })],
-      momw: [Y('Give her the game ball', 'She earned it', { morale: 2 }, 'She holds it in her lap the whole drive home.', { rel: [['mom', 5, 'You gave her the opening night ball.']] }), Y('Late dinner, just you two', 'Her pick', { morale: 1, health: 1 }, 'Pancakes at midnight. Her pick. It always was.', { rel: [['mom', 4]] })],
-      moml: [Y('Let her say it\'s fine', 'She says it well', { morale: 1 }, '"It\'s one game, baby." Somehow it works every time.', { rel: [['mom', 4]] }), Y('Go shoot, she\'ll wait', 'She brought a book', { health: -1, trust: 2 }, 'You make two hundred. She\'s on chapter nine when you come out.')],
+      said: [Y('Do it again for Friday', 'Why stop now', { fame: 1, trust: -2 }, 'Now it\'s a bit. {gm} hates the bit.', { rep: [2, -1] }), Y('Say you got lucky', 'Cash out', { trust: 2 }, 'You quit while you\'re ahead. {gm} nods.', { rep: [0, 1] })],
+      ate: [Y('Stand there and eat it', 'Answer every question', { trust: 1, morale: -2 }, 'Eleven minutes of questions. You answer all of them.', { rep: [1, 2] }), Y('Say it was one game', 'Which is true', { morale: 1, fame: -1 }, 'It is one game. The headline says otherwise.', { rep: [-1, -1] })],
+      momw: [Y('Give her the game ball', 'She earned it', { morale: 1 }, 'She holds it in her lap the whole drive home.', { rel: [['mom', 5, 'You gave her the opening night ball.']] }), Y('Late dinner, just you two', 'Her pick', { morale: 1, health: 1 }, 'Pancakes at midnight. Her pick. It always was.', { rel: [['mom', 4]] })],
+      moml: [Y('Let her say it\'s fine', 'She says it well', { morale: 1 }, '"It\'s one game, baby." Somehow it works every time.', { rel: [['mom', 4]] }), Y('Go shoot, she\'ll wait', 'She brought a book', { health: -1, trust: 1 }, 'You make two hundred. She\'s on chapter nine when you come out.')],
     },
   },
   critic_2: {
@@ -153,10 +153,10 @@ const BEATS = {
     x: { hiright: ['He had you <say>. You finished <seed>. He\'s wearing a <club> tie on air.'], hiwrong: ['He had you <say>. You finished <seed>. Now it\'s your fault.'],
       loright: ['He had you <say>. You finished <seed>. He plays the October clip twice.'], lowrong: ['He had you <say>. You finished <seed>. The October clip is everywhere.'] },
     o: {
-      hiright: [Y('Wear a matching tie', 'Good TV', { fame: 2, trust: -1 }, 'Two ties, one desk. The internet makes it a shirt.', { rep: [2, 0], rel: [['critic', 8, 'You wore the tie.']] }), Y('Tell him to wait for June', 'Nothing\'s won', { trust: 1 }, '"Talk to me in June." He plays that one twice too.', { rep: [0, 1] })],
+      hiright: [Y('Wear a matching tie', 'Good TV', { fame: 1, trust: -1 }, 'Two ties, one desk. The internet makes it a shirt.', { rep: [2, 0], rel: [['critic', 8, 'You wore the tie.']] }), Y('Tell him to wait for June', 'Nothing\'s won', { trust: 1 }, '"Talk to me in June." He plays that one twice too.', { rep: [0, 1] })],
       hiwrong: [Y('Laugh about it with him', 'He\'s in on it', { morale: 1 }, 'He picks the bracket wrong too. You both know it.', { rel: [['critic', 5]] }), Y('Tell him to quit picking you', 'Bad luck, that guy', { fame: 1, morale: -1 }, 'He promises. He picks you again before you hang up.', { rep: [1, 0] })],
-      loright: [Y('Admit it', 'He had it right', { morale: -2, trust: 2 }, '"He was right. Next year he won\'t be." Fair enough.', { rep: [1, 2] }), Y('Mute the show', 'Peace and quiet', { morale: 1, fame: -1 }, 'Muted. Your phone gets a lot quieter.')],
-      lowrong: [Y('Mail him the clip', 'Framed', { fame: 3, trust: -1 }, 'He hangs it behind the desk. It\'s on TV every night now.', { rep: [2, 0], rel: [['critic', 6, 'You mailed him his own bad take.']] }), Y('Say nothing at all', 'The standings said it', { trust: 2, morale: 1 }, 'You never bring it up. That bothers him more.', { rep: [0, 2] })],
+      loright: [Y('Admit it', 'He had it right', { morale: -2, trust: 1 }, '"He was right. Next year he won\'t be." Fair enough.', { rep: [1, 2] }), Y('Mute the show', 'Peace and quiet', { morale: 1, fame: -1 }, 'Muted. Your phone gets a lot quieter.')],
+      lowrong: [Y('Mail him the clip', 'Framed', { fame: 1, trust: -1 }, 'He hangs it behind the desk. It\'s on TV every night now.', { rep: [2, 0], rel: [['critic', 6, 'You mailed him his own bad take.']] }), Y('Say nothing at all', 'The standings said it', { trust: 1, morale: 1 }, 'You never bring it up. That bothers him more.', { rep: [0, 2] })],
     },
   },
   circled_2: {
@@ -164,8 +164,8 @@ const BEATS = {
     t: { red: ['The game you circled is here', 'Red marker night: the <opp>', 'You\'ve been waiting on the <opp>'], team: ['The <opp>. Fifteen steaks later.', 'The whole team circled this one'] },
     x: { red: ['Fourth quarter, and it\'s close. You\'ve been thinking about this one since the schedule came out.', 'You\'ve got chalk on your hands and a plan. It\'s close, and it\'s late.', 'You barely slept. It\'s the fourth, it\'s tight, and everybody knows.'], team: ['Nobody left early. Nobody wants the dinner to be for nothing. It\'s close.', 'Fourth quarter, and it\'s close. {tm} points at you, then at the floor.'] },
     o: {
-      red: [Y('Take the last possession', 'You circled it. Go get it.', {}, 'You wave everybody off. It\'s yours.', { play: 'o' }), Y('Guard their best man', 'Win it on that end', {}, 'You tell {coach} you\'ve got him. Nobody argues.', { play: 'd' }), Y('Play it like any game', 'Cool head', { trust: 2 }, { W: '<p> points and a win. Quiet handshake, quiet bus.', L: '<p> points and a loss. You wash the red off the fridge.' }, { won: 1 })],
-      team: [Y('Get everybody a touch', 'It\'s their game too', { trust: 2 }, { W: 'Five guys touch it on the last trip. A win. Steaks again.', L: 'Five guys touch it on the last trip. A loss. No steaks.' }, { won: 1, rep: [0, 1] }), Y('Take it yourself', 'You paid for dinner', {}, 'They clear out. Dinner had a price.', { play: 'o' })],
+      red: [Y('Take the last possession', 'You circled it. Go get it.', {}, 'You wave everybody off. It\'s yours.', { play: 'o' }), Y('Guard their best man', 'Win it on that end', {}, 'You tell {coach} you\'ve got him. Nobody argues.', { play: 'd' }), Y('Play it like any game', 'Cool head', { trust: 1 }, { W: '<p> points and a win. Quiet handshake, quiet bus.', L: '<p> points and a loss. You wash the red off the fridge.' }, { won: 1 })],
+      team: [Y('Get everybody a touch', 'It\'s their game too', { trust: 1 }, { W: 'Five guys touch it on the last trip. A win. Steaks again.', L: 'Five guys touch it on the last trip. A loss. No steaks.' }, { won: 1, rep: [0, 1] }), Y('Take it yourself', 'You paid for dinner', {}, 'They clear out. Dinner had a price.', { play: 'o' })],
     },
   },
 
@@ -186,7 +186,7 @@ const BEATS = {
     t: { lead: ['{rival} again. You got the last one.', 'Round two with {rival}. You\'re up one.', '{rival} wants the last one back', 'You beat him once. {rival} remembers.'], owe: ['{rival} again. He got the last one.', 'Round two with {rival}. He\'s up one.', 'You owe {rival} one', '{rival} hasn\'t stopped smiling since last time'] },
     x: { lead: ['He didn\'t shake hands at the tip. He hasn\'t blinked much either. It\'s tight late.', 'He\'s been waiting on this since you beat the <opp> earlier this year. It\'s tight late.', 'You had <p0> points and the win last time. He remembers both. It\'s tight late.'], owe: ['He told somebody he owns you. It got back to you. It\'s tight late.', 'You\'ve watched that last one four times. It\'s tight late.', 'The <opp> got you earlier this year. It\'s tight late, and you want it back.'] },
     o: {
-      lead: [Y('End it yourself', 'Again', {}, 'You want the ball. He wants you to have it.', { play: 'o' }), Y('Take him on the last stop', 'Shut the door', {}, 'You point at him. He points back.', { play: 'd' }), Y('Trust the group', 'It worked last time', { trust: 2 }, { W: 'You got him again. He owes you dinner.', L: 'A loss. He got one back. The summer will argue about it.' }, { won: 1 })],
+      lead: [Y('End it yourself', 'Again', {}, 'You want the ball. He wants you to have it.', { play: 'o' }), Y('Take him on the last stop', 'Shut the door', {}, 'You point at him. He points back.', { play: 'd' }), Y('Trust the group', 'It worked last time', { trust: 1 }, { W: 'You got him again. He owes you dinner.', L: 'A loss. He got one back. The summer will argue about it.' }, { won: 1 })],
       owe: [Y('Get this one back', 'Give me the ball', {}, 'You wave off the screen. Him and you.', { play: 'o' }), Y('Make him earn it', 'Every dribble', {}, 'Full court, all night, and now one more.', { play: 'd' }), Y('Talk to him, not the ref', 'Let him feel you', { morale: 1, trust: -1 }, { W: '<p> points and a win. You got one back. He nods.', L: 'He gets you again. You don\'t sleep much.' }, { won: 1, rep: [1, -1] })],
     },
   },
@@ -196,8 +196,8 @@ const BEATS = {
     x: ['They run a video for you. You\'re not sure where to look.', 'The equipment guy hugs you. Then the game starts, and nobody hugs anybody.'],
     o: [
       Y('Show them what they lost', 'It\'s personal', {}, 'It\'s late, it\'s close, and you want it bad.', { play: 'o', rep: [1, -1] }),
-      Y('Wave to the crowd', 'They were good to you', { morale: 2, fame: 1, trust: -1 }, { W: 'They stand for you. Then you beat them by the end. <p> points.', L: 'They stand for you. Then they beat you. <p> points.' }, { won: 1, rep: [2, 1] }),
-      Y('Tell {coach} their plays', 'You still know them', { trust: 3, morale: -1 }, { W: 'You call out three sets before they run them. A win.', L: 'They changed everything. Of course they did. A loss.' }, { won: 1, rep: [-1, 1] }),
+      Y('Wave to the crowd', 'They were good to you', { morale: 1, fame: 1, trust: -1 }, { W: 'They stand for you. Then you beat them by the end. <p> points.', L: 'They stand for you. Then they beat you. <p> points.' }, { won: 1, rep: [2, 1] }),
+      Y('Tell {coach} their plays', 'You still know them', { trust: 1, morale: -1 }, { W: 'You call out three sets before they run them. A win.', L: 'They changed everything. Of course they did. A loss.' }, { won: 1, rep: [-1, 1] }),
     ],
   },
   champs: {
@@ -215,7 +215,7 @@ const BEATS = {
     t: ['Back home to play the <opp>', 'Forty ticket requests. It\'s home.'],
     x: ['Your third grade teacher wants four seats. {cousin} wants nine.', 'You know the way to this building without a map. Everybody you know is in it.'],
     o: [
-      Y('Buy everybody a seat', 'All forty of them', { morale: 3, cash: -0.05, health: -1 }, { W: 'The whole upper corner is yours. <p> points and a win.', L: 'The whole upper corner is yours. <p> points and a loss.' }, { won: 1, rep: [1, 1], rel: [['mom', 3], ['cousin', 4]] }),
+      Y('Buy everybody a seat', 'All forty of them', { morale: 1, cash: -0.05, health: -1 }, { W: 'The whole upper corner is yours. <p> points and a win.', L: 'The whole upper corner is yours. <p> points and a loss.' }, { won: 1, rep: [1, 1], rel: [['mom', 3], ['cousin', 4]] }),
       Y('Family only', 'Four seats, no more', { trust: 1, morale: 1 }, { W: 'Four seats, four hugs, one win. Clean night.', L: 'Four seats, four hugs, one loss. Clean night anyway.' }, { won: 1, rel: [['cousin', -4, 'You said no to tickets.']] }),
       Y('Put on a show for them', 'They came to see you', {}, 'You\'ve hit a thousand of these three miles from here.', { play: 'o', rep: [1, 0] }),
     ],
@@ -225,9 +225,9 @@ const BEATS = {
     t: ['<p> on the <opp>. Who gets the ball?', 'You just dropped <p>', '<p> points, and they saved you the game ball'],
     x: ['The rim looked like a swimming pool. {beat} asks how. You shrug.', '{tm} hits you with a water cooler. Your ears are still ringing.', 'You didn\'t feel a single one leave your hand. Now there\'s a crowd at your locker.'],
     o: [
-      Y('Give the ball to {trook}', 'He threw half the passes', { trust: 3 }, 'He tries to give it back. You don\'t let him.', { rep: [0, 2] }),
-      Y('Keep it for the shelf', 'You earned it', { morale: 3, trust: -1 }, 'Black marker, a big <p>. It goes on the top shelf.', { rep: [1, -1] }),
-      Y('Give it to a kid', 'Second row, crying', { fame: 2, health: -1 }, 'He won\'t put it down. His dad is crying too.', { rep: [2, 1] }),
+      Y('Give the ball to {trook}', 'He threw half the passes', { trust: 1 }, 'He tries to give it back. You don\'t let him.', { rep: [0, 2] }),
+      Y('Keep it for the shelf', 'You earned it', { morale: 1, trust: -1 }, 'Black marker, a big <p>. It goes on the top shelf.', { rep: [1, -1] }),
+      Y('Give it to a kid', 'Second row, crying', { fame: 1, health: -1 }, 'He won\'t put it down. His dad is crying too.', { rep: [2, 1] }),
     ],
   },
   stinker: {
@@ -235,9 +235,9 @@ const BEATS = {
     t: ['<p> points against the <opp>. That happened.', 'One you\'d like back: <p> on the <opp>'],
     x: ['Airball, front rim, airball. The kid behind the basket offered you a tip.', 'Everything was short. {tm} says "flush it." The internet hasn\'t flushed it.', 'You couldn\'t have hit the ocean from the beach. {beat} is waiting outside.'],
     o: [
-      Y('Watch every miss', 'All of them, twice', { trust: 2, morale: -2 }, 'Your feet were late. All night, late. Fixable.'),
-      Y('Burn the shoes', 'Bad shoes', { morale: 3, trust: -1 }, 'In a trash can, in the lot, with {tm} filming. It helps.', { rep: [1, -1] }),
-      Y('Shoot until it goes in', 'Lights off at one', { health: -3, morale: 1, trust: 2 }, 'The janitor rebounds for you. He has opinions about your elbow.'),
+      Y('Watch every miss', 'All of them, twice', { trust: 1, morale: -2 }, 'Your feet were late. All night, late. Fixable.'),
+      Y('Burn the shoes', 'Bad shoes', { morale: 1, trust: -2 }, 'In a trash can, in the lot, with {tm} filming. It helps.', { rep: [1, -1] }),
+      Y('Shoot until it goes in', 'Lights off at one', { health: -3, morale: 1, trust: 1 }, 'The janitor rebounds for you. He has opinions about your elbow.'),
     ],
   },
 
@@ -249,7 +249,7 @@ const BEATS = {
     o: [
       Y('Stay late every night', 'Reps fix it', { health: -3, trust: 1 }, 'Three hundred makes, every night. The lights go off around you.', { then: ['cold_2', 'mid late', { how: 'late' }] }),
       Y('Ask for easy ones', 'Layups first', { trust: 1, morale: -1 }, 'He draws up two cuts just for you. Something to build on.', { then: ['cold_2', 'mid late', { how: 'easy' }] }),
-      Y('Change nothing', 'Shooters shoot', { morale: 2, trust: -2 }, 'Next one\'s going in. That\'s the whole plan.', { rep: [1, 0], then: ['cold_2', 'mid late', { how: 'same' }] }),
+      Y('Change nothing', 'Shooters shoot', { morale: 1, trust: -2 }, 'Next one\'s going in. That\'s the whole plan.', { rep: [1, 0], then: ['cold_2', 'mid late', { how: 'same' }] }),
     ],
   },
   cold_2: {
@@ -257,10 +257,10 @@ const BEATS = {
     t: { late: ['The late nights worked'], easy: ['The layups woke everything up'], same: ['You changed nothing. It came back.'], still: ['Still looking for that shot'] },
     x: { late: ['<was> a night at the bottom. <now> since. The janitor wants credit.'], easy: ['<was> a night at the bottom. <now> since. The whole bench takes a bow.'], same: ['<was> a night at the bottom. <now> since. You knew it, mostly.'], still: ['It was <was> a night when it went bad. It\'s <now> since. Not there yet.'] },
     o: {
-      late: [Y('Keep the late nights', 'Don\'t stop now', { trust: 2, health: -2 }, 'Same gym, same time. You bring the janitor dinner.'), Y('Get some sleep', 'The work\'s done', { health: 2 }, 'Nine hours. You forgot what that was like.')],
-      easy: [Y('Thank him in the paper', 'Give him the credit', { trust: 2 }, 'He pretends not to have read it. He\'s read it.', { rep: [0, 1] }), Y('Ask for the hard ones now', 'You\'re back', { morale: 2, trust: -1 }, 'He laughs. Then he draws you a hard one.')],
+      late: [Y('Keep the late nights', 'Don\'t stop now', { trust: 1, health: -2 }, 'Same gym, same time. You bring the janitor dinner.'), Y('Get some sleep', 'The work\'s done', { health: 2 }, 'Nine hours. You forgot what that was like.')],
+      easy: [Y('Thank him in the paper', 'Give him the credit', { trust: 1 }, 'He pretends not to have read it. He\'s read it.', { rep: [0, 1] }), Y('Ask for the hard ones now', 'You\'re back', { morale: 1, trust: -1 }, 'He laughs. Then he draws you a hard one.')],
       same: [Y('"Never worried"', 'You were a little', { fame: 1, morale: 1, trust: -1 }, 'You say it with a straight face. {tm} coughs.', { rep: [1, 0] }), Y('Admit you were worried', 'It\'s over now', { trust: 1, morale: 1 }, '{tvet} says he once missed for a month. A whole month.', { rep: [0, 1] })],
-      still: [Y('See somebody about it', 'It\'s in your head', { morale: 2, cash: -0.05 }, 'A nice office, a good chair. You talk about your free throws.'), Y('Help in other ways', 'Screens, stops, talk', { trust: 3, morale: -2 }, 'You take two charges on Tuesday. The bench loves it.', { rep: [0, 1] })],
+      still: [Y('See somebody about it', 'It\'s in your head', { morale: 2, cash: -0.05 }, 'A nice office, a good chair. You talk about your free throws.'), Y('Help in other ways', 'Screens, stops, talk', { trust: 1, morale: -2 }, 'You take two charges on Tuesday. The bench loves it.', { rep: [0, 1] })],
     },
   },
   hot: {
@@ -268,7 +268,7 @@ const BEATS = {
     t: ['<last> a night for two weeks. What now?', 'Everything\'s going in lately'],
     x: ['It was <rest> before that. You haven\'t changed your socks and you won\'t.', '<last> a night over your last six. Kids in the lower bowl are counting out loud.'],
     o: [
-      Y('Ask for more plays', 'Feed the hot hand', { morale: 2, trust: -2 }, '{coach} looks at the sheet. Then he gives you two more.', { rep: [1, -1], then: ['hot_2', 'mid late', { how: 'more' }] }),
+      Y('Ask for more plays', 'Feed the hot hand', { morale: 1, trust: -2 }, '{coach} looks at the sheet. Then he gives you two more.', { rep: [1, -1], then: ['hot_2', 'mid late', { how: 'more' }] }),
       Y('Find the open man', 'They\'re all watching you', { trust: 2 }, 'Two men on you means one man open. {tm} says thanks.', { rep: [0, 1], then: ['hot_2', 'mid late', { how: 'pass' }] }),
       Y('Don\'t talk about it', 'Don\'t you dare', { morale: 1, fame: -1 }, 'Nobody says a word. {tvet} moves your chair back exactly where it was.', { then: ['hot_2', 'mid late', { how: 'hush' }] }),
     ],
@@ -278,8 +278,8 @@ const BEATS = {
     t: { kept: ['It wasn\'t a hot streak. It\'s just you.'], gone: ['The hot hand cooled off'] },
     x: { kept: ['<was> a night back then. <now> since. {beat} has stopped calling it a run.'], gone: ['<was> a night back then. <now> since. That\'s how it goes.'] },
     o: {
-      kept: [Y('Ask for the ball late', 'You\'re that guy now', { fame: 2, trust: -1 }, 'It turns out that was already the plan.', { rep: [1, 0] }), Y('Keep the same socks', 'Not worth the risk', { morale: 1 }, 'You\'ve been asked nicely. Twice.')],
-      gone: [Y('Go back to the film', 'What was different', { trust: 1 }, 'You were patient then. You write it on your hand.'), Y('Enjoy that you had it', 'Some guys never do', { morale: 2, fame: -1 }, 'It\'s a long year. You\'ll have another one.')],
+      kept: [Y('Ask for the ball late', 'You\'re that guy now', { fame: 1, trust: -1 }, 'It turns out that was already the plan.', { rep: [1, 0] }), Y('Keep the same socks', 'Not worth the risk', { morale: 1 }, 'You\'ve been asked nicely. Twice.')],
+      gone: [Y('Go back to the film', 'What was different', { trust: 1 }, 'You were patient then. You write it on your hand.'), Y('Enjoy that you had it', 'Some guys never do', { morale: 1, fame: -1 }, 'It\'s a long year. You\'ll have another one.')],
     },
   },
   skid: {
@@ -288,7 +288,7 @@ const BEATS = {
     x: ['Nobody\'s touched the food. The coaches are in the hall, waiting.', 'The bus was silent. The plane was silent. Now the room is.'],
     o: [
       Y('Shut the door and talk', 'Players only', { trust: 2, morale: -1 }, 'Twenty minutes. Some of it loud. Everybody stays.', { rep: [0, 1], then: ['skid_2', 'mid late', { how: 'talk' }] }),
-      Y('Book bowling', 'Nobody say basketball', { morale: 3, trust: -2 }, '{trook} bowls a 71. First laugh in two weeks.', { then: ['skid_2', 'mid late', { how: 'bowl' }] }),
+      Y('Book bowling', 'Nobody say basketball', { morale: 1, trust: -2 }, '{trook} bowls a 71. First laugh in two weeks.', { then: ['skid_2', 'mid late', { how: 'bowl' }] }),
       Y('Leave it to {tvet}', 'He\'s seen worse', { trust: -1, health: 1 }, 'He says nine words. They\'re good ones.'),
     ],
   },
@@ -297,8 +297,8 @@ const BEATS = {
     t: { talk: ['The meeting worked'], bowl: ['Bowling saved the season, says {trook}'], bad: ['The skid never really ended'] },
     x: { talk: ['<w>-<l> since you shut that door. Nobody will say what was said.'], bowl: ['<w>-<l> since the lanes. He wants it on the schedule every month.'], bad: ['<w>-<l> since. You\'ve run out of speeches.'] },
     o: {
-      talk: [Y('Keep it between you', 'That\'s the point', { trust: 2 }, '{beat} asks four ways. You smile four ways.', { rep: [-1, 2] }), Y('Tell {beat} the short version', 'It\'s a good story', { fame: 2, trust: -2 }, 'It\'s a good story. {tvet} would\'ve kept it.', { rep: [2, -1], rel: [['beat', 6]] })],
-      bowl: [Y('Buy team shirts', 'With his 71 on the back', { morale: 2, cash: -0.02 }, 'Everybody wears one. He wears two.', { rep: [1, 0] }), Y('Book it again', 'Don\'t mess with it', { morale: 1, trust: 1 }, 'He bowls a 74. The whole alley stands up.')],
+      talk: [Y('Keep it between you', 'That\'s the point', { trust: 2 }, '{beat} asks four ways. You smile four ways.', { rep: [-1, 2] }), Y('Tell {beat} the short version', 'It\'s a good story', { fame: 1, trust: -2 }, 'It\'s a good story. {tvet} would\'ve kept it.', { rep: [2, -1], rel: [['beat', 6]] })],
+      bowl: [Y('Buy team shirts', 'With his 71 on the back', { morale: 1, cash: -0.02 }, 'Everybody wears one. He wears two.', { rep: [1, 0] }), Y('Book it again', 'Don\'t mess with it', { morale: 1, trust: 1 }, 'He bowls a 74. The whole alley stands up.')],
       bad: [Y('Say sorry to the fans', 'They keep showing up', { fame: 1, morale: -1 }, 'You mean it. Upper deck, last row, they clap.', { rep: [2, 1] }), Y('Play for next year', 'Try things', { trust: 1, morale: 1 }, 'You work on the left hand in real games. Why not.')],
     },
   },
@@ -307,9 +307,9 @@ const BEATS = {
     t: ['<N> in a row. Nobody change anything.', 'You\'ve won <n> straight'],
     x: ['Same seats, same playlist, every flight. {tm} hasn\'t shaved.', 'The city honks at you now. The good kind of honk.'],
     o: [
-      Y('Grow the beard too', 'Solidarity', { morale: 2, fame: 1, trust: -1 }, 'It comes in patchy. Nobody\'s allowed to laugh until you lose.', { rep: [1, 0] }),
-      Y('Skip the party tonight', 'Keep it going', { trust: 2, morale: -1 }, 'You\'re in bed by eleven. {gm} hears about it.', { rep: [0, 1] }),
-      Y('Buy a round for the city', 'One bar, one hour', { fame: 2, cash: -0.05, health: -1 }, 'One hour, one bar, one very long line.', { rep: [2, 0] }),
+      Y('Grow the beard too', 'Solidarity', { morale: 1, fame: 1, trust: -1 }, 'It comes in patchy. Nobody\'s allowed to laugh until you lose.', { rep: [1, 0] }),
+      Y('Skip the party tonight', 'Keep it going', { trust: 1, morale: -1 }, 'You\'re in bed by eleven. {gm} hears about it.', { rep: [0, 1] }),
+      Y('Buy a round for the city', 'One bar, one hour', { fame: 1, cash: -0.05, health: -1 }, 'One hour, one bar, one very long line.', { rep: [2, 0] }),
     ],
   },
   dnp: {
@@ -319,7 +319,7 @@ const BEATS = {
     o: [
       Y('Knock on the office door', 'Ask what it takes', { trust: 1, morale: 1 }, '{coach} tells you to be ready. You\'ve been ready since October.', { p: 0.55, no: { fx: { trust: -2 }, s: '{coach} is on the phone. He stays on the phone.' }, then: ['minutes_2', 'mid late', { ask: 1 }] }),
       Y('Win every practice', 'Make it hard on him', { trust: 2, health: -2 }, 'You guard the starters like it\'s June. They complain. Good.', { then: ['minutes_2', 'mid late', {}] }),
-      Y('Own the towel wave', 'Best bench in the league', { fame: 2, morale: 1, trust: -1 }, 'You\'re a clip now. Your mom sends it to you.', { rep: [2, 0] }),
+      Y('Own the towel wave', 'Best bench in the league', { fame: 1, morale: 1, trust: -1 }, 'You\'re a clip now. Your mom sends it to you.', { rep: [2, 0] }),
     ],
   },
   minutes_2: {
@@ -327,7 +327,7 @@ const BEATS = {
     t: { up: ['He\'s playing you more', 'About <now> minutes now. Up from <was>.'], flat: ['Still waiting on those minutes', 'Same seat, same minutes'] },
     x: { up: ['From about <was> minutes to <now>. {coach} hasn\'t said why. He doesn\'t have to.'], flat: ['About <was> minutes back then, about <now> today. {coach} says to keep at it.'] },
     o: {
-      up: [Y('Say thanks and shut up', 'Don\'t jinx it', { trust: 2 }, 'He grunts. That\'s a love letter from him.'), Y('Ask for the last ten', 'Why not', { morale: 2, trust: -2 }, 'He laughs out loud. It\'s the first time you\'ve heard it.', { rep: [1, 0] })],
+      up: [Y('Say thanks and shut up', 'Don\'t jinx it', { trust: 2 }, 'He grunts. That\'s a love letter from him.'), Y('Ask for the last ten', 'Why not', { morale: 1, trust: -2 }, 'He laughs out loud. It\'s the first time you\'ve heard it.', { rep: [1, 0] })],
       flat: [Y('Keep showing up early', 'He\'ll run out of excuses', { trust: 2, health: -2 }, 'First car in the lot again. The guard waves you in.'), Y('Have {agent} call upstairs', 'Make some noise', { morale: 1, trust: -2 }, '{agent} makes the call. Your phone is warm by lunch.', { rel: [['gm', -4], ['agent', 4]] })],
     },
   },
@@ -348,9 +348,9 @@ const BEATS = {
     t: ['Your first NBA points are in the books'],
     x: ['You had <p> against the <opp>. {tvet} saved you the ball.'],
     o: [
-      Y('Mail it to {mom}', 'She\'ll know where it goes', { morale: 3 }, 'It goes on the TV. Right on top of the TV.', { rel: [['mom', 8, 'You mailed her the ball from your first points.']] }),
-      Y('Sleep with it', 'Nobody has to know', { morale: 2, health: 1, fame: -1 }, 'Best night\'s sleep of the year.'),
-      Y('Get every teammate to sign it', 'All fifteen', { trust: 2, morale: 1 }, 'Fifteen names. {tvet} writes "calm down" under his.', { rep: [0, 1] }),
+      Y('Mail it to {mom}', 'She\'ll know where it goes', { morale: 1 }, 'It goes on the TV. Right on top of the TV.', { rel: [['mom', 8, 'You mailed her the ball from your first points.']] }),
+      Y('Sleep with it', 'Nobody has to know', { morale: 1, health: 1, fame: -1 }, 'Best night\'s sleep of the year.'),
+      Y('Get every teammate to sign it', 'All fifteen', { trust: 1, morale: 1 }, 'Fifteen names. {tvet} writes "calm down" under his.', { rep: [0, 1] }),
     ],
   },
   road: {
@@ -358,9 +358,9 @@ const BEATS = {
     t: ['Long road trip. <w>-<l> away from home lately.', 'You forget which city this is', 'Bag\'s packed. It\'s always packed.', 'Another week of hotel pillows'],
     x: ['The plane smells like tape and wings. {tm} is dealing cards in the back.', '<w>-<l> in other people\'s buildings lately. You packed one sock.', '<w>-<l> on the road this stretch. Your room key doesn\'t work. It\'s for the last hotel.'],
     o: [
-      Y('Sit in on the card game', 'Bring small bills', { trust: 2, cash: -0.02 }, 'You lose to {tm}, then to {trook}. The room gets a little closer.', { then: ['road_2', 'mid late', { how: 'cards' }] }),
+      Y('Sit in on the card game', 'Bring small bills', { trust: 1, cash: -0.02 }, 'You lose to {tm}, then to {trook}. The room gets a little closer.', { then: ['road_2', 'mid late', { how: 'cards' }] }),
       Y('Headphones and sleep', 'Protect the legs', { health: 3, trust: -1 }, 'You wake up on the runway. You couldn\'t say which one.', { then: ['road_2', 'mid late', { how: 'sleep' }] }),
-      Y('Find the best diner', 'Every city has one', { morale: 2, health: -1 }, 'Pie at midnight. You start keeping a list.', { then: ['road_2', 'mid late', { how: 'pie' }] }),
+      Y('Find the best diner', 'Every city has one', { morale: 1, health: -1 }, 'Pie at midnight. You start keeping a list.', { then: ['road_2', 'mid late', { how: 'pie' }] }),
     ],
   },
   road_2: {
@@ -369,7 +369,7 @@ const BEATS = {
     x: { good: ['<w>-<l> away from home since that long trip. The bus sounds different now.', '<w>-<l> in other gyms since then. {tm} has started waving at the boos.'], bad: ['<w>-<l> away from home since that long trip. Even the bus driver sighs.', '<w>-<l> in other gyms since then. The room service guy knows your name.'] },
     o: {
       good: [Y('Run the same trip back', 'Whatever you did, do that', { morale: 1, trust: 1 }, 'Same seat, same snack, same song. Nobody laughs.'), Y('Tip the bus driver', 'He\'s part of this', { morale: 1, cash: -0.02 }, 'He honks the horn all the way out of the lot.', { rep: [0, 1] })],
-      bad: [Y('Call a road-only practice', 'In a high school gym', { trust: 2, health: -2 }, 'A high school gym, a crooked rim, ninety good minutes.', { rep: [0, 1] }), Y('Fly {partner} out', 'Something from home', { morale: 2, trust: -1 }, 'One dinner that isn\'t room service. You feel human.', { need: 'pair', rel: [['partner', 5]] }), Y('Call home every night', 'Hear a real voice', { morale: 1 }, '{mom} puts you on speaker. The dog barks at you.', { rel: [['mom', 4]] })],
+      bad: [Y('Call a road-only practice', 'In a high school gym', { trust: 1, health: -2 }, 'A high school gym, a crooked rim, ninety good minutes.', { rep: [0, 1] }), Y('Fly {partner} out', 'Something from home', { morale: 1, trust: -1 }, 'One dinner that isn\'t room service. You feel human.', { need: 'pair', rel: [['partner', 5]] }), Y('Call home every night', 'Hear a real voice', { morale: 1 }, '{mom} puts you on speaker. The dog barks at you.', { rel: [['mom', 4]] })],
     },
   },
   holiday: {
@@ -377,8 +377,8 @@ const BEATS = {
     t: ['Thanksgiving on the road', 'Turkey day, room 1214'],
     x: ['You can smell somebody else\'s turkey through the vents.', 'The game\'s tomorrow. Today it\'s just a hotel and a parade on TV.', 'Everybody\'s family is somewhere else. The hotel has one pie left.', '{trook} has never missed one at home. He\'s pretending he\'s fine.'],
     o: [
-      Y('Host the whole team', 'Rent the ballroom', { trust: 3, cash: -0.05, health: -1 }, 'Fifteen guys, one long table. {tvet} says grace. It\'s good.', { rep: [0, 2] }),
-      Y('Call {mom} and eat with her', 'Two plates, one screen', { morale: 2 }, 'She props the phone against the gravy. You eat together.', { rel: [['mom', 6]] }),
+      Y('Host the whole team', 'Rent the ballroom', { trust: 1, cash: -0.05, health: -1 }, 'Fifteen guys, one long table. {tvet} says grace. It\'s good.', { rep: [0, 2] }),
+      Y('Call {mom} and eat with her', 'Two plates, one screen', { morale: 1 }, 'She props the phone against the gravy. You eat together.', { rel: [['mom', 6]] }),
       Y('Shoot in an empty gym', 'Best day for it', { health: -2, trust: 1, morale: 1 }, 'Just you and the hum of the lights. You kind of love it.'),
     ],
   },
@@ -387,7 +387,7 @@ const BEATS = {
     t: ['Landed at three. Tip is at seven.', 'Second night of a back-to-back'],
     x: ['Different city, same shorts. {trainer} is already unrolling the tape.', 'The bus has the lights off. Nobody has said a word since the airport.', 'Your legs feel like somebody else\'s. {trainer} has a table open and a look.', 'About <min> minutes last night. {trainer} asks how you are and doesn\'t believe you.'],
     o: [
-      Y('Play. People paid.', 'Somebody\'s only game', { fame: 1, trust: 2, health: -3 }, 'A kid in the corner has your jersey on. That\'s who it\'s for.', { rep: [2, 1] }),
+      Y('Play. People paid.', 'Somebody\'s only game', { fame: 1, trust: 1, health: -3 }, 'A kid in the corner has your jersey on. That\'s who it\'s for.', { rep: [2, 1] }),
       Y('Get on the table', 'Listen to {trainer:first}', { health: 3, fame: -1, trust: -1 }, 'An hour of needles. You feel new. New-ish.', { rel: [['trainer', 5]] }),
       Y('Three coffees', 'It\'s not science', { morale: 1 }, 'You talk very fast on defense. It sort of works.', { p: 0.6, no: { fx: { health: -2, morale: -1 }, s: 'You\'re up until five. You count the ceiling tiles.' } }),
     ],
@@ -397,8 +397,8 @@ const BEATS = {
     t: ['Snowed in. Nobody\'s flying tonight.', 'The plane isn\'t going anywhere'],
     x: ['Fourteen inches on the wings. {tm} is asleep across four chairs.', 'The pilot says maybe midnight. The pilot does not sound sure.', 'Fifteen big men, one small gate. The vending machine is already empty.', 'The board says delayed. The window says never.'],
     o: [
-      Y('Order forty pizzas', 'For the whole gate', { fame: 2, cash: -0.02, health: -1 }, 'Strangers toast you with garlic bread. Somebody films it.', { rep: [2, 1] }),
-      Y('Start a card table', 'Suitcase for a table', { trust: 2, morale: 1, health: -1 }, 'It goes until four. {tvet} wins everything and buys breakfast.'),
+      Y('Order forty pizzas', 'For the whole gate', { fame: 1, cash: -0.02, health: -1 }, 'Strangers toast you with garlic bread. Somebody films it.', { rep: [2, 1] }),
+      Y('Start a card table', 'Suitcase for a table', { trust: 1, morale: 1, health: -1 }, 'It goes until four. {tvet} wins everything and buys breakfast.'),
       Y('Sleep on the floor', 'You\'ve had worse', { health: 1, morale: -1 }, 'Your bag is a fine pillow. Your neck disagrees by Thursday.'),
     ],
   },
@@ -409,9 +409,9 @@ const BEATS = {
     t: ['3:01 p.m. You\'re still one of the <club>.', 'Deadline day. The phone finally stops.', 'The deadline passes. You\'re still here.', 'Nobody traded you today'],
     x: ['{tm} hugs you for no reason. You both know the reason.', 'The TV in the lounge finally goes back to cartoons.', 'You told everybody you weren\'t nervous. You checked it forty times.', '{agent} texts a thumbs up at 3:01. You didn\'t know you were holding your breath.'],
     o: [
-      Y('Call {gm} and say thanks', 'He could\'ve moved you', { trust: 2 }, 'He says it was never close. He pauses first, though.', { rel: [['gm', 6, 'You called to say thanks at the deadline.']] }),
+      Y('Call {gm} and say thanks', 'He could\'ve moved you', { trust: 1 }, 'He says it was never close. He pauses first, though.', { rel: [['gm', 6, 'You called to say thanks at the deadline.']] }),
       Y('Ask {agent} who called', 'You want to know', { morale: 1, trust: -1 }, '"Two teams." Which two? "Two good ones."', { p: 0.6, no: { fx: { morale: -2 }, s: '"Nobody." He says it gently. It doesn\'t help.' }, rel: [['agent', 2]] }),
-      Y('Unpack the last box', 'You live here now', { morale: 2, fame: -1 }, 'It\'s been taped since you moved in. It\'s all shoes.'),
+      Y('Unpack the last box', 'You live here now', { morale: 1, fame: -1 }, 'It\'s been taped since you moved in. It\'s all shoes.'),
     ],
   },
   breakweek: {
@@ -419,8 +419,8 @@ const BEATS = {
     t: ['All-Star break. Five days off. Where to?', 'Everybody\'s phone has a beach on it', 'The break\'s here. So is your couch.', 'Five days, no games. Now what?'],
     x: ['{tm} is already in sandals. Your bag is still sitting there, empty.', 'No games, no film, no bus. You\'re not sure what your hands are for.', 'The league goes quiet. Your body would like to discuss some things.', 'You\'re not in the game. You\'re also not in a gym, unless you want to be.'],
     o: [
-      Y('A beach, no phone', 'Not one jumper', { morale: 3, health: 1, trust: -2 }, 'You read half a book. It had a cover and everything.', { then: ['fresh_2', 'late', { how: 'beach' }] }),
-      Y('Home to {mom}\'s couch', 'She\'s already cooking', { morale: 2, health: -1 }, 'You sleep in your old bed. Your feet hang off by a foot.', { rel: [['mom', 7, 'You came home for the break.']] }),
+      Y('A beach, no phone', 'Not one jumper', { morale: 1, health: 1, trust: -2 }, 'You read half a book. It had a cover and everything.', { then: ['fresh_2', 'late', { how: 'beach' }] }),
+      Y('Home to {mom}\'s couch', 'She\'s already cooking', { morale: 1, health: -1 }, 'You sleep in your old bed. Your feet hang off by a foot.', { rel: [['mom', 7, 'You came home for the break.']] }),
       Y('Stay and work', 'The gym\'s empty', { trust: 2, health: -3, morale: 1 }, 'Five days, just you and a ball machine named Doris.', { then: ['fresh_2', 'late', { how: 'gym' }] }),
     ],
   },
@@ -430,9 +430,9 @@ const BEATS = {
     x: { beachup: ['<was> a night before the break. <now> after. You look rested because you are.'], beachdn: ['<was> a night before the break. <now> after. {beat} has found the photo.'], gymup: ['<was> a night before the break. <now> after. The empty gym paid you back.'], gymdn: ['<was> a night before the break. <now> after. Your legs never got a day off.'] },
     o: {
       beachup: [Y('Tell the young guys to rest', 'It\'s a skill', { trust: 1, morale: 1 }, '{trook} books a flight before you finish the sentence.'), Y('Take full credit', 'You planned this', { fame: 1, trust: -1 }, '"It was a training trip." Nobody believes you. Nobody cares.', { rep: [1, 0] })],
-      beachdn: [Y('Own the photo', 'Good hat, too', { morale: -1, fame: 1 }, '"It\'s a good hat." The hat sells out.', { rep: [1, 1] }), Y('Stay late this week', 'Make it go away', { health: -2, trust: 2 }, 'Three late nights. The photo stops coming up.')],
-      gymup: [Y('Buy Doris a bow', 'She\'s earned it', { morale: 2 }, 'A red one. The equipment guy says it\'s staying on.', { rep: [1, 0] }), Y('Show {trook} the drill', 'Pass it on', { trust: 2, morale: -1 }, 'He misses forty straight. So did you.', { rep: [0, 1] })],
-      gymdn: [Y('Take two days now', 'Late, but take them', { health: 3, trust: -1 }, 'You sleep until noon. You wake up a little taller.'), Y('Push through it', 'It\'ll come', { trust: 2, health: -3 }, 'You tape both ankles and go. That\'s the job.')],
+      beachdn: [Y('Own the photo', 'Good hat, too', { morale: -1, fame: 1 }, '"It\'s a good hat." The hat sells out.', { rep: [1, 1] }), Y('Stay late this week', 'Make it go away', { health: -2, trust: 1 }, 'Three late nights. The photo stops coming up.')],
+      gymup: [Y('Buy Doris a bow', 'She\'s earned it', { morale: 1 }, 'A red one. The equipment guy says it\'s staying on.', { rep: [1, 0] }), Y('Show {trook} the drill', 'Pass it on', { trust: 1, morale: -1 }, 'He misses forty straight. So did you.', { rep: [0, 1] })],
+      gymdn: [Y('Take two days now', 'Late, but take them', { health: 3, trust: -1 }, 'You sleep until noon. You wake up a little taller.'), Y('Push through it', 'It\'ll come', { trust: 1, health: -3 }, 'You tape both ankles and go. That\'s the job.')],
     },
   },
   snub: {
@@ -440,8 +440,8 @@ const BEATS = {
     t: ['The All-Star team is out. You\'re not on it.', '<avg> a night, and no All-Star call'],
     x: ['<avg> a night, and they picked somebody else. {beat} wants to know how you feel.', 'Your phone buzzes all day. "You got robbed." You read every one.'],
     o: [
-      Y('"They\'ll remember this"', 'Say it on the record', { fame: 2, trust: -1, morale: -1 }, 'It\'s on a shirt by Friday. You didn\'t make the shirt.', { rep: [2, -1], then: ['snub_2', 'late', { mad: 1 }] }),
-      Y('Congratulate the guys who made it', 'Mean it', { trust: 2 }, 'You text all of them. Two of them say it should\'ve been you.', { rep: [0, 2], then: ['snub_2', 'late', {}] }),
+      Y('"They\'ll remember this"', 'Say it on the record', { fame: 1, trust: -1, morale: -1 }, 'It\'s on a shirt by Friday. You didn\'t make the shirt.', { rep: [2, -1], then: ['snub_2', 'late', { mad: 1 }] }),
+      Y('Congratulate the guys who made it', 'Mean it', { trust: 1 }, 'You text all of them. Two of them say it should\'ve been you.', { rep: [0, 2], then: ['snub_2', 'late', {}] }),
       Y('Turn the phone off', 'Four quiet days', { health: 2, morale: 1, fame: -1 }, 'You fish. You\'re terrible at it. It\'s perfect.'),
     ],
   },
@@ -450,7 +450,7 @@ const BEATS = {
     t: { up: ['They left you off. You didn\'t let it go.'], down: ['Life after the snub'] },
     x: { up: ['<was> a night when they left you off. <now> since. {critic} swears he voted for you.'], down: ['<was> a night when they left you off. <now> since. Some people think it got to you.'] },
     o: {
-      up: [Y('Send the voters a card', 'Handwritten', { fame: 2, trust: -1 }, '"Thinking of you." Three of them post it.', { rep: [2, 0] }), Y('Say it helped', 'It did', { trust: 1, morale: 1 }, '"I needed it." {tvet} says you never needed it.', { rep: [0, 1] })],
+      up: [Y('Send the voters a card', 'Handwritten', { fame: 1, trust: -1 }, '"Thinking of you." Three of them post it.', { rep: [2, 0] }), Y('Say it helped', 'It did', { trust: 1, morale: 1 }, '"I needed it." {tvet} says you never needed it.', { rep: [0, 1] })],
       down: [Y('Say it got to you', 'It did', { morale: 1, trust: 1, fame: -1 }, 'Honest is rare in April. People notice.', { rep: [1, 2] }), Y('Say you were tired', 'Also true', { health: 1, morale: -1 }, 'You were. You are. The bed is right there.')],
     },
   },
@@ -459,9 +459,9 @@ const BEATS = {
     t: ['The All-Star Game is tied. In the fourth.', 'Sunday night, and it got serious', 'All-Star Sunday, five minutes left', 'Somebody just called timeout. In an All-Star Game.'],
     x: ['The jokes stopped about three minutes ago. Somebody dove for a loose ball.', 'Nobody has played defense for three quarters. Suddenly everybody is.', 'Ten of the best alive, and somebody just took a charge. In February.'],
     o: [
-      Y('Guard somebody for real', 'Start the fight', { trust: 2, health: -2 }, 'You pick up full court. The whole building stands.', { rep: [1, 2] }),
+      Y('Guard somebody for real', 'Start the fight', { trust: 1, health: -2 }, 'You pick up full court. The whole building stands.', { rep: [1, 2] }),
       Y('Throw it off the glass', 'It\'s still a show', { fame: 2 }, 'Off the glass, two hands, pandemonium. That\'s the clip.', { p: (L) => 0.35 + (L.rt.ath - 60) * 0.009, no: { fx: { fame: 1, morale: -2 }, s: 'It hits the shot clock. That\'s also the clip.' }, rep: [2, -1] }),
-      Y('Sub out, enjoy the view', 'Best seat there is', { morale: 2, health: 1, fame: -1 }, 'Your feet are up. You\'re between two legends. Remember this.'),
+      Y('Sub out, enjoy the view', 'Best seat there is', { morale: 1, health: 1, fame: -1 }, 'Your feet are up. You\'re between two legends. Remember this.'),
     ],
   },
   mvptalk: {
@@ -469,7 +469,7 @@ const BEATS = {
     t: ['You\'re <rank> in the MVP race', 'Your name is in the MVP talk', 'MVP ladder: you\'re <rank>', 'They\'re chanting it again'],
     x: ['{critic} says no. {beat} says yes. {mom} says obviously.', 'Somebody made a graphic. You\'re on it. {beat} wants twenty minutes.', 'You hear it at the free throw line now. Three letters.'],
     o: [
-      Y('Say you\'re the MVP', 'Somebody has to', { fame: 3, trust: -2 }, '"Yeah. It\'s me." The clip has its own clip.', { rep: [2, -2], then: ['mvp_2', 'late', { said: 1 }] }),
+      Y('Say you\'re the MVP', 'Somebody has to', { fame: 1, trust: -2 }, '"Yeah. It\'s me." The clip has its own clip.', { rep: [2, -2], then: ['mvp_2', 'late', { said: 1 }] }),
       Y('Talk about the team', 'It\'s the right answer', { trust: 2 }, 'You name eleven teammates. {beat} runs out of tape.', { rep: [0, 2], then: ['mvp_2', 'late', {}] }),
       Y('Sit out the interviews', 'Let the games talk', { health: 1, fame: -1 }, 'You mail a one-word answer: "Hoops."', { then: ['mvp_2', 'late', {}] }),
     ],
@@ -479,8 +479,8 @@ const BEATS = {
     t: { won: ['The trophy needs a place to live', 'MVP. It\'s heavier than it looks.'], lost: ['The MVP went to somebody else', 'No MVP this year', 'The envelope had another name in it'] },
     x: { won: ['You were <rank> in February. Now it\'s on your coffee table, on top of the mail.'], lost: ['You were <rank> in February. You watch the speech with the sound off.'] },
     o: {
-      won: [Y('Put it at {mom}\'s house', 'Next to the TV', { morale: 1 }, 'She dusts it every day. She dusts it twice on Sundays.', { rel: [['mom', 8, 'The MVP lives at her house.']] }), Y('Take it to practice', 'Let everybody hold it', { trust: 2, health: -1 }, 'Everybody takes a picture with it. {trook} takes nine.', { rep: [0, 2] })],
-      lost: [Y('Text him congrats', 'He earned it', { trust: 2, morale: -1 }, 'You send it before the speech is even over.', { rep: [0, 2] }), Y('Save the speech', 'For next summer', { morale: 1, health: -1 }, 'You watch it once a week. It works better than coffee.')],
+      won: [Y('Put it at {mom}\'s house', 'Next to the TV', { morale: 1 }, 'She dusts it every day. She dusts it twice on Sundays.', { rel: [['mom', 8, 'The MVP lives at her house.']] }), Y('Take it to practice', 'Let everybody hold it', { trust: 1, health: -1 }, 'Everybody takes a picture with it. {trook} takes nine.', { rep: [0, 2] })],
+      lost: [Y('Text him congrats', 'He earned it', { trust: 1, morale: -1 }, 'You send it before the speech is even over.', { rep: [0, 2] }), Y('Save the speech', 'For next summer', { morale: 1, health: -1 }, 'You watch it once a week. It works better than coffee.')],
     },
   },
   roytalk: {
@@ -488,8 +488,8 @@ const BEATS = {
     t: ['Rookie of the Year talk. About you.', '<avg> a night, and the rookie lists are out'],
     x: ['You\'re on every ladder. {tvet} says ladders are for painters.', '<avg> a night. You screenshot the list, then you delete it, then you screenshot it again.'],
     o: [
-      Y('Say you want it', 'You do want it', { fame: 2, trust: -1 }, 'It\'s honest. The vets give you a crown made of tape.', { rep: [1, 0], then: ['roy_2', 'late', { said: 1 }] }),
-      Y('Ask {tvet} how to finish', 'He\'s been here before', { trust: 2, morale: -1 }, '"Sleep and vegetables." You were hoping for more.', { rep: [0, 1], then: ['roy_2', 'late', {}] }),
+      Y('Say you want it', 'You do want it', { fame: 1, trust: -1 }, 'It\'s honest. The vets give you a crown made of tape.', { rep: [1, 0], then: ['roy_2', 'late', { said: 1 }] }),
+      Y('Ask {tvet} how to finish', 'He\'s been here before', { trust: 1, morale: -1 }, '"Sleep and vegetables." You were hoping for more.', { rep: [0, 1], then: ['roy_2', 'late', {}] }),
     ],
   },
   roy_2: {
@@ -497,8 +497,8 @@ const BEATS = {
     t: { won: ['Rookie of the Year. The vets are waiting.'], lost: ['Somebody else is Rookie of the Year'] },
     x: { won: ['<avg> a night, and the trophy. The vets have filled your car with popcorn.'], lost: ['<avg> a night. It wasn\'t enough. The room is being very nice about it.'] },
     o: {
-      won: [Y('Drive it home like that', 'Windows down', { morale: 2, fame: 1, trust: -1 }, 'Popcorn down the whole highway. Best drive of your life.', { rep: [1, 0] }), Y('Make them clean it', 'You outrank them now', { trust: -1, morale: 2 }, 'You do not outrank them. You clean it.')],
-      lost: [Y('Write the name down', 'For next year', { morale: 1 }, 'Inside of your locker, small letters. You\'ll see him again.'), Y('Buy {tvet} dinner', 'He got you here', { trust: 2, cash: -0.02 }, 'He orders the lobster. Then he orders yours.', { rep: [0, 1] })],
+      won: [Y('Drive it home like that', 'Windows down', { morale: 1, fame: 1, trust: -1 }, 'Popcorn down the whole highway. Best drive of your life.', { rep: [1, 0] }), Y('Make them clean it', 'You outrank them now', { trust: -1, morale: 1 }, 'You do not outrank them. You clean it.')],
+      lost: [Y('Write the name down', 'For next year', { morale: 1 }, 'Inside of your locker, small letters. You\'ll see him again.'), Y('Buy {tvet} dinner', 'He got you here', { trust: 1, cash: -0.02 }, 'He orders the lobster. Then he orders yours.', { rep: [0, 1] })],
     },
   },
   sixthtalk: {
@@ -506,7 +506,7 @@ const BEATS = {
     t: ['First man off the bench. People are talking.', '<avg> a night off the bench. People notice.'],
     x: ['The building gets loud when you check in. {coach} lets it get loud first.', '{beat} is writing the bench story. You\'re the bench story.'],
     o: [
-      Y('Lean into it', 'Sixth man, first name', { fame: 2, morale: 1, trust: -1 }, 'You get a warmup that says SIX. It sells.', { rep: [2, 1] }),
+      Y('Lean into it', 'Sixth man, first name', { fame: 1, morale: 1, trust: -1 }, 'You get a warmup that says SIX. It sells.', { rep: [2, 1] }),
       Y('Say you\'d rather start', 'It\'s true', { morale: 1, trust: -2, fame: 1 }, '{gm} reads it at breakfast. So does the guy ahead of you.', { rep: [0, -1] }),
       Y('Credit the second unit', 'All five of you', { trust: 2 }, 'They name the group chat after it.', { rep: [0, 2] }),
     ],
@@ -517,7 +517,7 @@ const BEATS = {
     x: ['<n> games already. College was half that. Your legs are filing a complaint.'],
     o: [
       Y('Sleep, eat, repeat', 'Boring works', { health: 3, morale: -1, fame: -1 }, 'You buy blackout curtains. You love the curtains.'),
-      Y('Run through it', 'Walls break', { trust: 2, health: -3 }, 'You run at it every day. It gives a little.'),
+      Y('Run through it', 'Walls break', { trust: 1, health: -3 }, 'You run at it every day. It gives a little.'),
       Y('Ask {tvet} for his secret', 'He has one', { trust: 1, morale: 1 }, 'It\'s naps. The secret is naps.', { rep: [0, 1] }),
     ],
   },
@@ -526,9 +526,9 @@ const BEATS = {
     t: ['February. Practice has no pulse.', 'Nobody has made a joke since Tuesday'],
     x: ['The gym clock has said four-fifteen for an hour.', 'Somebody yawned in a defensive stance. {coach} saw it.', 'Gray outside, gray inside. {coach} blows the whistle and gets a yawn.', 'Same drills, same gym, same faces. Somebody needs to do something dumb.'],
     o: [
-      Y('Fill {trook}\'s car with popcorn', 'Tradition', { morale: 3, trust: -2 }, 'He finds kernels until May. He\'ll do it to somebody next year.', { rep: [1, 0] }),
-      Y('Call a half-court shot', 'Miss and everybody runs', { morale: 2, trust: 1 }, 'Nothing but net. Practice is over. You\'re a hero.', { p: 0.35, no: { fx: { health: -1, trust: 1 }, s: 'Off the scoreboard. Everybody runs. They\'re laughing, though.' } }),
-      Y('Set the pace yourself', 'Loud, first in line', { trust: 2, health: -2 }, 'You talk through every drill. By the end they\'re talking back.', { rep: [0, 1] }),
+      Y('Fill {trook}\'s car with popcorn', 'Tradition', { morale: 1, trust: -2 }, 'He finds kernels until May. He\'ll do it to somebody next year.', { rep: [1, 0] }),
+      Y('Call a half-court shot', 'Miss and everybody runs', { morale: 1, trust: 1 }, 'Nothing but net. Practice is over. You\'re a hero.', { p: 0.35, no: { fx: { health: -1, trust: 1 }, s: 'Off the scoreboard. Everybody runs. They\'re laughing, though.' } }),
+      Y('Set the pace yourself', 'Loud, first in line', { trust: 1, health: -2 }, 'You talk through every drill. By the end they\'re talking back.', { rep: [0, 1] }),
     ],
   },
   hospital: {
@@ -536,9 +536,9 @@ const BEATS = {
     t: ['A kid asks if you\'ll score for him', 'Room 412 has a poster of you'],
     x: ['No cameras, one hallway, a lot of small slippers. He\'s been awake since five.', 'The nurse says he hasn\'t talked all week. He\'s talking now.', 'He\'s nine. He has a whiteboard with your stats on it. They\'re correct.', 'He wants a dunk. His sister wants you to know she likes {tm} better.'],
     o: [
-      Y('Promise him one', 'Your next game', { morale: 2, fame: 1, trust: -1 }, 'You point at the camera after it. He sees it.', { rep: [2, 1] }),
-      Y('Play cards for an hour', 'No cameras', { morale: 2, health: -1 }, 'He cheats. He\'s good at it. You go back next month.', { rep: [0, 2] }),
-      Y('Bring the whole team', 'All fifteen', { trust: 2, fame: 1, health: -1 }, 'Fifteen men, one hallway, a lot of selfies.', { rep: [2, 1] }),
+      Y('Promise him one', 'Your next game', { morale: 1, fame: 1, trust: -1 }, 'You point at the camera after it. He sees it.', { rep: [2, 1] }),
+      Y('Play cards for an hour', 'No cameras', { morale: 1, health: -1 }, 'He cheats. He\'s good at it. You go back next month.', { rep: [0, 2] }),
+      Y('Bring the whole team', 'All fifteen', { trust: 1, fame: 1, health: -1 }, 'Fifteen men, one hallway, a lot of selfies.', { rep: [2, 1] }),
     ],
   },
 
@@ -550,7 +550,7 @@ const BEATS = {
     o: [
       Y('Put it on your back', 'Give me the ball', {}, 'Late, tight, and your number\'s called.', { play: 'o' }),
       Y('Win it with a stop', 'One stop', {}, 'You clap twice and slide over to their best man.', { play: 'd' }),
-      Y('Keep the group calm', 'Breathe', { trust: 2 }, { W: 'Nobody rushes. <p> points and a win you needed.', L: 'Nobody rushes. It slips away anyway. A long quiet flight.' }, { won: 1, rep: [0, 1] }),
+      Y('Keep the group calm', 'Breathe', { trust: 1 }, { W: 'Nobody rushes. <p> points and a win you needed.', L: 'Nobody rushes. It slips away anyway. A long quiet flight.' }, { won: 1, rep: [0, 1] }),
     ],
   },
   toprest: {
@@ -558,9 +558,9 @@ const BEATS = {
     t: ['<seed> is locked up. How do you feel, really?', 'You finished <seed>. Everybody\'s tired.'],
     x: ['The next one\'s for keeps. {trainer} pats the table twice.', '{trainer} closes the door first. "No coaches in here. The truth."', 'A whole season is in your knees. {trainer} already knows the answer.'],
     o: [
-      Y('Tell her the truth', 'Everything hurts', { health: 3, trust: -1 }, 'She has a plan for each thing that hurts. It\'s a long plan.', { rel: [['trainer', 6, 'You told her the truth in April.']] }),
-      Y('"Never better"', 'Lie well', { trust: 2, health: -2 }, 'She writes down the opposite of what you said.', { rel: [['trainer', -4]] }),
-      Y('Ask how {tvet} is', 'He won\'t say', { trust: 2, morale: -1 }, 'He wouldn\'t have told her. Now he gets two days off.', { rep: [0, 1] }),
+      Y('Tell her the truth', 'Everything hurts', { health: 3, trust: -2 }, 'She has a plan for each thing that hurts. It\'s a long plan.', { rel: [['trainer', 6, 'You told her the truth in April.']] }),
+      Y('"Never better"', 'Lie well', { trust: 1, health: -2 }, 'She writes down the opposite of what you said.', { rel: [['trainer', -4]] }),
+      Y('Ask how {tvet} is', 'He won\'t say', { trust: 1, morale: -1 }, 'He wouldn\'t have told her. Now he gets two days off.', { rep: [0, 1] }),
     ],
   },
   finale: {
@@ -568,9 +568,9 @@ const BEATS = {
     t: ['Game 82. How did you go out?', 'The last one on the schedule: the <opp>'],
     x: ['You had <p> in a <res>, and then nobody knew where to stand.', 'The last box score of the year. You had <p> in a <res>.', 'Fans threw everything they had left. You finished with <p> in a <res>.'],
     o: [
-      Y('Shoes off, into the stands', 'Some kid\'s summer', { fame: 2, health: -1 }, 'You walk off in your socks. The kid\'s wearing one on each hand.', { rep: [2, 0] }),
+      Y('Shoes off, into the stands', 'Some kid\'s summer', { fame: 1, health: -1 }, 'You walk off in your socks. The kid\'s wearing one on each hand.', { rep: [2, 0] }),
       Y('Shake every hand', 'Ushers too', { trust: 1, morale: 1 }, 'It takes forty minutes. {beat} times it.', { rep: [1, 2] }),
-      Y('Straight to the film', 'No goodbyes', { trust: 2, morale: -1 }, 'You\'ve got a list by midnight. It\'s a long list.', { rep: [-1, 1] }),
+      Y('Straight to the film', 'No goodbyes', { trust: 1, morale: -1 }, 'You\'ve got a list by midnight. It\'s a long list.', { rep: [-1, 1] }),
     ],
   },
   soclose: {
@@ -578,8 +578,8 @@ const BEATS = {
     t: ['<v> a night. So close to <m>.', 'You finish at <v>. Not <m>. <v>.'],
     x: ['One more bucket a month. {tm} has done the math and won\'t stop telling you.', 'You can name every free throw you missed. You start naming them.'],
     o: [
-      Y('Round it up', 'Close enough', { morale: 2, trust: -1 }, 'You tell people <m>. {beat} prints <v>.', { rep: [1, -1] }),
-      Y('Write <v> on the mirror', 'See it all summer', { morale: -1, trust: 2 }, 'You\'ll shave next to that number until October.', { rep: [0, 1] }),
+      Y('Round it up', 'Close enough', { morale: 1, trust: -1 }, 'You tell people <m>. {beat} prints <v>.', { rep: [1, -1] }),
+      Y('Write <v> on the mirror', 'See it all summer', { morale: -1, trust: 1 }, 'You\'ll shave next to that number until October.', { rep: [0, 1] }),
     ],
   },
   lockers: {
@@ -588,8 +588,8 @@ const BEATS = {
     x: ['Fifteen guys, fifteen trash bags. Somebody\'s playing sad music on purpose.', 'You find a sock from November. {gm} is doing the rounds.'],
     o: [
       Y('Tell {gm} what\'s missing', 'He asked', { trust: 1, morale: 1 }, 'He writes it down. All of it. It takes two pages.', { p: 0.55, no: { fx: { trust: -2 }, s: 'He didn\'t really ask. His face says so.' }, rel: [['gm', 3]] }),
-      Y('Book the gym for Monday', 'Season\'s over. So?', { trust: 2, health: -2 }, 'Monday, eight a.m. {trook} is already there.', { rep: [0, 1] }),
-      Y('Say a real goodbye', 'Half of them won\'t be back', { morale: 2, health: -1 }, 'You mean every hug. You keep the sock.', { rep: [1, 1] }),
+      Y('Book the gym for Monday', 'Season\'s over. So?', { trust: 1, health: -2 }, 'Monday, eight a.m. {trook} is already there.', { rep: [0, 1] }),
+      Y('Say a real goodbye', 'Half of them won\'t be back', { morale: 1, health: -1 }, 'You mean every hug. You keep the sock.', { rep: [1, 1] }),
     ],
   },
   all82: {
@@ -597,7 +597,7 @@ const BEATS = {
     t: ['All <n>. You didn\'t miss one.', '<n> games, <n> times you showed up'],
     x: ['Not a cold, not a tweak, not a day off. {trainer} knocks on the table.', 'Somebody on the radio calls it old school. You feel old school.', '{trainer} says nobody does that anymore. She sounds proud and a little worried.', 'Bad backs, bad flights, one flu. You played through all of it.'],
     o: [
-      Y('Frame the schedule', 'Every box checked', { morale: 2, trust: -1 }, 'It hangs in the hall. You straighten it every time you pass.', { rep: [1, 0] }),
+      Y('Frame the schedule', 'Every box checked', { morale: 1, trust: -1 }, 'It hangs in the hall. You straighten it every time you pass.', { rep: [1, 0] }),
       Y('Thank {trainer}', 'She kept you standing', { trust: 1 }, 'She hands you a bill for the tape. She\'s joking. Mostly.', { rep: [0, 1], rel: [['trainer', 8, 'You thanked her for all eighty-two.']] }),
       Y('Ask for two days in bed', 'Two whole days', { health: 2, trust: -1 }, 'You sleep through both. You don\'t remember either.'),
     ],
@@ -607,9 +607,9 @@ const BEATS = {
     t: ['{beat} wants you to grade your season', 'A letter grade. For you. By you.'],
     x: ['<avg> a night. He slides a napkin over and hands you a pen.', '"No long answers," he says. "One letter." You had <avg> a night.'],
     o: [
-      Y('"A. Next question."', 'Leave no doubt', { fame: 2, trust: -2 }, 'He prints it huge. {tm} writes "A minus" on your chair.', { rep: [2, -1] }),
+      Y('"A. Next question."', 'Leave no doubt', { fame: 1, trust: -2 }, 'He prints it huge. {tm} writes "A minus" on your chair.', { rep: [2, -1] }),
       Y('"B. Ask upstairs."', 'Honest, with a smile', { trust: 1 }, '{gm} says B too. He took longer to say it.', { rep: [0, 1] }),
-      Y('"C. I can do more."', 'Hard on yourself', { trust: 2, morale: -2 }, 'It\'s the quote of the week. You meant it.', { rep: [0, 2] }),
+      Y('"C. I can do more."', 'Hard on yourself', { trust: 1, morale: -2 }, 'It\'s the quote of the week. You meant it.', { rep: [0, 2] }),
     ],
   },
   billboard: {
@@ -617,9 +617,9 @@ const BEATS = {
     t: ['They put your face on a building', 'You\'re forty feet tall downtown'],
     x: ['Traffic slows down under it. Some of that is you.', 'The playoffs are coming and the city went big. They got your good side.', 'The whole block is painted <club> colors. {mom} wants a picture under it.'],
     o: [
-      Y('Go stand under it', 'Hat low', { fame: 2, health: -1 }, 'It takes four seconds for somebody to notice. Then it\'s a crowd.', { rep: [2, 0] }),
-      Y('Ask for the whole team', 'All of you up there', { trust: 2, fame: -1 }, 'They repaint it by Friday. {trook} drives past it eleven times.', { rep: [0, 2] }),
-      Y('Send {mom} the picture', 'She\'ll print it', { morale: 2 }, 'She prints it. Life size is not a real option. She asked.', { rel: [['mom', 5]] }),
+      Y('Go stand under it', 'Hat low', { fame: 1, health: -1 }, 'It takes four seconds for somebody to notice. Then it\'s a crowd.', { rep: [2, 0] }),
+      Y('Ask for the whole team', 'All of you up there', { trust: 1, fame: -1 }, 'They repaint it by Friday. {trook} drives past it eleven times.', { rep: [0, 2] }),
+      Y('Send {mom} the picture', 'She\'ll print it', { morale: 1 }, 'She prints it. Life size is not a real option. She asked.', { rel: [['mom', 5]] }),
     ],
   },
   jerseyswap: {
@@ -627,8 +627,8 @@ const BEATS = {
     t: ['Last home game. A kid holds up a sign.', 'The sign says he\'s been here every night'],
     x: ['His dad says he does his homework in the second quarter.', 'He\'s about ten. He\'s been to all forty-one. He has the ticket stubs.', 'Same seat, same sign, all year. Tonight it says "thank you."'],
     o: [
-      Y('Give him the jersey', 'Off your back', { fame: 2, health: -1 }, 'It goes past his knees. He won\'t take it off for school.', { rep: [2, 1] }),
-      Y('Walk him through the tunnel', 'Show him the room', { morale: 2, fame: 1, trust: -1 }, 'He sits in your chair. He tells {tvet} to box out.', { rep: [2, 1] }),
+      Y('Give him the jersey', 'Off your back', { fame: 1, health: -1 }, 'It goes past his knees. He won\'t take it off for school.', { rep: [2, 1] }),
+      Y('Walk him through the tunnel', 'Show him the room', { morale: 1, fame: 1, trust: -1 }, 'He sits in your chair. He tells {tvet} to box out.', { rep: [2, 1] }),
       Y('Sign the sign', 'And keep moving', { trust: 1, morale: -1 }, 'You write "see you in October." He holds you to it.', { rep: [1, 0] }),
     ],
   },
@@ -638,7 +638,7 @@ const BEATS = {
     x: ['Somebody left theirs on the training table. You didn\'t look. You looked.', 'One line, one name. {tm} is trying to read yours.', 'Nobody will see it. Everybody will ask.'],
     o: [
       Y('Write {topp}', 'He gave you a long night', { trust: 1 }, 'You still see that crossover. It gets your vote.', { rep: [0, 1] }),
-      Y('Write your own name', 'Practice counts', { morale: 2, trust: -1 }, 'Somebody leaks it. It was funny. Mostly funny.', { rep: [1, -1] }),
+      Y('Write your own name', 'Practice counts', { morale: 1, trust: -1 }, 'Somebody leaks it. It was funny. Mostly funny.', { rep: [1, -1] }),
       Y('Leave it blank', 'Never tell them', { morale: 1, fame: -1 }, 'You fold it in half. Nobody got the better of you. On paper.'),
     ],
   },
@@ -647,8 +647,8 @@ const BEATS = {
     t: ['The people who run your day', 'Who gets the envelope this year?'],
     x: ['You\'ve never once wondered where the clean socks come from. You do now.', 'Laundry, film, ice, planes. They were all here before you every morning.', 'April is when you say thanks to the folks nobody interviews.'],
     o: [
-      Y('An envelope for each', 'A good one', { trust: 2, cash: -0.1 }, 'The laundry guy cries. You did not plan for that.', { rep: [0, 2] }),
-      Y('Cook for them', 'You\'re bad at it', { morale: 2, health: -1 }, 'It\'s burnt. They eat all of it. They\'re pros.', { rep: [1, 1] }),
+      Y('An envelope for each', 'A good one', { trust: 1, cash: -0.1 }, 'The laundry guy cries. You did not plan for that.', { rep: [0, 2] }),
+      Y('Cook for them', 'You\'re bad at it', { morale: 1, health: -1 }, 'It\'s burnt. They eat all of it. They\'re pros.', { rep: [1, 1] }),
       Y('Say it out loud', 'By name, on TV', { fame: 1, trust: 1, morale: -1 }, 'You list eleven names in a postgame. They all have it saved.', { rep: [1, 2] }),
     ],
   },
@@ -908,22 +908,6 @@ function beatMoment(L, card, side) {
   if (mateIsReal(L)) ctx.mateReal = 1;
   L.pending.unshift({ id: 'moment', kind: 'moment', key: 'moment:' + L.year + ':' + card.ctx.slot + ':' + card.ctx.b, eyebrow: card.eyebrow, scene: m.scene, title: m.title, text: m.text(L, k.opp), ctx,
     options: opts.map((o) => ({ label: o.label, hint: o.hint })) });
-}
-/* A GOOD WEEK IS THIS SEASON'S. What the beats moved on the four meters (and
-   the possessions they gave you) counts while the season is played, on your
-   minutes, your nights and your name, and is handed back when it is filed.
-   So a career is worth what it was before it had more to answer: seven of
-   these a season would otherwise walk every meter to the top. Kept as what
-   really moved, after the meters' own ends, so nothing is taken that was
-   never given. */
-function beatMoved(L, a, b) {
-  const s = L.season;
-  if (!s || s.amateur) return;
-  const d = s.bd || (s.bd = {});
-  for (const k of METERS) if (b.m[k] !== a.m[k]) d[k] = (d[k] || 0) + b.m[k] - a.m[k];
-}
-function beatSettle(L, s) {
-  for (const k in s.bd || {}) L.m[k] = clamp(L.m[k] - s.bd[k], 0, 100);
 }
 /* The answers to a beat (choose() runs them). `won` is the box score of the
    night the card was about. A gamble says how it went in its tone, and never
