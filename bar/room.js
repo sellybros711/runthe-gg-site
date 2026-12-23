@@ -11,13 +11,21 @@
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { cellsOf } from './map.js?v=24';
+import { cellsOf } from './map.js?v=28';
 import { chrome, lacquer, handleGeometry, pixelSurface } from './look.js?v=6';
-import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=14';
-import { sheet } from './art.js?v=14';
-import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=14';
+import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=17';
+import { sheet } from './art.js?v=17';
+import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=17';
 
 /* the bench's things, for the files that have always had them from here */
+/* THE PIECES THAT COME LATER (`pieces2.js`, with its own half of the painted sheet): a new pub has none, so it does not load them.
+   One that has any waits for them behind the loading screen (main.js). Everyone else gets them once the pub is up and quiet, or when
+   the shop opens. What has finishes (`styles`) is one of them. */
+let NEW = null, coming = null;
+export const isLate = (def) => !!(def && def.styles);
+export const newModels = () => NEW;
+export function loadNew() { return NEW ? Promise.resolve(NEW) : (coming = coming || import('./pieces2.js?v=8').then((N) => (NEW = N), () => (coming = null))); }
+
 export { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CLOTH, setTableLevel };
 const TAU = Math.PI * 2, Q = Math.PI / 2;
 
@@ -634,11 +642,12 @@ export function buildRoom(map, layout, cfg, opt = {}) {
 
 /* ---------------------------------------------------------------- the decor */
 /* Seats in a placed piece, and the height a drink stands at in front of each, for the renderer. */
-export function seatHeight(kind) { return kind === 'stool' ? 0.82 : kind === 'hightop' ? 0 : kind === 'picnic' ? 0.45 : 0.48; }
+export function seatHeight(kind) { return kind === 'stool' ? 0.82 : kind === 'hightop' || kind === 'barrel' ? 0 : kind === 'sofa' ? 0.45 : kind === 'picnic' ? 0.45 : 0.48; }
 export function drinkSpot(seat) {
   const d = { e: [0.32, 0], w: [-0.32, 0], n: [0, 0.32], s: [0, -0.32] }[seat.face] || [0, 0];
   if (seat.kind === 'stool') return [seat.x - 0.45, seat.y, 1.18];
-  return [seat.x + d[0], seat.y + d[1], seat.kind === 'hightop' ? 1.14 : seat.kind === 'picnic' ? 0.8 : 0.84];
+  if (seat.kind === 'sofa') return [seat.x, seat.mid[1] - 0.72, 0.44];   // the low table, off the chessboard
+  return [seat.x + d[0], seat.y + d[1], seat.stand ? 1.14 : seat.kind === 'picnic' ? 0.8 : 0.84];
 }
 
 /* THE THREE SURFACES everything in the room is made of: painted (the sheet in `art.js`, with the grain in the shader),
@@ -653,10 +662,12 @@ export function buildDecor(map, layout, cfg, skip) {
   const B = new Prop(6000), M = new Prop(3000), G = new Prop(800);
   for (const it of layout.items) {
     if (it.uid === skip) continue;
-    const def = cfg.items[it.id]; if (def) drawPiece(B, M, G, map, it, def);
+    const def = cfg.items[it.id]; if (def && !isLate(def)) drawPiece(B, M, G, map, it, def);
   }
+  const more = NEW && NEW.addNew({ B, M, G }, map, layout.items.filter(it => it.uid !== skip && isLate(cfg.items[it.id])), cfg), on = [];
   const mats = [painted({ roughness: 0.62 }), polished(), glowing()];
-  [B, M, G].forEach((b, i) => { if (!b.n) return; const m = b.mesh(mats[i]); if (i < 2) thinShadow(m); m.castShadow = i < 2; m.receiveShadow = i === 0; group.add(m); });
+  [B, M, G].forEach((b, i) => { if (!b.n) return; const m = on[i] = b.mesh(mats[i]); if (i < 2) thinShadow(m); m.castShadow = i < 2; m.receiveShadow = i === 0; group.add(m); });
+  if (more) { more.bind(...on); if (more.floor) group.add(more.floor); group.userData.more = more; }
   /* a few lights for pieces that make their own: the fire pit, the mirror ball, the arcade */
   for (const it of layout.items) {
     if (it.uid === skip || it.gx == null) continue;
@@ -671,12 +682,14 @@ export function buildDecor(map, layout, cfg, skip) {
 /* One piece on its own, for the rise-in and the ghost while placing. */
 export function buildPiece(map, it, cfg, ghostColor) {
   const B = new Prop(), M = new Prop(400), G = new Prop(200);
-  drawPiece(B, M, G, map, it, cfg.items[it.id]);
+  const late = isLate(cfg.items[it.id]) && NEW ? NEW.addNew({ B, M, G }, map, [it], cfg) : null, on = [];
+  if (!isLate(cfg.items[it.id])) drawPiece(B, M, G, map, it, cfg.items[it.id]);
   const group = new THREE.Group();
   const mats = ghostColor != null
     ? [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: ghostColor, transparent: true, opacity: 0.55, depthWrite: false }))
     : [painted({ roughness: 0.62 }), polished(), glowing()];
-  [B, M, G].forEach((b, i) => { if (b.n) group.add(b.mesh(mats[i])); });
+  [B, M, G].forEach((b, i) => { if (b.n) group.add(on[i] = b.mesh(mats[i])); });
+  if (late) { late.bind(...on); late.tick(12.4, null); }   // the dog has its head up
   return group;
 }
 

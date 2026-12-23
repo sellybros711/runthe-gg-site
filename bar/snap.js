@@ -7,12 +7,12 @@
  * made one at a time between frames (`fill` finds the <img data-snap> that are waiting and fills them), and kept
  * for the visit. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createPeople, peopleReady } from './people.js?v=28';
+import { createPeople, peopleReady } from './people.js?v=32';
 import { studio, chrome } from './look.js?v=6';
-import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished } from './room.js?v=58';
-import { createBottleSet, stockOf } from './bottles.js?v=14';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=113';
-import { buildMap, defaultLayout } from './map.js?v=24';
+import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=61';
+import { createBottleSet, stockOf } from './bottles.js?v=1';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=116';
+import { buildMap, defaultLayout } from './map.js?v=28';
 
 export function createSnap(cfg) {
   let R = null, people = null, scene = null, cam = null, env = null, rim = null;
@@ -116,10 +116,10 @@ export function createSnap(cfg) {
 
   /* something you furnish with, on the floor or on the wall. A table wears its level. */
   const PART = { disco: (q) => q.y < 2.78, stage: (q) => q.y < 1.55 && !(q.z < Zof(1.6) && Math.abs(Math.abs(q.x - W(1)) - 0.9) < 0.12 && q.y > 0.4) };   // most of a mirror ball is its cord, and the truss over the stage would shrink what stands on it
-  function piece(id, lv) {
+  function piece(id, lv, fin) {
     const def = cfg.items[id]; if (!def || !init()) return null;
     const wall = def.cat === 'wall', was = setTableLevel(lv || 1);
-    const g = buildPiece(wall ? buildMap(pub()) : null, wall ? { id, wall: 'b', at: 6.5 } : { id, gx: 0, gy: 0, rot: 0 }, cfg);
+    const g = buildPiece(wall ? buildMap(pub()) : null, wall ? { id, fin, wall: 'b', at: 6.5 } : { id, fin, gx: 0, gy: 0, rot: 0 }, cfg);
     setTableLevel(was);
     return take(g, wall ? FROM.wall : FROM.floor, { keep: PART[id] });
   }
@@ -177,17 +177,14 @@ export function createSnap(cfg) {
   function make(key) {
     const [kind, a, b, c] = key.split(':'), read = (t) => t ? JSON.parse(decodeURIComponent(t)) : {};
     if (kind === 'p') return person(+a, read(b), c === 'full');
-    if (kind === 'i') return piece(a, +b);
+    if (kind === 'i') return piece(a, +b, c);
     if (kind === 'u') return upgrade(a);
     if (kind === 'l') return level(a, +b, read(c));
     if (kind === 's') return style(a, b);
     if (kind === 'x') return grown(a);
     return null;
   }
-  /* the key for a person: their look, and the options people.js draws them with */
-  const personKey = (look, opts, full) => 'p:' + (look | 0) + ':' + encodeURIComponent(JSON.stringify(opts || {})) + (full ? ':full' : '');
   /* the key for a piece at a level, in the pub's own styles */
-  const levelKey = (id, lv, styles) => 'l:' + id + ':' + lv + ':' + encodeURIComponent(JSON.stringify(styles || {}));
   /* FILL THE PICTURES in a container: what is kept at once, the rest one per frame, those on screen first. More than one
      container can be waiting (a card over the shop), and the last to ask goes first. `stop` forgets one that has closed. */
   const roots = [];
@@ -195,11 +192,14 @@ export function createSnap(cfg) {
   const put = (im) => { const u = cache.get(im.dataset.snap); if (u && im.src !== u) { im.src = u; im.classList.add('on'); } };
   const stop = (root) => { const i = roots.indexOf(root); if (i >= 0) roots.splice(i, 1); };
   function fill(root) { stop(root); roots.push(root); for (const im of root.querySelectorAll('img[data-snap]')) put(im); go(); }
+  let asked = false; const lateKey = (k) => k[0] === 'i' && isLate(cfg.items[k.split(':')[1]]);
   function go() {
     if (busy) return;
     let next = null;
     while (roots.length && !next) {
-      const left = [...roots[roots.length - 1].querySelectorAll('img[data-snap]')].filter(im => !cache.has(im.dataset.snap));
+      const all = [...roots[roots.length - 1].querySelectorAll('img[data-snap]')].filter(im => !cache.has(im.dataset.snap)), left = newModels() ? all : all.filter(im => !lateKey(im.dataset.snap));
+      /* only pieces that have not arrived are left: ask for them, and come back */
+      if (all.length && !left.length) { if (!asked) { asked = true; loadNew().then((N) => setTimeout(() => { asked = false; go(); }, N ? 0 : 3000)); } return; }
       next = left.find(im => { const b = im.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight; }) || left[0] || null;
       if (!next) roots.pop();
     }
@@ -215,6 +215,5 @@ export function createSnap(cfg) {
       go();
     });
   }
-  /* `model`: a picture of a model built elsewhere, for a piece that is not in the shop yet (`window.__bar.newPic`) */
-  return { fill, stop, personKey, levelKey, get: (k) => cache.get(k), model: (g, wall) => init() ? take(g(), wall ? FROM.wall : FROM.floor) : null };
+  return { fill, stop, get: (k) => cache.get(k) };
 }

@@ -64,6 +64,10 @@ export function createSound() {
     tick() { if (!ok()) return; const t = ac.currentTime; tone(1320, t, 0.09, 'sine', 0.06); },
     /* the count back in: a soft knock on the bar top, a little higher for each number */
     knock(i) { if (!ok()) return; const t = ac.currentTime; tone(392 * Math.pow(2, (i || 0) * 2 / 12), t, 0.16, 'triangle', 0.12); burst(t, 0.03, 900, 0.09, 'bandpass'); },
+    /* the new piano: somebody runs a hand up it and lands on a chord */
+    piano() { if (!ok()) return; const t = ac.currentTime; [262, 330, 392, 523, 659, 784].forEach((f, i) => { for (const [m, v] of [[1, 0.1], [2, 0.035], [3, 0.012]]) tone(f * m, t + i * 0.085, 1.5 / m, 'triangle', v); }); for (const f of [131, 262, 330, 392, 523]) tone(f, t + 0.62, 2.2, 'triangle', 0.06); },
+    /* a scratch behind the ears: a tail on the floor */
+    tail() { if (!ok()) return; const t = ac.currentTime; for (let i = 0; i < 4; i++) { burst(t + i * 0.13, 0.07, 160, 0.3, 'lowpass'); tone(96, t + i * 0.13, 0.09, 'sine', 0.13); } },
     clink() { if (!ok()) return; const t = ac.currentTime; tone(2350, t, 0.25, 'sine', 0.12); tone(3120, t + 0.04, 0.3, 'sine', 0.08); },
     cash() { if (!ok()) return; const t = ac.currentTime; burst(t, 0.07, 3000, 0.25); tone(1568, t + 0.05, 0.5, 'triangle', 0.14); tone(2093, t + 0.12, 0.6, 'triangle', 0.12); },
     bell() { if (!ok()) return; const t = ac.currentTime; for (let i = 0; i < 3; i++) { tone(880, t + i * 0.32, 1.1, 'sine', 0.2); tone(2213, t + i * 0.32, 0.6, 'sine', 0.06); } },
