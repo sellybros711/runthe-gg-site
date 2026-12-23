@@ -930,11 +930,17 @@ console.log('\nONE RUN A DAY, AND A RUN IN PROGRESS IS NEVER TAKEN');
     const you = +document.getElementById('bg-syou').textContent;
     const them = +document.getElementById('bg-sthem').textContent;
     const filed = run.season.results.filter((r) => r.playoff).slice(-1)[0] || null;
+    /* EVERY MAN'S LINE IN EVERY BOX SCORE IS A NUMBER. The defenders' lines were multiplied
+       by the whole chemistry object and read NaN for all six, every week, with the scores
+       above them right, which is why nothing else noticed. */
+    const boxes = run.season.results.filter((r) => Array.isArray(r.lines));
+    const badLines = boxes.reduce((n, r) => n + r.lines.filter((l) => !Number.isFinite(l.pts)).length, 0);
+    const defLines = boxes.reduce((n, r) => n + r.lines.filter((l) => l.side === 'def').length, 0);
     /* THE TEXT COLUMN, not the row. A row opens with its clock, so a name test against the
        whole thing asks whether "4TH 3:12 You" starts with "You". */
     const callRows = [...document.querySelectorAll('#bg-log .pl.call .w')]
       .map((r) => (r.innerText || '').replace(/\s+/g, ' ').trim());
-    return { found, board, eye, calls, you, them, filed, callRows,
+    return { found, board, eye, calls, you, them, filed, callRows, badLines, defLines, boxes: boxes.length,
       pending: T.bossPending(), vh, callTop, callBottom, doneTop, doneBottom,
       done: !document.getElementById('bg-done').hidden,
       state: (document.getElementById('bg-state').textContent || '').trim(),
@@ -943,6 +949,9 @@ console.log('\nONE RUN A DAY, AND A RUN IN PROGRESS IS NEVER TAKEN');
   if (!live.found) {
     ok('a seed reached the playoffs', false, 'none of 20 did');
   } else {
+    ok('every box score line of the season is a number, the defenders\' too',
+      live.boxes > 0 && live.defLines > 0 && live.badLines === 0,
+      live.boxes + ' box scores, ' + live.defLines + ' defensive lines, ' + live.badLines + ' not a number');
     ok('the wild card is played forward, not resolved', live.board && live.done,
       'seed ' + live.found + ', board ' + live.board + ', final ' + live.done);
     ok('  on the round, not on a boss', /wild card|divisional/i.test(live.eye), live.eye);

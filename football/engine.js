@@ -1917,7 +1917,13 @@ const CITIES = {
   PHI: 'Philadelphia', PIT: 'Pittsburgh', SEA: 'Seattle', SF: 'San Francisco',
   TB: 'Tampa Bay', TEN: 'Tennessee', WAS: 'Washington',
 };
-const city = (id) => CITIES[id] || id;
+/* WITH A SEASON, THE CITY THE CLUB PLAYED IN THAT YEAR. The data files every team-season under
+   today's franchise, so the share card printed "2006 Las Vegas" for an Oakland Raider. The
+   three clubs that moved are the three in ERA_CODES, and eraCode is the one place that knows
+   when. Without a season it answers today's city, as it always did. */
+const ERA_CITIES = { SD: 'San Diego', STL: 'St. Louis', OAK: 'Oakland' };
+const city = (id, season) =>
+  (season != null && ERA_CITIES[eraCode(id, Number(season))]) || CITIES[id] || id;
 /* Computed, not listed, so adding a franchise cannot leave a stale ambiguity behind. */
 const SHARED_CITIES = new Set(Object.entries(
   Object.values(CITIES).reduce((m, c) => { m[c] = (m[c] || 0) + 1; return m; }, {}),
@@ -5205,7 +5211,9 @@ function resolveGameFull(roster, chemistryMultiplier, opponent, leagueAvgAllowed
      rawOff was scaled above; blend(i) was not, so each man's line has to take the same
      factor for the offensive column to sum to yourScore and the defensive one to the
      defensive total. */
-  const defMul = chemistryMultiplier * defStructure * talent * coach.def;
+  /* chemDef, not the bare argument: in Full Team the chemistry is an object with a side
+     each, and multiplying by it printed NaN on every defender's line and the team total. */
+  const defMul = chemDef(chemistryMultiplier) * defStructure * talent * coach.def;
   const offLineMul = offMul * talent * coach.off * tempo * (1 + PLAN.FOURTH_MEAN * plan.fourth);
   const lines = roster.map((p, i) =>
     blend(i) * (DEFENSE_POSITIONS.indexOf(p.position) >= 0 ? defMul : offLineMul));

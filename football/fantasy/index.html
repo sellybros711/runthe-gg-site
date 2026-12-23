@@ -627,6 +627,8 @@
   /* The live header: a dot that breathes, what it is as of, and how much of the week is in. */
   .blive{display:flex;align-items:center;gap:7px;flex-wrap:wrap;
     font-size:11.5px;color:var(--dim-2);margin:2px 0 7px}
+  /* display:flex beats the hidden attribute, so the board read LIVE before any kickoff. */
+  .blive[hidden]{display:none}
   .blive b{font-weight:600;color:var(--ink);letter-spacing:.06em;font-size:10.5px}
   .bdot{width:7px;height:7px;border-radius:50%;background:#ef4444;flex:0 0 auto}
   @keyframes bpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.78)}}
