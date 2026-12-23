@@ -12,9 +12,9 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { glow, Prop, PLAIN } from './room.js?v=61';
+import { glow, Prop, PLAIN } from './room.js?v=72';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=6';
-import { createPeople } from './people.js?v=32';
+import { createPeople } from './people.js?v=43';
 import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=1';
 
 /* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar

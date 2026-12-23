@@ -146,7 +146,7 @@ export function createPeople(THREE, scene, opt) {
   /* ---------------------------------------------------------------- per person: where they are shown, and their stride */
   const mem = new Map();
   let frame = 0; const face = {};
-  const ease = (k) => k * k * (3 - 2 * k);
+  const ease = (k) => k * k * (3 - 2 * k), rig = { root, hips, spine, chest, neck, head, L, Rt, reach };
   const handW = new THREE.Vector3(), handLW = new THREE.Vector3(), headW = new THREE.Vector3();
   /* A HAND TO A SPOT. Two lengths of arm and where the hand must be say how far the elbow bends. The elbow hangs down and a
      little out. `k` is how much of the way there, from the pose the arm had. The spot is in the head's own space or the
@@ -349,8 +349,10 @@ export function createPeople(THREE, scene, opt) {
     if (sipE > 0) { spine.rotation.x += sipE * 0.03; reach(Rt, head, 0.6, -0.4 - tip * 0.4, 15.6 + tip * 0.6, sipE); }
     if (toastE > 0) reach(Rt, chest, 5, 27.5, 16, toastE);
     /* what the hands are doing: 0 at rest, 1 round a glass, 2 open. A tray lies on an open palm. */
-    const trays = opts.tray || 0, holdR = sipping || toastE > 0.25 || trays === 1 || mode === 'pour' ? 1 : opts.wave ? 2 : trays > 1 ? 2 : 0, holdL = opts.bye > 0.2 && !seated ? 2 : trays > 1 ? 2 : mode === 'pour' ? 1 : 0;
+    let trays = opts.tray || 0, holdR = sipping || toastE > 0.25 || trays === 1 || mode === 'pour' ? 1 : opts.wave ? 2 : trays > 1 ? 2 : 0, holdL = opts.bye > 0.2 && !seated ? 2 : trays > 1 ? 2 : mode === 'pour' ? 1 : 0;
     if (trays > 1) for (const S of [L, Rt]) S.palm.rotation.y = S.s * 1.35;
+    /* somebody who plays, or who listens (acts.js): it has the last word on the pose, and may give a face */
+    if (opts.act) { const f = opts.act(rig, t, opts); if (f) { if (eyes !== 2) eyes = f.eyes; mouth = f.mouth; lift = f.lift; if (f.hold) holdR = holdL = f.hold; } }
     root.updateMatrixWorld(true);
 
     /* DRAW: every part into its family's mesh, in this person's colours */

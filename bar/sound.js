@@ -94,6 +94,8 @@ export function createSound() {
 
   return {
     ...fx,
+    /* the bench, for whoever plays tonight (acts.js): the clock, somewhere to play to, and the two ways to make a sound */
+    band(fn) { if (ok()) fn(ac, master, tone, burst); },
     /* each frame: holding a pour, how full the room is (0 to 1), whether the jukebox plays, the weather ('rain' is heard,
        'snow' hushes the room a little) */
     frame(pouring, crowd, jukebox, weather) {

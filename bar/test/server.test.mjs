@@ -36,7 +36,7 @@ test('every command the page or the bot sends is one the sim, and so the server,
   const src = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
   const sim = src('sim.js'), cases = new Set([...sim.matchAll(/case '([a-z]+)'/g)].map(m => m[1]));
   const sent = new Set();
-  for (const f of ['main.js', 'bot.js']) for (const m of src(f).matchAll(/command\(S,\s*'([a-z]+)'/g)) sent.add(m[1]);
+  for (const f of ['main.js', 'bot.js', 'staff.js']) for (const m of src(f).matchAll(/command\((?:lent\.)?S,\s*'([a-z]+)'/g)) sent.add(m[1]);
   assert.ok(sent.size > 15, 'found too few commands: ' + [...sent].join(','));
   const missing = [...sent].filter(c => !cases.has(c));
   assert.deepEqual(missing, [], 'commands the page sends that the replay would refuse: ' + missing.join(', '));

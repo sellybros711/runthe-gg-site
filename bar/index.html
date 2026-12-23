@@ -411,6 +411,8 @@ body.carded #goal{display:none}
 #decoList .spots .pic img{width:100%;height:100%;object-fit:contain}
 #decoList .pieceTop{display:flex;align-items:center;gap:12px;padding:4px 4px 0;flex:none}
 #decoList .pieceTop img{width:132px;height:132px;object-fit:contain;flex:none;border-radius:18px;background:radial-gradient(circle at 50% 40%,rgba(255,200,130,.2),rgba(0,0,0,.18))}
+#decoList .pieceTop span{flex:1;min-width:0}
+#decoList .pieceTop b,#decoList h4,.item b,#placeName{overflow-wrap:anywhere}
 #decoList .pieceTop b{display:block;font-size:20px;font-weight:900}
 #decoList .pieceTop small{display:block;margin:4px 0 8px;color:var(--ink2);font-weight:700;font-size:13px;line-height:1.35}
 #decoList .pieceTop em{font:900 14px system-ui,sans-serif;color:var(--amber2)}
@@ -477,6 +479,12 @@ body.carded #goal{display:none}
 .staff .st{display:grid;grid-template-columns:46px 1fr 18px;align-items:center;gap:6px;font-size:11px;font-weight:800}
 .staff.shut{opacity:.6}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gigPic{flex:none!important;width:52px;height:52px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 30%,rgba(255,214,150,.3),rgba(30,17,10,.4))}
+.gigPic img{display:block;width:100%;height:100%;object-fit:contain}
+/* the nights the house act plays: seven to tick, a finger wide each */
+.gigs{display:grid;grid-template-columns:repeat(7,minmax(44px,1fr));gap:2px}
+.gig{border:0;min-height:46px;padding:0;border-radius:12px;background:rgba(255,230,190,.07);color:var(--ink2);font:800 15px system-ui,sans-serif;box-shadow:inset 0 0 0 1px rgba(255,230,190,.14)}
+.gig.on{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;box-shadow:none}
 .acts .item{min-height:52px;padding:6px 8px;gap:6px}
 .acts .item small{display:none}
 .acts .item b{font-size:13.5px}
@@ -1608,6 +1616,6 @@ body.home #won{visibility:hidden}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=142"></script>
+<script type="module" src="main.js?v=153"></script>
 </body>
 </html>
