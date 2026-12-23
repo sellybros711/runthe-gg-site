@@ -39,7 +39,8 @@ node golf/check-golfer3d.mjs                every look, every aim, every shot (s
 node golf/check-tracer3d.mjs                every course draws, nothing the ball rests on moves (server on :8099)
 node golf/check-boosts.mjs                  every boost from item to golfer, sim and screen; the frozen baseline (server on :8099)
 node golf/check-kit.mjs                     the design kit's gallery: every part in every season, taps, contrast, the sheet; BASE=<url> also holds the live screens pixel for pixel (server on :8099)
-node golf/check-home.mjs                    the First Tee's doors, the Today bar and the pin sheet popover (server on :8099)
+node golf/check-home.mjs                    the home on the tee: the two big buttons, the Today sheet, the fit at every size, the view by season and world (server on :8099; ONLY="every phone" runs a part)
+node golf/build-home-tee.mjs <what>         the home's pictures: a season's base, a world's corner and turning piece, the logos (then bump FTH_V)
 node golf/check-protour-hub.mjs             the Pro Tour hub: one gold button, Career's big card, the rows and tools (server on :8099)
 node golf/check-play18.mjs                  Play 18 on one screen: Tee off above the fold, the ? only on a tap, the plan, the streak, no dead space on a desktop (server on :8099)
 node golf/check-putthub.mjs                 the Putt Putt hub (the app's home) on one screen: the world behind it, the tiles and Play (server on :8099)
@@ -119,7 +120,8 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
 | `trail.js` | a `KIT`, its `LIFE`, a `BUILD` for each new landmark with its `LMSIZE` |
 | `putt.js` again | a `GREETERS` host, three `TRINKETS` and a `TRINKET_COL`, a `DOOR_NAMES` entry and its CSS |
 | `build-cards.mjs` | the signature hole the home card is cut from |
-| `build-home-plates.mjs <theme>` | the First Tee's picture of the world, then its theme in `FT_PLATES` and a bump of `FT_PLATE_V` |
+| `build-home-plates.mjs <theme>` | the Putt Putt hub's picture of the world, then its theme in `FT_PLATES` and a bump of `FT_PLATE_V` |
+| `build-home-tee.mjs corner <season> <d or p> <theme>` | the home's mini golf corner in every season: first a row in `SPINS` and `SLOTS` in `build-home-tee-scene.js`, then the theme and its colour in `FTH_WORLD` and a bump of `FTH_V`. A world without them shows the Clubhouse |
 | `routes.json` | `solve.mjs --tour main --only <the 18> --write`, then each `par` set to what it prints |
 
 **Code**
@@ -134,6 +136,11 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
 - **The First Tee is the home**: its hubs (`protour`, `putthub`, `me`) and its phone bar (Home, Pro Tour, Shop, the
   Pass, Putt Putt, Leaders, Me). The closet (`setup` with `setupEdit`) wears the Me page's dressing room
   (`ftClosetOn`, `body.ftcloset`); a new career's setup does not.
+- **The home is one composition, measured** (`fthPlace`): the top row, the logo, the two big buttons, then the golfer in all that is
+  left. A new thing on the home goes in the top row, the Today sheet or the row of notes, never floating on the scene. The big
+  buttons play; the hubs are the tab bar's on a phone and the arrow's on a desktop.
+- **The home's picture is a season base, a world's corner and its turning piece**, keyed by `tkSeason()`, `passDressNow()` and the
+  world. A season with no row in `FTH_VIEW` is summer. Only the player's own are fetched, under 350 KB on a phone.
 - The login gift on the First Tee waits to be claimed (`bag_login_pend`, `claimLoginGift`). Never pay it on sight there.
 - **No guide or tour opens by itself** on the First Tee either: its guided tour starts from How to play only.
 - `putt_lives_refill` carries its own copy of `PUTT_TESTERS`: keep the two lists in step.

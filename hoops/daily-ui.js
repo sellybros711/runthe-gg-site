@@ -146,8 +146,8 @@ setInterval(function(){ var el = ov && ov.querySelector('[data-rush]'); if (el) 
 function prizeRew(p){ return p.kind === 'coins' ? { coins: p.amt } : p.kind === 'shard' ? { shard: [p.r, p.n] } : p.kind === 'pack' ? { pack: p.pack } : p.kind === 'spin' ? { spin: 1 } : { rush: p.mins }; }
 function prizeName(p){ return p.kind === 'coins' ? money(p.amt) + ' coins' : p.kind === 'shard' ? (p.r[0].toUpperCase() + p.r.slice(1)) + ' shard' : p.kind === 'pack' ? PACKNAME[p.pack] : p.kind === 'spin' ? 'Bonus spin' : 'Coin Rush, ' + p.mins + ' minutes'; }
 function wedgeCol(p){ return p.kind === 'coins' ? '#f2c23a' : p.kind === 'shard' ? RCOL[p.r] : p.kind === 'pack' ? PCOL[p.pack] : p.kind === 'spin' ? '#ff7ab8' : '#7fe0a0'; }
-/* the face, drawn once per rank: wedges in their prize's colour, a gold rim,
-   and each wedge's prize as a pixel icon and a short number */
+/* the face, drawn once per rank: wedges in their prize's colour and a gold rim.
+   It turns, so nothing that has to be read is drawn on it (labelsHtml) */
 var faceCache = {};
 function face(pz, idx){
   if (faceCache[idx]) return faceCache[idx];
@@ -164,25 +164,6 @@ function face(pz, idx){
   /* the rim, then the hub */
   x.lineWidth = 18; x.strokeStyle = '#7a560a'; x.beginPath(); x.arc(c, c, R + 6, 0, 7); x.stroke();
   x.lineWidth = 8; x.strokeStyle = '#f2c23a'; x.beginPath(); x.arc(c, c, R + 4, 0, 7); x.stroke();
-  cv._ready = false;
-  var pending = 0, done = function(){ if (--pending <= 0) cv._ready = true; };
-  pz.forEach(function(p, i){
-    var mid = a0 + (i + 0.5) * 2 * Math.PI / n;
-    var url = p.kind === 'coins' ? A.coinURL() : p.kind === 'shard' ? A.gemURL(p.r) : p.kind === 'pack' ? A.packURL(p.pack) : p.kind === 'spin' ? A.wheelIconURL() : rushURL();
-    var label = p.kind === 'coins' ? short(p.amt) : p.kind === 'shard' ? 'x' + p.n : p.kind === 'pack' ? 'PACK' : p.kind === 'spin' ? '+1' : '2x';
-    x.save(); x.translate(c, c); x.rotate(mid + Math.PI / 2);
-    x.fillStyle = '#fff6e0'; x.font = '24px "Press Start 2P", monospace'; x.textAlign = 'center';
-    x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowOffsetY = 3;
-    /* a wedge in the bottom half turns its word over, so the wheel at rest
-       never reads upside down ("009" for 600); same place on the rim */
-    if (Math.sin(mid) > 0.15) { x.rotate(Math.PI); x.fillText(label, 0, R - 34); }
-    else x.fillText(label, 0, -R + 58);
-    x.restore();
-    var im = new Image(); pending++;
-    im.onload = function(){ x.save(); x.translate(c, c); x.rotate(mid + Math.PI / 2); var w = p.kind === 'pack' ? 30 : 40, hh = p.kind === 'pack' ? 45 : 40; x.drawImage(im, -w / 2, -R + 76, w, hh); x.restore(); done(); };
-    im.onerror = done;
-    im.src = url;
-  });
   faceCache[idx] = cv;
   return cv;
 }
@@ -190,12 +171,36 @@ var RUSH = ['..yyy..', '.y...y.', 'y..k..y', 'y..kk.y', 'y.....y', '.y...y.', '.
 function rushURL(){ return A.spriteURL('rush', RUSH, { y: '#7fe0a0', k: '#e8fff0' }, 4); }
 
 var rot = 0;
+/* THE PRIZES ALWAYS FACE RIGHT SIDE UP (the owner's call, 2026-12-23), at rest
+   and while it turns. They sit in a layer over the face that never rotates.
+   Each one goes out to its wedge and turns back by the same angle, in ONE
+   transform, so every frame of the spin's transition nets to no tilt at all.
+   An upright label meets its wedge at every angle, so it is sized to the
+   circle that fits between the wedge's sides and the rim, not to the wedge. */
+function labelsHtml(pz){
+  return '<span class="dy-wlabs" aria-hidden="true">' + pz.map(function(p, i){
+    var ic = p.kind === 'coins' ? A.coinURL() : p.kind === 'shard' ? A.gemURL(p.r) : p.kind === 'pack' ? A.packURL(p.pack) : p.kind === 'spin' ? A.wheelIconURL() : rushURL();
+    var label = p.kind === 'coins' ? short(p.amt) : p.kind === 'shard' ? 'x' + p.n : p.kind === 'pack' ? 'PACK' : p.kind === 'spin' ? '+1' : '2x';
+    return '<span class="dy-wlab" style="transform:' + labelAt(i, pz.length) + '"><img src="' + ic + '" alt=""><b>' + label + '</b></span>'; }).join('') + '</span>';
+}
+function labelAt(i, n){ var a = rot + i * 360 / n; return 'rotate(' + a + 'deg) translateY(-210%) rotate(' + (-a) + 'deg)'; }
+/* the face and its labels move together, under the one transition */
+function turn(holder, transition){
+  var labs = ov ? ov.querySelectorAll('.dy-wlab') : [];
+  holder.style.transition = transition;
+  labs.forEach(function(el){ el.style.transition = transition; });
+  var go = function(){
+    holder.style.transform = 'rotate(' + rot + 'deg)';
+    labs.forEach(function(el, i){ el.style.transform = labelAt(i, labs.length); });
+  };
+  if (transition === 'none') go(); else requestAnimationFrame(go);
+}
 function wheelHtml(r){
   var sp = D.spins(), pz = DY.wheel(r.idx);
   var odds = pz.map(function(p){ return p; }), tot = odds.reduce(function(a, p){ return a + p.w; }, 0);
   var bulbs = ''; for (var i = 0; i < 24; i++) bulbs += '<i style="--a:' + (i * 15) + 'deg;--d:' + (i % 2 ? 0 : 0.5) + 's"></i>';
   return '<div class="dy-wheel"><div class="dy-wwrap"><span class="dy-wglow"></span><span class="dy-bulbs">' + bulbs + '</span>'
-    + '<span class="dy-wface"></span><span class="dy-whub">' + A.wheelIcon('dy-whi') + '</span><span class="dy-wptr"></span></div>'
+    + '<span class="dy-wface"></span>' + labelsHtml(pz) + '<span class="dy-whub">' + A.wheelIcon('dy-whi') + '</span><span class="dy-wptr"></span></div>'
     + '<button type="button" class="k-btn dy-spin"' + (sp.total ? '' : ' disabled') + '>' + (sp.free ? 'Spin free' : sp.total ? 'Spin (' + sp.total + ' left)' : 'Next free spin tomorrow') + '</button>'
     + '<div class="dy-prize" aria-live="polite"></div>'
     + '<details class="dy-odds"><summary>What is on the wheel</summary><ul>' + odds.map(function(p){
@@ -233,10 +238,9 @@ function wireWheel(r){
       if (big && window.RTF_PAGE && window.RTF_PAGE.confetti) { try { window.RTF_PAGE.confetti(); } catch (e) {} }
       setTimeout(function(){ if (ov && tab === 'wheel') { var keep = pr.innerHTML; draw(); var np = ov.querySelector('.dy-prize'); if (np) np.innerHTML = keep; } }, 1600);
     };
-    if (reduced()) { holder.style.transition = 'none'; holder.style.transform = 'rotate(' + rot + 'deg)'; land(); return; }
+    if (reduced()) { turn(holder, 'none'); land(); return; }
     ov.querySelector('.dy-wwrap').classList.add('spinning');
-    holder.style.transition = 'transform ' + SPIN_MS + 'ms cubic-bezier(.12,.62,.08,1)';
-    requestAnimationFrame(function(){ holder.style.transform = 'rotate(' + rot + 'deg)'; });
+    turn(holder, 'transform ' + SPIN_MS + 'ms cubic-bezier(.12,.62,.08,1)');
     setTimeout(function(){ var w = ov && ov.querySelector('.dy-wwrap'); if (w) w.classList.remove('spinning'); land(); }, SPIN_MS + 80);
   };
 }
@@ -413,6 +417,10 @@ var CSS = [
 '@keyframes dy-glow{50%{transform:scale(1.06);opacity:.7;}}',
 '.dy-wface{position:absolute;inset:4%;border-radius:50%;overflow:hidden;will-change:transform;box-shadow:0 10px 30px rgba(0,0,0,.6);}',
 '.dy-wface canvas{width:100%;height:100%;display:block;}',
+'.dy-wlabs{position:absolute;inset:0;pointer-events:none;-webkit-user-select:none;user-select:none;--dyw:min(86vw,340px);}',
+'.dy-wlab{position:absolute;left:41.85%;top:41.85%;width:16.3%;height:16.3%;box-sizing:border-box;padding-bottom:calc(var(--dyw) * .012);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--dyw) * .009);}',
+'.dy-wlab img{display:block;height:calc(var(--dyw) * .066);width:auto;image-rendering:pixelated;}',
+'.dy-wlab b{font:400 calc(var(--dyw) * .0325)/1 "Press Start 2P",monospace;color:#fff6e0;text-shadow:0 1.5px 0 rgba(0,0,0,.7);white-space:nowrap;}',
 '.dy-bulbs{position:absolute;inset:0;}',
 '.dy-bulbs i{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff3b0;box-shadow:0 0 8px #ffd23a;transform:rotate(var(--a)) translateY(calc(-1 * min(43vw,170px)));animation:dy-blink 1s steps(1) infinite;animation-delay:var(--d);}',
 '.dy-wwrap.spinning .dy-bulbs i{animation-duration:.25s;}',

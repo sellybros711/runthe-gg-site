@@ -3265,8 +3265,8 @@
       "sha": "3be4d90ce0bc4423"
     },
     "golfer3d.js": {
-      "v": "49",
-      "sha": "b4922e81d61afa8a"
+      "v": "51",
+      "sha": "f50d8afed67ec52e"
     },
     "tracer3d.js": {
       "v": "2",
@@ -3367,8 +3367,8 @@
   },
   "hoops/design/style-guide.html": {
     "../career-kit.js": {
-      "v": "23",
-      "sha": "a33ed03f79d819d8"
+      "v": "24",
+      "sha": "ef04c2c29d307af4"
     },
     "../util.js": {
       "v": "1",
@@ -3489,8 +3489,8 @@
       "sha": "c7dc66c549d30e2f"
     },
     "career-kit.js": {
-      "v": "23",
-      "sha": "a33ed03f79d819d8"
+      "v": "24",
+      "sha": "ef04c2c29d307af4"
     },
     "sound.js": {
       "v": "6",
@@ -3513,8 +3513,8 @@
       "sha": "fe7d9c671c39c910"
     },
     "scenes.js": {
-      "v": "40",
-      "sha": "eb980d9192e8acb1"
+      "v": "41",
+      "sha": "c21e843116916687"
     },
     "itemart.js": {
       "v": "4",
@@ -3529,8 +3529,8 @@
       "sha": "c0482b9514184ff8"
     },
     "daily-ui.js": {
-      "v": "6",
-      "sha": "7e6fe1be575dfd43"
+      "v": "7",
+      "sha": "626f53e0ba99ae4e"
     },
     "pass-ui.js": {
       "v": "5",
@@ -3541,8 +3541,8 @@
       "sha": "14d401c9313d16be"
     },
     "career-ui.js": {
-      "v": "97",
-      "sha": "de8990a6090e2b5c"
+      "v": "99",
+      "sha": "c2bf1cba82d00604"
     }
   },
   "ideas/index.html": {
@@ -3869,8 +3869,8 @@
       "sha": "201097f19827a3c0"
     },
     "/soccer/club.js": {
-      "v": "8",
-      "sha": "d29c21cfbe97f358"
+      "v": "10",
+      "sha": "1f2eb6019daa166f"
     }
   },
   "soccer/privacy.html": {

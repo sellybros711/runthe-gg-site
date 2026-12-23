@@ -17,6 +17,8 @@
  *            pass's checkout (a guest gets the sign in sheet); the checkout call is stubbed, nothing goes out. Its X
  *            hides it until the next Eastern day. At 390x844 the Career card and the gold button stay on screen.
  *            In a winter season it is dressed for Christmas (the owner, 2026-12-04), never gold.
+ *   LAYOUT   on a desktop the season's gold button is never behind the tab bar; the captain's pairings show every name whole
+ *            on a phone; Coin History's total never touches its Close button; the top bar's avatar is drawn, not blank.
  */
 import { chromium } from 'playwright';
 
@@ -227,6 +229,89 @@ try {
     await page.clock.setSystemTime(new Date('2026-12-06T05:30:00Z'));
     const r2 = await page.evaluate(() => { S.screen = 'title'; render(); S.screen = 'protour'; render(); return !!document.querySelector('.ft-protour .pt-pass'); });
     ok('dismissed at 11:30pm ET: hidden at 11:50pm, back at 12:30am ET', !r.pass && r2, { at1150: r.pass, at0030: r2 });
+    await page.context().close();
+  }
+
+  // FOUR FIXES (the owner, 2026-12-23). The season's gold button sat behind the floating tab bar on a 1440x900
+  // desktop, the captain's pairings pushed the second column of names off a phone, Coin History's total ran under
+  // its Close button, and the top bar's avatar was an empty circle on a phone. Each is measured in the page, over states that were broken.
+  // the boot splash covers the page for a moment after a load, so it is waited out before anything is hit tested
+  const career = async (page) => { await page.waitForFunction(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return e && !e.closest('#rtt-boot'); }, null, { timeout: 30000 }); await page.evaluate(() => { reset(); S.mode = 'easy'; S.name = 'Lonnie Hawkins'; S.careerSeed = 20261222;
+    CATS.forEach((c, i) => S.slots[c.k] = { golfer: GOLFERS[i * 7].name, value: 84 + (i * 5) % 13 }); S.autoSim = false; S.year = 1; startSeason(false);
+    S.pendingTourNews = S.pendingTourVote = S.pendingBracketNews = S.pendingLeagueNews = S.pendingLeagueOffer = null; clearTimeout(seasonTimer); }); };
+  head('Career on a desktop: the season\'s gold button is clear of the tab bar');
+  for (const [w, h] of [[1000, 700], [1280, 720], [1440, 900], [1920, 1080]]) {
+    const page = await open('2026-12-05T16:00:00Z', w, h);
+    await stage(page, { uid: 'sn' }); await career(page);
+    for (const wk of [0, 6, 7]) for (const meters of [false, true]) {
+      const r = await page.evaluate(([wk, meters]) => { S._metersOpen = meters;
+        for (let i = 0; i <= wk; i++) { S.evtIndex = i; S.curEvt = null; beginEvent(); while (!S.curEvt.done) simNextRound(); S.curEvt._celebrated = S.curEvt._playoffShown = true; }
+        S.season._annAck = { [wk]: true }; S.overlay = null; S.screen = 'season'; render(); clearTimeout(seasonTimer); window.scrollTo(0, 0);
+        const bs = [...document.querySelectorAll('.seasonctrl button')], g = bs[0], nav = document.getElementById('rttnav').getBoundingClientRect();
+        const free = (e) => { const q = e.getBoundingClientRect(); return [0.05, 0.5, 0.95].every((x) => [0.1, 0.9].every((y) => e.contains(document.elementFromPoint(q.left + q.width * x, q.top + q.height * y)))); };
+        return { gold: g.classList.contains('goldfill') && g.innerText.split('\n')[0], b: Math.round(g.getBoundingClientRect().bottom), nav: Math.round(nav.top), n: bs.length, covered: bs.filter((e) => !free(e)).map((e) => e.innerText.slice(0, 20)),
+          cut: bs.filter((e) => e.scrollWidth > e.clientWidth + 1).length, sw: document.documentElement.scrollWidth, vw: innerWidth }; }, [wk, meters]);
+      ok(`${w}x${h}, event ${wk + 1}${meters ? ', the meters open' : ''}: the gold button and the row under it are on screen, above the bar and take a click`,
+        !!r.gold && r.n >= 4 && r.b < r.nav && !r.covered.length && !r.cut && r.sw === r.vw, r);
+    }
+    await page.context().close();
+  }
+
+  head('the captain\'s pairings: every name whole and on the screen');
+  for (const [w, h] of [[360, 640], [375, 667], [390, 844], [1440, 900]]) {
+    const page = await open('2026-12-05T16:00:00Z', w, h);
+    await stage(page, { uid: 'cp' }); await career(page);
+    const PAIRS = () => { const out = [], ls = [...document.querySelectorAll('.cappairs .btn')];
+      ls.forEach((b) => { const n = b.querySelector('.cp-nm'), r = document.createRange(); r.selectNodeContents(n); const q = [...r.getClientRects()], m = b.querySelector('.cp-meta').getBoundingClientRect(), bx = b.getBoundingClientRect();
+        const words = n.textContent.split(/\s+/).length;
+        if (bx.right > innerWidth || bx.left < 0 || q.some((x) => x.right > m.left + 0.5 || x.right > innerWidth) || m.right > bx.right || n.scrollWidth > n.clientWidth + 1 || new Set(q.map((x) => Math.round(x.top))).size > words) out.push(n.textContent);
+        if (!/^\d+$/.test(b.querySelector('.cp-meta > .small.muted:last-child').firstChild.textContent)) out.push('rating ' + b.innerText.replace(/\s+/g, ' ')); });
+      return { n: ls.length, h2: document.querySelector('.screen h2').innerText, bad: out, sw: document.documentElement.scrollWidth, vw: innerWidth }; };
+    const good = (r, d) => r.n === 12 && new RegExp('DAY ' + d, 'i').test(r.h2) && !r.bad.length && r.sw <= w;
+    let r = await page.evaluate(() => { captainEligible = () => true; S.schedule.push({ teamcup: true, name: 'Cup' }); S.evtIndex = S.schedule.length - 1; S.screen = 'season'; S.overlay = null; render();
+      S.cupChoice = 'captain'; S.cupPickTeam = captainPool().slice(0, 12).map((p) => Object.assign({}, p));
+      ['Jacob Thorbjornsen', 'Bryson DeChambeau', 'Christiaan Bezuidenhout'].forEach((n, i) => { S.cupPickTeam[i].name = n; }); S.cupDayPairs = S.cupPairBuild = null; render(); }).then(() => page.evaluate(PAIRS));
+    ok(`${w}x${h}: Day 1, nobody paired`, good(r, 1), r);
+    const tap = (re) => page.evaluate((re) => { [...document.querySelectorAll('.screen button')].find((e) => new RegExp(re, 'i').test(e.innerText)).click(); }, re);
+    await tap('auto-pair'); r = await page.evaluate(PAIRS); ok(`${w}x${h}: Day 1, four pairs`, good(r, 1), r);
+    await tap('start the cup'); await page.evaluate(() => { clearTimeout(seasonTimer); S.cupPairPrompt = 2; render(); }); await tap('suggest');
+    r = await page.evaluate(PAIRS); ok(`${w}x${h}: Day 2, paired, with each record and a whole number for a rating`, good(r, 2), r);
+    await page.context().close();
+  }
+
+  head('Coin History: the total and the Close button never meet');
+  for (const [w, h] of [[360, 640], [375, 667], [390, 844], [1440, 900]]) {
+    const page = await open('2026-12-05T16:00:00Z', w, h);
+    await stage(page, { uid: 'ch' });
+    for (const coins of [0, 48699, 12345678]) {
+      const r = await page.evaluate((coins) => { coinBalance = () => coins; S.overlay = null; openCoinLog();
+        const bx = (e) => { const g = document.createRange(); g.selectNodeContents(e); const q = g.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(Math.round); };
+        const ov = document.querySelector('.ov'), x = ov.querySelector('.x').getBoundingClientRect(); return { x: [x.left, x.top, x.right, x.bottom].map(Math.round), total: bx(ov.querySelector('.cl-total')), tag: bx(ov.querySelector('.tag')) }; }, coins);
+      const meet = (a, c) => a[0] < c[2] && a[2] > c[0] && a[1] < c[3] && a[3] > c[1];
+      ok(`${w}x${h}, ${coins} coins: the total sits under the title, clear of Close`, !meet(r.x, r.total) && !meet(r.x, r.tag) && r.total[1] >= r.tag[3] && r.total[0] >= 0 && r.total[2] <= w, r);
+    }
+    await page.context().close();
+  }
+
+  // opened on the First Tee and left alone past the drawing worker's start, as a player does, with no scroll in between
+  head('the top bar\'s avatar is a picture, not an empty circle');
+  for (const [w, h] of [[390, 844], [375, 667], [1440, 900]]) for (const [who, o] of [['signed out', {}], ['signed in', { uid: 'av-1' }]]) {
+    const page = await open('2026-12-05T16:00:00Z', w, h);
+    await stage(page, o); await page.evaluate(() => { S.screen = 'title'; render(); });
+    const SCREENS = [['the draft', () => { reset(); S.mode = 'easy'; S.screen = 'draft'; render(); }],
+      ['Your Creation', () => { CATS.forEach((c, i) => S.slots[c.k] = { golfer: GOLFERS[i * 7].name, value: 84 }); S.current = null; S.screen = 'build'; render(); }],
+      ['a Career season', null]];
+    // the home has no avatar in its top row since 2026-12-23: the golfer himself is the picture
+    if (w > 900) for (const s of ['title', 'protour']) SCREENS.unshift([s === 'title' ? 'the home' : 'the Pro Tour hub', s]);
+    for (const [name, go] of SCREENS) {
+      if (name === 'a Career season') await career(page); else if (typeof go === 'string') await page.evaluate((s) => { S.overlay = null; S.screen = s; render(); }, go); else await page.evaluate(go);
+      const INK = () => { const im = document.querySelector('.bnprofile img, .ft-me img, .fth .ft-fig .pxfigsm'); if (!im || !im.complete || im.naturalWidth < 8 || im.getBoundingClientRect().width < 16) return 0;
+        const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+        const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) n++; return n / (c.width * c.height); };
+      await page.waitForFunction((f) => eval('(' + f + ')')() > 0.2, INK.toString(), { timeout: 8000 }).catch(() => {});
+      const ink = await page.evaluate(INK), scr = await page.evaluate(() => S.screen);
+      ok(`${w}x${h}, ${who}, ${name}: the avatar is drawn`, ink > 0.2, { scr, ink: +ink.toFixed(2) });
+    }
     await page.context().close();
   }
 

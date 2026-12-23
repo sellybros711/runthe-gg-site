@@ -104,7 +104,7 @@
 <!-- Share clips of a hole's putts from the card after it (reads putt.js, never changes it). -->
 <script defer src="putt/clips.js?v=3"></script>
 <!-- The course golfer in the profile style, asked through g3dOn(). -->
-<script defer src="golfer3d.js?v=49"></script>
+<script defer src="golfer3d.js?v=51"></script>
 <script defer src="tracer3d.js?v=2"></script>
 <!-- Google Consent Mode v2 defaults. Advertising storage is denied until the certified CMP (loaded by
      the AdSense tag below) records the user's choice; the CMP then updates these signals automatically,
@@ -784,6 +784,20 @@ window.GA_ID='G-L29P5MRWKE';
        .cupctrl control bar, and everything in them is reachable from the ≡ menu anyway. */
     #app.has-cupbar .foot{display:none}
   }
+  /* the captain's pairings grid: minmax(0,1fr), because a bare 1fr track never goes under its content and one long
+     name pushed the second column off a phone. A name that needs the room takes a second line and is never cut.
+     .btn twice, so .btn.ghost further down does not win the size and the padding back. */
+  .cappairs{max-width:520px; margin:0 auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px}
+  .cappairs .btn.btn{display:flex; align-items:center; gap:6px; padding:9px 11px; text-align:left}
+  .cappairs .cp-nm{flex:1; min-width:0; line-height:1.1; overflow-wrap:anywhere}
+  .cappairs .cp-meta{flex:0 0 auto; display:flex; align-items:center; gap:6px; white-space:nowrap}
+  .cappairs .cp-meta i,.cappairs .cp-meta b{font-style:normal; font-weight:inherit}
+  @media(max-width:700px){
+    .cappairs .btn.btn{font-size:14px; letter-spacing:.01em; gap:5px; padding:9px 8px}
+    .cappairs .cp-meta{flex-direction:column; align-items:flex-end; gap:2px; line-height:1.1}
+    .cappairs .cp-dot{display:none} .cappairs .cp-meta b{display:block; text-align:right}
+  }
+  @media(max-width:370px){ .cappairs .btn.btn{font-size:13px} }
   .cols{display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start}
   .col{min-width:0}
   /* CS482: Race-to-the-Cup / team-Cup result cards fill their column + match heights (was floaty/narrow). */
@@ -1189,8 +1203,6 @@ window.GA_ID='G-L29P5MRWKE';
   .ft-cd .ft-cdl{color:color-mix(in srgb,var(--acc) 40%,#fff)}
   .ft-cd .ft-cdt{font:900 14px/1 var(--body); letter-spacing:.04em; font-variant-numeric:tabular-nums; text-transform:none}
   .ft-cd span{white-space:nowrap}
-  .ft-tee .ft-cd{width:calc(100vw - 24px); max-width:520px}
-  .ft-home .ft-rcol .ft-cd{margin:-4px 0 0; max-width:none}
   @media(max-width:380px){ .ft-cd{gap:6px; padding:8px 8px; font-size:10px; letter-spacing:.04em} .ft-cd .ft-cdt{font-size:13px} }
   /* Prize Wheel: a compact pill in the hero row instead of a full mode card (owner). The little wheel
      spins and the pill glows only when a spin is actually waiting, so it reads as "there's something
@@ -1250,6 +1262,9 @@ window.GA_ID='G-L29P5MRWKE';
     box-shadow:0 6px 16px -4px rgba(0,0,0,.75), 0 0 0 1px rgba(241,208,74,.5), 0 0 16px -2px rgba(241,208,74,.45)}
   .navfab .nf-disc .ic{width:26px; height:26px}
   .navfab .nf-lab{font:800 10px/1 var(--body); letter-spacing:.03em; text-transform:uppercase}
+  .navfab .nf-lab.price{padding:3px 6px; border-radius:6px; background:#fff6dc; color:#235029; font-size:11px; letter-spacing:0; margin:-3px 0}
+  .botnav .navfab .nf-tier{position:absolute; top:-4px; right:4px; min-width:20px; height:19px; padding:0 5px; border-radius:10px; background:#04160b; color:#f6e08a; font:800 11.5px/19px var(--body); box-shadow:inset 0 0 0 1.5px rgba(241,208,74,.7); text-align:center}
+  .botnav .navfab .nf-tier:empty{display:none}
   .navfab.on{color:var(--gold)!important}
   .navfab.on .nf-disc{box-shadow:0 6px 16px -4px rgba(0,0,0,.75), 0 0 0 2px var(--gold), 0 0 22px -1px rgba(241,208,74,.75)}
   .navfab .navdot{top:-1px!important; left:auto!important; right:6px}
@@ -2452,6 +2467,7 @@ window.GA_ID='G-L29P5MRWKE';
     .seasonmain,.seasonside{min-width:0}
     .seasonside > .sgcard{max-width:none; margin:0 0 12px}
     .seasonside > *{max-width:none}
+    .seasonside > .seasonctrl{margin:0 0 14px!important}   /* its phone margin is inline */
     /* the banner was three stacked rows in 1108px of width; on desktop the stat row sits INLINE with the
        identity, which is ~75px of pure empty space returned to the tournament below it */
     .careerbanner .cb-stats{flex:1 1 auto; flex-basis:auto; width:auto; margin-top:0; padding-top:0;
@@ -10287,7 +10303,7 @@ function overlayCoinLog(screen){
   const ov=$(`<div class="ov" role="dialog" aria-modal="true" style="text-align:center">
     <button class="btn ghost x" style="width:auto;padding:8px 12px;font-size:14px">Close ✕</button>
     <div class="tag" style="color:var(--gold);border-color:var(--gold);margin:0 auto">🧾 Coin History</div>
-    <div style="display:inline-flex;align-items:center;gap:8px;margin:12px auto 0;font:900 30px var(--body);color:#ffd45e"><span style="width:24px;height:24px;flex:0 0 auto">${ic('coin',{size:'24px'})}</span>${coinFmt(coinBalance())}</div>
+    <div class="cl-total" style="display:flex;align-items:center;justify-content:center;gap:8px;margin:12px auto 0;font:900 30px var(--body);color:#ffd45e"><span style="width:24px;height:24px;flex:0 0 auto">${ic('coin',{size:'24px'})}</span>${coinFmt(coinBalance())}</div>
     <div class="small muted" style="margin-bottom:12px">your current balance</div>
     ${es.length?`<div style="max-width:500px;margin:0 auto;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;overflow:hidden">${rows}</div>`
       :`<p class="lede" style="max-width:420px;margin:0 auto">Nothing recorded on this device yet. Coins you earn and spend show up here as you play.</p>`}
@@ -13380,7 +13396,7 @@ function bottomNav(){
   // The Tour Pass is the raised gold centre button (owner) - the six tabs keep their slots, and the
   // season track gets the one spot the thumb naturally lands on.
   if(passEnabled()){
-    const fab=$(`<button type="button" class="navfab" data-nav="pass" aria-label="Tour Pass"><span class="nf-disc">${ic('ticket')}</span><span class="nf-lab">Pass</span></button>`);
+    const fab=$(`<button type="button" class="navfab" data-nav="pass" aria-label="Tour Pass"><span class="nf-disc">${ic('ticket')}</span><span class="nf-lab">Pass</span><span class="nf-tier" aria-hidden="true"></span></button>`);
     fab.onclick=()=>{ try{ track('botnav',{tab:'pass'}); }catch(e){} S.overlay='tourpass'; render(); };
     inner.appendChild(fab);
   }
@@ -13477,6 +13493,9 @@ function navSetActive(nav){
     let dot=b.querySelector('.navdot');
     if(want && !dot){ dot=document.createElement('span'); dot.className='navdot'; b.appendChild(dot); }
     else if(!want && dot){ dot.remove(); dot=null; }
+    // the pass button carries the offer: your tier, and the price until you have it
+    if(id==='pass') try{ const w=ftPassWords(), lab=b.querySelector('.nf-lab'), t=b.querySelector('.nf-tier'), pi=ftPassInfo(); lab.textContent=w.price||'Pass'; lab.classList.toggle('price',!!w.price); if(t) t.textContent=si&&pi&&!passClaim?pi.tier:'';
+      b.setAttribute('aria-label',`Tour Pass. ${w.kick}.${si&&pi?' Tier '+pi.tier+'.':''}${passClaim?' '+passClaim+' to claim.':''}${w.price?' '+w.price+'.':''} ${w.sub}`); }catch(e){}
     if(dot){ dot.classList.toggle('num', !!num); dot.classList.toggle('new', fresh); dot.textContent=num; } });
 }
 function openRules(){ if(S.screen==='rules')return; S.rulesReturn=S.screen; S.overlay=null; S.screen='rules'; render(); }
@@ -15818,13 +15837,13 @@ function tourSteps(){ return [
     target:'.ft-home .ft-door.putt' },
   { title:'Today\'s pin sheet',
     body:'Everything worth doing today, in one place: Play 18, your free spin, your login gift, the daily quests and the Daily Hole. It resets at midnight Eastern.',
-    target:'.ft-home .ft-today .ft-tdpins' },
+    target:'.ft-home .ft-tdpins' },
   { title:'Your season track',
     body:'Everything you play feeds this. Tiers of rewards, free the whole way down, with a paid lane if you want the rest of it.',
-    target:'.ft-tb .ft-ticket, #rttnav [data-nav="pass"]' },
+    target:'.ft-home .ft-ticket, #rttnav [data-nav="pass"]' },
   { title:'Me',
     body:'Your locker: the closet, the Pro Shop, your trophies, quests, the Prize Wheel and your settings.',
-    target:'.ft-tb .ft-me, #rttnav [data-nav="me"]' },
+    target:'.ft-home .ft-me, #rttnav [data-nav="me"]' },
   { title:'Start here',
     body:'Play one round of Play 18 first. It takes five minutes and teaches you the swing, the courses and the scoring.',
     target:'.ft-home .ft-door.pro',
@@ -15946,18 +15965,16 @@ function replayTour(){
 // someone who's already bought in, and the pixel golfer (the best thing in the game) was nowhere on the
 // home page. Anyone with history gets their golfer + their name instead; first-run keeps the full hero.
 /* ════ THE FIRST TEE: the golf home, and the hubs it opens (owner's call, 2026-10-15) ═══════════════════
-   One screen, an app rather than a page. Your golfer stands on a tee in the middle with their bag tag.
-   Behind them the ground splits along a gold seam: today's Play 18 hole on one side (the Pro Tour), the
-   Putt Putt world on the other. Each side is a door into its hub. Today's dailies sit on one pin sheet;
-   the login gift waits there to be claimed. Me is the dressing room: your golfer and the closet first,
+   One screen, an app rather than a page. The home itself is ON THE TEE (scrTitle, from THE HOME, ON THE TEE below).
+   Today's dailies sit on one pin sheet; the login gift waits there to be claimed. Me is the dressing room: your golfer and the closet first,
    everything that is not a tour after. The knowledge base has the why:
    games/golf/decisions/2026-10-15-golf-home-first-tee.md. These four screens draw their own top bar and
    no website footer; every other screen keeps the header it always had. */
 const FT_SCREENS=['title','protour','putthub','me'];
 const FT_HUBS=['protour','putthub','me'];
 const FT_AD_SLOT='0000000000';   // the AdSense unit for the First Tee. A placeholder until the account is approved: a house ad stands in
-const FT_PLATE_V=22;              // golf/home/putt-<theme>-*.jpg (golf/build-home-plates.mjs). Bump when they are re-cut
-// the worlds that have a picture for the home's Putt Putt side. A world added without one shows the Clubhouse
+const FT_PLATE_V=22;              // golf/home/putt-<theme>-*.jpg, behind the Putt Putt hub (golf/build-home-plates.mjs). Bump when they are re-cut
+// the worlds that have a picture for the Putt Putt hub. A world added without one shows the Clubhouse
 const FT_PLATES=['clubhouse','school','candy','neon','pirate','temple','canyon','volcano','sky','dino','iceage','moon','mars','saturn','crystara','jellara','oz','cyclops','medusa','underworld','olympus','wonderland','lookingglass','beanstalk','mississippi','lochness','himalayas','pacific','bigtop','london','notredame','treasure'];
 // THE FIRST TEE IS THE HOME, for everybody (live since 2026-10-18; the classic home and the PUTT_LIVE switch were
 // removed the same day, at the owner's call). It does not wait for putt.js: its Putt Putt side is drawn once the module
@@ -16046,15 +16063,9 @@ function ftPinTile(p){
 function ftWeekNext(){ try{ const w=streakWeekState(), n=Math.min(7,(w.days||0)+1), k=STREAK_WEEK_TRACK[n];
   const lab={coins:'coins', mulligan:'a Mulli-Spin', basepack:'a Base pack', tourpack:'a Tour pack'}[k]||'a reward';
   return { days:w.days||0, played:w.lastDay===todayKey(), next:(w.days||0)>=7?'Week complete':`Day ${n}: ${lab}` }; }catch(e){ return null; } }
-function ftSheet(compact){
+function ftSheet(){
   const pins=ftPins(), done=pins.filter(p=>p.state==='done').length, claims=pins.filter(p=>p.state==='claim').length, all=pins.length&&done===pins.length;
   const reset=(()=>{ try{ return dCd('hm'); }catch(e){ return ''; } })();
-  if(compact){
-    const el=$(`<button type="button" class="ft-strip" aria-label="Today's pin sheet, ${done} of ${pins.length} done${claims?', '+claims+' to claim':''}">
-      <span class="ft-sh"><span>Today's pin sheet · <b>${done} of ${pins.length}</b>${claims?` · <b class="ft-gold">${claims} to claim</b>`:''}</span><span>${all?'Back at midnight':(reset?'Resets in '+reset:'')}</span></span>
-      <span class="ft-pins">${pins.map(p=>`<span class="ft-pin">${ftPinTile(p)}<span>${esc(p.short)}</span></span>`).join('')}</span></button>`);
-    el.onclick=()=>{ S.ftSheetOpen=true; render(); };
-    return el; }
   const wk=sbSignedIn()?ftWeekNext():null;
   let wkHtml=''; if(wk){ let pips=''; for(let i=1;i<=7;i++) pips+=`<i class="${i<=wk.days?'on':(i===wk.days+1?'next':'')}"></i>`; wkHtml=`<div class="ft-ftr"><span>Streak week <span class="ft-wk">${pips}</span></span><b>${esc(wk.next)}</b></div>`; }
   let chal=''; try{ if(sbSignedIn()){ const n=weekChalDoneCount(), t=weeklySet().length; chal=`<div class="ft-ftr"><span>${n} of ${t} weekly challenges · new every Thursday</span></div>`; } }catch(e){}
@@ -16132,58 +16143,14 @@ function hvSceneHTML(){
 function winterLive(){ try{ return passThemeNow()==='frost'; }catch(e){ return false; } }
 const WL_BULB_COL=['#ff4d5a','#ffd24d','#4dd27a','#5fc0ff','#ff9a3a'];
 const WL_BULB=['..k..','.kkk.','.ccc.','ccccc','ccccc','.ccc.','..c..'];
-const WL_TREE=[
-  '........y........',
-  '.......yyy.......',
-  '........y........',
-  '.......ggg.......',
-  '......ggGgg......',
-  '.....ggrgggg.....',
-  '....wwggggbww....',
-  '......gggGg......',
-  '.....gggggyg.....',
-  '....ggbgggggg....',
-  '...ggggggrgggg...',
-  '..wwwgggGgggwww..',
-  '.....ggggggbg....',
-  '....ggyggggggg...',
-  '...ggggggGggggg..',
-  '..ggrggggggggbgg.',
-  '.gggggggyggggggg.',
-  'wwwwggggggggrwwww',
-  '.......ttt.......',
-  '.......ttt.......',
-  '......ttttt......'];
-const WL_TREE_PAL={g:'#2f8a4a',G:{hex:'#2f8a4a',dt:-1},w:'#f2f7ff',y:{hex:'#ffd94a',t:3},r:{hex:'#ff4d5a',t:3},b:{hex:'#5fc0ff',t:3},t:'#6a4426'};
-const WL_GIFTS=[
-  '..yy.yy..........',
-  '...yyy......w.w..',
-  '.rrryyrrr....w...',
-  '.rrryyrrr.gggwggg',
-  '.yyyyyyyy.gggwggg',
-  '.rrryyrrr.wwwwwww',
-  '.rrryyrrr.gggwggg',
-  '.rrryyrrr.gggwggg'];
-const WL_GIFTS_PAL={r:'#d8343a',y:{hex:'#ffd27a',t:3},g:'#2f8a4a',w:'#f2f7ff'};
 const _wlArt={};
-function wlSprite(kind){ return kind==='tree'?spkArt('wltree',WL_TREE,WL_TREE_PAL,4)
-  : kind==='gifts'?spkArt('wlgifts',WL_GIFTS,WL_GIFTS_PAL,4)
-  : wlBulb(kind%WL_BULB_COL.length); }
+function wlSprite(kind){ return wlBulb(kind%WL_BULB_COL.length); }
 // a bulb is lit, so it is drawn flat and bright (PXHD's light would shade it): a dark cap, the colour, one hot pixel
 function wlBulb(n){ const k='bulb'+n; if(_wlArt[k]) return _wlArt[k];
   const W=WL_BULB[0].length, H=WL_BULB.length, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
   WL_BULB.forEach((row,j)=>{ for(let i=0;i<W;i++){ const ch=row[i]; if(ch==='.') continue; x.fillStyle=ch==='k'?'#39424e':WL_BULB_COL[n]; x.fillRect(i,j,1,1); } });
   x.fillStyle='rgba(255,255,255,.8)'; x.fillRect(1,3,1,1);
   return (_wlArt[k]={url:cv.toDataURL(),w:W,h:H,n:1}); }
-// a cold moon, a field of stars, a cap of snow and a firework burst, each drawn a pixel at a time
-function wlMoonURL(){ if(_wlArt.moon) return _wlArt.moon;
-  const N=40, cv=document.createElement('canvas'); cv.width=N; cv.height=N; const x=cv.getContext('2d'), c=N/2-.5, r=17;
-  for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const dx=i-c, dy=j-c, d=Math.hypot(dx,dy); if(d>r) continue;
-    const lit=(-dx*.6-dy*.6)/r; let col=lit>.35?'#ffffff':lit>-.25?'#e6eefc':lit>-.6?'#c4d2ea':'#9fb0d0';
-    if(d>r-1) col='#b4c4e0';
-    x.fillStyle=col; x.fillRect(i,j,1,1); }
-  [[14,13,3],[25,22,4],[16,26,2],[27,12,2]].forEach(([a,b,rr])=>{ for(let j=-rr;j<=rr;j++) for(let i=-rr;i<=rr;i++){ if(i*i+j*j>rr*rr) continue; x.fillStyle=(i+j<0)?'#b0c0dc':'#d4e0f4'; x.fillRect(a+i,b+j,1,1); } });
-  return (_wlArt.moon=cv.toDataURL()); }
 // the snow: single square flakes, each on its own fall. The same seed every time, so nothing jumps on a re-render.
 // Half are marked `c` and are left off a phone. Still (reduced motion): the flakes hang where they are.
 function wlSnowHTML(n,still){ let seed=977, out=''; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
@@ -16222,7 +16189,7 @@ function wlStyleOnce(){ if(document.getElementById('wl-css')) return; const s=do
     // the sky, the ground and the moon
     '.ft-scene.winter .ft-sky{background:linear-gradient(180deg,#060b20 0%,#0e1b42 18%,#22346e 30%,#55609e 37%,#a99fcf 41%,#dbe6f6 43%)}'+
     '.wl-stars{position:absolute;left:0;right:0;top:0;height:36%;pointer-events:none;image-rendering:pixelated;background-repeat:repeat;opacity:.9}'+
-    '.wl-moon{position:absolute;pointer-events:none;top:calc(env(safe-area-inset-top,0px) + 108px);right:6%;width:54px;image-rendering:pixelated;filter:drop-shadow(0 0 18px rgba(200,224,255,.55))}'+
+    ''+
     '.ft-scene.winter .ft-cloud{filter:grayscale(1) brightness(.8) sepia(.4) hue-rotate(180deg);opacity:.34}'+
     '.ft-scene.winter .ft-far{background:linear-gradient(#e6eefa,#c2d2ea 40%,#9fb4d2)}'+
     '.ft-scene.winter .ft-hole,.ft-scene.winter .ft-plate{filter:grayscale(.86) brightness(2.2) contrast(.72) sepia(.3) hue-rotate(180deg) saturate(1.5)}'+
@@ -16230,7 +16197,6 @@ function wlStyleOnce(){ if(document.getElementById('wl-css')) return; const s=do
     '.ft-scene.winter .ft-shade{height:58%;background:linear-gradient(transparent,rgba(6,12,30,.5) 40%,rgba(6,12,30,.86))}'+
     '.ft-hub .ft-scene.winter .ft-shade{height:100%;background:linear-gradient(rgba(6,12,30,.4),rgba(6,12,30,.72))}'+
     '.ft-scene.winter .ft-seam i{background:linear-gradient(transparent 42%,rgba(207,238,255,.9) 52%,rgba(207,238,255,.9) 92%,transparent);box-shadow:0 0 18px rgba(150,205,255,.55)}'+
-    '.ft-home.wl .ft-teebox{background:radial-gradient(ellipse at 50% 40%,#ffffff,#e2ecfa 55%,#aebfd8 72%,transparent 74%)}'+
     // the lights under the top bar
     '.wl-lights{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 55px);height:56px;pointer-events:none}'+
     '.wl-lights svg{position:absolute;left:0;top:0;width:100%;display:block;overflow:visible}'+
@@ -16241,10 +16207,6 @@ function wlStyleOnce(){ if(document.getElementById('wl-css')) return; const s=do
     '.wl-snow{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;pointer-events:none}'+
     '.wl-snow i{position:absolute;top:-8px;width:var(--s);height:var(--s);background:#f4f9ff;opacity:var(--o);animation:wlFall linear infinite;will-change:transform}'+
     '@keyframes wlFall{to{transform:translate3d(var(--dx),112vh,0)}}'+
-    // Christmas: a tree and presents beside the golfer, inside the golfer's own button, and a warm glow on the horizon
-    '.wl-tree,.wl-gifts{position:absolute;bottom:5%;pointer-events:none;line-height:0;filter:drop-shadow(0 5px 6px rgba(0,0,0,.4))}'+
-    '.wl-tree{left:100%;margin-left:4px;height:62%}.wl-gifts{right:100%;margin-right:2px;height:20%}.wl-tree img,.wl-gifts img{display:block;height:100%;width:auto;image-rendering:pixelated}'+
-    '.wl-xglow{position:absolute;left:0;right:0;top:30%;height:20%;pointer-events:none;background:radial-gradient(46% 100% at 50% 60%,rgba(255,196,110,.34),rgba(216,52,58,.12) 55%,transparent 72%)}'+
     // New Year: fireworks in the sky
     '.wl-fw{position:absolute;left:0;right:0;top:0;height:42%;pointer-events:none}'+
     '.wl-fw i{position:absolute;width:var(--w);height:var(--w);margin:calc(var(--w)/-2) 0 0 calc(var(--w)/-2);background-size:100% 100%;image-rendering:pixelated;opacity:0;animation:wlBurst 3.6s ease-out infinite}'+
@@ -16257,54 +16219,28 @@ function wlStyleOnce(){ if(document.getElementById('wl-css')) return; const s=do
     // a phone: the snow stays out from under the top bar's blurred glass and the tab bar, and half the flakes fall
     '@media (max-width:899px){.wl-snow{top:calc(env(safe-area-inset-top,0px) + 56px);bottom:var(--ftnav)}.wl-snow i.c{display:none}.wl-fw i.d{display:none}}'+
     // the glows are a desktop's: a filter on a moving layer is the cost a phone was spared in October
-    '@media (min-width:900px) and (min-height:560px){.wl-lights{top:90px}.wl-moon{top:160px;right:auto;left:38%;width:84px}.wl-g{filter:drop-shadow(0 0 5px rgba(255,226,160,.6))}.wl-fw i{filter:drop-shadow(0 0 6px var(--c))}}'+
+    '@media (min-width:900px) and (min-height:560px){.wl-lights{top:90px}.wl-g{filter:drop-shadow(0 0 5px rgba(255,226,160,.6))}.wl-fw i{filter:drop-shadow(0 0 6px var(--c))}}'+
     '@media (prefers-reduced-motion:reduce){.wl-snow i,.wl-g,.wl-string i{animation:none}.wl-fw i{animation:none;opacity:.92}}';
   document.head.appendChild(s); }
 function wlStarsURL(){ if(_wlArt.stars) return _wlArt.stars;
   const N=160, cv=document.createElement('canvas'); cv.width=N; cv.height=N; const x=cv.getContext('2d'); let seed=4242; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
   for(let i=0;i<34;i++){ const fade=rnd(); x.fillStyle='rgba(232,240,255,'+(0.35+0.6*fade).toFixed(2)+')'; x.fillRect(Math.floor(rnd()*N),Math.floor(rnd()*N*(0.4+0.6*fade)),1,1); }
   return (_wlArt.stars=cv.toDataURL()); }
-/* Dress a First Tee scene for winter. The home gets all of it; a hub (`hub`) gets the sky and the snowy ground only,
-   which sit under its shade. Called by the screens that want it, so a screen that does not ask keeps its own scene. */
-function wlScene(sc,hub){ if(!winterLive()) return false;
+/* Dress a hub's scene for winter: the stars and the snowy ground, which sit under its shade. The home has its own (fthScene). */
+function wlScene(sc){ if(!winterLive()) return false;
   try{ wlStyleOnce(); sc.classList.add('winter');
-    // behind the clouds and the land: the stars, the moon and the fireworks
-    let sky=`<div class="wl-x wl-stars" style="background-image:url(${wlStarsURL()});background-size:320px 320px"></div>`, top='';
-    if(!hub){ const dress=passDressNow(), desk=ftDesk(), swags=Math.max(4,2*Math.round(innerWidth/300));
-      sky+=`<img class="wl-x wl-moon" src="${wlMoonURL()}" alt="">`;
-      if(dress==='newyear'){ const F=[[14,44,'#ffd24d','#fff6d0',desk?190:118,0,''],[47,38,'#ff6a8a','#ffe0e8',desk?230:132,-1.3,''],[63,56,'#5fd0ff','#e6f8ff',desk?170:104,-2.4,''],[29,66,'#b48aff','#efe4ff',150,-.7,'d'],[56,80,'#4dd27a','#e0ffe8',130,-3,'d'],[5,74,'#ff9a3a','#fff0d8',120,-1.9,'d']];
-        sky+=`<div class="wl-x wl-fw">${F.map(f=>`<i class="${f[6]}" style="left:${desk?f[0]:f[0]*1.3+6}%;top:${f[1]}%;--w:${f[4]}px;--c:${f[2]};background-image:url(${wlBurstURL(f[2],f[3])});animation-delay:${f[5]}s"></i>`).join('')}</div>`; }
-      // over the land and its shade, under every control: the Christmas glow, the lights and the snow
-      if(dress==='christmas') top+=`<div class="wl-x wl-xglow"></div>`;
-      top+=`<div class="wl-x wl-lights">${wlLightsHTML(swags,desk?5:4,desk?30:22,desk?22:16)}</div>`;
-      top+=`<div class="wl-x wl-snow">${wlSnowHTML(60,decorReduced())}</div>`; }
-    sc.querySelector('.ft-sky').insertAdjacentHTML('afterend',sky);
-    if(top) sc.insertAdjacentHTML('beforeend',top); }catch(e){}
+    sc.querySelector('.ft-sky').insertAdjacentHTML('afterend',`<div class="wl-x wl-stars" style="background-image:url(${wlStarsURL()});background-size:320px 320px"></div>`); }catch(e){}
   return true; }
-// the Christmas tree and presents, as children of the golfer's button and sized off it, so they shrink with the golfer
-function wlFigHTML(){ if(!winterLive() || passDressNow()!=='christmas') return '';
-  try{ wlStyleOnce(); return `<span class="wl-x wl-gifts"><img src="${wlSprite('gifts').url}" alt=""></span><span class="wl-x wl-tree"><img src="${wlSprite('tree').url}" alt=""></span>`; }catch(e){ return ''; } }
-// Once the home is laid out: the tree gives way to the Putt Putt door and the Today bar's column, the presents to the
-// Pro Tour door, so on a narrow window they shrink, and leave when there is no room, sooner than sit on either.
-function wlFit(root){ try{
-  const fig=root.querySelector('.ft-fig'), tree=root.querySelector('.wl-tree'), gifts=root.querySelector('.wl-gifts'); if(!fig || !tree || !gifts) return;
-  tree.style.cssText=gifts.style.cssText='';   // it runs again when ftFitHome changes the golfer's size
-  const f=fig.getBoundingClientRect(); if(!f.height) return;
-  const edge=(el,sels,side)=>{ const r=el.getBoundingClientRect(); let lim=side==='l'?4:innerWidth-4;
-    root.querySelectorAll(sels).forEach(o=>{ const b=o.getBoundingClientRect(); if(!b.width || b.bottom<=r.top || b.top>=r.bottom) return;
-      if(side==='l'){ if(b.right<=f.left) lim=Math.max(lim,b.right); } else if(b.left>=f.right) lim=Math.min(lim,b.left); }); return lim; };
-  const fit=(el,room,k,ratio)=>{ const want=f.height*k*ratio; if(room>=want) return; if(room<34) el.style.display='none'; else el.style.height=(room/ratio/f.height*100).toFixed(1)+'%'; };
-  fit(tree, edge(tree,'.ft-door.putt .ft-dt,.ft-door.putt .ft-dacts,.ft-rcol','r')-f.right-14, 0.62, WL_TREE[0].length/WL_TREE.length);
-  fit(gifts, f.left-edge(gifts,'.ft-door.pro .ft-dt,.ft-door.pro .ft-dacts','l')-12, 0.2, WL_GIFTS[0].length/WL_GIFTS.length);
-}catch(e){} }
+// New Year: fireworks in the home's sky
+function wlFireworksHTML(wide){ const F=[[14,44,'#ffd24d','#fff6d0',wide?190:118,0,''],[47,38,'#ff6a8a','#ffe0e8',wide?230:132,-1.3,''],[63,56,'#5fd0ff','#e6f8ff',wide?170:104,-2.4,''],[29,66,'#b48aff','#efe4ff',150,-.7,'d'],[56,80,'#4dd27a','#e0ffe8',130,-3,'d'],[5,74,'#ff9a3a','#fff0d8',120,-1.9,'d']];
+  return `<div class="wl-x wl-fw">${F.map(f=>`<i class="${f[6]}" style="left:${wide?f[0]:f[0]*1.3+6}%;top:${f[1]}%;--w:${f[4]}px;--c:${f[2]};background-image:url(${wlBurstURL(f[2],f[3])});animation-delay:${f[5]}s"></i>`).join('')}</div>`; }
 // after every render: the snow cap and the small string on the Pro Tour hub's bar, the Shop's header and Leaders
 function winterTrimPost(){ if(!winterLive()) return;
   const put=(el,cls)=>{ if(!el || el.querySelector(':scope > .wl-cap')) return; wlStyleOnce();
     el.insertAdjacentHTML('beforeend',`<span class="wl-x wl-cap" style="background-image:url(${wlCapURL()})"></span>`+(cls?`<span class="wl-x wl-string ${cls}">${wlStringHTML(el.clientWidth||innerWidth)}</span>`:'')); };
   if(S.overlay==='shop') put(app.querySelector(':scope > .ov-shop > .shop-sticky'),'bot');
   else if(S.overlay==='leaderboard') put(app.querySelector(':scope > .ov'),'top');
-  if(S.screen==='protour') put(app.querySelector('.ft-protour > .ft-tb'),'bot');
-  else if(S.screen==='title') put(app.querySelector('.ft-home > .ft-tb'),''); }
+  if(S.screen==='protour') put(app.querySelector('.ft-protour > .ft-tb'),'bot'); }
 function ftScene(side){
   const putt=(()=>{ try{ return puttOn(); }catch(e){ return false; } })();
   const sc=$(`<div class="ft-scene${putt?'':' solo'}" aria-hidden="true">
@@ -16320,7 +16256,7 @@ function ftScene(side){
     sc.insertAdjacentHTML('beforeend',`<div class="ft-spksky"></div><img class="ft-moon" src="${spkMoonURL()}" alt=""><img class="spk-scene-web l" src="${spkWebURL()}" alt=""><img class="spk-scene-web r" src="${spkWebURL()}" alt=""><div class="spk-fog ft-fog"></div>
       <span class="spk-pk ft-pk1">${spkEl('pumpkin',38)}</span><span class="spk-pk ft-pk2" style="animation-delay:1.2s">${spkEl('pumpkin',26)}</span><span class="spk-pk ft-pk3" style="animation-delay:.6s">${spkEl('pumpkin',32)}</span>`); }catch(e){} }
   else if(harvestLive()){ try{ hvStyleOnce(); sc.classList.add('harvest'); sc.insertAdjacentHTML('beforeend', hvSceneHTML()); }catch(e){} }
-  // the Putt Putt side is the world you are in (the furthest one you have reached and uncovered)
+  // the Putt Putt hub is the world you are in (the furthest one you have reached and uncovered)
   try{ const pl=sc.querySelector('.ft-plate'); if(pl){ let th='clubhouse'; try{ const m=window.RTT_PUTT.summary(puttHost()); if(m && FT_PLATES.includes(m.theme)) th=m.theme; }catch(e){}
     pl.style.backgroundImage=`url(home/putt-${th}-${ftDesk()||ftLand()?'d':'p'}.jpg?v=${FT_PLATE_V})`; } }catch(e){}
   const img=sc.querySelector('.ft-hole'), ck=dailyCourseKey(todayKey());
@@ -16330,9 +16266,8 @@ function ftScene(side){
   return sc;
 }
 
-/* THE TOP BAR: the wordmark, an event pennant, the 2x XP clock, Legend tokens and coins, the Tour Pass
-   ticket (tier, bar, a claim badge) and your golfer's face for Me. The ticket and face are desktop's; on a
-   phone those two jobs are in the tab bar. */
+/* THE HUBS' TOP BAR: Home, the 2x XP clock, Legend tokens and coins, and on a desktop the Tour Pass ticket (tier, bar, a
+   claim badge) and your golfer's face for Me; on a phone those two jobs are in the tab bar. The home has its own (fthTop). */
 function ftPassInfo(){ if(!passEnabled()) return null; const si=sbSignedIn(); let tier=0, pct=0, claim=0;
   if(si){ try{ const s=passState(); tier=passTierShown(s.xp); const a=passXpForTierX(tier), b=passXpForTierX(tier+1); pct=b>a?Math.max(0,Math.min(100,(s.xp-a)/(b-a)*100)):100; claim=passClaimable(); }catch(e){} }
   return {tier, pct, claim, si}; }
@@ -16340,12 +16275,9 @@ function ftEvent(){ try{
   if(hlLive()){ const c=hlDropCount(), d=hlDaysLeft(); return {name:'Haunted Links', txt:`${c.own} of ${c.tot}`, pct:c.tot?c.own/c.tot*100:0, days:d, go:()=>{ S.overlay='haunted'; render(); }}; }
   if(wcLive()){ const n=wcTodo(), d=wcDay(); return {name:'Winter Classic', txt:n>0?`${n} to open`:`${wcDoorsOpened()} of ${WC_LAST_DOOR} doors`, pct:wcDoorsOpened()/WC_LAST_DOOR*100, days:Math.max(0,WC_END_DAY-d+1), go:()=>{ S.overlay='winter'; render(); }}; }
 }catch(e){} return null; }
-function ftTopBar(opt){ opt=opt||{};
+function ftTopBar(){
   const si=sbSignedIn(), tb=$(`<header class="ft-tb"></header>`);
-  if(opt.back){ const b=$(`<button type="button" class="ft-back">‹ Home</button>`); b.onclick=()=>ftGo('title'); tb.appendChild(b); }
-  else tb.appendChild($(`<h1 class="ft-word"><img src="logo.png?v=1" alt="Run The Tour" width="416" height="216" decoding="async"></h1>`));
-  const ev=ftEvent();
-  if(ev && !opt.back){ const p=$(`<button type="button" class="ft-pennant"><b>${esc(ev.name)}</b><span class="ft-pt"> ${esc(ev.txt)}</span>${ev.pct?`<span class="ft-mini"><i style="width:${ev.pct.toFixed(0)}%"></i></span>`:''}${ev.days!=null?`<span class="ft-pd"> ${ev.days} day${ev.days===1?'':'s'}</span>`:''}</button>`); p.onclick=ev.go; tb.appendChild(p); }
+  const b=$(`<button type="button" class="ft-back">‹ Home</button>`); b.onclick=()=>ftGo('title'); tb.appendChild(b);
   tb.appendChild($(`<span class="ft-sp"></span>`));
   try{ if(si && xpBoostActive()){ const ms=xpBoostMs(), m=Math.floor(ms/60000), s=Math.floor(ms/1000)%60;
     tb.appendChild($(`<span class="ft-boost" title="2x Pass XP running">${ftIcon('bolt')}<span>2× XP ${m}:${String(s).padStart(2,'0')}</span></span>`)); } }catch(e){}
@@ -16509,13 +16441,8 @@ function gadMount(){
 if(!GAD.ro && window.ResizeObserver){ GAD.ro=new ResizeObserver(()=>{ try{ gadCheck(); }catch(e){} }); GAD.ro.observe(document.body); }
 window.addEventListener('resize',()=>{ try{ gadCheck(); }catch(e){} });
 window.addEventListener('scroll',()=>{ try{ if(GAD.fixed) gadCheck(); }catch(e){} },{capture:true,passive:true});
-/* ── THE TODAY BAR on the First Tee home (the owner's pick, 2026-12-01). One glass bar under the bag tag holds today's
-   pins, the Tour Pass and, in a season's last 14 days, the next season's countdown as its footer. It replaced the pin
-   rail down the left of a phone, the desktop's pin sheet card and the big Tour Pass card, so the home leads with the
-   golfer and the two doors. The pins open the full pin sheet (a bottom sheet on a phone, a popover on a desktop); the
-   pass opens the Tour Pass. On a phone it sits under the tag; on a desktop, top right.
-   The pass wears the pass's dress (passThemeNow: Hallows, Harvest, Winter) in that theme's colours and names the
-   theme's word, never the season's name. In a short dress (passDressNow) the word is the dress's: Christmas, New Year. */
+/* THE PASS'S DRESS on the home (passThemeNow: Hallows, Harvest, Winter): the theme's colours and its word, never the
+   season's name. In a short dress (passDressNow) the word is the dress's: Christmas, New Year. */
 const PTK_THEME={ halloween:{name:'Hallows', bg:'linear-gradient(150deg,#2c1846,#1a0e2c 60%,#120a1e)', ac1:'#ffb860', ac2:'#ff7a1f', bd:'#ff9a3c', glow:'rgba(255,140,50,.4)'},
   harvest:{name:'Harvest', bg:'linear-gradient(150deg,#4e2610,#2c1508 58%,#1c0e06)', ac1:'#ffc27a', ac2:'#e0782a', bd:'#e8963a', glow:'rgba(232,150,58,.45)'},
   // Season 3. ac1 is the theme's light colour (ring, kicker), ac2 and bd its strong one; rin is the ring's middle
@@ -16524,12 +16451,6 @@ const PTK_THEME={ halloween:{name:'Hallows', bg:'linear-gradient(150deg,#2c1846,
 function ftTodayStyleOnce(){ if(document.getElementById('ftd-css')) return; const s=document.createElement('style'); s.id='ftd-css';
   s.textContent='.ft-today{position:relative;z-index:6;display:grid;grid-template-columns:minmax(0,1fr);width:calc(100vw - 24px);max-width:520px;margin-top:12px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,rgba(40,56,44,.74),rgba(24,36,28,.82));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(226,190,104,.5);box-shadow:0 12px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1);text-align:left}'+
     '.ft-tdpins,.ft-tdpass{position:relative;display:flex;align-items:center;gap:9px;min-height:56px;padding:8px 12px;background:none;border:0;color:var(--cream)!important;text-align:left;font:inherit;cursor:pointer}'+
-    '.ft-tdpins{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--glt);min-height:48px;padding:6px 12px}'+
-    '.ft-tdl{font:800 9.5px/1 var(--body);letter-spacing:1.4px;text-transform:uppercase;color:var(--soft);white-space:nowrap} .ft-tdl b{color:var(--gold)} .ft-tdl .ft-gold{margin-left:4px}'+
-    '.ft-tdt{display:flex;gap:5px} .ft-tdt .ft-pf{width:26px;height:26px;border-radius:7px} .ft-tdt .ft-pi,.ft-tdt .ft-pi svg{width:17px;height:17px}'+
-    '.ft-tdt .ft-ck,.ft-tdt .ft-ck svg{width:13px;height:13px} .ft-tdt .ft-ck{right:-4px;bottom:-4px} .ft-tdt .ft-pf.ready::after{inset:-3px;border-radius:9px}'+
-    '.ft-tdt .ft-pq{left:3px;right:3px;bottom:2px} .ft-tdt .ft-pf.part .ft-pi svg{width:14px;height:14px}'+
-    '.ft-today.many .ft-tdt{gap:4px} .ft-today.many .ft-tdt .ft-pf{width:22px;height:22px;border-radius:6px} .ft-today.many .ft-tdt .ft-pi,.ft-today.many .ft-tdt .ft-pi svg{width:15px;height:15px}'+
     '.ft-tdpass{--ac1:#ffe27a;--ac2:#f1b62a;--bg:linear-gradient(150deg,rgb(46,36,12),rgb(20,16,8));min-width:0;background:var(--bg)}'+
     '.ft-tdpass::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(24,36,28,.55),transparent 40%)}'+
     '.ft-tdpass{gap:11px;padding:10px 12px;min-height:74px}'+
@@ -16552,7 +16473,6 @@ function ftTodayStyleOnce(){ if(document.getElementById('ftd-css')) return; cons
     '.ft-cbbuy.xmasbuy span{color:#fff;text-shadow:0 1px 0 rgba(80,0,6,.6)}'+
     '.ft-cbx{position:absolute;z-index:2;right:6px;top:6px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.25);color:var(--soft)!important;font:700 19px/1 var(--body);display:grid;place-items:center;padding:0;cursor:pointer}'+
     '.ft-cb button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}'+
-    '.ft-rcol .ft-cb{width:100%;max-width:none;margin:0;padding:16px} .ft-rcol .ft-cbt{font-size:27px} .ft-rcol .ft-cbth{width:44px;height:44px} .ft-rcol .ft-cbs{font-size:14px} .ft-rcol .ft-cbv{font-size:12.5px}'+
     '.ft-tdgo{position:relative;flex:none;font:900 12px/1 var(--body);color:#1a1206;background:linear-gradient(160deg,var(--ac1),var(--ac2));border-radius:999px;padding:8px 10px;white-space:nowrap}'+
     '.ft-tdring{position:relative;flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ac1) calc(var(--p)*1%),rgba(255,255,255,.16) 0)}'+
     '.ft-tdring>b{width:39px;height:39px;border-radius:50%;display:grid;place-items:center;background:var(--rin,radial-gradient(circle at 50% 30%,#2e2014,#0e0a06));font:400 16px/1 var(--display);color:#fff}'+
@@ -16566,55 +16486,42 @@ function ftTodayStyleOnce(){ if(document.getElementById('ftd-css')) return; cons
     '.ft-tdpins:focus-visible,.ft-tdpass:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}'+
     '.ft-tdpins:active,.ft-tdpass:active{transform:translateY(1px)}'+
     '.ft-today .ft-cd{grid-column:1/-1;width:100%!important;max-width:none!important;margin:0!important;border-radius:0!important;border:0!important;border-top:1px solid var(--glt)!important;box-shadow:none!important}'+
-    '.ft-home .ft-rcol{position:absolute;z-index:14;right:56px;top:96px;width:360px;display:flex;flex-direction:column;gap:12px}.ft-home.has-gift .ft-rcol{top:160px}'+
-    '.ft-rcol .ft-today{width:100%;max-width:none;margin:0;grid-template-columns:1fr}'+
-    '.ft-rcol .ft-tdpins{border-right:0;border-bottom:1px solid var(--glt);padding:12px 16px;gap:8px;flex-direction:row;justify-content:space-between;align-items:center}'+
-    '.ft-rcol .ft-tdl{font-size:11.5px} .ft-rcol .ft-tdt{gap:8px} .ft-rcol .ft-tdt .ft-pf{width:34px;height:34px;border-radius:9px} .ft-rcol .ft-tdt .ft-pi,.ft-rcol .ft-tdt .ft-pi svg{width:23px;height:23px}'+
-    '.ft-rcol .ft-tdt .ft-ck,.ft-rcol .ft-tdt .ft-ck svg{width:16px;height:16px}'+
-    '.ft-rcol .ft-tdpass{padding:14px 16px;gap:13px;min-height:92px} .ft-rcol .ft-tdring{width:58px;height:58px} .ft-rcol .ft-tdring>b{width:47px;height:47px;font-size:24px}'+
-    '.ft-rcol .ft-tdv{font-size:12.5px} .ft-rcol .ft-tdbar{height:7px} .ft-rcol .ft-tdgo{font-size:13px;padding:9px 12px}'+
-    '.ft-rcol .ft-tdk{font-size:10.5px;letter-spacing:1.4px} .ft-rcol .ft-tdn{font-size:23px} .ft-rcol .ft-tds{font-size:12.5px}'+
     // the desktop's pin sheet: a popover hung from the Today bar. A clear layer under it takes a click outside to close it.
     '.ft-popx{position:absolute;inset:0;z-index:13;background:transparent}'+
-    '.ft-pop{position:relative;z-index:15}'+
-    '.ft-pop::before{content:"";position:absolute;z-index:1;left:46px;top:-7px;width:14px;height:14px;transform:rotate(45deg);background:rgb(62,78,58);border-left:1px solid var(--glt);border-top:1px solid var(--glt)}'+
-    '.ft-home .ft-rcol .ft-sheet{position:relative!important;right:auto!important;top:auto!important;width:100%!important;box-shadow:0 24px 60px rgba(0,0,0,.55)}'+
-    '.ft-pop:focus{outline:none}.ft-popc{position:absolute;z-index:20;right:10px;top:10px;width:32px;height:32px;border-radius:50%;border:1px solid var(--glt);background:rgba(0,0,0,.25);color:var(--cream)!important;font:700 18px/1 var(--body);display:grid;place-items:center;padding:0}'+
-    '.ft-pop .ft-c{margin-right:40px}'+
     '@media (prefers-reduced-motion:no-preference){ .ft-pop{animation:ftPop .18s ease-out} }'+
     '@keyframes ftPop{from{opacity:0;transform:translateY(-6px)}}';
   document.head.appendChild(s); }
-/* THE TOUR PASS CARD, the Today bar's full-width second row (the owner, 2026-12-08: put the pass back in full view;
-   the Dec 1 declutter had squeezed it into half the bar). The tier ring, the theme's word, a bar to the next tier,
-   the days left and, for anybody without the pass, what it holds and its price. Tapping it opens the Tour Pass.
-   The name stays ftPassMini, since the checks and the theme preview call it. */
+// what the home says about the pass, every number read from the thing it describes: the season and its dress, the days left,
+// what it holds, and its price for anybody without it ('' with the pass, or while it is not on sale)
+function ftPassWords(){ const ssn=passSeason(), thid=passThemeNow(), th=PTK_THEME[thid]||null, si=sbSignedIn(), pro=si&&passProActive(), dress=thid==='frost'?passDressNow():null, sale=!pro&&TOURPASS_ENABLED;
+  const left=`${ssn.daysLeft} day${ssn.daysLeft>1?'s':''} left`; let val='';
+  if(sale){ const ex=passLootSummary('prem').cos.length, bt=passBoostGain()>0?passBoostTiers():0;
+    val=(bt?`Start at tier ${bt} · `:'')+(ex?`${ex} ${th?th.name.toLowerCase()+' ':''}exclusives · `:'')+`${coinFmt(TOURPASS.coins)} coins · ${TOURPASS.packs} packs`; }
+  return { kick:`Season ${ssn.n}${th?' · '+(dress==='christmas'?'Christmas':dress==='newyear'?'New Year':th.name):''}`, left, sub:si?left:`Sign in to climb · ${left}`, val, price:sale?`$${TOURPASS.usd.toFixed(2)}`:'' }; }
+function ftPassOpen(){ try{ track('home_pass_card',{season:passSeason().n, pro:!!(sbSignedIn()&&passProActive()), back:passComeback()}); }catch(e){} S.ftSheetOpen=false; S.overlay='tourpass'; render(); }
+/* THE TOUR PASS CARD, in the Today sheet: the tier ring, the theme's word, a bar to the next tier, the days left and, for
+   anybody without the pass, what it holds and its price. The home itself sells it on the top row's ticket (a desktop) and
+   on the tab bar's Pass button (a phone). Tapping it opens the Tour Pass. */
 function ftPassMini(){
   ftTodayStyleOnce();
   const ssn=passSeason(), signed=sbSignedIn(), th=PTK_THEME[passThemeNow()]||null; let pct=0, cl=0, tier=0, nxt='';
-  const pro=signed&&passProActive(), back=passComeback();
+  const pro=signed&&passProActive();
   if(signed){ const st=passState(), xp=st.xp||0; tier=passTierAt(xp); cl=passClaimable();
     const base=tier>0?passXpForTier(tier):0, next=tier<PASS_TIERS?passXpForTier(tier+1):null;
     pct=next?Math.max(0,Math.min(100,(xp-base)/(next-base)*100)):100;
     nxt=next?`${Math.max(0,Math.ceil(next-xp)).toLocaleString()} XP to tier ${tier+1}`:'Top tier'; }
-  const left=`${ssn.daysLeft} day${ssn.daysLeft>1?'s':''} left`;
-  const thid=th?passThemeNow():null, dress=thid==='frost'?passDressNow():null;
-  const kick=`Season ${ssn.n}${th?' · '+(dress==='christmas'?'Christmas':dress==='newyear'?'New Year':th.name):''}`;
-  // the value line: what the pass holds, every number read from the thing it describes
-  let val='';
-  if(!pro && TOURPASS_ENABLED){ const ex=passLootSummary('prem').cos.length, bt=passBoostGain()>0?passBoostTiers():0;
-    val=(bt?`Start at tier ${bt} · `:'')+(ex?`${ex} ${th?th.name.toLowerCase()+' ':''}exclusives · `:'')+`${coinFmt(TOURPASS.coins)} coins · ${TOURPASS.packs} packs`; }
+  const w=ftPassWords(), kick=w.kick, val=w.val, sub=signed?`${nxt} · ${w.left}`:w.sub;
   const ring=`<span class="ft-tdring" style="--p:${pct.toFixed(1)}"><b>${signed?tier:'<i>🎟️</i>'}</b>${cl>0?`<span class="ft-tdbadge">${Math.min(99,cl)}</span>`:''}</span>`;
   const style=th?` style="--ac1:${th.ac1};--ac2:${th.ac2};--bg:${th.bg}${th.rin?';--rin:'+th.rin:''}"`:'';
-  const go=pro||!TOURPASS_ENABLED?'<i class="ft-chev" aria-hidden="true"></i>':`<span class="ft-tdgo">$${TOURPASS.usd.toFixed(2)} ›</span>`;
-  const sub=signed?`${nxt} · ${left}`:`Sign in to climb · ${left}`;
+  const go=!w.price?'<i class="ft-chev" aria-hidden="true"></i>':`<span class="ft-tdgo">${w.price} ›</span>`;
   const el=$(`<button type="button" class="ft-tdpass"${style} aria-label="Tour Pass, season ${ssn.n}${signed?', tier '+tier:''}${cl>0?', '+cl+' to claim':''}. ${esc(sub)}.${val?' '+esc(val)+'.':''} Open the pass.">${ring}
     <span class="ft-tdb"><span class="ft-tdk">${kick}</span><span class="ft-tdn">Tour Pass${pro?'<span class="ft-tdpro">PRO</span>':''}</span>${signed?`<span class="ft-tdbar"><i style="width:${pct.toFixed(1)}%"></i></span>`:''}<span class="ft-tds">${sub}</span>${val?`<span class="ft-tdv">${val}</span>`:''}</span>${go}</button>`);
-  el.onclick=()=>{ try{ track('home_pass_card',{season:ssn.n, pro:!!pro, back:back}); }catch(e){} S.overlay='tourpass'; render(); };
+  el.onclick=ftPassOpen;
   return el; }
 /* THE WELCOME BACK CARD (the owner, 2026-12-10: "I don't like just the gold bar"). A player who had an earlier season's
-   pass and not this one (passComeback) gets a card of its own on the home, above the Today bar: the season they had,
+   pass and not this one (passComeback) gets a card of its own on the home, just over the bar or the dock: the season they had,
    this season's exclusives, the head start and a Buy button. It is part of the home, never a popup, and the x puts it
-   away for the season (bag_cb_hide), when the plain pass row comes back. */
+   away for the season (bag_cb_hide), when the pass card in the Today sheet comes back. */
 var _ftBackSeen=0;
 function ftComebackOn(){ try{ const b=passComeback(); if(!b) return 0; if(LS.get(acctKey('bag_cb_hide'),'')==='S'+passSeason().n) return 0; return b; }catch(e){ return 0; } }
 function ftComeback(){
@@ -16641,20 +16548,8 @@ function ftComeback(){
   el.querySelector('.ft-cbtop').onclick=()=>{ try{ track('home_comeback_card',{season:ssn.n, had:back}); }catch(e){} S.overlay='tourpass'; render(); };
   el.querySelector('.ft-cbx').onclick=()=>{ try{ track('home_comeback_hide',{season:ssn.n, had:back}); }catch(e){} LS.set(acctKey('bag_cb_hide'),'S'+ssn.n); render(); };
   return el; }
-function ftTodayBar(cd){
-  ftTodayStyleOnce();
-  const pins=ftPins(), done=pins.filter(p=>p.state==='done').length, claims=pins.filter(p=>p.state==='claim').length;
-  const bar=$(`<div class="ft-today${pins.length>4?' many':''}"></div>`);
-  const pb=$(`<button type="button" class="ft-tdpins" aria-haspopup="dialog" aria-expanded="${S.ftSheetOpen?'true':'false'}" aria-label="Today's pin sheet, ${done} of ${pins.length} done${claims?', '+claims+' to claim':''}. Open the sheet.">
-    <span class="ft-tdl">Today <b>${done}/${pins.length}</b>${claims?`<b class="ft-gold">· ${claims} to claim</b>`:''}</span><span class="ft-tdt">${pins.map(p=>ftPinTile(p)).join('')}</span></button>`);
-  pb.onclick=()=>{ S.ftSheetOpen=!S.ftSheetOpen; render(); };
-  bar.appendChild(pb);
-  // the welcome back card stands in for the pass row while it shows (it is the pass's own entry, bigger)
-  if(passEnabled() && !ftComebackOn()) bar.appendChild(ftPassMini());
-  if(cd) bar.appendChild(cd);
-  return bar; }
-/* THE NEXT SEASON'S COUNTDOWN, under the Tour Pass card on the home (phone and desktop), so it reads as the card's own
-   footnote and opens the same pass. Only in a season's last 14 days, and only when the next season is written: an
+/* THE NEXT SEASON'S COUNTDOWN, in the home's row of notes, just over the phone's Pass button or beside the desktop's dock.
+   It opens the pass. Only in a season's last 14 days, and only when the next season is written: an
    unauthored one would count down to a pass with nothing on it. It names the NUMBER and nothing else, because what
    the next season holds is not shown before it starts (owner). A button, never a popup. It runs to Eastern
    midnight, when the game turns the season over, then takes itself off; the new season's own launch popup
@@ -16686,70 +16581,157 @@ function ftSeasonCd(){
   const iv=setInterval(tick,1000); tick();
   return cd;
 }
+/* ═══ THE HOME, ON THE TEE (the owner's pick, 2026-12-23) ════════════════════════════════════════════════
+   A home page: the game's own logo, the two ways in under it (PRO TOUR in gold, PUTT PUTT in his world's colour), and
+   your golfer big on the tee with his bag. Behind him is one picture in three layers, drawn by the game's own renderer
+   (golf/build-home-tee.mjs): the season's BASE, the player's Putt Putt world as the mini golf CORNER on the right, and
+   that world's TURNING PIECE, which is also the Putt Putt button's icon. Only the player's own season and world are fetched.
+   WHERE THINGS LIVE. The top row: menu, today (the streak week and the pins, which open the Today sheet), the login
+   gift, coins, and on a desktop the Tour Pass. The Today sheet: the bag tag, every pin, the pass card, legend tokens. A
+   phone's tab bar carries the pass (tier and price). A desktop's dock carries the closet, clubs, shop, leaders and Me.
+   One row over the bar holds what is only sometimes there: the welcome back card and the countdown, and on a phone held
+   upright the event and 2x XP (a wider window has room for those two in the top row). */
+const FTH_V=1;                    // golf/home/tee/*. Bump when any of them is drawn again
+// the season's view, by the kit's season (tkSeason). `xmas` is winter in its Christmas dress; both winters share corners.
+// A new season (the one from February) is a row here once its pictures are drawn. A season with no row is summer.
+const FTH_VIEW={ summer:{base:'summer'}, winter:{base:'winter', xmas:'xmas'}, harvest:{base:'harvest'}, halloween:{base:'harvest'} };
+// every Putt Putt world with a corner drawn, and its button's colour. A world with no row shows the Clubhouse's
+const FTH_WORLD={clubhouse:'#1f8444',school:'#b9560c',candy:'#cc2a6c',neon:'#8f2ad4',pirate:'#0f7873',temple:'#0e7450',canyon:'#a34a22',volcano:'#b8340f',sky:'#2272b8',dino:'#5f711a',iceage:'#2a6f96',moon:'#46569a',mars:'#b04420',saturn:'#5f55a8',crystara:'#14788c',jellara:'#b83a8c',oz:'#1f8a52',cyclops:'#1c6ca8',medusa:'#3a7a52',underworld:'#5a4a9c',olympus:'#6a48a8',wonderland:'#b02a58',lookingglass:'#44609c',beanstalk:'#4a7a1c',mississippi:'#9a3a2a',lochness:'#6a4390',himalayas:'#34688c',pacific:'#3c6a30',bigtop:'#b22430',london:'#3c4a5c',notredame:'#2c4a9c',treasure:'#8a5a14'};
+// where things stand in the two pictures (build-home-tee.mjs prints these): d for a wide window, p for a tall one
+// (and l, the wide one again at five eighths the size, for a phone held sideways).
+// ppf: pixels a foot on the tee. flag: the green's pin and its flag. glow: lit windows
+const FTH_AT={
+  d:{size:[2400,1000], feet:[1200,893], ppf:111.4, flag:[676,332,760,517], club:[1391,337,1677,493], corner:[1340,180,2240,900], hub:[1523,620], spin:75, glow:[[1478,410],[1590,410],[1534,367],[1495,474],[1573,474],[1424,466],[1657,466],[1446,724]]},
+  p:{size:[780,1688], feet:[390,1560], ppf:211, flag:[176,676,256,829], club:[519,666,740,786], corner:[500,520,780,1160], hub:[670,901], spin:65, glow:[[586,723],[673,723],[630,689],[600,772],[660,772],[544,766],[725,766]]} };
+const FTH_TALL=156, FTH_SOLE=12;  // his height in the menu picture's cells, hat aside, and the cells of shadow under his shoes
+function fthURL(f){ return `home/tee/${f}?v=${FTH_V}`; }
+function fthSeason(){ const s=tkSeason(), v=FTH_VIEW[s]||FTH_VIEW.summer, look=v.base; return {look, base:(v.xmas&&passDressNow()==='christmas')?v.xmas:look}; }
+function fthTheme(m){ return (m&&FTH_WORLD[m.theme])?m.theme:'clubhouse'; }
+/* The picture. Kept between renders while the season, the world and the size are the same, so a redraw never blinks. A wash
+   of the season's sky and ground is up at once; each layer fades in as it lands. No world yet (putt.js still loading): no corner. */
+let _fthPic=null;
+function fthPicture(size,theme){ const s=fthSeason(), key=[size,s.base,ftLand(),theme].join('|'), at=FTH_AT[size];
+  if(_fthPic && _fthPic.key===key) return _fthPic.el;
+  const same=_fthPic && _fthPic.key.startsWith([size,s.base,ftLand(),''].join('|')), old=same&&_fthPic.el.querySelector('.fth-base');
+  const el=$(`<div class="fth-cam" data-base="${s.base}" data-world="${theme||''}" style="width:${at.size[0]}px;height:${at.size[1]}px"></div>`);
+  const lay=(cls,f,l,t,w,h,first)=>{ const i=new Image(); i.alt=''; i.className=cls; i.decoding='async'; if(first) try{ i.fetchPriority='high'; }catch(e){}
+    i.style.cssText=`left:${l}px;top:${t}px;width:${w}px;height:${h}px`; const up=()=>i.classList.add('in'); i.onload=up; i.src=fthURL(f); if(i.complete&&i.naturalWidth) up(); el.appendChild(i); return i; };
+  if(old) el.appendChild(old); else lay('fth-base',`base-${s.base}-${size==='d'&&ftLand()?'l':size}.webp`,0,0,at.size[0],at.size[1],1);
+  if(theme){ const c=at.corner, q=at.spin; lay('fth-corner',`corner-${theme}-${s.look}-${size}.webp`,c[0],c[1],c[2]-c[0],c[3]-c[1]);
+    lay('fth-spin',`spin-${theme}-${s.look}-${size}.png`,at.hub[0]-q,at.hub[1]-q,2*q,2*q); }
+  if(s.look!=='summer') el.appendChild($(`<div class="fth-glow">${at.glow.map(g=>`<i style="left:${g[0]}px;top:${g[1]}px"></i>`).join('')}</div>`));
+  _fthPic={key,el}; return el; }
+function fthScene(size,theme){
+  const s=fthSeason(), sc=$(`<div class="ft-scene fth-scene ${decorLive()==='spooky'?'':s.look}" aria-hidden="true"><div class="fth-shade"></div></div>`); sc.insertBefore(fthPicture(size,theme),sc.firstChild);
+  if(winterLive()){ try{ wlStyleOnce(); sc.classList.add('winter');
+    if(passDressNow()==='newyear') sc.insertAdjacentHTML('beforeend',wlFireworksHTML(size==='d'));
+    if(ftDesk()) sc.insertAdjacentHTML('beforeend',`<div class="wl-x wl-lights l">${wlLightsHTML(3,5,30,22)}</div><div class="wl-x wl-lights r">${wlLightsHTML(3,5,30,22)}</div>`);
+    sc.insertAdjacentHTML('beforeend',`<div class="wl-x wl-snow">${wlSnowHTML(60,decorReduced())}</div>`); }catch(e){} }
+  if(decorLive()==='spooky'){ try{ spkStyleOnce(); sc.classList.add('spooky');
+    sc.insertAdjacentHTML('beforeend',`<img class="spk-scene-web l" src="${spkWebURL()}" alt=""><img class="spk-scene-web r" src="${spkWebURL()}" alt=""><div class="spk-fog ft-fog"></div>`); }catch(e){} }
+  return sc; }
+// snow along a big button's top edge in winter, stretched to its width
+let _fthSnow=null;
+function fthSnowcap(){ if(!winterLive()) return '';
+  if(!_fthSnow){ const DR=[0,1,2,2,3,3,2,2,1,1,0,1,1,2,3,3,2,1,1,0,0,1,2,3,2,1,1,0], UP=[0,0,0,1,1,1,1,0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,1,1,1,0,0,0], n=168, c=document.createElement('canvas'); c.width=n; c.height=7; const x=c.getContext('2d');
+    for(let i=0;i<n;i++){ const m=Math.min(i,n-1-i), end=m<1?3:m<3?2:m<6?1:0, top=Math.max(end,1-UP[i%UP.length]), bot=Math.min(m<2?4:7,4+DR[i%DR.length]); x.fillStyle='#f6faff'; x.fillRect(i,top,1,bot-top); x.fillStyle='#b9d0ee'; x.fillRect(i,bot-1,1,1); }
+    _fthSnow=c.toDataURL(); }
+  return `<span class="wl-x fth-cap" style="background-image:url(${_fthSnow})"></span>`; }
+
+/* THE TOP ROW. The today button is the streak week in pips (day 7 pays the pack) and how many of today's pins are done. */
+function fthTop(pins,desk,land){
+  const si=sbSignedIn(), tb=$(`<header class="fth-tb"></header>`), done=pins.filter(p=>p.state==='done').length, claims=pins.filter(p=>p.state==='claim').length;
+  const menu=$(`<button type="button" class="fth-rb fth-glass" aria-label="Menu">${tkI('menu')}</button>`); menu.onclick=()=>{ S.overlay='menu'; render(); }; tb.appendChild(menu);
+  const p18=pins.find(p=>p.id==='p18')||{}, wk=si?ftWeekNext():null, st=(()=>{ try{ return PRACTICE?0:streakDisplay(); }catch(e){ return 0; } })();
+  let pips=''; if(wk){ for(let i=1;i<=6;i++) pips+=`<i${i<=wk.days?' class="on"':''}></i>`; pips=`<span class="fth-pips">${pips}<span class="fth-pk${wk.days>=7?' on':''}">${FTH_PACK}</span></span>`; }
+  const mark=p18.state==='done'?'chk':p18.state==='hot'?'fire':'cal';
+  const pb=$(`<button type="button" class="ft-tdpins fth-chip fth-glass" aria-haspopup="dialog" aria-expanded="${S.ftSheetOpen?'true':'false'}" aria-label="Today's pin sheet, ${done} of ${pins.length} done${claims?', '+claims+' to claim':''}.${st>0?` ${st}-day streak${p18.state==='hot'?' on the line':''}.`:''} Open the sheet.">
+    <span class="fth-ok ${p18.state||''}">${tkI(mark)}</span>${pips}<span class="fth-n">${tkI('flag')}${done}/${pins.length}</span></button>`);
+  pb.onclick=()=>{ S.ftSheetOpen=!S.ftSheetOpen; render(); }; tb.appendChild(pb);
+  if(desk||land) fthNow().forEach(e=>tb.appendChild(e));
+  tb.appendChild($(`<span class="ft-sp"></span>`));
+  const g=pins.find(p=>p.id==='gift'), pend=loginPend();
+  if(g){ const b=$(`<button type="button" class="ft-giftnote fth-rb fth-glass${pend?' claim':''}" aria-label="${pend?`Your day ${pend.n} gift is here. ${esc(loginRewLabel(pend.rew))}. Tap to open it`:`Login gift. ${esc(g.sub)}`}">${ftIcon('gift')}${pend?'<span class="fth-dot"></span>':''}</button>`);
+    b.onclick=()=>{ if(pend) ftBurst(b); g.go(); }; tb.appendChild(b); }
+  if(SHOP_ENABLED){ const bal=si?coinBalance():0; const c=$(`<button type="button" class="fth-coins fth-glass" aria-label="Coins: ${coinFmt(bal)}">${ic('coin',{size:'100%'})}<span>${coinShort(bal)}</span></button>`);
+    c.onclick=()=>{ S.overlay='shop'; S.shopSec='packs'; render(); }; tb.appendChild(c); }
+  const pi=desk&&ftPassInfo();
+  if(pi){ const w=ftPassWords(), pro=si&&passProActive(), t=$(`<button type="button" class="ft-ticket fth-pass" aria-label="Tour Pass. ${esc(w.kick)}. ${esc(w.sub)}.${pi.claim?' '+pi.claim+' to claim.':''}${w.val?' '+esc(w.val)+'.':''} Open the pass."><span class="fth-pg">${FTH_TICKET}<b>Tour Pass</b>${si?`<em>${pi.tier}</em>`:''}</span>${pro?'<span class="fth-pp">Pro</span>':w.price?`<span class="fth-pp">${w.price}</span>`:''}${pi.claim?`<span class="fth-badge">${Math.min(99,pi.claim)}</span>`:''}</button>`);
+    t.onclick=ftPassOpen; tb.appendChild(t); }
+  return tb; }
+// what is on right now and only sometimes: the season's event, and the 2x XP clock
+function fthNow(){ const out=[];
+  const ev=ftEvent(); if(ev){ const p=$(`<button type="button" class="ft-pennant fth-glass"><b>${esc(ev.name)}</b><span class="ft-pt"> ${esc(ev.txt)}</span>${ev.days!=null?`<span class="ft-pd"> ${ev.days} day${ev.days===1?'':'s'}</span>`:''}</button>`); p.onclick=ev.go; out.push(p); }
+  try{ if(sbSignedIn() && xpBoostActive()){ const ms=xpBoostMs(), m=Math.floor(ms/60000), s=Math.floor(ms/1000)%60; out.push($(`<span class="ft-boost" title="2x Pass XP running">${ftIcon('bolt')}<span>2× XP ${m}:${String(s).padStart(2,'0')}</span></span>`)); } }catch(e){}
+  return out; }
+/* THE TODAY SHEET: the bag tag, every pin (ftSheet), the pass card, and the legend tokens. A bottom sheet on a phone, hung
+   under its button on a desktop. */
+function fthToday(){ const box=$(`<div class="fth-sheet"></div>`), pinsEl=ftSheet(false);
+  pinsEl.insertBefore(ftTag(false),pinsEl.firstChild);
+  if(passEnabled() && !ftComebackOn()){ const w=$(`<div class="ft-today"></div>`); w.appendChild(ftPassMini()); pinsEl.appendChild(w); }
+  try{ const si=sbSignedIn(), n=si&&hasFreeLegends()?legendTokensUnused().length:0;
+    if(n||!si){ const b=$(`<button type="button" class="ft-prow fth-leg"><span class="ft-pf"><span class="ft-pi">${ic('legendtoken',{size:'24px'})}</span></span><span class="ft-pt"><b>Legend tokens</b><span>${n?'Play today\'s round as a Legend':'Sign in and finish a career to earn one'}</span></span><span class="ft-pv">${n?n+' to play':'Sign in'}</span></button>`);
+      b.onclick=()=>{ S.ftSheetOpen=false; if(n) startDailyChallenge(); else { S.overlay='account'; S.acctMode='signup'; S.acctErr=''; render(); } }; pinsEl.querySelector('.ft-rows').appendChild(b); } }catch(e){}
+  box.appendChild(pinsEl); return box; }
+// today's course in the game's own name for it, and a shorter one for a button with no room
+function fthCourse(){ try{ const n=DAILY_COURSES[dailyCourseKey(todayKey())].v; return [n, n.replace(/\s*\(.*\)$/,'').replace(/ (Golf (Club|Links)|Country Club|Athletic Club|Club & Lodge)$/,'')]; }catch(e){ return ['Today\'s course','Today']; } }
 function scrTitle(){
   if(!S.daily) restoreProfileIdentity();   // a Legend round swaps the look to the legend's; the home must show the player's own
   reconcileDailyAttempts();
-  ftStyleOnce();
-  const putt=(()=>{ try{ return puttOn(); }catch(e){ return false; } })(), desk=ftDesk(), land=!desk&&ftLand();
-  const root=$(`<div class="ft ft-home${putt?'':' solo'}${land?' ft-land':''}"></div>`), sc=ftScene();
-  if(wlScene(sc,false)) root.classList.add('wl');
-  root.appendChild(sc);
-  root.appendChild(ftTopBar());
-  // your golfer, on the tee. On a phone the tag, the gift note and the Today bar stack under the golfer, so the
-  // golfer takes what is left above the doors (and the tab bar, the doors and their buttons below)
-  const pend=loginPend();
-  // the golfer takes what the rest leaves: a phone draws it at up to 225px and ftFitHome measures the room it really has
-  const cd=ftSeasonCd();
-  const h=desk?Math.round(Math.max(200,Math.min(300,innerHeight*0.30))):225;
-  const tee=$(`<div class="ft-tee"><div class="ft-teebox"></div><div class="ft-markers"><i></i><i></i></div><button type="button" class="ft-fig" aria-label="Your golfer. Open the closet">${pxFigureHTML(S.look,h)}${decorLive()==='spooky'?(spkStyleOnce(),'<span class="ft-pk">'+spkEl('pumpkin',22)+'</span>'):''}${wlFigHTML()}</button></div>`);
-  tee.querySelector('.ft-fig').onclick=()=>ftCloset();
-  tee.appendChild(ftTag(desk));
-  // a phone held sideways: the gift note and the Today bar are a strip across the top, and under it the two doors stand
-  // at the sides with the golfer between them
-  const lb=land?$(`<div class="ft-lbody"><div class="ft-lstrip"></div><div class="ft-lmain"></div></div>`):null, strip=lb&&lb.firstChild, main=lb?lb.lastChild:root;
-  if(lb) root.appendChild(lb);
-  main.appendChild(tee);
-  if(pend){ const n=$(`<button type="button" class="ft-giftnote"><span class="ft-gi">${ftIcon('gift')}</span><span><b>Your day ${pend.n} gift is here</b>${esc(loginRewLabel(pend.rew))}. Tap to open it.</span></button>`);
-    n.onclick=()=>{ ftBurst(n); claimLoginGift(); }; (desk?root:strip||tee).appendChild(n); root.classList.add('has-gift'); }
-  // the Today bar: today's pins, the Tour Pass and the countdown in one bar. Top right on a desktop, under the tag on a phone.
-  // On a desktop its pins open the pin sheet as a popover hung under it; a phone keeps the bottom sheet (below).
-  const today=ftTodayBar(cd);
-  const cbk=ftComeback();
-  if(desk){ const col=$(`<div class="ft-rcol"></div>`); if(cbk) col.appendChild(cbk); col.appendChild(today);
-    if(S.ftSheetOpen){ const x=$(`<div class="ft-popx"></div>`); x.onclick=()=>ftSheetClose(); root.appendChild(x);
-      const pop=$(`<div class="ft-pop" role="dialog" aria-label="Today's pin sheet" tabindex="-1"><button type="button" class="ft-popc" aria-label="Close the pin sheet">×</button></div>`);
-      pop.querySelector('.ft-popc').onclick=()=>ftSheetClose(); pop.appendChild(ftSheet(false)); col.appendChild(pop); }
-    root.appendChild(col); }
-  else { const at=strip||tee; if(cbk) at.appendChild(cbk); at.appendChild(today); }
-  // THE TWO DOORS (the owner's pick, 2026-12-01). Each says what it is and has two buttons that say what they do: the gold
-  // one plays (Continue, with what it resumes, or Play 18, or Play hole 1) and the glass one opens the tour's hub. The
-  // title taps to the hub too, for a thumb that lands there, but the keyboard goes play, then hub.
-  const pp=ftProPlay(), chev='<i class="ft-chev" aria-hidden="true"></i>';
-  const playBtn=(o,m)=>`<button type="button" class="ft-play" aria-label="${esc(o.verb)}: ${esc(o.sub)}${m?`. ${m.lives|0} of ${m.max||9} lives`:''}"><i class="ft-tri"></i><span class="ft-pl"><b>${esc(o.verb)}</b><small>${esc(o.sub)}</small></span>${m?ftLives(m.lives,m.max):''}</button>`;
-  const pro=$(`<div class="ft-door pro" data-side="pro"><button type="button" class="ft-dbtn" tabindex="-1" aria-label="Open Pro Tour"><span class="ft-dt">Pro Tour</span></button><div class="ft-dacts">${playBtn(pp)}<button type="button" class="ft-hub" aria-label="Open Pro Tour: career, head to head and Play 18">Open Pro Tour${chev}</button></div></div>`);
-  pro.querySelector('.ft-dbtn').onclick=pro.querySelector('.ft-hub').onclick=()=>ftGo('protour'); pro.querySelector('.ft-play').onclick=pp.go; if(land) main.insertBefore(pro,tee); else root.appendChild(pro);
-  if(putt){ let m=null; try{ m=window.RTT_PUTT.summary(puttHost()); }catch(e){}
-    const pz=ftPuttPlay(m);
-    const door=$(`<div class="ft-door putt" data-side="putt"><button type="button" class="ft-dbtn" tabindex="-1" aria-label="Open Putt Putt"><span class="ft-dt">Putt Putt${puttNewTag()?'<span class="ft-new">New</span>':''}</span></button><div class="ft-dacts">${playBtn(pz,m)}<button type="button" class="ft-hub" aria-label="Open Putt Putt: worlds, the Daily Hole and the Members Tour">Open Putt Putt${chev}</button></div></div>`);
-    door.querySelector('.ft-dbtn').onclick=door.querySelector('.ft-hub').onclick=()=>ftGo('putthub');
-    door.querySelector('.ft-play').onclick=()=>{ try{ track('home_play_putt'); }catch(e){} openPutt(); }; main.appendChild(door); }
-  // desktop: the seam leans toward the other side while you hover one
-  root.querySelectorAll('.ft-door').forEach(d=>{ const on=()=>root.setAttribute('data-hov',d.getAttribute('data-side')), off=()=>root.removeAttribute('data-hov');
-    d.addEventListener('mouseenter',on); d.addEventListener('mouseleave',off); d.addEventListener('focusin',on); d.addEventListener('focusout',off); });
-  if(S.ftSheetOpen && !desk){ const scrim=$(`<div class="ft-scrim"></div>`); scrim.onclick=()=>ftSheetClose();
-    const box=$(`<div class="ft-sheetbox" role="dialog" aria-label="Today's pin sheet" tabindex="-1"><div class="ft-grab"></div></div>`); box.appendChild(ftSheet(false));
-    root.appendChild(scrim); root.appendChild(box); }
+  ftStyleOnce(); ftTodayStyleOnce(); fthStyleOnce();
+  const putt=(()=>{ try{ return puttOn(); }catch(e){ return false; } })(), desk=ftDesk(), land=!desk&&ftLand(), size=desk||land?'d':'p';
+  let m=null; if(putt) try{ m=window.RTT_PUTT.summary(puttHost()); }catch(e){}
+  const theme=putt?fthTheme(m):null, wait=!putt&&document.readyState!=='complete';   // wait: putt.js is still on its way, so its place is held
+  const root=$(`<div class="ft ft-home fth ${desk?'fth-d':land?'fth-l ft-land':'fth-p'}${putt||wait?'':' solo'}" data-view="${fthSeason().look}"></div>`);
+  root.style.setProperty('--w',FTH_WORLD[theme||'clubhouse']);
+  root.appendChild(fthScene(size,theme));
+  const pins=ftPins(); root.appendChild(fthTop(pins,desk,land));
+  root.appendChild($(`<h1 class="ft-word fth-logo" aria-label="Run The Tour"><i style="background-image:url(${fthURL('logo-'+fthSeason().look+'.png')})"></i></h1>`));
+  // THE TWO WAYS IN. Each plays what its line says (ftProPlay, ftPuttPlay: the round, or whatever was left half done). The
+  // hub is one tap away: the tab bar on a phone, the arrow on the button's end on a desktop.
+  const pp=ftProPlay(), door=(side,name,icon,o,lines,aria,hub)=>{ const d=$(`<div class="ft-door ${side}" data-side="${side}"><button type="button" class="ft-play" aria-label="${esc(aria)}"><span class="fth-ic" aria-hidden="true">${icon}</span><span class="ft-pl"><b class="ft-dt">${name}</b><small></small></span>${fthSnowcap()}</button>${desk?`<button type="button" class="ft-hub" aria-label="${esc(hub)}" title="${esc(hub.split(':')[0])}"><i class="ft-chev" aria-hidden="true"></i></button>`:''}</div>`);
+    const sm=d.querySelector('small'); sm._lines=lines; sm._said=sm.innerHTML=lines[0]; d.querySelector('.ft-play').onclick=o; const h=d.querySelector('.ft-hub'); if(h) h.onclick=()=>ftGo(side==='pro'?'protour':'putthub'); return d; };
+  const crs=fthCourse(), play18=pp.verb==='Play 18', dot=' <i>·</i> ';
+  root.appendChild(door('pro','Pro Tour',FTH_FLAG,pp.go, play18?(desk?crs.map(c=>'Play 18'+dot+`<span class="fth-cut">${esc(c)}</span>`):['Play 18 today','Play 18']):[esc(pp.verb)+dot+esc(pp.sub),esc(pp.sub)],
+    `Pro Tour. ${pp.verb}: ${play18?crs[0]:pp.sub}`,'Open Pro Tour: career, head to head and Play 18'));
+  if(putt){ const pz=ftPuttPlay(m), hole=pz.sub.replace(' · ',dot), n=/^Hole (\d+)$/.exec(pz.sub), W=window.RTT_PUTT, at=n&&W.WORLDS&&W.WORLDS[Math.floor((n[1]-1)/W.PER)], world=at?at.name:'', L=m?ftLives(m.lives,m.max):'';
+    const spin=`<img alt="" onerror="this.remove()" src="${fthURL(`spin-${theme}-${fthSeason().look}-${size}.png`)}">`;
+    root.appendChild(door('putt','Putt Putt'+(puttNewTag()?'<span class="ft-new">New</span>':''),spin,()=>{ try{ track('home_play_putt'); }catch(e){} openPutt(); },
+      [...(desk&&world?[world,world.replace(/^(Through )?[Tt]he /,'')].map(w=>`<span class="fth-cut">${esc(w)}</span>`+dot):[]),''].map(w=>w+`<span>${hole}</span>`+L).concat(`<span>${hole.replace('Hole ','')}</span>`+L), `Putt Putt. ${pz.verb}: ${world?world+', ':''}${pz.sub}${m?`. ${m.lives|0} of ${m.max||9} lives`:''}`,'Open Putt Putt: worlds, the Daily Hole and the Members Tour')); }
+  // YOUR GOLFER on the tee, and his bag. He opens the closet, the bag opens his clubs
+  const bag=$(`<button type="button" class="fth-bag" aria-label="Your bag. Open your clubs"><img src="${fthURL('bag.png')}" alt=""></button>`); bag.onclick=()=>ftCloset('club');
+  const fig=$(`<button type="button" class="ft-fig" aria-label="Your golfer. Open the closet"><span class="fth-halo"></span>${pxFigureHTML(modeLook(S.look),300)}</button>`); fig.onclick=()=>ftCloset();
+  root.appendChild(bag); root.appendChild(fig);
+  // the one row for what is only sometimes there
+  const notes=[ftComeback(), ...(desk||land?[]:fthNow()), ftSeasonCd()].filter(Boolean);
+  if(notes.length){ const n=$(`<div class="fth-notes"></div>`); notes.forEach(e=>n.appendChild(e)); root.appendChild(n); }
+  if(desk) root.appendChild(fthDock());
+  if(S.ftSheetOpen){ const x=$(`<div class="${desk?'ft-popx':'ft-scrim'}"></div>`); x.onclick=()=>ftSheetClose(); root.appendChild(x);
+    const box=$(desk?`<div class="ft-pop" role="dialog" aria-label="Today's pin sheet" tabindex="-1"></div>`:`<div class="ft-sheetbox" role="dialog" aria-label="Today's pin sheet" tabindex="-1"><div class="ft-grab"></div></div>`);
+    const cl=$(`<button type="button" class="ft-popc" aria-label="Close the pin sheet">×</button>`); cl.onclick=()=>ftSheetClose(); box.appendChild(cl); box.appendChild(fthToday()); root.appendChild(box); }
   add(root);
-  if(!desk) ftFitHome(root);
-  wlFit(root);
-  // an open sheet takes the focus (the next Tab is its first pin), and Escape closes it (ftSheetKey)
+  ftFitHome(root);
+  // an open sheet takes the focus (the next Tab is its first control), and Escape closes it (ftSheetKey)
   if(S.ftSheetOpen){ requestAnimationFrame(()=>{ try{ const f=root.querySelector('.ft-pop, .ft-sheetbox'); if(f) f.focus({preventScroll:true}); }catch(e){} }); }
   // seasonal finds keep their spots on the home screen
   if(decorLive()==='spooky'){ try{ spkStyleOnce(); spookyHomeEggs().forEach(b=>app.appendChild(b)); }catch(e){} }
   // the popups the home has always owed (welcome, season launch, roster arrow, and so on); the login gift is no longer one of them
   setTimeout(function(){ try{ flushPendingWelcome(); }catch(e){} try{ maybeS1LaunchPopup(); }catch(e){} try{ maybeS1EndPopup(); }catch(e){} try{ maybeSpookyPopup(); }catch(e){} try{ maybePassSettleNote(); }catch(e){} try{ maybeRosterPop(); }catch(e){} try{ maybeArcadeAd(); }catch(e){} }, 420);
 }
-// close the pin sheet and hand the focus back to the Today bar's pins
+const FTH_FLAG='<svg viewBox="0 0 20 20" shape-rendering="crispEdges"><path fill="#2f7d36" d="M2 16h16v2H2zM4 15h12v4H4z"/><path fill="#4fae4c" d="M5 15h10v1H5zM3 16h13v1H3z"/><path fill="#1c4a22" d="M10 16h3v1h-3z"/><path fill="#4a2c0a" d="M7 1h1v16H7z"/><path fill="#fff6dc" d="M8 1h1v15H8z"/><path fill="#a81f1c" d="M9 2h9v1H9zM9 7h7v1H9zM17 3h1v2h-1zM16 5h1v2h-1z"/><path fill="#e8413c" d="M9 3h8v2H9zM9 5h7v2H9z"/><path fill="#ff8276" d="M9 3h5v1H9z"/></svg>';
+const FTH_PACK='<svg viewBox="0 0 16 18"><rect x="1" y="2" width="14" height="15" rx="2" fill="#d7b263"/><rect x="1" y="2" width="14" height="4" rx="2" fill="#fff0b8"/><path d="M8 7l1.200 2.400 2.600.3-2 1.800.6 2.600L8 12.800 5.600 14l.6-2.600-2-1.800 2.600-.3z" fill="#7a5410"/></svg>';
+const FTH_TICKET='<svg viewBox="0 0 20 20"><path d="M3 5h14v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z" fill="var(--pink)"/><path d="M10 7l.9 1.900 2 .2-1.500 1.400.4 2-1.800-1-1.800 1 .4-2L7.100 9.100l2-.2z" fill="var(--plite)"/></svg>';
+/* THE DOCK, a desktop's shortcuts, bottom centre: what the phone's tab bar has that the big buttons and the top row do not. */
+function fthDock(){ const nav=$(`<nav class="fth-dock fth-glass" aria-label="Your golfer and the shop"></nav>`), si=sbSignedIn();
+  const n=(()=>{ try{ return cosNewTotal(); }catch(e){ return 0; } })(), free=(()=>{ try{ return si&&packIsFree(); }catch(e){ return false; } })();
+  const go=(tab,f)=>()=>{ try{ track('botnav',{tab}); }catch(e){} f(); };
+  [['closet','hanger','Closet',()=>ftCloset(),n,n+' new'],['clubs','clubs','Clubs',()=>ftCloset('club'),0],['shop','bag','Shop',go('shop',()=>{ S.overlay='shop'; render(); }),free?'!':0,'free pack ready'],
+    ['leaders','chart','Leaders',go('leaderboard',()=>{ S.overlay='leaderboard'; render(); }),0],['me ft-me','user','Me',go('me',()=>ftGo('me')),0]].forEach(([k,i,l,f,b,say])=>{
+    const e=$(`<button type="button" class="fth-${k}" aria-label="${l}${b?', '+say:''}">${k==='clubs'?FTH_CLUBS:k.startsWith('me')?FTH_ME:tkI(i)}<b>${l}</b>${b?`<span class="fth-badge">${b==='!'?'!':Math.min(99,b)}</span>`:''}</button>`); e.onclick=f; nav.appendChild(e); });
+  return nav; }
+const FTH_CLUBS='<svg class="tk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 14V8M12 14V5M16 14V9M6 7.500c0-1.500 3.500-1.500 3.500 0M10.500 4h3M14.500 8h3"/><path d="M6 14h12l-1 7H7z"/></svg>';
+const FTH_ME='<svg class="tk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500a7.500 6.500 0 0 1 15 0"/></svg>';
+// close the pin sheet and hand the focus back to the button that opened it
 function ftSheetClose(){ S.ftSheetOpen=false; render(); try{ const b=document.querySelector('.ft-home .ft-tdpins'); if(b) b.focus({preventScroll:true}); }catch(e){} }
 function ftSheetKey(e){ if(e.key!=='Escape' || !S.ftSheetOpen || S.screen!=='title' || S.overlay) return; e.preventDefault(); e.stopPropagation(); ftSheetClose(); }
 // a click anywhere outside the sheet and the pins closes it, on whatever layer it lands (the top bar, an ad rail); the
@@ -16779,81 +16761,226 @@ function ftPuttPlay(m){
     if(t && c.b && c.n>=1 && (!t.levels || c.n<=t.levels.length)) return {verb:'Continue', sub:(c.tid==='main'?'':(c.tid==='members'?'Members':t.name)+' · ')+'Hole '+c.n}; }catch(e){}
   if(!m) return {verb:'Play', sub:'Putt Putt'};
   return m.lv>1?{verb:'Continue', sub:'Hole '+m.lv}:{verb:'Play', sub:'Hole 1'}; }
-// THE PHONE HOME FITS ITS SCREEN. Nothing above the doors may touch them (the owner, 2026-12-22: the door titles sat on
-// the Tour Pass row). What is there changes by the player and the day (the gift note, the countdown, the welcome back
-// card) and so does the room (an in-app browser's bars, the bottom ad banner), so nothing is guessed: measure the gap
-// between the Today bar and the doors and give way in steps (FT_FIT). Each step makes everything above the doors
-// smaller, then the golfer takes whatever is left, from the size it was drawn at down to that step's smallest. The
-// golfer goes only when the tightest step still has no room for a small one. A player with room sees no step at all.
-const FT_FIT=[['',130],['ft-tight',84],['ft-tight ft-tighter',56],['ft-tight ft-tighter ft-nogolfer',0]];
+/* THE HOME FITS ITS WINDOW. Everything is placed from the one above it, and nothing is guessed: the top row, the logo (whole
+   screen pixels a cell), the two buttons, then your golfer in all that is left above the bar (or the dock) and the row
+   of notes. The picture follows: his feet are the point it is drawn for. A wide window is fitted by height, so a
+   wider one shows more of the course at the sides. What changes under it (a font lands, the ad banner fills or is closed, a
+   browser bar slides, a note appears) runs it again. Nothing can sit on anything else because each is measured. */
+const FTH_BIG=1.75;               // the most a desktop's controls grow, the same as the hubs' (FT_BIG_MAX)
+function fthPlace(root){
+  const q=s=>root.querySelector(s), R=e=>e.getBoundingClientRect(), vw=root.clientWidth, vh=root.clientHeight, desk=root.classList.contains('fth-d'), land=root.classList.contains('fth-l');
+  if(!vw || !vh) return;
+  const px=(e,k,v)=>{ if(e) e.style.setProperty(k,typeof v==='number'?v.toFixed(2)+'px':v); }, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const u=desk?clamp(Math.min(vh/900,vw/1280),.7,FTH_BIG):1; root.style.setProperty('--u',u.toFixed(4));
+  const at=FTH_AT[desk||land?'d':'p'], tb=q('.fth-tb'), dock=q('.fth-dock'), notes=q('.fth-notes'), logo=q('.fth-logo'), doors=[...root.querySelectorAll('.ft-door')], fig=q('.ft-fig'), img=q('.ft-fig img.pxfigsm'), bag=q('.fth-bag'), cam=q('.fth-cam');
+  const inL=parseFloat(getComputedStyle(tb).paddingLeft)||14, inR=parseFloat(getComputedStyle(tb).paddingRight)||14, top=R(tb).bottom, foot=R(q('.ft-gauge')).bottom, dpr=window.devicePixelRatio||1, short=vh<700;
+  root.classList.remove('fth-nogolfer','fth-nologo','fth-few'); root.style.setProperty('--foot',(vh-foot).toFixed(1)+'px');
+  // the floor: what his shoes may not go under. A phone's Pass button stands 14px out of its bar
+  let floor=dock?R(dock).top-4*u:foot-(land?16:20);
+  // two notes and little room: they say less, so he keeps his place
+  if(notes && !land && !desk){ if(R(notes).height>60 && foot<700) root.classList.add('fth-few'); floor=Math.min(floor,R(notes).top-6); }
+  // the logo and the two buttons
+  const C=[104,48], gap=desk?9*u:land?5:6, bh=desk?104*u:land?(foot<262?44:52):short?50:56;
+  let colL=inL, colW=vw-inL-inR; if(land) colW=Math.floor(Math.min(420,colW*(colW<620?.62:.56)));   // sideways the logo, the buttons and the notes are a column on the left
+  const left0=()=>foot-18-top-bh-(notes?R(notes).height+8:0)-14; if(land && notes){ px(notes,'width',colW); if(left0()<C[1]) root.classList.add('fth-few'); }   // the card says less before the logo gives way
+  const room=land?left0():0, sky=desk?0:.5*(foot+58);   // sky: a phone's top half, less what the ad took
+  if(land&&room<C[1]) root.classList.add('fth-nologo');   // sideways, the ad up and two notes: the logo is what steps out
+  const want=desk?3.5*u:land?Math.min(room/C[1],colW*.62/C[0],2.6):clamp((sky-bh-R(tb).height-58)/C[1],1.5,(vw-40)/C[0]);
+  const cell=Math.max(1,Math.floor(want*dpr)/dpr), lw=C[0]*cell, lh=root.classList.contains('fth-nologo')?0:C[1]*cell, cx=land?colL+colW/2:vw/2;
+  let ly=desk?8*u:top+(land?Math.max(2,(room-lh)/2):short?2:8); px(logo,'left',Math.round(cx-lw/2)); px(logo,'top',Math.round(ly)); px(logo,'width',lw); px(logo,'height',lh);
+  const by=Math.round(ly+lh+(desk?18*u:land?7:short?12:16)), bw=desk?420*u:(colW-(land?10:12))/2;
+  doors.forEach((d,i)=>{ const alone=doors.length<2&&root.classList.contains('solo'); px(d,'top',by); px(d,'height',bh); px(d,'width',bw); px(d,'left',alone?cx-bw/2:i?cx+gap:cx-gap-bw); });
+  const below=by+bh+(desk?8*u:6); root._keep=null;
+  if(notes && land){ px(notes,'left',colL); px(notes,'width',colW); px(notes,'top',below+4); }
+  // the picture: his feet are where it is drawn for, moved with him when he stands to one side
+  const [iw,ih]=at.size, natW=img&&img.naturalWidth>8?img.naturalWidth:0, natH=natW?img.naturalHeight:FTH_TALL, fx=land?colL+colW+(vw-inR-colL-colW)/2:vw/2;
+  const s=Math.max(vh/ih, 2*Math.max(fx,vw-fx)/iw), ox=fx-at.feet[0]*s; let oy=vh-ih*s;
+  if(land) oy=clamp(floor-6-at.feet[1]*s,Math.min(0,foot-ih*s),0);
+  else if(!desk) oy=clamp(Math.max(oy,below+6-Math.min(at.flag[1],at.club[1]-26)*s),oy,0);   // the green's flag and the clubhouse stand clear under the buttons
+  cam.style.transform=`translate(${ox.toFixed(2)}px,${oy.toFixed(2)}px) scale(${s.toFixed(5)})`;
+  // him: as tall as the room allows, up to the size the tee is drawn for
+  const cap=desk?4.5*at.ppf*s:land?(foot-top)*.96:.47*vh, head=land?top+4:below+(desk?10*u:6);
+  const feet=oy+at.feet[1]*s, c0=Math.max(0,Math.min(cap/FTH_TALL,(feet-head)/(natH-FTH_SOLE),(floor-head)/(natH-FTH_SOLE+3))), h=c0*natH, bottom=Math.min(feet,floor-c0*3)+c0*FTH_SOLE;   // his shoes stop at the floor, his shadow may pass it
+  if(img) img.style.height=h.toFixed(1)+'px'; const aura=q('.ft-fig .au-parts'); if(aura) aura.style.fontSize=Math.max(6,Math.round(h*0.11))+'px';
+  if(h<56) root.classList.add('fth-nogolfer');
+  const w=natW?h*natW/natH:R(fig).width; px(fig,'left',fx-w/2); px(fig,'top',bottom-h); px(fig,'width',w); px(fig,'height',h);
+  // his bag: beside him, and off when there is no room for it
+  const body=FTH_TALL*c0*.24, left=!desk&&!land, bb=desk?FTH_TALL*c0*.6:Math.min(.26*vh,FTH_TALL*c0*.62,left?(fx-body-16)*112/44:1e9), bwid=bb*44/112;
+  let bx=left?clamp(110*s+ox-bwid/2,10,fx-body-6-bwid):fx+body+.05*h, byy=left?Math.min(oy+1546*s,floor)-bb:Math.min(bottom-c0*4,floor)-bb;
+  const off=bwid<30||(land&&bx+bwid>vw-inR); bag.classList.toggle('off',off); px(bag,'left',bx); px(bag,'top',byy); px(bag,'width',bwid); px(bag,'height',bb);
+  // the soft shade behind the logo and the buttons, so they read on any sky
+  const sh=q('.fth-shade'), sw=desk?1240*u:land?colW*1.5:vw*1.5; px(sh,'width',sw); px(sh,'left',cx-sw/2); px(sh,'height',(by+bh)*1.34);
+  if(!desk){ const N=land?['fth-n1','fth-n2','fth-n3']:['fth-n3']; root.classList.remove(...N); for(const c of N){ if(tb.scrollWidth<=tb.clientWidth+.5) break; root.classList.add(c); } }   // a long purse: the event says less, then the pips step out
+  if(desk) fthDesk(root,{logo:[cx-lw/2,cx+lw/2],by:by+bh,u,fx,h,vw,foot});
+  // a line that does not fit its button says it in fewer words (door's list of lines), and only the last is ever cut
+  root.querySelectorAll('.ft-door small').forEach(e=>{ const L=e._lines||[]; for(const l of L){ if(e._said!==l){ e.innerHTML=l; e._said=l; } if(e.scrollWidth<=e.clientWidth+1 && ![...e.querySelectorAll('.fth-cut')].some(c=>c.scrollWidth>c.clientWidth+1)) break; } });
+}
+// a desktop's top row keeps clear of the logo, the lights hang in the sky on both sides of it, and the ad has its own ground
+function fthDesk(root,o){ const q=s=>root.querySelector(s), R=e=>e.getBoundingClientRect(), C=root.classList;
+  C.remove('fth-n1','fth-n2','fth-n3');
+  const tight=()=>{ const l=[...root.querySelectorAll('.fth-tb > *')], sp=l.findIndex(e=>e.classList.contains('ft-sp')); return (l[sp-1]&&R(l[sp-1]).right>o.logo[0]-10)||(l[sp+1]&&R(l[sp+1]).left<o.logo[1]+10); };
+  for(const c of ['fth-n1','fth-n2','fth-n3']){ if(!tight()) break; C.add(c); }
+  root.querySelectorAll('.wl-lights').forEach(e=>{ e.style.top=(R(q('.fth-tb')).bottom+6*o.u)+'px'; e.style.width=(o.logo[0]+6*o.u)+'px'; });
+  root.style.setProperty('--gadt',(o.by+152)+'px'); }
 function ftFitHome(root){
-  const fit=()=>{ try{
-    if(!root.isConnected) return;
-    if(root.classList.contains('ft-land')){ ftFitLand(root); wlFit(root); return; }
-    const fig=root.querySelector('.ft-fig img.pxfigsm'), tee=root.querySelector('.ft-tee');
-    const doors=[...root.querySelectorAll('.ft-door')]; if(!tee || !doors.length) return;
-    if(fig && !fig.dataset.h0) fig.dataset.h0=parseFloat(fig.style.height)||0;
-    const h0=fig?+fig.dataset.h0:0, aura=root.querySelector('.ft-fig .au-parts');
-    const size=(px)=>{ if(!fig) return; fig.style.height=px+'px'; if(aura) aura.style.fontSize=Math.max(6,Math.round(px*0.11))+'px'; };   // an aura's sparkles shrink with him
-    const gap=()=>Math.min(...doors.map(d=>d.getBoundingClientRect().top))-tee.getBoundingClientRect().bottom-12;
-    for(const [cls,min] of FT_FIT){
-      root.classList.remove('ft-tight','ft-tighter','ft-nogolfer'); if(cls) root.classList.add(...cls.split(' '));
-      size(h0);
-      const g=gap(); if(g>=0) break;
-      if(fig && min && h0+g>=min){ size(Math.floor(h0+g)); if(gap()>=0) break; }
-    }
-    wlFit(root);
-  }catch(e){} };
+  const fit=()=>{ try{ if(root.isConnected) fthPlace(root); }catch(e){ console.error('[RunTheTour] home fit:',e); } };
+  // .ft-gauge runs from the top of the window to the bar's top (over the ad banner), so its height is the room
+  root.appendChild($('<i class="ft-gauge" aria-hidden="true"></i>'));
   // under an open sheet the home is covered: measure it on the next frame, not in the middle of building the sheet
   if(S.overlay) requestAnimationFrame(()=>fit()); else fit();
-  // The web fonts can land after the first look, so watch the tee and the doors. The doors also MOVE without changing
-  // size (the ad banner fills or is closed, the tab bar arrives, a browser bar slides), which no size watch on them can
-  // see, so .ft-gauge runs from the top of the screen to the doors' foot and its height changes instead. One fit per
-  // frame; a fit that settles on the same layout changes no size, so it cannot wake the observer again.
-  // Sideways the doors are in .ft-lbody, whose own height is the room, so it is watched too.
-  const gauge=$('<i class="ft-gauge" aria-hidden="true"></i>'); root.appendChild(gauge);
   let raf=0; const soon=()=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; fit(); }); };
-  try{ ftFitHome._ro && ftFitHome._ro.disconnect(); ftFitHome._ro=new ResizeObserver(soon);
-    [gauge,...root.querySelectorAll('.ft-door,.ft-tee,.ft-lbody,.ft-lstrip')].forEach(e=>ftFitHome._ro.observe(e)); }catch(e){}
+  try{ ftFitHome._ro && ftFitHome._ro.disconnect(); ftFitHome._ro=new ResizeObserver(soon); [root,...root.querySelectorAll('.ft-gauge,.fth-tb,.fth-notes,.fth-dock')].forEach(e=>ftFitHome._ro.observe(e)); }catch(e){}
+  root.querySelectorAll('.ft-fig img').forEach(i=>i.addEventListener('load',soon));   // his picture can come from the worker, later
   try{ document.fonts && document.fonts.ready.then(soon); }catch(e){}
   window.removeEventListener('resize', ftFitHome._on); ftFitHome._on=()=>{
     // the phone was turned: the other layout is a different home, so draw it (a sheet on top redraws the home as it closes)
-    if(root.isConnected && !S.overlay && S.screen==='title' && !ftDesk() && ftLand()!==root.classList.contains('ft-land')) return render();
+    if(root.isConnected && !S.overlay && S.screen==='title' && !ftDesk() && (ftLand()!==root.classList.contains('fth-l') || root.classList.contains('fth-d'))) return render();
     soon(); };
   window.addEventListener('resize', ftFitHome._on, {passive:true});
-  // the banner says when its height changes: fit before that frame is painted, so the titles never flash over the bar
+  // the banner says when its height changes: fit before that frame is painted
   window.removeEventListener('rtg-sticky', ftFitHome._ad); ftFitHome._ad=fit; window.addEventListener('rtg-sticky', fit);
 }
-/* THE HOME SIDEWAYS FITS ITS SCREEN (the owner, 2026-12-22: "fix sideways phone layout"). The room is .ft-lbody, between
-   the top bar and the tab bar. Same idea as above: measure, and give way in steps. The golfer takes what is left between
-   the doors, up to his drawn size. The strip says less first (ft-ls1, ft-ls2: also when its words do not fit its width; ft-lwrap gives the
-   welcome back card its own row),
-   then the golfer steps off and the doors go flat, a gold and a glass button side by side with the tag between the
-   titles (ft-flat). If even that is too tall the home scrolls, with the doors first (ft-lscroll). Nothing here is
-   placed by hand, so nothing can sit on anything else. */
-const FT_LGOLF=64;
-function ftFitLand(root){
-  const body=root.querySelector('.ft-lbody'), fig=root.querySelector('.ft-fig img.pxfigsm'); if(!body) return;
-  if(fig && !fig.dataset.h0) fig.dataset.h0=parseFloat(fig.style.height)||0;
-  const aura=root.querySelector('.ft-fig .au-parts'), at=body.scrollTop, C=root.classList;
-  const size=(px)=>{ if(!fig) return; fig.style.height=px+'px'; if(aura) aura.style.fontSize=Math.max(6,Math.round(px*0.11))+'px'; };
-  const wide=()=>[...root.querySelectorAll('.ft-lstrip,.ft-giftnote b,.ft-tdpass,.ft-tdk,.ft-tdn,.ft-tds,.ft-cd,.ft-cb,.ft-cbtop,.ft-cbt,.ft-cbbuy')].some(e=>e.scrollWidth>e.clientWidth+1);
-  const tall=()=>body.scrollHeight>body.clientHeight+0.5;
-  const set=(flat,s)=>{ C.remove('ft-ls1','ft-ls2','ft-lwrap','ft-flat','ft-lscroll'); if(flat) C.add('ft-flat'); if(s) C.add('ft-ls1'); if(s===2) C.add('ft-ls2'); if(s===3) C.add('ft-lwrap'); };
-  const steps=root.querySelector('.ft-cb')?[0,1,2,3]:[0,1,2];
-  for(const flat of [false,true]) for(const s of steps){
-    set(flat,s); if(!flat) size(FT_LGOLF);
-    if(wide() || tall()) continue;
-    if(flat || !fig) return;
-    // he grows until the row under the strip is full
-    let lo=FT_LGOLF, hi=+fig.dataset.h0||225; while(hi-lo>1){ const m=(lo+hi)>>1; size(m); if(tall()) hi=m; else lo=m; } size(lo); return; }
-  C.add('ft-lscroll'); body.scrollTop=at;
-}
-/* THE BIG SCREEN (the owner, 2026-12-10, on a 2000 px wide screen: the Tour Pass card was a fifth of the width, the
-   middle was empty sky and the golfer sat at the bottom). The home was drawn for a 1440 x 900 desktop in fixed pixels.
-   Past that, the Today bar and the pass, the golfer and its tag, the doors and the gift note grow with the screen,
-   by --ftk (the smaller of width/1440 and height/900, from 1 up to FT_BIG_MAX), through CSS zoom, so their own
-   margins grow with them. 1440 x 900 and anything smaller, and every phone, stay exactly as they were. */
+function fthStyleOnce(){ if(document.getElementById('fth-css')) return; const st=document.createElement('style'); st.id='fth-css'; st.textContent=`
+.fth{--u:1;--w:#1f8444;--w1:color-mix(in srgb,var(--w) 78%,#fff);--w3:color-mix(in srgb,var(--w) 80%,#000);--wl:color-mix(in srgb,var(--w) 55%,#000);
+  --sky:linear-gradient(180deg,#5a5a96 0%,#a884a8 22%,#eab08e 36%,#4f8a48 40%,#6cae4a 100%);--shade:rgba(34,30,86,.42);--g1:rgba(14,40,30,.9);--g2:rgba(6,20,14,.92);--rim:rgba(215,178,99,.6);--ink:#f6dc97;--b1:#123d29;--b2:#08251a;
+  --pbg:linear-gradient(178deg,#fff8ce 0%,#f4de75 30%,#ebcf54 45%,#f7e88e 66%,#d6b534 90%,#c7a31f 100%);--pink:#3a2a06;--plite:#f6e08a;--gbg:linear-gradient(178deg,#fff8ce 0%,#f4de75 30%,#ebcf54 45%,#f7e88e 66%,#d6b534 90%,#c7a31f 100%);--glip:#8a6414;--halo:255,226,120;background:var(--sky)}
+.fth[data-view=winter]{--sky:linear-gradient(180deg,#0a0f33 0%,#1b2a66 24%,#6a62a4 36%,#8f9fd4 40%,#b4c2f0 100%);--shade:rgba(8,14,48,.5);--g1:rgba(23,48,88,.92);--g2:rgba(9,20,42,.94);--rim:rgba(160,212,250,.6);--ink:#dff1ff;--b1:#173456;--b2:#0a172c;--pbg:linear-gradient(180deg,#eef8ff 0%,#bfe2fb 38%,#7cc0f4 72%,#5fb0f0 100%);--pink:#06203a;--plite:#cfeeff;--halo:180,214,255}
+.fth[data-view=harvest]{--sky:linear-gradient(180deg,#2a0f3c 0%,#7a2c4c 22%,#d8683a 36%,#8a7a34 40%,#a89038 100%);--shade:rgba(38,10,44,.62);--g1:rgba(70,34,16,.92);--g2:rgba(34,16,8,.94);--rim:rgba(240,160,80,.62);--ink:#ffd9a0;--b1:#4e2610;--b2:#1e0e06;--pbg:linear-gradient(180deg,#ffd9a0 0%,#ffb35a 40%,#ec8434 78%,#dc6e24 100%);--pink:#341504;--plite:#ffc27a}
+.fth button{border:0;-webkit-tap-highlight-color:transparent}
+.fth button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+/* the picture */
+.fth-scene{overflow:hidden}
+.fth-cam{position:absolute;left:0;top:0;transform-origin:0 0}
+.fth-cam img{position:absolute;display:block;opacity:0;max-width:none}.fth-cam img.in{opacity:1}
+@media (prefers-reduced-motion:no-preference){.fth-cam img{transition:opacity .35s ease}.fth-spin{animation:fthSpin 14s linear infinite}.fth-glow{animation:fthGlow 4.2s ease-in-out infinite alternate}.fth-logo i{animation:fthWave 1.1s steps(4) infinite}}
+@keyframes fthSpin{to{transform:rotate(360deg)}}@keyframes fthGlow{from{opacity:.3}to{opacity:1}}@keyframes fthWave{to{background-position:133.3333% 0}}
+.fth-glow i{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,232,160,.5),rgba(255,200,100,.16) 45%,rgba(255,190,80,0))}
+.fth-shade{position:absolute;top:0;background:radial-gradient(closest-side,var(--shade),transparent)}
+.fth .wl-lights{right:auto;width:0}.fth .wl-lights.r{left:auto;right:0}.fth .wl-snow{top:0;bottom:0}
+/* the logo */
+.fth-logo{position:absolute;z-index:11;margin:0;pointer-events:none}
+.fth-logo i{position:absolute;left:0;right:0;top:0;height:108.34%;background:0 0/400% 100% no-repeat;image-rendering:pixelated;filter:drop-shadow(0 3px 0 rgba(20,10,30,.35)) drop-shadow(0 8px 12px rgba(10,8,40,.45))}
+/* the top row */
+.fth-glass{background:linear-gradient(180deg,var(--g1),var(--g2));box-shadow:inset 0 0 0 1.5px var(--rim),0 4px 14px -6px rgba(0,0,0,.6);color:var(--cream)}
+.fth-tb{position:absolute;z-index:20;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;--h:44px;pointer-events:none;padding:calc(env(safe-area-inset-top,0px) + 8px) max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px))}
+.fth-tb>*{pointer-events:auto;flex:none}.fth-tb .ft-sp{flex:1;pointer-events:none}
+.fth-rb{position:relative;width:var(--h);height:var(--h);padding:0;border-radius:50%;display:grid;place-items:center}
+.fth-rb .tk-i{width:46%;height:46%;stroke:var(--ink);stroke-width:2.4}
+.fth-tb .ft-giftnote{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:var(--h);max-width:none;min-height:0;padding:0;border-radius:50%;background:linear-gradient(180deg,var(--g1),var(--g2));box-shadow:inset 0 0 0 1.5px var(--rim),0 4px 14px -6px rgba(0,0,0,.6)}
+.fth-tb .ft-giftnote>svg{width:62%;height:62%;display:block}.fth-tb .ft-giftnote:not(.claim)>svg{opacity:.72}
+.fth-tb .ft-giftnote.claim{box-shadow:inset 0 0 0 2px #ffe07a,0 0 16px rgba(255,224,122,.55)}
+@media (prefers-reduced-motion:no-preference){.fth-tb .ft-giftnote.claim>svg{animation:fthBob 3.2s ease-out infinite}}
+@keyframes fthBob{0%,64%,100%{transform:none}74%{transform:translateY(-4px) rotate(-7deg)}84%{transform:rotate(5deg)}92%{transform:rotate(-3deg)}}
+.fth-dot{position:absolute;top:-2px;right:-2px;width:14px;height:14px;border-radius:50%;background:#ff4a4a;box-shadow:0 0 0 2px var(--b2)}
+.fth-chip{display:inline-flex!important;align-items:center;gap:7px!important;height:var(--h);min-height:0!important;padding:0 12px 0 7px!important;border-radius:99px;font:800 14px/1 var(--body)}
+.fth-ok{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#c98f16;color:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.22)}.fth-ok .tk-i{width:62%;height:62%;stroke-width:3}.fth-ok.done{background:#2fae64}.fth-ok.hot{background:#e2602a}
+.fth-pips{display:inline-flex;align-items:center;gap:2.500px}.fth-pips i{width:5px;height:8px;border-radius:1.500px;background:rgba(245,234,208,.24);box-shadow:inset 0 0 0 1px rgba(245,234,208,.2)}.fth-pips i.on{background:#f0a83a}
+.fth-pk{width:13px;height:15px;margin-left:1px;opacity:.95}.fth-pk svg{display:block;width:100%;height:100%}
+.fth-n{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.fth-n .tk-i{width:15px;height:15px;stroke:#ff6a60;stroke-width:2.6}
+.fth-pips+.fth-n{padding-left:7px;border-left:1px solid rgba(245,234,208,.22)}
+.fth-coins{display:inline-flex;align-items:center;gap:6px;height:var(--h);padding:0 13px 0 8px;border-radius:99px;font:800 16px/1 var(--body);font-variant-numeric:tabular-nums}.fth-coins>:first-child{width:26px!important;height:26px!important;flex:none}
+.fth-badge{position:absolute;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#d8322e;color:#fff;font:800 12px/19px var(--body);text-align:center;box-shadow:0 0 0 2px var(--b2)}
+@media (max-width:379px){.fth-p .fth-tb{gap:6px;padding-left:10px;padding-right:10px}.fth-p .fth-chip{gap:5px!important;padding:0 9px 0 6px!important}.fth-p .fth-coins{gap:4px;padding:0 10px 0 7px}.fth-p .fth-ic{width:28px;height:28px}.fth-p .ft-door .ft-play{gap:6px;padding:0 6px 0 8px}}
+/* the two ways in */
+.fth .ft-door{position:absolute;z-index:12;bottom:auto;right:auto;display:block;margin:0;text-align:left;container-type:inline-size}
+.fth .ft-door .ft-play{position:absolute;inset:0;width:100%;min-height:0;display:flex;align-items:center;gap:8px;padding:0 9px 0 10px;border-radius:15px;--d:5px;box-shadow:inset 0 0 0 1.5px var(--edge),inset 0 2.500px 0 var(--hi),0 var(--d) 0 var(--lip),0 calc(var(--d)*2.6) 22px -6px rgba(10,10,40,.6);transition:transform .1s,box-shadow .1s}
+.fth .ft-door.pro .ft-play{background:var(--gbg);color:#3a2206!important;--lip:var(--glip);--edge:rgba(120,74,14,.6);--hi:rgba(255,255,235,.75)}
+.fth .ft-door.putt .ft-play{background:linear-gradient(180deg,var(--w1) 0%,var(--w) 46%,var(--w3) 100%);color:#fff!important;--lip:var(--wl);--edge:rgba(0,0,0,.32);--hi:rgba(255,255,255,.42);text-shadow:0 1.500px 0 rgba(0,0,0,.35)}
+.fth .ft-play:hover{filter:brightness(1.06)}
+.fth .ft-door .ft-play:active{transform:translateY(calc(var(--d) - 1px));box-shadow:inset 0 0 0 1.5px var(--edge),inset 0 2.500px 0 var(--hi),0 1px 0 var(--lip)}
+.fth-ic{flex:none;width:34px;height:34px;display:grid;place-items:center}.fth-ic svg{width:88%;height:88%}.fth-ic img{width:118%;height:118%;max-width:none;filter:brightness(1.15) drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.fth .ft-pl{flex:1 1 0;min-width:0;gap:4px}
+.fth .ft-pl .ft-dt{font:400 21px/1 var(--display);letter-spacing:.035em;text-shadow:inherit;white-space:nowrap}
+.fth .ft-pl small{display:flex;align-items:center;height:1.25em;gap:4px;min-width:0;font:700 12px/1.1 var(--body);letter-spacing:.01em;opacity:1;overflow:hidden;white-space:nowrap}
+.fth .ft-pl small>*{flex:none}.fth .ft-pl small .fth-cut{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.fth .ft-pl small i{font-style:normal;opacity:.7}
+.fth .ft-lives{flex-direction:row;align-items:center;gap:.42em;min-width:0;margin:0 0 0 2px;padding:0;background:none;border-radius:0;font:inherit;color:inherit}.fth .ft-lives svg{width:1.1em;height:1em;flex:none}.fth .ft-lives.out svg{opacity:.5}
+.fth .ft-door .ft-new{font-size:9px;padding:2px 4px 1px;margin-left:4px;text-shadow:none}
+.fth-cap{position:absolute;left:9px;right:9px;top:-5px;height:11px;pointer-events:none;background-size:100% 100%;image-rendering:pixelated}
+/* him and his bag */
+.fth .ft-fig{position:absolute;z-index:6;display:block;filter:none;pointer-events:none}
+.fth .ft-fig .pxfigsm{position:relative;margin:0 auto;pointer-events:auto;filter:drop-shadow(0 10px 10px rgba(10,14,50,.34))}.fth .ft-fig .pxfxwrap{display:block}
+.fth-halo{position:absolute;left:-14%;right:-14%;top:-3%;bottom:5%;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--halo),.3),rgba(var(--halo),.1) 55%,rgba(var(--halo),0))}
+@media (prefers-reduced-motion:no-preference){.fth .ft-fig{transform-origin:50% 96%;animation:fthSway 5.5s ease-in-out infinite}}
+@keyframes fthSway{0%,100%{transform:rotate(-.4deg)}50%{transform:rotate(.4deg) scaleY(.994)}}
+.fth-bag{position:absolute;z-index:5;padding:0;background:none}.fth-bag img{position:relative;display:block;width:100%;height:100%;image-rendering:pixelated}
+.fth-bag::before{content:"";position:absolute;left:-14%;right:-50%;bottom:0;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(10,16,50,.45),transparent)}
+.fth-bag.off{display:none}.fth-nogolfer .ft-fig,.fth-nogolfer .fth-bag{display:none!important}
+@media (hover:hover){.fth .ft-fig:hover .pxfigsm,.fth-bag:hover img{filter:drop-shadow(0 0 1.500px #fff8dc) drop-shadow(0 0 10px rgba(255,236,170,.75))}}
+.fth .ft-fig:focus-visible,.fth-bag:focus-visible{outline:none}.fth .ft-fig:focus-visible .pxfigsm,.fth-bag:focus-visible img{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px #ffe9a8)}
+/* the row for what is only sometimes there */
+.fth-notes{position:absolute;z-index:13;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:calc(var(--ftnav) + 23px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.fth .ft-pennant,.fth-notes .ft-boost,.fth-notes .ft-cd{height:44px;margin:0;padding:0 14px;border-radius:13px;clip-path:none;font:700 13px/1 var(--body)}
+.fth .ft-pennant{position:relative;color:var(--cream)!important;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;background:linear-gradient(180deg,var(--g1),var(--g2))}.fth .ft-pennant b{color:var(--ink);font-weight:800}
+.fth .ft-boost{border:0;box-shadow:inset 0 0 0 1.500px rgba(200,170,255,.5);background:rgba(66,38,128,.94)}
+.fth-notes .ft-cd{flex:0 1 auto;width:auto;max-width:none;min-height:44px;gap:8px;border:0;background:linear-gradient(180deg,var(--g1),var(--g2));box-shadow:inset 0 0 0 1.500px var(--acc),0 4px 14px -6px rgba(0,0,0,.6);font-size:12px;letter-spacing:.02em;text-transform:none}
+.fth-notes .ft-cb{flex:1 0 100%;width:auto;max-width:none;margin:0;padding:5px 2px 5px 12px;display:flex;align-items:center;gap:8px;text-align:left;border-radius:15px;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+.fth-notes .ft-cbtop{flex:1 1 0;width:auto;min-width:0;min-height:46px;align-items:flex-start;justify-content:center;text-align:left;gap:3px}
+.fth-notes .ft-cbrow,.fth-notes .ft-cbv{display:none}.fth-notes .ft-cbk{font-size:9.500px;letter-spacing:1.4px}.fth-notes .ft-cbt{font-size:15px;line-height:1.05}.fth-notes .ft-cbs{font-size:11px;line-height:1.15}
+.fth-notes .ft-cbbuy{flex:0 0 auto;width:118px;min-height:46px;margin:0;padding:6px 10px 8px;font-size:12px;border-radius:12px}
+.fth-notes .ft-cbbuy:not(.xmasbuy){color:#1a1206!important}
+.fth-notes .ft-cbx{position:relative;right:auto;top:auto;order:3;width:44px;height:44px;margin-left:-8px;background:none}
+.fth-notes .ft-pennant,.fth-notes .ft-boost{height:38px;margin:3px 0}.fth-notes .ft-pennant::after{content:"";position:absolute;inset:-3px 0}
+.fth-few .fth-notes .ft-pt,.fth-few .fth-notes .ft-pd,.fth-few .fth-notes .ft-cbk,.fth-few .fth-notes .ft-cbs{display:none}.fth-few .fth-notes .ft-cd{padding:0 10px}.fth-few .fth-notes .ft-cb{padding-top:1px;padding-bottom:1px}
+.fth-l.fth-few .fth-notes{flex-wrap:nowrap}.fth-l.fth-few .fth-notes .ft-cb{flex:1 1 0;min-width:0;gap:4px;padding:2px 0 2px 9px}.fth-l.fth-few .fth-notes .ft-cbk,.fth-l.fth-few .fth-notes .ft-cbs,.fth-l.fth-few .fth-notes .xholly{display:none}.fth-l.fth-few .fth-notes .ft-cbt{font-size:13px}.fth-l.fth-few .fth-notes .ft-cbbuy{width:98px;padding:4px 6px 6px;font-size:11px}
+.fth-l.fth-few .fth-notes .ft-cd{flex:0 0 auto;flex-direction:column;gap:4px;height:auto;padding:0 8px;font-size:10px}.fth-l.fth-few .fth-notes .ft-cd .ft-cdt{font-size:12px}
+/* the today sheet */
+.fth .ft-sheetbox{max-height:calc(100% - var(--ftnav) - env(safe-area-inset-top,0px) - 12px);box-sizing:border-box;display:flex;flex-direction:column}
+.fth-sheet{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:16px;min-height:0}
+.fth .ft-sheet{position:relative!important;right:auto!important;top:auto!important;width:100%!important;border-radius:16px;background:linear-gradient(180deg,var(--g1),var(--g2));border-color:var(--rim)}
+.fth .ft-sheet .ft-tag{display:flex;max-width:none;margin:0;padding:12px 58px 10px 15px;border-radius:0;background:none;box-shadow:none;outline:0;border-bottom:1px solid var(--glt)}
+.fth .ft-sheet .ft-today{width:auto;max-width:none;margin:0;border:0;border-top:1px solid var(--glt);border-radius:0;box-shadow:none}
+.fth .ft-pop:focus,.fth .ft-sheetbox:focus{outline:none}
+.fth .ft-popc{position:absolute;z-index:20;right:14px;top:10px;width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1px var(--glt);color:var(--cream)!important;font:700 20px/1 var(--body)}
+.fth .ft-sheetbox .ft-popc{right:18px;top:29px}
+/* a phone: tab bar in the season's colours, and the pass button carries the offer */
+body:has(.fth) #rttnav{background:linear-gradient(180deg,#123d29,#08251a);border-top-color:rgba(215,178,99,.5)}
+body:has(.fth[data-view=winter]) #rttnav{background:linear-gradient(180deg,#173456,#0a172c);border-top-color:rgba(160,212,250,.55)}
+body:has(.fth[data-view=harvest]) #rttnav{background:linear-gradient(180deg,#4e2610,#1e0e06);border-top-color:rgba(240,160,80,.6)}
+/* sideways: a column on the left, him on the right */
+.fth-l .fth-tb{padding-top:calc(env(safe-area-inset-top,0px) + 4px)}.fth-l .ft-pennant{height:var(--h);border-radius:99px}.fth-l .ft-boost{height:var(--h)}.fth-nologo .fth-logo{display:none}
+.fth-l .fth-notes{right:auto;bottom:auto;justify-content:flex-start;gap:6px}
+.fth-l .fth-notes .ft-cb{flex:1 0 100%}
+.fth-l .fth-notes .ft-cd{flex:0 1 auto;min-width:0;justify-content:center;padding:0 8px;overflow:hidden}
+.fth-l .ft-sheetbox{max-width:560px;margin:0 auto}
+/* a desktop: everything in --u */
+.fth-d{--ftnav:var(--sticky-ad-h,0px)}
+.fth-d .fth-tb{--h:max(44px,calc(52px*var(--u)));gap:calc(10px*var(--u));padding:calc(16px*var(--u)) calc(28px*var(--u)) 0}
+.fth-d .fth-chip{gap:calc(9px*var(--u))!important;padding:0 calc(17px*var(--u)) 0 calc(9px*var(--u))!important;font-size:max(14px,calc(16px*var(--u)))}
+.fth-d .fth-ok{width:calc(31px*var(--u));height:calc(31px*var(--u))}.fth-d .fth-pips{gap:calc(3.500px*var(--u))}.fth-d .fth-pips i{width:calc(8px*var(--u));height:calc(11px*var(--u))}.fth-d .fth-pk{width:calc(17px*var(--u));height:calc(19px*var(--u))}
+.fth-d .fth-n .tk-i{width:calc(18px*var(--u));height:calc(18px*var(--u))}.fth-d .fth-pips+.fth-n{padding-left:calc(10px*var(--u))}
+.fth-d .fth-coins{font-size:max(15px,calc(18px*var(--u)));padding:0 calc(17px*var(--u)) 0 calc(10px*var(--u))}.fth-d .fth-coins>:first-child{width:calc(31px*var(--u))!important;height:calc(31px*var(--u))!important}
+.fth-d .ft-pennant{height:var(--h);max-width:calc(300px*var(--u));padding:0 calc(16px*var(--u));border-radius:99px;font-size:max(13px,calc(15px*var(--u)))}.fth-d .ft-boost{height:var(--h);padding:0 calc(14px*var(--u))}
+.fth-pass{position:relative;display:inline-flex;align-items:stretch;height:var(--h);padding:0;border-radius:99px;gap:0;overflow:visible;text-transform:none;letter-spacing:0;background:none;box-shadow:0 4px 14px -6px rgba(0,0,0,.6)}
+.fth-pg{display:inline-flex;align-items:center;gap:calc(8px*var(--u));padding:0 calc(14px*var(--u));border-radius:99px 0 0 99px;background:var(--pbg);color:var(--pink);font:400 max(15px,calc(18px*var(--u)))/1 var(--display);letter-spacing:.04em;text-transform:uppercase}.fth-pg:last-child{border-radius:99px}
+.fth-pg b{font-weight:400;white-space:nowrap}.fth-pg em{font:800 max(12px,calc(14px*var(--u)))/1 var(--body);letter-spacing:0;padding:calc(5px*var(--u)) calc(7px*var(--u));border-radius:7px;background:var(--pink);color:var(--plite)}.fth-pg svg{width:calc(24px*var(--u));height:calc(24px*var(--u));flex:none}
+.fth-pp{display:inline-flex;align-items:center;padding:0 calc(16px*var(--u)) 0 calc(12px*var(--u));border-radius:0 99px 99px 0;background:#fff6dc;color:#235029;border-left:1.500px dashed rgba(60,60,60,.45);font:800 max(14px,calc(17px*var(--u)))/1 var(--body)}
+.fth-pass .fth-badge{top:-6px;right:0}
+.fth-n1 .ft-pennant .ft-pd,.fth-n2 .ft-pennant .ft-pt{display:none}.fth-n2 .fth-pg b,.fth-n3 .fth-pips{display:none}.fth-n3 .ft-pennant{padding:0 12px}
+.fth-d .ft-door .ft-play{--d:calc(8px*var(--u));gap:calc(14px*var(--u));padding:0 calc(64px*var(--u)) 0 calc(18px*var(--u));border-radius:calc(22px*var(--u))}
+.fth-d .fth-ic{width:calc(70px*var(--u));height:calc(70px*var(--u))}.fth-d .fth-ic svg{width:100%;height:100%}.fth-d .fth-ic img{width:106%;height:106%}
+.fth-d .ft-pl{gap:calc(9px*var(--u))}.fth-d .ft-pl .ft-dt{font-size:calc(42px*var(--u));letter-spacing:.045em}
+.fth-d .ft-pl small{font-size:max(14px,calc(17px*var(--u)));gap:calc(6px*var(--u))}
+.fth-d .ft-door .ft-new{font-size:calc(12px*var(--u));padding:calc(4px*var(--u)) calc(6px*var(--u))}
+.fth-d .ft-door .ft-hub{position:absolute;z-index:2;right:calc(9px*var(--u));top:50%;width:max(44px,calc(48px*var(--u)));height:max(44px,calc(72px*var(--u)));margin-top:min(-22px,calc(-36px*var(--u)));display:grid;place-items:center;padding:0;border-radius:calc(15px*var(--u));background:rgba(0,0,0,.13);box-shadow:inset 0 0 0 1.500px rgba(0,0,0,.14)}
+.fth-d .ft-door .ft-hub:hover{background:rgba(255,255,255,.3)}.fth-d .ft-hub .ft-chev{width:calc(12px*var(--u));height:calc(12px*var(--u));border-width:calc(4px*var(--u)) calc(4px*var(--u)) 0 0;border-color:#3a2206;margin:0 calc(5px*var(--u)) 0 0}.fth-d .ft-door.putt .ft-chev{border-color:#fff}
+.fth-d .fth-cap{left:calc(15px*var(--u));right:calc(15px*var(--u));top:calc(-8px*var(--u));height:calc(19px*var(--u))}
+.fth-dock{position:absolute;z-index:14;left:50%;transform:translateX(-50%);bottom:calc(13px*var(--u) + var(--sticky-ad-h,0px));display:flex;gap:calc(3px*var(--u));padding:calc(4px*var(--u));border-radius:calc(20px*var(--u))}
+.fth-dock button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(5px*var(--u));width:max(72px,calc(92px*var(--u)));height:max(46px,calc(58px*var(--u)));padding:0;border-radius:calc(16px*var(--u));background:none;border:0;overflow:visible}
+.fth-dock button:hover{background:rgba(255,255,255,.13)}.fth-dock button:active{transform:translateY(2px)}.fth-dock button:focus-visible{outline-offset:-2px}
+.fth-dock .tk-i{width:calc(27px*var(--u));height:calc(27px*var(--u));stroke:var(--ink);stroke-width:2.1}.fth-dock b{font:700 max(12px,calc(14px*var(--u)))/1 var(--body);letter-spacing:.02em}
+.fth-dock .fth-badge{top:calc(2px*var(--u));left:calc(50% + 7px*var(--u))}
+.fth-d .fth-notes{left:auto;right:calc(28px*var(--u));bottom:calc(13px*var(--u) + var(--sticky-ad-h,0px));width:calc((100vw - max(388px,calc(480px*var(--u))))/2 - 56px*var(--u));max-width:calc(420px*var(--u));flex-direction:column-reverse;align-items:flex-end;gap:calc(8px*var(--u))}
+.fth-d .fth-notes .ft-cb{flex:none;width:100%;box-sizing:border-box}.fth-d .fth-notes .ft-cbt{font-size:calc(19px*var(--u))}.fth-d .fth-notes .ft-cbs{font-size:max(12px,calc(13px*var(--u)))}.fth-d .fth-notes .ft-cd{font-size:max(13px,calc(14px*var(--u)))}
+/* the countdown takes the left of the dock, the card the right; on a narrow window the card stands its button under its words */
+.fth-d .fth-notes .ft-cd{position:fixed;left:calc(28px*var(--u));bottom:calc(13px*var(--u) + var(--sticky-ad-h,0px))}
+@media (max-width:1179px){.fth-d .fth-notes .ft-cb{flex-wrap:wrap;row-gap:4px;padding:7px 9px 9px 11px}.fth-d .fth-notes .ft-cbtop{flex:1 1 60%}.fth-d .fth-notes .ft-cbk,.fth-d .fth-notes .ft-cbs{display:none}.fth-d .fth-notes .ft-cbbuy{flex:1 0 100%;order:4;min-height:44px}}
+.fth-d .ft-popx{z-index:21}.fth-d .ft-pop{position:absolute;z-index:22;left:calc(28px*var(--u) + var(--h,52px) + 10px*var(--u));top:calc(84px*var(--u));width:390px;zoom:max(1,var(--u));max-height:calc((100vh - 84px*var(--u) - var(--sticky-ad-h,0px) - 16px)/max(1,var(--u)));display:flex;flex-direction:column}
+.fth-d .ft-pop::before{left:80px;background:var(--g1);border-color:var(--rim)}
+.fth-d .gad-ph.gad-ph-home{top:var(--gadt,470px)}
+`; document.head.appendChild(st); }
+/* THE BIG SCREEN (the owner, 2026-12-10, on a 2000 px wide screen: everything was small and the middle was empty). Past
+   1440 x 900 the kit's panels grow with the screen by --ftk (the smaller of width/1440 and height/900, from 1 up to
+   FT_BIG_MAX), through CSS zoom. The home has its own scale of the same size (--u, fthPlace). */
 const FT_BIG_MAX=1.75;
 function ftBigK(){ try{ return Math.max(1, Math.min(FT_BIG_MAX, innerWidth/1440, innerHeight/900)); }catch(e){ return 1; } }
 function ftBigSet(){ try{ document.documentElement.style.setProperty('--ftk', ftBigK().toFixed(3)); }catch(e){} }
@@ -17217,10 +17344,9 @@ function scrTkKit(){
   root.appendChild(k); add(root); }
 /* ═════════════════════════ end of the kit ═════════════════════════ */
 
-// Putt Putt's lives, on the right of its gold button (the owner, 2026-12-22), so the door's title has nothing under it
-// and lines up with Pro Tour's. The button's own label reads them out.
+// Putt Putt's lives, inside its button (the owner, 2026-12-22). The button's own label reads them out.
 function ftLives(lives,max){ lives=lives|0; max=max||9;
-  return `<span class="ft-lives${lives>0?'':' out'}" aria-hidden="true"><i>♥</i><span>${lives}/${max}</span></span>`; }
+  return `<span class="ft-lives${lives>0?'':' out'}" aria-hidden="true"><svg viewBox="0 0 11 10" shape-rendering="crispEdges"><path fill="#5a0c14" d="M1 1h4v1h1V1h4v4H9v1H8v1H7v1H6v1H5V8H4V7H3V6H2V5H1z"/><path fill="#ff4d5a" d="M2 1h2v1h1v1h1V2h1V1h2v1h1v2H9v1H8v1H7v1H6v1H5V7H4V6H3V5H2V4H1V2h1z"/><path fill="#ffc0c0" d="M2 2h2v1H3v1H2z"/></svg><span>${lives}/${max}</span></span>`; }
 
 /* ── PRO TOUR: one gold button, the career as the flagship, everything else a row (the owner's pick C, 2026-12-02).
    The gold button plays what the home's Pro Tour button plays (ftProPlay). Career is never a row: it is the big card,
@@ -17301,8 +17427,8 @@ function ptPassBanner(){
 function scrProTour(){
   ftStyleOnce();
   const root=$(`<div class="ft ft-hub ft-protour"></div>`), sc=ftScene();
-  wlScene(sc,true);
-  root.appendChild(sc); root.appendChild(ftTopBar({back:true}));
+  wlScene(sc);
+  root.appendChild(sc); root.appendChild(ftTopBar());
   const body=$(`<div class="ft-body"><div class="ft-hhead"><h1 class="ft-ht">Pro Tour</h1></div></div>`);
   const pb=ptPassBanner(); if(pb){ body.insertBefore(pb, body.firstChild); body.classList.add('pt-haspass'); }
   const all=homeModeList(), pick=homeHeroPick(all.filter(m=>['career','daily','spot'].includes(m.id))), pp=ftProPlay();
@@ -17345,7 +17471,7 @@ function pphI(k,cls){ return `<svg class="pph-i${cls?' '+cls:''}" viewBox="0 0 2
 function scrPuttHub(){
   ftStyleOnce();
   const root=$(`<div class="ft ft-hub ft-putthub"></div>`);
-  root.appendChild(ftScene()); root.appendChild(ftTopBar({back:true}));
+  root.appendChild(ftScene()); root.appendChild(ftTopBar());
   const body=$(`<div class="ft-body"></div>`);
   let m=null; try{ if(puttOn()) m=window.RTT_PUTT.summary(puttHost()); }catch(e){}
   if(!m){ body.appendChild($(`<div class="ft-card"><b>Putt Putt Tour did not load.</b><p>Check your connection and open it again.</p></div>`)); root.appendChild(body); add(root); return; }
@@ -17385,13 +17511,14 @@ function scrMe(){
   ftStyleOnce();
   const si=sbSignedIn(), L=S.look||DEFLOOK;
   const root=$(`<div class="ft ft-hub ft-mescr"><div class="ft-wood"></div></div>`);
-  root.appendChild(ftTopBar({back:true}));
+  root.appendChild(ftTopBar());
   const body=$(`<div class="ft-body"></div>`);
   body.appendChild($(`<div class="ft-mehead"><div class="ft-k">Your locker</div></div>`));
   body.appendChild(ftTag(false));
   body.appendChild(ftRecord());
   if(!si){ const sg=$(`<button type="button" class="ft-big">Sign in <small>Save your career</small></button>`); sg.onclick=()=>{ S.overlay='account'; S.acctMode='signin'; S.acctErr=''; render(); }; body.appendChild(sg); }
-  const th=(fn)=>{ try{ const h=fn(); const m=/src="([^"]+)"/.exec(h||''); return m?`<img src="${m[1]}" alt="">`:''; }catch(e){ return ''; } };
+  // keep the 3D picture's data-g3d ticket with its src: without it a picture still being drawn has nowhere to land
+  const th=(fn)=>{ try{ const h=fn(); const m=/src="[^"]+"(?: data-g3d="[^"]+")?/.exec(h||''); return m?`<img ${m[0]} alt="">`:''; }catch(e){ return ''; } };
   const slots=[
     ['hw','Headwear', ()=>th(()=>pxItemThumb('hw', L.cap===false?'none':(L.hatStyle||'cap')))],
     ['ew','Eyewear',  ()=>th(()=>pxItemThumb('ew', L.eyewear||'none'))],
@@ -17490,7 +17617,6 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
 .ft-seam i{position:absolute;top:0;bottom:0;left:var(--ftS);width:3px;margin-left:-1.5px;transform:skewX(-1.6deg);background:linear-gradient(transparent 42%,rgba(241,208,74,.9) 52%,rgba(241,208,74,.9) 92%,transparent);box-shadow:0 0 18px rgba(241,208,74,.55)}
 .ft-scene.solo .ft-seam{display:none}
 .ft-shade{position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(transparent,rgba(4,14,9,.75));pointer-events:none}
-.ft-home[data-hov=pro] .ft-putt,.ft-home[data-hov=putt] .ft-pro{filter:brightness(.45) saturate(.5)}
 /* Halloween: a moonlit dusk, webs and pumpkins, and a low fog */
 .ft-spksky{position:absolute;left:0;right:0;top:0;height:47%;pointer-events:none;background:linear-gradient(180deg,rgba(20,8,40,.9),rgba(54,24,86,.66) 45%,rgba(150,64,70,.22) 85%,transparent)}
 .ft-scene.spooky .ft-haze{background:linear-gradient(rgba(214,110,70,.75),transparent)}
@@ -17509,22 +17635,12 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
 
 /* the top bar */
 .ft-tb{position:absolute;z-index:20;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));background:linear-gradient(180deg,rgba(8,20,16,.58),rgba(8,20,16,.34));-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--glt);box-shadow:0 10px 30px rgba(0,0,0,.18)}
-.ft-word{margin:0;line-height:0;flex:none}
-.ft-word img{display:block;height:46px;width:auto;filter:drop-shadow(0 3px 8px rgba(0,0,0,.45))}
 .ft-sp{flex:1}
 .ft-pill{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:99px;background:rgba(6,20,14,.55);border:1px solid rgba(244,227,201,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:800 13px var(--body);font-variant-numeric:tabular-nums}
 .ft-boost{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 9px;border-radius:99px;background:rgba(90,51,168,.75);border:1px solid rgba(200,170,255,.4);font:800 12px var(--body);color:#eadcff;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ft-boost svg{width:15px;height:15px}
-.ft-pennant{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 24px 0 12px;border:0;background:linear-gradient(90deg,#5b1f0e,#2d1030);color:#ffd2a6;font:700 12px var(--body);clip-path:polygon(0 0,100% 0,93% 50%,100% 100%,0 100%);white-space:nowrap}
-.ft-pennant b{color:#ff9a4d}
-/* the top bar never loses a pill: the pennant gives way first (it shrinks, then drops its bar and its days) */
-.ft-pill,.ft-boost,.ft-ticket,.ft-me,.ft-word{flex:none}
-.ft-pennant{flex:0 1 auto;min-width:0;overflow:hidden}
-@media (max-width:520px){ .ft-tb{gap:6px} .ft-word img{height:38px} .ft-pennant{padding:0 18px 0 10px;gap:6px} .ft-tb .ft-mini,.ft-tb .ft-pd{display:none} .ft-tb .ft-pill{padding:0 8px} }
-@media (max-width:380px){ .ft-pt{display:none} }
-@media (max-width:340px){ .ft-pennant{display:none} }
-.ft-mini{display:inline-block;width:48px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
-.ft-mini i{display:block;height:100%;background:#ff9a4d}
+.ft-pill,.ft-boost,.ft-ticket,.ft-me{flex:none}
+@media (max-width:520px){ .ft-tb{gap:6px} .ft-tb .ft-pill{padding:0 8px} }
 .ft-ticket{position:relative;display:inline-flex;align-items:center;gap:9px;height:38px;padding:0 14px 0 12px;border-radius:10px;border:0;background:linear-gradient(180deg,#f8dc63,#d39f1d);color:#2a1a00!important;font:800 13px var(--body);letter-spacing:.5px;text-transform:uppercase;box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.6)}
 .ft-tbar{width:64px;height:6px;border-radius:3px;background:rgba(0,0,0,.2);overflow:hidden}
 .ft-tbar i{display:block;height:100%;background:#2a1a00}
@@ -17535,11 +17651,7 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
 .ft-desk{display:none!important}
 
 /* the golfer on the tee, and the bag tag */
-.ft-tee{position:absolute;z-index:10;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;top:calc(env(safe-area-inset-top,0px) + 72px)}
 .ft-fig{position:relative;z-index:2;background:none;border:0;padding:0;filter:drop-shadow(0 16px 16px rgba(0,0,0,.45))}
-.ft-teebox{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(var(--tagh,64px) - 16px);width:72%;aspect-ratio:300/70;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#7fc35a,#4e9a3a 55%,#2e6b28 72%,transparent 74%)}
-.ft-markers{display:none}
-.ft-pk{position:absolute;right:-6px;bottom:6px}
 .ft-tag{position:relative;z-index:3;display:inline-flex;align-items:center;gap:12px;text-align:left;margin-top:-6px;background:linear-gradient(180deg,#4b2c1d,#3b2216);border-radius:12px;padding:9px 14px 9px 11px;box-shadow:0 14px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08);outline:1px dashed rgba(216,180,90,.45);outline-offset:-5px;max-width:calc(100vw - 32px)}
 .ft-grom{width:18px;height:18px;flex:none;border-radius:50%;background:radial-gradient(circle,#2b170e 34%,var(--brass) 38%,#8d6a22 70%)}
 .ft-nm{font:900 17px/1 var(--serif);letter-spacing:2px;color:#f6e4b8;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -17555,43 +17667,19 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
 .ft-frz svg{width:13px;height:13px}
 .ft-look{font:800 10px var(--body)!important;letter-spacing:1px;text-transform:uppercase;color:#2a1a00!important;background:var(--brass);border:0;border-radius:6px;padding:4px 8px;white-space:nowrap}
 
-/* the doors */
-/* 22px clears the tab bar's raised Pass button, which stands above the bar between the doors */
-.ft-home{--ftad:22px} .ft-home.has-ad{--ftad:66px}
-.ft-door{position:absolute;z-index:12;bottom:calc(var(--ftnav) + var(--ftad));width:min(46%,calc(50% - 19px));text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-.ft-dbtn{display:flex;flex-direction:column;align-items:inherit;gap:4px;background:none;border:0;padding:0;text-align:inherit;color:inherit}
-.ft-dacts{display:flex;flex-direction:column;gap:10px;align-self:stretch}
 .ft-play{display:flex;align-items:center;gap:10px;min-height:50px;padding:6px 14px 6px 13px;border:0;border-radius:12px;background:linear-gradient(180deg,#f8dc63,#d39f1d);color:#2a1a00!important;box-shadow:0 8px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 0 rgba(0,0,0,.15);text-align:left}
 .ft-pl{display:flex;flex-direction:column;gap:1px;min-width:0}
 .ft-pl b{font:400 22px/1 var(--display);text-transform:uppercase;white-space:nowrap}
 .ft-pl small{font:800 10.5px/1.4 var(--body);letter-spacing:.4px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* the hub button: Clubhouse glass, the secondary to the gold play button */
-.ft-dacts .ft-hub{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 14px;border-radius:12px;background:linear-gradient(180deg,rgba(22,52,36,.84),rgba(12,30,20,.9));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(226,190,104,.6);color:var(--cream)!important;font:800 12.5px var(--body);letter-spacing:1.2px;text-transform:uppercase;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1)}
-.ft-dacts .ft-hub:active{transform:translateY(1px)}
 .ft-chev{flex:none;width:8px;height:8px;border:solid var(--gold);border-width:2.5px 2.5px 0 0;transform:rotate(45deg);margin-right:3px}
-.ft-door.putt .ft-play{padding-right:8px}
-.ft-tri{width:0;height:0;border-style:solid;border-width:7px 0 7px 11px;border-color:transparent transparent transparent #2a1a00;flex:none}
 .ft-play:active{transform:translateY(1px)}
-.ft-door.pro{left:max(14px,env(safe-area-inset-left,0px))}
-.ft-door.putt{right:max(14px,env(safe-area-inset-right,0px));align-items:flex-end;text-align:right}
-/* a narrow phone: "Members · Hole 18" fits whole beside the lives */
-@media (max-width:380px){ .ft-door.putt .ft-play{gap:7px;padding-left:10px;padding-right:6px} .ft-door.putt .ft-pl small{letter-spacing:.2px} }
-@media (max-width:360px){ .ft-pl b{font-size:19px} .ft-dacts .ft-hub{font-size:11px;letter-spacing:.6px;padding:0 10px} }
-.ft-home.solo .ft-door.pro{width:auto;right:14px}
 .ft-dt{font:400 clamp(30px,9.5vw,40px)/.92 var(--display);text-transform:uppercase;text-shadow:0 6px 24px rgba(0,0,0,.6)}
 .ft-new{display:inline-block;vertical-align:top;margin-left:6px;padding:3px 6px 2px;border-radius:7px;background:#f1d04a;color:#1a1206;font:900 11px/1 var(--mono);letter-spacing:.08em;text-shadow:none;box-shadow:0 0 10px rgba(241,208,74,.6)}
-.ft-lives{flex:none;margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:32px;padding:4px 5px 5px;border-radius:8px;background:rgba(42,26,0,.88);color:#fff3d6;font:800 11px/1 var(--body);font-variant-numeric:tabular-nums;white-space:nowrap}
-.ft-lives i{font-style:normal;font-size:14px;line-height:.9;color:#ff5a78}
-.ft-lives.out i{opacity:.4}
 .ft-go{display:none;margin-top:8px;font:800 14px var(--body);letter-spacing:1.5px;text-transform:uppercase;border-bottom:2px solid var(--gold);padding-bottom:3px}
 
 /* the pin sheet: one glass card. A phone shows a strip of the five pins that opens into it */
 .ft-sheet,.ft-strip{background:linear-gradient(180deg,rgba(62,78,58,.72),rgba(38,52,42,.8));-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);color:var(--cream);border:1px solid var(--glt);box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
-.ft-strip{position:absolute;z-index:14;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));border-radius:14px;padding:8px 10px;text-align:left;display:block}
-.ft-sh{display:flex;justify-content:space-between;gap:8px;font:800 9.5px var(--body);letter-spacing:1.2px;text-transform:uppercase;color:var(--soft)}
 .ft-sh b{color:var(--cream)} .ft-gold{color:var(--gold)!important}
-.ft-pins{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:2px;margin-top:6px}
-.ft-pin{display:flex;flex-direction:column;align-items:center;gap:3px;font:800 8.5px var(--body);letter-spacing:.3px;text-transform:uppercase;color:var(--soft)}
 .ft-pf{position:relative;width:34px;height:34px;flex:none;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 2px rgba(244,227,201,.2),inset 0 -3px 0 rgba(0,0,0,.18)}
 .ft-pi{width:24px;height:24px;display:grid;place-items:center} .ft-pi svg{width:24px;height:24px}
 .ft-pf.ready{background:rgba(241,208,74,.28);box-shadow:inset 0 0 0 2px var(--gold),inset 0 -3px 0 rgba(0,0,0,.18)}
@@ -17647,102 +17735,10 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
 .ft-house b{display:block;font:800 13px var(--body)}
 .ft-adgo{margin-left:auto;background:#3fd06b;color:#062010;border-radius:7px;padding:5px 9px;font:800 12px var(--body);white-space:nowrap}
 
-/* phone home: one column under the top bar (the golfer, the bag tag, the gift note, the pin strip), and the
-   doors with their play buttons over the tab bar */
-.ft-tee .ft-strip,.ft-tee .ft-giftnote{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:calc(100vw - 24px);max-width:520px;margin-top:10px}
-.ft-tee .ft-giftnote{margin-top:8px;padding:6px 12px 6px 9px;min-height:44px}
-.ft-tee .ft-giftnote b{font-size:15px}
 
-/* the phone home's fit (ftFitHome). ft-tight: everything above the doors a size smaller. ft-tighter: smaller again, one
-   line each where it can be. ft-nogolfer: the golfer steps off the tee. Whatever is tapped stays at least 44px tall. */
-.ft-gauge{position:absolute;left:0;top:0;width:0;bottom:calc(var(--ftnav) + var(--ftad));visibility:hidden;pointer-events:none}
-.ft-home.ft-tight .ft-tee{top:calc(env(safe-area-inset-top,0px) + 62px)}
-.ft-home.ft-tight .ft-play{min-height:46px} .ft-home.ft-tight .ft-dacts{gap:8px}
-.ft-home.ft-tight .ft-dt{font-size:30px}
-.ft-home.ft-tight .ft-door{gap:6px}
-.ft-home.ft-tight .ft-tag{padding:6px 12px 6px 9px;gap:9px} .ft-home.ft-tight .ft-grom{width:14px;height:14px}
-.ft-home.ft-tight .ft-nm{font-size:15px} .ft-home.ft-tight .ft-meta{font-size:10px;margin-top:2px}
-.ft-home.ft-tight .ft-stk{font-size:10px;margin-top:2px} .ft-home.ft-tight .ft-stk svg{width:13px;height:13px}
-.ft-home.ft-tight .ft-tee .ft-giftnote{margin-top:6px;padding:5px 12px 5px 9px}
-.ft-home.ft-tight .ft-tee .ft-today,.ft-home.ft-tight .ft-tee .ft-cb{margin-top:6px}
-.ft-home.ft-tight .ft-today .ft-tdpins{min-height:44px;padding:4px 12px}
-.ft-home.ft-tight .ft-today .ft-tdpass{min-height:60px;padding:6px 12px}
-.ft-home.ft-tight .ft-today .ft-tdring{width:42px;height:42px} .ft-home.ft-tight .ft-today .ft-tdring>b{width:34px;height:34px}
-.ft-home.ft-tight .ft-today .ft-tdn{font-size:18px} .ft-home.ft-tight .ft-today .ft-tdbar{height:5px;margin:2px 0 1px}
-.ft-home.ft-tight .ft-cb{padding:8px 12px 10px} .ft-home.ft-tight .ft-cbt{font-size:20px} .ft-home.ft-tight .ft-cbth{width:32px;height:32px}
-.ft-home.ft-tight .ft-cbbuy{min-height:44px;margin-top:6px;padding:8px 12px 10px}
-.ft-home.ft-tighter .ft-meta,.ft-home.ft-tighter .ft-cbrow,.ft-home.ft-tighter .ft-cbk{display:none}
-.ft-home.ft-tighter .ft-tag{padding:5px 11px 5px 8px} .ft-home.ft-tighter .ft-nm{font-size:14px}
-.ft-home.ft-tighter .ft-today .ft-tdpass{min-height:54px;padding:4px 12px} .ft-home.ft-tighter .ft-today .ft-tdb{gap:1px}
-.ft-home.ft-tighter .ft-cbt{font-size:18px}
-.ft-home.ft-nogolfer .ft-fig,.ft-home.ft-nogolfer .ft-teebox{display:none}
-.ft-home.ft-nogolfer .ft-tag{margin-top:0}
+.ft-gauge{position:absolute;left:0;top:0;width:0;bottom:var(--ftnav);visibility:hidden;pointer-events:none}
 
 
-/* A PHONE HELD SIDEWAYS (ftLand, ftFitLand): the gift note and the Today bar in a strip under a slimmer top bar, then the
-   two doors at the sides with the golfer between them. Rows and columns, so nothing overlaps. Safe areas at both sides. */
-.ft-land .ft-tb{padding-top:calc(env(safe-area-inset-top,0px) + 4px);padding-bottom:4px} .ft-land .ft-word img{height:38px}
-.ft-land .ft-tb .ft-pill{position:relative} .ft-land .ft-tb .ft-pill::after{content:'';position:absolute;inset:-7px 0}
-.ft-land .ft-moon,.ft-land .wl-moon{right:27%;top:calc(env(safe-area-inset-top,0px) + 118px);width:44px} .ft-land.ft-flat .ft-moon,.ft-land.ft-flat .wl-moon{display:none}
-.ft-land .wl-lights{top:calc(env(safe-area-inset-top,0px) + 39px)}
-/* the tab bar stands 5px over the 58 it is counted as */
-.ft-lbody{position:absolute;z-index:12;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 47px);bottom:calc(var(--ftnav) + 5px);display:flex;flex-direction:column;gap:8px;overflow:hidden;padding:7px max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px))}
-.ft-lstrip{flex:none;display:flex;align-items:stretch;gap:8px;min-width:0}
-.ft-land .ft-lstrip .ft-giftnote{position:relative;left:auto;right:auto;top:auto;flex:0 0 auto;max-width:236px;min-height:44px;padding:5px 12px 5px 9px}
-.ft-land .ft-giftnote b{font-size:15px;white-space:nowrap}
-.ft-land .ft-lstrip .ft-today{flex:1 1 0;min-width:0;width:auto;max-width:none;margin:0;grid-template-columns:auto minmax(0,1fr) auto}
-.ft-land .ft-today .ft-tdpins{flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;min-height:44px;padding:5px 12px;border-bottom:0;border-right:1px solid var(--glt)}
-.ft-land .ft-today .ft-tdpass{min-height:44px;padding:5px 12px;gap:10px}
-.ft-land .ft-tdring{width:40px;height:40px} .ft-land .ft-tdring>b{width:32px;height:32px}
-.ft-land .ft-tdn{font-size:18px} .ft-land .ft-tdbar{height:5px;margin:2px 0 1px}
-.ft-land .ft-lstrip .ft-cd{grid-column:auto!important;width:auto!important;border-top:0!important;border-left:1px solid var(--glt)!important;flex-direction:column;gap:5px;padding:5px 10px;min-height:44px;font-size:10px;letter-spacing:.03em}
-.ft-land .ft-lstrip .ft-cb{flex:1 1 0;min-width:0;width:auto;max-width:none;margin:0;padding:4px 4px 4px 12px;display:flex;align-items:center;gap:8px;text-align:left;border-radius:14px}
-.ft-land .ft-cb + .ft-today{flex:0 0 auto;grid-template-columns:auto auto}
-.ft-land .ft-cb + .ft-today .ft-tdpins{border-right:0}
-.ft-land .ft-cbtop{flex:1 1 0;width:auto;min-width:96px;align-items:flex-start;text-align:left;gap:2px;min-height:44px;justify-content:center}
-.ft-land .ft-cbrow,.ft-land .ft-cbk,.ft-land .ft-cbv{display:none}
-.ft-land .ft-cbt{font-size:16px;white-space:nowrap} .ft-land .ft-cbs{font-size:11px;line-height:1.2}
-.ft-land .ft-cbbuy{flex:0 1 auto;width:auto;min-width:112px;min-height:44px;margin:0;padding:6px 10px;font-size:12px;border-radius:11px}
-.ft-land .ft-cbx{position:relative;order:3;right:auto;top:auto;flex:none;width:44px;height:44px;margin-left:-6px;background:none}
-/* the strip says less: first the small print, then only what it is */
-.ft-land.ft-ls1 .ft-tdk,.ft-land.ft-ls1 .ft-tdv{display:none}
-.ft-land.ft-ls1 .ft-giftnote > span:last-child{font-size:0}
-.ft-land.ft-ls1 .ft-tdring{width:36px;height:36px} .ft-land.ft-ls1 .ft-tdring>b{width:29px;height:29px;font-size:14px}
-.ft-land.ft-ls1 .ft-cbs{display:none}
-.ft-land.ft-ls2 .ft-tds{display:none}
-.ft-land.ft-ls2 .ft-giftnote b{white-space:normal;font-size:13px;width:78px} .ft-land.ft-ls2 .ft-giftnote{gap:7px;padding:4px 7px}
-.ft-land.ft-ls2 .ft-lbody{gap:6px;padding-top:5px} .ft-land.ft-ls2 .ft-today .ft-tdpins{padding:4px 8px;gap:4px} .ft-land.ft-ls2 .ft-today .ft-tdpass{padding:4px 8px;gap:8px} .ft-land.ft-ls2 .ft-tdn{font-size:16px}
-.ft-land.ft-ls2 .ft-cbt{font-size:14px;white-space:normal}
-.ft-land.ft-ls2 .ft-lstrip .ft-cd{padding:5px 7px;font-size:9px} .ft-land.ft-ls2 .ft-lstrip .ft-cdt{font-size:12px}
-.ft-land.ft-lwrap .ft-lstrip{flex-wrap:wrap} .ft-land.ft-lwrap .ft-lstrip .ft-cb{flex:1 0 100%;box-sizing:border-box;order:3}
-.ft-land.ft-lwrap .ft-lstrip .ft-today{flex:1 1 0;grid-template-columns:minmax(0,1fr) auto} .ft-land.ft-lwrap .ft-cbs{display:block}
-/* the doors and the golfer. 16px clears the tab bar's raised Pass button */
-.ft-lmain{position:relative;flex:1 0 auto;display:grid;grid-template-columns:clamp(166px,25.5vw,270px) minmax(0,1fr) clamp(166px,25.5vw,270px);column-gap:10px;align-items:end}
-.ft-land .ft-door{position:relative;left:auto;right:auto;bottom:auto;width:auto;min-width:0;gap:6px;margin-bottom:6px}
-.ft-land .ft-dt{font-size:32px;white-space:nowrap;text-shadow:0 2px 3px rgba(0,0,0,.55),0 4px 18px rgba(0,0,0,.6)} .ft-land .ft-dacts{gap:8px} .ft-land .ft-play{min-height:46px;padding-top:4px;padding-bottom:4px}
-.ft-land .ft-door.putt .ft-play{gap:8px;padding-left:11px;padding-right:6px}
-.ft-land .ft-tee{position:relative;left:auto;top:auto;transform:none;min-width:0;max-width:100%;margin-bottom:16px;justify-self:center}
-.ft-land .ft-tag{max-width:100%;box-sizing:border-box;padding:6px 12px 6px 9px;gap:8px} .ft-land .ft-tagt{min-width:0} .ft-land .ft-grom{width:14px;height:14px}
-.ft-land .ft-nm{font-size:14px;letter-spacing:1.5px} .ft-land .ft-meta{display:none}
-.ft-land .ft-stk{font-size:10px;margin-top:3px;min-width:0} .ft-land .ft-stk svg{width:12px;height:12px} .ft-land .ft-stk>span:not(.ft-frz){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ft-land.solo .ft-lmain{grid-template-columns:clamp(166px,25.5vw,270px) minmax(0,1fr)}
-/* flat: the golfer steps off, the buttons go side by side and the tag stands between the titles */
-.ft-land.ft-flat .ft-lmain{flex:none;margin:auto 0;padding-bottom:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;align-items:start}
-.ft-land.ft-flat .ft-dbtn{min-height:34px;justify-content:center} .ft-land.ft-flat .ft-dt{font-size:30px}
-.ft-land.ft-flat .ft-door{gap:3px} .ft-land.ft-flat .ft-dacts{flex-direction:row;gap:7px}
-.ft-land.ft-flat .ft-play{flex:1 1 0;min-width:0;min-height:44px} .ft-land.ft-flat .ft-dacts .ft-hub{flex:0 0 auto;padding:0 11px;font-size:11px;letter-spacing:.4px;gap:7px}
-.ft-land.ft-flat .ft-fig,.ft-land.ft-flat .ft-teebox{display:none}
-.ft-land.ft-flat .ft-tee{position:absolute;left:0;right:0;top:0;margin:0 auto;width:max-content;max-width:calc(100% - 300px)}
-.ft-land.ft-flat .ft-tag{margin:0;padding:4px 11px 4px 8px} .ft-land.ft-flat .ft-nm{font-size:13px} .ft-land.ft-flat .ft-stk{margin-top:1px}
-.ft-land.ft-flat.ft-ls2 .ft-dbtn{min-height:32px} .ft-land.ft-flat.ft-ls2 .ft-lmain{padding-bottom:7px} .ft-land.ft-flat.ft-ls2 .ft-play{padding-top:3px;padding-bottom:3px}
-/* a small phone with a notch: "Members · Hole 18" fits whole beside the lives */
-@media (max-width:700px){ .ft-land.ft-flat .ft-dacts{gap:6px} .ft-land.ft-flat .ft-dacts .ft-hub{padding:0 8px;font-size:10.5px;letter-spacing:0} .ft-land.ft-flat .ft-hub .ft-chev{display:none} .ft-land.ft-flat .ft-door.putt .ft-play{gap:6px;padding-left:9px;padding-right:5px} }
-.ft-land.ft-flat.solo .ft-lmain{grid-template-columns:minmax(0,1fr)}
-/* not even that fits: the home scrolls, the play buttons first */
-.ft-land.ft-lscroll .ft-lbody{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.ft-land.ft-lscroll .ft-lmain{margin:0;padding-bottom:4px} .ft-land.ft-lscroll .ft-lstrip{order:2;padding-bottom:18px}
-/* the pin sheet keeps inside a short screen and scrolls */
-.ft-land .ft-sheetbox{max-width:560px;margin:0 auto;box-sizing:border-box;max-height:calc(100% - var(--ftnav) - 8px);overflow-y:auto}
 
 /* hubs */
 .ft-hub .ft-body{position:absolute;z-index:10;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 56px);bottom:var(--ftnav);overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none;-webkit-overflow-scrolling:touch;padding:6px max(14px,env(safe-area-inset-right,0px)) 26px max(14px,env(safe-area-inset-left,0px))}
@@ -17793,7 +17789,7 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
 .ft-slot{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0}
 .ft-slots.l .ft-slot{flex-direction:row-reverse}
 .ft-sth{width:46px;height:46px;flex:none;border-radius:9px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 2px rgba(216,180,90,.55),0 6px 14px rgba(0,0,0,.35);display:grid;place-items:center;overflow:hidden}
-.ft-sth img{max-width:36px;max-height:36px;image-rendering:pixelated}
+.ft-sth img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated}
 .ft-stx{display:none}
 .ft-mescr .ft-big{width:100%;max-width:420px;margin:12px auto 0}
 .ft-pack{display:flex;align-items:center;gap:10px;width:100%;max-width:420px;margin:12px auto 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(216,180,90,.3);background:rgba(255,255,255,.05);text-align:left;font:600 12px/1.3 var(--body)}
@@ -17811,42 +17807,20 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
 @media (min-width:900px) and (min-height:560px){
   .ft-desk{display:inline-flex!important}
   .ft-tb{padding:14px 34px}
-  .ft-word img{height:62px}
   .ft-c3d{perspective:760px}
   .ft-hole{width:150vw}
   .ft-seam i{transform:skewX(-5.5deg)}
-  .ft-home[data-hov=pro]{--ftS:58%} .ft-home[data-hov=putt]{--ftS:42%}
-  .ft-tee{top:auto;bottom:70px}
   .ft-tag{padding:12px 18px 12px 14px} .ft-nm{font-size:22px} .ft-meta{font-size:13px} .ft-stk{font-size:12px}
-  .ft-door{bottom:64px;width:min(34vw,440px)}
-  .ft-door.pro{left:64px} .ft-door.putt{right:64px}
-  .ft-dt{font-size:clamp(56px,5.4vw,80px)}
-  .ft-lives{min-width:42px;margin-left:8px;padding:6px 8px;font-size:13.5px} .ft-lives i{font-size:18px}
   .ft-go{display:inline-block}
-  .ft-dacts{flex-direction:row;align-self:auto;gap:12px}
-  .ft-play{min-height:60px;padding:8px 22px 8px 18px;border-radius:14px} .ft-pl b{font-size:28px} .ft-pl small{font-size:12.5px}
-  .ft-dacts .ft-hub{min-height:60px;padding:0 20px;font-size:14px;border-radius:14px}
-  .ft-dacts .ft-hub:hover,.ft-dacts .ft-hub:focus-visible{border-color:var(--gold)}
-  .ft-tri{border-width:9px 0 9px 14px}
   .ft-moon{top:70px;right:3%;width:96px}
   .ft-pk1{left:3%;top:47%} .ft-pk2{left:9%;top:50%} .ft-pk3{right:30%;top:47%}
-  .ft-home .ft-sheet{position:absolute;z-index:14;right:56px;top:96px;width:360px}
-  .ft-home.has-gift .ft-sheet{top:160px}
-  .ft-home .ft-giftnote,.ft-home.has-gift .ft-giftnote{left:auto;right:56px;top:94px;bottom:auto;width:360px}
-  .ft-home .ft-ad{left:50%;right:auto;transform:translateX(-50%);bottom:12px;width:min(468px,40vw)}
-  .ft-home .ft-tee{bottom:24px} .ft-home.has-ad .ft-tee{bottom:76px}
-  /* the big screen: these grow with the screen past 1440 x 900 (ftBigK, the owner's call of 2026-12-10) */
-  .ft-home .ft-rcol,.ft-home .ft-door,.ft-home .ft-tee,.ft-home > .ft-giftnote{zoom:var(--ftk,1)}
-  /* the closeable bottom banner (/assets/rtg-ads.js): the golfer, the doors and a hub's foot rise by its height */
-  body.rtg-sticky-on .ft-home .ft-tee{bottom:calc(24px + var(--sticky-ad-h,0px))}
-  body.rtg-sticky-on .ft-door{bottom:calc(64px + var(--sticky-ad-h,0px))}
   body.rtg-sticky-on .ft-hub .ft-body{padding-bottom:calc(40px + var(--sticky-ad-h,0px))}
   .ft-hub .ft-body{top:76px;bottom:0;padding:10px 56px 40px}
   .ft-ht{font-size:96px}
   .ft-cards{max-width:660px}
   .ft-mescr .ft-stage{height:420px;max-width:520px;width:100%}
   .ft-mescr .ft-plinth{width:340px;height:80px}
-  .ft-mescr .ft-sth{width:62px;height:62px} .ft-mescr .ft-sth img{max-width:48px;max-height:48px}
+  .ft-mescr .ft-sth{width:62px;height:62px} .ft-mescr .ft-sth img{width:48px;height:48px}
   .ft-stx small{font:800 10px var(--body);letter-spacing:1.5px;text-transform:uppercase;color:var(--brass)}
   .ft-mescr .ft-slots{gap:14px;top:40px}
   body.ftmode #rttnav{display:none}
@@ -25534,7 +25508,10 @@ function g3dOn(){
 const G3M_BUDGET=90;
 const G3M_BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 function g3dMenuOn(){ try{ return g3dOn() && typeof RTT_G3D.pic==='function'; }catch(e){ return false; } }
-let _g3mSpent=0, _g3mN=0; const _g3mQ=[], _g3mIds=new Map(), _g3mDone=new Map();
+let _g3mSpent=0, _g3mN=0, _g3mKick=0; const _g3mQ=[], _g3mIds=new Map(), _g3mDone=new Map();
+// Every ask for a picture still waiting wakes the queue, not only the first. On a phone the First Tee asks for the avatar
+// chip in a button only a desktop shows, and a hidden picture waits: the top bar then asked for the same chip on the next
+// screen, nothing woke the queue, and the avatar stayed an empty circle until a scroll.
 function g3dPic(look,part){
   if(!g3dMenuOn()) return null;
   try{
@@ -25545,7 +25522,8 @@ function g3dPic(look,part){
     if(_g3mSpent<G3M_BUDGET && ((part==='fig'&&_g3wState!==2)||_g3wState<0)){ if(!_g3mSpent) setTimeout(()=>{ _g3mSpent=0; },0);
       const t=performance.now(), r=RTT_G3D.pic(look,part); _g3mSpent+=Math.max(1,performance.now()-t); return r; }
     const k=part+'|'+JSON.stringify(look); let id=_g3mIds.get(k);
-    if(!id){ id='g'+(++_g3mN); _g3mIds.set(k,id); _g3mQ.push([look,part,id]); setTimeout(g3dDrain,0); }
+    if(!id){ id='g'+(++_g3mN); _g3mIds.set(k,id); _g3mQ.push([look,part,id]); }
+    if(!_g3mKick) _g3mKick=setTimeout(()=>{ _g3mKick=0; g3dDrain(); },0);
     return {url:G3M_BLANK,pend:id};
   }catch(e){ return null; }
 }
@@ -30072,14 +30050,14 @@ function scrCaptainPairs(day){
       <span class="small muted" style="width:44px">Pair ${i+1}</span>${pr?`<span style="flex:1;font-size:13px;color:#dce8ff">${natFlag(natOf(pr[0]))} ${esc(pr[0])} &amp; ${natFlag(natOf(pr[1]))} ${esc(pr[1])}</span>`:`<span class="small muted" style="flex:1">empty</span>`}</div>`));
   }
   add(slots);
-  const grid=$(`<div style="max-width:520px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>`);
+  const grid=$(`<div class="cappairs"></div>`);
   team.forEach(p=>{ const nm=teamNm(p), pi=inPair(nm), paired=pi>=0, pend=bd.pending===nm;
     let formTag='';
     if(form){ const r=form[nm]; if(r){ const played=r.w+r.l+r.h;
       const col = !played?'#7f93a6' : r.w>r.l?'#35d6a0' : r.l>r.w?'#e88a5b' : '#d9c26a';
-      formTag = played ? `<span style="color:${col};font-weight:800;font-size:10px;margin-right:5px">${r.w}-${r.l}-${r.h}</span>` : `<span class="small muted" style="margin-right:5px;font-size:10px">sat</span>`; } }
-    const b=$(`<button class="btn ${pend?'gold':paired?'teal':'ghost'}" style="text-align:left;padding:9px 11px;display:flex;align-items:center;gap:6px">
-      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${natFlag(p.nation||p.nat)} ${esc(nm)}</span>${formTag}<span class="small muted">${p.eo}${paired?` · P${pi+1}`:''}</span></button>`);
+      formTag = played ? `<span style="color:${col};font-weight:800;font-size:10px">${r.w}-${r.l}-${r.h}</span>` : `<span class="small muted" style="font-size:10px">sat</span>`; } }
+    const b=$(`<button class="btn ${pend?'gold':paired?'teal':'ghost'}">
+      ${natFlag(p.nation||p.nat)}<span class="cp-nm">${esc(nm)}</span><span class="cp-meta">${formTag}<span class="small muted">${Math.round(p.eo)}${paired?`<i class="cp-dot"> · </i><b>P${pi+1}</b>`:''}</span></span></button>`);
     b.onclick=()=>{
       if(paired){ bd.pairs.splice(pi,1); bd.pending=null; }
       else if(pend){ bd.pending=null; }
@@ -31944,8 +31922,10 @@ function seasonRailNode(){
 // DESKTOP (>=1000px): the season screen was one 1140px column, so the live tournament started ~600px
 // down (below the fold on landing) under a 520px Season Goals island floating in all that width. This
 // re-parents the ALREADY-BUILT nodes once, at the end of the render, into a two-column wrap: the
-// tournament + its controls are the hero on the left, and the season's context (goals, Race to the Cup,
-// briefs, sponsors, the story feed, momentum) becomes a right-hand rail. The banner and the season rail
+// tournament is the hero on the left, and the season's context (goals, Race to the Cup,
+// briefs, sponsors, the story feed, momentum) becomes a right-hand rail. The controls lead that rail: under the
+// leaderboard they started about 810px down, behind the floating tab bar on a 900px window and below a shorter one.
+// The banner and the season rail
 // stay full width above it. Nothing about what scrSeason BUILDS changes, and on a phone this is a no-op,
 // so the mobile layout is untouched by construction.
 function seasonDesktopCols(scr){
@@ -31960,7 +31940,8 @@ function seasonDesktopCols(scr){
       const c=' '+(el.className||'')+' ';
       if(/ careerbanner | seasonrail /.test(c)) return;               // full width, above the two columns
       if(!placed){ scr.insertBefore(wrap, el); placed=true; }
-      (/ seasoncols | seasonctrl | majorbanner /.test(c) ? main : side).appendChild(el);
+      if(/ seasonctrl /.test(c)) side.prepend(el);
+      else (/ seasoncols | majorbanner /.test(c) ? main : side).appendChild(el);
     });
   }catch(e){}
 }

@@ -1124,7 +1124,7 @@ var CSS = [
    a line under it that says when, five tabs (a bar at the foot of a phone, a
    rail down the left of a desktop), a list row, and a bar that says a decision
    is waiting. Nothing in it is under 10px. */
-'.k-shell{--k-abar-h:60px;--k-actx-h:32px;--k-tabbar-h:64px;--k-rail-w:88px;}',
+'.k-shell{--k-abar-h:60px;--k-actx-h:46px;--k-tabbar-h:64px;--k-rail-w:88px;}',
 '.k-abar{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;gap:10px;height:calc(var(--k-abar-h) + env(safe-area-inset-top,0px));',
 '  padding:env(safe-area-inset-top,0px) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));',
 '  background:linear-gradient(180deg,color-mix(in srgb,var(--k-team-1) 62%,#080b14),#0a0d18);box-shadow:inset 0 -3px 0 var(--k-team-1);}',
@@ -1142,7 +1142,13 @@ var CSS = [
 '.k-actx{position:fixed;left:0;right:0;top:calc(var(--k-abar-h) + env(safe-area-inset-top,0px));z-index:40;display:flex;align-items:center;gap:8px;height:var(--k-actx-h);',
 '  padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));background:#0a0d18;box-shadow:inset 0 -1px 0 var(--k-frame);',
 '  font:600 13px/1 var(--k-f-text);color:var(--k-ink-2);white-space:nowrap;overflow:hidden;}',
-'.k-actx b{font-weight:800;color:var(--k-ink);}.k-actx .k-sp{flex:1;}',
+'.k-actx b{font-weight:800;color:var(--k-ink);}.k-actx .k-sp{flex:1;}.k-actx:has(.k-trk){padding-bottom:18px;}',
+/* the season as steps: done, the one you are in filled as far as it has gone, and what is left */
+'.k-trk{position:absolute;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:4px;display:flex;gap:4px;list-style:none;margin:0;padding:0;}',
+'.k-trk li{position:relative;flex:1 1 0;min-width:0;height:15px;overflow:hidden;background:#1b2340;font:800 10px/15px var(--k-f-text);letter-spacing:.04em;text-align:center;color:var(--k-ink-2);}',
+'.k-trk li i{position:absolute;left:0;top:0;bottom:0;background:#33406f;}.k-trk li span{position:relative;}',
+'.k-trk li.on{color:#fff;box-shadow:inset 0 0 0 2px var(--k-accent);}.k-trk li.on i{background:#8a4206;}',
+'@media (min-width:920px){.k-trk{right:auto;width:560px;}}',
 '.k-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:calc(var(--k-tabbar-h) + env(safe-area-inset-bottom,0px));',
 '  padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:#0a0d18;box-shadow:inset 0 3px 0 var(--k-frame),0 -8px 18px rgba(0,0,0,.45);}',
 '.k-tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;padding:8px 2px 6px;border:0;background:none;cursor:pointer;',
