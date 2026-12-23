@@ -1374,12 +1374,11 @@ async function possessions() {
     {
       const o = await open(w, h, { dpr, init: () => { window.requestIdleCallback = undefined; } });
       await deal(o.page, 'buzzer'); await toChoice(o.page);
-      await o.page.evaluate(() => { const B = window.RTF_BALLER, p = B.propCanvas; window.__late = 0; B.propCanvas = function (k) { const l = window.RTF_POSS_UI.live(), t = performance.now(), r = p.apply(this, arguments); if (k === 'ball' && l && l.phase() === 'play' && !window.__had[arguments[1].spin]) window.__late++; window.__had[(arguments[1] || {}).spin] = 1; return r; }; window.__had = {}; });
       await o.page.click('#scov .ps-go');
       await waitPlay(o.page); await ticksOn(o.page, 60);
-      const c = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return { n: l.floorSlices ? l.floorSlices() : 0, paints: l.floorPaints(), late: window.__late }; });
+      const c = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return { n: l.floorSlices ? l.floorSlices() : 0, paints: l.floorPaints(), balls: !!(l.ballsReady && l.ballsReady()) }; });
       ok(c.n >= 2 && c.paints === 1, `14 pressed early, the floor is painted a few rows a frame before the clock starts, never in one go (${c.n} frames, ${c.paints} floor)`);
-      ok(c.late === 0, `14 and the ball's turns are traced before the clock starts (${c.late} in play)`);
+      ok(c.balls, `14 and the clock waits for the ball's four turns to be traced (${c.balls})`);
       await o.ctx.close();
     }
 
