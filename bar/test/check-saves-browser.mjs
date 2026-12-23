@@ -154,6 +154,7 @@ const asked = (page) => page.waitForFunction(() => document.getElementById('choo
   ok(await page.waitForFunction(() => !document.getElementById('hGiftBtn').hidden, null, { timeout: 30000 }).then(() => true, () => false), 'a guest is not told that gifts come with an account');
   ok(await page.evaluate(() => !document.getElementById('hGiftBtn').classList.contains('ready')), 'the dot is lit for a guest, who has nothing to open');
   await page.click('#hGiftBtn');
+  await page.waitForSelector('#hGift [data-signin], #hGift [data-gift]', { timeout: 15000 }).catch(() => {});   // what the panel shows is its own file
   ok(await page.evaluate(() => !document.querySelector('[data-gift="open"]') && !!document.querySelector('#hGift [data-signin]')), 'a guest is offered a gift to open');
   ok(!errors.length, 'page errors: ' + errors.slice(0, 3).join(' | ')); await context.close();
 }

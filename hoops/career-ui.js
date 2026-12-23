@@ -65,11 +65,18 @@ function save(){
   /* A season pays the moment it is filed, keyed on the career and the year,
      so this is asked on every save and pays each season once. */
   if (S && S.cur && window.RTF_EARN) { try { window.RTF_EARN.career(S.cur); } catch (e) {} }
+  keep();
+}
+/* The write itself, here and on the account. `wait` hands back the account's
+   answer to it, or null for a guest (modes-ui.js modePush). Delete career and
+   New career call this directly: they need the answer, and with nobody left in
+   `cur` there is no season to pay. */
+function keep(wait){
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   /* the player card republishes who he is when the career moves (debounced) */
   if (window.RTF_CARD && window.RTF_CARD.changed) { try { window.RTF_CARD.changed(); } catch (e) {} }
   var M = window.RTF_MODES_UI;
-  if (M && M.write) M.write(KEY);
+  return M && M.write ? M.write(KEY, wait) : null;
 }
 /* After a pull from the shelf, what is in memory was read from the old copy. */
 function reload(){
@@ -1163,8 +1170,9 @@ var CSS = [
 '@media (max-width:919px){#s-car.cr-app[data-ctab="now"] .cr-id{display:none;}',
 '  #s-car.cr-app[data-ctab="now"] .cr-grid{display:flex;flex-direction:column;}',
 '  #s-car.cr-app[data-ctab="now"] .cr-main{display:contents;}',
-'  #s-car.cr-app[data-ctab="now"] .cr-shades{order:0;}#s-car.cr-app[data-ctab="now"] .cr-stage{order:2;}#s-car.cr-app[data-ctab="now"] .cr-facts{order:3;}',
-'  #s-car.cr-app[data-ctab="now"] .cr-side{order:4;}#s-car.cr-app[data-ctab="now"] .cr-tabsec{order:5;}#s-car.cr-app[data-ctab="now"] .cr-dock{order:6;}}',
+'  #s-car.cr-app[data-ctab="now"] .cr-shades{order:0;}#s-car.cr-app[data-ctab="now"] .cr-stage{order:2;}#s-car.cr-app[data-ctab="now"] .cr-facts{order:4;}',
+  /* the meters before the season's figures: what a press moved is what has to be seen over Age up */
+'  #s-car.cr-app[data-ctab="now"] .cr-side{order:3;}#s-car.cr-app[data-ctab="now"] .cr-tabsec{order:5;}#s-car.cr-app[data-ctab="now"] .cr-dock{order:6;}}',
 '#s-car.cr-app[data-ctab="team"] .cr-grid > :not(.cr-main),#s-car.cr-app[data-ctab="legacy"] .cr-grid > :not(.cr-main){display:none;}',
 '#s-car.cr-app[data-ctab="team"] .cr-main > :not(.cr-tabsec):not(.cr-pageh),#s-car.cr-app[data-ctab="legacy"] .cr-main > :not(.cr-tabsec):not(.cr-pageh){display:none;}',
 '#s-car.cr-app[data-ctab="team"] .cr-pageh,#s-car.cr-app[data-ctab="legacy"] .cr-pageh{display:block;}',
@@ -2032,7 +2040,7 @@ function snap(L){
     /* where the board has him, the class ranking, his minutes, and how he
        stands with the people he knows: all the engine's own */
     pick: board ? C.projectedPick(L) : col ? C.projectedPick(L, a.stock || 0) : null, rank: a && a.level === 'hs' && L.stage !== 'nba' ? a.rank : null,
-    min: v ? v.min : null, pp: pp, per: C.personaOf ? C.personaOf(L) : '' };
+    min: v ? v.min : null, rk: v ? v.rank : null, pp: pp, per: C.personaOf ? C.personaOf(L) : '' };
 }
 /* WHAT MOVED (the owner, 2026-11-30). A meter, the bank or the overall that a
    press moved wears a small signed delta in its direction, and its figure
@@ -2256,7 +2264,9 @@ function cardHtml(L, c, fresh){
   var icon = c.kind === 'clutch' ? 'ball' : hv ? hv.icon : end ? end.icon : mv ? MOVE_ICON[mv] : sceneIcon(scene);
   /* A card a move left wears the move's colour and says so, so the step
      from the moves screen to the card reads as one decision. */
-  var tagline = hv ? '<p class="cr-eye cr-hveye">' + esc(hv.eye) + '</p>' : end ? '<p class="cr-eye">' + esc(end.eye) + '</p>' : mg ? '<p class="cr-eye cr-mvtag">Your move · ' + esc(mg[1]) + '</p>' : deal ? '<p class="cr-eye cr-dealtag">Endorsements · pick one or none</p>' : '';
+  var tagline = hv ? '<p class="cr-eye cr-hveye">' + esc(hv.eye) + '</p>' : end ? '<p class="cr-eye">' + esc(end.eye) + '</p>' : mg ? '<p class="cr-eye cr-mvtag">Your move · ' + esc(mg[1]) + '</p>' : deal ? '<p class="cr-eye cr-dealtag">Endorsements · pick one or none</p>'
+    /* a goal card can be titled one word ("WHY?"), so it says what is being picked */
+    : c.id === 'goal' ? '<p class="cr-eye cr-goaltag">Your goal this season · pick one</p>' : '';
   return '<div class="k-panel k-decision cr-card' + cls + motion + '" id="cr-card" role="group" aria-labelledby="cr-card-h"' + (mg ? ' style="--cr-edge:' + mg[3] + ';--cr-edge-ink:#120b04"' : '') + '>'
     + '<span class="cr-grip" aria-hidden="true"></span>'
     + '<div class="cr-band">' + K.iconHtml(icon, 2) + '<span class="cr-scene">' + esc(scene) + '</span>' + (c.scene ? '<span class="cr-when">' + esc(when) + '</span>' : '') + '</div>'
@@ -2391,6 +2401,16 @@ function beatsHtml(list, fresh){
    its game and its shot, a contest by its place, then the engine's tone, and
    an answer the engine gives no tone by the balance of what it moved. */
 var OUT_WORD = { gold: 'Huge', good: 'That worked', bad: 'That hurt', mixed: 'Give and take', flat: 'Locked in', paid: 'Money spent' };
+/* A TRADE OFF SAYS WHICH WAY IT LEANED (2026-12-23). Half of what a season asks
+   gives with one hand and takes with the other, and half of all sheets said the
+   same three words. When it gave more than it took the word is the biggest thing
+   it gave; when it took more it says so; only an even one is give and take. */
+var OUT_LEAD = { trust: 'Coach likes it', fame: 'People notice', morale: 'Feels good', health: 'Good for the body', bond: 'Closer now', cash: 'Money in', min: 'More minutes', pick: 'Stock is up', rank: 'Rank is up' };
+function outLean(rows, up, down){
+  if (down > up) return 'It costs you';
+  var top = up > down ? rows.filter(function(r){ return r.up; })[0] : null;
+  return top ? OUT_LEAD[top.k] || 'You got better' : OUT_WORD.mixed;
+}
 var OUT_ICON = { gold: 'trophy', good: 'up', bad: 'down', mixed: 'arrow', flat: 'check', paid: 'cash' };
 /* how much one point of a thing is worth against another, for the balance and
    the size of the sheet. Drawing only: nothing here is shown or saved. */
@@ -2428,8 +2448,10 @@ function outcomeOf(L, b, res){
     /* a played moment: the game is the team's, the play is yours */
     o.word = res.won ? 'You win' : 'You lose';
     o.tone = res.won ? (hit && res.tone === 'gold' ? 'gold' : 'good') : 'bad';
+    /* a night a card only asks about has a game and no play of yours: the same
+       words, said at the size of any other answer */
     o.play = made != null ? { t: made + ' of 2 at the line', up: made > 0 } : hit ? { t: 'Your play worked', up: true } : miss ? { t: 'Your play missed', up: false } : null;
-    o.big = true;
+    o.big = res.made != null;
   } else if (res.made != null && (hit || miss || made != null)) {
     o.word = made != null ? made + ' for 2' : hit ? 'You made it' : 'You missed';
     o.tone = hit ? 'gold' : miss ? 'bad' : 'mixed'; o.big = true;
@@ -2439,6 +2461,10 @@ function outcomeOf(L, b, res){
   } else {
     o.tone = OUT_WORD[res.tone] ? res.tone : !rows.length ? 'flat' : !up && !down ? 'paid' : up >= down * 3 && up >= pay ? 'good' : down >= up * 4 ? 'bad' : 'mixed';
     o.word = most && most <= 3 && !res.tone ? (o.tone === 'good' ? 'A little help' : o.tone === 'bad' ? 'A small hit' : OUT_WORD[o.tone]) : OUT_WORD[o.tone];
+    if (o.tone === 'mixed') o.word = outLean(rows, up, down + pay);
+    /* an answer that puts the ball in your hands has not gone well or badly yet */
+    var pb = L.pending[0], cb = res.card && res.card.ctx && res.card.ctx.b;
+    if (cb && pb && pb.kind === 'moment' && pb.ctx && pb.ctx.b === cb) { o.tone = 'flat'; o.word = 'Your play'; }
     /* a deal is a signature, whatever the size of it */
     if (o.tone === 'gold' && res.card && res.card.kind === 'fa') o.word = 'Signed';
     o.big = o.tone === 'gold' || most >= 8;
@@ -2446,6 +2472,10 @@ function outcomeOf(L, b, res){
   /* what else the answer set off, in the engine's lines: an injury, a trade */
   o.lines = (res.beats || []).filter(function(x){ return BIG_BEAT[x.kind]; }).slice(0, 2).map(function(x){ return { ic: BIG_BEAT[x.kind], t: x.text, tone: x.tone || '' }; });
   if (o.lines.length) o.big = true;
+  /* minutes are a place on the club, so a small thing can be worth a lot of
+     them when it carries you past somebody: then it says that is why */
+  var rk = rows.some(function(r){ return r.k === 'min'; }) && L.team === b.team ? C.roleOf(L).rank : null;
+  if (rk && b.rk && rk !== b.rk) o.lines.push({ ic: 'clock', t: (rk < b.rk ? 'You move up' : 'You slide down') + ' the depth chart, ' + C.ordinal(b.rk) + ' to ' + C.ordinal(rk) + '.', tone: rk < b.rk ? 'good' : 'bad' });
   var per = C.personaOf ? C.personaOf(L) : '';
   if (b.per != null && per && per !== b.per && per !== 'Still writing it') o.lines.push({ ic: 'mic', t: 'Around the league now: ' + per + '.', tone: '' });
   return o;
@@ -4229,7 +4259,13 @@ function scrollStage(){
     /* When a receipt and the beats stand above the card, the stage top is
        further up than the answers can afford: the answers win. */
     var to = low ? Math.max(window.scrollY + r.top - bar - 10, window.scrollY + cr.bottom - window.innerHeight * 0.7) : window.scrollY + r.top - bar - 10;
-    window.scrollTo({ top: Math.max(0, to), behavior: REDUCED ? 'auto' : 'smooth' });
+    /* A PRESS NEVER LEAVES THE NEXT ONE UNDER THE BAR (2026-12-23). Pressed
+       from down the page, the fresh screen was drawn with its first answer
+       behind the fixed bar and glided out from under it for 100 to 250ms, so
+       a quick click landed on the bar. When what to press starts up there the
+       page is simply there; it glides only when nothing is hidden by it. */
+    var next = document.querySelector('#cr-stage .cr-choice') || $('cr-next'), under = next && next.getBoundingClientRect().top < bar;
+    window.scrollTo({ top: Math.max(0, to), behavior: REDUCED || under ? 'auto' : 'smooth' });
   }
 }
 
@@ -5528,9 +5564,13 @@ function renderHero(){
    (hof, arc, the Vault), the coins, the closet, the packs, the badges Floor Rep
    counts, the daily and the streak are other records, and none is written here.
    ON THE ACCOUNT it is the slot's own rule (hoops/cloud.js): a clearing is a
-   write like any other, so save() with nobody in `cur` takes him off every
+   write like any other, so keep() with nobody in `cur` takes him off every
    device that has not played him further. Deleting the row instead would let a
-   second device put him back. */
+   second device put him back.
+   THE ACCOUNT CAN SAY NO: another device played him further, so its save wins
+   and comes back here. Nothing is called deleted until the account has
+   answered, and a no is told in the same sheet, over the newer save, with the
+   same question once more (`no`). A guest has no account to ask. */
 var frontDlg = null;
 function frontActs(L, off){
   var box = $('ch-acts'), nw = $('b-newcareer'), del = $('b-delcareer');
@@ -5546,7 +5586,7 @@ function frontWho(L){
   var y = L.season ? L.season.year : L.year;
   return (y ? seasonTag(y) + ' · ' : '') + 'Age ' + L.age + ' · ' + C.show(C.view(L).ovr) + ' OVR';
 }
-function frontAsk(fresh){
+function frontAsk(fresh, no){
   var L = store().cur;
   if (!L || L.retired || !league()) return;
   var seed = String(L.seed), sh = $('rtf-front');
@@ -5556,10 +5596,11 @@ function frontAsk(fresh){
     sh.innerHTML = '<div class="k-sheet in"></div>';
     document.body.appendChild(sh);
   }
-  var h = fresh ? 'Start a new career?' : 'Delete this career?', box = sh.querySelector('.in');
+  var h = no ? (fresh ? 'Not replaced' : 'Not deleted') : fresh ? 'Start a new career?' : 'Delete this career?', box = sh.querySelector('.in');
   box.innerHTML = '<h3 class="k-h1">' + h + '</h3>'
     + '<div class="fr-who"><b id="fr-name">' + esc(L.name) + '</b><span id="fr-line">' + esc(frontWho(L)) + '</span></div>'
-    + '<div id="fr-say">' + (fresh ? '<p>You get one career at a time. A new one replaces ' + esc(L.name) + '.</p>' : '')
+    + '<div id="fr-say">' + (no ? '<p id="fr-no-why">' + (no === seed ? 'He was played further on another device. This is the newer save.' : 'Another device started a different career. This is it.') + '</p>' : '')
+    + (fresh ? '<p>You get one career at a time. A new one replaces ' + esc(L.name) + '.</p>' : '')
     + '<p><b>This cannot be undone.</b> He will not go in your Hall of Fame.</p>'
     + '<p>Your coins, closet, packs, Floor Rep, streak and finished careers stay.</p></div>'
     + '<div class="fr-btns"><button class="k-btn k-sec" id="fr-no" type="button">Keep him</button>'
@@ -5574,19 +5615,61 @@ function frontAsk(fresh){
     if (him) {
       st.cur = null;
       if (fresh) { st.last = null; st.rest = null; form = null; }
-      save();
+      var said = keep(true);
+      if (said && said.then) {
+        var free = frontHold(fresh);
+        said.then(function(res){ free(); frontDone(fresh, seed, res); }, function(){ free(); frontDone(fresh, seed, null); });
+        return;
+      }
     }
-    if (frontDlg) frontDlg.close();
-    if (him && fresh) { open(); window.scrollTo(0, 0); return; }
-    renderHero();
-    /* what else on the front page draws him: the daily strip and the Floor Pass */
-    try { if (window.RTF_DAILY_UI) window.RTF_DAILY_UI.render(); } catch (e) {}
-    try { if (window.RTF_PASS_UI) window.RTF_PASS_UI.render(); } catch (e) {}
-    P.toast(him ? 'Career deleted.' : 'That career has changed. Nothing was deleted.');
-    var go = $('b-career');
-    if (go) go.focus({ preventScroll: true });
+    frontDone(fresh, him ? seed : null, him ? { ok: true } : null);
   };
   frontDlg = K.dialog(sh, { label: h, onClose: function(){ frontDlg = null; } });
+}
+/* The answer is on its way: the sheet stays, and no key or tap does anything
+   until it lands. The transport gives up on its own, so this always ends. */
+function frontHold(fresh){
+  var box = $('rtf-front').querySelector('.in'), yes = $('fr-yes');
+  var stop = function(e){ e.preventDefault(); e.stopPropagation(); };
+  yes.textContent = fresh ? 'Replacing' : 'Deleting';
+  yes.disabled = $('fr-no').disabled = true;
+  box.setAttribute('aria-busy', 'true');
+  box.setAttribute('tabindex', '-1');
+  box.focus({ preventScroll: true });
+  window.addEventListener('keydown', stop, true);
+  window.addEventListener('click', stop, true);
+  return function(){
+    window.removeEventListener('keydown', stop, true);
+    window.removeEventListener('click', stop, true);
+    box.removeAttribute('aria-busy');
+  };
+}
+/* What happened, read off the save as it now stands: a refused write has
+   already put the account's newer one in its place. `seed` is null when the
+   man asked about was not on the card any more. */
+function frontDone(fresh, seed, res){
+  S = null;
+  var L = store().cur, still = !!L && !L.retired, late = !!res && res.ok === false;
+  if (frontDlg) frontDlg.close();
+  if (seed && !still && !late && fresh) {
+    open(); window.scrollTo(0, 0);
+    if (!res) P.toast('Your account did not answer. He could come back.');
+    return;
+  }
+  renderHero();
+  /* what else on the front page draws him: the daily strip and the Floor Pass */
+  try { if (window.RTF_DAILY_UI) window.RTF_DAILY_UI.render(); } catch (e) {}
+  try { if (window.RTF_PASS_UI) window.RTF_PASS_UI.render(); } catch (e) {}
+  if (seed && still) {
+    /* the sheet hands focus back to the button that asks the same thing */
+    $(fresh ? 'b-newcareer' : 'b-delcareer').focus({ preventScroll: true });
+    frontAsk(fresh, String(L.seed) === seed ? seed : 'other');
+    return;
+  }
+  P.toast(!seed ? 'That career has changed. Nothing was deleted.' : late ? 'That career is already over on your account.'
+    : res ? 'Career deleted.' : 'Deleted here. Your account did not answer.');
+  var go = $('b-career');
+  if (go) go.focus({ preventScroll: true });
 }
 
 /* THE CAST ON THE FRONT PAGE'S STAGE. In the middle, yours: the career in

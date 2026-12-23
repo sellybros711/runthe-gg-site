@@ -356,6 +356,11 @@ section('5c. real people: on the court, and in the room on a story career');
   real.lastIndex = 0;
   ok(arcBad.length === 0, `no arc uses a real person (${arcBad.join(', ') || 'none'})`);
   ok(Object.keys(C.BASKETBALL_ONLY).every((id) => C.EVENTS[id] || (C.AM_EVENTS && C.AM_EVENTS[id])), 'every entry on the basketball list is a real event');
+  /* The season's beats (career/beats.js) are a pool too, held the same way: a real coach only in
+     a beat that says why it is basketball, and no reason kept for a beat that names nobody. */
+  const beatReal = Object.keys(C.BEATS).filter((id) => { real.lastIndex = 0; const hit = real.test(JSON.stringify(C.BEATS[id], (k, v) => typeof v === 'function' ? v.toString() : v)); real.lastIndex = 0; return hit; });
+  const beatBad = beatReal.filter((id) => !C.BEAT_BASKETBALL[id]).concat(Object.keys(C.BEAT_BASKETBALL).filter((id) => beatReal.indexOf(id) < 0));
+  ok(Object.keys(C.BEATS).length >= 50 && beatReal.length > 0 && beatBad.length === 0, `no beat uses a real person except the basketball ones, each with its reason (${beatBad.join(', ') || beatReal.length + ' of ' + Object.keys(C.BEATS).length})`);
   /* Strings outside both pools: allowed only where the line is a known
      basketball context. Comments and the token switch itself are not copy. */
   const src = fs.readFileSync(path.join(HERE, 'career.js'), 'utf8').split('\n');
@@ -363,7 +368,7 @@ section('5c. real people: on the court, and in the room on a story career');
   const outside = [];
   let inPool = false, depth = 0;
   src.forEach((line, i) => {
-    if (/^const (EVENTS|AM_EVENTS|ARC_EVENTS|TAKES) = \{/.test(line)) { inPool = true; depth = 0; }
+    if (/^const (EVENTS|AM_EVENTS|ARC_EVENTS|TAKES|BEATS) = \{/.test(line)) { inPool = true; depth = 0; }
     if (inPool) { depth += (line.match(/\{/g) || []).length - (line.match(/\}/g) || []).length; if (depth <= 0 && /^\};/.test(line)) inPool = false; return; }
     if (real.test(line) && !okLine.some((r) => r.test(line))) outside.push(i + 1);
     real.lastIndex = 0;
@@ -5214,7 +5219,11 @@ async function browser() {
         });
         let meterSeen = 0, bankSeen = 0, ovrSeen = 0, counted = 0, live = 0, liveOf = 0, lit = 0, litOf = 0;
         const bad = [];
-        for (let i = 0; i < 40 && (meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4); i++) {
+        /* a season's beats (career/beats.js) move a meter by a point or three, so two moves can be
+           two small ones: it plays on until one was big enough to be seen counting. The presses
+           past the sample below are read for what moved, not for what the next press is under */
+        for (let i = 0; i < 40 && (meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4 || (moving && counted < 1)); i++) {
+          const sample = meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4;
           await passYear(page);
           await page.waitForTimeout(250);
           const pre = await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; if (!L) return null; const c = document.querySelector('#cr-card'); return { m: Object.assign({}, L.m), cash: L.cash, ovr: C.show(C.ovrOf(L)), key: c ? c.querySelector('#cr-card-h').textContent : null, card: L.pending.length }; });
@@ -5242,7 +5251,7 @@ async function browser() {
             const n = (yr && yr.getBoundingClientRect().height ? yr : null) || document.querySelector('.cr-choice') || document.querySelector('#cr-next');
             return !!n && !n.disabled;
           });
-          if (nx && !nx.skip) { liveOf++; if (nx.mine && on) live++; else bad.push(`the next press was ${nx.mine ? 'still off at 600ms' : 'covered by ' + nx.by} (${nx.what}) after press ${i}`); }
+          if (sample && nx && !nx.skip) { liveOf++; if (nx.mine && on) live++; else bad.push(`the next press was ${nx.mine ? 'still off at 600ms' : 'covered by ' + nx.by} (${nx.what}) after press ${i}`); }
           /* an answer is told first (7l): what is under it arrives, and what it moved counts, once it has gone */
           if (await passOut(page)) {
             t0 = Date.now(); cd = await landed();
@@ -5334,11 +5343,13 @@ async function browser() {
       /* a life at a card, answered on the page, and what the sheet says of it */
       const find = (kind, from) => page.evaluate(({ kind, from }) => {
         const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league;
+        /* an answer that gives with one hand and takes with the other, tried on a copy first */
+        const both = (L, c) => { if (L.stage !== 'nba' || !L.season || c.kind !== 'event' || !L.history.length) return false; const lg0 = L.league; L.league = null; const T = JSON.parse(JSON.stringify(L)); L.league = lg0; T.league = JSON.parse(JSON.stringify(lg0)); const r = C.choose(T, 0), d = (r && r.diff || []).filter((x) => x.k in L.m).map((x) => x.d); return !!r && !r.tone && d.some((x) => x > 0) && d.some((x) => x < 0) && Math.max(...d) < 3 * -Math.min(...d); };
         for (let i = from; i < from + 200; i++) {
           const L = C.newLife({ seed: 'outcome' + i, league: lg, start: 'draft', pos: C.POS[i % 5] }); let g = 0;
           while (!L.retired && g++ < 1500) {
             const c = L.pending[0];
-            if (c && (kind === 'clutch' ? c.ctx && (c.id === 'clutch' ? c.ctx.look : c.ctx.won != null) : kind === 'combine' ? c.id === 'combine' : kind === 'any' ? L.stage === 'nba' && L.season && c.kind !== 'fa' && c.id !== 'clutch' && c.id !== 'retire' && L.history.length >= 1 : false)) { st.cur = L; RTF_CAREER_UI.paintPress({ beats: [], result: null }); window.scrollTo(0, 0); return { i, n: c.options.length }; }
+            if (c && (kind === 'both' ? both(L, c) : kind === 'seven' ? c.id === 'clutch' && c.ctx && c.ctx.look : kind === 'clutch' ? c.ctx && (c.id === 'clutch' ? c.ctx.look : c.ctx.won != null) : kind === 'combine' ? c.id === 'combine' : kind === 'any' ? L.stage === 'nba' && L.season && c.kind !== 'fa' && c.id !== 'clutch' && c.id !== 'retire' && L.history.length >= 1 : false)) { st.cur = L; RTF_CAREER_UI.paintPress({ beats: [], result: null }); window.scrollTo(0, 0); return { i, n: c.options.length }; }
             if (c) C.choose(L, (g + i) % c.options.length); else C.step(L);
           }
         }
@@ -5464,6 +5475,90 @@ async function browser() {
       if (first) { await page.waitForTimeout(60); await pick('.cr-choice[data-i="0"]'); await page.waitForTimeout(400); await page.keyboard.press('Escape'); await page.waitForTimeout(60); }
       const order = await page.evaluate(() => { const r = document.querySelector('#cr-stage .cr-result'), b = document.querySelector('#cr-roadbox'); return r ? { road: !!b, top: !b || !!(r.compareDocumentPosition(b) & 4), first: document.querySelector('#cr-stage').firstElementChild === r } : null; });
       ok(!!order && order.top && order.first, `${tag}: what a press did is the first thing on Now (${JSON.stringify(order)})`);
+      /* A TRADE OFF LEANS THE WAY IT WENT, and a card that hands you the ball says so */
+      const LEAD = { 'Coach likes it': 'trust', 'People notice': 'fame', 'Feels good': 'morale', 'Good for the body': 'health', 'Closer now': 'bond', 'Money in': 'cash', 'More minutes': 'min' };
+      const mixed = seen.filter((x) => x.tone === 'mixed');
+      for (let t = 0, at = 0; t < 8 && mixed.length < 3; t++) {
+        const f = await find('both', at); if (!f) break; at = f.i + 1;
+        await page.waitForTimeout(60);
+        if (!(await pick('.cr-choice[data-i="0"]'))) continue;
+        await page.waitForTimeout(380);
+        const r = await read(); if (r.up && r.tone === 'mixed') mixed.push(r);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+      }
+      ok(mixed.length >= 1 && mixed.every((x) => LEAD[x.word] ? x.rows.some((r) => r.k === LEAD[x.word] && r.up) && x.rows.length : x.word === 'It costs you' ? x.rows.some((r) => !r.up) : x.word === 'You got better' || x.word === 'Give and take'), `${tag}: a trade off is named by what it gave most of, or says it cost you (${mixed.map((x) => x.word).join(', ') || 'none seen'})`);
+      const bf = await find('any', 0);
+      if (bf) {
+        await page.waitForTimeout(60);
+        await page.evaluate(() => { const C = window.RTF_CAREER, was = C.choose; C.choose = function (L) { C.choose = was; const r = was.apply(this, arguments); r.card.ctx = Object.assign({}, r.card.ctx, { b: 'x' }); r.tone = ''; delete r.made; delete r.won; L.pending.unshift({ id: 'moment', kind: 'moment', key: 'x', scene: 'The floor', title: 'x', text: 'x', ctx: { b: 'x' }, options: [{ label: 'a', hint: '' }, { label: 'b', hint: '' }] }); return r; }; });
+        await pick('.cr-choice[data-i="0"]'); await page.waitForTimeout(400);
+        const r = await read();
+        ok(r.up && r.word === 'Your play' && r.tone === 'flat', `${tag}: an answer that puts the ball in your hands says Your play, neither good nor bad (${r.word}, ${r.tone})`);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+      } else ok(false, `${tag}: a life with a card is found for the ball in your hands`);
+      /* NOTHING TO PRESS IS UNDER THE TOP BAR, from the press itself: pressed from down the page, the next thing is clear of the bar at once, not after a glide */
+      const bar = [];
+      for (let t = 0; t < 6; t++) {
+        const got = await page.evaluate((from) => {
+          const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league;
+          for (let i = from; i < from + 60; i++) {
+            const L = C.newLife({ seed: 'bar' + i, league: lg, start: 'draft', pos: C.POS[i % 5] }); let g = 0;
+            while (!L.retired && g++ < 600) { if (!L.pending.length && (L.phase === 'early' || L.phase === 'mid' || L.phase === 'pre') && L.history.length >= 2) { st.cur = L; RTF_CAREER_UI.paintPress({ beats: [], result: null }); return i; } if (L.pending.length) C.choose(L, 0); else C.step(L); }
+          }
+          return null;
+        }, t * 10);
+        if (got == null) break;
+        await page.waitForTimeout(80);
+        bar.push(await page.evaluate(() => {
+          window.scrollTo(0, 600); const y = scrollY;
+          document.querySelector('#cr-next').disabled = false; document.querySelector('#cr-next').click();
+          const n = document.querySelector('.cr-choice') || document.querySelector('#cr-next'), q = n.getBoundingClientRect();
+          return { y, top: Math.round(q.top), bar: Math.round(document.querySelector('.k-actx').getBoundingClientRect().bottom), tk: !!document.querySelector('#tkov:not([hidden])') };
+        }));
+        await page.waitForTimeout(60);
+      }
+      ok(bar.length >= 4 && bar.some((x) => x.y > 100) && bar.every((x) => x.top >= x.bar), `${tag}: pressed from down the page, the next thing to press is never under the top bar, not even for a frame (${bar.map((x) => x.top + ' against ' + x.bar + ' from ' + x.y).join('; ')})`);
+      /* and on a phone what a press moved is over Age up, not behind it */
+      if (touch) {
+        const clear = []; from = 0;
+        for (let t = 0; t < 14 && clear.length < 4; t++) {
+          const f = await find('any', from); if (!f) break; from = f.i + 1;
+          await page.waitForTimeout(60);
+          if (!(await pick('.cr-choice[data-i="0"]'))) continue;
+          await page.waitForTimeout(380); await page.keyboard.press('Escape'); await page.waitForTimeout(700);
+          const m = await page.evaluate(() => { const d = document.querySelector('#cr-dock'); if (!d || !d.getClientRects().length) return null; const b = document.querySelector('.cr-meters').getBoundingClientRect(); return { rows: document.querySelectorAll('#cr-stage .cr-rows li').length, foot: Math.round(b.bottom), dock: Math.round(document.querySelector('#cr-next').getBoundingClientRect().top) }; });
+          if (m && m.rows <= 3) clear.push(m);
+        }
+        ok(clear.length >= 2 && clear.every((x) => x.foot <= x.dock), `${tag}: after an answer the four meters stand clear of Age up (${clear.map((x) => x.foot + ' over ' + x.dock).join('; ') || 'none seen'})`);
+      }
+      /* A GAME 7 YOU PLAYED IS NOT CALLED AGAIN: the court showed it and the outcome told it. One you skipped is called first, then told. */
+      if (rm !== 'reduce') {
+        const order = [];
+        for (const how of ['play', 'skip']) {
+          if (!(await find('seven', 0))) break;
+          order.push(await page.evaluate(async (how) => {
+            const SC = window.RTF_SCENES, C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur, PU = window.RTF_POSS_UI, was = PU.play, out = [], b = SC.build(L, null, L.pending[0]);
+            const zz = (ms) => new Promise((d) => setTimeout(d, ms));
+            PU.play = (ov, po) => { const r = po.resolve({ i: 0, extra: {} }); setTimeout(() => po.done(r), 0); return { stop() {} }; };
+            let done = false;
+            SC.play(b.beats, b.ctx, { card: () => L.pending[0] && L.pending[0].id === 'clutch' ? L.pending[0] : null, choose: (n, x) => C.choose(L, n, x),
+              tell: (r, cb) => { out.push('told'); setTimeout(cb, 0); }, follow: (r) => { const p = SC.pickScene(r, L); return p ? SC.build(L, p, null).beats : []; }, done: () => { done = true; } });
+            for (let i = 0; i < 400 && !done; i++) {
+              const ov = document.querySelector('#scov'), btn = ov.querySelector('[data-ps="' + how + '"]');
+              if (ov.classList.contains('sc-hold')) { await zz(30); continue; }
+              if (btn && btn.getClientRects().length) { btn.click(); out.length = 0; await zz(20); continue; }
+              const who = ov.querySelector('.sc-who b').textContent, tx = ov.querySelector('.sc-tap');
+              if (tx && !tx.hidden && out[out.length - 1] !== who) out.push(who);
+              ov.querySelector('.sc-stage').click(); await zz(20);
+            }
+            PU.play = was; if (!done) document.querySelector('#scov').hidden = true;
+            return { done, out, booth: SC.CAST.vance.name };
+          }, how));
+        }
+        const at = (o, x) => o.out.indexOf(x);
+        ok(order.length === 2 && order.every((o) => o.done) && order[0].out[0] === 'told' && !order[0].out.includes(order[0].booth) && at(order[1], order[1].booth) === 0 && at(order[1], 'told') === 1,
+          `${tag}: a Game 7 you played is told once and not called again, and one you skipped is called and then told (${order.map((o) => o.out.join(' > ')).join('; ')})`);
+      }
       ok(boom.length === 0, `${tag}: no page errors (${boom.join(' | ') || 'none'})`);
       await ctx.close();
     }

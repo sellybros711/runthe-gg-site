@@ -449,7 +449,7 @@ the height of an upgrade moment. Phones are lower. The browser check loads a lat
 - Light that adds nothing (`opacity` 0) is hidden, not drawn. Hide the glow, never the lamp: a light that goes off builds
   the shaders again.
 - The page is weighed in the same check: every file of ours asked for until the home is ready, gzipped as it is sent, under
-  640 KB (`START_KB`). It is 603 now, and 637 for a pub that owns everything, which the check weighs too. The pour (`pov.js`), the
+  640 KB (`START_KB`). It is 604 now, and 639 for a pub that owns everything, which the check weighs too. The pour (`pov.js`), the
   picture studio (`snap.js`) and the twelve pieces are asked for after the loading screen has lifted: nobody needs them in the first second. Before 2026-12-22 that line lost most of what it counted.
 - `window.__bar.info().calls` is what counts. `census()` says which part of the scene to look in.
 
@@ -577,6 +577,25 @@ are `pieces2.js`, their half of the painted sheet `art2.js`, the rows `CONFIG.it
   floor. `thinShadow` puts a mesh's triangles in another order: `bind` finds them again through `userData.order`.
 - THEY LOAD LATE. A pub with none never asks for them at the start. One that has any waits behind the loading screen (`lateIn` in `main.js`), so nothing
   pops in. Everyone else gets them once the pub is quiet, or when the shop opens. A piece whose model is not here is skipped, never a crash.
+
+## The entertainment: one night booked, or an act of your own
+
+The owner, 2026-12-23: "I want to be able to hire entertainment", then yes to both a one-night booking and a house act, for a pub pianist
+and one guitar. Numbers are `CONFIG.acts` and the two `events` with an `act`. `bar/test/acts.test.mjs` holds each rule. Keep true:
+
+- THE SIM KNOWS WHO IS ON AND NO MORE (`S.show`: who, whose, what they keep and tip). Where they sit, what they play and how the room
+  takes it is drawing (`acts.js`), worked out from the pub's clock, so a page that comes back finds them where they should be.
+- A one-night act is an event: booked and paid the night before, one booking a night, never on a big night. No piano or no stage left on the night: the money comes back.
+- THE HOUSE ACT (`act` command, `bar.act`) is found with an ad and June's list. A fee once, a wage only for a night they play. They have
+  the night off, unpaid, when anything else is booked. They play a big night if it is one of their days. They are no hand behind the bar and count as no hire.
+- TALENT keeps guests for one more under the SAME cap as the games (`games.max`). CHARM adds to tips, more on a busy day (`acts.room`). An act
+  loses a little on a slow weekday and earns on Friday and Saturday (the owner's rule): changing a number here means measuring that again.
+- `photoAt` nights in, a framed photo of them (`frame`, `given`) takes a free place on the wall. Full wall: it waits. It is never sold and never on sale.
+- NOBODY IS EVER BOOED. A weak act gets a few polite claps. Nobody sings words, and there are no sound files.
+- Trivia's host is free and is looks only (`host` on the event). He changes no number.
+- THE DOG'S NAME (`petname`, `called`) goes through `cleanName`, the same as the pub's. Nothing left of it is no name.
+- It loads late: `acts.js` on the first night with an act, `staff.js`, `book.js` and `piece.js` a little after
+  the pub is up, `gift.js` with its panel. New pieces of any go there, not in `main.js`.
 
 ## The weather dresses the night and changes no rule
 

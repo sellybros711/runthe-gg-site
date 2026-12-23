@@ -44,6 +44,7 @@ const BUNDLES = [
       'amateur',       // high school and college, and their cards
       'story',         // the Phase D compiler, your club's cards, origins, routes, endings
       'stories',       // the authored storylines and epilogues: content only
+      'beats',         // the season's beats: nights, runs and weeks of this season, and what comes back later in it
       'turns',         // answering a card, the step machine, things to do between cards
       'moves',         // your moves: the trade ask, the holdout, the supermax, the shoe, the body, the podcast
       'deals',         // endorsement offers from who you are, from pun brands

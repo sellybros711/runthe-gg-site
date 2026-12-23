@@ -11,11 +11,11 @@
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { cellsOf } from './map.js?v=28';
+import { cellsOf } from './map.js?v=32';
 import { chrome, lacquer, handleGeometry, pixelSurface } from './look.js?v=6';
-import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=17';
-import { sheet } from './art.js?v=17';
-import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=17';
+import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=28';
+import { sheet } from './art.js?v=21';
+import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=28';
 
 /* the bench's things, for the files that have always had them from here */
 /* THE PIECES THAT COME LATER (`pieces2.js`, with its own half of the painted sheet): a new pub has none, so it does not load them.
@@ -24,7 +24,7 @@ import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=17';
 let NEW = null, coming = null;
 export const isLate = (def) => !!(def && def.styles);
 export const newModels = () => NEW;
-export function loadNew() { return NEW ? Promise.resolve(NEW) : (coming = coming || import('./pieces2.js?v=8').then((N) => (NEW = N), () => (coming = null))); }
+export function loadNew() { return NEW ? Promise.resolve(NEW) : (coming = coming || import('./pieces2.js?v=19').then((N) => (NEW = N), () => (coming = null))); }
 
 export { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CLOTH, setTableLevel };
 const TAU = Math.PI * 2, Q = Math.PI / 2;

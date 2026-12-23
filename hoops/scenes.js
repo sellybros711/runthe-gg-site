@@ -1035,6 +1035,15 @@ CARD_INTROS.wp_rocket = function(card, c){ return [
 CARD_INTROS.wp_wrestle = function(card, c){ return [
   { who: 'narr', room: 'arena', pic: 'me', pose: 'stand', name: 'Pro wrestling', role: 'Backstage', board: 'LIVE',
     tx: 'Pyro, a fog machine, and a man in a cape asking if you are ready to bleed. Kidding. Mostly.' }]; };
+/* THE SEASON'S BEATS (career/beats.js). The few a season is remembered by are
+   put to you in a room: the studio, the podium, the locker room with the door
+   shut. The line is the card's own, so nothing here can disagree with it. */
+var BEAT_POSE = { ringnight: 'trophy', reunion: 'ball', sunday: 'ball', roytalk: 'suit', mvptalk: 'suit', snub: 'suit' };
+CARD_INTROS.beat_room = function(card, c){
+  var x = card.ctx || {};
+  return [{ who: 'narr', room: x.room || 'arena', pic: 'me', pose: BEAT_POSE[x.b] || 'stand',
+    name: card.scene || 'This season', role: card.eyebrow || '', tx: card.text }];
+};
 var PRESENTABLE = Object.keys(CARD_INTROS);
 /* What the analyst sees in the defense on a duel career's last possession:
    the read the card asks for, said in the booth's words. */
@@ -1654,7 +1663,7 @@ function play(beats, ctx, opts){
       moment = null;
       castKey = ''; room = null;
       /* the court said the result and its text; what follows is the engine's */
-      var tail = told(res).concat(opts.follow && res ? opts.follow(res) || [] : []);
+      var tail = told(res).concat(seen(opts.follow && res ? opts.follow(res) || [] : []));
       list.splice.apply(list, [i + 1, 0].concat(tail));
       advance();
     };
@@ -1686,12 +1695,15 @@ function play(beats, ctx, opts){
         ov._mom = false;
         $('.sc-cast').style.visibility = '';
         castKey = ''; room = null;
-        var tail = aftermath(card, card.options[n], res).concat(opts.follow && res ? opts.follow(res) || [] : []);
+        var tail = aftermath(card, card.options[n], res).concat(seen(opts.follow && res ? opts.follow(res) || [] : []));
         list.splice.apply(list, [i + 1, 0].concat(tail));
         advance();
       },
     });
   }
+  /* a play you played was seen on the court and told on the outcome: the booth
+     does not call it a third time. What people say about it still plays. */
+  function seen(tail){ return opts.tell ? tail.filter(function(b){ return !b.call; }) : tail; }
   function told(res){ return res && opts.tell ? [{ outcome: res }] : []; }
   function aftermath(card, opt, res){
     var out = [];
@@ -1761,7 +1773,8 @@ function build(L, pick, card){
   var beats = [];
   if (pick && pick.pre && SCENES[pick.pre]) beats = beats.concat(SCENES[pick.pre]);
   if (pick && SCENES[pick.id]) beats = beats.concat(SCENES[pick.id]);
-  /* how many of them call the play itself (g7_make and the rest) */
+  /* where the play itself is told (g7_make and the rest): the booth's lines
+     in it are the call, everybody else's are what it meant */
   var calls = !pick ? 0 : pick.pre && SCENES[pick.pre] ? SCENES[pick.pre].length : /^g7_/.test(pick.id) && SCENES[pick.id] ? SCENES[pick.id].length : 0;
   if (pick && pick.then && SCENES[pick.then]) beats = beats.concat(SCENES[pick.then]);
   if (card && CARD_INTROS[card.id]) {
@@ -1772,7 +1785,7 @@ function build(L, pick, card){
      scene chained onto another (the title after a Game 7 winner) tells its
      own facts rather than the first scene's. */
   c.vseed = B.hash(L.seed + ':' + L.year + ':' + c.sceneId) % 997;
-  beats = beats.map(function(b, bi){ var o = {}; for (var k in b) o[k] = b[k]; if (bi < calls) o.call = 1; o.tx = T(b.tx, c); o.board = T(b.board, c); if (b.feed) o.feed = T(b.feed, c);
+  beats = beats.map(function(b, bi){ var o = {}; for (var k in b) o[k] = b[k]; if (bi < calls && b.who === 'vance') o.call = 1; o.tx = T(b.tx, c); o.board = T(b.board, c); if (b.feed) o.feed = T(b.feed, c);
     /* the name plate too: a trade's GMs are named off this moment's facts
        (oldgm, fromNick), which the scene's opening context does not carry, and
        read there the plate said "General manager, undefined" over no name */
