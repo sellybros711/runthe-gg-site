@@ -168,11 +168,11 @@ try {
       render(); }, scr);
     await page.waitForTimeout(350);
   };
-  const wLook = (page) => page.evaluate(() => { const q = (s) => document.querySelectorAll(s).length, sc = document.querySelector('.ft-home .ft-scene'), k = document.querySelector('.ft-today .ft-tdpass .ft-tdk');
+  const wLook = (page) => page.evaluate(() => { const q = (s) => document.querySelectorAll(s).length, sc = document.querySelector('.ft-home .ft-scene'), k = (/^Tour Pass\. ([^.]+)\./.exec((document.querySelector('.fth-pass') || document.querySelector('#rttnav [data-nav="pass"]')).getAttribute('aria-label')) || [])[1], view = (document.querySelector('.fth-cam') || { dataset: {} }).dataset.base;
     const an = (s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).animationName : null; };
     return { season: passSeason().n, theme: passThemeNow(), dress: passDressNow(), winter: !!(sc && sc.classList.contains('winter')), spooky: !!(sc && sc.classList.contains('spooky')), harvest: !!(sc && sc.classList.contains('harvest')),
-      pieces: q('.wl-x'), flakes: q('.wl-snow i'), lights: q('.wl-lights .wl-g i'), moon: q('.wl-moon'), tree: q('.ft-fig .wl-tree'), gifts: q('.ft-fig .wl-gifts'), glow: q('.wl-xglow'), bursts: q('.wl-fw i'),
-      cap: q('.ft-tb > .wl-cap'), kick: k ? k.textContent : null, snowAnim: an('.wl-snow i'), lightAnim: an('.wl-lights .wl-g'), burstAnim: an('.wl-fw i'),
+      pieces: q('.wl-x'), flakes: q('.wl-snow i'), lights: q('.wl-lights .wl-g i'), view, bursts: q('.wl-fw i'),
+      cap: q('.ft-play > .fth-cap'), kick: k, snowAnim: an('.wl-snow i'), lightAnim: an('.wl-lights .wl-g'), burstAnim: an('.wl-fw i'),
       burstOp: (() => { const e = document.querySelector('.wl-fw i'); return e ? +getComputedStyle(e).opacity : null; })(),
       tops: new Set([].map.call(document.querySelectorAll('.wl-snow i'), (e) => e.style.top)).size }; });
 
@@ -207,9 +207,11 @@ try {
     const isW = scene === 'winter';
     ok(`${label}: Season ${ssn}, ${scene || 'the plain'} home${dress ? ', dressed for ' + dress : ''}`,
       L.season === ssn && L.winter === isW && L.spooky === (scene === 'spooky') && L.harvest === (scene === 'harvest') && L.dress === dress, L);
-    if (isW) ok(`${label}: the night sky, the lights, the snow and the snow cap are up`, L.moon === 1 && L.lights >= 16 && L.flakes >= 40 && L.cap === 1 && L.snowAnim === 'wlFall' && L.lightAnim === 'wlTwinkle', L);
-    else ok(`${label}: no winter piece anywhere on the home`, L.pieces === 0 && L.flakes === 0 && L.cap === 0, L);
-    ok(`${label}: the tree and presents ${dress === 'christmas' ? 'are by the golfer' : 'are not out'}`, dress === 'christmas' ? (L.tree === 1 && L.gifts === 1 && L.glow === 1) : (L.tree === 0 && L.gifts === 0 && L.glow === 0), L);
+    if (isW) ok(`${label}: the winter view, the lights, the snow and the snow on both big buttons are up`, /^(winter|xmas)$/.test(L.view) && L.lights >= 16 && L.flakes >= 40 && L.cap === 2 && L.snowAnim === 'wlFall' && L.lightAnim === 'wlTwinkle', L);
+    else ok(`${label}: no winter piece anywhere on the home`, L.pieces === 0 && L.flakes === 0 && L.cap === 0 && !/^(winter|xmas)$/.test(L.view), L);
+    // the tree, the presents and the lit clubhouse are drawn into the Christmas view (golf/build-home-tee.mjs base xmas)
+    ok(`${label}: the tree and presents ${dress === 'christmas' ? 'are by the golfer' : 'are not out'}`, (L.view === 'xmas') === (dress === 'christmas'), L);
+    if (scene) ok(`${label}: the pass wears the season's word`, L.kick === 'Season ' + ssn + ' · ' + (dress === 'christmas' ? 'Christmas' : dress === 'newyear' ? 'New Year' : { winter: 'Winter', spooky: 'Hallows', harvest: 'Harvest' }[scene]), L.kick);
     ok(`${label}: the fireworks ${dress === 'newyear' ? 'are in the sky' : 'are not up'}`, dress === 'newyear' ? (L.bursts >= 3 && L.burstAnim === 'wlBurst') : L.bursts === 0, L);
     if (!isW) { for (const scr of ['protour', 'shop', 'leaders']) { await wShow(page, scr);
       ok(`${label}: no snow cap or lights on ${scr}`, (await page.evaluate(() => document.querySelectorAll('.wl-x').length)) === 0); } }
@@ -234,7 +236,7 @@ try {
   // button, is the control's own).
   const cover = (page) => page.evaluate(() => {
     const ov = document.querySelector('#app > .ov'), roots = ov ? [ov] : [].slice.call(document.querySelectorAll('#app .ft, #rttnav')), bad = [], pts = []; let n = 0;
-    const sel = 'button,a[href],[role=button],input,select,.ft-sheet,.ft-today,.ft-tdpass,.ft-tdpins,.ft-cd,.ft-door,.ft-tag,.ft-giftnote,.lb,.lbpod,.gcard,[class*="price"]';
+    const sel = 'button,a[href],[role=button],input,select,.ft-sheet,.ft-today,.ft-tdpass,.ft-tdpins,.ft-cd,.ft-door,.fth-logo,.fth-notes,.fth-dock,.ft-tag,.ft-giftnote,.lb,.lbpod,.gcard,[class*="price"]';
     roots.forEach((root) => root.querySelectorAll(sel).forEach((el) => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
       if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth || cs.visibility === 'hidden') return; let mine = 0;
       for (const fx of [0.04, 0.27, 0.5, 0.73, 0.96]) for (const fy of [0.06, 0.5, 0.94]) { const x = r.left + r.width * fx, y = r.top + r.height * fy;
@@ -256,20 +258,17 @@ try {
       for (let i = 0; i < 4 && C.n < 4; i++) { await page.waitForTimeout(400); C = await cover(page); }   // a redraw in flight has no controls yet
       ok(`${w}x${h} ${label}, ${scr}: nothing is covered (${C.n} controls probed)`, C.n >= 4 && C.bad.length === 0, C);
       if (label === 'Dec 5') {
-        if (scr === 'home') ok(`${w}x${h}: the home wears the whole look`, C.flakes >= 40 && C.cap === 1, C);
+        if (scr === 'home') ok(`${w}x${h}: the home wears the whole look`, C.flakes >= 40 && (await page.evaluate(() => document.querySelectorAll('.ft-play > .fth-cap').length)) === 2, C);
         if (scr === 'protour' || scr === 'shop' || scr === 'leaders') ok(`${w}x${h}: ${scr} has the snow cap and the small string of lights`, C.cap === 1 && C.string === 1, C);
         if (scr === 'pass') ok(`${w}x${h}: the Tour Pass page has its string of lights`, C.passLights === 1, C);
       }
     }
-    // the Christmas tree and presents stay on the screen and off the Today bar, the bag tag and the doors
+    // the Christmas tree and presents are in the picture: clear of the golfer, on the screen and under no control
     if (label === 'Christmas') { await wShow(page, 'home');
-      const X = await page.evaluate(() => { const box = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
-        const hit = (a, c) => !!(a && c && a.l < c.r && a.r > c.l && a.t < c.b && a.b > c.t), tree = box('.wl-tree'), gifts = box('.wl-gifts');
-        // a door is what it shows: its title, its hearts and its two buttons (the title button's own box runs wide of them)
-        const others = ['.ft-tag', '.ft-today', '.ft-tb', '.ft-door.pro .ft-dt', '.ft-door.pro .ft-play', '.ft-door.pro .ft-hub',
-          '.ft-door.putt .ft-dt', '.ft-door.putt .ft-row', '.ft-door.putt .ft-play', '.ft-door.putt .ft-hub'].map(box);
-        return { tree, gifts, vw: innerWidth, over: others.filter((o) => hit(tree, o) || hit(gifts, o)).length }; });
-      ok(`${w}x${h} Christmas: the tree and presents are on screen and over no other control`, X.tree && X.gifts && X.over === 0 && X.tree.r <= X.vw && X.gifts.l >= 0 && X.tree.b - X.tree.t > 30, X); }
+      const X = await page.evaluate(() => { const c = document.querySelector('.fth-cam'), m = /translate\(([-\d.]+)px, ?([-\d.]+)px\) scale\(([\d.]+)\)/.exec(c.style.transform), T = innerWidth < 900 ? [604, 1040, 774, 1280] : [820, 520, 1070, 900];
+        const tree = { l: +m[1] + T[0] * m[3], t: +m[2] + T[1] * m[3], r: +m[1] + T[2] * m[3], b: +m[2] + T[3] * m[3] }, hit = (r) => tree.l < r.right && tree.r > r.left && tree.t < r.bottom && tree.b > r.top;
+        return { base: c.dataset.base, tree, vw: innerWidth, vh: innerHeight, over: [].filter.call(document.querySelectorAll('.fth-logo,.ft-door,.fth-tb > button,.fth-notes > *,.fth-dock'), (e) => hit(e.getBoundingClientRect())).map((e) => e.className) }; });
+      ok(`${w}x${h} Christmas: the tree and presents are on screen and over no other control`, X.base === 'xmas' && !X.over.length && X.tree.r <= X.vw + 1 && X.tree.l >= 0 && X.tree.b <= X.vh, X); }
     await page.context().close();
   }
 

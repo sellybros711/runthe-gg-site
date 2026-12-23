@@ -1,40 +1,41 @@
-/* The First Tee home: its two doors, the Today bar and the pin sheet (the owner's picks of 2026-12-01).
+/* The golf home, on the tee (the owner's pick of 2026-12-23): the logo, the two ways in, the golfer, and where everything else lives.
  *
  *   (nohup python3 -m http.server 8099 &)
  *   node golf/check-home.mjs
  *
- *   DOORS    each door has a gold button that says what it plays (Play 18 for a new player or a guest, Continue with the
- *            career's year, the draft or the hole it resumes) and a glass button that opens the tour's hub. The play
- *            button for Putt Putt names the hole left half played, on whichever tour, before the next hole.
- *   TODAY    one bar holds the pins ("Today 0/4"), the Tour Pass (the theme's word and the days left) and, in a season's
- *            last 14 days, the countdown. The pin rail and the big Tour Pass card are gone. It sits under the tag on a
- *            phone and top right on a desktop, over no door, and the page never scrolls sideways.
- *   SHEET    the pin sheet opens only from the bar: a popover under it on a desktop, the bottom sheet on a phone. Escape,
- *            a click outside and the close button shut it, and the focus goes back to the bar. Nothing opens by itself.
- *   HUBS     the door's glass button style stays on the doors: the hubs (also class ft-hub) wrap and keep their case.
- *   FIT      on a phone nothing above the doors touches them or each other: every phone size, with the gift note, five pins,
- *            the pass, the countdown, the welcome back card, a guest, and the bottom ad banner landing AFTER the home is
- *            drawn (it moves the doors and resizes nothing). The two titles share a line, and Putt Putt's lives are inside
- *            its gold button (the owner, 2026-12-22).
- *   SIDEWAYS a phone held sideways has its own layout (.ft-land): a strip with the gift note and the Today bar, the two
- *            doors at the sides and the golfer between them. Every state and five sizes, with and without a notch and the ad:
- *            nothing overlaps, is cut or sits under the notch, and the play buttons are on the first screen. Turning the
- *            phone swaps the layout, and portrait and desktop never carry any of it (the owner, 2026-12-22).
- *   KEPT     the event pennant and the login gift note are still on the home.
+ *   DOORS    PRO TOUR and PUTT PUTT each say what they play (Play 18 and today's course for a new player or a guest, Continue
+ *            with the career's year, the draft or the hole it resumes) and play it. Putt Putt names the hole left half
+ *            played, on whichever tour, before the next hole, and its lives are in its button. Each hub is one tap away: the
+ *            tab bar on a phone, the arrow on the button's end on a desktop.
+ *   TODAY    the today button counts the pins ("0/4") and opens the Today sheet: the bag tag, every pin, the pass card with
+ *            what it holds, its price and the days left. The pass is also sold on the home itself: the ticket on a desktop, the
+ *            tab bar's Pass button on a phone, each with the tier and the price.
+ *   SHEET    opens only from its button: a popover under it on a desktop, the bottom sheet on a phone. Escape, a click
+ *            outside and the close button shut it, and the focus goes back. Nothing opens by itself.
+ *   FIT      the logo, then the two buttons, then the golfer, in that order, and nothing touches anything: every phone size,
+ *            sideways with and without a notch, and every desktop up to an ultrawide, with the gift, the pass, the countdown,
+ *            the welcome back card, a guest, and the bottom ad banner landing AFTER the home is drawn, then closing.
+ *            The far clubhouse is never under a control.
+ *   VIEW     the picture follows the season, its Christmas dress and the player's Putt Putt world, a world with no picture
+ *            shows the Clubhouse, and only the player's own season and world are fetched, under 350 KB on a phone.
+ *   KEPT     the event pennant, the login gift that waits to be claimed, the big screen's scale, the dock's doors.
  */
 import { chromium } from 'playwright';
+import { existsSync, statSync } from 'node:fs';
 
 const HOST = process.env.HOST || 'http://localhost:8099';
 let bad = 0;
+// ONLY="phone held" runs the parts whose title matches; LOUD=1 prints every reading
+const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null, part = (t) => (!ONLY || ONLY.test(t)) && (head(t), true);
 const ok = (n, p, x) => { if (!p) bad++;
-  console.log((p ? '  ok   ' : ' FAIL  ') + n + (x !== undefined ? '   ' + JSON.stringify(x).slice(0, 240) : '')); };
+  console.log((p ? '  ok   ' : ' FAIL  ') + n + (x !== undefined && (!p || process.env.LOUD) ? '   ' + JSON.stringify(x).slice(0, 700) : '')); };
 const head = (t) => console.log('\n' + t + '\n' + '-'.repeat(t.length));
 
 // a player, staged in the page: signed in or not, and what they have going on
 const STAGE = (o) => {
   sbUser = o.uid ? { id: o.uid, email: 'x@example.com' } : null;
   const never = function () { return { then: function () { return this; }, catch: function () { return this; } }; };
-  sb = { from: function () { return { select: function () { return { eq: function () { return { limit: never, maybeSingle: never, single: never, order: function () { return { limit: never }; } }; }, order: function () { return { limit: never }; }, limit: never }; } }; }, rpc: never, functions: { invoke: never } };
+  sb = { from: function () { return { select: function () { return { eq: function () { return { limit: never, maybeSingle: never, single: never, order: function () { return { limit: never }; } }; }, order: function () { return { limit: never }; }, limit: never }; } }; }, rpc: never, functions: { invoke: never }, auth: { getSession: never } };
   try { cloudPush = function () {}; } catch (e) {}
   localStorage.clear(); localStorage.setItem('bag_tour_done', 'true');
   for (let i = 1; i < 6; i++) localStorage.setItem(i === 1 ? 'bag_s1_launch_seen' : 'bag_s' + i + '_launch_seen', '1');
@@ -46,7 +47,7 @@ const STAGE = (o) => {
   if (o.career) { LS.set('bag_lastmode', 'career'); LS.set(acctKey('bag_careersave'), { year: o.career, career: { year: o.career }, slots: {}, name: S.name, look: S.look, ovr: 78, savedAt: Date.now() }); }
   if (o.draft) { LS.set('bag_lastmode', 'career'); const sl = {}; for (let i = 0; i < o.draft; i++) sl['s' + i] = { id: i }; LS.set(acctKey('bag_resume'), { slots: sl, name: S.name, look: S.look }); }
   const st = { v: 2, tours: {} };
-  if (o.lv) { const best = {}; for (let i = 1; i < o.lv; i++) best[i] = 2; st.tours.main = { best, lv: o.lv }; }
+  if (o.lv) { const best = {}; for (let i = 1; i < o.lv; i++) best[i] = o.stars || 2; st.tours.main = { best, lv: o.lv }; }
   if (o.cur) st.cur = o.cur;
   if (o.lv || o.cur) localStorage.setItem(acctKey('bag_ppt_v1'), JSON.stringify(st));
   if (o.gift) LS.set(acctKey('bag_login_pend'), { day: todayKey(), n: 3, rew: loginReward(3) });
@@ -58,24 +59,46 @@ const STAGE = (o) => {
   S.overlay = null; S.ftSheetOpen = false; S.screen = 'title'; render();
   return true;
 };
+// what the home says, read off the page
 const READ = () => {
-  const t = (q) => { const e = document.querySelector(q); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; };
-  const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right }; };
-  return { pro: t('.ft-door.pro .ft-play'), putt: t('.ft-door.putt .ft-play .ft-pl'), lives: t('.ft-door.putt .ft-play .ft-lives'), puttAria: (document.querySelector('.ft-door.putt .ft-play') || document.body).getAttribute('aria-label'), proHub: t('.ft-door.pro .ft-hub'), puttHub: t('.ft-door.putt .ft-hub'),
-    kicker: document.querySelectorAll('.ft-dk,.ft-go').length, chips: document.querySelectorAll('.ft-door .ft-chip,.ft-door .ft-row').length, titles: [].map.call(document.querySelectorAll('.ft-door .ft-dt'), box),
-    pins: t('.ft-today .ft-tdpins .ft-tdl'), tiles: document.querySelectorAll('.ft-today .ft-tdpins .ft-pf').length, nPins: ftPins().length,
-    passK: t('.ft-today .ft-tdpass .ft-tdk'), passN: t('.ft-today .ft-tdpass .ft-tdn'), passS: t('.ft-today .ft-tdpass .ft-tds'),
-    passV: t('.ft-today .ft-tdpass .ft-tdv'), passGo: t('.ft-today .ft-tdpass .ft-tdgo'), passBar: !!document.querySelector('.ft-today .ft-tdpass .ft-tdbar'),
-    passFull: (() => { const p = document.querySelector('.ft-today .ft-tdpass'), t = document.querySelector('.ft-today'); return !!(p && t) && Math.abs(p.getBoundingClientRect().width - t.clientWidth) < 2; })(),
-    passWant: (() => { const ex = passLootSummary('prem').cos.length; return { v: `Start at tier ${passBoostTiers()} · ${ex} winter exclusives · ${coinFmt(TOURPASS.coins)} coins · ${TOURPASS.packs} packs`, go: '$' + TOURPASS.usd.toFixed(2) + ' ›', ex }; })(),
-    cdIn: !!document.querySelector('.ft-today > .ft-cd'), cdAny: document.querySelectorAll('.ft-cd').length,
-    cdAfterPass: (() => { const c = document.querySelector('.ft-today > .ft-cd'); return !!(c && c.previousElementSibling && c.previousElementSibling.classList.contains('ft-tdpass')); })(),
-    old: document.querySelectorAll('.ft-prail,.ft-ptrack,.ft-home > .ft-sheet,.ft-rcol > .ft-sheet').length,
-    inTee: !!document.querySelector('.ft-tee > .ft-today'), inRcol: !!document.querySelector('.ft-rcol > .ft-today'),
-    bar: box(document.querySelector('.ft-today')), fig: box(document.querySelector('.ft-fig')), doors: [].map.call(document.querySelectorAll('.ft-door'), box),
-    pennant: t('.ft-tb .ft-pennant'), gift: t('.ft-giftnote'), sw: document.documentElement.scrollWidth, vw: innerWidth, vh: innerHeight,
-    pop: document.querySelectorAll('.ft-pop').length, sheetbox: document.querySelectorAll('.ft-sheetbox').length, open: !!S.ftSheetOpen };
-};
+  const t = (q) => { const e = document.querySelector(q); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; }, aria = (q) => { const e = document.querySelector(q); return e ? e.getAttribute('aria-label') : null; };
+  return { pro: aria('.ft-door.pro .ft-play'), putt: aria('.ft-door.putt .ft-play'), proLine: t('.ft-door.pro small'), puttLine: t('.ft-door.putt small'), lives: t('.ft-door.putt .ft-play .ft-lives'),
+    names: [].map.call(document.querySelectorAll('.ft-door .ft-dt'), (e) => { const r = e.getBoundingClientRect(); return [e.textContent, Math.round(r.top), Math.round(r.height)]; }),
+    pins: t('.ft-tdpins .fth-n'), pinsAria: aria('.ft-tdpins'), nPins: ftPins().length, ticket: t('.fth-pass'), ticketAria: aria('.fth-pass'), fab: t('#rttnav [data-nav="pass"] .nf-lab'), fabTier: t('#rttnav [data-nav="pass"] .nf-tier'), fabAria: aria('#rttnav [data-nav="pass"]'),
+    price: '$' + TOURPASS.usd.toFixed(2), pennant: t('.ft-pennant'), gift: aria('.ft-giftnote'), giftUp: !!document.querySelector('.ft-giftnote.claim .fth-dot'), cd: document.querySelectorAll('.fth-notes > .ft-cd').length, cdAny: document.querySelectorAll('.ft-cd').length,
+    course: DAILY_COURSES[dailyCourseKey(todayKey())].v, sw: document.documentElement.scrollWidth, vw: innerWidth, open: !!S.ftSheetOpen }; };
+// the pass card, inside the Today sheet
+const PASS = () => { S.ftSheetOpen = true; render(); const t = (q) => { const e = document.querySelector('.fth-sheet .ft-tdpass ' + q); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; }, p = document.querySelector('.fth-sheet .ft-tdpass');
+  const ex = passLootSummary('prem').cos.length, r = { k: t('.ft-tdk'), n: t('.ft-tdn'), s: t('.ft-tds'), v: t('.ft-tdv'), go: t('.ft-tdgo'), bar: !!(p && p.querySelector('.ft-tdbar')), full: !!p && Math.abs(p.getBoundingClientRect().width - document.querySelector('.fth-sheet .ft-sheet').clientWidth) < 2, tag: !!document.querySelector('.fth-sheet .ft-tag .ft-nm'),
+    ex, wantV: `Start at tier ${passBoostTiers()} · ${ex} winter exclusives · ${coinFmt(TOURPASS.coins)} coins · ${TOURPASS.packs} packs`, wantGo: '$' + TOURPASS.usd.toFixed(2) + ' ›' };
+  if (p) p.click(); r.opens = S.overlay; r.shut = !S.ftSheetOpen; S.overlay = null; S.ftSheetOpen = false; render(); return r; };
+/* The layout, measured. Everything a player presses or reads, in pairs: nothing on anything, nothing off the screen, under a notch,
+   the tab bar or its raised Pass button. The golfer is his body, not the shadow he stands on. */
+const FIT = ([il, ir]) => {
+  const home = document.querySelector('.ft-home'), R = (e) => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right, w: r.width, h: r.height }; };
+  const seen = (q) => [].filter.call(home.querySelectorAll(q), (e) => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== 'hidden'; });
+  const bx = []; const put = (n, q) => seen(q).forEach((e, i) => bx.push([n + (i ? i : ''), R(e), e]));
+  put('logo', '.fth-logo'); put('pro', '.ft-door.pro'); put('putt', '.ft-door.putt'); put('top', '.fth-tb > *:not(.ft-sp)'); put('dock', '.fth-dock'); put('note', '.fth-notes > *'); put('bag', '.fth-bag');
+  const img = seen('.ft-fig .pxfigsm')[0], f = img && R(home.querySelector('.ft-fig')); if (f) { const c = f.h / (img.naturalHeight || 171); bx.push(['golfer', { ...f, b: f.b - 12 * c, l: f.l + f.w * .16, r: f.r - f.w * .16 }]); }
+  const hit = (a, c) => a.l < c.r - .5 && a.r > c.l + .5 && a.t < c.b - .5 && a.b > c.t + .5, over = [], off = [], small = [], cut = [];
+  const bar = document.querySelector('#rttnav'), barOn = bar && getComputedStyle(bar).display !== 'none', nav = barOn ? R(bar) : null, disc = barOn && bar.querySelector('.nf-disc') ? R(bar.querySelector('.nf-disc')) : null;
+  const ad = document.querySelector('[data-ad-zone="sticky"]'), foot = nav ? nav.t : ad && ad.offsetHeight ? R(ad).t : innerHeight;
+  bx.forEach(([n, a], i) => { bx.slice(i + 1).forEach(([m, c]) => { if (hit(a, c)) over.push(n + ' on ' + m); });
+    if (a.t < -.5 || a.b > foot + .5 || a.l < il - .5 || a.r > innerWidth - ir + .5 || (disc && hit(a, disc))) off.push(n); });
+  seen('.fth-tb > button,.ft-door .ft-play,.ft-door .ft-hub,.fth-dock button,.ft-cbbuy,.ft-cbtop,.ft-cbx,.ft-cd').forEach((e) => { const r = R(e); const h = r.h, w = r.w; if (h < 43.5 || w < 43.5) small.push((e.className || e.textContent) + ' ' + Math.round(w) + 'x' + Math.round(h)); });
+  seen('.ft-door small,.ft-door .ft-pl,.ft-door .fth-cut,.ft-door .ft-dt,.ft-pennant,.ft-cd,.ft-cb,.ft-cbtop,.ft-cbbuy,.fth-chip,.fth-coins,.fth-pass').forEach((e) => { if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') cut.push(e.className || e.textContent); });
+  seen('.ft-door').forEach((d) => { const b = R(d.querySelector('.ft-play')), h = d.querySelector('.ft-hub'), rt = h ? R(h).l : b.r; d.querySelectorAll('.ft-dt,small,.ft-lives').forEach((e) => { const r = document.createRange(); r.selectNodeContents(e); const x = r.getBoundingClientRect(), y = e.getBoundingClientRect(); if (x.right > rt + .5 || y.bottom > b.b || y.top < b.t || x.left < b.l) cut.push('words out of ' + d.dataset.side); }); });
+  // the order down the screen: the top row, the logo, the buttons, the golfer. Sideways he stands beside them
+  const g = (n) => (bx.find((x) => x[0] === n) || [])[1], L = g('logo'), P = g('pro'), Q = g('putt'), G = g('golfer'), top = R(home.querySelector('.fth-tb')), land = home.classList.contains('fth-l');
+  const order = !!((L || (land && ad && ad.offsetHeight)) && P && G) && (!L || L.b <= P.t) && Math.abs(P.t - (Q || P).t) < 1 && Math.abs(P.w - (Q || P).w) < 1 && (land ? (L || P).t >= top.b - 1 && G.l > (Q || P).r : G.t >= P.b && (home.classList.contains('fth-d') || L.t >= top.b));
+  // the far clubhouse: on the screen, under no control, and not hidden behind him
+  const m = /translate\(([-\d.]+)px, ?([-\d.]+)px\) scale\(([\d.]+)\)/.exec(home.querySelector('.fth-cam').style.transform), C = FTH_AT[land || home.classList.contains('fth-d') ? 'd' : 'p'].club, club = { l: +m[1] + C[0] * m[3], t: +m[2] + C[1] * m[3], r: +m[1] + C[2] * m[3], b: +m[2] + C[3] * m[3] };
+  const clubBy = bx.filter(([n, a]) => !/golfer|bag/.test(n) && !(land && /^top/.test(n)) && hit(a, club)).map((x) => x[0]), hid = G ? Math.max(0, Math.min(club.r, G.r) - Math.max(club.l, G.l)) / (club.r - club.l) : 0;
+  const se = document.scrollingElement;
+  return { over, off, small, cut, order, golfer: G ? Math.round(G.h) : 0, clubBy, clubOn: land || (club.r <= innerWidth + 6 && club.t >= 0), hid: +hid.toFixed(2), scroll: se.scrollWidth > innerWidth || (se.scrollTop > 0), has: ['.ft-giftnote.claim', '.ft-cb', '.ft-cd', '.ft-pennant'].filter((q) => seen(q).length).join(' '),
+    ad: ad ? ad.offsetHeight : 0, cls: home.className.replace(/ ?fth-n\d/g, ''), view: home.dataset.view, world: (home.querySelector('.fth-cam') || { dataset: {} }).dataset.world }; };
+const fine = (r) => !r.over.length && !r.off.length && !r.small.length && !r.cut.length && r.order && !r.clubBy.length && r.clubOn && r.hid <= .35 && !r.scroll;
+const AD = () => { golfAds(); const i = document.querySelector('[data-ad-zone="sticky"] ins'); if (!i) return false; i.setAttribute('data-ad-status', 'filled'); return true; };   // the network is blocked here: the real strip, at its real size, marked filled by hand
 const hit = (a, c) => !!(a && c && a.l < c.r && a.r > c.l && a.t < c.b && a.b > c.t);
 
 const b = await chromium.launch();
@@ -89,277 +112,218 @@ const open = async (iso, w, h, insets, phone = w < 600) => {
   await page.addInitScript(() => { try { localStorage.setItem('bag_tour_done', 'true'); localStorage.setItem('bag_spooky_2026_seen', 'true'); } catch (e) {} });
   await page.clock.setSystemTime(new Date(iso));
   await page.goto(HOST + '/golf/index.html');
-  await page.waitForFunction(() => typeof scrTitle === 'function' && typeof ftTodayBar === 'function' && !!document.querySelector('.ft-home'));
+  await page.waitForFunction(() => typeof scrTitle === 'function' && typeof fthPlace === 'function' && !!document.querySelector('.ft-home'));
   await page.waitForTimeout(500);
   return page;
 };
 const stage = async (page, o) => { await page.evaluate(([f, o]) => eval('(' + f + ')')(o), [STAGE.toString(), o]); await page.waitForTimeout(250);
   await page.evaluate(() => { S.overlay = null; render(); }); await page.waitForTimeout(350); return page.evaluate(READ); };
 
+
 try {
-  head('nothing opens by itself');
-  {
-    const page = await open('2026-12-05T16:00:00Z', 1440, 900);
+  if (part('nothing opens by itself')) for (const [w, h] of [[1440, 900], [390, 844]]) {
+    const page = await open('2026-12-05T16:00:00Z', w, h);
     await page.waitForTimeout(1500);
-    const r = await page.evaluate(() => ({ open: !!S.ftSheetOpen, pop: document.querySelectorAll('.ft-pop,.ft-sheetbox').length, tour: !!document.getElementById('tourdim') }));
-    ok('a fresh home has no pin sheet, popover or guided tour open', !r.open && r.pop === 0 && !r.tour, r);
+    const r = await page.evaluate(() => ({ open: !!S.ftSheetOpen, pop: document.querySelectorAll('.ft-pop,.ft-sheetbox').length, tour: !!document.getElementById('tourdim'), ov: S.overlay }));
+    ok(`${w}x${h}: a fresh home has no sheet, popover, overlay or guided tour open`, !r.open && r.pop === 0 && !r.tour && !r.ov, r);
     await page.context().close();
   }
 
-  head('the doors say what they do');
+  if (part('the two ways in say what they do, and do it')) {
+  const CRS = '@course';
   const CASES = [
-    ['a guest', {}, 'PLAY 18 Today\'s course', 'PLAY Hole 1'],
-    ['a new player', { uid: 'h-new' }, 'PLAY 18 Today\'s course', 'PLAY Hole 1'],
-    ['a career in Year 3, Putt Putt on hole 23', { uid: 'h-mid', career: 3, lv: 23 }, 'CONTINUE Career · Year 3', 'CONTINUE Hole 23'],
-    ['a draft five golfers in', { uid: 'h-draft', draft: 5 }, 'CONTINUE Your draft · 5 of 8', 'PLAY Hole 1'],
-    ['a hole left half played on the main tour', { uid: 'h-cur', lv: 23, cur: { tid: 'main', n: 7, s: 2, b: [1, 2], t: 1 } }, 'PLAY 18 Today\'s course', 'CONTINUE Hole 7'],
-    ['a hole left half played on the Members Tour', { uid: 'h-mb', lv: 23, cur: { tid: 'members', n: 4, s: 1, b: [1, 2], t: 1 } }, 'PLAY 18 Today\'s course', 'CONTINUE Members · Hole 4'],
-    ['a broken half played hole (no ball)', { uid: 'h-bad', lv: 23, cur: { tid: 'main', n: 7 } }, 'PLAY 18 Today\'s course', 'CONTINUE Hole 23'],
+    ['a guest', {}, 'Play 18: ' + CRS, 'Play: The Clubhouse, Hole 1. 9 of 9 lives', ['Play 18 · ' + CRS, 'The Clubhouse · Hole 1 9/9'], ['Play 18 today', 'Hole 1 9/9']],
+    ['a new player', { uid: 'h-new' }, 'Play 18: ' + CRS, 'Play: The Clubhouse, Hole 1. 9 of 9 lives', ['Play 18 · ' + CRS, 'The Clubhouse · Hole 1 9/9'], ['Play 18 today', 'Hole 1 9/9']],
+    ['a career in Year 3, Putt Putt on hole 23', { uid: 'h-mid', career: 3, lv: 23 }, 'Continue: Career · Year 3', 'Continue: Schoolyard, Hole 23. 9 of 9 lives', ['Continue · Career · Year 3', 'Schoolyard · Hole 23 9/9'], ['Career · Year 3', 'Hole 23 9/9']],
+    ['a draft five golfers in', { uid: 'h-draft', draft: 5 }, 'Continue: Your draft · 5 of 8', 'Play: The Clubhouse, Hole 1. 9 of 9 lives', ['Continue · Your draft · 5 of 8', 'The Clubhouse · Hole 1 9/9'], ['Your draft · 5 of 8', 'Hole 1 9/9']],
+    ['a hole left half played on the main tour', { uid: 'h-cur', lv: 23, cur: { tid: 'main', n: 7, s: 2, b: [1, 2], t: 1 } }, 'Play 18: ' + CRS, 'Continue: The Clubhouse, Hole 7. 9 of 9 lives', ['Play 18 · ' + CRS, 'The Clubhouse · Hole 7 9/9'], ['Play 18 today', 'Hole 7 9/9']],
+    ['a hole left half played on the Members Tour', { uid: 'h-mb', lv: 23, cur: { tid: 'members', n: 4, s: 1, b: [1, 2], t: 1 } }, 'Play 18: ' + CRS, 'Continue: Members · Hole 4. 9 of 9 lives', ['Play 18 · ' + CRS, 'Members · Hole 4 9/9'], ['Play 18 today', /^Members · (Hole )?4 9\/9$/]],
+    ['a broken half played hole (no ball)', { uid: 'h-bad', lv: 23, cur: { tid: 'main', n: 7 } }, 'Play 18: ' + CRS, 'Continue: Schoolyard, Hole 23. 9 of 9 lives', ['Play 18 · ' + CRS, 'Schoolyard · Hole 23 9/9'], ['Play 18 today', 'Hole 23 9/9']],
   ];
   for (const [w, h] of [[390, 844], [1440, 900]]) {
-    const page = await open('2026-12-05T16:00:00Z', w, h);
-    for (const [who, o, pro, putt] of CASES) {
-      const r = await stage(page, o);
-      ok(`${w}x${h}, ${who}: Pro Tour's button says "${pro}", Putt Putt's "${putt}"`, r.pro === pro && r.putt === putt, { pro: r.pro, putt: r.putt });
+    const page = await open('2026-12-05T16:00:00Z', w, h), desk = w > 900;
+    for (const [who, o, pro, putt, dl, pl] of CASES) {
+      const r = await stage(page, o), line = desk ? dl : pl, same = (got, want) => want instanceof RegExp ? want.test(got) : got === want || (want.includes(CRS) && got.startsWith('Play 18 · ') && r.course.startsWith(got.slice(10)) && got.length > 13);
+      ok(`${w}x${h}, ${who}: the buttons say "${pro.replace(CRS, r.course)}" and "${putt}", and show it`, r.pro === 'Pro Tour. ' + pro.replace(CRS, r.course) && r.putt === 'Putt Putt. ' + putt && same(r.proLine, line[0]) && same(r.puttLine, line[1]), r);
     }
     let r = await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
-    ok(`${w}x${h}: the glass buttons say Open Pro Tour and Open Putt Putt`, /^OPEN PRO TOUR$/i.test(r.proHub || '') && /^OPEN PUTT PUTT$/i.test(r.puttHub || ''), r);
-    ok(`${w}x${h}: no door kicker, link or chip; Putt Putt's lives are in its gold button, on screen and read out`, r.kicker === 0 && r.chips === 0 && /9\/9$/.test(r.lives || '') && r.puttAria === 'Continue: Hole 23. 9 of 9 lives', r);
-    ok(`${w}x${h}: the two door titles share a line and a size`, r.titles.length === 2 && Math.abs(r.titles[0].t - r.titles[1].t) <= 2 && Math.abs(r.titles[0].b - r.titles[1].b) <= 2, r.titles);
-    ok(`${w}x${h}: the doors sit inside the screen and the page never scrolls sideways`, r.sw === r.vw && r.doors.every((d) => d.l >= 0 && d.r <= r.vw && d.b <= r.vh), r);
-    const go = await page.evaluate(() => { const out = {};
-      document.querySelector('.ft-door.pro .ft-hub').click(); out.proHub = S.screen; S.screen = 'title'; render();
-      document.querySelector('.ft-door.putt .ft-hub').click(); out.puttHub = S.screen; S.screen = 'title'; render();
-      document.querySelector('.ft-door.pro .ft-dt').click(); out.proTitle = S.screen; S.screen = 'title'; render();
+    ok(`${w}x${h}: PRO TOUR and PUTT PUTT share a line and a size, with the lives in Putt Putt's button`, r.names.length === 2 && /^Pro Tour$/.test(r.names[0][0]) && /^Putt Putt/.test(r.names[1][0]) && r.names[0][1] === r.names[1][1] && r.names[0][2] === r.names[1][2] && r.lives === '9/9' && r.sw === r.vw, r);
+    const go = await page.evaluate((desk) => { const out = {}, home = () => { S.overlay = null; S.screen = 'title'; render(); }, hub = (d, n) => (desk ? document.querySelector('.ft-door.' + d + ' .ft-hub') : document.querySelector('#rttnav [data-nav="' + n + '"]')).click();
+      hub('pro', 'protour'); out.proHub = S.screen; home(); hub('putt', 'putthub'); out.puttHub = S.screen; home();
       document.querySelector('.ft-door.pro .ft-play').click(); document.querySelector('.ft-door.putt .ft-play').click(); out.calls = window.__calls.join(',');
-      out.tab = [].map.call(document.querySelectorAll('.ft-door .ft-dbtn'), (e) => e.tabIndex).join(','); return out; });
-    ok(`${w}x${h}: the glass buttons and the title open the hubs`, go.proHub === 'protour' && go.puttHub === 'putthub' && go.proTitle === 'protour', go);
-    ok(`${w}x${h}: the gold buttons resume the career and open Putt Putt`, go.calls === 'career,putt', go);
-    ok(`${w}x${h}: the keyboard skips the titles (play, then hub)`, go.tab === '-1,-1', go);
-    r = await stage(page, {});
+      out.hubs = [].map.call(document.querySelectorAll('.ft-door .ft-hub'), (e) => e.getAttribute('aria-label').split(':')[0]).join(); out.tab = [].map.call(document.querySelectorAll('.ft-door button'), (e) => e.tabIndex).join();
+      document.querySelector('.ft-fig').click(); out.fig = S.screen + ' ' + S.setupCat; home(); document.querySelector('.fth-bag').click(); out.bag = S.screen + ' ' + S.setupCat; home();
+      document.querySelector('.fth-rb').click(); out.menu = S.overlay; home(); document.querySelector('.fth-coins').click(); out.coins = S.overlay + ' ' + S.shopSec; home(); return out; }, desk);
+    ok(`${w}x${h}: each hub is one tap away (${desk ? 'the arrow on its button' : 'the tab bar'})`, go.proHub === 'protour' && go.puttHub === 'putthub' && (!desk || go.hubs === 'Open Pro Tour,Open Putt Putt'), go);
+    ok(`${w}x${h}: the buttons resume the career and open Putt Putt, and the keyboard reaches everything on them`, go.calls === 'career,putt' && go.tab === (desk ? '0,0,0,0' : '0,0'), go);
+    ok(`${w}x${h}: the golfer opens his closet, the bag his clubs, and the menu and the coins their pages`, go.fig === 'setup shirt' && go.bag === 'setup club' && go.menu === 'menu' && go.coins === 'shop packs', go);
+    await stage(page, {});
     await page.evaluate(() => document.querySelector('.ft-door.pro .ft-play').click());
     ok(`${w}x${h}: a guest's Play 18 starts today's round`, (await page.evaluate(() => window.__calls.join(','))) === 'play18');
+    if (desk) {
+      const d = await page.evaluate(() => { const out = {}; for (const [k, f] of [['closet', () => S.screen + (S.setupEdit ? ' ' + S.setupCat : '')], ['clubs', () => S.screen + ' ' + S.setupCat], ['shop', () => S.overlay], ['leaders', () => S.overlay], ['me', () => S.screen]]) { document.querySelector('.fth-dock .fth-' + k).click(); out[k] = f(); S.overlay = null; S.setupEdit = false; S.screen = 'title'; render(); }
+        out.words = [].map.call(document.querySelectorAll('.fth-dock b'), (e) => e.textContent).join(); return out; });
+      ok(`${w}x${h}: the dock's five say what they are and go there`, d.words === 'Closet,Clubs,Shop,Leaders,Me' && d.closet === 'setup shirt' && d.clubs === 'setup club' && d.shop === 'shop' && d.leaders === 'leaderboard' && d.me === 'me', d);
+      // the arrow keys start on the Pro Tour button and can reach every control on the home, and Enter presses it
+      const keys = await page.evaluate(() => { document.activeElement && document.activeElement.blur(); const all = [...document.querySelectorAll('.ft button')].filter((e) => e.getBoundingClientRect().width > 4), press = (k) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k })), got = new Set(); press('ArrowDown'); const first = document.activeElement.className;
+        const q = [document.activeElement]; got.add(q[0]); while (q.length) { const at = q.shift(); for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) { at.focus(); press(k); const n = document.activeElement; if (!got.has(n)) { got.add(n); q.push(n); } } }
+        return { first, missed: all.filter((e) => !got.has(e)).map((e) => e.className) }; });
+      ok(`${w}x${h}: the arrow keys start on Pro Tour and reach every control`, keys.first === 'ft-play' && !keys.missed.length, keys);
+    }
     await page.context().close();
   }
 
-  head('the hubs keep their own type (the glass button\'s look stays on the doors)');
-  for (const [w, h] of [[390, 844], [1440, 900]]) {
+  }
+
+  if (part('the hubs keep their own type')) for (const [w, h] of [[390, 844], [1440, 900]]) {
     const page = await open('2026-12-05T16:00:00Z', w, h);
     await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
-    const door = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.ft-door.pro .ft-hub')); return { ws: c.whiteSpace, tt: c.textTransform }; });
-    ok(`${w}x${h}: the door's Open button is still one uppercase line`, door.ws === 'nowrap' && door.tt === 'uppercase', door);
     for (const scr of ['protour', 'putthub']) {
       const r = await page.evaluate((scr) => { ftGo(scr); const el = document.querySelector('.ft.ft-hub'); const c = el && getComputedStyle(el);
-        const o = el ? { ws: c.whiteSpace, tt: c.textTransform, bw: c.borderTopWidth, ls: c.letterSpacing } : null; S.screen = 'title'; render(); return o; }, scr);
-      ok(`${w}x${h}: the ${scr} screen wraps its text and keeps its case, with no frame round it`, r && r.ws !== 'nowrap' && r.tt === 'none' && r.bw === '0px', r);
+        const o = el ? { ws: c.whiteSpace, tt: c.textTransform, bw: c.borderTopWidth, home: document.querySelectorAll('.fth').length } : null; S.screen = 'title'; render(); return o; }, scr);
+      ok(`${w}x${h}: the ${scr} screen wraps its text and keeps its case, with nothing of the home on it`, r && r.ws !== 'nowrap' && r.tt === 'none' && r.bw === '0px' && r.home === 0, r);
     }
     await page.context().close();
   }
 
-  head('the big screen: the home grows past 1440 x 900, and nothing smaller changes (the owner, 2026-12-10)');
-  {
-    const base = {};
-    for (const [w, h, k] of [[1440, 900, 1], [1280, 720, 1], [1920, 1080, 1.2], [2000, 1226, 2000 / 1440 < 1226 / 900 ? 2000 / 1440 : 1226 / 900], [2560, 1440, 1.6], [3840, 2160, 1.75]]) {
-      const page = await open('2026-12-05T16:00:00Z', w, h);
-      const r = await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
-      const m = await page.evaluate(() => { const bx = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
-        return { k: +getComputedStyle(document.documentElement).getPropertyValue('--ftk'), rcol: bx('.ft-rcol'), tag: bx('.ft-tag'), fig: bx('.ft-fig'), pro: bx('.ft-door.pro'), putt: bx('.ft-door.putt'), proA: bx('.ft-door.pro .ft-dacts'), puttA: bx('.ft-door.putt .ft-dacts') }; });
-      if (w === 1440) Object.assign(base, m);
-      ok(`${w}x${h}: the scale is ${k.toFixed(2)}`, Math.abs(m.k - k) < 0.002, m.k);
-      if (k > 1) ok(`${w}x${h}: the Today bar, the doors and the tag are ${k.toFixed(2)} times their 1440 size`,
-        ['rcol', 'pro', 'tag'].every((q) => Math.abs(m[q].w / base[q].w - k) < 0.02), { rcol: m.rcol.w, pro: m.pro.w, tag: m.tag.w, base: [base.rcol.w, base.pro.w, base.tag.w] });
-      ok(`${w}x${h}: nothing overlaps, and everything is on screen`, !hit(m.rcol, m.putt) && !hit(m.tag, m.proA) && !hit(m.tag, m.puttA) && !hit(m.fig, m.proA) && !hit(m.fig, m.puttA) && !hit(m.rcol, m.fig)
-        && [m.rcol, m.pro, m.putt, m.tag].every((b) => b.l >= 0 && b.r <= w && b.b <= h) && r.sw === r.vw, m);
-      await page.context().close();
-    }
-  }
-
-  head('the Today bar');
-  for (const [w, h] of [[390, 844], [375, 667], [1440, 900]]) {
-    const page = await open('2026-12-05T16:00:00Z', w, h);
+  if (part('today: the pins, the pass and the gift')) for (const [w, h] of [[390, 844], [375, 667], [1440, 900]]) {
+    const page = await open('2026-12-05T16:00:00Z', w, h), desk = w > 900;
     let r = await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
-    const desk = w > 900;
-    ok(`${w}x${h}: one bar with the pins, "Today ${r.nPins ? '0/' + r.nPins : ''}", a tile a pin`, /^TODAY 0\/\d$/i.test(r.pins || '') && r.pins.endsWith('/' + r.nPins) && r.tiles === r.nPins, r);
-    ok(`${w}x${h}: the Tour Pass in it says Season 3 · Winter, the next tier and the days left`, /^SEASON 3 · WINTER$/i.test(r.passK || '') && /^TOUR PASS$/i.test(r.passN || '') && /^[\d,]+ XP to tier \d+ · \d+ days left$/.test(r.passS || '') && r.passBar, r);
-    // the owner, 2026-12-08: the pass back in full view, with what it holds (every number read from the page)
-    ok(`${w}x${h}: the Tour Pass is the bar's full width, under the pins`, r.passFull, r.passFull);
-    ok(`${w}x${h}: it says what the pass holds: "${r.passWant.v}", and its price`, r.passWant.ex === 22 && r.passV === r.passWant.v && r.passGo === r.passWant.go, { v: r.passV, go: r.passGo, want: r.passWant });
-    ok(`${w}x${h}: the pin rail, the big Tour Pass card and the standing pin sheet are gone`, r.old === 0, r);
-    ok(`${w}x${h}: it sits ${desk ? 'top right' : 'under the tag'}`, desk ? r.inRcol : r.inTee, r);
-    ok(`${w}x${h}: over no door and clear of the golfer, inside the screen`, r.bar && !r.doors.some((d) => hit(r.bar, d)) && !hit(r.bar, r.fig) && r.bar.l >= 0 && r.bar.r <= r.vw && r.bar.b <= r.vh && r.sw === r.vw, r);
-    ok(`${w}x${h}: the event pennant is still on the top bar`, /Winter Classic/.test(r.pennant || ''), r.pennant);
-    const pass = await page.evaluate(() => { document.querySelector('.ft-today .ft-tdpass').click(); const o = S.overlay; S.overlay = null; render(); return o; });
-    ok(`${w}x${h}: the Tour Pass opens the pass`, pass === 'tourpass', pass);
-    r = await stage(page, {});
-    ok(`${w}x${h}: a guest's pass says sign in, the days left and what it holds`, /^Sign in to climb · \d+ days left$/.test(r.passS || '') && !r.passBar && /exclusives/.test(r.passV || ''), { s: r.passS, v: r.passV });
+    ok(`${w}x${h}: the today button counts the pins, 0/${r.nPins}`, r.pins === '0/' + r.nPins && new RegExp(`^Today's pin sheet, 0 of ${r.nPins} done`).test(r.pinsAria || ''), r);
+    ok(`${w}x${h}: the home sells the pass where you look for it, with the tier and the price`, desk ? r.ticket === `TOUR PASS 0 ${r.price}` && /Season 3 · Winter\. \d+ days left\./.test(r.ticketAria) : r.fab === r.price && r.fabTier === '0' && /Season 3 · Winter/.test(r.fabAria), r);
+    const p = await page.evaluate(PASS);
+    ok(`${w}x${h}: the sheet's pass card says Season 3 · Winter, the next tier and the days left, across its full width`, /^SEASON 3 · WINTER$/i.test(p.k || '') && /^TOUR PASS$/i.test(p.n || '') && /^[\d,]+ XP to tier \d+ · \d+ days left$/.test(p.s || '') && p.bar && p.full && p.tag, p);
+    // the owner, 2026-12-08: what the pass holds, every number read from the page
+    ok(`${w}x${h}: it says what the pass holds: "${p.wantV}", and its price, and opens the pass`, p.ex === 22 && p.v === p.wantV && p.go === p.wantGo && p.opens === 'tourpass' && p.shut, p);
+    ok(`${w}x${h}: the event is on the home`, /Winter Classic/.test(r.pennant || ''), r.pennant);
+    const pass = await page.evaluate((desk) => { (desk ? document.querySelector('.fth-pass') : document.querySelector('#rttnav [data-nav="pass"]')).click(); const o = S.overlay; S.overlay = null; render(); return o; }, desk);
+    ok(`${w}x${h}: the pass button opens the pass`, pass === 'tourpass', pass);
+    r = await stage(page, { uid: 'h-own', pro: true, lv: 23 });
+    ok(`${w}x${h}: with the pass there is no price, only the pass`, desk ? /^TOUR PASS 20 PRO/i.test(r.ticket) && !/\$/.test(r.ticket) : /^pass$/i.test(r.fab), r);
+    r = await stage(page, {}); const g = await page.evaluate(PASS);
+    ok(`${w}x${h}: a guest's pass says sign in, the days left and what it holds`, /^Sign in to climb · \d+ days left$/.test(g.s || '') && !g.bar && /exclusives/.test(g.v || ''), g);
     r = await stage(page, { uid: 'h-gift', gift: true });
-    ok(`${w}x${h}: the login gift note is still on the home`, /day 3 gift is here/i.test(r.gift || ''), r.gift);
-    ok(`${w}x${h}: ...and over no door${desk ? '' : ' or the bar'}`, r.gift && await page.evaluate(([desk]) => { const g = document.querySelector('.ft-giftnote').getBoundingClientRect(), bx = document.querySelector('.ft-today').getBoundingClientRect();
-      const hit = (a, c) => a.left < c.right && a.right > c.left && a.top < c.bottom && a.bottom > c.top;
-      return ![].some.call(document.querySelectorAll('.ft-door'), (d) => hit(g, d.getBoundingClientRect())) && (desk || !hit(g, bx)); }, [desk]));
+    ok(`${w}x${h}: the login gift is on the home, with its dot, and waits`, /^Your day 3 gift is here\..*Tap to open it$/.test(r.gift || '') && r.giftUp && (await page.evaluate(() => !!LS.get(acctKey('bag_login_pend'), null) && loginState().day !== todayKey())), r);
+    const paid = await page.evaluate(() => { document.querySelector('.ft-giftnote').click(); const o = { ov: S.overlay, day: loginState().day === todayKey(), left: LS.get(acctKey('bag_login_pend'), null) }; S.overlay = null; render(); o.dot = !!document.querySelector('.ft-giftnote.claim'); return o; });
+    ok(`${w}x${h}: a tap claims it, once, and the dot goes`, paid.ov === 'login' && paid.day && !paid.left && !paid.dot, paid);
     await page.context().close();
   }
-  {
-    const page = await open('2026-12-01T16:00:00Z', 390, 844);
-    let r = await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
-    ok('Dec 1 (Season 2\'s last days): the countdown is the bar\'s footer, under the Tour Pass, and only there', r.cdIn && r.cdAfterPass && r.cdAny === 1, r);
-    ok('...and the bar still sits over no door', r.bar && !r.doors.some((d) => hit(r.bar, d)), r);
-    const o = await page.evaluate(() => { document.querySelector('.ft-today .ft-cd').click(); const x = S.overlay; S.overlay = null; render(); return x; });
-    ok('...and it opens the Tour Pass', o === 'tourpass', o);
+  if (!ONLY) for (const [w, h] of [[390, 844], [1440, 900]]) {
+    const page = await open('2026-12-01T16:00:00Z', w, h);
+    const r = await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
+    ok(`${w}x${h}, Dec 1 (Season 2's last days): the countdown is on the home, once, and opens the pass`, r.cd === 1 && r.cdAny === 1 && (await page.evaluate(() => { document.querySelector('.ft-cd').click(); const x = S.overlay; S.overlay = null; render(); return x; })) === 'tourpass', r);
     await page.context().close();
   }
 
-  head('the phone home fits: nothing above the doors touches them or each other (the owner, 2026-12-22)');
-  {
-    // the ad network is blocked here, so its slot is marked filled by hand: the real strip, at its real size
-    const AD = () => { golfAds(); const i = document.querySelector('[data-ad-zone="sticky"] ins'); if (!i) return false; i.setAttribute('data-ad-status', 'filled'); return true; };
-    const FIT = () => {
-      const R = (e) => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right, h: r.height }; };
-      const seen = (q) => { const e = document.querySelector('.ft-home ' + q); return e && e.getBoundingClientRect().height ? e : null; };
-      const names = ['.ft-tag', '.ft-giftnote', '.ft-cb', '.ft-today', '.ft-door.pro .ft-dt', '.ft-door.putt .ft-dt', '.ft-door.pro .ft-play', '.ft-door.putt .ft-play', '.ft-door.pro .ft-hub', '.ft-door.putt .ft-hub'];
-      const bx = names.map((n) => [n, seen(n)]).filter((x) => x[1]).map(([n, e]) => [n, R(e)]), over = [], off = [], small = [], cut = [];
-      const top = document.querySelector('.ft-tb').getBoundingClientRect().bottom, nav = document.querySelector('.botnav').getBoundingClientRect(), pass = document.querySelector('.botnav .nf-disc');
-      const foot = Math.min(nav.top, pass ? pass.getBoundingClientRect().top : 1e9);
-      for (let i = 0; i < bx.length; i++) { const a = bx[i][1];
-        for (let j = i + 1; j < bx.length; j++) { const c = bx[j][1]; if (a.l < c.r - .5 && a.r > c.l + .5 && a.t < c.b - .5 && a.b > c.t + .5) over.push(bx[i][0] + ' on ' + bx[j][0]); }
-        if (a.t < top - .5 || a.b > foot + .5 || a.l < 0 || a.r > innerWidth) off.push(bx[i][0]); }
-      for (const q of ['.ft-giftnote', '.ft-tdpins', '.ft-tdpass', '.ft-cbbuy', '.ft-door.pro .ft-play', '.ft-door.putt .ft-play', '.ft-door.pro .ft-hub', '.ft-door.putt .ft-hub']) { const e = seen(q); if (e && R(e).h < 43.5) small.push(q); }
-      // nothing cut: every line is as wide as its words, and every row holds its own lines
-      document.querySelectorAll('.ft-home .ft-nm,.ft-home .ft-tds,.ft-home .ft-tdk,.ft-home .ft-pl small,.ft-home .ft-pl').forEach((e) => { if (e.scrollWidth > e.clientWidth + 1) cut.push(e.className || e.textContent); });
-      [['.ft-tdpass', '.ft-tdb'], ['.ft-tdpass', '.ft-tdring'], ['.ft-tag', '.ft-tagt'], ['.ft-giftnote', 'b'], ['.ft-cb', '.ft-cbbuy'], ['.ft-door.putt .ft-play', '.ft-lives'], ['.ft-door.putt .ft-play', '.ft-pl'], ['.ft-door.pro .ft-play', '.ft-pl']].forEach(([o, i]) => { const a = seen(o), c = a && a.querySelector(i); if (!c) return; const x = R(a), y = R(c);
-        if (y.h && (y.t < x.t - .5 || y.b > x.b + .5 || y.l < x.l - .5 || y.r > x.r + .5)) cut.push(i + ' out of ' + o); });
-      const pl = seen('.ft-door.putt .ft-pl'), lv = seen('.ft-door.putt .ft-play .ft-lives'), ti = ['pro', 'putt'].map((d) => R(seen('.ft-door.' + d + ' .ft-dt')));
-      const f = seen('.ft-fig'), se = document.scrollingElement;
-      return { over, off, small, cut, line: Math.abs(ti[0].t - ti[1].t) <= 2 && Math.abs(ti[0].h - ti[1].h) <= 1, lives: !!(lv && pl && R(pl).r <= R(lv).l), golfer: f ? Math.round(R(f).h) : 0,
-        scroll: se.scrollHeight > innerHeight + 1 && getComputedStyle(document.body).overflowY !== 'hidden' && se.scrollTop > 0 || se.scrollWidth > innerWidth, cls: document.querySelector('.ft-home').className,
-        has: ['.ft-giftnote', '.ft-cb', '.ft-tdpass', '.ft-cd'].filter(seen).join(' '), ad: document.querySelector('[data-ad-zone="sticky"]') ? document.querySelector('[data-ad-zone="sticky"]').offsetHeight : 0 }; };
-    const own = { uid: 'h-own', pro: true, gift: true, lv: 88, name: 'Lonnie Hawkins' };
-    const DEC = '2026-12-22T16:00:00Z', LAST = '2026-12-01T16:00:00Z';
-    const WHO = [['the owner\'s home (gift, 5 pins, the pass)', DEC, own, '.ft-giftnote .ft-tdpass'], ['no gift', DEC, { ...own, gift: false }, '.ft-tdpass'], ['a guest', DEC, {}, '.ft-tdpass'],
-      ['the longest hole name (Members, hole 18)', DEC, { ...own, cur: { tid: 'members', n: 18, s: 1, b: [1, 2], t: 1 } }, '.ft-giftnote .ft-tdpass'],
-      ['no pass, a gift', DEC, { ...own, pro: false }, '.ft-giftnote .ft-tdpass'], ['welcome back and a gift', DEC, { ...own, pro: false, back: true }, '.ft-giftnote .ft-cb'],
-      ['the countdown, a gift', LAST, own, '.ft-giftnote .ft-tdpass .ft-cd'], ['welcome back, a gift and the countdown', LAST, { ...own, pro: false, back: true }, '.ft-giftnote .ft-cb .ft-cd']];
-    // the last is the owner's own phone, notch and home indicator in (the banner carries the bottom inset, once)
-    for (const [w, h, insets] of [[390, 844], [375, 667], [360, 740], [393, 852], [430, 932], [390, 664], [440, 956, { top: 62, bottom: 34 }]]) {
-      for (const iso of [DEC, LAST]) {
-        const page = await open(iso, w, h, insets);
-        for (const [who, when, o, has] of WHO) { if (when !== iso) continue;
-          await page.evaluate(() => { RTG_ADS.dropSticky(); });
-          await stage(page, o);
-          const a = await page.evaluate(FIT), up = await page.evaluate(AD); await page.waitForTimeout(250);
-          const c = await page.evaluate(FIT);
-          await page.evaluate(() => { document.querySelector('.rtg-sticky-x').click(); }); await page.waitForTimeout(200);
-          const z = await page.evaluate(FIT);
-          await page.evaluate(() => { render(); }); await page.waitForTimeout(200); const n = await page.evaluate(FIT); await page.evaluate(() => sessionStorage.clear());
-          for (const [k, r] of [['no ad', a], ['the ad lands', c], ['the ad is closed', z]])
-            ok(`${w}x${h}, ${who}, ${k}: nothing overlaps, is cut or is off the screen, taps are 44px, the titles line up, the lives are in the button`,
-              up && r.has === has && (k === 'the ad lands' ? r.ad >= 70 : r.ad === 0) && !r.over.length && !r.off.length && !r.small.length && !r.cut.length && r.line && r.lives && !r.scroll, r);
-          ok(`${w}x${h}, ${who}: closing the ad hands its room back, the same home as one drawn without it`, z.golfer === n.golfer && z.cls === n.cls, [a.golfer, c.golfer, z.golfer, n.golfer]);
-          if (o === own && iso === DEC) ok(`${w}x${h}, ${who}: the golfer is still on the tee with the ad up`, c.golfer >= 56, c.golfer);
-        }
-        await page.context().close();
-      }
-    }
-  }
-
-  head('a phone held sideways: a strip on top, the doors at the sides (the owner, 2026-12-22: "fix sideways phone layout")');
-  {
-    const AD = () => { golfAds(); const i = document.querySelector('[data-ad-zone="sticky"] ins'); if (!i) return false; i.setAttribute('data-ad-status', 'filled'); return true; };
-    const LAND = ([il, ir]) => {
-      const R = (e) => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right, w: r.width, h: r.height }; };
-      const seen = (q) => { const e = document.querySelector('.ft-home ' + q); return e && e.getBoundingClientRect().height ? e : null; };
-      const home = document.querySelector('.ft-home'), body = document.querySelector('.ft-lbody'); if (!body) return { cls: home.className };
-      const names = ['.ft-fig', '.ft-tag', '.ft-giftnote', '.ft-cb', '.ft-today', '.ft-door.pro .ft-dt', '.ft-door.putt .ft-dt', '.ft-door.pro .ft-play', '.ft-door.putt .ft-play', '.ft-door.pro .ft-hub', '.ft-door.putt .ft-hub'];
-      const over = [], off = [], small = [], cut = [], first = [], scrolls = home.classList.contains('ft-lscroll');
-      const nav = R(document.querySelector('.botnav')), disc = R(document.querySelector('.botnav .nf-disc')), top = R(document.querySelector('.ft-tb')).b;
-      const hit = (a, c) => a.l < c.r - .5 && a.r > c.l + .5 && a.t < c.b - .5 && a.b > c.t + .5;
-      const read = () => names.map((n) => [n, seen(n)]).filter((x) => x[1]).map(([n, e]) => [n, R(e)]);
-      let bx = read();
-      for (let i = 0; i < bx.length; i++) { const a = bx[i][1];
-        // the golfer stands on his tag, which is drawn a few px up over his shoes
-        for (let j = i + 1; j < bx.length; j++) if (!(bx[i][0] === '.ft-fig' && bx[j][0] === '.ft-tag') && hit(a, bx[j][1])) over.push(bx[i][0] + ' on ' + bx[j][0]);
-        if (a.l < il - .5 || a.r > innerWidth - ir + .5) off.push(bx[i][0] + ' under a side inset'); }
-      const inside = (list, say) => list.forEach(([n, a]) => { if (a.t < top - .5 || a.b > nav.t + .5 || hit(a, disc)) say.push(n); });
-      inside(bx.filter(([n]) => /ft-door/.test(n) || !scrolls), first);   // what must be on the first screen
-      if (scrolls) { body.scrollTop = 1e6; inside(read().filter(([n]) => !/ft-door|ft-tag/.test(n)), off); body.scrollTop = 0; }
-      for (const q of ['.ft-giftnote', '.ft-tdpins', '.ft-tdpass', '.ft-cd', '.ft-cbbuy', '.ft-cbtop', '.ft-cbx', '.ft-door.pro .ft-play', '.ft-door.putt .ft-play', '.ft-door.pro .ft-hub', '.ft-door.putt .ft-hub']) { const e = seen(q); if (e && (R(e).h < 43.5 || R(e).w < 43.5)) small.push(q); }
-      document.querySelectorAll('.ft-lstrip,.ft-lstrip *,.ft-door .ft-play,.ft-door .ft-hub,.ft-door .ft-pl,.ft-door small,.ft-nm').forEach((e) => { if (!e.closest('svg,.ft-tdt') && !/ft-tdpass|ft-tdring|ft-today|ft-lstrip|xmas/.test(e.className) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') cut.push(e.className || e.tagName); });
-      [['.ft-tdpass', '.ft-tdb'], ['.ft-tdpass', '.ft-tdn'], ['.ft-tdpass', '.ft-tdgo'], ['.ft-today', '.ft-tdpins'], ['.ft-today', '.ft-cd'], ['.ft-cb', '.ft-cbbuy'], ['.ft-cb', '.ft-cbtop'], ['.ft-cb', '.ft-cbx'], ['.ft-tag', '.ft-nm'], ['.ft-tag', '.ft-stk'], ['.ft-giftnote', 'b'], ['.ft-door.putt .ft-play', '.ft-lives'], ['.ft-door.putt .ft-play', '.ft-pl'], ['.ft-door.pro .ft-play', '.ft-pl']].forEach(([o, i]) => { const a = seen(o), c = a && a.querySelector(i); if (!c) return; const x = R(a), y = R(c);
-        if (y.h && (y.t < x.t - .5 || y.b > x.b + .5 || y.l < x.l - .5 || y.r > x.r + .5)) cut.push(i + ' out of ' + o); });
-      for (const [a, c] of [['.ft-tdb', '.ft-tdgo'], ['.ft-tdn', '.ft-tdgo'], ['.ft-cbtop', '.ft-cbbuy'], ['.ft-cbbuy', '.ft-cbx'], ['.ft-door.putt .ft-pl', '.ft-lives']]) { const x = seen(a), y = seen(c); if (x && y && hit(R(x), R(y))) over.push(a + ' on ' + c); }
-      const ti = ['pro', 'putt'].map((d) => R(seen('.ft-door.' + d + ' .ft-dt'))), f = seen('.ft-fig'), se = document.scrollingElement;
-      return { over, off, small, cut, first, line: Math.abs(ti[0].t - ti[1].t) <= 2, scrolls, golfer: f ? Math.round(R(f).h) : 0, side: se.scrollWidth > innerWidth || body.scrollWidth > body.clientWidth + 1,
-        has: ['.ft-giftnote', '.ft-cb', '.ft-tdpass', '.ft-cd'].filter(seen).join(' '), ad: (document.querySelector('[data-ad-zone="sticky"]') || {}).offsetHeight || 0, cls: home.className }; };
-    const own = { uid: 'h-own', pro: true, gift: true, lv: 88, name: 'Lonnie Hawkins' }, DEC = '2026-12-22T16:00:00Z', LAST = '2026-12-01T16:00:00Z';
-    const WHO = [['the owner\'s home (gift, 5 pins, the pass)', DEC, own, '.ft-giftnote .ft-tdpass'], ['a guest', DEC, {}, '.ft-tdpass'],
-      ['the longest hole name (Members, hole 18)', DEC, { ...own, cur: { tid: 'members', n: 18, s: 1, b: [1, 2], t: 1 } }, '.ft-giftnote .ft-tdpass'],
-      ['no pass, a gift', DEC, { ...own, pro: false }, '.ft-giftnote .ft-tdpass'], ['welcome back', DEC, { ...own, pro: false, back: true, gift: false }, '.ft-cb'], ['welcome back and a gift', DEC, { ...own, pro: false, back: true }, '.ft-giftnote .ft-cb'],
-      ['the countdown, a gift', LAST, own, '.ft-giftnote .ft-tdpass .ft-cd'], ['the countdown, a gift, no pass', LAST, { ...own, pro: false }, '.ft-giftnote .ft-tdpass .ft-cd'], ['welcome back, a gift and the countdown', LAST, { ...own, pro: false, back: true }, '.ft-giftnote .ft-cb .ft-cd']];
-    for (const [w, h] of [[844, 390], [667, 375], [852, 393], [932, 430], [740, 360]]) for (const insets of [null, { left: 47, right: 47, bottom: 21 }]) for (const iso of [DEC, LAST]) {
-      const page = await open(iso, w, h, insets, true), at = `${w}x${h}${insets ? ' with a notch' : ''}`, side = insets ? [47, 47] : [0, 0];
+  const own = { uid: 'h-own', pro: true, gift: true, lv: 88, name: 'Lonnie Hawkins' }, DEC = '2026-12-22T16:00:00Z', LAST = '2026-12-01T16:00:00Z', FEB = '2027-02-10T16:00:00Z';
+  const WHO = [['the owner\'s home (gift, 5 pins, the pass)', DEC, own, '.ft-giftnote.claim .ft-pennant'], ['a guest', DEC, {}, '.ft-pennant'], ['the longest hole name (Members, hole 18)', DEC, { ...own, cur: { tid: 'members', n: 18, s: 1, b: [1, 2], t: 1 } }, '.ft-giftnote.claim .ft-pennant'],
+    ['the longest world name', FEB, { ...own, lv: 398 }, '.ft-giftnote.claim'], ['no pass, a gift', DEC, { ...own, pro: false }, '.ft-giftnote.claim .ft-pennant'], ['a career, no gift', DEC, { ...own, gift: false, career: 28 }, '.ft-pennant'], ['welcome back and a gift', DEC, { ...own, pro: false, back: true }, '.ft-giftnote.claim .ft-cb .ft-pennant'],
+    ['the countdown, a gift', LAST, own, '.ft-giftnote.claim .ft-cd .ft-pennant'], ['welcome back, a gift and the countdown', LAST, { ...own, pro: false, back: true }, '.ft-giftnote.claim .ft-cb .ft-cd .ft-pennant']];
+  const walk = async (sizes, title, min) => { if (!part(title)) return;
+    for (const [w, h, insets, phone] of sizes) for (const iso of [DEC, LAST, FEB]) {
+      const page = await open(iso, w, h, insets, phone), at = `${w}x${h}${insets ? ' with a notch' : ''}`, side = [insets && insets.left || 0, insets && insets.right || 0];
       for (const [who, when, o, has] of WHO) { if (when !== iso) continue;
-        await page.evaluate(() => { RTG_ADS.dropSticky(); });
-        await stage(page, o);
-        const a = await page.evaluate(LAND, side), up = await page.evaluate(AD); await page.waitForTimeout(250);
-        const c = await page.evaluate(LAND, side);
-        await page.evaluate(() => { document.querySelector('.rtg-sticky-x').click(); }); await page.waitForTimeout(200);
-        const z = await page.evaluate(LAND, side);
-        await page.evaluate(() => { render(); }); await page.waitForTimeout(200); const n = await page.evaluate(LAND, side); await page.evaluate(() => sessionStorage.clear());
-        for (const [k, r] of [['no ad', a], ['the ad lands', c]])
-          ok(`${at}, ${who}, ${k}: nothing overlaps, is cut or is under the notch, the doors are on the first screen, taps are 44px, the titles line up`,
-            /ft-land/.test(r.cls) && up && r.has === has && (k === 'no ad' ? r.ad === 0 && !r.scrolls : r.ad >= 70) && !r.over.length && !r.off.length && !r.first.length && !r.small.length && !r.cut.length && r.line && !r.side, r);
-        ok(`${at}, ${who}: closing the ad hands its room back`, z.cls === n.cls && z.golfer === n.golfer, [a.golfer, c.golfer, z.golfer, n.golfer]);
-        if (o === own && iso === DEC) { ok(`${at}, ${who}: the golfer is on the tee, and the ad needs no scrolling`, a.golfer >= 64 && !c.scrolls, [a.golfer, c.golfer, c.cls]); }
+        await page.evaluate(() => { RTG_ADS.dropSticky(); }); await stage(page, o);
+        const a = await page.evaluate(FIT, side), up = await page.evaluate(AD); await page.waitForTimeout(250); const c = await page.evaluate(FIT, side);
+        await page.evaluate(() => { document.querySelector('.rtg-sticky-x').click(); }); await page.waitForTimeout(200); const z = await page.evaluate(FIT, side);
+        await page.evaluate(() => { render(); }); await page.waitForTimeout(200); const n = await page.evaluate(FIT, side); await page.evaluate(() => sessionStorage.clear());
+        ok(`${at}, ${who}: logo, buttons, golfer, in order, and nothing on anything, cut or off the screen`, fine(a) && a.has === has && a.ad === 0 && a.golfer >= min[0], a);
+        ok(`${at}, ${who}, the ad lands: the same`, up && c.ad >= 50 && fine(c) && c.has === has && c.golfer >= min[1], c);
+        ok(`${at}, ${who}: closing the ad hands its room back`, z.cls === n.cls && Math.abs(z.golfer - n.golfer) <= 3 && fine(z), [[a.golfer, c.golfer, z.golfer, n.golfer], z]);
       }
-      if (iso === DEC) { await stage(page, own); await page.click('.ft-today .ft-tdpins'); await page.waitForTimeout(450);
-        const s = await page.evaluate(() => { const e = document.querySelector('.ft-sheetbox'), r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, nav: document.querySelector('.botnav').getBoundingClientRect().top }; });
-        ok(`${at}: the pin sheet fits the short screen`, s.t >= 0 && s.b <= s.nav + 6, s); }
+      if (iso === DEC) { await stage(page, own); await page.click('.ft-tdpins'); await page.waitForTimeout(450);
+        const s = await page.evaluate(() => { const e = document.querySelector('.ft-sheetbox,.ft-pop'), r = e.getBoundingClientRect(), n = document.querySelector('#rttnav'), on = n && getComputedStyle(n).display !== 'none'; return { t: r.top, b: r.bottom, foot: on ? n.getBoundingClientRect().top : innerHeight }; });
+        ok(`${at}: the Today sheet fits the screen`, s.t >= 0 && s.b <= s.foot + 6, s); }
+      await page.context().close();
+    } };
+  // the last is the owner's own phone, notch and home indicator in (the banner carries the bottom inset, once)
+  await walk([[390, 844], [375, 667], [360, 640], [360, 740], [393, 852], [430, 932], [390, 664], [440, 956, { top: 62, bottom: 34 }]], 'every phone', [130, 56]);
+  await walk([[844, 390], [667, 375], [852, 393], [932, 430], [740, 360]].flatMap(([w, h]) => [[w, h, null, true], [w, h, { left: 47, right: 47, bottom: 21 }, true]]), 'a phone held sideways', [150, 64]);
+  await walk([[1440, 900], [1280, 720], [1920, 1080], [2560, 1080], [1024, 768], [900, 600]], 'every desktop, to an ultrawide', [230, 150]);
+
+  if (part('turning the phone, and the big screen')) {
+    const page = await open(DEC, 390, 844), shape = () => page.evaluate(() => (/fth-[pld]/.exec(document.querySelector('.ft-home').className) || [])[0]);
+    await stage(page, own); const p = await shape();
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(500); const l = await shape(), fit = await page.evaluate(FIT, [0, 0]);
+    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(500); const q = await shape(), back = await page.evaluate(FIT, [0, 0]);
+    ok('turning the phone swaps the layout, and turning it back brings the first one back', p === 'fth-p' && l === 'fth-l' && fine(fit) && q === 'fth-p' && fine(back), [p, l, q, fit, back]);
+    await page.context().close();
+    // the owner, 2026-12-10, on a 2000 px wide screen: the home grows past 1440 x 900
+    const base = {};
+    for (const [w, h, k] of [[1440, 900, 1], [1920, 1080, 1.2], [2000, 1226, 1226 / 900], [2560, 1440, 1.6], [3840, 2160, 1.75]]) {
+      const pg = await open('2026-12-05T16:00:00Z', w, h); await stage(pg, { uid: 'h-mid', career: 3, lv: 23 });
+      const m = await pg.evaluate(() => { const W = (q) => document.querySelector(q).getBoundingClientRect().width; return { door: W('.ft-door.pro'), dock: W('.fth-dock'), logo: W('.fth-logo'), fig: document.querySelector('.ft-fig').getBoundingClientRect().height, dpr: devicePixelRatio }; }), f = await pg.evaluate(FIT, [0, 0]);
+      if (w === 1440) Object.assign(base, m);
+      ok(`${w}x${h}: the buttons, the dock, the logo and the golfer are ${k.toFixed(2)} times their 1440 size, and nothing overlaps`, ['door', 'dock'].every((q) => Math.abs(m[q] / base[q] - k) < 0.02) && Math.abs(m.logo / base.logo - k) < 0.35 && m.fig / base.fig > k - 0.12 && fine(f), { m, base, f });
+      await pg.context().close();
+    }
+    // a wider window shows more of the course, not a bigger one
+    const seen = []; for (const w of [1440, 2560]) { const pg = await open(DEC, w, 1080); await stage(pg, own); seen.push(await pg.evaluate(() => { const s = +/scale\(([\d.]+)/.exec(document.querySelector('.fth-cam').style.transform)[1]; return [Math.round(innerWidth / s), s]; })); await pg.context().close(); }
+    ok('an ultrawide sees more of the course at the sides', seen[1][0] > seen[0][0] * 1.6 && seen[1][1] < seen[0][1] * 1.05, seen);
+  }
+
+  if (part('the view follows the season, its dress and the player\'s world')) {
+    const DIR = new URL('./home/tee/', import.meta.url), SEEN = (page) => { const got = []; page.on('request', (r) => { const m = /home\/tee\/([^?]+)/.exec(r.url()); if (m) got.push(m[1]); }); return got; };
+    const VIEW = () => { const h = document.querySelector('.ft-home'), c = h.querySelector('.fth-cam'); return { view: h.dataset.view, base: c.dataset.base, world: c.dataset.world, theme: RTT_PUTT.summary(puttHost()).theme, w: h.style.getPropertyValue('--w').trim(), want: FTH_WORLD[c.dataset.world], icon: (h.querySelector('.ft-door.putt .fth-ic img') || { src: '' }).src.split('/').pop().split('?')[0], spin: (c.querySelector('.fth-spin') || { src: '' }).src.split('/').pop().split('?')[0], corner: (c.querySelector('.fth-corner') || { src: '' }).src.split('/').pop().split('?')[0], up: [].every.call(c.querySelectorAll('img'), (i) => i.naturalWidth > 1) }; };
+    for (const [iso, label, base, view] of [['2026-12-05T16:00:00Z', 'Dec 5, winter', 'winter', 'winter'], ['2026-12-23T16:00:00Z', 'Dec 23, Christmas', 'xmas', 'winter'], ['2026-12-28T16:00:00Z', 'Dec 28, the dress is off', 'winter', 'winter'], ['2027-01-01T16:00:00Z', 'New Year', 'winter', 'winter'], ['2027-02-10T16:00:00Z', 'February, no theme yet', 'summer', 'summer'], ['2026-10-10T16:00:00Z', 'October', 'harvest', 'harvest'], ['2026-11-12T16:00:00Z', 'November', 'harvest', 'harvest']]) {
+      const page = await open(iso, 1440, 900); await stage(page, { uid: 'h-v', lv: 74, stars: 3 }); await page.waitForTimeout(400); const r = await page.evaluate(VIEW);
+      ok(`${label}: the ${base} view, with Pirate Cove's corner in it`, r.base === base && r.view === view && r.world === 'pirate' && r.corner === `corner-pirate-${view}-d.webp` && r.spin === `spin-pirate-${view}-d.png` && r.icon === r.spin && r.up, r);
       await page.context().close();
     }
-    const page = await open(DEC, 390, 844), shape = () => page.evaluate(() => ({ land: document.querySelectorAll('.ft-land,.ft-lbody').length, bar: !!document.querySelector('.ft-tee > .ft-today') }));
-    await stage(page, own); const p = await shape();
-    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(400); const l = await shape(), fit = await page.evaluate(LAND, [0, 0]);
-    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(400); const q = await shape();
-    ok('turning the phone swaps the layout, and turning it back brings the column back', p.land === 0 && p.bar && l.land === 2 && !fit.over.length && !fit.first.length && q.land === 0 && q.bar, [p, l, q]);
+    const page = await open(DEC, 390, 844), worlds = await page.evaluate(() => RTT_PUTT.WORLDS.map((w) => w.theme)), rows = await page.evaluate(() => Object.keys(FTH_WORLD));
+    const wrong = []; for (let k = 0; k < worlds.length; k++) { await stage(page, { uid: 'h-w', lv: k * 18 + 2, stars: 3 }); const r = await page.evaluate(VIEW); if (r.theme !== worlds[k] || r.world !== (rows.includes(worlds[k]) ? worlds[k] : 'clubhouse') || r.w !== r.want || r.icon !== `spin-${r.world}-winter-p.png` || !r.up) wrong.push([worlds[k], r]); }
+    ok(`all ${worlds.length} worlds: the corner, the turning piece, the button's colour and its icon are that world's`, !wrong.length, wrong.slice(0, 2));
+    const none = worlds.filter((t) => !rows.includes(t)); if (none.length) console.log('         the Clubhouse stands in for: ' + none.join(', '));
+    const lost = []; for (const t of rows) for (const s of ['winter', 'summer', 'harvest']) for (const z of ['d', 'p']) for (const f of [`corner-${t}-${s}-${z}.webp`, `spin-${t}-${s}-${z}.png`]) if (!existsSync(new URL(f, DIR)) || statSync(new URL(f, DIR)).size < 400) lost.push(f);
+    ok(`${rows.length} worlds have a corner and a turning piece in every season at both sizes`, !lost.length, lost.slice(0, 6));
+    const fb = await page.evaluate(() => { const was = RTT_PUTT.summary; RTT_PUTT.summary = (h) => Object.assign(was(h), { theme: 'a-world-with-no-picture' }); render(); const w = document.querySelector('.fth-cam').dataset.world; RTT_PUTT.summary = was; render(); return w; });
+    ok('a world with no picture yet shows the Clubhouse', fb === 'clubhouse', fb);
     await page.context().close();
-    for (const [w, h] of [[1440, 900], [1280, 720], [768, 1024]]) { const d = await open(DEC, w, h); await stage(d, own);
-      ok(`${w}x${h}: none of the sideways layout is on the page`, (await d.evaluate(() => document.querySelectorAll('.ft-land,.ft-lbody,.ft-lstrip').length)) === 0); await d.context().close(); }
+    // a first visit: only this season, this world and this size are asked for, and a phone's share is small
+    for (const [w, h, z, cap] of [[390, 844, 'p', 350], [844, 390, 'd', 350], [1440, 900, 'd', 600]]) {
+      const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 900, hasTouch: w < 900 }), pg = await ctx.newPage(), got = SEEN(pg);
+      await pg.route(/supabase|googlesyndication|google-analytics|googletagmanager|jsdelivr|doubleclick|adservice/, (r) => r.abort()); await pg.clock.setSystemTime(new Date(DEC));
+      await pg.goto(HOST + '/golf/index.html'); await pg.waitForFunction(() => document.querySelector('.fth-spin')); await pg.waitForTimeout(800);
+      const files = [...new Set(got)], want = [`bag.png`, `base-xmas-${w === 844 ? 'l' : z}.webp`, `corner-clubhouse-winter-${z}.webp`, 'logo-winter.png', `spin-clubhouse-winter-${z}.png`], kb = files.reduce((a, f) => a + statSync(new URL(f, DIR)).size, 0) / 1024;
+      ok(`${w}x${h}: a first visit fetches five pictures, its own season and world, ${kb.toFixed(0)} KB (under ${cap})`, files.sort().join() === want.join() && kb < cap, { files, kb });
+      await ctx.close();
+    }
+    // the home is up and usable before any picture has landed
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), pg = await ctx.newPage(); await pg.route(/home\/tee|supabase|googlesyndication|google-analytics|googletagmanager|jsdelivr/, (r) => r.abort()); await pg.clock.setSystemTime(new Date(DEC));
+    await pg.goto(HOST + '/golf/index.html'); await pg.waitForFunction(() => document.querySelector('.ft-door.putt')); await pg.waitForTimeout(400); const bare = await pg.evaluate(FIT, [0, 0]);
+    ok('with no picture at all, the sky wash, the buttons and the golfer are still up', fine(bare) && (await pg.evaluate(() => /gradient/.test(getComputedStyle(document.querySelector('.ft-home')).backgroundImage))), bare); await ctx.close();
   }
 
-  head('the pin sheet: a popover on a desktop, the bottom sheet on a phone');
-  for (const [w, h] of [[1440, 900], [390, 844]]) {
+  if (part('the Today sheet: a popover on a desktop, the bottom sheet on a phone')) for (const [w, h] of [[1440, 900], [390, 844]]) {
     const page = await open('2026-12-05T16:00:00Z', w, h);
     const desk = w > 900;
     await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
-    await page.click('.ft-today .ft-tdpins'); await page.waitForTimeout(250);
-    let r = await page.evaluate(() => { const p = document.querySelector('.ft-pop, .ft-sheetbox'), rr = p && p.getBoundingClientRect();
-      return { pop: document.querySelectorAll('.ft-pop').length, box: document.querySelectorAll('.ft-sheetbox').length, rows: document.querySelectorAll('.ft-pop .ft-prow, .ft-sheetbox .ft-prow').length, n: ftPins().length,
-        inCol: !!document.querySelector('.ft-rcol > .ft-pop'), focus: document.activeElement && document.activeElement.className, exp: document.querySelector('.ft-tdpins').getAttribute('aria-expanded'),
-        on: rr ? rr.top >= 0 && rr.bottom <= innerHeight && rr.left >= 0 && rr.right <= innerWidth : false }; });
-    ok(`${w}x${h}: the pins open ${desk ? 'a popover under the bar' : 'the bottom sheet'}, every pin in it, on screen`,
-      (desk ? r.pop === 1 && r.box === 0 && r.inCol : r.box === 1 && r.pop === 0) && r.rows === r.n && r.on && r.exp === 'true', r);
+    await page.click('.ft-tdpins'); await page.waitForTimeout(450);
+    let r = await page.evaluate(() => { const p = document.querySelector('.ft-pop, .ft-sheetbox'), rr = p && p.getBoundingClientRect(), last = [...document.querySelectorAll('.fth-sheet .ft-prow')].pop().getBoundingClientRect(), chip = document.querySelector('.ft-tdpins').getBoundingClientRect();
+      return { pop: document.querySelectorAll('.ft-pop').length, box: document.querySelectorAll('.ft-sheetbox').length, rows: document.querySelectorAll('.fth-sheet .ft-prow').length, n: ftPins().length, under: rr.top >= chip.bottom && Math.abs(rr.left - chip.left) < 12,
+        focus: document.activeElement && document.activeElement.className, exp: document.querySelector('.ft-tdpins').getAttribute('aria-expanded'), on: rr ? rr.top >= 0 && rr.bottom <= innerHeight && rr.left >= 0 && rr.right <= innerWidth && last.bottom <= rr.bottom : false }; });
+    ok(`${w}x${h}: the today button opens ${desk ? 'a popover under itself' : 'the bottom sheet'}, every pin in it, on screen`, (desk ? r.pop === 1 && r.box === 0 && r.under : r.box === 1 && r.pop === 0) && r.rows === r.n && r.on && r.exp === 'true', r);
     ok(`${w}x${h}: the sheet takes the focus`, /ft-pop|ft-sheetbox/.test(r.focus || ''), r.focus);
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
     r = await page.evaluate(() => ({ open: !!S.ftSheetOpen, n: document.querySelectorAll('.ft-pop,.ft-sheetbox').length, focus: document.activeElement && document.activeElement.className }));
-    ok(`${w}x${h}: Escape closes it and hands the focus back to the pins`, !r.open && r.n === 0 && /ft-tdpins/.test(r.focus || ''), r);
-    await page.click('.ft-today .ft-tdpins'); await page.waitForTimeout(250);
-    if (desk) { await page.mouse.click(300, 300); } else { await page.mouse.click(195, 60); }
+    ok(`${w}x${h}: Escape closes it and hands the focus back to its button`, !r.open && r.n === 0 && /ft-tdpins/.test(r.focus || ''), r);
+    await page.click('.ft-tdpins'); await page.waitForTimeout(250);
+    if (desk) { await page.mouse.click(1000, 500); } else { await page.mouse.click(195, 90); }
     await page.waitForTimeout(200);
     ok(`${w}x${h}: a click outside closes it`, (await page.evaluate(() => !S.ftSheetOpen && !document.querySelector('.ft-pop,.ft-sheetbox'))));
-    if (desk) { await page.click('.ft-today .ft-tdpins'); await page.waitForTimeout(250); await page.click('.ft-pop .ft-popc'); await page.waitForTimeout(200);
-      ok(`${w}x${h}: the close button closes it`, (await page.evaluate(() => !S.ftSheetOpen && !document.querySelector('.ft-pop')))); }
-    await page.click('.ft-today .ft-tdpins'); await page.waitForTimeout(250);
-    const go = await page.evaluate(() => { const r0 = document.querySelector('.ft-pop .ft-prow, .ft-sheetbox .ft-prow'); r0.click(); return { open: !!S.ftSheetOpen, calls: window.__calls.join(',') }; });
+    await page.click('.ft-tdpins'); await page.waitForTimeout(250); await page.click('.ft-popc'); await page.waitForTimeout(200);
+    ok(`${w}x${h}: the close button closes it`, (await page.evaluate(() => !S.ftSheetOpen && !document.querySelector('.ft-pop,.ft-sheetbox'))));
+    await page.click('.ft-tdpins'); await page.waitForTimeout(250);
+    const go = await page.evaluate(() => { document.querySelector('.fth-sheet .ft-prow').click(); return { open: !!S.ftSheetOpen, calls: window.__calls.join(',') }; });
     ok(`${w}x${h}: a pin does its thing and the sheet closes`, !go.open && go.calls === 'play18', go);
     await page.context().close();
   }
 
-  head('Oct 10 and a desktop: the doors and the bar in an ordinary season');
-  {
+  if (part('Oct 10 and a desktop: an ordinary season')) {
     const page = await open('2026-10-10T16:00:00Z', 1440, 900);
-    const r = await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
-    ok('the Tour Pass says Season 2 · Hallows', /^SEASON 2 · HALLOWS$/i.test(r.passK || ''), r.passK);
-    ok('the bar is top right, over no door', r.inRcol && !r.doors.some((d) => hit(r.bar, d)), r);
+    await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
+    const p = await page.evaluate(PASS); ok('the Tour Pass says Season 2 · Hallows', /^SEASON 2 · HALLOWS$/i.test(p.k || ''), p.k);
+    const f = await page.evaluate(FIT, [0, 0]); ok('the home fits', fine(f), f);
     await page.context().close();
   }
 

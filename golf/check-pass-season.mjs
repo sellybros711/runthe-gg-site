@@ -213,13 +213,12 @@ window.__P = {
   cd(){ S.overlay=null; S.ftSheetOpen=false; S.screen='title'; render(); var e=document.querySelector('.ft-cd'); if(!e) return null;
     var r=e.getBoundingClientRect(), box=function(q){ var x=document.querySelector(q); if(!x) return null; var b=x.getBoundingClientRect(); return {t:b.top,b:b.bottom,l:b.left,r:b.right}; };
     return {txt:e.innerText.replace(/\\s+/g,' ').trim(), aria:e.getAttribute('aria-label'), tag:e.tagName, acc:e.style.getPropertyValue('--acc').trim(),
-      want:(PASS_SEASONS[passSeason().n+1]||{}).accent||null, inRcol:!!e.closest('.ft-rcol'), inTee:!!e.closest('.ft-tee'),
-      afterCard:!!(e.previousElementSibling&&e.previousElementSibling.classList.contains('ft-tdpass')), inBar:!!(e.parentElement&&e.parentElement.classList.contains('ft-today')),
+      want:(PASS_SEASONS[passSeason().n+1]||{}).accent||null, inNotes:!!e.closest('.fth-notes'), n:document.querySelectorAll('.ft-cd').length,
       box:{t:r.top,b:r.bottom,l:r.left,r:r.right}, vw:innerWidth, vh:innerHeight, fig:box('.ft-fig'), doors:[].map.call(document.querySelectorAll('.ft-door'),function(d){ var b=d.getBoundingClientRect(); return {t:b.top,b:b.bottom,l:b.left,r:b.right}; })}; },
   cdOpen(){ var e=document.querySelector('.ft-cd'); if(!e) return null; e.click(); var o=S.overlay; S.overlay=null; render(); return o; },
   cdSecret(n){ var d=PASS_SEASONS[n]||{}, out=[]; if(d.name) out.push(d.name);
     window.__P.items().forEach(function(i){ if(i.season===n && i.name) out.push(i.name); }); return out; },
-  cdNow(){ var e=document.querySelector('.ft-cd'), p=document.querySelector('.ft-today .ft-tdpass .ft-tdk'); return {cd:e?e.innerText.replace(/\\s+/g,' ').trim():null, card:p?p.textContent:null, season:passSeason().n, ov:S.overlay}; },
+  cdNow(){ var e=document.querySelector('.ft-cd'), p=document.querySelector('.fth-pass'); return {cd:e?e.innerText.replace(/\\s+/g,' ').trim():null, card:p?p.getAttribute('aria-label'):null, season:passSeason().n, ov:S.overlay}; },
   /* ---- the launch popup that sells the pass ---- */
   lpReset(fresh){ var n=passSeason().n; [seasonLaunchKey(n), seasonLaunchOffKey(n)].forEach(function(k){ localStorage.removeItem(k); localStorage.removeItem(acctKey(k)); });
     // a player who has played a round (the popup waits for one); fresh: nothing played on this device
@@ -267,11 +266,13 @@ window.__P = {
   cbSet(hist, arc){ _passHist=hist; _passHistUid=sbUser?sbUser.id:null; LS.set(acctKey('bag_passprev'), arc||{}); return passComeback(); },
   cbView(){ S.overlay=null; S.screen='title'; render();
     var cb=document.querySelector('.ft-cb'), q=function(x){ var e=cb&&cb.querySelector(x); return e?e.innerText.replace(/\\s+/g,' ').trim():null; };
-    var card=cb?{k:q('.ft-cbk'), t:q('.ft-cbt'), s:q('.ft-cbs'), v:q('.ft-cbv'), buy:q('.ft-cbbuy'), thumbs:cb.querySelectorAll('.ft-cbth').length}:null, row=!!document.querySelector('.ft-tdpass');
+    var card=cb?{k:q('.ft-cbk'), t:q('.ft-cbt'), s:q('.ft-cbs'), v:q('.ft-cbv'), buy:q('.ft-cbbuy'), thumbs:cb.querySelectorAll('.ft-cbth').length}:null, row=window.__P.passRow();
     var d=document.createElement('div'); document.body.appendChild(d); S.overlay='tourpass'; overlayTourPass(d); var sub=(d.querySelector('.tps-sub')||{innerText:''}).innerText; d.remove();
     S.overlay=null; var L=window.__P.launch().txt;
     return {card:card, row:row, page:sub, launch:L, offer:puttHost().passOffer()}; },
-  cbHide(){ S.overlay=null; S.screen='title'; render(); var x=document.querySelector('.ft-cb .ft-cbx'); if(x) x.click(); var r={card:!!document.querySelector('.ft-cb'), row:!!document.querySelector('.ft-tdpass')}; LS.set(acctKey('bag_cb_hide'),''); return r; },
+  // the pass card in the Today sheet: opened, looked at, shut
+  passRow(){ S.ftSheetOpen=true; render(); var r=!!document.querySelector('.fth-sheet .ft-tdpass'); S.ftSheetOpen=false; render(); return r; },
+  cbHide(){ S.overlay=null; S.screen='title'; render(); var x=document.querySelector('.ft-cb .ft-cbx'); if(x) x.click(); var r={card:!!document.querySelector('.ft-cb'), row:window.__P.passRow()}; LS.set(acctKey('bag_cb_hide'),''); return r; },
   cbBuy(){ S.overlay=null; S.screen='title'; render(); window.__lpCalls=[]; var b=document.querySelector('.ft-cb .ft-cbbuy'); if(b) b.click(); return window.__lpCalls.slice(); },
   lpSeenTrue(){ LS.set(seasonLaunchKey(passSeason().n), true); },
   lpSeason4(on){ if(on){ window.__s4=PASS_SEASONS[4]; PASS_SEASONS[4]=Object.assign({}, PASS_SEASONS[3]); } else { if(window.__s4) PASS_SEASONS[4]=window.__s4; else delete PASS_SEASONS[4]; } return !!PASS_SEASONS[4]; },
@@ -745,7 +746,7 @@ try {
   let CD = await E('cd');
   ok('the clock counts to Eastern midnight on Dec 4 (5d 13h from noon ET Nov 28)', /5d 1[23]h/.test(CD.txt), CD.txt);
   ok('it is a button in Season 3\'s colour', CD.tag === 'BUTTON' && CD.acc === CD.want && CD.acc === '#5fb0f0', CD);
-  ok('desktop: it is the Today bar\'s footer, right under the Tour Pass, in the right column, clear of the golfer', CD.inRcol && CD.inBar && CD.afterCard && CD.fig && (CD.box.r < CD.fig.l || CD.box.l > CD.fig.r || CD.box.b < CD.fig.t), CD);
+  ok('desktop: it is on the home once, beside the dock, clear of the golfer', CD.inNotes && CD.n === 1 && CD.fig && (CD.box.r < CD.fig.l || CD.box.l > CD.fig.r || CD.box.b < CD.fig.t), CD);
   ok('desktop: on screen, and over no door', CD.box.b <= CD.vh && CD.box.r <= CD.vw && !CD.doors.some(d => CD.box.t < d.b && CD.box.b > d.t && CD.box.l < d.r && CD.box.r > d.l), CD);
   ok('a tap opens the Tour Pass', (await E('cdOpen')) === 'tourpass');
   for (const [w, h] of [[390, 844], [375, 667]]) {
@@ -755,7 +756,7 @@ try {
     await page.waitForTimeout(450);   // the phone home fits itself to the screen after layout
     CD = Object.assign(CD, await page.evaluate(() => { const e = document.querySelector('.ft-cd'), r = e.getBoundingClientRect();
       return { box: { t: r.top, b: r.bottom, l: r.left, r: r.right }, doors: [...document.querySelectorAll('.ft-door')].map(d => { const b = d.getBoundingClientRect(); return { t: b.top, b: b.bottom, l: b.left, r: b.right }; }) }; }));
-    ok(`${w}x${h}: the Today bar's footer under the Tour Pass, on the tee, inside the screen, over no door`, CD.inTee && CD.inBar && CD.afterCard && CD.box.l >= 0 && CD.box.r <= w && CD.box.b <= h
+    ok(`${w}x${h}: on the home once, just over the pass button, inside the screen, over no door`, CD.inNotes && CD.n === 1 && CD.box.t > CD.doors[0].b && CD.box.l >= 0 && CD.box.r <= w && CD.box.b <= h
       && !CD.doors.some(d => CD.box.t < d.b && CD.box.b > d.t && CD.box.l < d.r && CD.box.r > d.l), CD);
     ok(`${w}x${h}: a tap opens the Tour Pass`, (await E('cdOpen')) === 'tourpass');
   }
