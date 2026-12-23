@@ -104,7 +104,7 @@
 <!-- Share clips of a hole's putts from the card after it (reads putt.js, never changes it). -->
 <script defer src="putt/clips.js?v=3"></script>
 <!-- The course golfer in the profile style, asked through g3dOn(). -->
-<script defer src="golfer3d.js?v=49"></script>
+<script defer src="golfer3d.js?v=50"></script>
 <script defer src="tracer3d.js?v=2"></script>
 <!-- Google Consent Mode v2 defaults. Advertising storage is denied until the certified CMP (loaded by
      the AdSense tag below) records the user's choice; the CMP then updates these signals automatically,
@@ -17008,7 +17008,8 @@ function scrMe(){
   body.appendChild(ftTag(false));
   body.appendChild(ftRecord());
   if(!si){ const sg=$(`<button type="button" class="ft-big">Sign in <small>Save your career</small></button>`); sg.onclick=()=>{ S.overlay='account'; S.acctMode='signin'; S.acctErr=''; render(); }; body.appendChild(sg); }
-  const th=(fn)=>{ try{ const h=fn(); const m=/src="([^"]+)"/.exec(h||''); return m?`<img src="${m[1]}" alt="">`:''; }catch(e){ return ''; } };
+  // keep the 3D picture's data-g3d ticket with its src: without it a picture still being drawn has nowhere to land
+  const th=(fn)=>{ try{ const h=fn(); const m=/src="[^"]+"(?: data-g3d="[^"]+")?/.exec(h||''); return m?`<img ${m[0]} alt="">`:''; }catch(e){ return ''; } };
   const slots=[
     ['hw','Headwear', ()=>th(()=>pxItemThumb('hw', L.cap===false?'none':(L.hatStyle||'cap')))],
     ['ew','Eyewear',  ()=>th(()=>pxItemThumb('ew', L.eyewear||'none'))],
@@ -17344,7 +17345,7 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
 .ft-slot{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0}
 .ft-slots.l .ft-slot{flex-direction:row-reverse}
 .ft-sth{width:46px;height:46px;flex:none;border-radius:9px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 2px rgba(216,180,90,.55),0 6px 14px rgba(0,0,0,.35);display:grid;place-items:center;overflow:hidden}
-.ft-sth img{max-width:36px;max-height:36px;image-rendering:pixelated}
+.ft-sth img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated}
 .ft-stx{display:none}
 .ft-mescr .ft-big{width:100%;max-width:420px;margin:12px auto 0}
 .ft-pack{display:flex;align-items:center;gap:10px;width:100%;max-width:420px;margin:12px auto 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(216,180,90,.3);background:rgba(255,255,255,.05);text-align:left;font:600 12px/1.3 var(--body)}
@@ -17397,7 +17398,7 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
   .ft-cards{max-width:660px}
   .ft-mescr .ft-stage{height:420px;max-width:520px;width:100%}
   .ft-mescr .ft-plinth{width:340px;height:80px}
-  .ft-mescr .ft-sth{width:62px;height:62px} .ft-mescr .ft-sth img{max-width:48px;max-height:48px}
+  .ft-mescr .ft-sth{width:62px;height:62px} .ft-mescr .ft-sth img{width:48px;height:48px}
   .ft-stx small{font:800 10px var(--body);letter-spacing:1.5px;text-transform:uppercase;color:var(--brass)}
   .ft-mescr .ft-slots{gap:14px;top:40px}
   body.ftmode #rttnav{display:none}
