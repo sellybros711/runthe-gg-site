@@ -3460,7 +3460,7 @@ window.GA_ID='G-L29P5MRWKE';
       </div>
       <div class="sides ko-pitch two" id="home-sides">
         <div class="side side-club">
-          <span class="side-tag">New · In season</span>
+          <span class="side-tag" id="club-side-tag">New · In season</span>
           <div class="side-name">Club <br>Season</div>
           <p class="side-kicker">Spin a club and a decade. Draft your XI. Win the league, then The Club Cup.</p>
           <button id="btn-club" type="button" class="ko-play" disabled><span class="btn-label">Loading…</span></button>
@@ -4783,7 +4783,7 @@ function clubRatingOf(picks){
 }
 function runSeasonScreen(){
   seasonDropForNewDraft();
-  SEASONRUN={ owner:SEASON_TAB+Date.now(), season:RTPClub.seasonStart(clubOpponentPool(), Math.random), block:0, stage:'block', last:null, unit:null, pick:null, cup:null, signed:0 };
+  SEASONRUN={ owner:SEASON_TAB+Date.now(), season:RTPClub.seasonStart(clubOpponentPool(), Math.random), block:0, stage:'block', last:null, unit:null, pick:null, cup:null, signed:0, jan:janWindowOn(), wspins:0 };
   SEASONRUN.season.teams[0].ovr=seasonOvr();
   ga('club_season_started',{team_overall:seasonOvr(),draft_type:draftType,game_mode:gameMode});
   showScreen('season');
@@ -4794,6 +4794,18 @@ function seasonScorers(n){
   for(let i=0;i<n;i++){ const p=simPickScorer(squad); names.push(surnameOf(p.name||'')); }
   return names.join(', ');
 }
+// ---- The January transfer window (the owner's pick, 2026-12-23) ----
+// From 1 January to 2 February (the player's own date) a season started then gets two spins in
+// each window. Still one signing a window, so the board's limit of two a season holds. The second
+// window is Deadline Day. The flag is set when the season starts, so a season begun on 2 February
+// keeps it after midnight.
+const JAN_WINDOW = { to:{ month:1, day:2 } };   // January, then February up to this day (months from 0)
+function janWindowOn(d){
+  d = d || new Date();
+  const m=d.getMonth(), day=d.getDate();
+  return m===0 || (m===JAN_WINDOW.to.month && day<=JAN_WINDOW.to.day);
+}
+function seasonWindowName(R){ return R.jan ? (R.block===2 ? 'Deadline Day' : 'January window') : `Transfer window ${R.block} of 2`; }
 function seasonPlayBlock(){
   const R=SEASONRUN; if(!R || R.stage!=='block' || !seasonOwned()) return;
   R.last=RTPClub.seasonPlay(R.season, seasonOvr(), 3, Math.random).map(m=>Object.assign(m,{ scorers:seasonScorers(m.gf) }));
@@ -4803,15 +4815,18 @@ function seasonPlayBlock(){
 }
 // The transfer window: one spin of the wheel, on a club and decade that holds a man worth a look.
 async function seasonOpenWindow(){
-  const R=SEASONRUN; if(!R || R.stage!=='results' || !seasonOwned()) return;
+  const R=SEASONRUN; if(!R || !seasonOwned()) return;
+  const again = R.stage==='window' && R.jan && (R.wspins|0)<2;   // January: a second spin in the same window
+  if(R.stage!=='results' && !again) return;
+  R.wspins = again ? 2 : 1;
   const people=clubPickedPeople();
   const fits=u=>u.squad.some(p=>!people.has(RTPClub.personKey(p)) && RTPClub.swapTarget(gs.picks,p)>=0);
   const unit=RTPClub.spin(clubData().units, fits);
-  if(!unit){ R.stage='block'; return renderSeason(); }
-  R.unit=unit; R.pick=null; R.stage='window'; seasonSave();   // the wheel's answer is kept before the reels turn
+  if(!unit){ if(again) return renderSeason(); R.stage='block'; return renderSeason(); }
+  R.unit=unit; R.pick=null; R.showAll=false; R.stage='window'; seasonSave();   // the wheel's answer is kept before the reels turn
   R.stage='spinning';
   openSpinOverlay();
-  $('spin-round-label').textContent='Transfer window';
+  $('spin-round-label').textContent=R.jan ? `${seasonWindowName(R)} · spin ${R.wspins} of 2` : 'Transfer window';
   { const d=$('spin-dots'); if(d) d.innerHTML=''; }
   await doSpinAnim(unit.club, unit.era);
   await new Promise(r=>setTimeout(r,600));
@@ -4839,7 +4854,7 @@ function seasonSign(){
   ga('club_season_signing',{overall:man.overall,team_overall:seasonOvr(),window:R.block});
   seasonCloseWindow();
 }
-function seasonCloseWindow(){ const R=SEASONRUN; R.unit=null; R.pick=null; R.showAll=false; R.stage='block'; renderSeason(); }
+function seasonCloseWindow(){ const R=SEASONRUN; R.unit=null; R.pick=null; R.showAll=false; R.wspins=0; R.stage='block'; renderSeason(); }
 // ---- The Club Cup, played live ----
 // The season's model decides the tie (RTPClub.seasonCup: the title odds check-club holds).
 // The match screen then plays that result out, goal by goal, as it does a World Cup knockout.
@@ -5064,7 +5079,7 @@ async function buildSeasonShareCanvas(){
   const seg=[['RUN ',chalk],['THE ',gold],['PITCH',chalk]];
   let tot=0; for(const [t] of seg) tot+=x.measureText(t).width; let lx=CX-tot/2;
   for(const [t,col] of seg){ x.fillStyle=col; x.fillText(t,lx,112); lx+=x.measureText(t).width; }
-  x.textAlign='center'; x.font='400 22px '+LED; const tag='CLUB SEASON', tw=x.measureText(tag).width+40;
+  x.textAlign='center'; x.font='400 22px '+LED; const tag=R.jan?'CLUB SEASON · JANUARY WINDOW':'CLUB SEASON', tw=x.measureText(tag).width+40;
   x.fillStyle='#FF4D7E'; x.save(); x.transform(1,0,-0.14,1,0,0); x.fillRect(CX-tw/2+22,138,tw,40); x.restore();
   x.fillStyle=night; x.fillText(tag,CX,166);
   // the headline
@@ -5107,7 +5122,7 @@ async function buildSeasonShareCanvas(){
 function seasonShareText(){
   const R=SEASONRUN, S=R.season, me=RTPClub.seasonTable(S).find(r=>r.you), m=S.mine, n=r=>m.filter(q=>q.res===r).length;
   const { title, cupLine } = seasonHeadline(R, me);
-  return `${title} in my Club Season on Run The Pitch. ${me.pts} points (W${n('W')} D${n('D')} L${n('L')}), squad rating ${seasonOvr().toFixed(1)}. ${cupLine} Can you run a better season?`;
+  return `${title} in my ${R.jan?'January window ':''}Club Season on Run The Pitch. ${me.pts} points (W${n('W')} D${n('D')} L${n('L')}), squad rating ${seasonOvr().toFixed(1)}. ${cupLine} Can you run a better season?`;
 }
 // The picture where the phone can share a file, a download and a copied caption on a desktop,
 // the words alone as the last resort. The same ladder as the World Cup side's share.
@@ -5150,14 +5165,14 @@ function renderSeason(){
       + `<button type="button" class="cs-btn main" id="cs-play">${R.block===2?'Play the run-in':`Play Matchdays ${S.md+1} to ${S.md+3}`}<small>${R.block===2?`Matchdays 7 to 9, then ${RTPClub.CUP} for the top four`:'Then a transfer window'}</small></button>`;
   } else if(R.stage==='results' || R.stage==='spinning'){
     body = head + last + table
-      + `<button type="button" class="cs-btn main" id="cs-window"${R.stage==='spinning'?' disabled':''}>Open the transfer window<small>One spin. Sign one man, or keep your XI.</small></button>`;
+      + `<button type="button" class="cs-btn main" id="cs-window"${R.stage==='spinning'?' disabled':''}>${R.jan?`Open the ${R.block===2?'Deadline Day window':'January window'}<small>Two spins. Sign one man, or keep your XI.</small>`:'Open the transfer window<small>One spin. Sign one man, or keep your XI.</small>'}</button>`;
   } else if(R.stage==='window'){
     const opts=seasonWindowOptions(), pick=R.pick;
     // Most men on a wheel are weaker than the man they would replace. The ones who lift the squad
     // rating come first; the rest are one tap away. Nothing is taken off the wheel.
     const ups=opts.filter(o=>o.to>o.from), all=R.showAll || !ups.length, shown=all?opts:ups;
     body = `<div class="cs-card">
-        <div class="cs-tag" style="text-align:center">Transfer window ${R.block} of 2 · Squad rating ${seasonOvr().toFixed(1)}</div>
+        <div class="cs-tag" style="text-align:center">${seasonWindowName(R)}${R.jan?` · Spin ${R.wspins|0||1} of 2`:''} · Squad rating ${seasonOvr().toFixed(1)}</div>
         <div class="cs-wheel"><div><i>Club</i><b>${escapeHtml(R.unit.club)}</b></div><div class="y"><i>Era</i><b>${escapeHtml(R.unit.era)}</b></div></div>
         <div class="cs-sub" style="margin:2px 0 8px">${ups.length ? `${ups.length} ${ups.length===1?'man lifts':'men lift'} your squad rating.` : 'Nobody on this wheel lifts your squad rating.'}</div>
         ${shown.map(o=>`<button type="button" class="cs-pl${pick&&pick.man.player_id===o.man.player_id?' sel':''}" data-k="${opts.indexOf(o)}">
@@ -5169,6 +5184,7 @@ function renderSeason(){
       <div class="cs-bar">
         ${pick?`<div class="cs-swap">Signing <b>${escapeHtml(pick.man.name)}</b> (${pick.man.overall}) drops <b>${escapeHtml(pick.out.name)}</b> (${pick.out.overall}).<br>Squad rating <b>${pick.from.toFixed(1)}</b> to <b>${pick.to.toFixed(1)}</b></div>`:''}
         <button type="button" class="cs-btn" id="cs-sign"${pick?'':' disabled'}>${pick?'Sign him':'Pick a man to sign'}</button>
+        ${R.jan && (R.wspins|0)<2 ? `<button type="button" class="cs-btn ghost" id="cs-spin2">Spin again<small>Your last spin this window. This club goes.</small></button>` : ''}
         <button type="button" class="cs-btn ghost" id="cs-keep">Keep my XI</button>
       </div>`;
     c.innerHTML=body;
@@ -5177,6 +5193,7 @@ function renderSeason(){
     { const m=$('cs-more'); if(m) m.addEventListener('click',()=>{ R.showAll=true; renderSeason(); }); }
     $('cs-sign').addEventListener('click', seasonSign);
     $('cs-keep').addEventListener('click', seasonCloseWindow);
+    { const a=$('cs-spin2'); if(a) a.addEventListener('click', seasonOpenWindow); }
     if(!pick) window.scrollTo({top:0});   // a fresh window opens at its top; picking a man keeps the place
     return;
   } else if(R.stage==='final'){
@@ -5463,6 +5480,7 @@ function loadEmbeddedPlayers(){
 }
 
 async function boot(){
+  { const t=$('club-side-tag'); if(t && janWindowOn()) t.textContent='January window open'; }
   let fetchErr = null;
 
   // Single source of truth: the comprehensive dataset (1966-2026), fetched async
@@ -5573,6 +5591,7 @@ function howtoClub(){
     <ul>
       <li>Your XI joins a <b>${S.clubs} club league</b> and plays <b>${S.matches} matches</b>, ${S.blocks[0]} at a time.</li>
       <li>After the first and second block a <b>transfer window</b> opens. One spin. Sign one man, or keep your XI.</li>
+        <li>In January (to 2 February) each window gets <b>two spins</b>. Still one signing. The second window is <b>Deadline Day</b>.</li>
       <li>The <b>top ${S.cupSpots}</b> play <b>${escapeHtml(RTPClub.CUP)}</b>: a semi-final and a final, live.</li>
       <li>The Season board ranks points first, then goal difference, then the cup.</li>
     </ul>`;
