@@ -308,7 +308,7 @@ async function browser() {
       return r.fulfill({ body: SHELL, contentType: 'text/html; charset=utf-8' });
     });
     await page.goto('http://local.test/shell.html');
-    for (const s of ['hoops/util.js', 'hoops/career-kit.js', 'hoops/baller.js', 'hoops/sound.js', 'hoops/court.js', 'hoops/ticker.js']) await page.addScriptTag({ url: 'http://local.test/' + s });
+    for (const s of ['hoops/util.js', 'hoops/career-kit.js', 'hoops/baller.js', 'hoops/sound.js', 'hoops/court.js', 'hoops/possession.js', 'hoops/possession-ui.js', 'hoops/ticker.js']) await page.addScriptTag({ url: 'http://local.test/' + s });
     return { ctx, page, boom };
   }
   const ME = { look: { skin: 5, hair: 'braids', hc: 0, build: 'strong', shoes: 'club' }, c1: '#00471B', c2: '#EEE1C6', num: 34, age: 26 };
@@ -1342,6 +1342,28 @@ async function possessions() {
         ok(same === 0, `14 a floor painted a few rows at a time is the same floor, pixel for pixel (${same} off)`);
       }
       ok(!o.boom.length, `14 ${kind}: no page errors (${o.boom.join(' | ') || 'none'})`);
+      await o.ctx.close();
+    }
+
+    /* A MAN FACES WHERE HE RUNS, AND A DEFENDER THE BALL (2026-12-23): every
+       figure is drawn facing right, and the defense was mirrored the wrong way
+       round, its back to the man it guards. Run across the floor, up it and
+       back down it, you are drawn from your side, from behind and from the
+       front. The sim is held on a straight run, so nothing gets in the way. */
+    {
+      const o = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG' });
+      await o.page.waitForSelector('.ps', { timeout: 30000 }); await waitPlay(o.page);
+      const face = await o.page.evaluate(async () => {
+        const l = window.RTF_POSS_UI.live(), s = l.st, P = window.RTF_POSSESSION, step = P.step, out = {};
+        P.step = () => {};
+        const go = async (vx, vy) => { s.off[0].vx = vx; s.off[0].vy = vy; let v = null; for (const t0 = performance.now(); performance.now() - t0 < 15000;) { await new Promise((r) => requestAnimationFrame(r)); v = l.look && l.look().men.off0; if (v && v[6] === ({ '1': 90, '-1': 90, '0': vy < 0 ? 150 : 30 })[Math.sign(vx)] && performance.now() - t0 > 400) break; } return v ? [v[6], v[7]] : [0, 0]; };
+        out.right = await go(12, 0); out.left = await go(-12, 0); out.up = await go(0, -12); out.down = await go(0, 12); await go(0, 0);
+        s.off[0].vx = s.off[0].vy = 0; s.def.forEach((d) => { d.vx = d.vy = 0; }); for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r));
+        const m = l.look().men; out.def = s.def.map((d, i) => Math.abs(d.x - s.off[0].x) > 1.6 ? (m['def' + i][7] === (s.off[0].x < d.x ? 1 : 0) ? 1 : 0) : 1);
+        P.step = step; return out;
+      });
+      ok(face.right.join() === '90,0' && face.left.join() === '90,1' && face.up[0] === 150 && face.down[0] === 30, `14 you are drawn facing where you run: across, up the floor and back down it (${JSON.stringify(face)})`);
+      ok(face.def.every((x) => x === 1), `14 every defender faces the ball (${face.def.join('')})`);
       await o.ctx.close();
     }
 

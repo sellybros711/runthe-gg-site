@@ -228,6 +228,16 @@ function warmKit(k, poses, R){
     askSharp(k, p, R, fk);
   });
 }
+/* THE SAME MAN, TURNED. The rig is drawn from any side, so a man who runs is
+   the poses he always had seen from where he is going: across the floor from
+   his side, up it from behind, back down it from the front. */
+var SIDE_YAW = 90, STEPS = ['walk0', 'walk1', 'walk2', 'walk3'], BOUNCE = ['dribble0', 'dribble1', 'dribble2', 'dribble3'];
+function turnKit(k, yaw){
+  if (k.o.yaw === yaw) return k;
+  var c = k.turns || (k.turns = {});
+  return c[yaw] || (c[yaw] = kit('turn', k.look, Object.assign({}, k.o, { yaw: yaw })));
+}
+function hasFrame(k, pose, R){ var key = k.key + '|' + pose; return !!(FINE[key + '|' + R] || COARSE[key]); }
 var ME_POSES = ['block1', 'dribble0', 'dribble1', 'dribble2', 'dribble3', 'walk0', 'walk1', 'walk2', 'walk3', 'stand', 'shot0', 'shot1', 'shot2', 'shot3', 'shot4', 'cheer0', 'cheer1', 'sad0', 'dunk2', 'dunk3', 'dunk4'];
 var MATE_POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'ball', 'shot1', 'shot2', 'shot3', 'shot4', 'cheer0'];
 /* their five with the ball, when you are the one defending */
@@ -788,6 +798,11 @@ function play(host, o){
     restStick();
     [[meKit, DEFM ? DEF_POSES : ME_POSES], [defKit, DEFM ? OPP_POSES : DEF_POSES]].forEach(function(p){ warmKit(p[0], p[1], R); });
     mateKits.forEach(function(k){ if (k) warmKit(k, DEFM ? DEF_POSES : MATE_POSES, R); });
+    /* and turned, behind everything the play cannot start without */
+    [OFF_YAW, SIDE_YAW, DEF_YAW].forEach(function(yaw){
+      if (meKit.o.yaw !== yaw) warmKit(turnKit(meKit, yaw), DEFM ? STEPS : BOUNCE.concat(STEPS), R);
+      [defKit].concat(mateKits).forEach(function(k){ if (k && k.o.yaw !== yaw) warmKit(turnKit(k, yaw), k === defKit && DEFM ? STEPS.concat(BOUNCE) : STEPS, R); });
+    });
     if (st.role === 'big') warmKit(meBack, ['dribble0', 'dribble1', 'dribble2', 'dribble3'], R);
   }
   function layFloor(ms){
@@ -1016,8 +1031,16 @@ function play(host, o){
            keeps his eyes on you. Only a man at a run faces where he is going. */
         var watch = !(p[0] === 'off' && i === bk) && (p[0] === 'def' ? sp < 9 : sp < 5);
         if (p[0] === 'off' && i === 0 && st.move && st.move.id === 'drop') a.flip = Math.floor(st.move.t / 0.09) % 2 === 0;
-        else if (watch) { if (Math.abs(bx - m.x) > 1.5) a.flip = p[0] === 'off' ? bx < m.x : bx > m.x; }
-        else if (Math.abs(m.vx || 0) > 1.2) a.flip = p[0] === 'off' ? m.vx < 0 : m.vx > 0;
+        /* every figure is drawn facing right, from the front as from behind: the
+           defense was turned the wrong way round, its back to the ball */
+        else if (watch) { if (Math.abs(bx - m.x) > 1.5) a.flip = bx < m.x; }
+        else if (Math.abs(m.vx || 0) > 1.2) a.flip = m.vx < 0;
+        /* the side of him the camera sees: where he is going, once he has gone
+           that way for a beat, so a jab step never spins him */
+        var want = 0, vx = m.vx || 0, vy = m.vy || 0;
+        if (!watch && sp > 4 && phase === 'play') want = Math.abs(vx) > Math.abs(vy) * 1.2 ? SIDE_YAW : vy < 0 ? OFF_YAW : DEF_YAW;
+        if (want === a.want) a.wait = (a.wait || 0) + dt; else { a.want = want; a.wait = 0; }
+        if (a.wait > 0.1) a.yaw = want;
         a.sp = phase === 'play' ? sp : 0;
       });
     });
@@ -1179,6 +1202,10 @@ function play(host, o){
     var men = [];
     ['off', 'def'].forEach(function(side){ for (var i = 0; i < 5; i++) {
       var k = kitOf(side, i), pose = poseOf(side, i), a = anim[side][i], pl = placeOf(side, i);
+      /* turned the way he runs, once that side of him is back from the workers */
+      if (a.yaw && phase === 'play' && /^(walk|dribble)/.test(pose) && !(side === 'off' && i === 0 && !DEFM && (IN.holding || st.move || st.backing))) {
+        var tk = turnKit(k, a.yaw); if (tk === k || hasFrame(tk, pose, R)) k = tk;
+      }
       /* his frame, or the one he was in until it is back from the workers, or
          (the first time he is drawn) his stand, painted here if it has to be */
       var sp = sprite(k, pose, R, false);
@@ -1522,7 +1549,7 @@ function play(host, o){
      canvas's own pixels, in this frame */
   function look(){
     var on = function(b){ return [b[0] * VT.z + VT.x, b[1] * VT.z + VT.y, b[2] * VT.z + VT.x, b[3] * VT.z + VT.y].map(Math.round); }, men = {};
-    menNow().forEach(function(m){ var d = placeMan(m); men[m.side + m.i] = on([d.fx - 9 * d.c, d.top + 6 * d.c, d.fx + 9 * d.c, d.fy]).concat([+(d.c * VT.z).toFixed(3), +(d.F).toFixed(3)]); });
+    menNow().forEach(function(m){ var d = placeMan(m); men[m.side + m.i] = on([d.fx - 9 * d.c, d.top + 6 * d.c, d.fx + 9 * d.c, d.fy]).concat([+(d.c * VT.z).toFixed(3), +(d.F).toFixed(3), m.k.o.yaw, m.flip ? 1 : 0]); });
     return { z: VT.z, x: VT.x, y: VT.y, me: ME, men: men, rim: on(boxOf([{ rim: 1 }])), ball: BQ ? [Math.round(BQ.x * VT.z + VT.x), Math.round(BQ.y * VT.z + VT.y)] : null };
   }
   function clockWord(){ var c = Math.max(0, st.clock); return c >= 10 ? c.toFixed(0) : c.toFixed(1); }
