@@ -15974,6 +15974,8 @@ const FT_PLATES=['clubhouse','school','candy','neon','pirate','temple','canyon',
 function ftOn(){ return FT_SCREENS.includes(S.screen); }
 function ftClosetOn(){ try{ return S.screen==='setup' && !!S.setupEdit; }catch(e){ return false; } }
 function ftDesk(){ try{ return matchMedia('(min-width: 900px) and (min-height: 560px)').matches; }catch(e){ return false; } }
+// A phone held sideways: wide, and too short for the phone's column. The home has its own layout for it (.ft-land).
+function ftLand(){ try{ return matchMedia('(orientation: landscape) and (min-width: 560px) and (max-height: 559px)').matches; }catch(e){ return false; } }
 function ftGo(scr){ if(scr==='putthub'){ try{ localStorage.setItem('bag_putt_seen','1'); }catch(e){} } S.overlay=null; S.screen=scr; render(); }
 // the pixel check, drawn on the game's 18 by 18 icon grid and shaded by its medal renderer
 const FT_CHECK=["..................","..................","..................","..............hh..",".............hmm..","............hmmd..","...........hmmd...","..hh......hmmd....","..mmh....hmmd.....","..dmmh..hmmd......","...dmmhhmmd.......","....dmmmmd........",".....dmmd.........","......dd..........","..................","..................","..................",".................."];
@@ -16329,7 +16331,7 @@ function ftScene(side){
   else if(harvestLive()){ try{ hvStyleOnce(); sc.classList.add('harvest'); sc.insertAdjacentHTML('beforeend', hvSceneHTML()); }catch(e){} }
   // the Putt Putt side is the world you are in (the furthest one you have reached and uncovered)
   try{ const pl=sc.querySelector('.ft-plate'); if(pl){ let th='clubhouse'; try{ const m=window.RTT_PUTT.summary(puttHost()); if(m && FT_PLATES.includes(m.theme)) th=m.theme; }catch(e){}
-    pl.style.backgroundImage=`url(home/putt-${th}-${ftDesk()?'d':'p'}.jpg?v=${FT_PLATE_V})`; } }catch(e){}
+    pl.style.backgroundImage=`url(home/putt-${th}-${ftDesk()||ftLand()?'d':'p'}.jpg?v=${FT_PLATE_V})`; } }catch(e){}
   const img=sc.querySelector('.ft-hole'), ck=dailyCourseKey(todayKey());
   const have=(_dArt[ck]!==undefined)?_dArt[ck]:(dArtStored(ck)?_dArt[ck]:undefined);
   if(have) img.src=have;
@@ -16697,8 +16699,8 @@ function scrTitle(){
   if(!S.daily) restoreProfileIdentity();   // a Legend round swaps the look to the legend's; the home must show the player's own
   reconcileDailyAttempts();
   ftStyleOnce();
-  const putt=(()=>{ try{ return puttOn(); }catch(e){ return false; } })(), desk=ftDesk();
-  const root=$(`<div class="ft ft-home${putt?'':' solo'}"></div>`), sc=ftScene();
+  const putt=(()=>{ try{ return puttOn(); }catch(e){ return false; } })(), desk=ftDesk(), land=!desk&&ftLand();
+  const root=$(`<div class="ft ft-home${putt?'':' solo'}${land?' ft-land':''}"></div>`), sc=ftScene();
   if(wlScene(sc,false)) root.classList.add('wl');
   root.appendChild(sc);
   root.appendChild(ftTopBar());
@@ -16711,9 +16713,13 @@ function scrTitle(){
   const tee=$(`<div class="ft-tee"><div class="ft-teebox"></div><div class="ft-markers"><i></i><i></i></div><button type="button" class="ft-fig" aria-label="Your golfer. Open the closet">${pxFigureHTML(S.look,h)}${decorLive()==='spooky'?(spkStyleOnce(),'<span class="ft-pk">'+spkEl('pumpkin',22)+'</span>'):''}${wlFigHTML()}</button></div>`);
   tee.querySelector('.ft-fig').onclick=()=>ftCloset();
   tee.appendChild(ftTag(desk));
-  root.appendChild(tee);
+  // a phone held sideways: the gift note and the Today bar are a strip across the top, and under it the two doors stand
+  // at the sides with the golfer between them
+  const lb=land?$(`<div class="ft-lbody"><div class="ft-lstrip"></div><div class="ft-lmain"></div></div>`):null, strip=lb&&lb.firstChild, main=lb?lb.lastChild:root;
+  if(lb) root.appendChild(lb);
+  main.appendChild(tee);
   if(pend){ const n=$(`<button type="button" class="ft-giftnote"><span class="ft-gi">${ftIcon('gift')}</span><span><b>Your day ${pend.n} gift is here</b>${esc(loginRewLabel(pend.rew))}. Tap to open it.</span></button>`);
-    n.onclick=()=>{ ftBurst(n); claimLoginGift(); }; (desk?root:tee).appendChild(n); root.classList.add('has-gift'); }
+    n.onclick=()=>{ ftBurst(n); claimLoginGift(); }; (desk?root:strip||tee).appendChild(n); root.classList.add('has-gift'); }
   // the Today bar: today's pins, the Tour Pass and the countdown in one bar. Top right on a desktop, under the tag on a phone.
   // On a desktop its pins open the pin sheet as a popover hung under it; a phone keeps the bottom sheet (below).
   const today=ftTodayBar(cd);
@@ -16723,19 +16729,19 @@ function scrTitle(){
       const pop=$(`<div class="ft-pop" role="dialog" aria-label="Today's pin sheet" tabindex="-1"><button type="button" class="ft-popc" aria-label="Close the pin sheet">×</button></div>`);
       pop.querySelector('.ft-popc').onclick=()=>ftSheetClose(); pop.appendChild(ftSheet(false)); col.appendChild(pop); }
     root.appendChild(col); }
-  else { if(cbk) tee.appendChild(cbk); tee.appendChild(today); }
+  else { const at=strip||tee; if(cbk) at.appendChild(cbk); at.appendChild(today); }
   // THE TWO DOORS (the owner's pick, 2026-12-01). Each says what it is and has two buttons that say what they do: the gold
   // one plays (Continue, with what it resumes, or Play 18, or Play hole 1) and the glass one opens the tour's hub. The
   // title taps to the hub too, for a thumb that lands there, but the keyboard goes play, then hub.
   const pp=ftProPlay(), chev='<i class="ft-chev" aria-hidden="true"></i>';
   const playBtn=(o,m)=>`<button type="button" class="ft-play" aria-label="${esc(o.verb)}: ${esc(o.sub)}${m?`. ${m.lives|0} of ${m.max||9} lives`:''}"><i class="ft-tri"></i><span class="ft-pl"><b>${esc(o.verb)}</b><small>${esc(o.sub)}</small></span>${m?ftLives(m.lives,m.max):''}</button>`;
   const pro=$(`<div class="ft-door pro" data-side="pro"><button type="button" class="ft-dbtn" tabindex="-1" aria-label="Open Pro Tour"><span class="ft-dt">Pro Tour</span></button><div class="ft-dacts">${playBtn(pp)}<button type="button" class="ft-hub" aria-label="Open Pro Tour: career, head to head and Play 18">Open Pro Tour${chev}</button></div></div>`);
-  pro.querySelector('.ft-dbtn').onclick=pro.querySelector('.ft-hub').onclick=()=>ftGo('protour'); pro.querySelector('.ft-play').onclick=pp.go; root.appendChild(pro);
+  pro.querySelector('.ft-dbtn').onclick=pro.querySelector('.ft-hub').onclick=()=>ftGo('protour'); pro.querySelector('.ft-play').onclick=pp.go; if(land) main.insertBefore(pro,tee); else root.appendChild(pro);
   if(putt){ let m=null; try{ m=window.RTT_PUTT.summary(puttHost()); }catch(e){}
     const pz=ftPuttPlay(m);
     const door=$(`<div class="ft-door putt" data-side="putt"><button type="button" class="ft-dbtn" tabindex="-1" aria-label="Open Putt Putt"><span class="ft-dt">Putt Putt${puttNewTag()?'<span class="ft-new">New</span>':''}</span></button><div class="ft-dacts">${playBtn(pz,m)}<button type="button" class="ft-hub" aria-label="Open Putt Putt: worlds, the Daily Hole and the Members Tour">Open Putt Putt${chev}</button></div></div>`);
     door.querySelector('.ft-dbtn').onclick=door.querySelector('.ft-hub').onclick=()=>ftGo('putthub');
-    door.querySelector('.ft-play').onclick=()=>{ try{ track('home_play_putt'); }catch(e){} openPutt(); }; root.appendChild(door); }
+    door.querySelector('.ft-play').onclick=()=>{ try{ track('home_play_putt'); }catch(e){} openPutt(); }; main.appendChild(door); }
   // desktop: the seam leans toward the other side while you hover one
   root.querySelectorAll('.ft-door').forEach(d=>{ const on=()=>root.setAttribute('data-hov',d.getAttribute('data-side')), off=()=>root.removeAttribute('data-hov');
     d.addEventListener('mouseenter',on); d.addEventListener('mouseleave',off); d.addEventListener('focusin',on); d.addEventListener('focusout',off); });
@@ -16792,6 +16798,7 @@ const FT_FIT=[['',130],['ft-tight',84],['ft-tight ft-tighter',56],['ft-tight ft-
 function ftFitHome(root){
   const fit=()=>{ try{
     if(!root.isConnected) return;
+    if(root.classList.contains('ft-land')){ ftFitLand(root); wlFit(root); return; }
     const fig=root.querySelector('.ft-fig img.pxfigsm'), tee=root.querySelector('.ft-tee');
     const doors=[...root.querySelectorAll('.ft-door')]; if(!tee || !doors.length) return;
     if(fig && !fig.dataset.h0) fig.dataset.h0=parseFloat(fig.style.height)||0;
@@ -16812,15 +16819,44 @@ function ftFitHome(root){
   // size (the ad banner fills or is closed, the tab bar arrives, a browser bar slides), which no size watch on them can
   // see, so .ft-gauge runs from the top of the screen to the doors' foot and its height changes instead. One fit per
   // frame; a fit that settles on the same layout changes no size, so it cannot wake the observer again.
+  // Sideways the doors are in .ft-lbody, whose own height is the room, so it is watched too.
   const gauge=$('<i class="ft-gauge" aria-hidden="true"></i>'); root.appendChild(gauge);
   let raf=0; const soon=()=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; fit(); }); };
   try{ ftFitHome._ro && ftFitHome._ro.disconnect(); ftFitHome._ro=new ResizeObserver(soon);
-    [gauge,...root.querySelectorAll('.ft-door,.ft-tee')].forEach(e=>ftFitHome._ro.observe(e)); }catch(e){}
+    [gauge,...root.querySelectorAll('.ft-door,.ft-tee,.ft-lbody,.ft-lstrip')].forEach(e=>ftFitHome._ro.observe(e)); }catch(e){}
   try{ document.fonts && document.fonts.ready.then(soon); }catch(e){}
-  window.removeEventListener('resize', ftFitHome._on); ftFitHome._on=soon;
-  window.addEventListener('resize', soon, {passive:true});
+  window.removeEventListener('resize', ftFitHome._on); ftFitHome._on=()=>{
+    // the phone was turned: the other layout is a different home, so draw it (a sheet on top redraws the home as it closes)
+    if(root.isConnected && !S.overlay && S.screen==='title' && !ftDesk() && ftLand()!==root.classList.contains('ft-land')) return render();
+    soon(); };
+  window.addEventListener('resize', ftFitHome._on, {passive:true});
   // the banner says when its height changes: fit before that frame is painted, so the titles never flash over the bar
   window.removeEventListener('rtg-sticky', ftFitHome._ad); ftFitHome._ad=fit; window.addEventListener('rtg-sticky', fit);
+}
+/* THE HOME SIDEWAYS FITS ITS SCREEN (the owner, 2026-12-22: "fix sideways phone layout"). The room is .ft-lbody, between
+   the top bar and the tab bar. Same idea as above: measure, and give way in steps. The golfer takes what is left between
+   the doors, up to his drawn size. The strip says less first (ft-ls1, ft-ls2: also when its words do not fit its width; ft-lwrap gives the
+   welcome back card its own row),
+   then the golfer steps off and the doors go flat, a gold and a glass button side by side with the tag between the
+   titles (ft-flat). If even that is too tall the home scrolls, with the doors first (ft-lscroll). Nothing here is
+   placed by hand, so nothing can sit on anything else. */
+const FT_LGOLF=64;
+function ftFitLand(root){
+  const body=root.querySelector('.ft-lbody'), fig=root.querySelector('.ft-fig img.pxfigsm'); if(!body) return;
+  if(fig && !fig.dataset.h0) fig.dataset.h0=parseFloat(fig.style.height)||0;
+  const aura=root.querySelector('.ft-fig .au-parts'), at=body.scrollTop, C=root.classList;
+  const size=(px)=>{ if(!fig) return; fig.style.height=px+'px'; if(aura) aura.style.fontSize=Math.max(6,Math.round(px*0.11))+'px'; };
+  const wide=()=>[...root.querySelectorAll('.ft-lstrip,.ft-giftnote b,.ft-tdpass,.ft-tdk,.ft-tdn,.ft-tds,.ft-cd,.ft-cb,.ft-cbtop,.ft-cbt,.ft-cbbuy')].some(e=>e.scrollWidth>e.clientWidth+1);
+  const tall=()=>body.scrollHeight>body.clientHeight+0.5;
+  const set=(flat,s)=>{ C.remove('ft-ls1','ft-ls2','ft-lwrap','ft-flat','ft-lscroll'); if(flat) C.add('ft-flat'); if(s) C.add('ft-ls1'); if(s===2) C.add('ft-ls2'); if(s===3) C.add('ft-lwrap'); };
+  const steps=root.querySelector('.ft-cb')?[0,1,2,3]:[0,1,2];
+  for(const flat of [false,true]) for(const s of steps){
+    set(flat,s); if(!flat) size(FT_LGOLF);
+    if(wide() || tall()) continue;
+    if(flat || !fig) return;
+    // he grows until the row under the strip is full
+    let lo=FT_LGOLF, hi=+fig.dataset.h0||225; while(hi-lo>1){ const m=(lo+hi)>>1; size(m); if(tall()) hi=m; else lo=m; } size(lo); return; }
+  C.add('ft-lscroll'); body.scrollTop=at;
 }
 /* THE BIG SCREEN (the owner, 2026-12-10, on a 2000 px wide screen: the Tour Pass card was a fifth of the width, the
    middle was empty sky and the golfer sat at the bottom). The home was drawn for a 1440 x 900 desktop in fixed pixels.
@@ -17295,6 +17331,72 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
 .ft-home.ft-tighter .ft-cbt{font-size:18px}
 .ft-home.ft-nogolfer .ft-fig,.ft-home.ft-nogolfer .ft-teebox{display:none}
 .ft-home.ft-nogolfer .ft-tag{margin-top:0}
+
+
+/* A PHONE HELD SIDEWAYS (ftLand, ftFitLand): the gift note and the Today bar in a strip under a slimmer top bar, then the
+   two doors at the sides with the golfer between them. Rows and columns, so nothing overlaps. Safe areas at both sides. */
+.ft-land .ft-tb{padding-top:calc(env(safe-area-inset-top,0px) + 4px);padding-bottom:4px} .ft-land .ft-word img{height:38px}
+.ft-land .ft-tb .ft-pill{position:relative} .ft-land .ft-tb .ft-pill::after{content:'';position:absolute;inset:-7px 0}
+.ft-land .ft-moon,.ft-land .wl-moon{right:27%;top:calc(env(safe-area-inset-top,0px) + 118px);width:44px} .ft-land.ft-flat .ft-moon,.ft-land.ft-flat .wl-moon{display:none}
+.ft-land .wl-lights{top:calc(env(safe-area-inset-top,0px) + 39px)}
+/* the tab bar stands 5px over the 58 it is counted as */
+.ft-lbody{position:absolute;z-index:12;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 47px);bottom:calc(var(--ftnav) + 5px);display:flex;flex-direction:column;gap:8px;overflow:hidden;padding:7px max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px))}
+.ft-lstrip{flex:none;display:flex;align-items:stretch;gap:8px;min-width:0}
+.ft-land .ft-lstrip .ft-giftnote{position:relative;left:auto;right:auto;top:auto;flex:0 0 auto;max-width:236px;min-height:44px;padding:5px 12px 5px 9px}
+.ft-land .ft-giftnote b{font-size:15px;white-space:nowrap}
+.ft-land .ft-lstrip .ft-today{flex:1 1 0;min-width:0;width:auto;max-width:none;margin:0;grid-template-columns:auto minmax(0,1fr) auto}
+.ft-land .ft-today .ft-tdpins{flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;min-height:44px;padding:5px 12px;border-bottom:0;border-right:1px solid var(--glt)}
+.ft-land .ft-today .ft-tdpass{min-height:44px;padding:5px 12px;gap:10px}
+.ft-land .ft-tdring{width:40px;height:40px} .ft-land .ft-tdring>b{width:32px;height:32px}
+.ft-land .ft-tdn{font-size:18px} .ft-land .ft-tdbar{height:5px;margin:2px 0 1px}
+.ft-land .ft-lstrip .ft-cd{grid-column:auto!important;width:auto!important;border-top:0!important;border-left:1px solid var(--glt)!important;flex-direction:column;gap:5px;padding:5px 10px;min-height:44px;font-size:10px;letter-spacing:.03em}
+.ft-land .ft-lstrip .ft-cb{flex:1 1 0;min-width:0;width:auto;max-width:none;margin:0;padding:4px 4px 4px 12px;display:flex;align-items:center;gap:8px;text-align:left;border-radius:14px}
+.ft-land .ft-cb + .ft-today{flex:0 0 auto;grid-template-columns:auto auto}
+.ft-land .ft-cb + .ft-today .ft-tdpins{border-right:0}
+.ft-land .ft-cbtop{flex:1 1 0;width:auto;min-width:96px;align-items:flex-start;text-align:left;gap:2px;min-height:44px;justify-content:center}
+.ft-land .ft-cbrow,.ft-land .ft-cbk,.ft-land .ft-cbv{display:none}
+.ft-land .ft-cbt{font-size:16px;white-space:nowrap} .ft-land .ft-cbs{font-size:11px;line-height:1.2}
+.ft-land .ft-cbbuy{flex:0 1 auto;width:auto;min-width:112px;min-height:44px;margin:0;padding:6px 10px;font-size:12px;border-radius:11px}
+.ft-land .ft-cbx{position:relative;order:3;right:auto;top:auto;flex:none;width:44px;height:44px;margin-left:-6px;background:none}
+/* the strip says less: first the small print, then only what it is */
+.ft-land.ft-ls1 .ft-tdk,.ft-land.ft-ls1 .ft-tdv{display:none}
+.ft-land.ft-ls1 .ft-giftnote > span:last-child{font-size:0}
+.ft-land.ft-ls1 .ft-tdring{width:36px;height:36px} .ft-land.ft-ls1 .ft-tdring>b{width:29px;height:29px;font-size:14px}
+.ft-land.ft-ls1 .ft-cbs{display:none}
+.ft-land.ft-ls2 .ft-tds{display:none}
+.ft-land.ft-ls2 .ft-giftnote b{white-space:normal;font-size:13px;width:78px} .ft-land.ft-ls2 .ft-giftnote{gap:7px;padding:4px 7px}
+.ft-land.ft-ls2 .ft-lbody{gap:6px;padding-top:5px} .ft-land.ft-ls2 .ft-today .ft-tdpins{padding:4px 8px;gap:4px} .ft-land.ft-ls2 .ft-today .ft-tdpass{padding:4px 8px;gap:8px} .ft-land.ft-ls2 .ft-tdn{font-size:16px}
+.ft-land.ft-ls2 .ft-cbt{font-size:14px;white-space:normal}
+.ft-land.ft-ls2 .ft-lstrip .ft-cd{padding:5px 7px;font-size:9px} .ft-land.ft-ls2 .ft-lstrip .ft-cdt{font-size:12px}
+.ft-land.ft-lwrap .ft-lstrip{flex-wrap:wrap} .ft-land.ft-lwrap .ft-lstrip .ft-cb{flex:1 0 100%;box-sizing:border-box;order:3}
+.ft-land.ft-lwrap .ft-lstrip .ft-today{flex:1 1 0;grid-template-columns:minmax(0,1fr) auto} .ft-land.ft-lwrap .ft-cbs{display:block}
+/* the doors and the golfer. 16px clears the tab bar's raised Pass button */
+.ft-lmain{position:relative;flex:1 0 auto;display:grid;grid-template-columns:clamp(166px,25.5vw,270px) minmax(0,1fr) clamp(166px,25.5vw,270px);column-gap:10px;align-items:end}
+.ft-land .ft-door{position:relative;left:auto;right:auto;bottom:auto;width:auto;min-width:0;gap:6px;margin-bottom:6px}
+.ft-land .ft-dt{font-size:32px;white-space:nowrap;text-shadow:0 2px 3px rgba(0,0,0,.55),0 4px 18px rgba(0,0,0,.6)} .ft-land .ft-dacts{gap:8px} .ft-land .ft-play{min-height:46px;padding-top:4px;padding-bottom:4px}
+.ft-land .ft-door.putt .ft-play{gap:8px;padding-left:11px;padding-right:6px}
+.ft-land .ft-tee{position:relative;left:auto;top:auto;transform:none;min-width:0;max-width:100%;margin-bottom:16px;justify-self:center}
+.ft-land .ft-tag{max-width:100%;box-sizing:border-box;padding:6px 12px 6px 9px;gap:8px} .ft-land .ft-tagt{min-width:0} .ft-land .ft-grom{width:14px;height:14px}
+.ft-land .ft-nm{font-size:14px;letter-spacing:1.5px} .ft-land .ft-meta{display:none}
+.ft-land .ft-stk{font-size:10px;margin-top:3px;min-width:0} .ft-land .ft-stk svg{width:12px;height:12px} .ft-land .ft-stk>span:not(.ft-frz){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-land.solo .ft-lmain{grid-template-columns:clamp(166px,25.5vw,270px) minmax(0,1fr)}
+/* flat: the golfer steps off, the buttons go side by side and the tag stands between the titles */
+.ft-land.ft-flat .ft-lmain{flex:none;margin:auto 0;padding-bottom:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;align-items:start}
+.ft-land.ft-flat .ft-dbtn{min-height:34px;justify-content:center} .ft-land.ft-flat .ft-dt{font-size:30px}
+.ft-land.ft-flat .ft-door{gap:3px} .ft-land.ft-flat .ft-dacts{flex-direction:row;gap:7px}
+.ft-land.ft-flat .ft-play{flex:1 1 0;min-width:0;min-height:44px} .ft-land.ft-flat .ft-dacts .ft-hub{flex:0 0 auto;padding:0 11px;font-size:11px;letter-spacing:.4px;gap:7px}
+.ft-land.ft-flat .ft-fig,.ft-land.ft-flat .ft-teebox{display:none}
+.ft-land.ft-flat .ft-tee{position:absolute;left:0;right:0;top:0;margin:0 auto;width:max-content;max-width:calc(100% - 300px)}
+.ft-land.ft-flat .ft-tag{margin:0;padding:4px 11px 4px 8px} .ft-land.ft-flat .ft-nm{font-size:13px} .ft-land.ft-flat .ft-stk{margin-top:1px}
+.ft-land.ft-flat.ft-ls2 .ft-dbtn{min-height:32px} .ft-land.ft-flat.ft-ls2 .ft-lmain{padding-bottom:7px} .ft-land.ft-flat.ft-ls2 .ft-play{padding-top:3px;padding-bottom:3px}
+/* a small phone with a notch: "Members · Hole 18" fits whole beside the lives */
+@media (max-width:700px){ .ft-land.ft-flat .ft-dacts{gap:6px} .ft-land.ft-flat .ft-dacts .ft-hub{padding:0 8px;font-size:10.5px;letter-spacing:0} .ft-land.ft-flat .ft-hub .ft-chev{display:none} .ft-land.ft-flat .ft-door.putt .ft-play{gap:6px;padding-left:9px;padding-right:5px} }
+.ft-land.ft-flat.solo .ft-lmain{grid-template-columns:minmax(0,1fr)}
+/* not even that fits: the home scrolls, the play buttons first */
+.ft-land.ft-lscroll .ft-lbody{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ft-land.ft-lscroll .ft-lmain{margin:0;padding-bottom:4px} .ft-land.ft-lscroll .ft-lstrip{order:2;padding-bottom:18px}
+/* the pin sheet keeps inside a short screen and scrolls */
+.ft-land .ft-sheetbox{max-width:560px;margin:0 auto;box-sizing:border-box;max-height:calc(100% - var(--ftnav) - 8px);overflow-y:auto}
 
 /* hubs */
 .ft-hub .ft-body{position:absolute;z-index:10;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 56px);bottom:var(--ftnav);overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none;-webkit-overflow-scrolling:touch;padding:6px max(14px,env(safe-area-inset-right,0px)) 26px max(14px,env(safe-area-inset-left,0px))}
