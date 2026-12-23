@@ -70,7 +70,7 @@ const READ = () => {
     price: '$' + TOURPASS.usd.toFixed(2), pennant: t('.ft-pennant'), gift: aria('.ft-giftnote'), giftUp: !!document.querySelector('.ft-giftnote.claim .fth-dot'), cd: document.querySelectorAll('.fth-notes > .ft-cd').length, cdAny: document.querySelectorAll('.ft-cd').length,
     course: DAILY_COURSES[dailyCourseKey(todayKey())].v, sw: document.documentElement.scrollWidth, vw: innerWidth, open: !!S.ftSheetOpen }; };
 // the pass card, inside the Today sheet
-const PASS = () => { S.ftSheetOpen = true; render(); const t = (q) => { const e = document.querySelector('.fth-sheet .ft-tdpass ' + q); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; }, p = document.querySelector('.fth-sheet .ft-tdpass');
+const PASS = () => { S.overlay = null; S.ftSheetOpen = true; render(); const t = (q) => { const e = document.querySelector('.fth-sheet .ft-tdpass ' + q); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; }, p = document.querySelector('.fth-sheet .ft-tdpass');
   const ex = passLootSummary('prem').cos.length, r = { k: t('.ft-tdk'), n: t('.ft-tdn'), s: t('.ft-tds'), v: t('.ft-tdv'), go: t('.ft-tdgo'), bar: !!(p && p.querySelector('.ft-tdbar')), full: !!p && Math.abs(p.getBoundingClientRect().width - document.querySelector('.fth-sheet .ft-sheet').clientWidth) < 2, tag: !!document.querySelector('.fth-sheet .ft-tag .ft-nm'),
     ex, wantV: `Start at tier ${passBoostTiers()} · ${ex} winter exclusives · ${coinFmt(TOURPASS.coins)} coins · ${TOURPASS.packs} packs`, wantGo: '$' + TOURPASS.usd.toFixed(2) + ' ›' };
   if (p) p.click(); r.opens = S.overlay; r.shut = !S.ftSheetOpen; S.overlay = null; S.ftSheetOpen = false; render(); return r; };
@@ -249,7 +249,8 @@ try {
         await page.evaluate(() => { render(); }); await page.waitForTimeout(200); const n = await page.evaluate(FIT, side); await page.evaluate(() => sessionStorage.clear());
         ok(`${at}, ${who}: logo, buttons, golfer, in order, and nothing on anything, cut or off the screen`, fine(a) && a.has === has && a.ad === 0 && a.golfer >= min[0], a);
         ok(`${at}, ${who}, the ad lands: the same`, up && c.ad >= 50 && fine(c) && c.has === has && c.golfer >= min[1], c);
-        ok(`${at}, ${who}: closing the ad hands its room back`, z.cls === n.cls && Math.abs(z.golfer - n.golfer) <= 3 && fine(z), [[a.golfer, c.golfer, z.golfer, n.golfer], z]);
+        // he breathes: his box is up to 0.6% shorter from one moment to the next
+        ok(`${at}, ${who}: closing the ad hands its room back`, z.cls === n.cls && Math.abs(z.golfer - n.golfer) <= 1 + n.golfer * .007 && fine(z), [[a.golfer, c.golfer, z.golfer, n.golfer], z]);
       }
       if (iso === DEC) { await stage(page, own); await page.click('.ft-tdpins'); await page.waitForTimeout(450);
         const s = await page.evaluate(() => { const e = document.querySelector('.ft-sheetbox,.ft-pop'), r = e.getBoundingClientRect(), n = document.querySelector('#rttnav'), on = n && getComputedStyle(n).display !== 'none'; return { t: r.top, b: r.bottom, foot: on ? n.getBoundingClientRect().top : innerHeight }; });

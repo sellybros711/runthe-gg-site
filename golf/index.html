@@ -16983,6 +16983,9 @@ body:has(.fth[data-view=harvest]) #rttnav{background:linear-gradient(180deg,#4e2
 .fth-dock .fth-badge{top:calc(2px*var(--u));left:calc(50% + 7px*var(--u))}
 .fth-d .fth-notes{left:auto;right:calc(28px*var(--u));bottom:calc(13px*var(--u) + var(--sticky-ad-h,0px));width:calc((100vw - max(388px,calc(480px*var(--u))))/2 - 56px*var(--u));max-width:calc(420px*var(--u));flex-direction:column-reverse;align-items:flex-end;gap:calc(8px*var(--u))}
 .fth-d .fth-notes .ft-cb{flex:none;width:100%;box-sizing:border-box}.fth-d .fth-notes .ft-cbt{font-size:calc(19px*var(--u))}.fth-d .fth-notes .ft-cbs{font-size:max(12px,calc(13px*var(--u)))}.fth-d .fth-notes .ft-cd{font-size:max(13px,calc(14px*var(--u)))}
+/* the countdown takes the left of the dock, the card the right; on a narrow window the card stands its button under its words */
+.fth-d .fth-notes .ft-cd{position:fixed;left:calc(28px*var(--u));bottom:calc(13px*var(--u) + var(--sticky-ad-h,0px))}
+@media (max-width:1179px){.fth-d .fth-notes .ft-cb{flex-wrap:wrap;row-gap:4px;padding:7px 9px 9px 11px}.fth-d .fth-notes .ft-cbtop{flex:1 1 60%}.fth-d .fth-notes .ft-cbk,.fth-d .fth-notes .ft-cbs{display:none}.fth-d .fth-notes .ft-cbbuy{flex:1 0 100%;order:4;min-height:44px}}
 .fth-d .ft-popx{z-index:21}.fth-d .ft-pop{position:absolute;z-index:22;left:calc(28px*var(--u) + var(--h,52px) + 10px*var(--u));top:calc(84px*var(--u));width:390px;zoom:max(1,var(--u));max-height:calc((100vh - 84px*var(--u) - var(--sticky-ad-h,0px) - 16px)/max(1,var(--u)));display:flex;flex-direction:column}
 .fth-d .ft-pop::before{left:80px;background:var(--g1);border-color:var(--rim)}
 .fth-d .gad-ph.gad-ph-home{top:var(--gadt,470px)}

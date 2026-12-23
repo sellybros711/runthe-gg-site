@@ -301,10 +301,11 @@ try {
     const SCREENS = [['the draft', () => { reset(); S.mode = 'easy'; S.screen = 'draft'; render(); }],
       ['Your Creation', () => { CATS.forEach((c, i) => S.slots[c.k] = { golfer: GOLFERS[i * 7].name, value: 84 }); S.current = null; S.screen = 'build'; render(); }],
       ['a Career season', null]];
+    // the home has no avatar in its top row since 2026-12-23: the golfer himself is the picture
     if (w > 900) for (const s of ['title', 'protour']) SCREENS.unshift([s === 'title' ? 'the home' : 'the Pro Tour hub', s]);
     for (const [name, go] of SCREENS) {
       if (name === 'a Career season') await career(page); else if (typeof go === 'string') await page.evaluate((s) => { S.overlay = null; S.screen = s; render(); }, go); else await page.evaluate(go);
-      const INK = () => { const im = document.querySelector('.bnprofile img, .ft-me img'); if (!im || !im.complete || im.naturalWidth < 8 || im.getBoundingClientRect().width < 16) return 0;
+      const INK = () => { const im = document.querySelector('.bnprofile img, .ft-me img, .fth .ft-fig .pxfigsm'); if (!im || !im.complete || im.naturalWidth < 8 || im.getBoundingClientRect().width < 16) return 0;
         const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
         const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) n++; return n / (c.width * c.height); };
       await page.waitForFunction((f) => eval('(' + f + ')')() > 0.2, INK.toString(), { timeout: 8000 }).catch(() => {});
