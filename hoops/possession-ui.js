@@ -382,7 +382,7 @@ function floorPainter(key, Ly, c1, c2, mine, theirs){
   var put = function(i, r, g, b){ d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; };
   /* where it is seen from, and how big the people and the boards are against
      the floor (court.js draws its floor small under big men) */
-  var CAM = Ly.cam || ARENA, corner = !!Ly.cam, pm = Ly.people || 1, hb = HB * (Ly.boards || 1), hs = HS * (Ly.boards || 1), small = !!Ly.small, thin = Ly.line || 0.17;
+  var CAM = Ly.cam || ARENA, corner = !!Ly.cam, pm = Ly.people || 1, hb = HB * (Ly.boards || 1), hs = HS * (Ly.boards || 1), small = !!Ly.small, xb = Ly.wall || XB, xs = xb - XB + XS, thin = Ly.line || 0.17;
   /* from a corner a row runs across the screen on a slope: he still sits up straight */
   var lean = corner ? 0.49 : 0;
   var RIM = P.RIM, Cx = CAM.C[0], Cy = CAM.C[1], Cz = CAM.C[2], f0 = Ly.f0;
@@ -457,28 +457,29 @@ function floorPainter(key, Ly, c1, c2, mine, theirs){
       var i = (cy * cw + cx) * 4, a = ((cx + 0.5) * Q - Ly.ox) / f0, dx = bx + CAM.r[0] * a, dy = by + CAM.r[1] * a;
       var x = Cx + t * dx, y = Cy + t * dy, ax = abs(x), col = null, u, z, te;
       /* the benches and the table stand in front of what is behind them */
-      if (ax > XS && dx * x > 0) {
-        sgn = x < 0 ? -1 : 1; te = (sgn * XS - Cx) / dx; z = (Cz + te * dz) / CAM.zk; u = Cy + te * dy;
+      if (ax > xs && dx * x > 0) {
+        sgn = x < 0 ? -1 : 1; te = (sgn * xs - Cx) / dx; z = (Cz + te * dz) / CAM.zk; u = Cy + te * dy;
         if (te > 0 && z > 0 && z < hs && u > 4 && u < 46 && (col = side((u - 4) / pm + (corner ? 10 : 0), z * HS / hs, sgn > 0))) { put(i, Math.max(DEEP[0], col[0] * 0.86), Math.max(DEEP[1], col[1] * 0.86), Math.max(DEEP[2], col[2] * 0.86)); continue; }
       }
       /* a camera outside the bowl looks in over its near walls: only a far one is hit */
-      if ((y < YB && dy < 0) || (ax > XB && dx * x > 0)) {
+      if ((y < YB && dy < 0) || (ax > xb && dx * x > 0)) {
         /* past the edge of the bowl: which wall the line of sight left by */
-        var tb = dy < 0 ? (YB - Cy) / dy : 1e9, ts = dx < 0 ? (-XB - Cx) / dx : dx > 0 ? (XB - Cx) / dx : 1e9, back = tb < ts;
+        var tb = dy < 0 ? (YB - Cy) / dy : 1e9, ts = dx < 0 ? (-xb - Cx) / dx : dx > 0 ? (xb - Cx) / dx : 1e9, back = tb < ts;
         te = back ? tb : ts; sgn = dx < 0 ? -1 : 1; z = (Cz + te * dz) / CAM.zk;
         if (z < hb) {
           col = corner ? board(24 - (Cy + te * dy) / pm, z * HB / hb, true) : board((back ? Cx + te * dx : Cy + te * dy) + (back ? 24 : 0), z, back);
           put(i, Math.max(DEEP[0], col[0]), Math.max(DEEP[1], col[1]), Math.max(DEEP[2], col[2])); continue;
         }
         /* the slopes: from the top of the board, RISE feet up for each foot back */
-        var hz = hb * CAM.zk, t1 = ((YB - Cy) * RISE + hz - Cz) / (dz + dy * RISE), t2 = ((sgn * Cx - XB) * RISE + hz - Cz) / (dz - sgn * dx * RISE);
+        var hz = hb * CAM.zk, t1 = ((YB - Cy) * RISE + hz - Cz) / (dz + dy * RISE), t2 = ((sgn * Cx - xb) * RISE + hz - Cz) / (dz - sgn * dx * RISE);
         if (t1 <= 0 || dy >= 0) t1 = 1e9; if (t2 <= 0) t2 = 1e9;
         back = t1 < t2; te = Math.min(t1, t2);
-        stands(back ? Cx + te * dx : Cy + te * dy, (back ? YB - (Cy + te * dy) : sgn * (Cx + te * dx) - XB) * 1.177, cx, cy, i, back ? Math.max(0, abs(Cx + te * dx) - 26) * 0.005 : 0.1);
+        stands(back ? Cx + te * dx : Cy + te * dy, (back ? YB - (Cy + te * dy) : sgn * (Cx + te * dx) - xb) * 1.177, cx, cy, i, back ? Math.max(0, abs(Cx + te * dx) - 26) * 0.005 : 0.1);
         continue;
       }
       var r0, g1, b2, W = 25, inb = ax <= W && y >= 0;
-      if (ax > 28.6 || y < -5.2) { r0 = strip[0]; g1 = strip[1]; b2 = strip[2]; }
+      /* where a wall is set back (court.js) the apron runs out to the benches */
+      if (ax > (corner && x < 0 ? Math.max(28.6, xs - 2.4) : 28.6) || y < -5.2) { r0 = strip[0]; g1 = strip[1]; b2 = strip[2]; }
       else {
         /* the boards run up the floor, each its own shade, with a seam and a joint */
         var bnd = Math.floor((x + 40) / 0.8), hj = HJ[bnd]; if (hj == null) hj = HJ[bnd] = B.hash(bnd * 31) % 37;
@@ -502,7 +503,7 @@ function floorPainter(key, Ly, c1, c2, mine, theirs){
       sh = sh > 0 ? band(sh, 8, cx, cy) * 34 : 0;
       r0 = r0 * m + sh; g1 = g1 * m + sh * 0.93; b2 = b2 * m + sh * 0.78;
       /* and the board's own light, lying on the floor under it */
-      var near = corner ? -21 - x : 5 - y;
+      var near = corner ? 13 - xb - x : 5 - y;
       if (near > 0) { var bl = band(near / 14 * (0.7 + 0.3 * Math.sin(x * 0.9)), 6, cx, cy) * 0.55; r0 += (LED[2][0] - r0) * bl; g1 += (LED[2][1] - g1) * bl; b2 += (LED[2][2] - b2) * bl; }
       put(i, Math.max(DEEP[0], r0), Math.max(DEEP[1], g1), Math.max(DEEP[2], b2));
     }
@@ -1741,7 +1742,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    of the board in front of the far stands, which is where the crowd starts. */
 var ARENA_API = { cameraAt: cameraAt, project: project, hop: hop, bulbs: bulbs,
   painter: function(L, c1, c2, mine, theirs){ return floorPainter('', L, c1, c2, mine, theirs); },
-  line: function(L){ return [project(L, -XB, 90, HB * (L.boards || 1)), project(L, -XB, -60, HB * (L.boards || 1))]; } };
+  line: function(L){ return [project(L, -(L.wall || XB), 90, HB * (L.boards || 1)), project(L, -(L.wall || XB), -60, HB * (L.boards || 1))]; } };
 window.RTF_POSS_UI = {
   arena: ARENA_API,
   API_VERSION: 1, PRACTICE: PRACTICE,

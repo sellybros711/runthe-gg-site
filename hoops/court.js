@@ -290,7 +290,7 @@ function lensOf(cw, ch, rimX, playY, R, small){
 /* the floor for a lens and a club's colours: { cv } once it is painted, and
    step(ms) paints a few rows more until it is */
 function arenaFloor(L, c1, c2, mine, theirs){
-  var key = [L.dw, L.dh, L.f0, L.ox, L.oy, L.small ? 1 : 0, c1, c2, mine, theirs].join('|');
+  var key = [L.dw, L.dh, L.f0, L.ox, L.oy, L.small ? 1 : 0, L.wall, c1, c2, mine, theirs].join('|');
   for (var i = 0; i < FLOORS.length; i++) if (FLOORS[i].key === key) return FLOORS[i];
   var job = arena().painter(L, c1, c2, mine, theirs), f = { key: key, cv: null, step: function(ms){ if (!f.cv && (f.cv = job.step(ms))) { job = null; PAINTS++; } return f.cv; } };
   FLOORS.unshift(f); FLOORS.length = Math.min(FLOORS.length, 2);
@@ -404,11 +404,12 @@ function stage(host, opts){
     st.floor = null;
     if (opts.hoop && arena()) {
       /* A TALL PHONE SPENDS ITS SPARE ROWS ON FLOOR: the play stands higher and
-         the near side of the court runs down under it. st.fy is where the floor
-         ends behind the play, at the foot of the boards. */
-      var gap = st.playY - backLine(cw, ch, rimX, R);
-      if (ch > 160 && ch > cw * 0.9) { st.playY = st.floorY = Math.min(st.floorY, Math.max(124, Math.round(ch * 0.385 + gap))); st.rim[1] = Math.max(18, st.playY - 86); }
-      st.fy = Math.round(st.playY - gap);
+         the near side of the court runs down under it. st.fy is where the stands
+         start behind the play, over the boards, and the building fits the frame:
+         its wall is set back to meet it (setBack), far enough on a tall frame
+         that the basket stands clear of the crowd. */
+      if (ch > 160 && ch > cw * 0.9) { st.fy = Math.round(ch * 0.385); st.playY = st.floorY = Math.min(st.floorY, Math.max(124, st.fy + 88)); st.fy = Math.min(st.fy, st.playY - 88); st.rim[1] = Math.max(18, st.playY - 86); }
+      setBack(cw, ch, rimX, R);
       pave();
     }
     /* his whole vocabulary, in the background behind anything urgent: the
@@ -432,13 +433,21 @@ function stage(host, opts){
     draw();
   }
   st.fit = fit;
-  function backLine(cw, ch, rimX, R){
-    var L = lensOf(cw, ch, rimX, st.playY, R), q = arena().line(L).map(function(p){ return [p.x / R, p.y / R]; }), x = rimX - 40;
-    return q[0][1] + (q[1][1] - q[0][1]) * (x - q[0][0]) / (q[1][0] - q[0][0]);
+  /* how far off the far wall is, in feet, for the stands to start at st.fy
+     (read at the middle of the play: the wall runs down the screen to the rim) */
+  function setBack(cw, ch, rimX, R){
+    var L = lensOf(cw, ch, rimX, st.playY, R), lo = 29, hi = 80;
+    for (var i = 0; i < 12; i++) {
+      L.wall = (lo + hi) / 2;
+      var q = arena().line(L), x = (rimX - 40) * R, y = q[0].y + (q[1].y - q[0].y) * (x - q[0].x) / (q[1].x - q[0].x);
+      if (y > st.fy * R) lo = L.wall; else hi = L.wall;
+    }
+    st.wall = Math.round(hi * 2) / 2;
   }
   function pave(){
     st.tall = Math.max(st.ch, Math.ceil((window.innerHeight || 0) / st.k));
     st.lens = lensOf(st.cw, st.tall, st.rim[0], st.playY, st.R, /^(hs|gl)$/.test(opts.room || ''));
+    st.lens.wall = st.wall;
     var f = arenaFloor(st.lens, roomC1 || '#c8102e', roomC2 || '#ffffff', opts.c1 || '#c8102e', opts.oc || '#3a4566');
     st.laid = f; st.floor = st.room = f.cv;
     /* painted a few rows a frame, so a slow phone never stops on the press; a
