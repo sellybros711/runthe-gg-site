@@ -61,7 +61,9 @@ function backfill(st){
 }
 var S = null;
 function store(){ if (!S) S = load(); return S; }
-function save(){
+/* `wait` hands back the account's answer to this write, or null for a guest
+   (modes-ui.js modePush). Only Delete career and New career ask for it. */
+function save(wait){
   /* A season pays the moment it is filed, keyed on the career and the year,
      so this is asked on every save and pays each season once. */
   if (S && S.cur && window.RTF_EARN) { try { window.RTF_EARN.career(S.cur); } catch (e) {} }
@@ -69,7 +71,7 @@ function save(){
   /* the player card republishes who he is when the career moves (debounced) */
   if (window.RTF_CARD && window.RTF_CARD.changed) { try { window.RTF_CARD.changed(); } catch (e) {} }
   var M = window.RTF_MODES_UI;
-  if (M && M.write) M.write(KEY);
+  return M && M.write ? M.write(KEY, wait) : null;
 }
 /* After a pull from the shelf, what is in memory was read from the old copy. */
 function reload(){
@@ -5530,7 +5532,11 @@ function renderHero(){
    ON THE ACCOUNT it is the slot's own rule (hoops/cloud.js): a clearing is a
    write like any other, so save() with nobody in `cur` takes him off every
    device that has not played him further. Deleting the row instead would let a
-   second device put him back. */
+   second device put him back.
+   THE ACCOUNT CAN SAY NO: another device played him further, so its save wins
+   and comes back here. Nothing is called deleted until the account has
+   answered, and a no is told in the same sheet, over the newer save, with the
+   same question once more (`no`). A guest has no account to ask. */
 var frontDlg = null;
 function frontActs(L, off){
   var box = $('ch-acts'), nw = $('b-newcareer'), del = $('b-delcareer');
@@ -5546,7 +5552,7 @@ function frontWho(L){
   var y = L.season ? L.season.year : L.year;
   return (y ? seasonTag(y) + ' · ' : '') + 'Age ' + L.age + ' · ' + C.show(C.view(L).ovr) + ' OVR';
 }
-function frontAsk(fresh){
+function frontAsk(fresh, no){
   var L = store().cur;
   if (!L || L.retired || !league()) return;
   var seed = String(L.seed), sh = $('rtf-front');
@@ -5556,10 +5562,11 @@ function frontAsk(fresh){
     sh.innerHTML = '<div class="k-sheet in"></div>';
     document.body.appendChild(sh);
   }
-  var h = fresh ? 'Start a new career?' : 'Delete this career?', box = sh.querySelector('.in');
+  var h = no ? (fresh ? 'Not replaced' : 'Not deleted') : fresh ? 'Start a new career?' : 'Delete this career?', box = sh.querySelector('.in');
   box.innerHTML = '<h3 class="k-h1">' + h + '</h3>'
     + '<div class="fr-who"><b id="fr-name">' + esc(L.name) + '</b><span id="fr-line">' + esc(frontWho(L)) + '</span></div>'
-    + '<div id="fr-say">' + (fresh ? '<p>You get one career at a time. A new one replaces ' + esc(L.name) + '.</p>' : '')
+    + '<div id="fr-say">' + (no ? '<p id="fr-no-why">' + (no === seed ? 'He was played further on another device. This is the newer save.' : 'Another device started a different career. This is it.') + '</p>' : '')
+    + (fresh ? '<p>You get one career at a time. A new one replaces ' + esc(L.name) + '.</p>' : '')
     + '<p><b>This cannot be undone.</b> He will not go in your Hall of Fame.</p>'
     + '<p>Your coins, closet, packs, Floor Rep, streak and finished careers stay.</p></div>'
     + '<div class="fr-btns"><button class="k-btn k-sec" id="fr-no" type="button">Keep him</button>'
@@ -5574,19 +5581,61 @@ function frontAsk(fresh){
     if (him) {
       st.cur = null;
       if (fresh) { st.last = null; st.rest = null; form = null; }
-      save();
+      var said = save(true);
+      if (said && said.then) {
+        var free = frontHold(fresh);
+        said.then(function(res){ free(); frontDone(fresh, seed, res); }, function(){ free(); frontDone(fresh, seed, null); });
+        return;
+      }
     }
-    if (frontDlg) frontDlg.close();
-    if (him && fresh) { open(); window.scrollTo(0, 0); return; }
-    renderHero();
-    /* what else on the front page draws him: the daily strip and the Floor Pass */
-    try { if (window.RTF_DAILY_UI) window.RTF_DAILY_UI.render(); } catch (e) {}
-    try { if (window.RTF_PASS_UI) window.RTF_PASS_UI.render(); } catch (e) {}
-    P.toast(him ? 'Career deleted.' : 'That career has changed. Nothing was deleted.');
-    var go = $('b-career');
-    if (go) go.focus({ preventScroll: true });
+    frontDone(fresh, him ? seed : null, him ? { ok: true } : null);
   };
   frontDlg = K.dialog(sh, { label: h, onClose: function(){ frontDlg = null; } });
+}
+/* The answer is on its way: the sheet stays, and no key or tap does anything
+   until it lands. The transport gives up on its own, so this always ends. */
+function frontHold(fresh){
+  var box = $('rtf-front').querySelector('.in'), yes = $('fr-yes');
+  var stop = function(e){ e.preventDefault(); e.stopPropagation(); };
+  yes.textContent = fresh ? 'Replacing' : 'Deleting';
+  yes.disabled = $('fr-no').disabled = true;
+  box.setAttribute('aria-busy', 'true');
+  box.setAttribute('tabindex', '-1');
+  box.focus({ preventScroll: true });
+  window.addEventListener('keydown', stop, true);
+  window.addEventListener('click', stop, true);
+  return function(){
+    window.removeEventListener('keydown', stop, true);
+    window.removeEventListener('click', stop, true);
+    box.removeAttribute('aria-busy');
+  };
+}
+/* What happened, read off the save as it now stands: a refused write has
+   already put the account's newer one in its place. `seed` is null when the
+   man asked about was not on the card any more. */
+function frontDone(fresh, seed, res){
+  S = null;
+  var L = store().cur, still = !!L && !L.retired, late = !!res && res.ok === false;
+  if (frontDlg) frontDlg.close();
+  if (seed && !still && !late && fresh) {
+    open(); window.scrollTo(0, 0);
+    if (!res) P.toast('Your account did not answer. He could come back.');
+    return;
+  }
+  renderHero();
+  /* what else on the front page draws him: the daily strip and the Floor Pass */
+  try { if (window.RTF_DAILY_UI) window.RTF_DAILY_UI.render(); } catch (e) {}
+  try { if (window.RTF_PASS_UI) window.RTF_PASS_UI.render(); } catch (e) {}
+  if (seed && still) {
+    /* the sheet hands focus back to the button that asks the same thing */
+    $(fresh ? 'b-newcareer' : 'b-delcareer').focus({ preventScroll: true });
+    frontAsk(fresh, String(L.seed) === seed ? seed : 'other');
+    return;
+  }
+  P.toast(!seed ? 'That career has changed. Nothing was deleted.' : late ? 'That career is already over on your account.'
+    : res ? 'Career deleted.' : 'Deleted here. Your account did not answer.');
+  var go = $('b-career');
+  if (go) go.focus({ preventScroll: true });
 }
 
 /* THE CAST ON THE FRONT PAGE'S STAGE. In the middle, yours: the career in

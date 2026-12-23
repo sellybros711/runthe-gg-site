@@ -744,6 +744,87 @@ async function main() {
       ok((await readLs(one.page, 'rtf.life.v1')).cur === null, 'and the first device lets him go on its next pull, rather than putting him back');
     }
 
+    // ---- a delete the account refuses is told, never called done ----------
+    /* One device plays the career on while the other sits on its front page with the old
+       save. The old save's delete is refused, which is 103's rule and stays. The page used
+       to say Career deleted all the same, and he was back on the next load. It says he was
+       played further, shows the newer save, and asks once more, and that yes goes through. */
+    {
+      const C = require(path.join(HERE, 'career.js'));
+      const step = (L, n) => { const a = L.age; for (let g = 0; g < 9000 && L.age < a + n && !L.retired; g++) { if (L.pending.length) C.choose(L, 0); else C.step(L); } return L; };
+      const older = C.migrate(wire(him)), newer = step(wire(older), 2);
+      ok(newer.age === older.age + 2 && !newer.retired, `the far device's career is two years on (${older.age} to ${newer.age})`);
+      const put = (d, cur, rev) => d.page.evaluate(([cur, rev]) => {
+        localStorage.setItem('rtf.life.v1', JSON.stringify({ cur, hof: [] }));
+        const r = JSON.parse(localStorage.getItem('rtf.rev.v1') || '{}'); r.life = rev; localStorage.setItem('rtf.rev.v1', JSON.stringify(r));
+        window.RTF_CAREER_UI.reload();
+      }, [cur, rev]);
+      /* the account's copy as the far device left it, and the near one behind it */
+      const behind = async (rev, far) => {
+        await two.page.evaluate(() => { document.querySelector('#b-mark').click(); });
+        shelf.rows.set('user-one/rtf/life', { ok: true, slot: 'life', progress: rev, payload: { rev, v: { cur: far === undefined ? newer : far, hof: [] } }, saved_at: new Date().toISOString() });
+        await put(two, older, rev - 4);
+      };
+      const settled = async () => { await quiet(two.page); await two.page.waitForFunction(() => { const s = document.querySelector('#rtf-front .in'); return !s.hasAttribute('aria-busy'); }, null, { timeout: 15000 }).catch(() => {}); await two.page.waitForTimeout(150); };
+      const front = () => two.page.evaluate(() => { const sh = document.querySelector('#rtf-front'), up = !!sh && !sh.hidden; return { up, text: up ? sh.innerText : '', focus: document.activeElement.id,
+        card: document.querySelector('#ch-cur').innerText, shown: !document.querySelector('#ch-cur').hidden, home: document.querySelector('#s-home').classList.contains('active'), toast: document.querySelector('#toast').textContent }; });
+      const lifeRow = () => shelf.rows.get('user-one/rtf/life').payload;
+      const press = (id) => two.page.evaluate((id) => document.querySelector(id).click(), id);
+      for (const [btn, name, rev] of [['#b-delcareer', 'Delete career', 40], ['#b-newcareer', 'New career', 60]]) {
+        await behind(rev);
+        await two.page.evaluate(() => { document.querySelector('#toast').textContent = ''; });
+        await press(btn); await press('#fr-yes'); await settled();
+        const f = await front();
+        ok(lifeRow().v.cur && lifeRow().rev === rev, `${name}, refused: the further career is still on the account (rev ${lifeRow().rev})`);
+        ok(f.home && f.up && /played further on another device/i.test(f.text) && /not (deleted|replaced)/i.test(f.text), `${name}, refused: the page says so and stays put (${JSON.stringify(f.text.slice(0, 60))}, toast "${f.toast}")`);
+        ok(!/deleted\./i.test(f.toast), `${name}, refused: nothing is called deleted ("${f.toast}")`);
+        ok(f.shown && f.card.includes('Age ' + newer.age) && f.text.includes('Age ' + newer.age) && /cannot be undone/i.test(f.text), `${name}, refused: the newer career is on the card and in the question (${JSON.stringify(f.card.slice(0, 60))})`);
+        ok(f.focus === 'fr-no', `${name}, refused: focus is on the way out (${f.focus})`);
+        if (!f.up) continue;
+        const held = JSON.stringify(await readLs(two.page, 'rtf.life.v1'));
+        await press('#fr-no');
+        ok(JSON.stringify(await readLs(two.page, 'rtf.life.v1')) === held && JSON.parse(held).cur.age === newer.age && lifeRow().rev === rev, `${name}, refused, then Keep him: the newer career stays, here and there`);
+        await press(btn); await press('#fr-yes'); await settled();
+        ok(lifeRow().v.cur === null && lifeRow().rev === rev + 1, `${name}, asked again: one more yes takes the newer career off the account (rev ${lifeRow().rev})`);
+        const g = await front();
+        ok(name === 'New career' ? !g.home : g.home && !g.shown && /career deleted/i.test(g.toast), `${name}, asked again: and it goes where it should ("${g.toast}")`);
+      }
+      /* a yes on the refused question itself, and a yes queued behind a write in flight:
+         the answer it hears first is the other write's, which was a yes */
+      await behind(80);
+      let free; shelf.hold = { wait: new Promise((r) => { free = r; }) };
+      await two.page.evaluate(() => { const M = window.RTF_PAGE.cloudMode; M.push('life', () => ({ payload: { rev: 80, v: JSON.parse(localStorage.getItem('rtf.life.v1')) }, progress: 80 })); });
+      await press('#b-delcareer'); await press('#fr-yes');
+      await two.page.waitForTimeout(150);
+      const wait = await two.page.evaluate(() => { const y = document.querySelector('#fr-yes'), sh = document.querySelector('#rtf-front'); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return { up: !sh.hidden, off: y.disabled, toast: document.querySelector('#toast').textContent }; });
+      ok(wait.up && wait.off, 'until the account answers, the sheet waits and nothing is claimed');
+      shelf.rows.set('user-one/rtf/life', { ok: true, slot: 'life', progress: 90, payload: { rev: 90, v: { cur: newer, hof: [] } }, saved_at: new Date().toISOString() });
+      shelf.hold = null; free();
+      await settled();
+      const q = await front();
+      ok(q.up && /played further/i.test(q.text), `a delete queued behind another write still hears its own no (${JSON.stringify(q.text.slice(0, 40))}, toast "${q.toast}")`);
+      if (q.up) { await press('#fr-yes'); await settled(); }
+      ok(lifeRow().v.cur === null, 'and Delete career on that very sheet finishes it');
+      /* a different man there: he is named, and never called the same one played on */
+      await behind(94, Object.assign(wire(newer), { seed: 'somebody-else', name: 'Other Fella' }));
+      await press('#b-delcareer'); await press('#fr-yes'); await settled();
+      const o = await front();
+      ok(o.up && /Other Fella/.test(o.text) && /different career/i.test(o.text) && !/played further/i.test(o.text) && lifeRow().v.cur, `a different career on the account is asked about by name (${JSON.stringify(o.text.slice(0, 40))})`);
+      if (o.up) await press('#fr-no');
+      /* the career had already ended there: nobody is left to ask about */
+      await behind(100, null);
+      await press('#b-delcareer'); await press('#fr-yes'); await settled();
+      const e = await front();
+      ok(!e.up && !e.shown && /already over/i.test(e.toast), `a career that ended on the other device is said to be over ("${e.toast}")`);
+      /* no answer at all is not a yes */
+      await behind(120);
+      await two.page.route('**/rpc/ps_save_put', (r) => r.abort());
+      await press('#b-delcareer'); await press('#fr-yes'); await settled();
+      const n = await front();
+      ok(!n.up && !n.shown && /did not answer/i.test(n.toast), `with no answer the page says it is gone here only ("${n.toast}")`);
+      await two.page.unroute('**/rpc/ps_save_put');
+    }
+
     // ---- somebody else's browser -----------------------------------------
     /* TWO ACCOUNTS ON ONE BROWSER. Signing in as somebody else must NOT fold the previous
        reader's runs, rings and streak into their cabinet: that is a disclosure rather than a
