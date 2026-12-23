@@ -1829,6 +1829,7 @@ section('a keyboard reaches every choice');
     const big=[...document.querySelectorAll('#s-career button.big')].find(b=>b.offsetWidth>0); if(big) big.click();
     const t=Date.now(); let opt=null;
     while(Date.now()-t<8000){ await new Promise(r=>setTimeout(r,100)); try{ closeModal(); }catch(_){}
+      const tv=document.querySelector('#tvBack.open'); if(tv) tv.click();                    // tap through the show open
       document.getElementById('sceneBack') && document.getElementById('sceneBack').click();   // finish the typing
       opt=document.querySelector('#sceneBack.open #sceneOpts:not(.pending) .scene-opt'); if(opt) break; }
     if(!opt) return {noScene:true};

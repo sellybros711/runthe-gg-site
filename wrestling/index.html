@@ -10017,7 +10017,7 @@ document.addEventListener('keydown',pressStartGone,true);
    A scene, the tour, a ceremony, a moment card and a modal all sit above the
    screen. Driving the screen under one of them pressed buttons the player
    could not see, and a pad-only player got stuck on the first scene. */
-const PAD_OVERLAYS=['sceneBack','tourBack','ceremonyBack','momentBack','modalBack'];
+const PAD_OVERLAYS=['tvBack','chapBack','sceneBack','tourBack','ceremonyBack','momentBack','modalBack'];
 function padScope(){
   for(const id of PAD_OVERLAYS){ const o=document.getElementById(id); if(o && o.classList.contains('open')) return o; }
   return document.querySelector('.screen.active') || document.body;
@@ -10040,12 +10040,15 @@ function padPress(b){
     // a scene line still typing: A finishes it, the way a tap does
     const typing=scope.id==='sceneBack' && scope.querySelector('.typing');
     if(typing){ scope.click(); return; }
+    // the show: A is the next beat, not the Skip button that holds the focus
+    if(scope.id==='tvBack'){ scope.click(); return; }
     const f=document.activeElement;
     if(f && f!==document.body && f.click && scope.contains(f) && padEls(scope).includes(f)){ sfx('select'); f.click(); return; }
     // nothing focused: A is the screen's main action, the way a console menu's is
     const big=[...scope.querySelectorAll('button.big')].find(x=>x.offsetWidth>0 && !x.disabled && !x.closest('.pending'));
     if(big){ big.click(); return; }
     spatialMove('DOWN'); return; }
+  if(b==='B' && scope.id==='tvBack'){ const sk=document.getElementById('tvSkip'); if(sk) sk.click(); return; }
   if(b==='B' && scope.id==='sceneBack'){ const wp=document.getElementById('sceneWalkPast'); if(wp){ wp.click(); } return; }
   if(b==='B'){ const mb=document.getElementById('modalBack'); if(mb && mb.classList.contains('open') && typeof closeModal==='function'){ closeModal(); return; }
     if(G && G.screen && G.screen!=='career' && G.screen!=='home' && G.screen!=='fight' && G.screen!=='promo' && typeof go==='function') go('career'); }
@@ -19146,6 +19149,7 @@ function tvCard(excl){
 let TV3D=null, TV_RUN=0;
 function tvShow(kind, then){
   const back=$('tvBack');
+  if(back && back.classList.contains('open')) return;     // a second press never restarts the show
   if(!back || !G || !G.car){ then(); return; }
   const c=G.car, b=c.booking||{}, o=b.o||null, pid=myPromoId(), pr=promoById(pid)||{short:'',name:''};
   const show = (o&&o.ppv) ? o.ppv : tvName(pid);
@@ -19181,7 +19185,7 @@ function tvShow(kind, then){
     $('tvL3').className='tv-l3'+(bt.big?' big':'')+(bt.main?' main':'');
     $('tvK').textContent=bt.k; $('tvT').textContent=bt.t; $('tvS').textContent=bt.s||'';
     void $('tvL3').offsetWidth; $('tvL3').classList.add('in');
-    clearTimeout(timer); timer=setTimeout(step, bt.big?2600:2100);
+    clearTimeout(timer); timer=setTimeout(step, bt.big?1900:bt.main?1900:1500);
   };
   back.classList.add('open'); back.classList.remove('r3d');
   try{
