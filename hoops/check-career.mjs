@@ -5428,6 +5428,36 @@ async function browser() {
       }
       const said = (p) => p > 60 ? 'Undrafted' : ordinal(p), ordinal = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
       ok(cb.some((x) => x.pick[0] !== x.pick[1]) && cb.every((x) => { const r = x.rows.find((y) => y.k === 'pick'); return x.pick[0] === x.pick[1] ? !r : r && r.was === said(x.pick[0]) && r.now === said(x.pick[1]) && r.up === x.pick[1] < x.pick[0]; }), `${tag}: a day at the combine says where the board had you and where it has you now (${cb.map((x) => x.pick.join(' to ')).join(', ')})`);
+      /* WHERE HE IS AND WHAT TO PRESS (the owner, 2026-12-23: "not easy to follow").
+         The season is four steps with his lit, the line counts the games, one
+         button on Now is the loud one, and what a press did stands over the road
+         that got him here. Each phase is a life of the engine's, not a mock. */
+      const at = await page.evaluate(() => {
+        const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league, out = [];
+        const WANT = { combine: 'Combine', draft: 'Draft night', pre: 'Preseason', early: 'Season', mid: 'Season', late: 'Season', po: 'Playoffs', off: 'Summer' };
+        for (const ph of Object.keys(WANT)) {
+          let hit = null;
+          for (let i = 0; i < 60 && !hit; i++) {
+            const L = C.newLife({ seed: 'where' + i, league: lg, start: 'draft', pos: C.POS[i % 5] }); let g = 0;
+            while (!L.retired && g++ < 500) { if (L.phase === ph && (ph === 'combine' || ph === 'draft' || L.season) && !(ph !== 'combine' && L.pending.length)) { hit = L; break; } if (L.pending.length) C.choose(L, 0); else C.step(L); }
+          }
+          if (!hit) { out.push({ ph, none: true }); continue; }
+          st.cur = hit; RTF_CAREER_UI.paintPress({ beats: [], result: null });
+          const li = [...document.querySelectorAll('#cr-trk li')], on = li.filter((x) => x.getAttribute('aria-current') === 'step');
+          const loud = [...document.querySelectorAll('#s-car .k-btn')].filter((e) => e.getClientRects().length && !e.classList.contains('k-sec') && !e.closest('.k-scrim'));
+          const s = hit.season;
+          out.push({ ph, want: WANT[ph], on: on.map((x) => x.textContent), steps: li.length, wide: li.some((x) => x.firstElementChild.nextElementSibling.offsetWidth > x.clientWidth), fill: on[0] ? on[0].querySelector('i').style.width : '', line: document.querySelector('.k-actx b').textContent,
+            g: s ? s.g : null, y: s ? s.year : null, loud: loud.map((e) => e.id), card: hit.pending.length });
+        }
+        return out;
+      });
+      ok(at.length === 8 && at.every((x) => !x.none && x.on.length === 1 && x.on[0] === x.want && x.steps >= 3 && !x.wide), `${tag}: the season is steps and the one he is in is lit (${at.map((x) => x.ph + ' ' + (x.on || ['none']).join()).join(', ')})`);
+      ok(at.filter((x) => /early|mid|late/.test(x.ph)).every((x) => x.line.includes('Game ' + x.g + ' of 82') && x.fill === Math.round(x.g / 82 * 100) + '%') && at.filter((x) => x.ph === 'off').every((x) => x.line === 'Summer ' + x.y), `${tag}: the line counts the games out of 82, and a summer is not Game 82 (${at.map((x) => x.line).join('; ')})`);
+      ok(at.filter((x) => !x.card).every((x) => x.loud && x.loud.length === 1 && x.loud[0] === 'cr-next'), `${tag}: one loud button on Now, and it is the one that moves the career (${at.map((x) => (x.loud || []).join('+')).join(', ')})`);
+      const first = await find('combine', 0);
+      if (first) { await page.waitForTimeout(60); await pick('.cr-choice[data-i="0"]'); await page.waitForTimeout(400); await page.keyboard.press('Escape'); await page.waitForTimeout(60); }
+      const order = await page.evaluate(() => { const r = document.querySelector('#cr-stage .cr-result'), b = document.querySelector('#cr-roadbox'); return r ? { road: !!b, top: !b || !!(r.compareDocumentPosition(b) & 4), first: document.querySelector('#cr-stage').firstElementChild === r } : null; });
+      ok(!!order && order.top && order.first, `${tag}: what a press did is the first thing on Now (${JSON.stringify(order)})`);
       ok(boom.length === 0, `${tag}: no page errors (${boom.join(' | ') || 'none'})`);
       await ctx.close();
     }

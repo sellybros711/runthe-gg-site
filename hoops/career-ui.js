@@ -1142,8 +1142,8 @@ var CSS = [
 'body:has(#s-car.active.cr-app) #cr-shell{display:block;}',
 'body:has(#s-car.active) .appbar,body:has(#s-car.active) footer.legal{display:none;}',
 'html:has(#s-car.active.cr-app){scroll-padding-top:calc(104px + env(safe-area-inset-top,0px));scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom,0px));}',
-'#s-car.cr-app{--cr-tabs:64px;padding-top:calc(92px + env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(var(--cr-tabs) + env(safe-area-inset-bottom,0px) + 16px);}',
-'@media (min-width:920px){#s-car.cr-app{--cr-tabs:0px;padding-top:calc(92px + env(safe-area-inset-top,0px) + 16px);}',
+'#s-car.cr-app{--cr-tabs:64px;padding-top:calc(106px + env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(var(--cr-tabs) + env(safe-area-inset-bottom,0px) + 16px);}',
+'@media (min-width:920px){#s-car.cr-app{--cr-tabs:0px;padding-top:calc(106px + env(safe-area-inset-top,0px) + 16px);}',
 '  .wrap:has(#s-car.active.cr-app){margin-left:max(104px,calc((100vw - 1040px) / 2));}}',
 '@media (min-width:1240px){.wrap:has(#s-car.active.cr-app){margin-left:max(104px,calc((100vw - 1160px) / 2));}}',
 'body:has(#s-car.active.cr-app) .k-toasts{bottom:var(--cr-toast-b,calc(80px + env(safe-area-inset-bottom,0px)));}',
@@ -1174,7 +1174,7 @@ var CSS = [
 '#s-car.cr-app[data-ctab="me"] .cr-me{display:block;}',
 '#s-car.cr-app .cr-me{padding:12px 4px 4px;}#s-car.cr-app .cr-me > .k-eyebrow{margin:0 10px 8px;}',
 /* Your moves is a tab: the same sheet, laid flat between the bars */
-'#cr-sheet.cr-flat{position:fixed;top:calc(92px + env(safe-area-inset-top,0px));bottom:calc(var(--cr-tabs) + env(safe-area-inset-bottom,0px));left:0;right:0;z-index:30;display:block;',
+'#cr-sheet.cr-flat{position:fixed;top:calc(106px + env(safe-area-inset-top,0px));bottom:calc(var(--cr-tabs) + env(safe-area-inset-bottom,0px));left:0;right:0;z-index:30;display:block;',
 '  overflow-y:auto;overscroll-behavior:contain;background:var(--k-floor);}',
 '#cr-sheet.cr-flat[hidden]{display:none;}',
 /* a screen between the bars, not a sheet: no scrim, so nothing to dim or soften */
@@ -1193,7 +1193,7 @@ var CSS = [
 /* AGE UP: the word, and under it what comes first */
 '#s-car .cr-age{flex-direction:column;gap:6px;padding-top:11px;padding-bottom:10px;}',
 '#s-car .cr-age .cr-age-w{display:inline-flex;align-items:center;gap:10px;font-size:20px;line-height:1;letter-spacing:.12em;}',
-'#s-car .cr-age .cr-age-n{display:block;max-width:100%;font:700 12px/1.2 var(--k-f-text);letter-spacing:.02em;text-transform:none;text-shadow:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+'#s-car .cr-age .cr-age-n{display:block;max-width:100%;font:800 14px/1.2 var(--k-f-text);letter-spacing:.02em;text-transform:none;text-shadow:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
 /* the feed's fold: the league's news and the lines past the headlines */
 '#s-car .cr-beats li.cr-fold{padding-top:0;padding-bottom:0;}',
 '#s-car .cr-beats li.cr-fold:before{top:17px;background:#11162b;box-shadow:inset 0 0 0 2px var(--k-ink-3),0 0 0 3px #11162b;}',
@@ -2170,15 +2170,17 @@ function meters(L, d){
 function facts(L){
   var s = L.season, v = C.view(L);
   var rec = s ? s.w + '-' + s.l : '-';
-  var recSub = s ? seasonTag(s.year) + (s.g ? ' · game ' + s.g : ' · not started') : (L.year ? seasonTag(L.year) : '');
+  /* the season and the game are in the bar on top: this says what is left of it */
+  var left = SEASON_G - (s ? s.g : 0);
+  var recSub = !s ? 'No season yet' : !s.g ? 'Not started' : L.stage !== 'nba' ? 'This season' : left > 0 ? left + ' to play' : 'Season over';
   /* the number alone is the big figure and its unit leads the line under
      it: "20.1 pts" in the pixel face is wider than a third of a phone, and a
      number a player reads is never cut ("20. 1...") */
   var line = v.line ? String(v.line.pts) : '-';
-  var lineSub = v.line ? v.line.pts + ' pts · ' + v.line.reb + ' reb · ' + v.line.ast + ' ast' : 'This season';
+  var lineSub = v.line ? v.line.reb + ' reb · ' + v.line.ast + ' ast' : 'A game';
   return '<div class="cr-facts">'
     + '<div class="cr-fact"><span class="k">Record</span><b>' + rec + '</b><small>' + esc(recSub) + '</small></div>'
-    + '<div class="cr-fact"><span class="k">Your line</span><b>' + line + '</b><small>' + lineSub + '</small></div>'
+    + '<div class="cr-fact"><span class="k">Points</span><b>' + line + '</b><small>' + lineSub + '</small></div>'
     + thirdFact(L)
     + '</div>';
 }
@@ -2536,10 +2538,12 @@ function draftHtml(L, d){
 
 function stageHtml(L, fresh){
   var out = '';
-  if (L.opt && L.opt.gen && !L.draft && L.stage === 'nba') out += roadHtml(L, false);
+  /* the road that got him here opens a career; after a press, what the press did goes first */
+  var road = L.opt && L.opt.gen && !L.draft && L.stage === 'nba' ? roadHtml(L, false) : '';
+  if (!stage.result) { out += road; road = ''; }
   if (stage.draft) out += draftHtml(L, stage.draft);
   out += resultHtml(stage.result, fresh);
-  out += beatsHtml(stage.beats, fresh);
+  out += beatsHtml(stage.beats, fresh) + road;
   if (L.pending.length) out += cardHtml(L, L.pending[0], fresh);
   var tk = stage.tick && window.RTF_TICKER ? [].concat(stage.tick).map(function(t){ return window.RTF_TICKER.strip(t); }).join('') : '';
   if (L.pending.length) out += tk;
@@ -2550,7 +2554,7 @@ function stageHtml(L, fresh){
       if (acts.some(function(a){ return a.id === 'coach'; })) out += btnAct(acts, 'coach');
       if (acts.some(function(a){ return a.id === 'trade'; })) out += btnAct(acts, 'trade');
       var nm = movesOf(L).filter(function(a){ return a.ok; }).length;
-      out += '<button class="k-btn cr-mvbtn" id="cr-off" type="button">' + K.iconHtml('bolt', 2) + '<span>Your moves</span>'
+      out += '<button class="k-btn k-sec cr-mvbtn" id="cr-off" type="button">' + K.iconHtml('bolt', 2) + '<span>Your moves</span>'
         + (nm ? '<i aria-label="' + nm + ' you can make">' + nm + '</i>' : '') + '</button></div>';
     }
     /* the life off the court, one tap from Now: his people and his money */
@@ -2785,7 +2789,7 @@ function lifeDone(at, res, before){
   save();
   render();
   var el = at === 'people' ? document.querySelector('#s-car .cr-tabsec, #cr-ltpp') : $('cr-money');
-  if (el) { var r = el.getBoundingClientRect(); if (r.top < 102 || r.top > window.innerHeight * 0.5) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 112), behavior: REDUCED ? 'auto' : 'smooth' }); }
+  if (el) { var r = el.getBoundingClientRect(); if (r.top < 116 || r.top > window.innerHeight * 0.5) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 126), behavior: REDUCED ? 'auto' : 'smooth' }); }
 }
 function doBond(pid, aid){
   var L = lifeNow();
@@ -2944,7 +2948,7 @@ function goMoney(){
   if (!L) return;
   if (ctab !== 'me') { tabMem.me = { y: 0 }; goTab('me'); }
   var el = $('cr-money');
-  if (el) window.scrollTo(0, Math.max(0, window.scrollY + el.getBoundingClientRect().top - 112));
+  if (el) window.scrollTo(0, Math.max(0, window.scrollY + el.getBoundingClientRect().top - 126));
 }
 /* ─── THE WILD SIDE (career/wild.js, the BitLife plan, phase 4) ───────────
    What a man does at night, on purpose: the tables, a bet with a bookie, a
@@ -3293,14 +3297,6 @@ function ib(id, icon, word, more){
   return '<button class="k-ib cr-ib' + (more && more.cls ? ' ' + more.cls : '') + '" id="' + id + '" type="button"' + (more && more.attr ? ' ' + more.attr : '') + '>'
     + K.iconHtml(icon, 2) + '<span>' + esc(word) + '</span>' + (more && more.dot ? '<i aria-hidden="true"></i>' : '') + '</button>';
 }
-/* WHERE YOU ARE, in one line under the title: the season and the game, or
-   the summer, then the club and its record. */
-function hud(L){
-  var s = L.season, rv = C.roadView(L);
-  var when = s ? seasonTag(s.year) + (s.g ? ' · Game ' + s.g : ' · Preseason') : L.year ? 'Summer ' + (L.year - 1) : '';
-  var where = rv ? rv.what : L.team ? (E.TEAM_NAMES && E.TEAM_NAMES[L.team] ? teamName(L.team).split(' ').slice(-1)[0] : teamName(L.team)) + (s ? ' ' + s.w + '-' + s.l : '') : 'Draft prospect';
-  return '<div class="cr-hud"><b>' + esc(when) + '</b><span>' + esc(where) + '</span></div>';
-}
 /* SHADES OF (career/comps.js). On the first screen of a new career, the
    three real players his game has shades of, the way NBA 2K says it: three
    plates turn over one at a time. NAMES ONLY: a real player is never drawn
@@ -3402,6 +3398,30 @@ function rememberTab(){
   m.y = ctab === 'moves' ? (($('cr-sheet') || {}).scrollTop || 0) : window.scrollY;
   if (TAB_GROUP[tab] === ctab) m.sub = tab;
 }
+/* WHERE THE SEASON IS (2026-12-23). The line under the app bar said "2026-27 ·
+   Game 55" and left a new player to know what that is out of, and it still said
+   Game 82 all summer. Now the season is four steps, the one he is in lit and
+   filled as far as he has played it, and the line counts the games. Read off
+   the engine's own phase and game count. */
+var SEASON_G = 82;
+var STEP_AT = { combine: [0, 0], draft: [0, 1], drafted: [1, 0], pre: [1, 0], early: [1, 1], mid: [1, 1], late: [1, 1], po: [1, 2], off: [1, 3],
+  hs_pre: [1, 0], hs_mid: [1, 1], hs_reg: [1, 1], hs_po: [1, 2], hs_off: [1, 3], col_pre: [2, 0], col_early: [2, 1], col_mid: [2, 1], col_late: [2, 1], col_po: [2, 2], col_off: [2, 3] };
+var STEPS = [['Combine', 'Draft night', 'First season'], ['Preseason', 'Season', 'Playoffs', 'Summer'], ['Preseason', 'Season', 'March', 'Summer']];
+function whenOf(L){
+  var s = L.season, nba = L.stage === 'nba';
+  if (!s) return L.phase === 'combine' || L.phase === 'draft' ? 'The ' + (L.year - 1) + ' draft' : L.year ? 'Summer ' + (L.year - 1) : '';
+  if (L.phase === 'off' || L.phase === 'hs_off' || L.phase === 'col_off') return 'Summer ' + s.year;
+  if (L.phase === 'po' || L.phase === 'hs_po' || L.phase === 'col_po') return seasonTag(s.year) + ' · Playoffs';
+  return seasonTag(s.year) + (s.g ? ' · Game ' + s.g + (nba ? ' of ' + SEASON_G : '') : ' · Preseason');
+}
+function trackHtml(L){
+  var at = STEP_AT[L.phase], s = L.season;
+  if (!at || (at[0] && !s)) return '';
+  var list = STEPS[at[0]], of = at[0] === 1 && L.stage === 'nba' && at[1] === 1 ? Math.min(100, Math.round(s.g / SEASON_G * 100)) : 100;
+  return '<ol class="k-trk" id="cr-trk">' + list.map(function(n, i){
+    return '<li class="' + (i < at[1] ? 'done' : i === at[1] ? 'on' : '') + '"' + (i === at[1] ? ' aria-current="step"' : '') + '><i style="width:' + (i < at[1] ? 100 : i === at[1] ? of : 0) + '%"></i><span>' + n + '</span></li>';
+  }).join('') + '</ol>';
+}
 function shellEl(){
   var s = $('cr-shell');
   if (!s) { s = document.createElement('div'); s.id = 'cr-shell'; s.className = 'k-root k-shell'; document.body.appendChild(s); }
@@ -3411,7 +3431,7 @@ function shellHtml(L){
   var id = ident(L), B = window.RTF_BALLER, SC = window.RTF_SCENES, SN = window.RTF_SOUND;
   var ovr = id.ovr, s = L.season, rv = C.roadView(L);
   var fc = B ? face(id, Object.assign(dressed({ c1: id.c1, c2: id.c2, num: id.num, age: id.age, pose: 'stand', scale: 1 }), { still: true })) : '';
-  var when = s ? seasonTag(s.year) + (s.g ? ' · Game ' + s.g : ' · Preseason') : L.year ? 'Summer ' + (L.year - 1) : '';
+  var when = whenOf(L);
   var where = rv ? rv.what : L.team ? teamName(L.team) + (s ? ' ' + s.w + '-' + s.l : '') : '';
   var nm = movesOf(L).filter(function(a){ return a.ok; }).length, wait = L.pending.length && ctab !== 'now';
   return '<header class="k-abar">'
@@ -3420,7 +3440,7 @@ function shellHtml(L){
     + '<div class="k-aovr" role="img" aria-label="Overall ' + ovr + '"><b id="cr-ab-ovr">' + ovr + '</b><small>OVR</small>' + markHtml(ovrMoved(L, stage.mark)) + '</div>'
     + (SC && SN ? ib('cr-sound', SN.on() ? 'sound' : 'mute', SN.on() ? 'Sound' : 'Muted', { cls: 'cr-snd', attr: 'aria-pressed="' + SN.on() + '" aria-label="Sound in scenes, ' + (SN.on() ? 'on' : 'off') + '"' }) : '')
     + '</header>'
-    + '<div class="k-actx"><b>' + esc(when) + '</b><span class="k-sp"></span><span>' + esc(where) + '</span></div>'
+    + '<div class="k-actx"><b>' + esc(when) + '</b><span class="k-sp"></span><span>' + esc(where) + '</span>' + trackHtml(L) + '</div>'
     + '<nav class="k-tabbar" aria-label="Career">' + CTABS.map(function(t){
       var badge = t[0] === 'moves' && nm ? '<i aria-label="' + nm + ' you can make">' + nm + '</i>' : t[0] === 'now' && wait ? '<i class="k-dot" aria-label="A decision is waiting">1</i>' : '';
       return '<button type="button" id="cr-t-' + t[0] + '" data-ctab="' + t[0] + '"' + (ctab === t[0] ? ' aria-current="page"' : '') + '>' + K.iconHtml(t[2], 4) + '<span>' + t[1] + '</span>' + badge + '</button>';
@@ -4204,7 +4224,7 @@ function scrollStage(){
      has to bring what happened into view above it. */
   var ch = trayMode() && document.querySelector('#s-car.cr-has-tray') ? null : st.querySelector('.cr-choice'), cr = ch ? ch.getBoundingClientRect() : null;
   var low = cr && cr.bottom > window.innerHeight - 24;
-  var bar = document.querySelector('#s-car.cr-app') ? 102 : 60;
+  var bar = document.querySelector('#s-car.cr-app') ? 116 : 60;
   if (r.top < bar || r.top > window.innerHeight * 0.55 || low) {
     /* When a receipt and the beats stand above the card, the stage top is
        further up than the answers can afford: the answers win. */
