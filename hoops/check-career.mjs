@@ -2255,7 +2255,11 @@ console.log(`${passed} assertions passed.`);
    that one tap continues. A walk that presses on taps it, the way a player
    does, and says whether it did. What the button and the summary must be is
    claimed in 7f; no walk's own claim moved. */
-function passYear(page) { return page.evaluate(() => { const g = document.querySelector('#cr-yr-go'); if (!g || g.getBoundingClientRect().height === 0) return false; g.click(); return true; }); }
+/* THE OUTCOME (7l). An answer is told on a sheet before the next thing is asked, and any tap takes it away. A walk that is about something else takes it away and plays on. */
+/* It does not hear a tap until Continue is live (the double-tap arm, 320ms), so a walk waits for that rather than spending presses on it. */
+function passOut(page) { return page.evaluate(async () => { const go = () => document.querySelector('#cr-out:not([hidden]) #cr-o-go'); if (!go()) return false; for (let i = 0; i < 100 && go() && go().disabled; i++) await new Promise((d) => setTimeout(d, 20)); if (go()) document.querySelector('#cr-out .cr-o-t').click(); return true; }); }
+async function passYear(page) { if (await passOut(page)) return true; return turnYear(page); }
+function turnYear(page) { return page.evaluate(() => { const g = document.querySelector('#cr-yr-go'); if (!g || g.getBoundingClientRect().height === 0) return false; g.click(); return true; }); }
 
 async function browser() {
   section('7. a whole career through the real page, on a phone');
@@ -2638,6 +2642,11 @@ async function browser() {
     if (!keyed && st.card && st.steps >= 3) {
       keyed = true;
       await page.keyboard.press('1');
+      /* the outcome takes the focus while it is up, and Enter on it hands the focus on */
+      const told = await page.evaluate(() => !!document.querySelector('#cr-out:not([hidden])') && document.querySelector('#cr-out').contains(document.activeElement));
+      ok(told, 'a key press is told its outcome with the focus on it');
+      await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'cr-o-go', null, { timeout: 2000 }).catch(() => {});
+      await page.keyboard.press('Enter');
       const after = await page.evaluate(() => { const s = RTF_CAREER_UI.state(); return { card: s.cur && s.cur.pending[0] ? s.cur.pending[0].key : null, steps: s.cur ? s.cur.steps : 0,
         you: (document.querySelector('.cr-result .cr-you') || {}).textContent || '', focus: document.activeElement ? document.activeElement.id : '' }; });
       ok(after.focus === 'cr-card-h' || after.focus === 'cr-next', `after a key press, focus lands on what is next, not on the page (${after.focus || 'body'})`);
@@ -2730,6 +2739,7 @@ async function browser() {
   await lifeWalk(b, serve);
   await screensWalk(b, serve);
   await motionWalk(b, serve);
+  await outcomeWalk(b, serve);
   await installWalk(b);
   await b.close();
 
@@ -2921,7 +2931,7 @@ async function browser() {
     await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; let g = 0;
       while (!L.retired && g++ < 4000) { if (L.pending.length) { if (L.pending[0].id === 'after') break; C.choose(L, 0); } else C.step(L); }
       RTF_CAREER_UI.paintPress({ beats: [], result: null }); });
-    for (let k = 0; k < 4; k++) { const c = await page.$('.cr-choice'); if (!c) break; await c.click(); await page.waitForTimeout(150); }
+    for (let k = 0; k < 4; k++) { await passOut(page); const c = await page.$('.cr-choice'); if (!c) break; await c.click(); await page.waitForTimeout(150); }
     const easy = await page.evaluate(() => ({ last: !!RTF_CAREER_UI.state().last, note: !!document.querySelector('.cr-easy'), gen: (document.querySelector('.cr-gen') || {}).textContent || '' }));
     ok(easy.last && easy.note && /Generation 2/.test(easy.gen), `an Easy son ends on a Hall card that says so (${easy.gen.trim()})`);
     ok(sent.length === 1, `and an Easy career is not filed to the board (${sent.length} filed)`);
@@ -2998,7 +3008,7 @@ async function browser() {
     if (await find('moves')) {
       await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; const a = C.actsOpen(L).find((x) => x.ok && x.group === 'life' && x.cost > 0); if (a) C.act(L, a.id); L.cash = 0.12; RTF_CAREER_UI.paintPress({ beats: [], result: null }); });
       const btn = await page.evaluate(() => { const b = document.querySelector('#cr-off'); return b ? b.textContent : ''; });
-      await page.click('#cr-off');
+      await passOut(page); await page.click('#cr-off');
       await page.waitForSelector('#cr-sheet:not([hidden])');
       const mv = await page.evaluate(async () => {
         const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur;
@@ -3046,7 +3056,7 @@ async function browser() {
     /* A MOVE IS ONE DECISION: a tap opens it, Make the move runs it, and a
        move that leaves a card hands it to the tray in the move's colour. */
     if (await find('act', 'legend')) {
-      await page.click('#cr-off');
+      await passOut(page); await page.click('#cr-off');
       await page.evaluate(() => { const t = document.querySelector('#cr-sheet [data-mgroup="body"]'); if (t) t.click(); });
       const before = await page.evaluate(() => RTF_CAREER_UI.state().cur.pending.length);
       await page.evaluate(() => { const t = document.querySelector('#cr-sheet [data-mv="legend"]'); if (t) t.click(); });
@@ -3087,7 +3097,7 @@ async function browser() {
     /* THE BACK OF THE CARD: the two chapters are rows, the same names the
        chapters say, and the story does not tell them twice. */
     if (await find('hall')) {
-      if (await page.$('#cr-t-me')) await page.click('#cr-t-me');
+      await passOut(page); if (await page.$('#cr-t-me')) await page.click('#cr-t-me');
       await page.click('#cr-quit'); await page.click('#cr-retire-yes');
       for (let k = 0; k < 8 && !(await page.evaluate(() => !!RTF_CAREER_UI.state().last)); k++) { await page.evaluate(() => { const c = document.querySelector('.cr-choice'); if (c) c.click(); }); await page.waitForTimeout(100); }
       const h = await page.evaluate(() => { const card = RTF_CAREER_UI.state().last, el = document.querySelector('.cr-cback');
@@ -3178,7 +3188,7 @@ async function browser() {
       ok(fit.ranges.length === 2 && fit.ranges.every((x) => x >= 120), `${w}x${h}: the height and weight sliders each have at least 120px of track (${fit.ranges.join(', ')})`);
       ok(fit.goLines === 1 && !fit.goCut, `${w}x${h}: "${fit.go}" is one line, none of it cut (${fit.goLines} lines)`);
       await page.click('#cr-go');
-      const press = (sel) => touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 });
+      const press = async (sel) => { await passOut(page); return touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 }); };
       const tryPress = async (sel) => { try { await press(sel); return true; } catch (e) { return false; } };
       const find = (kind) => page.evaluate((kind) => {
         const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league;
@@ -3600,7 +3610,7 @@ async function browser() {
       await page.waitForSelector('#cr-go');
       await page.click('#cr-go');
       const tag = `${w}x${h}`;
-      const press = (sel) => touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 });
+      const press = async (sel) => { await passOut(page); return touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 }); };
       const tryPress = async (sel) => { try { await press(sel); return true; } catch (e) { return false; } };
       const armed = (sel) => page.waitForFunction((sel) => { const e = document.querySelector(sel); return e && !e.disabled; }, sel, { timeout: 3000 }).catch(() => {});
       /* Every press of Age up and of the one-stretch step the page makes, and
@@ -4128,7 +4138,7 @@ async function browser() {
       const tag = `${w}x${h}`;
       /* a screen that is not there fails its claims; it does not end the run */
       try {
-      const press = (sel) => touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 });
+      const press = async (sel) => { await passOut(page); return touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 }); };
       const tryPress = async (sel) => { try { await press(sel); return true; } catch (e) { return false; } };
       const side = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       /* Every call the page makes on the engine's two screens. */
@@ -4466,7 +4476,7 @@ async function browser() {
       await page.evaluate(() => document.querySelector('#b-career').click());
       await page.waitForSelector('#cr-go');
       const tag = `${w}x${h}`;
-      const press = (sel) => touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 });
+      const press = async (sel) => { await passOut(page); return touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 }); };
       const tryPress = async (sel) => { try { await press(sel); return true; } catch (e) { return false; } };
       const side = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -5205,34 +5215,40 @@ async function browser() {
         let meterSeen = 0, bankSeen = 0, ovrSeen = 0, counted = 0, live = 0, liveOf = 0, lit = 0, litOf = 0;
         const bad = [];
         for (let i = 0; i < 40 && (meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4); i++) {
-          await page.evaluate(() => { const g = document.querySelector('#cr-yr-go'); if (g) g.click(); });
+          await passYear(page);
           await page.waitForTimeout(250);
           const pre = await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; if (!L) return null; const c = document.querySelector('#cr-card'); return { m: Object.assign({}, L.m), cash: L.cash, ovr: C.show(C.ovrOf(L)), key: c ? c.querySelector('#cr-card-h').textContent : null, card: L.pending.length }; });
           if (!pre) break;
-          const t0 = Date.now();
+          let t0 = Date.now();
           if (!(await press(pre.card ? '.cr-choice' : '#cr-next'))) break;
           /* the next press is live at once */
           const nx = await page.evaluate(() => {
-            const yr = document.querySelector('#cr-yr-go');
+            const yr = document.querySelector('#cr-out:not([hidden]) #cr-o-go') || document.querySelector('#cr-yr-go');
             const n = (yr && yr.getBoundingClientRect().height ? yr : null) || document.querySelector('.cr-choice') || document.querySelector('#cr-next');
             if (!n) return null;
             const r = n.getBoundingClientRect();
-            const c = document.querySelector('#cr-card'), band = c && c.querySelector(':scope > .cr-band');
-            const out = { card: c ? c.querySelector('#cr-card-h').textContent : null, band: band ? getComputedStyle(band).animationName : null };
+            const out = {};
             if (r.bottom < 0 || r.top > innerHeight) return Object.assign(out, { skip: true });
             const e = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 2, Math.max(1, r.top + r.height / 2)));
             return Object.assign(out, { mine: !!e && n.contains(e), off: !!n.disabled, what: n.id || n.className, by: e ? (e.id || e.className || e.tagName) : 'nothing' });
           });
-          if (nx && nx.card && nx.card !== pre.key) { litOf++; if (moving ? /cr-band-lit/.test(nx.band || '') : nx.band === 'none') lit++; }
-          const early = await page.evaluate(() => [...document.querySelectorAll('#s-car .cr-meters .k-meter')].map((m) => (m.querySelector('.k-mv') || {}).textContent));
+          const landed = () => page.evaluate(() => { const c = document.querySelector('#cr-card'), band = c && c.querySelector(':scope > .cr-band'); return { card: c ? c.querySelector('#cr-card-h').textContent : null, band: band ? getComputedStyle(band).animationName : null }; });
+          let cd = await landed();
+          let early = await page.evaluate(() => [...document.querySelectorAll('#s-car .cr-meters .k-meter')].map((m) => (m.querySelector('.k-mv') || {}).textContent));
           /* and it answers within 600ms of the tap: the page's own double-tap arm (ARM_MS) is 320ms from the paint, and no animation may hold it longer */
           await page.waitForTimeout(Math.max(0, 600 - (Date.now() - t0)));
           const on = await page.evaluate(() => {
-            const yr = document.querySelector('#cr-yr-go');
+            const yr = document.querySelector('#cr-out:not([hidden]) #cr-o-go') || document.querySelector('#cr-yr-go');
             const n = (yr && yr.getBoundingClientRect().height ? yr : null) || document.querySelector('.cr-choice') || document.querySelector('#cr-next');
             return !!n && !n.disabled;
           });
           if (nx && !nx.skip) { liveOf++; if (nx.mine && on) live++; else bad.push(`the next press was ${nx.mine ? 'still off at 600ms' : 'covered by ' + nx.by} (${nx.what}) after press ${i}`); }
+          /* an answer is told first (7l): what is under it arrives, and what it moved counts, once it has gone */
+          if (await passOut(page)) {
+            t0 = Date.now(); cd = await landed();
+            early = await page.evaluate(() => [...document.querySelectorAll('#s-car .cr-meters .k-meter')].map((m) => (m.querySelector('.k-mv') || {}).textContent));
+          }
+          if (cd.card && cd.card !== pre.key) { litOf++; if (moving ? /cr-band-lit/.test(cd.band || '') : cd.band === 'none') lit++; }
           await page.waitForTimeout(Math.max(0, 1000 - (Date.now() - t0)));
           const got = await page.evaluate((pre) => {
             const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; if (!L) return null;
@@ -5294,6 +5310,160 @@ async function browser() {
       });
       ok(!!rib && rib.text === rib.want && (moving ? rib.anim === 'cr-rib-in' && rib.ms >= 150 && rib.ms <= 300 : rib.anim === 'none'),
         `${tag}: the ribbon on the end screen ${moving ? 'unfurls in 150 to 300ms' : 'is there and does not move'} (${rib ? (rib.text || '') + ', ' + rib.anim + ' ' + rib.ms + 'ms' : 'no finished life'})`);
+      ok(boom.length === 0, `${tag}: no page errors (${boom.join(' | ') || 'none'})`);
+      await ctx.close();
+    }
+  }
+  /* THE OUTCOME (the owner, 2026-12-23: "we need to emphasize the outcome of the
+     scenarios you choose"). Career answers a card by the engine; the sheet that
+     tells it is read against the life before and after, never against itself. */
+  async function outcomeWalk(b, serve) {
+    section('7l. the outcome: what you chose, how it went, and what it moved, before anything else is asked');
+    for (const [w, h, dpr, touch, rm] of [[390, 844, 2, true, 'no-preference'], [1440, 900, 1, false, 'no-preference'], [390, 844, 2, true, 'reduce']]) {
+      const tag = `${w}x${h}${rm === 'reduce' ? ' reduced motion' : ''}`;
+      const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: touch, hasTouch: touch, reducedMotion: rm });
+      const page = await ctx.newPage(); const boom = [];
+      page.on('pageerror', (e) => boom.push(String(e).slice(0, 160)));
+      await page.addInitScript(() => { try { localStorage.setItem('rtf.guide.v1', '1'); localStorage.setItem('rtf.scenes.v1', 'off'); } catch (e) {} window.RTF_BOARD_URL = 'http://local.test/sb'; });
+      await page.route('**/*', serve);
+      await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+      await page.evaluate(() => document.querySelector('#b-career').click());
+      await page.waitForSelector('#cr-go'); await page.click('#cr-go');
+      await page.waitForFunction(() => window.RTF_CAREER_UI && RTF_CAREER_UI.state().cur, null, { timeout: 20000 });
+      /* a life at a card, answered on the page, and what the sheet says of it */
+      const find = (kind, from) => page.evaluate(({ kind, from }) => {
+        const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league;
+        for (let i = from; i < from + 200; i++) {
+          const L = C.newLife({ seed: 'outcome' + i, league: lg, start: 'draft', pos: C.POS[i % 5] }); let g = 0;
+          while (!L.retired && g++ < 1500) {
+            const c = L.pending[0];
+            if (c && (kind === 'clutch' ? c.ctx && (c.id === 'clutch' ? c.ctx.look : c.ctx.won != null) : kind === 'combine' ? c.id === 'combine' : kind === 'any' ? L.stage === 'nba' && L.season && c.kind !== 'fa' && c.id !== 'clutch' && c.id !== 'retire' && L.history.length >= 1 : false)) { st.cur = L; RTF_CAREER_UI.paintPress({ beats: [], result: null }); window.scrollTo(0, 0); return { i, n: c.options.length }; }
+            if (c) C.choose(L, (g + i) % c.options.length); else C.step(L);
+          }
+        }
+        return null;
+      }, { kind, from });
+      await page.evaluate(() => { const C = window.RTF_CAREER, was = C.choose; C.choose = function (L) { const m = Object.assign({}, L.m), cash = L.cash, pick = C.projectedPick(L), r = was.apply(this, arguments); if (L === RTF_CAREER_UI.state().cur) window.__co = { m, cash, pick, r, now: Object.assign({}, L.m), cashNow: L.cash, pickNow: C.projectedPick(L), n: (window.__co ? window.__co.n : 0) + 1 }; return r; }; });
+      const pick = async (sel) => { try { if (touch) await page.tap(sel, { timeout: 3000 }); else await page.click(sel, { timeout: 3000 }); return true; } catch (e) { return false; } };
+      const read = () => page.evaluate(() => {
+        const C = window.RTF_CAREER, co = window.__co, ov = document.querySelector('#cr-out'), box = ov && !ov.hidden && ov.querySelector('.cr-out');
+        if (!box || !co) return { up: false };
+        const tx = (q) => (box.querySelector(q) || {}).textContent || '', M = { health: 1, morale: 1, fame: 1, trust: 1 };
+        const rows = [...box.querySelectorAll('.cr-o-r')].map((e) => ({ k: e.dataset.k, was: e.dataset.was, now: e.dataset.now, shown: e.querySelector('.v b').getAttribute('aria-label') || e.querySelector('.v b').textContent, d: e.querySelector('.d').textContent, up: e.classList.contains('up') }));
+        const bad = [];
+        for (const k of Object.keys(M)) {
+          const r = rows.find((x) => x.k === k), d = co.now[k] - co.m[k];
+          if (!d) { if (r) bad.push(k + ' did not move'); continue; }
+          if (!r) { if (rows.length < 6) bad.push(k + ' moved ' + d + ' and is not told'); continue; }
+          if (r.was !== String(co.m[k]) || r.now !== String(co.now[k]) || r.d !== (d > 0 ? '+' : '-') + Math.abs(d) || r.up !== d > 0) bad.push(k + ' ' + co.m[k] + ' to ' + co.now[k] + ' reads ' + JSON.stringify(r));
+        }
+        const cs = getComputedStyle(box.querySelector('.cr-o-top')), go = box.querySelector('#cr-o-go'), g = go.getBoundingClientRect(), card = document.querySelector('#cr-card');
+        const small = []; const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+        while (w.nextNode()) { const e = w.currentNode.parentElement; if (w.currentNode.textContent.trim() && e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 10) small.push(w.currentNode.textContent); }
+        const moves = [box, ...box.querySelectorAll('*')].filter((e) => getComputedStyle(e).animationName !== 'none').length;
+        return { up: true, word: tx('#cr-o-w'), size: parseFloat(getComputedStyle(box.querySelector('#cr-o-w')).fontSize), color: cs.backgroundColor, tone: (box.className.match(/\b(gold|good|bad|mixed|flat|paid)\b/) || [''])[0], big: box.classList.contains('big'), play: tx('.cr-o-play'),
+          you: tx('.cr-o-you').includes(co.r.label), told: tx('.cr-o-t') === co.r.text, rows, bad, small, moves, res: { won: co.r.won, made: co.r.made, tone: co.r.tone }, pick: [co.pick, co.pickNow],
+          go: { h: g.height, seen: g.top >= 0 && g.bottom <= innerHeight + 0.5 }, asks: !!card && getComputedStyle(card).visibility !== 'hidden', wide: box.scrollWidth - box.clientWidth };
+      });
+      const gone = () => page.evaluate(() => { const o = document.querySelector('#cr-out'); return !o || o.hidden; });
+      const seen = []; let from = 0, missed = 0, slow = 0, stuck = 0, shut = 0;
+      for (let t = 0; t < 12; t++) {
+        const f = await find('any', from); if (!f) break; from = f.i + 1;
+        await page.waitForTimeout(60);
+        if (!(await pick('.cr-choice[data-i="' + t % f.n + '"]'))) { stuck++; continue; }
+        const live = await page.waitForFunction(() => { const g = document.querySelector('#cr-out:not([hidden]) #cr-o-go'); return g && !g.disabled; }, null, { timeout: 700 }).then(() => true).catch(() => false);
+        const r = await read(); if (!r.up) { missed++; continue; }
+        if (!live) slow++;
+        seen.push(r);
+        /* a tap on its own words, its colour, or the page behind takes it away; and a key */
+        if (t % 3 === 0) await pick('#cr-out .cr-o-t'); else if (t % 3 === 1) await page.keyboard.press('Escape'); else await pick('#cr-o-go');
+        await page.waitForTimeout(60);
+        if (await gone()) shut++;
+      }
+      const all = (f) => seen.length >= 8 && seen.every(f), why = (f) => JSON.stringify(seen.filter((x) => !f(x)).slice(0, 2)).slice(0, 300);
+      ok(seen.length >= 10 && !missed && !stuck, `${tag}: every answer is told on a sheet of its own (${seen.length} told, ${missed} not, ${stuck} not pressed)`);
+      ok(all((x) => x.you && x.told), `${tag}: it says what you chose and what happened, in the engine's words (${why((x) => x.you && x.told)})`);
+      ok(all((x) => !x.bad.length) && seen.some((x) => x.rows.length), `${tag}: every meter it moved reads from what it was to what it is, with the size, and none it did not (${seen.reduce((n, x) => n + x.rows.length, 0)} rows; ${seen.flatMap((x) => x.bad).slice(0, 2).join('; ') || 'all held'})`);
+      ok(all((x) => x.word && !x.asks), `${tag}: a word says how it went, and the next card waits until it is gone (${why((x) => x.word && !x.asks)})`);
+      const cols = {}; seen.forEach((x) => { cols[x.tone] = x.color; });
+      ok(Object.keys(cols).length >= 2 && new Set(Object.values(cols)).size === Object.keys(cols).length, `${tag}: a good one and a bad one are different colours (${JSON.stringify(cols)})`);
+      ok(all((x) => x.go.h >= 44 && x.go.seen && x.wide <= 0 && !x.small.length), `${tag}: Continue is on the screen, at least 44px, and nothing is cut or under 10px (${why((x) => x.go.h >= 44 && x.go.seen && x.wide <= 0 && !x.small.length)})`);
+      ok(seen.length && !slow && shut === seen.length, `${tag}: nothing is waited for: it answers inside 700ms, and a tap anywhere, a key or Continue takes it away (${slow} slow, ${shut} of ${seen.length} shut)`);
+      ok(all((x) => rm === 'reduce' ? !x.moves : x.moves > 0), `${tag}: ${rm === 'reduce' ? 'with reduced motion nothing on it moves' : 'it moves as it lands'}`);
+      /* the second tap of a double tap neither closes it nor answers the next card */
+      const dt = await find('any', from);
+      if (dt) {
+        /* the tray has risen before a finger reaches it */
+        await page.waitForTimeout(500);
+        const n0 = await page.evaluate(() => window.__co ? window.__co.n : 0);
+        /* in the page, so a slow machine cannot turn 110ms between taps into a slow second tap */
+        const gap = await page.evaluate(async () => {
+          const r = document.querySelector('.cr-choice[data-i="0"]').getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, t0 = performance.now();
+          document.elementFromPoint(x, y).click();
+          await new Promise((d) => setTimeout(d, 110));
+          const g = performance.now() - t0, e = document.elementFromPoint(x, y); if (e) e.click();
+          return Math.round(g);
+        });
+        const once = [await page.evaluate(() => window.__co.n) - n0, !(await gone())];
+        ok(once[0] === 1 && once[1], `${tag}: a double tap answers once and leaves the outcome up (${once[0]} answered, ${once[1] ? 'up' : 'gone'}, ${gap}ms between)`);
+        await page.waitForTimeout(350); await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+      } else ok(false, `${tag}: a life to double tap is found`);
+      /* a played moment: the game by its own word and colour, your play beside it, and louder than a small one */
+      const cl = []; from = 0;
+      for (let t = 0; t < 5; t++) {
+        const f = await find('clutch', from); if (!f) break; from = f.i + 1;
+        await page.waitForTimeout(60);
+        if (!(await pick('.cr-choice[data-i="0"]'))) continue;
+        await page.waitForTimeout(420);
+        const r = await read(); if (r.up) cl.push(r);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+      }
+      const fit = (x) => x.res.won != null && x.word === (x.res.won ? 'You win' : 'You lose') && (x.res.won ? x.tone === 'gold' || x.tone === 'good' : x.tone === 'bad') && x.big && x.play && !/undefined/.test(x.play);
+      const small = seen.filter((x) => !x.big)[0];
+      ok(cl.length >= 3 && cl.every(fit) && small && cl[0].size > small.size, `${tag}: a big game says You win or You lose by the engine's own result, with your play beside it, and louder than a small answer (${cl.map((x) => x.word + ', ' + x.play).join('; ') || 'none'}; ${small ? small.size : '?'}px to ${cl[0] ? cl[0].size : '?'}px)`);
+      /* the combine moves the board, which no meter shows */
+      const cb = []; from = 0;
+      for (let t = 0; t < 4; t++) {
+        const f = await find('combine', from); if (!f) break; from = f.i + 1;
+        await page.waitForTimeout(60);
+        if (!(await pick('.cr-choice[data-i="0"]'))) continue;
+        await page.waitForTimeout(400);
+        const r = await read(); if (r.up) cb.push(r);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+      }
+      const said = (p) => p > 60 ? 'Undrafted' : ordinal(p), ordinal = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+      ok(cb.some((x) => x.pick[0] !== x.pick[1]) && cb.every((x) => { const r = x.rows.find((y) => y.k === 'pick'); return x.pick[0] === x.pick[1] ? !r : r && r.was === said(x.pick[0]) && r.now === said(x.pick[1]) && r.up === x.pick[1] < x.pick[0]; }), `${tag}: a day at the combine says where the board had you and where it has you now (${cb.map((x) => x.pick.join(' to ')).join(', ')})`);
+      /* WHERE HE IS AND WHAT TO PRESS (the owner, 2026-12-23: "not easy to follow").
+         The season is four steps with his lit, the line counts the games, one
+         button on Now is the loud one, and what a press did stands over the road
+         that got him here. Each phase is a life of the engine's, not a mock. */
+      const at = await page.evaluate(() => {
+        const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league, out = [];
+        const WANT = { combine: 'Combine', draft: 'Draft night', pre: 'Preseason', early: 'Season', mid: 'Season', late: 'Season', po: 'Playoffs', off: 'Summer' };
+        for (const ph of Object.keys(WANT)) {
+          let hit = null;
+          for (let i = 0; i < 60 && !hit; i++) {
+            const L = C.newLife({ seed: 'where' + i, league: lg, start: 'draft', pos: C.POS[i % 5] }); let g = 0;
+            while (!L.retired && g++ < 500) { if (L.phase === ph && (ph === 'combine' || ph === 'draft' || L.season) && !(ph !== 'combine' && L.pending.length)) { hit = L; break; } if (L.pending.length) C.choose(L, 0); else C.step(L); }
+          }
+          if (!hit) { out.push({ ph, none: true }); continue; }
+          st.cur = hit; RTF_CAREER_UI.paintPress({ beats: [], result: null });
+          const li = [...document.querySelectorAll('#cr-trk li')], on = li.filter((x) => x.getAttribute('aria-current') === 'step');
+          const loud = [...document.querySelectorAll('#s-car .k-btn')].filter((e) => e.getClientRects().length && !e.classList.contains('k-sec') && !e.closest('.k-scrim'));
+          const s = hit.season;
+          out.push({ ph, want: WANT[ph], on: on.map((x) => x.textContent), steps: li.length, wide: li.some((x) => x.firstElementChild.nextElementSibling.offsetWidth > x.clientWidth), fill: on[0] ? on[0].querySelector('i').style.width : '', line: document.querySelector('.k-actx b').textContent,
+            g: s ? s.g : null, y: s ? s.year : null, loud: loud.map((e) => e.id), card: hit.pending.length });
+        }
+        return out;
+      });
+      ok(at.length === 8 && at.every((x) => !x.none && x.on.length === 1 && x.on[0] === x.want && x.steps >= 3 && !x.wide), `${tag}: the season is steps and the one he is in is lit (${at.map((x) => x.ph + ' ' + (x.on || ['none']).join()).join(', ')})`);
+      ok(at.filter((x) => /early|mid|late/.test(x.ph)).every((x) => x.line.includes('Game ' + x.g + ' of 82') && x.fill === Math.round(x.g / 82 * 100) + '%') && at.filter((x) => x.ph === 'off').every((x) => x.line === 'Summer ' + x.y), `${tag}: the line counts the games out of 82, and a summer is not Game 82 (${at.map((x) => x.line).join('; ')})`);
+      ok(at.filter((x) => !x.card).every((x) => x.loud && x.loud.length === 1 && x.loud[0] === 'cr-next'), `${tag}: one loud button on Now, and it is the one that moves the career (${at.map((x) => (x.loud || []).join('+')).join(', ')})`);
+      const first = await find('combine', 0);
+      if (first) { await page.waitForTimeout(60); await pick('.cr-choice[data-i="0"]'); await page.waitForTimeout(400); await page.keyboard.press('Escape'); await page.waitForTimeout(60); }
+      const order = await page.evaluate(() => { const r = document.querySelector('#cr-stage .cr-result'), b = document.querySelector('#cr-roadbox'); return r ? { road: !!b, top: !b || !!(r.compareDocumentPosition(b) & 4), first: document.querySelector('#cr-stage').firstElementChild === r } : null; });
+      ok(!!order && order.top && order.first, `${tag}: what a press did is the first thing on Now (${JSON.stringify(order)})`);
       ok(boom.length === 0, `${tag}: no page errors (${boom.join(' | ') || 'none'})`);
       await ctx.close();
     }
@@ -5360,7 +5530,7 @@ async function browser() {
     ok(s.side <= 0 && !s.cut.length, `the life view scrolls nowhere sideways and cuts nothing (${s.side}px, ${s.cut.slice(0, 3).join(', ') || 'none'})`);
     /* a short window: the held column still shows its foot */
     await page.setViewportSize({ width: 1280, height: 560 });
-    await page.evaluate(() => { const c = document.querySelector('.cr-choice') || document.querySelector('#cr-next'); if (c) c.click(); });
+    await page.evaluate(() => { const c = document.querySelector('.cr-choice') || document.querySelector('#cr-next'); if (c) c.click(); }); await passOut(page);
     await page.waitForTimeout(400);
     const foot = await page.evaluate(async () => {
       const side = document.querySelector('.cr-grid > .cr-side'), sh = side.getBoundingClientRect().height, y0 = side.getBoundingClientRect().top + scrollY;
@@ -5386,7 +5556,7 @@ async function browser() {
       return false;
     });
     if (found) {
-      if (await page.$('#cr-t-me')) await page.click('#cr-t-me');
+      await passOut(page); if (await page.$('#cr-t-me')) await page.click('#cr-t-me');
       await page.click('#cr-quit'); await page.click('#cr-retire-yes');
       for (let k = 0; k < 8 && !(await page.evaluate(() => !!RTF_CAREER_UI.state().last)); k++) { await page.evaluate(() => { const c = document.querySelector('.cr-choice'); if (c) c.click(); }); await page.waitForTimeout(100); }
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -5503,7 +5673,7 @@ async function scenesWalk(b, serve) {
 
   const seen = {}, rooms = {}, podium = [], jobs = [], looks = [], onStage = [];
   let roomBlur = null;
-  let presses = 0, choseInScene = 0, skipHeld = false, underneath = false, pressBefore = 0, movesPlayed = 0, ticks = 0, lastX = null, years = 0;
+  let presses = 0, choseInScene = 0, skipHeld = false, underneath = false, pressBefore = 0, movesPlayed = 0, ticks = 0, lastX = null, years = 0, outs = 0;
   /* 7f, counted on this walk because it is the one with scenes on: every
      press of Age up, the seasons that closed on one, and which board each
      live ticker was. */
@@ -5538,6 +5708,7 @@ async function scenesWalk(b, serve) {
   });
   while (presses++ < 1400) {
     /* a beat held for its room is not a press: wait for the room */
+    if (await passOut(page)) { presses--; outs++; continue; }
     if (await page.evaluate(() => !!document.querySelector('#scov.sc-hold:not([hidden])'))) { presses--; await page.waitForTimeout(40); continue; }
     const st = await page.evaluate(() => {
       const s = RTF_CAREER_UI.state();
@@ -5625,11 +5796,12 @@ async function scenesWalk(b, serve) {
        moment so a double tap cannot answer it unseen). element.click() does
        nothing on a disabled button, so the walk waits it out rather than
        spending a press on it, and does not count the wait. */
-    if (await passYear(page)) { presses--; years++; continue; }
+    if (await turnYear(page)) { presses--; years++; continue; }
     const r = await page.evaluate(() => { const c = document.querySelector('.cr-choice') || document.querySelector('#cr-next'); if (!c) return 'x'; if (c.disabled) return 'w'; c.click(); return c.id === 'cr-next' ? 'n' : 'c'; });
     if (r === 'w') { presses--; await page.waitForTimeout(120); continue; }
     if (r === 'x') { lastX = await page.evaluate(() => ({ html: document.body.innerText.slice(0, 300), scov: !!document.querySelector('#scov:not([hidden])'), tk: !!document.querySelector('#tkov:not([hidden])'), court: !!document.querySelector('.sc-court') })); break; }
   }
+  ok(choseInScene > 0 && outs >= choseInScene, `every decision made inside a scene is told its outcome over the room it was made in (${outs} told, ${choseInScene} decisions in scenes)`);
   if (lastX || presses >= 1400) console.log('  walk ended:', presses, JSON.stringify(lastX));
   ok(podium.length > 0 && podium.every(Boolean), `draft night is told from the podium, by the career's own commissioner (${podium.length} beats, ${Object.keys(seen).join(', ')})`);
   ok(looks.length > 0 && looks.every((l) => !l.blur) && roomBlur != null && !/blur/.test(roomBlur), `no scene room is blurred, with motion on or off: pixel art behind the cast stays crisp (${roomBlur})`);

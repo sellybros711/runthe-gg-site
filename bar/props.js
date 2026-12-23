@@ -9,7 +9,7 @@
  * building. The new way is for a thing that stands or hangs on its own: `go(x, y, turn)` puts you at its middle, and
  * from there x runs right, y runs up and z comes out of its front, in the world's own scale. Drawing only. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { ART } from './art.js?v=14';
+import { ART } from './art.js?v=17';
 
 /* THE WORLD'S SCALE (the owner, 2026-12-08: "make the scale of everything smaller so we can fit more into the scene and
    also space it out more", then "make people smaller and make sure everything is scaled properly"). The room keeps its
@@ -235,6 +235,7 @@ export function thinShadow(mesh) {
   for (let i = 0; i < n; i++) { const a = i * 9, ux = P[a + 3] - P[a], uy = P[a + 4] - P[a + 1], uz = P[a + 5] - P[a + 2], vx = P[a + 6] - P[a], vy = P[a + 7] - P[a + 1], vz = P[a + 8] - P[a + 2]; (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) > TINY * 2 ? big : small).push(i); }
   const ord = big.concat(small);
   for (const k in g.attributes) { const at = g.attributes[k], w = at.itemSize * 3, src = at.array, out = new Float32Array(src.length); ord.forEach((from, to) => { for (let j = 0; j < w; j++) out[to * w + j] = src[from * w + j]; }); at.array = out; }
+  mesh.userData.order = ord;   // which triangle went where, for whoever moves some of them (pieces2.js)
   mesh.onBeforeShadow = () => g.setDrawRange(0, big.length * 3); mesh.onAfterShadow = () => g.setDrawRange(0, Infinity);
   return mesh;
 }

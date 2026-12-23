@@ -12,16 +12,16 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=53';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=24';
-import { createSnap } from './snap.js?v=87';
-import { weatherOf, giftOf, giftPiece, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, usualOf, coastersFor, dueOn } from './sim.js?v=59';
-import { tomorrowOf } from './tomorrow.js?v=3';
+import { CONFIG, GAME } from './config.js?v=57';
+import { canPlace, canHang, canSpot, placeOf, vibeOf } from './map.js?v=28';
+import { weatherOf, finishOf, isAway, giftOf, giftPiece, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, usualOf, coastersFor, dueOn } from './sim.js?v=63';
+import { tomorrowOf } from './tomorrow.js?v=7';
 import { drinkArt, ingArt, stationArt, glassArt, keepArt, coasterArt, coasterKind, heartArt } from './icons.js?v=4';
-import { makeBot } from './bot.js?v=57';
-import { createStore } from './store.js?v=52';
-import { createRenderer, wearOpts } from './render.js?v=113';
-import { createSound } from './sound.js?v=8';
+import { makeBot } from './bot.js?v=61';
+import { createStore } from './store.js?v=56';
+import { createRenderer, wearOpts } from './render.js?v=116';
+import { isLate, newModels, loadNew } from './room.js?v=61';
+import { createSound } from './sound.js?v=12';
 import { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } from './juice.js?v=1';
 
 const $ = (id) => document.getElementById(id);
@@ -75,8 +75,14 @@ $('chooseBtns').addEventListener('click', async (e) => {
   $('choose').classList.remove('on'); paused = false;
   bar = got; begin(); restBack(); paintAcct();
 });
+/* THE PIECES THAT COME LATER (`pieces2.js`). `lateIn` is done once this pub's are here: at once if it has none, or after `ms` if the
+   network will not give them up. The loading screen waits on it, and so does a pub that arrives from the account. */
+const hasLate = (b) => !!(b && b.layout && Array.isArray(b.layout.items) && b.layout.items.some(o => isLate(CONFIG.items[o.id])));
+const lateIn = (b, ms) => !hasLate(b) || newModels() ? Promise.resolve() : Promise.race([loadNew(), new Promise((ok) => setTimeout(ok, ms))]);
+let lateOk = false;
 function resync() {
-  store.sync().then((res) => {
+  /* the account's pub may have a piece whose model is not here yet: it comes first, so nothing pops in */
+  store.sync().then((res) => lateIn(store.bar(), 5000).then(() => res)).then((res) => {
     if (res === 'choose') { openingDecided = true; holdOpen = false; showChoose(); paintAcct(); return; }   // two bars: not a new player
     const sb = store.bar();
     /* a different bar arrived (the account's): a night not started yet begins again on it */
@@ -557,7 +563,7 @@ function drawOverlays() {
       if (offScreen(pt)) bump(); else coins(over, { x: pt.x, y: pt.y }, $('take'), Math.max(2, Math.min(6, Math.round((parseFloat(String(f.text).replace(/[^0-9.]/g, '')) || 0) / 12) + 2)), () => { bump(); sound.coin(); });
     }
     else if (f.k === 'leveled') { const at = lvAt(f.id); if (at) floatAt(at[0], at[1], at[2], f.text + ' level ' + f.lv + '!', 'good'); sound.cash(); renderer.leveled(f.id, f.lv, at, S.layout); setTimeout(() => sound.cheer(), 800); }
-    else if (f.k === 'built' || f.k === 'placed' || f.k === 'hired') { if (f.room) banner(f.text + '!'); else floatAt(x, y, 1.6, f.text + (f.k === 'hired' ? ' hired!' : ' is in!'), 'good'); }
+    else if (f.k === 'built' || f.k === 'placed' || f.k === 'hired') { if (f.room) banner(f.text + '!'); else floatAt(x, y, 1.6, f.text + (f.k === 'hired' ? ' hired!' : ' is in!'), 'good'); if (f.uid && S.layout.items.some(o => o.uid === f.uid && o.id === 'piano')) sound.piano(); }
     else if (f.k === 'styled') banner(f.text + '!');
     /* a visit that went well: a heart floats up as they get their coat */
     else if (f.k === 'heart') { floatAt(x, y, 3.7, '', 'heart' + (f.up ? ' up' : '')); over.lastChild.innerHTML = heartArt(true); if (f.up) { renderer.project(x, y, 2.2, pt); sparkle(over, pt.x, pt.y, 10, 46); buzz([10, 50, 14]); } }
@@ -1010,6 +1016,7 @@ function fxChips(c) {
   if (c.rival) out.push('<i class="' + (c.rival < 0 ? 'up' : 'down') + '">' + CONFIG.rival.name + (c.rival < 0 ? ' loses ground' : ' gains ground') + '</i>');
   if (c.late) out.push('<i class="down">A late fee</i>');
   if (c.cheer) out.push('<i class="up">A cheer</i>');
+  if (c.opens) out.push('<i class="up">' + CONFIG.items[c.opens].name + ' in the shop</i>');
   return out.join('');
 }
 const an = (w) => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
@@ -1276,16 +1283,27 @@ function wearRows() {
 
 /* ---------------------------------------------------------------- DECORATE */
 /* pictures for the screens that are not the game: portraits and pieces (snap.js) */
-const snap = createSnap(CONFIG);
+/* The studio (snap.js) is asked for with the first picture somebody opens, not at the start. A key names a picture. */
+const snap = (() => {
+  let real = null, coming = null; const waiting = new Set();
+  const load = () => (coming = coming || import('./snap.js?v=90').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }, () => { setTimeout(() => { coming = null; if (waiting.size) load(); }, 1500); }));
+  return {
+    fill(el) { if (real) return real.fill(el); waiting.add(el); load(); }, stop(el) { waiting.delete(el); if (real) real.stop(el); }, get: (k) => (real ? real.get(k) : undefined), load,
+    /* a person: their look, and the options people.js draws them with */
+    personKey: (look, opts, full) => 'p:' + (look | 0) + ':' + encodeURIComponent(JSON.stringify(opts || {})) + (full ? ':full' : ''),
+    levelKey: (id, lv, styles) => 'l:' + id + ':' + lv + ':' + encodeURIComponent(JSON.stringify(styles || {})),
+  };
+})();
 const deco = (() => {
   const el = $('deco'), list = $('decoList'), tabs = $('decoTabs'), slotsEl = $('slots');
+  let sel = null;   // the piece whose own page is open: { id, uid, fin }. No uid: one to buy, or to bring back
   let open = false, tab = 'build', mode = null, line = 'tap0', findFor = null, letGo = null;   // mode: { kind: 'place', id, gx, gy, rot, uid? } or { kind: 'hang', id, uid? }
   /* THE SHOP (the owner, 2026-12-10: "The pads on the floor are hard to press accurately and hard to read. We need a new
      way of doing this"). Everything bought after hours is a row in one list with five tabs. A tab with more than one page
      shows them as chips under the tabs. An upgrade or a level is picked from its row: the shop steps aside, the camera goes
      to the spot, and the card there buys it. */
-  const TABS = [['build', 'Build', ['build']], ['levels', 'Levels', ['levels']], ['furnish', 'Furnish', ['seats', 'floor', 'wall', 'look']], ['staff', 'Staff', ['staff']], ['menu', 'Menu', ['menu', 'events']]];
-  const PAGE = { seats: 'Seats', floor: 'Decor', wall: 'Walls', look: 'Look', menu: 'Drinks', events: 'This week' };
+  const TABS = [['build', 'Build', ['build']], ['levels', 'Levels', ['levels']], ['furnish', 'Furnish', ['seats', 'floor', 'back', 'wall', 'look']], ['staff', 'Staff', ['staff']], ['menu', 'Menu', ['menu', 'events']]];
+  const PAGE = { seats: 'Seats', floor: 'Decor', back: 'Back wall', wall: 'Walls', look: 'Look', menu: 'Drinks', events: 'This week' };
   const groupOfTab = (t) => TABS.find(g => g[2].includes(t)) || TABS[0];
   const subs = $('decoSub');
   /* each tab has its icon and its own title over the list */
@@ -1302,11 +1320,11 @@ const deco = (() => {
     wall: TI('<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 16l5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="8.5" r="1.4"/>'),
     look: TI('<path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-.5 2-2 3-4 3s-3.5-1-4-3z"/>'),
   };
-  const TITLES = { build: 'Build', levels: 'Levels', staff: 'Your staff', events: 'This week', menu: 'The menu', seats: 'Seats', floor: 'Decor', wall: 'Walls', look: 'The look' };
+  const TITLES = { build: 'Build', levels: 'Levels', staff: 'Your staff', events: 'This week', menu: 'The menu', seats: 'Seats', floor: 'Decor', back: 'The back wall', wall: 'Walls', look: 'The look' };
   tabs.innerHTML = TABS.map(([k, n, pages]) => '<button data-top="' + k + '" data-tab="' + pages[0] + '">' + TAB_ICON[k] + '<span>' + n + '</span></button>').join('');
   /* a tab opens on the page it was last left at */
   const lastPage = {};
-  const go = (t) => { if (tab !== t) list.scrollTop = 0; tab = t; lastPage[groupOfTab(t)[0]] = t; mode = null; render(); };
+  const go = (t) => { if (tab !== t) list.scrollTop = 0; tab = t; lastPage[groupOfTab(t)[0]] = t; mode = null; sel = null; render(); };
   tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (groupOfTab(tab)[0] !== b.dataset.top) go(lastPage[b.dataset.top] || b.dataset.tab); });
   subs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); });
   $('decoBtn').addEventListener('click', () => api.show());
@@ -1454,6 +1472,58 @@ const deco = (() => {
   })();
   /* the level an ad brings, as five stars: the low end solid, up to the high end outlined */
   const stars = (lo, hi) => '<span class="stars">' + [1, 2, 3, 4, 5].map(k => '<i class="' + (k * 2 <= lo ? 'f' : k * 2 - 1 <= hi ? 'h' : '') + '">★</i>').join('') + '</span>';
+  /* ---------------- the pieces to furnish with, and each one's own page */
+  const lvPic = (d) => d.seats && !d.styles ? pieceLevel(S.layout, 'tables') : 1;
+  const itemPic = (id, fin, cls) => '<img class="snapImg' + (cls ? ' ' + cls : '') + '" alt="" data-snap="i:' + id + ':' + lvPic(CONFIG.items[id]) + (fin ? ':' + fin : '') + '">';
+  const placed = (id) => S.layout.items.filter(o => o.id === id);
+  /* why it cannot be bought yet, or nothing */
+  const lockOf = (id) => { const d = CONFIG.items[id]; return isAway(S.layout, id) || itemUnlocked(S, CONFIG, id) ? '' : d.unlock ? 'Locked. ' + CONFIG.feats[d.unlock].text : (d.chapter || 1) > S.chapter ? 'Opens in Chapter ' + d.chapter + '.' : d.wait || 'Not yet.'; };
+  /* what it does, in a few words. Every number in it is the game's own */
+  const doesOf = (id) => { const d = CONFIG.items[id]; return (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + (d.blurb ? d.blurb + ' ' : '') + (CONFIG.games[id] ? 'Some stay for one more. ' : ''); };
+  function pieceCard(id) {
+    const d = CONFIG.items[id], L = S.layout, here = placed(id), full = d.max && here.length >= d.max, lock = here.length ? '' : lockOf(id), away = isAway(L, id);
+    const fin = d.styles ? finishOf(d, here[0] || L.away.find(o => o.id === id)) : null, price = lock ? 'Locked' : full ? (d.styles ? 'Yours' : 'Placed') : away ? 'Yours' : d.cost ? money(d.cost) : 'Free';
+    /* one with finishes opens its own page, money or not: looking is free */
+    return itemCard(d.name, lock || doesOf(id) + tagLine(d.tags), price, 'data-item="' + id + '"', !!lock || (d.styles ? false : full || cash() < d.cost), itemPic(id, fin));
+  }
+  /* what stands in each spot along the back wall */
+  function spotRows() {
+    const map = liveMap(S), rows = map.spots.filter(s => s.id !== 'door').map(s => { const o = S.layout.items.find(q => q.spot === s.id), d = o && CONFIG.items[o.id]; return row(s.name, d ? d.name + ', ' + d.styles[finishOf(d, o)].toLowerCase() + '.' : 'Empty. Pick a big piece for it.', d ? 'Change' : 'Empty', d ? 'data-own="' + o.uid + '"' : 'data-spot="' + s.id + '"', !d, d ? '<span class="pic">' + itemPic(o.id, finishOf(d, o)) + '</span>' : ''); });
+    const more = !S.layout.wide ? CONFIG.expand.wide : !S.layout.wide2 ? CONFIG.expand.wide2 : null;
+    return ['<h4>What stands where</h4>', '<div class="spots">' + rows.join('') + '</div>'].concat(more ? ['<p class="note">' + more.name + ' for more room along the wall.</p>'] : []);
+  }
+  /* ONE PIECE'S PAGE: its picture, every finish as a picture, and what can be done with it. Free to change once it is yours. */
+  function piecePage() {
+    const { id, uid } = sel, d = CONFIG.items[id], L = S.layout, it = uid ? L.items.find(o => o.uid === uid) : null;
+    if (uid && !it) { sel = null; return []; }
+    const away = !it && L.away.find(o => o.id === id), fin = it ? finishOf(d, it) : (d.pet && away ? null : sel.fin) || finishOf(d, away), out = [], fixed = d.pet && (it || away), short = !it && !away && cash() < d.cost;
+    out.push('<button class="item backrow" data-act="back"><span><b>‹ All pieces</b></span></button>');
+    out.push('<div class="pieceTop">' + itemPic(id, fin, 'big') + '<span><b>' + d.name + '</b><small>' + doesOf(id) + tagLine(d.tags) + '</small><em>' + (it ? 'Yours' : away ? 'Yours. In the back room.' : money(d.cost)) + '</em></span></div>');
+    const act = (a, t, sub, price, off) => out.push(row(t, sub, price, 'data-act="' + a + '"', !!off));
+    if (!it) act('place', away ? 'Bring it back' : d.pet ? 'Take it in' : 'Buy it', short ? money(d.cost - cash()) + ' short.' : 'Next: pick where it goes.', away ? 'Free' : money(d.cost), short);
+    out.push('<h4>' + (d.pet ? (fixed ? 'Your dog' : 'Which dog is it?') : id === 'pinball' ? 'Which machine' : 'Finish') + '</h4>');
+    if (!fixed) out.push('<p class="note">' + (d.pet ? 'Look closely. Whoever moves in stays.' : it || away ? 'Free to change, any time after hours.' : 'Pick any. Changing it later is free.') + '</p>');
+    out.push('<div class="grid3 fins">' + Object.keys(d.styles).filter(f => !fixed || f === fin).map(f => itemCard(d.styles[f], '', f === fin ? (it || away ? 'On' : 'Picked') : it || away ? 'Free' : 'Pick', 'data-fin="' + f + '"', false, itemPic(id, f)).replace('class="item', 'class="' + (f === fin ? 'on ' : '') + 'item')).join('') + '</div>');
+    if (it) {
+      if (!(d.spot && liveMap(S).spots.filter(s => !canSpot(liveMap(S), CONFIG, id, s.id)).length < 2)) act('move', 'Move it', d.spot ? 'Swap places with another, or take an empty spot.' : 'Somewhere else in the pub.', 'Move');
+      if (d.spot || d.pet) act('stow', d.pet ? 'Send it to the back room' : 'Put it away', d.pet ? 'It naps by the boiler. Bring it back any time.' : 'It stays yours. Bring it back for nothing.', 'Free');
+      if (!d.pet) act('sell', 'Sell it', 'Half of what it cost.', money(Math.floor(d.cost * CONFIG.sellBack)));
+      if (!d.max) act('another', 'Another one', 'One more, in any finish.', money(d.cost), cash() < d.cost);
+    } else {
+      const have = placed(id); if (have.length) out.push('<h4>In the pub</h4>', '<div class="spots">' + have.map(o => row(d.styles[finishOf(d, o)], 'Change it, move it or sell it.', 'Open', 'data-own="' + o.uid + '"', false, '<span class="pic">' + itemPic(id, finishOf(d, o)) + '</span>')).join('') + '</div>');
+    }
+    return out;
+  }
+  const lookAt = (o) => { const map = liveMap(S), c = o.wall ? null : placeOf(map, CONFIG.items[o.id], o); if (c) renderer.look(c.cx, c.cy); else if (o.wall === 'b') renderer.look(o.at, 13.5); else renderer.look(map.w - 0.5, o.at); };
+  function openPiece(id, uid) { const d = CONFIG.items[id]; sel = { id, uid: uid || (d.max === 1 && placed(id)[0] ? placed(id)[0].uid : null), fin: null }; mode = null; const o = sel.uid && S.layout.items.find(q => q.uid === sel.uid); if (o) lookAt(o); list.scrollTop = 0; render(); }
+  function doPiece(a) {
+    const { id, uid } = sel;
+    if (a === 'back') { sel = null; render(); return; }
+    if (a === 'place' || a === 'another') { if (a === 'another') { sel = { id, uid: null, fin: null }; render(); return; } start(id, null, sel.fin); return; }
+    if (a === 'move') { const o = S.layout.items.find(q => q.uid === uid); start(id, uid); if (o && o.gx != null) { mode.gx = o.gx; mode.gy = o.gy; mode.rot = o.rot; showMode(); } return; }
+    if (a === 'stow') command(S, 'stow', uid); else if (a === 'sell') command(S, 'remove', uid);
+    sel = null; later();
+  }
   const SURF = { floor: 'Floor', walls: 'Walls', bartop: 'Bar top', stools: 'Stools', neon: 'Neon', lamps: 'Lamps' };
   function render() {
     const grp = groupOfTab(tab);
@@ -1462,8 +1532,8 @@ const deco = (() => {
     $('decoCash').textContent = money(cash());
     $('decoTitle').textContent = TITLES[tab] || 'Your pub';
     /* the vibe meter where what you pick changes it: the room, the menu and the look */
-    $('decoVibe').innerHTML = tab === 'staff' || tab === 'events' || tab === 'levels' ? '' : vibeMeter();
-    list.classList.toggle('grid', tab === 'seats' || tab === 'floor' || tab === 'wall');
+    $('decoVibe').innerHTML = sel || tab === 'staff' || tab === 'events' || tab === 'levels' ? '' : vibeMeter();
+    list.classList.toggle('grid', !sel && /^(seats|floor|back|wall)$/.test(tab));
     const L = S.layout, out = [];
     if (tab === 'build') {
       /* every upgrade the pub has room for, the ones you can pay for first */
@@ -1576,16 +1646,17 @@ const deco = (() => {
         out.push('<div class="grid3">' + cards.join('') + '</div>');
       }
     } else {
-      const cat = tab === 'seats' ? 'seat' : tab === 'floor' ? 'floor' : 'wall';
-      for (const id in CONFIG.items) {
-        const d = CONFIG.items[id]; if (d.cat !== cat) continue;
-        const locked = !itemUnlocked(S, CONFIG, id), maxed = d.max && L.items.filter(o => o.id === id).length >= d.max;
-        const sub = locked ? (d.unlock ? 'Locked. ' + CONFIG.feats[d.unlock].text : 'Opens in Chapter ' + d.chapter + '.') : (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + tagLine(d.tags);
-        /* every piece shows its own picture, rendered (snap.js). A table wears the level yours are at. */
-const pic = '<img class="snapImg" alt="" data-snap="i:' + id + ':' + (d.seats ? pieceLevel(L, 'tables') : 1) + '">';
-        out.push(itemCard(d.name, sub, locked ? 'Locked' : maxed ? 'Placed' : d.cost ? money(d.cost) : 'Free', 'data-item="' + id + '"', locked || maxed || cash() < d.cost, pic));
+      if (sel) out.push(...piecePage());
+      else {
+        const all = Object.keys(CONFIG.items), I = CONFIG.items;
+        /* thirty-six pieces in short groups: what is for the same thing together */
+        const groups = tab === 'seats' ? [['Inside', (d) => d.cat === 'seat' && !d.patio && d.spot !== 'back'], ['On the patio', (d) => d.cat === 'seat' && d.patio], ['On the back wall', (d) => d.cat === 'seat' && d.spot === 'back']]
+          : tab === 'floor' ? [['Games', (d, id) => d.cat === 'floor' && !!CONFIG.games[id] && !d.spot], ['Around the room', (d, id) => d.cat === 'floor' && !CONFIG.games[id] && !d.patio && d.spot !== 'back'], ['On the patio', (d) => d.cat === 'floor' && d.patio]]
+          : tab === 'back' ? [['Big pieces', (d) => d.spot === 'back']] : [['On the wall', (d) => d.cat === 'wall']];
+        if (tab === 'back') out.push(...spotRows());
+        for (const [head, is] of groups) { const ids = all.filter(id => is(I[id], id)); if (ids.length) out.push('<h4>' + head + '</h4>', ...ids.map(pieceCard)); }
+        out.push('<p class="hintp">Tap a piece in the pub to move it or change it.</p>');
       }
-      out.push('<p class="hintp">Tap a piece in the pub to move it or sell it.</p>');
     }
     list.innerHTML = out.join('');
     snap.fill(list);
@@ -1612,18 +1683,22 @@ const pic = '<img class="snapImg" alt="" data-snap="i:' + id + ':' + (d.seats ? 
     else if (b.dataset.book != null) { if (b.dataset.book) command(S, 'book', b.dataset.book); else command(S, 'unbook'); later(); }
     else if (b.dataset.style) { const [k, id] = b.dataset.style.split(':'); command(S, 'style', k, id); later(); }
     else if (b.dataset.wear) { const [k, id] = b.dataset.wear.split(':'); command(S, 'wear', k, id); later(); }
-    else if (b.dataset.item) start(b.dataset.item);
+    else if (b.dataset.own) { const o = S.layout.items.find(q => q.uid === +b.dataset.own); if (o) openPiece(o.id, o.uid); }
+    else if (b.dataset.act && sel) doPiece(b.dataset.act);
+    else if (b.dataset.fin && sel) { if (sel.uid) { command(S, 'restyle', sel.uid, b.dataset.fin); later(); } else { sel.fin = b.dataset.fin; render(); } }
+    else if (b.dataset.item) { if (CONFIG.items[b.dataset.item].styles) openPiece(b.dataset.item); else start(b.dataset.item); }
   });
   function later() { setTimeout(render, 150); }
   /* placing: the first free spot near the middle of the floor, then wherever the finger says */
-  function start(id, uid) {
+  function start(id, uid, fin) {
     const d = CONFIG.items[id], map = liveMap(S);
-    if (d.cat === 'wall') { mode = { kind: 'hang', id, uid }; showMode(); return; }
+    if (d.cat === 'wall') { mode = { kind: 'hang', id, uid, fin }; showMode(); return; }
+    if (d.spot) { mode = { kind: 'stand', id, uid, fin }; const s = map.spots.filter(q => !canSpot(map, CONFIG, id, q.id)); if (s.length) renderer.look(s.reduce((n, q) => n + q.x, 0) / s.length, s[0].y || 13); showMode(); return; }
     let best = null;
     for (const g of map.grid) for (let gy = g.gy0; gy < g.gy1; gy++) for (let gx = g.gx0; gx < g.gx1; gx++) {
       if (!canPlace(map, S.layout, CONFIG, id, gx, gy, 0, uid)) { const dd = Math.abs(gx - 6) + Math.abs(gy - 7); if (!best || dd < best.dd) best = { gx, gy, dd }; }
     }
-    mode = { kind: 'place', id, uid, gx: best ? best.gx : map.grid[0].gx0, gy: best ? best.gy : map.grid[0].gy0, rot: 0 };
+    mode = { kind: 'place', id, uid, fin, gx: best ? best.gx : map.grid[0].gx0, gy: best ? best.gy : map.grid[0].gy0, rot: 0 };
     showMode();
   }
   function showMode() {
@@ -1634,20 +1709,31 @@ const pic = '<img class="snapImg" alt="" data-snap="i:' + id + ':' + (d.seats ? 
     if (!m) return;
     const d = CONFIG.items[m.id], map = liveMap(S);
     $('placeName').textContent = d.name;
-    $('placeSell').style.display = m.uid ? '' : 'none';
+    $('placeSell').style.display = m.uid && !d.pet ? '' : 'none'; $('placeFin').style.display = m.uid && d.styles ? '' : 'none'; $('placeFin').textContent = d.pet ? 'More' : 'Finishes';
     if (m.uid) $('placeSell').textContent = 'Sell · ' + money(Math.floor(d.cost * CONFIG.sellBack));
     if (m.kind === 'place') {
       const why = canPlace(map, S.layout, CONFIG, m.id, m.gx, m.gy, m.rot, m.uid);
       $('placeText').textContent = why || (m.uid ? 'Move it here?' : 'Tap the floor to move it.');
       $('placeOk').textContent = m.uid ? 'Move here' : d.cost ? 'Place · ' + money(d.cost) : 'Place';
       $('placeOk').disabled = !!why; $('placeOk').style.display = ''; $('placeTurn').style.display = d.w !== d.d ? '' : 'none';
+    } else if (m.kind === 'stand') {
+      /* a big piece: the spots it can take. What stands in one goes in the back room, or takes this one's place */
+      const spots = map.spots.filter(s => !canSpot(map, CONFIG, m.id, s.id)), from = m.uid && S.layout.items.find(o => o.uid === m.uid);
+      $('placeText').textContent = m.uid ? 'Tap where it should stand.' : spots.some(s => S.layout.items.some(o => o.spot === s.id)) ? 'Tap a spot. What is there now goes in the back room, and stays yours.' : spots.length > 1 ? 'Tap a spot.' : !S.layout.wide && d.spot === 'back' && S.built.jukebox ? 'Tap the spot. The jukebox moves along.' : 'Tap the spot.';
+      $('placeOk').style.display = 'none'; $('placeTurn').style.display = 'none';
+      for (const s of spots) {
+        const o = S.layout.items.find(q => q.spot === s.id); if (from && from.spot === s.id) continue;
+        const b = document.createElement('button'); b.className = 'slot' + (o ? ' swap' : ''); b.setAttribute('aria-label', s.name + (o ? ', ' + CONFIG.items[o.id].name + ' is there' : '')); b.innerHTML = '<span>' + (o ? '⇄' : '+') + '</span>';
+        b.addEventListener('click', (e) => { e.stopPropagation(); if (m.uid) command(S, 'move', m.uid, s.id); else if (m.fin) command(S, 'stand', m.id, s.id, m.fin); else command(S, 'stand', m.id, s.id); mode = null; sel = null; later(); });
+        b.dataset.spot = s.id; slotsEl.appendChild(b);
+      }
     } else {
       $('placeText').textContent = 'Tap a spot on the wall.';
       $('placeOk').style.display = 'none'; $('placeTurn').style.display = 'none';
       for (const s of map.wallSlots) {
         if (canHang(map, S.layout, CONFIG, m.id, s.wall, s.at, m.uid)) continue;
         const b = document.createElement('button'); b.className = 'slot'; b.setAttribute('aria-label', 'Wall spot'); b.innerHTML = '<span>+</span>';
-        b.addEventListener('click', (e) => { e.stopPropagation(); if (m.uid) command(S, 'move', m.uid, s.wall, s.at); else command(S, 'hang', m.id, s.wall, s.at); mode = null; later(); });
+        b.addEventListener('click', (e) => { e.stopPropagation(); if (m.uid) command(S, 'move', m.uid, s.wall, s.at); else if (m.fin) command(S, 'hang', m.id, s.wall, s.at, m.fin); else command(S, 'hang', m.id, s.wall, s.at); mode = null; sel = null; later(); });
         b.dataset.wall = s.wall; b.dataset.at = s.at; slotsEl.appendChild(b);
       }
     }
@@ -1656,10 +1742,11 @@ const pic = '<img class="snapImg" alt="" data-snap="i:' + id + ':' + (d.seats ? 
   $('placeCancel').addEventListener('click', () => { mode = null; render(); });
   $('placeOk').addEventListener('click', () => {
     const m = mode; if (!m || m.kind !== 'place') return;
-    if (m.uid) command(S, 'move', m.uid, m.gx, m.gy, m.rot); else command(S, 'place', m.id, m.gx, m.gy, m.rot);
-    mode = null; later();
+    if (m.uid) command(S, 'move', m.uid, m.gx, m.gy, m.rot); else if (m.fin) command(S, 'place', m.id, m.gx, m.gy, m.rot, m.fin); else command(S, 'place', m.id, m.gx, m.gy, m.rot);
+    mode = null; sel = null; later();
   });
-  $('placeSell').addEventListener('click', () => { if (mode && mode.uid) { command(S, 'remove', mode.uid); mode = null; later(); } });
+  $('placeSell').addEventListener('click', () => { if (mode && mode.uid) { command(S, 'remove', mode.uid); mode = null; sel = null; later(); } });
+  $('placeFin').addEventListener('click', () => { if (mode && mode.uid) openPiece(mode.id, mode.uid); });
   const api = {
     get open() { return open; },
     /* the camera steps round to dress the east wall only on the Furnish pages: a list of upgrades leaves the room as it is */
@@ -1673,7 +1760,7 @@ const pic = '<img class="snapImg" alt="" data-snap="i:' + id + ':' + (d.seats ? 
       return n;
     },
     /* open the shop, on a page if one is named */
-    show(t) { if (t) { tab = t; lastPage[groupOfTab(t)[0]] = t; } open = true; mode = null; el.classList.add('on'); document.body.classList.add('decorating'); render(); },
+    show(t) { loadNew(); if (t) { tab = t; lastPage[groupOfTab(t)[0]] = t; } open = true; mode = null; sel = null; el.classList.add('on'); document.body.classList.add('decorating'); render(); },
     close() { open = false; mode = null; snap.stop(list); el.classList.remove('on', 'min'); $('placeBar').classList.remove('on'); slotsEl.innerHTML = ''; document.body.classList.remove('decorating'); },
     /* a tap on the floor while decorating: move the ghost, or pick up a placed piece */
     tap(at) {
@@ -1682,7 +1769,8 @@ const pic = '<img class="snapImg" alt="" data-snap="i:' + id + ':' + (d.seats ? 
         const d = CONFIG.items[mode.id], cw = mode.rot ? d.d : d.w, cd = mode.rot ? d.w : d.d;
         mode.gx = Math.round(at.x - cw / 2); mode.gy = Math.round(at.y - cd / 2); showMode(); return true;
       }
-      const hit = S.layout.items.find(o => { if (o.gx == null || !CONFIG.items[o.id]) return false; const c = cellsOf(CONFIG.items[o.id], o); return at.x >= c.x0 && at.x < c.x0 + c.cw && at.y >= c.y0 && at.y < c.y0 + c.cd; });
+      const floorMap = liveMap(S), hit = S.layout.items.find(o => { const d = CONFIG.items[o.id], c = d && !o.wall ? placeOf(floorMap, d, o) : null; return !!c && at.x >= c.x0 && at.x < c.x0 + c.cw && at.y >= c.y0 && at.y < c.y0 + c.cd; });
+      if (hit && hit.spot) { openPiece(hit.id, hit.uid); return true; }
       if (hit) { start(hit.id, hit.uid); mode.gx = hit.gx; mode.gy = hit.gy; mode.rot = hit.rot; showMode(); return true; }
       const map = liveMap(S);
       const wp = S.layout.items.filter(o => o.wall && CONFIG.items[o.id]).map(o => ({ o, d: o.wall === 'b' ? Math.abs(at.x - o.at) + Math.abs(at.y - 13.6) : Math.abs(at.y - o.at) + Math.abs(at.x - map.w) })).sort((a, b) => a.d - b.d)[0];
@@ -1692,8 +1780,8 @@ const pic = '<img class="snapImg" alt="" data-snap="i:' + id + ':' + (d.seats ? 
     ui() {
       if (!open) return { decorating: false };
       const m = mode;
-      if (m && m.kind === 'place') return { decorating: true, grid: true, ghost: { it: { uid: -1, id: m.id, gx: m.gx, gy: m.gy, rot: m.rot }, ok: !canPlace(liveMap(S), S.layout, CONFIG, m.id, m.gx, m.gy, m.rot, m.uid) } };
-      return { decorating: true, grid: false };
+      if (m && m.kind === 'place') return { decorating: true, grid: true, ghost: { it: { uid: -1, id: m.id, gx: m.gx, gy: m.gy, rot: m.rot, fin: m.fin || (m.uid && (S.layout.items.find(o => o.uid === m.uid) || {}).fin) }, ok: !canPlace(liveMap(S), S.layout, CONFIG, m.id, m.gx, m.gy, m.rot, m.uid) } };
+      return { decorating: true, grid: false, spots: tab === 'back' || !!m && m.kind === 'stand' };
     },
     slots() {
       if (!slotsEl.children.length) return;
@@ -1701,14 +1789,14 @@ const pic = '<img class="snapImg" alt="" data-snap="i:' + id + ':' + (d.seats ? 
       /* left and top, never transform: the pulse animates transform, and the two fought (the owner's video,
          2026-12-03: the spots "are moving all across the screen nonstop") */
       for (const b of slotsEl.children) {
-        const at = +b.dataset.at;
-        if (b.dataset.wall === 'b') renderer.project(at, 13.95, 1.9, pt); else renderer.project(map.w - 0.1, at, 1.9, pt);
+        const at = +b.dataset.at, sp = b.dataset.spot && map.spots.find(s => s.id === b.dataset.spot);
+        if (sp) renderer.project(sp.x, sp.y || 13.3, 0.6, pt); else if (b.dataset.wall === 'b') renderer.project(at, 13.95, 1.9, pt); else renderer.project(map.w - 0.1, at, 1.9, pt);
         const off = pt.x < 8 || pt.x > innerWidth - 8 || pt.y < 8 || pt.y > innerHeight - 8;
         b.style.display = off ? 'none' : '';
         b.style.left = Math.round(pt.x) + 'px'; b.style.top = Math.round(pt.y) + 'px';
       }
     },
-    hint() { return mode ? (mode.kind === 'place' ? 'Tap the floor to place it.' : 'Pick a wall spot.') : tab === 'build' || tab === 'levels' ? 'Tap a row to see it in the room.' : 'Make it yours.'; },
+    hint() { return mode ? (mode.kind === 'place' ? 'Tap the floor to place it.' : mode.kind === 'stand' ? 'Pick a spot.' : 'Pick a wall spot.') : tab === 'build' || tab === 'levels' ? 'Tap a row to see it in the room.' : 'Make it yours.'; },
     mode: () => mode,
     render,
     /* the hiring agent's list, opened by the agent reaching the bar */
@@ -1772,6 +1860,9 @@ view.addEventListener('pointerup', (e) => {
     if (d < bd) { bd = d; best = p; }
   }
   if (best && (best.seat >= 0 || best.state === 'ride')) { tapGuest(best); return; }
+  /* the dog: a scratch behind the ears. No command and no number: it lifts its head, and the tail goes */
+  const dog = renderer.dog();
+  if (dog) { renderer.project(dog[0], dog[1], 0.25, pt); if (Math.hypot(pt.x - e.clientX, pt.y - e.clientY) < 28) { renderer.pat(); sound.tail(); buzz(10); sparkle(over, pt.x, pt.y - 14, 5, 34); return; } }
   if (at) { renderer.recenter(); command(S, 'goto', Math.round(at.x * 10) / 10, Math.round(at.y * 10) / 10); }
 });
 /* STEP AWAY from the tap: you stay at it while someone else waits on the same drink, so this walks you off it */
@@ -2231,6 +2322,7 @@ let lockedFor = [];   // upgrades whose checklist is not met yet: their pads sta
 const SLOW_FPS = 28, SLOW_FOR = 3;
 let slowFor = 0, wentLite = /[?&]shine\b/.test(location.search);   // ?shine keeps the full look whatever the frame rate (to compare)
 let drawn = 0;
+lateIn(bar, 9000).then(() => { lateOk = true; });   // the loading screen lifts once this pub's own pieces are here
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
   if (!paused && !rest && !holdOpen && !homeOn && !document.hidden) {
@@ -2265,7 +2357,9 @@ function frame(now) {
   if (lockedFor.length) ui.locked = ui.locked.concat(lockedFor); if (settleFrames > 0) settleFrames--;
   renderer.draw(S, ctx, now / 1000, ui);
   /* the room is on screen: lift the loading screen (index.html #loading). Two frames, so the first slow one has landed. */
-  if (drawn < 2 && ++drawn === 2) { document.body.classList.add('ready'); const ld = $('loading'); if (ld) setTimeout(() => ld.remove(), 700); }
+  if (drawn < 2 && (drawn === 0 || lateOk) && ++drawn === 2) {
+    /* what nobody needs in the first second: the pour's close-up, then the new pieces' models for the shop */
+    setTimeout(() => renderer.loadPov(), 1200); setTimeout(() => snap.load(), 2500); setTimeout(() => loadNew(), 4000); document.body.classList.add('ready'); const ld = $('loading'); if (ld) setTimeout(() => ld.remove(), 700); }
   const open_ = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
   sound.frame(S.player.pouring && !rest, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox, homeOn || S.phase === 'done' ? 'clear' : weatherOf(CONFIG, S.no, S.seed));
   drawOverlays(); drawHud(); drawAsks(); drawStory(); drawSay(); deco.slots();
@@ -2323,9 +2417,7 @@ window.__bar = {
   auto(on, all) { bot = on ? makeBot() : null; botAll = !!all; if (on) debugPlay = true; }, scale(n) { scale = n; },
   summary: () => ({ phase: S.phase, night: S.no, take: Math.round(S.take), result: S.result, built: { ...S.built }, cash: cashNow(S) }),
   load(b) { bar = upgradeBar(b, CONFIG); debugPlay = true; store.debug(bar); begin(); },
-  /* THE NEW PIECES, to look at only: nothing is bought, nothing is saved, and the game never asks for the file (pieces2.js) */
-  pieces: async (items) => { const N = await import('./pieces2.js?v=5'); renderer.trial(items && items.length ? (map) => N.buildNew(map, items) : null); return N.NEW_PIECES; },
-  newPic: async (id, style, t = 12.4) => { const N = await import('./pieces2.js?v=5'); return snap.model(() => { const b = N.buildNew(null, [{ id, style }], { light: false }); b.tick(t, null); return b.group; }, N.NEW_PIECES[id].cat === 'wall'); },
+  late: () => !!newModels(),
   deco: () => ({ open: deco.open, mode: deco.mode() }),
   marker: () => fightMarker(S, CONFIG),
   game: GAME,

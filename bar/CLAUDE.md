@@ -449,7 +449,8 @@ the height of an upgrade moment. Phones are lower. The browser check loads a lat
 - Light that adds nothing (`opacity` 0) is hidden, not drawn. Hide the glow, never the lamp: a light that goes off builds
   the shaders again.
 - The page is weighed in the same check: every file of ours asked for until the home is ready, gzipped as it is sent, under
-  640 KB (`START_KB`). It is 614 now, 2020 unpacked. Before 2026-12-22 that line lost most of what it counted.
+  640 KB (`START_KB`). It is 603 now, and 637 for a pub that owns everything, which the check weighs too. The pour (`pov.js`), the
+  picture studio (`snap.js`) and the twelve pieces are asked for after the loading screen has lifted: nobody needs them in the first second. Before 2026-12-22 that line lost most of what it counted.
 - `window.__bar.info().calls` is what counts. `census()` says which part of the scene to look in.
 
 ## How a piece is made
@@ -552,6 +553,30 @@ leaf, plain. Keep true:
   shares the room's art sheet. It is unlit: give the parts their own light and dark colours.
 - The street pays its own way. When it was detailed (2026-12-22) the triangles came out of bottles, bulbs and tree crowns, and
   no view went up. A new thing outside finds its own saving.
+
+## The twelve pieces: spots, finishes and the dog
+
+The owner, 2026-12-22: "I want all 12. I want to give players as much opportunity to customize their bar as we can", then "I like
+having a main item in the corner and maybe a couple spots on the back wall", and of finishes "Free to swap once you own". The models
+are `pieces2.js`, their half of the painted sheet `art2.js`, the rows `CONFIG.items` (the ones with `styles`). Keep true:
+
+- THE SPOTS are `spots` in `map.js`: the corner, one more along the back wall when a wall goes out, two more for the shop next door, and
+  one by the door for the coat stand. A big piece (`spot: 'back'`) stands in a spot and never on the grid. The corner is the far one, so
+  what stands there moves out with the wall. In the smallest pub the jukebox moves along under the TV when the corner is taken.
+- What leaves a spot is PUT AWAY (`layout.away`), never lost and never sold. Bringing it back is free, in the finish it had. The
+  commands are `stand`, `stow`, `restyle`, and `move` to swap two. (`finish` is another command: a night with a card up.)
+- A `tall` piece closes the wall spots behind it. What hangs there moves along by itself (`shuffleWall`). With nowhere to go, the piece is not sold.
+- A FINISH IS FREE, always. It is `fin` on the item. None, or one the page does not know, is drawn as the first and kept as it is.
+  A new one is a row of numbers in `NEW_PIECES` and its name in `CONFIG.items`, never a new model. The browser check wants them all to look different.
+- THE DOG is taken in, not sold: `pet`. One breed for good, no number, no money back, and nothing bad ever happens to it. Its card
+  (`story.cards.dog`, `once`) comes on the first quiet morning from Chapter 2, and again in a few days if told not yet. A tap on it is the page's own.
+- What they do is small and inside the caps there were: `games` (all games together stop at `max`), `patience` on the piano, `soft` on the sofa.
+- What guests do with them is drawing (`goingOn` in `render.js`): hands held out to the fire on a snowy night, a board game lent to a table,
+  more coats on a wet night, the dog's head up for a regular. The weather still changes no number.
+- WHAT MOVES IN A PIECE IS A RUN OF CORNERS in the room's own meshes (`moves`, `glows`), so all twelve cost one draw call, the light on the
+  floor. `thinShadow` puts a mesh's triangles in another order: `bind` finds them again through `userData.order`.
+- THEY LOAD LATE. A pub with none never asks for them at the start. One that has any waits behind the loading screen (`lateIn` in `main.js`), so nothing
+  pops in. Everyone else gets them once the pub is quiet, or when the shop opens. A piece whose model is not here is skipped, never a crash.
 
 ## The weather dresses the night and changes no rule
 
