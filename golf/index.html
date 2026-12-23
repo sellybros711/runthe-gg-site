@@ -16653,7 +16653,7 @@ function fthTop(pins,desk,land){
   if(SHOP_ENABLED){ const bal=si?coinBalance():0; const c=$(`<button type="button" class="fth-coins fth-glass" aria-label="Coins: ${coinFmt(bal)}">${ic('coin',{size:'100%'})}<span>${coinShort(bal)}</span></button>`);
     c.onclick=()=>{ S.overlay='shop'; S.shopSec='packs'; render(); }; tb.appendChild(c); }
   const pi=desk&&ftPassInfo();
-  if(pi){ const w=ftPassWords(), pro=si&&passProActive(), t=$(`<button type="button" class="ft-ticket fth-pass" aria-label="Tour Pass. ${esc(w.kick)}. ${esc(w.sub)}.${pi.claim?' '+pi.claim+' to claim.':''}${w.val?' '+esc(w.val)+'.':''} Open the pass."><span class="fth-pg">${FTH_TICKET}<b>Tour Pass</b><em>${pi.tier}</em></span>${pro?'<span class="fth-pp">Pro</span>':w.price?`<span class="fth-pp">${w.price}</span>`:''}${pi.claim?`<span class="fth-badge">${Math.min(99,pi.claim)}</span>`:''}</button>`);
+  if(pi){ const w=ftPassWords(), pro=si&&passProActive(), t=$(`<button type="button" class="ft-ticket fth-pass" aria-label="Tour Pass. ${esc(w.kick)}. ${esc(w.sub)}.${pi.claim?' '+pi.claim+' to claim.':''}${w.val?' '+esc(w.val)+'.':''} Open the pass."><span class="fth-pg">${FTH_TICKET}<b>Tour Pass</b>${si?`<em>${pi.tier}</em>`:''}</span>${pro?'<span class="fth-pp">Pro</span>':w.price?`<span class="fth-pp">${w.price}</span>`:''}${pi.claim?`<span class="fth-badge">${Math.min(99,pi.claim)}</span>`:''}</button>`);
     t.onclick=ftPassOpen; tb.appendChild(t); }
   return tb; }
 // what is on right now and only sometimes: the season's event, and the 2x XP clock
@@ -16890,7 +16890,7 @@ function fthStyleOnce(){ if(document.getElementById('fth-css')) return; const st
 .fth .ft-pl .ft-dt{font:400 21px/1 var(--display);letter-spacing:.035em;text-shadow:inherit;white-space:nowrap}
 .fth .ft-pl small{display:flex;align-items:center;height:1.25em;gap:4px;min-width:0;font:700 12px/1.1 var(--body);letter-spacing:.01em;opacity:1;overflow:hidden;white-space:nowrap}
 .fth .ft-pl small>*{flex:none}.fth .ft-pl small .fth-cut{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.fth .ft-pl small i{font-style:normal;opacity:.7}
-.fth .ft-lives{flex-direction:row;align-items:center;gap:.32em;min-width:0;margin:0 0 0 3px;padding:0;background:none;border-radius:0;font:inherit;color:inherit}.fth .ft-lives svg{width:1.1em;height:1em;flex:none}.fth .ft-lives.out svg{opacity:.5}
+.fth .ft-lives{flex-direction:row;align-items:center;gap:.42em;min-width:0;margin:0 0 0 2px;padding:0;background:none;border-radius:0;font:inherit;color:inherit}.fth .ft-lives svg{width:1.1em;height:1em;flex:none}.fth .ft-lives.out svg{opacity:.5}
 .fth .ft-door .ft-new{font-size:9px;padding:2px 4px 1px;margin-left:4px;text-shadow:none}
 .fth-cap{position:absolute;left:9px;right:9px;top:-5px;height:11px;pointer-events:none;background-size:100% 100%;image-rendering:pixelated}
 /* him and his bag */
