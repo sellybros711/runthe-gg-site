@@ -641,7 +641,7 @@ section('18. more in every season: the beats are true, they come back, and they 
     const see = () => ({ cash: L.cash, fans: Math.round(C.repOf(L).fans), resp: Math.round(C.repOf(L).resp), eth: Math.round(L.eth), dur: Math.round(L.dur), intr: Object.assign({}, L.flags.intr) });
     while (!L.retired && n++ < 4000) {
       if (!L.pending.length) { C.step(L); continue; }
-      const c = L.pending[0], a = see(), res = C.choose(L, Math.floor(r() * c.options.length)), b = see(), row = (k, club) => (res.diff.find((x) => x.k === k && (!club || x.club === club)) || { d: 0 }).d;
+      const c = L.pending[0], a = see(), res = C.choose(L, Math.floor(r() * c.options.length)), b = see(), row = (k, club) => ((k === 'cash' ? res.diff : res.also).find((x) => x.k === k && (!club || x.club === club)) || { d: 0 }).d;
       for (const k of ['fans', 'resp', 'eth', 'dur']) { if (b[k] - a[k]) kinds[k] = (kinds[k] || 0) + 1; if (row(k) !== b[k] - a[k]) hid.push(c.id + ' ' + k); }
       for (const club in b.intr) { const d = b.intr[club] - (a.intr[club] || 0); if (d) kinds.club = (kinds.club || 0) + 1; if (row('club', club) !== d) hid.push(c.id + ' interest'); }
       const spent = Math.round((b.cash - a.cash) * 100); if (Math.abs(Math.round(row('cash') * 100) - spent) > 0) hid.push(c.id + ' cash ' + spent);

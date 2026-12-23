@@ -273,9 +273,15 @@ function diffOf(a, b) {
   for (const k of METERS) if (b.m[k] !== a.m[k]) out.push({ k, label: k[0].toUpperCase() + k.slice(1), d: b.m[k] - a.m[k] });
   if (Math.abs(b.cash - a.cash) >= 0.005) out.push({ k: 'cash', label: 'Cash', d: round2(b.cash - a.cash), money: true });
   if (a.min != null && b.min != null && a.team === b.team && Math.abs(b.min - a.min) >= 1) out.push({ k: 'min', label: 'Minutes', d: Math.round(b.min - a.min) });
-  /* What has no meter on the page, from what it was to what it is: how fans and
-     the league see him, what a club that might draft him thinks, his habits and
-     his body. Whole numbers, and only when the whole number moved. */
+  return out;
+}
+/* THE REST OF WHAT AN ANSWER MOVED (`also` on every result, beside `diff`).
+   What has no meter on the page, from what it was to what it is: how fans and
+   the league see him, what a club that might draft him thinks, his habits and
+   his body. Whole numbers, and only when the whole number moved. Same rows
+   as diff, with was and now. */
+function alsoOf(a, b) {
+  const out = [];
   const row = (k, label, was, now, more) => { was = Math.round(was || 0); now = Math.round(now || 0); if (was !== now) out.push(Object.assign({ k, label, d: now - was, was, now }, more || {})); };
   row('fans', 'Fans', a.rep.fans, b.rep.fans);
   row('resp', 'Respect', a.rep.resp, b.rep.resp);

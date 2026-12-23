@@ -170,7 +170,7 @@ function wealthAct(L, verb, id, arg) {
     delete W.inv[id]; L.cash = round2(L.cash + v.out);
     title = 'Cashed out'; text = v.name + ' pays out ' + money(v.out) + '.'; tone = v.out >= v.put ? 'good' : 'bad';
   } else return null;
-  const res = { title, label: title, text, tone, diff: diffOf(before, snapshot(L, before.m.morale)) };
+  const res = { title, label: title, text, tone, diff: diffOf(before, snapshot(L, before.m.morale)), also: alsoOf(before, snapshot(L)) };
   L.last = res;
   return res;
 }

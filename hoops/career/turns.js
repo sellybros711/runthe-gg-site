@@ -81,7 +81,7 @@ function choose(L, i, extra) {
     const net = moved.reduce((a, x) => a + (x.k === 'cash' ? x.d * 4 : RATINGS.indexOf(x.k) >= 0 ? x.d * 3 : x.k === 'min' ? x.d * 2 : METERS.indexOf(x.k) >= 0 ? x.d : 0), 0);
     tone = ROLLED ? (net >= 0 ? 'good' : '') : net < 0 ? 'bad' : '';
   }
-  const res = { card, picked: i, label: opt.label, text, tone, diff: moved, beats };
+  const res = { card, picked: i, label: opt.label, text, tone, diff: moved, also: alsoOf(before, after), beats };
   if (contest) res.contest = contest;
   if (made != null) res.made = made;
   if (won != null) res.won = won;
@@ -540,7 +540,7 @@ function act(L, id) {
   const text = say(L, a.run(L, rngAt(L, 'act:' + id)));
   const nm = say(L, a.name);
   sayAll(L);
-  const res = { title: nm, label: nm, text, tone: '', diff: diffOf(before, snapshot(L, before.m.morale)) };
+  const res = { title: nm, label: nm, text, tone: '', diff: diffOf(before, snapshot(L, before.m.morale)), also: alsoOf(before, snapshot(L)) };
   L.last = res;
   return res;
 }

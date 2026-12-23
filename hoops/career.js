@@ -483,9 +483,15 @@ function diffOf(a, b) {
   for (const k of METERS) if (b.m[k] !== a.m[k]) out.push({ k, label: k[0].toUpperCase() + k.slice(1), d: b.m[k] - a.m[k] });
   if (Math.abs(b.cash - a.cash) >= 0.005) out.push({ k: 'cash', label: 'Cash', d: round2(b.cash - a.cash), money: true });
   if (a.min != null && b.min != null && a.team === b.team && Math.abs(b.min - a.min) >= 1) out.push({ k: 'min', label: 'Minutes', d: Math.round(b.min - a.min) });
-  /* What has no meter on the page, from what it was to what it is: how fans and
-     the league see him, what a club that might draft him thinks, his habits and
-     his body. Whole numbers, and only when the whole number moved. */
+  return out;
+}
+/* THE REST OF WHAT AN ANSWER MOVED (`also` on every result, beside `diff`).
+   What has no meter on the page, from what it was to what it is: how fans and
+   the league see him, what a club that might draft him thinks, his habits and
+   his body. Whole numbers, and only when the whole number moved. Same rows
+   as diff, with was and now. */
+function alsoOf(a, b) {
+  const out = [];
   const row = (k, label, was, now, more) => { was = Math.round(was || 0); now = Math.round(now || 0); if (was !== now) out.push(Object.assign({ k, label, d: now - was, was, now }, more || {})); };
   row('fans', 'Fans', a.rep.fans, b.rep.fans);
   row('resp', 'Respect', a.rep.resp, b.rep.resp);
@@ -12966,7 +12972,7 @@ function choose(L, i, extra) {
     const net = moved.reduce((a, x) => a + (x.k === 'cash' ? x.d * 4 : RATINGS.indexOf(x.k) >= 0 ? x.d * 3 : x.k === 'min' ? x.d * 2 : METERS.indexOf(x.k) >= 0 ? x.d : 0), 0);
     tone = ROLLED ? (net >= 0 ? 'good' : '') : net < 0 ? 'bad' : '';
   }
-  const res = { card, picked: i, label: opt.label, text, tone, diff: moved, beats };
+  const res = { card, picked: i, label: opt.label, text, tone, diff: moved, also: alsoOf(before, after), beats };
   if (contest) res.contest = contest;
   if (made != null) res.made = made;
   if (won != null) res.won = won;
@@ -13425,7 +13431,7 @@ function act(L, id) {
   const text = say(L, a.run(L, rngAt(L, 'act:' + id)));
   const nm = say(L, a.name);
   sayAll(L);
-  const res = { title: nm, label: nm, text, tone: '', diff: diffOf(before, snapshot(L, before.m.morale)) };
+  const res = { title: nm, label: nm, text, tone: '', diff: diffOf(before, snapshot(L, before.m.morale)), also: alsoOf(before, snapshot(L)) };
   L.last = res;
   return res;
 }
@@ -14083,7 +14089,7 @@ function personAct(L, pid, aid) {
   if (open.cost) { L.cash = round2(L.cash - open.cost); if (open.cost >= 0.5) tw(L).spent = (tw(L).spent || 0) + 1; }
   const text = say(L, a.run(L, p, rngAt(L, 'bond:' + pid + ':' + aid)));
   sayAll(L);
-  const res = { title: open.name, label: open.name, who: p.n, text, tone: open.tone, diff: diffOf(before, snapshot(L, before.m.morale)), rel: { from: who.rel, to: p.rel, mood: bondMood(p) } };
+  const res = { title: open.name, label: open.name, who: p.n, text, tone: open.tone, diff: diffOf(before, snapshot(L, before.m.morale)), also: alsoOf(before, snapshot(L)), rel: { from: who.rel, to: p.rel, mood: bondMood(p) } };
   L.last = res;
   return res;
 }
@@ -14270,7 +14276,7 @@ function wealthAct(L, verb, id, arg) {
     delete W.inv[id]; L.cash = round2(L.cash + v.out);
     title = 'Cashed out'; text = v.name + ' pays out ' + money(v.out) + '.'; tone = v.out >= v.put ? 'good' : 'bad';
   } else return null;
-  const res = { title, label: title, text, tone, diff: diffOf(before, snapshot(L, before.m.morale)) };
+  const res = { title, label: title, text, tone, diff: diffOf(before, snapshot(L, before.m.morale)), also: alsoOf(before, snapshot(L)) };
   L.last = res;
   return res;
 }
@@ -14396,7 +14402,7 @@ story({
     t: (L) => 'A reporter found your ' + ({ soccer: 'soccer', football: 'football', chess: 'chess club' }[(recall(L, 'kid.sport') || {}).v] || 'old team') + ' photo', x: 'You are eight in it, with a bowl cut. The story runs Sunday either way.',
     o: [O('Tell the whole story', { fame: 4, morale: 3 }, 'You say the other sport made you. The clip goes everywhere.', { sub: 'Own the bowl cut' }),
       O('Laugh it off', { trust: 2 }, 'One line, one laugh, back to the game. The photo runs anyway.', { sub: 'Keep it short' })] },
-  kid_only_hoops: { at: 'pre', req: { seasons: [3, null] }, when: (L) => kidWas('sport', 'hoops')(L) && (L.m.health < 85 || L.age >= 29), w: 5, tag: 'The training room',
+  kid_only_hoops: { at: 'pre off', req: { seasons: [3, null] }, when: (L) => kidWas('sport', 'hoops')(L) && (L.m.health < 85 || L.age >= 29), w: 9, tag: 'The training room',
     t: 'Your body has played one sport since you were eight', x: 'The trainer wants you in the pool and on a bike this summer. Anything but a basketball.',
     o: [O('Cross-train for once', { health: 8, dur: 2, morale: -2 }, 'You are terrible at swimming. Your knees love it.', { sub: 'Give the joints a break' }),
       O('Basketball is the training', { sho: 1, health: -3 }, 'Same gym, same ball. Like always.', { sub: 'It is the only sport' })] },
@@ -14674,7 +14680,7 @@ function wildAct(L, id, amount) {
   if (open.cost) L.cash = round2(L.cash - open.cost);
   const text = say(L, a.run(L, rngAt(L, 'wild:' + id + ':' + L.year + ':' + W.n), amt, out));
   sayAll(L);
-  const res = { title: a.name, label: a.name, text, more: out.map((t) => say(L, t)), tone: '', card: L.pending.length > 0, diff: diffOf(before, snapshot(L, before.m.morale)) };
+  const res = { title: a.name, label: a.name, text, more: out.map((t) => say(L, t)), tone: '', card: L.pending.length > 0, diff: diffOf(before, snapshot(L, before.m.morale)), also: alsoOf(before, snapshot(L)) };
   L.last = res;
   return res;
 }

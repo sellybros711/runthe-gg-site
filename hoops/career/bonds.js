@@ -261,7 +261,7 @@ function personAct(L, pid, aid) {
   if (open.cost) { L.cash = round2(L.cash - open.cost); if (open.cost >= 0.5) tw(L).spent = (tw(L).spent || 0) + 1; }
   const text = say(L, a.run(L, p, rngAt(L, 'bond:' + pid + ':' + aid)));
   sayAll(L);
-  const res = { title: open.name, label: open.name, who: p.n, text, tone: open.tone, diff: diffOf(before, snapshot(L, before.m.morale)), rel: { from: who.rel, to: p.rel, mood: bondMood(p) } };
+  const res = { title: open.name, label: open.name, who: p.n, text, tone: open.tone, diff: diffOf(before, snapshot(L, before.m.morale)), also: alsoOf(before, snapshot(L)), rel: { from: who.rel, to: p.rel, mood: bondMood(p) } };
   L.last = res;
   return res;
 }
