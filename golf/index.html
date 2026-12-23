@@ -21301,12 +21301,12 @@ function buildHero(){
 // spin. A reserved reel slot + compact avatar/OVR hero + sponsors-free layout keep it all on one screen.
 function scrDraft(){
   if(filledCount()>=8 && !S.spinning){ S.current=null; S.screen='build'; return scrBuild(); }
+  if(S.daily) return scrDraftP18();   // Play 18 has its own screen; everything below is Career's
   const spun=!!(S.current && !S.spinning), g=S.current;
   const filled=filledCount(), left2go=8-filled;
   let ovr=82; try{ ovr=Math.round(buildPlayer().skill); }catch(e){}
-  const dailyKeys=(S.daily && DAILY_COURSES[S.dailyCourse])?new Set(dCourseSkillTop(DAILY_COURSES[S.dailyCourse],3).map(x=>x.k)):null;
 
-  add($(`<div class="center"><span class="tag">${S.daily?'Daily Challenge · Build':'Career · Build Your Golfer'}</span></div>`));
+  add($(`<div class="center"><span class="tag">Career · Build Your Golfer</span></div>`));
 
   // first-time "how it works" tip (only at the very start)
   if(!LS.get('bag_tip_seen',false) && filled===0 && !S.current && !S.spinning){
@@ -21327,13 +21327,6 @@ function scrDraft(){
       <span class="small"><b style="color:var(--gold)">${filled}</b>/8 drafted · <b style="color:var(--gold)">${S.reSpins}</b> re-spin${S.reSpins===1?'':'s'}</span></div></div>`));
   add(hero);
   add(dynRadar());   // CS339: the live animated rating web (OVR in the centre)
-
-  // daily course focus (compact one-liner)
-  if(S.daily && DAILY_COURSES[S.dailyCourse]){
-    const c=DAILY_COURSES[S.dailyCourse];
-    const topTags=dCourseSkillTop(c,3).map(x=>`★${x.short}`).join(' · ');
-    add($(`<div class="osstat" style="color:#cfe0d8"><b style="color:var(--gold)">⛳ ${esc(dShort(c.v))}</b> · Par ${c.par} · ${dWindCondLabel()}, favor <b style="color:var(--gold)">${topTags}</b></div>`));
-  }
 
   // reserved reel slot - same height idle / spinning / landed, so tapping Spin (or an auto-spin after a take) never jumps
   const rar=spun?g.rarity:null, RTAG={Legendary:'★ LEGENDARY',Epic:'◆ EPIC',Rare:'◇ RARE',Common:''};
@@ -21383,7 +21376,7 @@ function scrDraft(){
   const actions=$(`<div class="osactions"></div>`);
   if(spun){
     if(S.reSpins>0){ const re=$(`<button class="btn redline">Re-spin · ${S.reSpins} left<span class="sub">Pass on ${esc(g.name)} for a new golfer</span></button>`); re.onclick=reSpin; actions.appendChild(re); }
-    else if(!S.daily && mulliSpins()>0){ const mb=$(`<button class="btn ghost" style="border-color:#8a6bf0;color:#c9b8ff">🌀 Use a Mulli-Spin · ${mulliSpins()} left<span class="sub">A banked extra spin from weekly challenges</span></button>`); mb.onclick=mulliSpinDraft; actions.appendChild(mb); }
+    else if(mulliSpins()>0){ const mb=$(`<button class="btn ghost" style="border-color:#8a6bf0;color:#c9b8ff">🌀 Use a Mulli-Spin · ${mulliSpins()} left<span class="sub">A banked extra spin from weekly challenges</span></button>`); mb.onclick=mulliSpinDraft; actions.appendChild(mb); }
     else actions.appendChild($(`<div class="small muted center" style="padding:6px 0">No re-spins left. Draft one of ${esc(g.name)}'s attributes above.</div>`));
   } else if(!S.spinning){
     const spin=$(`<button class="btn red" style="font-size:22px;padding:17px">Spin the Wheel<span class="sub">${filled===0?'Reveal your first golfer':left2go+' slot'+(left2go>1?'s':'')+' to fill'}</span></button>`);
@@ -21520,6 +21513,7 @@ function takeAttr(k){
 
 /* ---------- build ---------- */
 function scrBuild(){
+  if(S.daily) return scrBuildP18();   // Play 18 has its own screen; everything below is Career's
   const p=buildPlayer();
   add($(`<div class="center"><span class="tag">Your creation</span></div>`));
   add($(`<div style="height:8px"></div>`));
@@ -21542,7 +21536,7 @@ function scrBuild(){
   // edit your bag / gear right here (owner): opens the Closet at the Clubs (bag) menu and returns to this
   // screen so you can equip clubs/gear whose boosts feed your ratings. Career + signed-in only (gear is
   // career-only, and the Closet needs an account).
-  if(!S.daily && sbSignedIn()){
+  if(sbSignedIn()){
     const eb=$(`<button class="btn ghost" style="margin-top:10px;width:auto;padding:10px 15px;font-size:12.5px">🎒 Edit your clubs &amp; gear<span class="sub" style="font-size:9px">Clubs, gear &amp; cosmetics · their boosts show below</span></button>`);
     eb.onclick=()=>{ track('build_edit_bag'); S.setupEdit=true; S.setupReturn={screen:'build',overlay:null}; S.setupCat='club'; S.overlay=null; S.screen='setup'; render(); };
     left.appendChild(eb);
@@ -21563,32 +21557,359 @@ function scrBuild(){
   // owner: fully integrate the gear boosts so they're VISIBLE - the active-boost summary right under the
   // scorecard (career only; the same numbers baked into your ratings above + the sim). Guides you to gear
   // up if you have nothing equipped.
-  if(!S.daily && SHOP_ENABLED){
+  if(SHOP_ENABLED){
     const boostBox=$(`<div class="scout" style="margin-top:10px"></div>`);
     boostBox.appendChild(accBoostSummaryNode());
     right.appendChild(boostBox);
   }
   right.appendChild($(`<div style="height:16px"></div>`));
-  if(S.daily){
-    const cN=S.dailyCourse?dShort(DAILY_COURSES[S.dailyCourse].v):"today's course";
-    right.appendChild($(`<h2 style="margin:0 0 8px">Today's challenge</h2>`));
-    const d=$(`<button class="btn goldfill">Tee off at ${esc(cN)} ▸<span class="sub">Play your round · ${dCondLabel(S.dailyCond||'breezy')}</span></button>`);
-    d.onclick=beginDailyRound; right.appendChild(d);
-  } else {
-    // ENTRY PATHS: a brand-new career picks how it turned pro before it plays a shot. A career already
-    // under way (a resumed year-1 save that has one, or any later year) goes straight to the season.
-    const fresh=(!S.circuitMode && (S.year||1)===1 && !(S.career&&S.career.entry));
-    right.appendChild($(`<h2 style="margin:0 0 8px">${fresh?'Turn pro':'Pick your season'}</h2>`));
-    const full=$(fresh
-      ? `<button class="btn red">Turn Pro ▸<span class="sub">Five ways in · it sets your age, your card and how long you have</span></button>`
-      : `<button class="btn red">Full Season<span class="sub">18 events · 4 majors</span></button>`);
-    const maj=$(`<button class="btn gold" style="margin-top:10px">Majors Only<span class="sub">The 4 that matter</span></button>`);
-    full.onclick=()=>{ if(fresh){ S.screen='entry'; render(); } else startSeason(false); };
-    maj.onclick=()=>startSeason(true);
-    right.appendChild(full); right.appendChild(maj);
-    right.appendChild($(`<div class="small muted" style="margin-top:16px;text-align:center;line-height:1.5">⚔️ Rivalries form on their own. Battle the field for a few seasons and whoever keeps finishing beside you becomes your nemesis.</div>`));
-  }
+  // ENTRY PATHS: a brand-new career picks how it turned pro before it plays a shot. A career already
+  // under way (a resumed year-1 save that has one, or any later year) goes straight to the season.
+  const fresh=(!S.circuitMode && (S.year||1)===1 && !(S.career&&S.career.entry));
+  right.appendChild($(`<h2 style="margin:0 0 8px">${fresh?'Turn pro':'Pick your season'}</h2>`));
+  const full=$(fresh
+    ? `<button class="btn red">Turn Pro ▸<span class="sub">Five ways in · it sets your age, your card and how long you have</span></button>`
+    : `<button class="btn red">Full Season<span class="sub">18 events · 4 majors</span></button>`);
+  const maj=$(`<button class="btn gold" style="margin-top:10px">Majors Only<span class="sub">The 4 that matter</span></button>`);
+  full.onclick=()=>{ if(fresh){ S.screen='entry'; render(); } else startSeason(false); };
+  maj.onclick=()=>startSeason(true);
+  right.appendChild(full); right.appendChild(maj);
+  right.appendChild($(`<div class="small muted" style="margin-top:16px;text-align:center;line-height:1.5">⚔️ Rivalries form on their own. Battle the field for a few seasons and whoever keeps finishing beside you becomes your nemesis.</div>`));
 }
+/* ---------- PLAY 18: THE DRAFT AND YOUR CREATION ("the card", the owner's pick, 2026-12-23) ----------
+   One screen each, no scrolling, over today's course. scrDraft and scrBuild hand over to these whenever S.daily
+   is set (Play 18, a Spotlight, practice); Career keeps its own screens above. The mechanics are the shared ones:
+   spin_, reSpin, takeAttr, reveal and slotSpin (which finds .osreel .name and rolls 34px rows through it).
+   Everything is sized in --u, one pixel of the 1440x900 (or 390x844) drawing, so the layout grows with the window. */
+const P18D_I={ re:'<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>', plus:'<path d="M12 5v14M5 12h14"/>',
+  up:'<path d="M12 19V5M6 11l6-6 6 6"/>', dn:'<path d="M12 5v14M6 13l6 6 6-6"/>' };
+const P18D_RAR={Legendary:'var(--gold)',Epic:'#c7a6f2',Rare:'#82c1e8',Common:'var(--cream)'};
+let _p18dPrev=null;   // the web's last shape and whose draft it was, so a pick grows from it
+function p18dI(k){ return P18D_I[k]?`<svg class="p18i" viewBox="0 0 24 24" aria-hidden="true">${P18D_I[k]}</svg>`:p18I(k); }
+function p18dStar(){ return `<svg class="p18dst" viewBox="0 0 24 24" role="img" aria-label="Wins here">${P18I.star}</svg>`; }
+// today's three, from the same place the course's own page reads them
+function p18dTop(){ const c=DAILY_COURSES[S.dailyCourse]; return c?dCourseSkillTop(c,3):[]; }
+function p18dCond(){ const c=String(S.dailyCond||''); return c.charAt(0).toUpperCase()+c.slice(1); }
+// the name on a tile: the surname, with the particle or suffix that belongs to it
+function p18dSur(n){ const w=cardDispName(n).split(' '); if(w.length<2) return w[0]||'';
+  const low=w.findIndex((x,i)=>i>0&&/^[a-z]/.test(x)); if(low>0) return w.slice(low).join(' ');
+  return /^(Jr\.?|Sr\.?|I{2,3}|IV)$/.test(w[w.length-1])?w.slice(-2).join(' '):w[w.length-1]; }
+function p18dIni(n){ return cardDispName(n).split(/[ .]+/).filter(Boolean).map(x=>x[0]).join('').slice(0,2); }
+// a skill's name with its star held to the last word, so a star never wraps onto a line of its own
+function p18dStarred(name){ const i=name.lastIndexOf(' ')+1; return `${name.slice(0,i)}<span class="p18dnw">${name.slice(i)}${p18dStar()}</span>`; }
+// 'Driving Distance' in full where there is room, 'Distance' where there is not
+function p18dSkill(cat){ return cat.short.replace(/^Driving /,'<span class="p18dl">Driving </span>'); }
+function p18dGo(big,small,label){ return $(`<button type="button" class="p18dgo" aria-label="${esc(label)}"><span><b>${big}</b><small>${esc(small)}</small></span><span class="ar">${p18I('go')}</span></button>`); }
+// the rating web: your shape in the tier's colour, the golfer on the wheel as a dashed outline, a gold spoke for
+// each skill today's course favours. o.lab and o.off size and place the labels in the drawing's own units (radius 100).
+function p18dWeb(p,o){
+  const top=new Set(p18dTop().map(x=>x.k)), g=S.spinning?null:S.current, n=CATS.length, t=ovrTier(Math.round(p.skill)).c;
+  const pt=(i,r)=>{ const a=radAng(i); return [Math.cos(a)*r,Math.sin(a)*r]; }, xy=(i,r)=>pt(i,r).map(v=>v.toFixed(1)).join(',');
+  const poly=f=>CATS.map((c,i)=>xy(i,Math.min(100,f(c,i)))).join(' '), to=CATS.map(c=>p[c.k]);
+  const from=(_p18dPrev&&_p18dPrev.of===S.slots)?_p18dPrev.v:to, half=o.off+o.lab*1.15;
+  const w=$(`<div class="p18dweb" role="img" aria-label="Your rating web"><svg viewBox="${-half} ${-(o.off+o.lab*.7)} ${half*2} ${(o.off+o.lab*.7)*2}">
+    ${[25,50,75,100].map(r=>`<polygon points="${poly(()=>r)}" fill="${r===100?'rgba(5,18,12,.42)':'none'}" stroke="rgba(244,232,214,${r===100?.3:.1})"/>`).join('')}
+    ${CATS.map((c,i)=>{ const [x,y]=pt(i,100), f=top.has(c.k); return `<path d="M0 0L${x.toFixed(1)} ${y.toFixed(1)}" stroke="${f?'rgba(241,208,74,.6)':'rgba(244,232,214,.12)'}" stroke-width="${f?1.7:1}"/>`; }).join('')}
+    <polygon class="me" points="${poly((c,i)=>from[i])}" fill="rgba(47,211,184,.36)" stroke="${t}" stroke-width="2.6" stroke-linejoin="round"/>
+    ${g?`<polygon points="${poly(c=>g[c.k])}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.3" stroke-dasharray="3 4"/>`:''}
+    ${CATS.map((c,i)=>{ if(!S.slots[c.k]) return ''; const [x,y]=pt(i,Math.min(100,from[i])); return `<circle data-i="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${o.dot||4}" fill="${ratColor(p[c.k])}" stroke="#06140d"/>`; }).join('')}
+    ${CATS.map((c,i)=>{ const [x,y]=pt(i,o.off); return `<text x="${x.toFixed(1)}" y="${(y+o.lab*.36).toFixed(1)}" text-anchor="middle" font-size="${o.lab}" fill="${top.has(c.k)?'#F1D04A':S.slots[c.k]?'#cfeee4':'#c3cdc4'}">${RSHORT[c.k]}</text>`; }).join('')}</svg></div>`);
+  if(from!==to && from.some((v,i)=>v!==to[i])){
+    const me=w.querySelector('.me'), dots=[...w.querySelectorAll('circle')], t0=performance.now(), dur=_reduceMo()?0:520;
+    const paint=v=>{ me.setAttribute('points',poly((c,i)=>v[i])); dots.forEach(d=>{ const i=+d.dataset.i, [x,y]=pt(i,Math.min(100,v[i])); d.setAttribute('cx',x.toFixed(1)); d.setAttribute('cy',y.toFixed(1)); }); };
+    const step=now=>{ const e=Math.min(1,Math.max(0,now-t0)/(dur||1)), k=1-Math.pow(1-e,3); paint(to.map((v,i)=>from[i]+(v-from[i])*k)); if(e<1&&w.isConnected) requestAnimationFrame(step); };
+    if(dur) requestAnimationFrame(step); else paint(to); }
+  return w; }
+// the eight slots: a strip on the draft, the scorecard under Your Creation. A number shows what buildPlayer says it
+// is, so a caddie's point is in it (and marked) the way the rating is.
+function p18dStrip(p,built){
+  const top=new Set(p18dTop().map(x=>x.k)), row=$(`<div class="p18dstrip" role="list" aria-label="${built?'Your eight picks':'Your build'}"></div>`);
+  CATS.forEach(cat=>{ const f=S.slots[cat.k], v=f?p[cat.k]:null, d=f?v-f.value:0;
+    row.appendChild($(`<div class="p18dsl${f?' on':''}" role="listitem" data-s="${cat.k}">
+      <span class="a"><span class="p18dl">${cat.short}</span><span class="p18dsh">${built?p18dSkill(cat):RSHORT[cat.k]}</span></span>
+      <span class="n" style="${f?`color:${ratColor(v)}`:''}">${f?v:'-'}${d?`<i title="Your caddie">${d>0?'+':''}${d}</i>`:''}</span>
+      <span class="w">${f?`<span class="p18dl">${esc(p18dSur(f.golfer))}</span><span class="p18dsh">${esc(built?p18dSur(f.golfer):p18dIni(f.golfer))}</span>`:'<span class="p18dl">Open</span><span class="p18dsh">&nbsp;</span>'}</span>
+      ${top.has(cat.k)?p18dStar():''}</div>`)); });
+  return row; }
+// the wide course picture for a big screen, whichever way Play 18's own page draws it (an svg, or a canvas painted to
+// a layout). It is only a picture: without one the screen still stands on its dark ground.
+function p18dWide(box,key){
+  try{ if(typeof p18HeroWide==='function') box.insertAdjacentHTML('beforeend',p18HeroWide(key));
+    else if(typeof p18Scene==='function' && innerWidth>=900) box.appendChild(p18Scene(key,p18Layout())); }catch(e){ console.warn('Play 18 picture failed',e); } }
+// the screen both share: today's course full window, your golfer on the tee with his rating
+function p18dRoot(cls,p,kick,name){
+  p18StyleOnce(); p18dStyleOnce();
+  const ovr=Math.round(p.skill), t=ovrTier(ovr), key=S.dailyCourse;
+  const root=$(`<div class="p18d ${cls}"><div class="p18dbg" aria-hidden="true"><div>${p18Hero(key)}</div></div>
+    <div class="p18dhero"><div class="p18drate"><div class="p18dk g">${kick}</div>${name?`<div class="p18dname">${esc(name)}</div>`:''}
+      <div class="p18dov" style="color:${t.c}">${ovr}</div><div class="p18dti" style="color:${t.c}">${t.lab}</div></div>
+      <div class="p18dfig">${(function(){ try{ return pxFigureHTML(S.look,300); }catch(e){ return ''; } })()}</div></div></div>`);
+  p18dWide(root.querySelector('.p18dbg>div'),key);
+  return root; }
+// one line that has to fit its box: a long name or title steps down until it does
+function p18dFit(){ document.querySelectorAll('.p18d [data-fit]').forEach(e=>{ e.style.fontSize='';
+  for(let i=0;i<4;i++){ const w=e.clientWidth, s=e.scrollWidth; if(!w||s<=w) break;   // the type does not shrink in exact step with its size
+    e.style.fontSize=Math.floor(parseFloat(getComputedStyle(e).fontSize)*w/s*10-1)/10+'px'; } }); }
+window.addEventListener('resize',()=>{ try{ p18dFit(); }catch(e){} });
+function p18dMount(root){ add(root); p18dFit();
+  try{ if(document.fonts&&document.fonts.status!=='loaded') document.fonts.ready.then(p18dFit); }catch(e){}
+  if(S.p18dSheet===S.slots) document.body.appendChild(p18dSheet()); }   // tied to this draft: a new one never opens with it up
+// the drafted number flies from the golfer's card to its slot. The pick itself is already made: this is only the picture.
+function p18dTake(k,num){
+  const a=num.getBoundingClientRect(), txt=num.textContent, col=num.style.color; takeAttr(k);
+  if(_reduceMo()) return;
+  const slot=document.querySelector(`.p18d [data-s="${k}"] .n`); if(!slot) return; const z=slot.getBoundingClientRect();
+  const f=$(`<div class="p18dfly" aria-hidden="true" style="left:${a.left+a.width/2}px;top:${a.top+a.height/2}px;font-size:${parseFloat(getComputedStyle(slot).fontSize)}px;color:${col}">${txt}</div>`);
+  document.body.appendChild(f); slot.classList.add('in');
+  const dx=z.left+z.width/2-(a.left+a.width/2), dy=z.top+z.height/2-(a.top+a.height/2), done=()=>{ f.remove(); };
+  try{ f.animate([{transform:'translate(-50%,-50%) scale(1)'},{transform:`translate(calc(-50% + ${dx*.4}px),calc(-50% + ${dy*.4-34}px)) scale(1.35)`,offset:.45},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1)`}],{duration:460,easing:'cubic-bezier(.35,.1,.3,1)'}).onfinish=done;
+    const g=document.querySelector('.p18dfig>*'); if(g) g.animate([{transform:'none'},{transform:'translateY(-4%)'},{transform:'none'}],{duration:320,delay:430,easing:'ease-out'}); }catch(e){}
+  setTimeout(done,520); }
+function p18dKind(g){ return {prime:'Prime',great:'All-time great',current:'Current'}[cardKind(g)]; }
+function scrDraftP18(){
+  const g=S.spinning?null:S.current, filled=filledCount(), left=CATS.length-filled, p=buildPlayer();
+  const c=DAILY_COURSES[S.dailyCourse], top=p18dTop(), topK=new Set(top.map(x=>x.k));
+  const kick=`<span class="p18dl">${S.special?'Monthly Spotlight':PRACTICE?'Practice round':'Play 18'} · the draft</span><span class="p18dsh">Your golfer</span>`;
+  const root=p18dRoot('p18d-draft',p,kick,S.name||'Your Golfer');
+  root.querySelector('.p18dhero').appendChild(p18dWeb(p,{lab:18.5,off:124,dot:6}));
+  const help=$(`<button type="button" class="p18dhelp" aria-label="How the draft works and the pull odds">${p18I('q')}</button>`);
+  help.onclick=()=>{ try{ track('p18_draft_help'); }catch(e){} S.p18dSheet=S.slots; document.body.appendChild(p18dSheet()); };
+  root.appendChild(help);
+  root.appendChild(p18dStrip(p,false));
+  const card=$(`<div class="p18dcard p18dglass${g?' landed':''}"></div>`); root.appendChild(card);
+  if(g){
+    const col=P18D_RAR[g.rarity]||P18D_RAR.Common, rare=g.rarity&&g.rarity!=='Common';
+    if(rare) card.style.setProperty('--rar',col);
+    card.appendChild($(`<div class="p18dph"><div class="p18dpn" data-fit style="color:${col}">${esc(cardDispName(g.name))}</div>
+      <div class="p18dpt">${rare?`<b style="color:${col}">${g.rarity}</b> · `:''}${esc([g.nation,p18dKind(g),String(g.note||'').replace(/^Prime - /,'')].filter(Boolean).join(' · '))}</div></div>`));
+    card.appendChild($(`<div class="p18dk p18dtap">Tap one <span class="p18dl">skill </span>to draft it</div>`));
+    card.appendChild($(`<div class="p18dk g p18dkey">${p18dStar()}Wins here</div>`));
+    const re=S.reSpins>0 ? $(`<button type="button" class="p18dre" aria-label="Re-spin, ${S.reSpins} left">${p18dI('re')}<span class="p18dl">Re-spin</span><b>${S.reSpins}</b></button>`)
+      : $(`<span class="p18dre off"><span class="p18dl">No re-spins left</span><span class="p18dsh">0 left</span></span>`);
+    if(S.reSpins>0) re.onclick=reSpin;
+    card.appendChild(re);
+    const rows=$(`<div class="p18drows"></div>`); card.appendChild(rows);
+    CATS.forEach(cat=>{ const f=S.slots[cat.k], lab=topK.has(cat.k)?p18dStarred(cat.short):cat.short, v=g[cat.k];
+      if(f){ rows.appendChild($(`<div class="p18dsk done"><span class="l">${lab}</span><span class="v">${p18I('chk')}${p[cat.k]}</span></div>`)); return; }
+      const b=$(`<button type="button" class="p18dsk" data-k="${cat.k}" aria-label="Draft ${cat.short}, ${v}${topK.has(cat.k)?', wins here':''}"><span class="l">${lab}</span>
+        <span class="bar"><i style="width:${Math.min(100,v)}%;background:${ratColor(v)}"></i></span><span class="v" style="color:${ratColor(v)}">${v}</span><span class="pl">${p18dI('plus')}</span></button>`);
+      b.onclick=()=>p18dTake(cat.k,b.querySelector('.v')); rows.appendChild(b); });
+  } else {
+    const idle=!S.spinning;
+    card.appendChild($(`<div class="p18dk p18dwho">Who will you get?</div>`));
+    // the reel keeps slotSpin's contract (.osreel .name, 34px rows, the winner first): --rs only scales the picture
+    const reel=$(`<div class="osreel p18dreel${idle?'':' spinning'}"><div class="name${idle?' preview':''}">${idle?reelPreviewHTML():''}</div></div>`);
+    if(idle) reel.onclick=spin_; card.appendChild(reel);
+    if(!idle) requestAnimationFrame(()=>{ const s=reel.querySelector('.slotstrip'); if(!s) return;   // names above the winner, so the reel never runs out as it stops
+      const a=Array.from({length:12},()=>GOLFERS[Math.floor(Math.random()*GOLFERS.length)].name);
+      s.insertAdjacentHTML('afterbegin',`<div class="p18dup" aria-hidden="true">${a.map(n=>`<div class="slotrow" style="height:34px;line-height:34px">${esc(cardDispName(n))}</div>`).join('')}</div>`); });
+    card.appendChild($(`<div class="p18dleft">${idle?`${left} pick${left===1?'':'s'} · ${S.reSpins} re-spin${S.reSpins===1?'':'s'}`:`Pick ${filled+1} of ${CATS.length}`}</div>`));
+    if(idle){ const sub=filled?left+' to go':'Reveal your first golfer', go=p18dGo('Spin',sub,'Spin. '+sub); go.onclick=spin_; card.appendChild(go); }
+  }
+  if(c){ const w=curWind(), course=$(`<div class="p18dcourse p18dglass"><div class="p18dk g">Today</div><div class="p18dcn">${esc(dShort(c.v))}</div>
+      <div class="p18dcm"><span>${p18I('flag')}Par ${c.par}</span><span>${p18I('wind')}${w&&w.mph?`${w.mph} mph ${w.dir||''}`.trim():p18dCond()}</span></div>
+      <div class="p18dwebw"></div><div class="p18dk">What wins here</div>
+      <div class="p18dwins">${top.map(x=>{ const f=S.slots[x.k]; return `<div>${p18dStar()}${x.short}${f?`<b style="color:${ratColor(p[x.k])}">${p[x.k]}</b>`:'<em>Open</em>'}</div>`; }).join('')}</div></div>`);
+    course.querySelector('.p18dwebw').appendChild(p18dWeb(p,{lab:11.5,off:113})); root.appendChild(course); }
+  _p18dPrev={of:S.slots,v:CATS.map(x=>p[x.k])};
+  p18dMount(root);
+}
+function scrBuildP18(){
+  const p=buildPlayer(), a=archetype(p), c=DAILY_COURSES[S.dailyCourse], cN=c?dShort(c.v):"today's course";
+  let best=CATS[0], worst=CATS[0]; CATS.forEach(x=>{ if(p[x.k]>p[best.k]) best=x; if(p[x.k]<p[worst.k]) worst=x; });
+  const root=p18dRoot('p18d-build',p,'Your creation');
+  root.appendChild($(`<div class="p18dttl"><div class="t" data-fit>${a.name}</div><div class="s">${a.desc}</div></div>`));
+  const chip=(k,lab,x)=>`<div class="p18dglass">${p18dI(k)}<span><small>${lab}</small>${p18dSkill(x)}</span><b style="color:${ratColor(p[x.k])}">${p[x.k]}</b></div>`;
+  root.appendChild($(`<div class="p18dsw">${chip('up','Strength',best)}${chip('dn','Weakness',worst)}</div>`));
+  root.appendChild($(`<div class="p18dwinbox p18dglass"><div class="p18dk g">Wins at ${esc(cN)}</div><div class="p18dwins">${p18dTop().map(x=>`<div>${p18dStar()}${x.short}<b style="color:${ratColor(p[x.k])}">${p[x.k]}</b></div>`).join('')}</div></div>`));
+  const rad=$(`<div class="p18drad p18dglass"></div>`); rad.appendChild(p18dWeb(p,{lab:12,off:114})); root.appendChild(rad);
+  root.appendChild(p18dStrip(p,true));
+  const go=p18dGo('Tee off',[cN,p18dCond()].filter(Boolean).join(' · '),'Tee off at '+cN); go.onclick=beginDailyRound; root.appendChild(go);
+  _p18dPrev={of:S.slots,v:CATS.map(x=>p[x.k])};
+  p18dMount(root);
+}
+// how it works and the pull odds, only ever opened by the ?
+function p18dSheet(){
+  const close=()=>{ S.p18dSheet=null; document.removeEventListener('keydown',key); wrap.remove(); const h=document.querySelector('.p18dhelp'); if(h) h.focus(); };
+  const key=e=>{ if(!wrap.isConnected){ document.removeEventListener('keydown',key); return; } if(e.key==='Escape') close(); };
+  const rows=[['re','Spin for a golfer','A real one, every time.'],['plus','Take one skill','Tap it. It goes in your build.'],['re','Re-spin to pass','Save them for a bad draw.'],['star','Follow the stars','They mark what wins here.']];
+  const wrap=$(`<div class="p18sheet" role="dialog" aria-modal="true" aria-label="How the draft works"><div class="p18scrim"></div><div class="p18sbox"><div class="p18grab"></div>
+    <button type="button" class="p18x" aria-label="Close">${p18I('x')}</button><div class="p18sbody"><div class="p18st">How the draft works</div>
+    <div class="p18rows">${rows.map(r=>`<div class="p18row"><span class="p18ic">${p18dI(r[0])}</span><span><b>${r[1]}</b><span>${r[2]}</span></span></div>`).join('')}</div>
+    <div class="p18lab">Pull odds each spin</div><div class="p18dodds">${PULL_RATES.map(([n,r])=>`<div><b style="color:${P18D_RAR[n]}">${Math.round(r*100)}%</b><span>${n}</span></div>`).join('')}</div>
+    <button type="button" class="p18ok">Got it</button><button type="button" class="p18drules">All the rules</button></div></div></div>`);
+  wrap.querySelector('.p18scrim').onclick=close; wrap.querySelector('.p18x').onclick=close; wrap.querySelector('.p18ok').onclick=close;
+  wrap.querySelector('.p18drules').onclick=()=>{ close(); openRules(); };
+  document.addEventListener('keydown',key); setTimeout(()=>{ const x=wrap.querySelector('.p18x'); if(x&&wrap.isConnected) x.focus(); },0);
+  return wrap; }
+function p18dStyleOnce(){ if(document.getElementById('p18d-css')) return; const st=document.createElement('style'); st.id='p18d-css';
+  st.textContent=`#app:has(.p18d){--p18dvh:100vh;height:calc(var(--p18dvh) - var(--sticky-ad-h,0px));padding-bottom:0;display:flex;flex-direction:column}
+@supports(height:100dvh){#app:has(.p18d){--p18dvh:100dvh}}
+#app:has(.p18d)>.head{flex:none}#app:has(.p18d)>.card{flex:1;min-height:0}
+#app:has(.p18d)>.foot,body:has(.p18d) .rtt-about{display:none}
+.screen:has(>.p18d){max-width:none;padding:0;height:100%}
+.p18d{--u:max(.72px,min(calc(100vw / 390),calc((var(--p18dvh) - var(--sticky-ad-h,0px)) / 844)));--soft:rgba(244,232,214,.72);--line:rgba(244,232,214,.16);
+  position:relative;height:100%;min-height:500px;color:var(--cream);font-family:var(--body);display:grid;padding:0 calc(var(--u)*12) calc(var(--u)*8 + env(safe-area-inset-bottom,0px))}
+.p18d>*{position:relative;min-width:0;min-height:0}
+.p18d .p18dl{display:none}
+.p18d .p18i{width:max(15px,calc(var(--u)*18));height:max(15px,calc(var(--u)*18))}
+.p18dbg{position:fixed!important;inset:0;background:#06140d}
+.p18dbg>div{position:absolute;left:0;right:0;top:0;overflow:hidden;height:calc(var(--u)*336)}
+.p18dbg>div::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,14,9,.25),rgba(4,14,9,0) 30%,rgba(4,14,9,.1) 66%,#06140d)}
+.p18dbg .p18art,.p18dbg .p18artw{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:50% 100%}.p18dbg .p18artw{display:none}
+.p18dglass{background:rgba(6,18,12,.66);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:calc(var(--u)*22)}
+.p18dk{font:800 max(11px,calc(var(--u)*11)) var(--body);letter-spacing:.17em;text-transform:uppercase;color:var(--soft)}.p18dk.g{color:var(--gold)}
+.p18dst{width:max(11px,calc(var(--u)*14));height:max(11px,calc(var(--u)*14));fill:var(--gold);flex:none}
+.p18dhero{grid-area:hero}
+.p18drate{position:absolute;left:calc(var(--u)*4);top:calc(var(--u)*14);z-index:2}
+.p18drate .p18dov{font:400 calc(var(--u)*72)/.95 var(--display);margin-top:calc(var(--u)*9)}
+.p18drate .p18dti{font:800 max(12px,calc(var(--u)*12)) var(--body);letter-spacing:.2em;margin-top:calc(var(--u)*6)}
+.p18dname{display:none}
+.p18dfig{position:absolute;transform:translateX(-50%);filter:drop-shadow(0 14px 16px rgba(0,0,0,.45));pointer-events:none}
+.p18dfig>*{height:100%!important;position:relative}.p18dfig img.pxfigsm{height:100%!important;width:auto!important;max-width:none}
+.p18dweb svg{display:block;width:100%;height:100%;overflow:visible}.p18dweb text{font-family:var(--body);font-weight:800}
+.p18dhelp{position:absolute!important;z-index:3;right:calc(var(--u)*12);top:calc(var(--u)*8);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--cream);background:rgba(7,19,13,.55);border:1px solid rgba(255,255,255,.18);cursor:pointer}
+.p18dgo{display:flex;align-items:center;justify-content:space-between;width:100%;height:max(56px,calc(var(--u)*64));border:0;border-radius:calc(var(--u)*20);padding:0 calc(var(--u)*9) 0 calc(var(--u)*22);text-align:left;color:#17120a;cursor:pointer;background:linear-gradient(180deg,#fff0a6 0%,var(--gold) 40%,#d9a91c);box-shadow:0 14px 34px rgba(241,208,74,.3),inset 0 1px 0 rgba(255,255,255,.7)}
+.p18dgo>span:first-child{min-width:0}
+.p18dgo b{display:block;font:400 calc(var(--u)*28)/1 var(--display);letter-spacing:1px;text-transform:uppercase}
+.p18dgo small{display:block;font:800 max(11px,calc(var(--u)*11.5)) var(--body);letter-spacing:.11em;opacity:.72;margin-top:calc(var(--u)*4);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p18dgo .ar{flex:none;width:calc(var(--u)*46);height:calc(var(--u)*46);border-radius:calc(var(--u)*14);background:#17120a;color:var(--gold);display:grid;place-items:center}
+.p18dgo:active,.p18dsk:active,.p18dre:active{transform:scale(.985)}
+.p18d button:focus-visible,.p18drules:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* the slots */
+.p18dstrip{grid-area:strip;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:calc(var(--u)*5)}
+.p18dsl{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;border-radius:calc(var(--u)*12);border:1px dashed rgba(244,232,214,.26);background:rgba(6,18,12,.5);text-align:center}
+.p18dsl .a{font:800 max(10.5px,calc(var(--u)*11)) var(--body);letter-spacing:.06em;color:var(--soft)}
+.p18dsl .n{position:relative;font:400 calc(var(--u)*21)/1 var(--display);margin:calc(var(--u)*4) 0 calc(var(--u)*3);color:rgba(244,232,214,.35)}
+.p18dsl .n i{position:absolute;left:100%;top:0;margin-left:2px;font:800 11px/1 var(--body);color:#41dea6}
+.p18dsl .w{font:700 max(10.5px,calc(var(--u)*11)) var(--body);color:var(--soft);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p18dsl.on{border:1px solid rgba(47,211,184,.65);background:rgba(17,74,58,.78)}.p18dsl.on .w,.p18dsl.on .a{color:#cfeee4}
+.p18dsl .p18dst{position:absolute;right:calc(var(--u)*-3);top:calc(var(--u)*-6);filter:drop-shadow(0 1px 2px #000)}
+.p18dsl .n.in{animation:p18din .5s ease-out both}
+@keyframes p18din{0%,84%{opacity:0;transform:none}88%{opacity:1;transform:scale(1.3)}100%{opacity:1;transform:none}}
+.p18dfly{position:fixed;z-index:60;font-family:var(--display);line-height:1;pointer-events:none;transform:translate(-50%,-50%);text-shadow:0 0 16px rgba(241,208,74,.9)}
+/* the draft */
+.p18d-draft{grid-template:"hero" minmax(0,1fr) "strip" calc(var(--u)*68) "card" minmax(0,calc(var(--u)*444)) / 100%;row-gap:calc(var(--u)*9)}
+.p18d-draft .p18dfig{height:80%;bottom:3%;left:35%}
+.p18dhero>.p18dweb{position:absolute;right:0;bottom:2%;height:78%;width:46%}
+.p18dcourse{display:none}
+.p18dcard{grid-area:card;display:grid;padding:calc(var(--u)*14) calc(var(--u)*12);margin:0 calc(var(--u)*-4)}
+.p18dcard:not(.landed){grid-template-rows:auto minmax(0,1fr) auto auto}
+.p18dcard.landed{grid-template:"ph re" auto "tap key" auto "rows rows" minmax(0,1fr) / minmax(0,1fr) auto;border-color:var(--rar,var(--line));animation:p18dland .28s ease-out}
+@keyframes p18dland{from{transform:scale(.985);opacity:.4}to{transform:none;opacity:1}}
+.p18dph{grid-area:ph;min-width:0;padding-right:calc(var(--u)*10)}
+.p18dpn{font:400 calc(var(--u)*28)/1.12 var(--display);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.p18dpt{font:700 max(12px,calc(var(--u)*13.5)) var(--body);color:var(--soft);margin-top:calc(var(--u)*2);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+@media(max-height:739px){.p18dpt{-webkit-line-clamp:1}}
+.p18dtap{grid-area:tap;margin:calc(var(--u)*11) 0 calc(var(--u)*8) 1px}
+.p18dkey{grid-area:key;display:flex;align-items:center;gap:4px;letter-spacing:.07em;margin:calc(var(--u)*11) 1px calc(var(--u)*8) 0}
+.p18dre{grid-area:re;align-self:center;display:flex;align-items:center;justify-content:center;gap:7px;height:44px;min-width:62px;padding:0 13px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--cream);font:800 max(13px,calc(var(--u)*14)) var(--body);white-space:nowrap;cursor:pointer}
+.p18dre b{color:var(--gold)}.p18dre.off{cursor:default;color:var(--soft)}
+.p18drows{grid-area:rows;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:calc(var(--u)*7)}
+.p18dsk{display:flex;align-items:center;gap:calc(var(--u)*7);min-width:0;border-radius:calc(var(--u)*14);border:1px solid var(--line);background:rgba(255,255,255,.055);padding:0 calc(var(--u)*10);color:var(--cream);text-align:left;cursor:pointer;transition:background .15s,border-color .15s}
+button.p18dsk:hover{border-color:var(--gold);background:rgba(241,208,74,.12)}
+.p18dsk .l{flex:1;min-width:0;font:700 max(13px,calc(var(--u)*14.5))/1.1 var(--body)}
+.p18dnw{white-space:nowrap}.p18dsk .l .p18dst{margin-left:4px;vertical-align:-.08em}.p18dsk .bar{display:none}.p18dsk .bar i{display:block;height:100%;border-radius:3px}
+.p18dsk .v{font:400 calc(var(--u)*25)/1 var(--display)}
+.p18dsk .pl{flex:none;width:calc(var(--u)*24);height:calc(var(--u)*24);border-radius:50%;border:1.5px solid rgba(241,208,74,.65);color:var(--gold);display:grid;place-items:center}
+.p18dsk .pl .p18i{width:calc(var(--u)*13);height:calc(var(--u)*13);stroke-width:3}
+.p18dsk.done{background:none;border-style:dashed;color:rgba(244,232,214,.62);cursor:default}
+.p18dsk.done .v{display:flex;align-items:center;gap:4px;font:800 max(13px,calc(var(--u)*13)) var(--body);color:#2fd3b8}.p18dsk.done .p18i{width:14px;height:14px;stroke-width:3}
+.p18dwho{text-align:center}
+.p18d .p18dreel{height:auto;max-width:none;width:100%;margin:calc(var(--u)*6) 0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer;-webkit-mask-image:linear-gradient(transparent,rgba(0,0,0,.35) 36%,#000 44%,#000 56%,rgba(0,0,0,.35) 64%,transparent);mask-image:linear-gradient(transparent,rgba(0,0,0,.35) 36%,#000 44%,#000 56%,rgba(0,0,0,.35) 64%,transparent)}
+.p18d .p18dreel.spinning{cursor:default}
+.p18d .p18dreel .name.preview{height:100%;letter-spacing:.4px}
+.p18d .p18dreel .preview .slotrow{height:calc(var(--u)*50);line-height:calc(var(--u)*50);font-size:calc(var(--u)*27)}
+.p18d .p18dreel .name.slotting{overflow:visible;transform:scale(var(--rs,1.25));font-size:23px}
+.p18dreel .slotstrip{position:relative}.p18dup{position:absolute;left:0;right:0;bottom:100%}
+.p18dleft{font:700 max(13px,calc(var(--u)*14)) var(--body);text-align:center;color:var(--soft);margin:calc(var(--u)*6) 0 calc(var(--u)*13)}
+/* your creation */
+.p18d-build{padding-left:calc(var(--u)*16);padding-right:calc(var(--u)*16);padding-bottom:calc(var(--u)*18 + env(safe-area-inset-bottom,0px));grid-template:"hero" minmax(0,1fr) "ttl" auto "sw" calc(var(--u)*54) "strip" calc(var(--u)*184) "tee" auto / 100%;row-gap:calc(var(--u)*11)}
+.p18d-build .p18dbg>div{height:calc(var(--u)*430)}
+.p18d-build .p18drate{left:calc(var(--u)*2)}
+.p18d-build .p18drate .p18dov{font-size:calc(var(--u)*132);margin-top:calc(var(--u)*10)}
+.p18d-build .p18drate .p18dti{font-size:calc(var(--u)*17);margin-top:calc(var(--u)*8)}
+.p18d-build .p18dfig{height:92%;bottom:2%;left:71%}
+.p18dttl{grid-area:ttl}
+.p18dttl .t{font:400 calc(var(--u)*47)/1.06 var(--display);text-transform:uppercase;color:var(--gold);letter-spacing:.4px;white-space:nowrap;text-shadow:0 3px 22px rgba(0,0,0,.45)}
+.p18dttl .s{font:700 max(14px,calc(var(--u)*16)) var(--body);margin-top:calc(var(--u)*4)}
+.p18dsw{grid-area:sw;display:flex;gap:calc(var(--u)*8)}
+.p18dsw>div{flex:1;min-width:0;display:flex;align-items:center;gap:calc(var(--u)*9);padding:0 calc(var(--u)*13);border-radius:calc(var(--u)*14);font:700 max(13px,calc(var(--u)*15))/1.15 var(--body);white-space:nowrap}
+.p18dsw .p18i{color:#41dea6;stroke-width:2.6}.p18dsw>div+div .p18i{color:#ff9a7a}
+.p18dsw small{display:block;font:800 max(10.5px,calc(var(--u)*11)) var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.p18dsw b{margin-left:auto;font:400 calc(var(--u)*21) var(--display)}
+.p18dwinbox,.p18drad{display:none}
+.p18d-build .p18dgo{grid-area:tee;margin-top:calc(var(--u)*7)}
+@media not all and (min-width:900px) and (min-aspect-ratio:1/1){
+  .p18d-build .p18dstrip{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:calc(var(--u)*7)}
+  .p18d-build .p18dsl{align-items:flex-start;text-align:left;padding:0 calc(var(--u)*4) 0 calc(var(--u)*9);border:1px solid var(--line);background:rgba(6,18,12,.66)}
+  .p18d-build .p18dsl .n{order:1;font-size:calc(var(--u)*25);margin:0 0 calc(var(--u)*5)}
+  .p18d-build .p18dsl .w{order:2;font-size:max(12px,calc(var(--u)*13));line-height:1.2;color:var(--cream)}
+  .p18d-build .p18dsl .a{order:3;font-size:max(11px,calc(var(--u)*12));line-height:1.2;letter-spacing:0;color:var(--soft)}
+  .p18d-build .p18dsl .p18dst{right:calc(var(--u)*8);top:calc(var(--u)*8);filter:none}
+}
+.p18dodds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.p18dodds>div{border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);padding:10px 4px;text-align:center}
+.p18dodds b{display:block;font:400 22px/1 var(--display)}.p18dodds span{display:block;margin-top:5px;font:700 12.5px var(--body);color:rgba(244,232,214,.72)}
+.p18drules{display:block;margin:10px auto 0;min-height:44px;padding:0 16px;background:none;border:0;color:rgba(244,232,214,.72);font:700 14px var(--body);cursor:pointer}
+/* a desktop: the golfer on the tee, the card, the course, and the eight along the bottom */
+@media (min-width:900px) and (min-aspect-ratio:1/1){
+  #app:has(.p18d)>.head .banner{max-width:none;padding:0 calc(min(calc(100vw / 1440),calc((var(--p18dvh) - var(--sticky-ad-h,0px)) / 900))*48 - 12px)}
+  .p18d{--u:min(calc(100vw / 1440),calc((var(--p18dvh) - var(--sticky-ad-h,0px)) / 900));--dock:max(calc(var(--u)*126),calc((var(--p18dvh) - var(--sticky-ad-h,0px))*.14));min-height:520px;padding:calc(var(--u)*28) calc(var(--u)*48) calc(var(--u)*40)}
+  .p18d .p18dl{display:inline}.p18d .p18dsh{display:none}
+  .p18dbg>div,.p18d-build .p18dbg>div{height:auto;bottom:calc(var(--dock) + var(--u)*66 + var(--sticky-ad-h,0px))}
+  .p18dbg>div::after{background:linear-gradient(90deg,rgba(4,14,9,.55),rgba(4,14,9,0) 34%,rgba(4,14,9,.1) 45%,rgba(4,14,9,.5)),linear-gradient(180deg,rgba(4,14,9,0) 70%,#06140d)}
+  .p18dbg .p18art{display:none}.p18dbg .p18artw{display:block}
+  .p18drate,.p18d-build .p18drate{left:0;top:calc(var(--u)*10)}
+  .p18drate .p18dov{font-size:calc(var(--u)*132);margin-top:calc(var(--u)*14)}
+  .p18drate .p18dti{font-size:max(13px,calc(var(--u)*16));margin-top:calc(var(--u)*10)}
+  .p18d-build .p18drate .p18dov{font-size:calc(var(--u)*190);margin-top:calc(var(--u)*12)}
+  .p18d-build .p18drate .p18dti{font-size:calc(var(--u)*20);margin-top:calc(var(--u)*12)}
+  .p18dname{display:block;font:700 calc(var(--u)*26) var(--serif);letter-spacing:.5px;margin-top:calc(var(--u)*10);white-space:nowrap;max-width:calc(var(--u)*540);overflow:hidden;text-overflow:ellipsis}
+  .p18dstrip{gap:calc(var(--u)*10)}
+  .p18dsl .a{font-size:max(11px,calc(var(--u)*12.5));letter-spacing:.05em}
+  .p18dsl .n{font-size:calc(var(--u)*40);margin:calc(var(--u)*9) 0 calc(var(--u)*8)}
+  .p18dsl .w{font-size:max(11px,calc(var(--u)*12.5));padding:0 6px}
+  .p18dsl .p18dst{width:calc(var(--u)*15);height:calc(var(--u)*15)}
+  .p18dst{width:max(12px,calc(var(--u)*14));height:max(12px,calc(var(--u)*14))}
+  .p18d-draft{grid-template:"hero card course" minmax(0,1fr) "strip strip strip" var(--dock) / 572fr 412fr 320fr;gap:calc(var(--u)*22) calc(var(--u)*20)}
+  .p18d-draft .p18dfig{height:min(72%,calc(var(--u)*640));bottom:1.5%;left:69%}
+  .p18dhero>.p18dweb{display:none}
+  .p18dcard{margin:0;padding:calc(var(--u)*18)}
+  .p18dcard:not(.landed){padding:calc(var(--u)*24) calc(var(--u)*22)}
+  .p18dcard.landed{grid-template:"ph ph" auto "tap re" auto "rows rows" minmax(0,1fr) / minmax(0,1fr) auto}
+  .p18dph{padding:0}.p18dpn{font-size:calc(var(--u)*44)}.p18dpt{font-size:max(13px,calc(var(--u)*16))}
+  .p18dtap{align-self:center;margin:0}.p18dkey{display:none}
+  .p18dre{height:max(38px,calc(var(--u)*44));margin:calc(var(--u)*8) 0 calc(var(--u)*9)}
+  .p18drows{grid-template-columns:1fr;gap:calc(var(--u)*6)}
+  .p18dsk{padding:0 calc(var(--u)*12);gap:calc(var(--u)*8)}.p18dsk .l{font-size:max(14px,calc(var(--u)*17))}.p18dsk .v{font-size:calc(var(--u)*28)}
+  .p18dsk .bar{display:block;flex:1.1;height:max(4px,calc(var(--u)*5));border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+  .p18dsk.done .v{font-size:max(13px,calc(var(--u)*15))}
+  .p18dleft{font-size:max(13px,calc(var(--u)*15))}
+  .p18dhelp{right:calc(var(--u)*64);top:calc(var(--u)*40)}
+  .p18dcourse{grid-area:course;display:flex;flex-direction:column;padding:calc(var(--u)*20)}
+  .p18dcn{font:400 calc(var(--u)*30)/1.08 var(--display);text-transform:uppercase;margin-top:calc(var(--u)*8);padding-right:max(48px,calc(var(--u)*46));text-wrap:balance}
+  .p18dcm{display:flex;gap:calc(var(--u)*16);margin-top:calc(var(--u)*9);font:700 max(13px,calc(var(--u)*15)) var(--body);color:var(--soft)}.p18dcm span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .p18dwebw{flex:1;min-height:0;margin:calc(var(--u)*12) calc(var(--u)*-8);position:relative}.p18dwebw .p18dweb{position:absolute;inset:0}
+  .p18dwins>div{display:flex;align-items:center;gap:calc(var(--u)*8);height:calc(var(--u)*42);font:700 max(13px,calc(var(--u)*17)) var(--body)}
+  .p18dwins>div+div{border-top:1px solid rgba(244,232,214,.08)}
+  .p18dwins b{margin-left:auto;font:400 calc(var(--u)*22) var(--display)}.p18dwins em{margin-left:auto;font-style:normal;font-size:max(12px,calc(var(--u)*15));color:var(--soft)}
+  .p18d-build{grid-template:"hero ttl ttl" auto "hero sw rad" minmax(0,136fr) "hero win rad" minmax(0,152fr) "hero tee tee" auto "strip strip strip" var(--dock) / 560fr 400fr 320fr;gap:calc(var(--u)*14) calc(var(--u)*32)}
+  .p18d-build .p18dfig{height:min(88%,calc(var(--u)*700));bottom:0;left:63%}
+  .p18dttl{padding:calc(var(--u)*14) 0 calc(var(--u)*34)}
+  .p18dttl .t{font-size:calc(var(--u)*92)}.p18dttl .s{font-size:calc(var(--u)*22);margin-top:calc(var(--u)*6)}
+  .p18dsw{flex-direction:column;gap:calc(var(--u)*12)}
+  .p18dsw>div{padding:0 calc(var(--u)*16);gap:calc(var(--u)*13);font-size:max(14px,calc(var(--u)*19));border-radius:calc(var(--u)*16)}
+  .p18dsw b{font-size:calc(var(--u)*26)}
+  .p18dwinbox{grid-area:win;display:flex;flex-direction:column;padding:calc(var(--u)*15) calc(var(--u)*18) calc(var(--u)*8)}
+  .p18dwinbox .p18dk{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p18dwinbox .p18dwins{flex:1;min-height:0;display:grid;grid-auto-rows:1fr;margin-top:calc(var(--u)*4)}.p18dwinbox .p18dwins>div{height:auto}
+  .p18drad{grid-area:rad;display:block;padding:calc(var(--u)*12)}.p18drad .p18dweb{width:100%;height:100%}
+  .p18d-build .p18dgo{margin:calc(var(--u)*2) 0 calc(var(--u)*24)}
+}
+@media (min-width:900px){ .p18sheet:has(.p18drules) .p18sbox{bottom:auto;top:50%;transform:translateY(-50%);border-radius:24px;border:1px solid rgba(244,232,214,.14)} }
+@media (prefers-reduced-motion:reduce){ .p18dcard.landed,.p18dsl .n.in{animation:none} }`;
+  document.head.appendChild(st); }
 function fieldSample(n){
   // tournament field drawn only from data-grounded (current/historical) players, so positions read true.
   // daily = deterministic (seeded) so everyone faces the same field; free play = random each season.
