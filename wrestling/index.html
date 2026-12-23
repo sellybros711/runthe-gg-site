@@ -2235,6 +2235,22 @@ window.GA_ID='G-L29P5MRWKE';
   /* the strip of five numbers under the header said again what the hub says
      bigger; one row of chrome fewer on every screen */
   #topbar{display:none !important;}
+  /* a scene is a cutscene: the 3D stage behind, letterboxed, the dialogue box at the bottom */
+  .scene-stage{display:none;}
+  .sceneback.cine{background:#000;align-items:flex-end;justify-content:center;padding:0;}
+  .sceneback.cine .scene-stage{display:block;position:absolute;left:0;right:0;top:0;height:64vh;}
+  .sceneback.cine::before,.sceneback.cine::after{content:'';position:absolute;left:0;right:0;height:7vh;background:#000;z-index:1;pointer-events:none;}
+  .sceneback.cine::before{top:0;} .sceneback.cine::after{bottom:0;height:0;}
+  .sceneback.cine .scenecard{position:relative;z-index:2;width:min(680px,100%);max-height:58vh;overflow:auto;margin:0 0 max(10px,env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(10,12,18,.86),rgba(6,7,12,.96));border:0;border-top:3px solid var(--brandred);border-radius:0;
+    clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);}
+  .sceneback.cine .scene-ident{display:none;}
+  .sceneback.cine .scene-head{border-bottom:0;margin-bottom:10px;padding-bottom:0;}
+  .sceneback.cine .scene-av{display:none;}
+  .sceneback.cine .scene-who{font-size:15px;font-weight:900;color:#fff;background:var(--brandred);display:inline-block;padding:3px 10px;letter-spacing:.04em;}
+  .scene-line,.scene-outcome-line{font-family:var(--display) !important;font-style:normal !important;font-weight:600;font-size:17px;}
+  .sceneback.cine .scene-opt{border-radius:0;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);background:rgba(255,255,255,.06);}
+  .sceneback.cine .scene-opt-t{font-weight:700;}
   /* the title: the 3D face-off over the pixel ring */
   .homering{position:relative;}
   .homering.r3d{height:min(48vh,380px);overflow:hidden;}
@@ -2485,6 +2501,12 @@ window.GA_ID='G-L29P5MRWKE';
           <label class="fld"><div class="flab">Alignment</div>
             <select id="cAlign"><option value="face">Face (fan favorite)</option><option value="heel">Heel (villain)</option><option value="tweener">Tweener</option></select></label>
           <label class="fld"><div class="flab">Came Up In</div><select id="cEra"></select></label>
+        </div>
+        <!-- who you are changes the world you start in (story mode) -->
+        <div class="grid g2" style="gap:10px;margin-top:10px;">
+          <label class="fld"><div class="flab">From</div><select id="cHome"></select></label>
+          <label class="fld"><div class="flab">Division</div><select id="cDiv"></select></label>
+          <label class="fld"><div class="flab">Size</div><select id="cSize"></select></label>
         </div>
       </div>
       <div>
@@ -2767,7 +2789,7 @@ window.GA_ID='G-L29P5MRWKE';
 
 <div class="modalback" id="modalBack"><div class="modal"><h3 id="modalTitle"></h3><div id="modalBody"></div><div class="row" style="justify-content:flex-end;margin-top:16px;" id="modalBtns"></div></div></div>
 <!-- Backstage scene overlay: full-screen cinematic takeover for pre-match segments. -->
-<div class="sceneback" id="sceneBack"><div class="scenecard">
+<div class="sceneback" id="sceneBack"><div class="scene-stage" id="sceneStage" aria-hidden="true"></div><div class="scenecard">
   <div class="scene-ident" id="sceneIdent">BACKSTAGE</div>
   <div class="scene-body" id="sceneBody"></div>
 </div></div>
@@ -4386,11 +4408,28 @@ const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
 function rnd(){ RNG=(RNG*1664525+1013904223)>>>0; return RNG/4294967296; }
 function rint(a,b){ return a+Math.floor(rnd()*(b-a+1)); }
 function pick(a){ return a[Math.floor(rnd()*a.length)]; }
-function pushLog(t){ if(!G) return; G.log=G.log||[]; G.log.unshift(t); if(G.log.length>60) G.log.pop(); }
+/* THE DIVISION'S PRONOUNS. A women's division career reads she and her where the
+   writing (much of it match commentary) says he and him. It only swaps whole
+   words outside tags, so markup and handlers are never touched, and it does
+   nothing in the men's division, where the text reads exactly as written. */
+function divWomen(){ return !!(G && G.world2 && G.world2.div==='women'); }
+const _PRON={he:'she',him:'her',his:'her',himself:'herself'};
+// a handful of commentary phrases say man where they mean the wrestler
+const _MANW=[[/\bthe other man\b/g,'the other woman'],[/\ba man who\b/g,'a woman who'],[/\bhow a man wrestles\b/g,'how a woman wrestles'],
+  [/\ba lot of man\b/g,'a lot of woman'],[/\bfound their man\b/g,'found their woman'],[/\bsmaller men\b/g,'smaller women'],
+  [/\bthrown men your size\b/g,'thrown women your size'],[/\bthe man you want me to be\b/g,'the woman you want me to be'],[/\bkicking a man\b/g,'kicking a woman'],[/\bbe the guy\b/g,'be the one'],[/\bthe bad guy\b/g,'the bad guy']];
+function genderText(t){
+  if(typeof t!=='string') return t;
+  if(WORLD_ON && WORLD_MAP) t=worldText(t);
+  if(!divWomen() || !/\b(he|him|his|himself|man|men|guy)\b/i.test(t)) return t;
+  return t.split(/(<[^>]*>)/).map(part=>part.charAt(0)==='<' ? part : _MANW.reduce((x,[re,to])=>x.replace(re,to),part).replace(/\b(he|him|his|himself)\b/gi, w=>{
+    const r=_PRON[w.toLowerCase()]; return w[0]===w[0].toUpperCase() ? r[0].toUpperCase()+r.slice(1) : r; })).join('');
+}
+function pushLog(t){ if(!G) return; t=genderText(t); G.log=G.log||[]; G.log.unshift(t); if(G.log.length>60) G.log.pop(); }
 /* Toasts carry markup (every coin toast bolds its number), so this must be
    innerHTML. It was textContent once, and five call sites printed their own
    <b> tags on screen: every daily-done, every coin gain, every pass claim. */
-function toast(m){ const t=$('toast'); t.innerHTML=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
+function toast(m){ m=genderText(m); const t=$('toast'); t.innerHTML=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
 /* Every open of a modal, and every close, takes a new generation. An async
    routine that paints into the modal over several beats (revealPack is the one
    that does) captures it and bails when it no longer matches, because it is
@@ -4399,7 +4438,7 @@ function toast(m){ const t=$('toast'); t.innerHTML=m; t.classList.add('show'); c
    NEXT modal, so a card sheet ends up wearing a rarity grid and a To the Locker
    button. Nothing throws. Same guard the match engine runs on MS.gen. */
 let MODAL_GEN=0;
-function modal(title,body,btns){ MODAL_GEN++; $('modalTitle').textContent=title; $('modalBody').innerHTML=body; const b=$('modalBtns'); b.innerHTML='';
+function modal(title,body,btns){ MODAL_GEN++; title=genderText(title); body=genderText(body); $('modalTitle').textContent=title; $('modalBody').innerHTML=body; const b=$('modalBtns'); b.innerHTML='';
   (btns||[{label:'OK',fn:closeModal}]).forEach(x=>{const el=document.createElement('button'); el.textContent=x.label; if(x.cls)el.className=x.cls; el.onclick=x.fn; b.appendChild(el);}); $('modalBack').classList.add('open');
   // a controller lands on the modal's first button
   if(typeof INPUT_MODE!=='undefined' && INPUT_MODE==='pad') setTimeout(()=>{ const f=b.querySelector('button'); if(f) f.focus(); },60); }
@@ -6483,9 +6522,23 @@ function startCreate(){
     [{label:'Cancel',cls:'ghost',fn:closeModal},{label:'Erase & Start',fn:()=>{closeModal(); eraseCareer(); doStartCreate();}}]); return; }
   doStartCreate();
 }
+/* who you are: where you are from, your division and your size. They pick your
+   home scene, the world you are dropped into, and how your body starts. */
+function fillOrigin(rand){
+  const opt=(a)=>a.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');
+  $('cHome').innerHTML=opt(WORLD_HOMES); $('cDiv').innerHTML=opt(WORLD_DIVS); $('cSize').innerHTML=opt(WORLD_SIZES);
+  const pick=a=>a[Math.floor(Math.random()*a.length)].id;
+  $('cHome').value=pick(WORLD_HOMES); $('cDiv').value=pick(WORLD_DIVS); $('cSize').value=rand?pick(WORLD_SIZES):'heavy';
+}
+function originLook(){
+  CREATE.look=divLook(CREATE.look, $('cDiv').value, Math.random);
+  CREATE.look.build=worldSize($('cSize').value).build;
+}
 function doStartCreate(){
   CREATE={style:'allrounder', look:Object.assign({},DEFLOOK)};
   $('cEra').innerHTML=ERAS.map(e=>`<option value="${e.id}">${e.name} (${e.years})</option>`).join('');
+  fillOrigin(false); originLook();
+  $('cDiv').onchange=$('cSize').onchange=()=>{ originLook(); try{ renderLookEditor('cCustom','cAvWrap',CREATE.look,false); }catch(_){} };
   renderStyles();
   go('create'); gotoStep(1);
   if(!$('cName').value) rollName();
@@ -6549,10 +6602,11 @@ function doQuickStart(){
   $('cNick').value = Math.random()<0.55 ? pick(NICKS) : '';
   $('cAlign').value = pick(['face','face','heel','heel','tweener']);
   $('cEra').value = pick(ERAS).id;
+  fillOrigin(true);
   CREATE.style = pick(STYLES).id;
   renderStyles();
   LOOKCTX={bodyId:'cCustom',avId:'cAvWrap',L:CREATE.look,ownedOnly:true};
-  randomizeLook();
+  randomizeLook(); originLook(); LOOKCTX.L=CREATE.look;
   finishCreate();                    // signs the deal and lands on the career hub
   toast('Rolled: '+STYLES.find(s=>s.id===CREATE.style).name+' · straight to week 1');
 }
@@ -6719,6 +6773,9 @@ function finishCreate(){
   const name=($('cName').value||'').trim().replace(PLAIN_RE,'')||'The Rookie';
   const st=STYLES.find(s=>s.id===CREATE.style);
   const attrs=styleAttrs(st);
+  // your size moves where your body starts: a cruiserweight flies, a super heavyweight hits
+  const _home=($('cHome')&&$('cHome').value)||'rust', _div=($('cDiv')&&$('cDiv').value)||'men', _size=($('cSize')&&$('cSize').value)||'heavy';
+  Object.entries(worldSize(_size).attrs).forEach(([k,v])=>{ if(attrs[k]!=null) attrs[k]=clamp(attrs[k]+v,1,99); });
   const mastery={}; MCATS.forEach(c=>mastery[c.id]=0);
   G={ schema:SCHEMA, screen:'career',
     w:{ name, nick:($('cNick').value||'').trim().replace(PLAIN_RE,''), align:$('cAlign').value, era:$('cEra').value, style:CREATE.style,
@@ -6740,6 +6797,9 @@ function finishCreate(){
   };
   RNG=(name.length*7919+Date.now())>>>0;
   G.seed=RNG||1;
+  // the world this career lives in, built from its own seed before anything names a promotion
+  G.world2={ v:1, seed:(G.seed*2654435761)>>>0||7, home:_home, div:_div, size:_size };
+  applyWorld(G.world2);
   checkUnlocks();          // you already know everything your ratings allow
   // your first character, chosen to suit the archetype you built
   const fits=GIMMICKS.filter(g=>g.align===G.w.align);
@@ -8274,8 +8334,10 @@ function homeRing(){
   }).join('');
 }
 function renderHome(){
-  homeRing();
   const s=load(); const el=$('homeCont');
+  // the title shows the world of the career you would continue
+  try{ if(!G) applyWorld(s&&s.world2||null); }catch(_){}
+  homeRing();
   try{ paintProfile(); paintBotNav('home'); }catch(_){}
   if(!s){
     const hasBackup = (()=>{ try{ return !!localStorage.getItem(activeSaveKey()+'_prev'); }catch(_e){ return false; } })();
@@ -8409,6 +8471,7 @@ function pickSlot(i, isEmpty){
 // mentor-taught moves live on the save; fold them back into the catalogue on load
 function mergeCustomMoves(){ (G.w.custom||[]).forEach(mv=>{ if(!MOVES.find(x=>x.id===mv.id)) MOVES.push(mv); }); }
 function continueCareer(dest){ G=load(); if(!G){ renderHome(); return; }
+  applyWorld(G.world2||null);       // a career before story mode keeps the world it began in
   ropesEv('career_continued',{year:G.car&&G.car.year, week:G.car&&G.car.week});
   if(!G.car.plan) G.car.plan={a:'strike',b:'technical'};
   G.w.custom=G.w.custom||[]; mergeCustomMoves();
@@ -9749,7 +9812,7 @@ function backstageEvent(){
   },0);
   return true;
 }
-function pushInboxItem(it){ G.car.inbox=G.car.inbox||[]; if(it&&it.y==null){ it.y=G.car.year; it.w=G.car.week; } G.car.inbox.unshift(it); if(G.car.inbox.length>12) G.car.inbox.pop(); }
+function pushInboxItem(it){ if(it&&it.txt) it.txt=genderText(it.txt); G.car.inbox=G.car.inbox||[]; if(it&&it.y==null){ it.y=G.car.year; it.w=G.car.week; } G.car.inbox.unshift(it); if(G.car.inbox.length>12) G.car.inbox.pop(); }
 
 /* ============================================================
    LIVE MATCH ENGINE: animated, momentum-driven, with decisions
@@ -10457,7 +10520,7 @@ function paintCrowd(){ const g=document.getElementById('fCrowd'); if(!g || !MS |
   g.querySelectorAll('i').forEach((el,k)=>el.classList.toggle('on',k<n));
   g.classList.toggle('hot',n>=4); g.setAttribute('aria-label','Crowd: '+heatBand(q));
   if(up){ g.classList.remove('pop'); void g.offsetWidth; g.classList.add('pop'); } }
-function fLog(html,cls){ try{ paintCrowd(); }catch(_){} const el=$('fLog'); const d=document.createElement('div'); if(cls)d.className=cls; d.innerHTML=html; el.appendChild(d); el.scrollTop=el.scrollHeight; }
+function fLog(html,cls){ html=genderText(html); try{ paintCrowd(); }catch(_){} const el=$('fLog'); const d=document.createElement('div'); if(cls)d.className=cls; d.innerHTML=html; el.appendChild(d); el.scrollTop=el.scrollHeight; }
 // A shared tap window. Shows a big prompt with a Tap button for `ms` and
 // resolves true if the player taps in time. Used by the kickout beat, the
 // submission escape and the ladder climb. One primitive, three uses.
@@ -10710,7 +10773,7 @@ function setBar(id,pct){ const el=$(id); el.style.width=clamp(pct)+'%';
 function setMom(){ const m=MS.mom; // -100..100
   if(ST.r3d&&R3D) R3D.setMood({heat:Math.min(1,0.3+Math.abs(m)/180+(MS.stretch?0.25:0))});
   $('momMe').style.width=(m>0?m/2:0)+'%'; $('momOpp').style.width=(m<0?-m/2:0)+'%'; }
-async function callout(t){ const c=$('fCall'); c.textContent=t; c.classList.remove('show'); void c.offsetWidth; c.classList.add('show'); await sleep(520); }
+async function callout(t){ t=genderText(t); const c=$('fCall'); c.textContent=t; c.classList.remove('show'); void c.offsetWidth; c.classList.add('show'); await sleep(520); }
 /* Sound. Small procedural cues via Web Audio: a bell, a pop, a boo, an impact.
    No assets, no CSP violation. Wrapped in try/catch so a browser that blocks
    audio (or a headless environment) is quietly a no-op. */
@@ -18568,6 +18631,163 @@ const BOOKERS = {
   eterna: {name:'"El Cronista" Rivas',    arch:'protector',     voice:'Rivas writes for the legacy. Everything ties to what came before.',  likes:['feud','sell']},
   cwf:    {name:'Ellis Reeve',            arch:'wildcard',      voice:'Ellis pitches ten swerves a week and shoots down eleven of yours.',  likes:['heat','push']},
 };
+/* ============================================================
+   A NEW WORLD EVERY CAREER (story mode, S1)
+   ------------------------------------------------------------
+   The owner's call (2026-12-23): "every game should feel like a
+   completely new world", and where you are from, your size and your
+   division change it. A career carries a world spec (G.world2: a
+   seed, your home, your division, your size). From it the world is
+   built the same way every time that career loads, and differently
+   for the next one: every promotion's name, town, story and belts,
+   its shows, its booker, and the whole cast's names, nicknames and
+   looks. What a character IS (their style, ratings, traits, voice,
+   gimmick) stays, so the authored writing still fits them.
+
+   It draws from its own seeded stream, never from rnd(), so building
+   a world cannot shift a single roll of the career. A save from
+   before story mode has no spec and keeps the original world.
+   ============================================================ */
+const WORLD_HOMES=[
+  {id:'rust',  n:'The Rust Belt',      towns:['Steel Hollow','Kessler Falls','Port Ashby','Coalgate','Mill Run','Grayford','Ironvale','Cinder Point']},
+  {id:'south', n:'The Deep South',     towns:['Magnolia Bend','Cypress Hill','Red Clay','Bayou Crossing','Pinewater','Sumter Gap','Dust Fork','Harlan Creek']},
+  {id:'west',  n:'The West Coast',     towns:['Sunline','Harbor Vista','Neon Bay','Drift Point','Palm Hollow','Seacliff','Golden Reach','Silver Pier']},
+  {id:'north', n:'The Great White North', towns:['Frostfield','Lakehead','Northgate','Pine Ridge','Granite Bay','Snowmere','Cold Harbour','Timberline']},
+  {id:'isles', n:'The British Isles',  towns:['Ashworth','Kingsmoor','Bramblegate','Harrowby','Stonebridge','Wexley','Merrow','Castleford Green']},
+  {id:'mex',   n:'Mexico',             towns:['San Aurelio','Puerto Oscuro','Villa Sol','Las Cruces Altas','Monte Rojo','Santa Brisa','El Halcón','Río Plata']},
+  {id:'jp',    n:'Japan',              towns:['Kitahama','Aoyuki','Shiranami','Minato Ward','Hoshigawa','Tetsuyama','Kurogane','Sakuradai']},
+  {id:'isle',  n:'The Islands',        towns:['Coral Reach','Port Mareen','Saltwind','Bay of Lanterns','Ironpalm','Ventana','Sandstone Key','Blue Lagoon']},
+];
+const WORLD_SIZES=[
+  {id:'cruiser', n:'Cruiserweight', build:'lean',     attrs:{ae:4,st:2,po:-3,to:-2}},
+  {id:'heavy',   n:'Heavyweight',   build:'athletic', attrs:{}},
+  {id:'super',   n:'Super heavyweight', build:'heavy', attrs:{po:4,to:3,ae:-5,st:-2}},
+];
+const WORLD_DIVS=[{id:'women',n:"Women's division"},{id:'men',n:"Men's division"}];
+const WN={
+  women:['Ava','Bree','Cass','Dani','Elena','Freya','Gia','Hana','Iris','Jade','Kira','Lena','Maya','Nia','Opal','Paz','Quinn','Rosa','Sable','Tess','Uma','Vera','Wren','Xena','Yara','Zoe','Ines','Marisol','Keiko','Ayumi','Rin','Saoirse','Niamh','Imani','Amara','Leilani','Noor','Priya','Sloane','Harlow','Margo','Delphine','Roxy','Bianca','Talia','Celeste','Juno','Esme','Lark','Ruby'],
+  men:['Ace','Bram','Cal','Dex','Eli','Finn','Gus','Hank','Ivo','Jett','Knox','Lio','Mack','Nash','Otis','Pike','Quill','Rafe','Silas','Tate','Ugo','Vance','Wade','Xavi','Yuri','Zane','Mateo','Kenji','Haruto','Ronan','Declan','Kofi','Tavita','Rocco','Emeka','Anders','Teo','Kai','Brody','Colt','Dario','Ezra','Gideon','Hollis','Idris','Jonah','Lars','Milo','Nico','Orrin'],
+  last:['Ashcroft','Blackwood','Cardenas','Dalgado','Ellery','Falk','Garrow','Hale','Ingram','Jaskow','Kincaid','Lavelle','Marrow','Navarro','Okafor','Pryce','Quarry','Ravel','Sato','Thorne','Ulrich','Vasquez','Wilde','Yoshida','Zeller','Brannigan','Castellan','Duskwood','Everly','Foxworth','Grimsby','Halloway','Iverson','Juarez','Kurosawa','Lockhart','Madrigal','Nakagawa','Orsini','Pemberton','Rourke','Salazar','Takeda','Vale','Whitlock','Achterberg','Bello','Crane','Drummond','Esposito','Fontaine','Galloway','Hartigan','Kowal','Lindqvist','Moreau','Ngata','Petrakis','Quintero','Stroud'],
+};
+const WNICK={
+  brawler:['The Wrecking Ball','The Bruiser','Mad Dog','The Bulldozer','Knuckles','The Riot','Bad News','The Hammer'],
+  technician:['The Surgeon','Textbook','The Professor','The Mechanic','Clockwork','The Architect','Fundamentals','The Scholar'],
+  highflyer:['Skyline','The Comet','Rocket','Firebird','Starfall','The Falcon','Jetstream','Lightning'],
+  powerhouse:['The Mountain','Titan','The Freight Train','Big Iron','The Monolith','Atlas','The Boulder','Avalanche'],
+  showman:['Showtime','The Spotlight','Mister Marquee','Hollywood','The Headliner','Prime Time','Encore','Velvet'],
+  allrounder:['The Real Deal','Ironclad','The Natural','Steady','The Standard','Everyday','The Workhorse','Reliable'],
+  any:['The Storm','The Ghost','The Viper','Wildfire','The Outlaw','Nightshade','The Phoenix','Hellcat','The Saint','Cyclone','The Wolf','Heartbreak','Voodoo','The Machine','Gunslinger','Venom'],
+};
+const WPROMO={
+  // every promotion keeps its rung and its product; its name and its town are the world's
+  gcw:   {kind:'hardcore', suf:['Wrestling','Hardcore','Pro Wrestling','Underground'], blurb:['A converted bingo hall, three hundred screaming fans, and no guardrails.','A union hall on the edge of town. Folding chairs, barbed wire, no mercy.','A loading dock with lights. The crowd brings its own weapons.']},
+  cdp:   {kind:'workrate', suf:['Pro','Wrestling Collective','Pro Wrestling','Wrestling'], blurb:['A basement venue. Half the crowd are wrestlers themselves.','A back room behind a record store. They clap for a good arm drag.','A warehouse show where the work is all that matters.']},
+  sbcw:  {kind:'territory', suf:['Championship Wrestling','Wrestling Alliance','Territory Wrestling'], blurb:['Armories and county fairs. A lineage older than anybody in it.','Old-school shows in old buildings. Handshakes still mean something.']},
+  scw:   {kind:'flash', suf:['Wrestling','Pro','All-Stars'], blurb:['Neon lights and more cameras than seats.','Beachfront shows. Style first, everything else second.']},
+  rose:  {kind:'speed', suf:['Pro Wrestling','Wrestling','Championship'], blurb:['Fierce, fast and unforgiving, run out of a converted cinema.','The hardest-hitting shows on the circuit, in a building the size of a gym.']},
+  acw:   {kind:'sports', suf:['Championship Wrestling','Wrestling League','Pro Wrestling'], blurb:['The credible alternative. Wins and losses matter here.','Rankings, records and a stacked locker room. Sport first.']},
+  kaiju: {kind:'strong', suf:['Puroresu','Pro Wrestling','Wrestling'], blurb:['Stiff, brutal and reverent. The crowd stays silent until you earn noise.','Thirty-minute wars. Respect is the only currency.']},
+  eterna:{kind:'lucha', suf:['Lucha Libre','Lucha','Wrestling'], blurb:['Masks, legacy and flight. Lose your mask, lose your name.','High flyers and old families. The mask is everything.']},
+  cwf:   {kind:'global', suf:['Wrestling Federation','Wrestling Entertainment','Global Wrestling'], blurb:['The giant. Stadium shows, private jets, and a machine that makes gods.','The biggest show on earth. It makes you famous or it chews you up.']},
+};
+const WPLACE=['Iron','Crown','Titan','Summit','Empire','Apex','Vanguard','Monarch','Atlas','Zenith','Paragon','Sovereign','Legion','Dynasty','Pinnacle','Horizon','Citadel','Meridian'];
+const WPPV=['Night of Champions','Breaking Point','Last Stand','Uprising','Homecoming','Ground Zero','No Surrender','Hard Justice','Final Hour','Blood Moon','Gold Rush','High Stakes','Full Throttle','Ascension','Reckoning','Wildfire','Collision Course','Day of Reckoning','Heatwave','Frostbite','Iron Will','Fight Night','Showdown','Turning Point'];
+const WBOOKER_VOICE={
+  wildcard:n=>`${n} books on instinct. Blunt notes, no polish.`,
+  protector:n=>`${n} protects the workers. Trust the room and ${n} trusts you.`,
+  traditionalist:n=>`${n} books like it's 1985. Every card ends with a handshake.`,
+  showman:n=>`${n} wants stars and something for the trailer.`,
+  sports:n=>`${n} cares about wins and losses. Every word on the record.`,
+};
+// the world as it shipped, kept so a career without a spec gets it back exactly
+const WORLD0=(function(){ try{
+  const pick=(o,ks)=>{ const r={}; ks.forEach(k=>{ r[k]=o[k]; }); return JSON.parse(JSON.stringify(r)); };
+  return { promos:PROMOS.map(p=>pick(p,['id','name','short','region','blurb','product'])),
+    chars:CHARS.map(c=>pick(c,['id','name','nick','look'])),
+    belts:JSON.parse(JSON.stringify(BELT_CONFIG)), ppv:JSON.parse(JSON.stringify(PPV_ROTATION)),
+    bookers:JSON.parse(JSON.stringify(BOOKERS)) };
+}catch(_){ return null; } })();
+function wrng(seed){ let a=(seed>>>0)||1; return ()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }; }
+function worldHome(id){ return WORLD_HOMES.find(h=>h.id===id)||WORLD_HOMES[0]; }
+function worldSize(id){ return WORLD_SIZES.find(s=>s.id===id)||WORLD_SIZES[1]; }
+function initials(name){ return name.split(/\s+/).filter(w=>/^[A-Z]/.test(w)).map(w=>w[0]).join('').slice(0,4)||name.slice(0,3).toUpperCase(); }
+// a look for somebody in this division: tops in the women's division, no beards
+function divLook(L, div, r){
+  const o=Object.assign({},L);
+  if(div==='women'){
+    const tops=['tank','crop','bodysuit','singlet','vest','jacket','hoodie','gi','harness'];
+    if(!tops.includes(o.attire)) o.attire=tops[Math.floor(r()*tops.length)];
+    if(['beard','stache','goatee','mutton','handlebar','fullbeard'].includes(o.face)) o.face='none';
+    if(['bald','buzz'].includes(o.hairStyle) && r()<0.8) o.hairStyle=['long','pony','bun','braids','curls','waist','wild'][Math.floor(r()*7)];
+  }
+  return o;
+}
+function restoreWorld(){
+  if(!WORLD0) return;
+  WORLD0.promos.forEach(p=>{ const P=PROMOS.find(x=>x.id===p.id); if(P) Object.assign(P,p); });
+  WORLD0.chars.forEach(c=>{ const C=CHARS.find(x=>x.id===c.id); if(C){ C.name=c.name; C.nick=c.nick; C.look=JSON.parse(JSON.stringify(c.look)); } });
+  Object.keys(WORLD0.belts).forEach(k=>{ BELT_CONFIG[k]=JSON.parse(JSON.stringify(WORLD0.belts[k])); });
+  Object.keys(WORLD0.ppv).forEach(k=>{ PPV_ROTATION[k]=WORLD0.ppv[k].slice(); });
+  Object.keys(WORLD0.bookers).forEach(k=>{ BOOKERS[k]=Object.assign({},WORLD0.bookers[k]); });
+  _BELT_BY_NAME=null; WORLD_ON=null; WORLD_MAP=null;
+}
+let WORLD_ON=null, WORLD_MAP=null;
+function worldText(t){ return t.split(/(<[^>]*>)/).map(part=>part.charAt(0)==='<'?part:part.replace(WORLD_MAP.re,m=>WORLD_MAP.map.get(m)||m)).join(''); }
+function applyWorld(spec){
+  if(!spec || !spec.seed){ restoreWorld(); return; }
+  if(WORLD_ON && WORLD_ON.seed===spec.seed && WORLD_ON.div===spec.div && WORLD_ON.home===spec.home) return;
+  restoreWorld();
+  const r=wrng(spec.seed), pick=a=>a[Math.floor(r()*a.length)];
+  const home=worldHome(spec.home), used=new Set();
+  const uniq=f=>{ for(let i=0;i<40;i++){ const v=f(); if(!used.has(v)){ used.add(v); return v; } } return f(); };
+  const otherTowns=WORLD_HOMES.filter(h=>h.id!==home.id).flatMap(h=>h.towns);
+  // the promotions: the two indies are in your home scene, the rest are out on the road
+  PROMOS.forEach(P=>{
+    const W=WPROMO[P.id]; if(!W) return;
+    const local=(P.tier==='indie');
+    const town = local ? uniq(()=>pick(home.towns)) : uniq(()=>pick(otherTowns));
+    const big = (P.tier==='national'||P.tier==='global');
+    const place = big ? uniq(()=>pick(WPLACE)) : town;
+    P.name = `${place} ${pick(W.suf)}`;
+    P.short = initials(P.name);
+    P.region = local ? `${town}, ${home.n.replace(/^The /,'')}` : (P.tier==='global'?'Worldwide':town);
+    P.blurb = pick(W.blurb);
+    if(P.id==='rose') P.product='Speed and Strikes';
+    BELT_CONFIG[P.id] = { world: big?`${P.short} World Championship`:`${place} Championship`,
+      secondary:`${P.short} ${pick(['Television','Crown','Iron','Street','Contenders','Openweight'])} Title`,
+      tag:(WORLD0.belts[P.id]&&WORLD0.belts[P.id].tag)?`${P.short} Tag Team Titles`:null };
+    PPV_ROTATION[P.id] = [0,1,2,3].map(()=>uniq(()=>pick(WPPV)));
+    const bk=BOOKERS[P.id];
+    if(bk){ const bn=`${pick(WN[spec.div==='women'?'women':'men'].concat(WN[spec.div==='women'?'men':'women']))} ${pick(WN.last)}`;
+      bk.name=bn; bk.voice=(WBOOKER_VOICE[bk.arch]||WBOOKER_VOICE.sports)(bn.split(' ')[0]); }
+  });
+  // the cast: a new name, a nickname that fits how they wrestle, and a new look
+  const div=spec.div==='women'?'women':'men';
+  CHARS.forEach(C=>{
+    C.name = uniq(()=>`${pick(WN[div])} ${pick(WN.last)}`);
+    const pool=(WNICK[C.style]||[]).concat(WNICK.any);
+    C.nick = r()<0.8 ? uniq(()=>pick(pool)) : '';
+    C.look = divLook(oppLook(C.id+':'+spec.seed, C.name), div, r);
+  });
+  _BELT_BY_NAME=null; WORLD_ON={seed:spec.seed, div:spec.div, home:spec.home};
+  // the authored writing names the shipped world; this maps each of those names to this world's
+  const pairs=[];
+  WORLD0.promos.forEach(o=>{ const P=PROMOS.find(x=>x.id===o.id); if(!P) return; pairs.push([o.name,P.name]);
+    const first=o.name.split(' ').slice(0,2).join(' '); if(first!==o.name && first.length>6) pairs.push([first,P.name.split(' ').slice(0,P.name.split(' ').length-1).join(' ')||P.name]);
+    if(o.short.length>=3) pairs.push([o.short,P.short]);
+    // the one-word nicknames the writing uses for the big two
+    if(o.id==='cwf'||o.id==='kaiju') pairs.push([o.name.split(' ')[0], P.name.split(' ')[0]]); });
+  WORLD0.chars.forEach(o=>{ const C=CHARS.find(x=>x.id===o.id); if(!C) return; pairs.push([o.name,C.name]);
+    const f0=o.name.split(' ')[0], f1=C.name.split(' ')[0]; if(f0.length>3) pairs.push([f0,f1]); });
+  Object.keys(WORLD0.belts).forEach(k=>['world','secondary','tag'].forEach(t=>{ if(WORLD0.belts[k][t]&&BELT_CONFIG[k][t]) pairs.push([WORLD0.belts[k][t],BELT_CONFIG[k][t]]); }));
+  Object.keys(WORLD0.ppv).forEach(k=>WORLD0.ppv[k].forEach((n,i)=>pairs.push([n,PPV_ROTATION[k][i]])));
+  Object.keys(WORLD0.bookers).forEach(k=>{ if(BOOKERS[k]) pairs.push([WORLD0.bookers[k].name,BOOKERS[k].name]); });
+  pairs.sort((a,b)=>b[0].length-a[0].length);
+  const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const map=new Map(pairs.filter(p=>p[0]&&p[1]&&p[0]!==p[1]).map(p=>[p[0],p[1]]));
+  WORLD_MAP=map.size?{re:new RegExp('(?<![A-Za-z])('+[...map.keys()].map(esc).join('|')+')(?![A-Za-z])','g'), map}:null;
+}
+
 function bookerFor(pid){ return BOOKERS[pid] || {name:'The Office', arch:'protector', voice:'The office has a plan.', likes:['sell']}; }
 function pickDirective(mode,target){
   const c=G.car, l=leanOf();
@@ -22011,6 +22231,7 @@ let TYPE_CANCEL = 0;
 // what you said, in quotes once: some lines are written with their own quotes
 function sayLine(t){ t=String(t==null?'':t).trim(); return /^["\u201c]/.test(t) ? t : '"'+t+'"'; }
 function typeInto(el, text, opts){
+  text=genderText(text);
   if(!el) return Promise.resolve();
   const o = opts||{};
   const speed = o.speed || 18;              // ms per character
@@ -22083,6 +22304,40 @@ function pickScene(trigger){
   for(const p of pool){ r-=(p.weight||1); if(r<=0) return p; }
   return pool[pool.length-1];
 }
+/* SCENES AS CUTSCENES (story mode, S2). Behind the dialogue box, the scene
+   plays on the 3D stage: you and whoever is talking, face to face in your
+   building, letterboxed, the camera cutting to the speaker on each line. The
+   box, the lines and the choices are exactly the scene they always were. No
+   WebGL, or a scene with nobody in it, and the overlay is the old card. */
+let SCENE3D=null;
+function sceneStageOpen(x){
+  const back=$('sceneBack'), host=$('sceneStage'); if(!back||!host) return;
+  const cast=[x&&x.a, x&&x.b].filter(p=>p&&p.look);
+  const on=!!(window.RTR_3D && RTR_3D.on() && cast.length && G && G.w);
+  back.classList.toggle('cine', on);
+  if(!on) return;
+  try{
+    if(!SCENE3D){ SCENE3D=RTR_3D.make(host,{quality:'low'}); ['ref','extra'].forEach(k=>SCENE3D.show(k,false)); }
+    const pid=myPromoId(), pr=promoById(pid);
+    SCENE3D.setArena(arenaOf(pid),(pr&&pr.short)||'');
+    SCENE3D.look('me',G.w.look); SCENE3D.show('me',true);
+    SCENE3D.look('opp',cast[0].look); SCENE3D.show('opp',true);
+    SCENE3D._cast=cast;
+    SCENE3D.move('me',{pose:'ready',x:-34},0,400); SCENE3D.move('opp',{pose:'ready',x:34},0,400);
+  }catch(e){ console.warn('scene3d',e); back.classList.remove('cine'); }
+}
+function sceneStageBeat(who, n){
+  if(!SCENE3D || !$('sceneBack').classList.contains('cine')) return;
+  try{
+    const other=who && SCENE3D._cast.find(p=>p===who);
+    if(other){ SCENE3D.look('opp',other.look); }
+    // the speaker gestures; whoever is listening squares up
+    const talk=['point','taunt','ready'][n%3];
+    if(other){ SCENE3D.move('opp',{pose:talk,x:34},380,400); SCENE3D.move('me',{pose:'ready',x:-34},380,400); }
+    else { SCENE3D.move('me',{pose:'ready',x:-34},380,400); }
+    SCENE3D.setCamera('pose');
+  }catch(_){}
+}
 function playScene(scene, onDone){
   if(typeof endTour==='function' && TOUR_I>=0) endTour();
   const back=$('sceneBack'), body=$('sceneBody');
@@ -22107,6 +22362,7 @@ function playScene(scene, onDone){
   // a backstage conversation is not the week's segment: it must not use up
   // the walk to gorilla
   const finish = ()=>{ if(!scene.noMark) markSegmentPlayed(); save(); closeScene(); if(onDone) onDone(); };
+  sceneStageOpen(x);
 
   const speakerOf = (beat)=> (beat.who==='a' ? x.a : beat.who==='b' ? x.b : null);
   const avatarFor = (who)=> (who && who.look)
@@ -22124,17 +22380,18 @@ function playScene(scene, onDone){
     if(!beat){ finish(); return; }
     beatCount++;
     const who = speakerOf(beat);
+    sceneStageBeat(who, beatCount);
     let line=''; try{ line = typeof beat.line==='function' ? beat.line(x) : (beat.line||''); }catch(_){ line=''; }
     const opts = (typeof beat.opts==='function' ? beat.opts(x) : beat.opts) || [];
     // The line types in; the options fade up once it has landed. Options
     // start hidden so the player watches the delivery instead of reading
     // ahead to the answers.
-    body.innerHTML = `<div class="scene-tag">${scene.tag}${beatCount>1?' <span style="opacity:.55">continued</span>':''}</div>
+    body.innerHTML = `<div class="scene-tag">${genderText(scene.tag)}${beatCount>1?' <span style="opacity:.55">continued</span>':''}</div>
       <div class="scene-head">${avatarFor(who)}<div>
-        <div class="scene-who">${nameFor(who,beat)}</div>
+        <div class="scene-who">${genderText(nameFor(who,beat))}</div>
         <div class="scene-line" id="sceneLine"></div></div></div>
       <div class="scene-optlist pending" id="sceneOpts">${opts.map((o,i)=>`
-        <div class="scene-opt" data-i="${i}"><div class="scene-opt-t">${o.t}</div></div>`).join('')}</div>
+        <div class="scene-opt" data-i="${i}"><div class="scene-opt-t">${genderText(o.t)}</div></div>`).join('')}</div>
       ${beatCount===1?`<div class="scene-walk"><button id="sceneWalkPast">Walk past →</button></div>`:''}`;
     back.classList.add('open');
     const lineEl = document.getElementById('sceneLine');
@@ -22164,10 +22421,10 @@ function playScene(scene, onDone){
           if(o.mem) sceneRemember(o.mem);
           if(o.goto && scene.beats[o.goto]){ renderBeat(o.goto); return; }
           // resolve
-          body.innerHTML = `<div class="scene-tag">${scene.tag} <span style="opacity:.55">you chose</span></div>
+          body.innerHTML = `<div class="scene-tag">${genderText(scene.tag)} <span style="opacity:.55">you chose</span></div>
             <div class="scene-head">${avatarFor(who)}<div>
-              <div class="scene-who">${nameFor(who,beat)}</div>
-              <div class="scene-line">${sayLine(o.t)}</div></div></div>
+              <div class="scene-who">${genderText(nameFor(who,beat))}</div>
+              <div class="scene-line">${sayLine(genderText(o.t))}</div></div></div>
             <div class="scene-outcome">
               <div class="scene-outcome-line" id="sceneOutLine"></div>
               <div id="sceneChips" class="pending">${summarizeEffect(Object.assign({}, o.eff||{}, (out&&out.eff)||{}))}${out?outcomeChips(out):''}</div>

@@ -352,6 +352,39 @@ section('a belt never moves on a DQ or a count-out');
 }
 
 /* ---------- 4b. the first night ---------- */
+section('a new world every career (story mode)');
+{
+  const {page, errs} = await fresh(URL+'/wrestling/');
+  const r = await page.evaluate(async ()=>{
+    const snap=()=>JSON.stringify([PROMOS.map(p=>p.name+'|'+p.short), CHARS.map(c=>c.name+'|'+c.nick), BELT_CONFIG.gcw, PPV_ROTATION.cwf, BOOKERS.gcw.name]);
+    const orig=snap(), origLook=JSON.stringify(CHARS[0].look);
+    const make=(div,home,size)=>{ go('start'); doStartCreate(); $('cDiv').value=div; $('cHome').value=home; $('cSize').value=size; originLook(); finishCreate(); closeModal(); };
+    make('women','jp','cruiser'); const a=snap(), spec=JSON.stringify(G.world2), build=G.w.look.build, ae=G.w.attrs.ae;
+    const womenTops=CHARS.every(c=>['tank','crop','bodysuit','singlet','vest','jacket','hoodie','gi','harness'].includes(c.look.attire));
+    const beard=CHARS.some(c=>['beard','stache','goatee','mutton','handlebar','fullbeard'].includes(c.look.face));
+    const indieHome=PROMOS.filter(p=>p.tier==='indie').every(p=>/Japan/.test(p.region));
+    const names=new Set(CHARS.map(c=>c.name)).size===CHARS.length;
+    const pron=genderText('He threw him into his corner.');
+    save(); G=null; continueCareer(); const again=snap();
+    eraseCareer(); make('men','rust','super'); const b=snap(), build2=G.w.look.build, pron2=genderText('He threw him.');
+    // a save from before story mode has no world spec and keeps the world it began in
+    delete G.world2; save(); G=null; continueCareer(); const old=snap(), oldLook=JSON.stringify(CHARS[0].look);
+    return {changed:a!==orig, stable:a===again, differs:a!==b, spec, build, build2, ae, womenTops, beard, indieHome, names, pron, pron2,
+      restored:old===orig && oldLook===origLook};
+  });
+  r.changed ? ok('a new career builds a new world') : bad('a new career kept the shipped world');
+  r.stable ? ok('the world is the same when that career loads again') : bad('the world changed on reload');
+  r.differs ? ok('the next career gets a different world') : bad('two careers got the same world');
+  r.restored ? ok('a save from before story mode keeps the original cast and promotions') : bad('an old save lost its world');
+  r.names ? ok('every name in the cast is unique') : bad('two of the cast share a name');
+  (r.womenTops && !r.beard) ? ok('the women\'s division cast is dressed for it') : bad('women\'s division looks: tops '+r.womenTops+', beard '+r.beard);
+  r.indieHome ? ok('the first rung is in your home scene') : bad('the indies are not where you are from');
+  (r.build==='lean' && r.build2==='heavy') ? ok('size sets the build: '+r.build+', '+r.build2) : bad('size did not set the build: '+r.build+', '+r.build2);
+  (r.pron==='She threw her into her corner.' && r.pron2==='He threw him.') ? ok('the division sets the pronouns') : bad('pronouns: '+r.pron+' / '+r.pron2);
+  errs.length ? bad('page errors: '+errs.slice(0,3).join(' | ')) : ok('no page errors');
+  await page.close();
+}
+
 section('the first night is a show, not a sheet');
 {
   const {page, errs} = await fresh(URL+'/wrestling/');
