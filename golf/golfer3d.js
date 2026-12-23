@@ -2586,6 +2586,8 @@
       const d=norm(sub(p,prev)), sd=norm(cross(d,look)); out.push(ellipsoid(sc(add(p,prev),0.5),[d,sd,norm(cross(d,sd))],[hr*0.09+0.5,w,0.4],X(j>6?(P.F||'#ff9a78'):(P.R||'#e8402e')),{gloss:2}));
       out.push(capsule(prev,p,0.2,X(P.D||'#a02018'),{noCast:1})); prev=p; }
     return out; }
+  // the course golfer's lining under a cone hat, from the brim up: [which of the hat's own colours, from, to] on the head
+  const HAT_LINING={ santa:[[0,0.3,0.62],[1,0.62,9]], elf:[[0,0.33,0.44],[2,0.44,0.66],[0,0.66,9]] };
   function draw(look,aimDeg,kind,poseKey){
     if(kind==='walk'){ setEl(MO?MO.EL:WALK_EL); try{ return draw0(look,aimDeg,kind,poseKey); } finally{ setEl(26); } }
     return draw0(look,aimDeg,kind,poseKey); }
@@ -2615,11 +2617,11 @@
       else if(cfg.ring) parts.push(...haloParts(M,Object.assign({},P,pal||{})));
       else { const hv=hull(PXG_HATS[novel],ch=>{ if('sjxhi'.indexOf(ch)>=0&&!(pal&&pal[ch])) return null;   // the face and hair under a brim are the model's own
           return roleFor(ch,pal,P,false); },M,cfg); parts.push(hv);
-        // the Santa Hat's art leans, so on one side it has no cloth and the hair stood through it: a lining in its own
-        // red and fur, just over the hair and under the hat, shows there instead, and a tuft (a swoop, spikes) lies flat under it
-        if(novel==='santa'){ const {hc,look:g,hup,Lf,hr}=M, k=hr*(Math.max(1.055,M.hairK)+0.03), [fur,red]=hatColours(PXG_HATS.santa,pal,P);
+        // the Santa and Elf Hats' art has no cloth at some sides, so the hair stood through them: a lining in the hat's own
+        // colours, just over the hair and under the hat, shows there instead, and a tuft (a swoop, spikes) lies flat under it
+        if(HAT_LINING[novel]){ const {hc,look:g,hup,Lf,hr}=M, k=hr*(Math.max(1.055,M.hairK)+0.03), col=hatColours(PXG_HATS[novel],pal,P);
           for(let i=parts.length-1;i>M.parts.length;i--) if(parts[i].k==='e'&&parts[i].mat==='hair') parts.splice(i,1);   // the first is the head of hair itself
-          for(const [m,lo,hi] of [[fur,0.3,0.62],[red,0.62,9]]) parts.push(ellipsoid(hc,[g,hup,Lf],[k,k*1.02,k],m,{gloss:1,cut:l=>l[1]>lo&&l[1]<=hi})); }
+          for(const [c,lo,hi] of HAT_LINING[novel]) parts.push(ellipsoid(hc,[g,hup,Lf],[k,k*1.02,k],col[c],{gloss:1,cut:l=>l[1]>lo&&l[1]<=hi})); }
         // the profile head is a little shorter than the model's, so a closed hat's crown is domed over the top
         if(closed&&hv.crownRole&&!cfg.flat){ const {hc,look:g,hup,Lf,hr}=M, cut=Math.max(-0.2,hv.brimU/(hr*1.07));
           parts.push(ellipsoid(add(hc,sc(hup,0.3)),[g,hup,Lf],[hr*1.07,hr*1.07,hr*1.06],hv.crownRole.m,{dt:hv.crownRole.dt||0,gloss:1,cut:l=>l[1]>cut})); } } }
