@@ -471,7 +471,7 @@
   var SEASON = {
     clubs: 10, matches: 9, blocks: [3, 3, 3], cupSpots: 4,
     // Nine opponents, drawn by rating band so every league has favourites, a middle and strugglers.
-    bands: [[92, 99, 1], [87, 91, 2], [81, 86, 2], [74, 80, 2], [60, 73, 2]],
+    bands: [[87, 94, 1], [82, 86, 2], [76, 81, 2], [69, 75, 2], [55, 68, 2]],
     goals: 1.3,     // a side's mean goals against an equal
     lean: 0.07     // how hard a rating point leans the means
   };
