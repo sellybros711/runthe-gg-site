@@ -2290,6 +2290,25 @@ window.GA_ID='G-L29P5MRWKE';
   .mh-scr{color:var(--text-dim);font-size:14px;margin-top:4px;}
   .mtiles4{grid-template-columns:repeat(4,1fr) !important;gap:6px;}
   .mtiles4 .tile .lab{font-size:10px;} .mtiles4 .tile .val{font-size:20px;} .mtiles4 .numband{display:none;}
+  /* the week as a TV show: the open, the card as lower thirds */
+  .tvback{position:fixed;inset:0;z-index:205;background:#000;display:none;cursor:pointer;}
+  .tvback.open{display:block;}
+  .tv-stage{position:absolute;inset:0;display:none;}
+  .tvback.r3d .tv-stage{display:block;}
+  .tvback:not(.r3d){background:radial-gradient(ellipse at 50% 30%,#2a1414,#000 70%);}
+  .tv-bug{position:absolute;top:14px;left:14px;z-index:3;background:var(--brandred);color:#fff;font-family:var(--display);font-weight:900;font-size:12px;letter-spacing:.2em;padding:3px 9px;}
+  .tv-skip{position:absolute;top:10px;right:10px;z-index:4;}
+  .tv-l3{position:absolute;z-index:3;left:0;bottom:max(12vh,90px);max-width:min(92%,640px);opacity:0;transform:translateX(-30px);transition:opacity .25s,transform .25s;}
+  .tv-l3.in{opacity:1;transform:none;}
+  .tv-k{display:inline-block;background:var(--gold);color:#111;font-family:var(--display);font-weight:900;font-size:13px;letter-spacing:.16em;text-transform:uppercase;padding:3px 12px;}
+  .tv-t{background:rgba(6,7,12,.92);color:#fff;font-family:var(--display);font-weight:900;font-size:26px;line-height:1.05;text-transform:uppercase;padding:8px 16px;border-left:5px solid var(--brandred);}
+  .tv-s{background:rgba(6,7,12,.8);color:var(--text-dim);font-family:var(--display);font-weight:700;font-size:14px;padding:4px 16px;}
+  .tv-s:empty{display:none;}
+  .tv-l3.big{left:50%;bottom:auto;top:38%;transform:translate(-50%,-20px);text-align:center;}
+  .tv-l3.big.in{transform:translate(-50%,0);}
+  .tv-l3.big .tv-t{font-size:clamp(44px,13vw,86px);border-left:0;border-bottom:6px solid var(--brandred);background:rgba(6,7,12,.75);}
+  .tv-l3.main .tv-t{font-size:30px;border-left-color:var(--gold);}
+  @media (prefers-reduced-motion:reduce){ .tv-l3{transition:none;transform:none !important;} }
   /* the chapters: a strip on the hub, a title card when one opens */
   #carChap{position:absolute;top:10px;left:10px;right:10px;z-index:4;}
   .chap{display:inline-block;max-width:100%;background:rgba(6,7,12,.84);border-left:4px solid var(--gold);padding:6px 12px;cursor:pointer;}
@@ -2864,6 +2883,9 @@ window.GA_ID='G-L29P5MRWKE';
 
 <div class="modalback" id="modalBack"><div class="modal"><h3 id="modalTitle"></h3><div id="modalBody"></div><div class="row" style="justify-content:flex-end;margin-top:16px;" id="modalBtns"></div></div></div>
 <!-- Backstage scene overlay: full-screen cinematic takeover for pre-match segments. -->
+<div class="tvback" id="tvBack" role="dialog" aria-modal="true" aria-label="Tonight's show"><div class="tv-stage" id="tvStage" aria-hidden="true"></div>
+  <div class="tv-bug">LIVE</div><button class="ghost tv-skip" id="tvSkip">Skip</button>
+  <div class="tv-l3" id="tvL3" aria-live="polite"><div class="tv-k" id="tvK"></div><div class="tv-t" id="tvT"></div><div class="tv-s" id="tvS"></div></div></div>
 <div class="chapback" id="chapBack" role="dialog" aria-modal="true" aria-label="Chapter"><div class="chap-stage" id="chapStage" aria-hidden="true"></div>
   <div class="chap-card"><div class="chap-n" id="chapN"></div><div class="chap-t" id="chapT"></div><div class="chap-l" id="chapL"></div>
   <div class="chap-goal"><span>Goal</span><b id="chapG"></b></div><button class="big" id="chapGo">Let's go</button></div></div>
@@ -9133,7 +9155,7 @@ function renderWeek(){
           ${o.stip==='triple'&&o.third?`<div class="nm-stip">and ${o.third.name}</div>`:''}
           <div class="nm-stip">${o.stipLabel} · ${stakesTag.toLowerCase()}</div></div></div>
       <div class="nm-book" style="color:${dCol}">${dLab} · ${money(o.purse)}</div>
-      <button class="big" onclick="goBooking()">Fight</button>
+      <button class="big" onclick="tvFight()">Fight</button>
     </div>`;
     const moreSheet=`<div class="bksheet ${o.ppv?'ppv':''}" style="margin-top:12px;">
       ${bookPoster(o)}
@@ -9164,7 +9186,7 @@ function renderWeek(){
       <div class="nm-k">Year ${c.year} · Week ${c.week} · On the mic</div>
       <div class="nm-opp" style="margin:8px 0 4px;">${t?t.name:'The crowd'}</div>
       <div class="nm-stip" style="margin-bottom:14px;">${t?'Call them out':'Open mic'}</div>
-      <button class="big" onclick="goBooking()">Take the mic</button>
+      <button class="big" onclick="tvPromo()">Take the mic</button>
     </div>`;
     if(more) more.innerHTML=arc+(b.why?`<p class="log">${b.why}</p>`:'');
   } else {
@@ -9179,7 +9201,7 @@ function renderWeek(){
       <div class="nm-k">Year ${c.year} · Week ${c.week}</div>
       <div class="nm-opp" style="margin:8px 0 4px;">${b.pulled?'Off the card':'Off week'}</div>
       <div class="nm-stip" style="margin-bottom:14px;">${!c.prep?'The gym pays double':'Rest up'}</div>
-      <button class="big" onclick="endDarkWeek()">Next week</button>
+      <button class="big" onclick="tvDark()">Next week</button>
     </div>`;
     if(more) more.innerHTML=arc+`<p class="log">${b.pulled ? (b.why||'You\'re off tonight\'s card.') : 'No card this week. Weeks like this build careers.'}</p>`
       +(_offScene?`<div class="bs-scene-tease">${pico('microphone',12)} Something happens on the way out: <b>${String(_offScene.tag||'').trim().toLowerCase()}</b></div>`:'');
@@ -15157,7 +15179,9 @@ function nightCardHTML(o,res){
   // the night's undercard is decided once and kept on the result, so the
   // dirt sheet can name the match of the night without re-rolling it
   if(!res._under){
-    const pairs = pickUndercardPairs(o, roster, 2);
+    let pairs = pickUndercardPairs(o, roster, 2);
+    // the show open announced tonight's card; name those matches (the draws above still happen)
+    if(o._card && o._card.length){ const an=o._card.map(([a,b])=>[charById(a),charById(b)]).filter(p=>p[0]&&p[1]); if(an.length===pairs.length) pairs=an; }
     res._under = pairs.map(([a,b])=>{ const q=42+Math.floor(rnd()*30); const win=rnd()<0.5; return {a:a.name,b:b.name,q,winner:win?a.name:b.name,loser:win?b.name:a.name,debut:!!(a.debut||b.debut)}; });
   }
   const under = res._under.map(u=>{
@@ -18887,8 +18911,12 @@ function applyWorld(spec){
   });
   // the cast: a new name, a nickname that fits how they wrestle, and a new look
   const div=spec.div==='women'?'women':'men';
+  // first names are not reused while the pool lasts, so a card never reads "Rafe vs Rafe"
+  const firsts=WN[div].slice(); for(let i=firsts.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [firsts[i],firsts[j]]=[firsts[j],firsts[i]]; }
+  let fi=0;
   CHARS.forEach(C=>{
-    C.name = uniq(()=>`${pick(WN[div])} ${pick(WN.last)}`);
+    const fn = fi<firsts.length ? firsts[fi++] : pick(WN[div]);
+    C.name = uniq(()=>`${fn} ${pick(WN.last)}`);
     const pool=(WNICK[C.style]||[]).concat(WNICK.any);
     C.nick = r()<0.8 ? uniq(()=>pick(pool)) : '';
     C.look = divLook(oppLook(C.id+':'+spec.seed, C.name), div, r);
@@ -19082,6 +19110,94 @@ function chapCard(force){
   }catch(e){ console.warn('chap3d',e); }
   const b=$('chapGo'); if(b){ b.onclick=()=>back.classList.remove('open'); try{ b.focus(); }catch(_){} }
 }
+
+/* ============================================================
+   THE WEEK IS A TV SHOW
+   ------------------------------------------------------------
+   The owner (2026-12-23): "make the weeks between matches play like a TV
+   show". Pressing the hub's button opens the night as a broadcast: a show
+   open over the building, tonight's card as lower thirds (the other
+   matches, then yours as the main event graphic), and then the night as it
+   always ran (the walk, the scene, the bell). A week with no match is a
+   short episode too: the open, the card, and the night goes by.
+
+   The announced card is drawn from the world's own seeded stream, never
+   rnd(), and kept on the booking, so the result's undercard names the same
+   matches the open promised. Tap anywhere moves it on; Skip ends it. It
+   only ever runs from the hub's button, so the checks (which call
+   goBooking and endDarkWeek directly) and Auto never see it.
+   ============================================================ */
+const TV_NAMES=['Uproar','Collision','Fallout','Thunder','Rampage','Overdrive','Impact Night','Mayhem','Riot','Ignite','Shockwave','Bedlam','Live Wire','Main Event','Showdown','Brawl'];
+const TV0={gcw:'Grit TV',cdp:'Basement Tapes',sbcw:'Saturday Rassle',scw:'Neon Nights Live',rose:'Crimson Hour',acw:'Apex Weekly',kaiju:'Kaiju Fight Night',eterna:'Noche Eterna',cwf:'Colossus Live'};
+function tvName(pid){
+  if(G.world2 && G.world2.seed){ const r=wrng((G.world2.seed ^ (pid.length*7919 + pid.charCodeAt(0)*31))>>>0); return TV_NAMES[Math.floor(r()*TV_NAMES.length)]; }
+  return TV0[pid] || 'Weekly TV';
+}
+// tonight's other matches, decided once a week from the world's stream
+function tvCard(excl){
+  const c=G.car, b=c.booking; if(!b) return [];
+  if(b._card) return b._card;
+  let roster=[]; try{ roster=houseRoster(myPromoId()).filter(x=>x && !excl.includes(x.id)); }catch(_){}
+  const r=wrng((((G.world2&&G.world2.seed)||G.seed||1) ^ Math.imul(absWk()+1,2654435761))>>>0);
+  const pool=roster.slice(); for(let i=pool.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+  const out=[]; for(let i=0;i+1<pool.length && out.length<2;i+=2) out.push([pool[i].id,pool[i+1].id]);
+  b._card=out; if(b.o) b.o._card=out; return out;
+}
+let TV3D=null, TV_RUN=0;
+function tvShow(kind, then){
+  const back=$('tvBack');
+  if(!back || !G || !G.car){ then(); return; }
+  const c=G.car, b=c.booking||{}, o=b.o||null, pid=myPromoId(), pr=promoById(pid)||{short:'',name:''};
+  const show = (o&&o.ppv) ? o.ppv : tvName(pid);
+  const excl=[o&&o.oppId, o&&o.third&&o.third.id].filter(Boolean);
+  const card=(o&&o.ppv)?[]:tvCard(excl);
+  const beats=[];
+  beats.push({cam:'wide', cast:[], k:'LIVE', t:show, s:`${pr.name} · Year ${c.year} · Week ${c.week}`, big:true});
+  card.forEach(([a,bb])=>{ const A=charById(a), B=charById(bb); if(A&&B) beats.push({cam:'pose', cast:[A.look,B.look], k:'On the card', t:`${A.name} vs ${B.name}`}); });
+  if(kind==='match' && o){
+    const oc=charById(o.oppId), ol=(oc&&oc.look)||oppLook(o.oppId||'x',o.oppName||'x');
+    beats.push({cam:'entrance', cast:[G.w.look, ol], k:o.ppv?'Main event':'Tonight', t:`${G.w.name} vs ${o.oppName}`, s:o.stipLabel, main:true});
+  } else if(kind==='promo'){
+    beats.push({cam:'pose', cast:[G.w.look], k:'Tonight', t:`${G.w.name} on the mic`, s:'Live in the ring', main:true});
+  } else {
+    beats.push({cam:'wide', cast:[], k:'Not on the card', t:'Next week', s:'The show goes on without you. Rest up.', main:true});
+  }
+  const run=++TV_RUN; let i=-1, timer=null;
+  const key=(e)=>{ if(run!==TV_RUN) return; if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); done(); } else if(e.key==='Enter'||e.key===' '){ e.preventDefault(); e.stopImmediatePropagation(); step(); } };
+  const done=()=>{ if(run!==TV_RUN) return; TV_RUN++; clearTimeout(timer); back.classList.remove('open'); back.onclick=null; removeEventListener('keydown',key,true); then(); };
+  addEventListener('keydown',key,true);
+  const step=()=>{
+    if(run!==TV_RUN) return;
+    i++; if(i>=beats.length){ done(); return; }
+    const bt=beats[i];
+    try{
+      if(TV3D){
+        TV3D.show('me', bt.cast.length>0); TV3D.show('opp', bt.cast.length>1);
+        if(bt.cast[0]){ TV3D.look('me',bt.cast[0]); TV3D.move('me',{pose:bt.main?'taunt':'ready',x:bt.cast.length>1?(bt.main?-40:-24):0},0,400); }
+        if(bt.cast[1]){ TV3D.look('opp',bt.cast[1]); TV3D.move('opp',{pose:bt.main?'point':'ready',x:bt.main?40:24},0,400); }
+        TV3D.setCamera(bt.cam);
+      }
+    }catch(_){}
+    $('tvL3').className='tv-l3'+(bt.big?' big':'')+(bt.main?' main':'');
+    $('tvK').textContent=bt.k; $('tvT').textContent=bt.t; $('tvS').textContent=bt.s||'';
+    void $('tvL3').offsetWidth; $('tvL3').classList.add('in');
+    clearTimeout(timer); timer=setTimeout(step, bt.big?2600:2100);
+  };
+  back.classList.add('open'); back.classList.remove('r3d');
+  try{
+    if(window.RTR_3D && RTR_3D.on()){
+      if(!TV3D){ TV3D=RTR_3D.make($('tvStage'),{quality:'low'}); ['ref','extra'].forEach(k=>TV3D.show(k,false)); }
+      TV3D.setArena(arenaOf(pid), pr.short||''); back.classList.add('r3d');
+    }
+  }catch(e){ console.warn('tv3d',e); }
+  back.onclick=(e)=>{ if(e.target && e.target.id==='tvSkip') return; step(); };
+  $('tvSkip').onclick=(e)=>{ e.stopPropagation(); done(); };
+  try{ $('tvSkip').focus(); }catch(_){}
+  step();
+}
+function tvFight(){ tvShow('match', ()=>goBooking()); }
+function tvPromo(){ tvShow('promo', ()=>goBooking()); }
+function tvDark(){ tvShow('dark', ()=>endDarkWeek()); }
 
 function bookerFor(pid){ return BOOKERS[pid] || {name:'The Office', arch:'protector', voice:'The office has a plan.', likes:['sell']}; }
 function pickDirective(mode,target){

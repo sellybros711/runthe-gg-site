@@ -407,6 +407,44 @@ section('the career is told in chapters');
   await page.close();
 }
 
+section('the week plays like a TV show');
+{
+  const {page, errs} = await fresh(URL+'/wrestling/');
+  const r = await page.evaluate(async ()=>{
+    quickStart(); closeModal(); try{ endTour(); }catch(_){}
+    const out={};
+    for(let i=0;i<40 && !(G.car.booking&&G.car.booking.type==='match');i++){ advanceWeek(); bookWeek(); }
+    out.match = !!(G.car.booking && G.car.booking.type==='match');
+    const rngBefore=RNG; let ran=false;
+    tvShow('match', ()=>{ ran=true; });
+    out.open = $('tvBack').classList.contains('open');
+    out.title = $('tvT').textContent;
+    out.rngSame = RNG===rngBefore;                          // the show never rolls the career's dice
+    const card = G.car.booking._card || [];
+    out.cardN = card.length;
+    // tap through every beat; the last tap hands off to the night
+    for(let i=0;i<8 && !ran;i++){ $('tvBack').click(); await new Promise(r=>setTimeout(r,30)); }
+    out.handed = ran && !$('tvBack').classList.contains('open');
+    // the result names the matches the open announced
+    const o=G.car.booking.o; const res=simMatch(o); applyMatch(o,res); renderMatch(o,res);
+    const html=$('mBody').innerHTML;
+    out.named = card.every(([a,b])=>html.includes(charById(a).name) && html.includes(charById(b).name));
+    // Skip ends it at once; a dark week's show ends the week
+    G.car.booking={type:'dark'}; let ran2=false; tvShow('dark', ()=>{ ran2=true; }); $('tvSkip').click();
+    out.skip = ran2 && !$('tvBack').classList.contains('open');
+    return out;
+  });
+  r.match ? ok('a match week came up') : bad('no match week to test');
+  (r.open && r.title) ? ok(`the show opens: "${r.title}"`) : bad('the show did not open');
+  r.rngSame ? ok('the show open draws nothing from the career stream') : bad('the show open moved the career stream');
+  (r.cardN>=1) ? ok(`tonight's card has ${r.cardN} other match(es)`) : bad('no card announced');
+  r.handed ? ok('tapping through hands off to the night') : bad('the show never handed off');
+  r.named ? ok('the result names the matches the open announced') : bad('the result named a different undercard');
+  r.skip ? ok('Skip ends the show at once') : bad('Skip did not end the show');
+  errs.length ? bad('page errors: '+errs.slice(0,3).join(' | ')) : ok('no page errors');
+  await page.close();
+}
+
 section('the first night is a show, not a sheet');
 {
   const {page, errs} = await fresh(URL+'/wrestling/');
