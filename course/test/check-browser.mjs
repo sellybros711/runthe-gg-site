@@ -34,7 +34,7 @@ const s = await serve(0);
 const base = 'http://localhost:' + s.port + '/course/';
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
-async function open(ctxOpts, { signedAs = null, throttle = false, url = base, device = null } = {}) {
+async function open(ctxOpts, { signedAs = null, throttle = false, url = base, device = null, homeFirst = false, slow = 1 } = {}) {
   const context = await browser.newContext(ctxOpts);
   const page = await context.newPage();
   const errors = [], sizes = { bytes: 0, art: 0, paint: 0, files: [], pending: [] };
@@ -62,15 +62,20 @@ async function open(ctxOpts, { signedAs = null, throttle = false, url = base, de
     await cdp.send('Network.enable');
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 9e6 / 8, uploadThroughput: 1.5e6 / 8 });
   }
+  if (slow > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slow });
+  /* the account's answer lands just after the home screen is up, so its question opens over it */
+  if (homeFirst) await page.route(/\/api\/course\/state/, async r => { await page.waitForFunction(() => !document.getElementById('home').hidden, null, { timeout: 20000 }).catch(() => {}); await r.continue().catch(() => {}); });
   const t0 = Date.now();
   await page.goto(url, { waitUntil: 'commit' });
   /* playing, or asking which course to keep (that question pauses the game until it is answered) */
   await page.waitForFunction(() => window.__course && window.__course.state() && (window.__course.state().tick > 0 || document.getElementById('which').classList.contains('on')), null, { timeout: 30000 });
-  const bootMs = Date.now() - t0;
+  const bootMs = Date.now() - t0, asks = () => page.waitForFunction(() => document.getElementById('which').classList.contains('on'), null, { timeout: 30000 });
+  if (homeFirst) await asks();
   /* a fresh launch opens on the home screen: Play goes into the day */
   /* (a question about which course to keep sits over it, and is answered first) */
   const home = await page.evaluate(() => { const h = document.getElementById('home'); return !!h && !h.hidden && !document.getElementById('which').classList.contains('on'); });
-  if (home) { await page.click('#homePlay'); await page.waitForFunction(() => document.getElementById('home').hidden, null, { timeout: 5000 }); }
+  /* (the question can also land while Play is being pressed: then it is the caller's to answer, and the answer goes into the day) */
+  if (home && await Promise.race([page.click('#homePlay').then(() => true)].concat(signedAs ? asks().then(() => false) : []).map(p => { p.catch(() => {}); return p; }))) await page.waitForFunction(() => document.getElementById('home').hidden, null, { timeout: 5000 });
   return { context, page, errors, sizes, bootMs, home };
 }
 const sum = page => page.evaluate(() => window.__course.summary());
@@ -342,6 +347,19 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const came = await g.page.waitForFunction(() => document.getElementById('crew').classList.contains('on'), null, { timeout: 12000 }).then(() => true, () => false);
     ok(heard && at.agent && !at.over.length && at.seen === 'visible' && came, 'adopt: a slow ' + (works ? 'save' : 'refusal') + ' was not said in sight of the player before the hiring agent\'s list, or the list never came: ' + JSON.stringify({ heard, at, came }));
     ok(g.errors.length === 0, 'adopt, slow: console errors: ' + g.errors.slice(0, 4).join(' | '));
+    await g.context.close();
+  }
+  /* THE QUESTION OVER THE HOME SCREEN (2026-12-23): on a slow machine the account's answer lands after the home screen is up. The line is
+     covered by it, and the player's answer was never heard: every answer goes into the day, and is said there. */
+  for (const [id, btn, works, says] of [['h1', 'whichAccount', true, /Your account's course is loaded/], ['h2', 'whichDevice', true, /^Saved to your account/], ['h3', 'whichDevice', false, /Not saved to your account yet/]]) {
+    await s.db.open(id, 5, sim.newCourse(CONFIG, MAP, 5).holes.map(h => ({ ord: h.ord, par: h.par, template: 'x', open: h.open, condition: { green: h.green, fairway: h.fairway } })));
+    s.db.adopt = works ? real : async () => { throw new Error('db 404'); };
+    const g = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, { signedAs: id, device: { course: c, queue, uid: null, lost: false }, homeFirst: true, slow: 3 });
+    const over = await g.page.evaluate(() => !document.getElementById('home').hidden);
+    await g.page.evaluate(b => document.getElementById(b).click(), btn);
+    const heard = await lineSays(g.page, says), at = await g.page.evaluate(() => ({ home: !document.getElementById('home').hidden, over: [...document.querySelectorAll('.veil.on')].map(e => e.id), ...window.__course.line() }));
+    ok(over && heard && !at.home && !at.over.length, 'which course, over the home screen: the answer to ' + btn + ' was not said in sight of the player: ' + JSON.stringify({ over, heard, at }));
+    ok(g.errors.length === 0, 'which course, over the home screen: console errors: ' + g.errors.slice(0, 4).join(' | '));
     await g.context.close();
   }
   s.db.adopt = real;

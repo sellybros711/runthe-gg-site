@@ -214,7 +214,7 @@ function newPlaces() {
    News stays 2 to 3 seconds and then the job comes back. At most NEWS_MAX wait: past that the least important goes (good before
    bad, then the oldest), and what has waited NEWS_OLD seconds of play is no longer news and is dropped. Nothing is lost by it:
    the day's card and Your course hold it all. WHERE YOUR COURSE IS SAVED is kept nowhere else a player looks, so it is never
-   dropped (`keep`): it is next in its rank, a new morning does not wipe it, and the hiring agent waits until it has been read. The clock on all of this stops while a sheet covers the line. */
+   dropped (`keep`): it is next in its rank and goes ahead of the day's number, a new morning does not wipe it, and the hiring agent waits until it has been read. The clock on all of this stops while a sheet covers the line. */
 const NEWS_MAX = 3, NEWS_OLD = 12, NEWS_RANK = { bad: 2, good: 1, day: 1 };
 const news = { q: [], now: null }, rankOf = n => NEWS_RANK[n.kind] + (n.keep ? 0.5 : 0);
 let asking = 0;   // an answer from the account is on its way, and the player is waiting for it
@@ -240,6 +240,7 @@ function voice(dt) {
   for (let i = news.q.length - 1; i >= 0; i--) if ((news.q[i].age += dt) > NEWS_OLD && !news.q[i].keep) news.q.splice(i, 1);
   if (news.now && ((news.now.left -= dt) <= 0 || now)) { const n = news.now; news.now = null; if (now && (n.full - n.left < 1 || (n.keep && n.left > 0))) { n.left = n.full; news.q.unshift(n); } }   // cut before it could be read: it waits its turn again
   if (news.now && news.now.kind !== 'bad' && news.q.some(n => n.kind === 'bad')) news.now = null;   // bad news does not wait for good news to finish
+  if (news.now && news.now.kind === 'day' && news.q.some(n => n.keep)) { const n = news.now; news.now = null; if (n.full - n.left < 1) { n.left = n.full; news.q.push(n); } }   // nor does the answer to a save wait for the day's number, which comes after it if it was not read
   if (!news.now && !now && news.q.length) { let k = 0; news.q.forEach((n, i) => { if (rankOf(n) > rankOf(news.q[k])) k = i; }); news.now = news.q.splice(k, 1)[0]; }
   if (news.now) { layLine(news.now.text, news.now.kind); return; }
   /* the job, once it has held still for a moment: a line that flickers is not read */
@@ -2255,8 +2256,11 @@ function askWhich() {
   $('whichNote').textContent = (store.canSave() ? 'Keep this device\'s and it is saved to your account. ' : 'Keep this device\'s and it stays here only, not in your account. ') + (none ? 'Start over' : 'Use your account\'s') + ' and this one is backed up in Menu, Older courses.';
   openSheet('which');
 }
+/* THE ANSWER GOES INTO THE DAY. The line is covered by the home screen (or the menu they signed in from), so an answer given over
+   one of them was not heard until it was put away. A question that comes first already skips the home screen (fontsLater): it is
+   the same whichever of the two lands first, and that is only a matter of how slow the phone and its connection are. */
 function chose(useAccount) {
-  const how = store.choose(useAccount); closeSheet('which');
+  const how = store.choose(useAccount); $('menu').classList.remove('on'); endSolo(); closeSheet('which'); leaveHome();
   if (how === 'sending') { tell('Saving this course to your account.', 2600); paintAcct(); resync(true); return; }
   if (keyOf(store.course()) !== courseKey && !ended) begin();
   tell(useAccount ? 'Your account\'s course is loaded.' : 'Kept on this device, not in your account.', 2800, 'good', true); paintAcct();
