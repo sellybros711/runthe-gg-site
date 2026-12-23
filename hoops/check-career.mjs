@@ -5526,14 +5526,14 @@ async function browser() {
       for (let t = 0; t < 3; t++) {
         const f = await alsoFind('po', from); if (!f) break; from = f.i + 1;
         await page.waitForTimeout(60);
-        const want = await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur, c = L.pending[0], S = window.RTF_SCENES; return { say: C.ROUNDS[c.ctx.po.round] + ' · Game ' + c.ctx.po.n, n: c.ctx.po.n, card: document.querySelector('#cr-card').textContent, boards: S.build(L, null, c).beats.filter((b) => b.board).map((b) => b.board) }; });
+        const want = await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur, c = L.pending[0], S = window.RTF_SCENES; return { say: C.ROUNDS[c.ctx.po.round] + ' · Game ' + c.ctx.po.n, n: c.ctx.po.n, card: document.querySelector('#cr-card').textContent, boards: S.build(L, null, c).beats.filter((b) => b.board).map((b) => b.board), plates: S.build(L, null, c).beats.filter((b) => b.loud).map((b) => b.role) }; });
         if (!(await pick('.cr-choice[data-i="0"]'))) continue;
         await told7();
         const s = await page.evaluate(() => (document.querySelector('#cr-out .cr-o-top') || {}).textContent || '');
         await page.keyboard.press('Escape'); await page.waitForTimeout(60);
         pn.push({ want, s, q: await page.evaluate(() => (document.querySelector('#cr-stage .cr-result') || {}).textContent || '') });
       }
-      ok(pn.length >= 2 && pn.every((x) => x.want.card.includes(x.want.say) && x.s.includes(x.want.say) && x.q.includes(x.want.say) && x.want.boards.length && x.want.boards.every((b) => b === 'GAME ' + x.want.n) && !/undefined/.test(x.s + x.q)), `${tag}: a playoff night says its round and its game on the card, the sheet, the receipt and the scene's board (${pn.map((x) => x.want.say + ' on ' + x.want.boards.join()).join('; ') || 'none'})`);
+      ok(pn.length >= 2 && pn.every((x) => x.want.card.includes(x.want.say) && x.s.includes(x.want.say) && x.q.includes(x.want.say) && x.want.boards.length && x.want.boards.every((b) => b === 'GAME ' + x.want.n) && x.want.plates.length && x.want.plates.every((b) => b === x.want.say) && !/undefined/.test(x.s + x.q)), `${tag}: a playoff night says its round and its game on the card, the sheet, the receipt, the scene's board and its plate (${pn.map((x) => x.want.say + ' on ' + x.want.boards.join()).join('; ') || 'none'})`);
       ok(cl.every((x) => /Game \d/.test(x.night)), `${tag}: and any played night says which game it was (${cl.map((x) => x.night).join('; ')})`);
       /* WHY THE METERS MOVED WHEN THE SEASON CLOSED: the engine's rows and reasons on the year summary, its line in the feed, and nothing at all on a save from before they were kept */
       const yr = [];

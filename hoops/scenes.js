@@ -941,9 +941,11 @@ var MOMENT_SETUP = {
 var MOMENT_SETUPS = { buzzer: ['huddle', 'sideline', 'studio'], ft: ['huddle', 'sideline'], stop: ['huddle', 'studio'], post: ['huddle', 'studio'], poster: ['studio'], block: ['studio'], lob: ['studio', 'sideline'], steal: ['studio', 'sideline'] };
 CARD_INTROS.moment = function(card, c){
   var k = card.ctx && card.ctx.m, ways = MOMENT_SETUPS[k] || [], h = B.hash(String(card.key || '') + ':setup');
-  /* a playoff night says which game it is on the board, the way a Game 7 does */
+  /* a playoff night says which game it is on the board, the way a Game 7 does.
+     A phone's shot does not reach the board, so the plate says it too. */
   var po = card.ctx && card.ctx.po, board = po ? 'GAME ' + po.n : 'LIVE', set = null;
   var live = { who: 'vance', room: 'arena', pic: 'me', pose: 'ball', loud: true, board: board, tx: card.text || 'It comes down to this.' };
+  if (po) live.role = (C.ROUNDS[po.round] ? C.ROUNDS[po.round] + ' · ' : '') + 'Game ' + po.n;
   /* About one moment in four goes straight to the call. */
   if (!ways.length || h % 4 === 0) return [live];
   set = MOMENT_SETUP[ways[h % ways.length]](k);
