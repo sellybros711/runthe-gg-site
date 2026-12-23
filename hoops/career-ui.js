@@ -5380,8 +5380,12 @@ function heroCast(L){
   var key = JSON.stringify([look, k.primary, k.secondary, L ? L.num : 0, L && window.RTF_WARD && window.RTF_WARD.idleOf ? window.RTF_WARD.idleOf('court') : '', res]);
   if (cast.key === key) return;
   cast.key = key;
-  /* he does his own idle on the front page: the one he wears on court */
-  var mo = L ? dressed({ c1: k.primary, c2: k.secondary, num: L.num, age: L.age, pose: 'ball', scale: 5, res: res }) : { c1: k.primary, c2: k.secondary, num: 23, age: 20, pose: 'ball', scale: 5, res: res };
+  /* he does his own idle on the front page: the one he wears on court.
+     scale = res, as in castFig. Under reduced motion he is a still, painted
+     by baller.js canvas(), and a scale of 5 over a trace of 3 or 4 is not a
+     whole number of pixels a fine pixel: every edge came out half clear, and
+     he was see-through. The stylesheet sets the size he is shown at. */
+  var mo = L ? dressed({ c1: k.primary, c2: k.secondary, num: L.num, age: L.age, pose: 'ball', scale: res, res: res }) : { c1: k.primary, c2: k.secondary, num: 23, age: 20, pose: 'ball', scale: res, res: res };
   if (L && window.RTF_WARD && window.RTF_WARD.idle) mo = window.RTF_WARD.idle(mo, 'court');
   var mid = B.img(look, mo);
   box.innerHTML = '<div class="ch-p s l">' + castFig(0) + '</div><div class="ch-p c">' + mid + '</div><div class="ch-p s r">' + castFig(1) + '</div>';
