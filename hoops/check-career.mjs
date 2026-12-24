@@ -2520,6 +2520,9 @@ async function browser() {
         } else ok(true, 'the sheet opens (nothing affordable yet)');
         const shut = await page.evaluate(() => { const s = document.querySelector('#cr-sheet'); if (!s.hidden) document.querySelector('#cr-sheet-x').click(); return true; });
         ok(shut, 'and it closes');
+        /* what the action did is told on the outcome sheet, over the button this
+           loop presses next: it is read and taken away, as after any answer */
+        await passOut(page);
       }
     }
     /* Once each: a number key answers the card on top, the next action is
