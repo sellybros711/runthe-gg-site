@@ -91,6 +91,32 @@ function hiCanvas(w, h, k) {
   const g = cv.getContext('2d'); if (K !== 1) g.scale(K, K);
   return { cv, g };
 }
+/* Procedural normal maps (Smooth): a height field drawn in code, turned into
+   normals with a Sobel filter. 'weave' is the ring canvas's woven duck with a
+   scatter of scuffs, 'fabric' the apron's grain. Nothing is downloaded. */
+function normalTex(kind, size, rep) {
+  const n = size, hgt = new Float32Array(n * n);
+  let sd = 1337; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    let v;
+    if (kind === 'weave') { const a = Math.sin(x * Math.PI / 2) * 0.5 + 0.5, b = Math.sin(y * Math.PI / 2) * 0.5 + 0.5; v = ((x >> 1) + (y >> 1)) & 1 ? a : b; v = v * 0.7 + r() * 0.3; }
+    else v = r() * 0.6 + Math.sin(y * 0.9) * 0.2;
+    hgt[y * n + x] = v;
+  }
+  if (kind === 'weave') for (let i = 0; i < 40; i++) { const cx = r() * n, cy = r() * n, rr = 2 + r() * 6; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = Math.hypot(x - cx, y - cy); if (d < rr) hgt[y * n + x] -= (1 - d / rr) * 0.5; } }
+  const cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d'); const id = g.createImageData(n, n);
+  const H = (x, y) => hgt[((y + n) % n) * n + ((x + n) % n)];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dx = (H(x + 1, y - 1) + 2 * H(x + 1, y) + H(x + 1, y + 1)) - (H(x - 1, y - 1) + 2 * H(x - 1, y) + H(x - 1, y + 1));
+    const dy = (H(x - 1, y + 1) + 2 * H(x, y + 1) + H(x + 1, y + 1)) - (H(x - 1, y - 1) + 2 * H(x, y - 1) + H(x + 1, y - 1));
+    const nx = -dx, ny = -dy, nz = 2.0, L = Math.hypot(nx, ny, nz); const o = (y * n + x) * 4;
+    id.data[o] = (nx / L * 0.5 + 0.5) * 255; id.data[o + 1] = (ny / L * 0.5 + 0.5) * 255; id.data[o + 2] = (nz / L * 0.5 + 0.5) * 255; id.data[o + 3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8;
+  t.colorSpace = THREE.NoColorSpace; return t;
+}
+
 /* the lettering in Smooth: the brand's own face, antialiased, with an ink stroke */
 function smoothText(text, h, maxW, color, ink) {
   const font = (s) => `900 ${s}px "Barlow Semi Condensed", "Arial Black", "Helvetica Neue", Arial, sans-serif`;
@@ -567,7 +593,9 @@ export function buildArena(theme, opts = {}) {
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 0, MATPX, 1); g.fillRect(0, MATPX - 1, MATPX, 1); g.fillRect(0, 0, 1, MATPX); g.fillRect(MATPX - 1, 0, 1, MATPX);
   }
   const matTex = own(canvasTex(matCv, false, true));
-  const matMesh = new THREE.Mesh(own(new THREE.PlaneGeometry(APRON * 2, APRON * 2)), toon('#ffffff', { map: matTex }));
+  const matMesh = new THREE.Mesh(own(new THREE.PlaneGeometry(APRON * 2, APRON * 2)), toon('#ffffff', SMOOTH_A
+    ? { map: matTex, normalMap: own(normalTex('weave', 128, 18)), normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.82 }
+    : { map: matTex }));
   matMesh.rotation.x = -Math.PI / 2; matMesh.receiveShadow = true; matMesh.name = 'canvas';
   group.add(matMesh);
 
@@ -604,7 +632,9 @@ export function buildArena(theme, opts = {}) {
     skirtGeo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     skirtGeo.setIndex(I);
   }
-  const skirt = new THREE.Mesh(own(skirtGeo), toon('#ffffff', { map: apTex }));
+  const skirt = new THREE.Mesh(own(skirtGeo), toon('#ffffff', SMOOTH_A
+    ? { map: apTex, normalMap: own(normalTex('fabric', 64, 10)), normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.6 }
+    : { map: apTex }));
   skirt.receiveShadow = true; skirt.name = 'apron'; group.add(skirt);
   /* the ring's silhouette in ink, so the box reads against the floor */
   const ringInk = new THREE.Mesh(own(new THREE.BoxGeometry(APRON * 2, -FLOOR, APRON * 2)), inkMat(0.07, inkList));

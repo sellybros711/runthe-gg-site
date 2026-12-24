@@ -3921,8 +3921,8 @@
       "sha": "5fa1f4cc2423250e"
     },
     "ring3d/boot.js": {
-      "v": "3",
-      "sha": "4eb3b73a5e556c37"
+      "v": "4",
+      "sha": "4e3aa7462a34d29f"
     }
   },
   "wrestling/ring3d/lab.html": {
@@ -3931,8 +3931,8 @@
       "sha": "5fa1f4cc2423250e"
     },
     "stage.js": {
-      "v": "3",
-      "sha": "b10a70b176367f17"
+      "v": "4",
+      "sha": "742ceb3c91e120e1"
     },
     "moves.js": {
       "v": "1",
@@ -4089,14 +4089,14 @@
   },
   "wrestling/ring3d/boot.js": {
     "stage.js": {
-      "v": "3",
-      "sha": "b10a70b176367f17"
+      "v": "4",
+      "sha": "742ceb3c91e120e1"
     }
   },
   "wrestling/ring3d/stage.js": {
     "rig.js": {
-      "v": "2",
-      "sha": "07507441d2e3afa1"
+      "v": "3",
+      "sha": "3f643d289550aca3"
     },
     "poses.js": {
       "v": "1",
@@ -4111,8 +4111,8 @@
       "sha": "0b9524a162e9ef96"
     },
     "arena.js": {
-      "v": "2",
-      "sha": "f5d7f8128fbf980e"
+      "v": "3",
+      "sha": "5f3d4a8ea5dd36a2"
     }
   },
   "bar/sim.js": {
@@ -4353,6 +4353,12 @@
     "walkin.js": {
       "v": "1",
       "sha": "a9f3afdfaa745d79"
+    }
+  },
+  "wrestling/ring3d/rig.js": {
+    "fuse.js": {
+      "v": "1",
+      "sha": "f7e4ac284f2a5a15"
     }
   },
   "wrestling/ring3d/arena.js": {

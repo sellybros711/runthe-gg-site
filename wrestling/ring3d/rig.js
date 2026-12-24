@@ -23,6 +23,7 @@
      negative x rotation of the pelvis by PI/2 lays the body on its back
        with the head toward -z. */
 import * as THREE from '../../assets/vendor/three-0.180.0/three.module.min.js';
+import { fuseBody } from './fuse.js?v=1';
 
 /* ------------------------------------------------------------- the style
    The game draws in two styles (the owner's call: Smooth is the default, Retro
@@ -70,6 +71,46 @@ const EMPTY = new THREE.BufferGeometry();
 const TOON_VC = SMOOTH
   ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.62, metalness: 0, envMapIntensity: 0.55 })
   : new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: GRAD, vertexColors: true });
+/* THE SKIN SHADER (Smooth). On top of the standard lighting:
+     roughness per vertex: skin is soft (0.58), gear is spandex and catches a
+       hard highlight (0.32), from the aSkin attribute the bake writes
+     a Fresnel rim: the silhouette catches the house lights, the way a body
+       under a broadcast rig always does
+     subsurface warmth: light bleeds through the thin edges of skin as a warm
+       red, so skin reads as skin and not as painted plastic
+     a fine procedural grain on the skin's normal: pores and sweat, so a close
+       shot is never a smooth mannequin */
+function skinShader(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aSkin;\nvarying float vSkin;\nvarying vec3 vObjP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkin = aSkin; vObjP = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying float vSkin;
+varying vec3 vObjP;
+float rrHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float rrNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(rrHash(i), rrHash(i + vec3(1,0,0)), f.x), mix(rrHash(i + vec3(0,1,0)), rrHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(rrHash(i + vec3(0,0,1)), rrHash(i + vec3(1,0,1)), f.x), mix(rrHash(i + vec3(0,1,1)), rrHash(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  roughnessFactor = mix(0.32, 0.58, vSkin) - vSkin * 0.12 * rrNoise(vObjP * 9.0);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { vec3 q = vObjP * 46.0; float n0 = rrNoise(q); vec3 gN = vec3(rrNoise(q + vec3(0.6,0,0)) - n0, rrNoise(q + vec3(0,0.6,0)) - n0, rrNoise(q + vec3(0,0,0.6)) - n0);
+    normal = normalize(normal + gN * 0.22 * vSkin); }`)
+      .replace('#include <opaque_fragment>', `{
+  vec3 V = normalize(vViewPosition);
+  float ndv = clamp(dot(normal, V), 0.0, 1.0);
+  float fr = pow(1.0 - ndv, 3.0);
+  outgoingLight += vec3(0.85, 0.9, 1.0) * fr * (0.22 - vSkin * 0.08);
+  outgoingLight += vSkin * diffuseColor.rgb * vec3(1.0, 0.38, 0.26) * fr * 0.42;
+}
+#include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'rrskin1';
+  return m;
+}
+const BODY_MAT = SMOOTH ? skinShader(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.55, metalness: 0, envMapIntensity: 0.55 })) : null;
 // a textured piece (a pattern, the ref's stripes) gets the same finish as the body
 const SMOOTH_TEX = new Map();
 function finishOf(m) {
@@ -91,7 +132,7 @@ class VisSkeleton extends THREE.Skeleton {
     }
   }
 }
-function mergeSkinned(list, colorOf, push) {
+function mergeSkinned(list, colorOf, push, skinOf) {
   let nv = 0, ni = 0;
   for (const { m } of list) { const g = m.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = colorOf ? new Float32Array(nv * 3) : null, uv = new Float32Array(nv * 2);
@@ -121,6 +162,11 @@ function mergeSkinned(list, colorOf, push) {
   out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   if (col) out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  if (skinOf) {
+    const sk = new Float32Array(nv); let o2 = 0;
+    for (const { m } of list) { const n = m.geometry.attributes.position.count, f = skinOf(m); sk.fill(f, o2, o2 + n); o2 += n; }
+    out.setAttribute('aSkin', new THREE.BufferAttribute(sk, 1));
+  }
   out.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
   out.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   out.setIndex(new THREE.BufferAttribute(idx, 1));
@@ -177,11 +223,11 @@ function inkTex(skin) {
 
 /* ------------------------------------------------------------- geometry */
 const GEO = new Map();
-function cached(key, make) { let g = GEO.get(key); if (!g) { g = make(); GEO.set(key, g); } return g; }
-const unitCap = () => cached('cap', () => new THREE.CapsuleGeometry(1, 1, 4 * SEG, 10 * SEG).translate(0, -1.5, 0));
-const sphere = (seg = 12) => cached('sph' + seg, () => new THREE.SphereGeometry(1, seg * SEG, Math.max(6, seg * 0.75 | 0) * SEG));
-const box = () => cached('box', () => new THREE.BoxGeometry(1, 1, 1));
-const cyl = (top, seg = 12) => cached('cyl' + top + seg, () => new THREE.CylinderGeometry(top, 1, 1, seg * SEG));
+function cached(key, make, kind, top) { let g = GEO.get(key); if (!g) { g = make(); if (kind) { g.userData.kind = kind; g.userData.top = top; } GEO.set(key, g); } return g; }
+const unitCap = () => cached('cap', () => new THREE.CapsuleGeometry(1, 1, 4 * SEG, 10 * SEG).translate(0, -1.5, 0), 'cap');
+const sphere = (seg = 12) => cached('sph' + seg, () => new THREE.SphereGeometry(1, seg * SEG, Math.max(6, seg * 0.75 | 0) * SEG), 'sph');
+const box = () => cached('box', () => new THREE.BoxGeometry(1, 1, 1), 'box');
+const cyl = (top, seg = 12) => cached('cyl' + top + seg, () => new THREE.CylinderGeometry(top, 1, 1, seg * SEG), 'cyl', top);
 const cone = (seg = 8) => cached('cone' + seg, () => new THREE.ConeGeometry(1, 1, seg));
 const torusG = (t) => cached('tor' + t, () => new THREE.TorusGeometry(1, t, 6 * SEG, 16 * SEG));
 function superHead(n, jaw, thetaLen) {
@@ -309,6 +355,19 @@ export class Wrestler {
       /* bare chest: two pecs and a hint of the abs, darker than the skin */
       for (const sd of [1, -1]) this.part(this.chest, sphere(), shade(skin, 0.9), [sd * cw * 0.42, D.torso * 0.2, cd * 0.64], [cw * 0.48, D.torso * 0.15, cd * 0.42], null, { noOutline: true });
       if (D.belly < 0.3) for (let r = 0; r < 2; r++) for (const sd of [1, -1]) this.part(this.chest, sphere(6), shade(skin, 0.86), [sd * waistW * 0.3, -D.torso * (0.1 + r * 0.17), cd * 0.78], [waistW * 0.28, D.torso * 0.075, cd * 0.2], null, { noOutline: true });
+    }
+    /* Smooth sculpts more of the body than the pixel figure ever had room for:
+       the lats under the arms, the traps up to the neck, the serratus down the
+       ribs, the glutes behind the trunks. They are fused into the one skin, so
+       they read as anatomy, not as parts. */
+    if (SMOOTH) {
+      const latC = covered ? chestC : (fullTank ? chestC : skin);
+      for (const sd of [1, -1]) {
+        this.part(this.chest, sphere(), latC, [sd * cw * 0.66, D.torso * 0.04, -cd * 0.12], [cw * 0.36, D.torso * 0.3, cd * 0.62], null, { noOutline: true });
+        if (!covered && !this.F) for (let r = 0; r < 3; r++) this.part(this.chest, sphere(6), shade(skin, 0.92), [sd * cw * (0.78 - r * 0.03), D.torso * (0.08 - r * 0.09), cd * 0.42], [cw * 0.1, D.torso * 0.045, cd * 0.22], null, { noOutline: true });
+      }
+      this.part(this.chest, sphere(), covered ? chestC : skin, [0, D.torso * 0.42, -cd * 0.18], [D.shW * 0.62, D.torso * 0.12, cd * 0.5], null, { noOutline: true });
+      for (const sd of [1, -1]) this.part(this.pelvis, sphere(), ref ? '#1d1d22' : gear, [sd * D.hipW * 0.48, -D.torso * 0.02, -D.hipW * 0.5], [D.hipW * 0.62, D.torso * 0.17, D.hipW * 0.52], null, { noOutline: true, map: covered ? null : pattern });
     }
     if (tat && /chest|both|full|glyph/.test(tat)) this.part(this.chest, box(), shade(skin, 0.45), [0, D.torso * 0.1, cd * 0.96], [cw * 0.5, D.torso * 0.22, 0.02], null, { noOutline: true });
     if (top === 'sash') this.part(this.chest, box(), gear, [0, -D.torso * 0.02, 0], [D.shW * 0.24, D.torso * 1.1, cd * 2.1], [0, 0, 0.62], { noOutline: true });
@@ -463,23 +522,29 @@ export class Wrestler {
   bake() {
     const units = [this.root, this.pelvis, this.chest, this.headG, this.beltNode, this.shoulderBelt, this.entNode, ...Object.values(this.limbs)].filter(Boolean);
     const uset = new Set(units);
+    // Smooth sculpts the body in a rest pose, arms out, so they do not weld to the torso
+    if (SMOOTH) this.apply(REST_POSE);
     this.root.updateMatrixWorld(true);
     const inv = new Map(units.map((u) => [u, new THREE.Matrix4().copy(u.matrixWorld).invert()]));
     const unitOf = (o) => { if (uset.has(o)) return o; let p = o.parent; while (p && !uset.has(p)) p = p.parent; return p; };
     const buckets = new Map(), found = [];
     this.root.traverse((o) => { if (o.isMesh && !o.userData.baked) found.push(o); });
+    const fused = SMOOTH ? this.fuse(found, units, unitOf) : null;
+    const skinC = new THREE.Color(this.colors.skin);
+    const skinOf = (m) => { const c = m.material.color; return c && Math.abs(c.r - skinC.r) + Math.abs(c.g - skinC.g) + Math.abs(c.b - skinC.b) < 0.18 ? 1 : 0; };
     for (const m of found) {
+      if (fused && fused.has(m)) continue;
       const u = unitOf(m); if (!u) continue;
       const key = m.userData.outline ? 'ink' : (m.material.isMeshToonMaterial && !m.material.map) ? 'vc' : m.material.uuid;
       if (!buckets.has(key)) buckets.set(key, []);
       buckets.get(key).push({ m, bone: units.indexOf(u), inv: inv.get(u) });
     }
     const skel = new VisSkeleton(units, this.root);
-    this.baked = [];
+    this.baked = this._fusedMesh ? [this._fusedMesh] : [];
     for (const [key, b] of buckets) {
       const ink = key === 'ink', vc = key === 'vc';
-      const geo = mergeSkinned(b, vc ? (m) => m.material.color : null, ink ? (m) => m.material.userData.w || 0 : null);
-      const sm = new THREE.SkinnedMesh(geo, ink ? INK : vc ? TOON_VC : finishOf(b[0].m.material));
+      const geo = mergeSkinned(b, vc ? (m) => m.material.color : null, ink ? (m) => m.material.userData.w || 0 : null, SMOOTH && vc ? skinOf : null);
+      const sm = new THREE.SkinnedMesh(geo, ink ? INK : vc ? (SMOOTH ? BODY_MAT : TOON_VC) : finishOf(b[0].m.material));
       sm.bind(skel, new THREE.Matrix4());
       sm.frustumCulled = false; sm.castShadow = !ink; sm.userData.baked = true;
       if (ink) sm.userData.outline = true;
@@ -492,7 +557,54 @@ export class Wrestler {
     this.meshes = [];
   }
 
-  dispose() { for (const sm of this.baked || []) sm.geometry.dispose(); if (this.baked && this.baked[0]) this.baked[0].skeleton.dispose(); }
+  /* THE ONE SMOOTH BODY (Smooth only; fuse.js has the how). Every solid
+     coloured piece on the pelvis, the chest and the limbs is read as a distance
+     field and sculpted into a single skin, bound to the same bones with blended
+     weights. The head, the hair, the gear with a pattern and the accessories
+     stay as they were. A look is sculpted once and reused by every stage. */
+  fuse(found, units, unitOf) {
+    const fusible = new Set([this.pelvis, this.chest, ...Object.values(this.limbs)]);
+    const skinC = new THREE.Color(this.colors.skin);
+    const isSkin = (c) => Math.abs(c.r - skinC.r) + Math.abs(c.g - skinC.g) + Math.abs(c.b - skinC.b) < 0.18 ? 1 : 0;
+    const rootInv = new THREE.Matrix4().copy(this.root.matrixWorld).invert();
+    const prims = [], used = new Set(), M = new THREE.Matrix4(), bx = new THREE.Box3(), c3 = new THREE.Vector3();
+    for (const m of found) {
+      if (m.userData.outline || !m.visible) continue;
+      const mat = m.material; if (!mat || !mat.isMeshToonMaterial || mat.map) continue;
+      const kind = m.geometry.userData.kind; if (!kind) continue;
+      const u = unitOf(m); if (!u || !fusible.has(u)) continue;
+      M.multiplyMatrices(rootInv, m.matrixWorld);
+      const sx = c3.setFromMatrixColumn(M, 0).length(), sy = c3.setFromMatrixColumn(M, 1).length(), sz = c3.setFromMatrixColumn(M, 2).length();
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      bx.copy(m.geometry.boundingBox).applyMatrix4(M);
+      // a small piece (a pec, an ab, the serratus) blends tight so it keeps its edge; a big mass flows
+      const big = Math.max(sx, sy, sz), S0 = this.S || 1;
+      prims.push({ kind, top: m.geometry.userData.top, e: new THREE.Matrix4().copy(M).invert().elements, s: Math.min(sx, sy, sz), k: (big < 0.32 * S0 ? 0.035 : 0.09) * S0,
+        box: [bx.min.x, bx.min.y, bx.min.z, bx.max.x, bx.max.y, bx.max.z], col: mat.color.clone(), skin: isSkin(mat.color), bone: units.indexOf(u) });
+      used.add(m);
+    }
+    if (prims.length < 6) return null;
+    const key = JSON.stringify(this.look) + '|' + this.F + '|' + prims.length;
+    let geo = FUSED.get(key);
+    if (!geo) {
+      const S = this.S || 1;
+      geo = fuseBody(prims, { cell: (FUSE_CELL || 0.045) * S, blend: 0.1 * S });
+      geo.userData.shared = true;
+      if (FUSED.size > 24) { const k0 = FUSED.keys().next().value; FUSED.delete(k0); }
+      FUSED.set(key, geo);
+    }
+    const skel = new VisSkeleton(units, this.root);
+    const sm = new THREE.SkinnedMesh(geo, BODY_MAT);
+    this.root.add(sm); sm.updateMatrixWorld(true);
+    skel.calculateInverses();
+    sm.bind(skel, sm.matrixWorld);
+    sm.frustumCulled = false; sm.castShadow = true; sm.receiveShadow = false; sm.userData.baked = true; sm.userData.fused = true;
+    (this.baked = this.baked || []).push(sm);
+    this._fusedMesh = sm;
+    return used;
+  }
+
+  dispose() { for (const sm of this.baked || []) if (!(sm.geometry.userData && sm.geometry.userData.shared)) sm.geometry.dispose(); if (this.baked && this.baked[0]) this.baked[0].skeleton.dispose(); }
 
   /* ------------------------------------------------------------ posing
      Pose fields (poses.js writes them):
@@ -595,6 +707,11 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 const IDQ = new THREE.Quaternion();
 const STAND_LH = [0.52, -1.75, 0.18], STAND_RH = [-0.52, -1.75, 0.18];
 const STAND_LF = [0.42, -0.99, 0.04], STAND_RF = [-0.42, -0.99, 0.04];
+/* the pose a smooth body is sculpted in: arms out and down, legs a little apart */
+const REST_POSE = { lh: [1.45, -1.05, 0.12], rh: [-1.45, -1.05, 0.12], lf: [0.6, -0.99, 0.04], rf: [-0.6, -0.99, 0.04] };
+const FUSED = new Map();
+let FUSE_CELL = 0.032;
+export function setFuseCell(c) { FUSE_CELL = c; }
 
 /* the look the game hands over can be legacy or new; normalise through
    RTR_PX when it is loaded, else take it as it is */

@@ -19,7 +19,7 @@
    the game is drawn in, and a phone draws a tenth of the pixels it would at
    full resolution. */
 import * as THREE from '../../assets/vendor/three-0.180.0/three.module.min.js';
-import { Wrestler, lookOf, SMOOTH } from './rig.js?v=2';
+import { Wrestler, lookOf, SMOOTH } from './rig.js?v=3';
 import { RoomEnvironment } from '../../assets/vendor/three-0.180.0/addons/environments/RoomEnvironment.js';
 import { POSES, STAND, get as getPose, lerpPose, alive, ease as EASE, LYING } from './poses.js?v=1';
 import { pick } from './moves.js?v=1';
@@ -208,6 +208,55 @@ class Fig {
   }
 }
 
+/* ------------------------------------------------------------- the finish
+   Smooth renders the scene into a high dynamic range target and finishes it in
+   three cheap passes: a bright pass at half size, a two way blur (the bloom:
+   the house lights, the screen, the flashes and the sparks glow), and a
+   composite that adds the bloom, a soft vignette and a fine film grain, then
+   tone maps (ACES) and encodes. A device that cannot keep up loses the bloom
+   before it loses resolution. */
+const FS_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+class Finish {
+  constructor(r) {
+    this.r = r;
+    const mk = (w, h, ms) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: ms || 0, depthBuffer: !!ms });
+    this.scene = mk(2, 2, 4); this.a = mk(1, 1); this.b = mk(1, 1);
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false;
+    this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.bright = new THREE.ShaderMaterial({ uniforms: { tMap: { value: null }, uThr: { value: 0.9 } }, vertexShader: FS_VS, toneMapped: false, depthTest: false, depthWrite: false,
+      fragmentShader: 'uniform sampler2D tMap; uniform float uThr; varying vec2 vUv; void main(){ vec3 c = texture2D(tMap, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(uThr, uThr + 0.6, l), 1.0); }' });
+    this.blur = new THREE.ShaderMaterial({ uniforms: { tMap: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: FS_VS, toneMapped: false, depthTest: false, depthWrite: false,
+      fragmentShader: 'uniform sampler2D tMap; uniform vec2 uDir; varying vec2 vUv; void main(){ vec3 c = texture2D(tMap, vUv).rgb * 0.227; c += (texture2D(tMap, vUv + uDir * 1.38).rgb + texture2D(tMap, vUv - uDir * 1.38).rgb) * 0.316; c += (texture2D(tMap, vUv + uDir * 3.23).rgb + texture2D(tMap, vUv - uDir * 3.23).rgb) * 0.07; gl_FragColor = vec4(c, 1.0); }' });
+    this.comp = new THREE.ShaderMaterial({ uniforms: { tMap: { value: null }, tBloom: { value: null }, uBloom: { value: 0.55 }, uTime: { value: 0 } }, vertexShader: FS_VS, toneMapped: true, depthTest: false, depthWrite: false,
+      fragmentShader: `uniform sampler2D tMap; uniform sampler2D tBloom; uniform float uBloom; uniform float uTime; varying vec2 vUv;
+        float gh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime) * 43758.5453); }
+        void main(){ vec3 c = texture2D(tMap, vUv).rgb + texture2D(tBloom, vUv).rgb * uBloom;
+          vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * 0.55;
+          gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          gl_FragColor.rgb += (gh(vUv * 913.0) - 0.5) * 0.018;
+        }` });
+    this.on = true;
+  }
+  size(w, h) { this.scene.setSize(w, h); const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1); this.a.setSize(hw, hh); this.b.setSize(hw, hh); this.hw = hw; this.hh = hh; }
+  pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qs, this.qc); }
+  render(scene, cam, t) {
+    const r = this.r;
+    r.setRenderTarget(this.scene); r.render(scene, cam); this.calls = r.info.render.calls;
+    if (this.on) {
+      this.bright.uniforms.tMap.value = this.scene.texture; this.pass(this.bright, this.a);
+      for (let i = 0; i < 2; i++) {
+        this.blur.uniforms.tMap.value = this.a.texture; this.blur.uniforms.uDir.value.set((i + 1) / this.hw, 0); this.pass(this.blur, this.b);
+        this.blur.uniforms.tMap.value = this.b.texture; this.blur.uniforms.uDir.value.set(0, (i + 1) / this.hh); this.pass(this.blur, this.a);
+      }
+    }
+    this.comp.uniforms.tMap.value = this.scene.texture; this.comp.uniforms.tBloom.value = this.a.texture;
+    this.comp.uniforms.uBloom.value = this.on ? 0.42 : 0; this.comp.uniforms.uTime.value = (t || 0) % 100;
+    this.pass(this.comp, null);
+  }
+}
+
 /* ------------------------------------------------------------- the stage */
 export class Stage {
   constructor(host, opts = {}) {
@@ -230,6 +279,7 @@ export class Stage {
     this.r = r;
     this.scene = new THREE.Scene();
     if (SMOOTH) {
+      try { this.finish = new Finish(r); } catch (e) { console.warn('ring3d: no finish', e); this.finish = null; }
       try { const pm = new THREE.PMREMGenerator(r); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.45; pm.dispose(); }
       catch (e) { console.warn('ring3d: no environment', e); }
     }
@@ -258,7 +308,7 @@ export class Stage {
   async setArena(theme, name, opts = {}) {
     if (this.arena) { this.scene.remove(this.arena.group); this.arena.dispose(); this.arena = null; }
     try {
-      const mod = await import('./arena.js?v=2');
+      const mod = await import('./arena.js?v=3');
       this.arena = mod.buildArena(theme, { name, cage: !!opts.cage, quality: this.opts.quality || 'high', smooth: SMOOTH });
       this.scene.add(this.arena.group);
       this.arena.setCage(!!this.cageOn); this.arena.hangPrize(this.prize || null);
@@ -281,6 +331,7 @@ export class Stage {
     const dpr = (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1;
     const pr = SMOOTH ? Math.min(dpr, this.opts.quality === 'low' ? 1.5 : 2) * (this.resScale || 1) : Math.min(1, this.lines / h);
     this.r.setPixelRatio(pr); this.r.setSize(w, h, false);
+    if (this.finish) this.finish.size(Math.max(1, Math.round(w * pr)), Math.max(1, Math.round(h * pr)));
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     this.sparks.points.material.uniforms.scale.value = h * pr / (2 * Math.tan(this.cam.fov * PI / 360));
   }
@@ -583,7 +634,8 @@ export class Stage {
       this._ft = (this._ft == null ? dt : this._ft * 0.94 + dt * 0.06); this._adaptT = (this._adaptT || 0) + dt;
       if (this._adaptT > 2) {
         this._adaptT = 0; const rs = this.resScale || 1;
-        if (this._ft > 1 / 38 && rs > 0.5) { this.resScale = Math.max(0.5, rs * 0.8); this.resize(); }
+        if (this._ft > 1 / 38 && this.finish && this.finish.on) { this.finish.on = false; }
+        else if (this._ft > 1 / 38 && rs > 0.5) { this.resScale = Math.max(0.5, rs * 0.8); this.resize(); }
         else if (this._ft < 1 / 56 && rs < 1) { this.resScale = Math.min(1, rs * 1.15); this.resize(); }
       }
     }
@@ -602,7 +654,8 @@ export class Stage {
     if (this.arena) this.arena.update(vdt, this.clock, this.mood);
     this.mood.flash *= Math.exp(-dt * 4);
     this.directCamera(vdt);
-    this.r.render(this.scene, this.cam);
+    if (this.finish) { this.finish.render(this.scene, this.cam, this.clock); this.sceneCalls = this.finish.calls; }
+    else { this.r.render(this.scene, this.cam); this.sceneCalls = this.r.info.render.calls; }
   }
 
   dispose() {
