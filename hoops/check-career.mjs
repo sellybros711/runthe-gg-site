@@ -5896,7 +5896,7 @@ async function scenesWalk(b, serve) {
 
   const seen = {}, rooms = {}, podium = [], jobs = [], looks = [], onStage = [];
   let roomBlur = null;
-  let presses = 0, choseInScene = 0, skipHeld = false, underneath = false, pressBefore = 0, movesPlayed = 0, ticks = 0, lastX = null, years = 0, outs = 0;
+  let possWait = 0, presses = 0, choseInScene = 0, skipHeld = false, underneath = false, pressBefore = 0, movesPlayed = 0, ticks = 0, lastX = null, years = 0, outs = 0;
   /* 7f, counted on this walk because it is the one with scenes on: every
      press of Age up, the seasons that closed on one, and which board each
      live ticker was. */
@@ -5978,6 +5978,14 @@ async function scenesWalk(b, serve) {
        Press it, then let the court finish. */
     const tick = await page.evaluate(() => { const t = document.querySelector('#tkov'); if (t && !t.hidden) { window.tickers = (window.tickers || 0) + 1; document.querySelector('#tk-go').click(); return 1; } return 0; });
     if (tick) { ticks++; continue; }
+    /* A POSSESSION PLAYS ON ITS OWN CLOCK, and looking at it is not a press. The
+       loop used to spend one on every look: a press of Contest each 50ms of a
+       stop, then a tap on the stage each look through the shot and its replay.
+       A slow machine draws a possession out, so a career with a few of them ran
+       through all 1,400 and never finished (twice on 2026-12-24). It is pressed
+       once when it is live and once at its end; between those the walk waits. */
+    const poss = await page.evaluate(() => { const l = window.RTF_POSS_UI && window.RTF_POSS_UI.live(); if (!l) return ''; const ph = l.phase(); if (l.__walked === ph || (ph !== 'play' && ph !== 'end')) return 'w'; const g = document.querySelector('#scov .ct-go'); if (!g || !g.offsetParent) return 'w'; l.__walked = ph; g.click(); return ph; });
+    if (poss) { if (poss === 'w') { presses--; if (possWait++ > 6000) { lastX = { stuck: 'a possession never ended' }; break; } } else if (poss === 'end') movesPlayed++; await page.waitForTimeout(100); continue; }
     const court = await page.evaluate(() => { const g = document.querySelector('#scov .ct-go'); if (g && g.offsetParent) { g.click(); played++; return 'p'; } return document.querySelector('#scov .sc-court:not(.sc-shot)') ? 'w' : ''; }).catch(() => '');
     if (court) { if (court === 'p') movesPlayed++; await page.waitForTimeout(court === 'w' ? 250 : 50); continue; }
     if (st.open) {
@@ -6025,6 +6033,7 @@ async function scenesWalk(b, serve) {
     if (r === 'x') { lastX = await page.evaluate(() => ({ html: document.body.innerText.slice(0, 300), scov: !!document.querySelector('#scov:not([hidden])'), tk: !!document.querySelector('#tkov:not([hidden])'), court: !!document.querySelector('.sc-court') })); break; }
   }
   ok(choseInScene > 0 && outs >= choseInScene, `every decision made inside a scene is told its outcome over the room it was made in (${outs} told, ${choseInScene} decisions in scenes)`);
+  console.log(`  ${presses} presses in the scenes walk, ${possWait} looks at a possession playing`);
   if (lastX || presses >= 1400) console.log('  walk ended:', presses, JSON.stringify(lastX));
   ok(podium.length > 0 && podium.every(Boolean), `draft night is told from the podium, by the career's own commissioner (${podium.length} beats, ${Object.keys(seen).join(', ')})`);
   ok(looks.length > 0 && looks.every((l) => !l.blur) && roomBlur != null && !/blur/.test(roomBlur), `no scene room is blurred, with motion on or off: pixel art behind the cast stays crisp (${roomBlur})`);
