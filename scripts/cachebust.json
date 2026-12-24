@@ -2949,16 +2949,16 @@
       "sha": "b91c4d4c7f5f5edd"
     },
     "/hoops/courtman.js": {
-      "v": "3",
-      "sha": "91dbc644bfddcd4f"
+      "v": "4",
+      "sha": "e0a24bd133600dc0"
     },
     "/hoops/court3p.js": {
-      "v": "3",
-      "sha": "045c2c725baf6793"
+      "v": "4",
+      "sha": "84d44ea3e3c1c936"
     },
     "/hoops/possession-ui.js": {
-      "v": "26",
-      "sha": "d9e51eda09034d1c"
+      "v": "27",
+      "sha": "06c91373ffc105f1"
     },
     "ui.js": {
       "v": "3",
@@ -3445,16 +3445,16 @@
       "sha": "304679a667efd2fb"
     },
     "../courtman.js": {
-      "v": "3",
-      "sha": "91dbc644bfddcd4f"
+      "v": "4",
+      "sha": "e0a24bd133600dc0"
     },
     "../court3p.js": {
-      "v": "3",
-      "sha": "045c2c725baf6793"
+      "v": "4",
+      "sha": "84d44ea3e3c1c936"
     },
     "../court.js": {
-      "v": "33",
-      "sha": "c1fd9de12868c305"
+      "v": "34",
+      "sha": "eca08e0136b8abd2"
     },
     "../ticker.js": {
       "v": "5",
@@ -3567,20 +3567,20 @@
       "sha": "304679a667efd2fb"
     },
     "courtman.js": {
-      "v": "3",
-      "sha": "91dbc644bfddcd4f"
+      "v": "4",
+      "sha": "e0a24bd133600dc0"
     },
     "court3p.js": {
-      "v": "3",
-      "sha": "045c2c725baf6793"
+      "v": "4",
+      "sha": "84d44ea3e3c1c936"
     },
     "court.js": {
-      "v": "33",
-      "sha": "c1fd9de12868c305"
+      "v": "34",
+      "sha": "eca08e0136b8abd2"
     },
     "possession-ui.js": {
-      "v": "26",
-      "sha": "d9e51eda09034d1c"
+      "v": "27",
+      "sha": "06c91373ffc105f1"
     },
     "ticker.js": {
       "v": "5",
