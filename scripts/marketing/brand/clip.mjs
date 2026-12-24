@@ -5,8 +5,8 @@
      --crop 108,300,864,1000 --from 0.4 --to 7.9 \
      --game "PUTT PUTT TOUR" --line "Free mini golf.|No download." --url "RUNTHE.GG/GOLF"
 
-   A | in --line starts a new line. --crop x,y,w,h is in the recording's own pixels (1080x1920) and must be 864 wide by 1000 tall, or any box of
-   that shape: it is scaled to 1080x1250. The end card holds for --card seconds (default 2). Needs Playwright and ffmpeg. */
+   A | in --line starts a new line. --crop x,y,w,h is in the recording's own pixels (1080x1920) and is scaled to fit 1080x1250 above the footer: the
+   shape 1080:1250 (864x1000) fills it, a taller box sits centred with navy at its sides. The end card holds for --card seconds (default 2). Needs Playwright and ffmpeg. */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -22,7 +22,6 @@ const FROMS = String(opt('--from', 0)).split(',').map(Number), TOS = String(opt(
 const TO = TOS[0];
 const GAME = opt('--game', ''), LINE = opt('--line', ''), URL = opt('--url', 'RUNTHE.GG');
 if (!fs.existsSync(IN) || !TO) { console.error('usage: see the header of clip.mjs'); process.exit(2); }
-if (Math.abs(cw / ch - 1080 / 1250) > 0.01) { console.error(`--crop must have the shape 1080:1250 (864x1000), got ${cw}x${ch}`); process.exit(2); }
 
 const A = (f) => 'file://' + path.join(ROOT, f);
 const CSS = `@font-face{font-family:Anton;src:url('${A('shut-the-door/brand/fonts/Anton-Regular.ttf')}')}
@@ -56,7 +55,7 @@ const segs = FROMS.map((f, i) => `[0:v]trim=start=${f}:end=${TOS[i]},setpts=PTS-
 const fc = [
   `[0:v]split=${FROMS.length}${FROMS.map((_, i) => `[i${i}]`).join('')}`,
   ...segs.map((x, i) => x.replace('[0:v]', `[i${i}]`)),
-  `${FROMS.map((_, i) => `[s${i}]`).join('')}concat=n=${FROMS.length}:v=1:a=0,crop=${cw}:${ch}:${cx}:${cy},scale=1080:1250,pad=1080:1350:0:0:color=#080d20,fps=30[g]`,
+  `${FROMS.map((_, i) => `[s${i}]`).join('')}concat=n=${FROMS.length}:v=1:a=0,crop=${cw}:${ch}:${cx}:${cy},scale=1080:1250:force_original_aspect_ratio=decrease,pad=1080:1350:(1080-iw)/2:(1250-ih)/2:color=#080d20,fps=30[g]`,
   `[g][1:v]overlay=0:0,format=yuv420p,setsar=1[play]`,
   `[2:v]loop=-1:1,trim=duration=${CARD},fps=30,format=yuv420p,setsar=1[end]`,
   `[play][end]concat=n=2:v=1:a=0[v]`,
