@@ -34,7 +34,8 @@ export async function play(page, t) {
         el.dispatchEvent(ev);
       };
       const when = (ts, fn) => { const w = () => (performance.now() >= ts ? fn() : setTimeout(w, Math.max(1, ts - performance.now()))); w(); };
-      window.__stdTaps = new Promise((done) => {
+      window.__stdDone = false;
+      window.__stdTaps = new Promise((fin) => { const done = () => { window.__stdDone = true; fin(); };
         let panel = null, ringOn = false;
         const mo = new MutationObserver(() => {
           const now = performance.now();
@@ -51,7 +52,8 @@ export async function play(page, t) {
       });
     });
     await t.tap(page.locator('button:visible').filter({ hasText: /^\s*THROW/i }).first(), { after: 0 });
-    await page.evaluate(() => window.__stdTaps);
+    // polled, not awaited: under record-stepped.mjs the page's clock moves only while the shot waits
+    await t.until(() => window.__stdDone, 90000);
     // the next pitch, or the end of the inning (no pitch to pick for a while)
     const next = await t.until(() => /pick a pitch|aim: drag/i.test(document.body.innerText), 45000).then(() => true, () => false);
     if (!next) break;
