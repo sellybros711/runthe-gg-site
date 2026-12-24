@@ -432,7 +432,7 @@ var CSS = [
 '.cr-rot li.you .who b{font-weight:800;}',
 '.cr-rot li.dnp{opacity:.6;}',
 '.cr-rot li.cr-rot-h,.cr-rot li.cr-rot-sep{background:none;padding-top:8px;padding-bottom:2px;font:800 10px var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);}',
-'.cr-rot li.cr-rot-sep{display:block;}',
+'.cr-rot li.cr-rot-sep{display:block;}.cr-rot li.cr-rot-sep .v{display:none;}',
 '.cr-rot-line{margin:10px 0 0;}',
 /* six tabs are two rows of three on a phone */
 '@media (max-width:519px){.cr-tabs.k-tabs:not(.k-itabs){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}}',
@@ -1208,8 +1208,23 @@ var CSS = [
 '@keyframes cr-tabin{from{opacity:.25;}to{opacity:1;}}',
 '#cr-sheet.cr-flat .k-sheet{animation:cr-tabin 140ms var(--k-e-quick) both;}',
 '@media (prefers-reduced-motion:reduce){#cr-body > .cr-grid.cr-tabin,#cr-sheet.cr-flat .k-sheet{animation:none;}}',
-'@media (min-width:920px){#cr-sheet.cr-flat{left:88px;}#cr-sheet.cr-flat .k-sheet{max-width:960px;padding-left:24px;padding-right:24px;}',
+/* on a desktop it stands in the column every other tab stands in (.wrap, above): the same left edge, the same width */
+'@media (min-width:920px){#cr-sheet.cr-flat{left:88px;}#cr-sheet.cr-flat .k-sheet{width:auto;max-width:1040px;margin:0 0 0 calc(max(104px,(100vw - 1040px) / 2) - 88px);padding:20px 16px 24px;}',
 '  #cr-sheet.cr-flat .cr-mvlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}}',
+'@media (min-width:1240px){#cr-sheet.cr-flat .k-sheet{max-width:1160px;margin-left:calc(max(104px,(100vw - 1160px) / 2) - 88px);}}',
+/* DESKTOP SPACING (2026-12-23), each a fault a 1440px window showed:
+   the rotation put 700px between a name and his numbers, so the bench stands
+   beside the starters; a heading runs edge to edge like every other panel's;
+   the last fact of an odd number takes the row; two things for sale in a row
+   are one height. check-career 7d holds them. */
+'@media (min-width:920px){#s-car.cr-app .cr-tabsec .cr-rot{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;column-gap:16px;align-items:start;}',
+'  #s-car.cr-app .cr-tabsec .cr-rot > li{grid-column:1;}#s-car.cr-app .cr-tabsec .cr-rot > .cr-rot-sep,#s-car.cr-app .cr-tabsec .cr-rot > .cr-rot-sep ~ li{grid-column:2;}',
+'  #s-car.cr-app .cr-tabsec .cr-rot > .cr-rot-sep{display:grid;margin-top:0;color:var(--k-ink-3);}#s-car.cr-app .cr-tabsec .cr-rot > .cr-rot-sep .v{display:block;}',
+'  #s-car.cr-app .cr-tabsec > .cr-feedh{margin:0 calc(var(--k-s-4)*-1) 12px;}#s-car.cr-app .cr-me > .k-eyebrow{margin:-12px -4px 8px;}',
+'  #s-car .cr-spec > div:last-child:nth-child(odd){grid-column:1 / -1;}',
+'  #s-car .cr-wlist > li{display:grid;}}',
+/* a folded panel's heading is as wide as its panel: the strip's own margins are for a panel 16px in, and a fold is 10 */
+'#s-car details.cr-sec.k-fold > summary.k-eyebrow{margin:-8px -10px;}#s-car details.cr-sec.k-fold[open] > summary.k-eyebrow{margin-bottom:12px;}',
 /* AGE UP: the word, and under it what comes first */
 '#s-car .cr-age{flex-direction:column;gap:6px;padding-top:11px;padding-bottom:10px;}',
 '#s-car .cr-age .cr-age-w{display:inline-flex;align-items:center;gap:10px;font-size:20px;line-height:1;letter-spacing:.12em;}',
@@ -1248,7 +1263,15 @@ var CSS = [
 '.cr-yr-why li.up{box-shadow:inset 3px 0 0 var(--k-good);}.cr-yr-why li.down{box-shadow:inset 3px 0 0 var(--k-bad);}',
 '.cr-yr-why i,.cr-yr-why em{font-style:normal;color:var(--k-ink-2);}.cr-yr-why li > b{font:800 13.5px/1 var(--k-f-text);}.cr-yr-why li.up > b{color:var(--k-good);}.cr-yr-why li.down > b{color:var(--k-bad);}',
 '.cr-yr-why small{grid-column:1 / -1;font:500 12.5px/1.3 var(--k-f-text);color:var(--k-ink-2);}',
-'@media (min-width:640px){.cr-yr-why li{grid-template-columns:auto auto auto minmax(0,1fr) auto;}.cr-yr-why small{grid-column:4;grid-row:1;}.cr-yr-why li > b{grid-column:5;}}',
+'.cr-yr-why .cr-yr-aft{color:var(--k-ink);}',
+'@media (min-width:640px){.cr-yr-why li{grid-template-columns:auto auto auto minmax(0,1fr) auto;}.cr-yr-why small{grid-column:4;grid-row:1;}.cr-yr-why .cr-yr-aft{grid-row:2;}.cr-yr-why li > b{grid-column:5;}}',
+/* THE SUMMARY ON A DESKTOP (2026-12-23). With the closing rows on it the sheet
+   ran 50 to 130px past a 900px window, the money and the meters under
+   Continue, and 440px of empty window each side. It is two columns there. */
+'.cr-yr-cols,.cr-yr-cols > div{display:contents;}',
+'@media (min-width:920px){#cr-sheet .k-sheet.cr-yr:has(.cr-yr-cols){max-width:900px;}',
+'  .cr-yr-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin-top:4px;}.cr-yr-cols > div{display:flex;flex-direction:column;gap:10px;min-width:0;}',
+'  .cr-yr-cols .cr-yr-why li{grid-template-columns:auto auto minmax(0,1fr) auto;}.cr-yr-cols .cr-yr-why small{grid-column:1 / -1;grid-row:auto;}.cr-yr-cols .cr-yr-why li > b{grid-column:4;}}',
 '.cr-yr-line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}',
 '.cr-yr-line.sm{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}',
 '.cr-yr-st{display:flex;flex-direction:column;align-items:center;min-width:0;padding:8px 2px 6px;background:rgba(143,160,214,.08);box-shadow:inset 0 2px 0 0 var(--k-team-ring);}',
@@ -1310,7 +1333,7 @@ var CSS = [
 '.cr-sm .cr-sm-b{min-height:44px;min-width:0;padding:0 12px;font-size:12px;letter-spacing:.08em;}',
 '#cr-sheet .cr-yr .cr-sm{margin:0;}',
 '#cr-sheet .cr-yr .cr-yr-foot .cr-sm{margin:0 0 8px;background:#0f2a24;}',
-'.cr-smp .k-h1{margin:6px 0 12px;}',
+'#cr-sheet .cr-smp .k-h1{margin:6px 0 14px;}',
 '.cr-smp .k-opts{margin:0 0 12px;}',
 '.cr-smp-o .cr-smp-on{align-self:center;font:800 10px/1.2 var(--k-f-text);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;}',
 '#cr-sheet .cr-yr .cr-smp{padding:var(--k-s-4) 0;}',
@@ -2714,7 +2737,7 @@ function teamHtml(L){
   var line = esc(teamName(R.club)) + (s && s.gp ? ' · ' + s.w + '-' + s.l : '') + (pg ? ' · You: ' + pg.pts + ' points, ' + pg.reb + (pg.reb === 1 ? ' rebound, ' : ' rebounds, ') + pg.ast + (pg.ast === 1 ? ' assist' : ' assists') : '');
   var rows = R.list.map(function(x, i){
     var pts = x.you ? (pg ? pg.pts : '-') : x.min > 0 ? x.pts : '-';
-    var sep = i === 5 ? '<li class="cr-rot-sep" aria-hidden="true">Bench</li>' : '';
+    var sep = i === 5 ? '<li class="cr-rot-sep" aria-hidden="true"><span class="n"></span><span class="who">Bench</span><span class="v">Ovr</span><span class="v pay">Pay</span><span class="v">Min</span><span class="v">Pts</span></li>' : '';
     var at = x.slot && x.slot !== x.pos ? x.pos + ', playing ' + x.slot : x.pos || '';
     return sep + '<li class="cr-rot-r' + (x.you ? ' you' : '') + (x.min <= 0 ? ' dnp' : '') + '"><span class="n">' + (x.slot || i + 1) + '</span>'
       + '<span class="who"><b>' + esc(x.you ? x.n + ' (you)' : x.n) + '</b><small>' + esc(at) + ' · ' + x.age + (x.pg ? ' · Pot ' + x.pg : '') + (x.yrs != null ? ' · ' + (x.yrs <= 1 ? 'expiring' : x.yrs + ' yrs') : '') + ' · ' + esc(x.role) + '</small></span>'
@@ -3920,20 +3943,27 @@ function yearHtml(yr){
   var champ = s.playoffs === 'Champion';
   var chip = function(d, unit){ return d ? '<b class="cr-yr-d ' + (d > 0 ? 'up' : 'down') + '">' + K.iconHtml(d > 0 ? 'up' : 'down', 2) + (unit === '$' ? money(Math.abs(d)) : Math.abs(d)) + '</b>' : ''; };
   /* what moved, in words, biggest first: the overall, then the meter that
-     fell furthest and the one that rose furthest */
+     fell furthest and the one that rose furthest. Over the closing rows
+     (filed, below) it is headed as the whole year and says where each ended,
+     so a year that rose 14 does not read against a close that took 3. */
+  var closed = !!(s.filed && s.filed.length), to = function(v){ return (closed ? ' to ' + v : '') + '.'; };
   var moved = [];
-  if (dOvr) moved.push({ t: 'Overall ' + (dOvr > 0 ? 'up ' : 'down ') + Math.abs(dOvr) + '.', c: dOvr > 0 ? 'up' : 'down' });
+  if (dOvr) moved.push({ t: 'Overall ' + (dOvr > 0 ? 'up ' : 'down ') + Math.abs(dOvr) + to(ovr), c: dOvr > 0 ? 'up' : 'down' });
   var md = base ? YR_METERS.map(function(m){ return { k: m[0], n: m[1], d: s.meters[m[0]] - base.m[m[0]] }; }) : [];
   var fell = md.filter(function(x){ return x.d < 0; }).sort(function(a, b){ return a.d - b.d; })[0];
   var rose = md.filter(function(x){ return x.d > 0; }).sort(function(a, b){ return b.d - a.d; })[0];
-  if (fell) moved.push({ t: fell.n + ' down ' + Math.abs(fell.d) + '.', c: 'down' });
-  if (rose) moved.push({ t: rose.n + ' up ' + rose.d + '.', c: 'up' });
+  if (fell) moved.push({ t: fell.n + ' down ' + Math.abs(fell.d) + to(s.meters[fell.k]), c: 'down' });
+  if (rose) moved.push({ t: rose.n + ' up ' + rose.d + to(s.meters[rose.k]), c: 'up' });
   var dCash = base ? Math.round((s.cash - base.cash) * 10) / 10 : 0;
   /* WHY (2026-12-23): what filing the season did to fame, morale and the coach,
-     with the engine's reason for each. A save from before has none (null). */
+     with the engine's reason for each. A save from before has none (null).
+     The summer's answers come after the close and before this screen, and most
+     years they move a meter again. A row that is not where the meter stands now
+     says where it went, so the rows always end on the headline's figure. */
   var why = (s.filed || []).map(function(r){
     return '<li class="' + (r.d > 0 ? 'up' : 'down') + '" data-k="' + esc(r.k) + '">' + K.iconHtml(METER_ICON[r.k], 2) + '<span>' + esc(r.label) + '</span><i>' + r.was + ' <em aria-label="to">&gt;</em> ' + r.now + '</i><b>' + signed(r.d) + '</b>'
-      + (r.why ? '<small>' + esc(r.why) + '</small>' : '') + '</li>';
+      + (r.why ? '<small>' + esc(r.why) + '</small>' : '')
+      + (s.meters[r.k] !== r.now ? '<small class="cr-yr-aft">After the offseason: ' + s.meters[r.k] + '.</small>' : '') + '</li>';
   }).join('');
   var stat = function(k, v, big){ return '<div class="cr-yr-st' + (big ? ' big' : '') + '"><b>' + v + '</b><span>' + k + '</span></div>'; };
   var one = function(n){ return n == null ? '-' : n; };
@@ -3950,10 +3980,14 @@ function yearHtml(yr){
     + '<div class="cr-yr-ovr" role="img" aria-label="Overall ' + ovr + (dOvr ? ', ' + (dOvr > 0 ? 'up ' : 'down ') + Math.abs(dOvr) : '') + '"><b id="cr-yr-ovr">' + ovr + '</b><small>OVR</small>' + chip(dOvr) + '</div></div>'
     /* "A steady year" is only said when the engine marked where the year
        began and nothing moved: with no mark, the line is left out */
-    + (moved.length || base ? '<p class="cr-yr-moved" id="cr-yr-moved">' + (moved.length ? moved.map(function(x){ return '<span class="' + x.c + '">' + esc(x.t) + '</span>'; }).join(' ') : '<span>A steady year.</span>') + '</p>' : '')
+    /* two columns on a desktop, one on a phone in this same order (.cr-yr-cols) */
+    + (closed ? '<div class="cr-yr-cols"><div>' : '')
+    + (closed && (moved.length || base) ? '<div class="cr-yr-wh"><small class="k-eyebrow" id="cr-yr-whole">The whole year</small>' : '')
+    + (moved.length || base ? '<p class="cr-yr-moved" id="cr-yr-moved">' + (moved.length ? moved.map(function(x){ return '<span class="' + x.c + '">' + esc(x.t) + '</span>'; }).join(' ') : '<span>A steady year.</span>') + '</p>' : '') + (closed && (moved.length || base) ? '</div>' : '')
     + (why ? '<div class="cr-yr-wh"><small class="k-eyebrow">When the season closed</small><ul class="cr-yr-why" id="cr-yr-why">' + why + '</ul></div>' : '')
     + '<div class="cr-yr-line" id="cr-yr-line">' + stat('PTS', one(ln.pts), 1) + stat('REB', one(ln.reb), 1) + stat('AST', one(ln.ast), 1) + '</div>'
     + '<div class="cr-yr-line sm">' + stat('GP', one(s.gp)) + stat('MIN', one(ln.min)) + stat('STL', one(ln.stl)) + stat('BLK', one(ln.blk)) + stat('FG%', one(ln.fgp)) + stat('3P%', one(ln.tpp)) + stat('FT%', one(ln.ftp)) + '</div>'
+    + (closed ? '</div><div>' : '')
     + '<div class="cr-yr-rec' + (champ ? ' champ' : '') + '"><div><small>Record' + (s.seed ? ' <span>' + C.ordinal(s.seed) + ' seed</span>' : '') + '</small><b id="cr-yr-rec">' + s.record[0] + '-' + s.record[1] + '</b></div>'
     + '<div><small>Playoffs</small><b id="cr-yr-po" class="w">' + (champ ? K.iconHtml('trophy', 2) : '') + esc(s.playoffsText || '-') + '</b></div></div>'
     + (aw ? '<div class="cr-yr-aw" id="cr-yr-aw">' + aw + '</div>' : '')
@@ -3963,6 +3997,7 @@ function yearHtml(yr){
     + '<div class="cr-yr-cash two"><div><small>Net worth</small><b id="cr-yr-worth">' + money(s.worth) + '</b></div>'
     + '<div><small>Upkeep a year</small><b id="cr-yr-upkeep">' + money(s.upkeep) + '</b></div></div>'
     + '<div class="cr-yr-meters" id="cr-yr-meters">' + meters + '</div>'
+    + (closed ? '</div></div>' : '')
     /* the summer the engine is holding for the year that just opened */
     /* THE HELD SUMMER rides in the foot, above Continue: the foot is sticky,
        and a line drawn above it in the column ended under it whenever the

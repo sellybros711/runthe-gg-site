@@ -336,7 +336,8 @@ var CSS = [
 '.cl-hist li i{font-style:normal;color:var(--k-ink-3);font-size:12px;}',
 '.cl-hist li b{font-variant-numeric:tabular-nums;color:var(--k-gold);}',
 '.cl-hist li b.neg{color:var(--k-ink-3);}',
-'.cl-head{position:sticky;top:calc(-1 * var(--k-s-5, 20px));z-index:2;background:var(--k-panel);margin:0 -4px;padding:8px 4px 0;box-shadow:0 8px 10px -8px rgba(0,0,0,.6);}',
+/* scoped: the front page's draft card has a .cl-head of its own, and wore this one's box */
+'.cl > .cl-head{position:sticky;top:calc(-1 * var(--k-s-5, 20px));z-index:2;background:var(--k-panel);margin:0 -4px;padding:8px 4px 0;box-shadow:0 8px 10px -8px rgba(0,0,0,.6);}',
 '.cl-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;margin:4px 0 8px;}',
 '.cl-fig{position:relative;padding:14px 10px 6px;line-height:0;overflow:hidden;background:radial-gradient(70% 55% at 50% 42%,color-mix(in srgb,var(--sc,#f2c23a) 26%,transparent),transparent 72%),linear-gradient(180deg,#1b2034,#0d1019);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--sc,#f2c23a) 45%,#2c3350),inset 0 -5px 0 rgba(0,0,0,.45);}',
 /* the stand: rays of the piece's rarity behind him, the pack art's light */

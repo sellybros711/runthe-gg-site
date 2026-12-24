@@ -1904,7 +1904,8 @@
   @media (min-width:920px){
     .career-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;min-height:400px;}
     .ch-stage{grid-column:2;grid-row:1;height:100%;min-height:400px;}
-    .ch-body{grid-column:1;grid-row:1;padding:30px 10px 30px 32px;}
+    /* the same air on both sides: the button stood 10px off the court and 32 off the frame */
+    .ch-body{grid-column:1;grid-row:1;padding:30px 21px;}
     .career-hero h2{font-size:46px;}
     .career-hero .ch-say{font-size:16px;}
     .ch-stage:before{width:440px;margin-left:-220px;height:80px;bottom:34px;}
@@ -2432,8 +2433,9 @@
     #b-modes{display:none;}
     .hrow{display:flex;justify-content:center;gap:34px;margin:14px 0 8px;}
     /* clear of the tiles above: #s-home's own 4px top margin sat the row on them */
-    #s-home .hrow{margin:22px 0 10px;}
-    .hdoor{flex-direction:row;gap:9px;width:auto;padding:6px 2px;border:0;background:none;color:var(--mut);}
+    #s-home .hrow{margin:22px 0 20px;}
+    /* a framed door since the pixel frame, so its icon keeps off the frame */
+    .hdoor{flex-direction:row;gap:9px;width:auto;padding:8px 14px;border:0;background:none;color:var(--mut);}
     .hdoor:hover{background:none;color:var(--ink);}
     .hdoor .hu-i{width:19px;height:19px;}
     .hdoor b{font-size:13.5px;}
@@ -3684,11 +3686,11 @@
 <script type="text/plain" data-later src="stage3d.js?v=8"></script>
 <script type="text/plain" data-later src="scenes.js?v=46"></script>
 <script src="itemart.js?v=4"></script>
-<script src="closet-ui.js?v=18"></script>
+<script src="closet-ui.js?v=19"></script>
 <script src="shop-ui.js?v=11"></script>
 <script src="daily-ui.js?v=7"></script>
 <script src="pass-ui.js?v=5"></script>
 <script type="text/plain" data-later src="card-ui.js?v=2"></script>
-<script type="text/plain" data-later src="career-ui.js?v=104"></script>
+<script type="text/plain" data-later src="career-ui.js?v=105"></script>
 </body>
 </html>

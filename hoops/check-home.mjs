@@ -160,6 +160,18 @@ section('1. the front page is under two screens, on the widths that bind');
        An open card of prose still fails it at the tight width. */
     ok(screens < 2.9, `${w}x${h}: ${screens.toFixed(2)} screens (${g.page}px)`);
     ok(g.over === 0, `${w}x${h}: nothing hangs off the side`);
+    /* DESKTOP SPACING (2026-12-23): the career card's words sat 32px off the frame and 10 off the court, a door's
+       icon sat on its frame, and the draft card wore the Locker's sticky heading box (one class name, two owners). */
+    if (w >= 920) {
+      const sp = await page.evaluate(() => {
+        const q = (e) => e.getBoundingClientRect(), body = q(document.querySelector('.ch-body')), b = q(document.querySelector('#b-career')), hd = getComputedStyle(document.querySelector('#classic .cl-head'));
+        const doors = [...document.querySelectorAll('#s-home .hdoor')].map((e) => Math.round(q(e.querySelector('.hu-i')).left - q(e).left)), row = q(document.querySelector('#s-home .hrow')), how = q(document.querySelector('#home-howto'));
+        return { l: Math.round(b.left - body.left), r: Math.round(body.right - b.right), doors, gap: Math.round(how.top - row.bottom), bg: hd.backgroundColor, pos: hd.position, shadow: hd.boxShadow };
+      });
+      ok(sp.l === sp.r && sp.l >= 16, `${w}x${h}: the career card's button has the same air on both sides (${sp.l} and ${sp.r}px)`);
+      ok(sp.doors.length === 3 && sp.doors.every((x) => x >= 10) && sp.gap >= 14, `${w}x${h}: a door's icon keeps off its frame, and the row off the card under it (${sp.doors.join(', ')}; ${sp.gap}px)`);
+      ok(sp.bg === 'rgba(0, 0, 0, 0)' && sp.pos === 'static' && sp.shadow === 'none', `${w}x${h}: the draft card's words sit on the card, in nobody else's box (${sp.bg}, ${sp.pos})`);
+    }
     ok(boom.length === 0, `${w}x${h}: no page errors (${boom.join(' | ') || 'none'})`);
     await ctx.close();
   }
