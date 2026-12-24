@@ -2915,6 +2915,60 @@
       "sha": "bae8c4dc47ddf0a2"
     }
   },
+  "floor-general/index.html": {
+    "/hoops/util.js": {
+      "v": "1",
+      "sha": "2d2b7659e3147485"
+    },
+    "/hoops/baller.js": {
+      "v": "35",
+      "sha": "d1d8fdd0a655b17b"
+    },
+    "/hoops/sound.js": {
+      "v": "6",
+      "sha": "304679a667efd2fb"
+    },
+    "/hoops/possession.js": {
+      "v": "7",
+      "sha": "13c9228d72d2cc82"
+    },
+    "plays.js": {
+      "v": "1",
+      "sha": "0bf516ed69a3aebe"
+    },
+    "engine.js": {
+      "v": "2",
+      "sha": "32c50ed26427bfbc"
+    },
+    "account.js": {
+      "v": "1",
+      "sha": "e739fa5961af5f18"
+    },
+    "court.js": {
+      "v": "1",
+      "sha": "bb69e0f78081b438"
+    },
+    "/hoops/possession-ui.js": {
+      "v": "22",
+      "sha": "59f3d8140d6d95bd"
+    },
+    "ui.js": {
+      "v": "2",
+      "sha": "4c6ec217479c6e29"
+    },
+    "/arcade/auth.js": {
+      "v": "4",
+      "sha": "c71a149f3b8da69e"
+    },
+    "/arcade/auth-ui.js": {
+      "v": "9",
+      "sha": "1891cdfef9c19253"
+    },
+    "/assets/cloudsave.js": {
+      "v": "4",
+      "sha": "9f0e387d6587c96d"
+    }
+  },
   "football/fantasy/index.html": {
     "/football/fantasy/skin.js": {
       "v": "2",
