@@ -1440,7 +1440,7 @@ async function possessions() {
       await o.ctx.close();
     }
 
-    /* THE DOORS FOR A PAGE THAT PLAYS ON THIS FLOOR (Floor General, 2026-12-24).
+    /* THE DOORS FOR ANOTHER PAGE THAT PLAYS ON THIS FLOOR (2026-12-24).
        frame() is the one that matters: a camera this close loses a corner man
        off the side, and a game that asks who is open cannot. Everybody named is
        on the screen, head to foot, with whoever has the ball, you and the whole
@@ -1453,7 +1453,7 @@ async function possessions() {
         const PU = window.RTF_POSS_UI, P = window.RTF_POSSESSION, L0 = PU.practiceLife(); L0.pos = 'SG';
         const card = PU.practiceCard(L0, 'buzzer'), po = PU.optsFor(L0, card, null), host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:300'; document.body.appendChild(host);
         let ended = 0, done = 0; const step = P.step, out = { fits: [], plain: 0 };
-        const l = PU.play(host, Object.assign(po, { word: 'DOWN 2', hide: ['shoot'], boards: 'FLOOR GENERAL', panel: false, smart: false, ended: () => { ended++; }, done: () => { done++; } }));
+        const l = PU.play(host, Object.assign(po, { word: 'DOWN 2', hide: ['shoot'], boards: 'SOME OTHER GAME', panel: false, smart: false, ended: () => { ended++; }, done: () => { done++; } }));
         const fr = () => new Promise((q) => requestAnimationFrame(q)), wait = async (ms) => { for (const t = performance.now(); performance.now() - t < ms;) await fr(); };
         out.word = host.querySelector('.ps-bug .cx').textContent; const vis = (q) => { const e = host.querySelector(q); return !!(e && e.offsetParent !== null && getComputedStyle(e).display !== 'none'); };
         out.shoot = vis('.ps-shoot'); out.pass = vis('.ps-pass');
