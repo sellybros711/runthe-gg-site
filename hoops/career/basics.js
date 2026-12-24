@@ -291,6 +291,14 @@ function alsoOf(a, b) {
   return out;
 }
 
+/* A METER THAT MOVED ON ITS OWN SAYS WHY. The feed's line for a move no answer
+   made (a stretch played, a new coach, a season filed): what it was, what it
+   is, by how much, and the reason. The page draws kind `filed` with the
+   meter's own icon (career-ui.js beatLi). */
+function whyBeat(k, label, was, now, why) {
+  return { kind: 'filed', text: label + ' ' + was + ' to ' + now + '. ' + why, tone: '', k, was, now, d: now - was, why };
+}
+
 function logIt(L, text, tone) {
   L.log.push({ y: L.year, t: say(L, text), tone: tone || '' });
   if (L.log.length > 400) L.log.splice(0, L.log.length - 400);

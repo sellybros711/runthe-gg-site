@@ -624,6 +624,30 @@ section('18. more in every season: the beats are true, they come back, and they 
     }
   }
   ok(filed > 300 && falls > 100 && !unsaid.length, `a season is filed with a reason for every meter it moves, and the biggest fall is said (${filed} seasons, ${falls} falls; ${unsaid.slice(0, 3).join('; ') || 'all said'})`);
+  /* THE MOVES NO ANSWER MADE (2026-12-24). A stretch costs the body its minutes, and a new coach
+     starts him at fifty. Each is a `filed` line in the feed with the true figures and a true reason. */
+  const quietly = []; let tired = 0, sat = 0, hired = 0, fellTo = 0;
+  for (let i = 0; i < 60; i++) {
+    const L = C.newLife({ seed: 'why' + i, league, start: 'draft' }); let n = 0;
+    while (!L.retired && n++ < 4000) {
+      if (L.pending.length) { C.choose(L, L.steps % L.pending[0].options.length); continue; }
+      const ph = L.phase, y = L.year, hp = L.m.health, tr = L.m.trust, res = C.step(L), B1 = (res.beats || []).filter((b) => b.kind === 'filed');
+      for (const b of B1) if (b.d !== b.now - b.was || !b.d || !b.why || b.text.indexOf(' ' + b.was + ' to ' + b.now + '. ' + b.why) < 0 || !/[.!]$/.test(b.text) || /\.\.$/.test(b.text)) quietly.push(y + ' ' + JSON.stringify(b));
+      if (['drafted', 'pre', 'early', 'mid'].includes(ph) && L.season && L.season.box && L.season.box.length && L.phase !== ph) {
+        const box = L.season.box, min = L.season.role.min, cost = Math.round(min * 0.1 * box.length / 27), mine = box.some((g) => g[4] >= 0), b = B1.find((x) => x.k === 'health');
+        /* the summer is done before the first game, so only a stretch after it starts from hp */
+        if (cost && hp > 40 && (!b || b.d !== -cost || (ph !== 'pre' && ph !== 'drafted' && b.was !== hp))) quietly.push(y + ' ' + ph + ' health ' + hp + ' cost ' + cost + ' said ' + (b && b.text));
+        if (b && (mine ? !b.why.includes(' ' + Math.round(min) + ' minute') : /minute/.test(b.why))) quietly.push(y + ' ' + ph + ' ' + b.why);
+        if (b) { if (mine) tired++; else sat++; }
+      }
+      if (ph === 'off' && !L.retired && L.year !== y && (res.beats || []).some((b) => b.kind === 'coach') && tr !== 50) {
+        const b = B1.find((x) => x.k === 'trust'), co = C.coachOf(L, L.team);
+        if (!b || b.now !== 50 || L.m.trust !== 50 || b.was !== tr || !b.why.includes(co.n)) quietly.push(y + ' ' + (co && co.n) + ' took over at ' + tr + ', said ' + (b && b.text)); else { hired++; if (b.d < 0) fellTo++; }
+      }
+    }
+  }
+  ok(tired > 1000 && !quietly.length, `a stretch says what it cost the body and the minutes that did it (${tired} played, ${sat} sat out; ${quietly.slice(0, 3).join('; ') || 'all said'})`);
+  ok(hired > 40 && fellTo > 20 && !quietly.length, `a new coach's fresh start is said, with his name (${hired} hired, ${fellTo} of them a fall)`);
   /* THE ANSWERS ARE EVEN, so nothing has to be taken back: across a card, what the answers give
      fame, morale and the coach together is a point or two at most. */
   const rich = [];
