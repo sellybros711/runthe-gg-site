@@ -5,14 +5,14 @@
  * A FINISH IS A ROW OF NUMBERS. One model reads it, so a new finish is a line here and its name in `CONFIG.items`, never a new model.
  * WHAT MOVES COSTS NO DRAW CALL. It is a run of corners in those meshes with a pose for the time (`moves`). Drawing only. */
 import * as THREE from './three.min.js?v=1';
-import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE, W, Zof } from './props.js?v=34';
-import { ART } from './art.js?v=27';
-import { canvasTex } from './room.js?v=78';
-import { wallSpot, facing } from './pieces.js?v=34';
+import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE, W, Zof } from './props.js?v=35';
+import { ART } from './art.js?v=28';
+import { canvasTex } from './room.js?v=79';
+import { wallSpot, facing } from './pieces.js?v=35';
 import { placeOf } from './map.js?v=32';
 import { late } from './late.js?v=1';
 /* a late file too, so it is asked for as this one was (late.js) */
-const { hang, PINS } = await late('./art2.js?v=25');
+const { hang, PINS } = await late('./art2.js?v=26');
 
 hang(canvasTex);
 

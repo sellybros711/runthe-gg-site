@@ -8,10 +8,10 @@
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one. ?play goes straight in.
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=68';
-import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, ownsWear, traySize } from './sim.js?v=80';
-import { createStore } from './store.js?v=73';
-import { createRenderer, wearOpts } from './render.js?v=133';
-import { isLate, newModels, loadNew, holdNew } from './room.js?v=78';
+import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, ownsWear, traySize } from './sim.js?v=81';
+import { createStore } from './store.js?v=74';
+import { createRenderer, wearOpts } from './render.js?v=134';
+import { isLate, newModels, loadNew, holdNew } from './room.js?v=79';
 import { late } from './late.js?v=1';
 import { createSound } from './sound.js?v=23';
 
@@ -58,7 +58,7 @@ const lateIn = (b, ms) => !hasLate(b) || newModels(true) ? Promise.resolve() : a
    when it is, however many tries that takes, so a tap that needs it waits and then goes ahead. */
 let play = null, playComing = null, setOutNow = false;
 const needPlay = () => {
-  if (!playComing) { for (const f of ['./guide.js?v=1', './icons.js?v=10', './playstyle.js?v=1', './juice.js?v=1', './bot.js?v=78', './tomorrow.js?v=24']) late(f); playComing = late('./play.js?v=1').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest
+  if (!playComing) { for (const f of ['./guide.js?v=1', './icons.js?v=11', './playstyle.js?v=1', './juice.js?v=1', './bot.js?v=79', './tomorrow.js?v=25']) late(f); playComing = late('./play.js?v=1').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest
   return playComing;
 };
 const hub = {
@@ -149,7 +149,7 @@ let openingDecided = false, holdOpen = true;
 /* The studio (snap.js) is asked for with the first picture somebody opens, not at the start. A key names a picture. */
 const snap = (() => {
   let real = null, coming = null; const waiting = new Set();
-  const load = () => (coming = coming || late('./snap.js?v=107').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
+  const load = () => (coming = coming || late('./snap.js?v=108').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
   return {
     fill(el) { if (real) return real.fill(el); waiting.add(el); load(); }, stop(el) { waiting.delete(el); if (real) real.stop(el); }, get: (k) => (real ? real.get(k) : undefined), load,
     /* the faces the next cards will show, taken ahead one at a time, so a card opens with them on it */
@@ -315,7 +315,7 @@ function paintHome() {
 let guestGifts = false, giftWait = false, giftWon = null, giftNote = '';
 /* what is drawn on the panel is its own file (gift.js), asked for when the panel is first opened */
 let gifts = null, giftComing = null;
-const loadGifts = () => (giftComing = giftComing || needPlay().then(() => late('./gift.js?v=7')).then((M) => { gifts = M.createGifts({ get S() { return S; }, get bar() { return bar; }, get won() { return giftWon; }, get wait() { return giftWait; }, get note() { return giftNote; }, $, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, sound }); if (homeOn && homeTab === 'gift') paintHome(); }));
+const loadGifts = () => (giftComing = giftComing || needPlay().then(() => late('./gift.js?v=8')).then((M) => { gifts = M.createGifts({ get S() { return S; }, get bar() { return bar; }, get won() { return giftWon; }, get wait() { return giftWait; }, get note() { return giftNote; }, $, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, sound }); if (homeOn && homeTab === 'gift') paintHome(); }));
 function paintGift(signed, gf) { if (gifts) gifts.paint(signed, gf); else loadGifts(); }
 /* OPEN TODAY'S: the server says yes, the gift goes in the night, and then it is a moment */
 async function openGift() {
