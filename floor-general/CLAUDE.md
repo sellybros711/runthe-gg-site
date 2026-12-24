@@ -29,6 +29,12 @@ bash supabase/test/floor_general_board.sh   204 twice and its checks (needs a Po
   what each option is graded. If a play fails it, fix the play. `sit: 1` is only for a read the clock
   or the score makes wrong.
 - **Exactly one best read a play**, and nothing on the screen before the decision says which.
+- **No call is 0 on every play**, one where the read is to hold it too. `lateLine` in `engine.js` is
+  the one line for it, so it has to be true on all of them.
+- **One key a kind of choice.** Drive Q, Hold or Reset R, Shoot Space, Pass J, or the man's number.
+- **A clock starts on the catch.** An inbounds waits on the brief's number, with the thrower out of
+  bounds (`f.m`, past 25).
+- **No time back.** A reload or the X comes back to the clock the read had already used.
 - **The court is borrowed, not copied.** `hoops/` files load by `/hoops/x.js?v=N`, at the number
   `hoops/index.html` asks for. When one moves there, move it here in the same commit.
 - **Nothing in `hoops/` is changed for this game.** What it needs from the painter goes through

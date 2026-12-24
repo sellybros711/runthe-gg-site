@@ -21,7 +21,12 @@
  *   live.look()                     where each man is on the canvas
  *   live.still()                    the last frame, left under a breakdown
  *
- * window.FG_COURT: ok, play, warm, heads, still, kits.
+ * THE KEYS go by place, so engine.js always gives it Drive first and Hold second.
+ * An empty first place is a button with nothing on it, and play() takes it out.
+ * Its line of keys at the foot of a desktop is written for a possession, so ours
+ * goes up instead.
+ *
+ * window.FG_COURT: ok, play, warm, heads, band, still, kits.
  */
 (function(){
 'use strict';
@@ -48,6 +53,11 @@ var API = {
       frame: [1, 2, 3, 4],
       resolve: function(a){ return { made: a.made, text: '' }; }, done: end }, k));
     live.root.classList.add('fg-stage');
+    var none = live.root.querySelector('[data-mv="none"]'), line = document.createElement('div'), K = FG.KEY_OF, h = FG.holdOf(sc);
+    if (none) none.parentNode.removeChild(none);
+    line.className = 'fg-keys';
+    line.textContent = [has(sc, 'pass') && 'WASD: aim', has(sc, 'pass') && K.pass + ': pass', has(sc, 'shoot') && K.shoot + ': shoot', has(sc, 'drive') && K.drive + ': drive', h && K.hold + ': ' + h.rl.toLowerCase()].filter(Boolean).join(' \u00b7 ');
+    live.root.appendChild(line);
     return live;
   },
   /* css pixels over each named man's head, and which side he is off, if he is */
@@ -56,6 +66,13 @@ var API = {
     try { L = live.look(); } catch (e) { return out; }
     ids.forEach(function(i){ var b = L.men['off' + i]; if (b) out[i] = { x: (b[0] + b[2]) / 2 / dpr, y: b[1] / dpr, off: b[2] < 0 ? -1 : b[0] / dpr > w ? 1 : 0 }; });
     return out;
+  },
+  /* how far down the canvas the men and the rim reach, in css pixels */
+  band: function(live){
+    var L, dpr = window.devicePixelRatio || 1, H = live.root.clientHeight, a = 1e9, b = -1e9;
+    try { L = live.look(); } catch (e) { return null; }
+    Object.keys(L.men).map(function(k){ return L.men[k]; }).concat([L.rim]).forEach(function(r){ if (!r) return; a = Math.min(a, r[1] / dpr); b = Math.max(b, r[3] / dpr); });
+    return b > a ? [Math.max(0, a), Math.min(H, b)] : null;
   },
   still: function(live){ var c = live.still(); c.className = 'fg-still'; return c; },
 };

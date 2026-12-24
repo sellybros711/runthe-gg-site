@@ -17,11 +17,15 @@
  *  5. One run a day: one answer a play, in order, and a finished day refuses.
  *  6. The score: five best reads are 100, speed never pays for a bad read.
  *  7. Every option of every play runs to an end, the same way every time.
+ *     An inbounds is a dead ball: the clock waits for the catch, on the number
+ *     the brief gave, and the man throwing it in is out of bounds until he has.
+ *     Every kind of choice has one key, on all of them.
  *  8. The share gives nothing away.
  *  9. The court is Run The Floor's: every /hoops/ pin is the number hoops asks
  *     for, and with no driver its simulation plays exactly as it did.
  * 10. The page, at 390x844 and 1440x900: a whole day played with the real
  *     controls, saved as it goes, over a reload, and practice counts for nothing.
+ *     A reload or the X in a read gives no time back.
  * 11. The board's server: it grades the answers itself, once a day, that day's
  *     plays only, and never reads a score, a time or a name it is sent.
  * 12. Two devices, one account: nobody loses a day and nobody gets two goes.
@@ -169,6 +173,16 @@ const runIt = (sc, i, day) => {
   all(runs.filter(({ x }) => x.o.e === 'vio'), ({ x, r }) => r.how !== 'clock:clock' && x.id, '7 holding it with no time runs the clock out');
   all(runs.filter((_, i) => i % 5 === 0), ({ x, r }) => { const b = runIt(x.sc, x.i); return (b.how !== r.how || b.made !== r.made || b.st.off[1].x !== r.st.off[1].x) && x.id; }, '7 the same play the same day ends the same way');
   all(PLAYS, (p) => { const r = runIt(p, -1); return (!r.done || r.st.choice !== -1 || r.made) && p.id; }, '7 the decision clock running out ends it too');
+  all(PLAYS, (p) => { const r = runIt(p, -1), t = FG.lateLine(p), h = FG.holdOf(p); return (r.how !== 'turnover:stripped' || !/never made the call/.test(t) || !/took it/.test(t) || /\byou held|too long|look was gone/i.test(t) || !!h !== / only counts if you press it\./.test(t) || (h && !t.includes(h.rl))) && `${p.id} ${r.how}`; }, '7 no call is told the same true way on every play: none was made, and they took it');
+  ok(FG.points('late', 0, 5) === 0 && PLAYS.some((p) => p.o[FG.bestOf(p)].k === 'hold'), '7 and it is worth nothing even where the read is to hold it');
+  all(runs.filter(({ r }) => /^turnover/.test(r.how)), ({ x }) => !/\b(he|his|they|two men|three men|five men|a big|the help)\b/i.test(x.o.w) && `${x.id}: ${x.o.w}`, '7 a choice that ends in a turnover is told by who stopped it');
+  all(runs.filter(({ r }) => /^turnover/.test(r.how)), ({ x }) => /\b(a miss|it went in|got something|no time for that)\b/i.test(x.o.w) && `${x.id}: ${x.o.w}`, '7 and never as a shot, or as the clock');
+  const inb = PLAYS.filter((p) => p.c === 'inb');
+  all(inb, (p) => { let bad = ''; for (const day of [3, 4, 20811]) { const s = P.start(FG.specFor(p, day)); if (!s.inb) return p.id + ' has nobody throwing it in'; while (s.phase === 'lead') { if (s.clock !== p.clock) bad = `clock ${s.clock}`; const m = s.off[p.feed]; if (s.ball.at === p.feed && Math.abs(m.x) < 26) bad = `throws from ${m.x.toFixed(1)}`; P.step(s, {}); } if (s.clock !== p.clock || Math.abs(s.off[p.feed].x) > 24) bad = 'the read'; } return bad && p.id + ' ' + bad; }, '7 on an inbounds the clock waits for the catch, and the ball comes from out of bounds');
+  all(PLAYS, (p) => { const s = P.start(FG.specFor(p, 3)); while (s.phase !== 'read') P.step(s, {}); for (let i = 0; i < 30; i++) P.step(s, {}); return s.clock !== p.clock && p.id; }, '7 the number in the brief is the number on the clock when you decide');
+  all(PLAYS, (p) => { const m = P.movesOf(P.start(FG.specFor(p, 3))).map((x) => x.id), d = m.indexOf('burst'), h = m.indexOf('hold'), has = (k) => p.o.some((o) => o.k === k); return (d !== (has('drive') ? 0 : -1) || h !== (has('hold') ? 1 : -1)) && p.id + ' ' + m.join(); }, '7 Drive is always the first button and Hold or Reset the second, so neither changes keys');
+  { const p = PLAYS[0], s = P.start(FG.specFor(p, 3, { used: 2000 })); while (s.phase !== 'read') P.step(s, {}); const at = s.readT; P.step(s, {}); P.step(s, { pick: 0 }); ok(at === 2 && s.ms >= 2000, '7 a read picked up again starts from the time it had used, and is graded on all of it');
+    const z = P.start(FG.specFor(p, 3, { used: 99e3 })); while (z.phase !== 'read') P.step(z, {}); P.step(z, {}); ok(z.choice === -1 && z.ms === FG.thinkOf(p) * 1000, '7 and one with nothing left is over'); }
   let mk = 0, n = 0, mb = 0, nb = 0; for (let d = 0; d < 12; d++) OPTS.forEach((x) => { if (x.o.k === 'hold' || x.o.p != null || (d + x.i) % 3) return; const r = runIt(x.sc, x.i, 20811 + d); if (!/^shot/.test(r.how)) return; if (x.o.g === 'best') { n++; mk += r.made; } if (x.o.g === 'poor' || x.o.g === 'bad') { nb++; mb += r.made; } });
   ok(mk / n > 0.65 && mk / n < 0.95 && mb / nb < 0.35, `7 a good read usually pays and a bad one usually doesn't (${(100 * mk / n).toFixed(0)}% of ${n}, ${(100 * mb / nb).toFixed(0)}% of ${nb})`);
   const st = P.start(FG.specFor(PLAYS[0], 1)); while (st.phase !== 'read') P.step(st, { hold: true, sprint: true, pass: 1 });
@@ -315,6 +329,13 @@ if (!QUICK) {
       ok(seen.tags.every((a, x) => seen.tags.every((c, y) => x >= y || a.r <= c.x + 1 || c.r <= a.x + 1 || Math.abs(a.y - c.y) >= 24)), T(`${sc.id}: and no name covers another`));
       ok(seen.cx === FG.bugWord(sc) && seen.shoot === sc.o.some((o) => o.k === 'shoot') && seen.mv.includes('Drive') === sc.o.some((o) => o.k === 'drive') && (seen.mv.length === sc.o.filter((o) => o.k === 'drive' || o.k === 'hold').length), T(`${sc.id}: the buttons are the choices`));
       if (i === 0) await shot('decision');
+      if (i === 4) {
+        const used = () => page.evaluate(() => FG_UI._state().live.st.readT); await page.waitForTimeout(500);
+        const a = await used(); await load(); await page.click('[data-go]'); await page.waitForSelector('.fg-brief');
+        ok(/picks up where it was/.test(await page.textContent('.fg-brief')), T('the brief says the clock is still where it was')); await toRead();
+        const c = await used(); await page.click('#app>.fg-x'); await page.waitForSelector('.fg-door'); await page.click('[data-go]'); await toRead(); const e = await used();
+        ok(a >= 0.4 && c >= a && e >= c && (await saved()).days[await page.evaluate(() => FG.dayOf())].p.length === 4, T(`a reload and the X give no time back (${[a, c, e].map((x) => x.toFixed(2)).join(', ')})`));
+      }
       /* a different way of answering each time, with the real controls */
       const has = (k) => sc.o.some((o) => o.k === k); let did = null, wantK = null;
       if (i === 4) { did = 'nothing'; wantK = 'late'; }
@@ -338,6 +359,7 @@ if (!QUICK) {
       await page.waitForFunction(() => { const e = document.querySelector('.fg-sheet'); return e && e.getAnimations().every((x) => x.playState === 'finished'); }, null, { timeout: 5000 }).catch(() => {});
       const br = await page.evaluate(() => ({ t: document.querySelector('.fg-sheet').textContent, you: document.querySelectorAll('.fg-opts .you').length, n: document.querySelectorAll('.fg-opts li').length, foot: document.querySelector('.fg-sheet [data-go]').getBoundingClientRect().bottom, live: !!FG_UI._state().live, still: !!document.querySelector('.fg-still'), focus: document.activeElement.matches('[data-go]'), on: (document.activeElement.className || document.activeElement.tagName) + '' }));
       ok(br.t.includes(FG.say(sc, sc.why)) && br.t.includes(FG.GRADE_WORD[FG.gradeOf(pk)]) && br.t.includes('+' + pk[3]) && br.n === sc.o.length && br.you === (pk[1] < 0 ? 0 : 1), T(`${sc.id}: the breakdown has the grade, the points and the read`));
+      if (phone) { const v = await page.evaluate(() => { const b = FG_UI._state().band, c = document.querySelector('.fg-still'), m = new DOMMatrix(getComputedStyle(c).transform); return { a: b[0] * m.a + m.f, b: b[1] * m.a + m.f, top: document.querySelector('.fg-sheet').getBoundingClientRect().top, z: m.a }; }); ok(v.a >= 0 && v.b <= v.top + 1, T(`${sc.id}: every man he was reading is above the sheet (${Math.round(v.a)} to ${Math.round(v.b)} of ${Math.round(v.top)}, at ${v.z.toFixed(2)})`)); }
       ok(br.foot <= h + 1 && !br.live && br.still && br.focus, T(`${sc.id}: its button is on the screen and the court has stopped (foot ${Math.round(br.foot)} of ${h}, live ${br.live}, still ${br.still}, focus on ${br.on})`));
       ok(!(await wide()).length && !(await small()).length, T(`${sc.id}: the breakdown fits and reads`));
       if (i === 0) { await page.waitForTimeout(350); await shot('breakdown'); }
@@ -357,9 +379,25 @@ if (!QUICK) {
     await page.evaluate(() => { window.__s = null; navigator.canShare = () => true; navigator.share = (o) => { window.__s = { text: o.text, files: (o.files || []).length }; return Promise.resolve(); }; });
     await page.click('[data-share]'); await page.waitForFunction(() => window.__s);
     ok(await page.evaluate(() => window.__s.files === 1 && window.__s.text.includes('Basketball IQ')), T('Share sends the card and the words'));
+    /* the keys, on the painter's own buttons, all of the book */
+    if (!phone) {
+      const keys = await page.evaluate(() => FG.PLAYS.map((sc) => {
+        const host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0'; document.body.appendChild(host);
+        const l = FG_COURT.play(host, FG.specFor(sc, 20811), FG_COURT.kits(20811), '', () => {}), k = {};
+        l.root.querySelectorAll('.ps-b').forEach((b) => { if (b.style.display !== 'none') k[b.matches('.ps-pass') ? 'pass' : b.matches('.ps-shoot') ? 'shoot' : b.dataset.mv === 'burst' ? 'drive' : b.dataset.mv] = b.querySelector('.ps-k').textContent; });
+        const line = l.root.querySelector('.fg-keys').textContent; l.stop(); host.remove(); return { id: sc.id, k, line };
+      }));
+      const by = {}; keys.forEach((x) => Object.keys(x.k).forEach((a) => { (by[a] = by[a] || new Set()).add(x.k[a]); }));
+      ok(keys.length === PLAYS.length && Object.keys(by).sort().join() === 'drive,hold,pass,shoot' && Object.keys(by).every((a) => by[a].size === 1 && by[a].has(FG.KEY_OF[a])), T(`no kind of choice has two keys, on all ${keys.length} plays (${Object.keys(by).map((a) => a + ' ' + [...by[a]].join('/')).join(', ')})`));
+      all(keys, (x) => { const p = FG.byId(x.id), want = [...new Set(p.o.map((o) => o.k))].sort().join(); return (Object.keys(x.k).sort().join() !== want || Object.keys(x.k).some((a) => !x.line.includes(FG.KEY_OF[a] + ': '))) && x.id; }, T('and every choice has its key on the button and in the line under it'));
+    }
     /* practice */
     const was = JSON.stringify(sv);
-    await page.click('[data-prac]'); await toRead(); await page.keyboard.press('w'); await page.evaluate(() => { FG_UI._state().live.st.spec.pick = 0; });
+    await page.click('[data-prac]'); await toRead(); await page.keyboard.press('w');
+    { /* a man's number is his pass */
+      const sc = FG.byId(set[0]), i = sc.o.findIndex((o) => o.k === 'pass'); await page.keyboard.press(String(sc.o[i].to));
+      await page.waitForFunction(() => { const l = FG_UI._state().live; return l && l.st.choice != null; }, null, { timeout: 5000 }).catch(() => {});
+      ok((await state()).choice === i, T('a man\'s own number throws it to him')); }
     await page.waitForSelector('.fg-sheet', { timeout: 30000 });
     ok(JSON.stringify(await saved()) === was, T('practice files nothing'));
     await load();
