@@ -97,6 +97,39 @@ for (const [name, v] of [['390x844', { w: 168, man: 87.7, feet: 274, top: 26 }],
 }
 ok(P.RIM.x === W3.RIM.x && P.RIM.y === W3.RIM.y, `the rim is where the possession has it (${W3.RIM.x}, ${W3.RIM.y})`);
 
+section('3b. the words on the boards are whole, and your back is clear when the play starts');
+{
+  const G = JSON.parse(JSON.stringify(W3.GLYPH)), INKW = M.pack([250, 244, 224]);
+  for (const [name, w, h, dpr, cell, man, feet] of [['390x844', 390, 844, 3, 7, 87.7, 274], ['1440x900', 1440, 900, 1, 3, 97.9, 260]]) for (const word of ['RUN THE FLOOR', 'SOME OTHER GAME']) {
+    const S = W3.make(null, { c1: '#c8102e', c2: '#ffffff', mine: '#c8102e', theirs: '#1d5fbf', boards: word }); S.tex().step(1e9); S.size(w, h, dpr, cell);
+    let n = 0, letters = 0, bad = 0, steep = 0, spots = 0, whole = 0;
+    for (let x = -22; x <= 22; x += 4) for (let y = 7; y <= 44; y += 4) for (const lean of [0, 0.3, -0.3]) {
+      const c = W3.behind(x, y, { w: S.w, man, feet, yaw: W3.yawAt(x, y) + lean }); S.begin(c, { t: 0 }); const b = S.buf(), sg = S.signs(); n += sg.length;
+      if (Math.abs(x) <= 10 && y >= 19 && !lean) { spots++; const all = word.replace(/ /g, '').length, mid = Math.abs(x) <= 3, best = Math.max(0, ...sg.map((q) => q.letters.filter(([ch, gx]) => gx >= 0 && gx + G[ch][0].length * q.u <= S.w).length)); if (best >= (mid ? all : all / 2)) whole++; }
+      for (const q of sg) { const l = q.letters; if (l.length > 1 && Math.abs(l[l.length - 1][2] - l[0][2]) > Math.abs(l[l.length - 1][1] - l[0][1]) * 0.75) steep++;
+        for (const [ch, gx, gy] of l) { letters++; const g = G[ch]; let off = 0; for (let r = 0; r < 5; r++) for (let k = 0; k < g[r].length; k++) for (let a = 0; a < q.u; a++) for (let e = 0; e < q.u; e++) { const px = gx + k * q.u + e, py = gy + r * q.u + a; if (px < 0 || py < 0 || px >= S.w || py >= S.h) continue; if ((b[py * S.w + px] === INKW) !== (g[r].charAt(k) === '1')) off++; } if (off) bad++; } }
+    }
+    ok(n > 100 && letters > 1000 && bad === 0, `${name}: every letter of ${word} is its own drawing, pixel for pixel, wherever the camera stands (${bad} mangled of ${letters})`);
+    ok(steep === 0, `${name}: and a word never comes down a wall like a stair (${steep} of ${n})`);
+    ok(word.length > 13 || whole === spots && spots > 10, `${name}: from the middle of the floor a word is whole, and off to a side no less than half of one is in the picture (${whole} of ${spots})`);
+  }
+  /* THE SET UP: every kind of possession, every position, forty deals: a man
+     between the camera and you, or the man on you square behind you, is the
+     pile the owner's first frame opened on. */
+  for (const [name, w, man, feet] of [['390x844', 168, 87.7, 274], ['1440x900', 480, 97.9, 260]]) {
+    let n = 0, you = 0, him = 0, worst = 0, plain = 0, wh = 0, far = 0;
+    for (const kind of Object.keys(P.KINDS)) for (const pos of ['PG', 'SF', 'C']) for (let d = 0; d < 14; d++) {
+      const st = P.start({ kind, seed: 'set' + d, you: { rt: {}, pos }, mates: [1, 2, 3, 4].map((k) => ({ n: 'm' + k, ovr: 75 })), opp: 75, look: ['drop', 'switch', 'chase', 'double'][d % 4] });
+      const bot = P.bots.decent(1); for (let t = 0; t < d * 6 && !st.end; t++) { const q = bot(st); P.step(st, { stick: q.stick || [0, 0] }); } if (st.end) continue;
+      const m = st.off[0], o = st.off.slice(1).concat(st.def), v = { w, man, feet }, l = W3.lean(m, o, v, 0), c = W3.behind(m.x, m.y, { ...v, yaw: W3.yawAt(m.x, m.y) + l }), q = W3.hidden(c, m, o), p = W3.hidden(W3.behind(m.x, m.y, v), m, o);
+      n++; far = Math.max(far, Math.abs(l)); if (q.you <= 0.34) you++; if (q.him <= 0.62) him++; if (p.him > 0.62 || p.you > 0.34) plain++; worst = Math.max(worst, q.you); wh = Math.max(wh, q.him);
+    }
+    ok(n > 100 && you === n, `${name}: your back is clear, at least two thirds of it (${you} of ${n}, the worst ${(worst * 100).toFixed(0)}% hidden)`);
+    ok(him >= n * 0.95, `${name}: and the man on you shows beside you (${him} of ${n}, the worst ${(wh * 100).toFixed(0)}% behind you)`);
+    ok(plain > n * 0.2 && far <= 0.45, `${name}: it is the camera that does it: straight behind, ${plain} of ${n} are a pile (${(far * 57.3).toFixed(0)} degrees round at most)`);
+  }
+}
+
 section('4. a turn is a turn, and nobody flickers between two sizes');
 {
   const c = { x: 0, y: 40, yaw: 0 };

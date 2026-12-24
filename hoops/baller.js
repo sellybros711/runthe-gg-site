@@ -2154,7 +2154,12 @@ function liveCss(){
   st.textContent = 'canvas.rtf-live{width:var(--lw);height:var(--lh);image-rendering:pixelated;image-rendering:crisp-edges;}';
   document.head.insertBefore(st, document.head.firstChild);
 }
-function kick(){ if (!liveRaf && typeof requestAnimationFrame === 'function') liveRaf = requestAnimationFrame(tick); }
+/* A SCREEN THAT COVERS THE PAGE RESTS THE FIGURES UNDER IT (rest). They were
+   drawn sixty times a second behind a possession, which on a slow phone is
+   time the possession wants. They pick up where they are when it ends. */
+var RESTING = false;
+function rest(on){ RESTING = !!on; if (!RESTING) kick(); }
+function kick(){ if (!liveRaf && !RESTING && typeof requestAnimationFrame === 'function') liveRaf = requestAnimationFrame(tick); }
 function ease(u){ return u * u * (3 - 2 * u); }
 /* THE ENTRANCE. He is drawn facing the camera, so a walk across the stage
    would be a strafe: he walks DOWN-stage instead, toward the camera onto his
@@ -2249,6 +2254,7 @@ function drawIdle(L, fs, now){
 }
 function tick(now){
   liveRaf = 0;
+  if (RESTING) return;
   var any = false;
   for (var id in LIVE) {
     var L = LIVE[id];
@@ -2277,7 +2283,7 @@ var API = {
   CAM: { pitch: 30, yaw: DEF_YAW },
   SETS: Object.keys(SETS).reduce(function(m, k){ m[k] = SETS[k].length; return m; }, {}), isFrame: function(p){ return !!ANIM[p]; },
   DEFAULT: DEFAULT, normal: normal, lookFor: lookFor, hash: hash, inkOn: inkOn, contrast: contrast,
-  paint: paint, canvas: canvas, url: url, img: img, breathe: breathe, live: live, warm: warm, ahead: ahead, _gridData: gridData,
+  paint: paint, canvas: canvas, url: url, img: img, breathe: breathe, live: live, rest: rest, warm: warm, ahead: ahead, _gridData: gridData,
   prop: prop, propCanvas: propCanvas, paintAsync: paintAsync, paintDrop: paintDrop, paintWarm: paintWarm, gridCanvas: toCanvas, ramp: ramp, PROPS: Object.keys(PROP_SIZE),
   WEAR_KINDS: WEAR_KINDS, wearNorm: wearNorm, CWEAR_KINDS: CWEAR_KINDS, cwearNorm: cwearNorm,
   /* 1 is the first version with the street look. A page that needs it pins

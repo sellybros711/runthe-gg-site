@@ -283,13 +283,13 @@ function paint(K, name, dir, h){
   PAINTS++;
   dir = ((dir % 8) + 8) % 8;
   var S = K.S, J = bones(K, name), s = h / S.top, sn = SIN[dir], cs = COS[dir], R = K.R, i;
-  var ax = Math.ceil(33 * s) + 3, w = Math.min(MW, ax * 2 + 1), ay = Math.min(MH - Math.ceil(16 * s) - 3, Math.ceil(100 * s) + 3), hh = Math.min(MH, ay + Math.ceil(13 * s) + 3), n = w * hh;
-  Z.fill(-1e9, 0, n); G.fill(0, 0, n);
+  var ax = Math.ceil(33 * s) + 3, w = Math.min(MW, ax * 2 + 1), ay = Math.min(MH - Math.ceil(16 * s) - 3, Math.ceil(100 * s) + 3), hh = Math.min(MH, ay + Math.ceil(13 * s) + 3), n = w * hh, bx0 = w, bx1 = 0, by0 = hh, by1 = 0;
+  G.fill(0, 0, n);   /* a depth is only read where something has been drawn */
   /* his own space to the screen's: x right, y down in pixels, z to us */
   var V = function(p){ var x = p[0] * cs + p[2] * sn, z = p[0] * sn - p[2] * cs; return [ax + x * s, ay - (p[1] - z * DOWN) * s, z * s]; };
   var T3 = S.tone[0], T2 = S.tone[1], T1 = S.tone[2];
   var tone = function(nx, ny, nz){ var d = nx * LX - ny * LY + nz * LZ; return d > T3 ? 3 : d > T2 ? 2 : d > T1 ? 1 : 0; };
-  var put = function(x, y, z, c, g){ if (x < 1 || y < 1 || x >= w - 1 || y >= hh - 1) return; var k = y * w + x; if (z > Z[k]) { Z[k] = z; C[k] = c; G[k] = g; } };
+  var put = function(x, y, z, c, g){ if (x < 1 || y < 1 || x >= w - 1 || y >= hh - 1) return; var k = y * w + x; if (!G[k] || z > Z[k]) { Z[k] = z; C[k] = c; G[k] = g; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; } };
   /* a limb: round, fatter one end than the other. mat is a colour, or asked
      along it. cut leaves the far end open (a short's hem). */
   var limb = function(A, B2, ra, rb, mat, g, cut, bias){
@@ -373,21 +373,20 @@ function paint(K, name, dir, h){
   /* THE LINE: dark all round him, and wherever one part of him crosses in
      front of another */
   var out = new Uint32Array(n), pal = K.pal, ink = pal[K.ink], dark = pal[K.line], th = 2.1 * s, thick = S.line * s > 2.3 ? 2 : 1;
-  for (i = 0; i < n; i++) {
-    if (!G[i]) continue;
-    var g0 = G[i], z0 = Z[i], edge = 0, x2 = i % w;
-    if (x2 > 0 && x2 < w - 1 && i >= w && i < n - w) {
-      var nb = [i - 1, i + 1, i - w, i + w];
-      for (var j = 0; j < 4; j++) { var k = nb[j], gk = G[k]; if (gk && gk !== g0 && Z[k] - z0 > th) { edge = Z[k] - z0 > th * 1.6 || gk > 11 || g0 > 11 ? 2 : 1; break; } }
-    }
+  /* only over the box he fills, which is a third of the one he could */
+  var nb = [-1, 1, -w, w];
+  for (var yy = by0; yy <= by1; yy++) for (var xx = bx0; xx <= bx1; xx++) {
+    i = yy * w + xx; var g0 = G[i]; if (!g0) continue;
+    var z0 = Z[i], edge = 0;
+    for (var j = 0; j < 4; j++) { var k = i + nb[j], gk = G[k]; if (gk && gk !== g0 && Z[k] - z0 > th) { edge = Z[k] - z0 > th * 1.6 || gk > 11 || g0 > 11 ? 2 : 1; break; } }
     out[i] = edge === 2 ? ink : edge ? dark : pal[C[i]];
   }
   for (i = 0; i < marks.length; i += 3) if (G[marks[i]] === marks[i + 2] && out[marks[i]] !== ink) out[marks[i]] = pal[marks[i + 1]];
   for (var pass = 0; pass < thick; pass++) {
     var src = pass ? out.slice() : G;
-    for (i = w; i < n - w; i++) if (!src[i] && (src[i - 1] || src[i + 1] || src[i - w] || src[i + w])) out[i] = ink;
+    for (yy = Math.max(1, by0 - 1 - pass); yy <= Math.min(hh - 2, by1 + 1 + pass); yy++) for (xx = Math.max(1, bx0 - 1 - pass), i = yy * w + xx; xx <= Math.min(w - 2, bx1 + 1 + pass); xx++, i++) if (!src[i] && (src[i - 1] || src[i + 1] || src[i - w] || src[i + w])) out[i] = ink;
   }
-  var cut = trimmed(out, w, hh, ax, ay), at = function(p){ var v = V(p); return [v[0] - ax, v[1] - ay, v[2]]; };
+  var cut = trimmed(out, w, bx0 - thick, bx1 + thick, by0 - thick, by1 + thick, ax, ay), at = function(p){ var v = V(p); return [v[0] - ax, v[1] - ay, v[2]]; };
   /* his hands, in pixels from the spot he stands on, and how far to our side */
   cut.rh = at(J.arms[1].hand); cut.lh = at(J.arms[-1].hand);
   return cut;
@@ -446,10 +445,9 @@ function digits(K, J, V, over, s, cs, sn, front){
     x0 += 3 * qx + Math.max(1, Math.round(qx * 0.7)); }
 }
 /* cut to the man, so a blit costs what he covers */
-function trimmed(d, w, h, ax, ay){
-  var x0 = w, x1 = -1, y0 = h, y1 = -1;
-  for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (d[y * w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 < 0) return { w: 1, h: 1, d: new Uint32Array(1), ax: 0, ay: 0 };
+function trimmed(d, w, x0, x1, y0, y1, ax, ay){
+  x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(w - 1, x1); y1 = Math.min(d.length / w - 1, y1);
+  if (x1 < x0 || y1 < y0) return { w: 1, h: 1, d: new Uint32Array(1), ax: 0, ay: 0 };
   var W = x1 - x0 + 1, HH = y1 - y0 + 1, o = new Uint32Array(W * HH);
   for (var r = 0; r < HH; r++) o.set(d.subarray((y0 + r) * w + x0, (y0 + r) * w + x0 + W), r * W);
   return { w: W, h: HH, d: o, ax: ax - x0, ay: ay - y0 };

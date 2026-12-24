@@ -71,7 +71,7 @@ var CACHE = [], MADE = 0;
 /* the words on the boards behind the basket: ours, unless whoever is playing on
    the floor says otherwise (a name of up to 16 letters) */
 function wordOf(c){ return String(c.boards || 'RUN THE FLOOR').toUpperCase().slice(0, 16); }
-function texKey(c){ return [c.c1, c.c2, c.mine, c.theirs, c.small ? 1 : 0, wordOf(c)].join('|'); }
+function texKey(c){ return [c.c1, c.c2, c.mine, c.theirs, c.small ? 1 : 0].join('|'); }
 function tex(c){
   var key = texKey(c);
   for (var i = 0; i < CACHE.length; i++) if (CACHE[i].key === key) return CACHE[i];
@@ -147,12 +147,10 @@ function painter(co){
     }
   }
   function boards(){
-    var sign = wordRows(wordOf(co)), sc = Math.min(2.5, (BW - 16) / sign[0].length), dk = mixc(c1, [8, 9, 18], 0.5), lt = mixc(c1, [255, 255, 255], 0.35);
+    var dk = mixc(c1, [8, 9, 18], 0.5), lt = mixc(c1, [255, 255, 255], 0.35);
     for (var y = 0; y < BH; y++) for (var x = 0; x < BW; x++) {
       var z = BH - 1 - y, c = z < 2 || z > BH - 3 ? lt : dk;
       if (z > BH - 2) c = [206, 210, 226];
-      var gx = Math.floor((x - (BW - sign[0].length * sc) / 2) / sc), gy = Math.floor((y - 5) / 2.6);
-      if (gx >= 0 && gy >= 0 && gy < 5 && sign[gy].charAt(gx) === '1') c = INK;
       if (x < 6 || x >= BW - 6) c = z < 2 || z > BH - 3 ? lt : c1;
       board[y * BW + x] = pack(c);
       var pn = Math.floor(x / 48) & 1; side[y * BW + x] = pack(z > BH - 2 ? [206, 210, 226] : z < 2 || z > BH - 3 ? lt : pn ? dk : mixc(c1, [8, 9, 18], 0.15));
@@ -209,7 +207,7 @@ function ballArt(r, spin){
 /* Painted when first wanted and kept, oldest dropped. How tall a man is steps
    by a few pixels, and he keeps the size he has until he is well past a step, so
    one walking away is a handful of sprites and nobody flickers between two. */
-var MEN = new Map(), MAXMEN = 900, SPENT = 0, LATE = 0;
+var MEN = new Map(), MAXMEN = 1500, SPENT = 0, LATE = 0;
 function stepH(h, was){ var q = h < 36 ? 2 : h < 72 ? 3 : 4; if (was && Math.abs(h - was) < q * 0.8) return was; return Math.round(h / q) * q; }
 function manArt(K, pose, dir, h, peek){
   var k = K.key + '|' + pose + '|' + dir + '|' + h, s = MEN.get(k);
@@ -285,6 +283,33 @@ function wide(men, v){
   }
   return best;
 }
+/* STEP ROUND HIM TO SEE. The man guarding you stands on the line from you to the
+   rim, which is the line this camera looks down, so he was behind your back and
+   a third man in front of it made a pile. lean() says how far round you to
+   stand (radians, a turn of the view): far enough that your back is clear and
+   the man on you shows beside you, no farther than that, and it would rather
+   stay where it is (was). men are everybody else ({ x, y }). */
+var LEAN = 0.44;
+function boxOf(c, m, k){ var p = project(c, m.x, m.y, 0); return p.d < 2 ? null : { x0: p.x - 1.25 * p.s * k, x1: p.x + 1.25 * p.s * k, y0: p.y - 6.2 * p.s, y1: p.y - 2.2 * p.s, d: p.d }; }
+function over(a, b){ var w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); return w <= 0 || h <= 0 ? 0 : w * h; }
+function area(b){ return (b.x1 - b.x0) * (b.y1 - b.y0); }
+/* how much of your back is behind somebody, and how much of the man in front of
+   you (the nearest within 7 feet) is behind you: 0 is none, 1 is all of it */
+function hidden(c, me, men){
+  var a = boxOf(c, me, 1), h = 0, g = 0, near = null, nd = 7; if (!a) return { you: 1, him: 1 };
+  men.forEach(function(m){ var b = boxOf(c, m, 1.1); if (!b) return; if (b.d < a.d - 0.3) h += over(a, b) / area(a); else { var q = Math.hypot(m.x - me.x, m.y - me.y); if (q < nd) { nd = q; near = b; } } });
+  if (near) g = over(a, near) / area(near);
+  return { you: Math.min(1, h), him: g };
+}
+function lean(me, men, v, was){
+  var y0 = yawAt(me.x, me.y), best = was || 0, bs = 1e9, v2 = {}; for (var k in v) v2[k] = v[k];
+  for (var i = -8; i <= 8; i++) {
+    var d = i / 8 * LEAN; v2.yaw = y0 + d;
+    var c = behind(me.x, me.y, v2), h = hidden(c, me, men), sc = h.you * 4 + Math.max(0, h.him - 0.3) * 2.2 + Math.abs(d) * 0.5 + Math.abs(d - (was || 0)) * 0.55 + Math.abs(c.yaw - v2.yaw) * 2;
+    if (sc < bs - 1e-9) { bs = sc; best = d; }
+  }
+  return best;
+}
 /* which eighth of a turn we see of a man facing `face` at x, y */
 function side8(cam, x, y, face){ var toward = Math.atan2(x - cam.x, cam.y - y), k = Math.round((face - toward) / (Math.PI / 4)); return ((k % 8) + 8) % 8; }
 
@@ -322,15 +347,22 @@ function make(cv, colours){
       yb[x] = hy + f * h / t; yt[x] = hy + f * (h - HB) / t; if (yb[x] > lowest) lowest = yb[x];
       /* the stands, up two slopes: whichever this line of sight meets first */
       var v1 = -dy, v2 = Math.abs(dx), stop = Math.min(H, Math.ceil(yt[x] - 0.5)), a1 = h - HB + t1 * v1 * RISE, a2 = h - HB + t2 * v2 * RISE, ok1 = t1 < 1e5, ok2 = t2 < 1e5, p = x;
-      for (y = 0; y < stop; y++, p += W) {
-        var kk = (y + 0.5 - hy) / f, q1 = kk + v1 * RISE, q2 = kk + v2 * RISE, d1 = ok1 && q1 > 0.0001 ? a1 / q1 : 1e6, d2 = ok2 && q2 > 0.0001 ? a2 / q2 : 1e6, u, w;
-        if (d1 < d2) { w = (d1 - t1) * v1 * RW; u = X + d1 * dx + 60; } else if (d2 < 1e6) { w = (d2 - t2) * v2 * RW; u = Y + d2 * dy + 33; } else { buf[p] = 0xff261512; continue; }
-        var cy = (w * CT) | 0; if (cy >= CH) cy = CH - 1; else if (cy < 0) cy = 0;
-        var cx = (u * CT) | 0; cx %= CW; if (cx < 0) cx += CW;
-        buf[p] = (up && ((ih((cx / 7) | 0, tb) & 255) < up * 200) ? CRb : CRa)[(CH - 1 - cy) * CW + cx];
+      /* the two slopes meet once down a column, so it is one run up each and
+         one division a pixel, not two */
+      var b1 = v1 * RISE, b2 = v2 * RISE, turn = 0;
+      if (ok1 && ok2) { var ks = (a2 * b1 - a1 * b2) / (a1 - a2 || 1e-9); turn = Math.max(0, Math.min(stop, Math.ceil(ks * f + hy - 0.5))); }
+      for (var run = 0; run < 2; run++) {
+        var y0r = run ? turn : 0, y1r = run ? stop : turn; if (y1r <= y0r) continue;
+        var ymid = ((y0r + y1r) / 2 + 0.5 - hy) / f, m1 = ok1 && ymid + b1 > 1e-4 ? a1 / (ymid + b1) : 1e6, m2 = ok2 && ymid + b2 > 1e-4 ? a2 / (ymid + b2) : 1e6, one = m1 < m2;
+        var a0 = one ? a1 : a2, b0 = one ? b1 : b2, t0 = one ? t1 : t2, vw = (one ? v1 : v2) * RW * CT, du0 = (one ? dx : dy) * CT, u00 = ((one ? X + 60 : Y + 33) + 1120) * CT;
+        for (y = y0r, p = y * W + x; y < y1r; y++, p += W) {
+          var qd = (y + 0.5 - hy) / f + b0; if (qd < 1e-4 || m1 > 9e5 && m2 > 9e5) { buf[p] = 0xff261512; continue; }
+          var dd = a0 / qd, cy = ((dd - t0) * vw) | 0, cx = ((u00 + dd * du0) | 0) % CW; if (cy >= CH) cy = CH - 1; else if (cy < 0) cy = 0; if (cx < 0) cx += CW;
+          buf[p] = (up && ((ih((cx / 7) | 0, tb) & 255) < up * 200) ? CRb : CRa)[(CH - 1 - cy) * CW + cx];
+        }
       }
       /* the board */
-      var from = Math.max(0, stop), to = Math.min(H, Math.ceil(yb[x] - 0.5)), BD = back ? TX.board : TX.side, bu = ((uw[x] + 240 + (back ? 12 : 0)) * BT | 0) % BW, zs = t / f * BT; if (bu < 0) bu += BW;
+      var from = Math.max(0, stop), to = Math.min(H, Math.ceil(yb[x] - 0.5)), BD = back ? TX.board : TX.side, bu = ((uw[x] + 240 + (back ? 0.5 * (uw[x] < 0 ? 1 : -1) : -6)) * BT | 0) % BW, zs = t / f * BT; if (bu < 0) bu += BW;
       p = from * W + x;
       for (y = from; y < to; y++, p += W) { var bz = (h * BT - (y + 0.5 - hy) * zs) | 0; bz = bz < 0 ? 0 : bz >= BH ? BH - 1 : bz; buf[p] = BD[(BH - 1 - bz) * BW + bu]; }
     }
@@ -341,15 +373,54 @@ function make(cv, colours){
       var foot = Math.sqrt(s * T * (d * s / h) * T), lv = foot > 5 ? 2 : foot > 2.4 ? 1 : 0, FL = TX.floor[lv], TT = T / (1 << lv), fw = FW >> lv, fh = FH >> lv;
       var u0 = (x0 - X0) * TT, w0 = (y0 - FY0) * TT, du = sx * TT, dw = sy * TT, mir = (94 - 2 * FY0) * TT;
       p = y * W;
-      var part = y < lowest + 1;
+      if (y >= lowest + 1) {   /* clear of the walls: nothing to ask but where it is */
+        for (x = 0; x < W; x++, p++, u0 += du, w0 += dw) {
+          var uf = u0 | 0, wf = w0 | 0; if (wf >= fh) { wf = (mir - w0) | 0; if (wf >= fh) wf = fh - 1; } if (wf < 0) wf = 0; if (uf < 0) uf = 0; else if (uf >= fw) uf = fw - 1;
+          buf[p] = FL[wf * fw + uf];
+        }
+        continue;
+      }
       for (x = 0; x < W; x++, p++, u0 += du, w0 += dw) {
-        if (part && y + 0.5 < yb[x]) continue;
+        if (y + 0.5 < yb[x]) continue;
         var ui = u0 | 0, wi = w0 | 0; if (wi >= fh) { wi = (mir - w0) | 0; if (wi < 0) wi = 0; if (wi >= fh) wi = fh - 1; } else if (wi < 0) wi = 0;
         if (ui < 0) ui = 0; else if (ui >= fw) ui = fw - 1;
         buf[p] = FL[wi * fw + ui];
       }
     }
+    signs();
   }
+  /* THE WORDS ON THE BOARDS ARE SET, NOT PROJECTED (2026-12-24). They were
+     painted on the boards' texture and laid out with it, and a letter five
+     pixels high seen at a slant comes out with its strokes doubled and dropped:
+     RUN THE FLOOR read as RUF THE FICJR. Now a word is lettered straight onto
+     the picture, whole pixels, one size for the word, each letter stepped down
+     the board's own slope. It is the biggest that fits the board from end to
+     end, and where the board is too far round for even the smallest there is no
+     word at all, only the panels. The stanchion stands in front of a plain one. */
+  var SIGNS = [];
+  function signs(){
+    SIGNS = [];
+    var word = wordOf(colours), rows = wordRows(word), wide = rows[0].length - 1, ink = hex('#faf4e0');
+    /* the two behind the basket hang from the stanchion, one each side of it, so
+       both are whole on a phone; the ones down the sides sit in their panels */
+    var set = [[-3, YB, 1, 0, -1], [3, YB, 1, 0, 1]]; [6, 30, 54].forEach(function(y){ set.push([-XB, y, 0, -1, 0], [XB, y, 0, 1, 0]); });
+    set.forEach(function(q){
+      var far = q[4] ? 24 * q[4] : 0, m = S.at(q[0], q[1], HB / 2), e1 = S.at(q[0], q[1] - q[3] * 10.5, 0), e2 = S.at(q[0] + far, q[1] + q[3] * 10.5, 0);
+      if (m.d < 4 || e1.d < 4 || e2.d < 4) return;
+      var span = Math.abs(e2.x - e1.x), tall = Math.min(e1.s, e2.s) * HB, u = Math.min(Math.floor(span / (wide + 2)), Math.floor((tall - 2) / 5), Math.max(1, Math.floor(W * 0.36 / wide)));
+      /* a wall seen along its length would let the letters down like a stair */
+      if (u < 1 || Math.abs(e2.y - e1.y) > span * 0.42) return;
+      var x0 = q[4] ? (e2.x > e1.x ? Math.round(m.x) + 1 : Math.round(m.x) - wide * u - 1) : Math.round(m.x - wide * u / 2), out = { word: word, u: u, x0: x0, x1: x0 + wide * u, letters: [] }, at = 0, wall = q[2] ? 0 : 1;
+      for (var i = 0; i < word.length; i++) {
+        var g = GLYPH[word[i]] || GLYPH[' '], gx = x0 + at * u, c = Math.round(gx + g[0].length * u / 2); at += g[0].length + 1;
+        if (word[i] === ' ' || c < 0 || c >= W || which[c] !== wall) continue;
+        var gy = Math.round((yt[c] + yb[c]) / 2 - 2.5 * u); out.letters.push([word[i], gx, gy]);
+        for (var r = 0; r < 5; r++) for (var k = 0; k < g[r].length; k++) if (g[r].charAt(k) === '1') for (var a = 0; a < u; a++) for (var b = 0; b < u; b++) { var px = gx + k * u + b, py = gy + r * u + a; if (px >= 0 && px < W && py >= 0 && py < H) buf[py * W + px] = ink; }
+      }
+      if (out.letters.length) SIGNS.push(out);
+    });
+  }
+  S.signs = function(){ return SIGNS; };
   /* cameras going off in the stands: a cross of white for a blink */
   function flashes(t, n){
     var b = Math.floor(t * 9); if (t * 9 - b > 0.45) return;
@@ -389,11 +460,11 @@ function make(cv, colours){
   function man(K, pose, x, y, z, face, o){
     var p = S.at(x, y, 0); if (p.d < 2) return null;
     o = o || {};
-    var big = o.big || 1, was = o.id && HELD[o.id], h = stepH(clamp(6.6 * p.s * big, 8, 170), was && was.h), dir = side8(cam, x, y, face), a = manArt(K, pose, dir, h, !!was && !o.first && SPENT > 1), fy = p.y - (z || 0) * p.s;
+    var big = o.big || 1, was = o.id && HELD[o.id], h = stepH(clamp(6.6 * p.s * big, 8, 170), was && was.h), dir = side8(cam, x, y, face), a = manArt(K, pose, dir, h, !!was && !o.first && SPENT > 0), fy = p.y - (z || 0) * p.s;
     /* A FRAME PAINTS ONLY SO MANY NEW SPRITES. Ten men can all want one at
        once (a shot goes up): past a few, the rest hold the one they are in for a
        frame. You never do. */
-    if (!a) { a = was.K === K && Math.abs(was.h - h) < h * 0.2 ? was.a : manArt(K, pose, dir, h); LATE++; } else if (o.id) HELD[o.id] = { a: a, K: K, h: h };
+    if (!a) { a = was.K === K && Math.abs(was.h - h) < h * 0.4 ? was.a : manArt(K, pose, dir, h); LATE++; } else if (o.id) HELD[o.id] = { a: a, K: K, h: h };
     var D = dirs(cam), m = { x: p.x, y: p.y, fy: fy, s: p.s, d: p.d, h: h, top: fy - a.ay, dir: dir, art: a, mesh: false };
     /* a hand of his (2 is between them), as a spot in the building: across from
        him and up, at his own distance. in is whether his body is in front of it. */
@@ -468,7 +539,7 @@ function make(cv, colours){
   return S;
 }
 
-var api = { API_VERSION: 1, DIST: DIST, HIGH: HIGH, LAT: LAT, behind: behind, wide: wide, holds: holds, keepRim: keepRim, yawAt: yawAt, side8: side8, make: make, tex: tex, project: project, dirs: dirs, ballArt: ballArt, manArt: manArt, stepH: stepH, RIM: RIM, RIMZ: RIMZ, XB: XB, YB: YB, HB: HB, made: function(){ return MADE; }, cached: function(){ return MEN.size; } };
+var api = { API_VERSION: 1, GLYPH: GLYPH, DIST: DIST, HIGH: HIGH, LAT: LAT, behind: behind, lean: lean, hidden: hidden, wide: wide, holds: holds, keepRim: keepRim, yawAt: yawAt, side8: side8, make: make, tex: tex, project: project, dirs: dirs, ballArt: ballArt, manArt: manArt, stepH: stepH, RIM: RIM, RIMZ: RIMZ, XB: XB, YB: YB, HB: HB, made: function(){ return MADE; }, cached: function(){ return MEN.size; }, spent: function(){ return SPENT; } };
 if (root) root.RTF_3P = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
