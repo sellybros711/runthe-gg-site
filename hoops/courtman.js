@@ -9,8 +9,8 @@
  * WHAT MADE THE OLD MEN NOT READ AS RETRO, on the court:
  *   - the proportions of a mannequin: a small head and thin arms, so at 60
  *     cells tall there was no silhouette to read;
- *   - light traced per pixel into five soft tones a colour, about 45 colours a
- *     man, with an outline only a shade darker than what it was round;
+ *   - light traced per pixel into five close tones a colour, with an outline
+ *     only a shade darker than what it was round, so nothing had an edge;
  *   - a fine trace drawn at any scale at all, smoothed, so no two men on the
  *     floor had the same size of pixel, and none had a hard one;
  *   - a four frame walk seen from a few fixed sides, eased between.
@@ -19,8 +19,8 @@
  * from one of EIGHT sides, painted at exactly the height he is on the screen,
  * one sprite pixel to one pixel of the picture. Nothing is ever scaled or
  * smoothed. He is big hands, big shoes, a wide back and a head you can see;
- * three hard tones a colour, one dark outline round him and a line where one
- * part crosses another; and never more than MAX_COLORS colours. The poses are
+ * a few hard tones a colour, one dark outline round him and a line where one
+ * part crosses another; and MAX_COLORS colours at most (the old men took 32). The poses are
  * few and far apart, and he snaps from one to the next.
  *
  * It is cheap enough to paint while the game runs (a man is well under a
@@ -37,7 +37,7 @@
 var B = typeof window !== 'undefined' && window.RTF_BALLER ? window.RTF_BALLER : typeof require !== 'undefined' ? require('./baller.js') : null;
 if (!B) return;
 
-var MAX_COLORS = 32;
+var MAX_COLORS = 24;
 /* the one skin every real man is given (baller.js, the owner, 2026-10-16) */
 var FACELESS = '#9a6b4f';
 function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
@@ -191,7 +191,10 @@ function kit(look, o){
   var L = B.normal(look), S = STYLES[o.style] || STYLES.A, face = !o.faceless, cw = face && o.cwear && B.cwearNorm ? B.cwearNorm(o.cwear) : null;
   var c1 = o.c1 || '#c8102e', c2 = o.c2 || '#ffffff', soft = S.soft;
   var fixed = { white: '#f2f2f0', black: '#1d1f24', red: '#d13a32', gold: '#e8b33c', club: c1 };
-  var pal = [], ramps = {}, add = function(n, hex){ ramps[n] = pal.length; tones(hex, soft, n === 'skin').forEach(function(c){ pal.push(pack(c)); }); };
+  var pal = [], ramps = {}, add = function(n, hex){ ramps[n] = pal.length; var t = tones(hex, soft, n === 'skin');
+    /* four tones for his skin and his kit, three for his hair and a shoe, two for anything
+       smaller, one for the number: a small palette, spent where it shows */
+    (n === 'skin' || n === 'jersey' ? t : n === 'shoe' || n === 'hair' ? [t[1], t[1], t[2], t[3]] : n === 'num' ? [rgb(hex), rgb(hex), rgb(hex), rgb(hex)] : [t[1], t[1], t[2], t[2]]).forEach(function(c){ pal.push(pack(c)); }); };
   var skin = face ? B.SKINS[L.skin] : FACELESS, hair = B.HAIR_COLORS[L.hc][1];
   if (o.age >= 33) hair = hexMix(hair, '#c9c9c4', Math.min(0.75, (o.age - 32) / 12));
   /* two tones that would read as one on the back of a shirt are pulled apart */
@@ -335,7 +338,7 @@ function paint(K, name, dir, h){
      top, so the number has a flat back to sit on */
   var lo = [J.hip[0] + J.up[0] * 1.5, J.hip[1] + J.up[1] * 1.5, J.hip[2] + J.up[2] * 1.5], hi = [J.hip[0] + J.up[0] * J.TL, J.hip[1] + J.up[1] * J.TL, J.hip[2] + J.up[2] * J.TL];
   var a0 = V(lo), a1 = V(hi), rows = Math.max(1, a0[1] - a1[1]), prof = function(t){ return t < 0.12 ? 6.9 : t < 0.7 ? 6.9 + (t - 0.12) / 0.58 * 2.9 : t < 0.88 ? 9.8 : 9.8 - (t - 0.88) / 0.12 * 3.6; };
-  var ac = Math.abs(cs), as = Math.abs(sn), front = cs < 0, num = K.num, tcx = [], tcy = 0;
+  var ac = Math.abs(cs), front = cs < 0, num = K.num;
   for (var y = Math.floor(a1[1]); y <= Math.ceil(a0[1]); y++) {
     var t = clamp((a0[1] - y - 0.5) / rows, 0, 1), hw = prof(t) * K.wide, hd = (4.6 + 1.5 * Math.sin(Math.min(1, t * 1.25) * Math.PI)) * (0.7 + 0.3 * K.wide);
     var half = Math.sqrt(hw * hw * cs * cs + hd * hd * sn * sn) * s, mid = a0[0] + (a1[0] - a0[0]) * t, zc = a0[2] + (a1[2] - a0[2]) * t, dep = Math.sqrt(hd * hd * cs * cs + hw * hw * sn * sn) * s;
@@ -344,7 +347,7 @@ function paint(K, name, dir, h){
       var q = Math.sqrt(1 - u * u), m = R.jersey;
       /* the side panel, the waistband, and the neck, lower in front */
       if (t < 0.07) m = R.trim;
-      else if (ac > 0.9 ? Math.abs(u) > 0.84 && t < 0.72 : ac < 0.1 ? Math.abs(u) < 0.24 && t < 0.74 : (u * (cs * sn > 0 ? 1 : -1) * (front ? 1 : 1) > 0.3 && u * (cs * sn > 0 ? 1 : -1) < 0.62) && t < 0.72) m = R.trim;
+      else if (ac > 0.9 ? Math.abs(u) > 0.84 && t < 0.72 : ac < 0.1 ? Math.abs(u) < 0.24 && t < 0.74 : (u * (cs * sn > 0 ? 1 : -1) > 0.3 && u * (cs * sn > 0 ? 1 : -1) < 0.62) && t < 0.72) m = R.trim;
       var nk = Math.abs(u) * half / (s * K.wide), dn = front ? 1 - (1 - t) * J.TL / (6.2 - nk * 1.35) : 1 - (1 - t) * J.TL / (2.6 - nk * 0.5);
       if (ac > 0.5 && nk < 4.2 && dn > 0) m = dn > 0.34 ? R.skin : R.trim;
       put(x, y, zc + q * dep, m + tone(u, t > 0.86 ? -0.55 : -0.05, q), 11);
@@ -391,16 +394,16 @@ function paint(K, name, dir, h){
 }
 /* the head: a skull, his hair on it, and a face if he is somebody */
 function head(K, J, V, limb, ball, over, s, cs, sn, R){
-  var S = K.S, r = S.head, H = J.head, hair = K.hair, back = cs, f = function(k, up, rt){ return [H[0] + (rt || 0), H[1] + (up || 0), H[2] + k]; };
+  var S = K.S, r = S.head, H = J.head, hair = K.hair, f = function(k, up, rt){ return [H[0] + (rt || 0), H[1] + (up || 0), H[2] + k]; };
   limb([J.neck[0], J.neck[1] - 1.5, J.neck[2]], [H[0], H[1] - r * 0.4, H[2] - 0.5], 3.1, 3, R.skin, 14, false, 0.5);
-  var bald = hair === 'bald' || K.faceless, sheer = hair === 'buzz' || hair === 'fade' || hair === 'braids', h0 = R.hair;
+  var bald = hair === 'bald' || K.faceless, h0 = R.hair;
   /* which way his face is on the screen: fx across, fz toward us */
   var fx = sn, fz = -cs, band = K.gear.band;
   ball(H, r * 0.9, r * 1.06, function(ex, ey, ez){
     var toFace = ex * fx * 0.9 + ez * fz, line = hair === 'fade' ? -0.42 : -0.3;
     if (band && ey > -0.5 && ey < -0.16) return R.band;
     if (!bald) {
-      if (ey < line - 0.02 * 0) { if (toFace < 0.9 || ey < -0.62) return h0; }
+      if (ey < line) { if (toFace < 0.9 || ey < -0.62) return h0; }
       if (toFace < (hair === 'fade' ? -0.1 : 0.12) && ey < (hair === 'fade' ? 0.12 : 0.36)) return h0;
       if (hair === 'braids' && toFace < 0.1 && ey < 0.6) return h0;
     }
@@ -417,7 +420,7 @@ function head(K, J, V, limb, ball, over, s, cs, sn, R){
     if (hair === 'braids') [-0.5, 0, 0.5].forEach(function(q){ limb(f(-r * 0.7, -r * 0.1, q * r), f(-r * 0.72, -r * 1.1, q * r), r * 0.25, r * 0.2, h0, 15); });
   }
   /* an ear on the side we see */
-  if (cs > -0.9) [1, -1].forEach(function(sd){ if (sd * sn < -0.3) return; if (Math.abs(sn) > 0.9 && sd * sn < 0) return; ball([H[0] + sd * r * 0.86, H[1] - r * 0.12, H[2] - 0.2], r * 0.22, r * 0.3, R.skin, 15, Math.abs(cs) > 0.5 ? 0 : 0); });
+  if (cs > -0.9) [1, -1].forEach(function(sd){ if (sd * sn < -0.3) return; if (Math.abs(sn) > 0.9 && sd * sn < 0) return; ball([H[0] + sd * r * 0.86, H[1] - r * 0.12, H[2] - 0.2], r * 0.22, r * 0.3, R.skin, 15); });
   if (cs > 0.1 || K.faceless) return;
   /* the face: two eyes, a brow and a mouth, a pixel or two each */
   var ey = function(rt, up, k){ return V([H[0] + rt, H[1] + up, H[2] + k]); }, w1 = Math.max(1, Math.round(1.7 * s)), h1 = Math.max(1, Math.round(2.1 * s)), sidey = Math.abs(cs) < 0.1;
@@ -436,7 +439,7 @@ function digits(K, J, V, over, s, cs, sn, front){
   var at = 0.6, c = V([J.hip[0] + J.up[0] * J.TL * at, J.hip[1] + J.up[1] * J.TL * at, J.hip[2] + J.up[2] * J.TL * at]);
   var qx = q; if (skew) { qx = Math.max(1, q - 1); dw = str.length * 3 * qx + (str.length - 1) * Math.max(1, Math.round(qx * 0.7)); }
   /* a three quarter back carries it round toward the side we see */
-  var off = skew ? (front ? 1 : -1) * sn * 3 * s : 0, x0 = Math.round(c[0] + off - dw / 2), y0 = Math.round(c[1] - 2.5 * q), col = K.R.num + (lum(rgb8(K.pal[K.R.num + 2])) > 0.5 ? 3 : 2);
+  var off = skew ? (front ? 1 : -1) * sn * 3 * s : 0, x0 = Math.round(c[0] + off - dw / 2), y0 = Math.round(c[1] - 2.5 * q), col = K.R.num;
   if (q === 1 && s < 0.5) { for (var a = 0; a < Math.max(2, Math.round(6 * s)); a++) for (var b = 0; b < Math.max(2, Math.round(6 * s)); b++) if ((a + b) % 2 === 0 || b === 0) over(x0 + a, y0 + b, col, 11); return; }
   for (var i = 0; i < str.length; i++) { var g = DIG[str[i]]; if (!g) continue;
     for (var y = 0; y < 5; y++) for (var x = 0; x < 3; x++) if (g[y] & (4 >> x)) for (var yy = 0; yy < q; yy++) for (var xx = 0; xx < qx; xx++) over(x0 + x * qx + xx, y0 + y * q + yy, col, 11);

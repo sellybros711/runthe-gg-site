@@ -1148,7 +1148,7 @@ function play(host, o){
   function meter(md){
     if (DEFM || !md || !(IN.holding || (phase === 'result' && resT < 0.6 && out && out.shooter === 0))) return;
     var mh = Math.round(clamp(md.h * 0.62, 24, 90)), mw = Math.max(4, Math.round(mh / 9)), mx = Math.round(md.x - md.h * 0.36 - mw), my = Math.round(clamp(md.fy - md.h * 0.95, Ly.top / Ly.cell + 4, Ly.feet - mh)), pos = IN.holding ? IN.pos : (IN.relPos || 0), y = function(q){ return Math.round(my + mh * (1 - q)); };
-    if (mx < 3) mx = Math.round(md.x + md.h * 0.36);
+    mx = Math.max(3, mx);   /* always on that side of him: it never hops across on the release */
     W.rect(mx - 2, my - 2, mw + 4, mh + 4, '#120c1a'); W.rect(mx - 1, my - 1, mw + 2, mh + 2, '#f4f6fb'); W.rect(mx, my, mw, mh, '#1b2036');
     var z0 = HOLD_C - IN.zone, z1 = HOLD_C + IN.zone, c0 = HOLD_C - IN.zone * 0.3, c1 = HOLD_C + IN.zone * 0.3;
     W.rect(mx, y(pos), mw, my + mh - y(pos), '#7f8bb3');

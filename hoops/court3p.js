@@ -245,7 +245,7 @@ function keepRim(c){ var a = Math.atan2(RIM.x - c.x, c.y - RIM.y), d = Math.hypo
 function side8(cam, x, y, face){ var toward = Math.atan2(x - cam.x, cam.y - y), k = Math.round((face - toward) / (Math.PI / 4)); return ((k % 8) + 8) % 8; }
 
 function make(cv, colours){
-  var g = cv && cv.getContext ? cv.getContext('2d') : null, W = 0, H = 0, buf = null, img = null, ptr = null, TX = tex(colours), cam = null, list = [];
+  var g = cv && cv.getContext ? cv.getContext('2d') : null, W = 0, H = 0, buf = null, img = null, TX = tex(colours), cam = null, list = [];
   var HELD = {}, yb = null, yt = null, tw = null, uw = null, which = null;
   var S = { w: 0, h: 0, cell: 1, tex: function(){ return TX; },
     /* the picture for a box of the page: a cell is `cell` of the screen's own

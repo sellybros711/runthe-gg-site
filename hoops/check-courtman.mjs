@@ -47,7 +47,7 @@ section('1. every pose draws from every side, hard edged, in a small palette, wi
 
 section('2. what he is wearing shows, and a real man is nobody');
 {
-  const count = (k, col, d = 0, p = 'stand') => { const s = new Set(M.tones(col).map(M.pack)); return M.paint(k, p, d, 90).d.reduce((n, v) => n + (s.has(v) ? 1 : 0), 0); };
+  const count = (k, col, d = 0, p = 'stand') => { const s = new Set(M.tones(col).slice(1).map(M.pack)); return M.paint(k, p, d, 90).d.reduce((n, v) => n + (s.has(v) ? 1 : 0), 0); };
   const of = (l, o) => M.kit(Object.assign({}, LOOK, l), Object.assign({ c1: '#006bb6', c2: '#ffd166', num: 23 }, o));
   const diff = (a, b, d = 0, p = 'stand') => { const x = M.paint(a, p, d, 90), y = M.paint(b, p, d, 90); if (x.w !== y.w || x.h !== y.h) return 999; let n = 0; for (let i = 0; i < x.d.length; i++) if (x.d[i] !== y.d[i]) n++; return n; };
   ok(count(of({ shoes: 'red' }), '#d13a32') > 60 && count(of({ shoes: 'gold' }), '#e8b33c') > 60, 'his shoes are the colour he picked, from behind');
@@ -59,7 +59,7 @@ section('2. what he is wearing shows, and a real man is nobody');
   /* the number: every digit, on any club's shirt */
   const nums = new Set([...Array(100).keys()].map((q) => hash(M.paint(of({}, { num: q || 1 }), 'dribble0', 0, 90)))); ok(nums.size === 99, `the number on his back is his (${nums.size} of 99 apart)`);
   const L = (h) => { const n = parseInt(h.slice(1), 16); return (((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; }, lum = (v) => ((v & 255) * 0.3 + ((v >>> 8) & 255) * 0.59 + ((v >>> 16) & 255) * 0.11) / 255;
-  const poor = [['#c8102e', '#000000'], ['#000000', '#ffffff'], ['#5a2d81', '#63727a'], ['#fdb927', '#552583'], ['#ffffff', '#c4ced4'], ['#002b5c', '#00471b'], ['#007a33', '#ba9653']].filter(([a, b]) => { const k = M.kit(LOOK, { c1: a, c2: b, num: 88 }), v = k.pal[k.R.num + (lum(k.pal[k.R.num + 2]) > 0.5 ? 3 : 2)]; return Math.abs(lum(v) - L(a)) < 0.3; });
+  const poor = [['#c8102e', '#000000'], ['#000000', '#ffffff'], ['#5a2d81', '#63727a'], ['#fdb927', '#552583'], ['#ffffff', '#c4ced4'], ['#002b5c', '#00471b'], ['#007a33', '#ba9653']].filter(([a, b]) => { const k = M.kit(LOOK, { c1: a, c2: b, num: 88 }), v = k.pal[k.R.num]; return Math.abs(lum(v) - L(a)) < 0.3; });
   ok(poor.length === 0, `and it stands off the shirt, whatever the club's colours (${poor.join(' ') || 'all'})`);
   const a = M.kit(B.lookFor('one'), { c1: '#98002e', c2: '#f9a01b', num: 0, faceless: true }), b = M.kit(Object.assign(B.lookFor('one'), { skin: 0, hair: 'afro', beard: 'full', band: 'white', sleeve: 'black', shoes: 'gold' }), { c1: '#98002e', c2: '#f9a01b', num: 0, faceless: true, cwear: { band: { k: 'band', c: ['#ffffff'] } } });
   const f1 = diff(a, M.kit(Object.assign(B.lookFor('one'), { skin: 0, hair: 'afro', beard: 'full', band: 'white', sleeve: 'black', shoes: 'gold', build: B.lookFor('one').build }), { c1: '#98002e', c2: '#f9a01b', num: 0, faceless: true, cwear: { band: { k: 'band', c: ['#ffffff'] } } }), 4);
