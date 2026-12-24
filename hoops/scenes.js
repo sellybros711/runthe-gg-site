@@ -114,7 +114,7 @@ var CSS = [
 '@keyframes scIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}',
 '.sc-front{position:absolute;inset:0;z-index:4;pointer-events:none;}',
 '.sc-hud{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px;background:linear-gradient(180deg,rgba(0,0,0,.6),transparent);}',
-'.sc-out{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto;font-family:var(--k-f-pixel,monospace);font-size:8px;text-transform:uppercase;padding:7px 8px;background:#05070d;color:#fff;box-shadow:0 -2px 0 0 var(--oc,#888),0 2px 0 0 var(--oc,#888),-2px 0 0 0 var(--oc,#888),2px 0 0 0 var(--oc,#888);}',
+'.sc-out{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto;font-family:var(--k-f-pixel,monospace);font-size:10px;text-transform:uppercase;padding:7px 8px;background:#05070d;color:#fff;box-shadow:0 -2px 0 0 var(--oc,#888),0 2px 0 0 var(--oc,#888),-2px 0 0 0 var(--oc,#888),2px 0 0 0 var(--oc,#888);}',
 '.sc-out i{width:6px;height:6px;background:#ff4b4b;box-shadow:0 0 8px #ff4b4b;animation:scLive 1.4s ease-in-out infinite;}',
 '@keyframes scLive{50%{opacity:.35}}',
 '.sc-when{flex:1 1 auto;min-width:0;font-size:11.5px;color:rgba(255,255,255,.75);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
@@ -123,7 +123,7 @@ var CSS = [
 '.sc-cap{position:relative;z-index:5;flex:0 0 auto;max-height:52vh;overflow:auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--k-panel,#111629);box-shadow:0 -3px 0 0 var(--oc,#f0782d),0 -6px 0 0 #05070d;}',
 '.sc-who{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 6px;}',
 '.sc-who b{font-family:var(--k-f-display,var(--display,Impact));font-weight:400;font-size:19px;letter-spacing:.02em;text-transform:uppercase;color:var(--oc,#fff);}',
-'.sc-who span{font-family:var(--k-f-pixel,monospace);font-size:8px;letter-spacing:.02em;text-transform:uppercase;color:var(--k-ink-3,#8fa0d6);}',
+'.sc-who span{font-family:var(--k-f-pixel,monospace);font-size:10px;letter-spacing:.02em;text-transform:uppercase;color:var(--k-ink-3,#8fa0d6);}',
 '.sc-tx{font-size:16.5px;line-height:1.5;min-height:3em;margin:0;}',
 '.sc-tx .q{font-style:italic;}',
 '.sc-caret{display:inline-block;margin-left:1px;animation:scLive .8s steps(1) infinite;color:var(--oc,#fff);}',
@@ -136,7 +136,7 @@ var CSS = [
 '.sc-ch button{text-align:left;background:var(--k-panel-2,#18203a);border:0;color:#fff;padding:12px 13px;margin:2px;border-radius:0;font-weight:700;font-size:15px;line-height:1.35;min-height:52px;box-shadow:0 -2px 0 0 var(--k-panel-3,#202a4a),0 2px 0 0 var(--k-panel-3,#202a4a),-2px 0 0 0 var(--k-panel-3,#202a4a),2px 0 0 0 var(--k-panel-3,#202a4a);}',
 '.sc-ch button:hover{background:var(--k-panel-3,#202a4a);}','.sc-ch button:focus-visible{outline:2px solid var(--k-gold,#ffd166);outline-offset:3px;}',
 '.sc-ch button small{display:block;font-weight:500;font-size:12.5px;color:rgba(255,255,255,.6);margin-top:2px;}',
-'.sc-ch button .tone{display:inline-block;font-family:var(--k-f-pixel,monospace);font-size:8px;text-transform:uppercase;color:#0b0f18;background:var(--oc,#f0782d);padding:4px 6px;margin:0 0 6px;}',
+'.sc-ch button .tone{display:inline-block;font-family:var(--k-f-pixel,monospace);font-size:10px;text-transform:uppercase;color:#0b0f18;background:var(--oc,#f0782d);padding:4px 6px;margin:0 0 6px;}',
 '.sc-feed{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:7px;}',
 '.sc-feed li{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:8px 10px;font-size:14px;line-height:1.4;animation:scIn .35s ease-out both;}',
 '.sc-feed li b{display:block;font-size:12px;color:rgba(255,255,255,.6);font-weight:800;margin-bottom:1px;}',
@@ -305,6 +305,22 @@ function castPlan(ov){
   best.bottom = bottom;
   return best;
 }
+/* A wide screen fills the window with a 3D room, the caption over its foot; a
+   playable moment keeps the stage above the caption, where its meter is. */
+function wideRoom(ov){ return !!ov.querySelector('.sc-3d') && !ov._mom && (window.innerWidth || 0) >= 760; }
+/* THE OBSERVER NEVER RESIZES WHAT IT WATCHES (2026-12-24). .sc-full takes the
+   stage out of the column, so switching it changes the size of the very box
+   the observer reports on. When a court moment ended, nothing refitted the
+   scene until the observer did, inside its own callback, and the browser
+   called the loop an error: a red banner across the foot of every desktop
+   career. Whoever changes the layout refits it there and then (playMoment);
+   if a turned or dragged window still gets here first, the switch waits for
+   the next frame, outside the callback. */
+function seenResize(ov){
+  if (ov.hidden) return;
+  if (ov.classList.contains('sc-full') === wideRoom(ov)) return fitPix(ov);
+  requestAnimationFrame(function(){ if (!ov.hidden) fitPix(ov); });
+}
 /* The set is drawn at the stage's own shape, so a tall phone gets a tall room
    rather than a wide one blown up and cropped. One cell is a whole number of
    pixels, about a hundredth of the short side, close to the sprite's own. */
@@ -312,9 +328,7 @@ function fitPix(ov){
   var st = ov.querySelector('.sc-stage'), set = ov.querySelector('.sc-pset');
   if (!st) return;
   ov.classList.toggle('s3', !!ov.querySelector('.sc-3d'));
-  /* a 3D room on a wide screen fills the window, the caption over its foot;
-     a playable moment keeps the stage above the caption, where its meter is */
-  ov.classList.toggle('sc-full', !!ov.querySelector('.sc-3d') && !ov._mom && (window.innerWidth || 0) >= 760);
+  ov.classList.toggle('sc-full', wideRoom(ov));
   if (fit3(ov)) return;
   var W = st.clientWidth, H = st.clientHeight;
   if (!W || !H) return;
@@ -1274,7 +1288,7 @@ function play(beats, ctx, opts){
     /* On a wide screen the stage is the whole window and keeps its size while
        the caption over it grows, so the caption is watched too: the framing
        keeps everyone above it. */
-    if (window.ResizeObserver) { var ro3 = new ResizeObserver(function(){ if (!ov.hidden) fitPix(ov); }); ro3.observe(stg); ro3.observe(ov.querySelector('.sc-cap')); }
+    if (window.ResizeObserver) { var ro3 = new ResizeObserver(function(){ seenResize(ov); }); ro3.observe(stg); ro3.observe(ov.querySelector('.sc-cap')); }
     else window.addEventListener('resize', function(){ if (ov && !ov.hidden) fitPix(ov); });
   }
   ov.hidden = false;
@@ -1711,6 +1725,7 @@ function play(beats, ctx, opts){
         if (host.parentNode) host.parentNode.removeChild(host);
         ov._mom = false;
         $('.sc-cast').style.visibility = '';
+        fitPix(ov);
         castKey = ''; room = null;
         var tail = aftermath(card, card.options[n], res).concat(seen(opts.follow && res ? opts.follow(res) || [] : []));
         list.splice.apply(list, [i + 1, 0].concat(tail));

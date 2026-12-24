@@ -4,6 +4,7 @@
  *   node hoops/check-moments.mjs            the engine, the frames, and the page
  *   node hoops/check-moments.mjs --quick    the engine and the frames only
  *   node hoops/check-moments.mjs --possession   the engine, then only the possession you play (14)
+ *   node hoops/check-moments.mjs --scene        the engine, then only a one-press moment inside a career's scene (15)
  *
  * What phase B added is presentation over an engine that must not change:
  * moving frames drawn by the same rig, a court player, playable moments, the
@@ -1048,7 +1049,7 @@ async function possessions() {
     }
     return !!(await page.$('#scov .sc-ch button'));
   };
-  const live = (page) => page.evaluate(() => { const l = window.RTF_POSS_UI.live(); if (!l) return null; const s = l.st; return { phase: l.phase(), y: s.off[0].y, x: s.off[0].x, clock: s.clock, ball: s.ball.at, fly: !!s.ball.fly, events: s.events.map((e) => e.kind), end: s.end, ans: l.answer() }; });
+  const live = (page) => page.evaluate(() => { const l = window.RTF_POSS_UI.live(); if (!l) return null; const s = l.st; return { phase: l.phase(), yaw: l.view().yaw, y: s.off[0].y, x: s.off[0].x, clock: s.clock, ball: s.ball.at, fly: !!s.ball.fly, events: s.events.map((e) => e.kind), end: s.end, ans: l.answer() }; });
   /* THE SIM'S TIME, NOT THE WALL'S. The court steps the sim in fixed ticks,
      but a frame is capped at 0.1 s, so on a starved machine (a slow CI
      runner, or another suite on the same box) a second of wall time can be
@@ -1109,6 +1110,7 @@ async function possessions() {
     }, 30);
   }));
 
+  if (SCENE) { await sceneCourts(open, toChoice); await b.close(); return; }
   for (const [w, h, dpr] of [[390, 844, 3], [1440, 900, 1]]) {
     section(`14. a possession you play, ${w}x${h}`);
     const { ctx, page, boom } = await open(w, h, { dpr });
@@ -1128,7 +1130,7 @@ async function possessions() {
        machine the walk up stretches and a defender can strip you, or the drag can carry you over
        the line, before the shot is ever taken. That is the game working, not the claim failing:
        finish that possession through Continue and deal again, at most three times. */
-    let lay, kits, a, k1, k2, s1, rec1;
+    let lay, kits, a, k1, k2, s1, rec1, pushed = 1;
     for (let tryNo = 1; ; tryNo++) {
     await deal(page, 'buzzer');
     await toChoice(page);
@@ -1170,8 +1172,15 @@ async function possessions() {
       requestAnimationFrame(see); });
     await page.keyboard.down('ArrowUp'); await ticksOn(page, 36); await page.keyboard.up('ArrowUp');
     k1 = await live(page);
+    /* THE THUMB IS PUSHED TO THE SIDE WITH ROOM, and what it moves you is measured the way it was pushed.
+       This pushed right whatever was there and read the floor's own x. But a ball screen is set on that side
+       in some deals and he runs into the men (right, bodies are solid: 1.2 to 2 feet in thirty ticks), and
+       on a phone the camera turns with him, so his right is half up the floor (1.5 across and 5.6 along it).
+       Both were chance, about one run in ten. */
+    const side = await page.evaluate(() => { const s = window.RTF_POSS_UI.live().st, me = s.off[0], room = (g) => Math.min(24 - me.x * g, ...s.off.slice(1).concat(s.def).map((m) => { const a = (m.x - me.x) * g; return a > -1 && Math.abs(m.y - me.y) < 5 ? Math.max(0, a) : 99; })); return room(1) >= room(-1) ? 1 : -1; });
+    pushed = side;
     const zb = await page.evaluate(() => { const r = document.querySelector('.ps .ps-zone').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-    await page.mouse.move(zb.x, zb.y); await page.mouse.down(); await page.mouse.move(zb.x + 55, zb.y, { steps: 4 }); await ticksOn(page, 30);
+    await page.mouse.move(zb.x, zb.y); await page.mouse.down(); await page.mouse.move(zb.x + 55 * side, zb.y, { steps: 4 }); await ticksOn(page, 30);
     k2 = await live(page);
     await page.mouse.up();
     if (tryNo === 1) {
@@ -1195,7 +1204,8 @@ async function possessions() {
     await page.waitForTimeout(200);
     }
     ok(k1 && k1.y < a.y - 2, `14 the arrow keys move you toward the rim (${a.y.toFixed(1)} to ${k1.y.toFixed(1)} feet out)`);
-    ok(k2 && k2.x > k1.x + 2, `14 a thumb on the stick moves you (${k1.x.toFixed(1)} to ${k2.x.toFixed(1)} across)`);
+    const yw = k1 && k2 ? (k1.yaw + k2.yaw) / 2 : 0, went = k1 && k2 ? ((k2.x - k1.x) * Math.cos(yw) - (k1.y - k2.y) * Math.sin(yw)) * pushed : 0;
+    ok(k2 && went > 2, `14 a thumb on the stick moves you the way it is pushed (${went.toFixed(1)} feet to the ${pushed > 0 ? 'right' : 'left'})`);
     ok(s1 && s1.end && s1.end.kind === 'shot' && s1.end.who === 0 && s1.end.rel > -1 && s1.end.rel <= 1, `14 a held and released shot ends it (${JSON.stringify(s1 && s1.end && { kind: s1.end.kind, rel: s1.end.rel })})`);
     ok(rec1.length === 1 && s1.ans && rec1[0][0] === s1.ans.i && JSON.stringify(rec1[0][1]) === JSON.stringify(s1.ans.extra), `14 the answer sent to C.choose is P.answerOf's (${JSON.stringify(rec1[0])} against ${JSON.stringify(s1.ans && { i: s1.ans.i, extra: s1.ans.extra })})`);
     await page.waitForSelector('.ps .ps-end:not([hidden])', { timeout: 8000 });
@@ -1878,9 +1888,100 @@ async function possessions() {
     ok(g3.green && /^Green/.test(g3.word) && g3.spawned === 0 && g3.flashed === 0, `14 with reduced motion a green gets the word only (${g3.word}, ${g3.spawned} sparks, ${g3.flashed} gold frames)`);
     await o3.ctx.close();
   }
+  await sceneCourts(open, toChoice);
   await b.close();
 }
-if (!QUICK) { if (!process.argv.includes('--possession')) await browser(); await possessions(); }
+/* ── 15. a one-press moment inside a career's scene ─────────────────────────
+   QA, 2026-12-24. Section 13 plays the court alone; these were only wrong with
+   the real page round it, told the way a career tells it (opts.tell). */
+async function sceneCourts(open, toChoice) {
+  section('15. a one-press moment inside the scene, start to end');
+  const dealIn = (page, m) => page.evaluate((m) => {
+    const C = window.RTF_CAREER, SC = window.RTF_SCENES, PU = window.RTF_POSS_UI, CT = window.RTF_COURT;
+    if (!window.__wrapped) { window.__wrapped = CT.moment; CT.moment = function () { return window.__m = window.__wrapped.apply(this, arguments); }; }
+    window.__errs = []; if (!window.__hear) { window.__hear = 1; window.addEventListener('error', (e) => { if (e.message) window.__errs.push(e.message); }); }
+    const L = PU.practiceLife(); L.pos = 'SG'; L.team = 'IND';
+    let card = PU.practiceCard(L, 'buzzer');
+    card = Object.assign({}, card, { title: 'One press', ctx: Object.assign({}, card.ctx, { opp: 'DEN', home: 1, m, plays: [m, null] }), options: [{ label: 'Play it straight' }, { label: 'The other way' }] });
+    L.pending.unshift(card); window.__done = 0; window.__told = 0;
+    const bd = SC.build(L, null, card);
+    SC.play(bd.beats, bd.ctx, { card: () => L.pending[0], choose: (n, ex) => C.choose(L, n, ex), follow: () => [], tell: (r, cb) => { window.__told++; setTimeout(cb, 700); }, done: () => { window.__done++; } });
+  }, m);
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    const { ctx, page, boom } = await open(w, h, {});
+    for (const m of ['ft', 'lob']) {
+      await dealIn(page, m); await toChoice(page);
+      const small = await page.evaluate(() => ['.sc-out span', '.sc-who span'].map((q) => parseFloat(getComputedStyle(document.querySelector('#scov ' + q)).fontSize)));
+      ok(small.every((f) => f >= 10), `15 ${w} ${m}: the scene's plates are 10px or more (${small.join(', ')})`);
+      const r = await page.evaluate(() => new Promise((done) => {
+        const far = (a, b) => { const q = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }, x = q(a), y = q(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+        const out = { armed: 0, blind: 0, near: 999, ahead: 0, cast: 0 }, t0 = performance.now(); let pressed = false;
+        window.__m = null; document.querySelector('#scov .sc-ch button').click();
+        const see = () => {
+          const m = window.__m, st = m && m.stage, ctl = document.querySelector('#scov .ct-ctl[data-armed]');
+          if (window.__told || performance.now() - t0 > 40000) return done(Object.assign(out, { told: window.__told }));
+          if (ctl && st) {
+            if (!(st.W3 ? st.W3.tex().ready : st.room)) out.blind++;
+            const mine = st.opts.c1, them = (st.state.actors || []).filter((a) => a.who !== 'me' && a.who.c1 !== mine).concat((st.cast || []).filter((c) => c.side === 'them'));
+            them.forEach((a) => { out.near = Math.min(out.near, far(a.who.c1, mine)); });
+            /* the men between the ball and the rim before he goes up, on the side court */
+            if (!st.W3 && st.room) { const who = st.castNow || st.cast.map((c) => { const p = st.spot(c.u, c.v); return p && { who: c.who, x: p.x }; }).filter(Boolean), bx = (st.state.ball || {}).x || 0;
+              out.cast = Math.max(out.cast, who.length); out.ahead = Math.max(out.ahead, (st.state.actors || []).concat(who).filter((a) => a.who !== 'me' && a.who.c1 !== mine && a.x > bx + 4).length); }
+            out.armed++;
+            if (!pressed && out.armed > 40) { pressed = true; const go = ctl.querySelector('.ct-go'); go.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 3 })); setTimeout(() => window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3 })), 500); }
+          } else if (pressed && m) pressed = false, out.armed = 1;
+          requestAnimationFrame(see);
+        };
+        requestAnimationFrame(see);
+      }));
+      ok(r.told === 1 && r.armed > 0, `15 ${w} ${m}: it plays, and its outcome is told once (${r.told})`);
+      ok(!r.blind, `15 ${w} ${m}: the button is never up over a court that is not drawn yet (${r.blind} frames)`);
+      ok(r.near >= 120, `15 ${w} ${m}: two clubs in the same navy are told apart (${Math.round(r.near)} between the kits)`);
+      if (m === 'lob') ok(r.ahead === 1, `15 ${w} lob: two on one is one man back, and the rest behind the ball (${r.ahead} ahead of it)`);
+      await page.waitForFunction(() => window.__done > 0 || (document.querySelector('#scov .sc-stage').click(), false), null, { timeout: 20000, polling: 150 }).catch(() => {});
+      const e = await page.evaluate(() => ({ errs: window.__errs, up: getComputedStyle(document.getElementById('crash')).display !== 'none', done: window.__done }));
+      ok(e.done === 1 && !e.errs.length && !e.up, `15 ${w} ${m}: and the scene ends with no error on the screen (${e.errs[0] || 'none'})`);
+      await page.evaluate(() => { document.getElementById('crash').style.display = 'none'; });
+    }
+    if (w > 760) {
+      /* and a window dragged narrow and wide again with a scene up */
+      await dealIn(page, 'ft'); await toChoice(page);
+      await page.setViewportSize({ width: 700, height: h }); await page.waitForTimeout(400);
+      await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(400);
+      const e = await page.evaluate(() => ({ errs: window.__errs, full: document.getElementById('scov').classList.contains('sc-full') }));
+      ok(!e.errs.length && e.full, `15 a window dragged across the wide layout and back: no error, and the room fills it again (${e.errs[0] || 'none'})`);
+    }
+    ok(!boom.length, `15 ${w}: no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
+  {
+    /* every pair of clubs, home and road, through the one rule */
+    const CM = require('./courtman.js'), E = require('./engine.js'), rgb = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+    let near = 0, pairs = 0;
+    for (const a of C.CLUBS) for (const b of C.CLUBS) if (a !== b) { const x = E.clubSkin(a), y = E.clubSkin(b), o = CM.apart ? CM.apart({ c1: x.primary, c2: x.secondary, oc: y.primary, oc2: y.secondary }) : { oc: y.primary }, p = rgb(x.primary), q = rgb(o.oc); pairs++; if (Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 120) near++; }
+    ok(pairs === 870 && !near, `15 no two clubs meet in kits that read alike (${near} of ${pairs})`);
+  }
+  {
+    /* THE BACKDOOR IS SEEN: jump the lane before he throws it, and the man you
+       left cuts, is found, and lays it in, before the end card says so */
+    const { ctx, page, boom } = await open(390, 844, { dpr: 2, hash: '#play=steal&pos=SG' });
+    await page.waitForFunction(() => { const l = window.RTF_POSS_UI.live(); return l && l.phase() === 'play'; }, null, { timeout: 60000 });
+    const r = await page.evaluate(() => new Promise((done) => {
+      const t0 = performance.now(), out = { fly: 0, rim: 0, him: 0, n: 0 };
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { key: 'j', bubbles: true }));
+      let was = null;
+      const see = () => { const l = window.RTF_POSS_UI.live(), p = l.phase(); if (p === 'end' || performance.now() - t0 > 40000) return done(Object.assign(out, { p, end: l.st.end, t: document.querySelector('.ps .ps-end p').textContent }));
+        if (p === 'result') { const k = l.look(), b = k.ball, m = k.men.off1; out.n++; if (m && m[2] > 0 && m[0] < innerWidth * devicePixelRatio) out.him++; if (b && b[0] > k.rim[0] && b[0] < k.rim[2] && b[1] > k.rim[1] && b[1] < k.rim[3]) out.rim++; if (was && b && Math.hypot(b[0] - was[0], b[1] - was[1]) > 6) out.fly++; was = b; }
+        requestAnimationFrame(see); };
+      see();
+    }));
+    ok(r.p === 'end' && r.end && r.end.kind === 'jump' && r.end.early && r.fly > 3 && r.rim > 1 && r.him > r.n * 0.8, `15 a man you left goes backdoor: the pass and the layup are on the screen (${r.fly} frames of flight, ${r.rim} at the rim, him in ${r.him} of ${r.n}; "${r.t}")`);
+    ok(!boom.length, `15 the backdoor: no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
+}
+const SCENE = process.argv.includes('--scene');
+if (!QUICK) { if (!SCENE && !process.argv.includes('--possession')) await browser(); await possessions(); }
 
 console.log(`\n${passed} passed${failures.length ? ', ' + failures.length + ' FAILED' : ''}`);
 for (const f of failures) console.log('  FAIL: ' + f);
