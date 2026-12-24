@@ -719,10 +719,10 @@ function play(host, o){
   }
   /* the word stays over him while the camera moves */
   function wordOver(at){
-    var hw = fbk.offsetWidth / 2 + 6, ww = root.clientWidth || window.innerWidth, w = FX.wordAt;
-    var lx = Math.round(clamp(at.x, hw, Math.max(hw, ww - hw))), ty = Math.round(Math.max(HUD + 14 + fbk.offsetHeight, at.y));
+    var w = FX.wordAt, hw = (w ? w.hw : fbk.offsetWidth / 2) + (w ? 0 : 6), hh = w ? w.hh : fbk.offsetHeight, ww = Ly.dw / Ly.dpr;
+    var lx = Math.round(clamp(at.x, hw, Math.max(hw, ww - hw))), ty = Math.round(Math.max(HUD + 14 + hh, at.y));
     if (w && w.x === lx && w.y === ty) return;
-    fbk.style.left = lx + 'px'; fbk.style.top = ty + 'px'; FX.wordAt = { x: lx, y: ty };
+    fbk.style.left = lx + 'px'; fbk.style.top = ty + 'px'; FX.wordAt = { x: lx, y: ty, hw: hw, hh: hh };
   }
   /* the burst at the rim: a few cells of gold and white thrown up and out */
   function burst(x, y){
@@ -1026,8 +1026,9 @@ function play(host, o){
       /* over the shooter's shoulder at the rim until the ball is down, then on whoever made it */
       var star = out.thief != null ? by['def' + out.thief] : out.shooter >= 0 ? by['off' + out.shooter] : me, sh = out.e.kind === 'shot';
       if (DEFM && sh) star = Math.hypot(me.x - star.x, me.y - star.y) < 9 ? mid(me, star) : star;
-      v.dist = sh ? 11 : 13; v.lat = sh ? 2.6 : 1.3; v.f = f * (sh ? 1.18 : 1); v.h = 10; v.rate = 4.5;
-      return { c: W3.behind(star.x, Math.min(star.y, 46), v), rate: 4.5, me: me };
+      v.dist = sh ? 11 : 13; v.lat = sh ? 2.6 : 1.3; v.f = f * (sh ? 1.18 : 1); v.h = 10;
+      var c0 = W3.behind(star.x, Math.min(star.y, 46), v); c0.hy = Math.min(c0.hy, Ly.h - 7 - c0.f * c0.h / v.dist);   /* his feet stay in it */
+      return { c: c0, rate: 4.5, me: me };
     }
     if (!DEFM && IN.holding) { v.dist = W3.DIST * 0.86; v.lat = 2.3; return { c: W3.behind(me.x, me.y, v), rate: 5, me: me }; }
     if (bm === me && !st.ball.fly) return { c: W3.behind(me.x, me.y, v), rate: 9, me: me };
@@ -1092,7 +1093,7 @@ function play(host, o){
     var big = cam.big || 1, drawn = {}, q = null;
     men.forEach(function(m){ W.shadow(m.x, m.y, 1.25 * big, m.jump); });
     if (marks) marks();
-    men.forEach(function(m){ drawn[m.id] = W.man(m.k, m.pose, m.x, m.y, m.jump, m.face, { big: big }); });
+    men.forEach(function(m){ drawn[m.id] = W.man(m.k, m.pose, m.x, m.y, m.jump, m.face, { big: big, id: m.id, first: m.id === ME }); });
     /* somebody between the camera and you is seen through, a pixel in two */
     var me = drawn[ME];
     if (me && marks) men.forEach(function(m){ var d = drawn[m.id]; if (d && d !== me && d.d < me.d - 0.8 && Math.abs(d.x - me.x) < (d.h + me.h) * 0.2) d.mesh = true; });
@@ -1190,8 +1191,8 @@ function play(host, o){
   /* the side camera: over the near sideline, looking across at the play. It
      stands on the side the play is not on, and pans with the ball to the rim. */
   function sideCamera(at, dist, side){
-    var h = 13, f = Ly.man * 1.12 * dist / 6.6, x = side * Math.min(W3.XB - 2, dist), yaw = Math.atan2(at.x - x, (at.y + dist * 0.42) - at.y);
-    return { side: 1, x: x, y: at.y + dist * 0.42, h: h, yaw: yaw, f: f, cx: Ly.w / 2, hy: Ly.h * 0.62 - f * (h - 5) / Math.hypot(at.x - x, dist * 0.42) };
+    var h = 13, f = Ly.man * (Ly.desk ? 0.8 : 1.12) * dist / 6.6, x = side * Math.min(W3.XB - 2, dist), yaw = Math.atan2(at.x - x, (at.y + dist * 0.42) - at.y);
+    return { side: 1, x: x, y: at.y + dist * 0.42, h: h, yaw: yaw, f: f, cx: Ly.w / 2, hy: Ly.h * (Ly.desk ? 0.56 : 0.62) - f * (h - 5) / Math.hypot(at.x - x, dist * 0.42) };
   }
   function startReplay(){
     var end = -st.clock, film = [];

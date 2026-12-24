@@ -381,8 +381,8 @@ function paint(K, name, dir, h){
   }
   for (i = 0; i < marks.length; i += 3) if (G[marks[i]] === marks[i + 2] && out[marks[i]] !== ink) out[marks[i]] = pal[marks[i + 1]];
   for (var pass = 0; pass < thick; pass++) {
-    var src = pass ? out.slice() : null, has = function(k){ return pass ? src[k] : G[k]; };
-    for (i = w; i < n - w; i++) { if (has(i)) continue; if (has(i - 1) || has(i + 1) || has(i - w) || has(i + w)) out[i] = ink; }
+    var src = pass ? out.slice() : G;
+    for (i = w; i < n - w; i++) if (!src[i] && (src[i - 1] || src[i + 1] || src[i - w] || src[i + w])) out[i] = ink;
   }
   var cut = trimmed(out, w, hh, ax, ay), at = function(p){ var v = V(p); return [v[0] - ax, v[1] - ay, v[2]]; };
   /* his hands, in pixels from the spot he stands on, and how far to our side */

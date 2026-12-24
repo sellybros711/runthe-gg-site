@@ -106,10 +106,10 @@ function painter(co){
   }
   /* A fan is a head, a shirt and sometimes two arms, seven texels wide. The
      second picture is the same people on their feet. */
-  function fans(up){
+  function fans(up, r0){
     var d = crowd[up], skins = B.SKINS.map(rgb), hair = [[27, 23, 20], [43, 29, 20], [74, 48, 32], [150, 110, 60], [110, 106, 104]];
     var shirts = [c1, mixc(c1, [255, 255, 255], 0.25), c1, mixc(c1, NAVY, 0.3), c2, mixc(c2, c1, 0.4), [226, 230, 238], [98, 108, 150], [172, 88, 66], [70, 122, 104], c1];
-    for (var r = 0; r < CROWS; r++) {
+    var r = r0; {
       /* rows from the floor up: the lower bowl, the ribbon between, the upper bowl, the roof */
       var lower = r < 8, rib = r === 8, upper = r > 8 && r < 26, light = lower ? 0.88 - r * 0.04 : Math.max(0.16, 0.5 - (r - 9) * 0.024);
       for (var y = 0; y < 9; y++) for (var x = 0; x < CW; x++) {
@@ -159,7 +159,8 @@ function painter(co){
     }
     return o;
   }
-  var at = 0, todo = [function(){ fans(0); }, function(){ fans(1); }, boards, function(){ floor.push(half(floor[0], FW, FH)); }, function(){ floor.push(half(floor[1], FW >> 1, FH >> 1)); }];
+  var at = 0, todo = [boards, function(){ floor.push(half(floor[0], FW, FH)); }, function(){ floor.push(half(floor[1], FW >> 1, FH >> 1)); }];
+  for (var rr = 0; rr < CROWS * 2; rr++) todo.push(fans.bind(null, rr & 1, rr >> 1));
   var P = { ready: false, floor: floor, crowd: crowd, board: board, side: side, slices: 0,
     progress: function(){ return P.ready ? 1 : at / (FH + todo.length); },
     /* paint for up to ms, true once it is whole */
@@ -196,13 +197,15 @@ function ballArt(r, spin){
 // ─── the men, kept ───────────────────────────────────────────────────────────
 
 /* Painted when first wanted and kept, oldest dropped. How tall a man is steps
-   by a few pixels, so one walking away is a handful of sprites, not hundreds. */
-var MEN = new Map(), MAXMEN = 900;
-function stepH(h){ return h < 36 ? Math.round(h) : h < 72 ? Math.round(h / 2) * 2 : Math.round(h / 3) * 3; }
-function manArt(K, pose, dir, h){
+   by a few pixels, and he keeps the size he has until he is well past a step, so
+   one walking away is a handful of sprites and nobody flickers between two. */
+var MEN = new Map(), MAXMEN = 900, SPENT = 0, LATE = 0;
+function stepH(h, was){ var q = h < 36 ? 2 : h < 72 ? 3 : 4; if (was && Math.abs(h - was) < q * 0.8) return was; return Math.round(h / q) * q; }
+function manArt(K, pose, dir, h, peek){
   var k = K.key + '|' + pose + '|' + dir + '|' + h, s = MEN.get(k);
   if (s) return s;
-  s = M.paint(K, pose, dir, h);
+  if (peek) return null;
+  s = M.paint(K, pose, dir, h); SPENT++;
   MEN.set(k, s);
   if (MEN.size > MAXMEN) MEN.delete(MEN.keys().next().value);
   return s;
@@ -242,7 +245,7 @@ function side8(cam, x, y, face){ var toward = Math.atan2(x - cam.x, cam.y - y), 
 
 function make(cv, colours){
   var g = cv && cv.getContext ? cv.getContext('2d') : null, W = 0, H = 0, buf = null, img = null, ptr = null, TX = tex(colours), cam = null, list = [];
-  var yb = null, yt = null, tw = null, uw = null, which = null;
+  var HELD = {}, yb = null, yt = null, tw = null, uw = null, which = null;
   var S = { w: 0, h: 0, cell: 1, tex: function(){ return TX; },
     /* the picture for a box of the page: a cell is `cell` of the screen's own
        pixels, a whole number, and the canvas runs a hair past the box rather
@@ -261,7 +264,7 @@ function make(cv, colours){
   /* the floor, the boards and the stands for a camera. up is the crowd on its
      feet: 0 to 1, and t is the time it bounces on. */
   function begin(c, o){
-    cam = c; o = o || {};
+    SPENT = 0; cam = c; o = o || {};
     list = [];
     var D = dirs(cam), f = cam.f, h = cam.h, hy = cam.hy, X = cam.x, Y = cam.y, x, y, k;
     var up = o.up || 0, tb = Math.floor((o.t || 0) * 7), CRa = TX.crowd[0], CRb = TX.crowd[1];
@@ -341,7 +344,11 @@ function make(cv, colours){
   function man(K, pose, x, y, z, face, o){
     var p = S.at(x, y, 0); if (p.d < 2) return null;
     o = o || {};
-    var big = o.big || 1, h = stepH(clamp(6.6 * p.s * big, 8, 170)), dir = side8(cam, x, y, face), a = manArt(K, pose, dir, h), fy = p.y - (z || 0) * p.s;
+    var big = o.big || 1, was = o.id && HELD[o.id], h = stepH(clamp(6.6 * p.s * big, 8, 170), was && was.h), dir = side8(cam, x, y, face), a = manArt(K, pose, dir, h, !!was && !o.first && SPENT > 1), fy = p.y - (z || 0) * p.s;
+    /* A FRAME PAINTS ONLY SO MANY NEW SPRITES. Ten men can all want one at
+       once (a shot goes up): past a few, the rest hold the one they are in for a
+       frame. You never do. */
+    if (!a) { a = was.K === K && Math.abs(was.h - h) < h * 0.2 ? was.a : manArt(K, pose, dir, h); LATE++; } else if (o.id) HELD[o.id] = { a: a, K: K, h: h };
     var D = dirs(cam), m = { x: p.x, y: p.y, fy: fy, s: p.s, d: p.d, h: h, top: fy - a.ay, dir: dir, art: a, mesh: false };
     /* a hand of his (2 is between them), as a spot in the building: across from
        him and up, at his own distance. in is whether his body is in front of it. */
