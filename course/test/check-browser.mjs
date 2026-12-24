@@ -896,6 +896,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const speed = ms => p.evaluate(ms => new Promise(res => { const C = window.__course, k = C.state().tick; let last = performance.now(), t = 0; const from = last;
     const f = now => { t += Math.min(0.1, Math.max(0, now - last) / 1000); last = now; if (now - from < ms) requestAnimationFrame(f); else res((C.state().tick - k) / 10 / t); }; requestAnimationFrame(f); }), ms);
   const fast = () => p.waitForFunction(q => window.__course.pace() === q, quick, { timeout: 15000, polling: 20 }).then(() => true, () => false);
+  /* dawn with a crew and no question (the owner, 2026-12-24): the wait for the gates runs fast too, and a thumb gives normal speed back */
+  { let calmSeed = 0; for (let i = 1; i < 900 && !calmSeed; i++) { const x = sim.startShift(mk(i), CONFIG, MAP); if (!x.sit && !x.event) calmSeed = i; }
+    const d = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, { device: { course: mk(calmSeed), queue: [], uid: null, lost: false } });
+    const atDawn = await d.page.waitForFunction(q => window.__course.pace() === q && window.__course.state().phase === 'dawn', quick, { timeout: 15000, polling: 20 }).then(() => true, () => false);
+    await d.page.touchscreen.tap(195, 420); await d.page.waitForTimeout(120); const held = await d.page.evaluate(() => window.__course.pace());
+    ok(calmSeed && atDawn && held === 1, 'your crew runs the day: with a full crew and no question, dawn should run fast and slow under a thumb: ' + JSON.stringify([calmSeed, atDawn, held]));
+    await d.context.close(); }
   /* the gates open over a question nobody has answered: normal speed, and the line says what it waits for */
   await p.evaluate(() => { const C = window.__course; C.scale(20); return new Promise(q => { const o = () => { if (C.state().phase !== 'dawn') { C.scale(1); q(); } else requestAnimationFrame(o); }; o(); }); });
   const waits = await speed(700), asks = await lineSays(p, /Something came up/, 6000);

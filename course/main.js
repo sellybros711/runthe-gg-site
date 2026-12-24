@@ -1053,6 +1053,9 @@ function handsOn() { handT = cfg.shift.handsS; pace = 1; }
 $('view').addEventListener('pointerdown', handsOn);
 const afoot = p => p.go || p.dir >= 0 || p.vx !== 0 || p.vy !== 0;
 function calm() {
+  /* dawn with a crew (the owner, 2026-12-24: "dawn can go faster with employees"): the greenskeeper cuts, so once the morning's question
+     is answered or put off, or there is none, the wait for the gates runs fast too. Without a full crew dawn is yours to mow in. */
+  if (S.phase === 'dawn') return crewed(S) && !(handT > 0) && !pin && !(agent && !agent.leave) && !afoot(S.player) && !(S.sit && S.sit.pick < 0 && !sitOff);
   if (S.phase !== 'open' || handT > 0 || pin || (agent && !agent.leave) || (S.work.id && !crewed(S)) || afoot(S.player) || sitOpen()) return false;
   return handsFree(S, ctx, cfg.shift.aheadS);
 }
