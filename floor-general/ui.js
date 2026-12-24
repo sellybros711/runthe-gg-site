@@ -1,67 +1,50 @@
-/* Run The Floor: Floor General, the screens. Five plays a day, graded on the read.
+/* Floor General: the screens. Five plays a day, graded on the read.
  *
- * window.FG_UI: open(), close(), card(day row, day) and _state() for the check.
- * The rules, the deal and the score are iq.js. The plays are fg-plays.js.
+ * window.FG_UI: open(), card(day row, day) and _state() for the check. The
+ * rules, the deal and the score are engine.js, the plays plays.js, the court
+ * court.js.
  *
  * THE FLOW: the door (the day, five empty marks, Start), then five times over a
  * short brief, the play, and the breakdown, then the result. Nothing here opens
  * by itself, and "How it's graded" is a button.
  *
- * THE COURT IS THE POSSESSION PAINTER'S (possession-ui.js), through its public
- * play() and the state it hands back, so whatever camera and men it has are the
- * ones this has. Everything this file asks of it is in ADAPTER below, and that
- * is the only place that knows its insides.
- *
  * ONE RUN A DAY. An answer is saved the moment it is given, before you see how
  * it went, so a reload never buys a second look. A finished day opens on its
- * result, and running it back is practice: it files nothing and pays nothing.
+ * result, and running it back is practice: it files nothing.
  */
 (function(){
 'use strict';
-var FG = window.FG;
-if (!FG || typeof document === 'undefined') return;
-var API_VERSION = 1;
+var FG = window.FG, COURT = window.FG_COURT, ov = document.getElementById('app');
+if (!FG || !ov) return;
+var API_VERSION = 1, URL_HERE = 'https://runthe.gg/floor-general/';
 var esc = window.RTF_UTIL ? window.RTF_UTIL.esc : function(s){ return String(s == null ? '' : s); };
 var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches);
-var PG = function(){ return window.RTF_PAGE; };
-var SND = function(){ return window.RTF_SOUND || { cue: function(){} }; };
+var SND = function(){ return window.RTF_SOUND || { cue: function(){}, on: function(){ return false; }, setOn: function(){} }; };
 
 /* ─── the record ───────────────────────────────────────────────────────── */
 function load(){ try { return FG.clean(JSON.parse(localStorage.getItem(FG.KEY) || 'null')); } catch (e) { return FG.clean(null); } }
 function save(st){ try { localStorage.setItem(FG.KEY, JSON.stringify(st)); } catch (e) {} }
 
 /* ─── the shell ────────────────────────────────────────────────────────── */
-var ov = null, S = null, live = null, raf = 0;
+var S = null, live = null, raf = 0;
 /* S: { day, practice, i, picks, screen, sc, last } */
 function open(){
-  if (ov) return;
-  if (!COURT.ok()) { try { PG().toast('The court is still loading. Try again in a second.'); } catch (e) {} return; }
+  drop();
   cssOnce();
-  ov = document.createElement('div');
-  ov.className = 'fg-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Floor General');
-  document.body.appendChild(ov);
-  document.documentElement.classList.add('fg-on');
-  document.addEventListener('keydown', onKey);
   S = { day: FG.dayOf(), practice: false, i: 0, picks: [] };
   var d = FG.today(load(), S.day);
-  if (d.done) result(d, 0); else door(d);
+  if (d.done) result(d); else door(d);
 }
-function close(){
-  drop();
-  document.removeEventListener('keydown', onKey);
-  document.documentElement.classList.remove('fg-on');
-  if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
-  ov = null; S = null;
-  try { window.RTF_MODES_UI.renderHome(); } catch (e) {}
-  try { document.getElementById('mc-iq').focus({ preventScroll: true }); } catch (e) {}
-}
-function onKey(e){ if (e.key === 'Escape' && ov && S && S.screen !== 'play') close(); }
+/* the way out of anything, back to the day */
+function close(){ open(); }
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && S && S.screen !== 'play' && S.screen !== 'door') close(); });
 function drop(){ cancelAnimationFrame(raf); raf = 0; if (live) { var l = live; live = null; l.stop(); } }
-var X = function(){ return window.RTF_KIT && window.RTF_KIT.closeX ? window.RTF_KIT.closeX('Close', 'fg-x') : '<button type="button" class="fg-x" aria-label="Close">x</button>'; };
+var X = function(){ return '<button type="button" class="fg-x" aria-label="Close"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M1 1h2v1h1v1h1V2h1V1h2v2H7v1H6v1h1v1h1v2H6V7H5V6H4v1H3v1H1V6h1V5h1V4H2V3H1z"/></svg></button>'; };
 function page(screen, html, still){
   S.screen = screen;
   ov.setAttribute('data-screen', screen);
   ov.innerHTML = '';
+  document.documentElement.scrollTop = 0;
   if (still) { still.setAttribute('aria-hidden', 'true'); ov.appendChild(still); }
   var b = document.createElement('div'); b.className = 'fg-pg fg-' + screen; b.innerHTML = html;
   ov.appendChild(b);
@@ -87,17 +70,23 @@ function rules(){
     + '<p>Point the stick at a man and press Pass. Drive, Shoot and the rest are on the buttons. Or just tap the man.</p></div></details>';
 }
 
+/* off until it is switched on, and remembered (hoops/sound.js) */
+function sound(){ return '<button type="button" class="fg-snd" data-snd aria-pressed="' + SND().on() + '">Sound ' + (SND().on() ? 'on' : 'off') + '</button>'; }
+function wireSound(){ var b = ov.querySelector('[data-snd]'); if (b) b.onclick = function(){ SND().setOn(!SND().on()); b.textContent = 'Sound ' + (SND().on() ? 'on' : 'off'); b.setAttribute('aria-pressed', String(SND().on())); }; }
+var LEGAL = '<p class="fg-legal"><a href="/">More games</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></p>';
+
 /* ─── the door ─────────────────────────────────────────────────────────── */
 function door(d){
   var run = FG.streak(load(), S.day), n = d.p.length;
   S.picks = d.p.slice(); S.i = n;
-  page('door', '<div class="fg-top"><span class="fg-no">Daily #' + FG.numberOf(S.day) + '</span>' + X() + '</div>'
-    + '<div class="fg-mid"><h2 class="fg-h">Floor General</h2><p class="fg-lead">You\'ve got the ball. Read the floor. Make the right play.</p>'
+  page('door', '<div class="fg-top"><span class="fg-no">#' + FG.numberOf(S.day) + ' · Every day</span>' + sound() + '</div>'
+    + '<div class="fg-mid"><h1 class="fg-h">Floor General</h1><p class="fg-lead">You\'ve got the ball. Read the floor. Make the right play.</p>'
     + marks(d.p, d.set.length, n)
     + '<p class="fg-sub">' + plural(d.set.length, 'play') + '. One shot a day. Same ones for everybody.</p>'
     + (run.cur ? '<p class="fg-run">' + plural(run.cur, 'day') + ' straight</p>' : '')
-    + '</div><div class="fg-foot"><button type="button" class="fg-b" data-first data-go>' + (n ? 'Keep going' : 'Start') + '</button>' + rules() + '</div>');
+    + '</div><div class="fg-foot"><button type="button" class="fg-b" data-first data-go>' + (n ? 'Keep going' : 'Start') + '</button>' + rules() + LEGAL + '</div>');
   ov.querySelector('[data-go]').onclick = brief;
+  wireSound();
 }
 
 /* ─── a play: the brief, the court, the breakdown ──────────────────────── */
@@ -105,9 +94,8 @@ function setNow(){ return S.practice ? S.set : FG.today(load(), S.day).set; }
 function brief(){
   var set = setNow(), sc = S.sc = FG.byId(set[S.i]);
   if (!sc) { S.i++; return S.i < set.length ? brief() : close(); }
-  var k = kits(S.day);
   S.spec = FG.specFor(sc, S.day, { think: FG.thinkOf(sc, REDUCED), onPick: picked });
-  COURT.warm(S.spec, k);
+  if (COURT) COURT.warm(S.spec, COURT.kits(S.day));
   page('brief', '<div class="fg-top"><span class="fg-no">' + (S.practice ? 'Practice' : 'Play ' + (S.i + 1) + ' of ' + set.length) + '</span>' + X() + '</div>'
     + '<div class="fg-mid">' + marks(S.picks, set.length, S.i)
     + '<div class="fg-sit"><span>' + esc(FG.bugWord(sc)) + '</span><b>:' + (sc.clock < 10 ? '0' : '') + sc.clock + '</b></div>'
@@ -122,9 +110,10 @@ function run(){
   ov.setAttribute('data-screen', 'play');
   ov.innerHTML = '<div class="fg-court"></div><div class="fg-read" hidden><b>Your read</b><span><i></i></span></div><div class="fg-tags"></div><div class="fg-call" aria-live="polite"></div>' + X();
   ov.querySelector('.fg-x').onclick = close;
+  if (!COURT || !COURT.ok()) return page('door', '<div class="fg-mid"><p class="fg-lead">The court didn\'t load. Check your connection and try again.</p></div><div class="fg-foot"><button type="button" class="fg-b" data-first onclick="location.reload()">Try again</button></div>');
   var sc = S.sc;
-  live = COURT.play(ov.querySelector('.fg-court'), S.spec, kits(S.day), sc, (S.practice ? 'Practice' : (S.i + 1) + ' of ' + setNow().length) + ' · ' + FG.CATS[sc.c], function(){ live = null; breakdown(); });
-  live.root.classList.add('fg-stage', 'fg-wait');
+  live = COURT.play(ov.querySelector('.fg-court'), S.spec, COURT.kits(S.day), (S.practice ? 'Practice' : (S.i + 1) + ' of ' + setNow().length) + ' · ' + FG.CATS[sc.c], function(){ live = null; breakdown(); });
+  live.root.classList.add('fg-wait');
   tags(sc);
   raf = requestAnimationFrame(watch);
 }
@@ -158,7 +147,7 @@ function place(st){
 }
 var OVER = { 'new': ['Pulled it out', 'New set'], foul: ['Foul. Two shots.'], foul0: ['They foul. Start over.'] };
 function watch(now){
-  if (!live || !ov) return;
+  if (!live) return;
   raf = requestAnimationFrame(watch);
   var st = live.st, R = ov.querySelector('.fg-read'), reading = st.phase === 'read';
   live.root.classList.toggle('fg-wait', st.phase === 'lead');
@@ -184,10 +173,9 @@ function picked(i, ms){
   if (r.err) { S.last = [id, i, ms, 0]; S.stale = true; return; }
   save(r.st);
   S.picks = r.day.p.slice(); S.last = S.picks[S.picks.length - 1];
-  if (r.day.done) { S.fin = r.day; S.paid = pay(S.day, r.day.s); }
 }
 function breakdown(){
-  if (!ov || !S || !S.last) return;
+  if (!S || !S.last) return;
   var st = live ? live.st : null, e = st && st.end, res = live && live.result ? live.result() : null, shot = e && e.kind === 'shot';
   if (live) S.still = COURT.still(live);
   drop();
@@ -203,33 +191,33 @@ function breakdown(){
     S.i++;
     if (S.i < set.length) return brief();
     S.still = null;
-    if (S.practice) return result({ p: S.picks, s: FG.scoreOf(S.picks), set: set, done: 1 }, 0);
-    result(FG.today(load(), S.day), S.paid || 0);
+    if (S.practice) return result({ p: S.picks, s: FG.scoreOf(S.picks), set: set, done: 1 });
+    result(FG.today(load(), S.day));
   };
 }
 
 /* ─── the result ───────────────────────────────────────────────────────── */
 var SAY = { 'A+': 'You run this place.', A: 'That\'s a floor general.', B: 'Coach trusts you.', C: 'You see some of it. Not all of it.', D: 'Watch some film.', F: 'Rough night. The film session is mandatory.' };
-function result(d, paid){
+function result(d){
   var run = FG.streak(load(), S.day), L = FG.letter(d.s), prac = S.practice;
-  page('result', '<div class="fg-top"><span class="fg-no">' + (prac ? 'Practice' : 'Daily #' + FG.numberOf(S.day)) + '</span>' + X() + '</div>'
+  page('result', '<div class="fg-top"><span class="fg-no">' + (prac ? 'Practice' : '#' + FG.numberOf(S.day)) + '</span>' + (prac ? X() : sound()) + '</div>'
     + '<div class="fg-mid"><h2 class="fg-h sm">Basketball IQ</h2><div class="fg-score"><b data-score>' + d.s + '</b><span class="fg-let">' + L + '</span></div><p class="fg-lead">' + SAY[L] + '</p>'
     + marks(d.p, d.p.length, -1)
     + '<ul class="fg-list">' + d.p.map(function(p){ var sc = FG.byId(p[0]), g = FG.gradeOf(p); return sc ? '<li><i class="fg-dot g-' + g + '"></i><span>' + esc(sc.n) + '</span><b>' + p[3] + '</b></li>' : ''; }).join('') + '</ul>'
     + (prac ? '<p class="fg-sub">Practice doesn\'t count. Your score for today is safe.</p>'
-      : '<div class="fg-tiles"><span><b>' + run.cur + '</b>' + (run.cur === 1 ? 'day' : 'days') + ' straight</span><span><b>' + run.best + '</b>best IQ</span>' + (paid ? '<span class="c"><b>+' + paid + '</b>coins</span>' : '<span><b>' + left(FG.nextAt(S.day) - Date.now()) + '</b>to the next five</span>') + '</div>')
+      : '<div class="fg-tiles"><span><b>' + run.cur + '</b>' + (run.cur === 1 ? 'day' : 'days') + ' straight</span><span><b>' + run.best + '</b>best IQ</span>' + '<span><b>' + left(FG.nextAt(S.day) - Date.now()) + '</b>to the next five</span></div>')
     + '</div><div class="fg-foot">' + (prac ? '<button type="button" class="fg-b" data-first data-done>Done</button>' : '<button type="button" class="fg-b" data-first data-share>Share</button>')
-    + '<button type="button" class="fg-b sec" data-prac>Run it back for practice</button>' + rules() + '</div>');
+    + '<button type="button" class="fg-b sec" data-prac>Run it back for practice</button>' + rules() + (prac ? '' : LEGAL) + '</div>');
+  wireSound();
   var sh = ov.querySelector('[data-share]'); if (sh) sh.onclick = function(){ share(d); };
   var dn = ov.querySelector('[data-done]'); if (dn) dn.onclick = close;
   ov.querySelector('[data-prac]').onclick = function(){ S.practice = true; S.set = d.set.slice(); S.i = 0; S.picks = []; S.still = null; brief(); };
-  if (!prac && window.RTF_PAGE && window.RTF_PAGE.confetti && L.charAt(0) === 'A' && S.fin) { S.fin = null; try { window.RTF_PAGE.confetti(); } catch (e) {} }
 }
 
 /* ─── sharing: the marks and the score, never a play or an answer ───────── */
 var MARK_COL = { best: '#3ecf8e', fine: '#ffd166', poor: '#ff9f43', bad: '#ff5d5d', late: '#5b6480' };
 function card(d, day){
-  var c = document.createElement('canvas'), W = c.width = 1080, H = c.height = 1080, g = c.getContext('2d'), run = FG.streak(load(), day), k = kits(day);
+  var c = document.createElement('canvas'), W = c.width = 1080, H = c.height = 1080, g = c.getContext('2d'), run = FG.streak(load(), day), k = COURT.kits(day);
   var px = '"Press Start 2P",Anton,sans-serif', cut = function(t, y, f, col){ g.font = f; g.fillStyle = col; g.fillText(t, W / 2, y); };
   g.fillStyle = '#0b0e1a'; g.fillRect(0, 0, W, H);
   /* the top of the key, in cells, under everything */
@@ -238,9 +226,8 @@ function card(d, day){
   g.fillRect(W / 2 - 216, 840, 12, 240); g.fillRect(W / 2 + 204, 840, 12, 240); g.fillRect(W / 2 - 216, 840, 432, 12);
   g.fillStyle = k.c1; g.fillRect(0, 0, W, 18); g.fillStyle = k.c2; g.fillRect(0, 18, W, 6);
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  cut('RUN THE FLOOR', 118, '30px ' + px, '#8f9bc4');
-  cut('FLOOR GENERAL', 196, '58px ' + px, '#ffffff');
-  cut('DAILY #' + FG.numberOf(day), 252, '26px ' + px, '#ffd166');
+  cut('FLOOR GENERAL', 176, '62px ' + px, '#ffffff');
+  cut('#' + FG.numberOf(day), 244, '26px ' + px, '#ffd166');
   cut(String(d.s), 520, '210px ' + px, '#ffffff');
   cut('BASKETBALL IQ  ' + FG.letter(d.s), 596, '34px ' + px, '#ffd166');
   var n = d.p.length, sz = 128, gap = 28, x0 = (W - n * sz - (n - 1) * gap) / 2;
@@ -251,29 +238,37 @@ function card(d, day){
   });
   if (run.cur > 1) cut(run.cur + ' DAYS STRAIGHT', 880, '26px ' + px, '#8ff0c2');
   cut('Same five plays. What\'s your IQ?', 956, '700 40px Archivo,system-ui,sans-serif', '#cdd6f4');
-  cut('runthe.gg/hoops', 1016, '700 34px Archivo,system-ui,sans-serif', '#8f9bc4');
+  cut('runthe.gg/floor-general', 1016, '700 34px Archivo,system-ui,sans-serif', '#8f9bc4');
   return c;
 }
+/* the share sheet with the picture, the sheet with the words, or a copy */
 function share(d){
-  var text = FG.shareText(d, S.day, FG.streak(load(), S.day).cur, PG().SHARE_URL), c = null;
-  try { c = card(d, S.day); } catch (e) { c = null; }
-  if (!c || !c.toBlob) return PG().shareText(text);
-  c.toBlob(function(b){ if (b) PG().shareImage(text, b); else PG().shareText(text); }, 'image/png');
+  var text = FG.shareText(d, S.day, FG.streak(load(), S.day).cur, URL_HERE), c = null, btn = ov.querySelector('[data-share]');
+  var said = function(t){ if (!btn) return; btn.textContent = t; setTimeout(function(){ btn.textContent = 'Share'; }, 1800); };
+  var copy = function(){ (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function(){ said('Copied'); }, function(){ said('Could not copy'); }); };
+  var send = function(blob){
+    var f = null; try { if (blob) f = new File([blob], 'floor-general.png', { type: 'image/png' }); } catch (e) {}
+    if (!navigator.share) return copy();
+    var o = f && navigator.canShare && navigator.canShare({ files: [f] }) ? { text: text, files: [f] } : { text: text };
+    navigator.share(o).catch(function(e){ if (!e || e.name !== 'AbortError') copy(); });
+  };
+  try { c = card(d, S.day); c.toBlob(send, 'image/png'); } catch (e) { send(null); }
 }
 
 /* ─── the look ─────────────────────────────────────────────────────────── */
 var CSS = [
-'html.fg-on{overflow:hidden;}',
-'.fg-ov{position:fixed;inset:0;z-index:88;overflow:hidden;background:radial-gradient(circle at 50% 24%,#1b2142,#05070d 72%);color:#fff;font:600 15px/1.45 var(--body,Archivo,system-ui);}',
-'.fg-ov button{font-family:inherit;}.fg-ov :focus-visible{outline:2px solid #ffd166;outline-offset:3px;}',
+'.fg-snd{border:0;background:#141a2c;box-shadow:inset 0 0 0 2px #2c3560;color:#cdd6f4;min-height:44px;padding:0 14px;font-weight:700;font-size:13px;cursor:pointer;}',
+'.fg-legal{margin:0;display:flex;justify-content:center;gap:18px;font-size:13px;}.fg-legal a{color:#8f9bc4;padding:10px 0;}',
+'#app{position:fixed;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 24%,#1b2142,#05070d 72%);color:#fff;font:600 15px/1.45 var(--body,Archivo,system-ui);}',
+'.fg-b,.fg-snd,.fg-tag{font-family:inherit;}#app :focus-visible{outline:2px solid #ffd166;outline-offset:3px;}',
 '.fg-still{position:absolute;left:0;top:0;image-rendering:pixelated;}',
 '.fg-pg{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));}',
 '.fg-door,.fg-brief,.fg-result{align-items:center;}.fg-door>*,.fg-brief>*,.fg-result>*{width:100%;max-width:460px;}',
 '.fg-brief{background:rgba(5,7,13,.78);}',
 '.fg-top{display:flex;align-items:center;justify-content:space-between;min-height:44px;flex:none;}',
 '.fg-no{font:400 10px/1.4 var(--pixel,system-ui);text-transform:uppercase;color:#9aa6cf;}',
-'.fg-x:not(.k-x){border:0;background:#262c44;color:#fff;min-width:44px;min-height:44px;font-weight:800;cursor:pointer;}',
-'.fg-ov>.fg-x{position:absolute;right:8px;top:calc(58px + env(safe-area-inset-top,0px));z-index:9;}',
+'.fg-x{border:0;background:#1d2440;width:44px;height:44px;padding:0;cursor:pointer;box-shadow:inset 0 0 0 2px #2c3560;}.fg-x svg{width:18px;height:18px;fill:#fff;display:block;margin:auto;shape-rendering:crispEdges;}',
+'#app>.fg-x{position:absolute;right:8px;top:calc(58px + env(safe-area-inset-top,0px));z-index:9;}',
 '.fg-mid{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:16px 0;}',
 '.fg-h{margin:0;font:400 27px/1.35 var(--pixel,Impact);text-transform:uppercase;color:#fff;text-shadow:3px 3px 0 #05070d;}.fg-h.sm{font-size:14px;color:#ffd166;}',
 '.fg-lead{margin:0;font-size:18px;line-height:1.4;font-weight:700;max-width:22em;text-wrap:balance;}',
@@ -286,13 +281,13 @@ var CSS = [
 '.fg-m{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;box-sizing:border-box;font:400 12px/1 var(--pixel,system-ui);color:#7f8bb3;background:#141a2c;box-shadow:inset 0 0 0 2px #2c3560;}',
 '.fg-m svg{width:66%;height:66%;fill:#05070d;shape-rendering:crispEdges;}.fg-m.now{color:#05070d;background:#fff;box-shadow:none;}',
 '.g-best{--g:#3ecf8e;}.g-fine{--g:#ffd166;}.g-poor{--g:#ff9f43;}.g-bad{--g:#ff5d5d;}.g-late{--g:#8b95b8;}',
-'.fg-m[class*="g-"]{background:var(--g);box-shadow:inset 0 -4px 0 0 rgba(0,0,0,.22);}',
+'.fg-m[class*=" g-"]{background:var(--g);box-shadow:inset 0 -4px 0 0 rgba(0,0,0,.22);}',
 '.fg-sit{display:inline-flex;align-items:stretch;font-family:var(--pixel,system-ui);box-shadow:0 0 0 2px #05070d,0 0 0 4px rgba(205,214,244,.35);}',
 '.fg-sit span{display:flex;align-items:center;padding:0 14px;background:#0b0e1a;color:#fff;font-size:13px;}.fg-sit b{padding:12px 14px;background:#ffd166;color:#05070d;font-weight:400;font-size:17px;}',
 '.fg-how{color:#cdd6f4;font-size:14px;}.fg-how summary{list-style:none;cursor:pointer;text-align:center;padding:12px;font-weight:700;color:#aeb8dc;text-decoration:underline;text-underline-offset:3px;}.fg-how summary::-webkit-details-marker{display:none;}',
 '.fg-how>div{padding:12px 14px;background:#111629;}.fg-how p{margin:0 0 10px;}.fg-how p:last-child{margin:0;}.fg-how ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px;}.fg-how li{display:flex;align-items:center;gap:10px;}.fg-how li span{margin-left:auto;}.fg-how .fg-m{width:24px;height:24px;}',
 /* the court */
-'.fg-court{position:absolute;inset:0;}.fg-stage .ps-end{display:none!important;}',
+'.fg-court{position:absolute;inset:0;z-index:0;}.fg-stage .ps-end{display:none!important;}',
 '.fg-noshoot .ps-shoot,.fg-nopass .ps-pass{display:none;}.fg-wait .ps-b{opacity:.4;}.fg-over .ps-pad{visibility:hidden;}',
 '.fg-read{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top,0px));z-index:8;transform:translateX(-50%);width:min(230px,58vw);padding:8px 10px 9px;background:#05070d;box-shadow:0 0 0 2px #ffd166;text-align:center;pointer-events:none;}',
 '.fg-read[hidden]{display:none;}.fg-read b{display:block;font:400 12px/1 var(--pixel,system-ui);text-transform:uppercase;color:#ffd166;}',
@@ -315,7 +310,7 @@ var CSS = [
 /* the result */
 '.fg-score{display:flex;align-items:center;gap:18px;}.fg-score b{font:400 74px/1 var(--pixel,Impact);text-shadow:4px 4px 0 #05070d;}.fg-let{display:flex;align-items:center;justify-content:center;min-width:62px;height:62px;padding:0 6px;font:400 28px/1 var(--pixel,Impact);color:#05070d;background:#ffd166;box-shadow:inset 0 -5px 0 0 #c99a2e,0 0 0 3px #05070d;}',
 '.fg-list{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:3px;text-align:left;font-size:14px;}.fg-list li{display:flex;align-items:center;gap:10px;padding:6px 10px;background:rgba(17,22,41,.8);}.fg-list b{margin-left:auto;font:400 11px/1 var(--pixel,system-ui);color:#ffd166;}.fg-dot{width:10px;height:10px;background:var(--g);flex:none;}',
-'.fg-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;}.fg-tiles span{padding:10px 4px;background:#111629;font-size:12px;color:#aeb8dc;box-shadow:inset 0 0 0 2px #232b4c;}.fg-tiles b{display:block;margin-bottom:5px;font:400 14px/1.2 var(--pixel,system-ui);color:#fff;}.fg-tiles .c b{color:#ffd166;}',
+'.fg-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;}.fg-tiles span{padding:10px 4px;background:#111629;font-size:12px;color:#aeb8dc;box-shadow:inset 0 0 0 2px #232b4c;}.fg-tiles b{display:block;margin-bottom:5px;font:400 14px/1.2 var(--pixel,system-ui);color:#fff;}',
 '@media (min-width:760px){.fg-h{font-size:36px;}.fg-lead{font-size:20px;}.fg-break .fg-sheet{margin-bottom:28px;}.fg-door,.fg-brief,.fg-result{justify-content:center;}.fg-door .fg-mid,.fg-brief .fg-mid,.fg-result .fg-mid{flex:0 0 auto;}}',
 '@media (max-height:640px){.fg-mid{gap:10px;padding:6px 0;}.fg-score b{font-size:54px;}}',
 '@media (prefers-reduced-motion:no-preference){.fg-sheet{animation:fgUp .24s ease-out both;}.fg-tag.on span{animation:fgOn .5s steps(2) infinite;}.fg-read{animation:fgIn .16s ease-out both;}}',
@@ -323,7 +318,8 @@ var CSS = [
 ].join('');
 function cssOnce(){ if (document.getElementById('fg-css')) return; var s = document.createElement('style'); s.id = 'fg-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-window.FG_UI = { API_VERSION: API_VERSION, open: open, close: close, card: card,
+window.FG_UI = { API_VERSION: API_VERSION, open: open, card: card,
   /* the check: where the flow is, and the play on the court */
   _state: function(){ return S ? { screen: S.screen, i: S.i, practice: S.practice, sc: S.sc ? S.sc.id : null, live: live } : null; } };
+open();
 })();
