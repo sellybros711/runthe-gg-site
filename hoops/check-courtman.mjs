@@ -1,0 +1,107 @@
+/* The retro men and the camera behind them (courtman.js, court3p.js).
+ *
+ *   node hoops/check-courtman.mjs            the claims
+ *   node hoops/check-courtman.mjs --update   re-record the sprite hashes, after
+ *                                            the owner has said yes to a redraw
+ *
+ * The court's own sprite set (the owner's call, 2026-12-24). check-sprite holds
+ * the rig in baller.js, which every room, the Locker and the shop still use;
+ * nothing here reads or moves its hashes. This holds what makes the court's men
+ * retro (hard pixels, a small palette, a dark line all round), that every pose
+ * draws from every side, what a player chose still shows, and that the camera
+ * keeps you and the basket in the picture from anywhere on the floor. */
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const HERE = path.dirname(fileURLToPath(import.meta.url)), require = createRequire(import.meta.url);
+const M = require('./courtman.js'), W3 = require('./court3p.js'), B = require('./baller.js'), P = require('./possession.js');
+let passed = 0; const failures = [];
+const ok = (c, m) => { if (c) passed++; else { failures.push(m); console.log('  FAIL: ' + m); } };
+const section = (t) => console.log('\n' + t + '\n' + '-'.repeat(t.length));
+const hash = (a) => { let h = 2166136261 >>> 0; const eat = (v) => { h = Math.imul(h ^ (v & 255), 16777619) >>> 0; h = Math.imul(h ^ ((v >>> 8) & 255), 16777619) >>> 0; h = Math.imul(h ^ ((v >>> 16) & 255), 16777619) >>> 0; }; a.d.forEach(eat); [a.w, a.h, a.ax, a.ay].forEach(eat); return h.toString(16); };
+const INK = M.pack([18, 12, 26]);
+const LOOK = { skin: 5, hair: 'twists', hc: 0, build: 'standard', shoes: 'red', sleeve: 'white', band: 'white' };
+const me = M.kit(LOOK, { c1: '#006bb6', c2: '#ffffff', num: 23 }), real = M.kit(B.lookFor('x'), { c1: '#98002e', c2: '#f9a01b', num: 0, faceless: true });
+const NAMES = Object.keys(M.POSES);
+
+section('1. every pose draws from every side, hard edged, in a small palette, with a line round it');
+{
+  let n = 0, soft = 0, many = 0, open = 0, thin = 0; const same = [];
+  for (const k of [me, real]) for (const p of NAMES) { const seen = new Set(); for (let d = 0; d < 8; d++) for (const h of [24, 60, 90]) {
+    const a = M.paint(k, p, d, h); n++;
+    const cols = new Set(); let count = 0;
+    for (let i = 0; i < a.d.length; i++) { const v = a.d[i]; if (!v) continue; count++; cols.add(v); if (v >>> 24 !== 255) soft++;
+      /* a pixel on the edge of him is the line */
+      const x = i % a.w, y = (i / a.w) | 0, out = (q, r) => q < 0 || r < 0 || q >= a.w || r >= a.h || !a.d[r * a.w + q];
+      if ((out(x - 1, y) || out(x + 1, y) || out(x, y - 1) || out(x, y + 1)) && v !== INK) open++; }
+    if (cols.size > M.MAX_COLORS) many++; if (count < h * h * 0.08) thin++; if (h === 60) seen.add(hash(a)); }
+    if (seen.size !== 8) same.push(p); }
+  ok(NAMES.length >= 60 && n === NAMES.length * 48, `${NAMES.length} poses, eight sides, three sizes, two men (${n} sprites)`);
+  ok(soft === 0, `no pixel is half there (${soft})`);
+  ok(many === 0, `no man is more than ${M.MAX_COLORS} colours (${many} over)`);
+  ok(open === 0, `the dark line runs all the way round him (${open} pixels of edge without it)`);
+  ok(thin === 0, `and nobody comes out empty (${thin})`);
+  ok(same.length === 0, `every side of a pose is its own drawing (${same.join(', ') || 'all'})`);
+}
+
+section('2. what he is wearing shows, and a real man is nobody');
+{
+  const count = (k, col, d = 0, p = 'stand') => { const s = new Set(M.tones(col).map(M.pack)); return M.paint(k, p, d, 90).d.reduce((n, v) => n + (s.has(v) ? 1 : 0), 0); };
+  const of = (l, o) => M.kit(Object.assign({}, LOOK, l), Object.assign({ c1: '#006bb6', c2: '#ffd166', num: 23 }, o));
+  const diff = (a, b, d = 0, p = 'stand') => { const x = M.paint(a, p, d, 90), y = M.paint(b, p, d, 90); if (x.w !== y.w || x.h !== y.h) return 999; let n = 0; for (let i = 0; i < x.d.length; i++) if (x.d[i] !== y.d[i]) n++; return n; };
+  ok(count(of({ shoes: 'red' }), '#d13a32') > 60 && count(of({ shoes: 'gold' }), '#e8b33c') > 60, 'his shoes are the colour he picked, from behind');
+  ok(diff(of({ band: 'red' }), of({ band: 'none' })) > 25, 'a headband shows from behind');
+  ok(diff(of({ sleeve: 'black' }), of({ sleeve: 'none' })) > 60, 'an arm sleeve shows from behind');
+  ok(diff(of({}, { cwear: { cshoes: { k: 'hitop', c: ['#7a2ee0'] } } }), of({})) > 60 && diff(of({}, { cwear: { tights: { k: 'full', c: ['#111111'] } } }), of({})) > 60, 'and the shoes and tights he owns');
+  const skins = new Set(B.SKINS.map((_, i) => hash(M.paint(of({ skin: i }), 'stand', 4, 60)))); ok(skins.size === B.SKINS.length, `every skin tone is its own (${skins.size} of ${B.SKINS.length})`);
+  const hair = new Set(B.HAIRS.map((q) => hash(M.paint(of({ hair: q[0], band: 'none' }), 'stand', 0, 90)))); ok(hair.size >= 9, `hair reads from behind (${hair.size} of ${B.HAIRS.length} apart)`);
+  /* the number: every digit, on any club's shirt */
+  const nums = new Set([...Array(100).keys()].map((q) => hash(M.paint(of({}, { num: q || 1 }), 'dribble0', 0, 90)))); ok(nums.size === 99, `the number on his back is his (${nums.size} of 99 apart)`);
+  const L = (h) => { const n = parseInt(h.slice(1), 16); return (((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; }, lum = (v) => ((v & 255) * 0.3 + ((v >>> 8) & 255) * 0.59 + ((v >>> 16) & 255) * 0.11) / 255;
+  const poor = [['#c8102e', '#000000'], ['#000000', '#ffffff'], ['#5a2d81', '#63727a'], ['#fdb927', '#552583'], ['#ffffff', '#c4ced4'], ['#002b5c', '#00471b'], ['#007a33', '#ba9653']].filter(([a, b]) => { const k = M.kit(LOOK, { c1: a, c2: b, num: 88 }), v = k.pal[k.R.num + (lum(k.pal[k.R.num + 2]) > 0.5 ? 3 : 2)]; return Math.abs(lum(v) - L(a)) < 0.3; });
+  ok(poor.length === 0, `and it stands off the shirt, whatever the club's colours (${poor.join(' ') || 'all'})`);
+  const a = M.kit(B.lookFor('one'), { c1: '#98002e', c2: '#f9a01b', num: 0, faceless: true }), b = M.kit(Object.assign(B.lookFor('one'), { skin: 0, hair: 'afro', beard: 'full', band: 'white', sleeve: 'black', shoes: 'gold' }), { c1: '#98002e', c2: '#f9a01b', num: 0, faceless: true, cwear: { band: { k: 'band', c: ['#ffffff'] } } });
+  const f1 = diff(a, M.kit(Object.assign(B.lookFor('one'), { skin: 0, hair: 'afro', beard: 'full', band: 'white', sleeve: 'black', shoes: 'gold', build: B.lookFor('one').build }), { c1: '#98002e', c2: '#f9a01b', num: 0, faceless: true, cwear: { band: { k: 'band', c: ['#ffffff'] } } }), 4);
+  ok(f1 === 0 && b.faceless && b.hair === 'bald' && b.beard === 'none' && b.num === '', `a real man has the one skin, no hair, no face, no number and nothing from the shop (${f1} pixels apart)`);
+  const src = fs.readFileSync(path.join(HERE, 'baller.js'), 'utf8').match(/var FACELESS = '(#[0-9a-f]{6})'/), mine = fs.readFileSync(path.join(HERE, 'courtman.js'), 'utf8').match(/var FACELESS = '(#[0-9a-f]{6})'/);
+  ok(src && mine && src[1] === mine[1], `the same one skin baller.js gives him (${src && src[1]}, ${mine && mine[1]})`);
+  const face = M.paint(of({}), 'stand', 4, 90), backs = M.paint(of({}), 'stand', 0, 90); ok(hash(face) !== hash(backs) && diff(of({ beard: 'full' }), of({ beard: 'none' }), 4) > 10, 'you have a face from the front, beard and all');
+}
+
+section('3. the camera has you and the whole basket in it from anywhere on the floor');
+for (const [name, w, man, feet, top] of [['390x844', 168, 87.7, 274, 24], ['1440x900', 480, 97.9, 260, 18]]) {
+  let n = 0, rim = 0, you = 0, under = 0, big = 0, behind = 0; const bad = [];
+  for (let x = -24; x <= 24; x += 2) for (let y = 3; y <= 46; y += 1.5) {
+    if (Math.hypot(x, y - 5.25) < 1.5) continue;
+    n++; const c = W3.behind(x, y, { w, man, feet }), g = [[-3, 12.7], [3, 12.7], [-3, 9], [3, 9]].map(([a, z]) => W3.project(c, a, 4, z)), m = W3.project(c, x, y, 0), r = W3.project(c, 0, 5.25, 10), head = m.y - 6.6 * m.s;
+    if (g.every((q) => q.d > 3 && q.x >= 0 && q.x <= w && q.y >= top - 14)) rim++; else bad.push(x + ',' + y);
+    if (m.x > 6 && m.x < w - 6 && m.y <= feet + 12 && m.d > 9) you++; if (r.y < head) under++; if (6.6 * m.s > man * 0.7) big++;
+    if (Math.hypot(x, y - 5.25) < 5 || [7, 0, 1].includes(W3.side8(c, x, y, Math.atan2(-x, y - 5.25)))) behind++;
+  }
+  ok(n > 600 && rim === n, `${name}: the whole glass, from every spot (${rim} of ${n}${bad.length ? ', not ' + bad.slice(0, 6).join(' ') : ''})`);
+  ok(you === n && big === n, `${name}: and you, and never small (${you} and ${big} of ${n})`);
+  ok(under === n, `${name}: the rim is over your head on the screen (${under} of ${n})`);
+  ok(behind === n, `${name}: facing it, we see your back, but for right under it (${behind} of ${n})`);
+}
+ok(P.RIM.x === W3.RIM.x && P.RIM.y === W3.RIM.y, `the rim is where the possession has it (${W3.RIM.x}, ${W3.RIM.y})`);
+
+section('4. a turn is a turn, and nobody flickers between two sizes');
+{
+  const c = { x: 0, y: 40, yaw: 0 };
+  ok([0, 1, 2, 3, 4, 5, 6, 7].every((k) => W3.side8(c, 0, 20, k * Math.PI / 4) === k), 'the eight sides, his back first, then round by his right');
+  let flips = 0, was = 0, last = 0; for (let i = 0; i < 400; i++) { const h = W3.stepH(61 + Math.sin(i) * 0.9, was); if (was && h !== was && h === last) flips++; last = was; was = h; }
+  ok(flips === 0, `a man at the edge of a size keeps the one he has (${flips} flickers)`);
+}
+
+section('5. the drawings are the ones the owner has seen');
+{
+  const file = path.join(HERE, 'build', 'courtman-hashes.json'), now = {};
+  for (const [n, k] of [['me', me], ['real', real]]) for (const p of NAMES) for (const d of [0, 1, 3, 4, 6]) now[`${n}|${p}|${d}`] = hash(M.paint(k, p, d, 87));
+  if (process.argv.includes('--update')) { fs.writeFileSync(file, JSON.stringify(now, null, 0).replace(/,/g, ',\n') + '\n'); console.log('  recorded ' + Object.keys(now).length); }
+  const was = JSON.parse(fs.readFileSync(file, 'utf8')), off = Object.keys(now).filter((k) => was[k] !== now[k]).concat(Object.keys(was).filter((k) => !now[k]));
+  ok(Object.keys(was).length >= 600 && off.length === 0, `${Object.keys(now).length} sprites are the ones recorded (${off.slice(0, 5).join(', ') || 'none moved'})`);
+}
+console.log(`\n${passed} passed${failures.length ? ', ' + failures.length + ' FAILED' : ''}`);
+for (const f of failures) console.log('  FAIL: ' + f);
+process.exit(failures.length ? 1 : 0);

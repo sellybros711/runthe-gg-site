@@ -223,7 +223,8 @@ function project(cam, x, y, z){
 
 /* THE CAMERA BEHIND HIM. v is the shape of the picture: { w, man (how tall he is
    in it), feet (the row he stands on) } and how it stands: { dist, h, lat }.
-   He is a little left of the middle, so his ball hand and the lane are clear. */
+   He is a little left of the middle, so his ball hand and the lane are clear.
+   In a corner it stands past the boards, which are not drawn from behind. */
 var DIST = 12.5, HIGH = 10.5, LAT = 1.3;
 /* which way it looks from a spot: at the rim, most of the way, and less the
    nearer he is, so it never spins under him at the basket */
@@ -233,7 +234,7 @@ function behind(x, y, v){
   var c = { yaw: yaw, h: h, f: f, cx: v.w / 2, hy: v.feet - v.man * HIGH / 6.6, x: 0, y: 0 };
   /* the rim is never off the side of the picture */
   for (var i = 0; i < 3; i++) {
-    var D = dirs(c); c.x = clamp(x - D.fx * dist + D.rx * lat, 1.5 - XB, XB - 1.5); c.y = y - D.fy * dist + D.ry * lat;
+    var D = dirs(c); c.x = clamp(x - D.fx * dist + D.rx * lat, -3.5 - XB, XB + 3.5); c.y = y - D.fy * dist + D.ry * lat;
     c.yaw = keepRim(c);
   }
   return c;
@@ -272,7 +273,7 @@ function make(cv, colours){
     var lowest = 0;
     for (x = 0; x < W; x++) {
       var l = (x + 0.5 - cam.cx) / f, dx = D.fx + D.rx * l, dy = D.fy + D.ry * l;
-      var t1 = dy < -1e-4 ? (YB - Y) / dy : 1e6, t2 = dx > 1e-4 ? (XB - X) / dx : dx < -1e-4 ? (-XB - X) / dx : 1e6, back = t1 < t2, t = back ? t1 : t2;
+      var t1 = dy < -1e-4 ? (YB - Y) / dy : 1e6, t2 = dx > 1e-4 && X < XB ? (XB - X) / dx : dx < -1e-4 && X > -XB ? (-XB - X) / dx : 1e6, back = t1 < t2, t = back ? t1 : t2;
       tw[x] = t; which[x] = back ? 0 : 1; uw[x] = back ? X + t * dx : Y + t * dy;
       yb[x] = hy + f * h / t; yt[x] = hy + f * (h - HB) / t; if (yb[x] > lowest) lowest = yb[x];
       /* the stands, up two slopes: whichever this line of sight meets first */
