@@ -12,13 +12,14 @@
  *
  * WHAT IT ASKS OF THE PAINTER
  *   play(host, o), warm(o)          its public door. o.spec carries our driver
+ *     o.word                        the word in the bar (DOWN 2, SHOT CLOCK)
+ *     o.hide                        buttons that are not a choice in this play
+ *     o.boards                      the words on the courtside boards
+ *     o.panel: false                its result panel stays down, ours goes up
+ *     o.frame                       the men the camera must keep on screen
  *   live.st, .phase(), .result(), .stop(), .root
  *   live.look()                     where each man is on the canvas
- * WHAT IT HAS TO REACH IN FOR, until the painter has a door for each:
- *   .ps-bug .cx                     the word in the bar (DOWN 2, SHOT CLOCK)
- *   .ps-shoot, .ps-pass             hidden when they are not a choice
- *   .ps-end                         its result panel, ours goes up instead
- *   canvas                          the still left under a breakdown
+ *   live.still()                    the last frame, left under a breakdown
  *
  * window.FG_COURT: ok, play, warm, heads, still, kits.
  */
@@ -42,11 +43,11 @@ var API = {
   warm: function(spec, k){ try { window.RTF_POSS_UI.warm(Object.assign({ spec: spec }, k)); } catch (e) {} },
   play: function(host, spec, k, title, end){
     var sc = spec.sc, live = window.RTF_POSS_UI.play(host, Object.assign({ spec: spec, card: {}, tag: title, intro: sc.feed ? 'Get open' : 'Your ball',
+      word: FG.bugWord(sc), hide: ['shoot', 'pass'].filter(function(b){ return !has(sc, b); }), boards: 'FLOOR GENERAL', panel: false,
+      /* all four, always: a camera that framed only some of them would say who */
+      frame: [1, 2, 3, 4],
       resolve: function(a){ return { made: a.made, text: '' }; }, done: end }, k));
-    var cx = live.root.querySelector('.ps-bug .cx'); if (cx) cx.textContent = FG.bugWord(sc);
     live.root.classList.add('fg-stage');
-    if (!has(sc, 'shoot')) live.root.classList.add('fg-noshoot');
-    if (!has(sc, 'pass')) live.root.classList.add('fg-nopass');
     return live;
   },
   /* css pixels over each named man's head, and which side he is off, if he is */
@@ -56,13 +57,7 @@ var API = {
     ids.forEach(function(i){ var b = L.men['off' + i]; if (b) out[i] = { x: (b[0] + b[2]) / 2 / dpr, y: b[1] / dpr, off: b[2] < 0 ? -1 : b[0] / dpr > w ? 1 : 0 }; });
     return out;
   },
-  still: function(live){
-    var cv = live.root.querySelector('canvas'), c = document.createElement('canvas');
-    if (!cv) return null;
-    c.width = cv.width; c.height = cv.height; c.style.cssText = cv.style.cssText; c.className = 'fg-still';
-    try { c.getContext('2d').drawImage(cv, 0, 0); } catch (e) {}
-    return c;
-  },
+  still: function(live){ var c = live.still(); c.className = 'fg-still'; return c; },
 };
 window.FG_COURT = API;
 })();

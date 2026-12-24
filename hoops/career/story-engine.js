@@ -559,7 +559,8 @@ const MOMENT_SAY = {
   buzzer: [['The clock says eight. It\'s yours.', 'Tie game, and the play is dead', 'Tied, eight seconds left. Who takes it?', 'Eight seconds. Tied. Your ball.', 'The play broke. The ball found you.'],
     [(o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.', (o) => 'The ' + o + ' switch everything. Eight seconds, and you have it.', (o) => 'Tie game against the ' + o + '. Your number gets called.']],
   ft: [['Two shots. One point down.', 'Everybody else can sit down now', 'Down one, two free throws', 'Two shots to win it', 'The line, down one'],
-    [(o) => 'Fouled with two seconds left against the ' + o + '. The whole building\'s trying to get in your head.', (o) => 'Down one to the ' + o + '. Two free throws. Make both.', (o) => 'The ' + o + ' fans are waving everything they own behind the basket.']],
+    /* WHOSE BUILDING IT IS: only a road crowd works on you at the line. */
+    [(o, home) => 'Fouled with two seconds left against the ' + o + (home ? '. Your whole building is holding its breath.' : '. The whole building\'s trying to get in your head.'), (o) => 'Down one to the ' + o + '. Two free throws. Make both.', (o, home) => home ? 'Your fans go silent behind the basket. The ' + o + ' are up one.' : 'The ' + o + ' fans are waving everything they own behind the basket.']],
   poster: [['He\'s in the way', 'The lane is open. Almost.', 'One man between you and the rim', 'A runout, and one big in the way', 'He\'s daring you'],
     [(o) => 'A runout against the ' + o + '. Their big\'s planted in the lane, daring you.', (o) => 'You beat everybody down the floor. One ' + o + ' big is waiting.', (o) => 'Open floor against the ' + o + '. Their center wants the charge.']],
   block: [['He hasn\'t seen you yet', 'Four steps back. Go or don\'t.', 'He thinks he\'s gone. Chase him?', 'A breakaway the other way', 'Four steps behind'],
@@ -578,7 +579,7 @@ VARY.moment = (L, c, r) => {
   if (!P) return;
   const o = nick(c.ctx.opp);
   c.title = freshPick(L, 'v:mo:t:' + c.ctx.m, P[0], r);
-  c.text = freshPick(L, 'v:mo:x:' + c.ctx.m, P[1], r)(o);
+  c.text = freshPick(L, 'v:mo:x:' + c.ctx.m, P[1], r)(o, c.ctx.home !== 0); /* no game named is drawn in his own building (scenes.js playSpec) */
 };
 VARY.fa = (L, c, r) => {
   if (!/^Money, minutes or a ring/.test(c.text || '')) return;

@@ -122,6 +122,19 @@ await page.waitForTimeout(600);
   ok(most === 1 && !clash, '1 one at a time: never two drawn at once, so neither covers the other (' + most + ' at most)');
   ok(high, '1 the slot sits under the top bar, not on it');
 }
+{
+  /* and two coin payouts a tenth of a second apart are two pops, the big one first (2026-12-24) */
+  await page.waitForFunction(() => !document.querySelector('.k-lane .k-up') && RTF_KIT.laneState().waiting === 0, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(700); /* the last pop is handed back a beat after it goes */
+  const r = await page.evaluate(async () => {
+    const up = {}, wait = (ms) => new Promise((f) => setTimeout(f, ms)), b0 = RTF_WARD.wallet.balance();
+    RTF_EARN.pay('polish:big', 2400, 'x'); setTimeout(() => RTF_EARN.pay('polish:small', 50, 'x'), 100);
+    let last = performance.now();
+    for (const t0 = last; last - t0 < 7000;) { await wait(30); const now = performance.now(), p = document.querySelector('#rtf-coinpop.k-up'); if (p) up[p.textContent] = Math.round((up[p.textContent] || 0) + now - last); last = now; }
+    return { up, paid: RTF_WARD.wallet.balance() - b0 };
+  });
+  ok(r.up['+2,400 coins'] >= 1200 && r.up['+50 coins'] >= 1200 && r.paid === 2450, '1 two payouts close together are each up long enough to read, and pay what they paid (' + JSON.stringify(r) + ')');
+}
 
 /* 3, and the lane at the foot */
 {

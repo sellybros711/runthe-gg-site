@@ -2,7 +2,7 @@
  *
  * window.FG_UI: open(), card(day row, day) and _state() for the check. The
  * rules, the deal and the score are engine.js, the plays plays.js, the court
- * court.js.
+ * court.js, the account and the board's server account.js.
  *
  * THE FLOW: the door (the day, five empty marks, Start), then five times over a
  * short brief, the play, and the breakdown, then the result. Nothing here opens
@@ -15,15 +15,16 @@
 (function(){
 'use strict';
 var FG = window.FG, COURT = window.FG_COURT, ov = document.getElementById('app');
-if (!FG || !ov) return;
+if (!FG || !ov || !window.FG_ACCOUNT) return;
 var API_VERSION = 1, URL_HERE = 'https://runthe.gg/floor-general/';
 var esc = window.RTF_UTIL ? window.RTF_UTIL.esc : function(s){ return String(s == null ? '' : s); };
 var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches);
 var SND = function(){ return window.RTF_SOUND || { cue: function(){}, on: function(){ return false; }, setOn: function(){} }; };
 
-/* ─── the record ───────────────────────────────────────────────────────── */
-function load(){ try { return FG.clean(JSON.parse(localStorage.getItem(FG.KEY) || 'null')); } catch (e) { return FG.clean(null); } }
-function save(st){ try { localStorage.setItem(FG.KEY, JSON.stringify(st)); } catch (e) {} }
+/* ─── the record: this player's own, on this device and his account (account.js) ─── */
+var ACCT = window.FG_ACCOUNT;
+function load(){ return ACCT.load(); }
+function save(st){ ACCT.save(st); }
 
 /* ─── the shell ────────────────────────────────────────────────────────── */
 var S = null, live = null, raf = 0;
@@ -33,8 +34,21 @@ function open(){
   cssOnce();
   S = { day: FG.dayOf(), practice: false, i: 0, picks: [] };
   var d = FG.today(load(), S.day);
+  S.seen = seen();
   if (d.done) result(d); else door(d);
 }
+/* The account answers after the page is up, a second device's day comes in, or
+   midnight goes by with the page open. The day is drawn again only when what it
+   says has changed, and never while a play or a breakdown is on. */
+function seen(){ return [FG.dayOf(), ACCT.signedIn(), ACCT.name(), FG.stable(load())].join('|'); }
+function again(){
+  if (!S || S.practice || ['door', 'result', 'board'].indexOf(S.screen) < 0) return;
+  if (S.seen === seen()) return;
+  if (S.screen === 'board') { S.seen = seen(); return board(S.tab); }
+  open();
+}
+ACCT.on(again);
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) again(); });
 /* the way out of anything, back to the day */
 function close(){ open(); }
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && S && S.screen !== 'play' && S.screen !== 'door') close(); });
@@ -73,7 +87,13 @@ function rules(){
 /* off until it is switched on, and remembered (hoops/sound.js) */
 function sound(){ return '<button type="button" class="fg-snd" data-snd aria-pressed="' + SND().on() + '">Sound ' + (SND().on() ? 'on' : 'off') + '</button>'; }
 function wireSound(){ var b = ov.querySelector('[data-snd]'); if (b) b.onclick = function(){ SND().setOn(!SND().on()); b.textContent = 'Sound ' + (SND().on() ? 'on' : 'off'); b.setAttribute('aria-pressed', String(SND().on())); }; }
-var LEGAL = '<p class="fg-legal"><a href="/">More games</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></p>';
+function legal(){ return '<p class="fg-legal"><button type="button" data-acct>' + (ACCT.signedIn() ? esc(ACCT.name() || 'Your account') : 'Sign in') + '</button><a href="/">More games</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></p>'; }
+function wireFoot(){
+  each('[data-acct]', signIn); each('[data-board]', function(){ board('today'); });
+}
+function each(q, f){ [].forEach.call(ov.querySelectorAll(q), function(b){ b.onclick = f; }); }
+/* the site's own sheet, on a press and only then */
+function signIn(e){ if (!ACCT.signIn()) { var b = e && e.currentTarget, t = b && b.textContent; if (b) { b.textContent = 'Accounts are offline'; setTimeout(function(){ b.textContent = t; }, 1800); } } }
 
 /* ─── the door ─────────────────────────────────────────────────────────── */
 function door(d){
@@ -84,9 +104,10 @@ function door(d){
     + marks(d.p, d.set.length, n)
     + '<p class="fg-sub">' + plural(d.set.length, 'play') + '. One shot a day. Same ones for everybody.</p>'
     + (run.cur ? '<p class="fg-run">' + plural(run.cur, 'day') + ' straight</p>' : '')
-    + '</div><div class="fg-foot"><button type="button" class="fg-b" data-first data-go>' + (n ? 'Keep going' : 'Start') + '</button>' + rules() + LEGAL + '</div>');
-  ov.querySelector('[data-go]').onclick = brief;
-  wireSound();
+    + '</div><div class="fg-foot"><button type="button" class="fg-b" data-first data-go>' + (n ? 'Keep going' : 'Start') + '</button>' + '<button type="button" class="fg-b sec" data-board>Leaderboard</button>' + rules() + legal() + '</div>');
+  /* a door left open past midnight opens on the new day */
+  ov.querySelector('[data-go]').onclick = function(){ if (!n && FG.dayOf() !== S.day) return open(); brief(); };
+  wireSound(); wireFoot();
 }
 
 /* ─── a play: the brief, the court, the breakdown ──────────────────────── */
@@ -170,8 +191,10 @@ function picked(i, ms){
   var id = S.sc.id, think = S.spec.think, r;
   if (S.practice) { var g = i < 0 ? 'late' : S.sc.o[i].g; S.last = [id, i, ms, FG.points(g, ms, think)]; S.picks.push(S.last); return; }
   r = FG.file(load(), S.day, id, i, ms, think);
+  /* another device finished this day while this one was playing: its answers stand */
   if (r.err) { S.last = [id, i, ms, 0]; S.stale = true; return; }
   save(r.st);
+  if (r.day.done) ACCT.post(S.day);
   S.picks = r.day.p.slice(); S.last = S.picks[S.picks.length - 1];
 }
 function breakdown(){
@@ -186,8 +209,9 @@ function breakdown(){
     + '<h3>' + esc(sc.n) + '</h3><p class="fg-said">' + esc(said) + (fell ? ' <em>' + fell + '</em>' : '') + '</p>'
     + '<p class="fg-why"><b>The read</b>' + esc(FG.say(sc, sc.why)) + '</p>'
     + '<ul class="fg-opts">' + sc.o.map(function(o, i){ return '<li class="' + (i === pick[1] ? 'you' : '') + (i === bi ? ' top' : '') + '"><i class="fg-m g-' + o.g + '">' + GLYPH[o.g] + '</i><span>' + esc(o.t) + '</span>' + (i === pick[1] ? '<em>You</em>' : '') + '</li>'; }).join('') + '</ul>'
-    + '<button type="button" class="fg-b" data-first data-go>' + (last ? 'See your IQ' : 'Next play') + '</button></div>', S.still);
+    + '<button type="button" class="fg-b" data-first data-go>' + (last || S.stale ? 'See your IQ' : 'Next play') + '</button></div>', S.still);
   ov.querySelector('[data-go]').onclick = function(){
+    if (S.stale) return open();
     S.i++;
     if (S.i < set.length) return brief();
     S.still = null;
@@ -203,15 +227,62 @@ function result(d){
   page('result', '<div class="fg-top"><span class="fg-no">' + (prac ? 'Practice' : '#' + FG.numberOf(S.day)) + '</span>' + (prac ? X() : sound()) + '</div>'
     + '<div class="fg-mid"><h2 class="fg-h sm">Basketball IQ</h2><div class="fg-score"><b data-score>' + d.s + '</b><span class="fg-let">' + L + '</span></div><p class="fg-lead">' + SAY[L] + '</p>'
     + marks(d.p, d.p.length, -1)
+    + (prac ? '' : '<div class="fg-place" data-place></div>')
     + '<ul class="fg-list">' + d.p.map(function(p){ var sc = FG.byId(p[0]), g = FG.gradeOf(p); return sc ? '<li><i class="fg-dot g-' + g + '"></i><span>' + esc(sc.n) + '</span><b>' + p[3] + '</b></li>' : ''; }).join('') + '</ul>'
     + (prac ? '<p class="fg-sub">Practice doesn\'t count. Your score for today is safe.</p>'
       : '<div class="fg-tiles"><span><b>' + run.cur + '</b>' + (run.cur === 1 ? 'day' : 'days') + ' straight</span><span><b>' + run.best + '</b>best IQ</span>' + '<span><b>' + left(FG.nextAt(S.day) - Date.now()) + '</b>to the next five</span></div>')
     + '</div><div class="fg-foot">' + (prac ? '<button type="button" class="fg-b" data-first data-done>Done</button>' : '<button type="button" class="fg-b" data-first data-share>Share</button>')
-    + '<button type="button" class="fg-b sec" data-prac>Run it back for practice</button>' + rules() + (prac ? '' : LEGAL) + '</div>');
-  wireSound();
+    + '<button type="button" class="fg-b sec" data-prac>Run it back for practice</button>' + rules() + (prac ? '' : legal()) + '</div>');
+  wireSound(); wireFoot(); if (!prac) standing(d);
   var sh = ov.querySelector('[data-share]'); if (sh) sh.onclick = function(){ share(d); };
   var dn = ov.querySelector('[data-done]'); if (dn) dn.onclick = close;
   ov.querySelector('[data-prac]').onclick = function(){ S.practice = true; S.set = d.set.slice(); S.i = 0; S.picks = []; S.still = null; brief(); };
+}
+
+/* where the day sits on the board, or what to do about it */
+function ord(n){ var t = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (t[(v - 20) % 10] || t[v] || t[0]); }
+function standing(d){
+  var el = ov.querySelector('[data-place]'), day = S.day; if (!el) return;
+  var put = function(line, btn, go){ if (!el.isConnected) return; el.innerHTML = '<span>' + line + '</span><button type="button">' + btn + '</button>'; el.querySelector('button').onclick = go; };
+  var see = function(){ board('today'); };
+  if (!ACCT.signedIn()) return ACCT.ready() || !window.RTG_AUTH ? put('Sign in to put it on the board.', 'Sign in', signIn) : put('Today\'s leaderboard', 'See it', see);
+  put('Putting it on the board.', 'See it', see);
+  ACCT.post(day).then(function(x){
+    if (x.state === 'in' && x.rank) put('<b>' + ord(x.rank) + '</b> of ' + x.players + ' today', 'Leaderboard', see);
+    else if (x.state === 'in') put('Your day is on the board.', 'Leaderboard', see);
+    else if (x.state === 'soon') put('The leaderboard isn\'t open yet.', 'See it', see);
+    else if (x.state === 'shut') put('Too late for the board. Your streak counts.', 'Leaderboard', see);
+    else put('Couldn\'t reach the board.', 'Try again', function(){ standing(d); });
+  });
+}
+
+/* ─── the board ────────────────────────────────────────────────────────── */
+var TABS = { today: 'Today', streaks: 'Streaks' };
+function board(tab){
+  S.tab = tab = TABS[tab] ? tab : 'today'; S.seen = seen();
+  var day = FG.dayOf(), d = FG.today(load(), day), turn = S.turn = {};
+  page('board', '<div class="fg-top"><h2 class="fg-h sm">Leaderboard</h2>' + X() + '</div>'
+    + '<div class="fg-tabs" role="tablist">' + Object.keys(TABS).map(function(k){ return '<button type="button" role="tab" aria-selected="' + (k === tab) + '" data-tab="' + k + '">' + TABS[k] + '</button>'; }).join('') + '</div>'
+    + '<div class="fg-rows" data-rows aria-live="polite"><p class="fg-none">Loading</p></div>'
+    + '<div class="fg-foot"><p class="fg-sub">' + (tab === 'today' ? 'The board counts your reads, not your speed. Five best reads is ' + FG.BOARD_MAX + '.' : 'Play every day. Miss one and it starts over.') + '</p>'
+    + (ACCT.signedIn() ? '' : '<div class="fg-place"><span>' + (d.done ? 'Sign in to put today on the board.' : 'Sign in and your day goes on the board.') + '</span><button type="button" data-acct>Sign in</button></div>')
+    + '<button type="button" class="fg-b" data-first data-back>' + (d.done ? 'Back' : d.p.length ? 'Keep going' : 'Play today') + '</button></div>');
+  each('[data-tab]', function(e){ board(e.currentTarget.getAttribute('data-tab')); });
+  each('[data-back]', open); wireFoot();
+  var box = ov.querySelector('[data-rows]');
+  (tab === 'today' ? ACCT.board(day) : ACCT.streaks()).then(function(x){
+    if (S.turn !== turn || !box.isConnected) return;
+    if (x.state !== 'open') {
+      box.innerHTML = '<p class="fg-none">' + (x.state === 'soon' ? 'The leaderboard isn\'t open yet. The game is. Go play.' : 'Couldn\'t reach the leaderboard.') + '</p>' + (x.state === 'soon' ? '' : '<button type="button" class="fg-b sec" data-again>Try again</button>');
+      return each('[data-again]', function(){ board(tab); });
+    }
+    if (!x.rows.length) { box.innerHTML = '<p class="fg-none">' + (tab === 'today' ? 'Nobody\'s on it yet. Be first.' : 'No streaks going. Start one.') + '</p>'; return; }
+    box.innerHTML = '<div class="fg-rh"><span>' + x.rows[0].players + (tab === 'today' ? ' played' : ' going') + '</span><span>' + (tab === 'today' ? 'Best reads' : 'Longest') + '</span><span>' + (tab === 'today' ? 'Reads' : 'Days') + '</span></div><ol>'
+      + x.rows.map(function(w, i){
+        var gap = i && w.mine && x.rows[i - 1].rank < w.rank - 1 && i === x.rows.length - 1;
+        return (gap ? '<li class="gap" aria-hidden="true"></li>' : '') + '<li class="' + (w.mine ? 'you' : '') + '"><i>' + w.rank + '</i><span>' + esc(w.username) + (w.mine ? ' <em>You</em>' : '') + '</span><u>' + (tab === 'today' ? w.best_reads + ' of ' + FG.N : w.best) + '</u><b>' + (tab === 'today' ? w.score : w.streak) + '</b></li>';
+      }).join('') + '</ol>';
+  });
 }
 
 /* ─── sharing: the marks and the score, never a play or an answer ───────── */
@@ -258,7 +329,14 @@ function share(d){
 /* ─── the look ─────────────────────────────────────────────────────────── */
 var CSS = [
 '.fg-snd{border:0;background:#141a2c;box-shadow:inset 0 0 0 2px #2c3560;color:#cdd6f4;min-height:44px;padding:0 14px;font-weight:700;font-size:13px;cursor:pointer;}',
-'.fg-legal{margin:0;display:flex;justify-content:center;gap:18px;font-size:13px;}.fg-legal a{color:#8f9bc4;padding:10px 0;}',
+'.fg-place{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;box-sizing:border-box;padding:8px 8px 8px 14px;background:#111629;box-shadow:inset 0 0 0 2px #2c3560;text-align:left;font-size:14px;}.fg-place b{color:#ffd166;}.fg-place button{flex:none;min-height:44px;border:0;padding:0 14px;background:#1d2440;color:#fff;font:700 14px/1 var(--body);cursor:pointer;box-shadow:inset 0 -3px 0 0 #121833;}',
+'.fg-board{align-items:center;}.fg-board>*{width:100%;max-width:460px;}.fg-board .fg-foot{padding-top:12px;text-align:center;}',
+'.fg-tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;}.fg-tabs button{min-height:44px;border:0;background:#141a2c;color:#aeb8dc;font:700 15px/1 var(--body);cursor:pointer;box-shadow:inset 0 0 0 2px #2c3560;}.fg-tabs [aria-selected=true]{background:#ffd166;color:#05070d;box-shadow:none;}',
+'.fg-rows{flex:1 1 0;min-height:180px;overflow-y:auto;}.fg-rows ol{list-style:none;margin:0;padding:0;display:grid;gap:3px;}.fg-none{margin:0;padding:48px 16px;text-align:center;font-weight:700;color:#cdd6f4;}',
+'.fg-rh,.fg-rows li{display:grid;grid-template-columns:minmax(0,1fr) 78px 52px;align-items:center;gap:8px;padding:9px 10px;}.fg-rows li{grid-template-columns:44px minmax(0,1fr) 78px 52px;background:rgba(17,22,41,.85);font-size:15px;}.fg-rh{font-size:12px;color:#8f9bc4;}.fg-rh span+span,.fg-rows u,.fg-rows li b{text-align:right;}',
+'.fg-rows i{font:400 11px/1.3 var(--pixel,system-ui);color:#9aa6cf;}.fg-rows li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;}.fg-rows u{text-decoration:none;font-size:13px;color:#aeb8dc;}.fg-rows li b{font:400 13px/1.3 var(--pixel,system-ui);color:#ffd166;}',
+'.fg-rows .you{background:#1d2440;box-shadow:inset 3px 0 0 0 #ffd166;}.fg-rows em{font:400 10px/1 var(--pixel,system-ui);color:#ffd166;}.fg-rows .gap{height:4px;padding:0;background:none;}',
+'.fg-legal{margin:0;display:flex;justify-content:center;gap:18px;font-size:13px;}.fg-legal a,.fg-legal button{color:#8f9bc4;padding:10px 0;}.fg-legal button{border:0;background:none;font:inherit;text-decoration:underline;cursor:pointer;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
 '#app{position:fixed;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 24%,#1b2142,#05070d 72%);color:#fff;font:600 15px/1.45 var(--body,Archivo,system-ui);}',
 '.fg-b,.fg-snd,.fg-tag{font-family:inherit;}#app :focus-visible{outline:2px solid #ffd166;outline-offset:3px;}',
 '.fg-still{position:absolute;left:0;top:0;image-rendering:pixelated;}',
@@ -318,7 +396,7 @@ var CSS = [
 ].join('');
 function cssOnce(){ if (document.getElementById('fg-css')) return; var s = document.createElement('style'); s.id = 'fg-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-window.FG_UI = { API_VERSION: API_VERSION, open: open, card: card,
+window.FG_UI = { API_VERSION: API_VERSION, open: open, card: card, _board: board,
   /* the check: where the flow is, and the play on the court */
   _state: function(){ return S ? { screen: S.screen, i: S.i, practice: S.practice, sc: S.sc ? S.sc.id : null, live: live } : null; } };
 open();

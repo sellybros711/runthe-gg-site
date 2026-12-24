@@ -3,9 +3,14 @@
  * window.FG, and node can require it (check-game.mjs). The plays are plays.js,
  * the screens ui.js, the way onto the court court.js. No DOM and no clock here.
  *
- * THE DAY IS UTC (dayOf), so the five are the same five for everybody at the
- * same moment. The other dailies on this site turn over at midnight Eastern.
- * dayOf and nextAt are the two lines to change if this one should too.
+ * THE DAY IS EASTERN (the owner, 2026-12-24: "match midnight Eastern"), like
+ * every daily on the site: the calendar date in New York, daylight saving and
+ * all, off the browser's own time zone data. A day is carried as a whole number,
+ * days since 1970-01-01, so it sorts and subtracts. isoOf is how the server
+ * writes it. It turned at midnight UTC for its first hours, and the numbers did
+ * not move: 20811 was and is December 24. So a day finished on the evening the
+ * clock changed is that date's day, already done when the date arrives. Nothing
+ * is played twice and no streak breaks (streak looks one day ahead for it).
  *
  * THE DEAL (deal) walks day by day from ANCHOR. Each day shuffles the book on
  * the day's own seed, leaves out every play dealt in the REST days before it,
@@ -51,8 +56,21 @@ function rngOf(seed){ var h = hash(seed); return function(){ h = (h + 0x6D2B79F5
 /* ─── the day and its five ─────────────────────────────────────────────── */
 
 var DAY = 864e5, ANCHOR = 20788 /* 2026-12-01 */, REST = 6, SPAN = 3650;
-function dayOf(t){ return Math.floor((t == null ? Date.now() : +t) / DAY); }
-function nextAt(day){ return (day + 1) * DAY; }
+var ETF = null;
+try { ETF = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }); } catch (e) { ETF = null; }
+function numOf(iso){ var p = String(iso).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / DAY); }
+function isoOf(day){ return new Date(day * DAY).toISOString().slice(0, 10); }
+/* the Eastern day of a moment. A browser with no zone data uses its own date. */
+function dayOf(t){
+  var d = new Date(t == null ? Date.now() : +t);
+  if (ETF) { try { return numOf(ETF.format(d)); } catch (e) {} }
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY);
+}
+/* the moment a day starts: midnight in New York is 4 or 5 in the morning UTC,
+   and which one is asked of that midnight, not of noon, or the two days a year
+   the clocks change would be an hour out */
+function startOf(day){ var a = day * DAY + 4 * 36e5; return dayOf(a) === day ? a : a + 36e5; }
+function nextAt(day){ return startOf(day + 1); }
 function byId(id){ for (var i = 0; i < BOOK.PLAYS.length; i++) if (BOOK.PLAYS[i].id === id) return BOOK.PLAYS[i]; return null; }
 var DEALT = {};
 function deal(day){
@@ -115,11 +133,61 @@ function file(st, day, id, opt, ms, think){
   return { st: st, day: d, grade: g, pts: pts };
 }
 function streak(st, day){
-  var log = clean(st).log, n = 0, d = log[day] != null ? day : day - 1, best = null, run = 0, long = 0, last = null;
+  var log = clean(st).log, n = 0, d = log[day + 1] != null ? day + 1 : log[day] != null ? day : day - 1, best = null, run = 0, long = 0, last = null;
   while (log[d] != null) { n++; d--; }
   Object.keys(log).map(Number).sort(function(a, b){ return a - b; }).forEach(function(k){ run = last === k - 1 ? run + 1 : 1; last = k; long = Math.max(long, run); best = Math.max(best == null ? 0 : best, log[k]); });
   return { cur: n, long: long, best: best, played: Object.keys(log).length };
 }
+/* TWO DEVICES, ONE ACCOUNT. The days are a union. For a day both have, a finished
+   one beats one still going, the first one finished stands, and between two still
+   going the one further along does. The log follows the day it came from, and
+   where the days themselves are gone and two scores disagree, the lower stands. */
+function stable(x){ return x && typeof x === 'object' ? Array.isArray(x) ? '[' + x.map(stable).join() + ']' : '{' + Object.keys(x).sort().map(function(k){ return k + ':' + stable(x[k]); }).join() + '}' : JSON.stringify(x) || 'null'; }
+function pickDay(x, y){
+  if (!x || !y) return x || y;
+  var n = (y.done ? 1 : 0) - (x.done ? 1 : 0) || (x.done ? (+x.at || 0) - (+y.at || 0) : (y.p || []).length - (x.p || []).length);
+  return n < 0 || (n === 0 && stable(x) <= stable(y)) ? x : y;
+}
+function merge(a, b){
+  a = clean(a); b = clean(b);
+  var out = { days: {}, log: {} };
+  Object.keys(Object.assign({}, a.days, b.days)).forEach(function(k){ out.days[k] = pickDay(a.days[k], b.days[k]); });
+  Object.keys(Object.assign({}, a.log, b.log)).forEach(function(k){ var x = a.log[k], y = b.log[k]; out.log[k] = x == null ? y : y == null ? x : Math.min(x, y); });
+  Object.keys(out.days).forEach(function(k){ if (out.days[k].done) out.log[k] = out.days[k].s; });
+  trim(out.days, KEEP); trim(out.log, LOG_KEEP);
+  return out;
+}
+/* what goes to the account: the last few days in full, and every score */
+function pack(st){ st = clean(st); return { days: trim(st.days, 3), log: st.log }; }
+/* only ever grows under merge: the newest day, days finished, how far into it */
+function progress(st){ st = clean(st); var k = Object.keys(st.days).map(Number).filter(isFinite), last = k.length ? Math.max.apply(null, k) : 0; return last * 1024 + Math.min(127, Object.keys(st.log).length) * 8 + (last ? Math.min(7, (st.days[last].p || []).length) : 0); }
+function empty(st){ st = clean(st); return !Object.keys(st.days).length && !Object.keys(st.log).length; }
+
+/* ─── the board ────────────────────────────────────────────────────────────
+   THE BOARD COUNTS READS, NOT SPEED. How fast you answered is a number only this
+   page ever sees, so a script could send any it liked. The server is sent which
+   option was picked in each play and nothing else. It deals the day itself, with
+   this file, and grades the answers (functions/_floor-general/api.js). */
+var BOARD_MAX = READ.best * N;
+function boardOf(day, picks){
+  var set = deal(day);
+  if (!Array.isArray(picks) || picks.length !== set.length) return null;
+  var out = { day: day, picks: [], score: 0, best: 0 };
+  for (var i = 0; i < set.length; i++) {
+    var p = picks[i], sc = byId(set[i]);
+    if (!Array.isArray(p) || p[0] !== set[i] || !Number.isInteger(p[1]) || p[1] < -1 || p[1] >= sc.o.length) return null;
+    var g = gradeOf([p[0], p[1]]);
+    out.picks.push(p[1]); out.score += READ[g]; if (g === 'best') out.best++;
+  }
+  return out;
+}
+/* what a day counts on the board, off a finished day's own answers */
+function readsOf(d){ return d.p.reduce(function(a, p){ return a + READ[gradeOf(p)]; }, 0); }
+/* A run can be posted on its own day, and for GRACE hours after, so one that ran
+   past midnight still counts. The server holds the same rule. */
+var GRACE = 3;
+function postable(day, t){ var now = t == null ? Date.now() : +t, d = dayOf(now); return d === day || (d === day + 1 && now < startOf(d) + GRACE * 36e5); }
+
 /* ─── what is said ─────────────────────────────────────────────────────── */
 
 function say(sc, line){ return String(line).replace(/\{clock\}/g, sc.clock).replace(/\{lead\}/g, Math.abs(sc.mar || 0)); }
@@ -343,7 +411,8 @@ var API = {
   API_VERSION: API_VERSION, KEY: KEY, N: N, READ: READ, SPEED: SPEED, GRADES: GRADES, GRADE_WORD: GRADE_WORD, LETTERS: LETTERS, THINK: THINK, MAKE: MAKE, REST: REST, ANCHOR: ANCHOR,
   CATS: BOOK.CATS, PLAYS: BOOK.PLAYS, byId: byId, dayOf: dayOf, nextAt: nextAt, deal: deal, flipOf: flipOf, numberOf: numberOf,
   thinkOf: thinkOf, speedPts: speedPts, points: points, letter: letter, gradeOf: gradeOf, scoreOf: scoreOf, bestOf: bestOf,
-  clean: clean, today: today, file: file, streak: streak,
+  clean: clean, today: today, file: file, streak: streak, merge: merge, pack: pack, progress: progress, empty: empty, stable: stable, isoOf: isoOf, numOf: numOf, startOf: startOf,
+  BOARD_MAX: BOARD_MAX, boardOf: boardOf, readsOf: readsOf, GRACE: GRACE, postable: postable,
   say: say, caps: caps, bugWord: bugWord, shareText: shareText, SQ: SQ, spots: spots, specFor: specFor, drive: drive,
 };
 if (isNode) module.exports = API;

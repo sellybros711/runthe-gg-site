@@ -33,6 +33,8 @@ on:
       - 'bar/**'
       - 'soccer/**'
       - 'floor-general/**'
+      - 'functions/_floor-general/**'
+      - 'functions/api/floor-general/**'
       - 'scripts/check-dashes.mjs'
       - '.github/workflows/dash-check.yml'
   push:
@@ -56,6 +58,8 @@ on:
       - 'bar/**'
       - 'soccer/**'
       - 'floor-general/**'
+      - 'functions/_floor-general/**'
+      - 'functions/api/floor-general/**'
       - 'scripts/check-dashes.mjs'
       - '.github/workflows/dash-check.yml'
   workflow_dispatch: {}

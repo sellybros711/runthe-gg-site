@@ -501,6 +501,14 @@ function alsoOf(a, b) {
   return out;
 }
 
+/* A METER THAT MOVED ON ITS OWN SAYS WHY. The feed's line for a move no answer
+   made (a stretch played, a new coach, a season filed): what it was, what it
+   is, by how much, and the reason. The page draws kind `filed` with the
+   meter's own icon (career-ui.js beatLi). */
+function whyBeat(k, label, was, now, why) {
+  return { kind: 'filed', text: label + ' ' + was + ' to ' + now + '. ' + why, tone: '', k, was, now, d: now - was, why };
+}
+
 function logIt(L, text, tone) {
   L.log.push({ y: L.year, t: say(L, text), tone: tone || '' });
   if (L.log.length > 400) L.log.splice(0, L.log.length - 400);
@@ -919,7 +927,9 @@ function coachCarousel(L, beats) {
       const txt = line(m);
       beats && beats.push({ kind: 'coach', text: txt, tone: '' });
       logIt(L, txt, '');
+      const was = L.m.trust;
       L.m.trust = 50;
+      if (beats && was !== 50) beats.push(whyBeat('trust', 'Coach trust', was, 50, dot('You start fresh with ' + m.in.n)));
     }
   }
   const wire = moves.filter((m) => m.c !== L.team);
@@ -3554,7 +3564,13 @@ function playChunk(L, chunk, beats) {
     s.g = g;
     if (rng() < gameP(net, home)) { s.w++; box[box.length - 1][3] = 1; } else s.l++;
   }
+  /* The minutes cost the body, and the feed says so. The size is his minutes a
+     night over the stretch, games missed or not, so a stretch he sat out is
+     not put on minutes he never played. */
+  const was = L.m.health;
   bump(L, { health: -Math.round(role.min * 0.1 * ((to - from + 1) / 27)) });
+  if (L.m.health !== was) beats.push(whyBeat('health', 'Health', was, L.m.health, box.some((r) => r[4] >= 0)
+    ? 'The cost of about ' + per(Math.round(role.min), 'minutes') + ' a night.' : 'The season wears on you, even when you sit.'));
 }
 
 function perGame(s) {
@@ -4058,7 +4074,7 @@ const MOMENTS = {
       { label: 'Drive and kick it out', hint: 'Find the open man', p: 0.38 },
     ] },
   ft: { w: () => 2, scene: 'Free throw line', title: 'Down one, two free throws',
-    text: (L, o) => 'Fouled with two seconds left against the ' + o + ". The whole building's trying to get in your head.",
+    text: (L, o) => 'Down one to the ' + o + '. Two free throws. Make both.',
     opts: (L) => [
       { label: 'Step right to the line', hint: feel(L.rt.sho, 'Your stroke is automatic', 'Breathe and shoot', 'Hope your form holds'), p: clamp(0.6 + (L.rt.sho - 50) * 0.006 + (L.rt.iq - 50) * 0.002, 0.42, 0.95), play: 'ft' },
       { label: 'Let them ice you', hint: 'Two timeouts, a long wait', p: clamp(0.56 + (L.rt.sho - 50) * 0.006 + (L.rt.iq - 50) * 0.004, 0.4, 0.93) },
@@ -4333,15 +4349,17 @@ ANSWER.clutch = function(L, card, i, opt, rng, beats, touch, touches) {
   }
   cur.games.push(made ? 1 : 0);
   if (made) { cur.w = 4; L.flags.g7 = (L.flags.g7 || 0) + 1; clutchHit(L, beats); remember(L, 'g7.made', true); bump(L, { fame: 10, morale: 10 }); text = 'Good! Series over. You\'ll be watching that one for the rest of your life.'; tone = 'gold'; }
-  else { cur.l = 4; bump(L, { morale: -10 }); text = 'No good. The whole building goes quiet.'; tone = 'bad'; }
+  else { cur.l = 4; bump(L, { morale: -10 }); text = 'No good. ' + g7Hush(card); tone = 'bad'; }
   logIt(L, 'Game 7 against the ' + nick(cur.opp) + ': ' + (made ? 'hit the winner.' : 'missed the last shot.'), made ? 'gold' : 'bad');
   endSeries(L, beats);
   return { text, tone, made, won, shots, contest };
 };
+/* A lost Game 7 is quiet at home and loud on the road. */
+const g7Hush = (card) => card.ctx && (card.ctx.home === false || card.ctx.home === 0) ? 'Their whole building erupts.' : 'The whole building goes quiet.';
 /* The last possession of a duel game, told by what you did and how it went. */
 const G7_TEXT = {
   shot: { MW: 'Good! Series over. You\'ll watch that one for the rest of your life.', ML: 'Good! Then they go the length of the floor in 1.4 seconds. Series over the wrong way.',
-    mW: 'No good. {dmate} flies in and tips it home at the horn. Series!', mL: 'No good. The whole building goes quiet.' },
+    mW: 'No good. {dmate} flies in and tips it home at the horn. Series!', mL: 'No good. {quiet}' },
   pass: { MW: 'You draw two and find {dmate}. Splash. Series!', ML: 'You find {dmate}. He buries it. They answer at the horn.',
     mW: 'The pass is late. {dmate} forces it up and it rolls in. Series!', mL: 'The pass is late. The shot clock beats him. Series over.' },
 };
@@ -4362,7 +4380,7 @@ function duelGame(L, base, made, rng, card, i, beats, label) {
   }
   if (i === 3 && mate) relate(L, 'tm', made ? 16 : 8, 'You trusted him with the last possession of ' + label + '.', mate);
   else if (!made && won && mate) relate(L, 'tm', 10, 'He saved you in ' + label + '.', mate);
-  const text = (label === 'Game 7' ? G7_TEXT : AM_TEXT)[i === 3 ? 'pass' : 'shot'][(made ? 'M' : 'm') + (won ? 'W' : 'L')].replace(/\{dmate\}/g, mate || 'A teammate');
+  const text = (label === 'Game 7' ? G7_TEXT : AM_TEXT)[i === 3 ? 'pass' : 'shot'][(made ? 'M' : 'm') + (won ? 'W' : 'L')].replace(/\{dmate\}/g, mate || 'A teammate').replace('{quiet}', g7Hush(card));
   return { won, text };
 }
 // ─── the offseason ──────────────────────────────────────────────────────────
@@ -7234,7 +7252,8 @@ const MOMENT_SAY = {
   buzzer: [['The clock says eight. It\'s yours.', 'Tie game, and the play is dead', 'Tied, eight seconds left. Who takes it?', 'Eight seconds. Tied. Your ball.', 'The play broke. The ball found you.'],
     [(o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.', (o) => 'The ' + o + ' switch everything. Eight seconds, and you have it.', (o) => 'Tie game against the ' + o + '. Your number gets called.']],
   ft: [['Two shots. One point down.', 'Everybody else can sit down now', 'Down one, two free throws', 'Two shots to win it', 'The line, down one'],
-    [(o) => 'Fouled with two seconds left against the ' + o + '. The whole building\'s trying to get in your head.', (o) => 'Down one to the ' + o + '. Two free throws. Make both.', (o) => 'The ' + o + ' fans are waving everything they own behind the basket.']],
+    /* WHOSE BUILDING IT IS: only a road crowd works on you at the line. */
+    [(o, home) => 'Fouled with two seconds left against the ' + o + (home ? '. Your whole building is holding its breath.' : '. The whole building\'s trying to get in your head.'), (o) => 'Down one to the ' + o + '. Two free throws. Make both.', (o, home) => home ? 'Your fans go silent behind the basket. The ' + o + ' are up one.' : 'The ' + o + ' fans are waving everything they own behind the basket.']],
   poster: [['He\'s in the way', 'The lane is open. Almost.', 'One man between you and the rim', 'A runout, and one big in the way', 'He\'s daring you'],
     [(o) => 'A runout against the ' + o + '. Their big\'s planted in the lane, daring you.', (o) => 'You beat everybody down the floor. One ' + o + ' big is waiting.', (o) => 'Open floor against the ' + o + '. Their center wants the charge.']],
   block: [['He hasn\'t seen you yet', 'Four steps back. Go or don\'t.', 'He thinks he\'s gone. Chase him?', 'A breakaway the other way', 'Four steps behind'],
@@ -7253,7 +7272,7 @@ VARY.moment = (L, c, r) => {
   if (!P) return;
   const o = nick(c.ctx.opp);
   c.title = freshPick(L, 'v:mo:t:' + c.ctx.m, P[0], r);
-  c.text = freshPick(L, 'v:mo:x:' + c.ctx.m, P[1], r)(o);
+  c.text = freshPick(L, 'v:mo:x:' + c.ctx.m, P[1], r)(o, c.ctx.home !== 0); /* no game named is drawn in his own building (scenes.js playSpec) */
 };
 VARY.fa = (L, c, r) => {
   if (!/^Money, minutes or a ring/.test(c.text || '')) return;
@@ -11923,7 +11942,7 @@ const BEATS = {
     t: { red: ['The game you circled is here', 'Red marker night: the <opp>', 'You\'ve been waiting on the <opp>'], team: ['The <opp>. Fifteen steaks later.', 'The whole team circled this one'] },
     x: { red: ['Fourth quarter, and it\'s close. You\'ve been thinking about this one since the schedule came out.', 'You\'ve got chalk on your hands and a plan. It\'s close, and it\'s late.', 'You barely slept. It\'s the fourth, it\'s tight, and everybody knows.'], team: ['Nobody left early. Nobody wants the dinner to be for nothing. It\'s close.', 'Fourth quarter, and it\'s close. {tm} points at you, then at the floor.'] },
     o: {
-      red: [Y('Take the last possession', 'You circled it. Go get it.', {}, 'You wave everybody off. It\'s yours.', { play: 'o' }), Y('Guard their best man', 'Win it on that end', {}, 'You tell {coach} you\'ve got him. Nobody argues.', { play: 'd' }), Y('Play it like any game', 'Cool head', { trust: 1 }, { W: '<p> points and a win. Quiet handshake, quiet bus.', L: '<p> points and a loss. You wash the red off the fridge.' }, { won: 1 })],
+      red: [Y('Take the last possession', 'You circled it. Go get it.', {}, 'You wave everybody off. It\'s yours.', { play: 'o' }), Y('Guard their best man', 'Win it on that end', {}, 'You tell {coach} you\'ve got him. Nobody argues.', { play: 'd' }), Y('Play it like any game', 'Cool head', { trust: 1 }, { W: '<p> points and a win. Quiet handshake, quiet walk out.', L: '<p> points and a loss. You wash the red off the fridge.' }, { won: 1 })],
       team: [Y('Get everybody a touch', 'It\'s their game too', { trust: 1 }, { W: 'Five guys touch it on the last trip. A win. Steaks again.', L: 'Five guys touch it on the last trip. A loss. No steaks.' }, { won: 1, rep: [0, 1] }), Y('Take it yourself', 'You paid for dinner', {}, 'They clear out. Dinner had a price.', { play: 'o' })],
     },
   },
@@ -11950,19 +11969,19 @@ const BEATS = {
     },
   },
   reunion: {
-    room: 'arena', at: 'early mid late', w: 6, gap: 3, night: 1, tag: 'Visitors\' tunnel', f: (L, F) => { const r = F.old && F.was.t === F.old ? nightAgainst(F, F.old) : null; return r ? nightOf(r) : null; },
+    room: 'arena', at: 'early mid late', w: 6, gap: 3, night: 1, tag: 'Tunnel', f: (L, F) => { const r = F.old && F.was.t === F.old ? nightAgainst(F, F.old) : null; return r ? nightOf(r) : null; },
     t: ['Your old team tonight: the <opp>', 'The <opp>. You know every play they run.'],
-    x: ['They run a video for you. You\'re not sure where to look.', 'The equipment guy hugs you. Then the game starts, and nobody hugs anybody.'],
+    x: ['Half their bench still calls you by your nickname. You\'re not sure where to look.', 'Their equipment guy hugs you. Then the game starts, and nobody hugs anybody.'],
     o: [
       Y('Show them what they lost', 'It\'s personal', {}, 'It\'s late, it\'s close, and you want it bad.', { play: 'o', rep: [1, -1] }),
-      Y('Wave to the crowd', 'They were good to you', { morale: 1, fame: 1, trust: -1 }, { W: 'They stand for you. Then you beat them by the end. <p> points.', L: 'They stand for you. Then they beat you. <p> points.' }, { won: 1, rep: [2, 1] }),
+      Y('Wave to their bench', 'They were good to you', { morale: 1, fame: 1, trust: -1 }, { W: 'They wave back. Then you beat them by the end. <p> points.', L: 'They wave back. Then they beat you. <p> points.' }, { won: 1, rep: [2, 1] }),
       Y('Tell {coach} their plays', 'You still know them', { trust: 1, morale: -1 }, { W: 'You call out three sets before they run them. A win.', L: 'They changed everything. Of course they did. A loss.' }, { won: 1, rep: [-1, 1] }),
     ],
   },
   champs: {
     at: 'early mid late', w: 3, gap: 3, night: 1, tag: 'Shootaround', f: (L, F) => F.champ && F.champ !== L.team ? nightOf(nightAgainst(F, F.champ)) : null,
     t: ['The champs are next: the <opp>', 'The <opp> still walk like champs', 'Tonight you find out: the <opp>', 'The banner in the other gym is new'],
-    x: ['Their banner is hanging right over the visitors\' bench. That\'s not an accident.', 'Everybody plays them like it\'s June. They\'re used to it. Are you?', 'National TV. Nobody on that side has looked at you once.', '{coach} wrote the <opp> on the board. Nothing under it.'],
+    x: ['They\'ve got the ring and they walk like it. That\'s not an accident.', 'Everybody plays them like it\'s June. They\'re used to it. Are you?', 'National TV. Nobody on that side has looked at you once.', '{coach} wrote the <opp> on the board. Nothing under it.'],
     o: [
       Y('Ask for the big minutes', 'You want to be measured', {}, 'You\'re still out there late, and it\'s still a game.', { play: 'o' }),
       Y('Take their best scorer', 'Measure him instead', {}, 'You\'ve got him. All night, and on the last trip.', { play: 'd' }),
@@ -12309,7 +12328,7 @@ const BEATS = {
     o: [
       Y('Put it on your back', 'Give me the ball', {}, 'Late, tight, and your number\'s called.', { play: 'o' }),
       Y('Win it with a stop', 'One stop', {}, 'You clap twice and slide over to their best man.', { play: 'd' }),
-      Y('Keep the group calm', 'Breathe', { trust: 1 }, { W: 'Nobody rushes. <p> points and a win you needed.', L: 'Nobody rushes. It slips away anyway. A long quiet flight.' }, { won: 1, rep: [0, 1] }),
+      Y('Keep the group calm', 'Breathe', { trust: 1 }, { W: 'Nobody rushes. <p> points and a win you needed.', L: 'Nobody rushes. It slips away anyway. A long quiet night.' }, { won: 1, rep: [0, 1] }),
     ],
   },
   toprest: {
@@ -12631,7 +12650,7 @@ OPT_ALT.beat = OPT_ALT.beat_room = {
   'Get this one back': ['Go even it up', 'Take it right at him', 'Ask for the ball'],
   'Make him earn it': ['Guard every step', 'Get into his shirt'],
   'Show them what they lost': ['Make them miss you', 'Go for the big one'],
-  'Wave to the crowd': ['Tap your heart twice', 'Clap back at the crowd'],
+  'Wave to their bench': ['Tap your heart twice', 'Nod at their bench'],
   'Ask for the big minutes': ['Stay on the floor late', 'Take the big shot', '"Leave me in"'],
   'Take their best scorer': ['Guard their star', 'Draw the hard assignment', '"Give me their guy"'],
   'Watch how they do it': ['Study them up close', 'Take notes all night'],
@@ -13268,7 +13287,7 @@ function filedSay(L, began, mid, pg, beats) {
   }
   L.flags.filed = { y: s.year, rows };
   const fell = rows.filter((r) => r.d < 0).sort((a, b) => a.d - b.d)[0];
-  if (fell) beats.push({ kind: 'filed', text: fell.label + ' ' + fell.was + ' to ' + fell.now + '. ' + fell.why, tone: '', k: fell.k, was: fell.was, now: fell.now });
+  if (fell) beats.push(whyBeat(fell.k, fell.label, fell.was, fell.now, fell.why));
 }
 function overseasYear(L, beats) {
   if (L.age >= 37) { retire(L, beats, 'Retired overseas at ' + L.age + '.'); return; }

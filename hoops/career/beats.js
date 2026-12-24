@@ -182,7 +182,7 @@ const BEATS = {
     t: { red: ['The game you circled is here', 'Red marker night: the <opp>', 'You\'ve been waiting on the <opp>'], team: ['The <opp>. Fifteen steaks later.', 'The whole team circled this one'] },
     x: { red: ['Fourth quarter, and it\'s close. You\'ve been thinking about this one since the schedule came out.', 'You\'ve got chalk on your hands and a plan. It\'s close, and it\'s late.', 'You barely slept. It\'s the fourth, it\'s tight, and everybody knows.'], team: ['Nobody left early. Nobody wants the dinner to be for nothing. It\'s close.', 'Fourth quarter, and it\'s close. {tm} points at you, then at the floor.'] },
     o: {
-      red: [Y('Take the last possession', 'You circled it. Go get it.', {}, 'You wave everybody off. It\'s yours.', { play: 'o' }), Y('Guard their best man', 'Win it on that end', {}, 'You tell {coach} you\'ve got him. Nobody argues.', { play: 'd' }), Y('Play it like any game', 'Cool head', { trust: 1 }, { W: '<p> points and a win. Quiet handshake, quiet bus.', L: '<p> points and a loss. You wash the red off the fridge.' }, { won: 1 })],
+      red: [Y('Take the last possession', 'You circled it. Go get it.', {}, 'You wave everybody off. It\'s yours.', { play: 'o' }), Y('Guard their best man', 'Win it on that end', {}, 'You tell {coach} you\'ve got him. Nobody argues.', { play: 'd' }), Y('Play it like any game', 'Cool head', { trust: 1 }, { W: '<p> points and a win. Quiet handshake, quiet walk out.', L: '<p> points and a loss. You wash the red off the fridge.' }, { won: 1 })],
       team: [Y('Get everybody a touch', 'It\'s their game too', { trust: 1 }, { W: 'Five guys touch it on the last trip. A win. Steaks again.', L: 'Five guys touch it on the last trip. A loss. No steaks.' }, { won: 1, rep: [0, 1] }), Y('Take it yourself', 'You paid for dinner', {}, 'They clear out. Dinner had a price.', { play: 'o' })],
     },
   },
@@ -209,19 +209,19 @@ const BEATS = {
     },
   },
   reunion: {
-    room: 'arena', at: 'early mid late', w: 6, gap: 3, night: 1, tag: 'Visitors\' tunnel', f: (L, F) => { const r = F.old && F.was.t === F.old ? nightAgainst(F, F.old) : null; return r ? nightOf(r) : null; },
+    room: 'arena', at: 'early mid late', w: 6, gap: 3, night: 1, tag: 'Tunnel', f: (L, F) => { const r = F.old && F.was.t === F.old ? nightAgainst(F, F.old) : null; return r ? nightOf(r) : null; },
     t: ['Your old team tonight: the <opp>', 'The <opp>. You know every play they run.'],
-    x: ['They run a video for you. You\'re not sure where to look.', 'The equipment guy hugs you. Then the game starts, and nobody hugs anybody.'],
+    x: ['Half their bench still calls you by your nickname. You\'re not sure where to look.', 'Their equipment guy hugs you. Then the game starts, and nobody hugs anybody.'],
     o: [
       Y('Show them what they lost', 'It\'s personal', {}, 'It\'s late, it\'s close, and you want it bad.', { play: 'o', rep: [1, -1] }),
-      Y('Wave to the crowd', 'They were good to you', { morale: 1, fame: 1, trust: -1 }, { W: 'They stand for you. Then you beat them by the end. <p> points.', L: 'They stand for you. Then they beat you. <p> points.' }, { won: 1, rep: [2, 1] }),
+      Y('Wave to their bench', 'They were good to you', { morale: 1, fame: 1, trust: -1 }, { W: 'They wave back. Then you beat them by the end. <p> points.', L: 'They wave back. Then they beat you. <p> points.' }, { won: 1, rep: [2, 1] }),
       Y('Tell {coach} their plays', 'You still know them', { trust: 1, morale: -1 }, { W: 'You call out three sets before they run them. A win.', L: 'They changed everything. Of course they did. A loss.' }, { won: 1, rep: [-1, 1] }),
     ],
   },
   champs: {
     at: 'early mid late', w: 3, gap: 3, night: 1, tag: 'Shootaround', f: (L, F) => F.champ && F.champ !== L.team ? nightOf(nightAgainst(F, F.champ)) : null,
     t: ['The champs are next: the <opp>', 'The <opp> still walk like champs', 'Tonight you find out: the <opp>', 'The banner in the other gym is new'],
-    x: ['Their banner is hanging right over the visitors\' bench. That\'s not an accident.', 'Everybody plays them like it\'s June. They\'re used to it. Are you?', 'National TV. Nobody on that side has looked at you once.', '{coach} wrote the <opp> on the board. Nothing under it.'],
+    x: ['They\'ve got the ring and they walk like it. That\'s not an accident.', 'Everybody plays them like it\'s June. They\'re used to it. Are you?', 'National TV. Nobody on that side has looked at you once.', '{coach} wrote the <opp> on the board. Nothing under it.'],
     o: [
       Y('Ask for the big minutes', 'You want to be measured', {}, 'You\'re still out there late, and it\'s still a game.', { play: 'o' }),
       Y('Take their best scorer', 'Measure him instead', {}, 'You\'ve got him. All night, and on the last trip.', { play: 'd' }),
@@ -568,7 +568,7 @@ const BEATS = {
     o: [
       Y('Put it on your back', 'Give me the ball', {}, 'Late, tight, and your number\'s called.', { play: 'o' }),
       Y('Win it with a stop', 'One stop', {}, 'You clap twice and slide over to their best man.', { play: 'd' }),
-      Y('Keep the group calm', 'Breathe', { trust: 1 }, { W: 'Nobody rushes. <p> points and a win you needed.', L: 'Nobody rushes. It slips away anyway. A long quiet flight.' }, { won: 1, rep: [0, 1] }),
+      Y('Keep the group calm', 'Breathe', { trust: 1 }, { W: 'Nobody rushes. <p> points and a win you needed.', L: 'Nobody rushes. It slips away anyway. A long quiet night.' }, { won: 1, rep: [0, 1] }),
     ],
   },
   toprest: {
@@ -890,7 +890,7 @@ OPT_ALT.beat = OPT_ALT.beat_room = {
   'Get this one back': ['Go even it up', 'Take it right at him', 'Ask for the ball'],
   'Make him earn it': ['Guard every step', 'Get into his shirt'],
   'Show them what they lost': ['Make them miss you', 'Go for the big one'],
-  'Wave to the crowd': ['Tap your heart twice', 'Clap back at the crowd'],
+  'Wave to their bench': ['Tap your heart twice', 'Nod at their bench'],
   'Ask for the big minutes': ['Stay on the floor late', 'Take the big shot', '"Leave me in"'],
   'Take their best scorer': ['Guard their star', 'Draw the hard assignment', '"Give me their guy"'],
   'Watch how they do it': ['Study them up close', 'Take notes all night'],

@@ -8,6 +8,17 @@
  * stands are the building a possession is played in, painted by its painter
  * from this court's corner, with a reflection of whoever stands on it.
  *
+ * THE MEN ON A COURT ARE THE RETRO SPRITE SET (the owner's call, 2026-12-24):
+ * courtman.js, the men a possession is played with, on a grid where a pixel is
+ * one cell and nothing is finer. A SHOT IS SEEN FROM BEHIND THE MAN TAKING IT
+ * (a jumper, a free throw, a drive: MOMENTS says behind), through the
+ * possession's own camera (court3p.js). A READ IS SEEN FROM THE SIDE (a stop, a
+ * chase-down, a pass, a lob, the post, a lane), because what you are timing is
+ * one man moving across another. The clips are the same clips either way: they
+ * are written along the play line, and behindDraw() lays that line up the
+ * floor. Everything below about fine traces and the paint workers is the rooms
+ * and the ceremonies, which are drawn by baller.js as they always were.
+ *
  * ONE GRID, TRACED FINE. Every coordinate here is a sprite cell, and the
  * canvas holds R fine pixels a cell (st.R, 2 to 4), chosen so a fine pixel
  * is a whole number of device pixels. The men, the ball, the rim and the
@@ -59,8 +70,8 @@
  */
 (function(){
 'use strict';
-var B = window.RTF_BALLER, K = window.RTF_KIT;
-if (!B || !K) return;
+var B = window.RTF_BALLER, K = window.RTF_KIT, CM = window.RTF_COURTMAN, W3 = window.RTF_3P;
+if (!B || !K || !CM || !W3) return;
 var S = window.RTF_SOUND || { cue: function(){}, crowd: function(){}, on: function(){ return false; } };
 var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
 var TICK = 1000 / 12;
@@ -162,6 +173,27 @@ var CSS = [
 '@keyframes ctL3{from{transform:translateX(-110%)}to{transform:none}}',
 '@media (prefers-reduced-motion:reduce){.ct-bug .clk.hot,.ct-l3,.ct-fbk{animation:none}}',
 ].join('\n');
+/* ─── the men of the court ─── */
+/* A man here is courtman.js's, painted at the court's own cell and kept as a
+   canvas. The camera is off a corner, so a man going at the rim (to the right)
+   is seen from his side and a little from the front; flip is the other way. */
+var SIDE_H = 62, KITS = {}, ARTS = new Map();
+function kitFor(who){
+  var k = who._ck || JSON.stringify([who.look, who.c1, who.c2, who.num, who.faceless ? 1 : 0, who.age >= 33 ? who.age : 0, who.faceless ? null : who.cwear || null]);
+  return KITS[k] || (KITS[k] = CM.kit(who.look, { c1: who.c1, c2: who.c2, num: who.num, age: who.age, faceless: who.faceless, cwear: who.cwear }));
+}
+function artOf(who, pose, flip, R){
+  var kt = kitFor(who), k = kt.key + '|' + pose + '|' + (flip ? 1 : 0) + '|' + R, c = ARTS.get(k);
+  if (c) return c;
+  var a = W3.manArt(kt, pose, flip ? 5 : 3, SIDE_H * R);
+  c = { cv: canvasOf(a), ax: a.ax / R, ay: a.ay / R, w: a.w / R, h: a.h / R };
+  ARTS.set(k, c); if (ARTS.size > 500) ARTS.delete(ARTS.keys().next().value);
+  return c;
+}
+function canvasOf(a){ if (a.cv) return a.cv; var cv = document.createElement('canvas'), c, im; cv.width = a.w; cv.height = a.h; c = cv.getContext('2d'); im = c.createImageData(a.w, a.h); new Uint32Array(im.data.buffer).set(a.d); c.putImageData(im, 0, 0); return a.cv = cv; }
+/* a dribble on the move is run, not stood through */
+function strideOf(pose, moved, t){ if (moved < 0.7) return pose; var m = /^(dribble|walk)(\d)$/.exec(pose); if (!m) return pose; var f = ((Math.floor(t) % 6) + 6) % 6; return m[1] === 'walk' ? 'run' + f : 'drun' + f + (+m[2] % 2 ? 'd' : 'u'); }
+
 function cssOnce(){
   if (document.getElementById('ct-css')) return;
   var st = document.createElement('style'); st.id = 'ct-css'; st.textContent = CSS; document.head.appendChild(st);
@@ -317,9 +349,13 @@ function fineRes(k){
   for (var r = 4; r >= 2; r--) { var q = d / r; if (q >= 1 && Math.abs(q - Math.round(q)) < 0.01) return r; }
   return Math.max(1, Math.min(4, Math.floor(d)));
 }
+/* the court's own grid: a pixel is a cell, or half of one where a cell is so
+   big (a desk) that half is still a whole number of screen pixels over two */
+function gridRes(k){ var d = k * (window.devicePixelRatio || 1); return k >= 4 && Math.abs(d / 2 - Math.round(d / 2)) < 0.01 ? 2 : 1; }
 function stage(host, opts){
   cssOnce();
   opts = opts || {};
+  var retro = !!opts.hoop, back = retro && !!opts.behind;
   var el = document.createElement('div');
   el.className = 'ct';
   el.style.setProperty('--c1', opts.bug1 || opts.c1 || '#c8102e');
@@ -363,6 +399,7 @@ function stage(host, opts){
        here dropped the floor line a quarter of a phone screen in one frame,
        with the shot in the air. Held, the canvas keeps its cell, its top and
        every row it had, and only grows floor at the bottom. */
+    if (back && st.W3 && st.W3.tex().ready && st.hold && Math.ceil(W / st.k) === st.cw) { if (H !== st.boxH) { backFit(W, H, true); draw(); } return; }
     if (st.hold && st.room && Math.ceil(W / st.k) === st.cw) {
       var top0 = st.top != null ? st.top : st.H - st.ch * st.k;
       var ch2 = Math.max(st.floorY + 8, Math.ceil((H - top0) / st.k));
@@ -377,7 +414,7 @@ function stage(host, opts){
     var k = Math.max(2, Math.min(Math.floor((H - (opts.pad || 0)) / 124), Math.floor(W / 130)));
     var cw = Math.ceil(W / k), ch = Math.floor(H / k);
     st.H = H;
-    var R = fineRes(k);
+    var R = retro ? gridRes(k) : fineRes(k);
     if (cw === st.cw && ch === st.ch && R === st.R && st.room) return;
     st.k = k; st.cw = cw; st.ch = ch; st.R = R;
     cv.width = cw * R; cv.height = ch * R;
@@ -402,6 +439,7 @@ function stage(host, opts){
     var rimX = Math.round(Math.min(cw * 0.8, cw / 2 + 74));
     st.rim = [rimX, Math.max(18, st.floorY - 86)];  /* ten feet, foreshortened by the camera looking down */
     st.floor = null;
+    if (back) { st.fy = Math.round(ch * 0.4); backFit(W, H); draw(); return; }
     if (opts.hoop && arena()) {
       /* A TALL PHONE SPENDS ITS SPARE ROWS ON FLOOR: the play stands higher and
          the near side of the court runs down under it. st.fy is where the stands
@@ -412,19 +450,8 @@ function stage(host, opts){
       setBack(cw, ch, rimX, R);
       pave();
     }
-    /* his whole vocabulary, in the background behind anything urgent: the
-       next moment of this career starts fine from its first frame */
-    /* the men on the floor now come before his vocabulary for later */
     if (st.warmCast) st.warmCast();
     rewarm();
-    /* asked once the stage has settled on its trace size (a desk screen
-       first fits a size coarser for a frame, and that first ask traced all
-       43 frames at a size nothing drew, while the real size was never asked) */
-    if (R > 1 && opts.me && opts.hoop && st.warmed !== R) settle(function(){
-      if (st.dead || st.R !== R || st.warmed === R) return;
-      st.warmed = R;
-      Object.keys(B.SETS || {}).forEach(function(n){ for (var i = 0; i < B.SETS[n]; i++) askFine(opts.me, n + i, st.yaw, R, false, st); });
-    });
     if (opts.hoop && arena()) { draw(); return; }
     var art = K.room(opts.room || 'nba', cw, ch, { c1: roomC1, c2: roomC2, floorAt: st.fy / ch, seed: 'court:' + (opts.room || 'nba'), spotAt: 0.5 });
     var im = new Image();
@@ -433,6 +460,117 @@ function stage(host, opts){
     draw();
   }
   st.fit = fit;
+  /* where the picture's floor starts, in CSS pixels down the court's box: the
+     line of the stands from the side, the horizon from behind */
+  st.line = function(){ return back ? (st.B3 ? st.B3.hy * st.W3.cell / st.W3.dpr : 0) : cv.offsetTop + st.fy * cv.offsetHeight / st.ch; };
+
+  /* ── FROM BEHIND ──
+     The same clips, up the floor instead of across it. A clip counts cells
+     along the play line to the rim's own spot; FEET says how far out from the
+     rim that is on a real floor (the side court is drawn short, so its line
+     and an arm's reach at the rim agree). Up the picture 8.6 cells are a foot. */
+  var FEET = [[0, 0], [12, 0.9], [26, 2.2], [34, 6], [46, 13], [54, 14.6], [58, 15.4], [70, 24.2], [82, 29], [98, 37], [130, 43]];
+  function feetOut(c){ var sg = c < 0 ? -1 : 1; c = Math.abs(c); for (var i = 1; i < FEET.length; i++) if (c <= FEET[i][0] || i === FEET.length - 1) { var a = FEET[i - 1], b = FEET[i]; return sg * (a[1] + (b[1] - a[1]) * Math.min(1.2, (c - a[0]) / (b[0] - a[0]))); } return 0; }
+  function backFit(W, H, keep){
+    var dpr = window.devicePixelRatio || 1, cell = Math.max(1, Math.round((W >= 760 ? 3 : 2.33) * dpr));
+    if (!st.W3) { st.W3 = W3.make(cv, { c1: roomC1, c2: roomC2, mine: opts.c1, theirs: opts.oc || '#3a4566', small: /^(hs|gl)$/.test(opts.room || '') }); }
+    st.W3.size(W, H, dpr, cell); st.boxH = H;
+    cv.style.left = '0'; cv.style.top = '0'; cv.style.bottom = 'auto'; cv.style.transform = 'none';
+    /* the controls leave when you let go and the box grows: the picture keeps
+       its horizon and only gets more floor under it */
+    if (!keep || !st.B3) { var free = H - (opts.pad || 0) - 34; st.B3 = { w: st.W3.w, man: clamp(free * (W >= 760 ? 0.5 : 0.42), 60, 300) * dpr / cell, feet: (H - (opts.pad || 0) - 12) * dpr / cell }; st.B3.hy = st.B3.feet - st.B3.man * W3.HIGH / 6.6; }
+    st.cam3 = null;
+    if (!st.W3.tex().ready && !st.laying) {
+      st.laying = true;
+      (function more(){ if (st.dead) return; if (!st.W3.tex().step(10)) return requestAnimationFrame(more); st.laying = false; st.held = true; PAINTS++; st.floor = st.room = st.W3; draw(); })();
+    } else if (st.W3.tex().ready) st.floor = st.room = st.W3;
+  }
+  /* where everybody in a clip is on the real floor */
+  function seat(s){
+    var t = st.tick || 0, rx = st.rim[0], n = 0, out = [], me = (s.actors || []).filter(function(a){ return a.who === 'me'; })[0];
+    (s.actors || []).forEach(function(a){
+      var who = a.who === 'me' ? opts.me : a.who; if (!who) return;
+      var y = W3.RIM.y + feetOut(rx - a.x), x = 0, mine = a.who === 'me';
+      if (!mine) {
+        /* a man on the play line would stand inside you or behind the camera: his man is a step to
+           the ball side, and a teammate who was behind you is out on the wing */
+        if (who.c1 === (opts.me || {}).c1 && me && a.x < me.x) { x = -11; y = W3.RIM.y + feetOut(rx - me.x) - 6; }
+        else x = (n++ % 2 ? -1.7 : 1.5);
+      }
+      var was = st.last3 && st.last3[out.length], moved = was && was.who === a.who ? Math.abs(a.x - was.cx) : 0;
+      if (moved > 0) st.run3 = (st.run3 || 0) + moved * 0.06;
+      var turn = /^(cheer|sad)/.test(a.pose) && mine ? !a.flip : !!a.flip;
+      out.push({ who: a.who, k: kitFor(who), a: a, cx: a.x, x: x, y: y, z: (a.jump || 0) / 8.6, pose: strideOf(a.pose, moved * 3, st.run3 * 6), face: turn ? Math.PI : x === 0 || mine ? 0 : Math.atan2(-x, 8), id: 'a' + out.length });
+    });
+    st.last3 = out;
+    return out;
+  }
+  function ball3(b, men){
+    if (!b) return null;
+    var best = null, bd = 1e9, z = Math.max(0.47, (st.playY - b.y) / 8.6);
+    men.forEach(function(m){ var top = m.a.y - 96 - (m.a.jump || 0), d = Math.abs(b.x - m.a.x); if (d < 17 && b.y > top && d < bd) { bd = d; best = m; } });
+    /* in somebody's hands, or bouncing under one */
+    if (best && !/^(shot[34]|stand|cheer|sad|dunk4|block|up|walk|run)/.test(best.a.pose)) {
+      if (/^dribble/.test(best.a.pose)) return { m: best, hand: 1, down: clamp(1 - (z - 0.5) / 2.6, 0, 1) };
+      return { m: best, hand: /^dunk[23]/.test(best.a.pose) ? 1 : 2, top: /^(shot[12]|dunk)/.test(best.a.pose) };
+    }
+    var me = men.filter(function(m){ return m.who === 'me'; })[0], mate = men.filter(function(m){ return m.x < -5; })[0], rx = st.rim[0];
+    if (mate && me && b.x < me.a.x) { var u0 = clamp((b.x - mate.a.x) / Math.max(1, me.a.x - mate.a.x), 0, 1); return { x: lerp(mate.x, me.x, u0), y: lerp(mate.y, me.y, u0), z: z }; }
+    if (me && b.x <= rx + 1 && b.x > me.a.x && z > 3) { var u = clamp((b.x - me.a.x) / Math.max(1, rx - me.a.x), 0, 1); return { x: 0, y: lerp(me.y, W3.RIM.y, u), z: z }; }
+    return { x: (b.x - rx) * 0.05, y: W3.RIM.y + feetOut(rx - b.x), z: z };
+  }
+  function behindDraw(s){
+    var w = st.W3, B3 = st.B3, now = performance.now() / 1000, dt = Math.min(0.1, st.t3 ? now - st.t3 : 0.016); st.t3 = now;
+    if (!w.tex().ready) { w.fill('#121624'); w.end(); return; }
+    var men = seat(s), me = men.filter(function(m){ return m.who === 'me'; })[0] || men[0] || { x: 0, y: 24, z: 0 }, b = ball3(s.ball, men);
+    /* the camera: behind him, in over his shoulder once he goes up, then it
+       holds there and lets the ball go */
+    var up = !!me.a && /^(shot|dunk|lay)/.test(me.a.pose), v = { w: B3.w, man: B3.man, feet: B3.feet, dist: up ? 11.2 : W3.DIST, lat: (up ? 2.3 : W3.LAT) * (opts.centre ? 0.35 : 1), f: B3.man * W3.DIST / 6.6 * (up ? 1.08 : 1) }, c, k = REDUCED ? 1 : 1 - Math.exp(-6 * dt);
+    /* his feet stay in it as it comes in, and the top of the glass does: on a
+       low screen it stands back until both do */
+    for (var n = 0; n < 12; n++) { c = W3.behind(me.x, Math.max(me.y, 9), v); c.hy = Math.min(B3.hy, B3.feet + 3 - c.f * c.h / v.dist); if (W3.project(c, 0, 4, 12.9).y > 2) break; v.dist += 1; }
+    if (!st.cam3) st.cam3 = c; else ['x', 'y', 'yaw', 'f', 'h', 'hy'].forEach(function(q){ st.cam3[q] += (c[q] - st.cam3[q]) * k; });
+    var shot = Object.assign({}, st.cam3), kick = s.rimShake ? (s.rimShake % 2 ? 1 : -1) : 0;
+    if (st.shake > 0.25) { kick += (Math.floor(now * 60) % 2 ? -1 : 1) * Math.round(st.shake); st.shake *= 0.8; } else st.shake = 0;
+    if (!REDUCED) shot.hy += kick;
+    var wild = s.mood && (s.mood === 'us') !== road;
+    w.begin(shot, { t: now, up: wild && !REDUCED ? 0.8 : 0 });
+    if (!REDUCED) w.flashes(now, s.flash ? 5 : s.loud >= 3 ? 2 : 1);
+    var cast = castBack(s), drawn = {};
+    men.concat(cast).forEach(function(m){ w.shadow(m.x, m.y, 1.25, m.z); });
+    if (s.dust) s.dust.forEach(function(d){ w.ring(0, W3.RIM.y + feetOut(st.rim[0] - d.x), 0.6 + d.t * 0.35, '#e6d6be', true); });
+    men.concat(cast).forEach(function(m){ m.d = w.man(m.k, m.pose, m.x, m.y, m.z, m.face, { id: m.id, first: m === me }); drawn[m.id] = m.d; });
+    men.forEach(function(m){ if (m !== me && m.d && me.d && m.d.d < me.d.d - 0.8 && Math.abs(m.d.x - me.d.x) < me.d.h * 0.4) m.d.mesh = true; });
+    if (b) {
+      var q = b, by = 0.35;
+      if (b.m) { var h = b.m.d && b.m.d.hand(b.hand); q = h ? { x: h.x, y: h.y, z: b.down != null ? (h.z - 0.42) * (1 - b.down) + 0.47 * b.down : h.z + (b.top ? 0.45 : 0.1) } : null; by = h && h.behind ? -0.4 : 0.6; }
+      if (q) { w.shadow(q.x, q.y, 0.5, q.z * 0.6); st.ball3 = w.ball(q.x, q.y, q.z, Math.floor(now * 11), by); }
+    }
+    var net = s.net || 0;
+    st.hoop3 = w.hoop({ gold: FX.flash > 0, snap: net === 1 ? 1.35 : net === 2 ? 0.8 : 1, through: net > 0, shake: REDUCED ? 0 : kick, clock: opts.clock || '' });
+    w.flush();
+    st.me3 = me.d;
+    if (FX.sparks.length) sparks();
+    if (FX.flash > 0) { FX.flash--; FX.flashed++; }
+    if (s.confetti && !REDUCED) for (var i = 0; i < 46; i++) { var hh = B.hash('cf' + i), cx = (hh % 997) / 997 * w.w + Math.sin(now * 2 + i) * 4, cy = ((now * (22 + (hh >>> 9) % 26) + (hh >>> 4) % 900) % (w.h + 20)) - 10; w.rect(cx, cy, 2, i % 3 ? 2 : 1, [opts.c1, opts.c2, '#ffd166', '#ffffff'][i % 4]); }
+    w.end();
+    if (FX.up) carry(s);
+  }
+  /* the rest of the floor, spread up it on both sides (the side court only had
+     room behind the play) */
+  function castBack(s){
+    var out = [], now = performance.now();
+    if (!st.cast || s.noFloor) { st.castDrawn = 0; return out; }
+    st.cast.forEach(function(c, i){
+      if (!c.at) return;
+      var t = (st.tick || 0) + c.ph, mood = s.mood, up = mood && ((mood === 'us') === (c.side === 'us'));
+      var pose = !mood ? (c.side === 'us' && c.at[2] !== 1 ? 'ready' : c.at[2] === 1 ? 'ready' : 'block0') : up ? (Math.floor(t / 3) % 2 ? 'cheer1' : 'cheer0') : (c.ph % 2 ? 'sad0' : 'sad1');
+      var me = st.last3 && st.last3[0] || { x: 0, y: 24 }, face = c.at[2] === 1 ? Math.atan2(-c.at[0], 0.4) : Math.atan2(me.x - c.at[0], c.at[1] - me.y);
+      out.push({ who: c.who, k: kitFor(c.who), a: { x: 0, y: 0, pose: pose }, x: c.at[0], y: c.at[1], z: up && Math.floor(t / 3) % 2 ? 0.4 : 0, pose: pose, face: face, id: 'c' + i });
+    });
+    st.castDrawn = out.length; st.castMoved = out.filter(function(m){ return !/^(ready|block0|stand)/.test(m.pose); }).length;
+    return out;
+  }
   /* how far off the far wall is, in feet, for the stands to start at st.fy
      (read at the middle of the play: the wall runs down the screen to the rim) */
   function setBack(cw, ch, rimX, R){
@@ -480,7 +618,15 @@ function stage(host, opts){
   /* where a clip's point is on screen: a step toward the rim is also a step
      along the court's axis, which the corner camera sees rising or falling */
   function sy(x, y){ return opts.hoop ? y + Math.round((x - st.rim[0]) * SLOPE) : y; }
-  function quad(p, col){ ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); for (var i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]); ctx.closePath(); ctx.fill(); }
+  /* filled and lined a pixel at a time: a canvas path has soft edges, and on
+     this grid a soft edge is a smear */
+  function quad(p, col){
+    var u = 1 / st.R, y0 = 1e9, y1 = -1e9; ctx.fillStyle = col;
+    p.forEach(function(q){ y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+    for (var y = Math.floor(y0 / u) * u; y < y1; y += u) { var xs = [], m = y + u / 2; for (var i = 0; i < p.length; i++) { var a = p[i], b = p[(i + 1) % p.length]; if (a[1] <= m !== b[1] <= m) xs.push(a[0] + (m - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } if (xs.length > 1) { var l = fine(Math.min(xs[0], xs[1])), e = fine(Math.max(xs[0], xs[1])); if (e > l) ctx.fillRect(l, y, e - l, u); } }
+  }
+  function pline(p, col){ ctx.fillStyle = col; for (var i = 0; i < p.length; i++) { var a = p[i], b = p[(i + 1) % p.length], n = Math.ceil(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]))) || 1; for (var j = 0; j <= n; j++) ctx.fillRect(Math.round(a[0] + (b[0] - a[0]) * j / n), Math.round(a[1] + (b[1] - a[1]) * j / n), 1, 1); } }
+  function blob(x, y, rx, ry, col){ ctx.fillStyle = col; var u = 1 / st.R; for (var j = -ry; j <= ry; j += u) { var q = 1 - (j / ry) * (j / ry); if (q > 0) { var w = fine(rx * Math.sqrt(q)); ctx.fillRect(fine(x) - w, fine(y + j), w * 2, u); } } }
   var METAL = B.ramp('#4a5470'), GLASS = 'rgba(200,225,255,.30)';
   /* The basket: a stanchion with a padded base, the arm, the glass seen edge
      on with its frame and a glint, the rim traced in two halves so a ball can
@@ -502,10 +648,8 @@ function stage(host, opts){
     var gx = rx + 7 * UX, gy = ry + 7 * UY, hw = 13, top = -24, bot = 6;
     var a = [gx + VX * hw, gy + VY * hw], b = [gx - VX * hw, gy - VY * hw];
     quad([[a[0], a[1] + top], [b[0], b[1] + top], [b[0], b[1] + bot], [a[0], a[1] + bot]], GLASS);
-    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1; ctx.beginPath();
-    ctx.moveTo(a[0], a[1] + top); ctx.lineTo(b[0], b[1] + top); ctx.lineTo(b[0], b[1] + bot); ctx.lineTo(a[0], a[1] + bot); ctx.closePath(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); var sq = 5;
-    ctx.moveTo(gx + VX * sq, gy + VY * sq - 9); ctx.lineTo(gx - VX * sq, gy - VY * sq - 9); ctx.lineTo(gx - VX * sq, gy - VY * sq - 1); ctx.lineTo(gx + VX * sq, gy + VY * sq - 1); ctx.closePath(); ctx.stroke();
+    pline([[a[0], a[1] + top], [b[0], b[1] + top], [b[0], b[1] + bot], [a[0], a[1] + bot]], '#eef2fb'); var sq = 5;
+    pline([[gx + VX * sq, gy + VY * sq - 9], [gx - VX * sq, gy - VY * sq - 9], [gx - VX * sq, gy - VY * sq - 1], [gx + VX * sq, gy + VY * sq - 1]], '#cfd8ec');
     if (!REDUCED && st.tick % 24 < 3) rect(Math.round(gx - 2 + (st.tick % 24) * 2), Math.round(gy + top + 3 + (st.tick % 24) * 5), 1, 4, '#ffffff');
   }
   function hoopFront(s){
@@ -549,7 +693,7 @@ function stage(host, opts){
     FX.flash = 3; FX.t = performance.now();
     for (var k = 0; k < 24; k++) {
       var h = B.hash('spark:' + (FX.spawned + k)), a = Math.PI * (1.05 + ((h & 255) / 255) * 0.9), v = 45 + ((h >>> 8) & 15) * 6.5;
-      FX.sparks.push({ x: st.rim[0], y: st.rim[1], vx: Math.cos(a) * v * 0.9, vy: Math.sin(a) * v * 0.8, t: 0, life: 0.35 + ((h >>> 12) & 7) * 0.05, c: ['#fff7dc', '#ffd166', '#ffd166', '#e8a530'][(h >>> 16) & 3], big: (h >>> 20) % 2 === 0 });
+      FX.sparks.push({ x: back && st.hoop3 ? st.hoop3.x : st.rim[0], y: back && st.hoop3 ? st.hoop3.y : st.rim[1], vx: Math.cos(a) * v * 0.9, vy: Math.sin(a) * v * 0.8, t: 0, life: 0.35 + ((h >>> 12) & 7) * 0.05, c: ['#fff7dc', '#ffd166', '#ffd166', '#e8a530'][(h >>> 16) & 3], big: (h >>> 20) % 2 === 0 });
     }
     FX.spawned += 24;
   }
@@ -560,7 +704,7 @@ function stage(host, opts){
       p.t += dt; if (p.t >= p.life) return false;
       p.vy += 220 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
       var z = p.big && p.t < p.life * 0.6 ? 2 : 1;
-      rect(p.x, p.y, z, z, p.c);
+      if (back) st.W3.rect(p.x, p.y, z + 1, z + 1, p.c); else rect(p.x, p.y, z, z, p.c);
       return true;
     });
   }
@@ -570,15 +714,8 @@ function stage(host, opts){
   st.overMe = function(){
     var a = (st.state.actors || []).filter(function(x){ return x.who === 'me'; })[0];
     if (!a || !opts.me) return null;
-    var ft = foot(a.x, a.y), top = ft[1] - 62 - (a.jump || 0), n = 64;
-    try {
-      var c = document.createElement('canvas'); c.width = B.W; c.height = B.H;
-      var x = c.getContext('2d'); x.drawImage(sprite(opts.me, a.pose, st.yaw, st.R, false, true, st), 0, 0, B.W, B.H);
-      var d = x.getImageData(0, 0, B.W, B.H).data;
-      for (var i = 3; i < d.length; i += 4) if (d[i] > 200) { n = Math.floor((i >> 2) / B.W); break; }
-    } catch (e) {}
-    top += n < 64 ? n : 0;
-    var b = st.state.ball;
+    if (back) { var d = st.me3, z = st.W3.cell / st.W3.dpr; return d ? { jump: a.jump || 0, x: d.x * z, y: (d.top - 2) * z } : null; }
+    var ft = foot(a.x, a.y), top = ft[1] - artOf(opts.me, a.pose, a.flip, st.R).ay - (a.jump || 0), b = st.state.ball;
     if (b && Math.abs(b.x - a.x) < 16) top = Math.min(top, ballOn(b)[1] - 5);
     var r = cv.getBoundingClientRect(), e0 = el.getBoundingClientRect();
     return { jump: a.jump || 0, x: r.left - e0.left + ft[0] / st.cw * r.width, y: r.top - e0.top + (top - 1) / st.ch * r.height };
@@ -590,7 +727,7 @@ function stage(host, opts){
     var w = FX.up;
     if (!w || !w.el.parentNode) { FX.up = null; return; }
     var a = (s.actors || []).filter(function(x){ return x.who === 'me'; })[0], j = a ? a.jump || 0 : 0;
-    var y = Math.max(w.roof, w.y - Math.max(0, j - w.jump) * st.k);
+    var y = Math.max(w.roof, w.y - Math.max(0, j - w.jump) * (back ? st.B3.man * st.W3.cell / st.W3.dpr / 57 : st.k));
     if (y < w.at - 0.5) { w.at = y; w.el.style.top = Math.round(y) + 'px'; }
   }
 
@@ -598,6 +735,12 @@ function stage(host, opts){
   function drawActor(a, refl){
     var who = a.who === 'me' ? opts.me : a.who;
     if (!who) return;
+    if (retro) {
+      var fr = foot(a.x, a.y), px = fine(fr[0]), py = fine(fr[1]), art = artOf(who, strideOf(a.pose, a.moved || 0, st.tick), a.flip, st.R), up = fine(a.jump || 0);
+      if (refl) { ctx.save(); ctx.globalAlpha = 0.13; ctx.beginPath(); ctx.rect(0, py + 1, st.cw, 18); ctx.clip(); ctx.translate(0, py * 2 + 2 + up); ctx.scale(1, -1); ctx.drawImage(art.cv, px - fine(art.ax), py - fine(art.ay), art.w, art.h); ctx.restore(); return; }
+      ctx.drawImage(art.cv, px - fine(art.ax), py - fine(art.ay) - up, art.w, art.h);
+      return;
+    }
     var ft = foot(a.x, a.y), ax = ft[0], ay = ft[1], sp = sprite(who, a.pose, st.yaw, st.R, false, !st.settled, st);
     var j = a.jump || 0, x = fine(ax) - 22, y = fine(ay - 62 - j);
     if (refl) {
@@ -622,7 +765,7 @@ function stage(host, opts){
     if (a.actors && b.actors) r.actors = a.actors.map(function(x, i){
       var y = b.actors[i];
       if (!y || y.who !== x.who || !near(x.x, y.x, 24) || !near(x.y, y.y, 24)) return x;
-      var o = Object.assign({}, x); o.x = L(x.x, y.x); o.y = L(x.y, y.y);
+      var o = Object.assign({}, x); o.x = L(x.x, y.x); o.y = L(x.y, y.y); o.moved = Math.abs(y.x - x.x);
       if (x.jump != null || y.jump != null) o.jump = L(x.jump || 0, y.jump || 0);
       return o;
     });
@@ -632,6 +775,7 @@ function stage(host, opts){
   }
   function draw(){
     var s = st.next ? blendState(st.state || {}, st.next, st.frac) : st.state || {};
+    if (back) { if (st.W3) behindDraw(s); return; }
     ctx.setTransform(st.R, 0, 0, st.R, 0, 0);
     ctx.clearRect(0, 0, st.cw, st.ch);
     ctx.imageSmoothingEnabled = false;
@@ -667,18 +811,20 @@ function stage(host, opts){
     var acts = (s.actors || []).concat(floorCast(s)).sort(function(a, b){ return (a.y + (a.z || 0)) - (b.y + (b.z || 0)); });
     /* how many men in this frame are still waiting on their fine trace
        (a checker reads it: a court should open with none waiting) */
-    st.waiting = acts.filter(function(a){ var w = a.who === 'me' ? opts.me : a.who; return w && !fineReady(w, a.pose, st.yaw, st.R); }).length;
+    st.waiting = acts.filter(function(a){ var w = a.who === 'me' ? opts.me : a.who; return !retro && w && !fineReady(w, a.pose, st.yaw, st.R); }).length;
     if (st.floor) acts.forEach(function(a){ drawActor(a, true); });
     var ball = s.ball;
     if (!ball) trail = [];
     /* the ball's shadow on the floor, smaller and fainter the higher it is */
     if (ball && st.floor) { var gy = ball.floor || st.playY, bf = foot(ball.x, gy), hgt = Math.max(0, gy - ball.y), sw = Math.max(1, 4 - Math.round(hgt / 18));
-      ctx.fillStyle = 'rgba(0,0,0,' + Math.max(0.08, 0.32 - hgt / 260).toFixed(2) + ')'; ctx.beginPath(); ctx.ellipse(bf[0], bf[1], sw, Math.max(0.6, sw * 0.32), 0, 0, Math.PI * 2); ctx.fill(); }
+      blob(bf[0], bf[1], sw, Math.max(1, sw * 0.4), 'rgba(12,8,20,.42)'); }
     if (ball && ball.behind) drawBall(ball);
     acts.forEach(function(a){
       var ft = foot(a.x, a.y), ax2 = ft[0], ay2 = ft[1];
       if (s.spot) { var sw2 = 30; ctx.fillStyle = 'rgba(255,236,196,.16)'; ctx.fillRect(Math.round(ax2) - sw2 / 2, 0, sw2, ay2 + 2); }
       var j = a.jump || 0;
+      /* one hard blob on a court, smaller the higher he is */
+      if (retro) { blob(ax2, ay2 - 1, Math.max(6, 12 - j / 5), Math.max(2, 4.4 - j / 12), 'rgba(12,8,20,.46)'); drawActor(a, false); return; }
       /* seen from above, a shadow is a patch on the floor, not a line */
       var shw = Math.max(5, 11 - j / 4), al = Math.max(0.12, 0.42 - j / 120);
       /* a soft contact shadow, an ellipse on the floor, fainter in the air */
@@ -753,10 +899,10 @@ function stage(host, opts){
       var moving = Math.hypot(bx - trail[0][0], by - trail[0][1]) > 6;
       if (moving) for (var i = 0; i < trail.length - 1; i++) {
         var q = (i + 1) / trail.length;
-        ctx.fillStyle = 'rgba(255,186,120,' + (0.22 * q).toFixed(3) + ')';
-        ctx.beginPath(); ctx.arc(trail[i][0], trail[i][1], 1.2 + 2.6 * q, 0, Math.PI * 2); ctx.fill();
+        blob(trail[i][0], trail[i][1], 1 + 2.4 * q, 1 + 2.4 * q, 'rgba(255,186,120,' + (0.24 * q).toFixed(3) + ')');
       }
     }
+    if (retro) { var b3 = W3.ballArt(4 * st.R, Math.floor((b.spin || 0) / 2)); ctx.drawImage(canvasOf(b3), bx - fine(b3.ax / st.R), by - fine(b3.ay / st.R), b3.w / st.R, b3.h / st.R); return; }
     var a = ballArt(b.spin != null ? b.spin : 0, st.R); ctx.drawImage(a, bx - 4, by - 4, 9, 9);
   }
   /* A banner going up to the rafters, a ring box, a podium, a trophy. The
@@ -806,7 +952,7 @@ function stage(host, opts){
        frames on): it is warmed then, at the size it will draw */
     if (urgent && !st.settled) return;
     if (urgent) warmR = st.R;
-    if (st.R < 2 || !B.paintAsync) return;
+    if (retro || st.R < 2 || !B.paintAsync) return;
     var want = framesOf(clips);
     if (urgent) want.reverse();
     want.forEach(function(w){ askFine(w[0], w[1], st.yaw, st.R, urgent, st, true); });
@@ -842,7 +988,7 @@ function stage(host, opts){
      by frame from the back of the queue: the blocky first second (B4). */
   var warmList = [], warmR = 0, seenR = 0;
   function rewarm(){
-    if (!st.settled || seenR === st.R) return;
+    if (retro || !st.settled || seenR === st.R) return;
     seenR = st.R;
     dropStale(st.R);
     if (warmList.length && warmR !== st.R) st.warm(warmList, true);
@@ -854,7 +1000,7 @@ function stage(host, opts){
      keeps its place. */
   var runRest = [];
   function settleFront(clip, rest){
-    if (!st.settled || st.R < 2 || !B.paintAsync) return;
+    if (retro || !st.settled || st.R < 2 || !B.paintAsync) return;
     var keep = {};
     framesOf([clip].concat(rest)).forEach(function(w){ keep[spriteKey(w[0], w[1], st.yaw) + '|' + st.R] = 1; });
     Object.keys(FINEPEND).forEach(function(fk){ var p = FINEPEND[fk]; if (p.owner === st && p.clip && p.rank === 2 && !keep[fk]) demote(fk); });
@@ -864,7 +1010,7 @@ function stage(host, opts){
     var rest = runRest; runRest = [];
     settleFront(clip, rest);
     st.warm([clip], true);
-    YAW_NOW = st.yaw;
+    YAW_NOW = st.yaw; RETRO_NOW = retro ? st : null;
     var t = 0, last = 0, acc = 0, per = TICK * (clip.slow || 1);
     var cues = clip.cues || {};
     if (REDUCED) {
@@ -959,7 +1105,7 @@ function stage(host, opts){
      behind the whole play's frames at the back of the queue */
   var castR = 0;
   st.warmCast = function(){
-    if (!st.cast || st.R < 2 || !B.paintAsync || castR === st.R) return;
+    if (retro || !st.cast || st.R < 2 || !B.paintAsync || castR === st.R) return;
     castR = st.R;
     st.cast.forEach(function(c){ askFine(c.who, 'stand', st.yaw, st.R, true, st); });
     /* and how they answer either way, traced while he lines it up */
@@ -1004,7 +1150,7 @@ function stage(host, opts){
       if (!p) return;
       var t = (st.tick || 0) + c.ph, mood = s.mood, up = mood && ((mood === 'us') === (c.side === 'us'));
       var pose = !mood ? 'stand' : up ? (Math.floor(t / 3) % 2 ? 'cheer1' : 'cheer0') : (c.ph % 2 ? 'sad0' : 'sad1');
-      if (st.R > 1 && B.paintAsync) {
+      if (!retro && st.R > 1 && B.paintAsync) {
         /* asked for by st.warmCast at the right place in the queue; asked
            again here only after that (a first ask here would go to the back,
            and the warm's ask would then be dropped as a repeat) */
@@ -1041,7 +1187,7 @@ function stage(host, opts){
   fit();
   /* the paint workers start now, while the stage settles, rather than at
      its first ask */
-  if (B.paintWarm && st.R > 1) B.paintWarm();
+  if (B.paintWarm && !retro && st.R > 1) B.paintWarm();
   settle(function(){
     if (st.dead) return;
     st.settled = true; seenR = st.R;
@@ -1056,7 +1202,13 @@ function stage(host, opts){
 /* A frame of a set, cycling at `per` ticks a frame. */
 function cyc(set, t, per){ return set + (Math.floor(t / (per || 2)) % B.SETS[set]); }
 function arc(p0, p1, h, u){ return [lerp(p0[0], p1[0], u), lerp(p0[1], p1[1], u) - Math.sin(Math.PI * u) * h]; }
+var RETRO_NOW = null;
 function hand(pose, a, build, s){
+  if (RETRO_NOW) {
+    /* on a court, the hand of the man as he is drawn there */
+    var kt = kitFor({ look: typeof build === 'string' ? { build: build } : build, faceless: true, _ck: 'hand:' + (typeof build === 'string' ? build : JSON.stringify(build)) }), art = W3.manArt(kt, pose, a.flip ? 5 : 3, SIDE_H), q = s === -1 ? art.lh : art.rh;
+    return [Math.round(a.x + q[0]), Math.round(a.y - (a.jump || 0) + q[1])];
+  }
   var h = B.handAt(pose, s == null ? 1 : s, build, YAW_NOW) || [33, 30];
   if (a.flip) h = [44 - h[0], h[1]];
   return [Math.round(a.x) - 22 + h[0], Math.round(a.y - 62 - (a.jump || 0)) + h[1]];
@@ -1513,13 +1665,13 @@ function controls(spec, st){
 /* What a moment is: where you stand, what the press is, and the variants the
    seed picks from, so the same card is not the same picture every time. */
 var MOMENTS = {
-  three: { at: -70, act: 'jumper', v: ['pullup', 'catch', 'stepback'] },
-  mid: { at: -46, act: 'jumper', v: ['fade', 'pullup', 'stepback'] },
-  drive: { at: -82, act: 'drive', v: ['dunk', 'layup', 'dunk', 'euro', 'reverse'] },
+  three: { at: -70, act: 'jumper', v: ['pullup', 'catch', 'stepback'], behind: 1 },
+  mid: { at: -46, act: 'jumper', v: ['fade', 'pullup', 'stepback'], behind: 1 },
+  drive: { at: -82, act: 'drive', v: ['dunk', 'layup', 'dunk', 'euro', 'reverse'], behind: 1 },
   pass: { at: -66, act: 'pass', v: ['corner', 'cut'] },
-  buzzer: { at: -74, act: 'jumper', v: ['heave', 'stepback', 'pullup', 'catch'] },
-  ft: { at: -54, act: 'ft', v: ['ft'] },
-  poster: { at: -82, act: 'drive', v: ['poster'] },
+  buzzer: { at: -74, act: 'jumper', v: ['heave', 'stepback', 'pullup', 'catch'], behind: 1 },
+  ft: { at: -54, act: 'ft', v: ['ft'], behind: 1 },
+  poster: { at: -82, act: 'drive', v: ['poster'], behind: 1 },
   stop: { at: -30, act: 'stop', v: ['iso', 'iso'] },
   block: { at: -40, act: 'block', v: ['chase'] },
   post: { at: -58, act: 'post', v: ['hook', 'turn', 'dropstep'] },
@@ -1539,10 +1691,11 @@ function moment(host, spec, cb){
   var M = MOMENTS[spec.kind] || MOMENTS.mid;
   var R = rngOf(spec.seed || spec.kind);
   var variant = spec.variant || pickOf(R, M.v);
-  var st = stage(host, { pad: spec.ctlHost ? 0 : 140, room: spec.room || 'nba', hoop: true, c1: spec.c1, c2: spec.c2, roomC1: spec.roomC1, roomC2: spec.roomC2, oc: spec.oc, me: spec.me, confetti: spec.confetti });
+  var st = stage(host, { pad: spec.ctlHost ? 0 : 140, room: spec.room || 'nba', hoop: true, behind: !!M.behind, centre: M.act === 'ft', clock: (spec.bug && spec.bug.clock || '').replace(/^0:0?/, '').replace(':', ''), c1: spec.c1, c2: spec.c2, roomC1: spec.roomC1, roomC2: spec.roomC2, oc: spec.oc, me: spec.me, confetti: spec.confetti });
   /* build is his whole look, so the hand the ball goes to is a tall man's hand */
   var el = st.el, build = spec.me && spec.me.look ? spec.me.look : 'standard';
   var bugFin = null;
+  RETRO_NOW = st;
   if (spec.bug) {
     var bug = document.createElement('div');
     bug.className = 'ct-bug';
@@ -1606,6 +1759,13 @@ function moment(host, spec, cb){
         list.push({ who: castOf(o, i), side: o, u: p[0], v: p[1], ph: i * 7, flip: false });
         list.push({ who: castOf(d, i), side: d, u: p[0] + 12, v: p[1] + 10, ph: i * 7 + 3, flip: true });
       });
+    }
+    /* from behind, the floor in front of him: the lane lined both sides at the
+       line, and spacing with a man on each everywhere else */
+    if (M.behind) {
+      list = [];
+      (M.act === 'ft' ? [[-8.6, 7, 'them', 1], [8.6, 7, 'them', 1], [-8.6, 10.6, 'us', 1], [8.6, 10.6, 'us', 1], [-8.6, 14, 'them', 1], [8.6, 14, 'them', 1]]
+        : [[-20, 7, 'us'], [-14.5, 8.5, 'them'], [19, 14, 'us'], [13.5, 13, 'them'], [-17, 21, 'us'], [-12, 18.5, 'them'], [8.5, 7.5, 'us'], [5.4, 10, 'them']]).forEach(function(p, i){ list.push({ who: castOf(p[2], i), side: p[2], u: 0, v: 0, at: [p[0], p[1], p[3]], ph: i * 5, flip: false }); });
     }
     st.setCast(list);
   })();

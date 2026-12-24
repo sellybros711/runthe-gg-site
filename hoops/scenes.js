@@ -766,7 +766,7 @@ var SCENES = {
   ],
   g7_miss: [
     { who: 'vance', room: 'arena', pic: 'me', pose: 'stand', board: 'GAME 7',
-      tx: 'Off the rim. The horn. The building goes quiet all at once.' },
+      tx: function(c){ return c.home === false || c.home === 0 ? 'Off the rim. The horn. Their building erupts all at once.' : 'Off the rim. The horn. The building goes quiet all at once.'; } },
     { who: 'coach', room: 'locker', pic: 'me', pose: 'stand', tx: vary(['I would give you that shot again tomorrow. Every time.', 'Look at me. That was the right shot. Some nights it doesn\'t fall.', 'We don\'t get here without you. Remember that before you remember the miss.']) },
   ],
   mvp: [
@@ -935,8 +935,8 @@ var MOMENT_SETUP = {
     tx: { buzzer: 'A whiteboard, five guys, one play. Every arrow on it ends with you.', stop: 'The coach draws one name on the board. Yours.', post: 'The play is simple. Get it to you on the block. Go to work.', ft: 'Nobody says a word to you. That is the plan.' }[k] || 'One play drawn up. Everybody knows who it is for.' }; },
   studio: function(k){ return { who: 'hollis', room: 'studio', pic: null,
     tx: { post: 'He has had his way down low all night. Watch the block.', lob: 'When this team runs, look up. Somebody is going to the rim.', steal: 'They have run that swing pass all night. Somebody is going to jump it.', block: 'Never give up on a play. Watch the trailer.', poster: 'Their big man wants to take a charge. Bold.', stop: 'Their best scorer wants the last shot. Who guards him?' }[k] || 'This is the moment you play for.' }; },
-  sideline: function(k){ return { who: 'bell', room: 'arena', pic: 'me', pose: 'ball', board: 'LIVE',
-    tx: { ft: 'They are waving everything they have behind that basket.', buzzer: 'Both benches are on their feet. Nobody is sitting.', lob: 'He told me before the game he wanted to get up tonight.', steal: 'He was in the film room until midnight this week.' }[k] || 'You can feel it down here. The floor is shaking.' }; },
+  sideline: function(k, road){ return { who: 'bell', room: 'arena', pic: 'me', pose: 'ball', board: 'LIVE',
+    tx: { ft: road ? 'They are waving everything they have behind that basket.' : 'Nobody in this building is breathing. They want this one for him.', buzzer: 'Both benches are on their feet. Nobody is sitting.', lob: 'He told me before the game he wanted to get up tonight.', steal: 'He was in the film room until midnight this week.' }[k] || 'You can feel it down here. The floor is shaking.' }; },
 };
 var MOMENT_SETUPS = { buzzer: ['huddle', 'sideline', 'studio'], ft: ['huddle', 'sideline'], stop: ['huddle', 'studio'], post: ['huddle', 'studio'], poster: ['studio'], block: ['studio'], lob: ['studio', 'sideline'], steal: ['studio', 'sideline'] };
 CARD_INTROS.moment = function(card, c){
@@ -948,7 +948,7 @@ CARD_INTROS.moment = function(card, c){
   if (po) live.role = (C.ROUNDS[po.round] ? C.ROUNDS[po.round] + ' · ' : '') + 'Game ' + po.n;
   /* About one moment in four goes straight to the call. */
   if (!ways.length || h % 4 === 0) return [live];
-  set = MOMENT_SETUP[ways[h % ways.length]](k);
+  set = MOMENT_SETUP[ways[h % ways.length]](k, !!card.ctx && card.ctx.home === 0);
   if (set.board) set.board = board;
   return [set, live];
 };
@@ -1066,16 +1066,17 @@ var LOOK_SAY = {
    on the meter is a touch handed to the engine with it, and what the court
    shows next is what the engine said. */
 var PLAY_CLOCK = { buzzer: ['Q4', '0:08'], ft: ['Q4', '0:02'], stop: ['Q4', '0:12'], poster: ['Q3', '4:51'], block: ['Q3', '1:38'], post: ['Q4', '0:21'], lob: ['Q2', '3:17'], steal: ['Q4', '1:05'] };
-/* What the booth says, several ways, picked by the moment's seed. */
+/* What the booth says, several ways, picked by the moment's seed. A line about
+   the building is a function of whose it is (road). */
 var CALLS = {
   three: [['BANG! From way downtown!', 'Rises, fires... GOT IT!', 'Splash! Nothing but nylon!', 'From the parking lot! Good!', 'Cash money from deep!'], ['Off the rim.', 'Rattles out.', 'Front iron.', 'Halfway down and out!', 'Long. Off the back.']],
   mid: [['Fadeaway... GOT IT!', 'Pull-up, money!', 'Over the top. Good!', 'Elbow jumper. Wet!', 'Shoulder fake, rise... yes!'], ['Short.', 'In and out!', 'Too strong.', 'Off the side of the rim.', 'Rimmed out.']],
   drive: [['HAMMER DOWN!', 'Throws it DOWN!', 'Finishes through contact!', 'Euro step... and the finish!', 'Under and up the other side! Reverse!'], ['Rolls off.', 'Can\'t finish!', 'Hangs on the rim and out.', 'Spun it too hard.', 'Off the glass and out.']],
   pass: [['The open man... YES!', 'Found him! Splash!', 'What a pass!', 'Threaded the needle!', 'Look-away dime! Bucket!'], ['Off the rim.', 'Rushed it.', 'Can\'t get it to go.', 'Wide open, and he misses.', 'Good pass. No finish.']],
   buzzer: [['At the horn! BANG!', 'He got it off... GOOD!', 'Answer the bell! At the buzzer!', 'Red light. Ball in. Ballgame!', 'BUZZER BEATER!'], ['Off the back iron.', 'No good at the horn.', 'Long. That\'s the buzzer.', 'Short at the horn.', 'Rims out. Overtime.']],
-  ft: [['Two for two. Ice.', 'Both down. Cold blooded.', 'Nothing but net. Twice.', 'Ice water in the veins.'], ['Both off.', 'Two misses. Ouch.', 'Front rim. Both of them.', 'The building got to him.']],
+  ft: [['Two for two. Ice.', 'Both down. Cold blooded.', 'Nothing but net. Twice.', 'Ice water in the veins.'], ['Both off.', 'Two misses. Ouch.', 'Front rim. Both of them.', function(road){ return road ? 'The building got to him.' : 'All that quiet got to him.'; }]],
   poster: [['ON HIS HEAD!', 'Posterized!', 'Put him in the frame!', 'Oh, he did NOT just do that!', 'That one goes on a wall!'], ['Offensive foul.', 'He took the charge.', 'Stonewalled at the rim.', 'Charge. Big man held his spot.']],
-  block: [['PINNED!', 'Get that outta here!', 'Off the glass, block!', 'From behind! Swatted!', 'Not in this house!'], ['A step late.', 'And one.', 'Couldn\'t get there.', 'Foul on the way up.']],
+  block: [['PINNED!', 'Get that outta here!', 'Off the glass, block!', 'From behind! Swatted!', function(road){ return road ? 'Not tonight!' : 'Not in this house!'; }], ['A step late.', 'And one.', 'Couldn\'t get there.', 'Foul on the way up.']],
   stop: [['STOP! Ballgame!', 'Locked up!', 'Big-time defense!', 'Stayed in front! No good!', 'Shut the door!'], ['He buries it.', 'Too quick. Bucket.', 'Got a step and scored.', 'Contested, and it goes!']],
   post: [['Baby hook... GOOD!', 'Drop step, two hands!', 'Turnaround, money!', 'Bullied him! Bucket!', 'Old-school post move. Good!'], ['Rolls around and out.', 'He held his ground.', 'Off the front of the rim.', 'Too much traffic.', 'Blocked at the rim!']],
   lob: [['ALLEY-OOP!', 'From the clouds!', 'Caught it at the top of the square!', 'Lob city! Slam!', 'Threw it up, he threw it down!'], ['Too high!', 'Mistimed it.', 'Out of bounds.', 'Off his fingertips.', 'Overthrown.']],
@@ -1087,7 +1088,7 @@ var INTRO = {
   drive: ['Clock running.', 'He sees a lane.', 'Attack mode.', 'Downhill.', 'Heading for the rim.'],
   pass: ['Clock running.', 'Eyes up.', 'They are loading up on him.', 'Two coming at him.', 'Somebody is open.'],
   buzzer: ['Eight seconds.', 'Nobody\'s sitting.', 'Last shot.', 'Inbound. Clock starts on the catch.', 'This is it.'],
-  ft: ['Two shots.', 'Two shots. Quiet in here.', 'The whole building is waving.', 'They called timeout to ice him.', 'Deep breath.'],
+  ft: ['Two shots.', function(road){ return road ? 'Two shots. Loud in here.' : 'Two shots. Quiet in here.'; }, function(road){ return road ? 'The whole building is waving.' : 'The whole building is holding its breath.'; }, 'They called timeout to ice him.', 'Deep breath.'],
   poster: ['Fast break!', 'Off and running!', 'He\'s got a head of steam.', 'One man back.', 'Runout!'],
   stop: ['Here he comes.', 'Clear out. One on one.', 'Get a stop.', 'Their best scorer has it.', 'Everybody on their feet.'],
   block: ['Breakaway!', 'He\'s gone. Or is he?', 'Turnover. Run!', 'Somebody chase him!', 'Wide-open layup coming.'],
@@ -1117,9 +1118,10 @@ function playSpec(card, n, c){
   var room = c.level === 'College' ? 'col' : c.level === 'High school' ? 'hs' : c.level === 'Pro' ? 'gl' : 'nba';
   var seed = (L.seed || '') + ':' + card.key + ':' + n;
   var vs = B.hash(seed);
-  var calls = CALLS[kind] || CALLS.mid;
   /* a road game is played in the other building, in their colours */
   var road = cx.home === 0 || cx.home === false;
+  var venue = function(x){ return typeof x === 'function' ? x(road) : x; };
+  var calls = CALLS[kind] || CALLS.mid;
   var mate = cx.mate ? { look: B.lookFor('mate:' + cx.mate), num: String(B.hash(cx.mate) % 40 + 1), name: cx.mate, faceless: !!cx.mateReal } : null;
   var pressure = card.id === 'moment' ? 0.4 : 1;
   var morale = L.m ? L.m.morale : 60;
@@ -1130,8 +1132,8 @@ function playSpec(card, n, c){
     me: dressMe({ look: c.look, c1: c.c1, c2: c.c2, num: c.num, age: c.age }, 'court'),
     bug: { home: home || 'YOU', away: opp || 'OPP', period: clock[0], clock: clock[1] },
     pressure: pressure,
-    intro: (INTRO[kind] || INTRO.mid)[vs % (INTRO[kind] || INTRO.mid).length],
-    makeCall: calls[0], missCall: calls[1], halfCall: 'One of two.' };
+    intro: venue((INTRO[kind] || INTRO.mid)[vs % (INTRO[kind] || INTRO.mid).length]),
+    makeCall: calls[0].map(venue), missCall: calls[1].map(venue), halfCall: 'One of two.' };
 }
 function clamp01(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
 
@@ -1202,7 +1204,7 @@ function pickScene(res, L){
     /* a duel career: the shot and the game are two answers */
     if (res.won != null) {
       var pre = made ? (res.won ? 'g7_make' : 'g7_make_lost') : (res.won ? 'g7_miss_won' : 'g7_miss');
-      var gx = { mate: res.card.ctx && res.card.ctx.mate, single: res.card.id === 'amclutch' };
+      var gx = { home: res.card.ctx && res.card.ctx.home, mate: res.card.ctx && res.card.ctx.mate, single: res.card.id === 'amclutch' };
       if (champ && res.card.id === 'clutch') return { id: champ.ring > 1 ? 'ring2' : 'title', pre: pre, x: { ring: champ.ring, fmvp: champ.fmvp, mate: gx.mate, single: false } };
       if (champ && champ.level === 'ncaa') return { id: 'ncaa', pre: pre, x: gx };
       if (champ && champ.level === 'hs') return { id: 'state', pre: pre, x: gx };
@@ -1211,7 +1213,7 @@ function pickScene(res, L){
     if (champ && res.card.id === 'clutch') return { id: champ.ring > 1 ? 'ring2' : 'title', pre: made ? 'g7_make' : null, x: { ring: champ.ring, fmvp: champ.fmvp } };
     if (champ && champ.level === 'ncaa') return { id: 'ncaa', pre: made ? 'g7_make' : null };
     if (champ && champ.level === 'hs') return { id: 'state', pre: made ? 'g7_make' : null };
-    return { id: made ? 'g7_make' : 'g7_miss' };
+    return { id: made ? 'g7_make' : 'g7_miss', x: { home: res.card.ctx && res.card.ctx.home } };
   }
   var b;
   if ((b = has('champ'))) {
@@ -1818,7 +1820,7 @@ function chain(L, res, seen){
 
 window.RTF_SCENES = {
   CAST: CAST, OUTLETS: OUTLETS, SCENES: SCENES, CARD_INTROS: CARD_INTROS, PRESENTABLE: PRESENTABLE,
-  on: on, pickScene: pickScene, build: build, chain: chain, play: play, ctxOf: ctxOf, feedFor: feedFor,
+  on: on, playSpec: playSpec, pickScene: pickScene, build: build, chain: chain, play: play, ctxOf: ctxOf, feedFor: feedFor,
   isOpen: function(){ return !!(ov && !ov.hidden); },
   /* paint the walk-on ahead of the first scene, with the scene's own colours */
   warm: function(L){ if (!on() || !B.warm || !L) return; var c = ctxOf(L); B.warm(c.look, { c1: c.c1, c2: c.c2, num: c.num, age: c.age, scale: 6 }); },
