@@ -1,0 +1,50 @@
+name: Floor General browser
+
+# A whole day of Floor General in a real browser, on a phone and a desktop.
+# Path filtered: it runs when the game changes, and when the court it borrows
+# from hoops/ does, because a new camera or a renamed button there is what would
+# break it. The site-wide posture check stays unfiltered in
+# floor-general-checks.yml.
+#
+# Locally: node floor-general/check-game.mjs
+
+on:
+  pull_request:
+    paths:
+      - 'floor-general/**'
+      - 'hoops/possession.js'
+      - 'hoops/possession-ui.js'
+      - 'hoops/baller.js'
+      - 'hoops/sound.js'
+      - 'hoops/util.js'
+      - '.github/workflows/floor-general-browser.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'floor-general/**'
+      - 'hoops/possession.js'
+      - 'hoops/possession-ui.js'
+      - 'hoops/baller.js'
+      - 'hoops/sound.js'
+      - 'hoops/util.js'
+      - '.github/workflows/floor-general-browser.yml'
+  workflow_dispatch: {}
+
+concurrency:
+  group: floor-general-browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Chromium
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: A whole day at 390x844 and 1440x900
+        run: node floor-general/check-game.mjs

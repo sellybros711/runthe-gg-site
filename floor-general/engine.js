@@ -1,0 +1,351 @@
+/* Floor General: the engine. Five plays a day, graded on the read.
+ *
+ * window.FG, and node can require it (check-game.mjs). The plays are plays.js,
+ * the screens ui.js, the way onto the court court.js. No DOM and no clock here.
+ *
+ * THE DAY IS UTC (dayOf), so the five are the same five for everybody at the
+ * same moment. The other dailies on this site turn over at midnight Eastern.
+ * dayOf and nextAt are the two lines to change if this one should too.
+ *
+ * THE DEAL (deal) walks day by day from ANCHOR. Each day shuffles the book on
+ * the day's own seed, leaves out every play dealt in the REST days before it,
+ * and takes five from five different categories. So nothing comes back inside
+ * a week, and every phone works out the same five with nothing stored.
+ *
+ * THE GRADE IS THE READ, NEVER THE SHOT. Each option carries its grade. The
+ * points are READ[grade], and up to SPEED more for deciding quickly, which only
+ * a best or a fine read can earn: a fast wrong pass is just a wrong pass. Five
+ * best reads are five times (17 + 3), which is 100.
+ *
+ * A PLAY RUNS THROUGH RUN THE FLOOR'S POSSESSION PAINTER (hoops/possession-ui.js)
+ * as a spec that brings its own driver (drive, below). Three phases:
+ *   lead   the men run the set, the ball moves, nothing you press counts
+ *   read   the floor holds still and the decision clock runs. Pass goes to the
+ *          man the stick points at, among the men who are a choice. Shoot,
+ *          Drive and Hold are the buttons they always were.
+ *   play   what you chose, played out. A shot, a steal or a charge ends the way
+ *          any possession does (st.end, the painter's replay and all). A hold
+ *          or an outlet ends in st.over, which the painter knows nothing about.
+ */
+(function(root){
+'use strict';
+var isNode = typeof module !== 'undefined' && module.exports;
+var BOOK = isNode ? require('./plays.js') : root && root.FG_PLAYS;
+/* the simulation as hoops wrote it: where a shot is from, how open a man is */
+var SIM = isNode ? require('../hoops/possession.js') : root && root.RTF_POSSESSION;
+
+var API_VERSION = 1, N = 5, KEY = 'floor-general.v1';
+var READ = { best: 17, fine: 11, poor: 5, bad: 0, late: 0 }, SPEED = 3, QUICK = 0.35;
+var GRADES = ['best', 'fine', 'poor', 'bad'];
+var GRADE_WORD = { best: 'Best read', fine: 'Fine', poor: 'Poor', bad: 'Bad', late: 'Too slow' };
+var LETTERS = [['A+', 95], ['A', 85], ['B', 70], ['C', 55], ['D', 40], ['F', 0]];
+var THINK = 7, SLOW_THINK = 1.6;
+/* how often a look goes in, by its grade, when the play does not say */
+var MAKE = { best: 0.8, fine: 0.5, poor: 0.25, bad: 0.08 };
+
+var clamp = function(v, a, b){ return Math.max(a, Math.min(b, v)); };
+var hyp = Math.hypot;
+function hash(s){ var h = 2166136261 >>> 0; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; return (h ^ (h >>> 13)) >>> 0; }
+function rngOf(seed){ var h = hash(seed); return function(){ h = (h + 0x6D2B79F5) >>> 0; var t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ─── the day and its five ─────────────────────────────────────────────── */
+
+var DAY = 864e5, ANCHOR = 20788 /* 2026-12-01 */, REST = 6, SPAN = 3650;
+function dayOf(t){ return Math.floor((t == null ? Date.now() : +t) / DAY); }
+function nextAt(day){ return (day + 1) * DAY; }
+function byId(id){ for (var i = 0; i < BOOK.PLAYS.length; i++) if (BOOK.PLAYS[i].id === id) return BOOK.PLAYS[i]; return null; }
+var DEALT = {};
+function deal(day){
+  if (DEALT[day]) return DEALT[day].slice();
+  var n = (((day - ANCHOR) % SPAN) + SPAN) % SPAN, recent = [], out = [];
+  for (var i = 0; i <= n; i++) {
+    var rest = {}, r = rngOf('floor general:' + (day - n + i)), pool, cats = {};
+    recent.forEach(function(ids){ ids.forEach(function(id){ rest[id] = 1; }); });
+    pool = BOOK.PLAYS.filter(function(p){ return !rest[p.id]; }).map(function(p){ return { p: p, k: r() }; }).sort(function(a, b){ return a.k - b.k; });
+    out = [];
+    /* one from each of five categories, then anything if the rested book is short */
+    pool.forEach(function(x){ if (out.length < N && !cats[x.p.c]) { cats[x.p.c] = 1; out.push(x.p); } });
+    pool.forEach(function(x){ if (out.length < N && out.indexOf(x.p) < 0) out.push(x.p); });
+    recent.push(out.map(function(p){ return p.id; })); if (recent.length > REST) recent.shift();
+  }
+  /* a day builds: the end of a game is the end of the day */
+  var late = { inb: 1, end: 2 };
+  out = out.map(function(p, j){ return { p: p, j: j }; }).sort(function(a, b){ return (late[a.p.c] || 0) - (late[b.p.c] || 0) || a.j - b.j; }).map(function(x){ return x.p.id; });
+  DEALT[day] = out;
+  return out.slice();
+}
+/* which way round a play is run that day */
+function flipOf(day, id){ return hash('flip:' + day + ':' + id) % 2 ? -1 : 1; }
+
+/* ─── the score ────────────────────────────────────────────────────────── */
+
+function thinkOf(sc, still){ return (sc.think || THINK) * (still ? SLOW_THINK : 1); }
+/* all of it inside the first QUICK of the clock, then down to nothing at the end */
+function speedPts(ms, think){ var u = clamp(ms / 1000 / think, 0, 1); return Math.round(SPEED * (u <= QUICK ? 1 : 1 - (u - QUICK) / (1 - QUICK))); }
+function points(grade, ms, think){ return READ[grade] + (READ[grade] >= READ.fine ? speedPts(ms, think) : 0); }
+function letter(score){ for (var i = 0; i < LETTERS.length; i++) if (score >= LETTERS[i][1]) return LETTERS[i][0]; return 'F'; }
+/* a pick is [play id, option (-1 is too slow), ms, points] */
+function gradeOf(pick){ var sc = byId(pick[0]); return pick[1] < 0 || !sc || !sc.o[pick[1]] ? 'late' : sc.o[pick[1]].g; }
+function scoreOf(picks){ return picks.reduce(function(a, p){ return a + (+p[3] || 0); }, 0); }
+function bestOf(sc){ for (var i = 0; i < sc.o.length; i++) if (sc.o[i].g === 'best') return i; return -1; }
+
+/* ─── the record ───────────────────────────────────────────────────────────
+   { days: { day: { set, p: [pick], done, s, at } }, log: { day: score } }
+   days are the newest thirty in full. log is every finished day's score, which
+   is what the streak and the best are read off. */
+var KEEP = 30, LOG_KEEP = 800;
+function obj(x){ return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }
+function trim(m, n){ var k = Object.keys(m).map(Number).filter(isFinite).sort(function(a, b){ return a - b; }); while (k.length > n) delete m[k.shift()]; return m; }
+function clean(st){ st = obj(st); return { days: Object.assign({}, obj(st.days)), log: Object.assign({}, obj(st.log)) }; }
+/* today's row, dealt the first time it is asked for. A set already started is
+   kept even if a new book would deal another one. */
+function today(st, day){ var d = st.days[day]; return d && Array.isArray(d.p) ? d : { set: deal(day), p: [], done: 0 }; }
+/* ONE ANSWER A PLAY, IN ORDER, AND ONE RUN A DAY. Anything else is refused. */
+function file(st, day, id, opt, ms, think){
+  st = clean(st);
+  var d = today(st, day), sc = byId(id);
+  if (d.done) return { err: 'done', st: st };
+  if (d.set[d.p.length] !== id || !sc) return { err: 'order', st: st };
+  if (opt >= sc.o.length || opt < -1) return { err: 'option', st: st };
+  var g = opt < 0 ? 'late' : sc.o[opt].g, pts = points(g, ms, think || thinkOf(sc));
+  d = { set: d.set.slice(), p: d.p.concat([[id, opt, Math.round(ms), pts]]), done: 0 };
+  if (d.p.length >= d.set.length) { d.done = 1; d.s = scoreOf(d.p); d.at = Date.now(); st.log[day] = d.s; }
+  st.days[day] = d;
+  trim(st.days, KEEP); trim(st.log, LOG_KEEP);
+  return { st: st, day: d, grade: g, pts: pts };
+}
+function streak(st, day){
+  var log = clean(st).log, n = 0, d = log[day] != null ? day : day - 1, best = null, run = 0, long = 0, last = null;
+  while (log[d] != null) { n++; d--; }
+  Object.keys(log).map(Number).sort(function(a, b){ return a - b; }).forEach(function(k){ run = last === k - 1 ? run + 1 : 1; last = k; long = Math.max(long, run); best = Math.max(best == null ? 0 : best, log[k]); });
+  return { cur: n, long: long, best: best, played: Object.keys(log).length };
+}
+/* ─── what is said ─────────────────────────────────────────────────────── */
+
+function say(sc, line){ return String(line).replace(/\{clock\}/g, sc.clock).replace(/\{lead\}/g, Math.abs(sc.mar || 0)); }
+function caps(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+/* the bar's word for how it stands */
+function bugWord(sc){ return sc.cx || (sc.game ? (sc.mar > 0 ? 'UP ' + sc.mar : sc.mar < 0 ? 'DOWN ' + -sc.mar : 'TIED') : 'SHOT CLOCK'); }
+/* THE SHARE GIVES NOTHING AWAY: the marks and the score, no play and no answer. */
+var SQ = { best: '\uD83D\uDFE9', fine: '\uD83D\uDFE8', poor: '\uD83D\uDFE7', bad: '\uD83D\uDFE5', late: '\u2B1B' };
+function numberOf(day){ return day - ANCHOR + 1; }
+function shareText(d, day, run, url){
+  return 'Floor General #' + numberOf(day) + '\n' + d.p.map(function(p){ return SQ[gradeOf(p)]; }).join('') + '\n'
+    + 'Basketball IQ ' + d.s + ' (' + letter(d.s) + ')' + (run > 1 ? ' \u00b7 ' + run + ' days straight' : '') + '\n'
+    + 'Same five plays for everyone. What\'s your IQ?\n' + url;
+}
+
+/* ─── a play, run ──────────────────────────────────────────────────────── */
+
+var DT = 1 / 60;
+/* a defender in front of his man: possession.js's own guardSpot */
+function front(o, gap){ var dx = -o[0], dy = 5.25 - o[1], d = hyp(dx, dy) || 1, g = Math.min(gap, d * 0.6); return [o[0] + dx / d * g, o[1] + dy / d * g]; }
+/* where all ten are at the decision, before any mirror */
+function spots(sc){
+  var off = [sc.you].concat(sc.m);
+  return { off: off, def: sc.d.map(function(d, i){ return typeof d === 'number' ? front(off[i], d) : d; }) };
+}
+function pathOf(at, from, via, k, seed){
+  var a = from, r = rngOf(seed);
+  if (!a) a = [clamp(at[0] + (r() - 0.5) * 5, -24, 24), clamp(at[1] + (r() - 0.3) * 4, 2.5, 46.5)];
+  /* a curve through all three, so nobody turns on a corner */
+  var c = via ? [2 * via[0] - (a[0] + at[0]) / 2, 2 * via[1] - (a[1] + at[1]) / 2] : [(a[0] + at[0]) / 2 + (r() - 0.5) * 2, (a[1] + at[1]) / 2 + (r() - 0.5) * 2];
+  return function(u){ var v = 1 - u; return [v * v * a[0] + 2 * v * u * c[0] + u * u * at[0], v * v * a[1] + 2 * v * u * c[1] + u * u * at[1]]; };
+}
+function start(spec){
+  var sc = spec.sc, s = spec.flip || 1, Q = spots(sc), f = sc.f || {}, v = sc.v || {}, seed = String(spec.seed);
+  var mir = function(p){ return p && [p[0] * s, p[1]]; };
+  var st = {
+    spec: spec, driver: driver, sc: sc, kind: 'iq', role: 'guard', set: { run: !!sc.run }, t: 0, tick: 0,
+    clock: sc.clock, off: [], def: [], ball: { at: 0, fly: null }, end: null, over: null, events: [], hist: [],
+    cool: { hold: 0 }, burst: 0, move: null, lastMove: null, gather: null, backing: false, stamina: 1, tired: false, sprinting: false,
+    phase: 'lead', lead: sc.lead || (sc.run ? 2.6 : 2.3), readT: 0, think: spec.think || thinkOf(sc), choice: null, ms: null,
+    aim: 0, free: false, pt: 0, rng: rngOf(seed), paths: { off: [], def: [] },
+  };
+  Q.off.forEach(function(p, i){ var fr = i ? (f.m || {})[i] : f.you, vi = i ? (v.m || {})[i] : v.you; st.paths.off.push(pathOf(mir(p), mir(fr), mir(vi), i, seed + ':o' + i)); });
+  Q.def.forEach(function(p, i){ st.paths.def.push(pathOf(mir(p), mir((f.d || {})[i]), mir((v.d || {})[i]), i, seed + ':d' + i)); });
+  ['off', 'def'].forEach(function(side){ st.paths[side].forEach(function(path, i){ var p = path(0); st[side].push({ x: p[0], y: p[1], vx: 0, vy: 0, side: side, k: i, bite: 0, air: 0 }); }); });
+  st.clock = sc.clock + st.lead;
+  if (sc.feed) st.ball = { at: sc.feed, fly: null };
+  st.outs = sc.o.map(function(o, i){ return o.k === 'pass' ? { i: i, to: o.to } : null; }).filter(Boolean);
+  /* the stick at rest points at nobody in particular: the first man across the
+     floor, which is never a hint */
+  st.outs.sort(function(a, b){ return Q.off[a.to][0] * s - Q.off[b.to][0] * s; });
+  st.aim = st.outs.length ? st.outs[0].to : 0;
+  return st;
+}
+function put(m, p, dt){ m.vx = (p[0] - m.x) / dt; m.vy = (p[1] - m.y) / dt; m.x = p[0]; m.y = p[1]; }
+/* run him to a spot */
+function run(m, tx, ty, vmax){
+  var dx = tx - m.x, dy = ty - m.y, d = hyp(dx, dy), w = d < 0.15 ? 0 : Math.min(vmax, d * 7), ax = clamp((d ? dx / d * w : 0) - m.vx, -1, 1), ay = clamp((d ? dy / d * w : 0) - m.vy, -1, 1);
+  m.vx += ax; m.vy += ay; m.x = clamp(m.x + m.vx * DT, -24.6, 24.6); m.y = clamp(m.y + m.vy * DT, 0.6, 46.9);
+}
+function apart(st){
+  for (var a = 0; a < 5; a++) for (var c = 0; c < 5; c++) { var o = st.off[a], e = st.def[c], dx = o.x - e.x, dy = o.y - e.y, d = hyp(dx, dy); if (d > 0 && d < 2) { e.x -= dx / d * (2 - d); e.y -= dy / d * (2 - d); } }
+}
+function step(st, input){
+  if (st.end) return st;
+  input = input || {};
+  st.t += DT; st.tick++;
+  if (st.phase === 'lead') lead(st, input);
+  else if (st.phase === 'read') read(st, input);
+  else play(st, input);
+  return st;
+}
+function lead(st){
+  st.clock -= DT;
+  var u = Math.min(1, st.t / st.lead), sc = st.sc;
+  ['off', 'def'].forEach(function(side){ st[side].forEach(function(m, i){ var p = st.paths[side][i](u), sway = (1 - u) * 0.35 * Math.sin(st.t * 5 + i * 1.9 + (side === 'def' ? 1 : 0)); put(m, [p[0] + sway, p[1]], DT); }); });
+  if (sc.feed) {
+    var B = st.ball, A = st.off[sc.feed], len = hyp(A.x - st.off[0].x, A.y - st.off[0].y), dur = len / 38 + 0.12;
+    if (B.at === sc.feed && st.t >= st.lead - dur - 0.12) { st.ball = { at: null, fly: { from: sc.feed, to: 0, t: 0, dur: dur, pick: null } }; st.events.push({ t: st.t, kind: 'pass', to: 0 }); }
+    else if (B.fly) { B.fly.t += DT; if (B.fly.t >= B.fly.dur) st.ball = { at: 0, fly: null }; }
+  }
+  if (u >= 1) { st.clock = sc.clock; st.ball = { at: 0, fly: null }; st.phase = 'read'; st.readT = 0; st.free = false; }
+}
+/* what the thumbs are asking for, as an option */
+function asked(st, input){
+  var o = st.sc.o, k = input.hold || input.shoot ? 'shoot' : input.sprint ? 'drive' : input.move === 'hold' ? 'hold' : null;
+  if (input.pick != null) return input.pick;
+  if (input.pass) { for (var j = 0; j < o.length; j++) if (o[j].k === 'pass' && o[j].to === input.pass) return j; return -1; }
+  if (k) for (var i = 0; i < o.length; i++) if (o[i].k === k) return i;
+  return -1;
+}
+function read(st, input){
+  st.off.concat(st.def).forEach(function(m){ m.vx *= 0.82; m.vy *= 0.82; m.x += m.vx * DT * 0.35; m.y += m.vy * DT * 0.35; });
+  st.readT += DT;
+  if (st.spec.pick != null) { input = { pick: st.spec.pick }; st.spec.pick = null; }
+  /* a button held since before the floor stopped is not a decision */
+  if (!st.free) { if (input.hold || input.shoot || input.sprint) { if (st.readT < st.think) return; input = {}; } else st.free = true; }
+  var i = asked(st, input);
+  if (i < 0 && st.readT < st.think) return;
+  choose(st, i, input);
+}
+function choose(st, i, input){
+  var sc = st.sc;
+  st.choice = i; st.ms = Math.round(Math.min(st.readT, st.think) * 1000); st.phase = 'play'; st.pt = 0; st.free = true;
+  if (st.spec.onPick) st.spec.onPick(i, st.ms);
+  if (i < 0) { st.act = { k: 'late' }; return; }
+  st.act = sc.o[i];
+  if (st.act.k === 'pass') throwTo(st, 0, st.act.to, st.act.by);
+  if (st.act.k === 'shoot' && input.shoot) shot(st, 0, input.shoot);
+}
+function flipX(st, p){ return p && [p[0] * (st.spec.flip || 1), p[1]]; }
+function throwTo(st, from, to, by){
+  var A = st.off[from], B = st.off[to], at = flipX(st, st.act.at), hit = at && from === 0 ? { x: B.x + (at[0] - B.x) * 0.55, y: B.y + (at[1] - B.y) * 0.55 } : B, dur = hyp(A.x - hit.x, A.y - hit.y) / 38 + (st.act.lob ? 0.3 : 0.12);
+  st.ball = { at: null, fly: { from: from, to: to, t: 0, dur: dur, pick: by == null ? null : by, pickT: dur * 0.62 } };
+  st.events.push({ t: st.t, kind: 'pass', to: to });
+}
+function near(st, m, not){ var b = -1, bd = 1e9; st.def.forEach(function(d, i){ if (i === not) return; var q = hyp(d.x - m.x, d.y - m.y); if (q < bd) { bd = q; b = i; } }); return b; }
+function shot(st, who, rel){
+  var m = st.off[who], a = st.act, z = SIM.zoneOf(m), sh = { kind: 'shot', who: who, zone: z, open: SIM.openOf(st, m), rel: rel ? clamp(+rel.rel || 0, -1, 1) : 0.6, green: !!(rel && rel.green), at: { x: m.x, y: m.y } };
+  if (who === 0 && a.k === 'drive') { sh.drive = true; sh.fin = a.fin || (z === 'rim' ? 'layup' : null); if (sh.fin === 'mid') sh.fin = null; if (!sh.fin) delete sh.fin; }
+  if (st.clock < 0.1) st.clock = 0.1;
+  st.end = sh; st.events.push({ t: st.t, kind: 'end', end: sh });
+}
+function lose(st, how, by){ st.end = { kind: how === 'clock' ? 'clock' : 'turnover', how: how, by: by, after: how === 'picked' ? 'pass' : 'dribble' }; st.events.push({ t: st.t, kind: 'end', end: st.end }); }
+/* an ending with no shot in it: st.over says which, and the men settle */
+function over(st, how){ if (!st.over) st.over = { how: how, t: 0 }; }
+function play(st, input){
+  var a = st.act, you = st.off[0], B = st.ball, i, fl = st.spec.flip || 1;
+  st.pt += DT;
+  if (st.over) { st.over.t += DT; st.off.concat(st.def).forEach(function(m){ run(m, m.x, m.y, 0.01); }); return; }
+  st.clock = Math.max(0, st.clock - DT * (a.k === 'hold' && a.e !== 'new' ? Math.max(1, st.sc.clock / 3.2) : 1));
+  /* the ball */
+  if (B.fly) {
+    B.fly.t += DT;
+    if (B.fly.pick != null && B.fly.t >= B.fly.pickT) return lose(st, 'picked', B.fly.pick);
+    if (B.fly.t >= B.fly.dur) { st.ball = B = { at: B.fly.to, fly: null }; st.caught = st.pt; st.events.push({ t: st.t, kind: 'catch', who: B.at }); }
+  }
+  var with0 = B.at === 0, to = a.k === 'pass' ? a.to : 0, tgt = to ? st.off[to] : you, spot = flipX(st, a.at);
+  /* your side */
+  for (i = 1; i < 5; i++) if (i === to && spot) run(st.off[i], spot[0], spot[1], 17); else run(st.off[i], st.off[i].x, st.off[i].y, 6);
+  if (a.k === 'drive' && with0) { var dt = flipX(st, a.to) || [clamp(you.x * 0.3, -2.2, 2.2), 7.2]; run(you, dt[0], dt[1], 18); st.sprinting = true; }
+  else if (a.k === 'hold' || a.k === 'late') { var home = a.e === 'last' && st.clock < 2.6 ? [you.x * 0.5, 25] : a.k === 'late' || a.e === 'strip' ? [you.x, you.y] : [you.x * 0.98, Math.min(38, st.sc.you[1] + 6)]; run(you, home[0], home[1], a.e === 'last' ? 10 : 8); }
+  else run(you, you.x, you.y, 5);
+  /* theirs: the man in the lane jumps it, the nearest closes out, the rest shade over */
+  var who = B.fly ? B.fly.to : B.at || 0, m = st.off[who], cl = a.k === 'pass' ? (a.cl != null ? a.cl : near(st, a.then ? m : tgt, -1)) : 0;
+  st.def.forEach(function(d, j){
+    if (B.fly && B.fly.pick === j) { var A = st.off[B.fly.from], T2 = st.off[B.fly.to]; return run(d, A.x + (T2.x - A.x) * 0.62, A.y + (T2.y - A.y) * 0.62, 30); }
+    if (a.by === j && a.k === 'drive') { var lead2 = a.how === 'charge' ? 0.35 : 0.2; return run(d, you.x + (0 - you.x) * lead2, you.y + (5.25 - you.y) * lead2, a.how === 'charge' ? 12 : 17); }
+    if (a.k === 'pass' && j === cl) { var g = front([m.x, m.y], a.g === 'best' ? 6 : a.g === 'fine' ? 4.5 : 2.8); return run(d, g[0], g[1], a.g === 'best' ? 9 : spot ? 11 : 13); }
+    if (a.k === 'drive' && j === 0) return run(d, you.x, you.y + 3, 14);
+    if (a.k === 'shoot' && j === near(st, you, -1)) { var s0 = front([you.x, you.y], a.g === 'best' ? 5.5 : 2.6); return run(d, s0[0], s0[1], a.g === 'best' ? 8 : 12); }
+    if ((a.k === 'late' || a.e === 'strip' || a.e === 'foul' || a.e === 'foul0') && j === 0) return run(d, you.x, you.y, a.e === 'foul0' && st.clock > 1.5 ? 1 : 15);
+    var own = st.off[j], gs = front([own.x, own.y], a.k === 'hold' ? 4 : 4.5); run(d, gs[0], gs[1], a.k === 'hold' ? 11 : 8);
+  });
+  apart(st);
+  /* how it ends */
+  if (a.then && B.at === a.then) { if (st.pt - st.caught > 0.3) shot(st, a.then, null); return; }
+  if (a.k === 'pass' && B.at === to) {
+    var wait = st.pt - st.caught, there = !spot || hyp(m.x - spot[0], m.y - spot[1]) < 1.6;
+    if (a.then) { if (wait > 0.35) throwTo(st, to, a.then, null); return; }
+    if (a.new) { if (wait > 0.7) over(st, 'new'); return; }
+    if ((there && wait > 0.32) || wait > 1.1 || (st.clock <= 0.12 && wait > 0.05)) shot(st, to, null);
+  } else if (a.k === 'shoot') {
+    if (input.shoot) shot(st, 0, input.shoot);
+    else if (!input.hold && st.pt > 0.25) shot(st, 0, null);
+  } else if (a.k === 'drive') {
+    var end = flipX(st, a.to) || [0, 7.2], left = hyp(you.x - end[0], you.y - end[1]), byD = a.by == null ? 99 : hyp(st.def[a.by].x - you.x, st.def[a.by].y - you.y);
+    if (a.by != null && st.pt > 0.22 && (byD < 2.7 || left < 1 || st.pt > 1.4)) return lose(st, a.how || 'stripped', a.by);
+    if (a.by == null && (left < 1.2 || st.pt > 2.2)) shot(st, 0, null);
+  } else if (a.k === 'late' || a.e === 'strip') {
+    if (st.pt > 0.9 || hyp(st.def[0].x - you.x, st.def[0].y - you.y) < 2.1 && st.pt > 0.5) lose(st, 'stripped', 0);
+  } else if (a.k === 'hold') {
+    if (a.e === 'new' && st.pt > 1.5) over(st, 'new');
+    if ((a.e === 'foul' && st.pt > 1 && hyp(st.def[0].x - you.x, st.def[0].y - you.y) < 2.6) || (a.e === 'foul' && st.pt > 2.6)) over(st, 'foul');
+    if (a.e === 'foul0' && st.clock < 0.9) over(st, 'foul0');
+    if (a.e === 'vio' && st.clock <= 0) lose(st, 'clock');
+    if (a.e === 'last' && st.clock < 0.9) shot(st, 0, null);
+  }
+}
+/* did it go in: the play's own chance, nudged by your release on your own shot */
+function made(st){
+  var e = st.end, a = st.act;
+  if (!e || e.kind !== 'shot') return false;
+  var p = a.p != null ? a.p : a.k === 'hold' ? 0.5 : MAKE[a.g];
+  if (a.k === 'shoot') p = p >= 1 ? 1 : clamp(p * (0.75 + 0.25 * e.rel) + (e.green && e.open > 0 ? 0.12 : 0), 0, 1);
+  return rngOf(st.spec.seed + ':made:' + st.choice)() < p;
+}
+var driver = {
+  start: start, step: step,
+  answer: function(st){ return { i: 0, extra: {}, made: made(st), end: st.end }; },
+  /* the buttons: Shoot and Pass are the painter's, these are the rest */
+  moves: function(st){ var out = [], h = st.sc.o.filter(function(o){ return o.k === 'hold'; })[0]; if (h) out.push({ id: 'hold', label: h.rl }); if (st.sc.o.some(function(o){ return o.k === 'drive'; })) out.push({ id: 'burst', label: 'Drive' }); return out; },
+  /* the man the stick points at, among the men who are a choice */
+  target: function(st, stick){
+    if (st.phase !== 'read' || !st.outs.length) return 0;
+    var sx = stick ? +stick[0] || 0 : 0, sy = stick ? +stick[1] || 0 : 0;
+    if (hyp(sx, sy) > 0.3) { var bv = -2, you = st.off[0]; st.outs.forEach(function(q){ var o = st.off[q.to], dx = o.x - you.x, dy = you.y - o.y, n = hyp(dx, dy) || 1, v = (dx * sx + dy * sy) / n / hyp(sx, sy); if (v > bv) { bv = v; st.aim = q.to; } }); }
+    return st.aim;
+  },
+  /* THE COURT GIVES NO HINTS. Every pass line is the same colour and nobody
+     off the ball wears the open man's green mark until you have decided. */
+  lane: function(st, k){ return st.choice == null ? 0.7 : SIM.laneSafe(st, k); },
+  open: function(st, m){ return m === st.off[0] ? SIM.openOf(st, m) : -1; },
+};
+/* THE SIMULATION WITH ROOM FOR A DRIVER. A copy of possession.js's own calls that
+   asks st.driver first and is the plain function when there is none. court.js
+   hands this to the painter. hoops/possession.js itself is never changed. */
+function drive(base){
+  var on = function(name, mine){ return function(a, b){ return a && a.driver ? a.driver[mine](a, b) : base[name](a, b); }; };
+  return Object.assign({}, base, {
+    start: on('start', 'start'), step: on('step', 'step'), movesOf: on('movesOf', 'moves'), passTarget: on('passTarget', 'target'), laneSafe: on('laneSafe', 'lane'), openOf: on('openOf', 'open'),
+    answerOf: function(card, st){ return st && st.driver ? st.driver.answer(st) : base.answerOf(card, st); },
+  });
+}
+function specFor(sc, day, o){
+  o = o || {};
+  return Object.assign({ kind: 'iq', driver: driver, sc: sc, seed: 'iq:' + day + ':' + sc.id, flip: flipOf(day, sc.id), you: { n: '', rt: { sho: 78, fin: 78, ath: 78, iq: 78, pla: 78, reb: 60, def: 70 }, pos: 'PG' }, mates: [1, 2, 3, 4].map(function(){ return { n: '', ovr: 75, real: 1 }; }), opp: 75 }, o);
+}
+
+var API = {
+  API_VERSION: API_VERSION, KEY: KEY, N: N, READ: READ, SPEED: SPEED, GRADES: GRADES, GRADE_WORD: GRADE_WORD, LETTERS: LETTERS, THINK: THINK, MAKE: MAKE, REST: REST, ANCHOR: ANCHOR,
+  CATS: BOOK.CATS, PLAYS: BOOK.PLAYS, byId: byId, dayOf: dayOf, nextAt: nextAt, deal: deal, flipOf: flipOf, numberOf: numberOf,
+  thinkOf: thinkOf, speedPts: speedPts, points: points, letter: letter, gradeOf: gradeOf, scoreOf: scoreOf, bestOf: bestOf,
+  clean: clean, today: today, file: file, streak: streak,
+  say: say, caps: caps, bugWord: bugWord, shareText: shareText, SQ: SQ, spots: spots, specFor: specFor, drive: drive,
+};
+if (isNode) module.exports = API;
+if (root) root.FG = API;
+})(typeof window !== 'undefined' ? window : null);

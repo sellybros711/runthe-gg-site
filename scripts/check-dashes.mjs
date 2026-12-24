@@ -53,7 +53,7 @@ import { join, relative } from 'path';
    plain hyphens, and nothing compared against or split on the old character. */
 const GUARDED = ['wrestling', 'hoops', 'mythiball', 'golf', 'cfb', 'football',
   'assets', 'baseball', 'arcade', '4th-and-what', 'guides', 'shut-the-door',
-  'course', 'functions/_course', 'functions/api/course', 'bar', 'soccer'];
+  'course', 'functions/_course', 'functions/api/course', 'bar', 'soccer', 'floor-general'];
 const EXT = /\.(html|js|mjs|css|json|md|txt|svg)$/i;
 const SKIP = /(^|\/)(node_modules|\.git)(\/|$)/;
 

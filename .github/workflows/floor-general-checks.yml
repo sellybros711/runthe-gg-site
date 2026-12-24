@@ -1,0 +1,43 @@
+name: Floor General checks
+
+# Floor General (floor-general/) is served and unlisted until the owner launches
+# it. These checks hold that posture, the playbook (one best read a play, and the
+# picture agrees with it), the daily deal, one run a day, the score, and every
+# option of every play run to its end.
+#
+# NO PATH FILTER, ON PURPOSE. The posture check is about the whole site: a nav
+# entry or a sitemap line added anywhere would list the game. These steps are
+# fast and deterministic. The day played in a real browser is in
+# floor-general-browser.yml, which runs only when its files change.
+#
+# Locally, the same commands:
+#   node floor-general/check-posture.mjs
+#   node floor-general/check-game.mjs --quick
+#   node scripts/check-dashes.mjs floor-general
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: floor-general-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Posture (unlisted, linked from nowhere)
+        run: node floor-general/check-posture.mjs
+      - name: The playbook, the deal, the grade and every option run out
+        run: node floor-general/check-game.mjs --quick
+      - name: No em or en dashes in the game's code
+        run: node scripts/check-dashes.mjs floor-general
+      - name: Cache versions recorded
+        run: node scripts/check-cachebust.mjs

@@ -112,6 +112,9 @@ const GUARDED = [
      names of every style, piece, hire and feat (config.js). The rest is main.js in parts. */
   'bar/index.html', 'bar/sim.js', 'bar/main.js', 'bar/config.js',
   'bar/staff.js', 'bar/book.js', 'bar/gift.js', 'bar/piece.js', 'bar/acts.js',
+  /* Floor General, from the day it was written: the page, the playbook (every read
+     and what is said about it), the screens and the share text (engine.js). */
+  'floor-general/index.html', 'floor-general/plays.js', 'floor-general/ui.js', 'floor-general/engine.js',
   /* The guides (runthe.gg/guides/), from the day they were written: every page the
      guide builder writes, so a new guide is read here with no list to edit. */
   ...(() => { try { return readdirSync('guides').filter((f) => f.endsWith('.html')).map((f) => 'guides/' + f); } catch { return []; } })(),
