@@ -233,7 +233,7 @@ function result(d){
       : '<div class="fg-tiles"><span><b>' + run.cur + '</b>' + (run.cur === 1 ? 'day' : 'days') + ' straight</span><span><b>' + run.best + '</b>best IQ</span>' + '<span><b>' + left(FG.nextAt(S.day) - Date.now()) + '</b>to the next five</span></div>')
     + '</div><div class="fg-foot">' + (prac ? '<button type="button" class="fg-b" data-first data-done>Done</button>' : '<button type="button" class="fg-b" data-first data-share>Share</button>')
     + '<button type="button" class="fg-b sec" data-prac>Run it back for practice</button>' + rules() + (prac ? '' : legal()) + '</div>');
-  wireSound(); wireFoot(); if (!prac) place(d);
+  wireSound(); wireFoot(); if (!prac) standing(d);
   var sh = ov.querySelector('[data-share]'); if (sh) sh.onclick = function(){ share(d); };
   var dn = ov.querySelector('[data-done]'); if (dn) dn.onclick = close;
   ov.querySelector('[data-prac]').onclick = function(){ S.practice = true; S.set = d.set.slice(); S.i = 0; S.picks = []; S.still = null; brief(); };
@@ -241,7 +241,7 @@ function result(d){
 
 /* where the day sits on the board, or what to do about it */
 function ord(n){ var t = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (t[(v - 20) % 10] || t[v] || t[0]); }
-function place(d){
+function standing(d){
   var el = ov.querySelector('[data-place]'), day = S.day; if (!el) return;
   var put = function(line, btn, go){ if (!el.isConnected) return; el.innerHTML = '<span>' + line + '</span><button type="button">' + btn + '</button>'; el.querySelector('button').onclick = go; };
   var see = function(){ board('today'); };
@@ -252,7 +252,7 @@ function place(d){
     else if (x.state === 'in') put('Your day is on the board.', 'Leaderboard', see);
     else if (x.state === 'soon') put('The leaderboard isn\'t open yet.', 'See it', see);
     else if (x.state === 'shut') put('Too late for the board. Your streak counts.', 'Leaderboard', see);
-    else put('Couldn\'t reach the board.', 'Try again', function(){ place(d); });
+    else put('Couldn\'t reach the board.', 'Try again', function(){ standing(d); });
   });
 }
 

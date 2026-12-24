@@ -7,7 +7,7 @@
 --   psql -d fg -f supabase/test/floor_general_board_test.sql
 \set ON_ERROR_STOP on
 insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000f1'), ('00000000-0000-0000-0000-0000000000f2'), ('00000000-0000-0000-0000-0000000000f3') on conflict do nothing;
-insert into public.profiles (id, username) values ('00000000-0000-0000-0000-0000000000f1', 'magic'), ('00000000-0000-0000-0000-0000000000f2', 'stockton') on conflict do nothing;
+insert into public.profiles (id, username) values ('00000000-0000-0000-0000-0000000000f1', 'lefty'), ('00000000-0000-0000-0000-0000000000f2', 'bankshot') on conflict do nothing;
 
 create or replace function pg_temp.claim(ok boolean, what text) returns void language plpgsql as $$
 begin if not coalesce(ok, false) then raise exception 'FAIL: %', what; end if; raise notice 'ok  %', what; end $$;
@@ -57,12 +57,12 @@ select pg_temp.claim((pg_temp.post('f3', floor_general_today(), 40, 1)->>'rank')
 -- the boards
 set test.uid = '00000000-0000-0000-0000-0000000000f3';
 select pg_temp.claim((select count(*) from floor_general_board(floor_general_today()) where rank = 1) = 2, 'equal scores share a place');
-select pg_temp.claim((select username from floor_general_board(floor_general_today()) limit 1) = 'magic', 'and whoever posted first is listed first');
+select pg_temp.claim((select username from floor_general_board(floor_general_today()) limit 1) = 'lefty', 'and whoever posted first is listed first');
 select pg_temp.claim((select username from floor_general_board(floor_general_today()) where mine) ~ '^[A-Z][a-z]+[A-Z][a-z]+[0-9]{2}$', 'an account with no username wears the site''s generated name');
 select pg_temp.claim((select count(*) from floor_general_board(floor_general_today(), 1)) = 2 and (select bool_and(players = 3) from floor_general_board(floor_general_today(), 1)), 'my own row comes back from under the cut, with how many played');
 select pg_temp.claim((select streak from floor_general_streak_board() limit 1) = 3, 'the streak board leads with the longest');
 update public.floor_general_streaks set last_day = floor_general_today() - 2 where user_id = '00000000-0000-0000-0000-0000000000f1';
-select pg_temp.claim((select count(*) from floor_general_streak_board() where username = 'magic') = 0, 'a streak that is over is off it');
+select pg_temp.claim((select count(*) from floor_general_streak_board() where username = 'lefty') = 0, 'a streak that is over is off it');
 set test.uid = '';
 set role anon;
 select pg_temp.claim((select count(*) from floor_general_board(floor_general_today()) where not mine) = 3, 'a guest reads it, and none of it is theirs');

@@ -47,11 +47,11 @@ if (!INDEXED && inSitemap) problems.push('sitemap.xml lists /floor-general befor
 if (INDEXED && !inSitemap) problems.push('INDEXED is true and sitemap.xml does not list /floor-general.');
 
 /* Named or linked from nowhere: every page, script and data file outside the
-   game's own folder. Skipped on purpose: the game, CI workflows, and the
-   shared checks that list its files. */
+   game's own folders. Skipped on purpose: the game, its server code, CI
+   workflows, the migrations, and the shared checks that list its files. */
 const NAMES = [/\bFloor General\b/, LINK, /(["'(]|\.\.\/)floor-general\//];
 const SKIP_DIRS = new Set(['.git', 'node_modules', '.github', 'supabase', 'docs']);
-const SKIP_PATHS = new Set(['floor-general']);
+const SKIP_PATHS = new Set(['floor-general', 'functions/_floor-general', 'functions/api/floor-general']);
 const SKIP_FILES = new Set(['scripts/check-dashes.mjs', 'scripts/check-copy.mjs', 'scripts/cachebust.json']);
 function walk(dir) {
   const out = [];
@@ -73,6 +73,13 @@ for (const f of ['index.html', 'games.json', 'arcade/index.html', 'arcade/nav.js
   const s = read(f);
   if (!LINKED && (LINK.test(s) || /\bFloor General\b/.test(s))) problems.push(f + ' lists Floor General before launch.');
 }
+
+/* The server code is never served as files, the one route answers no page, and
+   who is asking comes from the session. */
+if (!/^\/functions\/\*\s+\/404\.html\s+404\s*$/m.test(read('_redirects'))) problems.push('_redirects no longer 404s /functions/*');
+const fn = read('functions/api/floor-general/[[path]].js');
+if (!/verifyAccount\(/.test(fn)) problems.push('the score route must resolve the account from the session, never from the body');
+if (/text\/html/.test(fn) || !/noindex/.test(fn)) problems.push('the score route must answer data only, and tell a crawler to leave it');
 
 if (problems.length) {
   console.error('Floor General posture: ' + problems.length + ' problem(s)\n');

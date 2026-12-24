@@ -372,7 +372,7 @@ if (!QUICK) {
     const T = (m) => `13 ${w}: ${m}`, phone = w < 800, db = memory(), shelf = {}, boom = [], out = [], writes = []; let open = false, cdn = true;
     const dir = process.env.BOARD_SHOT;
     const NOW = Date.UTC(2026, 11, 24, 17), day = FG.dayOf(NOW), set = FG.deal(day), iso = FG.isoOf(day);
-    db.names = Object.assign(db.names, { magic: 'magic', nash: 'nash', kidd: 'kidd', paul: 'paul' });
+    db.names = Object.assign(db.names, { lefty: 'lefty', bankshot: 'bankshot', dimes: 'dimes', hotroute: 'hotroute' });
     const answers = (k) => set.map((id, i) => [id, i < k ? FG.bestOf(FG.byId(id)) : FG.byId(id).o.findIndex((o) => o.g === 'poor' || o.g === 'bad')]);
     const device = async (session, seed) => {
       const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone, deviceScaleFactor: phone && dir ? 2 : 1 }), page = await ctx.newPage();
@@ -388,7 +388,7 @@ if (!QUICK) {
           if (fn === 'ps_save_get') return J(200, uid && shelf[uid] ? [Object.assign({ ok: true, slot: a.p_slot }, shelf[uid])] : []);
           if (fn === 'ps_save_put') { writes.push([uid, a.p_game, a.p_slot]); const had = shelf[uid]; if (had && had.progress > a.p_progress) return J(200, [Object.assign({ ok: false, slot: a.p_slot }, had)]); shelf[uid] = { payload: a.p_payload, progress: a.p_progress }; return J(200, [Object.assign({ ok: true, slot: a.p_slot }, shelf[uid])]); }
           if (fn === 'floor_general_board') return open ? J(200, db.board(a.p_day, uid)) : J(404, { code: 'PGRST202' });
-          if (fn === 'floor_general_streak_board') return open ? J(200, [{ rank: 1, username: 'nash', streak: 12, best: 30, mine: false, players: 2 }, { rank: 2, username: 'magic', streak: 3, best: 3, mine: uid === 'magic', players: 2 }]) : J(404, { code: 'PGRST202' });
+          if (fn === 'floor_general_streak_board') return open ? J(200, [{ rank: 1, username: 'bankshot', streak: 12, best: 30, mine: false, players: 2 }, { rank: 2, username: 'lefty', streak: 3, best: 3, mine: uid === 'lefty', players: 2 }]) : J(404, { code: 'PGRST202' });
           return J(404, {});
         }
         if (u.hostname !== 'local.test') { out.push(u.href); return r.abort(); }
@@ -415,40 +415,40 @@ if (!QUICK) {
     await shot(d, '1-before-the-sql');
     /* open, with players on it */
     open = true;
-    for (const [u, k] of [['nash', 5], ['kidd', 4], ['paul', 3]]) await API.handle({ method: 'POST', sub: 'score', uid: u, body: { day: iso, picks: answers(k) }, now: NOW }, db);
+    for (const [u, k] of [['bankshot', 5], ['dimes', 4], ['hotroute', 3]]) await API.handle({ method: 'POST', sub: 'score', uid: u, body: { day: iso, picks: answers(k) }, now: NOW }, db);
     await d.page.click('[data-tab="today"]'); await d.page.waitForSelector('.fg-rows ol li');
     let rows = await d.page.evaluate(() => [...document.querySelectorAll('.fg-rows ol li')].map((e) => e.textContent));
-    ok(rows.length === 3 && /^1nash5 of 585$/.test(rows[0]) && !(await d.page.$('.fg-rows .you')) && /Sign in/.test(await d.text('.fg-foot .fg-place')), T('signed out the board is there to read, with a way to sign in ' + rows[0]));
+    ok(rows.length === 3 && /^1bankshot5 of 585$/.test(rows[0]) && !(await d.page.$('.fg-rows .you')) && /Sign in/.test(await d.text('.fg-foot .fg-place')), T('signed out the board is there to read, with a way to sign in ' + rows[0]));
     ok(new RegExp('Five best reads is ' + FG.BOARD_MAX).test(await d.text('.fg-foot')), T('it says what it counts'));
     await shot(d, '2-signed-out');
     await d.page.click('.fg-foot [data-acct]');
     ok(await d.page.evaluate(() => !document.getElementById('rtgauthScrim').hidden), T('and a press opens the site\'s own sheet')); await shot(d, '3-sign-in');
     await d.page.click('#rtgauthX');
     /* he signs in: the same page, with a session */
-    await d.page.evaluate((s) => localStorage.setItem('test.session', s), JSON.stringify(as('magic'))); await d.load();
+    await d.page.evaluate((s) => localStorage.setItem('test.session', s), JSON.stringify(as('lefty'))); await d.load();
     await d.page.waitForFunction(() => /\d(st|nd|rd|th)/.test((document.querySelector('[data-place]') || {}).textContent || ''));
     ok(/2nd of 4 today/.test(await d.text('[data-place]')), T('signing in posts the day he already played (' + await d.text('[data-place]') + ')'));
-    ok(await d.rec() === null && (await d.rec('magic')).days[day].done === 1 && (await d.rec('magic')).days[day].board === 1, T('and the days he had come with him'));
+    ok(await d.rec() === null && (await d.rec('lefty')).days[day].done === 1 && (await d.rec('lefty')).days[day].board === 1, T('and the days he had come with him'));
     ok(!(await fits(d)), T('the result fits with its place on it ' + await fits(d))); await shot(d, '4-result-signed-in');
     await d.page.click('[data-place] button'); await d.page.waitForSelector('.fg-rows .you');
-    ok(/2magic You4 of 5/.test(await d.text('.fg-rows .you')) && !(await d.page.$('.fg-foot .fg-place')), T('signed in, his row is marked'));
+    ok(/2lefty You4 of 5/.test(await d.text('.fg-rows .you')) && !(await d.page.$('.fg-foot .fg-place')), T('signed in, his row is marked'));
     ok(!(await fits(d)), T('the board fits ' + await fits(d))); await shot(d, '5-signed-in');
     await d.page.click('[data-tab="streaks"]'); await d.page.waitForSelector('.fg-rows .you');
-    ok(/1nash3012/.test(await d.text('.fg-rows ol li')), T('the streaks are the other tab')); await shot(d, '6-streaks');
+    ok(/1bankshot3012/.test(await d.text('.fg-rows ol li')), T('the streaks are the other tab')); await shot(d, '6-streaks');
     await d.page.waitForFunction(() => window.RTG_SAVE.idle());
-    ok(shelf.magic && shelf.magic.payload.log[day] === (await d.rec('magic')).log[day] && writes.every((x) => x[1] === 'floor_general' && x[2] === 'daily'), T('the account has a copy'));
+    ok(shelf.lefty && shelf.lefty.payload.log[day] === (await d.rec('lefty')).log[day] && writes.every((x) => x[1] === 'floor_general' && x[2] === 'daily'), T('the account has a copy'));
     const n0 = writes.length, sent0 = db.rows.length; await d.load(); await d.page.waitForFunction(() => FG_ACCOUNT.ready()); await d.page.waitForTimeout(500);
     ok(writes.length === n0 && db.rows.length === sent0, T('opening the page again writes nothing'));
 
     /* a second device: his day is done there too, and his streak came along */
-    const e = await device(as('magic'));
+    const e = await device(as('lefty'));
     await e.page.waitForSelector('.fg-result'); await e.page.waitForFunction(() => /2nd of 4/.test(document.querySelector('[data-place]').textContent));
     ok(/3days straight/.test(await e.text('.fg-tiles')) && !(await e.page.$('[data-go]')), T('on a second device today is done and the streak is there'));
     await e.ctx.close();
     /* a third, half way through its own go when the account answers late */
-    const f = await device(as('magic'), { ['floor-general.who']: 'magic', [FG.KEY + ':magic']: JSON.stringify((() => { let s = FG.clean(null); answers(5).slice(0, 2).forEach((p) => { s = FG.file(s, day, p[0], p[1], 900).st; }); return s; })()) });
+    const f = await device(as('lefty'), { ['floor-general.who']: 'lefty', [FG.KEY + ':lefty']: JSON.stringify((() => { let s = FG.clean(null); answers(5).slice(0, 2).forEach((p) => { s = FG.file(s, day, p[0], p[1], 900).st; }); return s; })()) });
     await f.page.waitForSelector('.fg-result');
-    ok((await f.rec('magic')).days[day].s === (await d.rec('magic')).days[day].s && db.rows.filter((x) => x.u === 'magic').length === 1, T('a half played day on another device gives way to the finished one'));
+    ok((await f.rec('lefty')).days[day].s === (await d.rec('lefty')).days[day].s && db.rows.filter((x) => x.u === 'lefty').length === 1, T('a half played day on another device gives way to the finished one'));
     await f.ctx.close();
 
     /* the phone is handed over: signed out, then somebody else */
