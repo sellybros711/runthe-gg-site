@@ -23,7 +23,9 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 | `bot.js` | a player who only follows the goal line. The headless script, the tests and the browser check drive shifts with it |
 | `render.js` | the renderer. three.js lives behind this one file: one static mesh, instanced golfers, no allocation in `draw()` |
 | `grown.js` | what only a grown course has (the late builds, the ladders, the cart paths' ends), handed the renderer's tools by name. `render.js` fetches it after the start, or straight away for a course that needs it |
+| `look.js` | the look pass: light and surface effects, each behind a switch, all off ("The look pass", below) |
 | `crew.js` | the staff at work, for the renderer: where each hire goes, what they ride and hold. The sim says who is at a job, for which group or green and how far through (`crewWork`); this only draws it, on the sim's clock. Its head comment says what is true and what is only for the eye. An arm out, two hands carrying and a wave are baked frames of the people's sheets, and what is held goes where the hand is in them (`HANDS`). With all eighteen open there are two beverage carts and still one driver on the books. `test/crew.test.mjs` holds it |
+| `guests.js` | the golfers using what the player built (2026-12-24), handed crew.js's walkers and hands: buyers in the shop, swings on the range, putts, chips, drinks at the 19th Hole, a car a group in the lot. A golfer is drawn away from their group only before the sim has it at the gate, between the counter and the tee (`teeIn` is the soonest the sim could send them), or once it has gone home. Its head comment says what is the sim's and what is only for the eye. `test/guests.test.mjs` holds it, on the stand-in renderer in `test/stage.mjs` |
 | `art/people/`, `tools/bake-people.mjs` | the people, as picture sheets: one a head of hair under a kind of hat, 40 frames by 8 facings. The tool opens Run The Tour in a headless browser on a dev machine and draws its golfer, posed in memory (golf/ is never changed or served here). `node course/tools/bake-people.mjs [sheet]`, then bump `PEOPLE_V` in `render.js` |
 | `land.js` | the land, for the renderer: rolling ground (`H(x, y)`, level shelves under tees, greens, pads and ponds), the painted rough, crisp turf (fairways, greens, sand, water, paths) and natural trees, bushes and rocks. Drawing only: the sim plays on its flat plan |
 | `models/`, `build/models.mjs` | the art: four packs of Kenney's CC0 models (trees, cars, buildings, golf pieces), and the script that packs them from the kits. The game starts on coded shapes and swaps to the models when they land |
@@ -199,6 +201,33 @@ marked on the ground with a picture and a price). What is built so far, all in `
 
 Still to do: the holes, greens, trees and water in the new style, the menus, and animation when you build and earn. Frame rate on a real phone is
 the owner's to confirm: shadows cost a second pass.
+
+## The look pass (2026-12-24, all of it off until the owner picks)
+
+Eleven light and surface effects in `look.js`, each behind a switch, translated from the graphics words the owner sent. Off, a switch's lines are not in
+the shaders at all, and the frame is the same to the last bit. They are not a player setting.
+
+| Switch | What it does |
+|---|---|
+| `ground` | tufts, drier drifts and the lie of the hills in the rough, grain along the mowing, raked sand and beach, wet sand, damp banks, worn path edges |
+| `contact` | darker ground where a wall, a trunk, a hedge or a bunker's lip meets it |
+| `shadows` | long at dawn and dusk and short at midday, an edge that never crawls as the camera pans, and a shadow under every person (they had none) |
+| `walls` | a painted wall the low sun has come round to is lit, and the one it has left is in shade. Worked out from the picture's depth sheet: no new picture |
+| `rim` | one warm pixel down the sunny side of people, carts and pictures, when the sun is low |
+| `water` | a net of light on the shallows, and warm sparks when the sun is low. Held still for a player who asked for less motion |
+| `mist` | flat wisps along the holes at dawn, gone by 8:30 |
+| `glow` | light spilling from lit windows and wider rings round the lamps, after hours |
+| `backlight` | the far edge of a tree's crown lets the low sun through |
+| `grade` | the colours lean a little at dawn and dusk. From 9:30 to 4:30 it does nothing at all |
+| `haze` | three flat bands over the far edge of the Map |
+
+- **What ships** (the owner's pick, 2026-12-24; `SHIPPED` in look.js): `ground`, `contact`, `shadows`, `water`, `backlight` and `grade` are on for everybody. `walls`, `mist`, `glow` and `rim` wait for a real phone's frame times, and `haze` is not wanted.
+- **Try them:** `?look=all`, `?look=none`, or a list such as `?look=ground,shadows` (a list is exactly what is on). From the console, `__course.fx.set('ground', true)`, `__course.fx.all(true)`, `__course.fx.all(false)`.
+- **What they cost, on a real phone:** `await __course.fx.cost()` draws the frame that is up again and again, each effect off and on by turns, and
+  answers in milliseconds a frame. `cost(['ground', 'ground+shadows'], 60)` measures one, or some together.
+- **One small map of the property** (`LOOK.mask`, 1024 across, made on the device) says what stands near, how near the water is, where feet wear and which way the land slopes. It
+  is made again when the course is built on, and only if `ground`, `contact` or `water` is on.
+- The tone curve named in the video (ACES) was already in the renderer, for the land. The painted pictures are shown as painted and do not go through it.
 
 ## The rules the code keeps
 

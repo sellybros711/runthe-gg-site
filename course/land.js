@@ -85,6 +85,7 @@ export function tiled(THREE, p, n, c, material, size, kinds, layers) {
 }
 
 export function createLand(THREE, map, opts) {
+  const LOOK = opts && opts.look, FX = opts && opts.glsl;   // the look pass (look.js): its lines go into the two shaders below, and are nothing until a switch is on
   const PX = !!(opts && opts.pixel);   // the pixel picture's land (THE CLUB'S GROUND); the classic picture's is untouched by it
   const b = map.bounds, M = 12, X0 = b.x0 - M, Y0 = b.y0 - M, W = b.x1 - b.x0 + 2 * M, D = b.y1 - b.y0 + 2 * M;
 
@@ -192,7 +193,11 @@ export function createLand(THREE, map, opts) {
     if (k < 1.5) return flecks(c, 0.05) * drift(c);
     if (k < 2.5) return (mod(floor((w.x * 0.35 - w.y * 0.94) / 2.0), 2.0) < 0.5 ? 1.07 : 0.91) * flecks(c, 0.03);
     if (k < 3.5) return mod(floor(w.x / 1.0) + floor(w.y / 1.0), 2.0) < 0.5 ? 1.035 : 0.95;
+  #ifndef FX_GROUND
     if (k < 4.5) { float r = mod(c.y + floor(sin(c.x * 0.22) * 1.6 + 0.5), 5.0); return r < 0.5 ? 0.87 : h21(c) < 0.06 ? 0.95 : 1.0; }
+  #else
+    if (k < 4.5) return 1.0;
+  #endif
     if (k < 5.5) return paving(w, vec2(0.62, 0.31));
     if (k < 6.5) return paving(w, vec2(1.24, 0.62));
     if (k < 7.5) { float n = h21(c); return n < 0.12 ? 1.07 : n > 0.9 ? 0.93 : 1.0; }
@@ -212,13 +217,14 @@ export function createLand(THREE, map, opts) {
   /* layers a few thousandths apart fight for depth once a pixel is wide (a corner is snapped to a fraction of a pixel, and
      the ground is steep in depth), so each is also drawn a fraction of a pixel's depth nearer than the one under it */
   const pull = { value: 0 }, LAYER = lift => Math.max(0, (lift - 0.045) * 75);
+  const LAY = k => '\n  #if defined(FX_GROUND) || defined(FX_CONTACT)\n  diffuseColor.rgb = fxLand(' + k + ', vWorld, diffuseColor.rgb);\n  #endif';
   function clubTurf(mat) {
     mat.onBeforeCompile = sh => {
-      sh.uniforms.grain = { value: grain }; sh.uniforms.pull = pull;
+      sh.uniforms.grain = { value: grain }; sh.uniforms.pull = pull; Object.assign(sh.uniforms, LOOK.u);
       sh.vertexShader = 'uniform float pull;\nattribute float kind;\nattribute float layer;\nvarying float vKind;\nvarying vec2 vWorld;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vKind = kind; vWorld = (modelMatrix * vec4(transformed, 1.0)).xz;').replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z -= layer * pull;');
-      sh.fragmentShader = 'uniform sampler2D grain;\nvarying float vKind;\nvarying vec2 vWorld;\n' + CLUB + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= club(floor(vKind + 0.5), vWorld);').replace('#include <opaque_fragment>', MARK).replace('#include <lights_fragment_end>', SHADE);
+      sh.fragmentShader = 'uniform sampler2D grain;\nvarying float vKind;\nvarying vec2 vWorld;\n' + CLUB + FX.LAND + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= club(floor(vKind + 0.5), vWorld);' + LAY('floor(vKind + 0.5)')).replace('#include <opaque_fragment>', MARK).replace('#include <lights_fragment_begin>', FX.SHADOW).replace('#include <lights_fragment_end>', SHADE);
     };
-    return mat;
+    return LOOK.wear(mat);
   }
   const groundMat = new THREE.MeshLambertMaterial({ map: tex });
   groundMat.onBeforeCompile = sh => {
@@ -236,11 +242,12 @@ export function createLand(THREE, map, opts) {
       + '  float lush = smoothstep(0.5, 0.64, texture2D(grain, vGrain * 0.045 + 0.63).r);\n  diffuseColor.rgb *= mix(1.0, 0.8, grassM * lush * (1.0 - dry));\n');
   };
   if (PX) groundMat.onBeforeCompile = sh => {
-    sh.uniforms.grain = { value: grain };
+    sh.uniforms.grain = { value: grain }; Object.assign(sh.uniforms, LOOK.u);
     sh.vertexShader = 'varying vec2 vWorld;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWorld = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    sh.fragmentShader = 'uniform sampler2D grain;\nvarying vec2 vWorld;\n' + CLUB + sh.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\n  diffuseColor.rgb *= mix(1.0, club(1.0, vWorld), smoothstep(0.03, 0.14, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)));').replace('#include <opaque_fragment>', MARK).replace('#include <lights_fragment_end>', SHADE);
+    sh.fragmentShader = 'uniform sampler2D grain;\nvarying vec2 vWorld;\n' + CLUB + FX.LAND + sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n  float isGrass = smoothstep(0.03, 0.14, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));\n  diffuseColor.rgb *= mix(1.0, club(1.0, vWorld), isGrass);' + LAY('(isGrass > 0.5 ? 1.0 : diffuseColor.r > diffuseColor.b * 1.2 ? 9.0 : 8.0)')).replace('#include <opaque_fragment>', MARK).replace('#include <lights_fragment_begin>', FX.SHADOW).replace('#include <lights_fragment_end>', SHADE);
   };
+  if (PX) LOOK.wear(groundMat);
   const groundGeo = new THREE.BufferGeometry();
   {
     const pos = new Float32Array(GX * GY * 3), uv = new Float32Array(GX * GY * 2), idx = [];
@@ -519,5 +526,5 @@ export function createLand(THREE, map, opts) {
   };
   if (PX) { clubTurf(turfMat); turfMat.polygonOffset = false; }   // it lies exactly on the ground: nothing to pull it clear of
 
-  return { H, setShelves, lift, ground, pull, P, Organic, Turf, turfMat, clubTurf, tree, bush, rock, spline, blobPts, hash: hashN, noise: vnoise, bounds: { X0, Y0, W, D }, shoreD, coast };
+  return { H, grain, setShelves, lift, ground, pull, P, Organic, Turf, turfMat, clubTurf, tree, bush, rock, spline, blobPts, hash: hashN, noise: vnoise, bounds: { X0, Y0, W, D }, shoreD, coast };
 }

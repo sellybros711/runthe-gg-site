@@ -2905,8 +2905,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js.min.js": {
-      "v": "148",
-      "sha": "003a34ccaaa2694c"
+      "v": "149",
+      "sha": "223a8744fe2e51b2"
     }
   },
   "disclaimer.html": {
@@ -4107,8 +4107,8 @@
       "sha": "f5935c9f04547f76"
     },
     "render.js.min.js": {
-      "v": "92",
-      "sha": "2d02a27bb39c8ad5"
+      "v": "93",
+      "sha": "42d3583a68c109f2"
     },
     "story.js.min.js": {
       "v": "8",
@@ -4475,8 +4475,8 @@
       "sha": "3f44d34e25f56e47"
     },
     "render.js": {
-      "v": "92",
-      "sha": "44697bade325ccdc"
+      "v": "93",
+      "sha": "d1d570fc91024065"
     },
     "story.js": {
       "v": "8",
@@ -4531,12 +4531,16 @@
   },
   "course/render.js.min.js": {
     "land.js.min.js": {
-      "v": "12",
-      "sha": "8ff5c3c227ee2148"
+      "v": "13",
+      "sha": "0d329e03390a215b"
     },
     "crew.js.min.js": {
-      "v": "2",
-      "sha": "5b4150686e2d17a5"
+      "v": "3",
+      "sha": "55da37d0a56c65ea"
+    },
+    "look.js.min.js": {
+      "v": "1",
+      "sha": "3e701112f9e6dfbc"
     },
     "grown.js.min.js": {
       "v": "3",
@@ -4933,12 +4937,16 @@
   },
   "course/render.js": {
     "land.js": {
-      "v": "12",
-      "sha": "f6ac06eb59ba988c"
+      "v": "13",
+      "sha": "cc94e9ab175a0667"
     },
     "crew.js": {
-      "v": "2",
-      "sha": "793f2157a892bc86"
+      "v": "3",
+      "sha": "7fb6157dc700143f"
+    },
+    "look.js": {
+      "v": "1",
+      "sha": "c68556b7531af6f4"
     },
     "grown.js": {
       "v": "3",
@@ -4949,6 +4957,12 @@
     "sim.js": {
       "v": "63",
       "sha": "5e8496e786edf5f0"
+    }
+  },
+  "course/crew.js.min.js": {
+    "guests.js.min.js": {
+      "v": "1",
+      "sha": "f96b849d693bb1ee"
     }
   },
   "shut-the-door/3d/park.js": {
@@ -5147,6 +5161,12 @@
     "props.js": {
       "v": "50",
       "sha": "a5d18097d8f146ab"
+    }
+  },
+  "course/crew.js": {
+    "guests.js": {
+      "v": "1",
+      "sha": "d740f43cb032f874"
     }
   },
   "shut-the-door/3d/field.js": {

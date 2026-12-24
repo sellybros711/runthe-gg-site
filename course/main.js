@@ -15,9 +15,9 @@ import { makeBot } from './bot.js?v=58';
 import { createStore } from './store.js?v=63';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=4';
-import { createRenderer } from './render.js?v=92';
+import { createRenderer } from './render.js?v=93';
 import { paperOf, beatsOf } from './story.js?v=8';
-import './land.js?v=12';   // fetched beside render.js, which uses it, not after it
+import './land.js?v=13';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=5';   // and the second property beside map.js, which carries it
 
 const $ = id => document.getElementById(id);
@@ -2734,6 +2734,7 @@ addEventListener('pagehide', () => { analytics.last(); keepDay(); });
 /* For the checks (test/check-browser.mjs). Nothing on the page calls it. */
 window.__course = {
   game: GAME, state: () => S, ctx: () => ctx, info: () => (R ? R.info() : null), store, art: R ? R.artReady : Promise.resolve(false),
+  fx: R ? R.fx : null,   // the look pass's switches, and what each costs on this device (look.js)
   auto(on) { bot = on ? makeBot() : null; }, scale(n) { scale = n; },
   project(x, y, out) { return R ? R.project(x, y, out) : out; },
   readAt: () => resAt, pace: () => pace, pin: () => pin, agent: () => agent, goal: () => goal, tell, line: () => ({ text: $('goalText').textContent, kind: laidAs, now: news.now && news.now.text, waiting: news.q.map(n => n.text) }), pages: () => stack.slice(), night: () => night().map(p => ({ pid: p.pid, cost: p.it.cost, sort: p.sort })), lesson: () => tip, way: to => { WAY.length = 0; return wayTo(to).map(q => [q.x, q.y]); }, mainOf: pid => mainOf(placeCard(S, ctx, pid)), minSec, openPlace: pid => { paintPlace(pid); openSheet('place'); liftCam(pid); },

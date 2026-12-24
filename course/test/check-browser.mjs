@@ -469,7 +469,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await t.context.close();
   /* THE SEA IS ONE SEA (2026-12-24, "two blues: north dark, east light"). Patches of open water north and east of the land, and along the two
      lines where the floor's pieces meet, are the same blue to a few steps of 255, with no dark or green line in them: at dawn and after hours
-     from close by and from far, and on the Map, in a window tall enough (910) that half the sea once went dark. A glint is paler, so it does not count. */
+     from close by and from far, and on the Map, in a window tall enough (910) that half the sea once went dark. A glint is paler, so it does not count:
+     nor is the low sun's warm one (look.js, water), which is far redder than any sea, where the dark and green lines this is for are not. */
   {
     const w = await open({ viewport: { width: 1440, height: 910 } }, { device: { course: links, queue: [], uid: null, lost: false } });
     await w.page.evaluate(() => window.__course.art); await w.page.waitForFunction(() => window.__course.info().parts.turf > 0, null, { timeout: 30000 }).catch(() => {});
@@ -482,7 +483,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       const got = await w.page.evaluate(async ([spots, png]) => { document.getElementById('bare').remove(); const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
         return spots.map(([X, Y]) => { const r = 16, px = g.getImageData(Math.round(X) - r, Math.round(Y) - r, 2 * r, 2 * r).data, n = new Map(); let bad = 0; if (X < r || Y < r || X > c.width - r || Y > c.height - r) return null;
           for (let i = 0; i < px.length; i += 4) { const k = px[i] + ',' + px[i + 1] + ',' + px[i + 2]; n.set(k, (n.get(k) || 0) + 1); } const blue = [...n].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
-          for (let i = 0; i < px.length; i += 4) if (px[i + 2] < blue[2] - 14 || px[i + 1] > px[i + 2]) bad++; return { blue, bad: bad / (px.length / 4) }; }); }, [spots, png]);
+          for (let i = 0; i < px.length; i += 4) if (px[i] <= blue[0] + 60 && (px[i + 2] < blue[2] - 14 || px[i + 1] > px[i + 2])) bad++; return { blue, bad: bad / (px.length / 4) }; }); }, [spots, png]);
       const on = got.filter(Boolean), off = Math.max(...[0, 1, 2].map(c => Math.max(...on.map(q => q.blue[c])) - Math.min(...on.map(q => q.blue[c]))));
       ok(on.length === at.length && off <= 6 && on.every(q => q.bad < 0.015 && q.blue[2] > q.blue[0] + 25), 'the sea, ' + name + ': two blues, or a line in it: ' + JSON.stringify(got));
       return on[0] && on[0].blue.join();
@@ -843,6 +844,11 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     for (const id in CONFIG.economy.upgrades) gc.levels[id] = CONFIG.economy.upgrades[id].max || CONFIG.economy.upgradeMax;
     for (const r in CONFIG.economy.staff) gc.staff[r] = 1;
     const g = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }, { device: { course: gc, queue: [], uid: null, lost: false } });
+    /* THE LOOK PASS: a player gets the six the owner picked (look.js SHIPPED), every switch is there, and with all of them off nothing changes: one frame, drawn twice with nothing on, and again after every switch has been on and off. What was on is put back */
+    const fx = await g.page.evaluate(async () => { const F = window.__course.fx; if (!F) return null; const sum = () => { F.redraw({ snap: true, focus: { x: 20, y: 49, zoom: 13 } }); const c = document.getElementById('view'), gl = c.getContext('webgl2'), p = new Uint8Array(c.width * c.height * 4); gl.readPixels(0, 0, c.width, c.height, gl.RGBA, gl.UNSIGNED_BYTE, p); let h = 0; for (let i = 0; i < p.length; i++) h = (h * 31 + p[i]) | 0; return h; };
+      const first = F.names.filter(n => F.on[n]); F.all(false); let a = 0, again = sum(); for (let i = 0; i < 40 && a !== again; i++) { a = again; again = sum(); }   // (whoever is turning round has turned)
+      F.all(true); const lit = sum(); F.all(false); const b = sum(); for (const n of first) F.set(n, true); return { names: F.names.length, first, a, again, lit, b }; });
+    ok(fx && fx.names === 11 && fx.first.join() === 'ground,contact,shadows,water,backlight,grade' && fx.a === fx.again && fx.lit !== fx.a && fx.b === fx.a, 'the look pass: every switch should be there, the six that ship should be on, and all off should change nothing: ' + JSON.stringify(fx));
     /* THE STAFF ARE SEEN AT WORK (the owner, 2026-12-23): where each one is drawn, every frame from here to the end of this page. crew.test.mjs holds the whole day without a browser */
     await g.page.evaluate(() => { const C = window.__course, W = window.__staff = { at: {}, cut: [0, 0], faced: [0, 0], card: [0, 0], wave: [0, 0], bad: '' }; let gk = 0, last = null; const sent = {}; let due = 0;
       /* which frame of a person's sheet was really drawn: 26 and 27 are an arm out, 37 to 39 the wave (tools/bake-people.mjs). -1 is nobody drawn */
@@ -854,11 +860,23 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
         if (c && c.work && h && !c.moving && c.k >= 0.8 && c.col >= 0) { W.card[1]++; if (c.col === 26 || c.col === 27) W.card[0]++; }
         const st = I.crew.starter; if (due && !--due && st.col >= 0) { W.wave[1]++; if (st.col >= 37 && st.col <= 39) W.wave[0]++; }
         for (const q of S.groups) { if (sent[q.id] === false && q.sent && st && !st.moving && Math.hypot(st.x - q.x, st.y - q.y) < 9) due = 2; sent[q.id] = !!q.sent; } })(); });
+    /* AND THE GUESTS USE THE PLACE (the owner, 2026-12-24; guests.js), every frame: a golfer on a mat in a frame of the swing while the baskets go down, somebody of each
+       group the shop sold to seen at it, nobody at practice while their group is out on the course, and nobody inside a building or on the water. guests.test.mjs holds whole days of it */
+    await g.page.evaluate(() => { const C = window.__course, W = window.__guests = { swing: 0, falls: 0, sale: [0, 0], due: {}, wrong: '', bad: '', at: {} }; let balls = -1;
+      (function look() { requestAnimationFrame(look); const S = C.state(), I = C.info(); if (!S || !I || !I.guests) return; const m = C.ctx().map, B = m.walls.concat([{ x: m.snackShack.x, y: m.snackShack.y, w: 5, d: 4 }, { x: m.pads.cart_barn.x + 1, y: m.pads.cart_barn.y + 5.5, w: 7, d: 5 }, { x: m.late.fleet.x, y: m.late.fleet.y, w: 7, d: 5 }, { x: m.late.bar.x, y: m.late.bar.y, w: 6, d: 4 }]), t = S.tick / 10, on = I.guests.on;
+        if (balls > S.baskets) W.falls++; balls = S.baskets;
+        for (const q of on) { const g = S.groups[q.g - 1], out = g.st === 'play' || g.hi > 0 && !['leave', 'off', 'gone'].includes(g.st); if (q.at) W.at[q.at] = (W.at[q.at] || 0) + 1;
+          if (q.at === 'range' && q.pose === 'swing' && q.col >= 9 && q.col <= 12) W.swing++;   // columns 9 to 12 are the swing (render.js pplPut)
+          if (out && ['range', 'green', 'short'].includes(q.at)) W.wrong = W.wrong || q.g + ':' + q.m + ' at ' + q.at + ', group ' + g.st;
+          if (!q.with && B.some(b => Math.abs(q.x - b.x) < b.w / 2 && Math.abs(q.y - b.y) < b.d / 2) || Math.hypot(q.x - 22.5, q.y - 49.5) < 5.5) W.bad = W.bad || q.g + ':' + q.m + ' at ' + q.x.toFixed(1) + ',' + q.y.toFixed(1); }
+        if (S.fx.shop > 0) for (const g of S.groups) if (g.check && W.due[g.id] === undefined) { W.due[g.id] = t; W.sale[1]++; }
+        for (const id in W.due) if (W.due[id] >= 0) { if (on.some(q => q.g === +id && q.at === 'shop')) { W.due[id] = -1; W.sale[0]++; } else if (t - W.due[id] > 6) W.due[id] = -1; } })(); });
     await g.page.evaluate(async () => { await window.__course.art; window.__course.auto(true); window.__course.scale(20); });
     await g.page.waitForFunction(() => window.__course.state().phase === 'open' && window.__course.state().groups.filter(q => q.st === 'play').length > 1, null, { timeout: 60000 }).catch(() => {});
     /* the counter is the clerk's for a moment: the bot's hands off, and you across the plaza */
     await g.page.evaluate(() => { const C = window.__course, p = C.state().player; C.auto(false); p.x = -6; p.y = -14; p.go = false; p.dir = -1; p.vx = p.vy = 0; C.scale(1); C.look(3, -8, 9.5); }); await g.page.waitForFunction(() => window.__staff.faced[1] >= 6 && window.__staff.card[1] >= 4, null, { timeout: 20000 }).catch(() => {}); await g.page.evaluate(() => window.__course.auto(true));
     await g.page.evaluate(() => window.__course.scale(1)); await g.page.waitForTimeout(3000);
+    await g.page.evaluate(() => window.__course.look(-30, -21, 9.5)); await g.page.waitForFunction(() => window.__guests.swing > 2 && window.__guests.falls > 0, null, { timeout: 15000 }).catch(() => {});
     const spots = [['the clubhouse', 2, -2, 9.5], ['the barn', 20, -8, 9.5], ['the first tee', 8, 16, 9.5], ['the 18th green', 28, -34, 9.5], ['the range', -28, -28, 9.5], ['the pump house', 40, 28, 9.5], ['driving past the clubhouse', 2, -2, 13], ['driving by the pump house', 40, 28, 13]], top = { calls: 0, triangles: 0 };
     for (const [name, x, y, zoom] of spots) {
       await g.page.evaluate(([x, y, zoom]) => window.__course.look(x, y, zoom), [x, y, zoom]); await g.page.waitForTimeout(900);
@@ -876,6 +894,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     ok(crew.cut[1] >= 5 && crew.cut[0] / crew.cut[1] >= 0.75, 'the staff: the greenskeeper was not drawn on the green being cut: ' + crew.cut.join(' of '));
     ok(crew.faced[1] > 0 && crew.faced[0] / crew.faced[1] >= 0.8, 'the staff: the clerk did not face the golfer being checked in: ' + crew.faced.join(' of ')); ok(!crew.bad, 'the staff: drawn inside a building or on the water: ' + crew.bad);
     ok(crew.card[1] > 0 && crew.card[0] / crew.card[1] >= 0.9, 'the staff: the clerk was not drawn handing the card over: ' + crew.card.join(' of ')); ok(crew.wave[1] > 0 && crew.wave[0] === crew.wave[1], 'the staff: the starter was not drawn waving a group off: ' + crew.wave.join(' of '));
+    const guests = await g.page.evaluate(() => { const W = window.__guests; return { swing: W.swing, falls: W.falls, sale: W.sale, wrong: W.wrong, bad: W.bad, at: Object.keys(W.at) }; });
+    ok(guests.swing > 2 && guests.falls > 0, 'the guests: with a range built nobody was drawn swinging on a mat as the baskets went down: ' + JSON.stringify(guests)); ok(guests.sale[1] > 4 && guests.sale[0] / guests.sale[1] >= 0.8, 'the guests: the shop sold to a group and nobody of it was drawn there: ' + guests.sale.join(' of '));
+    ok(!guests.wrong, 'the guests: drawn at a practice place with their group on the course: ' + guests.wrong); ok(!guests.bad, 'the guests: drawn inside a building or on the water: ' + guests.bad);
+    notes.push('the guests: a shop sale was seen at the shop for ' + guests.sale.join(' of ') + ' groups, ' + guests.swing + ' looks at a swing on the range, places used: ' + guests.at.join(', '));
     notes.push('the staff: the card was handed over in ' + crew.card.join(' of ') + ' looks, waved off ' + crew.wave.join(' of ') + ', two beverage carts and one driver');
     notes.push('the staff: on ' + crew.cut.join(' of ') + ' greens as they were cut, the clerk faced ' + crew.faced.join(' of ') + ', places stood: ' + Object.entries(crew.places).map(q => q.join(' ')).join(', '));
     await g.page.evaluate(() => { window.__course.look(); for (const v of document.querySelectorAll('.veil.on')) v.classList.remove('on'); document.getElementById('mapBtn').click(); }); await g.page.waitForTimeout(2500);
@@ -1414,9 +1436,12 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await sleep(250); await t.tap([195, 300]); await p.waitForFunction(() => window.__hears.off, null, { timeout: 8000, polling: 30 }).catch(() => {});
     const L = await p.evaluate(() => { const L = window.__hears, box = document.getElementById('results'), up = box.classList.contains('on'); document.getElementById('afterBtn').click(); return { up, before: L.drawn - L.at, heard: L.heard - L.drawn, read: window.__course.readAt() - L.drawn }; });
     ok(L.up && L.read >= READ, 'the day\'s result, touched before it was drawn and heard after: it could be left before it had been up for ' + READ + ' ms: ' + JSON.stringify(L)); notes.push('a phone that hears late: a touch from ' + Math.round(L.before) + ' ms before the result was drawn, heard ' + Math.round(L.heard) + ' ms after, left it ' + Math.round(L.read) + ' ms to be read');
-    /* frames 300 ms apart: standing on a pad opens its card in the player's time, not in sim time (it took five of them) */
-    const frames = await p.evaluate(() => new Promise(res => { const C = window.__course, S = C.state(), a = C.ctx().map.places.clubhouse, raf = window.requestAnimationFrame, box = document.getElementById('place'); let n = -1;
-      window.requestAnimationFrame = cb => setTimeout(() => raf(now => { cb(now); if (cb.name !== 'frame') return; if (n < 0) { box.classList.remove('on'); Object.assign(S.player, { x: a.x, y: a.y, vx: 0, vy: 0, go: false, dir: -1, mode: 'walk' }); } n++; if (box.classList.contains('on') || n > 12) { window.requestAnimationFrame = raf; res(n); } }), 300); }));
+    /* frames 300 ms apart: standing on a pad opens its card in the player's time, not in sim time (it took five of them). The page's loop
+       is found by what it does, the callback that comes round most, and not by its name: the page is served minified, and a name does not
+       survive that (asking for `frame` by name left this waiting for ever, and the whole check with it) */
+    const frames = await p.evaluate(() => new Promise(res => { const C = window.__course, S = C.state(), a = C.ctx().map.places.clubhouse, raf = window.requestAnimationFrame, box = document.getElementById('place'), seen = new Map(); let n = 0, set = false, done = false;
+      window.requestAnimationFrame = cb => setTimeout(() => raf(now => { cb(now); if (done) return; if (!set) { set = true; box.classList.remove('on'); Object.assign(S.player, { x: a.x, y: a.y, vx: 0, vy: 0, go: false, dir: -1, mode: 'walk' }); return; }
+        const k = (seen.get(cb) || 0) + 1; seen.set(cb, k); n = Math.max(n, k); if (box.classList.contains('on') || n > 12) { done = true; window.requestAnimationFrame = raf; res(n); } }), 300); }));
     ok(frames <= 3, 'with frames 300 ms apart, a card took ' + frames + ' of them to open under someone standing on its pad');
     /* a question on a button, tapped once its time is up and before the page has put the button's own words back: they still come back */
     const q = await p.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), $ = id => document.getElementById(id); $('closePlace').click(); await wait(500); $('nightStaff').click(); await wait(500); [...document.querySelectorAll('#staffList button')].find(b => /Move or let go/.test(b.textContent)).click(); await wait(500);

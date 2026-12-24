@@ -9,6 +9,7 @@
  *   CREW.props()                     what is in their hands, laid with the bits (render.js bitsDraw)
  *   CREW.shine(ord, v)               a green's condition as shown: it comes up as the mower crosses it
  *   CREW.state()                     where each one is drawn, for the browser check
+ *   CREW.guests                      the golfers using what the player built (guests.js), drawn with the same walk and the same hands
  *
  * IT ONLY READS. Nothing here is the sim's, and the sim never waits for a figure to arrive. Everyone moves on the sim's own
  * clock (ticks, not frames), so at eight or twelve times the speed they cover the ground they should and are never left
@@ -17,7 +18,7 @@
  * TRUE, from the sim: who is at a station and how far through the job they are, the green being cut or mended and what it will
  * be, a check in and how many paid, a group sent off, keys handed over and how many carts, food and drinks sold, the baskets
  * left, the caddies that are out. FOR THE EYE ONLY: the way they walk, what they do between jobs (a counter wiped, a
- * cart cleaned, a bunker raked, balls picked), the Teaching Pro's pupil, and the General Manager's rounds.
+ * cart cleaned, a bunker raked, balls picked), which golfer off the sheet the Teaching Pro has, and the General Manager's rounds.
  *
  * COST: two instanced meshes (the machines, as plain boxes, and the mown stripes). The people are the sheets already up, and
  * what they hold is in the bits' one draw call.
@@ -25,6 +26,8 @@
  * THE HANDS (2026-12-24) are baked poses, not props alone: a.arm is 'give' (an arm out, again and again), 'out' (held out), 'carry' (two hands in
  * front) or 'wave', and what they hold goes where the hand is in that picture (HANDS). THE SECOND BEVERAGE CART is drawing only: with
  * all eighteen open the one driver hired has a mate with a cart of their own. It is in no count: state() lists it apart, as `bevs`. */
+
+import { createGuests } from './guests.js?v=1';   // the golfers, using what stands
 
 export const HANDS = {
   ro: [[20, 29], [20, 25], [16, 23], [20, 27], [-20, 24], [-20, 27], [-16, 23], [-20, 25]], rh: [[16, 22], [15, 19], [11, 18], [15, 22], [-16, 19], [-15, 22], [-11, 18], [-15, 19]], co: [[0, 22], [7, 21], [10, 18], [7, 15], [0, 14], [-7, 15], [-10, 18], [-7, 21]],
@@ -37,10 +40,10 @@ export function createCrew(K) {
   let day = '', T = -1, ds = 0, rt = 0, rd = 0, S = null, ctx = null, seenDay = false;
 
   /* ---- the machines: boxes, one draw call for all of them ---- */
-  const BOX = 160, box = K.instanced(new THREE.BoxGeometry(1, 1, 1), K.lam({}), BOX, scene), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), Z = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  const BOX = 300, box = K.instanced(new THREE.BoxGeometry(1, 1, 1), K.lam({}), BOX, scene), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), Z = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   const STR = 120, stripes = K.instanced(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }), STR, scene);
   stripes.renderOrder = 1; stripes.userData.flat = box.userData.flat = true;   // a soft shadow is laid under each machine: a second pass of its boxes would cost as much again
-  let nBox = 0, nStr = 0; const COL = new Map(), hue = h => { let c = COL.get(h); if (!c) COL.set(h, c = new THREE.Color(h)); return c; };
+  let nBox = 0, nStr = 0, E = 0; const COL = new Map(), hue = h => { let c = COL.get(h); if (!c) COL.set(h, c = new THREE.Color(h)); return c; };
   /* a machine's boxes: across, along (its nose is +), up from the ground, then wide, long, tall, and the colour. 'club' is the club's own */
   const WHEELS = (w, f, b, r) => [[-w, f, 0, 0.26, r, r], [w, f, 0, 0.26, r, r], [-w, b, 0, 0.26, r, r], [w, b, 0, 0.26, r, r]].map(q => q.concat(C.dark));
   const MODEL = {
@@ -50,11 +53,13 @@ export function createCrew(K) {
     bev: [[0, -1.02, 0.66, 1.42, 0.74, 0.78, 0x2f6fd0], [0, -1.02, 1.44, 1.5, 0.82, 0.1, 0xfffdf6], [0, -1.41, 0.86, 1.0, 0.06, 0.4, 0xfffdf6], [-0.4, -1.02, 1.54, 0.16, 0.16, 0.3, 0xe5483b], [0, -1.02, 1.54, 0.16, 0.16, 0.36, 0x35c26b], [0.4, -1.02, 1.54, 0.16, 0.16, 0.3, 0xf2c230], [-0.74, -0.35, 0.72, 0.05, 0.9, 0.34, 0x2f6fd0], [0.74, -0.35, 0.72, 0.05, 0.9, 0.34, 0x2f6fd0]],
     /* the cook's grill, at the end of the counter: a drum on legs, coals under a grate, and a shelf */
     grill: [[-0.36, 0, 0, 0.1, 0.1, 0.62, C.dark], [0.36, 0, 0, 0.1, 0.1, 0.62, C.dark], [0, 0, 0.6, 1.0, 0.66, 0.34, 0xc23a2e], [0, 0, 0.94, 0.86, 0.52, 0.05, C.dark], [-0.16, 0.05, 0.98, 0.18, 0.18, 0.07, 0x7a4a26], [0.18, -0.06, 0.98, 0.18, 0.18, 0.07, 0x7a4a26], [0.74, 0, 0.8, 0.42, 0.5, 0.07, 0xe8d8b0]],
+    /* a guest's car on the move (a parked one is a picture): -1 is its own colour */
+    car: WHEELS(0.76, 0.95, -0.95, 0.56).concat([[0, 0, 0.26, 1.66, 3.1, 0.56, -1], [0, -0.16, 0.82, 1.42, 1.62, 0.5, 0x34424c], [0, -0.16, 1.3, 1.36, 1.3, 0.08, -1], [0, 1.54, 0.5, 1.3, 0.06, 0.18, 0xfff3c4], [0, -1.54, 0.5, 1.3, 0.06, 0.18, 0xe5483b]]),
     basket: [[0, 0, 0, 0.52, 0.52, 0.42, C.accentDark], [0, 0, 0.42, 0.44, 0.44, 0.1, 0xffffff]]
   };
-  function solid(name, x, y, dx, dy, lift) {
+  function solid(name, x, y, dx, dy, lift, own) {
     const L = MODEL[name], g = hAt(x, y) + (lift || 0); Q.setFromAxisAngle(UP, Math.atan2(-dx, dy));
-    for (const b of L) { if (nBox >= BOX) return; P.set(x + dy * b[0] + dx * b[1], g + b[2] + b[5] / 2, -(y - dx * b[0] + dy * b[1])); Z.set(b[3], b[5], b[4]); box.setMatrixAt(nBox, M.compose(P, Q, Z)); box.setColorAt(nBox++, hue(b[6])); }
+    for (const b of L) { if (nBox >= BOX) return; P.set(x + dy * b[0] + dx * b[1], g + b[2] + b[5] / 2, -(y - dx * b[0] + dy * b[1])); Z.set(b[3], b[5], b[4]); box.setMatrixAt(nBox, M.compose(P, Q, Z)); box.setColorAt(nBox++, hue(b[6] < 0 ? own : b[6])); }
   }
   function stripe(x, y, dx, dy, len, w, c) { if (nStr >= STR || len < 0.05) return; Q.setFromAxisAngle(UP, Math.atan2(-dx, dy)); P.set(x, hAt(x, y) + 0.09, -y); Z.set(w, 1, len); stripes.setMatrixAt(nStr, M.compose(P, Q, Z)); stripes.setColorAt(nStr++, hue(c)); }
 
@@ -79,7 +84,9 @@ export function createCrew(K) {
   function grid() {
     gridUp = true; cost.fill(2.4);
     for (const [a, b] of K.legs()) line(a, b, 1.2, 1);
-    for (const f of ROOM.flat) if (f.x1 - f.x0 < 60) for (let y = f.y0; y <= f.y1; y += G) for (let x = f.x0; x <= f.x1; x += G) cost[gy(y) * gw + gx(x)] = 1;
+    for (const f of ROOM.flat) if (f.x1 - f.x0 < 60) for (let y = f.y0; y <= f.y1; y += G) for (let x = f.x0; x <= f.x1; x += G) cost[gy(y) * gw + gx(x)] = f.x0 === RG.x - RG.w / 2 ? 9 : 1;   // paved, but for the range: nobody walks out among the balls
+    if (S.pads.putting_green && S.pads.putting_green.st === 'done') stamp(map.puttingGreen.x, map.puttingGreen.y, map.puttingGreen.r + 0.6, 9, 'max');
+    { const p = map.parking, a = p.w / 2 + 2, b = p.d / 2 + 1; line({ x: p.x - a, y: p.y - b }, { x: p.x + a, y: p.y - b }, 1.2, 12, 'max'); for (const s of [-a, a]) line({ x: p.x + s, y: p.y - b }, { x: p.x + s, y: p.y + b }, 1.2, 12, 'max'); }   // the lot has a hedge and fences round it
     const d = map.draw, sand = [];
     for (const ord of S.open) { const h = ctx.route.holes[ord]; for (let i = 1; i < h.line.length; i++) line(h.line[i - 1], h.line[i], d.fairwayHalf + 0.6, 5, 'max'); stamp(h.green.x, h.green.y, d.greenR + 1, 6, 'max'); stamp(h.tee.x, h.tee.y, 2, 6, 'max'); }
     for (const h of S.holes || []) for (const z of (h.hazards || []).concat(K.traps(h.line, map))) if (z.type === 'bunker') { stamp(z.x, z.y, z.r + 0.5, 9, 'max'); if (S.play.includes(h.ord)) sand.push({ x: z.x, y: z.y, r: z.r, ord: h.ord, t: -1e9 }); }
@@ -152,10 +159,13 @@ export function createCrew(K) {
     let d = a.want - a.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; a.yaw += d * Math.min(1, rd * 14);
     if (!a.near) return;
     const A = a.look(), sit = a.v && a.v.on === a; let lift = 0, anim = a.moving ? 1 : 0, t = 0, x = a.x, y = a.y, yaw = a.yaw;
+    if (!sit) lift = a.lift0 || 0;
     if (sit) { const v = a.v; anim = 3; yaw = Math.atan2(v.dx, -v.dy); if (v.kind === 'cart' || v.kind === 'bev') { lift = K.ride; x += v.dy * -0.36; y -= v.dx * -0.36; } else { lift = 0.42; x -= v.dx * 0.25; y -= v.dy * 0.25; } }
     else if (!a.moving) {
       if (a.pose === 'rake') { anim = 2; t = 0.2; yaw = swingYaw(a.r); }
       else if (a.pose === 'swing') { anim = 2; t = a.t; yaw = swingYaw(a.r); }
+      else if (a.pose === 'putt') { anim = 4; t = a.t; }
+      else if (a.pose === 'sit') anim = 3;
     }
     /* the hands: which picture, and where the hand is in it */
     let h = null; if (!sit && anim < 2) { if (a.arm === 'carry') { t = a.moving ? 1 : 0; anim = 6; h = HANDS.co; } else if (a.arm && !a.moving) { if (a.arm0 !== a.arm) a.armS = rt; const u = rt - a.armS; if (a.arm === 'wave') { anim = 7; t = [0, 1, 2, 1][Math.floor(u * 7) % 4]; h = HANDS['v' + t]; } else { anim = 5; t = u < 0.1 || a.arm === 'give' && u % 1 > 0.8 ? 0 : 1; h = t ? HANDS.ro : HANDS.rh; } } }
@@ -380,23 +390,26 @@ export function createCrew(K) {
     return g.st === 'teeWait' && on('driver', 0.35) ? near('driver', 2, 6) || near('mate', 2, 6) : null; }
 
   /* THE TEACHING PRO gives lessons at the range all day: a pupil comes down from the gate, hits balls while the pro watches and shows
-     them how, and goes home. (The money is the sim's, paid each morning. The pupils are the picture's.) */
+     them how, and goes home. (The money is the sim's, paid each morning. The pupil is a golfer off today's sheet, picked by the picture: guests.js pupil.
+     A swing is timed on the eye's clock, so it is a swing however fast the day runs.) */
   const pupil = { a: null, n: 0 };
   function pro(a) {
-    const up = S.pads.driving_range && S.pads.driving_range.st === 'done', bx = RG.x + RG.w / 2 - 1.4, my = RG.y + RG.d / 2 - 2.6, facingX = -1; a.hold = null; a.pose = ''; let q = pupil.a; a.busy = false;
+    const up = S.pads.driving_range && S.pads.driving_range.st === 'done', bx = RG.x + RG.w / 2 - 0.75, my = RG.y + RG.d / 2 - 2.6, facingX = -1; a.hold = null; a.pose = ''; let q = pupil.a; a.busy = false;
     const post = up ? { x: bx + 2.6, y: my + 0.9 } : { x: map.gardens.x - 3, y: map.gardens.y + 3 };
-    if (up && S.phase === 'open' && !q && T > (pupil.next || 0)) { pupil.n++; const seed = 5200 + ((S.no * 7 + pupil.n * 13) % 60); q = pupil.a = actor('pupil', 420, GATE.x + 1, GATE.y); q.look = () => lookA(seed); q.until = T + 58; q.st = 'in'; }
+    if (up && S.phase === 'open' && !q && T > (pupil.next || 0)) { const who = guests.pupil(); pupil.next = T + 5; if (who) { pupil.n++; q = pupil.a = actor('pupil', 420, GATE.x + 1, GATE.y); q.look = () => lookA(who.look); q.who = who; q.until = T + 58; q.st = 'in'; } }
     if (q) {
       const mat = { x: bx + 0.75, y: my }; q.pose = ''; q.arm = '';
-      if (q.st === 'in') { go(q, mat.x, mat.y); if (move(q, 4.4)) to(q, 'hit'); }
-      else if (q.st === 'hit') { const c = age(q) % 5.2; a.lead = c > 3.2 && Math.floor(age(q) / 5.2) % 3 === 2; q.want = Math.atan2(facingX, 0); const u = a.lead ? 9 : c / 1.5; if (u < 1) shotAt(q, u); if (T > q.until || S.phase !== 'open') to(q, 'out'); }
+      if (q.st === 'in') { go(q, mat.x, mat.y); if (move(q, 4.4)) { to(q, 'hit'); q.e0 = E; } }
+      else if (q.st === 'hit') { const c = (E - q.e0) % 5.2; a.lead = c > 3.2 && Math.floor((E - q.e0) / 5.2) % 3 === 2; q.want = Math.atan2(facingX, 0); const u = a.lead ? 9 : c / 1.5; if (u < 1) shotAt(q, u); if (T > q.until || S.phase !== 'open') to(q, 'out'); }
       else { go(q, GATE.x, GATE.y); if (move(q, 4.4)) { pupil.a = null; pupil.next = T + 5; q = null; } }
       if (q) set(q); }
     const teach = q && q.st === 'hit', p = teach && a.lead ? { x: bx + 0.75, y: my + 1.9 } : teach ? { x: bx + 2.2, y: my + 0.9 } : post; go(a, p.x, p.y); if (!move(a, 3)) return;
-    if (teach && a.lead) { shotAt(a, (age(q) % 5.2 - 3.6) / 1.4); if (a.pose !== 'swing') a.want = Math.atan2(facingX, 0); a.busy = true; } else if (teach) { look(a, q.x, q.y); a.busy = true; holds(a, 'carry', board); a.write = age(q) % 5.2 > 2.4; if (age(q) % 5.2 < 1.4 && Math.floor(age(q) / 5.2) % 3 === 0) holds(a, 'out', null); } else if (q && q.st === 'in' && Math.hypot(q.x - a.x, q.y - a.y) < 14) { look(a, q.x, q.y); a.arm = 'wave'; } else { look(a, up ? RG.x : map.clubhouse.x, up ? RG.y : map.clubhouse.y); }
+    const beat = teach ? E - q.e0 : 0;
+    if (teach && a.lead) { shotAt(a, (beat % 5.2 - 3.6) / 1.4); if (a.pose !== 'swing') a.want = Math.atan2(facingX, 0); a.busy = true; } else if (teach) { look(a, q.x, q.y); a.busy = true; holds(a, 'carry', board); a.write = beat % 5.2 > 2.4; if (beat % 5.2 < 1.4 && Math.floor(beat / 5.2) % 3 === 0) holds(a, 'out', null); } else if (q && q.st === 'in' && Math.hypot(q.x - a.x, q.y - a.y) < 14) { look(a, q.x, q.y); a.arm = 'wave'; } else { look(a, up ? RG.x : map.clubhouse.x, up ? RG.y : map.clubhouse.y); }
   }
-  /* a full swing down the range, u from 0 to 1, with the ball away at the strike */
-  function shotAt(a, u) { if (u < 0 || u >= 1) { a.hit = false; return; } a.pose = 'swing'; a.t = u; a.r = rowTo(a, a.x - 9, a.y); if (u > 0.6 && !a.hit) { a.hit = true; if (a.near) for (let k = 0; k < 4; k++) spawn(CELL.bit, a.x - 0.5, a.y, hAt(a.x, a.y) + 0.2, -15 + k * 0.6, Math.sin(T) * 2, 6 - k * 0.2, 7, 0, 0.7 - k * 0.12, 0.4, 1.6, 0.95 - k * 0.2, 4, 0xffffff, k * 0.04); } if (u < 0.5) a.hit = false; }
+  /* a full swing down the range, u from 0 to 1, with the ball away at the strike. It comes down out on the range and lies there a while */
+  function shotAt(a, u, n) { if (u < 0 || u >= 1) { a.hit = false; return; } a.pose = 'swing'; a.t = u; a.r = rowTo(a, a.x - 9, a.y); if (u > 0.6 && !a.hit) { a.hit = true; if (a.near) { const g0 = hAt(a.x, a.y) + 0.2, w = hash((n || 7) * 3 + Math.floor(E * 2)), vx = -10 - w * 8, vy = (hash((n || 3) + Math.floor(E * 3)) - 0.5) * 3, up = 4.6 + w, sec = up / 3.5, x = Math.max(RG.x - RG.w / 2 + 1, a.x + vx * sec), y = Math.max(RG.y - RG.d / 2 + 0.6, Math.min(RG.y + RG.d / 2 - 0.6, a.y + vy * sec));
+      for (let k = 0; k < 4; k++) spawn(CELL.bit, a.x, a.y + 0.5, g0, (x - a.x) / sec, (y - a.y - 0.5) / sec, up, 7, 0, 1.05 - k * 0.2, 0.75 - k * 0.12, sec, 0.95 - k * 0.2, 4, 0xffffff, k * 0.045); spawn(CELL.puff, x, y, hAt(x, y) + 0.1, 0, 0, 0.5, 0, 1, 0.2, 0.6, 0.35, 0.6, 2, 0xdfeec0, sec); spawn(CELL.bit, x, y, hAt(x, y) + 0.12, 0, 0, 0, 0, 0, 0.6, 0.6, 9, 1, 1, 0xffffff, sec); } } if (u < 0.5) a.hit = false; }
 
   /* THE GENERAL MANAGER walks the property with a board, waves to the groups they meet, stopping where the line is longest and round the rest in turn. */
   const ROUND = [[CT.x + 3.8, CT.y - 4.2, CT.x, CT.y - 4], [BARN.x + 0.6, BARN.y + 0.8, BARN.x + 1, BARN.y + 5], [map.waypoints.toTee[1].x + 2.6, map.waypoints.toTee[1].y - 1.6, 0, 0], [map.gardens.x - 3.6, map.gardens.y + 2.6, map.gardens.x, map.gardens.y], [SHED.x + 1.4, SHED.y - 2.6, map.shed.x, map.shed.y], [CT.x - 7.6, CT.y - 3.6, CT.x, CT.y - 4], [SS.x - 4.6, SS.y - 3.2, SS.x, SS.y - 2]];
@@ -437,6 +450,10 @@ export function createCrew(K) {
       o.st = g.st; o.sent = !!g.sent; o.bev = g.bev; o.cart = !!g.cart; }
   }
 
+  /* ---- the golfers, at what stands (guests.js) ---- */
+  const NOW = { S: null, ctx: null, T: 0, E: 0, ds: 0 };
+  const guests = createGuests(K, { now: NOW, actor, go, move, halt, look, set, holds, both, put, toss, solid, rowTo, shotAt, stepsUp: g => stepsUp(g), stack: STACK, free: (x, y) => { if (!gridUp) grid(); return !shutAt(x, y); }, clear: (x0, y0, x1, y1) => { if (!gridUp) grid(); return clear(x0, y0, x1, y1); } });
+
   /* ---- the day: they come in at dawn, one after another, and go home when it is over ---- */
   const JOBS = { clerk, starter, attendant, cook, greenskeeper: keeper, range_hand: rangeHand, driver: (a, w) => driver(a, w, 0), mate: (a, w) => driver(a, w, 1), pro }, IN = {};
   const postOf = r => (r === 'clerk' ? till() : r === 'starter' ? teeBy(ctx.route.plan[0]) : r === 'attendant' ? { x: BARN.x + 3.4, y: BARN.y + 1.6 } : r === 'cook' ? HATCH : r === 'greenskeeper' ? SHED : r === 'range_hand' ? { x: STACK.x - 1.5, y: STACK.y - 0.5 } : r === 'driver' || r === 'mate' ? { x: DEPOT(r === 'mate' ? 1 : 0).x + 1.3, y: DEPOT(r === 'mate' ? 1 : 0).y - 1 } : r === 'gm' ? { x: CT.x + 3.8, y: CT.y - 4.2 } : { x: RG.x + RG.w / 2 + 1.2, y: RG.y + RG.d / 2 - 1.7 });
@@ -451,11 +468,13 @@ export function createCrew(K) {
   function people(S1, ctx1, alpha, time) {
     S = S1; ctx = ctx1; rt = time; const t = (S.tick + alpha) / TICK, d = S.seed + ':' + S.no + ':' + (S.land || '');
     if (d !== day) { day = d; ACT.clear(); UP2.clear(); RUN[0] = RUN[1] = null; runAt = -1; CADS.clear(); was = []; owed = []; lawn = null; pupil.a = null; pupil.next = 0; T = t; for (const k in DONE) delete DONE[k]; seenDay = false; }
-    ds = Math.max(0, Math.min(4, t - T)); rd = K.dt(); T = Math.max(t, T);
+    ds = Math.max(0, Math.min(4, t - T)); rd = K.dt(); T = Math.max(t, T); if (ds > 0) E += rd;
     nBox = nStr = nHeld = 0; if (!gridUp) grid(); K.work(S, ctx, WK);
     const fresh = !seenDay && S.phase === 'dawn' && S.tick < 60, late = !seenDay && S.phase === 'after'; events(seenDay);
     one('mate', 9, S.staff.driver && S.open.length >= 18, fresh, late); let i = -1; for (const role in cfg.economy.staff) { i++; one(role, i, S.staff[role], fresh, late); } one('gm', ++i, S.gm > 0, fresh, late);
     seenDay = true;
+    /* run fast, a frame is a good part of a second: they are walked through it in slices, so nobody cuts a corner */
+    { const all = ds, end = T, n = Math.max(1, Math.ceil(ds / 0.2)); NOW.S = S; NOW.ctx = ctx; NOW.E = E; ds = NOW.ds = all / n; for (let q = 1; q <= n; q++) { T = NOW.T = end - all + ds * q; guests.step(); } ds = all; T = end; guests.draw(); }
     /* the caddies that are out */
     for (const g of S.groups) if (g.cad && !CADS.has(g.id)) { const a = actor('caddie' + g.id, 440 + g.id, CADDY.x - 1.5 + g.id % 3, CADDY.y - 3); a.look = () => lookA(640 + (g.id % 5) * 7, K.bib()); CADS.set(g.id, a); }
     for (const [id, a] of CADS) { a.moving = false; if (caddie(a, group(id))) CADS.delete(id); else { a.v = null; set(a); } }
@@ -483,6 +502,6 @@ export function createCrew(K) {
 
   /* a green as it is shown: on its way up to what the sim will make it, as far as the mower has got */
   function shine(ord, v) { const w = WK.greenskeeper, l = lawn; if (S && S.phase === 'dawn' && S.staff.greenskeeper && l && l.ord === +ord) DONE[ord] = l; if (!w || !w.at || !l || l.ord !== +ord || l.k0 < 0 || !(w.to > v)) return v; return v + (w.to - v) * Math.min(1, l.q / l.len); }
-  return { people, props, shine, takes, stepsUp, caddiesOut: () => S ? S.cadOut : 0, parked: () => owed.reduce((n, o) => n + o.n, 0), stale() { gridUp = false; },
+  return { people, props, shine, takes, stepsUp, guests, caddiesOut: () => S ? S.cadOut : 0, parked: () => owed.reduce((n, o) => n + o.n, 0), stale() { gridUp = false; },
     state() { const o = {}; for (const [r, a] of ACT) if (r !== 'mate') o[r] = { on: a.on, x: a.x, y: a.y, yaw: a.v && a.v.on === a ? Math.atan2(a.v.dx, -a.v.dy) : a.want, busy: a.busy, moving: a.moving, rides: a.v && a.v.on === a ? a.v.kind : '', pose: a.pose, arm: a.arm, col: a.near ? a.col : -1, row: a.row, st: a.st, work: (WK[r] || {}).at || false, g: (WK[r] || {}).g || 0, k: (WK[r] || {}).k || 0 }; o.bevs = ['driver', 'mate'].map(r => ACT.get(r)).filter(a => a && a.kit).map(a => ({ x: a.kit.x, y: a.kit.y, shown: !!a.kit.shown, ax: a.x, ay: a.y, arm: a.arm, col: a.near ? a.col : -1 })); o.caddies = [...CADS.values()].map(a => ({ x: a.x, y: a.y, arm: a.arm })); return o; } };
 }
