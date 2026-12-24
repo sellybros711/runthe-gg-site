@@ -1,7 +1,7 @@
 /* Shut The Door: today's daily as a guest. Pick the cutter, put it on a corner, throw, watch it. Pitch after pitch
    until the inning ends one way or the other. Every take is a different at bat. */
 export const page = '/shut-the-door/';
-export const seconds = 90;
+export const seconds = 300;
 export async function setup(page, t) {
   await t.hold(7000);
   await t.tap(page.locator('button:visible, a:visible').filter({ hasText: /TAKE THE MOUND/i }).first());
@@ -12,7 +12,7 @@ const SPOTS = [[0.15, 0.85], [0.85, 0.9], [0.2, 0.75], [0.8, 0.8], [0.5, 0.95]];
 export async function play(page, t) {
   for (let i = 0; i < 14; i++) {
     const txt = await page.evaluate(() => document.body.innerText);
-    if (!/pick a pitch/i.test(txt)) break;
+    if (!/pick a pitch|aim: drag/i.test(txt)) break;
     await t.tap(page.locator('button:visible').filter({ hasText: /cutter/i }).first(), { after: 300 });
     // the strike zone on a 432x768 phone, read off the mound screen
     const box = { x: 206, y: 346, width: 124, height: 139 }, [fx, fy] = SPOTS[i % SPOTS.length];
@@ -53,7 +53,7 @@ export async function play(page, t) {
     await t.tap(page.locator('button:visible').filter({ hasText: /^\s*THROW/i }).first(), { after: 0 });
     await page.evaluate(() => window.__stdTaps);
     // the next pitch, or the end of the inning (no pitch to pick for a while)
-    const next = await t.until(() => /pick a pitch/i.test(document.body.innerText), 45000).then(() => true, () => false);
+    const next = await t.until(() => /pick a pitch|aim: drag/i.test(document.body.innerText), 45000).then(() => true, () => false);
     if (!next) break;
     await t.hold(900);
   }
