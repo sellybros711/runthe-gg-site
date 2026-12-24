@@ -354,7 +354,7 @@ var PLAYS = [
 { id: 'clk_five', c: 'clk', n: 'Late clock, one man open', b: 'Shot clock is down to {clock}. You\'re stuck in a crowd.', clock: 5, think: 4,
   you: [5, 18], m: [WL, CL, CR, [-6, 8]], d: [[3.4, 20.8], [-14, 18], [-18, 6], [5.6, 13.6], [0.6, 12.6]],
   f: { you: [8, 29], d: { 0: [7, 25.5], 3: [18, 7], 4: [-4, 10] } }, v: { you: [8.5, 23], d: { 0: [6, 22.8], 3: [14, 11] } },
-  o: [P(3, 'Corner', 'Fire it to the corner', 'best', 'Quick pass, open shot, plenty of time.'),
+  o: [P(3, 'Corner', 'Fire it to the corner', 'best', 'Quick pass, open shot, with time to spare.'),
     S('Force it up', 'poor', 'Three men were around you.'),
     D('Keep dribbling', 'bad', 'Nowhere to go and they took it.', { to: [4.5, 14], by: 3, how: 'stripped' }),
     H('Reset', 'Pull it back out', 'bad', 'There was no time to start over.', { e: 'vio' })],
