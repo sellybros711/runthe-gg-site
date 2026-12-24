@@ -545,6 +545,8 @@ export function family(THREE, name, near) {
   if (F.face) F.paint.forEach((_, i) => { if (!paint.done.has(i)) cell(i); });   // a face changes all night: have them all
   if (F.face) paint.t.needsUpdate = true;
   q = { F, verts, id, idx: new Uint16Array(idx), sheet, paint, tris: idx.length / 3, need(s, c) { if (!done.has(s) || kept.has(s)) { if (!done.has(s)) shape(s); kept.clear(); sheet.needsUpdate = true; } if (!paint.done.has(c) || paint.kept.has(c)) { if (!paint.done.has(c)) cell(c); paint.kept.clear(); paint.t.needsUpdate = true; } },
+    /* one shape or one painting, made ahead of the frame that shows it (pov.js), then the lot sent */
+    has: (s, c) => done.has(s) && paint.done.has(c), make(s, c) { if (s != null && !done.has(s)) { shape(s); kept.add(s); } if (c != null && !paint.done.has(c)) { cell(c); paint.kept.add(c); } }, send() { if (kept.size) { kept.clear(); sheet.needsUpdate = true; } if (paint.kept.size) { paint.kept.clear(); paint.t.needsUpdate = true; } },
     fill(i, last) { if (i < F.shapes && !done.has(i)) { shape(i); kept.add(i); } if (i < F.paint.length && !paint.done.has(i)) { cell(i); paint.kept.add(i); } if (last) { kept.clear(); paint.kept.clear(); sheet.needsUpdate = paint.t.needsUpdate = true; } } };
   made.set(key, q); return q;
 }

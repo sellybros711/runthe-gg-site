@@ -43,6 +43,8 @@ export function shine(root, env, k) {
   });
 }
 function strip(m) { m.envMap = null; if (m.isMeshPhysicalMaterial) m.clearcoat = 0; m.needsUpdate = true; }
+/* the same material with no shine, for its shader to be made ahead (ready.js). `clone` leaves the shader's own changes behind, so they are handed over */
+export function bare(m) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; strip(c); return c; }
 /* turn lite on for good: every material already shining is stripped, and everything built after starts stripped */
 export function goLite(...roots) {
   lite = true;

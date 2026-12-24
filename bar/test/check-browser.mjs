@@ -20,6 +20,7 @@
  *   the regulars: tomorrow on the night card, the book and the coasters, the usual in one tap, a new heart shown
  *   leaving the page stops the night: a short look away goes straight on, a longer one (or Continue on the home) gets
  *   the welcome back card with the night's own numbers, then 3, 2, 1, and only then does the clock run
+ *   the room's buttons are there until the pour is drawn, and no shader is made while the view changes (view-switch.mjs)
  *   under 150 draw calls, and the biggest pub there is, furnished and staffed, under 130; every tile, bubble and button a thumb uses is 44 by 44
  *   on a desktop no words are under 15 px on the home, in a night, at the taps, on the night card or in the shop
  *   what it takes to start playing, as it is sent (gzip), is under 496 KB (531 for a pub that owns the late pieces)
@@ -29,6 +30,7 @@
 import { createRequire } from 'node:module';
 import { gzipSync } from 'node:zlib';
 import { serve } from './serve.mjs';
+import { viewSwitch } from './view-switch.mjs';
 import { CONFIG } from '../config.js';
 import { buildMap, canPlace, canHang, canSpot } from '../map.js';
 import { coastersFor } from '../sim.js';
@@ -1028,7 +1030,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
        load, so a second go by the same address is no second go (late.js). Played out here, so it is the same in any browser. A tap on Play
        waits through it and goes ahead, and the rest gets here too. */
     {
-      const LATE = ['play', 'icons', 'playstyle', 'juice', 'bot', 'tomorrow', 'pieces2', 'art2', 'pov', 'snap', 'staff', 'acts', 'book', 'piece', 'living', 'cast', 'guide', 'wardrobe'], tries = new Map(LATE.map(f => [f, new Set()])), came = new Set(), re = /\/bar\/([a-z0-9]+)\.js\?/;
+      const LATE = ['play', 'icons', 'playstyle', 'juice', 'bot', 'tomorrow', 'pieces2', 'art2', 'pov', 'ready', 'snap', 'staff', 'acts', 'book', 'piece', 'living', 'cast', 'guide', 'wardrobe'], tries = new Map(LATE.map(f => [f, new Set()])), came = new Set(), re = /\/bar\/([a-z0-9]+)\.js\?/;
       const trip = (r) => { const u = r.request().url(), f = (re.exec(u) || [])[1], t = tries.get(f); if (!t) return r.continue(); if (!t.has(u) && t.size >= 2) { came.add(f); return r.continue(); } if (!came.has(f)) t.add(u); return t.has(u) ? r.abort() : r.continue(); };
       await p2.route(re, trip); await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 90000 }); await p2.evaluate(() => document.getElementById('hPlay').click());
       const inside = await p2.waitForFunction(() => !window.__bar.home() && !!document.querySelector('.tile'), null, { timeout: 60000 }).then(() => true, () => false), told = () => LATE.filter(f => !came.has(f)).map(f => f + ' (' + tries.get(f).size + ' addresses)').join(', ');
@@ -1131,6 +1133,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(!errors.length, name + ': console errors: ' + errors.slice(0, 5).join(' | '));
   await context.close();
 }
+/* the change from the room to the pour and back, on a slow phone (view-switch.mjs) */
+await viewSwitch({ browser, base, ok, notes });
 await browser.close(); await s.close();
 for (const n of notes) console.log('  ' + n);
 if (problems.length) { console.error('\nRun The Pub browser check: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }

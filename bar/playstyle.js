@@ -50,6 +50,7 @@ export const PLAY_CSS = String.raw`
 
 /* the overlays that ride on the 3D room: station tiles, patrons' bubbles, floats */
 #over{position:fixed;inset:0;z-index:4;pointer-events:none}
+#dip{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#2a160c,#120906 75%);opacity:0;transition:opacity .3s ease-out}#dip.on{opacity:1;transition:opacity .19s ease-in}
 #rail{position:fixed;right:8px;top:calc(var(--st) + 74px);z-index:5;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - var(--st) - 170px);flex-wrap:wrap;align-content:flex-start}
 body.pov #rail,body.after #rail{display:none}
 .tile{position:relative;pointer-events:auto;border:0;width:52px;height:50px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
@@ -162,8 +163,9 @@ body.pov .edgechip,body.after .edgechip{display:none!important}
 #goalText:empty{display:none}
 
 /* the pour, up close: the drink's name over the glass, one big button under the thumb */
-#pour{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 70px);z-index:7;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;opacity:0;transform:translateY(30px);transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.1);visibility:hidden}
-#pour.on{opacity:1;transform:none;visibility:visible}
+#pour{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 70px);z-index:7;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;opacity:0;visibility:hidden}
+/* it fades and never slides: the drink's name in it is placed by the screen, and a parent that moves would carry it down to the bottom until it stopped */
+#pour.on{opacity:1;visibility:visible;transition:opacity .22s}
 #pourHead{position:fixed;left:50%;top:calc(var(--st) + 118px);transform:translateX(-50%);width:min(86vw,520px);text-align:center;pointer-events:none}
 #pourName{display:block;font:900 22px system-ui,sans-serif;color:#fff3df;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 #pourWait{font-weight:800;color:var(--ink2);font-size:13px}

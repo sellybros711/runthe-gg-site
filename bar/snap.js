@@ -7,13 +7,15 @@
  * made one at a time between frames (`fill` finds the <img data-snap> that are waiting and fills them), and kept
  * for the visit. */
 import * as THREE from './three.min.js?v=1';
-import { createPeople, peopleReady } from './people.js?v=51';
-import { studio, chrome } from './look.js?v=28';
-import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=94';
-import { createBottleSet, stockOf } from './bottles.js?v=23';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=149';
+import { createPeople, peopleReady } from './people.js?v=54';
+import { studio, chrome } from './look.js?v=31';
+import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=97';
+import { createBottleSet, stockOf } from './bottles.js?v=26';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=152';
 import { buildMap, defaultLayout } from './map.js?v=51';
+import { late } from './late.js?v=1';
 
+const { finisher } = await late('./ready.js?v=1');
 export function createSnap(cfg) {
   let R = null, people = null, scene = null, cam = null, env = null, rim = null;
   const cache = new Map(), size = 384, KEEP = 260;   // more than the wardrobe and any one page show; past it the oldest picture goes
@@ -26,7 +28,7 @@ export function createSnap(cfg) {
       R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.2;
       R.setClearColor(0x000000, 0);
     } catch (e) { R = null; return false; }
-    scene = new THREE.Scene(); env = studio(R); scene.environment = env;
+    finish = finisher(R); scene = new THREE.Scene(); env = studio(R); scene.environment = env;
     scene.add(new THREE.HemisphereLight(0xffe2c4, 0x2a1810, 1.1));
     const key = new THREE.DirectionalLight(0xffd2a0, 2.4); key.position.set(1.6, 3, 3); scene.add(key);
     rim = new THREE.DirectionalLight(0xff7ab0, 1.6); rim.position.set(-2.5, 2, -2); scene.add(rim);
@@ -36,25 +38,36 @@ export function createSnap(cfg) {
   }
   /* one of the cast (cast.js, asked for the first time one is wanted), with what they carry: the waist up, or `full`. `prop` is the thing alone */
   let castIn = null, castComing = null, stage = null;
-  const loadCast = () => (castComing = castComing || late('./cast.js?v=1').then((M) => { castIn = M; }));
+  const loadCast = () => (castComing = castComing || late('./cast.js?v=4').then((M) => { castIn = M; }));
   function member(id, how) {
     if (!castIn) { loadCast(); return null; } const c = castIn.castOf(id); if (!c || !init()) return '';
     if (how === 'prop') { const g = new THREE.Group(); g.add(c.build().mesh(painted({ roughness: 0.6 }))); return take(g, [0.5, 0.5, 1.6]); }
     stage = stage || castIn.createCast(scene); const n = Math.min(3, c.people.length), wide = (n - 1) * 0.33; let top = 0;
     people.begin(); stage.begin();
     for (let i = 0; i < n; i++) { const at = stage.put((...a) => people.put(...a, 1), id, i, 'snap' + i, n === 3 ? [0, -0.62, 0.62][i] : n === 2 ? [-0.33, 0.33][i] : 0, n === 3 && i ? -0.35 : 0, 0.35, 'stand', 0.6, 0, {}); top = Math.max(top, at.head.y); }
-    people.end(); stage.end();
+    people.end(); stage.end(); if (!made()) { people.begin(); people.end(); stage.begin(); return () => member(id, how); }
     cam.fov = 24; cam.near = 0.1; cam.far = 40; cam.updateProjectionMatrix(); const far = 1 + wide * 1.1;
     if (how === 'full') { cam.position.set(0.6, top * 0.6 + 0.4, 4.6 * far); cam.lookAt(0, top * 0.6, 0); } else { cam.position.set(0.35, top + 0.36, 2.95 * far); cam.lookAt(0, top + 0.09, 0); }
     const url = shot(); people.begin(); people.end(); stage.begin(); return url;
   }
   const shot = () => { R.render(scene, cam); return R.domElement.toDataURL('image/png'); };
+  /* A PICTURE WAITS FOR ITS SHADERS. The first of a kind used to be drawn while they were still being made, and the shop stood still as it opened. They are asked
+     for, and if they are not there yet what is handed back is a function: the same picture, to be asked for again in a frame or two (`whole`) */
+  let since = 0, finish = null;
+  const made = () => {
+    const now = performance.now(), was = R.info.programs.length; since = since || now;
+    if (now - since > 6000) { since = 0; return true; }
+    /* one new shader a go, then they are taken in as they come */
+    let more = false; scene.traverseVisible(o => { if (!more && o.material) { R.compile(o, cam, scene); more = R.info.programs.length > was; } });
+    if (more || finish(4)) return false; since = 0; return true;
+  };
 
   /* a person from the waist up, turned a little toward you: their own look, or a uniform in opts. `full` stands them in
      the picture head to toe, for a build. 'head' comes in close on a haircut, 'top' shows the clothes to the knee. */
   function person(look, opts, full) {
     if (!peopleReady() || !init()) return null;
     people.begin(); const at = people.put('snap', 0, 0, 0.35, 'stand', 0.6, 0, look, opts || {}, 1); people.end();
+    if (!made()) { people.begin(); people.end(); return () => person(look, opts, full); }
     /* frame the head and shoulders around the head bone the rig reports */
     const hy = at && at.head && isFinite(at.head.y) && at.head.y > 0.3 && at.head.y < 4 ? at.head.y : 1.6;
     cam.fov = 24; cam.near = 0.1; cam.far = 40; cam.updateProjectionMatrix();
@@ -113,17 +126,25 @@ export function createSnap(cfg) {
      less builds every shader again). A metal the room's renderer has given its reflections to is lent back without them: they
      live on the other canvas. */
   function take(g, from, { fill, keep, glow } = {}) {
-    const lent = [];
     if (keep) trim(g, keep);
-    g.traverse(o => { if (o.isLight || (o.isSprite && !(glow && keep(o.position)))) o.visible = false; for (const m of o.material ? [].concat(o.material) : []) if (m.envMap) { lent.push([m, m.envMap, m.envMapIntensity]); m.envMap = null; m.envMapIntensity = 1; } });
-    scene.add(g); frame(points(g), from, fill);
-    /* the pink of the neon flatters a face. On a table top it is only the wrong colour. */
-    const pink = rim.color.getHex(), was = rim.intensity; rim.color.setHex(0xfff0dc); rim.intensity = 1; scene.environmentIntensity = 0.9;
-    const url = shot();
-    rim.color.setHex(pink); rim.intensity = was; scene.environmentIntensity = 1;
-    scene.remove(g); for (const [m, e, k] of lent) { m.envMap = e; m.envMapIntensity = k; }
-    g.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of o.material ? [].concat(o.material) : []) { const own = m.map && m.map.userData.temp; if (own) m.map.dispose(); if (!m.map || own || m.map.userData.sheet) m.dispose(); } });
-    return url;
+    const mats = []; g.traverse(o => { if (o.isLight || (o.isSprite && !(glow && keep(o.position)))) o.visible = false; if (o.material) mats.push(...[].concat(o.material)); });
+    let framed = false;
+    const go = () => {
+      const lent = []; for (const m of mats) if (m.envMap) { lent.push([m, m.envMap, m.envMapIntensity]); m.envMap = null; m.envMapIntensity = 1; }
+      scene.add(g); if (!framed) { framed = true; frame(points(g), from, fill); g.userData.eye = [cam.position.clone(), cam.quaternion.clone()]; } else { cam.fov = 24; cam.near = 0.05; cam.far = 90; cam.position.copy(g.userData.eye[0]); cam.quaternion.copy(g.userData.eye[1]); cam.updateProjectionMatrix(); }
+      let url = null;
+      if (made()) {
+        /* the pink of the neon flatters a face. On a table top it is only the wrong colour. */
+        const pink = rim.color.getHex(), was = rim.intensity; rim.color.setHex(0xfff0dc); rim.intensity = 1; scene.environmentIntensity = 0.9;
+        url = shot(); rim.color.setHex(pink); rim.intensity = was; scene.environmentIntensity = 1;
+      }
+      /* between two goes nothing is left standing here: the room draws in the meantime, with some of the same metals */
+      scene.remove(g); for (const [m, e, k] of lent) { m.envMap = e; m.envMapIntensity = k; }
+      if (url == null) return go;
+      g.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of o.material ? [].concat(o.material) : []) { const own = m.map && m.map.userData.temp; if (own) m.map.dispose(); if (!m.map || own || m.map.userData.sheet) m.dispose(); } });
+      return url;
+    };
+    return go();
   }
   /* a pub to stand things in: the one you start with, in the styles you have, with one stool, a short length of bar and a short
      shelf, so a picture of the bar top is not a picture of ten metres of it */
@@ -206,6 +227,8 @@ export function createSnap(cfg) {
      container can be waiting (a card over the shop), and the last to ask goes first. `stop` forgets one that has closed. */
   const roots = [];
   let busy = false;
+  /* a picture, however many frames its shaders take: `done` has it, at once if they are there */
+  const whole = (u, done) => { if (typeof u !== 'function') { done(u); return true; } requestAnimationFrame(() => whole(u(), done)); return false; };
   const put = (im) => { const u = cache.get(im.dataset.snap); if (u && im.src !== u) { im.src = u; im.classList.add('on'); } };
   const stop = (root) => { const i = roots.indexOf(root); if (i >= 0) roots.splice(i, 1); };
   function fill(root) { stop(root); roots.push(root); for (const im of root.querySelectorAll('img[data-snap]')) put(im); go(); }
@@ -230,14 +253,16 @@ export function createSnap(cfg) {
     const work = () => requestAnimationFrame(() => {
       /* one a frame. What somebody is waiting for goes on for a moment longer, so a phone that draws slowly does not wait for its frames */
       const by = performance.now() + (ask && !ask.slow ? 34 : 0), more = ask && !next ? ask.keys.slice(1) : [];
-      for (let k = next ? next.dataset.snap : ask.keys[0]; k; k = performance.now() < by ? more.shift() : null) {
-        const u = make(k);
-        if (u == null && (k[0] === 'p' || k[0] === 'c')) { busy = false; setTimeout(go, 400); return; }   // a person waits for the models
-        if (cache.size >= KEEP) cache.delete(cache.keys().next().value);
-        cache.set(k, u || '');   // '' is a thing that cannot be drawn: its place stays empty, and the browser check says so
-        for (const r of roots) for (const im of r.querySelectorAll('img[data-snap]')) if (im.dataset.snap === k) put(im);
-      }
-      busy = false; go();
+      const one = (k) => {
+        whole(make(k), (u) => {
+          if (u == null && (k[0] === 'p' || k[0] === 'c')) { busy = false; setTimeout(go, 400); return; }   // a person waits for the models
+          if (cache.size >= KEEP) cache.delete(cache.keys().next().value);
+          cache.set(k, u || '');   // '' is a thing that cannot be drawn: its place stays empty, and the browser check says so
+          for (const r of roots) for (const im of r.querySelectorAll('img[data-snap]')) if (im.dataset.snap === k) put(im);
+          const then = performance.now() < by ? more.shift() : null; if (then) one(then); else { busy = false; go(); }
+        });
+      };
+      one(next ? next.dataset.snap : ask.keys[0]);
     });
     if (slow) setTimeout(work, 90); else work();
   }
@@ -245,7 +270,7 @@ export function createSnap(cfg) {
   let ahead = [], walking = false;
   function warm(keys) {
     ahead = ahead.concat(keys.filter(k => !cache.has(k) && !ahead.includes(k))); if (walking) return; walking = true;
-    const next = () => { if (!ahead.length) { walking = false; return; } if (busy || roots.length || document.hidden) { setTimeout(next, 400); return; } const k = ahead.shift(); if (!cache.has(k)) { const u = make(k); if (u) cache.set(k, u); } setTimeout(next, 160); }; next();
+    const next = () => { if (!ahead.length) { walking = false; return; } if (busy || roots.length || document.hidden) { setTimeout(next, 400); return; } const k = ahead.shift(); if (cache.has(k)) { setTimeout(next, 160); return; } busy = true; whole(make(k), (u) => { busy = false; if (u) cache.set(k, u); setTimeout(next, 160); go(); }); }; next();
   }
   return { fill, stop, ready, warm, get: (k) => cache.get(k) };
 }

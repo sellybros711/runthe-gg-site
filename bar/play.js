@@ -7,10 +7,10 @@
 import { CONFIG } from './config.js?v=87';
 import { canPlace, canHang, canSpot, placeOf } from './map.js?v=51';
 import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes } from './sim.js?v=96';
-import { wearOpts } from './render.js?v=149';
-import { seasonWear } from './people.js?v=51';
-import { seasonOf } from './street.js?v=78';
-import { loadNew } from './room.js?v=94';
+import { wearOpts } from './render.js?v=152';
+import { seasonWear } from './people.js?v=54';
+import { seasonOf } from './street.js?v=81';
+import { loadNew } from './room.js?v=97';
 import { late } from './late.js?v=1';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
 const { tomorrowOf } = await late('./tomorrow.js?v=40');
@@ -18,8 +18,8 @@ const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await l
 const { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } = await late('./juice.js?v=1');
 const { makeBot } = await late('./bot.js?v=94');
 const { GUIDE } = await late('./guide.js?v=4');
-const { PLAY_CSS } = await late('./playstyle.js?v=4');
-const LIVING = await late('./living.js?v=1');
+const { PLAY_CSS } = await late('./playstyle.js?v=7');
+const LIVING = await late('./living.js?v=4');
 
 export function createPlay(hub) {
 { const st = document.createElement('style'); st.textContent = PLAY_CSS; document.head.appendChild(st); document.body.classList.add('styled'); document.getElementById('how').innerHTML = GUIDE; }   // the night's parts are shown from here on
@@ -235,13 +235,23 @@ const BYE_WX = { rain: ['Stay dry, boss.', 'Good night to be inside.', 'Still co
 const BYE = ['Night, boss.', 'See you tomorrow.', 'Good pour tonight.', 'Same time tomorrow?', 'Best seat in town.', 'Thanks for the drink.', 'Tell Earl I said hi.'], BYE_MAX = 4, byeState = new Map();
 let byeNo = 0, byeN = 0;
 const fxLater = [];
+/* THE CHANGE OF VIEW (render.js `VIEW_S`): the room goes dark as the camera drops, and the glass comes up out of it. It lies over the room and its bubbles and under
+   the buttons. The fade is the browser's own, so it goes on being smooth if a frame is late */
+const dip = document.createElement('div'); dip.id = 'dip'; dip.setAttribute('aria-hidden', 'true'); over.after(dip);
+/* at a station whose close-up is not ready yet: its button is down, and past a third of a second it breathes, as in main.js `wait` */
+let waitEl = null, waitT = 0;
+function stepWait() {
+  const g = renderer.waiting() ? groupOf(CONFIG, hub.S.player.at) : null, el = g ? tiles[g] : null;
+  if (el !== waitEl) { if (waitEl) { waitEl.classList.remove('press', 'wait'); waitEl.removeAttribute('aria-busy'); } waitEl = el; waitT = performance.now(); if (el) { el.classList.add('press'); el.setAttribute('aria-busy', 'true'); } }
+  if (el && performance.now() - waitT > 300) el.classList.add('wait');
+}
 /* are you beside them, so the glass came out of your hand and not a hire's */
 const near = (q) => { const P = hub.S.player; return Math.hypot(P.x - q.x, P.y - q.y) < 2.6; };
 const drinkByName = {}; for (const id in CONFIG.drinks) drinkByName[CONFIG.drinks[id].name] = id;
 const gl = { x: 0, y: 0 };   // where a guest is drawn this frame (render.js glides between ticks)
 function drawOverlays() {
-  const pov = renderer.pov() > 0.15;
-  document.body.classList.toggle('pov', pov);
+  const pov = renderer.povShown();   // the buttons change with the picture, in the same frame
+  document.body.classList.toggle('pov', pov); dip.classList.toggle('on', renderer.dip()); stepWait();
   const service = hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
   const g = goalOf(hub.S, hub.ctx);
   for (const id in tiles) {
@@ -551,7 +561,7 @@ function drawHud() {
      the fridge and the shelf their bottles; a recipe station shows its recipes and every ingredient on hand, and
      you build the drink one ingredient at a time, then serve it. */
   const P = hub.S.player;
-  const on = !!P.at && renderer.pov() > 0.4;
+  const on = !!P.at && renderer.povShown(), came = on && !$('pour').classList.contains('on');
   $('pour').classList.toggle('on', on);
   if (on) {
     const dk = hub.ctx.map.stations[P.at].drink, d = CONFIG.drinks[dk], gr = groupOf(CONFIG, P.at), size = traySize(CONFIG, hub.S.built);
@@ -597,13 +607,14 @@ function drawHud() {
     /* the tray, filling up */
     const tk2 = P.tray.map(c => c.d).join() + '|' + size, pt = $('pourTray');
     if (pt.dataset.k !== tk2) { pt.dataset.k = tk2; let h = ''; for (let i = 0; i < size; i++) h += P.tray[i] ? '<i class="tslot on">' + drinkIcon(P.tray[i].d) + '</i>' : '<i class="tslot"></i>'; pt.innerHTML = h; }
+    if (came) fitHud();   // while it is dark: the glass is framed in what this panel leaves, not in what the last one did
   } else document.body.classList.remove('mixing');
   crew.draw((hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing') && !hub.homeOn);
   /* THE TRAY IS FOR A ROUND (the owner, 2026-12-29): a single drink goes straight over the bar. It slides in when there is a round to fill and away after */
   const tray = $('tray'), traySz = traySize(CONFIG, hub.S.built);
   /* THE TRAY, always in view during service: a spot for every drink it holds, filled as you pour */
   const serving = hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
-  tray.classList.toggle('on', serving && renderer.pov() < 0.2);
+  tray.classList.toggle('on', serving && !renderer.povShown());
   const roundOn = !hub.S.rules || P.tray.length > 1 || hub.S.patrons.some(p => p.state === 'want' && p.taken && p.mine && hub.S.tick - p.mine < 200 && (p.round || !(p.place >= 0) && seatTable(p)));
   onRound = roundOn; tray.classList.toggle('away', !roundOn); document.body.classList.toggle('trayaway', !roundOn);
   tray.classList.toggle('full', P.tray.length >= traySz);
@@ -636,7 +647,7 @@ function drawHud() {
   }
   /* a drink for you: the button, and the room blurring as you go */
   const meSt = stageOf(CONFIG, hub.S.me.buzz), serving2 = hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
-  $('meBtn').style.display = serving2 && renderer.pov() < 0.2 ? '' : 'none';
+  $('meBtn').style.display = serving2 && !renderer.povShown() ? '' : 'none';
   $('meBtn').innerHTML = 'Have one <small>' + money(CONFIG.me.cost) + (meSt === 'chatty' || meSt === 'loud' ? ' · good company' : meSt === 'sloppy' || meSt === 'done' ? ' · you are sloppy' : '') + '</small>';
   const blur = { fresh: 0, chatty: 0, loud: 0.8, sloppy: 2, done: 3.5 }[meSt];
   $('view').style.filter = blur ? 'blur(' + blur + 'px)' : '';
@@ -1201,7 +1212,7 @@ const deco = (() => {
      pub is up, or by whoever needs it first */
   const portrait = (look, opts, cls) => '<img class="snapImg ' + (cls || '') + '" alt="" data-snap="' + snap.personKey(look, opts) + '">';
   let staff = null, staffComing = null;
-  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=23').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
+  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=26').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
   /* YOU, and THE WARDROBE under it (wardrobe.js, the same one the home's Look panel has). Both are kept and put back each time the page is drawn, and your
      picture changes only once the new one is made, so nothing on the page goes blank when you put something on. */
   let rack = null, rackComing = null;

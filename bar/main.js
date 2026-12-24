@@ -4,8 +4,8 @@
 import { CONFIG, GAME } from './config.js?v=87';
 import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, traySize } from './sim.js?v=96';
 import { createStore } from './store.js?v=89';
-import { createRenderer, wearOpts } from './render.js?v=149';
-import { isLate, newModels, loadNew, holdNew } from './room.js?v=94';
+import { createRenderer, wearOpts } from './render.js?v=152';
+import { isLate, newModels, loadNew, holdNew } from './room.js?v=97';
 import { late } from './late.js?v=1';
 import { createSound } from './sound.js?v=29';
 
@@ -46,7 +46,7 @@ const lateIn = (b, ms) => !hasLate(b) || newModels(true) ? Promise.resolve() : a
 /* WHAT A NIGHT NEEDS (`play.js`): the HUD, the chips, the cards, the shop, and its half of the styles (`playstyle.js`). (WHY.md) */
 let play = null, playComing = null, setOutNow = false;
 const needPlay = () => {
-  if (!playComing) { for (const f of ['./guide.js?v=4', './icons.js?v=23', './playstyle.js?v=4', './juice.js?v=1', './bot.js?v=94', './tomorrow.js?v=40', './living.js?v=1', './cast.js?v=1']) late(f); playComing = late('./play.js?v=4').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest
+  if (!playComing) { for (const f of ['./guide.js?v=4', './icons.js?v=23', './playstyle.js?v=7', './juice.js?v=1', './bot.js?v=94', './tomorrow.js?v=40', './living.js?v=4', './cast.js?v=4']) late(f); playComing = late('./play.js?v=7').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest
   return playComing;
 };
 const hub = {
@@ -132,7 +132,7 @@ let openingDecided = false, holdOpen = true;
 /* The studio (snap.js) is asked for with the first picture somebody opens, not at the start. A key names a picture. */
 const snap = (() => {
   let real = null, coming = null; const waiting = new Set();
-  const load = () => (coming = coming || late('./snap.js?v=123').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
+  const load = () => (coming = coming || late('./snap.js?v=126').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
   /* pictures by name, made before they are shown */
   const ready = (keys, slow) => load().then(() => real.ready(keys, slow));
   return {
@@ -527,7 +527,7 @@ window.__bar = {
   census: () => renderer.census(),
   openAt: () => renderer.openAt(),
   visit: () => (play && play.visit() ? play.visit().phase : null),
-  state: () => S, bar: () => bar, ctx: () => ctx, info: () => renderer.info(), fps: () => fps, lite: () => wentLite, pov: () => renderer.pov(),
+  state: () => S, bar: () => bar, ctx: () => ctx, info: () => renderer.info(), fps: () => fps, lite: () => wentLite, pov: () => renderer.pov(), povShown: () => renderer.povShown(), prep: () => renderer.prep(), goLite: () => { wentLite = true; renderer.lite(); },
   project: (x, y, h) => { const o = {}; renderer.project(x, y, h, o); return o; },
   where: (key, x, y) => renderer.where(key, x, y, {}),
   auto(on, all) { bot = on ? play.makeBot() : null; botAll = !!all; if (on) debugPlay = true; }, scale(n) { scale = n; },
