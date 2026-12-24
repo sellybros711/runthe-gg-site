@@ -2945,7 +2945,7 @@
       "sha": "e739fa5961af5f18"
     },
     "court.js": {
-      "v": "2",
+      "v": "3",
       "sha": "466c956d7e0e1d06"
     },
     "/hoops/courtman.js": {
@@ -2957,7 +2957,7 @@
       "sha": "cc6d6254b7fe437d"
     },
     "/hoops/possession-ui.js": {
-      "v": "23",
+      "v": "24",
       "sha": "afe19e3dbc3fe6e9"
     },
     "ui.js": {
@@ -3453,7 +3453,7 @@
       "sha": "cc6d6254b7fe437d"
     },
     "../court.js": {
-      "v": "30",
+      "v": "31",
       "sha": "772cbe36ca3e2433"
     },
     "../ticker.js": {
@@ -3575,11 +3575,11 @@
       "sha": "cc6d6254b7fe437d"
     },
     "court.js": {
-      "v": "30",
+      "v": "31",
       "sha": "772cbe36ca3e2433"
     },
     "possession-ui.js": {
-      "v": "23",
+      "v": "24",
       "sha": "afe19e3dbc3fe6e9"
     },
     "ticker.js": {
