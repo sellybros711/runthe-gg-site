@@ -90,6 +90,15 @@ function seedHoles() {
 }
 const seedOf = v => { const n = Number(v); return Number.isInteger(n) && n >= -2147483648 && n <= 2147483647 ? n : null; };
 
+/* IS A DAY SENT AGAIN THE ONE THE ACCOUNT HAS? (2026-12-24) A day can be filed and its answer lost on the way, so the device sends it again
+   and is refused by its number. The refusal says which it is: true, the same day (the same number and the same checksum); false, another day
+   under that number; undefined, it cannot be told (not filed, a day under other rules, or the database did not say), and the page asks the
+   player if it has to. It only reads. The seed is held before this. */
+async function sameDay(db, row, no, v, checksum) {
+  if (!Number.isInteger(no) || no < 1 || no > row.course.shifts_filed || typeof checksum !== 'string') return undefined;
+  try { const f = await db.filed(row.course.id, no); return !f || f.config_version !== v ? undefined : f.checksum === checksum; } catch (e) { return undefined; }
+}
+
 export async function handle({ method, sub, query, body, uid, country }, db, cfg = CONFIG, map = MAP) {
   const s = String(sub || '').replace(/\/+$/, '');
   if (s === 'e') {
@@ -125,7 +134,7 @@ export async function handle({ method, sub, query, body, uid, country }, db, cfg
      one's days, so a day that says its seed is refused on any other. */
   const from = seedOf(query && query.seed);
   if (query && query.seed !== undefined && from !== course.seed) return json(409, { error: 'seed', course });
-  if (body.no !== course.shiftsFiled + 1) return json(409, { error: 'shift', course });
+  if (body.no !== course.shiftsFiled + 1) return json(409, { error: 'shift', course, filed: await sameDay(db, row, body.no, body.v, body.checksum) });
   /* A page a deploy or two behind still has its day kept: the server's own replay decides every number anyway, so the
      day is played again under today's rules (2026-12-01: a played day must never be thrown away for a version). */
   if (course.schema !== cfg.schema) return json(400, { error: 'version' });
@@ -148,8 +157,8 @@ export async function handle({ method, sub, query, body, uid, country }, db, cfg
     });
   } catch (e) { return json(503, { error: 'database' }); }
   if (!filed || !filed.filed) {
-    /* somebody else filed this number first (a second tab): hand back what is stored */
-    try { const again = await db.open(uid, 0, seedHoles()); return json(409, { error: 'shift', course: toCourse(again) }); } catch (e) { return json(503, { error: 'database' }); }
+    /* somebody else filed this number first (a second tab, or this same day still on its way): hand back what is stored */
+    try { const again = await db.open(uid, 0, seedHoles()); return json(409, { error: 'shift', course: toCourse(again), filed: await sameDay(db, again, r.no, r.v, r.checksum) }); } catch (e) { return json(503, { error: 'database' }); }
   }
   return json(200, { ok: true, match: r.checksum === body.checksum, course: c, result: r });
 }

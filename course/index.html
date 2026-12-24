@@ -1019,6 +1019,8 @@ body.map .mood,body.placing .mood{display:none!important}
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="vendor/three-start-42X5EEDR.js">
 <link rel="modulepreload" href="vendor/three-core-MRC3I3BI.js">
-<script type="module" src="main.js?v=146"></script>
+<!-- a copy of main.js with its comments and spaces gone, and it asks for the copies of the rest (build/min.mjs, README "What is served"). Bump this
+     number when main.js changes, then make the copies again -->
+<script type="module" src="main.js.min.js?v=148"></script>
 </body>
 </html>

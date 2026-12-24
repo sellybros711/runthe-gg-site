@@ -36,6 +36,10 @@ jobs:
           node-version: '22'
       - name: Posture (unlisted, linked from nowhere)
         run: node course/check-posture.mjs
+      # The scripts a player downloads are small copies of the sources, made by course/build/min.mjs. The
+      # tests make them again and compare, with the tool at the version that file names.
+      - name: The tool that makes the served copies
+        run: npm install --prefix ~/.cache/course-build esbuild@0.25.12
       - name: Unit tests (shot model, routing, economy, save and load, the save route)
         run: node --test course/test/*.test.mjs
       - name: Twenty headless shifts, zero stuck groups

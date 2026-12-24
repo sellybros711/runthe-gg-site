@@ -8,7 +8,7 @@ import { newCourse, startShift, step, endShift, makeCtx, command, migrateCourse,
 import { makeBot } from '../bot.js';
 import { createStore, KEY, QUEUE_MAX } from '../store.js';
 import { handle, toCourse } from '../../functions/_course/api.js';
-import { memoryDb } from '../../functions/_course/db-supabase.js';
+import { memoryDb, supabaseDb } from '../../functions/_course/db-supabase.js';
 import { cleanBatch, allowed, NO_EVENTS, EVENTS } from '../../functions/_course/events.js';
 
 function play(course, debug) {
@@ -28,6 +28,7 @@ function wire(db, who, net = { up: true, calls: [] }) {
       net.calls.push(o.method + ' ' + sub);
       const uid = (o.headers.Authorization || '').replace('Bearer token-', '') || null;
       const out = await handle({ method: o.method, sub, uid, query: Object.fromEntries(u.searchParams), body: o.body ? JSON.parse(o.body) : null }, db);
+      if (net.lose && sub === 'shift') { net.lose--; throw new Error('the answer was lost'); }   // the server did it, and the page never hears
       return { status: out.status, json: async () => out.json };
     },
     auth: () => (who.id ? { token: 'token-' + who.id, userId: who.id } : null)
@@ -641,4 +642,86 @@ test('a day played on version 47 still loads and files: a tournament booked at i
   const out = await handle({ method: 'POST', sub: 'shift', uid: 'old', query: { seed: String(c.seed) }, body: { no: 201, v: 47, log: S.log } }, db);
   assert.equal(out.status, 200, JSON.stringify(out.json)); assert.equal(sent.state.tourney.next, 202);
   const morning = startShift(toCourse(Object.assign(row(), { course: Object.assign(row().course, { state: sent.state, shifts_filed: 201 }) })), CONFIG, MAP); assert.equal(morning.event, 'tourney'); assert.ok(morning.entry > 0 && morning.tally.gate > 0);
+});
+
+/* A LOST ANSWER (2026-12-24). The server files a day, its answer never arrives, and the day stays in the device's queue. */
+const lost = async (db, who, storage, seed) => {   // day 1 filed, its answer lost
+  const p = page(db, who, storage, seed); await p.store.sync(); p.net.lose = 1;
+  const g = play(p.store.course()); assert.equal(await p.store.finish(g.end, g.log, false), 'offline');
+  assert.equal(db.courses.get(who.id).shifts_filed, 1, 'the server has it'); assert.equal(p.store.pending(), 1, 'and the device does not know');
+  return Object.assign(p, { one: g });
+};
+/* another day of the same number: nobody at the counter till the gates close, so its log and its checksum are not the bot's */
+const playOther = course => {
+  const ctx = makeCtx(course, CONFIG, MAP), S = startShift(course, CONFIG, MAP), bot = makeBot();
+  while (S.phase !== 'after') step(S, ctx);
+  while (!S.done) { bot(S, ctx); step(S, ctx); }
+  return { end: endShift(S, ctx, course), log: S.log };
+};
+
+test('a lost answer, then the next day offline: both days are on the account once, and nothing is asked', async () => {
+  for (const how of ['reload', 'finish']) {
+    const db = memoryDb(), who = { id: 'u1' }, storage = mem(), p = await lost(db, who, storage);
+    p.net.up = false; const two = play(p.store.course()); assert.equal(await p.store.finish(two.end, two.log, false), 'offline');
+    assert.equal(p.store.pending(), 2);
+    let q = p, last = two;
+    if (how === 'reload') { q = page(db, who, storage); assert.equal(await q.store.sync(), 'saved'); }
+    else { p.net.up = true; last = play(p.store.course()); assert.equal(await p.store.finish(last.end, last.log, false), 'saved'); }
+    assert.equal(q.store.asked(), null); assert.equal(q.store.pending(), 0); assert.equal(q.store.where(), 'account');
+    assert.deepEqual(db.shifts.map(x => x.no), how === 'reload' ? [1, 2] : [1, 2, 3], 'each day once');
+    assert.deepEqual(q.store.course(), last.end.course); assert.equal(q.store.backups().length, 0, 'nothing was replaced');
+    const n = q.net.calls.length; assert.equal(await q.store.sync(), 'saved'); assert.deepEqual(q.net.calls.slice(n), ['GET state'], 'and nothing is sent again');
+  }
+});
+
+test('a lost answer, then the same day sent again: it is known, not filed twice, and called saved', async () => {
+  const db = memoryDb(), who = { id: 'u1' }, storage = mem(), p = await lost(db, who, storage);
+  const again = await handle({ method: 'POST', sub: 'shift', uid: 'u1', query: { seed: '5' }, body: { no: 1, v: p.one.end.result.v, checksum: p.one.end.result.checksum, log: p.one.log } }, db);
+  assert.equal(again.status, 409); assert.equal(again.json.filed, true);
+  const q = page(db, who, storage); assert.equal(await q.store.sync(), 'saved');
+  assert.equal(q.store.pending(), 0); assert.equal(db.shifts.length, 1); assert.deepEqual(q.store.course(), p.one.end.course); assert.equal(q.store.backups().length, 0);
+  /* the answer to the second try can be lost as well */
+  p.net.lose = 1; assert.equal(await p.store.sync(), 'offline'); assert.equal(p.store.pending(), 1); assert.equal(await p.store.sync(), 'saved'); assert.equal(db.shifts.length, 1);
+});
+
+test('the same day number with another log is asked about, and neither course is lost', async () => {
+  for (const ahead of [0, 1]) {   // the account at the same day, or one further on
+    const db = memoryDb(), who = { id: 'u1' }, storage = mem(), p = page(db, who, storage), other = page(db, who);
+    await p.store.sync(); await other.store.sync(); p.net.up = false;
+    const mine = playOther(p.store.course()); assert.equal(await p.store.finish(mine.end, mine.log, false), 'offline');
+    const c = await days(other, 1 + ahead); assert.notEqual(db.shifts[0].checksum, mine.end.result.checksum);
+    const q = page(db, who, storage); assert.equal(await q.store.sync(), 'ask');
+    assert.deepEqual(q.store.asked(), { device: 1, account: 1 + ahead, same: false }); assert.deepEqual(q.store.course(), mine.end.course, 'not replaced without asking'); assert.equal(q.store.pending(), 1);
+    const again = page(db, who, storage); assert.equal(await again.store.sync(), 'ask', 'asked again on the next load');
+    assert.equal(again.store.choose(true), 'saved'); assert.deepEqual(again.store.course(), c); assert.deepEqual(again.store.backups()[0].course, mine.end.course, 'the day the account never took is in Older courses');
+    assert.equal(q.store.choose(false), 'kept'); assert.deepEqual(q.store.course(), mine.end.course);
+    assert.equal(db.shifts.length, 1 + ahead);
+  }
+});
+
+test('a lost answer, then the next day played on a second device', async () => {
+  /* the first device has only the day the account has: it takes the newer course, with no question */
+  let db = memoryDb(); const who = { id: 'u1' }; let storage = mem(); await lost(db, who, storage);
+  let two = page(db, who), c = null; await two.store.sync(); assert.equal(two.store.course().shiftsFiled, 1); c = await days(two, 1);
+  let q = page(db, who, storage); assert.equal(await q.store.sync(), 'server'); assert.equal(q.store.asked(), null); assert.equal(q.store.pending(), 0); assert.equal(q.store.where(), 'account'); assert.deepEqual(q.store.course(), c); assert.equal(db.shifts.length, 2);
+  /* it played its own day 2 as well: the first day is known, and the second is a real difference */
+  db = memoryDb(); storage = mem(); const p = await lost(db, who, storage); p.net.up = false; const mine = playOther(p.store.course()); await p.store.finish(mine.end, mine.log, false);
+  two = page(db, who); await two.store.sync(); c = await days(two, 1);
+  q = page(db, who, storage); assert.equal(await q.store.sync(), 'ask'); assert.deepEqual(q.store.asked(), { device: 2, account: 2, same: false }); assert.equal(q.store.pending(), 1); assert.deepEqual(q.store.course(), mine.end.course);
+  assert.equal(q.store.choose(true), 'saved'); assert.deepEqual(q.store.course(), c); assert.deepEqual(q.store.backups()[0].course, mine.end.course); assert.equal(db.shifts.length, 2);
+});
+
+test('a day that cannot be told apart is asked about as before: other rules, or a database that does not say', async () => {
+  for (const break_ of [db => { db.filed = async () => { throw new Error('db 403'); }; }, db => { db.shifts[0].v--; }]) {
+    const db = memoryDb(), who = { id: 'u1' }, storage = mem(), p = await lost(db, who, storage);
+    p.net.up = false; const two = play(p.store.course()); await p.store.finish(two.end, two.log, false); break_(db);
+    const q = page(db, who, storage); assert.equal(await q.store.sync(), 'ask'); assert.equal(q.store.pending(), 2); assert.deepEqual(q.store.course(), two.end.course); assert.equal(db.shifts.length, 1);
+  }
+});
+
+test('the filed day is read by its key, with the service role, and nothing is written', async () => {
+  const seen = [], db = supabaseDb({ SUPABASE_URL: 'https://x.test/', SUPABASE_SERVICE_ROLE: 'k' }, async (u, o) => { seen.push([o.method, u]); return { ok: true, json: async () => [{ checksum: 'abcd1234', config_version: 9 }] }; });
+  assert.deepEqual(await db.filed('c-1', 4), { checksum: 'abcd1234', config_version: 9 });
+  assert.deepEqual(seen, [['GET', 'https://x.test/rest/v1/course_shifts?select=checksum,config_version&course_id=eq.c-1&shift_no=eq.4']]);
+  assert.match(fs.readFileSync(new URL('../../supabase/187_course.sql', import.meta.url), 'utf8'), /grant select, insert, update, delete on public\.course_courses, public\.course_holes, public\.course_shifts to service_role/, 'the server may read it');
 });

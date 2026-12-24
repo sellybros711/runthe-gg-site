@@ -26,6 +26,8 @@ The site rules in the root `CLAUDE.md` apply too. `course/README.md` says how th
   after a refresh in another game replaced a device's many nights with an account's empty new one). `store.js` backs the
   device course up before any replacement by another or a smaller one, asks which to keep when the device is ahead, and
   You, Older courses restores a backup. `save.test.mjs` and `check-browser` hold it.
+- **Players download the copies** (`*.js.min.js`), and the server replays with the sources. After any change to a script here: bump, `node course/build/min.mjs`,
+  `check-cachebust --update`. Never edit a copy, and never turn on the tool's `minifySyntax` (it may change a sum). README, "What is served".
 - **Buying is a command** (`buy`, `end`), valid only from the place's own pad, so the server's replay
   buys exactly what the player bought.
 - **No guide opens by itself.** The goal line is part of the HUD.
@@ -37,6 +39,7 @@ node --test course/test/*.test.mjs
 node course/headless.mjs --shifts 20
 node course/check-posture.mjs
 node course/test/check-browser.mjs
+node course/build/min.mjs
 node scripts/check-dashes.mjs course functions/_course functions/api/course
 node scripts/check-cachebust.mjs
 ```

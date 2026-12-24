@@ -14,6 +14,7 @@ class Shelf {
   async delete(q) { return this.m.delete(key(q)); }
   async keys() { return [...this.m.keys()].map(k => ({ url: AT + k })); }
 }
+const PLAYED = 'main.js?v=' + 2;   // (put together, so that scripts/rebump.mjs does not take it for a version to move)
 const LIB = h => 'vendor/three-core-' + h + '.js', page = (v, h) => `<link rel="modulepreload" href="${LIB(h)}"><script type="module" src="main.js?v=${v}"></script>`;
 /* what a phone holds from version 1, whole */
 const OLD = () => ({ '/course/': page(1, 'AAAAAAA1'), '/course/main.js?v=1': 'one', ['/course/' + LIB('AAAAAAA1')]: 'lib one', '/course/models/a.glb': 'model one' });
@@ -22,13 +23,13 @@ const NEW = () => ({ '/course/': page(2, 'BBBBBBB2'), '/course/main.js?v=2': "im
 /* version 2 is being played. `net` answers for the server (a text, or a status), and may change it as it is asked */
 let runs = 0;
 async function phone(shelf, net, done) {
-  const none = () => {}, el = { hidden: true, textContent: '', getAttribute: () => 'main.js?v=2', classList: { contains: () => false } }, asked = [];
+  const none = () => {}, el = { hidden: true, textContent: '', getAttribute: () => PLAYED, classList: { contains: () => false } }, asked = [];
   const worker = { postMessage: (m, [port]) => port.postMessage('rtc-app-1') }, reg = { active: worker };
   const over = {
     location: new URL(AT + '/course/'), addEventListener: none, sessionStorage: { getItem: () => null, setItem: none, removeItem: none },
     document: { hidden: false, getElementById: () => el, querySelector: () => el, addEventListener: none }, MutationObserver: class { observe() {} },
     navigator: { onLine: true, serviceWorker: { register: async () => reg, ready: Promise.resolve(reg), addEventListener: none } }, window: { supabase: {} }, caches: { open: async () => shelf },
-    PerformanceObserver: class { constructor(f) { this.f = f; } observe() { this.f({ getEntries: () => ['main.js?v=2', LIB('BBBBBBB2'), 'models/a.glb'].map(p => ({ name: AT + '/course/' + p })) }); } },
+    PerformanceObserver: class { constructor(f) { this.f = f; } observe() { this.f({ getEntries: () => [PLAYED, LIB('BBBBBBB2'), 'models/a.glb'].map(p => ({ name: AT + '/course/' + p })) }); } },
     fetch: async p => { p = key(p); asked.push(p); const b = net(p, asked), r = new Response(typeof b === 'string' ? b : '', { status: typeof b === 'string' ? 200 : b || 404 }); Object.defineProperty(r, 'type', { value: 'basic' }); r.clone = () => new Response(typeof b === 'string' ? b : ''); return r; },
     MessageChannel: class { constructor() { this.port1 = {}; this.port2 = { postMessage: d => real(() => this.port1.onmessage({ data: d }), 0) }; } },   // (Node's own keeps the test from ending)
     setTimeout: (f, ms) => { const t = real(f, ms >= 120000 ? 1e6 : ms / 200); t.unref(); return t; },

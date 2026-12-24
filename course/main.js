@@ -12,10 +12,10 @@ import { MAP } from './map.js?v=22';
 import { the, usualNext, tourneyPay, tomorrowOf, whatIf, lossOf, opensAt, staffingOf, tierRank, crewed, handsFree, crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=63';
 import { holeGeom, playRounds } from './shot.js?v=4';
 import { makeBot } from './bot.js?v=58';
-import { createStore } from './store.js?v=62';
+import { createStore } from './store.js?v=63';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=4';
-import { createRenderer } from './render.js?v=91';
+import { createRenderer } from './render.js?v=92';
 import { paperOf, beatsOf } from './story.js?v=8';
 import './land.js?v=12';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=5';   // and the second property beside map.js, which carries it
@@ -1892,6 +1892,7 @@ function feeSpan(role, method) {
   const a = candidates(cfg, S.seed, S.no, role, method).map(c => c.fee); return (SPANS[k] = [Math.min(...a), Math.max(...a)]);
 }
 function paintCrew() {
+  if (!crewView) return;   // a click that lands as the staff page closes has nobody to draw
   const v = crewView, RC = cfg.recruit, ST = cfg.economy.staff, acts = $('crewActs'), rest = $('crewMore'); acts.textContent = rest.textContent = '';
   const here = placeAt(S, ctx), buy = staffBuy;
   let list, c, role, pid;
@@ -2115,7 +2116,7 @@ function row(it, button, here) {
    and locate"). It was one list, over seven phone screens long by day 35. Now: three tabs with a count of what you can
    afford in each, a short row a thing with the one to buy first, a thing offered at several places is one line that opens,
    and what is finished folds away at the bottom. Nothing here buys: a price shows the way to its pad. */
-const BOOK_TABS = [['course', 'Holes'], ['build', 'Buildings'], ['you', 'Club']];   // (never a name on the tab bar) the staff has a section of its own (paintStaff)
+const BOOK_TABS = [['course', 'Holes'], ['build', 'Buildings'], ['you', 'Story']];   // (never a name on the tab bar) the staff has a section of its own (paintStaff)
 const STAFF_KIND = { post: 1, cand: 1, hire: 1, train: 1, job: 1, pass: 1, move: 1, fire: 1 }, MINE = { go: 1 };
 const CLUB = { land: 1, gm: 1, tier: 1, tourney: 1, champ: 1 };   // the club itself: its chapter, its manager, its big days, the second one, and how you get about
 const tabOf = it => (MINE[it.id] || CLUB[it.kind] ? 'you' : /^hole_|^ob:/.test(it.pid || '') || it.kind === 'clear' || it.kind === 'sig' ? 'course' : 'build');

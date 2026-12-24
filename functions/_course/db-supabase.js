@@ -15,6 +15,13 @@ export function supabaseDb(env, fetchFn = fetch) {
     adopt: (uid, seed, holes) => rpc('course_adopt', { p_user: uid, p_seed: seed, p_holes: holes }),
     file: (uid, f) => rpc('course_shift_file', { p_user: uid, p_shift_no: f.no, p_seed: f.seed, p_config_version: f.v, p_result: f.result,
       p_cash: f.cash, p_stars: f.stars, p_state: f.state, p_conditions: f.conditions, p_checksum: f.checksum, p_verified: f.verified }),
+    /* the day the course has under this number, as the server's own replay left it ({ checksum, config_version }), or null. A read of the
+       table's primary key, by the service role (granted in 187). It writes nothing. */
+    async filed(courseId, no) {
+      const r = await fetchFn(base.replace(/rpc\/$/, '') + 'course_shifts?select=checksum,config_version&course_id=eq.' + encodeURIComponent(courseId) + '&shift_no=eq.' + (no | 0), { method: 'GET', headers: h });
+      if (!r.ok) throw new Error('db ' + r.status);
+      return (await r.json())[0] || null;
+    },
     events: (uid, device, rows) => rpc('course_events_add', { p_user: uid, p_device: device, p_rows: rows })
   };
 }
@@ -52,6 +59,7 @@ export function memoryDb() {
       for (const x of f.conditions || []) { const hole = c.holes.find(v => v.ord === x.ord); if (hole) hole.condition = x.condition; }
       return { filed: true, cash: c.cash, stars: c.stars, shifts_filed: c.shifts_filed };
     },
+    async filed(courseId, no) { const f = shifts.find(x => 'c-' + x.uid === courseId && x.no === no); return f ? { checksum: f.checksum, config_version: f.v } : null; },
     async events(uid, device, rows) { eventRows.push(...rows.map(r => ({ ...r, user_id: uid, device_id: device, game: 'course' }))); return rows.length; }
   };
 }

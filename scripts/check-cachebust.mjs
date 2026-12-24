@@ -152,6 +152,13 @@ for (const page of pages(ROOT)) {
  * three and the run stayed green. So the walk reads DATA from every script it reaches,
  * resolved against that script's folder, the way a fetch from it resolves against the
  * page that loaded it when both sit together. */
+/* A SCRIPT THAT IS MADE FROM ANOTHER ONE stands in for it on the page (course/sim.js.min.js for course/sim.js),
+ * so nothing would read the source and an edit to it would change no file a page asks for: every hash here would
+ * still match while the players kept the old code. So a made file says, on its first line, which bytes of which
+ * sibling it was made from, and that has to be the sibling as it is now. The sibling is walked too, and the two
+ * have to ask for the same files at the same versions. Never recorded while it is stale. */
+const MADE = /^\/\* made from ([\w.-]+\.js) ([0-9a-f]{16}) by ([\w/.-]+\.mjs)\b/;
+const made = [];
 const DYN = /\bimport\(\s*['"]\.?\/?([A-Za-z0-9_.-]+\.js)\?v=([^'"]+)['"]\s*\)/g;
 {
   const queue = [], seen = new Set();
@@ -167,6 +174,12 @@ const DYN = /\bimport\(\s*['"]\.?\/?([A-Za-z0-9_.-]+\.js)\?v=([^'"]+)['"]\s*\)/g
     seen.add(file);
     const src = fs.readFileSync(file, 'utf8');
     const rel = path.relative(ROOT, file);
+    const m0 = MADE.exec(src);
+    if (m0) {
+      const from = path.join(path.dirname(file), m0[1]);
+      made.push({ file: rel, from: path.relative(ROOT, from), by: m0[3], ok: fs.existsSync(from) && sha(from) === m0[2] });
+      queue.push(from);
+    }
     for (const re of [MOD, DYN, DATA]) {
       for (const m of src.matchAll(re)) {
         const dep = m[1].startsWith('/') ? path.join(ROOT, m[1].slice(1)) : path.join(path.dirname(file), m[1]);
@@ -175,6 +188,20 @@ const DYN = /\bimport\(\s*['"]\.?\/?([A-Za-z0-9_.-]+\.js)\?v=([^'"]+)['"]\s*\)/g
         if (re !== DATA) queue.push(dep);
       }
     }
+  }
+}
+
+{
+  const asks = (o, end) => Object.entries(o || {}).map(([n, c]) => (end && n.endsWith(end) ? n.slice(0, -end.length) : n) + '?v=' + c.v).sort().join(' ');
+  const stale = made.filter((m) => {
+    const end = path.basename(m.file).slice(path.basename(m.from).length);
+    return !m.ok || asks(found[m.file], end) !== asks(found[m.from], '');
+  });
+  if (stale.length) {
+    console.error('\nA script changed and the copy that is served was not made again.\n');
+    for (const m of stale) console.error(`  ${m.file} is not what ${m.from} makes now. Run: node ${m.by}`);
+    console.error('\nBump the ?v= of the source as always, make the copies, then --update.\n');
+    process.exit(1);
   }
 }
 
@@ -381,6 +408,7 @@ for (const [page, scripts] of Object.entries(want)) {
 if (!bad.length) {
   const n = Object.values(found).reduce((t, o) => t + Object.keys(o).length, 0);
   console.log(`cache versions ok: ${n} versioned scripts match what the pages ask for`);
+  if (made.length) console.log(`made scripts ok: ${made.length} are what their sources make`);
   console.log(`api versions ok: ${pairs} page/module pins agree`);
   process.exit(0);
 }

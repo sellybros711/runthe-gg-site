@@ -456,6 +456,10 @@ export function createRenderer(canvas, map, cfg) {
   if (land.coast) {
     const seaMat = new THREE.MeshPhongMaterial({ color: 0x2a7fc0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.55, depthWrite: false });
     seaMat.onBeforeCompile = waterMat.onBeforeCompile;
+    /* THE SEA IS MARKED FLAT, as the land is (land.js, MARK: a low alpha in the art pixels). The post pass inks a pixel whose neighbour is much
+       further, and on the Map one pixel up the open sea is that much further: the whole sea went dark, or, in a window about 910 tall, only
+       the north of it (2026-12-24, "two blues"). Drawn over anything, this sheet leaves an alpha of 0, and its colour blends as before. */
+    seaMat.blending = THREE.CustomBlending; seaMat.blendSrcAlpha = seaMat.blendDstAlpha = THREE.ZeroFactor;
     /* only where the sea is: from the shore line out. Low ground inland is below the sheet's height and must stay dry. */
     const E = land.bounds, FS = 900, FX = E.X0 + E.W + FS, FY = E.Y0 + E.D + FS, h = -0.2, cs = land.coast, pos = [], nor = [];
     const quad = (ax, ay, bx, by, cx, cy, dx, dy) => { pos.push(ax, h, -ay, bx, h, -by, cx, h, -cy, ax, h, -ay, cx, h, -cy, dx, h, -dy); for (let i = 0; i < 6; i++) nor.push(0, 1, 0); };
@@ -464,6 +468,7 @@ export function createRenderer(canvas, map, cfg) {
     quad(cs[0].x - FS, cs[0].y, cs[0].x, cs[0].y, cs[0].x, FY, cs[0].x - FS, FY);
     for (let i = 1; i < cs.length; i++) { const a = cs[i - 1], c = cs[i]; if (i <= k) quad(a.x, a.y, c.x, c.y, c.x, FY, a.x, FY); else quad(a.x, a.y, c.x, c.y, FX, c.y, FX, a.y); }
     quad(cs[k].x, cs[k].y, FX, cs[k].y, FX, FY, cs[k].x, FY);
+    { const e = cs[cs.length - 1]; quad(e.x, e.y, FX, e.y, FX, E.Y0, e.x, E.Y0); }   // and on to the land's south edge: bare floor there was a darker strip of sea
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     seaMat.side = THREE.DoubleSide;
     const sea = new THREE.Mesh(geo, seaMat); sea.frustumCulled = false; sea.renderOrder = 1; sea.userData.flat = true; scene.add(sea);
@@ -1708,9 +1713,11 @@ export function createRenderer(canvas, map, cfg) {
       if (!PIXEL) { B.rect((x0 + x1) / 2, y0 - F / 2, E.W + F * 2, F, 0, c0); B.rect(x0 - F / 2, (y0 + y1) / 2, F, E.D, 0, c0); }
       if (!SEA) { B.rect((x0 + x1) / 2, y1 + F / 2, E.W + F * 2, F, 0, c0); B.rect(x1 + F / 2, (y0 + y1) / 2, F, E.D, 0, c0); }
       /* BY THE SEA: the north and the east are open water. The deep is a floor well under the surface; the surface is
-         the same glass as a pond, one sheet over the sea bed the land paints (land.js), out to the horizon. The east's floor runs a
-         little way in under the land and under the north's: meeting them edge to edge it left a green line in the sea (2026-12-24). */
-      else { const deep = 0x2f79ad, FS = 900; B.rect((x0 + x1) / 2 + FS / 2, y1 + FS / 2, E.W + FS * 3, FS, -1.7, deep); B.rect(x1 + FS / 2 - 4, (y0 + y1) / 2 + 4, FS + 8, E.D + 8, -1.74, deep); B.rect(x0 - FS, y1 + FS / 2, FS * 2, FS, -1.7, deep); } }
+         the same glass as a pond, one sheet over the sea bed the land paints (land.js), out to the horizon. The floor is one level, in three
+         pieces that share their corners, and runs a little way in under the land's own edge: meeting that edge to edge left a green line in
+         the sea (2026-12-24). */
+      else { const FS = 900, xi = x1 - 4, yi = y1 - 4, floor = (ax, ay, bx, by) => B.quad(ax, -1.74, -ay, bx, -1.74, -ay, bx, -1.74, -by, ax, -1.74, -by, 0x2f79ad);
+        floor(x0 - FS * 2, yi, xi, y1 + FS); floor(xi, yi, x1 + FS * 2, y1 + FS); floor(xi, y0, x1 + FS * 2, yi); } }
     if (SEA) { if (GROWN) GROWN.seaside({ AO, B, F, O, hash, land, map }); else { grownMissed = true; askGrown(); } }   // the lighthouse, the bridge, the dunes
     /* the rough is alive: clumps of longer grass, a few daisies and stones, kept off the holes, the paths' middle and the buildings */
     const nearHole = (x, y) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 3.6) return true; } return false; };

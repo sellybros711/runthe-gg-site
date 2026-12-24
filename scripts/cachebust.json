@@ -2904,9 +2904,9 @@
       "v": "9",
       "sha": "1891cdfef9c19253"
     },
-    "main.js": {
-      "v": "146",
-      "sha": "2fccf8592ff03470"
+    "main.js.min.js": {
+      "v": "148",
+      "sha": "003a34ccaaa2694c"
     }
   },
   "disclaimer.html": {
@@ -3985,58 +3985,58 @@
       "sha": "281a7131fbbef393"
     }
   },
-  "course/main.js": {
-    "config.js": {
+  "course/main.js.min.js": {
+    "config.js.min.js": {
       "v": "56",
-      "sha": "63d0a532f560499e"
+      "sha": "cd7934ab955b11ab"
     },
-    "map.js": {
+    "map.js.min.js": {
       "v": "22",
-      "sha": "08195560aa0cbe7c"
+      "sha": "36b95bf83259869a"
     },
-    "sim.js": {
+    "sim.js.min.js": {
       "v": "63",
-      "sha": "5e8496e786edf5f0"
+      "sha": "fc3648e5034fc91a"
     },
-    "shot.js": {
+    "shot.js.min.js": {
       "v": "4",
-      "sha": "90073ff9cc6bf972"
+      "sha": "4ee9aef5d488be17"
     },
-    "bot.js": {
+    "bot.js.min.js": {
       "v": "58",
-      "sha": "aaad3a0494229f7e"
+      "sha": "85c206cb7ea12134"
     },
-    "store.js": {
-      "v": "62",
-      "sha": "0ecb068d73f34b0c"
+    "store.js.min.js": {
+      "v": "63",
+      "sha": "82f9d224383ce2b4"
     },
-    "analytics.js": {
+    "analytics.js.min.js": {
       "v": "1",
-      "sha": "4b1861230ba2d6dd"
+      "sha": "c49c3ea4fe111828"
     },
-    "input.js": {
+    "input.js.min.js": {
       "v": "4",
-      "sha": "3f44d34e25f56e47"
+      "sha": "f5935c9f04547f76"
     },
-    "render.js": {
-      "v": "91",
-      "sha": "3488a3b45e5ae230"
+    "render.js.min.js": {
+      "v": "92",
+      "sha": "2d02a27bb39c8ad5"
     },
-    "story.js": {
+    "story.js.min.js": {
       "v": "8",
-      "sha": "8eec6c8c3b57da69"
+      "sha": "c0f64969c0bb10b5"
     },
-    "share.js": {
+    "share.js.min.js": {
       "v": "1",
-      "sha": "da1c385899883feb"
+      "sha": "c524bef8d5a0fe2d"
     },
-    "sound.js": {
+    "sound.js.min.js": {
       "v": "4",
-      "sha": "1e5249d3b363a921"
+      "sha": "d4945b2d6f1fe97b"
     },
-    "installed.js": {
+    "installed.js.min.js": {
       "v": "1",
-      "sha": "1ccedbea57a97f98"
+      "sha": "9355f811668d654b"
     }
   },
   "hoops/page.js": {
@@ -4193,58 +4193,112 @@
       "sha": "05165363663f1599"
     }
   },
-  "course/map.js": {
-    "links.js": {
-      "v": "5",
-      "sha": "dcbdbebb0ba75880"
-    }
-  },
-  "course/sim.js": {
-    "rng.js": {
-      "v": "3",
-      "sha": "8e003b0928ff5569"
+  "course/main.js": {
+    "config.js": {
+      "v": "56",
+      "sha": "63d0a532f560499e"
+    },
+    "map.js": {
+      "v": "22",
+      "sha": "08195560aa0cbe7c"
+    },
+    "sim.js": {
+      "v": "63",
+      "sha": "5e8496e786edf5f0"
     },
     "shot.js": {
       "v": "4",
       "sha": "90073ff9cc6bf972"
+    },
+    "bot.js": {
+      "v": "58",
+      "sha": "aaad3a0494229f7e"
+    },
+    "store.js": {
+      "v": "63",
+      "sha": "626941f93bb83121"
+    },
+    "analytics.js": {
+      "v": "1",
+      "sha": "4b1861230ba2d6dd"
+    },
+    "input.js": {
+      "v": "4",
+      "sha": "3f44d34e25f56e47"
+    },
+    "render.js": {
+      "v": "92",
+      "sha": "44697bade325ccdc"
+    },
+    "story.js": {
+      "v": "8",
+      "sha": "8eec6c8c3b57da69"
+    },
+    "share.js": {
+      "v": "1",
+      "sha": "da1c385899883feb"
+    },
+    "sound.js": {
+      "v": "4",
+      "sha": "1e5249d3b363a921"
+    },
+    "installed.js": {
+      "v": "1",
+      "sha": "1ccedbea57a97f98"
     }
   },
-  "course/shot.js": {
-    "rng.js": {
+  "course/map.js.min.js": {
+    "links.js.min.js": {
+      "v": "5",
+      "sha": "5dbffbaa6c10ff60"
+    }
+  },
+  "course/sim.js.min.js": {
+    "rng.js.min.js": {
       "v": "3",
-      "sha": "8e003b0928ff5569"
+      "sha": "02983934031b9eaa"
+    },
+    "shot.js.min.js": {
+      "v": "4",
+      "sha": "4ee9aef5d488be17"
     }
   },
-  "course/bot.js": {
-    "sim.js": {
+  "course/shot.js.min.js": {
+    "rng.js.min.js": {
+      "v": "3",
+      "sha": "02983934031b9eaa"
+    }
+  },
+  "course/bot.js.min.js": {
+    "sim.js.min.js": {
       "v": "63",
-      "sha": "5e8496e786edf5f0"
+      "sha": "fc3648e5034fc91a"
     }
   },
-  "course/store.js": {
-    "sim.js": {
+  "course/store.js.min.js": {
+    "sim.js.min.js": {
       "v": "63",
-      "sha": "5e8496e786edf5f0"
+      "sha": "fc3648e5034fc91a"
     }
   },
-  "course/render.js": {
-    "land.js": {
+  "course/render.js.min.js": {
+    "land.js.min.js": {
       "v": "12",
-      "sha": "f6ac06eb59ba988c"
+      "sha": "8ff5c3c227ee2148"
     },
-    "crew.js": {
+    "crew.js.min.js": {
       "v": "2",
-      "sha": "793f2157a892bc86"
+      "sha": "5b4150686e2d17a5"
     },
-    "grown.js": {
+    "grown.js.min.js": {
       "v": "3",
-      "sha": "fdaf727ad281a949"
+      "sha": "4986fa71762ac163"
     }
   },
-  "course/story.js": {
-    "sim.js": {
+  "course/story.js.min.js": {
+    "sim.js.min.js": {
       "v": "63",
-      "sha": "5e8496e786edf5f0"
+      "sha": "fc3648e5034fc91a"
     }
   },
   "mythiball/proto3d/park.js": {
@@ -4355,6 +4409,60 @@
     "look.js": {
       "v": "4",
       "sha": "bbd11fcdb0af15bb"
+    }
+  },
+  "course/map.js": {
+    "links.js": {
+      "v": "5",
+      "sha": "dcbdbebb0ba75880"
+    }
+  },
+  "course/sim.js": {
+    "rng.js": {
+      "v": "3",
+      "sha": "8e003b0928ff5569"
+    },
+    "shot.js": {
+      "v": "4",
+      "sha": "90073ff9cc6bf972"
+    }
+  },
+  "course/shot.js": {
+    "rng.js": {
+      "v": "3",
+      "sha": "8e003b0928ff5569"
+    }
+  },
+  "course/bot.js": {
+    "sim.js": {
+      "v": "63",
+      "sha": "5e8496e786edf5f0"
+    }
+  },
+  "course/store.js": {
+    "sim.js": {
+      "v": "63",
+      "sha": "5e8496e786edf5f0"
+    }
+  },
+  "course/render.js": {
+    "land.js": {
+      "v": "12",
+      "sha": "f6ac06eb59ba988c"
+    },
+    "crew.js": {
+      "v": "2",
+      "sha": "793f2157a892bc86"
+    },
+    "grown.js": {
+      "v": "3",
+      "sha": "fdaf727ad281a949"
+    }
+  },
+  "course/story.js": {
+    "sim.js": {
+      "v": "63",
+      "sha": "5e8496e786edf5f0"
     }
   },
   "shut-the-door/3d/park.js": {

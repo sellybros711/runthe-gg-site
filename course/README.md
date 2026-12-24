@@ -28,6 +28,7 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 | `land.js` | the land, for the renderer: rolling ground (`H(x, y)`, level shelves under tees, greens, pads and ponds), the painted rough, crisp turf (fairways, greens, sand, water, paths) and natural trees, bushes and rocks. Drawing only: the sim plays on its flat plan |
 | `models/`, `build/models.mjs` | the art: four packs of Kenney's CC0 models (trees, cars, buildings, golf pieces), and the script that packs them from the kits. The game starts on coded shapes and swaps to the models when they land |
 | `vendor/`, `build/three.mjs` | three.js 0.180.0 with what the game never uses left out: 525 KB at the start, not 720. A course file that uses a new `THREE.` name fails `test/vendor.test.mjs` until the script is run again |
+| `*.js.min.js`, `build/min.mjs` | what a player downloads: a small copy of each script, made by the tool. Never edited by hand ("What is served", below) |
 | `fonts/` | Lilita One and Nunito, each in two files split by `unicode-range` (index.html): `-start` has every character the game prints, `-more` the accents, fetched only if one shows. Nunito holds weights 700 to 900. Cut with fontTools from Google's latin files: a lighter weight or a new symbol needs a new cut |
 | `art/front/` | the home screen's two pictures, a phone's and a wide screen's, as lossless WebP (a page loads one) |
 | `input.js` | one thumb: drag for a joystick, tap to travel, WASD |
@@ -210,6 +211,9 @@ the owner's to confirm: shadows cost a second pass.
 - **The server owns a signed in course.** The page files a shift's command log once, when the shift
   ends. The server re-runs it with this same `sim.js` and keeps its own numbers. Nothing is sent on a
   timer, a frame or a poll. A day played with a debug tool is never saved.
+- **A lost answer settles itself** (2026-12-24). A filed day whose answer never arrived is sent again and refused by its number, and the
+  refusal says whether the account has that very day (`filed`: same number, same checksum, read from `course_shifts`). The page drops it from
+  the queue and files the next. Another day under that number is a real difference: the player is asked, and the one let go is backed up.
 - **A guest plays on the device.** Unfiled shifts are kept in order (up to 30) and filed after sign
   in when the account has no course yet. An account that already has a course keeps it.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind a button.
@@ -234,6 +238,28 @@ the owner's to confirm: shadows cost a second pass.
   the page keeps the day and sends it again (`store.js`), so nothing is lost. `test/cold.test.mjs` only fails when the first replay about doubles.
 - **What transfers from here:** the engine, the bundle, and the shares. What does not: Cloudflare's machines, its newer engine, and how
   strictly it holds the limit. Loading the bundle is counted apart from the request there.
+
+## What is served (2026-12-24)
+
+`index.html` loads `main.js.min.js`, and each copy asks for the other copies. They are the sources with the comments, the spaces and the long local names gone.
+The start is 1.25 MB, not 1.73 MB, and 393 KB on the wire, not 520 KB. The server, the tests and the tools import the sources.
+
+```
+npm install --prefix ~/.cache/course-build esbuild@0.25.12     once a machine
+node course/build/min.mjs                                      after any change to a script here
+```
+
+- **Versions are written where they always were:** in the source's own import, and in `index.html` for `main.js`. The copies carry the same numbers.
+- **The sim cannot change.** The tool's rewriting of expressions is off: no sum is folded, nothing is put in, moved or dropped. `test/min.test.mjs` plays the same
+  days with both and compares all of each day.
+- **A stale copy fails twice.** Its first line says which bytes of its source it was made from, and `check-cachebust` fails (and will not record) when they are not the source's now.
+  `min.test.mjs` makes every copy again and compares the bytes. CI has the tool. Without it that one test is skipped and says so.
+- **They sit beside the sources, named `main.js.min.js`,** because `installed.js` looks for `./name.js?v=` in the page's own folder and for a page script that starts `main.js`.
+- **Working on the game:** `node course/test/serve.mjs 8788 src` serves the sources, so an edit shows on a reload.
+- **An error from a player's phone:** `node course/build/min.mjs --where main.js:14:37318` prints the source line. There are no source maps to keep (they would add about 1 MB to every build), and
+  the answer is only right on the commit that was served.
+- **After a merge:** `node scripts/rebump.mjs` moves the versions, makes the copies again and records. A conflict inside a copy is not one: it is made from the merged source.
+- `index.html` is still served as it is written.
 
 ## Installed on a phone (2026-12-24)
 
@@ -266,6 +292,7 @@ that finds nothing there keeps the worker it has. `_headers` serves it `no-store
 ## Scripts
 
 ```
+node course/build/min.mjs                      make the copies a player downloads, after any change to a script
 node course/test/serve.mjs                    play locally at http://localhost:8788/course/ (?debug for the tools)
 node --test course/test/*.test.mjs            shot model, routing, economy, save and load, the save route
 node course/tools/balance.mjs wins            is every choice real? won days by stage (also: fees, bot, greens). --set tries a number, --dir another copy
@@ -276,5 +303,5 @@ node course/test/check-browser.mjs            a whole shift at 390x844 and 1440x
 node scripts/check-dashes.mjs course functions/_course functions/api/course
 ```
 
-A change to any module here is the edit, its `?v=` bump in every file that imports it, and
+A change to any module here is the edit, its `?v=` bump in every file that imports it, `node course/build/min.mjs`, and
 `node scripts/check-cachebust.mjs --update`, in one commit. Bump `CONFIG.version` when a number changes.

@@ -2,6 +2,7 @@
 /* Run The Course: a local server for play and for the browser check.
  *
  *   node course/test/serve.mjs [port]      then open http://localhost:8788/course/
+ *   node course/test/serve.mjs [port] src  the same, on the source scripts: an edit shows on a reload, and an error has its real line
  *
  * Serves the repo as static files, and /api/course/* through the real
  * handler (functions/_course/api.js) over an in-memory database. Sign in is
@@ -43,5 +44,6 @@ export function serve(port = 0, db = memoryDb()) {
   return new Promise(ok => server.listen(port, () => ok({ server, db, log, over, port: server.address().port, close: () => new Promise(r => server.close(r)) })));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  serve(+process.argv[2] || 8788).then(s => console.log('Run The Course at http://localhost:' + s.port + '/course/  (?debug for the tools)'));
+  const src = process.argv.includes('src');
+  serve(+process.argv[2] || 8788).then(s => { if (src) s.server.prependListener('request', () => s.over.set('/course/', fs.readFileSync(path.join(ROOT, 'course/index.html'), 'utf8').replace('src="main.js.min.js?', 'src="main.js?'))); console.log('Run The Course at http://localhost:' + s.port + '/course/  (?debug for the tools)' + (src ? ', on the source scripts' : '')); });
 }

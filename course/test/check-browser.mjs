@@ -327,6 +327,31 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await a.context.close(); await b.context.close();
 }
 
+/* A LOST ANSWER (2026-12-24): the server files day 1 and the phone never hears, then day 2 is finished with no signal. Back online both days are
+   on the account once, nothing is asked, and You says it is saved. */
+{
+  const shifts = () => s.db.shifts.filter(x => x.uid === 'u-lost').map(x => x.no), w = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, { signedAs: 'u-lost' });
+  const asked = () => w.page.evaluate(() => document.getElementById('which').classList.contains('on')), line = () => w.page.evaluate(() => document.getElementById('resSave').textContent);
+  await w.page.waitForFunction(() => window.__course.store.where() === 'account', null, { timeout: 10000 });
+  await w.page.route(/\/api\/course\/shift/, async r => { await r.fetch(); await r.abort(); });   // it gets there, and the answer does not come back
+  await playShift(w.page);
+  const one = { line: await line(), filed: shifts(), pending: await w.page.evaluate(() => window.__course.store.pending()) };
+  ok(/It will send when you are back online/.test(one.line) && one.filed.join() === '1' && one.pending === 1, 'a lost answer: day 1 should be on the server and still waiting on the phone: ' + JSON.stringify(one));
+  await w.page.unroute(/\/api\/course\/shift/); await w.page.route(/\/api\/course\//, r => r.abort());
+  await w.page.evaluate(() => { window.__course.auto(false); window.__course.scale(1); }); await leaveResult(w.page, '#nextDay'); await w.page.waitForFunction(() => window.__course.state().no === 2 && !window.__course.summary().ended, null, { timeout: 15000 });
+  await playShift(w.page);
+  const two = { line: await line(), filed: shifts(), pending: await w.page.evaluate(() => window.__course.store.pending()), asked: await asked() };
+  ok(/It will send when you are back online/.test(two.line) && two.filed.join() === '1' && two.pending === 2 && !two.asked, 'a lost answer: day 2 should wait on the phone behind day 1: ' + JSON.stringify(two));
+  const mine = await w.page.evaluate(() => window.__course.store.course());
+  await w.page.unroute(/\/api\/course\//); await w.page.reload({ waitUntil: 'commit' });
+  await w.page.waitForFunction(() => window.__course && (/saved to your account/.test(document.getElementById('acct').textContent) || document.getElementById('which').classList.contains('on')), null, { timeout: 30000 }).catch(() => {});
+  const back = { asked: await asked(), filed: shifts(), ...await w.page.evaluate(() => ({ acct: document.getElementById('acct').textContent, where: window.__course.store.where(), pending: window.__course.store.pending(), cash: window.__course.store.course().cash, day: window.__course.store.course().shiftsFiled, old: window.__course.store.backups().length })) };
+  ok(!back.asked && back.filed.join() === '1,2' && /Your course is saved to your account/.test(back.acct) && back.where === 'account' && back.pending === 0 && back.day === 2 && back.cash === mine.cash && back.cash === s.db.courses.get('u-lost').cash && back.old === 0, 'a lost answer, then an offline day: both should be on the account once, said as saved, with nothing asked: ' + JSON.stringify(back));
+  ok(w.errors.length === 0, 'a lost answer: console errors: ' + w.errors.slice(0, 4).join(' | '));
+  notes.push('a lost answer: day 1 filed and unheard, day 2 played with no signal, both on the account once and nothing asked');
+  await w.context.close();
+}
+
 /* MORE PROGRESS IS NEVER OVERWRITTEN BY LESS WITHOUT ASKING (2026-12-02): a device on day 4 signs in to an account on day 1.
    The question comes up and nothing is replaced; choosing the account backs the device's course up first. */
 {
@@ -442,6 +467,38 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(t.errors.length === 0, 'two clubs: console errors: ' + t.errors.slice(0, 4).join(' | '));
   notes.push('two clubs: loaded on the Links, both clubs listed, travel said, the manager sent ' + (card.match(/\$[\d,]+/) || ['?'])[0] + ', next day began at home');
   await t.context.close();
+  /* THE SEA IS ONE SEA (2026-12-24, "two blues: north dark, east light"). Patches of open water north and east of the land, and along the two
+     lines where the floor's pieces meet, are the same blue to a few steps of 255, with no dark or green line in them: at dawn and after hours
+     from close by and from far, and on the Map, in a window tall enough (910) that half the sea once went dark. A glint is paler, so it does not count. */
+  {
+    const w = await open({ viewport: { width: 1440, height: 910 } }, { device: { course: links, queue: [], uid: null, lost: false } });
+    await w.page.evaluate(() => window.__course.art); await w.page.waitForFunction(() => window.__course.info().parts.turf > 0, null, { timeout: 30000 }).catch(() => {});
+    await w.page.evaluate(() => window.__course.scale(0));
+    const water = async (at, name) => {
+      await w.page.waitForFunction(() => { const o = {}; window.__course.project(230, 90, o); const k = Math.round(o.x) + ',' + Math.round(o.y), same = window.__sea === k; window.__sea = k; return same && !document.querySelector('.veil.on'); }, null, { timeout: 15000, polling: 500 }).catch(() => {});
+      const spots = await w.page.evaluate(at => at.map(([x, y]) => { const o = {}; window.__course.project(x, y, o); return [o.x, o.y]; }), at);
+      await w.page.evaluate(() => { const x = document.createElement('style'); x.id = 'bare'; x.textContent = 'body *:not(:has(canvas)):not(canvas){opacity:0!important}'; document.head.append(x); }); await w.page.waitForTimeout(300);
+      const png = (await w.page.screenshot({ scale: 'css' })).toString('base64');
+      const got = await w.page.evaluate(async ([spots, png]) => { document.getElementById('bare').remove(); const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+        return spots.map(([X, Y]) => { const r = 16, px = g.getImageData(Math.round(X) - r, Math.round(Y) - r, 2 * r, 2 * r).data, n = new Map(); let bad = 0; if (X < r || Y < r || X > c.width - r || Y > c.height - r) return null;
+          for (let i = 0; i < px.length; i += 4) { const k = px[i] + ',' + px[i + 1] + ',' + px[i + 2]; n.set(k, (n.get(k) || 0) + 1); } const blue = [...n].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
+          for (let i = 0; i < px.length; i += 4) if (px[i + 2] < blue[2] - 14 || px[i + 1] > px[i + 2]) bad++; return { blue, bad: bad / (px.length / 4) }; }); }, [spots, png]);
+      const on = got.filter(Boolean), off = Math.max(...[0, 1, 2].map(c => Math.max(...on.map(q => q.blue[c])) - Math.min(...on.map(q => q.blue[c]))));
+      ok(on.length === at.length && off <= 6 && on.every(q => q.bad < 0.015 && q.blue[2] > q.blue[0] + 25), 'the sea, ' + name + ': two blues, or a line in it: ' + JSON.stringify(got));
+      return on[0] && on[0].blue.join();
+    };
+    /* north, the line the two floors share, the land's painted edge on the east, and the east */
+    const FAR = [[190, 150], [240, 130], [225, 90], [240, 86], [260, 90], [225, 60], [215, 30]], NEAR = [[206, 104], [214, 92], [212, 90], [212, 86], [216, 78]], blues = [];
+    for (const light of ['dawn', 'after hours']) {
+      if (light !== 'dawn') { await w.page.evaluate(() => { window.__course.state().phase = 'after'; }); await dusk(w.page, 1); }
+      for (const [spots, x, y, zoom, how] of [[FAR, 215, 85, 62, 'far'], [NEAR, 210, 90, 14, 'close']]) { await w.page.evaluate(q => window.__course.look(...q), [x, y, zoom]); blues.push(await water(spots, light + ', ' + how)); }
+    }
+    await w.page.evaluate(() => { window.__course.look(); window.__course.state().phase = 'open'; }); await viaMenu(w.page, 'mapBtn');
+    blues.push(await water([[60, 160], [120, 150], [150, 125], [225, 90], [212, 60], [212, 20], [205, -20]], 'the Map'));
+    ok(w.errors.length === 0, 'the sea: console errors: ' + w.errors.slice(0, 4).join(' | '));
+    notes.push('the sea: one blue across the old seam at dawn, after hours and on the Map (' + blues.join(' / ') + ')');
+    await w.context.close();
+  }
   /* ---- THE GREEN FEE AND THE MOOD BUBBLES (the owner, 2026-12-09): the slider at the Pro Shop says it to the sim, in
      dollars the sim worked out; a group kept waiting gets a face over it ---- */
   const f = await open({ viewport: { width: 390, height: 844 } }, { device: { course: home, queue: [], uid: null, lost: false } });
