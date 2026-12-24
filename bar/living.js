@@ -5,7 +5,7 @@
  * `castArt(id)` is the one place that asks who a stranger is, and `createTroupe` the one place that draws them. */
 import { command, tableService, bellFor, canBell, jobFor, covers, wageOf } from './sim.js?v=96';
 import { late } from './late.js?v=1';
-const CAST = await late('./cast.js?v=1');
+const CAST = await late('./cast.js?v=4');
 
 /* WHO ONE OF THE CAST IS (`cast.js` `castOf`): { name, look, wear, people, icon, about }, or null */
 export const castArt = (id) => CAST.castOf(id);

@@ -466,6 +466,22 @@ fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, s
   level 10 and 115 with that one furnished and staffed.
 - The Look panel goes inside, because you pick clothes by looking at yourself.
 
+## The next view is ready before you are taken to it
+
+The owner, 2026-12-24, on a phone: "When I go to pour the screen freezes like this sometimes before jumping to the pour screen. We need to smooth out these
+transitions so it doesn't feel glitchy". The first pour built some thirty shaders in one frame, with the room's buttons already gone. Keep true
+(`bar/test/view-switch.mjs`, run by the browser check):
+
+- THE ROOM'S BUTTONS GO IN THE FRAME THAT DRAWS THE POUR (`renderer.povShown`), never on a timer or part way through the move. The same on the way back.
+- `ready.js` MAKES IT READY AHEAD: small steps, about a tenth of a frame while you play, one new shader or first draw a frame. `pov.js` `prep` lists what the pour needs. A new
+  glass, bottle, material or thing for the tray goes in the set (or in `stuff`) so `prep` finds it. The check counts shaders during the move and wants none.
+- NOTHING IN THE POUR IS BUILT WHEN IT IS PICKED. Each glass, bottle and small drink is made once, kept, and shown. A guest's parts are made as they come in (`meet`).
+- Not ready is not a freeze: you stand at the station, everything stays, its button is down and breathes, and the work is hurried (`waiting`).
+- The change is one move: the camera drops as the room goes dark (`#dip`, faded by the browser), and the other view comes up out of it. Reduced motion keeps the fade and drops the camera move.
+- `#pour` fades and never slides. Its title is placed by the screen, and a parent with a `transform` carries it to the wrong end.
+- THE SAME GOES FOR ANYTHING NEW IN THE ROOM: a pictures' renderer waits for its shaders (`made` in `snap.js`), the shine comes off all at once when its plain twins are made (`lite`),
+  and a bought thing with a lamp in it is let in when the room's shaders for one lamp more are there (`brighter`). Knocking out a wall still builds them at once.
+
 ## Under 150 draw calls, whatever the pub
 
 The widest pub at level 10 had crept to 173 in play and 201 on a full night. Measured now at 1440x900: 66 for a new pub, 87

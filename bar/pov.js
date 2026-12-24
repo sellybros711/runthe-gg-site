@@ -12,10 +12,10 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from './three.min.js?v=1';
-import { glow, Prop, PLAIN } from './room.js?v=94';
-import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=28';
-import { createPeople } from './people.js?v=51';
-import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=23';
+import { glow, Prop, PLAIN } from './room.js?v=97';
+import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=31';
+import { createPeople } from './people.js?v=54';
+import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=26';
 
 /* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar
    top, the glass and the beer reflect the studio in look.js at full strength. */
@@ -105,28 +105,36 @@ export function createPov(cfg, renderer, C) {
     if (!folk) return;
     folk.begin();
     (list || []).slice(0, SPOTS.length).forEach((g, i) => {
+      if (known.get(whoIs(g)) !== true) return;   // not made yet: in the next frame or two (`expect`)
       const [x, z] = SPOTS[i];
       folk.put('g' + g.id, x / GK, z / GK, Math.atan2(-x, -z) * 0.5, g.cheer ? 'cheer' : 'sit', t + g.id, g.sway || 0, g.look, { shirt: g.shirt, ...g.wear, talk: !g.cheer && i === 0 }, dt);
     });
     folk.end();
   }
 
+  const whoIs = (g) => g.id + ':' + g.look + ':' + g.shirt, known = new Map();
+
   /* THE BOTTLE, for a shot: tipped over the glass while you hold */
   const bottleG = new THREE.Group(); scene.add(bottleG);
   /* A REAL BOTTLE (bottles.js): the drink's own shape, label, cap and level, with a chrome pourer in its neck.
      Its base sits 0.31 under the pivot, so it tips about its middle. */
-  const bottle = new THREE.Group(), BK = 0.84, real = oneBottle(env);
-  real.group.scale.setScalar(BK); real.group.position.y = -0.31; bottle.add(real.group);
+  const bottle = new THREE.Group(), BK = 0.84;
   const neck = new THREE.Object3D();
   const pourer = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.028, 0.12, 12), chrome); pourer.position.y = 0.58;
   bottle.add(neck, pourer); bottleG.add(bottle);
-  let bottleKey = '';
+  /* each bottle is made once and kept: picking one shows it */
+  const bottles = new Map(); let real = null;
+  function bottleOf(id, isIng) {
+    const k = id + !!isIng; let q = bottles.get(k); if (q) return q;
+    const b = bottleFor(cfg, id, isIng) || { style: 'liqueur', name: (isIng ? cfg.ingredients[id] : cfg.drinks[id] || {}).name || '', color: '#c98a3a' };
+    q = oneBottle(env); q.show({ ...b, level: 0.8 }); q.style = b.style;
+    q.group.scale.setScalar(BK); q.group.position.y = -0.31; q.group.visible = false; bottle.add(q.group); bottles.set(k, q); return q;
+  }
   /* show the bottle a drink (or a recipe's ingredient) is poured from */
   function showBottle(id, isIng) {
-    const b = bottleFor(cfg, id, isIng) || { style: 'liqueur', name: (isIng ? cfg.ingredients[id] : cfg.drinks[id] || {}).name || '', color: '#c98a3a' };
-    if (bottleKey === id) return; bottleKey = id;
-    real.show({ ...b, level: 0.8 });
-    pourer.position.y = -0.31 + real.top(b.style) * BK + 0.03;
+    const q = bottleOf(id, isIng); if (q === real) return;
+    if (real) real.group.visible = false; real = q; q.group.visible = true;
+    pourer.position.y = -0.31 + q.top(q.style) * BK + 0.03;
   }
   /* THE MIXING TIN, for a shaken or stirred cocktail's second step: it shakes (or the spoon turns) while you wait,
      then tips itself over the glass like the bottle */
@@ -327,15 +335,21 @@ export function createPov(cfg, renderer, C) {
     if (kind === 'shot') { const top = new THREE.Mesh(new THREE.CircleGeometry(S.r1, 20), new THREE.MeshStandardMaterial({ color: col.clone().lerp(new THREE.Color(0xffffff), 0.2), roughness: 0.1 })); top.rotation.x = -Math.PI / 2; top.position.y = S.top; g.add(top); }
     return g;
   }
+  /* one of each is made and kept, out of sight. What stands on the tray is a copy of it, in the same shapes and paint */
+  const unseen = new THREE.Group(); unseen.visible = false; scene.add(unseen);
+  const minis = new Map(), miniOf = (id) => { let g = minis.get(id); if (!g) { g = miniDrink(id); minis.set(id, g); unseen.add(g); } return g; };
   const mini = SLOTS.map(([x, z]) => {
     const g = new THREE.Group(); g.position.set(x, 0.04, z); g.scale.setScalar(1.05);
     g.visible = false; tray.add(g); return { g, id: null, t0: -1, from: new THREE.Vector3() };
   });
   let trayN = 0;
 
-  function makeGlass(kind) {
-    while (glassG.children.length) { const c = glassG.children[0]; glassG.remove(c); if (c.geometry && c.geometry !== surfGeo) c.geometry.dispose(); }
-    const s = S0 = shape[kind]; kindNow = kind; cube = null;
+  /* every kind of glass is made once and kept, with its drink, its head, its bubbles and its rings: picking a drink shows the one it takes */
+  const glasses = new Map();
+  function glassFor(kind) {
+    let q = glasses.get(kind); if (q) return q;
+    const s = shape[kind], g = new THREE.Group(); g.visible = false; glassG.add(g);
+    let liquid, foam, cube = null;
     if (s.bowl) {
       /* a stem and a foot, and the bowl turned from its profile; the drink is the same bowl a little inside it */
       const lathe = (k, close) => new THREE.LatheGeometry((close ? [[0, s.bowl[0][1]]] : []).concat(s.bowl.map(([r, y]) => [r * k, y])).map(([r, y]) => new THREE.Vector2(r, y)), 48);
@@ -344,23 +358,28 @@ export function createPov(cfg, renderer, C) {
       const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.02, 32), glassMat); foot.position.y = 0.01;
       liquid = new THREE.Mesh(lathe(0.94, true), liquidMat);
       foam = new THREE.Mesh(lathe(0.95, true), foamMat);
-      glassG.add(liquid, foam, wall, stem, foot);
+      g.add(liquid, foam, wall, stem, foot);
     } else {
       const wall = new THREE.Mesh(new THREE.CylinderGeometry(s.r1, s.r0, s.h, 48, 1, true), s.mug ? copper : glassMat); wall.position.y = s.h / 2;
       const base = new THREE.Mesh(new THREE.CylinderGeometry(s.r0, s.r0, kind === 'rocks' ? 0.08 : 0.05, 32), s.mug ? copper : glassMat); base.position.y = kind === 'rocks' ? 0.04 : 0.025;
       liquid = new THREE.Mesh(new THREE.CylinderGeometry(s.r1 * 0.94, s.r0 * 0.94, s.h * 0.96, 32), liquidMat); liquid.position.y = 0.03 + s.h * 0.48;
       foam = new THREE.Mesh(new THREE.CylinderGeometry(s.r1 * 0.95, s.r0 * 0.95, s.h * 0.96, 32), foamMat); foam.position.y = liquid.position.y;
-      glassG.add(liquid, foam, wall, base);
-      if (s.mug) { const hd = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 10, 24, Math.PI), copper); hd.rotation.z = -Math.PI / 2; hd.position.set(s.r1 + 0.01, s.h * 0.55, 0); glassG.add(hd); }
+      g.add(liquid, foam, wall, base);
+      if (s.mug) { const hd = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 10, 24, Math.PI), copper); hd.rotation.z = -Math.PI / 2; hd.position.set(s.r1 + 0.01, s.h * 0.55, 0); g.add(hd); }
       /* on the rocks: one big clear cube */
-      if (kind === 'rocks') { cube = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), iceMat); cube.position.set(0.01, 0.19, 0); cube.rotation.set(0.12, 0.5, 0.05); glassG.add(cube); }
+      if (kind === 'rocks') { cube = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), iceMat); cube.position.set(0.01, 0.19, 0); cube.rotation.set(0.12, 0.5, 0.05); g.add(cube); }
     }
-    if (kind === 'highball') for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), iceMat); c.position.set(Math.sin(i * 2.3) * 0.07, 0.15 + i * 0.17, Math.cos(i * 2.3) * 0.07); c.rotation.set(i, i * 0.7, 0); glassG.add(c); }
-    bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(kind === 'shot' ? 0.006 : kind === 'pint' || kind === 'highball' ? 0.011 : 0.007, 6, 4), bubbleMat, 36); bubbles.frustumCulled = false;
+    if (kind === 'highball') for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), iceMat); c.position.set(Math.sin(i * 2.3) * 0.07, 0.15 + i * 0.17, Math.cos(i * 2.3) * 0.07); c.rotation.set(i, i * 0.7, 0); g.add(c); }
+    const bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(kind === 'shot' ? 0.006 : kind === 'pint' || kind === 'highball' ? 0.011 : 0.007, 6, 4), bubbleMat, 36); bubbles.frustumCulled = false;
     bubbles.userData.b = Array.from({ length: 36 }, (_, i) => ({ x: 0, y: (i / 36) * s.h, z: 0, v: 0.18 + rnd() * 0.3, a: rnd() * 6.28, r: rnd() }));
-    glassG.add(bubbles);
-    rings = [];
-    for (const m of [ringMat, ringMat, dimMat, dimMat, dimMat, overMat]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008 / (s.r1 || 0.2), 6, 40), m); ring.rotation.x = Math.PI / 2; glassG.add(ring); rings.push(ring); }
+    g.add(bubbles);
+    const rings = [];
+    for (const m of [ringMat, ringMat, dimMat, dimMat, dimMat, overMat]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008 / (s.r1 || 0.2), 6, 40), m); ring.rotation.x = Math.PI / 2; g.add(ring); rings.push(ring); }
+    q = { g, liquid, foam, cube, bubbles, rings }; glasses.set(kind, q); return q;
+  }
+  function takeGlass(kind) {
+    const was = glasses.get(kindNow), q = glassFor(kind); if (was) was.g.visible = false; q.g.visible = true;
+    S0 = shape[kind]; kindNow = kind; ({ liquid, foam, cube, bubbles, rings } = q);
   }
   /* where the drink starts in this glass, and how much of the glass a full pour fills */
   const floorOf = () => S0.from != null ? S0.from : 0.04;
@@ -377,7 +396,7 @@ export function createPov(cfg, renderer, C) {
     const D = cfg.drinks[drink], kind = glassOf(D);
     mixed = !!D.recipe; recNow = stepsOf(D);
     if (cur !== drink || green !== curGreen) {
-      makeGlass(kind); cur = drink; curGreen = !!green;
+      takeGlass(kind); cur = drink; curGreen = !!green;
       /* St. Patrick's Day: the beer runs green */
       const col = green && D.kind === 'beer' ? '#4fc23a' : D.color;
       liquidMat.color.set(col); streamMat.color.set(mixed ? recNow[0].I.color : col); dropMat.color.set(col);
@@ -568,8 +587,7 @@ export function createPov(cfg, renderer, C) {
       slotRing[i].visible = i < (o.traySize || 3);
       if (!d) { m.t0 = -1; m.id = null; return; }
       if (m.id !== d) {
-        while (m.g.children.length) { const c = m.g.children[0]; m.g.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-        m.g.add(miniDrink(cfg.drinks[d] || d === 'empties' ? d : 'lager')); m.id = d;
+        m.g.clear(); m.g.add(miniOf(cfg.drinks[d] || d === 'empties' ? d : 'lager').clone()); m.id = d;
       }
       if (i >= trayN && m.t0 < 0) { m.t0 = t; tray.worldToLocal(m.from.copy(pivotG.position)); }
       const k = m.t0 < 0 ? 1 : Math.min(1, (t - m.t0) / 0.45), e = 1 - (1 - k) * (1 - k);
@@ -606,5 +624,57 @@ export function createPov(cfg, renderer, C) {
     camera.updateProjectionMatrix();
   }
   if (env) shine(scene, env, 1);
-  return { scene, camera, setStation, setHour, update, resize, setShelf, frame };
+
+  /* ---------------------------------------------------------------- READY BEFORE IT IS SEEN (ready.js)
+     Everything above is made, its shaders built and its shapes sent to the card, a little at a time while the home or the room is on screen. The
+     camera does not come down here until that is done (`ready`), so the first pour of a visit comes up like every other. */
+  const probe = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.1, 6), streamMat), twoPlanes = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), new THREE.MeshBasicMaterial({ clippingPlanes: [foamTop, foamBottom] })); unseen.add(probe, twoPlanes);
+  let all = false, menu = '';
+  /* `drinks` is what the pub can pour tonight, with whatever else may stand on the tray */
+  function* prep(w, drinks) {
+    for (const kind in shape) { glassFor(kind); yield; }
+    yield* stuff(drinks);
+    if (folk) for (const m of folk.all()) { m.visible = false; yield; }
+    for (const o of w.kinds(scene)) { w.build(o, camera, scene); yield; }
+    /* A SHADER KNOWS HOW MANY PLANES CUT IT, and three.js goes by the last thing drawn. So something small with one plane is drawn and the drink's are asked
+       for, then with two for the head of foam */
+    const pint = glassFor('pint'); w.draw(scene, camera, [pint.bubbles]); w.build(pint.liquid, camera, scene); yield;
+    w.draw(scene, camera, [twoPlanes]); w.build(pint.foam, camera, scene); yield;
+    yield* w.made();
+    /* to the card: one of each kind of paint a frame, then the rest of the shapes in handfuls */
+    const first = w.kinds(scene, true), rest = w.drawables(scene).filter(o => !first.includes(o));
+    for (const o of first) { w.draw(scene, camera, [o]); yield; }
+    for (let i = 0; i < rest.length; i += 6) { w.draw(scene, camera, rest.slice(i, i + 6)); yield; }
+    for (const q of [...glasses.values(), ...bottles.values(), ...minis.values()]) q.sent = true;
+    all = true;
+  }
+  function* stuff(drinks) {
+    for (const d of drinks) { const D = cfg.drinks[d]; if (!D) continue; const kind = D.kind === 'food' ? '' : glassOf(D);
+      if (kind && kind !== 'pint' && !D.recipe) { bottleOf(d, false); yield; }
+      miniOf(d); yield; }
+    miniOf('empties'); yield;
+    if (drinks.some(d => (cfg.drinks[d] || {}).recipe)) for (const i in cfg.ingredients) if (!cfg.ingredients[i].gun) { bottleOf(i, true); yield; }
+  }
+  /* the menu changed: the new bottles and the new things for the tray */
+  function* more(w, drinks) {
+    yield* stuff(drinks);
+    for (const q of [...bottles.values(), ...minis.values()]) if (!q.sent) { const L = w.drawables(q.group || q); w.draw(scene, camera, L); q.sent = true; yield; }
+  }
+  /* WHO WILL SIT ACROSS FROM YOU: what each guest in the room is made of, made before you are pouring for them. A new face used to be made in the frame
+     that showed it */
+  function* meet(k, jobs) {
+    const sheets = new Set(); for (const [q, s, c] of jobs) { if (!q.has(s, c)) { q.make(s, null); yield; q.make(null, c); yield; } sheets.add(q); }
+    for (const q of sheets) { q.send(); renderer.initTexture(q.sheet); yield; renderer.initTexture(q.paint.t); yield; }
+    known.set(k, true);
+  }
+  function expect(w, list) {
+    if (!folk || !all) return;
+    for (const g of list) { const k = whoIs(g); if (known.has(k)) continue; if (known.size > 400) known.clear(); known.set(k, false);
+      const jobs = []; folk.ahead('sit', g.look, { shirt: g.shirt, ...g.wear }, (...j) => jobs.push(j)); w.add('guest', meet(k, jobs), k); }
+  }
+  /* what there is to get ready, said every frame and mostly nothing */
+  function plan(w, drinks, guests) { const k = drinks.join(); if (k !== menu) { const first = !menu; menu = k; w.add('pour', first ? prep(w, drinks) : more(w, drinks), first ? 'all' : k); } expect(w, guests); }
+  /* may the camera come down: all of it made, and whoever sits across the bar too */
+  const ready = (w, guests) => { expect(w, guests); let ok = all; if (!all) w.first('all'); if (all && folk) for (const g of guests) if (known.get(whoIs(g)) !== true) { w.first(whoIs(g)); ok = false; } return ok; };
+  return { scene, camera, setStation, setHour, update, resize, setShelf, frame, plan, ready, set: () => all };
 }

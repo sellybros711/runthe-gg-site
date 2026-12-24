@@ -5,7 +5,7 @@
  *
  * THE RIG: hips, a torso, a neck and head, upper and lower arms with hands, thighs, shins and shoes, a hairstyle and
  * a face. (WHY.md) */
-import { U, HH, TH, FAMILIES, HATS, SOFT, TOPS, family, peopleMaterial, shapeAt, paintAt, faceCell, sleeveOf, warm } from './figure.js?v=9';
+import { U, HH, TH, FAMILIES, HATS, SOFT, TOPS, family, peopleMaterial, shapeAt, paintAt, faceCell, sleeveOf, warm } from './figure.js?v=12';
 
 /* the people are drawn in code, so they are ready at once (snap.js asks before it draws a portrait) */
 export const peopleReady = () => true;
@@ -119,8 +119,10 @@ export function createPeople(THREE, scene, opt) {
   const lin = new Map(), col = new THREE.Color(), linear = (hex) => { let c = lin.get(hex); if (!c) { col.setHex(hex); c = [col.r, col.g, col.b]; if (lin.size > 4000) lin.clear(); lin.set(hex, c); } return c; };
   let fatNow = 0;   // the weight of the person being drawn
   /* draw one part at a joint: its shape, its painting, and the person's colours */
+  let dry = null;   // `ahead`: what somebody is made of is said and not drawn
   function emit(name, node, shape, paint, a, b, c, d, more) {
-    const m = mesh(name), i = counts.get(m); if (i >= m.instanceMatrix.count) return;
+    const m = mesh(name); if (dry) { dry(m.userData.q, shape, paint); return; }
+    const i = counts.get(m); if (i >= m.instanceMatrix.count) return;
     m.userData.q.need(shape, paint); m.setMatrixAt(i, node.matrixWorld);
     const g = m.geometry.attributes, set = (at, hex) => { if (hex != null) { const q = linear(hex), o = i * 3, r = at.array; r[o] = q[0]; r[o + 1] = q[1]; r[o + 2] = q[2]; } };
     set(g.palA, a); set(g.palB, b); set(g.palC, c); set(g.palD, d);
@@ -423,5 +425,8 @@ export function createPeople(THREE, scene, opt) {
   }
   /* the close look or the room. The renderer says before it draws a frame (the home, the Look panel and the opening are close) */
   const look = (on) => { near = on ? 1 : 0; };
-  return { put, begin, end, stats, near: look };
+  /* before anyone is seen (pov.js): a mesh for every family of parts, and the shapes and paintings one person will take, each given to `say` */
+  const all = () => FAMILIES.map(mesh);
+  function ahead(mode, look, opts, say) { const a = counts.get(cast), b = counts.get(bubbles); dry = say; try { put('ahead', 0, 0, 0, mode, 0, 0, look, opts, 1); } finally { dry = null; mem.delete('ahead'); counts.set(cast, a); counts.set(bubbles, b); } }
+  return { put, begin, end, stats, near: look, all, ahead };
 }

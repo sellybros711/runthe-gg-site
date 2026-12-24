@@ -37,6 +37,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `staff.js`, `book.js` | the Staff page with the hire screen, and the book of regulars and coasters. Loaded a little after the pub is up |
 | `piece.js`, `gift.js` | one piece's own page in the shop with the back wall's list, and what the gift panel shows. Loaded late too |
 | `wardrobe.js` | the wardrobe shop, on the home's Look panel and the shop's Look page. Loaded late |
+| `ready.js` | what the next view needs, made before it is shown: shaders asked for and shapes sent to the card in small steps, so the first pour does not freeze |
 | `pov.js` | the pour up close, as liquid: the drink is clipped flat at its level in the world (so a tilted pint keeps a level surface), a surface that ripples where the stream lands and sloshes as the glass comes upright, a head of foam, rising bubbles, a stream that arcs from a bottle under gravity, splashes and drips; the fill is smoothed between the sim's ticks. A pint starts tilted under the tap. A finished drink slides onto the tray beside the glass |
 | `sound.js` | every sound, synthesized with Web Audio (no files): the pour, glasses, the register, the bells, the crowd, the jukebox's band. Starts on the first tap; mute is in the menu |
 | `main.js`, `index.html` | the boot, the account, the home screen and the loop, with the home's styles |

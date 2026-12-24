@@ -2,7 +2,7 @@
  *
  * In play you look down into a room with its front wall left out, so a low sun would light every plank the same. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { K } from './room.js?v=94';
+import { K } from './room.js?v=97';
 
 const MAX_HOLES = 10, FRONT = 7;   // the front wall stands at Z = 7
 /* Shared by every material. (WHY.md) */
