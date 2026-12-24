@@ -73,7 +73,17 @@ function dayOf(t){
    the clocks change would be an hour out */
 function startOf(day){ var a = day * DAY + 4 * 36e5; return dayOf(a) === day ? a : a + 36e5; }
 function nextAt(day){ return startOf(day + 1); }
-function byId(id){ for (var i = 0; i < BOOK.PLAYS.length; i++) if (BOOK.PLAYS[i].id === id) return BOOK.PLAYS[i]; return null; }
+function byId(id){ for (var i = 0; i < BOOK.PLAYS.length; i++) if (BOOK.PLAYS[i].id === id) return BOOK.PLAYS[i]; for (i = 0; i < REAL.length; i++) if (REAL[i].id === id) return REAL[i]; return null; }
+/* THE FILM ROOM (real.js), on its own shelf. deal reads BOOK.PLAYS and nothing else,
+   so no real game is ever in a day, and the server, which never loads real.js, deals
+   the same five. real.js hands its scenarios in here, and each comes out as a play. */
+var REAL = [];
+function shelve(book){
+  REAL = book.SCENES.map(function(r){ return Object.assign(r, { c: 'real', game: 1, mar: r.s[0] - r.s[1], mine: teamOf(book, r.us), them: teamOf(book, r.op) }); });
+  API.REAL = REAL;
+  return REAL;
+}
+function teamOf(book, k){ var t = book.TEAMS[k]; return { k: t[4] || k, city: t[0], n: t[1], c1: t[2], c2: t[3] }; }
 var DEALT = {};
 function deal(day){
   if (DEALT[day]) return DEALT[day].slice();
@@ -116,7 +126,24 @@ function bestOf(sc){ for (var i = 0; i < sc.o.length; i++) if (sc.o[i].g === 'be
 var KEEP = 30, LOG_KEEP = 800;
 function obj(x){ return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }
 function trim(m, n){ var k = Object.keys(m).map(Number).filter(isFinite).sort(function(a, b){ return a - b; }); while (k.length > n) delete m[k.shift()]; return m; }
-function clean(st){ st = obj(st); return { days: Object.assign({}, obj(st.days)), log: Object.assign({}, obj(st.log)) }; }
+function clean(st){ st = obj(st); return { days: Object.assign({}, obj(st.days)), log: Object.assign({}, obj(st.log)), film: Object.assign({}, obj(st.film)) }; }
+/* THE FILM ROOM'S OWN ROWS: { id: [option, ms, points, when] }, the first answer to
+   each real game. Every go after that is practice, because by then he has been told.
+   It never touches a day, the streak or the board. */
+function fileReal(st, id, opt, ms, think, at){
+  st = clean(st);
+  var sc = byId(id);
+  if (!sc || REAL.indexOf(sc) < 0) return { err: 'scene', st: st };
+  if (st.film[id]) return { err: 'done', st: st };
+  if (!(opt >= -1 && opt < sc.o.length)) return { err: 'option', st: st };
+  var g = opt < 0 ? 'late' : sc.o[opt].g;
+  st.film[id] = [opt, Math.round(ms), points(g, ms, think || thinkOf(sc)), at == null ? Date.now() : at];
+  return { st: st, row: st.film[id], grade: g };
+}
+/* two devices: the first answer stands, as a day's does */
+function pickFilm(a, b){ if (!a || !b) return a || b; var n = (+a[3] || 0) - (+b[3] || 0); return n < 0 || (n === 0 && stable(a) <= stable(b)) ? a : b; }
+/* the shelf's own count: how many of them, answered, and read right */
+function filmOf(st){ st = clean(st); var had = REAL.filter(function(r){ return Array.isArray(st.film[r.id]); }); return { of: REAL.length, seen: had.length, best: had.filter(function(r){ return gradeOf([r.id, st.film[r.id][0]]) === 'best'; }).length }; }
 /* today's row, dealt the first time it is asked for. A set already started is
    kept even if a new book would deal another one. */
 function today(st, day){ var d = st.days[day]; return d && Array.isArray(d.p) ? d : { set: deal(day), p: [], done: 0 }; }
@@ -152,7 +179,8 @@ function pickDay(x, y){
 }
 function merge(a, b){
   a = clean(a); b = clean(b);
-  var out = { days: {}, log: {} };
+  var out = { days: {}, log: {}, film: {} };
+  Object.keys(Object.assign({}, a.film, b.film)).forEach(function(k){ out.film[k] = pickFilm(a.film[k], b.film[k]); });
   Object.keys(Object.assign({}, a.days, b.days)).forEach(function(k){ out.days[k] = pickDay(a.days[k], b.days[k]); });
   Object.keys(Object.assign({}, a.log, b.log)).forEach(function(k){ var x = a.log[k], y = b.log[k]; out.log[k] = x == null ? y : y == null ? x : Math.min(x, y); });
   Object.keys(out.days).forEach(function(k){ if (out.days[k].done) out.log[k] = out.days[k].s; });
@@ -160,10 +188,12 @@ function merge(a, b){
   return out;
 }
 /* what goes to the account: the last few days in full, and every score */
-function pack(st){ st = clean(st); return { days: trim(st.days, 3), log: st.log }; }
-/* only ever grows under merge: the newest day, days finished, how far into it */
-function progress(st){ st = clean(st); var k = Object.keys(st.days).map(Number).filter(isFinite), last = k.length ? Math.max.apply(null, k) : 0; return last * 1024 + Math.min(127, Object.keys(st.log).length) * 8 + (last ? Math.min(7, (st.days[last].p || []).length) : 0); }
-function empty(st){ st = clean(st); return !Object.keys(st.days).length && !Object.keys(st.log).length; }
+function pack(st){ st = clean(st); return { days: trim(st.days, 3), log: st.log, film: st.film }; }
+/* only ever grows under merge: the newest day, days finished, how far into it, then
+   how many real games. The days come first, so a shelf that is behind on them stays
+   behind. Fits the shelf's 32 bits until 2059. */
+function progress(st){ st = clean(st); var k = Object.keys(st.days).map(Number).filter(isFinite), last = k.length ? Math.max.apply(null, k) : 0; return (last * 1024 + Math.min(127, Object.keys(st.log).length) * 8 + (last ? Math.min(7, (st.days[last].p || []).length) : 0)) * 64 + Math.min(63, Object.keys(st.film).length); }
+function empty(st){ st = clean(st); return !Object.keys(st.days).length && !Object.keys(st.log).length && !Object.keys(st.film).length; }
 
 /* ─── the board ────────────────────────────────────────────────────────────
    THE BOARD COUNTS READS, NOT SPEED. How fast you answered is a number only this
@@ -192,7 +222,8 @@ function postable(day, t){ var now = t == null ? Date.now() : +t, d = dayOf(now)
 
 /* ─── what is said ─────────────────────────────────────────────────────── */
 
-function say(sc, line){ return String(line).replace(/\{clock\}/g, sc.clock).replace(/\{lead\}/g, Math.abs(sc.mar || 0)); }
+/* a real game's own numbers (real.js x) go in the same way */
+function say(sc, line){ return String(line).replace(/\{(\w+)\}/g, function(all, k){ return k === 'clock' ? sc.clock : k === 'lead' ? Math.abs(sc.mar || 0) : sc.x && sc.x[k] != null ? sc.x[k] : all; }); }
 function holdOf(sc){ return sc.o.filter(function(o){ return o.k === 'hold'; })[0] || null; }
 /* NO CALL IS A MISSED READ ON EVERY PLAY, one where the read is to hold it too, or
    doing nothing would score best. So this line has to be true on every play: no
@@ -272,7 +303,7 @@ function step(st, input){
   else play(st, input);
   return st;
 }
-function inbound(sc){ return sc.c === 'inb' && !!sc.feed; }
+function inbound(sc){ return (sc.c === 'inb' || !!sc.inb) && !!sc.feed; }
 /* out of bounds until the ball is gone, then onto the floor to be a man you can throw to */
 function stepIn(st){ var q = st.inb, u = q.t == null ? 0 : clamp((st.t - q.t) / (st.lead - q.t), 0, 1); u = u * (2 - u); return [q.from[0] + (q.to[0] - q.from[0]) * u, q.from[1] + (q.to[1] - q.from[1]) * u]; }
 function lead(st){
@@ -428,6 +459,7 @@ function specFor(sc, day, o){
 }
 
 var API = {
+  REAL: REAL, shelve: shelve, fileReal: fileReal, filmOf: filmOf,
   API_VERSION: API_VERSION, KEY: KEY, N: N, READ: READ, SPEED: SPEED, GRADES: GRADES, GRADE_WORD: GRADE_WORD, LETTERS: LETTERS, THINK: THINK, MAKE: MAKE, REST: REST, ANCHOR: ANCHOR,
   CATS: BOOK.CATS, PLAYS: BOOK.PLAYS, byId: byId, dayOf: dayOf, nextAt: nextAt, deal: deal, flipOf: flipOf, numberOf: numberOf,
   thinkOf: thinkOf, speedPts: speedPts, points: points, letter: letter, gradeOf: gradeOf, scoreOf: scoreOf, bestOf: bestOf,

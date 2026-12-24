@@ -8,6 +8,12 @@
  * short brief, the play, and the breakdown, then the result. Nothing here opens
  * by itself, and "How it's graded" is a button.
  *
+ * THE FILM ROOM (shelf, film, reveal) is the real games of real.js, behind its own
+ * button on the door and the result. One is a brief, the play and the breakdown like
+ * any other, then what really happened. S.film is the one that is open. The first
+ * answer to each is kept, it never touches the day, the streak or the board, and
+ * every go after that is practice.
+ *
  * NO TIME BACK. What a read has used of its clock is kept as it runs (keep), so a
  * reload or the X comes back to the same clock and never a fresh one.
  *
@@ -45,9 +51,10 @@ function open(){
    says has changed, and never while a play or a breakdown is on. */
 function seen(){ return [FG.dayOf(), ACCT.signedIn(), ACCT.name(), FG.stable(load())].join('|'); }
 function again(){
-  if (!S || S.practice || ['door', 'result', 'board'].indexOf(S.screen) < 0) return;
+  if (!S || S.practice || ['door', 'result', 'board', 'shelf'].indexOf(S.screen) < 0) return;
   if (S.seen === seen()) return;
   if (S.screen === 'board') { S.seen = seen(); return board(S.tab); }
+  if (S.screen === 'shelf') return shelf();
   open();
 }
 ACCT.on(again);
@@ -55,14 +62,17 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) k
 window.addEventListener('pagehide', function(){ keep(); });
 /* the clock this read has used, on the page hiding, the page going, the X, and
    every quarter second in between for a phone that kills the page with no word */
-function keep(){ if (live && S && S.sc && !S.practice && live.st.phase === 'read') ACCT.hold(S.day, S.sc.id, live.st.readT * 1000); }
+function keep(){
+  if (!live || !S || !S.sc || S.practice || live.st.phase !== 'read') return;
+  if (S.film) ACCT.holdFilm(S.sc.id, live.st.readT * 1000); else ACCT.hold(S.day, S.sc.id, live.st.readT * 1000);
+}
 /* a man's own number is his pass on a keyboard, the same on every play */
 window.addEventListener('keydown', function(e){
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !live || live.st.phase !== 'read' || !/^[1-4]$/.test(e.key)) return;
   S.sc.o.forEach(function(o, i){ if (o.k === 'pass' && o.to === +e.key) { e.preventDefault(); live.st.spec.pick = i; } });
 });
-/* the way out of anything, back to the day */
-function close(){ open(); }
+/* the way out of anything, back to the day, or to the shelf from a real game */
+function close(){ if (S && S.film) shelf(); else open(); }
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && S && S.screen !== 'play' && S.screen !== 'door') close(); });
 function drop(){ keep(); cancelAnimationFrame(raf); raf = 0; if (live) { var l = live; live = null; l.stop(); } }
 var X = function(){ return '<button type="button" class="fg-x" aria-label="Close"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M1 1h2v1h1v1h1V2h1V1h2v2H7v1H6v1h1v1h1v2H6V7H5V6H4v1H3v1H1V6h1V5h1V4H2V3H1z"/></svg></button>'; };
@@ -101,8 +111,9 @@ function sound(){ return '<button type="button" class="fg-snd" data-snd aria-pre
 function wireSound(){ var b = ov.querySelector('[data-snd]'); if (b) b.onclick = function(){ SND().setOn(!SND().on()); b.textContent = 'Sound ' + (SND().on() ? 'on' : 'off'); b.setAttribute('aria-pressed', String(SND().on())); }; }
 function legal(){ return '<p class="fg-legal"><button type="button" data-acct>' + (ACCT.signedIn() ? esc(ACCT.name() || 'Your account') : 'Sign in') + '</button><a href="/">More games</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></p>'; }
 function wireFoot(){
-  each('[data-acct]', signIn); each('[data-board]', function(){ board('today'); });
+  each('[data-acct]', signIn); each('[data-board]', function(){ board('today'); }); each('[data-film]', shelf);
 }
+function more(){ return '<div class="fg-two"><button type="button" class="fg-b sec" data-board>Leaderboard</button>' + (FG.REAL.length ? '<button type="button" class="fg-b sec" data-film>Film Room</button>' : '') + '</div>'; }
 function each(q, f){ [].forEach.call(ov.querySelectorAll(q), function(b){ b.onclick = f; }); }
 /* the site's own sheet, on a press and only then */
 function signIn(e){ if (!ACCT.signIn()) { var b = e && e.currentTarget, t = b && b.textContent; if (b) { b.textContent = 'Accounts are offline'; setTimeout(function(){ b.textContent = t; }, 1800); } } }
@@ -116,28 +127,96 @@ function door(d){
     + marks(d.p, d.set.length, n)
     + '<p class="fg-sub">' + plural(d.set.length, 'play') + '. One shot a day. Same ones for everybody.</p>'
     + (run.cur ? '<p class="fg-run">' + plural(run.cur, 'day') + ' straight</p>' : '')
-    + '</div><div class="fg-foot"><button type="button" class="fg-b" data-first data-go>' + (n ? 'Keep going' : 'Start') + '</button>' + '<button type="button" class="fg-b sec" data-board>Leaderboard</button>' + rules() + legal() + '</div>');
+    + '</div><div class="fg-foot"><button type="button" class="fg-b" data-first data-go>' + (n ? 'Keep going' : 'Start') + '</button>' + more() + rules() + legal() + '</div>');
   /* a door left open past midnight opens on the new day */
   ov.querySelector('[data-go]').onclick = function(){ if (!n && FG.dayOf() !== S.day) return open(); brief(); };
   wireSound(); wireFoot();
 }
 
 /* ─── a play: the brief, the court, the breakdown ──────────────────────── */
-function setNow(){ return S.practice ? S.set : FG.today(load(), S.day).set; }
+function setNow(){ return S.film ? [S.film] : S.practice ? S.set : FG.today(load(), S.day).set; }
 function brief(){
   var set = setNow(), sc = S.sc = FG.byId(set[S.i]);
   if (!sc) { S.i++; return S.i < set.length ? brief() : close(); }
-  var used = S.practice ? 0 : ACCT.held(S.day, sc.id);
-  S.spec = FG.specFor(sc, S.day, { used: used, think: FG.thinkOf(sc, REDUCED), onPick: picked });
-  if (COURT) COURT.warm(S.spec, COURT.kits(S.day));
+  var used = S.practice ? 0 : S.film ? ACCT.heldFilm(sc.id) : ACCT.held(S.day, sc.id);
+  var o = { used: used, think: FG.thinkOf(sc, REDUCED), onPick: picked };
+  /* a real one is never mirrored: some of where they stood is on record */
+  if (S.film) o.flip = 1;
+  S.spec = FG.specFor(sc, S.day, o);
+  if (COURT) COURT.warm(S.spec, kitsNow());
   if (S.still) S.still.style.transform = '';
+  if (S.film) return filmBrief(sc, used);
   page('brief', '<div class="fg-top"><span class="fg-no">' + (S.practice ? 'Practice' : 'Play ' + (S.i + 1) + ' of ' + set.length) + '</span>' + X() + '</div>'
     + '<div class="fg-mid">' + marks(S.picks, set.length, S.i)
-    + '<div class="fg-sit"><span>' + esc(FG.bugWord(sc)) + '</span><b>:' + (sc.clock < 10 ? '0' : '') + sc.clock + '</b></div>'
+    + '<div class="fg-sit"><span>' + esc(FG.bugWord(sc)) + '</span><b>' + clockOf(sc) + '</b></div>'
     + '<p class="fg-lead">' + esc(FG.say(sc, sc.b)) + '</p>' + (used ? '<p class="fg-sub">You already started this one. Your clock picks up where it was.</p>' : '') + '</div>'
     + '<div class="fg-foot"><button type="button" class="fg-b" data-first data-go>Play it</button></div>', S.still);
   ov.querySelector('[data-go]').onclick = run;
 }
+/* the clock as a scoreboard has it, tenths and all when the record has them */
+function clockOf(sc){ return ':' + (sc.clock < 10 ? '0' : '') + sc.clock; }
+function kitsNow(){ return S.film ? COURT.realKits(S.sc) : COURT.kits(S.day); }
+
+/* ─── the Film Room ────────────────────────────────────────────────────── */
+var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function dateOf(sc){ var p = sc.d8.split('-'); return MONTHS[+p[1] - 1] + ' ' + +p[2] + ', ' + p[0]; }
+function scoreLine(sc, s){ return sc.mine.city + ' ' + s[0] + ', ' + sc.them.city + ' ' + s[1]; }
+/* the last name, for the row beside yours */
+function lastOf(sc){ return sc.who.split(' ').pop(); }
+function shelf(){
+  drop();
+  S = { day: FG.dayOf(), practice: false, film: null, i: 0, picks: [], seen: seen() };
+  var st = load(), n = FG.filmOf(st);
+  page('shelf', '<div class="fg-top"><h2 class="fg-h sm">Film Room</h2>' + X() + '</div>'
+    + '<p class="fg-lead">Real games. Real spots. You\'ve got the ball.</p>'
+    + '<p class="fg-sub">' + (n.seen ? n.seen + ' of ' + n.of + ' played. ' + plural(n.best, 'best read') + '.' : plural(n.of, 'possession') + '. Play any of them, any time.') + '</p>'
+    + '<ul class="fg-reel">' + FG.REAL.map(function(sc){
+      var f = st.film[sc.id], g = f ? FG.gradeOf([sc.id, f[0]]) : '';
+      return '<li><button type="button" data-scene="' + sc.id + '"><i class="fg-m' + (g ? ' g-' + g : '') + '"' + (g ? ' role="img" aria-label="' + FG.GRADE_WORD[g] + '"' : '') + '>' + (g ? GLYPH[g] : '') + '</i><span><b>' + esc(sc.who) + '</b><u>' + esc(sc.gm) + '</u></span><em style="background:' + sc.mine.c1 + ';box-shadow:inset 0 -3px 0 0 ' + sc.mine.c2 + '">' + sc.mine.k + '</em></button></li>';
+    }).join('') + '</ul>'
+    + '<div class="fg-foot"><p class="fg-sub">The games, scores and big plays are real. Nobody wrote down where all ten men stood, so we filled that in. None of this counts for the day or the leaderboard.</p>'
+    + '<button type="button" class="fg-b" data-first data-back>Back to today</button></div>');
+  each('[data-scene]', function(e){ film(e.currentTarget.getAttribute('data-scene')); });
+  each('[data-back]', open);
+  /* back where he was on the list */
+  var at = ov.querySelector('[data-scene="' + shelfAt + '"]'); if (at) { at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true }); }
+}
+var shelfAt = null;
+function film(id){
+  var had = load().film[id];
+  shelfAt = id;
+  S = { day: FG.dayOf(), film: id, practice: !!had, i: 0, picks: [], sc: null };
+  brief();
+}
+function filmBrief(sc, used){
+  var had = load().film[sc.id];
+  page('brief', '<div class="fg-top"><span class="fg-no">Film Room</span>' + X() + '</div>'
+    + '<div class="fg-mid"><h2 class="fg-h sm">' + esc(sc.gm) + '</h2><p class="fg-sub">' + esc(sc.at[0]) + '<br>' + dateOf(sc) + '</p>'
+    + '<p class="fg-lead">You\'re ' + esc(sc.who) + '.</p>'
+    + '<div class="fg-sit"><span>' + esc(FG.bugWord(sc)) + '</span><b>' + clockOf(sc) + '</b></div>'
+    + '<p class="fg-sub">' + esc(sc.q) + (sc.ck === 'near' ? ', about ' : ', ') + sc.clock + ' seconds left<br>' + esc(scoreLine(sc, sc.s)) + '</p>'
+    + '<p class="fg-lead">' + esc(FG.say(sc, sc.b)) + '</p>'
+    + (had ? '<p class="fg-sub">You\'ve seen how this one ends. Your first answer stands.</p>' : used ? '<p class="fg-sub">You already started this one. Your clock picks up where it was.</p>' : '') + '</div>'
+    + '<div class="fg-foot"><button type="button" class="fg-b" data-first data-go>' + (had ? 'Run it back' : 'Play it') + '</button>' + (had ? '<button type="button" class="fg-b sec" data-tell>What happened</button>' : '') + '</div>', S.still);
+  ov.querySelector('[data-go]').onclick = run;
+  each('[data-tell]', function(){ S.last = [sc.id, had[0], had[1], had[2]]; reveal(); });
+}
+/* WHAT REALLY HAPPENED, after the grade and never before it: your call beside his,
+   then the record. */
+function reveal(){
+  var sc = S.sc, pick = S.last, g = FG.gradeOf(pick), his = sc.o[sc.did];
+  var row = function(who, g2, t, you){ return '<li class="' + (you ? 'you' : '') + '"><i class="fg-m g-' + g2 + '">' + GLYPH[g2] + '</i><span>' + esc(t) + '</span><em>' + esc(who) + '</em></li>'; };
+  var next = FG.REAL.filter(function(r){ return !load().film[r.id]; })[0];
+  page('break', '<div class="fg-sheet fg-tell"><p class="fg-no">What happened</p><h3>' + esc(sc.gm) + '</h3><p class="fg-sub">' + dateOf(sc) + ', ' + esc(sc.at[0]) + '<br>Final: ' + esc(scoreLine(sc, sc.fin)) + (sc.ot ? ' (overtime)' : '') + '</p>'
+    + '<p class="fg-why">' + esc(FG.say(sc, sc.real)) + '</p>'
+    + '<ul class="fg-opts">' + row('You', g, pick[1] < 0 ? 'No call' : sc.o[pick[1]].t, true) + row(lastOf(sc), his.g, his.t) + '</ul>'
+    + '<button type="button" class="fg-b" data-first data-go>' + (next ? 'Next one' : 'Back to the Film Room') + '</button>' + (next ? '<button type="button" class="fg-b sec" data-shelf>Film Room</button>' : '') + '</div>', S.still);
+  lift();
+  S.screen = 'reveal';
+  ov.querySelector('[data-go]').onclick = function(){ if (next) film(next.id); else shelf(); };
+  each('[data-shelf]', shelf);
+}
+
 var ending = false, keptAt = 0;
 function run(){
   drop();
@@ -147,7 +226,7 @@ function run(){
   ov.querySelector('.fg-x').onclick = close;
   if (!COURT || !COURT.ok()) return page('door', '<div class="fg-mid"><p class="fg-lead">The court didn\'t load. Check your connection and try again.</p></div><div class="fg-foot"><button type="button" class="fg-b" data-first onclick="location.reload()">Try again</button></div>');
   var sc = S.sc;
-  live = COURT.play(ov.querySelector('.fg-court'), S.spec, COURT.kits(S.day), (S.practice ? 'Practice' : (S.i + 1) + ' of ' + setNow().length) + ' · ' + FG.CATS[sc.c], function(){ live = null; breakdown(); });
+  live = COURT.play(ov.querySelector('.fg-court'), S.spec, kitsNow(), S.film ? 'Film Room · ' + sc.d8.slice(0, 4) : (S.practice ? 'Practice' : (S.i + 1) + ' of ' + setNow().length) + ' · ' + FG.CATS[sc.c], function(){ live = null; breakdown(); });
   live.root.classList.add('fg-wait');
   tags(sc);
   raf = requestAnimationFrame(watch);
@@ -210,6 +289,7 @@ function picked(i, ms){
   S.still = COURT.still(live); S.band = COURT.band(live);
   var id = S.sc.id, think = S.spec.think, r;
   if (S.practice) { var g = i < 0 ? 'late' : S.sc.o[i].g; S.last = [id, i, ms, FG.points(g, ms, think)]; S.picks.push(S.last); return; }
+  if (S.film) { r = FG.fileReal(load(), id, i, ms, think); if (!r.err) save(r.st); var f = r.st.film[id] || [i, ms, 0]; S.last = [id, i, ms, r.err ? 0 : f[2]]; return; }
   r = FG.file(load(), S.day, id, i, ms, think);
   /* another device finished this day while this one was playing: its answers stand */
   if (r.err) { S.last = [id, i, ms, 0]; S.stale = true; return; }
@@ -228,9 +308,10 @@ function breakdown(){
     + '<h3>' + esc(sc.n) + '</h3><p class="fg-said">' + esc(said) + (fell ? ' <em>' + fell + '</em>' : '') + '</p>'
     + '<p class="fg-why"><b>The read</b>' + esc(FG.say(sc, sc.why)) + '</p>'
     + '<ul class="fg-opts">' + sc.o.map(function(o, i){ return '<li class="' + (i === pick[1] ? 'you' : '') + (i === bi ? ' top' : '') + '"><i class="fg-m g-' + o.g + '">' + GLYPH[o.g] + '</i><span>' + esc(o.t) + '</span>' + (i === pick[1] ? '<em>You</em>' : '') + '</li>'; }).join('') + '</ul>'
-    + '<button type="button" class="fg-b" data-first data-go>' + (last || S.stale ? 'See your IQ' : 'Next play') + '</button></div>', S.still);
+    + '<button type="button" class="fg-b" data-first data-go>' + (S.film ? 'What happened' : last || S.stale ? 'See your IQ' : 'Next play') + '</button></div>', S.still);
   lift();
   ov.querySelector('[data-go]').onclick = function(){
+    if (S.film) return reveal();
     if (S.stale) return open();
     S.i++;
     if (S.i < set.length) return brief();
@@ -249,7 +330,7 @@ function lift(){
   var y = Math.min(0, Math.max(sh.offsetTop - H * z, top + room / 2 - (b[0] + b[1]) / 2 * z));
   c.style.transformOrigin = '50% 0'; c.style.transform = 'translateY(' + Math.round(y) + 'px) scale(' + z.toFixed(3) + ')';
 }
-window.addEventListener('resize', function(){ if (S && S.screen === 'break') lift(); });
+window.addEventListener('resize', function(){ if (S && (S.screen === 'break' || S.screen === 'reveal')) lift(); });
 
 /* ─── the result ───────────────────────────────────────────────────────── */
 var SAY = { 'A+': 'You run this place.', A: 'That\'s a floor general.', B: 'Coach trusts you.', C: 'You see some of it. Not all of it.', D: 'Watch some film.', F: 'Rough night. The film session is mandatory.' };
@@ -263,7 +344,7 @@ function result(d){
     + (prac ? '<p class="fg-sub">Practice doesn\'t count. Your score for today is safe.</p>'
       : '<div class="fg-tiles"><span><b>' + run.cur + '</b>' + (run.cur === 1 ? 'day' : 'days') + ' straight</span><span><b>' + run.best + '</b>best IQ</span>' + '<span><b>' + left(FG.nextAt(S.day) - Date.now()) + '</b>to the next five</span></div>')
     + '</div><div class="fg-foot">' + (prac ? '<button type="button" class="fg-b" data-first data-done>Done</button>' : '<button type="button" class="fg-b" data-first data-share>Share</button>')
-    + '<button type="button" class="fg-b sec" data-prac>Run it back for practice</button>' + rules() + (prac ? '' : legal()) + '</div>');
+    + '<button type="button" class="fg-b sec" data-prac>Run it back for practice</button>' + (prac || !FG.REAL.length ? '' : '<button type="button" class="fg-b sec" data-film>Film Room</button>') + rules() + (prac ? '' : legal()) + '</div>');
   wireSound(); wireFoot(); if (!prac) standing(d);
   var sh = ov.querySelector('[data-share]'); if (sh) sh.onclick = function(){ share(d); };
   var dn = ov.querySelector('[data-done]'); if (dn) dn.onclick = close;
@@ -367,6 +448,10 @@ var CSS = [
 '.fg-rh,.fg-rows li{display:grid;grid-template-columns:minmax(0,1fr) 78px 52px;align-items:center;gap:8px;padding:9px 10px;}.fg-rows li{grid-template-columns:44px minmax(0,1fr) 78px 52px;background:rgba(17,22,41,.85);font-size:15px;}.fg-rh{font-size:12px;color:#8f9bc4;}.fg-rh span+span,.fg-rows u,.fg-rows li b{text-align:right;}',
 '.fg-rows i{font:400 11px/1.3 var(--pixel,system-ui);color:#9aa6cf;}.fg-rows li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;}.fg-rows u{text-decoration:none;font-size:13px;color:#aeb8dc;}.fg-rows li b{font:400 13px/1.3 var(--pixel,system-ui);color:#ffd166;}',
 '.fg-rows .you{background:#1d2440;box-shadow:inset 3px 0 0 0 #ffd166;}.fg-rows em{font:400 10px/1 var(--pixel,system-ui);color:#ffd166;}.fg-rows .gap{height:4px;padding:0;background:none;}',
+'.fg-two{display:flex;gap:10px;}.fg-two .fg-b{flex:1;}',
+'.fg-shelf{align-items:center;}#app .fg-shelf>*{width:100%;max-width:560px;box-sizing:border-box;flex:none;}.fg-shelf .fg-foot .fg-sub{max-width:none;}.fg-shelf .fg-foot{padding-top:16px;}',
+'.fg-reel{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:5px;}.fg-reel button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border:0;padding:8px 10px;background:#111629;color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 2px #232b4c;}.fg-reel .fg-m{width:28px;height:28px;flex:none;}.fg-reel span{flex:1;min-width:0;}.fg-reel b{display:block;font-size:16px;font-weight:800;}.fg-reel u{display:block;text-decoration:none;font-size:13px;color:#aeb8dc;}.fg-reel em{flex:none;min-width:44px;box-sizing:border-box;padding:8px 6px 10px;font:400 10px/1 var(--pixel,system-ui);text-align:center;color:#fff;}',
+'.fg-tell .fg-b+.fg-b{margin-top:10px;}.fg-tell .fg-why{color:#fff;}',
 '.fg-legal{margin:0;display:flex;justify-content:center;gap:18px;font-size:13px;}.fg-legal a,.fg-legal button{color:#8f9bc4;padding:10px 0;}.fg-legal button{border:0;background:none;font:inherit;text-decoration:underline;cursor:pointer;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
 '#app{position:fixed;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 24%,#1b2142,#05070d 72%);color:#fff;font:600 15px/1.45 var(--body,Archivo,system-ui);}',
 '.fg-b,.fg-snd,.fg-tag{font-family:inherit;}#app :focus-visible{outline:2px solid #ffd166;outline-offset:3px;}',
@@ -432,6 +517,6 @@ function cssOnce(){ if (document.getElementById('fg-css')) return; var s = docum
 
 window.FG_UI = { API_VERSION: API_VERSION, open: open, card: card, _board: board,
   /* the check: where the flow is, and the play on the court */
-  _state: function(){ return S ? { screen: S.screen, i: S.i, practice: S.practice, sc: S.sc ? S.sc.id : null, live: live, band: S.band } : null; } };
+  _state: function(){ return S ? { screen: S.screen, film: S.film || null, i: S.i, practice: S.practice, sc: S.sc ? S.sc.id : null, live: live, band: S.band } : null; } };
 open();
 })();
