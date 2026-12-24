@@ -1,11 +1,4 @@
-/* Run The Pub: the painted sheet. Every small picture on the furniture: a dartboard, a worn table top, the buttons on
- * a booth, a speaker's cloth, the poster. All painted in code in big pixels, on ONE sheet, so a painted face costs no
- * draw call: a shape in a shared mesh just looks at its own corner of the sheet (`Prop.bx` and `Prop.pic` in `props.js`).
- *
- * `art(name, w, h, paint)` adds a picture, w by h pixels. A pixel is about a centimetre and a half in the room. Shades
- * of grey are for things whose colour comes from the shape (a table top at each level), and everything else is in its
- * own colours. Nothing here says a price or a score: a number a player reads is the game's. The sheet itself is painted
- * once, the first time a room is built. */
+/* Run The Pub: the painted sheet. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
 
 /* the top half is painted here. The bottom half is white until the pieces in `pieces2.js` arrive with their own pictures (`lower`) */
@@ -141,6 +134,5 @@ export function sheet(tex) {
   made.userData.sheet = true;
   return made;
 }
-/* pictures that came later, painted on a canvas half as tall as the sheet, go in the bottom half. Everything already standing
-   looks at the top, so nothing is built again. */
+/* pictures that came later, painted on a canvas half as tall as the sheet, go in the bottom half. (WHY.md) */
 export function lower(tex, half) { const t = sheet(tex); t.image.getContext('2d').drawImage(half, 0, MINE); t.needsUpdate = true; }

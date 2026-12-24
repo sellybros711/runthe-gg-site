@@ -2,11 +2,7 @@
  * same rendered 3d look to it").
  *
  * Everything shiny in the game reflects one small studio: a soft box overhead, a warm card on the right, a pink
- * neon wall on the left and an amber glow low behind. It is the same studio the brand mark was rendered in, so
- * chrome, lacquer, glass and beer catch the same pink and amber light in the room, up close and in the logo.
- *
- * The studio is made once per renderer and turned into a prefiltered environment map. The shared materials are
- * here so the room, the close-up and the decor all read as one set. Drawing only. */
+ * neon wall on the left and an amber glow low behind. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
 
 const made = new WeakMap();
@@ -32,10 +28,7 @@ export function studio(renderer) {
   return tex;
 }
 
-/* ONLY WHAT SHINES REFLECTS. The studio is given to metal, lacquer and glass one material at a time, never to the
-   whole scene, so the floor, the walls and the people (most of the screen) cost what they did before. `k` scales
-   the reflection: the room takes it softly, the close-up at full strength.
-   LITE (a phone that cannot keep up, or ?lite): no reflections and no clear coat anywhere, the look of before. */
+/* ONLY WHAT SHINES REFLECTS. (WHY.md) */
 let lite = /[?&]lite\b/.test(typeof location !== 'undefined' ? location.search : '');
 export const isLite = () => lite;
 const shines = (m) => m && (m.isMeshPhysicalMaterial || (m.isMeshStandardMaterial && m.metalness >= 0.5));
@@ -72,10 +65,7 @@ export function pintGeometry(segs = 20) {
   return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), segs);
 }
 
-/* PIXEL SURFACES (the owner, 2026-12-07: "Yes pixel", of the room painted in big pixels to match the people).
-   Furniture is built from plain coloured boxes, so its pixels are painted in the shader: the surface is cut
-   into 7 cm squares in the room's own space, each a touch lighter or darker, in rows like boards, a few
-   steps of the same hue. The light, the shadows and the shine on top stay rendered. */
+/* PIXEL SURFACES (the owner, 2026-12-07: "Yes pixel", of the room painted in big pixels to match the people). (WHY.md) */
 export function pixelSurface(mat, size = 14) {
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPxW;\nvarying vec3 vPxN;')

@@ -118,6 +118,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   you bought stands on the shelf over the washer.
 - **The menu is part of the layout** (`layout.menu`, `layout.stocked`), changed by the `menu` command after
   hours, so a replay pours the same drinks. Stations find their drink through the map, never by a fixed id.
+- **THE LIVING BAR CHANGED THE RULES OF A NIGHT** (the owner, 2026-12-29). See its section below. Where the bullets on orders, bussing, the tray, a hire's
+  part of the bar, table stops and cash differ from it, they are the rules of a night begun before it (`rules` 1), which `sim.js` still plays.
 - **You take the order** (the owner, 2026-12-03: "you should have to take the person's order before seeing
   what they want"). A guest ready to order waves (`waving(p)`); their drink shows only once you, or a hire who
   works their seats, have been to them (`p.taken`). A regular having the same again orders the usual.
@@ -297,6 +299,37 @@ node scripts/check-dashes.mjs bar
 node scripts/check-cachebust.mjs
 ```
 
+## The living bar
+
+The owner, 2026-12-29: "People should have to go up to the food window to order I think. And maybe they have to go up to the bar to order also and then sit
+down. That would make it more realistic and less running around", "I also would love it if guests could grab a drink from the bar and then go play pool or
+darts", "Tables need to be cleaned and glasses need to be collected but you should be able to assign one of you staff to buss tables". Held by
+`bar/test/living.test.mjs`. Keep true:
+
+- TWO SETS OF RULES, ONE `sim.js`. A night says which it is on in the first line of its log (`[0, 'rules', 2]`), and a log with no such line was begun
+  before there was one and is played on 1, on the page and on the server. `CONFIG.before` holds the numbers that changed, `cfgFor` puts them back, `S.rules`
+  is unset on an old night. `bar/test/old-nights.json` was played by the old game: `rules.test.mjs` wants every one the same to the checksum. A change to what a
+  night does needs `S.rules` 3 and this again. Never change what 1 or 2 does to a night already played.
+- COUNTER SERVICE. A guest keeps `seat` all visit and may be away from it: `place` at the bar or the food window (`placesOf` in `map.js`), `spot` at something
+  to do (`funSpots`). A stool orders from the stool. A table sends ONE up for a `round`. `standAt` is the only place that says where you serve somebody.
+- ONE TAP IS WHATEVER COMES NEXT with that guest (`meet`): take it, go and pour it, hand it over. A single drink is walked over by itself when it is poured.
+- THE TRAY IS FOR A ROUND, and for the server. Empties go in your arms (`player.dirty`), never on the tray. It slides away when there is no round (`trayaway`).
+- A SERVER IS TABLE SERVICE. Nobody is served at a table with nobody on Tables. Past `service.perServer` guests asking, the next table sends one up.
+- ONE FLOOR. `claimed` is what a hire has promised, `mine` what you tapped. What a hire has poured is never made twice (`inHand`). `goalOf` never tells you to stand
+  still while somebody has waited. A hire's job is `V.job` (`CONFIG.jobs`), set by the `job` command, kept as `bar.jobs`. The bell is `bell`. The door's nights
+  are `bar.door`, ticked with `door`.
+- GUESTS WALK ROUND THE FURNITURE (`createWays`): half metre squares and one map a destination, sums and comparisons only.
+- THE CAST (`CONFIG.cast`) is twenty five strangers by fixed ids, each pub's own from its seed (`castOf`, `bar.cast`). No hearts, nothing to collect. Mabel is the
+  one guest who minds the weather. Jordan's betting is talk: the player never bets.
+- THE CAST COMES WITH THE NIGHT (`cast.js`, asked for by `living.js`, and Play waits for it). `createTroupe` in `living.js` is the one place that draws them, and
+  everybody in a big pose. Without it a stranger is not drawn at all, never drawn as somebody else first. A night picked up with one of them in it waits for them
+  behind the loading screen too, because they can be seen through the glass.
+- A POSE IS DRAWING ONLY. The rules clear a seat the moment a hire gets there. The page gives it a wipe and then has them hurry along the way they really went
+  (`staff` in `createTroupe`), so no rule waits on a picture.
+- A tap on a stranger's name says one line about them (`ABOUT` in `cast.js`) above Cut off. Their small picture is on their bubble until their first drink.
+- The numbers were set by the auto-player at quick hands and at a person's pace (0.8 seconds to look). Every hire that pours has to earn its wage as a first
+  hire. Measure both before moving one.
+
 ## The loading screen is in the page, not in a script
 
 The owner, 2026-12-10: a black page while the game loads "looks broken". `#loading` in `index.html` is markup and CSS only, so
@@ -449,7 +482,7 @@ the height of an upgrade moment. Phones are lower. The browser check loads a lat
 - Light that adds nothing (`opacity` 0) is hidden, not drawn. Hide the glow, never the lamp: a light that goes off builds
   the shaders again.
 - The page is weighed in the same check: every file of ours asked for until the loading screen is gone, gzipped as it is sent, under
-  496 KB for a new pub (`START_KB`, 480 now) and 531 for one that owns any of the twelve pieces (`FULL_KB`, 516 now). See "What the home waits for".
+  496 KB for a new pub (`START_KB`, 482 now) and 531 for one that owns any of the twelve pieces (`FULL_KB`, 518 now). The dartboard every pub has is not one of them. See "What the home waits for".
 - `window.__bar.info().calls` is what counts. `census()` says which part of the scene to look in.
 
 ## What the home waits for
@@ -472,7 +505,8 @@ that owns everything. Keep true:
 - `three.min.js` is the vendored three.js with the parts the pub does not use left out, not a line changed. Every file here imports that one. Using a part for the
   first time means running `bar/test/cut-three.mjs` (needs `bun`, fetches nothing) and bumping it: `bar/test/start.test.mjs` says so. It is not a build step.
 - The sign-in panel (`/arcade/auth-ui.js`) comes late too (`authPanel`). `auth.js` does not: who is signed in decides which pub this is.
-- `sim.js` and `config.js` stay whole. The server plays nights with the same two files.
+- `sim.js` and `config.js` stay whole. The server plays nights with the same two files. So the long comments of everything in the start are in `WHY.md`: the first
+  sentence stays in the code and ends `(WHY.md)`, the rest is there under the line it belongs to. A new long story goes there.
 
 ## Names we will not put up
 
@@ -546,6 +580,21 @@ bodies, painted pixels, every head one size, no prints on a guest. Keep true:
 - Eyes are mostly iris, with one light on the same side of both. More white is a stare. Drunk is warm: lids, a flush, a big smile.
 - A glass meets a mouth because `reach` works the arm out. A new gesture with a hand somewhere real uses it.
 
+### The cast
+
+`cast.js` is the strangers and Ellie: who each is to look at, the one thing they carry, its small flat picture, and the poses past the everyday ones.
+Names and three looks are the owner's: Coby has medium length brown hair parted in the middle (hair 33), Ellie is a blonde girl, Jordan has short hair
+(34), a beard and glasses. `bar/test/cast.test.mjs` holds them. Keep true:
+
+- IT LOADS LATE and nothing on the first screen imports it. `castOf(id)` gives a member or null. `createCast(world)` draws them: `begin`, `put`, `end`.
+- A BODY COSTS WHAT ANY BODY DOES. What they carry is one mesh, one call (Gus, Jordan and Ellie have two). A pose's own thing (a cue, a plate) is one more, however many
+  of them are out.
+- `opts.pose` is apart from the mode. The body stands, walks or sits by its mode, and the pose has the last word on the arms. `carry` and `cheer` are
+  old modes too, and those are untouched. Loading `cast.js` fills `POSES` in `people.js`; without it a pose is the everyday one.
+- Nobody snaps into a pose. `strike` eases in, across and out, and what a hand held goes down as a pose wants both hands. A new pose must loop.
+- `wear.known` is the brush the regulars have (`KNOWN`). `her: 1` is the softer look for a hairstyle that is not in `SOFT`.
+- Anything they hold is far bigger than life, so it reads on a phone. Hats tip back, or the room only sees the hat.
+
 ## A night opens at golden hour and fades with the clock
 
 The owner's call (2026-12-22): golden hour as a street view for the home, "then that look in the live game". The pub is
@@ -582,6 +631,8 @@ leaf, plain. Keep true:
 - One batch a kind is one draw call. The whole scene stays under 150.
 - What stands outside is made like the furniture ("How a piece is made") and joins `Pl`, the street's painted batch, which
   shares the room's art sheet. It is unlit: give the parts their own light and dark colours.
+- The bottom of a phone's home is the park across the road. Its path runs between the two trees nearest the middle of that view (`parkGate`), with a bench,
+  drifts and footprints in winter and fallen leaves in autumn. Nothing tall goes there.
 - The street pays its own way. When it was detailed (2026-12-22) the triangles came out of bottles, bulbs and tree crowns, and
   no view went up. A new thing outside finds its own saving.
 
@@ -601,7 +652,8 @@ are `pieces2.js`, their half of the painted sheet `art2.js`, the rows `CONFIG.it
   A new one is a row of numbers in `NEW_PIECES` and its name in `CONFIG.items`, never a new model. The browser check wants them all to look different.
 - THE DOG is taken in, not sold: `pet`. One breed for good, no number, no money back, and nothing bad ever happens to it. Its card
   (`story.cards.dog`, `once`) comes on the first quiet morning from Chapter 2, and again in a few days if told not yet. A tap on it is the page's own.
-- What they do is small and inside the caps there were: `games` (all games together stop at `max`), `patience` on the piano, `soft` on the sofa.
+- What they do is small and inside the caps there were: `games` (all games together stop at `max`; since the living bar the ones a guest can play give no
+  chance of one more, because they are played), `patience` on the piano, `soft` on the sofa.
 - What guests do with them is drawing (`goingOn` in `render.js`): hands held out to the fire on a snowy night, a board game lent to a table,
   more coats on a wet night, the dog's head up for a regular. The weather still changes no number.
 - WHAT MOVES IN A PIECE IS A RUN OF CORNERS in the room's own meshes (`moves`, `glows`), so all twelve cost one draw call, the light on the
@@ -611,7 +663,7 @@ are `pieces2.js`, their half of the painted sheet `art2.js`, the rows `CONFIG.it
 ## The entertainment: one night booked, or an act of your own
 
 The owner, 2026-12-23: "I want to be able to hire entertainment", then yes to both a one-night booking and a house act, for a pub pianist
-and one guitar. Numbers are `CONFIG.acts` and the two `events` with an `act`. `bar/test/acts.test.mjs` holds each rule. Keep true:
+and one guitar, and later a DJ, a comic and a four piece band ("Let's do all of them, more acts first"). Numbers are `CONFIG.acts` and the two `events` with an `act`. `bar/test/acts.test.mjs` holds each rule. Keep true:
 
 - THE SIM KNOWS WHO IS ON AND NO MORE (`S.show`: who, whose, what they keep and tip). Where they sit, what they play and how the room
   takes it is drawing (`acts.js`), worked out from the pub's clock, so a page that comes back finds them where they should be.
@@ -622,8 +674,15 @@ and one guitar. Numbers are `CONFIG.acts` and the two `events` with an `act`. `b
   loses a little on a slow weekday and earns on Friday and Saturday (the owner's rule): changing a number here means measuring that again.
 - `photoAt` nights in, a framed photo of them (`frame`, `given`) takes a free place on the wall. Full wall: it waits. It is never sold and never on sale.
   It can be put away and hung again for nothing (`stow`, then `hang` with who is in it), and stays yours when the act goes.
-- NOBODY IS EVER BOOED. A weak act gets a few polite claps. Nobody sings words, and there are no sound files.
-- Trivia's host is free and is looks only (`host` on the event). He changes no number.
+- AN ACT CAN ASK FOR MORE THAN A PLACE (`seats`, `chapter` on its kind, the same as `unlock` on its event: a test compares them). The row
+  shows it as a checklist, the job page shows it before an ad is paid for, and an ad never brings one the pub cannot have. A band whose
+  seats have been sold does not play: a booking is paid back, a house act is not owed.
+- A NEW ACT is a row in `who`, a `kind`, an event, a rating in `booked`, a finish on `frame`, and in `acts.js` a look, who stands where
+  (`CAST`), what stands on the stage (`SET`), a pose and a sound (`PLAY`). The hands are posed from the same bars the sound plays.
+  The band is seven draw calls: the drums, two sticks, a bass, a guitar, a microphone and the light. The players cost none.
+- An act this page does not know is skipped: no show, no hire, and its place in June's list kept, so the numbers sent still point at the right one.
+- NOBODY IS EVER BOOED. A weak act gets a few polite claps. Nobody sings or says words, and there are no sound files: the singer has an oh and an ah, the comic a murmur.
+- Trivia's host is Ellie (the owner, 2026-12-29). She is free and is looks only (`host` on the event). She changes no number.
 - THE DOG'S NAME (`petname`, `called`) goes through `cleanName`, the same as the pub's. Nothing left of it is no name.
 - It loads late: `acts.js` on the first night with an act, `staff.js`, `book.js` and `piece.js` a little after
   the pub is up, `gift.js` with its panel.
@@ -634,7 +693,7 @@ The owner's call (2026-12-13): "the vibe of rainy day should feel different from
 snowy days", and it changes what the crowd wears. `weatherOf(cfg, night, seed)` in `sim.js` gives 'clear', 'rain' or
 'snow' from the night and its seed. Rates and clothing shares are `CONFIG.weather`. Keep true:
 
-- Nothing in the sim calls it (a test counts). Who comes and what they spend do not change with it. The owner was
+- Nothing in the sim calls it but Mabel Rainey, one of the cast (a test counts). Who comes and what they spend do not change with it. The owner was
   asked whether rain should bring fewer people and has not said so.
 - The same night has the same weather on every phone and every reload. Night 1 is clear. It snows only in winter.
 - Rain: streaks outside (never inside the walls), a darker street, a lower cooler light so the lamps do the work, a
@@ -681,8 +740,18 @@ collect, and tomorrow on the night card. Of the rewards the owner said "Sure". E
   keepsake waits too (`ui.held`). Neither ever runs the clock.
 - A one tap pour that came up short or ran over is not walked over. It stays with you to pour again.
 - The bar keeps two small fields, `regs` (points by id) and `coasters` (ids). `upgradeBar` drops what it does not know.
-- A regular wears the same clothes everywhere (`wear`): in the room, on the cards, and when Earl, Dot or Ruth come by in
-  the morning. The weather does not dress them.
+- A regular wears the same clothes everywhere on one night: in the room, on the cards, and when Earl, Dot or Ruth come by in
+  the morning. The season dresses them (below). The weather does not.
+
+## The regulars dress for the season
+
+The owner, 2026-12-29: "Let's do all of them", of the regulars dressed for the season. `bar/test/wardrobe.test.mjs` holds it. Keep true:
+
+- `wear` in `CONFIG.regulars` with `KNOWN` in `people.js` is what they have on in spring. `SEASONAL` beside it says what is not the same in summer, autumn and
+  winter. Lighter in summer, a coat and scarf in winter. Drawing only, and nothing in the sim knows.
+- THEY STAY THEMSELVES: the hair, the face and the one thing they are known by are the same all year. Eight colours in every season.
+- `seasonWear(wear, seasonOf(cfg, night))` is the only way to ask, everywhere one is drawn. The night's number decides, so tomorrow's faces on
+  the night card are dressed for tomorrow. Nothing is made in the middle of a night: the same season gives the same object.
 
 ## A gift a day, and it waits for you
 
@@ -701,13 +770,26 @@ free happy hour on the 7th day or something and maybe also a special clothing it
   the record cannot be read the night waits and is sent again: taking a real gift out would undo what was bought with it.
 - One count an account, whichever pub is open. The cash and the happy hour go to the pub on the home, and the button names it.
   A piece is yours in every pub: a pub without it gets it with number 0, which pays nothing and does not put it on.
-- A gift piece has `gift: 1` in the wardrobe, is never sold, shows in Look only once it is yours, and is painted pixels on the shared
-  sheets (outfits 14 and up, never dealt to a guest). Add new pieces to the END of `gift.pieces`. When an account has them
+- A gift piece has `gift: 1` in the wardrobe, is never sold, and is painted pixels on the shared
+  sheets (outfits 14 and up, never dealt to a guest). In Look it says so once it is yours. Before that it hangs last, marked Gift, and only
+  where gifts are given (`lent.gifts`), so a page with no gifts never promises one. Add new pieces to the END of `gift.pieces`. When an account has them
   all, the last day pays double and the panel says so. Never hand one out twice.
 - The happy hour on the house (`promo.treat`) is one night: the crowd of a happy hour with drinks at full price. Your own happy
   hour (`promo.happy`) is free to turn on but sells cheaper, so full price is what makes this one a gift.
 - A guest has no record, so gifts come with an account. The home asks `GET /api/bar/gift` before it says so.
 - A database without 202 offers nothing and changes nothing else.
+
+## The wardrobe shop
+
+The owner said yes to selling the rest of the hair, hats, tops, coats and glasses in the Look panel (2026-12-29). `wardrobe.js` draws it, on the home and
+on the shop's Look page, `CONFIG.wardrobe` has the pieces and the four prices (`WEAR`), and `bar/test/wardrobe.test.mjs` holds each rule. Keep true:
+
+- THE COMMAND IS `wear`, as it was. It takes the price the first time and puts the piece on, and it is free for good after. A feat's piece and a gift's are never sold.
+- A RACK IS UP ONLY ONCE EVERY PICTURE ON IT IS MADE AND READ. Until then the rack before it stays. Putting something on changes words, never a
+  picture. `snap.ready` makes pictures by name, and the first rack's are made while the home is idle.
+- It loads late and costs the start nothing but its rows in `config.js`. New pieces are rows there: a number for a shape in `figure.js`, or a name in `PATTERN`.
+- A hat is a row of the `hair` part with `hat`, so a gift's cap in an older pub is still what it was. A haircut takes the hat off.
+- What the regulars are known by is not for sale: tops 32 to 34, the trucker's cap, the red flower and the great afro.
 
 ## One next step, and the goal line, the chapter card and the auto-player all read it
 

@@ -1,46 +1,29 @@
 /* Run The Pub: the street outside.
  *
  * The owner, 2026-12-09: "I also want the bar to be sitting on an actual street with people walking and cars driving
- * by and other establishments around you that you can pan and see around your bar. It doesn't need to be very
- * expansive ... And the world around the bar can change with the seasons." Then: "let's make sure the focus is on the
- * bar and the scenery doesn't take up too much", and, of the first build: "the scenery needs to have the exact same
- * design treatment as the bar".
- *
- * So it is a thin ring of scenery, made the way the room is made: walls painted with the pub's own bricks in big
- * pixels (`canvasTex`, `paintWall`), everything else in the pixel-board material the furniture uses (`pixelSurface`),
- * lit by warm lamps that leave pools of light, cars in the same lacquer as the bar top. A sidewalk and a road along
- * the front, two shops next door, flats behind, green across the road and past the east wall, and dark blocks further
- * off so the world never ends in a void. Nothing here is part of the game's rules: no state, no command, nothing the
- * sim reads. The season follows the night number and only changes how it is dressed.
- */
+ * by and other establishments around you that you can pan and see around your bar. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=79';
-import { pixelSurface } from './look.js?v=13';
-import { sheet } from './art.js?v=28';
-import { STONE } from './props.js?v=35';
-import { bench, litter, hydrant, letterBox, bicycle, lampPost, lanternPanes, awning, swan, leaves, car as carModel, crate } from './outdoors.js?v=22';
+import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=94';
+import { pixelSurface } from './look.js?v=28';
+import { sheet } from './art.js?v=43';
+import { STONE } from './props.js?v=50';
+import { bench, litter, hydrant, letterBox, bicycle, lampPost, lanternPanes, awning, swan, leaves, car as carModel, crate } from './outdoors.js?v=37';
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 /* a season lasts as long as one of the game's own seasons (`config.js` `season.nights`); a new pub opens in spring */
 export const seasonOf = (cfg, night) => SEASONS[Math.floor((Math.max(1, night || 1) - 1) / cfg.season.nights) % 4];
 
-/* THE WEATHER is `weatherOf` in sim.js ('clear', 'rain' or 'snow', from the night and the pub's seed). Like the season
-   it only changes how the night is dressed here: rain streaks and a wet street, or snow falling. */
+/* THE WEATHER is `weatherOf` in sim.js ('clear', 'rain' or 'snow', from the night and the pub's seed). (WHY.md) */
 const DRESS = {
   spring: { leaf: [0xe9a9c6, 0xd98bb0, 0xf3c3d8], grass: 0x3f7a45, walk: 0x8a847c, road: 0x2a2b31, roof: 0x34343a, bits: 0xf3c3d8 },
   summer: { leaf: [0x3c8a48, 0x2f7239, 0x4d9a55], grass: 0x3a7d42, walk: 0x8a847c, road: 0x2a2b31, roof: 0x34343a, bits: 0 },
   autumn: { leaf: [0xd17f2a, 0xb4521f, 0xe0a13a], grass: 0x756a35, walk: 0x8a847c, road: 0x2a2b31, roof: 0x34343a, bits: 0xc9772a },
   winter: { leaf: [0xe6ecf3, 0xd3dce7, 0xf4f7fb], grass: 0xd5dde6, walk: 0xc3cbd4, road: 0x3a3d45, roof: 0xdde4ec, bits: 0 },
 };
-/* THE STREET'S LIGHT IS PAINTED, NOT WORKED OUT. The first lit street used the room's own shading with four more lamps,
-   and it halved the frame rate: the ground fills the screen, and every pixel of it was paying for every light in the pub.
-   So street surfaces are unlit pixel boards (`pixelSurface` on a basic material) with the night worked into the colour:
-   a cool even fill, tops a little brighter than sides, and a warm pool under each lamp that fades with distance. It looks
-   the same and costs a few multiplies. `POOLS` is where the lamps stand, in the world's own metres. */
+/* THE STREET'S LIGHT IS PAINTED, NOT WORKED OUT. (WHY.md) */
 const POOLS = [];
 const WARM = 'vec3(1.0, 0.7, 0.4)';
-/* THE HOUR OUTSIDE. The street's fill light and how hard the lamps' pools show are two numbers every street surface
-   shares, so the same street can stand at night (the game) or at golden hour (the street view, `render.js`). */
+/* THE HOUR OUTSIDE. (WHY.md) */
 export const STREET_LIGHT = { fill: { value: new THREE.Vector3(0.13, 0.16, 0.27) }, pool: { value: 0.5 }, sun: { value: new THREE.Vector3() }, windows: { value: 1 }, faces: [] };
 /* an hour is [the fill, how hard the pools show, the painted fronts' tint]. 'night' is play after dark and 'dusk' is the
    home's golden hour: leave both as they are. 'golden' and 'blue' are the evening a night of play opens in,
@@ -60,13 +43,10 @@ function blend(parts) {
   for (const n in parts) { const H = STREET_HOURS[n], w = parts[n]; mixed[1] += H[1] * w; for (let i = 0; i < 3; i++) { mixed[0][i] += H[0][i] * w; mixed[2][i] += H[2][i] * w; } }
   return mixed;
 }
-/* THE NEIGHBOURS PUT THEIR LIGHTS ON one window at a time as it gets dark. `windows` is how far along that is, and at 1
-   (the home, and any night after dark) every window is as it was painted. Each window has its own number, `id`, and
-   comes on when `windows` passes it. Before that it is dark glass with a little of the sky in it. */
+/* THE NEIGHBOURS PUT THEIR LIGHTS ON one window at a time as it gets dark. (WHY.md) */
 const windowsOn = (id) => `mix(vec3(0.1, 0.11, 0.17), diffuseColor.rgb, smoothstep(${id} * 0.8, ${id} * 0.8 + 0.2, uWindows))`;
 /* a painted front: what is lit on it is known by its colour (warm and bright), and which window it is by where it is:
-   `cols` is the first window's corner and the step to the next, in the painting's pixels. Below `shop` it is one shop,
-   its window, its door and its name, and a shop puts everything on at once and early. */
+   `cols` is the first window's corner and the step to the next, in the painting's pixels. (WHY.md) */
 const faceMat = (map, cols, shop) => {
   const m = new THREE.MeshBasicMaterial({ map }), grid = new THREE.Vector4(...cols), from = { value: shop };
   m.onBeforeCompile = (sh) => {
@@ -82,10 +62,7 @@ const faceMat = (map, cols, shop) => {
   m.customProgramCacheKey = () => 'face'; return m;
 };
 /* EVERY SURFACE HAS ITS OWN GRAIN (the owner, 2026-12-14: "The surrounding scene has the same texture as the wood
-   flooring. This looks weird. The scenery needs its own textures"). The room's pixel boards are for wood. Out here the
-   same big pixels are laid differently for each thing: asphalt is a fine grit with the odd pale fleck, paving is square
-   slabs with dark joints, grass is blotches with tufts, a roof is courses of shingles, snow is soft drifts with a
-   sparkle, paintwork is nearly clean, leaves are clumps. `pxc` is the pixel on the face, `pxh` its own random number. */
+   flooring. (WHY.md) */
 const HASH = (v, a, b, c) => `fract(sin(dot(${v}, vec2(${a}, ${b}))) * ${c})`;
 const GRAIN = {
   asphalt: `diffuseColor.rgb *= 0.9 + 0.045 * floor(pxh * 4.0) + step(0.988, pxh) * 0.16;`,
@@ -124,8 +101,7 @@ const DUSK = '#6a7396';
 const rnd = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 /* A FRONT, painted the way the pub's walls are: its bricks, washed with the building's own colour, then its windows and its
-   name. The awning, the sign's frame, the door's and the sills stand out from it as shapes (`shopfront`). A window is a
-   sash in a pale frame under a stone lintel, with curtains, a lamp or a plant in it. A shop's window shows its shop. */
+   name. (WHY.md) */
 const face = (o) => canvasTex(512, 384, (g, w, h) => {
   const box = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x, y, a, b); };
   const r = rnd(o.seed);
@@ -149,8 +125,7 @@ const face = (o) => canvasTex(512, 384, (g, w, h) => {
   } else for (let row = 0; row < o.floors; row++) for (let k = 0; k < 5; k++) pane(36 + k * 94, 34 + row * (h - 40) / o.floors, 56, (h - 40) / o.floors - 44, r() < 0.32);
 });
 const shopTop = (o) => o.floors > 1 ? 150 : 56;
-/* what is in their windows. The slice house: pies on stands, a menu, lamps, the cook in a white hat. The book shop: shelves
-   to the ceiling, a table of new ones, a reader's chair and the cat */
+/* what is in their windows. (WHY.md) */
 const PIZZA = (box, g, w, h, r) => {
   box(0, h * 0.7, w, h * 0.3, '#8a2a20'); box(0, h * 0.7, w, 6, '#f4ead0'); for (let x = 0; x < w; x += 24) box(x, h * 0.76, 12, 12, '#f4ead0');
   box(18, 14, 92, 46, '#22302a'); for (let k = 0; k < 4; k++) { box(26, 22 + k * 9, 36 + (k * 17) % 24, 4, '#f4ead0'); box(92, 22 + k * 9, 10, 4, '#ffd070'); }
@@ -168,6 +143,9 @@ const BOOKS = (box, g, w, h, r) => {
   for (const x of [80, 170]) { box(x, 0, 3, 18, '#2a1c14'); box(x - 10, 18, 23, 18, '#fff6d8'); }
 };
 
+/* where the park's trees stand (the same in every season, and for every size of pub), and the gap nearest the middle of a phone's home: its path goes there */
+const parkTrees = (x1) => { const r = rnd(7), out = []; for (let x = -21; x < x1; x += 2.6 + r() * 1.6) out.push([x, -12.2 - r() * 3.6, 1.2 + r() * 0.6]); return out; };
+const parkGate = (w) => { const T = parkTrees(40), c = w / 2 + 2.7; let best = 0; for (let i = 1; i < T.length; i++) { const m = (T[i][0] + T[i - 1][0]) / 2; if (Math.abs(m - c) < Math.abs(best - c)) best = m; } return best; };
 const dim = (c, k) => (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
 export function buildStreet(map, season, east, weather) {
   const D0 = DRESS[season] || DRESS.summer, snow = season === 'winter', rain = weather === 'rain';
@@ -177,8 +155,7 @@ export function buildStreet(map, season, east, weather) {
   const group = new THREE.Group();
   /* the same two materials the room's own pieces are made of */
   /* one batch a kind of surface, each drawn in its own grain */
-  /* `Pl` is everything that is made and not laid (posts, benches, boxes, signs). It reads the painted sheet, and what each
-     thing is made of comes with its colour, as in the room (`props.js`). The cars' paint does too, for the taxi's sign. */
+  /* `Pl` is everything that is made and not laid (posts, benches, boxes, signs). (WHY.md) */
   const art = sheet(canvasTex), paint = night({ vertexColors: true, map: art }, 30, 'paintwork');
   const Rd = new Prop(300), Wk = new Prop(200), Gr = new Prop(600), Rf = new Prop(200), Sn = new Prop(300), Pl = new Prop(5000), win = new Prop(600), winId = []; Pl.as(PLAIN);
   /* a flat patch on the ground, in the room's metres: a line, a leaf, a cover */
@@ -286,8 +263,32 @@ export function buildStreet(map, season, east, weather) {
   /* the green: a path in, a low hedge along the paving, beds of flowers. All of it below the knee, so nothing hides the pub */
   const LF = snow ? [0xd5dde6, 0xe6ecf3, 0xf4f7fb] : [dim(D.leaf[0], 0.62), D.leaf[1], D.leaf[2]], hedge = (x, y, t, L) => { Pl.go(x, y, t).as(STONE).bx(-L / 2, L / 2, 0, 0.44, -0.2, 0.2, snow ? 0xc9d3de : season === 'autumn' ? 0x6e6a30 : 0x2f6636, { r: 0.07, top: snow ? SNOW : season === 'autumn' ? 0x8a7a34 : 0x3f8044 }); Pl.go().as(PLAIN); };
   for (const y of [5.6, 9.4, 13.2]) hedge(east + 2.85, y, Math.PI / 2, 3.4); for (const x of [-9, -1.5, 5, 11.5]) hedge(x, -11.35, 0, 3.8);
-  Wk.box(east + 2.4, X1 + 26, 2.6, 3.5, -0.3, -0.034, dim(WALK, 0.92)); Wk.box(1.5, 2.6, -46, -11, -0.3, -0.034, dim(WALK, 0.92));
-  { const r = rnd(61); for (const [x, y] of [[east + 4.3, 4.6], [east + 4.6, 7.6], [east + 4.2, 11.4], [-4.8, -12.1], [7.6, -12.2], [-11.5, -12.3], [14.2, -12]]) { Pl.go(x, y); Pl.lathe([[0.62, 0], [0, 0.07]], 9, snow ? SNOW : 0x4a3424); for (let i = 0; i < 3; i++) { const a = i * 2.1 + r(), q = 0.26; Pl.push(Math.cos(a) * q, 0.05, Math.sin(a) * q); if (snow) Pl.lathe([[0.2, 0], [0.12, 0.12], [0, 0.15]], 7, SNOW); else { leaves(Pl, 0.25 + r() * 0.06, 0.2 + r() * 0.12, 5, i); for (let k = 0; k < 3; k++) Pl.disc(Math.cos(k * 1.9 + a) * 0.14, 0.27 + (k % 2) * 0.05, Math.sin(k * 1.9 + a) * 0.14, 0.07, season === 'autumn' ? [0xe08a2a, 0xc8452a, 0xe8b83a][(i + k) % 3] : [0xe8546a, 0xf4cf4c, 0xf4ecf0, 0xb88ae0][(i + k) % 4], null, 4); } Pl.pop(); } } Pl.go(); }
+  Wk.box(east + 2.4, X1 + 26, 2.6, 3.5, -0.3, -0.034, dim(WALK, 0.92));
+  /* THE PARK ACROSS THE ROAD fills the bottom of a phone's home, so it has a shape there: a path in from the kerb between two of the trees, and a
+     bench beside it. (WHY.md) */
+  const gate = parkGate(map.w); {
+    const r = rnd(83), at = (y) => gate + Math.sin((y + 11) * 0.42) * 0.55, col = snow ? 0x8d929b : dim(WALK, 0.92), q = (x, y, h) => [W(x), h, Zof(y)];
+    const strip = (p, x0, x1, h, c) => { p.go(); for (let y = -11; y > -26; y -= 1) p.quad(q(at(y - 1) + x0, y - 1, h), q(at(y - 1) + x1, y - 1, h), q(at(y) + x1, y, h), q(at(y) + x0, y, h), c); };
+    strip(Wk, -0.62, 0.62, -0.012, col); for (const x of [-0.72, 0.62]) strip(Pl, x, x + 0.1, -0.006, snow ? 0xb4bfcd : dim(KERB, 0.8));
+    Pl.go(gate - 1.5, -13.5, 0.1); bench(Pl, Pl, 1.5); Pl.as(PLAIN);
+    if (snow) {
+      for (const [z, h, d] of [[0, 0.445, 0.17], [-0.27, 0.86, 0.05]]) Pl.bx(-0.74, 0.74, h, h + 0.08, z - d, z + d, SNOW, { r: 0.03 });
+      /* a drift is a low mound, blue in its own shade and white on top */
+      const drift = (x, y, a, h, t) => { Sn.go(x, y, t, -0.05); Sn.lathe([[a, 0], [a * 0.8, h * 0.5, 0xbfcbdc], [a * 0.46, h * 0.9, 0xdfe7f0], [0, h, 0xf8fafd]], 10, 0xbfcbdc, { sz: 0.6 }); Sn.go(); };
+      for (let y = -11.7, i = 0; y > -18; y -= 1.15, i++) for (const s of [-1, 1]) if (s > 0 || i !== 2) drift(at(y) + s * (1.25 + r() * 0.35), y + r() * 0.4, 0.62 + r() * 0.35, 0.38 + r() * 0.2, r() * 0.8 - 0.4);
+      for (let i = 0; i < 16; i++) drift(gate - 9 + i * 1.25 + r() * 0.5, -11.75 - ((i * 5) % 7) * 0.75 - r() * 0.4, 0.8 + r() * 0.6, 0.34 + r() * 0.24, r() - 0.5);
+      for (let i = 0; i < 9; i++) drift(east + 3.3 + (i % 3) * 1.5 + r() * 0.5, 4.4 + i * 1.15, 0.6 + r() * 0.5, 0.34 + r() * 0.2, r() * 3);
+      for (let i = 0; i < 22; i++) { const x = gate - 4.6 + i * 0.4, y = -13.9 + Math.sin(i * 0.33) * 0.7 + (i % 2) * 0.2; if (Math.abs(x - at(y)) > 0.8) flat(Pl, x, x + 0.2, y, y + 0.1, -0.034, 0x94a3bb); }
+    } else if (season === 'autumn') {
+      const LV = [0xd17f2a, 0xb4521f, 0xe0a13a, 0x9a3a1c], drop = (x, y, s) => { const c = LV[r() * 4 | 0]; Pl.go(x, y, r() * 3, -0.036 + r() * 0.012).lay(-s, s, -s * 0.6, s * 0.6, 0, c); };
+      for (let i = 0; i < 260; i++) { const x = gate - 8 + r() * 16, y = -11.2 - r() * 9; drop(x, y, 0.07 + r() * 0.05); }
+      for (let i = 0; i < 70; i++) drop(east + 2.6 + r() * 6, -0.2 + r() * 15, 0.07 + r() * 0.05);
+      /* two raked heaps */
+      for (const [x, y, a] of [[gate + 2.3, -13.4, 0.62], [gate - 3.4, -13.6, 0.5]]) { Pl.go(x, y, 0, -0.04).lathe([[a, 0], [a * 0.72, a * 0.34, 0xb4521f], [a * 0.34, a * 0.6, 0xd17f2a], [0, a * 0.68, 0xe0a13a]], 9, 0x8a3a1a, { flat: true }); for (let i = 0; i < 22; i++) { const b = r() * 6.28, d = a * (0.5 + r() * 0.8); drop(x + Math.cos(b) * d, y + Math.sin(b) * d, 0.09); } }
+    }
+    Pl.go().as(PLAIN);
+  }
+  { const r = rnd(61); for (const [x, y] of [[east + 4.3, 4.6], [east + 4.6, 7.6], [east + 4.2, 11.4], [-4.8, -12.1], [gate + 1.7, -12.0], [-11.5, -12.3], [14.2, -12]]) { Pl.go(x, y); Pl.lathe([[0.62, 0], [0, 0.07]], 9, snow ? SNOW : 0x4a3424); for (let i = 0; i < 3; i++) { const a = i * 2.1 + r(), q = 0.26; Pl.push(Math.cos(a) * q, 0.05, Math.sin(a) * q); if (snow) Pl.lathe([[0.2, 0], [0.12, 0.12], [0, 0.15]], 7, SNOW); else { leaves(Pl, 0.25 + r() * 0.06, 0.2 + r() * 0.12, 5, i); for (let k = 0; k < 3; k++) Pl.disc(Math.cos(k * 1.9 + a) * 0.14, 0.27 + (k % 2) * 0.05, Math.sin(k * 1.9 + a) * 0.14, 0.07, season === 'autumn' ? [0xe08a2a, 0xc8452a, 0xe8b83a][(i + k) % 3] : [0xe8546a, 0xf4cf4c, 0xf4ecf0, 0xb88ae0][(i + k) % 4], null, 4); } Pl.pop(); } } Pl.go(); }
   /* an iron grate round each street tree's foot */
   for (const x of [-12.2, -5.0]) { Pl.go(x, -2.1, 0, -0.03).lay(-0.5, 0.5, -0.42, 0.42, 0.006, 0x26282d); for (const q of [0.3]) Pl.ring(0, 0.01, 0, q, q + 0.05, 0x55585f, 8); Pl.go(); }
 
@@ -317,14 +318,13 @@ export function buildStreet(map, season, east, weather) {
 
   /* ---- trees: instanced trunks and blobs of leaves in the pixel material, dressed for the season ---- */
   const spots = [[-12.2, -2.1, 1], [-5.0, -2.1, 1], [east + 6, 3, 1.1], [east + 7, 9.5, 1.3], [east + 5.6, 15, 1.2]];
-  { const r = rnd(7); for (let x = X0 - 6; x < X1 + 6; x += 2.6 + r() * 1.6) spots.push([x, -12.2 - r() * 3.6, 1.2 + r() * 0.6]); }
+  spots.push(...parkTrees(X1 + 6));
   /* a trunk that spreads at the foot and forks under the leaves */
   const tk = new Prop(60); tk.lathe([[0.2, 0], [0.11, 0.14], [0.1, 1.0]], 5, 0xffffff); /* the boughs: two hidden in the leaves, and in winter the whole bare head of them, each with the snow it carries. [where it leaves the trunk, its tip] */
   const BOUGH = snow ? [[0.7, 0.78, 1.14, 0.28], [0.62, -0.76, 1.08, 0.34], [0.8, -0.32, 1.34, -0.62], [0.86, 0.52, 1.44, -0.44], [0.94, -0.52, 1.52, 0.14], [0.94, 0.16, 1.68, 0.18], [0.74, 0.12, 1.18, 0.74]] : [[0.72, 0.4, 1.18, 0.12], [0.72, -0.36, 1.18, -0.14]];
   for (const [h, x, y, z] of BOUGH) tk.tube(snow ? [[0, h, 0], [x * 0.62, h + (y - h) * 0.42, z * 0.62], [x, y, z]] : [[0, h, 0], [x, y, z]], snow ? [0.06, 0.042, 0.014] : [0.07, 0.04], 0xffffff, 3);
   const trunks = new THREE.InstancedMesh(tk.mesh(null).geometry, night({ color: 0x5a3d28 }, 14, 'plain'), spots.length);
-  /* THE CROWN is one shape: a few clumps, each lumpy, with what is buried inside another one left out. A clump is a little
-     darker underneath and each has its own shade, and the tree's own colour goes over it */
+  /* THE CROWN is one shape: a few clumps, each lumpy, with what is buried inside another one left out. (WHY.md) */
   const blobs = snow ? [] : [[-0.05, 2.25, 0, 0.92], [0.58, 2.0, 0.22, 0.62], [-0.5, 1.88, 0.3, 0.52]];
   const crown = new Prop(300); { const ico = new THREE.IcosahedronGeometry(1, 1).attributes.position, P = [0, 1, 2].map(() => []), lump = (x, y, z) => 1 + 0.13 * Math.sin(x * 5.1 + z * 3.3) * Math.cos(y * 4.7 + x * 2.1);
     blobs.forEach(([bx, by, bz, br], k) => { for (let i = 0; i < ico.count; i += 3) { for (let c = 0; c < 3; c++) { const x = ico.getX(i + c), y = ico.getY(i + c), z = ico.getZ(i + c), l = lump(x + k, y, z); P[c] = [bx + x * br * l, by + y * br * l * 0.94, bz + z * br * l, x, y, z]; }

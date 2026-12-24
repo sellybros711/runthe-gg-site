@@ -1,13 +1,4 @@
-/* Run The Pub: the sound, made in the browser. No audio files.
- *
- * Web Audio only, started on the first tap (browsers block sound before a
- * gesture). Everything is synthesized: the pour is filtered noise, a serve
- * is two glass pings, the register rings, the last call bell, the kitchen's
- * bell, a crowd murmur that rises with the room, and a little bar band from
- * the jukebox once it is bought. Mute lives in the menu and is remembered on
- * the device.
- *
- * This file imports nothing from the game; main.js tells it what happened. */
+/* Run The Pub: the sound, made in the browser. (WHY.md) */
 const KEY = 'rtbar.mute';
 
 export function createSound() {

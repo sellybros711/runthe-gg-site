@@ -1,12 +1,8 @@
 /* Run The Pub: the furniture and the things on the walls, each built the way the real one is.
  *
- * The owner, 2026-12-22: "We need alot more detail and refined furniture and decorations". Every piece here is made on
- * the bench in `props.js` and paints from the sheet in `art.js`. `B` is painted and wooden things, `M` is polished
- * metal, `G` is what glows, and each is one mesh for the whole room however many pieces it holds. A piece stands on
- * its own middle (`go`), keeps the size of its place on the floor, and keeps the heights a guest and a glass use: a
- * seat at 0.5, a table at 0.8, a high top at 1.1. The front of a piece looks south, toward the street. Drawing only. */
-import { cellsOf } from './map.js?v=32';
-import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=35';
+ * The owner, 2026-12-22: "We need alot more detail and refined furniture and decorations". (WHY.md) */
+import { cellsOf } from './map.js?v=51';
+import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=50';
 
 const TAU = Math.PI * 2, Q = Math.PI / 2, BR = 0xc99a4a, GD = 0xffc83d, STEEL = 0xc7ccd1;
 const OAK = 0x6b3f22, WALNUT = 0x5a3420, DARK = 0x3a2114, INK = 0x1c1512, IRON = 0x2c2a2c, CREAM = 0xf0e2c0;
@@ -33,8 +29,7 @@ function chair(p) {
 const seatAt = (B, x, z, turn) => { B.push(x, 0, z, 0, turn); B.stamp('chair', chair); B.pop(); };
 const FACE = { e: Q, w: -Q, n: Math.PI, s: 0 };
 
-/* the post and foot a table stands on. Level 1 is a square post on two crossed planks. A cast foot comes at 4, in brass
-   at 5, and a collar at 7 */
+/* the post and foot a table stands on. (WHY.md) */
 function pedestal(B, M, tl, h, tm, wide = 1) {
   if (tl < 4) {
     B.as(WOOD);
@@ -363,6 +358,8 @@ function bass(B, M) {
   B.push(-0.205, 0.03, 0.036, Q).disc(0, 0.003, 0, 0.02, 0xf4e8b0, null, 7).disc(0, 0.006, 0, 0.011, 0x0c0a08, null, 6).pop();
   B.pop(); B.as(WOOD).pic(-0.12, 0.12, 1.61, 1.655, 0.048, 'bassplate');
 }
+/* how far a player stands from the board */
+export const OCHE = 2.37;
 function wallPiece(B, M, G, it) {
   for (const p of [B, M, G]) p.kind = WOOD;
   switch (it.id) {
@@ -391,7 +388,10 @@ function wallPiece(B, M, G, it) {
       B.bx(-0.41, 0.41, 1.36, 2.24, 0, 0.03, 0x4a2a18, { r: 0.01, off: 'back' }); for (const x of [-0.3, 0.3]) { B.as(WOOD).bx(x - 0.105, x + 0.105, 1.4, 2.2, 0.02, 0.045, 0x6b3f22, { r: 0.008, off: 'back' }); B.pic(x - 0.082, x + 0.082, 1.43, 2.17, 0.0465, x < 0 ? 'scoreslate' : 'scoreslate2'); }
       B.as(PLAIN).push(0, 1.8, 0, Q); M.push(0, 1.8, 0, Q); B.lathe([[0.3, 0.02], [0.3, 0.075], [0.275, 0.085]], 20, 0x14110f); B.disc(0, 0.0855, 0, 0.277, 0xffffff, 'dart', 20); M.hoop(0, 0.087, 0, 0.2, 0.0035, 0xd8dee2, 20, 3); M.hoop(0, 0.087, 0, 0.125, 0.0035, 0xd8dee2, 16, 3); B.pop(); M.pop();
       for (const [x, y, c] of [[0.012, 1.812, 0xffd24a], [-0.07, 1.9, 0xe04a3a], [0.1, 1.7, 0x4a9ae0]]) { M.rod([x, y, 0.08], [x + 0.01, y + 0.03, 0.17], 0.01, 0xd8dee4, 5); B.push(x + 0.013, y + 0.04, 0.2, -0.25, 0, 0.5); for (const t of [0, Q]) B.push(0, 0, t ? 0.002 : 0, 0, 0, t).patch(-0.036, 0.036, -0.008, 0.008, 0, c).pop(); B.pop(); }
-      B.rod([0.24, 1.385, 0.05], [0.3, 1.385, 0.05], 0.01, 0xffffff, 5); break;
+      B.rod([0.24, 1.385, 0.05], [0.3, 1.385, 0.05], 0.01, 0xffffff, 5);
+      /* THE THROW LINE, on the floor at a real one's distance: a rubber mat to stand on, and the line across it. (WHY.md) */
+      { const lay = (x, z0, z1, h, c) => B.quad([-x, h - 0.004, z1], [x, h - 0.004, z1], [x, h, z0], [-x, h, z0], c); B.as(PLAIN); lay(0.4, OCHE - 0.16, OCHE + 0.62, 0.02, 0x5a4838); lay(0.375, OCHE - 0.135, OCHE + 0.595, 0.026, 0x6e2f28); lay(0.375, OCHE - 0.045, OCHE + 0.045, 0.034, 0xf2e2b8); }
+      break;
     }
     case 'lights': { const p = []; for (let k = 0; k <= 8; k++) p.push([-0.5 + k * 0.125, 2.72 - Math.sin(k / 8 * Math.PI) * 0.22, 0.035]); bulbString(B, G, p, 0.032, [0xffd58a, 0xff9a6a, 0xfff2c0]); for (const s of [-1, 1]) M.push(s * 0.5, 2.73, 0, Q).lathe([[0.008, 0], [0.008, 0.035], [0.017, 0.037], [0, 0.044]], 6, BR).pop(); break; }
     case 'mirror': {   // a gilt pub mirror: a carved top, a bevelled glass and the light across it
@@ -412,11 +412,9 @@ function wallPiece(B, M, G, it) {
   }
 }
 
-/* THE EAST WALL IS CUT AWAY while you play, so what hangs on it is seen from behind. It keeps only what faces into the room:
-   an edge left over would hang in the air like a bent wire. What is lit stays whole, so a neon still shows through. */
+/* THE EAST WALL IS CUT AWAY while you play, so what hangs on it is seen from behind. (WHY.md) */
 export const facing = (b) => b.some(i => { const P = b.P, a = i * 9; return (P[a + 3] - P[a]) * (P[a + 7] - P[a + 1]) - (P[a + 4] - P[a + 1]) * (P[a + 6] - P[a]) > 1e-7; });
-/* ONE PLACED PIECE into the three batches. Each is worked out once and kept (its level and its turn are in its name), so
-   building the room again to move a chair only sets the finished pieces down. */
+/* ONE PLACED PIECE into the three batches. (WHY.md) */
 const made = new Map();
 export function drawPiece(B, M, G, map, it, def) {
   const c = it.gx != null ? cellsOf(def, it) : null, key = it.id + (c ? (c.cw >= c.cd ? 'x' : 'y') + (def.seats ? tableLv : '') : it.wall === 'e' ? 'e' : '');

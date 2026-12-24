@@ -1,19 +1,6 @@
 /* Run The Pub: real bottles, and the bottles your bar actually has.
  *
- * The owner, 2026-12-03: "The bottles on the bar and around the scene don't look realistic at all. I want them
- * to look like real alcohol bottles and what is in stock should actually reflect what you have in stock."
- *
- * SHAPES. Every bottle is turned from a profile the way a glassblower's would be: a square whiskey with short
- * shoulders, a round bourbon under red wax, a tall slim vodka, a hexagonal gin, a squat rum, a tequila that
- * tapers to a cork, a liqueur, a cognac decanter, a Bordeaux wine bottle under its foil and a heavy sparkling
- * bottle. Each has its glass, the liquid inside to its level, a label with its name and a cap.
- *
- * STOCK. stockOf() reads the bar: what each open line pours tonight, the ingredients its recipes use, and
- * everything else you have stocked. The open bottle of each sits where it is poured (the shot well, the
- * speed rail, the cocktail station, the top shelf, the wine fridge) and goes down as you pour it; the full
- * spares stand on the back bar. A new pub has one whiskey. Its shelves fill as you stock them.
- *
- * Drawing only: the levels come from the sim's count of what was poured tonight (S.used). */
+ * The owner, 2026-12-03: "The bottles on the bar and around the scene don't look realistic at all. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
 
 /* a profile is [radius, height] from the base up, for a bottle one unit tall; `seg` is how many sides it
@@ -62,8 +49,7 @@ export function bottleFor(cfg, id, isIngredient) {
 const POURS = { wine: 5, sparkling: 6 };
 export const poursOf = (style) => POURS[style] || 16;
 
-/* What the bar has, tonight: { key: { name, color, style, where, at, used } }. `where` is the station the open
-   bottle stands at (null when it is only stocked), `at` its line's y. */
+/* What the bar has, tonight: { key: { name, color, style, where, at, used } }. (WHY.md) */
 export function stockOf(cfg, map, built, layout, used) {
   const n = {}; for (const id in used || {}) { const k = SAME[id] || id; n[k] = (n[k] || 0) + used[id]; }
   const out = {}, add = (b, where, at) => {

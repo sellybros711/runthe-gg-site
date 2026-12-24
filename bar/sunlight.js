@@ -1,24 +1,11 @@
 /* Run The Pub: the low sun, coming in.
  *
- * In play you look down into a room with its front wall left out, so a low sun would light every plank the same. Here it
- * comes in the way it does in a real pub: through the shopfront. `front.js` says where the door and the panes are, and
- * every lit surface asks one question of the sun light the scene already has: does the line from here to the sun pass
- * through an opening? So the panes lie across the floor in gold, climb over the bar and the tables, light whoever walks
- * through them, stretch as the sun goes down and are gone by dark.
- *
- * WHAT IT COSTS. No light, no shadow map and no picture. The question is a few multiplies in the shader every lit
- * material already runs (`patchSun` adds it to three.js's own light loop once, before any material is made), and a
- * strength of 0 skips it, so the home, the after hours room and a night after dark pay nothing for it. Three things are
- * drawn, one draw call each: the soft shade under everything that stands on the floor (all night), and the beams and the
- * dust in them (only while the sun is up).
- *
- * Everything here is in metres outside the world's scaled group: X = x - 4, Z = 7 - y, and a height is times K. */
+ * In play you look down into a room with its front wall left out, so a low sun would light every plank the same. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { K } from './room.js?v=79';
+import { K } from './room.js?v=94';
 
 const MAX_HOLES = 10, FRONT = 7;   // the front wall stands at Z = 7
-/* Shared by every material. They are typed arrays on purpose: three.js copies a vector or a list for each material but
-   hands a typed array on as it is, so one write here reaches them all. */
+/* Shared by every material. (WHY.md) */
 const uSun = new Float32Array(4);     // strength, what still reaches a spot no pane lights, how far west the sun stands, how high
 const uRoom = new Float32Array(4);    // the east wall, the bar's east face, its two ends
 const uTop = new Float32Array(4);     // the bar top's height, the panes' transom, how many openings, nothing
@@ -75,11 +62,7 @@ export function patchSun() {
   for (const id of ['standard', 'physical', 'lambert', 'phong', 'toon']) Object.assign(THREE.ShaderLib[id].uniforms, shared());
 }
 
-/* THE SHADE ON THE FLOOR. A flat piece lies under everyone and everything with legs: a soft dark round where it meets the
-   floor, all night, and in the sun a long shadow away from it. The long one is only drawn where the sun gets in, by the
-   same sum, so it never darkens a floor that is already in shade. `kind` 0 is the round, 1 the long one, 2 a straight run
-   (the foot of a wall or of the bar), dark along one edge. Out on the street 3 is the round and 4 the long one: nothing
-   stands between the sun and the pavement there, so trees and people throw theirs whole. */
+/* THE SHADE ON THE FLOOR. (WHY.md) */
 const MAX_SHADE = 320;
 export function createSunlight(scene) {
   const quad = new THREE.PlaneGeometry(1, 1); quad.rotateX(-Math.PI / 2);
@@ -119,8 +102,7 @@ export function createSunlight(scene) {
     aAt.array.set([x, z, w, d], n * 4); aHow.array.set([kind, dark, edge || 0, 0], n * 4); n++;
   };
 
-  /* THE BEAMS: a few thin sheets leaning in from every pane, brightest at the glass. They are laid out in the shader, so
-     they lean lower as the sun does. */
+  /* THE BEAMS: a few thin sheets leaning in from every pane, brightest at the glass. (WHY.md) */
   const MOTES = 150, beams = new THREE.Group(); beams.visible = false; scene.add(beams);
   const beamU = { ...shared(), uGlow: { value: new THREE.Color(1, 0.7, 0.4) }, uTime: { value: 0 } };
   const beamGeo = new THREE.BufferGeometry();

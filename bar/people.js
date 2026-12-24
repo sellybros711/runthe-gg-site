@@ -4,23 +4,13 @@
  * parts are drawn as instanced meshes: nine draw calls for the whole crowd, whatever they wear (`figure.js`).
  *
  * THE RIG: hips, a torso, a neck and head, upper and lower arms with hands, thighs, shins and shoes, a hairstyle and
- * a face. Builds, heights, skin, hair, clothes and sleeves come from the person's `look` number, so a crowd is
- * varied and the same person always looks the same.
- *
- * THE MOTION: the legs stride by the distance actually walked (no sliding feet), with knees that bend
- * on the swing, a bob and a counter-swing of the arms. The upper body does its own thing at the same
- * time: carry a tray while walking, pour, sip a drink, cheer. Standing still breathes and shifts its
- * weight; a drunk sways. A glass goes to the mouth because the arm is worked out from where the mouth is (`reach`).
- * All of it is drawing: the sim never reads any of it.
- *
- * THE LOOK: smooth rounded bodies with the detail painted on in pixels (the owner, 2026-12-07), and since the furniture
- * was remodelled, clothes with real edges: collars, lapels, hems, hoods, fingers, locks of hair. What a person is made of
- * is `figure.js`. What a person WEARS is here (`put`, "who they are").
- *   Every head is the same size (the owner, 2026-12-03). The build and height are the body's. */
-import { U, HH, TH, FAMILIES, HATS, SOFT, TOPS, family, peopleMaterial, shapeAt, paintAt, faceCell, sleeveOf, warm } from './figure.js?v=1';
+ * a face. (WHY.md) */
+import { U, HH, TH, FAMILIES, HATS, SOFT, TOPS, family, peopleMaterial, shapeAt, paintAt, faceCell, sleeveOf, warm } from './figure.js?v=9';
 
 /* the people are drawn in code, so they are ready at once (snap.js asks before it draws a portrait) */
 export const peopleReady = () => true;
+/* MORE THINGS A BODY CAN DO, taught by cast.js when it arrives (`opts.pose`). `$` strikes one and eases in and out of it */
+export const POSES = {};
 
 const CREAM = 0xf2ede2, TAU = Math.PI * 2;
 /* how many of a part a full room needs, for each person */
@@ -41,9 +31,9 @@ const CLOTH = { 1: LINEN.concat(CHECKS), 2: KNITS.concat(TEE), 4: LEATHER, 5: CH
 const PANTS = [0x2c3a55, 0x3a3a3a, 0x5b4a36, 0x1f2a44, 0x6a6a72, 0x8a7350, 0x4a5240, 0x5a3a34], DENIM = [0x3f68a8, 0x2f4f7f, 0x5a7fb5, 0x28344a], SHOEC = [0x2a2a2c, 0x3a2a1c, 0xe8e4dc, 0x5a1a1a, 0xc23b3b, 0x2f5fa8, 0x4f8a6a, 0xd8a030];
 const TIES = [0xb23a3a, 0x2a4a8a, 0x1f6b3a, 0xc98a2a, 0x6a3a7a], WARM = [0xc0392b, 0xe0a030, 0x2f7a78, 0x6a4a8a, 0x3f6b4a, 0xe07a4a], HATC = [0x7a2f2c, 0x2f4a6a, 0x3f5f46, 0xc98a2a, 0x4a4a50, 0x8a5a3a, 0x5a4a6a, 0xd8cdb8];
 const FRAMES = [0x1c1a1e, 0x5a3218, 0x1c1a1e, 0x8a2a2a, 0xb8923a];
-/* the outfits, by number (`TOPS` in figure.js lists them). A crowd is dealt from MIX, so tees and shirts are common and a
-   suit is rare; a dress or a tank top goes to a softer look only, and the rest take one from EVERYDAY. */
-const PATTERN = { plain: 0, collar: 1, check: 5, stripes: 3, hoodie: 2, jacket: 4, sweater: 7, dress: 9, polo: 10, vneck: 11, tank: 12, blazer: 13, argyle: 14, fairisle: 15, vest: 16, gingham: 17, cardigan: 18, raglan: 19, garden: 20 };
+/* the outfits, by number (`TOPS` in figure.js lists them). (WHY.md) */
+const PATTERN = { plain: 0, collar: 1, check: 5, stripes: 3, hoodie: 2, jacket: 4, sweater: 7, dress: 9, polo: 10, vneck: 11, tank: 12, blazer: 13, argyle: 14, fairisle: 15, vest: 16, gingham: 17, cardigan: 18, raglan: 19, garden: 20,
+  jersey: 6, suit: 8, roll: 21, dungarees: 22, denimjacket: 23, raincoat: 24, puffer: 25, longcoat: 26, henley: 27, gilet: 28, linen: 29, varsity: 30, wrap: 31 };
 const LONG = new Set([2, 4, 5, 7, 8, 13, 14, 15, 16, 17, 18, 19, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]), SHORT = new Set([3, 6, 9, 10, 12, 20]), FOR_HER = new Set([9, 12, 31]);
 const MIX = [0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 7, 7, 8, 9, 9, 10, 10, 11, 11, 12, 13, 13, 21, 21, 22, 23, 23, 27, 27, 28, 28, 29, 29, 30, 31, 31, 0, 11, 1], EVERYDAY = [0, 1, 2, 4, 5, 7, 10, 11, 21, 23, 27, 28, 29], WORK = [0, 1, 10, 11, 27, 29];
 const KNIT = new Set([2, 7, 14, 15, 18, 21, 30, 33]), COLLARED = new Set([1, 5, 17, 29, 32, 28]), THICK = new Set([2, 4, 8, 13, 23, 24, 25, 26, 30, 34, 28, 22]);
@@ -53,18 +43,35 @@ const TIED = new Set([2, 4, 8, 15, 18, 19, 22, 16, 5, 10]);
 /* a build: how wide the frame is, and how heavy (the shader's weight, 0 lean to 1 heavy) */
 const BUILDS = { slim: [0.9, -0.3], medium: [1, 0.05], broad: [1.1, 0.3], heavy: [1.1, 1] };
 const WEIGHTS = [-0.25, -0.1, 0, 0, 0.1, 0.2, 0.35, 0.5, 0.7, 0.9, 1, 0.05];
-/* THE REGULARS, known across the room. `CONFIG.regulars` says what each wears; this is the one thing you would know them by.
-   They are found by the shirt and hair they always have on. */
+/* THE REGULARS, known across the room. (WHY.md) */
 const KNOWN = {
   0x8a2b22: { hair: 20, top: 32, beard: 0, skin: 3, brow: 4 },                                                        // Earl: white beard, red flannel, braces
-  0xb59ad6: { top: 33, frame: 0xd0a040, skin: 3, ear: 7, earC: 0xf4ead8, lips: 0xc05a6a, bottom: 3, tie: 0x8a6ac0 },     // Dot: a white bun, gold rims, pearls
+  0xb59ad6: { top: 33, frame: 0xd0a040, skin: 3, ear: 7, earC: 0xf4ead8, lips: 0xc05a6a, bottom: 3, tie: 0x8a6ac0, band: 0x8a6ac0 },     // Dot: a white bun, gold rims, pearls
   0x3a5a8a: { hair: 25, top: 28, under: 0xd0661e, hat: 0x23405e, beard: 3, roll: 1, brow: 2 },                          // Big Al: a trucker's cap, an orange gilet, a great beard
-  0xe0604a: { hair: 27, top: 4, tie: 0xe8304a, ear: 6, earC: 0xe0b040, lips: 0xc03a48, under: CREAM, eyes: 0 },          // Marisol: long waves and a red flower
+  0xe0604a: { hair: 27, top: 4, band: 0xe8304a, ear: 6, earC: 0xe0b040, lips: 0xc03a48, under: CREAM, eyes: 0 },          // Marisol: long waves and a red flower
   0x24476a: { hair: 26, top: 22, hat: 0xd8cdb8, under: 0xe8ae1c, legs: 0xe8ae1c, beard: 3, boots: 0x2a3a34, brow: 4 },    // Sully: yellow oilskins and a red beard
   0x4f7a3a: { beard: 6, whisk: 0xe8e4da, brow: 4, skin: 3, eyes: 1 },                                                  // Hank: bald, with a great white moustache
   0x2f8a8a: { specs: 5, frame: 0xd03a34, lips: 0xb8323e, under: 0xe0a83a, ear: 7, earC: 0xe0b040 },                      // Ruth: red glasses under a black bob
   0x6a3a6a: { hair: 28, top: 34, beard: 8, specs: 8, frame: 0xd0a040, lens: 0xb8506a },                               // Otis: a great grey afro, rose glasses, gold
 };
+/* AND THEY DRESS FOR THE SEASON (the owner, 2026-12-29). (WHY.md) */
+const SEASONAL = {
+  0x8a2b22: { summer: [0xc75a4c, 0x9a8460, { roll: 1 }], autumn: [0x9a2f25, 0x4a4036, { top: 28, under: 0x6a4a2c }], winter: [0x5e5044, 0x3a3a44, { top: 26, tie: 0xb8302a }] },
+  0xb59ad6: { summer: [0xe2d0f2, 0xb9a4cc, { top: 1 }], autumn: [0x7c5a9e, 0x5a4438, { top: 21 }], winter: [0x8468a8, 0x4a3c58, { top: 26, tie: 0xf0e6d8 }] },
+  0x3a5a8a: { summer: [0xd8701e, 0x6a86ae, { top: 0, bottom: 2 }], autumn: [0xcc621c, 0x3a3f47, { top: 5 }], winter: [0x2f3f5c, 0x2c3340, { top: 26, tie: 0xe0701e, roll: 0 }] },
+  0xe0604a: { summer: [0xe8664e, 0x2f4f7f, { top: 9 }], autumn: [0x8f5836, 0x2c3a52, { under: 0xe0604a }], winter: [0xc4503e, 0x2c3a52, { top: 26, tie: 0xf2e2c4 }] },
+  0x24476a: { summer: [0x24476a, 0xe8ae1c, { top: 3, under: 0xf2ede2 }], autumn: [0xe8ae1c, 0x2f3a44, { top: 24, tie: 0x24476a }], winter: [0x25395a, 0x3a3a3a, { top: 26, tie: 0xe8ae1c }] },
+  0x4f7a3a: { summer: [0xb4cc98, 0xc4ae84, { top: 29, roll: 1 }], autumn: [0x4a6636, 0x5b4a36, { top: 7 }], winter: [0x3a5a34, 0x4a3e30, { top: 26, tie: 0xe0cfa4 }] },
+  0x2f8a8a: { summer: [0x3fa8a4, 0x4a3a2a, { top: 31, under: 0xe0a83a }], autumn: [0xc48f2a, 0x24595c, { top: 21 }], winter: [0x256468, 0x3a2e24, { top: 26, tie: 0xe0a83a }] },
+  0x6a3a6a: { summer: [0xb88cc4, 0xd6cab6, { top: 29, roll: 1 }], autumn: [0x3a2a30, 0x4a3450, { top: 4, under: 0x8e4a92 }], winter: [0x5e3264, 0x2a2430, { top: 26, tie: 0xe0b040 }] },
+};
+/* what a regular wears in a season: `wear` as CONFIG.regulars has it, changed. (WHY.md) */
+const dressed = new Map();
+export function seasonWear(wear, season) {
+  const d = SEASONAL[wear.shirt] && SEASONAL[wear.shirt][season]; if (!d) return wear;
+  const key = wear.shirt + season; if (!dressed.has(key)) dressed.set(key, { ...wear, shirt: d[0], pants: d[1], sleeves: 0, known: { ...KNOWN[wear.shirt], ...d[2] } });
+  return dressed.get(key);
+}
 /* WHO WALKS INTO THE STORY. `CONFIG.story` gives each a shirt and trousers and no more, and they are found by those. */
 const CALLERS = {
   0x8a2b22: { outfit: 5, hair: 0, hairColor: 0xc2c0ba, skin: 0xf2c9a1, face: 'beard', glasses: false, body: 'broad' },   // Earl, as he is on his stool
@@ -98,7 +105,7 @@ export function createPeople(THREE, scene, opt) {
     scene.add(x); meshes.set(key, x); counts.set(x, 0); return x;
   };
   /* THE SHADOW is thrown by one plain shape stood in for a head, a body and four limbs, never by the parts: nobody can tell
-     on the floor. It is there for the shadow and nothing else, so when its turn comes in the picture it has nobody to draw. */
+     on the floor. (WHY.md) */
   const cast = new THREE.InstancedMesh(new THREE.LatheGeometry([[0, -1], [0.92, -0.72], [0.92, 0.72], [0, 1]].map(([r, y]) => new THREE.Vector2(r, y)), 7), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), MAXF * 10);
   cast.castShadow = true; cast.count = 0; cast.frustumCulled = false; scene.add(cast); counts.set(cast, 0);
   { let n = 0; cast.onBeforeRender = () => { n = cast.count; cast.count = 0; }; cast.onAfterRender = () => { cast.count = n; }; }
@@ -148,9 +155,7 @@ export function createPeople(THREE, scene, opt) {
   let frame = 0; const face = {};
   const ease = (k) => k * k * (3 - 2 * k), rig = { root, hips, spine, chest, neck, head, L, Rt, reach };
   const handW = new THREE.Vector3(), handLW = new THREE.Vector3(), headW = new THREE.Vector3();
-  /* A HAND TO A SPOT. Two lengths of arm and where the hand must be say how far the elbow bends. The elbow hangs down and a
-     little out. `k` is how much of the way there, from the pose the arm had. The spot is in the head's own space or the
-     chest's, so a glass meets the mouth whatever the head and the back are doing. */
+  /* A HAND TO A SPOT. (WHY.md) */
   const rv = new THREE.Vector3(), r1 = new THREE.Vector3(), r2 = new THREE.Vector3(), r3 = new THREE.Vector3(), mE = new THREE.Matrix4(), mF = new THREE.Matrix4(), qa = new THREE.Quaternion();
   function reach(S, from, x, y, z, k) {
     if (k <= 0) return;
@@ -182,11 +187,10 @@ export function createPeople(THREE, scene, opt) {
     s.phi += moved / 0.62 * Math.PI;
     const w = s.moving, phi = s.phi;
 
-    /* WHO THEY ARE: build, height, hair, clothes, from their look. `bit` is a few of its digits, `more` a few of the same
-       number stirred, for the small things. */
+    /* WHO THEY ARE: build, height, hair, clothes, from their look. (WHY.md) */
     const h2 = Math.imul(look ^ (look >>> 15), 0x2c1b3c6d) >>> 0, h3 = Math.imul(h2 ^ (h2 >>> 12), 0x297a2d39) >>> 0;
     const bit = (sh, n) => ((look >>> sh) & 0xffff) % n, more = (sh, n) => ((h2 >>> sh) & 0xffff) % n, also = (sh, n) => ((h3 >>> sh) & 0xffff) % n;
-    const K = opts.outfit != null && opts.shirt != null && opts.hairColor != null && KNOWN[opts.shirt] || null;
+    const K = opts.known || opts.outfit != null && opts.shirt != null && opts.hairColor != null && KNOWN[opts.shirt] || null;
     const B = BUILDS[opts.body], build = B ? B[0] : 0.92 + bit(13, 5) * 0.045, tall = 0.95 + bit(17, 5) * 0.025;
     /* WEIGHT: lean to heavy, apart from how wide the frame is */
     const fat = B ? B[1] : WEIGHTS[bit(23, WEIGHTS.length)];
@@ -194,7 +198,7 @@ export function createPeople(THREE, scene, opt) {
     let hairStyle = K && K.hair != null ? K.hair : opts.hair != null ? opts.hair : born;
     const whiskers = opts.face != null ? opts.face : SOFT.has(opts.hair != null ? opts.hair : born) ? 'clean' : ['beard', 'stache', 'clean', 'clean', 'clean', 'beard', 'clean'][bit(15, 7)];
     /* a softer look: lashes, a finer brow, a narrower frame, and the only ones a dress or a skirt is dealt to */
-    const femme = SOFT.has(hairStyle) && whiskers === 'clean', cut = femme ? 1 : 0;
+    const femme = !!(K && K.her) || SOFT.has(hairStyle) && whiskers === 'clean', cut = femme ? 1 : 0;
     /* a hat for the weather goes on over the hair they have */
     if (opts.hat != null) hairStyle = femme ? 31 : opts.hat;
     const bald = opts.bald || hairStyle === 12, hat = HATS.has(hairStyle);
@@ -207,8 +211,8 @@ export function createPeople(THREE, scene, opt) {
     const bottom = outfit === 9 || outfit === 31 ? 3 : outfit === 22 ? 0 : K && K.bottom != null ? K.bottom : opts.bottom != null ? opts.bottom : (opts.pants != null || outfit === 8 || outfit === 13) ? 0 : femme ? [0, 1, 2, 3, 3, 1][bit(9, 6)] : [0, 0, 1, 1, 2, 0][bit(9, 6)];
     /* the face: brows, whiskers, glasses, what the skin wears, what hangs from an ear */
     const eyeShape = K && K.eyes != null ? K.eyes : also(2, 4), brow = K && K.brow != null ? K.brow : femme ? (also(5, 3) ? 1 : 0) : [0, 2, 3, 0, grey ? 4 : 0][also(5, 5)];
-    const beard = K && K.beard != null ? K.beard : whiskers === 'beard' ? (opts.face != null ? 0 : [0, 1, 1, 2, 3, 7, 0][also(7, 7)]) : whiskers === 'stache' ? (opts.face != null ? 4 : [4, 4, 5, 6, 8][also(7, 5)]) : -1;
-    const asked = opts.glasses, specs = K && K.specs != null ? K.specs : asked != null ? (asked ? { glassesRound: 1, shades: 2 }[asked] || 0 : -1) : bit(11, 6) === 0 ? [0, 1, 0, 2, 5, 1, 4, 3][also(9, 8)] : -1;
+    const beard = K && K.beard != null ? K.beard : opts.beard != null ? opts.beard : whiskers === 'beard' ? (opts.face != null ? 0 : [0, 1, 1, 2, 3, 7, 0][also(7, 7)]) : whiskers === 'stache' ? (opts.face != null ? 4 : [4, 4, 5, 6, 8][also(7, 5)]) : -1;
+    const asked = opts.glasses, specs = K && K.specs != null ? K.specs : opts.specs != null ? opts.specs : asked != null ? (asked ? { glassesRound: 1, shades: 2 }[asked] || 0 : -1) : bit(11, 6) === 0 ? [0, 1, 0, 2, 5, 1, 4, 3][also(9, 8)] : -1;
     const paintedLips = K ? K.lips : femme && opts.face == null && also(11, 3) === 0 ? [0xb8404a, 0xc05a6a, 0x9a3a4a][also(13, 3)] : null;
     const skinTile = K && K.skin != null ? K.skin : opts.face != null ? 1 : grey && also(12, 3) ? (femme || beard >= 0 ? 3 : 7) : paintedLips ? 6 : bit(3, 7) === 0 ? 2 : !femme && beard < 0 && also(14, 3) === 0 ? 4 : also(15, 9) === 0 ? 5 : 1;
     const ear = K ? (K.ear != null ? K.ear : -1) : opts.face == null && femme && TIED.has(hairStyle) && also(16, 3) ? 6 + also(4, 2) : -1;
@@ -251,8 +255,7 @@ export function createPeople(THREE, scene, opt) {
       S.up.rotation.x = -Math.sin(ph) * 0.42 * w + 0.03; S.el.rotation.x = -0.18 - Math.max(0, -Math.sin(ph)) * 0.35 * w;
       S.sh.rotation.z = S.s * (0.1 + Math.max(0, fat) * 0.1 + 0.02 * Math.sin(t * 1.8 + look));   // a bigger body holds its arms a little wider
     }
-    /* DRUNK, and it shows (the owner, 2026-12-04: "I also want the characters to get visibly drunk"). Warm and funny:
-       they lean and loll, hiccup, go red in the face, and bubbles pop over their head. `drunk` is 0 to 1. */
+    /* DRUNK, and it shows (the owner, 2026-12-04: "I also want the characters to get visibly drunk"). (WHY.md) */
     const drunk = Math.max(0, Math.min(1, opts.drunk || 0));
     let hic = 0;
     if (drunk >= 0.4) {
@@ -288,9 +291,7 @@ export function createPeople(THREE, scene, opt) {
       const k = Math.sin(t * 5 + look);
       Rt.up.rotation.x = -2.5; Rt.up.rotation.z = 0.35 + k * 0.18; Rt.el.rotation.x = -0.35; Rt.el.rotation.z = k * 0.25; head.rotation.y = 0;
     }
-    /* GUESTS SETTLE IN (the owner, 2026-12-13: a cozy game; "guests settle in" from the cozy plan). Small gestures, each
-       0 to 1 as it plays: a look round on the way in, a scoot onto the seat, fingers tapping and a lean while they
-       wait, a glass raised when the drink lands, a laugh with a neighbour, a wave on the way out. Drawing only. */
+    /* GUESTS SETTLE IN (the owner, 2026-12-13: a cozy game; "guests settle in" from the cozy plan). (WHY.md) */
     if (opts.peer && !seated) head.rotation.y = Math.sin(t * 2.3 + look) * 0.75;
     if (opts.settle > 0 && seated) {
       /* down onto the seat with a bounce, and a shuffle to get comfortable */
@@ -352,14 +353,14 @@ export function createPeople(THREE, scene, opt) {
     let trays = opts.tray || 0, holdR = sipping || toastE > 0.25 || trays === 1 || mode === 'pour' ? 1 : opts.wave ? 2 : trays > 1 ? 2 : 0, holdL = opts.bye > 0.2 && !seated ? 2 : trays > 1 ? 2 : mode === 'pour' ? 1 : 0;
     if (trays > 1) for (const S of [L, Rt]) S.palm.rotation.y = S.s * 1.35;
     /* somebody who plays, or who listens (acts.js): it has the last word on the pose, and may give a face */
-    if (opts.act) { const f = opts.act(rig, t, opts); if (f) { if (eyes !== 2) eyes = f.eyes; mouth = f.mouth; lift = f.lift; if (f.hold) holdR = holdL = f.hold; } }
+    { const act = opts.act || (opts.pose || s.pose) && POSES.$, f = act && act(rig, t, opts, s); if (f) { if (f.lift != null) { if (eyes !== 2) eyes = f.eyes; mouth = f.mouth; lift = f.lift; } if (f.hold) holdR = holdL = f.hold; if (f.holdR != null) holdR = f.holdR; if (f.holdL) holdL = f.holdL; } }
     root.updateMatrixWorld(true);
 
     /* DRAW: every part into its family's mesh, in this person's colours */
-    const light = lum(shirt) > 0.62, legs = outfit === 22 ? (K && K.legs) || JEAN[more(5, JEAN.length)] : bottom === 1 && opts.pants == null ? DENIM[bit(2, DENIM.length)] : pants, one = outfit === 9 || outfit === 31;
+    const light = lum(shirt) > 0.62, legs = outfit === 22 ? (K && K.legs) || opts.trim || JEAN[more(5, JEAN.length)] : bottom === 1 && opts.pants == null ? DENIM[bit(2, DENIM.length)] : pants, one = outfit === 9 || outfit === 31;
     /* what is under a jacket, the second stripe, the lining: the top's second colour, and its third */
     const inner = [CREAM, 0x2f3238, 0xb9b4aa, 0xd0a848, 0x8a3a34, 0x5a7a8a], under = K && K.under != null ? K.under : opts.trim != null ? opts.trim : outfit === 3 ? (light ? shade(shirt, 0.55) : CREAM) : outfit === 4 || outfit === 13 || outfit === 23 ? inner[more(7, 6)] : outfit === 7 ? CREAM : outfit === 6 ? (light ? shade(shirt, 0.5) : 0xf2c94c) : outfit === 22 ? legs : outfit === 28 ? PUFFS[more(7, PUFFS.length)] : outfit === 30 ? shade(shirt, 0.5) : outfit === 31 ? shade(shirt, 0.6) : shade(shirt, light ? 0.8 : 1.25);
-    const third = K && K.tie != null ? K.tie : outfit === 8 ? TIES[more(7, TIES.length)] : outfit === 26 ? WARM[more(7, WARM.length)] : outfit === 24 ? shade(shirt, 0.6) : WARM[more(11, WARM.length)];
+    const third = K && K.tie != null ? K.tie : opts.tie != null ? opts.tie : outfit === 8 ? TIES[more(7, TIES.length)] : outfit === 26 ? WARM[more(7, WARM.length)] : outfit === 24 ? shade(shirt, 0.6) : WARM[more(11, WARM.length)];
     const thick = THICK.has(outfit) || bottom === 3;
     emit('torso', chest, shapeAt.torso(outfit, cut, seated), outfit, shirt, under, skin, third);
     if (opts.apron) emit('torso', chest, shapeAt.apron(cut, opts.body != null || more(13, 2), thick), paintAt.apron, typeof opts.apronColor === 'string' ? parseInt(opts.apronColor.slice(1), 16) : opts.apronColor != null ? opts.apronColor : 0x26262a);
@@ -381,11 +382,11 @@ export function createPeople(THREE, scene, opt) {
         bubN.rotation.set(a, a * 0.7, 0); bubN.updateMatrix(); bubbles.setMatrixAt(m, bubN.matrix); counts.set(bubbles, m + 1);
       }
     }
-    const band = K && K.tie != null ? K.tie : WARM[also(3, WARM.length)];
+    const band = K && K.band != null ? K.band : K && K.tie != null ? K.tie : WARM[also(3, WARM.length)];
     if (hat) emit('hair', head, hairStyle, hairStyle, K && K.hat != null ? K.hat : opts.capColor != null ? opts.capColor : HATC[also(10, HATC.length)], opts.bald ? skin : hairC, skin, hairStyle === 11 || hairStyle === 31 ? CREAM : band);
     else if (!bald) emit('hair', head, hairStyle, hairStyle, hairC, hairC, skin, band);
     if (beard >= 0) emit('beard', head, beard, 0, K && K.whisk || (grey ? hairC : shade(hairC, 1.08)));
-    if (specs >= 0) emit('glasses', head, specs, 0, K && K.frame || (specs === 3 || (specs === 1 && opts.glasses == null) ? 0xc89a40 : opts.glasses != null ? 0x1c1a1e : FRAMES[also(14, FRAMES.length)]), K && K.lens || (specs === 3 ? 0x4a4030 : 0x26242c));
+    if (specs >= 0) emit('glasses', head, specs, 0, K && K.frame || opts.frame || (specs === 3 || (specs === 1 && opts.glasses == null) ? 0xc89a40 : opts.glasses != null ? 0x1c1a1e : FRAMES[also(14, FRAMES.length)]), K && K.lens || opts.lens || (specs === 3 ? 0x4a4030 : 0x26242c));
     if (ear >= 0) emit('glasses', head, ear, 0, K && K.earC || (also(2, 2) ? 0xe0b040 : 0xe8e4dc));
     /* the sleeves: the top's own cloth, but a waistcoat shows its shirt and a raglan its trim. A shirt's are rolled at work. */
     const arm = outfit === 16 ? CREAM : outfit === 19 ? under : shirt, bare = outfit === 12 || outfit === 9, sl = outfit === 16 || outfit === 19 || outfit === 22 || outfit === 28 ? 0 : sleeveOf(outfit), roll = !shortSleeves && (K && K.roll || outfit === 31 || (COLLARED.has(outfit) || outfit === 27 || outfit === 0) && (opts.apron || (opts.body == null && !K && also(9, 3) === 0)));

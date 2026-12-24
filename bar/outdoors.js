@@ -1,11 +1,8 @@
 /* Run The Pub: what stands on the street and at the pub's front, made on the same bench as the furniture (`props.js`).
  *
  * The owner, 2026-12-22: "We need alot more detail and refined furniture and decorations", and of the street before it:
- * "the scenery needs to have the exact same design treatment as the bar". `street.js` puts these in its own unlit
- * batches and `front.js` in its lit ones, so nothing here has a material. Each is built facing the road, around where
- * `p` stands. `w` is the batch for wood, `s` the one for iron and stone: out on the street they are the same. The side
- * that faces away from the road is left off: no camera is ever behind it. */
-import { WOOD, PLAIN, CROSS, STONE } from './props.js?v=35';
+ * "the scenery needs to have the exact same design treatment as the bar". (WHY.md) */
+import { WOOD, PLAIN, CROSS, STONE } from './props.js?v=50';
 
 const Q = Math.PI / 2, IRON = 0x1c1d21, STEEL = 0xaab0b8;
 
@@ -107,8 +104,7 @@ export function awning(s, x0, x1, y, out, drop, c1, c2) {
   for (let i = 0; i < n; i++) { const a = x0 + i * w, c = i % 2 ? c2 : c1; s.quad([a, y, 0], [a, y1, out], [a + w, y1, out], [a + w, y, 0], c); s.quad([a, y1, out], [a + w * 0.5, y1 - 0.17, out + 0.005], [a + w, y1, out], [a + w * 0.5, y1, out], c); }
   for (const x of [x0, x1]) { const A = [x, y, 0], B = [x, y1, out], C = [x, y1, 0]; if (x === x1) s.tri(A, B, C, c1); else s.tri(A, C, B, c1); s.rod([x, y1, 0], [x, y1, out], 0.014, IRON, 3); }
 }
-/* A CAR, x forward, y up, z the side to the kerb. Its side is one outline with the arches cut out of it and the edge rolled
-   over, the cabin another. `lamps` is the batch for what is lit. `far` drives the other way, so its other side is made. */
+/* A CAR, x forward, y up, z the side to the kerb. (WHY.md) */
 export function car(c, lamps, color, o = {}) {
   const dk = (k) => ((color >> 16 & 255) * k << 16) | ((color >> 8 & 255) * k << 8) | (color & 255) * k, dark = dk(0.7), CH = 0xc4c8ce, GL = 0x1d2c40, S = o.far ? -1 : 1, H = 1.0;
   c.as(PLAIN); if (o.far) { c.push(0, 0, 0, 0, Math.PI); lamps.push(0, 0, 0, 0, Math.PI); }

@@ -4,23 +4,27 @@
  *
  * `hub` is what main.js lends. What changes is read through it each time and never kept: the night (`hub.S`), its map (`hub.ctx`), the pub
  * (`hub.bar`), whether the home is up (`hub.homeOn`) and whether a card holds the clock (`hub.paused`). */
-import { CONFIG } from './config.js?v=68';
-import { canPlace, canHang, canSpot, placeOf } from './map.js?v=32';
-import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk } from './sim.js?v=81';
-import { wearOpts } from './render.js?v=134';
-import { loadNew } from './room.js?v=79';
+import { CONFIG } from './config.js?v=87';
+import { canPlace, canHang, canSpot, placeOf } from './map.js?v=51';
+import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes } from './sim.js?v=96';
+import { wearOpts } from './render.js?v=149';
+import { seasonWear } from './people.js?v=51';
+import { seasonOf } from './street.js?v=78';
+import { loadNew } from './room.js?v=94';
 import { late } from './late.js?v=1';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
-const { tomorrowOf } = await late('./tomorrow.js?v=25');
-const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await late('./icons.js?v=11');
+const { tomorrowOf } = await late('./tomorrow.js?v=40');
+const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await late('./icons.js?v=23');
 const { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } = await late('./juice.js?v=1');
-const { makeBot } = await late('./bot.js?v=79');
-const { GUIDE } = await late('./guide.js?v=1');
-const { PLAY_CSS } = await late('./playstyle.js?v=1');
+const { makeBot } = await late('./bot.js?v=94');
+const { GUIDE } = await late('./guide.js?v=4');
+const { PLAY_CSS } = await late('./playstyle.js?v=4');
+const LIVING = await late('./living.js?v=1');
 
 export function createPlay(hub) {
 { const st = document.createElement('style'); st.textContent = PLAY_CSS; document.head.appendChild(st); document.body.classList.add('styled'); document.getElementById('how').innerHTML = GUIDE; }   // the night's parts are shown from here on
 const { $, renderer, money, sound, snap, paintAcct, ME_LOOK, begin, paintHome, KID } = hub;
+renderer.lend(LIVING);   // the cast, and how a guest stands at the dartboard
 const ICON = {
   ice: () => '<svg viewBox="0 0 24 24"><rect x="4" y="9" width="7" height="7" rx="1.5" fill="#dff3ff" stroke="#fff" stroke-width="1.2"/><rect x="12" y="6" width="7" height="7" rx="1.5" fill="#bfe6ff" stroke="#fff" stroke-width="1.2"/><rect x="11" y="13.5" width="7" height="7" rx="1.5" fill="#cfeeff" stroke="#fff" stroke-width="1.2"/></svg>',
   phone: () => '<svg viewBox="0 0 24 24"><path d="M7 3h4l1.5 4.5-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5L21 13v4a2 2 0 0 1-2 2A16 16 0 0 1 5 5a2 2 0 0 1 2-2z" fill="#ffcf7a"/></svg>',
@@ -34,6 +38,7 @@ const ICON = {
 };
 /* every drink and dish has its own picture (icons.js) */
 const drinkIcon = (d) => d === 'empties' ? ICON.empties() : drinkArt(CONFIG, d);
+const crew = LIVING.createCrew({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, $, CONFIG, snap, sound, money, drinkIcon: (d) => drinkIcon(d) });
 const STAGE_COL = { chatty: 'var(--ok)', loud: 'var(--warn)', sloppy: 'var(--hot)', done: 'var(--bad)' };
 const STAGE_WORD = { fresh: '', chatty: 'Chatty', loud: 'Loud', sloppy: 'Sloppy', done: 'Done' };
 const money2 = (n) => '$' + n.toFixed(2);
@@ -90,7 +95,7 @@ const tiles = {};
 const GROUPS = CONFIG.menu.groups;
 const RAIL = ['ice', 'wash', 'pass', 'taps', 'cocktails', 'shots', 'rail', 'sink', 'shelf', 'fridge', 'phone', 'sign'];
 /* still owed from the tray: guests whose order you took, less what is already poured */
-const owedOf = (dk) => Math.max(0, hub.S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && p.taken && p.want === dk && !hub.S.staff.some(V => covers(hub.ctx, V, p))).length - hub.S.player.tray.filter(c => c.d === dk).length);
+const owedOf = (dk) => hub.S.rules ? Math.max(0, hub.S.patrons.reduce((n, p) => n + (p.state === 'want' && p.taken && !hub.S.staff.some(V => V.claimed.includes(p.id)) && !(p.place < 0 && hub.S.staff.some(V => covers(hub.ctx, V, p))) ? owes(hub.ctx, p).filter(d => d === dk).length : 0), 0) - hub.S.player.tray.filter(c => c.d === dk).length) : Math.max(0, hub.S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && p.taken && p.want === dk && !hub.S.staff.some(V => covers(hub.ctx, V, p))).length - hub.S.player.tray.filter(c => c.d === dk).length);
 /* the line to walk to at a station: the one most owed, else its first */
 function lineFor(g) {
   const ls = groupLines(hub.ctx, g); let best = ls[0], n = 0;
@@ -115,7 +120,7 @@ function labelTiles(map) {
     const icon = G ? stationArt(id) : id === 'ice' ? ICON.ice() : id === 'wash' ? ICON.washer() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : id === 'pass' ? ICON.kitchen() : drinkIcon(s.drink);
     /* a phone shows the station's name; the side panel on a wide screen also says what it pours */
     const short = id === 'wash' ? 'Washer' : label;
-    const sub = G ? '<small class="sub">' + drinks.map(D => D.short || D.name).join(' · ') + '</small>' : '';
+    const sub = G ? '<small class="sub">' + drinks.map(D => (D.short || D.name).replace(/ /g, '\u00a0')).join(' · ') + '</small>' : '';
     b.innerHTML = icon + '<span class="nm">' + short + '</span><span class="fn">' + label + sub + '</span><i class="badge"></i>';
   }
 }
@@ -141,14 +146,18 @@ function patEl(p) {
   return o;
 }
 /* A TAP ON A GUEST. A regular who knows you and wants the usual is one tap: you go and pour it, and it is walked over. */
-function tapGuest(p) { if (usualUp(p) && hub.ctx.seats[p.seat] && hub.ctx.seats[p.seat].kind === 'stool') command(hub.S, 'then', 'u', p.id); else command(hub.S, 'then', 'p', p.id, p.state === 'ride' ? 'cab' : null); }
+function tapGuest(p) { if (!hub.S.rules && usualUp(p) && hub.ctx.seats[p.seat] && hub.ctx.seats[p.seat].kind === 'stool') command(hub.S, 'then', 'u', p.id); else command(hub.S, 'then', 'p', p.id, p.state === 'ride' ? 'cab' : null); }
 /* a regular's hearts beside their name */
+/* one of the cast wears their own small picture on the bubble until they have had a drink: it says who is asking */
+const propTag = (p) => { const a = p.cast && !p.drinks && LIVING.castArt(p.cast); return a ? '<i class="prop">' + a.icon + '</i>' : ''; };
 const heartTag = (p) => p.who ? '<u class="hn">' + heartArt(true) + (p.hearts || 0) + '</u>' : '';
 let cutFor = 0;
 function showCut(id, near) {
   const r = near.getBoundingClientRect(), m = $('cutMenu');
-  cutFor = id; m.classList.add('on');
-  m.style.left = Math.max(8, Math.min(innerWidth - 140, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+  /* a tap on one of the cast says who they are, in a line, above the button */
+  const q = hub.S.patrons.find(x => x.id === id), a = q && q.cast && LIVING.castArt(q.cast), w = $('cutWho'); w.hidden = !a; w.textContent = a ? a.about : '';
+  cutFor = id; m.classList.add('on'); m.classList.toggle('who', !!a);
+  m.style.left = Math.max(8, Math.min(innerWidth - (a ? m.offsetWidth + 8 : 140), r.left)) + 'px'; m.style.top = Math.min(r.bottom + 6, innerHeight - m.offsetHeight - 8) + 'px';
 }
 function hideCut() { $('cutMenu').classList.remove('on'); cutFor = 0; }
 $('cutBtn').addEventListener('click', (e) => { e.stopPropagation(); if (cutFor) command(hub.S, 'use', 'p', cutFor, 'cutoff'); hideCut(); });
@@ -226,6 +235,8 @@ const BYE_WX = { rain: ['Stay dry, boss.', 'Good night to be inside.', 'Still co
 const BYE = ['Night, boss.', 'See you tomorrow.', 'Good pour tonight.', 'Same time tomorrow?', 'Best seat in town.', 'Thanks for the drink.', 'Tell Earl I said hi.'], BYE_MAX = 4, byeState = new Map();
 let byeNo = 0, byeN = 0;
 const fxLater = [];
+/* are you beside them, so the glass came out of your hand and not a hire's */
+const near = (q) => { const P = hub.S.player; return Math.hypot(P.x - q.x, P.y - q.y) < 2.6; };
 const drinkByName = {}; for (const id in CONFIG.drinks) drinkByName[CONFIG.drinks[id].name] = id;
 const gl = { x: 0, y: 0 };   // where a guest is drawn this frame (render.js glides between ticks)
 function drawOverlays() {
@@ -259,17 +270,25 @@ function drawOverlays() {
         if (p.state === 'out' && was && was !== 'in' && p.lastDrink && !pov && byeN < BYE_MAX && (p.id + hub.S.no) % 3 === 0 && stage !== 'done' && stage !== 'sloppy' && !hub.S.fx.some(f => f.id === p.id && f.k === 'say' && hub.S.tick - f.tick < 40)) { byeN++; const wxl = BYE_WX[weatherOf(CONFIG, hub.S.no, hub.S.seed)], line = wxl && byeN % 2 ? wxl[(p.id + hub.S.no) % wxl.length] : BYE[(p.id * 5 + hub.S.no) % BYE.length]; floatAt(p.x + 0.3, p.y, 2.6, line, 'say'); } } }
     const seat = p.seat >= 0 ? hub.ctx.seats[p.seat] : null;
     /* AT A TABLE the order and the drinks owed are the table's: one chip for all of it (below), none a guest */
-    const tbl = seat && seat.table && p.state === 'want' ? seat.table : 0;
+    /* counter service: at the bar or the food window a guest wears a chip of their own, and a round is one chip with all of it on */
+    const up = p.place >= 0 && p.state === 'want', afoot = p.state === 'up' || p.state === 'carry' || p.state === 'back';
+    const tbl = seat && seat.table && p.state === 'want' && !up ? seat.table : 0, his = p.state === 'want' ? crew.colourOf(p) : '', ordered = p.round && p.taken ? owes(hub.ctx, p) : null;
     if (tbl) { let T = tbls.get(tbl); if (!T) tbls.set(tbl, T = { ps: [], seat }); T.ps.push(p); }
     const mood = p.state === 'want' ? moodOf(Math.max(0, p.pat / p.patMax)) : -1;
-    const key = p.state + '|' + (p.want || '') + '|' + !!p.taken + '|' + stage + '|' + pov + '|' + tbl + '|' + mood;
+    const key = p.state + '|' + (p.want || '') + '|' + !!p.taken + '|' + stage + '|' + pov + '|' + tbl + '|' + mood + '|' + (ordered ? ordered.join() : '') + '|' + (p.fired || '') + '|' + his;
     if (key !== o.key) {
       o.key = key;
+      o.el.classList.toggle('theirs', !!his); o.el.style.setProperty('--crew', his || 'transparent'); o.el.classList.toggle('cast', !!p.cast);
       o.bub.className = 'bub glass';
       o.bub.style.display = ''; o.bub.removeAttribute('aria-label');
       if (tbl) o.bub.style.display = 'none';
-      else if (p.state === 'want' && !p.taken) { o.bub.classList.add('wave', 'solo'); o.bub.setAttribute('aria-label', 'Ready to order' + (mood ? ', ' + MOOD_SAY[mood] : '')); o.bub.innerHTML = ICON.hand() + moodFace(mood); }
-      else if (p.state === 'want') { o.bub.setAttribute('aria-label', 'Wants ' + CONFIG.drinks[p.want].name + (mood ? ', ' + MOOD_SAY[mood] : '')); const us = usualUp(p); o.bub.classList.toggle('usual', us); if (us) o.bub.setAttribute('aria-label', p.name + ' wants the usual: ' + CONFIG.drinks[p.want].name + '. One tap' + (mood ? ', ' + MOOD_SAY[mood] : '')); o.bub.innerHTML = drinkIcon(p.want) + '<span>' + CONFIG.drinks[p.want].name + '</span>' + moodFace(mood) + (us ? '<em class="ub">' + heartArt(true) + 'Usual</em>' : ''); }
+      else if (p.state === 'want' && !p.taken) { o.bub.classList.add('wave', 'solo'); o.bub.setAttribute('aria-label', 'Ready to order' + (mood ? ', ' + MOOD_SAY[mood] : '')); o.bub.innerHTML = ICON.hand() + moodFace(mood) + propTag(p); }
+      else if (p.state === 'want' && ordered) {
+        const by = {}; for (const d of ordered) by[d] = (by[d] || 0) + 1; o.bub.classList.add('multi');
+        o.bub.setAttribute('aria-label', 'A round: ' + Object.keys(by).map(d => by[d] + ' ' + CONFIG.drinks[d].name).join(', ') + (mood ? ', ' + MOOD_SAY[mood] : ''));
+        o.bub.innerHTML = Object.keys(by).map(d => '<span class="dk">' + drinkIcon(d) + (by[d] > 1 ? '<b>' + by[d] + '</b>' : '') + '</span>').join('') + moodFace(mood) + propTag(p);
+      }
+      else if (p.state === 'want') { o.bub.classList.toggle('cook', !!p.fired); o.bub.setAttribute('aria-label', (p.fired ? 'Waiting on the kitchen: ' : 'Wants ') + CONFIG.drinks[p.want].name + (mood ? ', ' + MOOD_SAY[mood] : '')); const us = usualUp(p); o.bub.classList.toggle('usual', us); if (us) o.bub.setAttribute('aria-label', p.name + ' wants the usual: ' + CONFIG.drinks[p.want].name + '. One tap' + (mood ? ', ' + MOOD_SAY[mood] : '')); o.bub.innerHTML = drinkIcon(p.want) + '<span>' + CONFIG.drinks[p.want].name + '</span>' + moodFace(mood) + propTag(p) + (us ? '<em class="ub">' + heartArt(true) + 'Usual</em>' : ''); }
       if (p.state === 'want') { o.bub.style.setProperty('--p', '1'); o.bub.style.setProperty('--ring', MOOD_COL[mood]); }
       else if (p.state === 'trouble') { renderer.look(p.x, p.y); o.bub.classList.add('trouble'); o.bub.innerHTML = '<b class="bang">!</b><span>Trouble</span>'; }
       else if (p.state === 'ride' || p.state === 'cab') { o.bub.classList.add('ride'); o.bub.innerHTML = ICON.cab() + '<span>' + (p.state === 'cab' ? 'Cab coming' : 'Needs a ride') + '</span>'; }
@@ -277,8 +296,9 @@ function drawOverlays() {
       o.tag.style.setProperty('--c', STAGE_COL[stage] || '#8a7d70');
       o.tag.innerHTML = '<b>' + p.name + '</b>' + heartTag(p) + (STAGE_WORD[stage] ? '<em>' + STAGE_WORD[stage] + '</em>' : '');
       /* a guest with a bubble up needs no name beside it, until the drink shows: then the tag is back, and opens Cut off */
+      o.el.classList.toggle('asks', o.bub.style.display !== 'none');   // somebody asking is never under a neighbour's name
       o.el.classList.toggle('quiet', o.bub.style.display !== 'none' && !STAGE_WORD[stage] && p.state !== 'ride' && p.state !== 'cab' && p.state !== 'trouble');
-      o.el.style.display = pov || p.state === 'in' || p.state === 'out' ? 'none' : '';
+      o.el.style.display = pov || p.state === 'in' || p.state === 'out' || (afoot || p.state === 'wait') && !p.cast ? 'none' : '';
       /* trouble and a ride home draw over every other bubble, so a tap on them never lands on a neighbour */
       o.el.classList.toggle('urgent', p.state === 'trouble' || p.state === 'ride');
     }
@@ -294,7 +314,7 @@ function drawOverlays() {
     if (offScreen(pt)) { o.el.style.visibility = 'hidden'; if (needs) edges[edgeOf(pt, p.x, p.y)]++; continue; }
     o.el.style.visibility = '';
     const shown = o.bub.style.display !== 'none';
-    if (seat && seat.kind === 'stool') {
+    if (up || (seat && seat.kind === 'stool' && !(p.spot >= 0) && !afoot)) {
       /* AT THE BAR the chip sits over the guest's own head and is just the picture (the owner, 2026-12-09: "the buttons to
          interact with each guest are overlapping. We need to solve this"). Beside the stool, with the drink's name spelled out,
          a row of stools seen from the corner stacked every chip on its neighbour. Words stay for a ride home and for trouble. */
@@ -326,14 +346,15 @@ function drawOverlays() {
     for (const p of T.ps) { const x = Math.max(0, p.pat / p.patMax); if (x < f) { f = x; go = p; } }
     o.go = go.id;
     const mood = moodOf(f);
-    const key = wave.length + '|' + Object.keys(by).map(d => d + by[d]).join(',') + '|' + mood;
+    const who = T.ps.find(p => p.cast && !p.drinks), key = wave.length + '|' + Object.keys(by).map(d => d + by[d]).join(',') + '|' + mood + '|' + (who ? who.cast : '');
     if (key !== o.key) {
       o.key = key;
       o.el.classList.toggle('wave', wave.length > 0);
-      o.el.innerHTML = (wave.length ? ICON.hand() : '') + Object.keys(by).map(d => '<span class="dk">' + drinkIcon(d) + (by[d] > 1 ? '<b>' + by[d] + '</b>' : '') + '</span>').join('') + moodFace(mood);
+      o.el.innerHTML = (wave.length ? ICON.hand() : '') + Object.keys(by).map(d => '<span class="dk">' + drinkIcon(d) + (by[d] > 1 ? '<b>' + by[d] + '</b>' : '') + '</span>').join('') + moodFace(mood) + (who ? propTag(who) : '');
       o.el.setAttribute('aria-label', [wave.length ? 'Ready to order' : '', ...Object.keys(by).map(d => by[d] + ' ' + CONFIG.drinks[d].name), MOOD_SAY[mood]].filter(Boolean).join(', '));
       o.el.style.setProperty('--p', '1'); o.el.style.setProperty('--ring', MOOD_COL[mood]);
     }
+    o.el.classList.toggle('theirs', T.ps.every(p => crew.colourOf(p))); o.el.style.setProperty('--crew', crew.colourOf(T.ps[0]) || 'transparent');
     o.el.classList.toggle('hot', g.k === 'p' && T.ps.some(p => p.id === g.id));
     const mid = T.seat.mid || [T.seat.x, T.seat.y];
     renderer.project(mid[0], mid[1], 1.9, pt);
@@ -345,7 +366,7 @@ function drawOverlays() {
   for (const [t, o] of tblEls) if (!tbls.has(t)) { o.el.remove(); tblEls.delete(t); }
   /* BUSSING: a Clear chip on every messy seat; a tap walks you over to take the empties. With cash lying there the
      chip is the money: its sum, in gold. Walking up picks the cash up, and the chip goes back to Clear. */
-  const mess = hub.S.mess || [];
+  const mess = (hub.S.mess || []).map((m, i) => hub.S.rules ? hub.ctx.seats[i] && dirty(hub.S, hub.ctx, i) : m);
   for (let i = 0; i < Math.max(mess.length, messEls.length); i++) {
     /* a table is cleared in one visit, so it shows one chip: on its first messy seat, over the middle of the table */
     const tb = hub.ctx.seats[i] && hub.ctx.seats[i].table;
@@ -413,12 +434,12 @@ function drawOverlays() {
   for (let fi = 0; fi < nDue + fresh.length; fi++) {
     const late = fi < nDue, f = late ? due[fi] : fresh[fi - nDue];
     if (!late) seen = f.n;
-    const sfx = { cash: 'cash', serve: 'clink', last: 'bell', orderup: 'ding', safe: 'ding', built: 'whoosh', placed: 'whoosh', styled: 'whoosh', hired: 'whoosh', chapter: 'whoosh', spill: 'oops', over: 'oops', rush: 'cheer', trouble: 'oops', brawl: 'punch', hit: 'punch', miss: 'punch', knocked: 'oops', cheer: 'cheer', lawsuit: 'oops', mydrink: 'clink', story: 'ding', menu: 'whoosh' }[f.k];
+    const sfx = { cash: 'cash', serve: 'clink', hand: 'clink', bell: 'ding', last: 'bell', orderup: 'ding', safe: 'ding', built: 'whoosh', placed: 'whoosh', styled: 'whoosh', hired: 'whoosh', chapter: 'whoosh', spill: 'oops', over: 'oops', rush: 'cheer', trouble: 'oops', brawl: 'punch', hit: 'punch', miss: 'punch', knocked: 'oops', cheer: 'cheer', lawsuit: 'oops', mydrink: 'clink', story: 'ding', menu: 'whoosh' }[f.k];
     if (sfx && !late) sound[sfx]();
     /* a regular's new heart, or a coaster won: a small card up top, over the room or the pour alike */
     if (f.k === 'coaster') { if (hub.S.phase !== 'closed') toast(coasterArt(CONFIG, coasterOf(f.text)), 'A new coaster', coasterName(coasterOf(f.text)), 'cst'); continue; }
     if (f.k === 'heart' && f.up) toast(heartArt(true), CONFIG.regulars.list[f.who].name + ' · ' + f.up + (f.up === 1 ? ' heart' : ' hearts'), gives(f.who, f.up), 'he');
-    if (pov && f.k !== 'pour') { if ((f.k === 'serve' || f.k === 'cash') && fxLater.length < 8) fxLater.push(f); continue; }
+    if (pov && f.k !== 'pour') { if ((f.k === 'serve' || f.k === 'cash' || f.k === 'hand') && fxLater.length < 8) fxLater.push(f); continue; }
     const cls = { say: 'say', cash: 'cash', pour: f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '', over: 'bad', spill: 'bad', safe: 'good', turned: 'bad' }[f.k] || '';
     const at = f.id ? hub.S.patrons.find(p => p.id === f.id) : null, x = at ? at.x + 0.3 : f.x, y = at ? at.y : f.y;
     if (f.k === 'last' || f.k === 'lights' || f.k === 'open' || f.k === 'rush' || f.k === 'chapter' || f.k === 'brawl' || f.k === 'knocked' || f.k === 'lawsuit' || f.k === 'moment' || f.k === 'booked' || f.k === 'menu') banner(f.text);
@@ -427,9 +448,9 @@ function drawOverlays() {
     else if (f.k === 'pour') { bigFloat(f.text + (f.streak > 1 ? ' x' + f.streak : ''), cls, 'Tip x' + (Math.round(f.tm * 10) / 10));
       /* a perfect pour sparkles and sings, a note higher for each one in a row */
       if (f.q >= 1) { sound.perfect(f.streak); sparkle(over, innerWidth / 2, innerHeight * 0.34, 8, 70); buzz(8); } }
-    else if (f.k === 'serve') {
-      /* the glass slides from your hand to the guest */
-      if (at) { const did = drinkByName[f.text]; renderer.where('me', hub.S.player.x, hub.S.player.y, gl); renderer.project(gl.x, gl.y, 1.35, pt); const fx0 = pt.x, fy0 = pt.y; renderer.project(at.x, at.y, 1.25, pt);
+    else if (f.k === 'serve' || f.k === 'hand') {
+      /* the glass slides from your hand to the guest. A round slides over at the bar, and is only counted once it lands on the table */
+      if (at && !(f.k === 'serve' && hub.S.rules && !near(at))) { const did = drinkByName[f.text]; renderer.where('me', hub.S.player.x, hub.S.player.y, gl); renderer.project(gl.x, gl.y, 1.35, pt); const fx0 = pt.x, fy0 = pt.y; renderer.project(at.x, at.y, 1.25, pt);
         if (did && !offScreen(pt)) slide(over, drinkArt(CONFIG, did), { x: fx0, y: fy0 }, { x: pt.x, y: pt.y }); buzz(6); }
       if (f.tip) floatAt(x, y, 2.6, '+$' + f.tip.toFixed(2) + ' tip', (f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '') + ' tip');
     }
@@ -471,6 +492,8 @@ function bigFloat(text, cls, sub) { const el = document.createElement('div'); el
 function bump() { const t = $('take'); t.classList.add('bump'); setTimeout(() => t.classList.remove('bump'), 220); }
 
 /* ---------------------------------------------------------------- the HUD */
+let onRound = true;
+const seatTable = (p) => p.seat >= 0 && !!hub.ctx.seats[p.seat].table;
 let lastGoal = '', selIng = null, selAt = null;
 function waitingLine() {
   const n = hub.S.patrons.filter(p => p.state === 'want' || p.state === 'ride').length;
@@ -575,11 +598,14 @@ function drawHud() {
     const tk2 = P.tray.map(c => c.d).join() + '|' + size, pt = $('pourTray');
     if (pt.dataset.k !== tk2) { pt.dataset.k = tk2; let h = ''; for (let i = 0; i < size; i++) h += P.tray[i] ? '<i class="tslot on">' + drinkIcon(P.tray[i].d) + '</i>' : '<i class="tslot"></i>'; pt.innerHTML = h; }
   } else document.body.classList.remove('mixing');
-  /* the tray: what is in hand */
+  crew.draw((hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing') && !hub.homeOn);
+  /* THE TRAY IS FOR A ROUND (the owner, 2026-12-29): a single drink goes straight over the bar. It slides in when there is a round to fill and away after */
   const tray = $('tray'), traySz = traySize(CONFIG, hub.S.built);
   /* THE TRAY, always in view during service: a spot for every drink it holds, filled as you pour */
   const serving = hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
   tray.classList.toggle('on', serving && renderer.pov() < 0.2);
+  const roundOn = !hub.S.rules || P.tray.length > 1 || hub.S.patrons.some(p => p.state === 'want' && p.taken && p.mine && hub.S.tick - p.mine < 200 && (p.round || !(p.place >= 0) && seatTable(p)));
+  onRound = roundOn; tray.classList.toggle('away', !roundOn); document.body.classList.toggle('trayaway', !roundOn);
   tray.classList.toggle('full', P.tray.length >= traySz);
   const tk = P.tray.map(c => c.d).join(',') + '|' + traySz + '|' + rackHtml();
   if (tray.dataset.k !== tk) {
@@ -589,7 +615,7 @@ function drawHud() {
     let html = '<b class="tcount">' + (full ? 'Tray full' : 'Tray ' + P.tray.length + '/' + traySz) + '</b>';
     for (let i = 0; i < traySz; i++) html += P.tray[i] ? '<i class="tslot on">' + drinkIcon(P.tray[i].d) + '</i>' : '<i class="tslot"></i>';
     $('trayItems').innerHTML = html; $('rack').innerHTML = rackHtml(); tray.dataset.n = traySz;
-    $('dumpBtn').style.display = P.tray.length ? '' : 'none';
+    $('dumpBtn').style.display = P.tray.length ? '' : 'none'; tray.classList.toggle('held', P.tray.length > 0);
     if (grew) { tray.classList.remove('pop'); void tray.offsetWidth; tray.classList.add('pop'); }
   }
   document.body.classList.toggle('after', after);
@@ -741,8 +767,9 @@ let resSkip = null;
 /* ---------------------------------------------------------------- the regulars and the coasters */
 const REGS = CONFIG.regulars, dayShort = (n) => CONFIG.week.days[n].slice(0, 3);
 const hearts5 = (h) => '<span class="hearts" role="img" aria-label="' + h + ' of ' + REGS.hearts.length + ' hearts">' + REGS.hearts.map((_, i) => heartArt(i < h)).join('') + '</span>';
-/* the same person everywhere: in the room, on the card, and when they come by in the morning */
-const faceKey = (id) => snap.personKey(REGS.list[id].look, REGS.list[id].wear), facePic = (id) => '<img alt="" data-snap="' + faceKey(id) + '">';
+/* the same person everywhere: in the room, on the card, and when they come by in the morning, dressed for the season that night is in */
+const regWear = (id, no = hub.S.no) => seasonWear(REGS.list[id].wear, seasonOf(CONFIG, no));
+const faceKey = (id, no) => snap.personKey(REGS.list[id].look, regWear(id, no)), facePic = (id, no) => '<img alt="" data-snap="' + faceKey(id, no) + '">';
 /* what a heart brings, from the numbers the sim plays */
 function gives(id, h) {
   const tip = 'Tips ' + Math.round(REGS.tipStep * 100 * (h - 1)) + '% more.';
@@ -772,7 +799,7 @@ function paintTomorrow() {
     (ev ? '<div class="tomBig">' + coasterArt(CONFIG, { kind: 'night', of: T.big }) + '<span><b>' + ev.name + '</b><small>' + ev.blurb + '</small></span></div>'
       : T.short ? '<div class="tomBig short">' + coasterArt(CONFIG, { kind: 'night', of: T.short.id }) + '<span><b>' + T.short.name + ' could be tomorrow</b><small>It still needs ' + T.short.needs.map(n => n.charAt(0).toLowerCase() + n.slice(1)).join(', ') + '.</small></span></div>'
       : T.book.length ? '<div class="tomBook">You can book ' + T.book.filter(id => !hub.S.act || hub.S.act.id !== id).map(id => CONFIG.events[id].name).join(', ').replace(/, ([^,]*)$/, ' or $1') + ' in the shop.</div>' : '') +
-    (T.due.length ? '<div class="tomDue">' + T.due.map(d => '<div class="due' + (d.near ? ' near' : '') + '"><span class="cPic">' + facePic(d.id) + '</span><b>' + d.name + '</b>' + hearts5(d.hearts) + '<small>' + (d.friend ? 'With a friend' : note(d)) + '</small></div>').join('') + '</div>' : '') +
+    (T.due.length ? '<div class="tomDue">' + T.due.map(d => '<div class="due' + (d.near ? ' near' : '') + '"><span class="cPic">' + facePic(d.id, hub.S.no + 1) + '</span><b>' + d.name + '</b>' + hearts5(d.hearts) + '<small>' + (d.friend ? 'With a friend' : note(d)) + '</small></div>').join('') + '</div>' : '') +
     '<button id="resBook" class="lnk"><span>See all your regulars</span><b>›</b></button>';
   snap.fill($('results'));   // one list of pictures for the whole card: tonight's faces, then tomorrow's
   /* and the way out says what is coming, so it is read without a scroll */
@@ -789,7 +816,7 @@ function showBook(pg, from) {
 function hideBook() { $('book').classList.remove('on'); $('scrim').classList.remove('on'); hub.paused = false; }
 /* what is on its pages is its own file (book.js), asked for with the Staff page a little after the pub is up */
 let bookIn = null, bookComing = null;
-const loadBook = () => (bookComing = bookComing || late('./book.js?v=8').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive }); if ($('book').classList.contains('on')) paintBook(); }));
+const loadBook = () => (bookComing = bookComing || late('./book.js?v=23').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive }); if ($('book').classList.contains('on')) paintBook(); }));
 function paintBook() { if (bookIn) bookIn.paint(); else loadBook(); }
 $('bookTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-bk]'); if (b) { bookPage = b.dataset.bk; paintBook(); $('book').scrollTop = 0; } });
 $('bookList').addEventListener('click', (e) => { const b = e.target.closest('[data-co]'); if (!b) return; for (const x of $('bookList').querySelectorAll('.co.sel')) x.classList.remove('sel'); b.classList.add('sel'); $('coSay').textContent = bookIn.how(coasterOf(b.dataset.co)); });
@@ -907,7 +934,7 @@ function walkVis(go) {
 }
 /* June is here with a list: people for a job, or acts for the stage */
 const juneIn = () => agentIn(hub.S) || (hub.S.phase === 'open' && !!hub.S.actList && !!hub.S.actList.agent);
-const callerKey = (who, look) => { const c = CONFIG.story.cast[who]; return snap.personKey(look, REGS.list[who] ? REGS.list[who].wear : { shirt: c.shirt, pants: c.pants }); };
+const callerKey = (who, look) => { const c = CONFIG.story.cast[who]; return snap.personKey(look, REGS.list[who] ? regWear(who) : { shirt: c.shirt, pants: c.pants }); };
 function stepVisit(dt) {
   if (juneIn() || (vis && vis.agent && hub.S.phase !== 'after' && hub.S.phase !== 'closed' && hub.S.phase !== 'done')) { stepAgent(dt); return; }
   if (hub.S.phase !== 'after' || !hub.S.card) { vis = null; return; }
@@ -931,7 +958,7 @@ function stepVisit(dt) {
 function visitorUi() {
   if (!vis || vis.phase === 'gone') return null;
   const c = CONFIG.story.cast[vis.who];
-  return { x: vis.x, y: vis.y, yaw: vis.yaw || 0, mode: vis.phase === 'in' || vis.phase === 'out' ? 'walk' : 'stand', look: vis.look, shirt: c.shirt, pants: c.pants, wear: REGS.list[vis.who] && REGS.list[vis.who].wear };
+  return { x: vis.x, y: vis.y, yaw: vis.yaw || 0, mode: vis.phase === 'in' || vis.phase === 'out' ? 'walk' : 'stand', look: vis.look, shirt: c.shirt, pants: c.pants, wear: REGS.list[vis.who] && regWear(vis.who) };
 }
 /* their answer, in a bubble over their head that you can read */
 function drawSay() {
@@ -1112,23 +1139,6 @@ function itemCard(label, sub, price, attrs, disabled, pic) {
   const st = priceState(price, disabled);
   return '<button class="item card2 ' + st + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '><i class="pic">' + (pic || '') + '</i><span><b>' + label + '</b><small>' + sub + '</small></span>' + pricePill(price, st) + '</button>';
 }
-/* what a thing to wear looks like: a colour is a chip of it, anything with a shape is you wearing it */
-const wearPic = (part, id, me) => /^(skin|hairColor|eyes)$/.test(part) ? CONFIG.wardrobe[part][id].color : snapPic(snap.personKey(ME_LOOK, wearOpts(CONFIG, { ...me, [part]: id }), /^(body|bottom|shoes|apron)$/.test(part)));
-/* YOUR LOOK as rows: in Decorate after close, and on the home screen before the night opens. Feats hand you some;
-   some cost once. */
-function wearRows() {
-  const WR = CONFIG.wardrobe, me = (hub.S.layout && hub.S.layout.me) || {}, cash = cashNow(hub.S), out = [];
-  for (const part of WR.order) {
-    out.push('<h5>' + WR.names[part] + '</h5>');
-    for (const id in WR[part]) {
-      const w = WR[part][id], cur = me[part] === id, owned = ownsWear(hub.S, CONFIG, part, id), locked = w.unlock && !hub.S.feats.includes(w.unlock);
-      if (w.gift && !owned) continue;   // from the daily gift: here once it is yours
-      const sub = locked ? 'Locked. ' + CONFIG.feats[w.unlock].text : cur ? 'Wearing it.' : owned ? 'Yours.' : '';
-      out.push(itemRow(w.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Wear' : money(w.cost), 'data-wear="' + part + ':' + id + '"', cur || locked || (!owned && cash < w.cost), wearPic(part, id, me)));
-    }
-  }
-  return out;
-}
 const deco = (() => {
   const el = $('deco'), list = $('decoList'), tabs = $('decoTabs'), slotsEl = $('slots');
   let sel = null;   // the piece whose own page is open: { id, uid, fin }. No uid: one to buy, or to bring back
@@ -1191,17 +1201,24 @@ const deco = (() => {
      pub is up, or by whoever needs it first */
   const portrait = (look, opts, cls) => '<img class="snapImg ' + (cls || '') + '" alt="" data-snap="' + snap.personKey(look, opts) + '">';
   let staff = null, staffComing = null;
-  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=8').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
+  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=23').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
+  /* YOU, and THE WARDROBE under it (wardrobe.js, the same one the home's Look panel has). Both are kept and put back each time the page is drawn, and your
+     picture changes only once the new one is made, so nothing on the page goes blank when you put something on. */
+  let rack = null, rackComing = null;
+  const you = document.createElement('div'), youKey = () => snap.personKey(ME_LOOK, wearOpts(CONFIG, hub.S.layout.me));
+  you.className = 'youCard'; you.innerHTML = '<img class="snapImg youPic" alt=""><span><small>Behind the bar</small><b>You</b><small>Change what you wear. Guests see it.</small></span>';
+  const youPic = async () => { const k = youKey(), im = you.firstChild; if (im.dataset.snap === k) return; await snap.ready([k]); const u = snap.get(k); if (!u || k !== youKey()) return; const n = new Image(); n.src = u; await n.decode().catch(() => {}); im.src = u; im.dataset.snap = k; im.classList.add('on'); };
+  const loadRack = () => (rackComing = rackComing || Promise.all([hub.loadWard().then((w) => { const b = w.box('shop', { pill: pricePill }); return b.show('tops').then(() => { rack = b; }); }), youPic()]).then(() => { if (open && tab === 'look') render(); }));
   /* ---------------- the pieces to furnish with. Each one's own page is piece.js, asked for with the Staff page */
   let pages = null, pagesComing = null;
-  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=8').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
+  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=23').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
   const lvPic = (d) => d.seats && !d.styles ? pieceLevel(hub.S.layout, 'tables') : 1;
   const itemPic = (id, fin, cls) => '<img class="snapImg' + (cls ? ' ' + cls : '') + '" alt="" data-snap="i:' + id + ':' + lvPic(CONFIG.items[id]) + (fin ? ':' + fin : '') + '">';
   const placed = (id) => hub.S.layout.items.filter(o => o.id === id);
   /* why it cannot be bought yet, or nothing */
   const lockOf = (id) => { const d = CONFIG.items[id]; return isAway(hub.S.layout, id) || itemUnlocked(hub.S, CONFIG, id) ? '' : d.unlock ? 'Locked. ' + CONFIG.feats[d.unlock].text : (d.chapter || 1) > hub.S.chapter ? 'Opens in Chapter ' + d.chapter + '.' : d.wait || 'Not yet.'; };
   /* what it does, in a few words. Every number in it is the game's own */
-  const doesOf = (id) => { const d = CONFIG.items[id]; return (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + (d.blurb ? d.blurb + ' ' : '') + (CONFIG.games[id] ? 'Some stay for one more. ' : ''); };
+  const doesOf = (id) => { const d = CONFIG.items[id]; return (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + (d.blurb ? d.blurb + ' ' : '') + (CONFIG.fun.spots[id] && !d.seats ? 'Guests take a drink to it. ' : CONFIG.games[id] ? 'Some stay for one more. ' : ''); };
   function pieceCard(id) {
     const d = CONFIG.items[id], L = hub.S.layout, here = placed(id), full = d.max && here.length >= d.max, lock = here.length ? '' : lockOf(id), away = isAway(L, id);
     const fin = d.styles ? finishOf(d, here[0] || L.away.find(o => o.id === id)) : null, price = lock ? 'Locked' : full ? (d.styles ? 'Yours' : 'Placed') : away ? 'Yours' : d.cost ? money(d.cost) : 'Free';
@@ -1314,7 +1331,7 @@ const deco = (() => {
       }
       out.push('<h4>Tomorrow is ' + dayName(CONFIG, tm) + '</h4>');
       { const due = dueOn(CONFIG, tm, hub.S.regs); if (due.length) out.push('<div class="weekline">Due in: ' + due.map(d => REGS.list[d.id].name + (d.friend ? ' and a friend' : '')).join(', ') + '.</div>'); }
-      { const off = actOff(CONFIG, hub.S.act, hub.S.layout, dayOf(tm), big || hub.S.booking), w = hub.S.act && CONFIG.acts.who[hub.S.act.id].name; if (hub.S.act && !off) out.push('<div class="weekline">' + w + ' plays tomorrow. ' + money(hub.S.act.wage) + ' for the night.</div>'); else if (off === 'event') out.push('<div class="weekline">' + w + ' has the night off, unpaid.</div>'); }
+      { const off = actOff(CONFIG, hub.S.act, hub.S.layout, dayOf(tm), big || hub.S.booking), who = hub.S.act && CONFIG.acts.who[hub.S.act.id], w = who && who.name; if (hub.S.act && !off) out.push('<div class="weekline">' + w + (who.many ? ' play' : ' plays') + ' tomorrow. ' + money(hub.S.act.wage) + ' for the night.</div>'); else if (off === 'event') out.push('<div class="weekline">' + w + (who.many ? ' have' : ' has') + ' the night off, unpaid.</div>'); }
       if (big) out.push(row(CONFIG.events[big].name, 'A big night. ' + CONFIG.events[big].blurb, 'Coming', '', true));
       for (const e of eventsFor(CONFIG, info, tm)) {
         const ev = CONFIG.events[e.id], on = hub.S.booking === e.id, list = needsOf(CONFIG, ev.unlock, info);
@@ -1326,11 +1343,12 @@ const deco = (() => {
       out.push('<h4>Big nights</h4>');
       for (const id of CONFIG.bigOrder) { const ev = CONFIG.events[id], list = needsOf(CONFIG, ev.unlock, info); out.push(row(ev.name, ev.blurb + ' ' + CONFIG.week.days[ev.day] + 's.' + checklist(list), list.every(n => n.ok) ? 'Ready' : 'Not yet', '', true)); }
       out.push('<p class="hintp">One event a night. Big nights come once a week from Chapter 2.</p>');
+    } else if (tab === 'look' && !rack) {
+      loadRack(); out.push('<p class="note">One moment.</p>');
     } else if (tab === 'look') {
       out.push('<div class="rename"><label for="barName">The sign over the door</label><div><input id="barName" maxlength="18" value="' + (L.name || '').replace(/[<>"&]/g, '') + '"><button id="nameBtn">Save</button></div>' + NOPE + '</div>');
       /* YOU first: what you wear behind the bar */
-      const you = wearOpts(CONFIG, L.me);
-      out.push('<div class="youCard">' + portrait(ME_LOOK, you, 'youPic') + '<span><small>Behind the bar</small><b>You</b><small>Change what you wear. Guests see it.</small></span></div>', ...wearRows());
+      out.push('<div id="rackAt"></div>');
       out.push('<h4>The pub</h4>');
       for (const k in CONFIG.styles) {
         out.push('<h4>' + SURF[k] + '</h4>');
@@ -1349,7 +1367,7 @@ const deco = (() => {
         const all = Object.keys(CONFIG.items), I = CONFIG.items;
         /* thirty-six pieces in short groups: what is for the same thing together */
         const groups = tab === 'seats' ? [['Inside', (d) => d.cat === 'seat' && !d.patio && d.spot !== 'back'], ['On the patio', (d) => d.cat === 'seat' && d.patio], ['On the back wall', (d) => d.cat === 'seat' && d.spot === 'back']]
-          : tab === 'floor' ? [['Games', (d, id) => d.cat === 'floor' && !!CONFIG.games[id] && !d.spot], ['Around the room', (d, id) => d.cat === 'floor' && !CONFIG.games[id] && !d.patio && d.spot !== 'back'], ['On the patio', (d) => d.cat === 'floor' && d.patio]]
+          : tab === 'floor' ? [['Games', (d, id) => d.cat === 'floor' && id in CONFIG.games && !d.spot], ['Around the room', (d, id) => d.cat === 'floor' && !(id in CONFIG.games) && !d.patio && d.spot !== 'back'], ['On the patio', (d) => d.cat === 'floor' && d.patio]]
           : tab === 'back' ? [['Big pieces', (d) => d.spot === 'back']] : [['On the wall', (d) => d.cat === 'wall']];
         if (tab === 'back') out.push(...pages.spots());
         for (const [head, is] of groups) { const ids = all.filter(id => !I[id].given && is(I[id], id)); if (ids.length) out.push('<h4>' + head + '</h4>', ...ids.map(pieceCard)); }
@@ -1360,6 +1378,7 @@ const deco = (() => {
       }
     }
     list.innerHTML = out.join('');
+    if ($('rackAt')) { $('rackAt').replaceWith(you, rack.el); rack.refresh(); youPic(); }
     snap.fill(list);
     /* A NAME: the pub's or the dog's. One we will not put up (sim.js `nameOk`, which the server asks too) says so, and the field stays as it is */
     for (const [id, btn, send] of [['petName', 'petBtn', (n) => command(hub.S, 'petname', sel.uid, n)], ['barName', 'nameBtn', (n) => command(hub.S, 'rename', n)]]) {
@@ -1371,7 +1390,7 @@ const deco = (() => {
     showMode();
   }
   list.addEventListener('click', (e) => {
-    const gg = e.target.closest('button.gig'); if (gg) { const d = +gg.dataset.gig; command(hub.S, 'act', 'days', d, hub.S.act && hub.S.act.days.includes(d) ? 0 : 1); later(); return; }
+    const gg = e.target.closest('button.gig'); if (gg) { const d = +gg.dataset.gig; if (gg.dataset.door) command(hub.S, 'door', d, hub.S.door.includes(d) ? 0 : 1); else command(hub.S, 'act', 'days', d, hub.S.act && hub.S.act.days.includes(d) ? 0 : 1); later(); return; }
     const lb = e.target.closest('button.ln'); if (lb) { line = lb.dataset.line; render(); return; }
     const sg = e.target.closest('button.sg'); if (sg) { const [g, k] = sg.dataset.price.split(':'); command(hub.S, 'price', g, k); later(); return; }
     const b = e.target.closest('button.item'); if (!b || b.getAttribute('aria-disabled')) return;
@@ -1471,7 +1490,7 @@ const deco = (() => {
       return n;
     },
     /* open the shop, on a page if one is named */
-    show(t) { loadNew(); if (t) { tab = t; lastPage[groupOfTab(t)[0]] = t; } open = true; mode = null; sel = null; el.classList.add('on'); document.body.classList.add('decorating'); render(); },
+    show(t) { loadNew(); hub.loadWard().then((w) => w.warm('tops', () => open)); if (t) { tab = t; lastPage[groupOfTab(t)[0]] = t; } open = true; mode = null; sel = null; el.classList.add('on'); document.body.classList.add('decorating'); render(); },
     close() { open = false; mode = null; snap.stop(list); el.classList.remove('on', 'min'); $('placeBar').classList.remove('on'); slotsEl.innerHTML = ''; document.body.classList.remove('decorating'); },
     /* a tap on the floor while decorating: move the ghost, or pick up a placed piece */
     tap(at) {
@@ -1570,7 +1589,7 @@ view.addEventListener('pointerup', (e) => {
     const d = Math.hypot(pt.x - e.clientX, pt.y - e.clientY);
     if (d < bd) { bd = d; best = p; }
   }
-  if (best && (best.seat >= 0 || best.state === 'ride')) { tapGuest(best); return; }
+  if (best && (best.seat >= 0 && (!hub.S.rules || standAt(hub.ctx, best)) || best.state === 'ride')) { tapGuest(best); return; }
   /* the dog: a scratch behind the ears. No command and no number: it lifts its head, and the tail goes */
   const dog = renderer.dog();
   if (dog) { renderer.project(dog[0], dog[1], 0.25, pt); if (Math.hypot(pt.x - e.clientX, pt.y - e.clientY) < 28) { renderer.pat(); sound.tail(); buzz(10); sparkle(over, pt.x, pt.y - 14, 5, 34); const d = hub.S.layout.items.find(o => CONFIG.items[o.id] && CONFIG.items[o.id].pet); if (d && d.called) floatAt(dog[0], dog[1], 0.8, d.called); return; } }
@@ -1624,7 +1643,7 @@ function reach() {
   for (const p of hub.S.patrons) {
     const busy = p.state === 'want' || p.state === 'ride' || p.state === 'trouble';
     if (!busy) continue;
-    const at = p.seat >= 0 ? hub.ctx.seats[p.seat].serve : [p.x, p.y];
+    const at = hub.S.rules && p.state !== 'ride' ? standAt(hub.ctx, p) || [99, 99] : p.seat >= 0 ? hub.ctx.seats[p.seat].serve : [p.x, p.y];
     const d = Math.hypot(at[0] - P.x, at[1] - P.y);
     if (d < bd) { bd = d; best = { k: 'p', id: p.id, ride: p.state === 'ride' }; }
   }
@@ -1760,13 +1779,13 @@ const wantsRest = () => hub.S.phase === 'after' || hub.S.phase === 'closed' || j
 /* each frame, before the room is drawn: what moves by itself, and what the renderer should know */
 function before(dt) {
   stepVisit(dt); stepMovie(dt); stepRest(dt); stepToast(dt);
-  const ui = deco.ui(); ui.spot = shopPick; ui.held = !!rest || hub.paused || hub.homeOn; ui.visitor = visitorUi(); ui.movie = movieUi(); ui.ing = selIng;
+  const ui = deco.ui(); ui.spot = shopPick; ui.held = !!rest || hub.paused || hub.homeOn; ui.visitor = visitorUi(); ui.movie = movieUi(); ui.ing = selIng; ui.round = onRound;
   return ui;
 }
 /* and after it. Whoever plays tonight is said once */
 function after(gig) {
   const S = hub.S;
-  if (gig && gig.doing() !== 'gone' && gigSaid !== S.no) { gigSaid = S.no; const e = S.event && CONFIG.events[S.event]; banner(S.show ? CONFIG.acts.who[S.show.id].name + ' is on tonight.' : e.host + ' has the questions.', 2400); }
+  if (gig && gig.doing() !== 'gone' && gigSaid !== S.no) { gigSaid = S.no; const e = S.event && CONFIG.events[S.event]; banner(S.show ? CONFIG.acts.who[S.show.id].name + (CONFIG.acts.who[S.show.id].many ? ' are' : ' is') + ' on tonight.' : e.host + ' has the questions.', 2400); }
   drawOverlays(); drawHud(); drawAsks(); drawStory(); drawSay(); deco.slots();
 }
 reset();

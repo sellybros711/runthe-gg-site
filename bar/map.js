@@ -1,31 +1,18 @@
 /* Run The Pub: the room, in the sim's metres, built from the bar's layout.
  *
- * x runs west to east, y runs south to north (0 to 14). The camera sits
- * south and looks north. The bar runs north to south along the west side:
- * the bartender's lane behind it, the stools in front, the floor to the
- * east. The way between the lane and the floor is the flap at the south end
- * of the bar, which moves south with a longer bar. The street door is in the
- * south wall, which the camera looks through.
- *
- * buildMap(layout) is pure: the sim walks on it and the renderer draws it.
- * A layout is what the owner of the bar chose: a longer bar, a wider room,
- * the patio, a style for each surface, and the pieces placed on the floor's
- * 1 m grid and on the wall spots. canPlace() and canHang() are the rules for
- * placing, and canSpot() for the spots off the grid; the sim asks them before a 'place', 'hang' or 'stand' command, and so does
- * the page before it shows a ghost as green. */
+ * x runs west to east, y runs south to north (0 to 14). (WHY.md) */
 
 export function defaultLayout() {
   return {
     barExt: 0, wide: 0, wide2: 0, patio: 0,
     /* the pub starts with four stools (the owner, 2026-12-10: "start with a few less barstools", six was "a little too
-       hectic for the first night"). The fifth and sixth are bought, and a bar saved before this keeps its six (`upgradeBar`). */
+       hectic for the first night"). (WHY.md) */
     stool5: 0, stool6: 0,
     styles: { floor: 'oldwood', walls: 'brick', bartop: 'walnut', stools: 'red', neon: 'amber', lamps: 'green' },
     owned: [],
     /* the level of each piece you have upgraded (`config.js` `upgrade`): a piece not here is level 1 */
     lv: {},
-    /* the pub came with a tired palm and the photo of your uncle on the back wall. It reads as a dive
-       until you make it more: the crowd is tuned on that start */
+    /* the pub came with a tired palm and the photo of your uncle on the back wall. (WHY.md) */
     items: [{ uid: 1, id: 'plant', gx: 7, gy: 11, rot: 0 }, { uid: 2, id: 'uncle', wall: 'b', at: 7.5 }],
     nextUid: 3,
     name: 'The Corner Tap',
@@ -42,8 +29,7 @@ export function cellsOf(def, it) {
   return { x0: it.gx, y0: it.gy, cw, cd, cx: it.gx + cw / 2, cy: it.gy + cd / 2 };
 }
 
-/* where a piece on the floor stands, on the grid or in a spot. A spot is against the wall, so a shallow piece keeps its back to it.
-   Null for what hangs, and for a spot this pub does not have (yet). */
+/* where a piece on the floor stands, on the grid or in a spot. (WHY.md) */
 export function placeOf(map, def, it) {
   if (it.gx != null) return cellsOf(def, it);
   const s = it.spot && map.spots.find(q => q.id === it.spot); if (!s) return null;
@@ -87,8 +73,7 @@ export function buildMap(layout) {
   if (L.stool5 && L.stool6) stools.push(STOOL6);
   if (L.barExt) stools.push(...EXT_STOOLS);
   /* THE CORNER AND THE BACK WALL (the owner, 2026-12-22: "I like having a main item in the corner and maybe a couple spots on the
-     back wall"). Each holds one big piece. The corner is the far one, so it moves out with the wall. A wall knocked out opens
-     one more, and the shop next door two more, so the biggest pub stands all four. */
+     back wall"). (WHY.md) */
   const spots = [{ id: 'corner', x: W - 1, name: 'The corner' }];
   if (L.wide) spots.push({ id: 'back1', x: 8.85, name: 'By the jukebox' });
   if (L.wide && L.wide2) spots.push({ id: 'back2', x: 10.9, name: 'Middle of the wall' }, { id: 'back3', x: 12.95, name: 'By the corner' });
@@ -212,6 +197,76 @@ export function vibeOf(layout, cfg) {
   for (const k in layout.styles) { const s = cfg.styles[k] && cfg.styles[k][layout.styles[k]]; if (s) v += s.vibe; }
   for (const it of layout.items) { const d = cfg.items[it.id]; if (d) v += d.vibe; }
   return v;
+}
+
+/* ---------------------------------------------------------------- COUNTER SERVICE (the owner, 2026-12-29: "People should have to go up to
+   the food window to order ... (WHY.md) */
+/* WHERE A GUEST STANDS TO ORDER: along the bar, one behind another down the clear length of it first, then the gaps between the
+   stools, and then the food window at the north end. Each with where it is served from (`sx`, `sy`), behind the bar. */
+export function placesOf(map, cfg, built) {
+  const V = cfg.service, out = [], c = map.counter, st = map.stools.slice().sort((a, b) => b - a), last = st[st.length - 1];
+  for (let y = last - V.gapM; y >= c.y0 + 0.25; y -= V.gapM) out.push(y);
+  for (let i = 0; i + 1 < st.length; i++) if (st[i] - st[i + 1] > V.gapM * 1.9) out.push((st[i] + st[i + 1]) / 2);
+  const bar = out.slice(0, V.places).map(y => ({ k: 'bar', x: map.stoolX + 0.05, y, sx: map.serveX, sy: y, at: [map.counter.x0, y] }));
+  if (built && built.kitchen) for (let i = 0; i < V.windows; i++) bar.push({ k: 'win', x: map.stoolX + 0.05 + i * 0.62, y: 13.15, sx: map.stations.pass.x, sy: map.stations.pass.y, at: i ? [map.stoolX, 13.15] : [2, 13.7] });
+  return bar;
+}
+/* WHERE A GUEST CAN GO WITH THEIR DRINK (`CONFIG.fun`): a spot to stand at each thing the pub has, kept only where there is floor for it. (WHY.md) */
+export function funSpots(map, layout, cfg, built, seats) {
+  const F = cfg.fun.spots, out = [], put = (id, x, y, at, more) => out.push({ id, x, y, at, ...more });
+  const boxes = []; for (const o of layout.items) { const d = cfg.items[o.id], c = d && !o.wall ? placeOf(map, d, o) : null; if (c) boxes.push([c.x0, c.y0, c.x0 + c.cw, c.y0 + c.cd]); }
+  const free = (x, y) => (map.patioBox && x > map.w + 0.2 ? x <= map.patioBox.x1 && y >= map.patioBox.y0 && y <= map.patioBox.y1 : x >= 3.85 && x <= map.w - 0.3) && y >= 1.7 && y <= 13.4
+    && !boxes.some(b => x > b[0] - 0.12 && x < b[2] + 0.12 && y > b[1] - 0.12 && y < b[3] + 0.12) && !out.some(q => Math.abs(q.x - x) + Math.abs(q.y - y) < 0.55);
+  const first = (id, at, list, n) => { let k = 0; for (const [x, y] of list) if (k < n && free(x, y)) { put(id, x, y, at); k++; } };
+  const seen = {};
+  for (const o of layout.items) {
+    const d = cfg.items[o.id], q = F[o.id]; if (!d || !q || (seen[o.id] = (seen[o.id] || 0) + 1) > (o.id === 'dart' ? 1 : 2)) continue;
+    if (o.wall) { const list = []; for (const r of [cfg.fun.oche + 0.18, 2.3, 1.9, 1.5, 1.1]) for (const s of [0, -0.6, 0.6]) list.push(o.wall === 'b' ? [o.at + s, 14 - r] : [map.w - r, o.at + s]); first(o.id, o.wall === 'b' ? [o.at, 14] : [map.w, o.at], list, q.n); continue; }
+    const c = placeOf(map, d, o); if (!c) continue; const x1 = c.x0 + c.cw, y1 = c.y0 + c.cd, g = 0.42, mid = [c.cx, c.cy];
+    if (o.id === 'sofa') seats.forEach((s, i) => { if (s.kind === 'sofa' && s.table === o.uid) put('sofa', s.x, s.y, [s.x, 6], { seat: i }); });
+    else if (c.cw * c.cd > 1 && !o.spot && o.id !== 'stage') first(o.id, mid, c.cw >= c.cd ? [[c.cx - c.cw * 0.2, c.y0 - g], [c.cx + c.cw * 0.2, y1 + g], [x1 + g, c.cy], [c.x0 - g, c.cy], [c.cx + c.cw * 0.3, c.y0 - g], [c.cx - c.cw * 0.3, y1 + g]] : [[c.x0 - g, c.cy - c.cd * 0.2], [x1 + g, c.cy + c.cd * 0.2], [c.cx, y1 + g], [c.cx, c.y0 - g], [c.x0 - g, c.cy + c.cd * 0.3], [x1 + g, c.cy - c.cd * 0.3]], q.n);
+    else if (o.spot) first(o.id, mid, [[c.cx - 0.45, c.y0 - 0.75], [c.cx + 0.45, c.y0 - 0.75], [c.x0 - 0.5, c.y0 - 0.5], [x1 + 0.5, c.y0 - 0.5]], q.n);
+    else if (o.id === 'stage') first(o.id, mid, [[c.x0 - 0.8, c.cy], [c.cx, c.y0 - 0.8], [c.x0 - 0.8, c.cy - 0.8], [c.cx - 0.7, c.y0 - 0.8], [c.cx, y1 + 0.8]], q.n);
+    else first(o.id, mid, c.y0 + c.cd >= 12 ? [[c.cx, c.y0 - g], [c.x0 - g, c.cy]] : [[c.x0 - g, c.cy], [c.cx, c.y0 - g], [x1 + g, c.cy]], q.n);
+  }
+  if (built.jukebox) { const p = map.pads.jukebox; first('jukebox', [p.x, 13.6], [[p.x + 0.35, 12.55], [p.x - 0.3, 12.55], [p.x, 12.1]], F.jukebox.n); }
+  if (built.tv) { const p = map.pads.tv; first('tv', [p.x, 14], [[p.x - 0.35, 11.9], [p.x + 0.35, 11.7], [p.x, 11.2]], F.tv.n); }
+  return out;
+}
+/* A GUEST WALKS ROUND THE FURNITURE. (WHY.md) */
+const CELL = 0.5, NX = 42, NY = 29;
+export function createWays(map, layout, cfg) {
+  const cost = new Float64Array(NX * NY).fill(1), c = map.counter, pb = map.patioBox, fields = new Map();
+  const cx = (i) => (i % NX + 0.5) * CELL, cy = (i) => (i / NX | 0) * CELL;
+  const cell = (x, y) => Math.max(0, Math.min(NY - 1, Math.round(y / CELL))) * NX + Math.max(0, Math.min(NX - 1, Math.floor(x / CELL)));
+  for (let i = 0; i < cost.length; i++) {
+    const x = cx(i), y = cy(i), out = x > map.w + 0.1;
+    if (y > 13.6 || x < 0.8 || (y >= c.y0 - 0.2 && x < 3.2) || (out ? !pb || x > pb.x1 + 0.1 || y < pb.y0 - 0.3 : x > map.w - 0.2 && !(pb && y > 7.2 && y < 8.8))) cost[i] = 1e6;
+    else if (y >= c.y0 && x < 3.7) cost[i] = 5;                       // among the stools: only on the way to one
+    if (out && x < map.w + 0.6 && !(y > 7.2 && y < 8.8)) cost[i] = 1e6;
+  }
+  for (const o of layout.items) { const d = cfg.items[o.id], q = d && !o.wall ? placeOf(map, d, o) : null; if (!q) continue; for (let i = 0; i < cost.length; i++) if (cost[i] < 100 && cx(i) > q.x0 - 0.1 && cx(i) < q.x0 + q.cw + 0.1 && cy(i) > q.y0 - 0.1 && cy(i) < q.y0 + q.cd + 0.1) cost[i] = d.pet || o.id === 'coats' ? 6 : 14; }
+  const near = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]];
+  function field(t) {
+    let f = fields.get(t); if (f) return f;
+    const D = new Float64Array(NX * NY).fill(1e9), next = new Int32Array(NX * NY).fill(-1), heap = [t]; D[t] = 0;
+    const up = (k) => { while (k > 0) { const p = (k - 1) >> 1; if (D[heap[p]] <= D[heap[k]]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+    while (heap.length) {
+      const i = heap[0], end = heap.pop(); if (heap.length) { heap[0] = end; let k = 0; for (;;) { let m = k; const l = 2 * k + 1; if (l < heap.length && D[heap[l]] < D[heap[m]]) m = l; if (l + 1 < heap.length && D[heap[l + 1]] < D[heap[m]]) m = l + 1; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } }
+      const x = i % NX, y = i / NX | 0;
+      for (const [dx, dy, w] of near) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= NX || ny >= NY) continue; const j = ny * NX + nx, v = D[i] + w * (cost[j] + cost[i]) / 2; if (cost[j] < 1e5 && v < D[j] - 1e-9) { D[j] = v; next[j] = i; heap.push(j); up(heap.length - 1); } }
+    }
+    fields.set(t, f = next); return f;
+  }
+  /* is the straight line from here to there clear floor? */
+  const clear = (ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, n = Math.ceil(Math.sqrt(dx * dx + dy * dy) / 0.2); for (let k = 1; k < n; k++) if (cost[cell(ax + dx * k / n, ay + dy * k / n)] > 1) return false; return true; };
+  return function way(fx, fy, tx, ty) {
+    const t = cell(tx, ty), next = field(t), pts = [[fx, fy]]; let i = cell(fx, fy);
+    for (let k = 0; i !== t && next[i] >= 0 && k < 200; k++) { i = next[i]; if (i !== t) pts.push([cx(i), cy(i)]); }
+    pts.push([tx, ty]);
+    const out = []; let a = 0; while (a < pts.length - 1) { let b = pts.length - 1; while (b > a + 1 && !clear(pts[a][0], pts[a][1], pts[b][0], pts[b][1])) b--; out.push(pts[b]); a = b; }
+    return out;
+  };
 }
 
 export const MAP = Object.freeze(buildMap(defaultLayout()));

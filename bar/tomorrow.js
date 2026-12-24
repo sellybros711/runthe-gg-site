@@ -7,7 +7,7 @@
  *
  * Pure: the page draws it, and the sim never reads it. */
 import { mixSeed } from './rng.js?v=1';
-import { dayName, dayOf, weatherOf, dueOn, heartsOf, toNextHeart, visitMax, eventsFor, unlockInfo, needsOf, rentNight } from './sim.js?v=81';
+import { dayName, dayOf, weatherOf, dueOn, heartsOf, toNextHeart, visitMax, eventsFor, unlockInfo, needsOf, rentNight } from './sim.js?v=96';
 
 export function tomorrowOf(cfg, bar, S) {
   const night = S.no + 1, day = dayOf(night), W = cfg.week, crowd = W.crowd[day];
@@ -27,7 +27,7 @@ export function tomorrowOf(cfg, bar, S) {
     night, day: dayName(cfg, night), crowd: W.says.find(s => crowd >= s.from).text,
     weather: weatherOf(cfg, night, mixSeed(bar.seed, night)),
     big: S.nextBig || null, short: short && short.needs.length ? short : null,
-    book: S.nextBig ? [] : eventsFor(cfg, info, night).filter(e => e.ok).map(e => e.id),
+    book: S.nextBig ? [] : eventsFor(cfg, info, night, S.chapter).filter(e => e.ok).map(e => e.id),
     rent: rentNight(cfg, night), due,
   };
 }
