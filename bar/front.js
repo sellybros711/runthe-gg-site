@@ -16,8 +16,8 @@
  * Sizes are in the room's own units (`room.js` W, Zof; a wall is 3.4 high). The front wall stands at y = 0, the east
  * wall at x = map.w + 0.2, and the street is y < 0. */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=76';
-import { bench, barrel, crate, wheelie, keg, basket, windowBox, swan } from './outdoors.js?v=19';
+import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=77';
+import { bench, barrel, crate, wheelie, keg, basket, windowBox, swan } from './outdoors.js?v=20';
 
 const GROUND = 3.4, TOP = 6.3, ROOF = 6.62;   // the shopfront's height, the upper floor's, the parapet's
 const IRON = 0x18181b;

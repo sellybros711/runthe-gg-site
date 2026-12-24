@@ -7,7 +7,7 @@
  *
  * Pure: the page draws it, and the sim never reads it. */
 import { mixSeed } from './rng.js?v=1';
-import { dayName, dayOf, weatherOf, dueOn, heartsOf, toNextHeart, visitMax, eventsFor, unlockInfo, needsOf, rentNight } from './sim.js?v=78';
+import { dayName, dayOf, weatherOf, dueOn, heartsOf, toNextHeart, visitMax, eventsFor, unlockInfo, needsOf, rentNight } from './sim.js?v=79';
 
 export function tomorrowOf(cfg, bar, S) {
   const night = S.no + 1, day = dayOf(night), W = cfg.week, crowd = W.crowd[day];

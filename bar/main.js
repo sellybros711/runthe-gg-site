@@ -8,10 +8,10 @@
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one. ?play goes straight in.
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=68';
-import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, ownsWear, traySize } from './sim.js?v=78';
-import { createStore } from './store.js?v=71';
-import { createRenderer, wearOpts } from './render.js?v=131';
-import { isLate, newModels, loadNew, holdNew } from './room.js?v=76';
+import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, ownsWear, traySize } from './sim.js?v=79';
+import { createStore } from './store.js?v=72';
+import { createRenderer, wearOpts } from './render.js?v=132';
+import { isLate, newModels, loadNew, holdNew } from './room.js?v=77';
 import { late } from './late.js?v=1';
 import { createSound } from './sound.js?v=23';
 
@@ -45,59 +45,44 @@ function took() {
   if (sb !== bar && S && S.phase === 'open' && !S.iced && sb.night === bar.night) { bar = sb; begin(); }
   paintAcct();
 }
-/* TWO BARS: the account's is behind this phone's. Nothing is swapped until the player picks. */
-function showChoose(fromMenu) {
-  if (!play) { needPlay().then(() => showChoose(fromMenu)); return; }   // the card is one of its
-  const c = store.conflict(), el = $('choose');
-  if (!c) { el.classList.remove('on'); return; }
-  const line = (b) => 'Night ' + b.night + ' · ' + money(b.cash) + (b.name ? ' · ' + b.name : '');
-  const signed = !!auth();
-  $('choose').querySelector('h2').textContent = fromMenu ? 'An earlier bar' : 'Two bars found';
-  $('choose').querySelector('p').textContent = fromMenu ? 'This phone kept a pub that got further than this one.' : 'This phone has a pub your account does not. Which one do you keep?';
-  $('chooseBtns').innerHTML = '<button class="btn" data-keep="mine"><span>' + (fromMenu ? 'Bring it back' : 'Keep this phone\'s bar') + '</span><small>' + line(c.mine) + '</small></button>' +
-    '<button class="btn ghost" data-keep="server"><span>' + (fromMenu ? 'Keep the one I am playing' : signed ? 'Use my account\'s bar' : 'Keep the one I am playing') + '</span><small>' + line(c.server) + '</small></button>';
-  play.endRest(); el.classList.add('on'); paused = true;
-}
-$('olderBtn').addEventListener('click', () => { if (store.offerOlder()) { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); showChoose(true); } });
-$('chooseBtns').addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-keep]'); if (!b) return;
-  for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = true;
-  const got = await store.choose(b.dataset.keep);
-  if (!got) { for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = false; paintAcct('Could not reach your account. Try again in a minute.'); return; }
-  $('choose').classList.remove('on'); paused = false;
-  bar = got; begin(); backToIt(); paintAcct();
-});
 /* THE PIECES THAT COME LATER (`pieces2.js`). `lateIn` is done once this pub's are here: at once if it has none, or after `ms` if the
-   network will not give them up. Going in waits on it. THE HOME DOES NOT: hardly any of the room shows from the street, and a piece that turned
-   up behind the glass while you looked would pop. So they stay put away (`holdNew`) until you go in, or look away (`goIn`). */
+   network will not give them up. NOTHING IS EVER SEEN TO TURN UP (the owner, 2026-12-24: "Everything needs to load smoothly and not look like a glitch
+   or buggy"): a pub that has any waits for them behind the loading screen. If they still have not come by then they are held (`holdNew`), and set out
+   as you go in or while the page is put away (`setOut`), never while you look at the street. */
+/* this, or not for longer than `ms` of the page being awake. Counted in short steps: a phone busy drawing the first room for seconds has not been waiting on
+   the network, and one long timer would give up the moment it was free, with the file already there */
+const atMost = (p, ms) => Promise.race([p, new Promise((ok) => { let n = ms / 100; const step = () => (n-- > 0 ? setTimeout(step, 100) : ok()); step(); })]);
 const hasLate = (b) => !!(b && b.layout && Array.isArray(b.layout.items) && b.layout.items.some(o => isLate(CONFIG.items[o.id])));
-const lateIn = (b, ms) => !hasLate(b) || newModels(true) ? Promise.resolve() : Promise.race([loadNew(), new Promise((ok) => setTimeout(ok, ms))]);
+const lateIn = (b, ms) => !hasLate(b) || newModels(true) ? Promise.resolve() : atMost(loadNew(), ms);
 /* WHAT A NIGHT NEEDS (`play.js`): the HUD, the chips, the cards, the shop, and its half of the styles (`playstyle.js`). Null until it is here. `needPlay` is done
    when it is, however many tries that takes, so a tap that needs it waits and then goes ahead. */
-let play = null, playComing = null, went = false;
+let play = null, playComing = null, setOutNow = false;
 const needPlay = () => {
-  if (!playComing) { for (const f of ['./icons.js?v=8', './playstyle.js?v=1', './juice.js?v=1', './bot.js?v=76', './tomorrow.js?v=22']) late(f); playComing = late('./play.js?v=1').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest
+  if (!playComing) { for (const f of ['./guide.js?v=1', './icons.js?v=9', './playstyle.js?v=1', './juice.js?v=1', './bot.js?v=77', './tomorrow.js?v=23']) late(f); playComing = late('./play.js?v=1').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest
   return playComing;
 };
 const hub = {
   $, get money() { return money; }, get S() { return S; }, get ctx() { return ctx; }, get bar() { return bar; }, get store() { return store; }, get bot() { return bot; }, get scale() { return scale; }, get homeOn() { return homeOn; },
   get paused() { return paused; }, set paused(on) { paused = on; }, get movieShown() { return movieShown; }, set movieShown(n) { movieShown = n; }, set bar(b) { bar = b; },
-  get renderer() { return renderer; }, get sound() { return sound; }, get snap() { return snap; }, get ME_LOOK() { return ME_LOOK; }, get KID() { return KID; }, paintAcct, begin, paintHome,
+  get renderer() { return renderer; }, get sound() { return sound; }, get snap() { return snap; }, get ME_LOOK() { return ME_LOOK; }, get KID() { return KID; }, paintAcct, begin, paintHome, wait, auth,
 };
 /* THE SIGN-IN PANEL (`/arcade/auth-ui.js`, the site's own) is on nobody's screen until it is asked for, so it comes once the pub is up. Being
    signed in is `auth.js`, which is here from the start. A tap that beats the panel waits for it. */
 const authTag = $('authUi');
 const authPanel = () => window.RTGAuthUI || !window.RTG_AUTH ? Promise.resolve() : (authComing = authComing || new Promise((ok) => { const e = document.createElement('script'); e.src = authTag.getAttribute('src'); e.onload = ok; e.onerror = () => { e.remove(); setTimeout(() => { authComing = null; authPanel().then(ok); }, 1500); }; document.body.appendChild(e); }));
 let authComing = null;
-document.addEventListener('click', (e) => { if (window.RTGAuthUI || !e.target.closest('[data-rtg-signin]')) return; e.preventDefault(); authPanel().then(() => { if (window.RTGAuthUI) window.RTGAuthUI.open(auth() ? 'account' : 'signin'); }); });
+document.addEventListener('click', (e) => { if (window.RTGAuthUI || !e.target.closest('[data-rtg-signin]')) return; e.preventDefault(); wait(e.target.closest('[data-rtg-signin]'), authPanel()).then(() => { if (window.RTGAuthUI) window.RTGAuthUI.open(auth() ? 'account' : 'signin'); }); });
 const backToIt = () => { if (play) play.restBack(); };
-/* through the door, or the page is put away: the pieces that were held back are set out, with no dust */
-function goIn() { if (went) return; went = true; holdNew(false); settleFrames = 2; }
+/* the late pieces go out, with no dust. Until then they are held */
+function setOut() { if (setOutNow) return; setOutNow = true; holdNew(false); settleFrames = 2; }
+function holdBack() { setOutNow = false; holdNew(true); }
+/* A BUTTON WHOSE CODE IS STILL ON ITS WAY is down at once (`press`), and past a third of a second it breathes (`wait`). Then what was asked for happens */
+function wait(el, done) { el.classList.add('press'); el.setAttribute('aria-busy', 'true'); const t = setTimeout(() => el.classList.add('wait'), 300), up = () => { clearTimeout(t); el.classList.remove('press', 'wait'); el.removeAttribute('aria-busy'); }; return done.then((v) => { up(); return v; }, (e) => { up(); throw e; }); }
 let lateOk = false;
 function resync() {
   /* the account's pub may have a piece whose model is not here yet: it comes first, so nothing pops in */
-  store.sync().then((res) => (homeOn && !went ? Promise.resolve() : lateIn(store.bar(), 5000)).then(() => res)).then((res) => {
-    if (res === 'choose') { openingDecided = true; holdOpen = false; showChoose(); paintAcct(); return; }   // two bars: not a new player
+  store.sync().then((res) => lateIn(store.bar(), 5000).then(() => res)).then((res) => {
+    if (res === 'choose') { openingDecided = true; holdOpen = false; needPlay().then(() => play.showChoose()); paintAcct(); return; }   // two bars: not a new player
     const sb = store.bar();
     /* a different bar arrived (the account's): a night not started yet begins again on it */
     /* or the account holds this night further on than this phone does (played on another phone): pick it up */
@@ -134,6 +119,7 @@ function begin() {
      Only a log that cannot be played (out of order, or a night that ended) starts the night fresh. */
   if (m) { const r = resume(bar, m.log, m.tick, CONFIG); if (r) { S = r.S; ctx = r.ctx; back = true; } else store.dropMid(); }
   midTick = S.tick;
+  if (hasLate(bar) && !newModels(true)) holdBack(); else setOut();   // a pub whose own pieces have not come: they wait to be set out
   if (play) play.reset();   // the HUD, the cards and the chips start on it too
   settleFrames = 2;
   store.keep(bar);
@@ -163,9 +149,11 @@ let openingDecided = false, holdOpen = true;
 /* The studio (snap.js) is asked for with the first picture somebody opens, not at the start. A key names a picture. */
 const snap = (() => {
   let real = null, coming = null; const waiting = new Set();
-  const load = () => (coming = coming || late('./snap.js?v=105').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
+  const load = () => (coming = coming || late('./snap.js?v=106').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
   return {
     fill(el) { if (real) return real.fill(el); waiting.add(el); load(); }, stop(el) { waiting.delete(el); if (real) real.stop(el); }, get: (k) => (real ? real.get(k) : undefined), load,
+    /* the faces the next cards will show, taken ahead one at a time, so a card opens with them on it */
+    warm(keys) { load(); coming.then(() => real.warm(keys)); },
     /* a person: their look, and the options people.js draws them with */
     personKey: (look, opts, full) => 'p:' + (look | 0) + ':' + encodeURIComponent(JSON.stringify(opts || {})) + (full ? ':full' : ''),
     levelKey: (id, lv, styles) => 'l:' + id + ':' + lv + ':' + encodeURIComponent(JSON.stringify(styles || {})),
@@ -196,7 +184,7 @@ const esc = (t) => String(t == null ? '' : t).replace(/[<>&"]/g, c => ({ '<': '&
    the sky fills the top of the screen. You stand by your own door. The room behind the glass is the one you built.
    The Look panel still goes inside (`HOME_LOOK`, `HOME_FULL`), because you pick clothes by looking at yourself.
    A wider pub pushes the camera back and along, so the whole front is still in the picture. */
-const homeFront = () => !HOME_SHOT && (homeTab !== 'you' || !went);   // the Look panel's camera goes in once the pub's pieces can be set out
+const homeFront = () => !HOME_SHOT && (homeTab !== 'you' || !setOutNow);   // the Look panel's camera goes in once the pub's pieces can be set out
 function homeExt(wide) {
   const w = ctx && ctx.map ? ctx.map.w : 8, more = Math.max(0, w - 8);
   return wide ? { at: [w + 3.6 + more * 0.4, -10.6 - more * 0.5, 4.9], look: [w / 2 + 1.4, 0.6, 2.9], fov: 44 }
@@ -327,7 +315,7 @@ function paintHome() {
 let guestGifts = false, giftWait = false, giftWon = null, giftNote = '';
 /* what is drawn on the panel is its own file (gift.js), asked for when the panel is first opened */
 let gifts = null, giftComing = null;
-const loadGifts = () => (giftComing = giftComing || needPlay().then(() => late('./gift.js?v=5')).then((M) => { gifts = M.createGifts({ get S() { return S; }, get bar() { return bar; }, get won() { return giftWon; }, get wait() { return giftWait; }, get note() { return giftNote; }, $, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, sound }); if (homeOn && homeTab === 'gift') paintHome(); }));
+const loadGifts = () => (giftComing = giftComing || needPlay().then(() => late('./gift.js?v=6')).then((M) => { gifts = M.createGifts({ get S() { return S; }, get bar() { return bar; }, get won() { return giftWon; }, get wait() { return giftWait; }, get note() { return giftNote; }, $, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, sound }); if (homeOn && homeTab === 'gift') paintHome(); }));
 function paintGift(signed, gf) { if (gifts) gifts.paint(signed, gf); else loadGifts(); }
 /* OPEN TODAY'S: the server says yes, the gift goes in the night, and then it is a moment */
 async function openGift() {
@@ -387,28 +375,40 @@ $('hOver').addEventListener('click', () => {
   if (!confirm('Start night ' + S.no + ' over? What you did tonight is lost.')) return;
   store.dropMid(); begin(); store.dropMid(); paintHome();
 });
+/* THROUGH THE DOOR. Everything the first look inside can show is here before the home goes: the night's half of the page, this pub's own pieces, the pour's
+   close-up (a night picked up at a tap swoops straight in), whoever is playing, and the shop or the hiring list when that is what you walk into. */
+const playing = () => !!(S.show || (S.event && CONFIG.events[S.event].host));
+const allIn = () => !!play && (!hasLate(bar) || !!newModels(true)) && renderer.povIn() && (!playing() || !!renderer.show()) && play.restIn();
+const goingIn = () => needPlay().then(() => Promise.all([lateIn(bar, 9000), atMost(renderer.loadPov(), 6000), playing() && atMost(renderer.loadShow(), 6000), atMost(play.needRest(), 6000)]));
 let going = false;
 function playFromHome() {
-  const go = () => { going = false; $('hPlay').classList.remove('wait'); if (!homeOn) return; goIn(); hideHome(); if (openingDecided) maybeOpening(); backToIt(); };
-  if (play && (!hasLate(bar) || newModels(true))) { go(); return; }
-  if (going) return; going = true; $('hPlay').classList.add('wait'); setTimeout(() => { if (going) $('hPlaySub').textContent = 'One moment.'; }, 250);
-  needPlay().then(() => lateIn(bar, 9000)).then(go);
+  const go = () => { going = false; if (!homeOn) return; setOut(); hideHome(); if (openingDecided) maybeOpening(); backToIt(); };
+  if (allIn()) { go(); return; }
+  if (going) return; going = true; wait($('hPlay'), goingIn()).then(go); setTimeout(() => { if (going) $('hPlaySub').textContent = 'One moment.'; }, 300);
 }
 /* the Look panel looks at you inside, so it needs the room as it is */
-function lookIn() { if (went) return; lateIn(bar, 5000).then(() => { if (homeTab === 'you') goIn(); }); }
+function lookIn() { if (!setOutNow) lateIn(bar, 5000).then(() => { if (homeTab === 'you') setOut(); }); }
 /* another pub */
-function useSlot(n, quiet) {
+function useSlot(n, row) {
   if (n === slot) return;
-  midTick = -1; keepMid();   // tonight in the pub you leave is kept, and is there when you come back
-  slot = n; try { localStorage.setItem(SLOT_KEY, String(n)); } catch (_) {}
-  store = createStore({ cfg: CONFIG, auth, slot: n });
-  bar = store.bar(); begin(); homeCut = true;
-  if (auth()) resync();
-  paintAcct(); paintHome();
+  const next = createStore({ cfg: CONFIG, auth, slot: n });
+  const go = () => {
+    if (n === slot) return;
+    midTick = -1; keepMid();   // tonight in the pub you leave is kept, and is there when you come back
+    slot = n; try { localStorage.setItem(SLOT_KEY, String(n)); } catch (_) {}
+    store = next;
+    bar = store.bar(); begin(); homeCut = true;
+    if (auth()) resync();
+    paintAcct(); paintHome();
+  };
+  /* its own pieces first, so the street changes once */
+  if (row && hasLate(next.bar()) && !newModels(true)) wait(row, lateIn(next.bar(), 5000)).then(go); else go();
 }
 $('hPlay').addEventListener('click', playFromHome);
 $('homeBtn').addEventListener('click', showHome);
-$('home').addEventListener('click', (e) => { const b = e.target.closest('[data-ht]'); if (!b) return; homeTab = homeTab === b.dataset.ht ? null : b.dataset.ht; giftWon = null; giftNote = ''; if (homeTab === 'you') lookIn(); paintHome(); });
+$('home').addEventListener('click', (e) => { const b = e.target.closest('[data-ht]'); if (!b) return;
+  if (b.dataset.ht === 'gift' && !gifts) { if (!b.classList.contains('press')) wait(b, loadGifts()).then(() => { if (homeOn && !homeTab) { homeTab = b.dataset.ht; paintHome(); } }); return; }   // the panel opens with something in it
+  homeTab = homeTab === b.dataset.ht ? null : b.dataset.ht; giftWon = null; giftNote = ''; if (homeTab === 'you') lookIn(); paintHome(); });
 const closeSheet = () => { homeTab = null; giftWon = null; giftNote = ''; if (clipWatch) for (const v of $('hHow').querySelectorAll('video')) v.pause(); paintHome(); };
 $('hClose').addEventListener('click', closeSheet);
 $('hDim').addEventListener('click', closeSheet);
@@ -416,7 +416,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && homeOn && homeTab
 $('hSlots').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.signin) { $('hAcct').click(); return; }
-  if (b.dataset.slot) useSlot(+b.dataset.slot);
+  if (b.dataset.slot) useSlot(+b.dataset.slot, b);
 });
 $('home').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b || b.closest('#hSlots') || b.dataset.ht || b.id === 'hClose') return;
@@ -433,10 +433,10 @@ $('home').addEventListener('click', async (e) => {
     return;
   }
   const act = b.dataset.act; if (!act) return;
-  if (act === 'rules') needPlay().then(() => { const h = $('how'); h.hidden = false; $('scrim').classList.add('on'); requestAnimationFrame(() => h.classList.add('on')); });
-  else if (act === 'opening') needPlay().then(() => { goIn(); hideHome(); movieShown++; play.startMovie(); });
+  if (act === 'rules') wait(b, needPlay()).then(() => { const h = $('how'); h.hidden = false; $('scrim').classList.add('on'); requestAnimationFrame(() => h.classList.add('on')); });
+  else if (act === 'opening') wait(b, goingIn()).then(() => { setOut(); hideHome(); movieShown++; play.startMovie(); });
   else if (act === 'sound') { sound.setMuted(!sound.muted); if (play) play.soundLabel(); paintHome(); }
-  else if (act === 'reset') needPlay().then(() => $('resetBtn').click());
+  else if (act === 'reset') wait(b, needPlay()).then(() => $('resetBtn').click());
   else if (act === 'drop') {
     if (!confirm('Delete this pub for good? Its nights go with it.')) return;
     const ok = await store.drop();
@@ -447,11 +447,10 @@ $('home').addEventListener('click', async (e) => {
     loadSlots();
   }
 });
-$('hPubLine').addEventListener('click', () => needPlay().then(() => play.showChap()));
-$('howClose').addEventListener('click', () => { if (homeOn) $('scrim').classList.remove('on'); });
+$('hPubLine').addEventListener('click', () => wait($('hPubLine'), needPlay()).then(() => play.showChap()));
 if (homeOn) { document.body.classList.add('home'); }
 /* the day can turn while the page is put away: the dot is right when you are back */
-document.addEventListener('visibilitychange', () => { if (document.hidden) goIn(); else if (homeOn && !homeTab) paintHome(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!hasLate(bar) || newModels(true)) setOut(); } else if (homeOn && !homeTab) paintHome(); });
 
 /* ---------------------------------------------------------------- the loop */
 let acc = 0, last = performance.now(), frames = 0, fpsT = last, fps = 0, wasPhase = '';
@@ -460,15 +459,16 @@ let lockedFor = [];   // upgrades whose checklist is not met yet: their pads sta
 const SLOW_FPS = 28, SLOW_FOR = 3;
 let slowFor = 0, wentLite = /[?&]shine\b/.test(location.search);   // ?shine keeps the full look whatever the frame rate (to compare)
 let drawn = 0;
-/* the loading screen lifts on the home as soon as the street is drawn. Straight into a night, it waits for the night's own things. */
-holdNew(homeOn);
-if (homeOn) lateOk = true; else { went = true; Promise.all([needPlay(), lateIn(bar, 9000)]).then(() => { lateOk = true; }); }
+/* THE LOADING SCREEN LIFTS ON A FINISHED PICTURE: the street with this pub's own pieces in it, and the lettering in its own faces (they come from
+   elsewhere, so not for long). Straight into a night, it waits for the night's own things too. */
+holdNew(true);
+Promise.all([homeOn ? lateIn(bar, 9000) : goingIn(), document.fonts && document.fonts.ready ? atMost(document.fonts.ready, 1500) : null]).then(() => { if (!homeOn || !hasLate(bar) || newModels(true)) setOut(); lateOk = true; });
 /* WHAT THE HOME DID WITHOUT, once the loading screen is gone and nothing is in the way of the first look: what Play waits for, then this pub's own
-   pieces, the pour's close-up, the pictures, and last the pages of the shop */
+   pieces if they had not come, the pour's close-up, the pictures, and last the pages of the shop */
 function theRest() {
   needPlay().then(() => setTimeout(() => play.loadRest(), 3000));
-  if (hasLate(bar)) loadNew(); else setTimeout(loadNew, 3300);
-  setTimeout(authPanel, 200); setTimeout(() => renderer.loadPov(), 500); setTimeout(() => snap.load(), 1800);
+  if (playing()) renderer.loadShow(); setTimeout(loadNew, hasLate(bar) ? 0 : 3300);
+  setTimeout(authPanel, 200); setTimeout(() => renderer.loadPov(), 500); setTimeout(() => { snap.load(); needPlay().then(() => snap.warm(play.faces())); }, 1500);
 }
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
@@ -548,7 +548,7 @@ if (window.RTG_AUTH && window.RTG_AUTH.onChange) {
   window.RTG_AUTH.onChange(s => {
     if (!s.resolved) return; const id = s.signedIn ? s.userId : ''; if (id === authSeen) return; authSeen = id;
     if (id) { resync(); loadSlots(); }
-    else { slotList = null; if (slot !== 1) useSlot(1, true); paintAcct(); decideOpening(); paintHome(); askGuestGifts(); }
+    else { slotList = null; if (slot !== 1) useSlot(1); paintAcct(); decideOpening(); paintHome(); askGuestGifts(); }
   });
 }
 

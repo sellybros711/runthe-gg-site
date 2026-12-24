@@ -111,7 +111,7 @@ const GUARDED = [
      patrons' lines (sim.js), what the page says around a night (main.js), and the
      names of every style, piece, hire and feat (config.js). The rest is main.js in parts. */
   'bar/index.html', 'bar/sim.js', 'bar/main.js', 'bar/config.js',
-  'bar/play.js', 'bar/staff.js', 'bar/book.js', 'bar/gift.js', 'bar/piece.js', 'bar/acts.js',
+  'bar/play.js', 'bar/guide.js', 'bar/staff.js', 'bar/book.js', 'bar/gift.js', 'bar/piece.js', 'bar/acts.js',
   /* Floor General, from the day it was written: the page, the playbook (every read
      and what is said about it), the screens and the share text (engine.js). */
   'floor-general/index.html', 'floor-general/plays.js', 'floor-general/ui.js', 'floor-general/engine.js',

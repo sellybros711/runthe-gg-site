@@ -6,19 +6,20 @@
  * (`hub.bar`), whether the home is up (`hub.homeOn`) and whether a card holds the clock (`hub.paused`). */
 import { CONFIG } from './config.js?v=68';
 import { canPlace, canHang, canSpot, placeOf } from './map.js?v=32';
-import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk } from './sim.js?v=78';
-import { wearOpts } from './render.js?v=131';
-import { loadNew } from './room.js?v=76';
+import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk } from './sim.js?v=79';
+import { wearOpts } from './render.js?v=132';
+import { loadNew } from './room.js?v=77';
 import { late } from './late.js?v=1';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
-const { tomorrowOf } = await late('./tomorrow.js?v=22');
-const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await late('./icons.js?v=8');
+const { tomorrowOf } = await late('./tomorrow.js?v=23');
+const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await late('./icons.js?v=9');
 const { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } = await late('./juice.js?v=1');
-const { makeBot } = await late('./bot.js?v=76');
+const { makeBot } = await late('./bot.js?v=77');
+const { GUIDE } = await late('./guide.js?v=1');
 const { PLAY_CSS } = await late('./playstyle.js?v=1');
 
 export function createPlay(hub) {
-{ const st = document.createElement('style'); st.textContent = PLAY_CSS; document.head.appendChild(st); document.body.classList.add('styled'); }   // the night's parts are shown from here on
+{ const st = document.createElement('style'); st.textContent = PLAY_CSS; document.head.appendChild(st); document.body.classList.add('styled'); document.getElementById('how').innerHTML = GUIDE; }   // the night's parts are shown from here on
 const { $, renderer, money, sound, snap, paintAcct, ME_LOOK, begin, paintHome, KID } = hub;
 const ICON = {
   ice: () => '<svg viewBox="0 0 24 24"><rect x="4" y="9" width="7" height="7" rx="1.5" fill="#dff3ff" stroke="#fff" stroke-width="1.2"/><rect x="12" y="6" width="7" height="7" rx="1.5" fill="#bfe6ff" stroke="#fff" stroke-width="1.2"/><rect x="11" y="13.5" width="7" height="7" rx="1.5" fill="#cfeeff" stroke="#fff" stroke-width="1.2"/></svg>',
@@ -741,7 +742,7 @@ let resSkip = null;
 const REGS = CONFIG.regulars, dayShort = (n) => CONFIG.week.days[n].slice(0, 3);
 const hearts5 = (h) => '<span class="hearts" role="img" aria-label="' + h + ' of ' + REGS.hearts.length + ' hearts">' + REGS.hearts.map((_, i) => heartArt(i < h)).join('') + '</span>';
 /* the same person everywhere: in the room, on the card, and when they come by in the morning */
-const facePic = (id) => '<img alt="" data-snap="' + snap.personKey(REGS.list[id].look, REGS.list[id].wear) + '">';
+const faceKey = (id) => snap.personKey(REGS.list[id].look, REGS.list[id].wear), facePic = (id) => '<img alt="" data-snap="' + faceKey(id) + '">';
 /* what a heart brings, from the numbers the sim plays */
 function gives(id, h) {
   const tip = 'Tips ' + Math.round(REGS.tipStep * 100 * (h - 1)) + '% more.';
@@ -777,21 +778,24 @@ function paintTomorrow() {
   /* and the way out says what is coming, so it is read without a scroll */
   $('lockBtn').innerHTML = 'Lock up<small></small>';
   $('lockBtn').lastChild.textContent = 'Tomorrow: ' + T.day + (ev ? ' · ' + ev.name : T.due.length ? '. ' + T.due.slice(0, T.due.length > 2 ? 1 : 2).map(d => d.name).join(' and ') + (T.due.length > 2 ? ' and ' + (T.due.length - 1) + ' more' : '') + (T.due.length > 1 ? ' are' : ' is') + ' due.' : '.');
-  $('resBook').addEventListener('click', () => showBook('regs'));
+  $('resBook').addEventListener('click', (e) => showBook('regs', e.currentTarget));
 }
 /* THE BOOK: every regular, and every coaster. Opened from the menu or the night card, only ever by a button. */
 let bookPage = 'regs';
-function showBook(pg) { bookPage = pg || bookPage; paintBook(); $('menu').classList.remove('on'); $('book').classList.add('on'); $('book').scrollTop = 0; $('scrim').classList.add('on'); hub.paused = true; }
+function showBook(pg, from) {
+  if (!bookIn) { (from ? hub.wait(from, loadBook()) : loadBook()).then(() => showBook(pg)); return; }   // the card opens with its pages in it
+  bookPage = pg || bookPage; paintBook(); $('menu').classList.remove('on'); $('book').classList.add('on'); $('book').scrollTop = 0; $('scrim').classList.add('on'); hub.paused = true;
+}
 function hideBook() { $('book').classList.remove('on'); $('scrim').classList.remove('on'); hub.paused = false; }
 /* what is on its pages is its own file (book.js), asked for with the Staff page a little after the pub is up */
 let bookIn = null, bookComing = null;
-const loadBook = () => (bookComing = bookComing || late('./book.js?v=5').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive }); if ($('book').classList.contains('on')) paintBook(); }));
+const loadBook = () => (bookComing = bookComing || late('./book.js?v=6').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive }); if ($('book').classList.contains('on')) paintBook(); }));
 function paintBook() { if (bookIn) bookIn.paint(); else loadBook(); }
 $('bookTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-bk]'); if (b) { bookPage = b.dataset.bk; paintBook(); $('book').scrollTop = 0; } });
 $('bookList').addEventListener('click', (e) => { const b = e.target.closest('[data-co]'); if (!b) return; for (const x of $('bookList').querySelectorAll('.co.sel')) x.classList.remove('sel'); b.classList.add('sel'); $('coSay').textContent = bookIn.how(coasterOf(b.dataset.co)); });
 $('bookClose').addEventListener('click', hideBook);
-$('regsBtn').addEventListener('click', () => showBook('regs'));
-$('coastBtn').addEventListener('click', () => showBook('coast'));
+$('regsBtn').addEventListener('click', (e) => showBook('regs', e.currentTarget));
+$('coastBtn').addEventListener('click', (e) => showBook('coast', e.currentTarget));
 /* AN IMPACT FRAME, kept for the big moments (the owner, 2026-12-14: yes to impact frames, used gently): the goal met, a
    new chapter, a punch. The room holds still for `ms` and the picture gives a small nudge of `px`. Never on a serve: this
    is a cozy game. The sim is only stepped a beat late, so a night plays the same. Reduced motion gets neither. */
@@ -903,6 +907,7 @@ function walkVis(go) {
 }
 /* June is here with a list: people for a job, or acts for the stage */
 const juneIn = () => agentIn(hub.S) || (hub.S.phase === 'open' && !!hub.S.actList && !!hub.S.actList.agent);
+const callerKey = (who, look) => { const c = CONFIG.story.cast[who]; return snap.personKey(look, REGS.list[who] ? REGS.list[who].wear : { shirt: c.shirt, pants: c.pants }); };
 function stepVisit(dt) {
   if (juneIn() || (vis && vis.agent && hub.S.phase !== 'after' && hub.S.phase !== 'closed' && hub.S.phase !== 'done')) { stepAgent(dt); return; }
   if (hub.S.phase !== 'after' || !hub.S.card) { vis = null; return; }
@@ -911,6 +916,7 @@ function stepVisit(dt) {
     if (hub.S.picked !== null) return;                       // answered before anyone came in (the auto player)
     const who = CONFIG.story.cards[hub.S.card].who, at = [map.stoolX + 0.55, P.y];
     vis = { card: hub.S.card, who, x: map.door[0], y: map.door[1], path: route(map, map.door[0], map.door[1], at[0], at[1]), phase: 'in', t: 0, look: [...who].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) };
+    snap.warm([callerKey(who, vis.look)]);   // taken while they walk in, so the card opens with their face on it
   }
   if (vis.phase === 'in' || vis.phase === 'out') {
     walkVis(V.speed * dt);
@@ -949,7 +955,7 @@ function drawStory() {
   const C = CONFIG.story.cards[hub.S.card], who = CONFIG.story.cast[C.who];
   el.dataset.card = hub.S.card;
   $('storyWho').textContent = who.name;
-  $('storyPic').innerHTML = '<img alt="" data-snap="' + snap.personKey(vis.look, REGS.list[C.who] ? REGS.list[C.who].wear : { shirt: who.shirt, pants: who.pants }) + '">';
+  $('storyPic').innerHTML = '<img alt="" data-snap="' + callerKey(C.who, vis.look) + '">';
   snap.fill(el);
   $('storyRole').textContent = who.role;
   $('storyText').textContent = C.text;
@@ -1185,10 +1191,10 @@ const deco = (() => {
      pub is up, or by whoever needs it first */
   const portrait = (look, opts, cls) => '<img class="snapImg ' + (cls || '') + '" alt="" data-snap="' + snap.personKey(look, opts) + '">';
   let staff = null, staffComing = null;
-  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=5').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
+  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=6').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
   /* ---------------- the pieces to furnish with. Each one's own page is piece.js, asked for with the Staff page */
   let pages = null, pagesComing = null;
-  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=5').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
+  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=6').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
   const lvPic = (d) => d.seats && !d.styles ? pieceLevel(hub.S.layout, 'tables') : 1;
   const itemPic = (id, fin, cls) => '<img class="snapImg' + (cls ? ' ' + cls : '') + '" alt="" data-snap="i:' + id + ':' + lvPic(CONFIG.items[id]) + (fin ? ':' + fin : '') + '">';
   const placed = (id) => hub.S.layout.items.filter(o => o.id === id);
@@ -1505,7 +1511,7 @@ const deco = (() => {
     mode: () => mode,
     render,
     /* the hiring agent's list, opened by the agent reaching the bar */
-    agent: () => { if (staff) staff.hire.agent(); else loadStaff(); }, loadStaff, loadPages,
+    agent: () => { if (staff) staff.hire.agent(); else loadStaff(); }, loadStaff, loadPages, restIn: () => !!staff && !!pages,
   };
   return api;
 })();
@@ -1706,6 +1712,27 @@ $('movie').addEventListener('click', () => { if (movie && !OPEN.scenes[movie.i].
 $('mvSkip').addEventListener('click', (e) => { e.stopPropagation(); endMovie(); });
 $('openingBtn').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); hub.movieShown++; startMovie(); });
 
+/* TWO BARS: the account's is behind this phone's. Nothing is swapped until the player picks. */
+function showChoose(fromMenu) {
+  const c = hub.store.conflict(), el = $('choose');
+  if (!c) { el.classList.remove('on'); return; }
+  const line = (b) => 'Night ' + b.night + ' · ' + money(b.cash) + (b.name ? ' · ' + b.name : '');
+  const signed = !!hub.auth();
+  $('choose').querySelector('h2').textContent = fromMenu ? 'An earlier bar' : 'Two bars found';
+  $('choose').querySelector('p').textContent = fromMenu ? 'This phone kept a pub that got further than this one.' : 'This phone has a pub your account does not. Which one do you keep?';
+  $('chooseBtns').innerHTML = '<button class="btn" data-keep="mine"><span>' + (fromMenu ? 'Bring it back' : 'Keep this phone\'s bar') + '</span><small>' + line(c.mine) + '</small></button>' +
+    '<button class="btn ghost" data-keep="server"><span>' + (fromMenu ? 'Keep the one I am playing' : signed ? 'Use my account\'s bar' : 'Keep the one I am playing') + '</span><small>' + line(c.server) + '</small></button>';
+  endRest(); el.classList.add('on'); hub.paused = true;
+}
+$('olderBtn').addEventListener('click', () => { if (hub.store.offerOlder()) { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); showChoose(true); } });
+$('chooseBtns').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-keep]'); if (!b) return;
+  for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = true;
+  const got = await hub.store.choose(b.dataset.keep);
+  if (!got) { for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = false; paintAcct('Could not reach your account. Try again in a minute.'); return; }
+  $('choose').classList.remove('on'); hub.paused = false;
+  hub.bar = got; begin(); restBack(); paintAcct();
+});
 /* ---------------------------------------------------------------- what main.js asks of it */
 let gigSaid = -1;
 /* a night has begun, or one was picked up again: what the last one left lying about is put away */
@@ -1719,9 +1746,17 @@ function reset() {
 }
 /* the night ended and the next one is up */
 function turned(chapterUp) {
+  setTimeout(() => snap.warm(faces()), 1500);
   if (!chapterUp) { veil($('veil')); return; }
   banner(chapterUp, 3200); sound.cheer(); sound.goal(); buzz([14, 70, 14, 70, 20]); impact(90, 4); sparkle(document.body, innerWidth / 2, innerHeight * 0.36, 16, 130); setTimeout(() => sparkle(document.body, innerWidth / 2, innerHeight * 0.36, 12, 90), 350);
 }
+/* who the next cards will show: you, the regulars due tonight and tomorrow, and anyone who has applied */
+function faces() {
+  const S = hub.S, keys = [snap.personKey(ME_LOOK, wearOpts(CONFIG, S.layout.me))], due = new Set([S.no, S.no + 1].flatMap(n => dueOn(CONFIG, n, S.regs).map(d => d.id)));
+  for (const id of due) keys.push(faceKey(id)); if (S.applicants) for (const c of S.applicants.list) keys.push(snap.personKey(c.look, {}));
+  return keys;
+  }
+const wantsRest = () => hub.S.phase === 'after' || hub.S.phase === 'closed' || juneIn();
 /* each frame, before the room is drawn: what moves by itself, and what the renderer should know */
 function before(dt) {
   stepVisit(dt); stepMovie(dt); stepRest(dt); stepToast(dt);
@@ -1739,6 +1774,9 @@ return {
   reset, turned, before, after, makeBot, endRest, chapLive, showChap, showResults, restBack, startMovie, endMovie, seenOpening, soundLabel, toast,
   /* the parts nobody opens in the first seconds are files of their own */
   loadRest() { deco.loadStaff(); deco.loadPages(); loadBook(); },
+  /* walking in on the shop, or on June with her list: those pages are wanted at once */
+  restIn: () => !wantsRest() || deco.restIn(), needRest: () => (wantsRest() ? Promise.all([deco.loadStaff(), deco.loadPages()]) : Promise.resolve()),
+  faces, showChoose,
   hold: (now) => !!rest || now < hitUntil, resting: () => rest, visit: () => vis, movie: () => movie, deco,
 };
 }

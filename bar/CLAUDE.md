@@ -449,7 +449,7 @@ the height of an upgrade moment. Phones are lower. The browser check loads a lat
 - Light that adds nothing (`opacity` 0) is hidden, not drawn. Hide the glow, never the lamp: a light that goes off builds
   the shaders again.
 - The page is weighed in the same check: every file of ours asked for until the loading screen is gone, gzipped as it is sent, under
-  496 KB (`START_KB`). It is 481 now, for a new pub and for one that owns everything alike. See "What the home waits for".
+  496 KB for a new pub (`START_KB`, 480 now) and 531 for one that owns any of the twelve pieces (`FULL_KB`, 516 now). See "What the home waits for".
 - `window.__bar.info().calls` is what counts. `census()` says which part of the scene to look in.
 
 ## What the home waits for
@@ -463,9 +463,12 @@ that owns everything. Keep true:
 - A LATE FILE COMES THROUGH `late.js`, never by `import()` or an `import` line in another late file. Many browsers remember that an address failed for as long as
   the page is open, so a second try has to go by a new one. CI's older Chromium does, and the first retry here hung for good on it (2026-12-24).
 - A part of the page the home does not show is marked `data-play` in `index.html`. It is out of sight until its styles are in.
-- THE TWELVE PIECES ARE NOT WAITED FOR ON THE HOME, and never appear on it: a piece turning up behind the glass would pop. They are held (`holdNew` in
-  `room.js`) and put out as you go in, as you open Look, or while the page is hidden (`goIn`). So through the glass, or a patio's way out, one of
-  them can be missing on the first look of a visit.
+- NOTHING IS EVER SEEN TO TURN UP (the owner, 2026-12-24: "Everything needs to load smoothly and not look like a glitch or buggy"). A pub that owns any of the
+  twelve pieces has them behind the loading screen (`lateIn`). If the network will not give them up they are held (`holdNew` in `room.js`) and set out as you go in or
+  while the page is put away (`setOut`), never while you look. `goingIn` is all the first look inside can show: the night, the pieces, the pour, the act, the shop.
+- A BUTTON WHOSE CODE IS STILL COMING goes through `wait`: down at once, and past a third of a second it breathes (Play turns a ring and says One moment). Then it goes straight in.
+- A wait with an end to it is `atMost`, counted in short steps. One long timer gives up the moment a phone is done drawing the first room, with the file already there.
+- A picture made by `snap.js` leaves its place as it will be and comes up softly. The faces the next cards show are taken ahead (`warm`, `faces`).
 - `three.min.js` is the vendored three.js with the parts the pub does not use left out, not a line changed. Every file here imports that one. Using a part for the
   first time means running `bar/test/cut-three.mjs` (needs `bun`, fetches nothing) and bumping it: `bar/test/start.test.mjs` says so. It is not a build step.
 - The sign-in panel (`/arcade/auth-ui.js`) comes late too (`authPanel`). `auth.js` does not: who is signed in decides which pub this is.
@@ -603,7 +606,7 @@ are `pieces2.js`, their half of the painted sheet `art2.js`, the rows `CONFIG.it
   more coats on a wet night, the dog's head up for a regular. The weather still changes no number.
 - WHAT MOVES IN A PIECE IS A RUN OF CORNERS in the room's own meshes (`moves`, `glows`), so all twelve cost one draw call, the light on the
   floor. `thinShadow` puts a mesh's triangles in another order: `bind` finds them again through `userData.order`.
-- THEY LOAD LATE, and are never seen to (see "What the home waits for"). Going in waits for them (`lateIn` in `main.js`). A piece whose model is not here is skipped, never a crash.
+- THEY LOAD LATE for a pub with none. A pub that has one waits for them behind the loading screen (see "What the home waits for"). A piece whose model is not here is skipped, never a crash.
 
 ## The entertainment: one night booked, or an act of your own
 

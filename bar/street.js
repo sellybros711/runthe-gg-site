@@ -14,11 +14,11 @@
  * sim reads. The season follows the night number and only changes how it is dressed.
  */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=76';
-import { pixelSurface } from './look.js?v=10';
-import { sheet } from './art.js?v=25';
-import { STONE } from './props.js?v=32';
-import { bench, litter, hydrant, letterBox, bicycle, lampPost, lanternPanes, awning, swan, leaves, car as carModel, crate } from './outdoors.js?v=19';
+import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=77';
+import { pixelSurface } from './look.js?v=11';
+import { sheet } from './art.js?v=26';
+import { STONE } from './props.js?v=33';
+import { bench, litter, hydrant, letterBox, bicycle, lampPost, lanternPanes, awning, swan, leaves, car as carModel, crate } from './outdoors.js?v=20';
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 /* a season lasts as long as one of the game's own seasons (`config.js` `season.nights`); a new pub opens in spring */
