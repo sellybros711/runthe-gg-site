@@ -405,7 +405,7 @@ function make(cv, colours){
        both are whole on a phone; the ones down the sides sit in their panels */
     var set = [[-3, YB, 1, 0, -1], [3, YB, 1, 0, 1]]; [6, 30, 54].forEach(function(y){ set.push([-XB, y, 0, -1, 0], [XB, y, 0, 1, 0]); });
     set.forEach(function(q){
-      var far = q[4] ? 18 * q[4] : 0, m = S.at(q[0], q[1], HB / 2), e1 = S.at(q[0], q[1] - q[3] * 10.5, 0), e2 = S.at(q[0] + far, q[1] + q[3] * 10.5, 0);
+      var far = q[4] ? 24 * q[4] : 0, m = S.at(q[0], q[1], HB / 2), e1 = S.at(q[0], q[1] - q[3] * 10.5, 0), e2 = S.at(q[0] + far, q[1] + q[3] * 10.5, 0);
       if (m.d < 4 || e1.d < 4 || e2.d < 4) return;
       var span = Math.abs(e2.x - e1.x), tall = Math.min(e1.s, e2.s) * HB, u = Math.min(Math.floor(span / (wide + 2)), Math.floor((tall - 2) / 5), Math.max(1, Math.floor(W * 0.36 / wide)));
       /* a wall seen along its length would let the letters down like a stair */
