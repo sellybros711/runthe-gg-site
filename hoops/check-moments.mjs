@@ -226,6 +226,45 @@ section('3b. a duel career: the game is the team\'s, the moment is yours');
   ok(g7.ML > 0 && g7.mW > 0 && g7.MW > g7.ML && g7.mL > g7.mW, `a made shot can still lose and a miss can still win, and the shot still matters (${JSON.stringify(g7)})`);
 }
 
+section('3c. a crowd is in the right building');
+{
+  /* Only a road crowd waves at a man on the line, and only a home crowd goes quiet when he misses
+     (2026-12-24). Read off every free throw and lost Game 7 dealt, the card, the booth and the scene. */
+  const win = { RTF_BALLER: B, RTF_CAREER: C, RTF_ENGINE: require('./engine.js'), RTF_COURT: loadCourt(), RTF_KIT: {}, matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {} };
+  let S = null;
+  try {
+    new Function('window', 'module', fs.readFileSync(path.join(HERE, 'util.js'), 'utf8'))(win, undefined);
+    new Function('window', 'document', 'localStorage', fs.readFileSync(path.join(HERE, 'scenes.js'), 'utf8'))(win, { getElementById: () => null, createElement: () => ({ style: {} }), head: { appendChild() {} }, addEventListener() {} }, { getItem: () => null, setItem() {} });
+    S = win.RTF_SCENES;
+  } catch (e) { failures.push('the scenes load for this check: ' + e.message); }
+  const LOUD = /waving|trying to get in your head|Loud in here|building got to him|building erupts/, HUSH = /[Qq]uiet|silent|holding its breath|is breathing/;
+  const n = { home: 0, road: 0, g7home: 0, g7road: 0 }, wrong = new Set(), told = { home: new Set(), road: new Set() };
+  for (let k = 0; S && k < 400; k++) {
+    const L = C.newLife({ seed: 'vn' + k, start: 'draft' }); let g = 0;
+    while (!L.retired && g++ < 3000) {
+      const c = L.pending[0];
+      if (!c) { C.step(L); continue; }
+      const i = (L.steps * 7 + c.key.length * 3 + L.age) % c.options.length;
+      if (c.id === 'moment' && c.ctx.m === 'ft') {
+        const at = c.ctx.home === 0 ? 'road' : 'home', bad = at === 'home' ? LOUD : HUSH, sp = S.playSpec ? S.playSpec(c, 0, S.ctxOf(L)) : { intro: '', missCall: [] };
+        n[at]++;
+        const lines = [c.text, sp.intro].concat(sp.missCall, S.build(L, null, c).beats.map((b) => typeof b.tx === 'function' ? b.tx({}) : b.tx || ''));
+        for (const t of lines) { if (typeof t !== 'string' || bad.test(t)) wrong.add(at + ': ' + t); else if (LOUD.test(t) || HUSH.test(t)) told[at].add(t); }
+      }
+      const seven = c.id === 'clutch' ? c.ctx.home : null, res = C.choose(L, i);
+      if (seven != null && res.won === false && res.made === false && c.ctx.look) {
+        const at = seven ? 'home' : 'road', bad = seven ? LOUD : HUSH, x = S.build(L, S.pickScene(res, L)).beats[0], t = typeof x.tx === 'function' ? x.tx(S.ctxOf(L, S.pickScene(res, L).x)) : x.tx;
+        n['g7' + at]++;
+        for (const s of [res.text, t]) if (bad.test(s)) wrong.add('Game 7 ' + at + ': ' + s);
+      }
+    }
+  }
+  ok(n.home > 60 && n.road > 60 && told.home.size >= 4 && told.road.size >= 4 && !wrong.size, `a free throw reads the building it is shot in (${n.home} at home, ${n.road} on the road; ${[...wrong].slice(0, 4).join('; ') || 'none in the wrong one'})`);
+  ok(n.g7home > 5 && n.g7road > 5 && ![...wrong].some((w) => /^Game 7/.test(w)), `a lost Game 7 is quiet at home and loud on the road (${n.g7home} at home, ${n.g7road} away)`);
+  const BT = JSON.stringify(['reunion', 'champs', 'push', 'circled_2'].map((id) => [C.BEATS[id].tag, C.BEATS[id].t, C.BEATS[id].x, C.BEATS[id].o]));
+  ok(!/visitors|run a video|crowd'?,|quiet flight|quiet bus/i.test(BT), 'a night dealt home or away does not name the wrong one (your old club, the champs, the late push, the game you circled)');
+}
+
 section('4. the ticker is the games the engine played');
 {
   const L = C.newLife({ seed: 'tick', start: 'draft' });

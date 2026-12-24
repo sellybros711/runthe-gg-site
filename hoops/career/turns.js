@@ -377,7 +377,7 @@ function filedSay(L, began, mid, pg, beats) {
   }
   L.flags.filed = { y: s.year, rows };
   const fell = rows.filter((r) => r.d < 0).sort((a, b) => a.d - b.d)[0];
-  if (fell) beats.push({ kind: 'filed', text: fell.label + ' ' + fell.was + ' to ' + fell.now + '. ' + fell.why, tone: '', k: fell.k, was: fell.was, now: fell.now });
+  if (fell) beats.push(whyBeat(fell.k, fell.label, fell.was, fell.now, fell.why));
 }
 function overseasYear(L, beats) {
   if (L.age >= 37) { retire(L, beats, 'Retired overseas at ' + L.age + '.'); return; }
