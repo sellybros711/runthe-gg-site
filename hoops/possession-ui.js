@@ -119,16 +119,17 @@ var CSS = [
 '.ps.rep .ps-rep i{transform:none;transition:transform .22s cubic-bezier(.2,.8,.2,1);}',
 '.ps-rep b{position:absolute;left:14px;top:calc(11% + 14px);padding:8px 11px;font:400 11px/1 var(--pixel,"Press Start 2P",monospace);text-transform:uppercase;color:var(--ink1);background:var(--c1);box-shadow:0 0 0 2px #05070d,0 0 0 3px rgba(205,214,244,.35);}',
 '@keyframes psHot{50%{color:#ffd166}}',
-'.ps-call{position:absolute;left:0;right:0;bottom:calc(var(--padh,190px) + 10px);z-index:4;padding:9px 12px;text-align:center;pointer-events:none;font-family:var(--display,Impact);font-size:clamp(22px,7vw,44px);letter-spacing:.03em;text-transform:uppercase;color:#fff;text-shadow:2px 2px 0 #05070d;background:linear-gradient(90deg,rgba(5,7,13,0),rgba(5,7,13,.8) 18%,rgba(5,7,13,.8) 82%,rgba(5,7,13,0));}',
-'.ps-call:empty{display:none;}',
+'.ps-call{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom,0px));z-index:4;padding:9px 12px;text-align:center;pointer-events:none;font-family:var(--display,Impact);font-size:clamp(22px,7vw,44px);letter-spacing:.03em;text-transform:uppercase;color:#fff;text-shadow:2px 2px 0 #05070d;background:linear-gradient(90deg,rgba(5,7,13,0),rgba(5,7,13,.8) 18%,rgba(5,7,13,.8) 82%,rgba(5,7,13,0));}',
+'.ps-call:empty{display:none;}','.ps[data-ph="ready"] .ps-call{bottom:auto;top:calc(104px + env(safe-area-inset-top,0px));}',
 '.ps-call.g{color:#ffd166;}.ps-call.b{color:#ff8a7a;}',
 '@media (prefers-reduced-motion:no-preference){.ps-call{animation:psCall .3s cubic-bezier(.2,.8,.2,1) both;}}',
 '@keyframes psCall{0%{transform:translateX(-12%);opacity:0}100%{transform:none;opacity:1}}',
-'.ps-fbk{position:absolute;left:50%;bottom:calc(var(--padh,190px) + 70px);z-index:4;transform:translateX(-50%);padding:7px 10px;background:rgba(5,7,13,.85);box-shadow:0 0 0 2px #05070d;white-space:nowrap;font-family:var(--pixel,"Press Start 2P",monospace);font-size:12px;text-transform:uppercase;pointer-events:none;}',
+/* what just happened is said over the stands: he stands where it used to be */
+'.ps-fbk{position:absolute;left:50%;top:calc(104px + env(safe-area-inset-top,0px));z-index:4;transform:translateX(-50%);padding:7px 10px;background:rgba(5,7,13,.85);box-shadow:0 0 0 2px #05070d;white-space:nowrap;font-family:var(--pixel,"Press Start 2P",monospace);font-size:12px;text-transform:uppercase;pointer-events:none;}',
 '.ps-fbk[hidden]{display:none;}',
 '.ps-fbk.p{color:#ffd166;box-shadow:0 0 0 2px #ffd166;}.ps-fbk.g{color:#8ff0c2;}.ps-fbk.b{color:#ff8a7a;}',
 /* the release: the word comes up off the shooter, not out of a box */
-'.ps-fbk.rise{bottom:auto;transform:translate(-50%,-100%);}',
+'.ps-fbk.rise{transform:translate(-50%,-100%);}',
 '@media (prefers-reduced-motion:no-preference){.ps-fbk.rise{animation:psRise .9s cubic-bezier(.2,.8,.2,1) both;}}',
 '@keyframes psRise{0%{transform:translate(-50%,-70%);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translate(-50%,-100%) translateY(-36px);opacity:0}}',
 '.ps-pad{position:absolute;left:0;right:0;bottom:0;z-index:5;height:var(--padh,190px);}',
@@ -240,11 +241,6 @@ var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function ih(a, b){ var h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; }
 /* a light level banded into n steps, dithered between steps on the cell grid */
 function band(v, n, cx, cy){ return Math.min(n, Math.floor(clamp(v, 0, 1) * n + BAYER[(cy & 3) * 4 + (cx & 3)] / 16)) / n; }
-/* letters five cells high for the board at the baseline: our own name on it */
-var GLYPH = { R: ['110', '101', '110', '101', '101'], U: ['101', '101', '101', '101', '111'], N: ['1001', '1101', '1011', '1001', '1001'], T: ['111', '010', '010', '010', '010'], H: ['101', '101', '111', '101', '101'], E: ['111', '100', '110', '100', '111'], F: ['111', '100', '110', '100', '100'], L: ['100', '100', '100', '100', '111'], O: ['111', '101', '101', '101', '111'], ' ': ['00', '00', '00', '00', '00'],
-  0: ['111', '101', '101', '101', '111'], 1: ['010', '110', '010', '010', '111'], 2: ['111', '001', '111', '100', '111'], 3: ['111', '001', '111', '001', '111'], 4: ['101', '101', '111', '001', '001'], 5: ['111', '100', '111', '001', '111'], 6: ['111', '100', '111', '101', '111'], 7: ['111', '001', '010', '010', '010'], 8: ['111', '101', '111', '101', '111'], 9: ['111', '101', '111', '001', '111'], '.': ['0', '0', '0', '0', '1'] };
-function wordRows(w){ var out = ['', '', '', '', '']; String(w).split('').forEach(function(ch){ var gl = GLYPH[ch] || GLYPH[' ']; for (var i = 0; i < 5; i++) out[i] += gl[i] + '0'; }); return out; }
-var SIGN = wordRows('RUN THE FLOOR');
 /* where the arena's walls are, in feet: the board behind the baseline, the
    boards down the sides, the benches in front of them, how high a board is */
 var YB = -9, XB = 34, XS = 30.4, HB = 2.7, HS = 2.4, RISE = 0.62;
@@ -306,16 +302,13 @@ function floorPainter(key, Ly, c1, c2, mine, theirs){
     var k = lit * (0.24 + 0.7 * band(Math.max(0.05, v - away2), 7, cx, cy));
     put(i, Math.max(DEEP[0], NAVY[0] + (col[0] - NAVY[0]) * k), Math.max(DEEP[1], NAVY[1] + (col[1] - NAVY[1]) * k), Math.max(DEEP[2], NAVY[2] + (col[2] - NAVY[2]) * k));
   }
-  /* the board at the floor's edge: u along it, z up it. Our name on the baseline. */
+  /* the board at the floor's edge: u along it, z up it. */
   function board(u, z, named){
     if (z > HB - 0.25 || z < 0.15) return dark;
     var s = Math.floor(u / 24), lu = u - s * 24;
+    /* no words from this corner: at this slant a letter is two or three pixels
+       wide and reads as noise. The boards behind him are lettered (court3p.js). */
     if (named) {
-      /* our name, a plain panel, our name: the hoop stands in front of the plain one */
-      if (lu > 5 && lu < 19) {
-        var gx = Math.floor((lu - 12 + SIGN[0].length * 0.125) / 0.25), gy = 4 - Math.floor((z - 0.6) / 0.3);
-        if (gy >= 0 && gy < 5 && gx >= 0 && SIGN[gy].charAt(gx) === '1') return ink;
-      }
       return z < 0.32 || z > HB - 0.42 ? LED[2] : lu < 1 || lu > 23 ? LED[1] : LED[0];
     }
     return z < 0.32 || z > HB - 0.42 ? LED[2] : Math.floor(u / 6) & 1 ? LED[1] : LED[0];
@@ -583,7 +576,7 @@ function play(host, o){
     /* on defense the button is a press: you leave your feet now */
     if (DEFM) { if (phase === 'play') { IN.contest = true; SND().cue('squeak'); } return false; }
     if (phase !== 'play' || IN.holding || !haveBall()) return false;
-    IN.holding = true; IN.holdT = 0; IN.pos = 0; IN.zone = zoneFor(shotRating());
+    IN.holding = true; IN.shotN = (IN.shotN || 0) + 1; IN.holdT = 0; IN.pos = 0; IN.zone = zoneFor(shotRating());
     bShoot.classList.add('dn');
     return true;
   }
@@ -686,10 +679,10 @@ function play(host, o){
     if (!W) W = W3.make(cv, roomOf(o));
     W.size(w, h, dpr, Ly.cell);
     /* what he will be doing first, painted before the clock starts */
-    WARM = warmList(K5, DEFM, W3.stepH(Ly.man));
+    WARM = warmList(K5, DEFM, Ly.man); MORE = Math.max(0, WARM.length - 40);
     restStick();
   }
-  var WARM = [];
+  var WARM = [], MORE = 0;
   var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
   if (ro) ro.observe(root); else window.addEventListener('resize', fit);
 
@@ -774,8 +767,8 @@ function play(host, o){
     if (phase === 'ready') {
       readyT -= dt;
       /* the building first, a few rows a frame, then the men he starts with */
-      if (!W.tex().ready) { W.tex().step(8); SLICES++; } else warmSome(WARM, 6);
-      if (readyT <= 0 && W.tex().ready && !WARM.length) { phase = 'play'; callEl.textContent = ''; }
+      if (!W.tex().ready) { W.tex().step(6); SLICES++; } else warmSome(WARM, 5);
+      if (readyT <= 0 && W.tex().ready && WARM.length <= MORE) { phase = 'play'; callEl.textContent = ''; }
     } else if (phase === 'play') {
       if (IN.holding) {
         IN.holdT += dt;
@@ -1015,7 +1008,7 @@ function play(host, o){
       if (side === 'off' && i === out.shooter) {
         if (out.dunk) { var u = clamp(resT / (out.fly * 0.8), 0, 1); x = m.x + (P.RIM.x - m.x) * u * 0.8; y = m.y + (P.RIM.y + 1 - m.y) * u * 0.8; jump = Math.sin(clamp(resT / out.land, 0, 1) * Math.PI) * 3.2; }
         else if (out.layup) { var ul = clamp(resT / (out.fly * 0.9), 0, 1); x = m.x + (P.RIM.x - m.x) * ul * 0.55; y = m.y + (P.RIM.y + 1.5 - m.y) * ul * 0.55; jump = Math.sin(clamp(resT / out.land, 0, 1) * Math.PI) * 2.6; }
-        else jump = Math.max(0, 2.2 * (1 - resT / 0.4)) * out.rise;
+        else jump = Math.max(0, 1.6 * (1 - resT / 0.4)) * out.rise;
       }
       if (side === 'def' && out.thief === i) { var t = Math.max(0, resT - 0.3); y = Math.min(52, m.y + t * 13); }
       /* the shot is up: everyone but the shooter takes a few steps to the glass,
@@ -1025,7 +1018,7 @@ function play(host, o){
         if (cr > 0.1) { x += (P.RIM.x - m.x) / cr * ca; y += (P.RIM.y - m.y) / cr * ca; }
       }
     } else if (side === 'off' && i === 0 && IN.holding && st.gather) jump = IN.pos < 0.45 ? 0 : Math.sin(Math.min(1, (IN.pos - 0.45) / 0.55) * Math.PI / 2) * 2.4;
-    else if (side === 'off' && i === 0 && IN.holding) jump = Math.sin(Math.min(1, IN.pos) * Math.PI / 2) * 2.2;
+    else if (side === 'off' && i === 0 && IN.holding) jump = Math.sin(Math.min(1, IN.pos) * Math.PI / 2) * 1.6;
     else if (side === 'off' && i === 0 && st.move && st.move.id === 'stepback') jump = Math.sin(clamp(st.move.t / st.move.dur, 0, 1) * Math.PI) * 0.8;
     else if (DEFM && side === 'def' && i === 0 && st.jump > 0) jump = Math.sin(clamp((0.55 - st.jump) / 0.55, 0, 1) * Math.PI) * 2.6;
     else if (DEFM && side === 'off' && st.shot && st.shot.who === i) jump = Math.sin(clamp(st.shot.t / st.shot.dur, 0, 1) * Math.PI / 2) * (st.shot.zone === 'rim' ? 2.4 : 1.8);
@@ -1038,7 +1031,7 @@ function play(host, o){
      whatever the easing is behind on, he and the whole glass are in it. When
      the ball is in somebody else's hands (a pass, or the man you are guarding)
      it backs up until both of you are. */
-  var CAM = null, KICK = 0, RIMS = 4;
+  var CAM = null, KICK = 0, RIMS = 4, LEAN = null, LEANT = 0;
   /* WHO HAS TO BE IN IT. frame(list) backs the camera up until every man named
      (1 to 4 is a teammate, or 'off2', 'def0') is in the picture with whoever has
      the ball, you and the glass, clear of the bar and the controls, and
@@ -1081,12 +1074,19 @@ function play(host, o){
       /* over the shooter's shoulder at the rim until the ball is down, then on whoever made it */
       var star = out.thief != null ? by['def' + out.thief] : out.shooter >= 0 ? by['off' + out.shooter] : me, sh = out.e.kind === 'shot';
       if (DEFM && sh) star = Math.hypot(me.x - star.x, me.y - star.y) < 9 ? mid(me, star) : star;
-      v.dist = sh ? 11 : 13; v.lat = sh ? 2.6 : 1.3; v.f = f * (sh ? 1.18 : 1); v.h = 10;
+      v.dist = sh ? 11 : 13; v.lat = sh ? 2.6 : 1.3; v.f = f * (sh ? 1.18 : 1); v.h = 10; if (sh && star === me && LEAN) v.yaw = W3.yawAt(me.x, me.y) + LEAN;
       var c0 = W3.behind(star.x, Math.min(star.y, 46), v); c0.hy = Math.min(c0.hy, Ly.h - 7 - c0.f * c0.h / v.dist);   /* his feet stay in it */
       return { c: c0, rate: 4.5, me: me };
     }
     var see = ASKED || smart(dt);
     if (see) { var l = [me], put = function(m){ if (m && l.indexOf(m) < 0) l.push(m); }; put(bm); see.forEach(function(k){ put(by[idOf(k)]); }); return { c: wideShot(l), rate: !ASKED ? 4.5 : CAM && inShot(CAM, l, shape()) ? 6 : 13, me: me }; }
+    /* round him far enough that his back is clear and the man on him shows beside
+       him, worked out against everybody on the floor. A shot is taken from where
+       he was being watched: the view never swings while the meter is up. */
+    if (bm === me && !st.ball.fly) {
+      if (!IN.holding) { LEANT -= dt; if (LEANT <= 0 || LEAN == null) { LEANT = 0.12; LEAN = W3.lean(me, men.filter(function(m){ return m !== me; }), v, LEAN || 0); } }
+      v.yaw = W3.yawAt(me.x, me.y) + (LEAN || 0);
+    }
     if (!DEFM && IN.holding) { v.dist = W3.DIST * 0.86; v.lat = 2.3; return { c: W3.behind(me.x, me.y, v), rate: 5, me: me }; }
     if (bm === me && !st.ball.fly) return { c: W3.behind(me.x, me.y, v), rate: 9, me: me };
     /* two men: stand far enough back for both */
@@ -1191,7 +1191,8 @@ function play(host, o){
     if (md && FX.wordAt && !fbk.hidden && fbk.classList.contains('rise')) wordOver(meAt);
     /* over their heads: who is open, and you */
     if (playing && !DEFM) for (var j = 1; j < 5; j++) { var d = drawn['off' + j]; if (d && P.openOf(st, st.off[j]) > 0.3) { var e = Math.max(2, Math.round(d.h / 14)); W.rect(d.x - e / 2 - 1, d.top - e - 3, e + 2, e + 2, '#120c1a'); W.rect(d.x - e / 2, d.top - e - 2, e, e, '#3ecf8e'); } }
-    if (md && playing) W.tri(md.x, md.top - 3 + (REDUCED ? 0 : Math.round(Math.sin(performance.now() / 180))), 5, '#ffd166');
+    /* the arrow goes while a shot is up: the ball is where it was */
+    if (md && playing && !IN.holding) W.tri(md.x, md.top - 3 + (REDUCED ? 0 : Math.round(Math.sin(performance.now() / 180))), 5, '#ffd166');
     /* the man you would pass to, off the side of the picture: a flag at the edge says where */
     var td = tg && drawn['off' + tg];
     if (tg && (!td || td.x < 4 || td.x > Ly.w - 4)) {
@@ -1202,14 +1203,25 @@ function play(host, o){
     meter(md);
     sparks();
     W.end();
+    if (phase === 'play' && WARM.length && !W3.spent()) warmSome(WARM, 0);
     keepFilm(men, ball, hs);
     if (phase === 'result' && resT >= out.land + 0.9) { if (canReplay()) startReplay(); else showEnd(); }
+  }
+  /* which side of you the meter goes: the one with fewer men behind it, picked
+     as the shot goes up and kept to the end, so it never hops across you */
+  var MSIDE = 0, MFOR = 0;
+  function meterSide(md, mw){
+    if (MSIDE && MFOR === IN.shotN) return MSIDE;
+    MFOR = IN.shotN; var c = [0, 0], w = md.h * 0.3 + mw;
+    Object.keys(SEEN.drawn).forEach(function(id){ var d = SEEN.drawn[id]; if (!d || d === md) return; [-1, 1].forEach(function(s, k){ var q = md.x + s * (md.h * 0.36 + mw / 2); c[k] += Math.max(0, w - Math.abs(d.x - q)); }); });
+    var hx = SEEN.hp ? SEEN.hp.x : 0; if (Math.abs(md.x + md.h * 0.36 - hx) < 3.6 * SEEN.hp.s) c[1] += w; if (md.x - md.h * 0.36 - mw < 3) c[0] += w * 2; if (md.x + md.h * 0.36 + mw > Ly.w - 3) c[1] += w * 2;
+    return MSIDE = c[1] < c[0] ? 1 : -1;
   }
   /* the shot meter, beside you while you hold */
   function meter(md){
     if (DEFM || !md || !(IN.holding || (phase === 'result' && resT < 0.6 && out && out.shooter === 0))) return;
-    var mh = Math.round(clamp(md.h * 0.62, 24, 90)), mw = Math.max(4, Math.round(mh / 9)), mx = Math.round(md.x - md.h * 0.36 - mw), my = Math.round(clamp(md.fy - md.h * 0.95, Ly.top / Ly.cell + 4, Ly.feet - mh)), pos = IN.holding ? IN.pos : (IN.relPos || 0), y = function(q){ return Math.round(my + mh * (1 - q)); };
-    mx = Math.max(3, mx);   /* always on that side of him: it never hops across on the release */
+    var mh = Math.round(clamp(md.h * 0.62, 24, 90)), mw = Math.max(4, Math.round(mh / 9)), side = meterSide(md, mw), mx = Math.round(side < 0 ? md.x - md.h * 0.36 - mw : md.x + md.h * 0.36), my = Math.round(clamp(md.fy - md.h * 0.95, Ly.top / Ly.cell + 4, Ly.feet - mh)), pos = IN.holding ? IN.pos : (IN.relPos || 0), y = function(q){ return Math.round(my + mh * (1 - q)); };
+    mx = clamp(mx, 3, Ly.w - mw - 3);
     W.rect(mx - 2, my - 2, mw + 4, mh + 4, '#120c1a'); W.rect(mx - 1, my - 1, mw + 2, mh + 2, '#f4f6fb'); W.rect(mx, my, mw, mh, '#1b2036');
     var z0 = HOLD_C - IN.zone, z1 = HOLD_C + IN.zone, c0 = HOLD_C - IN.zone * 0.3, c1 = HOLD_C + IN.zone * 0.3;
     W.rect(mx, y(pos), mw, my + mh - y(pos), '#7f8bb3');
@@ -1342,8 +1354,12 @@ function play(host, o){
     return { z: view().z, x: S1.cam.x, y: S1.cam.y, yaw: S1.cam.yaw, me: ME, men: men, rim: [Math.min(g1.x, g2.x) * q, Math.min(g1.y, g2.y) * q, Math.max(g1.x, g2.x) * q, Math.max(g1.y, S1.hp.y) * q].map(Math.round), hoop: [Math.round(S1.hp.x * q), Math.round(S1.hp.y * q)], ball: S1.ball && S1.ball.px != null ? [Math.round(S1.ball.px * q), Math.round(S1.ball.py * q)] : null };
   }
   function clockWord(){ var c = Math.max(0, st.clock); return c >= 10 ? c.toFixed(0) : c.toFixed(1); }
+  var HUDPH = '';
+  /* written only when it moves: a style set is a style worked out again */
+  function setCd(b, v){ if (b._cd !== v) { b._cd = v; b.style.setProperty('--cd', v); } }
   function hud(){
-    clkB.textContent = clockWord();
+    if (HUDPH !== phase) root.setAttribute('data-ph', HUDPH = phase);
+    if (clkB._t !== (clkB._t = clockWord())) clkB.textContent = clkB._t;
     clkEl.classList.toggle('hot', st.clock < 3 && phase === 'play');
     tagEl.classList.toggle('gone', !(phase === 'ready' || phase === 'play' && st.t < 2.4));
     bShoot.classList.toggle('off', DEFM ? st.cool.contest > 0 : !haveBall());
@@ -1351,10 +1367,10 @@ function play(host, o){
     bMv.forEach(function(bt){
       var id = bt.getAttribute('data-mv'), c = (st.cool && st.cool[id]) || 0;
       /* Sprint shows the legs: it empties as you run and is dark while you are spent */
-      if (id === 'burst') { bt.style.setProperty('--cd', (1 - (st.stamina == null ? 1 : st.stamina)).toFixed(3)); bt.classList.toggle('cd', !!st.tired); bt.classList.toggle('dn', !!st.sprinting); return; }
+      if (id === 'burst') { setCd(bt, (1 - (st.stamina == null ? 1 : st.stamina)).toFixed(2)); bt.classList.toggle('cd', !!st.tired); bt.classList.toggle('dn', !!st.sprinting); return; }
       if (c > (cdMax[id] || 0)) cdMax[id] = c;
       if (c <= 0) cdMax[id] = 0;
-      bt.style.setProperty('--cd', cdMax[id] ? (c / cdMax[id]).toFixed(3) : '0');
+      setCd(bt, cdMax[id] ? (c / cdMax[id]).toFixed(2) : '0');
       bt.classList.toggle('cd', c > 0);
       bt.classList.toggle('off', DEFM ? (id === 'double' && !!st.doubled) : id !== 'burst' && !haveBall());
     });
@@ -1363,6 +1379,7 @@ function play(host, o){
   function stop(){
     if (dead) return;
     dead = true;
+    if (B.rest) B.rest(false);
     cancelAnimationFrame(raf);
     if (ro) ro.disconnect(); else window.removeEventListener('resize', fit);
     window.removeEventListener('keydown', keyDown, true);
@@ -1385,6 +1402,7 @@ function play(host, o){
     hold: function(){ return { on: IN.holding, pos: IN.pos, zone: IN.zone }; },
     kits: function(){ return K5.opts; } };
   LIVE = api;
+  if (B.rest) B.rest(true);
   fit();
   raf = requestAnimationFrame(frame);
   return api;
@@ -1393,14 +1411,24 @@ function play(host, o){
 /* THE FIRST FRAMES OF A POSSESSION, painted before its clock starts: the man
    you play from behind, and one look at everybody else. A sprite is under a
    millisecond on a desk and two or three on a slow phone, and the rest are
-   painted as they are first seen, one or two a frame. */
+   painted one a frame behind the play, while a frame has not had to paint one
+   itself, so most are there before they are first seen. */
 function warmList(K, DEFM, h){
-  var out = [], add = function(k, poses, ds, hh){ poses.forEach(function(p){ ds.forEach(function(d){ out.push([k, p, d, hh]); }); }); };
-  if (DEFM) { add(K.me, ['block0', 'slide1', 'slide2', 'slide3', 'block1', 'block2', 'reach'], [4, 3], W3.stepH(h * 0.8)); add(K.def, ['dribble0', 'dribble1', 'dribble2', 'dribble3', 'drun0u', 'drun1d', 'drun2d', 'drun3u', 'drun4d', 'drun5d'], [0], h); }
-  else add(K.me, ['dribble0', 'dribble1', 'dribble2', 'dribble3', 'drun0u', 'drun1d', 'drun2d', 'drun3u', 'drun4d', 'drun5d', 'shot0', 'shot1', 'shot2', 'shot3', 'shot4', 'cross0', 'cross1', 'cross2'], [0], h);
+  var out = [], seen = {}, add = function(k, poses, ds, hs){ hs.forEach(function(q){ var hh = W3.stepH(h * q); poses.forEach(function(p){ ds.forEach(function(d){ var id = k.key + p + d + hh; if (!seen[id]) { seen[id] = 1; out.push([k, p, d, hh]); } }); }); }); };
+  var DR = ['dribble0', 'dribble1', 'dribble2', 'dribble3'], DRUN = ['drun0u', 'drun1d', 'drun2d', 'drun3u', 'drun4d', 'drun5d', 'drun0d', 'drun1u', 'drun2u', 'drun3d', 'drun4u', 'drun5u'], ST = ['block0', 'slide1', 'slide2', 'slide3'], RUN = ['run0', 'run1', 'run2', 'run3', 'run4', 'run5'], JOG = ['jog0', 'jog1', 'jog2', 'jog3', 'jog4', 'jog5'];
+  var mate = K.mates[1] || K.real, far = [0.34, 0.42, 0.52, 0.62];
+  if (DEFM) {
+    add(K.me, ST.concat(['block1', 'block2', 'reach']), [4, 3, 5], [0.8]); add(K.def, DR.concat(DRUN), [0, 1, 7], [1]);
+    add(K.def, ['stand', 'ready'].concat(JOG), [4, 3, 5], far); add(mate, ST.concat(RUN.slice(0, 3)), [4, 5, 3], far);
+  } else {
+    add(K.me, DR.concat(DRUN), [0], [1]); add(K.def, ST, [4], [0.8]); add(K.me, ['shot0', 'shot1', 'shot2', 'cross0', 'cross1', 'cross2'], [0], [1, 1.16]); add(K.me, ['shot3', 'shot4'], [0], [1.25]);
+    /* what everybody else is in for most of it: the defense in its stance and
+       on the run, your side jogging to its spots */
+    add(K.def, ST, [4, 3, 5], [0.8, 0.52, 0.42, 0.62]); add(mate, ['stand', 'ready'].concat(JOG), [4, 3, 5], [0.52, 0.42, 0.34]); add(K.me, DRUN.slice(0, 6), [1, 7, 2, 6], [1]); add(K.def, RUN, [4, 3, 5, 0], [0.42, 0.52, 0.8]); add(mate, RUN, [0, 1, 7], [0.42, 0.52]);
+  }
   return out;
 }
-function warmSome(l, ms){ var t = Date.now() + ms; while (l.length) { var q = l.shift(); W3.manArt(q[0], q[1], q[2], q[3]); if (Date.now() >= t) return; } }
+function warmSome(l, ms){ var t = performance.now() + ms; while (l.length) { var q = l.shift(); W3.manArt(q[0], q[1], q[2], q[3]); if (performance.now() >= t) return; } }
 /* THE BUILDING IS PAINTED WHILE THE CARD IS READ, only in the time a frame has
    left over, a few rows at a go. The press paints what is left, if anything
    is, behind "Your ball", before the clock starts. */
@@ -1410,7 +1438,7 @@ function warm(o){
     var ric = window.requestIdleCallback, K = kitsOf(o), t = W3.tex(roomOf(K.o)), L = layout(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
     WARMING = t;
     if (!ric) return;
-    var men = warmList(K, !!(P.DKINDS && P.DKINDS[o.spec.kind]), W3.stepH(L.man));
+    var men = warmList(K, !!(P.DKINDS && P.DKINDS[o.spec.kind]), L.man);
     ric(function go(dl){
       if (LIVE || WARMING !== t) return;
       var left = dl.timeRemaining();
