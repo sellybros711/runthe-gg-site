@@ -2915,6 +2915,44 @@
       "sha": "bae8c4dc47ddf0a2"
     }
   },
+  "floor-general/index.html": {
+    "/hoops/util.js": {
+      "v": "1",
+      "sha": "2d2b7659e3147485"
+    },
+    "/hoops/baller.js": {
+      "v": "35",
+      "sha": "d1d8fdd0a655b17b"
+    },
+    "/hoops/sound.js": {
+      "v": "6",
+      "sha": "304679a667efd2fb"
+    },
+    "/hoops/possession.js": {
+      "v": "7",
+      "sha": "13c9228d72d2cc82"
+    },
+    "plays.js": {
+      "v": "1",
+      "sha": "54f25975763b2b73"
+    },
+    "engine.js": {
+      "v": "1",
+      "sha": "861e6025b08e0a3f"
+    },
+    "court.js": {
+      "v": "1",
+      "sha": "bb69e0f78081b438"
+    },
+    "/hoops/possession-ui.js": {
+      "v": "22",
+      "sha": "59f3d8140d6d95bd"
+    },
+    "ui.js": {
+      "v": "1",
+      "sha": "ff2a85a524fc0235"
+    }
+  },
   "football/fantasy/index.html": {
     "/football/fantasy/skin.js": {
       "v": "2",
