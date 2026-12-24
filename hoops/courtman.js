@@ -44,6 +44,7 @@ function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
 function rgb(h){ h = String(h || '#888888').replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); var n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 /* a pixel, packed the way ImageData reads it on every machine we run on */
 function pack(c){ return ((255 << 24) | (clamp(Math.round(c[2]), 0, 255) << 16) | (clamp(Math.round(c[1]), 0, 255) << 8) | clamp(Math.round(c[0]), 0, 255)) >>> 0; }
+function rgb8(p){ return [p & 255, (p >>> 8) & 255, (p >>> 16) & 255]; }
 function lum(c){ return (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255; }
 function toward(c, t, k){ return [c[0] + (t[0] - c[0]) * k, c[1] + (t[1] - c[1]) * k, c[2] + (t[2] - c[2]) * k]; }
 
@@ -195,7 +196,10 @@ function kit(look, o){
   if (o.age >= 33) hair = hexMix(hair, '#c9c9c4', Math.min(0.75, (o.age - 32) / 12));
   /* two tones that would read as one on the back of a shirt are pulled apart */
   var trim = c2; if (Math.abs(lum(rgb(c1)) - lum(rgb(c2))) < 0.16) trim = lum(rgb(c1)) > 0.5 ? '#23253a' : '#f2efe4';
-  add('skin', skin); add('jersey', c1); add('trim', trim); add('hair', hair);
+  /* the number is whatever reads on the shirt: the club's second colour when
+     that stands off it, else white or near black */
+  var gap = function(h){ return Math.abs(lum(rgb(c1)) - lum(rgb(h))); }, ink1 = gap(c2) > 0.34 ? c2 : lum(rgb(c1)) > 0.55 ? '#1c1830' : '#fbf7ea';
+  add('skin', skin); add('jersey', c1); add('trim', trim); add('hair', hair); add('num', ink1);
   var cc = function(slot, i, d){ var it = cw && cw[slot]; return it && it.c && it.c[i] ? it.c[i] : d; };
   var shoe = face ? fixed[L.shoes] || '#f2f2f0' : lum(rgb(c1)) > 0.75 ? '#23253a' : '#f2f2f0';
   add('shoe', cc('cshoes', 0, shoe));
@@ -319,7 +323,7 @@ function paint(K, name, dir, h){
     var a = L.an, td = L.toe, toe = [a[0] + sd * 1, a[1] - 0.6 - td * 0.55, a[2] + 6.2 * fo * Math.cos(td * 0.11)], heel = [a[0], a[1] - 0.5 + td * 0.35, a[2] - 2.2 * fo];
     limb(heel, toe, 3.3 * fo, 2.9 * fo, function(t, nx, nz){ return R.shoe; }, g + 2);
     /* the sole, a pale line under it */
-    limb([heel[0], heel[1] - 2.3 * fo, heel[2] - 0.4], [toe[0], toe[1] - 2 * fo, toe[2] + 0.6], 1.5 * fo, 1.4 * fo, lum([K.pal[R.shoe + 2] & 255, (K.pal[R.shoe + 2] >> 8) & 255, (K.pal[R.shoe + 2] >> 16) & 255]) > 0.7 ? R.jersey : R.sock, g + 2);
+    limb([heel[0], heel[1] - 2.3 * fo, heel[2] - 0.4], [toe[0], toe[1] - 2 * fo, toe[2] + 0.6], 1.5 * fo, 1.4 * fo, lum(rgb8(K.pal[R.shoe + 2])) > 0.7 ? R.jersey : R.sock, g + 2);
     var kx = [L.hip[0] + (L.kn[0] - L.hip[0]) * 0.92 + sd * 0.5, L.hip[1] + (L.kn[1] - L.hip[1]) * 0.92, L.hip[2] + (L.kn[2] - L.hip[2]) * 0.92];
     var side = sd * cs;   /* where his outside is on the screen */
     limb(L.hip, kx, 5.7 * lm, 6.4 * lm, function(t, nx, nz){ if (t > 0.9) return R.trim; if (Math.abs(cs) < 0.5) return sd * sn > 0 && Math.abs(nx) < 0.3 ? R.trim : R.jersey; return nx * side > 0.62 ? R.trim : R.jersey; }, g + 4, true);
@@ -432,7 +436,7 @@ function digits(K, J, V, over, s, cs, sn, front){
   var at = 0.6, c = V([J.hip[0] + J.up[0] * J.TL * at, J.hip[1] + J.up[1] * J.TL * at, J.hip[2] + J.up[2] * J.TL * at]);
   var qx = q; if (skew) { qx = Math.max(1, q - 1); dw = str.length * 3 * qx + (str.length - 1) * Math.max(1, Math.round(qx * 0.7)); }
   /* a three quarter back carries it round toward the side we see */
-  var off = skew ? (front ? 1 : -1) * sn * 3 * s : 0, x0 = Math.round(c[0] + off - dw / 2), y0 = Math.round(c[1] - 2.5 * q), col = K.R.trim + 3;
+  var off = skew ? (front ? 1 : -1) * sn * 3 * s : 0, x0 = Math.round(c[0] + off - dw / 2), y0 = Math.round(c[1] - 2.5 * q), col = K.R.num + (lum(rgb8(K.pal[K.R.num + 2])) > 0.5 ? 3 : 2);
   if (q === 1 && s < 0.5) { for (var a = 0; a < Math.max(2, Math.round(6 * s)); a++) for (var b = 0; b < Math.max(2, Math.round(6 * s)); b++) if ((a + b) % 2 === 0 || b === 0) over(x0 + a, y0 + b, col, 11); return; }
   for (var i = 0; i < str.length; i++) { var g = DIG[str[i]]; if (!g) continue;
     for (var y = 0; y < 5; y++) for (var x = 0; x < 3; x++) if (g[y] & (4 >> x)) for (var yy = 0; yy < q; yy++) for (var xx = 0; xx < qx; xx++) over(x0 + x * qx + xx, y0 + y * q + yy, col, 11);

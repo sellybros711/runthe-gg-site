@@ -1378,7 +1378,7 @@ function optsFor(L, card, me){
   var mates = spec.mates.map(function(m2, i){ return m2.real ? { faceless: true } : { look: B.lookFor('mate:' + m2.n + (i ? ':' + i : '')), num: B.hash(m2.n + i) % 40 + 1 }; });
   return { spec: spec, card: card, me: me || { look: L.look || B.lookFor(L.seed), c1: k.primary, c2: k.secondary, num: L.num, age: L.age },
     c1: k.primary, c2: k.secondary, oc: ok ? ok.primary : '#3a4566', oc2: ok ? ok.secondary : '#c9ccd6',
-    room1: road && ok ? ok.primary : k.primary, road: road, home: home, away: away, mates: mates, tag: card.eyebrow || '' };
+    small: !team && !(L.am && L.am.college), room1: road && ok ? ok.primary : k.primary, road: road, home: home, away: away, mates: mates, tag: card.eyebrow || '' };
 }
 
 // ─── practice: #play=buzzer, post, poster, clutch, stop, steal or block ─────────────────────────
