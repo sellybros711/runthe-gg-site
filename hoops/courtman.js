@@ -460,7 +460,18 @@ function hand(K, name, side){
   return [A[0] * k, A[1] * k, A[2] * k];
 }
 
-var api = { API_VERSION: 1, kit: kit, paint: paint, hand: hand, poseOf: poseOf, has: function(n){ return !!POSES[n]; }, POSES: POSES, STYLES: STYLES, MAX_COLORS: MAX_COLORS, tones: tones, pack: pack, paints: function(){ return PAINTS; } };
+/* TWO KITS THAT READ ALIKE ON THE FLOOR: the other side wears white with its own
+   colour for a trim, as the road team does in the league. The one rule, for the
+   possession you play and for the one-press moments: o is anything with c1 (your
+   colour) and oc, oc2 (theirs), and comes back itself when they already differ. */
+var ROAD_WHITE = '#f2f2f0', ALIKE = 120;
+function apart(o){
+  var x = rgb(o.oc || '#3a4566'), y = rgb(o.c1 || '#c8102e');
+  if (Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) >= ALIKE) return o;
+  return Object.assign({}, o, { oc2: o.oc || '#3a4566', oc: ROAD_WHITE });
+}
+
+var api = { API_VERSION: 1, apart: apart, ALIKE: ALIKE, kit: kit, paint: paint, hand: hand, poseOf: poseOf, has: function(n){ return !!POSES[n]; }, POSES: POSES, STYLES: STYLES, MAX_COLORS: MAX_COLORS, tones: tones, pack: pack, paints: function(){ return PAINTS; } };
 if (typeof window !== 'undefined') window.RTF_COURTMAN = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

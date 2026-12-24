@@ -48,7 +48,7 @@ function ih(a, b){ var h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 66826
 var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function band(v, n, x, y){ return Math.min(n, Math.floor(clamp(v, 0, 1) * n + BAYER[(y & 3) * 4 + (x & 3)] / 16)) / n; }
 
-var GLYPH = { ' ': ['00', '00', '00', '00', '00'], '-': ['000', '000', '111', '000', '000'], '!': ['1', '1', '1', '0', '1'],
+var GLYPH = { ' ': ['00', '00', '00', '00', '00'], ':': ['0', '1', '0', '1', '0'], '-': ['000', '000', '111', '000', '000'], '!': ['1', '1', '1', '0', '1'],
   A: ['0110', '1001', '1111', '1001', '1001'], B: ['1110', '1001', '1110', '1001', '1110'], C: ['0111', '1000', '1000', '1000', '0111'], D: ['1110', '1001', '1001', '1001', '1110'],
   E: ['111', '100', '110', '100', '111'], F: ['111', '100', '110', '100', '100'], G: ['0111', '1000', '1011', '1001', '0111'], H: ['1001', '1001', '1111', '1001', '1001'],
   I: ['111', '010', '010', '010', '111'], J: ['0011', '0001', '0001', '1001', '0110'], K: ['1001', '1010', '1100', '1010', '1001'], L: ['100', '100', '100', '100', '111'],
@@ -450,10 +450,12 @@ function make(cv, colours){
   }
 
   /* ── things that stand on it, drawn far to near ── */
+  /* mesh: 1 lets half of what is behind him through, a pixel in two, and 2 three
+     quarters of it, for a man so near the camera that he is most of the picture */
   function blit(s, x, y, mesh){
     x = Math.round(x) - Math.round(s.ax); y = Math.round(y) - Math.round(s.ay);
     var j0 = Math.max(0, -y), j1 = Math.min(s.h, H - y), i0 = Math.max(0, -x), i1 = Math.min(s.w, W - x), d = s.d;
-    for (var j = j0; j < j1; j++) { var p = (y + j) * W + x + i0, q = j * s.w + i0; for (var i = i0; i < i1; i++, p++, q++) { var c = d[q]; if (c && !(mesh && (i + j + x + y) & 1)) buf[p] = c; } }
+    for (var j = j0; j < j1; j++) { var p = (y + j) * W + x + i0, q = j * s.w + i0; for (var i = i0; i < i1; i++, p++, q++) { var c = d[q]; if (c && !(mesh && (mesh === 2 ? !((i + x) & 1) || (j + y) & 1 : (i + j + x + y) & 1))) buf[p] = c; } }
   }
   /* a man at a spot, z feet off it, facing a way (the camera's own angles: 0
      is up the floor). Gives where he was drawn. */
@@ -511,7 +513,9 @@ function make(cv, colours){
       panel(-3.1, 4, 3.1, 4, 8.6, 9, pad);
       /* the clock, on top of the glass */
       panel(-1.5, 4, 1.5, 4, 13.1, 15.2, '#0b0a16');
-      if (o.clock) { var c0 = at(0, 4, 14.15), u = Math.max(1, Math.floor(3 * c0.s / 14)), wd = widthOf(o.clock) * u; if (wd < 3 * c0.s) digits(o.clock, Math.round(c0.x - wd / 2), Math.round(c0.y - 2.5 * u), u, '#ff5a3c'); }
+      /* from the far end of the floor a tenth does not fit, and the box went
+         black: it says the whole seconds instead */
+      if (o.clock) { var c0 = at(0, 4, 14.15), u = Math.max(1, Math.floor(3 * c0.s / 14)), say = String(o.clock), wd = widthOf(say) * u; if (wd >= 3 * c0.s && say.indexOf('.') > 0) { say = say.split('.')[0]; wd = widthOf(say) * u; } S.clockSays = wd < 3 * c0.s ? say : ''; if (wd < 3 * c0.s) digits(say, Math.round(c0.x - wd / 2), Math.round(c0.y - 2.5 * u), u, '#ff5a3c'); }
       loop(rim, true, o); net(o);
     } });
     list.push({ d: S.at(RIM.x, RIM.y + 0.8, 0).d - 0.01, go: function(){ if (o.through || o.snap > 1) net(o); loop(rim, false, o); } });
