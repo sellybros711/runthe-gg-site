@@ -1074,6 +1074,10 @@ async function possessions() {
        glass is in it; the ball is in it; and nothing you need is under the bar
        or the controls. A teammate can be off the side, and then a flag at the
        edge has to say where. Sampled every frame, moving. */
+    /* THE FIRST FRAME READS: your back is clear and the man on you is beside you */
+    const pile = await page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return { c: l.clear(), signs: l.signs().length }; });
+    ok(pile.c.you <= 0.34 && pile.c.him <= 0.62, `14 at the set up your back is clear and the man on you shows beside you (${(pile.c.you * 100).toFixed(0)}% of you hidden, ${(pile.c.him * 100).toFixed(0)}% of him)`);
+    ok(pile.signs > 0, `14 and there are words on the boards (${pile.signs})`);
     lay = await page.evaluate(() => { const l = window.RTF_POSS_UI.live(), L = l.layout(), k = l.look(), W3 = window.RTF_3P; return { cell: L.cell, dpr: L.dpr, h: L.h, w: L.w, me: k.men[k.me], far: Math.min(...Object.values(k.men).filter(Boolean).map((m) => m[4])), cv: document.querySelector('.ps-cv').width, css: parseFloat(document.querySelector('.ps-cv').style.width), dist: W3.DIST }; });
     ok(lay.me[4] > lay.far * 1.8, `14 near is big and far is small: you are drawn ${(lay.me[4] / lay.far).toFixed(1)} times the farthest man`);
     ok(Number.isInteger(lay.cell) && lay.cell / lay.dpr >= 2 && lay.cv === lay.w && Math.abs(lay.css * lay.dpr / lay.cv - lay.cell) < 0.001, `14 a pixel of the picture is a whole number of the screen's, and big enough to see (${lay.cell} at ${lay.dpr}x)`);
@@ -1289,7 +1293,8 @@ async function possessions() {
       await waitPlay(o.page);
       const rel = await greenShot(o.page);
       await o.page.waitForTimeout(30);
-      const at = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(), f = l.fx(), b = document.querySelector('.ps .ps-fbk').getBoundingClientRect(); return { f, box: { cx: b.left + b.width / 2, bottom: b.bottom, shown: !document.querySelector('.ps .ps-fbk').hidden } }; });
+      const at = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(), f = l.fx(), b = document.querySelector('.ps .ps-fbk').getBoundingClientRect(); const k = l.look(), D = l.layout().dpr; return { f, glass: b.right > k.rim[0] / D + 3 && b.left < k.rim[2] / D - 3 && b.bottom > k.rim[1] / D + 3 && b.top < k.rim[3] / D - 3, box: { cx: b.left + b.width / 2, bottom: b.bottom, shown: !document.querySelector('.ps .ps-fbk').hidden } }; });
+      ok(!at.glass, `14 and it stays off the glass, where the ball is going (${at.glass})`);
       const g = await fxEnd(o.page);
       ok(g.end && g.end.kind === 'shot' && g.end.rel >= 1 && g.green, `14 a release in the gold core is a green (${JSON.stringify(rel)}, touch ${g.end && g.end.rel})`);
       ok(at.box.shown && at.f.rise && /^Green/.test(at.f.word) && at.f.me && Math.abs(at.box.cx - at.f.wordAt.x) < 2 && Math.abs(at.f.wordAt.x - at.f.me.x) < 80 && at.f.wordAt.y <= at.f.me.y + 1, `14 the word comes up off the shooter, not out of a box ("${at.f.word}" at ${Math.round(at.box.cx)},${at.f.wordAt && at.f.wordAt.y} over a man at ${at.f.me && Math.round(at.f.me.x)},${at.f.me && Math.round(at.f.me.y)}; its rise is CSS, so the anchor is read, not the moving box)`);
@@ -1402,19 +1407,24 @@ async function possessions() {
            millisecond each, so what is held is that the rig in baller.js
            traces nobody, here or in a worker, that a frame never paints more
            than a few, and that no man is left out of the picture for it */
-        const BL = window.RTF_BALLER, paint = BL.paint, pa = BL.paintAsync, CM = window.RTF_COURTMAN; let n = 0, drew = 0, most = 0, was = CM.paints(), less = 0;
+        const BL = window.RTF_BALLER, paint = BL.paint, pa = BL.paintAsync, CM = window.RTF_COURTMAN; let n = 0, drew = 0, most = 0, was = CM.paints(), less = 0, under = 0;
+        const hold = document.createElement('div'); hold.innerHTML = BL.live(BL.lookFor('under'), { c1: '#00471B', c2: '#EEE1C6', num: 7, scale: 1 }); document.body.appendChild(hold); const fig = document.querySelectorAll('canvas.rtf-live').length;
+        const CP = CanvasRenderingContext2D.prototype, di = CP.drawImage; CP.drawImage = function(){ const q = window.RTF_POSS_UI.live(); if (q && q.phase() !== 'end' && this.canvas.classList.contains('rtf-live')) under++; return di.apply(this, arguments); };
         BL.paint = function(){ n++; return paint.apply(this, arguments); }; BL.paintAsync = function(){ n++; return pa.apply(this, arguments); };
         const t0 = performance.now(), look = () => {
           const l = window.RTF_POSS_UI.live(); drew++;
-          const c = CM.paints(); most = Math.max(most, c - was); was = c;
+          const c = CM.paints(); if (l && l.phase() === 'play') most = Math.max(most, c - was); was = c;
           if (l && l.look && l.phase() === 'play' && Object.values(l.look().men).filter(Boolean).length < 9 && l.look().men[l.look().me] == null) less++;
           if (l && l.phase() !== 'end' && performance.now() - t0 < 40000) return requestAnimationFrame(look);
-          BL.paint = paint; BL.paintAsync = pa; done({ n, drew, most, less, end: !!l && l.phase() === 'end' });
+          BL.paint = paint; BL.paintAsync = pa; CP.drawImage = di; hold.remove(); done({ n, drew, most, less, under, fig, end: !!l && l.phase() === 'end' });
         };
         requestAnimationFrame(look);
       }));
       ok(r.end && r.n === 0, `14 ${kind}: the rig traces no man while the play is live, on the page or in a worker (${r.n} in ${r.drew} frames)`);
-      ok(r.most > 0 && r.most <= 10 && r.less === 0, `14 ${kind}: a frame paints a few new sprites at most, and nobody drops out of it (${r.most} at most, ${r.less} frames without you)`);
+      /* at most: one for you, one for everybody else, one ahead of time (it was
+         ten, which with the floor to draw was a long task on a slow phone) */
+      ok(r.most > 0 && r.most <= 3 && r.less === 0, `14 ${kind}: a frame of play paints three new sprites at most, and nobody drops out of it (${r.most} at most, ${r.less} frames without you)`);
+      ok(r.under === 0 && r.fig > 0, `14 ${kind}: the figures on the page underneath rest while it is played (${r.under} drawn, ${r.fig} on the page)`);
       if (kind === 'buzzer') {
         const same = await o.page.evaluate(() => {
           const W3 = window.RTF_3P, k = (c2) => ({ c1: '#00471B', c2, mine: '#00471B', theirs: '#C8102E' }), a = W3.tex(k('#EEE1C6')); a.step(1e9);

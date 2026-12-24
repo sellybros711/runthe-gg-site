@@ -496,6 +496,8 @@ function stage(host, opts){
            the ball side, and a teammate who was behind you is out on the wing */
         if (who.c1 === (opts.me || {}).c1 && me && a.x < me.x) { x = -11; y = W3.RIM.y + feetOut(rx - me.x) - 6; }
         else x = (n++ % 2 ? -1.7 : 1.5);
+        /* you have gone by him: he is a step wide of the camera's line to you */
+        if (me && who.c1 !== (opts.me || {}).c1 && y > W3.RIM.y + feetOut(rx - me.x) + 0.8) x = x < 0 ? -4.4 : 4.4;
       }
       var was = st.last3 && st.last3[out.length], moved = was && was.who === a.who ? Math.abs(a.x - was.cx) : 0;
       if (moved > 0) st.run3 = (st.run3 || 0) + moved * 0.06;
@@ -714,7 +716,7 @@ function stage(host, opts){
   st.overMe = function(){
     var a = (st.state.actors || []).filter(function(x){ return x.who === 'me'; })[0];
     if (!a || !opts.me) return null;
-    if (back) { var d = st.me3, z = st.W3.cell / st.W3.dpr; return d ? { jump: a.jump || 0, x: d.x * z, y: (d.top - 2) * z } : null; }
+    if (back) { var d = st.me3, z = st.W3.cell / st.W3.dpr; return d ? { jump: a.jump || 0, x: d.x * z - (st.hoop3 && Math.abs(d.x - st.hoop3.x) < 5 * st.hoop3.s + 20 ? 54 : 0), y: (d.top - 2) * z } : null; }   /* a step to his left when the glass is over him */
     var ft = foot(a.x, a.y), top = ft[1] - artOf(opts.me, a.pose, a.flip, st.R).ay - (a.jump || 0), b = st.state.ball;
     if (b && Math.abs(b.x - a.x) < 16) top = Math.min(top, ballOn(b)[1] - 5);
     var r = cv.getBoundingClientRect(), e0 = el.getBoundingClientRect();

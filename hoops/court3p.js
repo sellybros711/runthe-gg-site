@@ -401,12 +401,16 @@ function make(cv, colours){
   function signs(){
     SIGNS = [];
     var word = wordOf(colours), rows = wordRows(word), wide = rows[0].length - 1, ink = hex('#faf4e0');
-    var set = [[-13.5, YB, 1, 0], [13.5, YB, 1, 0]]; [6, 30, 54].forEach(function(y){ set.push([-XB, y, 0, -1], [XB, y, 0, 1]); });
+    /* the two behind the basket hang from the stanchion, one each side of it, so
+       both are whole on a phone; the ones down the sides sit in their panels */
+    var set = [[-3, YB, 1, 0, -1], [3, YB, 1, 0, 1]]; [6, 30, 54].forEach(function(y){ set.push([-XB, y, 0, -1, 0], [XB, y, 0, 1, 0]); });
     set.forEach(function(q){
-      var m = S.at(q[0], q[1], HB / 2), e1 = S.at(q[0] - q[2] * 10.5, q[1] - q[3] * 10.5, 0), e2 = S.at(q[0] + q[2] * 10.5, q[1] + q[3] * 10.5, 0);
+      var far = q[4] ? 18 * q[4] : 0, m = S.at(q[0], q[1], HB / 2), e1 = S.at(q[0], q[1] - q[3] * 10.5, 0), e2 = S.at(q[0] + far, q[1] + q[3] * 10.5, 0);
       if (m.d < 4 || e1.d < 4 || e2.d < 4) return;
-      var span = Math.abs(e2.x - e1.x), tall = Math.min(e1.s, e2.s) * HB, u = Math.min(Math.floor(span / (wide + 2)), Math.floor((tall - 2) / 5)); if (u < 1) return;
-      var x0 = Math.round(m.x - wide * u / 2), out = { word: word, u: u, letters: [] }, at = 0, wall = q[2] ? 0 : 1;
+      var span = Math.abs(e2.x - e1.x), tall = Math.min(e1.s, e2.s) * HB, u = Math.min(Math.floor(span / (wide + 2)), Math.floor((tall - 2) / 5), Math.max(1, Math.floor(W * 0.36 / wide)));
+      /* a wall seen along its length would let the letters down like a stair */
+      if (u < 1 || Math.abs(e2.y - e1.y) > span * 0.42) return;
+      var x0 = q[4] ? (e2.x > e1.x ? Math.round(m.x) + 1 : Math.round(m.x) - wide * u - 1) : Math.round(m.x - wide * u / 2), out = { word: word, u: u, x0: x0, x1: x0 + wide * u, letters: [] }, at = 0, wall = q[2] ? 0 : 1;
       for (var i = 0; i < word.length; i++) {
         var g = GLYPH[word[i]] || GLYPH[' '], gx = x0 + at * u, c = Math.round(gx + g[0].length * u / 2); at += g[0].length + 1;
         if (word[i] === ' ' || c < 0 || c >= W || which[c] !== wall) continue;
@@ -535,7 +539,7 @@ function make(cv, colours){
   return S;
 }
 
-var api = { API_VERSION: 1, DIST: DIST, HIGH: HIGH, LAT: LAT, behind: behind, lean: lean, hidden: hidden, wide: wide, holds: holds, keepRim: keepRim, yawAt: yawAt, side8: side8, make: make, tex: tex, project: project, dirs: dirs, ballArt: ballArt, manArt: manArt, stepH: stepH, RIM: RIM, RIMZ: RIMZ, XB: XB, YB: YB, HB: HB, made: function(){ return MADE; }, cached: function(){ return MEN.size; }, spent: function(){ return SPENT; } };
+var api = { API_VERSION: 1, GLYPH: GLYPH, DIST: DIST, HIGH: HIGH, LAT: LAT, behind: behind, lean: lean, hidden: hidden, wide: wide, holds: holds, keepRim: keepRim, yawAt: yawAt, side8: side8, make: make, tex: tex, project: project, dirs: dirs, ballArt: ballArt, manArt: manArt, stepH: stepH, RIM: RIM, RIMZ: RIMZ, XB: XB, YB: YB, HB: HB, made: function(){ return MADE; }, cached: function(){ return MEN.size; }, spent: function(){ return SPENT; } };
 if (root) root.RTF_3P = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
