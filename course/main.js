@@ -6,7 +6,7 @@
  *
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
- * works is behind a button in the menu. */
+ * works is behind a button on the You page. */
 import { CONFIG, GAME } from './config.js?v=54';
 import { MAP } from './map.js?v=21';
 import { crewed, handsFree, crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=62';
@@ -177,7 +177,7 @@ function fx(type, x, y, n, it) {
   else if (type === 'built' || type === 'cleared') { if (R) R.rebuild(S, ctx); if (R) { if (type === 'built') { const f = R.fresh(); R.party(f ? f.x : x, f ? f.y : y, 44); } else R.party(x, y, 24); } buzz([20, 40, 40]); }
   else if (type === 'walkoff') { buzz([10, 60, 10]); walkedOff(S.groups[n - 1]); }
   else if (type === 'deco' || type === 'undeco') { if (R) { R.rebuild(S, ctx); R.dust(x, y, 1.2); } }
-  else if (type === 'land') { burst(x, y); tell('The land is yours. Travel from Your clubs.', 3000, 'good', TODAY); analytics.track('pad_buy', { id: 'land_' + n }); buzz(30); }
+  else if (type === 'land') { burst(x, y); tell('The land is yours. Travel from You, Your clubs.', 3000, 'good', TODAY); analytics.track('pad_buy', { id: 'land_' + n }); buzz(30); }
   else if (type === 'gm') { burst(x, y); analytics.track('upgrade', { id: 'gm', level: S.gm }); }
   else if (type === 'champ' || type === 'tourney') { burst(x, y); analytics.track('tourney', {}); }
   else if (type === 'mown') { if (S.player.mode === 'mower' && nearMe(x, y, 8)) { play('clean'); buzz(18); if (R) { R.twinkle(x, y, ctx.map.draw.greenR, 18); R.twinkle(x, y, ctx.map.draw.greenR * 0.5, 9); } } }
@@ -366,6 +366,7 @@ function begin() {
   agentArrive();
   hud(true); prices();   // last night's prices are gone before the morning is drawn
   if (homeUp()) paintHome();   // the account's course can land while the home screen is up
+  if (stack.length) { if (front() === 'crew') backOne(); else PAINT[front()](); }   // or while a page is
 }
 /* THE DAY'S CARD comes up when the course closes: the last group is in and the numbers are final.
    From it the player walks the course after hours, or goes straight to the next day. */
@@ -703,7 +704,6 @@ function hud(force) {
     hudCash = S.cash; hud.e = earned; hud.g = S.goal;
     if (!force) moved(d, d > 0 ? coinWait : 0);   // a purchase from a card shows itself being paid (payShow)
     purse(d > 0);
-    $('manToday').textContent = money(earned) + ' of ' + money(S.goal) + ' today · ' + money(S.cash) + ' cash';
   }
   const rated = S.no > 1 || S.notes.length > 0;   // stars are what golfers said, so there are none until one has spoken
   if (force || S.stars !== hudStars || $('starsPill').hidden === rated) { if (!force && hudStars >= 0 && S.stars !== hudStars) { pop($('starsPill').querySelector('svg')); play(S.stars > hudStars ? 'star' : 'poor', 1); } hudStars = S.stars; $('starsPill').hidden = !rated; $('stars').textContent = S.stars.toFixed(1); $('starsPill').setAttribute('aria-label', S.stars.toFixed(2) + ' stars'); }
@@ -714,9 +714,9 @@ function hud(force) {
   if (goal.key !== goalKey) { goalKey = goal.key; const kind = goal.key.split(':')[0]; if (!seenGoals.has(kind)) { seenGoals.add(kind); analytics.track('goal_step', { key: kind, no: S.no }); } }
   const after = S.phase === 'after' && !S.done; if (after !== hud.after) { hud.after = after; document.body.classList.toggle('after', after); purse(false); }
   if (force || (S.tick % 10) === 0) {
-    let can = false; for (const i of stationsNow()) if (i.pad && i.can) { can = true; break; } if (can !== hud.can) { hud.can = can; $('bookBtn').classList.toggle('has', can); }
+    let can = false; for (const i of stationsNow()) if (i.pad && i.can) { can = true; break; } if (can !== hud.can) { hud.can = can; dot('build', can); }
     let meet = !!(goal && goal.staff); for (const r in S.pools) { meet = true; break; } if (!meet && after) { const n = nextSpend(S, ctx).buy; meet = (!!n && !!STAFF_KIND[n.kind]) || !!(tip && tip.staff && !S.tally.spent); }   // tonight's lesson can be a hire
-    if (meet !== hud.meet) { hud.meet = meet; $('crewBtn').classList.toggle('has', meet); $('nightStaff').classList.toggle('has', meet); }
+    if (meet !== hud.meet) { hud.meet = meet; dot('staff', meet); $('nightStaff').classList.toggle('has', meet); }
     if (after) { const none = !night().length; $('endDay').classList.toggle('now', none); }
   }
   if (S.player.mode !== hudMode) { hudMode = S.player.mode; $('leave').style.display = hudMode === 'walk' ? 'none' : 'block'; }
@@ -1025,17 +1025,13 @@ function spots() {
       const at = SPOT_AT[s.place], b = at && map[at[0]], x = b ? b.x : s.x, y = b ? b.y : s.y;
       R.project(x, y, SP, b ? at[1] : 4.2);
       if (SP.x < 18 || SP.x > w - 18 || SP.y < 118 || SP.y > h - 96) continue;
-      if (n === SPOTS.length) { const el = document.createElement('button'), o = { el, key: '', id: '', on: false, x: 0, y: 0 }; el.type = 'button'; el.className = 'spot'; el.addEventListener('click', () => spotPick(spotOn === o.id ? '' : o.id)); document.body.append(el); SPOTS.push(o); }
-      const o = SPOTS[n++], key = s.place + (s.st === 'open' || s.st === 'locked' ? ':0' : ':1'); o.x = SP.x; o.y = SP.y;
+      if (n === SPOTS.length) { const el = document.createElement('button'), o = { el, key: '', id: '', on: false, px: 0, py: 0 }; el.type = 'button'; el.className = 'spot'; el.addEventListener('click', () => spotPick(spotOn === o.id ? '' : o.id)); document.body.append(el); SPOTS.push(o); }
+      const o = SPOTS[n++], key = s.place + (s.st === 'open' || s.st === 'locked' ? ':0' : ':1'); o.px = SP.x; o.py = SP.y;
       if (o.key !== key) { o.key = key; o.id = s.place; o.el.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true">' + SPOT_I[s.place] + '</svg></i>'; o.el.setAttribute('aria-label', cfg.economy.places[s.place].name); o.el.classList.toggle('not', key.endsWith(':0')); }
       if (!o.on) { o.on = true; o.el.style.display = 'flex'; }
     }
-    for (let k = 0; k < 40; k++) { let hit = false;
-      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = SPOTS[i], b = SPOTS[j]; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d >= SPOT_GAP - 0.5) continue; if (d < 0.01) { dx = 0.01 * (i + 1); dy = 0.01; d = Math.hypot(dx, dy); }
-        hit = true; const p = (SPOT_GAP - d) / 2 / d; a.x -= dx * p; a.y -= dy * p; b.x += dx * p; b.y += dy * p; }
-      for (let i = 0; i < n; i++) { const o = SPOTS[i]; o.x = Math.max(24, Math.min(w - 24, o.x)); o.y = Math.max(118, Math.min(h - 96, o.y)); }
-      if (!hit) break; }
-    for (let i = 0; i < n; i++) SPOTS[i].el.style.transform = 'translate(' + Math.round(SPOTS[i].x) + 'px,' + Math.round(SPOTS[i].y) + 'px) translate(-50%,-50%)';
+    apart(SPOTS.slice(0, n), SPOT_GAP, 24, 118, w - 24, h - 96);
+    for (let i = 0; i < n; i++) SPOTS[i].el.style.transform = 'translate(' + Math.round(SPOTS[i].px) + 'px,' + Math.round(SPOTS[i].py) + 'px) translate(-50%,-50%)';
   }
   for (let i = n; i < SPOTS.length; i++) if (SPOTS[i].on) { SPOTS[i].on = false; SPOTS[i].el.style.display = 'none'; }
 }
@@ -1165,21 +1161,19 @@ document.addEventListener('visibilitychange', () => {
   last = performance.now();
 });
 
-/* ---- the menu: sign in, and the guide behind a button ---- */
 /* ---- THE HOME SCREEN (the owner, 2026-12-22: "We need a Home Screen like a real iPhone app"). The game is paused under it.
-   Play goes into the day. A tab opens its part of the menu over it, and closing that is back to home. Menu, Home screen
-   comes back to it. Every number on it is the one the game's own top bar shows. ---- */
+   Play goes into the day. It is the Course tab here: the other tabs open their pages over it, and Course or the cross comes back.
+   You, Home screen brings it back from the day. Every number on it is the one the game's own top bar shows. ---- */
 let homeT = 0;
 function homeUp() { const h = $('home'); return !h.hidden && !h.classList.contains('go'); }
 function paintHome() {
   if (S) {
     const earned = S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras, mid = S.tick >= KEEP_TICKS || S.phase !== 'dawn';
     $('hName').textContent = S.brand.name || 'Your course';
-    $('hDay').textContent = 'Day ' + S.no + (mid ? ' \u00b7 ' + money(earned) + ' of ' + money(S.goal) : ' \u00b7 Goal ' + money(S.goal));
-    $('hStars').textContent = S.stars.toFixed(2); $('hCash').textContent = money(S.cash);
-    $('hBar').hidden = !mid; $('hFill').style.width = Math.min(100, S.goal ? earned / S.goal * 100 : 100) + '%'; $('hFill').classList.toggle('met', earned >= S.goal);
+    $('hDay').textContent = 'Day ' + S.no; $('hStars').textContent = S.stars.toFixed(2);
+    $('hGoal').textContent = mid ? money(earned) + ' of ' + money(S.goal) : 'Goal ' + money(S.goal);
     $('hPlay').textContent = mid ? 'Continue' : 'Play';
-    $('hNext').textContent = !mid ? (S.no === 1 ? 'Open for your first day' : 'Start day ' + S.no) : S.phase === 'after' ? 'After hours' : 'Pick up at ' + clockOf(S, cfg);
+    $('hNext').textContent = !mid ? '' : S.phase === 'after' ? 'After hours' : 'Pick up at ' + clockOf(S, cfg);
   }
   const a = window.RTG_AUTH, st = a && a.state ? a.state() : null; $('hAcct').textContent = st && st.signedIn ? st.name || 'Account' : 'Sign in to save';
 }
@@ -1187,7 +1181,10 @@ function showHome() {
   const h = $('home'); clearTimeout(homeT);
   paintHome(); h.classList.add('art'); h.classList.remove('go'); h.hidden = false; paused = true; input.release();
   if (R && R.preload) R.preload();
+  setTimeout(() => { if (homeUp()) face('hFace', 80); }, 1200);   // once the screen has come in: drawing you takes a moment
 }
+/* you, as you are dressed now, in a small frame */
+function face(id, size) { const url = S && R && R.selfie ? R.selfie(S, size) : '', box = $(id); if (!url) return; const im = document.createElement('img'); im.src = url; im.alt = ''; box.replaceChildren(im); }
 function leaveHome() {
   const h = $('home'); if (!homeUp()) return;
   try { sessionStorage.setItem('rtc_home', '1'); } catch (e) {}
@@ -1196,60 +1193,152 @@ function leaveHome() {
   homeT = setTimeout(() => { h.hidden = true; h.classList.remove('first'); paused = document.hidden || !!document.querySelector('.veil.on'); last = performance.now(); if (S && !ended) hud(true); }, 480);
 }
 $('homePlay').addEventListener('click', () => { if (!homeUp()) return; play('thwack'); leaveHome(); });
-/* a tab: open that part of the menu afresh, and only that part */
-for (const b of $('home').querySelectorAll('[data-go]')) b.addEventListener('click', () => {
-  gone($('menu')); const t = $(b.dataset.go), box = t.nextElementSibling;
-  if (!box.hidden) t.click();
-  t.click(); box.classList.add('open');
-  $('menuTitle').textContent = b.textContent;
-  const m = $('menu'); m.classList.add('solo'); m.querySelector('.card').scrollTop = 0; show('menu');
-});
-function endSolo() {
-  const m = $('menu'), box = m.querySelector('#menuGrid > .open'); if (!m.classList.contains('solo')) return;
-  m.classList.remove('solo'); $('menuTitle').textContent = 'Menu';
-  if (box) { box.classList.remove('open'); box.hidden = true; }
-  paintHome();
-}
 $('homeSign').addEventListener('click', () => $('signIn').click());
 $('hSnd').addEventListener('click', () => $('sndBtn').click());
 $('hMus').addEventListener('click', () => $('musBtn').click());
-$('homeBtn').addEventListener('click', () => { hide('menu'); showHome(); });
+$('homeBtn').addEventListener('click', () => { closePages(true); showHome(); });
 function paintAcct() {
   const a = window.RTG_AUTH, s = a && a.state ? a.state() : null;
   const days = store.pending(), at = s && s.signedIn ? store.where() : 'guest';   // said as it is: 'saved to your account' only when the account has all of it
   $('acct').textContent = at === 'guest' ? 'Playing as a guest. Your course is saved on this device.' : 'Signed in' + (s.name ? ' as ' + s.name : '') + '. '
     + (at === 'account' ? 'Your course is saved to your account.' : at === 'kept' ? 'This course is kept on this device, not in your account.' : at === 'ask' ? 'This course is on this device, not in your account. Pick which to keep.'
       : at === 'pending' && days ? (days === 1 ? '1 day is' : days + ' days are') + ' on this device and not in your account yet.' : 'This course is on this device. Your account has not answered yet.');
-  $('backBtn').hidden = !store.backups().length;
-  $('clubsBtn').hidden = !owns2(); if (!owns2()) $('clubs').hidden = true; else if (!$('clubs').hidden) paintClubs();
+  $('backBtn').hidden = !store.backups().length; $('clubsBtn').hidden = !owns2(); $('homeBtn').hidden = homeUp();
   $('signIn').textContent = s && s.signedIn ? 'Account' : 'Sign in to save everywhere';
   if (homeUp()) paintHome();
 }
-/* ONE SECTION OPEN AT A TIME, and none when the menu is opened again. A section that opens below the fold is brought up. */
-const sections = [...document.querySelectorAll('#menuGrid > .btn')].filter(b => b.nextElementSibling && b.nextElementSibling.tagName === 'DIV');
-const shut = but => { for (const b of sections) if (b !== but) b.nextElementSibling.hidden = true; };
-for (const b of sections) b.addEventListener('click', () => { shut(b); requestAnimationFrame(() => reach(b)); });
-function reach(b) {   // once the section has been painted
-  if ($('menu').classList.contains('solo')) return;
-  const card = $('menu').querySelector('.card'), c = card.getBoundingClientRect(), t = b.getBoundingClientRect(); if (!b.nextElementSibling.hidden && (t.top < c.top || t.bottom > c.bottom - 140)) card.scrollTop += t.top - c.top - 16;
-}
-/* THE ONE BUTTON (the owner, 2026-12-22): Build, Staff, the Map, the clock, the tee times and the stars, in one short sheet. Everything
-   else (records, your golfer, sound, the account) is one row further, on the menu. */
-function openMenu() { gone($('menu')); shut(); $('menu').querySelector('.card').scrollTop = 0; paintAcct(); hide('manage'); openSheet('menu'); }
 function gainRow(label, was, now, cls) { const d = document.createElement('div'), b = document.createElement('b'); d.className = 'gain'; d.append(label); if (was) { const w = document.createElement('s'); w.textContent = was; b.append(w, ' \u2192 '); } b.append(now); if (cls) b.className = cls; if (now !== '') d.append(b); return d; }
+/* YOUR COURSE, the first page: the land, today's money against the goal, who is coming, and the way back to the day */
 function paintManage() {
-  hud(true); const box = $('manRows'); box.textContent = ''; $('manSit').hidden = !sitOpen();
+  hud(true); const box = $('manRows'), took = S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras; box.textContent = ''; $('manSit').hidden = !sitOpen();
+  $('manTitle').textContent = S.brand.name || 'Your course'; $('manTier').textContent = cfg.economy.tiers[S.tier].name;
+  $('manCash').textContent = money(took); $('manGoal').textContent = 'Goal ' + money(S.goal) + (took >= S.goal ? ' \u2713' : ''); $('manFill').style.width = Math.min(100, S.goal ? took / S.goal * 100 : 100) + '%'; $('manFill').classList.toggle('met', took >= S.goal);
   const row = (k, v) => box.append(gainRow(k, '', v));
   if (S.event) row('Today', S.champ ? 'Championship' : EVENT[S.event][0]);
   if (S.phase !== 'after') { sheetOf(S, 3, SH); const here = SH.filter(g => g.st !== 'sched').length, soon = SH.filter(g => g.st === 'sched').map(g => clockOf({ tick: g.arrive, dawnS: S.dawnS }, cfg)); row('Next golfers', SH.length ? (here ? ['Here now'] : []).concat([...new Set(soon)]).slice(0, 3).join(' · ') : 'No more today'); }
   if (!$('starsPill').hidden) row('Your stars', S.stars.toFixed(2));
+  row('Cash to spend', money(S.cash));
   if (S.phase === 'dawn' || S.phase === 'open') for (const [k, v] of morning) row(k, v);
+  if ($('manMap').clientWidth) mapPic();   // (hidden, it has no size yet: openTab draws it once it is up)
 }
-$('menuBtn').addEventListener('click', () => { if (!S || ended) return; paintManage(); $('manage').querySelector('.card').scrollTop = 0; openSheet('manage'); });
-$('closeManage').addEventListener('click', () => closeSheet('manage'));
-$('moreBtn').addEventListener('click', openMenu);
-$('manSit').addEventListener('click', () => { closeSheet('manage'); openSit(); });
-$('closeMenu').addEventListener('click', () => { hide('menu', endSolo); paused = document.hidden || homeUp(); last = performance.now(); });
+/* THE LAND AT THE TOP OF YOUR COURSE is the course itself: one frame of it from above, drawn as the page opens and copied (no picture is
+   loaded and nothing is drawn while you read), with the Map's own pictures over the places. */
+let landAt = { key: '' };
+function mapPic() {
+  const box = $('manMap').parentNode, pins = $('manPins'); pins.textContent = ''; if (!R) return;
+  const w = box.clientWidth, h = box.clientHeight, at = stationsNow().filter(s => s.place && SPOT_I[s.place]).map(s => { const k = SPOT_AT[s.place], b = k && ctx.map[k[0]]; return { s, x: b ? b.x : s.x, y: b ? b.y : s.y }; });
+  if (!at.length) return;
+  const top = Math.min((parseFloat(getComputedStyle($('closeManage')).top) || 10) + 18, h * 0.4), draw = f => { R.draw(S, ctx, 1, 0, null, { snap: true, overview: true, focus: f, you: false }); for (const p of at) { const q = R.project(p.x, p.y, { x: 0, y: 0 }); p.px = q.x; p.py = q.y; } };
+  try {
+    /* where to stand: looked at once from the middle, then moved so every place is in the picture and clear of the cross and the Map button. Kept until the places or the screen change */
+    const key = [map.land, at.length, innerWidth, innerHeight].join();
+    if (landAt.key !== key) {
+      const n = at.length, z = 40; draw({ x: at.reduce((a, p) => a + p.x, 0) / n, y: at.reduce((a, p) => a + p.y, 0) / n, zoom: z });
+      const X = at.map(p => p.px), Y = at.map(p => p.py), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), k = Math.max((x1 - x0) / (w - 168), (y1 - y0) / (h - top - 32), 0.45);
+      const q = R.pick((x0 + x1) / 2 + (innerWidth / 2 - (w - 104) / 2) * k, (y0 + y1) / 2 + (innerHeight / 2 - (top + h - 18) / 2) * k, { x: 0, y: 0 }); landAt = { key, x: q.x, y: q.y, zoom: z * k };
+    }
+    draw(landAt);
+    const v = $('view'), k = v.width / innerWidth, c = $('manMap'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height, 0, 0, c.width, c.height);
+    R.draw(S, ctx, 1, 0, null, { snap: true, you: true });   // and the camera is back where it was
+  } catch (e) { return; }
+  apart(at, 30, 20, 20, w - 20, h - 20);
+  for (const p of at) { const el = document.createElement('i'); el.className = 'pin' + (p.s.st === 'open' || p.s.st === 'locked' ? ' not' : ''); el.style.transform = 'translate(' + Math.round(p.px) + 'px,' + Math.round(p.py) + 'px)'; el.innerHTML = '<svg viewBox="0 0 24 24">' + SPOT_I[p.s.place] + '</svg>'; pins.append(el); }
+}
+/* pictures nudged apart until no two are closer than `gap`, inside a box */
+function apart(list, gap, x0, y0, x1, y1) {
+  for (let k = 0; k < 40; k++) { let hit = false;
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j]; let dx = b.px - a.px, dy = b.py - a.py, d = Math.hypot(dx, dy); if (d >= gap - 0.5) continue; if (d < 0.01) { dx = 0.01 * (i + 1); dy = 0.01; d = Math.hypot(dx, dy); }
+      hit = true; const p = (gap - d) / 2 / d; a.px -= dx * p; a.py -= dy * p; b.px += dx * p; b.py += dy * p; }
+    for (const o of list) { o.px = Math.max(x0, Math.min(x1, o.px)); o.py = Math.max(y0, Math.min(y1, o.py)); }
+    if (!hit) break; }
+}
+/* ---- PAGES (the owner, 2026-12-24, shown the app shell: "B looks pretty nice"). The one button opens Your course, and from there the tab bar
+   moves between Course, Build, Staff, Records and You. It is on these pages and on the home screen, never over the day or a place's card.
+   `stack` is what is open: a tab's page, and one more when something is opened from inside it (a person from Staff, your golfer from You).
+   That one comes in from the right and goes back the way it came: its chevron, a swipe from the left edge, Escape, or the browser's back.
+   The day waits under them as it does under a sheet, and the cross goes straight back to it. A page never opens by itself. ---- */
+const ROOTS = { course: 'manage', build: 'book', staff: 'staff', records: 'records', you: 'youPage' }, TAB_OF = { manage: 'course', book: 'build', staff: 'staff', crew: 'staff', records: 'records', youPage: 'you', deep: 'you' };
+const PAINT = { manage: paintManage, book: () => paintBook(), staff: () => paintStaff(), crew: () => paintCrew(), records: () => paintRecTab(), youPage: paintYou, deep: () => paintDeep() };
+let stack = [], from = '';   // from: the place whose card opened this page, and so where its chevron goes
+const front = () => stack[stack.length - 1] || '', dot = (tab, on) => { for (const b of document.querySelectorAll('[data-tab="' + tab + '"]')) b.classList.toggle('has', on); };
+function put(id, how, keep) { const el = $(id), card = el.querySelector('.card'); gone(el); clearTimeout(el.underT); el.classList.remove('still', 'push', 'pop', 'under'); if (how) el.classList.add(how); card.style.animation = card.style.transition = card.style.transform = ''; openSheet(id); if (!keep) card.scrollTop = 0; }
+function drop(id, how) { const el = $(id); if (id === 'crew') crewView = null; el.classList.remove('still', 'push', 'pop'); if (how === 'push') el.classList.add(how); hide(id); if (how === 'still') gone(el); }
+function openTab(tab) {
+  if (!S || ended) return;
+  if (tab === 'course' && homeUp()) { closePages(true); return; }   // the home screen is the Course tab while it is up
+  const id = ROOTS[tab], was = front();
+  if (was === id) { $(id).querySelector('.card').scrollTo({ top: 0, behavior: CALM ? 'auto' : 'smooth' }); return; }
+  if (stack.length > 1 && stack[0] === id) { backOne(); return; }
+  if ($('place').classList.contains('on')) closeSheet('place');
+  stack = [id]; from = ''; PAINT[id](); if (was) drop(was, 'still');
+  put(id, was || homeUp() ? 'still' : ''); if (id === 'manage') mapPic(); pageBar();
+}
+/* something opened from inside a page. The page under it slips aside, and is there again on the way back */
+function push(id) {
+  const was = front(); stack.push(id); put(id, was ? 'push' : ''); if (was) { const el = $(was); el.classList.remove('on', 'still', 'push', 'pop'); el.classList.add('under'); el.inert = true; el.underT = setTimeout(() => el.classList.remove('under'), 330); }
+  pageBar();
+}
+function backOne() {
+  if (stack.length > 1) { const id = stack.pop(); PAINT[front()](); put(front(), 'pop', true); drop(id, 'push'); pageBar(); return; }
+  const pid = from; closePages(); if (pid && placeAt(S, ctx) === pid) { paintPlace(pid); openSheet('place'); liftCam(pid); }
+}
+function closePages(still) {
+  if (!stack.length) return; const id = front(); stack = []; from = ''; drop(id, still ? 'still' : '');
+  paused = document.hidden || homeUp() || overview; last = performance.now(); if (homeUp()) paintHome(); pageBar();
+}
+/* the tab bar: up with a page, the current one marked, and the browser told how deep we are */
+function pageBar() {
+  const bar = $('tabs'), id = front(), tab = TAB_OF[id] || 'course'; bar.classList.toggle('now', homeUp()); bar.classList.toggle('crewed', id === 'crew'); bar.classList.toggle('on', !!id);
+  for (const b of document.querySelectorAll('[data-tab]')) if (b.closest('#home') ? b.dataset.tab === 'course' : b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  track();
+}
+for (const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click', () => openTab(b.dataset.tab));
+for (const id of ['closeManage', 'closeBook', 'closeStaff', 'closeRecords', 'closeYou', 'closeDeep', 'closeCrew', 'manBack']) $(id).addEventListener('click', () => closePages());
+for (const id of ['deepBack', 'crewBack']) $(id).addEventListener('click', backOne);
+/* THE BROWSER'S OWN BACK (a button on Android, a key or a gesture elsewhere) does what the chevron does. Each page open is one step in the
+   history, and the Map is one: put there as it opens and taken away as it closes, so on the day itself back leaves the game as it always
+   did, and nobody has to press it more often than there are pages. A step left over from before a reload is taken away too. */
+const depth = () => stack.length + (overview ? 1 : 0), stepNow = () => (history.state && history.state.rtc) | 0;
+let stepping = 0, stepT = 0;   // 1: the history is catching up with us. 2: we are catching up with it
+function track() {
+  if (stepping) return; const want = depth(), have = stepNow(); if (want === have) return;
+  try { if (want > have) { for (let i = have + 1; i <= want; i++) history.pushState({ rtc: i }, ''); return; }
+    stepping = 1; clearTimeout(stepT); stepT = setTimeout(() => { stepping = 0; }, 1000); history.go(want - have); } catch (e) { stepping = 0; /* a browser that will not: the game's own ways back all work */ }
+}
+addEventListener('popstate', () => {
+  if (stepping === 1) { clearTimeout(stepT); stepping = 0; track(); return; }
+  stepping = 2; const n = stepNow(); for (let i = 0; i < 4 && depth() > n; i++) if (overview) setMap(false); else backOne();
+  stepping = 0; track();
+});
+/* A SWIPE FROM THE LEFT EDGE goes back, with the page under the finger all the way. The edge is ours: the browser's own swipe would move the
+   page as well (so a touch that starts there is no tap). */
+const EDGE = 22;
+for (const id of ['deep', 'crew']) {
+  const el = $(id), card = el.querySelector('.card'); let x0 = -1, dx = 0, v = 0, was = 0, at = 0, under = null;
+  el.addEventListener('touchstart', e => { x0 = -1; const t = e.touches[0]; if (front() !== id || e.touches.length !== 1 || t.clientX - el.getBoundingClientRect().left > EDGE || innerWidth > 600 && innerHeight > 480) return;
+    if (e.cancelable) e.preventDefault(); x0 = was = t.clientX; dx = v = 0; at = e.timeStamp; under = stack.length > 1 ? $(stack[stack.length - 2]) : null; }, { passive: false });
+  el.addEventListener('touchmove', e => { if (x0 < 0) return; const t = e.touches[0], w = innerWidth; if (e.cancelable) e.preventDefault(); if (e.timeStamp > at) v = 0.6 * (t.clientX - was) / (e.timeStamp - at) + 0.4 * v; was = t.clientX; at = e.timeStamp; dx = Math.max(0, was - x0);
+    card.style.animation = card.style.transition = 'none'; card.style.transform = 'translateX(' + dx + 'px)';
+    if (under) { const c = under.querySelector('.card'); clearTimeout(under.underT); under.classList.add('under'); c.style.animation = c.style.transition = 'none'; c.style.transform = 'translateX(' + -28 * (1 - dx / w) + '%)'; under.style.setProperty('--u', -28 * (1 - dx / w) + '%'); } }, { passive: false });
+  const end = e => { if (x0 < 0) return; x0 = -1; const w = innerWidth, go = e.type === 'touchend' && (dx > w / 3 || (dx > 24 && v > 0.4)); if (!dx) return;
+    if (go) { const u = under; el.style.setProperty('--t', Math.round(Math.max(110, Math.min(260, (w - dx) / Math.max(1, v)))) + 'ms'); backOne(); if (u) setTimeout(() => u.style.removeProperty('--u'), 320); return; }
+    const c = under && under.querySelector('.card'); for (const [q, to] of [[card, ''], [c, 'translateX(-28%)']]) if (q) { q.style.transition = 'transform .22s ease-out'; q.style.transform = to; }
+    const u = under; setTimeout(() => { if (x0 >= 0) return; card.style.transition = ''; if (u && front() === id) { u.classList.remove('under'); c.style.animation = c.style.transition = c.style.transform = ''; u.style.removeProperty('--u'); } }, 240); };
+  el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+}
+$('menuBtn').addEventListener('click', () => openTab('course'));
+$('manSit').addEventListener('click', () => { closePages(); openSit(); });
+/* YOU: your golfer, the course's name and colors, sound, the account, and what is seldom needed. Each row opens its own page */
+function paintYou() { $('youName').textContent = S.brand.name || 'Your course'; face('youFace', 176); paintAcct(); paintSound(); }
+const DEEP = { gear: ['Your golfer', () => paintGear()], brand: ['Name and colors', () => paintBrand()], clubs: ['Your clubs', () => paintClubs()], backs: ['Older courses', () => paintBacks()], how: ['How to play', () => paintHow()] };
+let deep = 'gear';
+function paintDeep() { for (const k in DEEP) $(k).hidden = k !== deep; $('deepTitle').textContent = DEEP[deep][0]; $('deepBack').lastChild.textContent = from ? cfg.economy.places[from].name : 'You'; DEEP[deep][1](); }
+function openDeep(k, pid) { deep = k; from = pid || ''; paintDeep(); push('deep'); $('deep').style.setProperty('--hh', $('deep').querySelector('.head').offsetHeight + 'px'); }   // --hh: what stays in sight on it (you, over the clothes) stays under its head
+for (const [id, k] of [['gearBtn', 'gear'], ['brandBtn', 'brand'], ['clubsBtn', 'clubs'], ['backBtn', 'backs'], ['howBtn', 'how']]) $(id).addEventListener('click', () => openDeep(k));
+/* RECORDS: what the course has done and its trophies, the milestones ahead, and the people who come back */
+let recTab = 'recs';
+function paintRecTab() { for (const b of $('recTabs').children) { const on = b.dataset.box === recTab; b.className = on ? 'on' : ''; b.setAttribute('aria-selected', String(on)); $(b.dataset.box).hidden = !on; } ({ recs: paintRecords, miles: paintMiles, regs: paintRegs })[recTab](); }
+for (const b of $('recTabs').children) b.addEventListener('click', () => { recTab = b.dataset.box; paintRecTab(); $('records').querySelector('.card').scrollTop = 0; });
 /* HOW TO PLAY, behind its button (nothing opens by itself): a section a topic, every number from the config */
 function guide() {
   const e = cfg.economy, R = cfg.regulars, T = cfg.tourney, rv = cfg.rival, pub = e.tiers.public, D = cfg.decor, K = cfg.clubs;
@@ -1260,7 +1349,7 @@ function guide() {
       'Rush groups wait less and tip more. Tourists wait longer and spend more.', 'Check everyone in on time and the last group is in by close.']],
     ['Your greens', ['Every golfer wears a green down a little. After ' + cfg.economy.turf.rest + ' in a day, each one does more harm. Shaggy greens cost you stars, and some groups do not show up the next day.', 'A greenskeeper cuts so many greens each dawn, the worst first, and mends them by day. Training them covers more.', 'The Mower Shed cuts finer. Irrigation slows the wear. The Maintenance Barn adds a mower and mends more by day.', 'A busy course earns more and needs all of it. A quiet one can charge more and stay perfect.']],
     ['The green fee', ['From day ' + cfg.price.fromDay + ', set tomorrow\'s fee on the day card or at the Pro Shop.', 'A cheap round packs the tee sheet. Many golfers, small fees, and they spend more once they are here. That is a busy course: carts, a big lot, good upkeep.', 'A dear round brings few. That is a grand course: golfers pay your prestige on top, if it is quiet.', 'Prestige comes from stars, good greens, the Clubhouse, a pretty course and holes built up in full.', 'Pick the fee your course is built for. Without prestige, a dear round reviews harder.',
-      'A red ! over a group means they are about to leave. Go to them.', 'The button at the top right has Build, Staff, the Map and the clock.']],
+      'A red ! over a group means they are about to leave. Go to them.', 'The button at the top right has Build, Staff, Records and the Map.']],
     ['Building', ['After hours, up to three prices light up. Walk to one to see what it does.', "Stand on a place's pad to open its card, any time. Build shows you the way to every pad.", 'Every level adds something you can see. Food, Practice and each hole have three big steps.',
       'Buy the next hole from its pad. Mow its plot clear and it opens the next morning.', 'With ' + pub.holes + ' holes and ' + pub.stars + ' stars, the Clubhouse card lets you go Public.']],
     ['Semi-Private', ['A Public course with ' + e.tiers.semi.stars + ' stars can go ' + e.tiers.semi.name + ' at the Clubhouse.', 'It opens the back nine. Buy holes 10 to 18 in order.',
@@ -1282,27 +1371,26 @@ function guide() {
       'It is a new club. It starts small, with its own cash.', 'Opening it earns a Legacy star. Green fees go up ' + pc0(K.legacyFee) + ' at every club you own.',
       'Hire a General Manager at the Clubhouse before you go. They send ' + pc0(K.gm.share[0]) + ' of a usual day, up to ' + pc0(K.gm.share[1]) + ' at level ' + K.gm.max + '.',
       'An empty desk costs some of it. Keep your staff.', 'With no manager the club earns ' + pc0(K.unmanaged.share) + ' and its rating slips.',
-      'Menu, Your clubs: see both, and say where tomorrow starts.']],
-    ['Make it yours', ['Menu, Name and colors: make the club yours.', 'After hours, the Clubhouse card opens Decorate. Up to ' + D.max + ' pieces. Reviews like a pretty course.',
+      'You, Your clubs: see both, and say where tomorrow starts.']],
+    ['Make it yours', ['You, Name and colors: make the club yours.', 'After hours, the Clubhouse card opens Decorate. Up to ' + D.max + ' pieces. Reviews like a pretty course.',
       "After hours, a hole's card opens Design: bunkers, trees and water.",
       'Holes 4, 5 and 6 come in three layouts. Change one after hours.']],
     ['Seasons', ['A season is ' + cfg.seasons.length + ' days. Its score is your average star rating.', 'Reach ' + cfg.seasons.bar.muni.toFixed(1) + ' stars as a Muni and you are Course of the Year. Every chapter asks for more, and pays more.']],
-    ['Your golfer', ['Menu, Your golfer: pick your skin, shirt, pants, hat, glasses and vest.', 'Some pieces are earned as your course grows. The rest are sold at the Pro Shop.']],
-    ['Your staff', ['Tap Staff. Every job is there. Post an ad for an open one. Better ads bring better people.', 'With a hire at every station the day runs itself, and fast. Touch the course to slow it down.', 'Train your people there too. Move them between jobs, or let them go.', 'A hiring agent brings the list the next morning. The day waits while you hire or send them home. Each candidate has five skills, and maybe a strength and a weakness.', 'Every job leans on two skills. They are marked on the person.', 'Skills do more than that. A charming clerk earns bigger tips. A greenskeeper with the knack cuts finer. Each person\'s page lists what they bring to the job.', 'The whole crew counts too. A charming crew warms your regulars. A crew that knows grass makes the course look better.',
+    ['Your golfer', ['You, Your golfer: pick your skin, shirt, pants, hat, glasses and vest.', 'Some pieces are earned as your course grows. The rest are sold at the Pro Shop.']],
+    ['Your staff', ['Staff has every job. Post an ad for an open one. Better ads bring better people.', 'With a hire at every station the day runs itself, and fast. Touch the course to slow it down.', 'Train your people there too. Move them between jobs, or let them go.', 'A hiring agent brings the list the next morning. The day waits while you hire or send them home. Each candidate has five skills, and maybe a strength and a weakness.', 'Every job leans on two skills. They are marked on the person.', 'Skills do more than that. A charming clerk earns bigger tips. A greenskeeper with the knack cuts finer. Each person\'s page lists what they bring to the job.', 'The whole crew counts too. A charming crew warms your regulars. A crew that knows grass makes the course look better.',
       'Pay the one you pick. They start as a ' + STEPS[0] + '. Train them to ' + STEPS[1] + ', then ' + STEPS[2] + '. Each step says what it changes. Not everyone can go all the way.', 'Tap a person in Staff to move them to another job, or to let them go.', 'A hire with a handicap of ' + hcpText(cfg.pro.maxHcp) + ' or better can be your Teaching Pro at the Driving Range. Lessons pay every morning.']],
-    ['Records', ['Menu, Records: your course record, best day, longest run and trophies.', 'Menu, Milestones: the next few big goals for your course. Each pays cash the night you reach it.']]
+    ['Records', ['Records has your course record, best day, longest run and trophies.', 'Milestones are there too: the next few big goals for your course. Each pays cash the night you reach it.']]
   ];
 }
-$('howBtn').addEventListener('click', () => {
-  const box = $('how'); box.hidden = !box.hidden;
-  if (box.hidden || box.childNodes.length) return;
+function paintHow() {
+  const box = $('how'); if (box.childNodes.length) return;
   for (const [title, lines] of guide()) {
     const d = document.createElement('details'), sm = document.createElement('summary'); sm.textContent = title; d.append(sm);
     for (const l of lines) { const p = document.createElement('p'); p.textContent = l; d.append(p); }
     box.append(d);
   }
-});
-/* YOUR COURSE in the menu: its name and colours. Each change is a 'brand' command, so it is saved and replayed. */
+}
+/* YOUR COURSE'S NAME AND COLORS, on You: its name and colours. Each change is a 'brand' command, so it is saved and replayed. */
 const hex = n => '#' + n.toString(16).padStart(6, '0');
 function paintBrand() {
   const B = cfg.brand, b = S.brand;
@@ -1317,12 +1405,12 @@ function paintBrand() {
   }
 }
 function setBrand(key, val) { command(S, 'brand', key, val); step(S, ctx); if (R) R.rebuild(S, ctx); paintBrand(); }
-/* SOUND AND MUSIC in the menu, each on or off, remembered on this device */
-function paintSound() { if (!SND) return; const st = SND.state(); $('sndBtn').textContent = 'Sound: ' + (st.sound ? 'On' : 'Off'); $('musBtn').textContent = 'Music: ' + (st.music ? 'On' : 'Off'); $('sndBtn').setAttribute('aria-pressed', String(!!st.sound)); $('musBtn').setAttribute('aria-pressed', String(!!st.music)); $('sndRow').hidden = false;
+/* SOUND AND MUSIC on You, each on or off, remembered on this device */
+function paintSound() { if (!SND) return; const st = SND.state(); $('sndBtn').setAttribute('aria-pressed', String(!!st.sound)); $('musBtn').setAttribute('aria-pressed', String(!!st.music)); $('sndRow').hidden = false;
   for (const [id, on] of [['hSnd', st.sound], ['hMus', st.music]]) { $(id).hidden = false; $(id).setAttribute('aria-pressed', String(!!on)); } }
 $('sndBtn').addEventListener('click', () => { if (SND) { SND.set('sound', !SND.state().sound); paintSound(); } });
 $('musBtn').addEventListener('click', () => { if (SND) { SND.set('music', !SND.state().music); paintSound(); } });
-/* RECORDS in the menu: the clubhouse plaque, and every trophy, earned or still to win */
+/* RECORDS: the clubhouse plaque, and every trophy, earned or still to win */
 function paintRecords() {
   const rec = (S && S.no ? endShift(S, ctx, course).course.records : recordsOf(course && course.records)), box = $('recs'), days = S ? S.no : 0;
   box.textContent = '';
@@ -1331,7 +1419,7 @@ function paintRecords() {
   const plaque = document.createElement('div'); plaque.className = 'plaque';
   for (const [k, v] of rows) { const r = document.createElement('p'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = k; b.textContent = v; r.append(a, b); plaque.append(r); }
   box.append(plaque);
-  const have = trophiesOf(rec, days, cfg), wall = document.createElement('div'); wall.className = 'wall';
+  const have = trophiesOf(rec, days, cfg), wall = document.createElement('div'), head = document.createElement('h3'); wall.className = 'wall'; head.textContent = 'Trophies · ' + have.length + ' of ' + cfg.trophies.length; box.append(head);
   for (const t of cfg.trophies) { const el = document.createElement('div'), nm = document.createElement('b'), how = document.createElement('small'); el.className = 'trophy' + (have.includes(t.id) ? ' got' : '');
     nm.textContent = t.name; how.textContent = TROPHY_HOW[t.rec](t.at); el.append(nm, how); wall.append(el); }
   box.append(wall);
@@ -1387,12 +1475,8 @@ function paintClubs() {
   box.append(travelBtn(paintClubs));
   if (S.travel) { const t = document.createElement('p'); t.textContent = 'You leave when the day ends.'; box.append(t); }
 }
-$('clubsBtn').addEventListener('click', () => { const box = $('clubs'); box.hidden = !box.hidden; if (!box.hidden) paintClubs(); });
-$('recBtn').addEventListener('click', () => { const box = $('recs'); box.hidden = !box.hidden; if (!box.hidden) paintRecords(); });
-$('brandBtn').addEventListener('click', () => { const box = $('brand'); box.hidden = !box.hidden; if (!box.hidden) paintBrand(); });
 $('bSave').addEventListener('click', () => { setBrand('name', $('bName').value); answer($('bSave'), 'Saved'); });
-/* YOUR REGULARS in the menu: everyone you have met, what they care about, their mood and their visits */
-/* YOUR GOLFER in the menu: every slot's choices. What is theirs puts it on; what is earned says how; what is for sale
+/* YOUR GOLFER, on You: every slot's choices. What is theirs puts it on; what is earned says how; what is for sale
    is bought standing at the Pro Shop. Each change is a 'wear' command, so it is saved and replayed like the rest. */
 const HOW = it => it.mile ? 'Milestone: ' + cfg.milestones.list.find(m => m.id === it.mile).name : it.trophy ? 'Trophy: ' + cfg.trophies.find(t => t.id === it.trophy).name
   : it.tier ? 'Go ' + cfg.economy.tiers[it.tier].name : it.coty ? 'Course of the Year ' + (it.coty === 1 ? 'once' : it.coty + ' times') : '';
@@ -1401,9 +1485,9 @@ function paintGear() {
   const atShop = placeAt(S, ctx) === 'shop', say = t => { const n = box.querySelector('.said'); n.textContent = t; n.hidden = false; };   // the answer to a tap, by the picture of you that stays in sight
   box.textContent = '';
   /* you, as you are dressed now: it stays in sight while you go down the lists */
-  { const strip = document.createElement('div'); strip.style.cssText = 'position:sticky;top:0;z-index:1;display:flex;justify-content:center;gap:10px;padding:8px 0;background:#fff8e6';
+  { const strip = document.createElement('div'), tall = innerHeight < 700 ? 76 : 112; strip.style.cssText = 'position:sticky;top:var(--hh,0px);z-index:1;display:flex;justify-content:center;gap:10px;padding:8px 0;background:#fff8e6';
     for (const full of [false, true]) { const url = R && R.selfie ? R.selfie(S, 128, full) : ''; if (!url) continue; const im = document.createElement('img'); im.src = url; im.alt = full ? '' : 'Your golfer';
-      im.style.cssText = 'display:block;object-fit:cover;height:112px;width:' + (full ? 67 : 112) + 'px;border-radius:20px;background:#cfe8c6'; strip.append(im); }
+      im.style.cssText = 'display:block;object-fit:cover;height:' + tall + 'px;width:' + Math.round(tall * (full ? 0.6 : 1)) + 'px;border-radius:20px;background:#cfe8c6'; strip.append(im); }
     strip.style.flexWrap = 'wrap'; const said = document.createElement('p'); said.className = 'note said'; said.hidden = true; said.setAttribute('role', 'status'); said.style.cssText = 'flex:1 0 100%;margin:0;text-align:center;font-weight:900;color:#a8321f'; strip.append(said); box.append(strip); }
   for (const slot in W.slots) {
     const h = document.createElement('p'), row = document.createElement('div'); h.className = 'bk'; h.textContent = W.slots[slot]; row.className = 'opts';
@@ -1430,24 +1514,19 @@ function paintGear() {
   box.append(note);
 }
 /* OLDER COURSES: what this device backed up before replacing it. Restoring one backs up the course it replaces. */
-$('backBtn').addEventListener('click', () => {
-  const box = $('backs'); box.hidden = !box.hidden;
-  if (box.hidden) return;
-  box.textContent = '';
+function paintBacks() {
+  const box = $('backs'); box.textContent = '';
   store.backups().forEach((b, i) => {
     const p = document.createElement('p'), t = document.createElement('span'), go = document.createElement('button');
     t.textContent = (b.course.brand && b.course.brand.name ? b.course.brand.name + ' · ' : '') + 'Day ' + (b.course.shiftsFiled + 1) + ' · ' + money(b.course.cash) + ' · ' + new Date(b.at).toLocaleDateString();
     go.type = 'button'; go.className = 'btn small'; go.textContent = 'Restore';
-    go.addEventListener('click', () => { if (store.restore(i)) { hide('menu'); paused = document.hidden; begin(); tell('Restored. It is kept on this device.', 3000, 'good', ALWAYS); } });
+    go.addEventListener('click', () => { if (store.restore(i)) { closePages(); begin(); tell('Restored. It is kept on this device.', 3000, 'good', ALWAYS); } });
     p.append(t, go); box.append(p);
   });
-});
-$('gearBtn').addEventListener('click', () => { const box = $('gear'); box.hidden = !box.hidden; if (!box.hidden && S) paintGear(); });
-/* MILESTONES in the menu: the next few not yet reached, how far along each is, and what it pays */
-$('milesBtn').addEventListener('click', () => {
-  const box = $('miles'); box.hidden = !box.hidden;
-  if (box.hidden) return;
-  box.textContent = '';
+}
+/* MILESTONES, on Records: the next few not yet reached, how far along each is, and what it pays */
+function paintMiles() {
+  const box = $('miles'); box.textContent = '';
   const M = cfg.milestones, c = course || {}, had = Array.isArray(c.miles) ? c.miles : [];
   const next = M.list.filter(m => !had.includes(m.id)).slice(0, M.show);
   for (const m of next) {
@@ -1460,11 +1539,10 @@ $('milesBtn').addEventListener('click', () => {
   const note = document.createElement('p');
   note.textContent = next.length ? had.length + ' of ' + M.list.length + ' reached. Each pays the night you reach it.' : 'Every milestone reached. What a course.';
   box.append(note);
-});
-$('regsBtn').addEventListener('click', () => {
-  const box = $('regs'); box.hidden = !box.hidden;
-  if (box.hidden) return;
-  box.textContent = '';
+}
+/* YOUR REGULARS, on Records: everyone you have met, what they care about, their mood and their visits */
+function paintRegs() {
+  const box = $('regs'); box.textContent = '';
   const RG = cfg.regulars, have = (S && S.regs) || (course && course.regs) || {};
   /* only people you have met: regulars first, then familiar faces. A stranger is nobody's business yet. */
   const met = RG.cast.filter(c => have[c.id] && have[c.id].n > 0), regs = met.filter(c => have[c.id].n >= RG.becomeAt);
@@ -1484,7 +1562,7 @@ $('regsBtn').addEventListener('click', () => {
   const p = document.createElement('p');
   p.textContent = met.length ? 'Keep them happy and they keep coming. After ' + RG.becomeAt + ' visits they are regulars.' : 'New faces turn up as you play. Give them a good round and they come back.';
   box.append(p);
-});
+}
 $('signIn').addEventListener('click', () => { if (window.RTGAuthUI) window.RTGAuthUI.open(); });
 
 /* ---- Build: everything you can build, and the way to its pad ---- */
@@ -1511,10 +1589,10 @@ function gone(el) {
 function show(id) { const el = $(id); gone(el); el.classList.add('on'); }
 function hide(id, then) {
   const el = $(id), card = el.querySelector('.card'); if (!el.classList.contains('on')) { if (then) then(); return; }
-  const m = getComputedStyle(card).transform, y = m === 'none' ? 0 : new DOMMatrixReadOnly(m).m42, seen = !el.classList.contains('peek') && !document.hidden;   // from where it is: a thumb may have it, or it is still coming up
+  const m = getComputedStyle(card).transform, M = m === 'none' ? null : new DOMMatrixReadOnly(m), y = M ? M.m42 : 0, seen = !el.classList.contains('peek') && !document.hidden;   // from where it is: a thumb may have it, or it is still coming up
   if (seen && y > 0) el.style.setProperty('--dim', getComputedStyle(el, '::before').opacity);
   el.classList.remove('on'); card.style.animation = card.style.transition = card.style.transform = '';
-  card.style.setProperty('--y', Math.max(0, y) + 'px'); el.then = then; el.classList.add('out'); el.inert = true;
+  card.style.setProperty('--y', Math.max(0, y) + 'px'); card.style.setProperty('--x', (M ? Math.max(0, M.m41) : 0) + 'px'); el.then = then; el.classList.add('out'); el.inert = true;
   if (seen) el.outT = setTimeout(() => gone(el), OUT_MS + 20); else gone(el);
 }
 function openSheet(id) { show(id); paused = true; input.release(); }
@@ -1625,7 +1703,7 @@ const whatOf = it => (it.kind === 'sig' ? sigWhat(it) : (it.kind === 'up' || it.
 /* A SECOND CLUB and the manager who runs the one you leave: every number from the config */
 function landWhat(it) {
   const C = cfg.clubs;
-  return it.done ? 'Yours. Travel there from Your clubs in the menu.' : 'A second club by the sea. It starts small, with its own cash. Opening it earns a Legacy star: green fees up ' + pc0(C.legacyFee) + ' at every club you own.';
+  return it.done ? 'Yours. Travel there from You, Your clubs.' : 'A second club by the sea. It starts small, with its own cash. Opening it earns a Legacy star: green fees up ' + pc0(C.legacyFee) + ' at every club you own.';
 }
 function gmWhat(it) {
   const U = cfg.clubs.unmanaged;
@@ -1777,16 +1855,14 @@ const PERK = { tip: more('Tips', pct), patCounter: waits('at the counter'), patT
 const perkSay = p => PERK[p.stat](Math.abs(p.v), p.v > 0);
 /* a hire from before recruiting has no face of their own on file: this is the one the course draws them with (render.js, the hires) */
 const oldLook = role => 901 + Object.keys(cfg.economy.staff).indexOf(role);
-function openCrew(v) { crewView = v; if ($('place').classList.contains('on')) closeSheet('place'); hide('menu'); hide('staff'); paintCrew(); if (crewView) openSheet('crew'); }
-function closeCrew() { const v = crewView; if (v && v.mode === 'agent' && !v.ok) return;   /* the agent's list closes by a choice only */
-  if (v && v.mode === 'agent' && agent) agent.leave = true;
-  crewView = null; closeSheet('crew'); if (v && v.from === 'staff') openStaff(); else if (v && v.pid && placeAt(S, ctx) === v.pid) { paintPlace(v.pid); openSheet('place'); liftCam(v.pid); } }
+function openCrew(v) { crewView = v; const list = v.mode === 'agent'; if ($('place').classList.contains('on')) closeSheet('place');   /* the agent's list is a sheet over the day. Anybody opened from Staff is a page of it */
+  $('crew').classList.remove('still', 'push', 'pop', 'under'); $('crew').classList.toggle('page', !list); paintCrew(); if (!crewView) return; if (list) openSheet('crew'); else push('crew'); }
+function closeCrew() { const v = crewView; if (!v || (v.mode === 'agent' && !v.ok)) return;   /* the agent's list closes by a choice only */
+  crewView = null; if (v.mode !== 'agent') { if (front() === 'crew') backOne(); return; }
+  if (agent) agent.leave = true; closeSheet('crew'); }
 $('crewPrev').addEventListener('click', () => { if (crewView) { crewView.i--; paintCrew(); } });
 $('crewNext').addEventListener('click', () => { if (crewView) { crewView.i++; paintCrew(); } });
-$('closeCrew').addEventListener('click', closeCrew);
-$('crewBtn').addEventListener('click', () => { if (S && !ended) { hide('manage'); openStaff(); } });
-$('nightStaff').addEventListener('click', () => { if (S && !ended) openStaff(); });
-$('closeStaff').addEventListener('click', () => closeSheet('staff'));
+$('nightStaff').addEventListener('click', openStaff);
 /* THE STAFF SECTION (the owner, 2026-12-11: "You should not have to post ads for different parts of your course. It
    should be its own section. A fully built out staff section where you put out ads, hire people, assign their roles,
    and train them etc."). Every job on one screen: who is waiting to meet you, your team (train, or open the person to
@@ -1794,7 +1870,7 @@ $('closeStaff').addEventListener('click', () => closeSheet('staff'));
    choice is the sim's own `buy`, made from wherever you stand. */
 const JOB_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="currentColor"/></svg>';
 function staffBuy(kind, id) { command(S, 'buy', kind, id); if (R) R.snapshot(S); step(S, ctx); hud(true); }
-function openStaff() { paintStaff(); openSheet('staff'); analytics.track('staff_open', { no: S.no }); }
+function openStaff() { if (!S || ended) return; openTab('staff'); analytics.track('staff_open', { no: S.no }); }
 function paintStaff() {
   const box = $('staffList'), ST = cfg.economy.staff; box.textContent = ''; $('staffCash').textContent = money(S.cash);
   const ros = staffRoster(S, ctx).filter(j => !j.hidden), team = ros.filter(j => j.open && j.level > 0), free = ros.filter(j => j.open && !j.level), shut = ros.filter(j => !j.open), wait = ros.filter(j => j.open && S.pools[j.role]);
@@ -1922,7 +1998,7 @@ function showWay(to) {
   const look = { x: to.x, y: to.y, zoom: 11 }; lookAt = look;
   clearTimeout(wayTimer); wayTimer = setTimeout(() => { if (lookAt === look) lookAt = null; }, 1500);
 }
-function findIt(it) { pin = { id: it.pid, name: it.place || '', x: it.x, y: it.y }; closeSheet('book'); showWay(pin); analytics.track('book_find', { id: it.pid }); }
+function findIt(it) { pin = { id: it.pid, name: it.place || '', x: it.x, y: it.y }; const home = homeUp(), to = pin; closePages(); if (home) { leaveHome(); setTimeout(() => showWay(to), 520); } else showWay(to); analytics.track('book_find', { id: it.pid }); }
 function findBtn(it) {
   const go = document.createElement('button'); go.type = 'button'; go.className = 'go pay' + (it.can ? ' can' : ''); go.textContent = money(it.cost); go.setAttribute('aria-label', 'Find it: ' + money(it.cost));
   return go;
@@ -2159,7 +2235,7 @@ function paintPlace(pid) {
   if (pid === 'shop' && feeOpen()) { box.append(feeBox(() => paintPlace(pid))); names.push('Green fee'); }
   /* THE STAFF IS NOT RUN FROM A PAD (the owner, 2026-12-11): a place with a job says who holds it and opens Staff */
   if (card.st === 'done' && pl) for (const role of [pl.hire, pl.pro]) { if (!role || !jobOpen(S, cfg, role)) continue;
-    const who = S.crew[role], name = cfg.economy.staff[role].name, r = row({ kind: 'hire', id: role, name, done: false }, act('Staff', '', true, () => { closeSheet('place'); openStaff(); }), true);
+    const who = S.crew[role], name = cfg.economy.staff[role].name, r = row({ kind: 'hire', id: role, name, done: false }, act('Staff', '', true, openStaff), true);
     r.querySelector('h3').textContent = S.staff[role] ? (who ? who.name + ' · ' + name : name) : name + ': nobody yet';
     r.querySelector('p').textContent = S.staff[role] ? stepName(S.staff[role]) + '. Train and move them in Staff.' : S.pools[role] ? 'Candidates are waiting in Staff.' : cfg.economy.staff[role].assign ? 'Move somebody who can play into it, in Staff.' : 'Post the job in Staff.';
     more(r, name.replace('Shop ', '').replace('Cart ', '')); }
@@ -2174,7 +2250,7 @@ function paintPlace(pid) {
   /* the clubhouse opens decor mode after hours */
   if (pid === 'clubhouse') more(row({ kind: 'decor', name: 'Decorate the course', done: false }, act('Decorate', S.deco.length + ' of ' + cfg.decor.max, after, openDecor), true), 'Decorate');
   /* the Pro Shop sells clothes for your golfer: its card opens the wardrobe, where buying works while you stand here */
-  if (pid === 'shop') more(row({ kind: 'clothes', name: 'Clothes for your golfer', done: false }, act('Look', '', true, () => { closeSheet('place'); openMenu(); $('gear').hidden = false; paintGear(); $('gear').scrollIntoView({ block: 'start' }); }), true), 'Clothes');
+  if (pid === 'shop') more(row({ kind: 'clothes', name: 'Clothes for your golfer', done: false }, act('Look', '', true, () => { closeSheet('place'); openDeep('gear', 'shop'); }), true), 'Clothes');
   const btnM = $('placeMore'), open = moreFor === pid; btnM.style.display = box.childNodes.length ? '' : 'none'; btnM.querySelector('small').textContent = [...new Set(names)].join(' · ') || 'How it is doing'; btnM.setAttribute('aria-expanded', String(open)); box.hidden = !open;
   btnM.onclick = () => { const on = box.hidden; moreFor = on ? pid : ''; box.hidden = !on; btnM.setAttribute('aria-expanded', String(on)); };
 }
@@ -2346,13 +2422,13 @@ $('closePlace').addEventListener('click', () => closeSheet('place'));
    bottom"). Take it by its head, or anywhere once what is in it is at its top, in the middle of a scroll too: it comes down with the
    thumb and its dim goes with it. Let go past a third of the way, or with a flick, and it leaves at the speed it had; short of that it
    springs back. Leaving presses its own cross, so a swipe does exactly what that does, and so does a tap on the dimmed course behind.
-   `held` ones close by a choice and are never taken: the agent's list, which course, and the day's card. */
-for (const [id, btn] of [['place', 'closePlace'], ['menu', 'closeMenu'], ['manage', 'closeManage'], ['book', 'closeBook'], ['staff', 'closeStaff'], ['crew', 'closeCrew'], ['sit', 'closeSit'], ['results', ''], ['which', '']]) {
+   `held` ones close by a choice and are never taken: the agent's list, which course, and the day's card. Nor is a page: it is not a sheet. */
+for (const [id, btn] of [['place', 'closePlace'], ['manage', 'closeManage'], ['book', 'closeBook'], ['staff', 'closeStaff'], ['records', 'closeRecords'], ['youPage', 'closeYou'], ['deep', 'closeDeep'], ['crew', 'closeCrew'], ['sit', 'closeSit'], ['results', ''], ['which', '']]) {
   const veil = $(id), card = veil.querySelector('.card'), phone = window.matchMedia ? matchMedia('(max-width:600px)') : { matches: false };
   let y0 = 0, x0 = 0, from = 0, dy = 0, v = 0, was = 0, at = 0, how = 0, grab = false;   // how: 0 not yet, 1 the list scrolls, 2 the sheet is in hand, -1 neither
   const take = y => { how = 2; from = y; card.style.animation = card.style.transition = 'none'; unpress(); };   // (without its slide in, or that would replay on a spring back. hide() gives it back)
   card.addEventListener('touchstart', e => {
-    if (!phone.matches || e.touches.length !== 1 || veil.classList.contains('held') || e.target.tagName === 'INPUT') { how = -1; return; }
+    if (!phone.matches || e.touches.length !== 1 || veil.classList.contains('held') || veil.classList.contains('page') || e.target.tagName === 'INPUT') { how = -1; return; }
     const t = e.touches[0]; y0 = was = t.clientY; x0 = t.clientX; at = e.timeStamp; dy = v = how = 0; grab = !!e.target.closest('.head');
   }, { passive: true });
   card.addEventListener('touchmove', e => {
@@ -2377,7 +2453,7 @@ for (const [id, btn] of [['place', 'closePlace'], ['menu', 'closeMenu'], ['manag
   };
   card.addEventListener('touchend', end); card.addEventListener('touchcancel', end);
   card.addEventListener('scroll', () => card.classList.toggle('far', card.scrollTop > 4), { passive: true });
-  if (btn) veil.addEventListener('click', e => { if (e.target === veil && !veil.classList.contains('peek')) $(btn).click(); });
+  if (btn) veil.addEventListener('click', e => { if (e.target === veil && !veil.classList.contains('held') && !veil.classList.contains('peek')) $(btn).click(); });
   /* WHAT UNFOLDS IN A SHEET LIFTS IT: it grows to its new height in place of jumping there */
   card.addEventListener('click', () => { if (CALM || !phone.matches || !veil.classList.contains('on') || card.classList.contains('tall')) return; const a = card.offsetHeight;
     requestAnimationFrame(() => { const b = card.offsetHeight; if (a !== b && veil.classList.contains('on') && !veil.classList.contains('peek')) card.animate([{ height: a + 'px' }, { height: b + 'px' }], { duration: 260, easing: 'cubic-bezier(.3,1,.4,1)' }); }); }, true);
@@ -2385,12 +2461,12 @@ for (const [id, btn] of [['place', 'closePlace'], ['menu', 'closeMenu'], ['manag
 /* WHAT IS IN FRONT HAS THE KEYBOARD. Whatever is on top (a sheet, the home screen) is the only thing Tab can reach: the
    rest is inert. Opening it moves focus into it, closing it gives focus back to the button that opened it, and Escape
    closes it with its own button. The agent's list, the which-course question and a finished day close only by a choice. */
-const VEILS = ['which', 'menu', 'manage', 'crew', 'staff', 'sit', 'place', 'book', 'results'], CLOSE = { menu: 'closeMenu', manage: 'closeManage', crew: 'closeCrew', staff: 'closeStaff', sit: 'closeSit', place: 'closePlace', book: 'closeBook' };
+const VEILS = ['which', 'crew', 'deep', 'youPage', 'records', 'staff', 'book', 'manage', 'sit', 'place', 'results'], CLOSE = { sit: 'closeSit', place: 'closePlace' };
 let layer = null, keyed = false; const focusWas = new Map();
 function inFront() {
   const on = id => $(id).classList.contains('on') && !$(id).classList.contains('peek');
   if (on('which')) return $('which');
-  if (homeUp()) return on('menu') && $('menu').classList.contains('solo') ? $('menu') : $('home');
+  if (homeUp()) return stack.length ? $(front()) : $('home');
   for (const id of VEILS) if (on(id)) return $(id);
   return null;
 }
@@ -2399,7 +2475,7 @@ function layers() {
   const top = inFront(); if (top === layer) return;
   const was = layer, at = document.activeElement; layer = top; if (top) frontAt = performance.now();
   if (at && at !== document.body) focusWas.set(was, at);
-  for (const el of document.body.children) if (el.id && el.id !== 'rtgauthScrim' && el.id !== 'loader' && el.id !== 'debug' && !/^(SCRIPT|LINK|STYLE)$/.test(el.tagName)) el.inert = !!top && el !== top || el.classList.contains('out');
+  for (const el of document.body.children) if (el.id && el.id !== 'rtgauthScrim' && el.id !== 'loader' && el.id !== 'debug' && !/^(SCRIPT|LINK|STYLE)$/.test(el.tagName)) el.inert = !!top && el !== top && !(el.id === 'tabs' && stack.length && top.id === front()) || el.classList.contains('out');
   const back = focusWas.get(top);
   if (keyed && back && back.isConnected && (!top || top.contains(back))) { back.focus(); return; }
   if (!top) { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); return; }
@@ -2414,7 +2490,7 @@ addEventListener('keydown', e => {
   if (e.repeat || (auth && !auth.hidden)) return;
   if (layer === $('home') && (e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button'))) { $('homePlay').click(); e.preventDefault(); return; }
   if (e.key !== 'Escape') return;
-  if (layer) { if (CLOSE[layer.id]) $(CLOSE[layer.id]).click(); else if (layer.id === 'results' && S && !ended && S.phase === 'after') $('afterBtn').click(); }
+  if (layer) { if (stack.length && layer.id === front()) backOne(); else if (CLOSE[layer.id]) $(CLOSE[layer.id]).click(); else if (layer.id === 'results' && S && !ended && S.phase === 'after') $('afterBtn').click(); }
   else if (overview) setMap(false);
   else if (designing) $('dCancel').click(); else if (decor) $('xDone').click();
 }, true);
@@ -2452,12 +2528,11 @@ function openSit() {
 }
 $('sitBtn').addEventListener('click', openSit);
 $('closeSit').addEventListener('click', () => { sitOff = { dawn: S.phase === 'dawn', at: S.tick * TICK }; closeSheet('sit'); });   // put off: it comes back (sitDue), and it is on Your course
-function openBook() { if (!S || ended) return; hide('manage'); paintBook(); openSheet('book'); analytics.track('book_open', { no: S.no }); }
-$('bookBtn').addEventListener('click', openBook); $('nightBuild').addEventListener('click', openBook);
-$('closeBook').addEventListener('click', () => closeSheet('book'));
+function openBook() { if (!S || ended) return; openTab('build'); analytics.track('book_open', { no: S.no }); }
+$('nightBuild').addEventListener('click', openBook);
 /* the whole course at a glance: the day waits while you look */
-function setMap(on) { overview = on; spotPick(''); document.body.classList.toggle('map', on); paused = on || document.hidden; if (!on) last = performance.now(); input.release(); }
-$('mapBtn').addEventListener('click', () => { if (S && !ended) { hide('manage'); setMap(!overview); } });
+function setMap(on) { overview = on; spotPick(''); document.body.classList.toggle('map', on); paused = on || document.hidden; if (!on) last = performance.now(); input.release(); track(); }
+$('mapBtn').addEventListener('click', () => { if (S && !ended) { closePages(); setMap(true); } });
 $('closeMap').addEventListener('click', () => { if (overview) setMap(false); });
 $('view').addEventListener('pointerdown', e => { if (overview) { setMap(false); e.stopImmediatePropagation(); } }, true);
 
@@ -2478,21 +2553,22 @@ begin();
 analytics.track('open', { first: analytics.first, signed: !!auth() });
 last = performance.now();
 requestAnimationFrame(frame);
+pageBar();   // (and a step in the history from before a reload goes)
 /* WHICH COURSE: this device is further along than the account, or holds another course. Nothing is replaced until the
-   player picks; the one not kept is backed up (Menu, Older courses). */
+   player picks; the one not kept is backed up (You, Older courses). */
 function askWhich() {
   const q = store.asked();
   if (!q) return;
   const none = !q.account; $('whichAccount').textContent = none ? 'Start over on day 1' : 'Use my account\'s course';   // an account nobody has finished a day on has nothing to go back to
   $('whichText').textContent = 'This device has a course on day ' + (q.device + 1) + '. ' + (none ? 'Your account has no days saved yet.' : 'Your account has ' + (q.same ? 'the same course on day ' : 'a course on day ') + (q.account + 1) + '.');
-  $('whichNote').textContent = (store.canSave() ? 'Keep this device\'s and it is saved to your account. ' : 'Keep this device\'s and it stays here only, not in your account. ') + (none ? 'Start over' : 'Use your account\'s') + ' and this one is backed up in Menu, Older courses.';
+  $('whichNote').textContent = (store.canSave() ? 'Keep this device\'s and it is saved to your account. ' : 'Keep this device\'s and it stays here only, not in your account. ') + (none ? 'Start over' : 'Use your account\'s') + ' and this one is backed up in You, Older courses.';
   openSheet('which');
 }
-/* THE ANSWER GOES INTO THE DAY. The line is covered by the home screen (or the menu they signed in from), so an answer given over
+/* THE ANSWER GOES INTO THE DAY. The line is covered by the home screen (or the page they signed in from), so an answer given over
    one of them was not heard until it was put away. A question that comes first already skips the home screen (fontsLater): it is
    the same whichever of the two lands first, and that is only a matter of how slow the phone and its connection are. */
 function chose(useAccount) {
-  const how = store.choose(useAccount); hide('menu', endSolo); closeSheet('which'); leaveHome();
+  const how = store.choose(useAccount); closePages(); closeSheet('which'); leaveHome();
   if (how === 'sending') { tell('Saving this course to your account.', 2600); paintAcct(); resync(true); return; }
   if (keyOf(store.course()) !== courseKey && !ended) begin();
   tell(useAccount ? 'Your account\'s course is loaded.' : 'Kept on this device, not in your account.', 2800, 'good', ALWAYS); paintAcct();
@@ -2522,7 +2598,7 @@ window.__course = {
   game: GAME, state: () => S, ctx: () => ctx, info: () => (R ? R.info() : null), store, art: R ? R.artReady : Promise.resolve(false),
   auto(on) { bot = on ? makeBot() : null; }, scale(n) { scale = n; },
   project(x, y, out) { return R ? R.project(x, y, out) : out; },
-  pace: () => pace, pin: () => pin, agent: () => agent, goal: () => goal, tell, line: () => ({ text: $('goalText').textContent, kind: laidAs, now: news.now && news.now.text, waiting: news.q.map(n => n.text) }), night: () => night().map(p => ({ pid: p.pid, cost: p.it.cost, sort: p.sort })), lesson: () => tip, way: to => { WAY.length = 0; return wayTo(to).map(q => [q.x, q.y]); }, mainOf: pid => mainOf(placeCard(S, ctx, pid)), minSec, openPlace: pid => { paintPlace(pid); openSheet('place'); liftCam(pid); },
+  pace: () => pace, pin: () => pin, agent: () => agent, goal: () => goal, tell, line: () => ({ text: $('goalText').textContent, kind: laidAs, now: news.now && news.now.text, waiting: news.q.map(n => n.text) }), pages: () => stack.slice(), night: () => night().map(p => ({ pid: p.pid, cost: p.it.cost, sort: p.sort })), lesson: () => tip, way: to => { WAY.length = 0; return wayTo(to).map(q => [q.x, q.y]); }, mainOf: pid => mainOf(placeCard(S, ctx, pid)), minSec, openPlace: pid => { paintPlace(pid); openSheet('place'); liftCam(pid); },
   portrait(seed, uniform, size, full, feel) { return R && R.portrait ? R.portrait(seed, uniform, size, full, feel) : ''; },
   /* the share card's capture, for the browser check: what the gate sign said in the picture, and after it */
   async capture() { const m = await import('./share.js?v=1'); R.capture(S, ctx, m.signFor(S.brand.name)); return R.signs(); },

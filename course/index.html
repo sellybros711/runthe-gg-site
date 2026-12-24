@@ -50,7 +50,7 @@ button{font-family:inherit;cursor:pointer}
    What is placed by its own transform sinks inside itself. A key's press is the browser's :active. */
 button,summary{transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .12s,filter .12s}
 .dn,button:focus-visible:active{transform:translateY(3px) scale(.975);filter:brightness(.88);box-shadow:0 1px 0 var(--deep)!important;transition:none}
-.more.dn,#goalText.dn,summary.dn,.hdock .dn,.price.dn,.spot.dn,#arrow.dn{box-shadow:none!important}
+.more.dn,#goalText.dn,summary.dn,.tabs .dn,.rowb.dn,.price.dn,.spot.dn,#arrow.dn{box-shadow:none!important}
 #goalText.dn{transform:none;filter:none;background:rgba(255,255,255,.12)}
 .price.dn b,.spot.dn i,#arrow.dn svg{transform:translateY(3px) scale(.94);box-shadow:0 1px 0 var(--deep)}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 6px var(--flag)}
@@ -216,11 +216,7 @@ body.after button#goalText{min-height:47px}
 .more::after,#resLesson::after{content:"\203a";font:900 22px/1 var(--text);color:rgba(23,61,37,.42);transition:transform .15s}
 .more[aria-expanded="true"]::after{transform:rotate(90deg)}
 /* a row that is a tap of its own, on white */
-#moreBtn,#manSit,#resLesson{min-height:52px;margin-top:16px;padding:8px 16px;border:0;border-radius:20px;background:#fff;box-shadow:0 1px 3px rgba(23,61,37,.16)}
-/* your course: what the one button opens */
-.tile3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:4px 0 20px}
-.tile3 .tb{flex-direction:column;min-height:96px;gap:4px;font-size:17px}
-.tile3 .tb svg{width:38px;height:38px}
+#manSit,#resLesson{min-height:52px;margin-top:16px;padding:8px 16px;border:0;border-radius:20px;background:#fff;box-shadow:0 1px 3px rgba(23,61,37,.16)}
 #manSit{margin:0 0 16px;font:900 17px var(--text);cursor:pointer}
 #manSit[hidden]{display:none}
 #manSit b{padding:8px 16px;border:2.5px solid var(--deep);border-radius:16px;background:var(--btn);color:#fff;font:17px var(--display)}
@@ -250,11 +246,9 @@ body.placing #menuBtn,body.placing #foot,body.placing #arrow,body.placing #you,b
 /* the day: how it went, one thing to put right tonight, and two buttons. The rest is folded under The whole day */
 #results .card{text-align:center}
 #results h2#resTitle{margin:0;font:34px/1.1 var(--display);color:var(--deep)}
-#resTake{margin-top:12px;padding:16px;border-radius:20px;background:var(--gold);color:#3a2600}
-#resTake .r{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#resTake{margin-top:12px}
 #resCash{font:34px/1 var(--display)}
 #resGoal{font:900 17px var(--text)}
-#resTake .bar{height:12px;margin-top:12px;border-radius:99px;background:rgba(58,38,0,.2);overflow:hidden}
 #resFill{display:block;height:100%;width:0;border-radius:99px;background:var(--deep)}
 #resFill.met{background:var(--fair)}
 #results #resNextGoal{margin:8px 0 0;color:#3a2600;font:800 15px/1.25 var(--text);text-align:left}
@@ -285,34 +279,21 @@ body.placing #menuBtn,body.placing #foot,body.placing #arrow,body.placing #you,b
   .veil.on .card{animation:sheetIn .34s cubic-bezier(.3,1.14,.45,1)}
   .veil.out .card{animation:sheetOut var(--t,.22s) cubic-bezier(.4,.2,.9,.7) forwards}
   @keyframes sheetIn{from{transform:translateY(100%)}to{transform:none}}
-  @keyframes sheetOut{from{transform:translateY(var(--y,0))}to{transform:translateY(105%)}}
 }
-/* THE MENU IS A BOARD OF TILES: a picture over a word, three across, so the whole menu is on one screen. What a
-   tile opens drops in under its row. */
-#menuGrid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-flow:dense;gap:12px;margin:16px 0 4px}
-.solo #menuGrid{margin-top:4px}
-#sndRow{display:contents}
-#sndRow[hidden]{display:none}
-#menuGrid>div:not(#sndRow){grid-column:1 / -1;text-align:left}
-/* only a tile: a button inside a section is an ordinary one, and has no picture to show (it drew a solid square) */
-#menuGrid>.btn,#sndRow .btn{margin:0;min-height:84px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;line-height:1.1}
-#menuGrid>.btn[hidden]{display:none}
-#menuGrid>.btn::before,#sndRow .btn::before{content:"";width:30px;height:30px;flex:none;background:var(--fair);-webkit-mask:var(--i) center / contain no-repeat;mask:var(--i) center / contain no-repeat}
-#menuGrid .btn:has(+ div:not([hidden])){background:var(--gold)}
-#menuGrid .btn:has(+ div:not([hidden]))::before{background:var(--deep)}
-#menuGrid .btn[aria-pressed="false"]{background:var(--card2);color:var(--ink2)}
-#menuGrid .btn[aria-pressed="false"]::before{background:#9aa69e}
+/* the pictures of the rows on You, and of the tabs */
 #sndBtn,[data-i="sndBtn"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9h4l6-5v16l-6-5H3z'/%3E%3Cpath d='M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 #musBtn,[data-i="musBtn"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l11-2.5V16a3 3 0 1 1-2.4-2.9V7.6L11.4 9v9a3 3 0 1 1-2.4-2.9z'/%3E%3C/svg%3E")}
 #clubsBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 20c1.5-4 3.5-6 5.5-6s4 2 5.5 6z'/%3E%3Cpath d='M11 20c1.5-4 3.5-6 5.5-6s4 2 5.5 6z'/%3E%3Cpath d='M7.5 14V5l4 1.8-4 1.8M16.5 14V5l4 1.8-4 1.8' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E")}
-#recBtn,[data-i="recBtn"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 3h10v5a5 5 0 0 1-10 0z'/%3E%3Cpath d='M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M10 13h4l1 5H9z'/%3E%3Crect x='7' y='18' width='10' height='3' rx='1'/%3E%3C/svg%3E")}
-#milesBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3v18' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M6 4h12l-3 4 3 4H6z'/%3E%3C/svg%3E")}
 #backBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12a8 8 0 1 0 2.6-5.9M4 4v4h4M12 8v4.5l3 2' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-#brandBtn,[data-i="brandBtn"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.5 11.5L12 4l9.5 7.5-1.3 1.6-1.2-1V20h-5v-5h-4v5H5v-7.9l-1.2 1z'/%3E%3C/svg%3E")}
-#gearBtn,[data-i="gearBtn"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 3l4 2 4-2 5.5 4-3 3.5-2-1.4V21h-9V9.1l-2 1.4-3-3.5z'/%3E%3C/svg%3E")}
-#regsBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5S4 15.6 4 9.8A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 20 9.8c0 5.8-8 10.7-8 10.7z'/%3E%3C/svg%3E")}
-#howBtn,[data-i="howBtn"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8.6 8.6a3.6 3.6 0 1 1 5.3 3.2c-1.2.7-1.9 1.4-1.9 2.9' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='19' r='1.6'/%3E%3C/svg%3E")}
+#brandBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.5 11.5L12 4l9.5 7.5-1.3 1.6-1.2-1V20h-5v-5h-4v5H5v-7.9l-1.2 1z'/%3E%3C/svg%3E")}
+#gearBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 3l4 2 4-2 5.5 4-3 3.5-2-1.4V21h-9V9.1l-2 1.4-3-3.5z'/%3E%3C/svg%3E")}
+#howBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8.6 8.6a3.6 3.6 0 1 1 5.3 3.2c-1.2.7-1.9 1.4-1.9 2.9' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='19' r='1.6'/%3E%3C/svg%3E")}
 #homeBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm.5 3v12h9V5zM10 18.7v1.3h4v-1.3z' fill-rule='evenodd'/%3E%3C/svg%3E")}
+[data-tab="course"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 2.5h2V21H6z'/%3E%3Cpath d='M8 3.5l11 4.2L8 12z'/%3E%3Cpath d='M3 21c2-2.6 5-3.6 9-3.6s7 1 9 3.6z'/%3E%3C/svg%3E")}
+[data-tab="build"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14.5 3l6.5 6.5-3 3-2-2L6.6 20a2 2 0 0 1-2.9-2.9L13 7.6l-1.6-1.6z'/%3E%3C/svg%3E")}
+[data-tab="staff"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='8.6' cy='8' r='4'/%3E%3Cpath d='M1.6 20.5c.3-4.4 3-7 7-7s6.7 2.6 7 7z'/%3E%3Ccircle cx='17.3' cy='9' r='3'/%3E%3Cpath d='M16 13.6c3.8-.5 6.3 2 6.5 6.3h-4.8a9 9 0 0 0-1.7-6.3z'/%3E%3C/svg%3E")}
+[data-tab="records"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 3h10v5a5 5 0 0 1-10 0z'/%3E%3Cpath d='M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4' fill='none' stroke='black' stroke-width='2.2'/%3E%3Cpath d='M10 12h4l1 6H9z'/%3E%3Crect x='7' y='18' width='10' height='3' rx='1'/%3E%3C/svg%3E")}
+[data-tab="you"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='8' r='4.6'/%3E%3Cpath d='M3.6 21c.5-5 4-7.6 8.4-7.6s7.9 2.6 8.4 7.6z'/%3E%3C/svg%3E")}
 /* AN ITEM: its picture, what it is, one line about it, and a button at the right */
 .item{--in:72px;display:grid;grid-template-columns:44px 1fr auto;gap:0 12px;align-items:center;padding:12px 16px}
 .item .ico{grid-row:1 / span 3;grid-column:1;width:44px;height:44px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:var(--flag)}
@@ -537,7 +518,7 @@ body.map .mood,body.placing .mood{display:none!important}
 #crewActs .btn small,#crewMore small{font-size:13px}
 #whichChoices .btn+.btn,#sitChoices .btn+.btn{margin-top:14px}
 #sitChoices .btn{padding:8px 12px 10px}
-/* the menu's sections */
+/* what You opens */
 #backs p{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px;color:var(--deep)}
 #backs .btn,#brand .brow .btn{width:auto;flex:none;margin:0;padding:0 16px}
 #gear .bk,#brand label,#brand .bk{display:block;margin:16px 0 8px;font:900 13px var(--text);color:var(--ink2)}
@@ -563,8 +544,8 @@ body.map .mood,body.placing .mood{display:none!important}
 #loader .lbar i{display:block;height:100%;width:8%;border-radius:99px;background:#fff8e6;transition:width .3s ease-out}
 #ltip{top:calc(50% + 114px);width:calc(100% - 48px);margin:0;color:#fff8e6;font:800 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
 /* THE HOME SCREEN (the owner, 2026-12-22: "a Home Screen like a real iPhone app"). The country club picture is the hero. The
-   gold name in the sky, account and sound in the corners, the course you are running, one big Play button in reach of a thumb,
-   and a tab bar for the four places people go. On a wide screen the bottom is one long bar: the course, Play, the tabs. */
+   gold name in the sky, your course and its account at the top, how the course is in three small chips, one big Play button in reach of a
+   thumb, and the same tab bar the pages have. On a wide screen the bottom is one long bar: the chips, Play, the tabs. */
 #home{position:fixed;inset:0;z-index:25;overflow:hidden;background:#173d25;touch-action:none;display:flex;flex-direction:column;align-items:center;transition:opacity .3s .16s;--in:0s}
 #home.first{--in:.3s}   /* the first time, the pieces wait for the loading screen to lift */
 #home[hidden]{display:none}
@@ -576,39 +557,31 @@ body.map .mood,body.placing .mood{display:none!important}
 #home .hpic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,36,21,.34),rgba(13,36,21,0) 22%,rgba(13,36,21,0) 62%,rgba(13,36,21,.4)),linear-gradient(rgba(13,36,21,.4),rgba(13,36,21,0)) top/100% calc(var(--st)*2) no-repeat}
 #home .htop{width:100%;display:flex;align-items:center;gap:8px;min-height:44px;margin-top:calc(var(--st) + 10px);padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));animation:hFade .4s ease-out calc(var(--in) + .25s) backwards}
 #home .htop button{height:44px;border:2.5px solid var(--deep);border-radius:16px;background:var(--cream);color:var(--deep);box-shadow:0 3px 0 var(--deep)}
-#homeSign{display:flex;align-items:center;gap:7px;margin-right:auto;min-width:0;padding:0 13px 0 10px;font:800 15px var(--text)}
-#homeSign svg{width:20px;height:20px;flex:none}
-#homeSign span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#homeSign{display:flex;align-items:center;gap:8px;margin-right:auto;min-width:0;height:52px!important;padding:0 14px 0 4px;text-align:left}
+#homeSign i{flex:none;width:40px;height:40px;border-radius:12px;background:#cfe8c6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='9' r='4.2' fill='%232f9b45'/%3E%3Cpath d='M4 22c.6-5 3.800-7.300 8-7.300s7.400 2.300 8 7.300z' fill='%232f9b45'/%3E%3C/svg%3E") center/cover;overflow:hidden}
+#homeSign img{display:block;width:100%;height:100%;object-fit:cover;background:#cfe8c6}
+#homeSign span{min-width:0;font:17px/1.1 var(--display)}
+#homeSign b,#homeSign small{display:block;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#homeSign small{font:800 13px/1.25 var(--text);color:var(--ink2)}
 #home .hs{width:46px;padding:0;position:relative;flex:none}
 #home .hs[hidden]{display:none}
-#home .hs::before,#home .hdock button::before{content:"";display:block;width:26px;height:26px;margin:0 auto;background:var(--deep);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#home .hs::before{content:"";display:block;width:26px;height:26px;margin:0 auto;background:var(--deep);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 #home .hs[aria-pressed="false"]{background:var(--card2)}
 #home .hs[aria-pressed="false"]::before{opacity:.4}
 #home .hs[aria-pressed="false"]::after{content:"";position:absolute;left:8px;top:18px;width:24px;height:3px;border-radius:99px;background:var(--bad);transform:rotate(-45deg)}
 #home h1{margin:10px 0 0;line-height:0;transition:transform .4s cubic-bezier(.5,0,.8,.4);animation:hName .55s cubic-bezier(.2,.9,.3,1.25) calc(var(--in) + .1s) backwards}
 #home h1 svg{height:min(200px,17vh,34vw);width:auto;filter:drop-shadow(0 6px 10px rgba(13,36,21,.35))}
 #home .hbase{width:100%;margin-top:auto;display:flex;flex-direction:column;align-items:center;transition:transform .4s cubic-bezier(.5,0,.8,.4);animation:hRise .6s cubic-bezier(.2,.9,.25,1) calc(var(--in) + .15s) backwards}
-#home .hcard,#homePlay{width:min(440px,calc(100% - 32px))}
-/* it only says how the course is: no rim. (A long line of money wraps, it is never cut short) */
-#home .hcard{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;padding:12px 16px;border-radius:20px;background:var(--cream);color:var(--deep);box-shadow:0 6px 20px rgba(13,36,21,.35)}
-#home .hcard>div:not(.hp):not(.hbar){min-width:0}
-#home .hcard b{display:block;font:22px/1.15 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#home .hcard small{display:block;font:800 15px/1.25 var(--text);color:var(--ink2)}
-#home .hp{display:grid;gap:2px;justify-items:end}
-#home .hp span{display:flex;align-items:center;gap:6px;font:900 17px/1.3 var(--text)}
-#home .hp i{font-style:normal}
-#home .hp svg{width:16px;height:16px}
-#home .hbar{grid-column:1 / -1;height:8px;margin:12px 0 0;border-radius:99px;background:rgba(23,61,37,.14);overflow:hidden}
-#home .hbar[hidden]{display:none}
-#home .hbar i{display:block;height:100%;border-radius:99px;background:var(--flag)}
-#home .hbar i.met{background:var(--fair)}
-#homePlay{margin:12px 0 20px;min-height:74px;padding:6px 12px 8px;border-radius:20px;font-size:28px;line-height:1.05;box-shadow:0 6px 0 var(--deep),0 14px 26px rgba(13,36,21,.35)}
-#homePlay small{display:block;margin-top:3px;font:800 15px var(--text);text-shadow:0 1px 0 var(--flagD)}
+#homePlay{width:min(440px,calc(100% - 32px))}
+/* they only say how the course is: no rim */
+#home .hcard{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 12px}
+#home .hcard span{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;background:rgba(13,36,21,.8);color:var(--cream);font:900 15px var(--text)}
+#home .hcard svg{width:15px;height:15px}
+#homePlay{margin:12px 0 20px;min-height:74px;padding:6px 12px 8px;border-radius:20px;font-size:34px;line-height:1.05;box-shadow:inset 0 3px 0 #ff7a2b,0 6px 0 var(--deep),0 14px 26px rgba(13,36,21,.35)}
+#homePlay small:empty{display:none}
+#homePlay small{display:block;margin-top:1px;font:800 15px var(--text);text-shadow:0 1px 0 var(--flagD)}
 #homePlay.dn{transform:translateY(5px) scale(.985)}
-#home .hdock{width:100%;display:flex;justify-content:center;padding:8px 8px calc(6px + max(var(--sb) - 8px,0px));background:var(--cream);box-shadow:0 -1px 0 var(--line),0 -8px 24px rgba(13,36,21,.1)}
-#home .hdock button{flex:1;max-width:120px;min-width:0;min-height:54px;padding:5px 2px 3px;border:0;border-radius:16px;background:none;color:var(--deep);font:13px/1.1 var(--display)}
-#home .hdock button::before{margin-bottom:4px}
-#home .hdock .dn{background:var(--gold);filter:none}
+#home .hdock{width:100%;height:calc(58px + max(var(--sb) - 8px,6px))}
 #home.go{opacity:0;pointer-events:none}
 #home.go>*{animation:none}
 #home.go .hpic{transform:scale(1.5)}
@@ -623,15 +596,13 @@ body.map .mood,body.placing .mood{display:none!important}
   #home h1{margin-top:-44px}   /* the name shares the top row: the corners are far away */
   #home h1 svg{height:min(150px,20vh)}
   #home .hbase{flex-direction:row;gap:18px;width:min(1120px,calc(100% - 48px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));margin-bottom:calc(var(--sb) + 26px);padding:12px 14px 12px 22px;background:var(--cream);border:2.5px solid var(--deep);border-radius:28px;box-shadow:0 6px 0 var(--deep),0 24px 50px rgba(13,36,21,.4)}
-  #home .hcard{flex:1 1 0;min-width:0;width:auto;padding:0;border:0;background:none;box-shadow:none}
+  #home .hcard{flex:1 1 0;justify-content:flex-start;padding:0}
   #homePlay{flex:0 0 clamp(190px,27vw,320px);width:auto;margin:0 0 5px;min-height:70px;box-shadow:0 5px 0 var(--deep)}
-  #home .hdock{flex:1 1 0;width:auto;min-width:0;padding:0;box-shadow:none;background:none}
+  #home .hdock{flex:1 1 0;width:auto;min-width:0;height:auto;padding:0;box-shadow:none;background:none}
   #home.go .hbase{transform:translateY(180%)}
 }
-@media (max-width:999px) and (min-width:700px) and (min-aspect-ratio:1/1){#home .hbase{gap:12px;padding-left:16px}#home .hdock button{padding:4px 0}}
-/* A TAB'S SHEET: the menu, showing only the part that was asked for, over the home screen. Closing it is back to home. */
-#which,#menu.solo{z-index:26}
-#menu.solo #acct,#menu.solo #signIn,#menu.solo #menuGrid>:not(.open){display:none}
+@media (max-width:999px) and (min-width:700px) and (min-aspect-ratio:1/1){#home .hbase{gap:12px;padding-left:16px}#home .hdock button{padding:4px 0}#home .hcard{flex:0 1 auto;flex-direction:column;align-items:flex-start;gap:4px}#home .hcard span{height:24px}}
+#which{z-index:28}
 @media (display-mode:standalone){html{height:100vh}}   /* installed on iOS, 100% can stop short of the home indicator */
 #fail{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--fair);color:#fff;font:22px var(--display)}
 @media (max-width:374px){#top{gap:8px;padding-left:8px;padding-right:8px}.pill{padding:0 10px}.tb{font-size:17px}.tb svg{width:24px;height:24px}button#goalText{font-size:17px}#cashPill.longer .r{gap:4px}#top{gap:6px}}
@@ -649,6 +620,131 @@ body.map .mood,body.placing .mood{display:none!important}
   #results .foot{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}#results .foot .btn{margin:0}#wholeBtn{grid-column:1 / -1}
 }
 .card:focus,#home:focus{outline:none}
+/* THE TAB BAR: on the home screen, and on the pages it opens. Never over the day, and never over a place's card */
+:root{--th:calc(58px + max(var(--sb) - 8px,6px))}
+.tabs{display:flex;justify-content:center;height:var(--th);padding:5px 6px 0;background:var(--cream);box-shadow:0 -1px 0 var(--line),0 -8px 24px rgba(13,36,21,.1)}
+.tabs button{position:relative;flex:1;max-width:120px;min-width:0;height:50px;padding:3px 2px 0;border:0;border-radius:16px;background:none;color:var(--ink2);font:13px/1.1 var(--display)}
+.tabs button::before,.rowb::before{content:"";display:block;flex:none;width:27px;height:27px;margin:0 auto 3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.tabs [aria-current]{color:var(--flagD)}
+.tabs .has::after{content:"";position:absolute;left:50%;top:0;width:12px;height:12px;margin-left:9px;border-radius:50%;background:var(--flag);box-shadow:0 0 0 2px var(--cream)}
+.tabs .dn{background:rgba(23,61,37,.1);filter:none}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:27;visibility:hidden;pointer-events:none;transform:translateY(110%);transition:transform .22s ease-in,visibility 0s .22s}
+#tabs.on{visibility:visible;pointer-events:auto;transform:none;transition:transform .34s cubic-bezier(.3,1,.45,1)}
+#tabs.now{transition:none}
+/* A PAGE: the whole screen above the tab bar. The first one rises over the course. A tab swaps it at once. One opened from inside it comes in
+   from the right and the one it came from slips away under it, and going back is the same the other way (main.js, PAGES) */
+.veil.page{z-index:26;align-items:stretch;padding:0;bottom:var(--th)}
+.veil.page::before{content:none}
+.veil.page .card{--px:16px;--pt:calc(var(--st) + 10px);--pb:20px;--r:0px;max-width:none;width:100%;height:100%;max-height:none;background:var(--card);box-shadow:none}
+.veil.page .head::before{content:none}
+.page .card.tall{display:flex;flex-direction:column}
+.page .card.tall>*{flex:none}
+.page .card.tall>.foot{margin-top:auto}
+.page .head{min-height:calc(var(--pt) + 56px)}
+.page .head{row-gap:4px}
+.page .head h2{font-size:34px}
+.page.on .card{animation:pageUp .34s cubic-bezier(.3,1,.45,1)}
+.veil.page.out .card{animation:sheetOut .22s cubic-bezier(.4,.2,.9,.7) forwards}
+.veil.page.still .card,.veil.page.still::before{animation:none}
+.veil.page.push .card{box-shadow:-10px 0 30px rgba(13,36,21,.22)}
+.veil.page.push.on .card{animation:pushIn .32s cubic-bezier(.2,.8,.2,1)}
+.veil.page.push.out .card{animation:pushOut var(--t,.26s) cubic-bezier(.3,.6,.6,1) forwards}
+.veil.page.pop.on .card{animation:popIn .28s cubic-bezier(.2,.8,.2,1)}
+.veil.page.under{display:flex;pointer-events:none}
+.veil.page.under .card{animation:goUnder .32s cubic-bezier(.2,.8,.2,1) forwards}
+.veil.page.push::before,.veil.page.pop::before,.veil.page.under::before{animation:none}
+@keyframes pageUp{from{transform:translateY(105%)}}
+@keyframes sheetOut{from{transform:translateY(var(--y,0))}to{transform:translateY(105%)}}
+@keyframes pushIn{from{transform:translateX(100%)}}
+@keyframes pushOut{from{transform:translateX(var(--x,0))}to{transform:translateX(105%)}}
+@keyframes popIn{from{transform:translateX(var(--u,-28%));filter:brightness(.9)}}
+@keyframes goUnder{to{transform:translateX(-28%);filter:brightness(.9)}}
+.back{display:flex;align-items:center;gap:6px;height:44px;margin-right:auto;padding:0 14px 0 8px;border:2.5px solid var(--deep);border-radius:16px;background:#fff;color:var(--deep);box-shadow:0 3px 0 var(--deep);font:17px var(--display)}
+.back svg{width:18px;height:18px}
+.page .head .back~h2{flex:0 0 100%;margin-top:10px}
+/* a row that opens something, or turns it on and off: its picture, its name, and what it is now */
+.rowb{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:4px 16px;border:0;border-radius:0;background-color:transparent;color:var(--deep);font:800 17px/1.2 var(--text);text-align:left}
+.rowb:first-child{border-radius:20px 20px 0 0}.rowb:last-child{border-radius:0 0 20px 20px}
+.rowb[hidden]{display:none}
+.rowb::before{width:24px;height:24px;margin:0;background:var(--fair)}
+.rowb::after{content:"\203a";margin-left:auto;font:900 22px/1 var(--text);color:rgba(23,61,37,.42)}
+.rowb[aria-pressed]::after{content:"Off";font:900 15px var(--text);color:var(--ink2)}
+.rowb[aria-pressed="true"]::after{content:"On";color:#237a38}
+.rowb[aria-pressed="false"]::before{background:#9aa69e}
+.rowb.dn{background-color:rgba(23,61,37,.08);transform:none;filter:none}
+#youPage .grp{--in:52px;margin-top:16px}
+#youPage .me{display:flex;align-items:center;gap:16px}
+#youPage .me i{flex:none;width:88px;height:88px;border-radius:20px;overflow:hidden;background:#cfe8c6}
+#youPage .me img{display:block;width:100%;height:100%;object-fit:cover}
+#youPage .me b{display:block;margin-bottom:4px;font:22px/1.1 var(--display);color:var(--deep);overflow-wrap:anywhere}
+.card #acct{margin:0}
+#recTabs{flex:0 0 100%;margin-top:8px}
+/* Your course: the land itself on top, drawn as it is when the page opens */
+#manage .land{position:relative;flex:none;height:min(238px,30vh);margin:0 calc(-1 * (var(--px) + var(--ps))) 16px calc(-1 * var(--px));background:#5fa04c;overflow:hidden}
+#manMap{display:block;width:100%;height:100%}
+#manage .land::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(13,36,21,.5),rgba(13,36,21,0)) top/100% calc(var(--st)*2) no-repeat}
+#manage .land .x{position:absolute;z-index:2;right:16px;top:calc(var(--st) + 10px)}
+.pin{position:absolute;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:2px solid var(--deep2);background:var(--cream);color:var(--deep2);display:flex;align-items:center;justify-content:center}
+.pin svg{width:18px;height:18px}
+.pin.not{opacity:.5}
+#mapBtn{position:absolute;z-index:2;right:16px;bottom:14px;height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;border:2.5px solid var(--deep);border-radius:16px;background:#fff;color:var(--deep);box-shadow:0 3px 0 var(--deep);font:17px var(--display)}
+#mapBtn svg{width:24px;height:24px}
+#manage h2{margin:0;font:34px/1.05 var(--display);color:var(--deep)}
+#manDay{margin:2px 0 12px;font-weight:800}
+#manTake{margin:0 0 12px}
+#resTake,#manTake{padding:16px;border-radius:20px;background:var(--gold);color:#3a2600}
+#resTake .r,#manTake .r{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#manTake b{font:28px/1 var(--display)}
+#manTake span{font:900 15px var(--text)}
+#resTake .bar,#manTake .bar{height:12px;margin-top:12px;border-radius:99px;background:rgba(58,38,0,.2);overflow:hidden}
+#manFill{display:block;height:100%;width:0;border-radius:99px;background:var(--deep)}
+#manFill.met{background:var(--fair)}
+#manage .gain{min-height:50px}
+/* the small phone: a page that can be all on the screen is */
+@media (max-height:700px) and (max-width:600px){#manage .land{height:24vh;margin-bottom:12px}#manage .gain{min-height:43px;padding:4px 16px}#manTake{padding:12px 16px}#manTake .bar{height:8px;margin-top:8px}#manage .foot{padding-top:10px}#youPage .grp{margin-top:12px}#youPage .me i{width:76px;height:76px}}
+/* somebody, as a page of Staff: they stand at the top. (The agent's list is a sheet, and has no way back) */
+#crew .nav{display:none}
+#crew.page .nav{display:flex;position:absolute;z-index:5;left:16px;right:16px;top:calc(var(--st) + 10px);align-items:center;justify-content:space-between}
+#crew.page .sheet2{display:contents}
+#crew.page .face{order:-2;flex:none;height:min(338px,36vh);min-height:0;margin:0 calc(-1 * (var(--px) + var(--ps))) 0 calc(-1 * var(--px));border-radius:0;background:linear-gradient(#8fcf8a,#cfe8c6)}
+#crew.page .face img,#crew.page .face svg{top:calc(var(--st) + 20px);height:calc(100% - var(--st) - 20px);object-fit:contain;object-position:center bottom}
+#crew.page .head{order:-1;position:static;min-height:0;padding:16px 16px 12px}
+#crew.page dl{padding:8px 16px}
+@media (max-width:600px){#crew.page{bottom:0}#crew.page .card{--pb:calc(16px + var(--sb))}#tabs.crewed{visibility:hidden;pointer-events:none;transform:translateY(110%);transition:transform .22s ease-in,visibility 0s .22s}}
+/* on a wide screen the pages are one panel in the middle of the course, and the tabs stand down its side */
+@media (min-width:601px) and (min-height:481px){
+  :root{--pw:min(780px,100vw - 48px);--ph:min(800px,100vh - 48px);--rail:156px}
+  .veil.page{bottom:0;align-items:center}
+  .veil.page::before{content:""}
+  .veil.page .card,.veil.page.push .card{--px:24px;--pt:20px;width:calc(var(--pw) - var(--rail));height:var(--ph);margin-left:var(--rail);border-radius:0 28px 28px 0;box-shadow:0 0 0 2.5px var(--deep),0 6px 0 2.5px var(--deep)}
+  .veil.page.on .card{animation:cardIn .3s cubic-bezier(.2,.9,.3,1)}
+  .veil.page.still .card{animation:none}
+  .veil.page.push.on .card,.veil.page.pop.on .card{animation:nudge .22s ease-out}
+  .veil.page.pop.on .card{--n:-24px}
+  .veil.page.under{display:none}
+  .veil.page.out .card,.veil.page.push.out .card{animation:cardOut .18s ease-in forwards}
+  @keyframes nudge{from{transform:translateX(var(--n,24px));opacity:.3}}
+  #tabs{left:calc(50vw - var(--pw)/2);right:auto;top:calc(50vh - var(--ph)/2);bottom:auto;width:var(--rail);height:var(--ph);padding:20px 12px;flex-direction:column;justify-content:flex-start;gap:8px;border-radius:28px 0 0 28px;background:var(--card2);box-shadow:0 0 0 2.5px var(--deep),0 6px 0 2.5px var(--deep);opacity:0;transform:translateY(20px);transition:opacity .18s,transform .18s,visibility 0s .18s}
+  #tabs.on{opacity:1;transform:none;transition:opacity .2s,transform .3s cubic-bezier(.2,.9,.3,1)}
+  #tabs.now{transition:none}
+  #tabs button{flex:none;max-width:none;height:52px;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:17px}
+  #tabs button::before{margin:0}
+  #tabs button:hover{background:rgba(23,61,37,.08)}
+  #tabs [aria-current],#tabs [aria-current]:hover{background:#fff}
+  #tabs .has::after{left:auto;right:12px;top:20px;box-shadow:none}
+  #manage .land .x,#mapBtn,#crew.page .nav{right:24px}#crew.page .nav{left:24px;top:20px}
+  #crew.page .head{padding:16px 24px 12px}
+  #manage .land,#crew.page .face{border-radius:0 28px 0 0}
+}
+/* a phone on its side: the tabs down the left, the page beside them */
+@media (max-height:480px) and (orientation:landscape){
+  :root{--th:0px;--rail:calc(84px + env(safe-area-inset-left,0px))}
+  .veil.page{left:var(--rail)}
+  .veil.page .card{--pt:10px;--pb:max(16px,var(--sb));--ps:env(safe-area-inset-right,0px);width:100%;max-width:none;height:100%}
+  #tabs{top:0;bottom:0;right:auto;width:var(--rail);height:auto;padding:6px 6px 6px calc(6px + env(safe-area-inset-left,0px));flex-direction:column;transform:translateX(-110%)}
+  #tabs button{flex:1 1 0;max-width:none}
+  #crew.page .face{height:150px}
+}
 /* on a wide screen a place stands beside its card */
 @media (min-width:601px) and (min-height:481px){#top{padding:calc(var(--st) + 16px) 18px 0}#plus{left:28px;top:calc(var(--st) + 78px)}#place{justify-content:flex-end;padding:24px}#place .card{max-width:420px}}
 /* less motion: nothing travels. A sheet and its dim fade, quickly */
@@ -685,24 +781,15 @@ body.map .mood,body.placing .mood{display:none!important}
 <div id="home" role="region" aria-label="Home screen" hidden>
   <div class="hpic"></div>
   <div class="htop">
-    <button id="homeSign" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="#2f9b45"/><path d="M4 20.5c.6-4.4 3.8-6.7 8-6.7s7.4 2.3 8 6.7z" fill="#2f9b45"/></svg><span id="hAcct">Sign in to save</span></button>
+    <button id="homeSign" type="button"><i id="hFace"></i><span><b id="hName">Your course</b><small id="hAcct">Sign in to save</small></span></button>
     <button class="hs" id="hSnd" data-i="sndBtn" type="button" aria-label="Sound" hidden></button>
     <button class="hs" id="hMus" data-i="musBtn" type="button" aria-label="Music" hidden></button>
   </div>
   <h1><svg viewBox="0 0 372 170" role="img" aria-label="Run The Course"><defs><linearGradient id="goldHome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#ffc21a"/><stop offset="1" stop-color="#f29a00"/></linearGradient></defs><g font-family="Lilita One,system-ui,sans-serif" text-anchor="middle" stroke-linejoin="round"><g font-size="70"><text x="186" y="74" fill="#0d2415" stroke="#0d2415" stroke-width="16">RUN THE</text><text x="186" y="67" fill="#173d25" stroke="#173d25" stroke-width="16">RUN THE</text><text x="186" y="67" fill="url(#goldHome)" stroke="#fff8e6" stroke-width="2.4" paint-order="stroke">RUN THE</text></g><g font-size="86"><text x="186" y="160" fill="#0d2415" stroke="#0d2415" stroke-width="16">COURSE</text><text x="186" y="153" fill="#173d25" stroke="#173d25" stroke-width="16">COURSE</text><text x="186" y="153" fill="url(#goldHome)" stroke="#fff8e6" stroke-width="2.4" paint-order="stroke">COURSE</text></g></g></svg></h1>
   <div class="hbase">
-    <div class="hcard">
-      <div><b id="hName">Your course</b><small id="hDay"></small></div>
-      <div class="hp"><span aria-label="Stars"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l2.1 4.5 4.9.6-3.6 3.4.9 4.9L8 12l-4.3 2.4.9-4.9L1 6.1l4.9-.6z" fill="#ffc21a" stroke="#173d25" stroke-width="1.3" stroke-linejoin="round"/></svg><i id="hStars"></i></span><span class="c" aria-label="Cash"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="#ffe680" stroke="#173d25" stroke-width="2"/></svg><i id="hCash"></i></span></div>
-      <div class="hbar" id="hBar" hidden><i id="hFill"></i></div>
-    </div>
+    <div class="hcard"><span id="hDay"></span><span aria-label="Stars"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l2.1 4.5 4.9.6-3.6 3.4.9 4.9L8 12l-4.3 2.4.9-4.9L1 6.1l4.9-.6z" fill="#ffc21a"/></svg><i id="hStars" style="font-style:normal"></i></span><span id="hGoal"></span></div>
     <button class="btn" id="homePlay" type="button"><span id="hPlay">Play</span><small id="hNext"></small></button>
-    <nav class="hdock" aria-label="More">
-      <button type="button" data-go="brandBtn" data-i="brandBtn">Your course</button>
-      <button type="button" data-go="gearBtn" data-i="gearBtn">Your golfer</button>
-      <button type="button" data-go="recBtn" data-i="recBtn">Records</button>
-      <button type="button" data-go="howBtn" data-i="howBtn">How to play</button>
-    </nav>
+    <nav class="tabs hdock" aria-label="Pages"><button type="button" data-tab="course">Course</button><button type="button" data-tab="build">Build</button><button type="button" data-tab="staff">Staff</button><button type="button" data-tab="records">Records</button><button type="button" data-tab="you">You</button></nav>
   </div>
 </div>
 <canvas id="view" aria-label="Your golf course"></canvas>
@@ -710,7 +797,7 @@ body.map .mood,body.placing .mood{display:none!important}
 <div id="top" class="hud">
   <div class="pill" id="cashPill"><div class="r"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="#ffe680" stroke="#173d25" stroke-width="2"/></svg><b id="cash">$0</b><small id="cashOf"></small></div><div class="r f"><div id="bar"><div id="barFill"></div></div><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1v12" stroke="#173d25" stroke-width="2" stroke-linecap="round"/><path d="M4 1.5l8 3-8 3z" fill="#c84800"/></svg></div></div>
   <div class="pill" id="starsPill" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l2.1 4.5 4.9.6-3.6 3.4.9 4.9L8 12l-4.3 2.4.9-4.9L1 6.1l4.9-.6z" fill="#ffc21a"/></svg><b id="stars">2.0</b></div>
-  <button id="menuBtn" type="button" aria-label="Your course: build, staff, map and more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+  <button id="menuBtn" type="button" aria-label="Your course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
   <div id="plus" aria-hidden="true"></div>
 </div>
 <button class="x" id="closeMap" type="button" aria-label="Close the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button>
@@ -758,18 +845,20 @@ body.map .mood,body.placing .mood{display:none!important}
     </div>
   </div>
 </div>
-<div id="manage" class="veil" role="dialog" aria-modal="true" aria-labelledby="manTitle">
-  <div class="card">
-    <div class="head"><h2 id="manTitle">Your course</h2><button class="x" id="closeManage" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button>
-    <p id="manDay"><span id="dayLabel">Day</span> · <span id="clock">6:00</span> · <span id="manToday"></span></p></div>
+<!-- THE PAGES (main.js, PAGES): Course, Build, Staff, Records and You, what opens from inside them, and the tab bar that moves between them -->
+<div id="manage" class="veil page" role="region" aria-labelledby="manTitle">
+  <div class="card tall">
+    <div class="land"><canvas id="manMap" aria-hidden="true"></canvas><div id="manPins" aria-hidden="true"></div><button class="x" id="closeManage" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button><button id="mapBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#56c45e" stroke="#173d25" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#173d25" stroke-width="1.8"/></svg>Map</button></div>
+    <h2 id="manTitle">Your course</h2>
+    <p id="manDay"><span id="dayLabel">Day</span> · <span id="clock">6:00</span> · <span id="manTier"></span></p>
     <button class="gain" id="manSit" type="button" hidden>Something came up<b>Decide</b></button>
-    <div class="tile3"><button class="tb" id="bookBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z" fill="#ff6a13" stroke="#173d25" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="#173d25"/></svg>Build</button><button class="tb" id="crewBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.4" fill="#ffd23f" stroke="#173d25" stroke-width="1.6"/><path d="M2.5 20c0-3.6 2.6-6 6-6s6 2.4 6 6z" fill="#ff6a13" stroke="#173d25" stroke-width="1.6" stroke-linejoin="round"/><circle cx="17" cy="9" r="2.7" fill="#ffd23f" stroke="#173d25" stroke-width="1.5"/><path d="M15.5 14.2c3.4-.6 6 1.6 6 5.8h-5" fill="#56c45e" stroke="#173d25" stroke-width="1.5" stroke-linejoin="round"/></svg>Staff</button><button class="tb" id="mapBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#56c45e" stroke="#173d25" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#173d25" stroke-width="1.8"/></svg>Map</button></div>
+    <div id="manTake"><div class="r"><b id="manCash"></b><span id="manGoal"></span></div><div class="bar" aria-hidden="true"><i id="manFill"></i></div></div>
     <div id="manRows"></div>
-    <button class="more" id="moreBtn" type="button">Records, golfer, sound, more</button>
+    <div class="foot"><button class="btn" id="manBack" type="button">Back to the day</button></div>
   </div>
 </div>
 
-<div id="book" class="veil" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+<div id="book" class="veil page" role="region" aria-labelledby="bookTitle">
   <div class="card wide tall">
     <div class="head"><h2 id="bookTitle">Build</h2><span class="cash" id="bookCash"></span><button class="x" id="closeBook" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button>
     <p id="bookSay"></p>
@@ -796,16 +885,17 @@ body.map .mood,body.placing .mood{display:none!important}
   <p id="xMsg"></p>
   <button class="btn small" id="xDone" type="button">Done</button>
 </div>
-<div id="staff" class="veil" role="dialog" aria-modal="true" aria-labelledby="staffTitle">
+<div id="staff" class="veil page" role="region" aria-labelledby="staffTitle">
   <div class="card wide tall">
     <div class="head"><h2 id="staffTitle">Staff</h2><span class="cash" id="staffCash"></span><button class="x" id="closeStaff" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button>
     <p id="staffNote"></p></div>
     <div id="staffList"></div>
   </div>
 </div>
-<div id="crew" class="veil" role="dialog" aria-modal="true" aria-labelledby="crewName">
+<div id="crew" class="veil" role="dialog" aria-labelledby="crewName">
   <div class="card tall">
-    <div class="head"><div><h2 id="crewName"></h2><p><span id="crewJob"></span> · <span id="crewHead"></span></p></div><button class="x" id="crewPrev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="x" id="crewNext" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="x" id="closeCrew" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button></div>
+    <div class="nav"><button class="back" id="crewBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Staff</span></button><button class="x" id="closeCrew" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button></div>
+    <div class="head"><div><h2 id="crewName"></h2><p><span id="crewJob"></span> · <span id="crewHead"></span></p></div><button class="x" id="crewPrev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="x" id="crewNext" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="sheet2"><div class="face" id="crewFace"></div><dl id="crewStats"></dl></div>
     <h3 id="crewPerksH" hidden>On this job</h3>
     <ul id="crewPerks"></ul>
@@ -843,22 +933,41 @@ body.map .mood,body.placing .mood{display:none!important}
   </div>
 </div>
 
-<div id="menu" class="veil" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
-  <div class="card">
-    <div class="head"><h2 id="menuTitle">Menu</h2><button class="x" id="closeMenu" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button></div>
-    <p id="acct"></p>
-    <button class="btn small" id="signIn" type="button">Sign in</button>
-    <div id="menuGrid">
-    <div id="sndRow" hidden><button class="btn plain small" id="sndBtn" type="button">Sound: On</button><button class="btn plain small" id="musBtn" type="button">Music: On</button></div>
-    <button class="btn plain small" id="clubsBtn" type="button" hidden>Your clubs</button>
-    <div id="clubs" hidden></div>
-    <button class="btn plain small" id="recBtn" type="button">Records</button>
-    <div id="recs" hidden></div>
-    <button class="btn plain small" id="milesBtn" type="button">Milestones</button>
+<div id="records" class="veil page" role="region" aria-labelledby="recTitle">
+  <div class="card tall">
+    <div class="head"><h2 id="recTitle">Records</h2><button class="x" id="closeRecords" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button>
+    <div class="seg" id="recTabs" role="tablist"><button id="recBtn" type="button" role="tab" data-box="recs">Records</button><button id="milesBtn" type="button" role="tab" data-box="miles">Milestones</button><button id="regsBtn" type="button" role="tab" data-box="regs">Regulars</button></div></div>
+    <div id="recs"></div>
     <div id="miles" hidden></div>
-    <button class="btn plain small" id="backBtn" type="button" hidden>Older courses</button>
-    <div id="backs" hidden></div>
-    <button class="btn plain small" id="brandBtn" type="button">Name and colors</button>
+    <div id="regs" hidden></div>
+  </div>
+</div>
+<div id="youPage" class="veil page" role="region" aria-labelledby="youTitle">
+  <div class="card tall">
+    <div class="head"><h2 id="youTitle">You</h2><button class="x" id="closeYou" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button></div>
+    <div class="me"><i id="youFace"></i><div><b id="youName"></b><p id="acct"></p></div></div>
+    <button class="btn small" id="signIn" type="button">Sign in</button>
+    <div class="grp">
+      <button class="rowb" id="gearBtn" type="button">Your golfer</button>
+      <button class="rowb" id="brandBtn" type="button">Name and colors</button>
+      <button class="rowb" id="clubsBtn" type="button" hidden>Your clubs</button>
+    </div>
+    <div class="grp" id="sndRow" hidden>
+      <button class="rowb" id="sndBtn" type="button">Sound</button>
+      <button class="rowb" id="musBtn" type="button">Music</button>
+    </div>
+    <div class="grp">
+      <button class="rowb" id="howBtn" type="button">How to play</button>
+      <button class="rowb" id="backBtn" type="button" hidden>Older courses</button>
+      <button class="rowb" id="homeBtn" type="button">Home screen</button>
+    </div>
+  </div>
+</div>
+<!-- a page opened from You: one of these at a time -->
+<div id="deep" class="veil page" role="region" aria-labelledby="deepTitle">
+  <div class="card tall">
+    <div class="head"><button class="back" id="deepBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>You</span></button><button class="x" id="closeDeep" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button><h2 id="deepTitle"></h2></div>
+    <div id="gear" hidden></div>
     <div id="brand" hidden>
       <label for="bName">Course name</label>
       <div class="brow"><input id="bName" type="text" autocomplete="off" spellcheck="false" placeholder="Your course"><button class="btn small" id="bSave" type="button">Save</button></div>
@@ -866,16 +975,12 @@ body.map .mood,body.placing .mood{display:none!important}
       <p class="bk">Clubhouse roof</p><div class="sw" id="bRoof"></div>
       <p class="bk">Clubhouse walls</p><div class="sw" id="bWall"></div>
     </div>
-    <button class="btn plain small" id="gearBtn" type="button">Your golfer</button>
-    <div id="gear" hidden></div>
-    <button class="btn plain small" id="regsBtn" type="button">Your regulars</button>
-    <div id="regs" hidden></div>
-    <button class="btn plain small" id="howBtn" type="button">How to play</button>
+    <div id="clubs" hidden></div>
+    <div id="backs" hidden></div>
     <div id="how" hidden></div>
-    <button class="btn plain small" id="homeBtn" type="button">Home screen</button>
-    </div>
   </div>
 </div>
+<nav id="tabs" class="tabs" aria-label="Pages"><button type="button" data-tab="course">Course</button><button type="button" data-tab="build">Build</button><button type="button" data-tab="staff">Staff</button><button type="button" data-tab="records">Records</button><button type="button" data-tab="you">You</button></nav>
 
 <div id="debug">
   <div><button data-scale="1" type="button">1x</button><button data-scale="2" type="button">2x</button><button data-scale="4" type="button">4x</button><button data-scale="8" type="button">8x</button></div>
@@ -892,6 +997,6 @@ body.map .mood,body.placing .mood{display:none!important}
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=142"></script>
+<script type="module" src="main.js?v=143"></script>
 </body>
 </html>

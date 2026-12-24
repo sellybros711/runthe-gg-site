@@ -29,7 +29,7 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 | `input.js` | one thumb: drag for a joystick, tap to travel, WASD |
 | `store.js` | where a course is kept: the device first, the account when signed in, a guest's shifts claimed on sign in |
 | `analytics.js` | first party events to `/api/course/e`, off in the EU, the UK and Switzerland, inert under a browser driver |
-| `main.js`, `index.html` | the loop, the HUD, the results card, the menu, the debug tools (`?debug`) |
+| `main.js`, `index.html` | the loop, the HUD, the results card, the pages and their tab bar, the debug tools (`?debug`) |
 | `functions/_course/`, `functions/api/course/[[path]].js` | the save route: who is asking, the replay, the database, the events |
 | `supabase/187_course.sql`, `203_course_adopt.sql` | the course on the server. Only the service role reads or writes it |
 
@@ -43,6 +43,10 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   stations are the counter, tee 1, the greens, cart keys at the barn, the snack shack and the range
   baskets. A hire works slower than the player (`staffSpeed`, `staffDelayS`). `economy.staff`.
 - The whole structure, its chapters and the build order are in the vault: `games/course/course-structure.md`.
+- **The shell** (2026-12-24, main.js PAGES). The one button on the play screen opens Your course, a page. A tab bar moves between
+  Course, Build, Staff, Records and You, and is on the home screen too. It is never over the day or a place's card, no page opens by
+  itself, and the day waits under every one. A person (from Staff) and the parts of You push in from the right and go back by the
+  chevron, a swipe from the left edge, Escape or the browser's back: one step in the history for each page open.
 - **Traffic wears the greens** (2026-12-22, `economy.turf`). Every golfer who holes out takes points off that green, and
   more past `rest` golfers a day. The greenskeeper cuts so many greens each dawn, the worst first, and mends one at a
   time by day. The Mower Shed is a finer cut, Irrigation a share less wear, the Maintenance Barn more greens a dawn and
