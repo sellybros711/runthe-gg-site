@@ -13,12 +13,12 @@
  * off so the world never ends in a void. Nothing here is part of the game's rules: no state, no command, nothing the
  * sim reads. The season follows the night number and only changes how it is dressed.
  */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=72';
-import { pixelSurface } from './look.js?v=6';
-import { sheet } from './art.js?v=21';
-import { STONE } from './props.js?v=28';
-import { bench, litter, hydrant, letterBox, bicycle, lampPost, lanternPanes, awning, swan, leaves, car as carModel, crate } from './outdoors.js?v=15';
+import * as THREE from './three.min.js?v=1';
+import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=79';
+import { pixelSurface } from './look.js?v=13';
+import { sheet } from './art.js?v=28';
+import { STONE } from './props.js?v=35';
+import { bench, litter, hydrant, letterBox, bicycle, lampPost, lanternPanes, awning, swan, leaves, car as carModel, crate } from './outdoors.js?v=22';
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 /* a season lasts as long as one of the game's own seasons (`config.js` `season.nights`); a new pub opens in spring */

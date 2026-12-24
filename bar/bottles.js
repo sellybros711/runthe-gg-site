@@ -14,7 +14,7 @@
  * spares stand on the back bar. A new pub has one whiskey. Its shelves fill as you stock them.
  *
  * Drawing only: the levels come from the sim's count of what was poured tonight (S.used). */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
+import * as THREE from './three.min.js?v=1';
 
 /* a profile is [radius, height] from the base up, for a bottle one unit tall; `seg` is how many sides it
    is turned with (4 is square, 6 is hexagonal), `top` is where the glass ends and the cap begins, `body` is

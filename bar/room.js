@@ -10,21 +10,25 @@
  *
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
+import * as THREE from './three.min.js?v=1';
 import { cellsOf } from './map.js?v=32';
-import { chrome, lacquer, handleGeometry, pixelSurface } from './look.js?v=6';
-import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=28';
-import { sheet } from './art.js?v=21';
-import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=28';
+import { chrome, lacquer, handleGeometry, pixelSurface } from './look.js?v=13';
+import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=35';
+import { late } from './late.js?v=1';
+import { sheet } from './art.js?v=28';
+import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=35';
 
 /* the bench's things, for the files that have always had them from here */
 /* THE PIECES THAT COME LATER (`pieces2.js`, with its own half of the painted sheet): a new pub has none, so it does not load them.
    One that has any waits for them behind the loading screen (main.js). Everyone else gets them once the pub is up and quiet, or when
    the shop opens. What has finishes (`styles`) is one of them. */
-let NEW = null, coming = null;
+let NEW = null, coming = null, held = false;
 export const isLate = (def) => !!(def && def.styles);
-export const newModels = () => NEW;
-export function loadNew() { return NEW ? Promise.resolve(NEW) : (coming = coming || import('./pieces2.js?v=19').then((N) => (NEW = N), () => (coming = null))); }
+/* `held`: they are here and not set out yet. While the home is up nothing in the room changes behind the glass (main.js `goIn`) */
+export const holdNew = (on) => { held = !!on; };
+export const newModels = (any) => (held && !any ? null : NEW);
+export const lateHeld = () => held;
+export function loadNew() { if (!coming) { late('./art2.js?v=26'); coming = late('./pieces2.js?v=26').then((N) => (NEW = N)); } return coming; }
 
 export { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CLOTH, setTableLevel };
 const TAU = Math.PI * 2, Q = Math.PI / 2;
@@ -664,7 +668,7 @@ export function buildDecor(map, layout, cfg, skip) {
     if (it.uid === skip) continue;
     const def = cfg.items[it.id]; if (def && !isLate(def)) drawPiece(B, M, G, map, it, def);
   }
-  const more = NEW && NEW.addNew({ B, M, G }, map, layout.items.filter(it => it.uid !== skip && isLate(cfg.items[it.id])), cfg), on = [];
+  const more = newModels() && NEW.addNew({ B, M, G }, map, layout.items.filter(it => it.uid !== skip && isLate(cfg.items[it.id])), cfg), on = [];
   const mats = [painted({ roughness: 0.62 }), polished(), glowing()];
   [B, M, G].forEach((b, i) => { if (!b.n) return; const m = on[i] = b.mesh(mats[i]); if (i < 2) thinShadow(m); m.castShadow = i < 2; m.receiveShadow = i === 0; group.add(m); });
   if (more) { more.bind(...on); if (more.floor) group.add(more.floor); group.userData.more = more; }

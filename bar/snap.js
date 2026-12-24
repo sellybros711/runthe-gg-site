@@ -6,12 +6,12 @@
  * It draws on its own small offscreen canvas, so the room's renderer and camera are never touched. Pictures are
  * made one at a time between frames (`fill` finds the <img data-snap> that are waiting and fills them), and kept
  * for the visit. */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
+import * as THREE from './three.min.js?v=1';
 import { createPeople, peopleReady } from './people.js?v=43';
-import { studio, chrome } from './look.js?v=6';
-import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=72';
-import { createBottleSet, stockOf } from './bottles.js?v=1';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=127';
+import { studio, chrome } from './look.js?v=13';
+import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=79';
+import { createBottleSet, stockOf } from './bottles.js?v=8';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=134';
 import { buildMap, defaultLayout } from './map.js?v=32';
 
 export function createSnap(cfg) {
@@ -215,5 +215,11 @@ export function createSnap(cfg) {
       go();
     });
   }
-  return { fill, stop, get: (k) => cache.get(k) };
+  /* PICTURES TAKEN AHEAD, one at a time and only while no page is waiting for its own: a card then opens with them already on it */
+  let ahead = [], walking = false;
+  function warm(keys) {
+    ahead = ahead.concat(keys.filter(k => !cache.has(k) && !ahead.includes(k))); if (walking) return; walking = true;
+    const next = () => { if (!ahead.length) { walking = false; return; } if (busy || roots.length || document.hidden) { setTimeout(next, 400); return; } const k = ahead.shift(); if (!cache.has(k)) { const u = make(k); if (u) cache.set(k, u); } setTimeout(next, 160); }; next();
+  }
+  return { fill, stop, warm, get: (k) => cache.get(k) };
 }

@@ -89,7 +89,7 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   time of your game until you close the pop up by either hiring one or more of them or declining"). `advertise` pays
   and stores the ad on the bar (`adOut`, one at a time, its list drawn then so a replay matches). `startNight` turns it
   into `S.applicants` with `agent: true`. While `agentIn(S)` the sign will not flip. She walks in (`stepAgent` in
-  main.js), the hire screen opens by itself, and it closes by hiring or by Decline or Done (`dismiss`). `hire` takes
+  play.js), the hire screen opens by itself, and it closes by hiring or by Decline or Done (`dismiss`). `hire` takes
   an applicant off the list and leaves the rest, and before opening the new hire is on the floor and on the wage bill
   that same night (`clockIn`). The auto-player hires the cheapest it can pay for, then dismisses. A list saved by an
   older pub (no `agent` flag) is still read after hours from the Staff tab.
@@ -188,11 +188,11 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   On screen, a bubble is a 34 px chip inside its 44 px tap.
 - **The page stays put, and a chip stays where it is placed** (the owner, 2026-12-08: "Clear still flies around the screen",
   and "I double tapped a few times and the game scrolled out of screen and I can't get it back"). The body is fixed. The
-  second tap of a quick pair is sent on as a plain click, a pinch is refused, and a page that moved is put back (`main.js`).
+  second tap of a quick pair is sent on as a plain click, a pinch is refused, and a page that moved is put back (`play.js`).
   An element placed by its own `transform` (the Clear chip) never takes an animation of `transform`: pulse what is inside it.
 - **After hours, everything is bought from the shop** (the owner, 2026-12-10: "The pads on the floor are hard to press
   accurately and hard to read. We need a new way of doing this"). Nothing to buy lies on the floor and no badge hangs
-  over the room. The Shop button opens one list with five tabs: Build, Levels, Furnish, Staff, Menu (`TABS` in `main.js`;
+  over the room. The Shop button opens one list with five tabs: Build, Levels, Furnish, Staff, Menu (`TABS` in `play.js`;
   a tab with more than one page shows them as chips, `#decoSub`). A row for an upgrade or a level closes the shop, turns
   the camera to the spot (`renderer.look`) and opens the card there, with Buy and Back to shop. The pad in `map.js` is
   only where the thing is built: `buy` in `sim.js` no longer asks where you stand. Keep these true:
@@ -225,7 +225,7 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **No two chips overlap** (the owner, 2026-12-09: "The biggest issue I have with the game right now is that the buttons to
   interact with each guest are overlapping. We need to solve this"). A guest at the bar wears their chip over their own head,
   and it is the picture alone: a hand, or the drink, with the face. Words stay only for a ride home and for trouble. Every
-  chip over the room is listed each frame (`chips` in `main.js`) and `spread` pushes apart any two that touch, with the CSS
+  chip over the room is listed each frame (`chips` in `play.js`) and `spread` pushes apart any two that touch, with the CSS
   `translate` property. A new chip over the room joins that list. The browser check counts overlaps and wants none.
 - **A full bar has a line at the door** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). A
   party with nowhere to sit waits inside the door (`S.line`, `joinLine`, `stepLine`; `config.js` `door`) and is no longer
@@ -242,7 +242,7 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   swept into the till in `close`, so none is lost. The Clear chip turns gold and shows the sum while cash is under it: no
   second chip. Someone who storms out, is thrown out or is caught in a brawl still pays at once, with no tip (`payTab`).
 - **Patience is a face, not a ring** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). Every
-  guest bubble, every table chip and the door chip carries a little face (`moodFace`, `moodOf` in `main.js`): happy, flat,
+  guest bubble, every table chip and the door chip carries a little face (`moodFace`, `moodOf` in `play.js`): happy, flat,
   frowning, fuming. It is the share of patience left, and a table or the line shows its least patient guest. The bubble's
   ring takes the mood's colour and no longer drains. The face is drawn by the page from what the sim already keeps: it adds
   no state and no command. A guest at a table still has no bubble of their own, so the face is on the table's chip.
@@ -283,7 +283,7 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   axes. Never turn a thing in the room to face the camera: it reads as a sticker. Make it bigger instead.
 - **The opening** (the owner, 2026-12-03): a short movie before the very first night (you grew up in the bar,
   Uncle Ray hands it to you). It is story, not a guide: once per device, Skip always there, the night waits
-  under it, a bar further on never shows it. Its script is `config.js` `story.opening`; main.js stages it.
+  under it, a bar further on never shows it. Its script is `config.js` `story.opening`; play.js stages it.
 - **Nothing in another game's folder is changed or loaded**, except the site's shared account
   (`/arcade/auth.js` and `auth-ui.js`, the sign-in every game uses). Money and ads are other agents' work.
 - **One phase at a time.** Do not start a later phase without the owner asking.
@@ -345,7 +345,7 @@ so until then it is the command log and tick in `rtbar.mid`. Signed in, that als
 
 The owner's cozy plan (2026-12-22): "Auto pause. The night stops by itself when you leave the app", and "Welcome back card.
 The night, the time, who is waiting, your take against the goal. Then a three count before the clock runs". `rest` in
-`main.js` is the pause: `away` while the page is hidden, `card` while the card is up, `count` for 3, 2, 1. Keep true:
+`play.js` is the pause: `away` while the page is hidden, `card` while the card is up, `count` for 3, 2, 1. Keep true:
 
 - The pause is the page not stepping the sim. No command starts or ends it, nothing in `sim.js` knows of it, and a replay
   matches. The one thing sent is letting go of a held pour or key, as a lifted finger would.
@@ -399,7 +399,7 @@ station. While the task in hand is a guest or a table, the tap waits its turn (`
 
 ## Impact frames are for the big moments only
 
-The owner's call (2026-12-14): yes to impact frames, used gently. `impact(ms, px)` in `main.js` holds the room still
+The owner's call (2026-12-14): yes to impact frames, used gently. `impact(ms, px)` in `play.js` holds the room still
 for a beat and nudges the picture. It is called for the goal met, a new chapter and a punch. Never for a serve, a
 pour or a tab: this is a cozy game. The sim is only stepped a beat late. Reduced motion gets neither.
 
@@ -448,10 +448,41 @@ the height of an upgrade moment. Phones are lower. The browser check loads a lat
   limbs. A new outfit, hairstyle or shoe is a shape and a painting on its family's sheets and costs nothing.
 - Light that adds nothing (`opacity` 0) is hidden, not drawn. Hide the glow, never the lamp: a light that goes off builds
   the shaders again.
-- The page is weighed in the same check: every file of ours asked for until the home is ready, gzipped as it is sent, under
-  640 KB (`START_KB`). It is 604 now, and 639 for a pub that owns everything, which the check weighs too. The pour (`pov.js`), the
-  picture studio (`snap.js`) and the twelve pieces are asked for after the loading screen has lifted: nobody needs them in the first second. Before 2026-12-22 that line lost most of what it counted.
+- The page is weighed in the same check: every file of ours asked for until the loading screen is gone, gzipped as it is sent, under
+  496 KB for a new pub (`START_KB`, 480 now) and 531 for one that owns any of the twelve pieces (`FULL_KB`, 516 now). See "What the home waits for".
 - `window.__bar.info().calls` is what counts. `census()` says which part of the scene to look in.
+
+## What the home waits for
+
+The owner, 2026-12-24, of the start weight: "trim as much as we can and then let's keep building". It was 603 KB for a new pub and 639 for one
+that owns everything. Keep true:
+
+- `main.js` is the boot, the account, the home and the loop. EVERYTHING A NIGHT NEEDS IS `play.js` (the HUD, the chips, the keys, the cards, the opening, the
+  shop) with its half of the styles, `playstyle.js`. It is asked for as the loading screen goes. New code for a night goes there. `hub` is what main.js lends it.
+- A TAP THAT NEEDS IT WAITS FOR IT (`needPlay`), and goes ahead however many tries that takes. Never a button that does nothing. `?play` waits behind the loading screen.
+- A LATE FILE COMES THROUGH `late.js`, never by `import()` or an `import` line in another late file. Many browsers remember that an address failed for as long as
+  the page is open, so a second try has to go by a new one. CI's older Chromium does, and the first retry here hung for good on it (2026-12-24).
+- A part of the page the home does not show is marked `data-play` in `index.html`. It is out of sight until its styles are in.
+- NOTHING IS EVER SEEN TO TURN UP (the owner, 2026-12-24: "Everything needs to load smoothly and not look like a glitch or buggy"). A pub that owns any of the
+  twelve pieces has them behind the loading screen (`lateIn`). If the network will not give them up they are held (`holdNew` in `room.js`) and set out as you go in or
+  while the page is put away (`setOut`), never while you look. `goingIn` is all the first look inside can show: the night, the pieces, the pour, the act, the shop.
+- A BUTTON WHOSE CODE IS STILL COMING goes through `wait`: down at once, and past a third of a second it breathes (Play turns a ring and says One moment). Then it goes straight in.
+- A wait with an end to it is `atMost`, counted in short steps. One long timer gives up the moment a phone is done drawing the first room, with the file already there.
+- A picture made by `snap.js` leaves its place as it will be and comes up softly. The faces the next cards show are taken ahead (`warm`, `faces`).
+- `three.min.js` is the vendored three.js with the parts the pub does not use left out, not a line changed. Every file here imports that one. Using a part for the
+  first time means running `bar/test/cut-three.mjs` (needs `bun`, fetches nothing) and bumping it: `bar/test/start.test.mjs` says so. It is not a build step.
+- The sign-in panel (`/arcade/auth-ui.js`) comes late too (`authPanel`). `auth.js` does not: who is signed in decides which pub this is.
+- `sim.js` and `config.js` stay whole. The server plays nights with the same two files.
+
+## Names we will not put up
+
+The owner, 2026-12-24, asked for a bad word filter on pub names and the dog's: "Yes please". The list and the matching are `names.js`, asked by `nameOk` in
+`sim.js`, so the page and the server give one answer. Keep true (`bar/test/names.test.mjs`):
+
+- A name is refused where the command is applied: the old one stays, and a log that carries one still replays. The page asks first and says so in one line.
+- Slurs and strong profanity are held back, through the usual dodges. Words a pub sign has always had (cock, ass, hell, damn) pass. Whole words, so Scunthorpe is fine.
+- A pub moved into an account has its names asked about too (`claimable`). One already saved is never renamed on load.
+- The list is in that one file. It is never shown, and no copy quotes it.
 
 ## How a piece is made
 
@@ -575,8 +606,7 @@ are `pieces2.js`, their half of the painted sheet `art2.js`, the rows `CONFIG.it
   more coats on a wet night, the dog's head up for a regular. The weather still changes no number.
 - WHAT MOVES IN A PIECE IS A RUN OF CORNERS in the room's own meshes (`moves`, `glows`), so all twelve cost one draw call, the light on the
   floor. `thinShadow` puts a mesh's triangles in another order: `bind` finds them again through `userData.order`.
-- THEY LOAD LATE. A pub with none never asks for them at the start. One that has any waits behind the loading screen (`lateIn` in `main.js`), so nothing
-  pops in. Everyone else gets them once the pub is quiet, or when the shop opens. A piece whose model is not here is skipped, never a crash.
+- THEY LOAD LATE for a pub with none. A pub that has one waits for them behind the loading screen (see "What the home waits for"). A piece whose model is not here is skipped, never a crash.
 
 ## The entertainment: one night booked, or an act of your own
 
@@ -591,11 +621,12 @@ and one guitar. Numbers are `CONFIG.acts` and the two `events` with an `act`. `b
 - TALENT keeps guests for one more under the SAME cap as the games (`games.max`). CHARM adds to tips, more on a busy day (`acts.room`). An act
   loses a little on a slow weekday and earns on Friday and Saturday (the owner's rule): changing a number here means measuring that again.
 - `photoAt` nights in, a framed photo of them (`frame`, `given`) takes a free place on the wall. Full wall: it waits. It is never sold and never on sale.
+  It can be put away and hung again for nothing (`stow`, then `hang` with who is in it), and stays yours when the act goes.
 - NOBODY IS EVER BOOED. A weak act gets a few polite claps. Nobody sings words, and there are no sound files.
 - Trivia's host is free and is looks only (`host` on the event). He changes no number.
 - THE DOG'S NAME (`petname`, `called`) goes through `cleanName`, the same as the pub's. Nothing left of it is no name.
 - It loads late: `acts.js` on the first night with an act, `staff.js`, `book.js` and `piece.js` a little after
-  the pub is up, `gift.js` with its panel. New pieces of any go there, not in `main.js`.
+  the pub is up, `gift.js` with its panel.
 
 ## The weather dresses the night and changes no rule
 
@@ -618,7 +649,7 @@ waves on the way out. A few happy guests a night say goodnight. Keep true:
 
 - `render.js` works each gesture out from the guest's state against a moment ago (`gest`), and `people.js` poses it.
   The sim knows nothing of it, and no gesture changes a number.
-- The goodnight lines are the page's (`BYE` in `main.js`), at most `BYE_MAX` a night, and never over a guest's own
+- The goodnight lines are the page's (`BYE` in `play.js`), at most `BYE_MAX` a night, and never over a guest's own
   complaint.
 - A thanks that would land behind the pour view waits until the room is back.
 
@@ -645,7 +676,7 @@ collect, and tomorrow on the night card. Of the rewards the owner said "Sure". E
 - TOMORROW NEVER LIES (`tomorrow.js`). It says only what holds whatever is done after close. A big night on the card is
   booked by the card (`S.nextBig`), so selling the TV does not call it off. One the pub is not ready for is shown as what
   it still needs. A new line on it needs a check in the test that plays the next night.
-- A new heart or coaster shows on a small card up top (`toast`, `stepToast` in `main.js`). It keeps its own time and waits
+- A new heart or coaster shows on a small card up top (`toast`, `stepToast` in `play.js`). It keeps its own time and waits
   while `rest` is set, a card is open or the page is hidden, so nothing pops over the welcome back card or its count. A new
   keepsake waits too (`ui.held`). Neither ever runs the clock.
 - A one tap pour that came up short or ran over is not walked over. It stays with you to pour again.

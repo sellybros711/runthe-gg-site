@@ -41,7 +41,7 @@
  * unsent nights than a device keeps). It is taken once, into an account with no bar yet, checked against
  * the game's limits and marked as claimed rather than replayed. */
 import { CONFIG } from '../../bar/config.js';
-import { newBar, upgradeBar, replay, endNight, visitMax, giftOf } from '../../bar/sim.js';
+import { newBar, upgradeBar, replay, endNight, visitMax, giftOf, cleanName, nameOk } from '../../bar/sim.js';
 
 export const MAX_BODY = 400000;
 export const MAX_LOG = 20000;
@@ -85,6 +85,9 @@ export function claimable(bar, cfg = CONFIG) {
   /* the regulars and the coasters: `upgradeBar` has already dropped anything the game does not know. A regular comes once
      a night at most, so their points are held to the nights played. */
   for (const id in b.regs) if (b.regs[id] > visitMax(cfg) * (b.night - 1)) return null;
+  /* the names on it, as if they had been typed here: one we will not keep is the name a new pub has, or no name for the dog */
+  { const n = cleanName(b.layout.name); b.layout.name = n && nameOk(b.layout.name) ? n : newBar(cfg, b.seed).layout.name; }
+  for (const o of b.layout.items.concat(b.layout.away)) if (o && o.called != null) { const n = cleanName(o.called); if (n && nameOk(o.called)) o.called = n; else delete o.called; }
   if (!b.chap || !Number.isInteger(b.chap.n) || b.chap.n < 1 || b.chap.n > cfg.chapters[cfg.chapters.length - 1].n) return null;
   return b;
 }

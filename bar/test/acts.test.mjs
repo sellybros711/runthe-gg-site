@@ -129,3 +129,25 @@ test('the server takes a log with every new command in it, and plays the same ni
   const sent = cleanLog(J(r.S.log)); assert.ok(sent, 'the log is one the server reads'); for (const c of ['book', 'petname', 'act']) assert.ok(sent.some(l => l[1] === c), c);
   assert.equal(replay(b, sent, C).result.checksum, r.S.result.checksum); assert.equal(r.end.bar.booked[r.end.bar.night], 'gloria');
 });
+
+test('a photo can be put away and hung again for nothing, and it is kept when the act goes', () => {
+  const b = pub(4, otto({ n: C.acts.photoAt - 1 })), b2 = play(b).end.bar, f = b2.layout.items.find(o => o.id === 'frame'); assert.ok(f);
+  const r = play(b2, (S) => {
+    const cash = S.spent; assert.ok(command(S, 'stow', f.uid)); assert.ok(!S.layout.items.some(o => o.id === 'frame')); assert.deepEqual(S.layout.away.filter(o => o.id === 'frame'), [{ id: 'frame', fin: 'otto' }]);
+    assert.ok(!command(S, 'hang', 'frame', f.wall, f.at, 'teddy'), 'nobody else\'s photo is there'); assert.ok(command(S, 'hang', 'clock', f.wall, f.at), 'its place on the wall is free'); assert.ok(!command(S, 'hang', 'frame', f.wall, f.at, 'otto'), 'and taken now');
+    const map = makeCtx({ layout: S.layout, built: S.built, hires: S.hires }, C).map, w = map.wallSlots.find(w => !(w.wall === f.wall && w.at === f.at) && !S.layout.items.some(o => o.wall === w.wall && Math.abs(o.at - w.at) < 0.1));
+    assert.ok(command(S, 'act', 'fire')); assert.equal(S.act, null); assert.equal(S.layout.away.filter(o => o.id === 'frame').length, 1, 'the act has gone and the photo has not');
+    const paid = S.spent; assert.ok(command(S, 'hang', 'frame', w.wall, w.at, 'otto')); assert.equal(S.spent, paid); assert.equal(S.layout.items.find(o => o.id === 'frame').fin, 'otto'); assert.ok(!S.layout.away.some(o => o.id === 'frame')); assert.ok(cash <= paid);
+    assert.ok(!command(S, 'hang', 'frame', f.wall, f.at, 'otto'), 'there is one of it'); assert.ok(command(S, 'stow', S.layout.items.find(o => o.id === 'frame').uid));
+  });
+  assert.equal(replay(b2, r.S.log, C).result.checksum, r.S.result.checksum); const kept = upgradeBar(J(r.end.bar), C); assert.deepEqual(kept.layout.away.filter(o => o.id === 'frame'), [{ id: 'frame', fin: 'otto' }]);
+  /* hired again: the photo is theirs already, so there is never a second */
+  kept.act = null; kept.actList = { ad: 'paper', list: [{ id: 'otto', st: { talent: 5, charm: 5 }, fee: 10, wage: 30 }] }; kept.cash = 500;
+  const again = play(kept, (S) => { assert.ok(command(S, 'act', 'hire', 0)); assert.equal(S.act.photo, 1); }); again.end.bar.act.n = C.acts.photoAt + 2; again.end.bar.act.photo = 0; again.end.bar.act.days = [0, 1, 2, 3, 4, 5, 6];
+  const last = play(again.end.bar); assert.equal(last.end.bar.layout.items.concat(last.end.bar.layout.away).filter(o => o.id === 'frame').length, 1); assert.equal(last.S.result.show ? last.S.result.show.photo : 0, 0);
+});
+
+test('two photos put away are told apart by who is in them', () => {
+  const b = pub(4); b.layout.away = [{ id: 'frame', fin: 'otto' }, { id: 'frame', fin: 'teddy' }];
+  play(b, (S) => { const w = makeCtx({ layout: S.layout, built: S.built, hires: S.hires }, C).map.wallSlots[0]; assert.ok(command(S, 'hang', 'frame', w.wall, w.at, 'teddy')); assert.deepEqual(S.layout.away, [{ id: 'frame', fin: 'otto' }]); assert.equal(S.layout.items.find(o => o.id === 'frame').fin, 'teddy'); });
+});
