@@ -333,6 +333,9 @@ if (!QUICK) {
       const row = (await saved()).days[await page.evaluate(() => FG.dayOf())], pk = row.p[i] || [], o = sc.o[pk[1]], got = pk[1] === -1 ? 'late' : o ? o.k + (o.k === 'pass' ? o.to : '') : '?';
       ok(pk[0] === sc.id && got === wantK, T(`${sc.id}: answered by ${did}, saved as ${wantK} before the play is over (${got})`));
       await page.waitForSelector('.fg-sheet', { timeout: 30000 });
+      /* the sheet rises 30px over 240ms (fgUp). Measured in that rise its button reads up to 30px low:
+         CI saw 846 of 844 once, 18px from rest. So the claim waits for the rise to end, then measures. */
+      await page.waitForFunction(() => { const e = document.querySelector('.fg-sheet'); return e && e.getAnimations().every((x) => x.playState === 'finished'); }, null, { timeout: 5000 }).catch(() => {});
       const br = await page.evaluate(() => ({ t: document.querySelector('.fg-sheet').textContent, you: document.querySelectorAll('.fg-opts .you').length, n: document.querySelectorAll('.fg-opts li').length, foot: document.querySelector('.fg-sheet [data-go]').getBoundingClientRect().bottom, live: !!FG_UI._state().live, still: !!document.querySelector('.fg-still'), focus: document.activeElement.matches('[data-go]'), on: (document.activeElement.className || document.activeElement.tagName) + '' }));
       ok(br.t.includes(FG.say(sc, sc.why)) && br.t.includes(FG.GRADE_WORD[FG.gradeOf(pk)]) && br.t.includes('+' + pk[3]) && br.n === sc.o.length && br.you === (pk[1] < 0 ? 0 : 1), T(`${sc.id}: the breakdown has the grade, the points and the read`));
       ok(br.foot <= h + 1 && !br.live && br.still && br.focus, T(`${sc.id}: its button is on the screen and the court has stopped (foot ${Math.round(br.foot)} of ${h}, live ${br.live}, still ${br.still}, focus on ${br.on})`));
