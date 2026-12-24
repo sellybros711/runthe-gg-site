@@ -3699,7 +3699,7 @@ async function browser() {
             worth: tx('#cr-yr-worth'), upkeep: tx('#cr-yr-upkeep'), line, meters, moved: tx('#cr-yr-moved') },
           want: { age: String(s.age), season: (s.y - 1) + '-' + String(s.y).slice(2) + ' season', club: E.teamName(s.team) + (s.role ? ' · ' + s.role : ''), ovr: String(ovr), dOvr: dOvr ? (dOvr > 0 ? '+' : '-') + Math.abs(dOvr) : '',
             rec: s.record[0] + '-' + s.record[1], seed: s.seed ? C.ordinal(s.seed) + ' seed' : null, po: s.playoffsText, poRaw: s.playoffs, aw: s.awards.map((a) => C.AWARD_NAME[a] || a), sal: money(s.salary), cash: money(s.cash), earned: money(s.earned),
-            worth: money(s.worth), upkeep: money(s.upkeep), worthSum: Math.abs(s.worth - C.netWorth(L)) < 0.011 && s.upkeep === C.upkeepOf(L), started: !!st0, dNum, dM, dCash: dc ? (dc > 0 ? '+' : '-') + C.money(Math.abs(dc)) : '',
+            worth: money(s.worth), upkeep: money(s.upkeep), worthSum: Math.abs(s.worth - C.netWorth(L)) < 0.011 && s.upkeep === C.upkeepOf(L), started: !!st0, closed: !!(s.filed && s.filed.length), dNum, dM, dCash: dc ? (dc > 0 ? '+' : '-') + C.money(Math.abs(dc)) : '',
             line: { PTS: String(s.line.pts), REB: String(s.line.reb), AST: String(s.line.ast), GP: String(s.gp), MIN: String(s.line.min), STL: String(s.line.stl), BLK: String(s.line.blk), 'FG%': String(s.line.fgp), '3P%': String(s.line.tpp), 'FT%': String(s.line.ftp) },
             meters: s.meters, cashNum: s.cash },
           y: s.y, year: L.year, steps: L.steps, name: tx('#cr-yr-h') === L.name,
@@ -3857,7 +3857,9 @@ async function browser() {
         const dm = Object.keys(s2.want.dNum).map((k) => ({ k, d: s2.want.dNum[k] }));
         const fell = dm.filter((x) => x.d < 0).sort((a, b) => a.d - b.d)[0], rose = dm.filter((x) => x.d > 0).sort((a, b) => b.d - a.d)[0];
         const mv = s2.got.moved || '';
-        const says = (!s2.want.dOvr || new RegExp('Overall (up|down) ' + s2.want.dOvr.slice(1) + '\\.').test(mv)) && (!fell || mv.includes(' down ' + Math.abs(fell.d) + '.')) && (!rose || mv.includes(' up ' + rose.d + '.'));
+        /* over the closing rows it also says where each ended (7l), so the end is held here to the figure */
+        const to = (v) => (s2.want.closed ? ' to ' + v : '') + '.';
+        const says = (!s2.want.dOvr || mv.includes('Overall ' + (s2.want.dOvr[0] === '+' ? 'up ' : 'down ') + s2.want.dOvr.slice(1) + to(s2.want.ovr))) && (!fell || mv.includes(' down ' + Math.abs(fell.d) + to(s2.want.meters[fell.k]))) && (!rose || mv.includes(' up ' + rose.d + to(s2.want.meters[rose.k])));
         ok(says && mv.length > 0, `${tag}: what moved is said in words on top: the overall, the meter that fell furthest and the one that rose furthest ("${mv}")`);
         /* every way of closing it is the one tap: Escape on a keyboard, back on a phone */
         if (touch) await page.evaluate(() => history.back()); else await page.keyboard.press('Escape');
