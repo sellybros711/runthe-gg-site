@@ -37,6 +37,14 @@ function write(who, st){ try { localStorage.setItem(keyOf(who), JSON.stringify(s
 function load(){ return read(uid); }
 function save(st){ write(uid, st); push(); }
 
+/* THE READ CLOCK, KEPT. How much of a play's clock is already spent, so a reload
+   or the X never gives any of it back. One play is ever open, so it is one row,
+   on this device only, and it only goes up. A guest who signs in keeps it. */
+var HELD = FG.KEY + '.clock';
+function heldRow(){ try { return JSON.parse(localStorage.getItem(HELD) || 'null') || {}; } catch (e) { return {}; } }
+function held(day, id){ var r = heldRow(); return r.day === day && r.id === id && (!r.who || r.who === uid) ? Math.max(0, +r.ms || 0) : 0; }
+function hold(day, id, ms){ if (!(ms > held(day, id))) return; try { localStorage.setItem(HELD, JSON.stringify({ day: day, id: id, ms: Math.round(ms), who: uid })); } catch (e) {} }
+
 /* ─── the account's copy ───────────────────────────────────────────────── */
 function shelf(){ return signedIn() ? window.RTG_SAVE || null : null; }
 function push(){
@@ -116,6 +124,6 @@ function catchUp(){
   return Promise.all([now - 1, now].filter(function(d){ var r = st.days[d]; return r && r.done && !r.board && FG.postable(d); }).map(post));
 }
 
-window.FG_ACCOUNT = { API_VERSION: 1, load: load, save: save, signedIn: signedIn, name: function(){ return name; }, ready: function(){ return ready; }, on: function(f){ subs.push(f); }, signIn: signIn,
+window.FG_ACCOUNT = { API_VERSION: 1, load: load, save: save, held: held, hold: hold, signedIn: signedIn, name: function(){ return name; }, ready: function(){ return ready; }, on: function(f){ subs.push(f); }, signIn: signIn,
   post: post, board: board, streaks: streaks, catchUp: catchUp };
 })();
