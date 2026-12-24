@@ -9,12 +9,16 @@ the root `CLAUDE.md` apply too.
 | `plays.js` | the playbook: every scenario, as data |
 | `engine.js` | the day's deal, the grade, the save, and a play run tick by tick. No DOM |
 | `court.js` | the only file that knows Run The Floor's painter |
+| `account.js` | whose record it is, the account's copy, and the board's two readers and one post |
 | `ui.js` | the screens |
+| `functions/_floor-general/` | the server: it grades a run for the board |
+| `supabase/204_floor_general_board.sql` | the board's tables and functions. The owner runs it by hand |
 
 ```
 node floor-general/check-posture.mjs        unlisted, linked from nowhere
 node floor-general/check-game.mjs --quick   the playbook, the deal, the grade, every option run
-node floor-general/check-game.mjs           and a whole day in a browser at both sizes
+node floor-general/check-game.mjs           and a whole day in a browser at both sizes, and the board
+bash supabase/test/floor_general_board.sh   204 twice and its checks (needs a Postgres)
 ```
 
 - **Unlisted until launch.** No link, nav entry, home page tile, sitemap entry, `games.json` entry or
@@ -29,5 +33,13 @@ node floor-general/check-game.mjs           and a whole day in a browser at both
   `hoops/index.html` asks for. When one moves there, move it here in the same commit.
 - **Nothing in `hoops/` is changed for this game.** What it needs from the painter goes through
   `court.js`.
+- **The day is Eastern** (the owner, 2026-12-24). `dayOf`, `startOf` and `nextAt` in `engine.js`, and
+  `floor_general_today()` in 204, are the only places that know it.
+- **The server works out the score.** The page sends the options picked and nothing else. Never send a
+  score, and never put speed on the board: only the page sees it, so anybody could fake it.
+- **The server deals from the same `plays.js`.** Adding, removing or regrading a play changes the deal,
+  so a run started before that deploy cannot post after it. Ship one just after midnight Eastern.
+- **No email, account id or answer leaves the server.** The board gives a username and a score.
+- **Nothing asks to sign in by itself.** Only a press opens the sheet.
 - **One run a day**, saved the moment an answer is given. Practice files nothing.
 - **No real teams and no real people.** Two made up kits a day, and everybody but you is faceless.

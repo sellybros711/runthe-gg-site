@@ -4,7 +4,8 @@ name: Floor General browser
 # Path filtered: it runs when the game changes, and when the court it borrows
 # from hoops/ does, because a new camera or a renamed button there is what would
 # break it. The site-wide posture check stays unfiltered in
-# floor-general-checks.yml.
+# floor-general-checks.yml. The accounts and the board are the site's own sign in
+# files with a stand-in behind them, so nothing here reaches the network.
 #
 # Locally: node floor-general/check-game.mjs
 
@@ -17,6 +18,11 @@ on:
       - 'hoops/baller.js'
       - 'hoops/sound.js'
       - 'hoops/util.js'
+      - 'functions/_floor-general/**'
+      - 'functions/api/floor-general/**'
+      - 'arcade/auth.js'
+      - 'arcade/auth-ui.js'
+      - 'assets/cloudsave.js'
       - '.github/workflows/floor-general-browser.yml'
   push:
     branches: [main]
@@ -27,6 +33,11 @@ on:
       - 'hoops/baller.js'
       - 'hoops/sound.js'
       - 'hoops/util.js'
+      - 'functions/_floor-general/**'
+      - 'functions/api/floor-general/**'
+      - 'arcade/auth.js'
+      - 'arcade/auth-ui.js'
+      - 'assets/cloudsave.js'
       - '.github/workflows/floor-general-browser.yml'
   workflow_dispatch: {}
 

@@ -2937,8 +2937,12 @@
       "sha": "0bf516ed69a3aebe"
     },
     "engine.js": {
+      "v": "2",
+      "sha": "32c50ed26427bfbc"
+    },
+    "account.js": {
       "v": "1",
-      "sha": "861e6025b08e0a3f"
+      "sha": "e739fa5961af5f18"
     },
     "court.js": {
       "v": "1",
@@ -2949,8 +2953,20 @@
       "sha": "59f3d8140d6d95bd"
     },
     "ui.js": {
-      "v": "1",
-      "sha": "ff2a85a524fc0235"
+      "v": "2",
+      "sha": "4c6ec217479c6e29"
+    },
+    "/arcade/auth.js": {
+      "v": "4",
+      "sha": "c71a149f3b8da69e"
+    },
+    "/arcade/auth-ui.js": {
+      "v": "9",
+      "sha": "1891cdfef9c19253"
+    },
+    "/assets/cloudsave.js": {
+      "v": "4",
+      "sha": "9f0e387d6587c96d"
     }
   },
   "football/fantasy/index.html": {
