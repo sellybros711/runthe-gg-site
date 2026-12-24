@@ -37,6 +37,7 @@ function choose(L, i, extra) {
     ? extra.touches.map((t) => clamp(+t, -1, 1)) : null;
   const rng = rngAt(L, 'pick:' + card.key + ':' + i);
   TRADED = null;
+  RESET = null;
   LOST = !!(extra && extra.lost === true);
   HOW = extra && typeof extra.how === 'string' ? extra.how : null;
   PTS_PLAYED = extra && (extra.pts === 2 || extra.pts === 3) ? extra.pts : null;
@@ -75,7 +76,7 @@ function choose(L, i, extra) {
   /* A Game 7 closes its series here, not in a step. */
   if (card.id === 'clutch') dealBeats(L, 'po');
   text = say(L, text);
-  tradeBeat(L, beats, card.id === 'deadline' ? 'deadline' : card.id);
+  tradeBeat(L, beats, card.id === 'deadline' ? 'deadline' : card.id, before.m.trust);
   headlines(L, beats);
   sayAll(L, beats);
   const after = snapshot(L, before.m.morale);
@@ -135,6 +136,7 @@ function step(L) {
   if (L.retired) return { beats: [] };
   if (L.pending.length) return { beats: [], blocked: true };
   TRADED = null;
+  RESET = null;
   const beats = [];
   L.steps++;
   switch (L.phase) {
@@ -542,6 +544,7 @@ function act(L, id) {
   if (!L.flags.acts || L.flags.acts.y !== L.year) L.flags.acts = { y: L.year };
   L.flags.acts[id] = 1;
   const before = snapshot(L);
+  RESET = null;
   if (open.cost) L.cash = round2(L.cash - open.cost);
   if (open.cost >= 0.5) tw(L).spent = (tw(L).spent || 0) + 1;
   const text = say(L, a.run(L, rngAt(L, 'act:' + id)));
@@ -549,5 +552,9 @@ function act(L, id) {
   sayAll(L);
   const res = { title: nm, label: nm, text, tone: '', diff: diffOf(before, snapshot(L, before.m.morale)), also: alsoOf(before, snapshot(L)) };
   L.last = res;
-  return res;
+  /* a move that takes him to a new club says the coach starts over, like any
+     signing. On what is handed back only: what is saved is as it was. */
+  const beats = [];
+  resetBeat(L, beats, before.m.trust);
+  return beats.length ? Object.assign({}, res, { beats }) : res;
 }

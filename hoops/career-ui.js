@@ -4344,7 +4344,7 @@ function doAct(id){
   closeOff();
   /* a move that leaves a card is answered on the card */
   var ask = L.pending.length > 0;
-  stage = { beats: [], result: res, draft: null, delta: before, out: outcomeOf(L, before, res), tell: !ask };
+  stage = { beats: res.beats || [], result: res, draft: null, delta: before, out: outcomeOf(L, before, res), tell: !ask };
   save();
   render();
   if (ask) scrollStage(); else openOut(res, stage.out, function(){ told(before); scrollStage(); });

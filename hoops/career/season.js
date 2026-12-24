@@ -423,13 +423,18 @@ ANSWER.undrafted = function(L, card, i, opt, rng, beats, touch, touches) {
    outside the save on purpose: it is about this press of a button, and the
    step or the card that made the trade turns it into a beat and clears it. */
 let TRADED = null;
+/* THE COACH'S TRUST STARTS OVER at a new club, and the feed says why (the owner,
+   2026-12-24). Kept like TRADED: what it was, until the press that moved him
+   turns it into a line (resetBeat, story-engine.js). */
+let RESET = null;
 function joinTeam(L, c, trade) {
   const from = L.team;
   /* Nobody is traded to the club he is already on. */
   if (trade && from && from === c) return false;
   if (trade && from) TRADED = { from, to: c, back: null };
   L.team = c;
-  L.m.trust = 50;
+  if (from !== c && RESET == null) RESET = L.m.trust;
+  L.m.trust = TRUST_START;
   if (trade) L.flags.moved = (L.flags.moved || 0) + 1;
   const stars = L.year === L.league.latest + 1 ? (L.league.stars[c] || []) : [];
   const mates = stars.length ? ' You join ' + listNames(stars) + '.' : '';
@@ -773,11 +778,11 @@ function playChunk(L, chunk, beats) {
     if (rng() < gameP(net, home)) { s.w++; box[box.length - 1][3] = 1; } else s.l++;
   }
   /* The minutes cost the body, and the feed says so. The size is his minutes a
-     night over the stretch, games missed or not, so a stretch he sat out is
-     not put on minutes he never played. */
-  const was = L.m.health;
-  bump(L, { health: -Math.round(role.min * 0.1 * ((to - from + 1) / 27)) });
-  if (L.m.health !== was) beats.push(whyBeat('health', 'Health', was, L.m.health, box.some((r) => r[4] >= 0)
+     night over the stretch, games missed or not. A stretch he sat out all of
+     costs SAT_OUT_WEAR of that, which is nothing. */
+  const was = L.m.health, played = box.some((r) => r[4] >= 0);
+  bump(L, { health: -Math.round(role.min * 0.1 * ((to - from + 1) / 27) * (played ? 1 : SAT_OUT_WEAR)) });
+  if (L.m.health !== was) beats.push(whyBeat('health', 'Health', was, L.m.health, played
     ? 'The cost of about ' + per(Math.round(role.min), 'minutes') + ' a night.' : 'The season wears on you, even when you sit.'));
 }
 

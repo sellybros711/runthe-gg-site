@@ -626,20 +626,31 @@ section('18. more in every season: the beats are true, they come back, and they 
   }
   ok(filed > 300 && falls > 100 && !unsaid.length, `a season is filed with a reason for every meter it moves, and the biggest fall is said (${filed} seasons, ${falls} falls; ${unsaid.slice(0, 3).join('; ') || 'all said'})`);
   /* THE MOVES NO ANSWER MADE (2026-12-24). A stretch costs the body its minutes, and a new coach
-     starts him at fifty. Each is a `filed` line in the feed with the true figures and a true reason. */
-  const quietly = []; let tired = 0, sat = 0, hired = 0, fellTo = 0;
+     starts him at fifty. Each is a `filed` line in the feed with the true figures and a true reason.
+     The owner, 2026-12-24: a stretch he sat out all of costs his health nothing, and so does say
+     nothing; and a trade or a signing says why the coach's trust started over. */
+  const quietly = [], reset = { trade: 0, sign: 0, buyout: 0, bad: [] }; let tired = 0, sat = 0, hired = 0, fellTo = 0;
+  const moved = (L, was, tr, beats, how) => {
+    if (!L.team || L.team === was || L.stage !== 'nba' || L.retired || tr === 50) return;
+    const b = (beats || []).filter((x) => x.kind === 'filed' && x.k === 'trust'), co = C.coachOf(L, L.team);
+    if (b.length !== 1 || b[0].was !== tr || b[0].now !== 50 || b[0].d !== 50 - tr || !/^New club\. You start fresh with /.test(b[0].why) || !b[0].why.includes(co.n) || b[0].text !== 'Coach trust ' + tr + ' to 50. ' + b[0].why || /\.\.$/.test(b[0].text)) reset.bad.push(how + ' ' + was + ' to ' + L.team + ' at ' + tr + ': ' + JSON.stringify(b.map((x) => x.text)));
+    else reset[how]++;
+  };
   for (let i = 0; i < 60; i++) {
     const L = C.newLife({ seed: 'why' + i, league, start: 'draft' }); let n = 0;
     while (!L.retired && n++ < 4000) {
-      if (L.pending.length) { C.choose(L, L.steps % L.pending[0].options.length); continue; }
+      const at = L.team, before = L.m.trust;
+      if (L.pending.length) { const r = C.choose(L, L.steps % L.pending[0].options.length); moved(L, at, before, r && r.beats, (r && r.beats || []).some((b) => b.kind === 'trade') ? 'trade' : 'sign'); continue; }
+      if (i % 2 && L.phase === 'mid' && C.actsOpen(L).some((a) => a.id === 'buyout' && a.ok)) { const r = C.act(L, 'buyout'); moved(L, at, before, r && r.beats, 'buyout'); continue; }
       const ph = L.phase, y = L.year, hp = L.m.health, tr = L.m.trust, res = C.step(L), B1 = (res.beats || []).filter((b) => b.kind === 'filed');
       for (const b of B1) if (b.d !== b.now - b.was || !b.d || !b.why || b.text.indexOf(' ' + b.was + ' to ' + b.now + '. ' + b.why) < 0 || !/[.!]$/.test(b.text) || /\.\.$/.test(b.text)) quietly.push(y + ' ' + JSON.stringify(b));
       if (['drafted', 'pre', 'early', 'mid'].includes(ph) && L.season && L.season.box && L.season.box.length && L.phase !== ph) {
         const box = L.season.box, min = L.season.role.min, cost = Math.round(min * 0.1 * box.length / 27), mine = box.some((g) => g[4] >= 0), b = B1.find((x) => x.k === 'health');
         /* the summer is done before the first game, so only a stretch after it starts from hp */
-        if (cost && hp > 40 && (!b || b.d !== -cost || (ph !== 'pre' && ph !== 'drafted' && b.was !== hp))) quietly.push(y + ' ' + ph + ' health ' + hp + ' cost ' + cost + ' said ' + (b && b.text));
-        if (b && (mine ? !b.why.includes(' ' + Math.round(min) + ' minute') : /minute/.test(b.why))) quietly.push(y + ' ' + ph + ' ' + b.why);
-        if (b) { if (mine) tired++; else sat++; }
+        if (!mine) { sat++; if (b || (ph !== 'pre' && ph !== 'drafted' && L.m.health !== hp)) quietly.push(y + ' ' + ph + ' sat it all out and health went ' + hp + ' to ' + L.m.health); }
+        else if (cost && hp > 40 && (!b || b.d !== -cost || (ph !== 'pre' && ph !== 'drafted' && b.was !== hp))) quietly.push(y + ' ' + ph + ' health ' + hp + ' cost ' + cost + ' said ' + (b && b.text));
+        if (b && !b.why.includes(' ' + Math.round(min) + ' minute')) quietly.push(y + ' ' + ph + ' ' + b.why);
+        if (b && mine) tired++;
       }
       if (ph === 'off' && !L.retired && L.year !== y && (res.beats || []).some((b) => b.kind === 'coach') && tr !== 50) {
         const b = B1.find((x) => x.k === 'trust'), co = C.coachOf(L, L.team);
@@ -647,6 +658,8 @@ section('18. more in every season: the beats are true, they come back, and they 
       }
     }
   }
+  ok(sat >= 5, `and stretches he sat out all of came up, and cost him nothing (${sat})`);
+  ok(reset.trade > 20 && reset.sign > 40 && !reset.bad.length, `a trade or a signing says why the coach's trust started over, with the new coach's name (${reset.trade} trades, ${reset.sign} signings, ${reset.buyout} buyouts; ${reset.bad.slice(0, 3).join(' | ') || 'all said'})`);
   ok(tired > 1000 && !quietly.length, `a stretch says what it cost the body and the minutes that did it (${tired} played, ${sat} sat out; ${quietly.slice(0, 3).join('; ') || 'all said'})`);
   ok(hired > 40 && fellTo > 20 && !quietly.length, `a new coach's fresh start is said, with his name (${hired} hired, ${fellTo} of them a fall)`);
   /* THE ANSWERS ARE EVEN, so nothing has to be taken back: across a card, what the answers give

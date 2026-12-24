@@ -197,6 +197,12 @@ const NARR_GAP = 3;
    scenes off passes no touch, which is a touch of nought: the odds the card
    always had. */
 const TOUCH = 0.12, TOUCH_DUEL = 0.2;
+/* Where a coach's trust starts, on a new life and with every new coach. */
+const TRUST_START = 50;
+/* What a stretch he sat out all of costs his health, as a share of what playing
+   it would have. The owner, 2026-12-24, asked if it should cost any: "No?" It
+   was 1. Put that back and the old careers come back with it. */
+const SAT_OUT_WEAR = 0;
 
 // ── the season's beats (beats) ──
 
@@ -928,8 +934,8 @@ function coachCarousel(L, beats) {
       beats && beats.push({ kind: 'coach', text: txt, tone: '' });
       logIt(L, txt, '');
       const was = L.m.trust;
-      L.m.trust = 50;
-      if (beats && was !== 50) beats.push(whyBeat('trust', 'Coach trust', was, 50, dot('You start fresh with ' + m.in.n)));
+      L.m.trust = TRUST_START;
+      if (beats && was !== TRUST_START) beats.push(whyBeat('trust', 'Coach trust', was, TRUST_START, dot('You start fresh with ' + m.in.n)));
     }
   }
   const wire = moves.filter((m) => m.c !== L.team);
@@ -2611,7 +2617,7 @@ function newLife(opts) {
     num: Number.isFinite(+o.num) ? clamp(Math.round(+o.num), 0, 99) : null,
     age: road ? AGE_HS : bg.age, year: (league.latest || 2026) + 1,
     rt: {}, pot: 80, eth: 60, dur: 60,
-    m: { health: 92, morale: 70, fame: road ? 6 : bg.fame, trust: 50 },
+    m: { health: 92, morale: 70, fame: road ? 6 : bg.fame, trust: TRUST_START },
     stage: road ? 'hs' : 'nba', am: null, amHist: [],
     cash: 0.2, earned: 0, endorse: 0,
     team: null, contract: null, draft: null,
@@ -3215,13 +3221,18 @@ ANSWER.undrafted = function(L, card, i, opt, rng, beats, touch, touches) {
    outside the save on purpose: it is about this press of a button, and the
    step or the card that made the trade turns it into a beat and clears it. */
 let TRADED = null;
+/* THE COACH'S TRUST STARTS OVER at a new club, and the feed says why (the owner,
+   2026-12-24). Kept like TRADED: what it was, until the press that moved him
+   turns it into a line (resetBeat, story-engine.js). */
+let RESET = null;
 function joinTeam(L, c, trade) {
   const from = L.team;
   /* Nobody is traded to the club he is already on. */
   if (trade && from && from === c) return false;
   if (trade && from) TRADED = { from, to: c, back: null };
   L.team = c;
-  L.m.trust = 50;
+  if (from !== c && RESET == null) RESET = L.m.trust;
+  L.m.trust = TRUST_START;
   if (trade) L.flags.moved = (L.flags.moved || 0) + 1;
   const stars = L.year === L.league.latest + 1 ? (L.league.stars[c] || []) : [];
   const mates = stars.length ? ' You join ' + listNames(stars) + '.' : '';
@@ -3565,11 +3576,11 @@ function playChunk(L, chunk, beats) {
     if (rng() < gameP(net, home)) { s.w++; box[box.length - 1][3] = 1; } else s.l++;
   }
   /* The minutes cost the body, and the feed says so. The size is his minutes a
-     night over the stretch, games missed or not, so a stretch he sat out is
-     not put on minutes he never played. */
-  const was = L.m.health;
-  bump(L, { health: -Math.round(role.min * 0.1 * ((to - from + 1) / 27)) });
-  if (L.m.health !== was) beats.push(whyBeat('health', 'Health', was, L.m.health, box.some((r) => r[4] >= 0)
+     night over the stretch, games missed or not. A stretch he sat out all of
+     costs SAT_OUT_WEAR of that, which is nothing. */
+  const was = L.m.health, played = box.some((r) => r[4] >= 0);
+  bump(L, { health: -Math.round(role.min * 0.1 * ((to - from + 1) / 27) * (played ? 1 : SAT_OUT_WEAR)) });
+  if (L.m.health !== was) beats.push(whyBeat('health', 'Health', was, L.m.health, played
     ? 'The cost of about ' + per(Math.round(role.min), 'minutes') + ' a night.' : 'The season wears on you, even when you sit.'));
 }
 
@@ -7989,7 +8000,19 @@ const HEAD = {
 /* A trade made by a card or a step becomes one beat, with where you came
    from, where you are going, who went the other way and when it happened,
    so the scene can tell you the way it would really reach you. */
-function tradeBeat(L, beats, how) {
+/* A new club is a new coach, and his trust starts over: one line, the shape a
+   coach hired over the summer already has (whyBeat). The name is read here, not
+   at the signing, so a coach who went in the same press is not the one named. `from` is the
+   trust before the answer, which is where its receipt starts counting. */
+function resetBeat(L, beats, from) {
+  const was = RESET == null || from == null ? RESET : from;
+  RESET = null;
+  if (was == null || was === TRUST_START || !beats || !L.team || L.retired) return;
+  const co = coachOf(L, L.team);
+  beats.push(whyBeat('trust', 'Coach trust', was, TRUST_START, dot(co ? 'New club. You start fresh with ' + co.n : 'New club. You start fresh')));
+}
+function tradeBeat(L, beats, how, trust) {
+  resetBeat(L, beats, trust);
   const t = TRADED;
   TRADED = null;
   if (!t || !beats || beats.some((b) => b.kind === 'trade')) return;
@@ -12970,6 +12993,7 @@ function choose(L, i, extra) {
     ? extra.touches.map((t) => clamp(+t, -1, 1)) : null;
   const rng = rngAt(L, 'pick:' + card.key + ':' + i);
   TRADED = null;
+  RESET = null;
   LOST = !!(extra && extra.lost === true);
   HOW = extra && typeof extra.how === 'string' ? extra.how : null;
   PTS_PLAYED = extra && (extra.pts === 2 || extra.pts === 3) ? extra.pts : null;
@@ -13008,7 +13032,7 @@ function choose(L, i, extra) {
   /* A Game 7 closes its series here, not in a step. */
   if (card.id === 'clutch') dealBeats(L, 'po');
   text = say(L, text);
-  tradeBeat(L, beats, card.id === 'deadline' ? 'deadline' : card.id);
+  tradeBeat(L, beats, card.id === 'deadline' ? 'deadline' : card.id, before.m.trust);
   headlines(L, beats);
   sayAll(L, beats);
   const after = snapshot(L, before.m.morale);
@@ -13068,6 +13092,7 @@ function step(L) {
   if (L.retired) return { beats: [] };
   if (L.pending.length) return { beats: [], blocked: true };
   TRADED = null;
+  RESET = null;
   const beats = [];
   L.steps++;
   switch (L.phase) {
@@ -13475,6 +13500,7 @@ function act(L, id) {
   if (!L.flags.acts || L.flags.acts.y !== L.year) L.flags.acts = { y: L.year };
   L.flags.acts[id] = 1;
   const before = snapshot(L);
+  RESET = null;
   if (open.cost) L.cash = round2(L.cash - open.cost);
   if (open.cost >= 0.5) tw(L).spent = (tw(L).spent || 0) + 1;
   const text = say(L, a.run(L, rngAt(L, 'act:' + id)));
@@ -13482,7 +13508,11 @@ function act(L, id) {
   sayAll(L);
   const res = { title: nm, label: nm, text, tone: '', diff: diffOf(before, snapshot(L, before.m.morale)), also: alsoOf(before, snapshot(L)) };
   L.last = res;
-  return res;
+  /* a move that takes him to a new club says the coach starts over, like any
+     signing. On what is handed back only: what is saved is as it was. */
+  const beats = [];
+  resetBeat(L, beats, before.m.trust);
+  return beats.length ? Object.assign({}, res, { beats }) : res;
 }
 
 // ─── your moves ─────────────────────────────────────────────────────────────

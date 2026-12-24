@@ -708,6 +708,16 @@ async function browser() {
       const read = await shoot('pass', 'tap', true);
       ok(read.words.length > 0 && !read.words[0].rise && read.spawned === 0 && read.flashed === 0, `${W10}: a pass is a read, not a release, and throws nothing (${say(read)})`);
     }
+    /* GOING UP ON THE PUMP SAYS WHEN, NOT HOW IT WENT (2026-12-24). It said "Bit on the fake" and
+       then he threw the lob down: the press is the player's, the make is the engine's. */
+    const pump = await page.evaluate((ME) => new Promise((done) => {
+      const host = document.getElementById('h'); host.innerHTML = ''; let got = null, word = '', hit = false; const t0 = performance.now();
+      const m = window.RTF_COURT.moment(host, { kind: 'lob', rating: 74, rateName: 'Athleticism', pressure: 0.6, c1: ME.c1, c2: ME.c2, oc: '#C8102E', me: ME, seed: 'pump', bug: { home: 'MIL', away: 'CHI', clock: '3:17' }, makeCall: 'Lob city! Slam!', missCall: 'Too high!' }, { resolve: (q) => (got = q, { made: true, won: true }), done: () => { over = true; } });
+      let over = false;
+      const see = () => { const c = host.querySelector('.ct-call'), f = host.querySelector('.ct-fbk'); if (!hit && /Pump fake/.test(c ? c.textContent : '')) { hit = true; host.querySelector('.ct-go').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); } if (hit && !word && f && f.textContent) word = f.textContent; if (over || performance.now() - t0 > 30000) { m.stop(); return done({ hit, word, touch: got && got.touch != null ? got.touch : got }); } requestAnimationFrame(see); };
+      requestAnimationFrame(see);
+    }), ME);
+    ok(pump.hit && pump.touch < 0 && /early/i.test(pump.word) && !/bit|fake/i.test(pump.word), `${W10} lob: going up on the pump is early, and never says he was fooled over a lob he throws down (${JSON.stringify(pump)})`);
     ok(boom.length === 0, `${W10}: no page errors (${boom.join(' | ') || 'none'})`);
     await ctx.close();
   }
