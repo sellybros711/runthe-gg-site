@@ -464,7 +464,7 @@ function make(cv, colours){
     /* A FRAME PAINTS ONLY SO MANY NEW SPRITES. Ten men can all want one at
        once (a shot goes up): past a few, the rest hold the one they are in for a
        frame. You never do. */
-    if (!a) { a = was.K === K && Math.abs(was.h - h) < h * 0.2 ? was.a : manArt(K, pose, dir, h); LATE++; } else if (o.id) HELD[o.id] = { a: a, K: K, h: h };
+    if (!a) { a = was.K === K && Math.abs(was.h - h) < h * 0.4 ? was.a : manArt(K, pose, dir, h); LATE++; } else if (o.id) HELD[o.id] = { a: a, K: K, h: h };
     var D = dirs(cam), m = { x: p.x, y: p.y, fy: fy, s: p.s, d: p.d, h: h, top: fy - a.ay, dir: dir, art: a, mesh: false };
     /* a hand of his (2 is between them), as a spot in the building: across from
        him and up, at his own distance. in is whether his body is in front of it. */

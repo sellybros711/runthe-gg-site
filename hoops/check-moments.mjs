@@ -1450,14 +1450,16 @@ async function possessions() {
       const face = await o.page.evaluate(async () => {
         const l = window.RTF_POSS_UI.live(), s = l.st, P = window.RTF_POSSESSION, step = P.step, out = {}, W3 = window.RTF_3P;
         P.step = () => {}; s.off[0].x = 0; s.off[0].y = 26;
-        const go = async (vx, vy, want) => { s.off[0].vx = vx; s.off[0].vy = vy; let v = null; for (const t0 = performance.now(); performance.now() - t0 < 15000;) { await new Promise((r) => requestAnimationFrame(r)); v = l.look().men.off0; if (v && performance.now() - t0 > 500 && v[5] === want) break; } return v ? v[5] : -1; };
-        out.up = await go(0, -12, 0); out.right = await go(12, 0, 2); out.left = await go(-12, 0, 6); out.down = await go(0, 12, 4);
+        const go = async (vx, vy) => { const want = () => { const q = l.look(); return W3.side8({ x: q.x, y: q.y }, 0, 26, Math.atan2(vx, -vy)); }; s.off[0].vx = vx; s.off[0].vy = vy; let v = null; for (const t0 = performance.now(); performance.now() - t0 < 15000;) { await new Promise((r) => requestAnimationFrame(r)); v = l.look().men.off0; if (v && performance.now() - t0 > 700 && v[5] === want()) break; } return v ? [v[5], want()] : [-1, 0]; };
+        out.up = await go(0, -12); out.right = await go(12, 0); out.left = await go(-12, 0); out.down = await go(0, 12);
         s.off[0].vx = s.off[0].vy = 0; s.def.forEach((d) => { d.vx = d.vy = 0; }); for (const t0 = performance.now(); performance.now() - t0 < 500;) await new Promise((r) => requestAnimationFrame(r));
         /* a defender's chest is to the ball: the side we see of him is the one a camera there sees of a man looking at you */
         const k = l.look(), cam = { x: k.x, y: k.y }; out.def = s.def.map((d, i) => { const m = k.men['def' + i]; if (!m) return 1; const want = W3.side8(cam, d.x, d.y, Math.atan2(s.off[0].x - d.x, d.y - s.off[0].y)), q = Math.abs(((m[5] - want + 12) % 8) - 4); return q <= 1 ? 1 : 0; });
         P.step = step; return out;
       });
-      ok(face.up === 0 && face.right === 2 && face.left === 6 && face.down === 4, `14 you are drawn facing where you run: your back up the floor, your side across it, your front back down it (${JSON.stringify(face)})`);
+      /* the camera may stand a step round you now, so each run is held to the side
+         that camera has to see, exactly, and to being a back, a side or a front */
+      ok([['up', [7, 0, 1]], ['right', [1, 2, 3]], ['left', [5, 6, 7]], ['down', [3, 4, 5]]].every(([k, s]) => face[k][0] === face[k][1] && s.includes(face[k][0])) && new Set(['up', 'right', 'left', 'down'].map((k) => face[k][0])).size === 4, `14 you are drawn facing where you run: your back up the floor, your side across it, your front back down it (${JSON.stringify(face)})`);
       ok(face.def.every((x) => x === 1), `14 every defender faces the ball (${face.def.join('')})`);
       await o.ctx.close();
     }
