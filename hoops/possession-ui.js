@@ -52,6 +52,20 @@
  * Reduced motion still plays: it is a game. It drops the pops, the pulse and
  * the bob, and gives the shot meter more time.
  *
+ * FOR ANOTHER PAGE THAT PLAYS ON THIS FLOOR. It loads, in order: util.js,
+ * baller.js, sound.js (or no sound), possession.js, courtman.js, court3p.js,
+ * then this. play()'s options, past the ones a card needs:
+ *   word     what the bar says between the clubs and the clock
+ *   hide     ['shoot', 'pass']: a button that is not a choice (its key too)
+ *   panel    false: no result panel. ended(res) is called when it would go up,
+ *            and the picture stays until stop()
+ *   boards   the words on the boards behind the basket
+ *   frame    who has to be in the picture from the start (live.frame)
+ *   smart    true: the camera opens up for a wide open man by itself. A career's
+ *            possession does. A page that asks the player to find him must not.
+ * and on what it hands back: word(t), hide(list), frame(list or null), still()
+ * (a canvas of the last picture, sized like the live one) and look().
+ *
  * window.RTF_POSS_UI: API_VERSION, ok(), play(host, o), warm(o), practice(kind),
  * live() (for the checks: the state on screen), PRACTICE.
  */
@@ -448,7 +462,7 @@ function kitsOf(o){
   return K;
 }
 /* the building's colours: the floor's own club, and who sits where */
-function roomOf(o){ return { c1: o.room1 || o.c1 || '#c8102e', c2: o.c2 || '#ffffff', mine: o.c1 || '#c8102e', theirs: o.oc || '#3a4566', small: !!o.small }; }
+function roomOf(o){ return { c1: o.room1 || o.c1 || '#c8102e', c2: o.c2 || '#ffffff', mine: o.c1 || '#c8102e', theirs: o.oc || '#3a4566', small: !!o.small, boards: o.boards || '' }; }
 /* o: { spec, card, me {look,c1,c2,num,age,cwear,dress}, c1, c2 (your kit), oc,
    oc2 (theirs), room1 (the floor's colour), home, away (the bug), mates [{look,
    faceless,num}], tag, practice, resolve(answer) -> res, done(res), again() } */
@@ -473,7 +487,7 @@ function play(host, o){
   root.style.setProperty('--ink1', B.inkOn(o.c1 || '#c8102e')); root.style.setProperty('--ink2', B.inkOn(o.oc || '#3a4566'));
   root.style.setProperty('--oc2', o.c2 || '#f0782d');
   root.innerHTML = '<canvas class="ps-cv" aria-hidden="true"></canvas>'
-    + '<div class="ps-hud"><div class="ps-bug"><span class="tm' + (DEFM ? '' : ' has') + '">' + esc(o.home || 'YOU') + '</span><span class="op' + (DEFM ? ' has' : '') + '">' + esc(o.away || 'OPP') + '</span><span class="cx">' + esc(CTX_WORD[kind] || '') + '</span><span class="ps-clk"><b>0.0</b></span></div>'
+    + '<div class="ps-hud"><div class="ps-bug"><span class="tm' + (DEFM ? '' : ' has') + '">' + esc(o.home || 'YOU') + '</span><span class="op' + (DEFM ? ' has' : '') + '">' + esc(o.away || 'OPP') + '</span><span class="cx">' + esc(o.word != null ? o.word : CTX_WORD[kind] || '') + '</span><span class="ps-clk"><b>0.0</b></span></div>'
     + '<div class="ps-tag">' + esc(o.tag || '') + '</div></div><div class="ps-rep" aria-hidden="true"><i></i><i></i><b>Replay</b></div>'
     + '<div class="ps-call" aria-live="polite"></div><div class="ps-fbk" hidden></div>'
     + '<div class="ps-pad"><div class="ps-zone" aria-label="Move"><div class="ps-base"><i class="ps-knob"></i></div></div>'
@@ -484,6 +498,10 @@ function play(host, o){
     + '<div class="ps-end" hidden><div class="eye"></div><p></p><div class="row"><button type="button" class="ps-cont">Continue</button><button type="button" class="sec ps-again" hidden>Again</button></div></div>';
   host.appendChild(root);
   var $ = function(s){ return root.querySelector(s); };
+  /* a button that is not a choice is not there, and neither is its key */
+  var HID = {};
+  function hide(l){ HID = {}; (l || []).forEach(function(k){ HID[k] = 1; }); $('.ps-shoot').style.display = HID.shoot ? 'none' : ''; $('.ps-pass').style.display = HID.pass || DEFM && kind === 'block' ? 'none' : ''; }
+  hide(o.hide);
   var cv = $('.ps-cv');
   var clkEl = $('.ps-clk'), clkB = clkEl.querySelector('b'), callEl = $('.ps-call'), fbk = $('.ps-fbk');
   var tagEl = $('.ps-tag');
@@ -561,6 +579,7 @@ function play(host, o){
     return z === 'rim' ? ((rt.fin || 60) + (rt.ath || 60)) / 2 : z === 'mid' ? ((rt.sho || 60) + (rt.iq || 60)) / 2 : (rt.sho || 60);
   }
   function holdStart(){
+    if (HID.shoot) return false;
     /* on defense the button is a press: you leave your feet now */
     if (DEFM) { if (phase === 'play') { IN.contest = true; SND().cue('squeak'); } return false; }
     if (phase !== 'play' || IN.holding || !haveBall()) return false;
@@ -600,7 +619,7 @@ function play(host, o){
     for (var k = 1; k < 5; k++) { var v = (P.openOf(st, st.off[k]) + 1) / 2 * (P.laneSafe ? P.laneSafe(st, k) : 1); if (v > bv) { bv = v; best = k; } }
     return best;
   }
-  function doPass(){ if (DEFM) { if (phase === 'play' && kind !== 'block') IN.steal = true; return; } if (phase !== 'play' || IN.holding || !haveBall()) return; IN.pass = target(); }
+  function doPass(){ if (HID.pass) return; if (DEFM) { if (phase === 'play' && kind !== 'block') IN.steal = true; return; } if (phase !== 'play' || IN.holding || !haveBall()) return; IN.pass = target(); }
   bPass.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); bPass.classList.add('dn'); bPass._t = performance.now(); doPass(); });
   bPass.addEventListener('pointerup', function(){ bPass.classList.remove('dn'); });
   bPass.addEventListener('pointercancel', function(){ bPass.classList.remove('dn'); });
@@ -627,7 +646,7 @@ function play(host, o){
   function keyDown(e){
     var k = String(e.key || '').toLowerCase();
     if (phase === 'replay') { e.preventDefault(); e.stopPropagation(); if (!e.repeat && RP && RP.t > 0.1) endReplay(); return; }
-    if (phase === 'end') { if ((k === 'enter' || k === ' ') && !e.repeat) { e.preventDefault(); e.stopPropagation(); finish(); } return; }
+    if (phase === 'end') { if ((k === 'enter' || k === ' ') && !e.repeat && o.panel !== false) { e.preventDefault(); e.stopPropagation(); finish(); } return; }
     if (KEYS[k]) { IN.keys[k] = true; e.preventDefault(); e.stopPropagation(); return; }
     if (k === ' ' || k === 'spacebar') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) holdStart(); return; }
     if (k === 'j' || k === 'e') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) doPass(); return; }
@@ -841,6 +860,7 @@ function play(host, o){
   function showEnd(){
     if (phase !== 'result') return;
     phase = 'end';
+    if (o.panel === false) { callEl.textContent = ''; if (o.ended) o.ended(res); return; }
     var eye = endEl.querySelector('.eye'), p = endEl.querySelector('p');
     eye.textContent = out.call; eye.className = 'eye' + (out.made ? '' : ' b');
     p.textContent = endText();
@@ -1019,7 +1039,39 @@ function play(host, o){
      the ball is in somebody else's hands (a pass, or the man you are guarding)
      it backs up until both of you are. */
   var CAM = null, KICK = 0, RIMS = 4;
-  function wanted(men){
+  /* WHO HAS TO BE IN IT. frame(list) backs the camera up until every man named
+     (1 to 4 is a teammate, or 'off2', 'def0') is in the picture with whoever has
+     the ball, you and the glass, clear of the bar and the controls, and
+     frame(null) sends it back in behind you. The one that asks is the page
+     (a play held for a decision). The possession asks for itself twice: see smart(). */
+  var ASKED = o.frame || null, OPEN = null, OPENT = 0, WIDE = null;
+  function frameOn(l){ ASKED = l && l.length ? l.slice() : null; }
+  function idOf(k){ return typeof k === 'number' ? 'off' + k : String(k); }
+  /* THE SMART PASS IS NEVER OUT OF SIGHT. On a phone a man in the corner is off
+     the side of a camera this close, and a shooter you cannot see is a pass
+     nobody makes. So when the ball stops with a man on you and somebody is
+     wide open with a clean lane, the camera backs off until he is in it. It has
+     to hold for a beat first and it stays a while, so it never pumps in and out,
+     and once you go at the rim it is behind you again. */
+  function smart(dt){
+    var on = 0, me = st.off[0];
+    if (o.smart && !DEFM && phase === 'play' && haveBall() && !IN.holding && !st.move && !st.backing && !(st.set && st.set.run) && !HID.pass && P.passTarget && P.laneSafe) {
+      var k = P.passTarget(st, [0, 0]), m = st.off[k];
+      if (m && P.openOf(st, m) > 0.5 && P.laneSafe(st, k) > 0.84 && P.openOf(st, me) < 0.1 && !(st.sprinting && (me.vy || 0) < -8) && hyp(me.x - P.RIM.x, me.y - P.RIM.y) > 8) on = k;
+    }
+    if (on) { OPENT = Math.min(1, OPENT + dt); if (OPENT > 0.3) { if (!OPEN || OPEN.k === on || OPEN.t > 0.8) OPEN = { k: on, t: OPEN && OPEN.k === on ? OPEN.t + dt : 0 }; else OPEN.t += dt; } }
+    else { OPENT = Math.max(0, OPENT - dt * 2); if (OPEN) { OPEN.t += dt; if (OPENT <= 0 && OPEN.t > 0.7 || !haveBall() || IN.holding) OPEN = null; } }
+    return OPEN ? ['off' + OPEN.k] : null;
+  }
+  /* worked out again only when somebody has moved, so it does not hunt */
+  function wideShot(list){
+    var key = list.map(function(m){ return m.id; }).join();
+    if (WIDE && WIDE.key === key && WIDE.w === Ly && list.every(function(m, i){ return hyp(m.x - WIDE.at[i][0], m.y - WIDE.at[i][1]) < 0.8; })) return WIDE.c;
+    var c = W3.wide(list, { w: Ly.w, top: Math.ceil(Ly.top / Ly.cell) + 2, feet: Ly.feet, man: Ly.man });
+    WIDE = { key: key, w: Ly, c: c, at: list.map(function(m){ return [m.x, m.y]; }) };
+    return c;
+  }
+  function wanted(men, dt){
     var by = {}; men.forEach(function(m){ by[m.side + m.i] = m; });
     var me = by[ME], v = { w: Ly.w, man: Ly.man, feet: Ly.feet }, bk = st.ball.at != null ? st.ball.at : st.ball.fly ? st.ball.fly.to : 0, bm = by['off' + bk] || me, half = Ly.w * 0.38, f = Ly.man * W3.DIST / 6.6;
     if (out && phase !== 'play') {
@@ -1030,22 +1082,26 @@ function play(host, o){
       var c0 = W3.behind(star.x, Math.min(star.y, 46), v); c0.hy = Math.min(c0.hy, Ly.h - 7 - c0.f * c0.h / v.dist);   /* his feet stay in it */
       return { c: c0, rate: 4.5, me: me };
     }
+    var see = ASKED || smart(dt);
+    if (see) { var l = [me], put = function(m){ if (m && l.indexOf(m) < 0) l.push(m); }; put(bm); see.forEach(function(k){ put(by[idOf(k)]); }); return { c: wideShot(l), rate: ASKED ? 6 : 4.5, me: me }; }
     if (!DEFM && IN.holding) { v.dist = W3.DIST * 0.86; v.lat = 2.3; return { c: W3.behind(me.x, me.y, v), rate: 5, me: me }; }
     if (bm === me && !st.ball.fly) return { c: W3.behind(me.x, me.y, v), rate: 9, me: me };
     /* two men: stand far enough back for both */
     var at = mid(me, bm), yaw = W3.yawAt(at.x, at.y), c = Math.cos(yaw), s = Math.sin(yaw), wide = Math.abs((me.x - bm.x) * c + (me.y - bm.y) * s) / 2, deep = Math.abs((me.x - bm.x) * s - (me.y - bm.y) * c) / 2;
     v.dist = Math.min(34, Math.max(W3.DIST + deep, (wide + 1.6) * f / half + deep * 0.4)); v.lat = DEFM ? 0.6 + 1.6 * clamp(1 - wide / 3, 0, 1) : 0.6; v.yaw = yaw; v.h = DEFM ? 11.5 : 10.5;
-    return { c: W3.behind(at.x, at.y, v), rate: DEFM ? 6 : 4, me: me };
+    /* and if that does not hold you both, the one that does */
+    var two = W3.behind(at.x, at.y, v), b = W3.holds(two, [me, bm], v);
+    if (!b || b.x0 < 2 || b.x1 > Ly.w - 2 || b.y1 > Ly.feet + 3) two = wideShot([me, bm]);
+    return { c: two, rate: DEFM ? 6 : 4, me: me };
   }
   function mid(a, b){ return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
   function cameraTo(men, dt){
     if (REDUCED) return CAM || (CAM = stillCamera(Ly));
-    var w = wanted(men), c = w.c;
+    var w = wanted(men, dt), c = w.c;
     if (!CAM) CAM = Object.assign({}, c);
     var k = 1 - Math.exp(-w.rate * dt), ky = 1 - Math.exp(-Math.min(w.rate, 4.2) * dt);
     ['x', 'y'].forEach(function(q){ CAM[q] += (c[q] - CAM[q]) * k; });
-    ['h', 'f', 'hy', 'yaw'].forEach(function(q){ CAM[q] += (c[q] - CAM[q]) * ky; });
-    CAM.cx = c.cx;
+    ['h', 'f', 'hy', 'yaw', 'cx', 'big'].forEach(function(q){ CAM[q] += (c[q] - CAM[q]) * (c.ok ? k : ky); });
     if (phase === 'play' || phase === 'ready') {
       CAM.yaw = W3.keepRim(CAM);
       /* and you, head to foot, inside the picture and over the controls */
@@ -1271,9 +1327,10 @@ function play(host, o){
      glass, in the screen's own pixels, in the frame that was just drawn. A man
      is [left, top, right, bottom, how tall in CSS pixels, the side we see (0
      his back), how far off he is in feet]. */
-  function view(){ var c = CAM || { x: 0, y: 0, f: 1, yaw: 0, h: 0 }, f0 = REDUCED ? c.f : Ly.man * W3.DIST / 6.6; return { z: c.f / f0, x: c.x, y: c.y, yaw: c.yaw, h: c.h }; }
+  function view(){ var c = CAM || { x: 0, y: 0, f: 1, yaw: 0, h: 0 }, f0 = REDUCED ? c.f : Ly.man * W3.DIST / 6.6; return { z: c.f / f0, x: c.x, y: c.y, yaw: c.yaw, h: c.h, asked: !!ASKED, open: OPEN ? OPEN.k : 0, big: c.big || 1 }; }
+  function still(){ var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.style.cssText = cv.style.cssText; try { c.getContext('2d').drawImage(cv, 0, 0); } catch (e) {} return c; }
   function look(){
-    if (!SEEN) return null;
+    if (!SEEN) return { z: 1, x: 0, y: 0, yaw: 0, me: ME, men: {}, rim: null, hoop: null, ball: null };
     var q = Ly.cell, men = {}, s = SEEN.hp.s, S1 = SEEN;
     Object.keys(S1.drawn).forEach(function(id){ var d = S1.drawn[id]; men[id] = d ? [(d.x - d.h * 0.16) * q, (d.fy - d.h) * q, (d.x + d.h * 0.16) * q, d.fy * q].map(Math.round).concat([d.h * q / Ly.dpr, d.dir, +d.d.toFixed(2)]) : null; });
     var g1 = W3.project(S1.cam, -3, 4, 12.7), g2 = W3.project(S1.cam, 3, 4, 9);
@@ -1318,7 +1375,7 @@ function play(host, o){
   callEl.className = 'ps-call';
   callEl.textContent = o.intro || ({ buzzer: 'Your ball', post: 'On the block', poster: 'Runout', clutch: 'Your ball' }[kind] || 'Your ball');
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (x) {}
-  var api = { st: st, root: root, stop: stop, phase: function(){ return phase; }, answer: function(){ return ans; }, result: function(){ return res; }, layout: function(){ return Ly; }, view: view, look: look, target: target, stick: function(s){ return turned(s); }, painted: function(){ return CM.paints(); }, texPaints: function(){ return W3.made() - MADE0; }, texSlices: function(){ return SLICES; }, texReady: function(){ return !!(W && W.tex().ready); },
+  var api = { st: st, root: root, stop: stop, phase: function(){ return phase; }, answer: function(){ return ans; }, result: function(){ return res; }, layout: function(){ return Ly; }, view: view, look: look, frame: frameOn, still: still, hide: hide, word: function(t){ root.querySelector('.ps-bug .cx').textContent = t || ''; }, target: target, stick: function(s){ return turned(s); }, painted: function(){ return CM.paints(); }, texPaints: function(){ return W3.made() - MADE0; }, texSlices: function(){ return SLICES; }, texReady: function(){ return !!(W && W.tex().ready); },
     fx: function(){ return { green: FX.green, spawned: FX.spawned, flashed: FX.flashed, word: FX.word, wordAt: FX.wordAt, me: meAt, rise: fbk.classList.contains('rise') }; },
     hold: function(){ return { on: IN.holding, pos: IN.pos, zone: IN.zone }; },
     kits: function(){ return K5.opts; } };
@@ -1379,7 +1436,7 @@ function optsFor(L, card, me){
   var mates = spec.mates.map(function(m2, i){ return m2.real ? { faceless: true } : { look: B.lookFor('mate:' + m2.n + (i ? ':' + i : '')), num: B.hash(m2.n + i) % 40 + 1 }; });
   return { spec: spec, card: card, me: me || { look: L.look || B.lookFor(L.seed), c1: k.primary, c2: k.secondary, num: L.num, age: L.age },
     c1: k.primary, c2: k.secondary, oc: ok ? ok.primary : '#3a4566', oc2: ok ? ok.secondary : '#c9ccd6',
-    small: !team && !(L.am && L.am.college), room1: road && ok ? ok.primary : k.primary, road: road, home: home, away: away, mates: mates, tag: card.eyebrow || '' };
+    smart: true, small: !team && !(L.am && L.am.college), room1: road && ok ? ok.primary : k.primary, road: road, home: home, away: away, mates: mates, tag: card.eyebrow || '' };
 }
 
 // ─── practice: #play=buzzer, post, poster, clutch, stop, steal or block ─────────────────────────

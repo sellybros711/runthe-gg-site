@@ -84,6 +84,17 @@ for (const [name, w, man, feet, top] of [['390x844', 168, 87.7, 274, 24], ['1440
   ok(under === n, `${name}: the rim is over your head on the screen (${under} of ${n})`);
   ok(behind === n, `${name}: facing it, we see your back, but for right under it (${behind} of ${n})`);
 }
+/* A SHOT THAT HOLDS EVERYBODY ASKED FOR (live.frame, 2026-12-24): four
+   teammates out to both corners, with the man on the ball and the glass. Every
+   spacing the possession starts in, and two hundred made up ones. */
+for (const [name, v] of [['390x844', { w: 168, man: 87.7, feet: 274, top: 26 }], ['1440x900', { w: 480, man: 97.9, feet: 260, top: 20 }]]) {
+  let h = 7; const rnd = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; }, sets = Object.values(P.KINDS).map((k) => [k.set.you, ...k.set.mates].map(([x, y]) => ({ x, y })));
+  sets.push([[0, 28], [-23, 3], [23, 3], [-22, 20], [22, 20]].map(([x, y]) => ({ x, y })), [[-20, 24], [23, 3], [-23, 4], [18, 30], [0, 8]].map(([x, y]) => ({ x, y })));
+  for (let i = 0; i < 200; i++) sets.push([0, 1, 2, 3, 4].map((k) => ({ x: (rnd() - 0.5) * 46, y: k ? 3 + rnd() * 34 : 14 + rnd() * 26 })));
+  let held = 0, small = 1e9; const bad = [];
+  for (const s of sets) { const c = W3.wide(s, v), in2 = s.every((m) => { const p = W3.project(c, m.x, m.y, 0), H = 6.6 * p.s * c.big; small = Math.min(small, H); return p.d > 5 && p.x - 0.2 * H >= 0 && p.x + 0.2 * H <= v.w && p.y <= v.feet + 1 && p.y - H >= v.top - 1; }), g = [[-3, 12.7], [3, 12.7], [-3, 9], [3, 9]].every(([x, z]) => { const p = W3.project(c, x, 4, z); return p.x >= 0 && p.x <= v.w && p.y >= v.top - 1 && p.y <= v.feet; }); if (c.ok && in2 && g) held++; else bad.push(JSON.stringify(s.map((m) => [m.x | 0, m.y | 0]))); }
+  ok(sets.length > 200 && held === sets.length, `${name}: asked for five men, it holds all five and the glass, clear of the bar and the controls (${held} of ${sets.length}, the smallest man ${small.toFixed(0)} cells${bad.length ? ', not ' + bad[0] : ''})`);
+}
 ok(P.RIM.x === W3.RIM.x && P.RIM.y === W3.RIM.y, `the rim is where the possession has it (${W3.RIM.x}, ${W3.RIM.y})`);
 
 section('4. a turn is a turn, and nobody flickers between two sizes');

@@ -48,7 +48,14 @@ function ih(a, b){ var h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 66826
 var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function band(v, n, x, y){ return Math.min(n, Math.floor(clamp(v, 0, 1) * n + BAYER[(y & 3) * 4 + (x & 3)] / 16)) / n; }
 
-var GLYPH = { R: ['1110', '1001', '1110', '1010', '1001'], U: ['1001', '1001', '1001', '1001', '0110'], N: ['1001', '1101', '1011', '1001', '1001'], T: ['111', '010', '010', '010', '010'], H: ['1001', '1001', '1111', '1001', '1001'], E: ['111', '100', '110', '100', '111'], F: ['111', '100', '110', '100', '100'], L: ['100', '100', '100', '100', '111'], O: ['0110', '1001', '1001', '1001', '0110'], ' ': ['00', '00', '00', '00', '00'],
+var GLYPH = { ' ': ['00', '00', '00', '00', '00'], '-': ['000', '000', '111', '000', '000'], '!': ['1', '1', '1', '0', '1'],
+  A: ['0110', '1001', '1111', '1001', '1001'], B: ['1110', '1001', '1110', '1001', '1110'], C: ['0111', '1000', '1000', '1000', '0111'], D: ['1110', '1001', '1001', '1001', '1110'],
+  E: ['111', '100', '110', '100', '111'], F: ['111', '100', '110', '100', '100'], G: ['0111', '1000', '1011', '1001', '0111'], H: ['1001', '1001', '1111', '1001', '1001'],
+  I: ['111', '010', '010', '010', '111'], J: ['0011', '0001', '0001', '1001', '0110'], K: ['1001', '1010', '1100', '1010', '1001'], L: ['100', '100', '100', '100', '111'],
+  M: ['10001', '11011', '10101', '10001', '10001'], N: ['1001', '1101', '1011', '1001', '1001'], O: ['0110', '1001', '1001', '1001', '0110'], P: ['1110', '1001', '1110', '1000', '1000'],
+  Q: ['0110', '1001', '1001', '1011', '0111'], R: ['1110', '1001', '1110', '1010', '1001'], S: ['0111', '1000', '0110', '0001', '1110'], T: ['111', '010', '010', '010', '010'],
+  U: ['1001', '1001', '1001', '1001', '0110'], V: ['101', '101', '101', '101', '010'], W: ['10001', '10001', '10101', '11011', '10001'], X: ['101', '101', '010', '101', '101'],
+  Y: ['101', '101', '010', '010', '010'], Z: ['1111', '0001', '0110', '1000', '1111'],
   0: ['111', '101', '101', '101', '111'], 1: ['010', '110', '010', '010', '111'], 2: ['111', '001', '111', '100', '111'], 3: ['111', '001', '111', '001', '111'], 4: ['101', '101', '111', '001', '001'], 5: ['111', '100', '111', '001', '111'], 6: ['111', '100', '111', '101', '111'], 7: ['111', '001', '010', '010', '010'], 8: ['111', '101', '111', '101', '111'], 9: ['111', '101', '111', '001', '111'], '.': ['0', '0', '0', '0', '1'] };
 function wordRows(w){ var out = ['', '', '', '', '']; String(w).split('').forEach(function(ch){ var g = GLYPH[ch] || GLYPH[' ']; for (var i = 0; i < 5; i++) out[i] += g[i] + '0'; }); return out; }
 
@@ -61,7 +68,10 @@ var T = 8, X0 = -36, FY0 = -10, FW = 576, FH = 472;
 var CT = 3, CW = 336, CROWS = 30, CH = CROWS * 9;
 var BT = 8, BW = 192, BH = 23;
 var CACHE = [], MADE = 0;
-function texKey(c){ return [c.c1, c.c2, c.mine, c.theirs, c.small ? 1 : 0].join('|'); }
+/* the words on the boards behind the basket: ours, unless whoever is playing on
+   the floor says otherwise (a name of up to 16 letters) */
+function wordOf(c){ return String(c.boards || 'RUN THE FLOOR').toUpperCase().slice(0, 16); }
+function texKey(c){ return [c.c1, c.c2, c.mine, c.theirs, c.small ? 1 : 0, wordOf(c)].join('|'); }
 function tex(c){
   var key = texKey(c);
   for (var i = 0; i < CACHE.length; i++) if (CACHE[i].key === key) return CACHE[i];
@@ -137,11 +147,11 @@ function painter(co){
     }
   }
   function boards(){
-    var sign = wordRows('RUN THE FLOOR'), dk = mixc(c1, [8, 9, 18], 0.5), lt = mixc(c1, [255, 255, 255], 0.35);
+    var sign = wordRows(wordOf(co)), sc = Math.min(2.5, (BW - 16) / sign[0].length), dk = mixc(c1, [8, 9, 18], 0.5), lt = mixc(c1, [255, 255, 255], 0.35);
     for (var y = 0; y < BH; y++) for (var x = 0; x < BW; x++) {
       var z = BH - 1 - y, c = z < 2 || z > BH - 3 ? lt : dk;
       if (z > BH - 2) c = [206, 210, 226];
-      var gx = Math.floor((x - (BW - sign[0].length * 2.5) / 2) / 2.5), gy = Math.floor((y - 5) / 2.6);
+      var gx = Math.floor((x - (BW - sign[0].length * sc) / 2) / sc), gy = Math.floor((y - 5) / 2.6);
       if (gx >= 0 && gy >= 0 && gy < 5 && sign[gy].charAt(gx) === '1') c = INK;
       if (x < 6 || x >= BW - 6) c = z < 2 || z > BH - 3 ? lt : c1;
       board[y * BW + x] = pack(c);
@@ -231,7 +241,7 @@ var DIST = 12.5, HIGH = 10.5, LAT = 1.3;
 function yawAt(x, y){ var a = Math.atan2(RIM.x - x, Math.max(1.5, y - RIM.y + 3)); return clamp(a * 0.82, -1.2, 1.2); }
 function behind(x, y, v){
   var dist = v.dist || DIST, h = v.h || HIGH, lat = v.lat == null ? LAT : v.lat, f = v.f || v.man * DIST / 6.6, yaw = v.yaw == null ? yawAt(x, y) : v.yaw;
-  var c = { yaw: yaw, h: h, f: f, cx: v.w / 2, hy: v.feet - v.man * HIGH / 6.6, x: 0, y: 0 };
+  var c = { yaw: yaw, h: h, f: f, big: 1, w: v.w, cx: v.w / 2, hy: v.feet - v.man * HIGH / 6.6, x: 0, y: 0 };
   /* the rim is never off the side of the picture */
   for (var i = 0; i < 3; i++) {
     var D = dirs(c); c.x = clamp(x - D.fx * dist + D.rx * lat, -3.5 - XB, XB + 3.5); c.y = y - D.fy * dist + D.ry * lat;
@@ -240,7 +250,41 @@ function behind(x, y, v){
   return c;
 }
 /* the nearest way of looking to this one that has the whole glass in it */
-function keepRim(c){ var a = Math.atan2(RIM.x - c.x, c.y - RIM.y), d = Math.hypot(RIM.x - c.x, RIM.y - c.y), lim = Math.max(0.05, Math.atan(c.cx / c.f) - Math.atan(3.6 / Math.max(6, d)) - 0.02); return clamp(c.yaw, a - lim, a + lim); }
+function keepRim(c){
+  var a = Math.atan2(RIM.x - c.x, c.y - RIM.y), m = Math.atan(3.6 / Math.max(6, Math.hypot(RIM.x - c.x, RIM.y - c.y))) + 0.02, l = Math.atan(c.cx / c.f) - m, r = Math.atan(((c.w || c.cx * 2) - c.cx) / c.f) - m;
+  return clamp(c.yaw, a - Math.max(0.05, r), a + Math.max(0.05, l));
+}
+/* A SHOT THAT HOLDS EVERYBODY ASKED FOR. men are the spots ({ x, y, z }) that
+   have to be in it, head to foot; the whole glass always is. v is the picture:
+   { w, top, feet (the rows it has between the bar and the controls), man, yaw
+   (the way it would rather look) }. It starts from behind men[0] and backs up
+   and rises until they fit, turning as little as it can, and gives the camera,
+   with ok false if nothing held them all. The farther back it stands the
+   bigger the men are drawn for the floor, so nobody turns into a dot. */
+function holds(c, men, v){
+  var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, add = function(x, y){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }, big = c.big || 1;
+  for (var i = 0; i < men.length; i++) { var p = project(c, men[i].x, men[i].y, 0); if (p.d < 7) return null; var hw = 1.9 * p.s * big; add(p.x - hw, p.y + 2); add(p.x + hw, p.y - (6.9 * big + (men[i].z || 0)) * p.s - 9); }
+  [[-3.2, 12.9], [3.2, 12.9]].forEach(function(q){ var g = project(c, q[0], 4, q[1]); if (g.d < 7) x1 = 1e9; add(g.x, g.y); });
+  return { x0: x0, x1: x1, y0: y0, y1: y1 };
+}
+function wide(men, v){
+  var f = v.man * DIST / 6.6, lead = men[0], cx = 0, i, best = null, want = v.yaw == null ? yawAt(lead.x, lead.y) : v.yaw;
+  men.forEach(function(m){ cx += m.x / men.length; });
+  for (var t = 0; t <= 1.0001; t += 0.04) {
+    var dist = DIST + t * 62, h = HIGH + t * 26, big = 1 + t * 0.6;
+    for (var k = 0; k <= 12; k++) for (var sg = k ? -1 : 1; sg <= 1; sg += 2) {
+      var yaw = want * (1 - t * 0.7) + sg * k * 0.09; if (Math.abs(yaw) > 1.25) continue;
+      var D = { fx: Math.sin(yaw), fy: -Math.cos(yaw) }, a = { x: lead.x + (cx - lead.x) * Math.min(1, t * 3), y: lead.y }, c = { yaw: yaw, h: h, f: f, cx: v.w / 2, w: v.w, hy: 0, big: big, x: clamp(a.x - D.fx * dist, -3.5 - XB, XB + 3.5), y: a.y - D.fy * dist };
+      var b = holds(c, men, v); if (!b) continue;
+      var over = Math.max(0, b.x1 - b.x0 - (v.w - 8)) + Math.max(0, b.y1 - b.y0 - (v.feet - v.top - 2));
+      if (over > 0 && best && over >= best.over) continue;
+      /* slid so what it holds is in the middle, standing on the controls */
+      c.cx += clamp((v.w - b.x0 - b.x1) / 2, 4 - b.x0, v.w - 4 - b.x1); c.hy = Math.min(v.feet - b.y1, v.top + 1 - b.y0 + (v.feet - v.top - 2 - b.y1 + b.y0) * 0.75);
+      c.over = over; c.ok = over <= 0; if (c.ok) return c; best = c;
+    }
+  }
+  return best;
+}
 /* which eighth of a turn we see of a man facing `face` at x, y */
 function side8(cam, x, y, face){ var toward = Math.atan2(x - cam.x, cam.y - y), k = Math.round((face - toward) / (Math.PI / 4)); return ((k % 8) + 8) % 8; }
 
@@ -424,7 +468,7 @@ function make(cv, colours){
   return S;
 }
 
-var api = { API_VERSION: 1, DIST: DIST, HIGH: HIGH, LAT: LAT, behind: behind, keepRim: keepRim, yawAt: yawAt, side8: side8, make: make, tex: tex, project: project, dirs: dirs, ballArt: ballArt, manArt: manArt, stepH: stepH, RIM: RIM, RIMZ: RIMZ, XB: XB, YB: YB, HB: HB, made: function(){ return MADE; }, cached: function(){ return MEN.size; } };
+var api = { API_VERSION: 1, DIST: DIST, HIGH: HIGH, LAT: LAT, behind: behind, wide: wide, holds: holds, keepRim: keepRim, yawAt: yawAt, side8: side8, make: make, tex: tex, project: project, dirs: dirs, ballArt: ballArt, manArt: manArt, stepH: stepH, RIM: RIM, RIMZ: RIMZ, XB: XB, YB: YB, HB: HB, made: function(){ return MADE; }, cached: function(){ return MEN.size; } };
 if (root) root.RTF_3P = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

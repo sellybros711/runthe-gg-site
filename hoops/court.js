@@ -525,8 +525,10 @@ function stage(host, opts){
     var men = seat(s), me = men.filter(function(m){ return m.who === 'me'; })[0] || men[0] || { x: 0, y: 24, z: 0 }, b = ball3(s.ball, men);
     /* the camera: behind him, in over his shoulder once he goes up, then it
        holds there and lets the ball go */
-    var up = !!me.a && /^(shot|dunk|lay)/.test(me.a.pose), v = { w: B3.w, man: B3.man, feet: B3.feet, dist: up ? 11.2 : W3.DIST, lat: (up ? 2.3 : W3.LAT) * (opts.centre ? 0.35 : 1), f: B3.man * W3.DIST / 6.6 * (up ? 1.08 : 1) }, c = W3.behind(me.x, Math.max(me.y, 9), v), k = REDUCED ? 1 : 1 - Math.exp(-6 * dt);
-    c.hy = Math.min(B3.hy, B3.feet + 3 - c.f * c.h / v.dist);   /* his feet stay in it as it comes in */
+    var up = !!me.a && /^(shot|dunk|lay)/.test(me.a.pose), v = { w: B3.w, man: B3.man, feet: B3.feet, dist: up ? 11.2 : W3.DIST, lat: (up ? 2.3 : W3.LAT) * (opts.centre ? 0.35 : 1), f: B3.man * W3.DIST / 6.6 * (up ? 1.08 : 1) }, c, k = REDUCED ? 1 : 1 - Math.exp(-6 * dt);
+    /* his feet stay in it as it comes in, and the top of the glass does: on a
+       low screen it stands back until both do */
+    for (var n = 0; n < 12; n++) { c = W3.behind(me.x, Math.max(me.y, 9), v); c.hy = Math.min(B3.hy, B3.feet + 3 - c.f * c.h / v.dist); if (W3.project(c, 0, 4, 12.9).y > 2) break; v.dist += 1; }
     if (!st.cam3) st.cam3 = c; else ['x', 'y', 'yaw', 'f', 'h', 'hy'].forEach(function(q){ st.cam3[q] += (c[q] - st.cam3[q]) * k; });
     var shot = Object.assign({}, st.cam3), kick = s.rimShake ? (s.rimShake % 2 ? 1 : -1) : 0;
     if (st.shake > 0.25) { kick += (Math.floor(now * 60) % 2 ? -1 : 1) * Math.round(st.shake); st.shake *= 0.8; } else st.shake = 0;
