@@ -772,7 +772,13 @@ function playChunk(L, chunk, beats) {
     s.g = g;
     if (rng() < gameP(net, home)) { s.w++; box[box.length - 1][3] = 1; } else s.l++;
   }
+  /* The minutes cost the body, and the feed says so. The size is his minutes a
+     night over the stretch, games missed or not, so a stretch he sat out is
+     not put on minutes he never played. */
+  const was = L.m.health;
   bump(L, { health: -Math.round(role.min * 0.1 * ((to - from + 1) / 27)) });
+  if (L.m.health !== was) beats.push(whyBeat('health', 'Health', was, L.m.health, box.some((r) => r[4] >= 0)
+    ? 'The cost of about ' + per(Math.round(role.min), 'minutes') + ' a night.' : 'The season wears on you, even when you sit.'));
 }
 
 function perGame(s) {
@@ -1276,7 +1282,7 @@ const MOMENTS = {
       { label: 'Drive and kick it out', hint: 'Find the open man', p: 0.38 },
     ] },
   ft: { w: () => 2, scene: 'Free throw line', title: 'Down one, two free throws',
-    text: (L, o) => 'Fouled with two seconds left against the ' + o + ". The whole building's trying to get in your head.",
+    text: (L, o) => 'Down one to the ' + o + '. Two free throws. Make both.',
     opts: (L) => [
       { label: 'Step right to the line', hint: feel(L.rt.sho, 'Your stroke is automatic', 'Breathe and shoot', 'Hope your form holds'), p: clamp(0.6 + (L.rt.sho - 50) * 0.006 + (L.rt.iq - 50) * 0.002, 0.42, 0.95), play: 'ft' },
       { label: 'Let them ice you', hint: 'Two timeouts, a long wait', p: clamp(0.56 + (L.rt.sho - 50) * 0.006 + (L.rt.iq - 50) * 0.004, 0.4, 0.93) },
@@ -1551,15 +1557,17 @@ ANSWER.clutch = function(L, card, i, opt, rng, beats, touch, touches) {
   }
   cur.games.push(made ? 1 : 0);
   if (made) { cur.w = 4; L.flags.g7 = (L.flags.g7 || 0) + 1; clutchHit(L, beats); remember(L, 'g7.made', true); bump(L, { fame: 10, morale: 10 }); text = 'Good! Series over. You\'ll be watching that one for the rest of your life.'; tone = 'gold'; }
-  else { cur.l = 4; bump(L, { morale: -10 }); text = 'No good. The whole building goes quiet.'; tone = 'bad'; }
+  else { cur.l = 4; bump(L, { morale: -10 }); text = 'No good. ' + g7Hush(card); tone = 'bad'; }
   logIt(L, 'Game 7 against the ' + nick(cur.opp) + ': ' + (made ? 'hit the winner.' : 'missed the last shot.'), made ? 'gold' : 'bad');
   endSeries(L, beats);
   return { text, tone, made, won, shots, contest };
 };
+/* A lost Game 7 is quiet at home and loud on the road. */
+const g7Hush = (card) => card.ctx && (card.ctx.home === false || card.ctx.home === 0) ? 'Their whole building erupts.' : 'The whole building goes quiet.';
 /* The last possession of a duel game, told by what you did and how it went. */
 const G7_TEXT = {
   shot: { MW: 'Good! Series over. You\'ll watch that one for the rest of your life.', ML: 'Good! Then they go the length of the floor in 1.4 seconds. Series over the wrong way.',
-    mW: 'No good. {dmate} flies in and tips it home at the horn. Series!', mL: 'No good. The whole building goes quiet.' },
+    mW: 'No good. {dmate} flies in and tips it home at the horn. Series!', mL: 'No good. {quiet}' },
   pass: { MW: 'You draw two and find {dmate}. Splash. Series!', ML: 'You find {dmate}. He buries it. They answer at the horn.',
     mW: 'The pass is late. {dmate} forces it up and it rolls in. Series!', mL: 'The pass is late. The shot clock beats him. Series over.' },
 };
@@ -1580,7 +1588,7 @@ function duelGame(L, base, made, rng, card, i, beats, label) {
   }
   if (i === 3 && mate) relate(L, 'tm', made ? 16 : 8, 'You trusted him with the last possession of ' + label + '.', mate);
   else if (!made && won && mate) relate(L, 'tm', 10, 'He saved you in ' + label + '.', mate);
-  const text = (label === 'Game 7' ? G7_TEXT : AM_TEXT)[i === 3 ? 'pass' : 'shot'][(made ? 'M' : 'm') + (won ? 'W' : 'L')].replace(/\{dmate\}/g, mate || 'A teammate');
+  const text = (label === 'Game 7' ? G7_TEXT : AM_TEXT)[i === 3 ? 'pass' : 'shot'][(made ? 'M' : 'm') + (won ? 'W' : 'L')].replace(/\{dmate\}/g, mate || 'A teammate').replace('{quiet}', g7Hush(card));
   return { won, text };
 }
 // ─── the offseason ──────────────────────────────────────────────────────────
