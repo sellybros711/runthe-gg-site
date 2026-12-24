@@ -178,6 +178,12 @@ const runIt = (sc, i, day) => {
   const mine = [...fs.readFileSync(path.join(HERE, 'index.html'), 'utf8').matchAll(/src="\/hoops\/([a-z0-9-]+\.js)\?v=(\d+)"/g)].map((m) => [m[1], m[2]]), theirs = pin('hoops/index.html');
   all(mine, ([f, v]) => theirs[f] !== v && `${f} is v${v} here and v${theirs[f]} in hoops/index.html`, '9 every script from hoops is asked for by the number hoops uses');
   ok(mine.length >= 4 && !fs.readdirSync(HERE).some((f) => ['possession.js', 'possession-ui.js', 'baller.js', 'sound.js'].includes(f)), '9 and none of them is a copy');
+  /* a painter that starts leaning on another hoops file says so here, by name, before a blank court does */
+  const SPARE = ['RTF_CAREER', 'RTF_CAREER_UI', 'RTF_PAGE', 'RTF_ENGINE', 'RTF_WARD', 'RTF_COURT', 'RTF_LIFE', 'RTF_KIT'];
+  const src = (f) => fs.readFileSync(path.join(ROOT, 'hoops', f), 'utf8'), files = fs.readdirSync(path.join(ROOT, 'hoops')).filter((f) => f.endsWith('.js')), have = mine.map((m) => m[0]);
+  const wants = [...new Set(have.flatMap((f) => [...src(f).matchAll(/\bRTF_[A-Z0-9_]+\b/g)].map((m) => m[0])))].filter((n) => !SPARE.includes(n));
+  const from = (n) => files.find((f) => new RegExp('\\.' + n + '\\s*=[^=]').test(src(f)));
+  all(wants, (n) => from(n) && !have.includes(from(n)) && `${n} is in hoops/${from(n)}, which floor-general/index.html does not load`, '9 everything the painter leans on is loaded');
   const font = (f) => [...new Set([...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/fonts\/([a-z0-9-]+\.woff2\?v=\d+)/g)].map((m) => m[1]))].sort().join();
   ok(font('floor-general/index.html') && font('floor-general/index.html') === font('hoops/index.html'), '9 the faces too');
   const spec = (k, s) => ({ kind: k, seed: s, you: { n: 'A', rt: { ath: 75, pla: 75, sho: 75, fin: 75, iq: 75, reb: 60, def: 70 }, pos: 'PG' }, mates: [1, 2, 3, 4].map(() => ({ n: 'B', ovr: 75 })), opp: 76, look: 'drop' });
