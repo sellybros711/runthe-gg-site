@@ -1,7 +1,7 @@
 /* Run The Course: one thumb.
  *
  * Drag anywhere for a floating joystick. Tap to travel there. WASD or the
- * arrow keys on a desktop. Only the first finger counts: no pinch, no second
+ * arrow keys on a desktop, where a mouse drag steers too, with no joystick drawn. Only the first finger counts: no pinch, no second
  * touch. Every input becomes a command for the sim, and only when it changes
  * (the stick is 16 headings), so a shift's command log stays small.
  *
@@ -27,7 +27,7 @@ export function createInput(el, stick, { onDir, onTap, onLeave, busy }) {
       if (!moved && d < DEAD) return;
       moved = true;
       const k = Math.min(1, 44 / d);
-      stick.style.display = 'block';
+      if (e.pointerType !== 'mouse') stick.style.display = 'block';   // the stick is a thumb's: a mouse has its own pointer to look at
       stick.style.transform = 'translate(' + (ox - 56) + 'px,' + (oy - 56) + 'px)';
       stick.firstElementChild.style.transform = 'translate(' + dx * k + 'px,' + dy * k + 'px)';
       setDir(fromVec(dx, dy));

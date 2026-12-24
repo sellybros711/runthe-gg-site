@@ -2905,8 +2905,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "144",
-      "sha": "6299fbe742d515fe"
+      "v": "145",
+      "sha": "7fc99266a90b8e33"
     }
   },
   "disclaimer.html": {
@@ -3987,44 +3987,44 @@
   },
   "course/main.js": {
     "config.js": {
-      "v": "55",
-      "sha": "8a49efd3bac9598d"
+      "v": "56",
+      "sha": "63d0a532f560499e"
     },
     "map.js": {
-      "v": "21",
-      "sha": "e5d4dafc59b48028"
+      "v": "22",
+      "sha": "08195560aa0cbe7c"
     },
     "sim.js": {
-      "v": "62",
-      "sha": "c4a2972c1ffbacf4"
+      "v": "63",
+      "sha": "5e8496e786edf5f0"
     },
     "shot.js": {
       "v": "4",
       "sha": "90073ff9cc6bf972"
     },
     "bot.js": {
-      "v": "57",
-      "sha": "e38eaae498e93fe0"
+      "v": "58",
+      "sha": "aaad3a0494229f7e"
     },
     "store.js": {
-      "v": "61",
-      "sha": "0e101fc4e55ce38b"
+      "v": "62",
+      "sha": "0ecb068d73f34b0c"
     },
     "analytics.js": {
       "v": "1",
       "sha": "4b1861230ba2d6dd"
     },
     "input.js": {
-      "v": "3",
-      "sha": "aa56c094b28d4a53"
+      "v": "4",
+      "sha": "3f44d34e25f56e47"
     },
     "render.js": {
-      "v": "90",
-      "sha": "a68d3b260f524f7d"
+      "v": "91",
+      "sha": "3488a3b45e5ae230"
     },
     "story.js": {
-      "v": "7",
-      "sha": "8ba0671d4138ad58"
+      "v": "8",
+      "sha": "8eec6c8c3b57da69"
     },
     "share.js": {
       "v": "1",
@@ -4195,8 +4195,8 @@
   },
   "course/map.js": {
     "links.js": {
-      "v": "4",
-      "sha": "d6f66239ea72adb5"
+      "v": "5",
+      "sha": "dcbdbebb0ba75880"
     }
   },
   "course/sim.js": {
@@ -4217,20 +4217,20 @@
   },
   "course/bot.js": {
     "sim.js": {
-      "v": "62",
-      "sha": "c4a2972c1ffbacf4"
+      "v": "63",
+      "sha": "5e8496e786edf5f0"
     }
   },
   "course/store.js": {
     "sim.js": {
-      "v": "62",
-      "sha": "c4a2972c1ffbacf4"
+      "v": "63",
+      "sha": "5e8496e786edf5f0"
     }
   },
   "course/render.js": {
     "land.js": {
-      "v": "11",
-      "sha": "bdda8c3c327b7d35"
+      "v": "12",
+      "sha": "f6ac06eb59ba988c"
     },
     "crew.js": {
       "v": "2",
@@ -4239,6 +4239,12 @@
     "grown.js": {
       "v": "3",
       "sha": "fdaf727ad281a949"
+    }
+  },
+  "course/story.js": {
+    "sim.js": {
+      "v": "63",
+      "sha": "5e8496e786edf5f0"
     }
   },
   "mythiball/proto3d/park.js": {

@@ -13,7 +13,7 @@ export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo
 const holeUps = () => { const o = {}; for (let n = 1; n <= 18; n++) o['hole_' + n] = Object.assign({ name: 'Hole ' + n, hole: n, max: 4, costs: [145, 850, 2600], band: n < 4 ? 0.65 : n < 10 ? 1 : 1.5, fee: 0.25 }, n > 3 ? { needs: 'hole_' + n } : {}); return o; };
 
 export const CONFIG = {
-  version: 47,
+  version: 48,
   schema: 1,
 
   shift: {
@@ -333,7 +333,7 @@ export const CONFIG = {
     ]
   },
 
-  /* TWO CLUBS (the owner, 2026-12-07). After a won Tour season (`needTour`) the Clubhouse sells the land by the sea.
+  /* TWO CLUBS (the owner, 2026-12-07). After a season won in chapter `tier` (`needTour` of them) the Clubhouse sells the land by the sea.
      Opening a club earns a Legacy star: `legacyFee` more on every green fee, at every club. Each club has its own
      cash. The club you are not at sends you part of its usual day (`take`, a running average that moves `takeBlend`
      toward each day you run it): with a General Manager, `share` of it from level 1 to level `max`, times the part of
@@ -355,7 +355,7 @@ export const CONFIG = {
     { name: 'Dear', fee: 1.25, grand: 0.6, book: 0.74, spend: 1, score: -0.06, tip: 1, pat: 0.9 },
     { name: 'Premium', fee: 1.5, grand: 0.95, book: 0.6, spend: 1, score: -0.12, tip: 1, pat: 0.8 },
     { name: 'Top dollar', fee: 2, grand: 0.8, book: 0.4, spend: 1, score: -0.2, tip: 1, pat: 0.7 }] },
-  clubs: { needTour: 1, landCost: 400000, takeBlend: 0.2, legacyFee: 0.1,
+  clubs: { needTour: 1, tier: 'tour', landCost: 400000, takeBlend: 0.2, legacyFee: 0.1,
     gm: { cost: 60000, growth: 1.6, max: 5, share: [0.5, 0.9] },
     unmanaged: { share: 0.2, fade: 0.02, slip: 0.03, floor: 3, least: 2000 },
     lands: { home: { name: 'The Home Club' }, links: { name: 'The Links', buy: 'Buy the land by the sea' } } },
@@ -429,29 +429,33 @@ export const CONFIG = {
     }
   },
 
-  /* MEMBERS (the owner, 2026-12-01: daily dues). A Semi-Private course starts with `start` members. Each pays `dues` every
+  /* MEMBERS (the owner, 2026-12-01: daily dues). A course of chapter `from` starts with `start` members. Each pays `dues` every
      morning, played or not. At the end of a day, a day whose reviews average `happy` or better wins `join` new members a star
      above 3.0; one below `sad` loses `leave`. The most a course can hold is `perHole` for every open hole. */
-  members: { start: 10, dues: 6, happy: 3.8, sad: 3, join: 3, leave: 4, perHole: 6,
+  members: { from: 'semi', start: 10, dues: 6, happy: 3.8, sad: 3, join: 3, leave: 4, perHole: 6,
     byTier: { club: { dues: 10, perHole: 9 }, tour: { dues: 14, perHole: 12 } } },   // a later chapter's members pay more, and more fit
 
   /* TOURNAMENTS (the owner, 2026-12-01: "Tournaments"). From `fromDay`, the clubhouse card books one for
-     tomorrow for `cost`, once every `every` days. On the day: `groups` times the groups, every group a foursome,
-     entry at `fee` times the fee, and every review counts `weight` times. The day's card has the winner and the
-     top five. Names go round `names`; the field's golfers are named from `first` and `last`. */
+     tomorrow, once every `every` days. On the day: `groups` times the groups, every group a foursome, and every review
+     counts `weight` times. The day's card has the winner and the top five. Names go round `names`; the field's golfers
+     are named from `first` and `last`.
+     ITS MONEY IS A SHARE OF THE USUAL DAY, as a decision's is (situations; 2026-12-24): `cost` to book it, and `entry`, which
+     the whole field pays between them (sim.js tourneyPay). It was $200, and 1.5 times the fee: with foursomes, all eighteen holes and
+     the Championship Tees on top of each other, a late course took four usual days in one. Food, carts and tips come on top. */
   tourney: {
-    fromDay: 7, every: 5, cost: 200, groups: 1.25, fee: 1.5, weight: 2, board: 5,
+    fromDay: 7, every: 5, cost: 0.4, groups: 1.25, entry: 0.95, weight: 2, board: 5,
     names: ['Spring Classic', "Mayor's Cup", 'Founders Open', 'Harvest Scramble', 'Twilight Invitational', 'Club Championship'],
     first: ['Al', 'Bev', 'Carl', 'Dot', 'Ed', 'Fran', 'Hank', 'Ivy', 'Jo', 'Ken', 'Lou', 'Mo', 'Ned', 'Ora', 'Pete', 'Ruth', 'Sal', 'Ted', 'Vi', 'Wes'],
     last: ['B', 'C', 'D', 'F', 'G', 'H', 'K', 'L', 'M', 'N', 'P', 'R', 'S', 'T', 'W']
   },
 
   /* THE CHAMPIONSHIP (the owner, 2026-12-04: "Host a Championship"). From chapter `tier`, booked at the Clubhouse for
-     tomorrow, once every `every` days. It is a tournament day and more: `groups` times the bookings, `fee` times the
-     fee, `gate` at the gates, and every review counts `weight` times. Staging it costs `cost`, and `growth` times more
-     for each one already staged: the purse gets bigger every year, which is where a Tour Stop's money goes. A day whose
-     reviews average `great` stars is a Championship to remember: it goes in the records and the tour pays `bonus`. */
-  championship: { name: 'The Championship', tier: 'tour', cost: 150000, growth: 1.4, every: 28, groups: 1.3, fee: 2, gate: 30000, weight: 3, great: 4.5, bonus: 50000,
+     tomorrow, once every `every` days. It is a tournament day and more: `groups` times the bookings, `gate` at the gates, and
+     every review counts `weight` times. Staging it costs `cost`, and `growth` times more for each one already staged, up to
+     `most` of them: the purse gets bigger every year. A day whose reviews average `great` stars is a Championship to
+     remember: it goes in the records and the tour pays `bonus`. `cost`, `entry`, `gate` and `bonus` are all shares of the usual day,
+     as a tournament's are. */
+  championship: { name: 'The Championship', tier: 'tour', cost: 4, growth: 1.06, most: 6, every: 28, groups: 1.3, entry: 2.8, gate: 1, weight: 3, great: 4.5, bonus: 1.5,
     needs: ['grandstands', 'tv_tower', 'ropes', 'hospitality'],   // the grounds a Championship needs built first (economy.pads)
     crowd: 0.15 },                                                // the share each of them built adds to a tournament day's gate
 
@@ -481,7 +485,7 @@ export const CONFIG = {
        club's `take`, a running average: clubs.takeBlend), and `streak` more of it for every won day in a row, up to `most` of them. A lost day
        starts that over. The usual day follows a few days behind, so what you buy tonight helps you win tomorrow before it is asked for. A
        day known to be thin or fat asks for `on` times that, and does not bend the usual day (sim.js endShift). A club with no usual day yet is asked for `first` of the fees booked. To the nearest `step` below. */
-    goal: { first: 0.6, share: 0.8, streak: 0.05, most: 10, on: { sale: 0.85, outing: 1.1, tourney: 2.2 }, step: 5 },
+    goal: { first: 0.6, share: 0.8, streak: 0.05, most: 10, on: { sale: 0.85, outing: 1.1, tourney: 1.8, champ: 5 }, step: 5 },
     goalBonus: 0.1,           // a day that meets its goal pays this share of the goal on top, at the close
     startCash: 0,
     pads: {
@@ -556,10 +560,10 @@ export const CONFIG = {
                 typeOdds: { regular: 0.45, rush: 0.15, tourist: 0.15, league: 0.25 } },
       /* THE LAST TWO CHAPTERS (the owner, 2026-12-01: "Chapters after Semi-Private"). A Country Club needs all eighteen;
          its members pay more and more of them fit (CONFIG.members.byTier). A Tour Stop's tournament days bring a crowd
-         that pays `gate` at the gates. */
+         that pays `gate` of the usual day at the gates. */
       club:   { name: 'Country Club', after: 'semi', cost: 75000, holes: 18, stars: 4.4, fee: 2.2, bookings: 0.4, tees: 2,
                 typeOdds: { regular: 0.5, rush: 0.1, tourist: 0.1, league: 0.3 } },
-      tour:   { name: 'Tour Stop', after: 'club', cost: 350000, holes: 18, stars: 4.6, fee: 2.6, bookings: 0.45, tees: 2, gate: 3000,
+      tour:   { name: 'Tour Stop', after: 'club', cost: 350000, holes: 18, stars: 4.6, fee: 2.6, bookings: 0.45, tees: 2, gate: 0.1,
                 typeOdds: { regular: 0.45, rush: 0.1, tourist: 0.2, league: 0.25 } }
     },
     /* Everything that levels up. Each has its own pad. Everything starts at level 1;
@@ -761,7 +765,7 @@ export const CONFIG = {
            Championship Tees  a tournament's entry and gate pay `field` more, and prestige */
       lounge:    { name: "Members' Lounge",      cost: 15000, tier: 'club', max: 6, growth: 1.6, seats: 12, dues: 1, pres: 0.02 },
       caddies:   { name: 'Caddie Programme',     cost: 20000, tier: 'club', max: 6, growth: 1.6, each: 2, tip: 2 },
-      first_tee: { name: 'Championship Tees',  cost: 30000, tier: 'club', max: 6, growth: 1.6, field: 0.1, pres: 0.04 }
+      first_tee: { name: 'Championship Tees',  cost: 30000, tier: 'club', max: 6, growth: 1.6, field: 0.06, pres: 0.04 }
     },
     /* What each late build does once built, before any level: Irrigation's `soft` share less wear on every green; the Maintenance
        Barn's `greens` more cut each dawn and `mend` more points a visit by day; the Pavilion hosts a private event every `every`

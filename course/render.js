@@ -24,7 +24,7 @@
  *
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from './vendor/three-start-42X5EEDR.js';
-import { createLand, tiled } from './land.js?v=11';
+import { createLand, tiled } from './land.js?v=12';
 import { createCrew } from './crew.js?v=2';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
@@ -798,7 +798,8 @@ export function createRenderer(canvas, map, cfg) {
   function wsSquash(w, sx, sy) { const at = w.sh && w.sh.mesh && w.sh.mesh.geometry.attributes.iSq; if (at) { at.setXY(w.n, sx, sy); at.needsUpdate = true; } }
   /* WHO IS BEHIND A BUILDING STILL SHOWS (2026-12-22). The way from the counter to the first tee goes behind the clubhouse, and
      there the player was simply gone. Anyone whose place on the screen a painted building or tree covers is drawn as a flat shape
-     through it: you in the club's bright colour with a pale edge, anyone else faint. Only where something really is in front of
+     through it: you in the club's bright colour with a pale edge, anyone else a dark shade with a thin pale edge (filled pale, four golfers behind a
+     roof added up to a flame on it). Only where something really is in front of
      them (the depth test, turned round), and before the people themselves, so nobody's shape lies on somebody standing in the
      open. It is one draw call: every shape is cut from your own sheet. */
   const COVER = [];   // what can hide a person, as it stands: [left, right, foot, top] on the screen, and its foot
@@ -816,7 +817,7 @@ export function createRenderer(canvas, map, cfg) {
       float on(vec2 p){ if (p.x < 0. || p.x > 55. || p.y < 0.) return 0.; if (p.y >= 22.) p.y = max(22., p.y - floor(vF.w + .5)); if (p.y > 71.) return 0.; return step(.5, texture2D(map, vec2((floor(vF.x + .5) * 56. + p.x + .5) / 2240., 1. - ((floor(vF.y + .5) + 1.) * 72. - p.y - .5) / 576.)).a); }
       void main(){ vec2 p = floor(vP); float me = on(p), by = max(max(on(p + vec2(1., 0.)), on(p - vec2(1., 0.))), max(on(p + vec2(0., 1.)), on(p - vec2(0., 1.))));
         if (vF.z > .5) { if (me < .5 && by < .5) discard; gl_FragColor = me > .5 ? vec4(ink * (mod(p.y, 2.) < .5 ? 1. : .9), .86) : vec4(1., .97, .9, 1.); }
-        else { if (me < .5) discard; gl_FragColor = vec4(1., .97, .9, .5); } }` });
+        else { if (me < .5 && by < .5) discard; gl_FragColor = me > .5 ? vec4(.05, .14, .08, .3) : vec4(1., .97, .9, .55); } }` });
   const sils = (() => { const g = new THREE.InstancedBufferGeometry(); g.index = pplQuad.index; g.setAttribute('position', pplQuad.attributes.position); for (const [n, a] of [['iPos', silP], ['iFr', silF], ['iBod', silB]]) { a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); } g.instanceCount = 0;
     const m = new THREE.Mesh(g, silMat); m.frustumCulled = false; m.visible = false; m.renderOrder = -1; m.userData.flat = true; m.layers.set(1); scene.add(m); return m; })();
   function pplSheet(id) { let sh = PPL.sheets.get(id); if (sh) return sh;
@@ -1707,8 +1708,9 @@ export function createRenderer(canvas, map, cfg) {
       if (!PIXEL) { B.rect((x0 + x1) / 2, y0 - F / 2, E.W + F * 2, F, 0, c0); B.rect(x0 - F / 2, (y0 + y1) / 2, F, E.D, 0, c0); }
       if (!SEA) { B.rect((x0 + x1) / 2, y1 + F / 2, E.W + F * 2, F, 0, c0); B.rect(x1 + F / 2, (y0 + y1) / 2, F, E.D, 0, c0); }
       /* BY THE SEA: the north and the east are open water. The deep is a floor well under the surface; the surface is
-         the same glass as a pond, one sheet over the sea bed the land paints (land.js), out to the horizon. */
-      else { const deep = 0x2f79ad, FS = 900; B.rect((x0 + x1) / 2 + FS / 2, y1 + FS / 2, E.W + FS * 3, FS, -1.7, deep); B.rect(x1 + FS / 2, (y0 + y1) / 2, FS, E.D, -1.7, deep); B.rect(x0 - FS, y1 + FS / 2, FS * 2, FS, -1.7, deep); } }
+         the same glass as a pond, one sheet over the sea bed the land paints (land.js), out to the horizon. The east's floor runs a
+         little way in under the land and under the north's: meeting them edge to edge it left a green line in the sea (2026-12-24). */
+      else { const deep = 0x2f79ad, FS = 900; B.rect((x0 + x1) / 2 + FS / 2, y1 + FS / 2, E.W + FS * 3, FS, -1.7, deep); B.rect(x1 + FS / 2 - 4, (y0 + y1) / 2 + 4, FS + 8, E.D + 8, -1.74, deep); B.rect(x0 - FS, y1 + FS / 2, FS * 2, FS, -1.7, deep); } }
     if (SEA) { if (GROWN) GROWN.seaside({ AO, B, F, O, hash, land, map }); else { grownMissed = true; askGrown(); } }   // the lighthouse, the bridge, the dunes
     /* the rough is alive: clumps of longer grass, a few daisies and stones, kept off the holes, the paths' middle and the buildings */
     const nearHole = (x, y) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 3.6) return true; } return false; };
@@ -1775,6 +1777,7 @@ export function createRenderer(canvas, map, cfg) {
     const trim = (q, o) => { const dx = o.x - q.x, dy = o.y - q.y, l = Math.hypot(dx, dy) || 1, k = Math.min(0.45, (d.greenR + 1.6) / l); return { x: q.x + dx * k, y: q.y + dy * k }; };
     const net = netOf(ctx), legs = net ? net.edges.map(([a, c]) => [onGreen(a) ? trim(a, c) : a, onGreen(c) ? trim(c, a) : c]) : [];   // a path stops at a green's edge
     legs.push(...(L['snack_shack:st'] === 'done' ? [[map.waypoints.toTee[0], map.pads.cart_barn, map.snackShack]] : []), ...(L['putting_green:st'] === 'done' ? [[map.waypoints.toTee[1], { x: map.puttingGreen.x - 5, y: map.puttingGreen.y - 1 }]] : []), [map.shopExit, { x: map.mowerPark.x + 2, y: map.mowerPark.y - 1 }]);   // (the way to a place not built yet led nowhere)
+    for (const t of map.trails || []) for (let i = 1; i < t.length; i++) legs.push([t[i - 1], t[i]]);   // drawn and never walked (links.js)
     /* (the paths are painted on the land, below, as curves) */
     /* a pond, for the look of it */
     if (POND) for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, rx = POND.x + Math.cos(a) * (POND.r + 1.1), ry = POND.y + Math.sin(a) * (POND.r + 1.1); if (i % 3) nrock(O, rx, ry, i + 30, 0.4 + hash(i) * 0.35, true); else for (let k = 0; k < 5; k++) B.cyl(rx + (hash(i + k) - 0.5) * 1.2, ry + (hash(i + k * 3) - 0.5) * 1.2, 0.05, 0.02, 0, 1.1 + hash(k + i) * 0.6, 0x6f8a3a, 3); }
@@ -2387,6 +2390,11 @@ export function createRenderer(canvas, map, cfg) {
     CLINES.set(h.line, c); return c; }
   const CT = [{ x: 0, y: 0, dx: 0, dy: 1, mv: false }, { x: 0, y: 0, dx: 0, dy: 1, mv: false }], GHEAD = new Map();
   function put(mesh, i, x, y, h, sx, sy, sz, color) { M.makeScale(sx, sy, sz); M.setPosition(x, h + hAt(x, y), -y); mesh.setMatrixAt(i, M); if (color) mesh.setColorAt(i, color); }
+  /* NOBODY STANDS IN YOUR MOWER OR CART. Left where golfers queue, it had them waiting inside it: they are drawn a step to the side of it. The
+     picture only: the sim's line does not move. */
+  const KIT = { x: 0, y: 0 };
+  function besideKit(k, r) { const dx = KIT.x - k.x, dy = KIT.y - k.y, d = Math.hypot(dx, dy); if (d >= r) return; if (d < 0.05) KIT.x = k.x - r; else { KIT.x = k.x + dx / d * r; KIT.y = k.y + dy / d * r; } }
+  function clearKit(S, x, y) { KIT.x = x; KIT.y = y; if (S.player.mode !== 'mower') besideKit(S.mower, 1.9); if (S.player.mode !== 'cart') besideKit(S.cart, 2); return KIT; }
   function ring(x, y, r, color, h) { if (nRing < 48) put(rings, nRing++, x, y, h || 0.09, r, 1, r, color); }
   function fill(x, y, r, color) { if (nFill < 128 && r > 0.01) put(fills, nFill++, x, y, 0.08, r, 1, r, color); }
   function shadow(x, y, r) { if (nShadow < 120) put(shadows, nShadow++, x, y, 0.05, r, 1, r, null); }
@@ -2585,7 +2593,8 @@ export function createRenderer(canvas, map, cfg) {
     /* a job with no ring of its own (the mower, a pad to find) gets the same disc; a green has its own pulse (above) */
     if (job && !aimed && !mapOn && !/^(mow|park|clear|home)/.test(job.key)) { const q = 1 + Math.sin(time * 5) * 0.05; fill(job.x, job.y, 2 * q, cJob); ring(job.x, job.y, 2.1 * q, cRim, 0.13); }
     /* YOU: a small disc under your feet, so you are never lost among the golfers */
-    if (opts && opts.you && !mapOn && !edit) { fill(px, py, p.mode === 'walk' ? 0.95 : 1.7, cAccent); ring(px, py, p.mode === 'walk' ? 1 : 1.75, cRim, 0.12); }
+    /* (riding, only a ring round what you ride: a disc lay over the mower and hid it) */
+    if (opts && opts.you && !mapOn && !edit) { if (p.mode === 'walk') { fill(px, py, 0.95, cAccent); ring(px, py, 1, cRim, 0.12); } else { ring(px, py, 2.15, cAccent, 0.12); ring(px, py, 2.35, cRim, 0.12); } }
     /* THE WAY: pale dots on the ground from you to the job, round the corners of the buildings (main.js wayTo). They creep forward. */
     if (opts && opts.way && job && !mapOn) { let x = px, y = py, left = 1.9, n = 0; const gap = 1.5, end = aimed || !/^mow/.test(job.key) ? 3 : 2.5; left += CALM ? 0 : (time * 0.9 % 1) * gap;
       for (let i = 0; i < opts.way.length && n < 40; i++) { const q = opts.way[i], dx = q.x - x, dy = q.y - y, d = Math.sqrt(dx * dx + dy * dy), stop = i === opts.way.length - 1 ? d - end : d; if (d < 0.01) continue;
@@ -2697,7 +2706,7 @@ export function createRenderer(canvas, map, cfg) {
         if (g.cart && g.st === 'teeWait') for (let c = 0; c < (g.size > 2 ? 2 : 1); c++) gcart(wx - map.teeWait.dy * 2.6 - map.teeWait.dx * 2.9 * c, wy + map.teeWait.dx * 2.6 - map.teeWait.dy * 2.9 * c, -map.teeWait.dx, -map.teeWait.dy);
         const tk = walking ? null : STAFF.takes(g);   // somebody of the staff is serving them: a hand goes out for the card, the key or the cup
         const up = STAFF.stepsUp(g);   // and whoever pays has walked up to the counter
-        for (let m = 0; m < g.size; m++) golfer(i * 4 + m, wx + (line ? 0 : OFF[m][0] * sp) + (up && !m ? up.x : 0), wy + (line ? -0.85 * m : OFF[m][1] * sp) + (up && !m ? up.y : 0), walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking || up && !m && up.go ? 1 : tk && m < tk.n ? 5 : 0, tk && m < tk.n ? tk.x : NaN, tk && m < tk.n ? tk.y : NaN, 1);
+        for (let m = 0; m < g.size; m++) golfer(i * 4 + m, clearKit(S, wx + (line ? 0 : OFF[m][0] * sp) + (up && !m ? up.x : 0), wy + (line ? -0.85 * m : OFF[m][1] * sp) + (up && !m ? up.y : 0)).x, KIT.y, walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking || up && !m && up.go ? 1 : tk && m < tk.n ? 5 : 0, tk && m < tk.n ? tk.x : NaN, tk && m < tk.n ? tk.y : NaN, 1);
       }
       /* the patience ring: it empties, and turns from green to red */
       let left = -1;

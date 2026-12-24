@@ -157,8 +157,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(/Check in|Stay here/.test(first.goal) && !/mower/i.test(first.goal) && sentTo, name + ': the line on day one should send the player to the counter, it says "' + first.goal + '"');
   /* the stick is shown where a thumb goes, takes no taps, and has no words or box of its own: it is not a guide */
   const hint = () => page.evaluate(() => { const h = document.getElementById('stickHint'), c = getComputedStyle(h); return { on: c.display !== 'none', taps: c.pointerEvents, text: h.textContent }; });
+  /* a finger's stick, and only a finger's: a mouse has its own pointer to look at, so on a desktop neither the hint nor the stick is drawn */
+  const finger = !!vp.hasTouch;
   await page.waitForFunction(() => getComputedStyle(document.getElementById('stickHint')).display !== 'none', null, { timeout: 5000 }).catch(() => {});
-  { const q = await hint(); ok(q.on && q.taps === 'none' && q.text === '', name + ': day one should show the stick before the first drag, taking no taps: ' + JSON.stringify(q)); }
+  { const q = await hint(); ok(q.on === finger && q.taps === 'none' && q.text === '', name + ': day one should show the stick before the first drag to a finger, never to a mouse, and take no taps: ' + JSON.stringify(q)); }
   ok(first.day === 'Day 1', name + ': not day 1');
   ok(/noindex/.test(first.robots), name + ': the page is not noindexed');
 
@@ -167,10 +169,11 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const cx = vp.viewport.width / 2, cy = vp.viewport.height / 2;
   /* the view is turned 45 degrees (render.js YAW), so left on the SCREEN is south west on the ground: x and y fall together.
      Nothing to walk into that way, however slow the machine (the cart is parked to the east) */
-  await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 60, cy, { steps: 4 });
-  ok(await page.evaluate(() => getComputedStyle(document.getElementById('stick')).display) === 'block', name + ': no joystick under the thumb');
+  const touch = finger ? await page.context().newCDPSession(page) : null, send = (type, x) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: cy }] });
+  if (finger) { await send('touchStart', cx); for (const d of [15, 30, 45, 60]) await send('touchMove', cx - d); } else { await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 60, cy, { steps: 4 }); }
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById('stick')).display) === (finger ? 'block' : 'none'), name + (finger ? ': no joystick under the thumb' : ': a joystick was drawn for a mouse'));
   ok(!(await hint()).on, name + ': the stick hint did not go at the first drag');
-  await page.waitForTimeout(700); await page.mouse.up(); await page.waitForTimeout(250);
+  await page.waitForTimeout(700); if (finger) await send('touchEnd'); else await page.mouse.up(); await page.waitForTimeout(250);
   ok(!(await hint()).on, name + ': the stick hint came back after the first drag');
   const after = await page.evaluate(() => ({ x: window.__course.state().player.x, y: window.__course.state().player.y, dir: window.__course.state().player.dir }));
   ok((before.x - after.x + before.y - after.y) * Math.SQRT1_2 > 1.5 && Math.abs((after.x - before.x) - (after.y - before.y)) * Math.SQRT1_2 < 0.6, name + ': a drag to the left did not walk left on the screen (' + JSON.stringify([before, after]) + ')');
@@ -427,7 +430,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await t.page.evaluate(() => document.getElementById('closeDeep').click());
   await playShift(t.page);
   const card = await t.page.evaluate(() => document.getElementById('resClub').innerText);
-  ok(/your manager sent \$[1-9]/.test(card), 'two clubs: the day card did not say what the other club sent: ' + JSON.stringify(card));
+  ok(/your manager sends \$[1-9][\d,]*\. It arrives in the morning\./.test(card), 'two clubs: the day card did not say what the other club sends, and when: ' + JSON.stringify(card));
   /* Next day: the page comes back on the home land, and the address is clean again */
   await Promise.all([t.page.waitForNavigation({ timeout: 30000 }).catch(() => {}), t.page.evaluate(() => document.getElementById('nextDay').click())]);
   await t.page.waitForFunction(() => window.__course && window.__course.state() && window.__course.state().tick > 0 && window.__course.state().land === 'home', null, { timeout: 40000 }).catch(() => {});
@@ -486,7 +489,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await v.page.waitForFunction(() => window.__course.info().pixel === false || window.__course.state().tick > 12, null, { timeout: 30000 }).catch(() => {});
     const w = await v.page.evaluate(async () => {
       const C = window.__course, S = C.state(), at = C.ctx().map.counter, purse = document.getElementById('cash'), wait = ms => new Promise(r => setTimeout(r, ms));
-      let most = 0, said = '', float = 0, over = 0, bits = 0; const read = () => { most = Math.max(most, +purse.textContent.replace(/[^0-9]/g, '')); { const e = document.getElementById('plus'), at = e.getBoundingClientRect(), pill = document.getElementById('cashPill').getBoundingClientRect(); if (e.classList.contains('on')) { said = said || e.textContent; if (at.top >= pill.bottom && at.top < pill.bottom + 40) float++; } } over = Math.max(over, document.querySelectorAll('.float,.say,#banner').length); bits = Math.max(bits, C.info().bits); };
+      let most = 0, said = '', float = 0, over = 0, bits = 0; const read = () => { if (/^of /.test(document.getElementById('cashOf').textContent)) most = Math.max(most, +purse.textContent.replace(/[^0-9]/g, ''));   /* (before the first sale it is what you saved) */ { const e = document.getElementById('plus'), at = e.getBoundingClientRect(), pill = document.getElementById('cashPill').getBoundingClientRect(); if (e.classList.contains('on')) { said = said || e.textContent; if (at.top >= pill.bottom && at.top < pill.bottom + 40) float++; } } over = Math.max(over, document.querySelectorAll('.float,.say,#banner').length); bits = Math.max(bits, C.info().bits); };
       for (let i = 0; i < 300 && S.groups[0].st !== 'queue'; i++) { read(); await wait(50); }
       const before = S.cash; S.player.go = false; S.player.dir = -1; S.player.x = at.x; S.player.y = at.y;
       for (let i = 0; i < 300 && S.cash === before; i++) { read(); await wait(50); }
@@ -575,13 +578,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await viaMenu(g.page, 'build');
     const seen = await g.page.evaluate(async () => {
       const out = {};
-      for (const t of ['course', 'build']) { const b = document.querySelector('#bookTabs .tab[data-tab="' + t + '"]'); if (b) b.click(); await new Promise(r => setTimeout(r, 120));
+      for (const t of ['you', 'build']) { const b = document.querySelector('#bookTabs .tab[data-tab="' + t + '"]'); if (b) b.click(); await new Promise(r => setTimeout(r, 120));
         out[t] = [...document.querySelectorAll('#bookList .item')].map(e => ({ text: e.textContent, off: !!e.querySelector('button:disabled') })); }
       document.getElementById('closeBook').click(); window.__course.openPlace('clubhouse'); out.pad = [...document.querySelectorAll('#placeList .item')].map(e => e.textContent).find(t => /Host The Championship/.test(t)) || '';
       return out;
     });
-    const full = Math.round(CONFIG.championship.gate * (1 + CONFIG.championship.crowd * CONFIG.championship.needs.length));
-    const host = (seen.course || []).find(i => /Host The Championship/.test(i.text));
+    const full = await g.page.evaluate(async () => { const m = await import('/course/sim.js'), S = window.__course.state(), cfg = window.__course.ctx().cfg; return m.tourneyPay(S, cfg, true, m.usualNext(S, cfg), { grounds: true }).gate; });   // the sim's own, as the day will pay it
+    const host = (seen.you || []).find(i => /Host The Championship/.test(i.text));
     ok(host && [host.text, seen.pad].every(t => /Build first: /.test(t) && names.every(n => t.includes(n))) && seen.pad.includes('$' + full.toLocaleString('en-US') + ' at the gates'), 'grounds: the Championship should be locked and name the four builds, in Build and on its card, and the card say what the day pays: ' + JSON.stringify([host, seen.pad]));
     const first = CONFIG.economy.pads[CONFIG.economy.places.grounds.steps[0]].name;   // one place, built in four stages: the Build tab offers the first, once, and none of the others yet
     ok((seen.build || []).filter(i => names.some(n => i.text.startsWith(n))).length === 1 && (seen.build || []).some(i => i.text.startsWith(first)), 'grounds: the Build tab should offer the grounds\' first stage and only that: ' + JSON.stringify((seen.build || []).map(i => i.text.slice(0, 40))));
@@ -590,8 +593,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const d = await open({ viewport: { width: 390, height: 844 } }, { device: { course: mk(true, true), queue: [], uid: null, lost: false } });
     await d.page.waitForFunction(() => window.__course && window.__course.state() && window.__course.info(), null, { timeout: 8000 }).catch(() => {});
     await d.page.waitForTimeout(1500);
-    const day = await d.page.evaluate(() => { const S = window.__course.state(); return { champ: S.champ, gate: S.tally.gate, built: ['grandstands', 'tv_tower', 'ropes', 'hospitality'].every(id => S.pads[id].st === 'done') }; });
-    ok(day.champ && day.built && day.gate === full, 'grounds: a Championship day with the grounds built should pay ' + full + ' at the gates: ' + JSON.stringify(day));
+    const day = await d.page.evaluate(async () => { const S = window.__course.state(); return { champ: S.champ, gate: S.tally.gate, owed: await import('/course/sim.js').then(m => m.tourneyPay(S, window.__course.ctx().cfg, true, S.usual).gate), built: ['grandstands', 'tv_tower', 'ropes', 'hospitality'].every(id => S.pads[id].st === 'done') }; });
+    ok(day.champ && day.built && day.gate > 0 && day.gate === day.owed, 'grounds: a Championship day with the grounds built should pay ' + day.owed + ' at the gates: ' + JSON.stringify(day));
     ok(d.errors.length === 0, 'grounds: console errors on the day: ' + d.errors.slice(0, 4).join(' | '));
     notes.push('grounds: the Championship locked and named ' + names.length + ' builds; built, the day paid ' + day.gate + ' at the gates');
     await d.context.close();
@@ -838,7 +841,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     ok(seen.on && seen.heads.includes('Your team') && seen.heads.includes('Open jobs') && seen.team >= 1 && seen.ads >= 2 && !seen.wide, 'staff: the Staff button should open one screen with your team and the open jobs with their ads: ' + JSON.stringify(seen));
     const did = await f.page.evaluate(async () => {
       const S = window.__course.state(), el = document.getElementById('staff'), c0 = S.cash, l0 = Object.values(S.staff).reduce((a, b) => a + b, 0);
-      [...el.querySelectorAll('.job .acts button')].find(b => /^Train/.test(b.textContent)).click(); await new Promise(r => setTimeout(r, 200));
+      [...el.querySelectorAll('.job .acts button')].find(b => /^Train/.test(b.textContent)).click(); await new Promise(r => setTimeout(r, 500));   /* (another choice, not the same tap landing twice: main.js staffBuy) */
       const c1 = S.cash, l1 = Object.values(S.staff).reduce((a, b) => a + b, 0);
       [...el.querySelectorAll('.job .acts button')].find(b => /candidates/.test(b.textContent) && !b.disabled).click(); await new Promise(r => setTimeout(r, 200));
       return { train: c0 - c1, up: l1 - l0, ad: c1 - S.cash, posts: Object.keys(S.posts || {}).length, out: [...el.querySelectorAll('.job h4')].some(h => /The ad is out/.test(h.textContent)), on: el.classList.contains('on') };
@@ -862,10 +865,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const poor = sim.newCourse(CONFIG, MAP, 2); poor.cash = 13; poor.shiftsFiled = 1;
   const a = await play(poor), pa = a.page;
   await pa.evaluate(() => { window.__course.state().player.mode = 'mower'; }); await pa.waitForTimeout(600);
-  const morning = await purse(pa); ok(dayPurse(morning) && morning.cash === 13 && morning.fits, 'the purse: with $13 carried over it should read today against the goal, and the bar the same: ' + JSON.stringify(morning));
+  const morning = await purse(pa); await pa.evaluate(() => { const S = window.__course.state(); S.tally.fees += 7; S.cash += 7; }); await pa.waitForTimeout(1500); const sold = await purse(pa); ok(morning.reads === 13 && morning.cash === 13 && morning.of === 'saved' && morning.bar === -1 && morning.fits && dayPurse(sold) && sold.took > 0, 'the purse: with $13 carried over the morning should read it as saved, and from the first sale today against the goal: ' + JSON.stringify([morning, sold]));
   await pa.evaluate(() => window.__course.scale(14)); await pa.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 180000 });
   const lost = await pa.evaluate(() => { const S = window.__course.state(), see = id => { const e = document.getElementById(id); return e.offsetParent ? e.textContent : ''; }, n = {}; for (const v of S.notes) if (/^(counter|tee|course)$/.test(v.why)) n[v.why] = (n[v.why] || 0) + v.size; const top = Object.keys(n).sort((x, y) => n[y] - n[x])[0]; return { title: see('resTitle'), why: see('resCause'), lesson: see('resLesson'), top, n: n[top] }; });
-  ok(/lost/.test(lost.title) && lost.top === 'counter' && !lost.lesson && lost.why === lost.n + ' golfers left. Nobody checked them in.', 'a lost day: with nothing affordable the card should still say the biggest reason, counted from the day: ' + JSON.stringify(lost));
+  ok(/lost/.test(lost.title) && lost.top === 'counter' && /^\d+ groups? left before check in\. Be at the counter, or save up for a Shop Clerk\.$/.test(lost.lesson), 'a lost day: with nobody at the counter and nothing affordable the lesson should be to be there, not to buy something: ' + JSON.stringify(lost));
   await pa.click('#afterBtn'); await pa.waitForTimeout(900);
   const evening = await purse(pa); ok(evening.reads === evening.cash && evening.of === 'to spend' && evening.bar === -1, 'the purse: after hours it should read the cash you have to spend, with no bar: ' + JSON.stringify(evening));
   /* 4: times carry */
@@ -1009,8 +1012,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   for (const role in CONFIG.economy.staff) if (role !== 'pro') tour.staff[role] = 3; tour.sits = { seen: CONFIG.situations.list.map(x => [x.id, 249]) };
   const evening = async p => { await p.evaluate(() => { const C = window.__course, S = C.state(); S.sit = null; for (const g of S.groups) g.st = 'gone'; S.queue.length = 0; C.scale(20); }); await p.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 }); await p.evaluate(() => window.__course.scale(1)); };
   const read = p => p.evaluate(async () => { const C = window.__course, S = C.state(), m = await import('/course/sim.js'), $ = id => document.getElementById(id), g = [...document.querySelectorAll('#placeGains .gain')].map(x => x.textContent), it = m.placeCard(S, C.ctx(), 'hole_2').items.find(i => i.kind === 'sig');
-    const won = Object.assign({}, S, { feeBase: -1, sig: { own: S.sig.own.concat(2), ord: 0, left: 0 } });
-    return { title: $('placeTitle').textContent, lv: $('placeLv').textContent, note: $('placeNote').textContent, buy: $('placeBuy').textContent, shown: !$('placeBuy').hidden && $('placeBuy').offsetHeight > 0, g, name: it.title, cost: it.cost, fee: ['$' + m.feeOf(S, C.ctx()).toFixed(2), '$' + m.feeOf(won, C.ctx()).toFixed(2)], pres: [S, won].map(v => String(Math.round(m.prestigeOf(v, C.ctx().cfg) * 100))), sig: JSON.parse(JSON.stringify(S.sig)), cash: S.cash, no: S.no, half: document.querySelector('#place .card').offsetHeight / innerHeight }; });
+    const day = o => (S.phase === 'after' ? m.tomorrowOf(S, C.ctx(), C.store.course(), o).S : S), now = day(), won = day({ buy: { sig: 2 } });   // after hours a card reads tomorrow, the sim's own
+    return { title: $('placeTitle').textContent, lv: $('placeLv').textContent, note: $('placeNote').textContent, buy: $('placeBuy').textContent, shown: !$('placeBuy').hidden && $('placeBuy').offsetHeight > 0, g, name: it.title, cost: it.cost, fee: ['$' + m.feeOf(now, C.ctx()).toFixed(2), '$' + m.feeOf(won, C.ctx()).toFixed(2)], pres: [now, won].map(v => String(Math.round(m.prestigeOf(v, C.ctx().cfg) * 100))), sig: JSON.parse(JSON.stringify(S.sig)), cash: S.cash, no: S.no, half: document.querySelector('#place .card').offsetHeight / innerHeight }; });
   const t = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, { device: { course: tour, queue: [] } }), p = t.page;
   await evening(p); await p.click('#afterBtn'); await p.waitForTimeout(900);
   const night = await p.evaluate(() => window.__course.night());
@@ -1038,7 +1041,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const last = JSON.parse(JSON.stringify(tour)); last.sig = { own: Array.from({ length: 18 }, (_, i) => i + 1).filter(n => n !== 2), ord: 2, left: 1 };
   const f = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, { device: { course: last, queue: [] } }), q = f.page;
   await evening(q); const says = await q.evaluate(() => { const e = document.getElementById('resCause'); return e.offsetHeight > 0 ? e.textContent : ''; });
-  ok(/Hole 2 opens tomorrow\.$/.test(says), 'signature holes: the day\'s card should say the hole opens tomorrow: ' + JSON.stringify(says));
+  ok(/(Hole 2|It) opens tomorrow\.$/.test(says) && /ole 2/.test(says), 'signature holes: the day\'s card should say the hole opens tomorrow: ' + JSON.stringify(says));
   /* on a slow machine: three frames a second. The line once kept the sim's clock, which gives a frame 0.1 s at most, so the third
      message of a morning came after more than twelve seconds (CI, 2026-12-23). A CPU throttle alone does not slow a frame the GPU draws. */
   await q.evaluate(() => { window.__lag = 300; const f = () => { if (!window.__lag) return; requestAnimationFrame(f); const end = performance.now() + window.__lag; while (performance.now() < end); }; f(); });
@@ -1097,13 +1100,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     for (const st of ['toKeys', 'toTee', 'teeWait']) { S.player.x = m.counter.x; for (let i = 0; i < 25; i++) { Object.assign(last, { st, s: 0, ord: C.ctx().route.plan[0], sent: true, hi: 0, wk: 0, wt: 0, pi: 0, x: k.x + 30, y: k.y, path: [{ x: k.x + 60, y: k.y }] }); out.pace = Math.max(out.pace, C.pace()); await wait(30); } out.line.push(document.getElementById('goalText').textContent); }
     S.staff = {}; out.pad = await hold('sched', d, 1200); document.getElementById('closePlace').click(); return out; });
   ok(!work.between && !work.job && work.pad, 'at work: a card came up at the cart keys, or did not on the Pro Shop\'s own pad: ' + JSON.stringify(work));
-  ok(work.line[0] === 'Cart keys next. Wait at the barn.' && work.line.slice(1).every(x => x === 'The last group is heading to the tee.') && work.pace === 1, 'every group off: said, or run fast, with a group still to tee off: ' + JSON.stringify(work));
+  ok(work.line[0] === 'Cart keys next. Wait at the barn.' && work.line.slice(1).every(x => /^The last group is heading to the tee\.( Fast forward\.)?$/.test(x)), 'every group off: said with a group still to tee off: ' + JSON.stringify(work));
   /* the evening: the price over the pad you stand on brings its card back, by touch */
   await p.evaluate(() => { const C = window.__course, S = C.state(); for (const g of S.groups) g.st = 'gone'; S.queue.length = 0; C.scale(20); }); await p.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 }); await p.evaluate(() => window.__course.scale(1)); await p.waitForTimeout(500);
   /* a fee that brings more groups than there are tee times says so, and by how many */
-  const fee = await p.evaluate(async () => { const m = await import('/course/sim.js'), C = window.__course, S = C.state(), l = m.priceList(S, C.ctx()), on = l.find(x => x.on); return { cap: S.sheet.cap, full: S.full, on, gain: on.groups - l[C.ctx().cfg.price.std].groups, says: document.querySelector('#resFee .fee p').textContent, card: document.getElementById('resCarts').textContent }; });
+  const fee = await p.evaluate(async () => { const m = await import('/course/sim.js'), C = window.__course, S = C.state(), l = m.priceList(S, C.ctx(), C.store.course()), on = l.find(x => x.on); return { cap: on.cap, full: S.full, on, gain: on.groups - l[C.ctx().cfg.price.std].groups, says: document.querySelector('#resFee .fee p').textContent, card: document.getElementById('resCarts').textContent }; });
   ok(fee.on.step === -2 && fee.on.want > fee.cap && fee.says.startsWith('About ' + fee.on.want + ' groups would want one of your ' + fee.cap + ' tee times. ' + (fee.gain > 0 ? 'So only ' + fee.gain + ' more can play.' : 'So no more can play.')) && fee.full > 0 && fee.card.includes(fee.full + (fee.full === 1 ? ' group' : ' groups') + ' found no tee time at the Bargain fee.'), 'the green fee: past the last tee time it should say how many can play, and the day\'s card should name the fee: ' + JSON.stringify(fee));
-  await tap('#afterBtn'); await p.waitForTimeout(700);
+  await p.waitForFunction(() => !document.getElementById('results').classList.contains('fresh'), null, { timeout: 8000 }); await tap('#afterBtn'); await p.waitForTimeout(700);   // (a result is read before it is left)
   const pid = await p.evaluate(() => { const C = window.__course, S = C.state(), n = C.night()[0], a = n && C.ctx().map.places[n.pid]; if (a) Object.assign(S.player, { x: a.x, y: a.y, vx: 0, vy: 0, go: false, mode: 'walk' }); return n && n.pid; });
   await p.waitForFunction(() => document.getElementById('place').classList.contains('on'), null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(450); await tap('#closePlace'); await p.waitForTimeout(700);
   const mine = await p.evaluate(id => { const n = window.__course.night().findIndex(q => q.pid === id); return n >= 0 && document.getElementById('price' + n).classList.contains('on') ? '#price' + n : ''; }, pid);
@@ -1300,6 +1303,104 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await p.tap('#menuBtn'); await rest(); await p.tap(T('you')); await p.tap('#howBtn'); await rest(); const k0 = (await at()).tick; await p.reload(); await p.waitForFunction(k => window.__course && window.__course.state() && window.__course.state().tick > k, k0, { timeout: 30000 }).catch(() => {}); await rest(600); w = await at(); say(!w.pages && !w.up && !w.bar && !w.step && w.tick >= k0, 'a reload with a page open: ' + JSON.stringify([k0, w]));
   ok(!wrong.length, 'the shell: ' + wrong.join(' | ')); ok(t.errors.length === 0, 'the shell: console errors: ' + t.errors.slice(0, 4).join(' | ')); await t.context.close();
   notes.push('the shell: five tabs, ' + D.length + ' destinations in ' + D.map(d => d[2].length).join() + ' taps (they were ' + D.map(d => d[1]).join() + '); back by the chevron, the edge, Escape and the browser; ' + pins[0] + ' places on the picture of the land');
+}
+
+/* ---- WHAT A FOURTH TESTER FOUND (2026-12-24), by real touch on an iPhone 14: a decision at dawn brings its groups once the gates are open; a tapped price ends
+   with its card open in the cart and on the mower; the day's result cannot be left by a tap that was already on its way; a double tap back is one tap;
+   and with part of a crew the day runs fast until a job of yours is near ---- */
+{
+  const sim = await import('../sim.js'), { CONFIG } = await import('../config.js'), { MAP } = await import('../map.js'), phone = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 }, crew = ['clerk', 'starter', 'greenskeeper', 'attendant'];
+  const mk = (i, staff) => { const c = sim.newCourse(CONFIG, MAP, i); c.shiftsFiled = c.days = 8; c.take = 300; c.cash = 544; c.stars = 3.6; c.reviews = Array.from({ length: CONFIG.stars.window }, () => 3.6); c.unlocks.cart_barn = 'done'; for (const r of staff) c.staff[r] = 1; c.miles = CONFIG.milestones.list.map(m => m.id); return c; };
+  const go = async course => { const t = await open(phone, { device: { course, queue: [], uid: null, lost: false } }), cdp = await t.context.newCDPSession(t.page); const send = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
+    return Object.assign(t, { send, tap: async (at, n = 1) => { const all = []; for (let i = 0; i < n; i++) all.push(send('touchStart', at), send('touchEnd')); await Promise.all(all); } }); };
+  const mid = (p, q) => p.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, q), upNow = (p, id, ms = 15000) => p.waitForFunction(id => document.getElementById(id).classList.contains('on'), id, { timeout: ms, polling: 20 }).then(() => true, () => false);
+
+  /* 1: half price for a charity, chosen at dawn */
+  let seed = 0; for (let i = 1; i < 3000 && !seed; i++) { const x = sim.startShift(mk(i, crew), CONFIG, MAP); if (x.sit && x.sit.id === 'charity') seed = i; }
+  { const t = await go(mk(seed, crew)), p = t.page; await p.waitForFunction(() => !document.getElementById('sitBtn').hidden, null, { timeout: 20000 }).catch(() => {}); await t.tap(await mid(p, '#sitBtn')); await upNow(p, 'sit'); await p.waitForTimeout(500);
+    const note = await p.evaluate(() => document.getElementById('sitNote').textContent), n = await p.evaluate(() => window.__course.state().groups.length); await t.tap(await mid(p, '#sitChoices .btn:last-child')); await p.waitForTimeout(400);
+    const got = await p.evaluate(n => { const S = window.__course.state(); return { phase: S.phase, open: S.dawnS * 10, more: S.groups.slice(n).map(g => g.arrive) }; }, n);
+    ok(seed && got.phase === 'dawn' && got.more.length === 2 && got.more.every(v => v > got.open), 'a decision at dawn: the groups it adds should come once the gates are open: ' + JSON.stringify(got));
+    ok(/^If you have not chosen when the gates close, it will be "Full price"\.$/.test(note), 'a decision: what happens if you do not choose should be plain: ' + note);
+    /* the rest of that day, idle, and 3: hammered at both buttons' height as the result comes up */
+    await p.evaluate(() => { const r = document.getElementById('results'), W = window.__late = { on: 0, hits: [] }; new MutationObserver(() => { if (!W.on && r.classList.contains('on')) W.on = performance.now(); }).observe(r, { attributes: true }); r.addEventListener('click', e => W.hits.push([e.target.id, Math.round(e.timeStamp - W.on)])); window.__course.scale(20); });
+    await p.waitForFunction(() => /closing|after/.test(window.__course.state().phase), null, { timeout: 120000, polling: 5 }); await p.evaluate(() => window.__course.scale(1));
+    let early = 0; for (let i = 0; i < 600; i++) { await t.tap([195, i % 4 < 2 ? 545 : 615], 2); const on = await p.evaluate(() => (window.__late.on ? performance.now() - window.__late.on : 0)); if (on) early++; if (on > 1500 && early > 3) break; }
+    const held = await p.evaluate(() => ({ up: document.getElementById('results').classList.contains('on'), no: window.__course.state().no, hits: window.__late.hits.filter(h => /afterBtn|nextDay/.test(h[0])) }));
+    ok(early > 1 && held.up && held.no === 9 && !held.hits.length, 'the day\'s result: taps already on their way as it came up should press nothing: ' + JSON.stringify([early, held]));
+    await p.waitForTimeout(900); const at = await mid(p, '#afterBtn'); await p.evaluate(() => { window.__course.state().player.go = false; }); await t.tap(at, 2); await p.waitForTimeout(700); const eve = await p.evaluate(() => ({ up: !!document.querySelector('.veil.on'), no: window.__course.state().no, phase: window.__course.state().phase, go: window.__course.state().player.go }));
+    ok(!eve.up && eve.no === 9 && eve.phase === 'after' && !eve.go, 'the day\'s result: Spend, tapped twice, should open the evening and nothing in it: ' + JSON.stringify(eve));
+    /* 2: a price tapped in the cart, on the mower, and on foot past a parked cart. Each ends with that place's card */
+    await p.waitForTimeout(3000); const trips = [];
+    for (const how of ['cart', 'mower', 'path']) { const id = await p.evaluate(how => { const C = window.__course, S = C.state(), q = S.player, n = C.night()[0]; if (!n) return ''; const at = C.ctx().map.places[n.pid]; if (document.getElementById('place').classList.contains('on')) document.getElementById('closePlace').click();
+        S.cart.x = S.cart.y = 60; S.mower.x = -40; S.mower.y = 60; Object.assign(q, { mode: 'walk', clear: true, dir: -1, go: false, vx: 0, vy: 0, x: at.x + 9, y: at.y - 9 }); if (how === 'path') { S.cart.x = at.x + 6; S.cart.y = at.y - 6; } else { q.mode = how; S[how].x = q.x; S[how].y = q.y; } return n.pid; }, how);
+      await p.waitForFunction(() => document.getElementById('price0').classList.contains('on'), null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(900); await t.tap(await mid(p, '#price0')); const up = await upNow(p, 'place', 20000); trips.push([how, up, up && await p.evaluate(id => document.getElementById('placeTitle').textContent === window.__course.ctx().cfg.economy.places[id].name && window.__course.state().player.mode, id)]); }
+    ok(trips.every(v => v[1] && v[2] === 'walk'), 'a tapped price should end with its card open, however you travel: ' + JSON.stringify(trips));
+    ok(t.errors.length === 0, 'a fourth tester: console errors: ' + t.errors.slice(0, 4).join(' | ')); await t.context.close(); }
+
+  /* 5: nobody at the barn. Dawn runs fast, the line gives no order that a hire has, and the day is fast between your jobs and never with a group of yours waiting */
+  let plain = 0; for (let i = 1; i < 900 && !plain; i++) { const x = sim.startShift(mk(i, crew.slice(0, 3)), CONFIG, MAP); if (!x.sit && !x.event) plain = i; }
+  { const t = await go(mk(plain, crew.slice(0, 3))), p = t.page, quick = CONFIG.shift.fastSpeed;
+    const dawn = await p.waitForFunction(q => window.__course.pace() === q && window.__course.state().phase === 'dawn', quick, { timeout: 15000, polling: 20 }).then(() => true, () => false), says = await lineSays(p, /greens.*Fast forward\.$/, 6000);
+    ok(dawn && says, 'part of a crew: with a greenskeeper hired dawn should run fast, and the line say who has the greens: ' + JSON.stringify([dawn, says]));
+    const seen = await p.evaluate(() => new Promise(res => { const C = window.__course, S = C.state(), W = { quick: 0, slow: 0, bad: 0, orders: [], lost: 0 }; for (const o of S.open) S.greens[o] = 30;   // shaggy: the greenskeeper's to mend, not yours to be sent to
+      const f = () => { if (S.phase === 'open') { if (C.pace() > 1) { W.quick++; if (S.groups.some(g => g.st === 'keys')) W.bad++; } else W.slow++; const L = C.goal() && C.goal().text; if (/mower|shaggy|Cut the|Drive to green/.test(L)) W.orders.push(L); const g = C.goal(); if (g && /keys/.test(g.key)) { S.player.mode = 'walk'; S.player.x = g.x; S.player.y = g.y; } } W.lost = S.tally.walkOffs; if (S.phase === 'open' || S.phase === 'dawn') requestAnimationFrame(f); else res(W); }; f(); }));
+    ok(seen.quick > 20 && !seen.bad && !seen.orders.length, 'part of a crew: fast between your jobs, never with a group waiting on you, and no order to do a hire\'s job: ' + JSON.stringify(seen)); notes.push('part of a crew: ' + seen.quick + ' frames fast and ' + seen.slow + ' at normal speed with the barn yours to run');
+    ok(t.errors.length === 0, 'part of a crew: console errors: ' + t.errors.slice(0, 4).join(' | ')); await t.context.close(); }
+
+  /* 4: back from Clothes, tapped twice, leaves the Pro Shop's card up. And by day, a place found in Build and ridden to in the cart opens its card */
+  { const t = await go(mk(plain, crew)), p = t.page; await p.evaluate(() => { const C = window.__course, S = C.state(), a = C.ctx().map.places.shop; Object.assign(S.player, { x: a.x, y: a.y, vx: 0, vy: 0, go: false, dir: -1, mode: 'walk' }); }); await upNow(p, 'place'); await p.waitForTimeout(500);
+    await p.evaluate(() => { if (document.getElementById('placeList').hidden) document.getElementById('placeMore').click(); [...document.querySelectorAll('#placeList button')].find(b => b.textContent === 'Look').click(); }); await upNow(p, 'deep'); await p.waitForTimeout(600);
+    await t.tap(await mid(p, '#deepBack'), 2); await p.waitForTimeout(700); const back = await p.evaluate(() => ({ card: document.getElementById('place').classList.contains('on'), title: document.getElementById('placeTitle').textContent, pages: window.__course.pages().length }));
+    ok(back.card && !back.pages && back.title === 'Pro Shop', 'back from Clothes, tapped twice, should leave the Pro Shop\'s card up: ' + JSON.stringify(back));
+    await p.evaluate(() => document.getElementById('closePlace').click()); await p.waitForTimeout(500);
+    await p.evaluate(() => { const C = window.__course, S = C.state(), a = C.ctx().map.places.cart_barn; Object.assign(S.player, { x: a.x + 24, y: a.y - 16, mode: 'cart', go: false, dir: -1, vx: 0, vy: 0 }); S.cart.x = S.player.x; S.cart.y = S.player.y; document.querySelector('[data-tab="build"]').click(); }); await p.waitForTimeout(500);
+    const found = await p.evaluate(() => { document.querySelector('#bookTabs [data-tab="build"]').click(); const row = [...document.querySelectorAll('#bookList .item')].find(e => /Cart Barn/.test(e.textContent)), b = row && row.querySelector('.go'); if (b) b.click(); return !!b; }); await p.waitForTimeout(700);
+    await p.evaluate(() => { const g = document.getElementById('goalText'); g.dispatchEvent(new MouseEvent('click', { detail: 0, bubbles: true })); }); const rode = await upNow(p, 'place', 20000), end = await p.evaluate(() => [document.getElementById('placeTitle').textContent, window.__course.state().player.mode, window.__course.state().phase]);
+    ok(found && rode && end[0] === 'Cart Barn' && end[1] === 'walk', 'a place found in Build and ridden to should open its card: ' + JSON.stringify([found, rode, end]));
+    ok(t.errors.length === 0, 'back, twice: console errors: ' + t.errors.slice(0, 4).join(' | ')); await t.context.close(); }
+}
+
+/* ---- THE MIDDLE AND THE LATE GAME TELL THE TRUTH (a tester, 2026-12-24): nobody is let go by one tap, or two in a row; a chapter's card says what it opens and
+   its first morning says so in the one line; after the Championship is booked only it is listed, and its card's figures are the day's; the front of its day card
+   says who won, what it paid and what became of the bonus; and a day lost at a dear fee names the fee ---- */
+{
+  const sim = await import('../sim.js'), { CONFIG } = await import('../config.js'), { MAP } = await import('../map.js'), { makeBot } = await import('../bot.js');
+  const wrong = [], say = (c, t) => { if (!c) wrong.push(t); }, phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, wait = (p, ms) => p.waitForTimeout(ms);
+  const grown = o => { const c = sim.newCourse(CONFIG, MAP, 79); Object.assign(c, { cash: 900000, tier: 'club', stars: 4.7, shiftsFiled: 200, days: 200, take: 20000, members: 60, reviews: Array.from({ length: 40 }, () => 4.7), miles: CONFIG.milestones.list.map(m => m.id), sits: { seen: CONFIG.situations.list.map(x => [x.id, 200]) } }, o);
+    for (const h of c.holes) { h.open = true; h.green = 88; c.unlocks['hole_' + h.ord] = 'done'; c.levels['hole_' + h.ord] = 3; } for (const id in CONFIG.economy.pads) if (CONFIG.economy.pads[id].kind === 'unlock') c.unlocks[id] = 'done'; for (const r in CONFIG.economy.staff) if (!CONFIG.economy.staff[r].assign) c.staff[r] = 2; return c; };
+  const play = async c => { const t = await open(phone, { device: { course: c, queue: [], uid: null, lost: false } }); await t.page.waitForFunction(() => window.__course.info(), null, { timeout: 15000 }).catch(() => {}); return t; };
+  /* the day played out in the sim, in one go: this looks at what is said about it, not at the day */
+  const toClose = async p => { await p.evaluate(async () => { const m = await import('/course/sim.js?v=63'), { makeBot } = await import('/course/bot.js?v=58'), C = window.__course, S = C.state(), x = C.ctx(), b = makeBot(); while (S.phase !== 'after' && !S.done) { b(S, x); m.step(S, x); } }); await p.waitForFunction(() => { const c = document.getElementById('results').classList; return c.contains('on') && !c.contains('fresh'); }, null, { timeout: 20000 }); await wait(p, 900); };   // (up, and long enough to be left)
+  const atClub = async p => { await p.evaluate(() => { const C = window.__course, S = C.state(), a = C.ctx().map.places.clubhouse; Object.assign(S.player, { x: a.x, y: a.y, vx: 0, vy: 0, go: false, dir: -1, mode: 'walk' }); C.openPlace('clubhouse'); }); await wait(p, 500); }, text = (p, id) => p.evaluate(i => { const e = document.getElementById(i); return e.offsetParent ? e.textContent : ''; }, id);
+  /* 1. letting go asks, on its own button, and then is back at Staff. A move is one tap, and back at Staff too */
+  const a = await play(grown()), p = a.page; await toClose(p); await p.tap('#afterBtn'); await wait(p, 600); await p.tap('#nightStaff'); await wait(p, 500);
+  const crew = () => p.evaluate(() => [Object.keys(window.__course.state().staff).length, window.__course.pages().join()].join()), person = async () => { await p.evaluate(() => [...document.querySelectorAll('#staffList button')].find(b => /Move or let go/.test(b.textContent)).click()); await wait(p, 600); };
+  const had = await crew(); await person(); const go = p.locator('#crewMore button', { hasText: /Let .* go/ }); await go.scrollIntoViewIfNeeded(); await go.dblclick({ delay: 5 }); const asked = [await crew(), await go.innerText()];
+  say(asked[0] === had.split(',')[0] + ',staff,crew' && /^Sure\? Let .+ go/.test(asked[1]) && /training goes too/.test(asked[1]) && /No .+ tomorrow\./.test(asked[1]), 'letting go should ask once, say what is lost, and not take a double tap for the answer: ' + JSON.stringify([had, asked]));
+  await wait(p, 450); { const b = await go.boundingBox(); await p.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2, { delay: 5 }); } await wait(p, 800); say(await crew() === (+had.split(',')[0] - 1) + ',staff', 'one person let go, and back at Staff: ' + await crew());
+  await person(); const names = () => p.evaluate(() => { const S = window.__course.state(); return Object.keys(S.staff).sort().map(r => r + S.staff[r]).join(); }), mv = p.locator('#crewMore button', { hasText: /^Move to/ }).first(), log0 = await p.evaluate(() => window.__course.state().log.filter(c => c[2] === 'move').length); { await mv.evaluate(e => e.scrollIntoView({ block: 'center' }));   /* clear of the buttons that stay at the foot of the page */ const b = await mv.boundingBox(); await p.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2, { delay: 5 }); } await wait(p, 800);
+  say(await p.evaluate(() => window.__course.state().log.filter(c => c[2] === 'move').length) === log0 + 1 && (await crew()).endsWith(',staff'), 'a double tap on Move moved more than one, or stayed on a person: ' + await crew() + ' ' + await names());
+  /* 3. the chapter's card, and its first morning */
+  await p.tap('#closeStaff'); await wait(p, 500); await atClub(p); const opens = sim.opensAt(CONFIG, 'tour').map(v => v.name), card = [await text(p, 'placeLv'), await text(p, 'placeGains')];
+  say(card[0] === 'Go Tour Stop' && opens.length > 3 && opens.every(n => card[1].includes(n)) && /Each member pays a day/.test(card[1]), 'the chapter card should list what it opens: ' + JSON.stringify([opens, card]));
+  const dues = +card[1].match(/pays a day\$\d+ \u2192 \$(\d+)/)[1]; await p.tap('#placeBuy'); await wait(p, 600); await p.evaluate(() => document.getElementById('closePlace').click()); await wait(p, 400); await p.evaluate(() => document.getElementById('endDay').click());
+  const line = await lineSays(p, /^Tour Stop from today/, 15000), paid = await p.evaluate(() => { const S = window.__course.state(); return [S.tierDay, S.tally.dues, S.members]; });
+  say(line === 'Tour Stop from today. Go and see the Tournament Grounds.' && !await p.evaluate(() => !!document.querySelector('.veil.on')), 'the first morning of a chapter should be said in the line, with nothing opened: ' + JSON.stringify(line)); say(paid[0] === 'tour' && paid[1] === paid[2] * dues, 'members should pay what the card said: ' + JSON.stringify([dues, paid]));
+  ok(a.errors.length === 0, 'the late game: console errors: ' + a.errors.slice(0, 3).join(' | ')); await a.context.close();
+  /* 4. the Championship: booked, only it is listed; the day pays what the card said, and its front says how it went */
+  const b = await play(grown({ tier: 'tour' })), q = b.page; await toClose(q); await q.tap('#afterBtn'); await wait(q, 500); await atClub(q);
+  const champ = await q.evaluate(async () => { const m = await import('/course/sim.js?v=63'), C = window.__course, S = C.state(), it = m.placeCard(S, C.ctx(), 'clubhouse').items.find(i => i.kind === 'champ'); m.command(S, 'buy', 'champ', 'host'); m.step(S, C.ctx()); C.openPlace('clubhouse'); return { pays: it.pays, rows: [...document.querySelectorAll('#placeList h3')].map(e => e.textContent) }; });
+  say(champ.rows.includes(CONFIG.championship.name + ' tomorrow') && !champ.rows.some(t => CONFIG.tourney.names.some(n => t.includes(n))), 'with the Championship booked no other tournament should be listed: ' + JSON.stringify(champ.rows));
+  await q.evaluate(() => { document.getElementById('closePlace').click(); document.getElementById('endDay').click(); }); await q.waitForFunction(() => window.__course.state().champ, null, { timeout: 15000 }); await wait(q, 600); const gate = await q.evaluate(() => window.__course.state().tally.gate); say(gate === champ.pays.gate, 'the gates should pay what the card said: ' + JSON.stringify([gate, champ.pays]));
+  await toClose(q); const front = await text(q, 'resCause'), took = await q.evaluate(() => { const S = window.__course.state(), t = S.tally; return { cash: t.fees - t.refunds + t.gate, avg: t.revSum / t.revN }; }), usd = n => '$' + n.toLocaleString('en-US'), won = Math.round(took.avg * 100) / 100 >= CONFIG.championship.great;
+  say(/ won The Championship\. /.test(front) && !/the the/i.test(front) && front.includes(usd(took.cash)) && front.includes(usd(champ.pays.bonus) + ' bonus') && (won ? /is yours/ : /the tour wanted/).test(front), 'the front of the day card should say who won, what it paid and what became of the bonus: ' + JSON.stringify([front, took, champ.pays]));
+  ok(b.errors.length === 0, 'the Championship: console errors: ' + b.errors.slice(0, 3).join(' | ')); await b.context.close();
+  /* 5. a day lost at the dearest fee names it, on the front and in the facts */
+  const d = await play(grown({ price: CONFIG.price.steps.length - 1 - CONFIG.price.std, take: 90000 })), z = d.page; await toClose(z); const top = CONFIG.price.steps[CONFIG.price.steps.length - 1].name, lost = [await text(z, 'resTitle'), await text(z, 'resCause'), await text(z, 'resLesson')], fact = await z.evaluate(() => [...document.querySelectorAll('#resRows .tile')].map(e => e.textContent).find(t => /fee$/.test(t)));
+  const away = await z.evaluate(() => window.__course.state().away); say(/lost$/.test(lost[0]) && away > 0 && lost[1].startsWith('The ' + top + ' fee, $') && lost[1].includes('kept ' + away) && /^\$[\d,]+/.test(fact) && fact.endsWith(top + ' green fee'), 'a day lost at ' + top + ' should name the fee: ' + JSON.stringify([lost, away, fact]));
+  ok(d.errors.length === 0, 'the dear day: console errors: ' + d.errors.slice(0, 3).join(' | ')); await d.context.close();
+  ok(!wrong.length, 'the late game: ' + wrong.join(' | ')); notes.push('the late game: letting go asks and goes back to Staff; ' + JSON.stringify(line) + '; ' + JSON.stringify(front) + '; ' + JSON.stringify(lost[1]));
 }
 
 /* the installed app: offline, a new version, the off switch */

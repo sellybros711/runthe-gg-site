@@ -10,7 +10,7 @@
  * cart paths already cover the whole site.
  *
  * A hole's `line` is its ideal line: tee, any landing nodes, green. */
-import { LINKS } from './links.js?v=4';
+import { LINKS } from './links.js?v=5';
 
 export const MAP = {
   land: 'home',

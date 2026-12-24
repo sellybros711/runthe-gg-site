@@ -629,3 +629,16 @@ test('a day played on version 46 still files: its decision and its signature hol
     const old = sigName(CONFIG, c.seed, 'home', 7, { own: [7], ord: 0 }); assert.ok(G.was.includes(old)); assert.equal(sigName(CONFIG, c.seed, 'home', 7, sig) === old, v === 46); assert.ok(G.was.includes(sigName(CONFIG, c.seed, 'home', 3, sig)));
   }
 });
+
+test('a day played on version 47 still loads and files: a tournament booked at its old price is booked at today\'s, and the card and the server agree', async () => {
+  const c = newCourse(CONFIG, MAP, 5); Object.assign(c, { tier: 'tour', stars: 4.7, shiftsFiled: 200, days: 200, take: 20000, cash: 900000, miles: CONFIG.milestones.list.map(m => m.id) });
+  for (const h of c.holes) { h.open = true; h.green = 88; c.unlocks['hole_' + h.ord] = 'done'; } for (const r of ['clerk', 'starter', 'greenskeeper']) c.staff[r] = 3;
+  const row = () => ({ course: { state: JSON.parse(JSON.stringify(c)), stars: '4.7', cash: '900000', shifts_filed: c.shiftsFiled, seed: c.seed, schema_version: 1, name: c.name, tier: 'tour' }, holes: c.holes.map(h => ({ ord: h.ord, par: h.par, open: h.open, condition: { green: h.green, fairway: h.fairway } })) });
+  const start = toCourse(row()), ctx = makeCtx(start, CONFIG, MAP), S = startShift(start, CONFIG, MAP), at = MAP.places.clubhouse;
+  while (S.phase !== 'after') step(S, ctx); for (let i = 0; i < 1200 && Math.hypot(S.player.x - at.x, S.player.y - at.y) > 1; i++) { if (!S.player.go) command(S, 'goto', at.x, at.y); step(S, ctx); }
+  command(S, 'buy', 'tourney', 'host'); step(S, ctx); assert.equal(S.tourney.next, 202); command(S, 'end'); while (!S.done) step(S, ctx);
+  let sent = null; const db = { open: async () => row(), file: async (uid, r) => { sent = r; return { filed: true }; } };
+  const out = await handle({ method: 'POST', sub: 'shift', uid: 'old', query: { seed: String(c.seed) }, body: { no: 201, v: 47, log: S.log } }, db);
+  assert.equal(out.status, 200, JSON.stringify(out.json)); assert.equal(sent.state.tourney.next, 202);
+  const morning = startShift(toCourse(Object.assign(row(), { course: Object.assign(row().course, { state: sent.state, shifts_filed: 201 }) })), CONFIG, MAP); assert.equal(morning.event, 'tourney'); assert.ok(morning.entry > 0 && morning.tally.gate > 0);
+});

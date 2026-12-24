@@ -547,6 +547,17 @@ export function goalFor(cfg, take, streak, booked, event, off) {   // off: what 
   const v = take > 0 ? take * (G.share + G.streak * n) * (G.on[event] || 1) * (1 - (off || 0)) : booked * G.first;
   return Math.max(G.step, Math.floor(v / G.step) * G.step);
 }
+/* what the day asks of itself: the Championship is a tournament, and asks for more than one (config economy.goal.on) */
+const goalKind = S => (S.champ ? 'champ' : S.event);
+/* A CLUB'S USUAL DAY as the night leaves it (`take`): a running average, with a sale, an outing or a closed hole read as the day it would have been.
+   A tournament says nothing about a usual day. `cash` is what the day took. */
+function takeAfter(S, cfg, cash) {
+  const day = Math.round(cash / (cfg.economy.goal.on[goalKind(S)] || 1) / (S.shut ? 1 - cfg.economy.signature.off : 1));
+  return S.take > 0 ? S.event === 'tourney' ? S.take : Math.round(S.take * (1 - cfg.clubs.takeBlend) + day * cfg.clubs.takeBlend) : day;
+}
+const tookToday = S => S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras;
+/* the usual day a tournament booked now is measured against: tonight's, once the day's money is in. Before that, this morning's */
+export const usualNext = (S, cfg) => (S.phase === 'after' ? takeAfter(S, cfg, tookToday(S)) : S.usual);
 /* ---- levels: everything that can be upgraded ---- */
 
 /* Everything starts at level 1. The cart barn has no level until it is built. */
@@ -731,9 +742,10 @@ function applyLevels(S, cfg) {
 /* WHAT A GOLFER SPENDS at each building of Food and Practice, the day's own number and the card's: dearer with the chapter, more with
    whoever runs the place (config economy.food, economy.practice) */
 export function eachSpends(S, cfg, id) {
-  const e = cfg.economy, food = e.food[id] !== undefined, role = food ? 'cook' : 'range_hand';
-  return (food ? e.food[id] : e.practice[id]) * e.tiers[S.tierDay].fee * sells(S, cfg, role);
+  const e = cfg.economy, food = e.food[id] !== undefined, role = food ? 'cook' : 'range_hand', perk = SPENDS[id] ? crewSum(S, cfg)[SPENDS[id]] || 0 : 0;   // and whoever runs it brings their charm (config recruit.perks)
+  return Math.max(0, (food ? e.food[id] : e.practice[id]) * e.tiers[S.tierDay].fee + perk) * sells(S, cfg, role);
 }
+const SPENDS = { snack_shack: 'snack', bar: 'bar', driving_range: 'range', putting_green: 'practice' };
 /* how many of a place's steps stand */
 export function stepsUp(S, cfg, pid) { let n = 0; for (const id of cfg.economy.places[pid].steps || []) if (S.pads[id] && S.pads[id].st === 'done') n++; return n; }
 /* HOW THE COURSE LOOKS, 0 to 1 in a review: the gardens, the layouts, your own designs, decor, a tidy rough and a crew that knows
@@ -767,6 +779,18 @@ export function gateOf(S, cfg, base) {
   const C = cfg.championship, n = (C.needs || []).length - groundsLeft(S, cfg).length;
   return Math.round(base * (1 + (C.crowd || 0) * n));
 }
+/* WHAT A TOURNAMENT PAYS, and what it costs to book, against a usual day of `usual` (config tourney, championship): the day is paid by this
+   and the card reads it, so the two cannot differ. `entry` is what the whole field pays between them, `gate` the crowd at a Tour Stop, `bonus`
+   what the tour adds for a day to remember. `o` asks "what if": { tier } a chapter, { grounds } with every one of the grounds built. */
+export function tourneyPay(S, cfg, champ, usual, o) {
+  const T = champ ? cfg.championship : cfg.tourney, gate = champ ? T.gate : cfg.economy.tiers[(o && o.tier) || S.tier].gate || 0, full = { pads: {} };
+  for (const id of cfg.championship.needs || []) full.pads[id] = { st: (o && o.grounds) || (S.pads[id] && S.pads[id].st !== 'open') ? 'done' : 'open' };   // one going up tonight is up by morning
+  return { entry: Math.round(usual * T.entry * S.fx.field), gate: Math.round(gateOf(full, cfg, usual * gate) * S.fx.field), bonus: champ ? Math.round(usual * T.bonus) : 0, usual };
+}
+export function tourneyCost(cfg, usual) { const st = cfg.situations.step; return Math.max(st, Math.round(cfg.tourney.cost * usual / st) * st); }
+/* WHEN ONE MAY BE BOOKED, and how many there have been, counting today's: the night has not written it down yet, and a second one was
+   booked on the evening of the first (2026-12-24) */
+const hosted = S => { const t = S.tourney, on = S.event === 'tourney'; return { n: (t.n | 0) + (on ? 1 : 0), last: on ? S.no : t.last | 0, bn: (t.bn | 0) + (S.champ ? 1 : 0), bl: S.champ ? S.no : t.bl | 0 }; };
 /* WHAT A LEVEL ADDS, by name (config economy.looks): the thing the renderer draws when `id` reaches `level`. A level of 1,
    or an upgrade with nothing listed, adds nothing by name. */
 export function lookOf(cfg, id, level) {
@@ -795,13 +819,38 @@ export function looksOf(S, cfg, out) {
    booked before the day starts, so today's fee is fixed by the time anyone can see who came. */
 export const priceIx = (cfg, v) => { const P = cfg.price; return Number.isInteger(v) && v >= -P.std && v < P.steps.length - P.std ? v : 0; };
 export const priceOf = (cfg, v) => cfg.price.steps[cfg.price.std + priceIx(cfg, v)];
-/* every step as the page shows it: what a golfer would pay for the round at it, and its crowd against the usual one */
-export function priceList(S, ctx) {
-  const cfg = ctx.cfg, P = cfg.price, now = priceOf(cfg, S.price), base = (feeOf(S, ctx) - practiceFee(S, cfg)) / (now.fee + now.grand * prestigeOf(S, cfg) * S.quiet), name = prestigeOf(S, cfg);
+/* TOMORROW, AS IT WOULD BE IF THE NIGHT CAME NOW, for a card and never for a rule: the night and the morning are the sim's own (endShift, startShift),
+   so what a card reads off it is what the day will do. What is left out is what nobody knows yet: tomorrow's event is not drawn, and a night you
+   travel is read as one you stay. A tournament booked for tomorrow is left out too (`tourney` keeps it): its field pays by tourneyPay. `price` tries a fee, and
+   `buy` a purchase made first (whatIf): the night runs with it, so what it does to the greens, the crowd and the prestige is all in there.
+   Before the day's money is in, there is no tomorrow to read: a card then says today's numbers. */
+export function tomorrowOf(S, ctx, course, o) {
+  const cfg = ctx.cfg, c = endShift(Object.assign({}, o && o.buy ? whatIf(S, cfg, o.buy) : S, { travel: false }), ctx, course).course, calm = Object.assign({}, cfg, { events: Object.assign({}, cfg.events, { chance: 0 }) });
+  if (!(o && o.tourney)) c.tourney = Object.assign({}, c.tourney, { next: 0, big: 0 });
+  if (o && o.price !== undefined) c.price = o.price;
+  return { S: startShift(c, calm, ctx.map, true), ctx: makeCtx(c, calm, ctx.map) };
+}
+/* the course with something changed and nothing else (`levels` by upgrade, `sig` a signature hole more, `tier` a chapter), its numbers worked out again as
+   a purchase does (applyLevels), so the fee, the prestige and all that hangs on them move together */
+export function whatIf(S, cfg, o) {
+  const T = Object.assign({}, S, { feeBase: -1, levels: Object.assign({}, S.levels, o.levels), steps: S.steps.slice(), slow: Object.assign({}, S.slow), tgt: { tick: -1, v: [] }, groups: [] });
+  if (o.sig) T.sig = Object.assign({}, S.sig, { own: S.sig.own.concat(o.sig) });
+  if (o.tier) T.tier = T.tierDay = o.tier;
+  applyLevels(T, cfg); T.groups = S.groups;
+  return T;
+}
+/* every step as the page shows it: what a golfer would pay for the round tomorrow, and its crowd. After hours, with the course, each step is tomorrow
+   itself at that fee (tomorrowOf); by day it is worked out from who wanted a time today, for the lesson that only asks which step is on */
+export function priceList(S, ctx, course) {
+  const cfg = ctx.cfg, P = cfg.price;
+  if (course && S.phase === 'after') return P.steps.map((st, i) => {
+    const step = i - P.std, m = tomorrowOf(S, ctx, course, { price: step }), T = m.S, fee = feeOf(T, m.ctx), want = wantedOf(T), name = st.grand * prestigeOf(T, cfg) * T.quiet;
+    return { step, name: st.name, fee: Math.round(fee), book: st.book, spend: st.spend, groups: want - T.full, want, cap: T.sheet.cap, more: (fee - practiceFee(T, cfg)) * name / (st.fee + name), quiet: T.quiet, on: step === S.priceNext }; });
+  const now = priceOf(cfg, S.price), base = (feeOf(S, ctx) - practiceFee(S, cfg)) / (now.fee + now.grand * prestigeOf(S, cfg) * S.quiet), name = prestigeOf(S, cfg);
   /* tomorrow's crowd at each step, from how many wanted a time today: a dear step on a quiet course is worth your name on top */
   const len = ctx.route.plan.length, booked = wantedOf(S) - S.full, each = booked ? feetOf(S, len) / booked : 0, want = wantedOf(S) / now.book;
   return P.steps.map((st, i) => { const n = Math.min(S.sheet.cap, want * st.book), quiet = quietAt(cfg, n * each), more = st.grand * name * quiet;
-    return { step: i - P.std, name: st.name, fee: Math.round(base * (st.fee + more) + practiceFee(S, cfg) / now.spend * st.spend), book: st.book, spend: st.spend, groups: Math.round(n), want: Math.round(want * st.book), more: base * more, quiet, on: i - P.std === S.priceNext }; });
+    return { step: i - P.std, name: st.name, fee: Math.round(base * (st.fee + more) + practiceFee(S, cfg) / now.spend * st.spend), book: st.book, spend: st.spend, groups: Math.round(n), want: Math.round(want * st.book), cap: S.sheet.cap, more: base * more, quiet, on: i - P.std === S.priceNext }; });
 }
 const practiceFee = (S, cfg) => (S.pg >= cfg.economy.practiceMinCondition ? S.fx.practice : 0);
 /* The priced tee sheet. A dear day: some bookings never come (never a regular, the critic or a story's group), picked
@@ -816,7 +865,7 @@ function priceSheet(S, cfg) {
     const can = S.groups.filter(q => !q.reg && !q.critic).map(q => [mixSeed(S.seed, 2750159 + q.id) >>> 0, q]).sort((a, b) => a[0] - b[0] || a[1].id - b[1].id);
     let cut = Math.round(want * (1 - k)); const away = cut < S.full ? cut : S.full; S.full -= away; cut -= away;
     if (cut > can.length) cut = can.length;
-    for (let i = 0; i < cut && n - i > 2; i++) { can[i][1].st = 'gone'; can[i][1].slot = -1; }
+    for (let i = 0; i < cut && n - i > 2; i++) { can[i][1].st = 'gone'; can[i][1].slot = -1; S.away++; }
   } else if (k > 1) {
     const more = Math.round(want * (k - 1)), keep = S.rng, odds = cfg.economy.tiers[S.tierDay].typeOdds || g.typeOdds, free = [];
     { const used = {}; for (const q of S.groups) used[q.slot] = 1; for (let j = 0; j < T.cap; j++) if (!used[j]) free.push(j); }
@@ -890,10 +939,11 @@ export function startShift(course, cfg, map, lean, plain) {
     cleared: (course.cleared || []).filter(id => (map.obstacles || []).some(o => o.id === id)), tidy: 0,
     brand: brandOf(course.brand, cfg), wardrobe: wardrobeOf(course.wardrobe, cfg), crew: crewOf(course.crew, cfg), pools: poolsOf(course.pools, cfg), posts: postsOf(course.posts, cfg), cx: null, miles: Array.isArray(course.miles) ? course.miles.slice() : [], records: recordsOf(course.records), members: course.members | 0, mods: { fee: 1, pat: 1, tip: 1, carts: 0 }, sit: null,
     deco: (course.deco || []).filter(d => Array.isArray(d) && cfg.decor.kinds[d[0]]).map(d => [d[0], +d[1], +d[2]]),
-    cash: course.cash, cash0: course.cash, goal: 0, usual: 0,   // usual: what a plain day here brings, for what a decision pays and costs (payOf)
+    cash: course.cash, cash0: course.cash, goal: 0, usual: 0, take: course.take > 0 ? course.take : 0, entry: 0,   // entry: what each golfer in a tournament's field pays. usual: what a plain day here brings, for what a decision pays and costs (payOf)
     stars: course.stars, stars0: course.stars, reviews: course.reviews.slice(),
     open, sig, shut, play: shut ? open.filter(o => o !== shut) : open, greens: {},   // play: the open holes a golfer can play today
-    mow: {}, trod: {}, wore: {}, mended: {}, rough: [], gkN: 0, word: 0, shy: 0,   // golfers over each green today, the points they took, the points mended; the greens left uncut at dawn
+    mow: {}, trod: {}, wore: {}, mended: {}, rough: [], gkN: 0, word: 0, shy: 0, away: 0,   // away: groups a dear fee kept home.
+      // golfers over each green today, the points they took, the points mended; the greens left uncut at dawn
    
     player: { x: map.start.x, y: map.start.y, vx: 0, vy: 0, mode: 'walk', dir: -1, gx: 0, gy: 0, go: false, clear: true, still: false },
     cart: { x: map.cartPark.x, y: map.cartPark.y }, mower: { x: map.mowerPark.x, y: map.mowerPark.y },
@@ -975,14 +1025,14 @@ export function startShift(course, cfg, map, lean, plain) {
   if (S.members > 0) { const d = S.members * duesOf(S, cfg); S.cash += d; S.tally.dues = d; }
   /* THE PRO'S LESSONS are booked for the day */
   { const d = lessonsOf(S, cfg); if (d > 0) { S.cash += d; S.tally.lessons = d; } }
-  /* A TOUR STOP's tournament day: a crowd at the gates */
-  { const base = S.champ ? cfg.championship.gate : S.event === 'tourney' ? cfg.economy.tiers[S.tierDay].gate || 0 : 0, gate = Math.round(gateOf(S, cfg, base) * S.fx.field); if (gate) { S.cash += gate; S.tally.gate = gate; } }
   /* THE PAVILION hosts a private event every `every` days, paid as the gates open */
   if (S.fx.event > 0 && no % cfg.economy.late.every === 0) { S.cash += S.fx.event; S.tally.events = S.fx.event; }
   let booked = 0;
   if (!(course.take > 0)) { for (const q of S.groups) if (q.st === 'sched') booked += q.size * (q.n ? q.n / plen : 1); booked *= feeOf(S, { cfg, route: { plan: roundPlan(open, false) } }); }
-  S.goal = goalFor(cfg, course.take | 0, S.records.streak, booked, S.event, S.shut ? cfg.economy.signature.off : 0);
+  S.goal = goalFor(cfg, course.take | 0, S.records.streak, booked, goalKind(S), S.shut ? cfg.economy.signature.off : 0);
   S.usual = Math.round(course.take > 0 ? course.take * (S.shut ? 1 - cfg.economy.signature.off : 1) : booked);   // a club with no usual day yet has the fees it has booked, as its goal does
+  /* A TOURNAMENT DAY: the field's entry fees, shared between its golfers, and a Tour Stop's crowd at the gates */
+  if (S.event === 'tourney') { const pay = tourneyPay(S, cfg, S.champ, S.usual); let n = 0; for (const q of S.groups) if (q.st === 'sched') n += q.size; S.entry = pay.entry / Math.max(1, n); S.cash += pay.gate; S.tally.gate = pay.gate; }
   decimals('fx', S.fx); decimals('auto', S.auto); decimals('mods', S.mods); decimals('work', S.work); decimals('sheet', S.sheet, ['k']); decimals('player', S.player, ['x', 'y', 'vx', 'vy', 'gx', 'gy']);
   decimals('shift', S, ['cash', 'stars', 'stars0', 'rival', 'gk', 'pg', 'pgMow', 'paceK', 'quiet', 'word', 'feeBase']); decimals('tally', S.tally, ['spent', 'refunds', 'revSum', 'roundS', 'rodeS', 'green0']);
   decimals('group', S.groups[0], ['pm', 'x', 'y', 'wc', 'wt', 'wo', 'wk', 'ws']); for (const role in S.cx) { decimals('crew', S.cx[role]); break; }
@@ -1378,6 +1428,24 @@ function obstacleCard(S, ctx, pid) {
 
 /* ---- places: one pad each, and what its card offers ---- */
 
+/* WHAT A CHAPTER OPENS, for its card and its first morning, read off the config: every place, building and upgrade that waits for it, the stages of an
+   ad, the members, the tournament grounds' Championship, the signature holes, the second club. The holes come as one. `at` is the place to go and see */
+export function opensAt(cfg, id) {
+  const e = cfg.economy, out = [], holes = [], add = (name, at) => { if (!out.some(v => v.name === name)) out.push({ name, at: at || '' }); };
+  const own = pl => pl.chapter === id || (pl.reveal && pl.reveal.tier === id), isHole = pl => pl.build && e.pads[pl.build].kind === 'hole';
+  for (const pid in e.places) if (own(e.places[pid]) && isHole(e.places[pid])) { if (!holes.length) out.push({ name: '', at: pid }); holes.push(e.pads[e.places[pid].build].hole); }
+  for (const pid in e.places) if (own(e.places[pid]) && !isHole(e.places[pid])) add(e.places[pid].name, pid);
+  for (const pid in e.places) { const pl = e.places[pid];
+    for (const k of pl.steps || []) if (!own(pl) && e.pads[k].chapter === id) add(e.pads[k].name, pid);
+    for (const k of pl.ups || []) if (e.upgrades[k].tier === id) add(e.upgrades[k].name, pid); }
+  if (holes.length) out.find(v => !v.name).name = holes.length > 1 ? 'Holes ' + holes[0] + ' to ' + holes[holes.length - 1] : 'Hole ' + holes[0];
+  if (cfg.members.from === id) add('members');
+  if (cfg.championship.tier === id) add(cfg.championship.name, 'clubhouse');
+  if (e.signature.tier === id) add('signature holes');
+  for (const m of cfg.recruit.methods) if (m.tier === id && e.tiers[id].after) add(m.name + ' ads');
+  if (cfg.clubs.tier === id) add('a second club after a won season');
+  return out;
+}
 /* What a place's card holds right now: something to build, things to level, someone to hire. */
 export function placeCard(S, ctx, pid, noStaff) {   // noStaff: a pad's price never counts the staff, so padsOf leaves them out
   if (pid.startsWith('ob:')) return obstacleCard(S, ctx, pid);
@@ -1460,15 +1528,16 @@ export function placeCard(S, ctx, pid, noStaff) {   // noStaff: a pad's price ne
       }
       if (S.tier !== S.tierDay) items.push({ kind: 'tier', id: S.tier, name: eco.tiers[S.tier].name + ' from tomorrow', cost: 0, can: false, done: true });
       /* THE CHAMPIONSHIP for tomorrow: from its chapter, once every `every` days, dearer each time */
-      { const C = cfg.championship, tn = S.tourney;
-        if (tierRank(cfg, S.tierDay) >= tierRank(cfg, C.tier)) {
+      const tn = S.tourney, had = hosted(S), usual = usualNext(S, cfg), one = tn.next > S.no;   // with one booked, only that one is on the card
+      { const C = cfg.championship;
+        if ((!one || tn.big > S.no) && tierRank(cfg, S.tierDay) >= tierRank(cfg, C.tier)) {
           if (tn.big > S.no) items.push({ kind: 'champ', id: 'host', name: C.name + ' tomorrow', cost: 0, can: false, done: true, choice: true });
-          else { const wait = tn.bl ? tn.bl + C.every - (S.no + 1) : 0, cost = champCost(cfg, tn.bn | 0), busy = tn.next > S.no, needs = groundsLeft(S, cfg), shut = shutNext(S) ? S.sig.ord : 0;   /* the tour wants the grounds built first, and all eighteen */
-            items.push({ kind: 'champ', id: 'host', name: 'Host ' + C.name, cost, wait: wait > 0 ? wait : 0, locked: wait > 0 || busy || needs.length > 0 || shut > 0, busy, shut, needs, gate: Math.round(C.gate * (1 + (C.crowd || 0) * (C.needs || []).length)) /* what the day pays with the grounds it needs */, n: (tn.bn | 0) + 1, can: wait <= 0 && !busy && !shut && !needs.length && S.cash >= cost, done: false, choice: true }); } } }
+          else { const wait = had.bl ? had.bl + C.every - (S.no + 1) : 0, cost = champCost(cfg, had.bn, usual), needs = groundsLeft(S, cfg), shut = shutNext(S) ? S.sig.ord : 0;   /* the tour wants the grounds built first, and all eighteen */
+            items.push({ kind: 'champ', id: 'host', name: 'Host ' + C.name, cost, wait: wait > 0 ? wait : 0, locked: wait > 0 || needs.length > 0 || shut > 0, shut, needs, pays: tourneyPay(S, cfg, true, usual, { grounds: true }) /* with the grounds it needs */, n: had.bn + 1, can: wait <= 0 && !shut && !needs.length && S.cash >= cost, done: false, choice: true }); } } }
       /* a tournament for tomorrow: from fromDay, once every `every` days */
-      const T = cfg.tourney, tn = S.tourney, name = tourneyName(cfg, tn.n);
-      if (tn.next > S.no) items.push({ kind: 'tourney', id: 'host', name: name + ' tomorrow', cost: 0, can: false, done: true });
-      else { const wait = tn.last ? tn.last + T.every - (S.no + 1) : T.fromDay - (S.no + 1); items.push({ kind: 'tourney', id: 'host', name: 'Host the ' + name, cost: T.cost, wait: wait > 0 ? wait : 0, shut: shutNext(S) ? S.sig.ord : 0, locked: wait > 0 || shutNext(S), can: wait <= 0 && !shutNext(S) && S.cash >= T.cost, done: false }); }
+      const T = cfg.tourney, name = tourneyName(cfg, had.n);
+      if (one) { if (!(tn.big > S.no)) items.push({ kind: 'tourney', id: 'host', name: name + ' tomorrow', cost: 0, can: false, done: true }); }
+      else { const wait = had.last ? had.last + T.every - (S.no + 1) : T.fromDay - (S.no + 1), cost = tourneyCost(cfg, usual); items.push({ kind: 'tourney', id: 'host', name: 'Host ' + the(name), cost, wait: wait > 0 ? wait : 0, shut: shutNext(S) ? S.sig.ord : 0, locked: wait > 0 || shutNext(S), pays: tourneyPay(S, cfg, false, usual), can: wait <= 0 && !shutNext(S) && S.cash >= cost, done: false }); }
     }
   }
   return { id: pid, name: pl.name, x: at.x, y: at.y, st, items, rising };
@@ -1908,7 +1977,7 @@ export function crewWork(S, ctx, out) {
 }
 function checkIn(S, ctx) {
   const eco = ctx.cfg.economy, g = S.groups[S.queue.shift() - 1], map = ctx.map;
-  g.paid = Math.round(g.size * feeOf(S, ctx) * (g.n ? g.n / ctx.route.plan.length : 1) * (S.champ ? ctx.cfg.championship.fee * S.fx.field : S.event === 'tourney' ? ctx.cfg.tourney.fee * S.fx.field : 1));
+  g.paid = Math.round(g.size * (S.entry > 0 ? S.entry * S.mods.fee : feeOf(S, ctx) * (g.n ? g.n / ctx.route.plan.length : 1)));
   S.cash += g.paid; S.tally.fees += g.paid;
   g.check = S.tick; g.adv = S.tick;
   /* the starting tee with fewer groups on their way to it or waiting at it */
@@ -2212,8 +2281,12 @@ function undeco(S, ctx, i) {
 }
 
 /* TOURNAMENTS (config tourney): the name of the nth, and the day's leaderboard from every golfer who finished */
-/* what staging the next Championship costs, with `n` already staged */
-export function champCost(cfg, n) { let c = cfg.championship.cost; for (let i = 0; i < n; i++) c *= cfg.championship.growth; return Math.round(c / 1000) * 1000; }
+/* what staging the next Championship costs, with `n` already staged, on a usual day of `usual` */
+export function champCost(cfg, n, usual) { const C = cfg.championship; let c = C.cost * usual; for (let i = 0; i < n && i < C.most; i++) c *= C.growth; return Math.max(1000, Math.round(c / 1000) * 1000); }
+/* a name in a sentence: 'the Spring Classic', and one that has its own article keeps the only one ('The Championship' is 'The Championship');
+   `bare` is the name with no article, for after 'our first' */
+export const the = name => (/^the /i.test(name) ? name : 'the ' + name);
+export const bareName = name => name.replace(/^the /i, '');
 export const tourneyName = (cfg, n) => cfg.tourney.names[n % cfg.tourney.names.length];
 function boardOf(S, cfg) {
   const T = cfg.tourney, rows = [];
@@ -2282,7 +2355,10 @@ function choose(S, ctx, i, auto) {
   const f = ch.fx || {}, r = cfg.shift.tick, pay = payOf(S, cfg, f.cash);
   S.cash += pay - cost; S.tally.extras += pay; S.tally.spent += cost;
   if (f.greens) for (const o of S.open) S.greens[o] = clamp(S.greens[o] + f.greens, floorOf(S, cfg, o), 100);
-  if (f.groups) for (let k = 0; k < f.groups; k++) { const g = addGroup(S, cfg, S.tick + (k + 1) * 20 * r); g.pm = cfg.golfers.types[g.type].patience; }
+  /* the groups a choice adds walk in one after another from the tap, or from the gates opening when it is made at dawn: nobody comes to a
+     closed counter, so nobody's patience runs before there is anybody to serve them */
+  const from = S.phase === 'dawn' ? Math.ceil(S.dawnS * r) : S.tick;
+  if (f.groups) for (let k = 0; k < f.groups; k++) { const g = addGroup(S, cfg, from + (k + 1) * 20 * r); g.pm = cfg.golfers.types[g.type].patience; }
   if (f.reviews) { for (const v of f.reviews) S.reviews.push(v); S.stars = starsOf(S.reviews, cfg); }
   for (const k of ['fee', 'pat', 'tip']) if (f[k]) S.mods[k] *= f[k];
   if (f.carts) S.mods.carts += f.carts;
@@ -2554,7 +2630,7 @@ export function endShift(S, ctx, course) {
   next.layouts = Object.assign({}, S.layouts); next.tier = S.tier; next.designs = Object.assign({}, S.designs); next.cleared = S.cleared.slice();
   /* THE CHAMPIONSHIP: how the day's reviews averaged, and the tour's bonus for one to remember */
   const champ = S.champ ? { avg: t.revN ? Math.round(t.revSum / t.revN * 100) / 100 : 0, great: false, bonus: 0, n: (S.tourney.bn | 0) + 1 } : null;
-  if (champ && champ.avg >= cfg.championship.great) { champ.great = true; champ.bonus = cfg.championship.bonus; next.cash += champ.bonus; }
+  if (champ && champ.avg >= cfg.championship.great) { champ.great = true; champ.bonus = tourneyPay(S, cfg, true, S.usual).bonus; next.cash += champ.bonus; }
   /* the records this day may have broken */
   { const rec = recordsOf(course.records), n = String(S.open.length);
     rec.rounds += t.rounds; rec.golfers += t.golfers; rec.aces += t.aces;
@@ -2570,7 +2646,7 @@ export function endShift(S, ctx, course) {
   /* MEMBERS: the day's reviews win them or lose them; a course that has just gone Semi-Private gets its first */
   { const M = cfg.members, today = S.reviews.slice(course.reviews.length);
     let m = S.members, avg = 0; for (const v of today) avg += v; avg = today.length ? avg / today.length : 0;
-    if (tierRank(cfg, S.tier) >= tierRank(cfg, 'semi')) {
+    if (tierRank(cfg, S.tier) >= tierRank(cfg, M.from)) {
       if (m === 0) m = M.start;
       else if (today.length && avg >= M.happy) m += Math.round(M.join * (S.stars > 3 ? S.stars - 3 : 0));
       else if (today.length && avg < M.sad) m -= M.leave;
@@ -2601,7 +2677,7 @@ export function endShift(S, ctx, course) {
       const avg = Math.round(sea.sum / sea.days * 100) / 100, bar = Z.bar[S.tierDay] || Z.bar.muni, won = avg >= bar, full = Z.prize[S.tierDay] || Z.prize.muni;   /* the chapter the day was played in */
       const prize = won ? full : Math.round(full * Z.runnerUp / 5) * 5;
       next.cash += prize; result.season = { n: S.no / Z.length, avg, won, prize, bar };
-      const rec = next.records; rec.seasons = (rec.seasons | 0) + 1; if (won) { rec.coty = (rec.coty | 0) + 1; if (S.tierDay === 'tour') rec.tour = (rec.tour | 0) + 1; }
+      const rec = next.records; rec.seasons = (rec.seasons | 0) + 1; if (won) { rec.coty = (rec.coty | 0) + 1; if (S.tierDay === cfg.clubs.tier) rec.tour = (rec.tour | 0) + 1; }
       next.season = { sum: 0, days: 0 };
     } else next.season = sea; }
   /* MILESTONES reached tonight pay their reward (a course keeps the list of those it has: each pays once). A course from
@@ -2619,10 +2695,10 @@ export function endShift(S, ctx, course) {
   /* THE CLUBS. This club's usual day and its manager are kept. The club you are not at has its day (awayDay) and
      sends its take here. Land bought today is a new club, bare, and a Legacy star. If you travel tonight the two
      change places: tomorrow starts at the other, and this one becomes `away`. */
-  { const C = cfg.clubs, day = Math.round(result.cash / (cfg.economy.goal.on[S.event] || 1) / (S.shut ? 1 - cfg.economy.signature.off : 1));   // an outing or a sale is not a usual day: what it brought is read as one
+  { const C = cfg.clubs;
     next.price = S.priceNext;
     next.land = S.land; next.gm = S.gm; next.days = (typeof course.days === 'number' && course.days >= 0 ? course.days | 0 : course.shiftsFiled | 0) + 1;
-    next.take = course.take > 0 ? S.event === 'tourney' ? course.take : Math.round(course.take * (1 - C.takeBlend) + day * C.takeBlend) : day;   // and a tournament says nothing about a usual day
+    next.take = takeAfter(S, cfg, result.cash);
     next.legacy = course.legacy | 0;
     if (next.away) { const a = awayDay(next.away, cfg); next.cash += a.income; result.away = a; }
     if (S.landNew && !next.away) {
@@ -2764,7 +2840,7 @@ export function goalOf(S, ctx) {
       if (dist(p.x, p.y, px, py) < 1.5) return { key: 'park', text: 'Leave the mower. Tap Leave.', x: p.x, y: p.y, act: 'exit' };
       return { key: 'park:' + need, text: sayOf(S, need, 1), x: px, y: py };
     }
-    if (!S.staff.greenskeeper || S.phase !== 'dawn') {
+    if (!S.staff.greenskeeper) {   // with one hired the greens are theirs, all day
       /* the nearest green still to cut: six greens are a tour, not a line (2026-11-30) */
       let near = 0, best = Infinity;
       for (const ord of S.play) if (S.greens[ord] < 100) { const g = ctx.route.holes[ord].green, d = dist(p.x, p.y, g.x, g.y); if (d < best) { best = d; near = ord; } }
@@ -2812,26 +2888,52 @@ export function goalOf(S, ctx) {
 }
 
 /* CAN THE DAY RUN WITHOUT THE PLAYER, NOW AND FOR THE NEXT `ahead` SECONDS? For the page's clock and never for a rule: it reads the state
-   and changes nothing (main.js calm). The gates are open, and either
-     the crew has it   every station a golfer can come to today has somebody hired (crewed), or
-     all are off       every group is off its first tee or gone home, and what is left to come is not yours to serve.
-   A course with a station missing keeps normal speed while golfers are still arriving. A JOB STILL TO COME ENDS IT EARLY, so speed never
-   costs a golfer: a group bound for the Snack Shack, or about to finish the hole before it, and a group whose wait on a tee is about to want
-   drinks, when those are yours to run. */
+   and changes nothing (main.js calm). The gates are open, and
+     a full crew     (crewed) every station a golfer can come to today has somebody hired: nothing is yours.
+     part of a crew  no group can be at a station of yours within `ahead` seconds and the time it takes you to walk there (jobIn). The
+                     jobs your hires do in between are theirs (2026-12-24: one more building made the whole day slow).
+     nobody hired    as that, and every group is off its first tee or gone home, so a new player is never hurried.
+   A JOB STILL TO COME ENDS IT EARLY, so speed never costs a golfer. */
 export function crewed(S) {
   const f = S.staff;
   return !!f.clerk && !!f.starter && !!f.greenskeeper && (!S.carts || !!f.attendant) && (!(S.fx.snack > 0) || !!f.cook) && (!S.bevUp || !!f.driver) && (!S.rangeUp || !!f.range_hand);
 }
 export function handsFree(S, ctx, ahead) {
   if (S.phase !== 'open') return false;
-  const crew = crewed(S), snack = S.fx.snack > 0 && !S.staff.cook, bev = S.bevUp && !S.staff.driver;
-  if (!crew) for (const g of S.groups) {
-    const st = g.st; if (st === 'gone' || st === 'off' || st === 'leave') continue;
-    if (g.hi === 0 && st !== 'play') return false;                      // still to come, or not off the first tee yet
-    if (snack && (st === 'toSnack' || st === 'snack' || (st === 'play' && g.t1 - S.tick <= ahead * ctx.cfg.shift.tick && snackNext(S, g, ctx)))) return false;
-    if (bev && g.bev !== g.hi && g.wo + ahead >= S.fx.bevMin && (st === 'teeWait' || (st === 'toNext' && (S.busy[g.ord] || S.teeQ[g.ord].length)))) return false;
+  if (!crewed(S)) {
+    const f = S.staff, any = !!(f.clerk || f.starter || f.greenskeeper || f.attendant || f.cook || f.driver || f.range_hand);
+    for (const g of S.groups) {
+      const st = g.st; if (st === 'gone' || st === 'off' || st === 'leave') continue;
+      if (!any && g.hi === 0 && st !== 'play') return false;            // still to come, or not off the first tee yet
+      if (jobIn(S, ctx, g) <= ahead) return false;
+    }
   }
-  const key = goalOf(S, ctx).key; return key === 'next' || key.startsWith('closing');   // the mower, and anything else the goal line would ask for
+  const key = goalOf(S, ctx).key; return key === 'next' || key === 'wait' || key.startsWith('totee') || key.startsWith('closing');   // the mower, and anything else the goal line would ask for now
+}
+/* THE SOONEST A GROUP COULD BE AT A STATION THAT IS YOURS TO RUN, in seconds, less the time you need to walk there from where you stand
+   (0 or under: it is there now, or you should be on your way; Infinity: nothing of yours that can be seen coming). Never later than the
+   truth: ways are taken straight, a ride is taken if there might be one, and what a hire spends on the group is left out. */
+function jobIn(S, ctx, g) {
+  const sh = ctx.cfg.shift, map = ctx.map, f = S.staff, st = g.st, walk = sh.golferWalk, ride = sh.golferCart, q = map.queue, k = map.keys.spot, W = ctx.route.holes;
+  const you = at => dist(S.player.x, S.player.y, at.x, at.y) / S.fx.walk, leg = v => { let n = 0, x = g.x, y = g.y; for (let i = g.pi; i < g.path.length; i++) { n += dist(x, y, g.path[i].x, g.path[i].y); x = g.path[i].x; y = g.path[i].y; } return n / v; };
+  const tee = (t, x, y, v) => { if (f.starter) return Infinity; let n = Infinity; for (const s of st === 'sched' || st === 'toQueue' || st === 'queue' ? ctx.route.starts : [g.s]) { const w = W[ctx.route.plan[s]].wait; n = Math.min(n, t + dist(x, y, w.x, w.y) / v - you(s === ctx.route.starts[0] ? map.teeRing : ring2(S, map))); } return n; };
+  if (st === 'sched' || st === 'toQueue' || st === 'queue') {
+    const t = st === 'queue' ? 0 : st === 'toQueue' ? leg(walk) : Math.max(0, g.arrive - S.tick) / sh.tick + dist(map.gate.x, map.gate.y, q.x, q.y) / walk;
+    if (!f.clerk) return t - you(map.counter);
+    const toK = t + dist(q.x, q.y, k.x, k.y) / walk;
+    return Math.min(S.carts && !f.attendant ? toK - you(map.keys.ring) : Infinity, tee(t, q.x, q.y, walk), S.carts ? tee(toK, k.x, k.y, ride) : Infinity);
+  }
+  if (st === 'toKeys' || st === 'keys') { const t = st === 'keys' ? 0 : leg(walk); return f.attendant ? tee(t, k.x, k.y, ride) : t - you(map.keys.ring); }
+  if (g.hi === 0 && st === 'toTee') return f.starter ? Infinity : leg(g.cart ? ride : walk) - you(g.s === ctx.route.starts[0] ? map.teeRing : ring2(S, map));
+  if (g.hi === 0 && st === 'teeWait') return f.starter || g.sent ? Infinity : 0;
+  if (S.fx.snack > 0 && !f.cook) {
+    const at = map.snack, v = g.cart ? ride : walk;
+    if (st === 'snack') return 0;
+    if (st === 'toSnack') return leg(v) - you(at.ring);
+    if (st === 'play' && snackNext(S, g, ctx)) { const gr = W[g.ord].green; return (g.t1 - S.tick) / sh.tick + dist(gr.x, gr.y, at.spot.x, at.spot.y) / v - you(at.ring); }
+  }
+  if (S.bevUp && !f.driver && g.bev !== g.hi && (st === 'teeWait' || (st === 'toNext' && (S.busy[g.ord] || S.teeQ[g.ord].length)))) return S.fx.bevMin - g.wo;
+  return Infinity;
 }
 /* does this group stop at the shack after the hole it is on? (goOn: a closed hole is walked past) */
 function snackNext(S, g, ctx) { const plan = ctx.route.plan, at = turnOf(ctx, g.s, g.n); let to = g.hi + 1; if (S.shut && plan[(g.s + to) % plan.length] === S.shut) to++; return at > g.hi && at <= to && to < (g.n || plan.length); }
@@ -2873,6 +2975,33 @@ export function moodOf(S, g, cfg, out) {
   return null;
 }
 
+/* WHAT COST THE DAY THE MOST, for a lost day's card and never for a rule: every cause the sim counted, with the dollars it took, the dearest first. `n` is
+   how many golfers or groups. The money is the day's own: a round, a tip, what golfers spent once they were here.
+     fee      a dear fee that kept groups away and did not earn it back, or a cheap one that brought too few      cut   today's fee, cut by a decision
+     counter, tee, course   walked off, and were paid back      late   still out at the end, so they never tipped
+     full     found no tee time      shy   gave up their time over last night's greens      sale   went across the road
+     wait, pace, greens, keys, snack, price   a poorer review, and the tips it lost
+     shut     a hole closed for a rebuild: every round paid less. The goal asks as much less (goalFor), so it is only named when nothing else is to blame
+   With none of them there were simply too few golfers. */
+export function lossOf(S, ctx) {
+  const cfg = ctx.cfg, t = S.tally, pr = priceOf(cfg, S.price), fee = S.entry > 0 ? S.entry : feeOf(S, ctx), out = [], add = (why, n, cost) => { if (n > 0) out.push({ why, n, cost: Math.max(0, cost) }); };
+  const played = Math.max(1, t.golfers), size = S.notes.length ? S.notes.reduce((a, n) => a + n.size, 0) / S.notes.length : 2, other = (t.extras + t.tips) / played, part = S.notes.length ? Math.min(1, t.fees / Math.max(1, fee * S.notes.reduce((a, n) => a + n.size, 0))) : 1, each = fee * part + other;   // part: some play nine
+  const usual = S.entry > 0 ? fee : (fee - practiceFee(S, cfg)) / (pr.fee + pr.grand * prestigeOf(S, cfg) * S.quiet) + practiceFee(S, cfg) / pr.spend;
+  if (S.price > 0) add('fee', S.away, S.away * size * (usual * part + other) - (fee - usual) * part * played);
+  if (S.price < 0) add('fee', played, (usual - fee) * part * played - (1 - 1 / pr.book) * played * fee * part - (1 - 1 / pr.spend) * t.extras);
+  if (S.mods.fee < 1) add('cut', played, t.fees * (1 / S.mods.fee - 1));
+  const off = { counter: 0, tee: 0, course: 0 }, poor = {}, tips = {};
+  for (const n of S.notes) if (off[n.why] !== undefined) off[n.why] += n.size; else if (n.why !== 'great' && n.why !== 'plain') { poor[n.why] = (poor[n.why] || 0) + 1; tips[n.why] = (tips[n.why] || 0) + n.size * fee * part * S.fx.tipMax * (5 - n.stars) / 4; }
+  for (const k in off) add(k, off[k], off[k] * each);
+  for (const k in poor) add(k, poor[k], tips[k]);
+  add('late', t.cutOff, t.cutOff * size * fee * part * S.fx.tipMax);
+  add('full', S.full, S.full * size * each);
+  add('shy', S.shy, S.shy * size * each);
+  if (S.event === 'sale') { const gone = t.rounds * (1 / (1 - cfg.events.sale.bookings) - 1); add('sale', Math.max(1, Math.round(gone)), gone * size * each); }
+  if (S.shut) add('shut', S.shut, 0);
+  const ord = ['fee', 'cut', 'counter', 'tee', 'course', 'full', 'shy', 'greens', 'sale', 'wait', 'pace', 'keys', 'snack', 'price', 'late', 'shut'];
+  return out.sort((a, b) => b.cost - a.cost || ord.indexOf(a.why) - ord.indexOf(b.why));
+}
 /* The next groups on the tee sheet, for the HUD strip. */
 export function sheetOf(S, n, out) {
   out.length = 0;

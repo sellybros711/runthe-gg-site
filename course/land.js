@@ -293,6 +293,9 @@ export function createLand(THREE, map, opts) {
       /* the shallows, in the sea only: pale water over the sand, then the deep */
       bg.save(); sea(); bg.clip();
       for (const [w, a, c] of [[30, 0.35, '#7fc4d6'], [19, 0.6, '#cfe3c4']]) { bg.globalAlpha = a; bg.strokeStyle = c; bg.lineWidth = w; run(); bg.stroke(); }
+      /* and the deep again by the land's own edge, so where the painted sea bed stops nothing shows (the floor beyond is this colour: render.js) */
+      bg.globalAlpha = 1;
+      for (const [x0, y0, x1, y1] of [[X0 + W - 5, 0, X0 + W, 0], [0, Y0 + D - 3, 0, Y0 + D]]) { const f = bg.createLinearGradient(x0, y0, x1, y1); f.addColorStop(0, 'rgba(47,121,173,0)'); f.addColorStop(1, '#2f79ad'); bg.fillStyle = f; bg.fillRect(X0, Y0, W, D); }
       bg.restore();
       /* the beach: sand that thins into the grass in a soft, uneven edge */
       for (const [w, a, c] of [[17, 0.18, '#ead9a6'], [14.5, 0.35, '#ead9a6'], [12, 1, '#ead9a6'], [4, 0.5, '#f4e8c0']]) { bg.globalAlpha = a; bg.strokeStyle = c; bg.lineWidth = w; run(); bg.stroke(); }

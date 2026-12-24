@@ -9,6 +9,8 @@
  * The people: Walt, who sold you the course, and Mayor Dee. Every number in a line comes from the config or
  * the day. Presentation only: nothing here reaches the sim or the server. */
 
+import { the, bareName } from './sim.js?v=63';
+
 const WALT = 'Walt', MAYOR = 'Mayor Dee';
 /* the rival's owner speaks from config (rival.owner) */
 const money = v => '$' + Math.round(v).toLocaleString('en-US');
@@ -35,7 +37,7 @@ export function beatsOf(before, after, r, cfg) {
       : ['Hole ' + ord + ' opens tomorrow. The town is talking.', "I might even come play it. Don't tell the council."] });
   }
   if (after.tier !== before.tier && eco.tiers[after.tier]) out.push({ who: MAYOR, lines: ['A ' + eco.tiers[after.tier].name + ' course in our town. I\'ll cut the ribbon myself.', 'Bigger crowds from tomorrow. Bigger fees too.'] });
-  if (r.tourney && !(before.tourney || {}).n) out.push({ who: MAYOR, lines: ['Our first ' + r.tourney.name + '! I handed over the trophy myself.', 'Let\'s make it a tradition.'] });
+  if (r.tourney && !(before.tourney || {}).n) out.push({ who: MAYOR, lines: ['Our first ' + bareName(r.tourney.name) + '! I handed over the trophy myself.', 'Let\'s make it a tradition.'] });
   const R = cfg.rival, chip = R.owner;
   if (r.no === R.fromDay) out.push({ who: chip, lines: [chip + ', ' + R.name + '. Right across the road.', 'Cute little course. My ' + r.rival.toFixed(1) + ' stars say hi.'] });
   if (r.rival && r.stars0 < r.rival && r.stars >= r.rival) out.push({ who: chip, lines: ['Your stars beat mine? Huh.', "Enjoy it. Pinecrest doesn't stay behind for long."] });
@@ -55,7 +57,7 @@ export function paperOf(before, after, r, cfg, castOf) {
   let head;
   const named = after.brand && after.brand.name, US = named || 'Local course', us = named || 'the local course';   // your course's name, once it has one
   const arc = (r.regs || []).find(e => e.ev === 'arc'), hi = (r.regs || []).find(e => e.ev === 'hi');
-  if (r.tourney && r.tourney.board.length) head = r.tourney.board[0].name + ' wins the ' + r.tourney.name;
+  if (r.tourney && r.tourney.board.length) head = r.tourney.board[0].name + ' wins ' + the(r.tourney.name);
   else if (after.tier !== before.tier && cfg.economy.tiers[after.tier]) head = US + ' goes ' + cfg.economy.tiers[after.tier].name;
   else if ((r.opened || []).length) head = 'Hole ' + r.opened[r.opened.length - 1] + ' opens tomorrow';
   else if (r.rival && r.stars0 < r.rival && r.stars >= r.rival) head = US + ' passes ' + cfg.rival.short;

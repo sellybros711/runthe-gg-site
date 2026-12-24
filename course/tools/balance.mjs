@@ -6,6 +6,7 @@
  *   node course/tools/balance.mjs bot    [--seeds 4]                fee against the bot's own course, a fortnight at each
  *   node course/tools/balance.mjs greens [--seeds 6]                what a Mower Shed level and a greenskeeper's step are worth
  *   node course/tools/balance.mjs signature [--seeds 4]            what each signature hole gives back, on three builds; what a closed hole costs; and (--days 1000) how long the bot takes to all eighteen
+ *   node course/tools/balance.mjs tourney [--seeds 6] [--days 300]  each tournament's day against a usual one, its price taken off, at four ages of the bot's own course; and the cash of a bot that books whenever it can beside one that never does
  *   --dir <folder>   measure another copy of the course (its config.js, sim.js and the rest), to set a before beside an after
  *
  * Not a test: it prints, and holds nothing. Everything it reads is the sim's own. */
@@ -25,6 +26,7 @@ function day(c, who = 'bot', opt = {}) {
   const ctx = sim.makeCtx(c, CONFIG, MAP), S = sim.startShift(c, CONFIG, MAP), bot = makeBot(); 
   if (opt.pick !== undefined) S.priceNext = opt.pick;   // a player who has settled on a fee
   while (!S.done && !(opt.short && S.phase === 'after')) {
+    if (opt.book && S.phase === 'after' && !S.booked) { S.booked = true; const at = MAP.places.clubhouse, card = sim.placeCard(S, ctx, 'clubhouse'); for (const k of ['champ', 'tourney']) { const it = card.items.find(i => i.kind === k); if (!it || !it.can) continue; const x = S.player.x, y = S.player.y; S.player.x = at.x; S.player.y = at.y; sim.command(S, 'buy', k, 'host'); sim.step(S, ctx); S.player.x = x; S.player.y = y; opt.book[k] = (opt.book[k] | 0) + 1; break; } }
     if (who === 'bot' || S.phase === 'after' || (who === 'careless' && Math.floor(S.tick / 10) % (opt.look || 6) === 0)) bot(S, ctx);
     sim.step(S, ctx);
   }
@@ -123,4 +125,31 @@ if (what === 'signature') {
     for (let i = 0; i < at.length; i += 2) { const n = at[i], add = r[i + 1].cash - r[i].cash, cost = sim.sigCost(CONFIG, n); console.log('  number ' + String(n + 1).padEnd(3) + ' costs $' + cost.toLocaleString('en-US').padEnd(10) + ' day $' + Math.round(r[i].cash) + ' to $' + Math.round(r[i + 1].cash) + ' (+$' + Math.round(add) + ')  back in ' + Math.round(cost / add) + ' days'); }
   }
   for (let k = 1; k <= Math.min(3, seeds); k++) { let c = sim.newCourse(CONFIG, MAP, k * 541), n = 0; const when = []; for (let d = 1; d <= days && n < 18; d++) { c = day(c).c; if (c.sig.own.length > n) { n = c.sig.own.length; when.push(d); } } console.log('seed ' + k * 541 + ': opened on days ' + when.join(' ')); }
+}
+/* TOURNAMENTS (config tourney, championship): what one day brings to the purse, gate and bonus and all, less what it cost to book, in usual days */
+if (what === 'tourney') {
+  const seeds = +arg('seeds', 6), last = +arg('days', 300), ages = arg('ages', '60,120,200,300').split(',').map(Number), T = {}, bank = { never: [], always: [] }, made = { tourney: 0, champ: 0 }, usd = v => '$' + Math.round(v).toLocaleString('en-US');
+  const purse = r => r.cash + r.bonus + (r.gate || 0) + (r.tourney && r.tourney.champ ? r.tourney.champ.bonus : 0), needs = CONFIG.championship.needs;
+  for (let k = 1; k <= seeds; k++) {
+    let c = sim.newCourse(CONFIG, MAP, k * 541), b = clone(c); const been = [];
+    for (let d = 1; d <= last; d++) {
+      const w = day(c); c = w.c; been.push(purse(w.r)); const o = { champ: 0, tourney: 0 }; b = day(b, 'bot', { book: o }).c; made.tourney += o.tourney; made.champ += o.champ;
+      if (!ages.includes(d)) continue;
+      const row = T[d] || (T[d] = { usual: [], classic: [], champ: [], goal: { classic: [], champ: [] }, won: { classic: 0, champ: 0, plain: [] } }); let q = clone(c); const days = been.slice(-4);   // the four days before it and the four after
+      for (let j = 0; j < 4; j++) { const x = day(q, 'bot'); days.push(purse(x.r)); row.won.plain.push(x.r.goalMet ? 1 : 0); q = x.c; }
+      const usual = mean(days); row.usual.push(usual);
+      for (const id of ['classic', 'champ']) for (let j = 0; j < 4; j++) {
+        /* booked from the card the evening before, at the price it asks: the price is read, the day is played */
+        const e = clone(c); e.seed += j * 7919; e.sig = Object.assign({}, e.sig, { ord: 0, left: 0 }); e.cash = 1e8; e.tourney = { next: 0, n: 0, last: 0, big: 0, bn: 0, bl: 0 }; if (id === 'champ') { e.tier = 'tour'; for (const h of e.holes) if (!h.open) { h.open = true; h.green = 90; e.unlocks['hole_' + h.ord] = 'done'; } for (const p of needs) e.unlocks[p] = 'done'; if (c.tier !== 'tour') continue; }
+        const S = sim.startShift(e, CONFIG, MAP), it = sim.placeCard(S, sim.makeCtx(e, CONFIG, MAP), 'clubhouse').items.find(i => i.kind === (id === 'champ' ? 'champ' : 'tourney')); if (!it) continue;
+        e.tourney.next = e.shiftsFiled + 1; if (id === 'champ') e.tourney.big = e.tourney.next;
+        const x = day(e, 'bot', { short: true }); row[id].push([purse(x.r), it.cost, usual]); row.goal[id].push(x.r.cash / x.r.goal); row.won[id] += x.r.goalMet ? 1 : 0;
+      }
+    }
+    bank.never.push(c); bank.always.push(b);
+  }
+  for (const d in T) { const r = T[d], u = mean(r.usual), say = l => (l.length ? usd(mean(l.map(v => v[0] - v[1]))) + ' net = ' + mean(l.map(v => (v[0] - v[1]) / v[2])).toFixed(2) + ' usual days (took ' + usd(mean(l.map(v => v[0]))) + ', cost ' + usd(mean(l.map(v => v[1]))) + ')' : 'none could');
+    console.log('day ' + d + '  usual ' + usd(u) + ' (won ' + Math.round(mean(r.won.plain) * 100) + '%)\n    classic ' + say(r.classic) + '  won ' + Math.round(r.won.classic / Math.max(1, r.classic.length) * 100) + '%, day / goal ' + mean(r.goal.classic).toFixed(2) + '\n    champ   ' + say(r.champ) + '  won ' + Math.round(r.won.champ / Math.max(1, r.champ.length) * 100) + '%, day / goal ' + mean(r.goal.champ).toFixed(2)); }
+  for (const k in bank) console.log(k.padEnd(7) + ' earned by day ' + last + ': cash ' + bank[k].map(c => usd(c.cash)).join(' ') + ', mean ' + usd(mean(bank[k].map(c => c.cash))) + '; usual day ' + usd(mean(bank[k].map(c => c.take))) + '; signature holes ' + mean(bank[k].map(c => c.sig.own.length)).toFixed(1));
+  console.log('booked in all: ' + made.tourney + ' tournaments, ' + made.champ + ' championships, over ' + seeds + ' courses');
 }

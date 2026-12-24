@@ -84,6 +84,11 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   bought (`sig.names`), so the list can change. One bought before version 47 has none kept and is read from the old list (`signature.was`).
 - **A decision's money is a share of the usual day** (2026-12-23, `situations`, `payOf`): `cash` and `cost` in the list are shares of the
   same running average the goal is made from, so no choice wins the day alone and none is trivial late.
+- **A tournament's money is a share of the usual day too** (2026-12-24, `tourney`, `championship`, `tourneyPay`): what it costs, what its field pays to enter, the crowd at
+  the gates and the Championship's bonus. The card reads `tourneyPay` and the day pays it. `balance.mjs tourney` is each one's day beside a usual one.
+- **After hours a card reads tomorrow** (2026-12-24, `tomorrowOf` in `sim.js`, `eve` and `withIt` in `main.js`): the night and the morning are run as they will be,
+  with the purchase made first, so a figure on a card is the one the day will use. A test buys and plays the next day to hold it.
+- **What a chapter opens** is read off the config (`opensAt`), and **why a day was lost** off the sim's counts in dollars (`lossOf`).
 - **A replay is lean** (`startShift(..., true)`): it skips what is only for the eye, and a test steps it beside the day.
   It leaves a group asleep until something can happen to it (`doze`, `setOff`, `hurry`), and `coast` takes the ticks where
   the whole day only counts all at once. Each cache in `sim.js` says CACHE and what clears it. `replay(..., true)` as its
@@ -115,8 +120,12 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 - Once the last group is off its first tee and nothing needs the player, the page runs the day `shift.fastSpeed` times as
   fast until the gates close (then `closeSpeed`, as before). `calm()` in `main.js` asks before every tick: your hands are off, no
   question is open, and the sim says nobody will need you (`handsFree` in `sim.js`, which reads and changes nothing).
-- **With a hire at every station golfers can come to (`crewed`), it runs that fast from the gates opening.** One station short and
-  the day keeps normal speed until the last group is off, so a new player is never rushed.
+- **With a hire at every station golfers can come to (`crewed`), it runs that fast from the gates opening.** With part of a crew it runs fast
+  between your own jobs (2026-12-24): `jobIn` is the soonest a group could be at a station of yours, less your walk there, and within
+  `shift.aheadS` of that the day is at normal speed. With nobody hired it waits for the last group to be off, so a new player is never rushed.
+- **Dawn runs fast whenever a greenskeeper is hired** and no decision waits, whatever other jobs are open.
+- **No tap leaves by accident** (2026-12-24): the day's result takes no press until it has been up `READ_MS`, and a second tap where a tap has just
+  changed the screen reaches nothing (`swapped`). A tapped price steps you off the cart or the mower short of the pad (`travelling`).
 - A job, an open decision, a touch on the course or walking about gives normal speed back at once. A job that is run by hand
   gives it back before it can start (`shift.aheadS`), so speed never costs a golfer.
 - It is the page's clock only. The ticks, the commands and the day's checksum are the same at any speed.

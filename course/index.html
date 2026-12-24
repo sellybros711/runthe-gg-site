@@ -250,6 +250,7 @@ body.placing #menuBtn,body.placing #foot,body.placing #arrow,body.placing #you,b
 /* THE DAY'S RESULT has the whole screen (2026-12-24): the course behind it in the evening light, how the day went, one thing to put right
    tonight, and two buttons by the thumb. The rest is folded under The whole day. It closes by a choice */
 #results{padding:0;color:var(--cream)}
+#results.fresh button{pointer-events:none}
 #results::before{background:linear-gradient(rgba(13,36,21,.55),rgba(13,36,21,.2) 20%,rgba(23,61,37,.9) 46%,var(--deep) 58%)}
 #results .card{--px:16px;--pb:calc(12px + max(var(--sb),4px));display:flex;flex-direction:column;height:calc(100% - var(--st));max-height:820px;max-width:460px;border-radius:0;background:none;box-shadow:none;text-align:center}
 #results .card>*{flex:none}
@@ -446,7 +447,13 @@ body.designing #foot,body.designing #arrow,body.designing #you,body.designing #m
 #resFee .fee{margin-bottom:12px;border-radius:20px;background:#fff;box-shadow:0 1px 3px rgba(23,61,37,.16)}
 .fee b{display:block;font:900 13px var(--text);color:var(--ink2)}
 .fee .v{display:block;margin:2px 0 4px;font:22px var(--display);color:var(--deep)}
-.fee input{display:block;width:100%;height:44px;margin:0;accent-color:var(--flag);touch-action:pan-y}
+.fee input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:52px;margin:0;background:none;touch-action:pan-y;
+  --run:linear-gradient(90deg,var(--flag) calc(24px + (100% - 48px)*var(--at,0)),var(--cream) 0)}
+.fee input::-webkit-slider-runnable-track{box-sizing:border-box;height:20px;border:2.5px solid var(--deep);border-radius:99px;background:var(--run)}
+.fee input::-moz-range-track{box-sizing:border-box;height:20px;border:2.5px solid var(--deep);border-radius:99px;background:var(--run)}
+.fee input::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:48px;height:48px;margin-top:-17px;border:2.5px solid var(--deep);border-radius:50%;background:radial-gradient(circle,var(--cream) 0 6px,var(--flag) 6.5px);box-shadow:0 3px 0 var(--deep)}
+.fee input::-moz-range-thumb{box-sizing:border-box;width:48px;height:48px;border:2.5px solid var(--deep);border-radius:50%;background:radial-gradient(circle,var(--cream) 0 6px,var(--flag) 6.5px);box-shadow:0 3px 0 var(--deep)}
+.fee input:disabled{opacity:.55}
 .fee .ends{display:flex;justify-content:space-between;font-weight:800;font-size:13px;color:var(--ink2)}
 .fee .ends i{font-style:normal}
 .fee p{margin:4px 0 0;font-size:15px;color:var(--ink)}
@@ -523,6 +530,8 @@ body.map .mood,body.placing .mood{display:none!important}
 #crewPerks b{font-weight:900;text-align:right}
 #crewPerks .up b{color:#237a38}
 #crewPerks .down b{color:#a23a22}
+#crewPerks .gain b{color:var(--deep);white-space:nowrap}
+#crewPerks .gain b:empty{display:none}
 #crewPerks .trait b{color:var(--ink2);font-weight:800}
 .card #crewSay{margin:16px 0 12px;text-align:center;font:17px var(--display);color:#237a38}
 #crewActs{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
@@ -909,7 +918,7 @@ body.map .mood,body.placing .mood{display:none!important}
 <div id="crew" class="veil" role="dialog" aria-labelledby="crewName">
   <div class="card tall">
     <div class="nav"><button class="back" id="crewBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Staff</span></button><button class="x" id="closeCrew" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button></div>
-    <div class="head"><div><h2 id="crewName"></h2><p><span id="crewJob"></span> · <span id="crewHead"></span></p></div><button class="x" id="crewPrev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="x" id="crewNext" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="head"><div><h2 id="crewName"></h2><p><span id="crewJob"></span> · <span id="crewHead"></span></p></div><span class="cash" id="crewCash"></span><button class="x" id="crewPrev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="x" id="crewNext" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="sheet2"><div class="face" id="crewFace"></div><dl id="crewStats"></dl></div>
     <h3 id="crewPerksH" hidden>On this job</h3>
     <ul id="crewPerks"></ul>
@@ -1011,6 +1020,6 @@ body.map .mood,body.placing .mood{display:none!important}
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="vendor/three-start-42X5EEDR.js">
 <link rel="modulepreload" href="vendor/three-core-MRC3I3BI.js">
-<script type="module" src="main.js?v=144"></script>
+<script type="module" src="main.js?v=145"></script>
 </body>
 </html>

@@ -20,6 +20,9 @@ export const LINKS = {
   lighthouse: { x: 176, y: 76 },
   pond: null,   // no pond here: the sea is the water
   bridge: { a: { x: 83.5, y: 75 }, b: { x: 91.5, y: 76 } },
+  /* paths that are only drawn: along the shore from the 3rd tee to the bridge, over it, and down to the way from the 5th green to the 6th tee. Golfers
+     walk `paths` below and never these, so no round moves by them */
+  trails: [[{ x: 50.6, y: 61.8 }, { x: 60, y: 64.5 }, { x: 70, y: 65 }, { x: 77, y: 71 }, { x: 83.5, y: 75 }], [{ x: 91.5, y: 76 }, { x: 95, y: 73 }, { x: 97.5, y: 67 }, { x: 98, y: 61.4 }]],
   start: { x: 3, y: -9 },
   gate: { x: -13, y: -17.5 },
   parking: { x: -14, y: -22.5, w: 16, d: 9 },
