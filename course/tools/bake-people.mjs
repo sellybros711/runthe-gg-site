@@ -22,9 +22,12 @@
  * One sheet so dresses everybody: a vest, a stripe, shorts, a goatee and a bald head cost no download at all.
  * GLASSES ARE ON EVERY SHEET, HIDDEN. Where a frame would cross a pixel its blue is 5 less, and where a lens would lie it is
  * 10 less. The game paints a frame or a lens there for whoever wears them, and what is underneath for everyone else.
- * One sheet is one head of hair under one kind of hat: 26 frames across, 8 facings down, each 56 by 72 with the feet at (28, 58).
+ * One sheet is one head of hair under one kind of hat: 40 frames across, 8 facings down, each 56 by 72 with the feet at (28, 58).
  *   frames 0 to 7 the walk · 8 standing · 9 to 12 the swing (address, top, impact, finish) · 13 to 15 the putt
  *   frames 16 to 23 the walk with empty hands · 24 standing with empty hands (staff, and you) · 25 SITTING (carts, seats)
+ *   frames 26 an arm out, the hand open, and 27 halfway there · 28 two hands out in front, holding something, and 29 to 36 the walk like that
+ *   frames 37 to 39 an arm up, waving. (The hands at work: the staff, and the golfers they serve. render.js figure, anim 5, 6 and 7. Where the hand is, right of and up from
+ *   the feet, for each facing, is `hands` in people.json: crew.js puts what they hold there)
  * A top knot under a closed hat is the short hair's sheet, so it is not written twice (render.js pplId knows).
  * A FACE IS PAINTED ON (the owner, 2026-12-14: "Can we paint the faces onto the characters"): eyes with a light in them,
  * brows, a mouth, and a beard's patches. Only where the head is turned to the eye.
@@ -105,11 +108,23 @@ await pg.evaluate(async () => { let src = await (await fetch('/golf/golfer3d.js'
   rep("const capTop=under?0.24:9;", "const capTop=under?0.5:9;");
   /* SITTING: the thighs forward from the hips, the feet on a floor below them, the hands out in front (a wheel, or their knees) */
   rep("if(key==='ws') return", "if(key==='sit') return {ph:0,stand:1,sit:1,phi:0,hinge:0,turn:0,hip:0,head:0,heel:0}; if(key==='ws') return");
+  /* THE HANDS AT WORK (the owner, 2026-12-24): 'ro' one arm out with an open hand and 'rh' halfway there, 'co' two hands held out in front at
+     the waist and 'c0' to 'c7' the same while walking, 'v0' to 'v2' an arm up high, waving. An arm is a hand and an elbow from its shoulder:
+     [forward, up, outward]. Which arm, and how far round to the side it goes, is chosen for each facing (window.__aim, 0 to 7) so that it
+     always stands clear of the body and the hat on the screen. The rest is the golfer's own body, standing or walking. */
+  rep("if(key==='ws') return", `const HANDS=()=>{ const a=window.__aim, s=a===3||a===6||a===7?-1:1, th=(a%4===2?4:a%2?38:66)*D2R, at=(d,u)=>[Math.cos(th)*d,u,Math.sin(th)*d], both={1:[[9.4,-7.4,-0.4],[1.4,-7.2,2.0]],'-1':[[9.4,-7.4,-0.4],[1.4,-7.2,2.0]]};
+    return key[0]==='c'?both:{[s]:key==='ro'?[at(15.4,1.4),at(7.4,-1.8)]:key==='rh'?[at(10.6,-4.8),at(3.6,-6.4)]:key==='v0'?[at(11.2,16.2),at(7.6,5.8)]:key==='v1'?[at(14.4,13.6),at(7.6,4.8)]:[at(17,10.4),at(7.8,3.8)]}; };
+    if(/^(ro|rh|co|v[0-2])$/.test(key)) return {ph:0,stand:1,arms:HANDS(),phi:0,hinge:0,turn:0,hip:0,head:0,heel:0};
+    if(/^c[0-7]$/.test(key)){ const q=walkPose('w'+key[1]); q.arms=HANDS(); q.turn=0; return q; }
+    if(key==='ws') return`);
   rep("const ank=walk?P0(fw,3.2+lift,l)", "const ank=pose.sit?P0(8.6,5.6,l):walk?P0(fw,3.2+lift,l)");
   rep("knee=add(sc(add(hip,ank),0.5),sc(F,1.1+lift*0.9));", "knee=pose.sit?P0(7.8,14.2,l):add(sc(add(hip,ank),0.5),sc(F,1.1+lift*0.9));");
-  rep("const hand=add(sh,rot(sc(U,-12.2),T,ang),sc(T,s*0.9))", "const hand=pose.sit?add(sh,sc(F,8.8),sc(U,-7.2),sc(T,-s*2.2)):add(sh,rot(sc(U,-12.2),T,ang),sc(T,s*0.9))");
+  rep("const hand=add(sh,rot(sc(U,-12.2),T,ang),sc(T,s*0.9))", "const hand=pose.sit?add(sh,sc(F,8.8),sc(U,-7.2),sc(T,-s*2.2)):ARM?add(sh,sc(F,ARM[0][0]),sc(U,ARM[0][1]),sc(T,s*ARM[0][2])):add(sh,rot(sc(U,-12.2),T,ang),sc(T,s*0.9))");
+  rep("const hand=pose.sit?", "const ARM=pose.arms&&pose.arms[s]; const hand=pose.sit?");
+  rep("elb=add(sc(add(sh,hand),0.5),sc(F,-0.7+Math.max(0,ang)*1.6),sc(T,s*0.5));", "elb=ARM?add(sh,sc(F,ARM[1][0]),sc(U,ARM[1][1]),sc(T,s*ARM[1][2])):add(sc(add(sh,hand),0.5),sc(F,-0.7+Math.max(0,ang)*1.6),sc(T,s*0.5)); if(ARM) window.__hands.push([s,cam(hand),cam(add(sh,sc(F,-2)))]);");
+  rep("push(ellipsoid(hand,[F,U,T],[2.1,2.1,2.1],", "push(ellipsoid(hand,[F,U,T],!ARM?[2.1,2.1,2.1]:pose.arms[s*-1]?[2.3,1.9,2.1]:ARM[0][1]>9?[2.2,3.1,2.5]:[2.8,1.8,2.7],");
   delete window.RTT_G3D; const el = document.createElement('script'); el.textContent = src; document.head.append(el); if (!window.RTT_G3D) throw new Error('the copy did not load'); });
-fs.mkdirSync(OUT, { recursive: true }); const sheets = [];
+fs.mkdirSync(OUT, { recursive: true }); const sheets = []; let hands = null;
 for (const hair of HAIR) for (const head of HEAD) {
   const id = hair + '_' + head; if (hair === 'topknot' && head !== 'none' && head !== 'visor') continue; sheets.push(id); if (only.length && !only.includes(id)) continue;
   const got = await pg.evaluate(({ hair, head, PK, PCELL }) => {
@@ -155,21 +170,22 @@ for (const hair of HAIR) for (const head of HEAD) {
       const r = P.__old.call(this, c2, k, (c, x, y) => (c.sl !== undefined ? RAMP[c.sl] : SLOT[c.m] !== undefined ? RAMP[SLOT[c.m]] : fn(c, x, y))); marks = new Map(); if (k === 1) face(c2, this.g, K); return r; };
     const HATS = { bucket: 'bucket', flatcap: 'flat', cowboy: 'cowboy', visor: 'visor' };
     const look = Object.assign({}, DEFLOOK, { hairStyle: hair, cap: head !== 'none', hatStyle: HATS[head] || 'cap', gender: hair === 'long' || hair === 'ponytail' || hair === 'topknot' ? 'female' : 'male' });
-    const W8 = ['w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'], K = [['walk', [...W8, 'ws'], 0], ['full', ['A', 'B', 'D', 'C'], 0], ['putt', ['pA', 'pB', 'pC'], 0], ['walk', [...W8, 'ws', 'sit'], 1]];
+    const W8 = ['w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'], K = [['walk', [...W8, 'ws'], 0], ['full', ['A', 'B', 'D', 'C'], 0], ['putt', ['pA', 'pB', 'pC'], 0], ['walk', [...W8, 'ws', 'sit', 'ro', 'rh', 'co', 'c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'v0', 'v1', 'v2'], 1]];
     /* a picture as one byte a pixel: hard edged (the soft ground shadow under each golfer is left out: the game lays its own), the glasses' marks taken off the blue */
     const pack = (g, cv, spots) => { const im = g.getImageData(0, 0, cv.width, cv.height), d = im.data, by = new Map([[-1, 0]]), pal = [[0, 0, 0, 0]], out = new Uint8Array(cv.width * cv.height);
       for (const [x, y, m] of spots) { const o = (y * cv.width + x) * 4; if (d[o + 3] >= 250 && (d[o + 2] === 250 || d[o + 2] === 220) && d[o] % 16 === 8 && d[o + 1] % 40 === 20) d[o + 2] -= m * 5; }
       for (let i = 0; i < out.length; i++) { const o = i * 4, k = d[o + 3] < 250 ? -1 : d[o] << 16 | d[o + 1] << 8 | d[o + 2]; let n = by.get(k); if (n === undefined) { by.set(k, n = pal.length); pal.push([d[o], d[o + 1], d[o + 2], 255]); } out[i] = n; }
       if (pal.length > 256) throw new Error('too many colours: ' + pal.length); let str = ''; for (let i = 0; i < out.length; i += 8192) str += String.fromCharCode.apply(null, out.subarray(i, i + 8192)); return { w: cv.width, h: cv.height, d: btoa(str), pal }; };
-    const cell = (g, spots, a, kind, key, k, el, x0, y0, w, h, dx, dy) => { window.__bare = bare; window.__setMO({ K: k, EL: el, phase: 0, only: '', part: '', pose: 1 }); let f; try { f = RTT_G3D.draw(look, a, kind, key); } finally { window.__setMO(null); }
+    const cell = (g, spots, a, kind, key, k, el, x0, y0, w, h, dx, dy) => { window.__bare = bare; window.__aim = Math.round(a / 45) % 8; window.__hands = []; window.__setMO({ K: k, EL: el, phase: 0, only: '', part: '', pose: 1 }); let f; try { f = RTT_G3D.draw(look, a, kind, key); } finally { window.__setMO(null); }
       g.drawImage(f.cv, x0, y0, w, h, dx, dy, w, h); for (const [q, m] of marks) { const [x, y] = q.split(',').map(Number); if (x >= x0 && x < x0 + w && y >= y0 && y < y0 + h) spots.push([x - x0 + dx, y - y0 + dy, m]); } };
-    try { const cv = document.createElement('canvas'); cv.width = CW * 26; cv.height = CH * 8; const g = cv.getContext('2d'), sp = [];
-      for (let a = 0; a < 8; a++) { let c = 0; for (const [kind, keys, b] of K) for (const k of keys) { bare = !!b; cell(g, sp, a * 45, kind, k, 1, kind === 'walk' ? 24 : 26, X0, Y0, CW, CH, c * CW, a * CH); c++; } }
+    try { const cv = document.createElement('canvas'); cv.width = CW * 40; cv.height = CH * 8; const g = cv.getContext('2d'), sp = [], hands = {};
+      for (let a = 0; a < 8; a++) { let c = 0; for (const [kind, keys, b] of K) for (const k of keys) { bare = !!b; cell(g, sp, a * 45, kind, k, 1, kind === 'walk' ? 24 : 26, X0, Y0, CW, CH, c * CW, a * CH); if (/^(r[oh]|co|v\d)$/.test(k)) (hands[k] || (hands[k] = [])).push([0, 1].map(q => Math.round(window.__hands.reduce((n, h) => n + h[1][q], 0) / window.__hands.length) * (q ? -1 : 1))); c++; } }
       const pv = document.createElement('canvas'), w = PCELL[0] * PK, h = PCELL[1] * PK; pv.width = w * 4; pv.height = h; const pc = pv.getContext('2d'), ps = []; bare = true;
       for (mood = 0; mood < 4; mood++) cell(pc, ps, 202, 'walk', 'ws', PK, 16, (32 - PCELL[0] / 2) * PK, (76 - PCELL[1]) * PK, w, h, mood * w, 0);
-      return [pack(g, cv, sp), pack(pc, pv, ps)]; } finally { P.paint = P.__old; } }, { hair, head, PK, PCELL });
-  const size = got.map((r, i) => { const b = png(r.w, r.h, Buffer.from(r.d, 'base64'), r.pal); fs.writeFileSync(path.join(OUT, id + (i ? '_p' : '') + '.png'), b); return Math.round(b.length / 102.4) / 10; });
+      return [pack(g, cv, sp), pack(pc, pv, ps), hands]; } finally { P.paint = P.__old; } }, { hair, head, PK, PCELL });
+  hands = got.pop(); const size = got.map((r, i) => { const b = png(r.w, r.h, Buffer.from(r.d, 'base64'), r.pal); fs.writeFileSync(path.join(OUT, id + (i ? '_p' : '') + '.png'), b); return Math.round(b.length / 102.4) / 10; });
   console.log(id, size[0] + ' KB', 'portrait ' + size[1] + ' KB', got[0].pal.length + ' colours');
 }
-fs.writeFileSync(path.join(OUT, 'people.json'), JSON.stringify({ cell: [56, 72], feet: [28, 58], frames: 26, facings: 8, portrait: { cell: PCELL.map(v => v * PK), scale: PK, frames: 4 }, hair: HAIR, head: HEAD, slots: ['skin', 'brow', 'shirt', 'pants', 'hat', 'shoe', 'jaw', 'sleeve', 'stripe', 'collar', 'shin', 'hairSide', 'hairTop', 'hatBand', 'glove', 'face', 'moustache', 'chin', 'blush', 'teeth', 'eyeLight', 'sleeveStripe'], sheets }) + '\n');
+if (!hands) { console.error('no such sheet'); process.exit(1); }
+fs.writeFileSync(path.join(OUT, 'people.json'), JSON.stringify({ cell: [56, 72], feet: [28, 58], frames: 40, facings: 8, hands, portrait: { cell: PCELL.map(v => v * PK), scale: PK, frames: 4 }, hair: HAIR, head: HEAD, slots: ['skin', 'brow', 'shirt', 'pants', 'hat', 'shoe', 'jaw', 'sleeve', 'stripe', 'collar', 'shin', 'hairSide', 'hairTop', 'hatBand', 'glove', 'face', 'moustache', 'chin', 'blush', 'teeth', 'eyeLight', 'sleeveStripe'], sheets }) + '\n');
 await br.close(); process.exit(0);

@@ -7,7 +7,7 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button on the You page. */
-import { CONFIG, GAME } from './config.js?v=54';
+import { CONFIG, GAME } from './config.js?v=55';
 import { MAP } from './map.js?v=21';
 import { crewed, handsFree, crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=62';
 import { holeGeom, playRounds } from './shot.js?v=4';
@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=57';
 import { createStore } from './store.js?v=61';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=3';
-import { createRenderer } from './render.js?v=89';
+import { createRenderer } from './render.js?v=90';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=11';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=4';   // and the second property beside map.js, which carries it
@@ -342,7 +342,7 @@ function begin() {
   hide('place');
   if (R) { R.setHelpers(stations, looksOf, netOf, crewWork, trapsOf, sigName); R.rebuild(S, ctx); R.snapshot(S); }
   $('dayLabel').textContent = 'Day ' + S.no;
-  hide('results');
+  hide('results'); lookAt = null;
   /* an old course on its first morning with three steps (sim.js toSteps): one line, said once */
   const over = course.news, moved = over ? (over.merged ? (over.steps ? 'Training and upgrades have' : 'Upgrades have') + ' fewer, bigger steps now. ' : over.steps ? 'Training has three steps now. ' : '') + (over.gone ? 'The ' + cfg.economy.training.was.job + ' has retired. ' : '') + (over.back ? money(over.back) + ' came back to you.' : '') : '';
   hush();
@@ -575,8 +575,8 @@ function closed() {
   $('resSave').textContent = '';
   $('afterBtn').style.display = ''; $('wholeDay').hidden = true; $('wholeBtn').setAttribute('aria-expanded', 'false'); $('results').firstElementChild.scrollTop = 0;
   show('results');
-  /* the day waits while the card is read (a check's bot plays on through it) */
-  if (!bot) { paused = true; input.release(); }
+  /* the day waits while the card is read (a check's bot plays on through it), and the clubhouse stands behind it as the evening comes down */
+  if (!bot) { paused = true; input.release(); if (R && !CALM) { const c = map.clubhouse; clearTimeout(wayTimer); lookAt = R.frame([[c.x, c.y, 9]], { l: 0, r: 0, t: 40, b: innerHeight * 0.56 }, 11); } }
 }
 /* SHARE: the day as a picture (share.js, loaded on the tap). A course name with a blocked word in it is not printed. */
 $('shareBtn').addEventListener('click', async () => {
@@ -596,10 +596,13 @@ $('shareBtn').addEventListener('click', async () => {
 /* what a button did, said on the button itself for a moment */
 function answer(b, text) { const was = b.dataset.was || (b.dataset.was = b.textContent); b.textContent = text; clearTimeout(b.off); b.off = setTimeout(() => { b.textContent = was; }, 1800); }
 /* ONE PRESS IS ONE THING. A press that began before what is in front came up is not a press on it: whatever opened (a card, the agent's
-   list, the day's card), the click that ends that press never reaches it. A key and a script's click have no press, and are left alone. */
-let pressAt = 0, frontAt = 0;
-addEventListener('pointerdown', () => { pressAt = performance.now(); }, true);
-addEventListener('click', e => { if (e.detail && layer && pressAt < frontAt && layer.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+   list, the day's card), the click that ends that press never reaches it. A key and a script's click have no press, and are left alone.
+   When it began is when the finger landed (the event's own time), not when the page got to it: a slow phone hears a tap a frame or three
+   late, and a tap made on the course went to the card that had come up since, and shut it. */
+let pressAt = 0, frontAt = 0, clickAt = 0;
+const heardAt = e => Math.min(performance.now(), e.timeStamp || Infinity);
+addEventListener('pointerdown', e => { pressAt = heardAt(e); }, true);
+addEventListener('click', e => { clickAt = heardAt(e); if (e.detail && layer && pressAt < frontAt && layer.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 /* EVERYTHING YOU CAN TAP ANSWERS THE FINGER AS IT LANDS: it sinks and darkens (index.html, .dn) and clicks, softly, in the same frame. It
    comes back up when the finger lifts, slides off, or starts to scroll. (An iPhone web app has no vibration: the click is all there is.) */
 let pressed = null, clicked = null, PR = null;
@@ -616,7 +619,7 @@ addEventListener('click', e => { const b = e.target && e.target.closest && e.tar
 /* THE PAGE IS NOT A PAGE: no pinch, and no menu of its own under a long press (index.html stops the rest: double tap, selecting, a picture dragged) */
 for (const ev of ['gesturestart', 'gesturechange']) addEventListener(ev, e => e.preventDefault(), { passive: false });
 if (window.matchMedia && matchMedia('(pointer:coarse)').matches) addEventListener('contextmenu', e => { if (!(e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });
-$('afterBtn').addEventListener('click', () => { hide('results'); paused = document.hidden; last = performance.now(); showPrices(); });
+$('afterBtn').addEventListener('click', () => { hide('results'); lookAt = null; paused = document.hidden; last = performance.now(); showPrices(); });
 /* AUTO SAVE: the day in progress is kept on this device whenever the player does something, every few seconds of play,
    and as the page is hidden or closed. Nothing is sent: the server still gets the whole day, once, when it ends. */
 const KEEP_TICKS = 50;
@@ -1102,7 +1105,11 @@ function fontsLater() {
   /* the course is playable: lift the loading screen */
   Promise.race([fontsCome, new Promise(f => setTimeout(f, FONT_MS))]).then(() => { $('home').classList.remove('wait'); if (window.__loaded) window.__loaded(); });
   /* sound comes after the start too (sound.js): every sound is made in code, so there is nothing more to download */
-  import('./sound.js?v=3').then(m => { SND = m; paintSound(); }, () => {});
+  import('./sound.js?v=4').then(m => { SND = m; paintSound(); }, () => {});
+  /* and so does what makes it an installed app: offline, and a new version put on at the home screen (installed.js).
+     Fetched a little later still, so it is behind the course's own pictures. With no network it is here already, and has something to say.
+     `playing` is a day that is open, a card on it or not: a day picked up again can open on a card, and the clock then stands still until it is answered */
+  setTimeout(() => import('./installed.js?v=1').then(m => m.start({ store, auth, homeUp, resync, paint: paintAcct, say: t => tell(t, 3000, 'bad', ALWAYS), playing: () => !!S && $('home').hidden && !$('which').classList.contains('on') && !document.hidden }), () => {}), navigator.onLine ? 4000 : 0);
   fontsCome.then(() => { if (!fontsIn) return; if (R && S) R.relabel(S, ctx, true); if (S) hud(true); });
 }
 function frame(now) {
@@ -1113,7 +1120,7 @@ function frame(now) {
   if (!S) return;
   if (sizeDue) { sizeDue = false; size(); }   // a new resolution clears the canvas: it is set just before a draw, never after one (that showed an empty field for a frame)
   DRAW.edit = designing || decor;   // the renderer lights the course evenly for these and marks the hole (render.js markHole)
-  if (paused) { news.hid = true; pace = 1; const up = $('place').classList.contains('on') && !homeUp(); if ((overview || designing || decor || up) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : decor ? decor.focus : up ? lookAt : null; DRAW.job = DRAW.way = null; if (up) { DRAW.night = null; moods(); } R.draw(S, ctx, 1, now / 1000, null, DRAW); spots(); } return; }
+  if (paused) { news.hid = true; pace = 1; const on = id => $(id).classList.contains('on'), up = (on('place') || on('results') && S.phase === 'after') && !homeUp(); if ((overview || designing || decor || up) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : decor ? decor.focus : up ? lookAt : null; DRAW.job = DRAW.way = null; if (up) { DRAW.night = null; moods(); } R.draw(S, ctx, 1, now / 1000, null, DRAW); spots(); } return; }
   DRAW.focus = lookAt; agentStep(dt); DRAW.agent = agent;
   if (!ended) {
     if (!bot && afoot(S.player)) handT = cfg.shift.handsS; else handT -= dt;
@@ -1260,8 +1267,14 @@ function apart(list, gap, x0, y0, x1, y1) {
 const ROOTS = { course: 'manage', build: 'book', staff: 'staff', records: 'records', you: 'youPage' }, TAB_OF = { manage: 'course', book: 'build', staff: 'staff', crew: 'staff', records: 'records', youPage: 'you', deep: 'you' };
 const PAINT = { manage: paintManage, book: () => paintBook(), staff: () => paintStaff(), crew: () => paintCrew(), records: () => paintRecTab(), youPage: paintYou, deep: () => paintDeep() };
 let stack = [], from = '';   // from: the place whose card opened this page, and so where its chevron goes
+/* WHEN A CARD'S OWN MOVE IS OVER, whenever that is: a slow phone starts one late, and a timer took the page from under it halfway. At once if
+   nothing moves, and never later than LAST_MS. Returns what calls it off. */
+const LAST_MS = 1500;
+function afterMove(card, then) { let t = 0, off = false; const go = () => { if (off) return; off = true; clearTimeout(t); then(); }; t = setTimeout(go, LAST_MS);
+  Promise.all((card.getAnimations ? card.getAnimations() : []).map(a => a.finished)).then(go, go); return () => { off = true; clearTimeout(t); }; }
+const stay = el => { if (el.underOff) el.underOff(); el.underOff = null; };
 const front = () => stack[stack.length - 1] || '', dot = (tab, on) => { for (const b of document.querySelectorAll('[data-tab="' + tab + '"]')) b.classList.toggle('has', on); };
-function put(id, how, keep) { const el = $(id), card = el.querySelector('.card'); gone(el); clearTimeout(el.underT); el.classList.remove('still', 'push', 'pop', 'under'); if (how) el.classList.add(how); card.style.animation = card.style.transition = card.style.transform = ''; openSheet(id); if (!keep) card.scrollTop = 0; }
+function put(id, how, keep) { const el = $(id), card = el.querySelector('.card'); gone(el); stay(el); el.classList.remove('still', 'push', 'pop', 'under'); if (how) el.classList.add(how); card.style.animation = card.style.transition = card.style.transform = ''; openSheet(id); if (!keep) card.scrollTop = 0; }
 function drop(id, how) { const el = $(id); if (id === 'crew') crewView = null; el.classList.remove('still', 'push', 'pop'); if (how === 'push') el.classList.add(how); hide(id); if (how === 'still') gone(el); }
 function openTab(tab) {
   if (!S || ended) return;
@@ -1275,7 +1288,7 @@ function openTab(tab) {
 }
 /* something opened from inside a page. The page under it slips aside, and is there again on the way back */
 function push(id) {
-  const was = front(); stack.push(id); put(id, was ? 'push' : ''); if (was) { const el = $(was); el.classList.remove('on', 'still', 'push', 'pop'); el.classList.add('under'); el.inert = true; el.underT = setTimeout(() => el.classList.remove('under'), 330); }
+  const was = front(); stack.push(id); put(id, was ? 'push' : ''); if (was) { const el = $(was); el.classList.remove('on', 'still', 'push', 'pop'); el.classList.add('under'); el.inert = true; stay(el); el.underOff = afterMove($(id).querySelector('.card'), () => el.classList.remove('under')); }
   pageBar();
 }
 function backOne() {
@@ -1319,11 +1332,11 @@ for (const id of ['deep', 'crew']) {
     if (e.cancelable) e.preventDefault(); x0 = was = t.clientX; dx = v = 0; at = e.timeStamp; under = stack.length > 1 ? $(stack[stack.length - 2]) : null; }, { passive: false });
   el.addEventListener('touchmove', e => { if (x0 < 0) return; const t = e.touches[0], w = innerWidth; if (e.cancelable) e.preventDefault(); if (e.timeStamp > at) v = 0.6 * (t.clientX - was) / (e.timeStamp - at) + 0.4 * v; was = t.clientX; at = e.timeStamp; dx = Math.max(0, was - x0);
     card.style.animation = card.style.transition = 'none'; card.style.transform = 'translateX(' + dx + 'px)';
-    if (under) { const c = under.querySelector('.card'); clearTimeout(under.underT); under.classList.add('under'); c.style.animation = c.style.transition = 'none'; c.style.transform = 'translateX(' + -28 * (1 - dx / w) + '%)'; under.style.setProperty('--u', -28 * (1 - dx / w) + '%'); } }, { passive: false });
+    if (under) { const c = under.querySelector('.card'); stay(under); under.classList.add('under'); c.style.animation = c.style.transition = 'none'; c.style.transform = 'translateX(' + -28 * (1 - dx / w) + '%)'; under.style.setProperty('--u', -28 * (1 - dx / w) + '%'); } }, { passive: false });
   const end = e => { if (x0 < 0) return; x0 = -1; const w = innerWidth, go = e.type === 'touchend' && (dx > w / 3 || (dx > 24 && v > 0.4)); if (!dx) return;
-    if (go) { const u = under; el.style.setProperty('--t', Math.round(Math.max(110, Math.min(260, (w - dx) / Math.max(1, v)))) + 'ms'); backOne(); if (u) setTimeout(() => u.style.removeProperty('--u'), 320); return; }
+    if (go) { const u = under; el.style.setProperty('--t', Math.round(Math.max(110, Math.min(260, (w - dx) / Math.max(1, v)))) + 'ms'); backOne(); if (u) afterMove(u.querySelector('.card'), () => u.style.removeProperty('--u')); return; }
     const c = under && under.querySelector('.card'); for (const [q, to] of [[card, ''], [c, 'translateX(-28%)']]) if (q) { q.style.transition = 'transform .22s ease-out'; q.style.transform = to; }
-    const u = under; setTimeout(() => { if (x0 >= 0) return; card.style.transition = ''; if (u && front() === id) { u.classList.remove('under'); c.style.animation = c.style.transition = c.style.transform = ''; u.style.removeProperty('--u'); } }, 240); };
+    const u = under; afterMove(card, () => { if (x0 >= 0) return; card.style.transition = ''; if (u && front() === id) { u.classList.remove('under'); c.style.animation = c.style.transition = c.style.transform = ''; u.style.removeProperty('--u'); } }); };
   el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
 }
 $('menuBtn').addEventListener('click', () => openTab('course'));
@@ -1595,7 +1608,7 @@ function hide(id, then) {
   card.style.setProperty('--y', Math.max(0, y) + 'px'); card.style.setProperty('--x', (M ? Math.max(0, M.m41) : 0) + 'px'); el.then = then; el.classList.add('out'); el.inert = true;
   if (seen) el.outT = setTimeout(() => gone(el), OUT_MS + 20); else gone(el);
 }
-function openSheet(id) { show(id); paused = true; input.release(); }
+function openSheet(id) { show(id); paused = true; input.release(); if (!stack.length) $('tabs').classList.add('now'); }   // a sheet over the day has no tab bar over it, not even one on its way out
 function closeSheet(id) { if (id === 'place') lookAt = null; hide(id); paused = document.hidden || homeUp(); last = performance.now(); }
 const WHO = { clerk: 'Checks groups in for you.', starter: 'Sends groups off tee 1 for you.', greenskeeper: 'Cuts the greens at dawn for you.', attendant: 'Hands out cart keys for you.',
   cook: 'Serves at the Snack Shack for you.', range_hand: 'Keeps the range in balls for you.',
@@ -2182,10 +2195,10 @@ let moreFor = '', pickFor = '', pickAt = '';
 const SURE = { sig: 1, land: 1, champ: 1, gm: 1 }, SURE_MS = 4000;
 function press(b, pid, it) {
   if (!SURE[it.kind]) { buyNow(pid, it); return; }
-  const now = performance.now(), gap = now - (b.sureAt || -1e9);
+  const gap = clickAt - (b.sureAt || -1e9);                     // from the question going up to the finger, however late the page hears it
   if (gap < 350) return;                                        // one tap that landed twice is not an answer
   if (gap < SURE_MS) { b.sureAt = 0; buyNow(pid, it); return; }
-  const was = [...b.childNodes]; b.sureAt = now; b.textContent = 'Sure? ' + money(it.cost); const ask = b.firstChild;
+  const was = [...b.childNodes]; b.sureAt = performance.now(); b.textContent = 'Sure? ' + money(it.cost); const ask = b.firstChild;
   setTimeout(() => { if (b.firstChild === ask) b.replaceChildren(...was); }, SURE_MS);
 }
 function buyNow(pid, it) {
@@ -2425,11 +2438,15 @@ $('closePlace').addEventListener('click', () => closeSheet('place'));
    `held` ones close by a choice and are never taken: the agent's list, which course, and the day's card. Nor is a page: it is not a sheet. */
 for (const [id, btn] of [['place', 'closePlace'], ['manage', 'closeManage'], ['book', 'closeBook'], ['staff', 'closeStaff'], ['records', 'closeRecords'], ['youPage', 'closeYou'], ['deep', 'closeDeep'], ['crew', 'closeCrew'], ['sit', 'closeSit'], ['results', ''], ['which', '']]) {
   const veil = $(id), card = veil.querySelector('.card'), phone = window.matchMedia ? matchMedia('(max-width:600px)') : { matches: false };
-  let y0 = 0, x0 = 0, from = 0, dy = 0, v = 0, was = 0, at = 0, how = 0, grab = false;   // how: 0 not yet, 1 the list scrolls, 2 the sheet is in hand, -1 neither
+  let y0 = 0, x0 = 0, from = 0, dy = 0, v = 0, was = 0, at = 0, how = 0, grab = false, ends = 0;   // how: 0 not yet, 1 the list scrolls, 2 the sheet is in hand, -1 neither
   const take = y => { how = 2; from = y; card.style.animation = card.style.transition = 'none'; unpress(); };   // (without its slide in, or that would replay on a spring back. hide() gives it back)
+  /* where under the finger the list comes to its top. The list goes with the finger, so that is known from where both began (SLOP: what a
+     browser keeps back before it scrolls), less what the finger spent past the bottom. The sheet is pulled from there, not from where the
+     page first saw the list at its top: moves come a frame apart, later on a slow phone, and the pull between two of them was lost. */
+  const SLOP = 15, topAt = y => Math.max(y0, Math.min(y, ends + SLOP));
   card.addEventListener('touchstart', e => {
     if (!phone.matches || e.touches.length !== 1 || veil.classList.contains('held') || veil.classList.contains('page') || e.target.tagName === 'INPUT') { how = -1; return; }
-    const t = e.touches[0]; y0 = was = t.clientY; x0 = t.clientX; at = e.timeStamp; dy = v = how = 0; grab = !!e.target.closest('.head');
+    const t = e.touches[0]; y0 = was = t.clientY; x0 = t.clientX; at = e.timeStamp; dy = v = how = 0; grab = !!e.target.closest('.head'); ends = y0 + card.scrollTop;
   }, { passive: true });
   card.addEventListener('touchmove', e => {
     if (how < 0 || e.touches.length !== 1) return;
@@ -2439,17 +2456,21 @@ for (const [id, btn] of [['place', 'closePlace'], ['manage', 'closeManage'], ['b
       if (Math.abs(my) < 8 && Math.abs(mx) < 8) return;
       if (Math.abs(mx) > Math.abs(my)) { how = -1; return; }
       if (my > 0 && (grab || card.scrollTop <= 0)) take(y0); else how = 1;
-    } else if (how === 1 && down && card.scrollTop <= 0) take(y);   // the list has come to its top under the same finger
+    } else if (how === 1) {
+      if (card.scrollTop >= card.scrollHeight - card.clientHeight - 1) ends = Math.min(ends, y + card.scrollTop);
+      if (down && card.scrollTop <= 0) take(topAt(y));               // the list has come to its top under the same finger
+    }
     if (how !== 2) return;
     dy = Math.max(0, y - from); card.style.transform = 'translateY(' + dy + 'px)'; veil.style.setProperty('--dim', String(Math.max(0, 1 - dy / card.offsetHeight)));
     if (e.cancelable) e.preventDefault();                          // the sheet moves, the list inside does not
   }, { passive: false });
   const end = e => {
+    if (how === 1 && v > 0 && card.scrollTop <= 0 && was > topAt(was)) { take(topAt(was)); dy = was - from; card.style.transform = 'translateY(' + dy + 'px)'; }   // it got there after the last move the page heard
     const h = card.offsetHeight, go = how === 2 && e.type === 'touchend' && (dy > h / 3 || (dy > 24 && v > 0.5)), back = how === 2 && !go; how = 0;
     if (go) { veil.style.setProperty('--t', Math.round(Math.max(120, Math.min(OUT_MS, (h - dy) / Math.max(1, v)))) + 'ms'); $(btn).click(); return; }
     if (!back) return;
     card.style.transition = 'transform .26s cubic-bezier(.3,1.3,.5,1)'; card.style.transform = ''; veil.style.removeProperty('--dim');
-    setTimeout(() => { if (how !== 2) card.style.transition = ''; }, 270);
+    void card.offsetWidth; card.style.transition = '';               // begun, so it keeps its own time and curve, and nothing waits on a clock to tidy up
   };
   card.addEventListener('touchend', end); card.addEventListener('touchcancel', end);
   card.addEventListener('scroll', () => card.classList.toggle('far', card.scrollTop > 4), { passive: true });

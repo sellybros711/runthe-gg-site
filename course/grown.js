@@ -6,6 +6,7 @@
  * cart paths' last answer.
  *   late(kit)       the late builds and the tournament ropes
  *   ladders(kit)    what each level of a place adds
+ *   seaside(kit)    a shore's lighthouse, bridge, dunes and rocks
  *   cartEnds(...)   where each hole's cart path goes once it has passed the green */
 
 export function late(kit) {
@@ -354,4 +355,37 @@ export function works(h, kit) {
     /* new turf in rolls, and stone for the wall, by the tee */
     for (let i = 0; i < 4; i++) B.box(tee.x + 0.4 + (i % 2) * 0.95, tee.y - 0.6, 0.85, 1.6, i > 1 ? 0.5 : 0, 0.5, C.fairB, C.fairA); B.box(tee.x - 1.3, tee.y + 0.3, 1.4, 1.1, 0, 0.75, STONES, CAP); });
   IDLE.push({ x: q.x - q.fy * 1.9 - 0.4, y: q.y + q.fx * 1.9 + 1.0, lift: 0, sit: false, yaw: 0, look: 655, over: crewWear, i: h.ord, roam: true }, { x: g.x + 0.8, y: g.y - 0.6, lift: 0, sit: false, yaw: 0, look: 668, over: crewWear, i: h.ord + 3, roam: true });
+}
+/* THE SEASIDE (the Links, 2026-12-07): a lighthouse on the point, a footbridge over the inlet, marram grass on the
+   dunes and rocks at the water's edge. Drawn into the world like any other fixed thing. */
+export function seaside(kit) {
+  const { AO, B, F, O, hash, land, map } = kit;
+  const hA = (x, y) => land.H(x, y), b0 = map.bounds;
+  if (map.lighthouse) { const { x, y } = map.lighthouse, h0 = hA(x, y), W0 = 0xf4f1e8, RED = 0xc8402f;
+    B.cyl(x, y, 3.1, 2.7, h0 - 0.4, 1.3, 0x8d8f93, 12);                                 // the stone base
+    for (let k = 0; k < 5; k++) B.cyl(x, y, 2.0 - k * 0.2, 1.8 - k * 0.2, h0 + 0.9 + k * 2.3, 2.3, k % 2 ? RED : W0, 12);   // the tower, banded
+    B.cyl(x, y, 1.7, 1.7, h0 + 12.4, 0.3, 0x2c3137, 12);                                // the gallery
+    B.cyl(x, y, 0.85, 0.85, h0 + 12.7, 1.5, 0xffe9a0, 10);                              // the lamp
+    B.cyl(x, y, 1.25, 0.1, h0 + 14.2, 1.3, RED, 10);                                    // the cap
+    B.box(x, y - 2.0, 0.9, 0.2, h0 + 0.9, 1.7, 0x5a3a22);                               // the door
+    AO.push(x, y - 0.6, 4.2, 0.4); }
+  if (map.bridge) { const a = map.bridge.a, c = map.bridge.b, n = 9, vx = c.x - a.x, vy = c.y - a.y, l = Math.hypot(vx, vy) || 1, nx = -vy / l, ny = vx / l, top = 0.55;
+    for (let i = 0; i <= n; i++) { const t = i / n, px = a.x + vx * t, py = a.y + vy * t, arch = Math.sin(t * Math.PI) * 0.35;
+      B.box(px, py, l / n * 0.92, 2.6, top + arch - 0.12, 0.12, 0xb07a45, 0xc48a50);                                  // the planks
+      if (i % 3 === 0) for (const sd of [-1.25, 1.25]) B.box(px + nx * sd, py + ny * sd, 0.16, 0.16, -1.2, top + arch + 2.0, 0x6b4a2e); }   // posts down to the bed
+    for (const sd of [-1.25, 1.25]) for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, px = a.x + vx * t + nx * sd, py = a.y + vy * t + ny * sd; B.box(px, py, l / n, 0.1, top + Math.sin(t * Math.PI) * 0.35 + 0.7, 0.1, 0x6b4a2e); } }
+  /* marram grass: pale tufts on the dunes, thick where the dune is high */
+  for (let i = 0; i < 2600; i++) {
+    const gx = b0.x0 + hash(i * 3 + 5011) * (b0.x1 + 12 - b0.x0), gy = map.road.y + 6 + hash(i * 3 + 5012) * (b0.y1 + 12 - map.road.y - 6), sd = land.shoreD(gx, gy);
+    if (sd < 3.5 || sd > 17 || hash(i + 5013) > 0.35 + land.H(gx, gy) * 0.5) continue;
+    const h0 = hA(gx, gy), col = [0xb9b56a, 0xa3a85c, 0xcdc47a][i % 3];
+    for (let k = 0; k < 4; k++) { const a = hash(i * 7 + k) * 6.28, r = 0.1 + hash(i + k * 5) * 0.22, hh = 0.45 + hash(i * 3 + k) * 0.5, bx = gx + Math.cos(a) * r, by = gy + Math.sin(a) * r;
+      F.tri(bx - 0.05, h0, -by, bx + 0.05, h0, -by, bx + Math.cos(a) * 0.28, h0 + hh, -(by + Math.sin(a) * 0.28), col); }
+  }
+  /* rocks where the water meets the sand, in a few clusters */
+  for (let i = 0; i < 260; i++) {
+    const gx = b0.x0 + hash(i * 3 + 6011) * (b0.x1 + 12 - b0.x0), gy = map.road.y + 6 + hash(i * 3 + 6012) * (b0.y1 + 12 - map.road.y - 6), sd = land.shoreD(gx, gy);
+    if (sd < -2.5 || sd > 1.5 || land.noise(gx / 18, gy / 18, 61) < 0.56) continue;
+    land.rock(O, gx, gy, i + 600, 0.35 + hash(i + 6013) * 0.7, true);
+  }
 }

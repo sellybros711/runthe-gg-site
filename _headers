@@ -125,6 +125,10 @@
 # named for its release, so those bytes never change and a phone can keep them for a year.
 /course/
   Cache-Control: no-cache
+# Its service worker is never held anywhere, so a fix to it, or its off switch, reaches a phone at once
+# (course/README.md, "Installed on a phone").
+/course/sw.js
+  Cache-Control: no-store
 /assets/vendor/three-0.180.0/*
   Cache-Control: public, max-age=31536000, immutable
 

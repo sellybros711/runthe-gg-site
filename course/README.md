@@ -23,11 +23,16 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 | `bot.js` | a player who only follows the goal line. The headless script, the tests and the browser check drive shifts with it |
 | `render.js` | the renderer. three.js lives behind this one file: one static mesh, instanced golfers, no allocation in `draw()` |
 | `grown.js` | what only a grown course has (the late builds, the ladders, the cart paths' ends), handed the renderer's tools by name. `render.js` fetches it after the start, or straight away for a course that needs it |
-| `crew.js` | the staff at work, for the renderer: where each hire goes, what they ride and hold. The sim says who is at a job, for which group or green and how far through (`crewWork`); this only draws it, on the sim's clock. Its head comment says what is true and what is only for the eye. `test/crew.test.mjs` holds it |
+| `crew.js` | the staff at work, for the renderer: where each hire goes, what they ride and hold. The sim says who is at a job, for which group or green and how far through (`crewWork`); this only draws it, on the sim's clock. Its head comment says what is true and what is only for the eye. An arm out, two hands carrying and a wave are baked frames of the people's sheets, and what is held goes where the hand is in them (`HANDS`). With all eighteen open there are two beverage carts and still one driver on the books. `test/crew.test.mjs` holds it |
+| `art/people/`, `tools/bake-people.mjs` | the people, as picture sheets: one a head of hair under a kind of hat, 40 frames by 8 facings. The tool opens Run The Tour in a headless browser on a dev machine and draws its golfer, posed in memory (golf/ is never changed or served here). `node course/tools/bake-people.mjs [sheet]`, then bump `PEOPLE_V` in `render.js` |
 | `land.js` | the land, for the renderer: rolling ground (`H(x, y)`, level shelves under tees, greens, pads and ponds), the painted rough, crisp turf (fairways, greens, sand, water, paths) and natural trees, bushes and rocks. Drawing only: the sim plays on its flat plan |
-| `models/`, `build/models.mjs` | the art: five packs of Kenney's CC0 models (trees, cars, buildings, golf pieces, animated people), and the script that packs them from the kits. The game starts on coded shapes and swaps to the models when they land |
+| `models/`, `build/models.mjs` | the art: four packs of Kenney's CC0 models (trees, cars, buildings, golf pieces), and the script that packs them from the kits. The game starts on coded shapes and swaps to the models when they land |
+| `vendor/`, `build/three.mjs` | three.js 0.180.0 with what the game never uses left out: 525 KB at the start, not 720. A course file that uses a new `THREE.` name fails `test/vendor.test.mjs` until the script is run again |
+| `fonts/` | Lilita One and Nunito, each in two files split by `unicode-range` (index.html): `-start` has every character the game prints, `-more` the accents, fetched only if one shows. Nunito holds weights 700 to 900. Cut with fontTools from Google's latin files: a lighter weight or a new symbol needs a new cut |
+| `art/front/` | the home screen's two pictures, a phone's and a wide screen's, as lossless WebP (a page loads one) |
 | `input.js` | one thumb: drag for a joystick, tap to travel, WASD |
 | `store.js` | where a course is kept: the device first, the account when signed in, a guest's shifts claimed on sign in |
+| `sw.js`, `installed.js` | the installed app: offline, and how a new version arrives (below) |
 | `analytics.js` | first party events to `/api/course/e`, off in the EU, the UK and Switzerland, inert under a browser driver |
 | `main.js`, `index.html` | the loop, the HUD, the results card, the pages and their tab bar, the debug tools (`?debug`) |
 | `functions/_course/`, `functions/api/course/[[path]].js` | the save route: who is asking, the replay, the database, the events |
@@ -43,6 +48,8 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   stations are the counter, tee 1, the greens, cart keys at the barn, the snack shack and the range
   baskets. A hire works slower than the player (`staffSpeed`, `staffDelayS`). `economy.staff`.
 - The whole structure, its chapters and the build order are in the vault: `games/course/course-structure.md`.
+- **The day's result has the whole screen** (2026-12-24, `#results`): the clubhouse behind it as the evening comes down, the day, its
+  cash and one lesson on the front, everything else under The whole day, and Spend and Next day by the thumb. It closes by a choice only.
 - **The shell** (2026-12-24, main.js PAGES). The one button on the play screen opens Your course, a page. A tab bar moves between
   Course, Build, Staff, Records and You, and is on the home screen too. It is never over the day or a place's card, no page opens by
   itself, and the day waits under every one. A person (from Staff) and the parts of You push in from the right and go back by the
@@ -164,7 +171,9 @@ a better layout, in the manner of arcade idle games (chunky matching people, str
 marked on the ground with a picture and a price). What is built so far, all in `render.js`:
 
 - **The sun follows the clock** (`daylight`, keyed by hour in `SKY`): east at dawn, high at midday, west at
-  dusk, then a moonlit evening after hours. Colour, strength and the sky's fill come from the hour. Real
+  dusk. **After hours it is evening** (2026-12-24, `dusk`, 0 to 1 over `DUSK_S`): the last key of `SKY`, the warm panes
+  in the painted buildings lit in their own shader, and the lamps and doors (`LAMPS`) as lights that only add, in the bits' one draw call.
+  No picture and no pass was added. Nothing pulses. Colour, strength and the sky's fill come from the hour. Real
   shadow maps (soft), sized to what the camera sees; 2048 px on a sharp screen, 1024 otherwise.
 - **A perspective camera**, 43 degrees up, looking north, so fronts of buildings and people show.
 - **One figure for everyone** (`figure`): instanced parts, seven draw calls for the whole property, walking,
@@ -196,12 +205,62 @@ the owner's to confirm: shadows cost a second pass.
   in when the account has no course yet. An account that already has a course keeps it.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind a button.
 
+## The first save in a fresh server (2026-12-24)
+
+- **A warm replay is 1 to 4 ms of CPU. The first one in a server that has just started is not.** `course/tools/cold.mjs` times it, in a
+  fresh process every time: in Node, part by part, and in Cloudflare's own open source runtime (`--workerd`) through the real save route.
+  On a busy four core machine, median and 95th percentile of 30, in ms of CPU on the main thread:
+
+| The day | Node, replay | Node, whole request | workerd, whole request | workerd, the same save again |
+|---|---|---|---|---|
+| early (day 5, 6 holes) | 27 / 31 | 31 / 35 | 32 / 40 | 10 / 14 |
+| mid (day 60, 18 holes) | 57 / 65 | 61 / 69 | 69 / 86 | 36 / 42 |
+| late (day 200, a tournament) | 67 / 85 | 70 / 90 | 93 / 110 | 45 / 54 |
+
+- **Where it goes.** Nothing big is built at load or by `makeCtx` (about 1 ms). About 10 to 15 ms is the engine compiling some 250 functions
+  the first time each runs: half of an early day. The rest is the day itself run before the optimiser has finished with it, 10 to 20
+  times slower than warm, and spread evenly over the sim. There is no hot spot: taking out a third of a late day's whole ticks did
+  not move the cold number, so that change was not kept.
+- **It does not fit the Workers free plan's 10 ms.** Even the second save does not. A request that is stopped answers 503 and
+  the page keeps the day and sends it again (`store.js`), so nothing is lost. `test/cold.test.mjs` only fails when the first replay about doubles.
+- **What transfers from here:** the engine, the bundle, and the shares. What does not: Cloudflare's machines, its newer engine, and how
+  strictly it holds the limit. Loading the bundle is counted apart from the request there.
+
+## Installed on a phone (2026-12-24)
+
+`sw.js` is the service worker, under `/course/` only. `installed.js` is the page's half: `main.js` fetches it after the game is
+playable, and if any of it fails the game plays as it did before.
+
+- **What is kept is what the page asked for.** There is no list to maintain. Once a day is open (a card over it or not) and nothing new has been asked for in 5
+  seconds, the page stores each file it used, one at a time, by its exact address (`?v=` included). Scripts that a script may ask for
+  later (`import('./x.js?v=1')`), and the ones it needs at once, are read out of the scripts themselves. Art a session never showed is not kept.
+- **The page itself is stored last**, when every file is in and the server still names the same scripts. So what opens offline is one
+  whole version, never half of two. A deploy that lands half way through leaves the last whole one:
+  nothing the kept page uses is removed or written over until the new page goes in. A page is never stored while a script of it is missing.
+  A failed try is made again after 30 seconds, then further and further apart.
+- **The worker only answers.** A file with a version (`?v=`, or the hash in the name of a `vendor/` file): the cache by exact address, else the network. The page, and files with no version:
+  the network first, the cache when there is none, after 4 seconds, or when the server is down. Never `/api/`, another site, or a
+  request marked `no-store`.
+- **A deploy needs nothing special.** Bump `?v=` as always. The next launch asks the network for the page, and the page names the new files. An
+  installed game left open looks when the player comes back (every ten minutes at most) and loads the new version only on the home screen, with nothing
+  open. An open day never changes under the player. The same thing brings sign in back after an offline launch.
+- **Offline:** the course opens, plays and saves on the device. Finished days wait and are sent once when the network is back.
+  Sign in, the account and anything never shown before do not work, and You says so.
+
+**The off switch.** If the worker ever has to go: in `course/sw.js` set `const VERSION = 0;` and deploy. At the next launch online each phone
+fetches it, deletes every `rtc-app-` cache and removes the worker. No other file has to change, and the game plays as a plain page. To
+throw the caches away and keep the worker, set `VERSION` to a number not used before (that is also how to turn it back on). **Never delete `sw.js`**: a phone
+that finds nothing there keeps the worker it has. `_headers` serves it `no-store`, and the page registers it past the browser's cache.
+
+`test/check-installed.mjs` holds all of this. `check-browser.mjs` runs it last. Every other section runs with workers blocked.
+
 ## Scripts
 
 ```
 node course/test/serve.mjs                    play locally at http://localhost:8788/course/ (?debug for the tools)
 node --test course/test/*.test.mjs            shot model, routing, economy, save and load, the save route
 node course/tools/balance.mjs wins            is every choice real? won days by stage (also: fees, bot, greens). --set tries a number, --dir another copy
+node course/tools/cold.mjs                    the first replay in a fresh server, part by part (also --workerd, --dir another copy)
 node course/headless.mjs --shifts 20          twenty shifts with no renderer; exits 1 on a stuck group
 node course/check-posture.mjs                 unlisted, linked from nowhere
 node course/test/check-browser.mjs            a whole shift at 390x844 and 1440x900 in Chromium

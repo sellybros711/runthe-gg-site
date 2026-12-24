@@ -17,7 +17,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.glb': 'model/gltf-binary' };
 
 export function serve(port = 0, db = memoryDb()) {
-  const log = [];
+  const log = [], over = new Map();   // over: a path (/course/main.js) and the text to serve in its place, for the check of a new version
   const server = http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://localhost');
     if (u.pathname.startsWith('/api/course/')) {
@@ -32,6 +32,7 @@ export function serve(port = 0, db = memoryDb()) {
       res.end(out.json === null ? '' : JSON.stringify(out.json));
       return;
     }
+    if (over.has(u.pathname)) { res.writeHead(200, { 'Content-Type': u.pathname.endsWith('/') ? TYPES['.html'] : TYPES['.js'], 'Cache-Control': 'no-store' }); res.end(over.get(u.pathname)); return; }
     let file = path.join(ROOT, decodeURIComponent(u.pathname));
     if (!file.startsWith(ROOT)) { res.writeHead(403); res.end(); return; }
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
@@ -39,7 +40,7 @@ export function serve(port = 0, db = memoryDb()) {
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     fs.createReadStream(file).pipe(res);
   });
-  return new Promise(ok => server.listen(port, () => ok({ server, db, log, port: server.address().port, close: () => new Promise(r => server.close(r)) })));
+  return new Promise(ok => server.listen(port, () => ok({ server, db, log, over, port: server.address().port, close: () => new Promise(r => server.close(r)) })));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   serve(+process.argv[2] || 8788).then(s => console.log('Run The Course at http://localhost:' + s.port + '/course/  (?debug for the tools)'));

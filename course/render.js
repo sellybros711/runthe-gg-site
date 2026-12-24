@@ -23,9 +23,9 @@
  * models. If a pack fails to load, the shapes stay: the game never waits on art.
  *
  * World x is east and y is north; three's X is x and Z is minus y. */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
+import * as THREE from './vendor/three-start-42X5EEDR.js';
 import { createLand, tiled } from './land.js?v=11';
-import { createCrew } from './crew.js?v=1';
+import { createCrew } from './crew.js?v=2';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
    0.9 MB between them. Fetched at boot they shared the line with the game's own files and pushed
@@ -160,7 +160,7 @@ export function createRenderer(canvas, map, cfg) {
   const target = new THREE.Vector3(map.start.x, 0, -map.start.y);
   /* THE SUN FOLLOWS THE CLOCK. It rises in the east, climbs to the south at midday and sets in the west;
      its height, colour and strength and the sky's fill light come from the hour, and everything casts a
-     real shadow that swings and stretches through the day. After hours the light goes to dusk and then night. */
+     real shadow that swings and stretches through the day. After hours it is dusk. */
   const sun = new THREE.DirectionalLight(0xfff1d6, 1.9), amb = new THREE.HemisphereLight(0xdff3ff, 0x6f8f55, 1.25);
   sun.shadow.intensity = 0.76;   // a shadow on the grass was nearly black, and where a pale path crossed it the far piece looked like a dark square of its own
   sun.castShadow = true; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05;
@@ -201,24 +201,29 @@ export function createRenderer(canvas, map, cfg) {
   const SKY = [
     [5.5, 0xffd6a8, 3.7, 0xb8c8ea, 0x6a8a5c, 1.0], [6.5, 0xffdcb0, 3.8, 0xbccdee, 0x66895a, 0.95], [7.5, 0xffe6c2, 3.9, 0xc4d8f4, 0x628a50, 0.86], [9.5, 0xfff0d2, 3.7, 0xc4dcf8, 0x5f8f48, 0.8],
     [13, 0xfffaf0, 3.7, 0xc8e0fa, 0x62924a, 0.72], [16.5, 0xffeccc, 3.8, 0xc6daf4, 0x5f8f48, 0.8], [18, 0xffdfb4, 3.9, 0xc4d2ee, 0x618750, 0.9],
-    [19, 0xffd2a4, 3.6, 0xbccaec, 0x607e58, 1.0], [20.2, 0xccd8ff, 2.0, 0xaec0f0, 0x587c66, 1.2], [22, 0xccd8ff, 2.0, 0xaec0f0, 0x587c66, 1.2]];
+    [19, 0xffd2a4, 3.6, 0xbccaec, 0x607e58, 1.0], [20, 0xffbc84, 1.55, 0x96a8e0, 0x567a58, 0.75]];
   const cA = new THREE.Color(), cB = new THREE.Color(), SUNV = new THREE.Vector3();
+  /* DUSK, 0 to 1 (2026-12-24): it falls over DUSK_S as the gates close and lifts as fast at dawn, and then it holds still. It moves the hour
+     to the last key above, lights the painted windows (wsSheet) and the lamps (lamps). No draw call and no picture is added for it. */
+  const DUSK_S = 2.5, dusk = { value: 0 }; let duskAt = -1, duskT = 0;
   let even = false, hourAt = null;   // the share card's picture is taken at this hour (capture), whatever the game's clock says
   function hourOf(S) {
     if (hourAt !== null) return hourAt;
     if (even) return 12.5;   // the Map and the modes that edit the course are lit like the middle of the day, whatever the hour
     const sh = cfg.shift, r = sh.tick, dawn = (S.dawnS || sh.dawnS) * r, open = sh.openS * r;
-    if (S.phase === 'after') return Math.min(20.4, sh.clockClose + (S.tick - S.afterT) / (60 * r));      // dusk falls over the first minute and a half after hours, to a bright moonlit evening you can still work in
+    if (S.phase === 'after') return sh.clockClose + duskAt;
     return S.tick < dawn ? sh.clockOpen - 1 + S.tick / dawn : sh.clockOpen + Math.min(1, (S.tick - dawn) / open) * (sh.clockClose - sh.clockOpen);
   }
-  function daylight(S) {
+  function daylight(S, time) {
+    const to = S.phase === 'after' ? 1 : 0, by = Math.min(1, Math.max(0, time - duskT)) / DUSK_S; duskT = time; duskAt = duskAt < 0 || CALM ? to : to ? Math.min(1, duskAt + by) : Math.max(0, duskAt - by);
+    dusk.value = even || hourAt !== null ? 0 : duskAt;
     const h = hourOf(S);
     let i = 0; while (i < SKY.length - 2 && h > SKY[i + 1][0]) i++;
     const a = SKY[i], b = SKY[i + 1], t = Math.min(1, Math.max(0, (h - a[0]) / (b[0] - a[0])));
     sun.color.copy(cA.set(a[1])).lerp(cB.set(b[1]), t); sun.intensity = a[2] + (b[2] - a[2]) * t;
     amb.color.copy(cA.set(a[3])).lerp(cB.set(b[3]), t); amb.groundColor.copy(cA.set(a[4])).lerp(cB.set(b[4]), t); amb.intensity = a[5] + (b[5] - a[5]) * t;
-    /* the arc: east at six, south and high at one, west at eight; after that the moon, high in the south east */
-    const night = h > 20, f = night ? 0.3 : Math.min(1, Math.max(0, (h - 5.5) / 14.5)), az = Math.PI * f, el = night ? 0.9 : 0.42 + Math.sin(Math.PI * f) * 0.48;   // never lower than this: a sun on the horizon left the grass black and laid one shadow over everything
+    /* the arc: east at six, south and high at one, west at eight */
+    const f = Math.min(1, Math.max(0, (h - 5.5) / 14.5)), az = Math.PI * f, el = 0.42 + Math.sin(Math.PI * f) * 0.48;   // never lower than this: a sun on the horizon left the grass black and laid one shadow over everything
     SUNV.set(Math.cos(az) * Math.cos(el), Math.sin(el), 0.35 + Math.sin(az) * Math.cos(el) * 0.8).normalize();
     const reach = Math.max(26, zoom * 2.4), sc = sun.shadow.camera, far = Math.max(160, reach * 1.5);
     sun.position.copy(target).addScaledVector(SUNV, far); sun.target.position.copy(target); sun.target.updateMatrixWorld();
@@ -291,17 +296,19 @@ export function createRenderer(canvas, map, cfg) {
     art(CELL.pennant, ['WWWWWWWWWW..', 'WWWWWWWWWWW.', 'WWWwWWWWWWWW', 'wWWWwWWWWWWW', 'WwWWWWwWWWWW', 'WWWWWWWWwWW.', 'WWWWWWWWWW..', 'wwWWWWWww...']);
     art(CELL.bag, ['.g.gg..', '.gg.g..', 'kkkkkk.', 'krrrrk.', 'krWWrk.', 'krWWrk.', 'krrrrk.', 'krrrrk.', 'krrrrk.', 'krrkrk.', 'krrrrk.', 'kkkkkk.']);
     art(CELL.radio, ['k...', 'k...', 'kkkk', 'kggk', 'kkkk', 'krkk', 'kkkk']);
-    art(CELL.basket, ['..kkkk..', '.k....k.', 'WWWWWWWW', 'oWWoWWoo', 'oooooooo', '.oooooo.']);
+    art(CELL.basket, ['...kkkkkk...', '..k......k..', '.WWwWWwWWwW.', 'WWWwWWwWWwWW', 'oooooooooooo', 'oOooOooOooOo', 'oooooooooooo', '.oooooooooo.']);
     art(CELL.food, ['.tttt.', 'tttttt', 'GrrGGr', 'nnnnnn', '.tttt.']);
     const t = new THREE.CanvasTexture(c); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false; t.colorSpace = THREE.NoColorSpace; return t; })();
   const bitRes = new THREE.Vector2(390, 844), bitSc = { value: 1 }, bits = (() => {
     const geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0); geo.index = q.index; geo.setAttribute('position', q.attributes.position); geo.instanceCount = 0;
     for (const [n, a, k] of [['iPos', bitPos, 3], ['iA', bitA, 4], ['iC', bitC, 3]]) { const at = new THREE.InstancedBufferAttribute(a, k); at.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, at); }
-    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: bitTex }, res: { value: bitRes }, sc: bitSc }, transparent: true, depthWrite: false,
+    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: bitTex }, res: { value: bitRes }, sc: bitSc }, transparent: true, depthWrite: false, premultipliedAlpha: true,   // so a light (cell 40) can only add, in the same draw call as the rest
       vertexShader: `attribute vec3 iPos, iC; attribute vec4 iA; uniform vec2 res; uniform float sc; varying vec2 vUv; varying vec4 vC;
         void main(){ vec4 c = projectionMatrix * viewMatrix * vec4(iPos, 1.); vec2 at = floor((c.xy * .5 + .5) * res + .5); float h = max(1., floor(8. * iA.y * sc + .5));
-          gl_Position = vec4((at + (position.xy * 2. - 1.) * h) / res * 2. - 1., c.z - iA.w * .00067, 1.); vUv = vec2((iA.x + position.x) / 32., 1. - position.y); vC = vec4(iC, iA.z); }`,
-      fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying vec4 vC; void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard; gl_FragColor = vec4(t.rgb * vC.rgb, vC.a); }` });
+          gl_Position = vec4((at + (position.xy * 2. - 1.) * h * vec2(1., iA.x > 40. ? .61 : 1.)) / res * 2. - 1., c.z - iA.w * .00067, 1.); vUv = vec2((iA.x + position.x) / 32., 1. - position.y); vC = vec4(iC, iA.z); }`,
+      fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying vec4 vC; void main(){
+        if (vUv.x > 1.) { vec2 p = vec2(fract(vUv.x * 32.), 1. - vUv.y) * 2. - 1.; float k = max(0., 1. - length(p)); gl_FragColor = vec4(vC.rgb * vC.a * k * k, 0.); return; }   /* 40 a light in the air, 41 its pool on the ground */
+        vec4 t = texture2D(map, vUv); if (t.a < .5) discard; gl_FragColor = vec4(t.rgb * vC.rgb * vC.a, vC.a); }` });
     const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 7; m.userData.flat = true; m.layers.set(1); scene.add(m); return m; })();
   let bitAt = 0, nBit = 0;
   /* one bit: cell, place (sim x, y and a height above the sea), speed, fall, how fast it slows, size from and to (1 is 16 art
@@ -351,7 +358,6 @@ export function createRenderer(canvas, map, cfg) {
   /* what the renderer sees happen that the page wants to hear or feel (main.js onSeen): a club on a ball, a putt that drops, a
      hammer on a scaffold, a building landing */
   let tell = () => {};
-  const SEE = { x: 0, y: 0 };
   function inView(x, y, pad) { const dx = x - target.x, dy = y + target.z; return Math.abs(dx * RTX + dy * RTY) < cam.right + pad && Math.abs((dx * UPX + dy * UPY) * Math.sin(ELEV)) < cam.top + pad; }
   /* a shot seen: grass at the strike, a white streak behind the ball, a puff where it comes down. SHOT holds the last stage
      told for each golfer, so each is told once and a day picked up half way replays none. */
@@ -403,6 +409,9 @@ export function createRenderer(canvas, map, cfg) {
     if (po && inView(po.x, po.y, po.r)) for (let k = 0; k < 2; k++) { const a = time * (k ? -0.13 : 0.16) + k * 2.4, r = po.r * (k ? 0.36 : 0.52), x = po.x + Math.cos(a) * r, y = po.y + Math.sin(a) * r, vx = -Math.sin(a) * (k ? -1 : 1), vy = Math.cos(a) * (k ? -1 : 1), g = hAt(po.x, po.y) + 0.2, w = (time * 0.7 + k * 0.5) % 1;
       lay(CELL.ring, x, y, g, 1 + w * 1.2, 0.4 * (1 - w), 1, 0.8, 0.95, 1, false); lay(vx * RTX + vy * RTY > 0 ? CELL.duckR : CELL.duckL, x, y, g + 0.2, 1, 1, 3, 1, 1, 1, false); }
   }
+  /* THE LAMPS AND THE DOORS, lit at dusk (wsFill lists them). They burn still: nothing pulses. */
+  const LAMPS = [];
+  function lamps() { const d = dusk.value; if (d > 0.01) for (const [x, y, h, r, top] of LAMPS) if (inView(x, y, r)) { lay(41, x, y, h, r / wsArt.value / 8, d * 0.62, r * 0.8, 1, 0.62, 0.26, true); if (top) lay(40, x, y, h + top, 2.6, d * 0.9, 0.6, 1, 0.78, 0.42, true); } }
   let ctxOf = null;
   /* THE PINS FLY THEIR FLAGS, three frames of cloth on the breeze (still, for a player who asked for less motion) */
   const PINS = [], SIGFLAG = 0xff4f98;   // a signature hole flies its own colour, larger on the Map
@@ -414,7 +423,7 @@ export function createRenderer(canvas, map, cfg) {
   /* once a frame: move the pool, set the living things down, and hand the one draw call its count */
   function bitsDraw(S, ctx, time, dt, snap, px, py, mx, my, moving) {
     nBit = 0; ctxOf = ctx;
-    pins(time); STAFF.props(); if (!snap) { bitStep(dt); alive(S, time, dt, px, py, mx, my, moving); }
+    lamps(); pins(time); STAFF.props(); if (!snap) { bitStep(dt); alive(S, time, dt, px, py, mx, my, moving); }
     if (pxTarget) bitRes.set(pxTarget.width, pxTarget.height); else bitRes.set(viewW, viewH); bitSc.value = pxTarget ? pplScale.value : 1;
     const g = bits.geometry; g.instanceCount = nBit; bits.visible = nBit > 0;
     if (nBit) for (const n of ['iPos', 'iA', 'iC']) { const at = g.attributes[n]; at.clearUpdateRanges(); at.addUpdateRange(0, nBit * at.itemSize); at.needsUpdate = true; }
@@ -661,17 +670,18 @@ export function createRenderer(canvas, map, cfg) {
     partAt(F.hand, i * 2 + k, x, by, z, yaw, px, py, pz, rx, rz, 0, off - 0.3, 0, 1, 1, 1, k === 0 && A.glove ? cTrim : A.skin);
     if (k === 1) { const wt = A.watch ? 1 : NIL; partAt(F.watch, i, x, by, z, yaw, px, py, pz, rx, rz, 0, off - 0.17, 0, wt, wt, wt, cShade); }
   }
-  /* anim: 0 standing, 1 walking, 2 a full swing (t 0..1), 3 riding, 4 a putt (t 0..1). yaw is the heading (0 faces south, the camera). A is who they are (lookA). */
+  /* anim: 0 standing, 1 walking, 2 a full swing (t 0..1), 3 riding, 4 a putt (t 0..1), 5 an arm out handing something over (t under a half: halfway there),
+     6 two hands out in front carrying something (t 1: walking), 7 an arm up, waving (t 0, 1, 2: which of its frames). yaw is the heading (0 faces south, the camera). A is who they are (lookA). */
   /* THE PEOPLE ARE RUN THE TOUR'S GOLFER (the owner, 2026-12-14), drawn from picture sheets baked by tools/bake-people.mjs.
-     A sheet is one head of hair under one kind of hat: 26 frames across, 8 facings down. Its pixels of skin, hair, shirt,
+     A sheet is one head of hair under one kind of hat: 40 frames across, 8 facings down. Its pixels of skin, hair, shirt,
      trousers and the rest are not colours but codes (slot and shade), and each person has a row of the palette that turns the
      codes into their own colours. So your wardrobe still dresses you, and no two guests need look alike.
      Every sheet in use is one instanced mesh: a flat picture set down on whole art pixels, facing the eye. A sheet is
      fetched the first time someone needs it; until it lands that person is drawn the old way, so nobody is ever missing.
      Only in the pixel picture: the smooth one keeps its modelled figures. */
-  const PEOPLE_V = 3, PPL_W = 165, PPL_H = 512, PPL = { sheets: new Map(), rows: new Map(), n: 0, go: false };   // go: the game is being played, so the sheets may be fetched (never in the way of the start: check-browser holds what it takes to start playing under 2 MB)
+  const PEOPLE_V = 4, PPL_W = 165, PPL_H = 512, PPL = { sheets: new Map(), rows: new Map(), n: 0, go: false, col: -1 };   // go: the game is being played, so the sheets may be fetched (never in the way of the start: check-browser holds what it takes to start playing under 2 MB)
   const pplPal = new THREE.DataTexture(new Uint8Array(PPL_W * PPL_H * 4), PPL_W, PPL_H, THREE.RGBAFormat); pplPal.minFilter = pplPal.magFilter = THREE.NearestFilter;
-  const pplLight = new THREE.Vector3(1, 1, 1), pplRes = new THREE.Vector2(1, 1), pplC = new THREE.Color(), pplQuad = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0);
+  const pplLight = new THREE.Vector3(1, 1, 1), pplLit = new THREE.Vector3(1, 1, 1), pplRes = new THREE.Vector2(1, 1), pplC = new THREE.Color(), pplQuad = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0);
   const HAIR_SHEET = { short: 'short', long: 'long', pony: 'ponytail', bun: 'topknot', afro: 'afro', bald: 'buzz', balding: 'buzz', flat: 'buzz' }, HEADS = ['none', 'cap', 'visor', 'bucket', 'flatcap', 'cowboy'];
   /* the sheet a person is drawn from. A top knot under a closed hat is the short hair's sheet. */
   function pplId(A) { const head = HEADS.includes(A.hat) ? A.hat : 'none', hair = HAIR_SHEET[A.hair] || 'short'; return (hair === 'topknot' && head !== 'none' && head !== 'visor' ? 'short' : hair) + '_' + head; }
@@ -739,12 +749,12 @@ export function createRenderer(canvas, map, cfg) {
     const done = () => { if (--left) return;
       const tex = ims.map(im => { const t = new THREE.Texture(im); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; });
       const geo = new THREE.InstancedBufferGeometry(); geo.index = pplQuad.index; geo.setAttribute('position', pplQuad.attributes.position); geo.instanceCount = 0;
-      const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex[0] }, zmap: { value: tex[1] }, light: { value: wsLight }, res: { value: pplRes }, sheet: { value: new THREE.Vector2(meta.w, meta.h) }, art: wsArt, uT: waterTime, pz: { value: wsPZ }, tint: { value: wsTint }, fade: { value: 0 }, tap: wsTap, over: wsOver },
+      const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex[0] }, zmap: { value: tex[1] }, light: { value: wsLight }, res: { value: pplRes }, sheet: { value: new THREE.Vector2(meta.w, meta.h) }, art: wsArt, uT: waterTime, pz: { value: wsPZ }, tint: { value: wsTint }, fade: { value: 0 }, tap: wsTap, over: wsOver, dusk },
         vertexShader: `attribute vec3 iPos, iSq; attribute vec4 iRect; attribute vec2 iAnc; uniform vec2 res, sheet; uniform float art, uT, over; varying vec2 vUv; varying float vZ;
           void main(){ vec4 v = viewMatrix * vec4(iPos, 1.); vZ = v.z; vec4 c = projectionMatrix * v; vec2 at = floor((c.xy * .5 + .5) * res + .5) / res * 2. - 1.;
             vec2 q = vec2(position.x * iRect.z, (1. - position.y) * iRect.w), off = vec2(q.x - iAnc.x, iAnc.y - q.y) * iSq.xy; off.x += off.y * max(0., iSq.z) * (sin(uT * 1.25 + iPos.x * .31 + iPos.z * .23) + .5 * sin(uT * 2.3 + iPos.x * .7)) * (.6 + .4 * sin(uT * .21 + iPos.x * .04)); off *= art; if (over > .5) off *= iSq.z < 0. ? 0. : iSq.z > 0. ? 1. : 1.7;   /* the Map: the small props go, and the buildings are drawn larger than life, as on any map of a park */
             gl_Position = vec4(at + vec2(off.x * projectionMatrix[0][0], off.y * projectionMatrix[1][1]), 0., 1.); vUv = (iRect.xy + q) / sheet; }`,
-        fragmentShader: `uniform sampler2D map, zmap; uniform vec3 light; uniform vec3 tint[3]; uniform vec2 pz, sheet; uniform float fade, tap; varying vec2 vUv; varying float vZ;
+        fragmentShader: `uniform sampler2D map, zmap; uniform vec3 light; uniform vec3 tint[3]; uniform vec2 pz, sheet; uniform float fade, tap, dusk; varying vec2 vUv; varying float vZ;
           vec3 dye(vec3 c, float b){ float k = floor(b * 255. / 80. + .5); return k > .5 ? c * (k < 1.5 ? tint[0] : k < 2.5 ? tint[1] : tint[2]) : c; }
           float bay(vec2 p){ vec2 q = floor(mod(p, 2.)), h = floor(mod(p * .5, 2.)); return (mod(q.x * 2. + q.y * 3., 4.) * 4. + mod(h.x * 2. + h.y * 3., 4.) + .5) / 16.; }
           void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard; if (fade < 1. && bay(gl_FragCoord.xy * .5) > fade) discard; vec4 zt = texture2D(zmap, vUv);
@@ -753,7 +763,8 @@ export function createRenderer(canvas, map, cfg) {
             vec3 c = dye(t.rgb, zt.b);
             /* pulled back, a pixel on the screen covers several of the picture's: it takes the mean of four of them, so signs and boards stay readable and nothing sparkles */
             if (tap > 0.) { float n = 1.; for (int i = 0; i < 4; i++) { vec2 p = vUv + vec2(i < 2 ? -tap : tap, i == 0 || i == 2 ? -tap : tap) / sheet; vec4 q = texture2D(map, p); if (q.a > .5) { c += dye(q.rgb, texture2D(zmap, p).b); n += 1.; } } c /= n; }
-            gl_FragColor = vec4(c * light, 1.); }` });
+            /* a window is painted warm (world-models.js LIT), and nothing else is that bright a yellow: after hours it is lit from inside */
+            gl_FragColor = vec4(mix(c * light, c, t.r > .88 && t.g > t.r * .7 && t.b < t.r * .67 && t.b > t.r * .3 ? dusk : 0.), 1.); }` });
       sh.mesh = new THREE.Mesh(geo, mat); sh.mesh.frustumCulled = false; sh.mesh.visible = false; sh.mesh.userData.flat = true; sh.mesh.layers.set(1); sh.mesh.renderOrder = -3; scene.add(sh.mesh); sh.ready = true; wsFill(); };
     ims[0].onload = ims[1].onload = done; ims[0].src = 'art/world/' + id + '.png?v=' + WORLD_V; ims[1].src = 'art/world/' + id + '.z.png?v=' + WORLD_V; return sh; }
   /* THE PAINTED TREES' SIZES, small to large: [its picture, how tall, how far its crown reaches] (world-models.js). The land's
@@ -776,6 +787,7 @@ export function createRenderer(canvas, map, cfg) {
       /* the shape gives way to its picture: it moves under `shade`, or, where plain blocks stand in for it, is put away */
       for (const m of o.meshes) { m.visible = !hid.has(g) && !(dark && o.proxy); (dark ? shade : scene).add(m); m.traverse(q => { if (q.isMesh) { if (!q.userData.lit) q.userData.lit = q.material; q.material = dark ? shadeOnly : q.userData.lit; q.layers.set(dark ? 3 : 0); } }); }
       if (o.proxy) o.proxy.visible = dark; }
+    LAMPS.length = 0; for (const w of WS.want) { const m = w.hide ? '' : w.m || '', c = /^(clubhouse|shop|starter|snack|bar|halfway|lounge|pavilion|cartbarn)/.test(m) ? 4 : 0; if (c || m === 'postlamp' || m === 'bollard') LAMPS.push([w.x - UPX * c, w.y - UPY * c, w.h, c ? 5.5 : m === 'bollard' ? 1.8 : 4, c ? 0 : m === 'bollard' ? 0.6 : 2.7]); }
     coverList(); }
   /* THE CARTS IN THE YARD: rows of five, the third in front. The first ones out are the last in line. */
   const YARD = 15, yardAt = (p, i) => [p.x + 8.7 + (i % 5) * 1.9, p.y + 4.6 + [0, 2.8, -2.8][Math.floor(i / 5)]], fleetAt = l => cfg.golfers.fleet + cfg.economy.upgrades.cart_barn.carts * (l - 1);
@@ -801,7 +813,7 @@ export function createRenderer(canvas, map, cfg) {
       void main(){ vec4 c = projectionMatrix * viewMatrix * vec4(iPos, 1.); vec2 at = floor((c.xy * .5 + .5) * res + .5); vP = vec2(position.x * 56., position.y * (72. + iBod.y));
         gl_Position = vec4((at + (vP - vec2(28., iBod.x > .5 ? 25. : 14.)) * sc) / res * 2. - 1., c.z - 0.0008, 1.); vF = vec4(iFr, iBod.y); }`,
     fragmentShader: `uniform sampler2D map; uniform vec3 ink; varying vec2 vP; varying vec4 vF;
-      float on(vec2 p){ if (p.x < 0. || p.x > 55. || p.y < 0.) return 0.; if (p.y >= 22.) p.y = max(22., p.y - floor(vF.w + .5)); if (p.y > 71.) return 0.; return step(.5, texture2D(map, vec2((floor(vF.x + .5) * 56. + p.x + .5) / 1456., 1. - ((floor(vF.y + .5) + 1.) * 72. - p.y - .5) / 576.)).a); }
+      float on(vec2 p){ if (p.x < 0. || p.x > 55. || p.y < 0.) return 0.; if (p.y >= 22.) p.y = max(22., p.y - floor(vF.w + .5)); if (p.y > 71.) return 0.; return step(.5, texture2D(map, vec2((floor(vF.x + .5) * 56. + p.x + .5) / 2240., 1. - ((floor(vF.y + .5) + 1.) * 72. - p.y - .5) / 576.)).a); }
       void main(){ vec2 p = floor(vP); float me = on(p), by = max(max(on(p + vec2(1., 0.)), on(p - vec2(1., 0.))), max(on(p + vec2(0., 1.)), on(p - vec2(0., 1.))));
         if (vF.z > .5) { if (me < .5 && by < .5) discard; gl_FragColor = me > .5 ? vec4(ink * (mod(p.y, 2.) < .5 ? 1. : .9), .86) : vec4(1., .97, .9, 1.); }
         else { if (me < .5) discard; gl_FragColor = vec4(1., .97, .9, .5); } }` });
@@ -813,7 +825,7 @@ export function createRenderer(canvas, map, cfg) {
       const geo = new THREE.InstancedBufferGeometry(); geo.index = pplQuad.index; geo.setAttribute('position', pplQuad.attributes.position);
       sh.pos = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3); sh.fr = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3); sh.bod = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3);
       for (const a of [sh.pos, sh.fr, sh.bod]) a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iPos', sh.pos); geo.setAttribute('iFr', sh.fr); geo.setAttribute('iBod', sh.bod); geo.instanceCount = 0;
-      const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, pal: { value: pplPal }, light: { value: wsLight }, res: { value: pplRes }, sc: pplScale },
+      const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, pal: { value: pplPal }, light: { value: pplLit }, res: { value: pplRes }, sc: pplScale },
         /* iBod: sitting or not, how many art pixels taller than the sheet (in the shin), how many wider to a side (below the neck).
            Whole rows and columns are repeated or left out, so a tall, a short or a broad person is still drawn in whole pixels. */
         vertexShader: `attribute vec3 iPos, iFr, iBod; uniform vec2 res; uniform float sc; varying vec2 vP; varying vec4 vF; varying float vW;
@@ -825,7 +837,7 @@ export function createRenderer(canvas, map, cfg) {
           vec4 own(float i){ return texture2D(pal, vec2((i + .5) / ${PPL_W}., (floor(vF.z + .5) + .5) / ${PPL_H}.)); }
           void main(){ vec2 p = floor(vP); if (p.y >= 22.) p.y = max(22., p.y - floor(vF.w + .5));
             if (vW != 0. && p.y > 15. && p.y < 41.) { float x = p.x - 28., k = vW > 0. ? 4. : 3., w = floor(vW + .5); if (x >= k) p.x -= w; else if (x < -k) p.x += w; }
-            vec4 t = texture2D(map, vec2((floor(vF.x + .5) * 56. + p.x + .5) / 1456., 1. - ((floor(vF.y + .5) + 1.) * 72. - p.y - .5) / 576.)); if (t.a < .5) discard;
+            vec4 t = texture2D(map, vec2((floor(vF.x + .5) * 56. + p.x + .5) / 2240., 1. - ((floor(vF.y + .5) + 1.) * 72. - p.y - .5) / 576.)); if (t.a < .5) discard;
             vec3 c = t.rgb, b = floor(t.rgb * 255. + .5); float bank = b.b > 239. ? 250. : 220., m = (bank - b.b) / 5.;
             if (m >= 0. && m < 2.5 && m == floor(m) && mod(b.r, 16.) == 8. && mod(b.g, 40.) == 20.) {
               c = own((floor(b.r / 16.) + (bank < 230. ? 16. : 0.)) * 5. + (b.g - 20.) / 40.).rgb;
@@ -862,13 +874,14 @@ export function createRenderer(canvas, map, cfg) {
     /* the way they face on the screen, as one of eight: a swing and a putt are drawn side on to the line, which is a quarter turn from the way the figure faces its ball */
     let hx = Math.sin(yaw), hy = -Math.cos(yaw); if (anim === 2 || anim === 4) { const q = hx; hx = -hy; hy = q; }
     const row = ((Math.round(Math.atan2(hx * RTX + hy * RTY, hx * UPX + hy * UPY) / (Math.PI / 4)) % 8) + 8) % 8, bare = A.bare && anim !== 2 && anim !== 4;
-    const col = anim === 3 ? 25 : anim === 1 ? (bare ? 16 : 0) + ((Math.floor(time * 11 + seed * 1.7) % 8) + 8) % 8 : anim === 2 ? (t < 0.3 ? 9 : t < 0.62 ? 10 : t < 0.8 ? 11 : 12) : anim === 4 ? (t <= 0 ? 13 : t < 0.4 ? 14 : t < 0.7 ? 15 : 13) : bare ? 24 : 8;
+    const col = anim === 3 ? 25 : anim === 1 ? (bare ? 16 : 0) + ((Math.floor(time * 11 + seed * 1.7) % 8) + 8) % 8 : anim === 2 ? (t < 0.3 ? 9 : t < 0.62 ? 10 : t < 0.8 ? 11 : 12) : anim === 4 ? (t <= 0 ? 13 : t < 0.4 ? 14 : t < 0.7 ? 15 : 13) : anim === 5 ? (t < 0.5 ? 27 : 26) : anim === 6 ? (t > 0.5 ? 29 + ((Math.floor(time * 11 + seed * 1.7) % 8) + 8) % 8 : 28) : anim === 7 ? 37 + t : bare ? 24 : 8; PPL.col = col;
     const i = sh.n++, sit = anim === 3; sh.pos.setXYZ(i, x, lift + (sit ? 0.42 : 0) + (level ? 0 : hAt(x, y)), -y); sh.fr.setXYZ(i, col, row, pplRow(A)); sh.bod.setXYZ(i, sit ? 1 : 0, sit ? 0 : pplTall(A), anim === 2 || anim === 4 ? 0 : pplWide(A));
     if (seed < 300 && nSil < SIL && COVER.length && hiddenAt(x, y)) { const me = seed === 250, j = me ? 0 : Math.max(1, nSil); if (me) silMat.uniforms.map.value = sh.tex;   // slot 0 is kept for you
       silP.copyAt(j, sh.pos, i); silF.setXYZ(j, col, row, me ? 1 : 0); silB.copyAt(j, sh.bod, i); nSil = Math.max(nSil, j + 1); }
     if (!sit) shadow(x, y, 0.5); return true; }
   function figure(x, y, lift, yaw, anim, t, time, A, seed) {
     if (pxTarget && !level && pplPut(x, y, lift, yaw, anim, t, time, A, seed)) return;   // not a portrait: those are drawn by their own small renderer, from the model
+    if (anim > 4) anim = anim === 6 && t > 0.5 ? 1 : 0;   // the shapes made in code have no such poses: they stand or walk until the pictures land
     if (F.n >= F.cap) return;
     const i = F.n++, z = -y, ph = time * 11 + seed * 1.7;
     fh = A.h; fw = A.w;
@@ -1487,38 +1500,6 @@ export function createRenderer(canvas, map, cfg) {
   function car(B, x, y, i) { pic(B, [['car-' + i % 8, x, y]], () => carShape(B, x, y, i)); }
   function carShape(B, x, y, i) { if (place(AUTOS[i % AUTOS.length], x, y, 1.15, i % 2 ? Math.PI : 0)) return; const c = CARS[i % CARS.length]; B.box(x, y, 1.5, 2.8, 0.25, 0.6, c); B.box(x, y - 0.15, 1.3, 1.5, 0.85, 0.5, C.glass, c); }
 
-  /* THE SEASIDE (the Links, 2026-12-07): a lighthouse on the point, a footbridge over the inlet, marram grass on the
-     dunes and rocks at the water's edge. Drawn into the world like any other fixed thing. */
-  function seaside(B, O, AO, S, F) {
-    const hA = (x, y) => land.H(x, y), b0 = map.bounds;
-    if (map.lighthouse) { const { x, y } = map.lighthouse, h0 = hA(x, y), W0 = 0xf4f1e8, RED = 0xc8402f;
-      B.cyl(x, y, 3.1, 2.7, h0 - 0.4, 1.3, 0x8d8f93, 12);                                 // the stone base
-      for (let k = 0; k < 5; k++) B.cyl(x, y, 2.0 - k * 0.2, 1.8 - k * 0.2, h0 + 0.9 + k * 2.3, 2.3, k % 2 ? RED : W0, 12);   // the tower, banded
-      B.cyl(x, y, 1.7, 1.7, h0 + 12.4, 0.3, 0x2c3137, 12);                                // the gallery
-      B.cyl(x, y, 0.85, 0.85, h0 + 12.7, 1.5, 0xffe9a0, 10);                              // the lamp
-      B.cyl(x, y, 1.25, 0.1, h0 + 14.2, 1.3, RED, 10);                                    // the cap
-      B.box(x, y - 2.0, 0.9, 0.2, h0 + 0.9, 1.7, 0x5a3a22);                               // the door
-      AO.push(x, y - 0.6, 4.2, 0.4); }
-    if (map.bridge) { const a = map.bridge.a, c = map.bridge.b, n = 9, vx = c.x - a.x, vy = c.y - a.y, l = Math.hypot(vx, vy) || 1, nx = -vy / l, ny = vx / l, top = 0.55;
-      for (let i = 0; i <= n; i++) { const t = i / n, px = a.x + vx * t, py = a.y + vy * t, arch = Math.sin(t * Math.PI) * 0.35;
-        B.box(px, py, l / n * 0.92, 2.6, top + arch - 0.12, 0.12, 0xb07a45, 0xc48a50);                                  // the planks
-        if (i % 3 === 0) for (const sd of [-1.25, 1.25]) B.box(px + nx * sd, py + ny * sd, 0.16, 0.16, -1.2, top + arch + 2.0, 0x6b4a2e); }   // posts down to the bed
-      for (const sd of [-1.25, 1.25]) for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, px = a.x + vx * t + nx * sd, py = a.y + vy * t + ny * sd; B.box(px, py, l / n, 0.1, top + Math.sin(t * Math.PI) * 0.35 + 0.7, 0.1, 0x6b4a2e); } }
-    /* marram grass: pale tufts on the dunes, thick where the dune is high */
-    for (let i = 0; i < 2600; i++) {
-      const gx = b0.x0 + hash(i * 3 + 5011) * (b0.x1 + 12 - b0.x0), gy = map.road.y + 6 + hash(i * 3 + 5012) * (b0.y1 + 12 - map.road.y - 6), sd = land.shoreD(gx, gy);
-      if (sd < 3.5 || sd > 17 || hash(i + 5013) > 0.35 + land.H(gx, gy) * 0.5) continue;
-      const h0 = hA(gx, gy), col = [0xb9b56a, 0xa3a85c, 0xcdc47a][i % 3];
-      for (let k = 0; k < 4; k++) { const a = hash(i * 7 + k) * 6.28, r = 0.1 + hash(i + k * 5) * 0.22, hh = 0.45 + hash(i * 3 + k) * 0.5, bx = gx + Math.cos(a) * r, by = gy + Math.sin(a) * r;
-        F.tri(bx - 0.05, h0, -by, bx + 0.05, h0, -by, bx + Math.cos(a) * 0.28, h0 + hh, -(by + Math.sin(a) * 0.28), col); }
-    }
-    /* rocks where the water meets the sand, in a few clusters */
-    for (let i = 0; i < 260; i++) {
-      const gx = b0.x0 + hash(i * 3 + 6011) * (b0.x1 + 12 - b0.x0), gy = map.road.y + 6 + hash(i * 3 + 6012) * (b0.y1 + 12 - map.road.y - 6), sd = land.shoreD(gx, gy);
-      if (sd < -2.5 || sd > 1.5 || land.noise(gx / 18, gy / 18, 61) < 0.56) continue;
-      land.rock(O, gx, gy, i + 600, 0.35 + hash(i + 6013) * 0.7, true);
-    }
-  }
   /* THE GROUND'S DETAIL. Painted on the land (land.P), the soft things: the overgrown plots and the shade under every
      tree, bush and building. Built as turf (land.Turf), the crisp things: cart paths that bend, each open hole's
      semi rough, a fairway that swells and narrows with mowing stripes, the tee box, collar, sand with a lip, ponds
@@ -1661,7 +1642,7 @@ export function createRenderer(canvas, map, cfg) {
      the file takes, then drawn again whole, with nothing rising: it was all there yesterday. */
   let GROWN = null, grownAsked = false, grownMissed = false;
   function askGrown() { if (grownAsked) return; grownAsked = true;
-    import('./grown.js?v=2').then(m => { GROWN = m; if (grownMissed && lastS) { grownMissed = false; builtOnce = false; rebuild(lastS, lastCtx); } }, () => { grownAsked = false; }); }   // it did not come: asked for again at the next build
+    import('./grown.js?v=3').then(m => { GROWN = m; if (grownMissed && lastS) { grownMissed = false; builtOnce = false; rebuild(lastS, lastCtx); } }, () => { grownAsked = false; }); }   // it did not come: asked for again at the next build
   function rebuild(S, ctx) {
     const HOLES = S.holes || map.holes;
     club = cfg.brand.club[S.brand ? S.brand.club : 'orange'] || C.accent; cartRoof();
@@ -1728,7 +1709,7 @@ export function createRenderer(canvas, map, cfg) {
       /* BY THE SEA: the north and the east are open water. The deep is a floor well under the surface; the surface is
          the same glass as a pond, one sheet over the sea bed the land paints (land.js), out to the horizon. */
       else { const deep = 0x2f79ad, FS = 900; B.rect((x0 + x1) / 2 + FS / 2, y1 + FS / 2, E.W + FS * 3, FS, -1.7, deep); B.rect(x1 + FS / 2, (y0 + y1) / 2, FS, E.D, -1.7, deep); B.rect(x0 - FS, y1 + FS / 2, FS * 2, FS, -1.7, deep); } }
-    if (SEA) seaside(B, O, AO, S, F);
+    if (SEA) { if (GROWN) GROWN.seaside({ AO, B, F, O, hash, land, map }); else { grownMissed = true; askGrown(); } }   // the lighthouse, the bridge, the dunes
     /* the rough is alive: clumps of longer grass, a few daisies and stones, kept off the holes, the paths' middle and the buildings */
     const nearHole = (x, y) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 3.6) return true; } return false; };
     const blocked = (x, y) => Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7 || Math.abs(x - 4) < 19 && Math.abs(y + 10) < 7.5 || Math.abs(x - map.entrance.x) < 3 && y < map.parking.y || Math.abs(x - map.parking.x) < 10 && Math.abs(y - map.parking.y) < 6.5 || nearHole(x, y);
@@ -1825,7 +1806,7 @@ export function createRenderer(canvas, map, cfg) {
            the green, a forward tee, fescue in the rough, a back tee, a stone tee sign. THREE STEPS since 2026-12-22, each a jump you can see:
            1 New tees (the raised box, forward and back tees, the stone sign), 2 Bunkers and rough (the sand, the fescue),
            3 Tour green (the trees that frame it, the rock garden round it). */
-        const hlv = L['hole_' + h.ord + ':lv'] || 1, hstep = (lv, fn) => { if (ht >= { 2: 1, 5: 1, 8: 1, 9: 1, 6: 2, 3: 3 }[lv]) piece('hole_' + h.ord + ':L' + lv, fn); };
+        const hstep = (lv, fn) => { if (ht >= { 2: 1, 5: 1, 8: 1, 9: 1, 6: 2, 3: 3 }[lv]) piece('hole_' + h.ord + ':L' + lv, fn); };
         if (sig) GROWN.signature(h, sigKit(B));
         let hlen = 0; for (let k = 1; k < h.line.length; k++) hlen += Math.hypot(h.line[k].x - h.line[k - 1].x, h.line[k].y - h.line[k - 1].y);
         const f0 = alongLine(h.line, 0), lx0 = -f0.fy, ly0 = f0.fx;   // the way the hole leaves the tee, and its left
@@ -2271,7 +2252,7 @@ export function createRenderer(canvas, map, cfg) {
 
   const M = new THREE.Matrix4(), col = new THREE.Color(), cGood = new THREE.Color(PIXEL ? 0x98e668 : C.greenGood), cBad = new THREE.Color(C.greenBad), cBare = new THREE.Color(C.greenBare),
     cAccent = new THREE.Color(C.accent), cOk = new THREE.Color(C.ok), cWarn = new THREE.Color(C.warn), cBadc = new THREE.Color(C.bad),
-    cSkin = new THREE.Color(C.skin), cJob = new THREE.Color(0xff9a3c), cRim = new THREE.Color(0xfff0b8), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), cPad = new THREE.Color(0xf6eed8), cPadEdge = new THREE.Color(0xd8cba6), V = new THREE.Vector3();
+    cJob = new THREE.Color(0xff9a3c), cRim = new THREE.Color(0xfff0b8), cWhite = new THREE.Color(0xffffff), V = new THREE.Vector3();
   const BUILD_S = 1.5;   // how long a new piece takes to be built: scaffold up, drop in, land
   /* a tag that something tall would hide slides along the screen (right is +): the Clubhouse's sat half behind its flower bed */
   const TAG_SLIDE = {};
@@ -2518,7 +2499,6 @@ export function createRenderer(canvas, map, cfg) {
     const cx = lerp(prev[2], S.cart.x, alpha), cy = lerp(prev[3], S.cart.y, alpha), mx = lerp(prev[4], S.mower.x, alpha), my = lerp(prev[5], S.mower.y, alpha);
     const moving = p.vx * p.vx + p.vy * p.vy > 0.05;
     if (moving) face = Math.atan2(p.vx, -p.vy);                   // the picture's heading only; the sim never sees it
-    const bob = moving && p.mode === 'walk' ? Math.abs(Math.sin(time * 11)) * 0.14 : 0;
     player.visible = false;
     figure(px, py, p.mode === 'walk' ? 0 : p.mode === 'cart' ? RIDE : 0.42, face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, gearOf(S), 250);
     cart.position.set(cx, hAt(cx, cy), -cy); mower.position.set(mx, hAt(mx, my), -my);
@@ -2715,7 +2695,9 @@ export function createRenderer(canvas, map, cfg) {
           for (let m = c * 2; m < Math.min(g.size, c * 2 + 2); m++) { const sd = m & 1 ? 0.36 : -0.36; figure(cx + hd.dy * sd, cy - hd.dx * sd, RIDE, Math.atan2(hd.dx, -hd.dy), 3, 0, lastTime, lookA(g.look + m), i * 4 + m); } }
       } else {
         if (g.cart && g.st === 'teeWait') for (let c = 0; c < (g.size > 2 ? 2 : 1); c++) gcart(wx - map.teeWait.dy * 2.6 - map.teeWait.dx * 2.9 * c, wy + map.teeWait.dx * 2.6 - map.teeWait.dy * 2.9 * c, -map.teeWait.dx, -map.teeWait.dy);
-        for (let m = 0; m < g.size; m++) golfer(i * 4 + m, wx + (line ? 0 : OFF[m][0] * sp), wy + (line ? -0.85 * m : OFF[m][1] * sp), walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking ? 1 : 0, NaN, NaN);
+        const tk = walking ? null : STAFF.takes(g);   // somebody of the staff is serving them: a hand goes out for the card, the key or the cup
+        const up = STAFF.stepsUp(g);   // and whoever pays has walked up to the counter
+        for (let m = 0; m < g.size; m++) golfer(i * 4 + m, wx + (line ? 0 : OFF[m][0] * sp) + (up && !m ? up.x : 0), wy + (line ? -0.85 * m : OFF[m][1] * sp) + (up && !m ? up.y : 0), walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking || up && !m && up.go ? 1 : tk && m < tk.n ? 5 : 0, tk && m < tk.n ? tk.x : NaN, tk && m < tk.n ? tk.y : NaN, 1);
       }
       /* the patience ring: it empties, and turns from green to red */
       let left = -1;
@@ -2757,11 +2739,12 @@ export function createRenderer(canvas, map, cfg) {
     /* the camera moves a whole art pixel at a time, so the ground does not swim as it follows the player */
     if (pxTarget) { pxUnit = 2 * halfH / pxTarget.height; const me = cam.matrixWorld.elements, P = cam.position, a = P.x * me[0] + P.y * me[1] + P.z * me[2], b = P.x * me[4] + P.y * me[5] + P.z * me[6], da = Math.round(a / pxUnit) * pxUnit - a, db = Math.round(b / pxUnit) * pxUnit - b;
       P.x += me[0] * da + me[4] * db; P.y += me[1] * da + me[5] * db; P.z += me[2] * da + me[6] * db; cam.updateMatrixWorld(); }
-    daylight(S); shadowFlags();
+    daylight(S, time); shadowFlags();
     /* the people are pictures, so the day's light is laid on them by hand: about what a pale surface facing the sun would take */
     if (pxTarget) { wsPZ.set(cam.projectionMatrix.elements[10], cam.projectionMatrix.elements[14]); pplScale.value = Math.min(1, wsArt.value * 1.04 / pxUnit); wsTap.value = pxUnit > wsArt.value * 1.25 ? Math.min(3, pxUnit / wsArt.value * 0.25) : 0; land.pull.value = pxUnit / Math.tan(ELEV) * 2 / (cam.far - cam.near); pplRes.set(pxTarget.width, pxTarget.height); { const k = sun.intensity * (0.25 + 0.55 * SUNV.y); pplLight.set((sun.color.r * k + amb.color.r * amb.intensity) / Math.PI, (sun.color.g * k + amb.color.g * amb.intensity) / Math.PI, (sun.color.b * k + amb.color.b * amb.intensity) / Math.PI); }
       waterLight.value.copy(pplLight);
       wsLight.set(Math.min(1.12, Math.pow(pplLight.x / WS_NOON[0], 0.4545)), Math.min(1.12, Math.pow(pplLight.y / WS_NOON[1], 0.4545)), Math.min(1.12, Math.pow(pplLight.z / WS_NOON[2], 0.4545)));
+      { const k = 1 - dusk.value * 0.4; pplLit.set(1 - (1 - wsLight.x) * k, 1 - (1 - wsLight.y) * k, 1 - (1 - wsLight.z) * k); }   // people keep more of their own colour in the dusk than the ground does: you can still tell who is walking home
       for (const sh of PPL.sheets.values()) if (sh.mesh) { sh.mesh.geometry.instanceCount = sh.n; sh.mesh.visible = sh.n > 0; sh.pos.needsUpdate = sh.fr.needsUpdate = sh.bod.needsUpdate = true; } }
     bitsDraw(S, ctx, time, bitDt, snapNow, px, py, mx, my, moving);
     routeLines.visible = !!(opts && opts.route); if (mapOn) spread(); markHole(S, edit, time);
@@ -2776,7 +2759,7 @@ export function createRenderer(canvas, map, cfg) {
   let stationsOf = () => [], looksOf = () => ({}), netOf = () => null, crewOf = (S, ctx, out) => out, trapsOf = () => [], sigNameOf = () => '';
   /* the staff, handed the tools they are drawn with */
   const STAFF = createCrew({ THREE, scene, map, cfg, hAt, figure, lookA, UNIFORM, suit: SUIT, bib: () => caddieWear(false), gcart: (x, y, dx, dy) => { const n = nGCart; gcart(x, y, dx, dy); nCrewCart += nGCart - n; }, lay, spawn, shadow, inView, hash, clip, ROOM, SCREEN: { UPX, UPY, RTX, RTY, CE: Math.cos(ELEV), SE: Math.sin(ELEV) }, C, CELL, instanced, lam, yardAt, orderOf, ride: RIDE,
-    unit: () => (pxTarget ? pxUnit * pplScale.value : 0), dt: () => frameDt, mapOn: () => !!wsOver.value, club: () => club, legs: () => cartLegs, wants: () => WS.want, traps: (l, m) => trapsOf(l, m), work: (S, ctx, out) => crewOf(S, ctx, out), shore: land.coast ? land.shoreD : null });
+    unit: () => (pxTarget ? pxUnit * pplScale.value : 0), dt: () => frameDt, mapOn: () => !!wsOver.value, club: () => club, legs: () => cartLegs, wants: () => WS.want, traps: (l, m) => trapsOf(l, m), work: (S, ctx, out) => crewOf(S, ctx, out), drawn: () => { const c = PPL.col; PPL.col = -1; return c; }, shore: land.coast ? land.shoreD : null });
   let L0 = null;              // the looks at the last rebuild
   function resize(w, h, ratio) { viewW = w; viewH = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
     if (PIXEL) { const PXS = w > 900 ? 2 : 1, tw = Math.max(8, Math.round(w / PXS)), th = Math.max(8, Math.round(h / PXS));   // an art pixel is one screen point on a phone (two or three of its own dots) and two on a desk: the size at which a person, drawn 43 pixels tall as Run The Tour draws them, stands a little larger than life beside a door
@@ -2844,6 +2827,6 @@ export function createRenderer(canvas, map, cfg) {
     /* and of you, in what you are wearing now */
     selfie(S, size, full) { const A = gearOf(S); return portrait(0, false, size, !!full, 0, A); },
     turn: Math.round(YAW / (Math.PI / 8)),   // the stick's sixteen headings, turned to the screen (main.js)
-    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { crew: STAFF.state(), pixel: !!pxTarget, bits: nBit, building: anims.filter(a => !a.done).length, gcarts: gcarts.count - nCrewCart, calls: pxTarget ? pxCalls : renderer.info.render.calls, triangles: pxTarget ? pxTris : renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
+    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { crew: STAFF.state(), pixel: !!pxTarget, bits: nBit, dusk: dusk.value, building: anims.filter(a => !a.done).length, gcarts: gcarts.count - nCrewCart, calls: pxTarget ? pxCalls : renderer.info.render.calls, triangles: pxTarget ? pxTris : renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }

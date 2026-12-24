@@ -716,15 +716,15 @@ export const CONFIG = {
        the course's own seed, `step` apart, and the name is kept on the course when the hole is bought: this list can change and no hole is renamed. */
     signature: { tier: 'tour', cost: 100000, growth: 1.18, days: 3, off: 0.2, pays: 3, pres: 0.05, step: 7,
       names: [
-        'Seven Herons', 'Cider Press Hollow', 'The Drowned Orchard', 'Windfall Apples', 'Frost on the Ridge', 'Foxglove Stairs', 'Moth Meadow', 'The Slow River',
+        'Seven Herons', 'Cider Press Hollow', 'The Drowned Orchard', 'Windfall Apples', 'Frost on the Ridge', 'Foxglove Stairs', 'Moth Meadow', 'The Idle Brook',
         "The Willow's Elbow", 'Fog Before Breakfast', 'Harvest Moonrise', "The Heron's Kitchen", 'Thunder at Four', "Kingfisher's Chair", 'The Flooded Lane', 'Wild Plum Corner',
-        'Rain on Tin', "North Wind's Door", 'Nine Sycamores', 'Winter Orchard', 'Where Fireflies Wait', 'Candle in the Pines', 'The Blue Hour', 'Long Shadow Hollow',
-        "Quarryman's Stair", "Swallow's Return", 'A Field of Thistles', 'Last Light Bend', 'The Hushed Pines', 'Copper Leaf Bend', 'Owl and Lantern', 'Where Creeks Meet',
+        'Hail on the Barn', "North Wind's Door", 'Nine Sycamores', 'Orchard Under Snow', 'Where Fireflies Wait', 'Candle in the Pines', 'Lamps Before Dusk', 'Late Shade Hollow',
+        "Quarryman's Stair", "Swallow's Return", 'A Field of Thistles', 'Last Light Bend', 'The Hushed Pines', 'Rusty Maple Bend', 'Owl and Lantern', 'Where Creeks Meet',
         'The Lost Bet', 'Where Biscuit Digs', 'The Runaway Groom', 'Ring in the Pond', "The Caddie's Secret", 'The Wet Wedding', "Widow Finch's Gate", "The Founder's Nap",
         "Stumpy's Last Dollar", 'The Night It Flooded', "The Treasurer's Sigh", "Old Barnaby's Bell", "The Ferryman's Fee", 'Midnight Mower', 'The Borrowed Mule', 'Three Stubborn Sons',
         "The Vicar's Mulligan", "Aunt Odette's Wager", 'The Missing Trophy', 'The Unpaid Fiddler', 'One Boot Walter', "The Gardener's Truce", 'Buried Silver', 'The Goat Committee',
-        "The Major's Shortcut", 'The Dog Stayed', "Lightning's Choice", 'The Elopement', 'It Looked Shorter', 'Famous Last Swing', 'Trust the Wind', 'Nobody Lays Up',
-        'Ask the Turtle', 'The Polite Disaster', 'Bring a Boat', 'One More Ball', 'The Long Apology', 'Pride Before Water', 'Tell No One', 'The Heron Saw It'],
+        "The Major's Shortcut", 'The Dog Stayed', "Lightning's Choice", 'The Elopement', 'It Looked Shorter', 'Famous Last Swing', 'Trust the Wind', 'Too Proud to Chip',
+        'Ask the Turtle', 'The Polite Disaster', 'Bring a Boat', 'One More Ball', 'The Long Apology', 'Pride Before Water', 'Blame the Rake', 'The Heron Saw It'],
       /* THE NAMES UNTIL VERSION 47. A hole bought before then has no name kept on the course (`sig.names`), so it is still called what this list called
          it. Nothing new is named from here, and nothing here may change: it would rename a hole somebody owns. */
       named: 47,

@@ -28,7 +28,7 @@ function start() {
 }
 /* an iPhone lets sound start as a finger lifts, not as it lands: both are asked */
 for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, start, { passive: true, capture: true });
-document.addEventListener('visibilitychange', () => { if (ac && !document.hidden) start(); });
+document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { const p = ac.suspend(); if (p) p.catch(() => {}); } else start(); });   // the mower's hum would go on without the page
 
 /* a tone: a shape, a pitch that can glide, a quick attack and a decay */
 function tone(type, f0, f1, t, dur, vol, bus) {

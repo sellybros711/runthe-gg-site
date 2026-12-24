@@ -2905,8 +2905,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "143",
-      "sha": "3abcd5349677bd7c"
+      "v": "144",
+      "sha": "6299fbe742d515fe"
     }
   },
   "disclaimer.html": {
@@ -3987,8 +3987,8 @@
   },
   "course/main.js": {
     "config.js": {
-      "v": "54",
-      "sha": "98c290de9b1c3dbb"
+      "v": "55",
+      "sha": "8a49efd3bac9598d"
     },
     "map.js": {
       "v": "21",
@@ -4019,8 +4019,8 @@
       "sha": "aa56c094b28d4a53"
     },
     "render.js": {
-      "v": "89",
-      "sha": "cc12647b3921a66d"
+      "v": "90",
+      "sha": "a68d3b260f524f7d"
     },
     "story.js": {
       "v": "7",
@@ -4031,8 +4031,12 @@
       "sha": "da1c385899883feb"
     },
     "sound.js": {
-      "v": "3",
-      "sha": "12110aade14fd74a"
+      "v": "4",
+      "sha": "1e5249d3b363a921"
+    },
+    "installed.js": {
+      "v": "1",
+      "sha": "1ccedbea57a97f98"
     }
   },
   "hoops/page.js": {
@@ -4229,12 +4233,12 @@
       "sha": "bdda8c3c327b7d35"
     },
     "crew.js": {
-      "v": "1",
-      "sha": "b3652415eb382bf1"
+      "v": "2",
+      "sha": "793f2157a892bc86"
     },
     "grown.js": {
-      "v": "2",
-      "sha": "dfeb4b5605e46c16"
+      "v": "3",
+      "sha": "fdaf727ad281a949"
     }
   },
   "mythiball/proto3d/park.js": {
