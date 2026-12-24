@@ -29,7 +29,7 @@ test('everything main.js asks of play.js is handed back by it', () => {
 /* a browser may remember for good that an address failed, so what comes late comes through late.js, and so does whatever only a late file needs */
 test('a late file is asked for through late.js, by one version, and never by an import line', () => {
   const late = new Set(), vs = new Map(); for (const f of files) { for (const m of src(f).matchAll(/\blate\('\.\/([a-z0-9]+\.js)\?v=(\d+)'\)/g)) late.add(m[1]); for (const m of src(f).matchAll(/'\.\/([a-z0-9.]+\.js)\?v=(\d+)'/g)) { if (!vs.has(m[1])) vs.set(m[1], new Set()); vs.get(m[1]).add(m[2]); } }
-  for (const f of ['play.js', 'pieces2.js', 'art2.js', 'pov.js', 'ready.js', 'snap.js', 'staff.js', 'acts.js', 'book.js', 'piece.js', 'gift.js', 'wardrobe.js', 'living.js', 'cast.js', 'guide.js']) assert.ok(late.has(f), f + ' does not come through late.js');
+  for (const f of ['play.js', 'pieces2.js', 'art2.js', 'pov.js', 'ready.js', 'snap.js', 'staff.js', 'acts.js', 'book.js', 'piece.js', 'gift.js', 'wardrobe.js', 'living.js', 'cast.js', 'guide.js', 'touch.js', 'rail.js']) assert.ok(late.has(f), f + ' does not come through late.js');
   for (const [f, v] of vs) assert.equal(v.size, 1, f + ' is asked for at ' + [...v].join(' and '));
   /* what the page has from the start: main.js and all it imports */
   const start = new Set(), walk = (f) => { if (start.has(f)) return; start.add(f); if (f !== 'three.min.js') for (const m of src(f).matchAll(/^import [^;]*? from '\.\/([a-z0-9.]+\.js)\?/gm)) walk(m[1]); }; walk('main.js');

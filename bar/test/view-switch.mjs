@@ -9,6 +9,9 @@
  *   the pour is not drawn before it has been made ready, and no shader is made while the view changes: the first pour, the first at every station, and the first
  *   after the shine has come off
  *
+ * It is asked twice. Once as the pub is played, where a station is a thing in the room (touch.js): its button is the sign over it, or the arrow to it at the edge, and
+ * the Taps are walked to by their key. And once with the menu's Station buttons on, where the buttons are the old bar's. The same things must hold for both.
+ *
  * One bound is on time: the most the page itself works in a frame of a FIRST pour, against a repeat on the same machine. Four times it, and never under 400 ms.
  * Measured at 4x: 645 ms before, 40 to 70 now, and a repeat is 15 to 45. */
 import { createRequire } from 'node:module';
@@ -18,18 +21,20 @@ import { fileURLToPath } from 'node:url';
 const STATIONS = ['shot', 'mix0', 'ck0', 'rocks0', 'wine0', 'tap0'];
 const PUB = { v: 3, seed: 5, night: 9, cash: 900, rep: 4.2, built: { tap3: 1, mixers: 1, wine: 1, shelf: 1, cocktails: 1 }, hires: {}, feats: [], promo: {}, chap: { n: 2, nights: 1, cheers: 2, season: 0 }, layout: { nextUid: 20, items: [] } };
 
-export async function viewSwitch({ browser, base, ok, notes }) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), page = await context.newPage(), name = 'to the pour';
+export async function viewSwitch(o) { await oneWay(o, false); await oneWay(o, true); }
+async function oneWay({ browser, base, ok, notes }, rail) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), page = await context.newPage(), name = rail ? 'to the pour, with the station buttons' : 'to the pour';
+  await page.addInitScript((rail) => { localStorage.setItem('rtb-stations', rail ? '1' : '0'); /* the Ice, the Sign or the Taps of the room: the old bar's button, or the sign over the thing, or the arrow to it */ window.__btn = (id) => rail ? document.querySelector('.tile[aria-label="' + { ice: 'Ice', sign: 'Sign', taps: 'Taps' }[id] + '"]') : [...document.querySelectorAll('.wl, .wayto.on')].find(e => e.dataset.id === id && e.getClientRects().length); }, rail);
   page.on('pageerror', e => ok(false, name + ': ' + e.message));
   await page.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort());
   /* every frame is written down after the page has had its turn: what was drawn, what is on the screen, how many shaders there are, how long the page worked */
-  await page.addInitScript(() => {
+  await page.addInitScript((rail) => {
     const rec = window.__sw = [], raf = window.requestAnimationFrame.bind(window), seen = (id) => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().height > 0; };
     window.requestAnimationFrame = (f) => raf((t) => {
       const b = window.__bar, was = b && b.pov(), a = performance.now(); f(t); const w = performance.now() - a; if (!b || !b.state() || b.home()) return; if (f.name !== 'frame') return;
-      const S = b.state(), p = b.prep(); rec.push({ w, pov: b.pov(), was, shown: b.povShown(), cls: document.body.classList.contains('pov'), rail: seen('rail'), goal: seen('goal'), panel: !!document.querySelector('#pour.on'), at: S.player.at, phase: S.phase, ready: !!p && p.ready, made: b.info().programs });
+      const S = b.state(), p = b.prep(); rec.push({ w, pov: b.pov(), was, shown: b.povShown(), cls: document.body.classList.contains('pov'), rail: rail ? seen('rail') : [...document.querySelectorAll('.wl, .wayto')].some(e => e.getClientRects().length > 0), lit: b.lit(), goal: seen('goal'), panel: !!document.querySelector('#pour.on'), at: S.player.at, phase: S.phase, ready: !!p && p.ready, made: b.info().programs });
     });
-  });
+  }, rail);
   /* a phone makes its shaders off to one side and says when one is done. This browser cannot, so it is made to say so, a third of a second after each was asked for
      (the rest of the browser check goes the other way, with nobody saying) */
   await page.addInitScript(() => {
@@ -41,8 +46,9 @@ export async function viewSwitch({ browser, base, ok, notes }) {
   const until = (f, a, ms = 90000) => page.waitForFunction(f, a, { timeout: ms, polling: 100 }).then(() => true, () => false);
   const open = async () => {
     await page.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading') && !window.__bar.home(), null, { timeout: 90000 }); await page.evaluate(() => window.__bar.scale(4));
-    await until(() => !!document.querySelector('.tile[aria-label="Ice"]')); await page.evaluate(() => document.querySelector('.tile[aria-label="Ice"]').click()); await until(() => window.__bar.state().iced);
-    await page.evaluate(() => document.querySelector('.tile[aria-label="Sign"]').click()); const on = await until(() => window.__bar.state().phase === 'service'); await page.evaluate(() => window.__bar.scale(1)); return on;
+    await until(() => !!window.__btn('ice')); await page.evaluate(() => window.__btn('ice').click()); await until(() => window.__bar.state().iced);
+    await until(() => !!window.__btn('sign')); await page.evaluate(() => window.__btn('sign').click()); const on = await until(() => window.__bar.state().phase === 'service'); /* a sign is only there over what wants you, so something does all the while: a clean rack, right by the taps, and you beside it */
+    await page.evaluate(() => { const S = window.__bar.state(); S.washer = { t: 0, ready: true, in: ['pint'] }; S.player.path = []; S.player.x = 1.2; S.player.y = 9.4; window.__bar.scale(1); }); await until(() => window.__btn('wash') || !window.__bar.things().length || document.querySelector('.tile')); return on;
   };
   const start = () => page.evaluate(() => { window.__sw.length = 0; }), take = () => page.evaluate(() => window.__sw.slice());
   /* what must be so of any stretch of frames in service */
@@ -50,6 +56,7 @@ export async function viewSwitch({ browser, base, ok, notes }) {
     const F = L.filter(f => f.phase === 'service'), early = F.filter(f => !f.shown && (f.cls || f.panel || !f.rail || !f.goal)), stale = F.filter(f => f.shown && (!f.cls || f.rail || f.goal)), raw = F.find(f => f.shown && !f.ready && !f.was);
     ok(F.length > 3 && F.some(f => f.shown), name + ': ' + what + ': the pour never came (' + F.length + ' frames)');
     ok(!early.length, name + ': ' + what + ': the room\'s buttons were gone in ' + early.length + ' frames with no pour on the screen (' + JSON.stringify(early[0]) + ')');
+    const dark = F.filter(f => f.at && !f.shown && !f.lit), bright = F.filter(f => f.shown && f.lit); ok(!dark.slice(2).length && !bright.length, name + ': ' + what + ': the station was not lit until the pour, or the room was lit under it (' + dark.length + ' and ' + bright.length + ')');
     ok(!stale.length, name + ': ' + what + ': the pour was drawn under the room\'s buttons (' + JSON.stringify(stale[0]) + ')');
     ok(!raw, name + ': ' + what + ': the pour was drawn before it was ready');
     /* nothing is made ready while the camera moves, so any shader made then was one the pour was short of */
@@ -64,11 +71,11 @@ export async function viewSwitch({ browser, base, ok, notes }) {
   await page.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 90000 }); await page.evaluate(() => window.__bar.play());
   const cdp = await context.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   ok(await open(), name + ': the night never opened without the close-up'); await start();
-  await page.evaluate(() => document.querySelector('.tile[aria-label="Taps"]').click()); ok(await until(() => window.__bar.state().player.at === 'tap0'), name + ': you never got to the taps');
-  const calm = await until(() => { const t = document.querySelector('.tile[aria-label="Taps"]'); return t.classList.contains('press') && t.classList.contains('wait') && t.getAttribute('aria-busy') === 'true'; }, null, 20000); await page.waitForTimeout(800);
+  await page.evaluate((rail) => { if (rail) window.__btn('taps').click(); else dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit1', key: '1', bubbles: true })); }, rail); ok(await until(() => window.__bar.state().player.at === 'tap0'), name + ': you never got to the taps');
+  const calm = await until(() => { const t = window.__btn('taps'); return !!t && t.classList.contains('press') && t.classList.contains('wait') && t.getAttribute('aria-busy') === 'true'; }, null, 20000); await page.waitForTimeout(800);
   const wait = await take(); ok(calm, name + ': the Taps button does not wait calmly for a close-up that is not here'); ok(wait.length > 1 && wait.every(f => !f.shown && !f.cls && f.rail && f.goal), name + ': the room\'s buttons went while the close-up was not here');
   held = false; ok(await until(() => window.__bar.pov() >= 1), name + ': the close-up came and the pour did not'); await page.unroute(/\/bar\/pov\.js/, hold);
-  ok(await page.evaluate(() => !document.querySelector('.tile.press, .tile.wait')), name + ': the Taps button is still down'); inOrder(await take(), 'the first pour');
+  ok(await page.evaluate(() => !document.querySelector('.tile.press, .tile.wait, .wl.press, .wl.wait')), name + ': the Taps button is still down'); inOrder(await take(), 'the first pour');
   await start(); await page.evaluate(() => document.getElementById('stepBack').click()); await until(() => window.__bar.pov() === 0);
   { const L = await take(), bad = L.filter(f => f.shown === f.rail || f.shown !== f.cls); ok(L.length > 1 && !bad.length, name + ': on the way back the room and its buttons did not come together (' + JSON.stringify(bad[0]) + ')'); }
 

@@ -2,6 +2,7 @@
  *
  * The owner, 2026-12-03: "The bottles on the bar and around the scene don't look realistic at all. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
+import { backlit } from './look.js?v=36';
 
 /* a profile is [radius, height] from the base up, for a bottle one unit tall; `seg` is how many sides it
    is turned with (4 is square, 6 is hexagonal), `top` is where the glass ends and the cap begins, `body` is
@@ -144,7 +145,7 @@ const paints = new Map();
 function paint(env) {
   const glassMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.05, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.22, depthWrite: false, envMapIntensity: 2.6, side: THREE.DoubleSide });
   const darkMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.9, envMapIntensity: 2 });
-  const liqMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.12, clearcoat: 1, transparent: true, opacity: 0.88, emissive: 0x2a1404, emissiveIntensity: 0.3 });
+  const liqMat = backlit(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.12, clearcoat: 1, transparent: true, opacity: 0.88, emissive: 0x2a1404, emissiveIntensity: 0.3 }), 0.9, -99, 101);
   const capMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.45 });
   if (env) for (const m of [glassMat, darkMat]) m.envMap = env;
   return { glassMat, darkMat, liqMat, capMat };

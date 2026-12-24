@@ -12,7 +12,7 @@
  * It knows nothing of the pub. `add` takes a list of small steps (a generator, one step a `yield`, WAIT for "not yet"), `run` does as many as fit
  * in `ms`, and one at the least: a tenth of a frame while you play, half of one when somebody is standing at the taps. */
 import * as THREE from './three.min.js?v=1';
-import { bare, goLite } from './look.js?v=31';
+import { bare, goLite, fades, asLite } from './look.js?v=36';
 
 export const WAIT = 'wait';
 /* how many shaders are not here yet? Takes in one at the least, and more while `ms` lasts. Also the pictures' own renderer's (snap.js) */
@@ -84,13 +84,13 @@ export function createReady(renderer) {
      draw a frame, in a browser that cannot say when they are */
   function* made() { for (let i = 0; says && i < 600 && finish(4); i++) yield WAIT; }
   /* a thing in another of its paints, for as long as `f` runs */
-  const as = (o, m, c) => (f) => { const was = o.material; o.material = Array.isArray(was) ? was.map(x => x === m ? c : x) : c; try { f(o); } finally { o.material = was; } };
-  /* THE SHINE COMES OFF (render.js `lite`), in one frame and with nothing to wait for: every surface that shines gets a plain twin first, and only when the
+  const as = (o, m, c) => (f) => { const was = o.material; o.material = Array.isArray(was) ? was.map(x => x === m ? c : x) : c; try { asLite(() => f(o)); } finally { o.material = was; } };
+  /* THE SHINE COMES OFF (render.js `lite`), in one frame and with nothing to wait for: every surface that shines or has its relief in its shader gets a plain twin first, and only when the
      twins' shaders are made does the shine go. It used to go at once, and a phone that could not keep up then stood still to build the lot again */
   function* lite(places, then) {
     const twins = [];
     for (const [scene, camera] of places) { const seen = new Set();
-      for (const o of drawables(scene)) for (const m of [].concat(o.material || [])) { if (!m.userData.shine || seen.has(m.uuid + !!o.isInstancedMesh)) continue; seen.add(m.uuid + !!o.isInstancedMesh);
+      for (const o of drawables(scene)) for (const m of [].concat(o.material || [])) { if (!fades(m) || seen.has(m.uuid + !!o.isInstancedMesh)) continue; seen.add(m.uuid + !!o.isInstancedMesh);
         const c = bare(m); twins.push([c, as(o, m, c), scene, camera]); twins[twins.length - 1][1](() => build(o, camera, scene)); yield; } }
     yield* made();
     /* each is drawn once too, then they are let go together */

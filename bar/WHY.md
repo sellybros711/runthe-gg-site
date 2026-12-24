@@ -1664,3 +1664,111 @@ is kept on the east wall too, where only what faces in is drawn (`facing`)
 WHAT THE WARDROBE SHOP SELLS (the owner, 2026-12-29: "Let's do all of them"). Four prices, the `WEAR` at the top of this file. `i` is the number of
 the shape in figure.js. `hat` marks a hat (it is the `hair` part, so a haircut takes it off) and `coat` what goes under Coats. What the regulars
 are known by is not for sale: the braces, the pearls, the trucker's cap, the red flower, the great afro.
+
+## `relief.js` (relief and light)
+
+### `import * as THREE from './three.min.js?v=1';`
+
+Run The Pub: relief. What a surface feels like, worked out from its own painting: which way every dot of it leans, how dull it
+is and how deep it lies. And the floor's own shade and wear, worked out from what stands on it. (WHY.md)
+
+### `export function reliefOf(can, deep = 1) {`
+
+A PAINTING'S RELIEF: r and g lean, b is how dull, a is how deep. A thin dark line (mortar, a joint, a nail) is a groove, what lies
+between is a little rounded, and the paint's own light and dark is a fine grain on top.
+
+### `near(L, A, Math.max); near(A, B, Math.min);`
+
+the picture with its thin dark lines closed up: the lightest near by, then the darkest of those
+
+### `const E = blur(G.slice(), w, h, 1, true)`
+
+a line one dot wide would glitter as the light catches it: its edges are eased first
+
+### `export function reliefed(mat, tex, ground) {`
+
+A FLOOR OR A WALL WITH ITS RELIEF. `ground` is the floor's shade and wear, null for a floor on its own. With none it is a wall, dark where it meets the floor and in its corners.
+LITE keeps the shade and drops the rest.
+
+### `export function createGround() {`
+
+THE FLOOR'S SHADE AND WEAR, one small picture for the whole floor: r is the light left under and beside what stands there, g how much it
+is walked on. It is worked out again when something moves, and eases over.
+
+How it got here. The owner sent a video of rendering terms (normal mapping, roughness maps, occlusion and the rest) and said "I'd like to use them", then
+"Go let's build it" (2026-12-24). The room is still painted in big pixels. The relief is worked out from the same painting BEFORE it is shrunk, so the light
+runs along finer edges than the paint does. One picture holds the lean, the dullness and the depth, so it is one read in the shader and one small picture a
+floor or a wall: 256 by 256 for a floor, 256 by 128 for a wall. A line one dot wide glitters as the light catches it, so its edges are eased.
+
+What it mended without being asked: every lamp used to lie on the floor as a white ball. A smooth floor shows a lamp that way. Boards do not.
+
+### `function set(wide, K, geos, walks, calm) {`
+
+The shade is the real outline of what stands there, a cell of 8 cm at a time, in three layers: what touches the floor is dark close in, a seat is softer and
+a table top softest and widest. A side that comes down to the floor is a line on it. Wear is counted along the ways people walk (the door, the bar, every seat,
+the lane behind the bar), so a new table wears a new path. It is worked out only when something moves, and eases over in half a second.
+A true occlusion pass was not built: it draws the scene's depth again for every frame, and this already puts everything on the floor.
+
+## `halo.js` (relief and light)
+
+### `import * as THREE from './three.min.js?v=1';`
+
+Run The Pub: glow and haze. Every soft light in the room, in one draw call, whatever the pub has lit.
+
+A glow is still made with `glow()` where the lamp is made. This finds them, takes them off the camera and draws them all at once. (WHY.md)
+
+A glow is still made with `glow()`, or `spill()` for one that lies on a wall. Each was a sprite and a draw call. `gather` finds them after anything is built,
+takes them off the camera (layer 9) and draws the lot as one set of flat pieces, so a new lamp or sign costs nothing. The street's lamps are their own points.
+A glow here is steady. A pulse means "tap me" and belongs to the page.
+
+REAL BLOOM WAS TRIED ON PAPER AND LEFT OUT. A blurred copy of the bright parts was laid over a finished picture of the room on a wide screen: next to the glows
+it could hardly be told apart, and it would cost a second full picture a frame and the smooth edges. So phones and computers get the same.
+
+THE HAZE is a cone of lit air under each lamp, thicker late and thickest on an act night. Three wide sheets of drifting smoke over the whole room were built and cut:
+faint enough to read through they could not be seen, and each one is painted over the whole screen of a phone. The shafts of the low sun are `sunlight.js`.
+
+## `look.js` (relief and light)
+
+### `export function backlit(mat, k, y0, y1) {`
+
+LIGHT THROUGH A THING: beer in a glass, whiskey in a bottle, a lampshade over its bulb. Its own colour, brighter toward the foot (`y0` to `y1`, in the shape's own
+metres) and where it is thickest. What has no colour of its own hardly glows.
+
+### `const CUT = (k) => ``
+
+the bench's things in relief: each board leans its own way and has an edge, cloth is woven, stone is chipped, and a painted face is cut as it is painted. (WHY.md)
+
+### `const DEEP = ``
+
+AND THE DARK BETWEEN THINGS: under the bar's lip, along the foot of whatever stands, and deep in the back shelf. In the room only (\`uTop.w\`)
+
+### `const DENTS = (k) => ``
+
+a varnished top is old: it has sunk a little here and there, and wet glasses have stood on it
+
+### `export function prints(mat) {`
+
+Polished metal has been touched: it is duller in soft blotches, so a rail shines here and not there.
+
+### `mat.userData.old`, `mat.userData.cut`
+
+`old` is how dented and ringed a varnished top is: all of it on the first bar top and less with each level (`room.js`). `cut` is how deep the boards are cut: a painted
+shopfront is planed, so its boards hardly show.
+
+## `figure.js` (relief and light)
+
+### `export const RIM = new Float32Array([0.12]);`
+
+how strong the warm edge on people is (figure.js). One number everybody shares: more of it the darker the room
+
+## `pov.js` (relief and light)
+
+### `function boarded(mat) {`
+
+The bar top in the pour was one plain brown. Up close it is boards now, with grain in big pixels, rings where glasses stood and the shade of the mat and the
+tray. It is worked out in the shader, so there is no picture to make as you step up to a tap.
+
+### `function throwLight() {`
+
+Caustics: the light that comes through a glass lands on the counter in a bright web that draws to a point and opens again. The back bar's lamps are behind the drink, so
+it falls toward you, where it can be seen. It has the drink's colour and grows with the pour. A dark stout lets little of it through.

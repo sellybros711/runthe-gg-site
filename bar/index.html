@@ -392,11 +392,12 @@ body:not(.styled) [data-play]{display:none!important;visibility:hidden}
 </div>
 
 <div id="goal" data-play><div id="goalText"></div></div>
+<button id="askQ" data-play aria-label="What next?"><i>?</i></button>
 <div id="banner" data-play></div>
 <div id="won" data-play role="status" aria-live="polite"></div>
 <div id="chips" data-play><div class="crow"><div id="eventChip" class="chalk" style="display:none"></div><div id="hhChip" class="chalk" style="display:none">Happy hour</div><div id="wxChip" class="chalk" style="display:none"></div><div id="lineChip" class="chalk" style="display:none"></div></div><button id="asks" class="chalk" style="display:none" aria-label="Tonight's cheers"></button></div>
 <button id="endNight" data-play class="btn">Open tomorrow</button>
-<button id="decoBtn" data-play class="btn ghost glass">Shop<b id="shopN"></b></button>
+<button id="decoBtn" data-play class="wood"><span>UPGRADE YOUR BAR</span><b id="shopN"></b></button>
 <div id="tray" data-play><div id="rack" aria-label="Clean glasses"></div><div id="trayRow"><div id="trayItems"></div><button id="dumpBtn">Pour<br>out</button></div></div>
 <div id="slots" data-play></div>
 <button id="meBtn" data-play class="wood">Have one</button>
@@ -572,6 +573,6 @@ body:not(.styled) [data-play]{display:none!important;visibility:hidden}
 <script src="/arcade/auth.js?v=4"></script>
 <!-- its panel is asked for once the pub is up (main.js `authPanel`): of this type, the browser leaves it alone -->
 <script type="text/plain" id="authUi" src="/arcade/auth-ui.js?v=9"></script>
-<script type="module" src="main.js?v=178"></script>
+<script type="module" src="main.js?v=182"></script>
 </body>
 </html>

@@ -169,7 +169,7 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   The ground runs past what a drag can reach, so no void shows.
   The season follows the night number (`seasonOf`, a season every `season.nights`) and only changes how it is dressed. A
   drag looks `SEE_STREET` metres past the room and no further.
-- **One button a station, and you pick what to pour** (the owner, 2026-12-07: "Instead of each drink having a button, each
+- **One station, one tap, and you pick what to pour** (a thing in the room since 2026-12-24, see "The room is what you tap") (the owner, 2026-12-07: "Instead of each drink having a button, each
   station should have a button, like taps, Fridge, cocktail ... so then the user has to select which drink to pour or
   which ingredients to use", inspired by a pizzeria game where you build each order by hand). A station is a group of
   lines (`menu.groups`). At the taps every beer on tap is a pick, and you pour until the tray is full or you step back.
@@ -180,8 +180,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   less generic", "a little visual counter for glasses ... a little icon and then a number next to it for each one", and "I
   don't like how the tray is currently visualized"). The top bar is walnut plaques on a brass rail: a pub clock with hands,
   the take as a pint that fills to the goal, the stars on a brass medal. Events and cheers are chalkboards. The tray is a
-  bar tray seen from above with a ring for every drink it holds. Over it the rack shows a glass and a number for each kind
-  of clean glass (`glassArt` in `icons.js`) and the empties in hand. A new HUD piece is a thing from a pub, never a blurred pill.
+  bar tray seen from above with a ring for every drink it holds. A kind of glass running low shows its glass
+  and a number (`glassArt` in `icons.js`) over the washer in the room (2026-12-24, see "The room is what you tap"). A new HUD piece is a thing from a pub, never a blurred pill.
 - **Everything in the room is one scale, and it is small** (the owner, 2026-12-08: "make the scale of everything smaller so we
   can fit more into the scene and also space it out more so it doesn't feel overwhelming", then "make people smaller and make
   sure everything is scaled properly"). `K` in `props.js` is the size of everything standing in the room. The floor plan is the
@@ -194,7 +194,7 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   An element placed by its own `transform` (the Clear chip) never takes an animation of `transform`: pulse what is inside it.
 - **After hours, everything is bought from the shop** (the owner, 2026-12-10: "The pads on the floor are hard to press
   accurately and hard to read. We need a new way of doing this"). Nothing to buy lies on the floor and no badge hangs
-  over the room. The Shop button opens one list with five tabs: Build, Levels, Furnish, Staff, Menu (`TABS` in `play.js`;
+  over the room. The Upgrade your bar button opens one list with five tabs: Build, Levels, Furnish, Staff, Menu (`TABS` in `play.js`;
   a tab with more than one page shows them as chips, `#decoSub`). A row for an upgrade or a level closes the shop, turns
   the camera to the spot (`renderer.look`) and opens the card there, with Buy and Back to shop. The pad in `map.js` is
   only where the thing is built: `buy` in `sim.js` no longer asks where you stand. Keep these true:
@@ -472,11 +472,11 @@ The owner, 2026-12-24, on a phone: "When I go to pour the screen freezes like th
 transitions so it doesn't feel glitchy". The first pour built some thirty shaders in one frame, with the room's buttons already gone. Keep true
 (`bar/test/view-switch.mjs`, run by the browser check):
 
-- THE ROOM'S BUTTONS GO IN THE FRAME THAT DRAWS THE POUR (`renderer.povShown`), never on a timer or part way through the move. The same on the way back.
+- THE ROOM'S BUTTONS, SIGNS AND LIGHT GO IN THE FRAME THAT DRAWS THE POUR (`renderer.povShown`), never on a timer or part way through the move. The same on the way back.
 - `ready.js` MAKES IT READY AHEAD: small steps, about a tenth of a frame while you play, one new shader or first draw a frame. `pov.js` `prep` lists what the pour needs. A new
   glass, bottle, material or thing for the tray goes in the set (or in `stuff`) so `prep` finds it. The check counts shaders during the move and wants none.
 - NOTHING IN THE POUR IS BUILT WHEN IT IS PICKED. Each glass, bottle and small drink is made once, kept, and shown. A guest's parts are made as they come in (`meet`).
-- Not ready is not a freeze: you stand at the station, everything stays, its button is down and breathes, and the work is hurried (`waiting`).
+- Not ready is not a freeze: you stand at the station, everything stays, the station you are at stays lit and breathes (`stepWait`, and its button with the station buttons on), and the work is hurried (`waiting`).
 - The change is one move: the camera drops as the room goes dark (`#dip`, faded by the browser), and the other view comes up out of it. Reduced motion keeps the fade and drops the camera move.
 - `#pour` fades and never slides. Its title is placed by the screen, and a parent with a `transform` carries it to the wrong end.
 - THE SAME GOES FOR ANYTHING NEW IN THE ROOM: a pictures' renderer waits for its shaders (`made` in `snap.js`), the shine comes off all at once when its plain twins are made (`lite`),
@@ -498,7 +498,7 @@ the height of an upgrade moment. Phones are lower. The browser check loads a lat
 - Light that adds nothing (`opacity` 0) is hidden, not drawn. Hide the glow, never the lamp: a light that goes off builds
   the shaders again.
 - The page is weighed in the same check: every file of ours asked for until the loading screen is gone, gzipped as it is sent, under
-  496 KB for a new pub (`START_KB`, 482 now) and 531 for one that owns any of the twelve pieces (`FULL_KB`, 518 now). The dartboard every pub has is not one of them. See "What the home waits for".
+  496 KB for a new pub (`START_KB`, 490 now) and 531 for one that owns any of the twelve pieces (`FULL_KB`, 526 now). The dartboard every pub has is not one of them. See "What the home waits for".
 - `window.__bar.info().calls` is what counts. `census()` says which part of the scene to look in.
 
 ## What the home waits for
@@ -634,6 +634,20 @@ Keep true:
   The neighbours' windows come on one at a time (`windows`), and at 1 they are as painted.
 - The weather still reads. Rain lets no sun in and turns the street grey, snow pales it (`CONFIG.light.weather`).
 - The home, the Look panel and the opening take nothing from this. The browser check holds the home's numbers.
+
+## Relief, wear, shade and glow
+
+The owner, 2026-12-24, of a list of rendering terms (normal and roughness maps, occlusion, rim light, bloom, light through things, haze, caustics): "I'd like to use
+them". Drawing only. The story is in `WHY.md`. Keep true:
+
+- A FLOOR OR A WALL IS `hewn` (`room.js`): its relief is worked out from its own painting (`reliefOf` in `relief.js`). A new floor or wall gets one with nothing to add: paint its joints dark.
+  Furniture is cut in the shader (`pixelSurface`), and a painted face is raised by its own light and dark. No new picture for either.
+- WHAT STANDS ON THE FLOOR DARKENS IT (`createGround`), in its real outline, and the ways people walk are worn. Say `footing = true` in `render.js` after building something that stands there.
+- A GLOW IS `glow()` OR `spill()`, in the room and in upgrades, and `halo.js` draws them all in one call. It never pulses: a pulse means "tap me".
+- MEASURED with all of it in: 92 draw calls for the widest pub on a busy night at 1440x900 and 101 for its home (it was 119), because every glow is one call now.
+- NO PASS OVER THE WHOLE SCREEN, on a phone or a computer. Real bloom was compared and could hardly be told from the glows.
+- `lite` drops the relief, the prints, the light through things and the haze, and keeps the shade and the glows. A new effect asks `isLite()` in its shader and puts it in its cache key.
+- In the pour (`pov.js`) the light through the glass falls toward you and takes the drink's colour.
 
 ## Outside, every surface has its own grain
 
@@ -818,3 +832,19 @@ command the game accepts (`bar/test/nextstep.test.mjs` follows every step). A pr
 The chapter card (`#chapCard`) opens from the menu, the night's card and the home screen: only by a button. The night's
 card shows the guests who found no seat (`r.turned`).
 
+## The room is what you tap
+
+The owner, 2026-12-24: "all had glowing pulsing borders when you had to click them", "You should be able to click on the different parts", "just get rid of the
+buttons as much as we can", "We need less static visuals like the text and buttons at the bottom". Held by `bar/test/touch.test.mjs` and the browser check. Keep true:
+
+- `touch.js` HAS ALL OF IT. `thingsOf` says what can be tapped and the box it stands in. `needs` says what wants you, from the night alone: 2 is the next step
+  (the goal line's own), 1 is worth a trip, 0 is only a count. Nothing needed, nothing glows. A new station or thing to act on gets a row in both.
+- THE LIGHT IS ONE DRAW CALL for the whole room. A thing's outline is found from what is really built in its box, so a new level is outlined as it is. Never a mesh a glow.
+- A TAP GOES TO THE NEAREST THING THAT MAKES SENSE (`pickAt` in `play.js`): right on a thing wins, then what wants you reaches further. A guest's bubble is a button
+  over the room and always wins. What wants you is 44 px or more on every screen. A quiet station under a crowd's bubbles can be less.
+- A SIGN over a thing has its name while it is the next step or new to you, and after that only its count. Signs give way to bubbles, names and other lit things (`spread`).
+- The next step off the screen has an arrow at the edge (`.wayto`). A tap on it goes there and does it.
+- The goal line is up for a pub's first four nights (`LEARN`). After that it comes when you are stuck, or for the `?`. After hours it is as it was.
+- HAVE ONE is on the till, and the first tap only asks. The bell is the brass one on the end of the bar. The glasses are counted over the washer once a kind runs low.
+- The bar of station buttons is `rail.js`: the menu's "Station buttons" switch, off, and not asked for until it is on. Both ways send the same commands.
+- The way into the shop is the "UPGRADE YOUR BAR" button. Copy that sends somebody there says "Upgrade your bar, then" and the tab.
