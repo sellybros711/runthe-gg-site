@@ -231,7 +231,9 @@ function poseOf(name){
    For a beat after he changes it is the one halfway there. A step of a cycle has
    its own halves, so that is not a change. */
 var STEP = 0.066;
-function family(n){ var m = /^(run|jog|slide|drun|dribble|walk|back)[\d.]+[umd]?(-?)$/.exec(n); return m ? m[1] + m[2] : n; }
+var FAM = {}, NXT = {}, PLN = {};   /* asked for every man in every frame: worked out once a name */
+function family(n){ return FAM[n] || (FAM[n] = family0(n)); }
+function family0(n){ var m = /^(run|jog|slide|drun|dribble|walk|back)[\d.]+[umd]?(-?)$/.exec(n); return m ? m[1] + m[2] : n; }
 function between(mem, pose, now){
   var f = family(pose);
   if (mem.f == null || now < mem.at) { mem.f = f; mem.p = pose; mem.at = -9; }
@@ -241,9 +243,11 @@ function between(mem, pose, now){
 }
 function has(n){ return !!POSES[n] || !!POSES[String(n).replace(/-$/, '')]; }
 /* the step after this one in a stride or a dribble, or null: painted ahead */
-function next(n){ var m = /^(run|jog|slide|drun|dribble)(\d)(\.5)?([umd]?)(-?)$/.exec(n); if (!m) return null; var c = m[1] === 'slide' || m[1] === 'dribble' ? 4 : 6; return m[1] + (m[3] ? (+m[2] + 1) % c : m[2] + '.5') + m[4] + m[5]; }
+function next(n){ var q = NXT[n]; return q === undefined ? NXT[n] = next0(n) : q; }
+function next0(n){ var m = /^(run|jog|slide|drun|dribble)(\d)(\.5)?([umd]?)(-?)$/.exec(n); if (!m) return null; var c = m[1] === 'slide' || m[1] === 'dribble' ? 4 : 6; return m[1] + (m[3] ? (+m[2] + 1) % c : m[2] + '.5') + m[4] + m[5]; }
 /* the plain pose a frame between stands in for */
-function plain(n){ n = String(n); var k = n.indexOf('>'); if (k > 0) n = n.slice(k + 1); return n.replace('.5', ''); }
+function plain(n){ return PLN[n] || (PLN[n] = plain0(n)); }
+function plain0(n){ n = String(n); var k = n.indexOf('>'); if (k > 0) n = n.slice(k + 1); return n.replace('.5', ''); }
 
 // ─── the build ───────────────────────────────────────────────────────────────
 

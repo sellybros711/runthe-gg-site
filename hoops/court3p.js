@@ -225,6 +225,12 @@ function manArt(K, pose, dir, h, peek){
    always the same picture. */
 function cellOf(desk, dpr){ return desk ? Math.max(1, Math.round(2 * dpr)) : Math.max(2, Math.round(1.34 * dpr)); }
 
+/* a sprite k times the size, nearest pixel: a stand in, never kept */
+function sized(s, k){
+  var w = Math.max(1, Math.round(s.w * k)), h = Math.max(1, Math.round(s.h * k)), d = new Uint32Array(w * h), at = function(p){ return p && [p[0] * k, p[1] * k, p[2] * k]; };
+  for (var y = 0; y < h; y++) { var r = Math.min(s.h - 1, (y / k) | 0) * s.w; for (var x = 0; x < w; x++) d[y * w + x] = s.d[r + Math.min(s.w - 1, (x / k) | 0)]; }
+  return { w: w, h: h, d: d, ax: s.ax * k, ay: s.ay * k, rh: at(s.rh), lh: at(s.lh), rf: at(s.rf), lf: at(s.lf) };
+}
 /* THE OTHER NINE ARE PAINTED BESIDE THE GAME (2026-12-24). A man with this much
    on him is close to a millisecond on a desk and four on a slow phone, and a
    stride is twelve of them. So one worker paints them (courtman.js, the same
@@ -233,24 +239,30 @@ function cellOf(desk, dpr){ return desk ? Math.max(1, Math.round(2 * dpr)) : Mat
    the floor now goes first, newest first, and the list a possession reads ahead
    goes in the gaps. No worker, or one that fails: they are painted here, a
    couple a frame, as they always were. */
-var WK = null, WKOK = typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && !!root && !!M.SRC, SENT = {}, ASKED = {}, NOW = [], AHEAD = [], OUT_ = 0;
+var DRAWING = false, WK = null, WKOK = typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && !!root && !!M.SRC, SENT = {}, ASKED = {}, NOW = [], AHEAD = [], OUT_ = 0;
 function keep(k, s){ if (MEN.has(k)) return; MEN.set(k, s); HAVE += s.w * s.h; while (HAVE > MAXPX) { var o = MEN.keys().next().value, was = MEN.get(o); HAVE -= was.w * was.h; MEN.delete(o); } }
 function worker(){
   if (WK || !WKOK) return WK;
   try {
-    var u = URL.createObjectURL(new Blob(['importScripts(' + JSON.stringify(M.SRC) + ');var K={};onmessage=function(e){var q=e.data;if(q.kit){K[q.id]=q.kit;return}var a=RTF_COURTMAN.paint(K[q.id],q.pose,q.dir,q.h);a.k=q.k;postMessage(a,[a.d.buffer])}'], { type: 'text/javascript' }));
+    var u = URL.createObjectURL(new Blob(['importScripts(' + JSON.stringify(M.SRC) + ');var K={};onmessage=function(e){var o=[],t=[];e.data.forEach(function(q){if(q.kit)K[q.id]=q.kit;var a=RTF_COURTMAN.paint(K[q.id],q.pose,q.dir,q.h);a.k=q.k;o.push(a);t.push(a.d.buffer)});postMessage(o,t)}'], { type: 'text/javascript' }));
     WK = new Worker(u);
-    WK.onmessage = function(e){ var a = e.data; OUT_--; delete ASKED[a.k]; delete a.cv; keep(a.k, a); pump(); };
+    WK.onmessage = function(e){ OUT_ = 0; e.data.forEach(function(a){ delete ASKED[a.k]; keep(a.k, a); }); if (!NOW.length) pump(); };
     WK.onerror = function(){ WKOK = false; try { WK.terminate(); } catch (x) {} WK = null; ASKED = {}; NOW = []; OUT_ = 0; };
   } catch (x) { WKOK = false; WK = null; }
   return WK;
 }
+/* a message costs the page more than the sprite in it is worth, so they go a
+   handful at a time, one lot out at once: at the end of a frame, or when the
+   last lot is back and nobody on the floor is waiting */
 function pump(){
-  while (WK && (NOW.length ? OUT_ < 4 : AHEAD.length && OUT_ < 1)) {
-    var q = NOW.length ? NOW.pop() : AHEAD.shift(); if (MEN.has(q.k)) { delete ASKED[q.k]; continue; }
-    if (!SENT[q.K.id]) { SENT[q.K.id] = 1; WK.postMessage({ id: q.K.id, kit: q.K }); }
-    ASKED[q.k] = 1; OUT_++; WK.postMessage({ id: q.K.id, k: q.k, pose: q.pose, dir: q.dir, h: q.h });
+  if (!WK || OUT_) return;
+  var out = [], n = NOW.length ? 8 : 5;
+  while (out.length < n && NOW.length) {
+    var q = NOW.pop(); if (MEN.has(q.k)) { delete ASKED[q.k]; continue; }
+    ASKED[q.k] = 1; out.push({ id: q.K.id, kit: SENT[q.K.id] ? 0 : q.K, k: q.k, pose: q.pose, dir: q.dir, h: q.h }); SENT[q.K.id] = 1;
   }
+  var quiet = !out.length; while (quiet && out.length < n && AHEAD.length) { var z = AHEAD.shift(); if (MEN.has(z.k) || ASKED[z.k]) continue; ASKED[z.k] = 1; out.push({ id: z.K.id, kit: SENT[z.K.id] ? 0 : z.K, k: z.k, pose: z.pose, dir: z.dir, h: z.h }); SENT[z.K.id] = 1; }
+  if (out.length) { OUT_ = 1; WK.postMessage(out); }
 }
 function artKey(K, pose, dir, h){ return K.key + '|' + pose + '|' + dir + '|' + h; }
 /* ask for one (soon: after what is wanted now): true if there is somebody to ask */
@@ -258,7 +270,7 @@ function ask(K, pose, dir, h, soon){
   if (!worker()) return false;
   var k = artKey(K, pose, dir, h); if (MEN.has(k) || ASKED[k]) return true;
   ASKED[k] = 1; NOW[soon ? 'unshift' : 'push']({ k: k, K: K, pose: pose, dir: dir, h: h }); while (NOW.length > 24) delete ASKED[NOW.shift().k];
-  pump(); return true;
+  if (!DRAWING) pump(); return true;
 }
 /* is it painted? If not it is asked for, and whoever wants it does without */
 function ready(K, pose, dir, h){ if (MEN.has(artKey(K, pose, dir, h))) return true; ask(K, pose, dir, h); return false; }
@@ -381,7 +393,7 @@ function make(cv, colours){
   /* the floor, the boards and the stands for a camera. up is the crowd on its
      feet: 0 to 1, and t is the time it bounces on. */
   function begin(c, o){
-    SPENT = 0; cam = c; o = o || {};
+    SPENT = 0; DRAWING = true; cam = c; o = o || {};
     list = [];
     var D = dirs(cam), f = cam.f, h = cam.h, hy = cam.hy, X = cam.x, Y = cam.y, x, y, k;
     var up = o.up || 0, tb = Math.floor((o.t || 0) * 7), CRa = TX.crowd[0], CRb = TX.crowd[1];
@@ -418,29 +430,49 @@ function make(cv, colours){
       p = from * W + x;
       for (y = from; y < to; y++, p += W) { var bz = (h * BT - (y + 0.5 - hy) * zs) | 0; bz = bz < 0 ? 0 : bz >= BH ? BH - 1 : bz; buf[p] = BD[(BH - 1 - bz) * BW + bu]; }
     }
-    /* the floor, a row at a time */
-    for (y = Math.max(0, Math.floor(hy) + 1); y < H; y++) {
-      var d = f * h / (y + 0.5 - hy); if (d > 220 || d <= 0) continue;
-      var s = d / f, x0 = X + D.fx * d + D.rx * s * (0.5 - cam.cx), y0 = Y + D.fy * d + D.ry * s * (0.5 - cam.cx), sx = D.rx * s, sy = D.ry * s;
-      var foot = Math.sqrt(s * T * (d * s / h) * T), skip = d * s / h * T,   /* how many rows of the texture one row of the picture steps over: past a line's own width it would step over the line */
-          lv = foot > 5 || skip > 5 ? 2 : foot > 2.4 || skip > 2 ? 1 : 0, FL = TX.floor[lv], TT = T / (1 << lv), fw = FW >> lv, fh = FH >> lv;
-      var u0 = (x0 - X0) * TT, w0 = (y0 - FY0) * TT, du = sx * TT, dw = sy * TT, mir = (94 - 2 * FY0) * TT;
-      p = y * W;
-      if (y >= lowest + 1) {   /* clear of the walls: nothing to ask but where it is */
-        for (x = 0; x < W; x++, p++, u0 += du, w0 += dw) {
-          var uf = u0 | 0, wf = w0 | 0; if (wf >= fh) { wf = (mir - w0) | 0; if (wf >= fh) wf = fh - 1; } if (wf < 0) wf = 0; if (uf < 0) uf = 0; else if (uf >= fw) uf = fw - 1;
-          buf[p] = FL[wf * fw + uf];
-        }
-        continue;
-      }
-      for (x = 0; x < W; x++, p++, u0 += du, w0 += dw) {
-        if (y + 0.5 < yb[x]) continue;
-        var ui = u0 | 0, wi = w0 | 0; if (wi >= fh) { wi = (mir - w0) | 0; if (wi < 0) wi = 0; if (wi >= fh) wi = fh - 1; } else if (wi < 0) wi = 0;
-        if (ui < 0) ui = 0; else if (ui >= fw) ui = fw - 1;
-        buf[p] = FL[wi * fw + ui];
-      }
-    }
+    paveUnder(lowest);
     signs();
+  }
+  /* the floor, a row at a time (its own function, so the browser warms the two up
+     apart: one that meets a camera it has not seen starts over cold) */
+  function paveUnder(lowest){
+    var D = dirs(cam), f = cam.f, h = cam.h, hy = cam.hy, y;
+    for (y = Math.max(0, Math.floor(hy) + 1); y < H; y++) {
+      /* FAR OFF, A ROW OF THE PICTURE STEPS OVER MORE FLOOR THAN A LINE IS WIDE, so
+         a line across it came and went as the camera moved. Those rows are read
+         twice, half a row apart, and the brighter of the two is kept. */
+      var far = f * h / (y + 0.5 - hy); if (far > 220 || far <= 0) continue;
+      var twice = far * far / f / h * T > 2;
+      row(D, y, twice ? y + 0.25 : y + 0.5, false, lowest); if (twice) row(D, y, y + 0.75, true, lowest);
+    }
+  }
+  function row(D, y, at, second, lowest){
+    var f = cam.f, h = cam.h, hy = cam.hy, X = cam.x, Y = cam.y, WW = W, B0 = buf, YB0 = yb, x, p;
+    var d = f * h / Math.max(0.1, at - hy), s = d / f, x0 = X + D.fx * d + D.rx * s * (0.5 - cam.cx), y0 = Y + D.fy * d + D.ry * s * (0.5 - cam.cx), sx = D.rx * s, sy = D.ry * s;
+    var foot = Math.sqrt(s * T * (d * s / h) * T), skip = d * s / h * T, lv = foot > 5 || skip > 5 ? 2 : foot > 2.4 || skip > 2 ? 1 : 0, FL = TX.floor[lv], TT = T / (1 << lv), fw = FW >> lv, fh = FH >> lv;
+    var u0 = (x0 - X0) * TT, w0 = (y0 - FY0) * TT, du = sx * TT, dw = sy * TT, mir = (94 - 2 * FY0) * TT;
+    p = y * WW;
+    if (!second && y >= lowest + 1 && s * TT < 0.55) {   /* near enough that a texel is two pixels wide: two at a time */
+      var d2 = du * 2, w2 = dw * 2, end = p + WW;
+      for (; p < end; p += 2, u0 += d2, w0 += w2) {
+        var un = u0 | 0, wn = w0 | 0; if (wn >= fh) { wn = (mir - w0) | 0; if (wn >= fh) wn = fh - 1; } if (wn < 0) wn = 0; if (un < 0) un = 0; else if (un >= fw) un = fw - 1;
+        var tx1 = FL[wn * fw + un]; B0[p] = tx1; if (p + 1 < end) B0[p + 1] = tx1;
+      }
+      return;
+    }
+    if (!second && y >= lowest + 1) {   /* clear of the walls: nothing to ask but where it is */
+      for (x = 0; x < WW; x++, p++, u0 += du, w0 += dw) {
+        var uf = u0 | 0, wf = w0 | 0; if (wf >= fh) { wf = (mir - w0) | 0; if (wf >= fh) wf = fh - 1; } if (wf < 0) wf = 0; if (uf < 0) uf = 0; else if (uf >= fw) uf = fw - 1;
+        B0[p] = FL[wf * fw + uf];
+      }
+      return;
+    }
+    for (x = 0; x < WW; x++, p++, u0 += du, w0 += dw) {
+      if (y + 0.5 < YB0[x]) continue;
+      var ui = u0 | 0, wi = w0 | 0; if (wi >= fh) { wi = (mir - w0) | 0; if (wi < 0) wi = 0; if (wi >= fh) wi = fh - 1; } else if (wi < 0) wi = 0;
+      if (ui < 0) ui = 0; else if (ui >= fw) ui = fw - 1;
+      var tx2 = FL[wi * fw + ui]; if (!second || (tx2 & 0xff00) > (B0[p] & 0xff00)) B0[p] = tx2;
+    }
   }
   /* THE WORDS ON THE BOARDS ARE SET, NOT PROJECTED (2026-12-24). They were
      painted on the boards' texture and laid out with it, and a letter five
@@ -514,6 +546,7 @@ function make(cv, colours){
   function blit(s, x, y, mesh){
     x = Math.round(x) - Math.round(s.ax); y = Math.round(y) - Math.round(s.ay);
     var j0 = Math.max(0, -y), j1 = Math.min(s.h, H - y), i0 = Math.max(0, -x), i1 = Math.min(s.w, W - x), d = s.d;
+    if (!mesh) { for (var j2 = j0; j2 < j1; j2++) { var p2 = (y + j2) * W + x + i0, q2 = j2 * s.w + i0, e2 = j2 * s.w + i1; for (; q2 < e2; q2++, p2++) { var c2 = d[q2]; if (c2) buf[p2] = c2; } } return; }
     for (var j = j0; j < j1; j++) { var p = (y + j) * W + x + i0, q = j * s.w + i0; for (var i = i0; i < i1; i++, p++, q++) { var c = d[q]; if (c && !(mesh && (mesh === 2 ? !((i + x) & 1) || (j + y) & 1 : (i + j + x + y) & 1))) buf[p] = c; } }
   }
   /* a man at a spot, z feet off it, facing a way (the camera's own angles: 0
@@ -536,6 +569,10 @@ function make(cv, colours){
     if (!a && was.K === K && was.ah === h) { a = was.a; LATE++; }
     if (!a) [h - q1, h + q1].forEach(function(z2){ if (!a && (a = manArt(K, pose, dir, z2, true) || manArt(K, pl, dir, z2, true))) ah = z2; });
     if (!a && was.K === K && Math.abs(was.ah - h) < h * 0.4) { a = was.a; ah = was.ah; LATE++; }
+    /* a cut (the replay, a camera that jumps in): everybody is a new size at
+       once. The first two are painted; the rest are the frame they were in, blown
+       up or down a pixel at a time, for the frame or two theirs takes. */
+    if (!a && was.K === K && WK && SPENT > 1) { a = sized(was.a, h / was.ah); LATE++; }
     if (!a) a = manArt(K, pose, dir, h);
     if (o.id) HELD[o.id] = { a: a, K: K, h: h, ah: ah };
     var D = dirs(cam), m = { x: p.x, y: p.y, fy: fy, s: p.s, d: p.d, h: h, ah: ah, top: fy - a.ay, dir: dir, art: a, mesh: false };
@@ -603,7 +640,7 @@ function make(cv, colours){
       for (var i = 0; i <= N; i++) { var a = Math.PI * i / N, a2 = Math.PI * Math.min(N, i + 1) / N, a0 = Math.PI * Math.max(0, i - 1) / N; line(pt(a, 0), pt(a2, 0.55), th, '#e8ecf6'); line(pt(a, 0), pt(a0, 0.55), th, '#c2c9de'); line(pt(a, 0.55), pt(a, 1), th, '#dfe4f2'); }
     }
   }
-  function flush(){ list.sort(function(a, b){ return b.d - a.d; }); for (var i = 0; i < list.length; i++) list[i].go(); list = []; }
+  function flush(){ list.sort(function(a, b){ return b.d - a.d; }); for (var i = 0; i < list.length; i++) list[i].go(); list = []; DRAWING = false; pump(); }
 
   /* ── flat things, over the picture ── */
   function rect(x, y, w, h, col){ var c = hex(col), x0 = Math.max(0, Math.round(x)), y0 = Math.max(0, Math.round(y)), x1 = Math.min(W, Math.round(x) + Math.round(w)), y1 = Math.min(H, Math.round(y) + Math.round(h)); for (var j = y0; j < y1; j++) buf.fill(c, j * W + x0, Math.max(j * W + x0, j * W + x1)); }

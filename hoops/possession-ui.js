@@ -682,7 +682,7 @@ function play(host, o){
     WARM = warmList(K5, DEFM, Ly.man); MORE = Math.max(0, WARM.length - 40);
     restStick();
   }
-  var WARM = [], MORE = 0, TOGO = 1e9;   /* TOGO: how many are still to be painted */
+  var WARM = [], MORE = 0, PRE = 0, TOGO = 1e9;   /* TOGO: how many are still to be painted */
   var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
   if (ro) ro.observe(root); else window.addEventListener('resize', fit);
 
@@ -777,6 +777,11 @@ function play(host, o){
       readyT -= dt;
       /* the building first, a few rows a frame, then the men he starts with */
       if (!W.tex().ready) { W.tex().step(6); SLICES++; } else TOGO = warmSome(WARM, 5);
+      /* THE CAMERAS IT HAS NOT USED YET, once each, under the picture: the replay's
+         from both sides, the one that backs up, the building on its feet. The
+         first frame of each was the browser meeting that view cold, and on a slow
+         phone it was fifty milliseconds in the middle of a play. */
+      if (W.tex().ready && PRE < 8 && !REDUCED) { var s0 = st.off[0], pv = PRE & 1 ? 1 : -1; W.begin(PRE < 4 ? sideCamera({ x: s0.x * 0.5, y: 8 + PRE * 3 }, 25, pv) : W3.wide([{ x: s0.x, y: s0.y }, { x: pv * 21, y: 6 }], shape()), { t: PRE, up: PRE & 2 ? 0.8 : 0 }); PRE++; }
       if (readyT <= 0 && W.tex().ready && (TOGO <= MORE || readyT < -1.2)) { phase = 'play'; callEl.textContent = ''; }
     } else if (phase === 'play') {
       if (IN.holding) {

@@ -138,6 +138,16 @@ section('3b. the words on the boards are whole, and your back is clear when the 
     }
     ok(n > 400 && !dark && tenth > whole, `${name}: the clock over the glass always says something (${tenth} to the tenth, ${whole} in whole seconds, ${dark} black)`);
   }
+  /* A LINE ACROSS THE FLOOR IS ALWAYS THERE (2026-12-24): from down the floor one
+     row of the picture steps over more of it than a line is wide, and the
+     baseline came and went as you moved. */
+  for (const [name, { css: w, h, dpr, cell, man, feet }] of [['390x844', PHONE], ['1440x900', DESK]]) {
+    const S = W3.make(null, { c1: '#00471B', c2: '#ffffff' }); S.tex().step(1e9); S.size(w, h, dpr, cell);
+    let n = 0, lost = 0;
+    for (let y = 12; y < 46; y += 0.5) { S.begin(W3.behind(0, y, { w: S.w, man, feet, yaw: 0 }), { t: 0 }); const b = S.buf(), red = (X, Y, r) => { const q = S.at(X, Y, 0); let v = 0; for (let j = -r; j <= r; j++) { const x = Math.round(q.x), z = Math.round(q.y) + j; if (x >= 0 && x < S.w && z >= 0 && z < S.h) v = Math.max(v, (b[z * S.w + x] >>> 16) & 255); } return v; };
+      for (const [X, Y] of [[-3, 0.13], [-6, 0.13], [6, 0.13], [-5, 19], [5, 19]]) { const q = S.at(X, Y, 0); if (q.d < 4 || q.x < 2 || q.x > S.w - 2 || q.y > S.h - 2) continue; n++; if (red(X, Y, 1) - Math.min(red(X, Y + 1.2, 0), red(X, Y - 1.2, 0)) < 25) lost++; } }
+    ok(n > 250 && lost <= n * 0.05, `${name}: the baseline and the free throw line are there from all the way down the floor (lost at ${lost} of ${n} spots)`);
+  }
   /* THE SET UP: every kind of possession, every position, forty deals: a man
      between the camera and you, or the man on you square behind you, is the
      pile the owner's first frame opened on. */
