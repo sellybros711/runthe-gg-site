@@ -62,4 +62,8 @@ bash supabase/test/floor_general_board.sh   204 twice and its checks (needs a Po
 - **Colours, a city, a number and names in words.** No logo, no wordmark, no photo, no likeness. The men
   stay the generic ones. A building named for a sponsor gets its city on the boards, not its name.
 - **It never touches the day.** `deal` reads `plays.js` alone. No streak, no board, nothing sent.
-- **The first answer stands**, and what happened is told only after the grade.
+- **Two marks a scenario: the best read, and history** (the call the real man made). History is
+  `HISTORY` points in `engine.js`. It never moves a grade, and under a best read it replaces the speed
+  points, so history and a lower grade is always under the slowest best read.
+- **The first answer sets the grade and the points**, and what happened is told only after the grade. A
+  replay can pick up a missing mark and never a point.

@@ -11,8 +11,9 @@
  * THE FILM ROOM (shelf, film, reveal) is the real games of real.js, behind its own
  * button on the door and the result. One is a brief, the play and the breakdown like
  * any other, then what really happened. S.film is the one that is open. The first
- * answer to each is kept, it never touches the day, the streak or the board, and
- * every go after that is practice.
+ * answer to each sets its grade and its points, and it never touches the day, the
+ * streak or the board. A replay can pick up a mark he is missing and never a point:
+ * a filled mark is from the first answer, an outlined one is from a replay.
  *
  * NO TIME BACK. What a read has used of its clock is kept as it runs (keep), so a
  * reload or the X comes back to the same clock and never a fresh one.
@@ -95,6 +96,8 @@ function marks(picks, n, now){
 }
 /* a shape as well as a colour, so the row reads without either */
 var GLYPH = { best: '<svg viewBox="0 0 9 9"><path d="M1 4h2v2h1V5h1V4h1V3h1V2h1v2H7v1H6v1H5v1H4v1H3V7H2V6H1z"/></svg>', fine: '<svg viewBox="0 0 9 9"><path d="M1 4h7v2H1z"/></svg>', poor: '<svg viewBox="0 0 9 9"><path d="M4 1h2v5H4zM4 7h2v1H4z"/></svg>', bad: '<svg viewBox="0 0 9 9"><path d="M1 1h2v1h1v1h1V2h1V1h2v2H7v1H6v1h1v1h1v2H6V7H5V6H4v1H3v1H1V6h1V5h1V4H2V3H1z"/></svg>', late: '<svg viewBox="0 0 9 9"><path d="M2 1h5v2H6v1H5v1h1v1h1v2H2V6h1V5h1V4H3V3H2z"/></svg>' };
+/* history: a star, for making the call the real man made */
+var STAR = '<svg viewBox="0 0 9 9"><path d="M4 0h1v3h4v1H8v1H7v1h1v3H7V8H6V7H3v1H2v1H1V6h1V5H1V4H0V3h4z"/></svg>';
 function left(ms){ var m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60); return h ? h + 'h ' + (m % 60) + 'm' : m + 'm'; }
 function plural(n, w){ return n + ' ' + w + (n === 1 ? '' : 's'); }
 /* how it's graded, every number off the engine */
@@ -169,10 +172,12 @@ function shelf(){
   var st = load(), n = FG.filmOf(st);
   page('shelf', '<div class="fg-top"><h2 class="fg-h sm">Film Room</h2>' + X() + '</div>'
     + '<p class="fg-lead">Real games. Real spots. You\'ve got the ball.</p>'
-    + '<p class="fg-sub">' + (n.seen ? n.seen + ' of ' + n.of + ' played. ' + plural(n.best, 'best read') + '.' : plural(n.of, 'possession') + '. Play any of them, any time.') + '</p>'
+    + '<p class="fg-sub">' + (n.seen ? n.seen + ' of ' + n.of + ' played. ' + plural(n.pts, 'point') + '.' : plural(n.of, 'possession') + '. Play any of them, any time.') + '</p>'
+    + '<ul class="fg-key"><li>' + bestMark('first') + '<span><b>Best read</b> ' + n.best + ' of ' + n.of + '</span></li><li>' + histMark('first') + '<span><b>Made history</b> ' + n.history + ' of ' + n.of + '</span></li></ul>'
+    + '<p class="fg-sub">Make the same call the real man made and that\'s history. It\'s worth ' + FG.HISTORY + ' points, even when it wasn\'t the best read. Your first answer sets your points. A replay can still pick up a mark.</p>'
     + '<ul class="fg-reel">' + FG.REAL.map(function(sc){
-      var f = st.film[sc.id], g = f ? FG.gradeOf([sc.id, f[0]]) : '';
-      return '<li><button type="button" data-scene="' + sc.id + '"><i class="fg-m' + (g ? ' g-' + g : '') + '"' + (g ? ' role="img" aria-label="' + FG.GRADE_WORD[g] + '"' : '') + '>' + (g ? GLYPH[g] : '') + '</i><span><b>' + esc(sc.who) + '</b><u>' + esc(sc.gm) + '</u></span><em style="background:' + sc.mine.c1 + ';box-shadow:inset 0 -3px 0 0 ' + sc.mine.c2 + '">' + sc.mine.k + '</em></button></li>';
+      var m = FG.marksOf(st, sc.id), g = m.first == null || m.best ? '' : FG.gradeOf([sc.id, m.first]);
+      return '<li><button type="button" data-scene="' + sc.id + '">' + (g ? '<i class="fg-m g-' + g + '" role="img" aria-label="' + FG.GRADE_WORD[g] + '">' + GLYPH[g] + '</i>' : bestMark(m.best)) + histMark(m.history) + '<span><b>' + esc(sc.who) + '</b><u>' + esc(sc.gm) + '</u></span><em style="background:' + sc.mine.c1 + ';box-shadow:inset 0 -3px 0 0 ' + sc.mine.c2 + '">' + sc.mine.k + '</em></button></li>';
     }).join('') + '</ul>'
     + '<div class="fg-foot"><p class="fg-sub">The games, scores and big plays are real. Nobody wrote down where all ten men stood, so we filled that in. None of this counts for the day or the leaderboard.</p>'
     + '<button type="button" class="fg-b" data-first data-back>Back to today</button></div>');
@@ -182,6 +187,12 @@ function shelf(){
   var at = ov.querySelector('[data-scene="' + shelfAt + '"]'); if (at) { at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true }); }
 }
 var shelfAt = null;
+/* the two marks: filled on the first answer, outlined on a replay, faint until he has it */
+function markOf(kind, how, svg, word){ return '<i class="fg-m fg-got-' + (how || 'no') + ' g-' + kind + '" role="img" aria-label="' + word + (how === 'replay' ? ', on a replay' : how ? '' : ', not yet') + '">' + svg + '</i>'; }
+function bestMark(how){ return markOf('best', how, GLYPH.best, 'Best read'); }
+function histMark(how){ return markOf('hist', how, STAR, 'Made history'); }
+/* what a replay is still good for */
+function missing(m){ var w = [m.best ? '' : 'best read', m.history ? '' : 'history'].filter(Boolean); return w.length ? 'You can still pick up the ' + w.join(' and ') + ' mark' + (w.length > 1 ? 's' : '') + '.' : ''; }
 function film(id){
   var had = load().film[id];
   shelfAt = id;
@@ -196,20 +207,24 @@ function filmBrief(sc, used){
     + '<div class="fg-sit"><span>' + esc(FG.bugWord(sc)) + '</span><b>' + clockOf(sc) + '</b></div>'
     + '<p class="fg-sub">' + esc(sc.q) + (sc.ck === 'near' ? ', about ' : ', ') + sc.clock + ' seconds left<br>' + esc(scoreLine(sc, sc.s)) + '</p>'
     + '<p class="fg-lead">' + esc(FG.say(sc, sc.b)) + '</p>'
-    + (had ? '<p class="fg-sub">You\'ve seen how this one ends. Your first answer stands.</p>' : used ? '<p class="fg-sub">You already started this one. Your clock picks up where it was.</p>' : '') + '</div>'
+    + (had ? '<p class="fg-sub">You\'ve seen how this one ends. Your first answer stands. ' + missing(FG.marksOf(load(), sc.id)) + '</p>' : used ? '<p class="fg-sub">You already started this one. Your clock picks up where it was.</p>' : '') + '</div>'
     + '<div class="fg-foot"><button type="button" class="fg-b" data-first data-go>' + (had ? 'Run it back' : 'Play it') + '</button>' + (had ? '<button type="button" class="fg-b sec" data-tell>What happened</button>' : '') + '</div>', S.still);
   ov.querySelector('[data-go]').onclick = run;
-  each('[data-tell]', function(){ S.last = [sc.id, had[0], had[1], had[2]]; reveal(); });
+  each('[data-tell]', function(){ S.last = [sc.id, had[0], had[1], had[2]]; S.told = true; reveal(); });
 }
 /* WHAT REALLY HAPPENED, after the grade and never before it: your call beside his,
    then the record. */
 function reveal(){
   var sc = S.sc, pick = S.last, g = FG.gradeOf(pick), his = sc.o[sc.did];
   var row = function(who, g2, t, you){ return '<li class="' + (you ? 'you' : '') + '"><i class="fg-m g-' + g2 + '">' + GLYPH[g2] + '</i><span>' + esc(t) + '</span><em>' + esc(who) + '</em></li>'; };
+  var mine = FG.marksOf(load(), sc.id), hist = FG.madeHistory(sc, pick[1]), first = !S.practice || S.told;
   var next = FG.REAL.filter(function(r){ return !load().film[r.id]; })[0];
   page('break', '<div class="fg-sheet fg-tell"><p class="fg-no">What happened</p><h3>' + esc(sc.gm) + '</h3><p class="fg-sub">' + dateOf(sc) + ', ' + esc(sc.at[0]) + '<br>Final: ' + esc(scoreLine(sc, sc.fin)) + (sc.ot ? ' (overtime)' : '') + '</p>'
     + '<p class="fg-why">' + esc(FG.say(sc, sc.real)) + '</p>'
     + '<ul class="fg-opts">' + row('You', g, pick[1] < 0 ? 'No call' : sc.o[pick[1]].t, true) + row(lastOf(sc), his.g, his.t) + '</ul>'
+    /* only when your call is his */
+    + (hist ? '<div class="fg-hist">' + histMark(first ? 'first' : mine.history) + '<span><b>Made history</b>Same call ' + esc(lastOf(sc)) + ' made.' + (g === 'best' ? ' Best read too.' : ' The read is still ' + FG.GRADE_WORD[g] + '.') + (first ? '' : ' No points on a replay.') + '</span>' + (first ? '<em>+' + FG.HISTORY + '</em>' : '') + '</div>' : '')
+    + (missing(mine) ? '<p class="fg-sub fg-miss">' + missing(mine) + '</p>' : '')
     + '<button type="button" class="fg-b" data-first data-go>' + (next ? 'Next one' : 'Back to the Film Room') + '</button>' + (next ? '<button type="button" class="fg-b sec" data-shelf>Film Room</button>' : '') + '</div>', S.still);
   lift();
   S.screen = 'reveal';
@@ -288,7 +303,7 @@ function picked(i, ms){
   /* the picture under the breakdown is the floor he was reading, not where the ball ended up */
   S.still = COURT.still(live); S.band = COURT.band(live);
   var id = S.sc.id, think = S.spec.think, r;
-  if (S.practice) { var g = i < 0 ? 'late' : S.sc.o[i].g; S.last = [id, i, ms, FG.points(g, ms, think)]; S.picks.push(S.last); return; }
+  if (S.practice) { var g = i < 0 ? 'late' : S.sc.o[i].g; S.last = [id, i, ms, S.film ? FG.realPoints(S.sc, i, ms, think) : FG.points(g, ms, think)]; S.picks.push(S.last); if (S.film) { r = FG.replayReal(load(), id, i); if (r.got) save(r.st); } return; }
   if (S.film) { r = FG.fileReal(load(), id, i, ms, think); if (!r.err) save(r.st); var f = r.st.film[id] || [i, ms, 0]; S.last = [id, i, ms, r.err ? 0 : f[2]]; return; }
   r = FG.file(load(), S.day, id, i, ms, think);
   /* another device finished this day while this one was playing: its answers stand */
@@ -451,6 +466,9 @@ var CSS = [
 '.fg-two{display:flex;gap:10px;}.fg-two .fg-b{flex:1;}',
 '.fg-shelf{align-items:center;}#app .fg-shelf>*{width:100%;max-width:560px;box-sizing:border-box;flex:none;}.fg-shelf .fg-foot .fg-sub{max-width:none;}.fg-shelf .fg-foot{padding-top:16px;}',
 '.fg-reel{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:5px;}.fg-reel button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border:0;padding:8px 10px;background:#111629;color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 2px #232b4c;}.fg-reel .fg-m{width:28px;height:28px;flex:none;}.fg-reel span{flex:1;min-width:0;}.fg-reel b{display:block;font-size:16px;font-weight:800;}.fg-reel u{display:block;text-decoration:none;font-size:13px;color:#aeb8dc;}.fg-reel em{flex:none;min-width:44px;box-sizing:border-box;padding:8px 6px 10px;font:400 10px/1 var(--pixel,system-ui);text-align:center;color:#fff;}',
+'.g-hist{--g:#ffd166;}i.fg-m.fg-got-no{background:#141a2c;box-shadow:inset 0 0 0 2px #2c3560;}i.fg-m.fg-got-no svg{fill:#39446f;}i.fg-m.fg-got-replay{background:#141a2c;box-shadow:inset 0 0 0 2px var(--g);}i.fg-m.fg-got-replay svg{fill:var(--g);}.fg-reel .fg-m+.fg-m{margin-left:-6px;}',
+'.fg-key{list-style:none;margin:12px 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:#cdd6f4;}.fg-key li{display:flex;align-items:center;gap:8px;}.fg-key .fg-m{width:24px;height:24px;}.fg-key b{color:#fff;}',
+'.fg-hist{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:9px 10px;background:#2a2412;box-shadow:inset 0 0 0 2px #ffd166;font-size:14px;}.fg-hist .fg-m{width:30px;height:30px;flex:none;}.fg-hist span{flex:1;}.fg-hist b{display:block;color:#ffd166;font-size:15px;}.fg-hist em{font:400 15px/1 var(--pixel,system-ui);color:#ffd166;}.fg-sheet .fg-miss{margin:0 0 12px;}',
 '.fg-tell .fg-b+.fg-b{margin-top:10px;}.fg-tell .fg-why{color:#fff;}',
 '.fg-legal{margin:0;display:flex;justify-content:center;gap:18px;font-size:13px;}.fg-legal a,.fg-legal button{color:#8f9bc4;padding:10px 0;}.fg-legal button{border:0;background:none;font:inherit;text-decoration:underline;cursor:pointer;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
 '#app{position:fixed;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 24%,#1b2142,#05070d 72%);color:#fff;font:600 15px/1.45 var(--body,Archivo,system-ui);}',

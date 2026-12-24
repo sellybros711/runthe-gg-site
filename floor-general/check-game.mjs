@@ -366,6 +366,21 @@ const inPlay = (r) => new Set(r.o.map((o) => o.k + (o.to && o.k === 'pass' ? o.t
   ok(FG.fileReal(st, a, 1, 900).err === 'done' && FG.fileReal(st, PLAYS[0].id, 0, 900).err === 'scene' && FG.fileReal(st, R[1].id, 9, 900).err === 'option' && FG.file(st, day, a, 0, 900).err === 'order', '14 the first answer stands, a daily play cannot be filed here, nor one of these in a day');
   const two = FG.fileReal(FG.fileReal(null, a, 2, 900, 5, 50).st, R[1].id, 0, 900, 5, 60).st, m1 = FG.merge(st, two), m2 = FG.merge(two, st);
   ok(FG.stable(m1) === FG.stable(m2) && m1.film[a][0] === 2 && Object.keys(m1.film).length === 2 && FG.progress(m1) >= Math.max(FG.progress(st), FG.progress(two)) && FG.stable(FG.pack(m1).film) === FG.stable(m1.film) && !FG.empty(two), '14 two devices agree on it, and the account carries it');
+  /* history: its own mark and its own points, and the read is still the read */
+  const H = FG.HISTORY, score = (r, i, ms) => FG.realPoints(r, i, ms, FG.thinkOf(r)) + (FG.madeHistory(r, i) ? H : 0), slow = 1e6, off = R.filter((r) => r.o[r.did].g !== 'best'), low = Math.min(...R.map((r) => score(r, FG.bestOf(r), slow)));
+  ok(Number.isInteger(H) && H >= 3 && off.length === 6, `14 history is worth ${H}, and on ${off.length} of them it was not the best read`);
+  all(off, (r) => { const g = FG.READ[r.o[r.did].g]; return [0, 1000, 2500, slow].some((ms) => { const s = score(r, r.did, ms); return s !== g + H || s >= score(r, FG.bestOf(r), slow) || s <= FG.points(r.o[r.did].g, ms, FG.thinkOf(r)); }) && `${r.id} ${score(r, r.did, 0)}`; }, '14 there it beats the same grade without it, and the fastest is still under the slowest best read');
+  ok(FG.GRADES.filter((g) => g !== 'best').every((g) => FG.READ[g] + H < FG.READ.best) && low >= FG.READ.best, '14 and that holds for any grade there is');
+  all(R.filter((r) => r.o[r.did].g === 'best'), (r) => score(r, r.did, 0) !== FG.READ.best + FG.SPEED + H && r.id, '14 where history was the best read he gets both');
+  all(RO, (x) => { const m = FG.marksOf(FG.fileReal(null, x.sc.id, x.i, 900, 5, 1).st, x.sc.id); return ((m.history === 'first') !== (x.i === x.sc.did) || (m.best === 'first') !== (x.o.g === 'best') || m.pts !== score(x.sc, x.i, 900) || FG.gradeOf([x.sc.id, x.i]) !== x.o.g) && x.id; }, '14 the mark is there when the call is his and only then, and no grade moves for it');
+  ok(R.every((r) => { const m = FG.marksOf(FG.fileReal(null, r.id, -1, 900, 5, 1).st, r.id); return !m.best && !m.history && m.pts === 0; }), '14 no call is no mark and no points');
+  { const r = off[0], bi = FG.bestOf(r), other = r.o.findIndex((o, i) => i !== bi && i !== r.did), s0 = FG.fileReal(null, r.id, other, 900, 5, 1).st, p0 = FG.filmOf(s0).pts;
+    const s1 = FG.replayReal(s0, r.id, r.did), s2 = FG.replayReal(s1.st, r.id, bi), s3 = FG.replayReal(s2.st, r.id, bi), m = FG.marksOf(s2.st, r.id);
+    ok(s1.got === FG.MARK.history && s2.got === FG.MARK.best && !s3.got && m.best === 'replay' && m.history === 'replay' && m.first === other && FG.filmOf(s2.st).pts === p0 && FG.stable(s2.st.film[r.id].slice(0, 4)) === FG.stable(s0.film[r.id].slice(0, 4)), '14 a replay picks up the marks he is missing, never a point, and the first answer is not moved');
+    ok(FG.replayReal(null, r.id, bi).err && FG.replayReal(s0, r.id, 9).err && !FG.replayReal(s0, r.id, other).got, '14 and only on one he has answered, for a call that earns it');
+    ok(FG.progress(s0) < FG.progress(s1.st) && FG.progress(s1.st) < FG.progress(s2.st) && FG.progress({ film: Object.fromEntries(R.map((q) => [q.id, [0, 1, 1, 1, 3]])) }) === R.length * 3 && R.length * 3 <= 63, '14 the account knows a mark is further on');
+    const a2 = s1.st, b2 = FG.replayReal(s0, r.id, bi).st, ab = FG.merge(a2, b2), c2 = FG.fileReal(null, r.id, r.did, 900, 5, 9).st, late2 = FG.merge(s0, c2);
+    ok(FG.stable(ab) === FG.stable(FG.merge(b2, a2)) && FG.marksOf(ab, r.id).best === 'replay' && FG.marksOf(ab, r.id).history === 'replay' && FG.stable(late2) === FG.stable(FG.merge(c2, s0)) && FG.marksOf(late2, r.id).first === other && FG.marksOf(late2, r.id).history === 'replay' && FG.filmOf(late2).pts === p0 && FG.stable(FG.merge(ab, ab)) === FG.stable(ab), '14 two devices keep every mark, and the first answer is the one that scores'); }
   ok(FG.boardOf(day, FG.deal(day).map((id, i) => [i ? id : a, 0])) === null && !/real\.js|shelve/.test(fs.readFileSync(path.join(ROOT, 'functions/_floor-general/api.js'), 'utf8')), '14 the board\'s server has never heard of them and takes none');
 }
 
@@ -535,6 +550,8 @@ if (!QUICK) {
       const tell = await text('.fg-tell');
       ok(await screen() === 'reveal' && tell.includes(FG.say(sc, sc.real)) && tell.includes(`${sc.mine.city} ${sc.fin[0]}, ${sc.them.city} ${sc.fin[1]}`) && tell.includes(sc.d8.slice(0, 4)) && tell.includes(sc.o[sc.did].t) && !(await fits()), T(`${sc.id}: then what really happened, with the date and the score`));
       ok(await page.evaluate(() => { const r = document.querySelector('.fg-tell').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top >= 0; }), T(`${sc.id}: all of it on the screen`));
+      const his = i === sc.did, hg = await page.evaluate(() => { const e = document.querySelector('.fg-hist'); return e && e.textContent; });
+      ok(his ? /Made history/.test(hg) && hg.includes('+' + FG.HISTORY) : hg === null && /pick up the history mark/.test(tell), T(`${sc.id}: ${his ? 'his call is marked, with its points' : 'a call that was not his is not marked, and it says the mark is still there'}`));
     }
     /* again: the first answer stands */
     const was = JSON.stringify(await rec());
@@ -544,6 +561,18 @@ if (!QUICK) {
     ok(JSON.stringify(await rec()) === was, T('playing it again changes nothing'));
     await page.click('.fg-sheet [data-go]'); await page.keyboard.press('Escape');
     ok(await screen() === 'shelf' && /2 of \d+ played/.test(await text('.fg-shelf')), T('Escape goes back to the shelf, which has kept count'));
+    /* go back and make the call he made */
+    const tiles = (id) => page.evaluate((k) => [...document.querySelectorAll(`[data-scene="${k}"] .fg-m`)].map((e) => e.getAttribute('aria-label')).join(' | '), id);
+    ok(await tiles(pass.id) === 'Best read | Made history' && await tiles(miss.id) === 'Best read | Made history, not yet' && (await text('.fg-shelf')).includes(FG.HISTORY + ' points'), T(`the shelf shows both marks for each, and what history is worth (${await tiles(miss.id)})`));
+    ok(await page.evaluate((k) => { const q = (n) => { const e = document.querySelector(`[data-scene="${k[n]}"] .fg-m:nth-of-type(2)`), c = getComputedStyle(e); return c.backgroundColor + getComputedStyle(e.firstElementChild).fill; }; return q(0) !== q(1); }, [pass.id, miss.id]), T('and one he has does not look like one he has not'));
+    const ptsWas = FG.filmOf(await rec()).pts;
+    await page.click(`[data-scene="${miss.id}"]`); await toRead(); await call(miss.did); await page.waitForSelector('.fg-sheet', { timeout: 30000 });
+    ok((await text('.fg-sheet')).includes(FG.GRADE_WORD[miss.o[miss.did].g]), T('his call is graded what it is graded'));
+    await page.click('.fg-sheet [data-go]'); await page.waitForFunction(() => document.querySelector('.fg-tell').getAnimations().every((x) => x.playState === 'finished'));
+    const hx = await text('.fg-hist');
+    ok(/Made history/.test(hx) && hx.includes('still ' + FG.GRADE_WORD[miss.o[miss.did].g]) && /No points on a replay/.test(hx) && !hx.includes('+') && !(await fits()) && await page.evaluate(() => document.querySelector('.fg-tell').getBoundingClientRect().top >= 0), T('a replay picks up history, says the read is what it was, and pays nothing'));
+    await page.click('[data-shelf]');
+    ok(await tiles(miss.id) === 'Best read | Made history, on a replay' && FG.filmOf(await rec()).pts === ptsWas && (await rec()).film[miss.id][0] === FG.bestOf(miss), T('and the shelf has it, with the first answer where it was'));
     const third = FG.REAL.find((r) => r !== pass && r !== miss); await page.click(`[data-scene="${third.id}"]`); await toRead(); await page.waitForTimeout(400); await page.click('#app>.fg-x'); await page.waitForSelector('.fg-shelf');
     ok(await page.evaluate((id) => FG_ACCOUNT.heldFilm(id) >= 300, third.id) && !(await rec()).film[third.id], T('the X on one gives no time back, and answers nothing'));
     const at = await rec();

@@ -127,23 +127,60 @@ var KEEP = 30, LOG_KEEP = 800;
 function obj(x){ return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }
 function trim(m, n){ var k = Object.keys(m).map(Number).filter(isFinite).sort(function(a, b){ return a - b; }); while (k.length > n) delete m[k.shift()]; return m; }
 function clean(st){ st = obj(st); return { days: Object.assign({}, obj(st.days)), log: Object.assign({}, obj(st.log)), film: Object.assign({}, obj(st.film)) }; }
-/* THE FILM ROOM'S OWN ROWS: { id: [option, ms, points, when] }, the first answer to
-   each real game. Every go after that is practice, because by then he has been told.
-   It never touches a day, the streak or the board. */
+/* THE FILM ROOM'S OWN ROWS: { id: [option, ms, points, when, picked up] }, the first
+   answer to each real game. It never touches a day, the streak or the board.
+
+   TWO MARKS A SCENARIO: the best read, and history, which is making the call the real
+   man made (the owner, 2026-12-24: "somewhat rewarded for recreating a historic moment
+   but dinked for your bad decision making"). The grade is the grade either way.
+   History is HISTORY points on top. Under a best read it comes in place of the points
+   for speed, so the fastest one (READ.fine + HISTORY) is still under the slowest best.
+
+   THE FIRST ANSWER SETS THE POINTS. By the second go he has been told, so a replay can
+   pick up a mark he is missing (the last number, MARK bits) and never a point. */
+var HISTORY = 5, MARK = { best: 1, history: 2 };
+function madeHistory(sc, opt){ return opt >= 0 && opt === sc.did; }
+function realPoints(sc, opt, ms, think){
+  var g = opt < 0 ? 'late' : sc.o[opt].g;
+  return madeHistory(sc, opt) && g !== 'best' ? READ[g] : points(g, ms, think || thinkOf(sc));
+}
+function bitsOf(sc, opt){ return (opt >= 0 && sc.o[opt].g === 'best' ? MARK.best : 0) | (madeHistory(sc, opt) ? MARK.history : 0); }
+/* what he has of one: each mark is 'first', 'replay' or '', and his points */
+function marksOf(st, id){
+  var sc = byId(id), f = clean(st).film[id];
+  if (!sc || !Array.isArray(f) || f[0] >= sc.o.length) return { best: '', history: '', pts: 0, first: null };
+  var a = bitsOf(sc, f[0]), b = +f[4] || 0, is = function(m){ return a & m ? 'first' : b & m ? 'replay' : ''; };
+  return { best: is(MARK.best), history: is(MARK.history), pts: (+f[2] || 0) + (a & MARK.history ? HISTORY : 0), first: f[0] };
+}
+/* a replay: nothing but a mark he did not have */
+function replayReal(st, id, opt){
+  st = clean(st);
+  var sc = byId(id), f = st.film[id];
+  if (!sc || REAL.indexOf(sc) < 0 || !Array.isArray(f) || !(opt >= -1 && opt < sc.o.length)) return { err: 'scene', st: st };
+  var had = bitsOf(sc, f[0]) | (+f[4] || 0), got = bitsOf(sc, opt) & ~had;
+  if (got) st.film[id] = f.slice(0, 4).concat([(+f[4] || 0) | got]);
+  return { st: st, got: got };
+}
 function fileReal(st, id, opt, ms, think, at){
   st = clean(st);
   var sc = byId(id);
   if (!sc || REAL.indexOf(sc) < 0) return { err: 'scene', st: st };
   if (st.film[id]) return { err: 'done', st: st };
   if (!(opt >= -1 && opt < sc.o.length)) return { err: 'option', st: st };
-  var g = opt < 0 ? 'late' : sc.o[opt].g;
-  st.film[id] = [opt, Math.round(ms), points(g, ms, think || thinkOf(sc)), at == null ? Date.now() : at];
-  return { st: st, row: st.film[id], grade: g };
+  st.film[id] = [opt, Math.round(ms), realPoints(sc, opt, ms, think), at == null ? Date.now() : at, 0];
+  return { st: st, row: st.film[id], grade: opt < 0 ? 'late' : sc.o[opt].g };
 }
-/* two devices: the first answer stands, as a day's does */
-function pickFilm(a, b){ if (!a || !b) return a || b; var n = (+a[3] || 0) - (+b[3] || 0); return n < 0 || (n === 0 && stable(a) <= stable(b)) ? a : b; }
-/* the shelf's own count: how many of them, answered, and read right */
-function filmOf(st){ st = clean(st); var had = REAL.filter(function(r){ return Array.isArray(st.film[r.id]); }); return { of: REAL.length, seen: had.length, best: had.filter(function(r){ return gradeOf([r.id, st.film[r.id][0]]) === 'best'; }).length }; }
+/* two devices: the first answer stands, as a day's does, and a mark picked up on
+   either is kept. An answer that lost out was still a go, so its marks count as a
+   replay's. */
+function pickFilm(a, b, id){
+  if (!a || !b) return a || b;
+  var n = (+a[3] || 0) - (+b[3] || 0), first = n < 0 || (n === 0 && stable(a.slice(0, 4)) <= stable(b.slice(0, 4))) ? a : b, sc = byId(id);
+  var all = [a, b].reduce(function(m, f){ return m | (+f[4] || 0) | (sc && f[0] < sc.o.length ? bitsOf(sc, f[0]) : 0); }, 0);
+  return first.slice(0, 4).concat([sc && first[0] < sc.o.length ? all & ~bitsOf(sc, first[0]) : all]);
+}
+/* the shelf's own count: how many of them, answered, each mark, and the points */
+function filmOf(st){ st = clean(st); var m = REAL.map(function(r){ return marksOf(st, r.id); }), n = function(k){ return m.filter(function(x){ return x[k]; }).length; }; return { of: REAL.length, seen: m.filter(function(x){ return x.first != null; }).length, best: n('best'), history: n('history'), pts: m.reduce(function(a, x){ return a + x.pts; }, 0) }; }
 /* today's row, dealt the first time it is asked for. A set already started is
    kept even if a new book would deal another one. */
 function today(st, day){ var d = st.days[day]; return d && Array.isArray(d.p) ? d : { set: deal(day), p: [], done: 0 }; }
@@ -180,7 +217,7 @@ function pickDay(x, y){
 function merge(a, b){
   a = clean(a); b = clean(b);
   var out = { days: {}, log: {}, film: {} };
-  Object.keys(Object.assign({}, a.film, b.film)).forEach(function(k){ out.film[k] = pickFilm(a.film[k], b.film[k]); });
+  Object.keys(Object.assign({}, a.film, b.film)).forEach(function(k){ out.film[k] = pickFilm(a.film[k], b.film[k], k); });
   Object.keys(Object.assign({}, a.days, b.days)).forEach(function(k){ out.days[k] = pickDay(a.days[k], b.days[k]); });
   Object.keys(Object.assign({}, a.log, b.log)).forEach(function(k){ var x = a.log[k], y = b.log[k]; out.log[k] = x == null ? y : y == null ? x : Math.min(x, y); });
   Object.keys(out.days).forEach(function(k){ if (out.days[k].done) out.log[k] = out.days[k].s; });
@@ -190,9 +227,9 @@ function merge(a, b){
 /* what goes to the account: the last few days in full, and every score */
 function pack(st){ st = clean(st); return { days: trim(st.days, 3), log: st.log, film: st.film }; }
 /* only ever grows under merge: the newest day, days finished, how far into it, then
-   how many real games. The days come first, so a shelf that is behind on them stays
+   the real games: one each, and one for each mark picked up on a replay. The days come first, so a shelf that is behind on them stays
    behind. Fits the shelf's 32 bits until 2059. */
-function progress(st){ st = clean(st); var k = Object.keys(st.days).map(Number).filter(isFinite), last = k.length ? Math.max.apply(null, k) : 0; return (last * 1024 + Math.min(127, Object.keys(st.log).length) * 8 + (last ? Math.min(7, (st.days[last].p || []).length) : 0)) * 64 + Math.min(63, Object.keys(st.film).length); }
+function progress(st){ st = clean(st); var k = Object.keys(st.days).map(Number).filter(isFinite), last = k.length ? Math.max.apply(null, k) : 0; return (last * 1024 + Math.min(127, Object.keys(st.log).length) * 8 + (last ? Math.min(7, (st.days[last].p || []).length) : 0)) * 64 + Math.min(63, Object.keys(st.film).reduce(function(n, k){ var b = +st.film[k][4] || 0; return n + 1 + (b & 1) + (b >> 1 & 1); }, 0)); }
 function empty(st){ st = clean(st); return !Object.keys(st.days).length && !Object.keys(st.log).length && !Object.keys(st.film).length; }
 
 /* ─── the board ────────────────────────────────────────────────────────────
@@ -460,6 +497,7 @@ function specFor(sc, day, o){
 
 var API = {
   REAL: REAL, shelve: shelve, fileReal: fileReal, filmOf: filmOf,
+  HISTORY: HISTORY, MARK: MARK, madeHistory: madeHistory, realPoints: realPoints, marksOf: marksOf, replayReal: replayReal,
   API_VERSION: API_VERSION, KEY: KEY, N: N, READ: READ, SPEED: SPEED, GRADES: GRADES, GRADE_WORD: GRADE_WORD, LETTERS: LETTERS, THINK: THINK, MAKE: MAKE, REST: REST, ANCHOR: ANCHOR,
   CATS: BOOK.CATS, PLAYS: BOOK.PLAYS, byId: byId, dayOf: dayOf, nextAt: nextAt, deal: deal, flipOf: flipOf, numberOf: numberOf,
   thinkOf: thinkOf, speedPts: speedPts, points: points, letter: letter, gradeOf: gradeOf, scoreOf: scoreOf, bestOf: bestOf,
