@@ -991,9 +991,18 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     ok(kb < START_KB, name + ': ' + kb + ' KB to start for a pub that owns everything, over ' + START_KB); notes.push(name + ': ' + kb + ' KB to start for a pub that owns everything');
     await p2.waitForFunction(() => performance.getEntriesByType('resource').some(e => /pieces2/.test(e.name) && e.responseEnd), null, { timeout: 60000 }).catch(() => ok(false, name + ': the late pub never asked for its own pieces')); await p2.waitForTimeout(2500);
     ok(!(await p2.evaluate(() => window.__late.street)), name + ': the late pieces were put out while the street was on screen');
-    /* what a night needs will not load, twice over: a tap on Play waits, and goes ahead once it does */
-    { let no = 0; await p2.route(/\/play\.js/, r => (no++ < 2 ? r.abort() : r.continue())); await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 90000 }); await p2.evaluate(() => document.getElementById('hPlay').click());
-      ok(await p2.waitForFunction(() => !window.__bar.home() && !!document.querySelector('.tile'), null, { timeout: 60000 }).then(() => true, () => false) && no >= 3, name + ': Play did not wait for a night that failed to load (' + no + ' tries)'); await p2.unroute(/\/play\.js/); }
+    /* EVERY LATE FILE FAILS TWICE, and an address that failed goes on failing: some browsers never ask the network again for a module that did not
+       load, so a second go by the same address is no second go (late.js). Played out here, so it is the same in any browser. A tap on Play
+       waits through it and goes ahead, and the rest gets here too. */
+    {
+      const LATE = ['play', 'icons', 'playstyle', 'juice', 'bot', 'tomorrow', 'pieces2', 'art2', 'pov', 'snap', 'staff', 'acts', 'book', 'piece'], tries = new Map(LATE.map(f => [f, new Set()])), came = new Set(), re = /\/bar\/([a-z0-9]+)\.js\?/;
+      const trip = (r) => { const u = r.request().url(), f = (re.exec(u) || [])[1], t = tries.get(f); if (!t) return r.continue(); if (!t.has(u) && t.size >= 2) { came.add(f); return r.continue(); } if (!came.has(f)) t.add(u); return t.has(u) ? r.abort() : r.continue(); };
+      await p2.route(re, trip); await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 90000 }); await p2.evaluate(() => document.getElementById('hPlay').click());
+      const inside = await p2.waitForFunction(() => !window.__bar.home() && !!document.querySelector('.tile'), null, { timeout: 60000 }).then(() => true, () => false), told = () => LATE.filter(f => !came.has(f)).map(f => f + ' (' + tries.get(f).size + ' addresses)').join(', ');
+      ok(inside && came.has('play') && came.has('icons'), name + ': Play did not wait for a night that failed to load. Not here: ' + told());
+      for (let i = 0; i < 600 && came.size < LATE.length; i++) await p2.waitForTimeout(100);
+      ok(came.size === LATE.length, name + ': a late file that failed twice never came: ' + told()); await p2.unroute(re, trip);
+    }
     /* the second time, a tap the moment the home is up, with the network slow */
     for (const how of ['you', 'play']) {
       const net = await c2.newCDPSession(p2); await net.send('Network.enable'); await net.send('Network.setCacheDisabled', { cacheDisabled: true }); await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 90000 });

@@ -37,6 +37,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `sound.js` | every sound, synthesized with Web Audio (no files): the pour, glasses, the register, the bells, the crowd, the jukebox's band. Starts on the first tap; mute is in the menu |
 | `main.js`, `index.html` | the boot, the account, the home screen and the loop, with the home's styles |
 | `play.js`, `playstyle.js` | what a night needs: the HUD, the overlays (station tiles, patrons' bubbles and buzz tags), the pour sheet, the cards, the opening, the shop, and their styles. Loaded once the home is up |
+| `late.js` | how a script is asked for once the page is up: tried again, by a new address, until it comes |
 | `three.min.js` | the parts of three.js the pub uses, cut from the vendored copy by `test/cut-three.mjs` |
 | `names.js` | names the pub and the dog may not have |
 | `store.js` | the bar on the device (one localStorage key) |

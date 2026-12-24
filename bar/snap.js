@@ -8,10 +8,10 @@
  * for the visit. */
 import * as THREE from './three.min.js?v=1';
 import { createPeople, peopleReady } from './people.js?v=43';
-import { studio, chrome } from './look.js?v=9';
-import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=75';
-import { createBottleSet, stockOf } from './bottles.js?v=4';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=130';
+import { studio, chrome } from './look.js?v=10';
+import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=76';
+import { createBottleSet, stockOf } from './bottles.js?v=5';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=131';
 import { buildMap, defaultLayout } from './map.js?v=32';
 
 export function createSnap(cfg) {

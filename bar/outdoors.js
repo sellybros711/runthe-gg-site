@@ -5,7 +5,7 @@
  * batches and `front.js` in its lit ones, so nothing here has a material. Each is built facing the road, around where
  * `p` stands. `w` is the batch for wood, `s` the one for iron and stone: out on the street they are the same. The side
  * that faces away from the road is left off: no camera is ever behind it. */
-import { WOOD, PLAIN, CROSS, STONE } from './props.js?v=31';
+import { WOOD, PLAIN, CROSS, STONE } from './props.js?v=32';
 
 const Q = Math.PI / 2, IRON = 0x1c1d21, STEEL = 0xaab0b8;
 

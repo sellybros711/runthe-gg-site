@@ -8,10 +8,11 @@
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one. ?play goes straight in.
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=68';
-import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, ownsWear, traySize } from './sim.js?v=77';
-import { createStore } from './store.js?v=70';
-import { createRenderer, wearOpts } from './render.js?v=130';
-import { isLate, newModels, loadNew, holdNew } from './room.js?v=75';
+import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, ownsWear, traySize } from './sim.js?v=78';
+import { createStore } from './store.js?v=71';
+import { createRenderer, wearOpts } from './render.js?v=131';
+import { isLate, newModels, loadNew, holdNew } from './room.js?v=76';
+import { late } from './late.js?v=1';
 import { createSound } from './sound.js?v=23';
 
 const $ = (id) => document.getElementById(id);
@@ -74,7 +75,10 @@ const lateIn = (b, ms) => !hasLate(b) || newModels(true) ? Promise.resolve() : P
 /* WHAT A NIGHT NEEDS (`play.js`): the HUD, the chips, the cards, the shop, and its half of the styles (`playstyle.js`). Null until it is here. `needPlay` is done
    when it is, however many tries that takes, so a tap that needs it waits and then goes ahead. */
 let play = null, playComing = null, went = false;
-const needPlay = () => (playComing = playComing || import('./play.js?v=1').then((P) => { play = P.createPlay(hub); }, () => new Promise((ok) => setTimeout(ok, 1500)).then(() => { playComing = null; return needPlay(); })));
+const needPlay = () => {
+  if (!playComing) { for (const f of ['./icons.js?v=8', './playstyle.js?v=1', './juice.js?v=1', './bot.js?v=76', './tomorrow.js?v=22']) late(f); playComing = late('./play.js?v=1').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest
+  return playComing;
+};
 const hub = {
   $, get money() { return money; }, get S() { return S; }, get ctx() { return ctx; }, get bar() { return bar; }, get store() { return store; }, get bot() { return bot; }, get scale() { return scale; }, get homeOn() { return homeOn; },
   get paused() { return paused; }, set paused(on) { paused = on; }, get movieShown() { return movieShown; }, set movieShown(n) { movieShown = n; }, set bar(b) { bar = b; },
@@ -159,7 +163,7 @@ let openingDecided = false, holdOpen = true;
 /* The studio (snap.js) is asked for with the first picture somebody opens, not at the start. A key names a picture. */
 const snap = (() => {
   let real = null, coming = null; const waiting = new Set();
-  const load = () => (coming = coming || import('./snap.js?v=104').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }, () => { setTimeout(() => { coming = null; if (waiting.size) load(); }, 1500); }));
+  const load = () => (coming = coming || late('./snap.js?v=105').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
   return {
     fill(el) { if (real) return real.fill(el); waiting.add(el); load(); }, stop(el) { waiting.delete(el); if (real) real.stop(el); }, get: (k) => (real ? real.get(k) : undefined), load,
     /* a person: their look, and the options people.js draws them with */
@@ -323,7 +327,7 @@ function paintHome() {
 let guestGifts = false, giftWait = false, giftWon = null, giftNote = '';
 /* what is drawn on the panel is its own file (gift.js), asked for when the panel is first opened */
 let gifts = null, giftComing = null;
-const loadGifts = () => (giftComing = giftComing || needPlay().then(() => import('./gift.js?v=4')).then((M) => { gifts = M.createGifts({ get S() { return S; }, get bar() { return bar; }, get won() { return giftWon; }, get wait() { return giftWait; }, get note() { return giftNote; }, $, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, sound }); if (homeOn && homeTab === 'gift') paintHome(); }, () => { setTimeout(() => { giftComing = null; }, 1500); }));
+const loadGifts = () => (giftComing = giftComing || needPlay().then(() => late('./gift.js?v=5')).then((M) => { gifts = M.createGifts({ get S() { return S; }, get bar() { return bar; }, get won() { return giftWon; }, get wait() { return giftWait; }, get note() { return giftNote; }, $, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, sound }); if (homeOn && homeTab === 'gift') paintHome(); }));
 function paintGift(signed, gf) { if (gifts) gifts.paint(signed, gf); else loadGifts(); }
 /* OPEN TODAY'S: the server says yes, the gift goes in the night, and then it is a moment */
 async function openGift() {
