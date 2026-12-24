@@ -1063,11 +1063,14 @@ function play(host, o){
     else { OPENT = Math.max(0, OPENT - dt * 2); if (OPEN) { OPEN.t += dt; if (OPENT <= 0 && OPEN.t > 0.7 || !haveBall() || IN.holding) OPEN = null; } }
     return OPEN ? ['off' + OPEN.k] : null;
   }
-  /* worked out again only when somebody has moved, so it does not hunt */
+  /* worked out again only when somebody has walked out of it, or they have all
+     moved on, so it does not hunt */
+  function inShot(c, list, v){ var b = W3.holds(c, list, v); return !!b && b.x0 >= 0 && b.x1 <= v.w && b.y0 >= v.top - 1 && b.y1 <= v.feet + 1; }
+  function shape(){ return { w: Ly.w, top: Math.ceil(Ly.top / Ly.cell) + 2, feet: Ly.feet, man: Ly.man }; }
   function wideShot(list){
-    var key = list.map(function(m){ return m.id; }).join();
-    if (WIDE && WIDE.key === key && WIDE.w === Ly && list.every(function(m, i){ return hyp(m.x - WIDE.at[i][0], m.y - WIDE.at[i][1]) < 0.8; })) return WIDE.c;
-    var c = W3.wide(list, { w: Ly.w, top: Math.ceil(Ly.top / Ly.cell) + 2, feet: Ly.feet, man: Ly.man });
+    var key = list.map(function(m){ return m.id; }).join(), v = shape();
+    if (WIDE && WIDE.key === key && WIDE.w === Ly && list.every(function(m, i){ return hyp(m.x - WIDE.at[i][0], m.y - WIDE.at[i][1]) < 5; }) && inShot(WIDE.c, list, v)) return WIDE.c;
+    var c = W3.wide(list, v);
     WIDE = { key: key, w: Ly, c: c, at: list.map(function(m){ return [m.x, m.y]; }) };
     return c;
   }
@@ -1083,7 +1086,7 @@ function play(host, o){
       return { c: c0, rate: 4.5, me: me };
     }
     var see = ASKED || smart(dt);
-    if (see) { var l = [me], put = function(m){ if (m && l.indexOf(m) < 0) l.push(m); }; put(bm); see.forEach(function(k){ put(by[idOf(k)]); }); return { c: wideShot(l), rate: ASKED ? 6 : 4.5, me: me }; }
+    if (see) { var l = [me], put = function(m){ if (m && l.indexOf(m) < 0) l.push(m); }; put(bm); see.forEach(function(k){ put(by[idOf(k)]); }); return { c: wideShot(l), rate: !ASKED ? 4.5 : CAM && inShot(CAM, l, shape()) ? 6 : 13, me: me }; }
     if (!DEFM && IN.holding) { v.dist = W3.DIST * 0.86; v.lat = 2.3; return { c: W3.behind(me.x, me.y, v), rate: 5, me: me }; }
     if (bm === me && !st.ball.fly) return { c: W3.behind(me.x, me.y, v), rate: 9, me: me };
     /* two men: stand far enough back for both */
