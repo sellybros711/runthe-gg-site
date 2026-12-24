@@ -677,7 +677,7 @@ story({
   money_broke: { at: 'off', req: { seasons: [3, null] }, when: (L) => L.earned > 5 && L.cash < L.earned * 0.3, w: 6,
     tag: 'Adviser\'s office', t: 'Your adviser wants a meeting.', x: 'The numbers are bad. You\'ve earned a lot. You\'ve kept very little.',
     o: [O('Listen and cut back', { cash: 0.6, morale: -4 }, 'A smaller house. Fewer cars. A real plan.', { sub: 'Fix it now', set: 'money.warned' }),
-      O('Ignore it', { morale: 2 }, 'You\'ll figure it out next season. Probably.', { sub: 'Worry about it later', set: 'money.ignored', do: (L) => { L.cash = round1(Math.max(0, L.cash - 0.4)); } })] },
+      O('Ignore it', { morale: 2 }, 'You\'ll figure it out next season. Probably.', { sub: 'Worry about it later', set: 'money.ignored', do: (L) => { L.cash = round2(Math.max(0, L.cash - 0.4)); } })] },
   money_generational: { at: 'off', req: { seasons: [8, null], cash: 30 }, w: 5,
     tag: 'Accountant\'s office', t: 'You have generational money now.', x: 'Your accountant says your great-grandkids will never need to work.',
     o: [O('Set up a trust', { morale: 6 }, 'Lawyers, signatures and peace of mind.', { sub: 'Think long term', set: 'money.gen' }),

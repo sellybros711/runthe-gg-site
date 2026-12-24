@@ -19,12 +19,32 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `map.js` | the room in metres, built from the bar's layout (`buildMap`): the bar, the lane, stools, stations, the door, pads, the floor grid, wall spots, the seats every table makes, and the placing rules (`canPlace`, `canHang`, `vibeOf`) |
 | `rng.js` | the seeded generator and the only maths the sim may use |
 | `sim.js` | the simulation: one state object on a fixed tick, a command queue, patrons, the pour, buzz, rides, the goal line, `replay()` |
+| `tomorrow.js` | what the night card may say about tomorrow. Pure: it reads the night and the page draws it |
 | `bot.js` | a player who only follows the goal line. The headless script, the tests and the browser check play nights with it |
-| `render.js` | the renderer: the camera (follows in a wide room, a drag pans), people as instanced parts (the whole crowd is about ten draw calls), upgrades and pieces rising in, the placing ghost |
-| `room.js` | the room and the decor, built from the layout in its styles and baked into a few meshes |
+| `people.js` | everyone you see: who they are from their look, the rig, every pose |
+| `figure.js` | what a person is made of: the shapes, the painted cloth and faces, and the one shader that dresses them |
+| `render.js` | the renderer: the camera (follows in a wide room, a drag pans), people as instanced parts (the whole crowd is nine draw calls), upgrades and pieces rising in, the placing ghost |
+| `room.js` | the room and its fittings, built from the layout in its styles and baked into a few meshes |
+| `props.js` | the bench: the shapes a piece is made of (eased boxes, turned profiles, bent bars, sawn boards), all into shared meshes |
+| `art.js` | the painted sheet: every small picture on the furniture, in one texture |
+| `pieces.js` | the furniture and the wall pieces, built on the bench |
+| `outdoors.js` | what stands on the street and on your front (cars, benches, lamp posts, awnings, crates, kegs), built on the same bench |
+| `pieces2.js`, `art2.js` | the twelve pieces with finishes (fireplace, piano, sofa, dog and the rest) and their half of the painted sheet. Loaded late |
+| `acts.js` | the entertainment, seen and heard: who they are, how they play, the light, how the room takes it, the tunes. Loaded by the first night with an act |
+| `living.js` | the living bar on the page: how a guest stands at the dartboard or the pool table, the one place that asks who the cast are to look at (`castArt`), the crew strip, the job picker and the bell. Comes with `play.js` |
+| `WHY.md` | The long reasons behind the files every player downloads, kept out of what a player downloads |
+| `cast.js` | the strangers and Ellie: their looks, the one thing each carries and its flat picture, and the late poses. Loaded late, by whoever draws them |
+| `staff.js`, `book.js` | the Staff page with the hire screen, and the book of regulars and coasters. Loaded a little after the pub is up |
+| `piece.js`, `gift.js` | one piece's own page in the shop with the back wall's list, and what the gift panel shows. Loaded late too |
+| `wardrobe.js` | the wardrobe shop, on the home's Look panel and the shop's Look page. Loaded late |
 | `pov.js` | the pour up close, as liquid: the drink is clipped flat at its level in the world (so a tilted pint keeps a level surface), a surface that ripples where the stream lands and sloshes as the glass comes upright, a head of foam, rising bubbles, a stream that arcs from a bottle under gravity, splashes and drips; the fill is smoothed between the sim's ticks. A pint starts tilted under the tap. A finished drink slides onto the tray beside the glass |
 | `sound.js` | every sound, synthesized with Web Audio (no files): the pour, glasses, the register, the bells, the crowd, the jukebox's band. Starts on the first tap; mute is in the menu |
-| `main.js`, `index.html` | the loop, the HUD, the overlays (station tiles, patrons' bubbles and buzz tags), the pour sheet, the cards |
+| `main.js`, `index.html` | the boot, the account, the home screen and the loop, with the home's styles |
+| `play.js`, `playstyle.js` | what a night needs: the HUD, the overlays (station tiles, patrons' bubbles and buzz tags), the pour sheet, the cards, the opening, the shop, and their styles. Loaded once the home is up |
+| `guide.js` | the words of How it works. Loaded with `play.js` |
+| `late.js` | how a script is asked for once the page is up: tried again, by a new address, until it comes |
+| `three.min.js` | the parts of three.js the pub uses, cut from the vendored copy by `test/cut-three.mjs` |
+| `names.js` | names the pub and the dog may not have |
 | `store.js` | the bar on the device (one localStorage key) |
 
 ## A night
@@ -157,47 +177,37 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 
 ## The people and the look (2026-12-01)
 
-- **People** (`people.js`): smooth rounded bodies with the detail painted on in pixels, built in code (the owner,
-  2026-12-07: "Let's try smooth maybe that will look good"). One rig for everyone, drawn as instanced meshes, so a
-  full room is a few dozen draw calls. Nothing loads.
-  The shapes: every part is a `loft` (`Geo`): rings stacked up an axis, each with its own size and roundness, with
-  smooth normals. The torso has hips, a waist, a chest and sloping shoulders. Limbs swell and taper. An elbow or a
-  knee is a ball on the lower half of the limb, as wide as the limb and centred on the joint (`limb`, `end1: 1`).
-  The upper half stops flat at the joint with its rim tangent to that ball (`end0: 'cut'`, `rim`), so the two meet
-  in a smooth line however far it bends, and no two surfaces share a place. A neckline is painted by `neck` (half
-  widths by row, skin inside, a darker edge).
-  WEIGHT (the owner, 2026-12-07: "weight variance"): every body ring has a second, heavier shape (a belly out front,
-  wider hips, thicker limbs), stored on the mesh as `bulge`. The shader slides each point toward it by the person's
-  `fat` (about -0.3 lean to 1 heavy), so one mesh dresses every build. `BUILDS` maps the player's build (slim, medium,
-  broad, heavy) to a frame width and a weight; a guest's come from the look. The head is round with a jaw (`headR`, `headPt`), 26 by 24 by 24 units (`U`, 2 cm), the same size for
-  everyone. Hair is a cap that swells off the head from its hairline (`hairCap`: `line` is the hairline by angle,
-  `th` the thickness, `lump` breaks it into locks), plus balls for a bun, a ponytail, a bobble.
-  The detail: each part has a small texture painted in code (`Tex`), shown with hard pixel edges. A pixel is a fixed
-  colour, or one of three the person brings (`slot` 1 to 3, say shirt, trim and skin) times a shade. The alpha byte
-  carries which (0 clear, 64/128/192 a slot, 255 fixed), and one shader (`pixMat`) picks the colour from the
-  instance's `palA`, `palB` and `palC`. So a new shirt, collar or face is a few painted pixels, never a new shape.
-  The head's texture is 96 round and 24 up: `fx` puts a face column (0 to 25) on it. The torso's is 64 round and 28
-  up: `F` paints the front, `B` the back, `R` a ring.
-  The face is painted layers on patches that float just off the head (`headPatch`): eyes (open, heavy, shut, happy),
-  four mouths, brows that lift, blush, a beard, a moustache, glasses.
-  THE SET (2026-12-07, the owner: "a complete set of character assets that do not look in progress"): thirteen
-  hairstyles; fourteen tops, what people wear to a bar and none with a print (the owner, 2026-12-07: "I don't like
-  the beer shirts that the customers wear"): a plain tee, button-up, hoodie, striped tee, open jacket, flannel, team
-  jersey (the fans only), knit sweater, suit and tie, dress, polo, v-neck, tank top, blazer over a tee. A crowd is
-  dealt from `MIX`, so tees and shirts are common and a suit is rare; staff in an apron wear `WORK`. Four bottoms (trousers, jeans with a turn-up, shorts, a skirt); three shoes
-  (trainers, boots, smart shoes); three glasses (square, round, shades); two eye styles (plain, with lashes), two
-  brows, freckles; a beard and a moustache; an apron; a cap and a beanie. The look deals them. A softer look
-  (`femme`: a soft hairstyle and no beard) gets the lashes and is the only one dealt a dress or a skirt.
-  Eye colour is one of twelve in `IRIS` (browns the most common), or `opts.iris`.
-  `opts.outfit`, `opts.bottom`, `opts.shoe`, `opts.glasses` (a frame's name, or false) and `opts.body` force one.
-  The Look panel offers every piece (`wardrobe` in `config.js`, `wearOpts` in `render.js`): build, skin, hair, hair
-  colour, face, eyes, glasses, top, legs, shoes, apron. A bar saved before a part existed gets its first option
-  (`upgradeBar`).
-  A part is made the first time someone wears it (`makers`, `GEO`), once a page, and shared by the room, the
-  portraits and the pour view. The shadow is thrown by a few plain shapes (`cast:head`, `cast:body`, `cast:limb`),
-  because a layer with clear pixels would throw a solid one. Build, height, hair, skin, eyes and clothes come from
-  the `look` number. The motion (stride by distance walked, sip, wave, cheer, drunk sway, hiccup, bubbles) is the
-  rig's and did not change.
+- **People** (`people.js`, `figure.js`): smooth rounded bodies with the detail painted on in pixels, built in code (the owner,
+  2026-12-07: "Let's try smooth maybe that will look good"). `people.js` is who they are and how they move. `figure.js` is
+  what they are made of. Nothing loads.
+  FAMILIES: head, hair (and hats), beard, glasses, torso, hips, limb, hand, shoe. Each is one instanced mesh for the whole
+  room, so a crowd is nine draw calls whatever it wears. All the shapes of a family share one grid of points, and where
+  each point goes is on a SHAPE SHEET, a texture of positions the vertex shader reads (`sheetAt`). A cap, an afro and a
+  ponytail are the same mesh.
+  THE SHAPES are functions of (u, v): `loft` (rings up an axis), `sweep` (a tube along a line), `cap` and `hatOn` (hair and
+  hats off the head), `panel` (a lapel or a pocket laid on the body), `collar`, `roll`. The torso comes in two cuts, a
+  broad one and a finer one. An elbow or a knee is a ball on the lower half of the limb. The upper half stops open there.
+  WEIGHT (the owner, 2026-12-07: "weight variance"): a body shape is worked out twice, lean and heavy, and the shader
+  slides each point between the two by the person's weight (about -0.3 lean to 1 heavy). `BUILDS` maps the player's build
+  to a frame width and a weight. A guest's come from the look.
+  THE PAINT: each family has a sheet of cells (`Tex`). A pixel is a fixed colour, or one of four the person brings (`slot`
+  1 to 4) times a shade, with a little shine if it wants it. The alpha byte carries which. So one flannel dresses everyone.
+  THE FACE is part of the head: the shader lays skin, blush, eyes, brows and a mouth over one another from small tiles, so
+  brows can lift and tilt and the irises can look about (`feat` and `mood`). Every head is the same size.
+  NEAR AND FAR: the same functions are read on a fine grid for a close look (portraits, the pour, the Look panel, the
+  opening) and a coarse one for the room and the street. A person is about 20,000 triangles near and 5,500 far.
+  THE SET: over thirty hairstyles and hats, thirty-five tops (0 to 13 as they were, 14 to 20 the daily gift's, 21 to 31 more for
+  the crowd, 32 to 34 for regulars), four bottoms, four shoes, eight pairs of glasses, nine beards, four eye shapes, five brows,
+  four noses, three jaws, earrings, freckles, lines, stubble. `MIX` deals the tops, so tees and shirts are common and a suit is rare. Staff in an
+  apron wear `WORK`. A softer look (`femme`: a soft hairstyle and no beard) gets the lashes and is the only one dealt a dress
+  or a skirt. A colour goes with its cloth (`CLOTH`): a suit is sober, a raincoat is yellow.
+  `opts.outfit`, `opts.bottom`, `opts.shoe`, `opts.glasses` (a frame's name, or false), `opts.hat` and `opts.body` force one. The Look
+  panel offers every piece it sells (`wardrobe` in `config.js`, `wearOpts` in `render.js`). A bar saved before a part existed gets
+  its first option (`upgradeBar`).
+  A shape or a painting is made the first time someone wears it. `warm` makes the rest a little at a time while the home is
+  up. The shadow is thrown by one plain shape stood in for a head, a body and four limbs.
+  THE MOTION: stride by distance walked, weight on one leg, breath, eyes that go before the head, sip, wave, cheer, drunk
+  sway, hiccup, bubbles. `reach` bends the arm so a glass meets the mouth.
 - **The close-up has no hands or arms** (`pov.js`). The pint stands on the drip tray under the spout, the tap handle pulls itself and the bottle tips itself.
 - **The camera.** A phone held upright looks down the room from the door (47 degrees) and follows you across it.
   THE WIDE VIEW (the owner, 2026-12-07: "the bar scene should take up the width of the screen", and a phone turned
@@ -230,25 +240,24 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 - **The home** (`#home` in `index.html`, the HOME section of `main.js`) is the first screen. The 3D room
   stays behind it: the renderer's movie cast puts you by the bar in your full look (`homeUi()`), with a
   wider camera on desktop. It is one screen with no scrolling (the owner, 2026-12-04): the counters
-  (cash, stars, cheers) and a gear up top, the logo plate (`icon.png`), four round buttons down the sides
+  (cash, stars, cheers) and a gear up top, the logo plate (`icon.webp`), four round buttons down the sides
   (Look, Pubs, Learn, and the account), the pub's name on a hanging sign, and one green Play or Continue
   with the night's goal. Each side button opens a panel over the scene (`#hSheet`, one pane each:
   `#hYou`, `#hPubs`, `#hHow`, `#hMore`), shut by its close button, the dim, or Escape. Look is a part
-  row and a three-wide tile grid; Pubs is the three slot rows; Learn is six clips with a line each
-  (`bar/howto/*.mp4`, a poster `.jpg` each); the gear's Settings holds sound, the account, start over,
+  row and a three-wide tile grid; Pubs is the three slot rows; Learn is nine clips with a line each
+  (`CLIPS` in `main.js`, `bar/howto/*.mp4`, a poster `.jpg` each); the gear's Settings holds sound, the account, start over,
   delete and more games. The house style is brass rims on warm walnut, Fraunces for names and titles,
   Figtree for the rest (Google Fonts). The frame loop holds the sim while it shows.
 - **Slots**: `createStore({ slot })` keeps slot 1 on the old keys and adds `.s2`/`.s3` for the others. The
   API takes `slot` (query on GET, body on POST). `GET /api/bar/slots` lists what is in each slot without
   making anything; `POST /api/bar/drop` deletes one. SQL: `supabase/194_bar_slots.sql`. The slot in use is
   `rtbar.slot` on the device.
-- **Recording the clips**: a scratch Playwright script with `page.clock` plays the bot at speed until a
-  moment it wants, then taps it at normal speed and screenshots frames; ffmpeg makes a 264x352 h264 mp4.
-  Re-record when the look changes enough that a clip no longer matches the game, and bump the clips' `?v=`
-  in `main.js` (`hHow`). Watch for the moment inside the page (a `requestAnimationFrame` check that drops the
-  speed to 1 and turns the bot off), or a fast clock runs past it. Pause the clock a second ahead, then step
-  it 83 ms a frame (12 fps). A rare moment (a guest who needs a ride) is set on one guest in the page's own
-  state rather than waited for: the bot is too careful to make one.
+- **Recording the clips**: `node bar/howto/record.mjs` records them all from real play, and
+  `node bar/howto/record.mjs pour usual` only those. It needs Playwright and an ffmpeg with libx264. It plays the same
+  pub with no page first to find the night and the tick that has the moment, opens the page there, taps what a player
+  would tap, and steps the clock a twelfth of a second a picture. Each clip is a 264x352 h264 mp4 of a few seconds
+  whose end fades into its start. `--look DIR` keeps every frame uncropped, to check. Record again when the look of the
+  game moves on, look at every clip, and bump `CLIP_V` in `main.js`.
 
 ## What you pour decides what you are (2026-12-03)
 
@@ -309,10 +318,13 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 - **The sheet.** Icon tabs (the open one slides into view), a title for each tab, the cash as a chip, and a price
   pill on every row: buy, done (a check), can't afford, or locked (a padlock). Seats and decor are a grid of cards.
   The vibe meter sits at the bottom, except on Staff and Events. On a desktop the sheet is a panel on the right.
-- **Pictures (`snap.js`).** A second, small offscreen renderer draws a person or a floor piece once in the studio
-  light and keeps it as an image. `<img data-snap="key">` is filled one per frame by `snap.fill(root)`. A person's
-  key is their look and the options people.js draws them with; a piece's key is `i:` and its id. The room's
-  renderer is never touched.
+- **Pictures (`snap.js`).** A second, small offscreen renderer draws a thing once in the studio light and keeps it as an
+  image. `<img data-snap="key">` is filled one per frame by `snap.fill(root)`, what is on screen first. The key says what:
+  `p:` a person (their look, and the options people.js draws them with), `i:id:level` a piece to furnish with, on the floor
+  or on a wall, `u:id` an upgrade (`drawUpgrade` in `render.js`), `l:id:level:styles` a piece at a level (`buildRoom` with
+  `only`), `s:kind:id` a style on what wears it, `x:id` a bigger pub with the new part lit. Each is built by the room's own
+  code and the camera backs off until all of it is in the picture, so a new one needs nothing here. The room's renderer is
+  never touched. The browser check opens every page of the shop and fails on a blank, flat or cut off picture.
 - **The hire screen (`#hire`).** Posting an ad opens it on the first applicant, one card at a time like a card you
   flip: name, role, wage, a 3D portrait with their average, a row for each rating, an overall bar, a line they say
   (`recruit.says`), their tags, the signing fee, and Hire. Swipe or the arrows move through them; a dot each.

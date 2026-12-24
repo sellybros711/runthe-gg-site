@@ -263,10 +263,13 @@ const clubRec = (L) => { const s = L.season; return s && !s.amateur && L.team &&
 const ringCount = (L) => (L.history || []).filter((h) => (h.aw || []).indexOf('champ') >= 0).length;
 /* [id, applies, line]. Lines are short and say one thing. A place name for a
    program takes a singular verb; a club's nickname is plural. */
+/* His first season, once there is one: a club, and a camp to go to. The weeks
+   before the draft and draft night are the league's calendar and not his yet. */
+const rookieYear = (L) => nbaSeasons(L) === 0 && !!L.team && !!L.season && ['drafted', 'pre', 'early', 'mid', 'late', 'po'].indexOf(L.phase) >= 0;
 const NARR_NBA = [
-  ['rookie1', (L) => nbaSeasons(L) === 0 && L.phase !== 'off', () => 'Your first NBA season. You still check the schedule twice.'],
-  ['rookie2', (L) => nbaSeasons(L) === 0 && L.phase !== 'off', () => 'Rookie year. You still get lost in the tunnels under the arena.'],
-  ['rookie3', (L) => nbaSeasons(L) === 0 && L.phase !== 'off', () => 'A year ago you were a prospect. Now your name is on a locker.'],
+  ['rookie1', (L) => rookieYear(L), () => 'Your first NBA season. You still check the schedule twice.'],
+  ['rookie2', (L) => rookieYear(L), () => 'Rookie year. You still get lost in the tunnels under the arena.'],
+  ['rookie3', (L) => rookieYear(L), () => 'A year ago you were a prospect. Now your name is on a locker.'],
   ['year2', (L) => nbaSeasons(L) === 1, () => 'Year two. The league has film on you now.'],
   ['cyear', (L) => L.contract && L.contract.years === 1 && !SUMMERY[L.phase], () => 'Contract year. Every box score is a job interview.'],
   ['hot', (L) => { const s = clubRec(L); return s && s.w - s.l >= 10; }, (L) => { const s = clubRec(L); return 'The ' + nick(L.team) + ' are ' + s.w + '-' + s.l + '. The city is starting to believe.'; }],
@@ -509,7 +512,17 @@ const OPT_ALT = {
     'Rise up and dunk on him': ['Put him on a poster', 'Take off and finish'],
     'Lay it in': ['Just lay it up', 'Take the easy two'],
     'Chase him down': ['Run him down', 'Go for the chase-down'],
-    'Let it go': ['Let him have it', 'Save your legs'],
+    'Let it go': ['Let him have it', 'Give him the two'],
+    /* The four that had one wording each, met more often since a season's big
+       nights can put the ball in your hands too (beats.js). */
+    'Guard him yourself': ['Take the assignment', 'Pick him up yourself', 'Stay in front of him'],
+    'Send the double team': ['Bring a second man', 'Double him early'],
+    'Back him down and score': ['Go to work on the block', 'Back him all the way in'],
+    'Kick it out to a shooter': ['Find a shooter', 'Kick it to the corner'],
+    'Call for the lob': ['Point at the rim', 'Go get the lob'],
+    'Let him lay it in': ['Let him finish it', 'Run the lane for him'],
+    'Jump the passing lane': ['Shoot the gap', 'Go for the steal'],
+    'Stay in your stance': ['Stay home', 'Play it straight up'],
   },
   tm_lost_media: {
     'Back the front office': ['Trust the front office', 'Give the company answer'],
@@ -543,21 +556,22 @@ const TITLE_ALT = {
   coach_talk: [() => 'A minute with the coach', () => 'Your turn in the coach\'s office'],
 };
 const MOMENT_SAY = {
-  buzzer: [['Tied, eight seconds left. Who takes it?', 'Eight seconds. Tied. Your ball.', 'The play broke. The ball found you.'],
+  buzzer: [['The clock says eight. It\'s yours.', 'Tie game, and the play is dead', 'Tied, eight seconds left. Who takes it?', 'Eight seconds. Tied. Your ball.', 'The play broke. The ball found you.'],
     [(o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.', (o) => 'The ' + o + ' switch everything. Eight seconds, and you have it.', (o) => 'Tie game against the ' + o + '. Your number gets called.']],
-  ft: [['Down one, two free throws', 'Two shots to win it', 'The line, down one'],
-    [(o) => 'Fouled with two seconds left against the ' + o + '. The whole building\'s trying to get in your head.', (o) => 'Down one to the ' + o + '. Two free throws. Make both.', (o) => 'The ' + o + ' fans are waving everything they own behind the basket.']],
-  poster: [['One man between you and the rim', 'A runout, and one big in the way', 'He\'s daring you'],
+  ft: [['Two shots. One point down.', 'Everybody else can sit down now', 'Down one, two free throws', 'Two shots to win it', 'The line, down one'],
+    /* WHOSE BUILDING IT IS: only a road crowd works on you at the line. */
+    [(o, home) => 'Fouled with two seconds left against the ' + o + (home ? '. Your whole building is holding its breath.' : '. The whole building\'s trying to get in your head.'), (o) => 'Down one to the ' + o + '. Two free throws. Make both.', (o, home) => home ? 'Your fans go silent behind the basket. The ' + o + ' are up one.' : 'The ' + o + ' fans are waving everything they own behind the basket.']],
+  poster: [['He\'s in the way', 'The lane is open. Almost.', 'One man between you and the rim', 'A runout, and one big in the way', 'He\'s daring you'],
     [(o) => 'A runout against the ' + o + '. Their big\'s planted in the lane, daring you.', (o) => 'You beat everybody down the floor. One ' + o + ' big is waiting.', (o) => 'Open floor against the ' + o + '. Their center wants the charge.']],
-  block: [['He thinks he\'s gone. Chase him?', 'A breakaway the other way', 'Four steps behind'],
+  block: [['He hasn\'t seen you yet', 'Four steps back. Go or don\'t.', 'He thinks he\'s gone. Chase him?', 'A breakaway the other way', 'Four steps behind'],
     [(o) => 'A steal at the other end and a ' + o + ' guard\'s all alone. You\'re four steps behind.', (o) => 'Turnover. A ' + o + ' guard is gone. Can you catch him?', (o) => 'The ' + o + ' bench stands up for the easy two. You\'re still running.']],
-  stop: [['Up one, last possession. Who guards him?', 'One stop to win it', 'Their best scorer, last possession'],
+  stop: [['One stop and it\'s over', 'Their ball. Your problem.', 'Up one, last possession. Who guards him?', 'One stop to win it', 'Their best scorer, last possession'],
     [(o) => 'The ' + o + ' clear out a side for their best scorer. You want the assignment.', (o) => 'One stop beats the ' + o + '. Their star is calling for it.', (o) => 'The ' + o + ' run it through their best man. Who takes him?']],
-  post: [['Down one. You have him on the block.', 'Last shot from the block', 'A mismatch inside'],
+  post: [['Back to the basket, down one', 'Left block. Your office.', 'Down one. You have him on the block.', 'Last shot from the block', 'A mismatch inside'],
     [(o) => 'They feed you on the left block against the ' + o + '. His back is to the rim and so is yours.', (o) => 'You sealed a smaller ' + o + ' defender. The ball is coming.', (o) => 'The ' + o + ' switched. You have a guard on your back.']],
-  lob: [['Two on one. He is looking up for you.', 'The rim is open above him', 'A lob is there'],
+  lob: [['He\'s looking up. So are you.', 'Nobody\'s home at the rim', 'Two on one. He is looking up for you.', 'The rim is open above him', 'A lob is there'],
     [(o) => 'A runout against the ' + o + '. One defender back, and the rim is wide open above him.', (o) => 'Two on one against the ' + o + '. Your guard looks up at you.', (o) => 'The ' + o + ' defender turns his head. The lob is open.']],
-  steal: [['You know this play. Jump it?', 'You saw this on film', 'The same swing pass again'],
+  steal: [['Here comes that pass', 'They\'re about to run it again', 'You know this play. Jump it?', 'You saw this on film', 'The same swing pass again'],
     [(o) => 'The ' + o + ' run the same swing pass you watched on film all week.', (o) => 'You know the ' + o + ' play before they run it.', (o) => 'The ' + o + ' point guard stares down his man. Again.']],
 };
 VARY.moment = (L, c, r) => {
@@ -565,7 +579,7 @@ VARY.moment = (L, c, r) => {
   if (!P) return;
   const o = nick(c.ctx.opp);
   c.title = freshPick(L, 'v:mo:t:' + c.ctx.m, P[0], r);
-  c.text = freshPick(L, 'v:mo:x:' + c.ctx.m, P[1], r)(o);
+  c.text = freshPick(L, 'v:mo:x:' + c.ctx.m, P[1], r)(o, c.ctx.home !== 0); /* no game named is drawn in his own building (scenes.js playSpec) */
 };
 VARY.fa = (L, c, r) => {
   if (!/^Money, minutes or a ring/.test(c.text || '')) return;
@@ -1364,11 +1378,11 @@ const GOAL_ASK = {
     ['{agent} slides the contract over: "Hit this and the next deal gets easier."', '"Pick the clause," {agent:first} says. "I\'ll sell it to them."', '{agent:first} calls from an airport: "One incentive. Make it one you hit."'], (L) => !!L.contract && L.contract.years <= 2],
   beat: [['Going on the record?', '{beat} wants a quote for Sunday', 'A goal, in print', 'The preseason interview'],
     ['{beat} has the recorder out: "One goal. It runs in Sunday\'s paper."', '{beat} asks the question every reader wants answered.', '"What would make this year a success?" {beat} asks. The recorder blinks.'], (L) => L.m.fame >= 30],
-  trainer: [['WHY?', 'The whiteboard question', '{trainer:first} wants a reason', 'One word on the board'],
-    ['{trainer} writes one word on the whiteboard and waits for your answer.', '{trainer} won\'t start the workout until you say it.', 'Six in the morning. {trainer:first} asks what all this is for.'], () => true],
-  mom: [['What\'s this year about, baby?', 'Your mom has a question', 'Sunday dinner, and a question', 'Mom wants to know the plan'],
+  trainer: [['What are you chasing?', 'What goes on the whiteboard?', '{trainer:first} wants to know the goal', 'One goal before you lift'],
+    ['{trainer} uncaps a marker and waits for your answer.', '{trainer} won\'t start the workout until you say it.', 'Six in the morning. {trainer:first} asks what all this is for.'], () => true],
+  mom: [['What\'s this year about, baby?', 'Your mom wants one goal', 'Sunday dinner. What are you after?', 'Mom wants to know the plan'],
     ['Your mom asks over Sunday dinner. She\'ll ask again in April.', 'Your mom puts the fork down. "So what\'s this year for?"', 'Your mom calls, like every Sunday. This time she wants a goal.'], () => true],
-  self: [['One goal on the mirror', 'A note to yourself', 'Nobody has to know', 'Your phone\'s lock screen'],
+  self: [['One goal on the mirror', 'A goal, in your own handwriting', 'A goal nobody else has to know', 'The goal on your lock screen'],
     ['Nobody else will see it. You will, every single morning.', 'You write it on tape and stick it on the mirror.', 'You set it as your lock screen. You\'ll see it fifty times a day.'], () => true],
 };
 const BACK_SAY = {

@@ -51,7 +51,18 @@
   var SHELL_WORD = { zero: 'Nobody deep', one: 'One deep', two: 'Two deep' };
   var SHELL_TIP = { zero: "Nobody deep. They're coming. Get it out fast.", one: 'One safety in the middle. Get a man on him.', two: 'Two safeties deep. Attack the middle.' };
   function roundsText(n) { return n <= 0 ? '' : n === 1 ? 'round 1' : n === 2 ? 'rounds 1 and 2' : 'rounds 1 to ' + n; }
-  function playName(p) { try { return A.nameFor(p); } catch (e) { return 'your play'; } }
+  /* a card's play goes by its card's name ("Smash"), as Call it showed it (QA, 2026-12-21: the
+     names built from routes read "Ace Curl Corner Curl Corner"); a drawn play by its routes */
+  var cardNames = null;
+  function cardName(p) {
+    if (!cardNames) {
+      cardNames = {};
+      var TR = window.FAW_TRIVIA && (window.FAW_TRIVIA.core || window.FAW_TRIVIA);
+      try { (TR && TR.pool ? TR.pool() : []).forEach(function (it) { cardNames[JSON.stringify(H.canon(it.play))] = it.concept; }); } catch (e) {}
+    }
+    try { return cardNames[JSON.stringify(H.canon(p))] || null; } catch (e) { return null; }
+  }
+  function playName(p) { var c = cardName(p); if (c) return c; try { return A.nameFor(p); } catch (e) { return 'your play'; } }
 
   /* ---------- the shootout now ---------- */
   function state() { var m = cur(); return m ? H.replay(m) : null; }
@@ -324,18 +335,24 @@
     $('h2dStep').textContent = 'Round ' + rn + ' · your turn on offense';
     $('h2dWho').textContent = poss(them()) + ' call';
     $('h2dNeed').textContent = !second ? 'Score to put it on ' + themMid() + '.' : second === 'td' ? 'Score to keep it going.' : 'Score now and you win.';
-    $('h2Hand').hidden = true; $('h2TestOut').hidden = true;
+    $('h2Hand').hidden = true; $('h2TestOut').hidden = true; $('h2Cards').textContent = 'Pick a card instead';
+    /* an empty board is a dead end on a first visit (QA, 2026-12-21): with no play drawn yet, the
+       cards are dealt open, and drawing stays one drag away */
+    var ready = false; try { ready = H.ready(H.canon(A.draft.play)); } catch (e) {}
+    if (!ready) cards();
     look(A.draft.play);
   }
   function cards() {
     var m = cur(), st = H.replay(m), box = $('h2Hand');
-    if (!box.hidden) { box.hidden = true; return; }
+    var btn = $('h2Cards');
+    if (!box.hidden) { box.hidden = true; if (btn) btn.textContent = 'Pick a card instead'; return; }
+    if (btn) btn.textContent = 'Hide the cards';
     box.textContent = '';
     var hand = window.FAW_CALLS.deal(SC, H.roundSeed(m.seed, st.next.round));
     hand.forEach(function (h) {
       box.appendChild(el('button', { type: 'button', class: 'h2deal ' + h.type, on: { click: function () {
         A.setDraft({ play: A.copy(h.play), name: h.concept, nameEdited: true, tag: A.tagOf(h.play), fav: false, notes: '', situations: [], ref: null });
-        box.hidden = true; $('h2TestOut').hidden = true;
+        box.hidden = true; $('h2TestOut').hidden = true; if ($('h2Cards')) $('h2Cards').textContent = 'Pick a card instead';
         if (window.FAW_STUDIO.refresh) window.FAW_STUDIO.refresh();
       } } }, [el('span', { class: 'ctype', text: h.label }), T.thumb(h.play, 132, 84, { distance: SC.distance, reads: false }), el('b', { text: h.concept }), el('small', { text: h.setName })]));
     });
@@ -397,7 +414,7 @@
       stamp.className = 'stamp ' + (r.win === mine ? 'td' : 'lose');
       $('stampBig').textContent = r.win ? (mine ? 'Touchdown!' : 'Touchdown') : 'Stopped!';
     }
-    $('stampSub').textContent = st.over ? 'Stopped in round ' + st.rounds.length : w ? caption(st.rounds[w.round - 1].res[w.side]) : '';
+    $('stampSub').textContent = st.over ? (st.winner === m.me ? 'Won it in round ' : 'Stopped in round ') + st.rounds.length : w ? caption(st.rounds[w.round - 1].res[w.side]) : '';
     /* a short stage keeps the stamp above the card */
     stamp.style.top = st0.clientHeight < 700 ? '12%' : '';
     stamp.hidden = false;

@@ -1,0 +1,46 @@
+name: Floor General SQL
+
+# Floor General's board (supabase/204_floor_general_board.sql) against a real
+# Postgres: the migration twice (it must be safe to run again), then its checks.
+# Path filtered: it runs only when the SQL or its test changes.
+#
+# Locally (with a Postgres on hand): bash supabase/test/floor_general_board.sh
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/204_floor_general_board.sql'
+      - 'supabase/188_guest_names_camel.sql'
+      - 'supabase/test/floor_general_board*'
+      - '.github/workflows/floor-general-sql.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/204_floor_general_board.sql'
+      - 'supabase/188_guest_names_camel.sql'
+      - 'supabase/test/floor_general_board*'
+      - '.github/workflows/floor-general-sql.yml'
+  workflow_dispatch: {}
+
+concurrency:
+  group: floor-general-sql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: The migration twice, then its checks
+        run: bash supabase/test/floor_general_board.sh

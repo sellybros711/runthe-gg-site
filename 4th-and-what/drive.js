@@ -146,9 +146,13 @@
   function word(n) { return WORDS[n] || String(n); }
   function plural(n, one, many) { return n === 1 ? one : many; }
   function short(name) { return String(name || '').split(' · ')[0] || 'Your play'; }
+  /* a saved snap keeps the name its card had ("Smash"), not one built from its routes (QA,
+     2026-12-21: "Ace Curl Corner Curl Corner"); a play from your playbook keeps its own name */
+  function nameOf(e) { return e.card && e.card !== 'own' && e.name ? (e.card === 'mine' ? e.name : short(e.name)) : A.nameFor(e.play); }
   /* the last snap, above Call it: "+4 · 0:07" and what the clock did */
   function lastOf(st) { return st.log.length ? st.log[st.log.length - 1] : null; }
-  function lastTag(e) { return e.kind === 'spike' ? '0 · ' + clockText(e.runoff) : gainText(e.yards) + ' · ' + clockText(e.runoff + e.t); }
+  /* the tag over Call it: what the snap gained and the clock it took ("No gain", not "0", QA 2026-12-21) */
+  function lastTag(e) { return e.kind === 'spike' ? 'Spike · ' + clockText(e.runoff) : (e.yards ? gainText(e.yards) : 'No gain') + ' · ' + clockText(e.runoff + e.t); }
   /* a timeout called since the last snap */
   function timedOut(st) { var t = st.tos[st.tos.length - 1]; return !!t && t.k === st.k; }
   function lastLine(e, running) {
@@ -157,7 +161,7 @@
     if (e.outcome === 'incomplete' || e.outcome === 'throwaway') return n + 'Incomplete. The clock is stopped.';
     if (e.outcome === 'sack') return n + 'Sacked. The clock is moving.';
     if (e.oob) return n + (e.first ? 'First down, out of bounds.' : 'Out of bounds.') + ' The clock is stopped.';
-    return n + (e.first ? 'First down. ' : '') + 'Tackled in bounds. ' + (running ? "The clock's moving." : 'The clock is stopped.');
+    return n + (e.first ? 'First down. ' : '') + 'Tackled in bounds. ' + (running ? 'The clock is moving.' : 'The clock is stopped.');
   }
   /* a row of the drive card: down and distance, what happened, the gain, the clock after */
   function rowOf(e) {
@@ -167,7 +171,8 @@
   /* a big snap: a touchdown, a 3rd or 4th down converted, or 15 yards or more */
   function isBig(e) { return e.kind === 'play' && (e.td || (e.first && e.down >= 3) || e.yards >= 15); }
   function fourths(st) { var n = 0, c = 0; st.log.forEach(function (e) { if (e.kind === 'play' && e.down === 4) { n++; if (e.win) c++; } }); return { n: n, c: c }; }
-  function used(st) { return st.start - st.clock; }
+  /* the clock used, as the clock read it: 1:47 to 1:37 is 0:10, never 0:11 from the tenths (QA, 2026-12-22) */
+  function used(st) { return (Math.ceil(st.start / 10) - Math.ceil(st.clock / 10)) * 10; }
   function headText(st) {
     if (won(st)) return 'Touchdown!';
     return st.over === 'time' ? 'Time' : st.over === 'pick' ? 'Picked off' : st.over === 'fumble' ? 'Fumbled' : st.over === 'safety' ? 'Safety' : 'Stopped';
@@ -183,7 +188,7 @@
     var f = fourths(st), last = lastOf(st), out = [];
     if (f.n && won(st)) out.push(word(f.n) + ' 4th ' + plural(f.n, 'down', 'downs') + '. ' + (f.c === f.n ? (f.n === 1 ? 'Converted.' : word(f.c) + ' conversions.') : word(f.c) + ' converted.'));
     else if (f.c) out.push(word(f.c) + ' 4th ' + plural(f.c, 'down', 'downs') + ' converted.');
-    if (won(st) && last && last.kind === 'play') out.push('The last snap took ' + (last.t / 10).toFixed(1) + ' s off the clock.');
+    if (won(st) && last && last.kind === 'play') out.push('The last snap took ' + clockText(last.t) + ' off the clock.');
     else if (st.over === 'time') out.push('Out of time at ' + spotWords(st.ballOn) + '. ' + st.ballOn + ' yards to go.');
     else if (!won(st) && last) out.push(({ pick: 'Picked off', fumble: 'Fumbled', safety: 'A safety' }[st.over] || 'Stopped') + ' on ' + ddText(last.down, last.distance, last.ballOn).replace('&', 'and') + ' at ' + spotWords(last.ballOn) + '.');
     if (!out.length) out.push(word(st.snaps) + ' ' + plural(st.snaps, 'snap', 'snaps') + '. ' + clockText(used(st)) + ' off the clock.');
@@ -233,6 +238,9 @@
   st = load(KEY); if (st && st.v !== 1) st = null;
   function track(n, p) { if (root.FAW_EVENTS) root.FAW_EVENTS.track(n, p); }
   function hash() { if (location.hash !== '#drive') history.replaceState(null, '', '#drive'); }
+  /* back on Call it inside the drill is the same screen: no new history entry for each snap
+     (QA, 2026-12-21: two snaps took three Backs to reach Home) */
+  function toCall() { if (A.current() === 'call' && location.hash === '#drive') history.replaceState(null, '', '#call'); A.show('call'); hash(); }
 
   function fresh(level) { st = newDrive(root.FAW_RNG.freshSeed(), level); st.started = false; save(KEY, st); }
   function apply() {
@@ -311,18 +319,37 @@
     var t = $('drvTO');
     t.disabled = !canTimeout(st);
     t.querySelector('small').textContent = !st.to ? 'None left.' : !st.running ? st.to + ' left.' : 'Stops it. ' + st.to + ' left.';
+    /* the runoff would take the last of the clock (QA, 2026-12-21): with a timeout or a spike left,
+       Snap it waits for one, so a drive never ends at 0:00 with timeouts in the pocket */
+    var save = out && (canTimeout(st) || canSpike(st));
+    t.classList.toggle('warn', save && canTimeout(st)); sp.classList.toggle('warn', save && !canTimeout(st));
+    if (save) { $('cSnap').disabled = true; $('cSnapTxt').textContent = canTimeout(st) ? 'Call timeout first' : 'Spike it first'; }
+    else {
+      /* nothing left to stop it: the tap ends the drive, and the button says so (QA, 2026-12-22) */
+      var ready = !!document.querySelector('#cCards .ccard[aria-pressed="true"]');
+      if (out && st.running) { $('cSnap').disabled = false; $('cSnapTxt').textContent = 'Out of time'; }
+      else if (/first$|^Out of time$/.test($('cSnapTxt').textContent)) { $('cSnap').disabled = !ready; $('cSnapTxt').textContent = ready ? 'Snap it' : 'Pick a play'; }
+    }
   }
   $('cCards').addEventListener('click', function () { if (active) renderClock(); });
+  /* Out of time with no card picked: the tap still ends the drive (a picked card ends it in blocked()) */
+  $('cSnap').addEventListener('click', function () {
+    if (!active || !st || !st.started || st.over || canTimeout(st) || canSpike(st)) return;
+    var own = ownPicked();
+    if (st.running && atSnap(st, own) <= 0) blocked(own ? 'own' : 'card');
+  });
   $('drvStart').addEventListener('click', function () {
     st.started = true; save(KEY, st); wasBest = false;
     track('drive_start', { level: st.level });
     render();
+    /* the field was laid out under the intro: lay it out again now Snap it shows */
+    if (root.FAW_CALLS && root.FAW_CALLS.redraw) root.FAW_CALLS.redraw();
   });
   $('drvSpike').addEventListener('click', function () {
     if (!canSpike(st)) return;
     st = spike(st); save(KEY, st);
     if (root.FAW_FEEL) root.FAW_FEEL.play('whistle');
-    apply(); A.show('call'); hash();
+    apply(); toCall();
   });
   $('drvTO').addEventListener('click', function () {
     if (!canTimeout(st)) return;
@@ -341,6 +368,9 @@
     if (!active || !st || st.over) return false;
     if (!st.started) return true;
     if (atSnap(st, huddleOf(card)) > 0) return false;
+    /* a timeout or a spike would save it: back to Call it, where Snap it says which (QA, 2026-12-21:
+       Draw your own snapped from the Studio, past that wait, and the drive ran out with timeouts left) */
+    if (canTimeout(st) || canSpike(st)) { A.show('call'); hash(); return true; }
     st = expire(st); finish(); showCard(st);
     return true;
   }
@@ -380,7 +410,7 @@
     liveRes = null;
     if (!active) return;
     if (st.over) { showCard(st); return; }
-    $('watch').hidden = true; apply(); A.show('call'); hash();
+    $('watch').hidden = true; apply(); toCall();
   }
   /* the drive is over: the events, the best, and the drive kept for the card */
   function finish() {
@@ -426,6 +456,7 @@
     $('drvCard').hidden = false;
   }
   function film(d, e) {
+    if (root.FAW_3D && root.FAW_3D.pending()) { root.FAW_3D.ready(function () { if (active && !$('drvCard').hidden) film(d, e); }); return; }
     var r = resOf(e);
     filming = true; document.body.classList.add('drvfilm');
     $('drvCard').hidden = true; $('stamp').hidden = true;
@@ -443,7 +474,7 @@
     else if (!$('drvCard').hidden) { $('drvCard').hidden = true; if (shown === st && st.over) A.show('home'); }
   });
   function saveOne(e) {
-    A.saveDialog(A.copy(e.play), { distance: e.distance, tag: A.tagOf(e.play), done: function (bk, entry) {
+    A.saveDialog(A.copy(e.play), { name: nameOf(e), distance: e.distance, tag: A.tagOf(e.play), done: function (bk, entry) {
       if (e.callKey) { B.countSnap(entry, Math.min(e.distance, e.ballOn), e.callKey, e.win, 'nfl'); A.store.putStats(bk); }
       A.toast('drvToast', 'Saved to ' + bk.name + '.');
       track('save', { kind: 'play' });
@@ -453,7 +484,7 @@
      each once, none that is in it already */
   $('drvSaveAll').addEventListener('click', function () {
     var list = savable(shown || st); if (!list.length) return;
-    if (!A.signedIn()) { A.saveDialog(A.copy(list[0].play), { distance: list[0].distance }); return; }
+    if (!A.signedIn()) { A.saveDialog(A.copy(list[0].play), { name: nameOf(list[0]), distance: list[0].distance }); return; }
     A.openStore().then(function () {
       var books = A.store.books();
       A.fill($('drvAllBook'), books.map(function (b) { return [b.id, b.name]; }).concat([['__new', 'A new playbook']]), books[0] ? books[0].id : '__new');
@@ -468,7 +499,7 @@
     b.plays.forEach(function (p) { have[JSON.stringify(p.play)] = 1; });
     list.forEach(function (e) {
       if (have[JSON.stringify(e.play)]) { skip++; return; }
-      var entry = B.newPlay(b, e.play, { distance: e.distance, name: A.nameFor(e.play), tag: A.tagOf(e.play) });
+      var entry = B.newPlay(b, e.play, { distance: e.distance, name: nameOf(e), tag: A.tagOf(e.play) });
       if (e.callKey) B.countSnap(entry, Math.min(e.distance, e.ballOn), e.callKey, e.win, 'nfl');
       b.plays.push(entry); n++;
     });
@@ -501,6 +532,8 @@
     var t = $('hDriveT'); if (!t) return;
     var live = st && st.started && !st.over, b = load(BEST), L = levelOf(0);
     t.textContent = live ? 'Resume drive' : 'Two-Minute Drill';
+    /* the card's scoreboard shows the clock the drive really starts with (QA, 2026-12-21: it said 2:00) */
+    if ($('hDriveClk')) $('hDriveClk').textContent = clockText((live ? st.clock : L.clock * 10));
     $('hDriveSub').textContent = live ? ddText(st.down, st.distance, st.ballOn) + ' · ' + spotText(st.ballOn) + ' · ' + clockText(st.clock) + ' left.'
       : b && b.row ? 'Best: ' + b.row + (b.row === 1 ? ' drive won.' : ' drives in a row.') : 'Down ' + L.deficit + '. ' + clockText(L.clock * 10) + ' left. Only a touchdown wins it.';
   }

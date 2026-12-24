@@ -772,7 +772,13 @@ function playChunk(L, chunk, beats) {
     s.g = g;
     if (rng() < gameP(net, home)) { s.w++; box[box.length - 1][3] = 1; } else s.l++;
   }
+  /* The minutes cost the body, and the feed says so. The size is his minutes a
+     night over the stretch, games missed or not, so a stretch he sat out is
+     not put on minutes he never played. */
+  const was = L.m.health;
   bump(L, { health: -Math.round(role.min * 0.1 * ((to - from + 1) / 27)) });
+  if (L.m.health !== was) beats.push(whyBeat('health', 'Health', was, L.m.health, box.some((r) => r[4] >= 0)
+    ? 'The cost of about ' + per(Math.round(role.min), 'minutes') + ' a night.' : 'The season wears on you, even when you sit.'));
 }
 
 function perGame(s) {
@@ -1276,7 +1282,7 @@ const MOMENTS = {
       { label: 'Drive and kick it out', hint: 'Find the open man', p: 0.38 },
     ] },
   ft: { w: () => 2, scene: 'Free throw line', title: 'Down one, two free throws',
-    text: (L, o) => 'Fouled with two seconds left against the ' + o + ". The whole building's trying to get in your head.",
+    text: (L, o) => 'Down one to the ' + o + '. Two free throws. Make both.',
     opts: (L) => [
       { label: 'Step right to the line', hint: feel(L.rt.sho, 'Your stroke is automatic', 'Breathe and shoot', 'Hope your form holds'), p: clamp(0.6 + (L.rt.sho - 50) * 0.006 + (L.rt.iq - 50) * 0.002, 0.42, 0.95), play: 'ft' },
       { label: 'Let them ice you', hint: 'Two timeouts, a long wait', p: clamp(0.56 + (L.rt.sho - 50) * 0.006 + (L.rt.iq - 50) * 0.004, 0.4, 0.93) },
@@ -1391,7 +1397,7 @@ const DUEL_TEXT = {
     0: { W: 'Both off the rim. {dmate} tips the second one in at the horn.', L: 'Both clank off the rim. The other bench loves it.' } },
   poster: { MW: 'Right on top of him. That one goes on a wall. A win.', ML: 'Right on top of him. Best moment of a bad night.',
     mW: 'He holds his ground. Offensive foul. You win anyway.', mL: 'He holds his ground. Offensive foul. A long night.' },
-  layup: { MW: 'Two points. Nobody posts it. A win.', ML: 'Two points. Nobody posts it. A loss.', mW: 'It rolls off. You win anyway.', mL: 'It rolls off. A loss.' },
+  layup: { MW: '{Pts} points. Nobody posts it. A win.', ML: '{Pts} points. Nobody posts it. A loss.', mW: 'It rolls off. You win anyway.', mL: 'It rolls off. A loss.' },
   block: { MW: 'Pinned to the glass. He never saw you. A win.', ML: 'Pinned to the glass. It\'s the clip of a loss.',
     mW: 'A step late. And one. You win anyway.', mL: 'A step late. And one. A loss.' },
   letgo: { W: 'Two points for them. Nobody notices. A win.', L: 'Two points for them. Nobody notices. A loss.' },
@@ -1413,24 +1419,28 @@ const DUEL_TEXT = {
 function duelLine(L, card, key, made, won) {
   const t = DUEL_TEXT[key];
   const raw = typeof made === 'number' ? t[made][won ? 'W' : 'L'] : made == null ? t[won ? 'W' : 'L'] : t[(made ? 'M' : 'm') + (won ? 'W' : 'L')];
-  return raw.replace(/\{dmate\}/g, (card.ctx && card.ctx.mate) || 'A teammate');
+  return raw.replace(/\{dmate\}/g, (card.ctx && card.ctx.mate) || 'A teammate')
+    .replace(/\{Pts\}/g, PTS_PLAYED === 3 ? 'Three' : 'Two');
 }
 function momentResolve(L, card, i, rng, touch, touches) {
   const m = MOMENTS[card.ctx.m], o = m.opts(L)[i], opp = nick(card.ctx.opp);
   const f = L.flags, duel = duelOn(L) && card.ctx.won != null, won = !!card.ctx.won;
   const mate = card.ctx.mate;
+  /* A night a season's beat opened (beats.js) is one of many this year, so what
+     it lifts is worth half a rare moment's. What it costs is the same. */
+  const pay = (d) => { if (!card.ctx.b) return d; const o = {}; for (const k in d) o[k] = d[k] > 0 && (k === 'fame' || k === 'morale') ? Math.max(1, Math.floor(d[k] / 2)) : d[k]; return o; };
   if (card.ctx.m === 'ft') {
     const p1 = touched(o.p, touches ? touches[0] : touch, L, touches ? 0 : null), p2 = touched(o.p, touches ? touches[1] : touch, L, touches ? 1 : null);
     const s1 = rng() < p1, s2 = rng() < p2, n = (s1 ? 1 : 0) + (s2 ? 1 : 0);
     if (duel) {
-      if (n === 2) { f.ftIce = (f.ftIce || 0) + 1; bump(L, { fame: 3, morale: 6 }); logIt(L, 'Two free throws with the game on them against the ' + opp + '.', 'gold'); }
-      else if (n === 1) bump(L, { morale: -2 });
-      else { bump(L, { morale: -6 }); logIt(L, 'Missed two at the line against the ' + opp + '.', 'bad'); if (won && mate) relate(L, 'tm', 10, 'He bailed you out at the line.', mate); }
+      if (n === 2) { f.ftIce = (f.ftIce || 0) + 1; bump(L, pay({ fame: 3, morale: 6 })); logIt(L, 'Two free throws with the game on them against the ' + opp + '.', 'gold'); }
+      else if (n === 1) bump(L, pay({ morale: -2 }));
+      else { bump(L, pay({ morale: -6 })); logIt(L, 'Missed two at the line against the ' + opp + '.', 'bad'); if (won && mate) relate(L, 'tm', 10, 'He bailed you out at the line.', mate); }
       return { text: duelLine(L, card, 'ft', n, won), tone: n === 2 ? 'gold' : n === 0 ? 'bad' : '', made: n, won, shots: [s1, s2] };
     }
-    if (n === 2) { f.ftIce = (f.ftIce || 0) + 1; bump(L, { fame: 3, morale: 6 }); logIt(L, 'Two free throws to beat the ' + opp + '.', 'gold'); return { text: 'Two for two. Ice.', tone: 'gold', made: 2 }; }
-    if (n === 1) { bump(L, { morale: -2 }); return { text: 'One of two. You win it in overtime, but the miss nags all night.', tone: '', made: 1 }; }
-    bump(L, { morale: -6 }); logIt(L, 'Missed two at the line against the ' + opp + '.', 'bad');
+    if (n === 2) { f.ftIce = (f.ftIce || 0) + 1; bump(L, pay({ fame: 3, morale: 6 })); logIt(L, 'Two free throws to beat the ' + opp + '.', 'gold'); return { text: 'Two for two. Ice.', tone: 'gold', made: 2 }; }
+    if (n === 1) { bump(L, pay({ morale: -2 })); return { text: 'One of two. You win it in overtime, but the miss nags all night.', tone: '', made: 1 }; }
+    bump(L, pay({ morale: -6 })); logIt(L, 'Missed two at the line against the ' + opp + '.', 'bad');
     return { text: 'Both clank off the rim. The other bench is loving it.', tone: 'bad', made: 0 };
   }
   if (!o.play) {
@@ -1440,11 +1450,11 @@ function momentResolve(L, card, i, rng, touch, touches) {
     const ok = rng() < touched(o.p, touch, L);
     if (duel) {
       const key = { buzzer: 'kick', poster: 'layup', stop: 'double', post: 'kickout', lob: 'layin', steal: 'stance' }[card.ctx.m];
-      bump(L, ok ? { trust: 2 } : { morale: -1 });
+      bump(L, pay(ok ? { trust: 2 } : { morale: -1 }));
       if (card.ctx.m === 'buzzer' && mate) relate(L, 'tm', ok ? 10 : 4, ok ? 'You gave him the last shot and he hit it.' : 'You gave him the last shot.', mate);
       return { text: duelLine(L, card, key, ok, won), tone: ok ? 'good' : '', made: ok, won };
     }
-    bump(L, ok ? { trust: 2 } : { morale: -1 });
+    bump(L, pay(ok ? { trust: 2 } : { morale: -1 }));
     return { text: ok ? 'The right play, and it works.' : "The right play. It just doesn't work.", tone: ok ? 'good' : '', made: ok };
   }
   const made = rng() < touched(o.p + (card.ctx.m === 'buzzer' ? clutchBonus(L) : 0), touch, L);
@@ -1462,11 +1472,11 @@ function momentResolve(L, card, i, rng, touch, touches) {
     if (!duel || won || card.ctx.m !== 'buzzer') f[T[1]] = (f[T[1]] || 0) + 1;
     if (card.ctx.m === 'buzzer' && (!duel || won)) clutchHit(L);
     if (card.ctx.m === 'lob' && mate) relate(L, 'tm', 6, 'He threw you the lob.', mate);
-    bump(L, { fame: card.ctx.m === 'buzzer' || card.ctx.m === 'poster' || card.ctx.m === 'lob' ? 4 : 3, morale: 5 });
+    bump(L, pay({ fame: card.ctx.m === 'buzzer' || card.ctx.m === 'poster' || card.ctx.m === 'lob' ? 4 : 3, morale: 5 }));
     logIt(L, { buzzer: duel && !won ? 'Forced overtime at the horn against the ' + opp + '.' : 'Hit a shot at the horn against the ' + opp + '.', poster: 'Dunked on a ' + opp + ' big.', block: 'A chase-down block against the ' + opp + '.', stop: 'Got the last stop against the ' + opp + '.',
       post: 'Scored on the block against the ' + opp + '.', lob: 'Threw down a lob against the ' + opp + '.', steal: 'Jumped the lane and took it the distance against the ' + opp + '.' }[card.ctx.m], 'gold');
   } else {
-    bump(L, { morale: -3 });
+    bump(L, pay({ morale: -3 }));
     if (duel && won && mate && (card.ctx.m === 'buzzer' || card.ctx.m === 'stop' || card.ctx.m === 'post')) relate(L, 'tm', 8, 'He saved the night you missed.', mate);
   }
   if (duel) return { text: duelLine(L, card, card.ctx.m, made, won), tone: made ? 'gold' : 'bad', made, won };
@@ -1547,15 +1557,17 @@ ANSWER.clutch = function(L, card, i, opt, rng, beats, touch, touches) {
   }
   cur.games.push(made ? 1 : 0);
   if (made) { cur.w = 4; L.flags.g7 = (L.flags.g7 || 0) + 1; clutchHit(L, beats); remember(L, 'g7.made', true); bump(L, { fame: 10, morale: 10 }); text = 'Good! Series over. You\'ll be watching that one for the rest of your life.'; tone = 'gold'; }
-  else { cur.l = 4; bump(L, { morale: -10 }); text = 'No good. The whole building goes quiet.'; tone = 'bad'; }
+  else { cur.l = 4; bump(L, { morale: -10 }); text = 'No good. ' + g7Hush(card); tone = 'bad'; }
   logIt(L, 'Game 7 against the ' + nick(cur.opp) + ': ' + (made ? 'hit the winner.' : 'missed the last shot.'), made ? 'gold' : 'bad');
   endSeries(L, beats);
   return { text, tone, made, won, shots, contest };
 };
+/* A lost Game 7 is quiet at home and loud on the road. */
+const g7Hush = (card) => card.ctx && (card.ctx.home === false || card.ctx.home === 0) ? 'Their whole building erupts.' : 'The whole building goes quiet.';
 /* The last possession of a duel game, told by what you did and how it went. */
 const G7_TEXT = {
   shot: { MW: 'Good! Series over. You\'ll watch that one for the rest of your life.', ML: 'Good! Then they go the length of the floor in 1.4 seconds. Series over the wrong way.',
-    mW: 'No good. {dmate} flies in and tips it home at the horn. Series!', mL: 'No good. The whole building goes quiet.' },
+    mW: 'No good. {dmate} flies in and tips it home at the horn. Series!', mL: 'No good. {quiet}' },
   pass: { MW: 'You draw two and find {dmate}. Splash. Series!', ML: 'You find {dmate}. He buries it. They answer at the horn.',
     mW: 'The pass is late. {dmate} forces it up and it rolls in. Series!', mL: 'The pass is late. The shot clock beats him. Series over.' },
 };
@@ -1576,7 +1588,7 @@ function duelGame(L, base, made, rng, card, i, beats, label) {
   }
   if (i === 3 && mate) relate(L, 'tm', made ? 16 : 8, 'You trusted him with the last possession of ' + label + '.', mate);
   else if (!made && won && mate) relate(L, 'tm', 10, 'He saved you in ' + label + '.', mate);
-  const text = (label === 'Game 7' ? G7_TEXT : AM_TEXT)[i === 3 ? 'pass' : 'shot'][(made ? 'M' : 'm') + (won ? 'W' : 'L')].replace(/\{dmate\}/g, mate || 'A teammate');
+  const text = (label === 'Game 7' ? G7_TEXT : AM_TEXT)[i === 3 ? 'pass' : 'shot'][(made ? 'M' : 'm') + (won ? 'W' : 'L')].replace(/\{dmate\}/g, mate || 'A teammate').replace('{quiet}', g7Hush(card));
   return { won, text };
 }
 // ─── the offseason ──────────────────────────────────────────────────────────

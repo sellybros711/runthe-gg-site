@@ -16,8 +16,8 @@
      audit. Take the noindex off and this page joins the reviewed site, and it is not
      ready to be reviewed. -->
 <meta name="robots" content="noindex, nofollow">
-<title>Run The Floor: NBA History Games | RunThe.GG</title>
-<meta name="description" content="Run The Floor: fix a real NBA team at the trade deadline, pass the ball through real teammates, hold the court against history, or draft a starting five under a $120M cap.">
+<title>Run The Floor: Build a Player, Live an NBA Life | RunThe.GG</title>
+<meta name="description" content="Build a player and live his whole NBA life, from high school to the Hall of Fame. Every call is yours. Daily puzzles and a five spin draft too.">
 <meta name="theme-color" content="#0d1117">
 <!-- an iPhone opens it full screen from the home screen, under a plain black status bar (batch 6) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -38,21 +38,21 @@
      questions are unrelated and only one of them is about launching.
 
      hoops/og.png is built by hoops/build/og.mjs from hoops/og-source.html. -->
-<meta property="og:title" content="Run The Floor: NBA History Games">
-<meta property="og:description" content="Run The Floor: fix a real NBA team at the trade deadline, pass the ball through real teammates, hold the court against history, or draft a starting five under a $120M cap.">
+<meta property="og:title" content="Run The Floor: Build a Player. Live an NBA Life.">
+<meta property="og:description" content="Build a player and live his whole NBA life, from high school to the Hall of Fame. Every call is yours. Daily puzzles and a five spin draft too.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="RunThe.GG">
 <meta property="og:url" content="https://runthe.gg/hoops/">
 <meta property="og:locale" content="en_US">
-<meta property="og:image" content="https://runthe.gg/hoops/og.png?v=2">
+<meta property="og:image" content="https://runthe.gg/hoops/og.png?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Run The Floor: draft an NBA starting five under a $120M cap and play all 82 games. The five roster spots shown as PG, SG, SF, PF and C.">
+<meta property="og:image:alt" content="Run The Floor, career mode: build a player, live an NBA life. Three pixel art players on an arena floor, one in orange with the ball.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Run The Floor: Free NBA History Games">
-<meta name="twitter:description" content="Fix a real NBA team at the trade deadline, pass the ball through real teammates, hold the court against history, or draft a starting five under a $120M cap.">
-<meta name="twitter:image" content="https://runthe.gg/hoops/og.png?v=2">
-<meta name="twitter:image:alt" content="Run The Floor: draft an NBA starting five under a $120M cap and play all 82 games.">
+<meta name="twitter:title" content="Run The Floor: Build a Player. Live an NBA Life.">
+<meta name="twitter:description" content="Build a player and live his whole NBA life, from high school to the Hall of Fame. Every call is yours. Daily puzzles and a five spin draft too.">
+<meta name="twitter:image" content="https://runthe.gg/hoops/og.png?v=3">
+<meta name="twitter:image:alt" content="Run The Floor, career mode: build a player, live an NBA life.">
 <link rel="manifest" href="manifest.webmanifest">
 <!-- THE MARK IS AN 8-BIT BALL, built by hoops/build/logo.mjs from one pixel grid. The
      favicons are the 15 cell ball at 1x, 2x and 3x rather than one image scaled, because a
@@ -64,6 +64,11 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="preload" href="fonts/archivo-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/anton-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
+<!-- THE LEAGUE STARTS DOWNLOADING WITH THE PAGE. page.js asks for it only once
+     every script above it has run, so on a phone it used to wait behind them.
+     The href is the one shell.js fetches, character for character (check-home
+     7 holds the pair), or the browser downloads it twice. -->
+<link rel="preload" href="data/players.json?v=5" as="fetch" crossorigin="anonymous">
 <!-- THE FONTS ARE SERVED FROM THIS SITE. They used to come from Google Fonts,
      loaded as print media so a slow or blocked host could not hold the boot
      script hostage (measured: 13 seconds to a playable page with the host
@@ -261,7 +266,7 @@
   .hud{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;}
   .hud .cell{flex:1 1 0;min-width:92px;background:rgba(255,255,255,.035);
     border:1px solid var(--line);border-radius:9px;padding:8px 10px;}
-  .hud .label{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;
+  .hud .label{font-size:10px;letter-spacing:.13em;text-transform:uppercase;
     color:var(--dim);font-weight:800;}
   .hud .value{font-family:var(--num);font-variant-numeric:tabular-nums;font-size:17px;font-weight:700;margin-top:1px;}
   .hud .value.warn{color:var(--gold);} .hud .value.bad{color:var(--red);}
@@ -313,7 +318,7 @@
      other chip on a tile is an outline around a number, so hardware has to be
      the one thing that is not, or it reads as another statistic. */
   .badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;align-items:center;}
-  .awd{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.05em;
+  .awd{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.05em;
     text-transform:uppercase;padding:3px 7px;border-radius:5px;
     background:linear-gradient(180deg,#fde68a,#d19410);color:#2a1b02;
     border:1px solid #f0c25a;box-shadow:0 1px 4px rgba(0,0,0,.45);
@@ -322,7 +327,7 @@
      a roster of MVPs. */
   .awd.minor{background:linear-gradient(180deg,#e3c883,#a67c24);border-color:#c2a04a;
     box-shadow:0 1px 3px rgba(0,0,0,.4);}
-  .awdmore{font-size:9.5px;font-weight:800;letter-spacing:.04em;color:#e0b64a;
+  .awdmore{font-size:10px;font-weight:800;letter-spacing:.04em;color:#e0b64a;
     flex:0 0 auto;}
 
   /* the fit read-out */
@@ -396,7 +401,7 @@
   .capwrap:before{content:'';position:absolute;left:-1px;right:-1px;top:-14px;height:16px;
     background:var(--bg);z-index:-1;}
   .cap-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;}
-  .cap-budget .lbl,.mstat .lbl{display:block;font-size:9.5px;letter-spacing:.14em;
+  .cap-budget .lbl,.mstat .lbl{display:block;font-size:10px;letter-spacing:.14em;
     text-transform:uppercase;color:var(--dim);font-weight:800;}
   .capamt{font-family:var(--display);font-size:27px;font-weight:700;line-height:1.05;
     font-variant-numeric:tabular-nums;display:block;transition:color .2s ease;}
@@ -423,7 +428,7 @@
      roster card being on screen. Filled dots carry the slot's first letter. */
   .dpips{display:flex;gap:5px;margin-top:9px;}
   .dpip{flex:1 1 0;height:26px;border-radius:7px;border:1px dashed var(--line);
-    display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;
+    display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;
     letter-spacing:.06em;color:var(--dim);background:rgba(255,255,255,.02);
     transition:all .3s cubic-bezier(.2,1.4,.4,1);}
   .dpip.on{border-style:solid;border-color:transparent;color:#fff;
@@ -559,7 +564,7 @@
       transition:opacity .2s ease,transform .2s ease;}
     .dside .court{aspect-ratio:1/0.72;}
     .dside .spot{width:64px;}
-    .dside .spot .disc{width:30px;height:30px;font-size:9px;}
+    .dside .spot .disc{width:30px;height:30px;font-size:10px;}
   }
   .reels{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;}
   .reelbox{position:relative;height:104px;overflow:hidden;border-radius:13px;
@@ -636,7 +641,7 @@
   .ar-card .ab{padding:8px 10px 10px;display:flex;flex-direction:column;gap:3px;flex:1;}
   .ar-card .ab b{font-size:14px;}
   .ar-card .ab .nod{font-size:11.5px;color:var(--mut);line-height:1.35;}
-  .ar-card .rar{align-self:flex-start;font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+  .ar-card .rar{align-self:flex-start;font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
     padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--mut);}
   /* One colour a rung of the ladder, from the street to the Hall of Fame. */
   .ar-card.r-street .rar{color:#c8ccd2;}
@@ -687,7 +692,7 @@
   .bdg .bp{display:block;margin-top:6px;height:4px;border-radius:99px;
     background:rgba(255,255,255,.08);overflow:hidden;}
   .bdg .bp i{display:block;height:100%;border-radius:99px;background:var(--mut);}
-  .bdg .bnum{display:block;font-family:var(--num);font-variant-numeric:tabular-nums;font-size:9.5px;color:var(--dim);margin-top:4px;}
+  .bdg .bnum{display:block;font-family:var(--num);font-variant-numeric:tabular-nums;font-size:10px;color:var(--dim);margin-top:4px;}
   /* Four metals, so a cabinet reads at a glance as mostly-bronze or
      mostly-gold rather than as a wall of identical squares. The ball carries
      the metal and the tile only echoes it. */
@@ -829,7 +834,7 @@
   .bd-rec{flex:0 0 auto;text-align:right;}
   .bd-rec b{display:block;font-family:var(--display);font-weight:400;font-size:18px;
     font-variant-numeric:tabular-nums;color:var(--ink);}
-  .bd-rec span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.06em;
+  .bd-rec span{display:block;font-size:10px;font-weight:800;letter-spacing:.06em;
     text-transform:uppercase;color:var(--dim);}
   .bd-caret{flex:0 0 auto;width:14px;height:14px;color:var(--dim);transition:transform .2s ease;}
   .bd-caret svg{width:100%;height:100%;display:block;fill:none;stroke:currentColor;stroke-width:2.2;
@@ -984,7 +989,7 @@
   .heroreels{margin-bottom:8px;}
   .herocourt{aspect-ratio:1/0.55;}
   .herocourt .spot .nm{font-size:10.5px;}
-  .herocourt .spot .yr{font-size:9px;}
+  .herocourt .spot .yr{font-size:10px;}
   /* A HERO REEL IS SHORTER THAN A DRAFT REEL. The draft's is 104px because it
      is the thing you are waiting on; up here it is scenery over the headline
      and a third of the screen is too much to give it. */
@@ -1212,7 +1217,7 @@
     box-shadow:0 3px 12px rgba(0,0,0,.5);}
   .spot.just .disc{animation:chipdrop .5s cubic-bezier(.2,1.5,.35,1);}
   @keyframes chipdrop{0%{transform:scale(.3) translateY(-16px);opacity:0}100%{transform:none;opacity:1}}
-  .spot .nm{display:block;font-size:9.5px;font-weight:700;margin-top:3px;line-height:1.15;
+  .spot .nm{display:block;font-size:10px;font-weight:700;margin-top:3px;line-height:1.15;
     color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.9);
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   /* A LONG SURNAME WRAPS RATHER THAN CLIPPING. Last names fit in 74px down to
@@ -1221,8 +1226,8 @@
      Shrinking the type was tried first and measured: at 8.2px eight of the nine
      STILL clipped, and 7px is not a size anybody reads on a phone. Two lines
      broken at the hyphen is what those names look like on a jersey anyway. */
-  .spot .nm.long{white-space:normal;overflow-wrap:anywhere;font-size:8.8px;line-height:1.1;}
-  .spot .yr{display:block;font-size:8.5px;color:var(--mut);text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,.8);}
+  .spot .nm.long{white-space:normal;overflow-wrap:anywhere;font-size:10px;line-height:1.1;}
+  .spot .yr{display:block;font-size:10px;color:var(--mut);text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,.8);}
   .spot:not(.on) .nm,.spot:not(.on) .yr{color:var(--dim);}
   /* the court's lines ran through the label ("oper" on the lane's hash
      marks): a dark plate as wide as the word keeps them off it */
@@ -1272,7 +1277,7 @@
   .simbars{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px;}
   .simbar{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:9px;
     padding:8px 10px;}
-  .simbar .lbl{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);
+  .simbar .lbl{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);
     font-weight:800;display:block;}
   .simbar b{font-family:var(--num);font-variant-numeric:tabular-nums;font-size:16px;font-weight:700;}
 
@@ -1335,7 +1340,7 @@
   .brk-h{font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;
     color:var(--dim);text-align:center;padding-bottom:3px;border-bottom:1px solid var(--line);}
   .brk-col.now .brk-h{color:var(--orange);border-bottom-color:rgba(240,120,45,.45);}
-  .brk-conf{font-size:9.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;
+  .brk-conf{font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;
     color:var(--dim);margin-top:4px;}
   .brk-g{position:relative;border:1px solid var(--line);border-radius:9px;
     background:rgba(255,255,255,.03);}
@@ -1354,7 +1359,7 @@
   .brk-t{display:flex;align-items:center;gap:6px;padding:6px 7px;font-size:11.5px;
     color:var(--mut);min-height:30px;}
   .brk-t + .brk-t{border-top:1px solid var(--line);}
-  .brk-t .sd{flex:0 0 14px;text-align:center;font-size:9.5px;font-weight:800;color:var(--dim);}
+  .brk-t .sd{flex:0 0 14px;text-align:center;font-size:10px;font-weight:800;color:var(--dim);}
   /* A club's seed is a chip in its colors. The colors are the club's in both
      themes, the same as the reels. */
   .brk-t.club .sd{flex:0 0 17px;height:17px;border-radius:5px;display:grid;place-items:center;
@@ -1380,7 +1385,7 @@
      costs the box no height, and every column stays the shape it was. */
   .brk-g.upset{border-color:rgba(242,193,78,.45);}
   .brk-up{position:absolute;top:-7px;right:7px;padding:1px 5px;border-radius:4px;
-    font-size:8.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+    font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
     background:var(--gold);color:#20160a;line-height:1.35;pointer-events:none;}
 
   /* THE ROUND ARRIVES. The hero is the only place the round is named in
@@ -1405,7 +1410,7 @@
   .srs-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;}
   .srs-eye{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;
     color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .srs-tag{flex:0 0 auto;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+  .srs-tag{flex:0 0 auto;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
     font-weight:800;padding:2px 7px;border-radius:999px;color:var(--orange);
     border:1px solid rgba(240,120,45,.5);}
   .srs-tag.hot{color:#20160a;background:var(--gold);border-color:var(--gold);
@@ -1451,11 +1456,11 @@
     background:rgba(255,255,255,.025);color:var(--dim);font:inherit;min-width:0;}
   button.srs-pip{cursor:pointer;margin:0;width:auto;}
   button.srs-pip:hover{border-color:rgba(255,255,255,.22);}
-  .srs-pip .g{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;}
+  .srs-pip .g{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;}
   .srs-pip .r{font-family:var(--display);font-size:17px;line-height:1;}
   .srs-pip .s{font-size:10px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis;max-width:100%;}
-  .srs-pip .h{font-size:9px;font-weight:700;letter-spacing:.06em;}
+  .srs-pip .h{font-size:10px;font-weight:700;letter-spacing:.06em;}
   .srs-pip.home{border-top-color:rgba(240,120,45,.55);}
   .srs-pip.w{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.35);color:var(--ink);}
   .srs-pip.w .r{color:#86efac;}
@@ -1483,7 +1488,7 @@
   .lvd-odds{margin:-6px 0 12px;font-size:12.5px;color:var(--gold);font-weight:700;}
   @media (max-width:360px){
     .srs-eye{letter-spacing:.08em;}
-    .srs-pip .s{font-size:9px;}
+    .srs-pip .s{font-size:10px;}
     .srs-score{font-size:30px;}
   }
   @media (prefers-reduced-motion: reduce){
@@ -1675,7 +1680,7 @@
 
   .qtr{width:100%;border-collapse:collapse;margin:0 0 14px;
     font-family:var(--num);font-size:12.5px;font-variant-numeric:tabular-nums;}
-  .qtr th{font-family:var(--body);font-size:9.5px;letter-spacing:.1em;
+  .qtr th{font-family:var(--body);font-size:10px;letter-spacing:.1em;
     text-transform:uppercase;color:var(--dim);font-weight:800;text-align:right;
     padding:0 0 5px;}
   .qtr th:first-child{text-align:left;}
@@ -1687,7 +1692,7 @@
 
   .boxs{width:100%;border-collapse:collapse;font-family:var(--num);font-size:12px;
     font-variant-numeric:tabular-nums;}
-  .boxs th{font-family:var(--body);font-size:9px;letter-spacing:.08em;
+  .boxs th{font-family:var(--body);font-size:10px;letter-spacing:.08em;
     text-transform:uppercase;color:var(--dim);font-weight:800;text-align:right;
     padding:0 0 5px;}
   .boxs th:first-child{text-align:left;}
@@ -1701,7 +1706,7 @@
   .boxs .bn{display:block;font-family:var(--body);font-size:12.5px;font-weight:700;
     color:var(--ink);max-width:104px;overflow:hidden;text-overflow:ellipsis;
     white-space:nowrap;}
-  .boxs .bs{display:block;font-family:var(--body);font-size:9px;letter-spacing:.08em;
+  .boxs .bs{display:block;font-family:var(--body);font-size:10px;letter-spacing:.08em;
     text-transform:uppercase;color:var(--dim);font-weight:800;margin-top:1px;}
   .boxs tr.top td{background:rgba(240,120,45,.07);}
   .boxs tr.top .bn{color:var(--orange);}
@@ -1717,7 +1722,7 @@
   .bestnight .bn-p{font-family:var(--display);font-size:25px;font-weight:700;
     line-height:1;color:var(--orange);flex:0 0 auto;font-variant-numeric:tabular-nums;}
   .bestnight .bn-t{flex:1;min-width:0;}
-  .bestnight .bn-w{display:block;font-size:9.5px;letter-spacing:.13em;
+  .bestnight .bn-w{display:block;font-size:10px;letter-spacing:.13em;
     text-transform:uppercase;color:var(--dim);font-weight:800;}
   .bestnight .bn-m{display:block;font-size:13px;font-weight:700;margin-top:2px;}
   .bestnight .bn-s{display:block;font-size:11.5px;color:var(--mut);margin-top:1px;
@@ -1742,7 +1747,7 @@
     padding:8px 0;color:var(--mut);font-family:var(--body);font-size:12px;
     cursor:pointer;}
   .pogame:hover{color:var(--ink);}
-  .pogame .pg-n{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  .pogame .pg-n{font-size:10px;letter-spacing:.1em;text-transform:uppercase;
     font-weight:800;color:var(--dim);min-width:46px;}
   .pogame .pg-r{font-weight:800;min-width:14px;}
   .pogame .pg-r.w{color:var(--green);} .pogame .pg-r.l{color:var(--red);}
@@ -1797,15 +1802,42 @@
   .career-hero .ch-chip{position:absolute;top:12px;right:12px;z-index:3;font-size:10.5px;font-weight:800;padding:2px 9px;
     background:#ff7a1a;color:#160b02;white-space:nowrap;}
   .career-hero:not(.live) .ch-chip{display:none;}
-  /* THE STAGE: the arena drawn by the kit behind, a pool of light on the floor,
-     and the cast standing in it. Its height is fixed so nothing under it moves
-     while the figures are painted. */
-  .ch-stage{position:relative;height:230px;overflow:hidden;transition:filter .15s;
-    background:linear-gradient(180deg,rgba(13,17,32,0) 55%,#0d1120 100%);}
+  /* THE STAGE: the arena behind, a pool of light on the floor, and the cast
+     standing in it. Its height is fixed so nothing under it moves while the
+     figures are painted.
+     THE ARENA IS THERE FROM THE FIRST PAINT. The stylesheet paints it before
+     any script runs: tiers of people falling into the dark (a pixel tile, a
+     person two cells of head over three of shirt), the ribbon board, the
+     maple and the rig's light. It costs no script and no request, so Start is
+     no later for it. Once the career scripts are in and the page is idle,
+     career-ui.js (heroSet) lays the traced 3D arena the cutscenes use over it
+     (.ch-set.a3), and a page without stage3d.js keeps the kit's flat room. */
+  .ch-stage{position:relative;height:230px;overflow:hidden;transition:filter .15s;background-color:#0b0f1c;
+    background-image:
+      radial-gradient(46% 78% at 50% 0,rgba(255,206,140,.2),rgba(255,206,140,0)),
+      linear-gradient(180deg,rgba(0,0,0,0) 61%,#4b3322 61%,#6e4b2f 70%,#59402a 84%,#241a14),
+      linear-gradient(180deg,rgba(0,0,0,0) 55%,#ff7a1a 55%,#ff7a1a 57%,#ffd166 57%,#ffd166 58%,#1d2440 58%,#1d2440 61%,rgba(0,0,0,0) 61%),
+      linear-gradient(180deg,rgba(5,7,13,.9),rgba(5,7,13,.25) 55%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20' shape-rendering='crispEdges'%3E%3Crect width='28' height='20' fill='%23141a2c'/%3E%3Cpath fill='%23222a44' d='M0 9h28v1H0zM0 19h28v1H0z'/%3E%3Cpath fill='%238b5735' d='M1 2h2v2H1zM22 11h2v2h-2z'/%3E%3Cpath fill='%23c88c60' d='M8 1h2v2H8zM15 12h2v2h-2z'/%3E%3Cpath fill='%236c4027' d='M15 2h2v2h-2zM1 12h2v2H1z'/%3E%3Cpath fill='%23efc39f' d='M8 11h2v2H8z'/%3E%3Cpath fill='%238a3f16' d='M0 4h4v3H0zM21 13h4v3h-4z'/%3E%3Cpath fill='%23313b60' d='M7 3h4v3H7zM14 14h4v3h-4z'/%3E%3Cpath fill='%23a8742e' d='M14 4h4v3h-4z'/%3E%3Cpath fill='%23444a5c' d='M0 14h4v3H0zM7 13h4v3H7z'/%3E%3C/svg%3E");
+    background-size:auto,auto,auto,auto,84px 60px;}
   .ch-stage .ch-set{position:absolute;inset:0;z-index:0;opacity:.38;pointer-events:none;}
   .ch-stage .ch-set img{position:absolute;left:50%;top:0;height:100%;width:auto;transform:translateX(-50%);image-rendering:pixelated;}
+  /* the traced arena: a little under full light, so the men stand out of it */
+  .ch-stage .ch-set.a3{opacity:1;}
+  .ch-3d{position:absolute;left:0;top:0;filter:brightness(.8) saturate(.92);}
+  .ch-3d canvas{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;}
+  .ch-3d .st-glow{image-rendering:auto;mix-blend-mode:screen;opacity:.5;filter:blur(10px);}
   .ch-stage:after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;z-index:1;pointer-events:none;
     background:linear-gradient(180deg,transparent,rgba(13,17,32,.82) 70%,#0d1120);}
+  /* in the traced arena the fade is lower, so the floor reads under their feet */
+  .ch-stage.lit:after{height:20%;background:linear-gradient(180deg,transparent,rgba(13,17,32,.7) 60%,#0d1120);}
+  /* motion on: the arena fades up over the painted one, and the pool of
+     light under the man breathes. Reduced motion gets the still. */
+  @media (prefers-reduced-motion:no-preference){
+    .ch-stage .ch-set.a3{animation:fadein .45s ease-out;}
+    .ch-stage.lit:before{animation:chpool 4.6s ease-in-out infinite alternate;}
+  }
+  @keyframes chpool{from{opacity:.7}to{opacity:1}}
   .ch-stage:before{content:"";position:absolute;left:50%;bottom:22px;width:300px;height:56px;margin-left:-150px;z-index:1;
     background:radial-gradient(closest-side,rgba(255,174,61,.42),rgba(255,122,26,.14) 60%,transparent);pointer-events:none;}
   .ch-cast{position:absolute;left:0;right:0;bottom:16px;z-index:2;display:flex;align-items:flex-end;justify-content:center;}
@@ -1818,7 +1850,7 @@
   .ch-p.s.r .rtf-baller{transform:scaleX(-1);}
   .ch-p.s.swap{opacity:0;transform:translateY(8px);}
   .ch-body{position:relative;z-index:2;padding:4px 16px 16px;}
-  .career-hero .ch-eye{display:inline-flex;gap:8px;align-items:center;font-family:var(--pixel);font-size:8px;line-height:1.6;letter-spacing:.02em;text-transform:uppercase;color:#ffd166;}
+  .career-hero .ch-eye{display:inline-flex;gap:8px;align-items:center;font-family:var(--pixel);font-size:10px;line-height:1.6;letter-spacing:.02em;text-transform:uppercase;color:#ffd166;}
   .career-hero h2{font-size:30px;line-height:1.02;margin:6px 0 6px;display:block;}
   .career-hero .ch-say{margin:0 0 12px;color:var(--mut);font-size:14.5px;line-height:1.45;max-width:30em;}
   .ch-feats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 14px;padding:0;list-style:none;}
@@ -1838,10 +1870,29 @@
   .ch-cur span{display:block;font-size:12.5px;color:rgba(255,255,255,.78);}
   .ch-cur .o{margin-left:auto;text-align:center;}
   .ch-cur .o b{font-family:var(--pixel);font-weight:400;font-size:22px;line-height:1;}
-  .ch-cur .o span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;}
+  .ch-cur .o span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;}
+  /* New career and Delete career: quieter than Continue and than the gold card. */
+  .ch-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 2px 10px;}
+  .ch-acts[hidden]{display:none;}
+  .ch-acts button{min-height:44px;min-width:0;padding:8px;border:0;border-radius:0;background:#141a2e;color:#c3cdec;
+    font:inherit;font-size:13px;font-weight:700;line-height:1.2;cursor:pointer;box-shadow:0 0 0 2px #2d3a66;}
+  .ch-acts #b-delcareer{color:#ff9d94;}
+  .ch-acts button:hover{background:#1b2340;}
+  .ch-acts button:active{transform:translateY(2px);}
+  .ch-acts button:focus-visible{outline:3px solid #ffd166;outline-offset:3px;}
+  /* the question either one asks (career-ui.js frontAsk) */
+  #rtf-front .fr-who{margin:12px 0 14px;padding:10px 12px;background:#0b0f1c;box-shadow:inset 4px 0 0 #ff7a1a;overflow-wrap:anywhere;}
+  #rtf-front .fr-who b{display:block;font-size:18px;font-weight:800;color:#fff;}
+  #rtf-front .fr-who span{display:block;font-size:13px;color:#c3cdec;margin-top:2px;}
+  #rtf-front p{margin:0 0 8px;font-size:14.5px;line-height:1.45;color:#c3cdec;}
+  #rtf-front p b{color:#fff;}
+  #rtf-front .fr-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;}
+  #rtf-front .fr-btns .k-btn{padding:12px 8px;font-size:14px;}
+  #rtf-front .fr-bad{color:#fff;background:#b3261e;
+    box-shadow:0 -3px 0 0 #05070d,-3px 0 0 0 #05070d,3px 0 0 0 #05070d,0 3px 0 0 #6e130d,0 6px 0 0 #05070d;}
   .ch-best{font-size:12.5px;color:var(--mut);margin:10px 0 0;}
   .ch-best b{color:#ffe3a0;}
-  .ch-cur[hidden],.ch-path[hidden],.ch-say[hidden]{display:none;}
+  .ch-cur[hidden],.ch-feats[hidden],.ch-say[hidden]{display:none;}
   /* A short phone keeps the button and the words above the fold by drawing
      the stage shorter, never by dropping it: the player is the point. */
   @media (max-height:700px) and (max-width:919px){
@@ -1853,7 +1904,8 @@
   @media (min-width:920px){
     .career-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;min-height:400px;}
     .ch-stage{grid-column:2;grid-row:1;height:100%;min-height:400px;}
-    .ch-body{grid-column:1;grid-row:1;padding:30px 10px 30px 32px;}
+    /* the same air on both sides: the button stood 10px off the court and 32 off the frame */
+    .ch-body{grid-column:1;grid-row:1;padding:30px 21px;}
     .career-hero h2{font-size:46px;}
     .career-hero .ch-say{font-size:16px;}
     .ch-stage:before{width:440px;margin-left:-220px;height:80px;bottom:34px;}
@@ -1901,7 +1953,7 @@
   .pstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;}
   .pstat{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:9px;
     padding:9px 10px;text-align:center;}
-  .pstat .lbl{display:block;font-size:9px;letter-spacing:.11em;text-transform:uppercase;
+  .pstat .lbl{display:block;font-size:10px;letter-spacing:.11em;text-transform:uppercase;
     color:var(--dim);font-weight:800;}
   .pstat b{font-family:var(--num);font-variant-numeric:tabular-nums;font-size:18px;font-weight:700;}
   .plist{list-style:none;padding:0;margin:10px 0 0;font-size:13.5px;}
@@ -1951,7 +2003,7 @@
   .lstat{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:10px;
     padding:11px 9px;text-align:center;}
   .lstat b{display:block;font-family:var(--num);font-variant-numeric:tabular-nums;font-size:19px;font-weight:700;line-height:1.1;}
-  .lstat span{display:block;font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;
+  .lstat span{display:block;font-size:10px;letter-spacing:.11em;text-transform:uppercase;
     color:var(--dim);font-weight:800;margin-top:3px;}
 
   /* The career strip, which only exists once there is a career. */
@@ -1987,7 +2039,7 @@
   .pos{flex:0 0 auto;min-width:30px;text-align:center;padding:3px 5px;border-radius:6px;
     color:#fff;font-family:var(--body);font-size:10px;font-weight:800;letter-spacing:.06em;
     line-height:1.25;text-shadow:0 1px 2px rgba(0,0,0,.4);}
-  .pos.sm{min-width:24px;font-size:9px;padding:2px 4px;}
+  .pos.sm{min-width:24px;font-size:10px;padding:2px 4px;}
   .off .pos{filter:grayscale(1);opacity:.45;}
 
   /* ══ THE PLAYER BOARD ══════════════════════════════════════════════════
@@ -2040,7 +2092,7 @@
   .ptile .price{font-family:var(--num);font-size:17px;font-weight:700;line-height:1;
     font-variant-numeric:tabular-nums;}
   .ptile .price.no{color:var(--red);}
-  .deal{font-size:9.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+  .deal{font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
     padding:3px 6px;border-radius:5px;white-space:nowrap;}
   .deal.good{color:#4ade80;background:rgba(34,197,94,.14);}
   .deal.fair{color:var(--mut);background:rgba(255,255,255,.06);}
@@ -2050,7 +2102,7 @@
   .ptile .stats{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;margin-top:2px;}
   .ptile .st{display:flex;align-items:baseline;gap:3px;}
   .ptile .st b{font-family:var(--num);font-variant-numeric:tabular-nums;font-size:13.5px;font-weight:700;}
-  .ptile .st i{font-style:normal;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;
+  .ptile .st i{font-style:normal;font-size:10px;letter-spacing:.08em;text-transform:uppercase;
     color:var(--dim);font-weight:700;}
   .ptile .st.key b{color:var(--gold);}
   .ptile .badges{grid-column:1/-1;margin-top:1px;}
@@ -2148,7 +2200,7 @@
   .cl-eye{display:inline-flex;gap:8px;align-items:center;font-size:10.5px;letter-spacing:.22em;
     text-transform:uppercase;font-weight:800;color:var(--orange);}
   .cl-eye i{font-style:normal;letter-spacing:.12em;color:#06140c;background:var(--green);
-    border-radius:999px;padding:2px 7px;font-size:9px;}
+    border-radius:999px;padding:2px 7px;font-size:10px;}
   .classic .cl-title{display:block;font-family:var(--display);font-weight:400;
     font-size:clamp(26px,7.4vw,36px);line-height:1.02;text-transform:uppercase;margin:6px 0;}
   .cl-say{font-size:14px;color:var(--mut);margin:0 auto;max-width:36ch;line-height:1.45;}
@@ -2221,6 +2273,14 @@
      own colour is its edge while the puzzle is open; done, it goes quiet and
      the chip turns green, the same rule as the daily card. */
   .hp-puzzles{margin:4px 0 12px;}
+  /* the puzzle strip keeps its place while modes-ui draws it, so Classic and
+     the rest do not slide down a beat after the page is up */
+  .hp-puzzles[hidden]{display:block;visibility:hidden;}
+  .hp-puzzles[hidden] .pz-slot{min-height:var(--pz-h,108px);}
+  /* and the streak strip and the Floor Pass banner, drawn once the wallet
+     answers, keep a guest's height: both always draw, signed in or not */
+  #hp-daily[hidden]{display:block;visibility:hidden;min-height:55px;margin:0 0 12px;}
+  #hp-pass[hidden]{display:block;visibility:hidden;min-height:82px;margin:0 0 12px;}
   .hp-puzzles[hidden]{display:none;}
   .pz-head{display:flex;align-items:baseline;gap:10px;margin:0 2px 7px;}
   .pz-head h2{margin:0;font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.03em;
@@ -2243,7 +2303,7 @@
     background:var(--c);color:#10141d;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;
     font-variant-numeric:tabular-nums;}
   .pz.done .pz-chip{background:rgba(52,211,153,.14);color:#6ee7b7;}
-  .pz-tag{font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--c);
+  .pz-tag{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--c);
     max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .pz.done .pz-tag{color:var(--dim);}
   .pz-name{font-family:var(--display);font-weight:400;font-size:21px;line-height:1;letter-spacing:.02em;
@@ -2281,7 +2341,7 @@
   .mtile .mt-ico{grid-area:ico;width:28px;height:28px;fill:none;stroke:var(--c);stroke-width:1.9;
     stroke-linecap:round;stroke-linejoin:round;}
   .mtile .mt-ico.pix{stroke:none;display:flex;align-items:center;justify-content:center;}
-  .mtile .mt-tag{grid-area:tag;font-size:9.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;
+  .mtile .mt-tag{grid-area:tag;font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;
     color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .mtile .mt-name{grid-area:name;font-size:16px;font-weight:800;letter-spacing:.005em;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -2335,7 +2395,14 @@
     .dailycard{flex-direction:column;align-items:stretch;justify-content:space-between;gap:16px;
       padding:20px 20px 22px;height:100%;}
     .dc-title{font-size:30px;}
-    .dc-slots{display:flex;}
+    /* THE TILE IS AS TALL AS THE TWO ROWS BESIDE IT, and its words and its
+       button left a block of empty card between them (the art audit,
+       2026-12-21). Today's five spots grow into that space instead, five
+       tall empty slots, the roster the five spins fill. The card keeps the
+       height the row gives it. */
+    .dailycard .dc-txt{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;}
+    .dc-slots{display:flex;flex:1 1 auto;min-height:44px;max-height:170px;align-items:stretch;}
+    .dc-slots i{display:flex;align-items:flex-end;justify-content:center;padding:10px 0;}
     .dc-sub{font-size:13.5px;}
     .dc-go{align-self:flex-start;font-size:15px;padding:12px 20px;}
     .hp-tiles{display:block;}
@@ -2365,7 +2432,10 @@
     #classic #b-start{margin-top:4px;}
     #b-modes{display:none;}
     .hrow{display:flex;justify-content:center;gap:34px;margin:14px 0 8px;}
-    .hdoor{flex-direction:row;gap:9px;width:auto;padding:6px 2px;border:0;background:none;color:var(--mut);}
+    /* clear of the tiles above: #s-home's own 4px top margin sat the row on them */
+    #s-home .hrow{margin:22px 0 20px;}
+    /* a framed door since the pixel frame, so its icon keeps off the frame */
+    .hdoor{flex-direction:row;gap:9px;width:auto;padding:8px 14px;border:0;background:none;color:var(--mut);}
     .hdoor:hover{background:none;color:var(--ink);}
     .hdoor .hu-i{width:19px;height:19px;}
     .hdoor b{font-size:13.5px;}
@@ -2396,7 +2466,7 @@
   .plan .pl-eff{font-family:var(--display);font-size:17px;letter-spacing:.02em;line-height:1;}
   .plan .pl-may{font-size:10.5px;color:var(--mut);font-weight:700;}
   .plan .pl-pick{position:absolute;top:-8px;left:50%;transform:translateX(-50%);white-space:nowrap;
-    font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;padding:2px 6px;
+    font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;padding:2px 6px;
     border-radius:999px;background:#101522;border:1px solid rgba(255,255,255,.2);color:var(--mut);}
   .plan.run .pl-fit i{background:var(--orange);} .plan.grind .pl-fit i{background:#60a5fa;}
   .plan.on{background:#131a28;}
@@ -2407,7 +2477,13 @@
   .lgstrip{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin:-4px 0 14px;
     font-size:12px;color:var(--dim);font-weight:700;text-align:center;}
   .lgstrip b{color:var(--mut);font-family:var(--num);font-variant-numeric:tabular-nums;}
-  .lgstrip .boot{flex:1 0 100%;margin:6px 0 0;}
+  /* THE BAR FLOATS OVER THE TOP OF THE CAREER CARD (2026-12-21). It used to
+     take its own 35px above the card and give it back when the league was in,
+     so the card, and everything under it, jumped up as the page became ready.
+     It takes no room now: the strip is a zero height line, and the bar and its
+     words sit over the card's dark stage while it loads. */
+  .lgstrip{position:relative;z-index:3;}
+  .lgstrip .boot{position:absolute;left:12px;right:12px;top:14px;margin:0;text-shadow:0 1px 2px #000;}
   .lgstrip .boot.done{display:none;}
   .lgstrip #loadmsg{font-size:12px;margin:6px 0 0;}
   .boot{margin:12px 0 0;}
@@ -2416,6 +2492,16 @@
     background:linear-gradient(90deg,var(--orange),var(--gold));
     transition:width .3s cubic-bezier(.2,.8,.3,1);}
   .boot.failed .boottrack i{background:var(--red);}
+  .boot.failed #loadmsg{color:#fca5a5;}
+  /* RETRY, after a load that failed (the league, the board), in the Arena
+     Arcade look: square, a stepped pixel frame, a press that sinks. */
+  button.rtf-retry{display:inline-block;margin:10px auto 0;padding:9px 22px;border:0;border-radius:0;
+    background:#ff7a1a;color:#160b02;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;
+    box-shadow:0 -3px 0 0 #05070d,-3px 0 0 0 #05070d,3px 0 0 0 #05070d,0 3px 0 0 #b04a06,0 6px 0 0 #05070d;min-height:44px;}
+  button.rtf-retry:active{transform:translateY(3px);box-shadow:0 -3px 0 0 #05070d,-3px 0 0 0 #05070d,3px 0 0 0 #05070d,0 3px 0 0 #05070d;}
+  button.rtf-retry[hidden]{display:none;}
+  .bd-retry{text-align:center;margin:-14px 0 18px;}
+  .career-hero .ch-say.bad{color:#fca5a5;}
 
   /* ── the connection rail ────────────────────────────────────────────────
      An arc diagram, the same one both football games use. Every slot is a node
@@ -2436,9 +2522,9 @@
   .rnode:after{content:'';position:absolute;left:0;right:0;top:-6px;bottom:-14px;}
   .rnode .rdot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
     border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);
-    font-size:8.5px;font-weight:800;color:#fff;}
+    font-size:10px;font-weight:800;color:#fff;}
   .rnode.focus .rdot{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.16);}
-  .rnode .rnm{font-size:9px;font-weight:700;color:var(--dim);max-width:100%;white-space:nowrap;
+  .rnode .rnm{font-size:10px;font-weight:700;color:var(--dim);max-width:100%;white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis;text-align:center;}
   .rnode.focus .rnm{color:var(--ink);}
   .rarcs{position:absolute;left:0;right:0;top:44px;width:100%;overflow:visible;pointer-events:none;}
@@ -2450,7 +2536,7 @@
      off" is the sentence that makes somebody press the button again. */
   .pgauge{display:flex;align-items:center;gap:14px;margin:4px 0 14px;}
   .pgauge .pvw{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;}
-  .pgauge .pu{font-size:9px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;
+  .pgauge .pu{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;
     color:var(--dim);text-align:center;line-height:1.2;}
   .pgauge .pu:empty{display:none;}
   .pgauge .pv{font-family:var(--display);font-size:46px;line-height:.85;flex:0 0 auto;
@@ -2535,7 +2621,9 @@
   /* The mark is the way home from every screen, so it has to read as a control
      rather than as a logo printed on the page. */
   .appbar .mark:active{opacity:.6;}
-  @media(max-width:374px){ .appbar .wm{font-size:8px;} }
+  /* no text on the front page under 10px (2026-12-21): the wordmark kept its
+     size on a small phone, and the bar still fits it (check-home 7) */
+  @media(max-width:374px){ .appbar .wm{font-size:10px;} }
   /* THE NAME IS NEVER CUT. A phone has room for the name or for a chip (the
      career, a puzzle's day, a mode), not both, and squeezed together the bar
      read "RUN THE F..." and "RUN ...". With a chip up, the ball alone is the
@@ -2685,6 +2773,12 @@
       </ul>
       <div class="ch-cur" id="ch-cur" hidden></div>
       <button class="big" id="b-career" disabled>Start your career</button>
+      <!-- shown by career-ui.js (frontActs) while a career is in progress.
+           Both ask before anything goes. -->
+      <div class="ch-acts" id="ch-acts" role="group" aria-label="Your career" hidden>
+        <button type="button" id="b-newcareer">New career</button>
+        <button type="button" id="b-delcareer">Delete career</button>
+      </div>
       <!-- his trading card, drawn by card-ui.js, shown once he exists -->
       <button class="ch-pcard" id="b-pcard" type="button" hidden>Your player card</button>
       <p class="ch-best" id="ch-best" hidden></p>
@@ -2811,7 +2905,7 @@
        short word; a desktop as a quiet row of links under the bento. -->
   <nav class="hrow" id="home-quiet" aria-label="More">
     <button class="hdoor" id="b-home-howto"><svg class="hu-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.2h6a3 3 0 0 1 3 3v11a2.4 2.4 0 0 0-2.4-2.4H3z"/><path d="M21 5.2h-6a3 3 0 0 0-3 3v11a2.4 2.4 0 0 1 2.4-2.4H21z"/></svg>
-      <b><span class="hu-long">How to play</span><span class="hu-short">Rules</span></b></button>
+      <b><span class="hu-long">Rules</span><span class="hu-short">Rules</span></b></button>
     <button class="hdoor" id="b-home-boards"><svg class="hu-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M22 20H2"/></svg>
       <b><span class="hu-long">Leaderboards</span><span class="hu-short">Leaders</span></b></button>
     <button class="hdoor" id="b-home-career"><svg class="hu-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.2-6.3 8-6.3s7 2.1 8 6.3"/></svg>
@@ -3543,17 +3637,22 @@
 <script src="badges.js?v=5"></script>
 <script src="courts.js?v=2"></script>
 <script src="modes.js?v=9"></script>
-<script src="career.js?v=75"></script>
-<script src="possession.js?v=5"></script>
-<script src="baller.js?v=29"></script>
+<!-- CAREER LOADS AFTER THE FRONT PAGE IS READY. A tag marked data-later is not
+     run by the browser: page.js (loadCareerScripts in page/shell.js) brings each one in,
+     in this order, once Start is ready, so the league and the front page are not
+     queued behind a megabyte of career. The ?v= stays here, where
+     check-cachebust reads it. check-home 7 holds the blocking count and bytes. -->
+<script type="text/plain" data-later src="career.js?v=85"></script>
+<script type="text/plain" data-later src="possession.js?v=7"></script>
+<script src="baller.js?v=36"></script>
 <script src="economy.js?v=5"></script>
 <script src="catalog.js?v=5"></script>
 <script src="idles.js?v=2"></script>
 <script src="packs.js?v=2"></script>
 <script src="daily.js?v=1"></script>
-<script src="pass.js?v=2"></script>
+<script src="pass.js?v=3"></script>
 <script src="wardrobe.js?v=9"></script>
-<script src="earn.js?v=6"></script>
+<script src="earn.js?v=7"></script>
 <!-- ACCOUNTS AND THE LEADERBOARD. All three are OPTIONAL: if the CDN is blocked
      or either file fails to load, the game runs exactly as it did, with runs
      kept in this browser and the board reporting itself unreachable. An account
@@ -3563,7 +3662,7 @@
      comes out of cache in milliseconds while this is still in flight. -->
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="board.js?v=9"></script>
-<script src="auth.js?v=7"></script>
+<script src="auth.js?v=9"></script>
 <!-- THE SHELF. cloudsave.js is the transport and is shared with the football and
      college games; cloud.js is this game's own policy about slots, progress and
      what happens when two devices disagree. The transport asks window.RTF_AUTH
@@ -3575,23 +3674,25 @@
 <script src="cloud.js?v=6"></script>
 <!-- The page's own script: the draft game, the bracket, the boards, the shelf and the wiring.
      Its source is hoops/page/, built into page.js by hoops/build/bundle.mjs. -->
-<script src="page.js?v=3"></script>
+<script src="page.js?v=9"></script>
 <!-- AFTER the page, because it draws through window.RTF_PAGE, which the script
      above publishes. -->
-<script src="modes-ui.js?v=28"></script>
-<script src="career-kit.js?v=19"></script>
-<script src="sound.js?v=2"></script>
-<script src="court.js?v=16"></script>
-<script src="possession-ui.js?v=7"></script>
-<script src="ticker.js?v=4"></script>
-<script src="stage3d.js?v=1"></script>
-<script src="scenes.js?v=29"></script>
+<script src="modes-ui.js?v=36"></script>
+<script src="career-kit.js?v=24"></script>
+<script type="text/plain" data-later src="sound.js?v=6"></script>
+<script type="text/plain" data-later src="courtman.js?v=3"></script>
+<script type="text/plain" data-later src="court3p.js?v=3"></script>
+<script type="text/plain" data-later src="court.js?v=33"></script>
+<script type="text/plain" data-later src="possession-ui.js?v=26"></script>
+<script type="text/plain" data-later src="ticker.js?v=5"></script>
+<script type="text/plain" data-later src="stage3d.js?v=8"></script>
+<script type="text/plain" data-later src="scenes.js?v=48"></script>
 <script src="itemart.js?v=4"></script>
-<script src="closet-ui.js?v=18"></script>
+<script src="closet-ui.js?v=19"></script>
 <script src="shop-ui.js?v=11"></script>
-<script src="daily-ui.js?v=5"></script>
-<script src="pass-ui.js?v=4"></script>
-<script src="card-ui.js?v=2"></script>
-<script src="career-ui.js?v=82"></script>
+<script src="daily-ui.js?v=7"></script>
+<script src="pass-ui.js?v=5"></script>
+<script type="text/plain" data-later src="card-ui.js?v=2"></script>
+<script type="text/plain" data-later src="career-ui.js?v=105"></script>
 </body>
 </html>

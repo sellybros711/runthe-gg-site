@@ -28,6 +28,11 @@
  *      to get open and make room for you, the weak side trades places,
  *      defenders off the ball shift their feet, and the next man over
  *      covers for a helper
+ *   12. you on defense (Phase 3, the owner's word 2026-12-21): the last
+ *      stop, the passing lane and the chase-down block are possessions too.
+ *      A foul and a bite are lost, good defense beats bad, the ratings
+ *      count, every answer of every card is reachable, and the engine
+ *      takes it
  *
  *   node hoops/check-possession.mjs
  */
@@ -171,6 +176,31 @@ section('6. the engine takes it');
   const fp2 = (seed) => { const L = C.newLife({ seed, league, start: 'draft' }); let g = 0; while (!L.retired && g++ < 6000) { if (L.pending.length) C.choose(L, L.steps % L.pending[0].options.length, {}); else C.step(L); } return JSON.stringify([L.history, L.cash, L.m, L.log.length]); };
   let same = 0; for (let i = 0; i < 6; i++) if (fp('cpn' + i) === fp2('cpn' + i)) same++;
   ok(same === 6, `an answer with no touch plays as it did (${same} of 6)`);
+}
+
+section('6b. the card says the points the court played');
+{
+  /* A pull-up three on a runout is the poster card's second answer, and its
+     line said "Two points." whatever the shot was. The points come off the
+     zone the shot went up from (P.PTS), through extra.pts, never a number the
+     card assumed. On main this read "Two points" for a three. */
+  const ps = P.play(spec('poster', 'pts'), P.bots.decent(0.6));
+  const said = (zone) => {
+    const L = C.newLife({ seed: 'cp-pts', league, start: 'draft' });
+    let g = 0; while (g++ < 4000 && !(L.stage === 'nba' && L.history.length >= 1 && L.phase === 'early' && !L.pending.length)) { if (L.pending.length) C.choose(L, 0); else C.step(L); }
+    L.opt = Object.assign({}, L.opt, { duel: true });
+    L.pending.unshift({ id: 'moment', kind: 'moment', key: 'cp:pts:' + zone, ctx: { m: 'poster', opp: 'BOS', won: true, mate: 'Kel Varner', plays: ['poster', null] }, title: '', text: '', eyebrow: '', options: [{ label: 'a', hint: '' }, { label: 'b', hint: '' }] });
+    const ans = P.answerOf(cardOf('poster'), Object.assign({}, ps, { end: Object.assign({}, ps.end, { kind: 'shot', who: 0, zone, rel: 1, open: 1, front: false }) }));
+    C.choose(L, ans.i, ans.extra);
+    return { i: ans.i, pts: ans.extra.pts, text: L.last.text };
+  };
+  const three = said('three'), mid = said('mid'), rim = said('rim');
+  ok(!!P.PTS && P.PTS.three === 3 && P.PTS.mid === 2 && P.PTS.rim === 2, 'a shot is worth three from deep and two inside it (P.PTS)');
+  ok(three.i === 1 && three.pts === 3, `a pull-up three on a runout is the card's second answer and carries three points (${three.i}, ${three.pts})`);
+  ok(/^Three points\./.test(three.text) && !/\btwo\b/i.test(three.text), `and its line says three, never two ("${three.text}")`);
+  ok(/^Two points\./.test(mid.text), `a pull-up inside the arc still says two ("${mid.text}")`);
+  ok(rim.pts === 2, `a finish at the rim carries two (${rim.pts})`);
+  ok(![three, mid, rim].some((r) => /\{|\}/.test(r.text)), 'no line carries an unfilled token');
 }
 
 section('8. your moves are your position\'s');
@@ -390,6 +420,63 @@ section('11. nobody stands still');
   const beat = P.defTargets(st);
   const movedN = beat.filter((t, k) => k !== 0 && Math.hypot(t.x - calm[k].x, t.y - calm[k].y) > 0.5).length;
   ok(movedN >= 2, `beaten, one man helps and the next one over sinks to cover for him (${movedN} defenders change their spot)`);
+}
+
+section('12. you on defense');
+{
+  const DRT = { sho: 70, fin: 68, pla: 66, def: 66, reb: 55, ath: 70, iq: 66 };
+  const ds = (kind, i, rt) => ({ kind, side: 'def', seed: 'cd:' + kind + ':' + i, you: { n: 'You', rt: rt || DRT, pos: 'SG' }, mates: [{ ovr: 78 }, { ovr: 76 }, { ovr: 74 }, { ovr: 80 }], opp: 78, look: null });
+  const dk = Object.keys(P.DKINDS), N = 240;
+  const run = (kind, bot, rt, tag) => { const T = [], I = {}, E = {}; let lost = 0; for (let i = 0; i < N; i++) { const st = P.play(ds(kind, (tag || '') + i, rt), bot); const a = P.answerOf(cardOf(kind), st), e = st.end; I[a.i] = 1; E[e.kind + (e.how ? ':' + e.how : '')] = 1; if (a.extra.lost) lost++; T.push(a.extra.touch == null ? 0 : a.extra.touch); } return { t: mean(T), I, E, lost }; };
+  ok(dk.join(',') === 'stop,steal,block' && dk.every((k) => P.kindOf(cardOf(k)) === k) && P.kindOf({ id: 'moment', ctx: { m: 'ft' } }) === null && P.kindOf({ id: 'moment', ctx: { m: 'lob' } }) === null,
+    'the stop, the passing lane and the chase are possessions; free throws and the lob stay one press');
+  const s0 = P.start(ds('stop', 0)), b0 = P.start(ds('block', 0)), l0 = P.start(ds('steal', 0));
+  ok([s0, b0, l0].every((s) => s.side === 'def') && P.movesOf(s0).map((m) => m.id).join(',') === 'double,burst' && P.movesOf(b0).map((m) => m.id).join(',') === 'burst', 'on defense your buttons are the defense\'s: the Double on a stop, and a sprint');
+  ok(Math.hypot(s0.def[0].x - s0.off[0].x, s0.def[0].y - s0.off[0].y) < 5 && Math.hypot(s0.def[0].x, s0.def[0].y - P.RIM.y) < Math.hypot(s0.off[0].x, s0.off[0].y - P.RIM.y), 'on a stop you start between their scorer and the rim');
+  ok(b0.def[0].y > b0.off[0].y + 2 && b0.off[0].y > 38, 'on a chase he is ahead of you, and both of you are a long way from the rim');
+  ok(Math.hypot(l0.def[0].x - l0.off[1].x, l0.def[0].y - l0.off[1].y) < 7 && l0.ball.at === 0, 'on the swing pass your man is on the wing and the ball is up top');
+  /* the same possession plays out the same */
+  let same = 0; for (let i = 0; i < 30; i++) { const k = dk[i % 3], a = P.play(ds(k, 's' + i), P.dbots.decent()), b = P.play(ds(k, 's' + i), P.dbots.decent()); if (JSON.stringify(a.end) === JSON.stringify(b.end) && a.t === b.t) same++; }
+  ok(same === 30, `30 defensive possessions played twice the same way end the same (${same})`);
+
+  const R = {};
+  for (const k of dk) R[k] = { decent: run(k, P.dbots.decent()), statue: run(k, P.dbots.statue()), jumpy: run(k, P.dbots.jumpy()), doubler: run(k, P.dbots.doubler()), stance: run(k, P.dbots.stance()) };
+  console.log('  mean touch, decent / statue / jumpy: ' + dk.map((k) => k + ' ' + R[k].decent.t.toFixed(2) + ' / ' + R[k].statue.t.toFixed(2) + ' / ' + R[k].jumpy.t.toFixed(2)).join('  '));
+  ok(dk.every((k) => R[k].decent.t > 0 && R[k].decent.t < 0.6), 'a decent defender earns a touch between 0 and 0.6 on every kind, as on offense');
+  ok(R.stop.statue.t < R.stop.decent.t - 0.5 && R.steal.statue.t < R.steal.stance.t - 0.5, 'a man who stands and watches gets scored on');
+  ok(R.stop.jumpy.lost > 10 && R.stop.jumpy.t < R.stop.decent.t, `leaving your feet at every twitch and reaching at everything gets you fouls (${R.stop.jumpy.lost} of ${N})`);
+  ok(R.steal.jumpy.lost === N, 'jumping a pass that was never thrown is a bite, every time');
+  ok(R.stop.decent.lost === 0 && R.steal.decent.lost === 0 && R.block.decent.lost === 0, 'a defender who waits for the real thing never bites');
+  /* every answer of every card */
+  ok(R.stop.decent.I[0] && R.stop.doubler.I[1] && R.steal.decent.I[0] && R.steal.stance.I[1] && R.block.decent.I[0] && R.block.statue.I[1], 'every answer of every card is reachable: guard him or double, jump it or stay home, chase him or let it go');
+  ok(Object.keys(R.stop.doubler.I).join() === '1' && R.stop.doubler.t > 0 && R.stop.doubler.t < 0.6, `the Double is the card's second answer, and a tight trap earns it (${R.stop.doubler.t.toFixed(2)})`);
+  const let0 = P.answerOf(cardOf('block'), P.play(ds('block', 'lg'), P.dbots.statue()));
+  ok(let0.i === 1 && let0.extra.touch === undefined && !let0.extra.lost, 'never leaving your feet on a chase is letting it go: the second answer, with no touch');
+  /* the timing of the jump is the contest */
+  const tim = (react) => run('stop', P.dbots.decent(react), null, 'tm').t;
+  const onTime = tim(0.3), early = tim(0.02), never = run('stop', (st) => { const b = P.dbots.decent()(st); delete b.contest; return b; }, null, 'tm').t;
+  console.log(`  a stop, by when you leave your feet: on his release ${onTime.toFixed(2)}, at his first twitch ${early.toFixed(2)}, never ${never.toFixed(2)}`);
+  ok(onTime > never + 0.1 && onTime > early + 0.1, 'a hand up at his release beats one that went too early, and beats none at all');
+  const rd = (react) => run('steal', P.dbots.decent(react), null, 'rd').t;
+  ok(rd(0.1) > rd(0.3) + 0.15, `reading the pass sooner earns more (${rd(0.1).toFixed(2)} against ${rd(0.3).toFixed(2)})`);
+  /* the ratings count */
+  const slow = run('block', P.dbots.decent(), Object.assign({}, DRT, { def: 50, ath: 52 }), 'rt').t, quick = run('block', P.dbots.decent(), DRT, 'rt').t;
+  ok(quick > slow + 0.3, `slow legs do not catch him on a chase (${slow.toFixed(2)} against ${quick.toFixed(2)})`);
+  /* a poke can knock it loose, and a great defender's does more often */
+  const pokes = (rt) => { let n = 0; for (let i = 0; i < 200; i++) { const st = P.start(ds('stop', 'pk' + i, rt)); for (let t = 0; t < 400 && !st.end; t++) { const b = P.dbots.decent()(st); if (t % 75 === 40) b.steal = true; P.step(st, b); } n += st.pokes; } return n; };
+  const pkHi = pokes(Object.assign({}, DRT, { def: 92, ath: 88 })), pkLo = pokes(Object.assign({}, DRT, { def: 48, ath: 50 }));
+  ok(pkHi > pkLo && pkHi > 10, `a poke knocks it loose sometimes, a great defender's more often (${pkHi} against ${pkLo} in 200)`);
+  /* the engine takes it: lost never succeeds, and a better touch gets more stops */
+  const toS = (seed) => { const L = C.newLife({ seed, league, start: 'draft' }); let g = 0; while (g++ < 4000 && !(L.stage === 'nba' && L.history.length >= 1 && L.phase === 'early' && !L.pending.length)) { if (L.pending.length) C.choose(L, 0); else C.step(L); } return L; };
+  const dcard = (L, m, i) => ({ id: 'moment', kind: 'moment', key: 'cd:' + m + ':' + L.seed + i, ctx: { m, opp: 'BOS', plays: [m, null] }, title: '', text: '', eyebrow: '', options: [{ label: 'a', hint: '' }, { label: 'b', hint: '' }] });
+  let lostOk = 0, hi = 0, lo = 0;
+  for (let i = 0; i < 120; i++) {
+    const base = toS('cde' + (i % 6)), m = dk[i % 3];
+    const a = JSON.parse(JSON.stringify(base)); a.pending.unshift(dcard(a, m, i)); const r0 = C.choose(a, 0, { touch: -1, lost: true }); if (r0 && r0.made) lostOk++;
+    const b = JSON.parse(JSON.stringify(base)); b.pending.unshift(dcard(b, m, i)); const rh = C.choose(b, 0, { touch: 0.9 }); if (rh && rh.made) hi++;
+    const c = JSON.parse(JSON.stringify(base)); c.pending.unshift(dcard(c, m, i)); const rl = C.choose(c, 0, { touch: -0.9 }); if (rl && rl.made) lo++;
+  }
+  ok(lostOk === 0 && hi > lo + 15, `the engine takes it: a foul or a bite is never a stop, and good defense gets more of them (${hi} against ${lo} of 120)`);
 }
 
 section('9. quick enough for a phone');

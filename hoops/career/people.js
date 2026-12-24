@@ -200,6 +200,7 @@ function say(L, s) {
    card on top: one waiting behind it is named when it gets there, so a coach
    fired by the card in front is not the coach the next card talks about. */
 function sayAll(L, beats) {
+  beatsStale(L);
   for (const c of L.pending.slice(0, 1)) {
     if (c.named) continue;
     c.named = 1;

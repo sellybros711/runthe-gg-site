@@ -59,10 +59,23 @@ function tell(n){
 /* ITS OWN PILL, NOT THE PAGE'S TOAST. A mode says something about the moment
    in the same tick (a boss beaten, a deal made) and the toast is one element,
    so a coin line there would write over it. The pill sits under the top bar,
-   takes no pointer and goes by itself. */
-var popEl = null, popT = null;
+   takes no pointer and goes by itself.
+   ONE PAYOUT NEVER WRITES OVER ANOTHER. There is one pill, so a payout that
+   lands while it is up (or waiting its turn in the lane) is held, added to
+   anything else held, and gets the pill's next turn. "+50 coins" a moment
+   after "+2,400 coins" used to replace it before anybody had read it. */
+var POP_MS = 2400, popEl = null, popBusy = false, popNext = 0;
+function popDone(){
+  popBusy = false;
+  popEl.classList.remove('on');
+  var n = popNext; popNext = 0;
+  if (n) pop(n);
+}
 function pop(n){
   if (typeof document === 'undefined') return;
+  /* a pill taken off the page never comes back to say it is done */
+  if (popBusy && popEl && popEl.isConnected) { popNext += n; return; }
+  n += popNext; popNext = 0;
   if (!popEl) {
     var css = document.createElement('style');
     css.textContent = '#rtf-coinpop{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:90;'
@@ -80,11 +93,13 @@ function pop(n){
     popEl.setAttribute('role', 'status');
     popEl.setAttribute('aria-live', 'polite');
   }
-  if (!popEl.isConnected || popEl.parentNode === document.body) (window.RTF_KIT && RTF_KIT.lane ? RTF_KIT.lane() : document.body).appendChild(popEl);
+  popBusy = true;
   popEl.innerHTML = '<i aria-hidden="true"></i><span>+' + fmt(n) + ' coins</span>';
+  /* the kit's lane shows it at its turn and hands it back; with no kit it times itself */
+  if (window.RTF_KIT && RTF_KIT.post) { RTF_KIT.post(popEl, POP_MS, popDone); return; }
+  if (!popEl.isConnected) document.body.appendChild(popEl);
   popEl.classList.add('on');
-  clearTimeout(popT);
-  popT = setTimeout(function(){ popEl.classList.remove('on'); }, 2400);
+  setTimeout(popDone, POP_MS);
 }
 
 /* The one door. Answers the economy's result, or { paid: false, why } when

@@ -143,7 +143,7 @@ for (const page of pages(ROOT)) {
  * which changes boot.js, which the page asks for. So the whole chain is held from the
  * leaf to the page, one record at a time, with nobody having to remember it.
  *
- * It reads static imports and a dynamic import('./x.js?v=N'), from every recorded .js
+ * It reads static imports and a dynamic import('./x.js?v=N'), or late('./x.js?v=N') (bar/late.js), from every recorded .js
  * file, and from each file THOSE reach, once each.
  *
  * AND A SCRIPT THAT FETCHES DATA IS A PAGE TOO. hoops moved its inline script into
@@ -159,7 +159,7 @@ for (const page of pages(ROOT)) {
  * have to ask for the same files at the same versions. Never recorded while it is stale. */
 const MADE = /^\/\* made from ([\w.-]+\.js) ([0-9a-f]{16}) by ([\w/.-]+\.mjs)\b/;
 const made = [];
-const DYN = /\bimport\(\s*['"]\.?\/?([A-Za-z0-9_.-]+\.js)\?v=([^'"]+)['"]\s*\)/g;
+const DYN = /\b(?:import|late)\(\s*['"]\.?\/?([A-Za-z0-9_.-]+\.js)\?v=([^'"]+)['"]\s*\)/g;
 {
   const queue = [], seen = new Set();
   for (const [page, scripts] of Object.entries(found)) {

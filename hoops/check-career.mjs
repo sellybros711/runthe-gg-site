@@ -356,6 +356,11 @@ section('5c. real people: on the court, and in the room on a story career');
   real.lastIndex = 0;
   ok(arcBad.length === 0, `no arc uses a real person (${arcBad.join(', ') || 'none'})`);
   ok(Object.keys(C.BASKETBALL_ONLY).every((id) => C.EVENTS[id] || (C.AM_EVENTS && C.AM_EVENTS[id])), 'every entry on the basketball list is a real event');
+  /* The season's beats (career/beats.js) are a pool too, held the same way: a real coach only in
+     a beat that says why it is basketball, and no reason kept for a beat that names nobody. */
+  const beatReal = Object.keys(C.BEATS).filter((id) => { real.lastIndex = 0; const hit = real.test(JSON.stringify(C.BEATS[id], (k, v) => typeof v === 'function' ? v.toString() : v)); real.lastIndex = 0; return hit; });
+  const beatBad = beatReal.filter((id) => !C.BEAT_BASKETBALL[id]).concat(Object.keys(C.BEAT_BASKETBALL).filter((id) => beatReal.indexOf(id) < 0));
+  ok(Object.keys(C.BEATS).length >= 50 && beatReal.length > 0 && beatBad.length === 0, `no beat uses a real person except the basketball ones, each with its reason (${beatBad.join(', ') || beatReal.length + ' of ' + Object.keys(C.BEATS).length})`);
   /* Strings outside both pools: allowed only where the line is a known
      basketball context. Comments and the token switch itself are not copy. */
   const src = fs.readFileSync(path.join(HERE, 'career.js'), 'utf8').split('\n');
@@ -363,7 +368,7 @@ section('5c. real people: on the court, and in the room on a story career');
   const outside = [];
   let inPool = false, depth = 0;
   src.forEach((line, i) => {
-    if (/^const (EVENTS|AM_EVENTS|ARC_EVENTS|TAKES) = \{/.test(line)) { inPool = true; depth = 0; }
+    if (/^const (EVENTS|AM_EVENTS|ARC_EVENTS|TAKES|BEATS) = \{/.test(line)) { inPool = true; depth = 0; }
     if (inPool) { depth += (line.match(/\{/g) || []).length - (line.match(/\}/g) || []).length; if (depth <= 0 && /^\};/.test(line)) inPool = false; return; }
     if (real.test(line) && !okLine.some((r) => r.test(line))) outside.push(i + 1);
     real.lastIndex = 0;
@@ -2255,7 +2260,11 @@ console.log(`${passed} assertions passed.`);
    that one tap continues. A walk that presses on taps it, the way a player
    does, and says whether it did. What the button and the summary must be is
    claimed in 7f; no walk's own claim moved. */
-function passYear(page) { return page.evaluate(() => { const g = document.querySelector('#cr-yr-go'); if (!g || g.getBoundingClientRect().height === 0) return false; g.click(); return true; }); }
+/* THE OUTCOME (7l). An answer is told on a sheet before the next thing is asked, and any tap takes it away. A walk that is about something else takes it away and plays on. */
+/* It does not hear a tap until Continue is live (the double-tap arm, 320ms), so a walk waits for that rather than spending presses on it. */
+function passOut(page) { return page.evaluate(async () => { const go = () => document.querySelector('#cr-out:not([hidden]) #cr-o-go'); if (!go()) return false; for (let i = 0; i < 100 && go() && go().disabled; i++) await new Promise((d) => setTimeout(d, 20)); if (go()) document.querySelector('#cr-out .cr-o-t').click(); return true; }); }
+async function passYear(page) { if (await passOut(page)) return true; return turnYear(page); }
+function turnYear(page) { return page.evaluate(() => { const g = document.querySelector('#cr-yr-go'); if (!g || g.getBoundingClientRect().height === 0) return false; g.click(); return true; }); }
 
 async function browser() {
   section('7. a whole career through the real page, on a phone');
@@ -2638,6 +2647,11 @@ async function browser() {
     if (!keyed && st.card && st.steps >= 3) {
       keyed = true;
       await page.keyboard.press('1');
+      /* the outcome takes the focus while it is up, and Enter on it hands the focus on */
+      const told = await page.evaluate(() => !!document.querySelector('#cr-out:not([hidden])') && document.querySelector('#cr-out').contains(document.activeElement));
+      ok(told, 'a key press is told its outcome with the focus on it');
+      await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'cr-o-go', null, { timeout: 2000 }).catch(() => {});
+      await page.keyboard.press('Enter');
       const after = await page.evaluate(() => { const s = RTF_CAREER_UI.state(); return { card: s.cur && s.cur.pending[0] ? s.cur.pending[0].key : null, steps: s.cur ? s.cur.steps : 0,
         you: (document.querySelector('.cr-result .cr-you') || {}).textContent || '', focus: document.activeElement ? document.activeElement.id : '' }; });
       ok(after.focus === 'cr-card-h' || after.focus === 'cr-next', `after a key press, focus lands on what is next, not on the page (${after.focus || 'body'})`);
@@ -2730,6 +2744,7 @@ async function browser() {
   await lifeWalk(b, serve);
   await screensWalk(b, serve);
   await motionWalk(b, serve);
+  await outcomeWalk(b, serve);
   await installWalk(b);
   await b.close();
 
@@ -2863,6 +2878,11 @@ async function browser() {
     /* The reload arm above dropped the stood-in Pro. */
     await page.evaluate(() => { window.RTF_MODES_UI.proOpen = () => true; });
     const card = await page.evaluate(() => { const c = RTF_CAREER_UI.state().hof[0]; return { story: c.story, id: c.id, ids: c.ids, found: c.found }; });
+    /* THE RIVAL IN WORDS (2026-12-21): "0x All-Star, 0 rings." was the line. */
+    const riv = await page.evaluate(() => { const U = RTF_CAREER_UI, p = [...document.querySelectorAll('#s-car p')].find((x) => { const k = x.querySelector('.k'); return k && k.textContent === 'Your rival'; });
+      return { shown: p ? p.textContent : null, has: !!RTF_CAREER_UI.state().hof[0].rival, zero: U.rivalLine({ name: 'Dre Calloway', pts: 2116, star: 0, rings: 0 }), one: U.rivalLine({ name: 'Dre Calloway', pts: 9000, star: 3, rings: 1 }) }; });
+    ok(riv.zero === 'Dre Calloway: 2,116 points. Never an All-Star. No rings.' && riv.one === 'Dre Calloway: 9,000 points. 3x All-Star. 1 ring.', `the rival line says a zero in words, in short sentences (${riv.zero} | ${riv.one})`);
+    ok(!riv.has || (riv.shown && !/\b0x\b|\b0 rings?\b|, \d+x/.test(riv.shown)), `and the Hall card's own rival line reads that way (${riv.shown || 'no rival this career'})`);
     ok(Array.isArray(card.story) && card.story.length >= 3 && !card.story.some((x) => /undefined|NaN/.test(x.p) || DASH.test(x.p)), `the Hall card keeps a written story (${card.story && card.story.map((x) => x.h).join(', ')})`);
     ok(card.found && card.found.length > 0, `a first career puts its ending and its road in the Vault (${(card.found || []).length})`);
     await page.evaluate(() => RTF_CAREER_UI.open());
@@ -2916,7 +2936,7 @@ async function browser() {
     await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; let g = 0;
       while (!L.retired && g++ < 4000) { if (L.pending.length) { if (L.pending[0].id === 'after') break; C.choose(L, 0); } else C.step(L); }
       RTF_CAREER_UI.paintPress({ beats: [], result: null }); });
-    for (let k = 0; k < 4; k++) { const c = await page.$('.cr-choice'); if (!c) break; await c.click(); await page.waitForTimeout(150); }
+    for (let k = 0; k < 4; k++) { await passOut(page); const c = await page.$('.cr-choice'); if (!c) break; await c.click(); await page.waitForTimeout(150); }
     const easy = await page.evaluate(() => ({ last: !!RTF_CAREER_UI.state().last, note: !!document.querySelector('.cr-easy'), gen: (document.querySelector('.cr-gen') || {}).textContent || '' }));
     ok(easy.last && easy.note && /Generation 2/.test(easy.gen), `an Easy son ends on a Hall card that says so (${easy.gen.trim()})`);
     ok(sent.length === 1, `and an Easy career is not filed to the board (${sent.length} filed)`);
@@ -2993,7 +3013,7 @@ async function browser() {
     if (await find('moves')) {
       await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; const a = C.actsOpen(L).find((x) => x.ok && x.group === 'life' && x.cost > 0); if (a) C.act(L, a.id); L.cash = 0.12; RTF_CAREER_UI.paintPress({ beats: [], result: null }); });
       const btn = await page.evaluate(() => { const b = document.querySelector('#cr-off'); return b ? b.textContent : ''; });
-      await page.click('#cr-off');
+      await passOut(page); await page.click('#cr-off');
       await page.waitForSelector('#cr-sheet:not([hidden])');
       const mv = await page.evaluate(async () => {
         const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur;
@@ -3041,7 +3061,7 @@ async function browser() {
     /* A MOVE IS ONE DECISION: a tap opens it, Make the move runs it, and a
        move that leaves a card hands it to the tray in the move's colour. */
     if (await find('act', 'legend')) {
-      await page.click('#cr-off');
+      await passOut(page); await page.click('#cr-off');
       await page.evaluate(() => { const t = document.querySelector('#cr-sheet [data-mgroup="body"]'); if (t) t.click(); });
       const before = await page.evaluate(() => RTF_CAREER_UI.state().cur.pending.length);
       await page.evaluate(() => { const t = document.querySelector('#cr-sheet [data-mv="legend"]'); if (t) t.click(); });
@@ -3082,7 +3102,7 @@ async function browser() {
     /* THE BACK OF THE CARD: the two chapters are rows, the same names the
        chapters say, and the story does not tell them twice. */
     if (await find('hall')) {
-      if (await page.$('#cr-t-me')) await page.click('#cr-t-me');
+      await passOut(page); if (await page.$('#cr-t-me')) await page.click('#cr-t-me');
       await page.click('#cr-quit'); await page.click('#cr-retire-yes');
       for (let k = 0; k < 8 && !(await page.evaluate(() => !!RTF_CAREER_UI.state().last)); k++) { await page.evaluate(() => { const c = document.querySelector('.cr-choice'); if (c) c.click(); }); await page.waitForTimeout(100); }
       const h = await page.evaluate(() => { const card = RTF_CAREER_UI.state().last, el = document.querySelector('.cr-cback');
@@ -3161,8 +3181,19 @@ async function browser() {
       });
       const floor = [];
       for (const stp of ['player', 'look', 'story', 'start']) { await page.click(`[data-bstep="${stp}"]`); await page.waitForTimeout(120); floor.push(...(await tiny()).map((x) => 'builder ' + x)); }
+      /* THE BUILDER'S FIRST STEP FITS (2026-12-21). On a phone the name was 122px
+         beside the number and New and a generated name did not fit in it, the two
+         size sliders were 30 to 45px of track, and the start button took two lines
+         beside the next step. */
+      await page.click('[data-bstep="player"]'); await page.waitForTimeout(150);
+      const fit = await page.evaluate(() => { const nm = document.querySelector('#cr-name'), go = document.querySelector('#cr-go'), rg = document.createRange(); rg.selectNodeContents(go);
+        return { nameW: Math.round(nm.getBoundingClientRect().width), nameH: Math.round(nm.getBoundingClientRect().height), nameFits: nm.scrollWidth <= nm.clientWidth + 1, name: nm.value,
+          ranges: [...document.querySelectorAll('.cr-range')].map((e) => Math.round(e.getBoundingClientRect().width)), goLines: rg.getClientRects().length, goCut: go.scrollWidth > go.clientWidth + 1, go: go.textContent }; });
+      ok(fit.nameFits && fit.nameH >= 44, `${w}x${h}: the builder's name field shows the whole name and is a 44px target ("${fit.name}" in ${fit.nameW}px, ${fit.nameH}px tall)`);
+      ok(fit.ranges.length === 2 && fit.ranges.every((x) => x >= 120), `${w}x${h}: the height and weight sliders each have at least 120px of track (${fit.ranges.join(', ')})`);
+      ok(fit.goLines === 1 && !fit.goCut, `${w}x${h}: "${fit.go}" is one line, none of it cut (${fit.goLines} lines)`);
       await page.click('#cr-go');
-      const press = (sel) => touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 });
+      const press = async (sel) => { await passOut(page); return touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 }); };
       const tryPress = async (sel) => { try { await press(sel); return true; } catch (e) { return false; } };
       const find = (kind) => page.evaluate((kind) => {
         const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league;
@@ -3416,12 +3447,12 @@ async function browser() {
           return bad;
         });
         ok(keep.length === 0, `${tag}: switching tabs redraws nothing that did not change (${keep.slice(0, 3).join(', ') || 'face, tab bar, card and meters kept'})`);
-        const pr = { n: 0, face: 0, bar: 0, card: 0, stale: [] };
+        const pr = { n: 0, face: 0, bar: 0, card: 0, stale: [], same: 0, actor: 0 };
         for (let i = 0; i < 40 && pr.n < 16; i++) {
           /* the year's summary is tapped through, as every walk does (Age up) */
           if (await passYear(page)) { await page.waitForTimeout(150); continue; }
           if (await page.$('#tkov:not([hidden]) #tk-go')) { await page.click('#tkov #tk-go').catch(() => {}); await page.waitForTimeout(150); continue; }
-          const before = await page.evaluate(() => { window.__m = [document.querySelector('#cr-lookbtn'), document.querySelector('.k-tabbar'), document.querySelector('.cr-id')]; return !!RTF_CAREER_UI.state().cur; });
+          const before = await page.evaluate(() => { const id = document.querySelector('.cr-id'); window.__m = [document.querySelector('#cr-lookbtn'), document.querySelector('.k-tabbar'), id, document.querySelector('.cr-id .k-actor > *'), id && id.getAttribute('data-ident')]; return !!RTF_CAREER_UI.state().cur; });
           const sel = (await page.$('.cr-choice')) ? '.cr-choice' : (await page.$('#cr-next')) ? '#cr-next' : null;
           if (!before || !sel) break;
           await page.waitForFunction((sel) => { const e = document.querySelector(sel); return e && !e.disabled; }, sel, { timeout: 3000 }).catch(() => {});
@@ -3429,13 +3460,16 @@ async function browser() {
           await page.waitForTimeout(450);
           const a = await page.evaluate(() => { const L = RTF_CAREER_UI.state().cur; if (!L) return null; const C = window.RTF_CAREER, m = window.__m;
             return { face: document.querySelector('#cr-lookbtn') === m[0], bar: document.querySelector('.k-tabbar') === m[1], card: document.querySelector('.cr-id') === m[2],
-              ovr: (document.querySelector('#cr-ovr') || {}).textContent, eng: String(C.show(C.ovrOf(L))), team: L.team }; });
+              ovr: (document.querySelector('#cr-ovr') || {}).textContent, eng: String(C.show(C.ovrOf(L))), team: L.team,
+              /* his figure on the card, while the face it shows did not change */
+              same: !!document.querySelector('.cr-id') && document.querySelector('.cr-id').getAttribute('data-ident') === m[4], actor: document.querySelector('.cr-id .k-actor > *') === m[3] }; });
           if (!a) break;
-          pr.n++; pr.face += a.face; pr.bar += a.bar; pr.card += a.card;
+          pr.n++; pr.face += a.face; pr.bar += a.bar; pr.card += a.card; if (a.same) { pr.same++; pr.actor += a.actor; }
           if (a.ovr !== a.eng && pr.stale.length < 3) pr.stale.push(a.ovr + ' for ' + a.eng);
         }
         ok(pr.n >= 10 && pr.face === pr.n && pr.bar === pr.n, `${tag}: across ${pr.n} presses his face and the tab bar are never redrawn (${pr.face} and ${pr.bar} kept)`);
         ok(pr.n >= 10 && pr.card * 2 >= pr.n && !pr.stale.length, `${tag}: the player card is kept when it did not change, and never shows a stale overall (${pr.card} of ${pr.n} kept; ${pr.stale.join(', ') || 'none stale'})`);
+        ok(pr.same >= 8 && pr.actor === pr.same, `${tag}: a new overall, age or contract changes the number on the card, never his figure (${pr.actor} of ${pr.same} presses kept him)`);
         const running = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#s-car, #cr-sheet') && (a.effect.getComputedTiming().duration || 0) > 0)
           .map((a) => ({ name: a.animationName || '', el: (a.effect.target.id || a.effect.target.className || '').toString().slice(0, 24), tf: JSON.stringify(a.effect.getKeyframes()).indexOf('transform') >= 0 })));
         /* reduced motion (this context): nothing moves on a tab or a sheet */
@@ -3581,7 +3615,7 @@ async function browser() {
       await page.waitForSelector('#cr-go');
       await page.click('#cr-go');
       const tag = `${w}x${h}`;
-      const press = (sel) => touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 });
+      const press = async (sel) => { await passOut(page); return touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 }); };
       const tryPress = async (sel) => { try { await press(sel); return true; } catch (e) { return false; } };
       const armed = (sel) => page.waitForFunction((sel) => { const e = document.querySelector(sel); return e && !e.disabled; }, sel, { timeout: 3000 }).catch(() => {});
       /* Every press of Age up and of the one-stretch step the page makes, and
@@ -3665,7 +3699,7 @@ async function browser() {
             worth: tx('#cr-yr-worth'), upkeep: tx('#cr-yr-upkeep'), line, meters, moved: tx('#cr-yr-moved') },
           want: { age: String(s.age), season: (s.y - 1) + '-' + String(s.y).slice(2) + ' season', club: E.teamName(s.team) + (s.role ? ' · ' + s.role : ''), ovr: String(ovr), dOvr: dOvr ? (dOvr > 0 ? '+' : '-') + Math.abs(dOvr) : '',
             rec: s.record[0] + '-' + s.record[1], seed: s.seed ? C.ordinal(s.seed) + ' seed' : null, po: s.playoffsText, poRaw: s.playoffs, aw: s.awards.map((a) => C.AWARD_NAME[a] || a), sal: money(s.salary), cash: money(s.cash), earned: money(s.earned),
-            worth: money(s.worth), upkeep: money(s.upkeep), worthSum: Math.abs(s.worth - C.netWorth(L)) < 0.011 && s.upkeep === C.upkeepOf(L), started: !!st0, dNum, dM, dCash: dc ? (dc > 0 ? '+' : '-') + C.money(Math.abs(dc)) : '',
+            worth: money(s.worth), upkeep: money(s.upkeep), worthSum: Math.abs(s.worth - C.netWorth(L)) < 0.011 && s.upkeep === C.upkeepOf(L), started: !!st0, closed: !!(s.filed && s.filed.length), dNum, dM, dCash: dc ? (dc > 0 ? '+' : '-') + C.money(Math.abs(dc)) : '',
             line: { PTS: String(s.line.pts), REB: String(s.line.reb), AST: String(s.line.ast), GP: String(s.gp), MIN: String(s.line.min), STL: String(s.line.stl), BLK: String(s.line.blk), 'FG%': String(s.line.fgp), '3P%': String(s.line.tpp), 'FT%': String(s.line.ftp) },
             meters: s.meters, cashNum: s.cash },
           y: s.y, year: L.year, steps: L.steps, name: tx('#cr-yr-h') === L.name,
@@ -3785,6 +3819,29 @@ async function browser() {
           return { clear: a.height > 0 && (a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right), t: [Math.round(a.top), Math.round(a.bottom)], s: [Math.round(b.top), Math.round(b.bottom)] };
         });
         ok(toast && toast.clear, `${tag}: a toast that lands while the summary is up does not cover it (toast ${toast ? toast.t.join(' to ') : 'none'}, sheet ${toast ? toast.s.join(' to ') : 'none'})`);
+        /* ONE POP AT A TIME (2026-12-22): a signed in season close raises its
+           coins, its Pass XP and often a quest in one press. They used to
+           stack over the summary's meters and its Continue. Raised here by the
+           real producers (a stood in sign in, put back after), they take turns
+           in one slot that keeps off the sheet and off the toast. */
+        await page.evaluate(() => { const st = RTF_AUTH.state; window.__st = st; RTF_AUTH.state = () => Object.assign({}, st(), { signedIn: true }); RTF_EARN.pay('cc:7f:' + Date.now(), 50, 'run'); });
+        const seenPop = new Set(); let mostUp = 0, onSheet = [], onToast = false;
+        for (let i = 0; i < 70 && !(seenPop.has('xp') && seenPop.has('coins')); i++) {
+          const r = await page.evaluate(() => {
+            const vis = (e) => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && s.visibility !== 'hidden' && Number(s.opacity) > 0.05; };
+            const bx = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, x: e.textContent.trim().slice(0, 24) }; };
+            const cut = (a, c) => a.l < c.r - 1 && c.l < a.r - 1 && a.t < c.b - 1 && c.t < a.b - 1;
+            const up = [...document.querySelectorAll('.k-lane > *')].filter(vis).map(bx), sh = document.querySelector('#cr-sheet .k-sheet'), s = sh ? bx(sh) : null;
+            const ts = [...document.querySelectorAll('.k-toasts .k-toast')].filter(vis).map(bx);
+            return { up: up.map((p) => p.x), sheet: s ? up.filter((p) => cut(p, s)).map((p) => p.x + ' ' + Math.round(p.t) + '-' + Math.round(p.b) + ' on ' + Math.round(s.t)) : [], toast: up.some((p) => ts.some((t) => cut(p, t))) };
+          });
+          mostUp = Math.max(mostUp, r.up.length); onSheet = onSheet.concat(r.sheet); onToast = onToast || r.toast;
+          r.up.forEach((x) => { if (/Pass XP/.test(x)) seenPop.add('xp'); if (/coins/.test(x)) seenPop.add('coins'); });
+          await page.waitForTimeout(100);
+        }
+        await page.evaluate(() => { RTF_AUTH.state = window.__st; });
+        ok(seenPop.has('xp') && seenPop.has('coins') && mostUp === 1, `${tag}: a season's coins and Pass XP over the summary come one at a time, both seen (${[...seenPop].join(', ') || 'none seen'}; ${mostUp} up at most)`);
+        ok(!onSheet.length && !onToast, `${tag}: and no pop lands on the summary or on a toast (${onSheet.slice(0, 2).join('; ') || 'clear'})`);
         await tryPress('#cr-yr-go');
         await page.waitForTimeout(350);
         const gone = await page.evaluate(() => { const L = RTF_CAREER_UI.state().cur, sh = document.querySelector('#cr-sheet'); return { hidden: sh.hidden, empty: !document.querySelector('#cr-yr-go'), steps: L.steps, car: !!document.querySelector('#s-car.active') }; });
@@ -3800,7 +3857,9 @@ async function browser() {
         const dm = Object.keys(s2.want.dNum).map((k) => ({ k, d: s2.want.dNum[k] }));
         const fell = dm.filter((x) => x.d < 0).sort((a, b) => a.d - b.d)[0], rose = dm.filter((x) => x.d > 0).sort((a, b) => b.d - a.d)[0];
         const mv = s2.got.moved || '';
-        const says = (!s2.want.dOvr || new RegExp('Overall (up|down) ' + s2.want.dOvr.slice(1) + '\\.').test(mv)) && (!fell || mv.includes(' down ' + Math.abs(fell.d) + '.')) && (!rose || mv.includes(' up ' + rose.d + '.'));
+        /* over the closing rows it also says where each ended (7l), so the end is held here to the figure */
+        const to = (v) => (s2.want.closed ? ' to ' + v : '') + '.';
+        const says = (!s2.want.dOvr || mv.includes('Overall ' + (s2.want.dOvr[0] === '+' ? 'up ' : 'down ') + s2.want.dOvr.slice(1) + to(s2.want.ovr))) && (!fell || mv.includes(' down ' + Math.abs(fell.d) + to(s2.want.meters[fell.k]))) && (!rose || mv.includes(' up ' + rose.d + to(s2.want.meters[rose.k])));
         ok(says && mv.length > 0, `${tag}: what moved is said in words on top: the overall, the meter that fell furthest and the one that rose furthest ("${mv}")`);
         /* every way of closing it is the one tap: Escape on a keyboard, back on a phone */
         if (touch) await page.evaluate(() => history.back()); else await page.keyboard.press('Escape');
@@ -4086,14 +4145,14 @@ async function browser() {
       const tag = `${w}x${h}`;
       /* a screen that is not there fails its claims; it does not end the run */
       try {
-      const press = (sel) => touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 });
+      const press = async (sel) => { await passOut(page); return touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 }); };
       const tryPress = async (sel) => { try { await press(sel); return true; } catch (e) { return false; } };
       const side = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       /* Every call the page makes on the engine's two screens. */
       await page.evaluate(() => {
         const C = window.RTF_CAREER, pa = C.personAct, wa = C.wealthAct, act = C.act;
         window.__calls = [];
-        C.personAct = function(L, pid, aid){ const r = pa.apply(this, arguments); window.__calls.push({ f: 'person', pid, aid, ok: !!r, text: r && r.text, who: r && r.who, diff: r ? r.diff : null }); return r; };
+        C.personAct = function(L, pid, aid){ const r = pa.apply(this, arguments); window.__calls.push({ f: 'person', pid, aid, ok: !!r, text: r && r.text, who: r && r.who, diff: r ? r.diff : null, also: r ? r.also : null }); return r; };
         C.wealthAct = function(L, verb, id, arg){ const r = wa.apply(this, arguments); window.__calls.push({ f: 'wealth', verb, id: String(id), arg: arg == null ? null : arg, ok: !!r, text: r && r.text, diff: r ? r.diff : null }); return r; };
         C.act = function(L, id){ const r = act.apply(this, arguments); window.__calls.push({ f: 'move', id, ok: !!r, text: r && r.text }); return r; };
         window.__pa = pa; window.__bot = { i: 0, L: null, seen: {} };
@@ -4202,9 +4261,9 @@ async function browser() {
         await page.waitForTimeout(300);
         const R = await page.evaluate((o) => {
           const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur, c = window.__calls.slice(), rec = document.querySelector('.cr-tabsec .cr-result');
-          const rows = rec ? [...rec.querySelectorAll('ul li')].map((e) => e.querySelector('span').textContent + ' ' + e.querySelector('b').textContent) : [];
+          const read = (q) => rec ? [...rec.querySelectorAll(q)].map((e) => e.querySelector('span').textContent + ' ' + e.querySelector('b').textContent) : [], rows = read('.cr-rows li'), also = read('.cr-also li');
           const p = L.people[o.pid], left = document.querySelector('#cr-pp-left');
-          return { calls: c, hidden: document.querySelector('#cr-sheet').hidden, rec: rec ? rec.querySelector('.k-what').textContent : null, you: rec ? rec.querySelector('.cr-you').textContent : '', rows,
+          return { calls: c, hidden: document.querySelector('#cr-sheet').hidden, rec: rec ? rec.querySelector('.k-what').textContent : null, you: rec ? rec.querySelector('.cr-you').textContent : '', rows, also,
             dRel: p ? p.rel - o.rel0 : 0, left: left ? left.textContent : null, wantLeft: C.bondsLeft(L) + ' of ' + C.BOND_MAX, bonds: C.bondsLeft(L), tab: document.querySelector('#s-car').getAttribute('data-ctab'),
             saved: (() => { try { const s = JSON.parse(localStorage.getItem('rtf.life.v1')); return !!(s && s.cur && s.cur.flags && s.cur.flags.bonds && s.cur.flags.bonds.n === L.flags.bonds.n); } catch (e) { return false; } })() };
         }, { pid: hit.pid, rel0 });
@@ -4214,8 +4273,8 @@ async function browser() {
         if (call && call.ok) {
           const sg = (x) => (x > 0 ? '+' : '') + x;
           const wantRows = (R.dRel ? ['With ' + String(call.who).split(' ')[0] + ' ' + sg(R.dRel)] : []).length + (call.diff || []).length;
-          if (R.rec !== call.text || !R.hidden || !R.you.includes(hit.name) || !R.you.includes(call.who) || R.rows.length !== wantRows || (R.dRel && !R.rows[0].endsWith(sg(R.dRel)))
-            || R.left !== R.wantLeft || R.bonds !== before.left - 1 || R.tab !== 'team' || !R.saved) recBad.push(hit.aid + ': ' + JSON.stringify({ rec: R.rec, text: call.text, you: R.you, rows: R.rows, want: wantRows, left: R.left, wl: R.wantLeft, saved: R.saved }).slice(0, 260));
+          if (R.rec !== call.text || !R.hidden || !R.you.includes(hit.name) || !R.you.includes(call.who) || R.rows.length !== wantRows || R.also.join('|') !== (call.also || []).map((x) => x.label + ' ' + sg(x.d)).join('|') || (R.dRel && !R.rows[0].endsWith(sg(R.dRel)))
+            || R.left !== R.wantLeft || R.bonds !== before.left - 1 || R.tab !== 'team' || !R.saved) recBad.push(hit.aid + ': ' + JSON.stringify({ rec: R.rec, text: call.text, you: R.you, rows: R.rows, want: wantRows, also: R.also, wantAlso: call.also, left: R.left, wl: R.wantLeft, saved: R.saved }).slice(0, 260));
         }
         n++;
         await page.evaluate((a) => { window.__bot.seen[a] = 1; }, hit.aid);
@@ -4424,7 +4483,7 @@ async function browser() {
       await page.evaluate(() => document.querySelector('#b-career').click());
       await page.waitForSelector('#cr-go');
       const tag = `${w}x${h}`;
-      const press = (sel) => touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 });
+      const press = async (sel) => { await passOut(page); return touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 }); };
       const tryPress = async (sel) => { try { await press(sel); return true; } catch (e) { return false; } };
       const side = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -4686,11 +4745,20 @@ async function browser() {
       /* share: the text is the engine's, and the picture is the card */
       {
         await page.evaluate(() => { window.__shared.length = 0; });
-        await tryPress('#cr-lc-share'); await page.waitForTimeout(500);
+        /* ONE SHARE (2026-12-21): the card's own "Share this card" sent the same
+           picture and words as the end screen's Share, so it is gone */
+        const dup = await page.evaluate(() => !!document.querySelector('#cr-lc-share'));
         await tryPress('#cr-share'); await page.waitForTimeout(500);
-        const sh = await page.evaluate(() => { const cv = RTF_CAREER_UI.drawLife(), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, set = {}; for (let i = 0; i < d.length; i += 4 * 97) set[d[i] + ',' + d[i + 1] + ',' + d[i + 2]] = 1; return { list: window.__shared.slice(), w: cv.width, h: cv.height, colors: Object.keys(set).length, text: RTF_CAREER_UI.lifeShareText() }; });
+        const sh = await page.evaluate(() => { const cv = RTF_CAREER_UI.drawLife(), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, set = {}; for (let i = 0; i < d.length; i += 4 * 97) set[d[i] + ',' + d[i + 1] + ',' + d[i + 2]] = 1;
+          /* nothing drawn runs into the card's side margins: every line, the
+             ribbon's own included, stays inside its card (above the frame's
+             bottom edge at 736) */
+          const W = cv.width, bad = [];
+          for (let y = 300; y < 732; y++) for (const x0 of [21, W - 38]) for (let x = x0; x < x0 + 17; x++) { const i = (y * W + x) * 4; if (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114 > 170) { bad.push(y); break; } }
+          return { list: window.__shared.slice(), w: cv.width, h: cv.height, colors: Object.keys(set).length, text: RTF_CAREER_UI.lifeShareText(), spill: [...new Set(bad.map((y) => Math.floor(y / 10) * 10))] }; });
         const wantT = life ? life.lc.text + '\nLive your own NBA life: ' + life.link : '';
-        ok(life && sh.list.length === 2 && sh.list.every((x) => x.t === wantT && x.size > 1000 && x.type === 'image/png') && sh.text === wantT && sh.w === 540 && sh.h === 756 && sh.colors >= 12 && !DASH.test(wantT), `${tag}: Share (on the card and on the end screen) shares C.lifeCard's text with the link and a picture of the card, 540 by 756 and drawn (${sh.list.length} shares, ${sh.colors} colours)`);
+        ok(life && !dup && sh.list.length === 1 && sh.list.every((x) => x.t === wantT && x.size > 1000 && x.type === 'image/png') && sh.text === wantT && sh.w === 540 && sh.h === 756 && sh.colors >= 12 && !DASH.test(wantT), `${tag}: Share on the end screen shares C.lifeCard's text with the link and a picture of the card, 540 by 756 and drawn, and the card carries no second Share that sends the same (${sh.list.length} shares, ${sh.colors} colours${dup ? ', a second Share button' : ''})`);
+        ok(sh.spill.length === 0, `${tag}: every line drawn on the shared life card, the ribbon's line included, stays inside the card (${sh.spill.length ? 'text in the side margin at y ' + sh.spill.join(', ') : 'none past the margin'})`);
       }
       /* the son and the rest of his life are Pro's: a free player sees both and gets the sheet */
       {
@@ -5054,6 +5122,21 @@ async function browser() {
         await page.waitForTimeout(300);
         await press('#cr-next');
         await page.waitForSelector('#cr-yr-go', { timeout: 4000 }).catch(() => {});
+        /* THE SEASON TURNS (2026-12-22): the screen behind the summary dips
+           through navy once, with the new season's years over the sheet, while
+           Continue is live under nothing; reduced motion gets no dip */
+        const dip = await page.evaluate(() => {
+          const d = document.querySelector('.cr-dip'), yb = document.querySelector('.cr-dip-y'), go = document.querySelector('#cr-yr-go'), box = document.querySelector('#cr-sheet .k-sheet');
+          const C = window.RTF_CAREER, s = C.yearSummary(RTF_CAREER_UI.state().cur), y = s.y + 1, want = (y - 1) + '-' + String(y).slice(2);
+          let free = false; if (go) { const r = go.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); free = !!e && go.contains(e); }
+          const yr = yb && !yb.hidden ? yb.getBoundingClientRect() : null, br = box ? box.getBoundingClientRect() : null;
+          return { on: !!d && d.classList.contains('on'), runs: d ? +d.getAttribute('data-runs') : 0, text: yb ? yb.textContent : '', want, free, tap: d ? getComputedStyle(d).pointerEvents : 'none',
+            clear: !yr || !br || yr.bottom <= br.top + 1, shown: !!yr };
+        });
+        if (moving) {
+          ok(dip.on && dip.runs === 1 && dip.text === dip.want, `${tag}: the closed season dips the screen once, with the new season's years (${dip.runs} runs, "${dip.text}" for ${dip.want})`);
+          ok(dip.free && dip.tap === 'none' && dip.clear, `${tag}: the dip takes no tap and lies under the sheet: Continue is live at once and the years stay off it (${dip.free ? 'live' : 'covered'}, ${dip.shown ? 'years shown' : 'no room for the years'})`);
+        } else ok(!dip.on && !dip.runs && dip.free, `${tag}: with reduced motion the summary comes with no dip (${dip.runs} runs)`);
         await page.waitForTimeout(450);
         const y = await sheetNow();
         ok(!!y && y.alpha >= 0.6 && /blur\(\d/.test(y.blur), `${tag}: the year summary stands on the same scrim (${y ? y.alpha + ', ' + y.blur : 'not up'})`);
@@ -5119,37 +5202,64 @@ async function browser() {
       /* WHAT MOVED: answer cards and Age up until meters and the bank have moved */
       if (await find('card')) {
         await page.waitForTimeout(300);
+        /* WHAT MOVED FLIES THERE (2026-12-22): a recorder in the page keeps
+           every flight piece's last place before it is put away, against the
+           box of the meter (or the bank) it was sent to at that frame */
+        await page.evaluate(() => {
+          window.__fl = []; const last = new Map();
+          const f = () => {
+            document.querySelectorAll('.k-fly').forEach((e) => {
+              if (e.hidden) { if (last.has(e)) { window.__fl.push(last.get(e)); last.delete(e); } return; }
+              const r = e.getBoundingClientRect(), k = e.getAttribute('data-k');
+              const m = k === 'cash' ? document.querySelector('#s-car .cr-bank') : document.querySelector('#s-car .cr-meters .k-meter.cr-m-' + k);
+              const t = m ? m.getBoundingClientRect() : null, x = r.left + r.width / 2, y = r.top + r.height / 2;
+              last.set(e, { k, out: e.classList.contains('k-fly-out'), inside: !!t && x >= t.left && x <= t.right && y >= t.top && y <= t.bottom, mark: !!(m && m.querySelector('.k-md')), tap: getComputedStyle(e).pointerEvents });
+            });
+            requestAnimationFrame(f);
+          };
+          requestAnimationFrame(f);
+        });
         let meterSeen = 0, bankSeen = 0, ovrSeen = 0, counted = 0, live = 0, liveOf = 0, lit = 0, litOf = 0;
         const bad = [];
-        for (let i = 0; i < 40 && (meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4); i++) {
-          await page.evaluate(() => { const g = document.querySelector('#cr-yr-go'); if (g) g.click(); });
+        /* a season's beats (career/beats.js) move a meter by a point or three, so two moves can be
+           two small ones: it plays on until one was big enough to be seen counting. The presses
+           past the sample below are read for what moved, not for what the next press is under */
+        for (let i = 0; i < 40 && (meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4 || (moving && counted < 1)); i++) {
+          const sample = meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4;
+          await passYear(page);
           await page.waitForTimeout(250);
           const pre = await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; if (!L) return null; const c = document.querySelector('#cr-card'); return { m: Object.assign({}, L.m), cash: L.cash, ovr: C.show(C.ovrOf(L)), key: c ? c.querySelector('#cr-card-h').textContent : null, card: L.pending.length }; });
           if (!pre) break;
-          const t0 = Date.now();
+          let t0 = Date.now();
           if (!(await press(pre.card ? '.cr-choice' : '#cr-next'))) break;
           /* the next press is live at once */
           const nx = await page.evaluate(() => {
-            const yr = document.querySelector('#cr-yr-go');
+            const yr = document.querySelector('#cr-out:not([hidden]) #cr-o-go') || document.querySelector('#cr-yr-go');
             const n = (yr && yr.getBoundingClientRect().height ? yr : null) || document.querySelector('.cr-choice') || document.querySelector('#cr-next');
             if (!n) return null;
             const r = n.getBoundingClientRect();
-            const c = document.querySelector('#cr-card'), band = c && c.querySelector(':scope > .cr-band');
-            const out = { card: c ? c.querySelector('#cr-card-h').textContent : null, band: band ? getComputedStyle(band).animationName : null };
+            const out = {};
             if (r.bottom < 0 || r.top > innerHeight) return Object.assign(out, { skip: true });
             const e = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 2, Math.max(1, r.top + r.height / 2)));
             return Object.assign(out, { mine: !!e && n.contains(e), off: !!n.disabled, what: n.id || n.className, by: e ? (e.id || e.className || e.tagName) : 'nothing' });
           });
-          if (nx && nx.card && nx.card !== pre.key) { litOf++; if (moving ? /cr-band-lit/.test(nx.band || '') : nx.band === 'none') lit++; }
-          const early = await page.evaluate(() => [...document.querySelectorAll('#s-car .cr-meters .k-meter')].map((m) => (m.querySelector('.k-mv') || {}).textContent));
+          const landed = () => page.evaluate(() => { const c = document.querySelector('#cr-card'), band = c && c.querySelector(':scope > .cr-band'); return { card: c ? c.querySelector('#cr-card-h').textContent : null, band: band ? getComputedStyle(band).animationName : null }; });
+          let cd = await landed();
+          let early = await page.evaluate(() => [...document.querySelectorAll('#s-car .cr-meters .k-meter')].map((m) => (m.querySelector('.k-mv') || {}).textContent));
           /* and it answers within 600ms of the tap: the page's own double-tap arm (ARM_MS) is 320ms from the paint, and no animation may hold it longer */
           await page.waitForTimeout(Math.max(0, 600 - (Date.now() - t0)));
           const on = await page.evaluate(() => {
-            const yr = document.querySelector('#cr-yr-go');
+            const yr = document.querySelector('#cr-out:not([hidden]) #cr-o-go') || document.querySelector('#cr-yr-go');
             const n = (yr && yr.getBoundingClientRect().height ? yr : null) || document.querySelector('.cr-choice') || document.querySelector('#cr-next');
             return !!n && !n.disabled;
           });
-          if (nx && !nx.skip) { liveOf++; if (nx.mine && on) live++; else bad.push(`the next press was ${nx.mine ? 'still off at 600ms' : 'covered by ' + nx.by} (${nx.what}) after press ${i}`); }
+          if (sample && nx && !nx.skip) { liveOf++; if (nx.mine && on) live++; else bad.push(`the next press was ${nx.mine ? 'still off at 600ms' : 'covered by ' + nx.by} (${nx.what}) after press ${i}`); }
+          /* an answer is told first (7l): what is under it arrives, and what it moved counts, once it has gone */
+          if (await passOut(page)) {
+            t0 = Date.now(); cd = await landed();
+            early = await page.evaluate(() => [...document.querySelectorAll('#s-car .cr-meters .k-meter')].map((m) => (m.querySelector('.k-mv') || {}).textContent));
+          }
+          if (cd.card && cd.card !== pre.key) { litOf++; if (moving ? /cr-band-lit/.test(cd.band || '') : cd.band === 'none') lit++; }
           await page.waitForTimeout(Math.max(0, 1000 - (Date.now() - t0)));
           const got = await page.evaluate((pre) => {
             const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; if (!L) return null;
@@ -5184,6 +5294,11 @@ async function browser() {
         if (moving) ok(counted >= 1, `${tag}: a meter that moved four or more counts there rather than jumping (${counted} seen counting)`);
         ok(liveOf >= 3 && live === liveOf, `${tag}: right after every press the next one is under nothing at once and answers when the page's double-tap arm is over (${live} of ${liveOf})`);
         ok(litOf >= 1 && lit === litOf, `${tag}: a new card ${moving ? 'lights its band as it lands' : 'arrives with nothing moving'} (${lit} of ${litOf})`);
+        const fl = await page.evaluate(() => window.__fl || []), gain = fl.filter((x) => !x.out);
+        if (moving) {
+          ok(gain.length >= 1 && gain.every((x) => x.inside), `${tag}: what an answer moved flies from its receipt and ends inside that meter's box (${gain.filter((x) => x.inside).length} of ${gain.length} pieces, to ${[...new Set(gain.map((x) => x.k))].join(', ') || 'nothing'})`);
+          ok(fl.every((x) => x.mark && x.tap === 'none'), `${tag}: a piece flies only to a meter the engine moved, and takes no tap (${fl.filter((x) => !x.mark).length} to an unmoved meter, ${fl.filter((x) => x.tap !== 'none').length} pressable)`);
+        } else ok(!fl.length, `${tag}: with reduced motion nothing flies (${fl.length} pieces)`);
       } else ok(false, `${tag}: a life with a card waiting is found`);
 
       /* THE RIBBON: the line a life is remembered by unfurls as the end screen lands */
@@ -5206,6 +5321,352 @@ async function browser() {
       });
       ok(!!rib && rib.text === rib.want && (moving ? rib.anim === 'cr-rib-in' && rib.ms >= 150 && rib.ms <= 300 : rib.anim === 'none'),
         `${tag}: the ribbon on the end screen ${moving ? 'unfurls in 150 to 300ms' : 'is there and does not move'} (${rib ? (rib.text || '') + ', ' + rib.anim + ' ' + rib.ms + 'ms' : 'no finished life'})`);
+      ok(boom.length === 0, `${tag}: no page errors (${boom.join(' | ') || 'none'})`);
+      await ctx.close();
+    }
+  }
+  /* THE OUTCOME (the owner, 2026-12-23: "we need to emphasize the outcome of the
+     scenarios you choose"). Career answers a card by the engine; the sheet that
+     tells it is read against the life before and after, never against itself. */
+  async function outcomeWalk(b, serve) {
+    section('7l. the outcome: what you chose, how it went, and what it moved, before anything else is asked');
+    for (const [w, h, dpr, touch, rm] of [[390, 844, 2, true, 'no-preference'], [1440, 900, 1, false, 'no-preference'], [390, 844, 2, true, 'reduce']]) {
+      const tag = `${w}x${h}${rm === 'reduce' ? ' reduced motion' : ''}`;
+      const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: touch, hasTouch: touch, reducedMotion: rm });
+      const page = await ctx.newPage(); const boom = [];
+      page.on('pageerror', (e) => boom.push(String(e).slice(0, 160)));
+      await page.addInitScript(() => { try { localStorage.setItem('rtf.guide.v1', '1'); localStorage.setItem('rtf.scenes.v1', 'off'); } catch (e) {} window.RTF_BOARD_URL = 'http://local.test/sb'; });
+      await page.route('**/*', serve);
+      await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+      await page.evaluate(() => document.querySelector('#b-career').click());
+      await page.waitForSelector('#cr-go'); await page.click('#cr-go');
+      await page.waitForFunction(() => window.RTF_CAREER_UI && RTF_CAREER_UI.state().cur, null, { timeout: 20000 });
+      /* a life at a card, answered on the page, and what the sheet says of it */
+      const find = (kind, from) => page.evaluate(({ kind, from }) => {
+        const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league;
+        /* an answer that gives with one hand and takes with the other, tried on a copy first */
+        const both = (L, c) => { if (L.stage !== 'nba' || !L.season || c.kind !== 'event' || !L.history.length) return false; const lg0 = L.league; L.league = null; const T = JSON.parse(JSON.stringify(L)); L.league = lg0; T.league = JSON.parse(JSON.stringify(lg0)); const r = C.choose(T, 0), d = (r && r.diff || []).filter((x) => x.k in L.m).map((x) => x.d); return !!r && !r.tone && d.some((x) => x > 0) && d.some((x) => x < 0) && Math.max(...d) < 3 * -Math.min(...d); };
+        for (let i = from; i < from + 200; i++) {
+          const L = C.newLife({ seed: 'outcome' + i, league: lg, start: 'draft', pos: C.POS[i % 5] }); let g = 0;
+          while (!L.retired && g++ < 1500) {
+            const c = L.pending[0];
+            if (c && (kind === 'both' ? both(L, c) : kind === 'seven' ? c.id === 'clutch' && c.ctx && c.ctx.look : kind === 'clutch' ? c.ctx && (c.id === 'clutch' ? c.ctx.look : c.ctx.won != null) : kind === 'combine' ? c.id === 'combine' : kind === 'any' ? L.stage === 'nba' && L.season && c.kind !== 'fa' && c.id !== 'clutch' && c.id !== 'retire' && L.history.length >= 1 : false)) { st.cur = L; RTF_CAREER_UI.paintPress({ beats: [], result: null }); window.scrollTo(0, 0); return { i, n: c.options.length }; }
+            if (c) C.choose(L, (g + i) % c.options.length); else C.step(L);
+          }
+        }
+        return null;
+      }, { kind, from });
+      await page.evaluate(() => { const C = window.RTF_CAREER, was = C.choose; C.choose = function (L) { const m = Object.assign({}, L.m), cash = L.cash, pick = C.projectedPick(L), r = was.apply(this, arguments); if (L === RTF_CAREER_UI.state().cur) window.__co = { m, cash, pick, r, now: Object.assign({}, L.m), cashNow: L.cash, pickNow: C.projectedPick(L), n: (window.__co ? window.__co.n : 0) + 1 }; return r; }; });
+      const pick = async (sel) => { try { if (touch) await page.tap(sel, { timeout: 3000 }); else await page.click(sel, { timeout: 3000 }); return true; } catch (e) { return false; } };
+      const read = () => page.evaluate(() => {
+        const C = window.RTF_CAREER, co = window.__co, ov = document.querySelector('#cr-out'), box = ov && !ov.hidden && ov.querySelector('.cr-out');
+        if (!box || !co) return { up: false };
+        const tx = (q) => (box.querySelector(q) || {}).textContent || '', M = { health: 1, morale: 1, fame: 1, trust: 1 };
+        const rows = [...box.querySelectorAll('.cr-o-r')].map((e) => ({ k: e.dataset.k, was: e.dataset.was, now: e.dataset.now, shown: e.querySelector('.v b').getAttribute('aria-label') || e.querySelector('.v b').textContent, d: e.querySelector('.d').textContent, up: e.classList.contains('up') }));
+        const bad = [];
+        for (const k of Object.keys(M)) {
+          const r = rows.find((x) => x.k === k), d = co.now[k] - co.m[k];
+          if (!d) { if (r) bad.push(k + ' did not move'); continue; }
+          if (!r) { if (rows.length < 6) bad.push(k + ' moved ' + d + ' and is not told'); continue; }
+          if (r.was !== String(co.m[k]) || r.now !== String(co.now[k]) || r.d !== (d > 0 ? '+' : '-') + Math.abs(d) || r.up !== d > 0) bad.push(k + ' ' + co.m[k] + ' to ' + co.now[k] + ' reads ' + JSON.stringify(r));
+        }
+        const cs = getComputedStyle(box.querySelector('.cr-o-top')), go = box.querySelector('#cr-o-go'), g = go.getBoundingClientRect(), card = document.querySelector('#cr-card');
+        const small = []; const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+        while (w.nextNode()) { const e = w.currentNode.parentElement; if (w.currentNode.textContent.trim() && e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 10) small.push(w.currentNode.textContent); }
+        const moves = [box, ...box.querySelectorAll('*')].filter((e) => getComputedStyle(e).animationName !== 'none').length;
+        return { up: true, word: tx('#cr-o-w'), size: parseFloat(getComputedStyle(box.querySelector('#cr-o-w')).fontSize), color: cs.backgroundColor, tone: (box.className.match(/\b(gold|good|bad|mixed|flat|paid)\b/) || [''])[0], big: box.classList.contains('big'), play: tx('.cr-o-play'), night: tx('.cr-o-when'),
+          you: tx('.cr-o-you').includes(co.r.label), told: tx('.cr-o-t') === co.r.text, rows, bad, small, moves, res: { won: co.r.won, made: co.r.made, tone: co.r.tone }, pick: [co.pick, co.pickNow],
+          go: { h: g.height, seen: g.top >= 0 && g.bottom <= innerHeight + 0.5 }, asks: !!card && getComputedStyle(card).visibility !== 'hidden', wide: box.scrollWidth - box.clientWidth };
+      });
+      const gone = () => page.evaluate(() => { const o = document.querySelector('#cr-out'); return !o || o.hidden; });
+      const seen = []; let from = 0, missed = 0, slow = 0, stuck = 0, shut = 0;
+      for (let t = 0; t < 12; t++) {
+        const f = await find('any', from); if (!f) break; from = f.i + 1;
+        await page.waitForTimeout(60);
+        if (!(await pick('.cr-choice[data-i="' + t % f.n + '"]'))) { stuck++; continue; }
+        const live = await page.waitForFunction(() => { const g = document.querySelector('#cr-out:not([hidden]) #cr-o-go'); return g && !g.disabled; }, null, { timeout: 700 }).then(() => true).catch(() => false);
+        const r = await read(); if (!r.up) { missed++; continue; }
+        if (!live) slow++;
+        seen.push(r);
+        /* a tap on its own words, its colour, or the page behind takes it away; and a key */
+        if (t % 3 === 0) await pick('#cr-out .cr-o-t'); else if (t % 3 === 1) await page.keyboard.press('Escape'); else await pick('#cr-o-go');
+        await page.waitForTimeout(60);
+        if (await gone()) shut++;
+      }
+      const all = (f) => seen.length >= 8 && seen.every(f), why = (f) => JSON.stringify(seen.filter((x) => !f(x)).slice(0, 2)).slice(0, 300);
+      ok(seen.length >= 10 && !missed && !stuck, `${tag}: every answer is told on a sheet of its own (${seen.length} told, ${missed} not, ${stuck} not pressed)`);
+      ok(all((x) => x.you && x.told), `${tag}: it says what you chose and what happened, in the engine's words (${why((x) => x.you && x.told)})`);
+      ok(all((x) => !x.bad.length) && seen.some((x) => x.rows.length), `${tag}: every meter it moved reads from what it was to what it is, with the size, and none it did not (${seen.reduce((n, x) => n + x.rows.length, 0)} rows; ${seen.flatMap((x) => x.bad).slice(0, 2).join('; ') || 'all held'})`);
+      ok(all((x) => x.word && !x.asks), `${tag}: a word says how it went, and the next card waits until it is gone (${why((x) => x.word && !x.asks)})`);
+      const cols = {}; seen.forEach((x) => { cols[x.tone] = x.color; });
+      ok(Object.keys(cols).length >= 2 && new Set(Object.values(cols)).size === Object.keys(cols).length, `${tag}: a good one and a bad one are different colours (${JSON.stringify(cols)})`);
+      ok(all((x) => x.go.h >= 44 && x.go.seen && x.wide <= 0 && !x.small.length), `${tag}: Continue is on the screen, at least 44px, and nothing is cut or under 10px (${why((x) => x.go.h >= 44 && x.go.seen && x.wide <= 0 && !x.small.length)})`);
+      ok(seen.length && !slow && shut === seen.length, `${tag}: nothing is waited for: it answers inside 700ms, and a tap anywhere, a key or Continue takes it away (${slow} slow, ${shut} of ${seen.length} shut)`);
+      ok(all((x) => rm === 'reduce' ? !x.moves : x.moves > 0), `${tag}: ${rm === 'reduce' ? 'with reduced motion nothing on it moves' : 'it moves as it lands'}`);
+      /* the second tap of a double tap neither closes it nor answers the next card */
+      const dt = await find('any', from);
+      if (dt) {
+        /* the tray has risen before a finger reaches it */
+        await page.waitForTimeout(500);
+        const n0 = await page.evaluate(() => window.__co ? window.__co.n : 0);
+        /* in the page, so a slow machine cannot turn 110ms between taps into a slow second tap */
+        const gap = await page.evaluate(async () => {
+          const r = document.querySelector('.cr-choice[data-i="0"]').getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, t0 = performance.now();
+          document.elementFromPoint(x, y).click();
+          await new Promise((d) => setTimeout(d, 110));
+          const g = performance.now() - t0, e = document.elementFromPoint(x, y); if (e) e.click();
+          return Math.round(g);
+        });
+        const once = [await page.evaluate(() => window.__co.n) - n0, !(await gone())];
+        ok(once[0] === 1 && once[1], `${tag}: a double tap answers once and leaves the outcome up (${once[0]} answered, ${once[1] ? 'up' : 'gone'}, ${gap}ms between)`);
+        await page.waitForTimeout(350); await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+      } else ok(false, `${tag}: a life to double tap is found`);
+      /* a played moment: the game by its own word and colour, your play beside it, and louder than a small one */
+      const cl = []; from = 0;
+      for (let t = 0; t < 5; t++) {
+        const f = await find('clutch', from); if (!f) break; from = f.i + 1;
+        await page.waitForTimeout(60);
+        if (!(await pick('.cr-choice[data-i="0"]'))) continue;
+        await page.waitForTimeout(420);
+        const r = await read(); if (r.up) cl.push(r);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+      }
+      const fit = (x) => x.res.won != null && x.word === (x.res.won ? 'You win' : 'You lose') && (x.res.won ? x.tone === 'gold' || x.tone === 'good' : x.tone === 'bad') && x.big && x.play && !/undefined/.test(x.play);
+      const small = seen.filter((x) => !x.big)[0];
+      ok(cl.length >= 3 && cl.every(fit) && small && cl[0].size > small.size, `${tag}: a big game says You win or You lose by the engine's own result, with your play beside it, and louder than a small answer (${cl.map((x) => x.word + ', ' + x.play).join('; ') || 'none'}; ${small ? small.size : '?'}px to ${cl[0] ? cl[0].size : '?'}px)`);
+      /* the combine moves the board, which no meter shows */
+      const cb = []; from = 0;
+      for (let t = 0; t < 4; t++) {
+        const f = await find('combine', from); if (!f) break; from = f.i + 1;
+        await page.waitForTimeout(60);
+        if (!(await pick('.cr-choice[data-i="0"]'))) continue;
+        await page.waitForTimeout(400);
+        const r = await read(); if (r.up) cb.push(r);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+      }
+      const said = (p) => p > 60 ? 'Undrafted' : ordinal(p), ordinal = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+      ok(cb.some((x) => x.pick[0] !== x.pick[1]) && cb.every((x) => { const r = x.rows.find((y) => y.k === 'pick'); return x.pick[0] === x.pick[1] ? !r : r && r.was === said(x.pick[0]) && r.now === said(x.pick[1]) && r.up === x.pick[1] < x.pick[0]; }), `${tag}: a day at the combine says where the board had you and where it has you now (${cb.map((x) => x.pick.join(' to ')).join(', ')})`);
+      /* WHERE HE IS AND WHAT TO PRESS (the owner, 2026-12-23: "not easy to follow").
+         The season is four steps with his lit, the line counts the games, one
+         button on Now is the loud one, and what a press did stands over the road
+         that got him here. Each phase is a life of the engine's, not a mock. */
+      const at = await page.evaluate(() => {
+        const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league, out = [];
+        const WANT = { combine: 'Combine', draft: 'Draft night', pre: 'Preseason', early: 'Season', mid: 'Season', late: 'Season', po: 'Playoffs', off: 'Summer' };
+        for (const ph of Object.keys(WANT)) {
+          let hit = null;
+          for (let i = 0; i < 60 && !hit; i++) {
+            const L = C.newLife({ seed: 'where' + i, league: lg, start: 'draft', pos: C.POS[i % 5] }); let g = 0;
+            while (!L.retired && g++ < 500) { if (L.phase === ph && (ph === 'combine' || ph === 'draft' || L.season) && !(ph !== 'combine' && L.pending.length)) { hit = L; break; } if (L.pending.length) C.choose(L, 0); else C.step(L); }
+          }
+          if (!hit) { out.push({ ph, none: true }); continue; }
+          st.cur = hit; RTF_CAREER_UI.paintPress({ beats: [], result: null });
+          const li = [...document.querySelectorAll('#cr-trk li')], on = li.filter((x) => x.getAttribute('aria-current') === 'step');
+          const loud = [...document.querySelectorAll('#s-car .k-btn')].filter((e) => e.getClientRects().length && !e.classList.contains('k-sec') && !e.closest('.k-scrim'));
+          const s = hit.season;
+          out.push({ ph, want: WANT[ph], on: on.map((x) => x.textContent), steps: li.length, wide: li.some((x) => x.firstElementChild.nextElementSibling.offsetWidth > x.clientWidth), fill: on[0] ? on[0].querySelector('i').style.width : '', line: document.querySelector('.k-actx b').textContent,
+            g: s ? s.g : null, y: s ? s.year : null, loud: loud.map((e) => e.id), card: hit.pending.length });
+        }
+        return out;
+      });
+      ok(at.length === 8 && at.every((x) => !x.none && x.on.length === 1 && x.on[0] === x.want && x.steps >= 3 && !x.wide), `${tag}: the season is steps and the one he is in is lit (${at.map((x) => x.ph + ' ' + (x.on || ['none']).join()).join(', ')})`);
+      ok(at.filter((x) => /early|mid|late/.test(x.ph)).every((x) => x.line.includes('Game ' + x.g + ' of 82') && x.fill === Math.round(x.g / 82 * 100) + '%') && at.filter((x) => x.ph === 'off').every((x) => x.line === 'Summer ' + x.y), `${tag}: the line counts the games out of 82, and a summer is not Game 82 (${at.map((x) => x.line).join('; ')})`);
+      ok(at.filter((x) => !x.card).every((x) => x.loud && x.loud.length === 1 && x.loud[0] === 'cr-next'), `${tag}: one loud button on Now, and it is the one that moves the career (${at.map((x) => (x.loud || []).join('+')).join(', ')})`);
+      const first = await find('combine', 0);
+      if (first) { await page.waitForTimeout(60); await pick('.cr-choice[data-i="0"]'); await page.waitForTimeout(400); await page.keyboard.press('Escape'); await page.waitForTimeout(60); }
+      const order = await page.evaluate(() => { const r = document.querySelector('#cr-stage .cr-result'), b = document.querySelector('#cr-roadbox'); return r ? { road: !!b, top: !b || !!(r.compareDocumentPosition(b) & 4), first: document.querySelector('#cr-stage').firstElementChild === r } : null; });
+      ok(!!order && order.top && order.first, `${tag}: what a press did is the first thing on Now (${JSON.stringify(order)})`);
+      /* WHAT HAS NO METER IS TOLD TOO (2026-12-23): the engine's `also` rows, quieter than the
+         rows above them, with its own was and now, on the sheet and on the receipt after it */
+      const alsoFind = (kind, from) => page.evaluate(({ kind, from }) => {
+        const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league;
+        const copy = (L) => { const g = L.league; L.league = null; const t = JSON.parse(JSON.stringify(L)); L.league = g; t.league = JSON.parse(JSON.stringify(g)); return t; };
+        const show = (L, i) => { st.cur = L; RTF_CAREER_UI.paintPress({ beats: [], result: null }); window.scrollTo(0, 0); return { i }; };
+        for (let i = from; i < from + 200; i++) {
+          const L = C.newLife({ seed: 'also' + i, league: lg, start: 'draft', pos: C.POS[i % 5] }); let g = 0;
+          while (!L.retired && g++ < 1500) {
+            const c = L.pending[0];
+            if (c && kind === 'po' && c.id === 'moment' && c.ctx.po) return show(L, i);
+            if (c && (kind === 'both' || kind === 'only') && c.kind === 'event' && L.stage === 'nba') { const r = C.choose(copy(L), 0); if (r && r.also.length && (kind === 'both' ? r.diff.length : !r.diff.length && !r.tone && r.won == null && !r.beats.length)) { const T = copy(L); C.choose(T, 0); if (!(T.pending[0] && T.pending[0].id === 'moment')) return show(L, i); } }
+            if (c && kind === 'tone' && c.kind === 'event' && L.stage === 'nba') { const T = copy(L), r = C.choose(T, 0); if (r && /^(good|bad)$/.test(r.tone) && r.won == null && r.made == null && !r.contest && !(T.pending[0] && T.pending[0].id === 'moment')) return show(L, i); }
+            if (!c && kind === 'year' && L.history.length >= 1 && L.phase !== 'off') { const T = copy(L), r = C.ageUp(T); if (r.turned && !T.retired && r.beats.some((b) => b.kind === 'filed')) return show(L, i); }
+            /* a year whose close and whole pull a meter opposite ways, and whose summer moved a closing row again (and left one) */
+            if (!c && kind === 'against' && L.history.length >= 1 && L.phase === 'off') { const T = copy(L), r = C.ageUp(T), s = r.turned && !T.retired && C.yearSummary(T); if (s && s.start && s.filed && s.filed.some((x) => x.now !== s.meters[x.k]) && s.filed.some((x) => x.now === s.meters[x.k]) && s.filed.some((x) => x.d * (s.meters[x.k] - s.start.meters[x.k]) < 0)) return show(L, i); }
+            if (c) C.choose(L, (g + i) % c.options.length); else C.step(L);
+          }
+        }
+        return null;
+      }, { kind, from });
+      const told7 = async () => { await page.waitForFunction(() => { const g = document.querySelector('#cr-out:not([hidden]) #cr-o-go'); return g && !g.disabled; }, null, { timeout: 3000 }).catch(() => {}); };
+      const alsoRead = (q) => page.evaluate((q) => { const box = document.querySelector(q); return box ? { rows: [...box.querySelectorAll('.cr-also li')].map((e) => [e.querySelector('span').textContent, e.querySelector('i').textContent, e.querySelector('b').textContent, e.querySelector('b').className].join(' ')), cut: [...box.querySelectorAll('.cr-also li')].filter((e) => { const a = e.getBoundingClientRect(), b = box.getBoundingClientRect(); return a.right > b.right + 0.5 || a.left < b.left - 0.5; }).length,
+        fs: Math.max(0, ...[...box.querySelectorAll('.cr-also li *')].map((e) => parseFloat(getComputedStyle(e).fontSize))), main: Math.min(99, ...[...box.querySelectorAll('.cr-o-r .v b')].map((e) => parseFloat(getComputedStyle(e).fontSize))), word: (box.querySelector('#cr-o-w') || {}).textContent, want: window.__co.r.also.map((x) => [x.label, x.was + ' > ' + x.now, (x.d > 0 ? '+' : '-') + Math.abs(x.d), x.d > 0 ? 'up' : 'down'].join(' ')) } : null; }, q);
+      const al = []; from = 0;
+      for (let t = 0; t < 6; t++) {
+        const f = await alsoFind(t < 4 ? 'both' : 'only', from); if (!f) break; from = t === 3 ? 0 : f.i + 1;
+        await page.waitForTimeout(60);
+        if (!(await pick('.cr-choice[data-i="0"]'))) continue;
+        await told7();
+        const s = await alsoRead('#cr-out .cr-out');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+        const q = await alsoRead('#cr-stage .cr-result');
+        al.push({ s, q, only: t >= 4 });
+      }
+      const alOk = (x) => x.s && x.q && x.s.want.length && x.s.rows.join('|') === x.s.want.join('|') && x.q.rows.join('|') === x.s.want.join('|') && !x.s.cut && !x.q.cut;
+      ok(al.length >= 5 && al.every(alOk), `${tag}: what has no meter (fans, respect, work ethic, durability) is told on the sheet and the receipt, each from what it was to what it is (${al.map((x) => x.s && x.s.rows.join(', ')).join('; ')}${al.every(alOk) ? '' : ' WANT ' + JSON.stringify(al.filter((x) => !alOk(x))[0])})`);
+      ok(al.filter((x) => !x.only).every((x) => x.s && x.s.fs && x.s.fs < x.s.main) && al.some((x) => x.only) && al.filter((x) => x.only).every((x) => x.s && !/Locked in/.test(x.s.word)), `${tag}: they are drawn smaller than the meters' rows, and an answer that moved only them does not say Locked in (${al.map((x) => x.s && x.s.word).join(', ')})`);
+      /* THE ENGINE'S TONE, where it gives one, is the sheet's */
+      const tn = []; from = 0;
+      for (let t = 0; t < 4; t++) {
+        const f = await alsoFind('tone', from); if (!f) break; from = f.i + 1;
+        await page.waitForTimeout(60);
+        if (!(await pick('.cr-choice[data-i="0"]'))) continue;
+        await told7(); const x = await read(); if (x.up) tn.push(x);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+      }
+      ok(tn.length >= 3 && tn.every((x) => x.tone === x.res.tone), `${tag}: an answer the engine calls good or bad wears that, not a guess (${tn.map((x) => x.res.tone + ' ' + x.tone).join(', ') || 'none seen'})`);
+      /* A PLAYOFF NIGHT IS A ROUND AND A GAME (ctx.po, never a game of the season): on the card, the sheet, the receipt and the scene's board */
+      const pn = []; from = 0;
+      for (let t = 0; t < 3; t++) {
+        const f = await alsoFind('po', from); if (!f) break; from = f.i + 1;
+        await page.waitForTimeout(60);
+        const want = await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur, c = L.pending[0], S = window.RTF_SCENES; return { say: C.ROUNDS[c.ctx.po.round] + ' · Game ' + c.ctx.po.n, n: c.ctx.po.n, card: document.querySelector('#cr-card').textContent, boards: S.build(L, null, c).beats.filter((b) => b.board).map((b) => b.board), plates: S.build(L, null, c).beats.filter((b) => b.loud).map((b) => b.role) }; });
+        if (!(await pick('.cr-choice[data-i="0"]'))) continue;
+        await told7();
+        const s = await page.evaluate(() => (document.querySelector('#cr-out .cr-o-top') || {}).textContent || '');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+        pn.push({ want, s, q: await page.evaluate(() => (document.querySelector('#cr-stage .cr-result') || {}).textContent || '') });
+      }
+      ok(pn.length >= 2 && pn.every((x) => x.want.card.includes(x.want.say) && x.s.includes(x.want.say) && x.q.includes(x.want.say) && x.want.boards.length && x.want.boards.every((b) => b === 'GAME ' + x.want.n) && x.want.plates.length && x.want.plates.every((b) => b === x.want.say) && !/undefined/.test(x.s + x.q)), `${tag}: a playoff night says its round and its game on the card, the sheet, the receipt, the scene's board and its plate (${pn.map((x) => x.want.say + ' on ' + x.want.boards.join()).join('; ') || 'none'})`);
+      ok(cl.every((x) => /Game \d/.test(x.night)), `${tag}: and any played night says which game it was (${cl.map((x) => x.night).join('; ')})`);
+      /* WHY THE METERS MOVED WHEN THE SEASON CLOSED: the engine's rows and reasons on the year summary, its line in the feed, and nothing at all on a save from before they were kept */
+      const yr = [];
+      for (const [old, kind] of [[false, 'year'], [true, 'year'], [false, 'against']]) {
+        await page.evaluate(() => { if (window.__ys) window.RTF_CAREER.yearSummary = window.__ys; }); /* the search reads the engine's own rows */
+        if (!(await alsoFind(kind, 0))) break;
+        await page.waitForTimeout(500);
+        await page.evaluate((old) => { const C = window.RTF_CAREER; if (!window.__ys) window.__ys = C.yearSummary; C.yearSummary = function (L) { const s = window.__ys.apply(this, arguments); if (s && old) s.filed = null; return s; }; const a = C.ageUp; C.ageUp = function () { C.ageUp = a; return (window.__fb = a.apply(this, arguments)); }; document.querySelector('#cr-next').disabled = false; document.querySelector('#cr-next').click(); }, old);
+        await page.waitForSelector('#cr-yr-go', { timeout: 8000 }).catch(() => {});
+        await page.waitForTimeout(500);
+        yr.push(await page.evaluate(() => {
+          const s = window.__ys(RTF_CAREER_UI.state().cur), box = document.querySelector('#cr-sheet .cr-yr'); if (!box) return null;
+          const rows = [...box.querySelectorAll('#cr-yr-why li')].map((e) => [e.querySelector('span').textContent, e.querySelector('i').textContent, e.querySelector('b').textContent, (e.querySelector('small') || {}).textContent || ''].join(' · '));
+          const want = (s.filed || []).map((r) => [r.label, r.was + ' > ' + r.now, (r.d > 0 ? '+' : '') + r.d, r.why].join(' · '));
+          const head = !!box.querySelector('.cr-yr-wh'), moved = !!box.querySelector('#cr-yr-moved'), meters = box.querySelectorAll('.cr-yr-m').length, cut = box.scrollWidth - box.clientWidth, over = box.scrollHeight - box.clientHeight, twoUp = !!box.querySelector('.cr-yr-cols');
+          /* the year's line and the closing rows, each read for where it says a meter ended */
+          const NAME = { Overall: 'ovr', Health: 'health', Morale: 'morale', Fame: 'fame', Coach: 'trust' }, end = Object.assign({ ovr: s.ovrShown }, s.meters), from = s.start ? Object.assign({ ovr: s.ovrShown - s.ovrShownChange }, s.start.meters) : null;
+          const said = [...box.querySelectorAll('#cr-yr-moved > span')].map((e) => e.textContent), whole = box.querySelector('#cr-yr-whole'), wh = box.querySelector('#cr-yr-why');
+          const sum = {
+            head: whole ? whole.textContent : '', first: !!whole && !!wh && !!(whole.compareDocumentPosition(wh) & 4) && whole.nextElementSibling === box.querySelector('#cr-yr-moved'), said,
+            ends: said.map((t) => { const m = /^(\w+) (up|down) (\d+) to (\d+)\.$/.exec(t), k = m && NAME[m[1]]; return !!k && !!from && +m[4] === end[k] && (m[2] === 'up' ? 1 : -1) * m[3] === end[k] - from[k]; }),
+            rows: [...box.querySelectorAll('#cr-yr-why li')].map((e) => { const k = e.getAttribute('data-k'), a = e.querySelector('.cr-yr-aft'), now = +e.querySelector('i').textContent.split('>')[1], at = a ? +(/^After the offseason: (\d+)\.$/.exec(a.textContent) || [])[1] : now; return { k, at, want: end[k], aft: !!a, need: now !== end[k] }; }),
+          };
+          /* Change opens the summer's list: its heading is clear of the first of them */
+          const ch = box.querySelector('#cr-yr-sm .cr-sm-b'); let gap = null;
+          if (ch) { ch.click(); gap = Math.round(document.querySelector('.cr-smp-o').getBoundingClientRect().top - document.querySelector('#cr-smp-h').getBoundingClientRect().bottom); document.querySelector('#cr-smp-x').click(); }
+          document.querySelector('#cr-yr-go').click();
+          const fb = window.__fb.beats.filter((b) => b.kind === 'filed')[0], li = document.querySelector('#cr-feed > li[data-k="filed"]');
+          return { gap, over, twoUp, sum, rows, want, head, moved, meters, cut, feed: li ? { t: li.textContent, icon: !!li.querySelector('.k-ico'), d: getComputedStyle(li.querySelector('span'), '::after').content.replace(/"/g, ''), down: li.classList.contains('down') } : null, fb: fb ? { t: fb.text, d: fb.now - fb.was } : null };
+        }));
+        await page.waitForTimeout(200);
+      }
+      await page.evaluate(() => { if (window.__ys) window.RTF_CAREER.yearSummary = window.__ys; });
+      ok(yr[0] && yr[0].want.length && yr[0].rows.join('|') === yr[0].want.join('|') && yr[0].cut <= 0, `${tag}: the year summary says why fame, morale and the coach moved when the season closed, in C.yearSummary's rows (${yr[0] ? yr[0].rows.join('; ') || 'none drawn' : 'no summary'})`);
+      ok(yr[1] && !yr[1].rows.length && !yr[1].head && yr[1].meters === 4, `${tag}: a save from before the reasons were kept shows what it did before, with no empty heading (${yr[1] ? yr[1].rows.length + ' rows' : 'no summary'})`);
+      /* THE YEAR'S TOTAL IS NOT READ AGAINST ITS LAST STEP ("Fame up 14" over "Fame -3"): the line is headed as the whole year and says where
+         each meter ended, and a closing row the summer moved again says where that left it, so both land on the figure the meter stands at */
+      const sm = yr.filter((x, i) => x && i !== 1).map((x) => x.sum);
+      ok(sm.length === 2 && sm.every((x) => x.head === 'The whole year' && x.first && x.said.length && x.ends.every(Boolean)), `${tag}: over the closing rows the headline is the whole year's, and says where each meter ended (${sm.map((x) => (x.head || 'no heading') + ': ' + x.said.join(' ')).join('; ') || 'no summary'})`);
+      ok(sm.length === 2 && sm.every((x) => x.rows.length && x.rows.every((r) => r.at === r.want && r.aft === r.need)) && sm[1].rows.some((r) => r.aft) && sm[1].rows.some((r) => !r.aft), `${tag}: every closing row ends on the figure the meter stands at, the summer's answers told when they moved it (${sm.map((x) => x.rows.map((r) => r.k + ' ' + r.at + ' of ' + r.want + (r.aft ? ' after the offseason' : '')).join(', ')).join('; ')})`);
+      const gaps = yr.filter(Boolean).map((x) => x.gap).filter((x) => x != null);
+      ok(gaps.length && gaps.every((x) => x >= 10), `${tag}: the summer's list stands clear of its heading (${gaps.join(', ') || 'no held summer seen'}px)`);
+      if (w >= 920) ok(yr[0] && yr[2] && yr[0].over <= 0 && yr[2].over <= 0 && !yr[1].twoUp, `${tag}: on a desktop a summary with the closing rows is all on screen, nothing under Continue, and one without them is the sheet it was (${yr.map((x) => x && x.over).join(', ')}px past it)`);
+      ok(yr[1] && !yr[1].sum.head && yr[1].sum.said.length && yr[1].sum.said.every((t) => /^(\w+ (up|down) \d+|A steady year)\.$/.test(t)), `${tag}: and with no closing rows the headline reads as it always did (${yr[1] ? yr[1].sum.said.join(' ') : 'no summary'})`);
+      ok(yr[0] && yr[0].feed && yr[0].feed.t === yr[0].fb.t && yr[0].feed.icon && yr[0].feed.down === yr[0].fb.d < 0 && yr[0].feed.d === (yr[0].fb.d > 0 ? '+' : '') + yr[0].fb.d, `${tag}: the fall is a headline of the feed, in the engine's line, with the meter's icon and the size (${yr[0] && yr[0].feed ? yr[0].feed.t + ' ' + yr[0].feed.d : 'not above the fold'})`);
+      /* A TRADE OFF LEANS THE WAY IT WENT, and a card that hands you the ball says so */
+      const LEAD = { 'Coach likes it': 'trust', 'People notice': 'fame', 'Feels good': 'morale', 'Good for the body': 'health', 'Closer now': 'bond', 'Money in': 'cash', 'More minutes': 'min' };
+      const mixed = seen.filter((x) => x.tone === 'mixed');
+      for (let t = 0, at = 0; t < 8 && mixed.length < 3; t++) {
+        const f = await find('both', at); if (!f) break; at = f.i + 1;
+        await page.waitForTimeout(60);
+        if (!(await pick('.cr-choice[data-i="0"]'))) continue;
+        await page.waitForTimeout(380);
+        const r = await read(); if (r.up && r.tone === 'mixed') mixed.push(r);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+      }
+      ok(mixed.length >= 1 && mixed.every((x) => LEAD[x.word] ? x.rows.some((r) => r.k === LEAD[x.word] && r.up) && x.rows.length : x.word === 'It costs you' ? x.rows.some((r) => !r.up) : x.word === 'You got better' || x.word === 'Give and take'), `${tag}: a trade off is named by what it gave most of, or says it cost you (${mixed.map((x) => x.word).join(', ') || 'none seen'})`);
+      const bf = await find('any', 0);
+      if (bf) {
+        await page.waitForTimeout(60);
+        await page.evaluate(() => { const C = window.RTF_CAREER, was = C.choose; C.choose = function (L) { C.choose = was; const r = was.apply(this, arguments); r.card.ctx = Object.assign({}, r.card.ctx, { b: 'x' }); r.tone = ''; delete r.made; delete r.won; L.pending.unshift({ id: 'moment', kind: 'moment', key: 'x', scene: 'The floor', title: 'x', text: 'x', ctx: { b: 'x' }, options: [{ label: 'a', hint: '' }, { label: 'b', hint: '' }] }); return r; }; });
+        await pick('.cr-choice[data-i="0"]'); await page.waitForTimeout(400);
+        const r = await read();
+        ok(r.up && r.word === 'Your play' && r.tone === 'flat', `${tag}: an answer that puts the ball in your hands says Your play, neither good nor bad (${r.word}, ${r.tone})`);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+      } else ok(false, `${tag}: a life with a card is found for the ball in your hands`);
+      /* NOTHING TO PRESS IS UNDER THE TOP BAR, from the press itself: pressed from down the page, the next thing is clear of the bar at once, not after a glide */
+      const bar = [];
+      for (let t = 0; t < 6; t++) {
+        const got = await page.evaluate((from) => {
+          const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league;
+          for (let i = from; i < from + 60; i++) {
+            const L = C.newLife({ seed: 'bar' + i, league: lg, start: 'draft', pos: C.POS[i % 5] }); let g = 0;
+            while (!L.retired && g++ < 600) { if (!L.pending.length && (L.phase === 'early' || L.phase === 'mid' || L.phase === 'pre') && L.history.length >= 2) { st.cur = L; RTF_CAREER_UI.paintPress({ beats: [], result: null }); return i; } if (L.pending.length) C.choose(L, 0); else C.step(L); }
+          }
+          return null;
+        }, t * 10);
+        if (got == null) break;
+        await page.waitForTimeout(80);
+        bar.push(await page.evaluate(() => {
+          window.scrollTo(0, 600); const y = scrollY;
+          document.querySelector('#cr-next').disabled = false; document.querySelector('#cr-next').click();
+          const n = document.querySelector('.cr-choice') || document.querySelector('#cr-next'), q = n.getBoundingClientRect();
+          return { y, top: Math.round(q.top), bar: Math.round(document.querySelector('.k-actx').getBoundingClientRect().bottom), tk: !!document.querySelector('#tkov:not([hidden])') };
+        }));
+        await page.waitForTimeout(60);
+      }
+      ok(bar.length >= 4 && bar.some((x) => x.y > 100) && bar.every((x) => x.top >= x.bar), `${tag}: pressed from down the page, the next thing to press is never under the top bar, not even for a frame (${bar.map((x) => x.top + ' against ' + x.bar + ' from ' + x.y).join('; ')})`);
+      /* and on a phone what a press moved is over Age up, not behind it */
+      if (touch) {
+        const clear = []; from = 0;
+        for (let t = 0; t < 14 && clear.length < 4; t++) {
+          const f = await find('any', from); if (!f) break; from = f.i + 1;
+          await page.waitForTimeout(60);
+          if (!(await pick('.cr-choice[data-i="0"]'))) continue;
+          await page.waitForTimeout(380); await page.keyboard.press('Escape'); await page.waitForTimeout(700);
+          const m = await page.evaluate(() => { const d = document.querySelector('#cr-dock'); if (!d || !d.getClientRects().length) return null; const b = document.querySelector('.cr-meters').getBoundingClientRect(); return { rows: document.querySelectorAll('#cr-stage .cr-rows li').length, foot: Math.round(b.bottom), dock: Math.round(document.querySelector('#cr-next').getBoundingClientRect().top) }; });
+          if (m && m.rows <= 3) clear.push(m);
+        }
+        ok(clear.length >= 2 && clear.every((x) => x.foot <= x.dock), `${tag}: after an answer the four meters stand clear of Age up (${clear.map((x) => x.foot + ' over ' + x.dock).join('; ') || 'none seen'})`);
+      }
+      /* A GAME 7 YOU PLAYED IS NOT CALLED AGAIN: the court showed it and the outcome told it. One you skipped is called first, then told. */
+      if (rm !== 'reduce') {
+        const order = [];
+        for (const how of ['play', 'skip']) {
+          if (!(await find('seven', 0))) break;
+          order.push(await page.evaluate(async (how) => {
+            const SC = window.RTF_SCENES, C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur, PU = window.RTF_POSS_UI, was = PU.play, out = [], b = SC.build(L, null, L.pending[0]);
+            const zz = (ms) => new Promise((d) => setTimeout(d, ms));
+            PU.play = (ov, po) => { const r = po.resolve({ i: 0, extra: {} }); setTimeout(() => po.done(r), 0); return { stop() {} }; };
+            let done = false;
+            SC.play(b.beats, b.ctx, { card: () => L.pending[0] && L.pending[0].id === 'clutch' ? L.pending[0] : null, choose: (n, x) => C.choose(L, n, x),
+              tell: (r, cb) => { out.push('told'); setTimeout(cb, 0); }, follow: (r) => { const p = SC.pickScene(r, L); return p ? SC.build(L, p, null).beats : []; }, done: () => { done = true; } });
+            for (let i = 0; i < 400 && !done; i++) {
+              const ov = document.querySelector('#scov'), btn = ov.querySelector('[data-ps="' + how + '"]');
+              if (ov.classList.contains('sc-hold')) { await zz(30); continue; }
+              if (btn && btn.getClientRects().length) { btn.click(); out.length = 0; await zz(20); continue; }
+              const who = ov.querySelector('.sc-who b').textContent, tx = ov.querySelector('.sc-tap');
+              if (tx && !tx.hidden && out[out.length - 1] !== who) out.push(who);
+              ov.querySelector('.sc-stage').click(); await zz(20);
+            }
+            PU.play = was; if (!done) document.querySelector('#scov').hidden = true;
+            return { done, out, booth: SC.CAST.vance.name };
+          }, how));
+        }
+        const at = (o, x) => o.out.indexOf(x);
+        ok(order.length === 2 && order.every((o) => o.done) && order[0].out[0] === 'told' && !order[0].out.includes(order[0].booth) && at(order[1], order[1].booth) === 0 && at(order[1], 'told') === 1,
+          `${tag}: a Game 7 you played is told once and not called again, and one you skipped is called and then told (${order.map((o) => o.out.join(' > ')).join('; ')})`);
+      }
       ok(boom.length === 0, `${tag}: no page errors (${boom.join(' | ') || 'none'})`);
       await ctx.close();
     }
@@ -5272,7 +5733,7 @@ async function browser() {
     ok(s.side <= 0 && !s.cut.length, `the life view scrolls nowhere sideways and cuts nothing (${s.side}px, ${s.cut.slice(0, 3).join(', ') || 'none'})`);
     /* a short window: the held column still shows its foot */
     await page.setViewportSize({ width: 1280, height: 560 });
-    await page.evaluate(() => { const c = document.querySelector('.cr-choice') || document.querySelector('#cr-next'); if (c) c.click(); });
+    await page.evaluate(() => { const c = document.querySelector('.cr-choice') || document.querySelector('#cr-next'); if (c) c.click(); }); await passOut(page);
     await page.waitForTimeout(400);
     const foot = await page.evaluate(async () => {
       const side = document.querySelector('.cr-grid > .cr-side'), sh = side.getBoundingClientRect().height, y0 = side.getBoundingClientRect().top + scrollY;
@@ -5298,7 +5759,26 @@ async function browser() {
       return false;
     });
     if (found) {
-      if (await page.$('#cr-t-me')) await page.click('#cr-t-me');
+      /* DESKTOP SPACING (2026-12-23): the faults a 1440px window showed, each held where it was */
+      await passOut(page); await page.waitForTimeout(200);
+      const box = (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom) }; }), sel);
+      const hd7 = (await box('.cr-tabsec > .cr-feedh'))[0], sp = (await box('.cr-tabsec'))[0];
+      ok(hd7 && sp && hd7.l === sp.l && hd7.r === sp.r, `on a desktop the Story heading runs edge to edge of its panel (${JSON.stringify([hd7, sp])})`);
+      const fc = await page.evaluate(() => { const e = document.querySelector('.cr-spec'); const out = {}; for (const odd of [true, false]) { if ((e.children.length % 2 === 1) !== odd) e.lastElementChild.remove(); const a = e.getBoundingClientRect(), z = e.lastElementChild.getBoundingClientRect(); out[odd ? 'odd' : 'even'] = Math.round(a.right - z.left) >= Math.round(a.width) - 1 && Math.abs(z.right - a.right) < 1.5; } return out; });
+      ok(fc.odd === true && fc.even === false, `on a desktop the last of an odd number of facts takes its row, and of an even number does not (${JSON.stringify(fc)})`);
+      await page.click('#cr-t-team'); await page.waitForTimeout(250);
+      await page.evaluate(() => { const t = document.querySelector('[data-tab="team"]'); if (t) t.click(); }); await page.waitForTimeout(250);
+      const rot = await page.evaluate(() => { const q = (e) => e.getBoundingClientRect(), li = [...document.querySelectorAll('.cr-tabsec .cr-rot > .cr-rot-r')], sep = document.querySelector('.cr-rot-sep'), h = document.querySelector('.cr-rot-h');
+        const far = li.map((e) => { const r = document.createRange(); r.selectNodeContents(e.querySelector('.who b')); return q(e.querySelector('.ovr')).left - r.getBoundingClientRect().right; });
+        return { n: li.length, far: Math.round(Math.max(...far)), beside: !!li[5] && q(li[5]).left >= q(li[0]).right && Math.abs(q(li[5]).top - q(li[0]).top) < 2, order: li.slice(1, 5).every((e, i) => q(e).top > q(li[i]).top) && li.slice(6).every((e, i) => q(e).top > q(li[i + 5]).top), heads: sep && Math.abs(q(sep).top - q(h).top) < 2 && [...sep.querySelectorAll('.v')].filter((e) => q(e).width).length === 4 }; });
+      ok(rot.n > 5 && rot.beside && rot.order && rot.heads && rot.far < 400, `on a desktop the bench stands beside the starters, in order and under its own headings, and no name is far from its numbers (${JSON.stringify(rot)})`);
+      const tp = (await box('.cr-tabsec'))[0];
+      await page.click('#cr-t-moves'); await page.waitForSelector('.cr-mvroot'); await page.waitForTimeout(250);
+      const mp = (await box('#cr-sheet .cr-mvroot'))[0];
+      ok(tp && mp && Math.abs(mp.l - tp.l) <= 1 && Math.abs(mp.r - tp.r) <= 1, `on a desktop Moves stands in the column every other tab stands in (${JSON.stringify([mp, tp])})`);
+      await page.click('#cr-t-me'); await page.waitForTimeout(250);
+      const ws = await box('.cr-wlist > li > *'), rows = {}; ws.forEach((x) => { (rows[x.t] = rows[x.t] || []).push(x.b); });
+      ok(ws.length >= 6 && Object.values(rows).some((v) => v.length === 2) && Object.values(rows).every((v) => v.every((x) => x === v[0])), `on a desktop two things for sale in a row are one height (${ws.length} seen)`);
       await page.click('#cr-quit'); await page.click('#cr-retire-yes');
       for (let k = 0; k < 8 && !(await page.evaluate(() => !!RTF_CAREER_UI.state().last)); k++) { await page.evaluate(() => { const c = document.querySelector('.cr-choice'); if (c) c.click(); }); await page.waitForTimeout(100); }
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -5317,6 +5797,8 @@ async function browser() {
       let a = await art();
       ok(a.cover && a.whole, `the Hall card's set fills the card at whole pixels a cell (${a.w}px over ${a.cw}, ${a.px}px a cell)`);
       ok(a.frame && a.foil, 'the Hall card wears a cast frame and a foil sheen');
+      const fo = await page.evaluate(() => [...document.querySelectorAll('#s-car details.cr-sec.k-fold > summary')].map((e) => { const a = e.getBoundingClientRect(), z = e.parentElement.getBoundingClientRect(); return [Math.round(a.left - z.left), Math.round(z.right - a.right)]; }));
+      ok(fo.length >= 1 && fo.every((x) => x.every((n) => n === 0 || n === 1)), `a folded panel's heading is as wide as its panel (${fo.map((x) => x.join(' and ')).join('; ') || 'none'}px in)`);
       s = await sound();
       ok(s.side <= 0 && !s.cut.length, `the Hall card scrolls nowhere sideways and cuts nothing (${s.side}px, ${s.cut.slice(0, 3).join(', ') || 'none'})`);
       /* the type floor on the Hall card and the Vault (batch 4) */
@@ -5415,7 +5897,7 @@ async function scenesWalk(b, serve) {
 
   const seen = {}, rooms = {}, podium = [], jobs = [], looks = [], onStage = [];
   let roomBlur = null;
-  let presses = 0, choseInScene = 0, skipHeld = false, underneath = false, pressBefore = 0, movesPlayed = 0, ticks = 0, lastX = null, years = 0;
+  let presses = 0, choseInScene = 0, skipHeld = false, underneath = false, pressBefore = 0, movesPlayed = 0, ticks = 0, lastX = null, years = 0, outs = 0;
   /* 7f, counted on this walk because it is the one with scenes on: every
      press of Age up, the seasons that closed on one, and which board each
      live ticker was. */
@@ -5426,7 +5908,32 @@ async function scenesWalk(b, serve) {
     TK.play = function(d, o){ window.__age.boards.push(d ? d.kind : ''); window.__age.paces.push(o && o.pace > 0 ? o.pace : 1); if (d && d.missed) window.__age.missed++; return play.apply(this, arguments); };
   });
   await page.evaluate(() => { window.played = 0; });
+  /* A SCENE NEVER SHOWS ITS PEOPLE IN AN UNDRAWN ROOM (2026-12-21). Every
+     frame the overlay is up, the room is read: a 3D room with no trace on it
+     yet (no data-res, and no held picture of the same room) must have the
+     beat held, the cast and the caption hidden, never a man in a black void.
+     And a hold ends: none is longer than the cap in scenes.js. */
+  await page.evaluate(() => {
+    const w = window.__hold = { frames: 0, bare: 0, held: 0, holds: 0, longest: 0, at: 0, seen: [] };
+    const tick = () => {
+      const ov = document.querySelector('#scov');
+      if (ov && !ov.hidden) {
+        const rm = ov.querySelector('.sc-3d');
+        const undrawn = !!rm && !rm.hasAttribute('data-res') && !rm._held;
+        const hold = ov.classList.contains('sc-hold');
+        const vis = (s) => { const e = ov.querySelector(s); return !!e && getComputedStyle(e).visibility !== 'hidden'; };
+        w.frames++;
+        if (undrawn && (vis('.sc-cast') || vis('.sc-cap'))) { w.bare++; if (w.seen.length < 4) w.seen.push((rm.className.match(/rm-\w+/) || [''])[0]); }
+        if (hold) { w.held++; if (!w.at) { w.at = performance.now(); w.holds++; } w.longest = Math.max(w.longest, performance.now() - w.at); } else w.at = 0;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
   while (presses++ < 1400) {
+    /* a beat held for its room is not a press: wait for the room */
+    if (await passOut(page)) { presses--; outs++; continue; }
+    if (await page.evaluate(() => !!document.querySelector('#scov.sc-hold:not([hidden])'))) { presses--; await page.waitForTimeout(40); continue; }
     const st = await page.evaluate(() => {
       const s = RTF_CAREER_UI.state();
       const ov = document.querySelector('#scov');
@@ -5493,6 +6000,8 @@ async function scenesWalk(b, serve) {
         if (!skipHeld) {
           const shown = await page.evaluate(() => !document.querySelector('#scov .sc-skip').hidden);
           await page.keyboard.press('Escape');
+          /* a beat waiting for its room shows its buttons once the room is drawn */
+          await page.waitForFunction(() => !document.querySelector('#scov.sc-hold'), null, { timeout: 4000 }).catch(() => {});
           const still = await page.evaluate(() => !!document.querySelector('#scov .sc-ch button') && !document.querySelector('#scov').hidden);
           ok(!shown && still, 'a decision in a scene cannot be skipped past');
           /* And the same card is on the plain screen underneath. */
@@ -5511,11 +6020,12 @@ async function scenesWalk(b, serve) {
        moment so a double tap cannot answer it unseen). element.click() does
        nothing on a disabled button, so the walk waits it out rather than
        spending a press on it, and does not count the wait. */
-    if (await passYear(page)) { presses--; years++; continue; }
+    if (await turnYear(page)) { presses--; years++; continue; }
     const r = await page.evaluate(() => { const c = document.querySelector('.cr-choice') || document.querySelector('#cr-next'); if (!c) return 'x'; if (c.disabled) return 'w'; c.click(); return c.id === 'cr-next' ? 'n' : 'c'; });
     if (r === 'w') { presses--; await page.waitForTimeout(120); continue; }
     if (r === 'x') { lastX = await page.evaluate(() => ({ html: document.body.innerText.slice(0, 300), scov: !!document.querySelector('#scov:not([hidden])'), tk: !!document.querySelector('#tkov:not([hidden])'), court: !!document.querySelector('.sc-court') })); break; }
   }
+  ok(choseInScene > 0 && outs >= choseInScene, `every decision made inside a scene is told its outcome over the room it was made in (${outs} told, ${choseInScene} decisions in scenes)`);
   if (lastX || presses >= 1400) console.log('  walk ended:', presses, JSON.stringify(lastX));
   ok(podium.length > 0 && podium.every(Boolean), `draft night is told from the podium, by the career's own commissioner (${podium.length} beats, ${Object.keys(seen).join(', ')})`);
   ok(looks.length > 0 && looks.every((l) => !l.blur) && roomBlur != null && !/blur/.test(roomBlur), `no scene room is blurred, with motion on or off: pixel art behind the cast stays crisp (${roomBlur})`);
@@ -5529,6 +6039,11 @@ async function scenesWalk(b, serve) {
   ok(jobs.length === 0, `no plate names a person by job alone (${jobs.slice(0, 2).join(', ') || 'none'})`);
   ok(rooms['rm-draft'] && rooms['rm-press'] && rooms['rm-arena'], `the draft stage, the press room and the arena all appear (${Object.keys(rooms).join(', ')})`);
   ok(choseInScene >= 1, `decisions are answered inside scenes (${choseInScene})`);
+  {
+    const h = await page.evaluate(() => window.__hold);
+    ok(h.frames > 100 && h.bare === 0, `no scene shows its cast or its words in a room not yet drawn: the beat waits for the room (${h.bare} bare frames of ${h.frames}${h.seen.length ? ', in ' + h.seen.join(', ') : ''})`);
+    ok(h.longest <= 1700, `and a beat never waits longer than the cap (longest ${Math.round(h.longest)}ms over ${h.holds} holds)`);
+  }
   {
     /* THE PLAYOFFS PLAY ON THE LIVE TICKER: your games and the rest of the
        bracket (the owner's call, 2026-11-25). Every board the walk met is
@@ -5568,8 +6083,11 @@ async function scenesWalk(b, serve) {
         if (!pick) continue;
         const beats = S.build(L2, pick, null).beats, ctx = S.build(L2, null, null).ctx;
         S.play(beats, ctx, {});
+        /* a beat held for its room takes no tap until the room is drawn */
+        const unheld = async () => { for (let t = 0; t < 100 && document.querySelector('#scov.sc-hold'); t++) await new Promise((d) => setTimeout(d, 30)); };
         for (let i = 0; i < beats.length; i++) {
           await new Promise((d) => setTimeout(d, 60));
+          await unheld();
           const who = document.querySelector('#scov .sc-who');
           if (who && /gm$/.test(beats[i].who || '')) out.push(who.innerText.replace(/\s+/g, ' '));
           const st = document.querySelector('#scov .sc-stage'); if (st) st.click();
@@ -5580,6 +6098,166 @@ async function scenesWalk(b, serve) {
       return out;
     });
     ok(plates.length > 0 && plates.every((p) => /General manager, \w/i.test(p) && !/undefined/i.test(p) && /Oldfield|Newman/i.test(p)), `every trade GM's plate names him and his club (${plates.slice(0, 2).join(' | ') || 'none seen'})`);
+  }
+  /* THE BIG ROOMS (the art agent's batch 4, B17 to B19). Found by looking:
+     every check was green while the studio's back wall was an empty plane,
+     the press room's step and repeat was one word floor to ceiling (LOCKER
+     ROOM with no club, MFGIC on a desktop's one cell trace), and the draft
+     walk played on a flat set, two men a quarter of a phone high over half a
+     screen of seat squares, beside a commissioner with another man's face. */
+  {
+    const rooms5 = await page.evaluate(async () => {
+      const S = window.RTF_STAGE, BL = window.RTF_BALLER, out = {};
+      const trace = (R, cw, ch) => new Promise((d) => S.draw(R, cw, ch, 1, d));
+      /* a word on the wall keeps every stroke on a one cell trace: a texel of
+         WT is a cell or more across and down once the camera turns the wall */
+      const a = S.project({ ox: 0, oy: 0 }, [0, 0, -50]), bx = S.project({ ox: 0, oy: 0 }, [S.WT || 1, 0, -50]), by = S.project({ ox: 0, oy: 0 }, [0, -(S.WT || 1), -50]);
+      out.texel = [Math.abs(bx[0] - a[0]), Math.abs(by[1] - a[1])];
+      /* the studio: the show's name over the video wall, every stroke lit */
+      const st = S.build('studio', { c1: '#1d428a', c2: '#ffc72c', oc: '#c06bff', board: '', nick: 'Lakers', kind: 'studio', loud: false, tex: '', outlet: 'THE PAINT ROOM' });
+      const word = S.textTex('THE PAINT ROOM', '#ffffff', 1);
+      let lit = 0; for (let y = 0; y < word.h; y++) for (let x = 0; x < word.w; x++) if (word.at(x, y) === '#ffffff') lit++;
+      const so = await trace(st, 180, 140), sd = so.back.getContext('2d').getImageData(0, 0, so.back.width, so.back.height).data;
+      let white = 0; for (let i = 0; i < sd.length; i += 4) if (sd[i] === 255 && sd[i + 1] === 255 && sd[i + 2] === 255) white++;
+      out.studio = { fascia: !!st.fascia, lit, white };
+      /* the press room: a backdrop in the club's colours, its words the
+         club's name and the game's own sponsors, never a real brand */
+      const pr = S.build('press', { c1: '#0077c0', c2: '#c4ced4', oc: '', board: '', nick: 'Magic', kind: 'press', loud: false, tex: '' });
+      const bare = S.build('press', { c1: '#0077c0', c2: '#c4ced4', oc: '', board: '', nick: '', kind: 'press', loud: false, tex: '' });
+      const po = await trace(pr, 180, 140), pd = po.back.getContext('2d').getImageData(0, 0, po.back.width, po.back.height).data;
+      const band = new Set(BL.ramp('#c4ced4').map((h) => h.toLowerCase()));
+      const hx = (i) => '#' + [pd[i], pd[i + 1], pd[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('');
+      let bandPx = 0; for (let i = 0; i < pd.length; i += 4) if (band.has(hx(i))) bandPx++;
+      out.press = { backdrop: !!pr.backdrop, words: pr.words || null, bare: bare.words || null, bandPx };
+      /* draft night: the LED wall says the club once, not MAGIC over MAGIC */
+      out.draftWall = (S.build('draft', { c1: '#0077c0', c2: '#c4ced4', oc: '', board: 'MAGIC', nick: 'Magic', kind: 'draft', loud: false, tex: '' }).screenWords || null);
+      /* the walk itself, played the way the page plays draft night */
+      const SC = window.RTF_SCENES, L = window.__liveL, bb = SC.build(L, { id: 'draft', x: { pick: (L.draft && L.draft.pick) || 7 } }, null);
+      SC.play(bb.beats, bb.ctx, {});
+      const unheld = async () => { for (let t = 0; t < 100 && document.querySelector('#scov.sc-hold'); t++) await new Promise((d) => setTimeout(d, 30)); };
+      await new Promise((d) => setTimeout(d, 400));
+      await unheld();
+      document.querySelector('#scov .sc-stage').click();
+      await new Promise((d) => setTimeout(d, 600));
+      await unheld();
+      const ov = document.querySelector('#scov'), cs = ov._shotStage, rm = ov.querySelector('.sc-3d.rm-draft');
+      const stg = ov.querySelector('.sc-stage').getBoundingClientRect(), cv = ov.querySelector('.sc-shot canvas');
+      const w = { shot: !!cv, stage3d: !!(rm && rm.offsetParent), bare: !!ov.querySelector('.sc-shot .ct-bare'), cs: !!cs };
+      if (cs && rm && cv) {
+        const box = rm.querySelector('.st3'), br = box.getBoundingClientRect(), cell = br.height / rm._rows;
+        const spec = S.build(rm.getAttribute('data-room'), JSON.parse(rm.getAttribute('data-o'))), cam = (rm.getAttribute('data-cam') || '0,0').split(',').map(Number);
+        const p = S.project({ ox: cam[0], oy: cam[1] }, spec.spots.main), cr = cv.getBoundingClientRect();
+        w.man = 54 * cs.k / stg.height; w.sameCell = Math.abs(cs.k - cell);
+        w.feet = Math.abs(cr.top + (cs.floorY - 62 + S.FOOT_Y) * cs.k - (br.top + p[1] * cell));
+        const com = (cs.state.actors || []).find((x) => x.who && x.who !== 'me' && x.who.dress === 'suit' && x.who.age == null && x.who.num === '');
+        w.com = !!com && JSON.stringify(com.who.look) === JSON.stringify(BL.lookFor('speaker:' + bb.ctx.commish));
+      }
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      out.walk = w;
+      return out;
+    });
+    const REAL = ['NIKE', 'ADIDAS', 'GATORADE', 'STATE FARM', 'KIA', 'BOSE', 'CROCS', 'SUBWAY', 'DOORDASH', 'PELOTON', 'JORDAN', 'PUMA', 'REEBOK', 'UNDER ARMOUR', 'NEW BALANCE', 'SPALDING', 'WILSON', 'TACO BELL', 'AIRBNB', 'GEICO', 'NBA'];
+    const words = (rooms5.press.words || []).concat(rooms5.press.bare || []);
+    ok(rooms5.texel[0] >= 1 && rooms5.texel[1] >= 1, `a word on a back wall is a cell or more a stroke on the screen, so a one cell trace drops none (${rooms5.texel.map((v) => v.toFixed(2)).join(' by ')})`);
+    ok(rooms5.studio.fascia && rooms5.studio.white >= rooms5.studio.lit * 0.9, `the studio wall carries the show's name, every stroke lit on a one cell trace (${rooms5.studio.white} of ${rooms5.studio.lit} texels)`);
+    ok(rooms5.press.backdrop && rooms5.press.bandPx >= 150, `the press room has a step and repeat with a band in the club's second colour (${rooms5.press.bandPx} px)`);
+    ok(rooms5.press.words && rooms5.press.words.includes('MAGIC') && rooms5.press.bare && !rooms5.press.bare.some((x) => /LOCKER/.test(x)), `the backdrop names the club, and a room with no club never reads LOCKER ROOM (${JSON.stringify(rooms5.press.words)})`);
+    ok(words.length > 0 && !words.some((x) => REAL.some((r) => new RegExp('\\b' + r + '\\b').test(x))), `no real brand on the backdrop: the club and the game's own puns only (${[...new Set(words)].join(', ')})`);
+    ok(rooms5.draftWall && rooms5.draftWall.length === 1, `once the pick is in, the draft wall names the club one time (${JSON.stringify(rooms5.draftWall)})`);
+    const wk = rooms5.walk;
+    ok(wk.shot && wk.stage3d && wk.bare && wk.cs, `the draft walk is played on the 3D draft stage, not the court's flat set (${JSON.stringify({ shot: wk.shot, stage3d: wk.stage3d, bare: wk.bare })})`);
+    ok(wk.man >= 0.36, `on a phone the man on the stage is more than a third of its height (${((wk.man || 0) * 100).toFixed(0)}%)`);
+    ok(wk.sameCell != null && wk.sameCell < 0.01 && wk.feet < 2, `the walk is on the room's own cell grid, his feet on the stage spot (cell off ${(wk.sameCell || 0).toFixed(3)}px, feet off ${(wk.feet || 0).toFixed(2)}px)`);
+    ok(wk.com, 'the commissioner who shakes his hand is the one who read the pick: the same face');
+  }
+  /* EVERY SCENE FILLS ITS FRAME (the owner, on batch 4: "I don't want to see
+     any empty space around the scenes. You should be immersed"). A phone's
+     wide shot sat under a band of the void above the walls; a desktop's room
+     was a small box in the dark, with black beside and under the caption, and
+     a medium shot clipped the room to its own scaled box. This walks every 3D
+     room, a wide beat and a medium beat, on a phone and a desktop, and samples
+     the outer rows and columns of the scene (and its foot above the caption)
+     every 4px: a point the room's canvas does not cover, or one the room
+     painted as the void over its walls (the renderer's _void mask), is empty,
+     and a run of three is a fail. The people the shot is about stay in it. */
+  {
+    const fillWalk = async () => {
+  const S = window.RTF_STAGE, SC = window.RTF_SCENES, st0 = RTF_CAREER_UI.state(), L = window.__liveL || st0.cur || st0.last;
+  const sleep = (ms) => new Promise((d) => setTimeout(d, ms));
+  const esc = () => { for (let i = 0; i < 8 && SC.isOpen(); i++) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); };
+  const out = [];
+  const ROOMS = S.ROOMS.slice();
+  for (const room of ROOMS) {
+    const who = room === 'studio' ? 'hollis' : room === 'draft' ? 'commish' : 'kim';
+    const beats = [{ who, room, pic: null, tx: 'The first line in this room.' }, { who, room, pic: room === 'studio' || room === 'draft' ? null : 'me', pose: 'suit', tx: 'The second line, a little longer, so the caption wraps on a phone screen.' }];
+    esc(); await sleep(60);
+    const ctx = SC.build(L, null, null).ctx;
+    SC.play(beats, ctx, {});
+    for (let bi = 0; bi < beats.length; bi++) {
+      const ov = document.querySelector('#scov');
+      for (let w = 0; w < 120; w++) { const rm = ov.querySelector('.sc-3d'); if (rm && rm.getAttribute('data-fine') === '1') break; await sleep(60); }
+      await sleep(250);
+      const rm = ov.querySelector('.sc-3d'), back = rm && rm.querySelector('.st-back');
+      const W = window.innerWidth, H = window.innerHeight;
+      const hud = ov.querySelector('.sc-hud').getBoundingClientRect(), cap = ov.querySelector('.sc-cap').getBoundingClientRect();
+      const br = back ? back.getBoundingClientRect() : null, stage = ov.querySelector('.sc-stage');
+      const top = Math.ceil(hud.bottom) + 1, bot = H - 2;
+      const pts = [];
+      for (let x = 1; x < W - 1; x += 4) pts.push(['top', x, top]);
+      for (let x = 1; x < W - 1; x += 4) pts.push(['bottom', x, bot]);
+      /* and the scene's own foot, just above the caption, where a phone's stage ends */
+      for (let x = 1; x < W - 1; x += 4) pts.push(['foot', x, Math.floor(cap.top) - 2]);
+      for (let y = top; y < bot; y += 4) { pts.push(['left', 1, y]); pts.push(['right', W - 2, y]); }
+      const inCap = (x, y) => x >= cap.left && x <= cap.right && y >= cap.top && y <= cap.bottom;
+      const runs = {}, cur = {}, worst = {};
+      for (const [edge, x, y] of pts) {
+        let bad = 0;
+        if (inCap(x, y)) { cur[edge] = 0; continue; }
+        const el = document.elementFromPoint(x, y);
+        if (!el || el === stage || !stage.contains(el)) bad = 1;
+        else if (!br || x < br.left || x >= br.right || y < br.top || y >= br.bottom) bad = 1;
+        else {
+          const u = Math.floor((x - br.left) / br.width * back.width), v = Math.floor((y - br.top) / br.height * back.height);
+          if (back._void && back._void[v * back.width + u]) bad = 2;
+        }
+        cur[edge] = bad ? (cur[edge] || 0) + 1 : 0;
+        if (bad) { worst[edge] = Math.max(worst[edge] || 0, cur[edge]); runs[edge + (bad === 1 ? ':uncovered' : ':void')] = (runs[edge + (bad === 1 ? ':uncovered' : ':void')] || 0) + 1; }
+      }
+      /* the people the shot is about stay in it, under the bar and above the caption */
+      const visBot = Math.min(cap.top, stage.getBoundingClientRect().bottom);
+      const shot = ov._shot, figs = [...ov.querySelectorAll('.sc-cast [data-slot]')].filter((f) => !shot || f.dataset.slot === shot);
+      const off = figs.map((f) => { const r = f.getBoundingClientRect(); const head = r.top + r.height * 0.06, feet = r.top + r.height * 0.91; return { slot: f.dataset.slot, head: Math.round(head - hud.bottom), feet: Math.round(visBot - feet), l: Math.round(r.left + r.width * 0.25), r: Math.round(W - (r.left + r.width * 0.75)) }; })
+        .filter((o) => o.head < -2 || o.feet < -2 || o.l < -2 || o.r < -2);
+      out.push({ room, beat: bi, shot: shot || 'wide', worst: Math.max(0, ...Object.values(worst)), runs, off, lens: (ov.querySelector('.sc-lens') || {}).style ? ov.querySelector('.sc-lens').style.transform : '' });
+      if (bi < beats.length - 1) { document.querySelector('#scov .sc-stage').click(); await sleep(40); }
+    }
+    esc(); await sleep(60);
+  }
+  return out;
+};
+    const fillOk = (res) => res.filter((r) => r.worst >= 3 || r.off.length);
+    const phoneFill = await page.evaluate(fillWalk);
+    const dctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+    const dp = await dctx.newPage();
+    const dboom = [];
+    dp.on('pageerror', (e) => dboom.push(String(e).slice(0, 200)));
+    await dp.addInitScript(() => { try { localStorage.setItem('rtf.guide.v1', '1'); } catch (e) {} window.RTF_BOARD_URL = 'http://local.test/sb'; });
+    await dp.route('**/*', serve);
+    await dp.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+    await dp.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+    await dp.evaluate(() => document.querySelector('#b-career').click());
+    await dp.waitForSelector('#cr-go');
+    await dp.click('#cr-go');
+    await dp.waitForTimeout(600);
+    await dp.evaluate(() => { for (let i = 0; i < 8 && window.RTF_SCENES.isOpen(); i++) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); window.__liveL = JSON.parse(JSON.stringify(RTF_CAREER_UI.state().cur)); });
+    const deskFill = await dp.evaluate(fillWalk);
+    const show = (res) => fillOk(res).slice(0, 4).map((r) => r.room + ' ' + r.shot + (r.worst >= 3 ? ' ' + JSON.stringify(r.runs) : '') + (r.off.length ? ' off ' + JSON.stringify(r.off) : '')).join('; ');
+    const rooms3 = [...new Set(phoneFill.map((r) => r.room))];
+    ok(rooms3.length >= 10 && phoneFill.length === rooms3.length * 2 && deskFill.length === phoneFill.length, `the fill walk plays every 3D room twice, wide and medium, at both sizes (${rooms3.join(', ')})`);
+    ok(fillOk(phoneFill).length === 0, `on a phone every scene fills its frame, edge to edge, with its people in it (${fillOk(phoneFill).length} of ${phoneFill.length} not: ${show(phoneFill) || 'none'})`);
+    ok(fillOk(deskFill).length === 0, `on a desktop every scene fills the window behind its caption, with its people in it (${fillOk(deskFill).length} of ${deskFill.length} not: ${show(deskFill) || 'none'})`);
+    ok(!dboom.length, `and nothing threw on the desktop walk (${dboom.join(' | ') || 'none'})`);
+    await dctx.close();
   }
   /* Off means off. */
   await page.evaluate(() => { localStorage.setItem('rtf.scenes.v1', 'off'); const a = document.querySelector('#cr-again'); if (a) a.click(); });

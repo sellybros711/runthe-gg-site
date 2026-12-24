@@ -114,7 +114,7 @@ var CSS = [
 '@keyframes scIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}',
 '.sc-front{position:absolute;inset:0;z-index:4;pointer-events:none;}',
 '.sc-hud{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px;background:linear-gradient(180deg,rgba(0,0,0,.6),transparent);}',
-'.sc-out{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto;font-family:var(--k-f-pixel,monospace);font-size:8px;text-transform:uppercase;padding:7px 8px;background:#05070d;color:#fff;box-shadow:0 -2px 0 0 var(--oc,#888),0 2px 0 0 var(--oc,#888),-2px 0 0 0 var(--oc,#888),2px 0 0 0 var(--oc,#888);}',
+'.sc-out{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto;font-family:var(--k-f-pixel,monospace);font-size:10px;text-transform:uppercase;padding:7px 8px;background:#05070d;color:#fff;box-shadow:0 -2px 0 0 var(--oc,#888),0 2px 0 0 var(--oc,#888),-2px 0 0 0 var(--oc,#888),2px 0 0 0 var(--oc,#888);}',
 '.sc-out i{width:6px;height:6px;background:#ff4b4b;box-shadow:0 0 8px #ff4b4b;animation:scLive 1.4s ease-in-out infinite;}',
 '@keyframes scLive{50%{opacity:.35}}',
 '.sc-when{flex:1 1 auto;min-width:0;font-size:11.5px;color:rgba(255,255,255,.75);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
@@ -123,7 +123,7 @@ var CSS = [
 '.sc-cap{position:relative;z-index:5;flex:0 0 auto;max-height:52vh;overflow:auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--k-panel,#111629);box-shadow:0 -3px 0 0 var(--oc,#f0782d),0 -6px 0 0 #05070d;}',
 '.sc-who{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 6px;}',
 '.sc-who b{font-family:var(--k-f-display,var(--display,Impact));font-weight:400;font-size:19px;letter-spacing:.02em;text-transform:uppercase;color:var(--oc,#fff);}',
-'.sc-who span{font-family:var(--k-f-pixel,monospace);font-size:8px;letter-spacing:.02em;text-transform:uppercase;color:var(--k-ink-3,#8fa0d6);}',
+'.sc-who span{font-family:var(--k-f-pixel,monospace);font-size:10px;letter-spacing:.02em;text-transform:uppercase;color:var(--k-ink-3,#8fa0d6);}',
 '.sc-tx{font-size:16.5px;line-height:1.5;min-height:3em;margin:0;}',
 '.sc-tx .q{font-style:italic;}',
 '.sc-caret{display:inline-block;margin-left:1px;animation:scLive .8s steps(1) infinite;color:var(--oc,#fff);}',
@@ -136,7 +136,7 @@ var CSS = [
 '.sc-ch button{text-align:left;background:var(--k-panel-2,#18203a);border:0;color:#fff;padding:12px 13px;margin:2px;border-radius:0;font-weight:700;font-size:15px;line-height:1.35;min-height:52px;box-shadow:0 -2px 0 0 var(--k-panel-3,#202a4a),0 2px 0 0 var(--k-panel-3,#202a4a),-2px 0 0 0 var(--k-panel-3,#202a4a),2px 0 0 0 var(--k-panel-3,#202a4a);}',
 '.sc-ch button:hover{background:var(--k-panel-3,#202a4a);}','.sc-ch button:focus-visible{outline:2px solid var(--k-gold,#ffd166);outline-offset:3px;}',
 '.sc-ch button small{display:block;font-weight:500;font-size:12.5px;color:rgba(255,255,255,.6);margin-top:2px;}',
-'.sc-ch button .tone{display:inline-block;font-family:var(--k-f-pixel,monospace);font-size:8px;text-transform:uppercase;color:#0b0f18;background:var(--oc,#f0782d);padding:4px 6px;margin:0 0 6px;}',
+'.sc-ch button .tone{display:inline-block;font-family:var(--k-f-pixel,monospace);font-size:10px;text-transform:uppercase;color:#0b0f18;background:var(--oc,#f0782d);padding:4px 6px;margin:0 0 6px;}',
 '.sc-feed{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:7px;}',
 '.sc-feed li{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:8px 10px;font-size:14px;line-height:1.4;animation:scIn .35s ease-out both;}',
 '.sc-feed li b{display:block;font-size:12px;color:rgba(255,255,255,.6);font-weight:800;margin-bottom:1px;}',
@@ -182,15 +182,19 @@ var CSS = [
 '.rm-hall .floor{position:absolute;left:0;right:0;bottom:0;height:26%;background:linear-gradient(#5a4a26,#2a2212);border-top:3px solid #e8b33c;}',
 '.rm-hall .plaque{position:absolute;left:50%;top:6%;transform:translateX(-50%);padding:6px 14px;border:2px solid #e8b33c;border-radius:6px;background:rgba(0,0,0,.4);font-family:var(--display,Impact);letter-spacing:.12em;color:#ffd36b;font-size:clamp(14px,3.6vw,22px);white-space:nowrap;}',
 '.sc-pix{overflow:hidden;background:#05070d;}',
-'.sc-3d{overflow:hidden;background:#05070d;}',
+/* the room is not clipped to its own box: the lens scales and moves that box,
+   and a clipped one showed a dark band at the foot of a medium shot. The
+   stage clips, and the room's canvas is held over every edge of it (lens). */
+'.sc-3d{overflow:visible;background:#05070d;}',
 '.sc-3d .sc-pflash{z-index:5;}',
 '.st3{position:absolute;}',
 '.st3 canvas{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none;}',
 '.st3 .st-back{z-index:1;}',
+'.scov.sc-hold .sc-lens,.scov.sc-hold .sc-cap,.scov.sc-hold .sc-tape{visibility:hidden;}',
 '.st3 .st-glow{z-index:1;image-rendering:auto;mix-blend-mode:screen;opacity:.55;filter:blur(10px);}',
 '.st3 .st-l1{z-index:3;}',
 '.st3 .st-l2{z-index:5;}',
-'.sc-3d::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse 80% 75% at 50% 55%,rgba(3,4,10,0) 58%,rgba(3,4,10,.55) 100%);}',
+'.sc-3d::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse 80% 75% at 50% 55%,rgba(3,4,10,0) 62%,rgba(3,4,10,.3) 100%);}',
 '.scov.s3 .sc-cast{display:block;inset:0;top:0;bottom:0;z-index:auto;}',
 /* the camera: the room and the cast move as one picture (a medium shot is a
    whole-pixel scale of both), so the figures stay between the furniture */
@@ -230,6 +234,8 @@ var CSS = [
 '@keyframes scFall{to{transform:translateY(120vh) rotate(540deg)}}',
 '@media (prefers-reduced-motion:reduce){.sc-pflash{animation:none}.sc-confetti,.rm-press .flash{display:none}.sc-cast img.in,.sc-cast canvas.in,.sc-feed li{animation:none}.rm-arena .crowd.loud{animation:none}}',
 '@media (min-width:760px){.sc-cap{max-width:720px;margin:0 auto;width:100%;}}',
+/* a wide screen: the 3D room runs behind the caption, edge to edge (fitPix sets .sc-full) */
+'.scov.sc-full .sc-stage{position:absolute;inset:0;}','.scov.sc-full .sc-cap{margin-top:auto;}',
 ].join('\n');
 function cssOnce(){
   if (document.getElementById('sc-css')) return;
@@ -275,6 +281,8 @@ function pixRoomHTML(room, c){
    A room with a stage (STAND) puts his feet on the stage line, not in the
    seats in front of it. */
 var STAND = { draft: 0.56 };
+/* the court ceremonies played on a 3D room's own stage: ceremony to room */
+var CER3 = { jersey: 'draft' };
 function castPlan(ov){
   var st = ov.querySelector('.sc-stage'); if (!st) return null;
   var H = st.clientHeight || 600, set = ov.querySelector('.sc-pset'), hud = ov.querySelector('.sc-hud'), hh = hud ? hud.offsetHeight : 58;
@@ -297,6 +305,22 @@ function castPlan(ov){
   best.bottom = bottom;
   return best;
 }
+/* A wide screen fills the window with a 3D room, the caption over its foot; a
+   playable moment keeps the stage above the caption, where its meter is. */
+function wideRoom(ov){ return !!ov.querySelector('.sc-3d') && !ov._mom && (window.innerWidth || 0) >= 760; }
+/* THE OBSERVER NEVER RESIZES WHAT IT WATCHES (2026-12-24). .sc-full takes the
+   stage out of the column, so switching it changes the size of the very box
+   the observer reports on. When a court moment ended, nothing refitted the
+   scene until the observer did, inside its own callback, and the browser
+   called the loop an error: a red banner across the foot of every desktop
+   career. Whoever changes the layout refits it there and then (playMoment);
+   if a turned or dragged window still gets here first, the switch waits for
+   the next frame, outside the callback. */
+function seenResize(ov){
+  if (ov.hidden) return;
+  if (ov.classList.contains('sc-full') === wideRoom(ov)) return fitPix(ov);
+  requestAnimationFrame(function(){ if (!ov.hidden) fitPix(ov); });
+}
 /* The set is drawn at the stage's own shape, so a tall phone gets a tall room
    rather than a wide one blown up and cropped. One cell is a whole number of
    pixels, about a hundredth of the short side, close to the sprite's own. */
@@ -304,6 +328,7 @@ function fitPix(ov){
   var st = ov.querySelector('.sc-stage'), set = ov.querySelector('.sc-pset');
   if (!st) return;
   ov.classList.toggle('s3', !!ov.querySelector('.sc-3d'));
+  ov.classList.toggle('sc-full', wideRoom(ov));
   if (fit3(ov)) return;
   var W = st.clientWidth, H = st.clientHeight;
   if (!W || !H) return;
@@ -345,9 +370,18 @@ function fitPix(ov){
    stage3d.js is blocked or stale gets the flat pixel sets above. */
 function S3(){ var S = window.RTF_STAGE; return S && S.API_VERSION >= 1 && B && B.paint ? S : null; }
 function stageRoom(room, c){ var kind = pixKind(room, c); return room === 'arena' && kind === 'hs' ? 'gym' : room; }
+/* rows traced above and below the stage, so it can grow without a new trace */
+var PAD3 = 40;
+/* the longest a beat waits for its room to be drawn (see paint) */
+var HOLD_MAX = 1500;
+function stageO(room, c){
+  var o = { c1: c.c1, c2: c.c2, oc: c.oc, board: c.board || '', nick: c.nick || '', kind: pixKind(room, c), loud: !!c.loud, tex: c.tex || '' };
+  /* the studio wears its show's name over the video wall */
+  if (room === 'studio' && c.outlet) o.outlet = c.outlet;
+  return o;
+}
 function stageHTML(room, c){
-  var kind = pixKind(room, c);
-  var o = { c1: c.c1, c2: c.c2, oc: c.oc, board: c.board || '', nick: c.nick || '', kind: kind, loud: !!c.loud, tex: c.tex || '' };
+  var o = stageO(room, c);
   return '<div class="sc-room sc-3d rm-' + room + '" data-room="' + stageRoom(room, c) + '" data-o="' + esc(JSON.stringify(o)) + '">'
     + '<div class="st3"><canvas class="st-back"></canvas><canvas class="st-glow"></canvas><canvas class="st-l1"></canvas><canvas class="st-l2"></canvas></div>'
     + (c.loud ? '<i class="sc-pflash"></i>' : '') + '</div>';
@@ -363,16 +397,33 @@ function plan3(ov){
      shrinks whenever the caption grows (a decision is taller than a line),
      and a cell that moved with it would leave a figure traced for one size
      shown at another, soft. */
-  var Hs = Math.max(80, H - hh), vh = (typeof window !== 'undefined' && window.innerHeight) || H + 260;
-  var kd = Math.max(2.5, Math.min(W / 80, Math.max(160, vh * 0.66 - hh) / 120, 9));
+  var vh = (typeof window !== 'undefined' && window.innerHeight) || H + 260;
+  /* On a wide screen the room runs on behind the caption (.sc-full), so the
+     stage is the whole window and the caption floats over its foot. under is
+     how much of the stage the caption covers: the picture is framed on what
+     is left above it, and traced down to the bottom of the window. */
+  var cap = ov.querySelector('.sc-cap'), full = ov.classList.contains('sc-full');
+  var under = full && cap ? Math.max(0, Math.round(st.getBoundingClientRect().bottom - cap.getBoundingClientRect().top)) : 0;
+  var Hs = Math.max(80, H - hh - under);
+  /* A desktop's cell was set by a phone's budget (two thirds of the window
+     over 120 rows), four pixels at 1440 by 900: the room was a small lit box
+     in a lot of dark. Behind the caption it is sized on the window's own
+     visible height, about 110 rows, so the room fills the frame. */
+  var kd = Math.max(2.5, Math.min(W / 80, full ? Math.max(160, vh - hh - 170) / 110 : Math.max(160, vh * 0.66 - hh) / 120, 9));
   var dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1, best = null;
   for (var r = 3; r >= 1; r--) {
-    var q = Math.max(1, Math.round(kd * dpr / r)), k = r * q / dpr, cost = (W / k * r) * (Hs / k * r);
+    /* behind the caption the trace also covers the pad rows and the caption's
+       foot, so they count: a desktop chose two fine pixels a cell and took
+       five seconds to draw its first room */
+    var q = Math.max(1, Math.round(kd * dpr / r)), k = r * q / dpr, cost = (W / k * r) * ((Hs / k + (full ? PAD3 * 2 + (vh * 0.52 + 24) / k : 0)) * r);
     if (cost > 160000 && r > 1) continue;
     var sc = Math.abs(k - kd) / kd - r * 0.05;
     if (!best || sc < best.sc) best = { sc: sc, r: r, k: k };
   }
-  return { k: best.k, r: best.r, cw: Math.ceil(W / best.k), ch: Math.ceil(Hs / best.k), W: W, Hs: Hs, hh: hh, dpr: dpr };
+  return { k: best.k, r: best.r, cw: Math.ceil(W / best.k), ch: Math.ceil(Hs / best.k), W: W, Hs: Hs, hh: hh, dpr: dpr, under: under, full: full,
+    /* rows traced under the framed ones: the PAD, and on a wide screen the
+       tallest caption there can be (52vh) plus a row, so its foot is room */
+    below: full ? Math.ceil((vh * 0.52 + 24) / best.k) : 0 };
 }
 function fit3(ov){
   var rm = ov.querySelector('.sc-3d'), S = S3();
@@ -387,11 +438,11 @@ function fit3(ov){
      caption under it grows for a decision) the picture slides by the
      difference in where the focus belongs, whole device pixels, and nothing
      is traced again. */
-  var PAD = 40, key = spec.key + '@' + pl.cw + 'x' + pl.r + 'x' + pl.k;
+  var PAD = PAD3, key = spec.key + '@' + pl.cw + 'x' + pl.r + 'x' + pl.k + 'x' + pl.below;
   if (rm._key !== key) {
     rm._key = key; rm.removeAttribute('data-fine'); if (rm._stop) rm._stop();
     var c0 = S.frame(spec, pl.cw, pl.ch);
-    rm._cam = { ox: c0.ox, oy: c0.oy + PAD }; rm._ch0 = pl.ch; rm._rows = pl.ch + PAD * 2;
+    rm._cam = { ox: c0.ox, oy: c0.oy + PAD }; rm._ch0 = pl.ch; rm._rows = pl.ch + PAD * 2 + pl.below;
     var put = function(out, fine){
       if (rm._key !== key || (!fine && rm._fine)) return;
       [['st-back', out.back], ['st-glow', out.glow], ['st-l1', out.l1], ['st-l2', out.l2]].forEach(function(a){
@@ -401,8 +452,10 @@ function fit3(ov){
       rm.setAttribute('data-res', out.res); if (fine) rm.setAttribute('data-fine', '1');
     };
     rm._fine = false;
-    if (pl.r > 1) S.draw(spec, pl.cw, rm._rows, 1, function(out){ put(out, false); }, rm._cam);
+    /* the fine trace first: one traced ahead (warmNext) comes back at once,
+       and then no coarse preview is traced at all */
     rm._stop = S.draw(spec, pl.cw, rm._rows, pl.r, function(out){ rm._fine = true; put(out, true); }, rm._cam);
+    if (pl.r > 1 && !rm._fine) S.draw(spec, pl.cw, rm._rows, 1, function(out){ put(out, false); }, rm._cam);
   }
   var slide = S.frame(spec, pl.cw, pl.ch).oy - S.frame(spec, pl.cw, rm._ch0).oy;
   var top = pl.hh + Math.round((slide - PAD) * pl.k * pl.dpr) / pl.dpr;
@@ -438,21 +491,93 @@ function fit3(ov){
    device pixels a fine pixel, so nothing is resampled soft, and held so the
    room still fills the frame. The first beat in a room stays wide, to show
    where you are. ov._shot names the figure's slot, or nothing for wide. */
-var SHOT_ZOOM = 1.75;
+var SHOT_ZOOM = 1.75, SHOT_FILL = 0.72;
+/* THE DRAFT WALK IS SHOT ON THE DRAFT STAGE (B19). It played on the court's
+   flat set: a dark wall, a grey screen with nothing on it, and half a phone
+   of seat squares under two men 54 cells of a 130 cell frame. Now the walk is
+   drawn over the 3D room the pick was read in (court.js, opts.grid): the LED
+   wall with the club on it, the podium, the families' tables. The camera
+   pushes in on the handshake, between the player and the commissioner and
+   up to the jersey over them, by the least zoom of at least CER_ZOOM that
+   keeps every fine pixel of the room and of the men whole. */
+var CER_ZOOM = 1.2, CER_COM = 32, CER_UP = 52;
+/* The zoom and the men's trace: the least zoom of at least CER_ZOOM whose
+   cell holds the walk from the feet to the top of the jersey (CER_TALL rows)
+   in what the caption leaves, else the most that does, never under 1; and
+   the finest trace (4 down to 1 fine pixels a cell) that lands every fine
+   pixel on whole device pixels. */
+var CER_TALL = 104;
+function cerScale(pl){
+  var q = Math.max(1, Math.round(pl.k / pl.r * pl.dpr)), fits = [];
+  for (var n = q; n <= Math.ceil(1.8 * q); n++) if (n === q || CER_TALL * n / q * pl.k <= pl.Hs) fits.push(n);
+  var pick = fits.filter(function(n){ return n / q >= CER_ZOOM; })[0] || fits[fits.length - 1];
+  var d = pick / q * pl.k * pl.dpr, res = 1;
+  for (var r = 4; r >= 1; r--) { var f = d / r; if (f >= 1 && Math.abs(f - Math.round(f)) < 0.01) { res = r; break; } }
+  return { s: pick / q, R: res };
+}
+function cerLens(ov, L, rm, st){
+  var S = S3(), pl = plan3(ov), box = rm.querySelector('.st3');
+  if (!S || !pl || !box || !box.style.width || !rm._cam) return;
+  var spec = S.build(rm.getAttribute('data-room'), JSON.parse(rm.getAttribute('data-o') || '{}'));
+  if (!spec || !spec.spots || !spec.spots.main) return;
+  var cz = cerScale(pl), s = cz.s, n = function(v){ return parseFloat(v) || 0; };
+  var W = st.clientWidth, H = st.clientHeight, bl = n(box.style.left), bt = n(box.style.top), bw = n(box.style.width), bh = n(box.style.height);
+  var pa = S.project(rm._cam, spec.spots.main);
+  var mx = bl + (pa[0] + CER_COM / 2) * pl.k, my = bt + (pa[1] - CER_UP) * pl.k;
+  var tx = W / 2 - s * mx, ty = pl.hh + pl.Hs * 0.5 - s * my;
+  /* where the walk is taller than what the caption leaves (a desktop's close
+     wide shot), his feet sit just above the caption rather than under it */
+  ty = Math.min(ty, pl.hh + pl.Hs - 4 * s * pl.k - s * (bt + pa[1] * pl.k));
+  tx = Math.min(-s * bl, Math.max(W - s * (bl + bw), tx));
+  ty = Math.min(-s * bt, Math.max(H - s * (bt + bh), ty));
+  tx = Math.round((s * bl + tx) * pl.dpr) / pl.dpr - s * bl;
+  ty = Math.round((s * bt + ty) * pl.dpr) / pl.dpr - s * bt;
+  L.style.transform = 'translate(' + tx.toFixed(3) + 'px,' + ty.toFixed(3) + 'px) scale(' + s + ')';
+  /* the court canvas on the room's cell grid: K CSS pixels a cell, from the
+     whole cell at or above and left of the stage's corner */
+  var K = s * pl.k, X0 = tx + s * bl, Y0 = ty + s * bt, a = Math.floor(-X0 / K), b = Math.floor((pl.hh - Y0) / K);
+  var left = X0 + a * K, top = Y0 + b * K - pl.hh;
+  ov._cerG = { k: K, left: Math.round(left * pl.dpr) / pl.dpr, top: Math.round(top * pl.dpr) / pl.dpr, cw: Math.ceil((W - left) / K) + 1, ch: Math.ceil((H - pl.hh - top) / K) + 1,
+    /* court.js stands a man 22 cells right of x and his sprite's top 62 above
+       y; the room's spot is his feet, FOOT_X and FOOT_Y into the sprite */
+    floorY: pa[1] - b - S.FOOT_Y + 62, cx: pa[0] - a + (22 - S.FOOT_X) + CER_COM / 2, zoom: s, R: cz.R };
+  if (ov._cerFit) ov._cerFit();
+}
+/* A WIDE SHOT KEEPS EVERYONE ABOVE THE CAPTION. On a wide screen the room
+   runs on under the caption, and a room whose spot is near the front (the
+   office) stood the man with his feet behind it. The picture rises by whole
+   device pixels until the lowest feet clear the caption, never so far that
+   the room's foot leaves the bottom of the window. */
+function liftWide(ov, L, rm, st){
+  var pl = plan3(ov), box = rm.querySelector('.st3'); if (!pl || !box || !box.style.height) return;
+  var n = function(v){ return parseFloat(v) || 0; }, low = 0;
+  ov.querySelectorAll('.sc-cast [data-slot]').forEach(function(f){ low = Math.max(low, n(f.style.top) + n(f.style.height) * 0.93); });
+  var over = low - (pl.hh + pl.Hs - 6); if (over <= 0) return;
+  var room = n(box.style.top) + n(box.style.height) - st.clientHeight;
+  var ty = -Math.min(over, Math.max(0, room));
+  ty = Math.round(ty * pl.dpr) / pl.dpr;
+  if (ty < 0) L.style.transform = 'translate(0px,' + ty.toFixed(3) + 'px)';
+}
 function lens(ov){
   var L = ov.querySelector('.sc-lens'); if (!L) return;
   L.style.transform = '';
   var slot = ov._shot, rm = ov.querySelector('.sc-3d'), st = ov.querySelector('.sc-stage');
+  if (ov._cer && rm && st) { cerLens(ov, L, rm, st); return; }
+  if (!slot && rm && st) { liftWide(ov, L, rm, st); return; }
   if (!slot || !rm || !st) return;
   var fig = ov.querySelector('.sc-cast [data-slot="' + slot + '"]'), box = rm.querySelector('.st3');
   if (!fig || !fig.style.width || !box || !box.style.width) return;
   var pl = plan3(ov); if (!pl) return;
-  var q = Math.max(1, Math.round(pl.k / pl.r * pl.dpr)), s = Math.round(SHOT_ZOOM * q) / q;
-  if (s < 1.2) return;
+  /* SHOT_ZOOM, or less where his whole height would not fit in what the
+     caption leaves (a desktop's wide shot is already close): the man at
+     most SHOT_FILL of it, on whole device pixels */
+  var q = Math.max(1, Math.round(pl.k / pl.r * pl.dpr));
+  var s = Math.min(Math.round(SHOT_ZOOM * q), Math.floor(SHOT_FILL * pl.Hs / (54 * pl.k) * q)) / q;
+  if (s <= 1) return;
   var n = function(v){ return parseFloat(v) || 0; };
   var W = st.clientWidth, H = st.clientHeight;
   var px = n(fig.style.left) + n(fig.style.width) / 2, py = n(fig.style.top) + n(fig.style.height) * 0.4;
-  var tx = W / 2 - s * px, ty = pl.hh + (H - pl.hh) * 0.46 - s * py;
+  var tx = W / 2 - s * px, ty = pl.hh + pl.Hs * 0.46 - s * py;
   var bl = n(box.style.left), bt = n(box.style.top), bw = n(box.style.width), bh = n(box.style.height);
   tx = Math.min(-s * bl, Math.max(W - s * (bl + bw), tx));
   ty = Math.min(-s * bt, Math.max(H - s * (bt + bh), ty));
@@ -655,7 +780,7 @@ var SCENES = {
   ],
   g7_miss: [
     { who: 'vance', room: 'arena', pic: 'me', pose: 'stand', board: 'GAME 7',
-      tx: 'Off the rim. The horn. The building goes quiet all at once.' },
+      tx: function(c){ return c.home === false || c.home === 0 ? 'Off the rim. The horn. Their building erupts all at once.' : 'Off the rim. The horn. The building goes quiet all at once.'; } },
     { who: 'coach', room: 'locker', pic: 'me', pose: 'stand', tx: vary(['I would give you that shot again tomorrow. Every time.', 'Look at me. That was the right shot. Some nights it doesn\'t fall.', 'We don\'t get here without you. Remember that before you remember the miss.']) },
   ],
   mvp: [
@@ -824,16 +949,22 @@ var MOMENT_SETUP = {
     tx: { buzzer: 'A whiteboard, five guys, one play. Every arrow on it ends with you.', stop: 'The coach draws one name on the board. Yours.', post: 'The play is simple. Get it to you on the block. Go to work.', ft: 'Nobody says a word to you. That is the plan.' }[k] || 'One play drawn up. Everybody knows who it is for.' }; },
   studio: function(k){ return { who: 'hollis', room: 'studio', pic: null,
     tx: { post: 'He has had his way down low all night. Watch the block.', lob: 'When this team runs, look up. Somebody is going to the rim.', steal: 'They have run that swing pass all night. Somebody is going to jump it.', block: 'Never give up on a play. Watch the trailer.', poster: 'Their big man wants to take a charge. Bold.', stop: 'Their best scorer wants the last shot. Who guards him?' }[k] || 'This is the moment you play for.' }; },
-  sideline: function(k){ return { who: 'bell', room: 'arena', pic: 'me', pose: 'ball', board: 'LIVE',
-    tx: { ft: 'They are waving everything they have behind that basket.', buzzer: 'Both benches are on their feet. Nobody is sitting.', lob: 'He told me before the game he wanted to get up tonight.', steal: 'He was in the film room until midnight this week.' }[k] || 'You can feel it down here. The floor is shaking.' }; },
+  sideline: function(k, road){ return { who: 'bell', room: 'arena', pic: 'me', pose: 'ball', board: 'LIVE',
+    tx: { ft: road ? 'They are waving everything they have behind that basket.' : 'Nobody in this building is breathing. They want this one for him.', buzzer: 'Both benches are on their feet. Nobody is sitting.', lob: 'He told me before the game he wanted to get up tonight.', steal: 'He was in the film room until midnight this week.' }[k] || 'You can feel it down here. The floor is shaking.' }; },
 };
 var MOMENT_SETUPS = { buzzer: ['huddle', 'sideline', 'studio'], ft: ['huddle', 'sideline'], stop: ['huddle', 'studio'], post: ['huddle', 'studio'], poster: ['studio'], block: ['studio'], lob: ['studio', 'sideline'], steal: ['studio', 'sideline'] };
 CARD_INTROS.moment = function(card, c){
   var k = card.ctx && card.ctx.m, ways = MOMENT_SETUPS[k] || [], h = B.hash(String(card.key || '') + ':setup');
-  var live = { who: 'vance', room: 'arena', pic: 'me', pose: 'ball', loud: true, board: 'LIVE', tx: card.text || 'It comes down to this.' };
+  /* a playoff night says which game it is on the board, the way a Game 7 does.
+     A phone's shot does not reach the board, so the plate says it too. */
+  var po = card.ctx && card.ctx.po, board = po ? 'GAME ' + po.n : 'LIVE', set = null;
+  var live = { who: 'vance', room: 'arena', pic: 'me', pose: 'ball', loud: true, board: board, tx: card.text || 'It comes down to this.' };
+  if (po) live.role = (C.ROUNDS[po.round] ? C.ROUNDS[po.round] + ' · ' : '') + 'Game ' + po.n;
   /* About one moment in four goes straight to the call. */
   if (!ways.length || h % 4 === 0) return [live];
-  return [MOMENT_SETUP[ways[h % ways.length]](k), live];
+  set = MOMENT_SETUP[ways[h % ways.length]](k, !!card.ctx && card.ctx.home === 0);
+  if (set.board) set.board = board;
+  return [set, live];
 };
 /* YOUR CLUB'S MOMENTS (the tm_ cards in career.js). The engine wrote down
    what the summer, the deadline or the season did to your club, and the card
@@ -924,6 +1055,15 @@ CARD_INTROS.wp_rocket = function(card, c){ return [
 CARD_INTROS.wp_wrestle = function(card, c){ return [
   { who: 'narr', room: 'arena', pic: 'me', pose: 'stand', name: 'Pro wrestling', role: 'Backstage', board: 'LIVE',
     tx: 'Pyro, a fog machine, and a man in a cape asking if you are ready to bleed. Kidding. Mostly.' }]; };
+/* THE SEASON'S BEATS (career/beats.js). The few a season is remembered by are
+   put to you in a room: the studio, the podium, the locker room with the door
+   shut. The line is the card's own, so nothing here can disagree with it. */
+var BEAT_POSE = { ringnight: 'trophy', reunion: 'ball', sunday: 'ball', roytalk: 'suit', mvptalk: 'suit', snub: 'suit' };
+CARD_INTROS.beat_room = function(card, c){
+  var x = card.ctx || {};
+  return [{ who: 'narr', room: x.room || 'arena', pic: 'me', pose: BEAT_POSE[x.b] || 'stand',
+    name: card.scene || 'This season', role: card.eyebrow || '', tx: card.text }];
+};
 var PRESENTABLE = Object.keys(CARD_INTROS);
 /* What the analyst sees in the defense on a duel career's last possession:
    the read the card asks for, said in the booth's words. */
@@ -940,16 +1080,17 @@ var LOOK_SAY = {
    on the meter is a touch handed to the engine with it, and what the court
    shows next is what the engine said. */
 var PLAY_CLOCK = { buzzer: ['Q4', '0:08'], ft: ['Q4', '0:02'], stop: ['Q4', '0:12'], poster: ['Q3', '4:51'], block: ['Q3', '1:38'], post: ['Q4', '0:21'], lob: ['Q2', '3:17'], steal: ['Q4', '1:05'] };
-/* What the booth says, several ways, picked by the moment's seed. */
+/* What the booth says, several ways, picked by the moment's seed. A line about
+   the building is a function of whose it is (road). */
 var CALLS = {
   three: [['BANG! From way downtown!', 'Rises, fires... GOT IT!', 'Splash! Nothing but nylon!', 'From the parking lot! Good!', 'Cash money from deep!'], ['Off the rim.', 'Rattles out.', 'Front iron.', 'Halfway down and out!', 'Long. Off the back.']],
   mid: [['Fadeaway... GOT IT!', 'Pull-up, money!', 'Over the top. Good!', 'Elbow jumper. Wet!', 'Shoulder fake, rise... yes!'], ['Short.', 'In and out!', 'Too strong.', 'Off the side of the rim.', 'Rimmed out.']],
   drive: [['HAMMER DOWN!', 'Throws it DOWN!', 'Finishes through contact!', 'Euro step... and the finish!', 'Under and up the other side! Reverse!'], ['Rolls off.', 'Can\'t finish!', 'Hangs on the rim and out.', 'Spun it too hard.', 'Off the glass and out.']],
   pass: [['The open man... YES!', 'Found him! Splash!', 'What a pass!', 'Threaded the needle!', 'Look-away dime! Bucket!'], ['Off the rim.', 'Rushed it.', 'Can\'t get it to go.', 'Wide open, and he misses.', 'Good pass. No finish.']],
   buzzer: [['At the horn! BANG!', 'He got it off... GOOD!', 'Answer the bell! At the buzzer!', 'Red light. Ball in. Ballgame!', 'BUZZER BEATER!'], ['Off the back iron.', 'No good at the horn.', 'Long. That\'s the buzzer.', 'Short at the horn.', 'Rims out. Overtime.']],
-  ft: [['Two for two. Ice.', 'Both down. Cold blooded.', 'Nothing but net. Twice.', 'Ice water in the veins.'], ['Both off.', 'Two misses. Ouch.', 'Front rim. Both of them.', 'The building got to him.']],
+  ft: [['Two for two. Ice.', 'Both down. Cold blooded.', 'Nothing but net. Twice.', 'Ice water in the veins.'], ['Both off.', 'Two misses. Ouch.', 'Front rim. Both of them.', function(road){ return road ? 'The building got to him.' : 'All that quiet got to him.'; }]],
   poster: [['ON HIS HEAD!', 'Posterized!', 'Put him in the frame!', 'Oh, he did NOT just do that!', 'That one goes on a wall!'], ['Offensive foul.', 'He took the charge.', 'Stonewalled at the rim.', 'Charge. Big man held his spot.']],
-  block: [['PINNED!', 'Get that outta here!', 'Off the glass, block!', 'From behind! Swatted!', 'Not in this house!'], ['A step late.', 'And one.', 'Couldn\'t get there.', 'Foul on the way up.']],
+  block: [['PINNED!', 'Get that outta here!', 'Off the glass, block!', 'From behind! Swatted!', function(road){ return road ? 'Not tonight!' : 'Not in this house!'; }], ['A step late.', 'And one.', 'Couldn\'t get there.', 'Foul on the way up.']],
   stop: [['STOP! Ballgame!', 'Locked up!', 'Big-time defense!', 'Stayed in front! No good!', 'Shut the door!'], ['He buries it.', 'Too quick. Bucket.', 'Got a step and scored.', 'Contested, and it goes!']],
   post: [['Baby hook... GOOD!', 'Drop step, two hands!', 'Turnaround, money!', 'Bullied him! Bucket!', 'Old-school post move. Good!'], ['Rolls around and out.', 'He held his ground.', 'Off the front of the rim.', 'Too much traffic.', 'Blocked at the rim!']],
   lob: [['ALLEY-OOP!', 'From the clouds!', 'Caught it at the top of the square!', 'Lob city! Slam!', 'Threw it up, he threw it down!'], ['Too high!', 'Mistimed it.', 'Out of bounds.', 'Off his fingertips.', 'Overthrown.']],
@@ -961,7 +1102,7 @@ var INTRO = {
   drive: ['Clock running.', 'He sees a lane.', 'Attack mode.', 'Downhill.', 'Heading for the rim.'],
   pass: ['Clock running.', 'Eyes up.', 'They are loading up on him.', 'Two coming at him.', 'Somebody is open.'],
   buzzer: ['Eight seconds.', 'Nobody\'s sitting.', 'Last shot.', 'Inbound. Clock starts on the catch.', 'This is it.'],
-  ft: ['Two shots.', 'Two shots. Quiet in here.', 'The whole building is waving.', 'They called timeout to ice him.', 'Deep breath.'],
+  ft: ['Two shots.', function(road){ return road ? 'Two shots. Loud in here.' : 'Two shots. Quiet in here.'; }, function(road){ return road ? 'The whole building is waving.' : 'The whole building is holding its breath.'; }, 'They called timeout to ice him.', 'Deep breath.'],
   poster: ['Fast break!', 'Off and running!', 'He\'s got a head of steam.', 'One man back.', 'Runout!'],
   stop: ['Here he comes.', 'Clear out. One on one.', 'Get a stop.', 'Their best scorer has it.', 'Everybody on their feet.'],
   block: ['Breakaway!', 'He\'s gone. Or is he?', 'Turnover. Run!', 'Somebody chase him!', 'Wide-open layup coming.'],
@@ -991,9 +1132,10 @@ function playSpec(card, n, c){
   var room = c.level === 'College' ? 'col' : c.level === 'High school' ? 'hs' : c.level === 'Pro' ? 'gl' : 'nba';
   var seed = (L.seed || '') + ':' + card.key + ':' + n;
   var vs = B.hash(seed);
-  var calls = CALLS[kind] || CALLS.mid;
   /* a road game is played in the other building, in their colours */
   var road = cx.home === 0 || cx.home === false;
+  var venue = function(x){ return typeof x === 'function' ? x(road) : x; };
+  var calls = CALLS[kind] || CALLS.mid;
   var mate = cx.mate ? { look: B.lookFor('mate:' + cx.mate), num: String(B.hash(cx.mate) % 40 + 1), name: cx.mate, faceless: !!cx.mateReal } : null;
   var pressure = card.id === 'moment' ? 0.4 : 1;
   var morale = L.m ? L.m.morale : 60;
@@ -1004,8 +1146,8 @@ function playSpec(card, n, c){
     me: dressMe({ look: c.look, c1: c.c1, c2: c.c2, num: c.num, age: c.age }, 'court'),
     bug: { home: home || 'YOU', away: opp || 'OPP', period: clock[0], clock: clock[1] },
     pressure: pressure,
-    intro: (INTRO[kind] || INTRO.mid)[vs % (INTRO[kind] || INTRO.mid).length],
-    makeCall: calls[0], missCall: calls[1], halfCall: 'One of two.' };
+    intro: venue((INTRO[kind] || INTRO.mid)[vs % (INTRO[kind] || INTRO.mid).length]),
+    makeCall: calls[0].map(venue), missCall: calls[1].map(venue), halfCall: 'One of two.' };
 }
 function clamp01(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
 
@@ -1076,7 +1218,7 @@ function pickScene(res, L){
     /* a duel career: the shot and the game are two answers */
     if (res.won != null) {
       var pre = made ? (res.won ? 'g7_make' : 'g7_make_lost') : (res.won ? 'g7_miss_won' : 'g7_miss');
-      var gx = { mate: res.card.ctx && res.card.ctx.mate, single: res.card.id === 'amclutch' };
+      var gx = { home: res.card.ctx && res.card.ctx.home, mate: res.card.ctx && res.card.ctx.mate, single: res.card.id === 'amclutch' };
       if (champ && res.card.id === 'clutch') return { id: champ.ring > 1 ? 'ring2' : 'title', pre: pre, x: { ring: champ.ring, fmvp: champ.fmvp, mate: gx.mate, single: false } };
       if (champ && champ.level === 'ncaa') return { id: 'ncaa', pre: pre, x: gx };
       if (champ && champ.level === 'hs') return { id: 'state', pre: pre, x: gx };
@@ -1085,7 +1227,7 @@ function pickScene(res, L){
     if (champ && res.card.id === 'clutch') return { id: champ.ring > 1 ? 'ring2' : 'title', pre: made ? 'g7_make' : null, x: { ring: champ.ring, fmvp: champ.fmvp } };
     if (champ && champ.level === 'ncaa') return { id: 'ncaa', pre: made ? 'g7_make' : null };
     if (champ && champ.level === 'hs') return { id: 'state', pre: made ? 'g7_make' : null };
-    return { id: made ? 'g7_make' : 'g7_miss' };
+    return { id: made ? 'g7_make' : 'g7_miss', x: { home: res.card.ctx && res.card.ctx.home } };
   }
   var b;
   if ((b = has('champ'))) {
@@ -1134,13 +1276,16 @@ function play(beats, ctx, opts){
     /* The caption grows and shrinks with what it says (a decision is taller
        than a line), so the set is refitted whenever the stage changes size. */
     var stg = ov.querySelector('.sc-stage');
-    if (window.ResizeObserver) new ResizeObserver(function(){ if (!ov.hidden) fitPix(ov); }).observe(stg);
+    /* On a wide screen the stage is the whole window and keeps its size while
+       the caption over it grows, so the caption is watched too: the framing
+       keeps everyone above it. */
+    if (window.ResizeObserver) { var ro3 = new ResizeObserver(function(){ seenResize(ov); }); ro3.observe(stg); ro3.observe(ov.querySelector('.sc-cap')); }
     else window.addEventListener('resize', function(){ if (ov && !ov.hidden) fitPix(ov); });
   }
   ov.hidden = false;
   document.documentElement.style.overflow = 'hidden';
   var $ = function(s){ return ov.querySelector(s); };
-  var list = beats.slice(), i = 0, timer = null, typing = false, choosing = false, room = null, roomName = 'studio', castKey = '', walked = false, done = false, playing = false, moment = null;
+  var list = beats.slice(), i = 0, timer = null, typing = false, choosing = false, room = null, roomName = 'studio', castKey = '', walked = false, done = false, playing = false, telling = false, moment = null;
   ctx.vseed = ctx.vseed != null ? ctx.vseed : B.hash(ctx.L.seed + ':' + ctx.L.year + ':' + (ctx.sceneId || '')) % 997;
 
   function stopType(){ if (timer) { clearInterval(timer); timer = null; } }
@@ -1148,6 +1293,7 @@ function play(beats, ctx, opts){
     if (done) return;
     done = true; stopType();
     if (moment) { moment.stop(); moment = null; }
+    ov._mom = false;
     clearShot(); setTape({});
     var ch = ov.querySelector('.sc-court'); if (ch) ch.parentNode.removeChild(ch);
     ov.hidden = true;
@@ -1163,33 +1309,69 @@ function play(beats, ctx, opts){
     var name = 'me:' + B.hash(JSON.stringify([ctx.look, ctx.c1, ctx.c2, ctx.num, oc, ctx.name]));
     if (portraitTex[name]) return name;
     var g = B.paint(ctx.look, dressMe({ c1: ctx.c1, c2: ctx.c2, num: ctx.num, pose: 'stand', age: ctx.age, res: 1 }, 'court'));
-    var nm = S.textTex(String(ctx.last || ctx.name || '').toUpperCase().slice(0, 8), '#ffffff', 1, { sh: '#05070d' });
-    var W = 54, H = 32, bx = 5, by = -3;
+    /* his name over the picture, or his number when the name is longer than
+       the two panels hold (seven letters): never a name cut in half */
+    var last = String(ctx.last || ctx.name || '').toUpperCase(), label = last.length <= 7 ? last : '#' + ctx.num;
+    var nm = S.textTex(label, '#ffffff', 1, { sh: '#05070d' });
+    /* The wall shows a texel at 1.25 cells (stage3d's WT), so 43 by 26
+       texels fill the two middle panels. The name runs along the top and the
+       bust sits left of middle, so the hosts' heads in front of the wall
+       never cover either. */
+    var W = 43, H = 26, bx = -6, by = -3;
     S.setTex(name, { w: W, h: H, at: function(x, y){
-      if (y >= 23 && y < 32) { if (y === 23) return oc; var u = x - 4, v = y - 24; var c = u >= 0 && u < nm.w && v >= 0 && v < nm.h ? nm.at(u, v) : null; return c || (x < 2 ? oc : '#0d0b18'); }
-      var gx = x - bx, gy = y - by, row = g[gy];
+      if (y < 10) { if (y === 9) return oc; var u = x - 3, v = y - 1; var c = u >= 0 && u < nm.w && v >= 0 && v < nm.h ? nm.at(u, v) : null; return c || (x < 2 ? oc : '#0d0b18'); }
+      var gx = x - bx, gy = y + by, row = g[gy];
       var c2 = row && gx >= 0 && gx < row.length ? row[gx] : null;
       if (c2) return c2;
       var band = (x + y) % 9 < 1;
-      return band ? '#2a1d44' : (y < 12 ? '#1c1430' : '#160f28');
+      return band ? '#21173a' : (y < 18 ? '#1c1430' : '#160f28');
     } });
     portraitTex[name] = 1;
     return name;
   }
-  function setRoom(bt){
-    var r = bt.room || roomName;
-    roomName = r;
+  /* the room a beat is set in: its name, its key and what it is drawn from */
+  function roomOf(bt, r){
     var oc = OUTLETS[CAST[bt.who] ? CAST[bt.who].outlet : 'night'].c;
     /* A beat set at the club you are leaving wears that club's colours. */
     var k1 = bt.club === 'from' && ctx.fc1 ? ctx.fc1 : ctx.c1, k2 = bt.club === 'from' && ctx.fc2 ? ctx.fc2 : ctx.c2;
     var key = r + '|' + T(bt.board, ctx) + '|' + (bt.loud ? 1 : 0) + '|' + (r === 'studio' ? oc : '') + '|' + k1;
-    if (key !== room) {
-      room = key;
-      var on2 = OUTLETS[CAST[bt.who] ? CAST[bt.who].outlet : 'night'];
-      $('.sc-rooms').innerHTML = roomHTML(r, { c1: k1, c2: k2, oc: oc, level: ctx.level, loud: bt.loud, board: T(bt.board, ctx), outlet: on2 ? on2.name.toUpperCase() : '', nick: ctx.nick || ctx.teamName || '', tex: r === 'studio' ? portraitTex(oc) : '' });
+    var on2 = OUTLETS[CAST[bt.who] ? CAST[bt.who].outlet : 'night'];
+    return { r: r, key: key, c: { c1: k1, c2: k2, oc: oc, level: ctx.level, loud: bt.loud, board: T(bt.board, ctx), outlet: on2 ? on2.name.toUpperCase() : '', nick: ctx.nick || ctx.teamName || '', tex: r === 'studio' ? portraitTex(oc) : '' } };
+  }
+  function setRoom(bt){
+    var r = bt.room || roomName;
+    roomName = r;
+    var rk = roomOf(bt, r);
+    if (rk.key !== room) {
+      room = rk.key;
+      /* the same room with something new on its wall (draft night's LED wall
+         turning from the year to the club): the last picture holds until the
+         new one is traced, rather than an empty box under the walk */
+      var was = ov.querySelector('.sc-3d'), held = was && was.getAttribute('data-room') === stageRoom(r, rk.c) ? [].slice.call(was.querySelectorAll('.st3 canvas')) : [], hs = held.length ? was.querySelector('.st3').style.cssText : '';
+      $('.sc-rooms').innerHTML = roomHTML(r, rk.c);
+      var nb = ov.querySelector('.sc-3d .st3');
+      if (nb && held.length) { nb.innerHTML = ''; held.forEach(function(c){ nb.appendChild(c); }); nb.style.cssText = hs; ov.querySelector('.sc-3d')._held = true; }
     }
     $('.sc-conf').innerHTML = bt.confetti ? confettiHTML(ctx) : '';
     fitPix(ov);
+  }
+  /* THE NEXT ROOM IS TRACED WHILE THIS LINE IS READ. Draft night changes the
+     LED wall from DRAFT 2026 to the club between two beats, and the new room
+     was traced on the main thread while the walk played: the walk skipped
+     half its frames and the stage swapped from coarse to fine under his
+     feet. stage3d.js keeps what it traced, so the next beat's room is drawn
+     ahead, at the size and camera fit3 will ask for. That size is read off
+     the stage, which the caption shapes, so it runs once the line is all
+     on the screen. */
+  function warmNext(){
+    var S = S3(), nx = list[i + 1];
+    if (!S || !nx || !ov.querySelector('.sc-3d')) return;
+    var r = nx.room || roomName, rk = roomOf(nx, r);
+    if (rk.key === room || !STAGE_ROOM[r]) return;
+    var spec = S.build(stageRoom(r, rk.c), stageO(r, rk.c)), pl = plan3(ov);
+    if (!spec || !pl) return;
+    var c0 = S.frame(spec, pl.cw, pl.ch);
+    S.draw(spec, pl.cw, pl.ch + PAD3 * 2 + pl.below, pl.r, function(){}, { ox: c0.ox, oy: c0.oy + PAD3 }, true);
   }
   function setCast(bt){
     var old = bt.club === 'from' && ctx.fc1;
@@ -1290,7 +1472,7 @@ function play(beats, ctx, opts){
     if (shotLive) { shotLive.stop(); shotLive = null; }
     var h = ov.querySelector('.sc-shot'); if (h) h.parentNode.removeChild(h);
     $('.sc-cast').style.visibility = '';
-    shotKey = '';
+    shotKey = ''; ov._cer = null; ov._cerG = null; ov._cerFit = null; ov._shotStage = null;
   }
   function setShot(bt){
     var CT = window.RTF_COURT;
@@ -1305,7 +1487,19 @@ function play(beats, ctx, opts){
     $('.sc-cast').style.visibility = 'hidden';
     var x = {}; for (var k in ctx) x[k] = ctx[k];
     for (var k2 in bt.sx || {}) if (bt.sx[k2] != null) x[k2] = bt.sx[k2];
-    shotLive = CT.ceremony(host, key, x, { room: pixKind(bt.room || roomName, ctx), me: dressMe({ look: ctx.look, c1: ctx.c1, c2: ctx.c2, num: ctx.num, age: ctx.age }, 'court') });
+    /* the walk on the 3D draft stage, by the commissioner who read the pick */
+    var grid = null;
+    if (CER3[key] && ov.querySelector('.sc-3d.rm-' + CER3[key]) && CT.API_VERSION >= 2) {
+      ov._cer = key; ov._cerG = null; lens(ov);
+      if (ov._cerG) grid = function(){ return ov._cerG; };
+      else ov._cer = null;
+      var cw2 = CAST.commish, nm2 = T(cw2.name, ctx) || 'commish';
+      x.com = { look: B.lookFor('speaker:' + nm2), c1: mix3((OUTLETS[cw2.outlet] || OUTLETS.night).c), c2: '#11141f' };
+    }
+    shotLive = CT.ceremony(host, key, x, { room: pixKind(bt.room || roomName, ctx), me: dressMe({ look: ctx.look, c1: ctx.c1, c2: ctx.c2, num: ctx.num, age: ctx.age }, 'court'), grid: grid });
+    if (shotLive && grid) ov._cerFit = function(){ if (shotLive && shotLive.stage && shotLive.stage.fit) shotLive.stage.fit(); };
+    /* the checker's: the court stage the shot is playing on */
+    ov._shotStage = shotLive ? shotLive.stage : null;
     if (!shotLive) clearShot();
   }
   /* Tale of the tape: you and your draft-class rival, side by side, on the
@@ -1335,12 +1529,46 @@ function play(beats, ctx, opts){
     var bt = list[i];
     stopType();
     choosing = false;
+    /* THE OUTCOME (2026-12-23). What an answer did is told by the Career
+       screen, over the room it was given in, before the story goes on. */
+    if (bt.outcome) {
+      telling = true;
+      $('.sc-skip').hidden = true; $('.sc-tap').hidden = true;
+      $('.sc-body').innerHTML = '';
+      return opts.tell(bt.outcome, function(){ telling = false; if (!done) advance(); });
+    }
     var was = room;
     setRoom(bt); setCast(bt); setShot(bt); setTape(bt); plate(bt);
     frame(bt, was !== room);
     $('.sc-when').textContent = ctx.when || '';
-    var body = $('.sc-body');
     $('.sc-skip').hidden = false;
+    /* A SCENE WAITS FOR ITS ROOM (2026-12-21). A fresh room is traced off the
+       main thread and lands a beat later, and until it did the scene showed
+       its people standing in a black void, the first thing draft night ever
+       showed (0.3 to 0.7s on a slow phone, longer on a desktop). So the beat
+       is held: the broadcast bar is up, the room, the cast and the caption
+       wait, and all of them arrive together once the room is drawn. A held
+       picture of the same room counts as drawn. Never longer than HOLD_MAX,
+       so a slow trace can only cost that much. */
+    var rm3 = ov.querySelector('.sc-3d');
+    if (rm3 && !rm3.hasAttribute('data-res') && !rm3._held) {
+      var t0 = Date.now(), mine = bt;
+      ov.classList.add('sc-hold');
+      /* and what the caption said before is gone while it waits: the last
+         scene's choices stayed in the page under the hold, hidden but there */
+      $('.sc-body').innerHTML = ''; typing = false; $('.sc-tap').hidden = true;
+      var wait = function(){
+        if (done || list[i] !== mine) { ov.classList.remove('sc-hold'); return; }
+        if (rm3.hasAttribute('data-res') || !rm3.isConnected || Date.now() - t0 >= HOLD_MAX) { ov.classList.remove('sc-hold'); ov._held = Date.now() - t0; return say(bt); }
+        setTimeout(wait, 30);
+      };
+      return wait();
+    }
+    ov.classList.remove('sc-hold');
+    say(bt);
+  }
+  function say(bt){
+    var body = $('.sc-body');
     if (bt.choice) return paintChoice(bt);
     var full = T(bt.tx, ctx) || '';
     var feed = bt.feed ? '<ul class="sc-feed">' + bt.feed.map(function(p){ return '<li><b>' + esc(p.h) + '</b>' + esc(p.t) + '<small>' + p.likes.toLocaleString('en-US') + ' likes</small></li>'; }).join('') + '</ul>' : '';
@@ -1349,6 +1577,7 @@ function play(beats, ctx, opts){
       body.innerHTML = '<p class="sc-tx' + cls + '">' + esc(full) + '</p>' + feed;
       typing = false;
       $('.sc-tap').hidden = false;
+      warmNext();
       return;
     }
     body.innerHTML = '<p class="sc-tx' + cls + '"></p>';
@@ -1362,6 +1591,7 @@ function play(beats, ctx, opts){
         tx.textContent = full;
         if (feed) body.insertAdjacentHTML('beforeend', feed);
         $('.sc-tap').hidden = false;
+        warmNext();
         return;
       }
       tx.innerHTML = esc(full.slice(0, shown)) + '<span class="sc-caret">|</span>';
@@ -1426,7 +1656,7 @@ function play(beats, ctx, opts){
     try { po = PU.optsFor(ctx.L, card, me); } catch (e) { po = null; }
     $('.sc-body').innerHTML = '<div class="sc-q"><div class="eye">' + esc(card.eyebrow || '') + '</div><h3>' + esc(card.title) + '</h3>'
       + (card.text ? '<p>' + esc(card.text) + '</p>' : '')
-      + '<p class="ps-how">One possession. Move, pass, shoot.</p>'
+      + '<p class="ps-how">' + esc(PU.how ? PU.how(card) : 'One possession. Move, pass, shoot.') + '</p>'
       + '<div class="sc-ch ps-ask"><button type="button" class="ps-go" data-ps="play">Play it<small>The clock is running</small></button>'
       + '<button type="button" data-ps="skip">Skip<small>' + esc(card.options[0] ? card.options[0].label : '') + '</small></button></div></div>';
     if (po) PU.warm(po);
@@ -1437,7 +1667,11 @@ function play(beats, ctx, opts){
         choosing = false;
         if (btn.getAttribute('data-ps') === 'play' && po) return playPossession(card, po);
         var res = opts.choose ? opts.choose(0) : null;
-        var tail = aftermath(card, card.options[0], res).concat(opts.follow && res ? opts.follow(res) || [] : []);
+        /* a Game 7 nobody played is called first, and its outcome told after
+           the call; one you played was seen, so its outcome comes straight on */
+        var tail = opts.follow && res ? opts.follow(res) || [] : [], at = 0;
+        if (opts.tell) while (at < tail.length && tail[at].call) at++;
+        Array.prototype.splice.apply(tail, [at, 0].concat(aftermath(card, card.options[0], res)));
         list.splice.apply(list, [i + 1, 0].concat(tail));
         advance();
       };
@@ -1451,7 +1685,7 @@ function play(beats, ctx, opts){
       moment = null;
       castKey = ''; room = null;
       /* the court said the result and its text; what follows is the engine's */
-      var tail = opts.follow && res ? opts.follow(res) || [] : [];
+      var tail = told(res).concat(seen(opts.follow && res ? opts.follow(res) || [] : []));
       list.splice.apply(list, [i + 1, 0].concat(tail));
       advance();
     };
@@ -1462,6 +1696,7 @@ function play(beats, ctx, opts){
   function playMoment(card, n, spec){
     var host = document.createElement('div');
     host.className = 'sc-court';
+    ov._mom = true; ov.classList.remove('sc-full');
     $('.sc-stage').appendChild(host);
     $('.sc-cast').style.visibility = 'hidden';
     var body = $('.sc-body');
@@ -1479,49 +1714,60 @@ function play(beats, ctx, opts){
         playing = false;
         if (moment) { moment.stop(); moment = null; }
         if (host.parentNode) host.parentNode.removeChild(host);
+        ov._mom = false;
         $('.sc-cast').style.visibility = '';
+        fitPix(ov);
         castKey = ''; room = null;
-        var tail = aftermath(card, card.options[n], res).concat(opts.follow && res ? opts.follow(res) || [] : []);
+        var tail = aftermath(card, card.options[n], res).concat(seen(opts.follow && res ? opts.follow(res) || [] : []));
         list.splice.apply(list, [i + 1, 0].concat(tail));
         advance();
       },
     });
   }
+  /* a play you played was seen on the court and told on the outcome: the booth
+     does not call it a third time. What people say about it still plays. */
+  function seen(tail){ return opts.tell ? tail.filter(function(b){ return !b.call; }) : tail; }
+  function told(res){ return res && opts.tell ? [{ outcome: res }] : []; }
   function aftermath(card, opt, res){
     var out = [];
     if (!res) return out;
     if (card.id === 'presser') {
       out.push({ who: 'me', room: 'press', pic: 'me', pose: CARD_INTROS.presser(card, ctx)[0].pose, tx: '"' + opt.label + '"', quote: true });
-      out.push({ who: 'hollis', room: 'studio', pic: null, tx: res.text });
+      if (opts.tell) out = out.concat(told(res));
+      else out.push({ who: 'hollis', room: 'studio', pic: null, tx: res.text });
       out.push({ who: 'feed', room: 'studio', pic: null, tx: 'The Timeline has thoughts.', feed: feedFor(opt.tone, ctx, res.tone === 'bad') });
       var pr = C.personaOf ? C.personaOf(ctx.L) : '';
       if (pr && pr !== ctx.persona) out.push({ who: 'whit', room: 'studio', pic: 'me', pose: 'stand', tx: 'New word on ' + ctx.last + ' around the league: ' + pr.toLowerCase() + '.' });
       return out;
     }
+    /* told by the outcome; the scene that follows a Game 7 plays after it */
+    if (opts.tell) return told(res);
     if (card.id === 'clutch' || card.id === 'amclutch') return out;   /* the scene that follows tells it */
     out.push({ who: CARD_INTROS[card.id] ? CARD_INTROS[card.id](card, ctx)[0].who : 'bell', room: CARD_INTROS[card.id] ? CARD_INTROS[card.id](card, ctx)[0].room : 'studio',
       pic: 'me', pose: 'stand', tx: res.text || opt.label });
     return out;
   }
   function advance(){
-    if (choosing || playing) return;
+    /* a tap while the beat waits for its room would pass a line nobody saw */
+    if (choosing || playing || telling || ov.classList.contains('sc-hold')) return;
     var bt = list[i];
     if (typing && bt) {
       stopType(); typing = false;
       var body = $('.sc-body');
       body.innerHTML = '<p class="sc-tx' + (bt.quote ? ' q' : '') + '">' + esc(bt._full) + '</p>' + (bt._feed || '');
       $('.sc-tap').hidden = false;
+      warmNext();
       return;
     }
     i++;
     if (i >= list.length) { finish(); return; }
     paint();
   }
-  /* Skip never skips a decision: it jumps to the next one, or out. */
+  /* Skip never skips a decision or what one did: it jumps to the next, or out. */
   function skip(e){
     if (e) e.stopPropagation();
-    for (var k = i + 1; k < list.length; k++) if (list[k].choice) { i = k; paint(); return; }
-    if (playing || (list[i] && list[i].choice)) return;
+    for (var k = i + 1; k < list.length; k++) if (list[k].choice || list[k].outcome) { i = k; paint(); return; }
+    if (playing || telling || (list[i] && list[i].choice)) return;
     finish();
   }
   ov.querySelector('.sc-stage').onclick = advance;
@@ -1550,6 +1796,9 @@ function build(L, pick, card){
   var beats = [];
   if (pick && pick.pre && SCENES[pick.pre]) beats = beats.concat(SCENES[pick.pre]);
   if (pick && SCENES[pick.id]) beats = beats.concat(SCENES[pick.id]);
+  /* where the play itself is told (g7_make and the rest): the booth's lines
+     in it are the call, everybody else's are what it meant */
+  var calls = !pick ? 0 : pick.pre && SCENES[pick.pre] ? SCENES[pick.pre].length : /^g7_/.test(pick.id) && SCENES[pick.id] ? SCENES[pick.id].length : 0;
   if (pick && pick.then && SCENES[pick.then]) beats = beats.concat(SCENES[pick.then]);
   if (card && CARD_INTROS[card.id]) {
     var intro = CARD_INTROS[card.id](card, c);
@@ -1559,7 +1808,7 @@ function build(L, pick, card){
      scene chained onto another (the title after a Game 7 winner) tells its
      own facts rather than the first scene's. */
   c.vseed = B.hash(L.seed + ':' + L.year + ':' + c.sceneId) % 997;
-  beats = beats.map(function(b){ var o = {}; for (var k in b) o[k] = b[k]; o.tx = T(b.tx, c); o.board = T(b.board, c); if (b.feed) o.feed = T(b.feed, c);
+  beats = beats.map(function(b, bi){ var o = {}; for (var k in b) o[k] = b[k]; if (bi < calls && b.who === 'vance') o.call = 1; o.tx = T(b.tx, c); o.board = T(b.board, c); if (b.feed) o.feed = T(b.feed, c);
     /* the name plate too: a trade's GMs are named off this moment's facts
        (oldgm, fromNick), which the scene's opening context does not carry, and
        read there the plate said "General manager, undefined" over no name */
@@ -1586,7 +1835,7 @@ function chain(L, res, seen){
 
 window.RTF_SCENES = {
   CAST: CAST, OUTLETS: OUTLETS, SCENES: SCENES, CARD_INTROS: CARD_INTROS, PRESENTABLE: PRESENTABLE,
-  on: on, pickScene: pickScene, build: build, chain: chain, play: play, ctxOf: ctxOf, feedFor: feedFor,
+  on: on, playSpec: playSpec, pickScene: pickScene, build: build, chain: chain, play: play, ctxOf: ctxOf, feedFor: feedFor,
   isOpen: function(){ return !!(ov && !ov.hidden); },
   /* paint the walk-on ahead of the first scene, with the scene's own colours */
   warm: function(L){ if (!on() || !B.warm || !L) return; var c = ctxOf(L); B.warm(c.look, { c1: c.c1, c2: c.c2, num: c.num, age: c.age, scale: 6 }); },

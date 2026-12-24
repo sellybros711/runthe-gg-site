@@ -63,9 +63,11 @@ function playNight(bar) {
   const seen = new Set();
   while (S.phase !== 'after' && S.tick < 40000) {
     bot(S, ctx); step(S, ctx);
-    for (const p of S.patrons) if (p.want && !seen.has(p.id + ':' + p.drinks + ':' + p.want)) {
-      seen.add(p.id + ':' + p.drinks + ':' + p.want);
-      const fam = CONFIG.drinks[p.want].kind; (asked[p.kind] = asked[p.kind] || {})[fam] = (asked[p.kind][fam] || 0) + 1;
+    /* a table sends one up for all of it: the round is what each of them asked for */
+    const asks = S.patrons.flatMap(p => (p.state === 'want' && p.round ? p.round.map(o => [S.patrons.find(q => q.id === o.id), o.d]) : p.want ? [[p, p.want]] : [])).filter(x => x[0]);
+    for (const [p, want] of asks) if (!seen.has(p.id + ':' + p.drinks + ':' + want)) {
+      seen.add(p.id + ':' + p.drinks + ':' + want);
+      const fam = CONFIG.drinks[want].kind; (asked[p.kind] = asked[p.kind] || {})[fam] = (asked[p.kind][fam] || 0) + 1;
     }
   }
   return { S, ctx, asked };
@@ -77,13 +79,13 @@ test('the wine fridge, a wine list and the room for it make a wine bar, and the 
   assert.equal(v.top, 'wine', 'it reads as ' + v.top + ' ' + JSON.stringify(v.share));
   const S0 = startNight(bar, CONFIG), came = S0.arrivals.filter(a => a.kind === 'wine').reduce((n, a) => n + a.n, 0);
   assert.ok(came >= 8, 'only ' + came + ' of the wine crowd came');
-  const { S, asked } = playNight(bar);
-  const all = {}; for (const k in asked) for (const f in asked[k]) all[f] = (all[f] || 0) + asked[k][f];
+  /* four pubs' nights together: who gets a seat first is luck, and on one night it can be the beer drinkers */
+  const all = {}, w = {}; let stuck = 0;
+  for (const seed of [41, 42, 43, 44]) { const { S, asked } = playNight(wineBar(seed)); stuck += S.stuck; for (const k in asked) for (const f in asked[k]) { all[f] = (all[f] || 0) + asked[k][f]; if (k === 'wine') w[f] = (w[f] || 0) + asked[k][f]; } }
   const total = Object.values(all).reduce((a, b) => a + b, 0);
   assert.ok((all.wine || 0) / total >= 0.25, 'wine was ' + all.wine + ' of ' + total + ' orders: ' + JSON.stringify(all));
-  const w = asked.wine || {};
   assert.ok(!w.beer || (w.wine || 0) > w.beer, 'the wine crowd ordered more beer than wine: ' + JSON.stringify(w));
-  assert.equal(S.stuck, 0);
+  assert.equal(stuck, 0);
 });
 
 test('a plain pub draws no wine crowd and no cocktail crowd', () => {

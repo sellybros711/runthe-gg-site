@@ -4,7 +4,9 @@
    often it comes up, and `options` are run off the card's own seeded draw.
    Each `run` returns the sentence the screen prints under the choice. Every
    person in here is a role, never a name. */
-const ok = (rng, p) => rng() < clamp(p, 0.03, 0.97);
+/* ROLLED is the last gamble an answer took, for the tone of its result (choose). */
+let ROLLED = null;
+const ok = (rng, p) => (ROLLED = rng() < clamp(p, 0.03, 0.97));
 
 // ─── the press room ─────────────────────────────────────────────────────────
 
@@ -588,7 +590,7 @@ const EVENTS = {
     ],
   },
   breakup: {
-    phases: ['off', 'mid'], when: (L) => lifeOf(L).rel === 'dating' && (L.m.morale < 45 || L.m.fame > 70), weight: () => 1.5,
+    phases: ['off', 'mid'], when: (L) => lifeOf(L).rel === 'dating' && (L.m.morale < 45 || L.m.fame > 70), weight: () => 6,
     tag: 'Home',
     title: 'Things aren\'t good at home',
     text: () => 'Road trips, cameras, the group chat. "It\'s too much," {partner} says.',

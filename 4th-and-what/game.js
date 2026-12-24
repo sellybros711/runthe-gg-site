@@ -180,6 +180,7 @@
     layout(); result(); tick();
   }
 
+  if (/[?&]debug\b/.test(location.search)) document.body.classList.add('debug');
   A.on('replay', function () { fillPlays(); writeSituation(); if (res) { layout(); redraw(); } else drawSet(); });
   A.on('remote', function () { if (A.current() === 'replay') fillPlays(); });
   window.addEventListener('resize', function () { if (A.current() === 'replay') { layout(); redraw(); } });

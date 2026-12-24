@@ -11,11 +11,11 @@
  *
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { glow } from './room.js?v=36';
-import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=4';
-import { createPeople } from './people.js?v=22';
-import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=1';
+import * as THREE from './three.min.js?v=1';
+import { glow, Prop, PLAIN } from './room.js?v=94';
+import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=28';
+import { createPeople } from './people.js?v=51';
+import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=23';
 
 /* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar
    top, the glass and the beer reflect the studio in look.js at full strength. */
@@ -28,15 +28,30 @@ export function createPov(cfg, renderer, C) {
   camera.position.set(0, 1.55, 2.25);
   camera.lookAt(0, 0.62, 0);
 
-  scene.add(new THREE.HemisphereLight(0x9a7a68, 0x1a100c, 0.7));
+  const fill = new THREE.HemisphereLight(0x9a7a68, 0x1a100c, 0.7); scene.add(fill);
   const key = new THREE.SpotLight(0xffc48a, 30, 10, 0.7, 0.6, 1.2);
   key.position.set(0.6, 3.4, 1.4); key.target.position.set(0, 0.6, -0.2); scene.add(key, key.target);
   const rim = new THREE.PointLight(0xff5a9a, 4, 6, 1.5); rim.position.set(-1.6, 1.6, -2.4); scene.add(rim);
 
+  /* THE HOUR (`dusk.js`): early on a little of the evening reaches the glass, gold first and then blue. By dark, and
+     whenever the caller has nothing to say, it is the light above, unchanged. */
+  const NIGHT_FILL = fill.color.clone(), NIGHT_KEY = key.color.clone(), NIGHT_WALL = new THREE.Color(0x2a1812);
+  const GOLD = new THREE.Color(0xe0b090), BLUE = new THREE.Color(0x8088b8), GOLD_KEY = new THREE.Color(0xffb870), GOLD_WALL = new THREE.Color(0x76583e);
+  function setHour(golden, blue) {
+    fill.color.copy(NIGHT_FILL).lerp(BLUE, blue * 0.5).lerp(GOLD, golden); fill.intensity = 0.7 + 0.45 * golden + 0.1 * blue;
+    key.color.copy(NIGHT_KEY).lerp(GOLD_KEY, golden); key.intensity = 30 + 8 * golden; backWall.material.color.copy(NIGHT_WALL).lerp(GOLD_WALL, golden);
+  }
+
   /* the bar top, and the back bar out of focus behind it */
   const topMat = lacquer({ color: 0x3a1f12, roughness: 0.45, metalness: 0.1 });
   const top = new THREE.Mesh(new THREE.BoxGeometry(6, 0.12, 2.4), topMat); top.position.set(0, -0.06, 0.2); scene.add(top);
-  const drip = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.04, 0.8), new THREE.MeshStandardMaterial({ color: 0x8a9298, metalness: 0.95, roughness: 0.22 })); drip.position.set(0, 0.02, 0); scene.add(drip);
+  /* THE DRIP TRAY on its rubber mat, made on the bench like the room's (`props.js`): a rolled rim, a slotted grate, and the
+     mat's studs. Two meshes, the painted parts of the set and the metal ones, however much is in them */
+  const wares = new Prop(2600), metal = new Prop(900); wares.go(4, 7); metal.go(4, 7); wares.as(PLAIN);
+  wares.bx(-0.95, 0.95, 0, 0.012, -0.5, 0.56, 0x17191b, { r: 0.006 }); for (let i = 0; i < 26; i++) for (const z of [-0.46, 0.44, 0.48, 0.52]) wares.push(-0.9 + i * 0.072, 0.012, z).lathe([[0.012, 0], [0.008, 0.007], [0, 0.007]], 5, 0x33383c).pop();
+  metal.bx(-0.65, 0.65, 0.01, 0.036, -0.4, 0.4, 0x8a9298, { r: 0.01 });
+  for (const z of [-0.39, 0.39]) metal.rod([-0.64, 0.04, z], [0.64, 0.04, z], 0.016, 0xc7ccd1, 8); for (const x of [-0.64, 0.64]) metal.rod([x, 0.04, -0.39], [x, 0.04, 0.39], 0.016, 0xc7ccd1, 8);
+  for (let i = 0; i < 25; i++) for (const [a, b] of [[-0.34, -0.02], [0.02, 0.34]]) wares.lay(-0.59 + i * 0.048, -0.566 + i * 0.048, a, b, 0.0375, 0x0c0e10);
   const backWall = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), new THREE.MeshStandardMaterial({ color: 0x2a1812, roughness: 1 })); backWall.position.set(0, 2, -4.5); scene.add(backWall);
   const bokehCols = [0xff5a9a, 0xffb060, 0xffe0a8, 0x5ad6ff, 0xffb060, 0xff8a3d];
   for (let i = 0; i < 22; i++) {
@@ -45,8 +60,11 @@ export function createPov(cfg, renderer, C) {
   }
   /* the back bar behind, out of focus: your stock (setShelf), the same bottles as in the room, big at this distance */
   const shelfSet = createBottleSet(env); shelfSet.group.position.set(0, 1.05, -3.3); scene.add(shelfSet.group);
-  const plank = new THREE.Mesh(new THREE.BoxGeometry(7, 0.06, 0.5), new THREE.MeshStandardMaterial({ color: 0x3a2216, roughness: 0.7 }));
-  plank.position.set(0, 1.02, -3.3); scene.add(plank);
+  wares.bx(-3.5, 3.5, 0.99, 1.05, -3.55, -3.05, 0x3a2216, { r: 0.014, under: true }); wares.bx(-3.5, 3.5, 0.93, 0.99, -3.55, -3.1, 0x2a1810, { r: 0.01, under: true });
+  for (const x of [-2.4, -0.8, 0.8, 2.4]) wares.push(x, 0.93, -3.55, 0, -Math.PI / 2).sawn([[0, 0], [0.4, 0], [0.38, -0.06], [0.14, -0.14], [0.05, -0.32], [0, -0.34]], -0.035, 0.035, 0x3a2216, { back: true }).pop();
+  for (let i = 0; i < 9; i++) wares.patch(-2.95 + i * 0.72, -2.83 + i * 0.72, 0.998, 1.042, -3.048, 0xe8dcb0);   // price tags
+  metal.rod([-3.5, 1.16, -3.07], [3.5, 1.16, -3.07], 0.012, 0xc99a4a, 6); for (const x of [-3.2, -1.6, 0, 1.6, 3.2]) metal.rod([x, 1.05, -3.07], [x, 1.16, -3.07], 0.01, 0xc99a4a, 5);
+  for (const [p, m] of [[wares, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 })], [metal, chromeOf()]]) scene.add(p.mesh(m));
   let shelfKey = '';
   function setShelf(list) {
     const k = list.map(b => b.key).join(','); if (k === shelfKey) return; shelfKey = k;
@@ -81,14 +99,14 @@ export function createPov(cfg, renderer, C) {
      bar sit across it from you, at their size in this set: the one this drink is for in front, the next
      ones along the bar. Drawn with the room's own people (people.js), so they look the same up close. */
   const GK = 1.7, crowd = new THREE.Group(); crowd.scale.setScalar(GK); crowd.position.y = -1.15 * GK; scene.add(crowd);
-  const folk = C ? createPeople(THREE, crowd, { W: x => x, Zof: y => y, C, MAXF: 4 }) : null;
+  const folk = C ? createPeople(THREE, crowd, { W: x => x, Zof: y => y, C, MAXF: 4, near: 1 }) : null;
   const SPOTS = [[-1.05, -2.3], [1.75, -2.6], [-2.6, -2.9]];
   function putGuests(list, t, dt) {
     if (!folk) return;
     folk.begin();
     (list || []).slice(0, SPOTS.length).forEach((g, i) => {
       const [x, z] = SPOTS[i];
-      folk.put('g' + g.id, x / GK, z / GK, Math.atan2(-x, -z) * 0.5, g.cheer ? 'cheer' : 'sit', t + g.id, g.sway || 0, g.look, { shirt: g.shirt, talk: !g.cheer && i === 0 }, dt);
+      folk.put('g' + g.id, x / GK, z / GK, Math.atan2(-x, -z) * 0.5, g.cheer ? 'cheer' : 'sit', t + g.id, g.sway || 0, g.look, { shirt: g.shirt, ...g.wear, talk: !g.cheer && i === 0 }, dt);
     });
     folk.end();
   }
@@ -542,7 +560,8 @@ export function createPov(cfg, renderer, C) {
     spill.position.set(pivotG.position.x, 0.045, pivotG.position.z + 0.05);
 
     /* THE TRAY: a new drink slides from under the tap onto its spot */
-    const tn = o.tray ? o.tray.length : 0;
+    const tn = o.tray ? o.tray.length : 0; tray.visible = o.round !== false;   // the bar tray is there for a round. A single glass goes straight over
+
     mini.forEach((m, i) => {
       const d = o.tray && o.tray[i];
       m.g.visible = !!d; slotRing[i].material.opacity = d ? 0.15 : 0.35 + Math.sin(t * 4 + i) * 0.25;
@@ -587,5 +606,5 @@ export function createPov(cfg, renderer, C) {
     camera.updateProjectionMatrix();
   }
   if (env) shine(scene, env, 1);
-  return { scene, camera, setStation, update, resize, setShelf, frame };
+  return { scene, camera, setStation, setHour, update, resize, setShelf, frame };
 }

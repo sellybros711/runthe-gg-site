@@ -119,7 +119,7 @@ story({
     t: (L) => 'A reporter found your ' + ({ soccer: 'soccer', football: 'football', chess: 'chess club' }[(recall(L, 'kid.sport') || {}).v] || 'old team') + ' photo', x: 'You are eight in it, with a bowl cut. The story runs Sunday either way.',
     o: [O('Tell the whole story', { fame: 4, morale: 3 }, 'You say the other sport made you. The clip goes everywhere.', { sub: 'Own the bowl cut' }),
       O('Laugh it off', { trust: 2 }, 'One line, one laugh, back to the game. The photo runs anyway.', { sub: 'Keep it short' })] },
-  kid_only_hoops: { at: 'pre', req: { seasons: [3, null] }, when: (L) => kidWas('sport', 'hoops')(L) && (L.m.health < 85 || L.age >= 29), w: 5, tag: 'The training room',
+  kid_only_hoops: { at: 'pre off', req: { seasons: [3, null] }, when: (L) => kidWas('sport', 'hoops')(L) && (L.m.health < 85 || L.age >= 29), w: 9, tag: 'The training room',
     t: 'Your body has played one sport since you were eight', x: 'The trainer wants you in the pool and on a bike this summer. Anything but a basketball.',
     o: [O('Cross-train for once', { health: 8, dur: 2, morale: -2 }, 'You are terrible at swimming. Your knees love it.', { sub: 'Give the joints a break' }),
       O('Basketball is the training', { sho: 1, health: -3 }, 'Same gym, same ball. Like always.', { sub: 'It is the only sport' })] },

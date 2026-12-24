@@ -65,11 +65,18 @@ function save(){
   /* A season pays the moment it is filed, keyed on the career and the year,
      so this is asked on every save and pays each season once. */
   if (S && S.cur && window.RTF_EARN) { try { window.RTF_EARN.career(S.cur); } catch (e) {} }
+  keep();
+}
+/* The write itself, here and on the account. `wait` hands back the account's
+   answer to it, or null for a guest (modes-ui.js modePush). Delete career and
+   New career call this directly: they need the answer, and with nobody left in
+   `cur` there is no season to pay. */
+function keep(wait){
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   /* the player card republishes who he is when the career moves (debounced) */
   if (window.RTF_CARD && window.RTF_CARD.changed) { try { window.RTF_CARD.changed(); } catch (e) {} }
   var M = window.RTF_MODES_UI;
-  if (M && M.write) M.write(KEY);
+  return M && M.write ? M.write(KEY, wait) : null;
 }
 /* After a pull from the shelf, what is in memory was read from the old copy. */
 function reload(){
@@ -203,7 +210,7 @@ var CSS = [
 '.cr-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 var(--k-px) 14px;}',
 '.cr-fact{padding:10px;background:var(--k-panel);box-shadow:0 -2px 0 0 var(--k-frame),0 2px 0 0 var(--k-frame),-2px 0 0 0 var(--k-frame),2px 0 0 0 var(--k-frame);margin:2px;min-width:0;}',
 '.cr-fact .k{display:block;font:800 10px var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);}',
-'.cr-fact b{display:block;font-family:var(--k-f-pixel);font-size:12px;line-height:1.2;margin:7px 0 5px;color:var(--k-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+'.cr-fact b{display:block;font-family:var(--k-f-pixel);font-size:12px;line-height:1.2;margin:7px 0 5px;color:var(--k-ink);white-space:normal;}',
 '.cr-fact small{display:block;font-size:11.5px;line-height:1.35;color:var(--k-ink-2);}',
 /* the stage: what just happened, then what is next */
 '.cr-stage{margin:0 0 14px;}',
@@ -225,6 +232,65 @@ var CSS = [
 /* the rows a press moved, two to a line so a long receipt does not push the next card off the screen */
 '.cr-result ul{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;}',
 '.cr-result li{font-size:12.5px;}',
+/* ═══ THE OUTCOME ═══ the sheet an answer is told on (openOut). Its colour is
+   the result: green, red, gold, or a quiet blue. A big one is taller, louder
+   and moves more than a small one. */
+'.cr-outov{z-index:95;}',
+'#s-car.cr-telling #cr-card{visibility:hidden;}#s-car.cr-telling #cr-card,#s-car.cr-telling #cr-card *{animation:none!important;}',
+'.cr-out{--o:#3a4676;--oi:#fff;position:relative;z-index:4;padding:0;cursor:pointer;box-shadow:0 -6px 0 0 var(--o);display:flex;flex-direction:column;}',
+'.cr-out.good{--o:#3ecf8e;--oi:#06170e;}.cr-out.bad{--o:#c43c3c;--oi:#fff;}.cr-out.gold{--o:#ffc94a;--oi:#1f1300;}.cr-out.mixed{--o:#7fb2ff;--oi:#06122a;}',
+'@media (min-width:640px){.cr-out{box-shadow:0 -3px 0 0 var(--o),0 3px 0 0 var(--o),-3px 0 0 0 var(--o),3px 0 0 0 var(--o),0 9px 0 0 var(--k-shade);}}',
+'.cr-o-top{position:relative;overflow:hidden;flex:none;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:var(--o);color:var(--oi);}',
+'.cr-o-top > *{position:relative;}.cr-o-top > .k-ico{background:#05070d;padding:6px;box-sizing:content-box;}',
+'.cr-o-top h3{margin:0;font:400 30px/1 var(--k-f-display);letter-spacing:.02em;text-transform:uppercase;color:inherit;}',
+'.cr-out.big .cr-o-top{padding:22px 16px;}.cr-out.big .cr-o-top h3{font-size:50px;}',
+'.cr-o-rays{display:none;}.cr-out.big .cr-o-rays{display:block;position:absolute;left:50%;top:50%;width:900px;height:900px;margin:-450px 0 0 -450px;opacity:.16;background:repeating-conic-gradient(#fff 0 9deg,transparent 9deg 18deg);}',
+'.cr-out.big.bad .cr-o-rays{display:none;}',
+'.cr-o-play{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;background:#05070d;color:#fff;font:800 14px/1.2 var(--k-f-text);}',
+'.cr-o-play.up{box-shadow:inset 3px 0 0 var(--k-good);}.cr-o-play.down{box-shadow:inset 3px 0 0 var(--k-bad);}',
+'.cr-o-in{display:grid;gap:10px;padding:14px 16px 4px;}',
+'.cr-o-you{margin:0;font:800 14px/1.35 var(--k-f-text);color:var(--k-ink);}.cr-o-you span{display:block;margin-bottom:2px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);}',
+'.cr-o-t{margin:0;font:500 17px/1.45 var(--k-f-text);color:var(--k-ink);}',
+'.cr-o-ls,.cr-o-rs{list-style:none;margin:0;padding:0;display:grid;gap:6px;}',
+'.cr-o-ls li{display:flex;align-items:center;gap:10px;padding:8px 10px;background:rgba(143,160,214,.1);font:700 14px/1.35 var(--k-f-text);color:var(--k-ink);box-shadow:inset 3px 0 0 var(--k-ink-3);}',
+'.cr-o-ls li.gold{box-shadow:inset 3px 0 0 var(--k-gold);}.cr-o-ls li.good{box-shadow:inset 3px 0 0 var(--k-good);}.cr-o-ls li.bad{box-shadow:inset 3px 0 0 var(--k-bad);}',
+'.cr-o-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(52px,auto);align-items:center;gap:6px 10px;padding:8px 10px;background:#0a0d18;}',
+'.cr-o-r .l{font:700 14px/1.25 var(--k-f-text);color:var(--k-ink-2);overflow:hidden;text-overflow:ellipsis;}',
+'.cr-o-r .v{display:inline-flex;align-items:baseline;gap:7px;font:400 22px/1 var(--k-f-display);color:#fff;white-space:nowrap;}',
+'.cr-o-r .v i{font-style:normal;font-size:17px;color:var(--k-ink-3);}.cr-o-r .v em{font:800 13px/1 var(--k-f-text);font-style:normal;color:var(--k-ink-3);}',
+'.cr-o-r .d{justify-self:end;padding:5px 6px;font:400 11px/1 var(--k-f-pixel);white-space:nowrap;}',
+'.cr-o-r.up .d{color:#06170e;background:#3ecf8e;}.cr-o-r.down .d{color:#fff;background:#c43c3c;}',
+'.cr-o-r .g{grid-column:1/-1;position:relative;height:6px;background:#1b2340;}',
+'.cr-o-r .g i{position:absolute;left:0;top:0;bottom:0;background:#8fa0d6;}.cr-o-r.up .g .m{background:#3ecf8e;}.cr-o-r.down .g .m{background:#c43c3c;}',
+/* what else it moved: no meter on the page, slower to move, so quieter than a row */
+'.cr-o-al{display:grid;gap:5px;}.cr-o-al p{margin:0;font:800 11px/1.2 var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);}',
+'.cr-also{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px 14px;}',
+'.cr-also li{display:inline-flex;align-items:center;gap:6px;font:600 13px/1.3 var(--k-f-text);color:var(--k-ink-3);white-space:nowrap;}',
+'.cr-also i,.cr-also em{font-style:normal;color:var(--k-ink-2);}.cr-also b{font:800 13px/1.3 var(--k-f-text);}.cr-also b.up{color:var(--k-good);}.cr-also b.down{color:var(--k-bad);}',
+'#s-car .cr-result .cr-also{display:flex;gap:4px 14px;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(143,160,214,.18);}#s-car .cr-result .cr-also li{display:inline-flex;padding:0;border:0;font-size:12px;background:none;box-shadow:none;}#s-car .cr-result .cr-also b{font:800 12px/1.3 var(--k-f-text);}',
+/* the night a game was: the round and the game */
+'.cr-o-when{flex:1 0 100%;margin-top:-4px;font:800 13px/1.25 var(--k-f-text);}.cr-res-n{font:700 12px/1.3 var(--k-f-text);color:var(--k-ink-2);}',
+'.cr-o-more{margin:0;font:600 12px/1.3 var(--k-f-text);color:var(--k-ink-3);}',
+'.cr-o-ft{position:sticky;bottom:0;z-index:4;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--k-panel);}',
+'.cr-o-ft .k-btn{flex-direction:column;gap:4px;}.cr-o-ft small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 12px/1.2 var(--k-f-text);letter-spacing:.02em;text-transform:none;text-shadow:none;}',
+/* for as long as a fresh card is armed: the second tap of a double tap */
+'.cr-o-arm{position:absolute;inset:0;z-index:3;}.cr-o-arm[hidden]{display:none;}',
+'.cr-out.play .cr-o-top h3{animation:cr-o-in 300ms var(--k-e-move) both;}.cr-out.play.big .cr-o-top h3{animation:cr-o-slam 420ms var(--k-e-move) 60ms both;}',
+'.cr-out.play.big .cr-o-rays{animation:cr-o-turn 24s linear infinite;}.cr-out.play.big.bad .cr-o-top{animation:cr-o-shake 380ms linear 200ms both;}',
+'.cr-out.play .cr-o-play,.cr-out.play .cr-o-r .d{animation:k-md-in 260ms var(--k-e-move) both;animation-delay:calc(220ms + var(--i,0)*70ms);}',
+'.cr-out.play .cr-o-r .g .m{animation:cr-o-grow 380ms var(--k-e-move) both;animation-delay:calc(160ms + var(--i,0)*70ms);transform-origin:0 50%;}.cr-out.play .cr-o-r.down .g .m{animation-name:cr-o-drop;}',
+'@keyframes cr-o-in{from{opacity:0;translate:-10px 0;}}@keyframes cr-o-slam{0%{opacity:0;scale:1.9;}60%{opacity:1;scale:.95;}100%{scale:1;}}',
+'@keyframes cr-o-turn{to{rotate:360deg;}}@keyframes cr-o-shake{0%,100%{translate:0 0;}20%{translate:-7px 0;}40%{translate:6px 0;}60%{translate:-4px 0;}80%{translate:2px 0;}}',
+'@keyframes cr-o-grow{from{scale:0 1;}}@keyframes cr-o-drop{0%{background:#8fa0d6;}40%{background:#ff6a5e;}100%{background:#c43c3c;}}',
+/* the same word and rows on the receipt that stays */
+'.cr-result.mixed{--cr-tone:#7fb2ff;}',
+'.cr-res-h{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;}',
+'.cr-res-w{display:inline-flex;align-items:center;gap:7px;padding:5px 8px;font:400 17px/1 var(--k-f-display);letter-spacing:.02em;text-transform:uppercase;color:#fff;background:#3a4676;}',
+'.cr-result.good .cr-res-w{color:#06170e;background:#3ecf8e;}.cr-result.bad .cr-res-w{background:#c43c3c;}.cr-result.gold .cr-res-w{color:#1f1300;background:#ffc94a;}.cr-result.mixed .cr-res-w{color:#06122a;background:#7fb2ff;}',
+'.cr-result .cr-rows{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;}',
+'.cr-result .cr-rows li{grid-template-columns:auto minmax(0,1fr) auto auto;}.cr-result .cr-rows li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+'.cr-result .cr-rows i{font-style:normal;color:var(--k-ink-2);white-space:nowrap;}',
+'@media (max-width:719px){.cr-result .cr-rows{grid-template-columns:minmax(0,1fr);gap:0;}.cr-result .cr-rows li{padding:4px 0;}}',
 /* the contest table: one row an entrant, names give way before scores do */
 '.cr-ct{display:grid;gap:2px;font-size:12.5px;}',
 '.cr-ct-r{display:grid;grid-template-columns:minmax(0,1fr) 3.4em 3.4em;gap:8px;align-items:center;padding:5px 8px;background:rgba(143,160,214,.07);color:var(--k-ink-2);}',
@@ -325,12 +391,6 @@ var CSS = [
 /* A position:fixed tray inside a transformed screen is positioned against the
    screen, not the window, so the career screen enters on opacity alone. */
 '@keyframes cr-scrin{from{opacity:0;}to{opacity:1;}}',
-/* the receipt's moved rows, folded on a phone to one line you can open */
-'.cr-rows > summary{cursor:pointer;list-style:none;font-size:12.5px;color:var(--k-ink-2);padding:6px 0 2px;}',
-'.cr-rows > summary::-webkit-details-marker{display:none;}',
-'.cr-rows > summary b{color:var(--k-accent);font:800 10px var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;margin-left:6px;}',
-'.cr-rows[open] > summary b.op{display:none;}.cr-rows:not([open]) > summary b.cl{display:none;}',
-'.cr-rows > summary .up{color:var(--k-good);}.cr-rows > summary .down{color:var(--k-bad);}',
 '@media (prefers-reduced-motion:reduce){#s-car .cr-tray-rise,#s-car .cr-tray-swap > *,.cr-card .k-opts li{animation:none;}}',
 '.cr-acts{display:flex;gap:4px;flex-wrap:wrap;margin:0;}',
 '.cr-acts .k-btn{flex:1 1 0;min-width:120px;font-size:12.5px;padding:10px;}',
@@ -372,7 +432,7 @@ var CSS = [
 '.cr-rot li.you .who b{font-weight:800;}',
 '.cr-rot li.dnp{opacity:.6;}',
 '.cr-rot li.cr-rot-h,.cr-rot li.cr-rot-sep{background:none;padding-top:8px;padding-bottom:2px;font:800 10px var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);}',
-'.cr-rot li.cr-rot-sep{display:block;}',
+'.cr-rot li.cr-rot-sep{display:block;}.cr-rot li.cr-rot-sep .v{display:none;}',
 '.cr-rot-line{margin:10px 0 0;}',
 /* six tabs are two rows of three on a phone */
 '@media (max-width:519px){.cr-tabs.k-tabs:not(.k-itabs){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}}',
@@ -552,7 +612,10 @@ var CSS = [
 /* the builder */
 '.cr-build .lab{display:block;margin:18px 0 8px;}',
 '.cr-build .cr-intro{margin:0;color:var(--k-ink-2);font-size:14px;}',
-'.cr-name{display:flex;gap:6px;}',
+/* THE NAME GETS ITS OWN LINE on a phone (2026-12-21): beside the number and New it
+   was 122px at 360, and "Andre Kessler" did not fit in it. */
+'.cr-name{display:flex;gap:6px;flex-wrap:wrap;}',
+'@media (max-width:719px){.cr-name #cr-name{flex:1 1 100%;min-height:46px;}.cr-name .k-btn{flex:1 1 auto;}}',
 '.cr-name input{flex:1 1 auto;min-width:0;font:700 16px var(--k-f-text);color:var(--k-ink);background:var(--k-panel-2);border:0;padding:12px;margin:2px;',
 '  box-shadow:0 -2px 0 0 var(--k-frame),0 2px 0 0 var(--k-frame),-2px 0 0 0 var(--k-frame),2px 0 0 0 var(--k-frame);}',
 '.cr-name input:focus{outline:2px solid var(--k-gold);outline-offset:3px;}',
@@ -585,6 +648,9 @@ var CSS = [
 '.cr-chips{display:flex;gap:4px;flex-wrap:wrap;}',
 /* room between the two, or the height ran into the next label: "6\'7\" WEIGHT" */
 '.cr-size{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px;}',
+/* one above the other on a phone: side by side, each slider was 30 to 45px of
+   track between its two buttons, too short to drag */
+'@media (max-width:719px){.cr-size{grid-template-columns:minmax(0,1fr);}}',
 '.cr-step{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;gap:4px 6px;}',
 '.cr-step .k-label{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:6px;}',
 '.cr-step .k-label output{font:700 14px var(--k-f-text);text-transform:none;letter-spacing:0;color:var(--k-ink);font-variant-numeric:tabular-nums;}',
@@ -662,6 +728,10 @@ var CSS = [
 '.cr-cta{position:sticky;bottom:0;z-index:5;display:flex;gap:6px;margin:16px -16px -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#0d1120;box-shadow:0 -16px 14px -4px rgba(13,17,32,.92);}',
 '.cr-cta #cr-go{flex:1 1 auto;margin:0;font-size:15px;padding:0 10px;}',
 '.cr-cta #cr-bnext{flex:0 0 auto;margin:0;min-height:52px;display:inline-flex;align-items:center;gap:8px;}',
+/* the start button on one line on a phone: "Go to the draft combine" took two
+   lines at 390 and 360 beside the next step */
+'@media (max-width:479px){.cr-cta #cr-go{font-size:13px;letter-spacing:0;padding:0 6px;white-space:normal;}.cr-cta #cr-bnext{padding:0 12px;font-size:13px;gap:6px;}}',
+'@media (max-width:379px){.cr-cta #cr-go{padding:0 4px;}.cr-cta #cr-bnext{padding:0 8px;gap:4px;}}',
 '@media (min-width:720px){.cr-opts.cr-pick{grid-template-columns:repeat(3,minmax(0,1fr));}}',
 /* the look chooser (the options are the sprite\'s and are not changed here) */
 '.cr-look{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;}',
@@ -690,6 +760,10 @@ var CSS = [
 '#s-car .cr-beats li.cr-big:before{display:none;}',
 '#s-car .cr-beats li.cr-big > .k-ico{position:absolute;left:8px;top:50%;width:18px;height:18px;margin-top:-9px;z-index:1;}',
 '#s-car .cr-beats li:not(.cr-big):not(.gold):not(.good):not(.bad):not(.cr-fold){color:var(--k-ink-2);font-size:13.5px;}',
+/* the season was filed and a meter fell: its own icon in place of the dot, and the size at the end (drawn, so the line stays the engine's) */
+'#s-car .cr-beats li.cr-filed{font-weight:600;box-shadow:inset 3px 0 0 var(--k-good);}#s-car .cr-beats li.cr-filed.down{box-shadow:inset 3px 0 0 var(--k-bad);}',
+'#s-car .cr-beats li.cr-filed:before{display:none;}#s-car .cr-beats li.cr-filed > .k-ico{position:absolute;left:10px;top:50%;translate:0 -50%;z-index:1;}',
+'#s-car .cr-beats li.cr-filed > span:after{content:attr(data-d);margin-left:8px;font-weight:800;color:var(--k-good);}#s-car .cr-beats li.cr-filed.down > span:after{color:var(--k-bad);}',
 '#s-car .cr-beats.k-in li.cr-big{animation:cr-big-in 300ms var(--k-e-move) both;}',
 '@keyframes cr-big-in{0%{opacity:0;transform:translateX(-12px);background-color:var(--cr-bt-a);}55%{opacity:1;transform:translateX(2px);}100%{transform:none;background-color:rgba(0,0,0,0);}}',
 '@media (prefers-reduced-motion:reduce){#s-car .cr-beats.k-in li.cr-big{animation:none;}}',
@@ -1087,8 +1161,8 @@ var CSS = [
 'body:has(#s-car.active.cr-app) #cr-shell{display:block;}',
 'body:has(#s-car.active) .appbar,body:has(#s-car.active) footer.legal{display:none;}',
 'html:has(#s-car.active.cr-app){scroll-padding-top:calc(104px + env(safe-area-inset-top,0px));scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom,0px));}',
-'#s-car.cr-app{--cr-tabs:64px;padding-top:calc(92px + env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(var(--cr-tabs) + env(safe-area-inset-bottom,0px) + 16px);}',
-'@media (min-width:920px){#s-car.cr-app{--cr-tabs:0px;padding-top:calc(92px + env(safe-area-inset-top,0px) + 16px);}',
+'#s-car.cr-app{--cr-tabs:64px;padding-top:calc(106px + env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(var(--cr-tabs) + env(safe-area-inset-bottom,0px) + 16px);}',
+'@media (min-width:920px){#s-car.cr-app{--cr-tabs:0px;padding-top:calc(106px + env(safe-area-inset-top,0px) + 16px);}',
 '  .wrap:has(#s-car.active.cr-app){margin-left:max(104px,calc((100vw - 1040px) / 2));}}',
 '@media (min-width:1240px){.wrap:has(#s-car.active.cr-app){margin-left:max(104px,calc((100vw - 1160px) / 2));}}',
 'body:has(#s-car.active.cr-app) .k-toasts{bottom:var(--cr-toast-b,calc(80px + env(safe-area-inset-bottom,0px)));}',
@@ -1108,8 +1182,9 @@ var CSS = [
 '@media (max-width:919px){#s-car.cr-app[data-ctab="now"] .cr-id{display:none;}',
 '  #s-car.cr-app[data-ctab="now"] .cr-grid{display:flex;flex-direction:column;}',
 '  #s-car.cr-app[data-ctab="now"] .cr-main{display:contents;}',
-'  #s-car.cr-app[data-ctab="now"] .cr-shades{order:0;}#s-car.cr-app[data-ctab="now"] .cr-stage{order:2;}#s-car.cr-app[data-ctab="now"] .cr-facts{order:3;}',
-'  #s-car.cr-app[data-ctab="now"] .cr-side{order:4;}#s-car.cr-app[data-ctab="now"] .cr-tabsec{order:5;}#s-car.cr-app[data-ctab="now"] .cr-dock{order:6;}}',
+'  #s-car.cr-app[data-ctab="now"] .cr-shades{order:0;}#s-car.cr-app[data-ctab="now"] .cr-stage{order:2;}#s-car.cr-app[data-ctab="now"] .cr-facts{order:4;}',
+  /* the meters before the season's figures: what a press moved is what has to be seen over Age up */
+'  #s-car.cr-app[data-ctab="now"] .cr-side{order:3;}#s-car.cr-app[data-ctab="now"] .cr-tabsec{order:5;}#s-car.cr-app[data-ctab="now"] .cr-dock{order:6;}}',
 '#s-car.cr-app[data-ctab="team"] .cr-grid > :not(.cr-main),#s-car.cr-app[data-ctab="legacy"] .cr-grid > :not(.cr-main){display:none;}',
 '#s-car.cr-app[data-ctab="team"] .cr-main > :not(.cr-tabsec):not(.cr-pageh),#s-car.cr-app[data-ctab="legacy"] .cr-main > :not(.cr-tabsec):not(.cr-pageh){display:none;}',
 '#s-car.cr-app[data-ctab="team"] .cr-pageh,#s-car.cr-app[data-ctab="legacy"] .cr-pageh{display:block;}',
@@ -1119,7 +1194,7 @@ var CSS = [
 '#s-car.cr-app[data-ctab="me"] .cr-me{display:block;}',
 '#s-car.cr-app .cr-me{padding:12px 4px 4px;}#s-car.cr-app .cr-me > .k-eyebrow{margin:0 10px 8px;}',
 /* Your moves is a tab: the same sheet, laid flat between the bars */
-'#cr-sheet.cr-flat{position:fixed;top:calc(92px + env(safe-area-inset-top,0px));bottom:calc(var(--cr-tabs) + env(safe-area-inset-bottom,0px));left:0;right:0;z-index:30;display:block;',
+'#cr-sheet.cr-flat{position:fixed;top:calc(106px + env(safe-area-inset-top,0px));bottom:calc(var(--cr-tabs) + env(safe-area-inset-bottom,0px));left:0;right:0;z-index:30;display:block;',
 '  overflow-y:auto;overscroll-behavior:contain;background:var(--k-floor);}',
 '#cr-sheet.cr-flat[hidden]{display:none;}',
 /* a screen between the bars, not a sheet: no scrim, so nothing to dim or soften */
@@ -1133,12 +1208,27 @@ var CSS = [
 '@keyframes cr-tabin{from{opacity:.25;}to{opacity:1;}}',
 '#cr-sheet.cr-flat .k-sheet{animation:cr-tabin 140ms var(--k-e-quick) both;}',
 '@media (prefers-reduced-motion:reduce){#cr-body > .cr-grid.cr-tabin,#cr-sheet.cr-flat .k-sheet{animation:none;}}',
-'@media (min-width:920px){#cr-sheet.cr-flat{left:88px;}#cr-sheet.cr-flat .k-sheet{max-width:960px;padding-left:24px;padding-right:24px;}',
+/* on a desktop it stands in the column every other tab stands in (.wrap, above): the same left edge, the same width */
+'@media (min-width:920px){#cr-sheet.cr-flat{left:88px;}#cr-sheet.cr-flat .k-sheet{width:auto;max-width:1040px;margin:0 0 0 calc(max(104px,(100vw - 1040px) / 2) - 88px);padding:20px 16px 24px;}',
 '  #cr-sheet.cr-flat .cr-mvlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}}',
+'@media (min-width:1240px){#cr-sheet.cr-flat .k-sheet{max-width:1160px;margin-left:calc(max(104px,(100vw - 1160px) / 2) - 88px);}}',
+/* DESKTOP SPACING (2026-12-23), each a fault a 1440px window showed:
+   the rotation put 700px between a name and his numbers, so the bench stands
+   beside the starters; a heading runs edge to edge like every other panel's;
+   the last fact of an odd number takes the row; two things for sale in a row
+   are one height. check-career 7d holds them. */
+'@media (min-width:920px){#s-car.cr-app .cr-tabsec .cr-rot{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;column-gap:16px;align-items:start;}',
+'  #s-car.cr-app .cr-tabsec .cr-rot > li{grid-column:1;}#s-car.cr-app .cr-tabsec .cr-rot > .cr-rot-sep,#s-car.cr-app .cr-tabsec .cr-rot > .cr-rot-sep ~ li{grid-column:2;}',
+'  #s-car.cr-app .cr-tabsec .cr-rot > .cr-rot-sep{display:grid;margin-top:0;color:var(--k-ink-3);}#s-car.cr-app .cr-tabsec .cr-rot > .cr-rot-sep .v{display:block;}',
+'  #s-car.cr-app .cr-tabsec > .cr-feedh{margin:0 calc(var(--k-s-4)*-1) 12px;}#s-car.cr-app .cr-me > .k-eyebrow{margin:-12px -4px 8px;}',
+'  #s-car .cr-spec > div:last-child:nth-child(odd){grid-column:1 / -1;}',
+'  #s-car .cr-wlist > li{display:grid;}}',
+/* a folded panel's heading is as wide as its panel: the strip's own margins are for a panel 16px in, and a fold is 10 */
+'#s-car details.cr-sec.k-fold > summary.k-eyebrow{margin:-8px -10px;}#s-car details.cr-sec.k-fold[open] > summary.k-eyebrow{margin-bottom:12px;}',
 /* AGE UP: the word, and under it what comes first */
 '#s-car .cr-age{flex-direction:column;gap:6px;padding-top:11px;padding-bottom:10px;}',
 '#s-car .cr-age .cr-age-w{display:inline-flex;align-items:center;gap:10px;font-size:20px;line-height:1;letter-spacing:.12em;}',
-'#s-car .cr-age .cr-age-n{display:block;max-width:100%;font:700 12px/1.2 var(--k-f-text);letter-spacing:.02em;text-transform:none;text-shadow:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+'#s-car .cr-age .cr-age-n{display:block;max-width:100%;font:800 14px/1.2 var(--k-f-text);letter-spacing:.02em;text-transform:none;text-shadow:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
 /* the feed's fold: the league's news and the lines past the headlines */
 '#s-car .cr-beats li.cr-fold{padding-top:0;padding-bottom:0;}',
 '#s-car .cr-beats li.cr-fold:before{top:17px;background:#11162b;box-shadow:inset 0 0 0 2px var(--k-ink-3),0 0 0 3px #11162b;}',
@@ -1167,6 +1257,21 @@ var CSS = [
 '.cr-yr-ovr .cr-yr-d{margin-top:3px;font-size:13px;}',
 '.cr-yr-moved{margin:0;font:700 14.5px/1.35 var(--k-f-text);color:var(--k-ink);}',
 '.cr-yr-moved .up{color:var(--k-good);}.cr-yr-moved .down{color:var(--k-bad);}',
+/* why a meter moved when the season was filed */
+'.cr-yr-why{list-style:none;margin:0;padding:0;display:grid;gap:4px;}',
+'.cr-yr-why li{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:1px 8px;padding:5px 9px;background:rgba(143,160,214,.08);box-shadow:inset 3px 0 0 var(--k-ink-3);font:700 13.5px/1.25 var(--k-f-text);color:var(--k-ink);}',
+'.cr-yr-why li.up{box-shadow:inset 3px 0 0 var(--k-good);}.cr-yr-why li.down{box-shadow:inset 3px 0 0 var(--k-bad);}',
+'.cr-yr-why i,.cr-yr-why em{font-style:normal;color:var(--k-ink-2);}.cr-yr-why li > b{font:800 13.5px/1 var(--k-f-text);}.cr-yr-why li.up > b{color:var(--k-good);}.cr-yr-why li.down > b{color:var(--k-bad);}',
+'.cr-yr-why small{grid-column:1 / -1;font:500 12.5px/1.3 var(--k-f-text);color:var(--k-ink-2);}',
+'.cr-yr-why .cr-yr-aft{color:var(--k-ink);}',
+'@media (min-width:640px){.cr-yr-why li{grid-template-columns:auto auto auto minmax(0,1fr) auto;}.cr-yr-why small{grid-column:4;grid-row:1;}.cr-yr-why .cr-yr-aft{grid-row:2;}.cr-yr-why li > b{grid-column:5;}}',
+/* THE SUMMARY ON A DESKTOP (2026-12-23). With the closing rows on it the sheet
+   ran 50 to 130px past a 900px window, the money and the meters under
+   Continue, and 440px of empty window each side. It is two columns there. */
+'.cr-yr-cols,.cr-yr-cols > div{display:contents;}',
+'@media (min-width:920px){#cr-sheet .k-sheet.cr-yr:has(.cr-yr-cols){max-width:900px;}',
+'  .cr-yr-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin-top:4px;}.cr-yr-cols > div{display:flex;flex-direction:column;gap:10px;min-width:0;}',
+'  .cr-yr-cols .cr-yr-why li{grid-template-columns:auto auto minmax(0,1fr) auto;}.cr-yr-cols .cr-yr-why small{grid-column:1 / -1;grid-row:auto;}.cr-yr-cols .cr-yr-why li > b{grid-column:4;}}',
 '.cr-yr-line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}',
 '.cr-yr-line.sm{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}',
 '.cr-yr-st{display:flex;flex-direction:column;align-items:center;min-width:0;padding:8px 2px 6px;background:rgba(143,160,214,.08);box-shadow:inset 0 2px 0 0 var(--k-team-ring);}',
@@ -1207,6 +1312,15 @@ var CSS = [
 '.cr-yr .cr-yr-d,.cr-yr .cr-yr-m > i.up,.cr-yr .cr-yr-m > i.down{animation:k-md-in 260ms var(--k-e-move) 160ms both;}',
 '.cr-yr .cr-yr-moved > span{display:inline-block;animation:k-in 240ms var(--k-e-move) 220ms both;}',
 '@media (prefers-reduced-motion:reduce){.cr-yr .cr-yr-d,.cr-yr .cr-yr-m > i.up,.cr-yr .cr-yr-m > i.down,.cr-yr .cr-yr-moved > span{animation:none;}}',
+/* the dip between seasons (seasonDip): under the sheet's scrim, over the hub, no tap */
+'.cr-dip{position:fixed;inset:0;z-index:69;pointer-events:none;opacity:0;visibility:hidden;background:radial-gradient(120% 80% at 50% 0%,#18204a,#070a1a 70%);}',
+'.cr-dip.on{visibility:visible;animation:cr-dip 720ms ease-in-out both;}',
+'.cr-dip-y{position:fixed;left:0;right:0;top:var(--cr-dip-y,40px);z-index:71;pointer-events:none;opacity:0;visibility:hidden;translate:0 -50%;text-align:center;font:400 44px/1 var(--k-f-display);letter-spacing:.02em;color:#fff;text-shadow:0 3px 0 #05070d,0 0 24px rgba(242,194,58,.35);}',
+'.cr-dip-y[hidden]{display:none;}',
+'.cr-dip-y.on{visibility:visible;animation:cr-dip-y 720ms var(--k-e-move) both;}',
+'@keyframes cr-dip{0%{opacity:0;}30%{opacity:.94;}65%{opacity:.94;}100%{opacity:0;}}',
+'@keyframes cr-dip-y{0%{opacity:0;translate:0 -30%;}30%{opacity:1;translate:0 -50%;}75%{opacity:1;}100%{opacity:0;}}',
+'@media (prefers-reduced-motion:reduce){.cr-dip,.cr-dip-y{display:none;}}',
 /* a toast that lands while the year is up (a new club's welcome) goes above the card, not across its meters */
 'body:has(#cr-sheet:not([hidden]) .cr-yr) .k-toasts{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px);}',
 /* one tap continues, and the button is always on the sheet however short the screen */
@@ -1219,7 +1333,7 @@ var CSS = [
 '.cr-sm .cr-sm-b{min-height:44px;min-width:0;padding:0 12px;font-size:12px;letter-spacing:.08em;}',
 '#cr-sheet .cr-yr .cr-sm{margin:0;}',
 '#cr-sheet .cr-yr .cr-yr-foot .cr-sm{margin:0 0 8px;background:#0f2a24;}',
-'.cr-smp .k-h1{margin:6px 0 12px;}',
+'#cr-sheet .cr-smp .k-h1{margin:6px 0 14px;}',
 '.cr-smp .k-opts{margin:0 0 12px;}',
 '.cr-smp-o .cr-smp-on{align-self:center;font:800 10px/1.2 var(--k-f-text);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;}',
 '#cr-sheet .cr-yr .cr-smp{padding:var(--k-s-4) 0;}',
@@ -1961,7 +2075,15 @@ function wireBuild(){
    replay them. */
 var stage = { beats: [], result: null, draft: null };
 var tab = 'log';
-function snap(L){ return { ovr: C.show(C.ovrOf(L)), m: Object.assign({}, L.m), rt: Object.assign({}, L.rt), team: L.team, sh: (L.shades || []).join('|'), cash: L.cash }; }
+function snap(L){
+  var a = L.am, col = a && a.level === 'col' && L.stage !== 'nba', board = L.phase === 'combine' || L.phase === 'draft', pp = {}, v = L.stage === 'nba' && L.team && L.season ? C.roleOf(L) : null;
+  for (var id in L.people || {}) pp[id] = L.people[id].rel;
+  return { ovr: C.show(C.ovrOf(L)), m: Object.assign({}, L.m), rt: Object.assign({}, L.rt), team: L.team, sh: (L.shades || []).join('|'), cash: L.cash,
+    /* where the board has him, the class ranking, his minutes, and how he
+       stands with the people he knows: all the engine's own */
+    pick: board ? C.projectedPick(L) : col ? C.projectedPick(L, a.stock || 0) : null, rank: a && a.level === 'hs' && L.stage !== 'nba' ? a.rank : null,
+    min: v ? v.min : null, rk: v ? v.rank : null, pp: pp, per: C.personaOf ? C.personaOf(L) : '' };
+}
 /* WHAT MOVED (the owner, 2026-11-30). A meter, the bank or the overall that a
    press moved wears a small signed delta in its direction, and its figure
    counts from where it was to where the engine has it now. The delta is the
@@ -1982,6 +2104,40 @@ function countMoved(L, d){
   if (bk && cashMoved(L, d)) K.countUp(bk, L.cash, { from: d.cash, ms: 700, format: money });
   var ab = $('cr-ab-ovr');
   if (ab && ovrMoved(L, d)) K.countUp(ab, C.show(C.ovrOf(L)), { from: d.ovr, ms: 600 });
+  flyMoved(L, d);
+}
+/* WHAT MOVED FLIES THERE (2026-12-22). After an answer, pips leave the receipt
+   for each meter the press moved and bills for the bank, and the meter pops as
+   they land; a loss leaves the meter and falls away. What moved is read the
+   way countMoved reads it (the press's snapshot against the engine's life),
+   and no piece carries a figure: the meter's own number, counting as before,
+   is the engine's. It waits a frame for the page to scroll the stage in, and
+   flies nothing under a scene or a sheet. A press with no receipt (Age up)
+   flies nothing. */
+function flyMoved(L, d){
+  if (!K.fly || K.reduced() || !d) return;
+  K.flyStop();
+  requestAnimationFrame(function(){
+    var rc = document.querySelector('#s-car .cr-result.k-in'), SC = window.RTF_SCENES, sh = $('cr-sheet');
+    if (!rc || !rc.getClientRects().length || (SC && SC.isOpen && SC.isOpen()) || yearOpen || outOpen || (sh && !sh.hidden)) return;
+    var rows = [].filter.call(rc.querySelectorAll('li'), function(li){ return li.querySelector('b.up, b.down') && li.getBoundingClientRect().height > 0; });
+    var from = function(label){
+      for (var i = 0; i < rows.length; i++) if (rows[i].textContent.indexOf(label) >= 0) return rows[i];
+      return rc.querySelector('.cr-rows') || rc;
+    };
+    var go = [];
+    [].forEach.call(document.querySelectorAll('#s-car .cr-meters .k-meter'), function(m){
+      var k = ((m.className.match(/cr-m-(\w+)/) || [])[1]), was = d.m ? d.m[k] : null, val = L.m[k];
+      if (was == null || val === was) return;
+      var pip = m.querySelector('.k-pips i.on') || m.querySelector('.k-pips i'), col = pip ? getComputedStyle(pip).backgroundColor : '';
+      go.push({ to: m, key: k, out: val < was, color: col, label: k === 'trust' ? 'Coach' : TIPS[k] ? TIPS[k][0] : k });
+    });
+    var bk = document.querySelector('#s-car .cr-bank'), dc = cashMoved(L, d);
+    if (bk && dc) go.push({ to: bk, key: 'cash', out: dc < 0, money: true, label: 'Cash' });
+    go.forEach(function(g, i){
+      setTimeout(function(){ K.fly(from(g.label), g.to, { n: 3, key: g.key, out: g.out, money: g.money, color: g.color }); }, i * 90);
+    });
+  });
 }
 function cashMoved(L, d){ return d && d.cash != null && C.money(d.cash) !== C.money(L.cash) ? L.cash - d.cash : 0; }
 function ovrMoved(L, d){ return d && d.ovr != null ? C.show(C.ovrOf(L)) - d.ovr : 0; }
@@ -2064,15 +2220,17 @@ function meters(L, d){
 function facts(L){
   var s = L.season, v = C.view(L);
   var rec = s ? s.w + '-' + s.l : '-';
-  var recSub = s ? seasonTag(s.year) + (s.g ? ' · game ' + s.g : ' · not started') : (L.year ? seasonTag(L.year) : '');
+  /* the season and the game are in the bar on top: this says what is left of it */
+  var left = SEASON_G - (s ? s.g : 0);
+  var recSub = !s ? 'No season yet' : !s.g ? 'Not started' : L.stage !== 'nba' ? 'This season' : left > 0 ? left + ' to play' : 'Season over';
   /* the number alone is the big figure and its unit leads the line under
      it: "20.1 pts" in the pixel face is wider than a third of a phone, and a
      number a player reads is never cut ("20. 1...") */
   var line = v.line ? String(v.line.pts) : '-';
-  var lineSub = v.line ? v.line.pts + ' pts · ' + v.line.reb + ' reb · ' + v.line.ast + ' ast' : 'This season';
+  var lineSub = v.line ? v.line.reb + ' reb · ' + v.line.ast + ' ast' : 'A game';
   return '<div class="cr-facts">'
     + '<div class="cr-fact"><span class="k">Record</span><b>' + rec + '</b><small>' + esc(recSub) + '</small></div>'
-    + '<div class="cr-fact"><span class="k">Your line</span><b>' + line + '</b><small>' + lineSub + '</small></div>'
+    + '<div class="cr-fact"><span class="k">Points</span><b>' + line + '</b><small>' + lineSub + '</small></div>'
     + thirdFact(L)
     + '</div>';
 }
@@ -2148,7 +2306,9 @@ function cardHtml(L, c, fresh){
   var icon = c.kind === 'clutch' ? 'ball' : hv ? hv.icon : end ? end.icon : mv ? MOVE_ICON[mv] : sceneIcon(scene);
   /* A card a move left wears the move's colour and says so, so the step
      from the moves screen to the card reads as one decision. */
-  var tagline = hv ? '<p class="cr-eye cr-hveye">' + esc(hv.eye) + '</p>' : end ? '<p class="cr-eye">' + esc(end.eye) + '</p>' : mg ? '<p class="cr-eye cr-mvtag">Your move · ' + esc(mg[1]) + '</p>' : deal ? '<p class="cr-eye cr-dealtag">Endorsements · pick one or none</p>' : '';
+  var tagline = hv ? '<p class="cr-eye cr-hveye">' + esc(hv.eye) + '</p>' : end ? '<p class="cr-eye">' + esc(end.eye) + '</p>' : mg ? '<p class="cr-eye cr-mvtag">Your move · ' + esc(mg[1]) + '</p>' : deal ? '<p class="cr-eye cr-dealtag">Endorsements · pick one or none</p>'
+    /* a goal card can be titled one word ("WHY?"), so it says what is being picked */
+    : c.id === 'goal' ? '<p class="cr-eye cr-goaltag">Your goal this season · pick one</p>' : '';
   return '<div class="k-panel k-decision cr-card' + cls + motion + '" id="cr-card" role="group" aria-labelledby="cr-card-h"' + (mg ? ' style="--cr-edge:' + mg[3] + ';--cr-edge-ink:#120b04"' : '') + '>'
     + '<span class="cr-grip" aria-hidden="true"></span>'
     + '<div class="cr-band">' + K.iconHtml(icon, 2) + '<span class="cr-scene">' + esc(scene) + '</span>' + (c.scene ? '<span class="cr-when">' + esc(when) + '</span>' : '') + '</div>'
@@ -2232,6 +2392,8 @@ function feedOf(list){
     head.forEach(function(b, i){ if (b.kind === 'summer') keep.push(i); });
     /* and so is every big beat (BIG_BEAT): an award never folds under the record */
     head.forEach(function(b, i){ if (keep.indexOf(i) < 0 && BIG_BEAT[b.kind]) keep.push(i); });
+    /* and why a meter fell (kind filed) */
+    head.forEach(function(b, i){ if (b.kind === 'filed') keep.push(i); });
     head.forEach(function(b, i){ if (keep.indexOf(i) < 0 && (b.tone || b.kind === 'record' || b.kind === 'year')) keep.push(i); });
     head.forEach(function(b, i){ if (keep.indexOf(i) < 0) keep.push(i); });
     keep = keep.slice(0, FEED_MAX);
@@ -2255,6 +2417,11 @@ var BIG_BEAT = { award: 'trophy', champ: 'ring', finals_loss: 'trophy', trade: '
   summer: 'dumbbell', cut: 'paper', retire: 'home', sign: 'moneybag', draft: 'star' };
 function beatLi(b, i){
   var big = BIG_BEAT[b.kind] || null;
+  /* the season was filed and a meter fell: its icon, the engine's line, the size */
+  if (b.kind === 'filed' && METER_ICON[b.k]) {
+    var fd = b.now - b.was;
+    return '<li class="cr-filed ' + (fd > 0 ? 'up' : 'down') + '" data-k="filed" style="animation-delay:' + (REDUCED ? 0 : i * 90) + 'ms">' + K.iconHtml(METER_ICON[b.k], 2) + '<span data-d="' + signed(fd) + '">' + esc(b.text) + '</span></li>';
+  }
   return '<li class="' + (b.tone || '') + (big ? ' cr-big' : '') + '" data-k="' + esc(b.kind || '') + '" style="animation-delay:' + (REDUCED ? 0 : i * 90) + 'ms">'
     + (big ? K.iconHtml(big, 2) : '') + '<span>' + esc(b.text) + '</span></li>';
 }
@@ -2265,34 +2432,191 @@ function beatsHtml(list, fresh){
     + f.more.map(function(b){ return beatLi(b, 0); }).join('') + '</ul></details></li>' : '';
   return '<ul class="k-panel k-tight cr-beats' + (fresh ? ' k-in' : '') + '" id="cr-feed">' + f.head.map(beatLi).join('') + fold + '</ul>';
 }
+/* ─── THE OUTCOME (the owner, 2026-12-23: "we need to emphasize the outcome of
+   the scenarios you choose") ──────────────────────────────────────────────
+   The result of an answer used to be one more grey panel over a bright orange
+   tray that already asked the next thing, and most players would never have
+   read it. Now an answer is told before anything else is asked: a sheet with
+   how it went in a word, by colour and size, then what you chose, what
+   happened, and each thing it moved, from what it was to what it is.
+     outcomeOf   reads the press: the engine's result and the life before and
+                 after it. EVERY FIGURE IS THE ENGINE'S, on the scale the
+                 screen prints it (C.show for a rating, C.money for the bank),
+                 so a row can never disagree with the meter it is about
+     openOut     the sheet. Any tap takes it away, and so do Enter, Escape and
+                 back; nothing is waited for. The tap that made the choice is
+                 the one thing it does not hear (ARM_MS)
+   The word is read off what the engine says, never guessed: a played moment by
+   its game and its shot, a contest by its place, then the engine's tone, and
+   an answer the engine gives no tone by the balance of what it moved.
+   Under the rows, quieter, is what has no meter (alsoRows). */
+var OUT_WORD = { gold: 'Huge', good: 'That worked', bad: 'That hurt', mixed: 'Give and take', flat: 'Locked in', paid: 'Money spent' };
+/* A TRADE OFF SAYS WHICH WAY IT LEANED (2026-12-23). Half of what a season asks
+   gives with one hand and takes with the other, and half of all sheets said the
+   same three words. When it gave more than it took the word is the biggest thing
+   it gave; when it took more it says so; only an even one is give and take. */
+var OUT_LEAD = { trust: 'Coach likes it', fame: 'People notice', morale: 'Feels good', health: 'Good for the body', bond: 'Closer now', cash: 'Money in', min: 'More minutes', pick: 'Stock is up', rank: 'Rank is up' };
+function outLean(rows, up, down){
+  if (down > up) return 'It costs you';
+  var top = up > down ? rows.filter(function(r){ return r.up; })[0] : null;
+  return top ? OUT_LEAD[top.k] || 'You got better' : OUT_WORD.mixed;
+}
+var OUT_ICON = { gold: 'trophy', good: 'up', bad: 'down', mixed: 'arrow', flat: 'check', paid: 'cash' };
+/* how much one point of a thing is worth against another, for the balance and
+   the size of the sheet. Drawing only: nothing here is shown or saved. */
+var OUT_WT = { rt: 3, min: 1.5, cash: 2, pick: 1.5, rank: 0.1, bond: 0.4 };
+function outRows(L, b, res){
+  var out = [];
+  var add = function(k, label, was, now, o){
+    var d = now - was; if (!d) return;
+    o = o || {};
+    out.push({ k: k, label: label, was: o.f ? o.f(was) : String(was), now: o.f ? o.f(now) : String(now), a: was, b: now, up: o.low ? d < 0 : d > 0,
+      d: o.fd ? o.fd(d) : (d > 0 ? '+' : '-') + Math.abs(d), bar: !!o.bar, ic: o.ic, w: Math.abs(d) * (o.w || 1), cnt: !o.f && !o.low });
+  };
+  if (b.pick != null) add('pick', 'Mock draft', b.pick, C.projectedPick(L, L.phase === 'combine' || L.phase === 'draft' ? 0 : (L.am || {}).stock || 0), { low: 1, ic: 'clip', w: OUT_WT.pick, f: function(p){ return p > 60 ? 'Undrafted' : C.ordinal(p); }, fd: function(d){ return (d < 0 ? 'Up ' : 'Down ') + Math.abs(d); } });
+  if (b.rank != null && L.am && L.am.level === 'hs' && Math.min(b.rank, L.am.rank) <= 600) add('rank', 'Class rank', b.rank, L.am.rank, { low: 1, ic: 'clip', w: OUT_WT.rank, f: function(r){ return r > 600 ? '-' : '#' + r; }, fd: function(d){ return (d < 0 ? 'Up ' : 'Down ') + Math.abs(d); } });
+  add('ovr', 'Overall', b.ovr, C.show(C.ovrOf(L)), { bar: 1, ic: 'star', w: 4 });
+  ['health', 'morale', 'fame', 'trust'].forEach(function(k){ add(k, k === 'trust' ? 'Coach trust' : TIPS[k][0], b.m[k], L.m[k], { bar: 1, ic: METER_ICON[k] }); });
+  /* a small bill out of a big bank prints the same before and after ($12M):
+     the row still says what it cost, beside the one figure */
+  if (cashMoved(L, b) || (res.diff || []).some(function(x){ return x.k === 'cash'; })) add('cash', 'Cash', b.cash, L.cash, { ic: 'cash', w: OUT_WT.cash, f: money, fd: function(d){ return (d > 0 ? '+' : '-') + money(Math.abs(d)); } });
+  C.RATINGS.forEach(function(k){ add(k, C.RATING_NAME[k], C.show(b.rt[k]), C.show(L.rt[k]), { bar: 1, ic: 'ball', w: OUT_WT.rt }); });
+  /* his minutes, when the engine says the answer moved them */
+  var mn = (res.diff || []).filter(function(x){ return x.k === 'min'; })[0];
+  if (mn && L.team && L.season) { var now = Math.round(C.roleOf(L).min); add('min', 'Minutes a night', now - mn.d, now, { ic: 'clock', w: OUT_WT.min }); }
+  for (var id in L.people || {}) if (b.pp && b.pp[id] != null) add('bond', 'With ' + L.people[id].n, b.pp[id], L.people[id].rel, { bar: 1, ic: 'people', w: OUT_WT.bond });
+  return out.sort(function(x, y){ return y.w - x.w; });
+}
+/* WHAT ELSE IT MOVED (2026-12-23). The engine's `also` rows: fans, respect,
+   work ethic, durability, a club's interest before the draft. No meter shows
+   them, so nothing else on the page says they moved. Its own was and now. */
+var ALSO_ICON = { fans: 'mic', resp: 'shield', eth: 'dumbbell', dur: 'bandage', club: 'shirt' };
+function alsoRows(res){
+  return (res.also || []).map(function(x){ return { k: x.k, label: x.label, was: x.was, now: x.now, up: x.d > 0, d: (x.d > 0 ? '+' : '-') + Math.abs(x.d), ic: ALSO_ICON[x.k] || 'check' }; });
+}
+function alsoHtml(rows){
+  return rows.length ? '<ul class="cr-also">' + rows.map(function(r){
+    return '<li data-k="' + esc(r.k) + '">' + K.iconHtml(r.ic, 1) + '<span>' + esc(r.label) + '</span><i>' + r.was + ' <em aria-label="to">&gt;</em> ' + r.now + '</i><b class="' + (r.up ? 'up' : 'down') + '">' + esc(r.d) + '</b></li>';
+  }).join('') + '</ul>' : '';
+}
+/* Which night a card is: a playoff night by its round and its game (ctx.po, or
+   a Game 7's own round), a night of the season by its number. */
+function nightOf(c){
+  var x = c && c.ctx;
+  if (!x || (c.kind !== 'moment' && c.id !== 'clutch')) return c && c.eyebrow || '';
+  var g = c.id === 'clutch' ? { round: x.round, n: 7 } : x.po;
+  var t = g ? (C.ROUNDS[g.round] ? C.ROUNDS[g.round] + ' · ' : '') + 'Game ' + g.n : x.g ? 'Game ' + x.g : '';
+  return !t ? c.eyebrow || '' : t + (x.opp ? (x.home === undefined ? ' against the ' : x.home ? ' vs ' : ' at ') + (E.TEAM_NAMES[x.opp] || x.opp) : '');
+}
+function outcomeOf(L, b, res){
+  if (!res) return null;
+  var rows = outRows(L, b, res), up = 0, down = 0, pay = 0;
+  rows.forEach(function(r){ if (r.k === 'cash' && !r.up) pay += r.w; else if (r.up) up += r.w; else down += r.w; });
+  var also = alsoRows(res), aUp = also.some(function(r){ return r.up; }), aDn = also.some(function(r){ return !r.up; });
+  var most = rows.length ? rows[0].w : 0, o = { rows: rows, also: also, night: res.won != null ? nightOf(res.card) : '', tone: '', word: '', play: null, big: false, lines: [] };
+  var ct = res.contest && res.contest.rows ? res.contest.rows.filter(function(x){ return x.you; })[0] : null;
+  var made = typeof res.made === 'number' ? res.made : null, hit = res.made != null && res.tone !== '' && (made != null ? made === 2 : !!res.made), miss = res.made != null && res.tone === 'bad';
+  if (res.won != null) {
+    /* a played moment: the game is the team's, the play is yours */
+    o.word = res.won ? 'You win' : 'You lose';
+    o.tone = res.won ? (hit && res.tone === 'gold' ? 'gold' : 'good') : 'bad';
+    /* a night a card only asks about has a game and no play of yours: the same
+       words, said at the size of any other answer */
+    o.play = made != null ? { t: made + ' of 2 at the line', up: made > 0 } : hit ? { t: 'Your play worked', up: true } : miss ? { t: 'Your play missed', up: false } : null;
+    o.big = res.made != null;
+  } else if (res.made != null && (hit || miss || made != null)) {
+    o.word = made != null ? made + ' for 2' : hit ? 'You made it' : 'You missed';
+    o.tone = hit ? 'gold' : miss ? 'bad' : 'mixed'; o.big = true;
+  } else if (ct) {
+    o.word = ct.place === 1 ? 'You won it' : ct.place ? 'You finish ' + C.ordinal(ct.place) : OUT_WORD.mixed;
+    o.tone = ct.place === 1 ? 'gold' : 'mixed'; o.big = ct.place === 1;
+  } else {
+    o.tone = OUT_WORD[res.tone] ? res.tone : /* only slow things moved: they say which way */ !rows.length ? (aUp && aDn ? 'mixed' : aUp ? 'good' : aDn ? 'bad' : 'flat') : !up && !down ? 'paid' : up >= down * 3 && up >= pay ? 'good' : down >= up * 4 ? 'bad' : 'mixed';
+    o.word = (most ? most <= 3 : also.length) && !res.tone ? (o.tone === 'good' ? 'A little help' : o.tone === 'bad' ? 'A small hit' : OUT_WORD[o.tone]) : OUT_WORD[o.tone];
+    if (o.tone === 'mixed') o.word = outLean(rows, up, down + pay);
+    /* an answer that puts the ball in your hands has not gone well or badly yet */
+    var pb = L.pending[0], cb = res.card && res.card.ctx && res.card.ctx.b;
+    if (cb && pb && pb.kind === 'moment' && pb.ctx && pb.ctx.b === cb) { o.tone = 'flat'; o.word = 'Your play'; }
+    /* a deal is a signature, whatever the size of it */
+    if (o.tone === 'gold' && res.card && res.card.kind === 'fa') o.word = 'Signed';
+    o.big = o.tone === 'gold' || most >= 8;
+  }
+  /* what else the answer set off, in the engine's lines: an injury, a trade */
+  o.lines = (res.beats || []).filter(function(x){ return BIG_BEAT[x.kind]; }).slice(0, 2).map(function(x){ return { ic: BIG_BEAT[x.kind], t: x.text, tone: x.tone || '' }; });
+  if (o.lines.length) o.big = true;
+  /* minutes are a place on the club, so a small thing can be worth a lot of
+     them when it carries you past somebody: then it says that is why */
+  var rk = rows.some(function(r){ return r.k === 'min'; }) && L.team === b.team ? C.roleOf(L).rank : null;
+  if (rk && b.rk && rk !== b.rk) o.lines.push({ ic: 'clock', t: (rk < b.rk ? 'You move up' : 'You slide down') + ' the depth chart, ' + C.ordinal(b.rk) + ' to ' + C.ordinal(rk) + '.', tone: rk < b.rk ? 'good' : 'bad' });
+  var per = C.personaOf ? C.personaOf(L) : '';
+  if (b.per != null && per && per !== b.per && per !== 'Still writing it') o.lines.push({ ic: 'mic', t: 'Around the league now: ' + per + '.', tone: '' });
+  return o;
+}
+var OUT_MAX = 6;
+function outRowHtml(r, i){
+  /* how two people stand runs from -100 to 100; everything else from nought */
+  var at = function(v){ return Math.max(0, Math.min(100, r.k === 'bond' ? (v + 100) / 2 : v)); }, lo = at(Math.min(r.a, r.b)), hi = at(Math.max(r.a, r.b));
+  return '<li class="cr-o-r ' + (r.up ? 'up' : 'down') + '" data-k="' + esc(r.k) + '" data-was="' + esc(r.was) + '" data-now="' + esc(r.now) + '" style="--i:' + i + '">'
+    + K.iconHtml(r.ic, 2) + '<span class="l">' + esc(r.label) + '</span>'
+    + '<span class="v">' + (r.was === r.now ? '' : '<i>' + esc(r.was) + '</i><em aria-label="to">&gt;</em>') + '<b>' + esc(r.now) + '</b></span><span class="d">' + esc(r.d) + '</span>'
+    + (r.bar ? '<span class="g" aria-hidden="true"><i style="width:' + lo + '%"></i><i class="m" style="left:' + lo + '%;width:' + (hi - lo) + '%"></i></span>' : '') + '</li>';
+}
+function outHtml(L, res, o){
+  var rest = o.rows.length - OUT_MAX, nx = L.pending[0];
+  return '<div class="cr-o-top"><span class="cr-o-rays" aria-hidden="true"></span>' + K.iconHtml(OUT_ICON[o.tone], o.big ? 4 : 3, null) + '<h3 id="cr-o-w">' + esc(o.word) + '</h3>'
+    + (o.play ? '<span class="cr-o-play ' + (o.play.up ? 'up' : 'down') + '">' + K.iconHtml(o.play.up ? 'check' : 'close', 2) + esc(o.play.t) + '</span>' : '') + (o.night ? '<span class="cr-o-when">' + esc(o.night) + '</span>' : '') + '</div>'
+    + '<div class="cr-o-in"><p class="cr-o-you"><span>You chose</span> ' + esc(res.label) + '</p><p class="cr-o-t">' + esc(res.text) + '</p>'
+    + (o.lines.length ? '<ul class="cr-o-ls">' + o.lines.map(function(x){ return '<li class="' + x.tone + '">' + K.iconHtml(x.ic, 2) + '<span>' + esc(x.t) + '</span></li>'; }).join('') + '</ul>' : '')
+    + (o.rows.length ? '<ul class="cr-o-rs">' + o.rows.slice(0, OUT_MAX).map(outRowHtml).join('') + '</ul>' + (rest > 0 ? '<p class="cr-o-more">' + rest + ' more on your screen.</p>' : '') : '')
+    + (o.also.length ? '<div class="cr-o-al"><p>Also</p>' + alsoHtml(o.also) + '</div>' : '')
+    + contestHtml(res.contest) + '</div>'
+    + '<div class="cr-o-ft"><button class="k-btn k-block k-big" id="cr-o-go" type="button" disabled><span>Continue</span>' + (nx ? '<small>Next: ' + esc(nx.kind === 'moment' ? nightOf(nx) : nx.scene || nx.eyebrow || nx.title) + '</small>' : '') + '</button></div>';
+}
+var outOpen = null;
+function openOut(res, o, then){
+  var L = store().cur;
+  if (!L || !res || !o) { if (then) then(); return; }
+  if (outOpen) outOpen.close();
+  var ov = $('cr-out');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'cr-out'; ov.className = 'k-root k-scrim cr-outov'; ov.hidden = true; ov.innerHTML = '<div class="k-sheet cr-out"></div><span class="cr-o-arm" aria-hidden="true"></span>'; document.body.appendChild(ov); }
+  var box = ov.firstChild, arm = ov.lastChild, k = C.colorsOf(L), was = kbd || kbdFocus(), root = $('s-car');
+  /* the next card waits behind it, and arrives (its rise, its band) when it goes */
+  root.classList.add('cr-telling');
+  K.theme(ov, k.primary, k.secondary);
+  box.className = 'k-sheet cr-out ' + o.tone + (o.big ? ' big' : '') + (K.reduced() ? '' : ' play');
+  box.innerHTML = outHtml(L, res, o);
+  box.scrollTop = 0;
+  outOpen = K.dialog(ov, { label: o.word + '. ' + res.label, onClose: function(){ outOpen = null; box.innerHTML = ''; root.classList.remove('cr-telling'); if (then) then(was); } });
+  /* the second tap of a double tap: the sheet does not hear it while Continue
+     is arming, and a shield behind the sheet stops one that lands beside it,
+     where a desktop's does */
+  var go = box.querySelector('#cr-o-go');
+  box.onclick = function(){ if (outOpen && !go.disabled) outOpen.close(); };
+  arm.hidden = false;
+  setTimeout(function(){
+    if (!go.isConnected) return;
+    arm.hidden = true; go.disabled = false; go.focus({ preventScroll: true });
+  }, ARM_MS);
+  if (K.reduced()) return;
+  [].forEach.call(box.querySelectorAll('.cr-o-r'), function(li, i){
+    var r = o.rows[i];
+    if (r && r.cnt) K.countUp(li.querySelector('.v b'), r.b, { from: r.a, ms: 420 + i * 60 });
+  });
+}
+/* The rows on the receipt, which stays on the page after the sheet has gone. */
+function outChips(o){
+  return o.rows.length ? '<ul class="cr-rows">' + o.rows.slice(0, OUT_MAX).map(function(r){
+    return '<li>' + K.iconHtml(r.ic, 2) + '<span>' + esc(r.label) + '</span><i>' + (r.was === r.now ? '' : esc(r.was) + ' &gt; ') + esc(r.now) + '</i><b class="' + (r.up ? 'up' : 'down') + '">' + esc(r.d) + '</b></li>';
+  }).join('') + '</ul>' : '';
+}
 /* The receipt: what you chose, what happened, and what it moved. */
 function resultHtml(r, fresh){
   if (!r) return '';
-  var rows = (r.diff || []).map(function(x){
-    var v = x.money ? (x.d > 0 ? '+' : '-') + money(Math.abs(x.d)) : (x.d > 0 ? '+' : '') + x.d;
-    var ic = METER_ICON[x.k] || (x.d > 0 ? 'up' : 'down');
-    return '<li>' + K.iconHtml(ic, 2) + '<span>' + esc(x.k === 'trust' ? 'Coach trust' : x.label) + '</span><b class="' + (x.d > 0 ? 'up' : 'down') + '">' + v + '</b></li>';
-  }).join('');
-  return '<div class="k-panel k-receipt cr-result ' + (r.tone || '') + (fresh ? ' k-in' : '') + '" aria-live="polite">'
-    + '<div class="k-eyebrow">' + K.iconHtml('check', 2) + 'What changed</div>'
-    + '<div class="cr-you">You: ' + esc(r.label) + '</div><p class="k-what">' + esc(r.text) + '</p>'
-    /* what else it did, in the engine's lines (a habit taking hold) */
+  var o = stage.out || { rows: [], also: alsoRows(r), night: '', tone: r.tone || 'flat', word: OUT_WORD[r.tone] || OUT_WORD.flat };
+  return '<div class="k-panel k-receipt cr-result ' + o.tone + (fresh ? ' k-in' : '') + '" aria-live="polite">'
+    + '<div class="cr-res-h"><b class="cr-res-w">' + K.iconHtml(OUT_ICON[o.tone], 2) + esc(o.word) + '</b><span class="cr-you">You: ' + esc(r.label) + '</span>' + (o.night ? '<span class="cr-res-n">' + esc(o.night) + '</span>' : '') + '</div><p class="k-what">' + esc(r.text) + '</p>'
     + (r.more && r.more.length ? '<ul class="cr-wd-more">' + r.more.map(function(t){ return '<li>' + K.iconHtml('flame', 2) + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul>' : '')
-    + contestHtml(r.contest)
-    + rowsFold(r.diff || [], rows) + '</div>';
-}
-/* On a phone the rows a press moved fold to one line (the first three, then
-   how many more), so the receipt above the tray stays short. Open on a wide
-   screen, where there is room. */
-function rowsFold(diff, rows){
-  if (!rows) return '';
-  if (!trayMode()) return '<ul>' + rows + '</ul>';
-  var bit = function(x){
-    var v = x.money ? (x.d > 0 ? '+' : '-') + money(Math.abs(x.d)) : (x.d > 0 ? '+' : '') + x.d;
-    return esc(x.k === 'trust' ? 'Trust' : x.label) + ' <span class="' + (x.d > 0 ? 'up' : 'down') + '">' + v + '</span>';
-  };
-  var line = diff.slice(0, 3).map(bit).join(' · ') + (diff.length > 3 ? ' · ' + (diff.length - 3) + ' more' : '');
-  return '<details class="cr-rows"><summary>' + line + '<b class="op">Show</b><b class="cl">Hide</b></summary><ul>' + rows + '</ul></details>';
+    + contestHtml(r.contest) + outChips(o) + alsoHtml(o.also) + '</div>';
 }
 /* A Saturday contest: who was in it, round one, the final, and where you
    finished. Out in round one is a hyphen in the final column. */
@@ -2317,10 +2641,12 @@ function draftHtml(L, d){
 
 function stageHtml(L, fresh){
   var out = '';
-  if (L.opt && L.opt.gen && !L.draft && L.stage === 'nba') out += roadHtml(L, false);
+  /* the road that got him here opens a career; after a press, what the press did goes first */
+  var road = L.opt && L.opt.gen && !L.draft && L.stage === 'nba' ? roadHtml(L, false) : '';
+  if (!stage.result) { out += road; road = ''; }
   if (stage.draft) out += draftHtml(L, stage.draft);
   out += resultHtml(stage.result, fresh);
-  out += beatsHtml(stage.beats, fresh);
+  out += beatsHtml(stage.beats, fresh) + road;
   if (L.pending.length) out += cardHtml(L, L.pending[0], fresh);
   var tk = stage.tick && window.RTF_TICKER ? [].concat(stage.tick).map(function(t){ return window.RTF_TICKER.strip(t); }).join('') : '';
   if (L.pending.length) out += tk;
@@ -2331,7 +2657,7 @@ function stageHtml(L, fresh){
       if (acts.some(function(a){ return a.id === 'coach'; })) out += btnAct(acts, 'coach');
       if (acts.some(function(a){ return a.id === 'trade'; })) out += btnAct(acts, 'trade');
       var nm = movesOf(L).filter(function(a){ return a.ok; }).length;
-      out += '<button class="k-btn cr-mvbtn" id="cr-off" type="button">' + K.iconHtml('bolt', 2) + '<span>Your moves</span>'
+      out += '<button class="k-btn k-sec cr-mvbtn" id="cr-off" type="button">' + K.iconHtml('bolt', 2) + '<span>Your moves</span>'
         + (nm ? '<i aria-label="' + nm + ' you can make">' + nm + '</i>' : '') + '</button></div>';
     }
     /* the life off the court, one tap from Now: his people and his money */
@@ -2411,7 +2737,7 @@ function teamHtml(L){
   var line = esc(teamName(R.club)) + (s && s.gp ? ' · ' + s.w + '-' + s.l : '') + (pg ? ' · You: ' + pg.pts + ' points, ' + pg.reb + (pg.reb === 1 ? ' rebound, ' : ' rebounds, ') + pg.ast + (pg.ast === 1 ? ' assist' : ' assists') : '');
   var rows = R.list.map(function(x, i){
     var pts = x.you ? (pg ? pg.pts : '-') : x.min > 0 ? x.pts : '-';
-    var sep = i === 5 ? '<li class="cr-rot-sep" aria-hidden="true">Bench</li>' : '';
+    var sep = i === 5 ? '<li class="cr-rot-sep" aria-hidden="true"><span class="n"></span><span class="who">Bench</span><span class="v">Ovr</span><span class="v pay">Pay</span><span class="v">Min</span><span class="v">Pts</span></li>' : '';
     var at = x.slot && x.slot !== x.pos ? x.pos + ', playing ' + x.slot : x.pos || '';
     return sep + '<li class="cr-rot-r' + (x.you ? ' you' : '') + (x.min <= 0 ? ' dnp' : '') + '"><span class="n">' + (x.slot || i + 1) + '</span>'
       + '<span class="who"><b>' + esc(x.you ? x.n + ' (you)' : x.n) + '</b><small>' + esc(at) + ' · ' + x.age + (x.pg ? ' · Pot ' + x.pg : '') + (x.yrs != null ? ' · ' + (x.yrs <= 1 ? 'expiring' : x.yrs + ' yrs') : '') + ' · ' + esc(x.role) + '</small></span>'
@@ -2559,11 +2885,14 @@ function openPerson(pid){
 /* The receipt is on the screen the act was made from, and on Now. */
 function lifeDone(at, res, before){
   closeOff();
-  stage = { beats: [], result: res, draft: null, delta: before, at: at };
+  var o = outcomeOf(lifeNow() || store().cur, before, res);
+  /* what an act did to the two of them goes first, whatever else it moved */
+  if (o && at === 'people') o.rows.sort(function(x, y){ return (y.k === 'bond') - (x.k === 'bond'); });
+  stage = { beats: [], result: res, draft: null, delta: before, at: at, out: o };
   save();
   render();
   var el = at === 'people' ? document.querySelector('#s-car .cr-tabsec, #cr-ltpp') : $('cr-money');
-  if (el) { var r = el.getBoundingClientRect(); if (r.top < 102 || r.top > window.innerHeight * 0.5) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 112), behavior: REDUCED ? 'auto' : 'smooth' }); }
+  if (el) { var r = el.getBoundingClientRect(); if (r.top < 116 || r.top > window.innerHeight * 0.5) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 126), behavior: REDUCED ? 'auto' : 'smooth' }); }
 }
 function doBond(pid, aid){
   var L = lifeNow();
@@ -2722,7 +3051,7 @@ function goMoney(){
   if (!L) return;
   if (ctab !== 'me') { tabMem.me = { y: 0 }; goTab('me'); }
   var el = $('cr-money');
-  if (el) window.scrollTo(0, Math.max(0, window.scrollY + el.getBoundingClientRect().top - 112));
+  if (el) window.scrollTo(0, Math.max(0, window.scrollY + el.getBoundingClientRect().top - 126));
 }
 /* ─── THE WILD SIDE (career/wild.js, the BitLife plan, phase 4) ───────────
    What a man does at night, on purpose: the tables, a bet with a bookie, a
@@ -2874,7 +3203,7 @@ function doWild(id, amt){
   if (!L) return;
   var before = snap(L), res = C.wildAct(L, id, amt);
   if (!res) return;
-  stage = { beats: [], result: Object.assign({}, res, { label: res.title + (amt != null ? ' · ' + money(amt) : '') }), draft: null, delta: before, at: 'wild' };
+  stage = { beats: [], result: Object.assign({}, res, { label: res.title + (amt != null ? ' · ' + money(amt) : '') }), draft: null, delta: before, at: 'wild', out: outcomeOf(L, before, res) };
   save();
   wildSel = null;
   if (res.card || !C.wildOpen(L)) { closeOff(); render(); scrollStage(); arm(); return; }
@@ -3071,14 +3400,6 @@ function ib(id, icon, word, more){
   return '<button class="k-ib cr-ib' + (more && more.cls ? ' ' + more.cls : '') + '" id="' + id + '" type="button"' + (more && more.attr ? ' ' + more.attr : '') + '>'
     + K.iconHtml(icon, 2) + '<span>' + esc(word) + '</span>' + (more && more.dot ? '<i aria-hidden="true"></i>' : '') + '</button>';
 }
-/* WHERE YOU ARE, in one line under the title: the season and the game, or
-   the summer, then the club and its record. */
-function hud(L){
-  var s = L.season, rv = C.roadView(L);
-  var when = s ? seasonTag(s.year) + (s.g ? ' · Game ' + s.g : ' · Preseason') : L.year ? 'Summer ' + (L.year - 1) : '';
-  var where = rv ? rv.what : L.team ? (E.TEAM_NAMES && E.TEAM_NAMES[L.team] ? teamName(L.team).split(' ').slice(-1)[0] : teamName(L.team)) + (s ? ' ' + s.w + '-' + s.l : '') : 'Draft prospect';
-  return '<div class="cr-hud"><b>' + esc(when) + '</b><span>' + esc(where) + '</span></div>';
-}
 /* SHADES OF (career/comps.js). On the first screen of a new career, the
    three real players his game has shades of, the way NBA 2K says it: three
    plates turn over one at a time. NAMES ONLY: a real player is never drawn
@@ -3180,6 +3501,30 @@ function rememberTab(){
   m.y = ctab === 'moves' ? (($('cr-sheet') || {}).scrollTop || 0) : window.scrollY;
   if (TAB_GROUP[tab] === ctab) m.sub = tab;
 }
+/* WHERE THE SEASON IS (2026-12-23). The line under the app bar said "2026-27 ·
+   Game 55" and left a new player to know what that is out of, and it still said
+   Game 82 all summer. Now the season is four steps, the one he is in lit and
+   filled as far as he has played it, and the line counts the games. Read off
+   the engine's own phase and game count. */
+var SEASON_G = 82;
+var STEP_AT = { combine: [0, 0], draft: [0, 1], drafted: [1, 0], pre: [1, 0], early: [1, 1], mid: [1, 1], late: [1, 1], po: [1, 2], off: [1, 3],
+  hs_pre: [1, 0], hs_mid: [1, 1], hs_reg: [1, 1], hs_po: [1, 2], hs_off: [1, 3], col_pre: [2, 0], col_early: [2, 1], col_mid: [2, 1], col_late: [2, 1], col_po: [2, 2], col_off: [2, 3] };
+var STEPS = [['Combine', 'Draft night', 'First season'], ['Preseason', 'Season', 'Playoffs', 'Summer'], ['Preseason', 'Season', 'March', 'Summer']];
+function whenOf(L){
+  var s = L.season, nba = L.stage === 'nba';
+  if (!s) return L.phase === 'combine' || L.phase === 'draft' ? 'The ' + (L.year - 1) + ' draft' : L.year ? 'Summer ' + (L.year - 1) : '';
+  if (L.phase === 'off' || L.phase === 'hs_off' || L.phase === 'col_off') return 'Summer ' + s.year;
+  if (L.phase === 'po' || L.phase === 'hs_po' || L.phase === 'col_po') return seasonTag(s.year) + ' · Playoffs';
+  return seasonTag(s.year) + (s.g ? ' · Game ' + s.g + (nba ? ' of ' + SEASON_G : '') : ' · Preseason');
+}
+function trackHtml(L){
+  var at = STEP_AT[L.phase], s = L.season;
+  if (!at || (at[0] && !s)) return '';
+  var list = STEPS[at[0]], of = at[0] === 1 && L.stage === 'nba' && at[1] === 1 ? Math.min(100, Math.round(s.g / SEASON_G * 100)) : 100;
+  return '<ol class="k-trk" id="cr-trk">' + list.map(function(n, i){
+    return '<li class="' + (i < at[1] ? 'done' : i === at[1] ? 'on' : '') + '"' + (i === at[1] ? ' aria-current="step"' : '') + '><i style="width:' + (i < at[1] ? 100 : i === at[1] ? of : 0) + '%"></i><span>' + n + '</span></li>';
+  }).join('') + '</ol>';
+}
 function shellEl(){
   var s = $('cr-shell');
   if (!s) { s = document.createElement('div'); s.id = 'cr-shell'; s.className = 'k-root k-shell'; document.body.appendChild(s); }
@@ -3189,7 +3534,7 @@ function shellHtml(L){
   var id = ident(L), B = window.RTF_BALLER, SC = window.RTF_SCENES, SN = window.RTF_SOUND;
   var ovr = id.ovr, s = L.season, rv = C.roadView(L);
   var fc = B ? face(id, Object.assign(dressed({ c1: id.c1, c2: id.c2, num: id.num, age: id.age, pose: 'stand', scale: 1 }), { still: true })) : '';
-  var when = s ? seasonTag(s.year) + (s.g ? ' · Game ' + s.g : ' · Preseason') : L.year ? 'Summer ' + (L.year - 1) : '';
+  var when = whenOf(L);
   var where = rv ? rv.what : L.team ? teamName(L.team) + (s ? ' ' + s.w + '-' + s.l : '') : '';
   var nm = movesOf(L).filter(function(a){ return a.ok; }).length, wait = L.pending.length && ctab !== 'now';
   return '<header class="k-abar">'
@@ -3198,7 +3543,7 @@ function shellHtml(L){
     + '<div class="k-aovr" role="img" aria-label="Overall ' + ovr + '"><b id="cr-ab-ovr">' + ovr + '</b><small>OVR</small>' + markHtml(ovrMoved(L, stage.mark)) + '</div>'
     + (SC && SN ? ib('cr-sound', SN.on() ? 'sound' : 'mute', SN.on() ? 'Sound' : 'Muted', { cls: 'cr-snd', attr: 'aria-pressed="' + SN.on() + '" aria-label="Sound in scenes, ' + (SN.on() ? 'on' : 'off') + '"' }) : '')
     + '</header>'
-    + '<div class="k-actx"><b>' + esc(when) + '</b><span class="k-sp"></span><span>' + esc(where) + '</span></div>'
+    + '<div class="k-actx"><b>' + esc(when) + '</b><span class="k-sp"></span><span>' + esc(where) + '</span>' + trackHtml(L) + '</div>'
     + '<nav class="k-tabbar" aria-label="Career">' + CTABS.map(function(t){
       var badge = t[0] === 'moves' && nm ? '<i aria-label="' + nm + ' you can make">' + nm + '</i>' : t[0] === 'now' && wait ? '<i class="k-dot" aria-label="A decision is waiting">1</i>' : '';
       return '<button type="button" id="cr-t-' + t[0] + '" data-ctab="' + t[0] + '"' + (ctab === t[0] ? ' aria-current="page"' : '') + '>' + K.iconHtml(t[2], 4) + '<span>' + t[1] + '</span>' + badge + '</button>';
@@ -3214,7 +3559,10 @@ function shellHtml(L){
    two columns, the app bar and the tab bar are opened up and patched inside.
    A part is compared with the markup it was drawn from (__kh), never with the
    live page, which scripts change after (a fitted font size, an open fold). */
-var PATCH_OPEN = { 'cr-grid': 1, 'cr-side': 1, 'cr-main': 1, 'k-abar': 1, 'k-tabbar': 1 };
+/* The player card and its stage are opened too (2026-12-21): his overall, age
+   or contract moves on most presses now, and the whole card went with it, his
+   figure redrawn for a new number. Opened, the number changes and he stays. */
+var PATCH_OPEN = { 'cr-grid': 1, 'cr-side': 1, 'cr-main': 1, 'k-abar': 1, 'k-tabbar': 1, 'cr-id': 1, 'k-stage': 1 };
 var PATCH_RUNTIME = { 'cr-tabin': 1, 'k-more-r': 1, 'is-open': 1 };
 function partKey(el){
   if (el.id) return '#' + el.id;
@@ -3236,7 +3584,10 @@ function patchParts(oldP, newP){
     var k = partKey(n), o = null;
     for (var i = 0; i < olds.length; i++) if (olds[i] && partKey(olds[i]) === k) { o = olds[i]; olds[i] = null; break; }
     if (o && PATCH_OPEN[k] && o.tagName === n.tagName) {
-      if (o.getAttribute('class') !== n.getAttribute('class')) o.setAttribute('class', n.getAttribute('class') || '');
+      /* an opened part keeps its node, so its own attributes are carried over
+         (the card's data-ident is the face it shows) */
+      [].slice.call(o.attributes).forEach(function(a){ if (!n.hasAttribute(a.name)) o.removeAttribute(a.name); });
+      [].slice.call(n.attributes).forEach(function(a){ if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); });
       patchParts(o, n); return o;
     }
     var h = PATCH_OPEN[k] ? null : partHtml(n);
@@ -3400,7 +3751,8 @@ function wireLife(L, d){
   var dr = $('cr-draftbox');
   if (dr) K.theme(dr, dr.getAttribute('data-c1'), dr.getAttribute('data-c2'));
   if (d && d.ovr != null && d.ovr !== C.show(C.ovrOf(L))) K.countUp($('cr-ovr'), C.show(C.ovrOf(L)), { from: d.ovr, ms: 700 });
-  if (d) countMoved(L, d);
+  /* under an outcome the counting waits for it to go (told) */
+  if (d && !stage.tell) countMoved(L, d);
   if (stage.draft) animateDraft();
   fitTray();
   var tc = $('cr-card');
@@ -3433,7 +3785,7 @@ function onKey(e){
   var t = e.target, tn = t && t.tagName;
   if (tn === 'INPUT' || tn === 'TEXTAREA' || tn === 'SELECT') return;
   var sh = $('cr-sheet');
-  if (sh && !sh.hidden) return;
+  if ((sh && !sh.hidden) || outOpen) return;
   var SC = window.RTF_SCENES;
   if (SC && SC.isOpen && SC.isOpen()) return;
   if (window.RTF_TICKER && window.RTF_TICKER.isOpen()) return;
@@ -3532,6 +3884,7 @@ function doAge(){
   /* never under the year summary: a scripted or keyboard press on the button
      behind the sheet would play a year nobody saw */
   if (!L || yearOpen) return;
+  if (outOpen) { outOpen.close(); if (window.RTF_SCENES && RTF_SCENES.isOpen()) return; }
   var before = snap(L), kb = kbdFocus(), s0 = L.season;
   var was = { phase: L.phase, poDone: L.season && L.season.po ? L.season.po.results.length : 0 };
   var res = C.ageUp(L);
@@ -3590,15 +3943,28 @@ function yearHtml(yr){
   var champ = s.playoffs === 'Champion';
   var chip = function(d, unit){ return d ? '<b class="cr-yr-d ' + (d > 0 ? 'up' : 'down') + '">' + K.iconHtml(d > 0 ? 'up' : 'down', 2) + (unit === '$' ? money(Math.abs(d)) : Math.abs(d)) + '</b>' : ''; };
   /* what moved, in words, biggest first: the overall, then the meter that
-     fell furthest and the one that rose furthest */
+     fell furthest and the one that rose furthest. Over the closing rows
+     (filed, below) it is headed as the whole year and says where each ended,
+     so a year that rose 14 does not read against a close that took 3. */
+  var closed = !!(s.filed && s.filed.length), to = function(v){ return (closed ? ' to ' + v : '') + '.'; };
   var moved = [];
-  if (dOvr) moved.push({ t: 'Overall ' + (dOvr > 0 ? 'up ' : 'down ') + Math.abs(dOvr) + '.', c: dOvr > 0 ? 'up' : 'down' });
+  if (dOvr) moved.push({ t: 'Overall ' + (dOvr > 0 ? 'up ' : 'down ') + Math.abs(dOvr) + to(ovr), c: dOvr > 0 ? 'up' : 'down' });
   var md = base ? YR_METERS.map(function(m){ return { k: m[0], n: m[1], d: s.meters[m[0]] - base.m[m[0]] }; }) : [];
   var fell = md.filter(function(x){ return x.d < 0; }).sort(function(a, b){ return a.d - b.d; })[0];
   var rose = md.filter(function(x){ return x.d > 0; }).sort(function(a, b){ return b.d - a.d; })[0];
-  if (fell) moved.push({ t: fell.n + ' down ' + Math.abs(fell.d) + '.', c: 'down' });
-  if (rose) moved.push({ t: rose.n + ' up ' + rose.d + '.', c: 'up' });
+  if (fell) moved.push({ t: fell.n + ' down ' + Math.abs(fell.d) + to(s.meters[fell.k]), c: 'down' });
+  if (rose) moved.push({ t: rose.n + ' up ' + rose.d + to(s.meters[rose.k]), c: 'up' });
   var dCash = base ? Math.round((s.cash - base.cash) * 10) / 10 : 0;
+  /* WHY (2026-12-23): what filing the season did to fame, morale and the coach,
+     with the engine's reason for each. A save from before has none (null).
+     The summer's answers come after the close and before this screen, and most
+     years they move a meter again. A row that is not where the meter stands now
+     says where it went, so the rows always end on the headline's figure. */
+  var why = (s.filed || []).map(function(r){
+    return '<li class="' + (r.d > 0 ? 'up' : 'down') + '" data-k="' + esc(r.k) + '">' + K.iconHtml(METER_ICON[r.k], 2) + '<span>' + esc(r.label) + '</span><i>' + r.was + ' <em aria-label="to">&gt;</em> ' + r.now + '</i><b>' + signed(r.d) + '</b>'
+      + (r.why ? '<small>' + esc(r.why) + '</small>' : '')
+      + (s.meters[r.k] !== r.now ? '<small class="cr-yr-aft">After the offseason: ' + s.meters[r.k] + '.</small>' : '') + '</li>';
+  }).join('');
   var stat = function(k, v, big){ return '<div class="cr-yr-st' + (big ? ' big' : '') + '"><b>' + v + '</b><span>' + k + '</span></div>'; };
   var one = function(n){ return n == null ? '-' : n; };
   var aw = (s.awards || []).map(function(a){ return tag(C.AWARD_NAME[a] || a, 'k-gold'); }).join('');
@@ -3614,9 +3980,14 @@ function yearHtml(yr){
     + '<div class="cr-yr-ovr" role="img" aria-label="Overall ' + ovr + (dOvr ? ', ' + (dOvr > 0 ? 'up ' : 'down ') + Math.abs(dOvr) : '') + '"><b id="cr-yr-ovr">' + ovr + '</b><small>OVR</small>' + chip(dOvr) + '</div></div>'
     /* "A steady year" is only said when the engine marked where the year
        began and nothing moved: with no mark, the line is left out */
-    + (moved.length || base ? '<p class="cr-yr-moved" id="cr-yr-moved">' + (moved.length ? moved.map(function(x){ return '<span class="' + x.c + '">' + esc(x.t) + '</span>'; }).join(' ') : '<span>A steady year.</span>') + '</p>' : '')
+    /* two columns on a desktop, one on a phone in this same order (.cr-yr-cols) */
+    + (closed ? '<div class="cr-yr-cols"><div>' : '')
+    + (closed && (moved.length || base) ? '<div class="cr-yr-wh"><small class="k-eyebrow" id="cr-yr-whole">The whole year</small>' : '')
+    + (moved.length || base ? '<p class="cr-yr-moved" id="cr-yr-moved">' + (moved.length ? moved.map(function(x){ return '<span class="' + x.c + '">' + esc(x.t) + '</span>'; }).join(' ') : '<span>A steady year.</span>') + '</p>' : '') + (closed && (moved.length || base) ? '</div>' : '')
+    + (why ? '<div class="cr-yr-wh"><small class="k-eyebrow">When the season closed</small><ul class="cr-yr-why" id="cr-yr-why">' + why + '</ul></div>' : '')
     + '<div class="cr-yr-line" id="cr-yr-line">' + stat('PTS', one(ln.pts), 1) + stat('REB', one(ln.reb), 1) + stat('AST', one(ln.ast), 1) + '</div>'
     + '<div class="cr-yr-line sm">' + stat('GP', one(s.gp)) + stat('MIN', one(ln.min)) + stat('STL', one(ln.stl)) + stat('BLK', one(ln.blk)) + stat('FG%', one(ln.fgp)) + stat('3P%', one(ln.tpp)) + stat('FT%', one(ln.ftp)) + '</div>'
+    + (closed ? '</div><div>' : '')
     + '<div class="cr-yr-rec' + (champ ? ' champ' : '') + '"><div><small>Record' + (s.seed ? ' <span>' + C.ordinal(s.seed) + ' seed</span>' : '') + '</small><b id="cr-yr-rec">' + s.record[0] + '-' + s.record[1] + '</b></div>'
     + '<div><small>Playoffs</small><b id="cr-yr-po" class="w">' + (champ ? K.iconHtml('trophy', 2) : '') + esc(s.playoffsText || '-') + '</b></div></div>'
     + (aw ? '<div class="cr-yr-aw" id="cr-yr-aw">' + aw + '</div>' : '')
@@ -3626,6 +3997,7 @@ function yearHtml(yr){
     + '<div class="cr-yr-cash two"><div><small>Net worth</small><b id="cr-yr-worth">' + money(s.worth) + '</b></div>'
     + '<div><small>Upkeep a year</small><b id="cr-yr-upkeep">' + money(s.upkeep) + '</b></div></div>'
     + '<div class="cr-yr-meters" id="cr-yr-meters">' + meters + '</div>'
+    + (closed ? '</div></div>' : '')
     /* the summer the engine is holding for the year that just opened */
     /* THE HELD SUMMER rides in the foot, above Continue: the foot is sticky,
        and a line drawn above it in the column ended under it whenever the
@@ -3652,9 +4024,37 @@ function openYear(yr, then){
   } });
   /* Continue holds the focus, as it always has: Change sits ahead of it in the sheet */
   var go = $('cr-yr-go'); if (go) go.focus({ preventScroll: true });
+  seasonDip(yr, box);
   /* the overall counts from where the year began to the engine's figure */
   var dO = yr.s.ovrShownChange || 0;
   if (dO) K.countUp($('cr-yr-ovr'), yr.s.ovrShown, { from: yr.s.ovrShown - dO, ms: 600 });
+}
+/* THE SEASON TURNS (2026-12-22), a dip like closing time.
+   As the summary rises, the screen behind it dips through dark navy and
+   back, with the new season's years in the band the sheet leaves above it.
+   It sits under the sheet and takes no tap, so Continue is there and live at
+   once; the pops the close raised wait until it has gone. Once a closed
+   season; reduced motion gets the summary alone. */
+var dipEl = null, DIP_MS = 720;
+function seasonDip(yr, box){
+  if (K.reduced() || !yr || !yr.s) return;
+  if (!dipEl || !dipEl.isConnected){
+    dipEl = document.createElement('div'); dipEl.className = 'cr-dip'; dipEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(dipEl);
+    /* the years ride over the scrim, in the band the sheet leaves, so they are not dimmed with the hub */
+    var yb = document.createElement('b'); yb.className = 'cr-dip-y'; yb.setAttribute('aria-hidden', 'true'); document.body.appendChild(yb); dipEl._y = yb;
+  }
+  var y = yr.s.y + 1, b = dipEl._y;
+  b.textContent = seasonTag(y);
+  /* the years sit in the band over the sheet, or not at all */
+  var top = box ? box.offsetTop : 0;
+  b.hidden = top < 72;
+  dipEl.setAttribute('data-y', String(y));
+  dipEl.setAttribute('data-runs', String((+dipEl.getAttribute('data-runs') || 0) + 1));
+  b.style.setProperty('--cr-dip-y', Math.round(top / 2) + 'px');
+  [dipEl, b].forEach(function(e){ e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); });
+  clearTimeout(dipEl._t);
+  dipEl._t = setTimeout(function(){ dipEl.classList.remove('on'); b.classList.remove('on'); }, DIP_MS);
+  if (K.laneHold) K.laneHold(DIP_MS - 120);
 }
 function drawYear(box, yr){
   box.innerHTML = yearHtml(yr);
@@ -3739,16 +4139,26 @@ function doChoose(i){
   var L = store().cur;
   /* the card the new year opened with is answered after the summary, not under it */
   if (!L || yearOpen) return;
+  /* and never under the last answer's outcome: a scripted press takes that
+     away first, and stops there if it opened a scene */
+  if (outOpen) { outOpen.close(); if (window.RTF_SCENES && RTF_SCENES.isOpen()) return; }
   if (L.stage === 'kid') return doKid(i);
   var before = snap(L), kb = kbd || kbdFocus();
   kbd = false;
   var res = C.choose(L, i);
   if (!res) return;
-  stage = { beats: res.beats || [], result: res, draft: null, delta: before };
+  stage = { beats: res.beats || [], result: res, draft: null, delta: before, out: outcomeOf(L, before, res), tell: true };
   if (L.retired) return finish();
   save();
   render();
-  if (!scene(res)) { scrollStage(); refocus(kb); if (!kb) arm(); }
+  /* the outcome first, then the scene it set off or the next card */
+  openOut(res, stage.out, function(key){ told(before); if (!scene(res)) { scrollStage(); refocus(kb || key); if (!kb && !key) arm(); } });
+}
+/* The sheet has gone: the meters count, and what moved flies to them. */
+function told(before){
+  var L = store().cur;
+  stage.tell = false;
+  if (L && !L.retired && onScreen() && ctab === 'now') countMoved(L, before);
 }
 
 /* ─── scenes (hoops/scenes.js) ───────────────────────────────────────────
@@ -3782,9 +4192,15 @@ function scene(res, o){
         var before = snap(L2);
         var r = C.choose(L2, n, extra);
         if (!r) return null;
-        stage = { beats: r.beats || [], result: r, draft: null, delta: before };
+        stage = { beats: r.beats || [], result: r, draft: null, delta: before, out: outcomeOf(L2, before, r), tell: true, was: before };
         if (!L2.retired) { save(); render(); }
         return r;
+      },
+      /* the outcome, told over the room the answer was given in */
+      tell: function(r, cb){
+        var L2 = store().cur;
+        if (!L2 || L2.retired || !stage.out || stage.result !== r) { cb(); return; }
+        openOut(r, stage.out, cb);
       },
       follow: function(r){
         var L2 = store().cur;
@@ -3794,7 +4210,9 @@ function scene(res, o){
       done: function(){
         var L2 = store().cur;
         if (L2 && L2.retired) { finish(); return; }
+        var was = stage.tell ? stage.was : null;
         render();
+        if (was) told(was);
         if (o && o.then) { o.then(); return; }
         scrollStage();
       },
@@ -3909,10 +4327,12 @@ function doAct(id){
   var res = C.act(L, id);
   if (!res) return;
   closeOff();
-  stage = { beats: [], result: res, draft: null, delta: before };
+  /* a move that leaves a card is answered on the card */
+  var ask = L.pending.length > 0;
+  stage = { beats: [], result: res, draft: null, delta: before, out: outcomeOf(L, before, res), tell: !ask };
   save();
   render();
-  scrollStage();
+  if (ask) scrollStage(); else openOut(res, stage.out, function(){ told(before); scrollStage(); });
 }
 /* The stage is where the eye goes after a press, not the top of the page. */
 function scrollStage(){
@@ -3926,12 +4346,18 @@ function scrollStage(){
      has to bring what happened into view above it. */
   var ch = trayMode() && document.querySelector('#s-car.cr-has-tray') ? null : st.querySelector('.cr-choice'), cr = ch ? ch.getBoundingClientRect() : null;
   var low = cr && cr.bottom > window.innerHeight - 24;
-  var bar = document.querySelector('#s-car.cr-app') ? 102 : 60;
+  var bar = document.querySelector('#s-car.cr-app') ? 116 : 60;
   if (r.top < bar || r.top > window.innerHeight * 0.55 || low) {
     /* When a receipt and the beats stand above the card, the stage top is
        further up than the answers can afford: the answers win. */
     var to = low ? Math.max(window.scrollY + r.top - bar - 10, window.scrollY + cr.bottom - window.innerHeight * 0.7) : window.scrollY + r.top - bar - 10;
-    window.scrollTo({ top: Math.max(0, to), behavior: REDUCED ? 'auto' : 'smooth' });
+    /* A PRESS NEVER LEAVES THE NEXT ONE UNDER THE BAR (2026-12-23). Pressed
+       from down the page, the fresh screen was drawn with its first answer
+       behind the fixed bar and glided out from under it for 100 to 250ms, so
+       a quick click landed on the bar. When what to press starts up there the
+       page is simply there; it glides only when nothing is hidden by it. */
+    var next = document.querySelector('#cr-stage .cr-choice') || $('cr-next'), under = next && next.getBoundingClientRect().top < bar;
+    window.scrollTo({ top: Math.max(0, to), behavior: REDUCED || under ? 'auto' : 'smooth' });
   }
 }
 
@@ -4314,6 +4740,13 @@ function claimGuests(){
   if (any) save();
 }
 
+/* THE RIVAL IN SHORT SENTENCES, and a zero said in words (2026-12-21): the line
+   read "2,116 points, 0x All-Star, 0 rings." */
+function rivalLine(r){
+  return r.name + ': ' + r.pts.toLocaleString('en-US') + ' points. '
+    + (r.star ? r.star + 'x All-Star. ' : 'Never an All-Star. ')
+    + (r.rings ? r.rings + (r.rings === 1 ? ' ring.' : ' rings.') : 'No rings.');
+}
 function finalView(card){
   var T = card.totals;
   var gp = Math.max(1, T.gp);
@@ -4362,16 +4795,16 @@ function finalView(card){
       + (card.origin || (card.ending && card.ending.routes.length) ? '<p><span class="k">The road</span>' + esc([card.origin].concat(card.ending ? card.ending.routes : []).filter(Boolean).join(' · ')) + '</p>' : '')
       + (card.epilogue ? '<p><span class="k">Years later</span>' + esc(card.epilogue) + '</p>'
         : card.after ? '<p><span class="k">' + (gone ? 'Opening night' : 'After basketball') + '</span>' + esc(card.after) + '</p>' : '')
-      + (card.rival ? '<p><span class="k">Your rival</span>' + esc(card.rival.name) + ': ' + card.rival.pts.toLocaleString('en-US') + ' points, '
-        + card.rival.star + 'x All-Star, ' + card.rival.rings + (card.rival.rings === 1 ? ' ring.' : ' rings.')
+      + (card.rival ? '<p><span class="k">Your rival</span>' + esc(rivalLine(card.rival))
         + (card.totals.pts > card.rival.pts ? ' You had the better career.' : ' He had the better career.') + '</p>' : '')
       + (card.life ? '<p><span class="k">Off the floor</span>' + esc(card.life) + '.</p>' : '')
       + (card.traits && (card.traits.length || card.sig) ? '<p><span class="k">Known for</span>' + esc(card.traits.concat(card.sig ? [card.sig] : []).join(' · ')) + '.</p>' : '')
       + (card.moments && card.moments.length ? '<p><span class="k">Moments</span></p><ul class="cr-list">' + card.moments.map(function(m){ return '<li><span class="yr">' + m.y + '</span>' + esc(m.t) + '</li>'; }).join('') + '</ul>' : '')
       + '</div>' : '')
     /* the life card, under what the Hall said: the thing that is shared */
-    + (card.lc ? '<div class="k-panel cr-sec cr-lcbox"><h3 class="k-eyebrow">' + K.iconHtml('share', 2) + 'Your life card</h3>' + lifeCardHtml(card.lc, 'cr-lc')
-      + '<button class="k-btn k-sec k-block" id="cr-lc-share" type="button">Share this card</button></div>' : '')
+    /* ONE SHARE (2026-12-21): "Share this card" under it sent the same picture and
+       the same words as Share your life at the top, so it is gone */
+    + (card.lc ? '<div class="k-panel cr-sec cr-lcbox"><h3 class="k-eyebrow">' + K.iconHtml('share', 2) + 'Your life card</h3>' + lifeCardHtml(card.lc, 'cr-lc') + '</div>' : '')
     + '<div class="k-panel k-tight cr-place" id="cr-place" hidden></div>'
     + (card.ch && C.CHALLENGES && C.CHALLENGES[card.ch.id] ? '<div class="k-panel k-tight ' + (card.ch.met ? 'k-gold' : '') + ' cr-chres"><div class="k-eyebrow">' + K.iconHtml(card.ch.met ? 'check' : 'lock', 2) + 'Challenge · ' + esc(C.CHALLENGES[card.ch.id].name) + '</div><p>' + (card.ch.met ? 'Met. It is in the Vault.' : 'Not met. ' + esc(C.CHALLENGES[card.ch.id].blurb)) + '</p></div>' : '')
     + (card.diff === 'easy' ? '<p class="k-small cr-easy">Played on Easy. Not on the Career board and no badges.</p>' : '')
@@ -4416,7 +4849,12 @@ function drawCard(card){
     x.imageSmoothingEnabled = false;
     x.drawImage(fig, (W - fig.width) / 2, 82);
   }
-  var fit = function(t, max, size, face){ var n = size; do { x.font = n + 'px ' + face; n -= 2; } while (x.measureText(t).width > max && n > 12); };
+  /* THE WEIGHT IS ITS OWN ARGUMENT (2026-12-21). Lines in Archivo passed
+     '600 17px "Archivo", ...' as the face, so the font was built as
+     "17px 600 17px ..." which a canvas refuses, and the line kept the 40px
+     Anton set before it: the ribbon's line ran off both edges of every shared
+     life card. */
+  var fit = function(t, max, size, face, wt){ var n = size; do { x.font = (wt ? wt + ' ' : '') + n + 'px ' + face; n -= 1; } while (x.measureText(t).width > max && n > 9); };
   x.fillStyle = '#eef2f9';
   fit(String(card.name).toUpperCase(), W - 80, 52, '"Anton", Impact, sans-serif');
   x.fillText(String(card.name).toUpperCase(), W / 2, 466);
@@ -4437,7 +4875,7 @@ function drawCard(card){
     x.fillText(c[1].toUpperCase(), cx + cw / 2, 636);
   });
   var foot = card.ending ? card.ending.tierName + (card.ending.secretName ? ' · ' + card.ending.secretName : '') : '';
-  if (foot) { x.fillStyle = '#b8c3e6'; fit(foot, W - 80, 18, '600 18px "Archivo", system-ui, sans-serif'); x.fillText(foot, W / 2, 684); }
+  if (foot) { x.fillStyle = '#b8c3e6'; fit(foot, W - 80, 18, '"Archivo", system-ui, sans-serif', 600); x.fillText(foot, W / 2, 684); }
   x.fillStyle = '#8fa0d6'; x.font = '12px "Press Start 2P", monospace';
   x.fillText(String(P.SHARE_URL || 'runthe.gg/hoops').replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, 718);
   return cv;
@@ -4458,7 +4896,6 @@ function wireFinal(card){
   $('cr-vault2').onclick = openVault;
   $('cr-again').onclick = function(){ store().last = null; store().rest = null; save(); form = null; K.wipe(); render(); window.scrollTo(0, 0); };
   $('cr-share').onclick = function(){ if (card.lc) shareLife(card); else shareCard(card); };
-  var ls = $('cr-lc-share'); if (ls) ls.onclick = function(){ shareLife(card); };
   var lt = $('cr-later'); if (lt) lt.onclick = function(){ openLater(card); };
   paintPlace(card);
   fitHall();
@@ -4563,7 +5000,12 @@ function drawLife(card){
     x.imageSmoothingEnabled = false;
     x.drawImage(fig, (W - fig.width) / 2, 70);
   }
-  var fit = function(t, max, size, face){ var n = size; do { x.font = n + 'px ' + face; n -= 2; } while (x.measureText(t).width > max && n > 12); };
+  /* THE WEIGHT IS ITS OWN ARGUMENT (2026-12-21). Lines in Archivo passed
+     '600 17px "Archivo", ...' as the face, so the font was built as
+     "17px 600 17px ..." which a canvas refuses, and the line kept the 40px
+     Anton set before it: the ribbon's line ran off both edges of every shared
+     life card. */
+  var fit = function(t, max, size, face, wt){ var n = size; do { x.font = (wt ? wt + ' ' : '') + n + 'px ' + face; n -= 1; } while (x.measureText(t).width > max && n > 9); };
   /* the ribbon: a band with notched ends */
   var ry = 276, rh = 62;
   x.fillStyle = gone ? '#3a4366' : '#b3261e';
@@ -4571,7 +5013,7 @@ function drawLife(card){
   x.fillStyle = '#fff';
   fit(String(lc.ribbon.name).toUpperCase(), W - 140, 40, '"Anton", Impact, sans-serif');
   x.fillText(String(lc.ribbon.name).toUpperCase(), W / 2, ry + 45);
-  x.fillStyle = '#d9dcef'; fit(lc.ribbon.line, W - 80, 17, '600 17px "Archivo", system-ui, sans-serif'); x.fillText(lc.ribbon.line, W / 2, ry + rh + 26);
+  x.fillStyle = '#d9dcef'; fit(lc.ribbon.line, W - 80, 17, '"Archivo", system-ui, sans-serif', 600); x.fillText(lc.ribbon.line, W / 2, ry + rh + 26);
   x.fillStyle = '#eef2f9';
   fit(String(lc.name).toUpperCase(), W - 80, 42, '"Anton", Impact, sans-serif');
   x.fillText(String(lc.name).toUpperCase(), W / 2, 416);
@@ -4592,7 +5034,7 @@ function drawLife(card){
   }
   y += 22;
   x.fillStyle = '#eef2f9';
-  lc.facts.forEach(function(t){ fit(t, W - 90, 16, '600 16px "Archivo", system-ui, sans-serif'); x.fillText(t, W / 2, y); y += 23; });
+  lc.facts.forEach(function(t){ fit(t, W - 90, 16, '"Archivo", system-ui, sans-serif', 600); x.fillText(t, W / 2, y); y += 23; });
   x.fillStyle = '#8fa0d6'; x.font = '12px "Press Start 2P", monospace';
   x.fillText(String(P.SHARE_URL || 'runthe.gg/hoops').replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, 726);
   return cv;
@@ -4848,11 +5290,11 @@ function doKid(i){
   if (!L || L.stage !== 'kid') return;
   var kb = kbd || kbdFocus();
   kbd = false;
-  var res = C.choose(L, i);
+  var before = snap(L), res = C.choose(L, i);
   if (!res) return;
   var done = L.stage !== 'kid';
   /* the last page turns into the first screen of the high school game */
-  stage = { beats: [], result: res, draft: null, shades: done };
+  stage = { beats: [], result: res, draft: null, shades: done, out: outcomeOf(L, before, res) };
   save();
   render();
   window.scrollTo(0, 0);
@@ -5063,7 +5505,7 @@ function toastClear(html, cls){
   var n = 0;
   var go = function(){
     var SC = window.RTF_SCENES, tk = document.querySelector('#tkov');
-    if (((SC && SC.isOpen && SC.isOpen()) || (tk && !tk.hidden) || yearOpen) && n++ < 480) { setTimeout(go, 250); return; }
+    if (((SC && SC.isOpen && SC.isOpen()) || (tk && !tk.hidden) || yearOpen || outOpen) && n++ < 480) { setTimeout(go, 250); return; }
     if (!onScreen()) return;
     toastLift();
     K.toast(html, cls);
@@ -5147,16 +5589,12 @@ function renderHero(){
   function bestVerdict(t){ return t.verdict || (t.score != null && C.verdictOf ? C.verdictOf(t.score) : ''); }
   var cur = $('ch-cur'), say = $('ch-say'), go = $('b-career'), best = $('ch-best'), path = $('ch-path');
   if (!go) return;
-  /* The stage stands in the same pixel arena the mode is played in, in the
-     colours of the career in progress (or the league's orange). */
+  /* The stage stands in the arena the cutscenes use, in the colours of the
+     career in progress (or the league's orange). See heroSet. */
   var hero = $('career'), stageEl = $('ch-stage');
   if (hero && stageEl) {
-    var hk = L ? C.colorsOf(L) : { primary: '#ff7a1a', secondary: '#ffd166' };
-    var art = K.room(L ? stageKind(L) : 'nba', 132, 80, { c1: hk.primary, c2: hk.secondary, spotAt: 0.5, seed: 'hero' });
-    var set = stageEl.querySelector('.ch-set');
-    if (!set) { set = document.createElement('div'); set.className = 'ch-set'; stageEl.insertBefore(set, stageEl.firstChild); }
-    if (set.getAttribute('data-src') !== art.url) { set.innerHTML = '<img src="' + art.url + '" alt="" draggable="false">'; set.setAttribute('data-src', art.url); }
     heroCast(L && !L.retired ? L : null);
+    heroSet(L && !L.retired ? L : null);
   }
   if (L && !L.retired && L.stage === 'kid') {
     /* a childhood in progress: who and how old, and nothing a child has not got */
@@ -5191,6 +5629,7 @@ function renderHero(){
   }
   go.disabled = !league();
   go.onclick = open;
+  frontActs(L && !L.retired ? L : null, go.disabled);
   /* The card answers a press anywhere on it, the way the puzzle cards do. The
      button stays the one focusable control, so a keyboard and a screen reader
      meet a single door rather than a button nested in a button. */
@@ -5203,6 +5642,126 @@ function renderHero(){
       open();
     };
   }
+}
+
+/* NEW CAREER AND DELETE CAREER, ON THE FRONT PAGE (the owner, 2026-12-23: "there
+   should be a way on the home page to start a new career or delete the one that
+   pops up"). Two quiet buttons under a career in progress (#ch-acts in
+   index.html), and neither is there without one.
+   ONE CAREER AT A TIME: `cur` is one life in one slot, so a new one takes the
+   place of the one on the card. Both buttons therefore lose him, both ask
+   first, and both say who. The way to safety is the first button and has the
+   focus, so Enter, Escape and a tap outside all keep him.
+   WHAT GOES is the career in progress and nothing else. The finished careers
+   (hof, arc, the Vault), the coins, the closet, the packs, the badges Floor Rep
+   counts, the daily and the streak are other records, and none is written here.
+   ON THE ACCOUNT it is the slot's own rule (hoops/cloud.js): a clearing is a
+   write like any other, so keep() with nobody in `cur` takes him off every
+   device that has not played him further. Deleting the row instead would let a
+   second device put him back.
+   THE ACCOUNT CAN SAY NO: another device played him further, so its save wins
+   and comes back here. Nothing is called deleted until the account has
+   answered, and a no is told in the same sheet, over the newer save, with the
+   same question once more (`no`). A guest has no account to ask. */
+var frontDlg = null;
+function frontActs(L, off){
+  var box = $('ch-acts'), nw = $('b-newcareer'), del = $('b-delcareer');
+  if (!box || !nw || !del) return;
+  box.hidden = !L;
+  nw.disabled = del.disabled = !!off;
+  nw.onclick = function(){ frontAsk(true); };
+  del.onclick = function(){ frontAsk(false); };
+}
+/* who he is, in one line, off the save: the season, his age, his overall */
+function frontWho(L){
+  if (L.stage === 'kid') return 'Growing up · Age ' + L.age;
+  var y = L.season ? L.season.year : L.year;
+  return (y ? seasonTag(y) + ' · ' : '') + 'Age ' + L.age + ' · ' + C.show(C.view(L).ovr) + ' OVR';
+}
+function frontAsk(fresh, no){
+  var L = store().cur;
+  if (!L || L.retired || !league()) return;
+  var seed = String(L.seed), sh = $('rtf-front');
+  if (!sh) {
+    sh = document.createElement('div');
+    sh.className = 'k-scrim k-root'; sh.id = 'rtf-front'; sh.hidden = true;
+    sh.innerHTML = '<div class="k-sheet in"></div>';
+    document.body.appendChild(sh);
+  }
+  var h = no ? (fresh ? 'Not replaced' : 'Not deleted') : fresh ? 'Start a new career?' : 'Delete this career?', box = sh.querySelector('.in');
+  box.innerHTML = '<h3 class="k-h1">' + h + '</h3>'
+    + '<div class="fr-who"><b id="fr-name">' + esc(L.name) + '</b><span id="fr-line">' + esc(frontWho(L)) + '</span></div>'
+    + '<div id="fr-say">' + (no ? '<p id="fr-no-why">' + (no === seed ? 'He was played further on another device. This is the newer save.' : 'Another device started a different career. This is it.') + '</p>' : '')
+    + (fresh ? '<p>You get one career at a time. A new one replaces ' + esc(L.name) + '.</p>' : '')
+    + '<p><b>This cannot be undone.</b> He will not go in your Hall of Fame.</p>'
+    + '<p>Your coins, closet, packs, Floor Rep, streak and finished careers stay.</p></div>'
+    + '<div class="fr-btns"><button class="k-btn k-sec" id="fr-no" type="button">Keep him</button>'
+    + '<button class="k-btn fr-bad" id="fr-yes" type="button">' + (fresh ? 'Replace him' : 'Delete career') + '</button></div>';
+  box.setAttribute('aria-describedby', 'fr-name fr-line fr-say');
+  $('fr-no').onclick = function(){ if (frontDlg) frontDlg.close(); };
+  $('fr-yes').onclick = function(){
+    /* A pull or another tab can put a different man on the card while this is
+       open. What was asked about is what goes, or nothing does. */
+    if (!onScreen()) S = null;
+    var st = store(), him = st.cur && !st.cur.retired && String(st.cur.seed) === seed;
+    if (him) {
+      st.cur = null;
+      if (fresh) { st.last = null; st.rest = null; form = null; }
+      var said = keep(true);
+      if (said && said.then) {
+        var free = frontHold(fresh);
+        said.then(function(res){ free(); frontDone(fresh, seed, res); }, function(){ free(); frontDone(fresh, seed, null); });
+        return;
+      }
+    }
+    frontDone(fresh, him ? seed : null, him ? { ok: true } : null);
+  };
+  frontDlg = K.dialog(sh, { label: h, onClose: function(){ frontDlg = null; } });
+}
+/* The answer is on its way: the sheet stays, and no key or tap does anything
+   until it lands. The transport gives up on its own, so this always ends. */
+function frontHold(fresh){
+  var box = $('rtf-front').querySelector('.in'), yes = $('fr-yes');
+  var stop = function(e){ e.preventDefault(); e.stopPropagation(); };
+  yes.textContent = fresh ? 'Replacing' : 'Deleting';
+  yes.disabled = $('fr-no').disabled = true;
+  box.setAttribute('aria-busy', 'true');
+  box.setAttribute('tabindex', '-1');
+  box.focus({ preventScroll: true });
+  window.addEventListener('keydown', stop, true);
+  window.addEventListener('click', stop, true);
+  return function(){
+    window.removeEventListener('keydown', stop, true);
+    window.removeEventListener('click', stop, true);
+    box.removeAttribute('aria-busy');
+  };
+}
+/* What happened, read off the save as it now stands: a refused write has
+   already put the account's newer one in its place. `seed` is null when the
+   man asked about was not on the card any more. */
+function frontDone(fresh, seed, res){
+  S = null;
+  var L = store().cur, still = !!L && !L.retired, late = !!res && res.ok === false;
+  if (frontDlg) frontDlg.close();
+  if (seed && !still && !late && fresh) {
+    open(); window.scrollTo(0, 0);
+    if (!res) P.toast('Your account did not answer. He could come back.');
+    return;
+  }
+  renderHero();
+  /* what else on the front page draws him: the daily strip and the Floor Pass */
+  try { if (window.RTF_DAILY_UI) window.RTF_DAILY_UI.render(); } catch (e) {}
+  try { if (window.RTF_PASS_UI) window.RTF_PASS_UI.render(); } catch (e) {}
+  if (seed && still) {
+    /* the sheet hands focus back to the button that asks the same thing */
+    $(fresh ? 'b-newcareer' : 'b-delcareer').focus({ preventScroll: true });
+    frontAsk(fresh, String(L.seed) === seed ? seed : 'other');
+    return;
+  }
+  P.toast(!seed ? 'That career has changed. Nothing was deleted.' : late ? 'That career is already over on your account.'
+    : res ? 'Career deleted.' : 'Deleted here. Your account did not answer.');
+  var go = $('b-career');
+  if (go) go.focus({ preventScroll: true });
 }
 
 /* THE CAST ON THE FRONT PAGE'S STAGE. In the middle, yours: the career in
@@ -5247,7 +5806,7 @@ function heroBoxH(sel, fallback){
   if (w >= 920) return fallback[2];
   return t < 700 ? fallback[1] : fallback[0];
 }
-function castFig(n){
+function castSpec(n){
   var B = window.RTF_BALLER;
   var h = B.hash('cast:' + n + ':' + (cast.salt || (cast.salt = Math.random()))), club = CAST_CLUBS[h % CAST_CLUBS.length];
   var col = E && E.teamColors ? E.teamColors(club) : ['#334', '#ccd'];
@@ -5256,8 +5815,26 @@ function castFig(n){
   var r = cast.fine ? heroRes(heroBoxH('.ch-p.s', [160, 128, 256])) : 2;
   /* scale = res keeps baller.js canvas() on whole fine pixels */
   var o = { c1: col[0], c2: col[1], num: (h >>> 12) % 55, pose: 'stand', scale: r, res: r, frame: 0 };
-  var a = B.url(look, o), b = B.url(look, Object.assign({}, o, { frame: 1 }));
+  return { look: look, o: o, flat: true };
+}
+function castFig(f){
+  var B = window.RTF_BALLER, a = B.url(f.look, f.o), b = B.url(f.look, Object.assign({}, f.o, { frame: 1 }));
   return '<img class="rtf-baller" src="' + a + '" data-b0="' + a + '" data-b1="' + b + '" width="176" height="256" alt="" draggable="false">';
+}
+/* THE CAST IS PAINTED BY THE WORKERS (2026-12-23). Three men at the fine trace
+   were painted on the main thread the moment Start was up, and another each
+   time a side man changed: a slow phone froze for a second and a half, and
+   again every few seconds. Now they are asked for ahead (B.ahead) and put on
+   the stage when they are all in, all three at once as before. */
+function castAhead(list, done){
+  var B = window.RTF_BALLER, left = list.length;
+  if (!B.ahead) return done();
+  list.forEach(function(f){ B.ahead(f.look, f.o, function(){ if (--left === 0) done(); }, f.flat); });
+}
+/* the man who walks on next, painted while nothing else is happening */
+function castNext(n){
+  var ric = window.requestIdleCallback || function(f){ return setTimeout(f, 200); };
+  ric(function(){ var f = castSpec(n); castAhead([f], function(){ cast.next = castFig(f); }); });
 }
 function castOnScreen(){ var h = document.getElementById('s-home'); return h && h.classList.contains('active') && !document.hidden; }
 function castTick(){
@@ -5269,8 +5846,7 @@ function castTick(){
   el.classList.add('swap');
   setTimeout(function(){ el.innerHTML = html; el.classList.remove('swap'); }, 450);
   cast.n++;
-  var ric = window.requestIdleCallback || function(f){ return setTimeout(f, 200); };
-  ric(function(){ cast.next = castFig(cast.n + 2); });
+  castNext(cast.n + 2);
 }
 function heroCast(L){
   var B = window.RTF_BALLER, box = $('ch-cast');
@@ -5281,22 +5857,141 @@ function heroCast(L){
   var key = JSON.stringify([look, k.primary, k.secondary, L ? L.num : 0, L && window.RTF_WARD && window.RTF_WARD.idleOf ? window.RTF_WARD.idleOf('court') : '', res]);
   if (cast.key === key) return;
   cast.key = key;
-  /* he does his own idle on the front page: the one he wears on court */
-  var mo = L ? dressed({ c1: k.primary, c2: k.secondary, num: L.num, age: L.age, pose: 'ball', scale: 5, res: res }) : { c1: k.primary, c2: k.secondary, num: 23, age: 20, pose: 'ball', scale: 5, res: res };
+  /* he does his own idle on the front page: the one he wears on court.
+     scale = res, as in castFig. Under reduced motion he is a still, painted
+     by baller.js canvas(), and a scale of 5 over a trace of 3 or 4 is not a
+     whole number of pixels a fine pixel: every edge came out half clear, and
+     he was see-through. The stylesheet sets the size he is shown at. */
+  var mo = L ? dressed({ c1: k.primary, c2: k.secondary, num: L.num, age: L.age, pose: 'ball', scale: res, res: res }) : { c1: k.primary, c2: k.secondary, num: 23, age: 20, pose: 'ball', scale: res, res: res };
   if (L && window.RTF_WARD && window.RTF_WARD.idle) mo = window.RTF_WARD.idle(mo, 'court');
-  var mid = B.img(look, mo);
-  box.innerHTML = '<div class="ch-p s l">' + castFig(0) + '</div><div class="ch-p c">' + mid + '</div><div class="ch-p s r">' + castFig(1) + '</div>';
+  var l = castSpec(0), r = castSpec(1);
+  castAhead([{ look: look, o: mo }, l, r], function(){
+    if (cast.key === key) castPut(box, B.img(look, mo), l, r);
+  });
+}
+function castPut(box, mid, l, r){
+  box.innerHTML = '<div class="ch-p s l">' + castFig(l) + '</div><div class="ch-p c">' + mid + '</div><div class="ch-p s r">' + castFig(r) + '</div>';
   cast.n = 0;
+  /* the arena is traced from where the middle man's feet are (heroPlan) */
+  if (heroStageOk()) heroSet(cast.L);
   var ric0 = window.requestIdleCallback || function(f){ return setTimeout(f, 200); };
   if (!cast.fine && !cast.fineAsked) { cast.fineAsked = true; ric0(function(){ cast.fine = true; if (castOnScreen()) heroCast(cast.L); }); }
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
   if (reduce || cast.timer) return;
-  var ric = window.requestIdleCallback || function(f){ return setTimeout(f, 200); };
-  ric(function(){ cast.next = castFig(2); });
+  castNext(2);
   cast.timer = setInterval(castTick, 3400);
 }
 
+/* THE FRONT PAGE STANDS IN THE ARENA. The stage behind the cast is the 3D
+   arena the cutscenes use (stage3d.js BUILD.arena: maple that recedes, the
+   ribbon board, tiers of people rising into the dark, the rig's light),
+   traced from the camera the men are drawn with, so the floor runs back the
+   way their feet do. The camera is pinned so the room's main spot lands under
+   the middle man's feet. A career in progress stands in his own club's
+   colours, and a high school career in the gym; none stands in the league's
+   orange.
+
+   IT NEVER COSTS START. stage3d.js is one of the scripts loaded after Start is
+   ready (check-home 7), and the trace waits for an idle moment on top of
+   that: a coarse one first (a cell a pixel, a few frames), then the fine one,
+   both in 12 ms slices across frames (stage3d draw), cached for the visit.
+   Until it lands, the card shows the arena the stylesheet paints (index.html,
+   .ch-stage), so it is never a flat fill. Nothing is traced while the front
+   page is off screen. A page whose stage3d.js is missing or stale keeps the
+   flat kit room it had before. */
+var HERO_COST = 90000;
+var heroArena = { key: null, stop: null, want: null };
+function heroStageOk(){ var S = window.RTF_STAGE; return S && S.API_VERSION >= 1 && S.build && S.draw && S.frame && S.project ? S : null; }
+function heroPlan(stageEl, S){
+  var fig = stageEl.querySelector('.ch-p.c .rtf-baller');
+  var W = stageEl.clientWidth, H = stageEl.clientHeight;
+  if (!fig || !W || !H) return null;
+  var fr = fig.getBoundingClientRect(), sr = stageEl.getBoundingClientRect();
+  if (!fr.height || !sr.width) return null;
+  /* a cell is the middle man's: his 64 rows over the height he is drawn at */
+  var k = fr.height / 64, dpr = window.devicePixelRatio || 1, cw = Math.ceil(W / k), ch = Math.ceil(H / k);
+  /* the fine trace: the most fine pixels a cell that land on whole device
+     pixels and stay under the budget, else a cell a pixel */
+  var kd = k * dpr, r = 1;
+  for (var q = 3; q >= 2; q--) if (Math.abs(kd / q - Math.round(kd / q)) < 0.02 && cw * ch * q * q <= HERO_COST) { r = q; break; }
+  return { k: k, cw: cw, ch: ch, r: r,
+    /* where his feet are, in cells from the stage's top left */
+    fx: (fr.left - sr.left) / k + S.FOOT_X, fy: (fr.top - sr.top) / k + S.FOOT_Y };
+}
+function heroFlat(stageEl, L, hk){
+  var art = K.room(L ? stageKind(L) : 'nba', 132, 80, { c1: hk.primary, c2: hk.secondary, spotAt: 0.5, seed: 'hero' });
+  var set = stageEl.querySelector('.ch-set');
+  if (!set) { set = document.createElement('div'); set.className = 'ch-set'; stageEl.insertBefore(set, stageEl.firstChild); }
+  if (set.getAttribute('data-src') !== art.url) { set.innerHTML = '<img src="' + art.url + '" alt="" draggable="false">'; set.setAttribute('data-src', art.url); }
+}
+function heroSet(L){
+  var stageEl = $('ch-stage');
+  if (!stageEl) return;
+  var hk = L ? C.colorsOf(L) : { primary: '#ff7a1a', secondary: '#ffd166' };
+  var S = heroStageOk();
+  if (!S) { heroFlat(stageEl, L, hk); return; }
+  heroArena.want = L;
+  if (heroSet.queued) return;
+  heroSet.queued = true;
+  var ric = window.requestIdleCallback || function(f){ return setTimeout(f, 120); };
+  ric(function(){ heroSet.queued = false; heroTrace(heroArena.want); }, { timeout: 1500 });
+}
+function heroTrace(L){
+  var stageEl = $('ch-stage'), S = heroStageOk();
+  if (!stageEl || !S || !castOnScreen()) return;
+  var pl = heroPlan(stageEl, S);
+  if (!pl) return;
+  var hk = L ? C.colorsOf(L) : { primary: '#ff7a1a', secondary: '#ffd166' };
+  var kind = L ? stageKind(L) : 'nba', room = kind === 'hs' ? 'gym' : 'arena';
+  var spec = S.build(room, { c1: hk.primary, c2: hk.secondary, kind: kind, board: '', nick: '', loud: false, tex: '' });
+  if (!spec) return;
+  var c0 = S.frame(spec, pl.cw, pl.ch), p = S.project(c0, spec.spots.main);
+  var cam = { ox: c0.ox + (pl.fx - p[0]), oy: c0.oy + (pl.fy - p[1]) };
+  var key = spec.key + '@' + pl.cw + 'x' + pl.ch + 'x' + pl.r + '@' + cam.ox.toFixed(2) + ',' + cam.oy.toFixed(2);
+  if (heroArena.key === key) return;
+  heroArena.key = key;
+  if (heroArena.stop) heroArena.stop();
+  var set = stageEl.querySelector('.ch-set');
+  if (!set) { set = document.createElement('div'); set.className = 'ch-set'; stageEl.insertBefore(set, stageEl.firstChild); }
+  var t0 = window.performance ? performance.now() : 0;
+  stageEl.setAttribute('data-trace-at', String(Math.round(t0)));
+  var fine = false;
+  var put = function(out, isFine){
+    if (heroArena.key !== key || (fine && !isFine)) return;
+    if (isFine) fine = true;
+    var box = set.querySelector('.ch-3d');
+    if (!box) {
+      set.innerHTML = '<div class="ch-3d"></div>';
+      box = set.firstChild;
+      set.removeAttribute('data-src');
+    }
+    box.style.width = pl.cw * pl.k + 'px'; box.style.height = pl.ch * pl.k + 'px';
+    [['st-back', out.back], ['st-glow', out.glow]].forEach(function(a){
+      var el = box.querySelector('.' + a[0]);
+      if (el !== a[1]) { a[1].className = a[0]; if (el) box.replaceChild(a[1], el); else box.appendChild(a[1]); }
+    });
+    set.classList.add('a3');
+    stageEl.classList.add('lit');
+    stageEl.setAttribute('data-res', String(out.res));
+    /* check-home 9 reads the room and the camera back, to find his feet on its spot */
+    stageEl._hero = { spec: spec, cam: cam, k: pl.k, cw: pl.cw, ch: pl.ch };
+    if (isFine) stageEl.setAttribute('data-fine', '1');
+    if (t0) stageEl.setAttribute('data-trace-ms', String(Math.round(performance.now() - t0)));
+  };
+  stageEl.removeAttribute('data-fine');
+  /* the coarse one first, then the fine one over it; a cached fine one comes back at once */
+  heroArena.stop = S.draw(spec, pl.cw, pl.ch, pl.r, function(out){ put(out, true); }, cam);
+  if (pl.r > 1 && !fine) S.draw(spec, pl.cw, pl.ch, 1, function(out){ put(out, false); }, cam);
+}
+/* a resize that changes the stage's grid (a phone turned, a window dragged
+   across 920) traces again, once it has settled */
+window.addEventListener('resize', function(){
+  clearTimeout(heroSet.rs);
+  heroSet.rs = setTimeout(function(){ if (castOnScreen() && heroStageOk()) heroSet(heroArena.want); }, 250);
+});
+
 window.RTF_CAREER_UI = {
+  rivalLine: rivalLine,
   open: open,
   renderHero: renderHero,
   reload: reload,

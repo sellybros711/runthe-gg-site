@@ -5,9 +5,10 @@
  *   SHOT=/tmp/u.png node hoops/check-polish.mjs   and screenshots
  *
  * What it holds, each a property of the page rather than a pixel:
- *   1. pops share one lane: two at once never overlap, and while a full
- *      screen sheet is open the lane moves to the foot so it covers neither
- *      the sheet's title nor its close key
+ *   1. pops share one lane and take turns in its one slot: two raised at once
+ *      are both seen and never drawn together, and while a full screen sheet
+ *      is open the lane moves to the foot so it covers neither the sheet's
+ *      title nor its close key
  *   2. the coin pill in the top bar is the wallet's balance, follows it, and
  *      opens the Locker on the Shop; it is not drawn on the draft
  *   3. the Locker opens with no career at all, has the shop and both looks,
@@ -101,15 +102,38 @@ await page.waitForTimeout(600);
 
 /* 1 */
 {
+  /* ONE POP AT A TIME (2026-12-22). Two pops raised by one press used to sit
+     one under the other, and a season's three covered the sheet under them.
+     Now the second waits its turn in the one slot: read every tenth of a
+     second until both have been seen, never two drawn at once. */
   await page.evaluate(() => { RTF_WARD.pass.xp('polish:a', 400); RTF_EARN.pay('polish:pop', 50, 'run'); });
-  await page.waitForTimeout(450);
-  const pops = await page.evaluate(() => [...document.querySelectorAll('.k-lane > .on')].map((e) => { const r = e.getBoundingClientRect(); return { cls: e.className, left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }));
-  ok(pops.length >= 2, '1 two pops are up at once (' + pops.map((p) => p.cls).join(', ') + ')');
-  let clash = false; for (let i = 0; i < pops.length; i++) for (let j = i + 1; j < pops.length; j++) if (overlap(pops[i], pops[j])) clash = true;
-  ok(!clash, '1 and neither covers the other');
-  const bar = await page.evaluate(() => document.querySelector('.appbar').getBoundingClientRect().bottom);
-  ok(pops.every((p) => p.top >= bar - 1), '1 they sit under the top bar, not on it');
-  await shot(page, 'home');
+  const seen = new Set(), bar = await page.evaluate(() => document.querySelector('.appbar').getBoundingClientRect().bottom);
+  let most = 0, high = true, clash = false;
+  for (let i = 0; i < 90 && !(seen.has('xp') && seen.has('coins')); i++) {
+    const up = await page.evaluate(() => [...document.querySelectorAll('.k-lane > *')].filter((e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && Number(s.opacity) > 0.05; })
+      .map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent, left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }));
+    most = Math.max(most, up.length);
+    for (let a = 0; a < up.length; a++) for (let c = a + 1; c < up.length; c++) if (overlap(up[a], up[c])) clash = true;
+    up.forEach((p) => { if (/Pass XP/.test(p.t)) seen.add('xp'); if (/coins/.test(p.t)) seen.add('coins'); if (p.top < bar - 1) high = false; });
+    if (i === 3) await shot(page, 'home');
+    await page.waitForTimeout(100);
+  }
+  ok(seen.has('xp') && seen.has('coins'), '1 two pops raised at once are both seen (' + [...seen].join(', ') + ')');
+  ok(most === 1 && !clash, '1 one at a time: never two drawn at once, so neither covers the other (' + most + ' at most)');
+  ok(high, '1 the slot sits under the top bar, not on it');
+}
+{
+  /* and two coin payouts a tenth of a second apart are two pops, the big one first (2026-12-24) */
+  await page.waitForFunction(() => !document.querySelector('.k-lane .k-up') && RTF_KIT.laneState().waiting === 0, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(700); /* the last pop is handed back a beat after it goes */
+  const r = await page.evaluate(async () => {
+    const up = {}, wait = (ms) => new Promise((f) => setTimeout(f, ms)), b0 = RTF_WARD.wallet.balance();
+    RTF_EARN.pay('polish:big', 2400, 'x'); setTimeout(() => RTF_EARN.pay('polish:small', 50, 'x'), 100);
+    let last = performance.now();
+    for (const t0 = last; last - t0 < 7000;) { await wait(30); const now = performance.now(), p = document.querySelector('#rtf-coinpop.k-up'); if (p) up[p.textContent] = Math.round((up[p.textContent] || 0) + now - last); last = now; }
+    return { up, paid: RTF_WARD.wallet.balance() - b0 };
+  });
+  ok(r.up['+2,400 coins'] >= 1200 && r.up['+50 coins'] >= 1200 && r.paid === 2450, '1 two payouts close together are each up long enough to read, and pay what they paid (' + JSON.stringify(r) + ')');
 }
 
 /* 3, and the lane at the foot */
@@ -130,14 +154,23 @@ await page.waitForTimeout(600);
   ok(st1.on && st1.sc !== st0 && st1.tag.toLowerCase() === tr, '7 the stage takes the tried on piece\'s rarity (' + st0 + ' to ' + st1.sc + ', ' + st1.tag + ')');
   await page.click('#rtf-locker [data-ktab="shop"]');
   await page.evaluate(() => { RTF_EARN.pay('polish:pop2', 50, 'run'); });
-  await page.waitForTimeout(450);
-  const foot = await page.evaluate(() => { const l = document.querySelector('.k-lane'), on = l && l.querySelector('.on'); return { foot: !!l && l.classList.contains('foot'), top: on ? on.getBoundingClientRect().top : -1, h: innerHeight }; });
-  ok(foot.foot && foot.top > foot.h / 2, '1 with a sheet open the lane is at the foot of the screen (' + foot.top + ' of ' + foot.h + ')');
+  /* a Locker that leaves room over it keeps the pop in that room; one that
+     fills the screen sends it to the foot. Either way it is off the sheet.
+     The coin line is measured in its own turn, once it has landed. A fixed
+     wait used to read the lane, and with the Pass XP pop ahead of it that wait
+     often ended in the empty beat between two turns (LANE_GAP in career-kit). */
+  const foot = await page.waitForFunction(() => { const l = document.querySelector('.k-lane'), on = l && l.querySelector('#rtf-coinpop.k-up'), sh = document.querySelector('#rtf-locker .k-sheet');
+    if (!on || Number(getComputedStyle(on).opacity) < 1 || on.getAnimations().some((x) => x.playState === 'running')) return null;
+    const a = on.getBoundingClientRect(), b = sh.getBoundingClientRect();
+    return { foot: l.classList.contains('foot'), over: l.classList.contains('over'), top: Math.round(a.top), bottom: Math.round(a.bottom), sheet: [Math.round(b.top), Math.round(b.bottom)], h: innerHeight }; }, null, { timeout: 8000, polling: 'raf' })
+    .then((h) => h.jsonValue()).catch(() => ({ foot: false, over: false, top: -1, bottom: -1, sheet: [0, 0], h: 0 }));
+  ok(foot.top >= 0 && (foot.bottom <= foot.sheet[0] + 1 || foot.top >= foot.sheet[1] - 1 || (foot.foot && foot.sheet[0] < 96 && foot.top > foot.h / 2)),
+    '1 with a sheet open the pop is off it: in the room over it, under it, or at the foot of a sheet that fills the screen (' + foot.top + ' to ' + foot.bottom + ', sheet ' + foot.sheet.join(' to ') + ' of ' + foot.h + ')');
   await shot(page, 'locker');
   await page.click('#rtf-locker .lk-x');
   ok(await page.evaluate(() => document.getElementById('rtf-locker').hidden), '3 it closes on its key');
   await page.waitForTimeout(100);
-  ok(await page.evaluate(() => { const l = document.querySelector('.k-lane'); return !!l && !l.classList.contains('foot'); }), '1 and the lane goes back under the top bar');
+  ok(await page.evaluate(() => { const l = document.querySelector('.k-lane'); return !!l && !l.classList.contains('foot') && !l.classList.contains('over'); }), '1 and the lane goes back under the top bar');
   await page.click('#ab-coins');
   ok(await page.evaluate(() => !document.getElementById('rtf-locker').hidden && document.querySelector('#rtf-locker [data-ktab="shop"]').getAttribute('aria-selected') === 'true'), '2 the coin pill opens the Locker on the Shop');
   await page.keyboard.press('Escape');

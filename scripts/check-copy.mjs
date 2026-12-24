@@ -95,6 +95,7 @@ const GUARDED = [
      build what a player reads (the screens, the result's reason and the
      captions, the clipboard's hints, the share line). */
   '4th-and-what/index.html',
+  '4th-and-what/how-to-play.html',
   '4th-and-what/engine.js',
   '4th-and-what/share.js',
   /* the 2026-10-31 redesign: the shell, the Studio, Play, Learn, Playbooks, Test and Print */
@@ -108,8 +109,12 @@ const GUARDED = [
   'course/index.html', 'course/sim.js', 'course/main.js',
   /* Run The Pub, from the day it was written: the page, the goal line and the
      patrons' lines (sim.js), what the page says around a night (main.js), and the
-     names of every style, piece, hire and feat (config.js). */
+     names of every style, piece, hire and feat (config.js). The rest is main.js in parts. */
   'bar/index.html', 'bar/sim.js', 'bar/main.js', 'bar/config.js',
+  'bar/play.js', 'bar/guide.js', 'bar/staff.js', 'bar/book.js', 'bar/gift.js', 'bar/piece.js', 'bar/acts.js', 'bar/cast.js',
+  /* Floor General, from the day it was written: the page, the playbook (every read
+     and what is said about it), the screens and the share text (engine.js). */
+  'floor-general/index.html', 'floor-general/plays.js', 'floor-general/ui.js', 'floor-general/engine.js', 'floor-general/account.js',
   /* The guides (runthe.gg/guides/), from the day they were written: every page the
      guide builder writes, so a new guide is read here with no list to edit. */
   ...(() => { try { return readdirSync('guides').filter((f) => f.endsWith('.html')).map((f) => 'guides/' + f); } catch { return []; } })(),

@@ -196,6 +196,7 @@ const LAST = ['Brooks', 'Whitfield', 'Okafor', 'Merritt', 'Calloway', 'Dunmore',
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const round1 = (v) => Math.round(v * 10) / 10;
+const round2 = (v) => Math.round(v * 100) / 100;
 const rngAt = (L, tag) => E.createSeededRNG(E.hashSeed(String(L.seed) + ':' + L.year + ':' + tag));
 const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
 const norm = (rng) => E.normal(rng);
@@ -235,7 +236,10 @@ function bump(L, d) {
     if (!v) continue;
     if (RATINGS.indexOf(k) >= 0) L.rt[k] = clamp(Math.round(L.rt[k] + v), 25, 99);
     else if (METERS.indexOf(k) >= 0) L.m[k] = clamp(Math.round(L.m[k] + v * traitMult(L, k, v)), 0, 100);
-    else if (k === 'cash') L.cash = round1(L.cash + v);
+    /* THE BANK IS KEPT TO THE TEN THOUSAND, so a twenty thousand dollar dinner
+       is charged. Kept to the hundred thousand it cost nothing. A small bill
+       (under that hundred thousand) takes what he has and never more. */
+    else if (k === 'cash') L.cash = round2(v < 0 && v > -0.1 ? Math.max(Math.min(L.cash, 0), L.cash + v) : L.cash + v);
     else if (k === 'eth') L.eth = clamp(L.eth + v, 0, 100);
     else if (k === 'dur') L.dur = clamp(L.dur + v, 0, 100);
     else if (k === 'pot') L.pot = clamp(L.pot + v, 40, 99);
@@ -250,21 +254,49 @@ function traitMult(L, k, v) {
   if (k === 'fame' && L.traits.showman && L.traits.showman.has) return 1.2;
   return 1;
 }
-/* What a card moved, for the screen. */
-function snapshot(L) {
-  const o = { rt: Object.assign({}, L.rt), m: Object.assign({}, L.m), cash: L.cash, ovr: ovrOf(L) };
+/* What a card moved, for the screen. THE MINUTES ARE READ AT ONE MORALE: how
+   he feels moves his place on the club a little, and beside a teammate rated
+   the same a good dinner could read as two more minutes a night. The new place
+   is real, and it is said when the next stretch is played (roleOf). `held` is
+   the morale before the answer. */
+function snapshot(L, held) {
+  const rep = L.rep || { fans: 50, resp: 50 };
+  const o = { rep: { fans: rep.fans, resp: rep.resp }, eth: L.eth, dur: L.dur, intr: Object.assign({}, L.flags && L.flags.intr), rt: Object.assign({}, L.rt), m: Object.assign({}, L.m), cash: L.cash, ovr: ovrOf(L) };
   /* A story career shows what a card did to your minutes and your spot,
      because that is most of what a coach or a trade changes. */
-  if (L.stage === 'nba' && L.team && L.season) { o.min = roleOf(L).min; o.pos = L.pos; o.team = L.team; }
+  if (L.stage === 'nba' && L.team && L.season) { const m = L.m.morale; if (held != null) L.m.morale = held; o.min = roleOf(L).min; L.m.morale = m; o.pos = L.pos; o.team = L.team; }
   return o;
 }
 function diffOf(a, b) {
   const out = [];
   for (const k of RATINGS) if (b.rt[k] !== a.rt[k]) out.push({ k, label: RATING_NAME[k], d: b.rt[k] - a.rt[k] });
   for (const k of METERS) if (b.m[k] !== a.m[k]) out.push({ k, label: k[0].toUpperCase() + k.slice(1), d: b.m[k] - a.m[k] });
-  if (Math.abs(b.cash - a.cash) >= 0.05) out.push({ k: 'cash', label: 'Cash', d: round1(b.cash - a.cash), money: true });
+  if (Math.abs(b.cash - a.cash) >= 0.005) out.push({ k: 'cash', label: 'Cash', d: round2(b.cash - a.cash), money: true });
   if (a.min != null && b.min != null && a.team === b.team && Math.abs(b.min - a.min) >= 1) out.push({ k: 'min', label: 'Minutes', d: Math.round(b.min - a.min) });
   return out;
+}
+/* THE REST OF WHAT AN ANSWER MOVED (`also` on every result, beside `diff`).
+   What has no meter on the page, from what it was to what it is: how fans and
+   the league see him, what a club that might draft him thinks, his habits and
+   his body. Whole numbers, and only when the whole number moved. Same rows
+   as diff, with was and now. */
+function alsoOf(a, b) {
+  const out = [];
+  const row = (k, label, was, now, more) => { was = Math.round(was || 0); now = Math.round(now || 0); if (was !== now) out.push(Object.assign({ k, label, d: now - was, was, now }, more || {})); };
+  row('fans', 'Fans', a.rep.fans, b.rep.fans);
+  row('resp', 'Respect', a.rep.resp, b.rep.resp);
+  row('eth', 'Work ethic', a.eth, b.eth);
+  row('dur', 'Durability', a.dur, b.dur);
+  for (const c in b.intr) row('club', nick(c) + ' interest', a.intr[c], b.intr[c], { club: c });
+  return out;
+}
+
+/* A METER THAT MOVED ON ITS OWN SAYS WHY. The feed's line for a move no answer
+   made (a stretch played, a new coach, a season filed): what it was, what it
+   is, by how much, and the reason. The page draws kind `filed` with the
+   meter's own icon (career-ui.js beatLi). */
+function whyBeat(k, label, was, now, why) {
+  return { kind: 'filed', text: label + ' ' + was + ' to ' + now + '. ' + why, tone: '', k, was, now, d: now - was, why };
 }
 
 function logIt(L, text, tone) {

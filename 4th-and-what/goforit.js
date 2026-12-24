@@ -86,7 +86,11 @@
   /* ================= the page ================= */
   var A = root.FAW_APP, E = root.FAW_ENGINE, RNG = root.FAW_RNG;
   var $ = function (id) { return document.getElementById(id); };
-  var KEY = 'faw_go_run', BEST = 'faw_go_best', SEEN = 'faw_go_seen';
+  /* TWO SLOTS (QA, 2026-12-21): practice and today's run were one slot, so starting a practice
+     run wiped today's run in progress, and Today's run then started over on the same seeds: the
+     day's run could be replayed until it was perfect. Today's run keeps its own slot, so it always
+     resumes, and it is never started twice on one day. */
+  var KEY = 'faw_go_run', KEYD = 'faw_go_today', LAST = 'faw_go_last', WATCH = 'faw_go_watch', BEST = 'faw_go_best', SEEN = 'faw_go_seen';
   var st = null, active = false, stash = null, wasBest = false, posted = null, lastHit = null, lastCost = 1, prevBest = null;
   var D = root.FAW_DAILY;
   function today() { return D && D.day ? D.day() : new Date().toISOString().slice(0, 10); }
@@ -100,7 +104,13 @@
 
   function load(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function save(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  st = load(KEY); if (st && st.over) st = null;
+  function slot(s) { return s && s.daily ? KEYD : KEY; }
+  function practiceRun() { var s = load(KEY); return s && !s.over && !s.daily ? s : null; }
+  /* today's run in progress; one left from another day is gone (it never posts) */
+  function todayRun() { var s = load(KEYD); if (s && (s.over || s.daily !== today())) { save(KEYD, null); return null; } return s; }
+  /* a run kept by an older version in the one slot moves to its own */
+  (function () { var s = load(KEY); if (s && s.daily) { save(KEY, null); if (!s.over && !load(KEYD)) save(KEYD, s); } })();
+  st = practiceRun();
 
   function apply() {
     A.SC.down = 4; A.SC.ballOn = st.ballOn; A.SC.distance = st.distance;
@@ -109,6 +119,7 @@
   function enter() {
     if (root.FAW_DAILY && root.FAW_DAILY.leave) root.FAW_DAILY.leave();
     if (!active) { stash = A.copy(A.SC); active = true; document.body.classList.add('gofor'); }
+    save(LAST, st && st.daily ? 'today' : 'practice');
     apply(); renderPlay();
     A.show('call');
   }
@@ -120,10 +131,15 @@
   function startDaily() {
     var d = today();
     if (load(dayKey(d))) { start(); return; }
-    st = newRun(dailySeed(d, 0)); st.daily = d; save(KEY, st); wasBest = false; posted = null; begun(true); enter();
+    var kept = todayRun(); if (kept) { st = kept; enter(); return; }
+    st = newRun(dailySeed(d, 0)); st.daily = d; save(KEYD, st); wasBest = false; posted = null; begun(true); enter();
   }
+  /* the run that was up when the player left Call it, so Forward brings it back (QA, 2026-12-22: Back
+     then Forward landed on a practice down with the run lost) */
+  var wasRun = null;
   function leave() {
     if (!active) return;
+    wasRun = st && !st.over ? (st.daily ? 'today' : 'practice') : null;
     active = false; document.body.classList.remove('gofor');
     if (stash) { Object.keys(stash).forEach(function (k) { A.SC[k] = stash[k]; }); stash = null; }
     if (root.FAW_FLOW && root.FAW_FLOW.refresh) root.FAW_FLOW.refresh();
@@ -134,16 +150,18 @@
   function snapped(res) {
     if (!active || !st || st.over) return;
     var before = st.stops || 0;
+    /* the snap counts now; if the page goes before its card, the next visit says how it went */
+    save(WATCH, { t: res.outcome === 'touchdown' ? 'Touchdown' : res.win ? 'First down' : res.outcome === 'interception' ? 'Picked off' : 'Stopped' });
     st = after(st, res, st.daily ? dailySeed(st.daily, st.log.length + 1) : RNG.freshSeed());
     lastCost = Math.max(1, (st.stops || 0) - before);
     save(SEEN, 1);
     if (st.over) {
       var b = load(BEST); prevBest = b; wasBest = better(st, b) && st.n > 0;
       if (wasBest) save(BEST, { n: st.n, yards: st.yards, tds: st.tds, at: new Date().toISOString().slice(0, 10) });
-      save(KEY, null);
+      save(slot(st), null);
       if (root.FAW_EVENTS) root.FAW_EVENTS.track('run_end', { daily: !!st.daily, converted: st.n, yards: st.yards });
       if (st.daily && !load(dayKey(st.daily))) post(st);
-    } else { save(KEY, st); apply(); }
+    } else { save(slot(st), st); apply(); }
   }
   /* today's run is kept on the device, then posted (signed in) and the board read */
   function post(s) {
@@ -173,6 +191,7 @@
   }
   /* the result card's Go For It block */
   function card(res) {
+    save(WATCH, null);
     var c = $('rCard'), box = $('rGo'); if (!box) return;
     c.classList.toggle('go', active);
     box.hidden = !active;
@@ -190,7 +209,7 @@
       if (F) F.play('ladder', st.n);
       hit($('rGoN'), 'pop');
       /* passing your best mid run: once a run, and only when there was a best to pass */
-      if (best && !st.beat && better(st, best)) { st.beat = true; save(KEY, st); flash(bb, 'New best', F); }
+      if (best && !st.beat && better(st, best)) { st.beat = true; save(slot(st), st); flash(bb, 'New best', F); }
     }
     pips(fresh && !res.win && res.outcome !== 'touchdown');
     if (st.over) {
@@ -257,16 +276,18 @@
   }
   /* the Play screen's Go For It panel: start, resume, and your best */
   function renderPlay() {
-    var b = load(BEST), live = st && !st.over;
-    $('goStart').querySelector('span').textContent = live && !st.daily ? 'Resume run' : 'Go for it';
-    $('goSub').textContent = live ? 'On a run: ' + tallyText(st) + '.' : 'Convert 4th down after 4th down. ' + stopsWord() + " stops and you're done.";
+    var b = load(BEST), pr = practiceRun(), tr = todayRun();
+    $('goStart').querySelector('span').textContent = pr ? 'Resume run' : 'Go for it';
+    $('goSub').textContent = pr ? 'On a run: ' + tallyText(pr) + '.' : 'Convert 4th down after 4th down. ' + stopsWord() + " stops and you're done. A pick counts " + (['no', 'one', 'two', 'three'][PICK] || PICK) + '.';
     /* Home's Go For It card (the owner, 2026-11-16: Home leads with it) */
-    if ($('hGoT')) { $('hGoT').textContent = live && !st.daily ? 'Resume run' : 'Go For It'; $('hGoSub').textContent = live && !st.daily ? 'On a run: ' + tallyText(st) + '.' : b ? 'Best: ' + tallyText(b) + '.' : 'Convert 4th down after 4th down. How far can you go?'; }
+    if ($('hGoT')) { $('hGoT').textContent = pr ? 'Resume run' : 'Go For It'; $('hGoSub').textContent = pr ? 'On a run: ' + tallyText(pr) + '.' : b ? 'Best: ' + tallyText(b) + '.' : 'Convert 4th down after 4th down. How far can you go?'; }
     $('goBest').textContent = b ? 'Best: ' + tallyText(b) : '';
     $('goBest').hidden = !b;
     var dk = load(dayKey(today()));
-    $('goDaily').querySelector('span').textContent = dk ? "Today's run is in" : "Today's run";
-    $('goDailySub').textContent = dk ? dk.n + ' converted · ' + dk.yards + ' yds' + (dk.rank ? ' · number ' + dk.rank + ' on the board' : '') + '. Back tomorrow.' : 'Same downs for everybody. One shot at the board.';
+    /* played today: the button says so and takes no tap (QA, 2026-12-21: it did nothing) */
+    $('goDaily').disabled = !!dk;
+    $('goDaily').querySelector('span').textContent = dk ? "Today's run is in" : tr ? "Resume today's run" : "Today's run";
+    $('goDailySub').textContent = dk ? dk.n + ' converted · ' + dk.yards + ' yds' + (dk.rank ? ' · number ' + dk.rank + ' on the board' : '') + '. Back tomorrow.' : tr ? 'On it: ' + tallyText(tr) + '. One shot at the board.' : 'Same downs for everybody. One shot at the board.';
     var chip = $('cRun'); if (chip) { chip.hidden = !active || !st; if (active && st) { strip(chip, st); chip.setAttribute('aria-label', tallyText(st) + ' · ' + '\u25CF'.repeat(stopsLeft(st)) + '\u25CB'.repeat(STOPS - stopsLeft(st)) + (stopsLeft(st) === 1 ? ' · Last stop' : '')); }
       chip.classList.toggle('last', !!(active && st && !st.over && stopsLeft(st) === 1)); }
   }
@@ -274,16 +295,18 @@
   function stopsWord() { return ['No', 'One', 'Two', 'Three', 'Four', 'Five'][STOPS] || String(STOPS); }
   function close3d() { $('watch').hidden = true; $('rCard').hidden = true; }
 
-  function go() { if (st && !st.over && !st.daily) enter(); else start(); }
+  function go() { var pr = practiceRun(); if (pr) { st = pr; enter(); } else start(); }
   $('goStart').addEventListener('click', go);
   if ($('hGo')) $('hGo').addEventListener('click', go);
   A.on('home', renderPlay);
   $('goDaily').addEventListener('click', function () {
-    if (st && !st.over && st.daily) { enter(); return; }
+    var tr = todayRun(); if (tr) { st = tr; enter(); return; }
     if (load(dayKey(today()))) return;
     startDaily();
   });
   $('rGoOn').addEventListener('click', function () { close3d(); enter(); });
+  /* a run that ended, closed from its card, goes back to Play, not to a practice look */
+  $('bClose3d').addEventListener('click', function () { if (active && st && st.over) { leave(); A.show('play'); } });
   $('rGoAgain').addEventListener('click', function () { close3d(); start(); });
   $('rGoShare').addEventListener('click', function () {
     var t = shareText(st, posted && posted.rank);
@@ -292,6 +315,12 @@
     else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { A.toast('rToast', 'Copied. Paste it anywhere.'); });
   });
   A.on('call', renderPlay);
+  A.on('call', function () { if (!active) wasRun = null; });
+  window.addEventListener('popstate', function () {
+    if (location.hash !== '#call' || active || !wasRun) return;
+    var s = wasRun === 'today' ? todayRun() : practiceRun();
+    if (s) { st = s; enter(); }
+  });
   ['play', 'home', 'daily', 'trivia', 'books', 'learn', 'test', 'print'].forEach(function (v) { A.on(v, leave); });
   /* the Coach hub and the Studio's build mode leave the run too (QA, 2026-12-10): left on, the
      Studio showed the run's down and its Run play spent the run's next snap. Draw your own is the
@@ -302,7 +331,14 @@
   renderPlay();
   /* a reload in the middle of a run (the page opens on #call) picks the run
      back up on the same down, against the same look */
-  window.addEventListener('DOMContentLoaded', function () { if (location.hash === '#call' && st && !st.over) enter(); });
+  /* the run that was up when the page went: today's or practice (QA, 2026-12-21: a reload in today's
+     run came back in the practice run, or in no run) */
+  window.addEventListener('DOMContentLoaded', function () {
+    if (location.hash !== '#call') return;
+    var s = load(LAST) === 'today' ? todayRun() : practiceRun(), w = load(WATCH);
+    save(WATCH, null);
+    if (s) { st = s; enter(); if (w && w.t) A.toast('cToast', 'Your last snap counted: ' + w.t + '. Here is the next one.'); }
+  });
 
   root.FAW_GO = { startDaily: startDaily, posted: function () { return posted; }, firstHand: firstHand, active: function () { return active; }, run: function () { return st; }, seed: seed, snapped: snapped, card: card, start: start, enter: enter, leave: leave, core: CORE };
 })(typeof window !== 'undefined' ? window : this);
