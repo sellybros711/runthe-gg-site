@@ -79,6 +79,9 @@ async function open(ctxOpts, { signedAs = null, throttle = false, url = base, de
   if (home && await Promise.race([page.click('#homePlay').then(() => true)].concat(signedAs ? asks().then(() => false) : []).map(p => { p.catch(() => {}); return p; }))) await page.waitForFunction(() => document.getElementById('home').hidden, null, { timeout: 5000 });
   return { context, page, errors, sizes, bootMs, home };
 }
+/* the result is left by a press made once it can be read, as a player does: `fresh` is the page's own word that it cannot be yet. (A press before that does nothing, and
+   the click used to wait only because the buttons were switched off by a style) */
+const leaveResult = async (page, sel) => { await page.waitForFunction(() => !document.getElementById('results').classList.contains('fresh'), null, { timeout: 15000 }); await page.click(sel); };
 const sum = page => page.evaluate(() => window.__course.summary());
 /* the one button opens Your course, a page with the tab bar under it: a tab (build, staff, records, you) or the Map is one tap from there */
 /* nothing is still on its way in, out or back: the page's own animations say so. A slow machine starts a move late, so a place read a fixed time
@@ -283,7 +286,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(/on this device/.test(res.save), name + ': a guest\'s save line says "' + res.save + '"');
   ok(res.stored && res.stored.course.shiftsFiled === 1 && res.stored.queue.length === 1, name + ': the course is not on the device after the shift');
   notes.push(name + ': day 1 ' + res.rows.join(' ').replace(/\s+/g, ' ') + ' · ' + res.info.calls + ' draw calls, ' + res.info.triangles + ' triangles');
-  await page.click('#nextDay');
+  await leaveResult(page, '#nextDay');
   await page.waitForFunction(() => window.__course.state().no === 2 && window.__course.state().tick > 0);
   ok((await sum(page)).no === 2, name + ': Next day did not start day 2');
   ok(errors.length === 0, name + ': console errors: ' + errors.slice(0, 4).join(' | '));
@@ -296,7 +299,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
    
     await page.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 });
     ok(!(await sum(page)).ended, name + ': the day had ended before Next day was pressed');
-    await page.waitForTimeout(500); await page.click('#nextDay');
+    await page.waitForTimeout(500); await leaveResult(page, '#nextDay');
     const moved = await page.waitForFunction(() => window.__course.state().no === 3 && !document.getElementById('results').classList.contains('on'), null, { timeout: 8000 }).then(() => true, () => false);
     ok(moved, name + ': one press of Next day did not start day 3');
   }
@@ -740,7 +743,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await page.waitForTimeout(1200); resultOk(await resultSays(page), 'a day at 390x844');
     const front = await page.evaluate(() => { const C = window.__course, S = C.state(), l = C.lesson(), el = document.getElementById('resLesson'); return { lesson: l && l.text, shown: !el.hidden && el.textContent, why: l && S.notes.filter(n => n.why === l.why).length, n: l && l.n, full: S.full, orange: [...document.querySelectorAll('#results button')].filter(b => b.offsetParent && getComputedStyle(b).backgroundColor === 'rgb(200, 72, 0)').map(b => b.id), spend: document.getElementById('afterBtn').textContent, cash: S.cash }; });
     ok((front.lesson || false) === front.shown && (!front.lesson || front.n === (front.why || front.full)) && front.orange.length === 1, 'the day card: one orange button, and a lesson only if there is one, counted from the day\'s own reviews: ' + JSON.stringify(front));
-    await page.click('#afterBtn'); await page.waitForTimeout(1200);
+    await leaveResult(page, '#afterBtn'); await page.waitForTimeout(1200);
     /* THE EVENING LIGHT (2026-12-24): none by day, all of it after hours, and the prices stand out from the ground */
     const low = await dusk(page, 1), stand = await priceContrast(page); ok(light === 0 && low, 'the evening light: it should be off by day and at its full value after hours: ' + JSON.stringify([light, await page.evaluate(() => window.__course.info().dusk)]));
     ok(stand.n > 0 && stand.world >= 3 && stand.words >= 4.5, 'after hours: a price should stand 3 to 1 off the ground round it, and its words 4.5 to 1 off the price: ' + JSON.stringify(stand));
@@ -869,7 +872,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await pa.evaluate(() => window.__course.scale(14)); await pa.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 180000 });
   const lost = await pa.evaluate(() => { const S = window.__course.state(), see = id => { const e = document.getElementById(id); return e.offsetParent ? e.textContent : ''; }, n = {}; for (const v of S.notes) if (/^(counter|tee|course)$/.test(v.why)) n[v.why] = (n[v.why] || 0) + v.size; const top = Object.keys(n).sort((x, y) => n[y] - n[x])[0]; return { title: see('resTitle'), why: see('resCause'), lesson: see('resLesson'), top, n: n[top] }; });
   ok(/lost/.test(lost.title) && lost.top === 'counter' && /^\d+ groups? left before check in\. Be at the counter, or save up for a Shop Clerk\.$/.test(lost.lesson), 'a lost day: with nobody at the counter and nothing affordable the lesson should be to be there, not to buy something: ' + JSON.stringify(lost));
-  await pa.click('#afterBtn'); await pa.waitForTimeout(900);
+  await leaveResult(pa, '#afterBtn'); await pa.waitForTimeout(900);
   const evening = await purse(pa); ok(evening.reads === evening.cash && evening.of === 'to spend' && evening.bar === -1, 'the purse: after hours it should read the cash you have to spend, with no bar: ' + JSON.stringify(evening));
   /* 4: times carry */
   const times = await pa.evaluate(() => [59.4, 59.6, 119.7, 120, 65, 0].map(window.__course.minSec)); ok(times.join() === '0:59,1:00,2:00,2:00,1:05,0:00', 'times: seconds should carry into the minutes: ' + times.join());
@@ -952,7 +955,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       await pe.setViewportSize({ width: 390, height: 844 });
       /* the evening: straight to it (nobody is coming today) */
       await pe.evaluate(() => { const C = window.__course, S = C.state(); S.sit = null; for (const g of S.groups) g.st = 'gone'; S.queue.length = 0; C.scale(20); });
-      await pe.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 }); await pe.evaluate(() => window.__course.scale(1)); await pe.click('#afterBtn'); await pe.waitForTimeout(1500);
+      await pe.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 }); await pe.evaluate(() => window.__course.scale(1)); await leaveResult(pe, '#afterBtn'); await pe.waitForTimeout(1500);
       eve = await pe.evaluate(() => { const C = window.__course, m = C.mainOf('clubhouse'); C.openPlace('clubhouse'); return { night: C.night(), leads: m && m.kind, label: [...document.querySelectorAll('.price')].map(x => x.textContent), lv: document.getElementById('placeLv').textContent, note: document.getElementById('placeNote').textContent, buy: document.getElementById('placeBuy').textContent, half: document.querySelector('#place .card').offsetHeight / innerHeight }; });
       ok(eve.night.some(p => p.pid === 'clubhouse' && p.cost === CONFIG.clubs.landCost) && eve.leads === 'land' && eve.label.some(t => /^A second club/.test(t)) && /land/.test(eve.lv) && /Buy/.test(eve.buy) && !/All built/.test(eve.note) && eve.half <= 0.5, name + ', after hours: a second club you can pay for should be one of the three prices and lead the Clubhouse card: ' + JSON.stringify(eve));
       const q = await purse(pe); ok(q.reads === q.cash && q.of === 'to spend' && q.fits, 'the purse: $' + q.cash + ' to spend does not fit: ' + JSON.stringify(q));
@@ -995,7 +998,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await p.click('#menuBtn'); await p.waitForTimeout(200); const t0 = (await sum(p)).tick; await p.waitForTimeout(400); const still = (await sum(p)).tick === t0; await p.evaluate(() => document.getElementById('closeManage').click()); const back = await fast();
   ok(still && back, 'your crew runs the day: Your course should stop the day, and closing it should let it run on: ' + JSON.stringify([still, back]));
   await p.evaluate(() => window.__course.scale(4));   // the rest of the day, for the check's own time
-  await p.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 90000 }); await p.click('#nextDay');
+  await p.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 90000 }); await leaveResult(p, '#nextDay');
   const filed = await p.waitForFunction(() => { const d = JSON.parse(localStorage.getItem('rtc_course_v1')); return d.queue && d.queue.length ? d.queue[0] : null; }, null, { timeout: 15000 }).then(h => h.jsonValue()).catch(() => null);
   const same = filed && sim.replay(mk(seed), filed.log, CONFIG, MAP, 0, true);
   ok(same && same.result.checksum === filed.checksum && filed.log.some(c => c[1] === 'choose') && same.result.walkOffs === 0, 'your crew runs the day: the day played fast should be the one its commands give tick by tick, with nobody lost: ' + JSON.stringify(filed && [filed.checksum, same && same.result.checksum, same && same.result.walkOffs]));
@@ -1015,7 +1018,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const day = o => (S.phase === 'after' ? m.tomorrowOf(S, C.ctx(), C.store.course(), o).S : S), now = day(), won = day({ buy: { sig: 2 } });   // after hours a card reads tomorrow, the sim's own
     return { title: $('placeTitle').textContent, lv: $('placeLv').textContent, note: $('placeNote').textContent, buy: $('placeBuy').textContent, shown: !$('placeBuy').hidden && $('placeBuy').offsetHeight > 0, g, name: it.title, cost: it.cost, fee: ['$' + m.feeOf(now, C.ctx()).toFixed(2), '$' + m.feeOf(won, C.ctx()).toFixed(2)], pres: [now, won].map(v => String(Math.round(m.prestigeOf(v, C.ctx().cfg) * 100))), sig: JSON.parse(JSON.stringify(S.sig)), cash: S.cash, no: S.no, half: document.querySelector('#place .card').offsetHeight / innerHeight }; });
   const t = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, { device: { course: tour, queue: [] } }), p = t.page;
-  await evening(p); await p.click('#afterBtn'); await p.waitForTimeout(900);
+  await evening(p); await leaveResult(p, '#afterBtn'); await p.waitForTimeout(900);
   const night = await p.evaluate(() => window.__course.night());
   ok(night.length <= 3 && night.filter(q => /^hole_/.test(q.pid) && q.cost === 100000).length === 1 && night.some(q => q.pid === 'clubhouse'), 'signature holes: one of them should be among the evening\'s prices, beside the Championship: ' + JSON.stringify(night));
   await p.evaluate(() => { const C = window.__course, S = C.state(), a = C.ctx().map.places.hole_2; Object.assign(S.player, { x: a.x, y: a.y, vx: 0, vy: 0, go: false, mode: 'walk' }); });
@@ -1045,7 +1048,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* on a slow machine: three frames a second. The line once kept the sim's clock, which gives a frame 0.1 s at most, so the third
      message of a morning came after more than twelve seconds (CI, 2026-12-23). A CPU throttle alone does not slow a frame the GPU draws. */
   await q.evaluate(() => { window.__lag = 300; const f = () => { if (!window.__lag) return; requestAnimationFrame(f); const end = performance.now() + window.__lag; while (performance.now() < end); }; f(); });
-  await q.click('#nextDay'); await q.waitForFunction(() => window.__course.state().no === 251, null, { timeout: 15000 });
+  await leaveResult(q, '#nextDay'); await q.waitForFunction(() => window.__course.state().no === 251, null, { timeout: 15000 });
   const news = await lineSays(q, /is open\./, 12000), own = await q.evaluate(() => window.__course.state().sig.own.length); await q.evaluate(() => window.__course.openPlace('hole_2')); const c = await read(q); await q.click('#closePlace');
   ok(own === 18 && news === c.name + ' is open. Golfers pay ' + G.pays + ' times as much for hole 2.' && c.title === 'Hole 2 · ' + c.name && !c.shown, 'signature holes: it should open with its name, and nothing left to sell: ' + JSON.stringify({ own, news, c }));
   await q.evaluate(() => { window.__lag = 0; });
@@ -1213,7 +1216,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const stay = { up: await up(p), moved: Math.abs(await top(p, 'results') - res0), phase: await p.evaluate(() => window.__course.state().phase) }; ok(stay.up === 'results' && stay.moved < 2 && stay.phase === 'after', 'the result should close by a choice only: ' + JSON.stringify(stay));
   seen.push(await thumb(p)); await p.evaluate(() => document.getElementById('wholeBtn').click()); await p.waitForTimeout(600); await p.evaluate(() => { document.querySelector('#results .card').scrollTop = 0; }); await read(p);
   seen.push(await thumb(p));
-  await p.click('#afterBtn'); await p.waitForTimeout(500); await read(p); for (const b of ['nightBuild', 'nightStaff']) { await p.evaluate(b => document.getElementById(b).click(), b); await read(p); await p.keyboard.press('Escape'); await p.waitForTimeout(260); }
+  await leaveResult(p, '#afterBtn'); await p.waitForTimeout(500); await read(p); for (const b of ['nightBuild', 'nightStaff']) { await p.evaluate(b => document.getElementById(b).click(), b); await read(p); await p.keyboard.press('Escape'); await p.waitForTimeout(260); }
   await p.evaluate(() => document.getElementById('menuBtn').click()); await read(p); await p.evaluate(() => document.querySelector('#tabs [data-tab="records"]').click());
   for (const b of ['recBtn', 'milesBtn', 'regsBtn']) { await p.evaluate(b => document.getElementById(b).click(), b); await read(p); } await p.evaluate(() => document.querySelector('#tabs [data-tab="you"]').click()); await read(p);
   for (const b of ['gearBtn', 'brandBtn', 'howBtn']) { await p.evaluate(b => { document.getElementById(b).click(); for (const d of document.querySelectorAll('#how details')) d.open = true; }, b); await read(p); await p.evaluate(() => document.getElementById('deepBack').click()); } await p.waitForTimeout(400); await p.evaluate(() => document.getElementById('homeBtn').click()); await p.waitForTimeout(300); await read(p);
@@ -1323,20 +1326,46 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     ok(seed && got.phase === 'dawn' && got.more.length === 2 && got.more.every(v => v > got.open), 'a decision at dawn: the groups it adds should come once the gates are open: ' + JSON.stringify(got));
     ok(/^If you have not chosen when the gates close, it will be "Full price"\.$/.test(note), 'a decision: what happens if you do not choose should be plain: ' + note);
     /* the rest of that day, idle, and 3: hammered at both buttons' height as the result comes up */
-    await p.evaluate(() => { const r = document.getElementById('results'), W = window.__late = { on: 0, hits: [] }; new MutationObserver(() => { if (!W.on && r.classList.contains('on')) W.on = performance.now(); }).observe(r, { attributes: true }); r.addEventListener('click', e => W.hits.push([e.target.id, Math.round(e.timeStamp - W.on)])); window.__course.scale(20); });
+    await p.evaluate(() => { const r = document.getElementById('results'), W = window.__late = { on: 0, hits: [], at: [] }; addEventListener('pointerdown', e => { if (W.on) W.at.push(Math.round(e.timeStamp - W.on)); }, true); new MutationObserver(() => { if (!W.on && r.classList.contains('on')) W.on = performance.now(); }).observe(r, { attributes: true }); r.addEventListener('click', e => W.hits.push([e.target.id, Math.round(e.timeStamp - W.on)])); window.__course.scale(20); });
     await p.waitForFunction(() => /closing|after/.test(window.__course.state().phase), null, { timeout: 120000, polling: 5 }); await p.evaluate(() => window.__course.scale(1));
-    let early = 0; for (let i = 0; i < 600; i++) { await t.tap([195, i % 4 < 2 ? 545 : 615], 2); const on = await p.evaluate(() => (window.__late.on ? performance.now() - window.__late.on : 0)); if (on) early++; if (on > 1500 && early > 3) break; }
-    const held = await p.evaluate(() => ({ up: document.getElementById('results').classList.contains('on'), no: window.__course.state().no, hits: window.__late.hits.filter(h => /afterBtn|nextDay/.test(h[0])) }));
-    ok(early > 1 && held.up && held.no === 9 && !held.hits.length, 'the day\'s result: taps already on their way as it came up should press nothing: ' + JSON.stringify([early, held]));
-    await p.waitForTimeout(900); const at = await mid(p, '#afterBtn'); await p.evaluate(() => { window.__course.state().player.go = false; }); await t.tap(at, 2); await p.waitForTimeout(700); const eve = await p.evaluate(() => ({ up: !!document.querySelector('.veil.on'), no: window.__course.state().no, phase: window.__course.state().phase, go: window.__course.state().player.go }));
+    /* THE THUMB KEEPS ITS OWN TIME. It used to wait for the page between taps, so on a slow machine they came further apart than the page waits (752 ms, by the log),
+       and a press after a rest that long is right to count. Now they are sent every 110 ms whatever the page is doing, and heard when it can */
+    const beat = []; let more = true; p.waitForFunction(() => { const W = window.__late; return W.on && performance.now() - W.on > 1600 && W.at.filter(v => v > 0).length > 7; }, null, { timeout: 90000, polling: 30 }).catch(() => {}).then(() => { more = false; });
+    for (let i = 0; more; i++) { beat.push(t.tap([195, i % 4 < 2 ? 545 : 615], 2)); await new Promise(q => setTimeout(q, 110)); } await Promise.all(beat);
+    const held = await p.evaluate(() => { const at = window.__late.at; return { up: document.getElementById('results').classList.contains('on'), no: window.__course.state().no, hits: window.__late.hits.filter(h => /afterBtn|nextDay/.test(h[0])), taps: at.length, rest: Math.max(...at.map((v, i) => v - (i ? at[i - 1] : 0))) }; });   // rest: the longest the thumb was off the glass
+    ok(held.taps > 7 && held.up && held.no === 9 && !held.hits.length, 'the day\'s result: taps already on their way as it came up should press nothing: ' + JSON.stringify(held));
+    /* what follows is about the evening. If the result has been left already, that is the one thing wrong, and it is said above */
+    if (held.up && held.no === 9) {
+    await p.waitForFunction(() => !document.getElementById('results').classList.contains('fresh'), null, { timeout: 8000 }).catch(() => {}); const at = await mid(p, '#afterBtn'); await p.evaluate(() => { window.__course.state().player.go = false; }); await t.tap(at, 2); await p.waitForFunction(() => !document.getElementById('results').classList.contains('on'), null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(700); const eve = await p.evaluate(() => ({ up: !!document.querySelector('.veil.on'), no: window.__course.state().no, phase: window.__course.state().phase, go: window.__course.state().player.go }));
     ok(!eve.up && eve.no === 9 && eve.phase === 'after' && !eve.go, 'the day\'s result: Spend, tapped twice, should open the evening and nothing in it: ' + JSON.stringify(eve));
     /* 2: a price tapped in the cart, on the mower, and on foot past a parked cart. Each ends with that place's card */
     await p.waitForTimeout(3000); const trips = [];
     for (const how of ['cart', 'mower', 'path']) { const id = await p.evaluate(how => { const C = window.__course, S = C.state(), q = S.player, n = C.night()[0]; if (!n) return ''; const at = C.ctx().map.places[n.pid]; if (document.getElementById('place').classList.contains('on')) document.getElementById('closePlace').click();
         S.cart.x = S.cart.y = 60; S.mower.x = -40; S.mower.y = 60; Object.assign(q, { mode: 'walk', clear: true, dir: -1, go: false, vx: 0, vy: 0, x: at.x + 9, y: at.y - 9 }); if (how === 'path') { S.cart.x = at.x + 6; S.cart.y = at.y - 6; } else { q.mode = how; S[how].x = q.x; S[how].y = q.y; } return n.pid; }, how);
       await p.waitForFunction(() => document.getElementById('price0').classList.contains('on'), null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(900); await t.tap(await mid(p, '#price0')); const up = await upNow(p, 'place', 20000); trips.push([how, up, up && await p.evaluate(id => document.getElementById('placeTitle').textContent === window.__course.ctx().cfg.economy.places[id].name && window.__course.state().player.mode, id)]); }
-    ok(trips.every(v => v[1] && v[2] === 'walk'), 'a tapped price should end with its card open, however you travel: ' + JSON.stringify(trips));
+    ok(trips.every(v => v[1] && v[2] === 'walk'), 'a tapped price should end with its card open, however you travel: ' + JSON.stringify(trips)); }
     ok(t.errors.length === 0, 'a fourth tester: console errors: ' + t.errors.slice(0, 4).join(' | ')); await t.context.close(); }
+
+  /* 3 again, ON A PHONE THAT HEARS LATE: the page held still at the moments that matter, with a real touch landing meanwhile. A machine
+     slower than this one can only make a case easier to pass, never fail it */
+  { const t = await go(mk(2, crew)), p = t.page, sleep = ms => new Promise(q => setTimeout(q, ms)), READ = 700; await p.waitForFunction(() => window.__course.info(), null, { timeout: 15000 }).catch(() => {});
+    /* the result's first drawing takes 1200 ms. A touch early in that is heard after it, and must not shorten the reading (counted from
+       itself, it let the next press through early). readAt is the first moment a press on it counts */
+    await p.evaluate(async () => { const m = await import('/course/sim.js'), { makeBot } = await import('/course/bot.js'), C = window.__course, S = C.state(), x = C.ctx(), b = makeBot(), L = window.__hears = { drawn: 0, off: 0, at: 0, heard: 0 }, box = document.getElementById('results');
+      while (S.phase === 'dawn' || S.phase === 'open') { b(S, x); m.step(S, x); } addEventListener('pointerdown', e => { L.at = e.timeStamp; L.heard = performance.now(); }, true); new MutationObserver(() => { if (L.drawn && !L.off && !box.classList.contains('fresh')) L.off = performance.now(); }).observe(box, { attributes: true });
+      requestAnimationFrame(() => requestAnimationFrame(() => { const end = performance.now() + 1200; while (performance.now() < end); L.drawn = performance.now(); })); while (S.phase !== 'after' && !S.done) { b(S, x); m.step(S, x); } });
+    await sleep(250); await t.tap([195, 300]); await p.waitForFunction(() => window.__hears.off, null, { timeout: 8000, polling: 30 }).catch(() => {});
+    const L = await p.evaluate(() => { const L = window.__hears, box = document.getElementById('results'), up = box.classList.contains('on'); document.getElementById('afterBtn').click(); return { up, before: L.drawn - L.at, heard: L.heard - L.drawn, read: window.__course.readAt() - L.drawn }; });
+    ok(L.up && L.read >= READ, 'the day\'s result, touched before it was drawn and heard after: it could be left before it had been up for ' + READ + ' ms: ' + JSON.stringify(L)); notes.push('a phone that hears late: a touch from ' + Math.round(L.before) + ' ms before the result was drawn, heard ' + Math.round(L.heard) + ' ms after, left it ' + Math.round(L.read) + ' ms to be read');
+    /* frames 300 ms apart: standing on a pad opens its card in the player's time, not in sim time (it took five of them) */
+    const frames = await p.evaluate(() => new Promise(res => { const C = window.__course, S = C.state(), a = C.ctx().map.places.clubhouse, raf = window.requestAnimationFrame, box = document.getElementById('place'); let n = -1;
+      window.requestAnimationFrame = cb => setTimeout(() => raf(now => { cb(now); if (cb.name !== 'frame') return; if (n < 0) { box.classList.remove('on'); Object.assign(S.player, { x: a.x, y: a.y, vx: 0, vy: 0, go: false, dir: -1, mode: 'walk' }); } n++; if (box.classList.contains('on') || n > 12) { window.requestAnimationFrame = raf; res(n); } }), 300); }));
+    ok(frames <= 3, 'with frames 300 ms apart, a card took ' + frames + ' of them to open under someone standing on its pad');
+    /* a question on a button, tapped once its time is up and before the page has put the button's own words back: they still come back */
+    const q = await p.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), $ = id => document.getElementById(id); $('closePlace').click(); await wait(500); $('nightStaff').click(); await wait(500); [...document.querySelectorAll('#staffList button')].find(b => /Move or let go/.test(b.textContent)).click(); await wait(500);
+      const b = [...document.querySelectorAll('#crewMore button')].find(e => /^Let .* go/.test(e.textContent)), was = b.textContent, t0 = performance.now(); b.click(); await wait(3900); while (performance.now() < t0 + 4060); b.click(); const ask = b.textContent; await wait(4300); return [was, ask, b.textContent]; });
+    ok(/^Sure\? /.test(q[1]) && q[2] === q[0], 'a question asked again as its time ran out should still give the button its words back: ' + JSON.stringify(q));
+    ok(t.errors.length === 0, 'a phone that hears late: console errors: ' + t.errors.slice(0, 4).join(' | ')); await t.context.close(); }
 
   /* 5: nobody at the barn. Dawn runs fast, the line gives no order that a hire has, and the day is fast between your jobs and never with a group of yours waiting */
   let plain = 0; for (let i = 1; i < 900 && !plain; i++) { const x = sim.startShift(mk(i, crew.slice(0, 3)), CONFIG, MAP); if (!x.sit && !x.event) plain = i; }

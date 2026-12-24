@@ -630,16 +630,20 @@ addEventListener('pointerdown', e => { pressAt = heardAt(e); }, true);
 addEventListener('click', e => { clickAt = heardAt(e); if (e.detail && layer && pressAt < frontAt && layer.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 /* THE DAY'S RESULT IS READ BEFORE IT IS LEFT. It comes up by itself, under a thumb that was already on its way. No press on it counts until it
    has been on the screen for READ_MS, in the player's own time and from the frame that first drew it (resAt). When the finger landed is the
-   event's own time: on a slow phone a touch from before is handed over after. */
+   event's own time: on a slow phone a touch from before is handed over after. That is why an early press can only ever put the moment later
+   (readBy): one from before the first drawing, heard after it, once counted from itself, and let the next press through long before the
+   result had been up for READ_MS. And the finger's time is the only judge. `fresh` is the page's word that it is still being read, and takes nothing away
+   from a button: its timer runs late on a busy phone, and a press made after the moment was lost to it. */
 const READ_MS = 700; let resAt = Infinity, landed = 0;
 function resultUp() {
-  const el = $('results'); resAt = Infinity; clearTimeout(resultUp.t); el.classList.toggle('fresh', !bot);   // (its buttons take nothing till then: index.html)
+  const el = $('results'); resAt = Infinity; clearTimeout(resultUp.t); el.classList.toggle('fresh', !bot);
   requestAnimationFrame(() => requestAnimationFrame(() => readBy(performance.now())));
 }
-function readBy(from) { resAt = from + READ_MS; clearTimeout(resultUp.t); resultUp.t = setTimeout(() => $('results').classList.remove('fresh'), Math.max(0, resAt - performance.now())); }
+function readBy(from) { resAt = resAt < Infinity ? Math.max(resAt, from + READ_MS) : from + READ_MS; clearTimeout(resultUp.t); resultUp.t = setTimeout(() => $('results').classList.remove('fresh'), Math.max(0, resAt - performance.now())); }
 /* a thumb that is still tapping has not begun to read: each early press starts the moment again */
-addEventListener('pointerdown', e => { landed = e.timeStamp; if (landed < resAt && resAt < Infinity) readBy(landed); }, true);
-addEventListener('click', e => { if (e.detail && landed < resAt && $('results').contains(e.target) && !bot) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+const unread = e => landed < resAt && !bot && !!e.target && $('results').contains(e.target);
+addEventListener('pointerdown', e => { landed = heardAt(e); if (landed < resAt && resAt < Infinity) readBy(landed); }, true);
+addEventListener('click', e => { if (e.detail && unread(e)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 /* A DOUBLE TAP IS ONE TAP. When a tap changes what is in front (layers), a second one in the same spot straight after was meant for what has
    gone, not for what was under it. It reaches nothing: no button, no line, no ground. */
 const TWICE_MS = 380, TWICE_PX = 44; let lastTap = null, swap = null, spent = false;
@@ -654,7 +658,7 @@ addEventListener('pointerup', e => { if (!spent) tapped(e); }, true);   // the H
 let pressed = null, clicked = null, PR = null;
 function unpress() { if (pressed) pressed.classList.remove('dn'); pressed = null; }
 addEventListener('pointerdown', e => {
-  unpress(); clicked = null; const b = e.target && e.target.closest && e.target.closest('button,summary,#arrow'); if (!b || b.disabled || b.closest('#rtgauthScrim')) return;
+  unpress(); clicked = null; const b = e.target && e.target.closest && e.target.closest('button,summary,#arrow'); if (!b || b.disabled || b.closest('#rtgauthScrim') || unread(e)) return;   // (a button that will not take this press does not answer it)
   pressed = b; PR = b.getBoundingClientRect(); b.classList.add('dn');
   if (e.pointerType === 'touch' && b.id !== 'homePlay') { clicked = b; play('down'); }
 }, true);
@@ -1205,7 +1209,7 @@ function frame(now) {
       if (S.phase !== part || (pace > 1 && !calm())) { pace = 1; acc %= TICK; break; }
     }
     if (acc >= TICK) acc = 0;
-    if (!ended) { hud(false); stand(dt); }
+    if (!ended) { hud(false); stand(real); }   // how long you have stood there is the player's time: by the sim's, a slow phone took seconds to open a card
   }
   if (!paused) travelling();
   if (pin && S && S.player.mode === 'walk' && Math.hypot(S.player.x - pin.x, S.player.y - pin.y) < 1.6) { asked = trip === pin.id ? trip : ''; pin = null; trip = ''; }
@@ -2311,7 +2315,7 @@ function sure(b, ask, sub, go) {
   const gap = clickAt - (b.sureAt || -1e9);                     // from the question going up to the finger, however late the page hears it
   if (gap < 350) return;                                        // one tap that landed twice is not an answer
   if (gap < SURE_MS) { b.sureAt = 0; go(); return; }
-  const was = [...b.childNodes]; b.sureAt = performance.now(); b.textContent = ask; const q = b.firstChild; if (sub) { const sm = document.createElement('small'); sm.textContent = sub; b.append(sm); }
+  const was = b.sureQ && b.firstChild === b.sureQ ? b.sureWas : [...b.childNodes]; b.sureAt = performance.now(); b.textContent = ask; const q = b.sureQ = b.firstChild; b.sureWas = was;   /* its own words, kept: on a slow phone a finger can land after SURE_MS and be heard before the timer has put them back, and the question was then kept as the button's name */ if (sub) { const sm = document.createElement('small'); sm.textContent = sub; b.append(sm); }
   setTimeout(() => { if (b.firstChild === q) b.replaceChildren(...was); }, SURE_MS);
 }
 function buyNow(pid, it) {
@@ -2731,7 +2735,7 @@ window.__course = {
   game: GAME, state: () => S, ctx: () => ctx, info: () => (R ? R.info() : null), store, art: R ? R.artReady : Promise.resolve(false),
   auto(on) { bot = on ? makeBot() : null; }, scale(n) { scale = n; },
   project(x, y, out) { return R ? R.project(x, y, out) : out; },
-  pace: () => pace, pin: () => pin, agent: () => agent, goal: () => goal, tell, line: () => ({ text: $('goalText').textContent, kind: laidAs, now: news.now && news.now.text, waiting: news.q.map(n => n.text) }), pages: () => stack.slice(), night: () => night().map(p => ({ pid: p.pid, cost: p.it.cost, sort: p.sort })), lesson: () => tip, way: to => { WAY.length = 0; return wayTo(to).map(q => [q.x, q.y]); }, mainOf: pid => mainOf(placeCard(S, ctx, pid)), minSec, openPlace: pid => { paintPlace(pid); openSheet('place'); liftCam(pid); },
+  readAt: () => resAt, pace: () => pace, pin: () => pin, agent: () => agent, goal: () => goal, tell, line: () => ({ text: $('goalText').textContent, kind: laidAs, now: news.now && news.now.text, waiting: news.q.map(n => n.text) }), pages: () => stack.slice(), night: () => night().map(p => ({ pid: p.pid, cost: p.it.cost, sort: p.sort })), lesson: () => tip, way: to => { WAY.length = 0; return wayTo(to).map(q => [q.x, q.y]); }, mainOf: pid => mainOf(placeCard(S, ctx, pid)), minSec, openPlace: pid => { paintPlace(pid); openSheet('place'); liftCam(pid); },
   portrait(seed, uniform, size, full, feel) { return R && R.portrait ? R.portrait(seed, uniform, size, full, feel) : ''; },
   /* the share card's capture, for the browser check: what the gate sign said in the picture, and after it */
   async capture() { const m = await import('./share.js?v=1'); R.capture(S, ctx, m.signFor(S.brand.name)); return R.signs(); },

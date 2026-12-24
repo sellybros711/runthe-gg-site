@@ -250,7 +250,6 @@ body.placing #menuBtn,body.placing #foot,body.placing #arrow,body.placing #you,b
 /* THE DAY'S RESULT has the whole screen (2026-12-24): the course behind it in the evening light, how the day went, one thing to put right
    tonight, and two buttons by the thumb. The rest is folded under The whole day. It closes by a choice */
 #results{padding:0;color:var(--cream)}
-#results.fresh button{pointer-events:none}
 #results::before{background:linear-gradient(rgba(13,36,21,.55),rgba(13,36,21,.2) 20%,rgba(23,61,37,.9) 46%,var(--deep) 58%)}
 #results .card{--px:16px;--pb:calc(12px + max(var(--sb),4px));display:flex;flex-direction:column;height:calc(100% - var(--st));max-height:820px;max-width:460px;border-radius:0;background:none;box-shadow:none;text-align:center}
 #results .card>*{flex:none}
@@ -1020,6 +1019,6 @@ body.map .mood,body.placing .mood{display:none!important}
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="vendor/three-start-42X5EEDR.js">
 <link rel="modulepreload" href="vendor/three-core-MRC3I3BI.js">
-<script type="module" src="main.js?v=145"></script>
+<script type="module" src="main.js?v=146"></script>
 </body>
 </html>
