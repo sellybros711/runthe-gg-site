@@ -3382,8 +3382,16 @@
       "v": "6",
       "sha": "304679a667efd2fb"
     },
+    "../courtman.js": {
+      "v": "1",
+      "sha": "7525c2a87311d79a"
+    },
+    "../court3p.js": {
+      "v": "1",
+      "sha": "aa97a7b21fdfed71"
+    },
     "../court.js": {
-      "v": "29",
+      "v": "30",
       "sha": "5af4f0439977a450"
     },
     "../ticker.js": {
