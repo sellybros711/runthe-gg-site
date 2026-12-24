@@ -5,14 +5,14 @@
  * A FINISH IS A ROW OF NUMBERS. One model reads it, so a new finish is a line here and its name in `CONFIG.items`, never a new model.
  * WHAT MOVES COSTS NO DRAW CALL. It is a run of corners in those meshes with a pose for the time (`moves`). Drawing only. */
 import * as THREE from './three.min.js?v=1';
-import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE, W, Zof } from './props.js?v=35';
-import { ART } from './art.js?v=28';
-import { canvasTex } from './room.js?v=79';
-import { wallSpot, facing } from './pieces.js?v=35';
-import { placeOf } from './map.js?v=32';
+import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE, W, Zof } from './props.js?v=50';
+import { ART } from './art.js?v=43';
+import { canvasTex } from './room.js?v=94';
+import { wallSpot, facing } from './pieces.js?v=50';
+import { placeOf } from './map.js?v=51';
 import { late } from './late.js?v=1';
 /* a late file too, so it is asked for as this one was (late.js) */
-const { hang, PINS } = await late('./art2.js?v=26');
+const { hang, PINS } = await late('./art2.js?v=41');
 
 hang(canvasTex);
 
@@ -25,7 +25,9 @@ export const NEW_PIECES = {
   /* a house act's photo, one for each of them: [behind, clothes, skin, hair, how the hair sits] */
   frame: { styles: {
     gloria: { p: [0x7a3a4a, 0x6a1f5a, 0xe6b48c, 0xd8d2ca, 'bun'] }, otto: { p: [0x3a5a5a, 0x7a2430, 0xf2c9a1, 0x8a8884, 'thin'] }, mabel: { p: [0x7a4a2a, 0xe0a030, 0x7a4b2e, 0x1c1512, 'big'] }, linus: { p: [0x8a6a3a, 0x26407a, 0xe6b48c, 0x15120f, ''] },
-    teddy: { p: [0x3a5a4a, 0xb8542a, 0xf0c4a8, 0x6a4a2c, 'hat'], g: 1 }, josie: { p: [0x5a3a2a, 0x2f6f6a, 0xf6d7b8, 0xa8432a, 'long'], g: 1 }, wes: { p: [0x7a5a3a, 0x2a2422, 0x8f5b3a, 0x1c1512, 'long'], g: 1 }, nan: { p: [0x4a4a6a, 0x8a9a5a, 0xe6b48c, 0xc9c4ba, 'long'], g: 1 } } },
+    teddy: { p: [0x3a5a4a, 0xb8542a, 0xf0c4a8, 0x6a4a2c, 'hat'], g: 1 }, josie: { p: [0x5a3a2a, 0x2f6f6a, 0xf6d7b8, 0xa8432a, 'long'], g: 1 }, wes: { p: [0x7a5a3a, 0x2a2422, 0x8f5b3a, 0x1c1512, 'long'], g: 1 }, nan: { p: [0x4a4a6a, 0x8a9a5a, 0xe6b48c, 0xc9c4ba, 'long'], g: 1 },
+    halfpast: { p: [0x24344a, 0x7a35c8, 0x8f5b3a, 0xe8c860, ''], d: 1 }, nora: { p: [0x7a3a3a, 0x1f8a5a, 0xf0c4a8, 0xc05a26, 'long'], m: 1 },
+    wetcoats: { p: [0x4a5a6a], four: [[-0.145, 0.105, 0xe88a2c, 0xf0c4a8, 0x2a3a4a], [0.145, 0.115, 0x24508a, 0xe6b48c, 0x1c3a66], [0.075, -0.035, 0x3f8a4a, 0x7a4b2e, 0x15120f], [-0.07, -0.05, 0xd23c2a, 0xa86f48, 0x1c1512]] } } },
   piano: { h: 1, styles: {
     walnut: { wood: 0x6b3a20, top: 0x8a5230, seat: 0x7a1f28 },
     ebony: { wood: 0x1c181a, top: 0x2c2628, seat: 0xa8262b },
@@ -159,12 +161,18 @@ const MAKE = {
     const { B, M, s } = c, [bg, top, skin, hair, how] = s.p, cy = 1.72, X = 0.3, Y = 0.37, z = 0.034, el = (x, y, rx, ry, col, dz) => { B.push(x, y, z + dz, Q, 0, 0, 1, 1, 1); B.disc(0, 0, 0, rx, col, null, 16, ry / rx); B.pop(); };
     B.as(WOOD).mould(0, cy, [[X + 0.05, Y + 0.05, 0], [X + 0.05, Y + 0.05, 0.045], [X + 0.03, Y + 0.03, 0.06], [X, Y, 0.032]], 0x4a2614); M.mould(0, cy, [[X + 0.004, Y + 0.004, 0.036], [X + 0.004, Y + 0.004, 0.044], [X - 0.012, Y - 0.012, 0.034]], GD);
     B.as(PLAIN).patch(-X, X, cy - Y, cy + Y, z - 0.004, CREAM); B.patch(-0.225, 0.225, cy - 0.22, cy + 0.3, z - 0.002, bg); B.patch(-0.225, 0.225, cy - 0.22, cy - 0.1, z - 0.001, tone(bg, 0.6)); el(0.06, cy + 0.12, 0.15, 0.15, tone(bg, 1.35), 0);
+    /* a band is four of them in their coats, shoulder to shoulder */
+    if (s.four) { s.four.forEach(([x, up, coat, face, hat], i) => { const q = cy + up, d = 0.002 + i * 0.007; B.push(0, 0, d); B.tri([x - 0.098, cy - 0.22, z], [x + 0.098, cy - 0.22, z], [x + 0.066, q - 0.052, z], coat); B.tri([x - 0.098, cy - 0.22, z], [x + 0.066, q - 0.052, z], [x - 0.066, q - 0.052, z], coat); B.patch(x - 0.004, x + 0.004, cy - 0.22, q - 0.06, z + 0.001, tone(coat, 0.6)); el(x, q + 0.02, 0.061, 0.06, hat, 0.001); el(x, q, 0.052, 0.058, face, 0.002); B.patch(x - 0.05, x + 0.05, q + 0.026, q + 0.05, z + 0.003, hat); for (const k of [-1, 1]) B.patch(x + k * 0.02 - 0.006, x + k * 0.02 + 0.006, q - 0.004, q + 0.011, z + 0.004, INK); B.patch(x - 0.016, x + 0.016, q - 0.032, q - 0.024, z + 0.004, 0x9a3a34); B.pop(); }); M.bx(-0.07, 0.07, cy - 0.3, cy - 0.265, z - 0.002, z + 0.004, GD, { r: 0.004 }); return; }
     const y = cy + 0.09; if (how === 'big') el(0, y + 0.035, 0.125, 0.12, hair, 0.002); if (how === 'long') { el(0, y - 0.01, 0.098, 0.125, hair, 0.002); }
     B.tri([-0.15, cy - 0.22, z + 0.003], [0.15, cy - 0.22, z + 0.003], [0.1, y - 0.1, z + 0.003], top); B.tri([-0.15, cy - 0.22, z + 0.003], [0.1, y - 0.1, z + 0.003], [-0.1, y - 0.1, z + 0.003], top); B.patch(-0.028, 0.028, y - 0.12, y - 0.05, z + 0.004, tone(skin, 0.86));
     if (how !== 'thin') el(0, y + 0.026, 0.083, 0.083, hair, 0.005); el(0, y, 0.072, 0.082, skin, 0.006); if (how !== 'thin') B.patch(-0.066, 0.066, y + 0.05, y + 0.078, z + 0.007, hair); else for (const k of [-1, 1]) el(k * 0.07, y + 0.01, 0.016, 0.03, hair, 0.007);
     if (how === 'bun') el(0, y + 0.115, 0.036, 0.034, hair, 0.007); if (how === 'hat') { B.patch(-0.115, 0.115, y + 0.045, y + 0.062, z + 0.008, tone(hair, 0.8)); B.patch(-0.066, 0.066, y + 0.06, y + 0.125, z + 0.008, hair); }
     for (const k of [-1, 1]) B.patch(k * 0.028 - 0.008, k * 0.028 + 0.008, y - 0.004, y + 0.016, z + 0.008, INK); B.patch(-0.024, 0.024, y - 0.044, y - 0.034, z + 0.008, 0x9a3a34);
     if (s.g) { B.push(0, 0, 0, 0, 0, 0); el(-0.03, cy - 0.15, 0.062, 0.05, 0xd98a3a, 0.008); el(-0.03, cy - 0.15, 0.016, 0.016, INK, 0.009); B.pop(); B.push(0.03, cy - 0.135, z + 0.009, 0, 0, 0.35).patch(0, 0.19, -0.009, 0.009, 0, 0x3a2014).pop(); }
+    /* a DJ: his headphones, and a deck each side of him */
+    else if (s.d) { for (const k of [-1, 1]) { el(k * 0.08, y, 0.022, 0.034, 0x2ad0c8, 0.009); el(k * 0.105, cy - 0.17, 0.066, 0.036, 0x18161c, 0.009); el(k * 0.105, cy - 0.17, 0.022, 0.013, k < 0 ? 0xe84a9a : 0x2ad0c8, 0.01); } B.patch(-0.062, 0.062, y + 0.083, y + 0.097, z + 0.009, 0x24222c); B.patch(-0.225, 0.225, cy - 0.22, cy - 0.204, z + 0.011, 0x24222c); }
+    /* a comic: the microphone up, and round glasses */
+    else if (s.m) { B.push(0.05, cy - 0.085, z + 0.009, 0, 0, 0.35).patch(-0.011, 0.011, -0.09, 0.05, 0, 0x1c1a1e).pop(); el(0.03, cy - 0.028, 0.024, 0.026, 0xb4bac2, 0.01); el(0.058, cy - 0.11, 0.024, 0.022, skin, 0.011); for (const k of [-1, 1]) B.push(k * 0.028, y + 0.006, z + 0.009, Q).hoop(0, 0, 0, 0.021, 0.0035, INK, 10, 3).pop(); }
     else { B.patch(-0.19, 0.19, cy - 0.215, cy - 0.17, z + 0.008, 0xf8f2e4); for (let i = 0; i < 12; i++) B.patch(-0.18 + i * 0.031, -0.168 + i * 0.031, cy - 0.197, cy - 0.17, z + 0.009, INK); }
     M.bx(-0.07, 0.07, cy - 0.3, cy - 0.265, z - 0.002, z + 0.004, GD, { r: 0.004 });
   },

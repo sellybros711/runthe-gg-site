@@ -1,34 +1,15 @@
 /* Run The Pub: the front of the building, seen from the street.
  *
  * The owner, 2026-12-22, of a golden hour scene another game made: "Option 3 and make no mistakes and I want maximum
- * detail". Option 3 was: a street view of the pub for the home screen, then that look in the live game.
- *
- * The room is a cutaway: it has no south wall, no east face, no upper floor and no roof, because you play looking
- * down into it. From the street that reads as a stage set. This file is the rest of the building, shown only for the
- * street view (`render.js` hides it while you play): a brick front with real openings, so the room you built is what
- * shows through the glass; a painted timber shopfront with the pub's own name on the fascia; an upper floor with lit
- * windows; a cornice, a parapet, a roof and a chimney; the east side with an old painted sign; lamps, string lights,
- * flower boxes and baskets.
- *
- * It is drawn the way the room is: boxes in the pixel board material, bricks painted on a canvas, glows as sprites.
- * No picture files. Nothing here is part of the game's rules.
- *
- * Sizes are in the room's own units (`room.js` W, Zof; a wall is 3.4 high). The front wall stands at y = 0, the east
- * wall at x = map.w + 0.2, and the street is y < 0. */
+ * detail". (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=79';
-import { bench, barrel, crate, wheelie, keg, basket, windowBox, swan } from './outdoors.js?v=22';
+import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=94';
+import { bench, barrel, crate, wheelie, keg, basket, windowBox, swan } from './outdoors.js?v=37';
 
 const GROUND = 3.4, TOP = 6.3, ROOF = 6.62;   // the shopfront's height, the upper floor's, the parapet's
 const IRON = 0x18181b;
 /* THE FRONT IS YOUR PUB (the owner, 2026-12-22: "the bar exterior also matches your bar and I want it to resemble a much
-   dive-ier bar to start and it should change to reflect your bar as you upgrade"). `opt.grade` is 0 to 1: how far the
-   pub has come (its levels and its chapter, `frontGrade`). A new pub is a dive from the street: bare timber, a plywood
-   board with the name stencilled on, boarded top lights, a taped pane, one bare bulb, dark rooms upstairs, a bin and
-   crates on the pavement, a tag on the side wall. Each step up shows: paint, a real fascia, lamps, lit rooms, flower
-   boxes, string lights, barrels, a bench, baskets, gold lines, dentils and quoins, and at the top a ring of bulbs.
-   Two pieces answer for themselves: the Door and sign level paints the shopfront, the Lamps level hangs the lights.
-   The pub's vibe picks the paint and the neon in the window. `STEPS` is where each thing arrives. */
+   dive-ier bar to start and it should change to reflect your bar as you upgrade"). (WHY.md) */
 export const STEPS = { toplights: 0.14, fascia: 0.12, trade: 0.3, boxes: 0.3, barrels: 0.3, keystones: 0.4, gold: 0.45, bench: 0.5, baskets: 0.5, dentils: 0.5, quoins: 0.5, allBaskets: 0.75, allBoxes: 0.75, marquee: 0.85 };
 const PAINTS = { dive: [0x24262a, 0x18191c], pub: [0x1d3a2a, 0x16301f], sports: [0x1e3358, 0x15264a], lounge: [0x4f1d28, 0x3a141c], party: [0x45265f, 0x331b48], wine: [0x40203a, 0x2e162a], cocktail: [0x1b1b20, 0x101014] };
 const NEONS = { dive: '#ff4f8b', pub: '#ffb84a', sports: '#5fd0ff', lounge: '#ff7a5a', party: '#c77dff', wine: '#ff5a7a', cocktail: '#5fffd0' };
@@ -116,9 +97,7 @@ function paintRoom(g, w, h, seed, on) {
   else { g.fillStyle = '#1c1512'; const cx = w * (0.42 + r() * 0.16), cy = h - 14; g.beginPath(); g.ellipse(cx, cy, 15, 11, 0, 0, 7); g.fill(); g.beginPath(); g.arc(cx + 11, cy - 13, 8, 0, 7); g.fill(); g.beginPath(); g.moveTo(cx + 5, cy - 18); g.lineTo(cx + 7, cy - 27); g.lineTo(cx + 12, cy - 20); g.fill(); g.beginPath(); g.moveTo(cx + 12, cy - 20); g.lineTo(cx + 17, cy - 27); g.lineTo(cx + 18, cy - 17); g.fill(); }
 }
 
-/* WHERE THE FRONT IS OPEN: the door, then the big panes left and right of it, each [x0, x1, height0, height1]. The room
-   uses it too: it is where the low sun comes in (`sunlight.js`), so the light on the floor is this shopfront's.
-   `frontHoles` adds how many tall lights the bars cut each one into, and 0 for the door, which has no bars. */
+/* WHERE THE FRONT IS OPEN: the door, then the big panes left and right of it, each [x0, x1, height0, height1]. (WHY.md) */
 const SILL = 0.72, HEAD = 2.34, LIGHT = 2.72, DH = 2.64;   // the big panes, a transom at HEAD, then small top lights up to LIGHT
 function openings(map) {
   const X0 = -0.2, X1 = map.w + 0.2, dx = map.doorIn[0], D0 = dx - 0.78, D1 = dx + 0.78;
@@ -213,9 +192,7 @@ export function buildFront(map, layout, opt = {}) {
   left.concat(right).forEach(([a, b], i) => pane(a, b, i));
   /* the door bay: a fanlight over the room's own frame, and brass numbers on the pier */
   timber.box(D0, D1, YF - 0.08, YF + 0.02, DH - 0.06, DH, GREEN);
-  /* THE FASCIA. A dive has a sheet of ply screwed over the old board, the name stencilled on in black and a strip of
-     lead above. Then a painted board the width of the front with the name in gold and a stone cornice, gold lines, dentils
-     under the cornice, and at the top a ring of bulbs round it. */
+  /* THE FASCIA. (WHY.md) */
   const F0 = 2.96, F1 = 3.52, ply = !has('fascia');
   const board = (t, x0, x1, h0, h1, glowK) => { const m = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) / K, h1 - h0), new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: glowK, transparent: true, roughness: 0.5, depthWrite: false })); m.position.set(W((x0 + x1) / 2), (h0 + h1) / 2, Zof(YF - (ply ? 0.147 : 0.207))); group.add(m); return m; };
   const nameW = Math.max(1.6, D0 - X0 - 0.5);
@@ -441,7 +418,7 @@ export function buildFront(map, layout, opt = {}) {
   update(0, 1);
   const dispose = () => { group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map !== glowTex && o.material.dispose) o.material.dispose(); }); for (const t of temps) t.dispose(); };
   /* OPEN HANGS IN THE WINDOW TO THE RIGHT OF THE DOOR (the owner, 2026-12-22: "Can we put the open sign in the window to
-     the right of the door"). This is that pane: its middle, and the room the sign has, a little inside the frame. */
+     the right of the door"). (WHY.md) */
   const ob = right[0] || left[left.length - 1];
   const openSpot = ob ? { x: (ob[0] + ob[1]) / 2, h: (SILL + HEAD) / 2, w: (ob[1] - ob[0]) - 0.24, tall: HEAD - SILL - 0.2 } : null;
   return { group, update, dispose, glassMesh, openSpot, key: frontKey(map, layout, snow, opt) };

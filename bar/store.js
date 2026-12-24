@@ -1,36 +1,7 @@
 /* Run The Pub: where a bar is kept.
  *
- * SIGNED IN, THE SERVER OWNS THE BAR. When a night ends the page files it: its number, its command log and
- * its checksum. The server plays the night again with the same sim and keeps its own bar, so cash, stars and
- * unlocks are never the page's word. Nothing is sent on a timer, a frame or a poll, and a filed night is
- * never sent again.
- *
- * LOCAL FIRST. The bar and every unfiled night are in localStorage, so a guest can play, a dropped
- * connection loses nothing, and a refresh mid-night starts that same night again.
- *
- * A PLAYED NIGHT IS NEVER DROPPED (the hub, 2026-12-01, after another game lost one). A night the server
- * will not take stays on this device, the bar plays on, and it is sent again the next time the page opens.
- *
- * A GUEST'S BAR GOES WITH THEM ON SIGN IN. Into an account that never played, the unfiled nights are filed
- * one by one and the server plays each. A bar from before its nights were kept (an older save, or more nights
- * than a device keeps) is moved over once as a claim. An account that already has a bar keeps it.
- *
- * THREE PUBS (the owner, 2026-12-03). A store is one slot. Slot 1 keeps the old keys, so a pub saved before
- * slots came is slot 1; slots 2 and 3 add `.s2` and `.s3`. Only slot 1 ever looks at the oldest save (v1).
- *
- * BEFORE THE NIGHT (`pre`): what the player changed on the home screen (their look, the pub's name) is a list
- * of commands for the night not yet opened, kept here with that night's number so a refresh keeps it. The page
- * sends them at the start of the night, so they are in its log and the server plays them too.
- *
- * THE NIGHT IN PROGRESS (`mid`) is on this device, and beside the account's pub too (`sendMid`, `takeMid`), so a night
- * finished on one phone is there on another before it is opened tomorrow.
- *
- * THE DAILY GIFT (`gift`) is the server's to give: whether one is ready, and what this pub is owed, come with the pub (`sync`)
- * and with the answer to opening one (`openGift`). What is owed is kept here too, so a refresh with no signal still has it. The
- * page puts it in the night (`owed`), and it is owed until a filed night has banked it.
- *
- * Every storage call is wrapped: private windows and blocked storage throw, and the game must still play. */
-import { newBar, upgradeBar, giftPiece } from './sim.js?v=81';
+ * SIGNED IN, THE SERVER OWNS THE BAR. (WHY.md) */
+import { newBar, upgradeBar, giftPiece } from './sim.js?v=96';
 
 export const KEY = 'rtbar.v2', OLD_KEY = 'rtbar.v1', BACKUP_KEY = 'rtbar.prev';
 export const QUEUE_MAX = 150;
@@ -67,8 +38,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
     write();
     return mem;
   }
-  /* A BAR IS NEVER REPLACED WITHOUT A COPY (the owner, 2026-12-02: a refresh after signing in "started over").
-     Before a bar gives way to another, the furthest one this device has seen is kept here. */
+  /* A BAR IS NEVER REPLACED WITHOUT A COPY (the owner, 2026-12-02: a refresh after signing in "started over"). (WHY.md) */
   function backup(b) {
     if (!b || b.night <= 1) return;
     let prev = null; try { prev = clean(JSON.parse(get(BK))); } catch (e) { prev = null; }
@@ -93,9 +63,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
   }
   /* is a night in progress kept for this bar */
   function midFor(b) { let m = null; try { m = JSON.parse(get(MK)); } catch (e) { m = null; } return !!(m && m.night === b.night && m.seed === b.seed && Array.isArray(m.log) && m.tick > 0); }
-  /* THE NIGHT IN PROGRESS FROM THE ACCOUNT (the owner, 2026-12-13: a finished night follows you to another phone). The
-     server hands it back with the pub. It is taken when it is for this pub's night and further on than what this
-     device holds. The page plays it again like its own. */
+  /* THE NIGHT IN PROGRESS FROM THE ACCOUNT (the owner, 2026-12-13: a finished night follows you to another phone). (WHY.md) */
   function takeMid(m, b) {
     if (!m || !b || m.night !== b.night || m.seed !== b.seed || !Array.isArray(m.log) || !(m.tick > 0)) return;
     let mine = null; try { mine = JSON.parse(get(MK)); } catch (e) { mine = null; }
@@ -162,16 +130,13 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
     pre() { let p = null; try { p = JSON.parse(get(PK)); } catch (e) { p = null; } const b = read().bar; return p && p.night === b.night && p.seed === b.seed && Array.isArray(p.cmds) ? p.cmds : []; },
     addPre(cmd) { const b = read().bar, cmds = this.pre().concat([cmd]); try { if (ls) ls.setItem(PK, JSON.stringify({ night: b.night, seed: b.seed, cmds })); } catch (e) {} },
     /* THE NIGHT IN PROGRESS, so a refresh or a closed tab picks up where it was: the commands so far and the tick, for the
-       night this slot's bar is on. Kept on this device only. A change to the game's numbers keeps it: the page plays the
-       commands again under today's numbers, as the server will. */
+       night this slot's bar is on. (WHY.md) */
     mid() { let m = null; try { m = JSON.parse(get(MK)); } catch (e) { m = null; } const b = read().bar; return m && m.night === b.night && m.seed === b.seed && Array.isArray(m.log) && m.tick > 0 ? m : null; },
     keepMid(tick, log, sum) { const b = read().bar; try { if (ls) ls.setItem(MK, JSON.stringify({ night: b.night, seed: b.seed, v: cfg.version, tick, log, sum })); } catch (e) {} },
     dropMid() { try { if (ls) ls.removeItem(MK); } catch (e) {} },
     /* did the account just hand this device a night in progress (asked once: the page starts the night again on it) */
     midArrived() { const c = midCame; midCame = false; return c; },
-    /* SEND THE NIGHT IN PROGRESS TO THE ACCOUNT, at rest: the night card came up, or the tab was hidden. Never on a
-       timer, and never the same one twice. Only when the account's pub is this one, with nothing waiting to be filed.
-       `leaving` asks the browser to finish the send after the page has gone, when it is small enough to be allowed. */
+    /* SEND THE NIGHT IN PROGRESS TO THE ACCOUNT, at rest: the night card came up, or the tab was hidden. (WHY.md) */
     sendMid(leaving) {
       const d = read(), s = who(), m = this.mid();
       if (!s || d.uid !== s.userId || d.debug || !d.kept || d.queue.length || !m) return Promise.resolve('skip');
@@ -188,9 +153,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
       try { if (ls) for (const k of [K, BK, PK, MK, GK, OK]) if (k) ls.removeItem(k); } catch (e) {}
       mem = null; gift = giftMem = null; return true;
     },
-    /* the gifts, for the home: null when none are offered (a guest, no signal yet, a database without them). `n` opened so far,
-       `ready` when today's is not: said by the server, or by its own countdown once a day has turned with the page open. The
-       server still has the last word when one is opened. */
+    /* the gifts, for the home: null when none are offered (a guest, no signal yet, a database without them). (WHY.md) */
     gift() { const s = who(); return gift && s && gift.uid === s.userId ? { n: gift.n, ready: gift.ready || Date.now() >= gift.until, items: (giftKept() || { items: [] }).items } : null; },
     /* what this pub is owed and has not had, as commands for the night: the gifts sent to it in order, then the pieces the
        account has that this pub does not. `banked` and `owned` are the night's own. */
@@ -246,7 +209,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
           write(); return d.queue.length ? drain(d) : 'saved';
         }
         /* The account has a pub nobody ever played (a signed-in visit made it, from another seed), and this device is in
-           its own first night or has just played it. The account starts from this device's pub, so that night is not lost. */
+           its own first night or has just played it. (WHY.md) */
         if (never && !d.debug && d.kept && d.start && d.start.night === 1 && d.start.seed !== sb.seed && (d.queue.length ? d.queue[0].no === 1 : d.bar.night === 1) && (d.queue.length || midFor(d.bar))) {
           const z = await call('reset', { seed: d.start.seed });
           if (z && z.status === 200 && z.body && z.body.bar && z.body.bar.seed === d.start.seed) { write(); return d.queue.length ? drain(d) : 'saved'; }

@@ -7,16 +7,16 @@
  * made one at a time between frames (`fill` finds the <img data-snap> that are waiting and fills them), and kept
  * for the visit. */
 import * as THREE from './three.min.js?v=1';
-import { createPeople, peopleReady } from './people.js?v=43';
-import { studio, chrome } from './look.js?v=13';
-import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=79';
-import { createBottleSet, stockOf } from './bottles.js?v=8';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=134';
-import { buildMap, defaultLayout } from './map.js?v=32';
+import { createPeople, peopleReady } from './people.js?v=51';
+import { studio, chrome } from './look.js?v=28';
+import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=94';
+import { createBottleSet, stockOf } from './bottles.js?v=23';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=149';
+import { buildMap, defaultLayout } from './map.js?v=51';
 
 export function createSnap(cfg) {
   let R = null, people = null, scene = null, cam = null, env = null, rim = null;
-  const cache = new Map(), size = 384, KEEP = 200;   // more than any one page shows; past it the oldest picture goes
+  const cache = new Map(), size = 384, KEEP = 260;   // more than the wardrobe and any one page show; past it the oldest picture goes
   function init() {
     if (R) return true;
     try {
@@ -34,17 +34,33 @@ export function createSnap(cfg) {
     people = createPeople(THREE, scene, { W: (x) => x, Zof: (y) => y, C, MAXF: 4, near: 1 });
     return true;
   }
+  /* one of the cast (cast.js, asked for the first time one is wanted), with what they carry: the waist up, or `full`. `prop` is the thing alone */
+  let castIn = null, castComing = null, stage = null;
+  const loadCast = () => (castComing = castComing || late('./cast.js?v=1').then((M) => { castIn = M; }));
+  function member(id, how) {
+    if (!castIn) { loadCast(); return null; } const c = castIn.castOf(id); if (!c || !init()) return '';
+    if (how === 'prop') { const g = new THREE.Group(); g.add(c.build().mesh(painted({ roughness: 0.6 }))); return take(g, [0.5, 0.5, 1.6]); }
+    stage = stage || castIn.createCast(scene); const n = Math.min(3, c.people.length), wide = (n - 1) * 0.33; let top = 0;
+    people.begin(); stage.begin();
+    for (let i = 0; i < n; i++) { const at = stage.put((...a) => people.put(...a, 1), id, i, 'snap' + i, n === 3 ? [0, -0.62, 0.62][i] : n === 2 ? [-0.33, 0.33][i] : 0, n === 3 && i ? -0.35 : 0, 0.35, 'stand', 0.6, 0, {}); top = Math.max(top, at.head.y); }
+    people.end(); stage.end();
+    cam.fov = 24; cam.near = 0.1; cam.far = 40; cam.updateProjectionMatrix(); const far = 1 + wide * 1.1;
+    if (how === 'full') { cam.position.set(0.6, top * 0.6 + 0.4, 4.6 * far); cam.lookAt(0, top * 0.6, 0); } else { cam.position.set(0.35, top + 0.36, 2.95 * far); cam.lookAt(0, top + 0.09, 0); }
+    const url = shot(); people.begin(); people.end(); stage.begin(); return url;
+  }
   const shot = () => { R.render(scene, cam); return R.domElement.toDataURL('image/png'); };
 
   /* a person from the waist up, turned a little toward you: their own look, or a uniform in opts. `full` stands them in
-     the picture head to toe, for a build. */
+     the picture head to toe, for a build. 'head' comes in close on a haircut, 'top' shows the clothes to the knee. */
   function person(look, opts, full) {
     if (!peopleReady() || !init()) return null;
     people.begin(); const at = people.put('snap', 0, 0, 0.35, 'stand', 0.6, 0, look, opts || {}, 1); people.end();
     /* frame the head and shoulders around the head bone the rig reports */
     const hy = at && at.head && isFinite(at.head.y) && at.head.y > 0.3 && at.head.y < 4 ? at.head.y : 1.6;
     cam.fov = 24; cam.near = 0.1; cam.far = 40; cam.updateProjectionMatrix();
-    if (full) { cam.position.set(0.6, hy * 0.6 + 0.4, 4.4); cam.lookAt(0, hy * 0.6, 0); }
+    if (full === 'head') { cam.position.set(0.42, hy + 0.42, 2.05); cam.lookAt(0.02, hy + 0.2, 0); }
+    else if (full === 'top') { cam.position.set(0.4, hy + 0.12, 2.75); cam.lookAt(0, hy - 0.21, 0); }
+    else if (full) { cam.position.set(0.6, hy * 0.7 + 0.4, 4.9); cam.lookAt(0, hy * 0.7, 0); }
     else { cam.position.set(0.35, hy + 0.36, 2.5); cam.lookAt(0, hy + 0.12, 0); }
     const url = shot();
     people.begin(); people.end();
@@ -115,7 +131,7 @@ export function createSnap(cfg) {
   const short = (id) => { const m = buildMap(pub()); m.stools = m.stools.slice(0, 1); m.counter = { ...m.counter, y0: id === 'shelf' ? 11.4 : 10.6, y1: 12.2 }; return m; };
 
   /* something you furnish with, on the floor or on the wall. A table wears its level. */
-  const PART = { disco: (q) => q.y < 2.78, stage: (q) => q.y < 1.55 && !(q.z < Zof(1.6) && Math.abs(Math.abs(q.x - W(1)) - 0.9) < 0.12 && q.y > 0.4) };   // most of a mirror ball is its cord, and the truss over the stage would shrink what stands on it
+  const PART = { dart: (q) => q.y > 0.5, disco: (q) => q.y < 2.78, stage: (q) => q.y < 1.55 && !(q.z < Zof(1.6) && Math.abs(Math.abs(q.x - W(1)) - 0.9) < 0.12 && q.y > 0.4) };   // most of a mirror ball is its cord, and the truss over the stage would shrink what stands on it
   function piece(id, lv, fin) {
     const def = cfg.items[id]; if (!def || !init()) return null;
     const wall = def.cat === 'wall', was = setTableLevel(lv || 1);
@@ -176,7 +192,8 @@ export function createSnap(cfg) {
   }
   function make(key) {
     const [kind, a, b, c] = key.split(':'), read = (t) => t ? JSON.parse(decodeURIComponent(t)) : {};
-    if (kind === 'p') return person(+a, read(b), c === 'full');
+    if (kind === 'p') return person(+a, read(b), c);
+    if (kind === 'c') return member(a, b);
     if (kind === 'i') return piece(a, +b, c);
     if (kind === 'u') return upgrade(a);
     if (kind === 'l') return level(a, +b, read(c));
@@ -192,28 +209,37 @@ export function createSnap(cfg) {
   const put = (im) => { const u = cache.get(im.dataset.snap); if (u && im.src !== u) { im.src = u; im.classList.add('on'); } };
   const stop = (root) => { const i = roots.indexOf(root); if (i >= 0) roots.splice(i, 1); };
   function fill(root) { stop(root); roots.push(root); for (const im of root.querySelectorAll('img[data-snap]')) put(im); go(); }
+  /* PICTURES ASKED FOR BY NAME, before what shows them is on the screen (the wardrobe): done when every one is made. The last to ask goes first, and
+     `slow` leaves the page time between two. */
+  const asks = [];
+  const ready = (keys, slow) => new Promise((ok) => { asks.push({ keys, slow, ok }); go(); });
+  const todo = () => { for (let i = asks.length - 1; i >= 0; i--) { const a = asks[i]; a.keys = a.keys.filter(k => !cache.has(k)); if (!a.keys.length) { asks.splice(i, 1); a.ok(); } } return asks.reduce((n, a) => (!n || !a.slow || n.slow ? a : n), null); };
   let asked = false; const lateKey = (k) => k[0] === 'i' && isLate(cfg.items[k.split(':')[1]]);
   function go() {
     if (busy) return;
-    let next = null;
-    while (roots.length && !next) {
+    let next = null; const ask = todo();
+    while (roots.length && !next && !(ask && !ask.slow)) {
       const all = [...roots[roots.length - 1].querySelectorAll('img[data-snap]')].filter(im => !cache.has(im.dataset.snap)), left = newModels() ? all : all.filter(im => !lateKey(im.dataset.snap));
       /* only pieces that have not arrived are left: ask for them, and come back */
       if (all.length && !left.length) { if (!asked) { asked = true; loadNew().then((N) => setTimeout(() => { asked = false; go(); }, N ? 0 : 3000)); } return; }
       next = left.find(im => { const b = im.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight; }) || left[0] || null;
       if (!next) roots.pop();
     }
-    if (!next) return;
-    busy = true;
-    requestAnimationFrame(() => {
-      const k = next.dataset.snap, u = make(k);
-      busy = false;
-      if (!u && k[0] === 'p') { setTimeout(go, 400); return; }   // a person waits for the models
-      if (cache.size >= KEEP) cache.delete(cache.keys().next().value);
-      cache.set(k, u || '');   // '' is a thing that cannot be drawn: its place stays empty, and the browser check says so
-      for (const r of roots) for (const im of r.querySelectorAll('img[data-snap]')) if (im.dataset.snap === k) put(im);
-      go();
+    if (!next && !ask) return;
+    busy = true; const slow = !next && ask.slow;
+    const work = () => requestAnimationFrame(() => {
+      /* one a frame. What somebody is waiting for goes on for a moment longer, so a phone that draws slowly does not wait for its frames */
+      const by = performance.now() + (ask && !ask.slow ? 34 : 0), more = ask && !next ? ask.keys.slice(1) : [];
+      for (let k = next ? next.dataset.snap : ask.keys[0]; k; k = performance.now() < by ? more.shift() : null) {
+        const u = make(k);
+        if (u == null && (k[0] === 'p' || k[0] === 'c')) { busy = false; setTimeout(go, 400); return; }   // a person waits for the models
+        if (cache.size >= KEEP) cache.delete(cache.keys().next().value);
+        cache.set(k, u || '');   // '' is a thing that cannot be drawn: its place stays empty, and the browser check says so
+        for (const r of roots) for (const im of r.querySelectorAll('img[data-snap]')) if (im.dataset.snap === k) put(im);
+      }
+      busy = false; go();
     });
+    if (slow) setTimeout(work, 90); else work();
   }
   /* PICTURES TAKEN AHEAD, one at a time and only while no page is waiting for its own: a card then opens with them already on it */
   let ahead = [], walking = false;
@@ -221,5 +247,5 @@ export function createSnap(cfg) {
     ahead = ahead.concat(keys.filter(k => !cache.has(k) && !ahead.includes(k))); if (walking) return; walking = true;
     const next = () => { if (!ahead.length) { walking = false; return; } if (busy || roots.length || document.hidden) { setTimeout(next, 400); return; } const k = ahead.shift(); if (!cache.has(k)) { const u = make(k); if (u) cache.set(k, u); } setTimeout(next, 160); }; next();
   }
-  return { fill, stop, warm, get: (k) => cache.get(k) };
+  return { fill, stop, ready, warm, get: (k) => cache.get(k) };
 }

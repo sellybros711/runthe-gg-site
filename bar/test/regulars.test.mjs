@@ -107,7 +107,8 @@ test('HEARTS: a visit earns its points for a drink, a perfect pour and being loo
 });
 
 test('THE USUAL is one tap: no order to take, you walk to the tap, pour, and it is walked over; a stranger still has theirs taken', () => {
-  const known = newBar(CONFIG, 12); known.regs = { earl: at(R.usualAt) };
+  for (const rules of [1, CONFIG.rules]) {
+  const known = newBar(CONFIG, 12); known.rules = rules; known.regs = { earl: at(R.usualAt) };
   const { ctx, S, p } = sit(known, 'earl');
   assert.equal(p.want, 'lager'); assert.ok(p.taken && usualUp(p), 'Earl had to be asked');
   cmd(S, ctx, 'use', 'u', p.id);
@@ -129,13 +130,16 @@ test('THE USUAL is one tap: no order to take, you walk to the tap, pour, and it 
   pour(cs.S, cs.ctx); play(cs.S, cs.ctx, () => cs.p.drinks > 0, null, cs.S.tick + 300); assert.equal(cs.p.perf, 1, 'the short one went out, not the good one');
   /* a tap of your own calls it off */
   const d = sit(known, 'earl'); cmd(d.S, d.ctx, 'use', 'u', d.p.id); play(d.S, d.ctx, s => !!s.player.at, null, d.S.tick + 300);
-  cmd(d.S, d.ctx, 'leave'); cmd(d.S, d.ctx, 'use', 'st', 'tap0'); play(d.S, d.ctx, s => !!s.player.at, null, d.S.tick + 300); pour(d.S, d.ctx); assert.ok(d.S.player.at, 'an old tap still pulled you away');
+  cmd(d.S, d.ctx, 'leave'); cmd(d.S, d.ctx, 'use', 'st', 'tap0'); play(d.S, d.ctx, s => !!s.player.at, null, d.S.tick + 300); pour(d.S, d.ctx);
+  /* and since the living bar a drink somebody is waiting for is walked over, whoever tapped what */
+  if (rules === 1) assert.ok(d.S.player.at, 'an old tap still pulled you away'); else { play(d.S, d.ctx, () => d.p.drinks > 0, null, d.S.tick + 300); assert.equal(d.p.drinks, 1); }
   /* no hearts yet: they wave like anyone, and the one tap does nothing */
-  const e = sit(newBar(CONFIG, 12), 'earl'); assert.equal(e.p.taken, false); const n = e.S.log.length; cmd(e.S, e.ctx, 'use', 'u', e.p.id); assert.equal(e.S.log.length, n);
+  if (rules === 1) { const nb = newBar(CONFIG, 12); nb.rules = 1; const e = sit(nb, 'earl'); assert.equal(e.p.taken, false); const n = e.S.log.length; cmd(e.S, e.ctx, 'use', 'u', e.p.id); assert.equal(e.S.log.length, n); }
   /* the wait: a tap on the way to someone else is done next */
   const f = sit(known, 'earl'); cmd(f.S, f.ctx, 'use', 'p', f.p.id); cmd(f.S, f.ctx, 'then', 'u', f.p.id); assert.deepEqual(f.S.player.queue, [{ k: 'u', id: f.p.id }]);
   /* and a tap made while you walk to the tap to pour is taken at once, not lost when you get there */
   const g = sit(known, 'earl'); cmd(g.S, g.ctx, 'use', 'u', g.p.id); assert.ok(g.S.player.path.length); cmd(g.S, g.ctx, 'then', 'st', 'shot'); assert.deepEqual([g.S.player.task.id, g.S.player.queue.length], ['shot', 0]);
+  }
 });
 
 test('REWARDS: tips grow a step a heart, a friend walks in with them, and never more friends than config says', () => {

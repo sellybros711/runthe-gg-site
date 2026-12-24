@@ -55,7 +55,7 @@ const latePub = () => {
     if (CONFIG.items[id].cat === 'wall') { const at = map.wallSlots.find(w => !canHang(map, L, CONFIG, id, w.wall, w.at)); if (at) L.items.push({ uid: L.items.length + 1, id, wall: at.wall, at: at.at }); continue; }
     place: for (const g of map.grid) for (let y = g.gy1 - 1; y >= g.gy0; y--) for (let x = g.gx1 - 1; x >= g.gx0; x--) if (!canPlace(map, L, CONFIG, id, x, y, 0)) { L.items.push({ uid: L.items.length + 1, id, gx: x, gy: y, rot: 0 }); break place; }
   }
-  return { v: 3, seed: 5, night: 23, cash: 300, rep: 4.9, built, hires: { server: 1, bartender: 1, barback: 1, security: 1, cook: 1 }, glassBuy: { pint: 2, shot: 1, tall: 1 }, act: { id: 'teddy', st: { talent: 8, charm: 8 }, wage: 50, days: [0, 1, 2, 3, 4, 5, 6], n: 10, photo: 1 }, feats: [], promo: {}, chap: { n: 5, nights: 1, cheers: 2, season: 0 }, layout: L,
+  return { v: 3, seed: 5, night: 23, cash: 300, rep: 4.9, built, hires: { server: 1, bartender: 1, barback: 1, security: 1, cook: 1 }, glassBuy: { pint: 2, shot: 1, tall: 1 }, act: { id: 'wetcoats', st: { talent: 8, charm: 8 }, wage: 115, days: [0, 1, 2, 3, 4, 5, 6], n: 10, photo: 1 }, feats: [], promo: {}, chap: { n: 5, nights: 1, cheers: 2, season: 0 }, layout: L,
     regs: Object.fromEntries(Object.keys(CONFIG.regulars.list).map(id => [id, CONFIG.regulars.hearts[CONFIG.regulars.keepAt - 1]])), coasters: coastersFor(CONFIG, [], {}).map(c => c.id) };
 };
 const ok = (cond, what) => { if (!cond) problems.push(what); return cond; };
@@ -184,7 +184,11 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(osp && osp.x > osp.door + 0.9 && osp.h > 0.8 && osp.h < 2.3 && osp.scale > 0.2 && osp.scale <= 1, name + ': OPEN is not in the window to the right of the door (' + JSON.stringify(osp) + ')');
   /* the look panel opens, and its close button shuts it before Play. It goes inside: no front, no golden hour. */
   await page.evaluate(() => document.querySelector('#hTabs [data-ht="you"]').click());
-  ok(await page.evaluate(() => document.querySelectorAll('#hYou [data-wear]').length > 0), name + ': the look panel has no tiles');
+  /* the clothes come up together, every picture made: a rack is never on the screen with a gap in it */
+  const rackUp = (r) => page.waitForFunction((r) => { const b = document.querySelector('.wBox'), g = b && [...b.querySelectorAll('[data-wear]')]; if (!g || !g.length || (r && b.dataset.up !== r)) return false; window.__gap = window.__gap || g.some(t => { const i = t.querySelector('img'); return i && !(i.complete && i.naturalWidth); }); return !document.getElementById('hSheet').hidden || document.body.classList.contains('decorating'); }, r, { timeout: 120000, polling: 'raf' }).then(() => true, () => false);
+  ok(await rackUp('tops'), name + ': the look panel has no tiles');
+  await page.evaluate(() => document.querySelector('#hYou [data-rack="hats"]').click()); ok(await rackUp('hats'), name + ': the look panel has no hats'); ok(!await page.evaluate(() => window.__gap), name + ': a rack of clothes came up before its pictures');
+  ok(await page.evaluate(() => { const c = window.__bar.ctx().cfg.wardrobe, t = document.querySelector('#hYou [data-wear="hair:flatcap"]'); return !!t && t.textContent.includes('Buy $' + c.hair.flatcap.cost) && [...document.querySelectorAll('#hYou button')].every(b => b.getBoundingClientRect().height >= 43.9) && document.documentElement.scrollWidth <= innerWidth; }), name + ': a hat does not say its price, or the look panel does not fit');
   await page.waitForTimeout(500);
   ok(await page.evaluate(() => { const f = window.__bar.front(); return !f.on && f.dusk < 0.1; }), name + ': the look panel still shows the building\'s front');
   await page.click('#hClose');
@@ -462,6 +466,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   if (vp.hasTouch) {
     /* a sideways phone: the card is docked on the right, whole, and the room is seen beside it */
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(700);
+    /* it slides over, and a slow runner is still drawing that after 0.7 s: measured once it has come to rest */
+    await page.waitForFunction(() => { const c = document.getElementById('restCard'), x = c.getBoundingClientRect().left, was = c.__x; c.__x = x; return was === x && x >= 400; }, null, { timeout: 8000, polling: 200 }).catch(() => {});
     const d = await page.evaluate(() => { const c = document.getElementById('restCard'), r = c.getBoundingClientRect(), g = document.getElementById('restGo').getBoundingClientRect(); return { left: r.left, in: r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, whole: c.scrollHeight <= c.clientHeight + 1, go: g.height, seen: g.bottom <= innerHeight }; });
     ok(d.left >= 400 && d.in && d.whole && d.go >= 44 && d.seen, name + ': the welcome back card does not fit a sideways phone (' + JSON.stringify(d) + ')');
     await page.setViewportSize(vp.viewport); await page.waitForTimeout(700);
@@ -685,9 +691,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const pages = await page.evaluate(() => { const l = [...document.querySelectorAll('#decoSub button')].map(b => b.dataset.tab); return l.length ? l : ['']; });
     for (const sub of pages) {
       if (sub) await page.evaluate(t => document.querySelector('#decoSub button[data-tab="' + t + '"]').click(), sub);
+      /* the Look page has the wardrobe on it: every rack of it is walked */
+      if (sub === 'look') await page.waitForFunction(() => document.querySelector('#decoList .wBox [data-wear]'), null, { timeout: 240000, polling: 100 }).catch(() => {});
+      for (const rack of sub === 'look' ? await page.evaluate(() => [...document.querySelectorAll('#decoList [data-rack]')].map(b => b.dataset.rack)) : ['']) {
+      if (rack) { await page.evaluate(r => document.querySelector('#decoList [data-rack="' + r + '"]').click(), rack); ok(await rackUp(rack), name + ': the wardrobe never put up its ' + rack); }
       await page.waitForFunction(() => [...document.querySelectorAll('#decoList img[data-snap]')].every(im => im.classList.contains('on') && im.complete && im.naturalWidth), null, { timeout: 240000, polling: 200 }).catch(() => {});
       await words('in the shop, ' + top + (sub ? ' ' + sub : ''));
-      const rows = await page.evaluate(async () => {
+      const rows = (await page.evaluate(async () => {
         const N = 48, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }), out = [];
         const drawn = async (el) => { if (el.tagName === 'IMG') return el; const im = new Image(), k = el.cloneNode(true); k.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); k.setAttribute('width', N); k.setAttribute('height', N); im.src = 'data:image/svg+xml,' + encodeURIComponent(k.outerHTML); await im.decode(); return im; };
         for (const el of document.querySelectorAll('#decoList .item, #decoList .staff.on, #decoList .youCard')) {
@@ -709,11 +719,22 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
           out.push([kind, name, bad]);
         }
         return out;
-      });
+      })).filter(r => !rack || r[0] === 'wear' || rack === 'hair');
       for (const [kind] of rows) seenRows[kind] = (seenRows[kind] || 0) + 1;
       const bad = rows.filter(r => r[2]);
       ok(!bad.length, name + ': the shop, ' + top + (sub ? ' ' + sub : '') + ': ' + bad.map(r => r[1] + ' (' + r[2] + ')').join(', '));
+      }
     }
+  }
+  ok(!await page.evaluate(() => window.__gap), name + ': a rack of clothes came up in the shop before its pictures');
+  /* BOUGHT, WORN, AND FREE FROM THEN ON. The words change where they stand: the pictures stay the same ones */
+  {
+    await page.evaluate(() => document.querySelector('#decoTabs button[data-top="furnish"]').click()); await page.evaluate(() => document.querySelector('#decoSub button[data-tab="look"]').click()); await page.evaluate(() => document.querySelector('#decoList [data-rack="hair"]').click()); await rackUp('hair');
+    const worn = (id) => page.waitForFunction((id) => { const b = document.querySelector('#decoList [data-wear="hair:' + id + '"]'); return window.__bar.state().layout.me.hair === id && !!b && /Wearing it/.test(b.textContent); }, id, { timeout: 20000 }).then(() => true, () => false), cash = () => page.evaluate(() => window.__bar.summary().cash);
+    const tapIt = (id) => page.evaluate((id) => document.querySelector('#decoList [data-wear="hair:' + id + '"]').click(), id), was = await cash(); await page.evaluate(() => { window.__same = document.querySelector('#decoList [data-wear="hair:quiff"] img'); });
+    await tapIt('quiff'); ok(await worn('quiff') && was - await cash() === CONFIG.wardrobe.hair.quiff.cost, name + ': a haircut was not bought and worn');
+    await tapIt('short'); ok(await worn('short'), name + ': the old haircut did not go back on'); await tapIt('quiff'); ok(await worn('quiff') && was - await cash() === CONFIG.wardrobe.hair.quiff.cost, name + ': a haircut was paid for twice');
+    ok(await page.evaluate(() => window.__same === document.querySelector('#decoList [data-wear="hair:quiff"] img') && window.__same.naturalWidth > 0), name + ': putting something on drew its picture again');
   }
   const wantRows = { item: Object.values(CONFIG.items).filter(d => !d.given).length, lv: 8, style: Object.values(CONFIG.styles).reduce((n, o) => n + Object.keys(o).length, 0), wear: CONFIG.wardrobe.order.reduce((n, k) => n + Object.values(CONFIG.wardrobe[k]).filter(w => !w.gift).length, 0), expand: Object.keys(CONFIG.expand).length, up: 5, menu: 5, glass: 2, face: 1 };
   ok(Object.keys(wantRows).every(k => (seenRows[k] || 0) >= wantRows[k]), name + ': the shop walk missed rows (' + JSON.stringify(seenRows) + ' of ' + JSON.stringify(wantRows) + ')');
@@ -845,7 +866,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await page.evaluate((items) => window.__bar.load({ v: 3, seed: 5, night: 3, cash: 100, rep: 4, built: {}, hires: {}, feats: [], promo: {}, layout: { nextUid: 20, items } }), odd);
     await page.waitForTimeout(900);
     const kept = await page.evaluate(() => ({ ids: window.__bar.state().layout.items.map(o => o.id).join(), calls: window.__bar.info().calls }));
-    ok(kept.ids === odd.map(o => o.id).join() && kept.calls > 10 && errors.length === was, name + ': a pub with pieces from a newer page did not load whole (' + JSON.stringify(kept) + ' ' + errors.slice(was).join(' ') + ')');
+    /* and the dartboard every older pub is given (the owner, 2026-12-29) */
+    ok(kept.ids === odd.map(o => o.id).join() + ',dart' && kept.calls > 10 && errors.length === was, name + ': a pub with pieces from a newer page did not load whole (' + JSON.stringify(kept) + ' ' + errors.slice(was).join(' ') + ')');
   }
 
   /* CHAPTER 2: a bar with the mixers and the kitchen. A mixed drink is two holds of the real button. */
@@ -890,8 +912,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tap('#stepBack');
   /* TROUBLE: someone starts it; tap their bubble, choose Fight, two good swings, walk them out */
   await page.evaluate(() => { const S = window.__bar.state(); S.player.tray = []; });
-  await page.waitForFunction(() => window.__bar.pov() === 0 && window.__bar.state().patrons.some(p => p.seat >= 0 && p.state !== 'in'), null, { timeout: 60000, polling: 100 }).catch(() => {});
-  const tid = await page.evaluate(() => { const S = window.__bar.state(), p = S.patrons.find(q => q.seat >= 0 && q.state !== 'in'); p.state = 'trouble'; p.t = 600; p.want = null; S.trouble = p.id; return p.id; });
+  await page.waitForFunction(() => window.__bar.pov() === 0 && window.__bar.state().patrons.some(p => p.seat >= 0 && p.place < 0 && p.spot < 0 && ['want', 'wait', 'drink', 'rest'].includes(p.state)), null, { timeout: 60000, polling: 100 }).catch(() => {});
+  const tid = await page.evaluate(() => { const S = window.__bar.state(), p = S.patrons.find(q => q.seat >= 0 && q.place < 0 && q.spot < 0 && ['want', 'wait', 'drink', 'rest'].includes(q.state)); p.state = 'trouble';   /* at their seat, where it always starts: a guest may be up at the bar or the darts now */ p.t = 600; p.want = null; S.trouble = p.id; return p.id; });
   /* a long fuse (600 s of game time), so a slow runner's walk cannot run out the clock into a brawl */
   await page.waitForFunction(() => [...document.querySelectorAll('.bub.trouble')].some(b => b.offsetParent), null, { timeout: 8000, polling: 100 }).catch(() => {});
   ok(await page.evaluate(() => [...document.querySelectorAll('.bub.trouble')].some(b => b.offsetParent)), name + ': no Trouble bubble on the troublemaker');
@@ -1006,7 +1028,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
        load, so a second go by the same address is no second go (late.js). Played out here, so it is the same in any browser. A tap on Play
        waits through it and goes ahead, and the rest gets here too. */
     {
-      const LATE = ['play', 'icons', 'playstyle', 'juice', 'bot', 'tomorrow', 'pieces2', 'art2', 'pov', 'snap', 'staff', 'acts', 'book', 'piece'], tries = new Map(LATE.map(f => [f, new Set()])), came = new Set(), re = /\/bar\/([a-z0-9]+)\.js\?/;
+      const LATE = ['play', 'icons', 'playstyle', 'juice', 'bot', 'tomorrow', 'pieces2', 'art2', 'pov', 'snap', 'staff', 'acts', 'book', 'piece', 'living', 'cast', 'guide', 'wardrobe'], tries = new Map(LATE.map(f => [f, new Set()])), came = new Set(), re = /\/bar\/([a-z0-9]+)\.js\?/;
       const trip = (r) => { const u = r.request().url(), f = (re.exec(u) || [])[1], t = tries.get(f); if (!t) return r.continue(); if (!t.has(u) && t.size >= 2) { came.add(f); return r.continue(); } if (!came.has(f)) t.add(u); return t.has(u) ? r.abort() : r.continue(); };
       await p2.route(re, trip); await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 90000 }); await p2.evaluate(() => document.getElementById('hPlay').click());
       const inside = await p2.waitForFunction(() => !window.__bar.home() && !!document.querySelector('.tile'), null, { timeout: 60000 }).then(() => true, () => false), told = () => LATE.filter(f => !came.has(f)).map(f => f + ' (' + tries.get(f).size + ' addresses)').join(', ');
@@ -1042,8 +1064,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     if (view === 'play') {
       await page.evaluate(() => { window.__bar.auto(true); window.__bar.scale(8); });
       ok(await settled(() => window.__bar.state().phase === 'service' && window.__bar.state().patrons.length >= 15), name + ': the late pub never filled up');
-      /* counted with the house act mid set: the guitar, the stool and the light are on the card too */
-      ok(await settled(() => { const g = window.__bar.gig(); return !!g && g.playing; }), name + ': the house act never played the late pub');
+      /* counted with the biggest act mid set: four players, their instruments, the drums and the light are on the card too */
+      ok(await settled(() => { const g = window.__bar.gig(); return !!g && g.playing && g.who === 'wetcoats'; }), name + ': the house act never played the late pub');
       await page.evaluate(() => window.__bar.scale(1));
     } else ok(await settled(() => window.__bar.front().on && window.__bar.front().dusk > 0.99), name + ': the late pub\'s home never came up');
     const most = await page.evaluate(() => new Promise(done => { let top = 0, n = 0, all = 0; const look = () => { if (window.__bar.pov() < 0.5) { top = Math.max(top, window.__bar.info().calls); n++; } if (n < 40 && ++all < 400) requestAnimationFrame(look); else done(top); }; requestAnimationFrame(look); }));
@@ -1066,7 +1088,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     /* the week: Gloria is a row with her price, and a tap books her */
     await click('#decoTabs button[data-top="menu"]'); await click('#decoSub button[data-tab="events"]'); ok(await is(() => !!document.querySelector('button.item[data-book="gloria"]') && !!document.querySelector('button.item[data-book="teddy"]')), name + ': no row to book an act');
     ok(await page.evaluate(() => { const c = window.__bar.ctx().cfg, b = document.querySelector('button.item[data-book="gloria"]'); return b.textContent.includes('$' + c.events.gloria.cost) && b.getBoundingClientRect().height >= 44; }), name + ': the booking row does not say what Gloria costs');
-    ok(await is(() => { const L = [...document.querySelectorAll('.gigPic img')]; return L.length === 2 && L.every(i => { const r = i.getBoundingClientRect(), b = i.closest('button').getBoundingClientRect(); return i.naturalWidth && r.width > 40 && r.width < 60 && r.top >= b.top && r.bottom <= b.bottom; }); }), name + ': an act\'s picture is missing or does not fit its row');
+    ok(await is(() => { const L = [...document.querySelectorAll('.gigPic img')]; return L.length === 5 && L.every(i => { const r = i.getBoundingClientRect(), b = i.closest('button').getBoundingClientRect(); return i.naturalWidth && r.width > 40 && r.width < 60 && r.top >= b.top && r.bottom <= b.bottom; }); }), name + ': an act\'s picture is missing or does not fit its row');
+    /* an act this pub is not ready for is locked, and says what it is short of. A tap on it does nothing */
+    ok(await page.evaluate(() => { const c = window.__bar.ctx().cfg, u = c.events.wetcoats.unlock, b = document.querySelector('button.item[data-book="wetcoats"]'), no = [...b.querySelectorAll('.needs i.no')].map(i => i.textContent).join(), yes = [...b.querySelectorAll('.needs i.ok')].map(i => i.textContent).join(); return b.getAttribute('aria-disabled') === 'true' && /Locked/.test(b.textContent) && no.includes('Chapter ' + u.chapter) && no.includes(u.seats + ' seats') && /stage/.test(yes); }), name + ': the band\'s row does not say what it needs');
+    await click('button.item[data-book="wetcoats"]'); await page.waitForTimeout(200); ok(await page.evaluate(() => !window.__bar.state().booking), name + ': an act the pub is not ready for was booked');
     await click('button.item[data-book="gloria"]'); ok(await is(() => window.__bar.state().booking === 'gloria'), name + ': Gloria was not booked');
     /* the job: an ad tonight, a list tomorrow */
     await click('#decoTabs button[data-top="staff"]'); ok(await is(() => !!document.querySelector('button.item[data-find="act"]')), name + ': no entertainment job on the Staff page'); await click('button.item[data-find="act"]'); await is(() => !!document.querySelector('button.item[data-ad="act:paper"]')); await click('button.item[data-ad="act:paper"]'); ok(await is(() => !!window.__bar.state().actOut), name + ': the ad for an act was not posted');

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG as C } from '../config.js';
-import { newBar, startNight, makeCtx, step, command as queue, gamesChance, endNight, replay, upgradeBar, eventsFor, unlockInfo, actStay, actTip, actWage, actOff, actsFor, cleanName, NAME_MAX } from '../sim.js';
+import { cfgFor, newBar, startNight, makeCtx, step, command as queue, gamesChance, endNight, replay, upgradeBar, eventsFor, unlockInfo, actStay, actTip, actWage, actOff, actsFor, actPlace, cashNow, cleanName, NAME_MAX } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { cleanLog } from '../../functions/_bar/api.js';
 
@@ -48,7 +48,10 @@ test('what an act keeps in the room stays under the one cap with the games', () 
   assert.ok(Math.abs(actStay(C, { talent: 1 }) - C.acts.stay[0]) < 1e-9 && Math.abs(actStay(C, { talent: 10 }) - C.acts.stay[1]) < 1e-9);
   const ctx = (items) => ({ cfg: C, layout: { items: items.map((id, i) => ({ uid: i, id })) } }), top = C.acts.stay[1];
   assert.equal(gamesChance(ctx([])), 0); assert.equal(gamesChance(ctx([]), top), top); assert.equal(gamesChance(ctx(['darts'].filter(id => C.games[id])), top) <= C.games.max, true);
-  const all = Object.keys(C.games).filter(k => k !== 'max'); assert.equal(gamesChance(ctx(all), top), C.games.max); assert.equal(gamesChance(ctx([...all, ...all]), top), C.games.max);
+  const all = Object.keys(C.games).filter(k => k !== 'max');
+  /* on the old rules the games alone could fill the cap. Since the living bar they are played, not a chance of one more (the owner, 2026-12-29), and the act still counts under it */
+  const was = (items) => ({ ...ctx(items), cfg: cfgFor(C, 1) }); assert.equal(gamesChance(was(all), top), C.games.max); assert.equal(gamesChance(was([...all, ...all]), top), C.games.max);
+  assert.ok(gamesChance(ctx(all), top) > top && gamesChance(ctx(all), top) <= C.games.max);
 });
 
 test('charm adds to tips, and more on a busy day of the week', () => {
@@ -150,4 +153,74 @@ test('a photo can be put away and hung again for nothing, and it is kept when th
 test('two photos put away are told apart by who is in them', () => {
   const b = pub(4); b.layout.away = [{ id: 'frame', fin: 'otto' }, { id: 'frame', fin: 'teddy' }];
   play(b, (S) => { const w = makeCtx({ layout: S.layout, built: S.built, hires: S.hires }, C).map.wallSlots[0]; assert.ok(command(S, 'hang', 'frame', w.wall, w.at, 'teddy')); assert.deepEqual(S.layout.away, [{ id: 'frame', fin: 'otto' }]); assert.equal(S.layout.items.find(o => o.id === 'frame').fin, 'teddy'); });
+});
+
+/* ---------------------------------------------------------------- the DJ, the comic and the band (the owner: "Let's do all of them, more acts first") */
+const NEW = ['halfpast', 'nora', 'wetcoats'];
+/* chapter three with a wall out, a stage and `n` tables for four: six stools and four seats each. The same Monday */
+function big(day, act, book, n = 5) {
+  const b = pub(day, act, book); b.chap = { n: 3, nights: 0, cheers: 0, season: 0 }; b.layout.stool5 = b.layout.stool6 = 1; b.layout.items = b.layout.items.filter(o => o.id !== 'dog');
+  [[5, 2], [5, 5], [5, 8], [8, 5], [8, 8]].slice(0, n).forEach(([x, y], i) => b.layout.items.push({ uid: 10 + i, id: 'table4', gx: x, gy: y, rot: 0 })); b.layout.nextUid = 30; return b;
+}
+const infoOf = (x) => unlockInfo(C, x.night, x.built, x.hires, x.layout, x.chap.n, x.chap, x.flags);
+const can = (x, id) => eventsFor(C, infoOf(x), x.night).some(e => e.id === id && e.ok), why = (x, id) => eventsFor(C, infoOf(x), x.night).find(e => e.id === id).why;
+
+test('each of the three opens on its own terms, and the row says which one is missing', () => {
+  for (const id of NEW) assert.ok(can(big(1), id), id);
+  const two = big(1); two.chap.n = 2; assert.ok(can(two, 'halfpast')); assert.match(why(two, 'nora'), /chapter 3/); assert.match(why(two, 'wetcoats'), /chapter 3/);
+  const bare = big(1); bare.layout.items = bare.layout.items.filter(o => o.id !== 'stage'); for (const id of NEW) assert.match(why(bare, id), /stage/, id);
+  const small = big(1, null, null, 4), seats = infoOf(small).seats; assert.ok(seats < C.events.wetcoats.unlock.seats); assert.ok(can(small, 'nora')); assert.match(why(small, 'wetcoats'), new RegExp(C.events.wetcoats.unlock.seats + ' seats \\(you have ' + seats + '\\)'));
+  /* the booking and the house act ask for the same things */
+  for (const id of NEW) { const k = C.acts.kinds[C.acts.who[id].kind], u = C.events[id].unlock; assert.equal(k.place, 'stage'); assert.equal(u.stage, 1); assert.equal(u.seats, k.seats); assert.equal(u.chapter, k.chapter || C.acts.job.chapter); assert.ok(C.acts.booked[id]); assert.equal(C.items.frame.styles[id], C.acts.who[id].name); }
+});
+
+test('each of the three is booked, plays the next night, and the server plays the same nights', () => {
+  for (const id of NEW) {
+    const b = big(0), r = play(b, (S) => { const cash = cashNow(S); assert.ok(command(S, 'book', id), id); assert.equal(cash - cashNow(S), C.events[id].cost); });
+    const sent = cleanLog(J(r.S.log)); assert.ok(sent.some(l => l[1] === 'book' && l[2] === id)); assert.equal(replay(b, sent, C).result.checksum, r.S.result.checksum, id);
+    const n = r.end.bar; assert.equal(n.booked[n.night], id); const p = play(n); assert.deepEqual([p.S.result.show.id, p.S.result.show.house], [id, 0]); assert.ok(p.S.result.show.tips > 0); assert.equal(replay(n, cleanLog(J(p.S.log)), C).result.checksum, p.S.result.checksum, id);
+  }
+});
+
+test('the story chapter is what opens an act, and a pub short of it is refused', () => {
+  const b = big(0); b.chap.n = 2; play(b, (S) => { for (const id of ['nora', 'wetcoats']) assert.ok(!command(S, 'book', id), id); assert.ok(command(S, 'book', 'halfpast')); });
+  play(big(0, null, null, 4), (S) => { const cash = cashNow(S); assert.ok(!command(S, 'book', 'wetcoats')); assert.equal(cashNow(S), cash); });
+});
+
+test('a band booked for a room that has lost its seats is off, and the money comes back', () => {
+  const b = big(1, null, 'wetcoats', 4), S = startNight(b, C); assert.equal(S.event, null); assert.equal(S.show, null); assert.equal(S.bank, b.cash + C.events.wetcoats.cost);
+  const ok = startNight(big(1, null, 'wetcoats'), C); assert.equal(ok.show.id, 'wetcoats');
+});
+
+test('an ad brings the three only to a pub they can play', () => {
+  const seen = (b, ch) => { const all = new Set(); for (let k = 0; k < 60; k++) for (const a of actsFor(C, 9, 'agency', k, b.layout, null, ch)) { all.add(a.id); assert.equal(a.wage, actWage(C, a.st, C.acts.who[a.id].kind)); } return NEW.filter(id => all.has(id)); };
+  assert.deepEqual(seen(big(0), 3), NEW); assert.deepEqual(seen(big(0), 2), ['halfpast']); assert.deepEqual(seen(big(0, null, null, 4), 3), ['halfpast', 'nora']);
+  const none = big(0); none.layout.items = none.layout.items.filter(o => o.id !== 'stage'); assert.deepEqual(seen(none, 3), []);
+});
+
+test('the three as a house act: hired off the list, paid by the size of the act, no show without the seats, and a photo of each', () => {
+  for (const id of NEW) {
+    const kind = C.acts.who[id].kind, st = { talent: 7, charm: 7 }, wage = actWage(C, st, kind); assert.ok(wage > actWage(C, st), id + ' asks no more than a piano'); assert.ok(wage < C.events[id].cost, id + ' costs less than a booking');
+    const b = big(3); b.actList = { ad: 'paper', list: [{ id, st, fee: 60, wage }] };
+    const h = play(b, (S) => { assert.ok(command(S, 'act', 'hire', 0)); assert.equal(S.act.id, id); }); assert.equal(replay(b, cleanLog(J(h.S.log)), C).result.checksum, h.S.result.checksum);
+    const n = h.end.bar; n.act.n = C.acts.photoAt - 1; const p = play(n); assert.equal(p.S.result.show.id, id); assert.equal(p.S.result.show.wage, wage); assert.equal(p.S.result.show.photo, 1); assert.equal(p.end.bar.layout.items.find(o => o.id === 'frame').fin, id);
+    assert.equal(replay(n, cleanLog(J(p.S.log)), C).result.checksum, p.S.result.checksum);
+  }
+  const act = { id: 'wetcoats', st: { talent: 7, charm: 7 }, wage: 100, days: [4], n: 0, photo: 0 }, small = big(4, act, null, 4), S = startNight(small, C); assert.equal(actPlace(C, small.layout, 'band'), false); assert.equal(actOff(C, act, small.layout, 4, null), 'place'); assert.equal(S.show, null); assert.equal(S.wages, startNight(big(4, null, null, 4), C).wages);
+});
+
+test('the bigger the act the more it moves, and a weekend beats a weekday for every one of them', () => {
+  const st = { talent: 8, charm: 8 }, t = (k, d) => actTip(C, st, d, k); for (const k in C.acts.kinds) assert.ok(t(k, 5) > t(k, 0), k);
+  assert.ok(t('band', 5) > t('dj', 5) && t('dj', 5) > t('guitar', 5)); assert.ok(t('band', 5) > t('comic', 5)); assert.ok(t('comic', 0) / t('comic', 5) > t('dj', 0) / t('dj', 5), 'a DJ is for the weekend'); assert.equal(t('piano', 3), actTip(C, st, 3));
+  const cost = (id) => C.events[id].cost; for (const id in C.events) if (C.events[id].act && id !== 'wetcoats') assert.ok(cost('wetcoats') > cost(id));
+});
+
+test('a page from before an act skips it: booked, on the payroll, on June\'s list and in a frame', () => {
+  const old = { ...C, events: { ...C.events }, acts: { ...C.acts, who: { ...C.acts.who }, kinds: { ...C.acts.kinds } } }; for (const id of NEW) { delete old.events[id]; delete old.acts.who[id]; } for (const k of ['dj', 'comic', 'band']) delete old.acts.kinds[k];
+  const b = big(4, { id: 'nora', st: { talent: 7, charm: 7 }, wage: 70, days: [4], n: 3, photo: 1 }, 'wetcoats'); b.layout.items.push({ uid: 25, id: 'frame', wall: 'b', at: 6.5, fin: 'nora' });
+  b.actList = { ad: 'paper', list: [{ id: 'halfpast', st: { talent: 5, charm: 5 }, fee: 20, wage: 40 }, { id: 'otto', st: { talent: 5, charm: 5 }, fee: 20, wage: 30 }] };
+  const u = upgradeBar(J(b), old), ctx = makeCtx(u, old), S = startNight(u, old), bot = makeBot(); assert.equal(S.event, null); assert.equal(S.show, null); assert.equal(S.act, null);
+  const send = (...c) => { const n = S.log.length; queue(S, ...c); step(S, ctx); return S.log.length > n; };
+  assert.ok(!send('act', 'hire', 0), 'nobody it does not know is hired'); assert.equal(S.actList.list.length, 2, 'and the list keeps its order'); assert.ok(send('act', 'hire', 1)); assert.equal(S.act.id, 'otto');
+  while (!S.done && S.tick < 40000) { bot(S, ctx); step(S, ctx); } assert.ok(S.done); assert.equal(endNight(S, ctx, u).bar.layout.items.find(o => o.uid === 25).fin, 'nora', 'the photo is kept');
 });

@@ -1,18 +1,4 @@
-/* Run The Pub: what a person is made of. The shapes, the paintings and the shader. `people.js` poses them.
- *
- * A FAMILY is one kind of part: all the heads, all the hair and hats, all the limbs. Everyone in the room draws from the
- * same nine, one draw call each, whatever they wear.
- *   THE SHAPES of a family share one grid of points. Where each point goes is written on a SHAPE SHEET, a texture of
- *   positions the vertex shader reads, one stretch a shape. So a cap, an afro and a ponytail are one mesh and one call,
- *   and a new shape is a function here, never a new mesh.
- *   THE PAINT is pixel art on a PAINT SHEET, one cell a painting. A pixel is a fixed colour, or one of four colours the
- *   person brings (`slot` 1 to 4) times a shade.
- *   Both sheets are filled in the first time somebody wears the thing.
- * NEAR AND FAR. The same shape functions are read on a fine grid for a close look (the home, the Look panel, portraits, the
- * pour) and on a coarse one for the room, where a person is about 80 dots tall and there can be fifty.
- *
- * A shape is a list of surfaces. A surface is f(u, v, heavy): u runs round to the right as you face it, v runs up, and it
- * gives [x, y, z, paint x, paint y, shade]. Units are 2 cm. x is their left, y up, z out of their front. */
+/* Run The Pub: what a person is made of. (WHY.md) */
 export const U = 0.02, HH = 24, TH = 26;
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const INK = 0x2a1c18, WHITE = 0xffffff, CREAM = 0xf2ede2, BRASS = 0xd8b24a;
@@ -26,8 +12,7 @@ const pl = (pts) => (x) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 
 const pw = (s, p) => Math.sign(s) * Math.pow(Math.abs(s), 2 / p);
 
 /* ---------------------------------------------------------------- pixels
-   A cell of a paint sheet. A pixel is a hex number (a fixed colour), [slot, shade, shine], or null (clear). Alpha says
-   which: 0 clear, 1 to 6 eighths a slot, 7 eighths a fixed colour that shines, full a fixed colour. */
+   A cell of a paint sheet. (WHY.md) */
 class Tex {
   constructor(d, at, w, h) { this.d = d; this.at = at; this.w = w; this.h = h; }
   set(x, y, c) {
@@ -70,7 +55,7 @@ const loft = (rings, paint, heavy) => (u, v, f) => {
 };
 
 /* ---------------------------------------------------------------- the head: 26 wide, 24 tall, 24 deep, round, with a jaw that
-   narrows. Every head is the same size (the owner, 2026-12-03). A face spot is (X, Y): X is units round from the nose. */
+   narrows. (WHY.md) */
 const HP = 2.3, JAWS = [[0.03, 0.015], [0.047, 0.012], [0.014, 0.012]];
 const headR = (y, jaw = 0) => { const t = Math.abs(y - 12) / 12, s = Math.pow(Math.max(0, 1 - Math.pow(t, 2.6)), 1 / 2.6), j = y < 9 ? y - 9 : 0, J = JAWS[jaw]; return [13 * s * (1 + j * J[0]), 12 * s * (1 + j * J[1])]; };
 const headPt = (a, y, yr = y, jaw = 0) => { const [rx, rz] = headR(cl(yr, 0, 24), jaw); return [rx * pw(Math.sin(a), HP), y, rz * pw(Math.cos(a), HP)]; };
@@ -89,9 +74,7 @@ const headShape = (jaw, nose) => {
   }, mir(ball(12.9, 10.8, -0.3, 1.5, 2.7, 2.0, ear)), ball(12.9, 10.8, -0.3, 1.5, 2.7, 2.0, ear), ball(0, nh, headPt(0, nh)[2] + 0.05, nx, ny, nz, () => [44, 10])];
 };
 
-/* ---------------------------------------------------------------- the face, painted. A tile is 64 by 40 pixels, two a unit, X
-   -16 to 16 and Y 0 to 20. Slots: 1 skin, 2 iris, 3 hair, 4 lips, 6 the white of an eye (the iris shows through it, so
-   they can look about). */
+/* ---------------------------------------------------------------- the face, painted. (WHY.md) */
 const FW = 64, FHT = 40, EX = 6, EY = 11.3;
 const faceTile = (f) => (t) => t.box(0, 0, FW - 1, FHT - 1, (i, j) => f((i + 0.5) / 2 - 16, (j + 0.5) / 2));
 const EYE_SHAPES = [[2.6, 2.9, 2.3, 0], [2.85, 2.6, 2.1, 0.12], [2.55, 2.6, 2.5, -0.1], [2.7, 3.05, 2.2, 0.05]];
@@ -152,11 +135,7 @@ const MOUTH = FACE.length; for (let l = 0; l < 2; l++) for (let k = 0; k < 6; k+
 const LIDS = FACE.length; FACE.push(skinTile(6), skinTile(7));
 export const faceCell = { eyes: EYE, brow: (k) => BROW + k, mouth: (k, lips) => MOUTH + (lips ? 6 : 0) + k, skin: (k) => (k === 6 || k === 7 ? LIDS + k - 6 : k) };
 
-/* ---------------------------------------------------------------- hair and hats. A shape is a cap that swells off the head and
-   two extra pieces (a bun, a tail, a brim). `line(deg, a)` is the hairline: how low the hair comes at that angle from the
-   front (0 the nose, 180 the back). `th(deg, y, a)` is how thick it is. `lock` is [how many locks round, how deep, how
-   they lean, how far their tips drop], so the hair breaks into locks with points, not one shell.
-   Paint is 96 round and 48 up. Slots: 1 the hair or the hat, 2 the hair under a hat, 3 skin, 4 a band or a flower. */
+/* ---------------------------------------------------------------- hair and hats. (WHY.md) */
 const HT = 96, hairY = (y) => (y >= 0 ? 8 + y / 24 * 31 : Math.max(1, 8 + y * 0.5));
 const cap = ({ line, th, top = 24, lock, lump, y1 = 24, hold = 7, grow = 2.2 }) => (u, v) => {
   const a = (u - 0.5) * TAU, deg = Math.abs(a) / DEG, lk = lock ? Math.pow(Math.abs(Math.sin(a * lock[0] / 2 + 0.4)), 0.75) : 0, L = Math.min(top - 0.1, line(deg, a) - (lock ? (lock[3] || 0) * (lk - 0.4) : 0)), y = L + (top - L) * Math.sin(v * Math.PI / 2);
@@ -213,6 +192,9 @@ const HAIR = [
 ];
 /* 30 to 32: a ball cap, a beanie and a bucket hat over long hair */
 HAIR.push([hatOn({ rim: 17, low: loose, hair: 1.6, th: (k) => 1.5 + 0.5 * sm(k * 3) }), HAIR[3][1], HAIR[3][2]], [hatOn({ rim: 16.2, low: loose, hair: 1.6, th: (k) => (k < 0.3 ? 2.7 - Math.pow(k / 0.3 - 0.5, 2) * 1.4 : 1.7 + 0.9 * sm((k - 0.3) * 2)), tall: 0.8 }), HAIR[11][1]], [hatOn({ rim: 16.4, low: loose, hair: 1.6, th: (k) => (k < 0.32 ? 6 - 14 * k : 1.7 + 0.9 * sm((k - 0.6) * 3)) })]);
+/* 33: parted in the middle, to the jaw, tucked back over the ears */
+HAIR.push([cap({ line: pl([[0, 22], [9, 20.4], [30, 16.4], [46, 11], [58, 6], [80, 3], [180, 0.6]]), th: (d, y) => 2.3 + 1.2 * sm((y - 14) / 8) - 2.4 * bump(d, y - 24, 10, 8), lock: [13, 1, 0.05, 1.8] })],
+  /* 34: short all over */ [cap({ line: short_, th: (d, y) => 0.55 + 1.1 * sm((y - 14) / 8), lock: [15, 0.8, 0.2, 1.4] })]);
 export const HATS = new Set([3, 11, 13, 23, 25, 26, 29, 30, 31, 32]), SOFT = new Set([1, 2, 7, 8, 15, 17, 19, 22, 27, 29, 30, 31, 32]);   // hats take a colour of their own, and the softer styles go without a beard
 /* locks painted down the cap: light and dark strands, a dark gap between locks, and a ring of shine round the crown */
 const strands = (gap, shine, f) => (t) => {
@@ -230,6 +212,7 @@ const hairPaint = (i) => {
   if (i === 4) return cropped(24);
   if (i === 16 || i === 18 || i === 21) return cropped(29, true);
   if (i === 24) return strands(4, 0);
+  if (i === 33) return strands(7, 1.32, (t) => { t.box(47, 28, 48, 43, s3(0.92)); t.box(45, 28, 46, 43, s1(0.66)); t.box(49, 28, 50, 43, s1(0.66)); });
   if (i === 14) return strands(6, 0, (t) => { for (let c = 0; c < 16; c++) for (let y = 2; y < 34; y += 4) { t.box(c * 6 + 1, y, c * 6 + 5, y, s1(0.7)); if (c % 5 === 2 && y === 6) t.box(c * 6 + 1, y, c * 6 + 5, y + 1, BRASS); } });
   if (i === 3) return hatPaint((t) => { seams(t); t.box(40, 18, 55, 31, CREAM); t.box(40, 18, 55, 18, 0xcfc4ac); t.box(45, 20, 50, 26, 0xf0a020); t.box(45, 26, 50, 28, WHITE); t.box(51, 21, 52, 25, 0xf0a020); });
   if (i === 25) return hatPaint((t) => { t.box(0, 14, HT - 1, 41, (x, y) => (x > 30 && x < 66 ? CREAM : (x + y) % 2 ? s1(0.62) : s1(0.95))); t.box(0, 12, HT - 1, 14, s1(0.8)); t.box(40, 18, 56, 28, 0xb8372e); t.box(42, 20, 54, 26, 0xe8c25a); t.box(44, 22, 52, 24, 0xb8372e); t.box(60, 42, 90, 43, S1); });
@@ -240,8 +223,7 @@ const hairPaint = (i) => {
   return strands(i === 2 || i === 8 || i === 15 || i === 19 ? 5 : 7, 1.32);
 };
 
-/* ---------------------------------------------------------------- beards. Volume, shut round the jaw, with the mouth left clear.
-   0 full, 1 trimmed, 2 goatee, 3 long, 4 moustache, 5 handlebar, 6 walrus, 7 mutton chops, 8 pencil moustache */
+/* ---------------------------------------------------------------- beards. (WHY.md) */
 const chin = (deg, top, th, long = 0) => (u, v) => {
   const a = (u * 2 - 1) * deg * DEG, d = Math.abs(a) / DEG, T = top(d), lk = Math.abs(Math.sin(a * 9)), y = mix(T, -0.2, Math.sin((1 - v) * Math.PI / 2)), e = Math.min(1, (T - y) / 1.4) * sm((deg - d) / 14), n = th * e * (0.8 + 0.3 * lk), q = off(a, y, 0.1 + n, Math.max(y, 1.6));
   const w = long * sm((3.4 - y) / 3.6) * sm((70 - d) / 40);
@@ -267,15 +249,13 @@ const lobes = (f) => [mir(f), f];
 const GLASSES = [rims(4.1, 3.3, 4.5, 11.2, 0.42), rims(3.7, 3.7, 2, 11.1, 0.34), rims(4.4, 3.2, 3.4, 11.4, 0.5, 0.06, true), rims(4.5, 3.6, 2.5, 11, 0.26, 0.02, true, 0.7), rims(3.4, 1.9, 2.6, 8.8, 0.28, 0, false, 0), rims(4.3, 3, 2.8, 11.4, 0.5, 0.2),
   lobes((u, v) => { const a = v * TAU, b = u * TAU, r = 2 + Math.cos(b) * 0.32; return [13.6 + Math.sin(b) * 0.32, 6.4 + Math.cos(a) * r, 0.2 - Math.sin(a) * r, 2, 2]; }), lobes(ball(13.9, 8.3, 0.4, 0.7, 0.7, 0.7, () => [2, 2])), rims(3.8, 3.8, 2, 11.1, 0.36, 0, true)];
 
-/* ---------------------------------------------------------------- the body. The torso is 26 tall, then the neck. Its paint is
-   128 round: 0 to 55 up the body (two a unit), 56 to 63 the collar, 64 to 79 the flaps and the hood. `cut` 1 is a finer
-   frame: narrower shoulders, more waist. */
+/* ---------------------------------------------------------------- the body. (WHY.md) */
 const HEM = [0, 1.5, 4, 7, 10, 13, 16, 18.5, 20.5, 22.2, 23.6, 24.6, 25.3];
 const WIDE = [pl([[0, 8.7], [3, 8.4], [8, 8], [13, 8.7], [17, 9.5], [19.5, 9.8], [21, 9.6], [22.3, 8.3], [23.5, 6.3], [24.6, 4.8], [25.3, 4.3]]), pl([[0, 8.8], [3, 8.3], [8, 7], [13, 7.7], [17, 8.4], [19.5, 8.6], [21, 8.4], [22.3, 7.3], [23.5, 5.6], [24.6, 4.4], [25.3, 3.9]])];
 const DEEP = [pl([[0, 5.4], [8, 5], [13, 5.5], [17.5, 5.9], [20, 5.6], [22, 5], [23.6, 4.4], [25.3, 4]]), pl([[0, 5.6], [8, 4.7], [13, 5.5], [16, 5.9], [19, 5.3], [22, 4.6], [23.6, 4], [25.3, 3.7]])];
 /* the heavy shape: a belly out front, wider hips, a fuller chest */
 const heavy = (y) => [y >= 23.4 ? 0.4 : 1.4 + 2.2 * bump(y - 7, 0, 7, 1), y >= 23.4 ? 0.4 : 1.1 + 4.2 * bump(y - 8, 0, 6.5, 1), 1, y >= 23.4 ? 0 : 2.3 * bump(y - 8, 0, 6.5, 1)];
-const bodyAt = (cut, a, y, t, f) => { let rx = WIDE[cut](y) + t, rz = DEEP[cut](y) + t, cz = 0; if (f) { const h = heavy(y); rx += h[0]; rz += h[1]; cz = h[3]; } return [rx * pw(Math.sin(a), 2.4), y, cz + rz * pw(Math.cos(a), 2.4)]; };
+export const bodyAt = (cut, a, y, t, f) => { let rx = WIDE[cut](y) + t, rz = DEEP[cut](y) + t, cz = 0; if (f) { const h = heavy(y); rx += h[0]; rz += h[1]; cz = h[3]; } return [rx * pw(Math.sin(a), 2.4), y, cz + rz * pw(Math.cos(a), 2.4)]; };
 /* `o.pad` how thick the cloth is, `o.hem` how low it hangs, `o.flare` how wide it stands there, `o.puff` quilted rolls */
 const trunk = (cut, o) => {
   const hem = o.hem || -0.6, pad = o.pad || 0, R = HEM.map(y => { const Y = y < 7 ? mix(hem, 7, y / 7) : y, q = Math.max(0, Y), P = pad * sm((25.4 - y) / 3) + (o.flare || 0) * sm((5 - Y) / 9) + (o.puff && y < 23 ? o.puff * (HEM.indexOf(y) % 2 ? 1 : -0.6) : 0) + (o.rib && y < 1 ? -0.5 : 0); return [Y, WIDE[cut](q) + P, DEEP[cut](q) + P, 0, 2.4, y > 24 ? 0.86 : 1]; });
@@ -283,8 +263,7 @@ const trunk = (cut, o) => {
   const rings = [[first[0] + 0.5, first[1] - 1.4, first[2] - 1.4, 0, 2.4, 0.5], ...R, [25.35, nk, nk, 0, 2, 0.7], [29, nk - 0.1, nk - 0.1, 0.3, 2, 0.72]];
   return loft(rings, (u, y, v) => [u * 128, y >= 25.34 && v > 0.9 ? 54 : cl(y < 7 ? (y - hem) / (7 - hem) * 14 : y * 2, 0.2, 51.8)], heavy);
 };
-/* a ring of cloth round the neck, shut at the back. v runs up the outside, over the top and down inside.
-   `gap` leaves the front open (degrees each side), `out` how far the fold falls, `point` how low its corners hang */
+/* a ring of cloth round the neck, shut at the back. v runs up the outside, over the top and down inside. (WHY.md) */
 const collar = (cut, { gap = 0, out = 1.4, tall = 1.8, point = 0, drop = 1.6, r = 0 }) => (u, v, f) => {
   const s = 2 * u - 1, a = s * (Math.PI - gap * DEG) + Math.PI, front = sm((Math.abs(((a % TAU) + TAU) % TAU - Math.PI) / DEG - 90) / 90), nk = (cut ? 3.9 : 4.4) + r + (f ? 0.4 : 0);
   const hang = drop + point * front, k = v < 0.62 ? v / 0.62 : 1 - (v - 0.62) / 0.38, R = v < 0.62 ? nk + 0.3 + out * (1 - k) * (1 - k * 0.3) : nk - 0.35, y = v < 0.62 ? 25.6 - hang + (hang + tall) * k : 24.6 + (tall + 1) * k;
@@ -329,12 +308,7 @@ const apronShape = (c, towel, over) => [
    0 a plain tee, 1 a button-up, 2 a hoodie, 3 a striped tee, 4 an open jacket over a tee, 5 a flannel, 6 a team jersey, 7 a knit
    sweater over a collar, 8 a suit and tie, 9 a dress, 10 a polo, 11 a v-neck tee, 12 a tank top, 13 a blazer over a tee
    Seven only you wear, from the daily gift (`CONFIG.gift.pieces`): 14 an argyle sweater, 15 a fair isle sweater, 16 a waistcoat
-   over a shirt, 17 a gingham shirt, 18 a cardigan over a tee, 19 a raglan, 20 a shirt with small flowers.
-   Then more for the crowd: 21 a turtleneck, 22 dungarees over a tee, 23 a denim jacket, 24 a raincoat, 25 a puffer, 26 a long coat and a
-   scarf, 27 a henley, 28 a gilet over a shirt, 29 a linen shirt, 30 a two colour jacket, 31 a wrap top.
-   And for the regulars: 32 a flannel with braces, 33 a cardigan and pearls, 34 a suit with an open collar and a medallion
-   Nothing a guest wears has a print on it (the owner, 2026-12-07).
-   Slots: 1 the cloth, 2 its second colour, 3 skin, 4 a third colour (a scarf, a lining, a tie). */
+   over a shirt, 17 a gingham shirt, 18 a cardigan over a tee, 19 a raglan, 20 a shirt with small flowers. (WHY.md) */
 export const TOPS = ['tee', 'shirt', 'hoodie', 'tee', 'jacket', 'shirt', 'tee', 'sweater', 'blazer', 'dress', 'shirt', 'bare', 'bare', 'blazer', 'sweater', 'sweater', 'vest', 'shirt', 'sweater', 'tee', 'shirt', 'roll', 'bib', 'jacket', 'coat', 'puffer', 'scarf', 'tee', 'gilet', 'shirt', 'jacket', 'dress', 'shirt', 'sweater', 'blazer'];
 const ISLE = ['1010', '0100', '1010'], fl = Math.floor;
 /* cloth that is a pattern all over, on bodies and sleeves alike. They meet round the back (128 divides by each) */
@@ -448,9 +422,7 @@ const hipsPaint = (k) => (t) => {
   else t.box(0, 0, 63, 31, (x, y) => (y < 2 ? s1(0.72) : y === 3 ? s1(1.2) : y > 28 ? s1(0.76) : x % 7 === 0 ? s1(0.78) : x % 7 === 1 ? s1(0.92) : S1));
 };
 
-/* ---------------------------------------------------------------- the limbs hang from a joint. A joint (an elbow, a knee) is a
-   ball on the LOWER half only, as wide as the limb. The upper half stops open there, so the two meet in a smooth line however
-   far it bends. Rings are [y, across, deep, forward]. Paint is 32 round and 32 up, two a unit, from `y0`. */
+/* ---------------------------------------------------------------- the limbs hang from a joint. (WHY.md) */
 /* a limb is eleven rings: a short list is filled in where its rings are furthest apart */
 const eleven = (R) => { R = R.slice(); while (R.length < 11) { let b = 0; for (let i = 1; i < R.length - 1; i++) if (Math.abs(R[i + 1][0] - R[i][0]) > Math.abs(R[b + 1][0] - R[b][0])) b = i; const A = R[b], B = R[b + 1], m = (j, d) => ((A[j] == null ? d : A[j]) + (B[j] == null ? d : B[j])) / 2; R.splice(b + 1, 0, [m(0), m(1), (A[2] == null ? A[1] : A[2]) / 2 + (B[2] == null ? B[1] : B[2]) / 2, m(3, 0), 2, m(5, 1)]); } return R; };
 const limb = (R, y0, k0, k1) => loft(eleven(R), (u, y) => [u * 32, cl((y - y0) * 2 + 0.2, 0.1, 31.9)], (y) => [0, 0, mix(k0, k1, sm((y + 12) / 12))]);
@@ -490,8 +462,7 @@ Object.assign(LP, {
   shin: limbPaint(-13, (y, x) => (y < -11.6 ? s1(0.76) : x === 16 ? s1(1.12) : y === -9.5 && x > 9 && x < 20 ? s1(0.84) : S1)), shinCuff: limbPaint(-13, (y, x) => (y < -9.3 ? (y < -10.9 ? s1(1.25) : s1((x + y * 2) % 2 ? 1.5 : 1.36)) : y < -8.8 ? s1(0.66) : x === 24 ? 0xd89a4a : s1((x > 10 && x < 22 && y > -5 ? 1.14 : 1) * (hash(x, y * 2, 3) > 0.7 ? 0.92 : 1)))),
   shinBare: limbPaint(-13, (y) => (y < -9 ? (y === -9.5 || y === -10.5 ? s3(0.76) : S3) : y > -0.5 && y < 1 ? s2(0.94) : S2)), shinBoot: limbPaint(-13, (y, x) => (y < -5.2 ? (y > -6.2 ? s3(1.3) : s3(1, 0.5)) : S1)),
 });
-/* ---------------------------------------------------------------- hands. The thumb is to the front and the palm to the body. A pose
-   is how far the fingers curl and spread: 0 at rest, 1 round a glass, 2 open */
+/* ---------------------------------------------------------------- hands. (WHY.md) */
 const hand = (pose) => (near) => {
   const curlBy = [0.5, 2.5, 0.12][pose], spread = [0, 0.05, 0.5][pose], skin = () => [4, 4];
   const finger = (z, len, r, rz, y0) => { const pts = []; let x = 0, y = y0, a = 0; for (let i = 0; i < 5; i++) { const k = i / 4, w = i === 0 ? 1 : i === 4 ? 0.02 : i === 3 ? 0.86 : 1; pts.push([x, y, z + spread * z * k, r * w, rz * w]); a = curlBy * (0.25 + k * 0.8); const s = i === 3 ? r * 0.7 : len / 3.4; x -= Math.sin(a) * s; y -= Math.cos(a) * s; } return pts; };
@@ -545,9 +516,9 @@ export function family(THREE, name, near) {
   const sheet = new THREE.DataTexture(D, SHEET_W, rows, THREE.RGBAFormat, THREE.FloatType); sheet.magFilter = sheet.minFilter = THREE.NearestFilter; sheet.generateMipmaps = false;
   /* the paint is the same near and far */
   const other = made.get(name + (near ? 0 : 1)); let paint = other && other.paint;
-  if (!paint) { const d = new Uint8Array(F.w * F.h * F.paint.length * 4), t = new THREE.DataTexture(d, F.w, F.h * F.paint.length, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; paint = { t, d, done: new Set() }; }
+  if (!paint) { const d = new Uint8Array(F.w * F.h * F.paint.length * 4), t = new THREE.DataTexture(d, F.w, F.h * F.paint.length, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; paint = { t, d, done: new Set(), kept: new Set() }; }
   const id = new Float32Array(verts * 3); for (let i = 0; i < verts; i++) id[i * 3] = i;
-  const done = new Set();
+  const done = new Set(), kept = new Set();   // `kept`: filled ahead of time (`warm`) and not on the card yet
   /* write one shape: where each point is, which way it faces, how the heavy body moves it, and its spot on the paint */
   const shape = (s) => {
     done.add(s); const S = F.shape(s, near); let at = s * verts * 3;
@@ -573,13 +544,12 @@ export function family(THREE, name, near) {
   const cell = (i) => { paint.done.add(i); F.paint[i](new Tex(paint.d, F.w * F.h * i * 4, F.w, F.h)); };
   if (F.face) F.paint.forEach((_, i) => { if (!paint.done.has(i)) cell(i); });   // a face changes all night: have them all
   if (F.face) paint.t.needsUpdate = true;
-  q = { F, verts, id, idx: new Uint16Array(idx), sheet, paint, tris: idx.length / 3, need(s, c) { if (!done.has(s)) { shape(s); sheet.needsUpdate = true; } if (!paint.done.has(c)) { cell(c); paint.t.needsUpdate = true; } },
-    fill(i, last) { if (i < F.shapes && !done.has(i)) shape(i); if (i < F.paint.length && !paint.done.has(i)) cell(i); if (last) sheet.needsUpdate = paint.t.needsUpdate = true; } };
+  q = { F, verts, id, idx: new Uint16Array(idx), sheet, paint, tris: idx.length / 3, need(s, c) { if (!done.has(s) || kept.has(s)) { if (!done.has(s)) shape(s); kept.clear(); sheet.needsUpdate = true; } if (!paint.done.has(c) || paint.kept.has(c)) { if (!paint.done.has(c)) cell(c); paint.kept.clear(); paint.t.needsUpdate = true; } },
+    fill(i, last) { if (i < F.shapes && !done.has(i)) { shape(i); kept.add(i); } if (i < F.paint.length && !paint.done.has(i)) { cell(i); paint.kept.add(i); } if (last) { kept.clear(); paint.kept.clear(); sheet.needsUpdate = paint.t.needsUpdate = true; } } };
   made.set(key, q); return q;
 }
 
-/* ---------------------------------------------------------------- one shader dresses everyone. `ins` is the weight, the shape, the
-   painting and how red the face is. `feat` is the face's four layers, and `mood` moves the brows and the eyes. */
+/* ---------------------------------------------------------------- one shader dresses everyone. (WHY.md) */
 export function peopleMaterial(THREE, q, spare) {
   const F = q.F, m = new THREE.MeshStandardMaterial({ roughness: 0.84, envMapIntensity: 0.5, side: F.both ? THREE.DoubleSide : THREE.FrontSide, ...spare });
   const rep = (s, a, b) => { if (!s.includes(a)) throw new Error('no ' + a); return s.replace(a, b); }, VARY = ['vec3 vA', 'vec3 vB', 'vec3 vC', 'vec3 vD', 'vec3 vPix', 'float vAo', ...(F.face ? ['vec4 vFeat', 'vec4 vMood', 'float vRed'] : [])].map(v => 'varying ' + v + ';\n').join('');
@@ -618,8 +588,7 @@ vec4 look(vec2 P) {
   } else { t = tile(P, vFeat.y); c = mix(c, t.rgb, t.a); }
   return vec4(c, 1.0);
 }` : 'vec4 look(vec2 P) { return inkAt(P, vPix.z); }'));
-    /* a few samples inside the dot being drawn (four on a face, two on cloth): near, a pixel keeps its hard edge without a stair. Far off they settle into one
-       tone, so nothing crawls when they walk */
+    /* a few samples inside the dot being drawn (four on a face, two on cloth): near, a pixel keeps its hard edge without a stair. (WHY.md) */
     f = rep(f, '#include <map_fragment>', `
   vec2 dx = dFdx(vPix.xy), dy = dFdy(vPix.xy); float lim = ${F.face ? '2.0' : '6.0'}; if (dot(dx, dx) > lim * lim * 4.0) dx = vec2(0.0); if (dot(dy, dy) > lim * lim * 4.0) dy = vec2(0.0);
   vec4 px = ${F.face ? 'look(vPix.xy + 0.125 * dx + 0.375 * dy) + look(vPix.xy - 0.375 * dx + 0.125 * dy) + look(vPix.xy + 0.375 * dx - 0.125 * dy) + look(vPix.xy - 0.125 * dx - 0.375 * dy)' : 'look(vPix.xy + 0.25 * dx + 0.25 * dy) + look(vPix.xy - 0.25 * dx - 0.25 * dy)'};

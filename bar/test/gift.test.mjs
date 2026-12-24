@@ -154,7 +154,7 @@ test('a forged gift is taken out, and the rest of the night still counts', async
   /* the sim's own limits */
   const { S, ctx } = begin(newBar(CONFIG, 1));
   for (const c of [['gift', 1, 5000, 0, null], ['gift', -1, 5, 0, null], ['gift', 1.5, 5, 0, null], ['gift', 1, 5, 2, null], ['gift', 1, 5, 0, 'shirt:flannel'], ['gift', 0, 50, 0, null], ['gift', 0, 0, 1, G.pieces[0]], ['gift', 1, '5', 0, null], ['gift']]) send(S, ctx, ...c);
-  assert.equal(S.log.length, 0); assert.equal(cashNow(S), 0);
+  assert.deepEqual(S.log, [[0, 'rules', CONFIG.rules]]); assert.equal(cashNow(S), 0);
   assert.deepEqual(honest([[1, 'use', 'st', 'ice'], [2, 'gift', 1, 20, 0, null]], null), [[1, 'use', 'st', 'ice']]);
 });
 

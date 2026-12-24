@@ -31,8 +31,12 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `outdoors.js` | what stands on the street and on your front (cars, benches, lamp posts, awnings, crates, kegs), built on the same bench |
 | `pieces2.js`, `art2.js` | the twelve pieces with finishes (fireplace, piano, sofa, dog and the rest) and their half of the painted sheet. Loaded late |
 | `acts.js` | the entertainment, seen and heard: who they are, how they play, the light, how the room takes it, the tunes. Loaded by the first night with an act |
+| `living.js` | the living bar on the page: how a guest stands at the dartboard or the pool table, the one place that asks who the cast are to look at (`castArt`), the crew strip, the job picker and the bell. Comes with `play.js` |
+| `WHY.md` | The long reasons behind the files every player downloads, kept out of what a player downloads |
+| `cast.js` | the strangers and Ellie: their looks, the one thing each carries and its flat picture, and the late poses. Loaded late, by whoever draws them |
 | `staff.js`, `book.js` | the Staff page with the hire screen, and the book of regulars and coasters. Loaded a little after the pub is up |
 | `piece.js`, `gift.js` | one piece's own page in the shop with the back wall's list, and what the gift panel shows. Loaded late too |
+| `wardrobe.js` | the wardrobe shop, on the home's Look panel and the shop's Look page. Loaded late |
 | `pov.js` | the pour up close, as liquid: the drink is clipped flat at its level in the world (so a tilted pint keeps a level surface), a surface that ripples where the stream lands and sloshes as the glass comes upright, a head of foam, rising bubbles, a stream that arcs from a bottle under gravity, splashes and drips; the fill is smoothed between the sim's ticks. A pint starts tilted under the tap. A finished drink slides onto the tray beside the glass |
 | `sound.js` | every sound, synthesized with Web Audio (no files): the pour, glasses, the register, the bells, the crowd, the jukebox's band. Starts on the first tap; mute is in the menu |
 | `main.js`, `index.html` | the boot, the account, the home screen and the loop, with the home's styles |

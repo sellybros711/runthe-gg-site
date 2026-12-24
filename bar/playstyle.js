@@ -72,6 +72,7 @@ body.pov #rail,body.after #rail{display:none}
   .tile svg{width:22px;height:22px}
   body #tray{bottom:calc(var(--sb) + 154px);--ts:33px}
   body #meBtn{bottom:calc(var(--sb) + 242px)}
+  body .edgechip{bottom:calc(var(--sb) + 300px)}body .edgechip.r{right:8px;bottom:calc(var(--sb) + 158px)}body.crewed .edgechip.r{bottom:calc(var(--sb) + 266px)}
   #dumpBtn{width:44px;height:44px}
   body.pov #tray,body.after #tray{bottom:calc(var(--sb) + 70px)}
 }
@@ -137,6 +138,8 @@ body.pov #rail,body.after #rail{display:none}
 .bub.tbl.hot{animation:none}.bub.tbl.hot::before,.bub.tbl.hot::after,.bub.tbl.hot>*{animation:beat 1.2s ease-in-out infinite}
 .tag{pointer-events:auto;border:0;border-radius:999px;padding:2px 8px 2px 6px;font:850 10px system-ui,sans-serif;display:flex;align-items:center;gap:4px;min-height:22px;background:var(--glass2);box-shadow:var(--lift);white-space:nowrap}
 .pat.mini .tag{display:none}
+/* who is asking, for one of the cast: their own small picture on the corner */
+.bub i.prop{position:absolute;right:-9px;top:-11px;width:25px;height:25px;border-radius:50%;background:#2a1a12;box-shadow:0 0 0 1.5px #ffcf6b,0 2px 5px rgba(0,0,0,.5);display:grid;place-items:center}.bub i.prop svg{width:19px;height:19px;animation:none!important}
 .pat.mini .bub{padding:8px;min-width:44px;justify-content:center}
 .pat.mini .bub span{display:none}
 .edgechip{position:fixed;top:auto;bottom:calc(var(--sb) + 140px);z-index:6;border:0;min-height:44px;padding:0 14px;border-radius:16px;font:850 14px system-ui,sans-serif;color:var(--ink)}
@@ -191,6 +194,13 @@ body.pov #goal{display:none}
 #tray{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;flex-direction:column;align-items:flex-start;gap:12px;max-width:calc(100vw - 24px);font-family:Figtree,system-ui,sans-serif;pointer-events:none;--ts:38px}
 #tray[data-n="5"],#tray[data-n="6"]{--ts:33px}
 #tray.on{display:flex}
+/* put away until there is a round to fill: the bar tray slides down out of sight and the rack settles where it was. A glass left in hand keeps Pour out in reach */
+#tray{transition:transform .34s cubic-bezier(.2,.9,.3,1.08)}#trayItems{transition:opacity .22s,transform .34s cubic-bezier(.2,.9,.3,1.08)}#meBtn{transition:translate .34s cubic-bezier(.2,.9,.3,1.08),transform .09s ease-out,filter .09s}
+#tray.away{transform:translateY(calc(var(--ts,38px) + 24px))}#tray.away #trayItems{opacity:0;transform:translateX(-26px) scale(.9);pointer-events:none}#tray.away #trayRow{pointer-events:none}
+#tray.away #dumpBtn{visibility:hidden}#tray.away.held #dumpBtn{visibility:visible;pointer-events:auto;translate:0 calc(-1 * var(--ts,38px) - 34px)}
+body.trayaway #pourTray{display:none}
+body.trayaway #meBtn{translate:0 calc(var(--ts2,62px))}
+@media (prefers-reduced-motion:reduce){#tray,#trayItems,#meBtn{transition:none}}
 #tray.pop #trayItems{animation:trayPop .35s cubic-bezier(.2,.9,.3,1.4)}
 @keyframes trayPop{40%{transform:scale(1.08)}}
 #rack{display:flex;align-items:flex-end;gap:2px;padding:4px 7px 2px;border-radius:9px 9px 3px 3px;background:linear-gradient(180deg,rgba(26,16,11,.78),rgba(40,25,17,.92));border-bottom:3px solid #d2a04e;box-shadow:0 2px 0 #6f4c1e,0 6px 12px rgba(0,0,0,.45)}
@@ -573,7 +583,7 @@ body.movie>*:not(#view):not(#movie){visibility:hidden}
 #mvSkip{position:absolute;top:calc(var(--st) + 12px);right:14px;border:0;border-radius:999px;padding:8px 16px;color:var(--ink);font:800 14px system-ui,sans-serif;z-index:2}
 #scrim.on{display:block}
 #cutMenu{position:fixed;z-index:9;display:none;border-radius:16px;padding:6px;gap:6px;flex-direction:column}
-#cutMenu.on{display:flex}
+#cutMenu.on{display:flex}#cutMenu.who{padding:12px;gap:10px}#cutWho{margin:0;max-width:220px;font:750 15px/1.35 Figtree,system-ui,sans-serif;color:#fff3df}
 #cutMenu button{min-height:44px;border:0;border-radius:12px;background:rgba(255,230,190,.1);font:850 14px system-ui,sans-serif;padding:0 16px}
 
 #asks{border:0;min-height:44px;padding:6px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;font:900 10.5px Figtree,system-ui,sans-serif;text-align:left}
@@ -592,9 +602,11 @@ body.movie>*:not(#view):not(#movie){visibility:hidden}
 #storyBtns .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:10px 14px;height:auto;min-height:52px}
 #storyBtns small{display:flex;flex-wrap:wrap;gap:4px}
 #storyBtns small i{font:800 11px system-ui,sans-serif;font-style:normal;border-radius:999px;padding:2px 8px;background:rgba(255,230,190,.14)}
-#storyBtns small i.up{color:var(--ok)}
-#storyBtns small i.down{color:var(--hot)}
-#storyBtns small i.gamble{color:var(--amber2)}
+/* on the amber button a chip is dark glass, so its green, amber and red words can be read */
+#storyBtns .btn:not(.ghost) small i{background:rgba(38,20,10,.86);color:var(--ink)}
+#storyBtns small i.up,#storyBtns .btn:not(.ghost) small i.up{color:var(--ok)}
+#storyBtns small i.down,#storyBtns .btn:not(.ghost) small i.down{color:var(--hot)}
+#storyBtns small i.gamble,#storyBtns .btn:not(.ghost) small i.gamble{color:var(--amber2)}
 body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!important}
 #resCheers h4{margin:4px 0;font:900 13px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--amber2)}
 #resCheers small{display:block;margin:4px 0 10px;color:var(--ink2);font-weight:700}
@@ -1081,8 +1093,9 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
 }
 @media (min-width:1100px) and (min-height:521px){
   .tile{width:clamp(226px,16.4vw,310px);font-size:var(--t3)}
-  .tile .fn{max-height:3em}
-  .tile small.sub{font-size:var(--t1)}
+  /* what a station pours goes to a second line if it has to: every drink is read whole */
+  .tile{height:auto;min-height:clamp(56px,4.4vw,72px);padding-top:5px;padding-bottom:5px}.tile .fn{max-height:none}
+  .tile small.sub{font-size:var(--t1);white-space:normal;overflow:visible}
 }
 /* a night to start over puts one more line under the button: the round buttons make room for it */
 
