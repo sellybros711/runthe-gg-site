@@ -50,8 +50,8 @@ function toward(c, t, k){ return [c[0] + (t[0] - c[0]) * k, c[1] + (t[1] - c[1])
 /* THREE TONES AND A GLINT, by hand rather than by light: shade goes toward
    violet and light toward cream, the way a console's palette did it. A colour
    that is nearly black or nearly white keeps room for its folds. */
-function tones(hex, soft){
-  var c = rgb(hex), l = lum(c), SH = [26, 16, 58], HI = [255, 244, 214];
+function tones(hex, soft, warm){
+  var c = rgb(hex), l = lum(c), SH = warm ? [44, 12, 28] : [26, 16, 58], HI = [255, 244, 214];
   if (l < 0.16) c = toward(c, [86, 92, 122], 0.26);
   else if (l > 0.9) c = toward(c, [214, 218, 232], 0.22);
   return [toward(c, SH, soft ? 0.5 : 0.58), toward(c, SH, soft ? 0.24 : 0.3), c, toward(c, HI, l > 0.7 ? 0.75 : l < 0.16 ? 0.28 : soft ? 0.3 : 0.36)];
@@ -76,11 +76,11 @@ function flip(p){
   return o;
 }
 var POSES = {
-  stand: P([0, 30, 0], 4, 0, [12.5, 27, 4], [-12.5, 27, 4], [5.5, 0, 1], [-5.5, 0, -1]),
+  stand: P([0, 32.4, 0], 3, 0, [12, 28, 3], [-12, 28, 3], [5.5, 0, 1], [-5.5, 0, -1]),
   /* on his toes, watching */
   ready: P([0, 27.5, -1], 12, 0, [12, 31, 9], [-12, 31, 9], [7, 0, 2], [-7, 0, -1]),
   ball: P([0, 26, -2], 18, 3, [7, 33, 10], [1.5, 35, 12], [8, 0, 3], [-8, 0, -2], { ball: 2 }),
-  up: P([0, 30, 0], 2, 0, [9, 69, 5], [-9, 69, 5], [6, 0, 1], [-6, 0, 0]),
+  up: P([0, 32, 0], 2, 0, [9, 69, 5], [-9, 69, 5], [6, 0, 1], [-6, 0, 0]),
   shot0: P([0, 23.5, -4], 24, 0, [4.5, 29, 13], [-3.5, 29, 13], [6, 0, 3], [-6, 0, 0], { ball: 2 }),
   shot1: P([0, 25.5, -3], 10, 0, [5, 51, 10], [-3, 49, 11], [6, 0, 2], [-6, 0, 0], { ball: 2 }),
   shot2: P([0, 31, 0], -2, 0, [5.5, 68, 4], [-3, 65, 6], [4.5, 1, 1, 5], [-4.5, 1, -2, 5], { ball: 2 }),
@@ -125,13 +125,13 @@ var POSES = {
   stepb: P([0, 27, -2], -8, 0, [9, 32, 10], [2, 34, 12], [5, 5, 10, -2], [-5, 4, -5, 5], { ball: 2 }),
   hesi: P([0, 29.5, 0], 2, 3, [13, 35, 6], [-12, 33, 8], [6, 0, 5], [-6, 1, -5, 3], { ball: 1 }),
   /* a fist, both arms, a point, a flex */
-  cheer0: P([0, 30, 0], 0, 0, [11, 72, 2], [-12, 28, 6], [7, 0, 1], [-7, 0, -1]),
-  cheer1: P([0, 31, 0], -4, 0, [14, 72, 0], [-14, 72, 0], [8, 0, 0], [-8, 0, 0]),
-  cheer2: P([0, 30, 0], 0, 4, [17, 60, 9], [-9, 31, 2], [7, 0, 2], [-7, 0, -1]),
+  cheer0: P([0, 32, 0], 0, 0, [11, 72, 2], [-12, 28, 6], [7, 0, 1], [-7, 0, -1]),
+  cheer1: P([0, 32.4, 0], -4, 0, [14, 72, 0], [-14, 72, 0], [8, 0, 0], [-8, 0, 0]),
+  cheer2: P([0, 32, 0], 0, 4, [17, 60, 9], [-9, 31, 2], [7, 0, 2], [-7, 0, -1]),
   cheer3: P([0, 27, 0], 8, 0, [12, 60, 5], [-12, 60, 5], [9, 0, 1], [-9, 0, 0]),
   /* hands on hips, on his head, on his knees */
-  sad0: P([0, 29, -1], 12, 0, [8.5, 32, 3], [-8.5, 32, 3], [6, 0, 1], [-6, 0, 0], { nod: 5 }),
-  sad1: P([0, 30, 0], -2, 0, [5, 65, -1], [-5, 65, -1], [6, 0, 1], [-6, 0, 0], { nod: 2 }),
+  sad0: P([0, 31, -1], 12, 0, [8.5, 32, 3], [-8.5, 32, 3], [6, 0, 1], [-6, 0, 0], { nod: 5 }),
+  sad1: P([0, 32, 0], -2, 0, [5, 65, -1], [-5, 65, -1], [6, 0, 1], [-6, 0, 0], { nod: 2 }),
   sad2: P([0, 24, -5], 42, 0, [8, 17, 7], [-8, 17, 7], [8, 0, 1], [-8, 0, 1], { nod: 4 }),
 };
 /* THE RUN, six frames: a foot down in front, over it, driving off it, and the
@@ -190,7 +190,7 @@ function kit(look, o){
   var L = B.normal(look), S = STYLES[o.style] || STYLES.A, face = !o.faceless, cw = face && o.cwear && B.cwearNorm ? B.cwearNorm(o.cwear) : null;
   var c1 = o.c1 || '#c8102e', c2 = o.c2 || '#ffffff', soft = S.soft;
   var fixed = { white: '#f2f2f0', black: '#1d1f24', red: '#d13a32', gold: '#e8b33c', club: c1 };
-  var pal = [], ramps = {}, add = function(n, hex){ ramps[n] = pal.length; tones(hex, soft).forEach(function(c){ pal.push(pack(c)); }); };
+  var pal = [], ramps = {}, add = function(n, hex){ ramps[n] = pal.length; tones(hex, soft, n === 'skin').forEach(function(c){ pal.push(pack(c)); }); };
   var skin = face ? B.SKINS[L.skin] : FACELESS, hair = B.HAIR_COLORS[L.hc][1];
   if (o.age >= 33) hair = hexMix(hair, '#c9c9c4', Math.min(0.75, (o.age - 32) / 12));
   /* two tones that would read as one on the back of a shirt are pulled apart */
@@ -380,7 +380,10 @@ function paint(K, name, dir, h){
     var src = pass ? out.slice() : null, has = function(k){ return pass ? src[k] : G[k]; };
     for (i = w; i < n - w; i++) { if (has(i)) continue; if (has(i - 1) || has(i + 1) || has(i - w) || has(i + w)) out[i] = ink; }
   }
-  return trimmed(out, w, hh, ax, ay);
+  var cut = trimmed(out, w, hh, ax, ay), at = function(p){ var v = V(p); return [v[0] - ax, v[1] - ay, v[2]]; };
+  /* his hands, in pixels from the spot he stands on, and how far to our side */
+  cut.rh = at(J.arms[1].hand); cut.lh = at(J.arms[-1].hand);
+  return cut;
 }
 /* the head: a skull, his hair on it, and a face if he is somebody */
 function head(K, J, V, limb, ball, over, s, cs, sn, R){

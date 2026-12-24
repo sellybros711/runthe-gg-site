@@ -37,7 +37,7 @@ if (!B || !M) return;
 
 /* the building, in feet: the board behind the baseline, the ones down the
    sides, how high a board is, how steep the stands are */
-var YB = -9, XB = 34, HB = 2.8, RISE = 0.78, RW = Math.sqrt(1 + RISE * RISE), RIM = { x: 0, y: 5.25 }, RIMZ = 10;
+var YB = -9, XB = 34, HB = 2.8, RISE = 1.05, RW = Math.sqrt(1 + RISE * RISE), RIM = { x: 0, y: 5.25 }, RIMZ = 10;
 function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
 function rgb(h){ h = String(h || '#000').replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); var n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function mixc(a, b, t){ return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
@@ -58,7 +58,7 @@ function wordRows(w){ var out = ['', '', '', '', '']; String(w).split('').forEac
    board to half court and past it. The far half is the near one, mirrored. */
 var T = 8, X0 = -36, FY0 = -10, FW = 576, FH = 472;
 /* the stands: a fan is 7 texels by 9 a row, 3 texels a foot */
-var CT = 3, CW = 336, CROWS = 21, CH = CROWS * 9;
+var CT = 3, CW = 336, CROWS = 30, CH = CROWS * 9;
 var BT = 8, BW = 192, BH = 23;
 var CACHE = [], MADE = 0;
 function texKey(c){ return [c.c1, c.c2, c.mine, c.theirs, c.small ? 1 : 0].join('|'); }
@@ -111,7 +111,7 @@ function painter(co){
     var shirts = [c1, mixc(c1, [255, 255, 255], 0.25), c1, mixc(c1, NAVY, 0.3), c2, mixc(c2, c1, 0.4), [226, 230, 238], [98, 108, 150], [172, 88, 66], [70, 122, 104], c1];
     for (var r = 0; r < CROWS; r++) {
       /* rows from the floor up: the lower bowl, the ribbon between, the upper bowl, the roof */
-      var lower = r < 8, rib = r === 8, upper = r > 8 && r < 17, light = lower ? 0.86 - r * 0.045 : 0.48 - (r - 9) * 0.03;
+      var lower = r < 8, rib = r === 8, upper = r > 8 && r < 26, light = lower ? 0.88 - r * 0.04 : Math.max(0.16, 0.5 - (r - 9) * 0.024);
       for (var y = 0; y < 9; y++) for (var x = 0; x < CW; x++) {
         var ty = CH - 1 - (r * 9 + y), c = NAVY, k = 1;   /* y 0 is the bottom of the row */
         if (co.small && r > 4) {
@@ -131,7 +131,7 @@ function painter(co){
               else if (arms && (fx === 1 || fx === 5) && yy >= 3 && yy < 8) c = sk;
             } else if (y < 4 && fx > 0 && fx < 6) c = mixc(c1, NAVY, 0.5);
           }
-        } else { /* the roof: dark, with the lights hung in it */ c = r === 18 && y > 2 && y < 6 ? (x % 24 < 9 ? [255, 246, 214] : [44, 48, 72]) : (x + y * 3) % 28 === 0 ? [26, 30, 50] : [18, 21, 38]; k = 1; }
+        } else { /* the roof: dark, with the lights hung in it */ c = r === 27 && y > 2 && y < 6 ? (x % 24 < 9 ? [255, 246, 214] : [44, 48, 72]) : (x + y * 3) % 28 === 0 ? [26, 30, 50] : [18, 21, 38]; k = 1; }
         d[ty * CW + x] = pack(k === 1 ? c : mixc(NAVY, c, k));
       }
     }
@@ -217,6 +217,28 @@ function project(cam, x, y, z){
   var D = dirs(cam), ax = x - cam.x, ay = y - cam.y, d = Math.max(0.6, ax * D.fx + ay * D.fy), s = cam.f / d;
   return { x: cam.cx + s * (ax * D.rx + ay * D.ry), y: cam.hy + s * (cam.h - (z || 0)), s: s, d: ax * D.fx + ay * D.fy };
 }
+
+/* THE CAMERA BEHIND HIM. v is the shape of the picture: { w, man (how tall he is
+   in it), feet (the row he stands on) } and how it stands: { dist, h, lat }.
+   He is a little left of the middle, so his ball hand and the lane are clear. */
+var DIST = 12.5, HIGH = 10.5, LAT = 1.3;
+/* which way it looks from a spot: at the rim, most of the way, and less the
+   nearer he is, so it never spins under him at the basket */
+function yawAt(x, y){ var a = Math.atan2(RIM.x - x, Math.max(1.5, y - RIM.y + 3)); return clamp(a * 0.82, -1.2, 1.2); }
+function behind(x, y, v){
+  var dist = v.dist || DIST, h = v.h || HIGH, lat = v.lat == null ? LAT : v.lat, f = v.f || v.man * DIST / 6.6, yaw = v.yaw == null ? yawAt(x, y) : v.yaw;
+  var c = { yaw: yaw, h: h, f: f, cx: v.w / 2, hy: v.feet - v.man * HIGH / 6.6, x: 0, y: 0 };
+  /* the rim is never off the side of the picture */
+  for (var i = 0; i < 3; i++) {
+    var D = dirs(c); c.x = clamp(x - D.fx * dist + D.rx * lat, 1.5 - XB, XB - 1.5); c.y = y - D.fy * dist + D.ry * lat;
+    c.yaw = keepRim(c);
+  }
+  return c;
+}
+/* the nearest way of looking to this one that has the whole glass in it */
+function keepRim(c){ var a = Math.atan2(RIM.x - c.x, c.y - RIM.y), d = Math.hypot(RIM.x - c.x, RIM.y - c.y), lim = Math.max(0.05, Math.atan(c.cx / c.f) - Math.atan(3.6 / Math.max(6, d)) - 0.02); return clamp(c.yaw, a - lim, a + lim); }
+/* which eighth of a turn we see of a man facing `face` at x, y */
+function side8(cam, x, y, face){ var toward = Math.atan2(x - cam.x, cam.y - y), k = Math.round((face - toward) / (Math.PI / 4)); return ((k % 8) + 8) % 8; }
 
 function make(cv, colours){
   var g = cv && cv.getContext ? cv.getContext('2d') : null, W = 0, H = 0, buf = null, img = null, ptr = null, TX = tex(colours), cam = null, list = [];
@@ -309,23 +331,29 @@ function make(cv, colours){
   }
 
   /* ── things that stand on it, drawn far to near ── */
-  function blit(s, x, y, fl){
+  function blit(s, x, y, mesh){
     x = Math.round(x) - Math.round(s.ax); y = Math.round(y) - Math.round(s.ay);
     var j0 = Math.max(0, -y), j1 = Math.min(s.h, H - y), i0 = Math.max(0, -x), i1 = Math.min(s.w, W - x), d = s.d;
-    for (var j = j0; j < j1; j++) { var p = (y + j) * W + x + i0, q = j * s.w + i0; for (var i = i0; i < i1; i++, p++, q++) { var c = d[q]; if (c) buf[p] = c; } }
+    for (var j = j0; j < j1; j++) { var p = (y + j) * W + x + i0, q = j * s.w + i0; for (var i = i0; i < i1; i++, p++, q++) { var c = d[q]; if (c && !(mesh && (i + j + x + y) & 1)) buf[p] = c; } }
   }
   /* a man at a spot, z feet off it, facing a way (the camera's own angles: 0
      is up the floor). Gives where he was drawn. */
-  function man(K, pose, x, y, z, face, id){
+  function man(K, pose, x, y, z, face, o){
     var p = S.at(x, y, 0); if (p.d < 2) return null;
-    var toward = Math.atan2(x - cam.x, -(y - cam.y)), dir = Math.round((face - toward) / (Math.PI / 4)); dir = ((dir % 8) + 8) % 8;
-    var h = stepH(clamp(6.6 * p.s, 8, 170)), a = manArt(K, pose, dir, h), fy = p.y - (z || 0) * p.s;
-    list.push({ d: p.d, go: function(){ blit(a, p.x, fy); } });
-    return { x: p.x, y: p.y, fy: fy, s: p.s, d: p.d, h: h, top: fy - a.ay, dir: dir, art: a, id: id };
+    o = o || {};
+    var big = o.big || 1, h = stepH(clamp(6.6 * p.s * big, 8, 170)), dir = side8(cam, x, y, face), a = manArt(K, pose, dir, h), fy = p.y - (z || 0) * p.s;
+    var D = dirs(cam), m = { x: p.x, y: p.y, fy: fy, s: p.s, d: p.d, h: h, top: fy - a.ay, dir: dir, art: a, mesh: false };
+    /* a hand of his (2 is between them), as a spot in the building: across from
+       him and up, at his own distance. in is whether his body is in front of it. */
+    m.hand = function(sd){ var q = sd === 2 ? [(a.rh[0] + a.lh[0]) / 2, (a.rh[1] + a.lh[1]) / 2, (a.rh[2] + a.lh[2]) / 2] : sd < 0 ? a.lh : a.rh, across = q[0] / p.s; return { x: x + D.rx * across, y: y + D.ry * across, z: (z || 0) - q[1] / p.s, behind: q[2] < -1.2 * p.s * big * 0.1 }; };
+    list.push({ d: p.d, go: function(){ blit(a, p.x, fy, m.mesh); } });
+    return m;
   }
-  function ball(x, y, z, spin, r){
+  /* the ball: by is how much nearer than its spot it is drawn (a hand's ball is
+     over the man, or behind him) */
+  function ball(x, y, z, spin, by, r){
     var p = S.at(x, y, z); if (p.d < 1.5) return null;
-    list.push({ d: p.d - 0.35, go: function(){ var a = ballArt(clamp((r || 0.47) * p.s, 1.5, 24), spin); blit(a, p.x, p.y); } });
+    list.push({ d: p.d - (by == null ? 0.35 : by), go: function(){ var a = ballArt(clamp((r || 0.47) * p.s, 1.5, 24), spin); blit(a, p.x, p.y); } });
     return { x: p.x, y: p.y, s: p.s };
   }
   /* an upright panel between two spots on the floor, z0 to z1 high: solid, or
@@ -388,7 +416,7 @@ function make(cv, colours){
   return S;
 }
 
-var api = { API_VERSION: 1, make: make, tex: tex, project: project, dirs: dirs, ballArt: ballArt, manArt: manArt, stepH: stepH, RIM: RIM, RIMZ: RIMZ, XB: XB, YB: YB, HB: HB, made: function(){ return MADE; }, cached: function(){ return MEN.size; } };
+var api = { API_VERSION: 1, DIST: DIST, HIGH: HIGH, LAT: LAT, behind: behind, keepRim: keepRim, yawAt: yawAt, side8: side8, make: make, tex: tex, project: project, dirs: dirs, ballArt: ballArt, manArt: manArt, stepH: stepH, RIM: RIM, RIMZ: RIMZ, XB: XB, YB: YB, HB: HB, made: function(){ return MADE; }, cached: function(){ return MEN.size; } };
 if (root) root.RTF_3P = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
