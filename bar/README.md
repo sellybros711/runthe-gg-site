@@ -35,7 +35,10 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `piece.js`, `gift.js` | one piece's own page in the shop with the back wall's list, and what the gift panel shows. Loaded late too |
 | `pov.js` | the pour up close, as liquid: the drink is clipped flat at its level in the world (so a tilted pint keeps a level surface), a surface that ripples where the stream lands and sloshes as the glass comes upright, a head of foam, rising bubbles, a stream that arcs from a bottle under gravity, splashes and drips; the fill is smoothed between the sim's ticks. A pint starts tilted under the tap. A finished drink slides onto the tray beside the glass |
 | `sound.js` | every sound, synthesized with Web Audio (no files): the pour, glasses, the register, the bells, the crowd, the jukebox's band. Starts on the first tap; mute is in the menu |
-| `main.js`, `index.html` | the loop, the HUD, the overlays (station tiles, patrons' bubbles and buzz tags), the pour sheet, the cards |
+| `main.js`, `index.html` | the boot, the account, the home screen and the loop, with the home's styles |
+| `play.js`, `playstyle.js` | what a night needs: the HUD, the overlays (station tiles, patrons' bubbles and buzz tags), the pour sheet, the cards, the opening, the shop, and their styles. Loaded once the home is up |
+| `three.min.js` | the parts of three.js the pub uses, cut from the vendored copy by `test/cut-three.mjs` |
+| `names.js` | names the pub and the dog may not have |
 | `store.js` | the bar on the device (one localStorage key) |
 
 ## A night

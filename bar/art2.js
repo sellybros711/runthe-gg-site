@@ -1,6 +1,6 @@
 /* Run The Pub: the bottom half of the painted sheet, for the pieces in `pieces2.js`. Made as `art.js` is, and painted when they
  * arrive, so a pub with none of them never loads it. Every name, title and picture is made up. */
-import { ART, brush, lower } from './art.js?v=21';
+import { ART, brush, lower } from './art.js?v=24';
 
 const WIDE = 512, HIGH = 256, cells = [];
 const art = (name, w, h, paint) => cells.push({ name, w, h, paint });

@@ -6,7 +6,7 @@
  * of grey are for things whose colour comes from the shape (a table top at each level), and everything else is in its
  * own colours. Nothing here says a price or a score: a number a player reads is the game's. The sheet itself is painted
  * once, the first time a room is built. */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
+import * as THREE from './three.min.js?v=1';
 
 /* the top half is painted here. The bottom half is white until the pieces in `pieces2.js` arrive with their own pictures (`lower`) */
 const WIDE = 512, HIGH = 512, MINE = 256, cells = [];

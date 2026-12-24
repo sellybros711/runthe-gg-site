@@ -1,9 +1,9 @@
 /* Run The Pub: the Staff page and the hire screen. Its own file because nobody hires in the first seconds: `main.js` asks for it a little
  * after the pub is up, or as soon as the page is opened or June has a list. `lent` is what main.js lends: the night (`lent.S`, never kept,
  * it changes), the job whose ads are open, who is about to be let go, and the page's own rows and pictures. */
-import { command, crewStats, wageOf, needsOf, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize } from './sim.js?v=74';
-import { glassArt } from './icons.js?v=4';
-import { LOOKS } from './acts.js?v=1';
+import { command, crewStats, wageOf, needsOf, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize } from './sim.js?v=77';
+import { glassArt } from './icons.js?v=7';
+import { LOOKS } from './acts.js?v=4';
 
 export function createStaff(lent) {
   const { $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, banner, render, juneIn } = lent;
@@ -78,7 +78,7 @@ export function createStaff(lent) {
       const w = A.who[a.id], kind = A.kinds[w.kind], gone = !S.layout.items.some(o => o.id === kind.place), left = A.photoAt - a.n;
       out.push('<div class="staff on"><div class="sPic">' + portrait(...LOOKS[a.id]) + '</div><div class="sMain"><small class="role">' + J.name + ' · ' + kind.name + '</small><b>' + w.name + '</b><span class="wage">' + money(a.wage) + ' a night they play</span>' + barsOf(J.stats, a.st) + '</div></div>');
       out.push('<div class="gigs" role="group" aria-label="Nights they play">' + cfg.week.days.map((d, i) => '<button class="gig' + (a.days.includes(i) ? ' on' : '') + '" data-gig="' + i + '" aria-pressed="' + a.days.includes(i) + '" aria-label="' + d + '">' + dayShort(i) + '</button>').join('') + '</div>');
-      out.push('<p class="note">' + (gone ? kind.need + ' No show, and no wage, until then.' : a.days.length ? 'A full room tips best. Book something else and they have the night off, unpaid.' : 'Tick a night for them to play.') + (a.photo ? ' Their photo is on the wall.' : left > 0 ? ' ' + (a.n ? a.n + (a.n === 1 ? ' night' : ' nights') + ' in. ' : '') + left + ' more and their photo goes on the wall.' : ' Their photo needs a free place on the wall.') + '</p>');
+      out.push('<p class="note">' + (gone ? kind.need + ' No show, and no wage, until then.' : a.days.length ? 'A full room tips best. Book something else and they have the night off, unpaid.' : 'Tick a night for them to play.') + (a.photo ? (S.layout.items.some(o => o.id === 'frame' && o.fin === a.id) ? ' Their photo is on the wall.' : ' Their photo is put away.') : left > 0 ? ' ' + (a.n ? a.n + (a.n === 1 ? ' night' : ' nights') + ' in. ' : '') + left + ' more and their photo goes on the wall.' : ' Their photo needs a free place on the wall.') + '</p>');
       out.push('<div class="acts">' + row(sure ? 'Tap again to let them go' : 'Let ' + w.name + ' go', 'Frees the job. The fee is not paid back.', sure ? 'Sure?' : 'Let go', 'data-gigfire="1"', false) + '</div>');
       return out;
     }

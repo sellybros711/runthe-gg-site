@@ -22,7 +22,7 @@
  *   the welcome back card with the night's own numbers, then 3, 2, 1, and only then does the clock run
  *   under 150 draw calls, and the biggest pub there is, furnished and staffed, under 130; every tile, bubble and button a thumb uses is 44 by 44
  *   on a desktop no words are under 15 px on the home, in a night, at the taps, on the night card or in the shop
- *   what it takes to start playing, as it is sent (gzip), is under 640 KB
+ *   what it takes to start playing, as it is sent (gzip), is under 496 KB
  *
  * The frame rate on a real phone is not something a software renderer can
  * say. The page shows its own with ?debug, for a person to read. */
@@ -42,7 +42,7 @@ const problems = [], notes = [];
 /* A LATE PUB, the most there is to draw: every wall knocked out, every upgrade bought, every piece at level 10, one of
    each thing to furnish with, a full crew, every regular's keepsake and every coaster on the wall */
 const LATE_MAX = 130;
-const START_KB = 640;   // 535 when it was first counted right (2026-12-22)
+const START_KB = 496;   // 640 until 2026-12-24, when the start was cut from 603 (639 for a pub that owns everything) to 481 for both
 const latePub = () => {
   const lv = Object.fromEntries(Object.keys(CONFIG.upgrade.pieces).map(k => [k, 10])), built = Object.fromEntries(Object.keys(CONFIG.economy.upgrades).map(k => [k, 1]));
   const L = { nextUid: 100, items: [], wide: 1, wide2: 1, patio: 1, barExt: 1, stool5: 1, stool6: 1, lv }, map = buildMap(L);
@@ -979,14 +979,31 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   if (wasUp.on) ok(/Earl/.test(((await wonIs('he')) || {}).text || ''), name + ': the heart that was up when the night paused never came back');
   ok(/Dark/.test(((await wonIs('cst')) || {}).text || ''), name + ': a coaster won as the night paused was never shown');
 
-  /* A PUB THAT OWNS THEM: its pieces are there when the loading screen lifts, not after, and it is still under the weight */
+  /* A PUB THAT OWNS THEM starts no heavier than a new one: its pieces come once the home is up. They are put out as you go in, or as you look
+     at yourself inside, and never while the street is on screen, so nothing pops in behind the glass. A tap on Play before they are here waits. */
   {
     const c2 = await browser.newContext(vp), p2 = await c2.newPage(); await p2.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort()); p2.on('pageerror', e => errors.push('owner: ' + e.message));
     await p2.addInitScript((bar) => { try { localStorage.setItem('rtbar.v2', JSON.stringify({ bar, queue: [], uid: null, start: { seed: bar.seed, night: bar.night }, kept: true })); } catch (e) {} }, latePub());
+    /* what the page does with them is noted frame by frame, on its own clock */
+    await p2.addInitScript(() => { window.__late = { street: 0, inside: 0, bare: 0 }; const look = () => { const b = window.__bar; if (b && document.body.classList.contains('ready')) { const on = b.late(); if (b.home() && b.front().on) window.__late.street += on; else { window.__late.inside++; window.__late.bare += !on; } } requestAnimationFrame(look); }; requestAnimationFrame(look); });
     const weigh2 = await scales(p2);
-    await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready'), null, { timeout: 90000 }); const there = await p2.evaluate(() => window.__bar.late() && window.__bar.state().layout.items.some(o => o.id === 'piano'));
-    const { all, lost, sent } = await weigh2(), kb = Math.round(sent / 1024); ok(!lost.length && all.length > 20, name + ': could not weigh the late pub: ' + all.length + ' files, lost ' + lost.join(' '));
-    ok(there && all.some(([u]) => /pieces2/.test(u)), name + ': the loading screen lifted before the pub\'s own pieces were there'); ok(kb < START_KB, name + ': ' + kb + ' KB to start for a pub that owns everything, over ' + START_KB); notes.push(name + ': ' + kb + ' KB to start for a pub that owns everything'); await c2.close();
+    await p2.goto(base, { waitUntil: 'commit' }); const { all, lost, sent } = await weigh2(), kb = Math.round(sent / 1024); ok(!lost.length && all.length > 20, name + ': could not weigh the late pub: ' + all.length + ' files, lost ' + lost.join(' '));
+    ok(kb < START_KB, name + ': ' + kb + ' KB to start for a pub that owns everything, over ' + START_KB); notes.push(name + ': ' + kb + ' KB to start for a pub that owns everything');
+    await p2.waitForFunction(() => performance.getEntriesByType('resource').some(e => /pieces2/.test(e.name) && e.responseEnd), null, { timeout: 60000 }).catch(() => ok(false, name + ': the late pub never asked for its own pieces')); await p2.waitForTimeout(2500);
+    ok(!(await p2.evaluate(() => window.__late.street)), name + ': the late pieces were put out while the street was on screen');
+    /* what a night needs will not load, twice over: a tap on Play waits, and goes ahead once it does */
+    { let no = 0; await p2.route(/\/play\.js/, r => (no++ < 2 ? r.abort() : r.continue())); await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 90000 }); await p2.evaluate(() => document.getElementById('hPlay').click());
+      ok(await p2.waitForFunction(() => !window.__bar.home() && !!document.querySelector('.tile'), null, { timeout: 60000 }).then(() => true, () => false) && no >= 3, name + ': Play did not wait for a night that failed to load (' + no + ' tries)'); await p2.unroute(/\/play\.js/); }
+    /* the second time, a tap the moment the home is up, with the network slow */
+    for (const how of ['you', 'play']) {
+      const net = await c2.newCDPSession(p2); await net.send('Network.enable'); await net.send('Network.setCacheDisabled', { cacheDisabled: true }); await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 90000 });
+      await net.send('Network.emulateNetworkConditions', { offline: false, latency: 300, downloadThroughput: 120 * 1024, uploadThroughput: 1e5 });
+      await p2.evaluate((how) => document.querySelector(how === 'play' ? '#hPlay' : '#hTabs [data-ht="you"]').click(), how);
+      ok(await p2.waitForFunction(() => window.__late.inside > 5, null, { timeout: 60000 }).then(() => true, () => false), name + ': a tap on ' + how + ' before the rest was here went nowhere');
+      const seen = await p2.evaluate(() => window.__late);   // one: the camera goes in on the frame after they are let out
+      ok(!seen.bare && seen.street < 2, name + ': going in by ' + how + ' showed the room without its own pieces (' + JSON.stringify(seen) + ')'); await net.detach();
+    }
+    await c2.close();
   }
 
   /* THE BUDGET, on the late pub: a busy night, then its home. The most calls seen over 40 frames of the room, while guests
@@ -1004,7 +1021,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       await page.evaluate(() => window.__bar.scale(1));
     } else ok(await settled(() => window.__bar.front().on && window.__bar.front().dusk > 0.99), name + ': the late pub\'s home never came up');
     const most = await page.evaluate(() => new Promise(done => { let top = 0, n = 0, all = 0; const look = () => { if (window.__bar.pov() < 0.5) { top = Math.max(top, window.__bar.info().calls); n++; } if (n < 40 && ++all < 400) requestAnimationFrame(look); else done(top); }; requestAnimationFrame(look); }));
-    { const late = await page.evaluate(() => ({ on: window.__bar.late(), ids: window.__bar.state().layout.items.map(o => o.id) })), L = latePub().layout, map = buildMap(L), full = map.wallSlots.every(w => canHang(map, L, CONFIG, 'clock', w.wall, w.at)), miss = Object.keys(CONFIG.items).filter(id => !late.ids.includes(id) && !(full && CONFIG.items[id].cat === 'wall' && !CONFIG.items[id].styles)); ok(late.on && !miss.length, name + ': the late pub does not own everything there is room for (' + miss.join() + (late.on ? '' : ', and the models never came') + ')'); }
+    { const late = await page.evaluate(() => ({ on: window.__bar.late(), ids: window.__bar.state().layout.items.map(o => o.id) })), L = latePub().layout, map = buildMap(L), full = map.wallSlots.every(w => canHang(map, L, CONFIG, 'clock', w.wall, w.at)), miss = Object.keys(CONFIG.items).filter(id => !late.ids.includes(id) && !(full && CONFIG.items[id].cat === 'wall' && !CONFIG.items[id].styles)); ok(late.on === (view === 'play') && !miss.length, name + ': the late pub does not own everything there is room for (' + miss.join() + (late.on ? '' : ', and its late pieces are not out') + ' (' + view + ')' + ')'); }
     notes.push(name + ': the late pub, ' + (view === 'play' ? 'a busy night' : 'the home') + ', at most ' + most + ' draw calls');
     ok(most > 40 && most < LATE_MAX, name + ': the late pub takes ' + most + ' draw calls (' + view + ')');
   }
@@ -1034,6 +1051,12 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await page.evaluate(() => { document.getElementById('petName').value = '<b>WWWWWWWWWWWWWWWWWWWWWWWW'; }); await click('#petBtn'); ok(await is(() => (window.__bar.state().layout.items.find(o => o.id === 'dog') || {}).called === 'bWWWWWWWWWWWWWWWWW'), name + ': the dog\'s name was not cleaned and kept');
     ok(await is(() => /bWWWW/.test(document.querySelector('.pieceTop b').textContent)) && await page.evaluate(() => { const t = document.querySelector('.pieceTop b').getBoundingClientRect(), l = document.getElementById('decoList').getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth && t.right <= l.right + 1; }), name + ': the longest name breaks the dog\'s page');
     await click('#decoList .backrow'); ok(await is(() => { const c = document.querySelector('#decoList [data-item="dog"]'), b = c && c.querySelector('b'); return !!b && /bWWWW/.test(b.textContent) && b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().right <= c.getBoundingClientRect().right; }), name + ': the longest name runs out of the dog\'s card in the list');
+    /* A NAME WE WILL NOT PUT UP, on the dog and on the sign: one short line, the field still open with what was typed, and the old name kept */
+    await click('#decoList [data-item="dog"]'); await is(() => !!document.getElementById('petName'));
+    const refused = (id, btn) => page.evaluate(([id, btn]) => { const f = document.getElementById(id), n = f.closest('.rename').querySelector('.nope'), was = n.hidden; f.value = 'Sh1t show'; document.getElementById(btn).click(); const r = n.getBoundingClientRect(), L = document.getElementById('decoList').getBoundingClientRect(); return { was, up: !n.hidden && r.height > 0 && r.height < 30 && r.right <= L.right + 1, kept: f.isConnected && f.value === 'Sh1t show', says: n.textContent }; }, [id, btn]);
+    { const r = await refused('petName', 'petBtn'); await page.waitForTimeout(500); ok(r.was && r.up && r.kept && /name/.test(r.says) && await page.evaluate(() => window.__bar.state().layout.items.find(o => o.id === 'dog').called === 'bWWWWWWWWWWWWWWWWW' && document.getElementById('petName').value === 'Sh1t show'), name + ': a dog\'s name we will not take was not turned down kindly (' + JSON.stringify(r) + ')'); }
+    await click('#decoSub button[data-tab="look"]'); await is(() => !!document.getElementById('barName')); { const old = await page.evaluate(() => window.__bar.state().layout.name), r = await refused('barName', 'nameBtn'); await page.waitForTimeout(500); ok(r.was && r.up && r.kept && await page.evaluate((o) => window.__bar.state().layout.name === o && !!document.getElementById('barName'), old), name + ': a pub\'s name we will not take was not turned down kindly (' + JSON.stringify(r) + ')'); }
+    await page.evaluate(() => { document.getElementById('barName').value = 'The Cock and Bull'; }); await click('#nameBtn'); ok(await is(() => window.__bar.state().layout.name === 'The Cock and Bull'), name + ': a pub sign\'s own words were turned down');
     /* the next night: June brings the list, and one of them is hired on the same screen as any hire */
     await click('#decoClose'); await page.waitForTimeout(300); await click('#endNight'); ok(await is(() => window.__bar.state().no === 16 && document.querySelector('#hire.on #hireBtn')), name + ': June did not bring the acts'); ok(await page.evaluate(() => window.__bar.state().event === 'gloria' && window.__bar.state().show.id === 'gloria'), name + ': Gloria is not on tonight');
     ok(await page.evaluate(() => /Talent/.test(document.getElementById('hireCard').textContent) && !document.getElementById('hireBtn').disabled), name + ': an act cannot be hired'); await click('#hireBtn'); ok(await is(() => !!window.__bar.state().act), name + ': the act was not hired');
@@ -1042,6 +1065,15 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await toShop(); ok(await page.evaluate(() => /Gloria Vance played/.test(document.getElementById('resFeats').textContent) && document.getElementById('resFeats').textContent.includes('$' + window.__bar.ctx().cfg.events.gloria.cost)), name + ': the night card does not say who played');
     await lock(); await click('#decoTabs button[data-top="staff"]'); ok(await is(() => document.querySelectorAll('.gig').length === 7), name + ': no nights to tick'); const was = await page.evaluate(() => window.__bar.state().act.days.length), sm = await page.evaluate(() => [...document.querySelectorAll('.gig')].filter(b => { const q = b.getBoundingClientRect(); return q.width < 43.9 || q.height < 43.9; }).length); ok(!sm, name + ': a night is too small to tick');
     await click('.gig:not(.on)'); ok(await is((n) => window.__bar.state().act.days.length === n + 1, was), name + ': ticking a night did nothing');
+    /* a house act's photo comes off the wall, waits under Put away, and goes up again for nothing */
+    {
+      await page.evaluate(b => window.__bar.load(b), { ...spec, act: null, layout: { ...spec.layout, items: [...spec.layout.items, { uid: 9, id: 'frame', wall: 'b', at: 6.5, fin: 'gloria' }] } }); await page.evaluate(() => { const S = window.__bar.state(), m = window.__bar.ctx().map, f = S.layout.items.find(o => o.id === 'frame'), w = m.wallSlots.find(w => !S.layout.items.some(o => o !== f && o.wall === w.wall && o.at === w.at)); f.wall = w.wall; f.at = w.at; });
+      await toShop(); await lock(); const spent = await page.evaluate(() => window.__bar.state().spent); await click('#decoTabs button[data-top="furnish"]'); await click('#decoSub button[data-tab="wall"]'); ok(await is(() => !!document.querySelector('#decoList [data-own="9"]')), name + ': the photo on the wall is not on the Walls page'); await click('#decoList [data-own="9"]');
+      ok(await is(() => !!document.querySelector('[data-act="stow"]') && !document.querySelector('[data-act="sell"],[data-act="another"]')), name + ': the photo\'s page has no way to put it away');
+      await click('[data-act="stow"]'); ok(await is(() => { const L = window.__bar.state().layout; return !L.items.some(o => o.id === 'frame') && L.away.some(o => o.id === 'frame' && o.fin === 'gloria'); }), name + ': the photo was not put away');
+      ok(await is(() => { const b = document.querySelector('#decoList [data-kept="frame:gloria"]'); return !!b && b.getBoundingClientRect().height >= 44; }), name + ': a photo put away is not on the Walls page'); await page.waitForTimeout(500); await click('[data-kept="frame:gloria"]'); await is(() => !!document.querySelector('[data-act="place"]')); await page.waitForTimeout(300); await click('[data-act="place"]'); ok(await is(() => { const s = document.querySelector('#slots .slot'); if (s) s.click(); return !!s; }), name + ': nowhere to hang the photo again');
+      ok(await is((n) => { const S = window.__bar.state(); return S.spent === n && S.layout.items.some(o => o.id === 'frame' && o.fin === 'gloria') && !S.layout.away.length; }, spent), name + ': the photo did not go up again for nothing');
+    }
     notes.push(name + ': an act booked, an act hired, seven nights to tick, and a dog with a name');
   }
 

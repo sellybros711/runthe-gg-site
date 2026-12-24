@@ -6,12 +6,12 @@
  * It draws on its own small offscreen canvas, so the room's renderer and camera are never touched. Pictures are
  * made one at a time between frames (`fill` finds the <img data-snap> that are waiting and fills them), and kept
  * for the visit. */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
+import * as THREE from './three.min.js?v=1';
 import { createPeople, peopleReady } from './people.js?v=43';
-import { studio, chrome } from './look.js?v=6';
-import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=72';
-import { createBottleSet, stockOf } from './bottles.js?v=1';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=127';
+import { studio, chrome } from './look.js?v=9';
+import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=75';
+import { createBottleSet, stockOf } from './bottles.js?v=4';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=130';
 import { buildMap, defaultLayout } from './map.js?v=32';
 
 export function createSnap(cfg) {

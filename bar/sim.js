@@ -15,6 +15,7 @@
  * after hours the decorating ones: expand, style, place, hang, move, remove,
  * rename, petname, act (the entertainment), and the hiring ones: advertise, hire, train, fire, and glasses. The page turns taps into commands; the bot turns the goal line
  * into them. */
+import { badName } from './names.js?v=1';
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
 import { buildMap, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf } from './map.js?v=32';
 
@@ -311,6 +312,8 @@ function tidyAct(cfg, a) {
   const st = {}; for (const k of cfg.acts.job.stats) st[k] = clamp(Number.isInteger(a.st[k]) ? a.st[k] : cfg.recruit.mid, 1, 10);
   return { id: a.id, st, wage: typeof a.wage === 'number' && a.wage >= 0 ? a.wage : actWage(cfg, st), days: [0, 1, 2, 3, 4, 5, 6].filter(d => Array.isArray(a.days) && a.days.includes(d)), n: Math.max(0, a.n | 0), photo: a.photo ? 1 : 0 };
 }
+/* a framed photo of this act: on the wall, or put away */
+export const hasPhoto = (L, id) => L.items.concat(L.away || []).some(o => o.id === 'frame' && o.fin === id);
 /* is what this kind of act needs standing in the pub? */
 export const actPlace = (cfg, layout, kind) => layout.items.some(o => o.id === cfg.acts.kinds[kind].place);
 export const actStay = (cfg, st) => cfg.acts.stay[0] + (cfg.acts.stay[1] - cfg.acts.stay[0]) * (st.talent - 1) / 9;
@@ -1727,6 +1730,8 @@ function putAway(L, it) { L.items.splice(L.items.indexOf(it), 1); L.away.push({ 
 
 /* A NAME A PLAYER TYPED: the pub's, and the dog's. Letters, digits and a little punctuation, one space at a time, `NAME_MAX` long */
 export const NAME_MAX = 18;
+/* and one we will not put up (`names.js`). Asked of what was typed and of what would be kept, so a mark taken out of the middle hides nothing */
+export const nameOk = (t) => !badName(t) && !badName(cleanName(t));
 export const cleanName = (t) => String(t || '').replace(/[^A-Za-z0-9 '&.!]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
 function decorate(S, ctx, name, a, b, c, d, e) {
   const cfg = ctx.cfg, L = S.layout;
@@ -1769,7 +1774,7 @@ function decorate(S, ctx, name, a, b, c, d, e) {
       return true;
     }
     case 'place': case 'hang': {
-      const def = cfg.items[a], back = L.away.findIndex(o => o.id === a);
+      const def = cfg.items[a], back = L.away.findIndex(o => o.id === a && (!def || !def.given || (name === 'hang' ? d : e) == null || o.fin === (name === 'hang' ? d : e)));   // a photo is asked for by who is in it
       if (!def || back < 0 && !itemUnlocked(S, cfg, a)) return false;
       if (def.max && L.items.filter(o => o.id === a).length >= def.max) return false;
       const map = buildMap(L);
@@ -1805,9 +1810,9 @@ function decorate(S, ctx, name, a, b, c, d, e) {
       return true;
     }
     case 'stow': {
-      /* put a piece away: it leaves the room and stays yours. Only what comes one to a pub. */
+      /* put a piece away: it leaves the room and stays yours. What comes one to a pub, and the photos of your acts. */
       const it = L.items.find(o => o.uid === a), def = it && cfg.items[it.id];
-      if (!def || !(def.spot || def.pet)) return false;
+      if (!def || !(def.spot || def.pet || def.given)) return false;
       putAway(L, it); return true;
     }
     case 'move': {
@@ -1837,12 +1842,12 @@ function decorate(S, ctx, name, a, b, c, d, e) {
     }
     case 'petname': {
       /* what the dog is called: cleaned as the pub's own name is. Nothing left after that, and it has no name */
-      const it = L.items.find(o => o.uid === a), n = cleanName(b); if (!it || !cfg.items[it.id] || !cfg.items[it.id].pet || (it.called || '') === n) return false;
+      const it = L.items.find(o => o.uid === a), n = cleanName(b); if (!it || !cfg.items[it.id] || !cfg.items[it.id].pet || !nameOk(b) || (it.called || '') === n) return false;
       if (n) it.called = n; else delete it.called; return true;
     }
     case 'rename': {
       const n = cleanName(a);
-      if (!n) return false;
+      if (!n || !nameOk(a)) return false;   // the old name stays up
       L.name = n; return true;
     }
   }
@@ -1994,7 +1999,7 @@ function apply(S, ctx, c) {
       if (a === 'hire') {
         const who = S.actList && S.actList.list[b]; if (S.act || !who || cashNow(S) < who.fee) return false;
         S.spent += who.fee; S.bought.push('hire:act'); S.actList = null;
-        S.act = { id: who.id, st: { ...who.st }, wage: who.wage, days: cfg.acts.days.slice(), n: 0, photo: 0 };
+        S.act = { id: who.id, st: { ...who.st }, wage: who.wage, days: cfg.acts.days.slice(), n: 0, photo: hasPhoto(S.layout, who.id) ? 1 : 0 };   // back for a second spell: their photo is yours already
         if (S.phase === 'open') castAct(S, cfg);   // here before you open: if it is one of their nights, they play it
         fx(S, 'hired', 4, 4, cfg.acts.who[who.id].name, { id: 'act' }); return true;
       }
@@ -2232,9 +2237,11 @@ function close(S, ctx) {
   const goalMet = take >= S.goal;
   /* a night the house act played counts, and enough of them put their photo on the wall. With no place free it waits for one */
   if (S.show && S.show.house) S.act.n++;
+  let hung = 0;
+  if (S.act && !S.act.photo && hasPhoto(S.layout, S.act.id)) S.act.photo = 1;
   if (S.act && !S.act.photo && S.act.n >= cfg.acts.photoAt) {
-    const map = buildMap(S.layout), slot = S.layout.items.some(o => o.id === 'frame' && o.fin === S.act.id) ? null : map.wallSlots.find(w => !canHang(map, S.layout, cfg, 'frame', w.wall, w.at));
-    if (slot) { S.act.photo = 1; S.layout.items.push({ uid: S.layout.nextUid++, id: 'frame', wall: slot.wall, at: slot.at, fin: S.act.id }); }
+    const map = buildMap(S.layout), slot = map.wallSlots.find(w => !canHang(map, S.layout, cfg, 'frame', w.wall, w.at));
+    if (slot) { S.act.photo = hung = 1; S.layout.items.push({ uid: S.layout.nextUid++, id: 'frame', wall: slot.wall, at: slot.at, fin: S.act.id }); }
   }
   const EVc = S.event ? cfg.events[S.event] : null;
   if (EVc && EVc.big) coaster(S, ctx, 'n:' + S.event);
@@ -2246,7 +2253,7 @@ function close(S, ctx) {
   const rep = Math.round((S.rep * cfg.stars.repKeep + stars * (1 - cfg.stars.repKeep)) * 100) / 100;
   const r = { no: S.no, day: S.day, event: S.event, brideBonus, take, stock: Math.round(S.stock), rent: S.rent, rivalPull: S.rival ? S.rival.pull : 0, wages: S.wages, lawsuit: S.lawsuit, brawls: S.brawls, kicked: S.kicked, fightsWon: S.fightsWon, fightsLost: S.fightsLost, myDrinks: S.myDrinks, sales: S.sales, tips: S.tips, served: S.served, guests: S.guests, safe: S.safe, gaveUp: S.gaveUp,
     overServed: S.overServed, food: S.food, bestStreak: S.bestStreak, turned: S.turned, waste: S.waste, waters: S.waters, perfect: S.perfect, stars, goal: S.goal, goalMet, bonus, rep, stuck: S.stuck, ticks: S.tick };
-  if (S.show) r.show = { id: S.show.id, house: S.show.house, wage: S.show.wage || 0, tips: Math.round(S.show.tips || 0), n: S.show.house ? S.act.n : 0, photo: S.show.house && S.act.photo && S.act.n === cfg.acts.photoAt ? 1 : 0 };
+  if (S.show) r.show = { id: S.show.id, house: S.show.house, wage: S.show.wage || 0, tips: Math.round(S.show.tips || 0), n: S.show.house ? S.act.n : 0, photo: S.show.house ? hung : 0 };
   /* CHEERS: one for the goal, one for each ask met */
   r.asks = S.asks.map(a => ({ id: a.id, text: a.text, ok: askMet(cfg, a, r) }));
   r.cheers = (goalMet ? 1 : 0) + r.asks.filter(a => a.ok).length;

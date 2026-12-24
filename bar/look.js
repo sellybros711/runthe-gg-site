@@ -7,7 +7,7 @@
  *
  * The studio is made once per renderer and turned into a prefiltered environment map. The shared materials are
  * here so the room, the close-up and the decor all read as one set. Drawing only. */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
+import * as THREE from './three.min.js?v=1';
 
 const made = new WeakMap();
 export function studio(renderer) {

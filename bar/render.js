@@ -13,18 +13,18 @@
  * the light the brand mark was rendered in. The room takes it softly, so the bar keeps its dim evening.
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed, isLate, newModels, loadNew } from './room.js?v=72';
+import * as THREE from './three.min.js?v=1';
+import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed, isLate, newModels, loadNew, lateHeld } from './room.js?v=75';
 import { createPeople } from './people.js?v=43';
-import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
-import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=6';
+import { createBottleSet, stockOf, poursOf } from './bottles.js?v=4';
+import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=9';
 import { buildMap, cellsOf, placeOf, seatsOf } from './map.js?v=32';
-import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=74';
-import { COASTER_COL, coasterKind } from './icons.js?v=4';
-import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=38';
-import { minuteOf, lightAt } from './dusk.js?v=20';
-import { patchSun, createSunlight } from './sunlight.js?v=35';
-import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=56';
+import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=77';
+import { COASTER_COL, coasterKind } from './coasters.js?v=1';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=41';
+import { minuteOf, lightAt } from './dusk.js?v=23';
+import { patchSun, createSunlight } from './sunlight.js?v=38';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=59';
 
 patchSun();   // before the first material is made
 
@@ -274,11 +274,11 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* THE POUR UP CLOSE is its own file. Nobody can pour in the first second, so it is asked for once the pub is on screen (`main.js`).
      Until then what it is told is kept, the last of each kind, and told to it when it comes. */
   let pov = null, povComing = null; const told = new Map(), tell = (what, ...a) => { if (pov) return pov[what](...a); const k = what + (what === 'setStation' && a[1] != null ? ' top' : ''); told.delete(k); told.set(k, [what, a]); };
-  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || import('./pov.js?v=97').then((M) => { const p = M.createPov(cfg, renderer, C); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }, () => { setTimeout(() => { povComing = null; }, 1500); return false; }));
+  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || import('./pov.js?v=100').then((M) => { const p = M.createPov(cfg, renderer, C); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }, () => { setTimeout(() => { povComing = null; }, 1500); return false; }));
 
   /* THE ENTERTAINMENT is its own file too (acts.js): asked for by the first night with an act on */
   let show = null, showComing = null;
-  const loadShow = () => showComing = showComing || import('./acts.js?v=1').then((M) => { show = M.createShow(cfg, world); }, () => { setTimeout(() => { showComing = null; }, 1500); });
+  const loadShow = () => showComing = showComing || import('./acts.js?v=4').then((M) => { show = M.createShow(cfg, world); }, () => { setTimeout(() => { showComing = null; }, 1500); });
 
   /* THE WORLD: everything in the room lives in one group at the world's scale (room.js, K). The lights and the camera
      stay outside it, in the room's own metres. */
@@ -424,7 +424,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       tell('setStation', 'lager', LOOK.bartop[L.styles.bartop] || LOOK.bartop.walnut);
       povDrink = null;
     }
-    const wants = !newModels() && L.items.some(it => isLate(cfg.items[it.id])); if (wants) loadNew();   // the frame after they arrive, the key has changed
+    const wants = !newModels() && L.items.some(it => isLate(cfg.items[it.id])); if (wants && !newModels(true) && !lateHeld()) loadNew();   // the frame after they arrive, the key has changed
     const ik = itemsKey(L) + !!newModels();
     if (ik !== decorKey) {
       decorKey = ik;

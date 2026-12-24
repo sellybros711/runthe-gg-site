@@ -1,10 +1,11 @@
 /* Run The Pub: what the gift panel shows, the seven parcels and what was in one. Its own file because it is only drawn once somebody opens the
  * panel. `main.js` asks for it then, and it alone opens a gift. `lent` is what main.js lends: the night and the pub (never kept, they change),
  * the gift just opened, and the page's own words and pictures. */
-import { giftOf, giftPiece } from './sim.js?v=74';
+import { giftOf, giftPiece, cashNow } from './sim.js?v=77';
+import { buzz, coins, sparkle, countTo, isCalm } from './juice.js?v=1';
 
 export function createGifts(lent) {
-const { $, CONFIG, snap, money, esc, me: me_, wearOpts } = lent;
+const { $, CONFIG, snap, money, esc, me: me_, wearOpts, sound } = lent;
 const PARCEL = [['#b8543f', '#f6d99a'], ['#4d7d5c', '#f3e6c8'], ['#c08a35', '#8a2f2a'], ['#5b6fa0', '#f6d99a'], ['#8d5a86', '#f3e6c8'], ['#3f8a86', '#f7c46a'], ['#a83238', '#ffe3a0']];
 const parcelArt = (i, open) => { const [c, r] = PARCEL[(i - 1) % PARCEL.length]; return '<svg class="pcl" viewBox="0 0 48 48" aria-hidden="true">' + (open
   ? '<path d="M9 23h30v18a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z" fill="' + c + '" opacity=".55"/><path d="M9 23l-5-7 14 2 6 5zM39 23l5-7-14 2-6 5z" fill="' + c + '" opacity=".75"/><path d="M17 33l5 5 9-11" fill="none" stroke="#8ff0dd" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -45,5 +46,16 @@ function paint(signed, gf) {
     '<div class="gFoot">' + (lent.note ? '<p class="gLine note" role="status">' + lent.note + '</p>' : '') + foot + '</div>';
   snap.fill(el);
 }
-return { paint, art: parcelArt, nameOf: pieceName };
+/* today's is open: a ring, the coins to the till, and the piece if there is one. `was` is what the till held before */
+function moment(day, was, item) {
+  const from = $('hGift').querySelector(item ? '.pic' : '[data-day="' + day + '"]'), purse = $('hRes').firstChild, r = from.getBoundingClientRect(), at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  sound.ding(); buzz(item ? [14, 60, 20] : 14); sparkle(document.body, at.x, at.y, item ? 16 : 10, item ? 110 : 54);
+  if (!isCalm()) from.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1.07)', offset: 0.5 }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  if (item) sound.goal();
+  /* the cash counts up from what it was as the coins land. It is already in: this is only the telling. */
+  const num = purse.lastChild, now = Math.round(cashNow(lent.S)), say = (v) => money(was + v).replace('$', '');
+  if (!isCalm()) num.textContent = say(0);
+  coins(document.body, at, purse, item ? 9 : 6, () => { sound.cash(); countTo(num, now - was, say, 520); });
+}
+return { paint, moment, art: parcelArt, nameOf: pieceName };
 }
