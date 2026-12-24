@@ -222,6 +222,7 @@ the shaders at all, and the frame is the same to the last bit. They are not a pl
 | `haze` | three flat bands over the far edge of the Map |
 
 - **What ships** (the owner's pick, 2026-12-24; `SHIPPED` in look.js): `ground`, `contact`, `shadows`, `water`, `backlight` and `grade` are on for everybody. `walls`, `mist`, `glow` and `rim` wait for a real phone's frame times, and `haze` is not wanted.
+- **A device that draws in software** (no graphics chip behind the canvas: a test machine, a very old phone) gets none of them unless the address asks. Each is paid for per dot there, and the day itself slows down. `softDraw` and `lookAsked` in look.js; `look.test.mjs` holds the rule.
 - **Try them:** `?look=all`, `?look=none`, or a list such as `?look=ground,shadows` (a list is exactly what is on). From the console, `__course.fx.set('ground', true)`, `__course.fx.all(true)`, `__course.fx.all(false)`.
 - **What they cost, on a real phone:** `await __course.fx.cost()` draws the frame that is up again and again, each effect off and on by turns, and
   answers in milliseconds a frame. `cost(['ground', 'ground+shadows'], 60)` measures one, or some together.

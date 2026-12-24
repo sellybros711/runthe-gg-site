@@ -174,19 +174,28 @@ const BIT = `
 `;
 export const GLSL = { LAND, SHADOW, SPRITE_HEAD, SPRITE, PERSON_HEAD, PERSON, WATER_HEAD, WATER, POST_HEAD, POST_RIM, POST, BIT, GRADE };
 
-export function createLook(THREE, search) {
+/* WHAT IS ON, from the address and the device. With nothing asked a player gets SHIPPED (the owner's pick, 2026-12-24): the six that cost
+   little and always help. A device that draws in software, with no graphics chip behind the canvas, gets none of them: every one is paid for
+   per dot there, and the day itself slows down (a test machine is such a device; so is a very old phone). ?look=none turns everything off;
+   ?look=all, or a list, is exactly what is named, whatever the device */
+export function lookAsked(search, soft) {
+  const asked = (/[?&]look=([\w,]+)/.exec(search || '') || [])[1] || '', words = asked.split(','), on = {};
+  for (const n of NAMES) on[n] = asked ? (asked !== 'none' && (words.includes(n) || words.includes('all'))) : !soft && SHIPPED.includes(n);
+  return on;
+}
+/* the name a device gives its own drawing, read for the one question above */
+export const softDraw = name => /swiftshader|llvmpipe|softpipe|software/i.test(name || '');
+
+export function createLook(THREE, search, soft) {
   const on = {}, mats = [], u = {
     fxMask: { value: null }, fxBox: { value: new THREE.Vector4(0, 0, 1, 1) }, fxPx: { value: 0.043 }, fxShadePx: { value: 0.043 }, fxShadeM: { value: new THREE.Matrix4() }, fxT: { value: 0 }, fxDot: { value: 1 },
     fxSunV: { value: new THREE.Vector3(0, 0, 1) }, fxNoonV: { value: new THREE.Vector3(0, 0, 1) }, fxWarm: { value: new THREE.Vector3(1, 0.86, 0.6) }, fxLow: { value: 0 }, fxBehind: { value: 0 }, fxRimAt: { value: new THREE.Vector4(0, 0, 0, 0) },
     fxGrade: { value: new THREE.Vector4(1, 1, 1, 0) }, fxGradeLo: { value: new THREE.Vector3(1, 1, 1) } };
-  const asked = (/[?&]look=([\w,]+)/.exec(search || '') || [])[1] || '', words = asked.split(',');
-  /* what a player gets with nothing asked (the owner's pick, 2026-12-24): the six that cost little and always help. The rest wait for a real phone.
-     ?look=none turns everything off; ?look=all, or a list, is exactly what is named */
-  for (const n of NAMES) on[n] = asked ? (asked !== 'none' && (words.includes(n) || words.includes('all'))) : SHIPPED.includes(n);
+  Object.assign(on, lookAsked(search, soft));
   const dress = m => { const d = {}; for (const n of NAMES) if (on[n]) d['FX_' + n.toUpperCase()] = 1; m.defines = d; m.needsUpdate = true; };
   let stale = true;
   const L = {
-    on, u, NAMES,
+    on, u, NAMES, soft: !!soft,
     /* a material whose shader has effects in it. Its uniforms are the shared ones */
     wear(m, uniforms) { mats.push(m); if (uniforms) Object.assign(uniforms, u); dress(m); return m; },
     set(name, v) { if (!(name in on)) return on; if (on[name] !== !!v) { on[name] = !!v; for (const m of mats) dress(m); } return on; },

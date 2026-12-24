@@ -26,7 +26,7 @@
 import * as THREE from './vendor/three-start-42X5EEDR.js';
 import { createLand, tiled } from './land.js?v=13';
 import { createCrew } from './crew.js?v=3';
-import { createLook, createMist, sunAt, gradeAt, costOf, GLSL as FX } from './look.js?v=1';
+import { createLook, softDraw, createMist, sunAt, gradeAt, costOf, GLSL as FX } from './look.js?v=2';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
    0.9 MB between them. Fetched at boot they shared the line with the game's own files and pushed
@@ -178,7 +178,7 @@ export function createRenderer(canvas, map, cfg) {
   const PIXEL = !(typeof location !== 'undefined' && /[?&]look=classic\b/.test(location.search)) && (renderer.capabilities.isWebGL2 !== false) && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'));
   let pxTarget = null, pxUnit = 0;
   /* THE LOOK PASS (look.js): eleven effects, each with a switch, all off. LOOK.u is what their shaders read, set once a frame in lookStep */
-  const LOOK = createLook(THREE, PIXEL && typeof location !== 'undefined' ? location.search : '');
+  const LOOK = createLook(THREE, PIXEL && typeof location !== 'undefined' ? location.search : '', (() => { try { const g = renderer.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return softDraw(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''); } catch (e) { return false; } })());
   const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const postMat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: null }, px: { value: new THREE.Vector2(1, 1) }, res: { value: new THREE.Vector2(1, 1) } }, depthFunc: THREE.AlwaysDepth, depthWrite: true,   // it hands the picture's depth on, so the words drawn after it are still hidden by what stands in front of them
     vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
@@ -2915,7 +2915,7 @@ export function createRenderer(canvas, map, cfg) {
     /* and of you, in what you are wearing now */
     selfie(S, size, full) { const A = gearOf(S); return portrait(0, false, size, !!full, 0, A); },
     /* the look pass, for whoever is looking at it: which are on, one or all of them on or off, and what each costs on this device (look.js, costOf) */
-    fx: { on: LOOK.on, ratio: () => dpr, names: LOOK.NAMES, set: (n, v) => LOOK.set(n, v), all: v => LOOK.all(v !== false), redraw: o => { const a = lookArgs; draw(...a.slice(0, 5), Object.assign({}, a[5], o)); lookArgs = a; }, cost: (names, rounds, each) => costOf(LOOK, renderer.getContext(), () => draw(...lookArgs), names, rounds, each) },
+    fx: { on: LOOK.on, soft: LOOK.soft, ratio: () => dpr, names: LOOK.NAMES, set: (n, v) => LOOK.set(n, v), all: v => LOOK.all(v !== false), redraw: o => { const a = lookArgs; draw(...a.slice(0, 5), Object.assign({}, a[5], o)); lookArgs = a; }, cost: (names, rounds, each) => costOf(LOOK, renderer.getContext(), () => draw(...lookArgs), names, rounds, each) },
     turn: Math.round(YAW / (Math.PI / 8)),   // the stick's sixteen headings, turned to the screen (main.js)
     info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { crew: STAFF.state(), guests: STAFF.guests.state(), pixel: !!pxTarget, bits: nBit, dusk: dusk.value, building: anims.filter(a => !a.done).length, gcarts: gcarts.count - nCrewCart, calls: pxTarget ? pxCalls : renderer.info.render.calls, triangles: pxTarget ? pxTris : renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
