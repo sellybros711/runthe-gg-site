@@ -1,7 +1,7 @@
 /* Shut The Door: today's daily as a guest. Pick the cutter, put it on a corner, throw, watch it. Pitch after pitch
    until the inning ends one way or the other. Every take is a different at bat. */
 export const page = '/shut-the-door/';
-export const seconds = 300;
+export const seconds = 600;
 export async function setup(page, t) {
   await t.hold(7000);
   await t.tap(page.locator('button:visible, a:visible').filter({ hasText: /TAKE THE MOUND/i }).first());
@@ -10,7 +10,7 @@ export async function setup(page, t) {
 }
 const SPOTS = [[0.15, 0.85], [0.85, 0.9], [0.2, 0.75], [0.8, 0.8], [0.5, 0.95]];
 export async function play(page, t) {
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 7; i++) {
     const txt = await page.evaluate(() => document.body.innerText);
     if (!/pick a pitch|aim: drag/i.test(txt)) break;
     await t.tap(page.locator('button:visible').filter({ hasText: /cutter/i }).first(), { after: 300 });
