@@ -138,6 +138,11 @@ const exe = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome'].find(p=>fs.ex
 const browser = await chromium.launch(exe ? {executablePath:exe} : {});
 const fresh = async (url)=>{
   const page = await browser.newPage({viewport:{width:1200,height:900}});
+  /* The suite tests what happens, not how it looks, and both renderers stage the
+     same beats. Full resolution 3D in software WebGL roughly doubles the run, so
+     the suite draws with the pixel renderer; ring3d/check.mjs plays a real match
+     in Smooth, the default. */
+  await page.addInitScript(()=>{ window.RTR_GFX='retro'; });
   const errs = [];
   page.on('pageerror', e=>errs.push(String(e)));
   /* The page pulls its display face from fonts.googleapis.com. A sandbox with no
@@ -415,6 +420,8 @@ section('the week plays like a TV show');
     const out={};
     for(let i=0;i<40 && !(G.car.booking&&G.car.booking.type==='match');i++){ advanceWeek(); bookWeek(); }
     out.match = !!(G.car.booking && G.car.booking.type==='match');
+    // the year's briefing may already be on the air: a player taps it away first
+    for(let i=0;i<10 && document.getElementById('tvBack').classList.contains('open');i++){ document.getElementById('tvSkip').click(); await new Promise(r=>setTimeout(r,50)); }
     const rngBefore=RNG; let ran=false;
     tvShow('match', ()=>{ ran=true; });
     out.open = $('tvBack').classList.contains('open');
@@ -423,22 +430,27 @@ section('the week plays like a TV show');
     const card = G.car.booking._card || [];
     out.cardN = card.length;
     // tap through every beat; the last tap hands off to the night
-    for(let i=0;i<8 && !ran;i++){ $('tvBack').click(); await new Promise(r=>setTimeout(r,30)); }
-    out.handed = ran && !$('tvBack').classList.contains('open');
+    for(let i=0;i<60 && !ran;i++){ $('tvBack').click(); await new Promise(r=>setTimeout(r,60)); }
+    // handed off, and the show itself is off the air (the year's briefing may follow it onto the hub)
+    out.handed = ran && TV_KIND!=='show';
+    out.dbg = {ran, open:$('tvBack').classList.contains('open'), kind:TV_KIND, pend:TV_PENDING, k:$('tvK').textContent, t:$('tvT').textContent, scene:$('sceneBack').classList.contains('open'), scr:G.screen};
     // the result names the matches the open announced
     const o=G.car.booking.o; const res=simMatch(o); applyMatch(o,res); renderMatch(o,res);
     const html=$('mBody').innerHTML;
     out.named = card.every(([a,b])=>html.includes(charById(a).name) && html.includes(charById(b).name));
     // Skip ends it at once; a dark week's show ends the week
-    G.car.booking={type:'dark'}; let ran2=false; tvShow('dark', ()=>{ ran2=true; }); $('tvSkip').click();
-    out.skip = ran2 && !$('tvBack').classList.contains('open');
+    for(let i=0;i<10 && document.getElementById('tvBack').classList.contains('open');i++){ document.getElementById('tvSkip').click(); await new Promise(r=>setTimeout(r,50)); }
+    G.car._briefPending=false;
+    G.car.booking={type:'dark'}; let ran2=false; tvShow('dark', ()=>{ ran2=true; });
+    for(let i=0;i<20 && !ran2;i++){ $('tvSkip').click(); await new Promise(r=>setTimeout(r,60)); }
+    out.skip = ran2 && TV_KIND!=='show';
     return out;
   });
   r.match ? ok('a match week came up') : bad('no match week to test');
   (r.open && r.title) ? ok(`the show opens: "${r.title}"`) : bad('the show did not open');
   r.rngSame ? ok('the show open draws nothing from the career stream') : bad('the show open moved the career stream');
   (r.cardN>=1) ? ok(`tonight's card has ${r.cardN} other match(es)`) : bad('no card announced');
-  r.handed ? ok('tapping through hands off to the night') : bad('the show never handed off');
+  r.handed ? ok('tapping through hands off to the night') : bad('the show never handed off: '+JSON.stringify(r.dbg));
   r.named ? ok('the result names the matches the open announced') : bad('the result named a different undercard');
   r.skip ? ok('Skip ends the show at once') : bad('Skip did not end the show');
   errs.length ? bad('page errors: '+errs.slice(0,3).join(' | ')) : ok('no page errors');

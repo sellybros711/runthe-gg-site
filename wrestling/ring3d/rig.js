@@ -24,6 +24,18 @@
        with the head toward -z. */
 import * as THREE from '../../assets/vendor/three-0.180.0/three.module.min.js';
 
+/* ------------------------------------------------------------- the style
+   The game draws in two styles (the owner's call: Smooth is the default, Retro
+   is the pixel look). Retro is this rig exactly as it was: toon bands, an ink
+   hull, nearest-neighbour gear, read through a 280 line framebuffer. Smooth is
+   the same bones and the same pieces, finished properly: more geometry, a
+   physically based skin and fabric that take the arena's lights and its
+   reflections, filtered textures, and no ink hull (the smooth figure has no
+   black outline, which is also the owner's call). */
+export const SMOOTH = typeof document !== 'undefined' && !!document.documentElement && !document.documentElement.classList.contains('gfx-retro')
+  && !(typeof window !== 'undefined' && window.RTR_GFX === 'retro');   // a check can ask for the pixel renderer
+const SEG = SMOOTH ? 2 : 1;
+
 /* ------------------------------------------------------------- materials */
 const GRAD = (() => {
   const d = new Uint8Array([88, 88, 88, 255, 170, 170, 170, 255, 255, 255, 255, 255]);
@@ -55,7 +67,17 @@ function outlineMat(w) {
    node it hung from, so posing still goes through the same Object3Ds. A node
    that is switched off (the belt, the entrance robe) collapses to nothing. */
 const EMPTY = new THREE.BufferGeometry();
-const TOON_VC = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: GRAD, vertexColors: true });
+const TOON_VC = SMOOTH
+  ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.62, metalness: 0, envMapIntensity: 0.55 })
+  : new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: GRAD, vertexColors: true });
+// a textured piece (a pattern, the ref's stripes) gets the same finish as the body
+const SMOOTH_TEX = new Map();
+function finishOf(m) {
+  if (!SMOOTH || !m.isMeshToonMaterial) return m;
+  let s = SMOOTH_TEX.get(m.uuid);
+  if (!s) { s = new THREE.MeshStandardMaterial({ color: m.color.clone(), map: m.map, vertexColors: m.vertexColors, roughness: 0.45, metalness: 0, envMapIntensity: 0.7 }); SMOOTH_TEX.set(m.uuid, s); }
+  return s;
+}
 const INK = new THREE.MeshBasicMaterial({ color: INK_C, side: THREE.BackSide });
 const ZERO16 = new Float32Array(16);
 class VisSkeleton extends THREE.Skeleton {
@@ -123,7 +145,9 @@ function canvasTex(key, w, h, draw, rep) {
   if (TEX.has(key)) return TEX.get(key);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   draw(cv.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(cv); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  const t = new THREE.CanvasTexture(cv);
+  if (SMOOTH) { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; }
+  else { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; }
   t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep[0], rep[1]); t.colorSpace = THREE.SRGBColorSpace;
   TEX.set(key, t); return t;
 }
@@ -154,15 +178,15 @@ function inkTex(skin) {
 /* ------------------------------------------------------------- geometry */
 const GEO = new Map();
 function cached(key, make) { let g = GEO.get(key); if (!g) { g = make(); GEO.set(key, g); } return g; }
-const unitCap = () => cached('cap', () => new THREE.CapsuleGeometry(1, 1, 4, 10).translate(0, -1.5, 0));
-const sphere = (seg = 12) => cached('sph' + seg, () => new THREE.SphereGeometry(1, seg, Math.max(6, seg * 0.75 | 0)));
+const unitCap = () => cached('cap', () => new THREE.CapsuleGeometry(1, 1, 4 * SEG, 10 * SEG).translate(0, -1.5, 0));
+const sphere = (seg = 12) => cached('sph' + seg, () => new THREE.SphereGeometry(1, seg * SEG, Math.max(6, seg * 0.75 | 0) * SEG));
 const box = () => cached('box', () => new THREE.BoxGeometry(1, 1, 1));
-const cyl = (top, seg = 12) => cached('cyl' + top + seg, () => new THREE.CylinderGeometry(top, 1, 1, seg));
+const cyl = (top, seg = 12) => cached('cyl' + top + seg, () => new THREE.CylinderGeometry(top, 1, 1, seg * SEG));
 const cone = (seg = 8) => cached('cone' + seg, () => new THREE.ConeGeometry(1, 1, seg));
-const torusG = (t) => cached('tor' + t, () => new THREE.TorusGeometry(1, t, 6, 16));
+const torusG = (t) => cached('tor' + t, () => new THREE.TorusGeometry(1, t, 6 * SEG, 16 * SEG));
 function superHead(n, jaw, thetaLen) {
   return cached(['sh', n, jaw, thetaLen || 0].join('|'), () => {
-    const g = new THREE.SphereGeometry(1, 16, 12, 0, Math.PI * 2, 0, thetaLen || Math.PI);
+    const g = new THREE.SphereGeometry(1, 16 * SEG, 12 * SEG, 0, Math.PI * 2, 0, thetaLen || Math.PI);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -226,7 +250,7 @@ export class Wrestler {
     if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
     m.castShadow = !opts.noShadow;
     parent.add(m); this.meshes.push(m);
-    if (!opts.noOutline) {
+    if (!opts.noOutline && !SMOOTH) {
       const o = new THREE.Mesh(geo, outlineMat(this.lw / Math.max(0.05, Math.min(m.scale.x, m.scale.y, m.scale.z)) * (opts.olk || 1)));
       o.userData.outline = true; m.add(o);
     }
@@ -288,7 +312,9 @@ export class Wrestler {
     }
     if (tat && /chest|both|full|glyph/.test(tat)) this.part(this.chest, box(), shade(skin, 0.45), [0, D.torso * 0.1, cd * 0.96], [cw * 0.5, D.torso * 0.22, 0.02], null, { noOutline: true });
     if (top === 'sash') this.part(this.chest, box(), gear, [0, -D.torso * 0.02, 0], [D.shW * 0.24, D.torso * 1.1, cd * 2.1], [0, 0, 0.62], { noOutline: true });
-    for (const sd of [1, -1]) this.part(this.chest, sphere(), upperArmC, [sd * D.shW * 0.9, D.torso * 0.31, 0], [D.armR * 1.75, D.armR * 1.6, D.armR * 1.6]);
+    // the shoulder caps; Smooth keeps them a muscle, not a ball
+    const dK = SMOOTH ? 0.84 : 1;
+    for (const sd of [1, -1]) this.part(this.chest, sphere(), upperArmC, [sd * D.shW * 0.9, D.torso * 0.31, 0], [D.armR * 1.75 * dK, D.armR * 1.6 * dK, D.armR * 1.6 * dK]);
     if (L.acc === 'armorpad' || L.acc === 'spikes' || top === 'armor') for (const sd of [1, -1]) this.part(this.chest, sphere(), trim, [sd * D.shW * 0.9, D.torso * 0.42, 0], [D.armR * 2, D.armR * 1.1, D.armR * 1.8]);
     if (L.acc === 'chain' || L.acc === 'necklace') this.part(this.chest, torusG(0.18), '#e8bc3a', [0, D.torso * 0.36, cd * 0.4], [D.shW * 0.42, D.shW * 0.36, D.shW * 0.42], [Math.PI / 2.4, 0, 0], { noOutline: true });
     /* the neck */
@@ -300,7 +326,9 @@ export class Wrestler {
       /* a muscle belly on the bone: it rides the segment's stretch, so a bicep stays
          a bicep whatever length the IK hands the arm. Centred on the axis, because
          the segment's twist about its own length is not controlled. */
-      if (belly) this.part(m, sphere(10), belly.c || color, [0, -belly.y, 0], [belly.w, belly.l, belly.w], null, { map, noOutline: true });
+      /* Smooth halves the bulge, so a limb reads as one shape, not a string of beads */
+      if (belly) { const bw = SMOOTH ? 1 + (belly.w - 1) * 0.5 : belly.w;
+        this.part(m, sphere(10), belly.c || color, [0, -belly.y, 0], [bw, belly.l, bw], null, { map, noOutline: true }); }
       return m;
     };
     const bic = { y: 1.2, w: 1.16, l: 1.0 }, fore = { y: 0.85, w: 1.1, l: 0.95 }, quad = { y: 1.15, w: 1.12, l: 1.15 }, calf = { y: 0.95, w: 1.12, l: 0.9 };
@@ -314,7 +342,8 @@ export class Wrestler {
     if (bottom === 'trunks' && !ref) for (const n of ['luL', 'ruL']) this.part(this.limbs[n], sphere(10), gear, [0, -0.32, 0], [1.2, 0.4, 1.2], null, { map: pattern, noOutline: true });
     const handC = L.wrists === 'gloves' ? '#26232a' : skin;
     for (const sd of ['l', 'r']) {
-      this.limbs[sd + 'H'] = this.part(this.root, sphere(10), handC, null, [D.armR * 1.45, D.armR * 1.5, D.armR * 1.35]);
+      const hK = SMOOTH ? 0.86 : 1;
+      this.limbs[sd + 'H'] = this.part(this.root, sphere(10), handC, null, [D.armR * 1.45 * hK, D.armR * 1.5 * hK, D.armR * 1.35 * hK]);
       const f = new THREE.Group(); this.root.add(f); this.limbs[sd + 'F'] = f;
       this.part(f, sphere(10), footC, [0, D.ankle * 0.45, D.foot * 0.32], [D.legR * 1.0, D.ankle * 0.85, D.foot * 0.7]);
       if (tallBoot || L.boots === 'low' || L.boots === 'sneaks') this.part(f, cyl(1, 10), footC, [0, D.ankle * 1.1, 0], [D.legR * 0.86, D.ankle * 1.3, D.legR * 0.9], null, { noOutline: true });
@@ -322,8 +351,11 @@ export class Wrestler {
       /* knee and elbow nodes, placed on the joint every frame, for pads */
       const k = new THREE.Group(); this.root.add(k); this.limbs[sd + 'K'] = k;
       if (L.knees === 'pads' || (L.knees === 'one' && sd === 'l')) this.part(k, sphere(10), shade(gear, 0.6), [0, 0, D.legR * 0.35], [D.legR * 1.2, D.legR * 1.15, D.legR * 0.9]);
+      // Smooth fills the joint, so the thigh flows into the shin with no pinch
+      else if (SMOOTH) this.part(k, sphere(10), legCover, [0, 0, 0], [D.legR * 0.86, D.legR * 0.86, D.legR * 0.86], null, { noOutline: true });
       const e = new THREE.Group(); this.root.add(e); this.limbs[sd + 'E'] = e;
       if (L.elbows === 'both' || (L.elbows === 'pad' && sd === 'r')) this.part(e, sphere(8), '#26232a', [0, 0, 0], [D.armR * 1.15, D.armR * 1.15, D.armR * 1.15], null, { noOutline: true });
+      else if (SMOOTH) this.part(e, sphere(8), foreC, [0, 0, 0], [D.armR * 0.9, D.armR * 0.9, D.armR * 0.9], null, { noOutline: true });
       if (L.wrists === 'tape' || L.wrists === 'bands') { const w = new THREE.Group(); this.root.add(w); this.limbs[sd + 'W'] = w;
         this.part(w, cyl(1, 8), L.wrists === 'tape' ? '#f2efe8' : trim, [0, 0, 0], [D.armR * 0.98, 0.12 * S, D.armR * 0.98], null, { noOutline: true }); }
     }
@@ -447,7 +479,7 @@ export class Wrestler {
     for (const [key, b] of buckets) {
       const ink = key === 'ink', vc = key === 'vc';
       const geo = mergeSkinned(b, vc ? (m) => m.material.color : null, ink ? (m) => m.material.userData.w || 0 : null);
-      const sm = new THREE.SkinnedMesh(geo, ink ? INK : vc ? TOON_VC : b[0].m.material);
+      const sm = new THREE.SkinnedMesh(geo, ink ? INK : vc ? TOON_VC : finishOf(b[0].m.material));
       sm.bind(skel, new THREE.Matrix4());
       sm.frustumCulled = false; sm.castShadow = !ink; sm.userData.baked = true;
       if (ink) sm.userData.outline = true;

@@ -2915,7 +2915,7 @@ window.GA_ID='G-L29P5MRWKE';
 <script src="cosmetics.js?v=5"></script>
 <script src="world.js?v=5"></script>
 <script src="pxwrestler.js?v=4"></script>
-<script type="module" src="ring3d/boot.js?v=2"></script>
+<script type="module" src="ring3d/boot.js?v=3"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -19163,10 +19163,12 @@ function tvCard(excl){
   const out=[]; for(let i=0;i+1<pool.length && out.length<2;i+=2) out.push([pool[i].id,pool[i+1].id]);
   b._card=out; if(b.o) b.o._card=out; return out;
 }
-let TV3D=null, TV_RUN=0;
+let TV3D=null, TV_RUN=0, TV_KIND=null;
+let TV_PENDING=false;
 function tvShow(kind, then){
   const back=$('tvBack');
-  if(back && back.classList.contains('open')) return;     // a second press never restarts the show
+  if(TV_PENDING || (back && back.classList.contains('open') && TV_KIND==='show')) return;     // a second press never restarts the show
+  TV_PENDING=true; const _then=then; then=()=>{ TV_PENDING=false; _then(); };
   if(!back || !G || !G.car){ then(); return; }
   const c=G.car, b=c.booking||{}, o=b.o||null, pid=myPromoId(), pr=promoById(pid)||{short:'',name:''};
   const show = (o&&o.ppv) ? o.ppv : tvName(pid);
@@ -19183,16 +19185,18 @@ function tvShow(kind, then){
   } else {
     beats.push({cam:'wide', cast:[], k:'Not on the card', t:'Next week', s:'The show goes on without you. Rest up.', main:true});
   }
-  tvPlay(beats, then);
+  tvPlay(beats, then, 0, 'show');
 }
 // plays any run of broadcast beats on the show's stage, then hands off
-function tvPlay(beats, then){
+function tvPlay(beats, then, tries, kind){
   const back=$('tvBack'); if(!back){ then(); return; }
-  if(back.classList.contains('open')) return;
+  // something already on the air (the year's briefing): this one waits its turn, it is never dropped
+  if(back.classList.contains('open')){ if((tries||0)<200) setTimeout(()=>tvPlay(beats, then, (tries||0)+1, kind), 250); else then(); return; }
+  TV_KIND=kind||'segment';
   const pid=myPromoId(), pr=promoById(pid)||{short:''};
   const run=++TV_RUN; let i=-1, timer=null;
   const key=(e)=>{ if(run!==TV_RUN) return; if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); done(); } else if(e.key==='Enter'||e.key===' '){ e.preventDefault(); e.stopImmediatePropagation(); step(); } };
-  const done=()=>{ if(run!==TV_RUN) return; TV_RUN++; clearTimeout(timer); back.classList.remove('open'); back.onclick=null; removeEventListener('keydown',key,true); then(); };
+  const done=()=>{ if(run!==TV_RUN) return; TV_RUN++; TV_KIND=null; clearTimeout(timer); back.classList.remove('open'); back.onclick=null; removeEventListener('keydown',key,true); then(); };
   addEventListener('keydown',key,true);
   const step=()=>{
     if(run!==TV_RUN) return;

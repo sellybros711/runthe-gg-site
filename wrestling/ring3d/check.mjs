@@ -86,7 +86,11 @@ async function open(url, opts = {}) {
 /* ---------- 3. every clip, played frame by frame ---------- */
 section('every clip plays to the end and keeps both bodies in the ring');
 {
-  const { page, errs } = await open(URL_ + '/wrestling/ring3d/lab.html?manual=1');
+  /* The clips and the builds are checked for where the bodies go, not how the
+     picture looks, so this page draws with the pixel renderer: frame by frame in
+     software WebGL, the full resolution Smooth renderer costs minutes here and
+     proves nothing more. The real matches below run the default, Smooth. */
+  const { page, errs } = await open(URL_ + '/wrestling/ring3d/lab.html?manual=1', { init: () => { window.RTR_GFX = 'retro'; } });
   await page.waitForFunction(() => window.LAB_READY, null, { timeout: 60000 });
   const out = await page.evaluate(async () => {
     const { allClips } = await import('./moves.js?v=1');
