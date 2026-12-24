@@ -113,6 +113,18 @@ section('3b. the words on the boards are whole, and your back is clear when the 
     ok(steep === 0, `${name}: and a word never comes down a wall like a stair (${steep} of ${n})`);
     ok(word.length > 13 || whole === spots && spots > 10, `${name}: from the middle of the floor a word is whole, and off to a side no less than half of one is in the picture (${whole} of ${spots})`);
   }
+  /* THE CLOCK OVER THE GLASS (QA, 2026-12-24): from the far end of a phone's
+     floor "4.6" did not fit its box and the box went black. It says the whole
+     seconds then, never nothing, and the tenths whenever they fit. */
+  for (const [name, w, h, dpr, cell, man, feet] of [['390x844', 390, 844, 3, 7, 87.7, 274], ['1440x900', 1440, 900, 1, 3, 97.9, 260]]) {
+    const S = W3.make(null, { c1: '#c8102e', c2: '#ffffff', mine: '#c8102e', theirs: '#1d5fbf' }); S.tex().step(1e9); S.size(w, h, dpr, cell);
+    let n = 0, dark = 0, tenth = 0, whole = 0;
+    for (let x = -22; x <= 22; x += 4) for (let y = 7; y <= 46; y += 3) for (const dist of [W3.DIST, 24, 34]) {
+      S.begin(W3.behind(x, y, { w: S.w, man, feet, dist }), { t: 0 }); S.hoop({ clock: '4.6' }); S.flush(); n++;
+      if (S.clockSays === '4.6') tenth++; else if (S.clockSays === '4') whole++; else dark++;
+    }
+    ok(n > 400 && !dark && tenth > whole, `${name}: the clock over the glass always says something (${tenth} to the tenth, ${whole} in whole seconds, ${dark} black)`);
+  }
   /* THE SET UP: every kind of possession, every position, forty deals: a man
      between the camera and you, or the man on you square behind you, is the
      pile the owner's first frame opened on. */

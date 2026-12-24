@@ -94,7 +94,7 @@ var CSS = [
 '.ct{position:absolute;inset:0;overflow:hidden;background:#05070d;z-index:3;}',
 '.ct canvas{position:absolute;left:50%;bottom:0;transform:translateX(-50%);image-rendering:pixelated;image-rendering:crisp-edges;}',
 '.ct.ct-bare{background:transparent;}','.ct.ct-bare canvas{transform:none;}',
-'.ct-bug{position:absolute;left:8px;top:8px;z-index:4;display:flex;align-items:stretch;font-family:var(--k-f-pixel,"Press Start 2P",var(--display,Impact));font-size:9px;line-height:1;color:#fff;background:#05070d;box-shadow:0 -2px 0 0 #2d3a66,0 2px 0 0 #2d3a66,-2px 0 0 0 #2d3a66,2px 0 0 0 #2d3a66;}',
+'.ct-bug{position:absolute;left:8px;top:8px;z-index:4;display:flex;align-items:stretch;font-family:var(--k-f-pixel,"Press Start 2P",var(--display,Impact));font-size:10px;line-height:1;color:#fff;background:#05070d;box-shadow:0 -2px 0 0 #2d3a66,0 2px 0 0 #2d3a66,-2px 0 0 0 #2d3a66,2px 0 0 0 #2d3a66;}',
 '.ct-bug span{display:flex;align-items:center;padding:6px 7px;}',
 '.ct-bug .tm{background:var(--c1);color:var(--ink1);}',
 '.ct-bug .op{background:var(--oc);color:var(--ink2);}',
@@ -121,12 +121,12 @@ var CSS = [
 '@keyframes ctRise{0%{transform:translate(-50%,-70%);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translate(-50%,-100%) translateY(-36px);opacity:0}}',
 '.ct-bars:before,.ct-bars:after{content:"";position:absolute;left:0;right:0;height:9%;background:#000;z-index:4;}',
 '.ct-bars:before{top:0}.ct-bars:after{bottom:0}',
-'.ct-rp{position:absolute;right:10px;top:12%;z-index:5;font-family:var(--k-f-pixel,"Press Start 2P",monospace);font-size:9px;color:#fff;background:#c8102e;padding:5px 7px;box-shadow:0 0 0 2px #05070d;}',
+'.ct-rp{position:absolute;right:10px;top:12%;z-index:5;font-family:var(--k-f-pixel,"Press Start 2P",monospace);font-size:10px;color:#fff;background:#c8102e;padding:5px 7px;box-shadow:0 0 0 2px #05070d;}',
 '.ct-rp[hidden]{display:none;}',
 '.ct-ctl{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;width:min(92%,420px);display:flex;flex-direction:column;align-items:stretch;gap:8px;}',
 '.ct-ctl[hidden]{display:none;}',
 '.ct-ctl.ct-ctl-in{position:static;transform:none;width:100%;max-width:440px;margin:4px auto 0;}',
-'.ct-lab{display:flex;justify-content:space-between;gap:8px;font-family:var(--k-f-pixel,"Press Start 2P",var(--display,Impact));font-size:8px;text-transform:uppercase;color:#cdd6f4;text-shadow:1px 1px 0 #05070d;}',
+'.ct-lab{display:flex;justify-content:space-between;gap:8px;font-family:var(--k-f-pixel,"Press Start 2P",var(--display,Impact));font-size:9px;text-transform:uppercase;color:#cdd6f4;text-shadow:1px 1px 0 #05070d;}',
 '.ct-bar{position:relative;height:18px;background:#0b0e1a;box-shadow:0 -2px 0 0 #2d3a66,0 2px 0 0 #2d3a66,-2px 0 0 0 #2d3a66,2px 0 0 0 #2d3a66;}',
 '.ct-bar[hidden],.ct-cue[hidden]{display:none;}',
 '.ct-zone{position:absolute;top:0;bottom:0;background:#3ecf8e;box-shadow:inset 0 3px 0 0 #8ff0c2,inset 0 -3px 0 0 #1e8c5b;}',
@@ -168,7 +168,7 @@ var CSS = [
 '.ct-l3{position:absolute;left:8px;bottom:8px;z-index:4;display:flex;align-items:stretch;max-width:calc(100% - 16px);background:#05070d;box-shadow:0 -2px 0 0 var(--c1),0 2px 0 0 var(--c1),-2px 0 0 0 var(--c1),2px 0 0 0 var(--c1);animation:ctL3 .35s steps(4) both;}',
 '.ct-l3[hidden]{display:none;}',
 '.ct-l3 b{display:block;padding:6px 9px 2px;font-family:var(--k-f-display,var(--display,Impact));font-weight:400;font-size:17px;letter-spacing:.03em;text-transform:uppercase;color:#fff;}',
-'.ct-l3 small{display:block;padding:0 9px 7px;font-family:var(--k-f-pixel,var(--display,Impact));font-size:7px;text-transform:uppercase;color:#ffd166;}',
+'.ct-l3 small{display:block;padding:0 9px 7px;font-family:var(--k-f-pixel,var(--display,Impact));font-size:10px;text-transform:uppercase;color:#ffd166;}',
 '.ct-l3 i{width:6px;background:var(--c1);box-shadow:inset -2px 0 0 0 #ffd166;}',
 '@keyframes ctL3{from{transform:translateX(-110%)}to{transform:none}}',
 '@media (prefers-reduced-motion:reduce){.ct-bug .clk.hot,.ct-l3,.ct-fbk{animation:none}}',
@@ -460,6 +460,15 @@ function stage(host, opts){
     draw();
   }
   st.fit = fit;
+  /* THE PLAY STARTS ONCE THERE IS A COURT TO SEE. The floor is painted a few
+     rows a frame, and the button was up and the read already running while the
+     screen was still an empty panel, up to 0.7s on a desktop. Whatever plays
+     here waits for the first whole picture. Never longer than 3s. */
+  st.drawn = function(){ return back ? !!(st.W3 && st.W3.tex().ready) : !!st.room; };
+  st.whenDrawn = function(then){
+    var t0 = performance.now();
+    (function look(){ if (st.dead) return; if (st.drawn() || performance.now() - t0 > 3000) return then(); requestAnimationFrame(look); })();
+  };
   /* where the picture's floor starts, in CSS pixels down the court's box: the
      line of the stands from the side, the horizon from behind */
   st.line = function(){ return back ? (st.B3 ? st.B3.hy * st.W3.cell / st.W3.dpr : 0) : cv.offsetTop + st.fy * cv.offsetHeight / st.ch; };
@@ -473,7 +482,7 @@ function stage(host, opts){
   function feetOut(c){ var sg = c < 0 ? -1 : 1; c = Math.abs(c); for (var i = 1; i < FEET.length; i++) if (c <= FEET[i][0] || i === FEET.length - 1) { var a = FEET[i - 1], b = FEET[i]; return sg * (a[1] + (b[1] - a[1]) * Math.min(1.2, (c - a[0]) / (b[0] - a[0]))); } return 0; }
   function backFit(W, H, keep){
     var dpr = window.devicePixelRatio || 1, cell = Math.max(1, Math.round((W >= 760 ? 3 : 2.33) * dpr));
-    if (!st.W3) { st.W3 = W3.make(cv, { c1: roomC1, c2: roomC2, mine: opts.c1, theirs: opts.oc || '#3a4566', small: /^(hs|gl)$/.test(opts.room || '') }); }
+    if (!st.W3) { st.W3 = W3.make(cv, { c1: roomC1, c2: roomC2, mine: opts.c1, theirs: opts.stands || opts.oc || '#3a4566', small: /^(hs|gl)$/.test(opts.room || '') }); }
     st.W3.size(W, H, dpr, cell); st.boxH = H;
     cv.style.left = '0'; cv.style.top = '0'; cv.style.bottom = 'auto'; cv.style.transform = 'none';
     /* the controls leave when you let go and the box grows: the picture keeps
@@ -588,7 +597,7 @@ function stage(host, opts){
     st.tall = Math.max(st.ch, Math.ceil((window.innerHeight || 0) / st.k));
     st.lens = lensOf(st.cw, st.tall, st.rim[0], st.playY, st.R, /^(hs|gl)$/.test(opts.room || ''));
     st.lens.wall = st.wall;
-    var f = arenaFloor(st.lens, roomC1 || '#c8102e', roomC2 || '#ffffff', opts.c1 || '#c8102e', opts.oc || '#3a4566');
+    var f = arenaFloor(st.lens, roomC1 || '#c8102e', roomC2 || '#ffffff', opts.c1 || '#c8102e', opts.stands || opts.oc || '#3a4566');
     st.laid = f; st.floor = st.room = f.cv;
     /* painted a few rows a frame, so a slow phone never stops on the press; a
        refit in the middle of a play finishes it, since the play is on screen */
@@ -1101,7 +1110,7 @@ function stage(host, opts){
      drawn once his fine trace is back, faded up, so the floor never shows a
      blocky man beside a sharp one; a pose not back yet stands him still. */
   st.cast = null;
-  var castIn = {};
+  var castIn = {}, castT0 = 0;
   /* asked again whenever the stage settles on a new trace size (a desk
      screen lands on a finer one after the first fit), or the cast would wait
      behind the whole play's frames at the back of the queue */
@@ -1133,7 +1142,7 @@ function stage(host, opts){
      fits at a coarser trace for one frame, and frames traced at that size
      are thrown away */
   st.setCast = function(list){
-    st.cast = list; castR = 0;
+    st.cast = list; castR = 0; castT0 = 0;
     settle(function(){ if (!st.dead) st.warmCast(); });
   };
   /* a point on the floor, u along the court toward the rim and v across it
@@ -1148,7 +1157,11 @@ function stage(host, opts){
     if (!st.cast || !opts.hoop || s.noFloor) { st.castDrawn = 0; return []; }
     var out = [], now = performance.now();
     st.cast.forEach(function(c, i){
-      var p = st.spot(c.u, c.v);
+      if (!castT0 && st.drawn()) castT0 = now;
+      /* a man trailing the play is still running up into it (with reduced
+         motion he stands where he had got to) */
+      var late = !c.run ? 0 : REDUCED ? (s.mood ? 0 : c.run * 0.5) : c.run * Math.max(0, 1 - (now - (castT0 || now)) / 3400);
+      var p = st.spot(c.u - late, c.v);
       if (!p) return;
       var t = (st.tick || 0) + c.ph, mood = s.mood, up = mood && ((mood === 'us') === (c.side === 'us'));
       var pose = !mood ? 'stand' : up ? (Math.floor(t / 3) % 2 ? 'cheer1' : 'cheer0') : (c.ph % 2 ? 'sad0' : 'sad1');
@@ -1162,9 +1175,10 @@ function stage(host, opts){
         if (!fineReady(c.who, pose, st.yaw, st.R)) { if (ask) askFine(c.who, pose, st.yaw, st.R, 2, st); pose = 'stand'; }
       } else if (!castIn[i]) castIn[i] = now - 1000;
       var a = Math.min(1, (now - castIn[i]) / 320);
+      if (late > 1 && !REDUCED) pose = cyc('walk', t, 1);
       out.push({ who: c.who, x: p.x + (pose === 'stand' && !REDUCED ? Math.sin((t + c.ph * 3) / 7) * 0.5 : 0), y: p.y, pose: pose, jump: up && Math.floor(t / 3) % 2 ? 2 : 0, flip: c.flip, z: -3, alpha: a < 1 ? a : null });
     });
-    st.castDrawn = out.length;
+    st.castNow = out; st.castDrawn = out.length;
     st.castMoved = out.filter(function(a){ return a.pose !== 'stand'; }).length;
     return out;
   }
@@ -1691,9 +1705,13 @@ var CLUTCH_KIND = ['three', 'drive', 'mid', 'pass'];
    the engine. cb.done(made) when the court is finished. */
 function moment(host, spec, cb){
   var M = MOMENTS[spec.kind] || MOMENTS.mid;
+  /* two clubs in the same navy: the other side wears its road white, the way
+     it does on a possession you play. The bug wears it too; their fans and the
+     building keep the club's own colour (stands). */
+  var worn = spec.oc; spec = CM.apart(spec);
   var R = rngOf(spec.seed || spec.kind);
   var variant = spec.variant || pickOf(R, M.v);
-  var st = stage(host, { pad: spec.ctlHost ? 0 : 140, room: spec.room || 'nba', hoop: true, behind: !!M.behind, centre: M.act === 'ft', clock: (spec.bug && spec.bug.clock || '').replace(/^0:0?/, '').replace(':', ''), c1: spec.c1, c2: spec.c2, roomC1: spec.roomC1, roomC2: spec.roomC2, oc: spec.oc, me: spec.me, confetti: spec.confetti });
+  var st = stage(host, { pad: spec.ctlHost ? 0 : 140, room: spec.room || 'nba', hoop: true, behind: !!M.behind, centre: M.act === 'ft', clock: (spec.bug && spec.bug.clock || '').replace(/^0:0?/, ''), c1: spec.c1, c2: spec.c2, roomC1: spec.roomC1, roomC2: spec.roomC2, oc: spec.oc, stands: worn, me: spec.me, confetti: spec.confetti });
   /* build is his whole look, so the hand the ball goes to is a tall man's hand */
   var el = st.el, build = spec.me && spec.me.look ? spec.me.look : 'standard';
   var bugFin = null;
@@ -1732,7 +1750,7 @@ function moment(host, spec, cb){
   var rn = (spec.rateName || 'Touch') + ' ' + (rating | 0);
   /* the people on the floor: a defender in the other kit, with no face, and
      a teammate in yours (faceless too when he is a real man) */
-  var oppLook = B.lookFor('opp:' + (spec.oc || '') + ':' + (spec.seed || ''));
+  var oppLook = B.lookFor('opp:' + (worn || '') + ':' + (spec.seed || ''));
   var opp = { look: oppLook, c1: spec.oc || '#3a4566', c2: spec.oc2 || '#c9ccd6', num: '', age: 26, faceless: true };
   var opp2 = { look: B.lookFor('opp2:' + (spec.seed || '')), c1: opp.c1, c2: opp.c2, num: '', age: 27, faceless: true };
   var mate = spec.mate && spec.mate.look ? { look: spec.mate.look, c1: spec.c1, c2: spec.c2, num: spec.mate.num || '', age: 26, faceless: !!spec.mate.faceless } : null;
@@ -1753,6 +1771,14 @@ function moment(host, spec, cb){
     if (M.act === 'ft') {
       [[-18, -26, 'them'], [-30, -26, 'us'], [-42, -26, 'them'], [-112, -62, 'us'], [-100, -52, 'them']].forEach(function(p, i){
         list.push({ who: castOf(p[2], i), side: p[2], u: p[0], v: p[1], ph: i * 5, flip: p[2] !== 'us' });
+      });
+    } else if (M.act === 'lob') {
+      /* TWO ON ONE IS TWO ON ONE. The card says one defender back and the rim
+         wide open, and the half court's men stood packed under it. Everybody
+         but you, the ball and the one man back is behind the play, running,
+         and gets up to it as it is finished. */
+      [[-84, -26, 'them'], [-68, -62, 'us'], [-112, -60, 'them'], [-122, -36, 'us']].forEach(function(p, i){
+        list.push({ who: castOf(p[2], i), side: p[2], u: p[0], v: p[1], ph: i * 5, flip: false, run: 110 });
       });
     } else {
       var spots = M.act === 'steal' ? [[-112, -62]] : M.act === 'pass' ? [[-60, -60], [-112, -62]] : [[-6, -40], [-60, -60], [-112, -62]];
@@ -2131,10 +2157,12 @@ function moment(host, spec, cb){
   /* ── the lob: run the lane, go up the moment he lets it go ── */
   function lob(){
     var m = mate || { look: B.lookFor('mate:' + (spec.seed || '')), c1: spec.c1, c2: spec.c2, num: '', age: 26 };
-    var L8 = { mx: rx() - 100, me: rx() - 72, thrown: 0, pump: 0 };
-    var back = { who: opp, x: rx() - 34, y: st.playY - 2, pose: 'block0', flip: true, z: -1 };
+    var L8 = { mx: rx() - 100, me: rx() - 50, thrown: 0, pump: 0 };
+    /* the one man back, stood between the ball and you with his eyes on the
+       ball: he was under the rim with you, in your shoes */
+    var back = { who: opp, x: rx() - 66, y: st.playY - 12, pose: 'block0', flip: true, z: -2 };
     st.play(Object.assign({ len: 60, at: function(t){
-      L8.mx = Math.min(rx() - 82, L8.mx + 0.6); L8.me = Math.min(rx() - 40, L8.me + 0.7);
+      L8.mx = Math.min(rx() - 82, L8.mx + 0.6); L8.me = Math.min(rx() - 32, L8.me + 0.7);
       var mm = { who: m, x: L8.mx, y: st.playY + 3, pose: L8.pump ? 'shot1' : cyc('dribble', t, 1), z: 1 };
       var me = { who: 'me', x: L8.me, y: st.playY - 1, pose: cyc('walk', t, 1), z: -1 };
       return { actors: [mm, me, back], ball: L8.pump ? { x: hand('shot1', mm, 'standard')[0], y: hand('shot1', mm, 'standard')[1] } : dribbleBall(st, mm, 'standard', t), loud: 2, focus: (L8.mx + L8.me) / 2 };
@@ -2225,7 +2253,7 @@ function moment(host, spec, cb){
     });
   }
 
-  ({ jumper: jumper, drive: drive, ft: ft, pass: pass, stop: stop, block: block, post: post, lob: lob, steal: steal })[M.act]();
+  st.whenDrawn(({ jumper: jumper, drive: drive, ft: ft, pass: pass, stop: stop, block: block, post: post, lob: lob, steal: steal })[M.act]);
 
   return { stop: function(){ timersD.forEach(clearTimeout); document.removeEventListener('keydown', onKey, true); document.removeEventListener('keyup', onKeyUp, true); ctl.stop(); st.stop(); }, press: function(lane){ ctl.press(lane); }, down: function(lane){ ctl.down(lane); }, up: function(){ ctl.up(); }, armed: function(){ return ctl.armed(); }, kind: function(){ return ctl.kind(); }, stage: st, variant: variant, touchOf: touchOf };
 }
