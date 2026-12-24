@@ -718,8 +718,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const wantRows = { item: Object.values(CONFIG.items).filter(d => !d.given).length, lv: 8, style: Object.values(CONFIG.styles).reduce((n, o) => n + Object.keys(o).length, 0), wear: CONFIG.wardrobe.order.reduce((n, k) => n + Object.values(CONFIG.wardrobe[k]).filter(w => !w.gift).length, 0), expand: Object.keys(CONFIG.expand).length, up: 5, menu: 5, glass: 2, face: 1 };
   ok(Object.keys(wantRows).every(k => (seenRows[k] || 0) >= wantRows[k]), name + ': the shop walk missed rows (' + JSON.stringify(seenRows) + ' of ' + JSON.stringify(wantRows) + ')');
   /* A PICTURE THAT IS STILL BEING MADE leaves its place as it will be, and comes up softly: never a box that grows or a thing that blinks on. Read on the
-     Staff and Walls pages with the pictures held back, and again with them in */
-  for (const [top, sub] of [['staff', null], ['furnish', 'wall'], ['furnish', 'look']]) {
+     Levels, Walls and Look pages with the pictures held back, and again with them in */
+  for (const [top, sub] of [['levels', null], ['furnish', 'wall'], ['furnish', 'look']]) {
     await page.evaluate(([top, sub]) => { document.querySelector('#decoTabs button[data-top="' + top + '"]').click(); if (sub) document.querySelector('#decoSub button[data-tab="' + sub + '"]').click(); }, [top, sub]); await page.waitForTimeout(500);
     const r = await page.evaluate(() => { const L = [...document.querySelectorAll('#decoList img[data-snap]')], box = () => L.map(i => { const q = i.getBoundingClientRect(), p = i.parentElement.getBoundingClientRect(); return [q.width, q.height, p.width, p.height].map(Math.round).join(); }), bare = [];
       const had = L.map(i => [i.getAttribute('src'), i.classList.contains('on')]), A = box(); for (const i of L) { i.removeAttribute('src'); i.classList.remove('on'); i.style.transition = 'none'; } const B = box(); for (const i of L) if (+getComputedStyle(i).opacity !== 0) bare.push(i.dataset.snap); for (const i of L) i.style.transition = ''; const soft = L.every(i => parseFloat(getComputedStyle(i).transitionDuration) > 0);
@@ -1037,7 +1037,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await page.goto(base + (view === 'play' ? '?play&noopening' : '?noopening'), { waitUntil: 'load', timeout: 90000 });
     await page.waitForFunction(() => window.__bar && document.body.classList.contains('ready'), null, { timeout: 90000 });
     /* the models first: a pub handed to a page that has not got them would hold its pieces back until you go in */
-    await page.waitForFunction(() => performance.getEntriesByType('resource').some(e => /pieces2/.test(e.name) && e.responseEnd), null, { timeout: 60000 }).catch(() => {}); await page.waitForTimeout(400);
+    ok(await settled(() => window.__bar.lateHere()), name + ': the late pieces never came to a pub with none of them');
     await page.evaluate(b => window.__bar.load(b), latePub());
     if (view === 'play') {
       await page.evaluate(() => { window.__bar.auto(true); window.__bar.scale(8); });

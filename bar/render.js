@@ -14,18 +14,18 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed, isLate, newModels, loadNew, lateHeld } from './room.js?v=77';
+import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed, isLate, newModels, loadNew, lateHeld } from './room.js?v=78';
 import { createPeople } from './people.js?v=43';
-import { createBottleSet, stockOf, poursOf } from './bottles.js?v=6';
-import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=11';
+import { createBottleSet, stockOf, poursOf } from './bottles.js?v=7';
+import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=12';
 import { buildMap, cellsOf, placeOf, seatsOf } from './map.js?v=32';
-import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=79';
+import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=80';
 import { COASTER_COL, coasterKind } from './coasters.js?v=1';
-import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=43';
-import { minuteOf, lightAt } from './dusk.js?v=25';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=44';
+import { minuteOf, lightAt } from './dusk.js?v=26';
 import { late } from './late.js?v=1';
-import { patchSun, createSunlight } from './sunlight.js?v=40';
-import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=61';
+import { patchSun, createSunlight } from './sunlight.js?v=41';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=62';
 
 patchSun();   // before the first material is made
 
@@ -275,11 +275,11 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* THE POUR UP CLOSE is its own file. Nobody can pour in the first second, so it is asked for once the pub is on screen (`main.js`).
      Until then what it is told is kept, the last of each kind, and told to it when it comes. */
   let pov = null, povComing = null; const told = new Map(), tell = (what, ...a) => { if (pov) return pov[what](...a); const k = what + (what === 'setStation' && a[1] != null ? ' top' : ''); told.delete(k); told.set(k, [what, a]); };
-  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || late('./pov.js?v=102').then((M) => { const p = M.createPov(cfg, renderer, C); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
+  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || late('./pov.js?v=103').then((M) => { const p = M.createPov(cfg, renderer, C); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
 
   /* THE ENTERTAINMENT is its own file too (acts.js): asked for by the first night with an act on */
   let show = null, showComing = null;
-  const loadShow = () => showComing = showComing || late('./acts.js?v=6').then((M) => { show = M.createShow(cfg, world); });
+  const loadShow = () => showComing = showComing || late('./acts.js?v=7').then((M) => { show = M.createShow(cfg, world); });
 
   /* THE WORLD: everything in the room lives in one group at the world's scale (room.js, K). The lights and the camera
      stay outside it, in the room's own metres. */
