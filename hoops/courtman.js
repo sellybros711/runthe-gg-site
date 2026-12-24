@@ -18,19 +18,24 @@
  * WHAT THIS DOES INSTEAD. A man is a small skeleton in a pose (POSES), seen
  * from one of EIGHT sides, painted at exactly the height he is on the screen,
  * one sprite pixel to one pixel of the picture. Nothing is ever scaled or
- * smoothed. He is big hands, big shoes, a wide back and a head you can see;
- * a few hard tones a colour, one dark outline round him and a line where one
- * part crosses another; and MAX_COLORS colours at most (the old men took 32). The poses are
- * few and far apart, and he snaps from one to the next.
+ * smoothed, and there is one dark outline round him and a line where one part
+ * crosses another.
  *
- * It is cheap enough to paint while the game runs (a man is well under a
- * millisecond), so no worker traces anything for the court any more.
+ * AND THEN A TON MORE DETAIL (the owner, the same day, on the three styles he
+ * was shown: "C is good proportions but we need a ton more detail"). He is C's
+ * build now, longer and leaner, painted nearly twice as fine: muscle, hands,
+ * knees, a kit with trim and folds that goes round him, a face, a rim of light,
+ * MAX_COLORS colours at most, and a frame between any two things he does.
+ *
+ * He is under a millisecond, so the page paints the man you play as he is
+ * wanted and one worker (court3p.js) paints everybody else.
  *
  * ONLY THE INVENTED HAVE FACES. `faceless` is the same rule as baller.js: one
  * skin, no hair, no features, and nothing he bought.
  *
  * window.RTF_COURTMAN (and node): kit(look, o), paint(kit, pose, dir, h),
- * hand(kit, pose, side), POSES, STYLES, MAX_COLORS.
+ * hand(kit, pose, side), between(memory, pose, now), next(pose), plain(pose),
+ * POSES, MAX_COLORS.
  */
 (function(){
 'use strict';
