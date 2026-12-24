@@ -9,13 +9,13 @@
  * works is behind a button in the menu. */
 import { CONFIG, GAME } from './config.js?v=54';
 import { MAP } from './map.js?v=21';
-import { crewed, handsFree, crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=61';
+import { crewed, handsFree, crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=62';
 import { holeGeom, playRounds } from './shot.js?v=4';
-import { makeBot } from './bot.js?v=56';
-import { createStore } from './store.js?v=60';
+import { makeBot } from './bot.js?v=57';
+import { createStore } from './store.js?v=61';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=3';
-import { createRenderer } from './render.js?v=88';
+import { createRenderer } from './render.js?v=89';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=11';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=4';   // and the second property beside map.js, which carries it
@@ -357,6 +357,9 @@ function begin() {
     if (sigNew) tell(sigNew + ' is open. Golfers pay ' + cfg.economy.signature.pays + ' times as much for hole ' + S.sig.own[S.sig.own.length - 1] + '.', 3000, 'good', TODAY);
     if (S.shut) tell('Hole ' + S.shut + ' is closed. ' + reopens(), 2800, 'day', TODAY);
     if (moved) tell(moved, 3000, 'good', TODAY);
+    /* somebody's first morning: one passing line, whoever it is (they walk in at the gate: crew.js) */
+    const first = Object.keys(S.staff).filter(r => S.staff[r] && S.crew[r] && !(course.work && course.work[r]));
+    if (first.length) tell(first.length > 1 ? first.length + ' new hires start today.' : S.crew[first[0]].name + ' starts today as your ' + cfg.economy.staff[first[0]].name + '.', 2200, 'day');
   }
   opened = []; sigNew = '';
   analytics.track('shift_start', { no: S.no });

@@ -198,7 +198,7 @@ export function ladders(kit) {
   /* THE CADDIE PROGRAMME: a shack on the plaza that grows, and more caddies waiting by it. The shack is one picture, by its
      level (its later levels only add their shapes to it); the caddies are drawn outside it, so they always show. */
   const kx = ch.x + 16.5, ky = ch.y - 13;
-  if (PIXEL) [[2, -3.0, -1.3], [3, -1.2, -2.6], [4, -0.2, -2.8], [5, 0.8, -2.5], [5, 1.8, -2.7], [6, -2.4, -2.8]].forEach(([lv, dx, dy], i) => { if ((L['caddies:lv'] || 1) >= lv) IDLE.push({ x: kx + dx, y: ky + dy, lift: 0, sit: false, yaw: 0, look: 640 + i * 7, over: caddieWear(lv === 6), i, roam: true }); });
+  if (PIXEL) [[2, -3.0, -1.3], [3, -1.2, -2.6], [4, -0.2, -2.8], [5, 0.8, -2.5], [5, 1.8, -2.7], [6, -2.4, -2.8]].forEach(([lv, dx, dy], i) => { if ((L['caddies:lv'] || 1) >= lv) IDLE.push({ x: kx + dx, y: ky + dy, lift: 0, sit: false, yaw: 0, look: 640 + i * 7, over: caddieWear(lv === 6), i, roam: true, cad: lv === 6 ? undefined : i }); });
   step('caddies', 2, (B) => { pic(B, [['caddies-' + Math.min(6, L['caddies:lv']), kx, ky]], () => { house(B, kx, ky, 2.6, 2.2, 2.0, WALL, ROOF, 0.8); }); caddie(B, kx - 2.0, ky - 1.5); });
   step('caddies', 3, (B) => { pic(B, [], () => { for (const sx of [-1.3, 1.3]) B.cyl(kx + sx, ky - 2.1, 0.06, 0.06, 0, 2.1, 0xfffdf6, 5); B.box(kx, ky - 1.6, 3.0, 1.2, 2.1, 0.1, ROOF, ROOF); }); caddie(B, kx - 0.9, ky - 2.6); });
   step('caddies', 4, (B) => { pic(B, [], () => { B.box(kx + 2.3, ky + 0.2, 2.0, 1.9, 0, 1.8, WALL, WALL); B.box(kx + 2.3, ky + 0.1, 2.3, 2.2, 1.8, 0.12, ROOF, ROOF); B.box(kx + 2.3, ky - 0.77, 1.5, 0.04, 0.1, 1.45, C.dark, C.dark); }); caddie(B, kx + 0.3, ky - 2.8); });

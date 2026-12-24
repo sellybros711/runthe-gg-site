@@ -734,8 +734,16 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     for (const id in CONFIG.economy.upgrades) gc.levels[id] = CONFIG.economy.upgrades[id].max || CONFIG.economy.upgradeMax;
     for (const r in CONFIG.economy.staff) gc.staff[r] = 1;
     const g = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }, { device: { course: gc, queue: [], uid: null, lost: false } });
+    /* THE STAFF ARE SEEN AT WORK (the owner, 2026-12-23): where each one is drawn, every frame from here to the end of this page. crew.test.mjs holds the whole day without a browser */
+    await g.page.evaluate(() => { const C = window.__course, W = window.__staff = { at: {}, cut: [0, 0], faced: [0, 0], bad: '' }; let gk = 0, last = null;
+      (function look() { requestAnimationFrame(look); const S = C.state(), I = C.info(); if (!S || !I || !I.crew) return; const m = C.ctx().map, B = m.walls.concat([{ x: m.snackShack.x, y: m.snackShack.y, w: 5, d: 4 }, { x: m.pads.cart_barn.x + 1, y: m.pads.cart_barn.y + 5.5, w: 7, d: 5 }, { x: m.late.fleet.x, y: m.late.fleet.y, w: 7, d: 5 }, { x: m.late.bar.x, y: m.late.bar.y, w: 6, d: 4 }]);
+        for (const r in I.crew) { const a = I.crew[r]; if (r === 'caddies' || !a.on) continue; (W.at[r] = W.at[r] || {})[Math.round(a.x) + ',' + Math.round(a.y)] = 1; if (B.some(b => Math.abs(a.x - b.x) < b.w / 2 && Math.abs(a.y - b.y) < b.d / 2) || Math.hypot(a.x - 22.5, a.y - 49.5) < 5.5) W.bad = W.bad || r + ' at ' + a.x.toFixed(1) + ',' + a.y.toFixed(1); }
+        if (gk && gk !== S.gkAt && last) { const q = C.ctx().route.holes[gk].green; W.cut[1]++; if (Math.hypot(last.x - q.x, last.y - q.y) < m.draw.greenR + 2) W.cut[0]++; } gk = S.gkAt; last = I.crew.greenskeeper;
+        const c = I.crew.clerk, h = S.queue.length ? S.groups[S.queue[0] - 1] : null; if (c && c.work && h && !c.moving && (c.k < 0.33 || c.k >= 0.76)) { W.faced[1]++; if (Math.cos(Math.atan2(h.x - c.x, -(h.y - c.y)) - c.yaw) > 0.8) W.faced[0]++; } })(); });
     await g.page.evaluate(async () => { await window.__course.art; window.__course.auto(true); window.__course.scale(20); });
     await g.page.waitForFunction(() => window.__course.state().phase === 'open' && window.__course.state().groups.filter(q => q.st === 'play').length > 1, null, { timeout: 60000 }).catch(() => {});
+    /* the counter is the clerk's for a moment: the bot's hands off, and you across the plaza */
+    await g.page.evaluate(() => { const C = window.__course, p = C.state().player; C.auto(false); p.x = -6; p.y = -14; p.go = false; p.dir = -1; p.vx = p.vy = 0; C.scale(1); }); await g.page.waitForFunction(() => window.__staff.faced[1] >= 6, null, { timeout: 20000 }).catch(() => {}); await g.page.evaluate(() => window.__course.auto(true));
     await g.page.evaluate(() => window.__course.scale(1)); await g.page.waitForTimeout(3000);
     const spots = [['the clubhouse', 2, -2, 9.5], ['the barn', 20, -8, 9.5], ['the first tee', 8, 16, 9.5], ['the 18th green', 28, -34, 9.5], ['the range', -28, -28, 9.5], ['the pump house', 40, 28, 9.5], ['driving past the clubhouse', 2, -2, 13], ['driving by the pump house', 40, 28, 13]], top = { calls: 0, triangles: 0 };
     for (const [name, x, y, zoom] of spots) {
@@ -744,6 +752,12 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       ok(i.calls < 150 && i.triangles < 100000, 'a grown course at ' + name + ' is over the draw budget: ' + i.calls + ' calls, ' + i.triangles + ' triangles');
       top.calls = Math.max(top.calls, i.calls); top.triangles = Math.max(top.triangles, i.triangles);
     }
+    await g.page.evaluate(() => { window.__course.look(); window.__course.scale(4); }); await g.page.waitForFunction(() => window.__staff.cut[1] >= 14, null, { timeout: 15000 }).catch(() => {}); await g.page.evaluate(() => window.__course.scale(1));
+    const crew = await g.page.evaluate(() => { const W = window.__staff; return { places: Object.fromEntries(Object.keys(W.at).map(r => [r, Object.keys(W.at[r]).length])), cut: W.cut, faced: W.faced, bad: W.bad, want: Object.keys(window.__course.state().staff) }; });
+    ok(crew.want.length > 6 && crew.want.every(r => crew.places[r] >= 5), 'the staff: somebody hired hardly moved: ' + JSON.stringify(crew.places));
+    ok(crew.cut[1] >= 5 && crew.cut[0] / crew.cut[1] >= 0.75, 'the staff: the greenskeeper was not drawn on the green being cut: ' + crew.cut.join(' of '));
+    ok(crew.faced[1] > 0 && crew.faced[0] / crew.faced[1] >= 0.8, 'the staff: the clerk did not face the golfer being checked in: ' + crew.faced.join(' of ')); ok(!crew.bad, 'the staff: drawn inside a building or on the water: ' + crew.bad);
+    notes.push('the staff: on ' + crew.cut.join(' of ') + ' greens as they were cut, the clerk faced ' + crew.faced.join(' of ') + ', places stood: ' + Object.entries(crew.places).map(q => q.join(' ')).join(', '));
     await g.page.evaluate(() => { window.__course.look(); for (const v of document.querySelectorAll('.veil.on')) v.classList.remove('on'); document.getElementById('mapBtn').click(); }); await g.page.waitForTimeout(2500);
     const m = await g.page.evaluate(() => ({ on: document.body.classList.contains('map'), i: window.__course.info() }));
     ok(m.on && m.i.calls < 150 && m.i.triangles < 100000, 'the Map of a grown course is over the draw budget: ' + JSON.stringify([m.on, m.i.calls, m.i.triangles]));

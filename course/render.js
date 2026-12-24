@@ -25,6 +25,7 @@
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { createLand, tiled } from './land.js?v=11';
+import { createCrew } from './crew.js?v=1';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
    0.9 MB between them. Fetched at boot they shared the line with the game's own files and pushed
@@ -252,8 +253,8 @@ export function createRenderer(canvas, map, cfg) {
      were sprites, a draw call each, under the painted buildings, so an upgrade showed no dust at all.) A fixed pool and
      fixed arrays: nothing is made while it runs. A player who asked for less motion gets none of it. The picture only. */
   const CALM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const BITS = 340, BITW = 19, CRIT = 100, bitD = new Float32Array(BITS * BITW), bitPos = new Float32Array((BITS + CRIT) * 3), bitA = new Float32Array((BITS + CRIT) * 4), bitC = new Float32Array((BITS + CRIT) * 3);
-  const CELL = { puff: 0, star: 1, bit: 2, birdUp: 3, birdDn: 4, flyOpen: 5, flyShut: 6, duckR: 7, duckL: 8, drop: 9, ring: 10, blade: 11, glow: 12, shade: 13, flag: 14 };
+  const BITS = 340, BITW = 19, CRIT = 360, bitD = new Float32Array(BITS * BITW), bitPos = new Float32Array((BITS + CRIT) * 3), bitA = new Float32Array((BITS + CRIT) * 4), bitC = new Float32Array((BITS + CRIT) * 3);
+  const CELL = { puff: 0, star: 1, bit: 2, birdUp: 3, birdDn: 4, flyOpen: 5, flyShut: 6, duckR: 7, duckL: 8, drop: 9, ring: 10, blade: 11, glow: 12, shade: 13, flag: 14, dot: 17, clip: 18, tray: 19, cup: 20, coin: 21, slip: 22, key: 23, cloth: 24, pennant: 25, bag: 26, radio: 27, basket: 28, food: 29 };   // from 17 on: what the staff hold (crew.js)
   /* the sheet: one row of 16 by 16 cells, painted here a pixel at a time. White takes the bit's own colour. */
   const bitTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 16; const g = c.getContext('2d');
     const INK = { W: '#ffffff', w: '#e2e2e2', g: '#bcbcbc', k: '#3a3f47', o: '#f0932b', n: '#7a5a3a', N: '#a67c52', G: '#2f7d4f', y: '#ffe680' };
@@ -278,6 +279,20 @@ export function createRenderer(canvas, map, cfg) {
     art(CELL.flag + 1, ['gWW............', 'gWWWWW.........', 'gWWwwWWWW......', 'gWWwWWWWWwW....', 'gWwwWWWWwwWWWW.', 'gWwWWWWWwWWWW..', 'gWWWWWwwW......', 'gWWWw..........', 'gW.............']);
     art(CELL.flag + 2, ['gWWWWw.........', 'gWWWwwWWW......', 'gWWWwWWWWWw....', 'gWWwwWWWWwWWWW.', 'gWWwWWWWWwWWWWW', 'gWwwWWWWwwW....', 'gWWWWWWw.......', 'gWWWW..........', 'gW.............']);
     art(CELL.shade, ['..WWWWW..', 'WWWWWWWWW', '..WWWWW..']);
+    g.fillStyle = '#ffffff'; g.fillRect(CELL.dot * 16, 0, 16, 16);
+    Object.assign(INK, { r: '#e5483b', b: '#2f6fd0', p: '#fff1d0', Y: '#f2c230', O: '#b8860b', t: '#d9b36a' });
+    art(CELL.clip, ['..kkk..', 'nnkkknn', 'nWWWWWn', 'nWggWWn', 'nWWWWWn', 'nWgggWn', 'nWWWWWn', 'nWggWWn', 'nnnnnnn']);
+    art(CELL.tray, ['..WW...rr..', '..bb..pppp.', '..bb..tttt.', 'gWWWWWWWWWg', '.ggggggggg.']);
+    art(CELL.cup, ['WWWW', 'bbbb', 'bWWb', 'bbbb', '.bb.']);
+    art(CELL.coin, ['.YY.', 'YyYO', 'YYYO', '.OO.']);
+    art(CELL.slip, ['WWWW', 'WggW', 'WWWW', 'WgWW', 'wWWw']);
+    art(CELL.key, ['.YY...', 'Y..Y..', 'Y..YYY', '.YY.OO']);
+    art(CELL.cloth, ['.WWwW.', 'WwWWWw', 'wWWwWW', '.gWWg.']);
+    art(CELL.pennant, ['WWWWWWWWWW..', 'WWWWWWWWWWW.', 'WWWwWWWWWWWW', 'wWWWwWWWWWWW', 'WwWWWWwWWWWW', 'WWWWWWWWwWW.', 'WWWWWWWWWW..', 'wwWWWWWww...']);
+    art(CELL.bag, ['.g.gg..', '.gg.g..', 'kkkkkk.', 'krrrrk.', 'krWWrk.', 'krWWrk.', 'krrrrk.', 'krrrrk.', 'krrrrk.', 'krrkrk.', 'krrrrk.', 'kkkkkk.']);
+    art(CELL.radio, ['k...', 'k...', 'kkkk', 'kggk', 'kkkk', 'krkk', 'kkkk']);
+    art(CELL.basket, ['..kkkk..', '.k....k.', 'WWWWWWWW', 'oWWoWWoo', 'oooooooo', '.oooooo.']);
+    art(CELL.food, ['.tttt.', 'tttttt', 'GrrGGr', 'nnnnnn', '.tttt.']);
     const t = new THREE.CanvasTexture(c); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false; t.colorSpace = THREE.NoColorSpace; return t; })();
   const bitRes = new THREE.Vector2(390, 844), bitSc = { value: 1 }, bits = (() => {
     const geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0); geo.index = q.index; geo.setAttribute('position', q.attributes.position); geo.instanceCount = 0;
@@ -399,7 +414,7 @@ export function createRenderer(canvas, map, cfg) {
   /* once a frame: move the pool, set the living things down, and hand the one draw call its count */
   function bitsDraw(S, ctx, time, dt, snap, px, py, mx, my, moving) {
     nBit = 0; ctxOf = ctx;
-    pins(time); if (!snap) { bitStep(dt); alive(S, time, dt, px, py, mx, my, moving); }
+    pins(time); STAFF.props(); if (!snap) { bitStep(dt); alive(S, time, dt, px, py, mx, my, moving); }
     if (pxTarget) bitRes.set(pxTarget.width, pxTarget.height); else bitRes.set(viewW, viewH); bitSc.value = pxTarget ? pplScale.value : 1;
     const g = bits.geometry; g.instanceCount = nBit; bits.visible = nBit > 0;
     if (nBit) for (const n of ['iPos', 'iA', 'iC']) { const at = g.attributes[n]; at.clearUpdateRanges(); at.addUpdateRange(0, nBit * at.itemSize); at.needsUpdate = true; }
@@ -591,6 +606,7 @@ export function createRenderer(canvas, map, cfg) {
   const EMPTY = { k: 'idle', v: {} }, CADDIES = new Map();
   function caddieWear(master) { const k = 'caddie' + (master ? 'm' : club); let u = CADDIES.get(k); if (!u) CADDIES.set(k, u = { k, v: Object.assign({}, UNIFORM.v, master ? { shirt: hue(0x24405a), topC: cTrim, hatC: hue(0x2f8a5a) } : { shirt: cTrim, top: 'stripe', topC: hue(club), hatC: hue(0x2f8a5a), pants: PANTS[5] }) }); return u; }
   const WORKWEAR = { k: 'works', v: Object.assign({}, UNIFORM.v, { shirt: hue(0xff8a1f), top: 'stripe', topC: hue(0xfff2b0), hatC: hue(0xf2c230), pants: PANTS[5] }) };   // the crew that rebuilds a hole
+  const SUIT = { k: 'gm', v: Object.assign({}, UNIFORM.v, { shirt: hue(0x1f3f7a), topC: cTrim, hat: 'none', pants: PANTS[1], shoe: SHOES[3] }) };   // the General Manager
   const BOOTS = [0xfdfbf4, 0xb98a5a, 0x7a4a26, 0x2c2f36, 0xe9b93a].map(hue);   // sneakers, tan, brown leather, black, gold
   let gearKey = '', gearNow = null;
   function gearOf(S) {
@@ -2137,7 +2153,7 @@ export function createRenderer(canvas, map, cfg) {
       const sc = f.out ? null : scaffoldFor(box, 6);
       anims.push({ g, sc, by, top: box.max.y - by, t0: -1, delay: f.out ? 0.25 : n * 0.12, x: cx, y: -cz, r: Math.max(1.2, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.6), done: false, out: !!f.out });
     });
-    builtOnce = true;
+    builtOnce = true; STAFF.stale();   // the staff find their way round what stands now
     /* THE LAND'S DETAIL (trees, turf, greens, water) is built on a frame after the game is playable the first time,
        and at once on every rebuild after that: the game never waits on it. */
     const detail = () => {
@@ -2334,7 +2350,7 @@ export function createRenderer(canvas, map, cfg) {
   /* where in a full swing the club meets the ball */
   const IMPACT = 0.62;
   let face = 0, lastTime = 0, frameDt = 0;
-  let nRing = 0, nFill = 0, nShadow = 0, nBody = 0, nBall = 0, nGCart = 0;
+  let nRing = 0, nFill = 0, nShadow = 0, nBody = 0, nBall = 0, nGCart = 0, nCrewCart = 0;   // nCrewCart: the carts the staff are driving, among them
   /* THE GUESTS' CARTS (the owner, 2026-12-14: "Once you build a cart barn, your guests should be riding in carts, up to 2 people
      per cart per group. Up to 2 carts per group. The carts drive along the cart path between and along all holes and the
      players ride them and get out to swing and then get back in"). The rules already hand a group its keys (g.cart), speed its
@@ -2494,9 +2510,9 @@ export function createRenderer(canvas, map, cfg) {
       a.g.position.y = a.by; a.g.scale.set(1 + sq * 0.6, Math.max(0.001, 1 - sq), 1 + sq * 0.6);
     }
     if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; if (flatGround.parent) { scene.remove(flatGround); scene.add(land.ground); } f(); flagged = 0; }
-    nRing = nFill = nShadow = nBody = nBall = nGCart = nSil = 0; silF.setX(0, 0); silP.setXYZ(0, 0, -900, 0); W.n = 0; W.clubs = 0; for (const sh of PPL.sheets.values()) sh.n = 0;
+    nRing = nFill = nShadow = nBody = nBall = nGCart = nCrewCart = nSil = 0; silF.setX(0, 0); silP.setXYZ(0, 0, -900, 0); W.n = 0; W.clubs = 0; for (const sh of PPL.sheets.values()) sh.n = 0;
     frameDt = Math.min(0.1, Math.max(0, time - lastTime)); lastTime = time;
-    if (S.carts) yardShow(Math.max(0, S.fx.fleet - S.cartsOut));
+    if (S.carts) yardShow(Math.max(0, S.fx.fleet - S.cartsOut - STAFF.parked()));   // handed in at the shop, and not driven home yet
     /* the player and the two machines */
     const px = lerp(prev[0], p.x, alpha), py = lerp(prev[1], p.y, alpha);
     const cx = lerp(prev[2], S.cart.x, alpha), cy = lerp(prev[3], S.cart.y, alpha), mx = lerp(prev[4], S.mower.x, alpha), my = lerp(prev[5], S.mower.y, alpha);
@@ -2520,7 +2536,7 @@ export function createRenderer(canvas, map, cfg) {
     /* greens: colour is condition; a green being mown shows its ring fill */
     let ng = 0;
     for (const ord of S.open) {
-      const gr = ctx.route.holes[ord].green, c = S.greens[ord] / 100;
+      const gr = ctx.route.holes[ord].green, c = STAFF.shine(ord, S.greens[ord]) / 100;   // a green comes up as the mower crosses it
       col.copy(cBad).lerp(cGood, c);
       /* the green is its own natural shape (rebuild); its colour is its condition, lighter in the middle */
       const gi = greenAt[ord];
@@ -2616,41 +2632,8 @@ export function createRenderer(canvas, map, cfg) {
     }
     tufts.count = nt;
 
-    /* THE HIRES ARE AT WORK (the owner, 2026-12-11: a hire "just stand there motionless and don't actually do anything").
-       Each one walks to where the sim says their job is (crewWork) and is seen doing it. With nothing to do they
-       potter about their post. The greenskeeper strides from green to green, at dawn and all day. The picture only:
-       where they stand is never the sim's. They hurry with the day when the page runs it fast (opts.rate), or their work leaves them behind. */
-    {
-      let k = 0;
-      crewOf(S, ctx, CW);
-      const rangeUp = L0 && L0['driving_range:st'] === 'done';
-      for (const role in cfg.economy.staff) {
-        k++;
-        if (!S.staff[role]) { if (CREW[role]) CREW[role].on = false; continue; }
-        const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : role === 'driver' ? map.places.bev_cart : role === 'pro' ? (rangeUp ? map.rangeRing : map.gardens) : map.mowerPark;
-        const hx = at.x + (role === 'clerk' ? 0.9 : role === 'pro' ? -1.6 : 1.1), hy = at.y + (role === 'clerk' ? 1.5 : role === 'pro' ? 1.4 : 0.6);
-        let c = CREW[role];
-        if (!c || !c.on) c = CREW[role] = { on: true, x: hx, y: hy, ix: hx, iy: hy, wait: 0, n: 0 };
-        const w = CW[role], far = role === 'greenskeeper' || role === 'driver', busy = !!(w && w.at);
-        let tx, ty;
-        if (busy) { tx = w.x + (far ? 1.6 : 1.1); ty = w.y + (far ? -1.2 : 0.6); c.wait = 0; }
-        else {
-          /* nothing to do: a few steps round the post every little while (the clerk stays behind the counter) */
-          c.wait -= frameDt;
-          if (c.wait <= 0) { c.n++; c.wait = 2.5 + hash(k * 13 + c.n) * 5; const r = role === 'clerk' ? 0.5 : far ? 2.6 : 1.5; c.ix = hx + (hash(k * 29 + c.n) - 0.5) * 2 * r; c.iy = hy + (hash(k * 31 + c.n) - 0.5) * r; }
-          tx = c.ix; ty = c.iy;
-        }
-        const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy), sp = (far ? 10 : 3) * frameDt * (opts && opts.rate || 1), moving = d > 0.12;
-        if (moving) { const m = sp < d ? sp / d : 1; c.x += dx * m; c.y += dy * m; }
-        const there = busy && !moving;
-        /* at work: tending a green is a slow sweep of the rake; the Teaching Pro shows a swing; the rest lean in and bob */
-        let anim = moving ? 1 : 0, t = 0, lift = 0;
-        if (there && role === 'greenskeeper') { anim = 4; t = (time * 0.9) % 1.3; }
-        else if (there) lift = Math.abs(Math.sin(time * 7 + k)) * 0.05;
-        else if (!moving && role === 'pro' && rangeUp && (S.phase === 'open' || S.phase === 'closing')) { const u = (time * 0.45 + 0.3) % 3; if (u < 1) { anim = 2; t = u; } }
-        figure(c.x, c.y, lift, facing(230 + k, c.x, c.y, there ? w.x : NaN, there ? w.y : NaN, anim === 4 || anim === 2), anim, t, time, lookA(S.crew && S.crew[role] ? S.crew[role].look : 900 + k, UNIFORM), 230 + k);   // whoever holds the job, in the staff uniform
-      }
-    }
+    /* THE STAFF ARE AT WORK (crew.js). The picture only: where they stand is never the sim's. */
+    if (!(opts && opts.snap && time === 0)) STAFF.people(S, ctx, alpha, time);
     /* golfers, their patience, their shots */
     for (let i = 0; i < S.groups.length && i < 64; i++) {
       const g = S.groups[i];
@@ -2746,7 +2729,7 @@ export function createRenderer(canvas, map, cfg) {
       }
     }
     /* those who only stand or sit there, last, so they never take a place from the others. A caddie looks about: down the path, at the shack, at a mate */
-    for (const w of IDLE) { if (pxTarget && (!PPL.go || !pplSheet(pplId(lookA(w.look, w.over))).mesh)) continue;   /* (the crowd waits for its pictures: drawn the old way it is the heaviest thing on a grown course) */ const turn = w.roam ? Math.floor(time / (3.1 + w.i * 0.37) + w.i * 0.6) : 0, yaw = w.yaw + (w.roam ? [0.1, 0.8, -0.5, 0.4][(turn + w.i) % 4] : 0);
+    for (const w of IDLE) { if (w.cad !== undefined && w.cad >= S.fx.caddies - S.cadOut) continue;   /* out with a group (crew.js) */ if (pxTarget && (!PPL.go || !pplSheet(pplId(lookA(w.look, w.over))).mesh)) continue;   /* (the crowd waits for its pictures: drawn the old way it is the heaviest thing on a grown course) */ const turn = w.roam ? Math.floor(time / (3.1 + w.i * 0.37) + w.i * 0.6) : 0, yaw = w.yaw + (w.roam ? [0.1, 0.8, -0.5, 0.4][(turn + w.i) % 4] : 0);
       figure(w.x, w.y, w.lift, yaw, w.sit ? 3 : 0, 0, time, lookA(w.look, w.over), 300 + w.i); }
     for (const m of [rings, fills, shadows, bodies, heads, balls, greens, tufts]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     figDone(W);
@@ -2791,7 +2774,9 @@ export function createRenderer(canvas, map, cfg) {
 
   /* stations() lives in the sim; the renderer is handed it so this file imports nothing from the game */
   let stationsOf = () => [], looksOf = () => ({}), netOf = () => null, crewOf = (S, ctx, out) => out, trapsOf = () => [], sigNameOf = () => '';
-  const CW = {}, CREW = {};   // where each hire's work is (the sim's), and where their figure is now (the picture's)
+  /* the staff, handed the tools they are drawn with */
+  const STAFF = createCrew({ THREE, scene, map, cfg, hAt, figure, lookA, UNIFORM, suit: SUIT, bib: () => caddieWear(false), gcart: (x, y, dx, dy) => { const n = nGCart; gcart(x, y, dx, dy); nCrewCart += nGCart - n; }, lay, spawn, shadow, inView, hash, clip, ROOM, SCREEN: { UPX, UPY, RTX, RTY, CE: Math.cos(ELEV), SE: Math.sin(ELEV) }, C, CELL, instanced, lam, yardAt, orderOf, ride: RIDE,
+    unit: () => (pxTarget ? pxUnit * pplScale.value : 0), dt: () => frameDt, mapOn: () => !!wsOver.value, club: () => club, legs: () => cartLegs, wants: () => WS.want, traps: (l, m) => trapsOf(l, m), work: (S, ctx, out) => crewOf(S, ctx, out), shore: land.coast ? land.shoreD : null });
   let L0 = null;              // the looks at the last rebuild
   function resize(w, h, ratio) { viewW = w; viewH = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
     if (PIXEL) { const PXS = w > 900 ? 2 : 1, tw = Math.max(8, Math.round(w / PXS)), th = Math.max(8, Math.round(h / PXS));   // an art pixel is one screen point on a phone (two or three of its own dots) and two on a desk: the size at which a person, drawn 43 pixels tall as Run The Tour draws them, stands a little larger than life beside a door
@@ -2859,6 +2844,6 @@ export function createRenderer(canvas, map, cfg) {
     /* and of you, in what you are wearing now */
     selfie(S, size, full) { const A = gearOf(S); return portrait(0, false, size, !!full, 0, A); },
     turn: Math.round(YAW / (Math.PI / 8)),   // the stick's sixteen headings, turned to the screen (main.js)
-    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { pixel: !!pxTarget, bits: nBit, building: anims.filter(a => !a.done).length, gcarts: gcarts.count, calls: pxTarget ? pxCalls : renderer.info.render.calls, triangles: pxTarget ? pxTris : renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
+    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { crew: STAFF.state(), pixel: !!pxTarget, bits: nBit, building: anims.filter(a => !a.done).length, gcarts: gcarts.count - nCrewCart, calls: pxTarget ? pxCalls : renderer.info.render.calls, triangles: pxTarget ? pxTris : renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }

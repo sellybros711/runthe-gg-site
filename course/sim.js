@@ -1886,19 +1886,23 @@ function coastBy(S, ctx, n) {
 }
 /* WHERE EACH HIRE'S WORK IS, AND WHETHER THEY ARE AT IT (for the page: the people are drawn walking to their work and
    doing it, never standing still). out[role] = { x, y, work }: the spot, or null for "at your post", and work true while
-   the sim is counting their job down. Reads only. */
+   the sim is counting their job down. For what they are doing: `id` the station, `g` the group being served (or the green's
+   number), `k` how far through it from 0 to 1, `left` and `total` its seconds, `to` what the green will be. Reads only. */
 export function crewWork(S, ctx, out) {
   const list = hireList(ctx), map = ctx.map;
   for (let h = 0; h < list.length; h++) {
     const role = list[h].role, id = list[h].id; let o = out[role];
-    if (!o) o = out[role] = { x: 0, y: 0, at: false, work: false };
-    o.at = false; o.work = false;
+    if (!o) o = out[role] = { x: 0, y: 0, at: false, work: false, id: '', g: 0, k: 0, left: 0, total: 0, to: 0 };
+    o.at = false; o.work = false; o.g = 0; o.k = 0;
     if (!S.staff[role]) continue;
-    if (id === 'mow') { if (S.gkAt) { const g = ctx.route.holes[S.gkAt].green; o.x = g.x; o.y = g.y; o.at = true; o.work = true; } continue; }
+    if (id === 'mow') { if (S.gkAt) { const g = ctx.route.holes[S.gkAt].green, F = S.fx, dawn = S.phase === 'dawn', top = dawn ? F.gkCut : Math.min(100, F.gkCut + ctx.cfg.economy.turf.over); o.x = g.x; o.y = g.y; o.at = true; o.work = true;
+      o.id = id; o.g = S.gkAt; o.total = dawn ? F.gkS : F.mendS; o.k = Math.min(1, S.gk / o.total); o.left = o.total - S.gk; o.to = Math.max(S.greens[S.gkAt], dawn ? top : Math.min(top, S.greens[S.gkAt] + F.mend)); } continue; }
     const sid = list[h].also && !(S.auto[id] > 0) && S.auto[list[h].also] > 0 ? list[h].also : id;
     if (!(S.auto[sid] > 0)) continue;
     const r = ringAt(S, map, sid);
-    if (r) { o.x = r.x; o.y = r.y; o.at = true; o.work = true; }
+    if (r) { o.x = r.x; o.y = r.y; o.at = true; o.work = true;
+      const x = S.cx[role], q = sid === 'checkin' ? S.queue[0] : sid === 'range' ? 0 : (sid === 'sendoff' ? unsent(S, ctx, 0) : sid === 'sendoff2' ? unsent(S, ctx, 1) : sid === 'bev' ? target(S) : waiting(S, sid) || {}); o.id = sid; o.g = q && q.id || (sid === 'checkin' ? q || 0 : 0);
+      o.total = x.delay + ringSecs(S, ctx.cfg, sid) / paceNow(S, ctx.cfg, x); o.k = Math.min(1, S.auto[sid] / o.total); o.left = Math.max(0, o.total - S.auto[sid]); }
   }
   return out;
 }
