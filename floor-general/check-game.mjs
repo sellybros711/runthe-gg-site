@@ -22,6 +22,11 @@
  *     for, and with no driver its simulation plays exactly as it did.
  * 10. The page, at 390x844 and 1440x900: a whole day played with the real
  *     controls, saved as it goes, over a reload, and practice counts for nothing.
+ * 11. The board's server: it grades the answers itself, once a day, that day's
+ *     plays only, and never reads a score, a time or a name it is sent.
+ * 12. Two devices, one account: nobody loses a day and nobody gets two goes.
+ * 13. The board on the page: signed out, before it is open, signed in, a day that
+ *     finished signed out, a second device, and two players on one phone.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -91,7 +96,14 @@ all(OPTS.filter((x) => x.o.tag), (x) => x.o.tag.length > 12 && x.o.tag, '3 a nam
   delete require.cache[require.resolve('./engine.js')];
   const again = require('./engine.js'), back = days.slice().reverse().filter((_, i) => i % 7 === 0);
   all(back, (d) => again.deal(d).join() !== FG.deal(d).join() && d, '4 a day deals the same five however it is asked for');
-  ok(FG.dayOf(Date.UTC(2026, 11, 24, 0, 0, 1)) === d0 && FG.dayOf(Date.UTC(2026, 11, 24, 23, 59, 59)) === d0 && FG.dayOf(Date.UTC(2026, 11, 25)) === d0 + 1, '4 the day turns at midnight UTC, for everybody at once');
+  /* midnight in New York is 05:00 UTC in winter and 04:00 in summer */
+  const at = (...a) => FG.dayOf(Date.UTC(...a));
+  ok(at(2026, 11, 24, 5) === d0 && at(2026, 11, 25, 4, 59, 59) === d0 && at(2026, 11, 25, 5) === d0 + 1, '4 the day turns at midnight Eastern, in winter');
+  ok(at(2026, 6, 5, 3, 59, 59) === at(2026, 6, 4, 12) && at(2026, 6, 5, 4) === at(2026, 6, 4, 12) + 1, '4 and in summer');
+  ok(FG.isoOf(d0) === '2026-12-24' && FG.numOf('2026-12-24') === d0 && FG.numberOf(d0) === 24, '4 the day is the calendar date, and its number did not move');
+  all(Array.from({ length: 800 }, (_, i) => d0 - 400 + i), (d) => { const a = FG.startOf(d), b = FG.nextAt(d), h = (b - a) / 36e5; return (FG.dayOf(a) !== d || FG.dayOf(a - 1) !== d - 1 || FG.dayOf(b - 1) !== d || FG.dayOf(b) !== d + 1 || h < 23 || h > 25) && FG.isoOf(d); }, '4 the countdown ends on the second the day does, the two clock changes a year included');
+  const H = require('../hoops/economy.js'), Y = require('../4th-and-what/daily.js');
+  all(Array.from({ length: 600 }, (_, i) => Date.UTC(2026, 0, 1) + i * 17.3 * 36e5), (t) => { const d = FG.isoOf(FG.dayOf(t)); return (d !== H.dayOf(t) || d !== Y.dayOf(new Date(t))) && d; }, '4 it is the same day the other dailies on the site are on');
   all(sets, (s) => (s.length !== FG.N || new Set(s).size !== FG.N) && s.join(), '4 five different plays a day');
   all(sets, (s) => new Set(s.map((id) => FG.byId(id).c)).size < FG.N && s.join(), '4 from five categories');
   all(days.slice(7), (d, i) => { const seen = new Set(sets.slice(d - d0 - 6, d - d0).flat()); return sets[d - d0].some((id) => seen.has(id)) && d; }, '4 nothing comes back inside seven days');
@@ -118,6 +130,11 @@ all(OPTS.filter((x) => x.o.tag), (x) => x.o.tag.length > 12 && x.o.tag, '3 a nam
   ok(FG.today(held, day + 1).set[0] === 'pnr_drop', '5 a day already started keeps the plays it was dealt');
   const log = (l) => FG.streak({ days: {}, log: l }, day);
   ok(log({ [day]: 80, [day - 1]: 60, [day - 2]: 90 }).cur === 3 && log({ [day - 1]: 60, [day - 2]: 90 }).cur === 2 && log({ [day - 2]: 90 }).cur === 0 && log({ [day - 2]: 90 }).best === 90, '5 the streak counts days in a row and is alive until today is missed');
+  /* THE CHANGEOVER. The day used to turn at midnight UTC, so somebody who plays at
+     eight in the evening Eastern had already filed the next date's day. */
+  ok(log({ [day + 1]: 85, [day]: 80, [day - 1]: 60 }).cur === 3 && log({ [day + 1]: 85, [day]: 80 }).cur === 2, '5 a day filed the evening the clock moved still counts in the streak');
+  { let e = FG.clean(null); FG.deal(day + 1).forEach((id) => { e = FG.file(e, day + 1, id, 0, 900).st; });
+    ok(FG.today(e, day + 1).done && FG.file(e, day + 1, FG.deal(day + 1)[0], 0, 900).err === 'done' && !FG.today(e, day).done, '5 and when its date comes round it is done, not played again'); }
   ok(FG.clean('junk').days && FG.clean({ days: 3, log: [] }).log, '5 a broken save opens as an empty one');
 }
 
@@ -191,6 +208,68 @@ const runIt = (sc, i, day) => {
   all(['buzzer', 'poster', 'clutch', 'stop', 'steal'].flatMap((k) => [1, 2, 3].map((s) => [k, 's' + s])), ([k, s]) => play(P, k, s) !== play(SIM, k, s) && k, '9 with no driver the simulation plays exactly as it does in hoops');
 }
 
+/* 11 */
+const API = await import('../functions/_floor-general/api.js');
+/* what 204 does, in memory: supabase/test/floor_general_board_test.sql holds the real one to the same */
+function memory(){
+  const rows = [], names = {};
+  const place = (day, u) => { const d = rows.filter((x) => x.day === day), m = d.find((x) => x.u === u); return { rank: 1 + d.filter((x) => x.score > m.score).length, players: d.length, row: m }; };
+  return { rows, names, sent: [],
+    async submit(u, day, picks, score, best){ this.sent.push([u, day, picks, score, best]); const had = rows.some((x) => x.u === u && x.day === day); if (!had) rows.push({ u, day, picks, score, best }); const p = place(day, u); return { taken: !had, score: p.row.score, best_reads: p.row.best, rank: p.rank, players: p.players, streak: 1, best: 1 }; },
+    board(day, u){ const d = rows.filter((x) => x.day === day).sort((a, b) => b.score - a.score); return d.map((x) => ({ rank: 1 + d.filter((y) => y.score > x.score).length, username: names[x.u] || 'SwiftScout48', score: x.score, best_reads: x.best, mine: x.u === u, players: d.length })).filter((x, i) => i < 50 || x.mine); } };
+}
+{
+  const now = Date.UTC(2026, 11, 24, 17), day = FG.dayOf(now), iso = '2026-12-24', set = FG.deal(day), best = set.map((id) => [id, FG.bestOf(FG.byId(id))]);
+  const db = memory(), ask = (body, o) => API.handle(Object.assign({ method: 'POST', sub: 'score', uid: 'u1', body, now }, o), db);
+  let r = await ask({ day: iso, picks: best, score: 9999, s: 9999, ms: [1, 1, 1, 1, 1], speed: 15, uid: 'u2', user_id: 'u2', username: 'somebody' });
+  ok(r.status === 200 && r.json.score === FG.READ.best * FG.N && r.json.score === FG.BOARD_MAX && r.json.taken, '11 five best reads are ' + FG.BOARD_MAX + ', whatever score, time or name is sent with them');
+  ok(db.sent.length === 1 && db.sent[0][0] === 'u1' && db.sent[0][4] === 5 && !JSON.stringify(db.sent).includes('9999') && !JSON.stringify(db.sent).includes('u2'), '11 the row is the session\'s account and the server\'s own number');
+  r = await ask({ day: iso, picks: best.map((p) => [p[0], -1]) });
+  ok(!r.json.taken && r.json.score === FG.BOARD_MAX, '11 a second go changes nothing');
+  const mixed = set.map((id, i) => [id, i === 4 ? -1 : i % FG.byId(id).o.length]);
+  r = await ask({ day: iso, picks: mixed }, { uid: 'u3' });
+  ok(r.json.score === mixed.reduce((a, p) => a + FG.READ[FG.gradeOf(p)], 0) && r.json.score === FG.readsOf({ p: mixed }) && r.json.rank === 2, '11 the grade is the playbook\'s, and the place follows it');
+  const n = db.sent.length, no = async (b, o, st, m) => { const x = await ask(b, o); ok(x.status === st && db.sent.length === n, '11 refused: ' + m + ' (' + x.status + ')'); };
+  await no({ day: iso, picks: best }, { uid: null }, 401, 'nobody signed in');
+  await no({ day: '2026-12-25', picks: FG.deal(day + 1).map((id) => [id, 0]) }, {}, 409, 'tomorrow');
+  await no({ day: '2026-12-23', picks: FG.deal(day - 1).map((id) => [id, 0]) }, {}, 409, 'yesterday, at noon');
+  await no({ day: iso, picks: FG.deal(day + 1).map((id) => [id, 0]) }, {}, 400, 'another day\'s plays');
+  await no({ day: iso, picks: best.slice().reverse() }, {}, 400, 'the right plays in the wrong order');
+  await no({ day: iso, picks: best.slice(0, 4) }, {}, 400, 'four answers');
+  await no({ day: iso, picks: best.concat([best[0]]) }, {}, 400, 'six');
+  for (const o of [9, -2, 1.5, '0', null]) await no({ day: iso, picks: [[set[0], o]].concat(best.slice(1)) }, {}, 400, 'an option that is not there, ' + JSON.stringify(o));
+  for (const b of [null, 'x', [], { day: iso }, { day: 20811, picks: best }, { day: '2026-12-24; drop', picks: best }]) await no(b, {}, b && b.day === iso ? 400 : 409, 'a body like ' + JSON.stringify(b).slice(0, 30));
+  await no({ day: iso, picks: best }, { method: 'GET' }, 405, 'a GET');
+  await no({ day: iso, picks: best }, { sub: 'elsewhere' }, 404, 'any other path');
+  const late = FG.startOf(day + 1);
+  ok((await ask({ day: iso, picks: best }, { uid: 'u5', now: late + 60e3 })).status === 200 && (await ask({ day: iso, picks: best }, { uid: 'u6', now: late + FG.GRACE * 36e5 })).status === 409, '11 a run that went past midnight is taken for ' + FG.GRACE + ' hours and no longer');
+  ok((await API.handle({ method: 'POST', sub: 'score', uid: 'u', body: { day: iso, picks: best }, now }, { submit: async () => { throw Object.assign(new Error('x'), { status: 404 }); } })).json.error === 'not open', '11 before the migration has run it says the board is not open');
+  const req = (h) => new Request('https://runthe.gg/api/floor-general/score', { method: 'POST', headers: h }), env = { SUPABASE_URL: 'https://x.test', SUPABASE_SERVICE_ROLE: 'svc', SUPABASE_ANON: 'anon' };
+  const who = (h, u) => API.verifyAccount(env, req(h), async () => ({ ok: !!u, json: async () => u }));
+  ok(await who({ Authorization: 'Bearer t' }, { id: 'a', email: 'x@y.z' }) === 'a' && await who({ Authorization: 'Bearer t' }, { id: 'a', is_anonymous: true }) === null && await who({ Authorization: 'Bearer svc' }, { id: 'a' }) === null && await who({}, { id: 'a' }) === null && await who({ Authorization: 'Bearer t' }, null) === null, '11 the account is the one Supabase says the session is');
+  ok(!API.sameOrigin(req({ Origin: 'https://elsewhere.test' })) && API.sameOrigin(req({ Origin: 'https://runthe.gg' })), '11 and only this site\'s own page may ask');
+  const sql = fs.readFileSync(path.join(ROOT, 'supabase/204_floor_general_board.sql'), 'utf8'), code = sql.replace(/--.*$/gm, '');
+  ok(/to service_role;/.test(code) && !/grant[^;]*floor_general_submit[^;]*(anon|authenticated|public)/i.test(code) && !/email/i.test(code) && !/grant[^;]*on (table )?public\.floor_general_(daily|streaks)/i.test(code), '11 the migration lets only the server write, and never touches an email');
+  const files = ['account.js', 'ui.js', 'engine.js', 'court.js'].map((f) => fs.readFileSync(path.join(HERE, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')).join('');
+  ok(!/\bemail\b/i.test(files), '11 no email is read by the page');
+}
+
+/* 12 */
+{
+  const day = 20811, D = (n, at, o) => ({ set: FG.deal(day), p: FG.deal(day).slice(0, n).map((id) => [id, 0, 900, 10]), done: n === 5 ? 1 : 0, ...(n === 5 ? { s: 50, at } : {}), ...o });
+  const st = (d, log) => ({ days: d, log: log || {} }), a = st({ [day]: D(5, 200, { s: 90 }), [day - 1]: D(5, 50) }, { [day]: 90, [day - 1]: 50 }), b = st({ [day]: D(5, 100, { s: 70 }), [day - 2]: D(5, 20) }, { [day]: 70, [day - 2]: 50, [day - 9]: 44 });
+  const ab = FG.merge(a, b), ba = FG.merge(b, a);
+  ok(FG.stable(ab) === FG.stable(ba) && FG.stable(FG.merge(ab, a)) === FG.stable(ab) && FG.stable(FG.merge(ab, ab)) === FG.stable(ab), '12 two devices come to the same record, whichever goes first, and again changes nothing');
+  ok(ab.log[day] === 70 && ab.days[day].s === 70, '12 the day finished first is the one that stands');
+  ok([day - 1, day - 2, day - 9].every((k) => ab.log[k] != null) && FG.streak(ab, day).cur === 3, '12 no day is lost, and the streak is both of theirs');
+  ok(FG.merge(st({ [day]: D(5, 200) }, { [day]: 50 }), st({ [day]: D(3) })).days[day].done === 1 && FG.merge(st({ [day]: D(3) }), st({ [day]: D(1) })).days[day].p.length === 3, '12 a finished day beats one still going, and the further along of two');
+  ok(FG.merge(st({}, { [day]: 90 }), st({}, { [day]: 60 })).log[day] === 60, '12 with only the scores left, the lower stands');
+  const seq = [st({}), st({ [day - 1]: D(3) }), st({ [day - 1]: D(5, 1) }, { [day - 1]: 50 }), st({ [day - 1]: D(5, 1), [day]: D(1) }, { [day - 1]: 50 }), ab].map(FG.progress);
+  ok(seq.every((x, i) => !i || x > seq[i - 1]) && FG.progress(ab) >= Math.max(FG.progress(a), FG.progress(b)) && seq[4] < 2 ** 31, '12 progress only grows, so the shelf never refuses a day further on ' + seq.join());
+  const big = { days: {}, log: {} }; for (let i = 0; i < 900; i++) big.log[day - i] = 50; for (let i = 0; i < 40; i++) big.days[day - i] = D(5, i);
+  ok(JSON.stringify(FG.pack(big)).length < 16000 && Object.keys(FG.pack(big).days).length === 3, '12 two years of days is a small save');
+}
+
 /* 10 */
 if (!QUICK) {
   const pw = (() => { try { return require('playwright'); } catch (e) { return createRequire('/opt/node22/lib/node_modules/')('playwright'); } })();
@@ -201,7 +280,7 @@ if (!QUICK) {
     const T = (m) => `10 ${w}: ${m}`;
     page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
     await page.route('**/*', async (r) => {
-      const u = new URL(r.request().url()); if (u.hostname !== 'local.test') { out.push(u.href); return r.abort(); }
+      const u = new URL(r.request().url()); if (u.hostname === 'cdn.jsdelivr.net' && /supabase-js/.test(u.pathname)) return r.abort(); if (u.hostname !== 'local.test') { out.push(u.href); return r.abort(); }
       let f = path.join(ROOT, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html';
       if (!fs.existsSync(f)) { miss.push(u.pathname); return r.fulfill({ status: 404, body: '' }); }
       return r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
@@ -284,6 +363,105 @@ if (!QUICK) {
     ok((await state()).screen === 'result' && JSON.stringify(await saved()) === was && !(await page.$('[data-go]')), T('a finished day opens on its result and has no Start'));
     ok(!boom.length && !miss.length && !out.length, T(`nothing threw, nothing was missing, nothing left the site (${[...boom, ...miss, ...out].join(' | ')})`));
     await ctx.close();
+  }
+  /* 13. The site's own account library with a stand-in behind it, and the board's
+     own server code (section 11) over a table in memory. Nothing leaves the machine. */
+  const CDN = `window.supabase = { createClient: function(){ var s = JSON.parse(localStorage.getItem('test.session') || 'null'); var q = { select: function(){ return q; }, eq: function(){ return q; }, maybeSingle: function(){ return Promise.resolve({ data: s && { username: s.user.name } }); } };
+    return { auth: { onAuthStateChange: function(){}, getSession: function(){ return Promise.resolve({ data: { session: s } }); }, signOut: function(){ localStorage.removeItem('test.session'); return Promise.resolve({}); } }, from: function(){ return q; }, rpc: function(){ return Promise.resolve({ data: null }); } }; } };`;
+  for (const [w, h] of [[390, 844], [1440, 900]]) {
+    const T = (m) => `13 ${w}: ${m}`, phone = w < 800, db = memory(), shelf = {}, boom = [], out = [], writes = []; let open = false, cdn = true;
+    const dir = process.env.BOARD_SHOT;
+    const NOW = Date.UTC(2026, 11, 24, 17), day = FG.dayOf(NOW), set = FG.deal(day), iso = FG.isoOf(day);
+    db.names = Object.assign(db.names, { magic: 'magic', nash: 'nash', kidd: 'kidd', paul: 'paul' });
+    const answers = (k) => set.map((id, i) => [id, i < k ? FG.bestOf(FG.byId(id)) : FG.byId(id).o.findIndex((o) => o.g === 'poor' || o.g === 'bad')]);
+    const device = async (session, seed) => {
+      const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone, deviceScaleFactor: phone && dir ? 2 : 1 }), page = await ctx.newPage();
+      page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+      await page.route('**/*', async (r) => {
+        const q = r.request(), u = new URL(q.url()), J = (status, x) => r.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: JSON.stringify(x) });
+        const tok = (q.headers().authorization || '').replace('Bearer ', ''), uid = db.names[tok] || tok === 'fresh' ? tok : null;
+        if (u.hostname === 'cdn.jsdelivr.net') return cdn ? r.fulfill({ contentType: 'text/javascript', body: CDN }) : r.abort();
+        if (u.pathname === '/api/floor-general/score') { const x = await API.handle({ method: q.method(), sub: 'score', uid, body: q.postDataJSON(), now: NOW }, open ? db : { submit: async () => { throw Object.assign(new Error(), { status: 404 }); } }); return J(x.status, x.json); }
+        if (u.hostname.endsWith('.supabase.co')) {
+          if (q.method() === 'OPTIONS') return J(200, {});
+          const fn = u.pathname.split('/').pop(), a = q.postDataJSON() || {};
+          if (fn === 'ps_save_get') return J(200, uid && shelf[uid] ? [Object.assign({ ok: true, slot: a.p_slot }, shelf[uid])] : []);
+          if (fn === 'ps_save_put') { writes.push([uid, a.p_game, a.p_slot]); const had = shelf[uid]; if (had && had.progress > a.p_progress) return J(200, [Object.assign({ ok: false, slot: a.p_slot }, had)]); shelf[uid] = { payload: a.p_payload, progress: a.p_progress }; return J(200, [Object.assign({ ok: true, slot: a.p_slot }, shelf[uid])]); }
+          if (fn === 'floor_general_board') return open ? J(200, db.board(a.p_day, uid)) : J(404, { code: 'PGRST202' });
+          if (fn === 'floor_general_streak_board') return open ? J(200, [{ rank: 1, username: 'nash', streak: 12, best: 30, mine: false, players: 2 }, { rank: 2, username: 'magic', streak: 3, best: 3, mine: uid === 'magic', players: 2 }]) : J(404, { code: 'PGRST202' });
+          return J(404, {});
+        }
+        if (u.hostname !== 'local.test') { out.push(u.href); return r.abort(); }
+        let f = path.join(ROOT, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html';
+        return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+      });
+      await page.addInitScript(([t0, s, sd]) => { const r0 = Date.now(), now = Date.now.bind(Date); Date.now = () => t0 + (now() - r0); if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); if (s) localStorage.setItem('test.session', JSON.stringify(s)); if (sd) for (const k in sd) localStorage.setItem(k, sd[k]); } }, [NOW, session, seed]);
+      const load = async () => { await page.goto('http://local.test/floor-general/'); await page.waitForSelector('#app [data-first]'); };
+      await load();
+      return { ctx, page, load, text: (q) => page.evaluate((s) => (document.querySelector(s) || {}).textContent || '', q), rec: (who) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), FG.KEY + (who ? ':' + who : '')) };
+    };
+    const as = (n) => ({ access_token: n, user: { id: n, name: n === 'fresh' ? null : n, created_at: '2020-01-01' } });
+    const finished = (k) => { let s = FG.clean(null); answers(k).forEach((p) => { s = FG.file(s, day, p[0], p[1], 900).st; }); s.log[day - 1] = 70; s.log[day - 2] = 70; s.days[day].at = NOW - 60e3; return s; };
+    const shot = async (d, n) => { if (dir) { await d.page.waitForTimeout(250); await d.page.screenshot({ path: path.join(dir, `${n}-${w}.png`) }); } };
+    const fits = (d) => d.page.evaluate(() => { const n = []; document.querySelectorAll('#app *').forEach((e) => { const r = e.getBoundingClientRect(), f = parseFloat(getComputedStyle(e).fontSize); if (r.width && (r.right > innerWidth + 1 || r.left < -1)) n.push('wide ' + e.className); if (e.childNodes.length && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) && r.width && f < 10) n.push('small ' + e.textContent.slice(0, 12)); if (/BUTTON/.test(e.tagName) && r.height && r.height < 36) n.push('short ' + e.textContent.slice(0, 12)); }); return n.join(); });
+
+    /* signed out, before the owner has run the migration */
+    let d = await device(null, { [FG.KEY]: JSON.stringify(finished(4)) });
+    await d.page.waitForFunction(() => FG_ACCOUNT.ready());
+    ok(await d.page.evaluate(() => document.getElementById('rtgauthScrim') && document.getElementById('rtgauthScrim').hidden), T('no sign in opens by itself'));
+    ok(/Sign in to put it on the board/.test(await d.text('[data-place]')) && !db.sent.length, T('a finished day signed out asks, on the page, and sends nothing'));
+    await d.page.evaluate(() => { FG_UI._board(); }); await d.page.waitForFunction(() => /open yet/.test(document.querySelector('.fg-none').textContent));
+    ok(!(await fits(d)), T('before it is open the board says so, and fits ' + await fits(d)));
+    await shot(d, '1-before-the-sql');
+    /* open, with players on it */
+    open = true;
+    for (const [u, k] of [['nash', 5], ['kidd', 4], ['paul', 3]]) await API.handle({ method: 'POST', sub: 'score', uid: u, body: { day: iso, picks: answers(k) }, now: NOW }, db);
+    await d.page.click('[data-tab="today"]'); await d.page.waitForSelector('.fg-rows ol li');
+    let rows = await d.page.evaluate(() => [...document.querySelectorAll('.fg-rows ol li')].map((e) => e.textContent));
+    ok(rows.length === 3 && /^1nash5 of 585$/.test(rows[0]) && !(await d.page.$('.fg-rows .you')) && /Sign in/.test(await d.text('.fg-foot .fg-place')), T('signed out the board is there to read, with a way to sign in ' + rows[0]));
+    ok(new RegExp('Five best reads is ' + FG.BOARD_MAX).test(await d.text('.fg-foot')), T('it says what it counts'));
+    await shot(d, '2-signed-out');
+    await d.page.click('.fg-foot [data-acct]');
+    ok(await d.page.evaluate(() => !document.getElementById('rtgauthScrim').hidden), T('and a press opens the site\'s own sheet')); await shot(d, '3-sign-in');
+    await d.page.click('#rtgauthX');
+    /* he signs in: the same page, with a session */
+    await d.page.evaluate((s) => localStorage.setItem('test.session', s), JSON.stringify(as('magic'))); await d.load();
+    await d.page.waitForFunction(() => /\d(st|nd|rd|th)/.test((document.querySelector('[data-place]') || {}).textContent || ''));
+    ok(/2nd of 4 today/.test(await d.text('[data-place]')), T('signing in posts the day he already played (' + await d.text('[data-place]') + ')'));
+    ok(await d.rec() === null && (await d.rec('magic')).days[day].done === 1 && (await d.rec('magic')).days[day].board === 1, T('and the days he had come with him'));
+    ok(!(await fits(d)), T('the result fits with its place on it ' + await fits(d))); await shot(d, '4-result-signed-in');
+    await d.page.click('[data-place] button'); await d.page.waitForSelector('.fg-rows .you');
+    ok(/2magic You4 of 5/.test(await d.text('.fg-rows .you')) && !(await d.page.$('.fg-foot .fg-place')), T('signed in, his row is marked'));
+    ok(!(await fits(d)), T('the board fits ' + await fits(d))); await shot(d, '5-signed-in');
+    await d.page.click('[data-tab="streaks"]'); await d.page.waitForSelector('.fg-rows .you');
+    ok(/1nash3012/.test(await d.text('.fg-rows ol li')), T('the streaks are the other tab')); await shot(d, '6-streaks');
+    await d.page.waitForFunction(() => window.RTG_SAVE.idle());
+    ok(shelf.magic && shelf.magic.payload.log[day] === (await d.rec('magic')).log[day] && writes.every((x) => x[1] === 'floor_general' && x[2] === 'daily'), T('the account has a copy'));
+    const n0 = writes.length, sent0 = db.rows.length; await d.load(); await d.page.waitForFunction(() => FG_ACCOUNT.ready()); await d.page.waitForTimeout(500);
+    ok(writes.length === n0 && db.rows.length === sent0, T('opening the page again writes nothing'));
+
+    /* a second device: his day is done there too, and his streak came along */
+    const e = await device(as('magic'));
+    await e.page.waitForSelector('.fg-result'); await e.page.waitForFunction(() => /2nd of 4/.test(document.querySelector('[data-place]').textContent));
+    ok(/3days straight/.test(await e.text('.fg-tiles')) && !(await e.page.$('[data-go]')), T('on a second device today is done and the streak is there'));
+    await e.ctx.close();
+    /* a third, half way through its own go when the account answers late */
+    const f = await device(as('magic'), { ['floor-general.who']: 'magic', [FG.KEY + ':magic']: JSON.stringify((() => { let s = FG.clean(null); answers(5).slice(0, 2).forEach((p) => { s = FG.file(s, day, p[0], p[1], 900).st; }); return s; })()) });
+    await f.page.waitForSelector('.fg-result');
+    ok((await f.rec('magic')).days[day].s === (await d.rec('magic')).days[day].s && db.rows.filter((x) => x.u === 'magic').length === 1, T('a half played day on another device gives way to the finished one'));
+    await f.ctx.close();
+
+    /* the phone is handed over: signed out, then somebody else */
+    await d.page.evaluate(() => { localStorage.removeItem('test.session'); }); await d.load(); await d.page.waitForSelector('.fg-door');
+    ok(await d.page.evaluate(() => FG_ACCOUNT.ready() || new Promise((r) => FG_ACCOUNT.on(() => r(true)))) && await d.rec() === null && !/straight/.test(await d.text('.fg-door')), T('signed out, his streak is not the next player\'s'));
+    await d.page.evaluate((s) => localStorage.setItem('test.session', s), JSON.stringify(as('fresh'))); await d.load(); await d.page.waitForFunction(() => FG_ACCOUNT.signedIn());
+    ok(await d.page.evaluate(() => !!document.querySelector('.fg-door')) && !shelf.fresh && db.rows.filter((x) => x.u === 'fresh').length === 0, T('a new account on the same phone starts with nothing of his'));
+    await d.page.click('[data-board]'); await d.page.waitForSelector('.fg-rows ol li'); ok(/Play today/.test(await d.text('[data-back]')), T('the door has the board on it too')); await d.ctx.close();
+
+    /* no account library at all: the game does not notice */
+    cdn = false; const g = await device(null); await g.page.click('[data-go]'); await g.page.waitForSelector('.fg-brief');
+    ok(true, T('with accounts blocked the day still starts')); await g.ctx.close();
+    ok(!boom.length && !out.length, T(`nothing threw and nothing left the machine (${[...boom, ...out].join(' | ')})`));
   }
   await b.close();
 }
