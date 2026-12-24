@@ -1053,7 +1053,7 @@ async function possessions() {
         if (k.ball && (k.ball[0] < 0 || k.ball[0] > L.dw || k.ball[1] < t || k.ball[1] > b)) w.bad.push('ball ' + k.ball);
         if (me && (me[1] + me[3]) / 2 < (t + b) / 2) w.bad.push('high ' + me);
         const root = document.querySelector('.ps'), tg = +root.getAttribute('data-target'); if (tg) { const m = k.men['off' + tg], cx = m && (m[0] + m[2]) / 2; if (!m || cx < 0 || cx > L.dw) { w.off++; if (root.getAttribute('data-flag') === (m && cx > L.dw || !m && l.st.off[tg].x > l.st.off[0].x ? 'r' : 'l')) w.flagged++; } }
-        if (me && [0, 1, 7].includes(me[5])) w.back++; /* (the camera backing off to show an open man, or closing in again, is held below) */ if (!l.view().open && l.view().big < 1.01) w.tall.push(me ? me[4] : 0); else w.wide = (w.wide || 0) + 1; w.xs.push(k.x); w.ys.push(k.y);
+        const y0 = l.st.off[0]; if (Math.hypot(y0.vx, y0.vy) > 7 && y0.vy < -6 && Math.abs(y0.vx) < 5) { w.up = (w.up || 0) + 1; if (w.up > 8) { w.upn = (w.upn || 0) + 1; if (me && [0, 1, 7].includes(me[5])) w.back++; } } else w.up = 0; /* (the camera backing off to show an open man, or closing in again, is held below) */ if (!l.view().open && l.view().big < 1.01) w.tall.push(me ? me[4] : 0); else w.wide = (w.wide || 0) + 1; w.xs.push(k.x); w.ys.push(k.y);
         requestAnimationFrame(see); };
       requestAnimationFrame(see); });
     await page.keyboard.down('ArrowUp'); await ticksOn(page, 36); await page.keyboard.up('ArrowUp');
@@ -1063,9 +1063,9 @@ async function possessions() {
     k2 = await live(page);
     await page.mouse.up();
     if (tryNo === 1) {
-      const cam = await page.evaluate(() => { const w = window.__cam; return { n: w.n, bad: w.bad.slice(0, 3), nb: w.bad.length, tall: Math.min(...w.tall), back: w.back, off: w.off, flagged: w.flagged, x: Math.max(...w.xs) - Math.min(...w.xs), y: Math.max(...w.ys) - Math.min(...w.ys) }; });
+      const cam = await page.evaluate(() => { const w = window.__cam; return { n: w.n, bad: w.bad.slice(0, 3), nb: w.bad.length, tall: Math.min(...w.tall), back: w.back, upn: w.upn || 0, off: w.off, flagged: w.flagged, x: Math.max(...w.xs) - Math.min(...w.xs), y: Math.max(...w.ys) - Math.min(...w.ys) }; });
       ok(cam.n >= 3 && !cam.nb, `14 in every frame of play you, the ball and the whole basket are on the screen, clear of the bar and the controls, with you under the rim and low in the picture (${cam.n} frames, ${cam.nb} off${cam.nb ? ': ' + cam.bad.join('; ') : ''})`);
-      ok(cam.back >= cam.n * 0.5 && cam.n >= 3, `14 the camera is behind you: we see your back while you go at the rim (${cam.back} of ${cam.n} frames)`);
+      ok(cam.upn >= 3 && cam.back === cam.upn, `14 the camera is behind you: we see your back in every frame you run at the rim (${cam.back} of ${cam.upn})`);
       ok(cam.y > 1.5 || cam.x > 1.5, `14 and it goes where you go (${cam.x.toFixed(1)} feet across, ${cam.y.toFixed(1)} up the floor)`);
       ok(cam.off === cam.flagged, `14 a man you would pass to who is off the side is flagged at the edge he is off (${cam.flagged} of ${cam.off} frames)`);
       const was = 61 * (w < 760 ? 1.31 : 2.62);   /* how tall the broadcast camera drew you at its widest, in CSS pixels */

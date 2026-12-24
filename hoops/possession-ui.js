@@ -1166,8 +1166,10 @@ function play(host, o){
   function draw(){
     var playing = phase === 'play' || phase === 'ready', men = menNow(), cam = shaken(cameraTo(men, fdt)), by = {};
     men.forEach(function(m){ by[m.id] = m; });
+    /* the ball first: going down on a green it turns the rim gold in this frame */
+    var ball = ballNow();
     if (FX.flash > 0) FX.flashed++;
-    var hs = hoopNow(), tg = playing && haveBall() && !IN.holding ? target() : 0, ball = ballNow(), mine = by[ME], big = cam.big || 1;
+    var hs = hoopNow(), tg = playing && haveBall() && !IN.holding ? target() : 0, mine = by[ME], big = cam.big || 1;
     var pic = paintScene(men, ball, hs, cam, function(){
       /* the pass: who it goes to, and how safe the lane is, before you let go */
       if (tg) {
