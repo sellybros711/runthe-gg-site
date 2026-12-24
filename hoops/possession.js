@@ -1110,7 +1110,20 @@ function play(spec, bot, cap){
   return st;
 }
 
-var api = { DKINDS: DKINDS, DMOVES: DMOVES, dbots: dbots, contestOf: contestOf, defTargets: defTargets, nearestFront: nearestFront, lanes: lanes, laneSafe: laneSafe, passTarget: passTarget, ROLES: ROLES, MOVES: MOVES, roleOf: roleOf, movesOf: movesOf, KINDS: KINDS, kindOf: kindOf, specOf: specOf, start: start, step: step, answerOf: answerOf, PTS: PTS, bots: bots, play: play, zoneOf: zoneOf, openOf: openOf, RIM: RIM, DT: DT };
+/* A SCRIPTED SET (Floor General, hoops/iq.js). A spec may bring its own driver:
+   { start, step, answer, moves, target, lane, open }. The painter asks this file
+   the same questions either way, so a mode with its own plays is drawn, lit and
+   filmed like any other possession. With no driver every line below is the plain
+   function, and nothing a career plays goes near it. */
+function dstart(spec){ return spec.driver ? spec.driver.start(spec) : start(spec); }
+function dstep(st, input){ return st.driver ? st.driver.step(st, input) : step(st, input); }
+function danswer(card, st){ return st.driver ? st.driver.answer(st) : answerOf(card, st); }
+function dmoves(st){ return st.driver ? st.driver.moves(st) : movesOf(st); }
+function dtarget(st, stick){ return st.driver ? st.driver.target(st, stick) : passTarget(st, stick); }
+function dlane(st, toK){ return st.driver && st.driver.lane ? st.driver.lane(st, toK) : laneSafe(st, toK); }
+function dopen(st, m){ return st.driver && st.driver.open ? st.driver.open(st, m) : openOf(st, m); }
+
+var api = { DKINDS: DKINDS, DMOVES: DMOVES, dbots: dbots, contestOf: contestOf, defTargets: defTargets, nearestFront: nearestFront, lanes: lanes, laneSafe: dlane, passTarget: dtarget, ROLES: ROLES, MOVES: MOVES, roleOf: roleOf, movesOf: dmoves, KINDS: KINDS, kindOf: kindOf, specOf: specOf, start: dstart, step: dstep, answerOf: danswer, PTS: PTS, bots: bots, play: play, zoneOf: zoneOf, openOf: dopen, lookOf: openOf, laneOf: laneSafe, RIM: RIM, DT: DT };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (root) root.RTF_POSSESSION = api;
 })(typeof window !== 'undefined' ? window : null);
