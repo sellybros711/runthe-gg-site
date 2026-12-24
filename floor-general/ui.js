@@ -8,6 +8,9 @@
  * short brief, the play, and the breakdown, then the result. Nothing here opens
  * by itself, and "How it's graded" is a button.
  *
+ * NO TIME BACK. What a read has used of its clock is kept as it runs (keep), so a
+ * reload or the X comes back to the same clock and never a fresh one.
+ *
  * ONE RUN A DAY. An answer is saved the moment it is given, before you see how
  * it went, so a reload never buys a second look. A finished day opens on its
  * result, and running it back is practice: it files nothing.
@@ -48,11 +51,20 @@ function again(){
   open();
 }
 ACCT.on(again);
-document.addEventListener('visibilitychange', function(){ if (!document.hidden) again(); });
+document.addEventListener('visibilitychange', function(){ if (document.hidden) keep(); else again(); });
+window.addEventListener('pagehide', function(){ keep(); });
+/* the clock this read has used, on the page hiding, the page going, the X, and
+   every quarter second in between for a phone that kills the page with no word */
+function keep(){ if (live && S && S.sc && !S.practice && live.st.phase === 'read') ACCT.hold(S.day, S.sc.id, live.st.readT * 1000); }
+/* a man's own number is his pass on a keyboard, the same on every play */
+window.addEventListener('keydown', function(e){
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !live || live.st.phase !== 'read' || !/^[1-4]$/.test(e.key)) return;
+  S.sc.o.forEach(function(o, i){ if (o.k === 'pass' && o.to === +e.key) { e.preventDefault(); live.st.spec.pick = i; } });
+});
 /* the way out of anything, back to the day */
 function close(){ open(); }
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && S && S.screen !== 'play' && S.screen !== 'door') close(); });
-function drop(){ cancelAnimationFrame(raf); raf = 0; if (live) { var l = live; live = null; l.stop(); } }
+function drop(){ keep(); cancelAnimationFrame(raf); raf = 0; if (live) { var l = live; live = null; l.stop(); } }
 var X = function(){ return '<button type="button" class="fg-x" aria-label="Close"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M1 1h2v1h1v1h1V2h1V1h2v2H7v1H6v1h1v1h1v2H6V7H5V6H4v1H3v1H1V6h1V5h1V4H2V3H1z"/></svg></button>'; };
 function page(screen, html, still){
   S.screen = screen;
@@ -80,7 +92,7 @@ function rules(){
   return '<details class="fg-how"><summary>How it\'s graded</summary><div>'
     + '<p>You get graded on the read, not the shot. A great pass that rims out is still a great pass.</p>'
     + '<ul>' + FG.GRADES.map(function(g){ return '<li><i class="fg-m g-' + g + '">' + GLYPH[g] + '</i><b>' + FG.GRADE_WORD[g] + '</b><span>' + FG.READ[g] + ' points</span></li>'; }).join('') + '</ul>'
-    + '<p>Good reads made fast are worth up to ' + FG.SPEED + ' more. Let the clock run out and you get ' + FG.READ.late + '.</p>'
+    + '<p>Good reads made fast are worth up to ' + FG.SPEED + ' more. Make no call and you get ' + FG.READ.late + '. Holding the ball is a call too, so press it.</p>'
     + '<p>Point the stick at a man and press Pass. Drive, Shoot and the rest are on the buttons. Or just tap the man.</p></div></details>';
 }
 
@@ -115,21 +127,23 @@ function setNow(){ return S.practice ? S.set : FG.today(load(), S.day).set; }
 function brief(){
   var set = setNow(), sc = S.sc = FG.byId(set[S.i]);
   if (!sc) { S.i++; return S.i < set.length ? brief() : close(); }
-  S.spec = FG.specFor(sc, S.day, { think: FG.thinkOf(sc, REDUCED), onPick: picked });
+  var used = S.practice ? 0 : ACCT.held(S.day, sc.id);
+  S.spec = FG.specFor(sc, S.day, { used: used, think: FG.thinkOf(sc, REDUCED), onPick: picked });
   if (COURT) COURT.warm(S.spec, COURT.kits(S.day));
+  if (S.still) S.still.style.transform = '';
   page('brief', '<div class="fg-top"><span class="fg-no">' + (S.practice ? 'Practice' : 'Play ' + (S.i + 1) + ' of ' + set.length) + '</span>' + X() + '</div>'
     + '<div class="fg-mid">' + marks(S.picks, set.length, S.i)
     + '<div class="fg-sit"><span>' + esc(FG.bugWord(sc)) + '</span><b>:' + (sc.clock < 10 ? '0' : '') + sc.clock + '</b></div>'
-    + '<p class="fg-lead">' + esc(FG.say(sc, sc.b)) + '</p></div>'
+    + '<p class="fg-lead">' + esc(FG.say(sc, sc.b)) + '</p>' + (used ? '<p class="fg-sub">You already started this one. Your clock picks up where it was.</p>' : '') + '</div>'
     + '<div class="fg-foot"><button type="button" class="fg-b" data-first data-go>Play it</button></div>', S.still);
   ov.querySelector('[data-go]').onclick = run;
 }
-var ending = false;
+var ending = false, keptAt = 0;
 function run(){
   drop();
   ending = false; S.last = null; S.screen = 'play';
   ov.setAttribute('data-screen', 'play');
-  ov.innerHTML = '<div class="fg-court"></div><div class="fg-read" hidden><b>Your read</b><span><i></i></span></div><div class="fg-tags"></div><div class="fg-call" aria-live="polite"></div>' + X();
+  ov.innerHTML = '<div class="fg-court"></div><div class="fg-read" hidden><b>Make the call</b><span><i></i></span></div><div class="fg-tags"></div><div class="fg-call" aria-live="polite"></div>' + X();
   ov.querySelector('.fg-x').onclick = close;
   if (!COURT || !COURT.ok()) return page('door', '<div class="fg-mid"><p class="fg-lead">The court didn\'t load. Check your connection and try again.</p></div><div class="fg-foot"><button type="button" class="fg-b" data-first onclick="location.reload()">Try again</button></div>');
   var sc = S.sc;
@@ -144,13 +158,13 @@ function tags(sc){
   sc.o.forEach(function(o, i){
     if (o.k !== 'pass') return;
     var b = document.createElement('button');
-    b.type = 'button'; b.className = 'fg-tag'; b.hidden = true; b.setAttribute('data-to', o.to); b.setAttribute('aria-label', 'Pass: ' + o.tag); b.innerHTML = '<span>' + esc(o.tag) + '</span>';
+    b.type = 'button'; b.className = 'fg-tag'; b.hidden = true; b.setAttribute('data-to', o.to); b.setAttribute('aria-label', 'Pass: ' + o.tag); b.innerHTML = '<span data-key="' + o.to + '">' + esc(o.tag) + '</span>';
     b.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); if (live && live.st.phase === 'read') live.st.spec.pick = i; });
     b.addEventListener('click', function(e){ e.stopPropagation(); if (live && live.st.phase === 'read') live.st.spec.pick = i; });
     box.appendChild(b);
   });
 }
-var placedAt = 0;
+var placedAt = 0, TAGH = 38;
 function place(st){
   var els = [].slice.call(ov.querySelectorAll('.fg-tag')), h = COURT.heads(live, els.map(function(e){ return +e.getAttribute('data-to'); })), W = ov.clientWidth, top = 104, done = [];
   els.forEach(function(e){
@@ -161,7 +175,7 @@ function place(st){
     /* a man off the picture is named at the edge he is past */
     if (p.off) x = p.off < 0 ? w : W - w;
     /* two names never sit on each other */
-    done.forEach(function(q){ if (Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < 30) y = q.y + (y >= q.y ? 31 : -31) < top ? q.y + 31 : q.y + (y >= q.y ? 31 : -31); });
+    done.forEach(function(q){ if (Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < TAGH) y = q.y + (y >= q.y ? TAGH : -TAGH) < top ? q.y + TAGH : q.y + (y >= q.y ? TAGH : -TAGH); });
     done.push({ x: x, y: y, w: w });
     e.style.left = Math.round(x) + 'px'; e.style.top = Math.round(y) + 'px'; e.setAttribute('data-off', p.off);
   });
@@ -174,10 +188,14 @@ function watch(now){
   live.root.classList.toggle('fg-wait', st.phase === 'lead');
   live.root.classList.toggle('fg-over', !!st.over);
   ov.classList.toggle('fg-reading', reading);
+  ov.classList.toggle('fg-desk', live.root.classList.contains('desk'));
+  /* once you have called it, only the button you called with stays lit */
+  if (st.act && !live.root.classList.contains('fg-went')) { var mine = live.root.querySelector({ pass: '.ps-pass', shoot: '.ps-shoot', drive: '[data-mv="burst"]', hold: '[data-mv="hold"]' }[st.act.k] || '.none'); if (mine) mine.classList.add('fg-mine'); live.root.classList.add('fg-went'); }
   if (reading) {
     if (R.hidden) { R.hidden = false; SND().cue('squeak'); }
     var u = Math.max(0, 1 - st.readT / st.think);
     R.querySelector('i').style.transform = 'scaleX(' + u.toFixed(3) + ')'; R.classList.toggle('hot', u < 0.34);
+    if (now - keptAt > 250) { keptAt = now; keep(); }
     if (now - placedAt > 60) { placedAt = now; place(st); }
   } else if (!R.hidden) { R.hidden = true; ov.querySelector('.fg-tags').innerHTML = ''; if (st.choice != null && st.choice < 0) call('Too slow', true); }
   if (st.over && !st.over.said) { st.over.said = 1; call(st.over.how === 'foul0' ? OVER.foul0[0] : (OVER[st.over.how] || OVER['new'])[st.act.k === 'hold' && st.act.e === 'new' ? 0 : (OVER[st.over.how] || []).length - 1], false); if (st.over.how !== 'new') SND().cue('whistle'); }
@@ -188,6 +206,8 @@ function call(t, bad){ var c = ov.querySelector('.fg-call'); if (!c) return; c.c
 
 /* the answer, the instant it is given */
 function picked(i, ms){
+  /* the picture under the breakdown is the floor he was reading, not where the ball ended up */
+  S.still = COURT.still(live); S.band = COURT.band(live);
   var id = S.sc.id, think = S.spec.think, r;
   if (S.practice) { var g = i < 0 ? 'late' : S.sc.o[i].g; S.last = [id, i, ms, FG.points(g, ms, think)]; S.picks.push(S.last); return; }
   r = FG.file(load(), S.day, id, i, ms, think);
@@ -200,16 +220,16 @@ function picked(i, ms){
 function breakdown(){
   if (!S || !S.last) return;
   var st = live ? live.st : null, e = st && st.end, res = live && live.result ? live.result() : null, shot = e && e.kind === 'shot';
-  if (live) S.still = COURT.still(live);
   drop();
   var sc = S.sc, pick = S.last, g = FG.gradeOf(pick), set = setNow(), last = S.i >= set.length - 1, bi = FG.bestOf(sc);
   var fell = shot && res ? (res.made ? (g === 'best' ? 'And it dropped.' : 'It dropped anyway.') : g === 'best' ? 'It didn\'t fall. Still the right read.' : g === 'fine' ? 'It didn\'t fall.' : '') : '';
-  var said = pick[1] < 0 ? 'You held it too long and the look was gone.' : FG.say(sc, sc.o[pick[1]].w);
-  page('break', '<div class="fg-sheet"><div class="fg-grade g-' + g + '"><i class="fg-m g-' + g + '">' + GLYPH[g] + '</i><b>' + FG.GRADE_WORD[g] + '</b><span>+' + pick[3] + '</span></div>'
+  var said = pick[1] < 0 ? FG.lateLine(sc) : FG.say(sc, sc.o[pick[1]].w);
+  page('break', '<p class="fg-when">' + (pick[1] < 0 ? 'When time ran out' : 'When you made the call') + '</p><div class="fg-sheet"><div class="fg-grade g-' + g + '"><i class="fg-m g-' + g + '">' + GLYPH[g] + '</i><b>' + FG.GRADE_WORD[g] + '</b><span>+' + pick[3] + '</span></div>'
     + '<h3>' + esc(sc.n) + '</h3><p class="fg-said">' + esc(said) + (fell ? ' <em>' + fell + '</em>' : '') + '</p>'
     + '<p class="fg-why"><b>The read</b>' + esc(FG.say(sc, sc.why)) + '</p>'
     + '<ul class="fg-opts">' + sc.o.map(function(o, i){ return '<li class="' + (i === pick[1] ? 'you' : '') + (i === bi ? ' top' : '') + '"><i class="fg-m g-' + o.g + '">' + GLYPH[o.g] + '</i><span>' + esc(o.t) + '</span>' + (i === pick[1] ? '<em>You</em>' : '') + '</li>'; }).join('') + '</ul>'
     + '<button type="button" class="fg-b" data-first data-go>' + (last || S.stale ? 'See your IQ' : 'Next play') + '</button></div>', S.still);
+  lift();
   ov.querySelector('[data-go]').onclick = function(){
     if (S.stale) return open();
     S.i++;
@@ -219,6 +239,17 @@ function breakdown(){
     result(FG.today(load(), S.day));
   };
 }
+
+/* THE SHEET NEVER COVERS THE FLOOR IT IS ABOUT. On a phone the picture slides up,
+   and shrinks if it has to, until every man and the rim are above the sheet. */
+function lift(){
+  var c = S.still, b = S.band, sh = ov.querySelector('.fg-sheet'); if (!c || !sh) return;
+  c.style.transform = ''; if (!b || ov.clientWidth >= 760) return;
+  var top = 40, room = sh.offsetTop - 14 - top, z = Math.max(0.55, Math.min(1, room / (b[1] - b[0]))), H = ov.clientHeight;
+  var y = Math.min(0, Math.max(sh.offsetTop - H * z, top + room / 2 - (b[0] + b[1]) / 2 * z));
+  c.style.transformOrigin = '50% 0'; c.style.transform = 'translateY(' + Math.round(y) + 'px) scale(' + z.toFixed(3) + ')';
+}
+window.addEventListener('resize', function(){ if (S && S.screen === 'break') lift(); });
 
 /* ─── the result ───────────────────────────────────────────────────────── */
 var SAY = { 'A+': 'You run this place.', A: 'That\'s a floor general.', B: 'Coach trusts you.', C: 'You see some of it. Not all of it.', D: 'Watch some film.', F: 'Rough night. The film session is mandatory.' };
@@ -366,19 +397,22 @@ var CSS = [
 '.fg-how>div{padding:12px 14px;background:#111629;}.fg-how p{margin:0 0 10px;}.fg-how p:last-child{margin:0;}.fg-how ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px;}.fg-how li{display:flex;align-items:center;gap:10px;}.fg-how li span{margin-left:auto;}.fg-how .fg-m{width:24px;height:24px;}',
 /* the court */
 '.fg-court{position:absolute;inset:0;z-index:0;}.fg-stage .ps-end{display:none!important;}',
-'.fg-noshoot .ps-shoot,.fg-nopass .ps-pass{display:none;}.fg-wait .ps-b{opacity:.4;}.fg-over .ps-pad{visibility:hidden;}',
+'.fg-noshoot .ps-shoot,.fg-nopass .ps-pass{display:none;}.fg-wait .ps-b{opacity:.4;}.fg-over .ps-pad{visibility:hidden;}.fg-went .ps-b:not(.fg-mine){opacity:.4;}',
+/* holding it is a call like any other, so it is a button of its own colour */
+'.fg-stage .ps-mv[data-mv="hold"]{background:#c9b6ff;}.fg-stage .ps-k{font-size:9px;opacity:.85;}.fg-stage .ps-keys{display:none;}',
+'.fg-keys{display:none;position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:6;padding:6px 10px;background:rgba(5,7,13,.78);font:400 10px/1.5 var(--pixel,system-ui);color:#cdd6f4;white-space:nowrap;pointer-events:none;}.ps.desk .fg-keys{display:block;}',
 '.fg-read{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top,0px));z-index:8;transform:translateX(-50%);width:min(230px,58vw);padding:8px 10px 9px;background:#05070d;box-shadow:0 0 0 2px #ffd166;text-align:center;pointer-events:none;}',
 '.fg-read[hidden]{display:none;}.fg-read b{display:block;font:400 12px/1 var(--pixel,system-ui);text-transform:uppercase;color:#ffd166;}',
 '.fg-read span{display:block;height:7px;margin-top:8px;background:#2a3150;}.fg-read i{display:block;height:100%;background:#ffd166;transform-origin:0 50%;}.fg-read.hot{box-shadow:0 0 0 2px #ff5d5d;}.fg-read.hot b{color:#ff8a7a;}.fg-read.hot i{background:#ff5d5d;}',
 '.fg-reading .ps-tag,.fg-reading .ps-fbk{visibility:hidden;}',
 '.fg-tags{position:absolute;inset:0;z-index:7;pointer-events:none;}',
-/* a thumb gets 44px, the plate is smaller */
-'.fg-tag{position:absolute;transform:translate(-50%,-100%);border:0;background:none;padding:10px 4px 5px;margin:0;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}',
-'.fg-tag[hidden]{display:none;}.fg-tag span{display:block;padding:7px 8px 6px;font:400 10px/1 var(--pixel,system-ui);white-space:nowrap;color:#fff;background:#0b0e1a;box-shadow:0 0 0 2px #05070d,0 0 0 3px rgba(205,214,244,.6);}',
+/* a thumb gets 44px, the plate is a slim one at the foot of it (TAGH is how far apart two sit) */
+'.fg-tag{position:absolute;transform:translate(-50%,-100%);border:0;background:none;padding:21px 4px 5px;margin:0;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}',
+'.fg-tag[hidden]{display:none;}.fg-tag span{display:block;padding:4px 6px;font:400 10px/1 var(--pixel,system-ui);white-space:nowrap;color:#fff;background:#0b0e1a;box-shadow:0 0 0 2px #05070d,0 0 0 3px rgba(205,214,244,.6);}.fg-desk .fg-tag span:before{content:attr(data-key);display:inline-block;margin:-4px 6px -4px -6px;padding:4px 5px;background:#cdd6f4;color:#05070d;}',
 '.fg-tag.on{z-index:2;}.fg-tag.on span{color:#05070d;background:#ffd166;box-shadow:0 0 0 2px #05070d,0 0 0 4px #ffd166;}',
 '.fg-call{position:absolute;left:0;right:0;top:34%;z-index:8;padding:10px;text-align:center;font:400 clamp(26px,8vw,46px)/1.1 var(--display,Impact);letter-spacing:.03em;text-transform:uppercase;text-shadow:2px 2px 0 #05070d;background:linear-gradient(90deg,rgba(5,7,13,0),rgba(5,7,13,.8) 20%,rgba(5,7,13,.8) 80%,rgba(5,7,13,0));pointer-events:none;color:#ffd166;}.fg-call:empty{display:none;}.fg-call.b{color:#ff8a7a;}',
 /* the breakdown, a sheet over the still of the play */
-'.fg-break{justify-content:flex-end;padding:0;background:linear-gradient(180deg,rgba(5,7,13,.1),rgba(5,7,13,.55) 45%);}',
+'.fg-break{justify-content:flex-end;padding:0;background:linear-gradient(180deg,rgba(5,7,13,.1),rgba(5,7,13,.3) 45%);}.fg-when{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0px));margin:0;padding:6px 8px;background:rgba(5,7,13,.8);font:400 10px/1.2 var(--pixel,system-ui);color:#cdd6f4;}',
 '.fg-sheet{width:100%;max-width:560px;margin:auto auto 0;box-sizing:border-box;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));background:#111629;box-shadow:0 -3px 0 0 #2c3560,0 -6px 0 0 #05070d;}',
 '.fg-grade{display:flex;align-items:center;gap:10px;color:var(--g);}.fg-grade b{font:400 15px/1.2 var(--pixel,system-ui);text-transform:uppercase;}.fg-grade span{margin-left:auto;font:400 15px/1 var(--pixel,system-ui);}.fg-grade .fg-m{width:34px;height:34px;}',
 '.fg-sheet h3{margin:12px 0 4px;font-size:19px;line-height:1.25;font-weight:800;}.fg-sheet p{margin:0;}',
@@ -398,6 +432,6 @@ function cssOnce(){ if (document.getElementById('fg-css')) return; var s = docum
 
 window.FG_UI = { API_VERSION: API_VERSION, open: open, card: card, _board: board,
   /* the check: where the flow is, and the play on the court */
-  _state: function(){ return S ? { screen: S.screen, i: S.i, practice: S.practice, sc: S.sc ? S.sc.id : null, live: live } : null; } };
+  _state: function(){ return S ? { screen: S.screen, i: S.i, practice: S.practice, sc: S.sc ? S.sc.id : null, live: live, band: S.band } : null; } };
 open();
 })();

@@ -19,7 +19,9 @@
  *             defender in front of his man, that many feet off.
  *   f, v      where men came from and what they passed through on the way
  *             ({ you, m: {n: spot}, d: {n: spot} }). Anyone not named drifts in.
- *   feed      the ball starts with this man and is passed to you
+ *   feed      the ball starts with this man and is passed to you. On an inbounds
+ *             (c 'inb') he throws it from out of bounds, so f.m has him past the
+ *             sideline (25), and he steps in to where m says once it is gone
  *   run       a break: the camera leaves the men behind the play
  *   o         three or four options, exactly one of them 'best'
  *   why       the read, in a sentence or two
@@ -70,7 +72,7 @@ var PLAYS = [
 { id: 'pnr_seal', c: 'pnr', n: 'Switch, and your big has a guard on him', b: 'High ball screen. Your big can score inside.', clock: 13,
   you: [10, 25], m: [WL, CL, CR, [2.5, 9.5]], d: [[-1.6, 11.2], [-15, 18.5], [-19, 6.5], 4, [7.2, 21.6]],
   f: { you: [-2, 31], m: { 4: [6, 21] }, d: { 0: [-1.5, 27.5], 4: [6, 19] } }, v: { you: [5, 29], m: { 4: [3.5, 23] }, d: { 0: [1.5, 24], 4: [6, 23] } },
-  o: [P(4, 'Your big', 'Throw it to your big', 'best', 'A guard on his back that deep is two points.', { at: [1.8, 7.6], lob: 1 }),
+  o: [P(4, 'Your big', 'Throw it to your big', 'best', 'He had a guard on his back, that deep. That\'s what you want.', { at: [1.8, 7.6], lob: 1 }),
     D('Take the big off the dribble', 'fine', 'You had a slow man on you. Not bad. The easy one was under the rim.', { to: [6, 11], fin: 'floater', beat: 4 }),
     S('Step back over the big', 'poor', 'He\'s long and he was right there.'),
     P(3, 'Corner', 'Throw it to the corner', 'poor', 'Nobody helped, so nobody was open out there.')],
@@ -180,7 +182,7 @@ var PLAYS = [
   you: [6, 29], m: [[-17, 41], [19, 39], [-6, 43], [4, 45]], d: [[4.6, 24.6], [-3.6, 17], [9.5, 15], [-13, 36], [0.5, 9]],
   f: { you: [4, 46], m: { 1: [-17, 46.9], 2: [18, 46.9], 3: [-6, 46.9], 4: [4, 46.9] }, d: { 0: [3, 34], 1: [-2, 27], 2: [7, 25], 3: [-10, 45], 4: [0, 17] } }, v: { you: [5, 37] },
   o: [H('Pull out', 'Pull it out and wait', 'best', 'Good. Let your guys get there.', { e: 'new' }),
-    D('Attack anyway', 'bad', 'One against four. You know how that ends.', { to: [4, 18], by: 0, how: 'stripped' }),
+    D('Attack anyway', 'bad', 'One against four. They took it.', { to: [4, 18], by: 0, how: 'stripped' }),
     S('Pull up from deep', 'poor', 'Nobody there to rebound it.'),
     P(2, 'Trailer', 'Throw it behind you', 'fine', 'That works too. It\'s the same reset.', { new: 1 })],
   why: 'A break needs numbers, and it was you against four. Pull it out and run something.' },
@@ -189,7 +191,7 @@ var PLAYS = [
   you: [-7, 37], m: [[-18, 34], [9, 16.5], [16, 42], [0, 45]], d: [[-9.5, 31.6], [-13.5, 27], [6.5, 26], [13, 39], [0, 40]],
   f: { you: [-7, 46.8], m: { 1: [-18, 45], 2: [12, 36], 3: [16, 46.9], 4: [0, 46.9] }, d: { 0: [-6, 41], 1: [-14, 40], 2: [9, 38], 3: [13, 46], 4: [0, 45] } },
   o: [P(2, 'Up ahead', 'Throw it ahead', 'best', 'He caught it behind all of them.', { at: [3, 7.5] }),
-    D('Dribble it up', 'poor', 'He was gone. By the time you got there, he wasn\'t.', { to: [-4, 22], by: 0, how: 'stripped' }),
+    D('Dribble it up', 'poor', 'They stripped you on the way up. He was still all alone up there.', { to: [-4, 22], by: 0, how: 'stripped' }),
     S('Shoot it from here', 'bad', 'From half court? With a man all alone at the rim?', { p: 0.02, sit: 1 }),
     H('Slow down', 'Slow it down', 'poor', 'You gave their defense time to get back.', { e: 'new' })],
   why: 'The ball moves faster than anybody can run. If a man is behind the defense, throw it.' },
@@ -207,7 +209,7 @@ var PLAYS = [
 { id: 'help_none', c: 'help', n: 'Nobody helps', b: 'You beat your man off the dribble.', clock: 12, think: 5,
   you: [5, 16.5], m: [WL, CL, CR, [-13, 26]], d: [[3, 21], [-15, 18.5], [-18.5, 5.5], [18.5, 5.5], [-10.5, 21.5]],
   f: { you: [7, 30], d: { 0: [6, 26.5] } }, v: { you: [8, 23], d: { 0: [5, 23.5] } },
-  o: [D('Finish it', 'best', 'Nobody came. That\'s a layup all day.', { to: [1.8, 7], fin: 'dunk' }),
+  o: [D('Finish it', 'best', 'Nobody came. The rim was yours.', { to: [1.8, 7], fin: 'dunk' }),
     S('Pull up', 'fine', 'It was open. The rim was more open.'),
     P(3, 'Corner', 'Kick it to the corner', 'poor', 'His man stayed home. You passed up a layup.'),
     P(2, 'Far corner', 'Kick it to the far corner', 'poor', 'His man stayed home. You passed up a layup.')],
@@ -236,7 +238,7 @@ var PLAYS = [
   f: { you: [10, 29], d: { 0: [9, 25.5], 1: [-12, 19], 2: [-17, 6.5] } }, v: { you: [10, 21], d: { 0: [8, 21.5], 1: [-14, 16], 2: [-8, 8] } },
   o: [P(1, 'Far wing', 'Skip it to the far wing', 'best', 'The last man had already dropped to the corner.'),
     P(2, 'Far corner', 'Skip it to the far corner', 'bad', 'That\'s the one he was waiting for.', { by: 1 }),
-    D('Force it up', 'bad', 'Three men were around you.', { to: [4, 9], by: 2, how: 'charge' }),
+    D('Force your way to the rim', 'bad', 'Three men were around you.', { to: [4, 9], by: 2, how: 'charge' }),
     S('Float it', 'poor', 'A floater in a crowd.')],
   why: 'One defender had two shooters. He leaned to the corner, so the wing was open. Throw it away from the lean.' },
 
@@ -255,7 +257,7 @@ var PLAYS = [
   o: [P(3, 'Corner', 'One more, to the corner', 'best', 'Good shot turned into a great shot.'),
     S('Shoot it', 'poor', 'He was flying right at you.'),
     D('Drive the closeout', 'fine', 'You got by him. Not bad. The corner was wide open.', { to: [8, 13], fin: 'floater', beat: 3 }),
-    H('Reset', 'Hold it', 'poor', 'You let the defense catch up.', { e: 'new' })],
+    H('Reset', 'Pull it back out', 'poor', 'You let the defense catch up.', { e: 'new' })],
   why: 'The corner\'s own man ran at you. You weren\'t the open one anymore. He was.' },
 
 /* ── post play ─────────────────────────────────────────────────────────── */
@@ -283,14 +285,14 @@ var PLAYS = [
   o: [P(1, 'Top', 'Swing it to the top', 'best', 'Swing, swing, open three. Their help was still in the lane.', { then: 3 }),
     P(4, 'Your big', 'Lob it over the top', 'bad', 'The help was behind him the whole time.', { at: [4, 6.6], lob: 1, by: 3 }),
     S('Shoot it', 'poor', 'Your man was right in front of you.'),
-    H('Reset', 'Hold it', 'fine', 'Smart not to force it. But the ball has to move.', { e: 'new' })],
+    H('Reset', 'Pull it back out', 'fine', 'Smart not to force it. But the ball has to move.', { e: 'new' })],
   why: 'They fronted him and hid a man behind him for the lob. Swing it. That help can\'t get back to the far corner in time.' },
 
 { id: 'post_seal', c: 'post', n: 'He has his man sealed', b: 'Your big is fighting for position.', clock: 14,
   you: [17, 21], m: [[-8, 28.4], WL, CL, [6, 9.6]], d: [[16.2, 16.6], 5, 5, [-16, 7], [1.6, 9.2]],
   f: { you: [15, 26], m: { 4: [2, 15] }, d: { 4: [3.4, 12] } }, v: { m: { 4: [5, 12] }, d: { 4: [2.8, 9.4] } },
   o: [P(4, 'Your big', 'Feed him now', 'best', 'You hit him right on time.', { at: [3.4, 6.2] }),
-    D('Drive it', 'poor', 'You brought your man right into his space.', { to: [11, 14], by: 0, how: 'stripped' }),
+    D('Drive it', 'poor', 'You dribbled into his space, and your man took it.', { to: [11, 14], by: 0, how: 'stripped' }),
     P(1, 'Top', 'Swing it to the top', 'poor', 'He had position. It lasts about a second.', { sit: 1, new: 1 }),
     S('Shoot it', 'poor', 'Contested, with a layup waiting inside.')],
   why: 'He had his man on his back, two steps from the rim. A seal doesn\'t last. Throw it right then.' },
@@ -301,7 +303,7 @@ var PLAYS = [
   o: [P(1, 'Wing', 'Swing it to the wing', 'best', 'His man had run at you. Nobody else was close.'),
     S('Shoot it', 'poor', 'He was closing fast.'),
     P(4, 'Your big', 'Throw it back inside', 'bad', 'There were two men on him.', { by: 0 }),
-    H('Reset', 'Hold it', 'fine', 'You kept it. The defense got to breathe.', { e: 'new' })],
+    H('Reset', 'Pull it back out', 'fine', 'You kept it. The defense got to breathe.', { e: 'new' })],
   why: 'A double means somebody\'s open, and the ball finds him faster than the defense. The wing\'s man ran to you.' },
 
 /* ── mismatch ──────────────────────────────────────────────────────────── */
@@ -383,7 +385,7 @@ var PLAYS = [
   f: { you: [0, 40], d: { 0: [1, 34] } },
   o: [H('Hold it', 'Hold for the last shot', 'best', 'You took the last shot and left them no time.', { e: 'last' }),
     S('Shoot it now', 'bad', 'Contested, and it hands them a shot too.'),
-    D('Go right now', 'poor', 'He was in front of you, and you left them time.', { to: [2.4, 20], by: 0, how: 'stripped' }),
+    D('Go right now', 'poor', 'He was in front of you. He took it, and they had time left.', { to: [2.4, 20], by: 0, how: 'stripped' }),
     P(1, 'Wing', 'Swing it', 'fine', 'No harm. Just make sure you get it back.', { new: 1 })],
   why: 'With the shot clock off, you decide when the half ends. Hold it, then go late.' },
 
@@ -392,8 +394,8 @@ var PLAYS = [
   you: [-3, 34], m: [[-19, 25], CL, CR, [14, 24]], d: [[-1.8, 30.4], 3.5, 4, 4, [10.6, 20.4]],
   f: { you: [2, 40], d: { 0: [1, 35] } },
   o: [H('Hold it', 'Hold it and take the foul', 'best', 'They had to foul you. Two shots and more clock gone.', { e: 'foul' }),
-    S('Shoot the three', 'bad', 'You just gave them the ball back with a chance.'),
-    D('Go score', 'poor', 'You didn\'t need it. A miss gives them life.', { to: [-1, 22], by: 0, how: 'stripped' }),
+    S('Shoot the three', 'bad', 'You didn\'t need a shot. The clock was already on your side.'),
+    D('Go score', 'poor', 'You didn\'t need points. You needed the ball, and they took it.', { to: [-1, 22], by: 0, how: 'stripped' }),
     P(4, 'Your big', 'Throw it to your big', 'poor', 'He caught it a long way out, and he\'s who they want to foul.', { new: 1 })],
   why: 'You\'re ahead, so the clock is on your side. Keep it and make them come to you.' },
 
@@ -419,9 +421,9 @@ var PLAYS = [
   you: [6, 29], m: [[-15, 25.5], CL, CR, [-2.5, 21.5]], d: [[8.6, 32], [-3.6, 23.6], [-20, 8], [21, 8.6], [5.6, 24.4]],
   f: { you: [0, 35], m: { 1: [3, 12], 4: [-2, 19] }, d: { 0: [1, 31.6], 1: [2, 14], 4: [2, 17] } }, v: { you: [5, 32], m: { 1: [-6, 19.5] }, d: { 0: [6, 34], 1: [-0.6, 19] } },
   o: [P(1, 'Slot', 'Hit the man off the screen', 'best', 'Clean look at the tie.'),
-    D('Take the layup', 'poor', 'It went in. You\'re still down, and out of time.', { to: [2, 8], p: 1, sit: 1, beat: 4 }),
+    D('Take the layup', 'poor', 'It went in. You\'re still behind, and now they get the ball.', { to: [2, 8], p: 1, sit: 1, beat: 4 }),
     S('Shoot over the big', 'poor', 'It had to be a three, just not that one.'),
-    P(3, 'Corner', 'Throw it to the corner', 'bad', 'They were never leaving the line.', { by: 3 })],
+    P(3, 'Corner', 'Throw it to the corner', 'bad', 'His man never left the line. He picked it off.', { by: 3 })],
   why: 'A layup leaves you short, so they let you have it. Your shooter came off a screen clean. Find the three.' },
 
 { id: 'end_quick2', c: 'end', n: 'Down three with time for a quick two', b: 'Down {lead}. {clock} seconds left. Two timeouts.', clock: 26, game: 1, mar: -3,
@@ -430,7 +432,7 @@ var PLAYS = [
   o: [D('Get the quick two', 'best', 'Quick, and at the rim. Now foul and get it back.', { to: [1.8, 7.2] }),
     S('Force a three', 'poor', 'He was all over that.'),
     P(1, 'Wing', 'Find a shooter', 'poor', 'They were glued to every shooter.'),
-    H('Hold it', 'Run the clock down', 'bad', 'You\'re behind. The clock is not your friend.', { e: 'vio' })],
+    H('Hold it', 'Run the clock down', 'bad', 'You were behind, and you let the clock run out.', { e: 'vio' })],
   why: 'They guarded the line and gave you the rim. With this much time you can score, foul and get one more.' },
 
 { id: 'end_foulgive', c: 'end', n: 'They have a foul to give', b: 'Tied. {clock} seconds left. They have a foul to give.', clock: 10, game: 1, mar: 0,
@@ -462,17 +464,17 @@ var PLAYS = [
 
 /* ── inbounds ──────────────────────────────────────────────────────────── */
 { id: 'inb_catch', c: 'inb', n: 'Catch and shoot', b: 'Down {lead}. {clock} seconds left. The inbounds is coming to you.', clock: 3, game: 1, mar: -3, think: 4, feed: 1,
-  you: [6, 29.5], m: [[24.4, 28], CL, [-17, 23], [1, 24.6]], d: [[0.6, 21], [19, 26], [-18.5, 7], [-13.6, 19], [3.6, 17]],
-  f: { you: [-4, 14], m: { 4: [0, 22] }, d: { 0: [-3, 11.6], 4: [1, 17] } }, v: { you: [-2, 24], m: { 4: [0.6, 24] }, d: { 0: [-1.4, 17] } },
+  you: [6, 29.5], m: [[23.2, 28], CL, [-17, 23], [1, 24.6]], d: [[0.6, 21], [19, 26], [-18.5, 7], [-13.6, 19], [3.6, 17]],
+  f: { you: [-4, 14], m: { 1: [26.6, 28], 4: [0, 22] }, d: { 0: [-3, 11.6], 4: [1, 17] } }, v: { you: [-2, 24], m: { 4: [0.6, 24] }, d: { 0: [-1.4, 17] } },
   o: [S('Shoot it', 'best', 'Clean catch, clean look, no time to waste.'),
-    D('Drive it', 'bad', 'Two points doesn\'t help you.', { to: [6, 14], by: 4, how: 'stripped' }),
-    P(3, 'Far wing', 'Find somebody else', 'poor', 'You used up the clock and he was covered.'),
-    P(1, 'Inbounder', 'Give it back', 'bad', 'There was no time for that.', { by: 1 })],
+    D('Drive it', 'bad', 'They took it on the way. And a two wasn\'t enough anyway.', { to: [6, 14], by: 4, how: 'stripped' }),
+    P(3, 'Far wing', 'Find somebody else', 'poor', 'That took time you didn\'t have, and he was covered.'),
+    P(1, 'Inbounder', 'Give it back', 'bad', 'His man was sitting on that pass. He took it.', { by: 1 })],
   why: 'You came off a screen wide open, and you need three. There\'s one move. Catch it and shoot it.' },
 
 { id: 'inb_drive', c: 'inb', n: 'He\'s chasing you', b: 'Tied. {clock} seconds left. The inbounds is coming to you.', clock: 5, game: 1, mar: 0, think: 4, feed: 1,
-  you: [6, 24], m: [[24.4, 28], CL, WL, [-12, 25.6]], d: [[9.4, 27], [21, 25.4], [-18.5, 6.5], [-14.6, 18], [-10, 20.6]],
-  f: { you: [-3, 17], d: { 0: [-1, 15] } }, v: { you: [3, 28], d: { 0: [3, 24] } },
+  you: [6, 24], m: [[23.2, 28], CL, WL, [-12, 25.6]], d: [[9.4, 27], [21, 25.4], [-18.5, 6.5], [-14.6, 18], [-10, 20.6]],
+  f: { you: [-3, 17], m: { 1: [26.6, 28] }, d: { 0: [-1, 15] } }, v: { you: [3, 28], d: { 0: [3, 24] } },
   o: [D('Go straight to the rim', 'best', 'He was behind you the whole way.', { to: [1.6, 7] }),
     S('Pull up', 'fine', 'Decent look. But the lane was empty.'),
     P(1, 'Inbounder', 'Give it back', 'poor', 'His man was standing right there.'),
@@ -481,7 +483,7 @@ var PLAYS = [
 
 { id: 'inb_back', c: 'inb', n: 'Watch the inbounder', b: 'Down {lead}. {clock} seconds left. The inbounds is coming to you.', clock: 7, game: 1, mar: -2, feed: 1,
   you: [10, 30], m: [[21, 23], CL, [-18, 22], [-7, 9]], d: [[7.4, 27.4], [11.4, 25.8], [-18.5, 6.5], 4.5, [-4.4, 9]],
-  f: { you: [0, 24], m: { 1: [24.6, 28] }, d: { 0: [1, 20.6], 1: [21, 27] } }, v: { you: [5, 28.6], m: { 1: [24.6, 27] }, d: { 0: [4, 25], 1: [18, 27] } },
+  f: { you: [0, 24], m: { 1: [26.6, 28] }, d: { 0: [1, 20.6], 1: [21, 27] } }, v: { you: [5, 28.6], d: { 0: [4, 25], 1: [18, 27] } },
   o: [P(1, 'Inbounder', 'Give it right back', 'best', 'His man turned and ran at you. Everybody forgets that guy.'),
     S('Shoot over two', 'bad', 'Two men had hands up.'),
     D('Split them', 'poor', 'They closed the gap on you.', { to: [9, 20], by: 1, how: 'stripped' }),
