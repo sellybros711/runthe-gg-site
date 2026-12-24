@@ -1162,7 +1162,7 @@ export function createRenderer(canvas, map, cfg) {
     /* a signature hole's name, over its stone by the tee; and on one being made, when it opens */
     if (GROWN && SIGKIT) for (const h of S.holes || map.holes) { const own = S.sig.own.includes(h.ord); if (!own && S.sig.ord !== h.ord) continue;
       const day = S.no + S.sig.left + (S.shut ? 0 : 1), p = own ? GROWN.nameSpot(h, SIGKIT) : { x: h.line[0].x, y: h.line[0].y };
-      add(own ? sigNameOf(cfg, S.seed0, S.land, h.ord) : 'Opens on day ' + day, p.x, p.y, 6, true, own); }
+      add(own ? sigNameOf(cfg, S.seed0, S.land, h.ord, S.sig) : 'Opens on day ' + day, p.x, p.y, 6, true, own); }
     /* the course's chapter, on a sign at the gate */
     const named = signName !== null ? signName : S.brand && S.brand.name;   // the share card's capture may put a cleaner sign up (capture)
     const tn = cfg.economy.tiers[S.tierDay].name, chapter = tn === 'Muni' ? 'Municipal course' : /Club|Stop/.test(tn) ? tn : tn + ' course';   /* "Country Club", not "Country Club course" */

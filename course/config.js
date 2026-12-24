@@ -13,7 +13,7 @@ export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo
 const holeUps = () => { const o = {}; for (let n = 1; n <= 18; n++) o['hole_' + n] = Object.assign({ name: 'Hole ' + n, hole: n, max: 4, costs: [145, 850, 2600], band: n < 4 ? 0.65 : n < 10 ? 1 : 1.5, fee: 0.25 }, n > 3 ? { needs: 'hole_' + n } : {}); return o; };
 
 export const CONFIG = {
-  version: 46,
+  version: 47,
   schema: 1,
 
   shift: {
@@ -31,6 +31,8 @@ export const CONFIG = {
     closeSpeed: 12,
     /* NO WAITING BEFORE IT EITHER (the owner, 2026-12-23: "the day speeds up once the last group is off the first tee and
        nothing needs you, slowing again if something does"). The page runs that stretch `fastSpeed` times as fast (main.js calm).
+       AND THE WHOLE DAY ONCE THE CREW HAS IT (the owner, 2026-12-23: "eventually have your course be run for you by all your staff"): with
+       somebody hired at every station a golfer can come to, it runs that fast from the gates opening (sim.js handsFree).
        A touch on the course gives normal speed back until `handsS` seconds after you let go or stop walking, and a job you
        run by hand gives it back `aheadS` seconds before it can start. Pacing only: the sim never reads these three. */
     fastSpeed: 8, handsS: 5, aheadS: 4,
@@ -172,8 +174,13 @@ export const CONFIG = {
   /* MANAGER SITUATIONS (the owner, 2026-12-01: "unique situations that you're put in on the golf course as a
      manager"). From `fromDay`, on `chance` of days, one comes up at dawn, from its own seed stream, never one seen in
      the last `rest` days. The player picks a choice before the gates close; the first choice is what happens if they
-     do not. `need` says when it can come up (a pad built, a hire, a regular met). What a choice does, `fx`:
-       cash      dollars now (a gain counts toward the day's goal)
+     do not. `need` says when it can come up (a pad built, a hire, a regular met).
+     MONEY IS A SHARE OF THE DAY (the owner, 2026-12-23: a decision never wins the day by itself). What a choice pays (`cash`)
+     and what it takes (`cost`) are shares of the club's usual day, the running average the goal is made from, to the
+     nearest `step` dollars (sim.js payOf). They were dollars: $150 was more than an early day's goal and nothing on day 200.
+     A plain day's goal is economy.goal.share of that same usual day, so a share of 0.2 is a quarter of the goal.
+     What a choice does, `fx`:
+       cash      paid to you now. It counts toward the day's goal
        greens    added to every open green's condition
        groups    more groups walking in through the day
        reviews   reviews left now, each a star rating
@@ -182,40 +189,40 @@ export const CONFIG = {
        baskets   range baskets left
        carts     carts added to today's fleet (below zero, out of it) */
   situations: {
-    fromDay: 4, chance: 0.75, rest: 8,
+    fromDay: 4, chance: 0.75, rest: 8, step: 5,
     list: [
       { id: 'sprinkler', text: 'A sprinkler burst by the 2nd green. Water everywhere.',
-        choices: [{ label: 'Let it go', say: 'The greens took a beating.', fx: { greens: -15 } }, { label: 'Call a plumber', cost: 80, say: 'Fixed by nine. Greens are fine.', fx: { cash: -80 } }] },
+        choices: [{ label: 'Let it go', say: 'The greens took a beating.', fx: { greens: -15 } }, { label: 'Call a plumber', cost: 0.1, say: 'Fixed by nine. Greens are fine.', fx: {} }] },
       { id: 'wedding', text: 'A wedding party wants photos on the 1st tee this morning.',
-        choices: [{ label: 'Say no', say: 'The bride was not thrilled.', fx: {} }, { label: 'Let them shoot', say: 'Lovely photos. The morning ran slow.', fx: { cash: 150, pat: 0.85 } }] },
+        choices: [{ label: 'Say no', say: 'The bride was not thrilled.', fx: {} }, { label: 'Let them shoot', say: 'Lovely photos. The morning ran slow.', fx: { cash: 0.18, pat: 0.85 } }] },
       { id: 'celebrity', text: 'A local TV star just pulled into the lot.',
-        choices: [{ label: 'Charge full price', say: 'They paid and left. Polite enough.', fx: { cash: 30 } }, { label: 'Comp the round', say: 'They posted about it. Everybody saw.', fx: { reviews: [5, 5, 5] } }] },
+        choices: [{ label: 'Charge full price', say: 'They paid and left. Polite enough.', fx: { cash: 0.06 } }, { label: 'Comp the round', say: 'They posted about it. Everybody saw.', fx: { reviews: [5, 5, 5] } }] },
       { id: 'bus', text: 'A tour bus pulled in with no booking.',
         choices: [{ label: 'Turn them away', say: 'The bus drove off to Pinecrest.', fx: {} }, { label: 'Squeeze them in', say: 'Two more groups on a busy sheet.', fx: { groups: 2 } }] },
       { id: 'geese', text: 'A flock of geese moved onto the greens overnight.',
-        choices: [{ label: 'Live with it', say: 'The greens are a mess.', fx: { greens: -10 } }, { label: 'Hire a goose dog', cost: 60, say: 'One border collie. Zero geese.', fx: { cash: -60, greens: 5 } }] },
+        choices: [{ label: 'Live with it', say: 'The greens are a mess.', fx: { greens: -10 } }, { label: 'Hire a goose dog', cost: 0.08, say: 'One border collie. Zero geese.', fx: { greens: 5 } }] },
       { id: 'charity', text: 'A charity asks for half price today for their outing.',
         choices: [{ label: 'Full price', say: 'They went elsewhere.', fx: {} }, { label: 'Half price', say: 'Good cause. Good press.', fx: { fee: 0.5, groups: 2, reviews: [5, 5] } }] },
       { id: 'power', text: 'The power is out at the shop.',
-        choices: [{ label: 'Cash only today', say: 'Nobody carries cash. Tips were thin.', fx: { tip: 0.5 } }, { label: 'Rent a generator', cost: 70, say: 'Lights on. Business as usual.', fx: { cash: -70 } }] },
+        choices: [{ label: 'Cash only today', say: 'Nobody carries cash. Tips were thin.', fx: { tip: 0.5 } }, { label: 'Rent a generator', cost: 0.08, say: 'Lights on. Business as usual.', fx: {} }] },
       { id: 'water', text: 'It is going to be a scorcher.',
-        choices: [{ label: 'Hope for a breeze', say: 'Hot, cranky golfers.', fx: { pat: 0.9 } }, { label: 'Free water stations', cost: 40, say: 'Ice water at every tee. Everyone noticed.', fx: { cash: -40, pat: 1.2 } }] },
+        choices: [{ label: 'Hope for a breeze', say: 'Hot, cranky golfers.', fx: { pat: 0.9 } }, { label: 'Free water stations', cost: 0.05, say: 'Ice water at every tee. Everyone noticed.', fx: { pat: 1.2 } }] },
       { id: 'reporter', text: 'A reporter wants a tour for a story on local courses.',
         choices: [{ label: 'Too busy', say: 'The story ran without you.', fx: {} }, { label: 'Give the tour', say: 'Nice write up. You fell behind at the counter.', fx: { reviews: [5, 4], pat: 0.9 } }] },
       { id: 'fertilizer', text: 'The supplier has fertilizer on sale today only.',
-        choices: [{ label: 'Pass', say: 'Maybe next time.', fx: {} }, { label: 'Stock up', cost: 90, say: 'The greens never looked better.', fx: { cash: -90, greens: 20 } }] },
+        choices: [{ label: 'Pass', say: 'Maybe next time.', fx: {} }, { label: 'Stock up', cost: 0.1, say: 'The greens never looked better.', fx: { greens: 20 } }] },
       { id: 'poach', need: { staff: 'greenskeeper' }, text: 'Pinecrest offered your greenskeeper a raise.',
-        choices: [{ label: 'Trust them to stay', say: 'They stayed, but took the morning off to think. The greens show it.', fx: { greens: -10 } }, { label: 'Match the raise', cost: 150, say: 'They stayed. Loyal and well paid.', fx: { cash: -150, greens: 5 } }] },
+        choices: [{ label: 'Trust them to stay', say: 'They stayed, but took the morning off to think. The greens show it.', fx: { greens: -10 } }, { label: 'Match the raise', cost: 0.12, say: 'They stayed. Loyal and well paid.', fx: { greens: 5 } }] },
       { id: 'camp', need: { pad: 'driving_range' }, text: 'A junior camp wants the range all day.',
-        choices: [{ label: 'Say no', say: 'The kids went home.', fx: {} }, { label: 'Host the camp', say: 'Twenty happy kids. No baskets left for anyone else.', fx: { cash: 100, baskets: 0 } }] },
+        choices: [{ label: 'Say no', say: 'The kids went home.', fx: {} }, { label: 'Host the camp', say: 'Twenty happy kids. No baskets left for anyone else.', fx: { cash: 0.15, baskets: 0 } }] },
       { id: 'birthday', need: { reg: true }, text: "It's {reg}'s birthday today.",
-        choices: [{ label: 'A card from the shop', say: '{reg} smiled at the card.', fx: { love: 5 } }, { label: 'Comp the round', cost: 20, say: '{reg} told everyone at the bar.', fx: { cash: -20, love: 25 } }] },
+        choices: [{ label: 'A card from the shop', say: '{reg} smiled at the card.', fx: { love: 5 } }, { label: 'Comp the round', cost: 0.03, say: '{reg} told everyone at the bar.', fx: { love: 25 } }] },
       { id: 'complaint', need: { reg: true }, text: '{reg} is upset about slow play last time.',
-        choices: [{ label: 'Shrug it off', say: '{reg} is still grumbling.', fx: { love: -10 } }, { label: 'Free bucket of balls', cost: 15, say: '{reg} is happy again.', fx: { cash: -15, love: 15 } }] },
+        choices: [{ label: 'Shrug it off', say: '{reg} is still grumbling.', fx: { love: -10 } }, { label: 'Free bucket of balls', cost: 0.02, say: '{reg} is happy again.', fx: { love: 15 } }] },
       { id: 'league', need: { tier: 'public' }, text: 'A Tuesday league wants a standing tee time.',
         choices: [{ label: 'No standing times', say: 'They found another course.', fx: {} }, { label: 'Book them weekly', say: 'Three more groups, every week. Today too.', fx: { groups: 3, fee: 0.9 } }] },
       { id: 'cart', need: { pad: 'cart_barn' }, text: 'Two carts have flat tires.',
-        choices: [{ label: 'Make do', say: 'Two carts sat in the barn all day.', fx: { carts: -2 } }, { label: 'Fix them now', cost: 50, say: 'Every cart rolling.', fx: { cash: -50 } }] }
+        choices: [{ label: 'Make do', say: 'Two carts sat in the barn all day.', fx: { carts: -2 } }, { label: 'Fix them now', cost: 0.06, say: 'Every cart rolling.', fx: {} }] }
     ]
   },
 
@@ -705,9 +712,23 @@ export const CONFIG = {
        one after. The hole is closed for `days` days: golfers walk past it, and every round pays `off` less (so does the day's goal). Then, for good:
          pays   golfers pay that many times the hole's own part of the fee
          pres   prestige, which a dear fee turns into money (prestige above)
-       `names` are made up: no real course and no real hole. sim.js sigName picks from them by the course's own seed, `step` apart. */
+       `names` are made up: no real course and no real hole, two to four words, short enough for the stone by the tee. sim.js sigName picks from them by
+       the course's own seed, `step` apart, and the name is kept on the course when the hole is bought: this list can change and no hole is renamed. */
     signature: { tier: 'tour', cost: 100000, growth: 1.18, days: 3, off: 0.2, pays: 3, pres: 0.05, step: 7,
-      names: ['Copper Kettle', 'Lantern Walk', 'The Last Biscuit', "Fiddler's Rest", 'Old Wheelbarrow', 'The Long Goodnight', 'Tin Whistle', 'Paper Boat', 'The Clockmaker', 'Lost Umbrella',
+      names: [
+        'Seven Herons', 'Cider Press Hollow', 'The Drowned Orchard', 'Windfall Apples', 'Frost on the Ridge', 'Foxglove Stairs', 'Moth Meadow', 'The Slow River',
+        "The Willow's Elbow", 'Fog Before Breakfast', 'Harvest Moonrise', "The Heron's Kitchen", 'Thunder at Four', "Kingfisher's Chair", 'The Flooded Lane', 'Wild Plum Corner',
+        'Rain on Tin', "North Wind's Door", 'Nine Sycamores', 'Winter Orchard', 'Where Fireflies Wait', 'Candle in the Pines', 'The Blue Hour', 'Long Shadow Hollow',
+        "Quarryman's Stair", "Swallow's Return", 'A Field of Thistles', 'Last Light Bend', 'The Hushed Pines', 'Copper Leaf Bend', 'Owl and Lantern', 'Where Creeks Meet',
+        'The Lost Bet', 'Where Biscuit Digs', 'The Runaway Groom', 'Ring in the Pond', "The Caddie's Secret", 'The Wet Wedding', "Widow Finch's Gate", "The Founder's Nap",
+        "Stumpy's Last Dollar", 'The Night It Flooded', "The Treasurer's Sigh", "Old Barnaby's Bell", "The Ferryman's Fee", 'Midnight Mower', 'The Borrowed Mule', 'Three Stubborn Sons',
+        "The Vicar's Mulligan", "Aunt Odette's Wager", 'The Missing Trophy', 'The Unpaid Fiddler', 'One Boot Walter', "The Gardener's Truce", 'Buried Silver', 'The Goat Committee',
+        "The Major's Shortcut", 'The Dog Stayed', "Lightning's Choice", 'The Elopement', 'It Looked Shorter', 'Famous Last Swing', 'Trust the Wind', 'Nobody Lays Up',
+        'Ask the Turtle', 'The Polite Disaster', 'Bring a Boat', 'One More Ball', 'The Long Apology', 'Pride Before Water', 'Tell No One', 'The Heron Saw It'],
+      /* THE NAMES UNTIL VERSION 47. A hole bought before then has no name kept on the course (`sig.names`), so it is still called what this list called
+         it. Nothing new is named from here, and nothing here may change: it would rename a hole somebody owns. */
+      named: 47,
+      was: ['Copper Kettle', 'Lantern Walk', 'The Last Biscuit', "Fiddler's Rest", 'Old Wheelbarrow', 'The Long Goodnight', 'Tin Whistle', 'Paper Boat', 'The Clockmaker', 'Lost Umbrella',
         'Quiet Thunder', 'Blackberry Jam', 'The Candlemaker', 'Silver Teaspoon', 'Penny Bridge', 'The Storyteller', 'Lemon Slice', 'The Picnic Blanket', 'Second Helping', "Grandma's Quilt",
         'The Wishing Jar', 'Feather Pillow', 'The Tall Tale', "Cobbler's Bench", 'Apple Crate', 'The Night Kitchen', 'Rusty Gate', 'Button Box', 'The Music Teacher', 'Sleepy Fox',
         'The Honey Spoon', 'Wooden Horse', 'Pocket Watch', 'The Kite String', 'Brass Doorbell', 'Pepper Mill', 'The Sunday Hat', 'Marble Jar', 'Patchwork Lane', 'The Porch Swing'] },

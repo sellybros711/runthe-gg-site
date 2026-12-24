@@ -68,7 +68,10 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 - **Signature holes** (2026-12-23, `economy.signature`): the late game's sink. From a Tour Stop, a hole with its three steps is
   rebuilt from its own pad after hours (`buy` kind `sig`), one at a time. `course.sig` is `{ own, ord, left }`. A closed hole stays in the
   round's plan and groups walk past it (`S.shut`, `goOn`), so no tee, path or sheet moves; `S.play` is the holes that can be played.
-  `grown.js` draws the finished hole and the works. `balance.mjs signature` is the payback.
+  `grown.js` draws the finished hole and the works. `balance.mjs signature` is the payback. A hole's name is kept on the course when it is
+  bought (`sig.names`), so the list can change. One bought before version 47 has none kept and is read from the old list (`signature.was`).
+- **A decision's money is a share of the usual day** (2026-12-23, `situations`, `payOf`): `cash` and `cost` in the list are shares of the
+  same running average the goal is made from, so no choice wins the day alone and none is trivial late.
 - **A replay is lean** (`startShift(..., true)`): it skips what is only for the eye, and a test steps it beside the day.
   It leaves a group asleep until something can happen to it (`doze`, `setOff`, `hurry`), and `coast` takes the ticks where
   the whole day only counts all at once. Each cache in `sim.js` says CACHE and what clears it. `replay(..., true)` as its
@@ -95,10 +98,13 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   purchases or the fee you picked: a good buy or the right fee is how you beat it. Meeting it pays `goalBonus` at the close.
   A sale, an outing and a tournament ask for their own share (`goal.on`) and do not bend the usual day.
 
-## The quiet end of the day (2026-12-23)
+## The day that runs itself (2026-12-23)
 
 - Once the last group is off its first tee and nothing needs the player, the page runs the day `shift.fastSpeed` times as
-  fast until the gates close (then `closeSpeed`, as before). `calm()` in `main.js` is the whole rule, asked before every tick.
+  fast until the gates close (then `closeSpeed`, as before). `calm()` in `main.js` asks before every tick: your hands are off, no
+  question is open, and the sim says nobody will need you (`handsFree` in `sim.js`, which reads and changes nothing).
+- **With a hire at every station golfers can come to (`crewed`), it runs that fast from the gates opening.** One station short and
+  the day keeps normal speed until the last group is off, so a new player is never rushed.
 - A job, an open decision, a touch on the course or walking about gives normal speed back at once. A job that is run by hand
   gives it back before it can start (`shift.aheadS`), so speed never costs a golfer.
 - It is the page's clock only. The ticks, the commands and the day's checksum are the same at any speed.

@@ -7,15 +7,15 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=53';
+import { CONFIG, GAME } from './config.js?v=54';
 import { MAP } from './map.js?v=21';
-import { crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=60';
+import { crewed, handsFree, crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=61';
 import { holeGeom, playRounds } from './shot.js?v=4';
-import { makeBot } from './bot.js?v=55';
-import { createStore } from './store.js?v=59';
+import { makeBot } from './bot.js?v=56';
+import { createStore } from './store.js?v=60';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=3';
-import { createRenderer } from './render.js?v=87';
+import { createRenderer } from './render.js?v=88';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=11';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=4';   // and the second property beside map.js, which carries it
@@ -118,7 +118,7 @@ const plus = { n: 0, until: 0, t: 0 };
 function moved(d, wait) {
   if (!d) return;
   setTimeout(() => {
-    const el = $('plus'), now = performance.now(); plus.n = now < plus.until && (d > 0) === (plus.n > 0) ? plus.n + d : d; plus.until = now + 1500;
+    const el = $('plus'), now = performance.now(), same = now < plus.until && (d > 0) === (plus.n > 0); plus.n = same ? plus.n + d : d; if (!same || pace <= 1) plus.until = now + 1500;   // while the day runs fast the payments never stop: a new number every so often, not the whole day's
     el.textContent = (plus.n > 0 ? '+' : '') + money(plus.n); el.className = plus.n > 0 ? 'on' : 'on neg';
     clearTimeout(plus.t); plus.t = setTimeout(() => { el.classList.remove('on'); }, 1500);
   }, wait || 0);
@@ -289,7 +289,7 @@ const SAID = { great: 'Great day out.', plain: 'It was fine.', greens: 'The gree
 const whoOf = n => (n.critic ? 'The critic' : n.reg ? castOf(cfg, n.reg).name : cfg.golfers.types[n.type].name);
 
 /* a signature hole's own name (sim.js sigName), and when the closed one opens */
-const nameOf = ord => sigName(cfg, S.seed0, S.land, ord), reopens = () => (opensOn(S) > S.no + 1 ? 'It opens on day ' + opensOn(S) + '.' : 'It opens tomorrow.');
+const nameOf = ord => sigName(cfg, S.seed0, S.land, ord, S.sig), reopens = () => (opensOn(S) > S.no + 1 ? 'It opens on day ' + opensOn(S) + '.' : 'It opens tomorrow.');
 const shutTill = () => 'Closed until day ' + opensOn(S) + '.';
 let sigNew = '';   // one that opens in the morning
 /* what a review says. A golfer who loved the day and played a signature hole talks about it */
@@ -749,12 +749,14 @@ function lastGoal(g) {
   if (!S.staff.attendant && S.groups.some(v => v.st === 'toKeys')) { const p = ctx.map.keys.ring; return { key: 'lastkeys', text: 'Cart keys next. Wait at the barn.', x: p.x, y: p.y }; }
   return Object.assign(g, { act: 'info', open: 'rest' });
 }
+const CREWFAST = 'Your crew has it. Fast forward. Touch the course to slow down.';
 function quietGoal() {
   const info = (key, text, open) => ({ key, text, act: 'info', open, x: S.player.x, y: S.player.y }), to = (key, text, p) => ({ key, text, x: p.x, y: p.y });
   let next = null; for (const v of S.groups) if (v.st === 'sched' && v.arrive > S.tick && (!next || v.arrive < next.arrive)) next = v;
   /* in seconds of play, by tens: what a player can use. (The clock is on Your course, and a time of day here meant nothing without it) */
   const wait = next ? (next.arrive - S.tick) * TICK : 0, when = wait > 5 ? 'Next golfers in about ' + Math.max(10, Math.round(wait / 10) * 10) + ' seconds.' : 'Golfers are coming.';
   if (!S.staff.clerk) return to('next', when, ctx.map.counter);
+  if (pace > 1) return info('crew', CREWFAST, 'rest');   // the day is running fast: that comes before a green to touch up or somebody to hire, and both are said again at normal speed
   const n = nextSpend(S, ctx);
   if (n.buy && n.buy.kind === 'cand') return { key: 'hire', text: 'You can hire a ' + n.buy.job + '. Open Staff.', act: 'info', open: 'staff', staff: true, x: S.player.x, y: S.player.y };
   let low = 0; for (const o of S.play) if (S.greens[o] < cfg.mood.shaggy && (!low || S.greens[o] < S.greens[low])) low = o;
@@ -1043,27 +1045,17 @@ $('leave').addEventListener('click', () => { handsOn(); if (S && !ended) command
 /* ---- the loop: a fixed tick, drawn in between ---- */
 /* NOTHING NEEDS YOU, SO THE DAY RUNS ON (the owner, 2026-12-23; config shift.fastSpeed). calm() is asked before every tick, so the
    first one that is not calm is played at normal speed. It is the page's clock only: the ticks, the commands and the day are the same.
-   Calm is: the gates open, every group off its first tee or gone home, the sim's own goal line with no job in it, no question open,
-   nobody on their way to you, and your hands off (not walking, riding, working a ring or going to a place you picked).
-   A JOB STILL TO COME ENDS IT EARLY, so speed never costs a golfer: a group bound for the Snack Shack, or about to finish the hole
-   before it, and a group whose wait on a tee is about to want drinks, when those are yours to run. */
+   Calm is the sim's own word that nobody will need you in the next moments (sim.js handsFree: a crew on every station, from the gates
+   opening; or every group off), no question open, nobody on their way to you, and your hands off: not walking, riding, going to a place you
+   picked, or working a ring that is yours. (Standing where a hire works is not a job: they have it.) */
 let pace = 1, handT = 0;   // how fast the day runs now, and how long your hands were last on it
 function handsOn() { handT = cfg.shift.handsS; pace = 1; }
 $('view').addEventListener('pointerdown', handsOn);
 const afoot = p => p.go || p.dir >= 0 || p.vx !== 0 || p.vy !== 0;
 function calm() {
-  if (S.phase !== 'open' || handT > 0 || pin || (agent && !agent.leave) || S.work.id || afoot(S.player) || sitOpen()) return false;
-  const ahead = cfg.shift.aheadS, snack = S.fx.snack > 0 && !S.staff.cook, bev = S.bevUp && !S.staff.driver;
-  for (const g of S.groups) {
-    const st = g.st; if (st === 'gone' || st === 'off' || st === 'leave') continue;
-    if (g.hi === 0 && st !== 'play') return false;                      // still to come, or not off the first tee yet
-    if (snack && (st === 'toSnack' || st === 'snack' || (st === 'play' && g.t1 - S.tick <= ahead * cfg.shift.tick && turnNext(g)))) return false;
-    if (bev && g.bev !== g.hi && g.wo + ahead >= S.fx.bevMin && (st === 'teeWait' || (st === 'toNext' && (S.busy[g.ord] || S.teeQ[g.ord].length)))) return false;
-  }
-  return goalOf(S, ctx).key.startsWith('closing');
+  if (S.phase !== 'open' || handT > 0 || pin || (agent && !agent.leave) || (S.work.id && !crewed(S)) || afoot(S.player) || sitOpen()) return false;
+  return handsFree(S, ctx, cfg.shift.aheadS);
 }
-/* does this group stop at the shack after the hole it is on? The sim works the turn out the first time a group needs it (turnOf): until then, it might */
-function turnNext(g) { const len = g.n || ctx.route.plan.length, at = ctx.route.turns[g.s * 100 + len]; return at === undefined ? g.hi + 1 < len : g.hi + 1 === at; }
 const DRAW = { route: false, overview: false, focus: null, job: null, way: null, pads: null, you: true, rate: 1 };
 let frames = 0, frameMs = 0, ratioStep = 0, good = 0, fps = 0, tps = 0, ticksRun = 0, statT = 0;
 const RATIOS = [Math.min(devicePixelRatio || 1, 2), 1.5, 1, 0.75].filter((v, i, a) => i === 0 || v < a[0]);
@@ -1265,7 +1257,7 @@ function guide() {
       'Holes 4, 5 and 6 come in three layouts. Change one after hours.']],
     ['Seasons', ['A season is ' + cfg.seasons.length + ' days. Its score is your average star rating.', 'Reach ' + cfg.seasons.bar.muni.toFixed(1) + ' stars as a Muni and you are Course of the Year. Every chapter asks for more, and pays more.']],
     ['Your golfer', ['Menu, Your golfer: pick your skin, shirt, pants, hat, glasses and vest.', 'Some pieces are earned as your course grows. The rest are sold at the Pro Shop.']],
-    ['Your staff', ['Tap Staff. Every job is there. Post an ad for an open one. Better ads bring better people.', 'Train your people there too. Move them between jobs, or let them go.', 'A hiring agent brings the list the next morning. The day waits while you hire or send them home. Each candidate has five skills, and maybe a strength and a weakness.', 'Every job leans on two skills. They are marked on the person.', 'Skills do more than that. A charming clerk earns bigger tips. A greenskeeper with the knack cuts finer. Each person\'s page lists what they bring to the job.', 'The whole crew counts too. A charming crew warms your regulars. A crew that knows grass makes the course look better.',
+    ['Your staff', ['Tap Staff. Every job is there. Post an ad for an open one. Better ads bring better people.', 'With a hire at every station the day runs itself, and fast. Touch the course to slow it down.', 'Train your people there too. Move them between jobs, or let them go.', 'A hiring agent brings the list the next morning. The day waits while you hire or send them home. Each candidate has five skills, and maybe a strength and a weakness.', 'Every job leans on two skills. They are marked on the person.', 'Skills do more than that. A charming clerk earns bigger tips. A greenskeeper with the knack cuts finer. Each person\'s page lists what they bring to the job.', 'The whole crew counts too. A charming crew warms your regulars. A crew that knows grass makes the course look better.',
       'Pay the one you pick. They start as a ' + STEPS[0] + '. Train them to ' + STEPS[1] + ', then ' + STEPS[2] + '. Each step says what it changes. Not everyone can go all the way.', 'Tap a person in Staff to move them to another job, or to let them go.', 'A hire with a handicap of ' + hcpText(cfg.pro.maxHcp) + ' or better can be your Teaching Pro at the Driving Range. Lessons pay every morning.']],
     ['Records', ['Menu, Records: your course record, best day, longest run and trophies.', 'Menu, Milestones: the next few big goals for your course. Each pays cash the night you reach it.']]
   ];
@@ -2368,8 +2360,8 @@ function openSit() {
   $('sitText').textContent = fill(x.text, sit);
   const box = $('sitChoices'); box.textContent = '';
   x.choices.forEach((ch, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (i === 0 ? ' plain' : ''); b.disabled = !!(ch.cost && S.cash < ch.cost);
-    b.textContent = ch.label + (ch.cost ? ' · ' + money(ch.cost) : ''); { const sm = document.createElement('small'); sm.textContent = stakeText(i); b.append(sm); }
+    const cost = stakesOf(S, cfg, i).cost, b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (i === 0 ? ' plain' : ''); b.disabled = S.cash < cost;
+    b.textContent = ch.label + (cost ? ' · ' + money(cost) : ''); { const sm = document.createElement('small'); sm.textContent = stakeText(i); b.append(sm); }
     b.addEventListener('click', () => { command(S, 'choose', i); step(S, ctx); closeSheet('sit'); tell(fill(ch.say, sit), 2800, 'good', TODAY); hud(true); analytics.track('situation', { id: sit.id, pick: i }); });
     box.append(b);
   });

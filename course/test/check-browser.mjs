@@ -886,6 +886,40 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   notes.push('a tester\'s finds: "' + lost.why + '"; a decision put off was back ' + again.late.toFixed(0) + ' s after the gates opened; ' + read + ' cards and rows read for a change that is not one; the evening offered ' + (eve ? eve.night.map(p => p.pid + ' $' + p.cost).join(', ') : '?'));
 }
 
+/* ---- YOUR CREW RUNS THE DAY (the owner, 2026-12-23): with somebody at every station it runs fast from the gates opening, waits for a decision, slows
+   under a hand, stops for a sheet, and the day filed is the one its own commands give at any speed ---- */
+{
+  const sim = await import('../sim.js'), { CONFIG } = await import('../config.js'), { MAP } = await import('../map.js'), quick = CONFIG.shift.fastSpeed;
+  const mk = i => { const c = sim.newCourse(CONFIG, MAP, i); c.shiftsFiled = c.days = 19; c.take = 700; c.cash = 900; c.stars = 3.6; c.reviews = Array.from({ length: CONFIG.stars.window }, () => 3.6); for (const id of ['cart_barn', 'snack_shack']) c.unlocks[id] = 'done'; for (const r of ['clerk', 'starter', 'greenskeeper', 'attendant', 'cook']) c.staff[r] = 2; c.miles = CONFIG.milestones.list.map(m => m.id); return c; };
+  let seed = 0; for (let i = 1; i < 900 && !seed; i++) { const x = sim.startShift(mk(i), CONFIG, MAP); if (x.sit && x.sit.id === 'wedding' && !x.event) seed = i; }
+  const t = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, { device: { course: mk(seed), queue: [], uid: null, lost: false } }), p = t.page;
+  const speed = ms => p.evaluate(ms => new Promise(res => { const C = window.__course, k = C.state().tick; let last = performance.now(), t = 0; const from = last;
+    const f = now => { t += Math.min(0.1, Math.max(0, now - last) / 1000); last = now; if (now - from < ms) requestAnimationFrame(f); else res((C.state().tick - k) / 10 / t); }; requestAnimationFrame(f); }), ms);
+  const fast = () => p.waitForFunction(q => window.__course.pace() === q, quick, { timeout: 15000, polling: 20 }).then(() => true, () => false);
+  /* the gates open over a question nobody has answered: normal speed, and the line says what it waits for */
+  await p.evaluate(() => { const C = window.__course; C.scale(20); return new Promise(q => { const o = () => { if (C.state().phase !== 'dawn') { C.scale(1); q(); } else requestAnimationFrame(o); }; o(); }); });
+  const waits = await speed(700), asks = await lineSays(p, /Something came up/, 6000);
+  ok(seed && waits < 1.6 && asks, 'your crew runs the day: an open decision should hold normal speed and be on the line: ' + JSON.stringify([seed, waits, asks]));
+  await p.click('#sitBtn'); await p.waitForTimeout(450); const offer = await p.evaluate(() => [...document.querySelectorAll('#sitChoices .btn')].map(b => b.textContent)), pays = sim.stakesOf(sim.startShift(mk(seed), CONFIG, MAP), CONFIG, 1).cash;
+  ok(pays > 0 && offer[1].includes('You get $' + pays + '.'), 'a decision: what it pays should be its share of the usual day: ' + JSON.stringify([pays, offer]));
+  await p.evaluate(() => document.querySelectorAll('#sitChoices .btn')[1].click());
+  /* decided: fast, with golfers still to come, and the line says who has it, how fast, and how to slow it */
+  const came = await fast(), ran = await speed(600), line = await lineSays(p, /^Your crew has it\. Fast forward\. Touch the course to slow down\.$/, 9000), left = await p.evaluate(() => ({ n: window.__course.state().groups.filter(g => g.st === 'sched').length, phase: window.__course.state().phase, fits: (e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().right <= innerWidth)(document.getElementById('goal')) }));
+  ok(came && ran > quick * 0.6 && line && left.n > 0 && left.phase === 'open' && left.fits, 'your crew runs the day: it should run ' + quick + ' times as fast from the gates, golfers still to come, and say so: ' + JSON.stringify([came, ran, line, left]));
+  const at = await p.evaluate(() => { const v = document.getElementById('view').getBoundingClientRect(); return [v.width / 2, v.height / 2]; });
+  await p.mouse.move(at[0], at[1]); await p.mouse.down(); await p.mouse.move(at[0] - 45, at[1], { steps: 3 }); const held = await speed(400); await p.mouse.up(); const after = await speed(400), again = await fast();
+  ok(held < 1.6 && after < 1.6 && again, 'your crew runs the day: a touch should slow it, and hands off should let it run on: ' + JSON.stringify([held, after, again]));
+  await p.click('#menuBtn'); await p.waitForTimeout(200); const t0 = (await sum(p)).tick; await p.waitForTimeout(400); const still = (await sum(p)).tick === t0; await p.evaluate(() => document.getElementById('closeManage').click()); const back = await fast();
+  ok(still && back, 'your crew runs the day: Your course should stop the day, and closing it should let it run on: ' + JSON.stringify([still, back]));
+  await p.evaluate(() => window.__course.scale(4));   // the rest of the day, for the check's own time
+  await p.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 90000 }); await p.click('#nextDay');
+  const filed = await p.waitForFunction(() => { const d = JSON.parse(localStorage.getItem('rtc_course_v1')); return d.queue && d.queue.length ? d.queue[0] : null; }, null, { timeout: 15000 }).then(h => h.jsonValue()).catch(() => null);
+  const same = filed && sim.replay(mk(seed), filed.log, CONFIG, MAP, 0, true);
+  ok(same && same.result.checksum === filed.checksum && filed.log.some(c => c[1] === 'choose') && same.result.walkOffs === 0, 'your crew runs the day: the day played fast should be the one its commands give tick by tick, with nobody lost: ' + JSON.stringify(filed && [filed.checksum, same && same.result.checksum, same && same.result.walkOffs]));
+  notes.push('your crew runs the day: ' + ran.toFixed(1) + ' times as fast from the gates, ' + waits.toFixed(1) + ' over a decision, ' + held.toFixed(1) + ' under a thumb; the wedding paid $' + pays + '; checksum unchanged');
+  ok(t.errors.length === 0, 'your crew runs the day: console errors: ' + t.errors.slice(0, 4).join(' | ')); await t.context.close();
+}
+
 /* SIGNATURE HOLES (2026-12-23): bought from the hole's own pad after hours, with the card's numbers the sim's own; the hole is closed and the day's card
    says until when; it opens with its name; and a course with all eighteen is still inside the draw budget, on the Map too */
 {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { newCourse, startShift, step, endShift, makeCtx, command, migrateCourse } from '../sim.js';
+import { newCourse, startShift, step, endShift, makeCtx, command, migrateCourse, sigName } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { createStore, KEY, QUEUE_MAX } from '../store.js';
 import { handle, toCourse } from '../../functions/_course/api.js';
@@ -611,4 +611,21 @@ test('signature holes: the server keeps what its own replay bought, and a course
   const first = (await call('GET', 'state')).json.course; let sent = null; const real = db.file; db.file = (uid, r) => { sent = r; return real.call(db, uid, r); };
   const { end, log } = play(first), out = await call('POST', 'shift', { no: 1, v: CONFIG.version, checksum: end.result.checksum, log });
   assert.equal(out.json.match, true); assert.deepEqual(sent.state.sig, end.course.sig);
+});
+
+test('a day played on version 46 still files: its decision and its signature hole are played again, and the hole keeps the name it was sold under', async () => {
+  const c = newCourse(CONFIG, MAP, 5), G = CONFIG.economy.signature; Object.assign(c, { tier: 'tour', stars: 4.7, shiftsFiled: 200, days: 200, take: 20000, cash: 900000, miles: CONFIG.milestones.list.map(m => m.id) });
+  for (const h of c.holes) { h.open = true; h.green = 88; c.unlocks['hole_' + h.ord] = 'done'; c.levels['hole_' + h.ord] = 4; } for (const r of ['clerk', 'starter', 'greenskeeper']) c.staff[r] = 3;
+  c.sits = { seen: CONFIG.situations.list.filter(x => x.id !== 'wedding').map(x => [x.id, 200]) }; c.sig = { own: [3], ord: 0, left: 0 };
+  const row = () => ({ course: { state: JSON.parse(JSON.stringify(c)), stars: '4.7', cash: '900000', shifts_filed: c.shiftsFiled, seed: c.seed, schema_version: 1, name: c.name, tier: 'tour' }, holes: c.holes.map(h => ({ ord: h.ord, par: h.par, open: h.open, condition: { green: h.green, fairway: h.fairway } })) });
+  let start = toCourse(row()); for (let n = 200; n < 230 && (startShift(start, CONFIG, MAP).sit || {}).id !== 'wedding'; n++) { c.shiftsFiled = n; start = toCourse(row()); }
+  const ctx = makeCtx(start, CONFIG, MAP), S = startShift(start, CONFIG, MAP), at = MAP.places.hole_7; assert.equal(S.sit.id, 'wedding'); command(S, 'choose', 1);
+  while (S.phase !== 'after') step(S, ctx); assert.equal(S.sit.pick, 1); for (let i = 0; i < 1200 && Math.hypot(S.player.x - at.x, S.player.y - at.y) > 1; i++) { if (!S.player.go) command(S, 'goto', at.x, at.y); step(S, ctx); }
+  command(S, 'buy', 'sig', 'hole_7'); step(S, ctx); assert.equal(S.sig.ord, 7); command(S, 'end'); while (!S.done) step(S, ctx);
+  for (const v of [46, CONFIG.version]) {
+    let sent = null; const db = { open: async () => row(), file: async (uid, r) => { sent = r; return { filed: true }; } };
+    const out = await handle({ method: 'POST', sub: 'shift', uid: 'old', query: { seed: String(c.seed) }, body: { no: start.shiftsFiled + 1, v, log: S.log } }, db);
+    assert.equal(out.status, 200, JSON.stringify(out.json)); const sig = sent.state.sig; assert.equal(sig.ord, 7);
+    const old = sigName(CONFIG, c.seed, 'home', 7, { own: [7], ord: 0 }); assert.ok(G.was.includes(old)); assert.equal(sigName(CONFIG, c.seed, 'home', 7, sig) === old, v === 46); assert.ok(G.was.includes(sigName(CONFIG, c.seed, 'home', 3, sig)));
+  }
 });

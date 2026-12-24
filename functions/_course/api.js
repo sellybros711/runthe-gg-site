@@ -132,6 +132,9 @@ export async function handle({ method, sub, query, body, uid, country }, db, cfg
   const end = replay(course, body.log, cfg, map);
   if (!end) return json(400, { error: 'log' });
   const r = end.result, c = end.course;
+  /* a hole bought on a page from before names were kept was sold under the old list's name, so it keeps that one (sim.js sigName) */
+  { const here = r.travel ? c.away : c, had = course.sig && course.sig.names;
+    if (here && here.sig && here.sig.names && !(body.v >= cfg.economy.signature.named)) { if (had) here.sig.names = Object.assign({}, had); else delete here.sig.names; } }
   let filed = null;
   try {
     filed = await db.file(uid, {
