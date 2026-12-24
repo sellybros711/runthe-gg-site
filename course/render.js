@@ -1661,7 +1661,7 @@ export function createRenderer(canvas, map, cfg) {
      the file takes, then drawn again whole, with nothing rising: it was all there yesterday. */
   let GROWN = null, grownAsked = false, grownMissed = false;
   function askGrown() { if (grownAsked) return; grownAsked = true;
-    import('./grown.js?v=1').then(m => { GROWN = m; if (grownMissed && lastS) { grownMissed = false; builtOnce = false; rebuild(lastS, lastCtx); } }, () => { grownAsked = false; }); }   // it did not come: asked for again at the next build
+    import('./grown.js?v=2').then(m => { GROWN = m; if (grownMissed && lastS) { grownMissed = false; builtOnce = false; rebuild(lastS, lastCtx); } }, () => { grownAsked = false; }); }   // it did not come: asked for again at the next build
   function rebuild(S, ctx) {
     const HOLES = S.holes || map.holes;
     club = cfg.brand.club[S.brand ? S.brand.club : 'orange'] || C.accent; cartRoof();

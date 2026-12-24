@@ -16,7 +16,7 @@ let ac = null, out = null, musicBus = null, hiss = null, on = { sound: true, mus
 try { Object.assign(on, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* a browser that will not remember keeps the defaults */ }
 
 function start() {
-  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  if (ac) { if (ac.state !== 'running') { const p = ac.resume(); if (p) p.catch(() => {}); } return; }   // 'suspended', or 'interrupted': an iPhone's own word after a call
   const A = window.AudioContext || window.webkitAudioContext;
   if (!A) return;
   ac = new A(); out = ac.createGain(); out.gain.value = on.sound ? 0.6 : 0;
@@ -26,7 +26,9 @@ function start() {
   hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); { const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   musicBus = ac.createGain(); musicBus.gain.value = on.music ? 0.12 : 0; musicBus.connect(ac.destination);
 }
-for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, start, { passive: true });
+/* an iPhone lets sound start as a finger lifts, not as it lands: both are asked */
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, start, { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => { if (ac && !document.hidden) start(); });
 
 /* a tone: a shape, a pitch that can glide, a quick attack and a decay */
 function tone(type, f0, f1, t, dur, vol, bus) {
@@ -49,6 +51,7 @@ function bell(f, t, dur, vol) { tone('sine', f, 0, t, dur, vol); tone('triangle'
 
 const FX = {
   tap(t) { tone('sine', 620, 430, t, 0.05, 0.13); },                                                   // a button
+  down(t) { tone('sine', 480, 340, t, 0.035, 0.06); },                                                 // a finger landing on one: softer still
   tick(t, k) { tone('triangle', note(k) * 0.5, 0, t, 0.06, 0.1); },                                     // a work ring filling, a step at a time
   coin(t, k) { const f = note(4 + (k % 7)); tone('triangle', f, 0, t, 0.09, 0.15); tone('sine', f * 1.5, 0, t + 0.045, 0.16, 0.12); },   // one coin into the purse
   cash(t) { tone('triangle', 1320, 0, t, 0.12, 0.2); tone('triangle', 1760, 0, t + 0.07, 0.18, 0.18); },   // money, for a player with no flying coins
@@ -79,7 +82,7 @@ const FX = {
 };
 function clap(t, n, vol) { for (let k = 0; k < n; k++) noise(t + k * 0.055 + Math.random() * 0.04, 0.045, vol * (1 - k / n * 0.6), 1500 + Math.random() * 1300, 2); }
 /* the least time between two of the same sound, in seconds: a crowd of events is one sound, not a rattle */
-const GAP = { coin: 0.035, tap: 0.03, tick: 0.05, thwack: 0.12, hammer: 0.08, snip: 0.2, pop: 0.25, plop: 0.3, land: 0.35, walkoff: 0.6, poor: 0.6, birdie: 1.2, star: 0.05 }, lastFx = {};
+const GAP = { coin: 0.035, tap: 0.03, down: 0.03, tick: 0.05, thwack: 0.12, hammer: 0.08, snip: 0.2, pop: 0.25, plop: 0.3, land: 0.35, walkoff: 0.6, poor: 0.6, birdie: 1.2, star: 0.05 }, lastFx = {};
 export function fx(type, k) {
   if (!ac || !on.sound || !FX[type]) return;
   const t = ac.currentTime; if (t - (lastFx[type] === undefined ? -9 : lastFx[type]) < (GAP[type] || 0.15)) return;

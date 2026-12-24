@@ -185,7 +185,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const under44 = () => page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent !== null && !b.closest('#debug')).map(b => { const r = b.getBoundingClientRect(); return [b.id || b.textContent, Math.round(r.width), Math.round(r.height)]; }).filter(v => v[1] < 44 || v[2] < 44));
   { const few = await under44(); ok(few.length === 0, name + ': controls under 44 px on Your course: ' + JSON.stringify(few)); }
   await page.click('#moreBtn');
-  const small = await page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent !== null && !b.closest('#debug')).map(b => { const r = b.getBoundingClientRect(); return [b.id || b.textContent, Math.round(r.width), Math.round(r.height)]; }).filter(v => v[1] < 44 || v[2] < 44));
+  const small = await page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent !== null && !b.closest('#debug,.veil.out')).map(b => { const r = b.getBoundingClientRect(); return [b.id || b.textContent, Math.round(r.width), Math.round(r.height)]; }).filter(v => v[1] < 44 || v[2] < 44));
   ok(small.length === 0, name + ': controls under 44 px: ' + JSON.stringify(small));
   ok(await page.evaluate(() => document.getElementById('how').hidden), name + ': the guide is open without its button');
   /* a shared picture never shows a blocked course name on the gate sign; the player's own sign comes back after */
@@ -476,8 +476,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     notes.push(who + ': $' + w.paid + ' in, "' + w.said + '", ' + w.bits + ' small things moving at most');
     await v.context.close();
   }
-  /* ---- THE COURSE BOOK, ORGANIZED (the owner, 2026-12-10: "organized and easy to understand very quickly", "easy to
-     find and locate"): what you can afford first, three tabs, one line for a thing at several places, Find shows the
+  /* ---- BUILD, ORGANIZED (the owner, 2026-12-10: "organized and easy to understand very quickly", "easy to
+     find and locate"): the one to buy first, three tabs, one line for a thing at several places, a price shows the
      way and buys nothing, and a picture floats over each place ---- */
   const org = sim.newCourse(CONFIG, MAP, 79); org.cash = 5000; org.tier = 'public'; org.shiftsFiled = 60;   // a Public course: the rough has several stumps and boulders to clear, the repeat the one line is for
   const b = await open({ viewport: { width: 390, height: 844 } }, { device: { course: org, queue: [], uid: null, lost: false } });
@@ -487,7 +487,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await b.page.waitForTimeout(800);
   const close = await shownSpots();
   await viaMenu(b.page, 'mapBtn');
-  await b.page.waitForFunction(() => [...document.querySelectorAll('.spot')].some(e => e.style.display === 'flex'), null, { timeout: 8000 }).catch(() => {});
+  await b.page.waitForFunction(() => [...document.querySelectorAll('.spot')].some(e => e.style.display === 'flex'), null, { timeout: 8000 }).catch(() => {}); await b.page.waitForTimeout(700);   // (where they come to rest: the camera is still drawing back in the first frames)
   const badges = await shownSpots();
   /* a tap on a picture names it, at the foot of the Map, and stays there. No two stand closer than a finger. A tap on the ground closes the Map */
   const named = await b.page.evaluate(() => { const on = [...document.querySelectorAll('.spot')].filter(e => e.style.display === 'flex'), at = on.map(e => { const q = e.getBoundingClientRect(); return [q.x, q.y]; }); let near = 999; at.forEach((p, i) => at.slice(i + 1).forEach(q => { near = Math.min(near, Math.hypot(p[0] - q[0], p[1] - q[1])); })); on[0].click(); return { name: on[0].getAttribute('aria-label'), says: document.getElementById('mapHint').textContent, map: document.body.classList.contains('map'), near }; });
@@ -498,12 +498,14 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await viaMenu(b.page, 'bookBtn'); await b.page.waitForTimeout(400);
   const book = await b.page.evaluate(() => {
     const tabs = [...document.querySelectorAll('#bookTabs .tab')], many = document.querySelector('#bookList .many');
-    const out = { tabs: tabs.map(t => t.textContent), strip: document.querySelectorAll('#bookCan .buy.can').length, on: tabs.filter(t => t.classList.contains('on')).length, wide: document.getElementById('bookCan').scrollWidth > innerWidth };
-    for (const t of tabs) { t.click(); const now = [...document.querySelectorAll('#bookTabs .tab')].find(x => x.dataset.tab === t.dataset.tab); out[t.dataset.tab] = { on: now.classList.contains('on'), rows: document.querySelectorAll('#bookList > .item').length, many: document.querySelectorAll('#bookList .many').length }; }
+    const out = { tabs: tabs.map(t => t.textContent), on: tabs.filter(t => t.classList.contains('on')).length, first: document.querySelector('#bookList .item .go').className, cash: window.__course.state().cash, orange: [] };
+    for (const t of tabs) { t.click(); const now = [...document.querySelectorAll('#bookTabs .tab')].find(x => x.dataset.tab === t.dataset.tab); out[t.dataset.tab] = { on: now.classList.contains('on'), rows: document.querySelectorAll('#bookList > .item').length, many: document.querySelectorAll('#bookList .many').length };
+      const card = document.querySelector('#book .card'); out.wide = out.wide || card.scrollWidth > card.clientWidth + 1; out.orange.push(...[...card.querySelectorAll('button')].filter(e => e.offsetParent && getComputedStyle(e).backgroundColor === 'rgb(200, 72, 0)').map(e => e.textContent)); out.tall = Math.max(out.tall || 0, ...[...document.querySelectorAll('#bookList .item')].map(e => e.offsetHeight)); }
     return out;
   });
-  ok(book.tabs.length === 3 && book.on === 1, 'organized: the Course Book should have three tabs with one open (the staff has its own section): ' + JSON.stringify(book));
-  ok(book.strip > 0 && !book.wide, 'organized: with $5,000 the "You can afford" strip is empty, or wider than the phone: ' + JSON.stringify(book));
+  ok(book.tabs.length === 3 && book.on === 1, 'organized: Build should have three tabs with one open (the staff has its own section): ' + JSON.stringify(book));
+  ok(/now/.test(book.first) && book.orange.length === 1 && +book.orange[0].replace(/[^0-9]/g, '') <= book.cash && !book.wide, 'organized: with $5,000 the one to buy should be the first row, one you can pay for and the only orange price in Build, and nothing wider than the phone: ' + JSON.stringify(book));
+  ok(book.tall <= 92, 'organized: a row of Build should be short, a name and a line: ' + JSON.stringify(book));
   ok(['course', 'build', 'you'].every(t => book[t] && book[t].on), 'organized: a tab did not open: ' + JSON.stringify(book));
   const manyTab = ['course', 'build', 'you'].find(t => book[t] && book[t].many > 0);
   ok(!!manyTab, 'organized: nothing offered at several places was put on one line: ' + JSON.stringify(book));
@@ -519,10 +521,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       return { hid, shown, n: finds.length, closed: !document.getElementById('book').classList.contains('on'), pin: !!pin && Number.isFinite(pin.x), spent: cash - S.cash, bought: S.log.filter(e => e[1] === 'buy').length - buys };
     });
     ok(found.hid && found.shown && found.n > 1, 'organized: the one line did not open to its places: ' + JSON.stringify(found));
-    ok(found.closed && found.pin && found.spent === 0 && found.bought === 0, 'organized: Find should close the book, pin the pad and buy nothing: ' + JSON.stringify(found));
+    ok(found.closed && found.pin && found.spent === 0 && found.bought === 0, 'organized: a price should close Build, pin the pad and buy nothing: ' + JSON.stringify(found));
   }
   ok(b.errors.length === 0, 'organized: console errors: ' + b.errors.slice(0, 4).join(' | '));
-  notes.push('organized: ' + badges + ' pictures over places on the Map and none up close; three tabs; ' + book.strip + ' in the afford strip; one line opened to ' + (found ? found.n : '?') + ' places and Find bought nothing');
+  notes.push('organized: ' + badges + ' pictures over places on the Map and none up close; three tabs; ' + 'the one to buy first, at ' + book.orange[0] + '; one line opened to ' + (found ? found.n : '?') + ' places and a price there bought nothing');
   await b.context.close();
   /* ---- THE TOURNAMENT GROUNDS (the owner, 2026-12-10: "Before hosting pro tournaments you should have to build
      grandstands and seating around the course and other stuff required to host an event"): a Tour Stop is offered
@@ -541,13 +543,14 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       const out = {};
       for (const t of ['course', 'build']) { const b = document.querySelector('#bookTabs .tab[data-tab="' + t + '"]'); if (b) b.click(); await new Promise(r => setTimeout(r, 120));
         out[t] = [...document.querySelectorAll('#bookList .item')].map(e => ({ text: e.textContent, off: !!e.querySelector('button:disabled') })); }
+      document.getElementById('closeBook').click(); window.__course.openPlace('clubhouse'); out.pad = [...document.querySelectorAll('#placeList .item')].map(e => e.textContent).find(t => /Host The Championship/.test(t)) || '';
       return out;
     });
     const full = Math.round(CONFIG.championship.gate * (1 + CONFIG.championship.crowd * CONFIG.championship.needs.length));
     const host = (seen.course || []).find(i => /Host The Championship/.test(i.text));
-    ok(host && /Build first: /.test(host.text) && names.every(n => host.text.includes(n)) && host.text.includes('$' + full.toLocaleString('en-US') + ' at the gates'), 'grounds: the Championship should be locked and name the four builds: ' + JSON.stringify(host));
+    ok(host && [host.text, seen.pad].every(t => /Build first: /.test(t) && names.every(n => t.includes(n))) && seen.pad.includes('$' + full.toLocaleString('en-US') + ' at the gates'), 'grounds: the Championship should be locked and name the four builds, in Build and on its card, and the card say what the day pays: ' + JSON.stringify([host, seen.pad]));
     const first = CONFIG.economy.pads[CONFIG.economy.places.grounds.steps[0]].name;   // one place, built in four stages: the Build tab offers the first, once, and none of the others yet
-    ok((seen.build || []).filter(i => i.text.includes('Tournament Grounds')).length === 1 && (seen.build || []).some(i => i.text.includes('Build the ' + first)) && names.every(n => n === first || !(seen.build || []).some(i => i.text.includes('Build the ' + n))), 'grounds: the Build tab should offer the grounds\' first stage and only that: ' + JSON.stringify((seen.build || []).map(i => i.text.slice(0, 40))));
+    ok((seen.build || []).filter(i => names.some(n => i.text.startsWith(n))).length === 1 && (seen.build || []).some(i => i.text.startsWith(first)), 'grounds: the Build tab should offer the grounds\' first stage and only that: ' + JSON.stringify((seen.build || []).map(i => i.text.slice(0, 40))));
     ok(g.errors.length === 0, 'grounds: console errors: ' + g.errors.slice(0, 4).join(' | '));
     await g.context.close();
     const d = await open({ viewport: { width: 390, height: 844 } }, { device: { course: mk(true, true), queue: [], uid: null, lost: false } });
@@ -575,7 +578,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       return { open: document.getElementById('crew').classList.contains('on'), ticks: S.tick - t0, back: getComputedStyle(back).display, head: document.getElementById('crewHead').textContent, n: Object.keys(S.pools).reduce((n, k) => n + S.pools[k].c.length, 0) };
     });
     ok(held.open && held.ticks === 0 && held.back === 'none', 'the hiring agent: the list should hold the day and have no way out but a choice: ' + JSON.stringify(held));
-    ok(held.head === 'Hiring agent 1/' + held.n, 'the hiring agent: the list should page through everyone the ads brought: ' + JSON.stringify(held));
+    ok(held.head === '1 of ' + held.n, 'the hiring agent: the list should page through everyone the ads brought: ' + JSON.stringify(held));
     const hire = await h.page.evaluate(() => {
       const S = window.__course.state(), cash = S.cash, roles = Object.keys(S.pools).length;
       document.querySelector('#crewActs .btn:not(.plain)').click();
@@ -625,7 +628,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     ok(await secs() === 'miles', 'menu: one section should be open, these are: ' + await secs());
     await page.keyboard.press('Escape'); ok(!(await on('menu')), 'keyboard: Escape did not close the menu');
     await viaMenu(page, 'moreBtn'); ok(await secs() === '', 'menu: a section was still open when it was opened again: ' + await secs()); await page.keyboard.press('Escape');
-    await viaMenu(page, 'bookBtn'); ok(await on('book'), 'the Course Book did not open'); await page.keyboard.press('Escape'); ok(!(await on('book')), 'keyboard: Escape did not close the Course Book');
+    await viaMenu(page, 'bookBtn'); ok(await on('book'), 'Build did not open'); await page.keyboard.press('Escape'); ok(!(await on('book')), 'keyboard: Escape did not close Build');
     await viaMenu(page, 'moreBtn'); await page.click('#homeBtn'); await page.waitForTimeout(200);
     const behind = () => page.evaluate(() => ['top', 'foot'].filter(i => document.getElementById(i).inert).length);
     ok(await behind() === 2 && await inside('home'), 'keyboard: the game behind the home screen can still be reached');
@@ -647,7 +650,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     /* an ad says what the hire will cost, and one you could not follow through on is not lit up */
     await viaMenu(page, 'crewBtn');
     const ads = await page.evaluate(() => [...document.querySelectorAll('#staffList .acts button')].filter(b => /candidates/.test(b.textContent)).map(b => [b.className, b.textContent]));
-    ok(ads.length && ads.every(a => /Then \$\d+-\$\d+ to hire/.test(a[1]) && a[0] !== 'can') && await page.evaluate(() => !!document.querySelector('#staffList .warn')), 'staff: with $60 an ad should say what a hire costs and that the cash does not cover both: ' + JSON.stringify(ads));
+    ok(ads.length && ads.every(a => /Then \$\d+-\$\d+ to hire/.test(a[1]) && !/\bcan\b/.test(a[0])) && await page.evaluate(() => !!document.querySelector('#staffList .warn')), 'staff: with $60 an ad should say what a hire costs and that the cash does not cover both: ' + JSON.stringify(ads));
     await page.keyboard.press('Escape'); ok(!(await on('staff')), 'keyboard: Escape did not close Staff');
     /* white on a main button reads: 4.5 to 1 or better */
     const ratio = await page.evaluate(() => { const l = c => { const v = c.match(/\d+/g).slice(0, 3).map(x => x / 255).map(x => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
@@ -882,7 +885,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     for (const [where, t] of texts.out) { read++; for (const m of t.matchAll(/from (\S+) to (\S+)/gi)) if (trim(m[1]) === trim(m[2])) bad.push(where + ': ' + m[0]);
       for (const m of t.matchAll(/([$\d][\d.,]*%?)[^.,]*, (?:up from|not) ([$\d][\d.,]*%?)/g)) if (trim(m[1]) === trim(m[2])) bad.push(where + ': ' + m[0]); }
     ok(bad.length === 0, name + ': a card shows a change from a number to the same number: ' + bad.slice(0, 5).join(' | '));
-    ok(name !== 'a small course' || texts.out.some(v => /The round goes from \$/.test(v[1])), name + ': no hole says what its next step does to the price of a round');
+    for (const [where, t] of texts.out) for (const m of t.matchAll(/goes (\d+) to (\d+)|in: (\S+), not (\S+)|Golfers pay \$(0\.00) more/g)) if (m[5] || (m[1] && m[1] === m[2]) || (m[3] && m[3] === m[4])) bad.push(where + ': ' + m[0]);
+    ok(bad.length === 0, name + ': a row of Build shows a change that is not one: ' + bad.slice(0, 5).join(' | '));
+    ok(name !== 'a small course' || texts.out.some(v => v[0] === 'Build' && /Golfers pay \$\d+\.\d\d more/.test(v[1])), name + ': no hole says what its next step does to the price of a round');
     ok(texts.built.length === 0, name + ': a card reads "All built" with something still for sale: ' + texts.built.join());
     if (name !== 'a small course') {
       /* the widest numbers a purse holds, on this phone and a narrow one */
@@ -1056,6 +1061,100 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   if (ok(/Open Staff\.$/.test(kept.next || ''), 'one touch: the line did not send the player to Staff: ' + JSON.stringify(kept))) { await tap('#goalText'); await p.waitForTimeout(600); ok(await up() === 'staff', 'one touch: a tap on "Open Staff." should open it and leave it open, this is up: "' + await up() + '"'); }
   ok(t.errors.length === 0, 'a third tester: console errors: ' + t.errors.slice(0, 4).join(' | ')); await t.context.close();
   notes.push('a third tester\'s finds: a tap opens one thing and it stays; "' + stakes.says[1] + '"; "' + fee.says.slice(0, 80) + '"; "' + kept.says + '"');
+}
+
+/* ---- IT FEELS LIKE AN APP (2026-12-24), by real touch: what you tap answers as the finger lands, a sheet leaves the way it came, and on its way
+   out it holds nothing up and takes no tap ---- */
+{
+  const sim = await import('../sim.js'), { CONFIG } = await import('../config.js'), { MAP } = await import('../map.js');
+  const c = sim.newCourse(CONFIG, MAP, 84); c.cash = 700; c.shiftsFiled = 5;
+  const t = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, { device: { course: c, queue: [], uid: null, lost: false } }), p = t.page, cdp = await t.context.newCDPSession(p);
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const mid = sel => p.evaluate(s => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, sel), up = () => p.evaluate(() => [...document.querySelectorAll('.veil.on')].map(e => e.id).join());
+  const tap = async sel => { const q = await mid(sel); await touch('touchStart', q[0], q[1]); await touch('touchEnd'); };
+  /* the press: on as the finger lands, off when it slides away, and nothing happens */
+  await tap('#menuBtn'); await p.waitForFunction(() => document.getElementById('manage').classList.contains('on')); await p.waitForTimeout(600);
+  const at = await mid('#bookBtn'); await touch('touchStart', at[0], at[1]);
+  const sunk = await p.evaluate(() => { const b = document.getElementById('bookBtn'), k = getComputedStyle(b); return { dn: b.classList.contains('dn'), y: new DOMMatrixReadOnly(k.transform).m42, dark: k.filter }; });
+  for (const x of [30, 60, 100]) await touch('touchMove', at[0] + x, at[1]);
+  const off = await p.waitForFunction(() => !document.querySelector('.dn'), null, { timeout: 3000 }).then(() => true, () => false); await touch('touchEnd'); await p.waitForTimeout(1200);
+  ok(sunk.dn && sunk.y > 0 && /brightness/.test(sunk.dark) && off && await up() === 'manage', 'the press: a button should sink and darken as the finger lands, and let go if it slides off, pressing nothing: ' + JSON.stringify({ sunk, off, up: await up() }));
+  /* the way out: it is shut at once, it moves, its dim fades, and it is not in the way. (Its own clock is stopped here, to look at it half way) */
+  const out = await p.evaluate(async () => {
+    const C = window.__course, v = document.getElementById('manage'), card = v.querySelector('.card'), top = card.getBoundingClientRect().top; document.getElementById('closeManage').click(); clearTimeout(v.outT);
+    const on = v.classList.contains('on'), a = card.getAnimations()[0], d = document.getAnimations().find(q => q.effect.pseudoElement === '::before' && q.effect.target === v), ms = a && a.effect.getComputedTiming().duration;
+    for (const q of [a, d]) if (q) { q.pause(); q.currentTime = ms / 2; }
+    const half = card.getBoundingClientRect().top - top, dim = +getComputedStyle(v, '::before').opacity, seen = getComputedStyle(v).display, tick = C.state().tick;
+    const under = document.elementFromPoint(195, innerHeight - 60); for (let i = 0; i < 100 && C.state().tick < tick + 3; i++) await new Promise(r => setTimeout(r, 30));
+    return { on, ms, half, dim, seen, hit: v.contains(under), ran: C.state().tick - tick, out: v.classList.contains('out') };
+  });
+  ok(!out.on && out.ms >= 150 && out.ms <= 320 && out.half > 20 && out.dim > 0.05 && out.dim < 0.95 && out.seen === 'flex' && !out.hit, 'a sheet should slide and fade away in under a third of a second, shut from the first moment and out of the way of a tap: ' + JSON.stringify(out));
+  ok(out.out && out.ran >= 3, 'the day should run while a sheet is still on its way out: ' + JSON.stringify(out));
+  /* the finger that comes down on it again (a double tap on the cross) opens and presses nothing in it, and it opens again from there */
+  await tap('#manage #crewBtn'); await p.waitForTimeout(300); const none = await up();
+  await tap('#menuBtn'); await p.waitForFunction(() => document.getElementById('manage').classList.contains('on'), null, { timeout: 5000 }).catch(() => {}); const back = await p.evaluate(() => document.getElementById('manage').className);
+  ok(none === '' && back === 'veil on', 'a sheet on its way out took a tap, or could not be opened again: ' + JSON.stringify([none, back]));
+  /* nothing a browser does by itself: no zoom under two taps or two fingers, nothing to select, no picture to hold */
+  const web = await p.evaluate(() => { const out = []; for (const e of document.querySelectorAll('body,#home,.veil,.card,#view')) { const k = getComputedStyle(e); if (!/^(none|pan-y)$/.test(k.touchAction) || k.userSelect !== 'none') out.push((e.id || e.className || e.tagName) + ': ' + k.touchAction + ', ' + k.userSelect); } return out; });
+  ok(!web.length, 'the page can still be zoomed or selected: ' + web.join(' | '));
+  ok(t.errors.length === 0, 'the feel of an app: console errors: ' + t.errors.slice(0, 4).join(' | ')); await t.context.close();
+  notes.push('the feel of an app: a press sinks ' + sunk.y + ' px as the finger lands; a sheet leaves in ' + out.ms + ' ms, and the day ran ' + out.ran + ' ticks behind it');
+}
+
+/* ---- ONE SHEET (2026-12-24), by real touch, on the smallest phone: one head with one cross in one place, a main button that is all on the screen,
+   a drag down that puts a sheet away and one inside that scrolls it, and two questions that close only by an answer ---- */
+{
+  const sim = await import('../sim.js'), { CONFIG } = await import('../config.js'), { MAP } = await import('../map.js'), small = { viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true };
+  const ad = sim.newCourse(CONFIG, MAP, 80); ad.cash = 900; ad.shiftsFiled = 4; ad.pools = { clerk: { c: sim.candidates(CONFIG, ad.seed, 4, 'clerk', 'paper') } };
+  const t = await open(small, { device: { course: ad, queue: [], uid: null, lost: false } }), p = t.page, cdp = await t.context.newCDPSession(p);
+  const swipe = async (p, cdp, x, y0, y1, ms) => { const at = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await at('touchStart', y0); for (let i = 1; i <= 8; i++) { await at('touchMove', y0 + (y1 - y0) * i / 8); await p.waitForTimeout(ms || 40); } await at('touchEnd'); await p.waitForTimeout(700); };
+  const up = p => p.evaluate(() => [...document.querySelectorAll('.veil.on')].map(e => e.id).join()), top = (p, id) => p.evaluate(i => document.querySelector('#' + i + ' .card').getBoundingClientRect().top, id);
+  /* the main button of what is in front: all of it on the screen, and nothing over it */
+  const thumb = p => p.evaluate(() => { const v = [...document.querySelectorAll('.veil.on')].pop() || document.getElementById('home'), b = [...v.querySelectorAll('.btn')].filter(e => e.offsetParent && (!e.closest('.foot') || !e.classList.contains('plain')))[0], q = b.getBoundingClientRect(), hit = document.elementFromPoint(q.left + q.width / 2, q.bottom - 3);
+    return { of: v.id, says: b.textContent, in: q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth, hit: b === hit || b.contains(hit) }; }), seen = [];
+  /* the agent's list: no cross, no grab bar, and neither a drag, the dim nor Escape puts it away */
+  await p.waitForFunction(() => document.getElementById('crew').classList.contains('on'), null, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(700);
+  seen.push(await thumb(p));
+  const held = async (p, cdp, id) => { const y = await top(p, id), was = await up(p); await swipe(p, cdp, 187, y + 14, y + 500); await p.touchscreen.tap(187, Math.max(8, y / 2)); await p.waitForTimeout(400); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    return { was, up: await up(p), moved: Math.abs(await top(p, id) - y), bar: await p.evaluate(i => getComputedStyle(document.querySelector('#' + i + ' .head'), '::before').content, id), cross: await p.evaluate(i => [...document.querySelectorAll('#' + i + ' .x')].filter(e => e.offsetParent && /^(Close|Back)/.test(e.getAttribute('aria-label'))).length, id) }; };
+  const list = await held(p, cdp, 'crew'); ok(list.was === 'crew' && list.up === 'crew' && list.moved < 2 && list.bar === 'none' && !list.cross, 'the hiring list should close by a choice only: ' + JSON.stringify(list));
+  await p.evaluate(() => [...document.querySelectorAll('#crewActs .btn')].pop().click()); await p.waitForTimeout(500);
+  /* a sheet by the finger: a short pull springs back, one inside scrolls it, one that reaches the top comes away with it, and a flick puts it away */
+  await viaMenu(p, 'crewBtn'); await p.waitForTimeout(500); const y = await top(p, 'staff'), at = () => p.evaluate(() => document.querySelector('#staff .card').scrollTop), drag = {};
+  await swipe(p, cdp, 187, y + 14, y + 90, 60); drag.back = await up(p) === 'staff' && Math.abs(await top(p, 'staff') - y) < 2;
+  await swipe(p, cdp, 187, 560, 360); drag.scrolled = await at(); drag.stays = await up(p) === 'staff' && Math.abs(await top(p, 'staff') - y) < 2;
+  await swipe(p, cdp, 187, 330, 330 + 30); drag.less = await at(); await swipe(p, cdp, 187, 260, 640, 70); drag.over = await up(p);
+  await viaMenu(p, 'crewBtn'); await p.waitForTimeout(500); await p.evaluate(() => { document.querySelector('#staff .card').scrollTop = 200; }); await swipe(p, cdp, 187, y + 14, y + 420); drag.head = await up(p);
+  await viaMenu(p, 'crewBtn'); await p.waitForTimeout(500); await p.touchscreen.tap(187, 20); await p.waitForTimeout(400); drag.dim = await up(p);
+  ok(drag.back && drag.scrolled > 60 && drag.stays && drag.less < drag.scrolled && drag.over === '' && drag.head === '' && drag.dim === '', 'a sheet should follow the finger: spring back, scroll inside, come away at its top, and go by its head or a tap on the dim: ' + JSON.stringify(drag));
+  /* one way out, the same everywhere */
+  /* six sizes of text and no other: nothing a player reads is smaller than the smallest */
+  const SCALE = [34, 28, 22, 17, 15, 13], words = page => page.evaluate(q => { const out = [], w = document.createTreeWalker(document.body, 4); for (let n; (n = w.nextNode());) { const e = n.parentElement; if (!n.data.trim() || e.closest('svg,script,style,#debug,#loader') || !e.getClientRects().length) continue; const k = getComputedStyle(e), f = parseFloat(k.fontSize); if (k.visibility !== 'hidden' && !q.includes(f)) out.push(f + ': ' + n.data.trim().slice(0, 24)); } return [...new Set(out)]; }, SCALE), odd = [], read = async page => odd.push(...await words(page));
+  await read(p);
+  const cross = await p.evaluate(async () => { const out = [], wait = ms => new Promise(r => setTimeout(r, ms)), C = window.__course, S = C.state(); S.sit = { id: C.ctx().cfg.situations.list[0].id, pick: -1, reg: null };
+    const see = async (id, open) => { open(); await wait(500); const v = document.getElementById(id), c = v.querySelector('.card').getBoundingClientRect(), x = [...v.querySelectorAll('.x')].filter(e => e.offsetParent && /^(Close|Think|Back)/.test(e.getAttribute('aria-label'))), q = x[0].getBoundingClientRect(), g = getComputedStyle(v.querySelector('.head'), '::before'); out.push([id, x.length, Math.round(c.right - q.right), Math.round(q.top - c.top), q.width, g.width, getComputedStyle(v.querySelector('.card')).borderTopLeftRadius]); x[0].click(); await wait(300); if (v.classList.contains('on')) out.push(id + ' stayed'); };
+    const $ = id => document.getElementById(id); await see('manage', () => $('menuBtn').click()); await see('book', () => $('bookBtn').click()); await see('staff', () => $('crewBtn').click()); await see('menu', () => $('moreBtn').click()); await see('sit', () => $('sitBtn').click()); await see('place', () => C.openPlace('shop')); return out; });
+  ok(cross.length === 6 && cross.every(c => c[1] === 1 && c.slice(2).join() === cross[0].slice(2).join()), 'every sheet should have one cross and one grab bar, in the same place: ' + JSON.stringify(cross));
+  /* the Map has it too, where the menu button was, and the day runs again */
+  await viaMenu(p, 'mapBtn'); await p.waitForTimeout(300); const map = await p.evaluate(() => { const q = document.getElementById('closeMap').getBoundingClientRect(), b = document.getElementById('menuBtn'); return { on: document.body.classList.contains('map'), w: q.width, x: innerWidth - q.right, menu: getComputedStyle(b).display }; });
+  await p.click('#closeMap'); const shut = await p.evaluate(async () => { const S = window.__course.state(), t = S.tick; for (let i = 0; i < 100 && S.tick < t + 2; i++) await new Promise(r => setTimeout(r, 30)); return !document.body.classList.contains('map') && S.tick > t; });
+  ok(map.on && map.w >= 44 && map.x > 0 && map.menu === 'none' && shut, 'the Map: it should have the same cross in place of the menu button, and it should close it: ' + JSON.stringify([map, shut]));
+  /* the main button of every sheet that has one */
+  for (const [id, go] of [['place', "window.__course.openPlace('clubhouse')"], ['place', "window.__course.openPlace('shed')"], ['sit', "window.__course.state().sit = { id: window.__course.ctx().cfg.situations.list[0].id, pick: -1, reg: null }; document.getElementById('sitBtn').click()"]]) { await p.evaluate(go); await p.waitForTimeout(500); if (await up(p) === id) seen.push(await thumb(p)); else seen.push({ of: id, in: false }); await read(p); await p.keyboard.press('Escape'); await p.waitForTimeout(300); }
+  await p.evaluate(() => { const C = window.__course, S = C.state(); S.sit = null; for (const g of S.groups) g.st = 'gone'; S.queue.length = 0; C.scale(20); }); await p.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 }); await p.evaluate(() => window.__course.scale(1)); await p.waitForTimeout(900);
+  seen.push(await thumb(p)); await p.evaluate(() => document.getElementById('wholeBtn').click()); await p.waitForTimeout(600); await p.evaluate(() => { document.querySelector('#results .card').scrollTop = 0; }); await read(p);
+  seen.push(await thumb(p));
+  await p.click('#afterBtn'); await p.waitForTimeout(500); await read(p); for (const b of ['nightBuild', 'nightStaff']) { await p.evaluate(b => document.getElementById(b).click(), b); await read(p); await p.keyboard.press('Escape'); await p.waitForTimeout(260); }
+  await p.evaluate(() => { document.getElementById('menuBtn').click(); document.getElementById('moreBtn').click(); for (const e of document.querySelectorAll('#menuGrid > .btn')) if (e.nextElementSibling && e.nextElementSibling.tagName === 'DIV') { e.click(); e.nextElementSibling.classList.add('zz'); } }); await p.addStyleTag({ content: '.zz{display:block!important}' }); await read(p); await p.evaluate(() => document.getElementById('homeBtn').click()); await p.waitForTimeout(300); await read(p);
+  ok(!odd.length, 'text off the scale of six sizes (' + SCALE.join(', ') + '): ' + [...new Set(odd)].slice(0, 12).join(' | '));
+  ok(t.errors.length === 0, 'one sheet: console errors: ' + t.errors.slice(0, 4).join(' | ')); await t.context.close();
+  /* which course: the same */
+  const dev = sim.newCourse(CONFIG, MAP, 31338); dev.shiftsFiled = 3; dev.cash = 777;
+  const w = await open(small, { signedAs: 'u-sheet', device: { course: dev, queue: [], uid: null, lost: false } }), wc = await w.context.newCDPSession(w.page); await w.page.waitForFunction(() => document.getElementById('which').classList.contains('on'), null, { timeout: 15000 }).catch(() => {}); await w.page.waitForTimeout(700);
+  seen.push(await thumb(w.page)); const ask = await held(w.page, wc, 'which'); ok(ask.was === 'which' && ask.up === 'which' && ask.moved < 2 && ask.bar === 'none' && !ask.cross, 'Which course? should close by a choice only: ' + JSON.stringify(ask)); await w.context.close();
+  ok(seen.length === 7 && seen.every(q => q.in && q.hit), 'a main button is not all on a 375x667 screen: ' + JSON.stringify(seen.filter(q => !q.in || !q.hit)));
+  notes.push('one sheet: one cross in one place on ' + cross.length + ' sheets and the Map; ' + seen.length + ' main buttons all on a 375x667 screen; the list scrolled ' + drag.scrolled + ' px, then came away with the finger');
 }
 
 await browser.close(); await s.close();

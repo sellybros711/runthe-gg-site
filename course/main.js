@@ -41,7 +41,7 @@ const landName = id => cfg.clubs.lands[id].name, pc0 = v => Math.round(v * 100) 
 let moving = false;
 function moveTo(land) {
   if (moving) return; moving = true; paused = true;
-  $('results').classList.remove('on'); layLine('Traveling to ' + landName(land) + '.', 'day');
+  hide('results'); layLine('Traveling to ' + landName(land) + '.', 'day');
   const go = () => { const u = new URL(location.href); u.searchParams.set('land', land); location.replace(u); };
   if (saving) { saving.then(go, go); setTimeout(go, NEXT_WAIT); } else go();
 }
@@ -339,10 +339,10 @@ function begin() {
   if (back) { S = back.S; ctx = back.ctx; ctx.fx = fx; } else { S = startShift(course, cfg, map); store.dropDay(); }
   keptAt = S.tick; keptLog = S.log.length;
   acc = 0; ended = false; goalKey = ''; goalAt = ''; stickH = sentH = -1; bot = null; pin = null; cardFor = null; standing = null; standT = 0; sitOff = false; tip = null; nightAt = '';
-  $('place').classList.remove('on');
+  hide('place');
   if (R) { R.setHelpers(stations, looksOf, netOf, crewWork, trapsOf, sigName); R.rebuild(S, ctx); R.snapshot(S); }
   $('dayLabel').textContent = 'Day ' + S.no;
-  $('results').classList.remove('on');
+  hide('results');
   /* an old course on its first morning with three steps (sim.js toSteps): one line, said once */
   const over = course.news, moved = over ? (over.merged ? (over.steps ? 'Training and upgrades have' : 'Upgrades have') + ' fewer, bigger steps now. ' : over.steps ? 'Training has three steps now. ' : '') + (over.gone ? 'The ' + cfg.economy.training.was.job + ' has retired. ' : '') + (over.back ? money(over.back) + ' came back to you.' : '') : '';
   hush();
@@ -373,7 +373,7 @@ function dayCard() {
   const end = endShift(S, ctx, course), r = end.result;
   const ds = Math.round((r.stars - r.stars0) * 100) / 100;
   $('resTitle').textContent = 'Day ' + r.no + (r.goalMet ? ' won' : ' lost');
-  $('resCash').textContent = money(r.cash); $('resGoal').textContent = 'Goal ' + money(r.goal) + (r.goalMet ? ' \u2713' : ''); $('resGoal').setAttribute('aria-label', 'Goal ' + money(r.goal) + (r.goalMet ? ', met' : ', missed'));
+  cancelAnimationFrame(rollT); $('resCash').textContent = money(r.cash); $('resGoal').textContent = 'Goal ' + money(r.goal) + (r.goalMet ? ' \u2713' : ''); $('resGoal').setAttribute('aria-label', 'Goal ' + money(r.goal) + (r.goalMet ? ', met' : ', missed'));
   $('resFill').style.width = Math.min(100, r.goal ? r.cash / r.goal * 100 : 100) + '%'; $('resFill').classList.toggle('met', r.goalMet);
   { const t = nextGoal(end), el = $('resNextGoal'); el.textContent = t; el.hidden = !t; }
   /* why groups walked off, up here with the result and not only under the fold */
@@ -547,12 +547,21 @@ $('wholeBtn').addEventListener('click', () => { const box = $('wholeDay'), b = $
 
 /* THE DAY'S CARD PLAYS ITSELF IN: the stamp, the stars one by one, then the tune, and each record as it is read out. Its
    sounds are timed to the card's own animations (index.html). A player who asked for less motion hears the tune alone. */
+/* the day's money climbs from nothing, its bar with it, and the bar turns green as it passes the goal. A tap on the card skips to the end. */
+const ROLL_MS = 850; let rollT = 0, rollEnd = null;
+function roll() {
+  const cash = $('resCash'), fill = $('resFill'), v = S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras, at = n => { cash.textContent = money(n); fill.style.width = Math.min(100, S.goal ? n / S.goal * 100 : 100) + '%'; fill.classList.toggle('met', n >= S.goal); };
+  const t0 = performance.now() + 250; cancelAnimationFrame(rollT); rollEnd = () => { cancelAnimationFrame(rollT); rollEnd = null; at(v); };
+  const tick = now => { const q = Math.max(0, Math.min(1, (now - t0) / ROLL_MS)); if (q === 1) { rollEnd(); return; } at(Math.round(v * (1 - Math.pow(1 - q, 3)))); rollT = requestAnimationFrame(tick); };
+  at(0); rollT = requestAnimationFrame(tick);
+}
+$('results').addEventListener('pointerdown', () => { if (rollEnd) rollEnd(); });
 let curtainT = [];
 function curtain(won) {
   for (const t of curtainT) clearTimeout(t); curtainT = [];
   const up = $('results'), at = (ms, fn) => curtainT.push(setTimeout(() => { if (up.classList.contains('on')) fn(); }, ms));
   if (CALM || bot) { play(won ? 'win' : 'lose'); return; }
-  const stars = [...$('resStars').children]; let n = 0;
+  roll(); const stars = [...$('resStars').children]; let n = 0;
   at(200, () => { play('stamp'); buzz(15); });
   stars.forEach((st, i) => { if (st.className) { n++; at(400 + i * 130, () => play('star', i)); } });
   const t1 = 520 + n * 130; at(t1, () => { play(won ? 'win' : 'lose'); if (won) { buzz([20, 60, 20, 60, 50]); const c = centre($('resStars'), F0); for (let i = 0; i < 26; i++) { const a = -Math.PI * (0.08 + 0.84 * i / 25); flyEl('conf p' + i % 5, c.x, c.y, c.x + Math.cos(a) * (90 + Math.random() * 90), c.y + 120 + Math.random() * 180, (i % 5) * 26, 1050 + Math.random() * 350); } } });
@@ -564,7 +573,7 @@ function closed() {
   curtain(S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras >= S.goal);
   $('resSave').textContent = '';
   $('afterBtn').style.display = ''; $('wholeDay').hidden = true; $('wholeBtn').setAttribute('aria-expanded', 'false'); $('results').firstElementChild.scrollTop = 0;
-  $('results').classList.add('on');
+  show('results');
   /* the day waits while the card is read (a check's bot plays on through it) */
   if (!bot) { paused = true; input.release(); }
 }
@@ -590,9 +599,23 @@ function answer(b, text) { const was = b.dataset.was || (b.dataset.was = b.textC
 let pressAt = 0, frontAt = 0;
 addEventListener('pointerdown', () => { pressAt = performance.now(); }, true);
 addEventListener('click', e => { if (e.detail && layer && pressAt < frontAt && layer.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-/* every button answers the finger */
-addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('button'); if (b && !b.disabled && b.id !== 'homePlay') play('tap'); }, true);
-$('afterBtn').addEventListener('click', () => { $('results').classList.remove('on'); paused = document.hidden; last = performance.now(); showPrices(); });
+/* EVERYTHING YOU CAN TAP ANSWERS THE FINGER AS IT LANDS: it sinks and darkens (index.html, .dn) and clicks, softly, in the same frame. It
+   comes back up when the finger lifts, slides off, or starts to scroll. (An iPhone web app has no vibration: the click is all there is.) */
+let pressed = null, clicked = null, PR = null;
+function unpress() { if (pressed) pressed.classList.remove('dn'); pressed = null; }
+addEventListener('pointerdown', e => {
+  unpress(); clicked = null; const b = e.target && e.target.closest && e.target.closest('button,summary,#arrow'); if (!b || b.disabled || b.closest('#rtgauthScrim')) return;
+  pressed = b; PR = b.getBoundingClientRect(); b.classList.add('dn');
+  if (e.pointerType === 'touch' && b.id !== 'homePlay') { clicked = b; play('down'); }
+}, true);
+addEventListener('pointermove', e => { if (pressed && (e.clientX < PR.left - 14 || e.clientX > PR.right + 14 || e.clientY < PR.top - 14 || e.clientY > PR.bottom + 14)) unpress(); }, true);
+for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, unpress, true);
+/* a mouse and a key are heard as they press it */
+addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('button'); if (b && !b.disabled && b.id !== 'homePlay' && b !== clicked) play('tap'); clicked = null; }, true);
+/* THE PAGE IS NOT A PAGE: no pinch, and no menu of its own under a long press (index.html stops the rest: double tap, selecting, a picture dragged) */
+for (const ev of ['gesturestart', 'gesturechange']) addEventListener(ev, e => e.preventDefault(), { passive: false });
+if (window.matchMedia && matchMedia('(pointer:coarse)').matches) addEventListener('contextmenu', e => { if (!(e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });
+$('afterBtn').addEventListener('click', () => { hide('results'); paused = document.hidden; last = performance.now(); showPrices(); });
 /* AUTO SAVE: the day in progress is kept on this device whenever the player does something, every few seconds of play,
    and as the page is hidden or closed. Nothing is sent: the server still gets the whole day, once, when it ends. */
 const KEEP_TICKS = 50;
@@ -605,7 +628,7 @@ function finish() {
   { const sl = $('resFee').querySelector('input'); if (sl) sl.disabled = true; }   // and tomorrow's fee is set
   const end = endShift(S, ctx, course), r = end.result, debug = S.debug, open = $('results').classList.contains('on');
   opened = r.opened.slice(); sigNew = r.sig && !r.travel ? nameOf(r.sig) : '';
-  $('afterBtn').style.display = 'none'; $('nextDay').classList.remove('plain'); $('resLesson').hidden = true; $('place').classList.remove('on');
+  $('afterBtn').style.display = 'none'; $('nextDay').classList.remove('plain'); $('resLesson').hidden = true; hide('place');
   $('resSave').textContent = debug ? 'Debug tools were on. This day was not saved.' : 'Saving.';
   analytics.track('shift_end', { event: r.event || 'none', no: r.no, rounds: r.rounds, cash: r.cash, tips: r.tips, walk_offs: r.walkOffs, goal_met: r.goalMet, stuck: r.stuck, upgrades: r.upgrades, hires: r.hires });
   analytics.flush();
@@ -1040,7 +1063,7 @@ const input = createInput($('view'), $('stick'), {
 input.over($('goalText'), goalGo);
 input.over($('arrow'), () => { if (pin) goTo(pin.x, pin.y); else goalGo(); });
 for (const el of document.querySelectorAll('#top .pill')) input.over(el, () => {});
-for (const o of PRICES) { const go = (x, y, touch) => { if (touch) play('tap'); if (o.p && S && !ended) { if (placeAt(S, ctx) === o.p.pid) { cardFor = null; standT = 1; return; }   // already there: its card comes back up
+for (const o of PRICES) { const go = () => { if (o.p && S && !ended) { if (placeAt(S, ctx) === o.p.pid) { cardFor = null; standT = 1; return; }   // already there: its card comes back up
     pin = { id: o.p.pid, name: o.p.name, x: o.p.x, y: o.p.y }; goTo(o.p.x, o.p.y); } }; input.over(o.el, go); o.el.addEventListener('click', e => { if (!e.detail) go(); }); }
 $('goalText').addEventListener('click', e => { if (!e.detail) goalGo(); });   // from the keyboard: a finger or a mouse has been dealt with above
 $('leave').addEventListener('click', () => { handsOn(); if (S && !ended) command(S, 'exit'); });
@@ -1068,21 +1091,23 @@ const RATIOS = [Math.min(devicePixelRatio || 1, 2), 1.5, 1, 0.75].filter((v, i, 
 function size() { if (R) R.resize(innerWidth, innerHeight, RATIOS[ratioStep]); }
 let sizeDue = false;
 addEventListener('resize', () => { size(); if (S && !ended) hud(true); frameEdit(); if (cardFor) liftCam(cardFor); });
-/* THE BRAND'S FONTS load once the course is playable (its first tick), so they never hold up the start. When both are
-   in, the page switches to them (html.fonts) and the signs on the ground are drawn again in them. */
-let fontsAsked = false, SND = null;
+/* THE BRAND'S FONTS never hold up the first tick. When both are in, the page switches to them (html.fonts) and the signs on the ground
+   are drawn again in them. */
+let fontsAsked = false, SND = null, fontsIn = false;
+/* THEY ARE ASKED FOR AS THIS FILE STARTS, when everything the start waits for is already here, and the loading screen holds for them up to
+   FONT_MS (it is the only thing that waits: the day is playable). So nobody sees plain letters change shape. On a line slower than that they
+   swap when they land. */
+const FONT_MS = 400, fontsCome = document.fonts ? Promise.all([document.fonts.load('32px "Lilita One"'), document.fonts.load('900 26px Nunito')]).then(() => { fontsIn = true; document.documentElement.classList.add('fonts'); }, () => {}) : Promise.resolve();
 function fontsLater() {
   fontsAsked = true;
   /* a fresh launch opens on the home screen; a reload goes straight back into the day */
   let seen = false; try { seen = !!sessionStorage.getItem('rtc_home'); } catch (e) {}
-  if (!seen && !bot && !$('which').classList.contains('on')) { $('home').classList.add('first'); showHome(); }
-  if (window.__loaded) window.__loaded();   // the course is playable: lift the loading screen
+  if (!seen && !bot && !$('which').classList.contains('on')) { $('home').classList.add('first', 'wait'); showHome(); }   // (`wait`: its pieces hold still until it can be seen)
+  /* the course is playable: lift the loading screen */
+  Promise.race([fontsCome, new Promise(f => setTimeout(f, FONT_MS))]).then(() => { $('home').classList.remove('wait'); if (window.__loaded) window.__loaded(); });
   /* sound comes after the start too (sound.js): every sound is made in code, so there is nothing more to download */
-  import('./sound.js?v=2').then(m => { SND = m; paintSound(); }, () => {});
-  if (!document.fonts) return;
-  Promise.all([document.fonts.load('32px "Lilita One"'), document.fonts.load('900 26px Nunito')]).then(() => {
-    document.documentElement.classList.add('fonts'); if (R && S) R.relabel(S, ctx, true); if (S) hud(true);
-  }, () => {});
+  import('./sound.js?v=3').then(m => { SND = m; paintSound(); }, () => {});
+  fontsCome.then(() => { if (!fontsIn) return; if (R && S) R.relabel(S, ctx, true); if (S) hud(true); });
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -1173,22 +1198,22 @@ function leaveHome() {
 $('homePlay').addEventListener('click', () => { if (!homeUp()) return; play('thwack'); leaveHome(); });
 /* a tab: open that part of the menu afresh, and only that part */
 for (const b of $('home').querySelectorAll('[data-go]')) b.addEventListener('click', () => {
-  const t = $(b.dataset.go), box = t.nextElementSibling;
+  gone($('menu')); const t = $(b.dataset.go), box = t.nextElementSibling;
   if (!box.hidden) t.click();
   t.click(); box.classList.add('open');
-  $('soloTitle').textContent = b.textContent; $('closeMenu').textContent = 'Back';
-  const m = $('menu'); m.classList.add('solo', 'on'); m.setAttribute('aria-labelledby', 'soloTitle'); m.querySelector('.card').scrollTop = 0;
+  $('menuTitle').textContent = b.textContent;
+  const m = $('menu'); m.classList.add('solo'); m.querySelector('.card').scrollTop = 0; show('menu');
 });
 function endSolo() {
   const m = $('menu'), box = m.querySelector('#menuGrid > .open'); if (!m.classList.contains('solo')) return;
-  m.classList.remove('solo'); m.setAttribute('aria-labelledby', 'menuTitle'); $('closeMenu').textContent = 'Back to the course';
+  m.classList.remove('solo'); $('menuTitle').textContent = 'Menu';
   if (box) { box.classList.remove('open'); box.hidden = true; }
   paintHome();
 }
 $('homeSign').addEventListener('click', () => $('signIn').click());
 $('hSnd').addEventListener('click', () => $('sndBtn').click());
 $('hMus').addEventListener('click', () => $('musBtn').click());
-$('homeBtn').addEventListener('click', () => { $('menu').classList.remove('on'); showHome(); });
+$('homeBtn').addEventListener('click', () => { hide('menu'); showHome(); });
 function paintAcct() {
   const a = window.RTG_AUTH, s = a && a.state ? a.state() : null;
   const days = store.pending(), at = s && s.signedIn ? store.where() : 'guest';   // said as it is: 'saved to your account' only when the account has all of it
@@ -1210,7 +1235,7 @@ function reach(b) {   // once the section has been painted
 }
 /* THE ONE BUTTON (the owner, 2026-12-22): Build, Staff, the Map, the clock, the tee times and the stars, in one short sheet. Everything
    else (records, your golfer, sound, the account) is one row further, on the menu. */
-function openMenu() { shut(); $('menu').querySelector('.card').scrollTop = 0; paintAcct(); $('manage').classList.remove('on'); $('menu').classList.add('on'); paused = true; input.release(); }
+function openMenu() { gone($('menu')); shut(); $('menu').querySelector('.card').scrollTop = 0; paintAcct(); hide('manage'); openSheet('menu'); }
 function gainRow(label, was, now, cls) { const d = document.createElement('div'), b = document.createElement('b'); d.className = 'gain'; d.append(label); if (was) { const w = document.createElement('s'); w.textContent = was; b.append(w, ' \u2192 '); } b.append(now); if (cls) b.className = cls; if (now !== '') d.append(b); return d; }
 function paintManage() {
   hud(true); const box = $('manRows'); box.textContent = ''; $('manSit').hidden = !sitOpen();
@@ -1224,7 +1249,7 @@ $('menuBtn').addEventListener('click', () => { if (!S || ended) return; paintMan
 $('closeManage').addEventListener('click', () => closeSheet('manage'));
 $('moreBtn').addEventListener('click', openMenu);
 $('manSit').addEventListener('click', () => { closeSheet('manage'); openSit(); });
-$('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); endSolo(); paused = document.hidden || homeUp(); last = performance.now(); });
+$('closeMenu').addEventListener('click', () => { hide('menu', endSolo); paused = document.hidden || homeUp(); last = performance.now(); });
 /* HOW TO PLAY, behind its button (nothing opens by itself): a section a topic, every number from the config */
 function guide() {
   const e = cfg.economy, R = cfg.regulars, T = cfg.tourney, rv = cfg.rival, pub = e.tiers.public, D = cfg.decor, K = cfg.clubs;
@@ -1378,7 +1403,7 @@ function paintGear() {
   /* you, as you are dressed now: it stays in sight while you go down the lists */
   { const strip = document.createElement('div'); strip.style.cssText = 'position:sticky;top:0;z-index:1;display:flex;justify-content:center;gap:10px;padding:8px 0;background:#fff8e6';
     for (const full of [false, true]) { const url = R && R.selfie ? R.selfie(S, 128, full) : ''; if (!url) continue; const im = document.createElement('img'); im.src = url; im.alt = full ? '' : 'Your golfer';
-      im.style.cssText = 'display:block;object-fit:cover;height:112px;width:' + (full ? 67 : 112) + 'px;border-radius:18px;border:3px solid var(--deep);background:#cfe8c6'; strip.append(im); }
+      im.style.cssText = 'display:block;object-fit:cover;height:112px;width:' + (full ? 67 : 112) + 'px;border-radius:20px;background:#cfe8c6'; strip.append(im); }
     strip.style.flexWrap = 'wrap'; const said = document.createElement('p'); said.className = 'note said'; said.hidden = true; said.setAttribute('role', 'status'); said.style.cssText = 'flex:1 0 100%;margin:0;text-align:center;font-weight:900;color:#a8321f'; strip.append(said); box.append(strip); }
   for (const slot in W.slots) {
     const h = document.createElement('p'), row = document.createElement('div'); h.className = 'bk'; h.textContent = W.slots[slot]; row.className = 'opts';
@@ -1413,7 +1438,7 @@ $('backBtn').addEventListener('click', () => {
     const p = document.createElement('p'), t = document.createElement('span'), go = document.createElement('button');
     t.textContent = (b.course.brand && b.course.brand.name ? b.course.brand.name + ' · ' : '') + 'Day ' + (b.course.shiftsFiled + 1) + ' · ' + money(b.course.cash) + ' · ' + new Date(b.at).toLocaleDateString();
     go.type = 'button'; go.className = 'btn small'; go.textContent = 'Restore';
-    go.addEventListener('click', () => { if (store.restore(i)) { $('menu').classList.remove('on'); paused = document.hidden; begin(); tell('Restored. It is kept on this device.', 3000, 'good', ALWAYS); } });
+    go.addEventListener('click', () => { if (store.restore(i)) { hide('menu'); paused = document.hidden; begin(); tell('Restored. It is kept on this device.', 3000, 'good', ALWAYS); } });
     p.append(t, go); box.append(p);
   });
 });
@@ -1462,7 +1487,7 @@ $('regsBtn').addEventListener('click', () => {
 });
 $('signIn').addEventListener('click', () => { if (window.RTGAuthUI) window.RTGAuthUI.open(); });
 
-/* ---- the Course Book: everything you can build, and the way to its pad ---- */
+/* ---- Build: everything you can build, and the way to its pad ---- */
 const WHAT = { shed: 'You cut greens faster, on a faster mower.', pavilion: 'Every event pays ' + money(cfg.economy.upgrades.pavilion.pay) + ' more. One comes every ' + cfg.economy.late.every + ' days.' };
 const GROUNDS = cfg.championship.name + ' needs all four. Tournament days pay ' + Math.round(cfg.championship.crowd * 100) + '% more at the gates.';
 const BUILD = { bev_cart: 'Drinks for groups stuck on the course. They calm down and they pay.',
@@ -1475,8 +1500,25 @@ for (const id in cfg.economy.pads) if (cfg.economy.pads[id].kind === 'hole') { c
 const LAYOUT = { short: 'The lowest fee.', classic: 'A fair test. A little more a round.', signature: 'Water and sand. Golfers pay the most. Reviews love it.' };
 /* a Short hole says it is quick only where it is: a par lower than the Classic one (the groups behind wait less) */
 const layoutWhat = it => (it.layout === 'short' && it.par < map.layouts[it.hole].classic.par ? 'Groups clear it sooner, so fewer wait behind them. ' : '') + LAYOUT[it.layout];
-function openSheet(id) { $(id).classList.add('on'); paused = true; input.release(); }
-function closeSheet(id) { if (id === 'place') lookAt = null; $(id).classList.remove('on'); paused = document.hidden || homeUp(); last = performance.now(); }
+/* A SHEET LEAVES THE WAY IT CAME: it slides down and its dim fades with it (index.html, .veil.out). Only the picture takes that time. The
+   sheet is shut the moment hide() is called: `on` is gone, so the day runs, the keyboard is given back and what is behind has the next
+   tap. The sheet on its way out takes none. `then` is what has to wait until nobody can see it. */
+const OUT_MS = 220;
+function gone(el) {
+  if (!el.classList.contains('out')) return;
+  clearTimeout(el.outT); el.classList.remove('out'); el.inert = !!layer && el !== layer; el.style.removeProperty('--dim'); el.style.removeProperty('--t'); const then = el.then; el.then = null; if (then) then();
+}
+function show(id) { const el = $(id); gone(el); el.classList.add('on'); }
+function hide(id, then) {
+  const el = $(id), card = el.querySelector('.card'); if (!el.classList.contains('on')) { if (then) then(); return; }
+  const m = getComputedStyle(card).transform, y = m === 'none' ? 0 : new DOMMatrixReadOnly(m).m42, seen = !el.classList.contains('peek') && !document.hidden;   // from where it is: a thumb may have it, or it is still coming up
+  if (seen && y > 0) el.style.setProperty('--dim', getComputedStyle(el, '::before').opacity);
+  el.classList.remove('on'); card.style.animation = card.style.transition = card.style.transform = '';
+  card.style.setProperty('--y', Math.max(0, y) + 'px'); el.then = then; el.classList.add('out'); el.inert = true;
+  if (seen) el.outT = setTimeout(() => gone(el), OUT_MS + 20); else gone(el);
+}
+function openSheet(id) { show(id); paused = true; input.release(); }
+function closeSheet(id) { if (id === 'place') lookAt = null; hide(id); paused = document.hidden || homeUp(); last = performance.now(); }
 const WHO = { clerk: 'Checks groups in for you.', starter: 'Sends groups off tee 1 for you.', greenskeeper: 'Cuts the greens at dawn for you.', attendant: 'Hands out cart keys for you.',
   cook: 'Serves at the Snack Shack for you.', range_hand: 'Keeps the range in balls for you.',
   driver: 'Takes drinks to waiting groups for you.', pro: 'Gives lessons at the range.' };
@@ -1632,7 +1674,8 @@ function crewBtn(label, sub, plain, fn, off) {
   b.addEventListener('click', fn); return b;
 }
 /* a candidate you cannot pay yet says so, and by how much */
-const hireBtn = (c, fn) => (S.cash < c.fee ? crewBtn('Not yet. ' + money(c.fee - S.cash) + ' short', c.name + ' asks ' + money(c.fee) + '. You have ' + money(S.cash) + '.', false, fn, true) : crewBtn('Hire ' + c.name, '', false, fn));
+const hireBtn = (c, fn) => (S.cash < c.fee ? crewBtn('Not yet. ' + money(c.fee - S.cash) + ' short', c.name + ' asks ' + money(c.fee) + '. You have ' + money(S.cash) + '.', false, fn, true) : hireFor(crewBtn('Hire ' + c.name, '', false, fn), c.fee));
+function hireFor(b, fee) { b.insertAdjacentHTML('beforeend', COIN); b.append(money(fee)); return b; }
 /* WHAT AN AD LEADS TO: the least and the most anybody from it will ask. The sim makes tonight's list from tonight's seed (endShift), so
    these are the very people the morning brings, as asksOf already read them. (It was a guess over sixty other lists, less the
    dearest and the cheapest tenth: "$75-$140", and then somebody asked $30.) */
@@ -1642,29 +1685,27 @@ function feeSpan(role, method) {
   const a = candidates(cfg, S.seed, S.no, role, method).map(c => c.fee); return (SPANS[k] = [Math.min(...a), Math.max(...a)]);
 }
 function paintCrew() {
-  const v = crewView, RC = cfg.recruit, ST = cfg.economy.staff, acts = $('crewActs'); acts.textContent = '';
+  const v = crewView, RC = cfg.recruit, ST = cfg.economy.staff, acts = $('crewActs'), rest = $('crewMore'); acts.textContent = rest.textContent = '';
   const here = placeAt(S, ctx), buy = (kind, id) => { command(S, 'buy', kind, id); if (R) R.snapshot(S); step(S, ctx); hud(true); };
   let list, c, role, pid;
-  $('closeCrew').style.display = v.mode === 'agent' ? 'none' : ''; $('crew').classList.toggle('held', v.mode === 'agent');   // this list closes by a choice: it shows no grab bar
+  $('closeCrew').style.display = v.mode === 'agent' ? 'none' : ''; $('crew').classList.toggle('held', v.mode === 'agent');   // this list closes by a choice: no cross and no grab bar
   if (v.mode === 'agent') {
     /* every list the agent brought, one person a page. No way out but a choice. */
     list = []; for (const r in S.pools) S.pools[r].c.forEach((who, k) => list.push({ role: r, k, who }));
     if (!list.length) { v.ok = true; closeCrew(); return; }
     v.i = Math.max(0, Math.min(list.length - 1, v.i)); const e = list[v.i]; c = e.who; role = e.role;
-    $('crewHead').textContent = 'Hiring agent ' + (v.i + 1) + '/' + list.length;
+    $('crewHead').textContent = (v.i + 1) + ' of ' + list.length;
     $('crewName').textContent = c.name; $('crewJob').textContent = 'For ' + ST[role].name + (S.staff[role] ? ' · takes over the job' : '');
-    $('crewFeeK').textContent = 'Signing fee'; $('crewFee').textContent = money(c.fee);
     acts.append(hireBtn(c, () => { buy('cand', role + ':' + e.k); v.hired++; v.i = 0; paintCrew(); }));
-    acts.append(crewBtn(v.hired ? 'Done. Send the rest home' : 'No thanks. Send them home', '', true, () => { for (const r of Object.keys(S.pools)) buy('pass', r); v.ok = true; closeCrew(); }));
-    acts.append(crewBtn('Decide later', 'They wait in Staff until you do', true, () => { try { localStorage.setItem(LATER, JSON.stringify(putOff().filter(k => k.startsWith(S.seed + ':')).slice(-20).concat(Object.keys(S.pools).map(poolKey)))); } catch (x) { /* asked again tomorrow */ } v.ok = true; closeCrew(); }));
+    acts.append(crewBtn(v.hired ? 'Done' : 'No thanks', v.hired ? 'Send the rest home' : 'Send them all home', true, () => { for (const r of Object.keys(S.pools)) buy('pass', r); v.ok = true; closeCrew(); }));
+    acts.append(crewBtn('Decide later', 'They wait in Staff', true, () => { try { localStorage.setItem(LATER, JSON.stringify(putOff().filter(k => k.startsWith(S.seed + ':')).slice(-20).concat(Object.keys(S.pools).map(poolKey)))); } catch (x) { /* asked again tomorrow */ } v.ok = true; closeCrew(); }));
     $('crewSay').textContent = '"' + RC.hello[(c.look | 0) % RC.hello.length] + '"';
   } else if (v.mode === 'cands') {
     role = v.role; pid = placeOfRole(role); list = (S.pools[role] && S.pools[role].c) || [];
     if (!list.length) { closeCrew(); return; }
     v.i = Math.max(0, Math.min(list.length - 1, v.i)); c = list[v.i];
-    $('crewHead').textContent = 'Candidates ' + (v.i + 1) + '/' + list.length;
+    $('crewHead').textContent = (v.i + 1) + ' of ' + list.length;
     $('crewName').textContent = c.name; $('crewJob').textContent = 'For ' + ST[role].name + (S.staff[role] ? ' · takes over the job' : '');
-    $('crewFeeK').textContent = 'Signing fee'; $('crewFee').textContent = money(c.fee);
     acts.append(hireBtn(c, () => { buy('cand', role + ':' + v.i); closeCrew(); }));
     acts.append(crewBtn('Send them all home', '', true, () => { buy('pass', role); closeCrew(); }));
     $('crewSay').textContent = '"' + RC.hello[(c.look | 0) % RC.hello.length] + '"';
@@ -1674,38 +1715,32 @@ function paintCrew() {
     if (v.role) { v.i = Math.max(0, list.indexOf(v.role)); v.role = null; }
     v.i = Math.max(0, Math.min(list.length - 1, v.i | 0)); role = list[v.i]; pid = placeOfRole(role);
     const lv = S.staff[role] | 0; c = S.crew[role] || { name: ST[role].name, look: oldLook(role), hus: 3, foc: 3, cha: 3, gro: 3, hcp: RC.golf.fresh[1], pot: 10, up: '', down: '' };
-    $('crewHead').textContent = 'Your staff ' + (v.i + 1) + '/' + list.length;
-    $('crewName').textContent = c.name; $('crewJob').textContent = ST[role].name;
-    $('crewFeeK').textContent = 'Training'; $('crewFee').textContent = stepName(lv);
+    $('crewHead').textContent = (v.i + 1) + ' of ' + list.length;
+    $('crewName').textContent = c.name; $('crewJob').textContent = ST[role].name + ' · ' + stepName(lv);
     const items = (staffRoster(S, ctx).find(j => j.role === role) || { items: [] }).items, tr = items.find(i => i.kind === 'train');
     if (tr) acts.append(crewBtn(tr.done ? 'Fully trained' : 'Train to ' + tr.next, tr.done ? '' : money(tr.cost) + ' · ' + lessonOf(role, tr.level + 1), false, () => { buy('train', role); paintCrew(); }, tr.done || !tr.can));
-    for (const m of items.filter(i => i.kind === 'move')) acts.append(crewBtn(m.name, m.swap ? 'They trade jobs' : '', true, () => { buy('move', m.id); v.role = m.to; paintCrew(); }));
-    const f = items.find(i => i.kind === 'fire'); if (f) acts.append(crewBtn(f.name, '', true, () => { buy('fire', role); paintCrew(); }));
+    for (const m of items.filter(i => i.kind === 'move')) rest.append(crewBtn(m.name, m.swap ? 'They trade jobs' : '', true, () => { buy('move', m.id); v.role = m.to; paintCrew(); }));
+    const f = items.find(i => i.kind === 'fire'); if (f) rest.append(crewBtn(f.name, '', true, () => { buy('fire', role); paintCrew(); }));
     /* an ad for the job they hold: whoever is hired from it takes the job over */
-    if (!S.pools[role]) for (const m of items.filter(i => i.kind === 'post' && !i.waiting)) acts.append(crewBtn('Advertise for a replacement: ' + m.name, money(m.cost) + ' · ' + m.n + ' candidates · then ' + feeSpan(role, m.id.slice(role.length + 1)).map(money).join('-') + ' to hire', true, () => { buy('post', m.id); paintCrew(); }, !m.can));
+    if (!S.pools[role]) for (const m of items.filter(i => i.kind === 'post' && !i.waiting)) rest.append(crewBtn('Advertise for a replacement: ' + m.name, money(m.cost) + ' · ' + m.n + ' candidates · then ' + feeSpan(role, m.id.slice(role.length + 1)).map(money).join('-') + ' to hire', true, () => { buy('post', m.id); paintCrew(); }, !m.can));
     $('crewSay').textContent = role === 'pro' ? 'Lessons bring ' + money(lessonsOf(S, cfg)) + ' every morning.' : course.work && course.work[role] ? (course.work[role] === 1 ? '1 day on the job' : course.work[role] + ' days on the job') : '';
   }
   /* the portrait is the person as the course draws them (R.portrait); the drawn face only where that cannot be made */
   { const url = R && R.portrait ? R.portrait(c.look | 0, v.mode === 'staff', 448, true) : '', box = $('crewFace'); box.textContent = '';
     if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; box.append(im); } else box.innerHTML = faceOf(c.look); }
   const st = $('crewStats'); st.textContent = '';
-  /* FIVE SKILLS. The two this job leans on are marked. Golf reads as a handicap: lower is better. */
-  { const fit = skillsOf(cfg, role); for (const k in RC.skills) statRow(st, RC.skills[k].name, c[k], 5, fit.includes(k));
-    statRow(st, 'Handicap', skillOf(c, cfg, 'golf'), 5, fit.includes('golf'), hcpText(c.hcp)); { const top = topOf(c, cfg); statRow(st, 'Can become', 0, 0, false, stepA(top)); st.lastChild.classList.add('words'); } }
-  const tb = $('crewTraits'); tb.textContent = '';
-  for (const [key, set] of [[c.up, RC.strengths], [c.down, RC.flaws]]) if (key && set[key]) { const b = document.createElement('b'); b.textContent = set[key].name + '. '; const sp = document.createElement('span'); sp.textContent = set[key].say; const line = document.createElement('span'); line.style.display = 'block'; line.append(b, sp); b.style.display = 'inline'; tb.append(line); }
-  /* WHAT THEY BRING TO THIS JOB: every skill the job turns into something, by name, good or bad */
-  { const pk = $('crewPerks'); pk.textContent = '';
-    const lines = perksOf(c, cfg, role).map(p => ({ k: p.k, v: p.v, t: perkSay(p) }));
+  /* FIVE SKILLS. The two this job leans on come first and are marked. Golf reads as a handicap: lower is better. */
+  { const fit = skillsOf(cfg, role); for (const k of Object.keys(RC.skills).sort((a, b) => fit.includes(b) - fit.includes(a))) statRow(st, RC.skills[k].name, c[k], 5, fit.includes(k));
+    statRow(st, 'Handicap', 0, 0, fit.includes('golf'), hcpText(c.hcp)); st.lastChild.classList.add('words'); statRow(st, 'Can become', 0, 0, false, stepName(topOf(c, cfg))); st.lastChild.classList.add('words'); }
+  /* WHAT THEY BRING TO THIS JOB: every skill the job turns into something, good or bad, then what they are like, a row each */
+  { const pk = $('crewPerks'), line = (cls, what, much) => { const li = document.createElement('li'), t = document.createElement('span'), b = document.createElement('b'); li.className = cls; t.textContent = what; b.textContent = much; li.append(t, b); pk.append(li); }; pk.textContent = '';
+    for (const p of perksOf(c, cfg, role)) line(p.v > 0 ? 'up' : 'down', ...perkSay(p));
     if (role === 'pro') { const P = cfg.pro, ch = P.charm * (c.cha - 3), st = P.stroke * Math.max(0, P.maxHcp - c.hcp);
-      if (ch) lines.push({ k: 'cha', v: ch, t: 'Lessons pay ' + pct(Math.abs(ch)) + (ch > 0 ? ' more' : ' less') }); if (st) lines.push({ k: 'golf', v: st, t: 'Lessons pay ' + pct(st) + ' more' }); }
-    for (const l of lines) { const li = document.createElement('li'), b = document.createElement('b'); li.className = l.v > 0 ? 'up' : 'down';
-      b.textContent = (l.k === 'golf' ? 'Golf' : RC.skills[l.k].name) + ': '; li.append(b, l.t); pk.append(li); }
+      if (ch) line(ch > 0 ? 'up' : 'down', 'Lessons, for their charm', pct(Math.abs(ch)) + (ch > 0 ? ' more' : ' less')); if (st) line('up', 'Lessons, for their golf', pct(st) + ' more'); }
     /* and what the whole crew adds, on a hire's page */
-    if (v.mode === 'staff') for (const p of teamOf(S, cfg)) lines.push({ k: p.k, v: p.v, t: perkSay(p) + ' (whole crew)' });
-    for (const l of lines.slice(pk.children.length)) { const li = document.createElement('li'), b = document.createElement('b'); li.className = (l.v > 0 ? 'up' : 'down') + ' wide';
-      b.textContent = RC.skills[l.k].name + ': '; li.append(b, l.t); pk.append(li); }
-    $('crewPerksH').hidden = !lines.length; }
+    if (v.mode === 'staff') for (const p of teamOf(S, cfg)) { const [what, much] = perkSay(p); line(p.v > 0 ? 'up' : 'down', what + ' (whole crew)', much); }
+    for (const [key, set] of [[c.up, RC.strengths], [c.down, RC.flaws]]) if (key && set[key]) line('trait', set[key].name, set[key].say.replace(/\.$/, ''));
+    $('crewPerksH').hidden = !pk.children.length; }
   $('crewPrev').disabled = v.i <= 0; $('crewNext').disabled = v.i >= list.length - 1;
 }
 /* TRAINING, THREE STEPS BY NAME (config economy.training), and what each one changes about how that person does that job, in
@@ -1732,25 +1767,24 @@ function stepsRow(level, top) {
   STEPS.forEach((t, i) => { const b = document.createElement('i'); b.textContent = t; b.className = i + 1 <= level ? 'on' : i + 1 > top ? 'off' : ''; el.append(b); });
   el.setAttribute('aria-label', stepName(level) + ' of ' + STEPS[top - 1]); return el;
 }
-/* how each thing a skill moves reads on a person's page: a whole plain thought, for better (`up`) or for worse */
+/* how each thing a skill moves reads on a person's page: what it is, and how much better (`up`) or worse */
 const pct = v => (Math.round(v * 1000) / 10) + '%', usd = v => '$' + v.toFixed(2), secs = v => (Math.round(v * 10) / 10) + 's', n1 = v => Math.round(v * 10) / 10;
-const waits = at => (v, up) => (up ? 'Groups wait ' + secs(v) + ' longer ' + at + ' before they leave' : 'Groups give up ' + secs(v) + ' sooner ' + at), more = (what, f) => (v, up) => what + ' ' + f(v) + (up ? ' more' : ' less');
-const PERK = { tip: more('Tips are', pct), patCounter: waits('at the counter'), patTee: waits('on the tee'), patCourse: waits('on the course'),
-  fee: more('Fees are', pct), snack: more('A golfer spends', usd), bar: more('A golfer spends', usd), rental: more('A golfer pays', usd), range: more('A golfer spends', usd),
-  practice: more('A golfer pays', usd), cut: (v, up) => 'Greens are cut ' + n1(v) + (up ? ' finer' : ' rougher'), greens: (v, up) => 'Cuts ' + n1(v) + (up ? ' more' : ' fewer') + (n1(v) === 1 ? ' green' : ' greens') + ' a dawn', wear: (v, up) => 'Greens wear ' + pct(v) + (up ? ' slower' : ' faster'),
-  pace: (v, up) => 'Golfers play ' + pct(v) + (up ? ' quicker' : ' slower'), design: (v, up) => 'The course looks ' + pct(v) + (up ? ' better' : ' worse'), love: (v, up) => 'Happy regulars warm up ' + n1(v) + (up ? ' more' : ' less') };
-const WHERE = { snack: ' at the snack shack', bar: ' at the bar', rental: ' for a cart', range: ' at the range', practice: ' to warm up' };
-const perkSay = p => PERK[p.stat](Math.abs(p.v), p.v > 0) + (WHERE[p.stat] || '');
+const waits = at => (v, up) => ['Groups ' + (up ? 'wait ' : 'give up ') + at, secs(v) + (up ? ' longer' : ' sooner')], more = (what, f) => (v, up) => [what, f(v) + (up ? ' more' : ' less')], how = (what, f, a, b) => (v, up) => [what, f(v) + ' ' + (up ? a : b)];
+const PERK = { tip: more('Tips', pct), patCounter: waits('at the counter'), patTee: waits('on the tee'), patCourse: waits('on the course'),
+  fee: more('Green fees', pct), snack: more('Each golfer at the snack shack', usd), bar: more('Each golfer at the bar', usd), rental: more('Each golfer for a cart', usd), range: more('Each golfer at the range', usd),
+  practice: more('Each golfer to warm up', usd), cut: how('Greens are cut', n1, 'finer', 'rougher'), greens: how('Greens cut at dawn', n1, 'more', 'fewer'), wear: how('Greens wear', pct, 'slower', 'faster'),
+  pace: how('Golfers play', pct, 'quicker', 'slower'), design: how('The course looks', pct, 'better', 'worse'), love: how('Happy regulars warm up', n1, 'more', 'less') };
+const perkSay = p => PERK[p.stat](Math.abs(p.v), p.v > 0);
 /* a hire from before recruiting has no face of their own on file: this is the one the course draws them with (render.js, the hires) */
 const oldLook = role => 901 + Object.keys(cfg.economy.staff).indexOf(role);
-function openCrew(v) { crewView = v; if ($('place').classList.contains('on')) closeSheet('place'); if ($('menu').classList.contains('on')) $('menu').classList.remove('on'); $('staff').classList.remove('on'); paintCrew(); if (crewView) openSheet('crew'); }
+function openCrew(v) { crewView = v; if ($('place').classList.contains('on')) closeSheet('place'); hide('menu'); hide('staff'); paintCrew(); if (crewView) openSheet('crew'); }
 function closeCrew() { const v = crewView; if (v && v.mode === 'agent' && !v.ok) return;   /* the agent's list closes by a choice only */
   if (v && v.mode === 'agent' && agent) agent.leave = true;
   crewView = null; closeSheet('crew'); if (v && v.from === 'staff') openStaff(); else if (v && v.pid && placeAt(S, ctx) === v.pid) { paintPlace(v.pid); openSheet('place'); liftCam(v.pid); } }
 $('crewPrev').addEventListener('click', () => { if (crewView) { crewView.i--; paintCrew(); } });
 $('crewNext').addEventListener('click', () => { if (crewView) { crewView.i++; paintCrew(); } });
 $('closeCrew').addEventListener('click', closeCrew);
-$('crewBtn').addEventListener('click', () => { if (S && !ended) { $('manage').classList.remove('on'); openStaff(); } });
+$('crewBtn').addEventListener('click', () => { if (S && !ended) { hide('manage'); openStaff(); } });
 $('nightStaff').addEventListener('click', () => { if (S && !ended) openStaff(); });
 $('closeStaff').addEventListener('click', () => closeSheet('staff'));
 /* THE STAFF SECTION (the owner, 2026-12-11: "You should not have to post ads for different parts of your course. It
@@ -1764,7 +1798,7 @@ function openStaff() { paintStaff(); openSheet('staff'); analytics.track('staff_
 function paintStaff() {
   const box = $('staffList'), ST = cfg.economy.staff; box.textContent = ''; $('staffCash').textContent = money(S.cash);
   const ros = staffRoster(S, ctx).filter(j => !j.hidden), team = ros.filter(j => j.open && j.level > 0), free = ros.filter(j => j.open && !j.level), shut = ros.filter(j => !j.open), wait = ros.filter(j => j.open && S.pools[j.role]);
-  $('staffNote').textContent = team.length + ' of ' + (team.length + free.length) + ' jobs filled. Post ads, hire, train and move people here.';
+  $('staffNote').textContent = team.length + ' of ' + (team.length + free.length) + ' jobs filled. Hire, train and move people.';
   const head = t => { const h = document.createElement('h3'); h.textContent = t; box.append(h); };
   const none = t => { const p = document.createElement('p'); p.className = 'none'; p.textContent = t; box.append(p); };
   const job = (look, uniform, small, title, text, cls) => {
@@ -1775,12 +1809,12 @@ function paintStaff() {
     sm.textContent = small; h.append(sm, title); p.textContent = text; el.append(pic, h, p, acts); box.append(el);
     return acts;
   };
-  const act = (acts, label, sub, can, fn, off) => { const b = document.createElement('button'); b.type = 'button'; b.className = can ? 'can' : ''; b.textContent = label; b.disabled = !!off;
+  const act = (acts, label, sub, can, fn, off) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'go' + (can ? ' can' : ''); b.textContent = label; b.disabled = !!off;
     if (sub) { const sm = document.createElement('small'); sm.textContent = sub; b.append(sm); } b.addEventListener('click', fn); acts.append(b); };
   /* candidates an ad brought */
   if (wait.length) { head('Waiting to meet you');
     for (const j of wait) { const n = S.pools[j.role].c.length, acts = job(S.pools[j.role].c[0].look, false, j.name, n === 1 ? '1 candidate' : n + ' candidates', 'The cheapest asks ' + money(S.pools[j.role].c.reduce((n, c) => Math.min(n, c.fee), Infinity)) + '. They wait here until you hire one or send them home.');
-      act(acts, 'Meet them', '', true, () => openCrew({ mode: 'cands', role: j.role, i: 0, from: 'staff' })); } }
+      act(acts, 'Meet them', '', true, () => openCrew({ mode: 'cands', role: j.role, i: 0, from: 'staff' })); if (j === wait[0]) acts.lastChild.classList.add('now'); } }
   /* the people you have */
   head('Your team');
   if (!team.length) none('Nobody yet. Post a job below.');
@@ -1788,7 +1822,7 @@ function paintStaff() {
     const who = j.who, tr = j.items.find(i => i.kind === 'train'), acts = job(who ? who.look : oldLook(j.role), true, j.name, who ? who.name : j.name, WHO[j.role] || '');
     if (tr) { const top = topOf(who, cfg), next = document.createElement('p'); next.className = 'next'; next.textContent = !tr.done ? 'Next, ' + tr.next + ': ' + lessonOf(j.role, j.level + 1) : top < STEPS.length ? 'This is as far as they go. Better ads bring people who can become ' + stepA(STEPS.length) + '.' : 'As good as they get.'; acts.before(stepsRow(j.level, top), next); }
     if (tr) act(acts, tr.done ? 'Fully trained' : 'Train to ' + tr.next, tr.done ? '' : money(tr.cost), tr.can, () => { staffBuy('train', j.role); paintStaff(); }, tr.done || !tr.can);
-    act(acts, 'Move or let go', '', false, () => openCrew({ mode: 'staff', role: j.role, from: 'staff' }));
+    act(acts, 'Move or let go', '', true, () => openCrew({ mode: 'staff', role: j.role, from: 'staff' }));
   }
   /* the jobs nobody holds */
   const open = free.filter(j => !S.pools[j.role]);
@@ -1867,17 +1901,15 @@ function row(it, button, here) {
   const h = document.createElement('h3'), p = document.createElement('p'), ico = document.createElement('div'), k = ICON[it.kind] ? it.kind : 'up';
   ico.className = 'ico k-' + k; ico.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>';
   h.textContent = titleOf(it, here); p.textContent = whatOf(it);
-  /* in the book, a tile says where it is: five places can each have a sign on the gate */
-  if (!here && it.place && h.textContent.indexOf(it.place) < 0) { const at = document.createElement('small'); at.textContent = it.place; h.prepend(at); }
   el.append(ico, h, button, p);
   if (it.kind === 'up' || (it.kind === 'gm' && it.level)) { const pips = document.createElement('div'); pips.className = 'pips'; const k = it.costs ? 1 : 0; for (let i = 1; i <= it.max - k; i++) { const d = document.createElement('i'); if (i <= it.level - k) d.className = 'on'; pips.append(d); } el.append(pips); }
   if (it.step) { const pips = document.createElement('div'); pips.className = 'pips'; for (let i = 1; i <= it.of; i++) { const d = document.createElement('i'); if (i < it.step) d.className = 'on'; pips.append(d); } el.append(pips); }
   return el;
 }
-/* THE COURSE BOOK, ORGANIZED (the owner, 2026-12-10: "organized and easy to understand very quickly", "easy to find
-   and locate"). It was one list, over seven phone screens long by day 35. Now: what your cash buys right now is a
-   strip at the top, the rest is four tabs with a count of what you can afford in each, a thing offered at several
-   places is one line that opens, and what is finished folds away at the bottom. Nothing here buys: Find shows the way. */
+/* BUILD, ORGANIZED (the owner, 2026-12-10: "organized and easy to understand very quickly", "easy to find
+   and locate"). It was one list, over seven phone screens long by day 35. Now: three tabs with a count of what you can
+   afford in each, a short row a thing with the one to buy first, a thing offered at several places is one line that opens,
+   and what is finished folds away at the bottom. Nothing here buys: a price shows the way to its pad. */
 const BOOK_TABS = [['course', 'Course'], ['build', 'Buildings'], ['you', 'You']];   // the staff has a section of its own (paintStaff)
 const STAFF_KIND = { post: 1, cand: 1, hire: 1, train: 1, job: 1, pass: 1, move: 1, fire: 1 }, MINE = { go: 1 };
 const tabOf = it => (MINE[it.id] ? 'you' : /^hole_|^ob:/.test(it.pid || '') || it.kind === 'land' || it.kind === 'gm' || it.kind === 'tier' || it.kind === 'tourney' || it.kind === 'champ' || it.kind === 'clear' || it.kind === 'sig' ? 'course' : 'build');
@@ -1891,13 +1923,53 @@ function showWay(to) {
   clearTimeout(wayTimer); wayTimer = setTimeout(() => { if (lookAt === look) lookAt = null; }, 1500);
 }
 function findIt(it) { pin = { id: it.pid, name: it.place || '', x: it.x, y: it.y }; closeSheet('book'); showWay(pin); analytics.track('book_find', { id: it.pid }); }
-function findBtn(it, label) {
-  const go = document.createElement('button'); go.type = 'button'; go.className = 'go' + (it.can ? ' can' : '');
-  go.textContent = label || 'Find'; const c = document.createElement('small'); c.textContent = money(it.cost); go.append(c);
+function findBtn(it) {
+  const go = document.createElement('button'); go.type = 'button'; go.className = 'go pay' + (it.can ? ' can' : ''); go.textContent = money(it.cost); go.setAttribute('aria-label', 'Find it: ' + money(it.cost));
   return go;
 }
+/* ONE SHORT LINE A ROW: the one number of this purchase that says the most, worked out by the sim as its card does (upWhat, gainsOf). What
+   shuts it comes first. Where the number would not move, the next one is said. A thing with no number says its first sentence. */
+const first = t => (/^.*?[.!](?= |$)/.exec(t) || [t])[0].replace(/\.$/, '');
+function briefOf(it) {
+  const E = cfg.economy, id = it.id, u = E.upgrades[id], l = it.kind === 'build' ? 0 : it.level | 0, k = l + 1, gk = !!S.staff.greenskeeper, up1 = (t, a, b) => (String(a) !== String(b) ? t(a, b) : '');
+  if (it.kind === 'tier' && it.locked) return 'Needs ' + it.holes + ' holes and ' + it.stars.toFixed(1) + ' stars';
+  if (it.kind === 'champ' && it.needs && it.needs.length) return 'Build first: ' + it.needs.map(n => E.pads[n].name).join(', ');
+  if ((it.kind === 'champ' || it.kind === 'tourney') && it.wait > 0 && !it.shut) return 'Ready in ' + some(it.wait, 'day', 'days');
+  if (it.kind === 'champ' && !it.shut) return money(it.gate || cfg.championship.gate) + ' at the gates';
+  if (it.kind === 'tourney' && !it.shut) return Math.round((cfg.tourney.groups - 1) * 100) + '% more groups';
+  if (it.need) return first(it.need);
+  if (it.kind === 'sig') return 'Golfers pay ' + E.signature.pays + ' times as much here';
+  if (it.kind === 'gm') return 'Sends ' + pc0(it.next) + ' of a usual day';
+  if (it.kind === 'land') return 'A second club by the sea';
+  if (it.kind === 'clear') return it.blocks ? first(whatOf(it)) : 'Reviews like it';
+  let say = '';
+  if (id === 'cart_barn') { const a = cartsAt(S, ctx, l), b = cartsAt(S, ctx, k), q = Math.round(a.roundS - b.roundS); say = q > 0 ? 'Rounds go ' + some(q, 'second', 'seconds') + ' faster' : b.cap > a.cap ? some(b.cap - a.cap, 'more tee time', 'more tee times') + ' a day' : some(b.fleet - a.fleet, 'more cart', 'more carts'); }
+  else if (id === 'shed') { const a = greensAt(S, ctx, { shed: l }), b = greensAt(S, ctx, { shed: k }); say = (gk && up1((x, y) => 'Greens cut to ' + y + ' of 100', n1(a.fine), n1(b.fine))) || up1((x, y) => 'You cut a green in ' + y + 's, not ' + x + 's', S.fx.mow.toFixed(1), Math.max(0.1, S.fx.mow - u.mow).toFixed(1)); }
+  else if (id === 'irrigation') say = 'Greens wear ' + pc0(E.late.soft + (l ? u.soft * (k - 1) : 0)) + ' less';
+  else if (id === 'fleet') say = up1((x, y) => 'Mends ' + y + ' points of wear', Math.round(greensAt(S, ctx, { fleet: l }).mends), Math.round(greensAt(S, ctx, { fleet: k }).mends));
+  else if (it.kind === 'build') { const each$ = (E.food[id] !== undefined || E.practice[id] !== undefined) && eachSpends(S, cfg, id); say = each$ ? 'About ' + each(each$) : cfg.championship.needs.includes(id) ? 'Tournament gates pay ' + Math.round(cfg.championship.crowd * 100) + '% more' : ''; }
+  else if (it.kind !== 'up') say = '';
+  else if (u.hole) { const c = v => Math.round(v * 100), d = c(feeOf(iff(id, k), ctx)) - c(feeOf(S, ctx)); say = d > 0 ? 'Golfers pay ' + n2(d / 100) + ' more' : ''; }
+  else if (id === 'go') say = pc0(u.speed * l) + ' faster than on day 1';
+  else if (id === 'shop') { const at = n => (S.fx.checkin / Math.max(0.2, 1 - u.checkin * (l - 1)) * Math.max(0.2, 1 - u.checkin * (n - 1))).toFixed(2); say = up1((x, y) => 'Check in: ' + y + 's, not ' + x + 's', at(l), at(k)); }
+  else if (id === 'clubhouse') say = 'Every fee goes up ' + pc0(u.fee);
+  else if (id === 'gardens') { const at = o => Math.round(Math.min(1, lookNow(S, cfg, o)) * 100); say = up1((x, y) => 'The look goes ' + x + ' to ' + y, at(), at({ gardens: k })) || up1((x, y) => 'Prestige ' + x + ' to ' + y, pres(), pres({ gardens: k })); }
+  else if (id === 'parking') say = pc0(u.bookings) + ' more groups want in';
+  else if (id === 'lounge') say = u.seats + ' new members at once';
+  else if (id === 'caddies') say = u.each + ' more caddies';
+  else if (id === 'first_tee') say = 'Tournaments pay ' + pc0(u.field) + ' more';
+  else if (id === 'pavilion') say = 'Every event pays ' + money(u.pay) + ' more';
+  return say || first(whatOf(it).replace(addsOf(it), ''));
+}
+/* a row of Build: its picture, its name, that line, and its price. Finished ones keep their level's word */
+const bookName = it => (it.kind === 'up' && (!it.costs || it.id === 'go') ? it.name : it.done ? titleOf(it) : it.kind === 'build' && !it.layout ? it.name : titleOf(it, !it.layout));
+function bookRow(it, button, line) {
+  const el = document.createElement('div'), h = document.createElement('h3'), p = document.createElement('p'), ico = document.createElement('div'), k = ICON[it.kind] ? it.kind : 'up';
+  el.className = 'item' + (it.done ? ' done' : ''); ico.className = 'ico k-' + k; ico.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>';
+  h.textContent = bookName(it); p.textContent = line; el.append(ico, h, button, p); return el;
+}
 function paintBook() {
-  const box = $('bookList'), tabs = $('bookTabs'), strip = $('bookCan'); box.textContent = ''; tabs.textContent = ''; strip.textContent = '';
+  const box = $('bookList'), tabs = $('bookTabs'); box.textContent = ''; tabs.textContent = '';
   $('bookCash').textContent = money(S.cash);
   /* one line for a thing offered at several places: the same words at the same price */
   const all = shopList(S, ctx).filter(it => !STAFF_KIND[it.kind]), lines = [], seen = {};
@@ -1906,45 +1978,42 @@ function paintBook() {
     if (g) { g.items.push(it); if (it.can) g.can = true; }
     else { const line = { tab: tabOf(it), it, items: [it], can: !!it.can, done: !!it.done }; if (k) seen[k] = line; lines.push(line); }
   }
-  /* what your cash buys right now, in the order the evening's prices are picked (night): what you can pay for with a hire's money kept back, a big
-     goal, the day's lesson, the sim's next step, then the dearest. A stump is never first while there is something better */
+  /* THE ONE TO BUY has a list of its own at the top of its tab, and it is the only orange price here. It is picked in the order the evening's prices are (night):
+     what you can pay for with a hire's money kept back, a big goal, the day's lesson, the sim's next step, then the dearest. A stump is never
+     first while there is something better */
   const owe = owedOf(S, ctx), step1 = nextSpend(S, ctx).buy, wayOf = it => (tip && tip.pid === it.pid && (!tip.it || tip.it.id === it.id) ? 2 : step1 && step1.pid === it.pid && step1.id === it.id ? 1 : 0);
   const rank = (a, b) => (a.cost + owe > S.cash ? 1 : 0) - (b.cost + owe > S.cash ? 1 : 0) || (bigGoal(b) ? 1 : 0) - (bigGoal(a) ? 1 : 0) || wayOf(b) - wayOf(a) || worth(a, b);
-  const can = lines.filter(l => l.can && !l.done).sort((a, b) => rank(a.it, b.it)), next = lines.find(l => !l.done);
-  const head = document.createElement('h3'); head.textContent = can.length ? 'You can afford' : 'Nothing in reach yet'; strip.append(head);
-  const rowEl = document.createElement('div'); rowEl.className = 'row'; strip.append(rowEl);
-  for (const l of (can.length ? can.slice(0, 6) : next ? [next] : [])) {
-    const it = l.items.find(i => i.can) || l.it, chip = document.createElement('button'), t = document.createElement('b'), at = document.createElement('small'), c = document.createElement('i');
-    chip.type = 'button'; chip.className = 'buy' + (l.can ? ' can' : '');
-    t.textContent = titleOf(it, true); at.textContent = l.items.length > 1 ? l.items.length + ' places' : it.place || ''; c.textContent = money(it.cost);
-    chip.append(t, at, c); chip.addEventListener('click', () => findIt(it)); rowEl.append(chip);
-  }
+  const can = lines.filter(l => l.can && !l.done).sort((a, b) => rank(a.it, b.it)), next = lines.find(l => !l.done), best = can[0] && can[0].it.cost + owe <= S.cash ? can[0] : null;
+  $('bookSay').textContent = can.length ? 'Tap a price and we show you the way.' : 'Nothing in reach yet. Tap a price to find it.';
   if (!bookTab) bookTab = (can[0] || next || { tab: 'course' }).tab;
   for (const [id, name] of BOOK_TABS) {
     const b = document.createElement('button'), n = lines.filter(l => l.tab === id && l.can && !l.done).length;
     b.type = 'button'; b.className = 'tab' + (id === bookTab ? ' on' : ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', id === bookTab ? 'true' : 'false'); b.dataset.tab = id; b.textContent = name;
     if (n) { const dot = document.createElement('i'); dot.textContent = n; b.append(dot); }
-    b.addEventListener('click', () => { bookTab = id; paintBook(); });
+    b.addEventListener('click', () => { bookTab = id; paintBook(); $('book').querySelector('.card').scrollTop = 0; });
     tabs.append(b);
   }
-  const mine = lines.filter(l => l.tab === bookTab), open = mine.filter(l => !l.done), done = mine.filter(l => l.done);
-  if (!open.length) { const none = document.createElement('p'); none.className = 'none'; none.textContent = done.length ? 'All done here.' : 'Nothing here yet.'; box.append(none); }
-  for (const l of open) {
-    if (l.items.length === 1) { const go = findBtn(l.it); go.addEventListener('click', () => findIt(l.it)); box.append(row(l.it, go)); continue; }
+  const mine = lines.filter(l => l.tab === bookTab), open = mine.filter(l => !l.done && l !== best), done = mine.filter(l => l.done);
+  if (!open.length && !mine.includes(best)) { const none = document.createElement('p'); none.className = 'none'; none.textContent = done.length ? 'All done here.' : 'Nothing here yet.'; box.append(none); }
+  const list = name => { if (name) { const h = document.createElement('h3'); h.textContent = name; box.append(h); } const g = document.createElement('div'); g.className = 'grp'; box.append(g); return g; }, top = mine.includes(best);
+  let grp = null;
+  for (const l of (top ? [best] : []).concat(open)) {
+    if (l === best) grp = list('Best for you now'); else if (!grp || (top && l === open[0])) grp = list(top ? 'More to build' : '');
+    const go = findBtn(l.it); if (l.can) go.classList.add('can'); if (l === best) go.classList.add('now');
+    if (l.items.length === 1) { go.addEventListener('click', () => findIt(l.it)); grp.append(bookRow(l.it, go, briefOf(l.it))); continue; }
     /* several places: one line, and the places under it when asked */
-    const go = findBtn({ can: l.can, cost: l.it.cost }, 'Show'), el = row(l.it, go, true), at = document.createElement('small'), sub = document.createElement('div');
-    at.textContent = l.items.length + ' places'; el.querySelector('h3').prepend(at); el.classList.add('many');
-    sub.className = 'sub'; sub.hidden = true;
+    const el = bookRow(l.it, go, l.items.length + ' places. ' + briefOf(l.it)), sub = document.createElement('div'); el.classList.add('many');
+    sub.className = 'sub'; sub.hidden = true; go.setAttribute('aria-label', 'Show ' + l.items.length + ' places: ' + money(l.it.cost)); go.setAttribute('aria-expanded', 'false');
     for (const it of l.items) { const r = document.createElement('div'), n = document.createElement('b'), f = findBtn(it); n.textContent = it.place || ''; f.addEventListener('click', () => findIt(it)); r.append(n, f); sub.append(r); }
-    go.addEventListener('click', () => { sub.hidden = !sub.hidden; go.firstChild.textContent = sub.hidden ? 'Show' : 'Hide'; });
-    box.append(el, sub);
+    go.addEventListener('click', () => { sub.hidden = !sub.hidden; go.setAttribute('aria-expanded', String(!sub.hidden)); });
+    grp.append(el, sub);
   }
   if (done.length) {
-    const fold = document.createElement('button'), list = document.createElement('div'); fold.type = 'button'; fold.className = 'fold'; fold.textContent = 'Done · ' + done.length; list.hidden = true;
+    const fold = document.createElement('button'), list = document.createElement('div'); fold.type = 'button'; fold.className = 'more fold'; fold.textContent = 'Done · ' + done.length; fold.setAttribute('aria-expanded', 'false'); list.className = 'grp'; list.hidden = true;
     for (const l of done) { const it = l.it, go = document.createElement('button'); go.type = 'button'; go.className = 'go'; go.disabled = true;
       go.textContent = it.kind === 'hire' ? 'Hired' : it.kind === 'post' ? 'Posted' : it.kind === 'land' ? 'Yours' : it.kind === 'tier' || it.kind === 'tourney' || it.kind === 'champ' ? 'Soon' : 'Max';
-      list.append(row(it, go)); }
-    fold.addEventListener('click', () => { list.hidden = !list.hidden; });
+      list.append(bookRow(it, go, '')); }
+    fold.addEventListener('click', () => { list.hidden = !list.hidden; fold.setAttribute('aria-expanded', String(!list.hidden)); });
     box.append(fold, list);
   }
 }
@@ -2273,38 +2342,45 @@ function stand(dt) {
   if (standT > 0.35) { cardFor = pid; moreFor = tip && tip.fee && tip.pid === pid ? pid : ''; paintPlace(pid); $('place').querySelector('.card').scrollTop = 0; openSheet('place'); liftCam(pid); analytics.track('place_open', { id: pid }); }
 }
 $('closePlace').addEventListener('click', () => closeSheet('place'));
-/* A SHEET SWIPES AWAY (the owner, 2026-12-06: "I should be able to swipe this down in addition to scrolling to the
-   bottom"). On a phone a card is a sheet from the bottom with a grab bar. Drag it down from the bar, or from anywhere
-   once it is scrolled to its top, and it follows the thumb: let go past a third of the way (or with a flick) and it
-   slides off and its own close button is pressed, so a swipe does exactly what that button does. Short of that it
-   springs back. A tap on the dimmed course behind it closes it too. The day's card and the which-course question are
-   left out: they have no plain way back. */
-for (const [id, btn] of [['place', 'closePlace'], ['menu', 'closeMenu'], ['manage', 'closeManage'], ['book', 'closeBook'], ['staff', 'closeStaff'], ['crew', 'closeCrew'], ['sit', 'closeSit']]) {
+/* A SHEET FOLLOWS THE FINGER (the owner, 2026-12-06: "I should be able to swipe this down in addition to scrolling to the
+   bottom"). Take it by its head, or anywhere once what is in it is at its top, in the middle of a scroll too: it comes down with the
+   thumb and its dim goes with it. Let go past a third of the way, or with a flick, and it leaves at the speed it had; short of that it
+   springs back. Leaving presses its own cross, so a swipe does exactly what that does, and so does a tap on the dimmed course behind.
+   `held` ones close by a choice and are never taken: the agent's list, which course, and the day's card. */
+for (const [id, btn] of [['place', 'closePlace'], ['menu', 'closeMenu'], ['manage', 'closeManage'], ['book', 'closeBook'], ['staff', 'closeStaff'], ['crew', 'closeCrew'], ['sit', 'closeSit'], ['results', ''], ['which', '']]) {
   const veil = $(id), card = veil.querySelector('.card'), phone = window.matchMedia ? matchMedia('(max-width:600px)') : { matches: false };
-  let y0 = 0, x0 = 0, t0 = 0, dy = 0, drag = 0, grab = false;   // drag: 0 not yet, 1 dragging, -1 this touch is a scroll
-  const settle = off => {
-    card.style.transition = 'transform .2s cubic-bezier(.3,.8,.3,1)'; card.style.transform = off ? 'translateY(105%)' : '';
-    setTimeout(() => { if (off) $(btn).click(); card.style.transition = ''; card.style.transform = ''; }, off ? 190 : 210);
-  };
+  let y0 = 0, x0 = 0, from = 0, dy = 0, v = 0, was = 0, at = 0, how = 0, grab = false;   // how: 0 not yet, 1 the list scrolls, 2 the sheet is in hand, -1 neither
+  const take = y => { how = 2; from = y; card.style.animation = card.style.transition = 'none'; unpress(); };   // (without its slide in, or that would replay on a spring back. hide() gives it back)
   card.addEventListener('touchstart', e => {
-    if (!phone.matches || e.touches.length !== 1 || veil.classList.contains('held')) { drag = -1; return; }
-    const t = e.touches[0]; y0 = t.clientY; x0 = t.clientX; t0 = performance.now(); dy = 0; drag = 0;
-    grab = y0 - card.getBoundingClientRect().top < 44;            // the grab bar and the title row
+    if (!phone.matches || e.touches.length !== 1 || veil.classList.contains('held') || e.target.tagName === 'INPUT') { how = -1; return; }
+    const t = e.touches[0]; y0 = was = t.clientY; x0 = t.clientX; at = e.timeStamp; dy = v = how = 0; grab = !!e.target.closest('.head');
   }, { passive: true });
   card.addEventListener('touchmove', e => {
-    if (drag < 0 || e.touches.length !== 1) return;
-    const t = e.touches[0], my = t.clientY - y0, mx = t.clientX - x0;
-    if (!drag) {
+    if (how < 0 || e.touches.length !== 1) return;
+    const t = e.touches[0], y = t.clientY, my = y - y0, mx = t.clientX - x0, down = y > was;
+    if (e.timeStamp > at) v = 0.6 * (y - was) / (e.timeStamp - at) + 0.4 * v; was = y; at = e.timeStamp;
+    if (!how) {
       if (Math.abs(my) < 8 && Math.abs(mx) < 8) return;
-      if (my > 0 && my > Math.abs(mx) && (grab || card.scrollTop <= 0)) { drag = 1; card.style.animation = 'none'; card.style.transition = 'none'; } else { drag = -1; return; }
-    }
-    dy = Math.max(0, my); card.style.transform = 'translateY(' + dy + 'px)';
+      if (Math.abs(mx) > Math.abs(my)) { how = -1; return; }
+      if (my > 0 && (grab || card.scrollTop <= 0)) take(y0); else how = 1;
+    } else if (how === 1 && down && card.scrollTop <= 0) take(y);   // the list has come to its top under the same finger
+    if (how !== 2) return;
+    dy = Math.max(0, y - from); card.style.transform = 'translateY(' + dy + 'px)'; veil.style.setProperty('--dim', String(Math.max(0, 1 - dy / card.offsetHeight)));
     if (e.cancelable) e.preventDefault();                          // the sheet moves, the list inside does not
   }, { passive: false });
-  const end = () => { if (drag === 1) settle(dy > card.offsetHeight / 3 || (dy > 40 && dy / Math.max(1, performance.now() - t0) > 0.5)); drag = 0; };
+  const end = e => {
+    const h = card.offsetHeight, go = how === 2 && e.type === 'touchend' && (dy > h / 3 || (dy > 24 && v > 0.5)), back = how === 2 && !go; how = 0;
+    if (go) { veil.style.setProperty('--t', Math.round(Math.max(120, Math.min(OUT_MS, (h - dy) / Math.max(1, v)))) + 'ms'); $(btn).click(); return; }
+    if (!back) return;
+    card.style.transition = 'transform .26s cubic-bezier(.3,1.3,.5,1)'; card.style.transform = ''; veil.style.removeProperty('--dim');
+    setTimeout(() => { if (how !== 2) card.style.transition = ''; }, 270);
+  };
   card.addEventListener('touchend', end); card.addEventListener('touchcancel', end);
-  $(btn).addEventListener('click', () => { card.style.animation = ''; });   // the slide in is switched off while a thumb has the sheet (or it would replay on a spring back), and comes back once the sheet is closed
-  veil.addEventListener('click', e => { if (e.target === veil && !veil.classList.contains('peek')) $(btn).click(); });
+  card.addEventListener('scroll', () => card.classList.toggle('far', card.scrollTop > 4), { passive: true });
+  if (btn) veil.addEventListener('click', e => { if (e.target === veil && !veil.classList.contains('peek')) $(btn).click(); });
+  /* WHAT UNFOLDS IN A SHEET LIFTS IT: it grows to its new height in place of jumping there */
+  card.addEventListener('click', () => { if (CALM || !phone.matches || !veil.classList.contains('on') || card.classList.contains('tall')) return; const a = card.offsetHeight;
+    requestAnimationFrame(() => { const b = card.offsetHeight; if (a !== b && veil.classList.contains('on') && !veil.classList.contains('peek')) card.animate([{ height: a + 'px' }, { height: b + 'px' }], { duration: 260, easing: 'cubic-bezier(.3,1,.4,1)' }); }); }, true);
 }
 /* WHAT IS IN FRONT HAS THE KEYBOARD. Whatever is on top (a sheet, the home screen) is the only thing Tab can reach: the
    rest is inert. Opening it moves focus into it, closing it gives focus back to the button that opened it, and Escape
@@ -2323,7 +2399,7 @@ function layers() {
   const top = inFront(); if (top === layer) return;
   const was = layer, at = document.activeElement; layer = top; if (top) frontAt = performance.now();
   if (at && at !== document.body) focusWas.set(was, at);
-  for (const el of document.body.children) if (el.id && el.id !== 'rtgauthScrim' && el.id !== 'loader' && el.id !== 'debug' && !/^(SCRIPT|LINK|STYLE)$/.test(el.tagName)) el.inert = !!top && el !== top;
+  for (const el of document.body.children) if (el.id && el.id !== 'rtgauthScrim' && el.id !== 'loader' && el.id !== 'debug' && !/^(SCRIPT|LINK|STYLE)$/.test(el.tagName)) el.inert = !!top && el !== top || el.classList.contains('out');
   const back = focusWas.get(top);
   if (keyed && back && back.isConnected && (!top || top.contains(back))) { back.focus(); return; }
   if (!top) { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); return; }
@@ -2376,12 +2452,13 @@ function openSit() {
 }
 $('sitBtn').addEventListener('click', openSit);
 $('closeSit').addEventListener('click', () => { sitOff = { dawn: S.phase === 'dawn', at: S.tick * TICK }; closeSheet('sit'); });   // put off: it comes back (sitDue), and it is on Your course
-function openBook() { if (!S || ended) return; $('manage').classList.remove('on'); paintBook(); openSheet('book'); analytics.track('book_open', { no: S.no }); }
+function openBook() { if (!S || ended) return; hide('manage'); paintBook(); openSheet('book'); analytics.track('book_open', { no: S.no }); }
 $('bookBtn').addEventListener('click', openBook); $('nightBuild').addEventListener('click', openBook);
 $('closeBook').addEventListener('click', () => closeSheet('book'));
 /* the whole course at a glance: the day waits while you look */
 function setMap(on) { overview = on; spotPick(''); document.body.classList.toggle('map', on); paused = on || document.hidden; if (!on) last = performance.now(); input.release(); }
-$('mapBtn').addEventListener('click', () => { if (S && !ended) { $('manage').classList.remove('on'); setMap(!overview); } });
+$('mapBtn').addEventListener('click', () => { if (S && !ended) { hide('manage'); setMap(!overview); } });
+$('closeMap').addEventListener('click', () => { if (overview) setMap(false); });
 $('view').addEventListener('pointerdown', e => { if (overview) { setMap(false); e.stopImmediatePropagation(); } }, true);
 
 /* ---- debug tools, behind ?debug. A day that uses one is never saved. ---- */
@@ -2415,7 +2492,7 @@ function askWhich() {
    one of them was not heard until it was put away. A question that comes first already skips the home screen (fontsLater): it is
    the same whichever of the two lands first, and that is only a matter of how slow the phone and its connection are. */
 function chose(useAccount) {
-  const how = store.choose(useAccount); $('menu').classList.remove('on'); endSolo(); closeSheet('which'); leaveHome();
+  const how = store.choose(useAccount); hide('menu', endSolo); closeSheet('which'); leaveHome();
   if (how === 'sending') { tell('Saving this course to your account.', 2600); paintAcct(); resync(true); return; }
   if (keyOf(store.course()) !== courseKey && !ended) begin();
   tell(useAccount ? 'Your account\'s course is loaded.' : 'Kept on this device, not in your account.', 2800, 'good', ALWAYS); paintAcct();
