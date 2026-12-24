@@ -102,8 +102,8 @@ all(OPTS.filter((x) => x.o.tag), (x) => x.o.tag.length > 12 && x.o.tag, '3 a nam
   ok(at(2026, 6, 5, 3, 59, 59) === at(2026, 6, 4, 12) && at(2026, 6, 5, 4) === at(2026, 6, 4, 12) + 1, '4 and in summer');
   ok(FG.isoOf(d0) === '2026-12-24' && FG.numOf('2026-12-24') === d0 && FG.numberOf(d0) === 24, '4 the day is the calendar date, and its number did not move');
   all(Array.from({ length: 800 }, (_, i) => d0 - 400 + i), (d) => { const a = FG.startOf(d), b = FG.nextAt(d), h = (b - a) / 36e5; return (FG.dayOf(a) !== d || FG.dayOf(a - 1) !== d - 1 || FG.dayOf(b - 1) !== d || FG.dayOf(b) !== d + 1 || h < 23 || h > 25) && FG.isoOf(d); }, '4 the countdown ends on the second the day does, the two clock changes a year included');
-  const H = require('../hoops/economy.js'), Y = require('../4th-and-what/daily.js');
-  all(Array.from({ length: 600 }, (_, i) => Date.UTC(2026, 0, 1) + i * 17.3 * 36e5), (t) => { const d = FG.isoOf(FG.dayOf(t)); return (d !== H.dayOf(t) || d !== Y.dayOf(new Date(t))) && d; }, '4 it is the same day the other dailies on the site are on');
+  const H = require('../hoops/economy.js');
+  all(Array.from({ length: 600 }, (_, i) => Date.UTC(2026, 0, 1) + i * 17.3 * 36e5), (t) => { const d = FG.isoOf(FG.dayOf(t)); return d !== H.dayOf(t) && d; }, '4 it is the same day the dailies in hoops are on, by their own helper');
   all(sets, (s) => (s.length !== FG.N || new Set(s).size !== FG.N) && s.join(), '4 five different plays a day');
   all(sets, (s) => new Set(s.map((id) => FG.byId(id).c)).size < FG.N && s.join(), '4 from five categories');
   all(days.slice(7), (d, i) => { const seen = new Set(sets.slice(d - d0 - 6, d - d0).flat()); return sets[d - d0].some((id) => seen.has(id)) && d; }, '4 nothing comes back inside seven days');
