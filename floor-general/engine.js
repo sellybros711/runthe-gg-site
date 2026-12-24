@@ -24,7 +24,9 @@
  *
  * A PLAY RUNS THROUGH RUN THE FLOOR'S POSSESSION PAINTER (hoops/possession-ui.js)
  * as a spec that brings its own driver (drive, below). Three phases:
- *   lead   the men run the set, the ball moves, nothing you press counts
+ *   lead   the men run the set, the ball moves, nothing you press counts. The
+ *          clock runs down to the number the brief gave. On an inbounds it sits
+ *          on that number: a clock starts on the catch, never before it
  *   read   the floor holds still and the decision clock runs. Pass goes to the
  *          man the stick points at, among the men who are a choice. Shoot,
  *          Drive and Hold are the buttons they always were.
@@ -191,6 +193,12 @@ function postable(day, t){ var now = t == null ? Date.now() : +t, d = dayOf(now)
 /* ─── what is said ─────────────────────────────────────────────────────── */
 
 function say(sc, line){ return String(line).replace(/\{clock\}/g, sc.clock).replace(/\{lead\}/g, Math.abs(sc.mar || 0)); }
+function holdOf(sc){ return sc.o.filter(function(o){ return o.k === 'hold'; })[0] || null; }
+/* NO CALL IS A MISSED READ ON EVERY PLAY, one where the read is to hold it too, or
+   doing nothing would score best. So this line has to be true on every play: no
+   call was made, and the court shows the ball being taken. It never says you held
+   it, because on some plays that is the answer. */
+function lateLine(sc){ var h = holdOf(sc); return 'You never made the call, so they came and took it.' + (h ? ' ' + h.rl + ' only counts if you press it.' : ''); }
 function caps(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
 /* the bar's word for how it stands */
 function bugWord(sc){ return sc.cx || (sc.game ? (sc.mar > 0 ? 'UP ' + sc.mar : sc.mar < 0 ? 'DOWN ' + -sc.mar : 'TIED') : 'SHOT CLOCK'); }
@@ -228,12 +236,16 @@ function start(spec){
     clock: sc.clock, off: [], def: [], ball: { at: 0, fly: null }, end: null, over: null, events: [], hist: [],
     cool: { hold: 0 }, burst: 0, move: null, lastMove: null, gather: null, backing: false, stamina: 1, tired: false, sprinting: false,
     phase: 'lead', lead: sc.lead || (sc.run ? 2.6 : 2.3), readT: 0, think: spec.think || thinkOf(sc), choice: null, ms: null,
+    used: Math.max(0, +spec.used || 0) / 1000, inb: null,
     aim: 0, free: false, pt: 0, rng: rngOf(seed), paths: { off: [], def: [] },
   };
   Q.off.forEach(function(p, i){ var fr = i ? (f.m || {})[i] : f.you, vi = i ? (v.m || {})[i] : v.you; st.paths.off.push(pathOf(mir(p), mir(fr), mir(vi), i, seed + ':o' + i)); });
   Q.def.forEach(function(p, i){ st.paths.def.push(pathOf(mir(p), mir((f.d || {})[i]), mir((v.d || {})[i]), i, seed + ':d' + i)); });
   ['off', 'def'].forEach(function(side){ st.paths[side].forEach(function(path, i){ var p = path(0); st[side].push({ x: p[0], y: p[1], vx: 0, vy: 0, side: side, k: i, bite: 0, air: 0 }); }); });
-  st.clock = sc.clock + st.lead;
+  /* a dead ball: the clock waits on the number for the catch, and the man
+     throwing it in stands out of bounds until he has */
+  if (inbound(sc) && (f.m || {})[sc.feed]) st.inb = { from: mir(f.m[sc.feed]), to: mir(sc.m[sc.feed - 1]), t: null };
+  st.clock = sc.clock + (st.inb ? 0 : st.lead);
   if (sc.feed) st.ball = { at: sc.feed, fly: null };
   st.outs = sc.o.map(function(o, i){ return o.k === 'pass' ? { i: i, to: o.to } : null; }).filter(Boolean);
   /* the stick at rest points at nobody in particular: the first man across the
@@ -260,16 +272,19 @@ function step(st, input){
   else play(st, input);
   return st;
 }
+function inbound(sc){ return sc.c === 'inb' && !!sc.feed; }
+/* out of bounds until the ball is gone, then onto the floor to be a man you can throw to */
+function stepIn(st){ var q = st.inb, u = q.t == null ? 0 : clamp((st.t - q.t) / (st.lead - q.t), 0, 1); u = u * (2 - u); return [q.from[0] + (q.to[0] - q.from[0]) * u, q.from[1] + (q.to[1] - q.from[1]) * u]; }
 function lead(st){
-  st.clock -= DT;
+  if (!st.inb) st.clock -= DT;
   var u = Math.min(1, st.t / st.lead), sc = st.sc;
-  ['off', 'def'].forEach(function(side){ st[side].forEach(function(m, i){ var p = st.paths[side][i](u), sway = (1 - u) * 0.35 * Math.sin(st.t * 5 + i * 1.9 + (side === 'def' ? 1 : 0)); put(m, [p[0] + sway, p[1]], DT); }); });
+  ['off', 'def'].forEach(function(side){ st[side].forEach(function(m, i){ var p = st.paths[side][i](u), thrower = st.inb && side === 'off' && i === sc.feed, sway = thrower ? 0 : (1 - u) * 0.35 * Math.sin(st.t * 5 + i * 1.9 + (side === 'def' ? 1 : 0)); if (thrower) p = stepIn(st); put(m, [p[0] + sway, p[1]], DT); }); });
   if (sc.feed) {
     var B = st.ball, A = st.off[sc.feed], len = hyp(A.x - st.off[0].x, A.y - st.off[0].y), dur = len / 38 + 0.12;
-    if (B.at === sc.feed && st.t >= st.lead - dur - 0.12) { st.ball = { at: null, fly: { from: sc.feed, to: 0, t: 0, dur: dur, pick: null } }; st.events.push({ t: st.t, kind: 'pass', to: 0 }); }
+    if (B.at === sc.feed && st.t >= st.lead - dur - 0.12) { st.ball = { at: null, fly: { from: sc.feed, to: 0, t: 0, dur: dur, pick: null } }; st.events.push({ t: st.t, kind: 'pass', to: 0 }); if (st.inb) st.inb.t = st.t; }
     else if (B.fly) { B.fly.t += DT; if (B.fly.t >= B.fly.dur) st.ball = { at: 0, fly: null }; }
   }
-  if (u >= 1) { st.clock = sc.clock; st.ball = { at: 0, fly: null }; st.phase = 'read'; st.readT = 0; st.free = false; }
+  if (u >= 1) { st.clock = sc.clock; st.ball = { at: 0, fly: null }; st.phase = 'read'; st.readT = st.used; st.free = false; }
 }
 /* what the thumbs are asking for, as an option */
 function asked(st, input){
@@ -375,11 +390,16 @@ function made(st){
   if (a.k === 'shoot') p = p >= 1 ? 1 : clamp(p * (0.75 + 0.25 * e.rel) + (e.green && e.open > 0 ? 0.12 : 0), 0, 1);
   return rngOf(st.spec.seed + ':made:' + st.choice)() < p;
 }
+/* THE KEYS ARE THE PAINTER'S, BY PLACE: its first extra button is Q, its second R.
+   So Drive is always first and Hold (or Reset) always second, and a play with a
+   hold and no drive keeps an empty first place (court.js takes it off the page).
+   A pass is J at the man the stick is on, or the man's own number (ui.js). */
+var KEY_OF = { drive: 'Q', hold: 'R', shoot: 'Space', pass: 'J' };
 var driver = {
   start: start, step: step,
   answer: function(st){ return { i: 0, extra: {}, made: made(st), end: st.end }; },
   /* the buttons: Shoot and Pass are the painter's, these are the rest */
-  moves: function(st){ var out = [], h = st.sc.o.filter(function(o){ return o.k === 'hold'; })[0]; if (h) out.push({ id: 'hold', label: h.rl }); if (st.sc.o.some(function(o){ return o.k === 'drive'; })) out.push({ id: 'burst', label: 'Drive' }); return out; },
+  moves: function(st){ var h = holdOf(st.sc), d = st.sc.o.some(function(o){ return o.k === 'drive'; }); return (d ? [{ id: 'burst', label: 'Drive' }] : h ? [{ id: 'none', label: '' }] : []).concat(h ? [{ id: 'hold', label: h.rl }] : []); },
   /* the man the stick points at, among the men who are a choice */
   target: function(st, stick){
     if (st.phase !== 'read' || !st.outs.length) return 0;
@@ -413,7 +433,7 @@ var API = {
   thinkOf: thinkOf, speedPts: speedPts, points: points, letter: letter, gradeOf: gradeOf, scoreOf: scoreOf, bestOf: bestOf,
   clean: clean, today: today, file: file, streak: streak, merge: merge, pack: pack, progress: progress, empty: empty, stable: stable, isoOf: isoOf, numOf: numOf, startOf: startOf,
   BOARD_MAX: BOARD_MAX, boardOf: boardOf, readsOf: readsOf, GRACE: GRACE, postable: postable,
-  say: say, caps: caps, bugWord: bugWord, shareText: shareText, SQ: SQ, spots: spots, specFor: specFor, drive: drive,
+  say: say, lateLine: lateLine, holdOf: holdOf, inbound: inbound, KEY_OF: KEY_OF, caps: caps, bugWord: bugWord, shareText: shareText, SQ: SQ, spots: spots, specFor: specFor, drive: drive,
 };
 if (isNode) module.exports = API;
 if (root) root.FG = API;
