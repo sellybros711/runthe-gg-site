@@ -2933,11 +2933,11 @@
       "sha": "13c9228d72d2cc82"
     },
     "plays.js": {
-      "v": "3",
+      "v": "4",
       "sha": "bbb2ab005838a12c"
     },
     "engine.js": {
-      "v": "5",
+      "v": "6",
       "sha": "18709fe336e11653"
     },
     "real.js": {
@@ -2945,11 +2945,11 @@
       "sha": "708bfe1ed60ad012"
     },
     "account.js": {
-      "v": "3",
+      "v": "4",
       "sha": "7c61cf64d9f2af4f"
     },
     "court.js": {
-      "v": "5",
+      "v": "6",
       "sha": "4ace28f4e8a7713b"
     },
     "/hoops/courtman.js": {
@@ -2965,7 +2965,7 @@
       "sha": "d9e51eda09034d1c"
     },
     "ui.js": {
-      "v": "5",
+      "v": "6",
       "sha": "b084eb8fe882743c"
     },
     "/arcade/auth.js": {
