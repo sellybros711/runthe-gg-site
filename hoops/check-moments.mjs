@@ -50,7 +50,7 @@ function play(L, n, extraFor) {
 
 function loadCourt() {
   const src = fs.readFileSync(path.join(HERE, 'court.js'), 'utf8');
-  const win = { RTF_BALLER: B, RTF_KIT: {}, matchMedia: () => ({ matches: false }), RTF_SOUND: { cue() {}, crowd() {} } };
+  const win = { RTF_BALLER: B, RTF_KIT: {}, RTF_COURTMAN: require('./courtman.js'), RTF_3P: require('./court3p.js'), matchMedia: () => ({ matches: false }), RTF_SOUND: { cue() {}, crowd() {} } };
   new Function('window', 'module', fs.readFileSync(path.join(HERE, 'util.js'), 'utf8'))(win, undefined);
   new Function('window', 'document', src)(win, { getElementById: () => null, createElement: () => ({ style: {} }), head: { appendChild() {} } });
   return win.RTF_COURT;
@@ -354,7 +354,7 @@ async function browser() {
       return r.fulfill({ body: SHELL, contentType: 'text/html; charset=utf-8' });
     });
     await page.goto('http://local.test/shell.html');
-    for (const s of ['hoops/util.js', 'hoops/career-kit.js', 'hoops/baller.js', 'hoops/sound.js', 'hoops/court.js', 'hoops/possession.js', 'hoops/possession-ui.js', 'hoops/ticker.js']) await page.addScriptTag({ url: 'http://local.test/' + s });
+    for (const s of ['hoops/util.js', 'hoops/career-kit.js', 'hoops/baller.js', 'hoops/sound.js', 'hoops/courtman.js', 'hoops/court3p.js', 'hoops/court.js', 'hoops/possession.js', 'hoops/possession-ui.js', 'hoops/ticker.js']) await page.addScriptTag({ url: 'http://local.test/' + s });
     return { ctx, page, boom };
   }
   const ME = { look: { skin: 5, hair: 'braids', hc: 0, build: 'strong', shoes: 'club' }, c1: '#00471B', c2: '#EEE1C6', num: 34, age: 26 };
@@ -640,22 +640,30 @@ async function browser() {
     ok(boom.length === 0, `${W10}: no page errors (${boom.join(' | ') || 'none'})`);
     await ctx.close();
   }
-  section('11. the court is traced fine, like a console at its own resolution');
-  {
+  /* ONE GRID (2026-12-24, the retro court). This held that the men were traced
+     at least two fine pixels a cell. The owner asked for a retro picture, so
+     what is held now is the opposite kind of care: one pixel for everything, a
+     whole number of the screen's, big enough to see, and a man painted at the
+     size he is drawn, never scaled and never smoothed. */
+  section('11. the court is one hard pixel grid, from behind and from the side');
+  for (const kind of ['three', 'lob']) {
     const { ctx, page, boom } = await open(390, 760, false, 3);
-    const r = await page.evaluate((ME) => new Promise((done) => {
+    const r = await page.evaluate(({ ME, kind }) => new Promise((done) => {
       const host = document.getElementById('h'); host.innerHTML = '';
-      const m = window.RTF_COURT.moment(host, { kind: 'three', rating: 72, rateName: 'Shooting', room: 'nba', c1: ME.c1, c2: ME.c2, oc: '#C8102E', me: ME, bug: { home: 'MIL', away: 'CHI', clock: '0:07' }, intro: 'Go.' }, { resolve: () => ({ made: true }), done: () => {} });
+      const P = CanvasRenderingContext2D.prototype, di = P.drawImage, men = []; let soft = 0;
+      P.drawImage = function (im) { const a = arguments, t = this.getTransform(); if (a.length === 5 && im.width > 6 && im.height > 40 && im.height < 120) { men.push(im.height / (a[4] * Math.abs(t.d))); if (this.imageSmoothingEnabled) soft++; } return di.apply(this, a); };
+      const m = window.RTF_COURT.moment(host, { kind, rating: 72, rateName: 'Shooting', room: 'nba', c1: ME.c1, c2: ME.c2, oc: '#C8102E', me: ME, bug: { home: 'MIL', away: 'CHI', clock: '0:07' }, intro: 'Go.' }, { resolve: () => ({ made: true }), done: () => {} });
       setTimeout(() => {
-        const cv = host.querySelector('.ct canvas'), css = parseFloat(cv.style.width), dev = css * devicePixelRatio / cv.width;
-        m.stop(); done({ w: cv.width, css, dev });
+        P.drawImage = di;
+        const cv = host.querySelector('.ct canvas'), css = parseFloat(cv.style.width), dev = css * devicePixelRatio / cv.width, W = m.stage.W3;
+        const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let thin = 0; for (let i = 3; i < d.length; i += 4) if (d[i] !== 255) thin++;
+        const out = { w: cv.width, px: css / cv.width, dev, men: men.length, scaled: men.filter((q) => Math.abs(q - 1) > 0.001).length, soft, back: !!W, thin, render: getComputedStyle(cv).imageRendering };
+        m.stop(); done(out);
       }, 2500);
-    }), ME);
-    /* a 390 wide phone draws a 3 CSS pixel cell (130 cells across), so a court
-       traced fine holds at least 2 canvas pixels a cell, and on a 3x screen a
-       canvas pixel is a whole number of device pixels */
-    ok(Math.abs(r.dev - Math.round(r.dev)) < 0.01, `a fine pixel is whole device pixels (${r.dev})`);
-    ok(r.w >= 2 * Math.round(r.css / 3), `the court canvas holds at least two fine pixels a cell (${r.w} for ${r.css} CSS pixels)`);
+    }), { ME, kind });
+    ok(Math.abs(r.dev - Math.round(r.dev)) < 0.01 && r.px >= 2 && r.px <= 4, `${kind}: a pixel of the court is a whole number of the screen's, and big enough to see (${r.dev} of them, ${r.px.toFixed(2)} CSS pixels)`);
+    ok(r.back === (kind === 'three') && (r.back || r.men > 20) && r.scaled === 0 && r.soft === 0 && r.thin === 0, `${kind}: nobody on it is scaled or smoothed, and no pixel is half there (${r.men} men drawn by the canvas, ${r.scaled} scaled, ${r.soft} smoothed)`);
+    ok(/pixelated|crisp/.test(r.render), `${kind}: and the browser keeps the edges hard (${r.render})`);
     ok(!boom.length, 'and nothing threw (' + boom.join(' | ') + ')');
     await ctx.close();
   }
@@ -666,26 +674,32 @@ async function browser() {
        crowd above the floor line: half the screen was blurred stands over a
        small man. The floor line moves up on a tall frame, and a short frame
        (a landscape screen) keeps the broadcast height it always had. */
-    const fyOf = async (w, h) => {
+    const fyOf = async (w, h, kind) => {
       const { ctx, page } = await open(w, h, true, 2);
-      const r = await page.evaluate((ME) => new Promise((done) => {
+      const r = await page.evaluate(({ ME, kind }) => new Promise((done) => {
         const host = document.getElementById('h'); host.innerHTML = '';
-        const m = window.RTF_COURT.moment(host, { kind: 'three', rating: 72, rateName: 'Shooting', room: 'nba', c1: ME.c1, c2: ME.c2, oc: '#C8102E', me: ME, bug: { home: 'MIL', away: 'CHI', clock: '0:07' }, intro: 'Go.' }, { resolve: () => ({ made: true }), done: () => {} });
-        setTimeout(() => { const s = m.stage; m.stop(); done({ fy: s.fy, ch: s.ch, play: s.playY, rim: s.rim[1] }); }, 800);
-      }), ME);
+        const m = window.RTF_COURT.moment(host, { kind, rating: 72, rateName: 'Shooting', room: 'nba', c1: ME.c1, c2: ME.c2, oc: '#C8102E', me: ME, bug: { home: 'MIL', away: 'CHI', clock: '0:07' }, intro: 'Go.' }, { resolve: () => ({ made: true }), done: () => {} });
+        setTimeout(() => { const s = m.stage; m.stop(); done({ fy: s.fy, ch: s.ch, play: s.playY, rim: s.rim[1], line: s.B3 ? s.B3.hy / s.W3.h : null, hoop: s.hoop3, me: s.me3 && { top: s.me3.top, x: s.me3.x, h: s.me3.h }, H: s.W3 && s.W3.h, W: s.W3 && s.W3.w }); }, 1500);
+      }), { ME, kind });
       await ctx.close();
       return r;
     };
-    const tall = await fyOf(390, 844), wide = await fyOf(1280, 720);
+    const tall = await fyOf(390, 844, 'stop'), wide = await fyOf(1280, 720, 'stop');
     ok(tall.fy / tall.ch <= 0.4, `on a 390x844 phone the stands are at most 40% of the court (${(tall.fy / tall.ch * 100).toFixed(0)}%)`);
     ok(tall.fy < tall.rim, `and the floor line is above the rim, so the basket stands on the floor (${tall.fy} against ${tall.rim})`);
     ok(Math.abs(wide.fy / wide.ch - 0.46) < 0.02, `a landscape screen keeps its broadcast floor line (${(wide.fy / wide.ch * 100).toFixed(0)}%)`);
+    /* and from behind him: more floor than stands, the glass over his head and
+       all of it in the picture, and him big in the bottom half of it */
+    for (const [w, h] of [[390, 844], [1280, 720]]) for (const kind of ['three', 'ft', 'poster']) {
+      const b3 = await fyOf(w, h, kind);
+      ok(b3.line != null && b3.line > 0.08 && b3.line <= 0.42 && b3.hoop && b3.me && b3.hoop.x > 2.9 * b3.hoop.s && b3.hoop.x < b3.W - 2.9 * b3.hoop.s && b3.hoop.y - 2.7 * b3.hoop.s > 0 && b3.me.top > b3.hoop.y - (kind === 'poster' ? 4 : 0) && b3.me.h > b3.H * 0.15, `${w}x${h} ${kind}: from behind, the floor starts ${b3.line == null ? 'nowhere' : (b3.line * 100).toFixed(0) + '%'} down, the whole glass is in the picture, and he stands under it, ${b3.me && (b3.me.h / b3.H * 100).toFixed(0)}% of it tall`);
+    }
   }
 
   /* ONE BUILDING (2026-12-23). The one-press court had its own floor and a
      blurred room behind it, so the two playable scenes were two places. The
      court is painted by the possession's painter now, from its own corner. */
-  section('12b. the court is the building a possession is played in');
+  section('12b. from the side, the court is the painter\'s own building');
   for (const [w, h, dpr] of [[390, 844, 3], [1440, 900, 1]]) {
     const { ctx, page, boom } = await open(w, h, false, dpr);
     const run = (road) => page.evaluate(({ ME, road }) => new Promise((done) => {
@@ -696,21 +710,23 @@ async function browser() {
       A.hop = function () { hops++; return hop0.apply(this, arguments); };
       A.painter = function () { made.push([].slice.call(arguments)); return pt0.apply(this, arguments); };
       const n0 = CT.paints(); let armed = 0, first = null;
-      const m = CT.moment(document.getElementById('cs'), { kind: 'three', variant: 'pullup', rating: 72, rateName: 'Shooting', room: 'nba', c1: ME.c1, c2: road ? '#EEE1C5' : ME.c2, roomC1: road ? '#1D428A' : ME.c1, roomC2: '#FFC72C', oc: '#1D428A', me: ME, seed: 'one', bug: { home: 'MIL', away: 'GSW', clock: '0:07' }, intro: 'Go.', ctlHost: document.getElementById('cc') }, { resolve: () => ({ made: true, won: true }), done: () => end() });
+      const m = CT.moment(document.getElementById('cs'), { kind: 'stop', rating: 72, rateName: 'Shooting', room: 'nba', c1: ME.c1, c2: road ? '#EEE1C5' : ME.c2, roomC1: road ? '#1D428A' : ME.c1, roomC2: '#FFC72C', oc: '#1D428A', me: ME, seed: 'one', bug: { home: 'MIL', away: 'GSW', clock: '0:07' }, intro: 'Go.', ctlHost: document.getElementById('cc') }, { resolve: () => ({ made: true, won: true }), done: () => end() });
       const st = m.stage, look = () => { if (st.dead) return; if (!st.floor) blank++; else { live++; if (!first) first = { x: (st.state.actors || []).filter((a) => a.who === 'me').map((a) => a.x - st.rim[0])[0], n: CT.paints() - n0 }; } if (document.querySelector('#cc .ct-ctl[data-armed]') && st.floor && ++armed === 20) document.querySelector('#cc .ct-go').click(); requestAnimationFrame(look); };
       requestAnimationFrame(look);
       const end = () => {
         const L = st.lens, R = st.R, cv = st.floor, px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), at = (x, y) => { const q = A.project(L, x, y, 0); return [q.x, q.y]; };
         /* the painted lines are where the lens says they are: brighter than the boards two feet off them */
-        const lum = (x, y) => { let v = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = ((Math.round(y) + j) * cv.width + Math.round(x) + i) * 4; v = Math.max(v, px.data[k + 2]); } return v; };
-        const on = [[0, 29], [-8, 10], [-4, 19], [-12, 47], [-25, 20], [-22, 8]].filter(([x, y]) => { const a = at(x, y); return a[0] > 4 && a[1] > 4 && a[0] < cv.width - 4 && a[1] < cv.height - 4; }).map(([x, y]) => { const a = at(x, y), b = at(x * 0.86, y - 2.2); return lum(a[0], a[1]) - lum(b[0], b[1]); });
+        /* the line within a pixel of where it should be, the boards at their own spot
+           (a pixel is a third of a foot now, so a wide look at them finds the next line) */
+        const lum = (x, y, w = 1) => { let v = 0; for (let j = -w; j <= w; j++) for (let i = -w; i <= w; i++) { const k = ((Math.round(y) + j) * cv.width + Math.round(x) + i) * 4; v = Math.max(v, px.data[k + 2]); } return v; };
+        const on = [[0, 29], [-8, 10], [-4, 19], [-12, 47], [-25, 20], [-22, 8]].filter(([x, y]) => { const a = at(x, y); return a[0] > 4 && a[1] > 4 && a[0] < cv.width - 4 && a[1] < cv.height - 4; }).map(([x, y]) => { const a = at(x, y), b = at(x * 0.86, y - 2.2); return lum(a[0], a[1]) - lum(b[0], b[1], 0); });
         /* a man on the three point line stands on the painted three point line */
         const f = st.foot(st.rim[0] - 23.75 * 3 * Math.sin(Math.PI / 3), st.playY), arc = at(0, 29);
         /* fans, not a blur: hard edges between neighbours up in the stands */
         let edge = 0, tot = 0; const yy = Math.round(st.fy * R * 0.5); for (let y = Math.max(2, yy - 30); y < yy + 30; y++) for (let x = 1; x < cv.width; x++) { const i = (y * cv.width + x) * 4; tot++; if (Math.abs(px.data[i] - px.data[i - 4]) > 24) edge++; }
         A.hop = hop0; A.painter = pt0;
         const again = pt0.apply(A, made[made.length - 1]).step(1e9).getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let off = 0; for (let i = 0; i < again.length; i++) if (again[i] !== px.data[i]) off++;
-        const out = { on, foot: Math.hypot(f[0] * R - arc[0], f[1] * R - arc[1]) / R, edge: edge / tot, off, hops, blank, live, first, paints: CT.paints() - n0, x: -70 };
+        const out = { on, foot: Math.hypot(f[0] * R - arc[0], f[1] * R - arc[1]) / R, edge: edge / tot, off, hops, blank, live, first, paints: CT.paints() - n0, x: -34 };
         m.stop(); done(out);
       };
     }), { ME, road });
@@ -719,9 +735,48 @@ async function browser() {
     ok(!r.none && r.foot < 0.6, `12b ${w}: a man at the three point line stands on the painted one (${r.foot && r.foot.toFixed(2)} cells off)`);
     ok(!r.none && r.edge > 0.04, `12b ${w}: there are fans in the stands, not a blur (${r.edge && (r.edge * 100).toFixed(1)}% hard edges)`);
     ok(!r.none && r.blank >= 1 && r.first && r.first.n === r.paints && r.paints <= 2, `12b ${w}: the floor is painted a few rows a frame before the lights come up, and never again when you let go (${r.blank} frames dark, ${r.first && r.first.n} painted then, ${r.paints} in all)`);
-    ok(!r.none && r.first && Math.abs(r.first.x - r.x) < 1, `12b ${w}: the shooter stands where the play puts him from the first frame (${r.first && r.first.x} cells from the rim)`);
+    ok(!r.none && r.first && Math.abs(r.first.x - r.x) < 1, `12b ${w}: you stand where the play puts you from the first frame (${r.first && r.first.x} cells from the rim)`);
     ok(!r.none && r.hops > 0 && v.hops === 0, `12b ${w}: your building gets up when you win it, theirs stays down (${r.hops} and ${v.hops} frames)`);
     ok(!boom.length, `12b ${w}: and nothing threw (${boom.join(' | ')})`);
+    await ctx.close();
+  }
+
+  /* AND FROM BEHIND, THE POSSESSION'S OWN (2026-12-24): the same textures, asked
+     for by the same colours, laid under the camera so a painted line is where
+     the camera says it is; painted a few rows a frame before the lights come
+     up; and only your own building gets up. */
+  section('12c. from behind, the court is the possession\'s own building');
+  for (const [w, h, dpr] of [[390, 844, 3], [1440, 900, 1]]) {
+    const { ctx, page, boom } = await open(w, h, false, dpr);
+    const run = (road) => page.evaluate(({ ME, road }) => new Promise((done) => {
+      const W3 = window.RTF_3P, o = document.getElementById('h'), n0 = W3.made();
+      o.innerHTML = '<div style="position:fixed;inset:0;display:flex;flex-direction:column"><div id="cs" style="position:relative;flex:1;min-height:0"></div><div style="padding:12px">A caption.<div id="cc"></div></div></div>';
+      const m = window.RTF_COURT.moment(document.getElementById('cs'), { kind: 'ft', rating: 72, rateName: 'Shooting', room: 'nba', c1: ME.c1, c2: road ? '#EEE1C5' : ME.c2, roomC1: road ? '#1D428A' : ME.c1, roomC2: '#FFC72C', oc: '#1D428A', me: ME, seed: 'one', bug: { home: 'MIL', away: 'GSW', clock: '0:07' }, intro: 'Go.', ctlHost: document.getElementById('cc') }, { resolve: () => ({ made: 2, won: true }), done: () => end() });
+      const st = m.stage; let blank = 0, live = 0, ups = 0, armed = 0, lines = null, first = null, hold = 0, worst = 0, t0 = 0;
+      const bg = st.W3.begin, slice = st.W3.tex().step;
+      const look = () => {
+        if (st.dead) return;
+        if (!st.W3.tex().ready) blank++; else { live++; if (!first) first = { n: W3.made() - n0, x: (st.state.actors || []).filter((a) => a.who === 'me').map((a) => a.x - st.rim[0])[0] }; }
+        const ctl = document.querySelector('#cc .ct-ctl[data-armed]');
+        if (ctl && st.W3.tex().ready && !hold && ++armed === 20) {
+          /* the free throw line, the lane's side and the arc under the glass, read off the canvas against the boards beside them */
+          const cam = st.W3.cam(), cv = document.querySelector('#cs canvas'), px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), at = (x, y) => { const q = W3.project(cam, x, y, 0); return [q.x, q.y]; };
+          const lum = (x, y) => { let v = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = ((Math.round(y) + j) * cv.width + Math.round(x) + i) * 4; v = Math.max(v, px.data[k + 2] || 0); } return v; };
+          lines = [[-5.4, 19], [5.4, 19], [-8, 17.2], [8, 17.2], [-3.4, 7.4], [3.4, 7.4], [-6, 0.1], [6, 0.1]].map(([x, y]) => [at(x, y), at(x * 0.72, y - 1.4)]).filter(([a, b]) => a[0] > 3 && a[0] < cv.width - 3 && a[1] < cv.height - 3).map(([a, b]) => lum(a[0], a[1]) - lum(b[0], b[1]));
+          armed = 0; document.querySelector('#cc .ct-go').click();
+        }
+        requestAnimationFrame(look);
+      };
+      st.W3.begin = function (c, q) { if (q && q.up) ups++; return bg.apply(this, arguments); };
+      requestAnimationFrame(look);
+      const end = () => { const same = W3.tex({ c1: road ? '#1D428A' : ME.c1, c2: road ? '#FFC72C' : '#FFC72C', mine: ME.c1, theirs: '#1D428A', small: false }) === st.W3.tex(); st.W3.begin = bg; m.stop(); done({ blank, live, ups, lines, first, made: W3.made() - n0, slices: st.W3.tex().slices, same }); };
+    }), { ME, road });
+    const r = await run(false), v = await run(true);
+    ok(r.lines && r.lines.length >= 4 && r.lines.every((d) => d > 12) && r.same, `12c ${w}: the court is the possession's own floor, with its lines where this camera sees them (${r.lines && r.lines.join(', ')} brighter)`);
+    ok(r.blank >= 1 && r.slices >= 2 && r.first && r.first.n === 1 && r.made === 1, `12c ${w}: it is painted a few rows a frame before the lights come up, and never again when you let go (${r.blank} frames dark, ${r.slices} slices, ${r.made} painted)`);
+    ok(r.first && Math.abs(r.first.x + 54) < 1, `12c ${w}: the shooter is at the line from the first frame (${r.first && r.first.x})`);
+    ok(r.ups > 0 && v.ups === 0, `12c ${w}: your building gets up when you win it, theirs stays down (${r.ups} and ${v.ups} frames)`);
+    ok(!boom.length, `12c ${w}: and nothing threw (${boom.join(' | ')})`);
     await ctx.close();
   }
 
@@ -750,11 +805,10 @@ async function browser() {
         const m = window.RTF_COURT.moment(host, { kind: k0, rating: 72, rateName: 'Shooting', room: 'nba', c1: ME.c1, c2: ME.c2, oc: '#C8102E', me: ME, mate: { look: { skin: 2, hair: 'fade' }, num: 11 },
           bug: { home: 'MIL', away: 'CHI', clock: '0:07' }, intro: 'Here we go.', makeCall: 'Yes!', missCall: 'No.', seed: 'cont-' + kind, ctlHost: document.getElementById('cc') },
           { resolve: () => ({ made: k0 === 'ft' ? 2 : true, won: !lose }), done: () => { clearInterval(iv); m.stop(); done({ kind, S }); } });
-        const cv = host.querySelector('canvas');
         iv = setInterval(() => {
-          const st = m.stage, kk = cv.offsetHeight / st.ch;
+          const st = m.stage;
           const armed = !!document.querySelector('#cc .ct-ctl[data-armed]');
-          S.push({ armed, cast: st.castDrawn || 0, line: Math.round((host.getBoundingClientRect().top + cv.offsetTop + st.fy * kk) * 10) / 10, who: (st.state.actors || []).map(key) });
+          S.push({ armed, cast: st.castDrawn || 0, line: Math.round((host.getBoundingClientRect().top + st.line()) * 10) / 10, who: (st.state.actors || []).map(key) });
           const ctl = document.querySelector('#cc .ct-ctl[data-armed]');
           if (ctl && !ctl.dataset.hit) { ctl.dataset.hit = '1'; setTimeout(() => { ctl.querySelector('.ct-go').click(); delete ctl.dataset.hit; }, 450); }
         }, 40);
@@ -826,72 +880,40 @@ async function browser() {
     ok(pool.same === pool.n && pool.n === pool.max + 8, `14 a frame from the pool is the main thread's paint, pixel for pixel (${pool.same} of ${pool.n})`);
     ok(pool.order.join(' ') === 'f3 f2 f1 s1 s2 bA b1 b2', `14 and they leave the queue front first (the last asked first), then soon, then the back (${pool.order.join(' ')})`);
 
-    /* A QUICK PRESS ON A DESKTOP, in a scene's layout. Every man on the
-       floor needs two frames back to answer the play: his stand (or he is
-       not drawn) and a pose for the way it went. With one worker in the
-       order the frames were asked, they came back after his whole
-       vocabulary, and he stood through the reaction. Now they come within
-       first ANSWER_BY rounds of tracing (a round is one frame on every
-       worker of the pool): at about a fifth of a second a frame, an idle
-       desktop traces them in under three seconds, before a quick press's
-       reaction starts (an estimate from the trace time: the machine this
-       was built on was never idle). One worker took 32 to 41 rounds.
-       Counted in rounds rather than seconds, so a busy machine cannot fail
-       it by being slow and cannot pass it by being fast; the seconds are
-       printed beside it. */
-    const ANSWER_BY = 12, WORKERS = pool.max;
+    /* A QUICK PRESS ON A DESKTOP, in a scene's layout. Every man on the floor
+       answers the play. His frames used to come back from the paint workers, so
+       this counted the rounds of tracing before the last man had his (12 at
+       most). The court's men are painted as they are drawn now (courtman.js),
+       so the claim is the end of that road: nothing on a court is asked of the
+       workers or traced by the rig at all, and every man in the picture has
+       answered in the first two frames of the reaction. */
     const quick = [];
     for (const kind of ['three', 'stop', 'drive']) {
       quick.push(await page.evaluate(({ kind, ME }) => new Promise((done) => {
-        const B = window.RTF_BALLER;
-        if (!window.__doneAt) {
-          window.__doneAt = {};
-          const PA = B.paintAsync;
-          window.__backs = [];
-          B.paintAsync = function(l, o, cb, u){ const k = JSON.stringify(l) + '|' + o.pose + '|' + o.res; return PA.call(this, l, o, function(img){ window.__backs.push(performance.now()); if (img && !window.__doneAt[k]) window.__doneAt[k] = performance.now(); cb(img); }, u); };
-        }
+        const B = window.RTF_BALLER, PA = B.paintAsync, PT = B.paint; let asked = 0, traced = 0;
+        B.paintAsync = function () { asked++; return PA.apply(this, arguments); }; B.paint = function () { traced++; return PT.apply(this, arguments); };
         const h = document.getElementById('h'); h.innerHTML = '';
         h.style.cssText = 'position:relative;width:100vw;height:100vh;display:flex;flex-direction:column';
         h.innerHTML = '<div id="cs" style="position:relative;flex:1;min-height:0"></div><div style="padding:12px;color:#fff">A caption line.<div id="cc"></div></div>';
         const host = document.getElementById('cs'), S = [];
-        let iv = 0;
+        let over = false;
         const t0 = performance.now();
         const m = window.RTF_COURT.moment(host, { kind, rating: 72, rateName: 'Shooting', room: 'nba', c1: ME.c1, c2: ME.c2, oc: '#C8102E', me: ME, mate: { look: { skin: 2, hair: 'fade' }, num: 11 },
           bug: { home: 'MIL', away: 'CHI', clock: '0:07' }, intro: 'Here we go.', makeCall: 'Yes!', missCall: 'No.', seed: 'quick-' + kind, ctlHost: document.getElementById('cc') },
-          { resolve: () => ({ made: true, won: true }), done: () => {
-            clearInterval(iv);
-            const st = m.stage, end = performance.now(), moodAt = S.find((x) => x.mood), mood = moodAt ? moodAt.mood : '';
-            const at = (who, pose) => window.__doneAt[JSON.stringify(who.look) + '|' + pose + '|' + st.R] || Infinity;
-            const vis = (st.cast || []).filter((c) => st.spot(c.u, c.v));
-            const menAt = () => vis.map((c) => Math.max(at(c.who, 'stand'), Math.min(...st.castPoses(mood || 'us').filter((w) => w[0] === c.who).map((w) => at(c.who, w[1])))));
-            /* the stage is held (not stopped) until every man's frames are
-               back, up to 20 seconds, so the count does not depend on how
-               long the play happened to last on a busy machine */
-            const finish = () => {
-              const men = menAt(), last = Math.max(...men);
-              if (!isFinite(last) && performance.now() - end < 20000) return setTimeout(finish, 100);
-              /* how many frames the queue handed back, from the start of this
-                 moment, before the last man had his answer */
-              const frames = isFinite(last) ? window.__backs.filter((x) => x >= t0 && x <= last).length : Infinity;
-              m.stop();
-              done({ kind, R: st.R, mood, men: men.length, frames, secs: isFinite(last) ? Math.round((last - t0) / 100) / 10 : null, react: moodAt ? Math.round((moodAt.at - t0) / 100) / 10 : null,
-                inTime: men.filter((t) => t < end).length, best: Math.max(0, ...S.filter((x) => x.mood).map((x) => x.moved)) });
-            };
-            finish();
-          } });
-        iv = setInterval(() => {
-          const st = m.stage;
-          S.push({ mood: st.state.mood || '', moved: st.castMoved || 0, at: performance.now() });
+          { resolve: () => ({ made: true, won: true }), done: () => { over = true; m.stop(); B.paintAsync = PA; B.paint = PT; const k = S.findIndex((x) => x.mood); done({ kind, asked, traced, mood: k >= 0 ? S[k].mood : '', men: k >= 0 ? S[k].men : 0, first: k >= 0 ? Math.max(...S.slice(k, k + 3).map((x) => x.moved)) : -1 }); } });
+        const see = () => {
+          if (over) return;
+          const st = m.stage; S.push({ mood: st.state.mood || '', moved: st.castMoved || 0, men: st.castDrawn || 0 });
           /* pressed as soon as it is armed, 900ms in at the earliest */
           const ctl = document.querySelector('#cc .ct-ctl[data-armed]');
           if (ctl && !ctl.dataset.hit && performance.now() - t0 > 900) { ctl.dataset.hit = '1'; ctl.querySelector('.ct-go').click(); delete ctl.dataset.hit; }
-        }, 40);
+          requestAnimationFrame(see);
+        };
+        requestAnimationFrame(see);
       }), { kind, ME }));
     }
-    quick.forEach((q) => { q.rounds = q.frames != null && isFinite(q.frames) ? Math.ceil(q.frames / WORKERS) : Infinity; });
-    const tell = (q) => `${q.kind}: ${q.men} men answer ${isFinite(q.rounds) ? 'after ' + q.rounds + ' rounds (' + q.frames + ' frames on ' + WORKERS + '), ' + q.secs + 's in' : 'not within 20s'}, the reaction ${q.react}s in`;
-    ok(quick.every((q) => q.R === 4), `14 the desktop court is traced at 4 (${quick.map((q) => q.R).join(', ')})`);
-    ok(quick.every((q) => q.mood && q.men >= 4 && q.rounds <= ANSWER_BY), `14 pressed quickly on a desktop, every man on the floor has his answer to the play within ${ANSWER_BY} rounds of tracing (${quick.map(tell).join('; ')})`);
+    ok(quick.every((q) => q.asked === 0 && q.traced === 0), `14 nobody on a court is traced, by a worker or on the page (${quick.map((q) => q.kind + ' ' + q.asked + '/' + q.traced).join(', ')})`);
+    ok(quick.every((q) => q.mood && q.men >= 4 && q.first === q.men), `14 pressed quickly on a desktop, every man on the floor answers the play in its first frames (${quick.map((q) => q.kind + ' ' + q.first + ' of ' + q.men).join(', ')})`);
     ok(!boom.length, '14 and nothing threw (' + boom.join(' | ') + ')');
     await ctx.close();
   }
@@ -1011,7 +1033,8 @@ async function possessions() {
       if (want.pass) { key('keydown', 'j'); key('keyup', 'j'); return; }
       /* a move is a tap on its own button, the way a thumb plays it */
       if (want.move) { const mb = document.querySelector('.ps .ps-mv[data-mv="' + want.move + '"]'); if (mb) { mb.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 5 })); mb.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 5 })); } }
-      const s = want.stick || [0, 0];
+      /* the bot wishes in the floor's directions, a thumb pushes in the screen's */
+      const y0 = l.view().yaw, q = want.stick || [0, 0], s = [q[0] * Math.cos(y0) - q[1] * Math.sin(y0), q[1] * Math.cos(y0) + q[0] * Math.sin(y0)];
       if (!down) { ev('pointerdown', cx, cy); down = true; }
       ev('pointermove', cx + s[0] * 50, cy - s[1] * 50);
     }, 30);
@@ -1043,15 +1066,17 @@ async function possessions() {
     await page.click('#scov .ps-go');
     await waitPlay(page);
     if (!lay) {
-    /* THE BROADCAST CAMERA (the owner's call, 2026-12-23). The half court used
-       to be fitted whole and flat, and the claim here was that it was all on
-       the screen. The camera now follows the play, so what is held is what a
-       player needs: in every frame of play you, the ball and the whole basket
-       are between the bar and the controls, head to foot, and so is every
-       teammate of a set play. Sampled a few ticks apart, moving. */
-    lay = await page.evaluate(() => { const l = window.RTF_POSS_UI.live(), L = l.layout(), v = l.view ? l.view() : null, pad = document.querySelector('.ps .ps-pad').getBoundingClientRect(); return { padTop: pad.top * L.dpr, w: L.dw, h: L.dh, hud: document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom * L.dpr, R: L.R, dpr: L.dpr, persp: !!L.at, near: L.at ? L.at(0, 40).s : 0, far: L.at ? L.at(0, 0).s : 0, z: v && v.z }; });
-    ok(lay.persp && lay.near > lay.far * 1.3, `14 the floor is in perspective: a foot at half court is drawn bigger than a foot at the baseline (${lay.near && (lay.near / lay.far).toFixed(2)} times)`);
-    ok(Number.isInteger(lay.R) && lay.R >= 1, `14 a cell is a whole number of device pixels (${lay.R} at ${lay.dpr}x)`);
+    /* BEHIND THE MAN YOU PLAY (the owner's call, 2026-12-24). The broadcast
+       camera was a pan inside one painted picture, and what was held was that
+       everybody was in it. The camera is on the floor now, so what is held is
+       what a third person view has to be: in every frame of play you are in it
+       head to foot, seen from behind, big, low, under the basket; the whole
+       glass is in it; the ball is in it; and nothing you need is under the bar
+       or the controls. A teammate can be off the side, and then a flag at the
+       edge has to say where. Sampled every frame, moving. */
+    lay = await page.evaluate(() => { const l = window.RTF_POSS_UI.live(), L = l.layout(), k = l.look(), W3 = window.RTF_3P; return { cell: L.cell, dpr: L.dpr, h: L.h, w: L.w, me: k.men[k.me], far: Math.min(...Object.values(k.men).filter(Boolean).map((m) => m[4])), cv: document.querySelector('.ps-cv').width, css: parseFloat(document.querySelector('.ps-cv').style.width), dist: W3.DIST }; });
+    ok(lay.me[4] > lay.far * 1.8, `14 near is big and far is small: you are drawn ${(lay.me[4] / lay.far).toFixed(1)} times the farthest man`);
+    ok(Number.isInteger(lay.cell) && lay.cell / lay.dpr >= 2 && lay.cv === lay.w && Math.abs(lay.css * lay.dpr / lay.cv - lay.cell) < 0.001, `14 a pixel of the picture is a whole number of the screen's, and big enough to see (${lay.cell} at ${lay.dpr}x)`);
     /* Who is real is read in the page, beside the kits. It was read in node,
        where there is no window, and only reached when a teammate had a face
        (an invented one), so it threw now and then rather than checking. */
@@ -1060,14 +1085,14 @@ async function possessions() {
     ok(kits.real.length === kits.mates.length && kits.def.faceless && kits.mates.every((k, i) => k.faceless || !kits.real[i]) && !kits.me.faceless, `14 every defender and every real teammate is faceless; you are drawn as you (faces on: ${faced.join(', ') || 'none'})`);
     }
     a = await live(page);
-    await page.evaluate(() => { const w = window.__cam = { n: 0, bad: [], cells: [], zs: [], xs: [], edge: 0, pic: 0 }; const top = document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom, padEl = document.querySelector('.ps .ps-pad').getBoundingClientRect().top;
-      const see = () => { const l = window.RTF_POSS_UI.live(); if (!l || !l.look || l.phase() !== 'play' || l.hold().on || l.st.t < 0.5) { if (l && l.phase() === 'play' && l.look) requestAnimationFrame(see); return; }
-        const L = l.layout(), k = l.look(), t = top * L.dpr - 2, b = padEl * L.dpr + 2, inn = (q, px, py) => q[0] >= -px && q[2] <= L.dw + px && q[1] >= t - py && q[3] <= b + py; w.n++;
-        if (!inn(k.men[k.me], 0, 0)) w.bad.push('you ' + k.men[k.me]); if (!inn(k.rim, 0, 0)) w.bad.push('rim ' + k.rim); if (k.ball && (k.ball[0] < 0 || k.ball[0] > L.dw || k.ball[1] < t || k.ball[1] > b)) w.bad.push('ball ' + k.ball);
-        /* a teammate cutting may lead the easing by half his own width, no more */
-        for (let i = 1; i < 5; i++) { const m = k.men['off' + i], hw = (m[2] - m[0]) / 2; if (!inn(m, hw, hw)) w.bad.push('mate ' + i + ' ' + m); }
-        w.cells.push(k.men[k.me][4] / L.dpr); w.zs.push(k.z); w.xs.push(k.x);
-        if (k.x > 0.5 || k.x + L.dw * k.z < L.dw - 0.5 || k.y > 0.5 || k.y + L.dh * k.z < L.dh - 0.5) w.edge++;
+    await page.evaluate(() => { const w = window.__cam = { n: 0, bad: [], tall: [], back: 0, xs: [], ys: [], off: 0, flagged: 0 }; const top = document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom, padEl = document.querySelector('.ps .ps-pad').getBoundingClientRect().top;
+      const see = () => { const l = window.RTF_POSS_UI.live(); if (!l || !l.look || l.phase() !== 'play' || l.hold().on) { if (l && l.phase() === 'play' && l.look) requestAnimationFrame(see); return; }
+        const L = l.layout(), k = l.look(), t = top * L.dpr - 2, b = padEl * L.dpr + 2, inn = (q) => q && q[0] >= 0 && q[2] <= L.dw && q[1] >= t && q[3] <= b, me = k.men[k.me]; w.n++;
+        if (!inn(me)) w.bad.push('you ' + me); if (!inn(k.rim)) w.bad.push('rim ' + k.rim); if (!(me && k.hoop[1] < me[1])) w.bad.push('under the rim ' + k.hoop + ' ' + me);
+        if (k.ball && (k.ball[0] < 0 || k.ball[0] > L.dw || k.ball[1] < t || k.ball[1] > b)) w.bad.push('ball ' + k.ball);
+        if (me && (me[1] + me[3]) / 2 < (t + b) / 2) w.bad.push('high ' + me);
+        const root = document.querySelector('.ps'), tg = +root.getAttribute('data-target'); if (tg) { const m = k.men['off' + tg], cx = m && (m[0] + m[2]) / 2; if (!m || cx < 0 || cx > L.dw) { w.off++; if (root.getAttribute('data-flag') === (m && cx > L.dw || !m && l.st.off[tg].x > l.st.off[0].x ? 'r' : 'l')) w.flagged++; } }
+        const y0 = l.st.off[0]; if (Math.hypot(y0.vx, y0.vy) < 4.5 || y0.vy < 0 && Math.abs(y0.vx) < -y0.vy * 0.7) { if (!w.up) w.up = performance.now(); if (performance.now() - w.up > 350) { w.upn = (w.upn || 0) + 1; if (me && [0, 1, 7].includes(me[5])) w.back++; } } else w.up = 0; /* (the camera backing off to show an open man, or closing in again, is held below) */ if (!l.view().open && l.view().big < 1.01) w.tall.push(me ? me[4] : 0); else w.wide = (w.wide || 0) + 1; w.xs.push(k.x); w.ys.push(k.y);
         requestAnimationFrame(see); };
       requestAnimationFrame(see); });
     await page.keyboard.down('ArrowUp'); await ticksOn(page, 36); await page.keyboard.up('ArrowUp');
@@ -1077,11 +1102,13 @@ async function possessions() {
     k2 = await live(page);
     await page.mouse.up();
     if (tryNo === 1) {
-      const cam = await page.evaluate(() => { const w = window.__cam; return { n: w.n, bad: w.bad.slice(0, 3), nb: w.bad.length, cell: Math.max(0, ...w.cells), z: [Math.min(...w.zs), Math.max(...w.zs)], x: Math.max(...w.xs) - Math.min(...w.xs), edge: w.edge }; });
-      ok(cam.n >= 3 && !cam.nb, `14 in every frame of play you, the ball, the basket and your teammates are on the screen, clear of the bar and the controls (${cam.n} frames, ${cam.nb} off${cam.nb ? ': ' + cam.bad.join('; ') : ''})`);
-      ok(cam.edge === 0 && (cam.z[1] - cam.z[0] > 0.005 || cam.x > 2), `14 the camera eases with the play and never shows past the edge of the picture (zoom ${cam.z.map((q) => q.toFixed(2)).join(' to ')}, ${Math.round(cam.x)}px of pan)`);
-      const was = w < 760 ? 1 : 2;   /* css pixels a cell of a man was, before this camera */
-      ok(cam.cell > was * 1.2, `14 you are drawn bigger than the flat camera drew you (${cam.cell.toFixed(2)} css pixels a cell, was ${was})`);
+      const cam = await page.evaluate(() => { const w = window.__cam; return { n: w.n, bad: w.bad.slice(0, 3), nb: w.bad.length, tall: Math.min(...w.tall), back: w.back, upn: w.upn || 0, off: w.off, flagged: w.flagged, x: Math.max(...w.xs) - Math.min(...w.xs), y: Math.max(...w.ys) - Math.min(...w.ys) }; });
+      ok(cam.n >= 3 && !cam.nb, `14 in every frame of play you, the ball and the whole basket are on the screen, clear of the bar and the controls, with you under the rim and low in the picture (${cam.n} frames, ${cam.nb} off${cam.nb ? ': ' + cam.bad.join('; ') : ''})`);
+      ok(cam.upn >= 3 && cam.back === cam.upn, `14 the camera is behind you: we see your back in every frame you stand or run at the rim (${cam.back} of ${cam.upn})`);
+      ok(cam.y > 1.5 || cam.x > 1.5, `14 and it goes where you go (${cam.x.toFixed(1)} feet across, ${cam.y.toFixed(1)} up the floor)`);
+      ok(cam.off === cam.flagged, `14 a man you would pass to who is off the side is flagged at the edge he is off (${cam.flagged} of ${cam.off} frames)`);
+      const was = 61 * (w < 760 ? 1.31 : 2.62);   /* how tall the broadcast camera drew you at its widest, in CSS pixels */
+      ok(cam.tall > was * 1.25, `14 you are drawn bigger than the broadcast camera drew you (${Math.round(cam.tall)} CSS pixels, was ${Math.round(was)})`);
     }
     await page.keyboard.down('Space'); await page.waitForTimeout(700); await page.keyboard.up('Space');
     await ticksOn(page, 3);
@@ -1161,7 +1188,7 @@ async function possessions() {
           if (!l) { clearInterval(iv); return done({ gone: true }); }
           if (l.phase() === 'end') { clearInterval(iv); ['a', 'd', 'w', 's', 'Shift'].forEach((k) => key(k, false)); return done({ ms: performance.now() - t0, sim: l.st.tick * P.DT, ans: l.answer(), end: l.st.end, res: l.result(), text: (document.querySelector('.ps .ps-end p') || {}).textContent || '', call: (document.querySelector('.ps .ps-end .eye') || {}).textContent || '', moved: Math.hypot(l.st.def[0].x - l.st.hist[0].x, l.st.def[0].y - l.st.hist[0].y) }); }
           if (l.phase() !== 'play') return;
-          const w = bot(l.st), s = w.stick || [0, 0];
+          const w = bot(l.st), y0 = l.view().yaw, q = w.stick || [0, 0], s = [q[0] * Math.cos(y0) - q[1] * Math.sin(y0), q[1] * Math.cos(y0) + q[0] * Math.sin(y0)];
           key('d', s[0] > 0.35); key('a', s[0] < -0.35); key('w', s[1] > 0.35); key('s', s[1] < -0.35); key('Shift', !!w.sprint);
           if (w.contest) { key(' ', true); key(' ', false); }
           if (w.steal) { key('j', true); key('j', false); }
@@ -1282,10 +1309,11 @@ async function possessions() {
           const t0 = performance.now(), seen = { rep: 0, z: 0, live: 0, marks: 0, order: [] };
           const see = () => { const l = window.RTF_POSS_UI.live(), p = l.phase(); if (seen.order[seen.order.length - 1] !== p) seen.order.push(p);
             if (p === 'result' && l.view) seen.live = Math.max(seen.live, l.view().z);
-            if (p === 'replay') { seen.rep++; seen.word = vis(); if (skip && seen.rep === 40) document.querySelector('.ps').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 9 })); }
+            if (p === 'replay') { seen.rep++; seen.word = vis(); const k = l.look(); if (k) seen.yaw = Math.max(seen.yaw || 0, Math.abs(k.yaw)); if (skip && seen.rep === 40) document.querySelector('.ps').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 9 })); }
             if (p === 'end' || performance.now() - t0 > 40000) { seen.gone = vis(); seen.end = !document.querySelector('.ps .ps-end').hidden; return done(seen); } requestAnimationFrame(see); };
           requestAnimationFrame(see); }), skip);
         ok(rp.rep > 0 && rp.word === 'visible' && rp.gone === 'hidden' && rp.end && rp.order.filter((x) => x === 'replay').length === 1 && (!skip || rp.rep < 60), `14 a make is shown again once${skip ? ', and a press skips it' : ''}, then the end card (${rp.order.join(', ')}; ${rp.rep} frames)`);
+        ok(rp.yaw > 0.8, `14 and it is shown from the side, the broadcast's angle, not from behind him again (${(rp.yaw * 57.3).toFixed(0)} degrees round)`);
         ok(!q.boom.length, `14 the replay: no page errors (${q.boom.join(' | ') || 'none'})`);
         await q.ctx.close();
       }
@@ -1321,7 +1349,7 @@ async function possessions() {
       await ticksOn(o.page, 30);
       const dk = await o.page.evaluate(() => {
         const cv = document.querySelector('.ps canvas.ps-cv'), L = window.RTF_POSS_UI.live().layout();
-        const top = Math.ceil(document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom * L.dpr), bot = Math.floor(document.querySelector('.ps .ps-pad').getBoundingClientRect().top * L.dpr);
+        const top = Math.ceil(document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom * L.dpr / L.cell), bot = Math.floor(document.querySelector('.ps .ps-pad').getBoundingClientRect().top * L.dpr / L.cell);
         const W = cv.width, H = bot - top, d = cv.getContext('2d').getImageData(0, top, W, H).data;
         const rows = new Uint32Array(H), cols = new Uint32Array(W);
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.abs(d[i] - 5) <= 10 && Math.abs(d[i + 1] - 7) <= 10 && Math.abs(d[i + 2] - 13) <= 10) { rows[y]++; cols[x]++; } }
@@ -1332,13 +1360,16 @@ async function possessions() {
       });
       ok(dk.H > 40 && dk.nr === 0 && dk.nc === 0, `14 the arena fills the screen: between the bar and the controls no row or column is the frame's black (worst row ${(dk.wr * 100).toFixed(0)}%, worst column ${(dk.wc * 100).toFixed(0)}%, ${dk.nr} rows and ${dk.nc} columns over half, of ${dk.H}x${dk.W})`);
       await ticksOn(o.page, 60);
-      const pt0 = await o.page.evaluate(() => window.RTF_POSS_UI.live().floorPaints());
+      const pt0 = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return { n: l.texPaints(), ready: l.texReady() }; });
       /* and for any club: a black one (its trim and its seats) still falls to navy */
       const clubs = await o.page.evaluate(() => {
-        const PU = window.RTF_POSS_UI, L = PU.live().layout();
-        const top = Math.ceil(document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom * L.dpr), bot = Math.floor(document.querySelector('.ps .ps-pad').getBoundingClientRect().top * L.dpr);
+        /* the same picture, the camera where a possession has it, for each club's building */
+        const W3 = window.RTF_3P, L = window.RTF_POSS_UI.live().layout();
+        const top = Math.ceil(document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom * L.dpr / L.cell), bot = Math.floor(document.querySelector('.ps .ps-pad').getBoundingClientRect().top * L.dpr / L.cell);
         return [['#000000', '#FFFFFF', '#000000', '#C8102E'], ['#000000', '#C4CED4', '#5A2D81', '#000000'], ['#C8102E', '#000000', '#C8102E', '#002B5C'], ['#002B5C', '#F9A01B', '#007A33', '#FDB927']].map((k) => {
-          const cv = PU.floor(L, k[0], k[1], k[2], k[3]), H = bot - top, W = cv.width, d = cv.getContext('2d').getImageData(0, top, W, H).data;
+          const S = W3.make(null, { c1: k[0], c2: k[1], mine: k[2], theirs: k[3] }); S.size(L.dw / L.dpr, L.dh / L.dpr, L.dpr, L.cell); S.tex().step(1e9);
+          S.begin(W3.behind(0, 28, { w: L.w, man: L.man, feet: L.feet }), { t: 0 });
+          const H = bot - top, W = S.w, d = new Uint8Array(S.buf().buffer, top * W * 4, H * W * 4);
           const rows = new Uint32Array(H), cols = new Uint32Array(W);
           for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.abs(d[i] - 5) <= 10 && Math.abs(d[i + 1] - 7) <= 10 && Math.abs(d[i + 2] - 13) <= 10) { rows[y]++; cols[x]++; } }
           let nr = 0, nc = 0; for (let y = 0; y < H; y++) if (rows[y] > W / 2) nr++; for (let x = 0; x < W; x++) if (cols[x] > H / 2) nc++;
@@ -1346,8 +1377,7 @@ async function possessions() {
         });
       });
       ok(clubs.length === 4 && clubs.every((c) => /:0\/0$/.test(c)), `14 for a black club, a red one and a navy one, the arena never falls to the frame's black (${clubs.join(', ')} rows/columns)`);
-      const pt = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return { n: l.floorPaints ? l.floorPaints() : -1, ms: l.floorMs ? l.floorMs() : -1 }; });
-      ok(pt0 === 1, `14 the floor and the arena are painted once for the size (${pt0} paints, ${pt.ms}ms)`);
+      ok(pt0.n === 1 && pt0.ready, `14 the building is painted once, not again as the camera moves (${pt0.n} paints)`);
       await o.ctx.close();
     }
 
@@ -1363,53 +1393,74 @@ async function possessions() {
       const o = await open(w, h, { dpr });
       await deal(o.page, kind);
       await toChoice(o.page);
-      const warm = await o.page.waitForFunction(() => !window.RTF_POSS_UI.floorWarm || window.RTF_POSS_UI.floorWarm() === 1, null, { timeout: 20000 }).then(() => o.page.evaluate(() => window.RTF_POSS_UI.floorWarm ? window.RTF_POSS_UI.floorWarm() : -1), () => 0);
-      ok(warm === 1, `14 ${kind}: the floor is painted while the card is read, before Play it is pressed (${warm})`);
+      const warm = await o.page.waitForFunction(() => window.RTF_POSS_UI.texWarm() === 1, null, { timeout: 20000 }).then(() => o.page.evaluate(() => window.RTF_POSS_UI.texWarm()), () => 0);
+      ok(warm === 1, `14 ${kind}: the building is painted while the card is read, before Play it is pressed (${warm})`);
       await o.page.click('#scov .ps-go');
       await waitPlay(o.page);
       const r = await o.page.evaluate(() => new Promise((done) => {
-        const BL = window.RTF_BALLER, paint = BL.paint; let n = 0, drew = 0;
-        BL.paint = function(){ n++; return paint.apply(this, arguments); };
+        /* the court's men are painted as they are first seen (courtman.js), a
+           millisecond each, so what is held is that the rig in baller.js
+           traces nobody, here or in a worker, that a frame never paints more
+           than a few, and that no man is left out of the picture for it */
+        const BL = window.RTF_BALLER, paint = BL.paint, pa = BL.paintAsync, CM = window.RTF_COURTMAN; let n = 0, drew = 0, most = 0, was = CM.paints(), less = 0;
+        BL.paint = function(){ n++; return paint.apply(this, arguments); }; BL.paintAsync = function(){ n++; return pa.apply(this, arguments); };
         const t0 = performance.now(), look = () => {
           const l = window.RTF_POSS_UI.live(); drew++;
+          const c = CM.paints(); most = Math.max(most, c - was); was = c;
+          if (l && l.look && l.phase() === 'play' && Object.values(l.look().men).filter(Boolean).length < 9 && l.look().men[l.look().me] == null) less++;
           if (l && l.phase() !== 'end' && performance.now() - t0 < 40000) return requestAnimationFrame(look);
-          BL.paint = paint; done({ n, drew, held: l && l.heldFor ? l.heldFor() : -1, end: !!l && l.phase() === 'end' });
+          BL.paint = paint; BL.paintAsync = pa; done({ n, drew, most, less, end: !!l && l.phase() === 'end' });
         };
         requestAnimationFrame(look);
       }));
-      ok(r.end && r.n === 0, `14 ${kind}: no man is painted on the main thread while the play is live (${r.n} in ${r.drew} frames)`);
-      ok(r.held >= 0 && r.held < 1000, `14 ${kind}: a man waiting on his next frame holds the one he is in for a beat, never frozen (${r.held}ms at most)`);
+      ok(r.end && r.n === 0, `14 ${kind}: the rig traces no man while the play is live, on the page or in a worker (${r.n} in ${r.drew} frames)`);
+      ok(r.most > 0 && r.most <= 10 && r.less === 0, `14 ${kind}: a frame paints a few new sprites at most, and nobody drops out of it (${r.most} at most, ${r.less} frames without you)`);
       if (kind === 'buzzer') {
         const same = await o.page.evaluate(() => {
-          const PU = window.RTF_POSS_UI; if (!PU.floorSliced) return -1;
-          const L = PU.live().layout(), px = (f) => { const cv = f(L, '#00471B', '#EEE1C6', '#00471B', '#C8102E'); return cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; };
-          const a = px(PU.floor), b = px(PU.floorSliced); let d = a.length === b.length ? 0 : 1; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++; return d;
+          const W3 = window.RTF_3P, k = (c2) => ({ c1: '#00471B', c2, mine: '#00471B', theirs: '#C8102E' }), a = W3.tex(k('#EEE1C6')); a.step(1e9);
+          const b = W3.tex(k('#eee1c6')); let n = 0; while (!b.step(0)) n++;
+          let d = a === b ? 1e9 : 0; const cmp = (x, y) => { if (x.length !== y.length) d++; for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) d++; };
+          a.floor.forEach((f, i) => cmp(f, b.floor[i])); a.crowd.forEach((f, i) => cmp(f, b.crowd[i])); cmp(a.board, b.board); return { d, n };
         });
-        ok(same === 0, `14 a floor painted a few rows at a time is the same floor, pixel for pixel (${same} off)`);
+        ok(same.d === 0 && same.n > 100, `14 a building painted a row at a time is the same one, pixel for pixel (${same.d} off, ${same.n} slices)`);
       }
       ok(!o.boom.length, `14 ${kind}: no page errors (${o.boom.join(' | ') || 'none'})`);
       await o.ctx.close();
     }
 
-    /* A MAN FACES WHERE HE RUNS, AND A DEFENDER THE BALL (2026-12-23): every
-       figure is drawn facing right, and the defense was mirrored the wrong way
-       round, its back to the man it guards. Run across the floor, up it and
-       back down it, you are drawn from your side, from behind and from the
-       front. The sim is held on a straight run, so nothing gets in the way. */
+    /* A MAN FACES WHERE HE RUNS, AND A DEFENDER THE BALL (2026-12-23, and from
+       behind since 2026-12-24). There are eight sides of a man now, not three,
+       and which one is seen depends on where the camera is, so each run is
+       held to the side a camera behind him has to see: up the floor his back,
+       across it his side, the way he is going, back down it his front. The sim
+       is held on a straight run, so nothing gets in the way. */
     {
       const o = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG' });
       await o.page.waitForSelector('.ps', { timeout: 30000 }); await waitPlay(o.page);
       const face = await o.page.evaluate(async () => {
-        const l = window.RTF_POSS_UI.live(), s = l.st, P = window.RTF_POSSESSION, step = P.step, out = {};
-        P.step = () => {};
-        const go = async (vx, vy) => { s.off[0].vx = vx; s.off[0].vy = vy; let v = null; for (const t0 = performance.now(); performance.now() - t0 < 15000;) { await new Promise((r) => requestAnimationFrame(r)); v = l.look && l.look().men.off0; if (v && v[6] === ({ '1': 90, '-1': 90, '0': vy < 0 ? 150 : 30 })[Math.sign(vx)] && performance.now() - t0 > 400) break; } return v ? [v[6], v[7]] : [0, 0]; };
-        out.right = await go(12, 0); out.left = await go(-12, 0); out.up = await go(0, -12); out.down = await go(0, 12); await go(0, 0);
-        s.off[0].vx = s.off[0].vy = 0; s.def.forEach((d) => { d.vx = d.vy = 0; }); for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r));
-        const m = l.look().men; out.def = s.def.map((d, i) => Math.abs(d.x - s.off[0].x) > 1.6 ? (m['def' + i][7] === (s.off[0].x < d.x ? 1 : 0) ? 1 : 0) : 1);
+        const l = window.RTF_POSS_UI.live(), s = l.st, P = window.RTF_POSSESSION, step = P.step, out = {}, W3 = window.RTF_3P;
+        P.step = () => {}; s.off[0].x = 0; s.off[0].y = 26;
+        const go = async (vx, vy, want) => { s.off[0].vx = vx; s.off[0].vy = vy; let v = null; for (const t0 = performance.now(); performance.now() - t0 < 15000;) { await new Promise((r) => requestAnimationFrame(r)); v = l.look().men.off0; if (v && performance.now() - t0 > 500 && v[5] === want) break; } return v ? v[5] : -1; };
+        out.up = await go(0, -12, 0); out.right = await go(12, 0, 2); out.left = await go(-12, 0, 6); out.down = await go(0, 12, 4);
+        s.off[0].vx = s.off[0].vy = 0; s.def.forEach((d) => { d.vx = d.vy = 0; }); for (const t0 = performance.now(); performance.now() - t0 < 500;) await new Promise((r) => requestAnimationFrame(r));
+        /* a defender's chest is to the ball: the side we see of him is the one a camera there sees of a man looking at you */
+        const k = l.look(), cam = { x: k.x, y: k.y }; out.def = s.def.map((d, i) => { const m = k.men['def' + i]; if (!m) return 1; const want = W3.side8(cam, d.x, d.y, Math.atan2(s.off[0].x - d.x, d.y - s.off[0].y)), q = Math.abs(((m[5] - want + 12) % 8) - 4); return q <= 1 ? 1 : 0; });
         P.step = step; return out;
       });
-      ok(face.right.join() === '90,0' && face.left.join() === '90,1' && face.up[0] === 150 && face.down[0] === 30, `14 you are drawn facing where you run: across, up the floor and back down it (${JSON.stringify(face)})`);
+      ok(face.up === 0 && face.right === 2 && face.left === 6 && face.down === 4, `14 you are drawn facing where you run: your back up the floor, your side across it, your front back down it (${JSON.stringify(face)})`);
       ok(face.def.every((x) => x === 1), `14 every defender faces the ball (${face.def.join('')})`);
+      await o.ctx.close();
+    }
+
+    /* THE STICK IS THE SCREEN'S (2026-12-24): up is up the picture, at the rim,
+       wherever on the floor you are, and right is right. Read off the picture:
+       where the man went on it, and that up from a wing closes on the basket. */
+    {
+      const o = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG' });
+      await o.page.waitForSelector('.ps', { timeout: 30000 }); await waitPlay(o.page);
+      const r = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(), W3 = window.RTF_3P, L = l.layout(), out = [], s = l.st, step = window.RTF_POSSESSION.step; window.RTF_POSSESSION.step = () => {};
+        return new Promise((done) => { const spots = [[0, 28], [-20, 20], [20, 20], [-21, 7], [21, 7]]; const next = (i) => { if (i >= spots.length) { window.RTF_POSSESSION.step = step; return done(out); } s.off[0].x = spots[i][0]; s.off[0].y = spots[i][1]; s.off[0].vx = s.off[0].vy = 0; const t0 = performance.now(); const f = () => { if (performance.now() - t0 < 1600) return requestAnimationFrame(f); const c = W3.behind(spots[i][0], spots[i][1], { w: L.w, man: L.man, feet: L.feet, yaw: l.view().yaw }), at = (x, y) => W3.project(c, x, y, 0), p = spots[i], up = l.stick([0, 1]), ri = l.stick([1, 0]), a = at(p[0], p[1]), b = at(p[0] + up[0] * 2, p[1] - up[1] * 2), q = at(p[0] + ri[0] * 2, p[1] - ri[1] * 2), d = (x, y) => Math.hypot(x, y - 5.25); out.push({ spot: p, up: b.y < a.y && b.d > a.d + 1.7, right: q.x > a.x && Math.abs(q.d - a.d) < 0.4, closer: d(p[0], p[1]) - d(p[0] + up[0] * 2, p[1] - up[1] * 2), yaw: +l.view().yaw.toFixed(2) }); next(i + 1); }; requestAnimationFrame(f); }; next(0); }); });
+      ok(r.length === 5 && r.every((x) => x.up && x.right && x.closer > 1), `14 up on the stick is up the screen and at the rim, right is right, from anywhere (${r.map((x) => x.spot.join(',') + ' closes ' + x.closer.toFixed(1)).join('; ')} feet of 2)`);
       await o.ctx.close();
     }
 
@@ -1422,9 +1473,66 @@ async function possessions() {
       await deal(o.page, 'buzzer'); await toChoice(o.page);
       await o.page.click('#scov .ps-go');
       await waitPlay(o.page); await ticksOn(o.page, 60);
-      const c = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return { n: l.floorSlices ? l.floorSlices() : 0, paints: l.floorPaints(), balls: !!(l.ballsReady && l.ballsReady()) }; });
-      ok(c.n >= 2 && c.paints === 1, `14 pressed early, the floor is painted a few rows a frame before the clock starts, never in one go (${c.n} frames, ${c.paints} floor)`);
-      ok(c.balls, `14 and the clock waits for the ball's four turns to be traced (${c.balls})`);
+      const c = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return { n: l.texSlices(), paints: l.texPaints(), ready: l.texReady() }; });
+      ok(c.n >= 2 && c.paints === 1, `14 pressed early, the building is painted a few rows a frame before the clock starts, never in one go (${c.n} frames, ${c.paints} painted)`);
+      ok(c.ready, `14 and the clock waits for it (${c.ready})`);
+      await o.ctx.close();
+    }
+
+    /* THE DOORS FOR ANOTHER PAGE THAT PLAYS ON THIS FLOOR (2026-12-24).
+       frame() is the one that matters: a camera this close loses a corner man
+       off the side, and a game that asks who is open cannot. Everybody named is
+       on the screen, head to foot, with whoever has the ball, you and the whole
+       glass, clear of the bar and the controls, for as long as it is asked for;
+       and let go, it is behind you again. The plainest spacing there is, both
+       corners and both wings, from the top and from a wing. */
+    {
+      const o = await open(w, h, { dpr }); await deal(o.page, 'buzzer');
+      const r = await o.page.evaluate(async () => {
+        const PU = window.RTF_POSS_UI, P = window.RTF_POSSESSION, L0 = PU.practiceLife(); L0.pos = 'SG';
+        const card = PU.practiceCard(L0, 'buzzer'), po = PU.optsFor(L0, card, null), host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:300'; document.body.appendChild(host);
+        let ended = 0, done = 0; const step = P.step, out = { fits: [], plain: 0 };
+        const l = PU.play(host, Object.assign(po, { word: 'DOWN 2', hide: ['shoot'], boards: 'SOME OTHER GAME', panel: false, smart: false, ended: () => { ended++; }, done: () => { done++; } }));
+        const fr = () => new Promise((q) => requestAnimationFrame(q)), wait = async (ms) => { for (const t = performance.now(); performance.now() - t < ms;) await fr(); };
+        out.word = host.querySelector('.ps-bug .cx').textContent; const vis = (q) => { const e = host.querySelector(q); return !!(e && e.offsetParent !== null && getComputedStyle(e).display !== 'none'); };
+        out.shoot = vis('.ps-shoot'); out.pass = vis('.ps-pass');
+        while (l.phase() !== 'play') await fr();
+        P.step = () => {}; const top = host.querySelector('.ps-hud').getBoundingClientRect().bottom, pad = host.querySelector('.ps-pad').getBoundingClientRect().top;
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })); await fr(); out.key = l.hold().on; window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+        const put = (sp) => sp.forEach(([x, y], i) => { const m = l.st.off[i], g = l.st.def[i]; m.x = x; m.y = y; m.vx = m.vy = 0; g.x = x * 0.8; g.y = y * 0.8 + 1; g.vx = g.vy = 0; });
+        const D = l.layout(), off = () => { const k = l.look(), t = top * D.dpr - 2, b = pad * D.dpr + 2, bad = []; [0, 1, 2, 3, 4].forEach((i) => { const m = k.men['off' + i]; if (!m || m[0] < 0 || m[2] > D.dw || m[1] < t || m[3] > b) bad.push('off' + i); }); if (k.rim[0] < 0 || k.rim[2] > D.dw || k.rim[1] < t || k.rim[3] > b) bad.push('rim'); return bad; };
+        for (const sp of [[[0, 28], [-22.5, 4], [22.5, 4], [-20, 21], [20, 21]], [[-18, 24], [23, 3], [-22, 5], [14, 27], [3, 9]]]) {
+          put(sp); l.frame(null); await wait(900); out.plain += off().length; l.frame([1, 2, 3, 4]); await wait(1600); const seen = new Set(); for (let i = 0; i < 12; i++) { off().forEach((x) => seen.add(x)); await fr(); } out.fits.push([...seen].join(' ')); out.tall = Math.min(out.tall || 1e9, ...[0, 1, 2, 3, 4].map((i) => (l.look().men['off' + i] || [0, 0, 0, 0, 0])[4]));
+        }
+        const st = l.still(), cv = host.querySelector('.ps-cv'), a = st.getContext('2d').getImageData(0, 0, st.width, st.height).data; let ink = 0; for (let i = 0; i < a.length; i += 4) if (a[i] + a[i + 1] + a[i + 2] > 60) ink++; out.still = st.width === cv.width && st.style.width === cv.style.width && ink > a.length / 4 * 0.4;
+        l.frame(null); await wait(1800); const k = l.look().men.off0; out.back = k && k[4]; out.feet = D.man * D.cell / D.dpr;
+        P.step = step; l.st.clock = 0.05; for (const t = performance.now(); !ended && performance.now() - t < 12000;) await fr(); await wait(300);
+        out.ended = ended; out.done = done; out.panel = vis('.ps-end'); out.there = !!host.querySelector('.ps-cv'); l.stop(); host.remove(); return out;
+      });
+      ok(r.fits.length === 2 && r.fits.every((x) => x === '') && r.tall > 40, `14 asked for four teammates, all of them, the ball and the glass are on the screen, clear of the bar and the controls (${r.fits.map((x) => x || 'all in').join('; ')}; the smallest is ${Math.round(r.tall)} CSS pixels)`);
+      ok(w > 760 || r.plain > 0, `14 and it is the asking that does it: from behind you some of them are off the side (${r.plain} off)`);
+      ok(r.back > r.feet * 0.9, `14 let go, the camera is behind you again (${Math.round(r.back)} CSS pixels tall of ${Math.round(r.feet)})`);
+      ok(r.word === 'DOWN 2' && !r.shoot && r.pass && !r.key, `14 the bar says what it is told, and a button that is not a choice is gone with its key (${r.word}, Shoot ${r.shoot}, Pass ${r.pass}, Space ${r.key})`);
+      ok(r.still && r.ended === 1 && r.done === 0 && !r.panel && r.there, `14 a page with its own ending gets the picture and no panel (${JSON.stringify({ still: r.still, ended: r.ended, panel: r.panel, there: r.there })})`);
+      await o.ctx.close();
+    }
+    /* THE SMART PASS IS NEVER OUT OF SIGHT. Stopped, with a man on you and a
+       shooter alone in the corner, the camera opens up until he is in it, stays
+       open, and goes back once he is not the pass. */
+    {
+      const o = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG' });
+      await o.page.waitForSelector('.ps', { timeout: 30000 }); await waitPlay(o.page);
+      const r = await o.page.evaluate(async () => {
+        const l = window.RTF_POSS_UI.live(), s = l.st, P = window.RTF_POSSESSION, step = P.step, D = l.layout(), fr = () => new Promise((q) => requestAnimationFrame(q)), wait = async (ms) => { for (const t = performance.now(); performance.now() - t < ms;) await fr(); };
+        P.step = () => {};
+        const put = (m, x, y) => { m.x = x; m.y = y; m.vx = m.vy = 0; };
+        const spots = [[-4, 27], [23, 4], [-20, 21], [-22, 5], [-6, 9]]; spots.forEach(([x, y], i) => { put(s.off[i], x, y); put(s.def[i], i === 1 ? 6 : i ? x * 0.93 : -3.6, i === 1 ? 9 : i ? y * 0.95 : 25); });
+        const k = P.passTarget(s, [0, 0]); await wait(2200);
+        const m = l.look().men['off' + k], open = l.view().open; let flick = 0, was = open; for (let i = 0; i < 40; i++) { await fr(); if (l.view().open !== was) flick++; was = l.view().open; }
+        put(s.def[1], 22, 5); await wait(2600); const shut = l.view().open; P.step = step;
+        return { k, open, inn: !!m && m[0] >= 0 && m[2] <= D.dw, flick, shut };
+      });
+      ok(r.k === 1 && r.open === 1 && r.inn && r.flick === 0 && r.shut === 0, `14 a wide open man in the far corner is in the picture when you stop, and it does not hunt (${JSON.stringify(r)})`);
       await o.ctx.close();
     }
 

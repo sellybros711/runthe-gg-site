@@ -906,7 +906,7 @@ section('7. what blocks the front page: counted, weighed, and career after Start
   ok(tags.length > 30 && blocking.length > 10, `the page's scripts were read (${tags.length}, ${blocking.length} blocking)`);
   ok(blocking.length <= MAX_BLOCKING, `the front page blocks on at most ${MAX_BLOCKING} scripts (${blocking.length})`);
   ok(kb <= MAX_BLOCKING_KB, `and at most ${MAX_BLOCKING_KB} KB of them, gzipped (${Math.round(kb)} KB)`);
-  const need = ['career.js', 'possession.js', 'court.js', 'possession-ui.js', 'scenes.js', 'stage3d.js', 'career-ui.js'];
+  const need = ['career.js', 'possession.js', 'courtman.js', 'court3p.js', 'court.js', 'possession-ui.js', 'scenes.js', 'stage3d.js', 'career-ui.js'];
   ok(need.every((n) => later.includes(n)), `career's scripts load after Start, not before it (${need.filter((n) => !later.includes(n)).join(', ') || 'all later'})`);
   ok(later.indexOf('career.js') < later.indexOf('career-ui.js') && later.indexOf('scenes.js') < later.indexOf('career-ui.js'), 'and in the order they read each other');
   /* the preload is the very request shell.js makes, or the league downloads twice */

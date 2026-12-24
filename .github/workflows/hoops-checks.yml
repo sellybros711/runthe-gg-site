@@ -12,6 +12,7 @@ name: Hoops checks
 #   node hoops/check-career.mjs --quick Career's engine: every life ends, the bands hold
 #   node hoops/check-saves.mjs          old saves migrate and play on unchanged
 #   node hoops/check-sprite.mjs         no existing sprite pose moves a cell
+#   node hoops/check-courtman.mjs       the court's retro men, and the camera behind them
 #   node hoops/check-moments.mjs --quick the touch, the moments, the frames
 #   node hoops/check-possession.mjs     a moment as one possession you play (bots)
 #   node hoops/check-economy.mjs        the coin ledger, the daily rule, the merge, the faucet
@@ -114,6 +115,9 @@ jobs:
       # and no existing pose may move a single cell.
       - name: The sprite does not change
         run: node hoops/check-sprite.mjs
+
+      - name: The court's retro men, and the camera behind them
+        run: node hoops/check-courtman.mjs
 
       # The games feel alive, and nothing under the picture moved: a touch of
       # nought is the old card, a better release only turns misses into makes,
