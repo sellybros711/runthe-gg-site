@@ -225,7 +225,7 @@ function poseOf(name){
    empty object the first time), pose what he should be in now, now in seconds.
    For a beat after he changes it is the one halfway there. A step of a cycle has
    its own halves, so that is not a change. */
-var STEP = 0.05;
+var STEP = 0.066;
 function family(n){ var m = /^(run|jog|slide|drun|dribble|walk|back)[\d.]+[umd]?(-?)$/.exec(n); return m ? m[1] + m[2] : n; }
 function between(mem, pose, now){
   var f = family(pose);

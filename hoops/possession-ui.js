@@ -1171,6 +1171,8 @@ function play(host, o){
     if (REDUCED) return pose;
     if (m) { var n = m[1] === 'slide' ? 4 : 6, f = ((a.ph * n) % n + n) % n, b = bounce(); pose = m[1] + m[2] + (Math.floor(f) === +m[2] && f % 1 >= 0.5 ? '.5' : '') + (m[3] && b > 0.28 && b < 0.62 ? 'm' : m[3]) + m[4]; }
     else if (/^dribble\d/.test(pose)) pose = 'dribble' + (u < 0.06 || u > 0.94 ? '0' : u < 0.18 ? '0.5' : u < 0.3 ? '1' : u < 0.42 ? '1.5' : u < 0.58 ? '2' : u < 0.7 ? '2.5' : u < 0.82 ? '3' : '3.5') + (/-$/.test(pose) ? '-' : '');
+    /* a shot is held as long as you hold it, so its frames go by the meter */
+    else if (IN.holding && a === anim.off[0] && /^shot[012]$/.test(pose)) { var h = IN.pos; pose = h < 0.1 ? 'shot0' : h < 0.25 ? 'shot0>shot1' : h < 0.42 ? 'shot1' : h < 0.6 ? 'shot1>shot2' : 'shot2'; }
     return CM.between(a.fr || (a.fr = {}), pose, performance.now() / 1000);
   }
   /* who is where, in what frame, this instant */
