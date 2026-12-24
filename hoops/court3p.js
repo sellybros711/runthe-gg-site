@@ -422,7 +422,8 @@ function make(cv, colours){
     for (y = Math.max(0, Math.floor(hy) + 1); y < H; y++) {
       var d = f * h / (y + 0.5 - hy); if (d > 220 || d <= 0) continue;
       var s = d / f, x0 = X + D.fx * d + D.rx * s * (0.5 - cam.cx), y0 = Y + D.fy * d + D.ry * s * (0.5 - cam.cx), sx = D.rx * s, sy = D.ry * s;
-      var foot = Math.sqrt(s * T * (d * s / h) * T), lv = foot > 5 ? 2 : foot > 2.4 ? 1 : 0, FL = TX.floor[lv], TT = T / (1 << lv), fw = FW >> lv, fh = FH >> lv;
+      var foot = Math.sqrt(s * T * (d * s / h) * T), skip = d * s / h * T,   /* how many rows of the texture one row of the picture steps over: past a line's own width it would step over the line */
+          lv = foot > 5 || skip > 5 ? 2 : foot > 2.4 || skip > 2 ? 1 : 0, FL = TX.floor[lv], TT = T / (1 << lv), fw = FW >> lv, fh = FH >> lv;
       var u0 = (x0 - X0) * TT, w0 = (y0 - FY0) * TT, du = sx * TT, dw = sy * TT, mir = (94 - 2 * FY0) * TT;
       p = y * W;
       if (y >= lowest + 1) {   /* clear of the walls: nothing to ask but where it is */
