@@ -740,6 +740,8 @@ function play(host, o){
   function wordOver(at){
     var w = FX.wordAt, hw = (w ? w.hw : fbk.offsetWidth / 2) + (w ? 0 : 6), hh = w ? w.hh : fbk.offsetHeight, ww = Ly.dw / Ly.dpr;
     var lx = Math.round(clamp(at.x - offGlass(at, hw, hh), hw, Math.max(hw, ww - hw))), ty = Math.round(Math.max(HUD + 14 + hh, at.y));
+    /* no room beside it (he is at the rim): over the glass and its clock instead */
+    if (SEEN && SEEN.hp) { var z = Ly.cell / Ly.dpr, h = SEEN.hp, hx = h.x * z, hr = 3.2 * h.s * z; if (Math.abs(lx - hx) < hr + hw - 8 && ty > (h.y - 3 * h.s) * z && ty - hh < (h.y + 1.8 * h.s) * z) ty = Math.round(Math.max(HUD + 14 + hh, (h.y - 5.6 * h.s) * z)); }
     if (w && w.x === lx && w.y === ty) return;
     fbk.style.left = lx + 'px'; fbk.style.top = ty + 'px'; FX.wordAt = { x: lx, y: ty, hw: hw, hh: hh };
   }
