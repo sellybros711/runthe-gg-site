@@ -1422,7 +1422,7 @@ function chooseAm(L, card, i, opt, rng, beats, touch) {
         const d = duelGame(L, t.cur.p, made, rng, card, i, beats, 'the ' + rname);
         if (made) { bump(L, { fame: 5 }); if (d.won) { L.am.winners = (L.am.winners || 0) + 1; clutchHit(L, beats); } }
         bump(L, { morale: (d.won ? 6 : -6) + (made ? 2 : -2) });
-        logIt(L, rname + ': ' + (made ? (d.won ? 'hit the winner.' : 'hit the shot. They answered.') : d.won ? 'missed it. ' + ((card.ctx && card.ctx.mate) || 'The bench') + ' saved it.' : 'missed the last shot.'), d.won ? 'gold' : 'bad');
+        logIt(L, rname + ': ' + (made ? (d.won ? 'hit the winner.' : 'hit the shot. They answered.') : d.won ? (LOST ? 'lost the ball. ' : 'missed it. ') + ((card.ctx && card.ctx.mate) || 'The bench') + ' saved it.' : LOST ? 'never got a shot off.' : 'missed the last shot.'), d.won ? 'gold' : 'bad');
         endTourneyGame(L, t, t.cur, d.won, beats);
         t.cur = null;
         runTourney(L, beats);

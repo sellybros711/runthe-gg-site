@@ -12,6 +12,10 @@ let GREEN = null;
    The draw is still made, so the stream does not move. Only the possession
    sets it, and the simulator sends nothing. */
 let LOST = false;
+/* HOW IT ENDED, in the possession's word (extra.how): a steal, a charge, the
+   clock, a foul, or a man who shot before the double got to him. It picks the
+   words (LOST_SAY, season.js) and moves no draw. */
+let HOW = null;
 /* WHAT THE PLAYED SHOT WAS WORTH. extra.pts is the possession's (possession.js
    PTS, off the zone it went up from), so a line that says the points says the
    ones the court played. Only the possession sets it; with nothing sent, the
@@ -34,6 +38,7 @@ function choose(L, i, extra) {
   const rng = rngAt(L, 'pick:' + card.key + ':' + i);
   TRADED = null;
   LOST = !!(extra && extra.lost === true);
+  HOW = extra && typeof extra.how === 'string' ? extra.how : null;
   PTS_PLAYED = extra && (extra.pts === 2 || extra.pts === 3) ? extra.pts : null;
   GREEN = extra && (extra.green === true || Array.isArray(extra.greens)) ? { one: extra.green === true && touch >= 1, ft: Array.isArray(extra.greens) ? extra.greens.map((g, j) => g === true && touches && touches[j] >= 1) : null } : null;
   const before = snapshot(L);
@@ -86,8 +91,10 @@ function choose(L, i, extra) {
   if (made != null) res.made = made;
   if (won != null) res.won = won;
   if (shots) res.shots = shots;
+  if (LOST) res.lost = true;
   /* A lost ball is this answer's alone. */
   LOST = false;
+  HOW = null;
   PTS_PLAYED = null;
   L.last = { title: card.title, label: opt.label, text, tone, diff: res.diff };
   return res;

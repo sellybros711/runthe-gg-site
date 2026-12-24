@@ -1386,37 +1386,56 @@ ANSWER.moment = function(L, card, i, opt, rng, beats, touch, touches) {
   return { text, tone, made, won, shots, contest };
 };
 /* What a duel night says, by what you did and how the game went. The made
-   key is the shot (or the stop) and W or L is the box score. */
+   key is the shot (or the stop) and W or L is the box score.
+   THE WORDS FOLLOW THE SCORE AND THE COURT. The card said how the game stood
+   (tied on the buzzer, down one on the block and at the line, up one on the
+   stop) and the court has just shown the shot, so a line starts from both: a
+   make in a tie leads, a miss in a tie is overtime, and a made key on defense
+   is a miss that was seen, so they win it on what comes after. No line reads
+   the clock: a possession can end with six seconds on it or none.
+   check-moments 3d holds this. */
 const DUEL_TEXT = {
-  buzzer: { MW: 'At the horn! The bench empties onto the floor.', ML: 'You hit it to force overtime. They pull away in the extra five.',
-    mW: 'Off the back iron. {dmate} carries you in overtime.', mL: 'Off the back iron. That\'s the ballgame.' },
-  kick: { MW: 'You draw two and find {dmate}. Splash. Ballgame.', ML: 'You find {dmate}. He buries it. They still win in overtime.',
-    mW: 'The kick-out sails. You win it in overtime anyway.', mL: 'The kick-out sails. Ballgame for them.' },
+  buzzer: { MW: 'Good! Ballgame. The bench empties onto the floor.', ML: 'You hit it. They get one last shot and tie it. Then they win in overtime.',
+    mW: 'Off the back iron. {dmate} carries you in overtime.', mL: 'Off the back iron. They win it in overtime.' },
+  kick: { MW: 'You find {dmate}. Bucket. Ballgame.', ML: 'You find {dmate}. Bucket. They get one last shot and tie it. Then they win in overtime.',
+    mW: 'You find {dmate}. It won\'t go. You win it in overtime anyway.', mL: 'You find {dmate}. It won\'t go. They win it in overtime.' },
   ft: { 2: { W: 'Two for two. Ice.', L: 'Two for two. Then they score at the horn.' },
     1: { W: 'One of two. You win it in overtime. The miss nags all night.', L: 'One of two. They win it in overtime.' },
     0: { W: 'Both off the rim. {dmate} tips the second one in at the horn.', L: 'Both clank off the rim. The other bench loves it.' } },
   poster: { MW: 'Right on top of him. That one goes on a wall. A win.', ML: 'Right on top of him. Best moment of a bad night.',
-    mW: 'He holds his ground. Offensive foul. You win anyway.', mL: 'He holds his ground. Offensive foul. A long night.' },
+    mW: 'He meets you at the rim. No good. You win anyway.', mL: 'He meets you at the rim. No good. A long night.' },
   layup: { MW: '{Pts} points. Nobody posts it. A win.', ML: '{Pts} points. Nobody posts it. A loss.', mW: 'It rolls off. You win anyway.', mL: 'It rolls off. A loss.' },
   block: { MW: 'Pinned to the glass. He never saw you. A win.', ML: 'Pinned to the glass. It\'s the clip of a loss.',
-    mW: 'A step late. And one. You win anyway.', mL: 'A step late. And one. A loss.' },
+    mW: 'A step late. He lays it in. You win anyway.', mL: 'A step late. He lays it in. A loss.' },
   letgo: { W: 'Two points for them. Nobody notices. A win.', L: 'Two points for them. Nobody notices. A loss.' },
-  post: { MW: 'Drop step, two hands, and one. A win.', ML: 'You bully him for two. They answer at the horn.',
+  post: { MW: 'You go to work on him and score. A win.', ML: 'You go to work on him and score. They answer at the horn.',
     mW: 'He holds his ground and it rolls off. {dmate} cleans it up. A win.', mL: 'He holds his ground and it rolls off. A loss.' },
-  kickout: { MW: 'Kick out to {dmate}. Splash. A win.', ML: 'Kick out to {dmate}. He hits. A loss anyway.',
+  kickout: { MW: 'Kick out to {dmate}. He hits. A win.', ML: 'Kick out to {dmate}. He hits. A loss anyway.',
     mW: 'The kick-out clanks. You win it later.', mL: 'The kick-out clanks. A loss.' },
   lob: { MW: 'Caught it at the top of the square. A win.', ML: 'Caught it at the top of the square. Best play of a loss.',
     mW: 'Mistimed. It sails out of bounds. A win anyway.', mL: 'Mistimed. It sails out of bounds. A loss.' },
   layin: { MW: '{dmate} lays it in. Easy two. A win.', ML: '{dmate} lays it in. Easy two. A loss.', mW: 'He misses the layup. You win anyway.', mL: 'He misses the layup. A loss.' },
   steal: { MW: 'Picked off. Coast to coast. A win.', ML: 'Picked off and slammed home. They still win it.',
     mW: 'You bite. Backdoor layup for them. You win anyway.', mL: 'You bite. Backdoor layup for them. A loss.' },
-  stance: { MW: 'You stay home. They miss. A win.', ML: 'You stay home. They score anyway. A loss.', mW: 'They score over you. You win anyway.', mL: 'They score over you. A loss.' },
-  stop: { MW: 'You stay in front. He misses at the horn. Ballgame.', ML: 'You force the miss. They tip it in at the horn.',
-    mW: 'He gets to his spot and scores. {dmate} answers at the other end. A win.', mL: 'He gets to his spot and buries it.' },
-  double: { MW: 'The double forces it out. They miss. Ballgame.', ML: 'The double forces it out. The open man hits.',
-    mW: 'They find the open man. {dmate} answers at the other end.', mL: 'They find the open man. He hits.' },
+  stance: { MW: 'You stay home. They miss. A win.', ML: 'You stay home. They miss. They still win it.', mW: 'They score over you. You win anyway.', mL: 'They score over you. A loss.' },
+  stop: { MW: 'You make him miss. Ballgame.', ML: 'You make him miss. They tip it back in. A loss.',
+    mW: 'He gets to his spot and scores. You get one last shot, and {dmate} hits it. A win.', mL: 'He gets to his spot and scores. A loss.' },
+  double: { MW: 'The double forces it out. They miss. Ballgame.', ML: 'The double forces it out. They miss, then tip it back in. A loss.',
+    mW: 'They find the open man. He hits. You get one last shot, and {dmate} hits it. A win.', mL: 'They find the open man. He hits. A loss.' },
 };
+/* A BALL THAT NEVER GOT TO A SHOT has no shot to tell. extra.how is the played
+   possession's word for what went wrong (possession.js), the only thing that
+   sends one, so the court and the outcome after it say the same thing. */
+const LOST_SAY = {
+  picked: 'The pass was picked off.', stripped: 'He took it off your dribble.', out: 'You stepped out of bounds.', charge: 'Offensive foul. He held his ground.',
+  clock: 'The clock ran out before a shot went up.',
+  and1: 'You got him on the arm. And one.', bit: 'You left your feet on the fake and fouled him.', reach: 'You reached. Foul.',
+  fake: 'You jumped the fake. Backdoor layup.', cheat: 'You sat in the lane. He went backdoor.', guess: 'You went before he threw it. Backdoor layup.',
+};
+const lostLine = (won) => LOST && LOST_SAY[HOW] ? LOST_SAY[HOW] + (won ? ' You win it anyway.' : ' A loss.') : '';
 function duelLine(L, card, key, made, won) {
+  const lost = lostLine(won);
+  if (lost) return lost;
   const t = DUEL_TEXT[key];
   const raw = typeof made === 'number' ? t[made][won ? 'W' : 'L'] : made == null ? t[won ? 'W' : 'L'] : t[(made ? 'M' : 'm') + (won ? 'W' : 'L')];
   return raw.replace(/\{dmate\}/g, (card.ctx && card.ctx.mate) || 'A teammate')
@@ -1449,7 +1468,8 @@ function momentResolve(L, card, i, rng, touch, touches) {
        was moves it, as a release moves a shot. With no touch it is o.p. */
     const ok = rng() < touched(o.p, touch, L);
     if (duel) {
-      const key = { buzzer: 'kick', poster: 'layup', stop: 'double', post: 'kickout', lob: 'layin', steal: 'stance' }[card.ctx.m];
+      /* sent the double and he shot before it got there: it was still you and him */
+      const key = { buzzer: 'kick', poster: 'layup', stop: HOW === 'solo' ? 'stop' : 'double', post: 'kickout', lob: 'layin', steal: 'stance' }[card.ctx.m];
       bump(L, pay(ok ? { trust: 2 } : { morale: -1 }));
       if (card.ctx.m === 'buzzer' && mate) relate(L, 'tm', ok ? 10 : 4, ok ? 'You gave him the last shot and he hit it.' : 'You gave him the last shot.', mate);
       return { text: duelLine(L, card, key, ok, won), tone: ok ? 'good' : '', made: ok, won };
@@ -1459,11 +1479,11 @@ function momentResolve(L, card, i, rng, touch, touches) {
   }
   const made = rng() < touched(o.p + (card.ctx.m === 'buzzer' ? clutchBonus(L) : 0), touch, L);
   const T = {
-    buzzer: made ? ['At the horn! The bench empties onto the floor.', 'buzzer'] : ['Off the back iron. Overtime, and the night slips away.', null],
-    poster: made ? ["Right on top of him. That one's going on a wall.", 'posters'] : ['He holds his ground. Offensive foul.', null],
-    block: made ? ['Pinned to the glass. He never saw you coming.', 'chasedowns'] : ['A step late. And one.', null],
-    stop: made ? ['You stay in front. He misses at the horn. Ballgame.', 'stops'] : ['He gets to his spot and buries it.', null],
-    post: made ? ['Drop step, two hands. He never had a chance.', 'posts'] : ['He holds his ground and it rolls off.', null],
+    buzzer: made ? ['Good! Ballgame. The bench empties onto the floor.', 'buzzer'] : ['Off the back iron. Overtime, and the night slips away.', null],
+    poster: made ? ["Right on top of him. That one's going on a wall.", 'posters'] : ['He meets you at the rim. No good.', null],
+    block: made ? ['Pinned to the glass. He never saw you coming.', 'chasedowns'] : ['A step late. He lays it in.', null],
+    stop: made ? ['You make him miss. Ballgame.', 'stops'] : ['He gets to his spot and scores.', null],
+    post: made ? ['You go to work on him and score. He never had a chance.', 'posts'] : ['He holds his ground and it rolls off.', null],
     lob: made ? ['Caught it at the top of the square. The bench loses it.', 'lobs'] : ['Mistimed. It sails out of bounds.', null],
     steal: made ? ['Picked off. Coast to coast for the slam.', 'steals'] : ['You bite. Backdoor layup for them.', null],
   }[card.ctx.m];
@@ -1473,7 +1493,7 @@ function momentResolve(L, card, i, rng, touch, touches) {
     if (card.ctx.m === 'buzzer' && (!duel || won)) clutchHit(L);
     if (card.ctx.m === 'lob' && mate) relate(L, 'tm', 6, 'He threw you the lob.', mate);
     bump(L, pay({ fame: card.ctx.m === 'buzzer' || card.ctx.m === 'poster' || card.ctx.m === 'lob' ? 4 : 3, morale: 5 }));
-    logIt(L, { buzzer: duel && !won ? 'Forced overtime at the horn against the ' + opp + '.' : 'Hit a shot at the horn against the ' + opp + '.', poster: 'Dunked on a ' + opp + ' big.', block: 'A chase-down block against the ' + opp + '.', stop: 'Got the last stop against the ' + opp + '.',
+    logIt(L, { buzzer: duel && !won ? 'Hit the last shot against the ' + opp + '. They won it in overtime.' : 'Hit the winner against the ' + opp + '.', poster: 'Dunked on a ' + opp + ' big.', block: 'A chase-down block against the ' + opp + '.', stop: 'Got the last stop against the ' + opp + '.',
       post: 'Scored on the block against the ' + opp + '.', lob: 'Threw down a lob against the ' + opp + '.', steal: 'Jumped the lane and took it the distance against the ' + opp + '.' }[card.ctx.m], 'gold');
   } else {
     bump(L, pay({ morale: -3 }));
@@ -1551,7 +1571,7 @@ ANSWER.clutch = function(L, card, i, opt, rng, beats, touch, touches) {
     if (made) { bump(L, { fame: 6 }); remember(L, 'g7.made', true); if (won) { L.flags.g7 = (L.flags.g7 || 0) + 1; clutchHit(L, beats); } }
     bump(L, { fame: won ? 4 : 0, morale: (won ? 8 : -8) + (made ? 3 : -3) });
     text = d.text; tone = made ? 'gold' : 'bad';
-    logIt(L, 'Game 7 against the ' + nick(cur.opp) + ': ' + (made ? (won ? 'hit the winner.' : 'hit the shot. They answered.') : won ? 'missed it. ' + ((card.ctx && card.ctx.mate) || 'The bench') + ' saved it.' : 'missed the last shot.'), won ? 'gold' : 'bad');
+    logIt(L, 'Game 7 against the ' + nick(cur.opp) + ': ' + (made ? (won ? 'hit the winner.' : 'hit the shot. They answered.') : won ? (LOST ? 'lost the ball. ' : 'missed it. ') + ((card.ctx && card.ctx.mate) || 'The bench') + ' saved it.' : LOST ? 'never got a shot off.' : 'missed the last shot.'), won ? 'gold' : 'bad');
     endSeries(L, beats);
     return { text, tone, made, won, shots, contest };
   }
@@ -1564,19 +1584,22 @@ ANSWER.clutch = function(L, card, i, opt, rng, beats, touch, touches) {
 };
 /* A lost Game 7 is quiet at home and loud on the road. */
 const g7Hush = (card) => card.ctx && (card.ctx.home === false || card.ctx.home === 0) ? 'Their whole building erupts.' : 'The whole building goes quiet.';
-/* The last possession of a duel game, told by what you did and how it went. */
+/* The last possession of a duel game, told by what you did and how it went. It
+   starts tied, so it keeps DUEL_TEXT's rule: a make leads, a miss is overtime
+   or a second chance. A pass here got to him and he shot it. One that did not
+   is LOST_SAY's. */
 const G7_TEXT = {
-  shot: { MW: 'Good! Series over. You\'ll watch that one for the rest of your life.', ML: 'Good! Then they go the length of the floor in 1.4 seconds. Series over the wrong way.',
-    mW: 'No good. {dmate} flies in and tips it home at the horn. Series!', mL: 'No good. {quiet}' },
-  pass: { MW: 'You draw two and find {dmate}. Splash. Series!', ML: 'You find {dmate}. He buries it. They answer at the horn.',
-    mW: 'The pass is late. {dmate} forces it up and it rolls in. Series!', mL: 'The pass is late. The shot clock beats him. Series over.' },
+  shot: { MW: 'Good! Series over. You\'ll watch that one for the rest of your life.', ML: 'Good! Then they get one last shot and tie it. Overtime ends the series the wrong way.',
+    mW: 'No good. {dmate} flies in and tips it home. Series!', mL: 'No good. They win it in overtime. {quiet}' },
+  pass: { MW: 'You find {dmate}. Bucket. Series!', ML: 'You find {dmate}. Bucket. Then they get one last shot and tie it. Overtime ends the series the wrong way.',
+    mW: 'You find {dmate}. No good. He gets his own miss and puts it back. Series!', mL: 'You find {dmate}. No good. They win it in overtime. Series over.' },
 };
 /* The same, for a single game: a tournament has no series to win. */
 const AM_TEXT = {
-  shot: { MW: 'Good! You\'ll remember that one for the rest of your life.', ML: 'Good! Then they go the length of the floor and score at the horn.',
-    mW: 'No good. {dmate} flies in and tips it home at the horn.', mL: 'No good. You sit on the floor for a long time.' },
-  pass: { MW: 'You draw two and find {dmate}. Splash. Ballgame.', ML: 'You find {dmate}. He buries it. They answer at the horn.',
-    mW: 'The pass is late. {dmate} forces it up and it rolls in.', mL: 'The pass is late. The horn beats him.' },
+  shot: { MW: 'Good! You\'ll remember that one for the rest of your life.', ML: 'Good! Then they get one last shot and tie it. They win in overtime.',
+    mW: 'No good. {dmate} flies in and tips it home. Ballgame.', mL: 'No good. They win it in overtime. You sit on the floor for a long time.' },
+  pass: { MW: 'You find {dmate}. Bucket. Ballgame.', ML: 'You find {dmate}. Bucket. Then they get one last shot and tie it. They win in overtime.',
+    mW: 'You find {dmate}. No good. He gets his own miss and puts it back. Ballgame.', mL: 'You find {dmate}. No good. They win it in overtime.' },
 };
 /* Your possession moves the game's odds, it does not set them. */
 function duelGame(L, base, made, rng, card, i, beats, label) {
@@ -1588,7 +1611,7 @@ function duelGame(L, base, made, rng, card, i, beats, label) {
   }
   if (i === 3 && mate) relate(L, 'tm', made ? 16 : 8, 'You trusted him with the last possession of ' + label + '.', mate);
   else if (!made && won && mate) relate(L, 'tm', 10, 'He saved you in ' + label + '.', mate);
-  const text = (label === 'Game 7' ? G7_TEXT : AM_TEXT)[i === 3 ? 'pass' : 'shot'][(made ? 'M' : 'm') + (won ? 'W' : 'L')].replace(/\{dmate\}/g, mate || 'A teammate').replace('{quiet}', g7Hush(card));
+  const text = lostLine(won) || (label === 'Game 7' ? G7_TEXT : AM_TEXT)[i === 3 ? 'pass' : 'shot'][(made ? 'M' : 'm') + (won ? 'W' : 'L')].replace(/\{dmate\}/g, mate || 'A teammate').replace('{quiet}', g7Hush(card));
   return { won, text };
 }
 // ─── the offseason ──────────────────────────────────────────────────────────

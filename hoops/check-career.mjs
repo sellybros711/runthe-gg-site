@@ -24,6 +24,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { checkLeague, CHECK_ROSTERS, CHECK_RATINGS } from './build/check-league.mjs';
+import { launch } from './build/browser.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
@@ -2268,8 +2269,6 @@ function turnYear(page) { return page.evaluate(() => { const g = document.queryS
 
 async function browser() {
   section('7. a whole career through the real page, on a phone');
-  const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
-  const pw = createRequire('/opt/node22/lib/node_modules/')('playwright');
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
   /* THE CAREER BOARD, stood in on the same origin. No request leaves the
      machine: the board is a live project, and a career filed there by a
@@ -2318,7 +2317,7 @@ async function browser() {
     if (!fs.existsSync(f)) return route.abort();
     await route.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   }
-  const b = await pw.chromium.launch({ executablePath: CHROME });
+  const b = await launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   const boom = [];

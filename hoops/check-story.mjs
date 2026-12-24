@@ -16,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { checkLeague } from './build/check-league.mjs';
+import { launch } from './build/browser.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -788,9 +789,6 @@ section('13. the road ends in today\'s league');
 section('11. the page shows it: people, legacy, news, and what you are known for');
 await (async () => {
   const ROOT = path.join(HERE, '..');
-  const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
-  if (!fs.existsSync(CHROME)) { console.log('  no browser here; skipped'); return; }
-  const pw = createRequire('/opt/node22/lib/node_modules/')('playwright');
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
   async function serve(route) {
     const u = new URL(route.request().url());
@@ -808,7 +806,7 @@ await (async () => {
   let g = 0;
   while (!mid.retired && g++ < 4000 && mid.history.length < 7) { if (mid.pending.length) C.choose(mid, Math.floor(r() * mid.pending[0].options.length)); else C.step(mid); }
   const old = C.migrate(clone(FX.saves.nba_mid));
-  const b = await pw.chromium.launch({ executablePath: CHROME });
+  const b = await launch();
   async function open(L) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
     const page = await ctx.newPage();

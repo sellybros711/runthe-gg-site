@@ -873,24 +873,10 @@ function play(host, o){
     cont.classList.add('ct-go');
     try { cont.focus({ preventScroll: true }); } catch (x) {}
   }
-  /* What the court says under the play. The engine's text, unless the ball
-     never got to a shot: the engine has no line for a lost ball yet, and its
-     shot line ("off the back iron") would describe a shot nobody took. Then
-     the play is said, and the game's result is the engine's. */
-  function endText(){
-    var e = out.e, lost = e.kind === 'turnover' || e.kind === 'clock';
-    if (DEFM) {
-      var dl = e.kind === 'foul' ? (e.how === 'and1' ? 'You got him on the arm. And one.' : e.how === 'bit' ? 'You left your feet on the fake and fouled him.' : 'You reached. Foul.')
-        : e.kind === 'jump' && e.early ? (e.how === 'fake' ? 'You jumped the fake. Backdoor layup.' : e.how === 'cheat' ? 'You sat in the lane. He went backdoor.' : 'You went before he threw it. Backdoor layup.') : '';
-      if (!dl) return res && res.text ? res.text : '';
-      var w2 = res ? res.won : undefined;
-      return dl + (w2 === true ? ' You win it anyway.' : w2 === false ? ' A loss.' : '');
-    }
-    if (!lost) return res && res.text ? res.text : '';
-    var what = e.kind === 'clock' ? 'The clock ran out before a shot went up.' : e.how === 'picked' ? 'The pass was picked off.' : e.how === 'out' ? 'You stepped out of bounds.' : e.how === 'charge' ? 'Offensive foul. He held his ground.' : 'He took it off your dribble.';
-    var won = res ? res.won : undefined;
-    return what + (won === true ? ' You win it anyway.' : won === false ? ' A loss.' : '');
-  }
+  /* What the court says under the play: the engine's text, which knows a ball
+     that never got to a shot from one that did (extra.how), so the outcome
+     after this reads the same line. */
+  function endText(){ return res && res.text ? res.text : ''; }
   function finish(){
     if (phase !== 'end') return;
     var r = res, f = o.done;
@@ -1527,7 +1513,8 @@ function practiceLife(){
 function practiceCard(L, kind){
   var C = window.RTF_CAREER, E = window.RTF_ENGINE;
   var key = 'practice:' + kind + ':' + Date.now(), h = B.hash(key);
-  var clubs = (C.CLUBS || []).filter(function(c){ return c !== L.team; });
+  /* a Game 7 here is the Finals, against a club from the other side */
+  var clubs = (C.CLUBS || []).filter(function(c){ return c !== L.team && (kind !== 'clutch' || !C.confOf || C.confOf(c) !== C.confOf(L.team)); });
   var opp = clubs[h % Math.max(1, clubs.length)] || 'BOS';
   var nick = E && E.TEAM_NAMES ? E.TEAM_NAMES[opp] || opp : opp;
   var mates = [];
@@ -1536,9 +1523,12 @@ function practiceCard(L, kind){
   var home = (h >>> 3) % 2;
   if (kind === 'clutch') {
     var looks = Object.keys(LOOK_LINE), look = looks[(h >>> 5) % looks.length];
-    L.season = Object.assign({ awards: [], box: [] }, L.season || {}, { po: { cur: { round: 0, opp: opp, w: 3, l: 3, games: [1, 0, 1, 0, 1, 0] }, results: [], out: false } });
+    /* THE LAST ROUND, so winning it asks for no next opponent. It was the first
+       one, of a season with no bracket behind it, and the engine threw looking
+       for who comes next: the court ended on a call and no words. */
+    L.season = Object.assign({ awards: [], box: [] }, L.season || {}, { po: { cf: C.confOf ? C.confOf(L.team) : 'East', seed: 1, round: 3, field: {}, cur: { round: 3, opp: opp, w: 3, l: 3, home: !!home, games: [1, 0, 1, 0, 1, 0] }, results: [], out: false } });
     return { id: 'clutch', kind: 'clutch', key: key, eyebrow: 'Practice · Game 7', scene: 'Game 7', title: "Tied, nine seconds, your ball. What's the play?",
-      text: 'Against the ' + nick + '. ' + LOOK_LINE[look], ctx: { round: 0, opp: opp, home: home, look: look, mate: mate ? mate.n : 'A teammate', mateReal: mate && mate.real ? 1 : undefined },
+      text: 'Against the ' + nick + '. ' + LOOK_LINE[look], ctx: { round: 3, opp: opp, home: home, look: look, mate: mate ? mate.n : 'A teammate', mateReal: mate && mate.real ? 1 : undefined },
       options: [{ label: 'Pull up for three' }, { label: 'Drive to the rim' }, { label: 'Hit the mid-range fadeaway' }, { label: 'Find the open man' }] };
   }
   var T = {
