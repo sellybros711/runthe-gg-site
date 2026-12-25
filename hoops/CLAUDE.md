@@ -100,6 +100,7 @@ The economy has its own suite: `check-economy`, `check-wardrobe`, `check-closet`
 - `verify.mjs` lifts real functions out of `index.html` (`dailyRecord`, `bestsSet`, `freshBadges` and
   others) and drives them in node. Never copy the arithmetic into a guard. Never put a page-level
   call inside a lifted function: it is a ReferenceError in an unrelated suite.
+- A check opens a browser through `hoops/build/browser.mjs`, never by a build's path.
 - A guard that finds nothing must fail, not pass. Every extractor list is asserted.
 - A dark badge in `check-badges` is answered by the bot a person chasing it would be, never by an
   excuse or a moved number. Three MVPs and 38,000 points need an A+ ceiling, so the career section
