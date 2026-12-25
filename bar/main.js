@@ -4,8 +4,8 @@
 import { CONFIG, GAME } from './config.js?v=91';
 import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, traySize } from './sim.js?v=109';
 import { createStore } from './store.js?v=104';
-import { createRenderer, wearOpts } from './render.js?v=164';
-import { isLate, newModels, loadNew, holdNew } from './room.js?v=108';
+import { createRenderer, wearOpts } from './render.js?v=165';
+import { isLate, newModels, loadNew, holdNew } from './room.js?v=109';
 import { late } from './late.js?v=3';
 import { createSound } from './sound.js?v=29';
 
@@ -46,7 +46,7 @@ const lateIn = (b, ms) => !hasLate(b) || newModels(true) ? Promise.resolve() : a
 /* WHAT A NIGHT NEEDS (`play.js`): the HUD, the chips, the cards, the shop, and its half of the styles (`playstyle.js`). (WHY.md) */
 let play = null, playComing = null, setOutNow = false;
 const needPlay = () => {
-  if (!playComing) { for (const f of ['./guide.js?v=17', './icons.js?v=34', './playstyle.js?v=19', './juice.js?v=1', './bot.js?v=109', './tomorrow.js?v=55', './living.js?v=16', './cast.js?v=14', './touch.js?v=9'].concat(S && /^(after|closed)$/.test(S.phase) ? ['./staff.js?v=38', './piece.js?v=38', './menu.js?v=3'] : [])) late(f); playComing = late('./play.js?v=19').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest, and a pub that is shut opens on the shop
+  if (!playComing) { for (const f of ['./guide.js?v=17', './icons.js?v=34', './playstyle.js?v=20', './juice.js?v=1', './bot.js?v=109', './tomorrow.js?v=55', './living.js?v=17', './cast.js?v=15', './touch.js?v=9'].concat(S && /^(after|closed)$/.test(S.phase) ? ['./staff.js?v=39', './piece.js?v=38', './menu.js?v=3'] : [])) late(f); playComing = late('./play.js?v=20').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest, and a pub that is shut opens on the shop
   return playComing;
 };
 const hub = {
@@ -133,7 +133,7 @@ let openingDecided = false, holdOpen = true;
 /* The studio (snap.js) is asked for with the first picture somebody opens, not at the start. A key names a picture. */
 const snap = (() => {
   let real = null, coming = null; const waiting = new Set();
-  const load = () => (coming = coming || late('./snap.js?v=138').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
+  const load = () => (coming = coming || late('./snap.js?v=139').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
   /* pictures by name, made before they are shown */
   const ready = (keys, slow) => load().then(() => real.ready(keys, slow));
   return {
