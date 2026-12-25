@@ -29,7 +29,7 @@ export function finisher(renderer) {
   };
 }
 export function createReady(renderer) {
-  const lanes = []; let n = 0, moved = 0, worst = 0, worstAt = '', spent = 0, heavy = 0;
+  const lanes = []; let n = 0, moved = 0, seen = 0, quiet = 0, worst = 0, worstAt = '', spent = 0, heavy = 0;
   const finish = finisher(renderer), says = renderer.extensions.has('KHR_parallel_shader_compile');
   const build = (o, camera, scene) => { const was = renderer.info.programs.length; renderer.compile(o, camera, scene); if (renderer.info.programs.length > was) heavy++; };
   const vp = new THREE.Vector4(), drawable = (o) => o.isMesh || o.isPoints || o.isLine || o.isSprite;
@@ -51,7 +51,7 @@ export function createReady(renderer) {
   }
   const drawables = (root) => { const out = []; root.traverse(o => { if (drawable(o)) out.push(o); }); return out; };
 
-  const add = (name, steps, key) => { if (!lanes.length) moved = performance.now(); lanes.push({ name, steps, key, waits: false }); };
+  const add = (name, steps, key) => { moved = performance.now(); lanes.push({ name, steps, key, waits: false }); };
   /* somebody is waiting for this one */
   const first = (key) => { const i = lanes.findIndex(l => l.key === key); if (i > 0) lanes.unshift(lanes.splice(i, 1)[0]); };
   /* one step. A list that has to wait for the browser goes to the back, so the others get on. False when there is nothing to do but wait */
@@ -61,7 +61,9 @@ export function createReady(renderer) {
     return lanes.some(x => !x.waits);
   };
   /* what a new shader or a first draw costs is paid where this clock cannot see it: so one a frame, or `most` */
-  const run = (ms, most = 1) => { const t = performance.now(); heavy = 0; while (step() && performance.now() - t < ms && heavy < most); };
+  const run = (ms, most = 1) => { const t = performance.now(); heavy = 0; while (step() && performance.now() - t < ms && heavy < most); if (moved === seen) quiet++; else { seen = moved; quiet = 0; } };
+  /* how long nothing has been done, and a few frames of it: on a slow phone one frame can be seconds, and that is the work itself and not a wait */
+  const still = () => quiet < 5 ? 0 : performance.now() - moved;
 
   /* A NEW LIGHT IS A NEW SHADER FOR EVERYTHING IT CAN FALL ON. So a thing with a lamp in it (a jukebox, a TV) is let into the room when the room's shaders for one
      lamp more are made. `lit(f)` runs f with it there, and nobody sees that */
@@ -81,24 +83,28 @@ export function createReady(renderer) {
     const ids = new Set(); for (const [o, m] of got) { const p = renderer.properties.get(m).currentProgram; if (!p || ids.has(p.id)) continue; ids.add(p.id); draw(scene, camera, [o]); yield; }
   }
   /* until every shader asked for is made. Ten seconds of a phone drawing is long enough to wait: past that the first draw makes what is left. So it is, one
-     draw a frame, in a browser that cannot say when they are */
-  function* made() { for (let i = 0; says && i < 600 && finish(4); i++) yield WAIT; }
+     draw a frame, in a browser that cannot say when they are. One taken in is something done: a slow phone takes in one a frame for longer than the six seconds
+     `still` is given (render.js), and used to be sent into a pour with half its shaders to make */
+  function* made() { for (let i = 0, was = 0; says && i < 600; i++) { const left = finish(4); if (!left) return; if (left < was) moved = performance.now(); was = left; yield WAIT; } }
   /* a thing in another of its paints, for as long as `f` runs */
   const as = (o, m, c) => (f) => { const was = o.material; o.material = Array.isArray(was) ? was.map(x => x === m ? c : x) : c; try { asLite(() => f(o)); } finally { o.material = was; } };
   /* THE SHINE COMES OFF (render.js `lite`), in one frame and with nothing to wait for: every surface that shines or has its relief in its shader gets a plain twin first, and only when the
-     twins' shaders are made does the shine go. It used to go at once, and a phone that could not keep up then stood still to build the lot again */
-  function* lite(places, then) {
-    const twins = [];
-    for (const [scene, camera] of places) { const seen = new Set();
-      for (const o of drawables(scene)) for (const m of [].concat(o.material || [])) { if (!fades(m) || seen.has(m.uuid + !!o.isInstancedMesh)) continue; seen.add(m.uuid + !!o.isInstancedMesh);
-        const c = bare(m); twins.push([c, as(o, m, c), scene, camera]); twins[twins.length - 1][1](() => build(o, camera, scene)); yield; } }
-    yield* made();
-    /* each is drawn once too, then they are let go together */
-    const ids = new Set(); for (const [c, wearing, scene, camera] of twins) { const p = renderer.properties.get(c).currentProgram; if (!p || ids.has(p.id)) continue; ids.add(p.id); wearing((o) => draw(scene, camera, [o])); yield; }
-    goLite(...places.map(p => p[0])); then(); yield;
+     twins' shaders are made does the shine go. It used to go at once, and a phone that could not keep up then stood still to build the lot again.
+     `places` says where to look, and is asked again before the shine goes: the pour's file can come, or a new bottle, while the twins are being made. What came
+     then used to lose its shine with no twin, and the first pour stood still for it */
+  function* lite(places) {
+    const twins = [], seen = new Set(), ids = new Set(); let done = 0;
+    const fresh = () => { const out = []; for (const [scene, camera] of places()) for (const o of drawables(scene)) for (const m of [].concat(o.material || [])) { const k = m.uuid + !!o.isInstancedMesh; if (fades(m) && !seen.has(k)) { seen.add(k); out.push([scene, camera, o, m]); } } return out; };
+    for (let list = fresh(); list.length; list = fresh()) {
+      for (const [scene, camera, o, m] of list) { const c = bare(m), wearing = as(o, m, c); twins.push([c, wearing, scene, camera]); wearing(() => build(o, camera, scene)); yield; }
+      yield* made();
+      /* each is drawn once too, then they are let go together */
+      for (; done < twins.length; done++) { const [c, wearing, scene, camera] = twins[done], p = renderer.properties.get(c).currentProgram; if (!p || ids.has(p.id)) continue; ids.add(p.id); wearing((o) => draw(scene, camera, [o])); yield; }
+    }
+    const all = places(); goLite(...all.map(p => p[0])); yield;
     /* the ones not on screen take theirs too, before the twins go */
-    for (const [scene, camera] of places) for (const o of kinds(scene)) { build(o, camera, scene); yield; }
+    for (const [scene, camera] of all) for (const o of kinds(scene)) { build(o, camera, scene); yield; }
     for (const [c] of twins) c.dispose();
   }
-  return { add, first, run, build, draw, made, kinds, drawables, hidden, brighter, lite, still: () => performance.now() - moved, busy: (name) => lanes.some(l => !name || l.name === name), stats: () => ({ n, spent, worst, worstAt, left: lanes.map(l => l.name) }) };
+  return { add, first, run, build, draw, made, kinds, drawables, hidden, brighter, lite, still, busy: (name) => lanes.some(l => !name || l.name === name), stats: () => ({ n, spent, worst, worstAt, left: lanes.map(l => l.name) }) };
 }

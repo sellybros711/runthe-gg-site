@@ -477,7 +477,8 @@ transitions so it doesn't feel glitchy". The first pour built some thirty shader
 - The change is one move: the camera drops as the room goes dark (`#dip`, faded by the browser), and the other view comes up out of it. Reduced motion keeps the fade and drops the camera move.
 - `#pour` fades and never slides. Its title is placed by the screen, and a parent with a `transform` carries it to the wrong end.
 - THE SAME GOES FOR ANYTHING NEW IN THE ROOM: a pictures' renderer waits for its shaders (`made` in `snap.js`), the shine comes off all at once when its plain twins are made (`lite`),
-  and a bought thing with a lamp in it is let in when the room's shaders for one lamp more are there (`brighter`). Knocking out a wall still builds them at once.
+  and a bought thing with a lamp in it is let in when the room's shaders for one lamp more are there (`brighter`). `lite` looks again for anything new (the pour's file, a new bottle) before the shine
+  goes. One shader taken in is something done, so a slow phone is waited for and not sent into a pour that is half made. Knocking out a wall still builds them at once.
 
 ## What is in the glass
 
