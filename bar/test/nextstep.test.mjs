@@ -39,6 +39,10 @@ test('a new pub is pointed at a stool first, and told what it has when it cannot
   assert.ok(!ps.afford && ps.text.includes('You have $' + cashNow(P) + '.'), 'a step that cannot be paid for does not say what you have: ' + ps.text);
 });
 
+/* the after hours tabs are the way into the shop: a step ends by naming the one it is bought in, in words play.js can set on their own line */
+const TAB = { pad: 'Build', expand: 'Build', glasses: 'Staff', hire: 'Staff', place: 'Furnish', hang: 'Furnish', level: 'Levels' };
+const names = (st) => { const m = /(?:It is in|They are in|Go to) (\w+)\.$/.exec(st.text); return m && m[1] === TAB[st.act]; };
+
 test('every step is one the game accepts, and following them meets what the chapters ask of money', () => {
   const bar = newBar(CONFIG, 6); bar.cash = 60000;
   const { ctx, S } = afterHours(bar);
@@ -47,6 +51,7 @@ test('every step is one the game accepts, and following them meets what the chap
     const st = nextStep(S, CONFIG);
     if (st.act === 'end' || st.kind === 'level') break;
     assert.ok(st.afford, 'with the cash to hand a step was not affordable: ' + st.text);
+    assert.ok(names(st), 'a step does not name the tab it is bought in: ' + st.text);
     const before = JSON.stringify([S.built, S.hires, S.layout, S.applicants, S.spent]);
     take(S, ctx, st);
     assert.notEqual(JSON.stringify([S.built, S.hires, S.layout, S.applicants, S.spent]), before, 'the game refused the step: ' + st.text);
@@ -55,6 +60,7 @@ test('every step is one the game accepts, and following them meets what the chap
   const u = nextChapter(CONFIG, chapNow(S)).unlock, info = unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapNow(S), S.flags);
   const left = needsOf(CONFIG, u, info).filter(n => !n.ok).map(n => n.label);
   assert.ok(left.every(l => /nights|cheers/.test(l)), 'the steps ran out with something still to buy: ' + left.join(', ') + ' after ' + seen.join(' '));
+  { const st = nextStep(S, CONFIG); assert.ok(st.act === 'end' || names(st), 'spare cash does not say where levels are: ' + st.text); }
   assert.ok(/more (night|cheer)/.test(nextStep({ ...S, bank: S.bank - 1e6 }, CONFIG).text), 'with nothing left to buy the step does not count the nights and cheers');
 });
 

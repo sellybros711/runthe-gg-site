@@ -13,6 +13,7 @@
  *   5. compaction keeps the balance and stops a folded key counting twice
  *   6. the prices are Run The Tour's
  *   7. a measured career pays what the plan says (the faucet is the design)
+ *   8. an Eastern day starts at its own midnight, the days the clocks change too
  */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -112,6 +113,19 @@ const H = 3600e3;
   ok(X.PRICE.common === 15000 && X.PRICE.rare === 45000 && X.PRICE.epic === 110000 && X.PRICE.legendary === 275000, '6 the item prices are golf\'s');
   ok(X.DUPE_REFUND.legendary === 25000 && X.EXCHANGE_COST === 10 && X.LEG_EXCHANGE_COINS === 25000, '6 duplicates and the exchange are golf\'s');
   ok(X.priceOf({ slot: 'idle', rarity: 'common' }) === X.PRICE.rare && X.priceOf({ rarity: 'rare', earn: true }) === 0, '6 an idle prices a step up and an earned item is never sold');
+}
+
+/* 8. an Eastern day starts at its own midnight, the two days the clocks change too.
+   The zone was read at noon, the far side of 2am, so those days began an hour off:
+   2026-03-08 at 11pm the night before, 2026-11-01 at 1am. */
+{
+  const iso = (d) => new Date(X.dayStart(d)).toISOString();
+  ok(iso('2026-03-08') === '2026-03-08T05:00:00.000Z', '8 the day the clocks go forward starts at midnight EST (' + iso('2026-03-08') + ')');
+  ok(iso('2026-11-01') === '2026-11-01T04:00:00.000Z', '8 the day they go back starts at midnight EDT (' + iso('2026-11-01') + ')');
+  ok(iso('2026-03-09') === '2026-03-09T04:00:00.000Z' && iso('2026-11-02') === '2026-11-02T05:00:00.000Z', '8 and the day after each is on the new clock');
+  const off = [];
+  for (let t = Date.UTC(2025, 0, 1); t < Date.UTC(2031, 0, 1); t += 24 * H) { const d = new Date(t).toISOString().slice(0, 10), at = X.dayStart(d); if (X.dayOf(at) !== d || X.dayOf(at - 1) === d) off.push(d); }
+  ok(!off.length, '8 six years of days each start on their first instant (' + (off.slice(0, 4).join(', ') || 'none off') + ')');
 }
 
 /* 7. the faucet, measured against real careers */

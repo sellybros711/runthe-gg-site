@@ -44,11 +44,10 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { pageSource } from './build/page-source.mjs';
+import { launch } from './build/browser.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
-const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
-const PW = '/opt/node22/lib/node_modules/playwright/index.js';
 const QUICK = process.argv.includes('--quick');
 
 const require = createRequire(import.meta.url);
@@ -724,8 +723,7 @@ function report(){
 }
 
 const main = async () => {
-  const pw = (await import(PW)).default;
-  const browser = await pw.chromium.launch({ executablePath: CHROME });
+  const browser = await launch();
   const boom = [];
 
   head('4. the field, on the screen');

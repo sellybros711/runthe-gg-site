@@ -12,7 +12,7 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from './three.min.js?v=1';
-import { glow, Prop, PLAIN } from './room.js?v=102';
+import { glow, Prop, PLAIN } from './room.js?v=109';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine, isLite, after, HASH2 } from './look.js?v=36';
 import { createPeople } from './people.js?v=58';
 import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=30';
@@ -185,7 +185,7 @@ export function createPov(cfg, renderer, C, createLiquid) {
     return D.recipe.map(([ing, n]) => { c += n; return { ing, to: full * c / R, I: cfg.ingredients[ing] }; });
   }
   let recNow = null;
-  let curGreen = false, cur = null, kindNow = 'pint', mixed = false, rings = [], liquid = null, S0 = shape.pint, cube = null;
+  let curGreen = false, cur = null, curName = '', kindNow = 'pint', mixed = false, rings = [], liquid = null, S0 = shape.pint, cube = null;
 
   /* the tray beside the glass: three spots, and a glass on each that is poured */
   const tray = new THREE.Group(); tray.position.set(0.95, 0.0, 0.42); scene.add(tray);
@@ -337,14 +337,14 @@ export function createPov(cfg, renderer, C, createLiquid) {
   function setStation(drink, barTopCol, green) {
     const D = cfg.drinks[drink], kind = glassOf(D);
     mixed = !!D.recipe; recNow = stepsOf(D);
-    if (cur !== drink || green !== curGreen) {
-      takeGlass(kind); cur = drink; curGreen = !!green;
+    if (cur !== drink || green !== curGreen || curName !== D.name) {
+      takeGlass(kind); cur = drink; curName = D.name; curGreen = !!green;
       /* St. Patrick's Day: the beer runs green */
       const col = green && D.kind === 'beer' ? '#4fc23a' : D.color;
       LIQ.set(drink, D, radiusAt, S0.from != null ? S0.from : 0.045, null); LIQ.paint(colB.set(col)); LIQ.runs(mixed ? recNow[0].I.color : col);
       handleMat.color.set(D.color);
       const g = labelCan.getContext('2d'); g.clearRect(0, 0, 64, 256); g.fillStyle = '#1a110e'; g.fillRect(4, 4, 56, 248);
-      g.save(); g.translate(32, 128); g.rotate(-Math.PI / 2); g.fillStyle = '#fff3df'; g.font = '900 34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(D.name.toUpperCase(), 0, 0); g.restore();
+      g.save(); g.translate(32, 128); g.rotate(-Math.PI / 2); g.fillStyle = '#fff3df'; g.font = '900 34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(D.name.toUpperCase(), 0, 0, 232); g.restore();
       labelTex.needsUpdate = true;
     }
     /* the bar top in its style: [colour, metal]; metal is kept soft, there is nothing up close for it to reflect */
@@ -575,14 +575,14 @@ function throwLight() {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, W * 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, uniforms: u,
     vertexShader: `varying vec2 vQ; void main() { vQ = position.xy * vec2(1.0, -1.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `varying vec2 vQ; uniform vec3 uCol; uniform float uK, uT, uR, uWave; uniform vec2 uLean;
-      float web(vec2 p, float t) { float a = 0.0; for (int i = 0; i < 3; i++) { float f = float(i); p += 0.22 * vec2(sin(p.y * 2.3 + t + f * 1.7), cos(p.x * 2.1 - t * 0.8 + f * 2.3)); a = max(a, pow(1.0 - abs(sin(p.x * 2.6 + p.y * (1.1 + f * 0.6) + f * 1.9)), 3.0)); } return a * a; }
+      float web(vec2 p, float t) { float a = 0.0; for (int i = 0; i < 3; i++) { float f = float(i); p += 0.3 * vec2(sin(p.y * 2.3 + t + f * 1.7), cos(p.x * 2.1 - t * 0.8 + f * 2.3)); a += 0.5 + 0.5 * cos(p.x * 3.4 + p.y * (f * 2.6 - 2.2) + f * 1.9); } a /= 3.0; return a * a; }
       void main() {
         const vec2 D = vec2(0.17, 0.985); float d = length(vQ), u = dot(vQ, D) - uR * 0.7, v = dot(vQ, vec2(D.y, -D.x)) - uLean.x * max(0.0, u), n = u / (uR * (1.0 + uLean.y));
         float shade = 0.6 * exp(-max(0.0, d - uR) * 16.0);
-        /* how wide the light is at u: it closes to a point one glass away and opens again */
-        float w = uR * (0.24 + 0.95 * abs(1.0 - n / 1.6)), in1 = 1.0 - smoothstep(0.55, 1.05, abs(v) / w), on = smoothstep(0.0, 0.25, n) * (1.0 - smoothstep(2.0, 3.9, n)) * smoothstep(uR * 0.98, uR * 1.08, d);
-        float rim = exp(-pow((abs(v) - w * 0.86) / (0.014 + 0.03 * abs(1.0 - n / 1.6)), 2.0)), hot = exp(-pow((n - 1.6) / 0.42, 2.0)) * exp(-pow(v / (uR * 0.16), 2.0));
-        float a = on * (in1 * (0.16 + 0.8 * web(vec2(v, u) / uR * (1.9 + uWave * 0.5), uT)) / (0.45 + w / uR) + rim * 0.4 + hot * 0.45) * 0.85 * uK;
+        /* a soft pool, brightest a little way out from the glass. It has no edge of its own: every side of it fades (WHY.md) */
+        float w = uR * (0.8 + 0.12 * max(0.0, n)), side = exp(-1.5 * v * v / (w * w)), far = 1.0 - smoothstep(0.7, 3.5, n), on = side * far * far * smoothstep(-0.3, 0.8, n) * smoothstep(uR * 0.94, uR * 1.12, d);
+        float hot = exp(-pow((n - 1.05) / 0.75, 2.0)) * exp(-pow(v / (uR * 0.34), 2.0));
+        float a = on * (0.18 + 0.75 * web(vec2(v, u) / uR * (1.2 + uWave * 0.2), uT) + 0.3 * hot) * 0.85 * uK;
         gl_FragColor = vec4(uCol * a, shade * (1.0 - min(1.0, a)));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

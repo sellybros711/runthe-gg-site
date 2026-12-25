@@ -27,6 +27,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { launch } from './build/browser.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
@@ -34,8 +35,6 @@ const require = createRequire(import.meta.url);
 let fails = 0, passes = 0;
 const ok = (c, msg) => { if (c) passes++; else { fails++; console.log('FAIL ' + msg); } };
 
-const pw = (() => { try { return require('playwright'); } catch (e) { return createRequire('/opt/node22/lib/node_modules/')('playwright'); } })();
-const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp' };
 const out = [];
 async function serve(route){
@@ -51,7 +50,7 @@ async function serve(route){
 const shot = async (page, tag) => { if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace('.png', '-' + tag + '.png') }); };
 const overlap = (a, b) => !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
 
-const b = await pw.chromium.launch(fs.existsSync(CHROME) ? { executablePath: CHROME } : {});
+const b = await launch();
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
 const page = await ctx.newPage(), boom = [];
 page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));

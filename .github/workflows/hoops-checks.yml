@@ -202,7 +202,9 @@ jobs:
       # when it is and the story happens in order, arcs end more than one way,
       # traits are revealed only when a career has them, the people are
       # invented, and the league names a champion and an MVP every season.
-      # Its browser half (the People, Legacy and News tabs) runs locally.
+      # Its browser half (the People, Legacy and News tabs) runs here too, in the
+      # Chromium installed above. It used to look for a sandbox's own build and
+      # skip itself.
       - name: Story engine
         run: node hoops/check-story.mjs --quick
 

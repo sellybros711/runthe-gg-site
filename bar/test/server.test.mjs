@@ -36,7 +36,7 @@ test('every command the page or the bot sends is one the sim, and so the server,
   const src = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
   const sim = src('sim.js'), cases = new Set([...sim.matchAll(/case '([a-z]+)'/g)].map(m => m[1]));
   const sent = new Set();
-  for (const f of ['main.js', 'play.js', 'bot.js', 'staff.js']) { let n = 0; for (const m of src(f).matchAll(/command\((?:lent\.|hub\.)?S,\s*'([a-z]+)'/g)) { sent.add(m[1]); n++; } assert.ok(n > 0, f + ' sends nothing: does this still read how it sends?'); }
+  for (const f of ['main.js', 'play.js', 'bot.js', 'staff.js', 'menu.js']) { let n = 0; for (const m of src(f).matchAll(/(?:command\((?:lent\.|hub\.)?S,|\bsend\()\s*'([a-z]+)'/g)) { sent.add(m[1]); n++; } assert.ok(n > 0, f + ' sends nothing: does this still read how it sends?'); }
   assert.ok(sent.size > 35, 'found too few commands: ' + [...sent].join(','));
   const missing = [...sent].filter(c => !cases.has(c));
   assert.deepEqual(missing, [], 'commands the page sends that the replay would refuse: ' + missing.join(', '));
@@ -64,7 +64,7 @@ test('a night with everything after hours (the card, a floor, a hire, the menu, 
   await call(db, 'POST', 'night', { no: 1, v: CONFIG.version, checksum: one.end.result.checksum, log: one.log });
   bar = one.end.bar;
   const two = playNight(bar, (S, ctx) => {
-    for (const c of [['pick', 0], ['style', 'floor', 'tile'], ['promo', 'happy', 1], ['price', 'beer', 'dear'], ['expand', 'barExt'], ['menu', 'tap1', 'lager'], ['hire', 'server'], ['advertise', 'barback', 'paper'], ['glasses', 'pint'], ['wear', 'shirt', 'denim'], ['rename', 'The Hideout'], ['level', 'stools']]) { command(S, ...c); step(S, ctx); }
+    for (const c of [['pick', 0], ['style', 'floor', 'tile'], ['promo', 'happy', 1], ['price', 'beer', 'dear'], ['mark', 'lager', -1], ['marks', 'shot', 'cheap'], ['star', 'lager'], ['dub', 'amber', 'Corner Gold'], ['expand', 'barExt'], ['menu', 'tap1', 'lager'], ['hire', 'server'], ['advertise', 'barback', 'paper'], ['glasses', 'pint'], ['wear', 'shirt', 'denim'], ['rename', 'The Hideout'], ['level', 'stools']]) { command(S, ...c); step(S, ctx); }
   });
   assert.ok(two.log.some(c => c[1] === 'style') && two.log.some(c => c[1] === 'pick'), 'the after hours commands did not land: ' + JSON.stringify(two.log.slice(-8)));
   const r = await call(db, 'POST', 'night', { no: 2, v: CONFIG.version, checksum: two.end.result.checksum, log: two.log });

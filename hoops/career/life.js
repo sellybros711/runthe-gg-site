@@ -42,7 +42,7 @@ function newLife(opts) {
     num: Number.isFinite(+o.num) ? clamp(Math.round(+o.num), 0, 99) : null,
     age: road ? AGE_HS : bg.age, year: (league.latest || 2026) + 1,
     rt: {}, pot: 80, eth: 60, dur: 60,
-    m: { health: 92, morale: 70, fame: road ? 6 : bg.fame, trust: 50 },
+    m: { health: 92, morale: 70, fame: road ? 6 : bg.fame, trust: TRUST_START },
     stage: road ? 'hs' : 'nba', am: null, amHist: [],
     cash: 0.2, earned: 0, endorse: 0,
     team: null, contract: null, draft: null,

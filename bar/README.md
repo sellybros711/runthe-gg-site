@@ -35,6 +35,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `WHY.md` | The long reasons behind the files every player downloads, kept out of what a player downloads |
 | `cast.js` | the strangers and Ellie: their looks, the one thing each carries and its flat picture, and the late poses. Loaded late, by whoever draws them |
 | `staff.js`, `book.js` | the Staff page with the hire screen, and the book of regulars and coasters. Loaded a little after the pub is up |
+| `menu.js` | the menu as it hangs in the pub, a chalkboard or a card in leather: a price for each drink, the special, the house drink, what each line pours. Loaded late |
 | `piece.js`, `gift.js` | one piece's own page in the shop with the back wall's list, and what the gift panel shows. Loaded late too |
 | `wardrobe.js` | the wardrobe shop, on the home's Look panel and the shop's Look page. Loaded late |
 | `ready.js` | what the next view needs, made before it is shown: shaders asked for and shapes sent to the card in small steps, so the first pour does not freeze |
@@ -137,7 +138,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   the regulars.
 - **Everything needs something** (`unlockInfo`, `needsOf`): events, big nights and hires list what they
   need as a checklist (TVs, seats, tables, a stage, taps, a hire, a chapter). A watch party needs TVs and
-  seats; a Super Bowl needs more of both and staff. The sim refuses a booking or hire that misses one.
+  seats; the Big Game needs more of both and staff. The sim refuses a booking or hire that misses one.
 - New pieces: the **wall TV** (`tvwall`, counts as a TV) and the **stage** (karaoke needs one).
 
 ## The story (2026-12-01)
@@ -159,7 +160,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 
 ## The menu (2026-12-01)
 
-- **Lines** (`menu`): three taps, the shot well and two spots on the speed rail. Decorate, Menu puts a
+- **Lines** (`menu`): three taps, the shot well and two spots on the speed rail. The Menu tab puts a
   drink on a line after hours (`menu` command). The third tap and the rail open with their upgrades.
 - **Drinks unlock as you play** (`drinks[].unlock`): a pilsner with a TV, a wheat beer after a few
   nights, Gus's Gold once Gus trusts you (a story flag), an IPA, tequila and a whiskey ginger in
@@ -167,6 +168,9 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 - **Each drink costs stock** (`cost`, paid at close, a line on the night's card) and its first stocking
   (`intro`). Switching back is free. Crowds lean toward what they like (`likes`), and what is on the
   menu adds to the vibe (`tags`). A tap handle in the room takes its drink's colour.
+
+- **A price for each** (2026-12-25, `prices`): whole dollars either side of the listed price, tomorrow's special and one house drink with a
+  name of yours, all on the menu itself (`menu.js`, commands `mark`, `marks`, `star`, `dub`). How guests take a price is `priceMood` in `sim.js`.
 
 ## Rent and the rival (2026-12-01)
 
@@ -259,7 +263,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 - **Recording the clips**: `node bar/howto/record.mjs` records them all from real play, and
   `node bar/howto/record.mjs pour usual` only those. It needs Playwright and an ffmpeg with libx264. It plays the same
   pub with no page first to find the night and the tick that has the moment, opens the page there, taps what a player
-  would tap, and steps the clock a twelfth of a second a picture. Each clip is a 264x352 h264 mp4 of a few seconds
+  would tap (a guest's bubble, or a lit thing in the room), and steps the clock a twelfth of a second a picture. Each clip is a 264x352 h264 mp4 of a few seconds
   whose end fades into its start. `--look DIR` keeps every frame uncropped, to check. Record again when the look of the
   game moves on, look at every clip, and bump `CLIP_V` in `main.js`.
 
