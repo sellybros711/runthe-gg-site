@@ -6,6 +6,7 @@
  * `import ... from`. What the page already has (sim.js, room.js) is imported as usual. `bar/test/start.test.mjs` holds both.
  *
  * It is asked for once: everyone who wants the same file gets the same module. */
-const got = new Map();
-const again = (file, n) => import(n ? file + '&try=' + n : file).catch((e) => { console.warn('late: ' + file + ' did not load. ' + (e && e.message)); return new Promise((ok) => setTimeout(ok, n < 4 ? 1500 : 5000)).then(() => again(file, n + 1)); });
+/* A dropped file is mostly a blip, so the first go again is almost at once. After that it gives the network time (ms) */
+const got = new Map(), WAITS = [250, 1500, 1500, 1500];
+const again = (file, n) => import(n ? file + '&try=' + n : file).catch((e) => { console.warn('late: ' + file + ' did not load. ' + (e && e.message)); return new Promise((ok) => setTimeout(ok, WAITS[n] || 5000)).then(() => again(file, n + 1)); });
 export function late(file) { if (!got.has(file)) got.set(file, again(file, 0)); return got.get(file); }

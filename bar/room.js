@@ -8,11 +8,11 @@
 import * as THREE from './three.min.js?v=1';
 import { cellsOf } from './map.js?v=51';
 import { chrome, lacquer, handleGeometry, pixelSurface, prints, backlit } from './look.js?v=36';
-import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=50';
-import { late } from './late.js?v=1';
-import { sheet } from './art.js?v=43';
+import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=56';
+import { late } from './late.js?v=3';
+import { sheet } from './art.js?v=47';
 import { reliefOf, reliefed } from './relief.js?v=1';
-import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=50';
+import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=57';
 
 /* the bench's things, for the files that have always had them from here */
 /* THE PIECES THAT COME LATER (`pieces2.js`, with its own half of the painted sheet): a new pub has none, so it does not load them. (WHY.md) */
@@ -22,7 +22,7 @@ export const isLate = (def) => !!(def && def.styles);
 export const holdNew = (on) => { held = !!on; };
 export const newModels = (any) => (held && !any ? null : NEW);
 export const lateHeld = () => held;
-export function loadNew() { if (!coming) { late('./art2.js?v=41'); coming = late('./pieces2.js?v=48').then((N) => (NEW = N)); } return coming; }
+export function loadNew() { if (!coming) { late('./art2.js?v=47'); coming = late('./pieces2.js?v=55').then((N) => (NEW = N)); } return coming; }
 
 export { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CLOTH, setTableLevel };
 const TAU = Math.PI * 2, Q = Math.PI / 2;
@@ -363,6 +363,9 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   /* THE BELL on the end of the bar, for your crew (touch.js `BELL_Y`): a brass dome on a dark foot with a button on top */
   stand(cn.x0 + 0.28, 3.45, 0, 1.1); B.lathe([[0.13, 0], [0.13, 0.02], [0.11, 0.035]], 14, 0x2a1810); M.lathe([[0.112, 0.035], [0.108, 0.07], [0.082, 0.118], [0.03, 0.142], [0.014, 0.146], [0.014, 0.168], [0.03, 0.176], [0, 0.186]], 14, BR);
   leave();
+  /* TONIGHT'S SPECIAL (`layout.board.star`): a slate tent on the bar, and the board out front says it too */
+  const spec = layout.board && layout.board.star;
+  if (spec) { stand(cn.x0 + 0.62, layout.barExt ? 3.15 : 3.95, 0, 1.1); for (const t of [Q, -Q]) B.push(0, 0, 0, 0, t).push(0, 0.35, 0.11, -0.28).bx(-0.27, 0.27, -0.37, 0.37, -0.015, 0.01, 0x9a6238, { r: 0.008 }).pic(-0.235, 0.235, -0.32, 0.32, 0.012, 'special').pop().pop(); leave(); }
   /* THE PHONE on the shelf behind: a dial, a cradle, the handset and its curly cord */
   stand(0.2, S.phone.y, EAST, 1.45); B.as(PLAIN); B.push(0, 0, 0, 0, -Q).sawn([[-0.11, 0], [-0.11, 0.05], [0.0, 0.13], [0.09, 0.13], [0.09, 0]].map(([a, b]) => [-a, b]), -0.12, 0.12, 0x1c1c20, { back: true, side: 0x2c2c32 }).pop();
   B.push(0, 0.092, 0.058, Q - 0.62).disc(0, 0.004, 0, 0.062, 0xffffff, 'phone', 12).pop(); for (const x of [-0.07, 0.07]) B.bx(x - 0.012, x + 0.012, 0.13, 0.16, -0.06, 0.0, 0x26262a, { r: 0.004 });
@@ -424,7 +427,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   leave(); tagAll();
   /* THE SIDEWALK BOARD: two slates in timber leaning on each other, hinged at the top, a chain between them */
   { const sg = S.sign; stand(sg.x, sg.y - 0.15); B.foot = true;
-    for (const t of [0, Math.PI]) { B.push(0, 0, 0, 0, t).push(0, 0.92, 0.02, -0.24); B.as(CROSS); for (const x of [-0.29, 0.29]) B.bx(x - 0.028, x + 0.028, -0.95, 0.02, -0.02, 0.02, 0x7a4a2a, { r: 0.008 }); B.as(WOOD); for (const y of [-0.04, -0.82]) B.bx(-0.27, 0.27, y - 0.03, y + 0.03, -0.016, 0.016, 0x7a4a2a, { r: 0 }); B.as(PLAIN).bx(-0.262, 0.262, -0.8, -0.06, -0.01, 0.006, 0x22302a, { r: 0, tc: 0xffffff, t: { front: 'sidewalk' } }); B.pop().pop(); }
+    for (const t of [0, Math.PI]) { B.push(0, 0, 0, 0, t).push(0, 0.92, 0.02, -0.24); B.as(CROSS); for (const x of [-0.29, 0.29]) B.bx(x - 0.028, x + 0.028, -0.95, 0.02, -0.02, 0.02, 0x7a4a2a, { r: 0.008 }); B.as(WOOD); for (const y of [-0.04, -0.82]) B.bx(-0.27, 0.27, y - 0.03, y + 0.03, -0.016, 0.016, 0x7a4a2a, { r: 0 }); B.as(PLAIN).bx(-0.262, 0.262, -0.8, -0.06, -0.01, 0.006, 0x22302a, { r: 0, tc: 0xffffff, t: { front: spec ? 'special' : 'sidewalk' } }); B.pop().pop(); }
     for (const x of [-0.18, 0.18]) M.push(x, 0.93, 0).bx(-0.035, 0.035, -0.012, 0.014, -0.035, 0.035, BR, { r: 0.006 }).pop();
     M.tube([[0.3, 0.35, 0.15], [0.3, 0.3, 0], [0.3, 0.35, -0.15]], 0.006, STEEL, 4); B.foot = false; leave(); }
   /* the patio: pavers, a fence, string lights overhead */

@@ -21,6 +21,8 @@ export const PLAY_CSS = String.raw`
 #nightLabel u{display:none}
 #clock i{font:900 .55em Figtree,system-ui,sans-serif;font-style:normal;letter-spacing:.04em;color:#e9c98f;align-self:flex-end;margin:0 0 .22em -1px}
 @media (max-width:440px){.plq b{font-size:18px}.plq{padding:5px 8px 6px;gap:5px}#top{gap:5px;padding-left:8px;padding-right:8px}}
+/* a big sum on a small screen: the plaques give up a picture at a time, never a word (fitTop in play.js) */
+#starPlq{flex:none}#top[data-fit~="1"] #dial,#top[data-fit~="2"] .star,#top[data-fit~="3"] #goalBar{display:none}#top[data-fit~="4"] .plq{padding-left:6px;padding-right:6px}#top[data-fit~="4"] .plq b{font-size:16px}
 .crow{display:flex;flex-wrap:wrap;gap:6px}
 #dial{flex:none;position:relative;font-size:30px;width:1em;height:1em;border-radius:50%;background:radial-gradient(circle at 50% 38%,#fffaf0,#ead9b4);box-shadow:0 0 0 2px #e3b468,0 0 0 3.5px #6f4c1e,inset 0 1px 3px rgba(0,0,0,.4)}
 #dial::before{content:"";position:absolute;left:50%;top:.07em;width:.06em;height:.1em;margin-left:-.03em;background:#7a5a36;box-shadow:0 .76em #7a5a36,-.38em .38em #7a5a36,.38em .38em #7a5a36}
@@ -615,29 +617,14 @@ body.morning #endNight,body.morning #decoTabs,body.morning #padCard{display:none
 #resCheers small{display:block;margin:4px 0 10px;color:var(--ink2);font-weight:700}
 .nextch{padding:0 4px 6px}
 /* TONIGHT'S PRICES: a group a row, three buttons each */
-.prow{flex:none;display:flex;flex-direction:column;gap:8px;padding:11px 12px;border-radius:16px;background:rgba(255,230,190,.06);border:1px solid rgba(255,220,170,.12)}
-.prow .pt{display:flex;flex-direction:column;gap:2px;min-width:0}
-.prow .pt b{font:850 16px system-ui,sans-serif}
-.prow .pt small{color:var(--ink2);font-weight:700;font-size:12.5px;line-height:1.3}
-.prow .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.prow .sg{min-height:44px;border:0;border-radius:12px;background:rgba(0,0,0,.32);color:var(--ink2);font:850 14px system-ui,sans-serif}
-.prow .sg.on{background:linear-gradient(#ffc869,#f09a2e);color:#2a1608}
-@media (min-width:700px){.prow{flex-direction:row;align-items:center}.prow .pt{flex:1}.prow .seg{flex:0 0 300px}}
-.lines{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 8px;flex:none}
-.lines .ln{border:0;border-radius:14px;min-height:52px;padding:6px 8px;background:rgba(255,230,190,.08);display:flex;flex-direction:column;align-items:flex-start;text-align:left}
-.lines .ln b{font:900 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--amber2)}
-.lines .ln small{font:800 13px system-ui,sans-serif;color:var(--ink)}
-.lines .ln.on{background:linear-gradient(180deg,var(--amber2),var(--amber))}
-.lines .ln.on b,.lines .ln.on small{color:#2a1608}
-.lines .ln.shut small{color:var(--ink2);font-size:11px}
 #sayBubble{position:fixed;left:0;top:0;z-index:8;max-width:min(300px,calc(100% - 32px));padding:10px 14px 12px;border-radius:18px;background:#fff6e6;color:#2a1608;box-shadow:0 6px 24px rgba(0,0,0,.45);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;pointer-events:none}
 #sayBubble.on{opacity:1;visibility:visible}
 #sayBubble span{display:block;font:800 17px/1.3 system-ui,sans-serif}
 #sayBubble::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff6e6}
 .weekline{flex:none;padding:4px 6px 8px;font:800 13px/1.35 system-ui,sans-serif;color:var(--ink2)}
 /* press feedback: everything you tap gives a little */
-.btn,.item,.bub,.tag,#decoTabs button,.lines .ln,#asks,#menuBtn,#meBtn,#dumpBtn{transition:transform .09s ease-out,filter .09s}
-.btn:active,.item:active:not(.locked),.bub:active,.tag:active,#decoTabs button:active,.lines .ln:active,#asks:active,#menuBtn:active,#meBtn:active,#dumpBtn:active{transform:scale(.95);filter:brightness(1.12)}
+.btn,.item,.bub,.tag,#decoTabs button,#asks,#menuBtn,#meBtn,#dumpBtn{transition:transform .09s ease-out,filter .09s}
+.btn:active,.item:active:not(.locked),.bub:active,.tag:active,#decoTabs button:active,#asks:active,#menuBtn:active,#meBtn:active,#dumpBtn:active{transform:scale(.95);filter:brightness(1.12)}
 .acct{font:750 13px/1.4 system-ui,sans-serif;color:var(--ink2);margin:-4px 0 12px}
 /* THE CARDS AS APP SHEETS: the after hours look (a grab handle, a small amber line over a big title, tiles, pills) */
 .card.sheet{background:linear-gradient(180deg,rgba(46,30,22,.95),rgba(24,15,11,.97));border:1px solid rgba(255,220,170,.16);padding:8px 16px 14px;box-shadow:0 -10px 40px rgba(0,0,0,.45)}
@@ -825,7 +812,7 @@ body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidd
   #decoTabs::before{display:block;top:0;bottom:0;right:auto;width:4px;height:auto;border-radius:12px 0 0;background:linear-gradient(90deg,#f8dea2,#c8923f 55%,#74501f)}
   #endNight{left:auto;right:calc(var(--side,0px) + 10px);width:176px;min-height:48px;font-size:16px;bottom:calc(var(--sb) + 8px)}
   body.after #goal{left:max(10px,env(safe-area-inset-left));right:calc(var(--side) + 196px)}body.after:not(.decorating) #goal{bottom:calc(var(--sb) + 8px)}
-  body.decorating #goal{right:calc(var(--side) + min(46vw,420px) + 14px)}#placeBar{right:calc(var(--side,0px) + 8px)}
+  body.decorating #goal{right:calc(var(--side) + var(--sheet) + 14px)}#placeBar{right:calc(var(--side,0px) + 8px)}
   body:not(.after):not(.stations) #goal{left:0;right:0}body.quiet:not(.trayaway) #goal{left:44vw;right:60px}
   #goal{left:44vw;right:120px;bottom:calc(var(--sb) + 8px);padding:0}
   #goalText{font-size:13px;padding:8px 12px;border-radius:14px}
@@ -845,7 +832,10 @@ body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidd
   #countIn{padding:calc(var(--st) + 6px) 0 0;gap:6px}#countIn .mat{width:92px;height:92px}#countN{font-size:50px}#countIn small{padding:4px 11px;font-size:12px}
   body.carded #endNight{display:none}
   /* Decorate is a panel on the right, as on a computer, so the room stays in view beside it */
-  #deco{left:auto;right:calc(var(--side,0px) + 6px);bottom:6px;top:calc(var(--st) + 6px);width:min(46vw,420px);height:auto;border-radius:20px;transform:translateX(135%)}
+  /* it reaches the top of the screen, so after hours the stars hang beside the cash, and it leaves the three of them room */
+  body.after{--sheet:max(260px,min(46vw,420px,100vw - var(--side) - max(8px,env(safe-area-inset-left,0px)) - 312px))}
+  body.after #takePill{flex:0 1 auto}body.after #starPlq{margin-left:0}body.after #menuBtn{margin-left:auto}
+  #deco{left:auto;right:calc(var(--side,0px) + 6px);bottom:6px;top:calc(var(--st) + 6px);width:var(--sheet,min(46vw,420px));height:auto;border-radius:20px;transform:translateX(135%)}
   #deco.on{transform:none}
   #deco.min{transform:translateX(135%)}
   #deco .grab{display:none}
@@ -859,6 +849,8 @@ body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidd
   .gWon{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;text-align:left}.gWon .pic{width:124px;grid-row:1/5}.gWon b{font-size:20px;margin:0}.gTags{justify-content:flex-start}
 
 }
+@media (orientation:landscape) and (max-width:700px){#decoCash{display:none}}   /* the cash is on its plaque beside the sheet */
+@media (orientation:landscape) and (max-width:600px){body.after #clockPlq{display:none}}
 /* THE POUR PANEL (the owner, 2026-12-07): pick the drink, pick each ingredient, hold, serve. On a tall screen the
    picks sit over the button and the recipe under the title. On a wide one it is a panel down the right. */
 #pourTray{display:flex;justify-content:center;gap:5px;margin-top:6px}
@@ -1036,15 +1028,13 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
   #decoClose{font-size:var(--t2)}
   #decoSub button{font-size:var(--t2)}
   #decoList h4,#decoList h5{font-size:var(--t1);letter-spacing:.08em}
-  #decoList .note,.hintp,.weekline,.item small,.staff .sMain>small:not(.role),.staff .wage,.prow .pt small,#decoList .pieceTop small,#decoList .pieceTop em,.youCard small,.feat span{font-size:var(--t1)}
+  #decoList .note,.hintp,.weekline,.item small,.staff .sMain>small:not(.role),.staff .wage,#decoList .pieceTop small,#decoList .pieceTop em,.youCard small,.feat span{font-size:var(--t1)}
   .item b,.acts .item b{font-size:var(--t3)}.staff .sMain b{font-size:max(18px,var(--t3))}
-  .item em.price,#padPrice,.prow .sg{font-size:var(--t2)}
+  .item em.price,#padPrice{font-size:var(--t2)}
   .rename .nope{font-size:var(--t1)}
   .staff .role,.youCard small:first-child,.rename label{font-size:var(--t1);letter-spacing:.06em}
   .staff .st,.cand .st{grid-template-columns:62px 1fr 26px;font-size:var(--t1)}.st b{font-size:var(--t1)}
   .traits i,.needs i,.stars{font-size:var(--t1)}
-  .lines .ln b,.lines .ln small,.lines .ln.shut small{font-size:var(--t1)}
-  .prow .seg{flex-basis:clamp(270px,20vw,340px)}
   #decoList.grid,.ads{grid-template-columns:repeat(auto-fill,minmax(236px,1fr))}#decoList .grid3{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}
   .item.card2 small{-webkit-line-clamp:4}
   #decoVibe p{font-size:var(--t2)}
@@ -1068,7 +1058,7 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
   #lockBtn{padding-top:8px;padding-bottom:8px}#lockBtn small{font-size:var(--t2)}
   #resCheers small,.metRow small,.tomBig small,.due small,.tomTags i,.wonRow small,#chooseBtns small{font-size:var(--t1)}
   .metRow b,.due b{font-size:var(--t2)}
-  .feat b,.tomBig b,.lvRow b,#bookTabs button,.reg .rt b,.prow .pt b,#placeName,.rename input,.rename button{font-size:var(--t3)}
+  .feat b,.tomBig b,.lvRow b,#bookTabs button,.reg .rt b,#placeName,.rename input,.rename button{font-size:var(--t3)}
   .wonRow{gap:10px}.wonRow span{width:102px}.wonRow svg{width:58px;height:58px}
   .tomDue{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}
   #chapList div i{width:26px;height:26px;font-size:15px}
