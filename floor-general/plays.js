@@ -303,7 +303,7 @@ var PLAYS = [
   o: [P(1, 'Wing', 'Swing it to the wing', 'best', 'His man had run at you. Nobody else was close.'),
     S('Shoot it', 'poor', 'He was closing fast.'),
     P(4, 'Your big', 'Throw it back inside', 'bad', 'There were two men on him.', { by: 0 }),
-    H('Reset', 'Pull it back out', 'fine', 'You kept it. The defense got to breathe.', { e: 'new' })],
+    H('Reset', 'Pull it back out', 'poor', 'You let them get set. Now you\'ve got to do it all again with no clock.', { e: 'new' })],
   why: 'A double means somebody\'s open, and the ball finds him faster than the defense. The wing\'s man ran to you.' },
 
 /* ── mismatch ──────────────────────────────────────────────────────────── */
