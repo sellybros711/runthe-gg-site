@@ -3454,15 +3454,15 @@
     },
     "../roomman.js": {
       "v": "1",
-      "sha": "af523a2e8dd1670f"
+      "sha": "a5b2cf81c40f6dda"
     },
     "../court3p.js": {
       "v": "5",
       "sha": "f327e6ecb93f162a"
     },
     "../court.js": {
-      "v": "37",
-      "sha": "5a2305858ec2988c"
+      "v": "38",
+      "sha": "bca9a921c239bc6f"
     },
     "../ticker.js": {
       "v": "5",
@@ -3580,15 +3580,15 @@
     },
     "roomman.js": {
       "v": "1",
-      "sha": "af523a2e8dd1670f"
+      "sha": "a5b2cf81c40f6dda"
     },
     "court3p.js": {
       "v": "5",
       "sha": "f327e6ecb93f162a"
     },
     "court.js": {
-      "v": "37",
-      "sha": "5a2305858ec2988c"
+      "v": "38",
+      "sha": "bca9a921c239bc6f"
     },
     "possession-ui.js": {
       "v": "30",

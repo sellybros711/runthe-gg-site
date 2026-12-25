@@ -62,6 +62,11 @@ section('2. he stands where the old man stood');
   ok(!off.length, `crown and sole are within two cells and half a cell of the old rig's, short, middling and tall (${off.join(' | ') || 'all'})`);
   const far = []; for (const pose of ['wave0', 'cheer1', 'shake1', 'bounce0', 'bounce2']) for (const s of [1, -1]) { const h = R.hand(pose, s, LOOK), g = px(R.shot(LOOK, Object.assign({ pose, res: 4 }, UNI))); let near = 99; for (let y = 0; y < 256; y++) for (let x = 0; x < 176; x++) if (g[y * 176 + x]) near = Math.min(near, Math.hypot(x / 4 - h[0], y / 4 - h[1])); if (near > 0.6) far.push(pose + s); }
   ok(!far.length, `hand() is on him, either hand (${far.join(', ') || 'all'})`);
+  /* two men meet: one is turned to our left, and their hands are out to each other */
+  const reach = ['shake0', 'shake1', 'shake2'].map((q) => [R.hand(q, 1, LOOK, -35)[0] - 23, R.hand(q, -1, LOOK, 35)[0] - 21]);
+  ok(reach.every(([a, b]) => a > 10 && b < -10 && Math.abs(a + b) < 0.01), `a handshake is out to the other man, from both sides (${reach.map((q) => q.map((v) => v.toFixed(0)).join(' and ')).join(', ')} cells)`);
+  const turned = ['stand', 'cheer1', 'suit'].filter((pose) => { const g = R.shot(LOOK, Object.assign({ pose, res: 3 }, UNI, { num: '' })), q = R.shot(LOOK, Object.assign({ pose, yaw: -35, res: 3 }, UNI, { num: '' })), a = px(g), b = px(q); let both = 0, one = 0; for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) { const u = !!a[y * g.w + x], v = !!b[y * g.w + g.w - 1 - x]; if (u && v) both++; else if (u || v) one++; } return one > both * 0.06; });
+  ok(!turned.length, `turned to our left he stands where his picture turned over did (${turned.join(', ') || 'all'})`);
   const h = [...Array(8).keys()].map((i) => R.held('bounce' + i, B.normal(LOOK), 1)); ok(h[0].y < h[2].y - 4 && h.every((q) => q.y < q.fy && q.fy < q.gy + 0.01 && q.x > 24 && q.x < 42), `the dribble goes down from his hand to the floor, on his picture (${h.map((q) => q.y.toFixed(0)).join(' ')} to ${h[0].fy.toFixed(0)})`);
 }
 

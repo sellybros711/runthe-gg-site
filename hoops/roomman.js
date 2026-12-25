@@ -73,8 +73,9 @@ var POSES = {
   trophy: P([4.5, 42, 11], [-4.5, 42, 11], { mood: 1, lean: -2, take: 'trophy' }),
   ball: P(REST_R, [-14, 36, 9], { lean: 4, ball: -1, take: 'ball' }),
   hold: P([13.5, 42, 11.5], REST_L),
-  /* the hand out to the man he is meeting, and the pump */
-  shake0: P(REST_R, [-14, 41, 12], { lean: 5 }), shake1: P(REST_R, [-16, 44, 14], { lean: 7 }), shake2: P(REST_R, [-16, 40, 14], { lean: 7 }),
+  /* his right hand out to the man he is meeting, and the pump: one of the two is
+     turned the other way, so the hands meet between them */
+  shake0: P([21, 41, 4], REST_L, { lean: 4, side: 3 }), shake1: P([25, 44, 4], REST_L, { lean: 5, side: 4 }), shake2: P([25, 40.5, 4], REST_L, { lean: 5, side: 4 }),
   wave0: P(REST_R, [-13, 70, 5], { open: 1, mood: 1 }), wave1: P(REST_R, [-17, 69, 5], { open: 1, mood: 1 }), wave2: P(REST_R, [-20, 66, 5], { open: 1, mood: 1 }),
 };
 /* a standing dribble, eight frames of the arm: the catch with the hand high, the
@@ -121,7 +122,7 @@ function keepIn(p, K, yaw){
   if (over > 0) { o = {}; for (var c in p) o[c] = p[c]; var a = Math.min(over, p.rf[1], p.lf[1]); o.rf = p.rf.slice(); o.lf = p.lf.slice(); [o.rf, o.lf].forEach(function(f){ var was = f[1]; f[1] -= a; if (was && f[3]) f[3] *= f[1] / was; }); o.hip = [p.hip[0], p.hip[1] - over, p.hip[2]]; p = o; }
   for (var i = 0; i < 28; i++) {
     var J = M.bones(K, o), bad = {}, any = 0;
-    [1, -1].forEach(function(s){ var held = p.take === 'ball', q = J.arms[s].hand, x = q[0] * cs + q[2] * sn, up = q[1] - (q[0] * sn - q[2] * cs) * DOWN, e = J.arms[s].el; up = Math.max(up, e[1] - (e[0] * sn - e[2] * cs) * DOWN - 3); var wide = x < -L || x > Rr - (held && s === -1 ? 3.4 : 0), high = up > T - (held && up > 45 ? 6.5 : 0); if (wide || high) { bad[s] = wide ? high ? 3 : 2 : 1; any = 1; } });
+    [1, -1].forEach(function(s){ var held = p.take === 'ball', q = J.arms[s].hand, x = q[0] * cs + q[2] * sn, up = q[1] - (q[0] * sn - q[2] * cs) * DOWN, e = J.arms[s].el; up = Math.max(up, e[1] - (e[0] * sn - e[2] * cs) * DOWN - 3); var room = held && s === p.ball ? 3.4 : 0, wide = x < -L + (s > 0 ? room : 0) || x > Rr - (s < 0 ? room : 0), high = up > T - (held && up > 45 ? 6.5 : 0); if (wide || high) { bad[s] = wide ? high ? 3 : 2 : 1; any = 1; } });
     if (!any) return o;
     if (o === p) { o = {}; for (var k in p) o[k] = p[k]; o.arm = {}; if (p.arm) { o.arm[1] = p.arm[1]; o.arm[-1] = p.arm[-1]; } }
     [1, -1].forEach(function(s){ if (!bad[s]) return; var a = J.arms[s], el = plus(a.el, a.sh, -1), h = plus(a.hand, a.sh, -1), u = 0.945; var y = bad[s] & 1 ? u : 1, z = bad[s] & 2 ? -0.4 : 0.5; o.arm[s] = { el: [el[0] * (bad[s] & 2 ? 0.96 : 0.985), el[1] * y, el[2]], hand: [h[0] * u, h[1] * y, h[2] + z] }; });
@@ -139,8 +140,11 @@ function poseFor(o, K){
   if (K.st && K.st.held && p === POSES.stand) { q.rh = POSES.hold.rh; }
   if (rise) q.rise = rise / CELL * 1.25;
   if (o.blink) q.blink = 1;
+  /* turned to our left he does it the other way round, so what he reaches for is
+     where it was when his picture was turned over, and his number reads */
+  if (+o.yaw < 0) { q = flip(q); if (q.arm) { var turn = function(a){ return a && { el: [-a.el[0], a.el[1], a.el[2]], hand: [-a.hand[0], a.hand[1], a.hand[2]], up: a.up }; }, was = q.arm; q.arm = { 1: turn(was[-1]), '-1': turn(was[1]) }; } }
   if (o.hold === 'ball') q.take = 'ball';
-  if (q.take) q.ball = q.take === 'ball' ? -1 : 2;
+  if (q.take) q.ball = q.take === 'ball' ? (+o.yaw < 0 ? 1 : -1) : 2;
   q = keepIn(q, K, o.yaw);
   return q;
 }
@@ -505,10 +509,10 @@ var PRINT = ['.####.', '##..##', '#.##.#', '##..##', '.####.'];
 /* the ball, on his left: in front of the hand at his side, on it when it is up,
    between the two when both are there */
 function ballAt(J){
-  var a = J.arms[-1], b = J.arms[1], h = a.grip || a.hand, k = b.grip || b.hand;
+  var sd = J.ball === 1 ? 1 : -1, a = J.arms[sd], b = J.arms[-sd], h = a.grip || a.hand, k = b.grip || b.hand;
   if (Math.hypot(h[0] - k[0], h[1] - k[1], h[2] - k[2]) < 13) return [(h[0] + k[0]) / 2, (h[1] + k[1]) / 2 + 1.5, Math.max(h[2], k[2]) + 1.5];
   if (h[1] > a.sh[1] + 5) return [h[0], h[1] + 4.6, h[2] + 0.8];
-  return [h[0] - 0.4, h[1] - 2.6, h[2] + 3.4];
+  return [h[0] + sd * 0.4, h[1] - 2.6, h[2] + 3.4];
 }
 var BALL_R = 4.7;
 function ballIn(X){
