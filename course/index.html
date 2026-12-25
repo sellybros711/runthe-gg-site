@@ -81,14 +81,18 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(var(--st
 #cashPill.long #cashOf{padding-left:4px;font-size:13px}
 #cashPill.longer{padding:0 9px}
 #cashPill.longer b{font-size:17px}
-#cashPill.longer .r{gap:5px}
-#cashPill.longer #cashOf{padding-left:2px;font-size:13px}
+#cashPill.longer .r{gap:8px}
+#cashPill.longer #cashOf{padding-left:3px;font-size:13px}
+#cashPill.longest .r{gap:5px}
+#cashPill.longest #cashOf{padding-left:2px}
 #cashPill.till .r.f{display:none}
 #cashOf{white-space:nowrap;margin-left:auto;padding-left:8px;font:900 15px var(--text);color:rgba(58,38,0,.76)}
 #cashOf:empty{display:none}
 #cash{display:inline-block}
 #cash.bump{animation:bump .3s cubic-bezier(.3,1.6,.5,1)}
 @keyframes bump{40%{transform:scale(1.2)}}
+#cashPill.longer #cash.bump{animation-name:bumpS}   /* a long number has no room to swell: it covered the coin */
+@keyframes bumpS{40%{transform:translateY(-2px)}}
 #starsPill{background:var(--deep);color:var(--cream);border-color:var(--deep2);box-shadow:0 3px 0 rgba(13,36,21,.7)}
 #bar{flex:1;height:8px;border-radius:99px;background:rgba(58,38,0,.2);overflow:hidden}
 #barFill{height:100%;width:0;background:var(--deep);border-radius:99px;transition:width .5s cubic-bezier(.3,.8,.3,1)}
@@ -268,6 +272,9 @@ body.placing #menuBtn,body.placing #foot,body.placing #arrow,body.placing #you,b
 #resLesson::before{content:"!";flex:none;width:40px;height:40px;border-radius:16px;background:var(--accent);color:#fff;font:22px/40px var(--display);text-align:center}
 #results #resCause{margin:12px 0 0;color:#ffc4b4;font:900 17px/1.25 var(--text)}
 #results #resCause.calm{color:inherit}
+#results #resBad{margin:12px 0 0;color:#ffc4b4;font:800 15px/1.3 var(--text)}
+#results #resBad[hidden]{display:none}
+@media (max-height:700px){#results #resBad{margin-top:8px;font-size:13px}}
 #wholeBtn{min-height:52px;margin-top:12px;padding:0 16px;border-radius:20px;background:rgba(255,248,230,.12);color:inherit;font:800 17px var(--text)}
 #wholeBtn small{color:var(--gold);font-weight:900}
 #wholeBtn::after{color:inherit}
@@ -347,6 +354,7 @@ body.placing #menuBtn,body.placing #foot,body.placing #arrow,body.placing #you,b
 #bookList .item:not(.done) h3{align-self:end}#bookList .item p{align-self:start}
 #bookList>h3:first-child{margin-top:8px}
 #bookList .none{margin:24px 0;text-align:center;font-size:17px}
+#bookList .soon{margin:16px 4px 8px;text-align:center;color:var(--ink2);font:800 15px/1.25 var(--text)}
 #bookList .sub{padding:0 12px 8px 72px}
 #bookList .sub[hidden]{display:none}
 #bookList .sub>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0}
@@ -728,6 +736,8 @@ body.map .mood,body.placing .mood{display:none!important}
 /* somebody, as a page of Staff: they stand at the top. (The agent's list is a sheet, and has no way back) */
 #crew .nav{display:none}
 #crew.page .nav{display:flex;position:absolute;z-index:5;left:16px;right:16px;top:calc(var(--st) + 10px);align-items:center;justify-content:space-between}
+/* back and close stay put while the page scrolls under them */
+#crew.page .nav{position:sticky;order:-3;flex:none;left:auto;right:auto;top:calc(var(--st) + 10px);height:44px;margin:calc(var(--st) + 10px) 0 calc(-54px - var(--st))}
 #crew.page .sheet2{display:contents}
 #crew.page .face{order:-2;flex:none;height:min(338px,36vh);min-height:0;margin:0 calc(-1 * (var(--px) + var(--ps))) 0 calc(-1 * var(--px));border-radius:0;background:linear-gradient(#8fcf8a,#cfe8c6)}
 #crew.page .face img,#crew.page .face svg{top:calc(var(--st) + 20px);height:calc(100% - var(--st) - 20px);object-fit:contain;object-position:center bottom}
@@ -842,6 +852,7 @@ body.map .mood,body.placing .mood{display:none!important}
     <div id="resTake"><div class="r"><b id="resCash"></b><span id="resGoal"></span></div><div class="bar" aria-hidden="true"><i id="resFill"></i></div><p id="resNextGoal" hidden></p></div>
     <p id="resCause" hidden></p>
     <button id="resLesson" type="button" hidden></button>
+    <p id="resBad" hidden></p>
     <button class="more" id="wholeBtn" type="button" aria-expanded="false" aria-controls="wholeDay"><span>The whole day</span><small id="wholeN"></small></button>
     <div id="wholeDay" hidden>
     <p id="resWhy" hidden></p>
@@ -1023,6 +1034,6 @@ body.map .mood,body.placing .mood{display:none!important}
 <link rel="modulepreload" href="vendor/three-core-MRC3I3BI.js">
 <!-- a copy of main.js with its comments and spaces gone, and it asks for the copies of the rest (build/min.mjs, README "What is served"). Bump this
      number when main.js changes, then make the copies again -->
-<script type="module" src="main.js.min.js?v=152"></script>
+<script type="module" src="main.js.min.js?v=153"></script>
 </body>
 </html>

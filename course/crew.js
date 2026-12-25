@@ -27,7 +27,7 @@
  * front) or 'wave', and what they hold goes where the hand is in that picture (HANDS). THE SECOND BEVERAGE CART is drawing only: with
  * all eighteen open the one driver hired has a mate with a cart of their own. It is in no count: state() lists it apart, as `bevs`. */
 
-import { createGuests } from './guests.js?v=3';   // the golfers, using what stands
+import { createGuests } from './guests.js?v=4';   // the golfers, using what stands
 
 export const HANDS = {
   ro: [[20, 29], [20, 25], [16, 23], [20, 27], [-20, 24], [-20, 27], [-16, 23], [-20, 25]], rh: [[16, 22], [15, 19], [11, 18], [15, 22], [-16, 19], [-15, 22], [-11, 18], [-15, 19]], co: [[0, 22], [7, 21], [10, 18], [7, 15], [0, 14], [-7, 15], [-10, 18], [-7, 21]],

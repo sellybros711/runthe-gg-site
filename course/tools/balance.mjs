@@ -73,6 +73,8 @@ function stage(o, build, k) {
   for (let i = 1; i <= o.n; i++) c.levels['hole_' + i] = busy ? o.hole[0] : grand || all ? o.hole[1] : Math.round((o.hole[0] + o.hole[1]) / 2);
   if (o.tier === 'club' || o.tier === 'tour') { const g = grand || all ? (o.lounge || 3) : 1; c.levels.lounge = c.levels.first_tee = c.levels.caddies = g; if (g > 1) c.members += 12 * (g - 1); }
   for (const r of (o.staff || CREW.concat(['driver']))) c.staff[r] = grand ? o.step[1] : build === 'plain' ? Math.min(...o.step) : o.step[0];
+  /* everybody trained, and nobody better than ordinary at anything (a course starts with three in training, and theirs would be a trainee's day), with somebody in the shop: it sells nothing without */
+  c.crew = {}; c.staff.seller = c.staff.clerk;
   if (c.unlocks.halfway && CONFIG.economy.staff.grill) c.staff.grill = c.staff.cook;
   c.staff.greenskeeper = Math.max(...o.step); c.sits = { seen: [['poach', c.shiftsFiled]] };
   return c;

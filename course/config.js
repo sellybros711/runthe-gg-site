@@ -674,7 +674,7 @@ export const CONFIG = {
       hole_18:        { name: 'Hole 18',       build: 'hole_18', ups: ['hole_18'], chapter: 'semi', reveal: { built: 'hole_17' } }
     },
     /* THE HIRES. Each runs one station for you, once the building it is in (`at`, when a place has several) stands. They work at `staffSpeed` of your own pace, after a
-       beat to notice (`staffDelayS`), so doing it yourself is always quicker. Hired once, kept. */
+       beat to notice (`staffDelayS`), so doing it yourself is quicker than anybody new. An Expert is about level with you, and one with the right skills is quicker. Hired once, kept. */
     staff: {
       attendant:    { name: 'Cart Attendant', cost: 100, station: 'keys', skills: ['hus', 'foc'] },
       clerk:        { name: 'Front Desk Clerk', cost: 80, station: 'checkin', skills: ['hus', 'cha'] },

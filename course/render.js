@@ -25,8 +25,8 @@
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from './vendor/three-start-42X5EEDR.js';
 import { createLand, tiled } from './land.js?v=13';
-import { createCrew } from './crew.js?v=5';
-import { createLook, softDraw, createMist, sunAt, gradeAt, costOf, GLSL as FX } from './look.js?v=2';
+import { createCrew } from './crew.js?v=6';
+import { createLook, softDraw, createMist, sunAt, gradeAt, costOf, GLSL as FX } from './look.js?v=3';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
    0.9 MB between them. Fetched at boot they shared the line with the game's own files and pushed
@@ -2736,6 +2736,8 @@ export function createRenderer(canvas, map, cfg) {
       /* a second group waiting on the same tee stands behind the first, not on top of it; a group in the queue stands in a line */
       let wx = gx, wy = gy;
       if (g.st === 'teeWait') { const k = GU.back(g); if (k > 0) { wx += map.teeWait.dx * 1.25 * k; wy += map.teeWait.dy * 1.25 * k; } }
+      /* at the Snack Shack and the Halfway House too: a row a group, and their carts stand beside them, clear of the tables, until they drive on */
+      const stop = g.st === 'snack' ? map.snack : g.st === 'halfway' ? map.halfway : null; if (stop) wy -= 2.1 * GU.stop(g);
       const line = g.st === 'queue' || g.st === 'toQueue', sp = 1.05;
       /* with keys, the group drives between holes, and back to the shop when the round is done: the carts in line astern, two riders in each. Waiting on a tee, the carts stand by. */
       if (g.cart && (g.st === 'toTee' || g.st === 'toNext' || g.st === 'toSnack' || g.st === 'toHalfway' || g.st === 'leave')) {
@@ -2746,6 +2748,8 @@ export function createRenderer(canvas, map, cfg) {
           for (let m = c * 2; m < Math.min(g.size, c * 2 + 2); m++) { if (GU.holds(g, m)) continue; const sd = m & 1 ? 0.36 : -0.36; figure(cx + hd.dy * sd, cy - hd.dx * sd, RIDE, Math.atan2(hd.dx, -hd.dy), 3, 0, lastTime, dressed(g.look + m), i * 4 + m); } }
       } else {
         if (g.cart && g.st === 'teeWait') for (let c = 0; c < (g.size > 2 ? 2 : 1); c++) gcart(wx - map.teeWait.dy * 2.6 - map.teeWait.dx * 2.9 * c, wy + map.teeWait.dx * 2.6 - map.teeWait.dy * 2.9 * c, -map.teeWait.dx, -map.teeWait.dy);
+        if (g.cart && stop) { let c0 = 0; for (const q of S.groups) if (q !== g && q.st === g.st && q.cart && GU.stop(q) < GU.stop(g)) c0 += q.size > 2 ? 2 : 1;
+          for (let c = 0; c < (g.size > 2 ? 2 : 1); c++) gcart(stop.spot.x + 3.1, stop.spot.y - (stop === map.snack ? 1.6 : 0.3) - 2.9 * (c0 + c), 0, 1); }
         const tk = walking ? null : STAFF.takes(g);   // somebody of the staff is serving them: a hand goes out for the card, the key or the cup
         const up = STAFF.stepsUp(g);   // and whoever pays has walked up to the counter
         for (let m = 0; m < g.size; m++) if (!GU.holds(g, m)) golfer(i * 4 + m, clearKit(S, wx + (line ? 0 : OFF[m][0] * sp) + (up && !m ? up.x : 0), wy + (line ? -0.85 * m : OFF[m][1] * sp) + (up && !m ? up.y : 0)).x, KIT.y, walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking || up && !m && up.go ? 1 : tk && m < tk.n ? 5 : 0, tk && m < tk.n ? tk.x : NaN, tk && m < tk.n ? tk.y : NaN, 1);

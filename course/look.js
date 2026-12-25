@@ -1,6 +1,7 @@
 /* Run The Course: THE LOOK PASS (the owner, 2026-12-24: "I'd like to use them", of the graphics words in a racing game's video).
  *
- * Eleven light and surface effects, each with its own switch, ALL OFF until the owner picks. Nothing here is a player setting.
+ * Eleven light and surface effects, each with its own switch. The six the owner picked are on for everybody (SHIPPED, below), but for a device that draws
+ * in software, which gets none unless the address asks (softDraw, lookAsked). Nothing here is a player setting.
  *   ?look=ground,mist   some of them        ?look=all   the lot
  *   __course.fx.set('ground', true)   __course.fx.all(true)   __course.fx.on   and, on a real phone,
  *   await __course.fx.cost()          what each one adds to a frame, in milliseconds (README, "The look pass")

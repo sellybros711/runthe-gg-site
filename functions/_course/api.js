@@ -77,11 +77,11 @@ function tourneyOf(v) {
   const n = k => Math.max(0, Math.floor(Number(v && v[k]) || 0));
   return { next: n('next'), n: n('n'), last: n('last'), big: n('big'), bn: n('bn'), bl: n('bl') };
 }
-/* your regulars, as saved: only the cast's ids, and whole numbers */
+/* your regulars, as saved: only the cast's ids. `love` can hold a part of a point (a charming crew adds one), so it comes back as the day left it: the sim takes the whole of it in the morning */
 function regsOf(v) {
   const out = {};
   if (!v || typeof v !== 'object') return out;
-  for (const c of CONFIG.regulars.cast) { const r = v[c.id]; if (r && typeof r === 'object') out[c.id] = { n: Math.max(0, Math.floor(Number(r.n) || 0)), love: Math.min(100, Math.max(0, Math.floor(Number(r.love) || 0))), off: Math.max(0, Math.floor(Number(r.off) || 0)) }; }
+  for (const c of CONFIG.regulars.cast) { const r = v[c.id]; if (r && typeof r === 'object') out[c.id] = { n: Math.max(0, Math.floor(Number(r.n) || 0)), love: Math.min(100, Math.max(0, Number(r.love) || 0)), off: Math.max(0, Math.floor(Number(r.off) || 0)) }; }
   return out;
 }
 function seedHoles() {

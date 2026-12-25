@@ -8,6 +8,7 @@
  *   GUESTS.draw()                       set them and their cars down
  *   GUESTS.holds(g, m)                  is golfer m of group g drawn here just now? The renderer then leaves that one out
  *   GUESTS.back(g)                      how far back in the line at a tee a group is drawn (render.js stands it there)
+ *   GUESTS.stop(g)                      and how far back at the Snack Shack or the Halfway House
  *   GUESTS.buyers()                    who is at the racks or on their way to them, for the Shop Attendant (crew.js)
  *   GUESTS.lesson(role)                a teacher's class: the places in it, who is there and who is coming
  *   GUESTS.wears(look)                  the cap somebody bought in the shop today, or undefined
@@ -78,7 +79,9 @@ export function createGuests(K, H) {
   /* where golfer m of a group belongs, as the renderer stands them (render.js draw) */
   const F = { x: 0, y: 0 };
   function place(g, m) {
-    if (g.st === 'sched') { F.x = GT.x; F.y = GT.y - 0.85 * m; return F; }
+    /* due, and in early: the next group in stands at the gate where the sim will have it. Those due after it wait in rows inside, a row a group (they all stood in the one spot: a tester, 2026-12-25) */
+    if (g.st === 'sched') { let k = 0; for (const q of S.groups) if (q.st === 'sched' && (q.arrive < g.arrive || q.arrive === g.arrive && q.id < g.id) && (GS.get(q.id) || F).come) k++;
+      if (k) { F.x = GT.x + 1.3 + 0.9 * m; F.y = GT.y + 0.5 + k; } else { F.x = GT.x; F.y = GT.y - 0.85 * m; } return F; }
     if (g.st === 'play' || riding(g) || m && (g.st === 'toKeys' || g.st === 'keys' || g.st === 'toTee')) {   // (they go on ahead to the tee and wait there)
       const h = now.ctx.route.holes[g.ord]; if (g.st === 'play') { F.x = h.tee.x + (m - (g.size - 1) / 2) * 1.3; F.y = h.tee.y - (m % 2) * 0.5; } else { F.x = h.wait.x + OFF[m][0]; F.y = h.wait.y + OFF[m][1]; } return F; }
     K.at(g, F); if (g.st === 'queue' || g.st === 'toQueue') { F.y -= 0.85 * m; return F; }
@@ -87,6 +90,10 @@ export function createGuests(K, H) {
   /* how many places back in the line at a tee a group stands. They walk up when it moves, not all at once */
   const BACK = new Map();
   function back(g) { const v = BACK.get(g.id); return v === undefined ? 0 : v; }
+  /* and at the Snack Shack and the Halfway House: how many groups got there before this one and still wait. They step up as the one in front goes (render.js stands them, and their carts) */
+  const STOP = new Map();
+  const waited = g => (g.st === 'snack' ? g.ws : g.wh);
+  function stops() { for (const g of S.groups) { if (g.st !== 'snack' && g.st !== 'halfway') { STOP.delete(g.id); continue; } let to = 0; for (const q of S.groups) if (q !== g && q.st === g.st && (waited(q) > waited(g) || waited(q) === waited(g) && q.id < g.id)) to++; const v = STOP.has(g.id) ? STOP.get(g.id) : to, d = to - v, k = now.ds * 1.5; STOP.set(g.id, Math.abs(d) <= k ? to : v + Math.sign(d) * k); } }
   function lines() { for (const g of S.groups) { const to = g.st === 'teeWait' ? Math.max(0, (S.teeQ[g.ord] || []).indexOf(g.id)) : 0; let v = BACK.get(g.id); if (v === undefined) { if (!to) continue; v = 0; } if (g.st !== 'teeWait') { BACK.delete(g.id); continue; } const d = to - v, k = now.ds * 1.5; BACK.set(g.id, Math.abs(d) <= k ? to : v + Math.sign(d) * k); } }
   const crow = (a, x, y) => Math.hypot(a.x - x, a.y - y) * 1.18;   // a walk is a little longer than the straight way
   /* must they put the club down now? The gates have closed, they are due at the gate, or their tee time is near.
@@ -124,11 +131,11 @@ export function createGuests(K, H) {
   /* one slice of time for one golfer. True when the visit is over and they are back where the renderer draws them (or driven home) */
   function visitStep(v) {
     const a = v.a, g = v.g; a.moving = false; a.arm = ''; a.hold = null; a.pose = '';
-    if (v.walk) { if (move(a, WALK)) { v.walk = false; halt(a); } return false; }   // from the car, out by the lane and up to the gate
+    if (v.walk) { if (move(a, WALK * (1 - 0.05 * v.m))) { v.walk = false; halt(a); } return false; }   // from the car, out by the lane and up to the gate
     const s = v.stops[0];
     if (s) {
       if (s.at === 'pile') {   // a full basket, off the pile by the range
-        const q = H.stack; if (late(v, { at: 'range' }) || full('range')) { v.stops.shift(); return false; } go(a, q.x + 0.2 + (v.id % 4) * 0.6, q.y - 1.1); if (!move(a, WALK)) return false; look(a, q.x + 0.9, q.y); a.arm = 'out'; if (!v.there) { v.there = true; v.t0 = T; } if (T - v.t0 > 0.6) { v.carry = 'basket'; v.there = false; v.stops.shift(); halt(a); } return false; }
+        const q = H.stack; if (late(v, { at: 'range' }) || full('range')) { v.stops.shift(); return false; } go(a, q.x + 0.2 + (v.id % 4) * 0.6, q.y - 1.1 - (g.id % 3) * 0.55); if (!move(a, WALK)) return false; look(a, q.x + 0.9, q.y); a.arm = 'out'; if (!v.there) { v.there = true; v.t0 = T; } if (T - v.t0 > 0.6) { v.carry = 'basket'; v.there = false; v.stops.shift(); halt(a); } return false; }
       if (!v.slot && !late(v, s) && !take(v, s.at)) { if (LESSON[s.at] && v.kind === 'late' && P[s.at] && !s.again && v.stops.length > 1) { s.again = true; v.stops.push(v.stops.shift()); } else leaves(v); return false; }   // the class is full: something else first
       if (late(v, s)) { if (s.at === 'shop' && v.there) bought(v); leaves(v); return false; }
       if (!v.there) { go(a, v.slot.x, v.slot.y); if (v.carry) hold(a, 'carry', HOLD[v.carry](v)); if (move(a, v.kind === 'mid' ? BRISK : WALK)) { v.there = true; v.t0 = T; if (v.carry === 'basket') v.carry = ''; } return false; }
@@ -180,7 +187,8 @@ export function createGuests(K, H) {
     for (let m = 0; m < g.size; m++) { if (o.come[m]) continue; const l = plan(g, o, m); let t0 = at - l.sec; if (l.stops.length && t0 < open) { t0 = open; if (at - open < walkS + 8 && l.stops[0].at !== 'green') l.stops = []; } if (!l.stops.length) t0 = at - walkS - 0.4;   // no practice before the gates open
       if (!o.car && T >= t0 - carS) { const c = o.car = car(g, t0 - carS); if (c && T > c.t + 0.5) { const d = now.ds; now.ds = T - c.t; carStep(c); now.ds = d; } }   // (a game picked up again half way through)
       if (T < t0) continue; o.come[m] = true; const c = o.car, q = c ? c.door(m) : { x: PK.x + 1, y: PK.y }, v = visit(g, m, 'early', q.x, q.y, l.stops);
-      v.walk = true; v.a.path = [{ x: q.x, y: PK.y }, { x: GT.x, y: PK.y }, { x: GT.x, y: l.stops.length ? PK.y + PK.d / 2 - 0.4 : GT.y - 0.85 * m }]; v.a.pi = 0; v.a.tx = NaN; }
+      v.walk = true; const w = (m - 1.5) * 0.42;   // side by side down the lane, and not all in one step
+      v.a.path = [{ x: q.x, y: PK.y + w }, { x: GT.x + w, y: PK.y + w }, { x: GT.x + (l.stops.length ? w : 0), y: l.stops.length ? PK.y + PK.d / 2 - 0.4 : GT.y - 0.85 * m }]; v.a.pi = 0; v.a.tx = NaN; }
   }
   /* THE LESSONS golfer m of a group is down for (the sim gave them at the counter) and has not had yet */
   const lessons = (g, o, m) => { const l = []; for (const c of now.lessons) { const at = c.role === 'pro' ? 'swings' : 'putts', q = c.pupils.find(p => p.g === g.id && p.i === m); if (q && P[at] && !o.had.has(c.role + m)) l.push({ at, sec: 16, helped: q.helped }); } return l; };
@@ -218,7 +226,7 @@ export function createGuests(K, H) {
       if (g.st === 'gone') { if (st === 'leave') finished(g, o); else for (let m = 0; m < g.size; m++) { const w = V.get(vk(g, m)); if (w) { w.kind = 'late'; w.stops = []; w.carry = ''; } else if (Math.hypot(g.x - GT.x, g.y - GT.y) < 3) visit(g, m, 'late', g.x + OFF[m][0], g.y + OFF[m][1], []); } }
       else if ((st === 'queue' || st === 'toQueue') && g.check) { o.left = Math.min(g.size, gone); gone -= o.left; checked(g, o); }
       else if ((st === 'snack' && !g.ms || st === 'halfway' && !g.mh) && g.st === 'toNext') served(g); }
-    fresh = false; lines();
+    fresh = false; lines(); stops();
     for (const [id, v] of V) if (visitStep(v)) V.delete(id); else if (v.there && v.stops[0] && (v.stops[0].at === 'range' || v.stops[0].at === 'swings' && v.m < G(v.g).n)) G(v.g).hit.add(v.m);
     for (const [id, c] of CARS) { const g = c.g; if (!c.b && c.st === 'in' && !c.p.length && (c.wait = (c.wait || 0) + now.ds) > 2) carGoes(c); if (g.st === 'gone' && c.st === 'in' && !c.p.length) { let n = 0; for (let m = 0; m < g.size; m++) if (V.has(vk(g, m))) n++; if (!n) carGoes(c); } if (carStep(c)) CARS.delete(id); }
     members();
@@ -248,7 +256,7 @@ export function createGuests(K, H) {
     /* `lead`: the teacher shows them how, from where they stand, and everyone in the class watches. null: they carry on */
     lesson(role) { const at = role === 'pro' ? 'swings' : 'putts', all = [...V.values()].filter(v => v.slot && v.stops[0].at === at); return { slots: P[at] ? P[at].slots : [], on: all.filter(v => v.there), due: all.find(v => !v.there) || null, lead(p) { LEAD[role] = p; } }; },
     putts(v, a, s) { ACT.green(v, a, s, E); },
-    back, holds(g, m) { const v = V.get(vk(g, m)); return !!v && !v.ride; },
+    back, stop: g => STOP.get(g.id) || 0, holds(g, m) { const v = V.get(vk(g, m)); return !!v && !v.ride; },
     state() { const o = []; for (const v of V.values()) o.push({ g: v.g.id, m: v.m, kind: v.kind, x: v.a.x, y: v.a.y, at: v.there && v.stops[0] && v.slot ? v.stops[0].at : '', to: v.stops[0] ? v.stops[0].at : '', pose: v.a.pose, t: v.a.t, moving: v.a.moving, arm: v.a.arm, carry: v.carry, col: v.a.near ? v.a.col : -1, with: !!v.with, ride: !!v.ride, buys: v.buy || '', got: !!v.got });
       return { on: o, members: MEM.filter(v => v.there).length, membersAt: MEM.map(v => ({ x: v.a.x, y: v.a.y })), cars: [...CARS.values()].map(c => ({ g: c.g.id, x: c.x, y: c.y, parked: !!c.b && !c.p.length && c.st === 'in' })), slots: Object.fromEntries(Object.keys(P).map(k => [k, P[k].slots.length])), hats: WEAR.size, sold: Object.fromEntries([...GS].filter(q => q[1].buy !== undefined).map(([id, q]) => [id, { n: q.n, buy: q.buy, hit: q.hit.size }])) }; } };
 }

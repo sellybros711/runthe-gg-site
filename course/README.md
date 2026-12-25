@@ -23,7 +23,7 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 | `bot.js` | a player who only follows the goal line. The headless script, the tests and the browser check drive shifts with it |
 | `render.js` | the renderer. three.js lives behind this one file: one static mesh, instanced golfers, no allocation in `draw()` |
 | `grown.js` | what only a grown course has (the late builds, the ladders, the cart paths' ends), handed the renderer's tools by name. `render.js` fetches it after the start, or straight away for a course that needs it |
-| `look.js` | the look pass: light and surface effects, each behind a switch, all off ("The look pass", below) |
+| `look.js` | the look pass: light and surface effects, each behind a switch; six of them ship on ("The look pass", below) |
 | `crew.js` | the staff at work, for the renderer: where each hire goes, what they ride and hold. The sim says who is at a job, for which group or green and how far through (`crewWork`); this only draws it, on the sim's clock. Its head comment says what is true and what is only for the eye. An arm out, two hands carrying and a wave are baked frames of the people's sheets, and what is held goes where the hand is in them (`HANDS`). With all eighteen open there are two beverage carts and still one driver on the books. `test/crew.test.mjs` holds it |
 | `guests.js` | the golfers using what the player built (2026-12-24), handed crew.js's walkers and hands: buyers at the shop's racks, pupils with their teacher, swings on the range, putts, chips, drinks at the 19th Hole, a car a group in the lot. A golfer is drawn away from their group only before the sim has it at the gate, between the counter and the tee (`teeIn` is the soonest the sim could send them), or once it has gone home. Its head comment says what is the sim's and what is only for the eye. `test/guests.test.mjs` holds it, on the stand-in renderer in `test/stage.mjs` |
 | `art/people/`, `tools/bake-people.mjs` | the people, as picture sheets: one a head of hair under a kind of hat, 40 frames by 8 facings. The tool opens Run The Tour in a headless browser on a dev machine and draws its golfer, posed in memory (golf/ is never changed or served here). `node course/tools/bake-people.mjs [sheet]`, then bump `PEOPLE_V` in `render.js` |
@@ -107,7 +107,8 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   the whole day only counts all at once. Each cache in `sim.js` says CACHE and what clears it. `replay(..., true)` as its
   last word (`plain`) turns every shortcut off: a test holds the two to the same day. Anything new that changes how long a
   group waits, who works, a level, a layout or a pad must go through `applyLevels`, `crewSet` or `padsOf`, as they do now.
-- **What to spend on next** is one rule, `nextSpend` in `sim.js`. The goal line, the bot and the page all read it. An ad
+- **What to spend on next** is one rule, `nextSpend` in `sim.js`. On the page the day's lesson comes first while it can be paid for (`nextBest` in `main.js`), so the result,
+  the line, the prices and Build name the same thing. The goal line, the bot and the page all read it. An ad
   is suggested only when the cash covers the ad, its cheapest hire, and anyone already on the way.
 
 ## A day that can be won or lost (step 2, 2026-11-26)
@@ -136,7 +137,8 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 - **With a hire at every station golfers can come to (`crewed`), it runs that fast from the gates opening.** With part of a crew it runs fast
   between your own jobs (2026-12-24): `jobIn` is the soonest a group could be at a station of yours, less your walk there, and within
   `shift.aheadS` of that the day is at normal speed. With nobody hired it waits for the last group to be off, so a new player is never rushed.
-- **Dawn runs fast whenever a greenskeeper is hired** and no decision waits, whatever other jobs are open.
+- **Dawn runs fast whenever a greenskeeper is hired** and no decision waits, whatever other jobs are open. But greens they will
+  not get to (`dawnLeft` in `sim.js`: every one a trainee leaves, and a shaggy one once they are trained) are yours: the line sends you to the mower and dawn keeps its normal speed.
 - **No tap leaves by accident** (2026-12-24): the day's result takes no press until it has been up `READ_MS`, and a second tap where a tap has just
   changed the screen reaches nothing (`swapped`). A tapped price steps you off the cart or the mower short of the pad (`travelling`).
 - A job, an open decision, a touch on the course or walking about gives normal speed back at once. A job that is run by hand
@@ -212,7 +214,7 @@ marked on the ground with a picture and a price). What is built so far, all in `
 Still to do: the holes, greens, trees and water in the new style, the menus, and animation when you build and earn. Frame rate on a real phone is
 the owner's to confirm: shadows cost a second pass.
 
-## The look pass (2026-12-24, all of it off until the owner picks)
+## The look pass (2026-12-24: six of the eleven are on, the owner's pick)
 
 Eleven light and surface effects in `look.js`, each behind a switch, translated from the graphics words the owner sent. Off, a switch's lines are not in
 the shaders at all, and the frame is the same to the last bit. They are not a player setting.

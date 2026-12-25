@@ -162,6 +162,12 @@ export const stepOf = (S, cfg, role) => Math.min(cfg.economy.training.steps.leng
 export const isRaw = (S, role) => !!S.staff[role] && !!S.crew && !!S.crew[role] && !!S.crew[role].raw;
 export const runs = (S, role) => !!S.staff[role] && !isRaw(S, role);
 /* the people a new course starts with */
+/* WHAT A TRAINING MAKES OF SOMEBODY, apart from the step itself: no longer a trainee, and `pro.trainHcp` strokes better (training is time on the range too). The purchase
+   (buy) and the page's preview of it both ask here, so what the button promises is what comes. Somebody from before people had names has nothing to change. */
+export function trainedOf(cfg, who) {
+  if (!who) return null;
+  const c = Object.assign({}, who, { hcp: Math.max(cfg.recruit.golf.best, who.hcp - cfg.pro.trainHcp) }); delete c.raw; return c;
+}
 /* somebody new to a basic job: who they are comes from the course's own seed, the day and the job, so the page and the server meet the same person */
 function newcomer(cfg, seed, no, role, crew) {
   const W = cfg.economy.training.raw.comes, T = cfg.tourney, keys = Object.keys(cfg.recruit.skills), G = { rng: mixSeed(mixSeed(seed, 9173 + Object.keys(cfg.economy.staff).indexOf(role) * 131), no) }, one = l => l[Math.floor(rngNext(G) * l.length)], from = r => r[0] + Math.floor(rngNext(G) * (r[1] - r[0] + 1));
@@ -643,6 +649,11 @@ export function goalFor(cfg, take, streak, booked, event, off, no) {   // off: w
      counter or on the tee is what loses the day, and a usual day of losing them is no easier to beat */
   const v = no && no <= G.week.length ? booked * G.week[no - 1] * (event === 'tourney' || event === 'champ' ? G.on[event] : 1) : take > 0 ? take * (G.share + G.streak * n) * (G.on[event] || 1) * (1 - (off || 0)) : booked * G.first;
   return Math.max(G.step, Math.floor(v / G.step) * G.step);
+}
+/* what that number was a share of, for the words about it: the fees on the tee sheet (`sheet`: the first week, and a club with no usual day yet) or the usual day */
+export function goalBasis(S, cfg) {
+  const G = cfg.economy.goal, week = S.land === 'home' && S.no <= G.week.length;
+  return week ? { sheet: true, share: G.week[S.no - 1] } : S.take > 0 ? { sheet: false, share: G.share } : { sheet: true, share: G.first };
 }
 /* what the day asks of itself: the Championship is a tournament, and asks for more than one (config economy.goal.on) */
 const goalKind = S => (S.champ ? 'champ' : S.event);
@@ -1769,8 +1780,7 @@ function buy(S, ctx, kind, id) {
     if (ctx.fx) ctx.fx('up', card.x, card.y, id);
   } else if (kind === 'train') {
     const raw = isRaw(S, id); if (!raw) S.staff[id] = stepOf(S, cfg, id) + 1; S.tally.upgrades++;   // a trainee's first training is what makes them Trained
-    if (raw) { S.crew[id] = Object.assign({}, S.crew[id]); delete S.crew[id].raw; }
-    if (S.crew[id]) S.crew[id] = Object.assign({}, S.crew[id], { hcp: Math.max(cfg.recruit.golf.best, S.crew[id].hcp - cfg.pro.trainHcp) });   /* training is time on the range too */
+    if (S.crew[id]) S.crew[id] = trainedOf(cfg, S.crew[id]);
     if (ctx.fx) ctx.fx('train', card.x, card.y, id);
     crewSet(S, cfg);
   } else if (kind === 'move') {
@@ -2949,6 +2959,16 @@ export function leftOf(S, g, ctx) {
   if (S.shut) for (let i = g.hi; i < all; i++) if (plan[(g.s + i) % plan.length] === S.shut) n--;
   return n;
 }
+/* THE GREENS THE GREENSKEEPER WILL NOT GET TO, for the goal line and the page's clock, never for a rule: at dawn the ones left once they have cut as many as they have time
+   for, the worst first (hires, 'mow'); once the gates are open, the ones that were still uncut then. Those are the player's, if they want them. `asked`: only the ones worth sending
+   the player to. A trainee leaves half the course, so every one of theirs is. Somebody trained goes round the worst first and mends by day, so theirs is asked for only once it is shaggy
+   (config mood): otherwise one more hole than they can cut would hold every dawn at a walk. */
+export function dawnLeft(S, cfg, asked) {
+  if (!S.staff.greenskeeper) return [];
+  if (asked && runs(S, 'greenskeeper')) return dawnLeft(S).filter(o => S.greens[o] < cfg.mood.shaggy);
+  if (S.phase !== 'dawn') return S.rough.filter(o => S.greens[o] < S.fx.gkCut);
+  return S.play.filter(o => S.greens[o] < S.fx.gkCut).sort((a, b) => S.greens[a] - S.greens[b] || S.play.indexOf(a) - S.play.indexOf(b)).slice(Math.max(0, S.fx.gkGreens - S.gkN));
+}
 export function goalOf(S, ctx) {
   const cfg = ctx.cfg, eco = cfg.economy, map = ctx.map, p = S.player;
   /* which station needs a hand soonest? One a hire is running is theirs. */
@@ -2979,12 +2999,13 @@ export function goalOf(S, ctx) {
       if (dist(p.x, p.y, px, py) < 1.5) return { key: 'park', text: 'Leave the mower. Tap Leave.', x: p.x, y: p.y, act: 'exit' };
       return { key: 'park:' + need, text: sayOf(S, need, 1), x: px, y: py };
     }
-    if (!S.staff.greenskeeper) {   // with one hired the greens are theirs, all day
+    const gk = !!S.staff.greenskeeper, mine = gk ? dawnLeft(S) : S.play;   // with one hired the greens are theirs, but for the ones they do not get to at dawn
+    if (mine.length) {
       /* the nearest green still to cut: six greens are a tour, not a line (2026-11-30) */
       let near = 0, best = Infinity;
-      for (const ord of S.play) if (S.greens[ord] < 100) { const g = ctx.route.holes[ord].green, d = dist(p.x, p.y, g.x, g.y); if (d < best) { best = d; near = ord; } }
+      for (const ord of mine) if (S.greens[ord] < 100) { const g = ctx.route.holes[ord].green, d = dist(p.x, p.y, g.x, g.y); if (d < best) { best = d; near = ord; } }
       if (near) { const g = ctx.route.holes[near].green; return { key: 'mow:' + near, text: 'Mow green ' + near + '. Park on it.', x: g.x, y: g.y }; }
-      if (S.pg >= 0 && S.pg < 100) return { key: 'mow:pg', text: 'Mow the putting green. Park on it.', x: map.puttingGreen.x, y: map.puttingGreen.y };
+      if (!gk && S.pg >= 0 && S.pg < 100) return { key: 'mow:pg', text: 'Mow the putting green. Park on it.', x: map.puttingGreen.x, y: map.puttingGreen.y };
     }
     if (S.plot && S.plot.left > 0) { const q = S.plot.pts.find(v => !v.done); return { key: 'clear:' + S.plot.left, text: 'Mow the overgrowth on hole ' + S.plot.ord + '.', x: q.x, y: q.y }; }
     if (dist(p.x, p.y, map.mowerHome.x, map.mowerHome.y) < 1.5) return { key: 'park', text: 'Greens are cut. Tap Leave.', x: p.x, y: p.y, act: 'exit' };
@@ -2999,12 +3020,13 @@ export function goalOf(S, ctx) {
     const n = nextSpend(S, ctx), big = n.big;
     if (n.buy) return buyIt(n.buy);
     if (S.plot && S.plot.left > 0) return { key: 'mower2', text: 'After hours. Take the mower to hole ' + S.plot.ord + '.', x: S.mower.x, y: S.mower.y };
-    if (big) return { key: 'end', text: 'After hours. ' + money(big.cost - S.cash) + ' to go ' + (big.it.kind === 'clear' ? 'to clear the ' + big.it.name.replace(/^Clear (the )?/, '').toLowerCase() : big.it.kind === 'post' || big.it.kind === 'cand' ? 'to hire a ' + big.it.job : (big.it.kind === 'sig' ? 'for a ' : 'for the ') + big.it.name) + '. End the day.', x: p.x, y: p.y, act: 'end' };
+    if (big) return { key: 'end', text: 'After hours. ' + money(big.cost - S.cash) + ' to go ' + (big.it.kind === 'clear' ? 'to clear the ' + big.it.name.replace(/^Clear (the )?/, '').toLowerCase() : big.it.kind === 'post' || big.it.kind === 'cand' ? 'to hire a ' + big.it.job : big.it.kind === 'train' ? 'to train ' + big.it.name.split(' ')[0] : (big.it.kind === 'sig' ? 'for a ' : 'for the ') + big.it.name) + '. End the day.', x: p.x, y: p.y, act: 'end' };
     return { key: 'end', text: 'After hours. End the day.', x: p.x, y: p.y, act: 'end' };
   }
   if (S.plot && S.plot.left > 0 && S.phase === 'dawn') return { key: 'mower2', text: 'Take the mower to hole ' + S.plot.ord + '.', x: S.mower.x, y: S.mower.y };
-  if (S.phase === 'dawn' && !S.staff.greenskeeper && S.no > 1) {
-    for (const ord of S.play) if (S.greens[ord] < 100) return { key: 'mower', text: 'Greens need a cut. Walk to the mower.', x: S.mower.x, y: S.mower.y };
+  if (S.phase === 'dawn' && S.no > 1) {
+    const left = S.staff.greenskeeper ? dawnLeft(S, cfg, true).length : S.play.some(o => S.greens[o] < 100);
+    if (left) return { key: 'mower', text: 'Greens need a cut. Walk to the mower.', x: S.mower.x, y: S.mower.y };
   }
   for (const g of S.groups) if (g.st === 'toTee' && g.hi === 0 && !S.staff.starter) { const two = g.s !== ctx.route.starts[0], at = two ? ring2(S, map) : map.teeRing; return { key: 'totee' + (two ? 2 : ''), text: 'A group is walking to tee ' + g.ord + '. Meet them.', x: at.x, y: at.y }; }
   /* a quiet moment: the range baskets, if they are yours to fill */
@@ -3034,7 +3056,7 @@ export function goalOf(S, ctx) {
      nobody hired    as that, and every group is off its first tee or gone home, so a new player is never hurried.
    A JOB STILL TO COME ENDS IT EARLY, so speed never costs a golfer. */
 export function crewed(S) {
-  const f = S.staff;   // (a greenskeeper or a range hand in training never needs you: some greens are left, and the baskets take longer)
+  const f = S.staff;   // (a greenskeeper or a range hand in training never needs you: some greens are left at dawn, which is asked about by itself (dawnLeft), and the baskets take longer)
   return runs(S, 'clerk') && runs(S, 'starter') && !!f.greenskeeper && (!S.carts || runs(S, 'attendant')) && (!(S.fx.snack > 0) || runs(S, 'cook')) && (!(S.fx.halfway > 0) || runs(S, 'grill')) && (!S.bevUp || runs(S, 'driver')) && (!S.rangeUp || !!f.range_hand);
 }
 const STATIONED = ['clerk', 'starter', 'greenskeeper', 'attendant', 'cook', 'grill', 'driver', 'range_hand'];

@@ -9,11 +9,32 @@
  * The people: Walt, who sold you the course, and Mayor Dee. Every number in a line comes from the config or
  * the day. Presentation only: nothing here reaches the sim or the server. */
 
-import { the, bareName } from './sim.js?v=65';
+import { the, bareName, goalBasis } from './sim.js?v=66';
 
 const WALT = 'Walt', MAYOR = 'Mayor Dee';
 /* the rival's owner speaks from config (rival.owner) */
 const money = v => '$' + Math.round(v).toLocaleString('en-US');
+
+/* WHAT THE EVENING IS SAVING FOR, in the line: how much is short, and what it would buy (sim.js nextSpend's `big`). A person is trained or hired, a hole has no 'the' */
+export function saveSay(it, short) {
+  const name = String(it.name || '');
+  return money(short) + ' more ' + (it.kind === 'train' ? 'to train ' + name.split(' ')[0] : it.kind === 'tier' ? 'to go ' + name.replace(/^Go /, '') : it.layout ? 'for Hole ' + it.hole : it.kind === 'post' || it.kind === 'cand' ? 'to hire a ' + it.job
+    : it.kind === 'clear' ? 'to clear the ' + name.replace(/^Clear (the )?/, '').toLowerCase() : it.kind === 'sig' ? 'for a ' + name : 'for ' + (/^Hole \d/.test(name) ? name : the(name))) + '.';
+}
+/* TOMORROW'S GOAL, AND WHY IT IS NOT TODAY'S. `T` is tomorrow set up the way the night would leave the course now (sim.js startShift), `r` today's result, `was` the won days
+   in a row before it. In the first week the goal is a share of the fees on tomorrow's tee sheet (sim.js goalFor), and a better crew or another fee moves those, so
+   the number is what it stands at. After that it is the usual day's, and the evening does not move it. A surprise in the morning (an outing, a sale) is kept for
+   the morning, so then there is only the reason. '' when there is nothing to say. */
+export function goalSay(T, r, was, cfg) {
+  const G = cfg.economy.goal, on = G.on[T.event] && T.tourney.next !== T.no, by = goalBasis(T, cfg), n = v => Math.min(G.most, v);
+  if (T.goal === r.goal) return '';
+  const say = 'Goal tomorrow: ' + money(T.goal);
+  if (T.event === 'tourney' && !on) return say + '. It is a tournament day.';
+  if (by.sheet) return on ? "Tomorrow's goal follows the tee sheet." : say + ' so far. That is ' + Math.round(by.share * 100) + '% of the fees booked. Tonight can change it.';
+  const had = n(was), now = n(T.records.streak), up = T.goal > r.goal;
+  const what = had && !now && (on || !up) ? 'The loss reset' : now > had && (on || up) ? (now === 1 ? "Today's win raises" : T.records.streak + ' wins in a row raise') : '';
+  return on ? (what ? what + " tomorrow's goal." : '') : say + '. ' + (what ? what + ' it.' : 'It follows your usual day.');
+}
 
 /* the milestones a day can reach, each found from before and after */
 export function beatsOf(before, after, r, cfg) {
