@@ -7,7 +7,7 @@
  *            a phone held sideways and a desktop, whatever the player has going on (the owner, 2026-12-25). Each is one target,
  *            and nothing on the home's face starts a round. The small line only says where he is: today's course, the
  *            career's year, the draft or the hole he is on. Putt Putt names the hole left half played, on whichever tour,
- *            before the next hole, and its lives are in its button.
+ *            before the next hole, and its lives are in its button. The hub it opens names the same hole on its Play button.
  *   TODAY    the today button counts the pins ("0/4") and opens the Today sheet: the bag tag, every pin, the pass card with
  *            what it holds, its price and the days left. The pass is also sold on the home itself: the ticket on a desktop, the
  *            tab bar's Pass button on a phone, each with the tier and the price.
@@ -164,6 +164,10 @@ try {
       if (r.scr !== scr || r.ov || r.calls || !r.hub || r.pt || r.ev !== 'home_open_' + scr || (o.out && !/^0\//.test(said[1]))) wrong.push([who, side, how, r, said]);
     }
     ok(`${w}x${h}: PRO TOUR opens the Pro Tour hub and PUTT PUTT the Putt Putt hub, by a ${desk ? 'click' : 'tap'} (at the button's end), Enter and Space, in all ${CASES.length + 1} states, and no round starts`, !wrong.length, wrong.slice(0, 3));
+    const apart = [];
+    for (const [who, o, , putt] of CASES) { await stage(page, o); await page.evaluate(() => document.querySelector('.ft-door.putt .ft-play').click()); await page.waitForTimeout(60);
+      const n = /Hole (\d+)/.exec(putt)[1], half = !!(o.cur && o.cur.b), said = await page.evaluate(() => document.querySelector('.pph-go b').textContent); if (said !== (half ? 'Continue' : 'Play') + ' hole ' + n) apart.push([who, putt, said]); }
+    ok(`${w}x${h}: the hub's Play button names the hole the home names, "Continue" when it was left half played`, !apart.length, apart);
     await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
     const go = await page.evaluate((desk) => { const out = {}, home = () => { S.overlay = null; S.screen = 'title'; render(); };
       out.one = [].map.call(document.querySelectorAll('.ft-door'), (d) => d.querySelectorAll('button,a,[tabindex],[role="button"]').length + ' ' + d.querySelector('button').tabIndex + ' ' + d.querySelectorAll('.ft-chev').length).join();
