@@ -303,7 +303,7 @@ async function askGuestGifts() {
 }
 /* THE WARDROBE (wardrobe.js), after the room's own pieces when both are wanted at once. (WHY.md) */
 let ward = null, wardComing = null, homeRack = null, wardSlow = false;
-const loadWard = () => (wardComing = wardComing || late('./wardrobe.js?v=16').then((M) => { ward = M.createWardrobe({ get S() { return S; }, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, gifts: () => (auth() ? !!store.gift() : guestGifts) }); homeRack = ward.box('home', { turned: (r) => { rack = r; } }); return ward; }));
+const loadWard = () => (wardComing = wardComing || late('./wardrobe.js?v=17').then((M) => { ward = M.createWardrobe({ get S() { return S; }, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, gifts: () => (auth() ? !!store.gift() : guestGifts) }); homeRack = ward.box('home', { turned: (r) => { rack = r; } }); return ward; }));
 let wardAsked = false;
 function wardUp() {
   if (homeRack && homeRack.up) return true;
@@ -394,9 +394,10 @@ $('home').addEventListener('click', async (e) => {
     if (b.getAttribute('aria-disabled')) return;
     const [k, id] = b.dataset.wear.split(':');
     command(S, 'wear', k, id);
-    /* before the night opens, the change is one step of the night (no time passes) and kept for it */
-    if (S.phase === 'open') { step(S, ctx); if (S.layout.me[k] === id) store.addPre(['wear', k, id]); }
-    setTimeout(paintHome, S.phase === 'open' ? 0 : 150);
+    /* nothing steps the night on the home (`frame`), so the change takes its own step, before the night and after close alike. Without it a tap
+       after close sat in the queue and nothing happened. Before the night opens it is also kept for it */
+    step(S, ctx); if (S.phase === 'open' && S.layout.me[k] === id) store.addPre(['wear', k, id]);
+    setTimeout(paintHome, 0);
     return;
   }
   const act = b.dataset.act; if (!act) return;
