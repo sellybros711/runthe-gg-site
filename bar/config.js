@@ -4,10 +4,10 @@
 /* the four prices in the wardrobe shop (`wardrobe`): a small thing, a good one, a fine one, the best */
 const WEAR = { small: 40, good: 80, fine: 150, best: 250 };
 export const CONFIG = Object.freeze({
-  version: 48,
+  version: 49,
   /* THE RULES A NIGHT IS PLAYED BY. 2 is the living bar (the owner, 2026-12-29): counter service, guests who take a drink somewhere,
-     slower ordering, one floor shared with the staff. (WHY.md) */
-  rules: 2,
+     slower ordering, one floor shared with the staff. 3 is a price for each drink. (WHY.md) */
+  rules: 3,
   before: {
     patrons: { settleS: [2, 4], drinkS: [13, 19], tipRate: 0.2, kinds: { party: { drinks: [4, 5] }, fans: { drinks: [3, 5] }, bach: { drinks: [4, 6] } } },
     tables: { drinkS: 1.5, tip: 1.2 }, asks: { drinks: { base: 22 } },
@@ -81,7 +81,7 @@ export const CONFIG = Object.freeze({
     mule:      { name: 'Moscow Mule', short: 'Mule', recipe: [['vodka', 2], ['lime', 0.5], ['gingerbeer', 4]], how: 'build', glass: 'mug', price: 11, buzz: 19, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 120, color: '#e8d8a8', likes: { afterwork: 1.5, fans: 1.3, cocktail: 1.3 }, tags: { cocktail: 1, pub: 1 } },
     daiquiri:  { name: 'Daiquiri', recipe: [['rum', 4], ['lime', 2], ['syrup', 1]], how: 'shake', glass: 'coupe', price: 11, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 120, color: '#eaf0c8', likes: { cocktail: 1.5, date: 1.3 }, tags: { cocktail: 2 } },
     cosmo:     { name: 'Cosmopolitan', short: 'Cosmo', recipe: [['vodka', 3], ['triplesec', 1], ['cranberry', 2], ['lime', 1]], how: 'shake', glass: 'martini', price: 12, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.4, intro: 140, color: '#e0506a', likes: { bach: 3, date: 1.5 }, tags: { cocktail: 2, party: 1 } },
-    spritz:    { name: 'Aperol Spritz', short: 'Spritz', recipe: [['aperol', 2], ['bubbly', 3], ['soda', 1]], how: 'build', glass: 'wine', price: 11, buzz: 16, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 140, color: '#f07a2a', likes: { wine: 2, date: 2, bach: 1.5 }, tags: { cocktail: 1, wine: 1 } },
+    spritz:    { name: 'Orange Spritz', short: 'Spritz', recipe: [['aperol', 2], ['bubbly', 3], ['soda', 1]], how: 'build', glass: 'wine', price: 11, buzz: 16, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 140, color: '#f07a2a', likes: { wine: 2, date: 2, bach: 1.5 }, tags: { cocktail: 1, wine: 1 } },
     sour2:     { name: 'Whiskey Sour', short: 'Sour', recipe: [['whiskey', 4], ['lemon', 2], ['syrup', 1]], how: 'shake', glass: 'rocks', price: 12, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.4, intro: 150, color: '#e8c070', likes: { cocktail: 2, regular: 1.3 }, tags: { cocktail: 2, pub: 1 } },
     negroni:   { name: 'Negroni', recipe: [['gin', 1], ['campari', 1], ['sweetverm', 1]], how: 'stir', glass: 'rocks', price: 12, buzz: 21, kind: 'cocktail', line: 'shaker', cost: 2.6, intro: 160, color: '#c0302a', likes: { cocktail: 2.5, wine: 1.3 }, tags: { cocktail: 3 }, unlock: { vibe: { cocktail: 0.15 } } },
     espresso:  { name: 'Espresso Martini', short: 'Espresso', recipe: [['vodka', 2], ['coffee', 1], ['espresso', 2]], how: 'shake', glass: 'martini', price: 13, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.8, intro: 180, color: '#3a2216', likes: { cocktail: 2.5, party: 2, bach: 1.5 }, tags: { cocktail: 2, party: 1 }, unlock: { nights: 10 } },
@@ -92,8 +92,7 @@ export const CONFIG = Object.freeze({
     /* a board is put together, not cooked (cookS), once the bar has the Charcuterie boards */
     charcuterie: { name: 'Charcuterie', price: 18, buzz: -12, kind: 'food', cost: 0, cookS: 5, color: '#c87850', likes: { wine: 4, date: 2.5, cocktail: 1.5 } },
   },
-  /* the lines on the bar, and what each starts with. tap2 opens with the third tap, the rail with the mixers,
-     and each of the others with its upgrade (`needs`). `family` is the kind of drink a line pours. */
+  /* the lines on the bar, and what each starts with. (WHY.md) */
   menu: {
     lines: { tap0: 'tap', tap1: 'tap', tap2: 'tap', shot: 'shot', mix0: 'rail', mix1: 'rail', wine0: 'wine', wine1: 'wine', rocks0: 'rocks', rocks1: 'rocks', ck0: 'shaker', ck1: 'shaker' },
     start: { tap0: 'lager', tap1: 'amber', tap2: 'dark', shot: 'shot', mix0: 'rumcoke', mix1: 'vodsoda', wine0: 'housered', wine1: 'housewhite', rocks0: 'bourbon', rocks1: 'scotch', ck0: 'oldfash', ck1: 'martini' },
@@ -124,8 +123,8 @@ export const CONFIG = Object.freeze({
     triplesec:  { name: 'Triple sec', color: '#f6e7c0', rate: 0.25, bottle: 'liqueur' },
     dryverm:    { name: 'Dry vermouth', color: '#eae6c8', rate: 0.22, bottle: 'vermouth' },
     sweetverm:  { name: 'Sweet vermouth', color: '#6a1a12', rate: 0.24, bottle: 'vermouth' },
-    campari:    { name: 'Campari', color: '#c0202a', rate: 0.25, bottle: 'liqueur' },
-    aperol:     { name: 'Aperol', color: '#f06a1a', rate: 0.3, bottle: 'liqueur' },
+    campari:    { name: 'Red Bitter', color: '#c0202a', rate: 0.25, bottle: 'liqueur' },
+    aperol:     { name: 'Orange Aperitif', color: '#f06a1a', rate: 0.3, bottle: 'liqueur' },
     coffee:     { name: 'Coffee liqueur', color: '#2a160c', rate: 0.25, bottle: 'liqueur' },
     bubbly:     { name: 'Prosecco', color: '#f3e6a8', rate: 0.4, bottle: 'wine' },
     cola:       { name: 'Cola', color: '#3a1a10', rate: 0.45, gun: true },
@@ -165,14 +164,18 @@ export const CONFIG = Object.freeze({
   food: { cookS: 9, tickets: 4, fedBuzz: 0.7, wasteCost: 3, cookSells: 2.2, cookTickets: 2 },   // with a cook on: guests are this much likelier to eat, and this many more tickets fit
 
   /* HAPPY HOUR. (WHY.md) */
-  /* TONIGHT'S PRICES (the owner, 2026-12-09: "I like 1 also"; 2026-12-10: one setting "each" for beer, mixed drinks
-     and food). (WHY.md) */
+  /* A PRICE FOR EACH DRINK (the owner, 2026-12-25). (WHY.md) */
   prices: {
-    groups: { beer: { name: 'Beer' }, mixed: { name: 'Mixed drinks' }, food: { name: 'Food' } },
+    range: { down: 0.3, up: 0.5, over: 1 },
+    bite: { orders: 1.7, tip: 2, patience: 0.6, stars: [1.4, 1.9], rounds: [1.2, 1.7], crowd: 1.2 },
+    feel: { regular: { all: 1.3, beer: 1.6 }, afterwork: { all: 1.2 }, date: { all: 1 }, fans: { all: 1.3, beer: 1.4 }, bach: { all: 0.9 }, party: { all: 1.3 }, wine: { all: 1.3, wine: 0.8 }, cocktail: { all: 1.3, cocktail: 0.8 } },
+    draw: 2, nameMax: 16,
+    /* what rules 1 and 2 had: one setting a group (WHY.md) */
+    groups: { beer: 1, mixed: 1, food: 1 },
     levels: {
-      cheap: { name: 'Cheap', price: 0.8, orders: 1.35, patience: 1.15, crowd: 0.1, stars: 0.3, rounds: -0.25, blurb: 'Happier guests. They wait longer and stay for one more.' },
-      fair:  { name: 'Fair', price: 1, orders: 1, patience: 1, crowd: 0, stars: 0, rounds: 0, blurb: 'The listed price.' },
-      dear:  { name: 'Pricey', price: 1.25, orders: 0.7, patience: 0.85, crowd: -0.1, stars: -0.6, rounds: 0.5, blurb: 'More a drink. They leave sooner and rate you lower.' },
+      cheap: { name: 'Cheap', price: 0.8, orders: 1.35, patience: 1.15, crowd: 0.1, stars: 0.3, rounds: -0.25 },
+      fair:  { name: 'Listed', price: 1, orders: 1, patience: 1, crowd: 0, stars: 0, rounds: 0 },
+      dear:  { name: 'Pricey', price: 1.25, orders: 0.7, patience: 0.85, crowd: -0.1, stars: -0.6, rounds: 0.5 },
     },
   },
   happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
@@ -265,7 +268,7 @@ export const CONFIG = Object.freeze({
     bach:      { name: 'Bachelorette party', big: true, day: 5, unlock: { chapter: 2, table: 4 }, blurb: 'A big group, a lot of shots. Get the bride home safe.',
                  waves: [{ kind: 'bach', n: 6, from: 30, to: 31, group: [6, 6] }], goal: 1.2, brideBonus: 100,
                  moments: [{ at: 240, text: 'Shots for the bride!', kinds: ['bach'] }] },
-    superbowl: { name: 'Super Bowl Sunday', big: true, day: 6, unlock: { chapter: 2, tvs: 3, seats: 24, hires: 1 }, blurb: 'The biggest game of the year. Everybody comes.',
+    superbowl: { name: 'Big Game Sunday', big: true, day: 6, unlock: { chapter: 2, tvs: 3, seats: 24, hires: 1 }, blurb: 'The biggest game of the year. Everybody comes.',
                  waves: [{ kind: 'fans', n: 18, from: 0, to: 120, group: [2, 4] }], crowd: 1.3, goal: 1.6,
                  moments: [{ at: 150, text: 'Kickoff!', kinds: ['fans'] }, { at: 240, text: 'Halftime!', kinds: null }, { at: 360, text: 'TOUCHDOWN!', kinds: ['fans'] }] },
     stpat:     { name: "St. Patrick's Day", big: true, day: 4, unlock: { chapter: 2, built: 'kitchen', taps: 3, vibe: { pub: 0.25 } }, blurb: 'Green beer. The doors open early and the line never ends.',
@@ -314,7 +317,7 @@ export const CONFIG = Object.freeze({
     jukebox: { n: 2, s: [8, 14], coin: 1 }, fireplace: { n: 2, s: [20, 34], coin: 0 }, piano: { n: 2, s: [18, 30], coin: 0 }, stage: { n: 3, s: [18, 30], coin: 0 }, sofa: { n: 2, s: [20, 34], coin: 0 }, tv: { n: 2, s: [16, 28], coin: 0 },
   } },
 
-  /* "AND ONE FOR YOURSELF": of ten guests who had `drinks` or more and nothing to grumble about, `of10` leave you `cash` */
+  /* "AND ONE FOR YOURSELF". (WHY.md) */
   you: { of10: 6, cash: 6, drinks: 2 },
 
   /* ONE FLOOR, SHARED WITH YOUR STAFF. (WHY.md) */
@@ -341,8 +344,7 @@ export const CONFIG = Object.freeze({
 
   /* CLAIM: the limits a bar kept on a device must sit inside to move into an account (functions/_bar/api.js) */
   claim: { maxNight: 400, maxCash: 1000000, maxBytes: 30000 },
-  /* SAVES (the owner, 2026-12-03: "give each signed in user 3 save spaces"): a signed in player keeps up to
-     this many pubs, each its own; a guest keeps one, on the device. */
+  /* SAVES. (WHY.md) */
   saves: { slots: 3 },
 
   /* STEPPING AWAY. (WHY.md) */
@@ -713,20 +715,17 @@ export const CONFIG = Object.freeze({
      nurses each drink, and tips a little more for the walk. */
   tables: { patience: 1.8, drinkS: 1.8, tip: 1.1, roundS: 6 },   // roundS: a tablemate this close to done drinks up and orders with the table
 
-  /* VIBE. Every non-default style and every piece of decor adds vibe. Vibe
-     adds a little to tips, walk-ins and patience, each up to a cap. */
+  /* VIBE. Every non-default style and every piece of decor adds vibe. (WHY.md) */
   vibe: { tip: [0.008, 0.25], arrive: [0.006, 0.2], patience: [0.005, 0.15] },
 
-  /* THE ROOM. Bigger rooms, a longer bar, the patio. Bought after hours from
-     the Decorate menu. `needs` must be built first. */
+  /* THE ROOM. Bigger rooms, a longer bar, the patio. (WHY.md) */
   expand: {
     stool5: { name: 'Fifth stool', blurb: 'One more seat at the bar.', cost: 120 },
     stool6: { name: 'Sixth stool', blurb: 'One more seat at the bar.', cost: 160, needs: 'stool5' },
     barExt: { name: 'Longer bar', blurb: 'The bar runs further. Two more stools.', cost: 800, needs: 'stool6' },
     wide:   { name: 'Knock out the wall', blurb: 'Four more meters of floor to the east.', cost: 1200 },
     patio:  { name: 'Back patio', blurb: 'A courtyard out the side, string lights and all.', cost: 2000, needs: 'wide' },
-    /* the pub you start with is the starter size, and the floor grows as you buy it (the owner, 2026-12-08: "we keep what
-       we have as the starter size, and you can expand your grid") */
+    /* the pub you start with is the starter size, and the floor grows as you buy it. (WHY.md) */
     wide2:  { name: 'Take the shop next door', blurb: 'Four more meters of floor again.', cost: 3500, needs: 'wide' },
   },
 
@@ -790,8 +789,7 @@ export const CONFIG = Object.freeze({
   /* CASH ON THE TABLE (the owner, 2026-12-09). (WHY.md) */
   cash: { reachM: 1.5 },
 
-  /* THE LOOK. One style per surface. The first in each list is what the bar
-     came with. `unlock` names a feat: earn it and the style is free. */
+  /* THE LOOK. One style per surface. (WHY.md) */
   /* YOUR LOOK (the owner, 2026-12-03: "you should also be able to customize your character and maybe unlock items
      and stuff like that"). (WHY.md) */
   /* WHAT THE WARDROBE SHOP SELLS (the owner, 2026-12-29: "Let's do all of them"). (WHY.md) */
@@ -806,7 +804,7 @@ export const CONFIG = Object.freeze({
       flattop: { name: 'Flat top', cost: WEAR.good, i: 16 }, waves: { name: 'Long waves', cost: WEAR.good, i: 17 }, buns: { name: 'Two buns', cost: WEAR.good, i: 19 }, crest: { name: 'Soft crest', cost: WEAR.good, i: 21 },
       greyBeanie: { name: 'Grey beanie', cost: WEAR.small, color: '#6f747c', hat: 'beanie' }, watch: { name: 'Charcoal watch cap', cost: WEAR.small, color: '#3a3d44', hat: 1, i: 26 }, flatcap: { name: 'Tweed flat cap', cost: WEAR.good, color: '#7a6446', hat: 1, i: 13 }, bucket: { name: 'Denim bucket hat', cost: WEAR.good, color: '#4a6a94', hat: 1, i: 23 },
       scarf: { name: 'Red head scarf', cost: WEAR.good, color: '#b03a3a', hat: 1, i: 29 }, capDown: { name: 'Navy cap, hair down', cost: WEAR.good, color: '#27365a', hat: 1, i: 30 }, beanieDown: { name: 'Plum beanie, hair down', cost: WEAR.good, color: '#6a3a5e', hat: 1, i: 31 }, bucketDown: { name: 'Sand bucket hat, hair down', cost: WEAR.good, color: '#c2a878', hat: 1, i: 32 },
-      /* `gift` is a piece from the daily gift (`CONFIG.gift.pieces`): never sold, and in the list only once it is yours. `hat` is the hat it is */
+      /* `gift` is a piece from the daily gift. (WHY.md) */
       harborCap: { name: 'Harbor cap', gift: 1, cost: 0, color: '#27457a', hat: 'cap' }, wineCap: { name: 'Wine red cap', gift: 1, cost: 0, color: '#7c2136', hat: 'cap' },
       mustardBeanie: { name: 'Mustard beanie', gift: 1, cost: 0, color: '#d9a02e', hat: 'beanie' }, pineBeanie: { name: 'Pine beanie', gift: 1, cost: 0, color: '#2c6148', hat: 'beanie' } },
     hairColor: { brown: { name: 'Brown', cost: 0, color: '#5a3a22' }, black: { name: 'Black', cost: 0, color: '#111111' }, blonde: { name: 'Blonde', cost: 0, color: '#c9a25a' }, auburn: { name: 'Auburn', cost: 0, color: '#8a4a2a' }, grey: { name: 'Grey', cost: 0, color: '#9a9a9a' },
@@ -850,8 +848,7 @@ export const CONFIG = Object.freeze({
   },
   styles: {
     floor: {
-      /* the bar comes with worn old planks (the owner, 2026-12-03: "The checker floor is also very distracting
-         maybe we can start with like a rustic old bar wooden floor and then you can upgrade from there") */
+      /* the bar comes with worn old planks. (WHY.md) */
       oldwood:  { name: 'Old worn planks', cost: 0, vibe: 0, tags: { pub: 1, dive: 1 } },
       checker:  { name: 'Red checker', cost: 150, vibe: 1, tags: { dive: 2 } },
       planks:   { name: 'Pine planks', cost: 300, vibe: 2, tags: { pub: 2 } },

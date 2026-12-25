@@ -1,8 +1,8 @@
 /* Run The Pub: what the gift panel shows, the seven parcels and what was in one. Its own file because it is only drawn once somebody opens the
  * panel. `main.js` asks for it then, and it alone opens a gift. `lent` is what main.js lends: the night and the pub (never kept, they change),
  * the gift just opened, and the page's own words and pictures. */
-import { giftOf, giftPiece, cashNow } from './sim.js?v=96';
-import { late } from './late.js?v=1';
+import { giftOf, giftPiece, cashNow } from './sim.js?v=109';
+import { late } from './late.js?v=3';
 /* a late file too, so it is asked for as this one was (late.js) */
 const { buzz, coins, sparkle, countTo, isCalm } = await late('./juice.js?v=1');
 
@@ -43,7 +43,7 @@ function paint(signed, gf) {
     : ready ? '<button class="brass gGo" data-gift="open"' + (lent.wait ? ' disabled' : '') + '><span><b>' + (lent.wait ? 'Opening' : 'Open it') + '</b><small>' + money(today.cash) + ' for ' + pub + '</small></span></button>'
     : '<div class="gSaid"><b>' + (lent.won ? money(lent.won.cash) + ' for ' + pub : 'All opened for today') + '</b><small>The next one is ready tomorrow.</small></div>';
   el.innerHTML = '<div class="gGrid">' + days.join('') + '</div>' + bigHtml +
-    (held ? '<p class="gLine held">You have ' + held + (held === 1 ? ' happy hour' : ' happy hours') + ' on the house. Use ' + (held === 1 ? 'it' : 'one') + ' after close: Shop, then Menu.</p>' : '') +
+    (held ? '<p class="gLine held">You have ' + held + (held === 1 ? ' happy hour' : ' happy hours') + ' on the house. Use ' + (held === 1 ? 'it' : 'one') + ' after close, in Menu.</p>' : '') +
     '<p class="gLine">' + (!signed ? 'They are kept with your account. Sign in and the first one is ready.' : 'Skip a day and you lose nothing. They wait for you. A new day starts at midnight, ' + G.zoneName + '.') + '</p>' +
     '<div class="gFoot">' + (lent.note ? '<p class="gLine note" role="status">' + lent.note + '</p>' : '') + foot + '</div>';
   snap.fill(el);

@@ -26,7 +26,7 @@
  * Its line of keys at the foot of a desktop is written for a possession, so ours
  * goes up instead.
  *
- * window.FG_COURT: ok, play, warm, heads, band, still, kits.
+ * window.FG_COURT: ok, play, warm, heads, band, still, kits, realKits.
  */
 (function(){
 'use strict';
@@ -41,9 +41,16 @@ function kits(day){
   var B = window.RTF_BALLER, h = B.hash('floor general:' + day), a = KITS[h % KITS.length], b = KITS[(h % KITS.length + 1 + (h >>> 8) % (KITS.length - 1)) % KITS.length];
   return { me: { look: B.lookFor('floor general:you'), c1: a[0], c2: a[1], num: 1, age: 24 }, c1: a[0], c2: a[1], oc: b[0], oc2: b[1], home: 'You', away: 'Them', mates: [1, 2, 3, 4].map(function(){ return { faceless: true }; }) };
 }
+/* A REAL GAME (real.js): the two clubs' colours, his number, the floor in the home
+   side's colour. You are still the one invented face and everybody else is still
+   the faceless rig: nobody here is drawn to look like anyone. */
+function realKits(sc){
+  var a = sc.mine, b = sc.them;
+  return { me: { look: window.RTF_BALLER.lookFor('floor general:you'), c1: a.c1, c2: a.c2, num: sc.no, age: 24 }, c1: a.c1, c2: a.c2, oc: b.c1, oc2: b.c2, room1: (sc.home ? a : b).c1, home: a.k, away: b.k, boards: sc.at[2], mates: [1, 2, 3, 4].map(function(){ return { faceless: true }; }) };
+}
 var has = function(sc, k){ return sc.o.some(function(o){ return o.k === k; }); };
 var API = {
-  API_VERSION: 1, kits: kits,
+  API_VERSION: 1, kits: kits, realKits: realKits,
   ok: function(){ return !!(window.RTF_POSS_UI && window.RTF_BALLER); },
   warm: function(spec, k){ try { window.RTF_POSS_UI.warm(Object.assign({ spec: spec }, k)); } catch (e) {} },
   play: function(host, spec, k, title, end){

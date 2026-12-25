@@ -2,7 +2,7 @@
  *
  * In play you look down into a room with its front wall left out, so a low sun would light every plank the same. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { K } from './room.js?v=94';
+import { K } from './room.js?v=109';
 
 const MAX_HOLES = 10, FRONT = 7;   // the front wall stands at Z = 7
 /* Shared by every material. (WHY.md) */
@@ -156,6 +156,8 @@ export function createSunlight(scene) {
   }
 
   return {
+    /* the dark between things (look.js DEEP) is the room's own: nothing else drawn with the same surfaces has it */
+    deep(on) { uTop[3] = on ? 1 : 0; },
     setRoom, begin() { n = 0; }, count: () => n, strength: () => uSun[0],
     /* the round under something, and its long shadow: `r` is how wide it is, `h` how tall, in metres */
     stand(x, y, r, h, dark = 1) { put(x - 4, 7 - y, r * 1.55, r * 1.55, 0, 0.42 * dark); if (uSun[0] > 0 && h) put(x - 4, 7 - y, r, h, 1, 0.62); },
@@ -167,7 +169,7 @@ export function createSunlight(scene) {
     /* where the sun stands: `strength` 0 to 1, `low` 0 (as the bar opens) to 1 (going down) */
     sun(strength, low, leak, glow, time, px) {
       uSun[0] = strength; uSun[1] = leak; uSun[2] = 0.14 + 0.26 * low; uSun[3] = 0.33 - 0.22 * low;
-      beams.visible = !plain && strength > 0.01; beamU.uGlow.value.setRGB(glow[0], glow[1], glow[2]).multiplyScalar(0.11); beamU.uTime.value = time; moteU.uPx.value = px;
+      beams.visible = !plain && strength > 0.01; beamU.uGlow.value.setRGB(glow[0], glow[1], glow[2]).multiplyScalar(0.15); beamU.uTime.value = time; moteU.uPx.value = px;
     },
     /* only the room asks where the sun gets in. The pour's close-up, the portraits and the street view never do. */
     /* a phone that cannot keep up: the light on the floor stays, the beams and the dust go */

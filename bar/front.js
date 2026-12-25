@@ -3,8 +3,8 @@
  * The owner, 2026-12-22, of a golden hour scene another game made: "Option 3 and make no mistakes and I want maximum
  * detail". (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=94';
-import { bench, barrel, crate, wheelie, keg, basket, windowBox, swan } from './outdoors.js?v=37';
+import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=109';
+import { bench, barrel, crate, wheelie, keg, basket, windowBox, swan } from './outdoors.js?v=44';
 
 const GROUND = 3.4, TOP = 6.3, ROOF = 6.62;   // the shopfront's height, the upper floor's, the parapet's
 const IRON = 0x18181b;
@@ -345,7 +345,7 @@ export function buildFront(map, layout, opt = {}) {
   if (has('bench') && right.length) { const [a, b] = right[right.length - 1], m = (a + b) / 2; put(m, YF - 0.44, bench, timber, stone, 1.5); }
 
   /* ---------------------------------------------------------------- meshes */
-  const timberMat = painted({ roughness: 0.62, metalness: 0.04 });
+  const timberMat = painted({ roughness: 0.62, metalness: 0.04 }); timberMat.userData.cut = 0.3;   // planed and painted: its boards hardly show
   const stoneMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 });
   const brickTex = canvasTex(512, 512, (g, w, h) => paintWall(g, w, h, 'brick', 4242));
   brickTex.wrapS = brickTex.wrapT = THREE.RepeatWrapping; temps.push(brickTex);
