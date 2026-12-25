@@ -7,8 +7,8 @@
 import * as THREE from './three.min.js?v=1';
 import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE, W, Zof } from './props.js?v=56';
 import { ART } from './art.js?v=47';
-import { canvasTex } from './room.js?v=108';
-import { wallSpot, facing } from './pieces.js?v=56';
+import { canvasTex } from './room.js?v=109';
+import { wallSpot, facing } from './pieces.js?v=57';
 import { placeOf } from './map.js?v=51';
 import { late } from './late.js?v=3';
 /* a late file too, so it is asked for as this one was (late.js) */

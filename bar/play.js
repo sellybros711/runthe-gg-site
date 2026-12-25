@@ -7,10 +7,10 @@
 import { CONFIG } from './config.js?v=91';
 import { canPlace, canHang, canSpot, placeOf } from './map.js?v=51';
 import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes } from './sim.js?v=109';
-import { wearOpts } from './render.js?v=164';
+import { wearOpts } from './render.js?v=165';
 import { seasonWear } from './people.js?v=58';
-import { seasonOf } from './street.js?v=92';
-import { loadNew } from './room.js?v=108';
+import { seasonOf } from './street.js?v=93';
+import { loadNew } from './room.js?v=109';
 import { late } from './late.js?v=3';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
 const { tomorrowOf } = await late('./tomorrow.js?v=55');
@@ -18,8 +18,8 @@ const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await l
 const { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } = await late('./juice.js?v=1');
 const { makeBot } = await late('./bot.js?v=109');
 const { GUIDE } = await late('./guide.js?v=17');
-const { PLAY_CSS } = await late('./playstyle.js?v=19');
-const LIVING = await late('./living.js?v=16');
+const { PLAY_CSS } = await late('./playstyle.js?v=20');
+const LIVING = await late('./living.js?v=17');
 const TOUCH = await late('./touch.js?v=9');
 /* the old bar of station buttons, for whoever has its switch on (the menu). Off, it is never asked for. On, it is here before the pub is */
 const RAIL_KEY = 'rtb-stations', loadRail = () => late('./rail.js?v=1');
@@ -615,13 +615,15 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 /* THE PLAQUES FIT, however big the sum: the clock's dial goes first, then the star's medal, then the pint, then the words are a size smaller. Looked at only when
    something there changes its length, and nothing comes back before the night turns or the screen does, so no plaque flickers as the money moves */
 let fitKey = '', fitFor = '', fit = 0;
+/* are its words wider than it is? To the fraction: half a dot short and the browser already ends them in dots */
+const cut = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width > e.getBoundingClientRect().width + 0.02; };
 function fitTop() {
   const after = document.body.classList.contains('after'), base = innerWidth + ',' + innerHeight + after + document.fonts.status, key = base + [takeText, $('clock').dataset.k, $('nightLabel').textContent].map(t => String(t).length) + $('goalOf').textContent.length;
   if (key === fitKey) return; fitKey = key; if (base !== fitFor) { fitFor = base; fit = 0; }
-  const top = $('top'), t = $('take'), c = $('clock'), star = $('starPlq'), d = $('deco'), g = $('goalOf').parentElement;   // `g`: tonight's goal is worth the dial and the medal
+  const top = $('top'), t = $('take'), c = $('clock'), star = $('starPlq'), d = $('deco');
   for (;; fit++) {
     top.dataset.fit = '1 2 3 4'.slice(0, fit * 2);
-    if (fit > 3 || t.scrollWidth <= t.clientWidth && c.scrollWidth <= c.clientWidth && (fit > 1 || g.scrollWidth <= g.clientWidth) && $('menuBtn').offsetLeft + $('menuBtn').offsetWidth <= innerWidth && !(after && innerHeight < 521 && innerWidth > innerHeight && star.offsetLeft + star.offsetWidth > d.offsetLeft - 4)) return;
+    if (fit > 3 || ![t, c, $('goalOf').parentElement, $('nightLabel')].some(cut) && $('menuBtn').offsetLeft + $('menuBtn').offsetWidth <= innerWidth && !(after && innerHeight < 521 && innerWidth > innerHeight && star.offsetLeft + star.offsetWidth > d.offsetLeft - 4)) return;
   }
 }
 function drawHud() {
@@ -1351,7 +1353,7 @@ const deco = (() => {
      pub is up, or by whoever needs it first */
   const portrait = (look, opts, cls) => '<img class="snapImg ' + (cls || '') + '" alt="" data-snap="' + snap.personKey(look, opts) + '">';
   let staff = null, staffComing = null;
-  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=38').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
+  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=39').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
   /* YOU, and THE WARDROBE under it (wardrobe.js, the same one the home's Look panel has). Both are kept and put back each time the page is drawn, and your
      picture changes only once the new one is made, so nothing on the page goes blank when you put something on. */
   let rack = null, rackComing = null;
