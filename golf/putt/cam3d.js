@@ -75,17 +75,22 @@ function builder(C){
             run = b; rc = cc; } } }
       yield; }
     for (j = 0; j < ny; j++) for (i = 0; i < nx; i++){ var lo = -1, hi = -1; for (k = 0; k < nz; k++) if (G[(k + 2) * DK + (j + 2) * DJ + i + 2]){ if (lo < 0) lo = k; hi = k; } if (hi >= 0) cols.push(x0 + i * sv, y0 + j * sv, z0 + lo * sv - hs, z0 + hi * sv + hs, B.course ? 1 : 0); }
-    B.chunks.push({ a:from, n:B.sol.n - from, c:[x0 + nx * sv / 2, y0 + ny * sv / 2, z0 + nz * sv / 2], r:Math.hypot(nx, ny, nz) * sv / 2, land:!B.course }); };
+    B.chunks.push({ a:from, n:B.sol.n - from, c:[x0 + nx * sv / 2, y0 + ny * sv / 2, z0 + nz * sv / 2], r:Math.hypot(nx, ny, nz) * sv / 2, land:!B.course, own:B.course, hx:nx * sv / 2, hy:ny * sv / 2 }); };
 
+  /* DAY OR NIGHT, asked of the world's own picture. Many lands paint a sky over their far edge (LD.after): it is run onto a small
+     canvas and read off, top and bottom. A land that paints none keeps the ground's rule, but for the day worlds with a dark floor. */
+  var DAY = { temple:1, wonderland:1, dino:1, oz:1, cyclops:1, medusa:1, olympus:1, beanstalk:1 };
+  function skyOf(LD, D, C, night){ var o = { night:night, haze:null, sky:null }; try{ if (LD && LD.after){ var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d', { willReadFrequently:true }); LD.after(x, { pr:function(){ return [32, 46]; }, W:64, H:64, b:D.b, ART:0.25, se:0.67, oy:0 }); var d = x.getImageData(0, 0, 64, 46).data, at = function(y){ var s = [0, 0, 0], n = 0; for (var i = 0; i < 64; i++){ var k = (y * 64 + i) * 4; if (d[k + 3] < 200) continue; s[0] += d[k]; s[1] += d[k + 1]; s[2] += d[k + 2]; n++; } return n > 40 ? s.map(function(v){ return v / n; }) : null; }, a = at(3), b = at(34); if (a && b){ var L = a[0] * 0.3 + a[1] * 0.59 + a[2] * 0.11; o.night = L < 62; o.sky = a.map(function(v){ return v / 255; }); o.haze = b; return o; } } }catch(e){}
+    if (night && DAY[C.theme]) o.night = false; return o; }
   B.done = function*(D){
     var b = D.b, st = D.st, GX = D.GX, GY = D.GY, T = D.T, M = D.M, LD = D.LD, K = D.K, TZ = D.TZ, F = D.F, i, j, k, n, x, y;
     var BGC = (LD && LD.bg) || T.bg || '#3a6a3a', h0 = rgbOf(BGC), night = h0[0] * 0.3 + h0[1] * 0.59 + h0[2] * 0.11 < 70;
-    var haze = night ? [h0[0] * 0.6, h0[1] * 0.6, h0[2] * 0.7] : [h0[0] + (226 - h0[0]) * 0.72, h0[1] + (232 - h0[1]) * 0.72, h0[2] + (242 - h0[2]) * 0.76];
+    var SK = skyOf(LD, D, C, night); night = SK.night; var haze = SK.haze ? SK.haze : night ? [h0[0] * 0.6, h0[1] * 0.6, h0[2] * 0.7] : [h0[0] + (226 - h0[0]) * 0.72, h0[1] + (232 - h0[1]) * 0.72, h0[2] + (242 - h0[2]) * 0.76];
     // ---- the height of everything, from above: tops and undersides, the land's and the hole's own apart
     var HX = GX, HY = GY, TOP = new Float32Array(HX * HY).fill(-1e9), BOT = new Float32Array(HX * HY).fill(1e9), CT = new Float32Array(HX * HY).fill(-1e9), LH = new Float32Array(GX * GY), GR = new Float32Array(GX * GY);
     for (j = 0; j < GY; j++){ for (i = 0; i < GX; i++){ k = j * GX + i; var sd = D.SD[k]; GR[k] = D.GZ[k];
         LH[k] = typeof D.GM[k] === 'string' && D.GM[k] !== 'rail' ? D.GZ[k] : sd < -1 ? 0 : LD ? LD.h(b[0] + i * st, b[1] + j * st) : 0;
-        if (D.GM[k] === 'rail') CT[k] = D.GZ[k]; } if ((j & 31) === 31) yield; }
+        if (D.GM[k] === 'rail'){ if (sd > -0.06) CT[k] = D.GZ[k]; else GR[k] = D.surf(b[0] + i * st, b[1] + j * st); } } if ((j & 31) === 31) yield; }
     for (n = 0; n < cols.length; n += 5){ i = Math.round((cols[n] - b[0]) / st); j = Math.round((cols[n + 1] - b[1]) / st); if (i < 0 || j < 0 || i >= HX || j >= HY) continue; k = j * HX + i;
       if (cols[n + 4]){ if (cols[n + 3] > CT[k]) CT[k] = cols[n + 3]; } else { if (cols[n + 3] > TOP[k]) TOP[k] = cols[n + 3]; if (cols[n + 2] < BOT[k]) BOT[k] = cols[n + 2]; } }
     cols = null; yield;
@@ -135,6 +140,8 @@ function builder(C){
     for (j = 0; j <= NY; j++){ for (i = 0; i <= NX; i++) FH[j * (NX + 1) + i] = F.h(ox + i * cs, oy + j * cs) * K; if ((j & 31) === 31) yield; }
     for (j = 0; j < NY; j++){ for (i = 0; i < NX; i++){ k = j * NX + i; x = ox + (i + 0.5) * cs; y = oy + (j + 0.5) * cs; m = matAt(x, y); MA[k] = m === M.OUT ? 0 : m + 1;
         if (m !== M.OUT) ZO[k] = TZ(x, y) + (m === M.WATER || m === M.ICE ? -0.22 : m === M.FLOW ? -0.16 : 0); } if ((j & 7) === 7) yield; }
+    // the carpet runs on a little way under the rail, whose inside face stands on the very line a ball is turned at
+    for (n = 0; n < 3; n++){ var MB = MA.slice(); for (j = 1; j < NY - 1; j++) for (i = 1; i < NX - 1; i++){ k = j * NX + i; if (MB[k]) continue; var kn = MB[k - 1] ? k - 1 : MB[k + 1] ? k + 1 : MB[k - NX] ? k - NX : MB[k + NX] ? k + NX : -1; if (kn >= 0){ MA[k] = MB[kn]; ZO[k] = ZO[kn]; } } }
     var KEY = {}; KEY[M.WATER] = 'haz'; KEY[M.ICE] = 'ice'; KEY[M.MUD] = 'slow'; KEY[M.SAND] = 'sand'; KEY[M.BELT] = 'belt'; KEY[M.FLOW] = 'flow';
     var flatM = function(m){ return m === M.WATER || m === M.ICE || m === M.FLOW; };
     var cz = function(i, j, k){ return D.CARP + ZO[k] + (flatM(MA[k] - 1) ? 0 : FH[j * (NX + 1) + i]); };
@@ -165,20 +172,21 @@ function builder(C){
         shade[j * NX + i] = vv; if (i + 1 < NX) shade[j * NX + i + 1] = vv; if (j + 1 < NY){ shade[(j + 1) * NX + i] = vv; if (i + 1 < NX) shade[(j + 1) * NX + i + 1] = vv; } } if ((j & 15) === 14) yield; }
     var wall = PX.ramp(T.wall), RW = D.RW, bev = 0.07, RAILF = 254;
     function rc(ramp, nx, ny, nz, m){ var t = nz > 0.9 ? 3 : toneOf(nx, ny, nz), q = pick(ramp, t); m = m || 1; var s = nz > 0.9 ? 1 : 0.9 + 0.1 * (-nx * 0.8 - ny * 0.6); return graded(q[0] * 0.97 * m * s, q[1] * 0.955 * m * s, q[2] * 0.93 * m * s, RAILF); }
-    function side(p0, p1, nx, ny, top){ var a = [p0[0] + nx * RW, p0[1] + ny * RW], c = [p1[0] + nx * RW, p1[1] + ny * RW], a2 = [p0[0] + nx * (RW - bev), p0[1] + ny * (RW - bev)], c2 = [p1[0] + nx * (RW - bev), p1[1] + ny * (RW - bev)];
-      B.sol.quad([a[0], a[1], -1.4], [c[0], c[1], -1.4], [c[0], c[1], top - 0.5], [a[0], a[1], top - 0.5], rc(wallLo, nx, ny, 0, 0.72), rc(wallLo, nx, ny, 0)); B.sol.quad([a[0], a[1], top - 0.5], [c[0], c[1], top - 0.5], [c[0], c[1], top - bev], [a[0], a[1], top - bev], rc(wall, nx, ny, 0));
-      B.sol.quad([a[0], a[1], top - bev], [c[0], c[1], top - bev], [c2[0], c2[1], top], [a2[0], a2[1], top], rc(wall, nx * 0.7, ny * 0.7, 0.7, 1.04)); }
-    var topC = rc(wall, 0, 0, 1), joints = {};
-    C.edges.forEach(function(E){ var dx = E[2] - E[0], dy = E[3] - E[1], L = Math.hypot(dx, dy); if (L < 1e-6) return; dx /= L; dy /= L; var nn = Math.max(1, Math.round(L / 1.5)), prev = null;
-      for (var s = 0; s < nn; s++){ var p0 = [E[0] + dx * L * s / nn, E[1] + dy * L * s / nn], p1 = [E[0] + dx * L * (s + 1) / nn, E[1] + dy * L * (s + 1) / nn], top = D.RAIL + D.railTier((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2), w = RW - bev;
-        side(p0, p1, -dy, dx, top); side(p0, p1, dy, -dx, top);
-        B.sol.quad([p0[0] - dy * w, p0[1] + dx * w, top], [p1[0] - dy * w, p1[1] + dx * w, top], [p1[0] + dy * w, p1[1] - dx * w, top], [p0[0] + dy * w, p0[1] - dx * w, top], topC);
-        if (prev != null && Math.abs(prev - top) > 0.03){ var lo = Math.min(prev, top), hi = Math.max(prev, top); B.sol.quad([p0[0] - dy * RW, p0[1] + dx * RW, lo - 0.1], [p0[0] + dy * RW, p0[1] - dx * RW, lo - 0.1], [p0[0] + dy * RW, p0[1] - dx * RW, hi - 0.03], [p0[0] - dy * RW, p0[1] + dx * RW, hi - 0.03], rc(wall, dx, dy, 0)); }
-        prev = top; if (s === 0) joint(p0, top); if (s === nn - 1) joint(p1, top); } });
-    function joint(p, top){ var jk = Math.round(p[0] * 20) + ',' + Math.round(p[1] * 20) + ',' + Math.round(top * 20); if (joints[jk]) return; joints[jk] = 1; var N = 16;
-      for (var a = 0; a < N; a++){ var a0 = a / N * 2 * Math.PI, a1 = (a + 1) / N * 2 * Math.PI, am = (a0 + a1) / 2, n0 = [Math.cos(a0), Math.sin(a0)], n1 = [Math.cos(a1), Math.sin(a1)], q0 = [p[0] + n0[0] * RW, p[1] + n0[1] * RW], q1 = [p[0] + n1[0] * RW, p[1] + n1[1] * RW], i0 = [p[0] + n0[0] * (RW - bev), p[1] + n0[1] * (RW - bev)], i1 = [p[0] + n1[0] * (RW - bev), p[1] + n1[1] * (RW - bev)], cx = Math.cos(am), cy = Math.sin(am);
-        B.sol.quad([q0[0], q0[1], -1.4], [q1[0], q1[1], -1.4], [q1[0], q1[1], top - 0.5], [q0[0], q0[1], top - 0.5], rc(wallLo, cx, cy, 0, 0.72), rc(wallLo, cx, cy, 0)); B.sol.quad([q0[0], q0[1], top - 0.5], [q1[0], q1[1], top - 0.5], [q1[0], q1[1], top - bev], [q0[0], q0[1], top - bev], rc(wall, cx, cy, 0));
-        B.sol.quad([q0[0], q0[1], top - bev], [q1[0], q1[1], top - bev], [i1[0], i1[1], top], [i0[0], i0[1], top], rc(wall, cx * 0.7, cy * 0.7, 0.7, 1.04)); B.sol.quad([i0[0], i0[1], top], [i1[0], i1[1], top], [p[0], p[1], top], [p[0], p[1], top], topC); } }
+    /* THE RAIL STANDS OUTSIDE THE LINE THE BALL IS TURNED AT. The painted hole centres it on that line, which from straight above
+       reads as a ball against a rail; from behind the ball it read as a ball climbing onto one. */
+    var RO = 0.78, PSS = (C.polys || [C.poly]).map(function(p){ return p.pts || p; }), topC = rc(wall, 0, 0, 1), ends = {};
+    function off(p, n, w){ return [p[0] + n[0] * w, p[1] + n[1] * w]; }
+    function face(a, c, a2, c2, nx, ny, top, z0){ var A = function(p, z){ return [p[0], p[1], z]; }; B.sol.quad(A(a, z0), A(c, z0), A(c, top - 0.5), A(a, top - 0.5), rc(wallLo, nx, ny, 0, 0.72), rc(wallLo, nx, ny, 0)); B.sol.quad(A(a, top - 0.5), A(c, top - 0.5), A(c, top - bev), A(a, top - bev), rc(wall, nx, ny, 0)); B.sol.quad(A(a, top - bev), A(c, top - bev), A(c2, top), A(a2, top), rc(wall, nx * 0.7, ny * 0.7, 0.7, 1.04)); }
+    C.edges.forEach(function(E){ var dx = E[2] - E[0], dy = E[3] - E[1], L = Math.hypot(dx, dy); if (L < 1e-6) return; dx /= L; dy /= L; var mx2 = (E[0] + E[2]) / 2, my2 = (E[1] + E[3]) / 2, n = [-dy, dx], P = window.RTT_PUTT; if (P.inAny(PSS, mx2 + n[0] * 0.06, my2 + n[1] * 0.06) >= 0) n = [dy, -dx];
+      var nn = Math.max(1, Math.round(L / 1.5)), prev = null; for (var s = 0; s <= nn; s++){ var last = s === nn, p0 = [E[0] + dx * L * Math.min(s, nn) / nn, E[1] + dy * L * Math.min(s, nn) / nn]; if (last) break; var p1 = [E[0] + dx * L * (s + 1) / nn, E[1] + dy * L * (s + 1) / nn], top = D.RAIL + D.railTier((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2);
+        face(p0, p1, off(p0, n, bev), off(p1, n, bev), -n[0], -n[1], top, -1.4); face(off(p0, n, RO), off(p1, n, RO), off(p0, n, RO - bev), off(p1, n, RO - bev), n[0], n[1], top, -1.4);
+        var t0 = off(p0, n, bev), t1 = off(p1, n, bev), t2 = off(p1, n, RO - bev), t3 = off(p0, n, RO - bev); B.sol.quad([t0[0], t0[1], top], [t1[0], t1[1], top], [t2[0], t2[1], top], [t3[0], t3[1], top], topC);
+        if (prev != null && Math.abs(prev - top) > 0.03){ var lo = Math.min(prev, top) - 0.1, hi = Math.max(prev, top) - 0.03, u = off(p0, n, RO); B.sol.quad([p0[0], p0[1], lo], [u[0], u[1], lo], [u[0], u[1], hi], [p0[0], p0[1], hi], rc(wall, dx, dy, 0)); }
+        prev = top; [[p0, s === 0, -1], [p1, s === nn - 1, 1]].forEach(function(q){ if (!q[1]) return; var kk = Math.round(q[0][0] * 25) + ',' + Math.round(q[0][1] * 25); (ends[kk] = ends[kk] || []).push({ p:q[0], n:n, d:[dx * q[2], dy * q[2]], top:top }); }); } });
+    // round the outside of a corner, and a square end where a rail stops at the mouth of a room
+    Object.keys(ends).forEach(function(kk){ var e = ends[kk], q = e[0], w = RO; if (e.length === 1){ var a = q.p, c = off(q.p, q.n, w); face(a, c, a, c, q.d[0], q.d[1], q.top, -1.4); return; }
+      for (var m = 1; m < e.length; m++){ var f2 = e[m]; if (q.d[0] * f2.n[0] + q.d[1] * f2.n[1] < 0.001) continue; var a0 = Math.atan2(q.n[1], q.n[0]), a1 = a0 + wrap(Math.atan2(f2.n[1], f2.n[0]) - a0), N = Math.max(1, Math.ceil(Math.abs(a1 - a0) / 0.3)), top = Math.max(q.top, f2.top);
+        for (var i = 0; i < N; i++){ var b0 = a0 + (a1 - a0) * i / N, b1 = a0 + (a1 - a0) * (i + 1) / N, bm = (b0 + b1) / 2, u0 = [Math.cos(b0), Math.sin(b0)], u1 = [Math.cos(b1), Math.sin(b1)], i0 = off(q.p, u0, w - bev), i1 = off(q.p, u1, w - bev); face(off(q.p, u0, w), off(q.p, u1, w), i0, i1, Math.cos(bm), Math.sin(bm), top, -1.4); B.sol.quad([q.p[0], q.p[1], top], [i0[0], i0[1], top], [i1[0], i1[1], top], [q.p[0], q.p[1], top], topC); } } });
     B.chunks.push({ a:from, n:B.sol.n - from, c:null, r:0, land:false });
     /* WHETHER SOMETHING STANDS BETWEEN A POINT AND THE CAMERA, off the heights: read back off the picture's own depth it
        would stall the frame. only: 1 asks about the hole's own pieces and not the land */
@@ -186,7 +194,7 @@ function builder(C){
       for (var s = 2; s < nn; s++){ var f = s / nn, zz = z + dz * f, i = Math.round((x + dx * f - b[0]) / st), j = Math.round((y + dy * f - b[1]) / st); if (zz > HMAX) return false; if (i < 0 || j < 0 || i >= HX || j >= HY) return false; var k = j * HX + i;
         if (CT[k] > zz + 0.04) return true; if (!only && (GR[k] > zz + 0.08 || (TOP[k] > zz && BOT[k] < zz))) return true; } return false; }
     B.out = { cam3:true, C:C, sol:B.sol, chunks:B.chunks, gm:gm, landN:landN, land:{ d:land, w:GX, h:GY, x:b[0] - st / 2, y:b[1] - st / 2, s:st }, carpet:{ d:carpet, w:NX, h:NY, x:ox, y:oy, s:cs }, shade:shade, b:b, box:[X0, Y0, X1, Y1],
-      haze:haze, bgc:h0, night:night, blocked:blocked, groundAt:groundAt, zAt:D.surf, mill:D.mill, amb:{ water:[], lights:D.lights, anim:(LD && LD.anim) || null }, bg:BGC, ART:1, K:K, tris:(gm.n + B.sol.n) * 2 };
+      haze:haze, skyc:SK.sky, bgc:h0, night:night, blocked:blocked, groundAt:groundAt, zAt:D.surf, mill:D.mill, amb:{ water:[], lights:D.lights, anim:(LD && LD.anim) || null }, bg:BGC, ART:1, K:K, tris:(gm.n + B.sol.n) * 2 };
     project(B.out); return B.out; };
   return B;
 }
@@ -234,25 +242,48 @@ var SPOTS = [[8.4, 5.2], [7.2, 6], [5.8, 7.2], [4.2, 8.4], [2.4, 9], [0.9, 9.6]]
 function poseB(V, q, s){ var W = q.W, H = q.H, port = H > W, f = port ? W * 0.95 : Math.min(W * 0.62, H * 1.15), yaw = s.head, near = Math.hypot(q.cup[0] - q.ball[0], q.cup[1] - q.ball[1]), i;
   if (q.shot){ var left = q.shot.t - q.el, a = pathAt(q.shot, Math.min(q.shot.t, q.el + 0.85)), dx = a[0] - q.ball[0], dy = a[1] - q.ball[1];
     if (q.shot.holed && left < 0.9){} else if (left < 0.7 && !q.shot.water && !q.shot.out){ if (near > 0.6) yaw = Math.atan2(q.cup[1] - q.shot.rest[1], q.cup[0] - q.shot.rest[0]); } else if (Math.hypot(dx, dy) > 0.7) yaw = Math.atan2(dy, dx); }
-  else if (q.state === 'aim'){ if (q.held && q.drag){ var th = wrap(q.aim - s.yaw), g = th - clamp(th, -0.36, 0.36); yaw = q.pow > 0.05 ? s.yaw0 + g : s.yaw; } else { yaw = q.aim; s.yaw0 = s.yaw; } }
+  else if (q.state === 'aim'){ if (q.view){ s.yaw0 = s.yaw; } else if (q.aim2){ yaw = q.held && !q.look ? s.head : q.aim; s.yaw0 = s.yaw; } else if (q.held && q.drag){ var th = wrap(q.aim - s.yaw), g = th - clamp(th, -0.36, 0.36); yaw = q.pow > 0.05 ? s.yaw0 + g : s.yaw; } else { yaw = q.aim; s.yaw0 = s.yaw; } }
   s.head = yaw;
+  if (q.view) return frameB(V, q, s, yaw, near);
   // the lowest place to stand that sees the ball: a block or a rail behind it lifts the camera over
   var pick = SPOTS.length - 1; for (i = 0; i < SPOTS.length; i++){ var e = [q.ball[0] - Math.cos(yaw) * SPOTS[i][0], q.ball[1] - Math.sin(yaw) * SPOTS[i][0], q.gz + SPOTS[i][1]]; if (!V.blocked(q.ball[0], q.ball[1], q.gz + 0.3, e, 1)){ pick = i; break; } }
   if (s.spot == null || pick > s.spot) { s.spot = pick; s.spotAt = q.now; } else if (pick < s.spot && q.now - s.spotAt > 500){ s.spot = pick; s.spotAt = q.now; } else if (pick === s.spot) s.spotAt = q.now;
   var sp = SPOTS[s.spot], back = sp[0], h = sp[1], pitch = port ? 0.35 : 0.28, row = port ? 0.7 : 0.72, el = Math.atan2(h, back); if (near < 7){ var c = 1 - near / 7; back -= c * 1.6; h += c * 0.5; pitch += c * 0.16; row -= c * 0.06; }
   pitch += Math.max(0, el - 0.55) * 0.75; row -= Math.max(0, el - 0.55) * 0.12; if (q.shot){ back += 0.8; h += 0.4; }
   return { x:q.ball[0], y:q.ball[1], z:q.gz + (q.bz || 0) * 0.5, yaw:yaw, back:back, h:h, pitch:pitch, row:row, f:f }; }
+/* THE SECOND ROUND'S STAND (the owner, 2026-12-25: B "spins a little too much and it's a tad tad too low", and he wants to pan
+   round it). The same lens and the same distance, a step higher and looking down a little more: view 1 is a tenth higher, 2 a fifth.
+   IT TURNS AS LITTLE AS IT CAN. A pull never turns it, unless the line would leave the picture, and then slowly and only that far.
+   A roll is followed by moving, not turning: it turns only once the ball has run straight for a while after its last bounce, by
+   the part that is past TURN_FREE, no quicker than TURN_ROLL, and never round for a ball that comes back toward it. A view the
+   player chose (q.cv) is never turned at all. What stands between it and the ball is seen through, so a tight pen no longer
+   throws it overhead. */
+var LIFT = [1, 1.1, 1.2], TURN_ROLL = 0.42, TURN_FREE = 0.3, TURN_LINE = 0.4, TURN_NEXT = 0.95;
+function frameB(V, q, s, yaw0, near){ var W = q.W, H = q.H, port = H > W, f = port ? W * 0.95 : Math.min(W * 0.62, H * 1.15), up = LIFT[q.view] || 1.1, yaw = s.yawT == null ? s.yaw : s.yawT, r, t = 0.8, cap = TURN_NEXT;
+  if (yaw == null) yaw = q.aim;
+  if (q.cv){ yaw = q.cv.yaw; t = q.look ? 0.08 : 0.6; cap = q.look ? 0 : 1.6; }
+  else if (q.shot){ cap = TURN_ROLL; t = 0.9; var a = pathAt(q.shot, q.el - 0.4), b = pathAt(q.shot, q.el), c = pathAt(q.shot, Math.min(q.shot.t, q.el + 0.5)), d1 = Math.atan2(b[1] - a[1], b[0] - a[0]), d2 = Math.atan2(c[1] - b[1], c[0] - b[0]);
+    if (q.el > 0.5 && Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.5 && Math.hypot(c[0] - b[0], c[1] - b[1]) > 0.5 && Math.abs(wrap(d2 - d1)) < 0.2){ r = wrap(d1 - s.yaw); if (Math.abs(r) < 1.9) yaw = s.yaw + r - clamp(r, -TURN_FREE, TURN_FREE); else yaw = s.yaw; } }
+  else if (q.state === 'aim'){ if (q.held){ r = wrap(q.aim - s.yaw); yaw = s.yaw + (q.pow > 0 ? r - clamp(r, port ? -0.68 : -1, port ? 0.68 : 1) : 0); cap = TURN_LINE; t = 0.6; } else { yaw = q.aim; t = q.look ? 0.08 : 0.75; cap = q.look ? 0 : TURN_NEXT; } }
+  s.yawT = yaw; s.cap = cap; s.tau = t;
+  var hh = 5.2 * up, back = 8.4, pitch = (port ? 0.46 : 0.36) + (up - 1) * 1.2, row = port ? 0.72 : 0.73, st = V.blocked(q.ball[0], q.ball[1], q.gz + 0.35, [q.ball[0] - Math.cos(yaw) * back, q.ball[1] - Math.sin(yaw) * back, q.gz + hh], 1) ? 1 : 0;
+  if (s.spot == null || s.spot > 1 || st > s.spot || q.now - s.spotAt > 900){ s.spot = st; s.spotAt = q.now; } else if (st === s.spot) s.spotAt = q.now;
+  if (s.spot){ hh += 1.6; back -= 0.6; pitch += 0.12; }
+  var n = clamp(1 - near / 7, 0, 1); back -= n * 1.2; hh += n * 0.3; pitch += n * 0.1; row -= n * 0.04; if (q.shot){ back += 0.7; hh += 0.6; pitch += 0.05; }
+  // the player's own tilt: round the ball at the same distance, never lower than a rail's height over the carpet
+  if (q.cv && q.cv.tilt){ var D = Math.hypot(back, hh), el = clamp(Math.atan2(hh, back) + q.cv.tilt, 0.34, 1.15); pitch += (el - Math.atan2(hh, back)) * 0.9; back = D * Math.cos(el); hh = D * Math.sin(el); }
+  return { x:q.ball[0], y:q.ball[1], z:q.gz + (q.bz || 0) * 0.5, yaw:yaw, back:back, h:hh, pitch:pitch, row:row, f:f }; }
 function drive(V, q){ var s = q.P.cam3, first = !s; if (first){ s = q.P.cam3 = { v:{}, born:q.now, head:q.aim, yaw0:q.aim }; }
   s.over = !!q.overview || (q.now - s.born < 1500 && q.state === 'aim' && !q.held && !q.P.strokes && !q.skipIntro);
   var po = q.mode === 'b' ? poseB(V, q, s) : poseA(V, q, s), w = s.over ? whole(V, q.W, q.H) : po, dt = first ? 0 : clamp((q.now - s.last) / 1000, 0, 0.05), k; s.last = q.now;
   if (first || s.size !== q.W + 'x' + q.H){ for (k = 0; k < KEYS.length; k++) s[KEYS[k]] = w[KEYS[k]]; s.v = {}; s.size = q.W + 'x' + q.H; }
   else { var turn = s.yaw + wrap(w.yaw - s.yaw), sw = q.now - (s.swAt || -1e9) < 1300; if (s.was !== undefined && (s.was !== s.over || s.wasM !== q.mode)) s.swAt = q.now, sw = true;
-    var ft = sw ? 0.42 : q.shot ? (q.mode === 'b' ? 0.2 : 0.26) : 0.34; ease(s, 'x', w.x, ft, dt); ease(s, 'y', w.y, ft, dt); ease(s, 'z', w.z, 0.35, dt); ease(s, 'yaw', turn, sw ? 0.45 : q.held ? 0.3 : 0.5, dt, 2.6);
-    for (k = 4; k < KEYS.length; k++) ease(s, KEYS[k], w[KEYS[k]], sw ? 0.45 : 0.6, dt); }
+    var ft = sw ? 0.42 : q.shot ? (q.mode === 'b' ? 0.2 : 0.26) : 0.34; ease(s, 'x', w.x, ft, dt); ease(s, 'y', w.y, ft, dt); ease(s, 'z', w.z, 0.35, dt); if (q.view && q.mode === 'b' && !s.over && !sw){ var y0 = s.yaw; ease(s, 'yaw', turn, s.tau, dt, s.cap); if (s.cap){ var ym = s.cap * dt; if (Math.abs(s.yaw - y0) > ym){ s.yaw = y0 + clamp(s.yaw - y0, -ym, ym); s.v.yaw = clamp(s.v.yaw, -s.cap, s.cap); } } } else ease(s, 'yaw', turn, sw ? 0.45 : q.look ? 0.09 : q.held ? 0.3 : 0.5, dt, q.look ? 0 : q.view ? 1.6 : 2.6);
+    for (k = 4; k < KEYS.length; k++) ease(s, KEYS[k], w[KEYS[k]], sw ? 0.45 : q.look ? 0.1 : 0.6, dt); }
   s.was = s.over; s.wasM = q.mode;
   var p = V.pc; p.W = q.W; p.H = q.H; p.yaw = s.yaw; p.pitch = s.pitch; p.f = s.f; p.e = [s.x - Math.cos(s.yaw) * s.back, s.y - Math.sin(s.yaw) * s.back, s.z + s.h];
   var gnd = V.groundAt(p.e[0], p.e[1]); if (gnd > -10 && p.e[2] < gnd + 1.6) p.e[2] = gnd + 1.6;   // never under a hill
-  p.cy = s.row - s.f * Math.tan(Math.atan2(p.e[2] - s.z, s.back) - s.pitch) / q.H; V.aim3(); V.ball = [q.ball[0], q.ball[1], q.gz]; V.over = s.over; }
+  p.cy = s.row - s.f * Math.tan(Math.atan2(p.e[2] - s.z, s.back) - s.pitch) / q.H; V.aim3(); V.ball = [q.ball[0], q.ball[1], q.gz]; V.over = s.over; V.see = !!q.view && q.mode === 'b' && !s.over; }
 
 /* ------------------------------------------------------------------------------------- the GL */
 var G = null, dead = false;
@@ -262,7 +293,7 @@ var FS_S = HEAD + FOG + 'in vec4 vC;in vec3 vP;in float vD;uniform vec4 uClear;u
   'float bay(vec2 q){ivec2 i=ivec2(q)&3;int k=i.x+i.y*4;int m[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return (float(m[k])+.5)/16.;}\n' +
   'void main(){vec3 c=vC.rgb;float nr=1.-smoothstep(8.,34.,vD);vec3 g=floor(vP*8.+.01);g=fract(g*.1031);g+=dot(g,g.zyx+31.32);float n=fract((g.x+g.y)*g.z);c*=.985-n*.07*nr;if(vC.a<.999&&vC.a>.9)c*=texture(uShade,(vP.xy-uTR.xy)/uTR.zw).r;\n' +
   // what stands between the camera and the ball dissolves: the ball is never lost behind a tree
-  '#ifdef CLEAR\nif(uClear.w>0.){float a=smoothstep(uClear.w*.62,uClear.w*.93,vD);float side=smoothstep(.30,.52,abs(gl_FragCoord.x/uRes.x-uClear.x));a=max(a,side*smoothstep(1.5,5.,vD));if(a<bay(gl_FragCoord.xy))discard;}\n#endif\n' +
+  '#ifdef CLEAR\nif(uClear.w>0.){float a=smoothstep(uClear.w*.62,uClear.w*.93,vD),k=1.-uClear.z;if(uClear.y>0.)a=step(uClear.w-.25,vD);float side=smoothstep(.30*k,.52*k,abs(gl_FragCoord.x/uRes.x-uClear.x));a=max(max(a,side*smoothstep(1.5,5.,vD)),uClear.y);if(a<bay(gl_FragCoord.xy))discard;}\n#endif\n' +
   'o=vec4(vig(haze(c,vD)),1.);}';
 var FS_G = HEAD + FOG + 'in vec4 vC;in vec3 vP;in float vD;uniform sampler2D uT;uniform vec4 uTR;uniform vec4 uB;uniform vec3 uBg;uniform vec3 uSky;uniform vec3 uE;uniform float uTime;uniform float uEdge;out vec4 o;\n' +
   'float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\n' +
@@ -311,7 +342,7 @@ function vane(a, b, c, d, col){ DYN.quad(a, b, c, d, packed(col, 1)); }
 function begin(){ DYN.n = 0; }
 function draw(V, q){ var g = setup(); if (!g) return false; var gl = g.gl, W = Math.max(2, Math.round(q.W * g.scale)), H = Math.max(2, Math.round(q.H * g.scale)), i; if (g.cv.width !== W || g.cv.height !== H){ g.cv.width = W; g.cv.height = H; }
   use(g, V); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
-  var m = matrix(V), c = function(a){ return [a[0] / 255, a[1] / 255, a[2] / 255]; }, hz = c(V.haze), sky = V.night ? [hz[0] * 0.5, hz[1] * 0.5, hz[2] * 0.6 + 0.05] : [0.40, 0.66, 0.92], p = V.pc, bd = V.dep(V.ball[0], V.ball[1], V.ball[2] + 0.2), fog0 = bd + (V.over ? 60 : 14), bs = V.pr(V.ball[0], V.ball[1], V.ball[2]);
+  var m = matrix(V), c = function(a){ return [a[0] / 255, a[1] / 255, a[2] / 255]; }, hz = c(V.haze), sky = V.night ? [hz[0] * 0.5, hz[1] * 0.5, hz[2] * 0.6 + 0.05] : [0.40, 0.66, 0.92], p = V.pc, bd0 = (V.skyc && (sky = V.skyc)), bd = V.dep(V.ball[0], V.ball[1], V.ball[2] + 0.2), fog0 = bd + (V.over ? 60 : 14), bs = V.pr(V.ball[0], V.ball[1], V.ball[2]);
   var bg = [0, 1, 2].map(function(k){ return clamp(V.bgc[k] / 255, 0, 1); }), tm = q.now / 1000 % 1000;
   function common(P){ gl.useProgram(P.p); gl.uniform3fv(P.u.uHaze, hz); gl.uniform2f(P.u.uFog, fog0, V.night ? 95 : 80); gl.uniform2f(P.u.uRes, W, H); if (P.u.uM) gl.uniformMatrix4fv(P.u.uM, false, m); if (P.u.uSky) gl.uniform3fv(P.u.uSky, sky); if (P.u.uTime) gl.uniform1f(P.u.uTime, tm); if (P.u.uBg) gl.uniform3fv(P.u.uBg, bg); }
   function chunk(a, n){ gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, a * 24); }
@@ -322,9 +353,11 @@ function draw(V, q){ var g = setup(); if (!g) return false; var gl = g.gl, W = M
   if (DYN.n){ gl.bindBuffer(gl.ARRAY_BUFFER, g.vd); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(DYN.buf, 0, DYN.n * 64), gl.DYNAMIC_DRAW); gl.bindVertexArray(g.ad); chunk(0, DYN.n); }
   gl.bindVertexArray(g.as); var drawn = 0, hx = p.W / 2 / p.f, tU = p.cy * p.H / p.f, tD = (1 - p.cy) * p.H / p.f, sx = Math.sqrt(1 + hx * hx), su = Math.sqrt(1 + tU * tU), sd = Math.sqrt(1 + tD * tD);
   function seen(k){ if (!k.c) return true; var dx = k.c[0] - p.e[0], dy = k.c[1] - p.e[1], dz = k.c[2] - p.e[2], cz = dx * V.F[0] + dy * V.F[1] + dz * V.F[2], cx = dx * V.R[0] + dy * V.R[1], cu = dx * V.U[0] + dy * V.U[1] + dz * V.U[2]; return cz > -k.r && Math.abs(cx) - cz * hx < k.r * sx && cu - cz * tU < k.r * su && -cu - cz * tD < k.r * sd; }
+  // a piece of the hole that stands on the line from the camera to the ball
+  function inWay(k){ var ax = V.ball[0], ay = V.ball[1], ex = p.e[0] - ax, ey = p.e[1] - ay, l2 = ex * ex + ey * ey || 1, t = clamp(((k.c[0] - ax) * ex + (k.c[1] - ay) * ey) / l2, 0.03, 1), dx = k.c[0] - ax - ex * t, dy = k.c[1] - ay - ey * t; return Math.abs(dx) < k.hx + 0.25 && Math.abs(dy) < k.hy + 0.25 && V.ball[2] + (p.e[2] - V.ball[2]) * t < k.c[2] + k.r + 1; }
   // 0 the hole's own, 1 the land behind the ball, 2 the land that may stand between it and the camera, which can dissolve
-  for (i = 0; i < V.chunks.length; i++){ var k = V.chunks[i]; k.on = !seen(k) ? -1 : !k.land ? 0 : V.over || V.dep(k.c[0], k.c[1], k.c[2]) - k.r > bd ? 1 : 2; }
-  for (var ps = 0; ps < 3; ps++){ if (ps === 2) solids(g.L); var a = -1, n = 0; for (i = 0; i < V.chunks.length; i++){ k = V.chunks[i]; if (k.on !== ps) continue; drawn += k.n; if (a >= 0 && a + n === k.a) n += k.n; else { if (n) chunk(a, n); a = k.a; n = k.n; } } if (n) chunk(a, n); }
+  for (i = 0; i < V.chunks.length; i++){ var k = V.chunks[i]; k.on = !seen(k) ? -1 : !k.land ? (V.see && k.own && inWay(k) ? 3 : 0) : V.over || V.dep(k.c[0], k.c[1], k.c[2]) - k.r > bd ? 1 : 2; }
+  for (var ps = 0; ps < 4; ps++){ if (ps === 2) solids(g.L); if (ps === 3){ solids(g.L); gl.uniform4f(g.L.u.uClear, bs[0] / p.W, 0.3, 0.45, bd); } var a = -1, n = 0; for (i = 0; i < V.chunks.length; i++){ k = V.chunks[i]; if (k.on !== ps) continue; drawn += k.n; if (a >= 0 && a + n === k.a) n += k.n; else { if (n) chunk(a, n); a = k.a; n = k.n; } } if (n) chunk(a, n); }
   common(g.G); gl.uniform1i(g.G.u.uT, 0); gl.uniform3fv(g.G.u.uE, p.e); gl.uniform4f(g.G.u.uB, V.b[0], V.b[1], V.b[2], V.b[3]); gl.bindVertexArray(g.ag);
   [[V.carpet, g.tc, V.landN, V.gm.n - V.landN, 0], [V.land, g.tl, 0, V.landN, 1]].forEach(function(r){ var T = r[0]; gl.uniform4f(g.G.u.uTR, T.x, T.y, T.w * T.s, T.h * T.s); gl.uniform1f(g.G.u.uEdge, r[4]); gl.bindTexture(gl.TEXTURE_2D, r[1]); if (r[3]) chunk(r[2], r[3]); });
   common(g.K); gl.uniform3fv(g.K.u.uF, V.F); gl.uniform3fv(g.K.u.uR, V.R); gl.uniform3fv(g.K.u.uU, V.U); gl.uniform4f(g.K.u.uL, hx, p.H / 2 / p.f, 1 - 2 * p.cy, 0); gl.uniform1f(g.K.u.uNight, V.night ? 1 : 0); gl.uniform1i(g.K.u.uT, 0); gl.bindTexture(gl.TEXTURE_2D, g.tk); gl.bindVertexArray(g.ak); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
@@ -335,7 +368,7 @@ function draw(V, q){ var g = setup(); if (!g) return false; var gl = g.gl, W = M
 /* WHAT LIES FLAT ON THE CARPET IS PAINTED OVER THE PICTURE, so the rails and the blocks are cut back out of it: a raft or a
    river then passes behind the rail, as it should. Anything low on the ground that a standing thing covers is behind it. */
 function hull(P){ P.sort(function(a, b){ return a[0] - b[0] || a[1] - b[1]; }); var H = [], half = function(it){ var s = H.length; for (var i = 0; i < P.length; i++){ var p = P[it ? P.length - 1 - i : i]; while (H.length >= s + 2){ var a = H[H.length - 2], b = H[H.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break; H.pop(); } H.push(p); } H.pop(); }; half(0); half(1); return H; }
-function cutOut(ctx, V){ var C = V.C, L = V.cuts; if (!L){ L = V.cuts = []; C.edges.forEach(function(e){ var dx = e[2] - e[0], dy = e[3] - e[1], l = Math.hypot(dx, dy); if (l < 1e-6) return; dx /= l; dy /= l; var n = Math.max(1, Math.ceil(l / 2.5)), w = 0.53, x = 0.36; for (var i = 0; i < n; i++){ var a = i ? l * i / n : -x, b = i === n - 1 ? l + x : l * (i + 1) / n, q = []; [a, b].forEach(function(t){ [-w, w].forEach(function(s){ q.push([e[0] + dx * t - dy * s, e[1] + dy * t + dx * s]); }); }); var z = V.zAt(e[0] + dx * l * (i + 0.5) / n, e[1] + dy * l * (i + 0.5) / n); L.push({ q:q, z0:z - 0.1, z1:z + 0.6 }); } });
+function cutOut(ctx, V){ var C = V.C, L = V.cuts; if (!L){ L = V.cuts = []; C.edges.forEach(function(e){ var dx = e[2] - e[0], dy = e[3] - e[1], l = Math.hypot(dx, dy); if (l < 1e-6) return; dx /= l; dy /= l; var n = Math.max(1, Math.ceil(l / 2.5)), x = 0.3, ps = (C.polys || [C.poly]).map(function(p){ return p.pts || p; }), sg = window.RTT_PUTT.inAny(ps, (e[0] + e[2]) / 2 - dy * 0.06, (e[1] + e[3]) / 2 + dx * 0.06) >= 0 ? -1 : 1; for (var i = 0; i < n; i++){ var a = i ? l * i / n : -x, b = i === n - 1 ? l + x : l * (i + 1) / n, q = []; [a, b].forEach(function(t){ [0, 0.78 * sg].forEach(function(s){ q.push([e[0] + dx * t - dy * s, e[1] + dy * t + dx * s]); }); }); var z = V.zAt(e[0] + dx * l * (i + 0.5) / n + dy * sg * 0.1, e[1] + dy * l * (i + 0.5) / n - dx * sg * 0.1); L.push({ q:q, z0:z - 0.1, z1:z + 0.6 }); } });
     (C.blocks || []).forEach(function(b){ var zt = 0.95 + (b.tri ? 1.9 : b.low ? 0.7 : 1.5), q = b.rot; if (b.tri){ L.push({ q:b.tri, z0:0.95, z1:zt }); return; }
     if (q){ L.push({ q:[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function(k){ return [q.cx + q.c * q.hl * k[0] - q.s * q.hw * k[1], q.cy + q.s * q.hl * k[0] + q.c * q.hw * k[1]]; }), z0:0.95, z1:zt }); return; } var nx = Math.max(1, Math.ceil((b.x1 - b.x0) / 1.5)), ny = Math.max(1, Math.ceil((b.y1 - b.y0) / 1.5)); for (var i = 0; i < nx; i++) for (var j = 0; j < ny; j++){ if (i && j && i < nx - 1 && j < ny - 1) continue; var X = function(q){ return b.x0 + (b.x1 - b.x0) * q / nx; }, Y = function(q){ return b.y0 + (b.y1 - b.y0) * q / ny; }; L.push({ q:[[X(i), Y(j)], [X(i + 1), Y(j)], [X(i + 1), Y(j + 1)], [X(i), Y(j + 1)]], z0:0.95, z1:zt }); } });
     (C.bumpers || []).forEach(function(u){ var z = V.zAt(u.x, u.y), q = []; for (var a = 0; a < 8; a++) q.push([u.x + Math.cos(a * Math.PI / 4) * u.r * 0.8, u.y + Math.sin(a * Math.PI / 4) * u.r * 0.8]); L.push({ q:q, z0:z, z1:z + u.r * 1.5 }); }); }
