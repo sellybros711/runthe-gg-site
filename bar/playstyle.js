@@ -534,8 +534,9 @@ body.carded #endNight{min-height:46px;font-size:16px;background:#4a2d1d;color:#f
 .btn.ghost{background:rgba(255,230,190,.1);color:var(--ink);box-shadow:var(--edge)}
 .btn[disabled]{opacity:.45}
 .btns{display:flex;flex-direction:column;gap:8px}
-/* Open tomorrow stands on the tabs, and over an upgrade's card (--cardUp, set by play.js): a card you cannot pay for never covers it */
-#endNight{position:fixed;left:0;right:0;margin:0 auto;width:calc(100% - 24px);max-width:420px;bottom:calc(var(--sb) + var(--dock,0px) + 12px + var(--cardUp,0px));z-index:6;display:none;min-height:56px;font-size:18px;transition:bottom .25s}
+/* Open tomorrow stands on the tabs, and over an upgrade's card (--cardUp, set by play.js): a card you cannot pay for never covers it. Only that
+   rise is eased: with bottom eased, a phone turned or a window resized had the button sliding across the tabs, for as long as a slow machine takes to draw it */
+#endNight{position:fixed;left:0;right:0;margin:0 auto;width:calc(100% - 24px);max-width:420px;bottom:calc(var(--sb) + var(--dock,0px) + 12px);translate:0 calc(var(--cardUp,0px) * -1);z-index:6;display:none;min-height:56px;font-size:18px;transition:translate .25s}
 body.after #endNight{display:block}
 body.after:not(.decorating) #goal{bottom:calc(var(--sb) + var(--dock) + 78px)}
 body.after #padCard{bottom:calc(var(--sb) + var(--dock) + 10px)}

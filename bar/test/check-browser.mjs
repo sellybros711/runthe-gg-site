@@ -69,6 +69,12 @@ const s = await serve(0);
 const base = 'http://localhost:' + s.port + '/bar/';
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
+/* CAN THIS BROWSER PRETEND TO HAVE A PHONE'S EDGES? Asked on a page of its own. A second DevTools session must not come and go on a page whose signs are read
+   later: touch emulation switched off by a session leaves a page saying it has no mouse, and then the signs over the room lose their keys. That is the likeliest
+   reason a CI run on Chromium 131 lost them (2026-12-25), and it was never seen happening. So where
+   the answer is no, none is opened, and where it is yes it stays open */
+const canInset = await (async () => { const c = await browser.newContext(), p = await c.newPage(), d = await c.newCDPSession(p), can = await d.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0 } }).then(() => true, () => false); await c.close(); return can; })();
+
 /* THE START WEIGHT IS READ OFF THE PAGE'S OWN CLOCK. Everything of ours that the page asked for until its loading screen was gone counts: that is
    what stands between a player and the pub. The page itself notes the moment, as the screen is taken out, and each file's own start time is
    held against it. It used to be whatever had come in by the time this script looked. On a busy runner that was seconds later, and the
@@ -656,12 +662,12 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => ![...document.querySelectorAll('.bub.lv, .spotTag')].some(e => e.style.display !== 'none')), name + ': a star or a spot is over the room before anything is picked');
   /* the five tabs, the way to tomorrow and the next step's line: each whole on the screen, a thumb wide, clear of each other and of the phone's own
      edges (the home indicator, the notch), at every size of screen */
-  { const cdp = await context.newCDPSession(page);
+  { const cdp = canInset ? await context.newCDPSession(page) : null;
     for (const [size, inset] of [[{ width: 390, height: 844 }, {}], [{ width: 390, height: 844 }, { top: 47, bottom: 34 }], [{ width: 844, height: 390 }, {}], [{ width: 844, height: 390 }, { left: 47, right: 47, bottom: 21 }], [{ width: 1440, height: 900 }, {}]]) {
       const I = { top: 0, left: 0, right: 0, bottom: 0, ...inset };
       /* an older Chromium (CI's) cannot pretend to have a phone's edges: there the sizes are still checked, and the edges only where the browser can show them */
-      const can = await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: I }).then(() => true, () => false);
-      if (!can && Object.keys(inset).length) { console.log(name + ': this browser cannot emulate safe area insets, the ' + size.width + ' wide edge case was not run'); continue; }
+      if (cdp) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: I });
+      if (!cdp && Object.keys(inset).length) { console.log(name + ': this browser cannot emulate safe area insets, the ' + size.width + ' wide edge case was not run'); continue; }
       await page.setViewportSize(size); await page.waitForTimeout(500);
       const bad = await page.evaluate((I) => {
         const out = [], tabs = [...document.querySelectorAll('#decoTabs button')], R = [...tabs, document.getElementById('endNight'), document.getElementById('goalText')].map(e => [e.id || e.dataset.top, e.getBoundingClientRect()]);
@@ -670,7 +676,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
         const at = (e) => { const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h && e.contains(h); }; if (!tabs.every(at)) out.push('something lies over a tab'); return out; }, I);
       ok(!bad.length, name + ': after hours at ' + size.width + ' wide' + (inset.bottom ? ' with the phone\'s edges' : '') + ': ' + bad.join(', '));
     }
-    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0 } }).catch(() => {}); await cdp.detach(); await page.setViewportSize(vp.viewport); await page.waitForTimeout(500);
+    if (cdp) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0 } }); await page.setViewportSize(vp.viewport); await page.waitForTimeout(500);
   }
   const openTab = (top) => page.evaluate(t => { const b = document.querySelector('#decoTabs button[data-top="' + t + '"]'); if (!b.classList.contains('on')) b.click(); }, top);   // the open tab closes the sheet, so it is only tapped when it is not
   await tap('#decoTabs button[data-top="build"]', () => document.body.classList.contains('decorating'));
@@ -962,7 +968,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       if (up) { await page.evaluate(() => window.__bar.scale(1)); await tap('.wayto', () => { const P = window.__bar.state().player; return P.task && P.task.k === 'st' && P.task.id === 'wash' || !P.dirty.length; }, undefined, true); }
     } else {
       /* THE KEYS: the washer's number is on its sign, and it walks you there */
-      const n = await page.evaluate(() => { window.__bar.scale(1); return (document.querySelector('.wl[data-id="wash"] kbd') || {}).textContent || ''; }); ok(/^\d$/.test(n), name + ': the sign over the washer does not show its key (' + n + ')');
+      const key = () => (document.querySelector('.wl[data-id="wash"] kbd') || {}).textContent || ''; await page.waitForFunction(key, null, { timeout: 10000, polling: 100 }).catch(() => {});
+      const n = await page.evaluate(key), why = n ? '' : await page.evaluate(() => { const S = window.__bar.state(), e = document.querySelector('.wl[data-id="wash"]'); return JSON.stringify({ hover: matchMedia('(hover: hover)').matches, w: innerWidth, sign: e && e.className + ' ' + e.textContent, ready: S.washer.ready, at: S.player.at, phase: S.phase }); });
+      ok(/^\d$/.test(n), name + ': the sign over the washer does not show its key (' + n + why + ')'); await page.evaluate(() => window.__bar.scale(1));
       if (n) { await page.keyboard.press('Digit' + n); ok(await page.waitForFunction(() => { const P = window.__bar.state().player; return P.task && P.task.id === 'wash' || !window.__bar.state().washer.ready; }, null, { timeout: 8000, polling: 50 }).then(() => true, () => false), name + ': the key on the washer\'s sign did not walk to it'); }
     }
     /* THE WORDS: up while a pub is new, and only for the asking after that */
