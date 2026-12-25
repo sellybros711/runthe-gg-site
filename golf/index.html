@@ -16693,7 +16693,7 @@ function scrTitle(){
     const sm=d.querySelector('small'); sm._lines=lines; sm._said=sm.innerHTML=lines[0]; d.querySelector('.ft-play').onclick=()=>{ try{ track('home_open_'+hub); }catch(e){} ftGo(hub); }; return d; };
   const crs=fthCourse(), play18=pp.verb==='Play 18', dot=' <i>·</i> ', cut=c=>`<span class="fth-cut">${esc(c)}</span>`;
   root.appendChild(door('pro','Pro Tour',FTH_FLAG, play18?[...(desk?crs:crs.slice(1)).map(c=>'Today: '+cut(c)),cut(crs[1]),'Today\'s course']:[esc(pp.sub)], `Pro Tour. ${play18?'Today: '+crs[0]:pp.sub}`));
-  if(putt){ const at0=ftPuttAt(m), hole=at0.replace(' · ',dot), n=/^Hole (\d+)$/.exec(at0), W=window.RTT_PUTT, at=n&&W.WORLDS&&W.WORLDS[Math.floor((n[1]-1)/W.PER)], world=at?at.name:'', L=m?ftLives(m.lives,m.max):'';
+  if(putt){ const at0=ftPuttAt(m), hole=at0.replace(' · ',dot), n=/^Hole (\d+)$/.exec(at0), world=n?ftPuttWorld(+n[1]):'', L=m?ftLives(m.lives,m.max):'';
     const spin=`<img alt="" onerror="this.remove()" src="${fthURL(`spin-${theme}-${fthSeason().look}-${size}.png`)}">`;
     root.appendChild(door('putt','Putt Putt'+(puttNewTag()?'<span class="ft-new">New</span>':''),spin,
       [...(desk&&world?[world,world.replace(/^(Through )?[Tt]he /,'')].map(w=>cut(w)+dot):[]),''].map(w=>w+`<span>${hole}</span>`+L).concat(`<span>${hole.replace('Hole ','')}</span>`+L), `Putt Putt. ${world?world+', ':''}${at0}${m?`. ${m.lives|0} of ${m.max||9} lives`:''}`)); }
@@ -16753,10 +16753,17 @@ function ftProPlay(){
     }
   }catch(e){}
   return {verb:'Play', sub:'Pro Tour', go:()=>ftGo('protour')}; }
-// Where he is in Putt Putt, in words: the hole left half played (on any tour), otherwise his next hole
-function ftPuttAt(m){
+// The Putt Putt hole left half played, on any tour, or null: the one answer the home's line and the hub's Play button share.
+// It asks what putt.js resumeCur asks, so a hole named here is the hole openPutt() goes back into.
+function ftPuttCur(){
   try{ const T=(window.RTT_PUTT&&window.RTT_PUTT.TOURS)||{}, raw=localStorage.getItem(acctKey('bag_ppt_v1')), c=raw?(JSON.parse(raw)||{}).cur:null, t=c&&T[c.tid];
-    if(t && c.b && c.n>=1 && (!t.levels || c.n<=t.levels.length)) return (c.tid==='main'?'':(c.tid==='members'?'Members':t.name)+' · ')+'Hole '+c.n; }catch(e){}
+    if(t && c.b && c.n>=1 && (!t.levels || c.n<=t.levels.length)) return {tid:c.tid, n:c.n, tour:t.name}; }catch(e){}
+  return null; }
+// the world a main tour hole is in, by name
+function ftPuttWorld(n){ const W=window.RTT_PUTT, w=W&&W.WORLDS&&W.WORLDS[Math.floor((n-1)/W.PER)]; return w?w.name:''; }
+// Where he is in Putt Putt, in words: the hole left half played, otherwise his next hole
+function ftPuttAt(m){ const c=ftPuttCur();
+  if(c) return (c.tid==='main'?'':(c.tid==='members'?'Members':c.tour)+' · ')+'Hole '+c.n;
   return m?'Hole '+Math.max(1,m.lv|0):'Mini golf'; }
 /* THE HOME FITS ITS WINDOW. Everything is placed from the one above it, and nothing is guessed: the top row, the logo (whole
    screen pixels a cell), the two buttons, then your golfer in all that is left above the bar (or the dock) and the row
@@ -17471,17 +17478,19 @@ function scrPuttHub(){
   const body=$(`<div class="ft-body"></div>`);
   let m=null; try{ if(puttOn()) m=window.RTT_PUTT.summary(puttHost()); }catch(e){}
   if(!m){ body.appendChild($(`<div class="ft-card"><b>Putt Putt Tour did not load.</b><p>Check your connection and open it again.</p></div>`)); root.appendChild(body); add(root); return; }
-  const d=m.daily||{}, out=m.lives<=0;
+  // A hole left half played comes first: Play says Continue and goes back into it. It is already paid for, so no lives does not stop it.
+  const d=m.daily||{}, cur=ftPuttCur(), out=!cur&&m.lives<=0;
+  const play=cur?['Continue hole '+cur.n, cur.tid==='main'?ftPuttWorld(cur.n):cur.tour]:out?['Out of lives','The Daily Hole is free']:['Play hole '+m.lv, m.world];
   const hasStars=m.wStars!=null, frac=hasStars?Math.max(0,Math.min(1,m.wStars/Math.max(1,m.wMax))):Math.max(0,Math.min(1,(m.lv-1)/Math.max(1,m.levels)));
   const kick=m.w?`World ${m.w} of ${m.worlds}`:`Hole ${m.lv} of ${m.levels}`;
-  const hearts=out&&m.refillAt?`Next life in ${esc(hmShort(m.refillAt-Date.now()))}`:`${m.lives}`;
+  const hearts=m.lives<=0&&m.refillAt?`Next life in ${esc(hmShort(m.refillAt-Date.now()))}`:`${m.lives}`;
   const wrap=$(`<div class="pph">
     <div class="pph-top">
       <div class="pph-k"><i></i>${kick}</div>
       <h1 class="pph-nm">${esc(m.world)}</h1>
       <div class="pph-prog"><span class="pph-ring" style="--p:${(frac*100).toFixed(1)}"><span>${hasStars?m.wStars:m.lv}</span></span>
         <span class="pph-pt"><b>${hasStars?`${m.wStars} of ${m.wMax} stars`:`Hole ${m.lv} of ${m.levels}`}</b>${m.next&&m.next.line?`<span>${esc(m.next.line)}</span>`:''}</span></div>
-      <div class="pph-chips"><span class="pph-chip lives${out?' out':''}" aria-label="Lives: ${m.lives} of ${m.max}">${pphI('heart')}${hearts}</span>
+      <div class="pph-chips"><span class="pph-chip lives${m.lives<=0?' out':''}" aria-label="Lives: ${m.lives} of ${m.max}">${pphI('heart')}${hearts}</span>
         <button type="button" class="pph-chip" data-k="map">${pphI('grid')}All worlds</button></div>
     </div>
     <div class="pph-dock">
@@ -17489,9 +17498,9 @@ function scrPuttHub(){
         <button type="button" class="pph-tile" data-k="daily"><span class="ic daily">${pphI(d.done?'chk':'cal')}</span><span><b>Daily hole</b><small>${d.done?`${d.s} on a par ${d.par}`:'+'+window.RTT_PUTT.COINS.daily+' coins'}</small></span></button>
         <button type="button" class="pph-tile" data-k="members"><span class="ic members">${pphI('crown')}</span><span><b>Members</b><small>${m.members?'Open':pphI('lock','sm')+'Tour Pass'}</small></span></button>
       </div>
-      <button type="button" class="pph-go"><span><b>${out?'Out of lives':'Play hole '+m.lv}</b><small>${out?'The Daily Hole is free':esc(m.world)}</small></span><span class="ar">${pphI('go')}</span></button>
+      <button type="button" class="pph-go"><span><b>${play[0]}</b><small>${esc(play[1])}</small></span><span class="ar">${pphI('go')}</span></button>
     </div></div>`);
-  wrap.querySelector('.pph-go').onclick=function(){ try{ track('putthub_play',{lv:m.lv, out:out}); }catch(e){} if(out) openPuttDaily(); else openPutt({tour:'main'}); };
+  wrap.querySelector('.pph-go').onclick=function(){ try{ track('putthub_play',{lv:cur?cur.n:m.lv, out:out, resume:!!cur}); }catch(e){} if(cur) openPutt(); else if(out) openPuttDaily(); else openPutt({tour:'main'}); };
   wrap.querySelector('[data-k="daily"]').onclick=openPuttDaily;
   wrap.querySelector('[data-k="members"]').onclick=()=>{ if(m.members) openPutt(); else { S.overlay='tourpass'; render(); } };
   wrap.querySelector('[data-k="map"]').onclick=()=>openPutt();
@@ -18047,6 +18056,7 @@ body.ftmode .topmask{display:none}
 .pph-tile small{display:flex;align-items:center;gap:4px;margin-top:3px;font:800 12px var(--body);color:#ffe07a;white-space:nowrap} .pph-i.sm{width:12px;height:12px}
 .pph-go{display:flex;align-items:center;justify-content:space-between;width:100%;height:70px;border-radius:20px;border:0;padding:0 10px 0 22px;background:linear-gradient(180deg,#fff0a6,#ffe07a 40%,#ebb02e);color:#17120a;box-shadow:0 14px 34px rgba(241,208,74,.32),inset 0 1px 0 rgba(255,255,255,.7);cursor:pointer;text-align:left;font:inherit}
 .pph-go b{display:block;font:400 30px/1 var(--display);letter-spacing:1px;text-transform:uppercase}
+@media (max-width:359px){.pph-go b{font-size:24px}}
 .pph-go small{display:block;font:800 11px var(--body);letter-spacing:1.4px;opacity:.66;margin-top:3px;text-transform:uppercase}
 .pph-go .ar{width:50px;height:50px;border-radius:14px;background:#17120a;color:#ffe07a;display:grid;place-items:center} .pph-go .ar .pph-i{width:22px;height:22px;stroke-width:2.6}
 .pph-go:active,.pph-tile:active{transform:translateY(1px)}
