@@ -20,7 +20,9 @@
  *   data/verify/_day_night.json   the record: for each scenario id the value, the game, the source
  *                                 URL and the first pitch time the source gives beside the flag
  *   data/packs/<id>.json          scenario.dayNight
- * Then build_schedule.mjs copies it onto the pack's card (schedule.json packs[id].card.dayNight)
+ * build_packs.py and pool.js know nothing of the field, so this runs after the last pool.js of any
+ * rebuild and before build_schedule.mjs (shut-the-door-data.yml and the README's two build orders
+ * have it there). Then build_schedule.mjs copies it onto the pack's card (schedule.json packs[id].card.dayNight)
  * and moves the pack's v, and SCHEDULE_V in api.js moves with it.
  *
  * A scenario with no real game behind it, or whose source has no flag (or a value that is not one

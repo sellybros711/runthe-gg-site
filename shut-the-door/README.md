@@ -49,6 +49,7 @@ python3 third_outs.py           third_outs.json: the plays that end a half, from
 python3 build_packs.py          the ten packs, staged in cache/stage
 for f in cache/stage/*.json; do node ../pool.js "$f" ../data/closers.json "../data/packs/$(basename "$f")"; done
 python3 tracking.py arsenal && python3 tracking.py packs     release and spin (then pool.js on each committed pack)
+node day_night.mjs              scenario.dayNight from each real game (after the last pool.js, before the schedule)
 node build_schedule.mjs         data/schedule.json
 python3 report.py               pipeline/report.md
 ```
