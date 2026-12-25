@@ -445,7 +445,7 @@
     const thr=(l)=>{ const f=l[0];   // the hairline's height on the head, as the local up coordinate
       if(Math.abs(l[2])>0.78&&f>-0.15&&f<0.32) return -0.34;                                           // sideburns, in front of the ear
       return f>=0?-0.12+0.56*Math.pow(Math.min(1,f/0.85),1.3):-0.12-0.62*Math.min(1,-f/0.9); };
-    const capTop=under?0.24:9;
+    const capTop=under?(M.hairUp||0.24):9;
     const base=(R,c,o)=>out.push(ellipsoid(c||hc,AXh,R,'hair',Object.assign({gloss:1,bias:-.08,cut:l=>l[1]>thr(l)&&l[1]<capTop},o||{})));
     const S=hr;
     // CURLS: one head of hair with the curls carved into it, so they run into each other as hair does. Each curl is
@@ -479,8 +479,9 @@
     if(MO){ if(!M.noHair) out.push(...profileHair(M,style,under,!!capOn&&!visor)); }
     else {
     out.push(ellipsoid(hc,[look,hup,Lf],[hr*big,hr*big*1.02,hr*big],'hair',{gloss:1,bias:-.08,cut:l=>l[0]<0.22+(under?0:0.15)&&(under?l[1]<0.1:true)&&!(l[0]>-0.3&&l[1]<-0.3)}));
-    if(style==='long'||style==='mullet') out.push(capsule(add(hc,sc(F,-hr*0.75),sc(U,hr*0.1)),add(hc,sc(F,-hr*0.95),sc(U,-hr*(style==='long'?1.35:0.85))),hr*(style==='long'?0.7:0.55),'hair',{gloss:1}));
-    if(style==='ponytail') out.push(capsule(add(hc,sc(F,-hr*1.12),sc(U,hr*0.45)),add(hc,sc(F,-hr*1.3),sc(U,-hr*0.8)),2.2,'hair',{gloss:1}));
+    const hang=M.hairHang||0;   // under a wide brim, hair that hangs behind starts lower, or it stands up through the brim
+    if(style==='long'||style==='mullet') out.push(capsule(add(hc,sc(F,-hr*0.75),sc(U,hr*(0.1-hang))),add(hc,sc(F,-hr*0.95),sc(U,-hr*(style==='long'?1.35:0.85))),hr*(style==='long'?0.7:0.55),'hair',{gloss:1}));
+    if(style==='ponytail') out.push(capsule(add(hc,sc(F,-hr*1.12),sc(U,hr*(0.45-hang))),add(hc,sc(F,-hr*1.3),sc(U,-hr*0.8)),2.2,'hair',{gloss:1}));
     if(style==='topknot'&&!under) out.push(ellipsoid(add(hc,sc(F,-hr*0.4),sc(U,hr*0.95)),[F,U,Lf],[2.8,2.6,2.8],'hair',{gloss:1}));
     if(style==='mohawk'&&!under) out.push(ellipsoid(add(hc,sc(hup,hr*0.9)),[look,hup,Lf],[hr*0.9,2.6,1.6],'hair',{gloss:1}));
     if(style==='swoop'&&!under) out.push(ellipsoid(add(hc,sc(look,hr*0.55),sc(hup,hr*0.72),sc(Lf,hr*0.22)),[look,hup,Lf],[hr*0.62,hr*0.34,hr*0.7],'hair',{gloss:1,bias:-.05}));
@@ -1568,6 +1569,8 @@
       for(let i=1;i<ds.length;i++) if(ds[i]<ds[b]) b=i; const pc=pieces[b]; if(pc.tex){ const t=pc.tex(L); return [t[0]||pc.m,t[1]||0]; } return [pc.m,pc.dt||0]; }}); }
   // how wide the hair under a closed hat is, so the hat goes over it
   const hairR=M=>M.hr*(M.hairStyle==='afro'?1.17:1.07);
+  // the inside of a crown: its own cloth just over the top of the head, so a crease, a dent or a narrow crown never lets the scalp through
+  const headTop=(M,m,tex,lo)=>HP.egg(0,0,0,M.hr*1.04,M.hr*1.08,M.hr*1.04,m,{tex,cut:L=>M.hr*(lo||0.36)-L.y});
   const HAT_MODEL={
     // a great helm that closes over the whole head: a visor slit at the eyes, breaths below it, a ridge down the
     // front, a rolled rim and a red plume
@@ -1636,6 +1639,7 @@
       return [hatSolid(M,[
         HP.crown(H*0.28,H*1.22,rh,H*0.86,felt,{rr:1.4,sq:1.16,dent:H*0.34,pinch:0.32}),
         HP.crown(H*0.28,H*1.22,rh,H*0.86,band,{rr:1.4,sq:1.16,grow:0.25,clip:[H*0.3,H*0.5]}),
+        headTop(M,felt),
         HP.brim(H*0.3,H*1.95,1.0,felt,{r0:rh,lip:1.8,curl:(L,u)=>{ const sn=L.s/(L.r||1); return H*0.62*u*u*sn*sn-H*0.12*u*(1-sn*sn); }})],
         {tilt:0.12,R:H*2.5}) ]; },
     // a sombrero: a tall peaked crown and a huge brim, flat out to a lip rolled up at its edge, braided trim
@@ -1670,6 +1674,7 @@
       return [hatSolid(M,[
         HP.crown(H*0.28,H*1.2,rh,H*0.88,felt,{rr:1.3,sq:1.12,dent:H*0.3,pinch:0.38}),
         HP.crown(H*0.28,H*1.2,rh,H*0.88,band,{rr:1.3,sq:1.12,grow:0.28,clip:[H*0.3,H*0.56]}),
+        headTop(M,felt),
         HP.brim(H*0.3,H*1.58,0.9,felt,{r0:rh,curl:(L,u)=>{ const cs=L.a/(L.r||1); return u*(cs>0?-H*0.26*cs:H*0.3*-cs)+H*0.08*u*u; }})],
         {tilt:0.1,R:H*2.0}) ]; },
     // a top hat: a tall cylinder flaring a touch at the top, a band, a brim rolled up at the sides
@@ -1682,8 +1687,8 @@
     // a straw boater: a flat topped cylinder, a ribbon, a flat brim, all woven
     straw(M,c){ const H=M.hr, rh=hairR(M), st=cx(c,1,'#f2e3b0'), rib=cx(c,2,'#2a4d8f');
       return [hatSolid(M,[
-        HP.crown(H*0.28,H*0.98,rh,rh*0.98,st,{rr:0.4,tex:TEX.straw(st)}),
-        HP.crown(H*0.28,H*0.98,rh,rh*0.98,rib,{rr:0.4,grow:0.25,clip:[H*0.3,H*0.58]}),
+        HP.crown(H*0.28,H*1.12,rh,rh*0.98,st,{rr:0.4,tex:TEX.straw(st)}),
+        HP.crown(H*0.28,H*1.12,rh,rh*0.98,rib,{rr:0.4,grow:0.25,clip:[H*0.3,H*0.58]}),
         HP.brim(H*0.3,H*1.65,0.75,st,{r0:rh,tex:TEX.straw(st)})],
         {tilt:0.12,R:H*2.0}) ]; },
     // a pilgrim's capotain: a tall tapered flat topped crown, a band with a square gold buckle, a flat brim
@@ -1791,6 +1796,7 @@
     pirate(M,c){ const H=M.hr, rh=hairR(M), felt=cx(c,0,'#30303a'), gold=cx(c,2,'#f2d24a'), bone=cx(c,3,'#e8e8e8');
       return [hatSolid(M,[
         HP.crown(H*0.28,H*1.02,rh,H*0.78,felt,{rr:2.2}),
+        headTop(M,felt),
         HP.brim(H*0.3,H*1.62,0.8,felt,{r0:rh*0.98,Rth:th=>0.8+0.2*Math.cos(3*th),curl:(L,u)=>H*0.55*Math.pow(u,1.6),lip:2.2,tex:L=>[L.y>H*0.85-0.7&&L.r>rh*1.05?gold:felt,0]}),
         HP.egg(H*1.35,H*0.72,0,0.5,H*0.16,H*0.14,bone,{})],
         {tilt:0.08,R:H*2.2}) ]; },
@@ -1804,9 +1810,10 @@
         HP.stick(0,H*1.04,H*1.2,0.2,H*0.4,H*1.32,0.55,gold,{k:0.3})],
         {tilt:0.22,R:H*2.1}) ]; },
     // a propeller beanie: a four panel dome with a short peak, a stalk and a two bladed propeller
-    propeller(M,c){ const H=M.hr, rh=hairR(M), cols=[cx(c,0,'#e34b4b'),cx(c,1,'#39b56b'),cx(c,2,'#3a9bd9'),cx(c,4,'#f2c53d')], dk=cx(c,5,'#30303a');
+    propeller(M,c){ const H=M.hr, rh=hairR(M), cols=[cx(c,0,'#e34b4b'),cx(c,1,'#39b56b'),cx(c,2,'#3a9bd9'),cx(c,4,'#f2c53d')], dk=cx(c,5,'#30303a'), panel=L=>[cols[((Math.floor((L.th+Math.PI)/(Math.PI/2))%4)+4)%4],0];
       return [hatSolid(M,[
-        HP.crown(H*0.25,H*1.15,rh,H*0.5,cols[0],{rr:2.6,tex:L=>[cols[((Math.floor((L.th+Math.PI)/(Math.PI/2))%4)+4)%4],0]}),
+        HP.crown(H*0.25,H*1.15,rh,H*0.5,cols[0],{rr:2.6,tex:panel}),
+        headTop(M,cols[0],panel,0.26),
         HP.brim(H*0.28,H*1.45,0.75,cols[2],{r0:H*0.9,Rth:th=>Math.cos(th)>0.5?1:0.5,curl:(L,u)=>-H*0.1*u}),
         HP.stick(0,H*1.1,0,0,H*1.42,0,0.45,dk),
         HP.egg(0,H*1.45,H*0.55,0.6,0.9,H*0.5,cols[3],{}),
@@ -1832,6 +1839,7 @@
       return [hatSolid(M,[
         HP.crown(H*0.28,H*1.05,rh,H*0.84,st,{rr:1.2,dent:H*0.18,tex:TEX.straw(st)}),
         HP.crown(H*0.28,H*1.05,rh,H*0.84,band,{rr:1.2,grow:0.25,clip:[H*0.3,H*0.5]}),
+        headTop(M,st,TEX.straw(st)),
         HP.box(rh*0.92+0.2,H*0.78,-H*0.3,0.4,H*0.18,H*0.2,0.1,patch,{rot:0.3}),
         HP.brim(H*0.3,H*1.95,0.8,st,{r0:rh,Rth:th=>1+0.07*Math.sin(9*th)+0.04*Math.sin(23*th),tex:TEX.straw(st),curl:(L,u)=>-H*0.32*u*u*(0.5+0.5*Math.sin(5*L.th+1))})],
         {tilt:0.14,R:H*2.3}) ]; },
@@ -1895,6 +1903,7 @@
       return [hatSolid(M,[
         HP.crown(H*0.28,H*1.18,rh,H*0.86,st,{rr:1.3,sq:1.14,dent:H*0.3,pinch:0.4,tex:TEX.straw(st)}),
         HP.crown(H*0.28,H*1.18,rh,H*0.86,band,{rr:1.3,sq:1.14,grow:0.28,clip:[H*0.3,H*0.52]}),
+        headTop(M,st,TEX.straw(st)),
         HP.brim(H*0.3,H*1.72,0.8,st,{r0:rh,tex:TEX.straw(st),curl:(L,u)=>{ const cs=L.a/(L.r||1); return u*(cs>0?-H*0.3*cs:H*0.22*-cs)+H*0.05*u*u; }})],
         {tilt:0.1,R:H*2.1}) ]; } });   // the Putt Putt tricorn, modelled (and on the course golfer too)
   /* THE ASTRONAUT HELMET (Moon Base): a white dome round the whole head, open at the face so the wearer still reads,
@@ -2588,11 +2597,15 @@
       const d=norm(sub(p,prev)), sd=norm(cross(d,look)); out.push(ellipsoid(sc(add(p,prev),0.5),[d,sd,norm(cross(d,sd))],[hr*0.09+0.5,w,0.4],X(j>6?(P.F||'#ff9a78'):(P.R||'#e8402e')),{gloss:2}));
       out.push(capsule(prev,p,0.2,X(P.D||'#a02018'),{noCast:1})); prev=p; }
     return out; }
-  // the course golfer's lining under a hat that sits on the hair, from the brim up: [which of the hat's own colours, from, to]
-  // on the head, and for the party hat's three stripes from, to across it
+  // how high up the head the hair runs under a hat that sits high or is cut away behind, so no strip of bare head shows below it
+  const HAIR_UP={ gingerhouse:0.34, pirate:0.6, chef:0.4, propeller:0.3, pptam:0.7 }, HAIR_UP_MENU={ propeller:0.14, chef:0.36, pptam:0.7 };
+  const HAIR_HANG={ fedora:0.7, panama:0.7, cowboy:0.7, scarecrow:0.7, straw:0.7 };   // how much lower long hair starts under a wide brim
+  // the course golfer's lining under a hat that sits on the hair or whose art stops short at the sides, from the brim up: [which of the hat's own colours, from, to]
+  // on the head, and for the party hat's stripes and the propeller beanie's panels from, to across it
   const HAT_LINING={ santa:[[0,0.3,0.62],[1,0.62,9]], elf:[[0,0.33,0.44],[2,0.44,0.66],[0,0.66,9]],
     wizard:[[1,0.28,0.46],[0,0.46,9]], witch:[[0,0.3,0.76],[3,0.76,0.87],[0,0.87,9]], beret:[[0,0.12,0.22],[1,0.22,0.33],[0,0.33,0.985],[1,0.985,9]],
-    party:[[0,0.55,0.62],[1,0.62,0.72],[2,0.72,9,-9,-0.13],[0,0.72,9,-0.13,0.34],[3,0.72,9,0.34,9]] };
+    party:[[0,0.55,0.62],[1,0.62,0.72],[2,0.72,9,-9,-0.13],[0,0.72,9,-0.13,0.34],[3,0.72,9,0.34,9]],
+    chef:[[0,0.12,9]], propeller:[[3,0.11,0.22],[4,0.22,9,-9,-0.34],[1,0.22,9,-0.34,0.11],[2,0.22,9,0.11,0.56],[0,0.22,9,0.56,9]] };
   function draw(look,aimDeg,kind,poseKey){
     if(kind==='walk'){ setEl(MO?MO.EL:WALK_EL); try{ return draw0(look,aimDeg,kind,poseKey); } finally{ setEl(26); } }
     return draw0(look,aimDeg,kind,poseKey); }
@@ -2616,11 +2629,10 @@
     const closed=!!novel&&(!(typeof PXG_HAT_OPEN!=='undefined'&&PXG_HAT_OPEN[novel])||!!(MO&&HAT_MODEL[novel]&&HAT_OVER_HAIR[novel]));
     const hs=look.hairStyle||'short'; M.hairStyle=hs; M.hairK=closed?1.06:hs==='afro'?1.32:hs==='curly'?1.08:1.03;   // a band sits on the hair, not in it
     if(MO&&novel==='knight') M.noHair=true;   // the great helm covers every hair
+    M.hairUp=HAIR_UP_MENU[novel]; M.hairHang=HAIR_HANG[novel];   // the first is read by the menu golfer's hair only, the second by the course golfer's
     const parts=M.parts.concat(hairHat(M,L,closed));
     if(novel){ const cfg=HAT3D[novel]||{}, pal=PXG_HERITAGE_HAT_PAL[novel]||null;
-      if((MO||HAT_COURSE[novel])&&HAT_MODEL[novel]) { parts.push(...HAT_MODEL[novel](M,hatColours(PXG_HATS[novel],pal,P),pal||{}));
-        // the course hair stops short of the gingerbread hat's ledge behind, and a strip of bare head showed: the hair runs up under it
-        if(!MO&&novel==='gingerhouse'){ const {hc,look:g,hup,Lf,hr}=M; parts.push(ellipsoid(hc,[g,hup,Lf],[hr*1.03,hr*1.05,hr*1.03],'hair',{gloss:1,bias:-.08,cut:l=>l[0]<0.22&&l[1]>0.05&&l[1]<0.34})); } }
+      if((MO||HAT_COURSE[novel])&&HAT_MODEL[novel]) { parts.push(...HAT_MODEL[novel](M,hatColours(PXG_HATS[novel],pal,P),pal||{})); }
       else if(cfg.ring) parts.push(...haloParts(M,Object.assign({},P,pal||{})));
       else { const hv=hull(PXG_HATS[novel],ch=>{ if('sjxhi'.indexOf(ch)>=0&&!(pal&&pal[ch])) return null;   // the face and hair under a brim are the model's own
           return roleFor(ch,pal,P,false); },M,cfg); parts.push(hv);
@@ -2632,6 +2644,8 @@
         // the profile head is a little shorter than the model's, so a closed hat's crown is domed over the top
         if(closed&&hv.crownRole&&!cfg.flat){ const {hc,look:g,hup,Lf,hr}=M, cut=Math.max(-0.2,hv.brimU/(hr*1.07));
           parts.push(ellipsoid(add(hc,sc(hup,0.3)),[g,hup,Lf],[hr*1.07,hr*1.07,hr*1.06],hv.crownRole.m,{dt:hv.crownRole.dt||0,gloss:1,cut:l=>l[1]>cut})); } } }
+    // the course hair stops low under a closed hat, and a strip of bare head showed between them: the hair runs up under the hat
+    if(!MO&&HAIR_UP[novel]){ const {hc,look:g,hup,Lf,hr}=M, hi=HAIR_UP[novel]; parts.push(ellipsoid(hc,[g,hup,Lf],[hr*1.03,hr*1.05,hr*1.03],'hair',{gloss:1,bias:-.08,cut:l=>l[0]<0.22&&l[1]>0.05&&l[1]<hi})); }
     const ew=look.eyewear&&PXG_EYEWEAR&&PXG_EYEWEAR[look.eyewear]?look.eyewear:'';
     if(ew){ const map=PXG_EYEWEAR[ew], LENS='EOPQRaefry'; let mn=99,mx=-1,nL=0,nR=0,ly=99; const cnt={};
       for(let y=0;y<map.length;y++){ const row=map[y]; for(let x=0;x<row.length;x++){ const c=row[x]; if(c==='.'||c===' ') continue;
