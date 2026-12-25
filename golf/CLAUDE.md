@@ -138,7 +138,7 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
   (`ftClosetOn`, `body.ftcloset`); a new career's setup does not.
 - **The home is one composition, measured** (`fthPlace`): the top row, the logo, the two big buttons, then the golfer in all that is
   left. A new thing on the home goes in the top row, the Today sheet or the row of notes, never floating on the scene. The big
-  buttons play; the hubs are the tab bar's on a phone and the arrow's on a desktop.
+  buttons open the hubs (the owner, 2026-12-25), one target each, and never start a round. Their small line says where he is.
 - **The home's picture is a season base, a world's corner and its turning piece**, keyed by `tkSeason()`, `passDressNow()` and the
   world. A season with no row in `FTH_VIEW` is summer. Only the player's own are fetched, under 350 KB on a phone.
 - The login gift on the First Tee waits to be claimed (`bag_login_pend`, `claimLoginGift`). Never pay it on sight there.

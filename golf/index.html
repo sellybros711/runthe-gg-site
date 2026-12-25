@@ -16674,7 +16674,7 @@ function fthToday(){ const box=$(`<div class="fth-sheet"></div>`), pinsEl=ftShee
       b.onclick=()=>{ S.ftSheetOpen=false; if(n) startDailyChallenge(); else { S.overlay='account'; S.acctMode='signup'; S.acctErr=''; render(); } }; pinsEl.querySelector('.ft-rows').appendChild(b); } }catch(e){}
   box.appendChild(pinsEl); return box; }
 // today's course in the game's own name for it, and a shorter one for a button with no room
-function fthCourse(){ try{ const n=DAILY_COURSES[dailyCourseKey(todayKey())].v; return [n, n.replace(/\s*\(.*\)$/,'').replace(/ (Golf (Club|Links)|Country Club|Athletic Club|Club & Lodge)$/,'')]; }catch(e){ return ['Today\'s course','Today']; } }
+function fthCourse(){ try{ const n=DAILY_COURSES[dailyCourseKey(todayKey())].v; return [n, n.replace(/\s*\(.*\)$/,'').replace(/ (Golf (Club|Links)|Country Club|Athletic Club|Club & Lodge)$/,'')]; }catch(e){ return ['Play 18','Play 18']; } }
 function scrTitle(){
   if(!S.daily) restoreProfileIdentity();   // a Legend round swaps the look to the legend's; the home must show the player's own
   reconcileDailyAttempts();
@@ -16687,17 +16687,16 @@ function scrTitle(){
   root.appendChild(fthScene(size,theme));
   const pins=ftPins(); root.appendChild(fthTop(pins,desk,land));
   root.appendChild($(`<h1 class="ft-word fth-logo" aria-label="Run The Tour"><i style="background-image:url(${fthURL('logo-'+fthSeason().look+'.png')})"></i></h1>`));
-  // THE TWO WAYS IN. Each plays what its line says (ftProPlay, ftPuttPlay: the round, or whatever was left half done). The
-  // hub is one tap away: the tab bar on a phone, the arrow on the button's end on a desktop.
-  const pp=ftProPlay(), door=(side,name,icon,o,lines,aria,hub)=>{ const d=$(`<div class="ft-door ${side}" data-side="${side}"><button type="button" class="ft-play" aria-label="${esc(aria)}"><span class="fth-ic" aria-hidden="true">${icon}</span><span class="ft-pl"><b class="ft-dt">${name}</b><small></small></span>${fthSnowcap()}</button>${desk?`<button type="button" class="ft-hub" aria-label="${esc(hub)}" title="${esc(hub.split(':')[0])}"><i class="ft-chev" aria-hidden="true"></i></button>`:''}</div>`);
-    const sm=d.querySelector('small'); sm._lines=lines; sm._said=sm.innerHTML=lines[0]; d.querySelector('.ft-play').onclick=o; const h=d.querySelector('.ft-hub'); if(h) h.onclick=()=>ftGo(side==='pro'?'protour':'putthub'); return d; };
-  const crs=fthCourse(), play18=pp.verb==='Play 18', dot=' <i>·</i> ';
-  root.appendChild(door('pro','Pro Tour',FTH_FLAG,pp.go, play18?(desk?crs.map(c=>'Play 18'+dot+`<span class="fth-cut">${esc(c)}</span>`):['Play 18 today','Play 18']):[esc(pp.verb)+dot+esc(pp.sub),esc(pp.sub)],
-    `Pro Tour. ${pp.verb}: ${play18?crs[0]:pp.sub}`,'Open Pro Tour: career, head to head and Play 18'));
-  if(putt){ const pz=ftPuttPlay(m), hole=pz.sub.replace(' · ',dot), n=/^Hole (\d+)$/.exec(pz.sub), W=window.RTT_PUTT, at=n&&W.WORLDS&&W.WORLDS[Math.floor((n[1]-1)/W.PER)], world=at?at.name:'', L=m?ftLives(m.lives,m.max):'';
+  // THE TWO WAYS IN. Each big button is a door: one target, and it opens its hub (the owner, 2026-12-25: "the big buttons
+  // should open the hubs"). Its small line only says where he is: today's course or his career (ftProPlay), his hole and lives.
+  const pp=ftProPlay(), door=(side,name,icon,lines,aria)=>{ const hub=side==='pro'?'protour':'putthub', d=$(`<div class="ft-door ${side}" data-side="${side}"><button type="button" class="ft-play" aria-label="${esc(aria)}"><span class="fth-ic" aria-hidden="true">${icon}</span><span class="ft-pl"><b class="ft-dt">${name}</b><small></small></span>${desk?'<i class="ft-chev" aria-hidden="true"></i>':''}${fthSnowcap()}</button></div>`);
+    const sm=d.querySelector('small'); sm._lines=lines; sm._said=sm.innerHTML=lines[0]; d.querySelector('.ft-play').onclick=()=>{ try{ track('home_open_'+hub); }catch(e){} ftGo(hub); }; return d; };
+  const crs=fthCourse(), play18=pp.verb==='Play 18', dot=' <i>·</i> ', cut=c=>`<span class="fth-cut">${esc(c)}</span>`;
+  root.appendChild(door('pro','Pro Tour',FTH_FLAG, play18?[...(desk?crs:crs.slice(1)).map(c=>'Today: '+cut(c)),cut(crs[1]),'Today\'s course']:[esc(pp.sub)], `Pro Tour. ${play18?'Today: '+crs[0]:pp.sub}`));
+  if(putt){ const at0=ftPuttAt(m), hole=at0.replace(' · ',dot), n=/^Hole (\d+)$/.exec(at0), W=window.RTT_PUTT, at=n&&W.WORLDS&&W.WORLDS[Math.floor((n[1]-1)/W.PER)], world=at?at.name:'', L=m?ftLives(m.lives,m.max):'';
     const spin=`<img alt="" onerror="this.remove()" src="${fthURL(`spin-${theme}-${fthSeason().look}-${size}.png`)}">`;
-    root.appendChild(door('putt','Putt Putt'+(puttNewTag()?'<span class="ft-new">New</span>':''),spin,()=>{ try{ track('home_play_putt'); }catch(e){} openPutt(); },
-      [...(desk&&world?[world,world.replace(/^(Through )?[Tt]he /,'')].map(w=>`<span class="fth-cut">${esc(w)}</span>`+dot):[]),''].map(w=>w+`<span>${hole}</span>`+L).concat(`<span>${hole.replace('Hole ','')}</span>`+L), `Putt Putt. ${pz.verb}: ${world?world+', ':''}${pz.sub}${m?`. ${m.lives|0} of ${m.max||9} lives`:''}`,'Open Putt Putt: worlds, the Daily Hole and the Members Tour')); }
+    root.appendChild(door('putt','Putt Putt'+(puttNewTag()?'<span class="ft-new">New</span>':''),spin,
+      [...(desk&&world?[world,world.replace(/^(Through )?[Tt]he /,'')].map(w=>cut(w)+dot):[]),''].map(w=>w+`<span>${hole}</span>`+L).concat(`<span>${hole.replace('Hole ','')}</span>`+L), `Putt Putt. ${world?world+', ':''}${at0}${m?`. ${m.lives|0} of ${m.max||9} lives`:''}`)); }
   // YOUR GOLFER on the tee, and his bag. He opens the closet, the bag opens his clubs
   const bag=$(`<button type="button" class="fth-bag" aria-label="Your bag. Open your clubs"><img src="${fthURL('bag.png')}" alt=""></button>`); bag.onclick=()=>ftCloset('club');
   const fig=$(`<button type="button" class="ft-fig" aria-label="Your golfer. Open the closet"><span class="fth-halo"></span>${pxFigureHTML(modeLook(S.look),300)}</button>`); fig.onclick=()=>ftCloset();
@@ -16740,11 +16739,11 @@ function ftSheetOut(e){ if(!S.ftSheetOpen || S.screen!=='title') return; const t
   if(!t || !t.closest || t.closest('.ft-pop,.ft-sheetbox,.ft-tdpins')) return;
   S.ftSheetOpen=false; setTimeout(()=>{ try{ if(!S.ftSheetOpen && S.screen==='title' && document.querySelector('.ft-home .ft-pop,.ft-home .ft-sheetbox')) render(); }catch(x){} },0); }
 try{ window.addEventListener('keydown', ftSheetKey, true); document.addEventListener('click', ftSheetOut, true); }catch(e){}
-// What the Pro Tour's gold button does, in words: the verb and what it plays. It resumes what you were last doing if it is
+// What the Pro Tour hub's gold button does, in words: the verb and what it plays (the home's button shows the second half). It resumes what you were last doing if it is
 // still worth doing (homeHeroPick), so a new player and a guest get today's Play 18, never a "resume" of nothing.
 function ftProPlay(){
   try{ const list=homeModeList().filter(m=>['career','daily','spot'].includes(m.id)), hero=homeHeroPick(list), cs=careerSaveInfo(), ri=resumeInfo();
-    const go=(fn)=>()=>{ try{ track('home_play_pro',{mode:hero&&hero.id}); }catch(e){} fn(); };
+    const go=(fn)=>()=>{ try{ track('protour_play',{mode:hero&&hero.id}); }catch(e){} fn(); };
     if(hero && hero.id==='daily') return {verb:'Play 18', sub:'Today\'s course', go:go(startDailyChallenge)};
     if(hero && hero.id==='spot') return {verb:'Play', sub:'The Spotlight', go:go(startSpotlight)};
     if(hero && hero.id==='career'){
@@ -16754,13 +16753,11 @@ function ftProPlay(){
     }
   }catch(e){}
   return {verb:'Play', sub:'Pro Tour', go:()=>ftGo('protour')}; }
-// What Putt Putt's gold button does, in words. Opening Putt Putt goes straight back into a hole left half played
-// (putt.js resumeCur, on any tour), so the button names that hole; otherwise the world opens on the next hole.
-function ftPuttPlay(m){
+// Where he is in Putt Putt, in words: the hole left half played (on any tour), otherwise his next hole
+function ftPuttAt(m){
   try{ const T=(window.RTT_PUTT&&window.RTT_PUTT.TOURS)||{}, raw=localStorage.getItem(acctKey('bag_ppt_v1')), c=raw?(JSON.parse(raw)||{}).cur:null, t=c&&T[c.tid];
-    if(t && c.b && c.n>=1 && (!t.levels || c.n<=t.levels.length)) return {verb:'Continue', sub:(c.tid==='main'?'':(c.tid==='members'?'Members':t.name)+' · ')+'Hole '+c.n}; }catch(e){}
-  if(!m) return {verb:'Play', sub:'Putt Putt'};
-  return m.lv>1?{verb:'Continue', sub:'Hole '+m.lv}:{verb:'Play', sub:'Hole 1'}; }
+    if(t && c.b && c.n>=1 && (!t.levels || c.n<=t.levels.length)) return (c.tid==='main'?'':(c.tid==='members'?'Members':t.name)+' · ')+'Hole '+c.n; }catch(e){}
+  return m?'Hole '+Math.max(1,m.lv|0):'Mini golf'; }
 /* THE HOME FITS ITS WINDOW. Everything is placed from the one above it, and nothing is guessed: the top row, the logo (whole
    screen pixels a cell), the two buttons, then your golfer in all that is left above the bar (or the dock) and the row
    of notes. The picture follows: his feet are the point it is drawn for. A wide window is fitted by height, so a
@@ -16956,13 +16953,12 @@ body:has(.fth[data-view=harvest]) #rttnav{background:linear-gradient(180deg,#4e2
 .fth-pp{display:inline-flex;align-items:center;padding:0 calc(16px*var(--u)) 0 calc(12px*var(--u));border-radius:0 99px 99px 0;background:#fff6dc;color:#235029;border-left:1.500px dashed rgba(60,60,60,.45);font:800 max(14px,calc(17px*var(--u)))/1 var(--body)}
 .fth-pass .fth-badge{top:-6px;right:0}
 .fth-n1 .ft-pennant .ft-pd,.fth-n2 .ft-pennant .ft-pt{display:none}.fth-n2 .fth-pg b,.fth-n3 .fth-pips{display:none}.fth-n3 .ft-pennant{padding:0 12px}
-.fth-d .ft-door .ft-play{--d:calc(8px*var(--u));gap:calc(14px*var(--u));padding:0 calc(64px*var(--u)) 0 calc(18px*var(--u));border-radius:calc(22px*var(--u))}
+.fth-d .ft-door .ft-play{--d:calc(8px*var(--u));gap:calc(14px*var(--u));padding:0 calc(26px*var(--u)) 0 calc(18px*var(--u));border-radius:calc(22px*var(--u))}
 .fth-d .fth-ic{width:calc(70px*var(--u));height:calc(70px*var(--u))}.fth-d .fth-ic svg{width:100%;height:100%}.fth-d .fth-ic img{width:106%;height:106%}
 .fth-d .ft-pl{gap:calc(9px*var(--u))}.fth-d .ft-pl .ft-dt{font-size:calc(42px*var(--u));letter-spacing:.045em}
 .fth-d .ft-pl small{font-size:max(14px,calc(17px*var(--u)));gap:calc(6px*var(--u))}
 .fth-d .ft-door .ft-new{font-size:calc(12px*var(--u));padding:calc(4px*var(--u)) calc(6px*var(--u))}
-.fth-d .ft-door .ft-hub{position:absolute;z-index:2;right:calc(9px*var(--u));top:50%;width:max(44px,calc(48px*var(--u)));height:max(44px,calc(72px*var(--u)));margin-top:min(-22px,calc(-36px*var(--u)));display:grid;place-items:center;padding:0;border-radius:calc(15px*var(--u));background:rgba(0,0,0,.13);box-shadow:inset 0 0 0 1.500px rgba(0,0,0,.14)}
-.fth-d .ft-door .ft-hub:hover{background:rgba(255,255,255,.3)}.fth-d .ft-hub .ft-chev{width:calc(12px*var(--u));height:calc(12px*var(--u));border-width:calc(4px*var(--u)) calc(4px*var(--u)) 0 0;border-color:#3a2206;margin:0 calc(5px*var(--u)) 0 0}.fth-d .ft-door.putt .ft-chev{border-color:#fff}
+.fth-d .ft-door .ft-chev{width:calc(12px*var(--u));height:calc(12px*var(--u));border-width:calc(4px*var(--u)) calc(4px*var(--u)) 0 0;border-color:currentColor;margin:0;opacity:.8}
 .fth-d .fth-cap{left:calc(15px*var(--u));right:calc(15px*var(--u));top:calc(-8px*var(--u));height:calc(19px*var(--u))}
 .fth-dock{position:absolute;z-index:14;left:50%;transform:translateX(-50%);bottom:calc(13px*var(--u) + var(--sticky-ad-h,0px));display:flex;gap:calc(3px*var(--u));padding:calc(4px*var(--u));border-radius:calc(20px*var(--u))}
 .fth-dock button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(5px*var(--u));width:max(72px,calc(92px*var(--u)));height:max(46px,calc(58px*var(--u)));padding:0;border-radius:calc(16px*var(--u));background:none;border:0;overflow:visible}
@@ -17349,7 +17345,7 @@ function ftLives(lives,max){ lives=lives|0; max=max||9;
   return `<span class="ft-lives${lives>0?'':' out'}" aria-hidden="true"><svg viewBox="0 0 11 10" shape-rendering="crispEdges"><path fill="#5a0c14" d="M1 1h4v1h1V1h4v4H9v1H8v1H7v1H6v1H5V8H4V7H3V6H2V5H1z"/><path fill="#ff4d5a" d="M2 1h2v1h1v1h1V2h1V1h2v1h1v2H9v1H8v1H7v1H6v1H5V7H4V6H3V5H2V4H1V2h1z"/><path fill="#ffc0c0" d="M2 2h2v1H3v1H2z"/></svg><span>${lives}/${max}</span></span>`; }
 
 /* ── PRO TOUR: one gold button, the career as the flagship, everything else a row (the owner's pick C, 2026-12-02).
-   The gold button plays what the home's Pro Tour button plays (ftProPlay). Career is never a row: it is the big card,
+   The gold button plays what ftProPlay says, and the home's Pro Tour button names the same thing. Career is never a row: it is the big card,
    and when the gold button is "Continue · Career" the button lives on that card. Play 18 (when it is not the gold
    button), Head to Head and the Spotlight are rows, the tools a grid, the ad at the foot. ── */
 function ptCareerState(){ const cs=careerSaveInfo(), ri=resumeInfo();

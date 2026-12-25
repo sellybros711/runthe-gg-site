@@ -3,10 +3,11 @@
  *   (nohup python3 -m http.server 8099 &)
  *   node golf/check-home.mjs
  *
- *   DOORS    PRO TOUR and PUTT PUTT each say what they play (Play 18 and today's course for a new player or a guest, Continue
- *            with the career's year, the draft or the hole it resumes) and play it. Putt Putt names the hole left half
- *            played, on whichever tour, before the next hole, and its lives are in its button. Each hub is one tap away: the
- *            tab bar on a phone, the arrow on the button's end on a desktop.
+ *   DOORS    PRO TOUR opens the Pro Tour hub and PUTT PUTT the Putt Putt hub, by a click, a tap and the keyboard, on a phone,
+ *            a phone held sideways and a desktop, whatever the player has going on (the owner, 2026-12-25). Each is one target,
+ *            and nothing on the home's face starts a round. The small line only says where he is: today's course, the
+ *            career's year, the draft or the hole he is on. Putt Putt names the hole left half played, on whichever tour,
+ *            before the next hole, and its lives are in its button.
  *   TODAY    the today button counts the pins ("0/4") and opens the Today sheet: the bag tag, every pin, the pass card with
  *            what it holds, its price and the days left. The pass is also sold on the home itself: the ticket on a desktop, the
  *            tab bar's Pass button on a phone, each with the tier and the price.
@@ -87,9 +88,9 @@ const FIT = ([il, ir]) => {
   const ad = document.querySelector('[data-ad-zone="sticky"]'), foot = nav ? nav.t : ad && ad.offsetHeight ? R(ad).t : innerHeight;
   bx.forEach(([n, a], i) => { bx.slice(i + 1).forEach(([m, c]) => { if (hit(a, c)) over.push(n + ' on ' + m); });
     if (a.t < -.5 || a.b > foot + .5 || a.l < il - .5 || a.r > innerWidth - ir + .5 || (disc && hit(a, disc))) off.push(n); });
-  seen('.fth-tb > button,.ft-door .ft-play,.ft-door .ft-hub,.fth-dock button,.ft-cbbuy,.ft-cbtop,.ft-cbx,.ft-cd').forEach((e) => { const r = R(e); const h = r.h, w = r.w; if (h < 43.5 || w < 43.5) small.push((e.className || e.textContent) + ' ' + Math.round(w) + 'x' + Math.round(h)); });
+  seen('.fth-tb > button,.ft-door .ft-play,.fth-dock button,.ft-cbbuy,.ft-cbtop,.ft-cbx,.ft-cd').forEach((e) => { const r = R(e); const h = r.h, w = r.w; if (h < 43.5 || w < 43.5) small.push((e.className || e.textContent) + ' ' + Math.round(w) + 'x' + Math.round(h)); });
   seen('.ft-door small,.ft-door .ft-pl,.ft-door .fth-cut,.ft-door .ft-dt,.ft-pennant,.ft-cd,.ft-cb,.ft-cbtop,.ft-cbbuy,.fth-chip,.fth-coins,.fth-pass').forEach((e) => { if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') cut.push(e.className || e.textContent); });
-  seen('.ft-door').forEach((d) => { const b = R(d.querySelector('.ft-play')), h = d.querySelector('.ft-hub'), rt = h ? R(h).l : b.r; d.querySelectorAll('.ft-dt,small,.ft-lives').forEach((e) => { const r = document.createRange(); r.selectNodeContents(e); const x = r.getBoundingClientRect(), y = e.getBoundingClientRect(); if (x.right > rt + .5 || y.bottom > b.b || y.top < b.t || x.left < b.l) cut.push('words out of ' + d.dataset.side); }); });
+  seen('.ft-door').forEach((d) => { const b = R(d.querySelector('.ft-play')), h = d.querySelector('.ft-chev'), rt = h ? R(h).l : b.r; d.querySelectorAll('.ft-dt,small,.ft-lives').forEach((e) => { const r = document.createRange(); r.selectNodeContents(e); const x = r.getBoundingClientRect(), y = e.getBoundingClientRect(); if (x.right > rt + .5 || y.bottom > b.b || y.top < b.t || x.left < b.l) cut.push('words out of ' + d.dataset.side); }); });
   // the order down the screen: the top row, the logo, the buttons, the golfer. Sideways he stands beside them
   const g = (n) => (bx.find((x) => x[0] === n) || [])[1], L = g('logo'), P = g('pro'), Q = g('putt'), G = g('golfer'), top = R(home.querySelector('.fth-tb')), land = home.classList.contains('fth-l');
   const order = !!((L || (land && ad && ad.offsetHeight)) && P && G) && (!L || L.b <= P.t) && Math.abs(P.t - (Q || P).t) < 1 && Math.abs(P.w - (Q || P).w) < 1 && (land ? (L || P).t >= top.b - 1 && G.l > (Q || P).r : G.t >= P.b && (home.classList.contains('fth-d') || L.t >= top.b));
@@ -133,37 +134,47 @@ try {
     await page.context().close();
   }
 
-  if (part('the two ways in say what they do, and do it')) {
+  if (part('the two ways in say where he is, and open their hubs')) {
   const CRS = '@course';
   const CASES = [
-    ['a guest', {}, 'Play 18: ' + CRS, 'Play: The Clubhouse, Hole 1. 9 of 9 lives', ['Play 18 · ' + CRS, 'The Clubhouse · Hole 1 9/9'], ['Play 18 today', 'Hole 1 9/9']],
-    ['a new player', { uid: 'h-new' }, 'Play 18: ' + CRS, 'Play: The Clubhouse, Hole 1. 9 of 9 lives', ['Play 18 · ' + CRS, 'The Clubhouse · Hole 1 9/9'], ['Play 18 today', 'Hole 1 9/9']],
-    ['a career in Year 3, Putt Putt on hole 23', { uid: 'h-mid', career: 3, lv: 23 }, 'Continue: Career · Year 3', 'Continue: Schoolyard, Hole 23. 9 of 9 lives', ['Continue · Career · Year 3', 'Schoolyard · Hole 23 9/9'], ['Career · Year 3', 'Hole 23 9/9']],
-    ['a draft five golfers in', { uid: 'h-draft', draft: 5 }, 'Continue: Your draft · 5 of 8', 'Play: The Clubhouse, Hole 1. 9 of 9 lives', ['Continue · Your draft · 5 of 8', 'The Clubhouse · Hole 1 9/9'], ['Your draft · 5 of 8', 'Hole 1 9/9']],
-    ['a hole left half played on the main tour', { uid: 'h-cur', lv: 23, cur: { tid: 'main', n: 7, s: 2, b: [1, 2], t: 1 } }, 'Play 18: ' + CRS, 'Continue: The Clubhouse, Hole 7. 9 of 9 lives', ['Play 18 · ' + CRS, 'The Clubhouse · Hole 7 9/9'], ['Play 18 today', 'Hole 7 9/9']],
-    ['a hole left half played on the Members Tour', { uid: 'h-mb', lv: 23, cur: { tid: 'members', n: 4, s: 1, b: [1, 2], t: 1 } }, 'Play 18: ' + CRS, 'Continue: Members · Hole 4. 9 of 9 lives', ['Play 18 · ' + CRS, 'Members · Hole 4 9/9'], ['Play 18 today', /^Members · (Hole )?4 9\/9$/]],
-    ['a broken half played hole (no ball)', { uid: 'h-bad', lv: 23, cur: { tid: 'main', n: 7 } }, 'Play 18: ' + CRS, 'Continue: Schoolyard, Hole 23. 9 of 9 lives', ['Play 18 · ' + CRS, 'Schoolyard · Hole 23 9/9'], ['Play 18 today', 'Hole 23 9/9']],
+    ['a guest', {}, 'Today: ' + CRS, 'The Clubhouse, Hole 1. 9 of 9 lives', ['Today: ' + CRS, 'The Clubhouse · Hole 1 9/9'], ['Today: ' + CRS, 'Hole 1 9/9']],
+    ['a new player', { uid: 'h-new' }, 'Today: ' + CRS, 'The Clubhouse, Hole 1. 9 of 9 lives', ['Today: ' + CRS, 'The Clubhouse · Hole 1 9/9'], ['Today: ' + CRS, 'Hole 1 9/9']],
+    ['a career in Year 3, Putt Putt on hole 23', { uid: 'h-mid', career: 3, lv: 23 }, 'Career · Year 3', 'Schoolyard, Hole 23. 9 of 9 lives', ['Career · Year 3', 'Schoolyard · Hole 23 9/9'], ['Career · Year 3', 'Hole 23 9/9']],
+    ['a draft five golfers in', { uid: 'h-draft', draft: 5 }, 'Your draft · 5 of 8', 'The Clubhouse, Hole 1. 9 of 9 lives', ['Your draft · 5 of 8', 'The Clubhouse · Hole 1 9/9'], ['Your draft · 5 of 8', 'Hole 1 9/9']],
+    ['a hole left half played on the main tour', { uid: 'h-cur', lv: 23, cur: { tid: 'main', n: 7, s: 2, b: [1, 2], t: 1 } }, 'Today: ' + CRS, 'The Clubhouse, Hole 7. 9 of 9 lives', ['Today: ' + CRS, 'The Clubhouse · Hole 7 9/9'], ['Today: ' + CRS, 'Hole 7 9/9']],
+    ['a hole left half played on the Members Tour', { uid: 'h-mb', lv: 23, cur: { tid: 'members', n: 4, s: 1, b: [1, 2], t: 1 } }, 'Today: ' + CRS, 'Members · Hole 4. 9 of 9 lives', ['Today: ' + CRS, 'Members · Hole 4 9/9'], ['Today: ' + CRS, /^Members · (Hole )?4 9\/9$/]],
+    ['a broken half played hole (no ball)', { uid: 'h-bad', lv: 23, cur: { tid: 'main', n: 7 } }, 'Today: ' + CRS, 'Schoolyard, Hole 23. 9 of 9 lives', ['Today: ' + CRS, 'Schoolyard · Hole 23 9/9'], ['Today: ' + CRS, 'Hole 23 9/9']],
   ];
-  for (const [w, h] of [[390, 844], [1440, 900]]) {
-    const page = await open('2026-12-05T16:00:00Z', w, h), desk = w > 900;
+  for (const [w, h] of [[390, 844], [844, 390], [1440, 900]]) {
+    const page = await open('2026-12-05T16:00:00Z', w, h, null, w < 900), desk = w > 900;
     for (const [who, o, pro, putt, dl, pl] of CASES) {
-      const r = await stage(page, o), line = desk ? dl : pl, same = (got, want) => want instanceof RegExp ? want.test(got) : got === want || (want.includes(CRS) && got.startsWith('Play 18 · ') && r.course.startsWith(got.slice(10)) && got.length > 13);
+      const r = await stage(page, o), line = desk ? dl : pl, same = (got, want) => want instanceof RegExp ? want.test(got) : got === want || (want.includes(CRS) && (got === 'Today\'s course' || (r.course.startsWith(got.replace(/^Today: /, '')) && got.replace(/^Today: /, '').length > 3)));
       ok(`${w}x${h}, ${who}: the buttons say "${pro.replace(CRS, r.course)}" and "${putt}", and show it`, r.pro === 'Pro Tour. ' + pro.replace(CRS, r.course) && r.putt === 'Putt Putt. ' + putt && same(r.proLine, line[0]) && same(r.puttLine, line[1]), r);
     }
     let r = await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
     ok(`${w}x${h}: PRO TOUR and PUTT PUTT share a line and a size, with the lives in Putt Putt's button`, r.names.length === 2 && /^Pro Tour$/.test(r.names[0][0]) && /^Putt Putt/.test(r.names[1][0]) && r.names[0][1] === r.names[1][1] && r.names[0][2] === r.names[1][2] && r.lives === '9/9' && r.sw === r.vw, r);
-    const go = await page.evaluate((desk) => { const out = {}, home = () => { S.overlay = null; S.screen = 'title'; render(); }, hub = (d, n) => (desk ? document.querySelector('.ft-door.' + d + ' .ft-hub') : document.querySelector('#rttnav [data-nav="' + n + '"]')).click();
-      hub('pro', 'protour'); out.proHub = S.screen; home(); hub('putt', 'putthub'); out.puttHub = S.screen; home();
-      document.querySelector('.ft-door.pro .ft-play').click(); document.querySelector('.ft-door.putt .ft-play').click(); out.calls = window.__calls.join(',');
-      out.hubs = [].map.call(document.querySelectorAll('.ft-door .ft-hub'), (e) => e.getAttribute('aria-label').split(':')[0]).join(); out.tab = [].map.call(document.querySelectorAll('.ft-door button'), (e) => e.tabIndex).join();
+    // every state, pressed for real: the hub, and no round
+    const wrong = [], OUT = () => { const was = RTT_PUTT.summary; window.__was = was; RTT_PUTT.summary = (h) => Object.assign(was(h), { lives: 0, refillAt: Date.now() + 36e5 }); render(); };
+    for (const [who, o] of [...CASES, ['out of lives', { uid: 'h-out', lv: 23, out: true }]]) for (const [side, scr] of [['pro', 'protour'], ['putt', 'putthub']]) for (const how of ['press', 'Enter', 'Space']) {
+      await stage(page, o); if (o.out) await page.evaluate(OUT); const q = '.ft-door.' + side + ' .ft-play';
+      const said = await page.evaluate(() => [typeof track === 'function' && (window.__ev = [], window.__tr = window.__tr || track, track = function (n) { window.__ev.push(n); }) && 1, document.querySelector('.ft-door.putt .ft-lives').innerText.trim()]);
+      if (how === 'press') { const at = await page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.right - 14, r.top + r.height / 2]; }, q); desk ? await page.mouse.click(...at) : await page.touchscreen.tap(...at); } else { await page.focus(q); await page.keyboard.press(how); }
+      await page.waitForTimeout(60);
+      const r = await page.evaluate(() => { const o = { scr: S.screen, ov: S.overlay, calls: window.__calls.join(), hub: !!document.querySelector('.ft-' + S.screen), pt: !!document.querySelector('.pt-ov'), ev: window.__ev.filter((n) => /^(home|protour|putthub|putt)_/.test(n)).join() }; track = window.__tr; if (window.__was) { RTT_PUTT.summary = window.__was; window.__was = null; } return o; });
+      if (r.scr !== scr || r.ov || r.calls || !r.hub || r.pt || r.ev !== 'home_open_' + scr || (o.out && !/^0\//.test(said[1]))) wrong.push([who, side, how, r, said]);
+    }
+    ok(`${w}x${h}: PRO TOUR opens the Pro Tour hub and PUTT PUTT the Putt Putt hub, by a ${desk ? 'click' : 'tap'} (at the button's end), Enter and Space, in all ${CASES.length + 1} states, and no round starts`, !wrong.length, wrong.slice(0, 3));
+    await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
+    const go = await page.evaluate((desk) => { const out = {}, home = () => { S.overlay = null; S.screen = 'title'; render(); };
+      out.one = [].map.call(document.querySelectorAll('.ft-door'), (d) => d.querySelectorAll('button,a,[tabindex],[role="button"]').length + ' ' + d.querySelector('button').tabIndex + ' ' + d.querySelectorAll('.ft-chev').length).join();
+      if (!desk) { const tab = (n) => document.querySelector('#rttnav [data-nav="' + n + '"]').click(); tab('protour'); out.tabs = S.screen; home(); tab('putthub'); out.tabs += ' ' + S.screen; home(); }
+      // everything else on the home's face, pressed one by one: none of it starts a round either
+      const n = document.querySelectorAll('.ft-home button').length; for (let i = 0; i < n; i++) { const e = document.querySelectorAll('.ft-home button')[i]; if (e && !e.matches('.ft-cbbuy')) e.click(); S.ftSheetOpen = false; S.setupEdit = false; home(); } out.n = n; out.calls = window.__calls.join();
       document.querySelector('.ft-fig').click(); out.fig = S.screen + ' ' + S.setupCat; home(); document.querySelector('.fth-bag').click(); out.bag = S.screen + ' ' + S.setupCat; home();
       document.querySelector('.fth-rb').click(); out.menu = S.overlay; home(); document.querySelector('.fth-coins').click(); out.coins = S.overlay + ' ' + S.shopSec; home(); return out; }, desk);
-    ok(`${w}x${h}: each hub is one tap away (${desk ? 'the arrow on its button' : 'the tab bar'})`, go.proHub === 'protour' && go.puttHub === 'putthub' && (!desk || go.hubs === 'Open Pro Tour,Open Putt Putt'), go);
-    ok(`${w}x${h}: the buttons resume the career and open Putt Putt, and the keyboard reaches everything on them`, go.calls === 'career,putt' && go.tab === (desk ? '0,0,0,0' : '0,0'), go);
+    ok(`${w}x${h}: each big button is one target${desk ? ', its arrow only a picture' : ', and the tab bar opens the same hubs'}`, go.one === (desk ? '1 0 1,1 0 1' : '1 0 0,1 0 0') && (desk || go.tabs === 'protour putthub'), go);
+    ok(`${w}x${h}: nothing on the home's face starts a round`, go.n > 5 && go.calls === '', go);
     ok(`${w}x${h}: the golfer opens his closet, the bag his clubs, and the menu and the coins their pages`, go.fig === 'setup shirt' && go.bag === 'setup club' && go.menu === 'menu' && go.coins === 'shop packs', go);
-    await stage(page, {});
-    await page.evaluate(() => document.querySelector('.ft-door.pro .ft-play').click());
-    ok(`${w}x${h}: a guest's Play 18 starts today's round`, (await page.evaluate(() => window.__calls.join(','))) === 'play18');
     if (desk) {
       const d = await page.evaluate(() => { const out = {}; for (const [k, f] of [['closet', () => S.screen + (S.setupEdit ? ' ' + S.setupCat : '')], ['clubs', () => S.screen + ' ' + S.setupCat], ['shop', () => S.overlay], ['leaders', () => S.overlay], ['me', () => S.screen]]) { document.querySelector('.fth-dock .fth-' + k).click(); out[k] = f(); S.overlay = null; S.setupEdit = false; S.screen = 'title'; render(); }
         out.words = [].map.call(document.querySelectorAll('.fth-dock b'), (e) => e.textContent).join(); return out; });
@@ -192,6 +203,24 @@ try {
       const d = x.getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) out.n++; return out; }));
     let r = []; for (let t = 0; t < 40; t++) { r = await tiles(); if (r.length === 8 && r.every((x) => x.n > 60)) break; await page.waitForTimeout(200); }
     ok(`${w}x${h}, worker ${warm ? 'ready' : 'still starting'}: all eight tiles are drawn, with no scroll or tap`, r.length === 8 && r.every((x) => x.n > 60), r);
+    await page.context().close();
+  }
+
+  if (part('every course fits the Pro Tour button')) for (const [w, h] of [[360, 640], [390, 844], [667, 375], [900, 600], [1440, 900]]) {
+    const page = await open('2026-12-05T16:00:00Z', w, h, null, w < 900); await stage(page, {});
+    const r = await page.evaluate(() => { const was = dailyCourseKey, cut = [], bare = [], keys = Object.keys(DAILY_COURSES); for (const k of keys) { dailyCourseKey = () => k; render(); const e = document.querySelector('.ft-door.pro small'), t = e.innerText.replace(/\s+/g, ' ').trim(), n = t.replace(/^Today: /, '');
+      if (e.scrollWidth > e.clientWidth + 1 || [].some.call(e.querySelectorAll('.fth-cut'), (c) => c.scrollWidth > c.clientWidth + 1)) cut.push(t); if (!DAILY_COURSES[k].v.startsWith(n)) bare.push(t); } dailyCourseKey = was; return { n: keys.length, cut, bare }; });
+    ok(`${w}x${h}: all ${r.n} courses, none cut, and nearly all by name`, r.n > 50 && !r.cut.length && r.bare.length <= 4 && r.bare.every((t) => t === "Today's course"), r);
+    await page.context().close();
+  }
+
+  // what the big buttons used to start is one tap further in: the hub's gold button (openPutt and the rest are STAGE's)
+  if (part('the round is on the hub')) for (const [w, h] of [[390, 844], [844, 390], [1440, 900]]) {
+    const page = await open('2026-12-05T16:00:00Z', w, h, null, w < 900);
+    for (const [who, o, want] of [['a guest', {}, 'play18'], ['a career', { uid: 'h-mid', career: 3, lv: 23 }, 'career'], ['a draft', { uid: 'h-draft', draft: 5 }, 'draft']]) {
+      await stage(page, o); const got = await page.evaluate(() => { document.querySelector('.ft-door.pro .ft-play').click(); document.querySelector('.pt-gold').click(); S.overlay = null; S.screen = 'title'; render(); document.querySelector('.ft-door.putt .ft-play').click(); document.querySelector('.pph-go').click(); return window.__calls.join(' '); });
+      ok(`${w}x${h}, ${who}: the big button, then the hub's gold button, plays`, got === want + ' putt{"tour":"main"}', got);
+    }
     await page.context().close();
   }
 
