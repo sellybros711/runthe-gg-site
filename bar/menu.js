@@ -3,7 +3,7 @@
  * in leather. Its own file because nobody reads it in the first seconds: it comes with the Staff page. `lent` is the night (never kept) and the page's helpers.
  *
  * It sends commands and draws what they did, no more. Every rule about a price is in sim.js, every number in config.js. */
-import { menuOf, lineOpen, needsOf, unlockInfo, vibeProfile, markRange, markAll, famOf, platesOf, biteOf, nameOk, cleanName, command, cashNow } from './sim.js?v=108';
+import { menuOf, lineOpen, needsOf, unlockInfo, vibeProfile, markRange, markAll, famOf, platesOf, biteOf, nameOk, cleanName, command, cashNow } from './sim.js?v=109';
 
 /* ---------------------------------------------------------------- the chalk hand: every letter is a few strokes, so it can be written again before your eyes.
    Ten units is a capital. [width, path] */
@@ -117,11 +117,11 @@ const CSS = String.raw`
 .mWhy{margin:2px 0 8px;text-align:center;line-height:1.35;font-size:var(--mt)}
 .mck .mWhy{color:var(--mA)}.mcd .mWhy{font-style:italic;color:var(--mA)}
 
-/* what is pinned to it: tomorrow's special and the happy hour */
-.mPins{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;margin:4px 0 6px;align-items:stretch}
-.mPins>*{position:relative;min-height:98px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center!important;gap:3px;padding:12px 8px;min-width:0}
-.mPins .wide{grid-column:1/-1;min-height:56px}
-.mPins .big{font-size:22px}.mPins .mHappy .big{font-size:20px}.mPins .sm{font-size:var(--mt);line-height:1.15}
+/* what is pinned to it: tomorrow's special and the happy hour, side by side where both have room for their words, else one under the other */
+.mPins{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 6px;align-items:stretch}
+.mPins>*,.mPins>button{flex:1 1 145px;position:relative;min-height:98px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center!important;gap:3px;padding:14px;min-width:0}.mPins>.mSpec{flex-basis:170px;padding:14px 10px}.mcd .mPins>.mSpec{flex-basis:160px}
+.mPins>.wide{flex-basis:100%;min-height:56px}
+.mPins .big{font-size:22px}.mPins .mHappy .big{font-size:20px}.mPins .sm{font-size:var(--mt);line-height:1.15;text-wrap:balance}
 .mck .mPins svg.ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .mck .mSpec{color:var(--mA)}.mck .mSpec .ring{stroke:var(--mA);stroke-width:2.4}.mck .mSpec.none{color:rgba(241,240,230,.72)}.mck .mSpec.none .ring{stroke:rgba(241,240,230,.4);stroke-dasharray:5 6}
 .mck .mHappy{color:rgba(241,240,230,.72)}.mck .mHappy .ring{stroke:rgba(241,240,230,.4);stroke-width:2.2}
@@ -273,7 +273,7 @@ const CSS = String.raw`
 #deco.mcd .wk .weekline,#deco.mcd .wk .nextch{background:none;border:0;box-shadow:none}
 #deco.mn .wk .needs i{background:none;color:inherit}#deco.mcd .wk .needs i.no{color:#8c2414}#deco.mck .wk .needs i.no{color:var(--mB)}
 #deco.mn .wk .item.locked{opacity:1}#deco.mn .wk .item.locked b,#deco.mn .wk .item.locked small{opacity:.8}
-@media (max-width:360px){.mL .n{font-size:18px}.mPins{grid-template-columns:1fr}}
+@media (max-width:360px){.mL .n{font-size:18px}}
 @media (min-width:900px) and (min-height:521px){
   #deco.mn{--mt:16px}#deco.mcd::before{border-radius:20px}
   .mnu.mck{padding:18px 24px 24px}.mnu.mcd{padding:26px 32px 30px}

@@ -2055,7 +2055,10 @@ tray. It is worked out in the shader, so there is no picture to make as you step
 
 ### `function throwLight() {`
 
-The web swings with the slosh (`liquid.js`) and hurries while you pour.
+The pool swings with the slosh (`liquid.js`) and hurries while you pour.
 
-Caustics: the light that comes through a glass lands on the counter in a bright web that draws to a point and opens again. The back bar's lamps are behind the drink, so
+Caustics: the light that comes through a glass lands on the counter as a soft pool, brightest a little way out, with slow ripples in it. The back bar's lamps are behind the drink, so
 it falls toward you, where it can be seen. It has the drink's colour and grows with the pour. A dark stout lets little of it through.
+
+It was drawn at first as a real one is, a web that draws to a point and opens again. With its bright rims that read as a bow tie lying on the bar. So nothing in it has an edge now: across, along and
+at the glass it only fades, and the ripples are smooth waves. Sharp creases in a soft pool look like flames.

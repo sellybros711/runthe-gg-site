@@ -668,6 +668,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => ![...document.querySelectorAll('.bub.lv, .spotTag')].some(e => e.style.display !== 'none')), name + ': a star or a spot is over the room before anything is picked');
   /* the five tabs, the way to tomorrow and the next step's line: each whole on the screen, a thumb wide, clear of each other and of the phone's own
      edges (the home indicator, the notch), at every size of screen */
+  /* The sheet, once it has come to rest where it should be: up and on the screen, or away. A slow runner draws a frame or two a second, so the slide may not
+     have begun half a second after a tap, and a finger sent to where the sheet was then lands off the screen. Never at rest is left for the check after it to say */
+  const sheetStill = (up) => page.waitForFunction((up) => { const d = document.getElementById('deco'), r = d.getBoundingClientRect(), at = [r.left, r.top].join(), was = d.__at; d.__at = at; return at === was && !d.getAnimations().length && d.classList.contains('on') === up && (r.top < innerHeight && r.left < innerWidth) === up; }, up, { timeout: 30000, polling: 100 }).catch(() => {});
   { const cdp = canInset ? await context.newCDPSession(page) : null;
     for (const [size, inset] of [[{ width: 390, height: 844 }, {}], [{ width: 390, height: 844 }, { top: 47, bottom: 34 }], [{ width: 844, height: 390 }, {}], [{ width: 844, height: 390 }, { left: 47, right: 47, bottom: 21 }], [{ width: 1440, height: 900 }, {}]]) {
       const I = { top: 0, left: 0, right: 0, bottom: 0, ...inset };
@@ -681,13 +684,21 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
         R.forEach(([i, a], k) => { if (a.width < 43.9 || a.height < 43.9) out.push(i + ' is ' + Math.round(a.width) + ' by ' + Math.round(a.height)); if (a.left < I.left || a.top < I.top || a.right > innerWidth - I.right + 0.1 || a.bottom > innerHeight - I.bottom + 0.1) out.push(i + ' is off the screen or under its edge'); for (const [j, b] of R.slice(k + 1)) if (a.left < b.right - 0.1 && b.left < a.right - 0.1 && a.top < b.bottom - 0.1 && b.top < a.bottom - 0.1) out.push(i + ' is over ' + j); });
         const at = (e) => { const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h && e.contains(h); }; if (!tabs.every(at)) out.push('something lies over a tab'); return out; }, I);
       ok(!bad.length, name + ': after hours at ' + size.width + ' wide' + (inset.bottom ? ' with the phone\'s edges' : '') + ': ' + bad.join(', '));
+      /* a sheet up on a sideways phone leaves the clock, the cash and the stars in sight, and the plaques do not move for it */
+      if (size.width === 844) {
+        const plaques = () => page.evaluate(() => ['clockPlq', 'takePill', 'starPlq'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map(Math.round); })), was = await plaques();
+        await page.evaluate(() => document.querySelector('#decoTabs button[data-top="build"]').click()); await sheetStill(true);
+        const now = await plaques(), d = await page.evaluate(() => { const r = document.getElementById('deco').getBoundingClientRect(); return { left: r.left, right: r.right, on: document.getElementById('deco').classList.contains('on') }; });
+        ok(d.on && d.right <= size.width && now.join() === was.join() && now.every(r => r[1] <= d.left && r[2] >= 0), name + ': the sheet on a sideways phone covers or moves the plaques (' + JSON.stringify({ was, now, d }) + ')');
+        await page.evaluate(() => document.querySelector('#decoTabs button[data-top="build"]').click()); await sheetStill(false);
+      }
     }
     if (cdp) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0 } }); await page.setViewportSize(vp.viewport); await page.waitForTimeout(500);
   }
   const openTab = (top) => page.evaluate(t => { const b = document.querySelector('#decoTabs button[data-top="' + t + '"]'); if (!b.classList.contains('on')) b.click(); }, top);   // the open tab closes the sheet, so it is only tapped when it is not
   await tap('#decoTabs button[data-top="build"]', () => document.body.classList.contains('decorating'));
   /* A TAB SWAPS WHAT IS IN THE SHEET: from the first to the last it never closes, moves or goes under the tabs. The open tab closes it */
-  { await page.waitForTimeout(500);
+  { await sheetStill(true);
     const sw = await page.evaluate(async () => { const d = document.getElementById('deco'), n = document.getElementById('decoTabs'), box = () => { const r = d.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round).join(); }, A = box(), out = { shut: 0, moved: 0, wrong: 0, n: 0, tabs: n.getBoundingClientRect().top, bar: 0 };
       const eye = new MutationObserver(() => { if (!d.classList.contains('on')) out.shut++; }); eye.observe(d, { attributes: true });
       for (const b of [...n.children].slice(1).concat(n.children[0])) { b.click(); if (!b.classList.contains('on') || b.getAttribute('aria-expanded') !== 'true' || n.querySelectorAll('.on').length !== 1) out.wrong++; for (let i = 0; i < 6; i++) { await new Promise(requestAnimationFrame); out.n++; if (box() !== A) out.moved++; if (n.getBoundingClientRect().top !== out.tabs) out.bar++; } }
@@ -695,9 +706,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     ok(sw.n === 30 && !sw.shut && !sw.moved && !sw.wrong && !sw.bar && sw.clear, name + ': going from tab to tab closed or moved the sheet (' + JSON.stringify(sw) + ')');
     await tap('#decoTabs button[data-top="build"]', () => !document.body.classList.contains('decorating')); ok(await page.evaluate(() => !document.querySelector('#decoTabs .on') && !document.getElementById('deco').classList.contains('on')), name + ': the open tab did not close the sheet');
     /* pulled down by its top, where it is a sheet, it closes; a small pull leaves it be */
-    if (vp.hasTouch) { await openTab('build'); await page.waitForTimeout(500); const r = await page.evaluate(() => { const q = document.getElementById('deco').getBoundingClientRect(); return [q.left + 60, q.top + 12]; });
+    if (vp.hasTouch) { await openTab('build'); await sheetStill(true); const r = await page.evaluate(() => { const q = document.getElementById('deco').getBoundingClientRect(); return [q.left + 60, q.top + 12]; });
       const pull = async (by) => { await page.mouse.move(r[0], r[1]); await page.mouse.down(); await page.mouse.move(r[0], r[1] + by, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(500); return page.evaluate(() => document.body.classList.contains('decorating')); };
-      ok(await pull(30) && !await pull(200), name + ': the sheet does not close when it is pulled down, or closes too easily'); }
+      const small = await pull(30); await sheetStill(true); const big = await pull(200); ok(small && !big, name + ': the sheet does not close when it is pulled down, or closes too easily (' + JSON.stringify({ from: r, small, big }) + ')'); await sheetStill(false); }
     /* a keyboard reaches them: Enter opens the tab it is on */
     else { await page.focus('#decoTabs button[data-top="staff"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(200); ok(await page.evaluate(() => document.body.classList.contains('decorating') && document.querySelector('#decoTabs .on').dataset.top === 'staff'), name + ': Enter on a tab did not open it'); }
     await openTab('build'); await page.waitForTimeout(400); }
@@ -899,6 +910,12 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* off, and something else on in its place. The special goes with it */
   await tap('.mnu [data-sub="off"]', () => !!document.querySelector('.mPick [data-put="tap0:dark"]')); await tap('.mPick [data-put="tap0:dark"]', () => (window.__bar.state().layout.menu || {}).tap0 === 'dark'); ok(await said('dark', 'Tap 1') && (await board()).star === null, name + ': the dark beer did not go on tap 1');
   await page.waitForTimeout(500); await page.evaluate(() => { const b = document.querySelector('.mL[data-open="lager"]'); if (b) b.click(); }); await page.evaluate(() => { const b = document.querySelector('[data-put="tap0:lager"]'); if (b) b.click(); }); ok(await said('lager', 'Tap 1'), name + ': the lager did not go back on');
+  /* the special and the happy hour keep clear of their own edges, side by side or stacked: a sideways phone at its narrowest, wider, and as it is */
+  for (const size of vp.hasTouch ? [{ width: 667, height: 375 }, { width: 844, height: 390 }, { width: 360, height: 640 }, vp.viewport] : [vp.viewport]) {
+    await page.setViewportSize(size); await page.waitForTimeout(500);
+    const l = await page.evaluate(() => [...document.querySelectorAll('.mPins > button')].map(e => { const r = e.getBoundingClientRect(), I = [...e.querySelectorAll('.sm svg, .big svg')].map(q => q.getBoundingClientRect()); return [e.className, I.length, Math.round(Math.min(...I.map(i => Math.min(i.left - r.left, r.right - i.right)))), Math.round(Math.min(...I.map(i => Math.min(i.top - r.top, r.bottom - i.bottom))))]; }));
+    ok(l.length >= 2 && l.every(q => q[1] && q[2] >= (/mHappy/.test(q[0]) ? 14 : 9) && q[3] >= 9), name + ': the words of a pin on the menu touch its edge at ' + size.width + ' wide (' + JSON.stringify(l) + ')');
+  }
   await tap('.mnu .mHappy', () => window.__bar.state().promo.happy === 1); await page.waitForTimeout(250); ok(await page.evaluate(() => document.querySelector('.mHappy').getAttribute('aria-pressed') === 'true'), name + ': happy hour is not on'); await tap('.mnu .mHappy', () => !window.__bar.state().promo.happy);
   await page.waitForTimeout(250); await tap('.mnu [data-all="beer"]', () => !!document.querySelector('[data-level="beer:fair"]')); await thin('with all the prices of a section'); await tap('[data-level="beer:fair"]', () => !Object.keys(window.__bar.state().layout.board.marks).length); ok(!Object.keys((await board()).marks).length, name + ': all beers did not go back to the listed price');
   /* the pub reads as something else: a printed card in leather the next time it is opened, with one line to say why */

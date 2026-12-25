@@ -8,11 +8,11 @@
 import * as THREE from './three.min.js?v=1';
 import { cellsOf } from './map.js?v=51';
 import { chrome, lacquer, handleGeometry, pixelSurface, prints, backlit } from './look.js?v=36';
-import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=53';
-import { late } from './late.js?v=2';
-import { sheet } from './art.js?v=46';
+import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=55';
+import { late } from './late.js?v=3';
+import { sheet } from './art.js?v=47';
 import { reliefOf, reliefed } from './relief.js?v=1';
-import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=53';
+import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=55';
 
 /* the bench's things, for the files that have always had them from here */
 /* THE PIECES THAT COME LATER (`pieces2.js`, with its own half of the painted sheet): a new pub has none, so it does not load them. (WHY.md) */
@@ -22,7 +22,7 @@ export const isLate = (def) => !!(def && def.styles);
 export const holdNew = (on) => { held = !!on; };
 export const newModels = (any) => (held && !any ? null : NEW);
 export const lateHeld = () => held;
-export function loadNew() { if (!coming) { late('./art2.js?v=44'); coming = late('./pieces2.js?v=51').then((N) => (NEW = N)); } return coming; }
+export function loadNew() { if (!coming) { late('./art2.js?v=46'); coming = late('./pieces2.js?v=53').then((N) => (NEW = N)); } return coming; }
 
 export { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CLOTH, setTableLevel };
 const TAU = Math.PI * 2, Q = Math.PI / 2;
