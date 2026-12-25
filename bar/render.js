@@ -8,10 +8,10 @@ import { createPeople, seasonWear } from './people.js?v=58';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=30';
 import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=36';
 import { buildMap, cellsOf, placeOf, seatsOf } from './map.js?v=51';
-import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=103';
+import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=106';
 import { COASTER_COL, coasterKind } from './coasters.js?v=1';
 import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=68';
-import { minuteOf, lightAt } from './dusk.js?v=49';
+import { minuteOf, lightAt } from './dusk.js?v=52';
 import { late } from './late.js?v=1';
 import { createGround } from './relief.js?v=1';
 import { RIM } from './figure.js?v=16';
@@ -274,7 +274,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   let show = null, showComing = null;
   /* the light round what needs you, and what a tap lands on (touch.js). play.js brings it */
   let touch = null;
-  const loadShow = () => showComing = showComing || late('./acts.js?v=30').then((M) => { show = M.createShow(cfg, world); });
+  const loadShow = () => showComing = showComing || late('./acts.js?v=33').then((M) => { show = M.createShow(cfg, world); });
 
   /* THE WORLD: everything in the room lives in one group at the world's scale (room.js, K). (WHY.md) */
   const world = new THREE.Group(); world.scale.setScalar(K); scene.add(world);
