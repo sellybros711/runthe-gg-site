@@ -30,6 +30,18 @@
  * yourselves. Anybody on a real roster, and every defender, is the faceless
  * rig in his club's kit.
  *
+ * THE PAD (the owner's call, 2026-12-24: "a ton more detail and better gameplay
+ * mechanics"). The moves are one disc by the right thumb: flick it, or tap the
+ * word. A side is a crossover (a drop step for a big), up a spin, down a step
+ * back, the middle a hesitation (a fake). Which one to use is what the man on
+ * you is doing, and a mark over his head says it (stanceOf): an arrow the way he
+ * leans, ! when his hand is out, up when he backs off, down when he pushes. Pass
+ * flicks up for a lob and down for a bounce, and asks for the ball back once it
+ * is gone. Screen calls the big up, on the side the stick is on. Tapping the
+ * stick twice and holding is Sprint, so the other thumb is free. ? is the guide:
+ * it stops the play, and nothing opens it but a press. On a keyboard: Q cross, F
+ * spin, C hesitate, R step back, J pass, K lob, L bounce, X screen, H the guide.
+ *
  * THE CONTROLS. A phone: a thumb stick bottom left that follows the thumb,
  * with a dead zone; Shoot, Pass and Move bottom right. Shoot is held and let
  * go: the same hold meter as court.js (holdTouch, zoneFor, HOLD_C), its touch
@@ -153,6 +165,30 @@ var CSS = [
 /* the cooldown: the face fills back up as the move comes back */
 '.ps-mv:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(5,7,13,.62) calc(var(--cd,0) * 360deg),transparent 0);pointer-events:none;}',
 '.ps-mv.cd{color:rgba(5,7,13,.55);}',
+/* THE PAD: one disc, five words on it. Flick it or tap one. */
+'.ps-disc{position:absolute;pointer-events:auto;right:104px;bottom:calc(6px + env(safe-area-inset-bottom,0px));width:130px;height:130px;border-radius:50%;background:rgba(11,14,26,.62);box-shadow:inset 0 0 0 3px rgba(205,214,244,.3);touch-action:none;-webkit-tap-highlight-color:transparent;}',
+'.ps-disc .ps-seg{right:auto;bottom:auto;width:46px;height:40px;border-radius:12px;font-size:8px;gap:2px;padding:0;box-shadow:inset 0 -3px 0 0 rgba(0,0,0,.28),0 0 0 2px #05070d;}',
+'.ps-disc .ps-seg:before{border-radius:12px;}','.ps-disc .ps-seg.dn{background:#ffd166;}',
+'.ps-disc .ps-seg.sg-left{left:0;top:45px;}.ps-disc .ps-seg.sg-right{right:0;top:45px;}.ps-disc .ps-seg.sg-up{left:42px;top:1px;}.ps-disc .ps-seg.sg-down{left:42px;bottom:1px;}.ps-disc .ps-seg.sg-mid{left:48px;top:46px;width:34px;height:38px;}',
+'.ps-seg i{position:relative;z-index:1;width:0;height:0;border:4px solid transparent;}.sg-left i{border-right-color:currentColor;border-left:0;}.sg-right i{border-left-color:currentColor;border-right:0;}.sg-up i{border-bottom-color:currentColor;border-top:0;}.sg-down i{border-top-color:currentColor;border-bottom:0;order:3;}.sg-mid i{display:none;}',
+'.ps.rich .ps-zone{width:40%;}.ps.rich .ps-btns{width:62%;}',
+'.ps.rich .ps-shoot{right:max(10px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:86px;height:86px;}',
+/* Pass is three passes: up over the top, the middle straight, down off the floor */
+'.ps.rich .ps-pass{right:20px;bottom:calc(110px + env(safe-area-inset-bottom,0px));width:66px;height:84px;border-radius:18px;gap:0;overflow:hidden;padding:0;}',
+'.ps-pass em{font-style:normal;flex:1;display:flex;width:100%;align-items:center;justify-content:center;gap:3px;font-size:8px;}.ps-pass em.on{background:rgba(5,7,13,.22);}.ps-pass em.mid{font-size:10px;flex:1.2;box-shadow:inset 0 2px 0 0 rgba(5,7,13,.25),inset 0 -2px 0 0 rgba(5,7,13,.25);}',
+'.ps.rich .ps-mv2{right:96px;bottom:calc(141px + env(safe-area-inset-bottom,0px));}',
+'.ps-call-scr{right:156px;bottom:calc(144px + env(safe-area-inset-bottom,0px));width:60px;height:46px;border-radius:14px;background:#b9a7ff;font-size:8px;}','.ps-call-scr.gone{visibility:hidden;}',
+/* the stick says it can do more than move */
+'.ps-base b{position:absolute;left:50%;top:100%;transform:translate(-50%,6px);white-space:nowrap;font:400 8px/1.3 var(--pixel,"Press Start 2P",monospace);color:#cdd6f4;opacity:.75;text-transform:uppercase;text-shadow:1px 1px 0 #05070d;}','.ps-zone.fast .ps-base{box-shadow:inset 0 0 0 3px #ff9f6b;}','.ps-zone.on .ps-base b{opacity:0;}',
+'.ps.desk.rich .ps-zone{width:44%;}.ps.desk.rich .ps-btns{width:420px;}','.ps.desk .ps-disc{right:112px;bottom:8px;width:150px;height:146px;}','.ps.desk .ps-disc .ps-seg{width:56px;height:44px;right:auto;bottom:auto;}','.ps.desk .ps-disc .ps-seg.sg-left,.ps.desk .ps-disc .ps-seg.sg-right{top:51px;}','.ps.desk .ps-disc .ps-seg.sg-right{right:0;}','.ps.desk .ps-disc .ps-seg.sg-up,.ps.desk .ps-disc .ps-seg.sg-down{left:47px;}','.ps.desk .ps-disc .ps-seg.sg-down{bottom:1px;}','.ps.desk .ps-base b{display:none;}','.ps.desk .ps-disc .ps-seg.sg-mid{left:57px;top:51px;width:36px;height:44px;}','.ps.desk .ps-disc .ps-k{position:relative;z-index:1;font-size:9px;opacity:1;}','.ps.desk .ps-disc i{display:none;}',
+'.ps.desk.rich .ps-shoot{width:82px;height:82px;right:16px;bottom:14px;}','.ps.desk.rich .ps-pass{right:14px;bottom:106px;width:86px;height:84px;}','.ps.desk .ps-pass em .ps-k{font-size:9px;opacity:.85;}','.ps.desk.rich .ps-mv2{right:276px;bottom:14px;width:60px;height:60px;}','.ps.desk .ps-call-scr{right:272px;bottom:88px;width:68px;height:50px;}',
+/* the guide: behind a button, always */
+'.ps-q{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));z-index:5;width:40px;height:40px;border:0;border-radius:50%;background:rgba(11,14,26,.8);box-shadow:inset 0 0 0 2px rgba(205,214,244,.4);color:#cdd6f4;font:400 13px/1 var(--pixel,"Press Start 2P",monospace);}',
+'.ps[data-ph="result"] .ps-q,.ps[data-ph="end"] .ps-q,.ps[data-ph="replay"] .ps-q{display:none;}',
+'.ps-guide{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(5,7,13,.8);padding:14px;box-sizing:border-box;touch-action:pan-y;}','.ps-guide[hidden]{display:none;}',
+'.ps-guide>div{width:min(560px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:16px;background:#111629;box-shadow:0 0 0 2px #05070d,0 0 0 4px #ffd166;}',
+'.ps-guide h3{margin:0 0 10px;font:400 13px/1.4 var(--pixel,"Press Start 2P",monospace);color:#ffd166;text-transform:uppercase;}','.ps-guide dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:7px 12px;font-size:14px;line-height:1.35;}','.ps-guide dt{font-weight:800;color:#fff;}','.ps-guide dt u{display:block;text-decoration:none;font-weight:600;font-size:12px;color:#8ff0c2;}','.ps-guide dd{margin:0;color:rgba(255,255,255,.82);}',
+'.ps-guide button{margin-top:14px;width:100%;min-height:48px;border:0;font-weight:800;font-size:15px;background:#ffd166;color:#05070d;}',
 '.ps-keys{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-family:var(--pixel,"Press Start 2P",monospace);font-size:8px;line-height:1.6;color:#cdd6f4;padding:4px 9px;background:rgba(5,7,13,.72);text-align:center;white-space:nowrap;pointer-events:none;}',
 '.ps.desk .ps-b{width:62px;height:62px;}',
 '.ps.desk .ps-shoot{width:74px;height:74px;bottom:18px;}',
@@ -429,9 +465,18 @@ var CALLS = {
   picked: ['PICKED OFF'], stripped: ['STRIPPED'], charge: ['CHARGE'], hook: ['HOOK SHOT. GOOD!', 'SKY HOOK!'], layup: ['LAYS IT IN!', 'OFF THE GLASS!', 'AND THE FINISH!'], floater: ['THE FLOATER. GOOD!', 'TEARDROP!'], out: ['OUT OF BOUNDS'], clock: ['OUT OF TIME'],
   /* on defense: the stop, the block, the pick, and the nights it goes the other way */
   dstop: ['LOCKED UP!', 'NO GOOD!', 'GREAT D!'], dscore: ['HE BURIES IT', 'HE GOT HIS SPOT'], dblock: ['PINNED!', 'GET THAT OUT!'], dlay: ['AND THE LAYUP'], dpick: ['PICKED OFF!', 'JUMPED IT!'],
+  contact: ['THROUGH HIM!', 'STRONG FINISH!', 'HE COULD NOT STOP IT!'], euro: ['AROUND HIM!', 'SO SMOOTH!'], oop: ['THE LOB. YES!', 'UP TOP. THROWS IT IN!'],
   dbite: ['BACKDOOR'], dfoul: ['FOUL'], dlet: ['TWO FOR THEM'], ddouble: ['THE DOUBLE WORKS!'], dkick: ['THE OPEN MAN HITS'],
 };
+/* the man who is broken down: his own pose the day courtman.js has one */
+var DOWN = CM.POSES && CM.POSES.fall ? 'fall' : 'sad2';
 var MOVE_WORD = { cross: 'Crossover', spin: 'Spin move', hesi: 'Hesitation', stepback: 'Step back', drop: 'Drop step', fake: 'Pump fake' };
+/* WHY IT DID NOT WORK, in the fewest words: the move against what he was doing */
+var WRONG = { cross: { reach: 'His hand was out', lean: 'Into his lean' }, stepback: { reach: 'He came with you' }, spin: { back: 'He waited on it' }, hesi: { lean: 'He was already going' }, drop: { lean: 'Wrong shoulder', back: 'He gave ground' }, fake: { lean: 'He never looked' } };
+var COVER_WORD = { drop: 'Their big drops back', under: 'He goes under it', show: 'Their big shows', chase: 'He fights over it', double: 'They send two' };
+/* what took the most off the green, when something did (meterOf) */
+var SHORT = [['legs', 'Tired legs'], ['hurry', 'Rushed'], ['feet', 'Off balance'], ['deep', 'Too deep']];
+function shortWord(m){ var w = '', v = 0.87; SHORT.forEach(function(q){ if (m[q[0]] < v) { v = m[q[0]]; w = q[1]; } }); return w; }
 /* how open the shot was, said with the release */
 function lookWord(op){ return op > 0.6 ? 'Wide open' : op > 0 ? 'Open' : op > -0.6 ? 'Contested' : 'Smothered'; }
 var CTX_WORD = { buzzer: 'TIED', clutch: 'TIED', post: 'DOWN 1', poster: 'RUNOUT', stop: 'UP 1', steal: 'DEFENSE', block: 'CHASE' };
@@ -473,8 +518,14 @@ function play(host, o){
   var DEFM = st.side === 'def', ME = DEFM ? 'def0' : 'off0';
   var SHOOT_WORD = DEFM ? (kind === 'block' ? 'Block' : 'Contest') : 'Shoot', PASS_WORD = DEFM ? 'Steal' : 'Pass';
   var MVKEY = DEFM ? (MV.length > 1 ? ['Q', 'Shift'] : ['Shift']) : ['Q', 'R', 'Shift'];
+  /* THE PAD and the rest of it are the possession's own. A page with its own play
+     (st.driver) has its own buttons, and gets the plain ones. */
+  var OWN = !st.driver, PADS = OWN && P.padOf ? P.padOf(st) : null, SCR = !!(PADS && st.screen);
+  var PKEY = { cross: 'Q', drop: 'Q', stepback: 'R', fake: 'R', spin: 'F', hesi: 'C' };
+  var disc = !PADS ? '' : '<div class="ps-disc" role="group" aria-label="Moves. Flick or tap">' + ['up', 'left', 'mid', 'right', 'down'].map(function(d){ var id = PADS[d]; if (!id) return ''; var n = MV[0].id === id && d === 'right' ? ' ps-mv0' : MV[1] && MV[1].id === id ? ' ps-mv1' : ''; return '<button type="button" class="ps-b ps-mv ps-seg sg-' + d + n + '" data-mv="' + id + '" data-dir="' + d + '" aria-label="' + esc(P.MOVE_NAME[id]) + (d === 'left' || d === 'right' ? ' ' + d : '') + '"><i></i><span>' + esc(P.MOVE_NAME[id]) + '</span><small class="ps-k">' + PKEY[id] + '</small></button>'; }).join('') + '</div>';
+  var passIn = !PADS ? PASS_WORD + '<small class="ps-k">J</small>' : [['up', 'lob', 'K'], ['mid', 'chest', 'J'], ['down', 'bounce', 'L']].map(function(q){ return '<em class="' + q[0] + '" data-dir="' + q[0] + '">' + P.PASSES[q[1]].label + '<small class="ps-k">' + q[2] + '</small></em>'; }).join('');
   var root = document.createElement('div');
-  root.className = 'ps sc-court';
+  root.className = 'ps sc-court' + (PADS ? ' rich' : '');
   root.setAttribute('data-kind', kind);
   root.style.setProperty('--c1', o.c1 || '#c8102e'); root.style.setProperty('--oc', o.oc || '#3a4566');
   root.style.setProperty('--ink1', B.inkOn(o.c1 || '#c8102e')); root.style.setProperty('--ink2', B.inkOn(o.oc || '#3a4566'));
@@ -483,11 +534,12 @@ function play(host, o){
     + '<div class="ps-hud"><div class="ps-bug"><span class="tm' + (DEFM ? '' : ' has') + '">' + esc(o.home || 'YOU') + '</span><span class="op' + (DEFM ? ' has' : '') + '">' + esc(o.away || 'OPP') + '</span><span class="cx">' + esc(o.word != null ? o.word : CTX_WORD[kind] || '') + '</span><span class="ps-clk"><b>0.0</b></span></div>'
     + '<div class="ps-tag">' + esc(o.tag || '') + '</div></div><div class="ps-rep" aria-hidden="true"><i></i><i></i><b>Replay</b></div>'
     + '<div class="ps-call" aria-live="polite"></div><div class="ps-fbk" hidden></div>'
-    + '<div class="ps-pad"><div class="ps-zone" aria-label="Move"><div class="ps-base"><i class="ps-knob"></i></div></div>'
-    + '<div class="ps-btns">' + MV.map(function(m, i){ return '<button type="button" class="ps-b ps-mv ps-mv' + (DEFM && m.id === 'burst' ? 2 : i) + '" data-mv="' + m.id + '" aria-label="' + esc(m.label) + '"><span>' + esc(m.label) + '</span><small class="ps-k">' + MVKEY[i] + '</small></button>'; }).join('')
-    + '<button type="button" class="ps-b ps-pass" aria-label="' + PASS_WORD + '"' + (DEFM && kind === 'block' ? ' hidden style="display:none"' : '') + '>' + PASS_WORD + '<small class="ps-k">J</small></button>'
+    + '<div class="ps-pad"><div class="ps-zone" aria-label="Move"><div class="ps-base"><i class="ps-knob"></i>' + (OWN ? '<b>Tap twice: sprint</b>' : '') + '</div></div>'
+    + '<div class="ps-btns">' + disc + (SCR ? '<button type="button" class="ps-b ps-call-scr" aria-label="Call for a screen">Screen<small class="ps-k">X</small></button>' : '') + MV.map(function(m, i){ return PADS && m.id !== 'burst' ? '' : '<button type="button" class="ps-b ps-mv ps-mv' + (DEFM && m.id === 'burst' ? 2 : i) + '" data-mv="' + m.id + '" aria-label="' + esc(m.label) + '"><span>' + esc(m.label) + '</span><small class="ps-k">' + MVKEY[i] + '</small></button>'; }).join('')
+    + '<button type="button" class="ps-b ps-pass" aria-label="' + PASS_WORD + '"' + (DEFM && kind === 'block' ? ' hidden style="display:none"' : '') + '>' + passIn + '</button>'
     + '<button type="button" class="ps-b ps-shoot ct-go" aria-label="' + (DEFM ? SHOOT_WORD + ': press as he goes up' : 'Shoot: hold, let go in the green') + '">' + SHOOT_WORD + '<small class="ps-k">Space</small></button></div>'
     + '<div class="ps-keys"></div></div>'
+    + (OWN ? '<button type="button" class="ps-q" aria-label="Controls">?</button><div class="ps-guide" hidden role="dialog" aria-label="Controls"><div></div></div>' : '')
     + '<div class="ps-end" hidden><div class="eye"></div><p></p><div class="row"><button type="button" class="ps-cont">Continue</button><button type="button" class="sec ps-again" hidden>Again</button></div></div>';
   host.appendChild(root);
   var $ = function(s){ return root.querySelector(s); };
@@ -523,7 +575,10 @@ function play(host, o){
   for (var a0 = 0; a0 < 5; a0++) { anim.off.push({ ph: a0 * 0.17, face: 0, hand: 1 }); anim.def.push({ ph: a0 * 0.23, face: Math.PI, hand: 1 }); }
 
   /* ── input ── */
-  var IN = { stick: [0, 0], ptr: null, keys: {}, pass: 0, move: null, shoot: null, holding: false, holdT: 0, zone: 0.08, pos: 0, dribble: 0, sprint: false, sprintMin: 0, contest: false, steal: false };
+  var IN = { stick: [0, 0], ptr: null, keys: {}, pass: 0, move: null, shoot: null, holding: false, holdT: 0, zone: 0.08, pos: 0, dribble: 0, sprint: false, sprintMin: 0, contest: false, steal: false, dir: 0, how: null, back: false, call: false, side: 0, M: null };
+  /* HOW FAST THE CLOCK RUNS ON THE SCREEN: 1, slower for the beat a man goes
+     down, 0 behind the guide */
+  var BREAK = 0, HELD = false;
   var keyStick = function(){ var x = 0, y = 0; for (var k in IN.keys) if (IN.keys[k] && KEYS[k]) { x += KEYS[k][0]; y += KEYS[k][1]; } var m = hyp(x, y); return m ? [x / m, y / m] : null; };
   var thumb = function(){ return keyStick() || IN.stick; };
   /* THE THUMB, TURNED TO THE FLOOR: up the screen is the way the camera looks */
@@ -536,6 +591,8 @@ function play(host, o){
     if (IN.ptr != null) return;
     e.preventDefault();
     IN.ptr = e.pointerId;
+    /* twice, and held: run */
+    var tn = performance.now(); if (OWN && tn - (IN.upAt || -1e9) < 280) { IN.twice = true; zone.classList.add('fast'); sprintOn(); }
     try { zone.setPointerCapture(e.pointerId); } catch (x) {}
     var r = zone.getBoundingClientRect();
     IN.cx = e.clientX - r.left; IN.cy = e.clientY - r.top;
@@ -556,7 +613,7 @@ function play(host, o){
     var s = (m - DZ) / (1 - DZ) / m;
     IN.stick = [clamp(dx / rad * s, -1, 1), clamp(-dy / rad * s, -1, 1)];
   }
-  function stickUp(e){ if (IN.ptr !== e.pointerId) return; IN.ptr = null; IN.stick = [0, 0]; zone.classList.remove('on'); restStick(); }
+  function stickUp(e){ if (IN.ptr !== e.pointerId) return; IN.ptr = null; IN.upAt = performance.now(); if (IN.twice) { IN.twice = false; zone.classList.remove('fast'); sprintOff(); } IN.stick = [0, 0]; zone.classList.remove('on'); restStick(); }
   zone.addEventListener('pointerdown', stickDown);
   zone.addEventListener('pointermove', stickMove);
   zone.addEventListener('pointerup', stickUp);
@@ -567,16 +624,15 @@ function play(host, o){
      where it stopped, court.js's hold meter to the number. */
   var lastDown = 0;
   function haveBall(){ return !DEFM && st.ball.at === 0 && !st.ball.fly && !st.end; }
-  function shotRating(){
-    var rt = spec.you.rt || {}, z = P.zoneOf(st.off[0]);
-    return z === 'rim' ? ((rt.fin || 60) + (rt.ath || 60)) / 2 : z === 'mid' ? ((rt.sho || 60) + (rt.iq || 60)) / 2 : (rt.sho || 60);
-  }
+  /* THE GREEN, as wide as this shot leaves it (possession.js meterOf), and it moves
+     while you hold: a man closing out closes it */
+  function meterNow(){ var m = IN.M = P.meterOf(st); return zoneFor(m.rate) * m.k; }
   function holdStart(){
     if (HID.shoot) return false;
     /* on defense the button is a press: you leave your feet now */
     if (DEFM) { if (phase === 'play') { IN.contest = true; SND().cue('squeak'); } return false; }
     if (phase !== 'play' || IN.holding || !haveBall()) return false;
-    IN.holding = true; IN.shotN = (IN.shotN || 0) + 1; IN.holdT = 0; IN.pos = 0; IN.zone = zoneFor(shotRating());
+    IN.holding = true; IN.shotN = (IN.shotN || 0) + 1; IN.holdT = 0; IN.pos = 0; IN.zone = meterNow(); IN.side = 0;
     bShoot.classList.add('dn');
     return true;
   }
@@ -584,10 +640,11 @@ function play(host, o){
     if (!IN.holding) return;
     IN.holding = false; bShoot.classList.remove('dn');
     if (phase !== 'play' || !haveBall()) return;
+    IN.zone = meterNow();
     var q = Math.round(holdTouch(IN.pos, IN.zone) * 100) / 100, d = IN.pos - HOLD_C;
-    var words = IN.pos >= 1 ? 'Held too long' : q >= 1 ? 'Green' : (q >= 0.4 ? 'Good, ' : '') + (d < 0 ? 'early' : 'late');
+    var words = IN.pos >= 1 ? 'Held too long' : q >= 1 ? 'Green' : (q >= 0.4 ? 'Just ' : q < -0.5 ? 'Way ' : '') + (d < 0 ? 'early' : 'late'), why = shortWord(IN.M);
     /* the release and the look, together: what the shot was */
-    var said = words.charAt(0).toUpperCase() + words.slice(1) + ' \u00b7 ' + lookWord(P.openOf(st, st.off[0]));
+    var said = words.charAt(0).toUpperCase() + words.slice(1) + ' \u00b7 ' + lookWord(P.openOf(st, st.off[0])) + (why ? '\n' + why : '');
     FX.green = q >= 1; FX.word = said;
     feedback(said, q >= 1 ? 'p' : q >= 0.4 ? 'g' : 'b', meAt);
     IN.shoot = { rel: q, green: q >= 1 };
@@ -605,28 +662,75 @@ function play(host, o){
   bShoot.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 
   /* PASS: to the man the stick points at, or the most open man with a safe lane */
-  function target(){
+  function target(how){
     if (!haveBall()) return 0;
     if (P.passTarget) return P.passTarget(st, stickNow());
     var bv = -9, best = 1;
     for (var k = 1; k < 5; k++) { var v = (P.openOf(st, st.off[k]) + 1) / 2 * (P.laneSafe ? P.laneSafe(st, k) : 1); if (v > bv) { bv = v; best = k; } }
     return best;
   }
-  function doPass(){ if (HID.pass) return; if (DEFM) { if (phase === 'play' && kind !== 'block') IN.steal = true; return; } if (phase !== 'play' || IN.holding || !haveBall()) return; IN.pass = target(); }
-  bPass.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); bPass.classList.add('dn'); bPass._t = performance.now(); doPass(); });
+  function doPass(how){
+    if (HID.pass || HELD) return;
+    if (DEFM) { if (phase === 'play' && kind !== 'block') IN.steal = true; return; }
+    if (phase !== 'play') return;
+    /* it is in somebody else's hands: ask for it back */
+    if (OWN && st.ball.at > 0) { IN.back = true; return; }
+    if (!haveBall() || (IN.holding && !OWN)) return;
+    IN.pass = target(how); IN.how = how || null;
+    /* on the way up he can still give it up */
+    if (IN.holding) { IN.holding = false; IN.shootPtr = null; bShoot.classList.remove('dn'); }
+  }
+  /* A FLICK OR A TAP on one control: `go` is told which way, or which word was under
+     the thumb. It answers as soon as it knows, and a tap that lingers is a tap. */
+  function flicks(el, go, near){
+    var f = null;
+    var fire = function(d){ if (!f || f.done) return; f.done = true; clearTimeout(f.t); go(d); near.forEach(function(x){ x.classList.toggle(x.tagName === 'EM' ? 'on' : 'dn', x.getAttribute('data-dir') === d); }); setTimeout(function(){ near.forEach(function(x){ x.classList.remove('on', 'dn'); }); }, 160); };
+    var under = function(e){ var q = e.target && e.target.closest ? e.target.closest('[data-dir]') : null; return q ? q.getAttribute('data-dir') : null; };
+    el.addEventListener('pointerdown', function(e){
+      e.preventDefault(); e.stopPropagation(); el._t = performance.now();
+      f = { id: e.pointerId, x: e.clientX, y: e.clientY, on: under(e), done: false };
+      try { el.setPointerCapture(e.pointerId); } catch (x) {}
+      f.t = setTimeout(function(){ if (f && f.on) fire(f.on); }, 110);
+    });
+    el.addEventListener('pointermove', function(e){
+      if (!f || f.done || e.pointerId !== f.id) return;
+      var dx = e.clientX - f.x, dy = e.clientY - f.y;
+      if (hyp(dx, dy) > 13) fire(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+    });
+    el.addEventListener('pointerup', function(e){ if (f && e.pointerId === f.id) { fire(f.on || 'mid'); f = null; } });
+    el.addEventListener('pointercancel', function(){ if (f) { clearTimeout(f.t); f = null; } });
+    el.addEventListener('click', function(e){ e.stopPropagation(); if (performance.now() - (el._t || -1e9) < 1500) return; f = { done: false }; fire(under(e) || 'mid'); f = null; });
+    el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  }
+  if (PADS) flicks(bPass, function(d){ doPass(d === 'up' ? 'lob' : d === 'down' ? 'bounce' : null); }, [].slice.call(bPass.querySelectorAll('em')));
+  else bPass.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); bPass.classList.add('dn'); bPass._t = performance.now(); doPass(); });
   bPass.addEventListener('pointerup', function(){ bPass.classList.remove('dn'); });
   bPass.addEventListener('pointercancel', function(){ bPass.classList.remove('dn'); });
-  bPass.addEventListener('click', function(e){ e.stopPropagation(); if (performance.now() - (bPass._t || 0) < 1500) return; doPass(); });
+  if (!PADS) bPass.addEventListener('click', function(e){ e.stopPropagation(); if (performance.now() - (bPass._t || 0) < 1500) return; doPass(); });
 
   /* THE MOVES: a tap is the move. Each button darkens as it cools down and
      fills back up as it comes back (st.cool). */
   var cdMax = {};
   /* SPRINT is held: down is on, up is off, and a tap is a few quick steps */
-  function doMove(id){ if (phase !== 'play' || IN.holding || !id) return; if (DEFM && id !== 'burst') { IN.move = id; return; } if (id === 'burst') { IN.sprintMin = Math.max(IN.sprintMin, 40); return; } IN.move = id; }
+  function doMove(id, dir){
+    if (phase !== 'play' || HELD || !id) return;
+    if (IN.holding) {
+      /* the ball is up: at the rim a side is the long step around him, and a big can
+         bring it back down for a fake */
+      if (OWN && !DEFM && st.gather) IN.side = dir || IN.side;
+      else if (OWN && id === 'fake') { IN.holding = false; IN.shootPtr = null; bShoot.classList.remove('dn'); IN.move = id; }
+      return;
+    }
+    IN.dir = dir || 0; if (DEFM && id !== 'burst') { IN.move = id; return; } if (id === 'burst') { IN.sprintMin = Math.max(IN.sprintMin, 40); return; } IN.move = id; }
   function sprintOn(){ if (phase !== 'play') return; IN.sprint = true; IN.sprintMin = Math.max(IN.sprintMin, 12); }
   function sprintOff(){ IN.sprint = false; }
+  if (PADS) flicks($('.ps-disc'), function(d){ var id = PADS[d]; if (id) doMove(id, d === 'left' ? -1 : d === 'right' ? 1 : 0); }, bMv.filter(function(b){ return b.hasAttribute('data-dir'); }));
+  var bScr = $('.ps-call-scr');
+  function doCall(){ if (phase === 'play' && !HELD && SCR) IN.call = true; }
+  if (bScr) { bScr.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); bScr._t = performance.now(); doCall(); }); bScr.addEventListener('click', function(e){ e.stopPropagation(); if (performance.now() - (bScr._t || -1e9) < 1500) return; doCall(); }); }
   bMv.forEach(function(bt){
     var id = bt.getAttribute('data-mv');
+    if (bt.hasAttribute('data-dir')) return;
     bt.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); bt.classList.add('dn'); bt._t = performance.now(); if (id === 'burst') sprintOn(); else doMove(id); });
     var up = function(){ bt.classList.remove('dn'); if (id === 'burst') sprintOff(); };
     bt.addEventListener('pointerup', up); bt.addEventListener('pointercancel', up); bt.addEventListener('pointerleave', up);
@@ -640,9 +744,14 @@ function play(host, o){
     var k = String(e.key || '').toLowerCase();
     if (phase === 'replay') { e.preventDefault(); e.stopPropagation(); if (!e.repeat && RP && RP.t > 0.1) endReplay(); return; }
     if (phase === 'end') { if ((k === 'enter' || k === ' ') && !e.repeat && o.panel !== false) { e.preventDefault(); e.stopPropagation(); finish(); } return; }
-    if (KEYS[k]) { IN.keys[k] = true; e.preventDefault(); e.stopPropagation(); return; }
-    if (k === ' ' || k === 'spacebar') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) holdStart(); return; }
+    if (KEYS[k] && !HELD) { IN.keys[k] = true; e.preventDefault(); e.stopPropagation(); return; }
+    if (k === ' ' || k === 'spacebar') { e.preventDefault(); e.stopPropagation(); if (!e.repeat && !HELD) holdStart(); return; }
+    if (OWN && (k === 'h' || k === '?')) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) guide(!HELD); return; }
+    if (HELD) { if (k === 'escape' || k === 'enter') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) guide(false); } return; }
     if (k === 'j' || k === 'e') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) doPass(); return; }
+    if (PADS && (k === 'k' || k === 'l')) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) doPass(k === 'k' ? 'lob' : 'bounce'); return; }
+    if (PADS && (k === 'f' || k === 'c')) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) doMove(k === 'f' ? PADS.up : PADS.mid); return; }
+    if (SCR && k === 'x') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) doCall(); return; }
     var mk = DEFM ? (k === 'shift' ? MV.length - 1 : k === 'q' && MV.length > 1 ? 0 : -1) : k === 'q' ? 0 : k === 'r' ? 1 : k === 'shift' ? 2 : -1;
     if (mk >= 0) { e.preventDefault(); e.stopPropagation(); if (!e.repeat && MV[mk]) { if (MV[mk].id === 'burst') sprintOn(); else doMove(MV[mk].id); } return; }
     if (k === 'escape' || k === 'enter') { e.preventDefault(); e.stopPropagation(); }
@@ -654,11 +763,40 @@ function play(host, o){
     if (k === ' ' || k === 'spacebar') { e.preventDefault(); holdRelease(); }
   }
   /* losing the window lets every press go, so a call never leaves a shot held */
-  function blur(){ IN.keys = {}; IN.stick = [0, 0]; IN.ptr = null; zone.classList.remove('on'); restStick(); holdRelease(); moveUp(); sprintOff(); }
+  function blurAll(){ if (IN.holding) { IN.holding = false; IN.shootPtr = null; bShoot.classList.remove('dn'); } blur(); }
+  function blur(){ IN.keys = {}; IN.stick = [0, 0]; IN.ptr = null; zone.classList.remove('on'); restStick(); holdRelease(); moveUp(); sprintOff(); IN.twice = false; zone.classList.remove('fast'); }
   window.addEventListener('keydown', keyDown, true);
   window.addEventListener('keyup', keyUp, true);
   window.addEventListener('blur', blur);
   document.addEventListener('visibilitychange', vis);
+  /* THE GUIDE: the ? stops the play and says what everything does. Every line is
+     read off the simulation's own tables. Nothing opens it but a press. */
+  var qEl = $('.ps-q'), gEl = $('.ps-guide');
+  function guide(on){
+    if (!gEl || (on && phase !== 'play' && phase !== 'ready')) return;
+    if (on) { blurAll(); gEl.firstChild.innerHTML = guideHtml(); gEl.querySelector('button').addEventListener('click', function(e){ e.stopPropagation(); guide(false); }); }
+    HELD = on; gEl.hidden = !on;
+    if (on) gEl.querySelector('button').focus({ preventScroll: true });
+  }
+  var SEES = { lean: 'he leans. Go the other way', reach: 'he reaches', back: 'he backs up', set: 'he sits in his stance', push: 'he pushes back' };
+  function guideHtml(){
+    var d = !!(Ly && Ly.desk), R = [], row = function(n, how, what){ R.push('<dt>' + esc(n) + '<u>' + esc(how) + '</u></dt><dd>' + esc(what) + '</dd>'); };
+    row('Move', d ? 'WASD or arrows' : 'Left thumb', 'Up is at the rim.');
+    row('Sprint', d ? 'Hold Shift' : 'Tap the stick twice and hold', 'It runs out. Tired legs shrink the green.');
+    if (DEFM) {
+      row(SHOOT_WORD, d ? 'Space' : SHOOT_WORD, kind === 'block' ? 'Leave your feet as he goes up.' : 'Jump as he lets it go. Not on the fake.');
+      if (kind === 'stop') { row('Box out', d ? 'Space again' : 'Same button', 'The shot is up. Get a body on somebody.'); row('Double', d ? 'Q' : 'Double', 'A teammate comes. Somebody is left open.'); }
+      if (kind !== 'block') row('Steal', d ? 'J' : 'Steal', kind === 'steal' ? 'Jump the pass once it is thrown.' : 'Go when the ! is up. Miss and he is gone.');
+    } else {
+      row('Shoot', d ? 'Hold Space' : 'Hold Shoot', 'Let go in the gold. Open and rested makes it bigger.');
+      row('At the rim', d ? 'Hold Space on a drive' : 'Hold Shoot on a drive', 'Push up to go through him. Push to a side to go around.');
+      ['left', 'up', 'down', 'mid'].forEach(function(k){ var id = PADS && PADS[k]; if (!id) return; row(P.MOVE_NAME[id], d ? PKEY[id] : { left: 'Flick to a side', up: 'Flick up', down: 'Flick down', mid: 'Tap the middle' }[k], 'When ' + P.BEATS[id].beats.map(function(b){ return SEES[b]; }).join(', or ') + '.'); });
+      row('Pass', d ? 'J, K lob, L bounce' : 'Tap. Flick up or down', 'Lob it over the top. Bounce it past a hand. Press again to get it back.');
+      if (SCR) row('Screen', d ? 'X' : 'Screen', 'Your big comes up. Read what they do with it.');
+    }
+    return '<h3>Controls</h3><dl>' + R.join('') + '</dl><button type="button">Back to it</button>';
+  }
+  if (qEl) qEl.addEventListener('click', function(e){ e.stopPropagation(); guide(true); });
   var cont = $('.ps-cont'), again = $('.ps-again');
   cont.addEventListener('click', function(e){ e.stopPropagation(); finish(); });
   again.addEventListener('click', function(e){ e.stopPropagation(); var f = o.again; stop(); if (f) f(); });
@@ -671,7 +809,8 @@ function play(host, o){
     var L2 = layout(w, h, dpr);
     root.classList.toggle('desk', L2.desk);
     root.style.setProperty('--padh', L2.pad + 'px');
-    keysEl.textContent = L2.desk ? 'WASD: move · Space: ' + SHOOT_WORD.toLowerCase() + (DEFM && kind === 'block' ? '' : ' · J: ' + PASS_WORD.toLowerCase()) + ' · ' + MV.map(function(m, i){ return MVKEY[i] + ': ' + m.label.toLowerCase(); }).join(' · ') : '';
+    /* the pad's keys are on the pad */
+    keysEl.textContent = L2.desk && PADS ? 'WASD: move · H: controls' : L2.desk ? 'WASD: move · Space: ' + SHOOT_WORD.toLowerCase() + (DEFM && kind === 'block' ? '' : ' · J: ' + PASS_WORD.toLowerCase()) + ' · ' + MV.map(function(m, i){ return MVKEY[i] + ': ' + m.label.toLowerCase(); }).join(' · ') + (OWN ? ' · H: controls' : '') : '';
     keysEl.hidden = !L2.desk;
     root.querySelectorAll('.ps-k').forEach(function(x){ x.hidden = !L2.desk; });
     if (Ly && L2.dw === Ly.dw && L2.dh === Ly.dh) return;
@@ -691,9 +830,13 @@ function play(host, o){
     var inp = {};
     var s = IN.holding ? [0, 0] : stickNow();
     inp.stick = [s[0], s[1]];
-    if (IN.pass) { inp.pass = IN.pass; IN.pass = 0; }
+    if (IN.pass) { inp.pass = IN.pass; IN.pass = 0; if (IN.how) { inp.how = IN.how; IN.how = null; } }
+    if (IN.back) { inp.back = true; IN.back = false; }
+    if (IN.call) { inp.call = true; IN.call = false; inp.stick = thumb().slice(); }
+    /* at the rim the thumb says how he finishes: as the screen has it, up is at the man */
+    if (OWN && !DEFM && (IN.holding || IN.shoot)) inp.aim = IN.side ? [IN.side, 0] : thumb().slice();
     /* a move reads the thumb as it is: sideways is a cross however the camera stands */
-    if (IN.move) { inp.move = IN.move; IN.move = null; inp.stick = thumb().slice(); }
+    if (IN.move) { inp.move = IN.move; IN.move = null; inp.stick = thumb().slice(); if (IN.dir) { inp.dir = IN.dir; IN.dir = 0; } }
     if (IN.shoot) { inp.shoot = IN.shoot; IN.shoot = null; }
     if (IN.holding) inp.hold = true;
     if (IN.sprint || IN.sprintMin > 0) inp.sprint = true;
@@ -709,14 +852,27 @@ function play(host, o){
         else if (ev.kind === 'pfake') feedback('Pass fake', 'b');
         else if (ev.kind === 'poke') { feedback('Poked it loose', 'g'); SND().cue('squeak'); }
         else if (ev.kind === 'double') feedback('Double coming', 'g');
+        else if (ev.kind === 'cross' && ev.bit) { feedback('Crossed you up', 'b'); SND().cue('squeak'); }
+        else if (ev.kind === 'gone') feedback('You reached. He is by you', 'b');
+        else if (ev.kind === 'board') { feedback('Box out!', 'p'); SND().cue('swish'); }
+        else if (ev.kind === 'box') { feedback('Body on him', 'g'); SND().cue('squeak'); }
         else if (ev.kind === 'cross' || ev.kind === 'stepback') SND().cue('squeak');
         else if (ev.kind === 'pass') SND().cue('swish');
       }
-      else if (ev.kind === 'cross' || ev.kind === 'stepback' || ev.kind === 'drop' || ev.kind === 'fake') { feedback(ev.bit ? 'Bit!' : MOVE_WORD[ev.as || ev.kind], ev.bit ? 'g' : 'b'); SND().cue('squeak'); }
+      else if (ev.kind === 'cross' || ev.kind === 'stepback' || ev.kind === 'drop' || ev.kind === 'fake') {
+        var mid0 = ev.as || ev.kind, no = !ev.bit && ev.read === 'wrong' && WRONG[mid0] && WRONG[mid0][ev.on];
+        feedback(ev.broke ? 'He is on the floor!' : ev.bit ? 'Bit!' : no || MOVE_WORD[mid0], ev.broke ? 'p' : ev.bit ? 'g' : 'b'); SND().cue('squeak');
+        /* the building saw it too */
+        if (ev.broke) { BREAK = REDUCED ? 0 : 0.7; if (!o.road) SND().cue('roar'); if (!REDUCED) KICK = 0.12; }
+      }
+      else if (ev.kind === 'call') feedback('Screen coming', 'g');
+      else if (ev.kind === 'cover' && COVER_WORD[ev.as]) feedback(COVER_WORD[ev.as], 'b');
+      else if (ev.kind === 'euro') feedback(ev.bit ? 'Around him' : 'He stayed with you', ev.bit ? 'g' : 'b');
+      else if (ev.kind === 'back') SND().cue('swish');
       else if (ev.kind === 'screen') feedback('Screen set', 'g');
-      else if (ev.kind === 'switch') feedback('Switch', 'b');
+      else if (ev.kind === 'switch') feedback('They switch', 'b');
       else if (ev.kind === 'roll') feedback('He rolls', 'g');
-      else if (ev.kind === 'cut') feedback('Cutter', 'g');
+      else if (ev.kind === 'cut') feedback(ev.back ? 'Backdoor' : 'Cutter', 'g');
       else if (ev.kind === 'backdown') feedback('Backing down', 'g');
       else if (ev.kind === 'burst' && !ev.held) feedback('Burst', 'g');
       else if (ev.kind === 'pass') SND().cue('swish');
@@ -774,13 +930,14 @@ function play(host, o){
     if (!Ly) { fit(); if (!Ly) return; }
     var dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; if (last) slow += ((now - last) / 1000 - slow) * 0.08; last = now; fdt = dt;
     if (phase === 'ready') {
-      readyT -= dt;
+      if (!HELD) readyT -= dt;
       /* the building first, a few rows a frame, then the men he starts with */
       if (!W.tex().ready) { W.tex().step(6); SLICES++; } else warmSome(WARM, 5);
       if (readyT <= 0 && W.tex().ready && WARM.length <= MORE) { phase = 'play'; callEl.textContent = ''; }
-    } else if (phase === 'play') {
+    } else if (phase === 'play' && !HELD) {
+      if (BREAK > 0) { BREAK -= dt; dt *= 0.4; }
       if (IN.holding) {
-        IN.holdT += dt;
+        IN.holdT += dt; IN.zone = meterNow();
         var dur = (REDUCED ? 1.6 : 1) * 0.95;
         var u = IN.holdT / dur; IN.pos = holdPos(u);
         if (u >= 1 && IN.holdT > dur + 0.18) { IN.pos = 1; holdRelease(); }
@@ -827,12 +984,12 @@ function play(host, o){
     if (e.kind === 'shot') {
       var from = st.off[e.who], dist = hyp(from.x - P.RIM.x, from.y - P.RIM.y);
       /* at the rim: a dunk when the sim says so (and a runout is always one), else a layup off the glass */
-      out.dunk = e.who === 0 && e.zone === 'rim' && (kind === 'poster' || e.fin === 'dunk');
+      out.dunk = e.oop || e.who === 0 && e.zone === 'rim' && !e.around && (kind === 'poster' || e.fin === 'dunk');
       out.layup = e.zone === 'rim' && !out.dunk && !e.hook;
       out.fly = clamp(0.5 + dist * 0.02, 0.5, 1.15) * (out.dunk ? 0.55 : out.layup ? 0.8 : 1);
       out.rise = e.who === 0 ? (IN.relPos || 0.7) : 0.7;
       out.hook = !!(e.hook && e.who === 0);
-      out.call = e.who === 0 ? (made ? pick(out.hook ? CALLS.hook : out.layup ? CALLS.layup : e.fin === 'floater' ? CALLS.floater : CALLS[e.zone] || CALLS.mid) : pick(CALLS.miss)) : (made ? pick(CALLS.mate) : pick(CALLS.mateMiss));
+      out.call = e.who === 0 ? (made ? pick(out.hook ? CALLS.hook : e.contact ? CALLS.contact : e.around ? CALLS.euro : out.layup ? CALLS.layup : e.fin === 'floater' ? CALLS.floater : CALLS[e.zone] || CALLS.mid) : pick(CALLS.miss)) : (made ? pick(e.oop ? CALLS.oop : CALLS.mate) : pick(CALLS.mateMiss));
       out.land = out.fly + (REDUCED ? 0.3 : 0.15);
     } else {
       var how = e.kind === 'clock' ? 'clock' : e.how;
@@ -853,6 +1010,11 @@ function play(host, o){
       out.blocked = good && kind === 'block' && e.jumped;
       out.fly = clamp(0.5 + dist * 0.02, 0.5, 1.15) * (out.layup ? 0.8 : 1); out.rise = 0.7;
       out.land = out.fly + (REDUCED ? 0.3 : 0.15);
+      /* a jumper was in the air before the possession was over (the board): the
+         ball goes on along the arc it is already on */
+      if (st.board) { out.arc = arcOf(); out.fly = out.arc.tf - st.board.dur; out.land = out.fly + (REDUCED ? 0.3 : 0.15); }
+      /* when you left your feet, and what it did to the shot */
+      if (e.when && meAt) feedback({ on: 'On time', early: 'Jumped early', late: 'Jumped late', none: 'No hand up' }[e.when] + ' \u00b7 ' + (e.contest > 0.6 ? 'In his face' : e.contest > 0.3 ? 'Bothered him' : 'Clean look'), e.contest > 0.6 ? 'p' : e.contest > 0.3 ? 'g' : 'b', meAt);
       out.call = let0 ? pick(CALLS.dlet) : good ? pick(out.blocked ? CALLS.dblock : e.doubled ? CALLS.ddouble : CALLS.dstop) : pick(e.doubled ? CALLS.dkick : out.layup ? CALLS.dlay : CALLS.dscore);
     } else if (e.kind === 'jump') {
       if (good) { out.thief = 0; out.call = pick(CALLS.dpick); }
@@ -866,6 +1028,14 @@ function play(host, o){
       }
     } else out.call = pick(CALLS.dfoul);
   }
+  /* THE WHOLE ARC of a jumper that goes up while you are still playing (st.board):
+     from his hand to the rim, and how long it takes */
+  function arcOf(){
+    var b = st.board; if (b.arc) return b.arc;
+    var m = st.off[b.end.who], far = hyp(b.end.at.x - P.RIM.x, b.end.at.y - P.RIM.y);
+    return b.arc = { x: HAD ? HAD.x : m.x, y: HAD ? HAD.y : m.y, z: Math.max(7, HAD ? HAD.z : 7), tf: b.dur + clamp(0.35 + far * 0.012, 0.4, 0.75), ap: clamp(3 + far * 0.2, 3.5, 8.5) };
+  }
+  function onArc(A, t){ var u = clamp(t / A.tf, 0, 1); return { x: A.x + (P.RIM.x - A.x) * u, y: A.y + (P.RIM.y - A.y) * u, z: A.z + (W3.RIMZ + 0.3 - A.z) * u + 4 * A.ap * u * (1 - u) }; }
   /* how far through the cut they are, 0 to 1, and the layup it ends in */
   function cutU(){ return clamp(resT / out.cut.dur, 0, 1); }
   function cutOver(){
@@ -934,6 +1104,7 @@ function play(host, o){
       else if (scr && scr.k === i && scr.phase === 'set') want = wayTo(m, st.def[0].x, st.def[0].y);
       else want = sp > 6 ? go : wayTo(m, bm.x, bm.y);
       if (mine && (IN.holding || out)) want = rim;
+      if (st.board) want = rim;
       if (out && phase !== 'play') {
         want = side === 'off' && i === out.shooter ? wayTo(st.off[i], P.RIM.x, P.RIM.y) : wayTo(m, P.RIM.x, P.RIM.y);
         if (out.cut && side === 'off' && i !== out.cut.to) want = wayTo(m, out.cut.x1, out.cut.y1);
@@ -991,8 +1162,11 @@ function play(host, o){
       /* their man going up: the ball comes up, and a fake looks the same until it is not */
       if (DEFM && phase === 'play' && st.shot && st.shot.who === i) { var su = st.shot.t; return st.shot.zone === 'rim' ? (su < 0.12 ? 'lay0' : 'lay1') : su < 0.12 ? 'shot0' : su < st.shot.dur * 0.7 ? 'shot1' : 'shot2'; }
       if (DEFM && phase === 'play' && i === 0 && st.swing && st.swing.faked && !st.swing.thrown && st.t - st.swing.fakeAt < 0.3) return 'pass0';
+      if (st.board && i === st.board.end.who) return st.board.t < 0.28 ? 'shot3' : 'shot4';
+      if (st.board && i === st.board.k) return run;
       if (a.threw > 0) return 'pass1';
       /* a gather is the last step, and then he is up */
+      if (i === 0 && IN.holding && st.gather && st.gather.st > 0) return 'cross2' + (st.gather.side < 0 ? '-' : '');   /* the long step around him */
       if (i === 0 && IN.holding && st.gather) return IN.pos < 0.3 ? 'lay0' : IN.pos < 0.62 ? 'dunk1' : 'lay1';
       if (i === 0 && IN.holding) return IN.pos < 0.18 ? 'shot0' : IN.pos < 0.52 ? 'shot1' : 'shot2';
       /* the moves, as they run */
@@ -1018,7 +1192,10 @@ function play(host, o){
     /* a man who bit: off his feet on a fake, on his heels on a cross */
     if (m.air > 0) return 'block2';
     /* you, on defense: in the air, reaching, or lunging */
-    if (DEFM && i === 0 && phase === 'play') { if (st.jump > 0) return 'block2'; if (IN.reach > 0 || st.froze > 0) return 'reach'; }
+    if (DEFM && i === 0 && phase === 'play') { if (st.board) return st.boxed ? 'screen' : st.jump > 0 ? 'block2' : 'block3'; if (st.shook && st.froze > 0) return 'stumble'; if (st.jump > 0) return 'block2'; if (IN.reach > 0 || st.froze > 0) return 'reach'; }
+    /* down is down; a man who only leaned the wrong way is on his heels; a hand out is a hand out */
+    if (m.down > 0.15) return DOWN;
+    if (m.reach > 0) return 'reach';
     if (m.bite > 0) return 'stumble';
     if (crashing()) return run;
     if (!DEFM && i === st.on && IN.holding && hyp(m.x - st.off[0].x, m.y - st.off[0].y) < 6) return 'block1';
@@ -1221,7 +1398,8 @@ function play(host, o){
       /* the pass: who it goes to, and how safe the lane is, before you let go */
       if (tg) {
         var tm = by['off' + tg], safe = P.laneSafe ? P.laneSafe(st, tg) : 1, col = safe >= 0.85 ? '#3ecf8e' : safe >= 0.6 ? '#ffd166' : '#ff4b4b';
-        W.path(mine.x, mine.y, tm.x, tm.y, col, REDUCED ? 0 : performance.now() / 160);
+        var ld = OWN ? P.leadOf(st, tg) : tm;
+        W.path(mine.x, mine.y, ld.x, ld.y, col, REDUCED ? 0 : performance.now() / 160);
         W.ring(tm.x, tm.y, 1.6 * big, col);
         root.setAttribute('data-target', String(tg)); root.setAttribute('data-safe', safe.toFixed(2)); root.setAttribute('data-lane', col);
       } else root.removeAttribute('data-target');
@@ -1237,7 +1415,13 @@ function play(host, o){
     if (md) meAt = { x: md.x * cssOf, y: (md.top - 3) * cssOf };
     if (md && FX.wordAt && !fbk.hidden && fbk.classList.contains('rise')) wordOver(meAt);
     /* over their heads: who is open, and you */
-    if (playing && !DEFM) for (var j = 1; j < 5; j++) { var d = drawn['off' + j]; if (d && P.openOf(st, st.off[j]) > 0.3) { var e = Math.max(2, Math.round(d.h / 14)); W.rect(d.x - e / 2 - 1, d.top - e - 3, e + 2, e + 2, '#120c1a'); W.rect(d.x - e / 2, d.top - e - 2, e, e, '#3ecf8e'); } }
+    if (playing && !DEFM) for (var j = 1; j < 5; j++) { var d = drawn['off' + j]; if (d && (OWN ? P.passLook(st, j) : P.openOf(st, st.off[j])) > 0.3) { var e = Math.max(2, Math.round(d.h / 14)); W.rect(d.x - e / 2 - 1, d.top - e - 3, e + 2, e + 2, '#120c1a'); W.rect(d.x - e / 2, d.top - e - 2, e, e, '#3ecf8e'); } }
+    /* WHAT THE MAN ON YOU IS DOING, over his head: an arrow the way he leans, ! for
+       a hand at the ball, up as he backs off, down as he pushes back */
+    if (OWN && playing && !DEFM && haveBall() && !IN.holding) { var S = P.stanceOf(st), dd = drawn['def' + st.on]; if (dd) mark(S.id, S.dir, dd.x, dd.top - 4); root.setAttribute('data-stance', S.id); }
+    /* on defense: the beat the ball is there to be had */
+    if (DEFM && playing && st.kind === 'stop' && st.ai && st.ai.exposed > 0 && !st.shot && drawn.off0) mark('reach', 0, drawn.off0.x, drawn.off0.top - 4);
+    if (md && playing && OWN) legs(md);
     /* the arrow goes while a shot is up: the ball is where it was */
     if (md && playing && !IN.holding) W.tri(md.x, md.top - 3 + (REDUCED ? 0 : Math.round(Math.sin(performance.now() / 180))), 5, '#ffd166');
     /* the man you would pass to, off the side of the picture: a flag at the edge says where */
@@ -1253,6 +1437,24 @@ function play(host, o){
     if (phase === 'play' && WARM.length && !W3.spent()) warmSome(WARM, 0);
     keepFilm(men, ball, hs);
     if (phase === 'result' && resT >= out.land + 0.9) { if (canReplay()) startReplay(); else showEnd(); }
+  }
+  /* a mark over a man's head, a few whole pixels, dark round the edge */
+  function mark(id, dir, x, y){
+    var n = Math.max(4, Math.round(Ly.man / 13)), i, c = { lean: '#ff9f6b', reach: '#ff4b4b', back: '#8ff0c2', push: '#ffd166' }[id];
+    if (!c) return;
+    x = Math.round(x); y = Math.round(Math.max(Ly.top / Ly.cell + n * 2 + 2, y));
+    if (id === 'reach') { W.rect(x - 2, y - n * 2 - 1, 5, n * 2 + 2, '#120c1a'); W.rect(x - 1, y - n * 2, 3, n + 1, c); W.rect(x - 1, y - 3, 3, 3, c); return; }
+    if (id === 'push') { W.tri(x, y, n, c); return; }
+    if (id === 'back') { for (i = -1; i <= n; i++) W.rect(x - i - 1, y - n + i - 1, i * 2 + 3, 1, '#120c1a'); W.rect(x - n - 1, y - 1, n * 2 + 3, 2, '#120c1a'); for (i = 0; i < n; i++) W.rect(x - i, y - n + i, i * 2 + 1, 1, c); return; }
+    /* a lean: the arrow is on the side he is going to */
+    x += dir * n; for (i = -1; i <= n; i++) W.rect(dir > 0 ? x + n - i - 1 : x - n + i, y - n - i - 1, 2, i * 2 + 3, '#120c1a'); W.rect(dir > 0 ? x - 1 : x, y - n * 2 - 1, 2, n * 2 + 3, '#120c1a');
+    for (i = 0; i < n; i++) W.rect(dir > 0 ? x + n - 1 - i : x - n + 1 + i, y - n - i, 1, i * 2 + 1, c);
+  }
+  /* THE LEGS, under your feet, while they are not full: green, gold, then red */
+  function legs(md){
+    var v = st.stamina; if (v == null || v > 0.97) return;
+    var w = Math.max(16, Math.round(md.h * 0.42)), x = Math.round(md.x - w / 2), y = Math.round(Math.min(md.fy + 5, Ly.h - 4));
+    W.rect(x - 1, y - 1, w + 2, 4, '#120c1a'); W.rect(x, y, Math.max(1, Math.round(w * v)), 2, st.tired || v < 0.25 ? '#ff4b4b' : v < 0.55 ? '#ffd166' : '#3ecf8e');
   }
   /* which side of you the meter goes: the one with fewer men behind it, picked
      as the shot goes up and kept to the end, so it never hops across you */
@@ -1279,8 +1481,12 @@ function play(host, o){
   /* where the ball is this instant */
   function ballNow(){
     if (out && phase !== 'play') return resultBall();
+    if (st.board) return onArc(arcOf(), st.board.t);
     if (st.ball.fly) {
-      var f = st.ball.fly, u = clamp(f.t / f.dur, 0, 1), A = st.off[f.from], C2 = st.off[f.to], h0 = f.z0 || (f.z0 = { x: A.x, y: A.y, z: 4.4 });
+      var f = st.ball.fly, u = clamp(f.t / f.dur, 0, 1), A = st.off[f.from], C2 = f.at || st.off[f.to], h0 = f.z0 || (f.z0 = { x: A.x, y: A.y, z: 4.4 });
+      /* off the floor, two thirds of the way there; or over the top of everybody */
+      if (f.how === 'bounce') { var bu = u < 0.62 ? u / 0.62 : (u - 0.62) / 0.38; return { x: h0.x + (C2.x - h0.x) * u, y: h0.y + (C2.y - h0.y) * u, z: u < 0.62 ? h0.z + (0.47 - h0.z) * bu * bu : 0.47 + (3.4 - 0.47) * (1 - (1 - bu) * (1 - bu)) }; }
+      if (f.how === 'lob') { var hi = hyp(C2.x - P.RIM.x, C2.y - P.RIM.y) < 8 ? 9.6 : 6.4; return { x: h0.x + (C2.x - h0.x) * u, y: h0.y + (C2.y - h0.y) * u, z: h0.z + 1.6 * (1 - u) + (hi - h0.z) * u + Math.sin(u * Math.PI) * 5.5 }; }
       return { x: h0.x + (C2.x - h0.x) * u, y: h0.y + (C2.y - h0.y) * u, z: h0.z + (4.4 - h0.z) * u + Math.sin(u * Math.PI) * 1.1 };
     }
     var i = st.ball.at, id = 'off' + i, a = anim.off[i];
@@ -1362,6 +1568,7 @@ function play(host, o){
         if (!out.called) { out.called = 1; callEl.className = 'ps-call g'; callEl.textContent = out.call; SND().cue('clank'); if (!REDUCED) KICK = 0.28; if (!o.road) SND().cue('roar'); }
         return { x: bx + kb * 9 * (F.x < RX ? -1 : 1), y: by + kb * 9, z: bz * (1 - kb) + 0.5 * kb + Math.sin(kb * Math.PI) * 2.5 };
       }
+      if (t < fly && out.arc) return onArc(out.arc, st.board.dur + t);
       if (t < fly) {
         if (out.dunk) return { in: 'off' + e.who, hand: 1, top: true };
         u = t / fly;
@@ -1417,7 +1624,9 @@ function play(host, o){
     clkEl.classList.toggle('hot', st.clock < 3 && phase === 'play');
     tagEl.classList.toggle('gone', !(phase === 'ready' || phase === 'play' && st.t < 2.4));
     bShoot.classList.toggle('off', DEFM ? st.cool.contest > 0 : !haveBall());
-    bPass.classList.toggle('off', DEFM ? st.cool.steal > 0 : !haveBall());
+    bPass.classList.toggle('off', DEFM ? st.cool.steal > 0 : !haveBall() && !(OWN && st.ball.at > 0 && st.back < 1));
+    if (bScr) bScr.classList.toggle('gone', !(st.screen.phase === 'come' && !st.screen.called && haveBall()));
+    if (DEFM && kind === 'stop') { var bw = st.board ? 'Box out' : SHOOT_WORD; if (bShoot._w !== bw) { bShoot._w = bw; bShoot.firstChild.nodeValue = bw; bShoot.setAttribute('aria-label', bw); } if (st.board) bShoot.classList.toggle('off', !!st.boxed); }
     bMv.forEach(function(bt){
       var id = bt.getAttribute('data-mv'), c = (st.cool && st.cool[id]) || 0;
       /* Sprint shows the legs: it empties as you run and is dark while you are spent */
@@ -1453,7 +1662,8 @@ function play(host, o){
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (x) {}
   var api = { st: st, root: root, stop: stop, phase: function(){ return phase; }, answer: function(){ return ans; }, result: function(){ return res; }, layout: function(){ return Ly; }, view: view, look: look, frame: frameOn, still: still, hide: hide, word: function(t){ root.querySelector('.ps-bug .cx').textContent = t || ''; }, target: target, stick: function(s){ return turned(s); }, clear: function(){ var l = menNow(), m = l.filter(function(q){ return q.id === ME; })[0]; return W3.hidden(CAM, m, l.filter(function(q){ return q !== m; })); }, signs: function(){ return W.signs(); }, painted: function(){ return CM.paints(); }, texPaints: function(){ return W3.made() - MADE0; }, texSlices: function(){ return SLICES; }, texReady: function(){ return !!(W && W.tex().ready); },
     fx: function(){ return { green: FX.green, spawned: FX.spawned, flashed: FX.flashed, word: FX.word, wordAt: FX.wordAt, me: meAt, rise: fbk.classList.contains('rise') }; },
-    hold: function(){ return { on: IN.holding, pos: IN.pos, zone: IN.zone }; },
+    hold: function(){ return { on: IN.holding, pos: IN.pos, zone: IN.zone, m: IN.M }; },
+    guide: function(on){ if (on != null) guide(on); return HELD; },
     kits: function(){ return K5.opts; } };
   LIVE = api;
   if (B.rest) B.rest(true);
@@ -1642,7 +1852,7 @@ window.RTF_POSS_UI = {
      all of it) */
   texWarm: function(){ return WARMING ? WARMING.progress() : 0; },
   /* the line under a card's Play it button: what you will be doing */
-  how: function(card){ var k = P.kindOf(card); return P.DKINDS && P.DKINDS[k] ? (k === 'block' ? 'One possession. Sprint, then time the block.' : k === 'steal' ? 'One possession. Read the pass. Jump it or stay home.' : 'One possession. Stay in front. Get a hand up.') : 'One possession. Move, pass, shoot.'; },
+  how: function(card){ var k = P.kindOf(card); return P.DKINDS && P.DKINDS[k] ? (k === 'block' ? 'One possession. Sprint, then time the block.' : k === 'steal' ? 'One possession. Read the pass. Jump it or stay home.' : 'One possession. Stay in front. Get a hand up. Box out.') : 'One possession. Read your man. Beat him or find somebody.'; },
   /* the checks: a throwaway life and a made-up card, as practice makes them */
   practiceLife: practiceLife, practiceCard: practiceCard,
 };

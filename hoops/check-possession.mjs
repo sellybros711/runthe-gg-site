@@ -283,7 +283,7 @@ section('10. the offense plays like basketball');
     const st = P.start(sp('buzzer', i, 'PG', look)); let n = 0, after = -1;
     while (!st.end && n++ < 300) {
       const sc = st.screen;
-      if (sc.phase === 'come') P.step(st, {}); else { if (after < 0) after = 0; P.step(st, { stick: [sc.side * way, 0.2] }); if (++after >= 36) break; }
+      if (sc.phase === 'come') P.step(st, { call: true }); else { if (after < 0) after = 0; P.step(st, { stick: [sc.side * way, 0.2] }); if (++after >= 36) break; }
     }
     return st;
   };
@@ -395,12 +395,12 @@ section('11. nobody stands still');
     path.m.forEach((p, k) => { if (k !== sk) { mateFt += p / 3; if (p < 6) still++; } });
     path.d.forEach((p, k) => { if (k !== st.on && k !== st.screen.k) { defFt += p / 3; if (p < 2) still++; } });
     st.off.slice(1).forEach((o, k) => { if (k !== sk && Math.hypot(o.vx, o.vy) < 3 && Math.hypot(o.x - st.home[k].x, o.y - st.home[k].y) > 9) far++; });
-    if (st.events.some((e) => e.kind === 'exchange')) ex++;
+    if (st.events.some((e) => e.kind === 'exchange' || (e.kind === 'cut' && e.back))) ex++;
   }
   console.log(`  four seconds with the ball in your hands: a teammate travels ${(mateFt / n).toFixed(1)} ft, a defender off the ball ${(defFt / n).toFixed(1)} ft`);
   ok(n >= 50 && still === 0, `no teammate and no defender off the ball stands still (${still} did, over ${n} possessions)`);
   ok(far === 0 && off === 0, `and nobody settles far off his spot, or leaves the floor (${far} far, ${off} off)`);
-  ok(ex >= n * 0.9, `the weak side wing and corner trade places (${ex} of ${n})`);
+  ok(ex >= n * 0.9, `the weak side wing and corner trade places, or a denied man goes behind his man (${ex} of ${n})`);
   /* dribble at a teammate and he makes room */
   let room = 0, tried = 0;
   for (let i = 0; i < 40; i++) {
