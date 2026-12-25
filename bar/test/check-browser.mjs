@@ -658,7 +658,11 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
      edges (the home indicator, the notch), at every size of screen */
   { const cdp = await context.newCDPSession(page);
     for (const [size, inset] of [[{ width: 390, height: 844 }, {}], [{ width: 390, height: 844 }, { top: 47, bottom: 34 }], [{ width: 844, height: 390 }, {}], [{ width: 844, height: 390 }, { left: 47, right: 47, bottom: 21 }], [{ width: 1440, height: 900 }, {}]]) {
-      const I = { top: 0, left: 0, right: 0, bottom: 0, ...inset }; await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: I }); await page.setViewportSize(size); await page.waitForTimeout(500);
+      const I = { top: 0, left: 0, right: 0, bottom: 0, ...inset };
+      /* an older Chromium (CI's) cannot pretend to have a phone's edges: there the sizes are still checked, and the edges only where the browser can show them */
+      const can = await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: I }).then(() => true, () => false);
+      if (!can && Object.keys(inset).length) { console.log(name + ': this browser cannot emulate safe area insets, the ' + size.width + ' wide edge case was not run'); continue; }
+      await page.setViewportSize(size); await page.waitForTimeout(500);
       const bad = await page.evaluate((I) => {
         const out = [], tabs = [...document.querySelectorAll('#decoTabs button')], R = [...tabs, document.getElementById('endNight'), document.getElementById('goalText')].map(e => [e.id || e.dataset.top, e.getBoundingClientRect()]);
         if (tabs.map(e => e.querySelector('span').textContent).join() !== 'Build,Levels,Furnish,Staff,Menu' || tabs.some(e => !e.querySelector('svg'))) out.push('the tabs are not all there');
@@ -666,7 +670,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
         const at = (e) => { const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h && e.contains(h); }; if (!tabs.every(at)) out.push('something lies over a tab'); return out; }, I);
       ok(!bad.length, name + ': after hours at ' + size.width + ' wide' + (inset.bottom ? ' with the phone\'s edges' : '') + ': ' + bad.join(', '));
     }
-    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0 } }); await cdp.detach(); await page.setViewportSize(vp.viewport); await page.waitForTimeout(500);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0 } }).catch(() => {}); await cdp.detach(); await page.setViewportSize(vp.viewport); await page.waitForTimeout(500);
   }
   const openTab = (top) => page.evaluate(t => { const b = document.querySelector('#decoTabs button[data-top="' + t + '"]'); if (!b.classList.contains('on')) b.click(); }, top);   // the open tab closes the sheet, so it is only tapped when it is not
   await tap('#decoTabs button[data-top="build"]', () => document.body.classList.contains('decorating'));
