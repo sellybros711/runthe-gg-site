@@ -695,6 +695,25 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     }
     if (cdp) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0 } }); await page.setViewportSize(vp.viewport); await page.waitForTimeout(500);
   }
+  /* A BIG SUM ON A SMALL PHONE: the night, the cash and the stars are whole and clear of each other, whatever the pub has made */
+  if (vp.hasTouch) {
+    for (const [width, height] of [[360, 640], [320, 568]]) {
+      await page.setViewportSize({ width, height }); await page.waitForTimeout(300);
+      for (const sum of [9, 13231, 1323100]) {
+        const had = await page.evaluate((v) => { const S = window.__bar.state(), had = S.bank; S.bank += v - window.__bar.summary().cash; return had; }, sum);
+        await page.waitForFunction(v => document.getElementById('take').textContent === '$' + v, sum, { timeout: 60000, polling: 100 }).catch(() => {});
+        const bad = await page.evaluate((v) => {
+          const out = [], E = ['clockPlq', 'takePill', 'starPlq', 'menuBtn'].map(i => document.getElementById(i)), R = E.map(e => e.getBoundingClientRect());
+          if (document.getElementById('take').textContent !== '$' + v) out.push('it says ' + document.getElementById('take').textContent);
+          R.forEach((r, i) => { if (!r.width || r.left < 0 || r.right > innerWidth) out.push(E[i].id + ' is not whole'); if (i && r.left < R[i - 1].right - 0.1) out.push(E[i].id + ' is over ' + E[i - 1].id); });
+          E.slice(0, 3).forEach((e, i) => { const b = e.querySelector('b'), q = document.createRange(); q.selectNodeContents(b); const w = q.getBoundingClientRect(); if (w.right > R[i].right - 4 || w.left < R[i].left + 4) out.push('the words of ' + e.id + ' run out of it'); if (parseFloat(getComputedStyle(b).fontSize) < 15) out.push(e.id + ' is too small to read'); });
+          return out; }, sum);
+        ok(!bad.length, name + ': the top bar at ' + width + ' wide with $' + sum + ': ' + bad.join(', '));
+        await page.evaluate(b => { window.__bar.state().bank = b; }, had);
+      }
+    }
+    await page.setViewportSize(vp.viewport); await page.waitForTimeout(500);
+  }
   const openTab = (top) => page.evaluate(t => { const b = document.querySelector('#decoTabs button[data-top="' + t + '"]'); if (!b.classList.contains('on')) b.click(); }, top);   // the open tab closes the sheet, so it is only tapped when it is not
   await tap('#decoTabs button[data-top="build"]', () => document.body.classList.contains('decorating'));
   /* A TAB SWAPS WHAT IS IN THE SHEET: from the first to the last it never closes, moves or goes under the tabs. The open tab closes it */
