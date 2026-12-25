@@ -36,6 +36,7 @@ node hoops/check-saves.mjs        frozen version 1 saves migrate and play on unc
 node hoops/sim-career.mjs         a thousand careers against the story bible
 node hoops/check-moments.mjs      the playable moments and cutscenes (--quick: no browser)
 node hoops/check-courtman.mjs     the court's retro men and the camera behind them
+node hoops/check-roomman.mjs      the same men in the rooms, on the front page and in the Locker
 node hoops/check-modes.mjs        Conquest, Fix History and Six Passes (--quick: no browser)
 node hoops/check-draft.mjs        the draft screen's shape, desktop and phone
 node hoops/check-live.mjs         a game seven, the engine and the page

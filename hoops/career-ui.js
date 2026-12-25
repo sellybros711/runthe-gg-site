@@ -5815,6 +5815,9 @@ function castSpec(n){
   var r = cast.fine ? heroRes(heroBoxH('.ch-p.s', [160, 128, 256])) : 2;
   /* scale = res keeps baller.js canvas() on whole fine pixels */
   var o = { c1: col[0], c2: col[1], num: (h >>> 12) % 55, pose: 'stand', scale: r, res: r, frame: 0 };
+  /* the man on the right is painted facing in. He was the other picture flipped
+     over, number and all, so a 38 read as a word */
+  if (n % 2) o.yaw = -35;
   return { look: look, o: o, flat: true };
 }
 function castFig(f){

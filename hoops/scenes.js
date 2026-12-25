@@ -425,6 +425,12 @@ function plan3(ov){
        tallest caption there can be (52vh) plus a row, so its foot is room */
     below: full ? Math.ceil((vh * 0.52 + 24) / best.k) : 0 };
 }
+/* A MAN IS NEVER COARSER THAN HE IS ON THE COURT (2026-12-25). A desk's room is
+   traced at one pixel a cell, six of the screen's, because a finer one takes
+   seconds; a man cut that coarse has no eyes and no number. He costs nothing, so
+   he has the court's own pixel, and the room behind him is the coarser one, as
+   the stands are behind him on the floor. */
+function figRes(pl){ var RM = window.RTF_ROOMMAN; return RM && pl.k ? Math.max(pl.r, RM.resAt(pl.k)) : pl.r; }
 function fit3(ov){
   var rm = ov.querySelector('.sc-3d'), S = S3();
   if (!rm || !S) return false;
@@ -1402,7 +1408,7 @@ function play(beats, ctx, opts){
     /* the figures on the stage are live (baller.js): the ball is dribbled,
        the chest breathes a pixel, the eyes blink. A cached baller.js older
        than live() still draws them the old way. */
-    var fig = B.live || B.img, cres = (castPlan(ov) || { res: 2 }).res;
+    var fig = B.live || B.img, cp = castPlan(ov) || { res: 2 }, cres = figRes({ r: cp.res, k: cp.h / 64 });
     var me = function(){ return fig(ctx.look, dressMe({ c1: old ? ctx.fc1 : ctx.c1, c2: old ? ctx.fc2 : ctx.c2, num: ctx.num, pose: bt.pose || 'stand', age: ctx.age, scale: 6, res: cres, enter: enter }, lookCtx), enter ? '' : 'in'); };
     var rv = function(){
       var r = ctx.rival, last = r && r.seasons && r.seasons[r.seasons.length - 1];
@@ -1442,7 +1448,7 @@ function play(beats, ctx, opts){
     var enter = !walked && !!B.live && who.some(function(w){ return w[1] === 'me'; });
     if (enter) walked = true;
     castKey = k;
-    var fig = B.live || B.img, cres = (plan3(ov) || { r: 2 }).r;
+    var fig = B.live || B.img, cres = figRes(plan3(ov) || { r: 2 });
     var slot = function(html, sl){ return html.replace(/^<(canvas|img)/, '<$1 data-slot="' + sl + '"'); };
     var html = '';
     who.forEach(function(w){

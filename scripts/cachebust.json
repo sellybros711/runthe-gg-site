@@ -2921,8 +2921,8 @@
       "sha": "2d2b7659e3147485"
     },
     "/hoops/baller.js": {
-      "v": "36",
-      "sha": "20aa0c79061ecacb"
+      "v": "37",
+      "sha": "8b7f4440770b61a9"
     },
     "/hoops/sound.js": {
       "v": "6",
@@ -2953,8 +2953,8 @@
       "sha": "4ace28f4e8a7713b"
     },
     "/hoops/courtman.js": {
-      "v": "5",
-      "sha": "ad82ba2b48e4f13b"
+      "v": "6",
+      "sha": "a485bf0d4a5ee3ae"
     },
     "/hoops/court3p.js": {
       "v": "5",
@@ -3441,16 +3441,20 @@
       "sha": "2d2b7659e3147485"
     },
     "../baller.js": {
-      "v": "36",
-      "sha": "20aa0c79061ecacb"
+      "v": "37",
+      "sha": "8b7f4440770b61a9"
     },
     "../sound.js": {
       "v": "6",
       "sha": "304679a667efd2fb"
     },
     "../courtman.js": {
-      "v": "5",
-      "sha": "ad82ba2b48e4f13b"
+      "v": "6",
+      "sha": "a485bf0d4a5ee3ae"
+    },
+    "../roomman.js": {
+      "v": "1",
+      "sha": "f448bf3167c1bdf2"
     },
     "../court3p.js": {
       "v": "5",
@@ -3499,8 +3503,8 @@
       "sha": "13c9228d72d2cc82"
     },
     "baller.js": {
-      "v": "36",
-      "sha": "20aa0c79061ecacb"
+      "v": "37",
+      "sha": "8b7f4440770b61a9"
     },
     "economy.js": {
       "v": "5",
@@ -3571,8 +3575,12 @@
       "sha": "304679a667efd2fb"
     },
     "courtman.js": {
-      "v": "5",
-      "sha": "ad82ba2b48e4f13b"
+      "v": "6",
+      "sha": "a485bf0d4a5ee3ae"
+    },
+    "roomman.js": {
+      "v": "1",
+      "sha": "f448bf3167c1bdf2"
     },
     "court3p.js": {
       "v": "5",
@@ -3595,8 +3603,8 @@
       "sha": "fe7d9c671c39c910"
     },
     "scenes.js": {
-      "v": "48",
-      "sha": "b528e933e0b2772d"
+      "v": "49",
+      "sha": "5d00196f88fa1f31"
     },
     "itemart.js": {
       "v": "4",
@@ -3623,8 +3631,8 @@
       "sha": "14d401c9313d16be"
     },
     "career-ui.js": {
-      "v": "105",
-      "sha": "a469c99d6b9192b5"
+      "v": "106",
+      "sha": "80b130453127569e"
     }
   },
   "ideas/index.html": {
