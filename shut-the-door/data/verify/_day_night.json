@@ -1,0 +1,435 @@
+{
+ "_about": "Day or night for every scenario, from its real game (pipeline/day_night.mjs). statsapi: the game feed's gameData.datetime.dayNight. retrosheet: the event file's info,daynight line (the information used here was obtained free of charge from and is copyrighted by Retrosheet, www.retrosheet.org). null: no real game or no flag, so the pack carries no dayNight. firstPitch is the source's local start time, kept beside the flag.",
+ "scenarios": {
+  "std-2025-ws7-yamamoto": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 813024,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/813024/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2025-11-01",
+   "firstPitch": "8:00 PM",
+   "venue": "Rogers Centre"
+  },
+  "std-2011-ws6-feliz": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 317072,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/317072/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2011-10-27",
+   "firstPitch": "7:05 PM",
+   "venue": "Busch Stadium"
+  },
+  "std-2025-diaz-cin": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 776450,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/776450/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2025-09-05",
+   "firstPitch": "6:40 PM",
+   "venue": "Great American Ball Park"
+  },
+  "std-1988-ws1-eckersley": {
+   "dayNight": "night",
+   "source": "retrosheet",
+   "retroGame": "LAN198810150",
+   "url": "https://raw.githubusercontent.com/chadwickbureau/retrosheet/master/seasons/1988/1988WS.EVE",
+   "field": "info,daynight",
+   "date": "1988-10-15",
+   "firstPitch": "5:35",
+   "venue": "LOS03"
+  },
+  "std-2016-ws7-chapman": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 487637,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/487637/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2016-11-02",
+   "firstPitch": "8:00 PM",
+   "venue": "Progressive Field"
+  },
+  "std-2024-ws5-buehler": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 775296,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/775296/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2024-10-30",
+   "firstPitch": "8:08 PM",
+   "venue": "Yankee Stadium"
+  },
+  "std-2025-scott-kc": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 777335,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/777335/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2025-06-27",
+   "firstPitch": "7:10 PM",
+   "venue": "Kauffman Stadium"
+  },
+  "std-2019-nlwc-hader": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 599336,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/599336/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2019-10-01",
+   "firstPitch": "8:08 PM",
+   "venue": "Nationals Park"
+  },
+  "std-2022-ws6-pressly": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 715719,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/715719/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2022-11-05",
+   "firstPitch": "7:03 PM",
+   "venue": "Minute Maid Park"
+  },
+  "std-2001-ws7-rivera": {
+   "dayNight": "night",
+   "source": "retrosheet",
+   "retroGame": "ARI200111040",
+   "url": "https://raw.githubusercontent.com/chadwickbureau/retrosheet/master/seasons/2001/2001WS.EVE",
+   "field": "info,daynight",
+   "date": "2001-11-04",
+   "firstPitch": "5:30PM",
+   "venue": "PHO01"
+  },
+  "std-2017-ws2-jansen": {
+   "dayNight": "day",
+   "source": "statsapi",
+   "gamePk": 526512,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/526512/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2017-10-25",
+   "firstPitch": "5:00 PM",
+   "venue": "Dodger Stadium"
+  },
+  "std-2010-hoffman-stl": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 265883,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/265883/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2010-09-07",
+   "firstPitch": "7:10 PM",
+   "venue": "Miller Park"
+  },
+  "std-2021-nlcs6-smith": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 660921,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/660921/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2021-10-23",
+   "firstPitch": "8:08 PM",
+   "venue": "Truist Park"
+  },
+  "std-2005-nlcs5-lidge": {
+   "dayNight": "night",
+   "source": "retrosheet",
+   "retroGame": "HOU200510170",
+   "url": "https://raw.githubusercontent.com/chadwickbureau/retrosheet/master/seasons/2005/2005NLCS.EVE",
+   "field": "info,daynight",
+   "date": "2005-10-17",
+   "firstPitch": "7:28PM",
+   "venue": "HOU03"
+  },
+  "std-2018-alcs4-kimbrel": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 563396,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/563396/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2018-10-17",
+   "firstPitch": "7:39 PM",
+   "venue": "Minute Maid Park"
+  },
+  "std-2012-ws4-romo": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 345633,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/345633/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2012-10-28",
+   "firstPitch": "8:00 PM",
+   "venue": "Comerica Park"
+  },
+  "std-2023-williams-sd": {
+   "dayNight": "day",
+   "source": "statsapi",
+   "gamePk": 718549,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/718549/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2023-04-16",
+   "firstPitch": "1:10 PM",
+   "venue": "Petco Park"
+  },
+  "std-2008-ws5-lidge": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 243847,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/243847/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2008-10-27",
+   "firstPitch": "8:37 PM",
+   "venue": "Citizens Bank Park"
+  },
+  "std-2008-alcs7-price": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 243842,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/243842/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2008-10-19",
+   "firstPitch": "8:07 PM",
+   "venue": "Tropicana Field"
+  },
+  "std-2013-alcs6-uehara": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 379727,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/379727/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2013-10-19",
+   "firstPitch": "8:00 PM",
+   "venue": "Fenway Park"
+  },
+  "std-2023-ws1-sewald": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 748542,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/748542/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2023-10-27",
+   "firstPitch": "7:05 PM",
+   "venue": "Globe Life Field"
+  },
+  "std-2011-rivera-min": {
+   "dayNight": "day",
+   "source": "statsapi",
+   "gamePk": 286969,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/286969/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2011-09-19",
+   "firstPitch": "1:05 PM",
+   "venue": "Yankee Stadium"
+  },
+  "std-2014-ws7-bumgarner": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 416387,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/416387/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2014-10-29",
+   "firstPitch": "7:00 PM",
+   "venue": "Kauffman Stadium"
+  },
+  "std-2007-ws4-papelbon": {
+   "dayNight": "night",
+   "source": "retrosheet",
+   "retroGame": "COL200710280",
+   "url": "https://raw.githubusercontent.com/chadwickbureau/retrosheet/master/seasons/2007/2007WS.EVE",
+   "field": "info,daynight",
+   "date": "2007-10-28",
+   "firstPitch": "6:30PM",
+   "venue": "DEN02"
+  },
+  "std-2023-hader-stl": {
+   "dayNight": "day",
+   "source": "statsapi",
+   "gamePk": 716782,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/716782/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2023-08-30",
+   "firstPitch": "1:15 PM",
+   "venue": "Busch Stadium"
+  },
+  "std-2015-alcs6-davis": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 446269,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/446269/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2015-10-23",
+   "firstPitch": "7:00 PM",
+   "venue": "Kauffman Stadium"
+  },
+  "std-2008-krod-sea": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 235975,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/235975/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2008-09-13",
+   "firstPitch": "6:05 PM",
+   "venue": "Angel Stadium of Anaheim"
+  },
+  "std-2025-ws6-glasnow": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 813025,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/813025/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2025-10-31",
+   "firstPitch": "8:00 PM",
+   "venue": "Rogers Centre"
+  },
+  "std-2010-ws5-wilson": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 286351,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/286351/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2010-11-01",
+   "firstPitch": "6:30 PM",
+   "venue": "Rangers Ballpark in Arlington"
+  },
+  "std-2009-alcs6-rivera": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 263172,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/263172/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2009-10-25",
+   "firstPitch": "8:20 PM",
+   "venue": "Yankee Stadium"
+  },
+  "std-2025-alcs7-hoffman": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 813037,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/813037/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2025-10-20",
+   "firstPitch": "8:10 PM",
+   "venue": "Rogers Centre"
+  },
+  "std-2016-britton-tor": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 449227,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/449227/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2016-09-28",
+   "firstPitch": "7:07 PM",
+   "venue": "Rogers Centre"
+  },
+  "std-2020-alwc1-colome": {
+   "dayNight": "day",
+   "source": "statsapi",
+   "gamePk": 635910,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/635910/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2020-09-29",
+   "firstPitch": "12:08 PM",
+   "venue": "Oakland Coliseum"
+  },
+  "std-2025-smith-det": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 776218,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/776218/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2025-09-23",
+   "firstPitch": "6:40 PM",
+   "venue": "Progressive Field"
+  },
+  "std-2024-alwc2-vest": {
+   "dayNight": "day",
+   "source": "statsapi",
+   "gamePk": 775344,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/775344/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2024-10-02",
+   "firstPitch": "1:32 PM",
+   "venue": "Minute Maid Park"
+  },
+  "std-2015-melancon-chc": {
+   "dayNight": "day",
+   "source": "statsapi",
+   "gamePk": 415950,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/415950/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2015-09-25",
+   "firstPitch": "1:20 PM",
+   "venue": "Wrigley Field"
+  },
+  "std-2019-rogers-det": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 565588,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/565588/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2019-09-24",
+   "firstPitch": "6:40 PM",
+   "venue": "Comerica Park"
+  },
+  "std-2024-helsley-sf": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 745280,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/745280/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2024-09-27",
+   "firstPitch": "7:15 PM",
+   "venue": "Oracle Park"
+  },
+  "std-2025-alcs1-munoz": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 813040,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/813040/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2025-10-12",
+   "firstPitch": "8:03 PM",
+   "venue": "Rogers Centre"
+  },
+  "std-2018-davis-wsh": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 531807,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/531807/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2018-09-28",
+   "firstPitch": "6:10 PM",
+   "venue": "Coors Field"
+  },
+  "std-2020-nlwc2-kintzler": {
+   "dayNight": "day",
+   "source": "statsapi",
+   "gamePk": 635935,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/635935/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2020-10-02",
+   "firstPitch": "1:08 PM",
+   "venue": "Wrigley Field"
+  },
+  "std-2019-nlwc-hudson": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 599336,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/599336/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2019-10-01",
+   "firstPitch": "8:08 PM",
+   "venue": "Nationals Park"
+  },
+  "std-2025-pagan-mil": {
+   "dayNight": "night",
+   "source": "statsapi",
+   "gamePk": 776171,
+   "url": "https://statsapi.mlb.com/api/v1.1/game/776171/feed/live",
+   "field": "gameData.datetime.dayNight",
+   "date": "2025-09-26",
+   "firstPitch": "7:10 PM",
+   "venue": "American Family Field"
+  }
+ }
+}

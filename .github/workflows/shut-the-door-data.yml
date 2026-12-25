@@ -14,6 +14,8 @@ name: Shut The Door data
 #   build_packs.py       the ten packs, staged
 #   pool.js              hold% tables, the closer pool's 2,000+ outings per pack
 #                        (data/packs)
+#   day_night.mjs        day or night from each real game, back onto the rebuilt
+#                        packs (scenario.dayNight, data/verify/_day_night.json)
 #   build_schedule.mjs   data/schedule.json
 #   calibrate.py         the model's hold% against how real 2015+ spots ended
 #   test/packs.mjs       every pack against the contract, and the three tests
@@ -98,6 +100,8 @@ jobs:
           for f in cache/stage/*.json; do
             node ../pool.js "$f" ../data/closers.json "../data/packs/$(basename "$f")" --runs 2000 --pros cache/pros.json
           done
+          # a rebuilt pack has no dayNight: put the real game's flag back before the schedule reads it
+          node day_night.mjs
           node build_schedule.mjs
           python3 calibrate.py
 
@@ -108,6 +112,7 @@ jobs:
           node test/api.mjs
           node test/lesson.mjs
           node check-replays.mjs --self-test
+          node pipeline/day_night.mjs --check
           cd pipeline && python3 check_pros.py
 
       - name: Report

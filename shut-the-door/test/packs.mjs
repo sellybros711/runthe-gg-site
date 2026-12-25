@@ -335,6 +335,30 @@ for (const f of files) {
   const extra = Object.keys(setups).filter(id => !sched.rotation.includes(id));
   check('setups.json holds only rotation packs', !extra.length, extra.join(', '));
 }
+/* day or night (pipeline/day_night.mjs): a pack's scenario.dayNight and its card's are the record's
+   (data/verify/_day_night.json, each from the real game's own flag), one of the two values, and
+   absent where the record holds null. A rebuilt pack that lost the field fails here */
+{
+  const sched = JSON.parse(readFileSync(join(HERE, '..', 'data', 'schedule.json'), 'utf8'));
+  const rec = JSON.parse(readFileSync(join(HERE, '..', 'data', 'verify', '_day_night.json'), 'utf8')).scenarios;
+  const bad = [], n = { day: 0, night: 0, unknown: 0 };
+  for (const id of sched.rotation) {
+    const e = rec[id];
+    if (!e) { bad.push(id + ': not in the record'); continue; }
+    const sc = JSON.parse(readFileSync(join(HERE, '..', 'data', 'packs', id + '.json'), 'utf8')).scenario;
+    const card = sched.packs[id].card;
+    const want = e.dayNight === null ? undefined : e.dayNight;
+    n[want || 'unknown']++;
+    if (want !== undefined && !['day', 'night'].includes(want)) bad.push(id + ': the record says ' + want);
+    if (want !== undefined && !(e.url && (e.gamePk || e.retroGame))) bad.push(id + ': a value with no source');
+    if (want === undefined && !e.why) bad.push(id + ': unknown with no reason');
+    if (sc.dayNight !== want || ('dayNight' in sc) !== (want !== undefined)) bad.push(id + ': the pack says ' + sc.dayNight + ', the record ' + want);
+    if (card.dayNight !== want || ('dayNight' in card) !== (want !== undefined)) bad.push(id + ': the card says ' + card.dayNight + ', the record ' + want + ' (rebuild the schedule)');
+  }
+  const extra = Object.keys(rec).filter(id => !sched.rotation.includes(id));
+  if (extra.length) bad.push('in the record, not in the rotation: ' + extra.join(', '));
+  check(`day or night is the real game's on every pack and card (${n.day} day, ${n.night} night, ${n.unknown} unknown)`, !bad.length, bad.join('; '));
+}
 
 console.log('\nband spread of the closer pool\'s calls, per scenario:');
 for (const c of rows) {

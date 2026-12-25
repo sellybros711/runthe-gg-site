@@ -19,6 +19,8 @@
  * The card's setup is one or two short sentences from data/setups.json (keyed
  * by pack id) that set up the moment for the vote. Setup only, never how it
  * ended: test/packs.mjs holds every rotation pack to one, short and clean.
+ * The card's dayNight ('day' or 'night') is the pack's scenario.dayNight, the real game's flag
+ * (pipeline/day_night.mjs), and is absent when the pack has none.
  *
  * Each pack carries a `v` for its URL (packs/<id>.json?v=N). It is bumped only
  * when the pack's bytes changed since the last schedule (the sha1 is kept
@@ -58,6 +60,8 @@ for (const s of spec) {
       score: sc.situation.score }, resolution: sc.resolution, setup: setups[s.id] || null,
   };
   if (!card.setup) throw new Error('no setup for ' + s.id + ' in data/setups.json');
+  // day or night, from the real game (pipeline/day_night.mjs). Absent when the pack has none: never a guess
+  if (sc.dayNight != null) card.dayNight = sc.dayNight;
   packs[s.id] = { file, v, sha, card };
 }
 const rotation = spec.map(s => s.id);
