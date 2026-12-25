@@ -21,6 +21,8 @@ export const PLAY_CSS = String.raw`
 #nightLabel u{display:none}
 #clock i{font:900 .55em Figtree,system-ui,sans-serif;font-style:normal;letter-spacing:.04em;color:#e9c98f;align-self:flex-end;margin:0 0 .22em -1px}
 @media (max-width:440px){.plq b{font-size:18px}.plq{padding:5px 8px 6px;gap:5px}#top{gap:5px;padding-left:8px;padding-right:8px}}
+/* a big sum on a small screen: the plaques give up a picture at a time, never a word (fitTop in play.js) */
+#starPlq{flex:none}#top[data-fit~="1"] #dial,#top[data-fit~="2"] .star,#top[data-fit~="3"] #goalBar{display:none}#top[data-fit~="4"] .plq{padding-left:6px;padding-right:6px}#top[data-fit~="4"] .plq b{font-size:16px}
 .crow{display:flex;flex-wrap:wrap;gap:6px}
 #dial{flex:none;position:relative;font-size:30px;width:1em;height:1em;border-radius:50%;background:radial-gradient(circle at 50% 38%,#fffaf0,#ead9b4);box-shadow:0 0 0 2px #e3b468,0 0 0 3.5px #6f4c1e,inset 0 1px 3px rgba(0,0,0,.4)}
 #dial::before{content:"";position:absolute;left:50%;top:.07em;width:.06em;height:.1em;margin-left:-.03em;background:#7a5a36;box-shadow:0 .76em #7a5a36,-.38em .38em #7a5a36,.38em .38em #7a5a36}

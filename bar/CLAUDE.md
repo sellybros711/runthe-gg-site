@@ -177,7 +177,7 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   don't like how the tray is currently visualized"). The top bar is walnut plaques on a brass rail: a pub clock with hands,
   the take as a pint that fills to the goal, the stars on a brass medal. Events and cheers are chalkboards. The tray is a
   bar tray seen from above with a ring for every drink it holds. A kind of glass running low shows its glass
-  and a number (`glassArt` in `icons.js`) over the washer in the room (2026-12-24, see "The room is what you tap"). A new HUD piece is a thing from a pub, never a blurred pill.
+  and a number (`glassArt` in `icons.js`) over the washer in the room (2026-12-24, see "The room is what you tap"). Where a sum is too long for the screen the plaques give up a picture at a time (dial, medal, pint), never a word (`fitTop` in `play.js`). A new HUD piece is a thing from a pub, never a blurred pill.
 - **Everything in the room is one scale, and it is small** (the owner, 2026-12-08: "make the scale of everything smaller so we
   can fit more into the scene and also space it out more so it doesn't feel overwhelming", then "make people smaller and make
   sure everything is scaled properly"). `K` in `props.js` is the size of everything standing in the room. The floor plan is the
