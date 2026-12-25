@@ -1,7 +1,7 @@
 /* Materials for the people: skin with a wrapped (subsurface-like) falloff, cloth with sheen,
    wet eyes. The glTF carries the maps; these replace the plain materials it loads with. */
 import * as THREE from 'three';
-import { figure, foldsTexture, BUMP_GLSL } from './gfx.js?v=1';
+import { figure, foldsTexture, faceTexture, FACE_RECT, BUMP_GLSL } from './gfx.js?v=1';
 
 const SKIN_CHUNK = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
   'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
@@ -30,7 +30,9 @@ export function skin(src, opts = {}) {
   // where the shell rests on it, and under a brim; the rim comes as a texture over phi, read in the
   // gear's own frame (uGearM, set each frame)
   const u = { uDark: { value: null }, uTone: { value: 0 }, uBeard: { value: null }, uBeardAmt: { value: 0 }, uHairCol: { value: new THREE.Color(0x1a120c) },
-    uGearOn: { value: 0 }, uGearM: { value: new THREE.Matrix4() }, uGearRim: { value: null } };
+    uGearOn: { value: 0 }, uGearM: { value: new THREE.Matrix4() }, uGearRim: { value: null },
+    // the face's features, drawn over the map's own face (gfx.js faceTexture); src has no map on the first person's arm
+    uFace: { value: src.map ? faceTexture() : null } };
   m.userData.u = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -40,7 +42,8 @@ export function skin(src, opts = {}) {
         vGearP = (uGearM * modelMatrix * vec4(transformed, 1.0)).xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', SKIN_CHUNK)
       .replace('#include <common>', `#include <common>
-        uniform sampler2D uDark, uBeard, uGearRim; uniform float uTone, uBeardAmt, uGearOn; uniform vec3 uHairCol; varying vec3 vGearP;`)
+        uniform sampler2D uDark, uBeard, uGearRim, uFace; uniform float uTone, uBeardAmt, uGearOn; uniform vec3 uHairCol; varying vec3 vGearP;
+        float gfxGloss = 0.0;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         #ifdef USE_MAP
           if (uTone > 0.001) diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uDark, vMapUv).rgb * diffuse, uTone);
@@ -48,6 +51,17 @@ export function skin(src, opts = {}) {
             float grain = fract(sin(dot(floor(vMapUv * 900.0), vec2(12.9898, 78.233))) * 43758.5453);
             float b = texture2D(uBeard, vMapUv).r * uBeardAmt * (0.55 + 0.45 * grain);
             diffuseColor.rgb = mix(diffuseColor.rgb, uHairCol, clamp(b, 0.0, 0.85));
+          }
+          {
+            // the face's features over the map's own face (read everywhere, counted only inside its part of the map)
+            vec2 fuv = (vMapUv - vec2(${FACE_RECT[0]}, ${FACE_RECT[1]})) / vec2(${FACE_RECT[2]}, ${FACE_RECT[3]});
+            vec3 fc = texture2D(uFace, fuv).rgb;
+            vec2 fe = smoothstep(vec2(0.0), vec2(0.05), fuv) * (1.0 - smoothstep(vec2(0.95), vec2(1.0), fuv));
+            float fk = fe.x * fe.y;
+            diffuseColor.rgb *= mix(1.0, fc.r * 2.0, fk);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.2, 0.66, 0.64), fc.g * fk * 0.85);
+            diffuseColor.rgb = mix(diffuseColor.rgb, uHairCol * 1.3, clamp((0.5 - fc.b) * 2.0, 0.0, 1.0) * fk * 0.9);
+            gfxGloss = clamp((fc.b - 0.5) * 2.0, 0.0, 1.0) * fk;
           }
         #endif
         if (uGearOn > 0.5) {
@@ -64,7 +78,8 @@ export function skin(src, opts = {}) {
           float ao = below < 0.0 ? 0.45 : 1.0 - 0.5 * exp(-below / 0.01);
           ao *= 1.0 - 0.3 * rim.g * exp(-max(below, 0.0) / 0.035);   // the brim's shade on the brow and eyes
           diffuseColor.rgb *= mix(1.0, ao, near);
-        }`);
+        }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n        roughnessFactor = clamp(roughnessFactor - gfxGloss * 0.22, 0.2, 1.0);');
   };
   m.customProgramCacheKey = () => 'skin';
   // the rim, the cheap occlusion, and light through an ear or a nostril from behind, reddened (gfx.js)
@@ -221,6 +236,10 @@ export function uniform(src, colors, opts = {}) {
     uFrontCol: { value: new THREE.Color(opts.front ? opts.front.color : 0) },
     uFrontLine: { value: new THREE.Color(opts.front && opts.front.outline ? opts.front.outline : 0) },
     // the cloth's folds (gfx.js foldsTexture: RG the slope, B the crease), tiled over the body's own uv
+    // the knit's own relief (people.js hangs the normal map on the weave), and the jersey's buttons:
+    // [x, the top one's y, the gap down to the next, radius] in the mesh's own units, five of them
+    uWeaveN: { value: (opts.weave && opts.weave.userData.normal) || null }, uHasWeaveN: { value: opts.weave && opts.weave.userData.normal ? 1 : 0 },
+    uBtn: { value: opts.buttons ? new THREE.Vector4(...opts.buttons) : new THREE.Vector4() },
     uFolds: { value: foldsTexture() }, uFoldK: { value: new THREE.Vector2(opts.foldRep ?? 3, opts.fold ?? 0.5) },
   };
   if (opts.front) m.userData.frontTex = opts.front.tex;
@@ -238,7 +257,7 @@ export function uniform(src, colors, opts = {}) {
         uniform vec3 uBase, uTrim, uStripe, uSlot, uNumberColor, uWordCol, uFrontCol, uFrontLine;
         uniform vec4 uWordBox, uFrontBox;
         uniform float uHasNumber, uHasWeave, uHasWords, uHasFront;
-        uniform sampler2D uFolds; uniform vec2 uFoldK;
+        uniform sampler2D uFolds, uWeaveN; uniform vec2 uFoldK; uniform float uHasWeaveN; uniform vec4 uBtn;
         vec3 gfxFold; float gfxWv;
         ${BUMP_GLSL}`)
       .replace('#include <map_fragment>', `
@@ -247,6 +266,16 @@ export function uniform(src, colors, opts = {}) {
         vec3 mk = texture2D(uMask, vUvU).rgb;
         vec3 mw = max(fwidth(mk) * 0.75, vec3(0.04));
         mk = smoothstep(0.5 - mw, 0.5 + mw, mk);
+        if (uBtn.w > 0.0) {
+          // down the jersey's front the mask's piping is a few soft pixels (it ran like wet paint): there
+          // the two lines of the placket are drawn instead, straight, a button's width either side of the
+          // buttons, from the hem to the point of the collar's V
+          float pf = smoothstep(0.2, 0.6, normalize(vWordN).z), px_ = (vWordP.x - uBtn.x) / uBtn.w;
+          float zone = pf * (1.0 - smoothstep(7.0, 9.0, abs(px_))) * (1.0 - smoothstep(uBtn.y + 2.5 * uBtn.z, uBtn.y + 2.9 * uBtn.z, vWordP.y));
+          float pw = max(fwidth(px_), 0.05);
+          float pipe = 1.0 - smoothstep(0.55 - pw, 0.55 + pw, abs(abs(px_) - 3.1));
+          mk.r = mix(mk.r, pipe, zone);
+        }
         vec3 col = uBase;
         col = mix(col, uStripe, mk.g);
         col = mix(col, uSlot, mk.b);
@@ -265,6 +294,19 @@ export function uniform(src, colors, opts = {}) {
           float facingF = smoothstep(0.2, 0.6, normalize(vWordN).z);
           col = mix(col, mix(uFrontLine, uFrontCol, fn.r / max(1e-3, fn.r + fn.g)), fn.a * fin.x * fin.y * facingF);
         }
+        if (uBtn.w > 0.0) {
+          // the placket: five buttons down the front, each a disc lit in its middle with a dark edge and
+          // a shade beside it, and the placket's own edge as a thin line beside them
+          float fb = smoothstep(0.2, 0.6, normalize(vWordN).z);
+          float bx = vWordP.x - uBtn.x, bk = clamp(floor((uBtn.y - vWordP.y) / uBtn.z + 0.5), 0.0, 4.0);
+          float bd = length(vec2(bx, vWordP.y - (uBtn.y - bk * uBtn.z))) / uBtn.w;
+          float disc = 1.0 - smoothstep(0.8, 1.0, bd);
+          col *= 1.0 - 0.3 * (1.0 - smoothstep(1.0, 1.7, bd)) * (1.0 - disc) * fb;
+          col = mix(col, mix(uBase * 0.62, uBase * 1.04, smoothstep(0.95, 0.35, bd)), disc * fb);
+          col *= 1.0 - 0.45 * disc * fb * (1.0 - smoothstep(0.1, 0.22, abs(bd - 0.32)));   // (its holes' ring)
+          float inRun = step(uBtn.y - 4.8 * uBtn.z, vWordP.y) * step(vWordP.y, uBtn.y + 1.6 * uBtn.z);
+          col *= 1.0 - 0.2 * (1.0 - smoothstep(0.0, 0.3, abs(bx / uBtn.w - 2.1))) * fb * inRun;
+        }
         gfxWv = uHasWeave > 0.5 ? texture2D(uWeave, vUvU * 48.0).r : 0.5;
         col *= 0.88 + 0.24 * gfxWv;
         // the folds: a crease is darker (it sees less sky), and the normal leans down its sides below
@@ -272,7 +314,8 @@ export function uniform(src, colors, opts = {}) {
         col *= 0.9 + 0.11 * smoothstep(0.25, 0.75, gfxFold.b);
         diffuseColor.rgb *= col;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = gfxBump(normal, -vViewPosition, vUvU * uFoldK.x, (gfxFold.xy * 2.0 - 1.0) * uFoldK.y);`)
+        normal = gfxBump(normal, -vViewPosition, vUvU * uFoldK.x, (gfxFold.xy * 2.0 - 1.0) * uFoldK.y);
+        if (uHasWeaveN > 0.5) normal = gfxBump(normal, -vViewPosition, vUvU * 48.0, (texture2D(uWeaveN, vUvU * 48.0).xy * 2.0 - 1.0) * 0.55);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = clamp(roughnessFactor + (gfxWv - 0.5) * 0.2 - (gfxFold.b - 0.5) * 0.08, 0.3, 1.0);`);
   };
@@ -293,7 +336,7 @@ export function plain(name, color, opts = {}) {
     number patch (its UVs are flat, 0.3 m square, seen from behind). Club colour, outlined in the
     jersey's base colour the way a sewn number is. */
 export function numberMaterial(text, color, outline, src) {
-  const S = 256, cv = document.createElement('canvas');
+  const S = 512, cv = document.createElement('canvas');
   cv.width = cv.height = S;
   const g = cv.getContext('2d');
   const px = S / 0.3;                                   // pixels per metre on the jersey
@@ -302,8 +345,15 @@ export function numberMaterial(text, color, outline, src) {
   g.lineJoin = 'round'; g.lineWidth = 0.012 * px;
   g.strokeStyle = '#' + outline.getHexString(); g.strokeText(text, S / 2, S / 2);
   g.fillStyle = '#' + color.getHexString(); g.fillText(text, S / 2, S / 2);
+  // sewn on: a row of stitches just inside the figure's edge, and the twill's faint diagonal
+  g.save();
+  g.lineWidth = 0.0035 * px; g.setLineDash([0.006 * px, 0.004 * px]); g.strokeStyle = 'rgba(0,0,0,0.3)';
+  g.strokeText(text, S / 2, S / 2);
+  g.globalCompositeOperation = 'source-atop'; g.setLineDash([]); g.lineWidth = 1; g.strokeStyle = 'rgba(0,0,0,0.07)';
+  for (let i = -S; i < S; i += 5) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + S, S); g.stroke(); }
+  g.restore();
   const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4;
+  t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8;
   if (src && src.map) { t.offset.copy(src.map.offset); t.repeat.copy(src.map.repeat); t.rotation = src.map.rotation; t.center.copy(src.map.center); }
   const m = new THREE.MeshPhysicalMaterial({ map: t, alphaTest: 0.5, transparent: false, roughness: 0.7, side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });

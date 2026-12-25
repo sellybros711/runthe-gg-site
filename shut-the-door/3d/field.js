@@ -191,6 +191,22 @@ const glf = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(+v.toFixed(4)));
 const vec4s = (rows) => rows.map((r) => `vec4(${r.map(glf).join(', ')})`).join(', ');
 const vec3s = (rows) => rows.map((r) => `vec3(${r.map(glf).join(', ')})`).join(', ');
 
+/* The plate is never clean: clay dust swept toward its edges, scuffs where spikes cross it (seeded). */
+function plateDust() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), r = rng(23);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 260; i++) {
+    const e = r() < 0.6, x = e ? (r() < 0.5 ? r() * 18 : 128 - r() * 18) : r() * 128, y = r() * 128;
+    g.fillStyle = `rgba(${150 + Math.floor(r() * 30)},${110 + Math.floor(r() * 25)},${80 + Math.floor(r() * 20)},${(0.04 + r() * 0.1).toFixed(3)})`;
+    g.beginPath(); g.ellipse(x, y, 2 + r() * 9, 1 + r() * 4, r() * 3, 0, 7); g.fill();
+  }
+  for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(70,60,50,${(0.05 + r() * 0.1).toFixed(3)})`; g.lineWidth = 0.6 + r(); const x = r() * 128, y = r() * 128, a = r() * 6.28, l = 4 + r() * 14; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.3, 2.3);
+  return t;
+}
+
 export function buildField(scene, tex, renderer) {
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const load = (name, srgb) => {
@@ -369,6 +385,19 @@ export function buildField(scene, tex, renderer) {
         diffuseColor.rgb *= col;
         vec3 gn = texture2D(grassN, guv).xyz * 2.0 - 1.0;
         vec3 dn = texture2D(dirtN, duv).xyz * 2.0 - 1.0;
+        #ifndef GFX_LITE
+        {
+          // near the lens the ground has relief of its own: clods and cleat pocks in the clay, the blades'
+          // lean in the turf (slopes of the same noise, gone before a pixel is wider than they are)
+          float nearN = 1.0 - smoothstep(0.004, 0.045, fpx);
+          if (nearN > 0.0) {
+            vec2 qd = sft * 24.0;
+            float h0 = gNoise(qd) + 0.5 * gNoise(qd * 2.7);
+            dn.xy += vec2(h0 - gNoise(qd + vec2(0.3, 0.0)) - 0.5 * gNoise(qd * 2.7 + vec2(0.8, 0.0)), h0 - gNoise(qd + vec2(0.0, 0.3)) - 0.5 * gNoise(qd * 2.7 + vec2(0.0, 0.8))) * 2.4 * nearN;
+            gn.xy += (vec2(gNoise(sft * 46.0), gNoise(sft * 46.0 + 9.0)) - 0.5) * 1.3 * nearN;
+          }
+        }
+        #endif
         vec3 tn = normalize(mix(gn * vec3(1.0, 1.0, 0.8), dn * vec3(1.6, 1.6, 1.0), dirtK));
         tn = normalize(mix(tn, vec3(0.0, 0.0, 1.0), chalkA * 0.7));
         // tangent space on the ground: x = world x, y = world -z, z = up
@@ -389,7 +418,7 @@ export function buildField(scene, tex, renderer) {
   const plateGeo = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.012, bevelSegments: 2 });
   plateGeo.rotateX(-Math.PI / 2);
   const plate = new THREE.Mesh(plateGeo, [
-    new THREE.MeshStandardMaterial({ color: 0xe9e6de, roughness: 0.75 }),
+    new THREE.MeshStandardMaterial({ color: 0xe9e6de, roughness: 0.75, map: plateDust() }),
     new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.6 }),
   ]);
   plate.position.y = -0.004;

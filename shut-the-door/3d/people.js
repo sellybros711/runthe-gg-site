@@ -6,11 +6,11 @@
  * are our own posing laid over each capture's idle, and the umpire's strike call is blended in.
  */
 import * as THREE from 'three';
-import * as M from './materials.js?v=10';
+import * as M from './materials.js?v=11';
 import { CONTACT, GFX, figure, figureAll, smoothGeometry } from './gfx.js?v=1';
 import { battingClub, clubNamed } from './clubs.js?v=9';
 import { capFor, frontFor, wornHome } from './uniforms.js?v=4';
-import * as G from './gear3d.js?v=6';
+import * as G from './gear3d.js?v=7';
 import * as HG from './headgear.js?v=5';
 import { measureHead, wear, wornShade } from './headgear.js?v=5';
 import { wpos, wquat, boneBox, attach, twoBoneIK, bendWorld, rotateWorld, aimBone } from './rig.js?v=1';
@@ -157,6 +157,14 @@ function frontBox(geo, at) {
   return [cx - W / 2, cy - H / 2, W, H];
 }
 
+/** The jersey's buttons [x, the top one's y, the gap to the next, radius], in the mesh's own units: down the
+    middle of the front from under the words, five of them, each about 7 mm on a 6 ft body. */
+function buttonRun(geo) {
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  const b = geo.boundingBox, bh = b.max.y - b.min.y;
+  return [(b.min.x + b.max.x) / 2, b.min.y + bh * 0.57, bh * 0.118, bh * 0.0115];
+}
+
 /** Put a kit on a person: the uniform's trim mask coloured, the club's name on the jersey's front, the
     number drawn on the back, and on the front too where the club wore it there (kit.front). */
 export function dress(p, kit, numberText, weave) {
@@ -181,7 +189,7 @@ export function dress(p, kit, numberText, weave) {
       const front = jersey && kit.front && numberText
         ? { tex: M.frontNumberTexture(String(numberText), !!kit.front.outline), box: frontBox(o.geometry, kit.front.at), color: kit.front.color, outline: kit.front.outline }
         : null;
-      o.material = M.uniform(src, { base: kit.base, trim: kit.trim, stripe: kit.stripe, slot: kit.base }, { weave, words, front });
+      o.material = M.uniform(src, { base: kit.base, trim: kit.trim, stripe: kit.stripe, slot: kit.base }, { weave, words, front, buttons: jersey ? buttonRun(o.geometry) : null });
     }
     else if (part === 'number') { o.material = M.numberMaterial(numberText, kit.number, kit.base, src); o.visible = !!numberText; }
     else if (part === 'socks') o.material = M.uniform(src, { base: kit.sock, trim: kit.sock, stripe: kit.sock, slot: kit.slot }, { weave });
@@ -645,6 +653,9 @@ export class People {
     const ln = this.tex.load(assetUrl('tex/leather_normal.webp'));
     // the knit, tiled by the uniform shader
     const knit = this.tex.load(assetUrl('tex/knit_color.webp')); knit.wrapS = knit.wrapT = THREE.RepeatWrapping; knit.colorSpace = THREE.NoColorSpace;
+    // (its relief too: the uniform shader lays it on as a bump, materials.js uWeaveN)
+    const knitN = this.tex.load(assetUrl('tex/knit_normal.webp')); knitN.wrapS = knitN.wrapT = THREE.RepeatWrapping; knitN.colorSpace = THREE.NoColorSpace;
+    knit.userData.normal = knitN;
     this.knit = knit;
     if (c) dress(c, kitFor(this.facts, 'us'), '8', knit);
     if (c) this.setupCatcher(c, lm, ln);

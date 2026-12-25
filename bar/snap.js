@@ -7,15 +7,15 @@
  * made one at a time between frames (`fill` finds the <img data-snap> that are waiting and fills them), and kept
  * for the visit. */
 import * as THREE from './three.min.js?v=1';
-import { createPeople, peopleReady } from './people.js?v=54';
-import { studio, chrome } from './look.js?v=31';
-import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=97';
-import { createBottleSet, stockOf } from './bottles.js?v=26';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=152';
+import { createPeople, peopleReady } from './people.js?v=59';
+import { studio, chrome } from './look.js?v=37';
+import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=103';
+import { createBottleSet, stockOf } from './bottles.js?v=31';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=158';
 import { buildMap, defaultLayout } from './map.js?v=51';
 import { late } from './late.js?v=1';
 
-const { finisher } = await late('./ready.js?v=1');
+const { finisher } = await late('./ready.js?v=3');
 export function createSnap(cfg) {
   let R = null, people = null, scene = null, cam = null, env = null, rim = null;
   const cache = new Map(), size = 384, KEEP = 260;   // more than the wardrobe and any one page show; past it the oldest picture goes
@@ -38,7 +38,7 @@ export function createSnap(cfg) {
   }
   /* one of the cast (cast.js, asked for the first time one is wanted), with what they carry: the waist up, or `full`. `prop` is the thing alone */
   let castIn = null, castComing = null, stage = null;
-  const loadCast = () => (castComing = castComing || late('./cast.js?v=4').then((M) => { castIn = M; }));
+  const loadCast = () => (castComing = castComing || late('./cast.js?v=9').then((M) => { castIn = M; }));
   function member(id, how) {
     if (!castIn) { loadCast(); return null; } const c = castIn.castOf(id); if (!c || !init()) return '';
     if (how === 'prop') { const g = new THREE.Group(); g.add(c.build().mesh(painted({ roughness: 0.6 }))); return take(g, [0.5, 0.5, 1.6]); }

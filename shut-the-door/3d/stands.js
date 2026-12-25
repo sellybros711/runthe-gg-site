@@ -9,10 +9,10 @@
  */
 import * as THREE from 'three';
 import { FT } from './units.js?v=1';
-import { BACKSTOP_FT } from './field.js?v=25';
+import { BACKSTOP_FT } from './field.js?v=26';
 import { assetUrl } from './load.js?v=12';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildCrowd } from './crowd.js?v=11';
+import { buildCrowd } from './crowd.js?v=12';
 import { NOISE_GLSL } from './gfx.js?v=1';
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -45,7 +45,14 @@ export function buildStands(scene, tex, renderer) {
         gfxPanel = fract(vMapUv.x / 40.0 * 64.0) - 0.5;
         float gfxUp = vMapUv.y / 1.5;
         diffuseColor.rgb *= (1.0 - 0.35 * smoothstep(0.38, 0.5, abs(gfxPanel))) * mix(0.72, 1.0, smoothstep(0.0, 0.3, gfxUp)) * (1.0 - 0.3 * smoothstep(0.9, 1.0, gfxUp));
-        diffuseColor.rgb *= 0.9 + 0.2 * gNoise(vec2(vMapUv.x * 9.0, gfxUp * 5.0));`)
+        diffuseColor.rgb *= 0.9 + 0.2 * gNoise(vec2(vMapUv.x * 9.0, gfxUp * 5.0));
+        // the pad's cover: a sewn seam across its middle, a row of stitches down each edge, and pale scuffs
+        // low on it where balls and spikes have met it
+        diffuseColor.rgb *= 1.0 - 0.32 * (1.0 - smoothstep(0.0, 0.01, abs(gfxUp - 0.52)));
+        float gfxStitch = (1.0 - smoothstep(0.0, 0.012, abs(abs(gfxPanel) - 0.44))) * step(0.5, fract(gfxUp * 70.0));
+        diffuseColor.rgb += vec3(0.05, 0.055, 0.06) * gfxStitch;
+        float gfxScuff = smoothstep(0.72, 0.95, gNoise(vec2(vMapUv.x * 55.0, gfxUp * 7.0))) * (1.0 - smoothstep(0.1, 0.5, gfxUp));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.5 + 0.02, gfxScuff * 0.5);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(normal + normalize(cross(vec3(0.0, 1.0, 0.0), normal)) * sign(gfxPanel) * smoothstep(0.3, 0.5, abs(gfxPanel)) * 0.55);`);
   };

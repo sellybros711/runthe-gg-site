@@ -17,14 +17,14 @@
  * lines past the dugouts (foul.js netTop, which the ball's flight meets).
  */
 import * as THREE from 'three';
-import { GFX, NOISE_GLSL } from './gfx.js?v=1';
+import { GFX, NOISE_GLSL, onMood, shafts } from './gfx.js?v=1';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FT } from './units.js?v=1';
 import { assetUrl } from './load.js?v=12';
 import { BASE, MOUND, WALL_H, wallDist } from './inplay-plan.js?v=34';
-import { MOUND_C } from './field.js?v=25';
+import { MOUND_C } from './field.js?v=26';
 import { foulFront, frontTop, netTop, NET_TO, NET_ARC, BACKSTOP } from './foul.js?v=2';
-import { buildCrowd, crowdClub, crowdImpostor, LOD, FAN_VIS, CROWD_SUN } from './crowd.js?v=11';
+import { buildCrowd, crowdClub, crowdImpostor, LOD, FAN_VIS, CROWD_SUN, CROWD_DIM } from './crowd.js?v=12';
 import { clubNamed, battingClub } from './clubs.js?v=9';
 export { MOUND_C };
 
@@ -250,12 +250,13 @@ function seatMaterial(seatT, crowdT, side) {
     sh.uniforms.crowdTex = { value: crowdT };
     sh.uniforms.crowdLod = LOD.uniform;
     sh.uniforms.crowdSun = CROWD_SUN;
+    sh.uniforms.crowdDim = CROWD_DIM;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vSeatW;\nvarying float vSeatLit;\nuniform vec3 crowdSun;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSeatW;\nvarying float vSeatLit;\nuniform vec3 crowdSun;\nuniform float crowdDim;')
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
         vSeatW = (modelMatrix * vec4(transformed, 1.0)).xyz;
         vec3 nS = normalize(mat3(modelMatrix) * normal);
-        vSeatLit = 0.66 + 0.5 * max(dot(nS, crowdSun), 0.0) + 0.14 * nS.y;`);
+        vSeatLit = (0.66 + 0.5 * max(dot(nS, crowdSun), 0.0) + 0.14 * nS.y) * crowdDim;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D crowdTex;\nuniform float crowdLod;\nvarying vec3 vSeatW;\nvarying float vSeatLit;')
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -601,6 +602,12 @@ export function buildBallpark(scene, renderer) {
   }
   for (const g of poleG) solid.push(paint(g, COL.steel));
   group.add(new THREE.Mesh(mergeGeometries(bankG), mats.lamps));
+  // NIGHT: the banks burn (the post chain's bloom takes the rest), the board is brighter against the dark,
+  // and each bank throws a soft beam through the air toward the infield (gfx.js shafts)
+  const heads = PARK.towers.map(([th, back, top]) => at(th, back, top - h0At(th)).add(new THREE.Vector3(0, 11 * FT, 0)));
+  const beams = shafts(scene, heads, new THREE.Vector3(0, 0, 20), GFX.lite ? { strength: 0.02 } : {});
+  group.userData.beams = beams;
+  onMood((night) => { mats.lamps.color.setRGB(...(night ? [11, 10.6, 9.6] : [3.2, 3.1, 2.8])); mats.board.color.setScalar(night ? 2.6 : 1.5); });
 
   // the foul poles
   const poles = [];

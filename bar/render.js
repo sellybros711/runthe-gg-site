@@ -3,18 +3,18 @@
  * The room and the decor are built from the layout (room.js) and rebuilt
  * only when it changes, which is after hours. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed, isLate, newModels, loadNew, lateHeld } from './room.js?v=97';
-import { createPeople, seasonWear } from './people.js?v=54';
-import { createBottleSet, stockOf, poursOf } from './bottles.js?v=26';
-import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=31';
+import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed, isLate, newModels, loadNew, lateHeld } from './room.js?v=103';
+import { createPeople, seasonWear } from './people.js?v=59';
+import { createBottleSet, stockOf, poursOf } from './bottles.js?v=31';
+import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=37';
 import { buildMap, cellsOf, placeOf, seatsOf } from './map.js?v=51';
-import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=96';
+import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=104';
 import { COASTER_COL, coasterKind } from './coasters.js?v=1';
-import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=63';
-import { minuteOf, lightAt } from './dusk.js?v=42';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=69';
+import { minuteOf, lightAt } from './dusk.js?v=50';
 import { late } from './late.js?v=1';
-import { patchSun, createSunlight } from './sunlight.js?v=60';
-import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=81';
+import { patchSun, createSunlight } from './sunlight.js?v=66';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=87';
 
 patchSun();   // before the first material is made
 
@@ -263,12 +263,12 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   let pov = null, povComing = null; const told = new Map(), tell = (what, ...a) => { if (pov) return pov[what](...a); const k = what + (what === 'setStation' && a[1] != null ? ' top' : ''); told.delete(k); told.set(k, [what, a]); };
   /* what the next view needs is made ready a little at a time (ready.js): the pour, what is hidden in the room, and the look with no shine */
   let prep = null, prepComing = null, bareWant = false, hiddenKey = 0;
-  const loadPrep = () => (prepComing = prepComing || late('./ready.js?v=1').then((M) => { prep = M.createReady(renderer); }));
-  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || Promise.all([late('./pov.js?v=122'), loadPrep()]).then(([M]) => { const p = M.createPov(cfg, renderer, C); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
+  const loadPrep = () => (prepComing = prepComing || late('./ready.js?v=3').then((M) => { prep = M.createReady(renderer); }));
+  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || Promise.all([late('./pov.js?v=128'), loadPrep()]).then(([M]) => { const p = M.createPov(cfg, renderer, C); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
 
   /* THE ENTERTAINMENT is its own file too (acts.js): asked for by the first night with an act on */
   let show = null, showComing = null;
-  const loadShow = () => showComing = showComing || late('./acts.js?v=26').then((M) => { show = M.createShow(cfg, world); });
+  const loadShow = () => showComing = showComing || late('./acts.js?v=31').then((M) => { show = M.createShow(cfg, world); });
 
   /* THE WORLD: everything in the room lives in one group at the world's scale (room.js, K). (WHY.md) */
   const world = new THREE.Group(); world.scale.setScalar(K); scene.add(world);

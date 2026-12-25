@@ -167,7 +167,7 @@ fillPalette(null, null);
 // the light on the fans: the sun's direction (park.js sets it) and how much of it, and the sky's share.
 // The fans are lit per fan in the vertex shader, never per pixel: a crowd is thousands of small cutouts,
 // and the full lit shader on every one of their pixels cost the broadcast half its frame time again
-const U = { time: { value: 0 }, pal: { value: PAL }, sun: { value: new THREE.Vector3(0.75, 0.6, -0.3).normalize() }, lod: { value: 1000 } };
+const U = { time: { value: 0 }, pal: { value: PAL }, sun: { value: new THREE.Vector3(0.75, 0.6, -0.3).normalize() }, lod: { value: 1000 }, dim: { value: 1 } };
 /* THE CROWD'S LOD. A fan under LOD.hi device pixels tall (his chest up, FAN_VIS metres) starts to dissolve,
    and under LOD.lo he is gone (his quad collapsed to a point: no pixels, no cost); the seats under him
    (ballpark.js) fade in a painted crowd over the same span (crowdImpostor), so far stands stay full.
@@ -178,7 +178,9 @@ export const FAN_VIS = 0.81;
 /** The sun's direction on the fans, for the seats under them (ballpark.js: lit the same way). */
 export const CROWD_SUN = U.sun;
 /** Where the sun is (world, toward it): park.js, from its key light. */
-export function crowdLight(dir) { U.sun.value.copy(dir).normalize(); }
+/** The crowd's and the seats' light: where it comes from, and how much of it (the stands sit dimmer at night). */
+export function crowdLight(dir, dim = 1) { U.sun.value.copy(dir).normalize(); U.dim.value = dim; }
+export const CROWD_DIM = U.dim;
 
 /** The home club's colours on the crowd (facts: the stage's or the lab's). The home club: the closer's
     when his side is at home (situation.usHome), else the hitters'. Unknown: a neutral crowd. */
@@ -216,6 +218,7 @@ function material(blur, crop, lod, face) {
     sh.uniforms.crowdPal = U.pal;
     sh.uniforms.crowdSun = U.sun;
     sh.uniforms.crowdLod = U.lod;
+    sh.uniforms.crowdDim = U.dim;
     // Everything a fan is (his figure, his colours, his light) is worked out once a vertex, from his hash,
     // never once a pixel: the pixel reads the atlas and mixes five colours handed to it
     sh.vertexShader = sh.vertexShader
@@ -223,7 +226,7 @@ function material(blur, crop, lod, face) {
         uniform float crowdT;
         uniform vec3 crowdSun;
         uniform vec3 crowdPal[16];
-        uniform float crowdLod;
+        uniform float crowdLod, crowdDim;
         attribute vec3 fanCenter; attribute float fanYaw; attribute float fanId;
         flat varying vec3 vShirt, vSkin, vHair, vCap, vPants; flat varying float vAdd, vFade, vBack; varying vec2 vCell;
         uint fanHash(uint x) { x ^= x >> 16; x *= 0x7feb352dU; x ^= x >> 15; x *= 0x846ca68bU; x ^= x >> 16; return x; }
@@ -254,7 +257,7 @@ function material(blur, crop, lod, face) {
         int cell = int((hh >> 20) & 15U);
         vCell = vec2(float(cell % ${COLS}), float(cell / ${COLS}));
         // his light: the sky, and the sun on the way he faces (a shade either way: he is not flat)
-        float lit = 0.66 + 0.55 * max(dot(nW, crowdSun), 0.0) + 0.1 * (1.0 - abs(dot(nW, crowdSun)));
+        float lit = (0.66 + 0.55 * max(dot(nW, crowdSun), 0.0) + 0.1 * (1.0 - abs(dot(nW, crowdSun)))) * crowdDim;
         // his colours: the shirt from the crowd's palette, skin, hair; the B layer is a cap (a club colour),
         // trousers (denim, khaki, black, grey) or hair, told apart in the atlas by its shade
         vShirt = haze(crowdPal[int(u & 15U)] * (0.8 + 0.4 * float((u >> 4) & 15U) / 15.0)) * lit;
@@ -285,7 +288,7 @@ function material(blur, crop, lod, face) {
         vec3 scol = vBack > 0.5 ? (cv < 0.3 ? vHair : vShirt) : vSkin;
         if (vBack > 0.5 && cv < 0.3) bcol = bv < 0.48 ? vCap : vHair;
         // (lit from above: his head and shoulders take the sky, his lap sits in his own shade and the row's)
-        diffuseColor = vec4(((vShirt * tx.r + scol * tx.g + bcol * tx.b) * ia + vAdd) * (0.7 + 0.42 * smoothstep(0.1, 0.85, vUv.y)), clamp(aa, 0.0, 1.0));`)
+        diffuseColor = vec4(((vShirt * tx.r + scol * tx.g + bcol * tx.b) * ia + vAdd) * (0.7 + 0.42 * smoothstep(0.1, 0.85, vUv.y)) * (0.8 + 0.28 * sin(3.14159 * vUv.x)), clamp(aa, 0.0, 1.0));`)
       .replace('#include <alphatest_fragment>', 'if (diffuseColor.a < 0.02) discard;');
   };
   m.defines = { USE_UV: '' };

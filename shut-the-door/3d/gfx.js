@@ -72,8 +72,28 @@ export function classify(renderer) {
   return GFX;
 }
 
-/* The key light, for whoever draws a shadow of their own (park.js addSun sets it): dir points at the sun. */
-export const LIGHT = { dir: new THREE.Vector3(0.6, 0.6, -0.5).normalize() };
+/* The lights, for whoever draws a shadow of their own (park.js sets them with the mood): dir points at
+   the key light, tails is every light a body throws a soft shadow from, [direction, strength] (the sun
+   alone by day; at night the two tower banks that light the infield). */
+export const LIGHT = { dir: new THREE.Vector3(0.6, 0.6, -0.5).normalize(), tails: [] };
+
+/* DAY OR NIGHT. One switch for the whole picture, set per scenario from its sourced dayNight (stage.js;
+   a scenario without one is a day game) or by the lab's ?night=1. Whoever owns a light, a sky or a lamp
+   registers a hook (onMood) and changes only values there: colours, strengths, a uniform, a visibility.
+   No shader compiles on a change of mood. */
+export const MOOD = { night: false, hooks: [] };
+export function onMood(fn) { MOOD.hooks.push(fn); fn(MOOD.night); return fn; }
+export function setMood(night) {
+  if (MOOD.night === !!night) return;
+  MOOD.night = !!night;
+  for (const h of MOOD.hooks) h(MOOD.night);
+}
+/** Is this scenario a night game? Its dayNight is statsapi's word ('day' or 'night'), a sourced fact;
+    anything else, or none, is a day game. */
+export function isNight(scn) {
+  const v = scn && (scn.dayNight ?? (scn.situation && scn.situation.dayNight) ?? (scn.game && scn.game.dayNight));
+  return typeof v === 'string' && v.toLowerCase() === 'night';
+}
 
 /* Where bodies touch the ground, for the field's shader (field.js): x, z and a radius in metres, and a
    strength (0 none). Whoever poses bodies writes them (people.js contact); the ground only reads. */
@@ -156,6 +176,68 @@ export function grainTexture(rep = 1) {
   });
 }
 
+/* THE FACE. The body's skin map gives the whole face about 80 pixels, so at any distance it reads as a
+   blank. This draws the features a face is read by over the face's own part of that map (MakeHuman's
+   standard layout, the same on every body: the face lies on its side there, brow to the left, chin to
+   the right, FACE_RECT of the map), at eight times its detail: the brows, the shade of the eye sockets and
+   the lash lines, the sides and the tip of the nose and the nostrils, the line of the mouth and the lips,
+   the shade under the lip and the cheekbones. Stored as what to do, not as colour, so it sits right on
+   any skin tone: R a shade (half is none), G how much redder (lips, cheeks), B below half the brow's
+   hair, above half a gloss (the lower lip, the tip of the nose). Drawn once, with gradients only. */
+export const FACE_RECT = [384 / 512, 192 / 512, 128 / 512, 160 / 512];
+export function faceTexture() {
+  return once('face', () => {
+    const W = 512, H = 640;
+    const layer = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); return { c, g }; };
+    const blob = (g, x, y, rx, ry, a, col = '0,0,0', rot = 0) => {
+      g.save(); g.translate(x, y); g.rotate(rot); g.scale(rx, ry);
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(0.55, `rgba(${col},${a * 0.6})`); gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore();
+    };
+    const sh = layer(), rd = layer(), br = layer(), gl = layer();
+    sh.g.fillStyle = 'rgb(128,128,128)'; sh.g.fillRect(0, 0, W, H);
+    for (const l of [rd, br, gl]) { l.g.fillStyle = '#000'; l.g.fillRect(0, 0, W, H); }
+    const dark = (x, y, rx, ry, a, rot) => blob(sh.g, x, y, rx, ry, a, '0,0,0', rot), light = (x, y, rx, ry, a) => blob(sh.g, x, y, rx, ry, a, '255,255,255');
+    const MID = 288;
+    for (const sd of [-1, 1]) {
+      const ey = MID + sd * 72;
+      blob(br.g, 147, ey + sd * 4, 9, 37, 1, '255,255,255', sd * 0.1);       // the brow, thicker toward the nose
+      blob(br.g, 149, ey - sd * 14, 9, 20, 0.8, '255,255,255');
+      dark(178, ey, 24, 36, 0.4);                                          // the socket
+      dark(166, ey, 3.2, 27, 0.85); dark(181, ey, 2.6, 22, 0.3);           // the lash lines
+      dark(228, MID + sd * 25, 42, 7, 0.26);                               // the side of the nose
+      dark(273, MID + sd * 22, 6.5, 7.5, 0.8);                             // a nostril
+      dark(292, MID + sd * 52, 32, 5.5, 0.17, sd * 0.35);                  // the fold from the nose to the mouth
+      dark(327, MID + sd * 45, 5, 5, 0.45);                                // the corner of the mouth
+      light(214, MID + sd * 118, 22, 28, 0.14);                            // the cheekbone
+      dark(302, MID + sd * 138, 42, 24, 0.16);                             // the hollow under it
+      blob(rd.g, 250, MID + sd * 118, 40, 42, 0.3, '255,255,255');         // colour in the cheek
+    }
+    light(214, MID, 46, 6, 0.3); light(259, MID, 9, 10, 0.32);             // the bridge and the tip of the nose
+    dark(284, MID, 7, 21, 0.38);                                           // under the nose
+    dark(327, MID, 2.8, 46, 0.9);                                          // the line of the mouth
+    dark(317, MID, 9, 40, 0.2); light(339, MID, 7, 26, 0.25);              // the upper lip in shade, the lower lip lit
+    dark(357, MID, 8, 30, 0.34); light(386, MID, 14, 22, 0.16);            // under the lip, the chin
+    light(82, MID, 42, 84, 0.1);                                           // the forehead
+    blob(rd.g, 331, MID, 21, 45, 0.95, '255,255,255'); blob(rd.g, 262, MID, 12, 14, 0.18, '255,255,255');
+    blob(gl.g, 339, MID, 8, 26, 0.9, '255,255,255'); blob(gl.g, 259, MID, 9, 10, 0.5, '255,255,255');
+    const out = layer(), im = out.g.createImageData(W, H), d = im.data;
+    const A = sh.g.getImageData(0, 0, W, H).data, B = rd.g.getImageData(0, 0, W, H).data, C = br.g.getImageData(0, 0, W, H).data, D = gl.g.getImageData(0, 0, W, H).data;
+    const r = rng(19);
+    for (let i = 0; i < d.length; i += 4) {
+      d[i] = Math.max(0, Math.min(255, A[i] + (r() - 0.5) * 5));           // (a grain: pores, at this size)
+      d[i + 1] = B[i];
+      d[i + 2] = Math.max(0, Math.min(255, 128 + D[i] * 0.5 - C[i] * 0.5));
+      d[i + 3] = 255;
+    }
+    out.g.putImageData(im, 0, 0);
+    const t = new THREE.CanvasTexture(out.c);
+    t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    return t;
+  });
+}
+
 /* ---------------------------------------------------------------- bodies ------------------------- */
 
 /* The body's finish, in the shared light chunk (once, before any shader compiles). In view space:
@@ -180,13 +262,26 @@ export function patchChunks() {
     reflectedLight.indirectSpecular *= mix( gfxAo, 1.0, 0.35 );
     // the rim: the sky on every edge turned up, warmer and stronger toward the sun
     float gfxF = pow( 1.0 - saturate( dot( normal, gfxV ) ), 3.5 );
-    vec3 gfxRim = vec3( 0.62, 0.74, 0.95 ) * ( 0.25 + 0.75 * saturate( gfxNw.y * 0.5 + 0.5 ) ) * GFX_RIM;
+    // (only where the surface turns: a flat face seen edge on, a cap's bill or a pad, is not an edge, and
+    // lit up whole)
+    gfxF *= saturate( length( fwidth( normal ) ) * 14.0 );
+    // (the sky's colour is the hemisphere light's own, so the rim follows the mood: blue by day, the
+    // lamps' cool white at night)
+    #if NUM_HEMI_LIGHTS > 0
+      vec3 gfxSky = hemisphereLights[ 0 ].skyColor * 2.3;
+    #else
+      vec3 gfxSky = vec3( 0.62, 0.74, 0.95 );
+    #endif
+    vec3 gfxRim = gfxSky * ( 0.25 + 0.75 * saturate( gfxNw.y * 0.5 + 0.5 ) ) * GFX_RIM;
     #if NUM_DIR_LIGHTS > 0
-      vec3 gfxL = directionalLights[ 0 ].direction;
-      float gfxSun = saturate( dot( normal, gfxL ) * 0.5 + 0.5 ) * saturate( 0.4 - dot( gfxV, gfxL ) );
-      gfxRim += directionalLights[ 0 ].color * vec3( 1.0, 0.86, 0.7 ) * gfxSun * GFX_RIM * 0.22;
+      for ( int gi = 0; gi < NUM_DIR_LIGHTS; gi ++ ) {
+        vec3 gfxLi = directionalLights[ gi ].direction;
+        float gfxSun = saturate( dot( normal, gfxLi ) * 0.5 + 0.5 ) * saturate( 0.4 - dot( gfxV, gfxLi ) );
+        gfxRim += directionalLights[ gi ].color * vec3( 1.0, 0.86, 0.7 ) * gfxSun * GFX_RIM * 0.22;
+      }
       #ifdef GFX_THIN
         // light through it from behind: the far side of the wrap, in the surface's own colour
+        vec3 gfxL = directionalLights[ 0 ].direction;
         float gfxBack = saturate( ( -dot( normal, gfxL ) + 0.55 ) / 1.55 ) * pow( saturate( -dot( gfxV, gfxL ) * 0.5 + 0.5 ), 2.0 );
         reflectedLight.directDiffuse += material.diffuseColor * GFX_THIN_TINT * directionalLights[ 0 ].color * gfxBack * GFX_THIN * 0.3183;
       #endif
@@ -340,10 +435,10 @@ export const SKY = { zenith: new THREE.Color(0x2a63b6), mid: new THREE.Color(0x6
 export function sky(scene, sunDir) {
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: true, depthFunc: THREE.LessEqualDepth, fog: false,
-    uniforms: { uSun: { value: sunDir.clone().normalize() }, uZen: { value: SKY.zenith }, uMid: { value: SKY.mid }, uHor: { value: SKY.horizon } },
+    uniforms: { uSun: { value: sunDir.clone().normalize() }, uZen: { value: SKY.zenith }, uMid: { value: SKY.mid }, uHor: { value: SKY.horizon }, uNight: { value: 0 } },
     vertexShader: `varying vec3 vDir;
       void main() { vDir = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.0); gl_Position = p.xyww; }`,
-    fragmentShader: `uniform vec3 uSun, uZen, uMid, uHor; varying vec3 vDir;
+    fragmentShader: `uniform vec3 uSun, uZen, uMid, uHor; uniform float uNight; varying vec3 vDir;
       ${NOISE_GLSL}
       void main() {
         vec3 d = normalize(vDir);
@@ -359,6 +454,15 @@ export function sky(scene, sunDir) {
         float lit = 0.72 + 0.28 * smoothstep(0.5, 0.8, gFbm(cp * 1.6 + uSun.xz * 0.6)) + 0.5 * pow(sd, 8.0);
         col = mix(col, mix(uHor * 1.02, vec3(1.0, 0.98, 0.95), 0.75) * lit * 1.15, cov * 0.86);`}
         col = mix(col, uHor, (1.0 - smoothstep(-0.02, 0.07, d.y)) * 0.85);
+        if (uNight > 0.5) {
+          // NIGHT: near black overhead, the park's own glow low in the haze, a few stars where it is darkest
+          col = mix(vec3(0.010, 0.014, 0.028), vec3(0.0012, 0.002, 0.005), smoothstep(0.0, 0.5, h));
+          col += vec3(0.030, 0.027, 0.022) * pow(1.0 - h, 7.0);
+          vec2 sp = d.xz / (abs(d.y) + 0.25) * 90.0;
+          float st = gHash(floor(sp));
+          vec2 sf = fract(sp) - 0.5;
+          col += vec3(0.8, 0.85, 1.0) * step(0.9965, st) * smoothstep(0.35, 0.0, length(sf)) * smoothstep(0.25, 0.6, d.y) * (0.25 + 0.75 * fract(st * 91.7));
+        }
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -370,7 +474,56 @@ export function sky(scene, sunDir) {
   dome.renderOrder = 1000;
   dome.matrixAutoUpdate = false;
   scene.add(dome);
+  onMood((night) => { mat.uniforms.uNight.value = night ? 1 : 0; });
   return dome;
+}
+
+/** The light a tower bank throws through the night air: from each lamp head a long soft beam toward
+    the infield, three crossed sheets round its axis, added to the picture and never written to depth
+    (a cheap stand in for a volume: thick down its middle, thin at its edges, fading with length, broken
+    by a slow noise so it is haze and not a solid cone). heads: world points; aim: where they point.
+    Hidden by day. */
+export function shafts(scene, heads, aim, opts = {}) {
+  const len = opts.len ?? 120, w0 = opts.w0 ?? 7, w1 = opts.w1 ?? 34;
+  const pos = [], uv = [], idx = [];
+  const ax = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  for (const hd of heads) {
+    ax.copy(aim).sub(hd).normalize();
+    const L = Math.min(len, hd.distanceTo(aim) * 1.05);
+    for (let k = 0; k < 3; k++) {
+      side.crossVectors(ax, up).normalize().applyQuaternion(q.setFromAxisAngle(ax, (k * Math.PI) / 3));
+      const o = pos.length / 3;
+      for (const [t, w] of [[0, w0], [1, w1]]) for (const sg of [-1, 1]) {
+        a.copy(hd).addScaledVector(ax, t * L); b.copy(a).addScaledVector(side, sg * w * 0.5);
+        pos.push(b.x, b.y, b.z); uv.push(sg, t);
+      }
+      idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
+    uniforms: { uK: { value: opts.strength ?? 0.028 } },
+    vertexShader: 'varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }',
+    fragmentShader: `uniform float uK; varying vec2 vUv; varying vec3 vW;
+      ${NOISE_GLSL}
+      void main() {
+        float across = 1.0 - abs(vUv.x); across *= across;
+        float along = (1.0 - smoothstep(0.55, 1.0, vUv.y)) * smoothstep(0.0, 0.04, vUv.y) * (0.35 + 0.65 * exp(-vUv.y * 2.2));
+        float haze = 0.6 + 0.4 * gNoise(vW.xz * 0.05 + vW.y * 0.03);
+        gl_FragColor = vec4(vec3(1.0, 0.97, 0.9) * across * along * haze * uK, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const m = new THREE.Mesh(g, mat);
+  m.name = 'shafts'; m.frustumCulled = false; m.renderOrder = 6;
+  scene.add(m);
+  onMood((night) => { m.visible = night; });
+  return m;
 }
 
 /* ---------------------------------------------------------------- the post chain ----------------- */
@@ -467,6 +620,8 @@ export class Post {
       aoBlur: pass(F_AO_BLUR, { ao: { value: null }, depth: { value: null }, px: v2(), k: { value: 0.8 } },
         { blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendEquation: THREE.AddEquation, transparent: true }),
     };
+    // (the lamps carry the night: a little more glow off them then)
+    onMood((night) => { this.m.out.uniforms.bloomK.value = night ? 0.15 : 0.09; });
   }
 
   /** The chain's level for a tier (0 where the device cannot hold a float target). */

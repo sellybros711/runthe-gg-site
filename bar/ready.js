@@ -12,7 +12,7 @@
  * It knows nothing of the pub. `add` takes a list of small steps (a generator, one step a `yield`, WAIT for "not yet"), `run` does as many as fit
  * in `ms`, and one at the least: a tenth of a frame while you play, half of one when somebody is standing at the taps. */
 import * as THREE from './three.min.js?v=1';
-import { bare, goLite } from './look.js?v=31';
+import { bare, goLite } from './look.js?v=37';
 
 export const WAIT = 'wait';
 /* how many shaders are not here yet? Takes in one at the least, and more while `ms` lasts. Also the pictures' own renderer's (snap.js) */

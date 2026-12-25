@@ -32,7 +32,7 @@ import { figure, LIGHT } from './gfx.js?v=1';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { twoBoneIK, wpos } from './rig.js?v=1';
 import { P, FT } from './units.js?v=1';
-import { gloveHandWeights, GLOVE_HAND_W } from './people.js?v=68';
+import { gloveHandWeights, GLOVE_HAND_W } from './people.js?v=69';
 
 const PART = { skin: 0, hair: 1, uniform: 2, trim: 3, shoes: 4, belt: 5, cap: 6, gloveL: 7, gloveR: 8, brim: 9, pants: 10 };
 const NPART = 11;
@@ -273,7 +273,12 @@ export class Crew {
     g.fillStyle = grd; g.fillRect(0, 12, 44, 40);
     const tex = new THREE.CanvasTexture(c);
     this.blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 24);
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 48);
+    // (each shadow's strength rides its instance colour: the texture is black, so the colour is free)
+    this.blobs.setColorAt(0, new THREE.Color(1, 1, 1));
+    this.blobs.material.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n#if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )\n  diffuseColor.a *= vColor.r;\n#endif');
+    };
     this.blobs.renderOrder = 3; this.blobs.frustumCulled = false; this.blobs.count = 0;
     this.blobs.visible = false;
     scene.add(this.blobs);
@@ -466,31 +471,42 @@ export class Crew {
   /** The blobs under every visible figure, and one under the ball (fainter, smaller as it climbs). */
   shadows(ball) {
     let n = 0;
-    const m = this._m, q = new THREE.Quaternion(), s = V(), o = V();
-    // along the ground away from the sun, and how long a standing man's shadow is under it
-    const L = LIGHT.dir, hl = Math.hypot(L.x, L.z) || 1, ax = -L.x / hl, az = -L.z / hl;
-    const len = Math.min(4.2, 0.9 + 1.75 * hl / Math.max(0.2, L.y)), FOOT = 22 / 128;
-    q.setFromAxisAngle(V(0, 1, 0), Math.atan2(-az, ax));
-    for (const f of this.figures) {
-      if (!f.root.visible || n >= 23) continue;
-      const pel = f.at;
-      s.set(len, 1, 1.05);
-      o.copy(P(pel.x, pel.y, 0.03));
-      o.x += ax * len * (0.5 - FOOT); o.z += az * len * (0.5 - FOOT);
-      m.compose(o, q, s);
-      this.blobs.setMatrixAt(n++, m);
-    }
-    if (ball && ball.z < 70) {
-      // (the ball's: the round part only, its tail squeezed away, straight under it as it always was)
+    const m = this._m, q = new THREE.Quaternion(), s = V(), o = V(), FOOT = 22 / 128, MAX = this.blobs.instanceMatrix.count - 1;
+    // one tail a light (gfx.js LIGHT.tails: the sun by day, two tower banks at night), each along the
+    // ground away from its light, as long as a standing man's shadow is under it and as dark as its share
+    const tails = LIGHT.tails.length ? LIGHT.tails : [[LIGHT.dir, 1]];
+    const col = new THREE.Color();
+    let ax0 = 1, az0 = 0;
+    tails.forEach(([L, k], ti) => {
+      const hl = Math.hypot(L.x, L.z) || 1, ax = -L.x / hl, az = -L.z / hl;
+      if (!ti) { ax0 = ax; az0 = az; }
+      const len = Math.min(4.2, 0.9 + 1.75 * hl / Math.max(0.2, L.y));
+      q.setFromAxisAngle(V(0, 1, 0), Math.atan2(-az, ax));
+      for (const f of this.figures) {
+        if (!f.root.visible || n >= MAX) continue;
+        const pel = f.at;
+        s.set(len, 1, 1.05);
+        o.copy(P(pel.x, pel.y, 0.03));
+        o.x += ax * len * (0.5 - FOOT); o.z += az * len * (0.5 - FOOT);
+        m.compose(o, q, s);
+        this.blobs.setMatrixAt(n, m);
+        this.blobs.setColorAt(n++, col.setScalar(k));
+      }
+    });
+    if (ball && ball.z < 70 && n <= MAX) {
+      // (the ball's: the round part only, its tail squeezed away, under it as it always was)
       const r = 0.12 + Math.min(0.5, ball.z * 0.012);
+      q.setFromAxisAngle(V(0, 1, 0), Math.atan2(-az0, ax0));
       s.set(r * 2.9, 1, r * 1.6);
       o.copy(P(ball.x, ball.y, 0.035));
-      o.x += ax * r * 2.9 * (0.5 - FOOT); o.z += az * r * 2.9 * (0.5 - FOOT);
+      o.x += ax0 * r * 2.9 * (0.5 - FOOT); o.z += az0 * r * 2.9 * (0.5 - FOOT);
       m.compose(o, q, s);
-      this.blobs.setMatrixAt(n++, m);
+      this.blobs.setMatrixAt(n, m);
+      this.blobs.setColorAt(n++, col.setScalar(1));
     }
     this.blobs.count = n;
     this.blobs.instanceMatrix.needsUpdate = true;
+    if (this.blobs.instanceColor) this.blobs.instanceColor.needsUpdate = true;
     this.blobs.visible = n > 0;
   }
 

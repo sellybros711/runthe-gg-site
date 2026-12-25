@@ -19,14 +19,14 @@
  */
 import * as THREE from 'three';
 import { preload } from '../3d/load.js?v=12';
-import { makeRenderer, buildPark, lightFrom, pitcherEye, SUN } from '../3d/park.js?v=34';
-import { People } from '../3d/people.js?v=68';
-import { Pitch } from '../3d/pitch.js?v=18';
-import { labPlay, motion, describe } from '../3d/play.js?v=26';
+import { makeRenderer, buildPark, lightFrom, pitcherEye, SUN } from '../3d/park.js?v=35';
+import { People } from '../3d/people.js?v=69';
+import { Pitch } from '../3d/pitch.js?v=19';
+import { labPlay, motion, describe } from '../3d/play.js?v=27';
 import { FT, P, smooth } from '../3d/units.js?v=1';
-import { InPlay } from '../3d/inplay.js?v=81';
-import { crowdClock } from '../3d/crowd.js?v=11';
-import { TIERS, TEST_TIER, Post } from '../3d/gfx.js?v=1';
+import { InPlay } from '../3d/inplay.js?v=82';
+import { crowdClock } from '../3d/crowd.js?v=12';
+import { TIERS, TEST_TIER, Post, setMood, isNight } from '../3d/gfx.js?v=1';
 
 const Q = new URLSearchParams(location.search);
 const MODE = Q.get('take') === '1' ? 'take' : 'swing';   // kept for the checks' URLs (take=1)
@@ -56,6 +56,8 @@ async function main() {
   scene.traverse((o) => { if (o.isDirectionalLight && o.castShadow) o.shadow.mapSize.set(TIER.shadow, TIER.shadow); });
   mark('park');
   const { facts, env, gltfs } = await assets;
+  // &night=1 a night game, &night=0 a day game; none: the pack's own dayNight where it has one (else day)
+  setMood(Q.has('night') ? Q.get('night') !== '0' : isNight(facts));
   mark('assets');
   lightFrom(scene, renderer, env);
   // the hitter (?slot, default the pack's first left handed one, as the lab always showed) and the play

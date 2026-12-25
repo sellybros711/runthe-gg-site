@@ -91,18 +91,18 @@ import * as THREE from 'three';
 import { preload, assetUrl } from './load.js?v=12';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { makeRenderer, buildPark, lightFrom, pitcherEye, reducedMotion } from './park.js?v=34';
-import { People } from './people.js?v=68';
-import { Pitch, releaseOf } from './pitch.js?v=18';
-import { fromResult, motion } from './play.js?v=26';
+import { makeRenderer, buildPark, lightFrom, pitcherEye, reducedMotion } from './park.js?v=35';
+import { People } from './people.js?v=69';
+import { Pitch, releaseOf } from './pitch.js?v=19';
+import { fromResult, motion } from './play.js?v=27';
 import { look } from './looks.js?v=6';
 import { P, smooth } from './units.js?v=1';
-import { InPlay } from './inplay.js?v=81';
-import { Ghost, PITCH_COLORS, TYPE_COLORS } from './preview.js?v=16';
-import { FirstPerson } from './firstperson.js?v=41';
+import { InPlay } from './inplay.js?v=82';
+import { Ghost, PITCH_COLORS, TYPE_COLORS } from './preview.js?v=17';
+import { FirstPerson } from './firstperson.js?v=42';
 import * as IDLE from './idle.js?v=2';
 import * as WALKIN from './walkin.js?v=1';
-import { TIERS, TEST_TIER, GFX, Post } from './gfx.js?v=1';
+import { TIERS, TEST_TIER, GFX, Post, MOOD, setMood, isNight } from './gfx.js?v=1';
 
 const C = () => window.STD_CONTRACT;
 /* the quality tiers (Stage.judgeTier): the pixel ratio's cap and the sun's shadow map, best first.
@@ -111,6 +111,9 @@ const C = () => window.STD_CONTRACT;
 // GFX.start, and never climbs above it. The key is new with the ladder: an old visit's number meant another list)
 const TIER_SLOW = 24, TIER_FAST = 13, TIER_KEY = 'std-3d-tier2';
 const HIDDEN = [];
+// ?gfx=1 shows the readout (Stage.hud); ?tier=0..4 forces a tier for the visit (as window.STD_STAGE_TIER does)
+const HUD_Q = (() => { try { const q = new URLSearchParams(location.search); const t = q.get('tier'); if (t != null && /^[0-4]$/.test(t)) window.STD_STAGE_TIER = +t; return q.get('gfx') === '1'; } catch (e) { return false; } })();
+const NIGHT_Q = (() => { try { return new URLSearchParams(location.search).get('night'); } catch (e) { return null; } })();
 /* the picked pitch's colour to the page (aim.js tints the crosshair with it); null: none */
 const tint = (color) => { try { window.dispatchEvent(new CustomEvent('std-pitch-color', { detail: color })); } catch (e) { /* no page */ } };
 // the grid: a column is CELL_FT wide at the plate, and a cell is never under CELL_PX on screen
@@ -318,6 +321,10 @@ class Stage {
     }
     if (this.pitch) { this.pitch.dispose(); this.pitch = null; }
     this.facts = factsFrom(this.scn, this.extra);
+    // day or night is the game's own, a sourced fact on the scenario (dayNight); none there, a day game.
+    // ?night=1 or 0 on the page forces it, to look at either
+    setMood(NIGHT_Q != null ? NIGHT_Q !== '0' : isNight(this.scn));
+    this.hud();
     this.people = new People({ scene: this.scene, facts: this.facts });
     this.people.setup(this.gltfs);
     this.eye.setHand(this.facts.pitcher.throws);
@@ -482,8 +489,25 @@ class Stage {
     // second steps down too: a phone held to 30 by Low Power Mode cannot be told from one held there
     // by its GPU, and the cheaper tier is what Low Power Mode asks for anyway)
     const g = gaps.slice(3).sort((a, b) => a - b), med = g[g.length >> 1];
+    this.hud(med);
     if (med > TIER_SLOW) this.tierNext = Math.min(TIERS.length - 1, this.tier + 1);
     else if (med < TIER_FAST && this.tier > GFX.cap) this.tierNext = this.tier - 1;
+  }
+
+  /** The readout a measurement asks for (?gfx=1 on the page, nothing without it): the device's class,
+      the tier in use, the post chain's level, the pixel ratio, day or night, and the last pitch's median
+      frame time. Small, in a corner, over nothing a player taps. */
+  hud(med) {
+    if (!HUD_Q) return;
+    if (!this.hudEl) {
+      const el = (this.hudEl = document.createElement('div'));
+      el.style.cssText = 'position:fixed;left:2px;top:2px;z-index:99999;font:9px/1.25 monospace;color:#fff;background:rgba(0,0,0,.7);padding:2px 4px;border-radius:3px;pointer-events:none;white-space:pre';
+      document.body.appendChild(el);
+    }
+    if (med != null) this.hudMed = med;
+    const T = (TEST() || GFX.cls === 'software') && !Number.isFinite(window.STD_STAGE_TIER) ? TEST_TIER : TIERS[Math.max(0, this.tier)];
+    this.hudEl.textContent = `${GFX.cls} · tier ${this.tier} (best ${GFX.cap}) · post ${this.post.level} · dpr ${this.renderer.getPixelRatio()} · ${MOOD.night ? 'night' : 'day'}\n`
+      + `frame ${this.hudMed != null ? this.hudMed.toFixed(1) + ' ms median, last pitch' : 'throw a pitch'} · shadow ${T.shadow} · finer cloth ${GFX.smooth}\n${GFX.gpu.slice(0, 64)}`;
   }
 
   applyTier(force) {
@@ -500,6 +524,7 @@ class Stage {
       if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
     }
     if (!forced && !TEST()) { try { localStorage.setItem(TIER_KEY, String(want)); } catch (e) { /* no storage: this visit only */ } }
+    this.hud();
     return true;
   }
 
