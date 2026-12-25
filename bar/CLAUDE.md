@@ -194,14 +194,14 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   An element placed by its own `transform` (the Clear chip) never takes an animation of `transform`: pulse what is inside it.
 - **After hours, everything is bought from the shop** (the owner, 2026-12-10: "The pads on the floor are hard to press
   accurately and hard to read. We need a new way of doing this"). Nothing to buy lies on the floor and no badge hangs
-  over the room. The Upgrade your bar button opens one list with five tabs: Build, Levels, Furnish, Staff, Menu (`TABS` in `play.js`;
-  a tab with more than one page shows them as chips, `#decoSub`). A row for an upgrade or a level closes the shop, turns
+  over the room. Five tabs open one sheet: Build, Levels, Furnish, Staff, Menu (`TABS` in `play.js`; where they stand is under "The room is
+  what you tap"; a tab with more than one page shows them as chips, `#decoSub`). A row for an upgrade or a level closes the shop, turns
   the camera to the spot (`renderer.look`) and opens the card there, with Buy and Back to shop. The pad in `map.js` is
   only where the thing is built: `buy` in `sim.js` no longer asks where you stand. Keep these true:
   - Every row is at least 44 px tall and says its price. What you can pay for comes first, then what to save for.
   - A picked upgrade shows a "goes here" tag and its outline on the floor (`ui.spot`), clear of the card.
   - A level bought hides its card for a moment so the upgrade is seen, then the card is back for the next level.
-  - The next step line is a button after hours. It opens the shop where that step is bought.
+  - The next step line is a button after hours. It names the tab, opens it and rings the row (`deco.show(tab, row)`).
   - The camera steps round only on the Furnish pages (`deco.front`).
   - Every row has a picture of the thing itself, made by `snap.js` from the room's own code: pieces for the floor and the
     walls, upgrades, levels, styles, your clothes. A drink shows its own art. Only a skin, hair or eye colour is a plain chip.
@@ -860,4 +860,11 @@ buttons as much as we can", "We need less static visuals like the text and butto
 - The goal line is up for a pub's first four nights (`LEARN`). After that it comes when you are stuck, or for the `?`. After hours it is as it was.
 - HAVE ONE is on the till, and the first tap only asks. The bell is the brass one on the end of the bar. The glasses are counted over the washer once a kind runs low.
 - The bar of station buttons is `rail.js`: the menu's "Station buttons" switch, off, and not asked for until it is on. Both ways send the same commands.
-- The way into the shop is the "UPGRADE YOUR BAR" button. Copy that sends somebody there says "Upgrade your bar, then" and the tab.
+- THE FIVE TABS ARE THE WAY INTO THE SHOP (the owner, 2026-12-25: "I feel like the 5 tabs should be at the bottom of the screen always but menu should be locked until
+  after hours", then "After hours only"). After close `#decoTabs` stands at the bottom, over the home indicator, and the sheet opens on top of it. In a night there is
+  nothing of it and no padlock. A tab swaps the sheet and never closes it. The open tab, Done or a pull on the sheet's top closes it.
+  - `--dock` is what the board takes from the bottom. The sheet, Open tomorrow, the goal line, the placing bar and an upgrade's card stand on it: a new thing at the bottom
+    after hours does too. On a sideways phone it is a column on the right, `--side` wide, so it takes no height.
+  - Open tomorrow is the one amber button. The goal line is dark so the two are not mistaken.
+  - Build and Levels count what the cash in hand buys (`deco.count`). The other three have no number because the game does not count them. Never guess one.
+  - Copy that sends somebody to the shop names the tab: "It is in Build.", "Go to Staff." (`where` in `nextStep`; `play.js` sets that last sentence on its own line).
