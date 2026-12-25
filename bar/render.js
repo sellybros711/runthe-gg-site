@@ -3,21 +3,21 @@
  * The room and the decor are built from the layout (room.js) and rebuilt
  * only when it changes, which is after hours. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, glowTex, spill, fuse, placed, isLate, newModels, loadNew, lateHeld } from './room.js?v=109';
+import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, glowTex, spill, fuse, placed, isLate, newModels, loadNew, lateHeld } from './room.js?v=110';
 import { createPeople, seasonWear } from './people.js?v=58';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=30';
 import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=36';
-import { buildMap, cellsOf, placeOf, seatsOf } from './map.js?v=51';
-import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=109';
+import { buildMap, layHouse, cellsOf, placeOf, seatsOf } from './map.js?v=52';
+import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=110';
 import { COASTER_COL, coasterKind } from './coasters.js?v=1';
-import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=75';
-import { minuteOf, lightAt } from './dusk.js?v=57';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=76';
+import { minuteOf, lightAt } from './dusk.js?v=58';
 import { late } from './late.js?v=3';
 import { createGround } from './relief.js?v=1';
 import { RIM } from './figure.js?v=16';
 import { createHalos } from './halo.js?v=1';
-import { patchSun, createSunlight } from './sunlight.js?v=72';
-import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=93';
+import { patchSun, createSunlight } from './sunlight.js?v=73';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=94';
 
 patchSun();   // before the first material is made
 
@@ -268,13 +268,13 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* what the next view needs is made ready a little at a time (ready.js): the pour, what is hidden in the room, and the look with no shine */
   let prep = null, prepComing = null, bareWant = false, hiddenKey = 0;
   const loadPrep = () => (prepComing = prepComing || late('./ready.js?v=2').then((M) => { prep = M.createReady(renderer); }));
-  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || Promise.all([late('./pov.js?v=134'), late('./liquid.js?v=1'), loadPrep()]).then(([M, L]) => { const p = M.createPov(cfg, renderer, C, L.createLiquid); prep.add('room', L.roomGlass(prep, P_.glass, DRINK_COL, cfg, scene, camera, () => P_.glass.count && !shown)); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
+  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || Promise.all([late('./pov.js?v=135'), late('./liquid.js?v=1'), loadPrep()]).then(([M, L]) => { const p = M.createPov(cfg, renderer, C, L.createLiquid); prep.add('room', L.roomGlass(prep, P_.glass, DRINK_COL, cfg, scene, camera, () => P_.glass.count && !shown)); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
 
   /* THE ENTERTAINMENT is its own file too (acts.js): asked for by the first night with an act on */
   let show = null, showComing = null;
   /* the light round what needs you, and what a tap lands on (touch.js). play.js brings it */
   let touch = null;
-  const loadShow = () => showComing = showComing || late('./acts.js?v=39').then((M) => { show = M.createShow(cfg, world); });
+  const loadShow = () => showComing = showComing || late('./acts.js?v=40').then((M) => { show = M.createShow(cfg, world); });
 
   /* THE WORLD: everything in the room lives in one group at the world's scale (room.js, K). (WHY.md) */
   const world = new THREE.Group(); world.scale.setScalar(K); scene.add(world);
@@ -334,7 +334,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
   /* ---------------------------------------------------------------- the room, rebuilt from the layout */
   let map = null, room = null, decor = null, roomKey = '', decorKey = '', seats = [];
-  const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.wide2, L.patio, L.styles, L.name, L.stool5, L.stool6]) + JSON.stringify(L.menu || {}) + (L.board && L.board.star);
+  const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.wide2, L.patio, L.styles, L.name, L.stool5, L.stool6]) + JSON.stringify(L.menu || {}) + (L.house ? JSON.stringify(L.house) + Object.values(L.house).map(lookOf) : '') + (L.board && L.board.star);
   const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio + ((L.lv || {}).tables || 1) + (moment && moment.id === 'tables' ? 'm' : '');
   function dispose(g) {
     if (!g) return; world.remove(g);
@@ -398,7 +398,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const sh = shellKey(L), sk = sh + JSON.stringify(L.lv || {}) + (moment && ROOM_PIECES.has(moment.id) ? moment.id : '') + (!L.wide && L.items.some(o => o.spot === 'corner') ? 'corner' : '');   // the jukebox moves along for it
     if (sk !== roomKey) {
       const first = !roomKey, same = sh === shell; roomKey = sk; shell = sh;
-      map = buildMap(L);
+      map = layHouse(buildMap(L), cfg, L);
       dispose(room && room.group);
       room = buildRoom(map, L, cfg, { ground: ground.tex, skip: moment && ROOM_PIECES.has(moment.id) ? moment.id : undefined }); footing = true; world.add(room.group); lit = true;
       key.position.set(WX(map.w * 0.5 + 0.2), 8.5, WZ(6.5)); key.target.position.set(WX(Math.min(6.5, map.w * 0.4)), 0, WZ(8));
@@ -617,6 +617,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* THE PEOPLE: one rig, posed per person, drawn instanced (people.js) */
   const people = createPeople(THREE, world, { W, Zof, C, MAXF });
   const col = new THREE.Color(), DRINK_COL = {}; for (const k in cfg.drinks) DRINK_COL[k] = new THREE.Color(cfg.drinks[k].color);
+  /* an Original's colour, and what makes one 'h1' another drink than the last pub's */
+  const inkOf = (d) => { const D = cfg.drinks[d]; return D && D.own ? D.ink = D.ink || new THREE.Color(D.color) : DRINK_COL[d] || DRINK_COL.lager; };
+  const lookOf = (d) => { const D = cfg.drinks[d]; return D && D.own ? D.color + D.glass + D.how : ''; };
   const EMPTY = 'empties'; DRINK_COL[EMPTY] = new THREE.Color(0xd9cdb8);
   let troupe = null;   // the cast, and every way to stand past the everyday ones (living.js, lent by the page before a night can be seen)
   let ng = 0, nt = 0, nb = 0, nc = 0, meYaw = Math.PI / 2;
@@ -700,7 +703,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   function putGlass(x, y, z, d, fill, tip = 0, yaw = 0, big = 1) {
     if (ng >= P_.glass.instanceMatrix.count) return;
     gp.set(x, y - 0.08, z); gs.set(big, big * Math.max(0.15, Math.min(1, fill == null ? 1 : fill)), big);
-    tipE.set(-tip, yaw, 0, 'YXZ'); gm.compose(gp, tipQ.setFromEuler(tipE), gs); P_.glass.setMatrixAt(ng, gm); P_.glass.setColorAt(ng, green && cfg.drinks[d] && cfg.drinks[d].kind === 'beer' ? GREEN : DRINK_COL[d] || DRINK_COL.lager); ng++;
+    tipE.set(-tip, yaw, 0, 'YXZ'); gm.compose(gp, tipQ.setFromEuler(tipE), gs); P_.glass.setMatrixAt(ng, gm); P_.glass.setColorAt(ng, green && cfg.drinks[d] && cfg.drinks[d].kind === 'beer' ? GREEN : inkOf(d)); ng++;
   }
 
   /* ---------------------------------------------------------------- framing */
@@ -1226,8 +1229,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* every drink this pub pours tonight, and all its food: whatever may stand on the tray */
   let pourKey = '', pourList = [];
   function pourable(S) {
-    const k = map ? Object.values(map.stations).map(s => s.drink && (!s.needs || S.built[s.needs]) ? s.drink : '').join() : ''; if (k === pourKey) return pourList;
-    pourKey = k; return pourList = [...new Set(k.split(',').concat(Object.keys(cfg.drinks).filter(d => cfg.drinks[d].kind === 'food')))].filter(d => cfg.drinks[d]);
+    const k = map ? Object.values(map.stations).map(s => s.drink && (!s.needs || S.built[s.needs]) ? s.drink : '').join() : '', look = k + k.split(',').map(lookOf).join(''); if (look === pourKey) return pourList;
+    pourKey = look; return pourList = [...new Set(k.split(',').concat(Object.keys(cfg.drinks).filter(d => cfg.drinks[d].kind === 'food')))].filter(d => cfg.drinks[d]);
   }
   return {
     draw, resize, project, unproject, where, dust, leveled,

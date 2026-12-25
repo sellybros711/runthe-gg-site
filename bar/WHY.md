@@ -16,7 +16,7 @@ changes, so a saved bar knows which rules it was played under.
 Units: seconds of real time, the sim's metres (the room is about 8 by 14),
 dollars, and buzz from 0 to 100.
 
-### `rules: 2,`
+### `rules: 4,`
 
 THE RULES A NIGHT IS PLAYED BY. 2 is the living bar (the owner, 2026-12-29): counter service, guests who take a drink somewhere,
 slower ordering, one floor shared with the staff. A night begun before it finishes on 1: `before` holds the numbers it had, and
@@ -2062,3 +2062,821 @@ it falls toward you, where it can be seen. It has the drink's colour and grows w
 
 It was drawn at first as a real one is, a web that draws to a point and opens again. With its bright rims that read as a bow tie lying on the bar. So nothing in it has an edge now: across, along and
 at the glass it only fades, and the ripples are smooth waves. Sharp creases in a soft pool look like flames.
+
+## `sim.js` (the short ones)
+
+What each line is for, word for word as it stood over it. The code says only `(WHY.md)` there.
+
+### `moan_stools: ['These stools are hard on the back.', 'My stool wobbled all night.`
+
+what a guest says on the way out about the weakest thing in the pub (`grumble`): a hint, never an order
+
+### `const olds = new WeakMap();`
+
+the numbers of those rules: today's, with what was different then put back (`CONFIG.before`)
+
+### `export function upgradeBar(bar, cfg) {`
+
+An older bar gains what a newer one has, so a saved bar always loads.
+
+### `if (b.adOut === undefined) b.adOut = null;`
+
+the ad that is out, and the list the hiring agent brings for it in the morning
+
+### `if (!b.chap || typeof b.chap !== 'object') b.chap = { n: chapterByBuilt(cfg, b.b`
+
+the story arrived after the first bars were saved: an older bar keeps the chapter it had earned
+
+### `{ const g = b.gift && typeof b.gift === 'object' ? b.gift : {}, int = (v, top) =`
+
+the daily gifts: the number of the last one banked here, and the happy hours on the house still to use
+
+### `export function giftOf(cfg, chapter, n, have) {`
+
+gift number `n` (1 is the first ever) for a pub in this chapter, and an account that has these pieces already
+
+### `export const usualUp = (p) => !!p && !!p.who && p.knows && p.state === 'want' &&`
+
+they know you, and they are waiting on the usual: no order to take, and one tap fetches it (`use` 'u')
+
+### `function befriend(S, ctx, p) {`
+
+A VISIT IS OVER, and it went as it went: up to three points, once a visit, and never any taken away
+
+### `export function coastersFor(cfg, have, flags) { return coasterList(cfg).filter(c`
+
+the ones this pub can collect: a rare one only when it is in hand, or the story has opened it
+
+### `if (ctx.rules > 1) { ctx.places = placesOf(map, cfg, ctx.built); ctx.fun = funSp`
+
+counter service: where they order, where they can take a drink, and the way there round the furniture
+
+### `export function earlyOf(cfg, night) { return (cfg.early || [])[night - 1] || { c`
+
+THE FIRST NIGHTS run smaller and shorter (`config.js` `early`): what this night is times, all 1 once past them
+
+### `export function menuOf(cfg, layout) { return { ...cfg.menu.start, ...(layout.men`
+
+THE MENU: what each line pours (the start, changed by the bar), and whether a line is open yet
+
+### `export function recipeOf(cfg, D) {`
+
+a drink poured in two holds: the spirit, then the rest (a mixed drink, a cocktail)
+
+### `export function nextIng(cfg, D, parts) { const rec = recipeOf(cfg, D); if (!rec)`
+
+the recipe's next ingredient that is not in the glass yet, or null when they all are
+
+### `export function pourRate(cfg, D, ing) { return D.recipe ? cfg.ingredients[ing].r`
+
+how much of the glass a hold pours each second: a recipe's ingredient, or the drink's own pour
+
+### `export function wellOf(ctx, g) {`
+
+everything on hand at a recipe station: each ingredient its drinks take, in the order they come up
+
+### `export function traySize(cfg, built) { let n = cfg.player.tray; for (const id in`
+
+THE TRAY: how many drinks it carries, with the bigger trays bought (config `economy.upgrades`, `tray`)
+
+### `const STEM = { rocks: 'rocks', tall: 'tall', mug: 'mug', martini: 'stem', coupe:`
+
+GLASSWARE (config `glasses`): the rack a drink goes out from, and how many a rack holds
+
+### `export function glassSpace(cfg, layout) { let n = cfg.glasses.buy.space; for (co`
+
+how many sets of each glass the shelves hold: more with every room you expand into
+
+### `function tidyAct(cfg, a) {`
+
+THE HOUSE ACT (`CONFIG.acts`): { id: who, st: { talent, charm }, wage, days: [0 to 6], n: nights played, photo }
+
+### `export function actPlace(cfg, layout, kind) {`
+
+is what this kind of act needs in the pub: the piano or the stage, and for a band the seats?
+
+### `export const actNeeds = (cfg, kind, info) => { const k = cfg.acts.kinds[kind]; r`
+
+the same as a checklist, for the page: the place, the chapter and the seats this kind of act asks for
+
+### `export function actOff(cfg, act, layout, day, event) {`
+
+why the house act is not on, on a night with this day and event, or null when they play
+
+### `export function actsFor(cfg, seed, ad, k, layout, not, chapter) {`
+
+the acts an ad brings: only ones this pub has a place for and is far enough along for, and nobody twice
+
+### `export function crewStats(cfg, crew, role) { const c = crew && crew[role], out =`
+
+RECRUITING: a hire's ratings, and what a rating does. An average hire (no ratings saved) rates mid on everything.
+
+### `export function needsOf(cfg, u, info) {`
+
+the checklist an unlock asks for: each line, and whether the bar has it
+
+### `export function bigNightOn(cfg, info, night) {`
+
+the big night on a given night, if any: one a week from Chapter 2, in bigOrder
+
+### `export function tri(x) { const f = x - Math.floor(x); return f < 0.5 ? f * 2 : 2`
+
+a triangle wave, 0 to 1 and back, one cycle per unit: the fight meter and the wobble use it
+
+### `export function chapterByBuilt(cfg, built) {`
+
+The chapter by what is built: the rule before the story. Only an older saved bar uses it, once.
+
+### `export const levelOf = (chap) => chap.n + (chap.season || 0);`
+
+THE STORY'S CLOCK. The level sets how hard the asks are: the chapter, plus a step for every season after the last.
+
+### `export function nextChapter(cfg, chap) {`
+
+what the next chapter (or season) needs: the room, the cheers, the nights. null at none.
+
+### `export function rentOf(cfg, bar) { return cfg.rent.base + cfg.rent.perChapter *`
+
+RENT: what Mrs. Petrakis takes each week, and whether tonight is the night
+
+### `export function asksFor(cfg, bar) {`
+
+THE ASKS: two a night, drawn from the open ones by the night's own seed, so a replay draws the same two.
+
+### `const once = ids.find(id => C[id].once && bar.seen[id] === undefined && !bar.fla`
+
+something that comes once, on the first morning with nothing else to tell
+
+### `function itemMul(ctx, key) { let m = 1; const had = {}; for (const it of ctx.lay`
+
+what the pieces in the room do for everyone (`patience` on an item): once each, however many there are
+
+### `if (bar.rules > 1) {`
+
+THE LIVING BAR: who stands at each place to order, who is at each thing to do, and what your staff are on
+
+### `const ck = bar.hires.cook ? crewStats(cfg, bar.crew, 'cook') : null;`
+
+the cook has no body: their speed cooks faster, their skill earns a better tip on the food
+
+### `S.used = {};`
+
+what was poured from each bottle tonight (a drink, or a recipe's ingredients): the bottles on the bar go down by it
+
+### `S.asks = asksFor(cfg, bar); S.card = cardFor(cfg, bar); S.picked = null; S.said`
+
+THE STORY: tonight's two asks, the morning's card (shown once you lock up), and what this morning's choice did to tonight
+
+### `S.regs = { ...bar.regs }; S.met = []; S.coasters = bar.coasters.slice(); S.newCo`
+
+THE REGULARS' points and the coasters so far, and what tonight adds to them
+
+### `const info = unlockInfo(cfg, bar.night - 1, bar.built, bar.hires, bar.layout);`
+
+THE WEEK: the day, and the night's event (a big night, or what was booked)
+
+### `{ const e = S.event && cfg.events[S.event]; if (e && e.act && !actPlace(cfg, bar`
+
+an act booked for a piano, a stage or a room of seats that has gone since: the booking is off, and the money comes back
+
+### `if (EV && EV.waves && EV.waves.some(w => w.kind === 'bach')) {`
+
+a big party has a reservation: their table is held until they walk in
+
+### `for (const role of Object.keys(cfg.hires)) if (S.hires[role]) clockIn(S, cfg, ro`
+
+the hires who work tonight: the server on the tables, the bartender on the stools; the cook has no body here
+
+### `S.act = bar.act ? JSON.parse(JSON.stringify(bar.act)) : null; S.actOut = null; S`
+
+THE ENTERTAINMENT: the house act, the list June brings for one, and who plays tonight
+
+### `const a = cfg.arrive;`
+
+THE ARRIVALS. Drawn once, up front, so the door list never moves with what the player does.
+
+### `const prof = vibeProfile(cfg, bar.built, bar.layout);`
+
+the room's vibe shifts the crowd: more regulars in a dive, more of the party crowd in a party spot
+
+### `const due = dueOn(cfg, bar.night, S.regs);`
+
+the regulars whose day it is are among the regulars who come, and they always come. A friend is one more.
+
+### `for (const kind in cfg.vibes.walkIn) { const w = cfg.vibes.walkIn[kind]; waves.p`
+
+and some only walk in when the room calls them: fans to a sports bar, couples to a lounge
+
+### `if (T.walkIn) for (const kind in T.walkIn) waves.push({ kind, n: T.walkIn[kind],`
+
+a morning's choice can send people tonight: a fixed count, through the evening
+
+### `export function pieceLevel(layout, id) { return Math.max(1, ((layout && layout.l`
+
+LEVELS (`config.js` `upgrade`): what a piece is at, what the next one costs, and what all of them are worth
+
+### `export function levelBlock(cfg, layout, built, chapter, id) {`
+
+why the next level cannot be bought yet, or null when it can (cash aside)
+
+### `if (x > c.x0 - m && x < c.x1 + m && y > c.y0 - m) return false;`
+
+the counter runs to the back wall: the only way round it is past its south end
+
+### `if (canStand(map, nx, ny)) { P.x = nx; P.y = ny; }`
+
+straight on if the way is clear, else slide along whatever is in the way
+
+### `function findSeats(S, ctx, n, kind) {`
+
+A group of n wants a whole table to itself; a single takes a stool first.
+
+### `const out = [], kept = []; for (const a of S.arrivals) if (a.who) kept.push(cfgS`
+
+people leave a regular's stool for them while they are still due and there is another seat
+
+### `function ownSeat(S, ctx, who, pal) {`
+
+a regular's own stool, when the pub has it and it is free and clean; a friend sits beside whoever brought them
+
+### `if (idx.length < n && kind !== 'bach') { joinLine(S, ctx, kind, n, who, pal, cas`
+
+no room for all of them: they wait at the door. The booked party is the one that sits as it can.
+
+### `if (S.line.length >= D.lineMax && !who && !pal && !cast) { S.turned += n; fx(S,`
+
+a regular and the friend they bring are never turned away at the door: they wait, however long the line
+
+### `const own = ownSeat(S, ctx, e.who, e.pal), idx = own >= 0 ? [own] : e.cast && ca`
+
+first in the line that fits: a pair is not kept out by the four ahead of them
+
+### `if (who) {`
+
+ONE OF THE REGULARS: their name, their look, and what they call the usual tonight. With a heart they know you.
+
+### `const own = S.rules > 2, like = (d) => { const l = ctx.cfg.drinks[d].likes; retu`
+
+which line, then which drink on it: each crowd leans toward what it likes
+
+### `const pull = (d) => own ? like(d) * priceMood(S, ctx.cfg, p.kind, d).orders * (S`
+
+what its price and being the special do to it (rules 3), and what they do to a whole kind of drink
+
+### `export function drinkFamilies(ctx) {`
+
+the kinds of drink on tonight, in line order, each with its drinks (taps first, so a crowd with no lean orders beer)
+
+### `const tbl = ctx.seats[p.seat].table;`
+
+A TABLE ORDERS ITS ROUND TOGETHER: whoever there is nearly done drinks up and orders with you
+
+### `p.pat = p.patMax * priceMood(S, ctx.cfg, p.kind, p.want).patience;`
+
+at a cheap price they wait longer for it; at a dear one they want it fast
+
+### `p.taken = p.kind === 'regular' && (p.want === p.lastDrink || (!!p.knows && p.wan`
+
+a regular who knows you needs no visit for the usual, not even for the first one
+
+### `return p.drinks + (p.purse || 0) < p.plan;`
+
+the purse: a dear drink uses up more of the night's plan, a cheap one less
+
+### `const done = S.moaned || [], pool = [];`
+
+the lowest pieces they met, the ones they sat at counted twice; never the same subject twice in a night
+
+### `function tipMore(S, ctx, p, c, st) { const V = S.staff.find(o => o.job === 'door`
+
+a greeting at the door is worth a little on every tip, and the critic pays for what was in the glass
+
+### `export function priceGroup(cfg, d) { const D = cfg.drinks[d]; return !D || D.kin`
+
+TONIGHT'S PRICES: the group a drink is priced with, and the level that group is set to
+
+### `export function markRange(cfg, d) { const D = cfg.drinks[d], R = cfg.prices.rang`
+
+how far a price can go, in dollars, never below what it costs to pour and `over` more
+
+### `function pricey(cfg, built, layout) { const on = onMenu(cfg, built, layout).conc`
+
+how much more than listed the whole menu is, as a share: word gets round
+
+### `function felt(S, cfg, p, d) { const m = priceMood(S, cfg, p.kind, d); p.priceSta`
+
+what they thought of the price, on their way to a rating. The dearest thing they had is what they remember
+
+### `function platePrice(S, cfg, p, d) { if (!(S.rules > 2)) return [cfg.drinks[d].pr`
+
+a plate, its price and what is tipped on: on the old rules it was the listed price whatever the setting said
+
+### `function payTab(S, ctx, p) {`
+
+someone who storms out, is thrown out or is caught in a brawl pays what they owe at once, and no tip
+
+### `export function standAt(ctx, p) {`
+
+where you stand to serve them, or null while they are on their feet and away
+
+### `function letPlace(S, p) { if (p.place >= 0) { if (S.places[p.place] === p.id) S.`
+
+they give up the place or the spot they had, and whoever they were ordering for is let go
+
+### `function comeIn(S, ctx, got) {`
+
+a party through the door: each to their seat, and one of them straight to the bar for all of it
+
+### `function pickFun(S, ctx, p) {`
+
+WITH A DRINK IN HAND: off to something to do, if there is a free spot for them, else to their seat
+
+### `const party = (S, ctx, p) => { const t = p.place < 0 && p.seat >= 0 && ctx.seats`
+
+the same for one visit: at a table with table service, everybody there whose order is in
+
+### `function canGive(S, ctx, P, p) {`
+
+is there something on the tray to walk over now: all of it, or as much as the tray holds
+
+### `function giveUp(S, ctx, p) {`
+
+a guest who has waited too long goes, and so does everybody they were ordering for
+
+### `function stepGuest(S, ctx, p) {`
+
+one tick of a guest. False for what the older rules still do for everyone (trouble, the ride home, the way out)
+
+### `if (p.state !== 'want' || !p.taken || canGive(S, ctx, S.player, p)) return at;`
+
+their order is in and it is not in your hand: to where it is poured, or to the kitchen for a plate
+
+### `if (task.k === 'u') { if (!usualUp(p) || p.seat < 0) return null; if (bestOf(S.p`
+
+THE USUAL, in one tap: straight to them when it is on the tray, else to where it is poured
+
+### `S.streak = grade === 'perfect' ? S.streak + 1 : 0;`
+
+the tip this drink will earn: its grade, and the streak of perfect pours behind it
+
+### `const g = P.glass || null; P.glass = null;`
+
+it goes out in the clean glass taken from its rack when the pour began
+
+### `if ((grade === 'spilled' || short) && !full) { P.after = { id: t.id, at: from };`
+
+one that ran over or came up short stays with you: pour again, and the best one goes
+
+### `const inHand = (S, ctx, p) => S.staff.some(V => V.claimed.includes(p.id) && (V.p`
+
+a hire has it poured, or is pouring it: it is on its way and nobody should make another
+
+### `function takeOver(S, p) {`
+
+"I have this one": whoever had them down for a visit crosses them off, with the glasses they had not started on
+
+### `function meet(S, ctx, id) {`
+
+one tap on a guest is whatever comes next with them: take the order, go and pour it, hand it over
+
+### `function nextQueued(S, ctx) {`
+
+what was tapped to do next (`then`): start on the first that can still be done, once the hands are free
+
+### `if (bestOf(P.tray, p.want) >= 0) {`
+
+it was on the tray when you set off, or it is now: hand it over. Else you are at the tap: pour it.
+
+### `const sloppy = STAGE_N[stageOf(cfg, p.buzz)] >= STAGE_N.sloppy;`
+
+the tray already holds it (or a water for a sloppy one): hand it straight over
+
+what to hand over: their drink if they are not sloppy, else a water if there is one, else their drink
+
+### `const plate = p.fired ? bestOf(P.tray, p.fired) : P.tray.findIndex(c => isFood(c`
+
+a sloppy patron gets food if it is on the tray (it sells and it sobers), else a water
+
+### `const mood = felt(S, cfg, p, c.d); p.purse = (p.purse || 0) + mood.rounds;`
+
+what they thought of the price: a dear drink costs a little of their rating, a cheap one earns a little
+
+### `export function dirty(S, ctx, i) {`
+
+does this seat want a visit: somebody left it messy, or the glasses are piling up on a table still in use
+
+### `const tbl = ctx.seats[i].table, gs = [];`
+
+a table is cleared in one go: every messy seat at it, for the one trip
+
+### `function letGo(P) { if (P.glass) { P.dirty.push(P.glass); P.glass = null; } }`
+
+stepping away from a pour half made: its glass goes in with the empties
+
+### `function collect(S, ctx, V, i) {`
+
+empties picked up at a seat (and the rest of its table) while you are there, as your free hand allows
+
+### `export function glassesOut(S, g) {`
+
+where the empties are: a rack's glasses in your hands, on the tray, in the bin or the washer, or on a seat
+
+### `function planBus(S, ctx, V) {`
+
+plan a bussing run for a hire: the messy seats they work, nearest first, as the tray allows, then the washer
+
+### `function planGlass(S, ctx, V, only) {`
+
+the barback's glass run: put up a clean rack, start the washer, or pick up the empties on the seats
+
+### `const runsTo = (ctx, V, p) => covers(ctx, V, p) || V.job === 'buss' && p.seat >=`
+
+a plate for a table is run out by whoever has the tables, or by whoever is bussing
+
+### `if (!buss && round(p => !covers(ctx, V, p) && !mine(p) && S.tick - p.since > G.y`
+
+their own part is quiet: whoever has waited at the bar, or in another hire's seats
+
+### `for (const p of S.patrons) if (p.state === 'want' && !p.taken && covers(ctx, V,`
+
+they take the orders in their part of the bar the moment they look up
+
+### `else if (planBus(S, ctx, V) || planGlass(S, ctx, V, true)) return;`
+
+nothing to pour: clear the seats, fetch the empties and work the washer
+
+### `else if (round(p => p.seat >= 0 && S.staff.some(o => o !== V && covers(ctx, o, p`
+
+their own part is quiet: a hand for another hire who is behind (never your seats: you may be pouring for them)
+
+### `const st = map.stations.pass;`
+
+at the pass: the plates that are up for their guests, and every order not yet fired
+
+### `const g = glassFor(cfg, cfg.drinks[j.d]);`
+
+no clean glass for it: a trip to the washer first, and if there is still none, the round is off
+
+### `V.pour = { d: j.d, g, t: pourTime(cfg, j.d, { speed: pourOf(ctx, V) }) };`
+
+skill pours: how fast a drink is made is the hire's skill, how fast they walk is their speed
+
+### `function walkOut(S, ctx, p, line) {`
+
+out the door, in a cab if they need one: trouble never ends in a drunk drive home
+
+### `if (!S.patrons.some(q => q !== p && q.seat >= 0)) {`
+
+nobody else in the bar: there is nobody to brawl with (the owner, 2026-12-03). They grumble and walk out.
+
+### `function stepSecurity(S, ctx, V) {`
+
+Security: stands by the door; when trouble starts, walks over and walks them out
+
+### `function clockIn(S, cfg, role) {`
+
+a hire starts work: their wage is owed tonight, and if the job has a body it is on the floor
+
+### `export function canHire(S, cfg, role) {`
+
+a role you can hire for now: not on staff, its chapter reached, what it needs built, its checklist met
+
+### `export const agentIn = (S) => S.phase === 'open' && !!S.applicants && !!S.applic`
+
+the hiring agent is in with a list: nothing opens until you have hired or sent them off
+
+### `export function ownsWear(S, cfg, part, id) {`
+
+your look: a part of the wardrobe is yours if it is free, a feat handed it to you, or you bought it
+
+### `export const finishOk = (def, f) => !!(def && def.styles && Object.prototype.has`
+
+FINISHES (`styles` on an item): a piece with none of its own, or one this page does not know, wears the first
+
+### `function wearFin(L, def, it, back, fin) { const f = fin != null ? fin : back >=`
+
+a piece on its way into the room: from the back room in what it wore, or in the finish picked for it
+
+### `if (a === 'wide2' && L.patio) { const edge = buildMap(L).w; for (const it of L.i`
+
+the patio sits past the east wall, so when that wall moves the patio and what stands on it move with it
+
+### `if (levelBlock(cfg, L, S.built, S.chapter, a)) return false;`
+
+one level of one piece: paid for, and the piece in the room is a new one (`fx` 'leveled')
+
+### `const it = L.items.find(o => o.uid === a), def = it && cfg.items[it.id];`
+
+put a piece away: it leaves the room and stays yours. What comes one to a pub, and the photos of your acts.
+
+### `const it = L.items.find(o => o.uid === a), n = cleanName(b); if (!it || !cfg.ite`
+
+what the dog is called: cleaned as the pub's own name is. Nothing left after that, and it has no name
+
+### `function claim(S, ctx, id) {`
+
+a tap on a guest is "I have this one". False, and a word over their head, when a hire has it poured already
+
+### `if (S.phase === 'done' || S.fight) return false;`
+
+the keys: a direction held, or none. Steering drops a pour and any walk that was under way.
+
+### `const pours = last && last.k === 'u' && !(usualUp(patronById(S, last.id)) && bes`
+
+on the way to pour a usual is on the way to a station, like any other
+
+### `if (!P.stage && g && !P.glass && S.clean[g] <= 0) return false;`
+
+a drink needs a clean glass: none left in its rack and the pour does not start
+
+### `let ing = null;`
+
+a recipe pours the ingredient picked (with none named, the recipe's next one)
+
+### `case 'line': {`
+
+pick another drink at the station you stand at: the next tap, the other bottle, the other recipe
+
+### `case 'job': {`
+
+THE CREW STRIP: put a hire on a job, any time. Whatever they had promised and not poured is anybody's again
+
+### `if (was && !tableService(S)) for (const p of S.patrons) if (p.state === 'want' &`
+
+the last one off Tables: whoever was asking from a chair goes up to the bar with it
+
+### `case 'bell': {`
+
+THE BELL: whoever is free next takes the guest who has waited longest on you
+
+### `case 'door': {`
+
+THE DOOR is ticked for a night, or not: day `a` (0 is Monday) on or off
+
+### `const G = cfg.glasses.racks[a];`
+
+more of one glass, while the shelves have room (more with every room you expand into)
+
+### `S.fight = null; S.fightsLost++; P.stun = T.stunS;`
+
+you lose: knocked down, and the word is out that this bar is a pushover
+
+### `if (S.phase !== 'after' || !cfg.prices.groups[a] || !(cfg.prices.levels[b] || {}`
+
+as a page from before the menu had its own prices sends it: a group of drinks, cheap, fair or dear
+
+### `const B = S.layout.board; if (S.phase !== 'after' || (a || null) === B.star || a`
+
+tonight's special: one at a time, something you sell. Nothing named takes it down
+
+### `const B = S.layout.board, n = cleanName(b, cfg.prices.nameMax).trim(), had = B.o`
+
+the house drink: one, with a name of yours. No name gives it back its own
+
+### `if (S.phase === 'service') for (const m of S.moments) if (!m.done && now >= m.at`
+
+the night's moments: a touchdown, a trivia round, a song: everybody it moves orders at once
+
+### `if (S.show && S.show.house) S.act.n++;`
+
+a night the house act played counts, and enough of them put their photo on the wall. With no place free it waits for one
+
+### `r.met = S.met.map(m => ({ ...m })); r.coasters = S.newCoasters.slice();`
+
+the regulars you looked after tonight, their points before and after, and the coasters won
+
+### `S.newFeats = featsFor(statsAfter(S.stats0, r, cfg), cfg, S.feats);`
+
+FEATS: counted across nights; a new one unlocks its look at once, for after hours tonight
+
+### `const won = r.cheers + S.cheerBonus;`
+
+THE STORY'S CLOCK: tonight's cheers count toward the chapter; the next one opens when the bar has all it asks
+
+### `next.rentAdj = (bar.rentAdj || 0) + S.rentAdd;`
+
+RENT: the lease remembers; short after paying, and she is back in the morning
+
+### `if (next.flags.rivalOpen) {`
+
+THE RIVAL: a better bar than theirs wins people back; a worse one loses them
+
+### `export function replay(bar, log, cfg, mapIgnored, maxTicks) {`
+
+Re-run a night from its bar and command log. Same rules, same answer.
+
+### `export function midSum(S) { return [S.tick, S.phase, Math.round(S.take * 100), S`
+
+a few numbers of a night in progress: a resumed night must land on the same ones, or it is not the same night
+
+### `export function idle(S) {`
+
+nothing in the room can change this tick: no one is in, nobody walks, nothing wears off
+
+### `let best = null, bd = 0.9, info = null;`
+
+the nearest pad still for sale: not built, open in this chapter, its checklist met
+
+### `function freeSpot(cfg, map, L, id) {`
+
+a free spot for a floor piece: one with an aisle around it first, then any
+
+### `const lowName = (n) => (n === n.toUpperCase() ? n : n.toLowerCase());`
+
+a name inside a sentence: lower case, but a name that is all capitals (TV) stays as it is
+
+### `const keep = S.adOut ? cfg.hires[S.adOut.role].cost : 0;`
+
+an ad is out: the agent brings the list in the morning, so the price of that hire is kept back tonight
+
+### `const tail = (o) => (o.cost != null && cash < o.cost ? (keep && have >= o.cost ?`
+
+`line` is the step alone, for a card that already says "do this next"
+
+### `const stool = ['stool5', 'stool6', 'barExt'].find(id => !L[id]);`
+
+the stools the pub did not come with: cheap, and the first way to seat more
+
+### `for (const id of upgradeList(cfg)) {`
+
+a pad that can be paid for now: the next thing to pour or play, in the order they open
+
+### `const seat = (lead) => {`
+
+seats: a stool while there is one to add, then a four-top where one fits, then a bigger floor
+
+### `const pourer = ['server', 'bartender', 'server2', 'bartender2'].find(r => canHir`
+
+staff before more seats: a room one person cannot serve loses its stars (the auto-play, 2026-12-10)
+
+someone who pours comes first: a server as soon as there are tables for one, then whoever else can be hired
+
+### `const stretched = info.seats > handsOf(cfg, S.hires) * cfg.economy.goal.perHand;`
+
+more seats than the hands you have can serve (the same sum the goal uses): the next pair of hands comes first
+
+### `const adOut = !!S.adOut || !!S.actOut;`
+
+an ad is out: the agent brings the list in the morning, so tonight there is nothing more to do about staff
+
+### `let pool = own.length ? own : wants.filter(p => S.tick - p.since > G.idleS * hz)`
+
+nobody of your own: whoever is quietly waiting on a hire, and then one a hire has promised and not started on
+
+### `const act = (p) => {`
+
+the order that has waited longest, unless one nearly as urgent is much closer
+
+### `const d2 = (i) => dist(P.x, P.y, ctx.seats[i].serve[0], ctx.seats[i].serve[1]),`
+
+the tables. Somebody at the door wants that seat; else they wait for a quiet moment
+
+### `if (agentIn(S)) {`
+
+the hiring agent is in: the cheapest applicant you can pay for, while a job is open, then the list goes back
+
+### `const mine = (p) => p.seat >= 0 && p.state === 'want' && p.taken && !isFood(cfg,`
+
+what is still owed from this station: this drink first, then another of its lines, else step back
+
+### `const hired = (p) => S.staff.some(V => covers(ctx, V, p));`
+
+a hire's part of the bar is theirs (drinks, food and tabs); rides are always yours
+
+### `if (S.fight) {`
+
+TROUBLE comes first: a fight in progress, a choice to make, someone starting it
+
+### `const owed = (w) => (isFood(cfg, w.want) ? w.want : ok(w) ? w.want : w.fired &&`
+
+what a patron should get from the tray: their order, or their plate, or a water
+
+### `const rackName = (g) => cfg.glasses.racks[g].name;`
+
+OUT OF A GLASS: put a clean rack up, run the washer, or pick up the empties where they are
+
+### `if (room && calm) for (const w of wants) { if (targets.includes(w)) continue; co`
+
+room on the tray, and someone else waiting who is not in a hurry yet: make theirs too
+
+### `const messy = [];`
+
+BUSSING: a full tray of empties goes to the sink; a messy seat nobody else clears is yours
+
+### `const can = wants.filter(w => action(w));`
+
+the most urgent order that can be acted on, unless one nearly as urgent is much closer
+
+### `if (messy.length && room && (!want || want.pat > cfg.player.trayWaitS)) return c`
+
+a messy seat while the door has guests waiting to sit beats a calm order
+
+## `config.js` (the short ones)
+
+What each line is for, word for word as it stood over it. The code says only `(WHY.md)` there.
+
+### `const WEAR = { small: 40, good: 80, fine: 150, best: 250 };`
+
+the four prices in the wardrobe shop (`wardrobe`): a small thing, a good one, a fine one, the best
+
+### `rumcoke: { name: 'Rum and Cola', recipe: [['rum', 1], ['cola', 3]], price: 7, bu`
+
+MIXED: a recipe at the speed rail (`recipe`, see RECIPES below): the liquor, then the mixer.
+
+### `housered:   { name: 'House Red', short: 'Red', price: 8, fillS: 1.4, buzz: 15, k`
+
+WINE: one hold at the wine fridge, from the bottle into a wine glass. The Wine fridge opens two lines.
+
+### `bourbon: { name: 'Bourbon on the Rocks', short: 'Bourbon', price: 9, fillS: 1.0,`
+
+THE TOP SHELF: one hold into a rocks glass, over a big cube (`ice`) or neat. The Top shelf opens two lines.
+
+### `wings: { name: 'Wings', price: 9, buzz: -10, kind: 'food', cost: 0, color: '#c05`
+
+FOOD: fired at the kitchen pass, picked up when it is ready. It sells, and it slows the buzz.
+
+### `charcuterie: { name: 'Charcuterie', price: 18, buzz: -12, kind: 'food', cost: 0,`
+
+a board is put together, not cooked (cookS), once the bar has the Charcuterie boards
+
+### `says: [{ from: 1.2, text: 'The room fills up' }, { from: 0.9, text: 'A steady cr`
+
+what the night card calls tomorrow: the word for a day whose crowd is at least `from`
+
+### `jobs: {`
+
+THE JOBS you can give a hire, from the crew strip. The first in a hire's own `jobs` is what they do until you say
+
+### `claim: { maxNight: 400, maxCash: 1000000, maxBytes: 30000 },`
+
+CLAIM: the limits a bar kept on a device must sit inside to move into an account (functions/_bar/api.js)
+
+### `lease: { who: 'land', beat: 1, chapter: 2, text: 'Mrs. Petrakis says the lease i`
+
+RENT: the lease, and a short week. Only drawn when its `flag` is set.
+
+### `regular:   { label: 'Regular', patience: 1.4, buzz: 0.8, drinks: [3, 4], tip: 1.`
+
+`orders`: how much each crowd leans to each kind of drink the bar has on (CONFIG.menu.family)
+
+### `arrive: {`
+
+The arrivals for a night: how many of each kind, and when (minutes after 6 PM).
+
+### `rushes: [`
+
+RUSHES: waves on top of the steady flow, bigger every night. `from` and `to` are minutes after 6 PM.
+
+### `door: { waitS: 30, lineMax: 4 },`
+
+THE LINE AT THE DOOR: how long a party with no seats waits (seconds), and how many parties the line holds
+
+### `ride: { cabS: 6, safeHomeStars: 1 },`
+
+GETTING HOME. A patron leaves needing a ride when they drove and are sloppy or worse, or when anyone is done. The cab comes in `cabS`.
+
+### `tables: { patience: 1.8, drinkS: 1.8, tip: 1.1, roundS: 6 },   // roundS: a tabl`
+
+TABLE SERVICE. A patron at a table, booth or high-top waits longer, nurses each drink, and tips a little more for the walk.
+
+### `says: {`
+
+what an applicant says on their card: by what they are best at, or by how keen they are
+
+### `tray4: { name: 'Bigger tray', blurb: 'Carries 4 drinks.', cost: 350, order: 11,`
+
+BIGGER TRAYS (the owner, 2026-12-07: "upgrade your tray up to 6 drinks"): each carries one more (`tray`)
+
+## Originals (the ground)
+
+### `rules: 4,`
+
+4 is Originals, the drinks a pub makes up (the owner's yes to the design, 2026-12-25). A night begun on 3 finishes on 3: whatever the pub has made is ignored whole, the
+classic under it pours, and the work waits. A pub with no `lab` plays the same night on 3 and on 4, to the checksum.
+
+### `let LAB = null;` (`sim.js`)
+
+`sim.js` and `config.js` are in every player's first load, and the server needs them whole. What only a pub with a drink of its own needs is `lab.js`, which plugs in here:
+as the server starts, and on the page through `late.js`. A pub with a `lab` on rules 4 and nothing plugged in is an error on purpose. Played quietly without its
+drinks, the night would not be the one the server plays, and a night kept part way through would come back as another one.
+
+### `export function cfgFor(cfgIn, rules, bar) {`
+
+Nearly every part of the game asks one question of a drink: `cfg.drinks[id]`. So an Original is a row there, and grading, glasses, prices, tips, buzz, hires, crowds and
+the auto-player work as they are. `base` is the shared config the copy was made from, so a copy handed in again is made afresh from it. Rows marked `own` in what is
+handed in are left out: the page keeps some on its own table to draw with.
+
+### `export function houseOf(cfg, L) {` (`map.js`)
+
+Which line pours which Original. Only one this table of drinks knows, on its own kind of line, and on one line only. With a table that has none (an older night, another
+pub) the answer is nothing, so the same layout reads right everywhere.
+
+### `let labHere = false, labComing = null;` (`main.js`)
+
+The wait is a plain `await` at the top of the boot, before the first night is made. It has no end on purpose: `lab.js` is as much a part of that pub's night as `sim.js` is.
+Everywhere else a pub comes in (the account's, another slot, one brought back) it is asked for before `begin`.
+
+### `function showOwn(from) {` (`main.js`)
+
+Half the page reads `CONFIG.drinks` for a name, a picture or a glass, and the renderer was made with it. So tonight's Originals are put there with a colour, each part taking
+its share of the light away as in the pour, and taken out again before the next night's rules are read.

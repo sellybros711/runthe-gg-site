@@ -4,7 +4,7 @@
  * `minuteOf` reads the sim's clock and `lightAt` turns a minute into the numbers the renderer lights the room with. The
  * curve itself is `CONFIG.light`. Drawing only: it reads the night and changes nothing, and nothing in sim.js may read
  * it. It has no three.js in it, so a test can hold the curve (`test/light.test.mjs`). */
-import { minutesIn } from './sim.js?v=109';
+import { minutesIn } from './sim.js?v=110';
 
 /* minutes after opening. Before the sign flips it is 6 PM. Once the bar has closed there is no minute: it is night. */
 export function minuteOf(S, cfg) {

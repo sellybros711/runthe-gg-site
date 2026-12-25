@@ -46,15 +46,15 @@ test('an old night can be finished by the auto-player on this page, and the serv
 });
 
 test('a night begun now is on the new rules, says so in the first line of its log, and replays', () => {
-  assert.equal(CONFIG.rules, 3);
-  const bar = newBar(CONFIG, 5); assert.equal(bar.rules, 3);
+  assert.equal(CONFIG.rules, 4);
+  const bar = newBar(CONFIG, 5); assert.equal(bar.rules, 4);
   const S = startNight(bar, CONFIG);
-  assert.equal(S.rules, 3); assert.deepEqual(S.log, [[0, 'rules', 3]]);
+  assert.equal(S.rules, 4); assert.deepEqual(S.log, [[0, 'rules', 4]]);
   assert.ok(cleanLog(S.log), 'the server would refuse the line');
-  assert.equal(rulesIn(S.log, CONFIG), 3); assert.equal(rulesIn([[3, 'goto', 1, 1]], CONFIG), 1); assert.equal(rulesIn([[0, 'rules', 99]], CONFIG), 3, 'a number from the future is not today\'s');
+  assert.equal(rulesIn(S.log, CONFIG), 4); assert.equal(rulesIn([[3, 'goto', 1, 1]], CONFIG), 1); assert.equal(rulesIn([[0, 'rules', 99]], CONFIG), 4, 'a number from the future is not today\'s');
   /* a pub saved before there was a number starts its next night on the new ones */
   const old = copy(OLD[1].bar); assert.equal(old.rules, undefined);
-  assert.equal(startNight(old, CONFIG).rules, 3);
+  assert.equal(startNight(old, CONFIG).rules, 4);
   runNights({ nights: 6, seed: 9, check: true });
 });
 

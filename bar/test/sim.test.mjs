@@ -22,7 +22,7 @@ function night(bar, opts = {}) {
 }
 
 test('the sim calls nothing an engine may round its own way', () => {
-  for (const f of ['sim.js', 'rng.js']) {
+  for (const f of ['sim.js', 'rng.js', 'lab.js']) {
     const src = fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     for (const bad of ['Math.random', 'Math.sin', 'Math.cos', 'Math.pow', 'Math.exp', 'Math.log', 'Math.hypot', 'Math.atan', 'Date.now', 'performance.now', 'document.', 'window.']) {
       assert.ok(!src.includes(bad), f + ' uses ' + bad);

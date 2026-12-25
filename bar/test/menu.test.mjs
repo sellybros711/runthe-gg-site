@@ -137,7 +137,7 @@ test('A NIGHT BEGUN ON RULES 2 FINISHES ON THEM: the same checksum, take and cas
 
 test('a night not begun yet starts on today\'s rules, whatever the pub was stored with', () => {
   const main = fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8'); assert.match(main, /const now = \{ \.\.\.bar, rules: CONFIG\.rules \}/); assert.match(main, /S = startNight\(now, CONFIG\)/);
-  const o = copy(OLD[0].bar), S = startNight({ ...o, rules: CONFIG.rules }, CONFIG); assert.equal(S.rules, 3); assert.equal(priceOf(S, CONFIG, 'lager'), Math.round(D.lager.price * CONFIG.prices.levels.dear.price));
+  const o = copy(OLD[0].bar), S = startNight({ ...o, rules: CONFIG.rules }, CONFIG); assert.equal(S.rules, CONFIG.rules); assert.equal(priceOf(S, CONFIG, 'lager'), Math.round(D.lager.price * CONFIG.prices.levels.dear.price));
 });
 
 test('the menu page: lent what it needs, a look for every kind of pub, a letter for every one it may write, and no rule of its own', () => {
