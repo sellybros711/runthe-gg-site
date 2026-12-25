@@ -399,8 +399,8 @@ export function createCrew(K) {
 
   /* THE SHOPKEEPER runs the racks in front of the shop, from behind them: what a group bought (the sim's sale, guests.js) is held out across
      the rack to each of them, and a coin comes back. Nobody buying: a rack is put straight, or more is fetched from the counter. */
-  const RACKY = CH.y - 7.55, KEEPY = RACKY + 0.72, RACKS = [{ kind: 'table', x: CH.x - 2.9, y: RACKY }, { kind: 'rail', x: CH.x - 0.8, y: RACKY }, { kind: 'stand', x: CH.x - 4.95, y: RACKY }];
-  const racks = () => (S && NOW.shop.open ? RACKS.slice(0, (S.levels.shop || 1) >= 5 ? 3 : 2) : RACKS.slice(0, 0));
+  const RACKY = map.racks[0].y, KEEPY = RACKY + 0.72, RACKS = map.racks;
+  const racks = () => (S && NOW.shop.open ? RACKS.slice(0, RACKS.filter(r => (S.levels.shop || 1) >= r.level).length) : RACKS.slice(0, 0));
   const ware = v => inHand(v.buy === 'cap' ? CELL.newcap : CELL.shopbag, v.buy === 'cap' ? 3 : -4, K.club());
   function seller(a) {
     const q = guests.buyers(), v = q.includes(a.cust) ? a.cust : q[0]; a.busy = !!v; if (v !== a.cust) { a.cust = v; a.hand = 0; }

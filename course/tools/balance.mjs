@@ -7,6 +7,7 @@
  *   node course/tools/balance.mjs greens [--seeds 6]                what a Mower Shed level and a greenskeeper's step are worth
  *   node course/tools/balance.mjs signature [--seeds 4]            what each signature hole gives back, on three builds; what a closed hole costs; and (--days 1000) how long the bot takes to all eighteen
  *   node course/tools/balance.mjs tourney [--seeds 6] [--days 300]  each tournament's day against a usual one, its price taken off, at four ages of the bot's own course; and the cash of a bot that books whenever it can beside one that never does
+ *   node course/tools/balance.mjs shop   [--seeds 8]                what the shop takes a day with a Trained, Skilled and Expert Shop Attendant, how soon each step pays back, and the whole day beside it
  *   --dir <folder>   measure another copy of the course (its config.js, sim.js and the rest), to set a before beside an after
  *
  * Not a test: it prints, and holds nothing. Everything it reads is the sim's own. */
@@ -83,13 +84,13 @@ function stage(o, build, k) {
 function paidFor(c) { let n = 0; for (const id in c.levels) for (let l = 1; l < c.levels[id]; l++) n += sim.upgradeCost(CONFIG, id, l); for (const r in c.staff) if (r !== 'greenskeeper') for (let l = 1; l < c.staff[r]; l++) n += sim.trainCost(CONFIG, r, l); return n; }
 /* `n` days in a row at a fee, spending nothing, the reviews its own: the mean of the later ones */
 function stay(o, build, fee, seeds, edit, n = 14, from = 4) {
-  const T = { cash: 0, rev: 0, stars: 0, rounds: 0, green: 0, won: 0, full: 0, quiet: 0, dues: 0 }; let m = 0;
+  const T = { cash: 0, rev: 0, stars: 0, rounds: 0, green: 0, won: 0, full: 0, quiet: 0, dues: 0, gear: 0, golfers: 0 }; let m = 0;
   for (let k = 1; k <= seeds; k++) {
     let c = stage(o, build, k); if (edit) edit(c); c.price = fee; const L = clone(c.levels), F = clone(c.staff), X = c.tourney;
     for (let d = 0; d < n; d++) {
       c.levels = clone(L); c.staff = clone(F); c.sits = { seen: [['poach', c.shiftsFiled]] };
       const x = day(c, 'idle', { short: true }); c = x.c; if (d < from) continue;
-      m++; T.cash += x.r.cash + x.r.dues; T.dues += x.r.dues; T.rounds += x.r.rounds; T.stars += c.stars; T.rev += mean(x.S.notes.map(v => v.stars)); T.green += (x.r.greens.open + x.r.greens.close) / 2; T.won += x.r.goalMet ? 1 : 0; T.full += x.r.full; T.quiet += x.S.quiet;
+      m++; T.cash += x.r.cash + x.r.dues; T.dues += x.r.dues; T.rounds += x.r.rounds; T.stars += c.stars; T.rev += mean(x.S.notes.map(v => v.stars)); T.green += (x.r.greens.open + x.r.greens.close) / 2; T.won += x.r.goalMet ? 1 : 0; T.full += x.r.full; T.quiet += x.S.quiet; T.gear += x.S.tally.gear; T.golfers += x.S.tally.golfers;
     }
   }
   for (const k in T) T[k] /= m; return T;
@@ -118,6 +119,13 @@ if (what === 'greens') {
     const g = [1, 2, 3].map(n => go(st(n))); say('greenskeeper 1 to 2', g[0], g[1], sim.trainCost(CONFIG, 'greenskeeper', 1)); say('greenskeeper 2 to 3', g[1], g[2], sim.trainCost(CONFIG, 'greenskeeper', 2)); say('nobody, against step 1', go(c => { delete c.staff.greenskeeper; }), g[0], 0);
     if (b === 'busy') { const barn = l => c => { c.levels.cart_barn = l; }, x = go(barn(1)), y = go(barn(mid)), z = go(barn(top)); say('cart barn 1 to ' + mid, x, y, sum('cart_barn', 1, mid)); say('cart barn ' + mid + ' to ' + top, y, z, sum('cart_barn', mid, top)); }
   }
+}
+/* THE SHOP ATTENDANT: the same days with each step of training, a little of everything built, at the usual fee. Payback is on the shop's own takings */
+if (what === 'shop') {
+  const seeds = +arg('seeds', 8), usd = v => '$' + v.toFixed(v < 100 ? 1 : 0);
+  console.log('sells ' + CONFIG.economy.shop.sells.join(' ') + '\nstage           golfers  Trained  Skilled   Expert   Skilled back  Expert back   the whole day, by step');
+  for (const s in STAGE) { const r = [1, 2, 3].map(n => stay(STAGE[s], 'plain', 0, seeds, c => { c.staff.seller = n; })), g = r.map(q => q.gear), back = n => sim.trainCost(CONFIG, 'seller', n) / (g[n] - g[n - 1]);
+    console.log((s + ' day ' + STAGE[s].day).padEnd(15), r[0].golfers.toFixed(0).padStart(7), ...g.map(v => usd(v).padStart(8)), (back(1).toFixed(0) + ' days').padStart(14), (back(2).toFixed(0) + ' days').padStart(12), '  ', r.map(q => usd(q.cash)).join('  ')); }
 }
 /* SIGNATURE HOLES (config economy.signature): the next one's price against what it adds a day, at the fee that build does best at */
 if (what === 'signature') {

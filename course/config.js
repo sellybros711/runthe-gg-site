@@ -13,7 +13,7 @@ export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo
 const holeUps = () => { const o = {}; for (let n = 1; n <= 18; n++) o['hole_' + n] = Object.assign({ name: 'Hole ' + n, hole: n, max: 4, costs: [145, 850, 2600], band: n < 4 ? 0.65 : n < 10 ? 1 : 1.5, fee: 0.25 }, n > 3 ? { needs: 'hole_' + n } : {}); return o; };
 
 export const CONFIG = {
-  version: 50,
+  version: 51,
   schema: 1,
 
   shift: {
@@ -621,9 +621,9 @@ export const CONFIG = {
     halfway: { rules: 50, pot: 10 },
     practice: { putting_green: 0.75, driving_range: 1.5, short_game: 1.5, quick: 0.02 },
     /* THE SHOP SELLS ONCE SOMEBODY RUNS IT (the owner, 2026-12-24): `base` dollars a golfer, upgrades.shop.sells more a level, all times the chapter's fee,
-       the keeper's charm (recruit.perks) and `sells` for their step. Somebody in training sells `raw` of it. The front desk checks golfers in either way.
+       the keeper's charm (recruit.perks) and `sells` for their step (1, 1.15 and 1.3 until 2026-12-25: a step paid back slower than any other job's, tools/balance.mjs shop). Somebody in training sells `raw` of it. The front desk checks golfers in either way.
        `both`: what a clerk from before the jobs were split goes on doing, with no change to them (sim.js toJobs, once, by the course's `rules`) */
-    shop: { base: 0.8, sells: [1, 1.15, 1.3], raw: 0.5, rules: 49, was: { name: 'Sam R.', skill: 3, hcp: 15, pot: 10 } },
+    shop: { base: 0.8, sells: [1, 1.3, 1.6], raw: 0.5, rules: 49, was: { name: 'Sam R.', skill: 3, hcp: 15, pot: 10 } },
     /* THREE BIG STEPS FOR A HOLE (the owner, 2026-12-22), in place of nine small ones. Each earns the hole's fee `fee` more, and:
          1 New tees           longer: the hole takes `slow` longer
          2 Bunkers and rough  harder: the sand is in play (sim.js trapsOf) and the rough leaves `narrow` of the fairway. Good golfers (`good`) rate the round up to `keen` higher, a group with a
@@ -689,7 +689,7 @@ export const CONFIG = {
       seller:       { name: 'Shop Attendant',     cost: 90, skills: ['cha', 'hus'] },
       putter:       { name: 'Putting Coach', cost: 100, at: 'putting_green', skills: ['golf', 'cha'], teaches: 'putting_green' },
       /* at the window of the Halfway House (halfway, below). Last in the list: who an ad brings goes by a job's place in it */
-      grill:        { name: 'Halfway Cook', cost: 200, station: 'halfway', at: 'halfway', skills: ['hus', 'cha'] }
+      grill:        { name: 'Halfway Attendant', cost: 200, station: 'halfway', at: 'halfway', skills: ['hus', 'cha'] }
     },
     staffSpeed: 0.8, staffDelayS: 2,
     /* TRAINING IS THREE STEPS (the owner, 2026-12-22, "Yes to all three" to a plan that said: "Training adds a skill you
@@ -701,7 +701,7 @@ export const CONFIG = {
          starter     an Expert keeps the slow groups moving (nobody plays slower than `slowest` of the usual pace: the retired
                      Marshal's job) and runs a tighter sheet (`slack` in place of shift.sheetSlack), so more tee times fit
          attendant   keeps `carts` more on the road
-         cook, grill, range_hand   what a golfer spends on Food (the Halfway House is its own cook's), or on Practice, is `sells` times
+         cook, grill, range_hand   what a golfer spends on Food (the Halfway House is its own attendant's), or on Practice, is `sells` times
          driver      an Expert reaches a waiting group after `bevMinS`, not economy.bevMinS
        The greenskeeper's steps are `greens` (cut each dawn), `cut` (points finer than turf.cut) and `mendS` (seconds a green mended by day). The Teaching
        Pro's lessons pay `lessons` times. A hire whose potential is under `pot` stops at Skilled. */

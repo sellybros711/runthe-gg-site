@@ -31,6 +31,8 @@ export const LINKS = {
   gardens: { x: 0, y: 8.5 },
   clubhouse: { x: 0, y: 0, w: 12, d: 8, h: 4 },
   walls: [{ x: 0, y: 0, w: 12, d: 8 }, { x: -13, y: 8, w: 5, d: 4 }],
+  /* THE PRO SHOP'S RACKS, out in front while somebody runs the shop, each from a level of it. crew.js draws them and the player walks round them (sim.js racksOut) */
+  racks: [{ kind: 'table', x: -2.9, y: -7.55, w: 1.7, d: 0.66, level: 1 }, { kind: 'rail', x: -0.8, y: -7.55, w: 1.7, d: 0.66, level: 1 }, { kind: 'stand', x: -4.95, y: -7.55, w: 1.5, d: 0.66, level: 5 }],
   counter: { x: 3, y: -6.4 },
   queue: { x: 3, y: -10.5, dx: -2.4, dy: 0 },
   shopExit: { x: -4, y: -9 },

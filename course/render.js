@@ -25,7 +25,7 @@
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from './vendor/three-start-42X5EEDR.js';
 import { createLand, tiled } from './land.js?v=13';
-import { createCrew } from './crew.js?v=6';
+import { createCrew } from './crew.js?v=7';
 import { createLook, softDraw, createMist, sunAt, gradeAt, costOf, GLSL as FX } from './look.js?v=3';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
@@ -236,6 +236,9 @@ export function createRenderer(canvas, map, cfg) {
       const a = at.dot(SUNR), b = at.dot(SUNU); at.addScaledVector(SUNR, Math.round(a / tx) * tx - a).addScaledVector(SUNU, Math.round(b / tx) * tx - b); }
     sun.position.copy(sun.target.position).addScaledVector(SUNS, far); sun.target.updateMatrixWorld();
     /* the shadow map covers what the camera sees, and no more */
+    /* seen from as far as the Map, one of its pixels is most of a yard wide, and everything laid flat on the grass (the road, the car park, the range) fell in its own shadow, in
+       dark specks (2026-12-25). So from there the ground is asked about from that much higher up. At play it is as it was */
+    sun.shadow.normalBias = zoom > 30 ? Math.max(0.05, 3 * reach / (shadowSize || 1024)) : 0.05;
     if (sc.right !== reach) { sc.left = -reach; sc.right = reach; sc.top = reach; sc.bottom = -reach; sc.near = 10; sc.far = far * 2 + 80; sc.updateProjectionMatrix(); }
     return h;
   }
@@ -637,8 +640,8 @@ export function createRenderer(canvas, map, cfg) {
   const WORKWEAR = { k: 'works', v: Object.assign({}, UNIFORM.v, { shirt: hue(0xff8a1f), top: 'stripe', topC: hue(0xfff2b0), hatC: hue(0xf2c230), pants: PANTS[5] }) };   // the crew that rebuilds a hole
   /* the Shop Attendant in a green waistcoat over a cream shirt, and the two who teach in cream with the staff's green: the same club, and told apart from across the plaza */
   const SHOPWEAR = { k: 'shop', v: Object.assign({}, UNIFORM.v, { shirt: cTrim, top: 'vest', topC: cStaff, hat: 'none' }) }, TEACHWEAR = { k: 'teach', v: Object.assign({}, UNIFORM.v, { shirt: cTrim, topC: cStaff, hat: 'visor', pants: PANTS[1] }) };
-  const wearOf = role => (role === 'seller' ? SHOPWEAR : role === 'putter' || role === 'pro' ? TEACHWEAR : UNIFORM);
   const SUIT = { k: 'gm', v: Object.assign({}, UNIFORM.v, { shirt: hue(0x1f3f7a), topC: cTrim, hat: 'none', pants: PANTS[1], shoe: SHOES[3] }) };   // the General Manager
+  const wearOf = role => (role === 'gm' ? SUIT : role === 'seller' ? SHOPWEAR : role === 'putter' || role === 'pro' ? TEACHWEAR : UNIFORM);
   const BOOTS = [0xfdfbf4, 0xb98a5a, 0x7a4a26, 0x2c2f36, 0xe9b93a].map(hue);   // sneakers, tan, brown leather, black, gold
   let gearKey = '', gearNow = null;
   function gearOf(S) {
@@ -1045,8 +1048,8 @@ export function createRenderer(canvas, map, cfg) {
       o[j] = a; o[j + 1] = b; o[j + 2] = c; o[j + 3] = 255; }
     g.putImageData(im, 0, 0); const big = document.createElement('canvas'); big.width = w * n; big.height = h * n; const G2 = big.getContext('2d'); G2.imageSmoothingEnabled = false; G2.drawImage(cv, 0, 0, w * n, h * n); return big.toDataURL('image/png'); }
   let shot = null;
-  function portrait(seed, uniform, size, full, feel, who) {
-    const A = who || (uniform ? lookA(seed, UNIFORM) : lookA(seed)), key = (who ? 'you' + gearKey : seed) + (uniform ? 'u' : '') + (full ? 'f' : '') + (feel > 0 ? '+' : feel < 0 ? '-' : '') + ':' + (size || 192);
+  function portrait(seed, role, size, full, feel, who) {   // role: the job they hold, so a picture wears what the course draws them in. Nothing: their own clothes
+    const over = role ? wearOf(role) : null, A = who || (over ? lookA(seed, over) : lookA(seed)), key = (who ? 'you' + gearKey : seed) + (over ? over.k : '') + (full ? 'f' : '') + (feel > 0 ? '+' : feel < 0 ? '-' : '') + ':' + (size || 192);
     if (SHOTS.has(key)) return SHOTS.get(key);
     const pf = pxTarget ? portFile(pplId(A)) : null;
     if (pf && pf.d) { const got = portPaint(pf, A, size, full, feel); SHOTS.set(key, got); return got; }
@@ -1783,23 +1786,23 @@ export function createRenderer(canvas, map, cfg) {
     const rx0 = b.x0 - 800, rx1 = SEA ? map.coast[map.coast.length - 1][0] - 5 : b.x1 + 800;   // out of sight both ways, but never over the sea
     B.rect((rx0 + rx1) / 2, rd.y, rx1 - rx0, rd.w, 0.03, C.road);
     B.rect((rx0 + rx1) / 2, rd.y + rd.w / 2 + 0.3, rx1 - rx0, 0.6, 0.032, C.kerb);
-    for (let x = b.x0 - 60; x < Math.min(rx1, b.x1 + 60); x += 5) B.rect(x, rd.y, 2.2, 0.25, 0.034, C.white);
+    for (let x = b.x0 - 60; x < Math.min(rx1, b.x1 + 60); x += 5) B.rect(x, rd.y, 2.2, 0.25, 0.045, C.white);
     fence(B, b.x0, rd.y + 4, map.entrance.x - 3, rd.y + 4); fence(B, map.entrance.x + 3, rd.y + 4, b.x1, rd.y + 4);
 
     /* the way in: a drive from the road straight up to the parking lot */
     const pk = map.parking, pt = T('parking');
     B.strip([{ x: map.entrance.x, y: map.road.y }, { x: map.entrance.x, y: pk.y - pk.d / 2 + 0.5 }], 1.6, 0.03, pt ? C.road : C.gravel, pt ? C.road : C.gravel, 1);
-    const pw = pk.w + pt * 2, pd = pk.d + pt;
+    const pw = pk.w + pt * 2, pd = pk.d + pt;   // (the kerb, the lot and its lines are a hand's width apart in height: closer than that, one came through the other from as far as the Map)
     B.rect(pk.x, pk.y, pw + 0.6, pd + 0.6, 0.032, pt ? C.kerb : C.gravel2);
-    B.rect(pk.x, pk.y, pw, pd, 0.036, pt ? C.road : C.gravel);
+    B.rect(pk.x, pk.y, pw, pd, 0.046, pt ? C.road : C.gravel);
     const bays = Math.floor(pw / 2.2);
-    if (pt) for (let i = 0; i <= bays; i++) for (const sy of [-1, 1]) B.rect(pk.x - pw / 2 + 0.6 + i * 2.2, pk.y + sy * (pd / 2 - 1.7), 0.14, 3, 0.04, C.white);
+    if (pt) for (let i = 0; i <= bays; i++) for (const sy of [-1, 1]) B.rect(pk.x - pw / 2 + 0.6 + i * 2.2, pk.y + sy * (pd / 2 - 1.7), 0.14, 3, 0.062, C.white);
     /* the club's own cars stand there all day: your crew's. Every other bay is a guest's, and fills and empties as they come and go (guests.js). Nobody
        parks across the way in or in front of the gate. A bay's car is its picture, shown while somebody is in it (lotShow) */
     { const mine = Math.min(3, 1 + Object.keys(S.staff).length / 3 | 0), all = []; for (let i = 0; i < bays * 2 - 1; i++) { const x = pk.x - pw / 2 + 1.7 + (i >> 1) * 2.2, y = pk.y + (i % 2 ? 1 : -1) * (pd / 2 - 1.7); if (Math.abs(x - map.entrance.x) > 1.5 && Math.abs(x - map.gate.x) > 1.5) all.push({ x, y, i }); }
       all.slice(0, mine).forEach(q => car(B, q.x, q.y, q.i + S.no)); BAYS = all.slice(mine).sort((p, q) => Math.abs(p.x - map.gate.x) - Math.abs(q.x - map.gate.x) || p.i - q.i);
       if (PIXEL) for (const q of BAYS) WS.want.push({ g: 'props', m: 'car-' + (q.i + S.no) % 8, x: q.x, y: q.y, h: hAt(q.x, q.y), bay: q.i }); lotNow = -1; }
-    if (pt >= 2) piece('parking:T2', (B) => { for (let i = 0; i < 4; i++) B.rect(map.gate.x - 1.2 + i * 0.8, pk.y + pd / 2 - 0.9, 0.45, 1.5, 0.042, C.white); });   // the bigger lot: a crossing up to the gate
+    if (pt >= 2) piece('parking:T2', (B) => { for (let i = 0; i < 4; i++) B.rect(map.gate.x - 1.2 + i * 0.8, pk.y + pd / 2 - 0.9, 0.45, 1.5, 0.066, C.white); });   // the bigger lot: a crossing up to the gate
     if (pt >= 1) piece('parking:T1', (B) => hedge(B, pk.x, pk.y - pd / 2 - 1, pw, 0.8));
     if (pt >= 3) piece('parking:T3', (B) => { flowers(B, pk.x - pw / 2 - 1.6, pk.y + pd / 2 + 1, 1.2, 7); flowers(B, pk.x + pw / 2 + 1.6, pk.y + pd / 2 + 1, 1.2, 9); for (let i = 0; i < 4; i++) flowers(B, pk.x - pw / 2 + 2 + i * (pw - 4) / 3, pk.y - pd / 2 - 2.2, 0.8, 11 + i); });
 
@@ -2000,8 +2003,8 @@ export function createRenderer(canvas, map, cfg) {
       const t = T('driving_range'), lv = L['driving_range:lv'] || 1, mats = 4 + lv, slots = 14;
       piece('driving_range:built', (B) => {
         B.rect(rg.x, rg.y, rg.w, rg.d, 0.04, C.fairB);
-        for (let i = 0; i < 6; i++) B.rect(rg.x - rg.w / 2 + 3 + i * 5.2, rg.y, 2.6, rg.d, 0.045, i % 2 ? C.fairA : C.fairB);
-        for (let i = 0; i < 60; i++) B.disc(rg.x - rg.w / 2 + 2 + hash(i + 5) * (rg.w - 8), rg.y - rg.d / 2 + 1 + hash(i + 55) * (rg.d - 2), 0.13, 0.06, C.ball, 5);
+        for (let i = 0; i < 6; i++) B.rect(rg.x - rg.w / 2 + 3 + i * 5.2, rg.y, 2.6, rg.d, 0.06, i % 2 ? C.fairA : C.fairB);
+        for (let i = 0; i < 60; i++) B.disc(rg.x - rg.w / 2 + 2 + hash(i + 5) * (rg.w - 8), rg.y - rg.d / 2 + 1 + hash(i + 55) * (rg.d - 2), 0.13, 0.075, C.ball, 5);
       });
       piece('driving_range:signs', (B) => {
         for (let i = 1; i <= 3; i++) { const sx = rg.x + rg.w / 2 - 4 - i * 8, sy = rg.y + rg.d / 2 - 1; pic(B, [['yards-' + (i - 1), sx, sy]], () => { B.cyl(sx, sy, 0.08, 0.08, 0, 1.6, C.wood, 5); B.box(sx, sy, 1.6, 0.12, 1.2, 0.8, [C.bad, C.white, C.water][i - 1]); }); }
@@ -2919,7 +2922,7 @@ export function createRenderer(canvas, map, cfg) {
     setHelpers(st, lk, nt, cw, tr, sn, sh, ls) { if (sh) shopOf = sh; if (ls) lessonsOf = ls; if (sn) sigNameOf = sn; stationsOf = st; looksOf = lk; if (nt) netOf = nt; if (cw) crewOf = cw; if (tr) trapsOf = tr; },
     signs: () => ({ gate: gateSign, captured: capturedSign }),
     /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
-    portrait(seed, uniform, size, full, feel) { return portrait(seed | 0, !!uniform, size, !!full, feel | 0); },
+    portrait(seed, role, size, full, feel) { return portrait(seed | 0, role, size, !!full, feel | 0); },
     /* and of you, in what you are wearing now */
     selfie(S, size, full) { const A = gearOf(S); return portrait(0, false, size, !!full, 0, A); },
     /* the look pass, for whoever is looking at it: which are on, one or all of them on or off, and what each costs on this device (look.js, costOf) */

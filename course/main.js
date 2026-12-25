@@ -7,18 +7,18 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button on the You page. */
-import { CONFIG, GAME } from './config.js?v=59';
-import { MAP } from './map.js?v=23';
-import { the, shyOf, usualNext, tourneyPay, tomorrowOf, whatIf, lossOf, halfwayLost, opensAt, staffingOf, tierRank, crewed, handsFree, isRaw, runs, crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, dawnLeft, trainedOf, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonDeal, shopBy, shopNow, shopDeal, lessonsNow, TEACH, teaches, jobsOf, placeOfJob, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=66';
+import { CONFIG, GAME } from './config.js?v=60';
+import { MAP } from './map.js?v=24';
+import { the, shyOf, usualNext, tourneyPay, tomorrowOf, whatIf, lossOf, halfwayLost, opensAt, staffingOf, tierRank, crewed, handsFree, isRaw, runs, crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, dawnLeft, trainedOf, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonDeal, shopBy, racksOut, shopNow, shopDeal, lessonsNow, TEACH, teaches, jobsOf, placeOfJob, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=67';
 import { holeGeom, playRounds } from './shot.js?v=4';
-import { makeBot } from './bot.js?v=61';
-import { createStore } from './store.js?v=66';
+import { makeBot } from './bot.js?v=62';
+import { createStore } from './store.js?v=67';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=4';
-import { createRenderer } from './render.js?v=97';
-import { paperOf, beatsOf, saveSay, goalSay } from './story.js?v=11';
+import { createRenderer } from './render.js?v=98';
+import { paperOf, beatsOf, saveSay, goalSay } from './story.js?v=12';
 import './land.js?v=13';   // fetched beside render.js, which uses it, not after it
-import './links.js?v=6';   // and the second property beside map.js, which carries it
+import './links.js?v=7';   // and the second property beside map.js, which carries it
 
 const $ = id => document.getElementById(id);
 /* seconds as minutes and seconds. Rounded first, then split: 119.7 seconds is 2:00, never 1:60 */
@@ -818,7 +818,8 @@ function countTo(v, up) {
    it. When there is something to pay for (after hours, or a place's card is open) it is the cash you have to spend, and there is no
    bar. The two are never mixed, and the words beside the number say which one it is. THE DAY HAS ONE WORDING, from the first light to the close.
    (A morning opened on last night's cash, "saved", and turned to "of" the goal at the first sale: a tester read the change as money lost, 2026-12-24.)
-   What was saved is said in words by the day's first line, so nobody thinks it is gone. */
+   What was saved is said in words by the day's first line, and THE BANK is under the purse all day (the owner, 2026-12-25: "clearly shown visually"):
+   everything you have, today's takings in it. It goes when the purse reads that same number. */
 let purseOf = '';
 function purse(up) {
   if (!S) return;
@@ -826,6 +827,7 @@ function purse(up) {
   if (is !== purseOf) { purseOf = is; shownCash = null; }   // another number, not the same one moving: it does not count its way there
   const of = spend ? 'to spend' : 'of ' + money(S.goal), pill = $('cashPill'), f = $('barFill');
   $('cashOf').textContent = of; pill.classList.toggle('till', spend); const n = (money(v) + of).length; pill.classList.toggle('long', n > 13); pill.classList.toggle('longer', n > 15); pill.classList.toggle('longest', n > 17);
+  $('bank').hidden = spend; $('bankN').textContent = money(S.cash);
   countTo(v, up);
   f.style.width = Math.min(100, S.goal ? earned / S.goal * 100 : 100) + '%'; f.classList.toggle('met', earned >= S.goal);
 }
@@ -1030,7 +1032,7 @@ function goalGo() {
 }
 /* ROUND THE BUILDINGS. The sim walks a tap straight there, and round a building by its corners, but a spot inside the walls
    can never be reached (the golfer ran at the wall). So a tap in there becomes the nearest ground outside. */
-const boxes = () => [ctx.map.clubhouse, ctx.map.shed];
+const boxes = () => { const b = [ctx.map.clubhouse, ctx.map.shed], r = racksOut(S, ctx.map); if (r) b.push(r); return b; };
 function clearOf(x, y, m = 0.9) {
   for (let k = 0; k < 2; k++) for (const b of boxes()) {
     const x0 = b.x - b.w / 2 - m, x1 = b.x + b.w / 2 + m, y0 = b.y - b.d / 2 - m, y1 = b.y + b.d / 2 + m;
@@ -1137,7 +1139,7 @@ function arrow(to) {
   R.project(to.x, to.y, A); if (seen(A)) { el.style.display = 'none'; return; }
   R.project(S.player.x, S.player.y, P); for (const q of wayTo(to)) { R.project(q.x, q.y, A); if (!seen(A)) break; P.x = A.x; P.y = A.y; }   // it stands where the dots leave the screen, so the two never point different ways
   const cx = P.x, cy = P.y, dx = A.x - cx, dy = A.y - cy, edge = up => Math.min(1, dx > 0 ? (w - m - cx) / dx : dx < 0 ? (m - cx) / dx : 9, dy > 0 ? (h - foot - cy) / dy : dy < 0 ? (up - cy) / dy : 9);
-  let k = edge(38); { const x = cx + dx * k; if (cy + dy * k < 98 && (x < 300 || x > w - 96)) k = edge(98); }   // clear of the purse, the stars and the button
+  let k = edge(38); { const x = cx + dx * k, y = cy + dy * k; if (x < 300 && y < 126) k = edge(126); else if (x > w - 96 && y < 98) k = edge(98); }   // clear of the purse, the bank under it, the stars and the button
   el.style.display = 'block'; el.style.left = cx + dx * k + 'px'; el.style.top = cy + dy * k + 'px';
   el.style.transform = 'rotate(' + Math.atan2(dx, -dy) + 'rad)';
 }
@@ -1246,7 +1248,7 @@ const input = createInput($('view'), $('stick'), {
    where a thumb rests. The goal line and its arrow do what they say. */
 input.over($('goalText'), goalGo);
 input.over($('arrow'), () => { if (pin) goPin(pin); else goalGo(); });
-for (const el of document.querySelectorAll('#top .pill')) input.over(el, () => {});
+for (const el of document.querySelectorAll('#top .pill,#bank')) input.over(el, () => {});
 for (const o of PRICES) { const go = () => { if (o.p && S && !ended) { if (placeAt(S, ctx) === o.p.pid) { cardFor = null; standT = 1; return; }   // already there: its card comes back up
     wanted = null; goPin({ id: o.p.pid, name: o.p.name, x: o.p.x, y: o.p.y }); } }; input.over(o.el, go); o.el.addEventListener('click', e => { if (!e.detail) go(); }); }
 $('goalText').addEventListener('click', e => { if (!e.detail) goalGo(); });   // from the keyboard: a finger or a mouse has been dealt with above
@@ -1805,6 +1807,8 @@ const WHO = { clerk: 'Checks groups in for you.', starter: 'Sends groups off tee
   cook: 'Serves at the Snack Shack for you.', grill: 'Serves at the Halfway House for you.', range_hand: 'Keeps the range in balls for you.',
   driver: 'Takes drinks to waiting groups for you.', pro: 'Gives lessons at the range.', putter: 'Gives lessons on the putting green.', seller: 'Sells gear in the shop.' };
 /* a clerk from before the shop was a job of its own does both (sim.js toJobs) */
+/* a job's name where there is little room: Shop, Cart, Halfway, Clerk, Driver, Swing, Putting */
+const jobShort = name => name.replace('Front Desk ', '').replace('Cart Driver', 'Driver').replace(/ (Clerk|Coach|Attendant)$/, '');
 const whoDoes = role => (role === 'clerk' && S.staff.clerk && S.crew.clerk && S.crew.clerk.both ? 'Checks groups in, and sells in the shop too.' : WHO[role] || '');
 const titleOf = (it, here) => (it.kind === 'gm' && !it.level ? 'Hire a General Manager' : it.kind === 'land' || it.kind === 'meet' || it.kind === 'champ' || it.kind === 'job' || it.kind === 'post' || it.kind === 'cand' || it.kind === 'pass' || it.kind === 'move' || it.kind === 'fire' || (it.kind === 'hire' && it.done) || it.kind === 'design' || it.kind === 'clear' || it.kind === 'decor' || it.kind === 'clothes' ? it.name : it.kind === 'sig' ? (here || !it.done ? 'Signature hole' : it.title) : it.kind === 'layout' ? 'Layout: ' + it.name + ' · ' + it.yards + ' yards' : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' || it.kind === 'tourney' ? it.name : it.costs ? it.name + (it.done ? '' : ' · ' + lookOf(cfg, it.id, it.level + 1)) : it.name + ' · Level ' + it.level);
 /* WHAT THE NEXT LEVEL ADDS, by name (config economy.looks): the card says it before you pay for it */
@@ -2073,7 +2077,7 @@ function paintCrew() {
     $('crewSay').textContent = TEACH.includes(role) || role === 'seller' ? jobSay(role, c, lv) : course.work && course.work[role] ? (course.work[role] === 1 ? '1 day on the job' : course.work[role] + ' days on the job') : '';
   }
   /* the portrait is the person as the course draws them (R.portrait); the drawn face only where that cannot be made */
-  { const url = R && R.portrait ? R.portrait(c.look | 0, v.mode === 'staff', 448, true) : '', box = $('crewFace'); box.textContent = '';
+  { const url = R && R.portrait ? R.portrait(c.look | 0, v.mode === 'staff' && role, 448, true) : '', box = $('crewFace'); box.textContent = '';
     if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; box.append(im); } else box.innerHTML = faceOf(c.look); }
   const st = $('crewStats'); st.textContent = '';
   /* FIVE SKILLS. The two this job leans on come first and are marked. Golf reads as a handicap: lower is better. */
@@ -2155,10 +2159,10 @@ function paintStaff() {
   const raws = team.filter(j => isRaw(S, j.role)).length; $('staffNote').textContent = raws ? raws + ' of ' + team.length + ' in training. Train them, or advertise for somebody better.' : 'Train people, move them, or advertise for somebody better.';
   const head = t => { const h = document.createElement('h3'); h.textContent = t; box.append(h); };
   const none = t => { const p = document.createElement('p'); p.className = 'none'; p.textContent = t; box.append(p); };
-  const job = (look, uniform, small, title, text, cls) => {
+  const job = (look, role, small, title, text, cls) => {
     const el = document.createElement('div'), pic = document.createElement('div'), h = document.createElement('h4'), p = document.createElement('p'), acts = document.createElement('div'), sm = document.createElement('small');
     el.className = 'job' + (cls ? ' ' + cls : ''); pic.className = 'pic'; acts.className = 'acts';
-    const url = look != null && R && R.portrait ? R.portrait(look | 0, uniform, 112) : '';
+    const url = look != null && R && R.portrait ? R.portrait(look | 0, role, 112) : '';
     if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; pic.append(im); } else pic.innerHTML = JOB_I;
     sm.textContent = small; h.append(sm, title); p.textContent = text; el.append(pic, h, p, acts); box.append(el);
     return acts;
@@ -2173,7 +2177,7 @@ function paintStaff() {
   head('Your team');
   if (!team.length) none('Nobody yet. Post a job below.');
   for (const j of team) {
-    const who = j.who, tr = j.items.find(i => i.kind === 'train'), acts = job(who ? who.look : oldLook(j.role), true, j.name, who ? who.name : j.name, TEACH.includes(j.role) || j.role === 'seller' ? jobSay(j.role, who, j.level) : whoDoes(j.role));
+    const who = j.who, tr = j.items.find(i => i.kind === 'train'), acts = job(who ? who.look : oldLook(j.role), j.role, j.name, who ? who.name : j.name, TEACH.includes(j.role) || j.role === 'seller' ? jobSay(j.role, who, j.level) : whoDoes(j.role));
     if (tr) { const top = topOf(who, cfg), next = document.createElement('p'); next.className = 'next'; next.textContent = !tr.done ? 'Next, ' + tr.next + ': ' + lessonOf(j.role, tr.level + 1) : top < STEPS.length ? 'This is as far as they go. An ad brings somebody who can go further.' : 'As good as they get.'; acts.before(stepsRow(tr.level, top), next); }
     if (tr) act(acts, tr.done ? 'Fully trained' : tr.raw ? 'Train ' + firstName(j.role) : 'Train to ' + tr.next, tr.done ? '' : money(tr.cost), tr.can, () => { staffBuy('train', j.role); paintStaff(); }, tr.done || !tr.can);
     act(acts, tr && (tr.raw || tr.done && topOf(who, cfg) < STEPS.length) ? 'Replace or move' : 'Move or let go', '', true, () => openCrew({ mode: 'staff', role: j.role, from: 'staff' }));
@@ -2525,7 +2529,7 @@ function paintPlace(pid) {
     const who = S.crew[role], name = cfg.economy.staff[role].name, r = row({ kind: 'hire', id: role, name, done: false }, act('Staff', '', true, openStaff), true);
     r.querySelector('h3').textContent = S.staff[role] ? (who ? who.name + ' · ' + name : name) : name + ': nobody yet';
     r.querySelector('p').textContent = S.staff[role] ? stepName(isRaw(S, role) ? 0 : S.staff[role]) + '. ' + (TEACH.includes(role) || role === 'seller' ? jobSay(role, who, S.staff[role]) : 'Train and move them in Staff.') : S.pools[role] ? 'Candidates are waiting in Staff.' : TEACH.includes(role) ? 'No lessons until somebody teaches. Pick one in Staff.' : role === 'seller' ? (shopBy(S) ? firstName('clerk') + ' does both jobs.' : 'The shop sells nothing until you hire one.') : 'Post the job in Staff.';
-    more(r, name.replace('Front Desk ', '').replace(/ (Clerk|Coach)$/, '').replace('Shop Attendant', 'Shop').replace('Cart ', '')); }
+    more(r, jobShort(name)); }
   for (const it of card.items) {
     if (STAFF_KIND[it.kind] || it === lead || (it.kind === 'sig' && it.done) || (it.layout && it.kind === 'build')) continue;
     const b = act(it.done || it.locked ? shutWord(it) : verbOf(it), '', it.can, () => press(b, pid, it)); if (!it.done) { const c = document.createElement('small'); c.textContent = money(it.cost); b.append(c); }

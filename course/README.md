@@ -59,6 +59,8 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 - **A clerk from before 2026-12-24 does both the desk and the shop** (`crew.clerk.both`, `toJobs`, marked by `rules`).
 - **The first week's goal follows the tee sheet** (`economy.goal.week`), then the usual day.
 - **The picture follows them** (`crew.js`, `guests.js`, through `setHelpers`). The racks are out in front only while somebody runs the shop, and the buyers are the groups in `shopNow`.
+  They stand where `map.racks` says, and you walk round them (`racksOut` in sim.js, `test/racks.test.mjs`). A picture of somebody in a job wears what the course draws that job in (`wearOf` in render.js).
+- **The bank is under the purse all day** (2026-12-25, `purse` in main.js): the purse is today against today's goal, the bank is everything you have. When the purse reads what you have to spend, the bank goes.
   The pupils are the golfers in `lessonsNow`, before their round where there is time and after it if not.
 - The whole structure, its chapters and the build order are in the vault: `games/course/course-structure.md`.
 - **The day's result has the whole screen** (2026-12-24, `#results`): the clubhouse behind it as the evening comes down, the day, its

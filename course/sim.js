@@ -223,6 +223,15 @@ export function shopBy(S) {
   if (S.staff.seller) return { role: 'seller', who: S.crew.seller || null };
   return S.staff.clerk && S.crew.clerk && S.crew.clerk.both ? { role: 'clerk', who: S.crew.clerk } : null;
 }
+/* THE RACKS IN FRONT OF THE SHOP ARE SOLID TO YOU (2026-12-25): the ones that are out, as one box, for there is no room to walk between two. Null: none are out.
+   Guests are walked by the paths, which go by in front of them */
+const RACKS = { x: 0, y: 0, w: 0, d: 0 };
+export function racksOut(S, map) {
+  if (!map.racks || !shopBy(S)) return null;
+  let x0 = 1e9, x1 = -1e9; const lv = S.levels.shop || 1;
+  for (const r of map.racks) if (lv >= r.level) { x0 = Math.min(x0, r.x - r.w / 2); x1 = Math.max(x1, r.x + r.w / 2); RACKS.y = r.y; RACKS.d = r.d; }
+  RACKS.x = (x0 + x1) / 2; RACKS.w = x1 - x0; return x1 > x0 ? RACKS : null;
+}
 /* dollars a golfer spends there, at this level with whoever that is */
 function gearOf(S, cfg, perk) {
   const by = shopBy(S), H = cfg.economy.shop; if (!by) return 0;
@@ -1324,14 +1333,15 @@ function movePlayer(S, ctx, dt) {
   const p = S.player, sh = ctx.cfg.shift, map = ctx.map;
   if (p.still) { if (!p.go && p.dir < 0) return; p.still = false; S.near = -1; }   // a replay: standing where you stood, nothing here can change
   const speed = p.mode === 'cart' ? S.fx.cart : p.mode === 'mower' ? S.fx.mower : S.fx.walk;
-  let wx = 0, wy = 0;
+  let wx = 0, wy = 0; const racks = racksOut(S, map);
   if (p.go) {
+    if (racks) { TMP.x = p.gx; TMP.y = p.gy; pushOut(TMP, racks, 0.8); p.gx = TMP.x; p.gy = TMP.y; }   // a tap on a rack goes to the near side of it
     const d = dist(p.x, p.y, p.gx, p.gy);
     if (d < 0.5) p.go = false;
     else {
       /* Tap to travel walks straight, and round a building by its nearest corner. */
       let tx = p.gx, ty = p.gy;
-      if (around(p, tx, ty, map.clubhouse, TMP) || around(p, tx, ty, map.shed, TMP)) { tx = TMP.x; ty = TMP.y; }
+      if (around(p, tx, ty, map.clubhouse, TMP) || around(p, tx, ty, map.shed, TMP) || (racks && around(p, tx, ty, racks, TMP))) { tx = TMP.x; ty = TMP.y; }
       const dd = dist(p.x, p.y, tx, ty) || 1;
       wx = (tx - p.x) / dd * speed; wy = (ty - p.y) / dd * speed;
       if (tx === p.gx && ty === p.gy && d < speed * dt) { wx = (p.gx - p.x) / dt; wy = (p.gy - p.y) / dt; }
@@ -1341,7 +1351,7 @@ function movePlayer(S, ctx, dt) {
   p.vx += (wx - p.vx) * k; p.vy += (wy - p.vy) * k;
   if (p.vx * p.vx + p.vy * p.vy < 0.0004) { p.vx = 0; p.vy = 0; }
   p.x += p.vx * dt; p.y += p.vy * dt;
-  pushOut(p, map.clubhouse); pushOut(p, map.shed);
+  pushOut(p, map.clubhouse); pushOut(p, map.shed); if (racks) pushOut(p, racks, 0.76);
   p.x = clamp(p.x, map.bounds.x0, map.bounds.x1); p.y = clamp(p.y, map.bounds.y0, map.bounds.y1);
   if (p.mode === 'cart') { S.cart.x = p.x; S.cart.y = p.y; }
   else if (p.mode === 'mower') { S.mower.x = p.x; S.mower.y = p.y; }
@@ -1398,8 +1408,8 @@ function around(p, gx, gy, box, out) {
   }
   return found;
 }
-function pushOut(p, box) {
-  const m = 0.7, x0 = box.x - box.w / 2 - m, x1 = box.x + box.w / 2 + m, y0 = box.y - box.d / 2 - m, y1 = box.y + box.d / 2 + m;
+function pushOut(p, box, room) {
+  const m = room || 0.7, x0 = box.x - box.w / 2 - m, x1 = box.x + box.w / 2 + m, y0 = box.y - box.d / 2 - m, y1 = box.y + box.d / 2 + m;
   if (p.x <= x0 || p.x >= x1 || p.y <= y0 || p.y >= y1) return;
   const l = p.x - x0, rr = x1 - p.x, b = p.y - y0, t = y1 - p.y, mn = Math.min(l, rr, b, t);
   if (mn === l) p.x = x0; else if (mn === rr) p.x = x1; else if (mn === b) p.y = y0; else p.y = y1;

@@ -10,7 +10,7 @@
  * cart paths already cover the whole site.
  *
  * A hole's `line` is its ideal line: tee, any landing nodes, green. */
-import { LINKS } from './links.js?v=6';
+import { LINKS } from './links.js?v=7';
 
 export const MAP = {
   land: 'home',
@@ -26,6 +26,8 @@ export const MAP = {
   /* WALLS (the owner, 2026-12-06: "a group just walked through the clubhouse walls"). The buildings a walk goes round:
      a straight walk that would pass through one takes the paths instead (sim.js crossesWall). */
   walls: [{ x: 0, y: 0, w: 12, d: 8 }, { x: -13, y: 8, w: 5, d: 4 }],   // the clubhouse and the shed, as they stand above and below
+  /* THE PRO SHOP'S RACKS, out in front while somebody runs the shop, each from a level of it. crew.js draws them and the player walks round them (sim.js racksOut) */
+  racks: [{ kind: 'table', x: -2.9, y: -7.55, w: 1.7, d: 0.66, level: 1 }, { kind: 'rail', x: -0.8, y: -7.55, w: 1.7, d: 0.66, level: 1 }, { kind: 'stand', x: -4.95, y: -7.55, w: 1.5, d: 0.66, level: 5 }],
   counter: { x: 3, y: -6.4 },                 // the ring the player stands in
   queue: { x: 3, y: -10.5, dx: -2.4, dy: 0 },   // groups line up from here
   shopExit: { x: -4, y: -9 },

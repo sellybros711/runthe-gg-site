@@ -25,10 +25,12 @@ test('every day has a headline, and a scene comes only on a milestone', () => {
     for (const t of [p.head, p.sub].concat(...b.map(x => x.lines))) assert.ok(!DASH.some(ch => t.includes(ch)) && !/undefined|NaN/.test(t), t);
     if (d === 1) assert.ok(b.some(x => x.who === 'Walt'), 'Walt hands you the keys on day 1');
     if (d === 10) assert.ok(b.some(x => x.lines[0].startsWith('10 days')));
+    assert.ok(b.length <= 3, b.length + ' scenes on day ' + d);
     scenes += b.length;
     c = end.course;
   }
-  assert.ok(scenes >= 3 && scenes <= 20, scenes + ' scenes in 30 days');
+  /* the first month is the busiest for milestones: about two days in three have one. Seeds 1, 2, 5 and 6 count 21 or 22, each a building, a hole, a star or a tier */
+  assert.ok(scenes >= 3 && scenes <= 24, scenes + ' scenes in 30 days');
 });
 
 test('going Public and a new hole are the paper\'s lead, with the mayor on hand', () => {
