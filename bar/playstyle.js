@@ -51,56 +51,11 @@ export const PLAY_CSS = String.raw`
 /* the overlays that ride on the 3D room: station tiles, patrons' bubbles, floats */
 #over{position:fixed;inset:0;z-index:4;pointer-events:none}
 #dip{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#2a160c,#120906 75%);opacity:0;transition:opacity .3s ease-out}#dip.on{opacity:1;transition:opacity .19s ease-in}
-#rail{position:fixed;right:8px;top:calc(var(--st) + 74px);z-index:5;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - var(--st) - 170px);flex-wrap:wrap;align-content:flex-start}
-body.pov #rail,body.after #rail{display:none}
-.tile{position:relative;pointer-events:auto;border:0;width:52px;height:50px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
-  font:800 9.5px system-ui,sans-serif;letter-spacing:.02em;transition:opacity .2s,box-shadow .2s;will-change:transform}
-.tile svg{width:22px;height:22px}
-.tile .badge{position:absolute;right:-6px;top:-6px;font-style:normal;font:900 10px system-ui,sans-serif;background:var(--glass2);border-radius:999px;padding:2px 5px;display:none}
-.tile .badge:not(:empty){display:block}
-.tile .badge.up{background:var(--ok);color:#10301c}
-.tile small.sub,.tile .fn{display:none}
-/* THE CONTROLS (the owner, 2026-12-03: "I don't think it's clear to the users that the buttons on the right side
-   of the screen are the actual like controls"). A phone gets a labeled dock along the bottom, above the goal
-   line, in reach of a thumb. The tile the goal line points at pulses. */
-#railHead{display:none;pointer-events:none;font:900 10.5px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--amber2)}
-@media (max-width:699px){
-  #rail{left:8px;right:8px;top:auto;bottom:calc(var(--sb) + 64px);max-height:none;flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;
-    padding:22px 8px 8px;border-radius:20px;background:rgba(20,12,9,.72);box-shadow:inset 0 0 0 1px rgba(255,230,190,.1);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-  #rail::-webkit-scrollbar{display:none}
-  #railHead{display:block;position:absolute;left:14px;top:6px}
-  .tile{flex:1 0 54px;max-width:78px;height:50px;font-size:10.5px;gap:1px}
-  .tile svg{width:22px;height:22px}
-  body #tray{bottom:calc(var(--sb) + 154px);--ts:33px}
-  body #meBtn{bottom:calc(var(--sb) + 242px)}
-  body .edgechip{bottom:calc(var(--sb) + 300px)}body .edgechip.r{right:8px;bottom:calc(var(--sb) + 158px)}body.crewed .edgechip.r{bottom:calc(var(--sb) + 266px)}
-  #dumpBtn{width:44px;height:44px}
-  body.pov #tray,body.after #tray{bottom:calc(var(--sb) + 70px)}
-}
-.tile.hot{animation:tileCall 1.1s ease-in-out infinite}
-@keyframes tileCall{0%,100%{box-shadow:0 0 0 3px var(--amber),var(--lift)}50%{box-shadow:0 0 0 6px rgba(255,191,92,.45),var(--lift)}}
-@media (prefers-reduced-motion:reduce){.tile.hot{animation:none}}
-/* THE RAIL BY SCREEN. A phone keeps the compact column above. A wider window grows the tiles with it; a wide
-   desktop turns the rail into a side panel of rows: a big icon, the station's name and its price. */
-@media (min-width:700px){
-  #rail{right:clamp(10px,1.2vw,22px);gap:clamp(6px,.6vw,10px);top:calc(var(--st) + 82px)}
-  .tile{width:clamp(60px,6.2vw,84px);height:clamp(58px,5.8vw,80px);border-radius:clamp(14px,1.4vw,20px);font-size:clamp(10.5px,1vw,13px);gap:3px}
-  .tile svg{width:clamp(24px,2.4vw,32px);height:clamp(24px,2.4vw,32px)}
-  #railHead{display:block;text-align:center;font-size:9.5px;letter-spacing:.08em}
-}
-@media (min-width:1100px){
-  #rail{flex-wrap:nowrap;max-height:calc(100% - var(--st) - 190px);overflow-y:auto;overscroll-behavior:contain;padding:10px;border-radius:24px;background:rgba(20,12,9,.55);box-shadow:inset 0 0 0 1px rgba(255,230,190,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);scrollbar-width:thin}
-  .tile{width:clamp(200px,14.5vw,260px);height:clamp(56px,4.4vw,72px);flex:none;flex-direction:row;justify-content:flex-start;gap:clamp(10px,.9vw,14px);padding:0 clamp(12px,1vw,16px);font-size:clamp(14px,1.05vw,17px);letter-spacing:0;text-align:left}
-  .tile svg{width:clamp(30px,2.4vw,38px);height:clamp(30px,2.4vw,38px);flex:none}
-  .tile .nm{display:none}
-  .tile .fn{display:block;flex:1;min-width:0;line-height:1.15;overflow:hidden;max-height:2.4em}
-  .tile small.sub{display:block;font:800 clamp(12px,.9vw,14px) system-ui,sans-serif;color:var(--amber2);flex:none}
-  .tile .badge{right:-4px;top:-4px}
-  #railHead{display:block;padding:2px 6px 4px}
-}
+@media (max-width:699px){#dumpBtn{width:44px;height:44px}
+  /* the words, when they come on a quiet night, stand over the tray and your crew and not behind them */
+  body.quiet:not(.trayaway) #goal{bottom:calc(var(--sb) + 90px)}body.quiet.crewed #goal{bottom:calc(var(--sb) + 130px)}body.quiet:not(.trayaway) .edgechip.l{bottom:calc(var(--sb) + 182px)}}
+#rail{display:none}   /* the old bar of buttons has its own file (rail.js), and is only here when the menu's switch asks for it */
 #nightLabel.hh{color:var(--amber2)}
-.tile.hot{box-shadow:0 0 0 3px var(--amber),var(--lift)}
-.tile.off{opacity:.35}
 .pat{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;will-change:transform}
 .pat.urgent{z-index:2}
 .pat.up{flex-direction:column}
@@ -143,9 +98,10 @@ body.pov #rail,body.after #rail{display:none}
 .bub i.prop{position:absolute;right:-9px;top:-11px;width:25px;height:25px;border-radius:50%;background:#2a1a12;box-shadow:0 0 0 1.5px #ffcf6b,0 2px 5px rgba(0,0,0,.5);display:grid;place-items:center}.bub i.prop svg{width:19px;height:19px;animation:none!important}
 .pat.mini .bub{padding:8px;min-width:44px;justify-content:center}
 .pat.mini .bub span{display:none}
-.edgechip{position:fixed;top:auto;bottom:calc(var(--sb) + 140px);z-index:6;border:0;min-height:44px;padding:0 14px;border-radius:16px;font:850 14px system-ui,sans-serif;color:var(--ink)}
+.edgechip{position:fixed;top:auto;bottom:calc(var(--sb) + 132px);z-index:6;border:0;min-height:44px;padding:0 14px;border-radius:16px;font:850 14px system-ui,sans-serif;color:var(--ink)}
 .edgechip.l{left:8px}
-.edgechip.r{right:68px}
+.edgechip.r{right:8px}body.crewed .edgechip.r{bottom:calc(var(--sb) + 172px)}
+.edgechip.hot{animation:wayGlow 1.4s ease-in-out infinite}
 body.pov .edgechip,body.after .edgechip{display:none!important}
 .tag::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,#8a7d70);flex:none}
 .tag em{font-style:normal;text-transform:uppercase;letter-spacing:.04em;font-size:10px;color:var(--c)}
@@ -160,6 +116,32 @@ body.pov .edgechip,body.after .edgechip{display:none!important}
 #goal{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 12px);z-index:6;padding:0 12px;display:flex;justify-content:center;pointer-events:none}
 #goalText{background:linear-gradient(180deg,rgba(255,191,92,.97),rgba(232,145,40,.97));color:#2a1608;font-weight:850;font-size:15.5px;border-radius:20px;padding:11px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),var(--lift);max-width:520px;text-align:center;transition:transform .25s cubic-bezier(.2,.9,.3,1.3)}
 #goalText.pop{transform:translateY(-4px) scale(1.04)}
+/* WHILE YOU PLAY it is a quiet line and not a bar of amber (the owner, 2026-12-24: "We need less static visuals like the text and buttons at the bottom").
+   The room says what to do by lighting it. The words are up for the first nights of a pub. After that they come when you are stuck, or ask with the ? */
+body:not(.after):not(.stations) #goalText{background:rgba(30,18,11,.84);color:#ffe9c4;font-size:14px;font-weight:800;padding:8px 14px;border-radius:15px;box-shadow:inset 0 0 0 1px rgba(255,210,140,.22),0 4px 12px rgba(0,0,0,.35);max-width:min(480px,calc(100vw - 132px));transition:opacity .25s,transform .25s cubic-bezier(.2,.9,.3,1.3)}
+body.quiet:not(.tell) #goalText{opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s,transform .25s,visibility 0s .25s}
+#askQ{position:fixed;right:6px;bottom:calc(var(--sb) + 4px);z-index:6;width:48px;height:48px;border:0;padding:0;background:none;display:none}
+#askQ i{display:block;width:32px;height:32px;margin:8px;border-radius:50%;background:rgba(30,18,11,.8);box-shadow:inset 0 0 0 1.5px rgba(255,210,140,.5);color:#ffe2ad;font:900 17px/32px Figtree,system-ui,sans-serif;font-style:normal;text-align:center}
+#askQ:active i{transform:scale(.94)}
+body.quiet:not(.pov):not(.fighting):not(.home):not(.movie) #askQ{display:block}
+/* THE NAMES OVER THE ROOM (touch.js says what glows). The button is a thumb wide, what is drawn is the small sign inside it. It is placed by its own
+   transform, so nothing here moves that: the sign inside lights up instead. */
+.wl{pointer-events:auto;position:absolute;left:0;top:0;min-width:44px;height:44px;padding:0 3px 3px;border:0;background:none;display:flex;align-items:flex-end;justify-content:center;white-space:nowrap}
+.wl>span{display:flex;align-items:center;gap:5px;height:23px;padding:0 9px;border-radius:7px;background:rgba(38,22,13,.93);color:#ffe9c4;font:850 12px/1 Figtree,system-ui,sans-serif;box-shadow:0 0 0 1.5px rgba(255,200,110,.6),0 3px 8px rgba(0,0,0,.45)}
+.wl.k2>span{background:linear-gradient(180deg,#ffdc92,#f3ab44);color:#2a1608;box-shadow:0 0 0 1.5px #fff1cc,0 0 12px rgba(255,180,70,.55),0 3px 8px rgba(0,0,0,.4)}
+.wl b{font-weight:900;min-width:17px;height:17px;padding:0 4px;margin-right:-4px;box-sizing:border-box;border-radius:9px;background:#ffcf7a;color:#2a1608;line-height:17px;text-align:center}.wl.up b{background:#5fd38a;color:#10301c}.wl.k2 b{background:#5a2f12;color:#ffe9c4}
+.wl svg{width:18px;height:18px;margin:0 -1px 0 -5px;flex:none}
+.wl kbd{font:850 11px/15px Figtree,system-ui,sans-serif;min-width:15px;padding:0 3px;box-sizing:border-box;text-align:center;border-radius:4px;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.75}
+.wl.k0{pointer-events:none}.wl.k0>span{height:20px;padding:0 7px;background:rgba(22,13,9,.8);box-shadow:none}.wl.k0 b{background:none;color:inherit;padding:0;margin:0}
+.wl:active>span{transform:scale(.95)}
+.wl .gl{display:flex;align-items:center;gap:1px;font-style:normal}.wl .gl.low{color:#ff9d88}.wl .gl.held{color:#ffcf7a}.wl .gl svg{margin:0}.wl.k2 .gl{color:inherit}.wl.k2 .gl svg{filter:brightness(.45)}.wl .gl+b{margin-left:3px}.wl .gl b{background:none!important;color:inherit!important;padding:0;margin:0;min-width:0}
+/* the next thing to do is off the screen: a light at the edge, pointing at it */
+.wayto{position:fixed;z-index:6;width:54px;height:54px;margin:-27px 0 0 -27px;border:0;padding:0;border-radius:50%;background:radial-gradient(circle at 50% 30%,#6b4527,#2c1a10);box-shadow:0 0 0 2.5px #ffd98f,0 0 16px rgba(255,185,80,.7);display:none;place-items:center;animation:wayGlow 1.4s ease-in-out infinite}
+.wayto.on{display:grid}.wayto svg{width:30px;height:30px}
+.wayto::before{content:"";position:absolute;left:50%;top:50%;width:11px;height:11px;margin:-5.5px;border:solid #ffe9b8;border-width:4px 4px 0 0;border-radius:2px;transform:rotate(calc(var(--a) + 45deg)) translate(24px,-24px);filter:drop-shadow(0 0 4px rgba(255,170,60,.9))}
+@keyframes wayGlow{0%,100%{box-shadow:0 0 0 2.5px #ffd98f,0 0 8px rgba(255,185,80,.45)}50%{box-shadow:0 0 0 3.5px #ffeabf,0 0 24px 5px rgba(255,185,80,.75)}}
+@media (prefers-reduced-motion:reduce){.wayto,.edgechip.hot{animation:none;box-shadow:0 0 0 3px #ffe2a4,0 0 16px rgba(255,185,80,.7)}}
+body.pov .wayto,body.after .wayto,body.home .wayto,body.movie .wayto,body.fighting .wayto{display:none}
 #goalText:empty{display:none}
 
 /* the pour, up close: the drink's name over the glass, one big button under the thumb */
@@ -193,15 +175,19 @@ body.pov #goal{display:none}
    black rubber, a brass rim, a handle cut in each end, a ring where each drink goes and the drink standing on it.
    Over it, THE RACK: one small glass and a number for every kind of clean glass tonight's menu takes, and the empties
    in hand ("a little icon and then a number next to it for each one"). */
-#tray{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;flex-direction:column;align-items:flex-start;gap:12px;max-width:calc(100vw - 24px);font-family:Figtree,system-ui,sans-serif;pointer-events:none;--ts:38px}
+#tray{position:fixed;left:12px;bottom:calc(var(--sb) + 16px);z-index:6;display:none;flex-direction:column;align-items:flex-start;gap:12px;max-width:calc(100vw - 24px);font-family:Figtree,system-ui,sans-serif;pointer-events:none;--ts:38px}
 #tray[data-n="5"],#tray[data-n="6"]{--ts:33px}
 #tray.on{display:flex}
+body:not(.quiet):not(.stations) #tray{bottom:calc(var(--sb) + 62px)}
+body:not(.stations) #rack{display:none}   /* how many glasses are left is on the washer in the room */
 /* put away until there is a round to fill: the bar tray slides down out of sight and the rack settles where it was. A glass left in hand keeps Pour out in reach */
 #tray{transition:transform .34s cubic-bezier(.2,.9,.3,1.08)}#trayItems{transition:opacity .22s,transform .34s cubic-bezier(.2,.9,.3,1.08)}#meBtn{transition:translate .34s cubic-bezier(.2,.9,.3,1.08),transform .09s ease-out,filter .09s}
 #tray.away{transform:translateY(calc(var(--ts,38px) + 24px))}#tray.away #trayItems{opacity:0;transform:translateX(-26px) scale(.9);pointer-events:none}#tray.away #trayRow{pointer-events:none}
 #tray.away #dumpBtn{visibility:hidden}#tray.away.held #dumpBtn{visibility:visible;pointer-events:auto;translate:0 calc(-1 * var(--ts,38px) - 34px)}
 body.trayaway #pourTray{display:none}
-body.trayaway #meBtn{translate:0 calc(var(--ts2,62px))}
+body.stations.trayaway #meBtn{translate:0 calc(var(--ts2,62px))}
+/* HAVE ONE: a tap on the till asks, and this is the asking. It stands over the till (left and top, set as it is drawn) */
+body:not(.stations) #meBtn{left:0;top:0;bottom:auto!important;transition:none;visibility:hidden}body:not(.stations) #meBtn.ask{visibility:visible}
 @media (prefers-reduced-motion:reduce){#tray,#trayItems,#meBtn{transition:none}}
 #tray.pop #trayItems{animation:trayPop .35s cubic-bezier(.2,.9,.3,1.4)}
 @keyframes trayPop{40%{transform:scale(1.08)}}
@@ -261,8 +247,12 @@ body.trayaway #meBtn{translate:0 calc(var(--ts2,62px))}
 body.fighting #goal,body.fighting #tray,body.fighting #meBtn{display:none!important}
 
 /* DECORATE: a sheet of tabs and rows; while placing it shrinks to a bar */
-#decoBtn{position:fixed;left:12px;bottom:calc(var(--sb) + 70px + var(--cardUp,0px));z-index:6;display:none;width:auto;transition:bottom .25s}
-body.after #decoBtn{display:block}
+/* THE WAY INTO THE SHOP (the owner, 2026-12-24: 'Can the shop button say "UPGRADE YOUR BAR" and have an icon on it'): a walnut plaque like the ones up
+   top, a hammer and a wrench, the count on its corner */
+#decoBtn{position:fixed;left:12px;bottom:calc(var(--sb) + 78px + var(--cardUp,0px));z-index:6;display:none;width:auto;transition:bottom .25s}
+body.after #decoBtn{display:flex}
+#decoBtn{border:0;border-radius:14px;align-items:center;gap:9px;min-height:56px;padding:6px 16px 6px 11px;color:#ffe2ad;text-align:left}#decoBtn svg{width:36px;height:36px;flex:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+#decoBtn span{font:900 15px/1.12 Figtree,system-ui,sans-serif;letter-spacing:.045em;max-width:96px}#endNight{min-height:56px}
 body.decorating #decoBtn,body.decorating #endNight,body.decorating #padCard{display:none!important}
 #deco{position:fixed;left:0;right:0;bottom:0;z-index:9;max-height:62%;display:flex;flex-direction:column;border-radius:24px 24px 0 0;padding:12px 12px calc(var(--sb) + 10px);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.9,.3,1.05);visibility:hidden}
 #deco.on{transform:none;visibility:visible}
@@ -364,8 +354,9 @@ body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
 .spotTag::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--amber);border-bottom:0}
 body.after #goalText.go{pointer-events:auto;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
 body.after #goalText.go::after{content:"";flex:none;width:8px;height:8px;border-right:2.5px solid #2a1608;border-top:2.5px solid #2a1608;transform:rotate(45deg)}
+body.after #goalText small{display:block;font-size:12.5px;font-weight:800;opacity:.78;margin-top:1px}
 body.carded #goal{display:none}
-#decoBtn b{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:var(--amber2);color:#2a1608;font:900 12px system-ui,sans-serif;vertical-align:1px}
+#decoBtn b{position:absolute;right:-7px;top:-9px;min-width:25px;height:25px;padding:0 6px;box-sizing:border-box;border-radius:13px;background:#5fd38a;color:#10301c;font:900 14px/25px Figtree,system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #2a1a11,0 2px 6px rgba(0,0,0,.5)}
 #decoBtn b:empty{display:none}
 #decoVibe{flex:none;order:5;padding-top:6px;border-top:1px solid rgba(255,220,170,.1)}
 #decoVibe:empty{display:none}
@@ -537,7 +528,7 @@ body.carded #goal{display:none}
 .btn[disabled]{opacity:.45}
 .btns{display:flex;flex-direction:column;gap:8px}
 /* Open tomorrow and Decorate ride above an upgrade card (--cardUp, set by main.js): a card you cannot pay for never covers them */
-#endNight{position:fixed;right:12px;width:auto;bottom:calc(var(--sb) + 70px + var(--cardUp,0px));z-index:6;display:none;width:auto;transition:bottom .25s}
+#endNight{position:fixed;right:12px;width:auto;bottom:calc(var(--sb) + 78px + var(--cardUp,0px));z-index:6;display:none;width:auto;transition:bottom .25s}
 body.after #endNight{display:block}
 /* under the plaques, the pub's CHALKBOARDS: tonight's event, happy hour, and the cheers */
 #chips{position:fixed;left:10px;top:calc(var(--st) + 70px);z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 90px);font-family:Figtree,system-ui,sans-serif}
@@ -635,8 +626,8 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 #sayBubble::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff6e6}
 .weekline{flex:none;padding:4px 6px 8px;font:800 13px/1.35 system-ui,sans-serif;color:var(--ink2)}
 /* press feedback: everything you tap gives a little */
-.btn,.tile,.item,.bub,.tag,#decoTabs button,.lines .ln,#asks,#menuBtn,#meBtn,#dumpBtn{transition:transform .09s ease-out,filter .09s}
-.btn:active,.tile:active,.item:active:not(.locked),.bub:active,.tag:active,#decoTabs button:active,.lines .ln:active,#asks:active,#menuBtn:active,#meBtn:active,#dumpBtn:active{transform:scale(.95);filter:brightness(1.12)}
+.btn,#decoBtn,.item,.bub,.tag,#decoTabs button,.lines .ln,#asks,#menuBtn,#meBtn,#dumpBtn{transition:transform .09s ease-out,filter .09s}
+.btn:active,#decoBtn:active,.item:active:not(.locked),.bub:active,.tag:active,#decoTabs button:active,.lines .ln:active,#asks:active,#menuBtn:active,#meBtn:active,#dumpBtn:active{transform:scale(.95);filter:brightness(1.12)}
 .acct{font:750 13px/1.4 system-ui,sans-serif;color:var(--ink2);margin:-4px 0 12px}
 /* THE CARDS AS APP SHEETS: the after hours look (a grab handle, a small amber line over a big title, tiles, pills) */
 .card.sheet{background:linear-gradient(180deg,rgba(46,30,22,.95),rgba(24,15,11,.97));border:1px solid rgba(255,220,170,.16);padding:8px 16px 14px;box-shadow:0 -10px 40px rgba(0,0,0,.45)}
@@ -813,18 +804,13 @@ body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidd
   #dial{font-size:24px}#goalBar{width:17px;height:25px}.star{width:18px;height:18px;font-size:11px}
   #menuBtn{width:38px;height:38px}
   #chips{top:calc(var(--st) + 56px)}#eventChip,#hhChip,#lineChip,#wxChip{padding:5px 10px;font-size:11px}
-  #rail{left:auto;right:max(6px,env(safe-area-inset-right));top:calc(var(--st) + 50px);bottom:auto;max-height:calc(100% - var(--st) - 58px);flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-start;gap:4px;
-    overflow:visible;padding:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-  #railHead{display:none}
-  .tile{flex:none;width:50px;max-width:none;height:42px;border-radius:12px;flex-direction:column;justify-content:center;gap:1px;padding:0;font-size:9px;text-align:center}
-  .tile svg{width:20px;height:20px}
-  .tile .fn,.tile small.sub{display:none}
-  .tile .nm{display:block}
-  body #tray{left:max(10px,env(safe-area-inset-left));bottom:calc(var(--sb) + 10px);max-width:42vw;gap:11px;--ts:30px}
+  body #tray,body:not(.quiet):not(.stations) #tray{left:max(10px,env(safe-area-inset-left));bottom:calc(var(--sb) + 10px);max-width:42vw;gap:11px;--ts:30px}
   body.pov #tray,body.after #tray{bottom:calc(var(--sb) + 10px)}
   #trayItems{padding:4px 19px}#dumpBtn{width:40px;height:40px;font-size:9.5px}
   #rack .gl svg{width:18px;height:18px}#rack .gl b{font-size:12px}#rack{padding:3px 6px 1px}
-  body #meBtn{left:max(8px,env(safe-area-inset-left));bottom:calc(var(--sb) + 96px);min-height:38px;padding:4px 10px}
+  body.stations #meBtn{left:max(8px,env(safe-area-inset-left));bottom:calc(var(--sb) + 96px);min-height:38px;padding:4px 10px}
+  #decoBtn span{max-width:none}#decoBtn{min-height:48px}#decoBtn svg{width:30px;height:30px}#endNight{min-height:48px}
+  body:not(.after):not(.stations) #goal{left:0;right:0}body.quiet:not(.trayaway) #goal{left:44vw;right:60px}
   #goal{left:44vw;right:120px;bottom:calc(var(--sb) + 8px);padding:0}
   #goalText{font-size:13px;padding:8px 12px;border-radius:14px}
   /* an upgrade's card sits on the right, clear of the spot the camera is showing */
@@ -869,7 +855,6 @@ body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidd
 .pick svg{width:38px;height:38px;flex:none}
 .ing{flex:0 0 calc(25% - 5px);height:60px;font-size:11px}
 .ing svg{width:30px;height:30px;flex:none}
-.tile small.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .pick span,.ing span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1}
 .pick.on,.ing.on{box-shadow:0 0 0 3px var(--amber),var(--lift);background:rgba(70,40,18,.92)}
 .pick.off{opacity:.4}
@@ -994,11 +979,6 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
   #lineChip svg.mood{width:19px;height:19px}
   #asks .pips i{width:13px;height:13px}
   #won small{font-size:var(--t1)}
-  /* the stations */
-  #rail{top:calc(var(--st) + 94px)}
-  #railHead{font-size:var(--t1);letter-spacing:.05em}
-  .tile{font-size:15px}
-  .tile .badge{font-size:15px;padding:2px 8px}
   /* over the room */
   .bub,.bub.mess,.bub.lv,.bub.tbl .dk{font-size:var(--t1)}
   .bub i{font-size:15px}
@@ -1020,7 +1000,9 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
   #dumpBtn{width:62px;height:62px;font-size:15px}
   #meBtn{font-size:var(--t3);padding:8px 14px}#meBtn small{font-size:var(--t2)}
   body #meBtn{bottom:calc(var(--sb) + 222px)}
-  #decoBtn,#endNight{font-size:var(--t3)}#decoBtn b{font-size:var(--t1)}
+  #endNight{font-size:var(--t3)}#decoBtn span{font-size:var(--t3);max-width:none}#decoBtn b{font-size:var(--t1)}body.after #goalText small{font-size:var(--t1)}
+  body:not(.after):not(.stations) #goalText{font-size:var(--t2);padding:10px 18px;max-width:560px}#askQ{right:14px;bottom:14px}
+  .wl>span{font-size:var(--t1);height:28px;padding:0 11px;border-radius:9px}.wl b{height:21px;line-height:21px;min-width:21px;border-radius:11px}.wl kbd{font-size:15px;line-height:19px;min-width:19px}.wl.k0>span{height:25px}.wl svg{width:20px;height:20px}
   #placeBar p,#placeBtns button{font-size:var(--t2)}
   /* the pour */
   #pourWait,#pourTray,#recipeCard .rcT{font-size:var(--t1)}
@@ -1092,12 +1074,6 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
 
   .gBig b{font-size:max(17px,var(--t3))}
 
-}
-@media (min-width:1100px) and (min-height:521px){
-  .tile{width:clamp(226px,16.4vw,310px);font-size:var(--t3)}
-  /* what a station pours goes to a second line if it has to: every drink is read whole */
-  .tile{height:auto;min-height:clamp(56px,4.4vw,72px);padding-top:5px;padding-bottom:5px}.tile .fn{max-height:none}
-  .tile small.sub{font-size:var(--t1);white-space:normal;overflow:visible}
 }
 /* a night to start over puts one more line under the button: the round buttons make room for it */
 

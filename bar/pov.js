@@ -12,10 +12,10 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from './three.min.js?v=1';
-import { glow, Prop, PLAIN } from './room.js?v=97';
-import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=31';
-import { createPeople } from './people.js?v=54';
-import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=26';
+import { glow, Prop, PLAIN } from './room.js?v=102';
+import { studio, chrome as chromeOf, lacquer, handleGeometry, shine, isLite, after, HASH2, backlit } from './look.js?v=36';
+import { createPeople } from './people.js?v=58';
+import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=30';
 
 /* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar
    top, the glass and the beer reflect the studio in look.js at full strength. */
@@ -43,7 +43,7 @@ export function createPov(cfg, renderer, C) {
   }
 
   /* the bar top, and the back bar out of focus behind it */
-  const topMat = lacquer({ color: 0x3a1f12, roughness: 0.45, metalness: 0.1 });
+  const topMat = boarded(lacquer({ color: 0x3a1f12, roughness: 0.45, metalness: 0.1 }));
   const top = new THREE.Mesh(new THREE.BoxGeometry(6, 0.12, 2.4), topMat); top.position.set(0, -0.06, 0.2); scene.add(top);
   /* THE DRIP TRAY on its rubber mat, made on the bench like the room's (`props.js`): a rolled rim, a slotted grate, and the
      mat's studs. Two meshes, the painted parts of the set and the metal ones, however much is in them */
@@ -164,7 +164,7 @@ export function createPov(cfg, renderer, C) {
   const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.2, depthWrite: false });
   const levelPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
   const foamTop = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), foamBottom = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  const liquidMat = new THREE.MeshPhysicalMaterial({ color: 0xf2c14e, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.92, emissive: 0x5a2c00, emissiveIntensity: 0.35, clippingPlanes: [levelPlane], side: THREE.DoubleSide });
+  const liquidMat = backlit(new THREE.MeshPhysicalMaterial({ color: 0xf2c14e, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.92, emissive: 0x5a2c00, emissiveIntensity: 0.35, clippingPlanes: [levelPlane], side: THREE.DoubleSide }), 0.5, 0, 0.75);
   const foamMat = new THREE.MeshStandardMaterial({ color: 0xfff6e6, roughness: 0.85, clippingPlanes: [foamTop, foamBottom], side: THREE.DoubleSide });
   const surfMat = new THREE.MeshStandardMaterial({ color: 0xf6d27a, roughness: 0.25, transparent: true, opacity: 0.95, emissive: 0x3a2400, emissiveIntensity: 0.25, side: THREE.DoubleSide });
   const streamMat = new THREE.MeshPhysicalMaterial({ color: 0xf2c14e, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.9, emissive: 0x7a3a00, emissiveIntensity: 0.45 });
@@ -407,7 +407,7 @@ export function createPov(cfg, renderer, C) {
       labelTex.needsUpdate = true;
     }
     /* the bar top in its style: [colour, metal]; metal is kept soft, there is nothing up close for it to reflect */
-    if (barTopCol != null) { topMat.color.setHex(barTopCol[0]).multiplyScalar(0.75); topMat.metalness = barTopCol[1] * 0.35; topMat.roughness = 0.5 - barTopCol[1] * 0.15; }
+    if (barTopCol != null) { topMat.color.setHex(barTopCol[0]).multiplyScalar(0.75); topMat.metalness = barTopCol[1] * 0.35; topMat.roughness = 0.5 - barTopCol[1] * 0.15; topMat.userData.u.uWood.value = barTopCol[1] < 0.5 && topMat.color.r < 0.4 ? 1 : 0; }
     const shot = kind !== 'pint';
     tap.visible = !shot; bottleG.visible = shot; gunG.visible = false;
     /* the drink's own bottle: a wine in its green glass, a whiskey square, a recipe's first ingredient */
@@ -579,7 +579,7 @@ export function createPov(cfg, renderer, C) {
     spill.position.set(pivotG.position.x, 0.045, pivotG.position.z + 0.05);
 
     /* THE TRAY: a new drink slides from under the tap onto its spot */
-    const tn = o.tray ? o.tray.length : 0; tray.visible = o.round !== false;   // the bar tray is there for a round. A single glass goes straight over
+    const tn = o.tray ? o.tray.length : 0; tray.visible = o.round !== false; topMat.userData.u.uTrayOn.value = tray.visible ? 1 : 0;   // the bar tray is there for a round. A single glass goes straight over
 
     mini.forEach((m, i) => {
       const d = o.tray && o.tray[i];
@@ -599,12 +599,14 @@ export function createPov(cfg, renderer, C) {
 
     putGuests(o.guests, t, dt);
     pivotG.updateMatrixWorld(true);
+    caustic.show(pivotG.position, S0.stem ? 0.16 : S0.r0 || 0.2, liquid.visible ? liquidMat.color : null, f, wave, t);
     camera.position.x = 0.15 + Math.sin(t * 0.7) * 0.02; camera.position.y = camY + Math.sin(t * 1.1) * 0.01;
     camera.lookAt(0.15, lookY, -0.1);
   }
   /* the spilled puddle on the bar top */
   const spill = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshStandardMaterial({ color: 0xf2c14e, transparent: true, opacity: 0.5, roughness: 0.1 }));
   spill.rotation.x = -Math.PI / 2; spill.scale.setScalar(0.001); scene.add(spill);
+  const caustic = throwLight(); scene.add(caustic.mesh);
   let camY = 2.05, lookY = 0.78;
   /* the picker panel covers part of the screen: `free` is the share left ([x0, y0, x1, y1], 0 to 1), and the
      glass is framed in the middle of it */
@@ -677,4 +679,58 @@ export function createPov(cfg, renderer, C) {
   /* may the camera come down: all of it made, and whoever sits across the bar too */
   const ready = (w, guests) => { expect(w, guests); let ok = all; if (!all) w.first('all'); if (all && folk) for (const g of guests) if (known.get(whoIs(g)) !== true) { w.first(whoIs(g)); ok = false; } return ok; };
   return { scene, camera, setStation, setHour, update, resize, setShelf, frame, plan, ready, set: () => all };
+}
+
+/* THE BAR TOP AS IT IS UP CLOSE: boards with their joints, the grain in big pixels, a little sunk with the years, rings where glasses have stood, and
+   the shade of the mat and the round tray on it. A top of stone or metal has no boards (`uWood` 0) */
+function boarded(mat) {
+  const u = mat.userData.u = { uWood: { value: 1 }, uTrayOn: { value: 1 } }; mat.userData.relief = true;
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = after(after(sh.vertexShader, '#include <common>', 'varying vec3 vP;'), '#include <begin_vertex>', 'vP = position + vec3(0.0, 0.0, 0.2);');
+    let f = after(sh.fragmentShader, '#include <common>', HASH2 + `varying vec3 vP; uniform float uWood, uTrayOn; vec2 sl;
+      float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }`);
+    f = after(f, '#include <color_fragment>', `
+      { vec2 p = vP.xz; float row = floor(p.y / 0.3 + 0.5), y = p.y / 0.3 + 0.5 - row, len = 2.3, x = p.x + h21(vec2(row, 3.0)) * len, col = floor(x / len), j = min(min(y, 1.0 - y) * 0.3, min(fract(x / len), 1.0 - fract(x / len)) * len);
+        vec2 q = floor(p * 80.0) / 80.0; float tone = h21(vec2(row, col)), g = vn(vec2(q.x * 2.2 + tone * 40.0 + 0.35 * sin(q.y * 21.0), q.y * 46.0)), fine = h21(q * 80.0);
+        float wood = (0.72 + 0.4 * tone) * (0.68 + 0.5 * floor(g * 5.0) / 5.0 + 0.07 * fine) * (1.0 - 0.7 * (1.0 - smoothstep(0.003, 0.009, j)));
+        diffuseColor.rgb *= mix(1.0, wood * 1.25, uWood);
+        sl = uWood * vec2((vn(p * vec2(3.0, 40.0)) - 0.5) * 0.05, (vn(p * vec2(3.0, 46.0)) - 0.5) * 0.22 + (0.5 - y) * 0.05 + (y < 0.03 ? 0.5 : y > 0.97 ? -0.5 : 0.0)) + 0.035 * vec2(cos(p.x * 7.0 + 2.0 * sin(p.y * 4.0)), cos(p.y * 8.0 + 2.0 * sin(p.x * 3.0)));
+        for (int i = 0; i < 5; i++) { vec2 c = i == 0 ? vec2(-1.28, 0.55) : i == 1 ? vec2(-1.16, 0.66) : i == 2 ? vec2(1.62, 0.15) : i == 3 ? vec2(0.32, 0.86) : vec2(-1.7, 0.0), r = p - c; float d = length(r), R = 0.13 + 0.012 * float(i), k = (1.0 - smoothstep(0.004, 0.016, abs(d - R))) * (0.55 + 0.45 * sin(atan(r.y, r.x) * 1.5 + float(i) * 2.0)); sl += r / max(d, 0.001) * sign(d - R) * k * 0.5; diffuseColor.rgb *= 1.0 - 0.45 * k; }
+        vec2 e = max(vec2(0.0), abs(p - vec2(0.0, 0.03)) - vec2(0.95, 0.53)); float sd = 0.6 * exp(-length(e) * 13.0) + uTrayOn * 0.6 * exp(-max(0.0, length(p - vec2(0.95, 0.42)) - 0.5) * 13.0);
+        diffuseColor.rgb *= 1.0 - min(0.8, sd); }`);
+    if (!isLite()) { f = after(f, '#include <roughnessmap_fragment>', 'roughnessFactor = clamp(roughnessFactor + 0.35 * (vn(vP.xz * 5.0) - 0.4), 0.2, 1.0);');
+      f = after(f, '#include <clearcoat_normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * vec3(sl.x, 0.0, sl.y));\n#ifdef USE_CLEARCOAT\nclearcoatNormal = normalize(clearcoatNormal + mat3(viewMatrix) * vec3(sl.x, 0.0, sl.y) * 0.4);\n#endif'); }
+    sh.fragmentShader = f;
+  };
+  mat.customProgramCacheKey = () => 'boards' + isLite();
+  return mat;
+}
+
+/* THE LIGHT THROUGH THE GLASS. The back bar's lamps stand behind the drink, so what comes through it lands on the counter toward you: a bright web in the
+   drink's own colour that draws together to a point and spreads again, and moves as the drink does. Under the glass, its shade. Nothing is worked out ray by
+   ray: it is the shape such light has, drawn on one flat piece. A dark stout lets little through. */
+function throwLight() {
+  const u = { uCol: { value: new THREE.Color(1, 1, 1) }, uK: { value: 0 }, uT: { value: 0 }, uR: { value: 0.2 }, uWave: { value: 0 } }, W = 0.95;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, W * 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, uniforms: u,
+    vertexShader: `varying vec2 vQ; void main() { vQ = position.xy * vec2(1.0, -1.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `varying vec2 vQ; uniform vec3 uCol; uniform float uK, uT, uR, uWave;
+      float web(vec2 p, float t) { float a = 0.0; for (int i = 0; i < 3; i++) { float f = float(i); p += 0.22 * vec2(sin(p.y * 2.3 + t + f * 1.7), cos(p.x * 2.1 - t * 0.8 + f * 2.3)); a = max(a, pow(1.0 - abs(sin(p.x * 2.6 + p.y * (1.1 + f * 0.6) + f * 1.9)), 3.0)); } return a * a; }
+      void main() {
+        const vec2 D = vec2(0.17, 0.985); float d = length(vQ), u = dot(vQ, D) - uR * 0.7, v = dot(vQ, vec2(D.y, -D.x)), n = u / uR;
+        float shade = 0.6 * exp(-max(0.0, d - uR) * 16.0);
+        /* how wide the light is at u: it closes to a point one glass away and opens again */
+        float w = uR * (0.24 + 0.95 * abs(1.0 - n / 1.6)), in1 = 1.0 - smoothstep(0.55, 1.05, abs(v) / w), on = smoothstep(0.0, 0.25, n) * (1.0 - smoothstep(2.0, 3.9, n)) * smoothstep(uR * 0.98, uR * 1.08, d);
+        float rim = exp(-pow((abs(v) - w * 0.86) / (0.014 + 0.03 * abs(1.0 - n / 1.6)), 2.0)), hot = exp(-pow((n - 1.6) / 0.42, 2.0)) * exp(-pow(v / (uR * 0.16), 2.0));
+        float a = on * (in1 * (0.16 + 0.8 * web(vec2(v, u) / uR * (1.9 + uWave * 0.5), uT * (0.6 + uWave * 1.6))) / (0.45 + w / uR) + rim * 0.4 + hot * 0.45) * 0.85 * uK;
+        gl_FragColor = vec4(uCol * a, shade * (1.0 - min(1.0, a)));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }));
+  mesh.rotation.x = -Math.PI / 2; mesh.renderOrder = 1; const hsl = new THREE.Color();
+  return { mesh, show(at, r, col, f, wave, t) {
+    mesh.position.set(at.x, 0.0465, at.z); u.uR.value = r; u.uT.value = t; u.uWave.value = wave;
+    hsl.copy(col || hsl.set(0xffffff)); const hi = Math.max(hsl.r, hsl.g, hsl.b); u.uCol.value.setRGB(0.12 + hsl.r / hi, 0.1 + hsl.g / hi * 0.9, 0.06 + hsl.b / hi * 0.8);
+    u.uK.value = col ? 0.25 + Math.min(1, f * 1.3) * 0.75 * Math.min(1, hi * 1.6) : 0.22;
+  } };
 }
