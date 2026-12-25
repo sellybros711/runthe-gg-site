@@ -98,12 +98,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   (`handsOf`), `economy.goal.perHand` seats each (`goalOfNight`). The next step uses the same sum: more seats than
   hands can serve means the next pair of hands comes before anything else, someone who pours is always the first
   hire, and a rack smaller than the room is topped up (`glasses` step).
-- **You set tomorrow's prices, one setting each for beer, mixed drinks and food** (the owner, 2026-12-09: "I like 1
-  also"; 2026-12-10: "Each"). After hours, on the Menu tab (`price` command, kept on the bar as `prices`). Cheap, fair
-  or pricey (`CONFIG.prices.levels`): a level moves what a drink sells for (`priceOf`, and so its tip), how much
-  guests lean to that group, how long they wait for it, how many walk in, what they rate you, and how many they
-  stay for (the purse). Mixed drinks is everything poured that is not a beer. Any price shown is the one `priceOf`
-  charges. A setting the game does not know loads as fair (`upgradeBar`).
+- **Every drink and plate has its own price** (the owner, 2026-12-25: "A price for each drink"; it was one setting a group until then). See "The menu
+  is a thing from the pub".
 - **A job can have a second pair of hands** (`server2`, `bartender2`, each with `same`). It opens once the first is
   filled, one ad for the job fills either (`slotFor`), and it shares the first's uniform and training. A new slot is a
   full entry in `CONFIG.hires` and `CONFIG.train`, because saves and the server check hires by their key.
@@ -308,8 +304,9 @@ darts", "Tables need to be cleaned and glasses need to be collected but you shou
 
 - TWO SETS OF RULES, ONE `sim.js`. A night says which it is on in the first line of its log (`[0, 'rules', 2]`), and a log with no such line was begun
   before there was one and is played on 1, on the page and on the server. `CONFIG.before` holds the numbers that changed, `cfgFor` puts them back, `S.rules`
-  is unset on an old night. `bar/test/old-nights.json` was played by the old game: `rules.test.mjs` wants every one the same to the checksum. A change to what a
-  night does needs `S.rules` 3 and this again. Never change what 1 or 2 does to a night already played.
+  is unset on an old night. `bar/test/old-nights.json` was played by the old game: `rules.test.mjs` wants every one the same to the checksum. RULES 3 (2026-12-25) are
+  a price for each drink, held the same way by `old-nights2.json` and `menu.test.mjs`. A change to what a night does needs `S.rules` 4 and this again. Never change
+  what 1, 2 or 3 does to a night already played. `begin` in `main.js` puts a night not begun yet on today's rules.
 - COUNTER SERVICE. A guest keeps `seat` all visit and may be away from it: `place` at the bar or the food window (`placesOf` in `map.js`), `spot` at something
   to do (`funSpots`). A stool orders from the stool. A table sends ONE up for a `round`. `standAt` is the only place that says where you serve somebody.
 - ONE TAP IS WHATEVER COMES NEXT with that guest (`meet`): take it, go and pour it, hand it over. A single drink is walked over by itself when it is poured.
@@ -729,6 +726,29 @@ and one guitar, and later a DJ, a comic and a four piece band ("Let's do all of 
 - THE DOG'S NAME (`petname`, `called`) goes through `cleanName`, the same as the pub's. Nothing left of it is no name.
 - It loads late: `acts.js` on the first night with an act, `staff.js`, `book.js` and `piece.js` a little after
   the pub is up, `gift.js` with its panel.
+
+## The menu is a thing from the pub
+
+The owner, 2026-12-25: "I want to have a legit interactive stylized menu where you can adjust the things you sell plus their prices". Asked, the owner said: the look
+"Both, by pub type", "A price for each drink", and yes to all four of taking drinks off and on, food with its prices, a special, and a house drink you name. `menu.js`
+draws it, the rules are in `sim.js` ("THE MENU'S OWN HAND"), the numbers `CONFIG.prices`. `bar/test/menu.test.mjs` holds it. Keep true:
+
+- IT IS THE MENU, NOT A FORM ABOUT ONE. A dive, a sports bar and a party spot have a chalkboard in a wooden frame. A pub, a lounge, a wine bar and a cocktail bar have
+  a card in a leather folder (`LOOKS`). It is dressed as it is opened (`dress`), stays so while it is read, and a new look says why in one line, once.
+- THE CHALK HAND is drawn in strokes in `menu.js` (`LETTERS`): no font, so it is the same on every phone and a price is written before your eyes. A character it does not
+  have needs strokes. Every word is there for a screen reader too. The slate, the paper, the leather and the wood are painted once each on a small canvas.
+- EVERYTHING ABOUT ONE ITEM OPENS UNDER ITS LINE, on the menu itself. What a line pours is changed there: a line always pours something, so off means something else on.
+- `layout.board` IS ALL OF IT: `marks` (dollars over or under the listed price), `star` (tomorrow's special), `own` ({ d, n }, the one house drink). Commands, after hours:
+  `mark` (a drink, whole dollars), `marks` (a section, a level), `star`, `dub`. `price` is what an older page sends and still sets a group. It holds from night to night.
+- A PRICE IS FELT AS A SHARE OF THE LISTED ONE (`biteOf`), times how much that crowd minds that kind of drink (`feel`), less for what they love. From that one number come
+  orders, tips, patience, stars and rounds (`priceMood`), and nothing jumps. At the listed price every one of them is exactly what it was before.
+- NO SETTING WINS. Listed is a fine menu. The cheapest and the dearest both lose. Moving a number in `bite` or `feel` means running both kinds of pub again: early and late.
+- WHAT THE GUESTS SAY about a price on the menu is worked out with the same `biteOf` the night uses. Never write a line that is not.
+- THE HOUSE NAME IS THE PAGE'S (`christen` in `play.js`): it is put on `CONFIG.drinks` here, so every label has it. No rule reads a name. It goes through `nameOk` where the
+  command is applied and in `claimable`, like the pub's own.
+- The special is seen in the room: a slate tent on the bar and the board out front (`room.js`). No draw call.
+- It loads late with the Staff page, and is there before the tab can be opened.
+- No real brands on it, or anywhere (the red bitter and the orange aperitif had real names until 2026-12-25). The ids are old and stay, saves use them.
 
 ## The weather dresses the night and changes no rule
 

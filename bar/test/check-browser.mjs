@@ -14,6 +14,7 @@
  *   the pour: the camera drops to the glass; holding the button fills it, letting go puts it on the tray
  *   a whole night played by the goal line bot ends on the night's card;
  *   lock up, buy from the shop after hours (an upgrade, a level), furnish (a floor, a four-top), open tomorrow, and it is night 2
+ *   the menu is a chalkboard in a dive and a card in a wine bar: a price nudged, a special, a house drink named, a beer swapped, all on the menu
  *   a refresh keeps the bar (on the device); a party in line at the door shows on the chalk chip;
  *   cash left at a seat shows as its sum on the Clear chip
  *   after close the five tabs stand at the bottom (a column on a sideways phone), a thumb wide and clear of the safe area at three sizes, and are not there
@@ -48,6 +49,11 @@ const problems = [], notes = [];
 /* A LATE PUB, the most there is to draw: every wall knocked out, every upgrade bought, every piece at level 10, one of
    each thing to furnish with, a full crew, every regular's keepsake and every coaster on the wall */
 const LATE_MAX = 130;
+/* HOW LONG THE LATE PUB'S LOADING SCREEN MAY TAKE HERE. Nearly all of it is one task of 15 s and more: the software renderer making the first room's shaders, which no
+   phone does this way. Measured 2026-12-25 with every late file failing twice: 24 s on four cores, 36 to 50 on two with the page held back four times, 55 to 65 on one
+   core, and 140 to 193 on one core held back four or six times. The retries are a few seconds of it. 90 s was less than a runner short of cores can need: this is half
+   as much again as the slowest seen */
+const LATE_UP = 300000;
 const START_KB = 496;   // a new pub. 640 until 2026-12-24, when the start was cut from 603 to 480
 const FULL_KB = 531;    // a pub that owns any of the twelve pieces has them behind the loading screen too, so nothing turns up late: 516 now
 const latePub = () => {
@@ -777,7 +783,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
         const N = 48, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }), out = [];
         const drawn = async (el) => { if (el.tagName === 'IMG') return el; const im = new Image(), k = el.cloneNode(true); k.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); k.setAttribute('width', N); k.setAttribute('height', N); im.src = 'data:image/svg+xml,' + encodeURIComponent(k.outerHTML); await im.decode(); return im; };
         for (const el of document.querySelectorAll('#decoList .item, #decoList .staff.on, #decoList .youCard')) {
-          const kind = ['up', 'lv', 'expand', 'item', 'style', 'wear', 'menu', 'glass'].find(k => el.dataset[k] != null) || (el.dataset.none || el.tagName === 'BUTTON' ? '' : 'face');
+          const kind = ['up', 'lv', 'expand', 'item', 'style', 'wear', 'glass'].find(k => el.dataset[k] != null) || (el.dataset.none || el.tagName === 'BUTTON' ? '' : 'face');
           if (!kind) continue;
           const name = (el.querySelector('b') || el).textContent, key = el.dataset[kind] || '', chip = el.querySelector('.sw'), pic = el.querySelector('img[data-snap], .ic svg');
           /* a colour to wear is a chip of that colour, and nothing else is */
@@ -812,7 +818,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await tapIt('short'); ok(await worn('short'), name + ': the old haircut did not go back on'); await tapIt('quiff'); ok(await worn('quiff') && was - await cash() === CONFIG.wardrobe.hair.quiff.cost, name + ': a haircut was paid for twice');
     ok(await page.evaluate(() => window.__same === document.querySelector('#decoList [data-wear="hair:quiff"] img') && window.__same.naturalWidth > 0), name + ': putting something on drew its picture again');
   }
-  const wantRows = { item: Object.values(CONFIG.items).filter(d => !d.given).length, lv: 8, style: Object.values(CONFIG.styles).reduce((n, o) => n + Object.keys(o).length, 0), wear: CONFIG.wardrobe.order.reduce((n, k) => n + Object.values(CONFIG.wardrobe[k]).filter(w => !w.gift).length, 0), expand: Object.keys(CONFIG.expand).length, up: 5, menu: 5, glass: 2, face: 1 };
+  const wantRows = { item: Object.values(CONFIG.items).filter(d => !d.given).length, lv: 8, style: Object.values(CONFIG.styles).reduce((n, o) => n + Object.keys(o).length, 0), wear: CONFIG.wardrobe.order.reduce((n, k) => n + Object.values(CONFIG.wardrobe[k]).filter(w => !w.gift).length, 0), expand: Object.keys(CONFIG.expand).length, up: 5, glass: 2, face: 1 };
   ok(Object.keys(wantRows).every(k => (seenRows[k] || 0) >= wantRows[k]), name + ': the shop walk missed rows (' + JSON.stringify(seenRows) + ' of ' + JSON.stringify(wantRows) + ')');
   /* A PICTURE THAT IS STILL BEING MADE leaves its place as it will be, and comes up softly: never a box that grows or a thing that blinks on. Read on the
      Levels, Walls and Look pages with the pictures held back, and again with them in */
@@ -856,7 +862,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForTimeout(250);
   ok(await page.evaluate(() => /Tomorrow is Tuesday/.test(document.getElementById('decoList').textContent) && !!document.querySelector('button.item[data-book="trivia"].locked')), name + ': the Events tab did not show tomorrow, or trivia opened too early');
   ok(await page.evaluate(() => { const c = window.__bar.ctx().cfg; return document.getElementById('decoList').textContent.includes('Rent is $' + c.rent.base + ', every ' + c.week.days[c.rent.day]); }), name + ': the Events tab does not say what the rent is and when');
-  ok(await page.evaluate(() => /Super Bowl Sunday/.test(document.getElementById('decoList').textContent) && /3 TVs \(you have 0\)/.test(document.getElementById('decoList').textContent)), name + ': the big nights list does not show what the Super Bowl needs');
+  ok(await page.evaluate(() => /Big Game Sunday/.test(document.getElementById('decoList').textContent) && /3 TVs \(you have 0\)/.test(document.getElementById('decoList').textContent)), name + ': the big nights list does not show what the Big Game needs');
   /* the menu: every line, what each pours, and a drink that is not open yet says what it needs */
   /* staff (the owner, 2026-12-10: the hiring agent): an ad for a barback is paid for tonight, and nothing opens. The
      Staff tab says the ad is out and that the agent brings the list tomorrow. */
@@ -868,18 +874,39 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(posted.out && !posted.list && !posted.open && posted.says && !posted.again, name + ': posting an ad did not wait for the agent (' + JSON.stringify(posted) + ')');
   ok(await page.evaluate(() => !!document.querySelector('#decoList button.item[data-glass="pint"]')), name + ': the Staff tab does not sell pints');
   await tap('#decoTabs button[data-top="menu"]', () => !!document.querySelector('#decoSub button[data-tab="menu"]'));
-  await tap('#decoSub button[data-tab="menu"]', () => document.querySelectorAll('#decoList .ln').length === Object.keys(window.__bar.ctx().cfg.menu.lines).length);
-  ok(await page.evaluate(() => /Tap 1\s*Lager/.test(document.querySelector('#decoList .ln[data-line="tap0"]').textContent) && /nights in/.test(document.querySelector('button.item[data-menu="tap0:wheat"]').textContent) && !!document.querySelector('button.item[data-menu="tap0:wheat"].locked')), name + ': the menu does not show the lines, or the wheat beer is not locked with its checklist');
-  /* tonight's prices (the owner, 2026-12-10: one setting each): a group that is on the menu has three buttons, the
-     line under it shows a real drink at the price the game will charge, and the setting is the sim's. The height is the
-     laid out one: on a list resting between two pixels the screen's own reads 43.99997 for a 44 px button */
-  const pr = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#decoList .prow .sg.on')].map(b => b.dataset.price), food: !!document.querySelector('button.sg[data-price="food:fair"]'), h: Math.min(...[...document.querySelectorAll('#decoList .prow .sg')].map(b => b.offsetHeight)) }));
-  ok(pr.rows.includes('beer:fair') && !pr.food && pr.h >= 44, name + ': the Menu tab does not open on fair prices for what the pub sells (' + JSON.stringify(pr) + ')');
-  await tap('button.sg[data-price="beer:dear"]', () => window.__bar.state().prices.beer === 'dear');
-  await page.waitForFunction(() => { const b = document.querySelector('button.sg[data-price="beer:dear"]'); return b && b.classList.contains('on'); }, null, { timeout: 5000 }).catch(() => {});
-  ok(await page.evaluate(() => { const c = window.__bar.ctx().cfg, S = window.__bar.state(); return S.prices.beer === 'dear' && document.querySelector('#decoList .prow').textContent.includes('$' + Math.round(c.drinks.lager.price * c.prices.levels.dear.price) + '.'); }), name + ': pricing beer up did not take, or the row does not show the price the game charges');
-  await tap('button.sg[data-price="beer:fair"]', () => !window.__bar.state().prices.beer);
-  await tap('#decoList .ln[data-line="shot"]', () => !!document.querySelector('button.item[data-menu="shot:tequila"]'));
+  /* THE MENU IS A THING FROM THE PUB (the owner, 2026-12-25: "a legit interactive stylized menu"): a dive's is a chalkboard. What each line pours is on it at the
+     price the game will charge, what is still to come is faint, and one line opens on the board itself with a price to nudge, the star, a name and what else could go on */
+  await tap('#decoSub button[data-tab="menu"]', () => !!document.querySelector('#decoList .mnu .mL'));
+  const row = (d) => page.evaluate((d) => { const r = document.querySelector('.mIt[data-d="' + d + '"]'); return r ? { t: r.querySelector('.mL').textContent.replace(/\s+/g, ' '), cls: r.className, open: !!r.querySelector('.mD'), all: r.textContent } : null; }, d);
+  const said = (d, re) => page.waitForFunction(([d, re]) => { const r = document.querySelector('.mIt[data-d="' + d + '"]'); return !!r && new RegExp(re).test(r.textContent); }, [d, re], { timeout: 8000 }).then(() => true, () => false);
+  const board = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__bar.state().layout.board)));
+  const thin = async (where) => { const l = await page.evaluate(() => [...document.querySelectorAll('.mnu button, .mnu input')].filter(b => b.offsetWidth && (b.offsetHeight < 44 || b.offsetWidth < 44)).map(b => (b.textContent || b.id).slice(0, 30) + ' ' + b.offsetWidth + 'x' + b.offsetHeight)); ok(!l.length, name + ': too small to tap on the menu ' + where + ': ' + l.join(', ')); };
+  { const r = await page.evaluate(() => ({ chalk: document.querySelector('.mnu').classList.contains('mck'), head: document.querySelector('.mHead').textContent, foot: document.querySelector('.mFoot').textContent, wide: document.querySelector('.mnu').scrollWidth - document.querySelector('.mnu').clientWidth, soon: document.querySelectorAll('.mSec.soon').length })), lager = await row('lager'), pils = await row('pils');
+    ok(r.chalk && r.head.includes(await page.evaluate(() => window.__bar.state().layout.name)) && /reads as a dive/.test(r.foot) && r.soon > 0, name + ': the menu of a dive is not its chalkboard (' + JSON.stringify(r) + ')'); ok(r.wide <= 1, name + ': the menu is wider than its sheet by ' + r.wide);
+    ok(lager && /Lager/.test(lager.t) && lager.t.includes('$' + CONFIG.drinks.lager.price) && /Tap 1/.test(lager.t), name + ': the menu does not say what tap 1 pours, and for how much (' + JSON.stringify(lager) + ')');
+    ok(pils && /mlk/.test(pils.cls) && /Needs the TV/.test(pils.t), name + ': a beer that is still to come does not say what it needs (' + JSON.stringify(pils) + ')'); }
+  await thin('closed');
+  await tap('.mL[data-open="lager"]', () => !!document.querySelector('.mIt[data-d="lager"] .mD')); await thin('with a drink open'); await words('on the menu, a drink open');
+  ok(/about right/.test((await row('lager')).all), name + ': the guests have nothing to say about the listed price');
+  await tap('.mnu [data-by="1"]', () => window.__bar.state().layout.board.marks.lager === 1);
+  ok((await board()).marks.lager === 1 && await said('lager', '\\$' + (CONFIG.drinks.lager.price + 1) + '[\\s\\S]*Listed at \\$' + CONFIG.drinks.lager.price), name + ': a dollar more did not take, or the menu does not say it');
+  await tap('.mnu [data-by="1"]', () => window.__bar.state().layout.board.marks.lager === 2); ok(await said('lager', 'steep'), name + ': nobody minds a dear lager');
+  await tap('.mnu [data-star]', () => window.__bar.state().layout.board.star === 'lager'); await page.waitForFunction(() => /Lager/.test(document.querySelector('.mSpec').textContent), null, { timeout: 5000 }).catch(() => {});
+  ok((await board()).star === 'lager' && await page.evaluate(() => /Lager \$7/.test(document.querySelector('.mSpec').textContent)), name + ': the special is not on the menu');
+  /* the house drink: a name we will not put up is refused where it is typed, a good one is what the drink is called everywhere */
+  await tap('.mnu [data-sub="name"]', () => !!document.getElementById('houseName')); await page.fill('#houseName', 'Sh1t Beer'); await tap('.mnu [data-name]', () => !document.querySelector('.mName .no').hidden); ok(!(await board()).own && await page.evaluate(() => !document.querySelector('.mName .no').hidden), name + ': a foul name went on the menu, or nobody said why not');
+  await page.fill('#houseName', 'Corner Gold'); await tap('.mnu [data-name]', () => !!window.__bar.state().layout.board.own); ok(await said('lager', 'Corner Gold[\\s\\S]*our Lager') && await page.evaluate(() => window.__bar.ctx().cfg.drinks.lager.name === 'Corner Gold'), name + ': the house drink does not go by its name');
+  /* off, and something else on in its place. The special goes with it */
+  await tap('.mnu [data-sub="off"]', () => !!document.querySelector('.mPick [data-put="tap0:dark"]')); await tap('.mPick [data-put="tap0:dark"]', () => (window.__bar.state().layout.menu || {}).tap0 === 'dark'); ok(await said('dark', 'Tap 1') && (await board()).star === null, name + ': the dark beer did not go on tap 1');
+  await page.waitForTimeout(500); await page.evaluate(() => { const b = document.querySelector('.mL[data-open="lager"]'); if (b) b.click(); }); await page.evaluate(() => { const b = document.querySelector('[data-put="tap0:lager"]'); if (b) b.click(); }); ok(await said('lager', 'Tap 1'), name + ': the lager did not go back on');
+  await tap('.mnu .mHappy', () => window.__bar.state().promo.happy === 1); await page.waitForTimeout(250); ok(await page.evaluate(() => document.querySelector('.mHappy').getAttribute('aria-pressed') === 'true'), name + ': happy hour is not on'); await tap('.mnu .mHappy', () => !window.__bar.state().promo.happy);
+  await page.waitForTimeout(250); await tap('.mnu [data-all="beer"]', () => !!document.querySelector('[data-level="beer:fair"]')); await thin('with all the prices of a section'); await tap('[data-level="beer:fair"]', () => !Object.keys(window.__bar.state().layout.board.marks).length); ok(!Object.keys((await board()).marks).length, name + ': all beers did not go back to the listed price');
+  /* the pub reads as something else: a printed card in leather the next time it is opened, with one line to say why */
+  await page.evaluate(() => { const S = window.__bar.state(); window.__was = S.built; S.built = { ...S.built, wine: 1, boards: 1 }; S.layout.menu = { ...(S.layout.menu || {}), wine0: 'cab', wine1: 'pinot' }; document.getElementById('decoClose').click(); }); await page.waitForTimeout(400);
+  await openTab('menu'); await page.evaluate(() => document.querySelector('#decoSub button[data-tab="menu"]').click()); await page.waitForTimeout(700);
+  { const r = await page.evaluate(() => ({ card: document.querySelector('.mnu').classList.contains('mcd'), why: (document.querySelector('.mWhy') || {}).textContent, wide: document.querySelector('.mnu').scrollWidth - document.querySelector('.mnu').clientWidth })); ok(r.card && /reads as a wine bar now/.test(r.why || '') && r.wide <= 1, name + ': a wine bar did not get its card (' + JSON.stringify(r) + ')'); }
+  await tap('.mL[data-open="amber"]', () => !!document.querySelector('.mIt[data-d="amber"] .mD')); await thin('on the card'); await words('on the card, a drink open');
+  await page.evaluate(() => { const S = window.__bar.state(); S.built = window.__was; delete S.layout.menu.wine0; delete S.layout.menu.wine1; window.__bar.state().layout.board.own = null; document.getElementById('decoClose').click(); }); await page.waitForTimeout(400); await openTab('menu');
   await tap('#decoTabs button[data-top="furnish"]', () => !!document.querySelector('#decoSub button[data-tab="look"]'));
   ok(await page.evaluate(() => [...document.querySelectorAll('#decoSub button')].every(b => b.getBoundingClientRect().height >= 44)), name + ': the pages under a tab are too small to tap');
   await tap('#decoSub button[data-tab="look"]', () => !!document.querySelector('button.item[data-style="floor:tile"]'));
@@ -1164,19 +1191,21 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await p2.waitForTimeout(6000); { const L = await p2.evaluate(() => window.__late); ok(L.street > 3 && !L.bare && !L.flips, name + ': the street was shown without this pub\'s own pieces, or they turned up while it was on screen (' + JSON.stringify(L) + ')'); }
     /* EVERY LATE FILE FAILS TWICE, and an address that failed goes on failing: some browsers never ask the network again for a module that did not
        load, so a second go by the same address is no second go (late.js). Played out here, so it is the same in any browser. A tap on Play
-       waits through it and goes ahead, and the rest gets here too. */
+       waits through it and goes ahead, and the rest gets here too.
+       LATE is every file a start can need: `touch` because play.js will not run without it, `liquid` because the pour's close-up will not, and `menu` because a pub
+       left after hours opens on the shop. Not `gift` or `rail`: a panel and a switch ask for those. */
     {
-      const LATE = ['play', 'icons', 'playstyle', 'juice', 'bot', 'tomorrow', 'pieces2', 'art2', 'pov', 'ready', 'snap', 'staff', 'acts', 'book', 'piece', 'living', 'cast', 'guide', 'wardrobe'], tries = new Map(LATE.map(f => [f, new Set()])), came = new Set(), re = /\/bar\/([a-z0-9]+)\.js\?/;
+      const LATE = ['play', 'icons', 'playstyle', 'juice', 'bot', 'tomorrow', 'pieces2', 'art2', 'pov', 'ready', 'snap', 'staff', 'acts', 'book', 'piece', 'living', 'cast', 'guide', 'wardrobe', 'touch', 'liquid', 'menu'], tries = new Map(LATE.map(f => [f, new Set()])), came = new Set(), re = /\/bar\/([a-z0-9]+)\.js\?/;
       const trip = (r) => { const u = r.request().url(), f = (re.exec(u) || [])[1], t = tries.get(f); if (!t) return r.continue(); if (!t.has(u) && t.size >= 2) { came.add(f); return r.continue(); } if (!came.has(f)) t.add(u); return t.has(u) ? r.abort() : r.continue(); };
-      await p2.route(re, trip); await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 90000 }); await p2.evaluate(() => document.getElementById('hPlay').click());
-      const inside = await p2.waitForFunction(() => !window.__bar.home() && !!document.querySelector('#decoTabs svg'), null, { timeout: 60000 }).then(() => true, () => false), told = () => LATE.filter(f => !came.has(f)).map(f => f + ' (' + tries.get(f).size + ' addresses)').join(', ');
+      await p2.route(re, trip); await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: LATE_UP }); await p2.evaluate(() => document.getElementById('hPlay').click());
+      const inside = await p2.waitForFunction(() => !window.__bar.home() && !!document.querySelector('#decoTabs svg'), null, { timeout: 120000 }).then(() => true, () => false), told = () => LATE.filter(f => !came.has(f)).map(f => f + ' (' + tries.get(f).size + ' addresses)').join(', ');
       ok(inside && came.has('play') && came.has('icons'), name + ': Play did not wait for a night that failed to load. Not here: ' + told());
-      for (let i = 0; i < 600 && came.size < LATE.length; i++) await p2.waitForTimeout(100);
+      for (let i = 0; i < 1500 && came.size < LATE.length; i++) await p2.waitForTimeout(100);
       ok(came.size === LATE.length, name + ': a late file that failed twice never came: ' + told()); await p2.unroute(re, trip);
     }
     /* a tap the moment the home is up, with the network slow: down at once, a calm wait past a third of a second, and then a finished room */
     for (const how of ['you', 'play']) {
-      const net = await c2.newCDPSession(p2); await net.send('Network.enable'); await net.send('Network.setCacheDisabled', { cacheDisabled: true }); await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 90000 });
+      const net = await c2.newCDPSession(p2); await net.send('Network.enable'); await net.send('Network.setCacheDisabled', { cacheDisabled: true }); await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: LATE_UP });
       await net.send('Network.emulateNetworkConditions', { offline: false, latency: 300, downloadThroughput: 60 * 1024, uploadThroughput: 1e5 });
       const at = await p2.evaluate((how) => { const b = document.querySelector(how === 'play' ? '#hPlay' : '#hTabs [data-ht="you"]'), r = b.getBoundingClientRect(); b.click(); return { press: b.classList.contains('press'), busy: b.getAttribute('aria-busy'), wide: r.width, h: r.height }; }, how);
       if (how === 'play') {

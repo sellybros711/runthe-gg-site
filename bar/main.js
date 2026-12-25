@@ -1,12 +1,12 @@
 /* Run The Pub: the boot, the home screen and the loop.
  *
  * The page opens on the home, so what is here is what the home needs: the pub and its account, the scene, and the panels. (WHY.md) */
-import { CONFIG, GAME } from './config.js?v=87';
-import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, traySize } from './sim.js?v=106';
-import { createStore } from './store.js?v=99';
-import { createRenderer, wearOpts } from './render.js?v=159';
-import { isLate, newModels, loadNew, holdNew } from './room.js?v=102';
-import { late } from './late.js?v=1';
+import { CONFIG, GAME } from './config.js?v=90';
+import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, traySize } from './sim.js?v=108';
+import { createStore } from './store.js?v=101';
+import { createRenderer, wearOpts } from './render.js?v=161';
+import { isLate, newModels, loadNew, holdNew } from './room.js?v=105';
+import { late } from './late.js?v=2';
 import { createSound } from './sound.js?v=29';
 
 const $ = (id) => document.getElementById(id);
@@ -46,7 +46,7 @@ const lateIn = (b, ms) => !hasLate(b) || newModels(true) ? Promise.resolve() : a
 /* WHAT A NIGHT NEEDS (`play.js`): the HUD, the chips, the cards, the shop, and its half of the styles (`playstyle.js`). (WHY.md) */
 let play = null, playComing = null, setOutNow = false;
 const needPlay = () => {
-  if (!playComing) { for (const f of ['./guide.js?v=14', './icons.js?v=33', './playstyle.js?v=14', './juice.js?v=1', './bot.js?v=104', './tomorrow.js?v=50', './living.js?v=11', './cast.js?v=8', './touch.js?v=4']) late(f); playComing = late('./play.js?v=14').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest
+  if (!playComing) { for (const f of ['./guide.js?v=16', './icons.js?v=34', './playstyle.js?v=16', './juice.js?v=1', './bot.js?v=106', './tomorrow.js?v=52', './living.js?v=13', './cast.js?v=11', './touch.js?v=6'].concat(S && /^(after|closed)$/.test(S.phase) ? ['./staff.js?v=35', './piece.js?v=35', './menu.js?v=1'] : [])) late(f); playComing = late('./play.js?v=16').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest, and a pub that is shut opens on the shop
   return playComing;
 };
 const hub = {
@@ -96,8 +96,9 @@ function keepMid() {
 addEventListener('pagehide', () => { keepMid(); store.sendMid(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { keepMid(); store.sendMid(true); } });
 function begin() {
-  ctx = makeCtx(bar, CONFIG);
-  S = startNight(bar, CONFIG);
+  const now = { ...bar, rules: CONFIG.rules };   // a night not begun is on today's rules, whatever the pub was stored with. One under way keeps its own (`resume`)
+  ctx = makeCtx(now, CONFIG);
+  S = startNight(now, CONFIG);
   /* a night left part way through (a refresh, a closed tab) picks up where it was */
   let back = false;
   const m = store.mid();
@@ -132,7 +133,7 @@ let openingDecided = false, holdOpen = true;
 /* The studio (snap.js) is asked for with the first picture somebody opens, not at the start. A key names a picture. */
 const snap = (() => {
   let real = null, coming = null; const waiting = new Set();
-  const load = () => (coming = coming || late('./snap.js?v=133').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
+  const load = () => (coming = coming || late('./snap.js?v=135').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
   /* pictures by name, made before they are shown */
   const ready = (keys, slow) => load().then(() => real.ready(keys, slow));
   return {
@@ -274,7 +275,7 @@ function paintHome() {
 let guestGifts = false, giftWait = false, giftWon = null, giftNote = '';
 /* what is drawn on the panel is its own file (gift.js), asked for when the panel is first opened */
 let gifts = null, giftComing = null;
-const loadGifts = () => (giftComing = giftComing || needPlay().then(() => late('./gift.js?v=33')).then((M) => { gifts = M.createGifts({ get S() { return S; }, get bar() { return bar; }, get won() { return giftWon; }, get wait() { return giftWait; }, get note() { return giftNote; }, $, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, sound }); if (homeOn && homeTab === 'gift') paintHome(); }));
+const loadGifts = () => (giftComing = giftComing || needPlay().then(() => late('./gift.js?v=35')).then((M) => { gifts = M.createGifts({ get S() { return S; }, get bar() { return bar; }, get won() { return giftWon; }, get wait() { return giftWait; }, get note() { return giftNote; }, $, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, sound }); if (homeOn && homeTab === 'gift') paintHome(); }));
 function paintGift(signed, gf) { if (gifts) gifts.paint(signed, gf); else loadGifts(); }
 /* OPEN TODAY'S: the server says yes, the gift goes in the night, and then it is a moment */
 async function openGift() {
@@ -302,7 +303,7 @@ async function askGuestGifts() {
 }
 /* THE WARDROBE (wardrobe.js), after the room's own pieces when both are wanted at once. (WHY.md) */
 let ward = null, wardComing = null, homeRack = null, wardSlow = false;
-const loadWard = () => (wardComing = wardComing || late('./wardrobe.js?v=11').then((M) => { ward = M.createWardrobe({ get S() { return S; }, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, gifts: () => (auth() ? !!store.gift() : guestGifts) }); homeRack = ward.box('home', { turned: (r) => { rack = r; } }); return ward; }));
+const loadWard = () => (wardComing = wardComing || late('./wardrobe.js?v=13').then((M) => { ward = M.createWardrobe({ get S() { return S; }, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, gifts: () => (auth() ? !!store.gift() : guestGifts) }); homeRack = ward.box('home', { turned: (r) => { rack = r; } }); return ward; }));
 let wardAsked = false;
 function wardUp() {
   if (homeRack && homeRack.up) return true;
@@ -346,7 +347,7 @@ $('hOver').addEventListener('click', () => {
 /* THROUGH THE DOOR. (WHY.md) */
 const playing = () => !!(S.show || (S.event && CONFIG.events[S.event].host));
 const allIn = () => !!play && (!hasLate(bar) || !!newModels(true)) && renderer.povIn() && (!playing() || !!renderer.show()) && play.restIn();
-const goingIn = () => needPlay().then(() => Promise.all([lateIn(bar, 9000), atMost(renderer.loadPov(), 6000), playing() && atMost(renderer.loadShow(), 6000), atMost(play.needRest(), 6000)]));
+const goingIn = () => (renderer.loadPov(), needPlay()).then(() => Promise.all([lateIn(bar, 9000), atMost(renderer.loadPov(), 6000), playing() && atMost(renderer.loadShow(), 6000), atMost(play.needRest(), 6000)]));
 let going = false;
 function playFromHome() {
   const go = () => { going = false; if (!homeOn) return; setOut(); hideHome(); if (openingDecided) maybeOpening(); backToIt(); };
