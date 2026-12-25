@@ -462,6 +462,8 @@ fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, s
   one set of points), and the sky one. Measured on a wide screen: 84 for a new pub, 94 mid, 106 for the widest at
   level 10 and 115 with that one furnished and staffed.
 - The Look panel goes inside, because you pick clothes by looking at yourself.
+- A PUB LEFT WITH A GLASS UNDER THE TAP still has the street for its home and you in its Look panel: the pour is never drawn while the page has its own camera (`ui.movie`).
+  It is there again in the first frame back in.
 
 ## The next view is ready before you are taken to it
 

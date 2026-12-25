@@ -5,7 +5,7 @@
  * alone, so a test can ask it. `createGlow` finds each thing's shape as the camera sees it and draws the light round it, all of them in one draw call.
  * `play.js` asks for this file, puts the little names over the glow, and sends the commands. Nothing here changes a night. */
 import * as THREE from './three.min.js?v=1';
-import { glassFor, groupLines, groupOf, stationOpen, covers, owes, dirty, messCovered, standAt, canBell, bellFor, agentIn, cashSeat } from './sim.js?v=110';
+import { glassFor, groupLines, groupOf, stationOpen, covers, owes, dirty, messCovered, standAt, canBell, bellFor, agentIn, cashSeat } from './sim.js?v=111';
 import { placeOf } from './map.js?v=51';
 
 /* still owed from the tray: guests whose order you took, less what is already poured */

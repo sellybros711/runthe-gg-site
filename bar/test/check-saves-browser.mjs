@@ -213,6 +213,30 @@ const asked = (page) => page.waitForFunction(() => document.getElementById('choo
   }
 }
 
+/* 6. a pub left with a glass under the tap: the home and its Look panel are the street and you, never the tap. Come back to by a refresh, and left by the menu */
+{
+  const bar = newBar(CONFIG, 940), ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(); while (!(S.phase === 'service' && S.player.pouring && /^tap/.test(S.player.at || '') && S.player.fill > 0.2) && S.tick < 30000) { bot(S, ctx); step(S, ctx); }
+  ok(S.player.pouring && S.player.fill > 0.2, 'the bot never got to a pour');
+  const { context, page, errors } = await open(memoryDb(), { 'rtbar.v1': JSON.stringify(bar), 'rtbar.mid': JSON.stringify({ night: bar.night, seed: bar.seed, v: CONFIG.version, tick: S.tick, log: S.log, sum: '' }) }, { home: true, guest: true, size: { width: 390, height: 844 } });
+  const until = (f, a, ms = 60000) => page.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false), at = S.player.at;
+  ok(await until(() => document.body.classList.contains('ready') && !document.getElementById('loading'), null, 120000), 'left mid-pour: the home never came up');
+  /* the close-up's own file is here and has had time to be shown: from then on, frame by frame, it never is, and you are on the screen over the panel */
+  const you = async (how) => {
+    ok(await until((at) => window.__bar.state().player.at === at, at), how + ': the pub is not at the tap'); ok(await until(() => { const p = window.__bar.prep(); return !!p && p.ready; }, null, 180000), how + ': the close-up was never made ready');
+    const seen = () => page.evaluate(() => new Promise(done => { let n = 0, tap = 0; const look = () => { if (window.__bar.povShown() || window.__bar.pov() > 0) tap++; if (++n < 12) requestAnimationFrame(look); else done(tap); }; requestAnimationFrame(look); }));
+    ok(await seen() === 0, how + ': the home shows the tap'); await page.evaluate(() => document.querySelector('#hTabs [data-ht="you"]').click());
+    ok(await until(() => !!document.querySelector('#hYou [data-wear]') && !window.__bar.front().on, null, 120000), how + ': the Look panel never came up inside'); ok(await seen() === 0, how + ': the Look panel shows the tap and not you');
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/' + how.replace(/\W+/g, '-') + '.png' });
+    await page.evaluate(() => document.getElementById('hClose').click());
+  };
+  await you('left mid-pour and refreshed');
+  /* in you go: at the tap still, and the pour is there */
+  await page.evaluate(() => document.getElementById('hPlay').click()); ok(await until(() => !window.__bar.home() && window.__bar.pov() >= 1, null, 120000), 'back in, the pour did not come up'); ok(await page.evaluate(() => window.__bar.state().player.at) === at, 'back in, you are not at the tap');
+  await page.evaluate(() => { if (window.__bar.rest()) document.getElementById('restGo').click(); }); ok(await until(() => !window.__bar.rest()), 'back in, the welcome back card did not go'); await page.evaluate(() => { window.__bar.scale(0); });
+  await page.evaluate(() => document.getElementById('homeBtn').click()); await you('left mid-pour by the menu');
+  ok(!errors.length, 'left mid-pour: page errors: ' + errors.slice(0, 3).join(' | ')); await context.close();
+}
+
 await browser.close(); s.close && s.close();
 if (problems.length) { console.error('Run The Pub saves in the browser: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }
 console.log('Run The Pub saves in the browser: signed in, a phone further on is never swapped (refresh included), the choice moves it into the account, and an account further on loads on a new phone. The daily gift opens once, survives a refresh, and is offered only where there are gifts.');

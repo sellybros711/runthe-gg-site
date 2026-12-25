@@ -6,7 +6,7 @@
  *
  * NOTHING HERE FILLS IN LATE. A rack is put up only once all of its pictures are made and read (`show`). Until then the one before it stays. When you
  * put something on only the words change, so no picture is drawn twice. `lent` is what main.js lends: the night, the numbers and the picture studio. */
-import { ownsWear, cashNow } from './sim.js?v=110';
+import { ownsWear, cashNow } from './sim.js?v=111';
 
 const CSS = `
 .wBox{display:flex;flex-direction:column;gap:12px;flex:none;min-width:0}
