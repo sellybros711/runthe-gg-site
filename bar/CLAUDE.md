@@ -849,6 +849,8 @@ The owner said yes to selling the rest of the hair, hats, tops, coats and glasse
 on the shop's Look page, `CONFIG.wardrobe` has the pieces and the four prices (`WEAR`), and `bar/test/wardrobe.test.mjs` holds each rule. Keep true:
 
 - THE COMMAND IS `wear`, as it was. It takes the price the first time and puts the piece on, and it is free for good after. A feat's piece and a gift's are never sold.
+- WHAT IS YOURS GOES ON AT ANY HOUR (the owner, 2026-12-25), in the middle of a night too. Buying waits: before you open, or after close. It changes how you look and
+  no rule, so it needed no new `S.rules`: no older log holds a `wear` the sim had taken mid-night.
 - A RACK IS UP ONLY ONCE EVERY PICTURE ON IT IS MADE AND READ. Until then the rack before it stays. Putting something on changes words, never a
   picture. `snap.ready` makes pictures by name, and the first rack's are made while the home is idle.
 - It loads late and costs the start nothing but its rows in `config.js`. New pieces are rows there: a number for a shape in `figure.js`, or a name in `PATTERN`.

@@ -2642,7 +2642,8 @@ function apply(S, ctx, c) {
     case 'fire': { if (S.phase !== 'after' || !S.hires[a]) return false; delete S.hires[a]; delete S.crew[a]; return true; }
     case 'expand': case 'style': case 'wear': case 'place': case 'hang': case 'stand': case 'restyle': case 'stow': case 'move': case 'remove': case 'rename': case 'petname': case 'level':
       /* your look and the pub's name can also change on the home screen, before the night opens. (WHY.md) */
-      if (S.phase !== 'after' && !((name === 'wear' || name === 'rename') && S.phase === 'open' && !S.iced)) return false;
+      if (S.phase !== 'after' && !((name === 'wear' || name === 'rename') && S.phase === 'open' && !S.iced)
+        && !(name === 'wear' && ownsWear(S, cfg, a, b))) return false;   // what is yours already goes on at any hour. Only buying waits
       return decorate(S, ctx, name, a, b, v, w, extra);
     case 'menu': {
       /* put a drink on a line. (WHY.md) */

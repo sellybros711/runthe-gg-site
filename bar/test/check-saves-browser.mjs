@@ -182,13 +182,23 @@ const asked = (page) => page.waitForFunction(() => document.getElementById('choo
     ok(await until(() => document.body.classList.contains('ready') && !document.getElementById('loading'), null, 120000), say + 'the home never came up');
     ok(await page.evaluate((p) => window.__bar.state().phase === (p || 'open'), phase), say + 'the pub is not at that hour');
     await tap('#hTabs [data-ht="you"]'); ok(await until(() => !!document.querySelector('#hYou [data-wear]'), null, 120000), say + 'it has nothing in it');
+    const before = await page.evaluate(() => { const S = window.__bar.state(); return { spent: S.spent, tick: S.tick }; });
     const picks = [['hair', 'hair', 'long'], ['face', 'face', 'beard'], ['tops', 'shirt', 'black']];
     for (const [rack, part, id] of picks) {
       await tap('#hYou [data-rack="' + rack + '"]'); ok(await until((r) => document.querySelector('#hYou .wBox').dataset.up === r, rack, 120000), say + 'a tap on ' + rack + ' did not open it');
       const was = await me(part), tile = '#hYou [data-wear="' + part + ':' + id + '"]'; ok(was !== id && CONFIG.wardrobe[part][id].cost === 0, say + part + ' ' + id + ' is not something to change into');
       await tap(tile);
-      if (phase !== 'service') ok(await until(([p, id, tile]) => window.__bar.state().layout.me[p] === id && /Wearing it/.test(document.querySelector(tile).textContent), [part, id, tile], 5000), say + 'a tap on ' + part + ' ' + id + ' did not put it on (' + await me(part) + ')');
-      else ok(await until(() => /before the night opens/.test((document.querySelector('#hYou .wWhy.on') || {}).textContent || ''), null, 2000) && await me(part) === was, say + 'a tap on ' + part + ' ' + id + ' did not say why nothing changed');
+      ok(await until(([p, id, tile]) => window.__bar.state().layout.me[p] === id && /Wearing it/.test(document.querySelector(tile).textContent), [part, id, tile], 5000), say + 'a tap on ' + part + ' ' + id + ' did not put it on (' + await me(part) + ')');
+    }
+    if (phase === 'service') {
+      /* in the middle of a night: what is yours is free, a tap costs the night a moment and no more, and what is not yours is not sold. It says why */
+      const cost = CONFIG.wardrobe.face.goatee.cost, now = () => page.evaluate(() => { const S = window.__bar.state(); return { cash: window.__bar.summary().cash, spent: S.spent, tick: S.tick, wore: S.log.filter(c => c[1] === 'wear').length, owned: S.layout.owned.join() }; });
+      await page.evaluate((c) => { window.__bar.state().bank += c * 2; }, cost); const a = await now();
+      await tap('#hYou [data-rack="face"]'); await until(() => document.querySelector('#hYou .wBox').dataset.up === 'face', null, 120000); await tap('#hYou [data-wear="face:goatee"]');
+      ok(await until(() => /before you open, or after close/.test((document.querySelector('#hYou .wWhy.on') || {}).textContent || ''), null, 2000), say + 'a goatee that is not yours did not say why it is not to be had');
+      const b = await now(); ok(await me('face') === 'beard' && JSON.stringify(a) === JSON.stringify(b), say + 'a tap on a goatee that is not yours changed something (' + JSON.stringify([a, b]) + ')');
+      ok(a.wore === picks.length && a.spent === before.spent && a.tick - before.tick === picks.length, say + 'three taps on what is yours are not three changes for nothing (' + JSON.stringify([before, a]) + ')');
+      await page.evaluate((c) => { window.__bar.state().bank -= c * 2; }, cost);
     }
     if (phase === 'after') {
       /* one that costs: paid for once, however often it is tapped */
@@ -198,7 +208,7 @@ const asked = (page) => page.waitForFunction(() => document.getElementById('choo
         ok(await me('face') === 'goatee' && had - await page.evaluate(() => window.__bar.summary().cash) === cost, say + 'a goatee was not bought once and put on'); await tap('#hYou [data-wear="face:beard"]');
       }
     }
-    if (phase !== 'service') { await page.reload({ waitUntil: 'load' }); ok(await until((L) => window.__bar && window.__bar.state() && L.every(([, p, id]) => window.__bar.state().layout.me[p] === id), picks, 120000), say + 'a refresh lost what was put on'); }
+    { await page.reload({ waitUntil: 'load' }); ok(await until((L) => window.__bar && window.__bar.state() && L.every(([, p, id]) => window.__bar.state().layout.me[p] === id), picks, 120000), say + 'a refresh lost what was put on'); ok(await page.evaluate((p) => window.__bar.state().phase === (p || 'open'), phase), say + 'a refresh lost the night'); }
     ok(!errors.length, say + 'page errors: ' + errors.slice(0, 3).join(' | ')); await context.close();
   }
 }
