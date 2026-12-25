@@ -927,7 +927,12 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     }
     /* THE WORDS: up while a pub is new, and only for the asking after that */
     await page.evaluate(() => { const S = window.__bar.state(), [w, m, c, g, a] = window.__kept; S.washer = w; S.mess = m; S.cash = c; S.glassAt = g; S.player.dirty = []; });
-    const line = (no) => page.evaluate(async (no) => { const S = window.__bar.state(), was = S.no; S.no = no; const e = document.getElementById('goalText'), up = () => getComputedStyle(e).visibility === 'visible'; for (let i = 0; i < 50 && (i < 5 || up() !== no < 5); i++) await new Promise(r => setTimeout(r, 100)); const out = up(), q = document.getElementById('askQ').getBoundingClientRect(); S.no = was; return { out, q: q.width }; }, no);
+    /* asked until it is so, and read then: on a slow machine the next frame can be seconds away */
+    const line = async (no) => {
+      await page.evaluate((no) => { window.__noWas = window.__bar.state().no; window.__bar.state().no = no; window.__line = () => ({ out: getComputedStyle(document.getElementById('goalText')).visibility === 'visible', q: document.getElementById('askQ').getBoundingClientRect().width }); }, no);
+      await page.waitForFunction((no) => { const l = window.__line(); return l.out === no < 5 && (l.q >= 44) === no >= 5; }, no, { timeout: 30000, polling: 100 }).catch(() => {});
+      return page.evaluate(() => { const l = window.__line(); window.__bar.state().no = window.__noWas; return l; });
+    };
     { const a = await line(4), b = await line(5); ok(a.out && !a.q && !b.out && b.q >= 44, name + ': the goal line is not up to night 4 and quiet from night 5 (' + JSON.stringify([a, b]) + ')'); }
     await page.evaluate(() => { const S = window.__bar.state(); window.__no = S.no; S.no = 9; }); await tap('#askQ', () => getComputedStyle(document.getElementById('goalText')).visibility === 'visible'); await page.evaluate(() => { window.__bar.state().no = window.__no; });
     /* THE STATION BUTTONS, for whoever wants them: a switch in the menu, off, that brings the bar back and is remembered */
@@ -982,10 +987,14 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const made = await page.evaluate(() => window.__bar.state().player.tray.find(c => c.d === 'rumcoke'));
   ok(made && made.q > 0.7, name + ': rum, then cola, then Serve did not make a good rum and cola (' + JSON.stringify(made) + ')');
   await tap('#stepBack');
-  /* TROUBLE: someone starts it; tap their bubble, choose Fight, two good swings, walk them out */
+  /* TROUBLE: someone starts it; tap their bubble, choose Fight, two good swings, walk them out.
+     It is started here by hand, so it is given to somebody the game would give it to (`stepGuest` in sim.js): at their seat, with a drink, resting or asking, and
+     nobody's round. A guest whose friend is up ordering for them ('wait') never starts any. When it was given to one of those, and the friend gave up waiting,
+     the two of them left before you got there and no choice came up (CI, 2026-12-25) */
+  await page.evaluate(() => { window.__sour = () => window.__bar.state().patrons.find(q => q.seat >= 0 && q.place < 0 && q.spot < 0 && !q.ask && !q.round && !q.cut && ['want', 'drink', 'rest'].includes(q.state)); });
   await page.evaluate(() => { const S = window.__bar.state(); S.player.tray = []; });
-  await page.waitForFunction(() => window.__bar.pov() === 0 && window.__bar.state().patrons.some(p => p.seat >= 0 && p.place < 0 && p.spot < 0 && ['want', 'wait', 'drink', 'rest'].includes(p.state)), null, { timeout: 60000, polling: 100 }).catch(() => {});
-  const tid = await page.evaluate(() => { const S = window.__bar.state(), p = S.patrons.find(q => q.seat >= 0 && q.place < 0 && q.spot < 0 && ['want', 'wait', 'drink', 'rest'].includes(q.state)); p.state = 'trouble';   /* at their seat, where it always starts: a guest may be up at the bar or the darts now */ p.t = 600; p.want = null; S.trouble = p.id; return p.id; });
+  await page.waitForFunction(() => window.__bar.pov() === 0 && !!window.__sour(), null, { timeout: 60000, polling: 100 }).catch(() => {});
+  const tid = await page.evaluate(() => { const S = window.__bar.state(), p = window.__sour(); p.state = 'trouble';   /* at their seat, where it always starts: a guest may be up at the bar or the darts now */ p.t = 600; p.want = null; S.trouble = p.id; return p.id; });
   /* a long fuse (600 s of game time), so a slow runner's walk cannot run out the clock into a brawl */
   await page.waitForFunction(() => [...document.querySelectorAll('.bub.trouble')].some(b => b.offsetParent), null, { timeout: 8000, polling: 100 }).catch(() => {});
   ok(await page.evaluate(() => [...document.querySelectorAll('.bub.trouble')].some(b => b.offsetParent)), name + ': no Trouble bubble on the troublemaker');
