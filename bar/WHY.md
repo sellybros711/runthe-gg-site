@@ -20,7 +20,7 @@ dollars, and buzz from 0 to 100.
 
 THE RULES A NIGHT IS PLAYED BY. 2 is the living bar (the owner, 2026-12-29): counter service, guests who take a drink somewhere,
 slower ordering, one floor shared with the staff. A night begun before it finishes on 1: `before` holds the numbers it had, and
-sim.js keeps its rules. A night says which it is on in the first line of its log (`rules`), so the server plays the same ones.
+sim.js keeps its rules. 3 is a price for each drink (2026-12-25), and a night begun on 2 finishes on the one setting a group. A night says which it is on in the first line of its log (`rules`), so the server plays the same ones.
 
 ### `night: {`
 
@@ -89,13 +89,23 @@ after 6 PM), and `extra` more people walk in for it, times the night's arrivals.
 
 ### `prices: {`
 
-TONIGHT'S PRICES (the owner, 2026-12-09: "I like 1 also"; 2026-12-10: one setting "each" for beer, mixed drinks
-and food). Set after hours, for tomorrow. A level changes four things for its group: `price` (what a drink
-sells for, and so its tip), `orders` (how much guests lean to that group), `patience` (how long they wait for
-it), `crowd` (a share more or fewer guests through the door) `stars` (what a guest who paid it adds to
-or takes off their rating) and `rounds` (how much more or less of the night's plan each such drink uses up:
-at 0.5 a guest who came for three has two). Mixed drinks is everything poured that is not
-a beer: shots, wine, the shelf and cocktails too.
+A PRICE FOR EACH DRINK (the owner, 2026-12-25: "A price for each drink", and it tells you how guests take it). Each drink and plate has a listed price. You put
+dollars on it or take them off, in whole dollars, for tomorrow. `range` is how far: `down` and `up` are shares of the listed price, because a dollar is a lot on a lager and
+nothing on a champagne, and never closer than `over` dollars to what it costs to pour. The old Cheap (0.8) and Pricey (1.25) are inside it for every drink.
+How it is felt (`biteOf`): the dollars as a share of the listed price, times `feel` (how much that crowd minds that kind of drink), divided by the root of how much they
+like it when that is more than 1. `bite` turns that number b into a night: orders are 1 / (1 + orders x b) when dear and 1 - orders x b when cheap, tips the same way with
+`tip`, `patience` is how long they wait, `stars` and `rounds` have a number for cheap and one for dear, and `crowd` is what the average price of the whole menu does to the
+door. Tips are the lever: a pub that is full sells all it can pour, so losing orders or guests costs it nothing, and without the tips every price would only go up.
+Measured with the auto-player, 80 nights a row: see `games/bar/` in the knowledge base. `draw` is how many times likelier the special is to be picked. It also pulls its
+kind of drink by the same sum. `nameMax` is how long the house drink's name may be, short enough for a tap handle.
+
+### `/* what rules 1 and 2 had: one setting a group (WHY.md) */`
+
+ONE SETTING A GROUP (the owner, 2026-12-09: "I like 1 also"; 2026-12-10: one setting "each" for beer, mixed drinks and food). It is what rules 1 and 2 play. A level changed
+six things for its group: `price` (what a drink sells for, and so its tip), `orders` (how much guests lean to that group), `patience` (how long they wait for it), `crowd` (a
+share more or fewer guests through the door), `stars` (what a guest who paid it adds to or takes off their rating) and `rounds` (how much more or less of the night's plan
+each such drink uses up). Food was always paid for at its listed price whatever its setting: a mistake, and those nights keep it. The `price` shares are still used: they
+are what "Cheap" and "Pricey" set a whole section to, and what an older pub's setting becomes, drink by drink.
 
 ### `gift: {`
 
@@ -405,6 +415,46 @@ MOSTLY PRICE (the owner, 2026-12-09: "We could lock certain things behind chapte
 think most things should be price"). Nine levels are bought with cash alone. Only the last, Legend, waits for the
 story: a pub is a legend when it is an institution.
 
+### `menu: {`
+
+the lines on the bar, and what each starts with. tap2 opens with the third tap, the rail with the mixers, and each of the others with its 
+upgrade (`needs`). `family` is the kind of drink a line pours.
+
+### `you: { of10: 6, cash: 6, drinks: 2 },`
+
+"AND ONE FOR YOURSELF": of ten guests who had `drinks` or more and nothing to grumble about, `of10` leave you `cash`
+
+### `saves: { slots: 3 },`
+
+SAVES (the owner, 2026-12-03: "give each signed in user 3 save spaces"): a signed in player keeps up to this many pubs, each its own; a 
+guest keeps one, on the device.
+
+### `vibe: { tip: [0.008, 0.25], arrive: [0.006, 0.2], patience: [0.005, 0.15] },`
+
+VIBE. Every non-default style and every piece of decor adds vibe. Vibe adds a little to tips, walk-ins and patience, each up to a cap.
+
+### `expand: {`
+
+THE ROOM. Bigger rooms, a longer bar, the patio. Bought after hours from the Decorate menu. `needs` must be built first.
+
+### `wide2:  { name: 'Take the shop next door', blurb: 'Four more meters of floor aga`
+
+the pub you start with is the starter size, and the floor grows as you buy it (the owner, 2026-12-08: "we keep what we have as the starter 
+size, and you can expand your grid")
+
+### `and stuff like that"). (WHY.md) */`
+
+THE LOOK. One style per surface. The first in each list is what the bar came with. `unlock` names a feat: earn it and the style is free.
+
+### `harborCap: { name: 'Harbor cap', gift: 1, cost: 0, color: '#27457a', hat: 'cap' `
+
+`gift` is a piece from the daily gift (`CONFIG.gift.pieces`): never sold, and in the list only once it is yours. `hat` is the hat it is
+
+### `oldwood:  { name: 'Old worn planks', cost: 0, vibe: 0, tags: { pub: 1, dive: 1 }`
+
+the bar comes with worn old planks (the owner, 2026-12-03: "The checker floor is also very distracting maybe we can start with like a rustic 
+old bar wooden floor and then you can upgrade from there")
+
 ## `sim.js`
 
 ### `import { badName } from './names.js?v=1';`
@@ -680,6 +730,197 @@ told to stand still while anybody waits: a guest of a hire's who has waited is y
 
 the one next step (nextStep): bought when it can be paid for and saved for when it cannot. An upgrade is bought
 from the shop's list, wherever you stand.
+
+### `export const LINES = Object.freeze({`
+
+WHAT PATRONS SAY. Picked by id and stage, never by the generator, so a line can change without moving a single draw.
+
+### `function settle(b, cfg) {`
+
+what a pub on the new rules has: the board, its cast, the jobs its staff were given and the nights the door is ticked for
+
+### `if (b.layout.styles.floor === 'checker' && !b.layout.owned.includes('floor:check`
+
+the checker floor used to come with the bar: a bar still on it moves to the old planks and keeps the checker as its own, so switching back is free
+
+### `b.act = tidyAct(cfg, b.act); if (!b.actOut || !Array.isArray(b.actOut.list)) b.a`
+
+the house act, the ad out for one, and the list June brought: an older pub has none of it, and one this page cannot read is no act
+
+### `{ const pr = {}; if (b.prices && typeof b.prices === 'object') for (const g in c`
+
+one setting a group, from before each drink had its price: only what the game knows, and the menu gets the same dollars
+
+### `{ const rg = {}, top = cfg.regulars.hearts[cfg.regulars.hearts.length - 1]; if (`
+
+the regulars' points and the coasters: only ones the game knows, so an older bar has none and a broken one is mended
+
+### `if (cfg.rules > 1) {`
+
+the rules its night is on: a pub from before there was a number starts its next night on today's. On the old ones there is no board
+
+### `export function heartsOf(cfg, pts) { let h = 0; for (const n of cfg.regulars.hea`
+
+the regulars (the owner's cozy plan: "Regulars who remember"). `bar.regs` is a number a regular, the points of every visit so far.
+
+### `export function usualOf(ctx, id) {`
+
+what a regular calls the usual tonight: the first drink on their list the pub pours, else another of the same kind, else nothing and they order like anyone
+
+### `export function menuOf(cfg, layout) { return { ...cfg.menu.start, ...(layout.men`
+
+VIBE: what the room reads as. Every style, piece and upgrade carries tags; the shares of the tags decide the crowd (see CONFIG.vibes).
+
+### `export function recipeOf(cfg, D) {`
+
+RECIPES (config `recipe`): a mixed drink or cocktail is poured one ingredient at a time, each up to its line. recipeOf gives the steps: the 
+ingredient, its share of the drink (r) and the level its line sits at (to).
+
+### `export function ingTarget(cfg, D, parts, ing, lvl) {`
+
+the level a hold of one ingredient should stop at: where the glass stands, plus what the recipe still wants of it. Null for something the recipe does not take.
+
+### `function castAct(S, cfg) {`
+
+who performs tonight: whoever is booked, else the house act on one of their nights. A wage is owed only for a night played
+
+### `export function applicantsFor(cfg, seed, role, ad, k) {`
+
+the applicants an ad brings: drawn from the bar's seed, the night and how many ads tonight, so a replay draws the same people
+
+### `for (const d of onMenu(cfg, built, layout)) add(cfg.drinks[d] && cfg.drinks[d].t`
+
+what you pour counts for more than a piece of decor (the owner, 2026-12-03: the type of bar "depends on what drinks you decide to sell")
+
+### `export function unlockInfo(cfg, night, built, hires, layout, chapter, chap, flag`
+
+what an unlock asks of the bar right now: nights run, upgrades, chapter, staff, TVs, seats, tables, a stage, taps, a vibe
+
+### `export function eventsFor(cfg, info, night, chapter) {`
+
+the weekly events, and whether each can be booked for a given night. `chapter` is the one the story is in: an act can wait for it
+
+### `export function cardFor(cfg, bar) {`
+
+THE MORNING'S CARD: one that came back for you first, then the chapter's beats in order, then any open card not seen lately. None when 
+nothing fits: a quiet morning.
+
+### `export function gamesChance(ctx, more) {`
+
+The chance a patron stays for one more, from the games in the room (`CONFIG.games`) and the house act. One cap for all of it.
+
+### `function zoneOf(map, x, y) {`
+
+The zones in order: 0 the lane behind the bar, 1 the strip south of the bar, 2 the floor, 3 the patio. map.flap[z] joins zone z to zone z + 1.
+
+### `const fams = drinkFamilies(ctx), O = K.orders || {};`
+
+WHAT KIND OF DRINK (the owner, 2026-12-03: "the type of bar you are also depends on what drinks you decide to sell"): the kinds the bar 
+pours tonight, each as much as this crowd leans to it, then a drink of that kind
+
+### `export function biteOf(cfg, kind, d, n) { const D = cfg.drinks[d], F = cfg.price`
+
+HOW A PRICE SITS WITH A CROWD: 0 at the listed price, more the dearer it is and the more they mind. What they love they mind less
+
+### `export function priceGroupsOpen(cfg, built, layout) { const out = []; for (const`
+
+the groups a pub sells from tonight: beer always, mixed drinks with any line that is not a tap, food with the kitchen
+
+### `const served = (S, ctx, i) => ctx.seats[i].kind !== 'stool' && tableService(S) &`
+
+somebody on Tables has only so many hands: past `perServer` guests asking at once, the next table sends one up to the bar instead
+
+### `function roundFor(S, ctx, p, d) {`
+
+who else is in on it: their friends at the table who are ready too, or for somebody who `treats`, whoever is near. One ticket, one tray
+
+### `export function owes(ctx, p) {`
+
+what this guest is still owed: every glass of a round not handed over yet, else their own (a water once they are sloppy)
+
+### `function give(S, ctx, P, p) {`
+
+HAND IT OVER. A single drink goes straight over the bar. A round goes over on a tray, and whoever came up for it walks it to the table
+
+### `function thanks(S, ctx, p) {`
+
+"And one for yourself" (`CONFIG.you`), and what some of the cast leave as they go. No dice: it comes from who they are and the night
+
+### `const from = P.at, A = P.after;`
+
+YOU STAY AT THE STATION (the owner, 2026-12-07: "you can pour as many fill your tray"). A full tray steps you back; so does any other move.
+
+### `function handOver(S, ctx, P, p) {`
+
+Hand something on the tray to a patron: their drink, or a water. Shared by the player and the server. True when the visit is done.
+
+### `function pourInto(S, ctx, p, c, st, payer) {`
+
+the drink is theirs: the price, the tip it earns, the glass, and what it does to them. `st` is the hire who poured it, `payer` whose round it is
+
+### `if (S.rules) {`
+
+counter service: the tray is for a round. The empties go in your arms, all there are at that table, unless you are loaded already
+
+### `const busses = (ctx, V) => V.job ? V.job === 'buss' : V.role === 'barback' || ct`
+
+every hire clears the seats they work (the owner, 2026-12-10: staff "automatically help you run the bar"). Training makes them quicker at it.
+
+### `function planFood(S, ctx, V) {`
+
+a hire's food run: a plate is up for one of their guests, or one of them ordered food and there is no cook to fire it
+
+### `export const jobOf = (cfg, role) => (cfg.hires[role] && cfg.hires[role].same) ||`
+
+the job an ad for this role fills next: the job itself, or its second pair of hands (`same`) once the first is filled
+
+### `export const NAME_MAX = 18;`
+
+A NAME A PLAYER TYPED: the pub's, and the dog's. Letters, digits and a little punctuation, one space at a time, `NAME_MAX` long
+
+### `export const nameOk = (t) => !badName(t) && !badName(cleanName(t));`
+
+and one we will not put up (`names.js`). Asked of what was typed and of what would be kept, so a mark taken out of the middle hides nothing
+
+### `export const canBell = (S, ctx) => !!S.rules && S.staff.some(V => ctx.cfg.hires[`
+
+who the bell is for: the longest wait that no hire has promised to go to. Nobody on staff who can pour, and there is no bell
+
+### `if (S.rules && (task.k === 'p' || task.k === 'u') && !task.verb && !claim(S, ctx`
+
+a guest whose drink a hire already has in hand: it is on its way, and nothing is poured twice. Any other of theirs is yours now
+
+### `if (a !== 'treat' || !!b === !!S.promo.treat || (b && !S.gift.happy)) return fal`
+
+one on the house, from the daily gift: held in `S.gift.happy`, spent for tomorrow alone, handed back if you change your mind
+
+### `if (S.phase !== 'after' && !((name === 'wear' || name === 'rename') && S.phase =`
+
+your look and the pub's name can also change on the home screen, before the night opens (the owner, 2026-12-03: a home page "where you 
+can... customize your character")
+
+### `if (S.phase !== 'after') return false;`
+
+put a drink on a line: it must fit the line, be open, and not be on another line. The first time costs the stocking.
+
+### `export function resume(bar, log, tick, cfg) {`
+
+THE NIGHT UP TO NOW, for a page that was closed or refreshed part way through: the same night from the same bar and the commands so far, run 
+to the tick it was left at. The bar is the one the night started from, as the page holds it.
+
+### `understand very quickly"; the auto-play showed the goal line going quiet after C`
+
+THE GOAL LINE: what to do next, in one short sentence, and where. The page shows the text; the bot does the act. Nothing else guides a new player.
+
+### `{ const seen = [], space = glassSpace(cfg, L), seatsNow = info.seats;`
+
+glasses: a rack smaller than the room runs dry mid-rush (the auto-play, 2026-12-10). Pints for every seat, half that of the others on the menu.
+
+### `export const platesOf = (built) => !built.kitchen ? [] : built.boards ? ['wings'`
+
+THE MENU'S OWN HAND (rules 3): `layout.board` is the dollars each drink is over or under its listed price (`marks`), tomorrow's special (`star`), and the one drink with a
+name of yours (`own`: { d, n }). It is on the layout because the menu is part of the room, so it is copied, saved and replayed with it, and an older page carries it along
+untouched. A mark on a drink this page does not know is kept.
 
 ## `map.js`
 

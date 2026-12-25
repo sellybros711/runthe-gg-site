@@ -12,7 +12,7 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from './three.min.js?v=1';
-import { glow, Prop, PLAIN } from './room.js?v=102';
+import { glow, Prop, PLAIN } from './room.js?v=105';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine, isLite, after, HASH2 } from './look.js?v=36';
 import { createPeople } from './people.js?v=58';
 import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=30';
@@ -185,7 +185,7 @@ export function createPov(cfg, renderer, C, createLiquid) {
     return D.recipe.map(([ing, n]) => { c += n; return { ing, to: full * c / R, I: cfg.ingredients[ing] }; });
   }
   let recNow = null;
-  let curGreen = false, cur = null, kindNow = 'pint', mixed = false, rings = [], liquid = null, S0 = shape.pint, cube = null;
+  let curGreen = false, cur = null, curName = '', kindNow = 'pint', mixed = false, rings = [], liquid = null, S0 = shape.pint, cube = null;
 
   /* the tray beside the glass: three spots, and a glass on each that is poured */
   const tray = new THREE.Group(); tray.position.set(0.95, 0.0, 0.42); scene.add(tray);
@@ -337,14 +337,14 @@ export function createPov(cfg, renderer, C, createLiquid) {
   function setStation(drink, barTopCol, green) {
     const D = cfg.drinks[drink], kind = glassOf(D);
     mixed = !!D.recipe; recNow = stepsOf(D);
-    if (cur !== drink || green !== curGreen) {
-      takeGlass(kind); cur = drink; curGreen = !!green;
+    if (cur !== drink || green !== curGreen || curName !== D.name) {
+      takeGlass(kind); cur = drink; curName = D.name; curGreen = !!green;
       /* St. Patrick's Day: the beer runs green */
       const col = green && D.kind === 'beer' ? '#4fc23a' : D.color;
       LIQ.set(drink, D, radiusAt, S0.from != null ? S0.from : 0.045, null); LIQ.paint(colB.set(col)); LIQ.runs(mixed ? recNow[0].I.color : col);
       handleMat.color.set(D.color);
       const g = labelCan.getContext('2d'); g.clearRect(0, 0, 64, 256); g.fillStyle = '#1a110e'; g.fillRect(4, 4, 56, 248);
-      g.save(); g.translate(32, 128); g.rotate(-Math.PI / 2); g.fillStyle = '#fff3df'; g.font = '900 34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(D.name.toUpperCase(), 0, 0); g.restore();
+      g.save(); g.translate(32, 128); g.rotate(-Math.PI / 2); g.fillStyle = '#fff3df'; g.font = '900 34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(D.name.toUpperCase(), 0, 0, 232); g.restore();
       labelTex.needsUpdate = true;
     }
     /* the bar top in its style: [colour, metal]; metal is kept soft, there is nothing up close for it to reflect */

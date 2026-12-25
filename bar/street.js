@@ -3,11 +3,11 @@
  * The owner, 2026-12-09: "I also want the bar to be sitting on an actual street with people walking and cars driving
  * by and other establishments around you that you can pan and see around your bar. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=102';
+import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=105';
 import { pixelSurface } from './look.js?v=36';
-import { sheet } from './art.js?v=43';
-import { STONE } from './props.js?v=50';
-import { bench, litter, hydrant, letterBox, bicycle, lampPost, lanternPanes, awning, swan, leaves, car as carModel, crate } from './outdoors.js?v=37';
+import { sheet } from './art.js?v=46';
+import { STONE } from './props.js?v=53';
+import { bench, litter, hydrant, letterBox, bicycle, lampPost, lanternPanes, awning, swan, leaves, car as carModel, crate } from './outdoors.js?v=40';
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 /* a season lasts as long as one of the game's own seasons (`config.js` `season.nights`); a new pub opens in spring */
