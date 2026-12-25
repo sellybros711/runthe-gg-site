@@ -267,7 +267,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   let pov = null, povComing = null; const told = new Map(), tell = (what, ...a) => { if (pov) return pov[what](...a); const k = what + (what === 'setStation' && a[1] != null ? ' top' : ''); told.delete(k); told.set(k, [what, a]); };
   /* what the next view needs is made ready a little at a time (ready.js): the pour, what is hidden in the room, and the look with no shine */
   let prep = null, prepComing = null, bareWant = false, hiddenKey = 0;
-  const loadPrep = () => (prepComing = prepComing || late('./ready.js?v=3').then((M) => { prep = M.createReady(renderer); }));
+  const loadPrep = () => (prepComing = prepComing || late('./ready.js?v=4').then((M) => { prep = M.createReady(renderer); }));
   const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || Promise.all([late('./pov.js?v=134'), late('./liquid.js?v=1'), loadPrep()]).then(([M, L]) => { const p = M.createPov(cfg, renderer, C, L.createLiquid); prep.add('room', L.roomGlass(prep, P_.glass, DRINK_COL, cfg, scene, camera, () => P_.glass.count && !shown)); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
 
   /* THE ENTERTAINMENT is its own file too (acts.js): asked for by the first night with an act on */

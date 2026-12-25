@@ -11,11 +11,11 @@ import { createPeople, peopleReady } from './people.js?v=58';
 import { studio, chrome } from './look.js?v=36';
 import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=109';
 import { createBottleSet, stockOf } from './bottles.js?v=30';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=166';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=167';
 import { buildMap, defaultLayout } from './map.js?v=51';
 import { late } from './late.js?v=3';
 
-const { finisher } = await late('./ready.js?v=3');
+const { finisher } = await late('./ready.js?v=4');
 export function createSnap(cfg) {
   let R = null, people = null, scene = null, cam = null, env = null, rim = null;
   const cache = new Map(), size = 384, KEEP = 260;   // more than the wardrobe and any one page show; past it the oldest picture goes

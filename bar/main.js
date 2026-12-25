@@ -4,7 +4,7 @@
 import { CONFIG, GAME } from './config.js?v=91';
 import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, traySize } from './sim.js?v=109';
 import { createStore } from './store.js?v=104';
-import { createRenderer, wearOpts } from './render.js?v=166';
+import { createRenderer, wearOpts } from './render.js?v=167';
 import { isLate, newModels, loadNew, holdNew } from './room.js?v=109';
 import { late } from './late.js?v=3';
 import { createSound } from './sound.js?v=29';
@@ -46,7 +46,7 @@ const lateIn = (b, ms) => !hasLate(b) || newModels(true) ? Promise.resolve() : a
 /* WHAT A NIGHT NEEDS (`play.js`): the HUD, the chips, the cards, the shop, and its half of the styles (`playstyle.js`). (WHY.md) */
 let play = null, playComing = null, setOutNow = false;
 const needPlay = () => {
-  if (!playComing) { for (const f of ['./guide.js?v=17', './icons.js?v=34', './playstyle.js?v=20', './juice.js?v=1', './bot.js?v=109', './tomorrow.js?v=55', './living.js?v=17', './cast.js?v=15', './touch.js?v=9'].concat(S && /^(after|closed)$/.test(S.phase) ? ['./staff.js?v=39', './piece.js?v=38', './menu.js?v=3'] : [])) late(f); playComing = late('./play.js?v=21').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest, and a pub that is shut opens on the shop
+  if (!playComing) { for (const f of ['./guide.js?v=17', './icons.js?v=34', './playstyle.js?v=20', './juice.js?v=1', './bot.js?v=109', './tomorrow.js?v=55', './living.js?v=17', './cast.js?v=15', './touch.js?v=9'].concat(S && /^(after|closed)$/.test(S.phase) ? ['./staff.js?v=39', './piece.js?v=38', './menu.js?v=3'] : [])) late(f); playComing = late('./play.js?v=22').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest, and a pub that is shut opens on the shop
   return playComing;
 };
 const hub = {
@@ -133,7 +133,7 @@ let openingDecided = false, holdOpen = true;
 /* The studio (snap.js) is asked for with the first picture somebody opens, not at the start. A key names a picture. */
 const snap = (() => {
   let real = null, coming = null; const waiting = new Set();
-  const load = () => (coming = coming || late('./snap.js?v=140').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
+  const load = () => (coming = coming || late('./snap.js?v=141').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
   /* pictures by name, made before they are shown */
   const ready = (keys, slow) => load().then(() => real.ready(keys, slow));
   return {
@@ -303,7 +303,7 @@ async function askGuestGifts() {
 }
 /* THE WARDROBE (wardrobe.js), after the room's own pieces when both are wanted at once. (WHY.md) */
 let ward = null, wardComing = null, homeRack = null, wardSlow = false;
-const loadWard = () => (wardComing = wardComing || late('./wardrobe.js?v=16').then((M) => { ward = M.createWardrobe({ get S() { return S; }, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, gifts: () => (auth() ? !!store.gift() : guestGifts) }); homeRack = ward.box('home', { turned: (r) => { rack = r; } }); return ward; }));
+const loadWard = () => (wardComing = wardComing || late('./wardrobe.js?v=17').then((M) => { ward = M.createWardrobe({ get S() { return S; }, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, gifts: () => (auth() ? !!store.gift() : guestGifts) }); homeRack = ward.box('home', { turned: (r) => { rack = r; } }); return ward; }));
 let wardAsked = false;
 function wardUp() {
   if (homeRack && homeRack.up) return true;
@@ -394,9 +394,10 @@ $('home').addEventListener('click', async (e) => {
     if (b.getAttribute('aria-disabled')) return;
     const [k, id] = b.dataset.wear.split(':');
     command(S, 'wear', k, id);
-    /* before the night opens, the change is one step of the night (no time passes) and kept for it */
-    if (S.phase === 'open') { step(S, ctx); if (S.layout.me[k] === id) store.addPre(['wear', k, id]); }
-    setTimeout(paintHome, S.phase === 'open' ? 0 : 150);
+    /* nothing steps the night on the home (`frame`), so the change takes its own step, before the night and after close alike. Without it a tap
+       after close sat in the queue and nothing happened. Before the night opens it is also kept for it */
+    step(S, ctx); if (S.phase === 'open' && S.layout.me[k] === id) store.addPre(['wear', k, id]);
+    setTimeout(paintHome, 0);
     return;
   }
   const act = b.dataset.act; if (!act) return;
