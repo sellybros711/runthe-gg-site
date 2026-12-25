@@ -565,7 +565,7 @@ function play(host, o){
 
   /* SHOOT: held and let go. The fill climbs while you hold and the touch is
      where it stopped, court.js's hold meter to the number. */
-  var lastDown = 0;
+  var lastDown = -1e9;   // not 0: a click in the page's first 1.5s has no pointerdown before it and must still shoot
   function haveBall(){ return !DEFM && st.ball.at === 0 && !st.ball.fly && !st.end; }
   function shotRating(){
     var rt = spec.you.rt || {}, z = P.zoneOf(st.off[0]);

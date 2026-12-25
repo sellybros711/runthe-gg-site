@@ -2921,8 +2921,8 @@
       "sha": "2d2b7659e3147485"
     },
     "/hoops/baller.js": {
-      "v": "36",
-      "sha": "20aa0c79061ecacb"
+      "v": "38",
+      "sha": "8b7f4440770b61a9"
     },
     "/hoops/sound.js": {
       "v": "6",
@@ -2953,16 +2953,16 @@
       "sha": "4ace28f4e8a7713b"
     },
     "/hoops/courtman.js": {
-      "v": "5",
-      "sha": "ad82ba2b48e4f13b"
+      "v": "7",
+      "sha": "a485bf0d4a5ee3ae"
     },
     "/hoops/court3p.js": {
       "v": "5",
       "sha": "f327e6ecb93f162a"
     },
     "/hoops/possession-ui.js": {
-      "v": "30",
-      "sha": "13316617226e8177"
+      "v": "31",
+      "sha": "b80a76e1af0443d3"
     },
     "ui.js": {
       "v": "7",
@@ -3441,24 +3441,28 @@
       "sha": "2d2b7659e3147485"
     },
     "../baller.js": {
-      "v": "36",
-      "sha": "20aa0c79061ecacb"
+      "v": "38",
+      "sha": "8b7f4440770b61a9"
     },
     "../sound.js": {
       "v": "6",
       "sha": "304679a667efd2fb"
     },
     "../courtman.js": {
-      "v": "5",
-      "sha": "ad82ba2b48e4f13b"
+      "v": "7",
+      "sha": "a485bf0d4a5ee3ae"
+    },
+    "../roomman.js": {
+      "v": "1",
+      "sha": "46dda11555968f4e"
     },
     "../court3p.js": {
       "v": "5",
       "sha": "f327e6ecb93f162a"
     },
     "../court.js": {
-      "v": "37",
-      "sha": "5a2305858ec2988c"
+      "v": "38",
+      "sha": "bca9a921c239bc6f"
     },
     "../ticker.js": {
       "v": "5",
@@ -3499,8 +3503,8 @@
       "sha": "06dcf2a10cb3bfa9"
     },
     "baller.js": {
-      "v": "36",
-      "sha": "20aa0c79061ecacb"
+      "v": "38",
+      "sha": "8b7f4440770b61a9"
     },
     "economy.js": {
       "v": "10",
@@ -3571,20 +3575,24 @@
       "sha": "304679a667efd2fb"
     },
     "courtman.js": {
-      "v": "5",
-      "sha": "ad82ba2b48e4f13b"
+      "v": "7",
+      "sha": "a485bf0d4a5ee3ae"
+    },
+    "roomman.js": {
+      "v": "1",
+      "sha": "46dda11555968f4e"
     },
     "court3p.js": {
       "v": "5",
       "sha": "f327e6ecb93f162a"
     },
     "court.js": {
-      "v": "37",
-      "sha": "5a2305858ec2988c"
+      "v": "38",
+      "sha": "bca9a921c239bc6f"
     },
     "possession-ui.js": {
-      "v": "30",
-      "sha": "13316617226e8177"
+      "v": "31",
+      "sha": "b80a76e1af0443d3"
     },
     "ticker.js": {
       "v": "5",
@@ -3595,8 +3603,8 @@
       "sha": "fe7d9c671c39c910"
     },
     "scenes.js": {
-      "v": "52",
-      "sha": "d71ffbd80e1e1176"
+      "v": "53",
+      "sha": "579682b7a74d6f79"
     },
     "itemart.js": {
       "v": "4",
@@ -3623,8 +3631,8 @@
       "sha": "14d401c9313d16be"
     },
     "career-ui.js": {
-      "v": "111",
-      "sha": "e2321ca0bbd5c249"
+      "v": "112",
+      "sha": "32fdb986a5ba7898"
     }
   },
   "ideas/index.html": {
