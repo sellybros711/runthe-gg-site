@@ -48,13 +48,17 @@ function sd(p, x, y, z) {
   return sdLocal(p, lx, ly, lz) * p.s;
 }
 function smin(a, b, k) { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }
+// a piece marked sub is carved out (an eye socket, the line of the mouth), smoothly
+function smax(a, b, k) { return -smin(-a, -b, k); }
 
 /* prims: [{kind, top, e (root to local, column major), s, box:[x0,y0,z0,x1,y1,z1], col:THREE.Color, skin:0|1, bone}]
    returns a BufferGeometry in root space with color, aSkin, skinIndex, skinWeight */
 export function fuseBody(prims, opts = {}) {
   const h = opts.cell || 0.045, k = opts.blend || 0.09;
   let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
-  for (const p of prims) { x0 = Math.min(x0, p.box[0]); y0 = Math.min(y0, p.box[1]); z0 = Math.min(z0, p.box[2]); x1 = Math.max(x1, p.box[3]); y1 = Math.max(y1, p.box[4]); z1 = Math.max(z1, p.box[5]); }
+  // carving pieces splat last, so they cut what is already there
+  prims = prims.filter((p) => !p.sub).concat(prims.filter((p) => p.sub));
+  for (const p of prims) { if (p.sub) continue; x0 = Math.min(x0, p.box[0]); y0 = Math.min(y0, p.box[1]); z0 = Math.min(z0, p.box[2]); x1 = Math.max(x1, p.box[3]); y1 = Math.max(y1, p.box[4]); z1 = Math.max(z1, p.box[5]); }
   const pad = k + h * 2; x0 -= pad; y0 -= pad; z0 -= pad; x1 += pad; y1 += pad; z1 += pad;
   const nx = Math.ceil((x1 - x0) / h) + 1, ny = Math.ceil((y1 - y0) / h) + 1, nz = Math.ceil((z1 - z0) / h) + 1;
   const N = nx * ny * nz, F = new Float32Array(N).fill(0.6);
@@ -68,7 +72,8 @@ export function fuseBody(prims, opts = {}) {
     for (let l = l0; l <= l1; l++) for (let j = j0; j <= j1; j++) {
       let n = id(i0, j, l); const y = y0 + j * h, z = z0 + l * h;
       const pk = p.k || k;
-      for (let i = i0; i <= i1; i++, n++) { const d = sd(p, x0 + i * h, y, z); F[n] = smin(F[n], d, pk); }
+      if (p.sub) { for (let i = i0; i <= i1; i++, n++) { const d = sd(p, x0 + i * h, y, z); F[n] = smax(F[n], -d, pk); } }
+      else for (let i = i0; i <= i1; i++, n++) { const d = sd(p, x0 + i * h, y, z); F[n] = smin(F[n], d, pk); }
     }
   }
   /* surface nets: a vertex in every cell the surface passes through, at the
@@ -140,6 +145,7 @@ export function fuseBody(prims, opts = {}) {
     grad(x, y, z, g); nor[a * 3] = g[0]; nor[a * 3 + 1] = g[1]; nor[a * 3 + 2] = g[2];
     let best = null, bd = 1e9; wb.clear();
     for (const p of prims) {
+      if (p.sub) continue;
       if (x < p.box[0] - reach || x > p.box[3] + reach || y < p.box[1] - reach || y > p.box[4] + reach || z < p.box[2] - reach || z > p.box[5] + reach) continue;
       const d = sd(p, x, y, z);
       if (d < bd) { bd = d; best = p; }

@@ -23,7 +23,7 @@
      negative x rotation of the pelvis by PI/2 lays the body on its back
        with the head toward -z. */
 import * as THREE from '../../assets/vendor/three-0.180.0/three.module.min.js';
-import { fuseBody } from './fuse.js?v=1';
+import { fuseBody } from './fuse.js?v=2';
 
 /* ------------------------------------------------------------- the style
    The game draws in two styles (the owner's call: Smooth is the default, Retro
@@ -96,8 +96,8 @@ float rrNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 *
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   roughnessFactor = mix(0.32, 0.58, vSkin) - vSkin * 0.12 * rrNoise(vObjP * 9.0);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-  { vec3 q = vObjP * 46.0; float n0 = rrNoise(q); vec3 gN = vec3(rrNoise(q + vec3(0.6,0,0)) - n0, rrNoise(q + vec3(0,0.6,0)) - n0, rrNoise(q + vec3(0,0,0.6)) - n0);
-    normal = normalize(normal + gN * 0.22 * vSkin); }`)
+  { vec3 q = vObjP * 90.0; float n0 = rrNoise(q); vec3 gN = vec3(rrNoise(q + vec3(0.6,0,0)) - n0, rrNoise(q + vec3(0,0.6,0)) - n0, rrNoise(q + vec3(0,0,0.6)) - n0);
+    normal = normalize(normal + gN * 0.07 * vSkin); }`)
       .replace('#include <opaque_fragment>', `{
   vec3 V = normalize(vViewPosition);
   float ndv = clamp(dot(normal, V), 0.0, 1.0);
@@ -423,6 +423,7 @@ export class Wrestler {
   }
 
   buildHead(skin, hairC) {
+    if (SMOOTH) return this.buildHeadSmooth(skin, hairC);
     const L = this.look, D = this.D, H = this.headG, R = D.headR;
     const jaw = 1 + (this.B.wide - 1) * 0.6 + (this.F ? -0.08 : 0.05);
     const sx = R * (this.F ? 0.9 : 0.94), sy = R, sz = R * 0.95;
@@ -457,6 +458,95 @@ export class Wrestler {
     /* ears */
     if (!masked) for (const sd of [1, -1]) this.part(H, sphere(6), shade(skin, 0.92), [sd * sx * 0.98, sy * 0.02, -sz * 0.05], [R * 0.13, R * 0.22, R * 0.12], null, { noOutline: true });
     this.buildFacial(at, hairC, masked);
+    if (!masked || L.mask === 'half') this.buildHair(sx, sy, sz, R, hairC, masked);
+  }
+
+  /* THE SMOOTH FACE. A sculpted head: the skull and the jaw, cheekbones, a brow
+     ridge, a chin and ears, a nose with a bridge, a tip and the wings of the
+     nostrils, and lips, all joined into one surface; the eye sockets and the
+     line of the mouth carved into it. Brows and facial hair are sculpted in, in
+     the hair colour. In the sockets sit real eyes: a white, an iris in the
+     character's own colour, a pupil and a catch light, under a lid. A scowl
+     drops and angles the lids and brows; a grin widens the mouth. Every piece
+     marked face is fused in bake(); the eyes, the mask, the paint and the hair
+     stay separate pieces. */
+  buildHeadSmooth(skin, hairC) {
+    const L = this.look, D = this.D, H = this.headG, R = D.headR;
+    const jaw = 1 + (this.B.wide - 1) * 0.6 + (this.F ? -0.08 : 0.05);
+    const sx = R * (this.F ? 0.9 : 0.94), sy = R, sz = R * 0.95;
+    const masked = L.mask && L.mask !== 'none';
+    const atE = (ux, uy, out = 0) => [ux * sx, uy * sy, Math.sqrt(Math.max(0, 1 - ux * ux - uy * uy)) * sz + out];
+    const face = { noOutline: true, face: true };
+    const F = (geo, c, pos, sc, rot, o) => { const m = this.part(H, geo, c, pos, sc, rot, Object.assign({}, face, o || {})); m.userData.face = true; if (o && o.sub) m.userData.sub = true; if (o && o.k) m.userData.k = o.k; return m; };
+    const mood = L.mood || 'calm', scowl = mood === 'scowl' ? 1 : mood === 'grin' ? -0.4 : 0.25;
+    // lips: the skin taken a little darker and toward red, so pale skin never reads yellow
+    const lip = '#' + new THREE.Color(shade(skin, 0.82)).lerp(new THREE.Color('#a8544a'), 0.3).getHexString(), browC = shade(hairC, 0.75);
+    /* the skull, the lower face and the jaw */
+    F(sphere(), skin, [0, R * 0.05, -R * 0.03], [sx, sy * 0.98, sz]);
+    F(sphere(), skin, [0, -R * 0.38, R * 0.06], [sx * 0.8 * jaw, sy * 0.56, sz * 0.82]);
+    for (const sd of [1, -1]) F(sphere(), skin, [sd * sx * 0.56 * jaw, -R * 0.5, -R * 0.05], [R * 0.3, R * 0.28, R * 0.42]);
+    /* cheekbones, the brow ridge and the chin */
+    for (const sd of [1, -1]) F(sphere(), skin, atE(sd * 0.44, -0.08, -R * 0.12), [R * 0.24, R * 0.17, R * 0.2]);
+    F(sphere(), skin, atE(0, 0.26, -R * 0.14), [R * 0.6, R * 0.09, R * 0.17], null, { k: 0.07 * R });
+    F(sphere(), skin, atE(0, -0.74, -R * 0.06), [R * 0.24, R * 0.17, R * 0.2], null, { k: 0.06 * R });
+    /* the eye sockets, carved */
+    const eyeY = 0.1, eyeX = 0.33;
+    for (const sd of [1, -1]) F(sphere(), skin, atE(sd * eyeX, eyeY, -R * 0.02), [R * 0.17, R * 0.13, R * 0.12], null, { sub: true, k: 0.05 * R });
+    /* the nose: a bridge, a tip and the wings of the nostrils */
+    F(sphere(), skin, atE(0, -0.02, -R * 0.02), [R * 0.075, R * 0.24, R * 0.11], null, { k: 0.05 * R });
+    F(sphere(), skin, atE(0, -0.18, R * 0.035), [R * 0.11, R * 0.095, R * 0.11], null, { k: 0.04 * R });
+    for (const sd of [1, -1]) F(sphere(), shade(skin, 0.95), atE(sd * 0.1, -0.22, -R * 0.03), [R * 0.07, R * 0.06, R * 0.07], null, { k: 0.03 * R });
+    /* the lips, and the line of the mouth carved between them */
+    const mw = mood === 'grin' ? 1.3 : 1;
+    if (!masked || L.mask === 'half') {
+      F(sphere(), lip, atE(0, -0.41, -R * 0.02), [R * 0.21 * mw, R * 0.045, R * 0.07], null, { k: 0.025 * R });
+      F(sphere(), lip, atE(0, -0.5, -R * 0.02), [R * 0.18 * mw, R * 0.055, R * 0.075], null, { k: 0.025 * R });
+      F(box(), skin, atE(0, -0.455, R * 0.0), [R * 0.36 * mw, R * 0.02, R * 0.16], [0, 0, 0], { sub: true, k: 0.015 * R });
+    }
+    /* ears */
+    for (const sd of [1, -1]) F(sphere(), skin, [sd * sx * 0.97, R * 0.02, -sz * 0.06], [R * 0.08, R * 0.2, R * 0.13], [0, sd * 0.35, 0], { k: 0.03 * R });
+    /* the brows, sculpted in, and the upper lids over the eyes */
+    if (!masked) for (const sd of [1, -1]) F(sphere(), browC, atE(sd * 0.33, 0.27, R * 0.005), [R * 0.2, R * 0.055, R * 0.075], [0, 0, -sd * 0.22 * scowl], { k: 0.02 * R });
+    /* the eyes: a white, an iris in the character's own colour, a pupil and a catch light */
+    let hs = 0; const nm = String(L.name || L.id || JSON.stringify(L).slice(0, 40)); for (let i = 0; i < nm.length; i++) hs = (hs * 31 + nm.charCodeAt(i)) >>> 0;
+    const iris = ['#4a2e1c', '#5c3a1e', '#6b4a2a', '#3d6a8a', '#4f7a4a', '#7a6a3a', '#5a5a64'][hs % 7];
+    for (const sd of [1, -1]) {
+      const c = atE(sd * eyeX, eyeY, -R * 0.13);
+      this.part(H, sphere(10), '#e9e4da', c, [R * 0.085, R * 0.075, R * 0.07], null, { noOutline: true, noShadow: true });
+      const ic = [c[0] - sd * R * 0.004, c[1] - R * 0.004, c[2] + R * 0.058];
+      this.part(H, sphere(10), iris, ic, [R * 0.048, R * 0.048, R * 0.018], null, { noOutline: true, noShadow: true });
+      this.part(H, sphere(8), '#08070a', [ic[0], ic[1], ic[2] + R * 0.009], [R * 0.022, R * 0.022, R * 0.012], null, { noOutline: true, noShadow: true });
+      this.part(H, sphere(6), '#ffffff', [ic[0] + R * 0.014, ic[1] + R * 0.016, ic[2] + R * 0.018], [R * 0.009, R * 0.009, R * 0.006], null, { noOutline: true, noShadow: true });
+      /* the upper lid: a fold of skin over the eye, lower and tilted in a scowl */
+      F(sphere(), skin, [c[0], c[1] + R * (0.06 - 0.02 * scowl), c[2] + R * 0.025], [R * 0.11, R * 0.04, R * 0.085], [0.25 + 0.2 * scowl, 0, -sd * 0.18 * scowl], { k: 0.02 * R });
+    }
+    if (L.shades) this.part(H, box(), '#141218', atE(0, 0.12, R * 0.03), [R * 1.4, R * 0.22, R * 0.1], null, { noOutline: true });
+    if (masked) {
+      const full = L.mask !== 'half';
+      const mc = L.gear || '#c6392c', mt = L.trim || '#f2d27a';
+      this.part(H, superHead(2.5, jaw, full ? Math.PI : Math.PI * 0.55), mc, null, [sx * 1.06, sy * 1.05, sz * 1.06], null, { noOutline: true });
+      for (const ex of [-0.38, 0.38]) this.part(H, sphere(8), mt, atE(ex, 0.12, R * 0.01), [R * 0.26, R * 0.2, R * 0.08], null, { noOutline: true });
+      if (L.mask === 'demon' || L.mask === 'bull' || L.mask === 'dragon') for (const sd of [1, -1]) this.part(H, cone(6), mt, [sd * sx * 0.6, sy * 0.85, 0], [R * 0.16, R * 0.5, R * 0.16], [0, 0, -sd * 0.5]);
+    } else {
+      const jaw2 = jaw;
+      if (L.paint === 'skull') this.part(H, superHead(2.5, jaw2, Math.PI * 0.62), '#ece8de', [0, 0, 0.02], [sx * 1.02, sy * 1.02, sz * 1.02], [0.4, 0, 0], { noOutline: true });
+      if (L.paint === 'bars' || L.paint === 'visor') this.part(H, box(), '#18151c', atE(0, 0.1, R * 0.03), [R * 1.5, R * 0.12, R * 0.08], null, { noOutline: true });
+      if (L.paint === 'split') this.part(H, superHead(2.5, jaw2), '#ece8de', [sx * 0.02, 0, 0], [sx * 0.52, sy * 1.01, sz * 1.01], null, { noOutline: true });
+      if (L.paint === 'crimson') this.part(H, box(), '#9b1b1b', atE(0.2, 0.55, R * 0.02), [R * 0.2, R * 0.5, R * 0.05], null, { noOutline: true });
+    }
+    /* facial hair, sculpted in */
+    const f = L.facial || 'none', bc = shade(hairC, 0.95);
+    if (f !== 'none' && !(masked && L.mask !== 'half')) {
+      if (f === 'stache' || f === 'handlebar') F(sphere(), bc, atE(0, -0.33, R * 0.01), [R * (f === 'handlebar' ? 0.36 : 0.25), R * 0.06, R * 0.08], null, { k: 0.03 * R });
+      if (f === 'handlebar') for (const sd of [1, -1]) F(sphere(), bc, atE(sd * 0.3, -0.45, -R * 0.02), [R * 0.05, R * 0.12, R * 0.05], null, { k: 0.02 * R });
+      if (f === 'goatee' || f === 'soul') F(sphere(), bc, atE(0, -0.66, R * 0.0), [R * 0.15, R * (f === 'soul' ? 0.07 : 0.16), R * 0.1], null, { k: 0.03 * R });
+      if (f === 'beard' || f === 'longbeard' || f === 'mutton') {
+        const long = f === 'longbeard';
+        F(sphere(), bc, [0, -R * (long ? 0.7 : 0.52), R * 0.36], [R * 0.74, R * (long ? 0.6 : 0.4), R * 0.48], null, { k: 0.06 * R });
+        if (f !== 'mutton') F(sphere(), bc, atE(0, -0.33, R * 0.01), [R * 0.3, R * 0.06, R * 0.08], null, { k: 0.03 * R });
+      }
+      if (f === 'stubble') F(sphere(), shade(this.colors.skin, 0.8), [0, -R * 0.42, R * 0.26], [R * 0.78, R * 0.4, R * 0.6], null, { k: 0.04 * R });
+    }
     if (!masked || L.mask === 'half') this.buildHair(sx, sy, sz, R, hairC, masked);
   }
 
@@ -529,11 +619,13 @@ export class Wrestler {
     const unitOf = (o) => { if (uset.has(o)) return o; let p = o.parent; while (p && !uset.has(p)) p = p.parent; return p; };
     const buckets = new Map(), found = [];
     this.root.traverse((o) => { if (o.isMesh && !o.userData.baked) found.push(o); });
-    const fused = SMOOTH ? this.fuse(found, units, unitOf) : null;
+    const faceSet = SMOOTH ? this.fuseFace(found) : null;
+    const fused = SMOOTH ? this.fuse(found.filter((m) => !(faceSet && faceSet.has(m))), units, unitOf) : null;
+    const skipBake = new Set([...(faceSet || []), ...(fused || [])]);
     const skinC = new THREE.Color(this.colors.skin);
     const skinOf = (m) => { const c = m.material.color; return c && Math.abs(c.r - skinC.r) + Math.abs(c.g - skinC.g) + Math.abs(c.b - skinC.b) < 0.18 ? 1 : 0; };
     for (const m of found) {
-      if (fused && fused.has(m)) continue;
+      if (skipBake.has(m)) continue;
       const u = unitOf(m); if (!u) continue;
       const key = m.userData.outline ? 'ink' : (m.material.isMeshToonMaterial && !m.material.map) ? 'vc' : m.material.uuid;
       if (!buckets.has(key)) buckets.set(key, []);
@@ -601,6 +693,33 @@ export class Wrestler {
     sm.frustumCulled = false; sm.castShadow = true; sm.receiveShadow = false; sm.userData.baked = true; sm.userData.fused = true;
     (this.baked = this.baked || []).push(sm);
     this._fusedMesh = sm;
+    return used;
+  }
+
+  /* the face, sculpted as its own rigid surface on the head */
+  fuseFace(found) {
+    const H = this.headG, inv = new THREE.Matrix4().copy(H.matrixWorld).invert();
+    const skinC = new THREE.Color(this.colors.skin);
+    const isSkin = (c) => Math.abs(c.r - skinC.r) + Math.abs(c.g - skinC.g) + Math.abs(c.b - skinC.b) < 0.3 ? 1 : 0;
+    const prims = [], used = new Set(), M = new THREE.Matrix4(), bx = new THREE.Box3(), c3 = new THREE.Vector3();
+    const R = this.D.headR;
+    for (const m of found) {
+      if (!m.userData.face) continue;
+      const kind = m.geometry.userData.kind; if (!kind) continue;
+      M.multiplyMatrices(inv, m.matrixWorld);
+      const sx = c3.setFromMatrixColumn(M, 0).length(), sy = c3.setFromMatrixColumn(M, 1).length(), sz = c3.setFromMatrixColumn(M, 2).length();
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      bx.copy(m.geometry.boundingBox).applyMatrix4(M);
+      prims.push({ kind, top: m.geometry.userData.top, e: new THREE.Matrix4().copy(M).invert().elements, s: Math.min(sx, sy, sz), k: m.userData.k || 0.1 * R, sub: !!m.userData.sub,
+        box: [bx.min.x, bx.min.y, bx.min.z, bx.max.x, bx.max.y, bx.max.z], col: m.material.color.clone(), skin: isSkin(m.material.color), bone: 0 });
+      used.add(m);
+    }
+    if (prims.length < 4) return null;
+    const key = 'face|' + JSON.stringify(this.look) + '|' + this.F;
+    let geo = FUSED.get(key);
+    if (!geo) { geo = fuseBody(prims, { cell: R * 0.036, blend: 0.1 * R }); geo.userData.shared = true; FUSED.set(key, geo); }
+    const mesh = new THREE.Mesh(geo, BODY_MAT); mesh.castShadow = true; mesh.userData.baked = true; mesh.userData.faceMesh = true; mesh.frustumCulled = false;
+    H.add(mesh); this._faceMesh = mesh;
     return used;
   }
 

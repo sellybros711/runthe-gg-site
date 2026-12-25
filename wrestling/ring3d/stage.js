@@ -19,7 +19,7 @@
    the game is drawn in, and a phone draws a tenth of the pixels it would at
    full resolution. */
 import * as THREE from '../../assets/vendor/three-0.180.0/three.module.min.js';
-import { Wrestler, lookOf, SMOOTH } from './rig.js?v=3';
+import { Wrestler, lookOf, SMOOTH } from './rig.js?v=4';
 import { RoomEnvironment } from '../../assets/vendor/three-0.180.0/addons/environments/RoomEnvironment.js';
 import { POSES, STAND, get as getPose, lerpPose, alive, ease as EASE, LYING } from './poses.js?v=1';
 import { pick } from './moves.js?v=1';
