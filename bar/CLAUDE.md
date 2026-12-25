@@ -482,6 +482,19 @@ transitions so it doesn't feel glitchy". The first pour built some thirty shader
 - THE SAME GOES FOR ANYTHING NEW IN THE ROOM: a pictures' renderer waits for its shaders (`made` in `snap.js`), the shine comes off all at once when its plain twins are made (`lite`),
   and a bought thing with a lamp in it is let in when the room's shaders for one lamp more are there (`brighter`). Knocking out a wall still builds them at once.
 
+## What is in the glass
+
+The owner, 2026-12-24: "The beer and other liquids need more liquid physicis and realistic bubble characteristics". `liquid.js`, held by `bar/test/liquid.test.mjs`. Keep true:
+
+- THE LEVEL IS THE SIM'S. `uLvl` is exactly the fill. Every wave goes up as much as it goes down, and at the glass, where the rings are, none stands more than
+  `WALL` off it. Half that inside the band. The top of a beer's head is its level: when a head thins it thins from below.
+- Drawing only. It is told how full the glass is and gives nothing back. Every number in it is a look, so none is in `config.js`.
+- A KIND IS A ROW in `HOW` or a line in `howOf`. A new drink works without one. A new mixer with gas goes in `FIZZY`, a thick bottle in `THICK`.
+- NO CLIPPING PLANES in the pour. The drink is cut at its level in its own shader. A plane there makes another shader of everything drawn after it.
+- One call each for the side, the top, the stream, the bubbles, the drops and the ice. Foam is painted on the side and the top, never a mesh of its own.
+- A BUBBLE NEVER JUMPS AND NEVER GOES OUT LIKE A LIGHT: it starts from nothing and ends by bursting. The test follows every one of them.
+- A glass in the room wears `roomGlass` once its shader is made. A beer says it has a head by 2 (a dark one 4) added to its red. Anything new that reads `DRINK_COL` has to know that.
+
 ## Under 150 draw calls, whatever the pub
 
 The widest pub at level 10 had crept to 173 in play and 201 on a full night. Measured now at 1440x900: 66 for a new pub, 87

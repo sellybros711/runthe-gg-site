@@ -1665,6 +1665,50 @@ WHAT THE WARDROBE SHOP SELLS (the owner, 2026-12-29: "Let's do all of them"). Fo
 the shape in figure.js. `hat` marks a hat (it is the `hair` part, so a haircut takes it off) and `coat` what goes under Coats. What the regulars
 are known by is not for sale: the braces, the pearls, the trucker's cap, the red flower, the great afro.
 
+## `liquid.js`
+
+THE LOOK OF A DRINK. Before this the drink was one coloured shape cut flat by a plane, with a second for the head and a flat disc on top. Now one shape is drawn once
+and its shader does the rest, from what is known at each spot: how far up it is, how far round, how square on to you.
+
+### The surface
+
+`rise(q)` is the whole shape of it, shared by the disc and by the side of the drink so they always meet. A tilt (the slosh), a bob (up in the middle, down at the
+glass), small rings running out from the stream, and the hole the stream makes with a collar round it. The slosh and the bob are weights on springs, worked out
+exactly for any length of frame, so a phone at 20 frames a second sees the same rocking as one at 60. Water rings for about a second, a syrup hardly at all.
+
+It must never make the green rings a guess. The tilt and the bob add up to nothing over the whole surface, and at the glass the two together are held to `WALL`
+(0.009, where a pint's rings are drawn about 0.06 tall and its band is about 0.15). Close to a line the kicks are halved.
+
+The rings on a wine glass and a shot were as tall as what was in them. They are drawn at about a third of that there (`THIN_RINGS` in `pov.js`), in the same places.
+
+### The head
+
+Beaten up by the stream, by how far it falls: the first of a pour is the hardest and makes the most. Let go, and it thins to what that beer keeps, over its own time.
+Real foam sinks at the top as well. Here only its underside moves: the top of the head is what the game grades, so it stays put. Its bubbles are cells of two sizes
+painted in the shader, bigger where it has had time to settle. There is a little lace on the glass above it.
+
+### The bubbles
+
+One flat dot each, turned to you, all in one call. A lager's come off the same few points in the glass every time and swell and speed up as they climb. Prosecco has
+three points, finer and faster. A mixer's sit on the glass and on the ice, grow, and let go when they like, a lot at first and then fewer. A stout's go down the glass
+while the drink clears from the bottom (the cascade, mostly paint, with small dots over it). Wine and spirits have only the air the stream drags under. The drink is
+drawn solid to the depth buffer, so a bubble gives the depth of the glass in front of it and fades by how much drink is in between.
+
+### Mixing
+
+Drinks mix the way they do: each part takes its share of the light away, so the colours are multiplied and not averaged. That is why a rum and cola is brown now and was
+orange. The colour going in curls down through what is there, and a syrup lies on the bottom for a couple of seconds.
+
+### The stream
+
+One tube laid along its fall in the shader. It thins as it speeds up (the same drink passes every point, so faster is thinner), and it beads at both ends: the front
+as it first runs down, the tail when you let go. Then a few drops off the tap. A bottle is on its way up already, so it leaves one.
+
+### In the room
+
+Every glass in the room is one mesh, and how full a glass was used to be how tall it was drawn. `roomGlass` stretches it back and lowers the drink in it instead. It costs
+no draw call. It comes with the pour, so it is put on when its shader is ready and no glass is out.
+
 ## `relief.js` (relief and light)
 
 ### `import * as THREE from './three.min.js?v=1';`
@@ -1769,6 +1813,8 @@ The bar top in the pour was one plain brown. Up close it is boards now, with gra
 tray. It is worked out in the shader, so there is no picture to make as you step up to a tap.
 
 ### `function throwLight() {`
+
+The web swings with the slosh (`liquid.js`) and hurries while you pour.
 
 Caustics: the light that comes through a glass lands on the counter in a bright web that draws to a point and opens again. The back bar's lamps are behind the drink, so
 it falls toward you, where it can be seen. It has the drink's colour and grows with the pour. A dark stout lets little of it through.

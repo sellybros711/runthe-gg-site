@@ -7,7 +7,7 @@
 import { CONFIG } from './config.js?v=87';
 import { canPlace, canHang, canSpot, placeOf } from './map.js?v=51';
 import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes } from './sim.js?v=103';
-import { wearOpts } from './render.js?v=156';
+import { wearOpts } from './render.js?v=157';
 import { seasonWear } from './people.js?v=58';
 import { seasonOf } from './street.js?v=86';
 import { loadNew } from './room.js?v=102';

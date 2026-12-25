@@ -6,7 +6,7 @@ import * as THREE from './three.min.js?v=1';
 import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, glowTex, spill, fuse, placed, isLate, newModels, loadNew, lateHeld } from './room.js?v=102';
 import { createPeople, seasonWear } from './people.js?v=58';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=30';
-import { studio, chrome, pintGeometry, shine, goLite, isLite, backlit } from './look.js?v=36';
+import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=36';
 import { buildMap, cellsOf, placeOf, seatsOf } from './map.js?v=51';
 import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=103';
 import { COASTER_COL, coasterKind } from './coasters.js?v=1';
@@ -256,7 +256,6 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true;
-  renderer.localClippingEnabled = true;   // the pour's liquid is clipped flat at its level
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x120c0b);
@@ -269,7 +268,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* what the next view needs is made ready a little at a time (ready.js): the pour, what is hidden in the room, and the look with no shine */
   let prep = null, prepComing = null, bareWant = false, hiddenKey = 0;
   const loadPrep = () => (prepComing = prepComing || late('./ready.js?v=2').then((M) => { prep = M.createReady(renderer); }));
-  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || Promise.all([late('./pov.js?v=126'), loadPrep()]).then(([M]) => { const p = M.createPov(cfg, renderer, C); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
+  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || Promise.all([late('./pov.js?v=127'), late('./liquid.js?v=1'), loadPrep()]).then(([M, L]) => { const p = M.createPov(cfg, renderer, C, L.createLiquid); prep.add('room', L.roomGlass(prep, P_.glass, DRINK_COL, cfg, scene, camera, () => P_.glass.count && !shown)); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
 
   /* THE ENTERTAINMENT is its own file too (acts.js): asked for by the first night with an act on */
   let show = null, showComing = null;
@@ -607,7 +606,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const part = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.count = 0; m.frustumCulled = false; world.add(m); return m; };
   const P_ = {
     /* a nonic pint, the mark's shape, the drink's colour under a clear coat */
-    glass: part(pintGeometry(14).scale(0.14, 0.16, 0.14), backlit(new THREE.MeshPhysicalMaterial({ roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.92 }), 1.1, 0, 0.16), MAXF + 160),
+    glass: part(pintGeometry(14).scale(0.14, 0.16, 0.14), new THREE.MeshPhysicalMaterial({ roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.92 }), MAXF + 160),
     tray: part(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 28), new THREE.MeshStandardMaterial({ color: 0x3a3a3c, metalness: 0.95, roughness: 0.2 }), 14),
     stick: part(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.75 }), 220),
     /* cash left where a guest sat: a fan of notes and a few coins (drawn bigger than life, to read on a phone) */
@@ -696,7 +695,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const gm = new THREE.Matrix4(), gs = new THREE.Vector3(), tipQ = new THREE.Quaternion(), tipE = new THREE.Euler(), gp = new THREE.Vector3();
   /* a seat somebody left: a screwed up napkin, crumbs and a ring or two, so it reads across the room */
   function mucky(x, y, z, i) { const a = i * 1.7; sQ.setFromAxisAngle(UP, a); putBox(x - 0.13, y + 0.02, z + 0.1, 0.15, 0.035, 0.11, 0xf4efe4, sQ); sQ.setFromAxisAngle(UP, a + 0.7); putBox(x - 0.1, y + 0.045, z + 0.09, 0.08, 0.03, 0.07, 0xffffff, sQ); for (let k = 0; k < 4; k++) putBox(x + Math.sin(a + k * 2.1) * 0.17, y + 0.008, z + Math.cos(a + k * 1.6) * 0.15, 0.03, 0.012, 0.024, k % 2 ? 0xd8a860 : 0xb8783a); }
-  const GREEN = new THREE.Color(0x4fc23a); let green = false;
+  const GREEN = DRINK_COL.green = new THREE.Color(0x4fc23a); let green = false;
   const pull = (seat, s) => seat.mid ? [seat.mid[0] + (s[0] - seat.mid[0]) * K, seat.mid[1] + (s[1] - seat.mid[1]) * K, s[2]] : s;
   function putGlass(x, y, z, d, fill, tip = 0, yaw = 0, big = 1) {
     if (ng >= P_.glass.instanceMatrix.count) return;
