@@ -17,7 +17,7 @@ const dir = path.resolve(arg('dir', path.join(path.dirname(new URL(import.meta.u
 const { CONFIG } = await at('config.js'), { MAP } = await at('map.js'), sim = await at('sim.js'), { makeBot } = await at('bot.js');
 process.argv.forEach((a, i) => { if (a !== '--set') return; for (const one of process.argv[i + 1].split(',')) { const [k, v] = one.split('='), p = k.split('.'), last = p.pop(); let o = CONFIG; for (const q of p) o = o[q]; if (o[last] === undefined) throw new Error('no such number: ' + k); o[last] = +v; } });
 const seeds = +arg('seeds', 8), days = +arg('days', 30), mean = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length), sh = CONFIG.shift, TICK = 1 / sh.tick;
-const HELP = /^(checkin|sendoff|sendoff2|keys|snack|bev)$/, JOBS = { checkin: 'clerk', sendoff: 'starter', sendoff2: 'starter', keys: 'attendant', snack: 'cook', range: 'range_hand', bev: 'driver' };
+const HELP = /^(checkin|sendoff|sendoff2|keys|snack|halfway|bev)$/, JOBS = { checkin: 'clerk', sendoff: 'starter', sendoff2: 'starter', keys: 'attendant', snack: 'cook', halfway: 'grill', range: 'range_hand', bev: 'driver' };
 function day(c, who) {
   const ctx = sim.makeCtx(c, CONFIG, MAP), S = sim.startShift(c, CONFIG, MAP), bot = makeBot(), full = who === 'bot', hand = full || /^(hand|both)/.test(who), buys = full || /^(manage|both)/.test(who);
   let real = 0, fast = 0, handT = 0, pace = 1, evening = 0, helped = 0, last = '';

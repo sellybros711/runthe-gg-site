@@ -33,8 +33,8 @@ const json = (status, body) => ({ status, json: body });
 export function toCourse(row) {
   const c = row.course, raw = c.state || {};
   /* a course from before training had three steps, or places had theirs, is brought over first, on a copy, with the sim's own rule (bringForward): the
-     cash that comes back and the first morning's line are worked out here exactly as they are on a device */
-  const st = bringForward(Object.assign(JSON.parse(JSON.stringify(raw)), { cash: Number(c.cash) }), CONFIG), unlocks = Object.assign({}, st.unlocks), layouts = Object.assign({}, st.layouts);
+     cash that comes back and the first morning's line are worked out here exactly as they are on a device (its seed and its day too: whoever is new at the Halfway House comes of them) */
+  const st = bringForward(Object.assign(JSON.parse(JSON.stringify(raw)), { cash: Number(c.cash), seed: c.seed, shiftsFiled: c.shifts_filed }), CONFIG), unlocks = Object.assign({}, st.unlocks), layouts = Object.assign({}, st.layouts);
   /* TWO CLUBS: the row is the club the player is at. Which property that is, and the whole of the club they are not
      at, are in the state. Both were written by this server's own replay, never by the page. */
   const land = CONFIG.clubs.lands[st.land] ? st.land : 'home', MAP = landOf(land), whole = n => (Number.isInteger(n) && n >= 0 ? n : 0);

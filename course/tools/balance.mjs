@@ -73,6 +73,7 @@ function stage(o, build, k) {
   for (let i = 1; i <= o.n; i++) c.levels['hole_' + i] = busy ? o.hole[0] : grand || all ? o.hole[1] : Math.round((o.hole[0] + o.hole[1]) / 2);
   if (o.tier === 'club' || o.tier === 'tour') { const g = grand || all ? (o.lounge || 3) : 1; c.levels.lounge = c.levels.first_tee = c.levels.caddies = g; if (g > 1) c.members += 12 * (g - 1); }
   for (const r of (o.staff || CREW.concat(['driver']))) c.staff[r] = grand ? o.step[1] : build === 'plain' ? Math.min(...o.step) : o.step[0];
+  if (c.unlocks.halfway && CONFIG.economy.staff.grill) c.staff.grill = c.staff.cook;
   c.staff.greenskeeper = Math.max(...o.step); c.sits = { seen: [['poach', c.shiftsFiled]] };
   return c;
 }

@@ -10,7 +10,7 @@
  * cart paths already cover the whole site.
  *
  * A hole's `line` is its ideal line: tee, any landing nodes, green. */
-import { LINKS } from './links.js?v=5';
+import { LINKS } from './links.js?v=6';
 
 export const MAP = {
   land: 'home',
@@ -43,7 +43,7 @@ export const MAP = {
     snack_shack: { x: 31.5, y: -16.5 },
     driving_range: { x: -24, y: -31 },
     hole_4: { x: -3, y: 25 }, hole_5: { x: -63, y: 34 }, hole_6: { x: -44, y: 61 }, bev_cart: { x: 22, y: -12 },
-    bar: { x: 22, y: -38 }, short_game: { x: -34, y: -2 }, irrigation: { x: 38, y: 29 }, halfway: { x: 150, y: 21 }, fleet: { x: -26, y: 9 }, pavilion: { x: -48, y: 6 },
+    bar: { x: 22, y: -38 }, short_game: { x: -34, y: -2 }, irrigation: { x: 38, y: 29 }, halfway: { x: 166.5, y: 5.6 }, fleet: { x: -26, y: 9 }, pavilion: { x: -48, y: 6 },
     grandstands: { x: 24.5, y: -27.5 }, tv_tower: { x: 30, y: -41 }, ropes: { x: 10, y: -33 }, hospitality: { x: 0, y: -37 }
   },
   /* one pad a place (CONFIG.economy.places), beside the place itself */
@@ -60,13 +60,14 @@ export const MAP = {
   /* the hands-on stations: the ring you stand in, and where the group stands */
   keys: { ring: { x: 12.8, y: -1.2 }, spot: { x: 10.4, y: -1.6 } },
   snack: { ring: { x: 26, y: -15.4 }, spot: { x: 23, y: -17.2 } },
+  halfway: { ring: { x: 166.5, y: 5.6 }, spot: { x: 170, y: 5 } },   // between 14 and 15 (config economy.halfway)
   rangeRing: { x: -28, y: -13.5 },
   snackShack: { x: 26, y: -12 },              // at the turn, between 9 and 10
   range: { x: -47, y: -21, w: 34, d: 18 },
   road: { y: -54, w: 5 },                     // east to west along the south edge
   backNine: { sign: { x: 47, y: -9.5 } },
-  /* where each late build stands, beside its pad: the 19th Hole by the 18th green, the Halfway House in the back nine's loop */
-  late: { bar: { x: 22, y: -43.5 }, short_game: { x: -40, y: -1 }, irrigation: { x: 41.5, y: 31 }, halfway: { x: 150, y: 26.5 }, fleet: { x: -31, y: 9 }, pavilion: { x: -48, y: 12 },
+  /* where each late build stands, beside its pad: the 19th Hole by the 18th green, the Halfway House between the 14th green and the 15th tee */
+  late: { bar: { x: 22, y: -43.5 }, short_game: { x: -40, y: -1 }, irrigation: { x: 41.5, y: 31 }, halfway: { x: 166.5, y: 9 }, fleet: { x: -31, y: 9 }, pavilion: { x: -48, y: 12 },
     /* the tournament grounds: stands by the 18th green, the tower behind it, the fan gate and the tent south of the car park */
     grandstands: { x: 30, y: -25.5 }, tv_tower: { x: 36, y: -43.5 }, ropes: { x: 10, y: -38 }, hospitality: { x: 0, y: -43 } },     // by the 10th tee: when the back nine opens
   waypoints: { toTee: [{ x: 9.5, y: -7 }, { x: 10, y: 9 }] },

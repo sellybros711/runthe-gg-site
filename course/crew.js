@@ -27,7 +27,7 @@
  * front) or 'wave', and what they hold goes where the hand is in that picture (HANDS). THE SECOND BEVERAGE CART is drawing only: with
  * all eighteen open the one driver hired has a mate with a cart of their own. It is in no count: state() lists it apart, as `bevs`. */
 
-import { createGuests } from './guests.js?v=2';   // the golfers, using what stands
+import { createGuests } from './guests.js?v=3';   // the golfers, using what stands
 
 export const HANDS = {
   ro: [[20, 29], [20, 25], [16, 23], [20, 27], [-20, 24], [-20, 27], [-16, 23], [-20, 25]], rh: [[16, 22], [15, 19], [11, 18], [15, 22], [-16, 19], [-15, 22], [-11, 18], [-15, 19]], co: [[0, 22], [7, 21], [10, 18], [7, 15], [0, 14], [-7, 15], [-10, 18], [-7, 21]],
@@ -199,7 +199,11 @@ export function createCrew(K) {
 
   /* ---- the posts ---- */
   const GATE = { x: map.gate.x, y: map.gate.y - 2.4 }, CT = map.counter, CH = map.clubhouse, shopY = CH.y - CH.d / 2 - 0.24, SS = map.snackShack, KY = map.keys, BARN = map.pads.cart_barn, RG = map.range;
-  const HATCH = { x: SS.x + 3.0, y: SS.y - 2.8 }, GRILL = { x: SS.x + 2.5, y: SS.y - 4.0 }, HAND = { x: KY.spot.x - 0.2, y: KY.spot.y - 3.4 }, SHED = { x: map.shed.x + 3.4, y: map.shed.y - 4.4 }, BEV = { x: map.places.bev_cart.x - 0.6, y: map.places.bev_cart.y - 0.6 }, STACK = { x: map.rangeRing.x + 1.3, y: map.rangeRing.y + 1.9 };
+  const HAND = { x: KY.spot.x - 0.2, y: KY.spot.y - 3.4 }, SHED = { x: map.shed.x + 3.4, y: map.shed.y - 4.4 }, BEV = { x: map.places.bev_cart.x - 0.6, y: map.places.bev_cart.y - 0.6 }, STACK = { x: map.rangeRing.x + 1.3, y: map.rangeRing.y + 1.9 };
+  /* the two kitchens: the building, where the group stands, and whether that is to the east (1) or the west (-1) of it, which is the end the food is handed over at */
+  const KIT = (at, stop) => { const m = Math.sign(stop.spot.x - at.x) || -1; return { at, m, spot: stop.spot, hatch: { x: at.x - m * 3.0, y: at.y - 2.8 }, grill: { x: at.x - m * 2.5, y: at.y - 4.0 }, out: { x: at.x + m * 1.7, y: at.y - 3.6 } }; };
+  const SHACK = KIT(SS, map.snack), HALF = map.halfway && map.late ? KIT(map.late.halfway, map.halfway) : SHACK;
+  const KITCHENS = [['cook', 'snack_shack', SHACK], ['grill', 'halfway', HALF]];
   const CADDY = { x: CH.x + 17.2, y: CH.y - 13.4 };
   const teeBy = ord => { const h = ctx.route.holes[ord], t = h.tee, q = h.line[1], l = Math.hypot(q.x - t.x, q.y - t.y) || 1, fx = (q.x - t.x) / l, fy = (q.y - t.y) / l; let sx = t.x - h.wait.x, sy = t.y - h.wait.y; const sl = Math.hypot(sx, sy) || 1; return { x: t.x + sx / sl * 2.3 + fx * 1.2, y: t.y + sy / sl * 2.3 + fy * 1.2, t, w: h.wait }; };
   const free = () => Math.max(0, S.fx.fleet - S.cartsOut);
@@ -273,18 +277,18 @@ export function createCrew(K) {
     const s = yard(a.slot), px = nf ? s.x : BARN.x + 3.4, py = nf ? s.y + 0.35 : BARN.y + 1.6; go(a, px, py); if (!move(a, 3)) return; if (nf && age(a) > 1) { look(a, px, py + 3); a.want += Math.sin(rt * 0.8) * 0.5; wipes(a); }
   }
 
-  /* THE COOK has a grill at the end of the counter (under the awning nobody would be seen). A group on its way is cooked for, and what it
+  /* THE COOK, at the Snack Shack and at the Halfway House alike, has a grill at the end of the counter (under the awning nobody would be seen). A group on its way is cooked for, and what it
      bought is carried along the counter on a tray and handed over at its near end as the sim serves it. Nobody coming: the grill is scraped, the counter wiped. */
-  function cook(a, w) {
-    const spot = map.snack.spot, out = { x: SS.x - 1.7, y: SS.y - 3.6 }, g = w.at ? group(w.g) : null, due = S.groups.some(q => q.st === 'toSnack' && Math.hypot(q.x - spot.x, q.y - spot.y) < 26), line = S.groups.some(q => q.st === 'snack');
+  function cook(H, coming, here) { const SS = H.at, HATCH = H.hatch, GRILL = H.grill, spot = H.spot, out = H.out, m = H.m; return (a, w) => {
+    const g = w.at ? group(w.g) : null, due = S.groups.some(q => q.st === coming && Math.hypot(q.x - spot.x, q.y - spot.y) < 26), line = S.groups.some(q => q.st === here);
     a.busy = w.at; if (a.stay > 0) a.stay -= ds;
     if (g && (w.k > 0.3 || w.total < 2.4) || a.stay > 0 && line) { go(a, out.x, out.y); holds(a, 'carry', both(CELL.tray)); if (move(a, pace(a.len, w.at ? w.left : 1, 3.8, 9, 0.6))) { look(a, spot.x, spot.y); if (g && w.k > 0.6 || a.stay > 0 || rt < a.gave) holds(a, 'give', inHand(CELL.food)); } return; }
-    if (rt < a.gave && a.x < SS.x) { look(a, spot.x, spot.y); a.arm = 'out'; return; }
+    if (rt < a.gave && (a.x - SS.x) * m > 0) { look(a, spot.x, spot.y); a.arm = 'out'; return; }
     if (g || due) { go(a, HATCH.x, HATCH.y); a.st = 'grill'; if (!move(a, 4.4)) return; look(a, GRILL.x, GRILL.y); const up = Math.max(0, Math.sin(rt * 7)); holds(a, 'out', q => { const h = q.pt || [-8, 16], d = Math.sign(h[0]); rod(q, h[0], h[1], h[0] + d * 5, h[1] - 4, 0x3a3f47); put(q, CELL.food, h[0] + d * 7, h[1] - 2 + Math.round(up * 8), 1); }); if ((a.wait -= rd) <= 0) { a.wait = 0.3; if (a.near) spawn(CELL.puff, GRILL.x, GRILL.y, hAt(GRILL.x, GRILL.y) + 1.1, 0.15, 0, 1.1, 0, 0.4, 0.25, 1.1, 1.3, 0.6, 3, 0xf6f3ec); } return; }
     if (a.st !== 'wipe' && a.st !== 'gaze' && a.st !== 'scrape' || age(a) > 6) to(a, ['wipe', 'gaze', 'scrape'][a.n % 3]);
-    if (a.st === 'wipe') { const u = age(a) / 6, x = SS.x + 1.6 - 3.0 * Math.abs(1 - 2 * u), y = SS.y - 3.0; go(a, x, y); if (move(a, 2.2)) a.want = Math.PI * 0.98; wipes(a); return; }
+    if (a.st === 'wipe') { const u = age(a) / 6, x = SS.x - m * (1.6 - 3.0 * Math.abs(1 - 2 * u)), y = SS.y - 3.0; go(a, x, y); if (move(a, 2.2)) a.want = Math.PI * 0.98; wipes(a); return; }
     go(a, HATCH.x, HATCH.y); if (!move(a, 2.4)) return; if (a.st === 'scrape') { look(a, GRILL.x, GRILL.y); const s = Math.round(Math.sin(rt * 9) * 3); holds(a, 'out', q => { const h = q.pt || [-8, 16]; rod(q, h[0], h[1], h[0] + Math.sign(h[0]) * 5 + s, h[1] - 5, 0x3a3f47); }); } else look(a, SS.x + Math.sin(T * 0.6) * 8, SS.y - 9);
-  }
+  }; }
 
   /* THE GREENSKEEPER drives to the green the sim is cutting and takes the mower across it in passes, and the grass comes up behind
      them. The whole of a job is the sim's count: the last pass ends as the green's number changes. With a group putting there they
@@ -390,7 +394,7 @@ export function createCrew(K) {
   /* a golfer being served puts a hand out for it: how many of the group, and to whom */
   const TK = { n: 0, x: 0, y: 0 };
   function takes(g) { const near = (r, n, d) => { const a = ACT.get(r); if (!a || !a.on || a.moving || a.v || Math.hypot(a.x - g.x, a.y - g.y) > d) return null; TK.n = n; TK.x = a.x; TK.y = a.y; return TK; }, on = (r, k) => { const w = WK[r]; return w && w.at && w.k > k && (!w.g || w.g === g.id); };
-    if (g.st === 'queue') return S.queue[0] === g.id && on('clerk', 0.55) ? near('clerk', 1, 6) : null; if (g.st === 'keys') return on('attendant', 0.4) ? near('attendant', 1, 7) : null; if (g.st === 'snack') return on('cook', 0.6) ? near('cook', 2, 6) : null;
+    if (g.st === 'queue') return S.queue[0] === g.id && on('clerk', 0.55) ? near('clerk', 1, 6) : null; if (g.st === 'keys') return on('attendant', 0.4) ? near('attendant', 1, 7) : null; if (g.st === 'snack') return on('cook', 0.6) ? near('cook', 2, 6) : null; if (g.st === 'halfway') return on('grill', 0.6) ? near('grill', 2, 6) : null;
     return g.st === 'teeWait' && on('driver', 0.35) ? near('driver', 2, 6) || near('mate', 2, 6) : null; }
 
   /* THE SHOPKEEPER runs the racks in front of the shop, from behind them: what a group bought (the sim's sale, guests.js) is held out across
@@ -459,11 +463,11 @@ export function createCrew(K) {
     const n = S.groups.length; while (was.length < n) was.push({ st: '', sent: false, bev: 0, cart: false, x: 0, y: 0 });
     for (let i = 0; i < n; i++) { const g = S.groups[i], o = was[i];
       if (open && o.st) {
-        const c = ACT.get('clerk'), t = ACT.get('starter'), k = ACT.get('attendant'), f = ACT.get('cook'), d = [ACT.get('driver'), ACT.get('mate')].filter(q => q && q.on).sort((p, q) => Math.hypot(p.x - g.x, p.y - g.y) - Math.hypot(q.x - g.x, q.y - g.y))[0];
+        const c = ACT.get('clerk'), t = ACT.get('starter'), k = ACT.get('attendant'), f = ACT.get(o.st === 'halfway' ? 'grill' : 'cook'), d = [ACT.get('driver'), ACT.get('mate')].filter(q => q && q.on).sort((p, q) => Math.hypot(p.x - g.x, p.y - g.y) - Math.hypot(q.x - g.x, q.y - g.y))[0];
         if (o.st === 'queue' && g.check > 0 && g.st !== 'off' && g.st !== 'queue' && c && c.on) { c.gave = rt + 0.6; for (let m = 0; m < g.size; m++) toss(CELL.coin, c.x + 0.3, c.y - 0.5, 1.1, c.x + 1.2, shopY - 0.8, 1.4, 0.45, m * 0.12); toss(CELL.slip, c.x, c.y - 0.3, 1.3, c.x + (g.x - c.x) * 0.45, c.y + (g.y - c.y) * 0.45, 1, 0.55, 0.1); }
         if (!o.sent && g.sent && t && t.on) { const p = teeBy(g.ord); if (Math.hypot(p.x - t.x, p.y - t.y) < 3) { t.flag = 1.1; t.face = { x: g.x, y: g.y }; } }
         if (o.st === 'keys' && g.cart && k && k.on) { if (Math.hypot(k.x - g.x, k.y - g.y) < 7 && (k.late = T + 0.5) && (k.last = g)) toss(CELL.key, k.x, k.y, 1.1, g.x, g.y, 1.1, 0.4); if (k.cartv && k.st !== 'park' && !k.v) k.cartv.n = Math.max(0, k.cartv.n - g.nc); }
-        if (o.st === 'snack' && g.st === 'toNext' && !g.ms && f && f.on && (f.stay = 0.5) && (f.gave = rt + 0.6)) for (let m = 0; m < g.size; m++) toss(m % 2 ? CELL.cup : CELL.food, f.x, f.y, 1.1, g.x + (m - 1) * 0.7, g.y, 1.1, 0.45, m * 0.08);
+        if ((o.st === 'snack' && !g.ms || o.st === 'halfway' && !g.mh) && g.st === 'toNext' && f && f.on && (f.stay = 0.5) && (f.gave = rt + 0.6)) for (let m = 0; m < g.size; m++) toss(m % 2 ? CELL.cup : CELL.food, f.x, f.y, 1.1, g.x + (m - 1) * 0.7, g.y, 1.1, 0.45, m * 0.08);
         if (g.bev !== o.bev && d && Math.hypot(d.x - g.x, d.y - g.y) < 9) { d.late = T + 0.6; for (let m = 0; m < g.size; m++) toss(CELL.cup, d.x, d.y, 1.1, g.x + (m - 1) * 0.7, g.y + (m % 2) * 0.6, 1.1, 0.45, m * 0.08); toss(CELL.coin, g.x, g.y, 1.1, d.x, d.y, 1.1, 0.5, 0.35); }
         if (o.cart && !g.cart && g.st === 'leave' && k && k.on && S.phase !== 'after') { if (owed.length < 3) owed.push({ x: g.x, y: g.y, n: g.size > 2 ? 2 : 1 }); } }
       o.st = g.st; o.sent = !!g.sent; o.bev = g.bev; o.cart = !!g.cart; }
@@ -474,8 +478,8 @@ export function createCrew(K) {
   const guests = createGuests(K, { now: NOW, actor, go, move, halt, look, set, holds, both, put, toss, solid, rowTo, shotAt, stepsUp: g => stepsUp(g), stack: STACK, racks: () => racks(), free: (x, y) => { if (!gridUp) grid(); return !shutAt(x, y); }, clear: (x0, y0, x1, y1) => { if (!gridUp) grid(); return clear(x0, y0, x1, y1); } });
 
   /* ---- the day: they come in at dawn, one after another, and go home when it is over ---- */
-  const JOBS = { clerk, starter, attendant, cook, greenskeeper: keeper, range_hand: rangeHand, driver: (a, w) => driver(a, w, 0), mate: (a, w) => driver(a, w, 1), pro: teacher('pro'), putter: teacher('putter'), seller }, IN = {};
-  const postOf = r => (r === 'clerk' ? till() : r === 'starter' ? teeBy(ctx.route.plan[0]) : r === 'attendant' ? { x: BARN.x + 3.4, y: BARN.y + 1.6 } : r === 'cook' ? HATCH : r === 'greenskeeper' ? SHED : r === 'range_hand' ? { x: STACK.x - 1.5, y: STACK.y - 0.5 } : r === 'driver' || r === 'mate' ? { x: DEPOT(r === 'mate' ? 1 : 0).x + 1.3, y: DEPOT(r === 'mate' ? 1 : 0).y - 1 } : r === 'gm' ? { x: CT.x + 3.8, y: CT.y - 4.2 } : r === 'seller' ? { x: RACKS[0].x + 0.8, y: KEEPY } : r === 'putter' ? { x: map.puttingGreen.x + 1.4, y: map.puttingGreen.y - map.puttingGreen.r - 0.7 } : { x: RG.x + RG.w / 2 + 1.2, y: RG.y + RG.d / 2 - 1.7 });
+  const JOBS = { clerk, starter, attendant, cook: cook(SHACK, 'toSnack', 'snack'), grill: cook(HALF, 'toHalfway', 'halfway'), greenskeeper: keeper, range_hand: rangeHand, driver: (a, w) => driver(a, w, 0), mate: (a, w) => driver(a, w, 1), pro: teacher('pro'), putter: teacher('putter'), seller }, IN = {};
+  const postOf = r => (r === 'clerk' ? till() : r === 'starter' ? teeBy(ctx.route.plan[0]) : r === 'attendant' ? { x: BARN.x + 3.4, y: BARN.y + 1.6 } : r === 'cook' ? SHACK.hatch : r === 'grill' ? HALF.hatch : r === 'greenskeeper' ? SHED : r === 'range_hand' ? { x: STACK.x - 1.5, y: STACK.y - 0.5 } : r === 'driver' || r === 'mate' ? { x: DEPOT(r === 'mate' ? 1 : 0).x + 1.3, y: DEPOT(r === 'mate' ? 1 : 0).y - 1 } : r === 'gm' ? { x: CT.x + 3.8, y: CT.y - 4.2 } : r === 'seller' ? { x: RACKS[0].x + 0.8, y: KEEPY } : r === 'putter' ? { x: map.puttingGreen.x + 1.4, y: map.puttingGreen.y - map.puttingGreen.r - 0.7 } : { x: RG.x + RG.w / 2 + 1.2, y: RG.y + RG.d / 2 - 1.7 });
   function enter(a, p) { go(a, p.x, p.y); return move(a, 5); }
   function leaves(a) { go(a, GATE.x, GATE.y); return move(a, 4.6); }
   function worker(role, i, fresh, late) {
@@ -499,7 +503,7 @@ export function createCrew(K) {
     for (const [id, a] of CADS) { a.moving = false; if (caddie(a, group(id))) CADS.delete(id); else { a.v = null; set(a); } }
     for (const o of owed) if (!(ACT.get('attendant') || {}).parks || o !== owed[0]) { for (let c = 0; c < o.n; c++) gcart(o.x - 2.9 * c, o.y, 1, 0); }
     if (lawn && lawn.k0 >= 0) mown(lawn, lawn.q); for (const ord in DONE) if ((!lawn || lawn.ord !== +ord)) { const g = ctx.route.holes[ord]; if (g && inView(g.green.x, g.green.y, 4)) mown(DONE[ord], 1e9); }
-    if (S.staff.cook && S.pads.snack_shack && S.pads.snack_shack.st === 'done' && inView(GRILL.x, GRILL.y, 3)) solid('grill', GRILL.x, GRILL.y, 0, 1, 0);
+    for (const [r, id, H] of KITCHENS) if (S.staff[r] && S.pads[id] && S.pads[id].st === 'done' && inView(H.grill.x, H.grill.y, 3)) solid('grill', H.grill.x, H.grill.y, 0, 1, 0);
     if (S.pads.driving_range && S.pads.driving_range.st === 'done' && inView(STACK.x, STACK.y, 3)) for (let b = 0; b < Math.min(12, S.baskets); b++) solid('basket', STACK.x + (b % 4) * 0.62, STACK.y + (b % 4 % 2) * 0.1, 0, 1, Math.floor(b / 4) * 0.5);
     if (!K.mapOn()) for (const r of racks()) if (inView(r.x, r.y, 3)) { solid(r.kind, r.x, r.y, 0, 1, 0); shadow(r.x, r.y, 0.85); }
     box.count = nBox; stripes.count = K.mapOn() ? 0 : nStr; for (const m of [box, stripes]) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }

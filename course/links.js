@@ -48,7 +48,7 @@ export const LINKS = {
     snack_shack: { x: 31.5, y: -16.5 },
     driving_range: { x: 43, y: -37 },
     hole_4: { x: 37, y: 17 }, hole_5: { x: 92, y: 44 }, hole_6: { x: 108, y: 60 }, bev_cart: { x: 22, y: -12 },
-    bar: { x: -44, y: -38 }, short_game: { x: -34, y: -2 }, irrigation: { x: 0, y: 40 }, halfway: { x: 150, y: 21 }, fleet: { x: -26, y: 6 }, pavilion: { x: 62, y: 69 },
+    bar: { x: -44, y: -38 }, short_game: { x: -34, y: -2 }, irrigation: { x: 0, y: 40 }, halfway: { x: -121, y: 8.6 }, fleet: { x: -26, y: 6 }, pavilion: { x: 62, y: 69 },
     grandstands: { x: -25, y: -16.5 }, tv_tower: { x: -28, y: -35 }, ropes: { x: 10, y: -33 }, hospitality: { x: 0, y: -37 }
   },
   places: {
@@ -63,12 +63,13 @@ export const LINKS = {
   },
   keys: { ring: { x: 12.8, y: -1.2 }, spot: { x: 10.4, y: -1.6 } },
   snack: { ring: { x: 26, y: -15.4 }, spot: { x: 23, y: -17.2 } },
+  halfway: { ring: { x: -121, y: 8.6 }, spot: { x: -125, y: 7.4 } },   // between 13 and 14
   rangeRing: { x: 47, y: -29.5 },
   snackShack: { x: 26, y: -12 },
   range: { x: 66, y: -37, w: 34, d: 18 },
   road: { y: -54, w: 5 },
   backNine: { sign: { x: -14, y: 24 } },
-  late: { bar: { x: -44, y: -43.5 }, short_game: { x: -40, y: -1 }, irrigation: { x: -3.5, y: 42 }, halfway: { x: 150, y: 26.5 }, fleet: { x: -31, y: 6 }, pavilion: { x: 68, y: 71 },
+  late: { bar: { x: -44, y: -43.5 }, short_game: { x: -40, y: -1 }, irrigation: { x: -3.5, y: 42 }, halfway: { x: -121, y: 12 }, fleet: { x: -31, y: 6 }, pavilion: { x: 68, y: 71 },
     /* the tournament grounds: stands by the 18th green, the tower behind it, the fan gate and the tent south of the car park */
     grandstands: { x: -30, y: -18.5 }, tv_tower: { x: -33, y: -37 }, ropes: { x: 10, y: -38 }, hospitality: { x: 0, y: -43 } },
   waypoints: { toTee: [{ x: 9.5, y: -7 }, { x: 10, y: 9 }] },

@@ -25,7 +25,7 @@
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from './vendor/three-start-42X5EEDR.js';
 import { createLand, tiled } from './land.js?v=13';
-import { createCrew } from './crew.js?v=4';
+import { createCrew } from './crew.js?v=5';
 import { createLook, softDraw, createMist, sunAt, gradeAt, costOf, GLSL as FX } from './look.js?v=2';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
@@ -1413,8 +1413,8 @@ export function createRenderer(canvas, map, cfg) {
     if (m.range) flat.push({ x0: m.range.x - m.range.w / 2, x1: m.range.x + m.range.w / 2, y0: m.range.y - m.range.d / 2, y1: m.range.y + m.range.d / 2 });
     const at = (q, rr) => { if (q) spot.push(q.x, q.y, rr); };
     for (const set of [m.places, m.pads]) for (const k in set || {}) { at(set[k], 2.9); spot.push(set[k].x - UPX * PAD_TAG, set[k].y - UPY * PAD_TAG, 1.6); }
-    for (const q of [m.counter, m.teeRing, m.teeRing2, m.teeRing10, m.keys && m.keys.ring, m.snack && m.snack.ring, m.rangeRing]) at(q, 2);
-    for (const q of [m.queue, m.keys && m.keys.spot, m.snack && m.snack.spot, m.mowerPark, m.mowerHome, m.cartPark, m.backNine && m.backNine.sign]) at(q, 1.2);
+    for (const q of [m.counter, m.teeRing, m.teeRing2, m.teeRing10, m.keys && m.keys.ring, m.snack && m.snack.ring, m.halfway && m.halfway.ring, m.rangeRing]) at(q, 2);
+    for (const q of [m.queue, m.keys && m.keys.spot, m.snack && m.snack.spot, m.halfway && m.halfway.spot, m.mowerPark, m.mowerHome, m.cartPark, m.backNine && m.backNine.sign]) at(q, 1.2);
     at(m.puttingGreen, m.puttingGreen.r + 1);
     /* a box as it shows on the screen: the outline of its eight corners */
     for (const b of box) { const pts = []; for (const x of [b.x0, b.x1]) for (const y of [b.y0, b.y1]) for (const h of [0, b.h]) pts.push([SCU(x, y), SCV(x, y, h)]);
@@ -2670,7 +2670,7 @@ export function createRenderer(canvas, map, cfg) {
       const g = S.groups[i];
       if (g.st === 'sched' || g.st === 'gone') continue;
       const gx = i < prevN ? lerp(prev[6 + i * 2], g.x, alpha) : g.x, gy = i < prevN ? lerp(prev[7 + i * 2], g.y, alpha) : g.y;
-      const walking = g.st === 'toQueue' || g.st === 'toTee' || g.st === 'toNext' || g.st === 'leave' || g.st === 'off' || g.st === 'toKeys' || g.st === 'toSnack';
+      const walking = g.st === 'toQueue' || g.st === 'toTee' || g.st === 'toNext' || g.st === 'leave' || g.st === 'off' || g.st === 'toKeys' || g.st === 'toSnack' || g.st === 'toHalfway';
       if (g.st === 'play' && g.shots) {
         /* THE ORDER OF PLAY. Everyone tees off in turn; after that whoever is furthest from the hole plays next; on the
            green the longest putt goes first. Each shot has its own slot of the hole's time, and only one person swings
@@ -2738,7 +2738,7 @@ export function createRenderer(canvas, map, cfg) {
       if (g.st === 'teeWait') { const k = GU.back(g); if (k > 0) { wx += map.teeWait.dx * 1.25 * k; wy += map.teeWait.dy * 1.25 * k; } }
       const line = g.st === 'queue' || g.st === 'toQueue', sp = 1.05;
       /* with keys, the group drives between holes, and back to the shop when the round is done: the carts in line astern, two riders in each. Waiting on a tee, the carts stand by. */
-      if (g.cart && (g.st === 'toTee' || g.st === 'toNext' || g.st === 'toSnack' || g.st === 'leave')) {
+      if (g.cart && (g.st === 'toTee' || g.st === 'toNext' || g.st === 'toSnack' || g.st === 'toHalfway' || g.st === 'leave')) {
         let hd = GHEAD.get(g.id); if (!hd) { if (GHEAD.size > 160) GHEAD.clear(); GHEAD.set(g.id, hd = { dx: 0, dy: 1 }); }
         const mx = i < prevN ? g.x - prev[6 + i * 2] : 0, my = i < prevN ? g.y - prev[7 + i * 2] : 0, ml = Math.hypot(mx, my);
         if (ml > 0.002) { hd.dx += (mx / ml - hd.dx) * 0.3; hd.dy += (my / ml - hd.dy) * 0.3; const hl = Math.hypot(hd.dx, hd.dy) || 1; hd.dx /= hl; hd.dy /= hl; }
@@ -2756,6 +2756,7 @@ export function createRenderer(canvas, map, cfg) {
       else if (g.st === 'teeWait') left = g.hi === 0 ? 1 - g.wt / S.fx.patTee : 1 - g.wo / S.fx.patCourse;
       else if (g.st === 'keys') left = 1 - g.wk / cfg.economy.keysWaitS;
       else if (g.st === 'snack') left = 1 - g.ws / cfg.economy.snackWaitS;
+      else if (g.st === 'halfway') left = 1 - g.wh / cfg.economy.halfwayWaitS;
       if (left >= 0) {
         col.copy(left > 0.5 ? cOk : left > 0.25 ? cWarn : cBadc);
         ring(wx, wy - (line ? 1.4 : 0), 1.9, col, 0.11); fill(wx, wy - (line ? 1.4 : 0), 1.85 * Math.max(0, left), col);

@@ -74,7 +74,7 @@ export function createGuests(K, H) {
   /* a group's time on a hole, by the sim's own sum (sim.js teeOff), less a little */
   const holeS = (g, h) => { const n = cfg.golfers; return 0.95 * n.holeS[h.par] * S.paceK * n.sizeFactor[g.size - 1] * Math.min(S.fx.slowest, n.paceFactor[g.pace]) * n.types[g.type].pace * (g.cart ? S.fx.pace : g.cad ? S.fx.cadPace : 1) * S.fx.swift; };
   const first = g => g.hi === 0 && (g.st === 'toKeys' || g.st === 'keys' || g.st === 'toTee' || g.st === 'teeWait');
-  const riding = g => g.cart && (g.st === 'toTee' || g.st === 'toNext' || g.st === 'toSnack' || g.st === 'leave');
+  const riding = g => g.cart && (g.st === 'toTee' || g.st === 'toNext' || g.st === 'toSnack' || g.st === 'toHalfway' || g.st === 'leave');
   /* where golfer m of a group belongs, as the renderer stands them (render.js draw) */
   const F = { x: 0, y: 0 };
   function place(g, m) {
@@ -140,7 +140,7 @@ export function createGuests(K, H) {
     if (v.kind === 'late') { const c = CARS.get(g.id), q = c && c.b ? c.door(v.m) : null; if (!v.lane) { go(a, GT.x, PK.y + PK.d / 2 - 0.4); if (move(a, WALK)) v.lane = 1; return false; } if (v.lane === 1) { a.path = q ? [{ x: GT.x, y: PK.y }, { x: q.x, y: PK.y }, q] : [{ x: GT.x, y: PK.y }, { x: EN.x + 0.6 + v.m * 0.4, y: PK.y }, { x: EN.x + 0.6 + v.m * 0.4, y: map.road.y + 2.6 }];   // (with the lot full they were dropped off, and are picked up at the road)
       a.pi = 0; a.tx = NaN; v.lane = 2; } return move(a, WALK); }
     /* carrying what they bought: with the group, step for step, until it plays or drives */
-    if (v.with) { if (g.st === 'play' || riding(g) && !v.food || v.food && (T - v.with > 14 || g.st === 'snack')) return true; if (riding(g)) { v.ride = true; return false; } v.ride = false; const q = place(g, v.m), dx = q.x - a.x, dy = q.y - a.y, d = Math.hypot(dx, dy); a.x = q.x; a.y = q.y; if (d > 0.004 && g.st !== 'teeWait' && g.st !== 'keys' && g.st !== 'queue') { a.moving = true; a.want = Math.atan2(dx, -dy); } else look(a, now.ctx.route.holes[g.ord].tee.x, now.ctx.route.holes[g.ord].tee.y); return false; }
+    if (v.with) { if (g.st === 'play' || riding(g) && !v.food || v.food && (T - v.with > 14 || g.st === 'snack' || g.st === 'halfway')) return true; if (riding(g)) { v.ride = true; return false; } v.ride = false; const q = place(g, v.m), dx = q.x - a.x, dy = q.y - a.y, d = Math.hypot(dx, dy); a.x = q.x; a.y = q.y; if (d > 0.004 && g.st !== 'teeWait' && g.st !== 'keys' && g.st !== 'queue') { a.moving = true; a.want = Math.atan2(dx, -dy); } else look(a, now.ctx.route.holes[g.ord].tee.x, now.ctx.route.holes[g.ord].tee.y); return false; }
     const q = place(g, v.m), d = Math.hypot(q.x - a.x, q.y - a.y); if (d < 0.4 && g.st !== 'sched') { if (v.m > 0 && (g.st === 'toKeys' || g.st === 'keys' || g.st === 'toTee')) { look(a, g.x, g.y); return false; } if (v.carry === 'bag' && first(g) && !riding(g)) { v.with = T; return false; } return true; }
     if (g.st === 'sched') { go(a, q.x, q.y); if (move(a, BRISK)) look(a, CT.x, CT.y); return false; }
     if (d < 7 && H.clear(a.x, a.y, q.x, q.y)) { a.path = [{ x: q.x, y: q.y }]; a.pi = 0; a.tx = NaN; } else go(a, q.x, q.y); move(a, g.st === 'play' ? 9 : Math.max(HURRY, Math.min(8, d * 1.4))); return false;
@@ -217,7 +217,7 @@ export function createGuests(K, H) {
       if (g.st === st) continue; o.st = g.st; if (st === 'sched') for (let m = 0; m < g.size; m++) { const w = V.get(vk(g, m)); if (w) w.kind = 'mid'; }   // the sim has them in at the gate
       if (g.st === 'gone') { if (st === 'leave') finished(g, o); else for (let m = 0; m < g.size; m++) { const w = V.get(vk(g, m)); if (w) { w.kind = 'late'; w.stops = []; w.carry = ''; } else if (Math.hypot(g.x - GT.x, g.y - GT.y) < 3) visit(g, m, 'late', g.x + OFF[m][0], g.y + OFF[m][1], []); } }
       else if ((st === 'queue' || st === 'toQueue') && g.check) { o.left = Math.min(g.size, gone); gone -= o.left; checked(g, o); }
-      else if (st === 'snack' && g.st === 'toNext' && !g.ms) served(g); }
+      else if ((st === 'snack' && !g.ms || st === 'halfway' && !g.mh) && g.st === 'toNext') served(g); }
     fresh = false; lines();
     for (const [id, v] of V) if (visitStep(v)) V.delete(id); else if (v.there && v.stops[0] && (v.stops[0].at === 'range' || v.stops[0].at === 'swings' && v.m < G(v.g).n)) G(v.g).hit.add(v.m);
     for (const [id, c] of CARS) { const g = c.g; if (!c.b && c.st === 'in' && !c.p.length && (c.wait = (c.wait || 0) + now.ds) > 2) carGoes(c); if (g.st === 'gone' && c.st === 'in' && !c.p.length) { let n = 0; for (let m = 0; m < g.size; m++) if (V.has(vk(g, m))) n++; if (!n) carGoes(c); } if (carStep(c)) CARS.delete(id); }

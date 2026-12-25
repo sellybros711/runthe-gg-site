@@ -9,7 +9,7 @@
  * The people: Walt, who sold you the course, and Mayor Dee. Every number in a line comes from the config or
  * the day. Presentation only: nothing here reaches the sim or the server. */
 
-import { the, bareName } from './sim.js?v=64';
+import { the, bareName } from './sim.js?v=65';
 
 const WALT = 'Walt', MAYOR = 'Mayor Dee';
 /* the rival's owner speaks from config (rival.owner) */
@@ -72,7 +72,7 @@ export function paperOf(before, after, r, cfg, castOf) {
   else if (r.walkOffs >= 3) head = r.walkOffs + ' groups walk off at ' + us;
   else if (r.event === 'rain') head = r.goalMet ? 'Rain or not, the course hits its goal' : 'Rain washes out the day';
   else if (r.event === 'outing') head = r.goalMet ? 'Big outing, big day' : 'Outing swamps the course';
-  else if (r.event === 'heat') head = r.goalMet ? 'Heat wave sells out the snack shack' : 'Heat wave wilts the course';
+  else if (r.event === 'heat') head = r.goalMet ? (after.unlocks && after.unlocks.snack_shack === 'done' ? 'Heat wave sells out the snack shack' : 'Hot day, and the course still hits its goal') : 'Heat wave wilts the course';
   else if (r.event === 'critic') head = r.stars >= r.stars0 ? 'Critic leaves happy' : 'Critic leaves grumbling';
   else if (hi) head = 'New face at the course: ' + castOf(cfg, hi.id).name;
   else head = r.goalMet ? 'Course beats its goal by ' + money(r.cash - r.goal) : 'Tough day: ' + money(r.cash) + ' of ' + money(r.goal);

@@ -359,7 +359,21 @@ function toJobs(c, cfg) {
   }
   return c;
 }
-export const bringForward = (c, cfg) => toJobs(toPlaces(toSteps(c, cfg), cfg), cfg);
+/* THE HALFWAY HOUSE IS A STOP (the owner, 2026-12-24), and a stop needs somebody. A course that built one before that had its sales with nobody there, and
+   the cook's training lifted them. So somebody is at the window on the first morning, as far along as the cook is, and nothing is paid for it. */
+function toHalfway(c, cfg) {
+  const H = cfg.economy.halfway; if ((c.rules | 0) >= H.rules) return c;
+  c.rules = H.rules;
+  for (const q of [c, c.away]) {
+    if (!q || typeof q !== 'object' || !q.unlocks || q.unlocks.halfway !== 'done' || (q.staff && q.staff.grill)) continue;
+    if (!q.staff || typeof q.staff !== 'object') q.staff = {}; if (!q.crew || typeof q.crew !== 'object') q.crew = {};
+    const cook = personOf(q.crew.cook, cfg), who = newcomer(cfg, c.seed | 0, c.shiftsFiled | 0, 'grill', q.crew), step = q.staff.cook | 0;
+    if (step && !(cook && cook.raw)) { delete who.raw; who.pot = Math.max(who.pot, cook ? cook.pot : H.pot); }
+    q.staff.grill = Math.max(1, Math.min(cfg.economy.training.steps.length, step)); q.crew.grill = who;
+  }
+  return c;
+}
+export const bringForward = (c, cfg) => toHalfway(toJobs(toPlaces(toSteps(c, cfg), cfg), cfg), cfg);
 export function milestonesOf(c, cfg) { return cfg.milestones.list.filter(m => milestoneOf(m, c, cfg).done).map(m => m.id); }
 export function trophiesOf(rec, days, cfg) {
   return cfg.trophies.filter(t => (t.rec === 'days' ? days : rec[t.rec] || 0) >= t.at).map(t => t.id);
@@ -488,7 +502,7 @@ function onLine(h, f, out) {
 
 export function newCourse(cfg, map, seed) {
   return openStart({
-    schema: cfg.schema, rules: cfg.economy.shop.rules, seed: seed | 0, name: 'Your Course', tier: 'muni', land: map.land || 'home', gm: 0, take: 0, days: 0, legacy: 0, price: 0,
+    schema: cfg.schema, rules: cfg.economy.halfway.rules, seed: seed | 0, name: 'Your Course', tier: 'muni', land: map.land || 'home', gm: 0, take: 0, days: 0, legacy: 0, price: 0,
     cash: cfg.economy.startCash, stars: cfg.stars.start, reviews: [], shiftsFiled: 0,
     unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0, big: 0, bn: 0, bl: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, records: recordsOf(null), wardrobe: wardrobeOf(null, cfg), crew: {}, pools: {}, posts: {}, sits: { seen: [] }, members: 0, miles: [], work: {}, season: { sum: 0, days: 0 }, sig: sigOf(null, cfg),
     holes: map.holes.map(h => ({ ord: h.ord, par: h.par, open: map.openAtStart.includes(h.ord),
@@ -775,7 +789,7 @@ export function greensNow(S) { let t = 0, low = 0; for (const o of S.play) { t +
 
 /* The numbers the levels change, worked out when a shift starts and after each purchase. */
 function applyLevels(S, cfg) {
-  S.tgt.tick = -1; S.idle = 127;   // who wants a drink depends on the driver: every station is asked again (stationBits)
+  S.tgt.tick = -1; S.idle = 255;   // who wants a drink depends on the driver: every station is asked again (stationBits)
   S.feeBase = -1;                  // the holes' levels may have moved (feeOf)
   for (const g of S.groups) if (g.st === 'teeWait') g.wake = 0;   // and so may how long a group will wait: a replay works out every nap again (doze)
   const P = crewSum(S, cfg), p = k => P[k] || 0, plus = (x, k) => (x > 0 ? Math.max(0, x + p(k)) : 0);
@@ -809,7 +823,7 @@ function applyLevels(S, cfg) {
     range: up('driving_range') ? plus(A.driving_range * dear, 'range') * sells(S, cfg, 'range_hand') : 0,
     snack: up('snack_shack') ? plus(D.snack_shack * dear, 'snack') * sells(S, cfg, 'cook') * (S.event === 'heat' ? cfg.events.heat.snack : 1) : 0,
     bar: up('bar') ? plus(D.bar * dear, 'bar') * sells(S, cfg, 'cook') : 0,
-    halfway: up('halfway') ? eachSpends(S, cfg, 'halfway') : 0,
+    halfway: up('halfway') ? eachSpends(S, cfg, 'halfway') * (S.event === 'heat' ? cfg.events.heat.snack : 1) : 0,
     fed: D.fed * stepsUp(S, cfg, 'food'),
     /* the greens: the greenskeeper's cut, how many a dawn and how long each takes, the mending by day, and what the wear is times */
     gkCut: F.cut, gkGreens: F.greens, gkS: Math.min(5, (sh.dawnS - 4) / (F.greens + 1)), mend: F.mend, mendS: F.mendS, soft: F.soft,
@@ -825,10 +839,10 @@ function applyLevels(S, cfg) {
 /* WHAT A GOLFER SPENDS at each building of Food and Practice, the day's own number and the card's: dearer with the chapter, more with
    whoever runs the place (config economy.food, economy.practice) */
 export function eachSpends(S, cfg, id) {
-  const e = cfg.economy, food = e.food[id] !== undefined, role = food ? 'cook' : 'range_hand', perk = SPENDS[id] ? crewSum(S, cfg)[SPENDS[id]] || 0 : 0;   // and whoever runs it brings their charm (config recruit.perks)
+  const e = cfg.economy, food = e.food[id] !== undefined, role = id === 'halfway' ? 'grill' : food ? 'cook' : 'range_hand', perk = SPENDS[id] ? crewSum(S, cfg)[SPENDS[id]] || 0 : 0;   // and whoever runs it brings their charm (config recruit.perks)
   return Math.max(0, (food ? e.food[id] : e.practice[id]) * e.tiers[S.tierDay].fee + perk) * sells(S, cfg, role);
 }
-const SPENDS = { snack_shack: 'snack', bar: 'bar', driving_range: 'range', putting_green: 'practice' };
+const SPENDS = { snack_shack: 'snack', bar: 'bar', halfway: 'halfway', driving_range: 'range', putting_green: 'practice' };
 /* how many of a place's steps stand */
 export function stepsUp(S, cfg, pid) { let n = 0; for (const id of cfg.economy.places[pid].steps || []) if (S.pads[id] && S.pads[id].st === 'done') n++; return n; }
 /* HOW THE COURSE LOOKS, 0 to 1 in a review: the gardens, the layouts, your own designs, decor, a tidy rough and a crew that knows
@@ -1032,12 +1046,12 @@ export function startShift(course, cfg, map, lean, plain) {
     cart: { x: map.cartPark.x, y: map.cartPark.y }, mower: { x: map.mowerPark.x, y: map.mowerPark.y },
     groups: [], queue: [], teeQ: {}, busy: {}, lastTee: [-1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9],
     pads: {}, plot: null, carts: course.unlocks.cart_barn === 'done', cartsOut: 0, cadOut: 0, quiet: 1, levels: Object.assign({}, course.levels), fx: null, padList: [], rising: null,
-    staff: Object.assign({}, course.staff), auto: { checkin: 0, sendoff: 0, sendoff2: 0, keys: 0, snack: 0, range: 0, bev: 0 }, gk: 0, gkAt: 0,
+    staff: Object.assign({}, course.staff), auto: { checkin: 0, sendoff: 0, sendoff2: 0, keys: 0, snack: 0, range: 0, bev: 0, halfway: 0 }, gk: 0, gkAt: 0,
     pg: course.unlocks.putting_green === 'done' ? (course.pg || cfg.stars.greenStart) : -1, pgMow: 0, baskets: course.baskets, afterT: 0,
     land: course.land || 'home', gm: course.gm | 0, legacy: course.legacy | 0, hasAway: !!course.away, landNew: false, travel: false, price: 0, priceNext: priceIx(cfg, course.price),
     work: { id: null, t: 0 }, event: '', notes: [],
     tally: { revSum: 0, revN: 0, dues: 0, lessons: 0, events: 0, gate: 0, bonus: 0, rounds: 0, golfers: 0, fees: 0, refunds: 0, tips: 0, spent: 0, walkOffs: 0, roundS: 0, low: 0, stuck: 0, cutOff: 0, aces: 0, upgrades: 0, extras: 0, hires: 0, rode: 0, led: 0, rodeS: 0, rentals: 0, green0: 0, pupils: 0, duds: 0, gear: 0, came: 0 },
-    log: [], pending: [], lean: !!lean && !plain, plain: !!plain, steps: [], feeBase: -1, near: -1, nextAt: 0, snackUp: false, rangeUp: false, bevUp: false, idle: 127, busyBits: 0, next: 0, out: null, due: 0, waitN: 0, crewNew: true,
+    log: [], pending: [], lean: !!lean && !plain, plain: !!plain, steps: [], feeBase: -1, near: -1, nextAt: 0, snackUp: false, rangeUp: false, bevUp: false, halfUp: false, idle: 255, busyBits: 0, next: 0, out: null, due: 0, waitN: 0, crewNew: true,
     /* set below, and named here so that every shift is an object of one shape from its first line: the engine throws away what it has compiled when a shape is new to it */
     taught: [0, 0], taughtBad: [0, 0],   // pupils at each place a lesson is given (TEACH), and how many of them it did not help
     dawnS: 0, paceK: 1, starts: 1, tee2: 0, rival: 0, tourney: null, champ: false, sheet: null, full: 0, regs: null, regDay: null, sits: null
@@ -1136,9 +1150,9 @@ function addGroup(S, cfg, arrive) {
   const golfers = [];
   for (let i = 0; i < size; i++) golfers.push(rngPick(S, g.tierOdds));
   const grp = { id: S.groups.length + 1, size, golfers, pace: rngPick(S, g.paceOdds), look: Math.floor(rngNext(S) * 1000),
-    type: 'regular', pm: 1, critic: false, mk: 0, ms: 0,
+    type: 'regular', pm: 1, critic: false, mk: 0, ms: 0, mh: 0,
     st: 'sched', arrive, x: 0, y: 0, path: [], pi: 0, hi: 0, ord: 0, sent: false, paid: 0,
-    s: 0, bev: -1, wc: 0, wt: 0, wo: 0, wk: 0, ws: 0, t0: 0, t1: 0, shots: null, scores: [], tot: null, check: 0, adv: arrive, si: 0, n: 0, wake: 0, hold: 0, cart: false, nc: 0, cad: false, slot: -1, reg: null,
+    s: 0, bev: -1, wc: 0, wt: 0, wo: 0, wk: 0, ws: 0, wh: 0, t0: 0, t1: 0, shots: null, scores: [], tot: null, check: 0, adv: arrive, si: 0, n: 0, wake: 0, hold: 0, cart: false, nc: 0, cad: false, slot: -1, reg: null,
     pp: 0, pb: 0, sp: 0, sb: 0, gear: 0 };   // the golfers of it who had a putting or a swing lesson, whom it did not help (bits), and what it bought in the shop
   S.groups.push(grp); S.due = 0;   // a replay looks at the whole sheet again (step)
   return grp;
@@ -1227,7 +1241,7 @@ function allGroups(S, ctx, dt) {
     updateGroup(S, g, ctx, dt);
     const st = g.st;
     if (st === 'teeWait') { if (g.hi === 0) { if (!g.sent) idle |= 6; } else if (g.wo >= S.fx.bevMin && g.bev !== g.hi) idle |= BITS.bev; }
-    else if (st === 'keys') idle |= BITS.keys; else if (st === 'snack') idle |= BITS.snack; else if (st === 'gone') continue;
+    else if (st === 'keys') idle |= BITS.keys; else if (st === 'snack') idle |= BITS.snack; else if (st === 'halfway') idle |= BITS.halfway; else if (st === 'gone') continue;
     if (tick - g.adv > dog) moveOn(S, g, ctx);
   }
   S.idle = idle;
@@ -1244,7 +1258,7 @@ function napGroups(S, ctx, dt) {
   const tick = S.tick;
   if (!S.out || tick >= S.due) whoIsOut(S);
   const out = S.out, dog = ctx.cfg.shift.watchdogS * ctx.cfg.shift.tick;
-  let idle = 0, dry = null, atKeys = null, atSnack = null, soon = 1e9;   // soon: the first tick a group is sure to need (coast)
+  let idle = 0, dry = null, atKeys = null, atSnack = null, atHalf = null, soon = 1e9;   // soon: the first tick a group is sure to need (coast)
   for (let i = 0, n = out.length; i < n; i++) {
     const g = out[i], wake = g.wake;
     if (tick < wake) {
@@ -1258,13 +1272,13 @@ function napGroups(S, ctx, dt) {
     updateGroup(S, g, ctx, dt);
     const st = g.st;
     if (st === 'teeWait') { if (g.hi === 0) { if (!g.sent) idle |= 6; } else if (g.wo >= S.fx.bevMin && g.bev !== g.hi) { idle |= 64; if (!dry || g.wo > dry.wo) dry = g; } }
-    else if (st === 'keys') { idle |= 8; if (!atKeys) atKeys = g; } else if (st === 'snack') { idle |= 16; if (!atSnack) atSnack = g; }
+    else if (st === 'keys') { idle |= 8; if (!atKeys) atKeys = g; } else if (st === 'snack') { idle |= 16; if (!atSnack) atSnack = g; } else if (st === 'halfway') { idle |= 128; if (!atHalf) atHalf = g; }
     else if (st === 'gone') { S.out = null; continue; }   // off the property: the list is made again without them
-    if (g.wake > tick) { if (g.wake < soon) soon = g.wake; } else if (st !== 'toQueue' && st !== 'queue' && st !== 'toKeys' && st !== 'keys' && st !== 'snack') soon = tick;
+    if (g.wake > tick) { if (g.wake < soon) soon = g.wake; } else if (st !== 'toQueue' && st !== 'queue' && st !== 'toKeys' && st !== 'keys' && st !== 'snack' && st !== 'halfway') soon = tick;
     if (tick - g.adv > dog) moveOn(S, g, ctx);
   }
   S.idle = idle; S.nextAt = soon;
-  found(S, dry, atKeys, atSnack);
+  found(S, dry, atKeys, atSnack, atHalf);
   return out.length + S.waitN;
 }
 function whoIsOut(S) {
@@ -1272,7 +1286,7 @@ function whoIsOut(S) {
   for (const g of S.groups) { if (g.st === 'sched' && S.tick < g.arrive) { S.waitN++; if (g.arrive < S.due) S.due = g.arrive; } else if (g.st !== 'gone') S.out.push(g); }
 }
 /* what scan would find next tick, found on the way */
-function found(S, dry, keys, snack) { const t = S.tgt; t.tick = S.tick + 1; t.v[0] = dry; t.v[2] = keys; t.v[3] = snack; t.v[4] = t.v[5] = undefined; }
+function found(S, dry, keys, snack, half) { const t = S.tgt; t.tick = S.tick + 1; t.v[0] = dry; t.v[1] = half; t.v[2] = keys; t.v[3] = snack; t.v[4] = t.v[5] = undefined; }
 /* what is going up, and only that (padsOf keeps the list) */
 function rise(S, ctx, dt) {
   const cfg = ctx.cfg;
@@ -1390,13 +1404,14 @@ function pushOut(p, box) {
      snack    the snack shack: serve the group waiting there
      range    the driving range: refill the ball baskets
      bev      the beverage cart: drinks for the group waiting longest on a tee out on the course
-   The last one follows a group, so its ring is wherever that group is. */
-const RINGS = ['checkin', 'sendoff', 'sendoff2', 'keys', 'snack', 'range', 'bev'], BITS = { checkin: 1, sendoff: 2, sendoff2: 4, keys: 8, snack: 16, range: 32, bev: 64 };
+     halfway  the Halfway House, between two holes of the back nine: serve the group waiting there
+   The drinks' one follows a group, so its ring is wherever that group is. */
+const RINGS = ['checkin', 'sendoff', 'sendoff2', 'keys', 'snack', 'range', 'bev', 'halfway'], BITS = { checkin: 1, sendoff: 2, sendoff2: 4, keys: 8, snack: 16, range: 32, bev: 64, halfway: 128 };
 /* WHICH STATIONS COULD HAVE WORK, as bits, without asking each one: a station left out has none for certain, and one that is in is
    then asked properly (ringCan). Seven stations were asked every tick of a day, and most of a day most of them are empty. */
 function stationBits(S, ctx) {
   /* (`plain` asks every station that could be passed over. The counter and the range are always read here, as the tick stands when it is asked: that is the rule, not a shortcut) */
-  let b = S.plain ? 94 : S.idle & 94;   // (127, "ask everybody again", also held the counter and the range: a basket taken in that same tick was seen a tick early)
+  let b = S.plain ? 222 : S.idle & 222;   // (255, "ask everybody again", also held the counter and the range: a basket taken in that same tick was seen a tick early)
   if (S.queue.length && S.groups[S.queue[0] - 1].st === 'queue') b |= 1;
   if (S.baskets < ctx.cfg.economy.rangeBaskets) b |= 32;
   return b;
@@ -1416,6 +1431,7 @@ function ringAt(S, map, id) {
   if (id === 'keys') return S.carts ? map.keys.ring : null;
   if (id === 'snack') return upNow(S, 'snack_shack', S.snackUp) ? map.snack.ring : null;
   if (id === 'range') return upNow(S, 'driving_range', S.rangeUp) ? map.rangeRing : null;
+  if (id === 'halfway') return upNow(S, 'halfway', S.halfUp) ? map.halfway.ring : null;
   return upNow(S, 'bev_cart', S.bevUp) ? target(S) : null;
 }
 /* The group that wants drinks, worked out once a tick: the player, every hire, the goal line and the page all
@@ -1428,32 +1444,32 @@ function target(S) {
   if (t.v[0] === undefined) scan(S);
   return t.v[0];
 }
-/* the same cache holds the first group waiting at the keys and at the snack shack, and the next to send off each tee */
+/* the same cache holds the first group waiting at the keys, at the snack shack and at the Halfway House, and the next to send off each tee */
 function fresh(S) { const t = S.tgt; t.tick = S.tick; for (let i = 0; i < 6; i++) t.v[i] = undefined; }
 function waiting(S, st) {
-  const t = S.tgt, k = st === 'keys' ? 2 : 3;
+  const t = S.tgt, k = st === 'keys' ? 2 : st === 'snack' ? 3 : 1;
   if (t.tick !== S.tick || S.plain) fresh(S);
   if (t.v[k] === undefined) scan(S);
   return t.v[k];
 }
-/* One walk over the groups for all three: the same answers as bevTarget and the first group in each state. */
+/* One walk over the groups for all four: the same answers as bevTarget and the first group in each state. */
 function scan(S) {
   const t = S.tgt, min = S.fx.bevMin;
-  let bev = null, keys = null, snack = null;
+  let bev = null, keys = null, snack = null, half = null;
   for (let i = 0; i < S.groups.length; i++) {
     const g = S.groups[i], st = g.st;
     if (st === 'teeWait') {
       if (g.hi > 0 && g.bev !== g.hi && g.wo >= min && (!bev || g.wo > bev.wo)) bev = g;
-    } else if (st === 'keys') { if (!keys) keys = g; } else if (st === 'snack') { if (!snack) snack = g; }
+    } else if (st === 'keys') { if (!keys) keys = g; } else if (st === 'snack') { if (!snack) snack = g; } else if (st === 'halfway') { if (!half) half = g; }
   }
-  t.v[0] = bev; t.v[1] = null; t.v[2] = keys; t.v[3] = snack;
+  t.v[0] = bev; t.v[1] = half; t.v[2] = keys; t.v[3] = snack;
 }
 function ringCan(S, ctx, id) {
   if (id === 'checkin') { const h = S.queue.length ? S.groups[S.queue[0] - 1] : null; return !!h && h.st === 'queue'; }
   if (id === 'sendoff') return !!unsent(S, ctx, 0);
   if (id === 'sendoff2') return !!unsent(S, ctx, 1);
   if (id === 'keys') return !!waiting(S, 'keys');
-  if (id === 'snack') return !!waiting(S, 'snack');
+  if (id === 'snack' || id === 'halfway') return !!waiting(S, id);
   if (id === 'bev') return !!ringAt(S, ctx.map, id);
   return S.baskets < ctx.cfg.economy.rangeBaskets;   // you can top the baskets up any time (a hire's own rule is in wants)
 }
@@ -1465,6 +1481,7 @@ function ringDo(S, ctx, id) {
   else if (id === 'sendoff' || id === 'sendoff2') { const k = id === 'sendoff' ? 0 : 1, g = unsent(S, ctx, k), at = k ? ring2(S, map) : map.teeRing; if (g) { g.sent = true; g.adv = S.tick; g.wake = 0; if (ctx.fx) ctx.fx('sent', at.x, at.y, g.id); } }
   else if (id === 'keys') { const g = waiting(S, 'keys'); if (g) { const pay = Math.round(g.size * S.fx.rental * kind(ctx, g).spend); g.cart = true; S.tally.rentals += pay; extra$(S, ctx, pay, map.keys.ring); toTee(S, g, ctx); } }
   else if (id === 'snack') { const g = waiting(S, 'snack'); if (g) { extra$(S, ctx, Math.round(g.size * S.fx.snack * kind(ctx, g).spend), map.snack.ring); toNext(S, g, ctx); } }
+  else if (id === 'halfway') { const g = waiting(S, 'halfway'); if (g) { extra$(S, ctx, soldAt(S, ctx.cfg, g), map.halfway.ring); toNext(S, g, ctx); } }
   else if (id === 'range') { S.baskets = ctx.cfg.economy.rangeBaskets; if (ctx.fx) ctx.fx('filled', map.rangeRing.x, map.rangeRing.y, 0); }
   else {
     const g = bevTarget(S), eco = ctx.cfg.economy;
@@ -1472,6 +1489,9 @@ function ringDo(S, ctx, id) {
   }
   S.tgt.tick = -1;   // and after: the work just done moved a group
 }
+/* what a group buys at the Halfway House, and what the groups nobody served there took away with them today: how many, and the dollars */
+const soldAt = (S, cfg, g) => Math.round(g.size * S.fx.halfway * cfg.golfers.types[g.type].spend);
+export function halfwayLost(S, cfg) { let n = 0, cash = 0; for (const g of S.groups) if (g.mh) { n++; cash += soldAt(S, cfg, g); } return { n, cash }; }
 const kind = (ctx, g) => ctx.cfg.golfers.types[g.type];
 function extra$(S, ctx, n, at) { if (n > 0) { S.cash += n; S.tally.extras += n; if (ctx.fx) ctx.fx('cash', at.x, at.y, n); } }
 
@@ -1644,8 +1664,8 @@ const isUp = (S, id) => !!S.pads[id] && S.pads[id].st === 'done', upNow = (S, id
 function padsOf(S, cfg, map, labels) {
   const out = [], ctx = { cfg, map };
   S.near = -1;   // a ring may have come with it (ringOf)
-  /* CACHE: the three places the stations ask about every tick. Every change to a pad ends in a call to padsOf (buy, movePlayer, step), and startShift makes the first */
-  S.snackUp = isUp(S, 'snack_shack'); S.rangeUp = isUp(S, 'driving_range'); S.bevUp = isUp(S, 'bev_cart');
+  /* CACHE: the four places the stations ask about every tick. Every change to a pad ends in a call to padsOf (buy, movePlayer, step), and startShift makes the first */
+  S.snackUp = isUp(S, 'snack_shack'); S.rangeUp = isUp(S, 'driving_range'); S.bevUp = isUp(S, 'bev_cart'); S.halfUp = isUp(S, 'halfway');
   S.rising = null; for (const id in S.pads) if (S.pads[id].st === 'building' && cfg.economy.pads[id].kind === 'unlock') { const up = { id, pad: S.pads[id] }; if (S.rising) S.rising.push(up); else S.rising = [up]; }   // every change to a pad comes through here
   if (S.lean) return out;   // the pads themselves are for the eye: a replay buys from the card (placeCard)
   for (const pid in cfg.economy.places) {
@@ -1799,7 +1819,7 @@ function ringOf(S, ctx) {
   /* CACHE: S.near, the rings a player who is standing still stands in, as bits (-1: look again). Every ring but the drinks' (it follows
      a group) stays where it is. Cleared when the player moves (movePlayer) and when a pad changes (padsOf). */
   if (p.still) {
-    if (S.near < 0) { S.near = 64; for (let i = 0; i < 6; i++) { const c = ringAt(S, map, RINGS[i]); if (c && (p.x - c.x) * (p.x - c.x) + (p.y - c.y) * (p.y - c.y) <= r2) S.near |= 1 << i; } }
+    if (S.near < 0) { S.near = 64; for (let i = 0; i < RINGS.length; i++) { const c = i === 6 ? null : ringAt(S, map, RINGS[i]); if (c && (p.x - c.x) * (p.x - c.x) + (p.y - c.y) * (p.y - c.y) <= r2) S.near |= 1 << i; } }
     could &= S.near;
   }
   /* with no golfers on the property (dawn, after hours) only the range can have work */
@@ -1888,9 +1908,9 @@ function paceNow(S, cfg, x) {
   const sh = cfg.shift, t0 = S.dawnS * sh.tick, hour = S.tick < t0 ? sh.clockOpen - 1 : S.phase === 'open' ? sh.clockOpen + (S.tick - t0) / (sh.openS * sh.tick) * (sh.clockClose - sh.clockOpen) : sh.clockClose;
   return hour < cfg.recruit.amEnd ? x.am : hour >= cfg.recruit.pmStart ? x.pm : x.pace;
 }
-/* the count on each station, by its place in RINGS: seven plain fields, because a lookup by name every tick is most of what a hire costs */
-function getAuto(A, k) { switch (k) { case 0: return A.checkin; case 1: return A.sendoff; case 2: return A.sendoff2; case 3: return A.keys; case 4: return A.snack; case 5: return A.range; default: return A.bev; } }
-function setAuto(A, k, v) { switch (k) { case 0: A.checkin = v; break; case 1: A.sendoff = v; break; case 2: A.sendoff2 = v; break; case 3: A.keys = v; break; case 4: A.snack = v; break; case 5: A.range = v; break; default: A.bev = v; } }
+/* the count on each station, by its place in RINGS: eight plain fields, because a lookup by name every tick is most of what a hire costs */
+function getAuto(A, k) { switch (k) { case 0: return A.checkin; case 1: return A.sendoff; case 2: return A.sendoff2; case 3: return A.keys; case 4: return A.snack; case 5: return A.range; case 7: return A.halfway; default: return A.bev; } }
+function setAuto(A, k, v) { switch (k) { case 0: A.checkin = v; break; case 1: A.sendoff = v; break; case 2: A.sendoff2 = v; break; case 3: A.keys = v; break; case 4: A.snack = v; break; case 5: A.range = v; break; case 7: A.halfway = v; break; default: A.bev = v; } }
 /* is there work for a hire at station k (its place in RINGS)? ringAt and ringCan in one, asked by number */
 function wants(S, ctx, k) {
   switch (k) {
@@ -1900,6 +1920,7 @@ function wants(S, ctx, k) {
     case 3: return S.carts && !!waiting(S, 'keys');
     case 4: return upNow(S, 'snack_shack', S.snackUp) && !!waiting(S, 'snack');
     case 5: return upNow(S, 'driving_range', S.rangeUp) && S.baskets * 2 <= ctx.cfg.economy.rangeBaskets;   // you can top the baskets up any time; a hire waits until half are gone
+    case 7: return upNow(S, 'halfway', S.halfUp) && !!waiting(S, 'halfway');
     default: return upNow(S, 'bev_cart', S.bevUp) && !!target(S);
   }
 }
@@ -1912,7 +1933,7 @@ const quiet = (from, to, dt) => Math.floor((to - from) / dt) - 1;   // ticks of 
 function count(v, dt, n) { for (let i = 0; i < n; i++) v += dt; return v; }
 export function coast(S, ctx) {
   const tick = S.tick;
-  if (S.nextAt <= tick || S.done || S.idle === 127 || S.crewNew || S.tgt.tick !== tick) return 0;   // something is due, or was just bought, hired or begun: a step looks at it first
+  if (S.nextAt <= tick || S.done || S.idle === 255 || S.crewNew || S.tgt.tick !== tick) return 0;   // something is due, or was just bought, hired or begun: a step looks at it first
   let n = clockRoom(S, ctx.cfg.shift);
   if (n > 0 && S.phase !== 'after') n = groupsRoom(S, ctx, n);
   if (n > 0) n = playerRoom(S, ctx, n);
@@ -1939,6 +1960,7 @@ function groupsRoom(S, ctx, n) {
       if (st === 'queue') m = quiet(g.wc, S.fx.patCounter * g.pm, dt);
       else if (st === 'keys') m = quiet(g.wk, ctx.cfg.economy.keysWaitS, dt);
       else if (st === 'snack') m = quiet(g.ws, ctx.cfg.economy.snackWaitS, dt);
+      else if (st === 'halfway') m = quiet(g.wh, ctx.cfg.economy.halfwayWaitS, dt);
       else if ((st === 'toQueue' || st === 'toKeys') && g.pi < g.path.length) { const t = g.path[g.pi]; m = Math.floor(dist(g.x, g.y, t.x, t.y) / ((g.cart ? sh.golferCart : sh.golferWalk) * dt)) - 1; }
       else return 0;
       const dog = g.adv + sh.watchdogS * sh.tick - tick; if (dog < m) m = dog;
@@ -1952,7 +1974,7 @@ function groupsRoom(S, ctx, n) {
 function playerRoom(S, ctx, n) {
   const p = S.player, w = S.work, bits = stationBits(S, ctx), rings = S.phase === 'open' || S.phase === 'closing' ? bits : bits & 32;
   if (p.still) {
-    const at = rings & (S.near < 0 ? 127 : S.near) ? ringOf(S, ctx) : null;
+    const at = rings & (S.near < 0 ? 255 : S.near) ? ringOf(S, ctx) : null;
     if (at !== w.id || at === 'bev') return 0;
     if (at) return Math.min(n, quiet(w.t, ringSecs(S, ctx.cfg, at), 1 / ctx.cfg.shift.tick));
     return bits & 64 && S.bevUp ? thirstRoom(S, ctx, n, 0) : n;
@@ -1961,7 +1983,7 @@ function playerRoom(S, ctx, n) {
   if (!rings) return n;
   /* only as far as they could come to a ring with work in it at twice their speed, or by a step onto the cart */
   const sh = ctx.cfg.shift, v = Math.sqrt(p.vx * p.vx + p.vy * p.vy), s = p.mode === 'cart' ? S.fx.cart : S.fx.walk, far = 2 / sh.tick * (v > s ? v : s);
-  for (let i = 0; i < 6; i++) if (rings & 1 << i) { const c = ringAt(S, ctx.map, RINGS[i]); if (c) n = Math.min(n, Math.floor((dist(p.x, p.y, c.x, c.y) - sh.ringR - sh.enterR) / far)); }
+  for (let i = 0; i < RINGS.length; i++) if (i !== 6 && rings & 1 << i) { const c = ringAt(S, ctx.map, RINGS[i]); if (c) n = Math.min(n, Math.floor((dist(p.x, p.y, c.x, c.y) - sh.ringR - sh.enterR) / far)); }
   return bits & 64 && S.bevUp ? thirstRoom(S, ctx, n, far) : n;
 }
 /* the drinks' ring follows whoever has waited longest, and that can pass from one to another: the player has to be clear of all of them */
@@ -2017,7 +2039,7 @@ function coastBy(S, ctx, n) {
   }
   if (w.id) w.t = count(w.t, dt, n);
   if (ON.gk) S.gk = count(S.gk, dt, n);
-  if (ON.bits) for (let k = 0; k < 7; k++) if (ON.bits & 1 << k) setAuto(S.auto, k, count(getAuto(S.auto, k), dt, n));
+  if (ON.bits) for (let k = 0; k < RINGS.length; k++) if (ON.bits & 1 << k) setAuto(S.auto, k, count(getAuto(S.auto, k), dt, n));
   let dry = null;
   if (S.phase !== 'after') for (let i = 0, out = S.out; i < out.length; i++) {
     const g = out[i], st = g.st, hold = g.hold;
@@ -2027,6 +2049,7 @@ function coastBy(S, ctx, n) {
     }
     else if (st === 'keys') g.wk = count(g.wk, dt, n);
     else if (st === 'snack') g.ws = count(g.ws, dt, n);
+    else if (st === 'halfway') g.wh = count(g.wh, dt, n);
     else {
       const speed = g.cart ? sh.golferCart : sh.golferWalk;
       for (let k = 0; k < n && g.pi < g.path.length; k++) walk(g, speed, dt);
@@ -2105,6 +2128,18 @@ function turnOf(ctx, s, len) {
     r.turns[key] = best;
   }
   return r.turns[key];
+}
+
+/* THE HALFWAY HOUSE'S STOP (the owner, 2026-12-24: "Make it a real stop"), the same way: how many holes in a group that started at s stops there. Between
+   two holes of the back nine and nowhere else, where the green is nearest its door, and never after the last hole. 0: this round has no such place in it. */
+function halfOf(ctx, s, len) {
+  const r = ctx.route, n = r.plan.length, m = len || n, spot = ctx.map.halfway.spot, key = s * 100 + m;   // CACHE: r.halfs, as r.turns
+  if (r.halfs[key] === undefined || !ctx.walks) {
+    let best = 0, bd = 1e18;
+    for (let hi = 1; hi < m; hi++) { const a = r.plan[(s + hi - 1) % n], b = r.plan[(s + hi) % n]; if (a < 10 || b < 10) continue; const gr = r.holes[a].green, d = dist(gr.x, gr.y, spot.x, spot.y); if (d < bd) { bd = d; best = hi; } }
+    r.halfs[key] = best;
+  }
+  return r.halfs[key];
 }
 
 /* ---- the walks: along the network of paths (map.paths), never across a hole ---- */
@@ -2564,6 +2599,8 @@ function updateGroup(S, g, ctx, dt) {
   else if (st === 'keys') { g.wk += dt; if (g.wk >= cfg.economy.keysWaitS) { g.mk = 1; giveBack(S, g); toTee(S, g, ctx); } }      // nobody came: they walk the round
   else if (st === 'toSnack') { if (stroll(S, g, speed, dt, ctx)) { g.st = 'snack'; g.adv = S.tick; } }
   else if (st === 'snack') { g.ws += dt; if (g.ws >= cfg.economy.snackWaitS) { g.ms = 1; toNext(S, g, ctx); } }  // nobody came: they go on hungry
+  else if (st === 'toHalfway') { if (stroll(S, g, speed, dt, ctx)) { g.st = 'halfway'; g.adv = S.tick; } }
+  else if (st === 'halfway') { g.wh += dt; if (g.wh >= cfg.economy.halfwayWaitS) { g.mh = 1; if (ctx.fx) ctx.fx('unfed', g.x, g.y, g.id); toNext(S, g, ctx); } }  // and the sale is lost
   else if (st === 'toTee' || st === 'toNext') {
     if (stroll(S, g, speed, dt, ctx)) { g.st = 'teeWait'; g.adv = S.tick; S.teeQ[g.ord].push(g.id); if (S.lean) doze(S, g, ctx, S.teeQ[g.ord], g.hi === 0, dt); }
   }
@@ -2623,7 +2660,11 @@ function goOn(S, g, ctx) {
   /* the turn: the group stops at the snack shack after the hole of its round that finishes nearest it (never its last) */
   const at = S.fx.snack > 0 ? turnOf(ctx, g.s, g.n) : 0;
   if (at > was && at <= g.hi) { g.st = 'toSnack'; g.ws = 0; g.path = walkway(ctx, g.x, g.y, ctx.map.snack.spot); g.pi = 0; }
-  else toNext(S, g, ctx);
+  else {
+    const mid = S.fx.halfway > 0 ? halfOf(ctx, g.s, g.n) : 0;
+    if (mid > was && mid <= g.hi) { g.st = 'toHalfway'; g.wh = 0; g.path = walkway(ctx, g.x, g.y, ctx.map.halfway.spot); g.pi = 0; }
+    else toNext(S, g, ctx);
+  }
   if (S.lean) setOff(S, g, ctx, S.tick + 1);   // this tick is spent
 }
 /* A finished group passes the shop: the review, the tip, the day's numbers. */
@@ -2638,7 +2679,7 @@ function settle(S, g, ctx) {
   /* golfers who can play rate a course with real sand higher (config economy.holeSteps) */
   let can = 0; if (S.fx.sand > 0) for (const t of g.golfers) if (cfg.economy.holeSteps.good.includes(t)) can++;
   const keen = cfg.economy.holeSteps.keen * S.fx.sand * can / g.size;
-  const fair = clamp(w.condition * cond + w.pace * pace + w.service * service + w.design * S.fx.design - cfg.stars.missPenalty * (g.mk + g.ms) + (g.ms ? 0 : S.fx.fed) + keen, 0, 1), paid = priceOf(cfg, S.price).score * (S.price > 0 ? 1 - S.fx.worth : 1);
+  const fair = clamp(w.condition * cond + w.pace * pace + w.service * service + w.design * S.fx.design - cfg.stars.missPenalty * (g.mk + g.ms + g.mh) + (g.ms || g.mh ? 0 : S.fx.fed) + keen, 0, 1), paid = priceOf(cfg, S.price).score * (S.price > 0 ? 1 - S.fx.worth : 1);
   /* a lesson that helped, and one that did not (config pro) */
   let lesson = 0, duds = 0; if (g.pp | g.sp) for (let i = 0; i < g.size; i++) for (let k = 0; k < 2; k++) { const b = 1 << i; if ((k ? g.sp : g.pp) & b) { if ((k ? g.sb : g.pb) & b) { lesson -= cfg.pro.bad / g.size; duds++; } else lesson += cfg.pro.good / g.size; } }
   const score = clamp(fair + paid + lesson, 0, 1);
@@ -2648,14 +2689,13 @@ function settle(S, g, ctx) {
   if (score < cfg.stars.happy) {
     why = cond <= pace && cond <= service ? 'greens' : pace <= service ? 'pace' : 'wait';
     const low = cond < pace ? (cond < service ? cond : service) : (pace < service ? pace : service);
-    if (low >= cfg.stars.happy || (g.mk + g.ms > 0 && low >= 0.5)) why = g.mk ? 'keys' : g.ms ? 'snack' : 'plain';
+    if (low >= cfg.stars.happy || (g.mk + g.ms + g.mh > 0 && low >= 0.5)) why = g.mk ? 'keys' : g.ms ? 'snack' : g.mh ? 'halfway' : 'plain';
     if (fair >= cfg.stars.happy) why = 'price';   /* a fair day's round, at a fee that was not */
     if (duds && score - lesson >= cfg.stars.happy || duds && -lesson >= 1 - fair) why = 'lesson';   /* or one a poor lesson spoiled */
   }
   S.cash += tip; S.tally.tips += tip;
-  /* the 19th Hole after any round; the Halfway House at the turn of a full eighteen */
+  /* the 19th Hole, after any round. (The Halfway House is paid where it is handed over: ringDo) */
   if (S.fx.bar > 0) extra$(S, ctx, Math.round(g.size * S.fx.bar * ty.spend), ctx.map.late.bar);
-  if (S.fx.halfway > 0 && g.hi >= 18) extra$(S, ctx, Math.round(g.size * S.fx.halfway * ty.spend), ctx.map.late.halfway);
   review(S, g, cfg, Math.round((1 + 4 * score) * 10) / 10, why);
   if (rc) { regMood(S, cfg, g.reg, score >= cfg.stars.happy ? cfg.regulars.love.happy : -cfg.regulars.love.sad); if (S.regs[g.reg].n === 1 && ctx.fx) ctx.fx('met', ctx.map.shopExit.x, ctx.map.shopExit.y, g.id); }
   S.tally.rounds++; S.tally.golfers += g.size; S.tally.roundS += (S.tick - g.check) / r;
@@ -2679,7 +2719,7 @@ export function makeCtx(course, cfg, map, plain) {   // plain: the day's caches 
   decimals('geom', geoms[built[0].ord], ['half']);
   /* A SECOND STARTING TEE. A public course sends groups off the 4th tee (beside the clubhouse, map.teeRing2)
      as well as the first. A group starting there plays the round from that hole, wrapping. */
-  route.starts = startsOf(cfg, course.tier, route.plan); route.turns = [];
+  route.starts = startsOf(cfg, course.tier, route.plan); route.turns = []; route.halfs = [];
   return { cfg, map, route, geoms, net: null, walks: plain ? null : new Map(), strides: { walk: new Map(), cart: new Map() }, spots: [], hireList: null, asks: null, fx: null };   // net: the walks' network, worked out when first needed (netOf)
 }
 /* the fields of a course that endShift always sets, from the day and never from the copy. A new one is only added here once it is set there on every night. */
@@ -2862,6 +2902,7 @@ const SAY = {
   sendoff2: ['Send the group off. Stand by tee {tee}.', 'A group is on tee {tee}. Drive over.'],   // the 4th, or the 10th with all eighteen open
   keys: ['Hand out cart keys. Stand at the barn.', 'A group wants cart keys. Drive over.'],
   snack: ['Serve the group. Stand at the Snack Shack.', 'A group is at the Snack Shack. Drive over.'],
+  halfway: ['Serve the group. Stand at the Halfway House.', 'A group is at the Halfway House. Drive over.'],
   bev: ['Take drinks to the waiting group. Stand by them.', 'A group is stuck on the course. Drive out.']
 };
 const sayOf = (S, need, k) => SAY[need][k].replace('{tee}', S.tee2);
@@ -2917,15 +2958,16 @@ export function goalOf(S, ctx) {
   const H = eco.training.raw.help, late = (g, w, pat) => w >= H.wait * pat, busy = {};
   if (isRaw(S, 'clerk') && head) { let n = 0; for (const id of S.queue) if (S.groups[id - 1].st === 'queue') n++; busy.clerk = n >= H.line || late(head, head.wc, S.fx.patCounter * head.pm); }
   if (isRaw(S, 'starter')) { let n = 0; for (const g of S.groups) if (g.st === 'teeWait' && g.hi === 0 && !g.sent && (n++, late(g, g.wt, S.fx.patTee * g.pm))) busy.starter = true; if (n >= H.line) busy.starter = true; }
-  for (const [role, st, pat] of [['attendant', 'keys', eco.keysWaitS], ['cook', 'snack', eco.snackWaitS]]) if (isRaw(S, role)) { let n = 0; for (const g of S.groups) if (g.st === st && (n++, late(g, st === 'keys' ? g.wk : g.ws, pat))) busy[role] = n > 1; if (n >= H.line) busy[role] = true; }
+  for (const [role, st, pat] of [['attendant', 'keys', eco.keysWaitS], ['cook', 'snack', eco.snackWaitS], ['grill', 'halfway', eco.halfwayWaitS]]) if (isRaw(S, role)) { let n = 0; for (const g of S.groups) if (g.st === st && (n++, late(g, st === 'keys' ? g.wk : st === 'snack' ? g.ws : g.wh, pat))) busy[role] = n > 1; if (n >= H.line) busy[role] = true; }
   if (isRaw(S, 'driver')) { const g = target(S); busy.driver = !!g && late(g, g.wo, S.fx.patCourse); }
   const want = (id, role, g, l) => { if (g && (!S.staff[role] || busy[role]) && l < left) { need = id; left = l; } };
-  const atC = head && head.st === 'queue' ? head : null, atT = unsent(S, ctx, 0), atT2 = unsent(S, ctx, 1), atK = waiting(S, 'keys'), atS = waiting(S, 'snack');
+  const atC = head && head.st === 'queue' ? head : null, atT = unsent(S, ctx, 0), atT2 = unsent(S, ctx, 1), atK = waiting(S, 'keys'), atS = waiting(S, 'snack'), atH = waiting(S, 'halfway');
   want('checkin', 'clerk', atC, atC ? S.fx.patCounter * atC.pm - atC.wc : 0);
   want('sendoff', 'starter', atT, atT ? S.fx.patTee * atT.pm - atT.wt : 0);
   want('sendoff2', 'starter', atT2, atT2 ? S.fx.patTee * atT2.pm - atT2.wt : 0);
   want('keys', 'attendant', atK, atK ? eco.keysWaitS - atK.wk : 0);
   want('snack', 'cook', atS, atS ? eco.snackWaitS - atS.ws : 0);
+  want('halfway', 'grill', atH, atH ? eco.halfwayWaitS - atH.wh : 0);
   /* out on the course: the waiter's patience is what is running out */
   const atB = ringAt(S, map, 'bev');
   want('bev', 'driver', atB, atB ? S.fx.patCourse - atB.wo : 0);
@@ -2993,9 +3035,9 @@ export function goalOf(S, ctx) {
    A JOB STILL TO COME ENDS IT EARLY, so speed never costs a golfer. */
 export function crewed(S) {
   const f = S.staff;   // (a greenskeeper or a range hand in training never needs you: some greens are left, and the baskets take longer)
-  return runs(S, 'clerk') && runs(S, 'starter') && !!f.greenskeeper && (!S.carts || runs(S, 'attendant')) && (!(S.fx.snack > 0) || runs(S, 'cook')) && (!S.bevUp || runs(S, 'driver')) && (!S.rangeUp || !!f.range_hand);
+  return runs(S, 'clerk') && runs(S, 'starter') && !!f.greenskeeper && (!S.carts || runs(S, 'attendant')) && (!(S.fx.snack > 0) || runs(S, 'cook')) && (!(S.fx.halfway > 0) || runs(S, 'grill')) && (!S.bevUp || runs(S, 'driver')) && (!S.rangeUp || !!f.range_hand);
 }
-const STATIONED = ['clerk', 'starter', 'greenskeeper', 'attendant', 'cook', 'driver', 'range_hand'];
+const STATIONED = ['clerk', 'starter', 'greenskeeper', 'attendant', 'cook', 'grill', 'driver', 'range_hand'];
 export function handsFree(S, ctx, ahead) {
   if (S.phase !== 'open') return false;
   if (!crewed(S)) {
@@ -3028,13 +3070,19 @@ function jobIn(S, ctx, g) {
     const at = map.snack, v = g.cart ? ride : walk;
     if (st === 'snack') return 0;
     if (st === 'toSnack') return leg(v) - you(at.ring);
-    if (st === 'play' && snackNext(S, g, ctx)) { const gr = W[g.ord].green; return (g.t1 - S.tick) / sh.tick + dist(gr.x, gr.y, at.spot.x, at.spot.y) / v - you(at.ring); }
+    if (st === 'play' && stopNext(S, g, ctx, turnOf(ctx, g.s, g.n))) { const gr = W[g.ord].green; return (g.t1 - S.tick) / sh.tick + dist(gr.x, gr.y, at.spot.x, at.spot.y) / v - you(at.ring); }
+  }
+  if (S.fx.halfway > 0 && !f.grill) {
+    const at = map.halfway, v = g.cart ? ride : walk;
+    if (st === 'halfway') return 0;
+    if (st === 'toHalfway') return leg(v) - you(at.ring);
+    if (st === 'play' && stopNext(S, g, ctx, halfOf(ctx, g.s, g.n))) { const gr = W[g.ord].green; return (g.t1 - S.tick) / sh.tick + dist(gr.x, gr.y, at.spot.x, at.spot.y) / v - you(at.ring); }
   }
   if (S.bevUp && !f.driver && g.bev !== g.hi && (st === 'teeWait' || (st === 'toNext' && (S.busy[g.ord] || S.teeQ[g.ord].length)))) return S.fx.bevMin - g.wo;
   return Infinity;
 }
-/* does this group stop at the shack after the hole it is on? (goOn: a closed hole is walked past) */
-function snackNext(S, g, ctx) { const plan = ctx.route.plan, at = turnOf(ctx, g.s, g.n); let to = g.hi + 1; if (S.shut && plan[(g.s + to) % plan.length] === S.shut) to++; return at > g.hi && at <= to && to < (g.n || plan.length); }
+/* does this group stop after the hole it is on, at the place it stops at `at` holes in? (goOn: a closed hole is walked past) */
+function stopNext(S, g, ctx, at) { const plan = ctx.route.plan; let to = g.hi + 1; if (S.shut && plan[(g.s + to) % plan.length] === S.shut) to++; return at > g.hi && at <= to && to < (g.n || plan.length); }
 
 /* Everything that can be bought, cheapest first, for the page's Course Book, the results card and the goal line. */
 export function shopList(S, ctx) {
@@ -3061,6 +3109,7 @@ export function moodOf(S, g, cfg, out) {
   if (st === 'queue') { q = g.wc / (S.fx.patCounter * g.pm); why = 'counter'; }
   else if (st === 'keys') { q = g.wk / cfg.economy.keysWaitS; why = 'keys'; }
   else if (st === 'snack') { q = g.ws / cfg.economy.snackWaitS; why = 'snack'; }
+  else if (st === 'halfway') { q = g.wh / cfg.economy.halfwayWaitS; why = 'halfway'; }
   else if (st === 'teeWait') { if (g.hi === 0) { q = g.wt / (S.fx.patTee * g.pm); why = 'tee'; } else { q = g.wo / S.fx.patCourse; why = 'pace'; } }
   if (q >= 0) { if (q < M.show) return null; out.why = why; out.lvl = q < M.cross ? 1 : 2; return out; }
   if (st === 'toQueue') { if (!S.price) return null; out.why = 'price'; out.lvl = S.price < 0 ? 0 : 1; return out; }   // the fee on the board as they walk in
@@ -3068,7 +3117,7 @@ export function moodOf(S, g, cfg, out) {
   const gr = S.greens[g.ord];
   if (gr < M.shaggy) { out.why = 'greens'; out.lvl = gr < M.rough ? 2 : 1; return out; }
   if (g.wo / S.fx.patCourse >= M.show) { out.why = 'pace'; out.lvl = 1; return out; }
-  if (g.mk || g.ms) { out.why = g.ms ? 'snack' : 'keys'; out.lvl = 1; return out; }
+  if (g.mk || g.ms || g.mh) { out.why = g.mh ? 'halfway' : g.ms ? 'snack' : 'keys'; out.lvl = 1; return out; }
   if ((g.hi + g.id) % M.happyEvery === 0) { out.why = 'great'; out.lvl = 0; return out; }
   return null;
 }
@@ -3079,6 +3128,7 @@ export function moodOf(S, g, cfg, out) {
      counter, tee, course   walked off, and were paid back      late   still out at the end, so they never tipped
      full     found no tee time      shy   gave up their time over last night's greens      sale   went across the road
      wait, pace, greens, keys, snack, price   a poorer review, and the tips it lost
+     halfway  gave up at the Halfway House: the sales that went with them, and any poorer review
      shut     a hole closed for a rebuild: every round paid less. The goal asks as much less (goalFor), so it is only named when nothing else is to blame
    With none of them there were simply too few golfers. */
 export function lossOf(S, ctx) {
@@ -3091,13 +3141,14 @@ export function lossOf(S, ctx) {
   const off = { counter: 0, tee: 0, course: 0 }, poor = {}, tips = {};
   for (const n of S.notes) if (off[n.why] !== undefined) off[n.why] += n.size; else if (n.why !== 'great' && n.why !== 'plain') { poor[n.why] = (poor[n.why] || 0) + 1; tips[n.why] = (tips[n.why] || 0) + n.size * fee * part * S.fx.tipMax * (5 - n.stars) / 4; }
   for (const k in off) add(k, off[k], off[k] * each);
+  { const h = halfwayLost(S, cfg); if (h.n) { poor.halfway = h.n; tips.halfway = (tips.halfway || 0) + h.cash; } }
   for (const k in poor) add(k, poor[k], tips[k]);
   add('late', t.cutOff, t.cutOff * size * fee * part * S.fx.tipMax);
   add('full', S.full, S.full * size * each);
   add('shy', S.shy, S.shy * size * each);
   if (S.event === 'sale') { const gone = t.rounds * (1 / (1 - cfg.events.sale.bookings) - 1); add('sale', Math.max(1, Math.round(gone)), gone * size * each); }
   if (S.shut) add('shut', S.shut, 0);
-  const ord = ['fee', 'cut', 'counter', 'tee', 'course', 'full', 'shy', 'greens', 'sale', 'wait', 'pace', 'keys', 'snack', 'price', 'late', 'shut', 'lesson'];
+  const ord = ['fee', 'cut', 'counter', 'tee', 'course', 'full', 'shy', 'greens', 'sale', 'wait', 'pace', 'keys', 'snack', 'halfway', 'price', 'late', 'shut', 'lesson'];
   return out.sort((a, b) => b.cost - a.cost || ord.indexOf(a.why) - ord.indexOf(b.why));
 }
 /* The next groups on the tee sheet, for the HUD strip. */

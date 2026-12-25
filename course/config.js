@@ -13,7 +13,7 @@ export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo
 const holeUps = () => { const o = {}; for (let n = 1; n <= 18; n++) o['hole_' + n] = Object.assign({ name: 'Hole ' + n, hole: n, max: 4, costs: [145, 850, 2600], band: n < 4 ? 0.65 : n < 10 ? 1 : 1.5, fee: 0.25 }, n > 3 ? { needs: 'hole_' + n } : {}); return o; };
 
 export const CONFIG = {
-  version: 49,
+  version: 50,
   schema: 1,
 
   shift: {
@@ -44,7 +44,7 @@ export const CONFIG = {
     cartDrift: 0.25, mowerDrift: 0.5,     // share of the wanted speed gained a tick
     golferWalk: 4, golferCart: 8,
     carry: 2,
-    rings: { checkin: 2.5, sendoff: 1, mow: 3, keys: 1.5, snack: 1.5, range: 2, bev: 1.5 },
+    rings: { checkin: 2.5, sendoff: 1, mow: 3, keys: 1.5, snack: 1.5, range: 2, bev: 1.5, halfway: 2.5 },
     ringR: 2.2, padR: 2.4, enterR: 1.5, leaveR: 2.6,
     teeGapS: 9,               // minimum gap between groups sent off tee 1 when they walk; groups that ride close it (golfers.cartFactor; sim.js sheetPlan)
     sheetSlack: 1.1,          // tee times are this much further apart than the gap, so a tee that is kept up with never backs up
@@ -205,7 +205,7 @@ export const CONFIG = {
         choices: [{ label: 'Full price', say: 'They went elsewhere.', fx: {} }, { label: 'Half price', say: 'Good cause. Good press.', fx: { fee: 0.5, groups: 2, reviews: [5, 5] } }] },
       { id: 'power', text: 'The power is out at the shop.',
         choices: [{ label: 'Cash only today', say: 'Nobody carries cash. Tips were thin.', fx: { tip: 0.5 } }, { label: 'Rent a generator', cost: 0.08, say: 'Lights on. Business as usual.', fx: {} }] },
-      { id: 'water', text: 'It is going to be a scorcher.',
+      { id: 'water', need: { pad: 'snack_shack' }, text: 'It is going to be a scorcher.',
         choices: [{ label: 'Hope for a breeze', say: 'Hot, cranky golfers.', fx: { pat: 0.9 } }, { label: 'Free water stations', cost: 0.05, say: 'Ice water at every tee. Everyone noticed.', fx: { pat: 1.2 } }] },
       { id: 'reporter', text: 'A reporter wants a tour for a story on local courses.',
         choices: [{ label: 'Too busy', say: 'The story ran without you.', fx: {} }, { label: 'Give the tour', say: 'Nice write up. You fell behind at the counter.', fx: { reviews: [5, 4], pat: 0.9 } }] },
@@ -255,6 +255,7 @@ export const CONFIG = {
       seller:       [['cha', 'gear', 0.2]],
       attendant:    [['cha', 'tip', 0.005], ['gro', 'rental', 0.15]],
       cook:         [['cha', 'snack', 0.3], ['cha', 'bar', 0.25], ['foc', 'tip', 0.004]],
+      grill:        [['cha', 'halfway', 0.4]],
       greenskeeper: [['gro', 'cut', 2], ['gro', 'greens', 1], ['foc', 'wear', 0.03], ['golf', 'design', 0.005]],
       range_hand:   [['gro', 'range', 0.25], ['golf', 'practice', 0.2]],
       driver:       [['cha', 'tip', 0.005], ['cha', 'patCourse', 1.5]],
@@ -612,7 +613,12 @@ export const CONFIG = {
        are a golfer's, times the chapter's fee, times what the hire who runs the place adds (training.sells).
          food      every step is one more meal: a group that was fed scores the day `fed` higher a step (a hungry one is cross)
          practice  golfers who warm up play quicker: every hole takes `quick` less a step, and the tee sends groups that much sooner */
-    food: { snack_shack: 1.5, bar: 2.5, halfway: 5, fed: 0.012 },
+    food: { snack_shack: 1.5, bar: 2.5, halfway: 5.5, fed: 0.012 },
+    /* THE HALFWAY HOUSE IS A STOP (the owner, 2026-12-24: "Make it a real stop"). It took its money from every full round with nobody there. Now every group
+       that plays the two holes either side of it (sim.js halfOf) walks or drives to its window, waits for whoever has it (shift.rings.halfway, about 5 seconds with a hire), pays
+       and plays on. Nobody in halfwayWaitS seconds and they leave, and the sale is lost. `food.halfway` is set to keep a day's takings where they were.
+       `rules` marks a course brought over: one that had the building finds somebody at the window, as far along as its cook is. `pot` for a cook from before people had one */
+    halfway: { rules: 50, pot: 10 },
     practice: { putting_green: 0.75, driving_range: 1.5, short_game: 1.5, quick: 0.02 },
     /* THE SHOP SELLS ONCE SOMEBODY RUNS IT (the owner, 2026-12-24): `base` dollars a golfer, upgrades.shop.sells more a level, all times the chapter's fee,
        the keeper's charm (recruit.perks) and `sells` for their step. Somebody in training sells `raw` of it. The front desk checks golfers in either way.
@@ -643,7 +649,7 @@ export const CONFIG = {
       cart_barn:     { name: 'Cart Barn',     build: 'cart_barn', ups: ['cart_barn'], hire: 'attendant', reveal: { ups: 2 } },
       /* `steps`: the place's buildings, put up one after another from the one card */
       practice:      { name: 'Practice', steps: ['putting_green', 'driving_range', 'short_game'], ups: [], hire: 'range_hand', jobs: ['range_hand', 'putter', 'pro'], reveal: { built: 'cart_barn' } },
-      food:          { name: 'Food', steps: ['snack_shack', 'bar', 'halfway'], ups: [], hire: 'cook', reveal: { built: 'putting_green' } },
+      food:          { name: 'Food', steps: ['snack_shack', 'bar', 'halfway'], ups: [], hire: 'cook', jobs: ['cook', 'grill'], reveal: { built: 'putting_green' } },
       hole_4:        { name: 'Hole 4',        build: 'hole_4', ups: ['hole_4'] },
       hole_5:        { name: 'Hole 5',        build: 'hole_5', ups: ['hole_5'] },
       hole_6:        { name: 'Hole 6',        build: 'hole_6', ups: ['hole_6'] },
@@ -681,7 +687,9 @@ export const CONFIG = {
          nobody comes with the building. Empty, the shop sells nothing and there are no lessons. `teaches`: the place they give lessons at. */
       pro:          { name: 'Swing Coach',  cost: 250, at: 'driving_range', skills: ['golf', 'cha'], teaches: 'driving_range' },
       seller:       { name: 'Shop Attendant',     cost: 90, skills: ['cha', 'hus'] },
-      putter:       { name: 'Putting Coach', cost: 100, at: 'putting_green', skills: ['golf', 'cha'], teaches: 'putting_green' }
+      putter:       { name: 'Putting Coach', cost: 100, at: 'putting_green', skills: ['golf', 'cha'], teaches: 'putting_green' },
+      /* at the window of the Halfway House (halfway, below). Last in the list: who an ad brings goes by a job's place in it */
+      grill:        { name: 'Halfway Cook', cost: 200, station: 'halfway', at: 'halfway', skills: ['hus', 'cha'] }
     },
     staffSpeed: 0.8, staffDelayS: 2,
     /* TRAINING IS THREE STEPS (the owner, 2026-12-22, "Yes to all three" to a plan that said: "Training adds a skill you
@@ -693,7 +701,7 @@ export const CONFIG = {
          starter     an Expert keeps the slow groups moving (nobody plays slower than `slowest` of the usual pace: the retired
                      Marshal's job) and runs a tighter sheet (`slack` in place of shift.sheetSlack), so more tee times fit
          attendant   keeps `carts` more on the road
-         cook, range_hand   what a golfer spends on Food, or on Practice, is `sells` times
+         cook, grill, range_hand   what a golfer spends on Food (the Halfway House is its own cook's), or on Practice, is `sells` times
          driver      an Expert reaches a waiting group after `bevMinS`, not economy.bevMinS
        The greenskeeper's steps are `greens` (cut each dawn), `cut` (points finer than turf.cut) and `mendS` (seconds a green mended by day). The Teaching
        Pro's lessons pay `lessons` times. A hire whose potential is under `pot` stops at Skilled. */
@@ -707,8 +715,8 @@ export const CONFIG = {
          `cost` and makes them Trained: what anybody from an ad is on their first day. Until then a job takes them `takes` seconds a
          group, `delay` of it noticing, their skills on top; the greenskeeper cuts `greens` a dawn and takes `mend` times as long to mend one.
          `help` is when the line asks you to step in: so many groups waiting at the station, or this share of the first one's patience gone. */
-      raw: { name: 'In training', cost: { clerk: 80, starter: 120, greenskeeper: 160, attendant: 100, cook: 120, range_hand: 120, driver: 300 }, delay: 3,
-        takes: { clerk: 18, starter: 18, attendant: 8, cook: 7, range_hand: 14, driver: 10 }, greens: 3, mend: 2, help: { line: 2, wait: 0.45 },
+      raw: { name: 'In training', cost: { clerk: 80, starter: 120, greenskeeper: 160, attendant: 100, cook: 120, range_hand: 120, driver: 300, grill: 300 }, delay: 3,
+        takes: { clerk: 18, starter: 18, attendant: 8, cook: 7, range_hand: 14, driver: 10, grill: 10 }, greens: 3, mend: 2, help: { line: 2, wait: 0.45 },
         /* A CEILING (the reason for an ad): training stops at Trained for anybody whose potential is under `pot`. Nobody from an ad is, nor anybody hired before this */
         pot: 2, comes: { skill: [1, 3], knack: 4, hcp: [18, 28], pots: [1, 1, 5] },
         crew: {
@@ -772,10 +780,10 @@ export const CONFIG = {
         'Quiet Thunder', 'Blackberry Jam', 'The Candlemaker', 'Silver Teaspoon', 'Penny Bridge', 'The Storyteller', 'Lemon Slice', 'The Picnic Blanket', 'Second Helping', "Grandma's Quilt",
         'The Wishing Jar', 'Feather Pillow', 'The Tall Tale', "Cobbler's Bench", 'Apple Crate', 'The Night Kitchen', 'Rusty Gate', 'Button Box', 'The Music Teacher', 'Sleepy Fox',
         'The Honey Spoon', 'Wooden Horse', 'Pocket Watch', 'The Kite String', 'Brass Doorbell', 'Pepper Mill', 'The Sunday Hat', 'Marble Jar', 'Patchwork Lane', 'The Porch Swing'] },
-    /* THE HANDS-ON STATIONS. A group waits this long for cart keys, or at the snack shack, then goes
+    /* THE HANDS-ON STATIONS. A group waits this long for cart keys, at the snack shack or the Halfway House, then goes
        on without. The range holds this many baskets; a golfer takes one. The putting green must be
        at least this well kept to charge for. */
-    keysWaitS: 14, snackWaitS: 12, rangeBaskets: 8, practiceMinCondition: 50,
+    keysWaitS: 14, snackWaitS: 12, halfwayWaitS: 22, rangeBaskets: 8, practiceMinCondition: 50,
     /* THE PUBLIC CHAPTER'S STATION. It follows a group, not a place. A group that has waited
        `bevMinS` on a tee out on the course can be served drinks: it spends `bevSpend` a golfer and
        its wait drops by `bevCalmS`. Once a hole. */

@@ -1499,9 +1499,9 @@ test('Food and Practice: one place each, built a step at a time, and every step 
   assert.ok(Math.abs(F.fx.bar - E.food.bar * fee) < 1e-9 && Math.abs(F.fx.halfway - E.food.halfway * fee) < 1e-9); assert.equal(F.fx.bar, eachSpends(F, CONFIG, 'bar')); assert.ok(Math.abs(F.fx.fed - 3 * E.food.fed) < 1e-9);
   assert.ok(Math.abs(at(all, q => { q.staff.cook = 3; }).fx.bar - F.fx.bar * E.training.sells[2]) < 1e-9, 'a better cook sells more everywhere');
   assert.ok(Math.abs(F.fx.teeGap - CONFIG.shift.teeGapS * (1 - 3 * E.practice.quick)) < 1e-9); assert.ok(F.sheet.cap > at(all, q => { for (const id of prac) delete q.unlocks[id]; }).sheet.cap, 'and that opens tee times');
-  /* a day: the bar takes from every finished group, the halfway house only from a full eighteen; it replays */
+  /* a day: the bar takes from every finished group, the Halfway House from each one served at its window (halfway.test.mjs); it replays */
   all.shiftsFiled = 90; const p = play(all), T = CONFIG.golfers.types;
-  const ex = p.S.groups.filter(g => g.tot).reduce((n, g) => n + Math.round(g.size * p.S.fx.bar * T[g.type].spend) + (g.scores.length >= 18 ? Math.round(g.size * p.S.fx.halfway * T[g.type].spend) : 0), 0);
+  const ex = p.S.groups.filter(g => g.tot).reduce((n, g) => n + Math.round(g.size * p.S.fx.bar * T[g.type].spend) + (g.wh > 0 && !g.mh ? Math.round(g.size * p.S.fx.halfway * T[g.type].spend) : 0), 0);
   assert.ok(ex > 0 && p.end.result.extras >= ex, p.end.result.extras + ' of at least ' + ex); assert.equal(replay(all, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
 });
 test('more to build: Irrigation, the Maintenance Barn and the Events Pavilion, each shown in its time, and each one does its job (the owner, 2026-12-01)', () => {
@@ -2288,7 +2288,7 @@ test('an old course\'s ladders come over once: holes keep the steps they paid fo
   const S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP); assert.equal(stepsUp(S, CONFIG, 'food'), 2); assert.equal(stepsUp(S, CONFIG, 'practice'), 3); assert.ok(shown(S, CONFIG, 'grounds')); assert.equal(placeCard(S, ctx, 'food').items.find(i => i.kind === 'build').id, 'halfway');
   assert.ok(S.fx.snack > 0 && S.fx.bar > 0 && S.fx.practice > 0);
   /* once */ const cash = c.cash; migrateCourse(c, CONFIG, MAP); assert.equal(c.cash, cash);
-  const p = play(c, CONFIG, makeBotOnce); assert.equal(p.end.course.news, undefined); assert.equal(p.end.course.rules, E.shop.rules); assert.equal(replay(c, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
+  const p = play(c, CONFIG, makeBotOnce); assert.equal(p.end.course.news, undefined); assert.equal(p.end.course.rules, E.halfway.rules); assert.equal(replay(c, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
   /* any level a hole could have had: worth what was paid, and garbage is worth nothing */
   for (const id of ['hole_1', 'hole_5', 'hole_18']) for (let l = 1; l <= 10; l++) { const q = toPlaces({ rules: 43, cash: 0, levels: { [id]: l } }, CONFIG); assert.equal(q.cash + worth(id, q.levels[id] || 1), paid(W.hole[U[id].band], l)); assert.equal(q.levels[id] || 1, l === 10 ? 4 : q.levels[id] || 1); }
   const bad = toPlaces({ rules: 43, cash: 5, levels: { boots: 'x', bar: -3, hole_4: 1e9 }, shapes: 'no' }, CONFIG); assert.equal(bad.levels.hole_4, 4); assert.equal(bad.levels.boots, undefined);
