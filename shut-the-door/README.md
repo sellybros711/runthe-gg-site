@@ -687,6 +687,7 @@ python3 steals.py --spots-only                                the new spots' peo
 python3 effort.py arsenal <ids> && python3 effort.py packs <ids>
 python3 tracking.py arsenal <ids> && python3 tracking.py packs <ids>
 node ../pool.js ../data/packs/<id>.json ../data/closers.json ../data/packs/<id>.json --runs 2000 --pros cache/pros.json
+node day_night.mjs                                            scenario.dayNight from the real game, and data/verify/_day_night.json
 node build_schedule.mjs                                       then SCHEDULE_V in api.js, and check-cachebust --update
 python3 check_pros.py && node ../test/packs.mjs && node band_sweep.mjs --relative
 ```

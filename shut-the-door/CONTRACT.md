@@ -210,6 +210,10 @@ Statcast codes. The shape tells the UI how to draw the flight.
  * @property {'real'|'proxy'} resolution   proxy = no pitch tracking for that game;
  *                                  pitches drawn from modern pitches of a similar profile
  * @property {string[]} sources     where each fact came from
+ * @property {'day'|'night'} [dayNight]   the real game's flag (the Stats API's gameData.datetime.dayNight,
+ *                                  or Retrosheet's info,daynight before 2008; pipeline/day_night.mjs).
+ *                                  Absent when there is no real game or no flag (every custom
+ *                                  challenge): the picture falls back to day. No rule reads it
  * @property {Reveal} [reveal]      present only server side and after finishOuting
  */
 ```
@@ -1256,7 +1260,8 @@ castVote(scenarioId)
 ```
 
 `Card` is the schedule's `packs[id].card` plus its `id`: `{id, title, pitcher, team, year, throws,
-situation: {inning, half, outs, bases, score}, resolution}`. Never the reveal. `getScenario(day)`
+situation: {inning, half, outs, bases, score}, resolution, dayNight?}` (`dayNight` as the scenario's,
+absent when the pack has none). Never the reveal. `getScenario(day)`
 from the epoch on carries `pick: 'vote' | 'default'`.
 
 ## 17. Survivor, the archive and Pro (the owner's calls, 2026-10-30)
