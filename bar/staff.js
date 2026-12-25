@@ -5,7 +5,7 @@ import { command, crewStats, wageOf, needsOf, actNeeds, actPlace, unlockInfo, ch
 import { late } from './late.js?v=3';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
 const { glassArt } = await late('./icons.js?v=34');
-const { LOOKS } = await late('./acts.js?v=37');
+const { LOOKS } = await late('./acts.js?v=38');
 
 export function createStaff(lent) {
   const { $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, banner, render, juneIn } = lent;
