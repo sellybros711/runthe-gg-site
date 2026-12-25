@@ -6,10 +6,11 @@
  * are our own posing laid over each capture's idle, and the umpire's strike call is blended in.
  */
 import * as THREE from 'three';
-import * as M from './materials.js?v=8';
+import * as M from './materials.js?v=9';
+import { CONTACT, figure, figureAll } from './gfx.js?v=1';
 import { battingClub, clubNamed } from './clubs.js?v=9';
 import { capFor, frontFor, wornHome } from './uniforms.js?v=4';
-import * as G from './gear3d.js?v=4';
+import * as G from './gear3d.js?v=5';
 import * as HG from './headgear.js?v=5';
 import { measureHead, wear, wornShade } from './headgear.js?v=5';
 import { wpos, wquat, boneBox, attach, twoBoneIK, bendWorld, rotateWorld, aimBone } from './rig.js?v=1';
@@ -255,7 +256,7 @@ export function loadPerson(g, scene) {
       if (n.startsWith('skin')) o.material = M.skin(s);
       else if (n.startsWith('eyes')) o.material = M.eyes(s);
       else if (n.includes('eyebrow') || n.includes('eyelash') || n.includes('hair') || n.includes('short0')) { o.material = M.hair(s); o.castShadow = n.includes('hair') || n.includes('short0'); }
-      else if (n.includes('shoes')) o.material = new THREE.MeshStandardMaterial({ map: s.map, normalMap: s.normalMap, roughness: 0.45, color: 0x2a2a2a });
+      else if (n.includes('shoes')) o.material = figure(new THREE.MeshStandardMaterial({ map: s.map, normalMap: s.normalMap, roughness: 0.36, color: 0x2a2a2a }), { rim: 1.2 });
       else if (UNIFORM.has(n)) { o.material = M.plain(n, 0x808080); o.userData.src = s; o.userData.part = n; }
       else o.material = M.cloth(s);
     }
@@ -763,6 +764,7 @@ export class People {
     wornShade(b, b.helmet, b.helmet.userData.edge, { brim: b.helmet.userData.brim });
     b.bat = G.bat();
     this.scene.add(b.bat);
+    figureAll(b.root); figureAll(b.bat);
     // grips: bottom hand near the knob. A left handed hitter's bottom hand is his right.
     b.bottom = lefty ? 'r' : 'l'; b.top = lefty ? 'l' : 'r';
     b.batRel = null;
@@ -1582,6 +1584,7 @@ export class People {
     // part of the glove's facing the wrist does not (catcherReach), so the bare fingers came out
     // through the face of the mitt (the owner's phone, 2026-11-17)
     gloveHandOff(c, 'l');
+    figureAll(c.root);
     face(c, P(0.1 + 0.4 * this.aimX(), -2.85, 0));
     // a catcher's crouch, as a big league catcher sets with the bases empty: hips down at his heels,
     // knees wide, up on the balls of his feet, his trunk over his knees (the owner, 2026-10-30: the
@@ -1610,6 +1613,7 @@ export class People {
     // directly behind the catcher, his head over the catcher's inside shoulder
     u.crouch = { drop: 0.4, back: 0.16, width: 0.36, toeOut: 0.3, heel: 0.05, lean: 0.62, kneeOut: 0.6 };
     crouchFromClip(u);
+    figureAll(u.root);
     this.placeUmpire(u);
   }
 
@@ -1702,6 +1706,22 @@ export class People {
       // no elbow folds shut (the capture's fist pump closes it further than a forearm allows)
       for (const s of ['l', 'r']) openElbow(u, s, 105);
     }
+    this.contact();
+  }
+
+  /** Where the three of them touch the ground, for the field's contact shade (gfx.js CONTACT): each
+      foot, and a broad soft one under each pelvis (wide under the catcher, who sits low). Picture only. */
+  contact() {
+    let i = 0;
+    const put = (v, r, w) => { if (i < CONTACT.v.length) CONTACT.v[i++].set(v.x, v.z, r, w); };
+    for (const p of [this.batter, this.catcher, this.umpire]) {
+      if (!p || !p.root.visible) continue;
+      const sc = p.root.scale.y;
+      for (const s of ['l', 'r']) { const f = wpos(p.bones['foot_' + s]); put(f, 0.2 * sc, 0.5 * Math.max(0, 1 - Math.max(0, f.y - 0.12) / 0.25)); }
+      const h = wpos(p.bones.pelvis);
+      put(h, 0.62 * sc, 0.32 * Math.max(0.35, 1 - h.y / 1.3));
+    }
+    for (; i < CONTACT.v.length; i++) CONTACT.v[i].w = 0;
   }
 
   catcherArms(c, t) {

@@ -1,6 +1,7 @@
 /* Materials for the people: skin with a wrapped (subsurface-like) falloff, cloth with sheen,
    wet eyes. The glTF carries the maps; these replace the plain materials it loads with. */
 import * as THREE from 'three';
+import { figure, foldsTexture, BUMP_GLSL } from './gfx.js?v=1';
 
 const SKIN_CHUNK = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
   'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
@@ -66,7 +67,8 @@ export function skin(src, opts = {}) {
         }`);
   };
   m.customProgramCacheKey = () => 'skin';
-  return m;
+  // the rim, the cheap occlusion, and light through an ear or a nostril from behind, reddened (gfx.js)
+  return figure(m, { rim: 0.9, thin: 0.4, tint: [1.0, 0.42, 0.3] });
 }
 
 export function cloth(src, opts = {}) {
@@ -77,7 +79,7 @@ export function cloth(src, opts = {}) {
     color: opts.color ?? (src.color ? src.color.clone() : 0xffffff), side: THREE.DoubleSide,
   });
   m.name = src.name;
-  return m;
+  return figure(m, { rim: 0.8, thin: 0.35 });
 }
 
 export function eyes(src) {
@@ -111,7 +113,7 @@ export function hair(src, color) {
         if (uGearOn > 0.5) discard;`);
   };
   m.customProgramCacheKey = () => 'hair';
-  return m;
+  return figure(m, { rim: 0.7 });
 }
 
 /* The club's name on the chest: the nickname in Barlow Condensed Black Italic (SIL OFL, fonts/),
@@ -218,6 +220,8 @@ export function uniform(src, colors, opts = {}) {
     uFrontBox: { value: opts.front ? new THREE.Vector4(...opts.front.box) : new THREE.Vector4() },
     uFrontCol: { value: new THREE.Color(opts.front ? opts.front.color : 0) },
     uFrontLine: { value: new THREE.Color(opts.front && opts.front.outline ? opts.front.outline : 0) },
+    // the cloth's folds (gfx.js foldsTexture: RG the slope, B the crease), tiled over the body's own uv
+    uFolds: { value: foldsTexture() }, uFoldK: { value: new THREE.Vector2(opts.foldRep ?? 4, opts.fold ?? 0.7) },
   };
   if (opts.front) m.userData.frontTex = opts.front.tex;
   m.userData.u = u;
@@ -233,9 +237,16 @@ export function uniform(src, colors, opts = {}) {
         uniform sampler2D uMask, uNumber, uWeave, uWords, uFront;
         uniform vec3 uBase, uTrim, uStripe, uSlot, uNumberColor, uWordCol, uFrontCol, uFrontLine;
         uniform vec4 uWordBox, uFrontBox;
-        uniform float uHasNumber, uHasWeave, uHasWords, uHasFront;`)
+        uniform float uHasNumber, uHasWeave, uHasWords, uHasFront;
+        uniform sampler2D uFolds; uniform vec2 uFoldK;
+        vec3 gfxFold; float gfxWv;
+        ${BUMP_GLSL}`)
       .replace('#include <map_fragment>', `
+        // (the mask is small and soft: its edges are drawn where it crosses half, a pixel wide, so the
+        // piping and the stripe are lines, not a smear)
         vec3 mk = texture2D(uMask, vUvU).rgb;
+        vec3 mw = max(fwidth(mk) * 0.75, vec3(0.04));
+        mk = smoothstep(0.5 - mw, 0.5 + mw, mk);
         vec3 col = uBase;
         col = mix(col, uStripe, mk.g);
         col = mix(col, uSlot, mk.b);
@@ -254,11 +265,20 @@ export function uniform(src, colors, opts = {}) {
           float facingF = smoothstep(0.2, 0.6, normalize(vWordN).z);
           col = mix(col, mix(uFrontLine, uFrontCol, fn.r / max(1e-3, fn.r + fn.g)), fn.a * fin.x * fin.y * facingF);
         }
-        if (uHasWeave > 0.5) col *= 0.88 + 0.24 * texture2D(uWeave, vUvU * 48.0).r;
-        diffuseColor.rgb *= col;`);
+        gfxWv = uHasWeave > 0.5 ? texture2D(uWeave, vUvU * 48.0).r : 0.5;
+        col *= 0.88 + 0.24 * gfxWv;
+        // the folds: a crease is darker (it sees less sky), and the normal leans down its sides below
+        gfxFold = texture2D(uFolds, vUvU * uFoldK.x).rgb;
+        col *= 0.88 + 0.15 * smoothstep(0.05, 0.5, gfxFold.b);
+        diffuseColor.rgb *= col;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        normal = gfxBump(normal, -vViewPosition, vUvU * uFoldK.x, (gfxFold.xy * 2.0 - 1.0) * uFoldK.y);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor + (gfxWv - 0.5) * 0.2 - (gfxFold.b - 0.5) * 0.08, 0.3, 1.0);`);
   };
   m.customProgramCacheKey = () => 'uniform';
-  return m;
+  // cloth lets a little of the sun through from behind
+  return figure(m, { rim: 1, thin: opts.thin ?? 0.45 });
 }
 
 /** A plain coloured cloth (the undershirt, the belt). */
@@ -266,7 +286,7 @@ export function plain(name, color, opts = {}) {
   const m = new THREE.MeshPhysicalMaterial({ color, roughness: opts.roughness ?? 0.8, metalness: 0, side: THREE.DoubleSide,
     sheen: opts.sheen ?? 0.6, sheenRoughness: 0.7, sheenColor: new THREE.Color(0x202020), clearcoat: opts.clearcoat ?? 0, clearcoatRoughness: 0.4 });
   m.name = name;
-  return m;
+  return figure(m, { rim: opts.clearcoat ? 1.2 : 0.85 });
 }
 
 /** The number on the back: his real one where looks.js has it (else the hash's), drawn on the jersey's
@@ -288,5 +308,5 @@ export function numberMaterial(text, color, outline, src) {
   const m = new THREE.MeshPhysicalMaterial({ map: t, alphaTest: 0.5, transparent: false, roughness: 0.7, side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   m.name = 'number';
-  return m;
+  return figure(m, { rim: 0.6 });
 }

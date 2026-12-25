@@ -2,15 +2,34 @@
    mitt, the ball. Each is modelled facing +z (the way a body faces in its bind pose), sized in
    metres. The headgear is built for each head in headgear.js. */
 import * as THREE from 'three';
+import { grainTexture } from './gfx.js?v=1';
 
 const IN = 0.0254;
+
+/* The bat's grain: maple's long straight lines down the barrel, a few darker, drawn once (seeded). */
+let grainT = null;
+function grain() {
+  if (grainT) return grainT;
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f4efe6'; g.fillRect(0, 0, 128, 64);
+  let s = 77; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 70; i++) {
+    const x = r() * 128, w = 0.4 + r() * 1.6, a = 0.05 + r() * 0.16;
+    g.fillStyle = `rgba(${90 + Math.floor(r() * 40)},${58 + Math.floor(r() * 30)},${30 + Math.floor(r() * 20)},${a.toFixed(3)})`;
+    g.fillRect(x, 0, w, 64); if (x + w > 128) g.fillRect(x - 128, 0, w, 64);
+  }
+  grainT = new THREE.CanvasTexture(c);
+  grainT.colorSpace = THREE.SRGBColorSpace; grainT.wrapS = grainT.wrapT = THREE.RepeatWrapping; grainT.anisotropy = 4;
+  return grainT;
+}
 
 export function bat(woodMap) {
   // a 34 inch maple bat: knob, 0.95 in handle, taper, 2.6 in barrel, cupped end
   const prof = [[0, 0], [0.62, 0], [0.66, 0.15], [0.56, 0.32], [0.47, 0.42], [0.47, 9], [0.5, 13], [0.62, 17], [0.9, 21], [1.18, 24],
     [1.28, 27], [1.3, 31], [1.3, 33.4], [1.2, 33.85], [0.9, 34], [0, 34]].map(([r, y]) => new THREE.Vector2(r * IN, y * IN));
   const g = new THREE.LatheGeometry(prof, 24);
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xc89a62, roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.25, map: woodMap ?? null });
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xc89a62, roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.25, map: woodMap ?? grain() });
   const mesh = new THREE.Mesh(g, m);
   mesh.castShadow = true;
   // a darker barrel end and a grip wrap, as colour on the geometry
@@ -28,7 +47,7 @@ export function bat(woodMap) {
 /** A catcher's shin guard: a hard front shell from instep to knee with a knee cup. Built along +y
     (ankle at 0, knee at len), its front toward +z. */
 export function shinGuard(color, len) {
-  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.2, side: THREE.DoubleSide });
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.18, side: THREE.DoubleSide });
   const g = new THREE.Group();
   const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.048, len * 0.9, 20, 6, true, -Math.PI * 0.6, Math.PI * 1.2), mat);
   shell.rotation.y = Math.PI / 2;   // the open side to the back
@@ -52,7 +71,8 @@ export function shinGuard(color, len) {
     setupCatcher), so the protector folds with his trunk in the crouch instead of standing off it as
     one board. Returns { mesh, h } (its height). */
 export function chestPad(color, w, h, n, i) {
-  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.55, sheen: 0.4, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x333333) });
+  const gr = grainTexture(90);
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.62, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x3a3a3a), normalMap: gr, normalScale: new THREE.Vector2(0.6, 0.6) });
   const bh = h / n + 0.008;   // each pad laps a little over the one below, as hinged pads do
   // the outline narrows toward the belly; the top band is scooped for the throat
   const u = (i + 0.5) / n, bw = w * (0.98 - 0.16 * u * u), r = Math.min(0.03, bh * 0.45);
@@ -129,7 +149,8 @@ export function baseball() {
     x.beginPath(); x.moveTo(px - Math.cos(ang + 0.5) * 7, py - Math.sin(ang + 0.5) * 7); x.lineTo(px + Math.cos(ang - 0.5) * 7, py + Math.sin(ang - 0.5) * 7); x.stroke();
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.SphereGeometry(1.45 * IN, 24, 16), new THREE.MeshStandardMaterial({ map: t, roughness: 0.55 }));
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1.45 * IN, 24, 16), // (the stitches stand a little proud of the hide: the same drawing read as a height, the red raised)
+    new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, bumpMap: t, bumpScale: -1.2 }));
   m.castShadow = true;
   return m;
 }

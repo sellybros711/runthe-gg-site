@@ -2,17 +2,21 @@
  * Shared by the game (stage.js) and the lab (lab/scene.js).
  */
 import * as THREE from 'three';
-import { buildField } from './field.js?v=23';
-import { buildStands } from './stands.js?v=33';
+import { buildField } from './field.js?v=24';
+import { buildStands } from './stands.js?v=34';
 import { P, FT, smooth } from './units.js?v=1';
-import { crowdLight } from './crowd.js?v=9';
+import { crowdLight } from './crowd.js?v=10';
+import { classify, sky, SKY, LIGHT } from './gfx.js?v=1';
 
 export function makeRenderer(canvas, maxDpr = 2) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.AgXToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  // ACES filmic, here and in the post chain (gfx.js Post: the same fit), so a device with the chain
+  // and one without it get the same curve
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.86;
+  classify(renderer);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   return renderer;
@@ -39,6 +43,7 @@ function addSun(scene) {
   const el = THREE.MathUtils.degToRad(SUN.el + SUN.lift);
   const d = new THREE.Vector3(Math.cos(SUN.az) * Math.cos(el), Math.sin(el), Math.sin(SUN.az) * Math.cos(el));
   SUN.dir = d;
+  LIGHT.dir.copy(d);
   const sun = new THREE.DirectionalLight(0xffdcb8, 5.0);
   sun.position.copy(d).multiplyScalar(40);
   sun.target.position.set(0, 0, -0.6);
@@ -56,10 +61,11 @@ function addSun(scene) {
 
 /** The park itself, which needs nothing from the network but its small textures. */
 export function buildPark(scene, renderer) {
-  scene.background = new THREE.Color(0x8fa6bf);
-  scene.backgroundRotation.y = SUN.envRot;
-  scene.fog = new THREE.Fog(0xb9c2c8, 90, 420);
+  // the air: the far stands and the outfield fade into the sky's own horizon (gfx.js SKY)
+  scene.background = null;
+  scene.fog = new THREE.Fog(SKY.haze.getHex(), 80, 520);
   addSun(scene);
+  sky(scene, SUN.dir);
   const tex = new THREE.TextureLoader();
   buildField(scene, tex, renderer);
   return { stands: buildStands(scene, tex, renderer) };

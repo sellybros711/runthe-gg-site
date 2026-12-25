@@ -31,6 +31,7 @@ import * as THREE from 'three';
 import { P, FT } from './units.js?v=1';
 import { assetUrl } from './load.js?v=12';
 import { BASE, MOUND } from './inplay-plan.js?v=34';
+import { GFX, NOISE_GLSL, CONTACT } from './gfx.js?v=1';
 
 const MASK_FT = 120;        // the mask covers 120 x 120 ft centred on the plate
 const MASK_PX = 2048;
@@ -211,8 +212,11 @@ export function buildField(scene, tex, renderer) {
     grassC: { value: load('grass_color', true) }, grassN: { value: load('grass_normal') },
     dirtC: { value: load('dirt_color', true) }, dirtN: { value: load('dirt_normal') },
     fieldMask: { value: mask }, wearMask: { value: wearT }, maskFt: { value: MASK_FT },
+    // where bodies stand (gfx.js CONTACT: x, z, radius in metres and a strength): the ground darkens under them
+    uBlob: { value: CONTACT.v },
   };
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 });
+  if (GFX.lite) mat.defines = { GFX_LITE: '' };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -225,7 +229,9 @@ export function buildField(scene, tex, renderer) {
         uniform float maskFt;
         uniform sampler2D infMask;
         uniform vec4 infRect;
-        vec4 fm; float dirtK; vec3 nW;
+        uniform vec4 uBlob[${CONTACT.v.length}];
+        vec4 fm; float dirtK; vec3 nW; float gRough;
+        ${NOISE_GLSL}
         // the chalk (chalkLayout): distance in feet from p to the nearest line's middle
         const vec4 CNEAR[${L.near.length}] = vec4[](${vec4s(L.near)});
         const vec4 CFOUL[${L.foul.length}] = vec4[](${vec4s(L.foul)});
@@ -281,18 +287,64 @@ export function buildField(scene, tex, renderer) {
         }
         dirtK = max(smoothstep(0.35, 0.65, fm.r), max(infK, trackK));
         vec2 guv = vWPos.xz / 1.4, duv = vWPos.xz / 1.1;
+        // how big a pixel is on the ground, feet: fine detail fades out before it can shimmer
+        float fpx = max(length(dFdx(sft)), length(dFdy(sft)));
+        vec3 toEye = normalize(cameraPosition - vWPos);
+        vec2 eyeFt = normalize(vec2(-toEye.x, toEye.z) + 1e-5);
         vec3 gcol = texture2D(grassC, guv).rgb;
-        // the mower's stripes: a diamond pattern, 15 ft wide, and slow colour drift
+        // THE MOWER'S STRIPES: a diamond pattern, 15 ft wide. A stripe is the same grass laid over by the
+        // roller, one way or the other, so it is bright looked at down the lay and dark against it: each
+        // of the two crossing cuts takes its sign from which side it is seen from, as a real field does
         float s1 = sin((sft.x + sft.y) * 3.14159 / 15.0), s2 = sin((sft.x - sft.y) * 3.14159 / 15.0);
-        float stripe = smoothstep(-0.2, 0.2, s1) * 0.5 + smoothstep(-0.2, 0.2, s2) * 0.5;
-        gcol *= 0.8 + 0.34 * stripe;
-        gcol *= 0.9 + 0.2 * vnoise(sft * 0.08);
-        vec3 dcol = texture2D(dirtC, duv).rgb * (0.92 + 0.16 * vnoise(sft * 0.6));
-        dcol *= mix(1.0, 0.68, fm.b);                 // damp around the plate
+        float e1 = smoothstep(-0.12, 0.12, s1) * 2.0 - 1.0, e2 = smoothstep(-0.12, 0.12, s2) * 2.0 - 1.0;
+        float lay1 = dot(eyeFt, vec2(0.7071, -0.7071)), lay2 = dot(eyeFt, vec2(0.7071, 0.7071));
+        float stripe = 0.5 + 0.25 * (e1 * (0.55 + 0.45 * lay1) + e2 * (0.55 + 0.45 * lay2));
+        gcol *= 0.74 + 0.5 * stripe;
+        // the turf is never one green: broad drift, patches a touch dry, and the blades themselves near the lens
+        float drift = gFbm(sft * 0.045), patchy = gFbm(sft * 0.31 + 40.0);
+        gcol *= 0.86 + 0.3 * drift;
+        gcol = mix(gcol, gcol * vec3(1.16, 1.1, 0.72), smoothstep(0.55, 0.85, patchy) * 0.35);
+        #ifndef GFX_LITE
+        {
+          float near = 1.0 - smoothstep(0.004, 0.03, fpx);
+          if (near > 0.0) {
+            // blades: streaks along the lay, a few to the inch, their tips catching the light
+            vec2 lay = vec2(0.7071, 0.7071 * (e1 * e2 > 0.0 ? 1.0 : -1.0));
+            vec2 bq = vec2(dot(sft, lay) * 9.0, dot(sft, vec2(-lay.y, lay.x)) * 70.0);
+            float blade = gNoise(bq) * 0.6 + gNoise(bq * vec2(2.3, 2.1) + 7.0) * 0.4;
+            gcol *= mix(1.0, 0.72 + 0.62 * blade, near);
+          }
+        }
+        #endif
+        // the cut edge: where the grass meets the dirt it stands a little proud and throws a thin dark lip
+        float dMix = max(smoothstep(0.35, 0.65, fm.r), max(infK, trackK));
+        float lip = smoothstep(0.02, 0.3, dMix) * (1.0 - smoothstep(0.3, 0.8, dMix));
+        vec3 dcol = texture2D(dirtC, duv).rgb;
+        // THE DIRT: tone in broad clouds, dragged smooth in arcs round the infield, a fine grit near the lens
+        float cloud = gFbm(sft * 0.22 + 11.0), fineD = gFbm(sft * 2.1);
+        // (a tan clay, not a red one: a little of its colour let go, as the filmic curve deepens it)
+        dcol = mix(vec3(dot(dcol, vec3(0.2126, 0.7152, 0.0722))), dcol, 0.78) * vec3(1.06, 1.08, 1.12);
+        dcol *= 0.84 + 0.2 * cloud + 0.12 * fineD;
+        float drag = sin(length(sft - vec2(0.0, 60.5)) * 5.2 + gNoise(sft * 0.35) * 4.0);
+        dcol *= 1.0 + 0.035 * drag * infK;
+        #ifndef GFX_LITE
+        {
+          float nearD = 1.0 - smoothstep(0.004, 0.04, fpx);
+          float grit = gHash(floor(sft * 110.0));
+          dcol *= 1.0 + nearD * (step(0.93, grit) * 0.22 - step(grit, 0.08) * 0.2);
+        }
+        #endif
+        // damp: where the hose and the tarp were, darker and smoother (the roughness reads it too)
+        float damp = clamp(fm.b + (1.0 - smoothstep(0.3, 0.62, cloud)) * 0.45 * (1.0 - trackK), 0.0, 1.0);
+        dcol *= mix(1.0, 0.66, damp);
         dcol *= mix(1.0, 0.8, wear);                  // dug in, darker
         // the infield and the track a shade of their own (the colours their meshes had: d8c2a8, b59a80)
         dcol *= mix(mix(vec3(1.0), vec3(0.687, 0.539, 0.392), infK * (1.0 - smoothstep(0.35, 0.65, fm.r))), vec3(0.462, 0.323, 0.216), trackK);
+        // the track is crushed stone, not clay: coarser, speckled
+        dcol *= 1.0 + trackK * (gNoise(sft * 14.0) - 0.5) * 0.35 * (1.0 - smoothstep(0.02, 0.12, fpx));
+        gRough = mix(0.8 - 0.1 * stripe, 0.97 - 0.3 * damp, dirtK);
         vec3 col = mix(gcol, dcol, dirtK);
+        col *= 1.0 - 0.3 * lip;
         // the chalk: the share of a line in this pixel (the pixel's footprint across the line, px, from
         // the screen derivatives). A line thinner than half a pixel is drawn half a pixel wide and fainter
         // in step, so a far line stays a line, never a shimmer or a gap.
@@ -301,6 +353,14 @@ export function buildField(scene, tex, renderer) {
         float cov = clamp((min(cd + px * 0.5, we) - max(cd - px * 0.5, -we)) / px, 0.0, 1.0) * pow(cw / we, 0.6);
         float chalkA = cov * (1.0 - wear * 0.85) * (0.75 + 0.25 * vnoise(sft * 9.0));
         col = mix(col, vec3(0.93, 0.92, 0.88), clamp(chalkA * 1.15, 0.0, 1.0));
+        // CONTACT: the ground under a body sees less sky (the shadow map gives the sun's shadow, this the
+        // soft dark right at the feet, whichever way the sun is)
+        float contact = 1.0;
+        for (int i = 0; i < ${CONTACT.v.length}; i++) {
+          vec4 b = uBlob[i];
+          if (b.w > 0.0) { float d = length(vWPos.xz - b.xy) / b.z; contact *= 1.0 - b.w * exp(-d * d * 2.2); }
+        }
+        col *= contact;
         diffuseColor.rgb *= col;
         vec3 gn = texture2D(grassN, guv).xyz * 2.0 - 1.0;
         vec3 dn = texture2D(dirtN, duv).xyz * 2.0 - 1.0;
@@ -309,7 +369,7 @@ export function buildField(scene, tex, renderer) {
         // tangent space on the ground: x = world x, y = world -z, z = up
         nW = normalize(vec3(tn.x, tn.z, -tn.y));
       `)
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(0.82, 0.97, dirtK) - fm.b * dirtK * 0.12;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);');
   };
   const geo = new THREE.PlaneGeometry(400, 400, 1, 1).rotateX(-Math.PI / 2);

@@ -91,23 +91,25 @@ import * as THREE from 'three';
 import { preload, assetUrl } from './load.js?v=12';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { makeRenderer, buildPark, lightFrom, pitcherEye, reducedMotion } from './park.js?v=32';
-import { People } from './people.js?v=66';
-import { Pitch, releaseOf } from './pitch.js?v=16';
-import { fromResult, motion } from './play.js?v=24';
+import { makeRenderer, buildPark, lightFrom, pitcherEye, reducedMotion } from './park.js?v=33';
+import { People } from './people.js?v=67';
+import { Pitch, releaseOf } from './pitch.js?v=17';
+import { fromResult, motion } from './play.js?v=25';
 import { look } from './looks.js?v=6';
 import { P, smooth } from './units.js?v=1';
-import { InPlay } from './inplay.js?v=79';
-import { Ghost, PITCH_COLORS, TYPE_COLORS } from './preview.js?v=14';
-import { FirstPerson } from './firstperson.js?v=39';
+import { InPlay } from './inplay.js?v=80';
+import { Ghost, PITCH_COLORS, TYPE_COLORS } from './preview.js?v=15';
+import { FirstPerson } from './firstperson.js?v=40';
 import * as IDLE from './idle.js?v=2';
 import * as WALKIN from './walkin.js?v=1';
+import { TIERS, TEST_TIER, GFX, Post } from './gfx.js?v=1';
 
 const C = () => window.STD_CONTRACT;
 /* the quality tiers (Stage.judgeTier): the pixel ratio's cap and the sun's shadow map, best first.
    A pitch whose median frame ran over TIER_SLOW ms steps down one, under TIER_FAST up one. */
-const TIERS = [{ dpr: 2, shadow: 2048 }, { dpr: 1.5, shadow: 1024 }, { dpr: 1.2, shadow: 1024 }];
-const TIER_SLOW = 24, TIER_FAST = 13, TIER_KEY = 'std-3d-tier';
+// (gfx.js TIERS: the ladder also turns the post chain down, and a device starts where its class says,
+// GFX.start, and never climbs above it. The key is new with the ladder: an old visit's number meant another list)
+const TIER_SLOW = 24, TIER_FAST = 13, TIER_KEY = 'std-3d-tier2';
 const HIDDEN = [];
 /* the picked pitch's colour to the page (aim.js tints the crosshair with it); null: none */
 const tint = (color) => { try { window.dispatchEvent(new CustomEvent('std-pitch-color', { detail: color })); } catch (e) { /* no page */ } };
@@ -246,8 +248,10 @@ class Stage {
   constructor(canvas) {
     this.canvas = canvas;
     this.renderer = makeRenderer(canvas, TIERS[0].dpr);
-    this.tier = 0;
-    try { const k = +localStorage.getItem(TIER_KEY); this.tierNext = Number.isInteger(k) && k > 0 && k < TIERS.length ? k : 0; } catch (e) { this.tierNext = 0; }
+    this.post = new Post(this.renderer);
+    this.tier = -1;
+    this.tierNext = GFX.start;
+    try { const k = localStorage.getItem(TIER_KEY); if (k != null && Number.isInteger(+k) && +k >= GFX.cap && +k < TIERS.length) this.tierNext = +k; } catch (e) { /* no storage: the class's start */ }
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(10, 1, 0.05, 900);
     this.eye = pitcherEye(this.camera);
@@ -256,8 +260,7 @@ class Stage {
     this.safe = null;
     this.park = buildPark(this.scene, this.renderer);
     this.scene.traverse((o) => { if (o.isDirectionalLight && o.castShadow) this.sun = o; });
-    if (TEST()) this.tierNext = 0;
-    if (this.tierNext || Number.isFinite(window.STD_STAGE_TIER)) this.applyTier(true);
+    this.applyTier(true);
     this.is3d = true;
     this.cell = null;
     this.t = 0;
@@ -463,8 +466,8 @@ class Stage {
     const off = HIDDEN;
     for (const o of this.scene.children) if (!o.visible && o.matrixWorldAutoUpdate) { o.matrixWorldAutoUpdate = false; off.push(o); }
     this.drawnAt = performance.now();
-    try { this.renderer.render(this.scene, this.camera); } finally { for (const o of off) o.matrixWorldAutoUpdate = true; off.length = 0; }
-    if (this.fp) this.fp.render(this.camera);
+    // (the scene, then his own glove and arm over it, through the post chain when the tier has one: gfx.js Post)
+    try { this.post.render(this.scene, this.camera, this.fp ? () => this.fp.render(this.camera) : null); } finally { for (const o of off) o.matrixWorldAutoUpdate = true; off.length = 0; }
   }
 
   /** THE QUALITY TIER (phones, the owner 2026-11-03: "the game lags on mobile"). Each pitch on the
@@ -480,20 +483,23 @@ class Stage {
     // by its GPU, and the cheaper tier is what Low Power Mode asks for anyway)
     const g = gaps.slice(3).sort((a, b) => a - b), med = g[g.length >> 1];
     if (med > TIER_SLOW) this.tierNext = Math.min(TIERS.length - 1, this.tier + 1);
-    else if (med < TIER_FAST && this.tier > 0) this.tierNext = this.tier - 1;
+    else if (med < TIER_FAST && this.tier > GFX.cap) this.tierNext = this.tier - 1;
   }
 
   applyTier(force) {
-    const want = Number.isFinite(window.STD_STAGE_TIER) ? Math.max(0, Math.min(TIERS.length - 1, window.STD_STAGE_TIER | 0)) : this.tierNext;
+    const forced = Number.isFinite(window.STD_STAGE_TIER);
+    const want = forced ? Math.max(0, Math.min(TIERS.length - 1, window.STD_STAGE_TIER | 0)) : this.tierNext;
     if (!force && want === this.tier) { this.tierNext = want; return false; }
     this.tier = this.tierNext = want;
-    const T = TIERS[want];
+    // (the checks' stepped clock, and any software renderer, keep their own profile unless a tier is forced: gfx.js TEST_TIER)
+    const T = (TEST() || GFX.cls === 'software') && !forced ? TEST_TIER : TIERS[want];
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, T.dpr));
+    this.post.set(T.post);
     if (this.sun && this.sun.shadow.mapSize.x !== T.shadow) {
       this.sun.shadow.mapSize.set(T.shadow, T.shadow);
       if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
     }
-    try { localStorage.setItem(TIER_KEY, String(want)); } catch (e) { /* no storage: this visit only */ }
+    if (!forced && !TEST()) { try { localStorage.setItem(TIER_KEY, String(want)); } catch (e) { /* no storage: this visit only */ } }
     return true;
   }
 

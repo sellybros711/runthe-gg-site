@@ -19,13 +19,14 @@
  */
 import * as THREE from 'three';
 import { preload } from '../3d/load.js?v=12';
-import { makeRenderer, buildPark, lightFrom, pitcherEye, SUN } from '../3d/park.js?v=32';
-import { People } from '../3d/people.js?v=66';
-import { Pitch } from '../3d/pitch.js?v=16';
-import { labPlay, motion, describe } from '../3d/play.js?v=24';
+import { makeRenderer, buildPark, lightFrom, pitcherEye, SUN } from '../3d/park.js?v=33';
+import { People } from '../3d/people.js?v=67';
+import { Pitch } from '../3d/pitch.js?v=17';
+import { labPlay, motion, describe } from '../3d/play.js?v=25';
 import { FT, P, smooth } from '../3d/units.js?v=1';
-import { InPlay } from '../3d/inplay.js?v=79';
-import { crowdClock } from '../3d/crowd.js?v=9';
+import { InPlay } from '../3d/inplay.js?v=80';
+import { crowdClock } from '../3d/crowd.js?v=10';
+import { TIERS, TEST_TIER, Post } from '../3d/gfx.js?v=1';
 
 const Q = new URLSearchParams(location.search);
 const MODE = Q.get('take') === '1' ? 'take' : 'swing';   // kept for the checks' URLs (take=1)
@@ -33,6 +34,11 @@ const FREEZE = Q.has('t') ? parseFloat(Q.get('t')) : null;
 
 const canvas = document.getElementById('c');
 const renderer = makeRenderer(canvas, Q.has('dpr') ? parseFloat(Q.get('dpr')) : 2);
+// &tier=0..4 a quality tier's post chain and shadow map (gfx.js TIERS); none: the checks' profile (no chain)
+const TIER = Q.has('tier') ? TIERS[Math.max(0, Math.min(TIERS.length - 1, +Q.get('tier') | 0))] : TEST_TIER;
+const post = new Post(renderer);
+post.set(TIER.post);
+if (Q.has('tier') && !Q.has('dpr')) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, TIER.dpr));
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(10, 1, 0.05, 900);
@@ -47,6 +53,7 @@ async function main() {
   mark('start');
   // the park first: it needs nothing from the network but its small textures
   const { stands } = buildPark(scene, renderer);
+  scene.traverse((o) => { if (o.isDirectionalLight && o.castShadow) o.shadow.mapSize.set(TIER.shadow, TIER.shadow); });
   mark('park');
   const { facts, env, gltfs } = await assets;
   mark('assets');
@@ -185,7 +192,7 @@ function start(update, resize) {
   lab.setTime = (t) => { clock.t = t; clock.playing = false; };
   // for pipeline/shoot.mjs: one frame at a moment, drawn now, the page's own loop held (a frame read
   // straight off the canvas costs a draw; a screenshot waits on the compositor)
-  lab.renderAt = (t) => { lab.hold = true; clock.t = t; clock.playing = false; lab.t = t; update(t, 0); renderer.render(scene, camera); return canvas.toDataURL('image/png'); };
+  lab.renderAt = (t) => { lab.hold = true; clock.t = t; clock.playing = false; lab.t = t; update(t, 0); post.render(scene, camera); return canvas.toDataURL('image/png'); };
   lab.play = (t = 0) => { clock.t = t; clock.playing = true; };
   const hint = document.getElementById('hint');
   canvas.addEventListener('click', () => { if (clock.t > 2.6) { lab.play(0); hint.classList.add('off'); } });
@@ -204,7 +211,7 @@ function start(update, resize) {
     const a = performance.now();
     update(clock.t, clock.playing ? dt : 0);
     const b = performance.now();
-    renderer.render(scene, camera);
+    post.render(scene, camera);
     const c = performance.now();
     lab.frames++;
     // per frame costs: the scene update (animation, IK, bat; pure JS) and the render submission

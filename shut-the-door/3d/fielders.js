@@ -28,10 +28,11 @@
  *   f.pose(spec)                       see Figure.pose
  */
 import * as THREE from 'three';
+import { figure, LIGHT } from './gfx.js?v=1';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { twoBoneIK, wpos } from './rig.js?v=1';
 import { P, FT } from './units.js?v=1';
-import { gloveHandWeights, GLOVE_HAND_W } from './people.js?v=66';
+import { gloveHandWeights, GLOVE_HAND_W } from './people.js?v=67';
 
 const PART = { skin: 0, hair: 1, uniform: 2, trim: 3, shoes: 4, belt: 5, cap: 6, gloveL: 7, gloveR: 8, brim: 9, pants: 10 };
 const NPART = 11;
@@ -240,7 +241,8 @@ function figureMaterial() {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nif (pi == ${PART.skin}) roughnessFactor = 0.55; else if (pi == ${PART.shoes} || pi == ${PART.belt} || pi == ${PART.brim}) roughnessFactor = 0.45;`);
   };
   m.customProgramCacheKey = () => 'std-figure-3';
-  return m;
+  // the rim and the cheap occlusion every body takes (gfx.js)
+  return figure(m, { rim: 1 });
 }
 
 // the far body's cell (metres): 2.5 cm, under a pixel on a body below LOD_PX (inplay.js) on a phone
@@ -255,11 +257,19 @@ export class Crew {
     this.scene = scene;
     this.t = buildTemplate(person);
     this.figures = [];
-    // the soft shadows: one instanced quad for every figure and the ball
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const g = c.getContext('2d'), grd = g.createRadialGradient(32, 32, 2, 32, 32, 31);
-    grd.addColorStop(0, 'rgba(0,0,0,0.55)'); grd.addColorStop(0.55, 'rgba(0,0,0,0.3)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+    // the soft shadows: one instanced quad for every figure and the ball. A figure's is a shadow the
+    // sun throws: dark and round at his feet (the left of the texture), a long soft tail away from the
+    // sun (shadows lays it along the light). The ball's is the round part alone.
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+    const g = c.getContext('2d');
+    const tail = g.createLinearGradient(14, 0, 126, 0);
+    tail.addColorStop(0, 'rgba(0,0,0,0.55)'); tail.addColorStop(0.55, 'rgba(0,0,0,0.36)'); tail.addColorStop(1, 'rgba(0,0,0,0)');
+    g.filter = 'blur(5px)';
+    g.fillStyle = tail; g.beginPath(); g.ellipse(66, 32, 52, 13, 0, 0, 7); g.fill();
+    g.filter = 'none';
+    const grd = g.createRadialGradient(22, 32, 1, 22, 32, 20);
+    grd.addColorStop(0, 'rgba(0,0,0,0.5)'); grd.addColorStop(0.55, 'rgba(0,0,0,0.24)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd; g.fillRect(0, 12, 44, 40);
     const tex = new THREE.CanvasTexture(c);
     this.blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 24);
@@ -455,18 +465,27 @@ export class Crew {
   /** The blobs under every visible figure, and one under the ball (fainter, smaller as it climbs). */
   shadows(ball) {
     let n = 0;
-    const m = this._m, q = new THREE.Quaternion(), s = V();
+    const m = this._m, q = new THREE.Quaternion(), s = V(), o = V();
+    // along the ground away from the sun, and how long a standing man's shadow is under it
+    const L = LIGHT.dir, hl = Math.hypot(L.x, L.z) || 1, ax = -L.x / hl, az = -L.z / hl;
+    const len = Math.min(4.2, 0.9 + 1.75 * hl / Math.max(0.2, L.y)), FOOT = 22 / 128;
+    q.setFromAxisAngle(V(0, 1, 0), Math.atan2(-az, ax));
     for (const f of this.figures) {
       if (!f.root.visible || n >= 23) continue;
       const pel = f.at;
-      s.set(0.95, 1, 0.95);
-      m.compose(P(pel.x, pel.y, 0.03), q, s);
+      s.set(len, 1, 1.05);
+      o.copy(P(pel.x, pel.y, 0.03));
+      o.x += ax * len * (0.5 - FOOT); o.z += az * len * (0.5 - FOOT);
+      m.compose(o, q, s);
       this.blobs.setMatrixAt(n++, m);
     }
     if (ball && ball.z < 70) {
+      // (the ball's: the round part only, its tail squeezed away, straight under it as it always was)
       const r = 0.12 + Math.min(0.5, ball.z * 0.012);
-      s.set(r, 1, r);
-      m.compose(P(ball.x, ball.y, 0.035), q, s);
+      s.set(r * 2.9, 1, r * 1.6);
+      o.copy(P(ball.x, ball.y, 0.035));
+      o.x += ax * r * 2.9 * (0.5 - FOOT); o.z += az * r * 2.9 * (0.5 - FOOT);
+      m.compose(o, q, s);
       this.blobs.setMatrixAt(n++, m);
     }
     this.blobs.count = n;

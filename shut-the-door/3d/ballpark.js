@@ -17,13 +17,14 @@
  * lines past the dugouts (foul.js netTop, which the ball's flight meets).
  */
 import * as THREE from 'three';
+import { GFX, NOISE_GLSL } from './gfx.js?v=1';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FT } from './units.js?v=1';
 import { assetUrl } from './load.js?v=12';
 import { BASE, MOUND, WALL_H, wallDist } from './inplay-plan.js?v=34';
-import { MOUND_C } from './field.js?v=23';
+import { MOUND_C } from './field.js?v=24';
 import { foulFront, frontTop, netTop, NET_TO, NET_ARC, BACKSTOP } from './foul.js?v=2';
-import { buildCrowd, crowdClub, crowdImpostor, LOD, FAN_VIS, CROWD_SUN } from './crowd.js?v=9';
+import { buildCrowd, crowdClub, crowdImpostor, LOD, FAN_VIS, CROWD_SUN } from './crowd.js?v=10';
 import { clubNamed, battingClub } from './clubs.js?v=9';
 export { MOUND_C };
 
@@ -169,6 +170,23 @@ function crowdSpots() {
 const at0 = (th, back, h) => { const d = backAt(th, back); return W(Math.sin(th * D2R) * d, Math.cos(th * D2R) * d, h); };
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
+/* The structure's finish: concrete and padding are never one flat tone (broad weather stains from noise on
+   the world position), and whatever meets the ground or sits under a deck stands in its own shade (a
+   cheap occlusion from height alone). One material for the whole park still. */
+function structure(m) {
+  if (GFX.lite) return m;
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGfxW;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGfxW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vGfxW;\n${NOISE_GLSL}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float gfxStain = gFbm(vec2(vGfxW.x + vGfxW.z, vGfxW.y * 2.5) * 0.35);
+        diffuseColor.rgb *= (0.86 + 0.26 * gfxStain) * mix(0.7, 1.0, smoothstep(0.0, 1.1, vGfxW.y));`);
+  };
+  m.customProgramCacheKey = () => 'park-structure';
+  return m;
+}
+
 /* The park's materials: few, shared. */
 function parkMaterials(renderer, tex) {
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -207,13 +225,15 @@ function parkMaterials(renderer, tex) {
   boardT.wrapS = boardT.wrapT = THREE.ClampToEdgeWrapping;
   const side = THREE.DoubleSide;
   return {
-    wall: new THREE.MeshStandardMaterial({ vertexColors: true, map: padT, roughness: 0.85, side }),
+    wall: structure(new THREE.MeshStandardMaterial({ vertexColors: true, map: padT, roughness: 0.85, side })),
     seats: seatMaterial(seatT, (() => { const t = canvasTex(8 * SEATS, 256, () => {}); t.flipY = false; return t; })(), THREE.FrontSide),
     // the net: a fine dark mesh, 1.5 in squares (a texture tile a foot), seen through; far off its mips
     // average to a faint tint, so it never shimmers
     net: new THREE.MeshBasicMaterial({ map: netT, transparent: true, opacity: 0.5, depthWrite: false, side, fog: true }),
-    lamps: new THREE.MeshBasicMaterial({ map: lampT, side, fog: true }),
-    board: new THREE.MeshBasicMaterial({ map: boardT, side, fog: true, color: 0xb8b8b8 }),
+    // (the lamps and the board give light: over 1 in the scene's linear light, so the post chain's bloom
+    // lifts a soft glow off them, gfx.js Post; without the chain they clip to white as before)
+    lamps: new THREE.MeshBasicMaterial({ map: lampT, side, fog: true, color: new THREE.Color(3.2, 3.1, 2.8) }),
+    board: new THREE.MeshBasicMaterial({ map: boardT, side, fog: true, color: new THREE.Color(1.5, 1.5, 1.5) }),
   };
 }
 

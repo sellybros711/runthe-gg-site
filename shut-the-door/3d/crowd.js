@@ -284,7 +284,8 @@ function material(blur, crop, lod, face) {
         float cv = (1.0 - vUv.y) * ${crop.toFixed(4)};
         vec3 scol = vBack > 0.5 ? (cv < 0.3 ? vHair : vShirt) : vSkin;
         if (vBack > 0.5 && cv < 0.3) bcol = bv < 0.48 ? vCap : vHair;
-        diffuseColor = vec4((vShirt * tx.r + scol * tx.g + bcol * tx.b) * ia + vAdd, clamp(aa, 0.0, 1.0));`)
+        // (lit from above: his head and shoulders take the sky, his lap sits in his own shade and the row's)
+        diffuseColor = vec4(((vShirt * tx.r + scol * tx.g + bcol * tx.b) * ia + vAdd) * (0.7 + 0.42 * smoothstep(0.1, 0.85, vUv.y)), clamp(aa, 0.0, 1.0));`)
       .replace('#include <alphatest_fragment>', 'if (diffuseColor.a < 0.02) discard;');
   };
   m.defines = { USE_UV: '' };
