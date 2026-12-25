@@ -10317,13 +10317,15 @@ var FINE_WORLDS = { clubhouse:1, school:1, candy:1, neon:1, pirate:1, temple:1, 
 function fineOn(d){ return (!!FINE_WORLDS[d.theme] || window.RTT_PUTT_FINE_TEST === d.theme) && window.RTT_PUTT_FINE !== 'off'; }
 // a fine picture's zoom can round up (camFor), so it is built a little taller than the stage to leave no band below the land
 function v3Opt(d){ var o = { aspect:v3Asp(), fx:fxOn(d) }; if (fineOn(d)){ o.fine = true; o.art = FINE_ART; o.aspect = Math.round(o.aspect * 1.3 * 10) / 10; } return o; }
-function v3Key(d){ return [d.tpl, d.seed, d.theme, d.extra || 0, v3Asp(), fxOn(d) ? 'fx' : '', fineOn(d) ? 'fine' : ''].join('|'); }
+function v3Key(d){ if (camOn(d)) return 'cam|' + [d.tpl, d.seed, d.theme, d.extra || 0].join('|'); return [d.tpl, d.seed, d.theme, d.extra || 0, v3Asp(), fxOn(d) ? 'fx' : '', fineOn(d) ? 'fine' : ''].join('|'); }
 function v3Get(d, C){
   if (d.real || !v3Ok()) return null; S.v3c = S.v3c || {}; var k = v3Key(d);
   // the hole being asked for is half rendered already: finish that rather than start again
   if (S.v3job && S.v3job.k === k){ var J = S.v3job, o = null; S.v3job = null; try{ while (!(o = J.step(1e9))); S.v3c[k] = o; }catch(e){ S.v3c[k] = null; } }
-  if (S.v3c[k] === undefined){ try{ S.v3c[k] = window.RTT_PUTT_3D.render(C || buildFrom(d), v3Opt(d)); }catch(e){ try{ console.warn('putt 3D hole failed, drawing it flat', e); }catch(_){} S.v3c[k] = null; }
+  if (S.v3c[k] === null && camOn(d)){ CAM_BAD[k] = 1; return v3Get(d, C); }
+  if (S.v3c[k] === undefined){ try{ S.v3c[k] = camOn(d) ? window.RTT_PUTT_CAM.render(C || buildFrom(d)) : window.RTT_PUTT_3D.render(C || buildFrom(d), v3Opt(d)); }catch(e){ try{ console.warn('putt 3D hole failed, drawing it flat', e); }catch(_){} S.v3c[k] = null; }
     var ks = Object.keys(S.v3c); while (ks.length > V3C_KEEP) delete S.v3c[ks.shift()]; }
+  if (S.v3c[k] === null && camOn(d)){ CAM_BAD[k] = 1; return v3Get(d, C); }   // a hole the test cameras cannot build is drawn as it is today
   return S.v3c[k];
 }
 // render the next hole while this one is played, so moving on does not wait. It is done a few
@@ -10331,7 +10333,7 @@ function v3Get(d, C){
 // for over a second in the middle of somebody's putt.
 function v3Ahead(){
   var R = S.round; if (!R || !v3Ok()) return; var nd = R.holes[R.i + 1]; if (!nd || nd.real || (S.v3c && S.v3c[v3Key(nd)] !== undefined)) return;
-  try{ S.v3job = { k:v3Key(nd), step:window.RTT_PUTT_3D.slices(buildFrom(nd), v3Opt(nd)) }; }catch(e){ S.v3job = null; }
+  try{ S.v3job = { k:v3Key(nd), step:v3Slices(nd) }; }catch(e){ S.v3job = null; }
 }
 /* THE HOLE AT THE END OF A WALK RENDERS WHILE IT IS WALKED, a few milliseconds a frame, so arriving at it is not a wait.
    Arriving early is fine: v3Get finishes the half done render rather than start again. */
@@ -10345,7 +10347,7 @@ function bgSlack(){ var n = performance.now(), dt = n - (S.bgLast || n); S.bgLas
    computer screen at 2x was 4.3 million pixels to fill every frame. */
 function capDpr(w, h){ var d = Math.min(2, window.devicePixelRatio || 1), MAX = 1.6e6; if (w * h * d * d > MAX) d = Math.max(1, Math.sqrt(MAX / Math.max(1, w * h))); return d; }
 function holeAhead(tid, n){ if (!v3Ok() || S.v3job) return; var d; try{ d = tourDesc(n, S.host, tid); }catch(e){ return; } if (!d || d.real || (S.v3c && S.v3c[v3Key(d)] !== undefined)) return;
-  try{ S.v3job = { k:v3Key(d), step:window.RTT_PUTT_3D.slices(buildFrom(d), v3Opt(d)) }; }catch(e){ S.v3job = null; return; }
+  try{ S.v3job = { k:v3Key(d), step:v3Slices(d) }; }catch(e){ S.v3job = null; return; }
   (function tick(){ var J = S && S.v3job; if (!J || S.screen !== 'trail') return; if (!bgSlack()) return requestAnimationFrame(tick); var out = null; try{ out = J.step(3); }catch(e){ S.v3job = null; return; }
     if (out){ S.v3job = null; S.v3c = S.v3c || {}; S.v3c[J.k] = out; var ks = Object.keys(S.v3c); while (ks.length > V3C_KEEP) delete S.v3c[ks.shift()]; return; } requestAnimationFrame(tick); })(); }
 function v3Tick(){
@@ -10354,6 +10356,98 @@ function v3Tick(){
   var out = null; try{ out = J.step(2.5); }catch(e){ S.v3job = null; S.v3c = S.v3c || {}; S.v3c[J.k] = null; return; }
   if (out){ S.v3job = null; S.v3c = S.v3c || {}; S.v3c[J.k] = out; var ks = Object.keys(S.v3c); while (ks.length > V3C_KEEP) delete S.v3c[ks.shift()]; }
 }
+
+/* THE TEST CAMERAS (golf/putt/cam3d.js). For the owner to try, and for nobody else: nothing here runs, and the file is
+   not even fetched, unless the address has ?cam=a (lower, with depth) or ?cam=b (behind the ball). It is remembered for
+   the tab, so it survives moving between holes, and ?cam=off forgets it. With it comes a switch on the stage (A, B,
+   Today). ?hole=N opens hole N of the Tour as practice: no lives, nothing saved.
+   Only the drawing and the way a pull on the screen maps to a direction are different. The physics is not asked. */
+var CAM_BAD = {}, CAMT = (function(){ var o = { on:false, m:'' }; try{ if (typeof location === 'undefined') return o; var q = /[?&]cam=([a-z]+)/.exec(location.search || ''), v = q ? q[1] : sessionStorage.getItem('ppt_cam');
+    if (q && /^(a|b|today)$/.test(v)) sessionStorage.setItem('ppt_cam', v); else if (q) sessionStorage.removeItem('ppt_cam');
+    if (/^(a|b|today)$/.test(v || '')){ o.on = true; o.m = v === 'today' ? '' : v; var h = q && /[?&]hole=(\d+)/.exec(location.search || ''); o.hole = h ? +h[1] : 0; } }catch(e){} return o; })();
+function camOn(d){ return !!(CAMT.on && CAMT.m && d && !d.real && window.RTT_PUTT_CAM && window.RTT_PUTT_CAM.ok() && !CAM_BAD['cam|' + [d.tpl, d.seed, d.theme, d.extra || 0].join('|')]); }
+function v3Slices(d){ return camOn(d) ? window.RTT_PUTT_CAM.slices(buildFrom(d)) : window.RTT_PUTT_3D.slices(buildFrom(d), v3Opt(d)); }
+if (CAMT.on) (function(){ try{ window.MediaRecorder = undefined; }catch(e){}   // share clips copy the stage's own canvas, which has no hole on it here: clips.js stays off for this visit
+  var sc = document.createElement('script'); sc.src = 'putt/cam3d.js?t=' + Date.now(); document.head.appendChild(sc);   // a test file: always the newest, never a cached one
+  if (CAMT.hole) (function wait(n){ if (n > 200) return; if (window.RTT_PUTT_CAM && window.RTT_PUTT_LAND && window.RTT_G3D && typeof window.openPutt === 'function' && document.readyState === 'complete'){ setTimeout(function(){ if (!S) window.openPutt(); if (S) camPractice(CAMT.hole); }, 300); return; } setTimeout(function(){ wait(n + 1); }, 100); })(0); })();
+function camPractice(n){ var TR = tourOf('main'); n = Math.max(1, Math.min(TR.levels.length, n)); stopTrail(); S.round = { mode:'camtest', n:n, i:0, cards:[], holes:[tourDesc(n, S.host, 'main')], title:levelName(n, 'main'), kick:'Camera test · Hole ' + n }; playHole(); }
+function camSet(m){ CAMT.m = m; try{ sessionStorage.setItem('ppt_cam', m || 'today'); }catch(e){} var P = S.play, d = S.round.holes[S.round.i]; if (!P || P.C.kind === 'real') return; camBar();
+  if (P.state === 'done') return; S.v3job = null;
+  var go = function(){ if (!S || S.play !== P) return; P.v3 = v3Get(d, P.C); P.fx = !!P.v3 && fxOn(d); if (!P.v3 && !P.art) P.art = paintCourse(P.C); P.camNow = null; P.ovShown = false; camStage(P); };
+  if (S.v3c && S.v3c[v3Key(d)]) return go(); toast(m ? 'Building the hole' : 'Drawing the hole'); setTimeout(go, 60); }
+// the GL canvas goes under the stage's own while a test camera is on, and away while it is not
+function camStage(P){ var K = window.RTT_PUTT_CAM; if (!K || !S.stage) return; var ob = S.ov.querySelector('[data-ov]'); if (P.v3 && P.v3.cam3){ K.attach(S.stage); if (ob) ob.hidden = false; } else { K.detach(); if (ob) ob.hidden = true; } }
+function camBar(){ var o = S.stage.querySelector('.pt-cam'); if (!o){ o = el('<div class="pt-cam" role="group" aria-label="Camera test" style="position:absolute;left:10px;bottom:10px;z-index:3;display:flex;gap:2px;padding:3px;border-radius:12px;background:rgba(8,24,16,.82);font:800 13px system-ui,sans-serif"></div>'); S.stage.appendChild(o);
+    // the frames a second this device is really making, so what feels slow can be said as a number
+    var n = 0, t0 = performance.now(); (function count(){ if (!o.isConnected) return; n++; var t = performance.now(); if (t - t0 >= 1000){ var c = o.querySelector('[data-fps]'); if (c) c.textContent = Math.round(n * 1000 / (t - t0)) + ' fps'; n = 0; t0 = t; } requestAnimationFrame(count); })(); }
+  o.innerHTML = [['a', 'A'], ['b', 'B'], ['', 'Today']].map(function(q){ var on = CAMT.m === q[0]; return '<button data-c="' + q[0] + '" aria-pressed="' + on + '" style="min-width:44px;height:40px;border:0;border-radius:9px;padding:0 12px;cursor:pointer;font:inherit;color:' + (on ? '#2a1c05' : '#fff8e6') + ';background:' + (on ? '#ffd36a' : 'transparent') + '">' + q[1] + '</button>'; }).join('') + '<span data-fps style="align-self:center;min-width:46px;padding:0 6px;font-size:11px;color:#b8d8c4"></span>';
+  o.querySelectorAll('button').forEach(function(b){ b.onclick = function(){ camSet(b.getAttribute('data-c')); }; }); }
+var CAM_LISTS = ['tides', 'rivers', 'turns', 'devils', 'hazes', 'hops', 'eyes', 'bolts', 'sizers', 'wees', 'wires', 'quicks', 'bells', 'skids', 'yetis', 'wakes', 'drifts', 'stalks', 'glasses', 'lethes', 'gazes', 'cyclones', 'beams', 'rings', 'floats', 'wells', 'ferries', 'bridges'];
+// each moving piece on its own, so each is painted at the size it is seen at
+function camPieces(C){ if (C._camP) return C._camP; var none = {}; CAM_LISTS.forEach(function(k){ none[k] = []; }); var out = [];
+  CAM_LISTS.forEach(function(k){ (C[k] || []).forEach(function(it){ var one = Object.create(C); for (var a in none) one[a] = none[a]; one[k] = [it]; var x = it.x, y = it.y;
+    if (x == null && it.x0 != null){ x = (it.x0 + it.x1) / 2; y = (it.y0 + it.y1) / 2; }
+    if (x == null){ var P2 = it.poly || it.pts || (it.a && it.b && it.a.length ? [it.a, it.b] : null); if (P2 && P2.length && P2[0].length){ x = 0; y = 0; P2.forEach(function(p){ x += p[0] / P2.length; y += p[1] / P2.length; }); } }
+    if (x == null || isNaN(x) || isNaN(y)){ x = (C.bounds[0] + C.bounds[2]) / 2; y = (C.bounds[1] + C.bounds[3]) / 2; }
+    out.push({ C:one, x:x, y:y, k:k, flat:!/devils|bolts|wires|bells|stalks|cyclones|glasses|eyes|yetis|wakes|floats|bridges/.test(k) }); }); });
+  return C._camP = out; }
+/* ONE FRAME UNDER A TEST CAMERA: the camera moves, the hole is drawn by the graphics card, and what moves is painted over
+   it by the same painters as today, each handed the camera at its own distance. */
+function camFrame(P, C, ctx, W, H, clock, bx, by, bz, falling, hidden){
+  var K = window.RTT_PUTT_CAM, V = P.v3, now = performance.now(), dt = now - (P.camT || now); P.camT = now; if (dt < 0) dt = 16;
+  var gz = V.zAt(bx, by), rolling = P.state === 'roll' && P.shot, drag = S.held && P.pull && P.pow > 0.02;
+  if (P.state === 'aim' && drag && P.cam3) P.aimAng = K.heading(V, P.ball[0], P.ball[1], P.pull[0], P.pull[1]);
+  K.drive(V, { P:P, mode:CAMT.m, W:W, H:H, now:now, ball:[bx, by], gz:gz, bz:bz, cup:C.cup, shot:rolling ? P.shot : null, el:rolling ? (gnow() - P.shotStart) / 1000 : 0, state:P.state, aim:P.aimAng, held:!!S.held, drag:drag, pow:P.pow, overview:P.overview });
+  // the bars and the sails are solid: they go in with the hole, so they pass behind what stands in front of them
+  K.begin(); var T = C.T;
+  C.movers.forEach(function(m){ if (m.k === 'blade') return; var h = m.mir ? 0.9 : m.k === 'spin' ? 0.45 : 0.6, top = m.mir ? '#e8b860' : m.k === 'spin' ? T.spinner : T.wall, sd = m.mir ? '#9a6a2a' : m.k === 'spin' ? '#3a2a1a' : T.wallLo;
+    moverAt(m, clock).forEach(function(g){ K.bar(g[0], g[1], g[2], g[3], Math.max(m.w, 0.16), V.zAt(g[0], g[1]), V.zAt(g[2], g[3]), h, top, sd); }); if (m.k === 'spin') K.post(m.x, m.y, m.hub + 0.06, V.zAt(m.x, m.y), h + 0.08, T.wallHi, T.ink); });
+  if (V.mill){ var M3 = V.mill, sp = C.movers.filter(function(m){ return m.k === 'blade'; })[0], th = sp ? sp.phase + sp.omega * clock : clock * 0.7;
+    for (var a = 0; a < 4; a++){ var g = th + a * Math.PI / 2, ca = Math.cos(g), sa = Math.sin(g), at = function(u, v, y){ return [M3.x + ca * u - sa * v, M3.y + y, M3.z + sa * u + ca * v]; }, SW = M3.w || 0.85; K.vane(at(0.35, -0.08, 0), at(M3.r, -0.08, 0), at(M3.r, SW, 0), at(0.35, SW, 0), '#efe6cf');
+      [[-0.14, 0], [SW - 0.02, SW + 0.1]].forEach(function(e){ K.vane(at(0, e[0], 0.03), at(M3.r, e[0], 0.03), at(M3.r, e[1], 0.03), at(0, e[1], 0.03), '#6a4426'); }); }
+    K.post(M3.x, M3.y, 0.2, M3.z - 0.2, 0.4, T.ink, T.ink); }
+  if (!K.draw(V, { W:W, H:H, now:now, dt:dt })){ K.detach(); CAM_BAD[v3Key(S.round.holes[S.round.i])] = 1; camSet(CAMT.m); return null; }   // the graphics card gave up: today's picture
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.imageSmoothingEnabled = false;
+  var base = { v3:V, k:1, ox:0, oy:0, s:1 }, cam = K.at(base, bx, by, gz + bz), cupC = K.at(base, C.cup[0], C.cup[1]), mid = K.at(base, (C.bounds[0] + C.bounds[2]) / 2, (C.bounds[1] + C.bounds[3]) / 2);
+  var LT = V.amb.lights; for (var i = 0, nl = 0; i < LT.length && nl < 14; i++){ var L = LT[i], lc = K.at(base, L[0], L[1], L[2]); if (lc.d < 2 || lc.d > 70 || V.hid(L[0], L[1], L[2])) continue; nl++; lc.v3.amb = { water:[], lights:[L], anim:null }; drawAmbient(ctx, C, lc, now / 1000); }
+  if (V.amb.anim){ mid.v3.amb = V.amb; if (mid.d > 3) try{ drawAnim(ctx, mid, V.amb.anim, now / 1000); }catch(e){} }
+  var tall = function(p){ return !p.flat; }, all = camPieces(C).map(function(p){ p.cam = K.at(base, p.x, p.y); return p; }).sort(function(p, q){ return q.cam.d - p.cam.d; }), piece = function(p){
+    if (p.cam.d < 1.2) p.cam.s = Math.min(p.cam.s, cam.s * 1.6); if (p.cam.d < -8) return;
+    if (!p.flat && V.hid(p.x, p.y, V.zAt(p.x, p.y) + 0.8) && V.hid(p.x, p.y, V.zAt(p.x, p.y) + 0.1)) return; drawPieces(ctx, p.C, p.cam, clock); };
+  if (all.some(function(p){ return p.flat; })){ ctx.save(); K.clipTo(ctx, V); all.filter(function(p){ return p.flat; }).forEach(piece); ctx.restore(); }
+  C.movers.forEach(function(m){ if (m.k !== 'door') return; var z = V.zAt(m.px, m.py); if (!V.hid(m.px, m.py, z + 0.1)) drawPlate(ctx, K.at(base, m.px, m.py), m, clock, z); });
+  camRead(ctx, C, base, now / 1000, clock);
+  camCup(ctx, C, cupC, 0, true); K.cutOut(ctx, V); all.filter(tall).forEach(piece);
+  camCup(ctx, C, cupC, Math.hypot(bx - C.cup[0], by - C.cup[1]), false);
+  if (P.glowAt) drawGlow(ctx, C, cupC, (now - P.glowAt) / 1000);
+  if (P.trail && P.state === 'aim') for (i = 0; i < P.trail.length; i += 4){ var tq = P.trail[i], tz = V.zAt(tq[0], tq[1]); if (V.dep(tq[0], tq[1], tz) < 2 || V.hid(tq[0], tq[1], tz + 0.1)) continue; var tp = w2s(base, tq[0], tq[1]); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(tp[0] - S.dpr, tp[1] - S.dpr, 2 * S.dpr, 2 * S.dpr); }
+  if (P.state === 'aim') camAim(ctx, P, C, base);
+  if (P.state === 'aim' || (P.state === 'roll' && (gnow() - P.shotStart) / PLAY_RATE < 900)){ var gp = P.state === 'aim' ? P.ball : P.prev, gc = K.at(base, gp[0], gp[1]); if (gc.d > 2) camGolfer(ctx, P, gc); }
+  if (P.state === 'roll' && !hidden) drawRollTrail(ctx, cam, P, bx, by, bz);
+  if (P.state === 'cheer'){ var pv = P.prev || P.ball, ch = K.at(base, pv[0], pv[1]); if (ch.d < 2) ch.s = 0.001; drawCheer(ctx, P, ch, (gnow() - P.cheerAt) / PLAY_RATE / 1000); }
+  else if (!hidden && !P.sunk) drawBall(ctx, cam, bx, by, falling, bz, P.state === 'roll' && C.sizers && C.sizers.length ? sizeAtT(P.shot, (gnow() - P.shotStart) / 1000) : 0);
+  if (mid.d > 6) drawFlyers(ctx, C, mid, now / 1000);
+  P.camNow = cam; return cam; }
+// the golfer is drawn from the way this camera sees him, in eight steps a turn so a moving camera does not ask for a new one every frame
+function camGolfer(ctx, P, cam){ var yaw = cam.v3.pc.yaw + Math.PI / 2, a0 = P.aimAng, b0 = P.shotAng, st = Math.PI / 12, q = function(a){ return Math.round((a - yaw) / st) * st; }; P.aimAng = q(a0); P.shotAng = q(b0 || 0);
+  // a new angle's picture takes a moment to load: until it has, he stays as he was rather than blink
+  try{ var k = P.state === 'aim' ? 'aimAng' : 'shotAng'; if (drawGolfer0(null, P, cam, true)) P.gq = P[k]; else if (P.gq != null) P[k] = P.gq; drawGolfer(ctx, P, cam); } finally { P.aimAng = a0; P.shotAng = b0; } }
+function camAim(ctx, P, C, base){ var K = window.RTT_PUTT_CAM, V = P.v3, ux = Math.cos(P.aimAng), uy = Math.sin(P.aimAng), GL = aimFeet(), bp = puttEquipped() === 'bank' ? bankLine(P, GL) : null, d = S.dpr;
+  for (var f = 0.75; f <= GL + 1e-6; f += 0.75){ var at = bp ? alongPts(bp, f) : [P.ball[0] + ux * f, P.ball[1] + uy * f]; if (!at) break; var z = V.zAt(at[0], at[1]) + 0.05, dp = V.dep(at[0], at[1], z); if (dp < 1) continue;
+    var p = V.pr(at[0], at[1], z), r = clamp(V.pc.f / dp * 0.075, 1.6 * d, 5 * d), h = V.hid(at[0], at[1], z + 0.05); ctx.globalAlpha = h ? 0.4 : 1; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(p[0], p[1], r * 1.45, r * 1.2, 0, 0, 6.29); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.beginPath(); ctx.ellipse(p[0], p[1], r, r * 0.82, 0, 0, 6.29); ctx.fill(); }
+  ctx.globalAlpha = 1; if (P.pow > 0 || S.held) drawPowerMeter(ctx, P.pow); }
+// the chevrons that say which way the carpet falls, each at its own distance, and none far off or behind something
+function camRead(ctx, C, base, t, clock){ var V = base.v3, b = C.bounds, st = 2, tds = C.tides && C.tides.length, f = V.pc.f; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff';
+  for (var y = b[1] + 1; y < b[3]; y += st) for (var x = b[0] + 1; x < b[2]; x += st){ var m = C.mats.at(x, y); if (m !== M.GREEN && m !== M.FRINGE) continue; var gx = C.field.gx(x, y), gy = C.field.gy(x, y), g = Math.hypot(gx, gy); if (g < 0.003) continue; var z = V.zAt(x, y), dp = V.dep(x, y, z); if (dp < 2.5 || dp > 60) continue;
+      var q = V.pr(x, y, z); if (q[0] < -30 || q[1] < -30 || q[0] > V.pc.W + 30 || q[1] > V.pc.H + 30 || (tds && tideAt(C, x, y, clock))) continue;
+      var wx = -gx / g, wy = -gy / g, ph = (t * clamp(g * 30, 0.12, 1.8) + hash3(Math.round(x * 4), Math.round(y * 4), 21)) % 1, off = (ph - 0.5) * st * 0.8, cx = x + wx * off, cy = y + wy * off; if (C.mats.at(cx, cy) !== M.GREEN) continue;
+      var hs = 0.3, A = w2s(base, cx + wx * hs, cy + wy * hs), Lq = w2s(base, cx - wx * hs - wy * hs, cy - wy * hs + wx * hs), R = w2s(base, cx - wx * hs + wy * hs, cy - wy * hs - wx * hs); ctx.lineWidth = Math.max(1, f / dp * 0.055); ctx.globalAlpha = 0.36 * Math.sin(ph * Math.PI) * clamp((60 - dp) / 25, 0, 1); ctx.beginPath(); ctx.moveTo(Lq[0], Lq[1]); ctx.lineTo(A[0], A[1]); ctx.lineTo(R[0], R[1]); ctx.stroke(); }
+  ctx.globalAlpha = 1; }
+function camCup(ctx, C, cam, dBall, hole){ var V = cam.v3, z = V.zAt(C.cup[0], C.cup[1]), d = S.dpr; if (cam.d < 1.5) return; var p = w2s(cam, C.cup[0], C.cup[1]), hid = V.hid(C.cup[0], C.cup[1], z + 0.08), r = Math.max(C.cupR * cam.s, 2.4 * d), sq = V.se;
+  if (hole){ ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(p[0], p[1] + r * 0.08, r * 1.16, r * (sq + 0.12), 0, 0, 6.29); ctx.fill(); ctx.fillStyle = '#0d0f0c'; ctx.beginPath(); ctx.ellipse(p[0], p[1], r, r * sq, 0, 0, 6.29); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = Math.max(1, d); ctx.stroke(); return; }
+  var a = clamp((dBall - 2) / 3, 0, 1); if (a <= 0) return; var t = w2s(cam, C.cup[0], C.cup[1], z + 3.6), min = 22 * d, top = Math.min(t[1], p[1] - min), h = p[1] - top, w = h * 0.36; if (hid && V.hid(C.cup[0], C.cup[1], z + 3.2)) a *= 0.45;
+  ctx.globalAlpha = a; ctx.strokeStyle = '#f5f5f0'; ctx.lineWidth = Math.max(1.6 * d, cam.s * 0.07); ctx.beginPath(); ctx.moveTo(p[0], hid ? p[1] - h * 0.35 : p[1]); ctx.lineTo(p[0], top); ctx.stroke(); var wv = Math.sin(performance.now() / 260) * h * 0.02;
+  ctx.fillStyle = C.T.flag || '#ffffff'; ctx.beginPath(); ctx.moveTo(p[0], top); ctx.quadraticCurveTo(p[0] + w * 0.5, top + h * 0.05 + wv, p[0] + w, top + h * 0.13 - wv); ctx.lineTo(p[0], top + h * 0.26); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
 
 function buildHole(d){
   if (!d.real) return buildFrom(d);
@@ -10384,6 +10478,7 @@ function playHole(){
   if (R.mode === 'ppt' && C.kind !== 'real'){ var TL = tourOf(R.tid || 'main').levels[R.lv - 1]; S.ov.querySelector('.pt-stage').insertAdjacentHTML('beforeend', starTargets(C.par, TL && TL.three)); }
   S.cv = S.ov.querySelector('canvas'); S.stage = S.ov.querySelector('.pt-stage');
   bindInput(S.cv);
+  if (CAMT.on && C.kind !== 'real'){ camBar(); camStage(S.play); }
   S.onResize && window.removeEventListener('resize', S.onResize);
   S.onResize = function(){ sizeCanvas(); }; window.addEventListener('resize', S.onResize);
   sizeCanvas(); hud();
@@ -10392,7 +10487,7 @@ function playHole(){
   if (!P0.v3 && !P0.art){   // a 3D hole not rendered yet: say so for the moment it takes, then draw it
     var ctx0 = S.cv.getContext('2d'); ctx0.fillStyle = C.T.bg; ctx0.fillRect(0, 0, S.cv.width, S.cv.height);
     ctx0.fillStyle = 'rgba(255,255,255,.75)'; ctx0.font = '800 ' + Math.round(14 * S.dpr) + 'px system-ui,sans-serif'; ctx0.textAlign = 'center'; ctx0.fillText('Setting up the hole', S.cv.width / 2, S.cv.height / 2);
-    setTimeout(function(){ if (!S || S.play !== P0) return; P0.v3 = v3Get(d, C); P0.fx = !!P0.v3 && fxOn(d); if (!P0.v3) P0.art = paintCourse(C); P0.cam = null; P0.camNow = null; S.raf = requestAnimationFrame(frame); v3Ahead(); }, 30);
+    setTimeout(function(){ if (!S || S.play !== P0) return; P0.v3 = v3Get(d, C); P0.fx = !!P0.v3 && fxOn(d); if (CAMT.on) camStage(P0); if (!P0.v3) P0.art = paintCourse(C); P0.cam = null; P0.camNow = null; S.raf = requestAnimationFrame(frame); v3Ahead(); }, 30);
     return;
   }
   S.raf = requestAnimationFrame(frame); v3Ahead();
@@ -10487,6 +10582,7 @@ function bindInput(cv){
     if (drag.k === 'aim'){ var w = s2w(c, X + drag.dx, Y + drag.dy); P.target = w; P.aimAng = Math.atan2(w[1] - P.ball[1], w[0] - P.ball[0]); return; }
     var dx = drag.x0 - X, dy = drag.y0 - Y, L = Math.hypot(dx, dy), maxL = Math.min(S.cv.height * 0.42, 300 * S.dpr);
     P.pow = clamp(L / maxL, 0, 1);
+    if (P.v3 && P.v3.cam3){ P.pull = L > 6 * S.dpr ? [dx, dy] : null; if (P.pull) P.aimAng = window.RTT_PUTT_CAM.heading(P.v3, P.ball[0], P.ball[1], dx, dy); return; }
     if (P.C.kind !== 'real' && L > 6 * S.dpr) P.aimAng = scrDir(c, dx, dy);
   }
   function up(){ if (drag) end(true); }
@@ -10499,7 +10595,7 @@ function bindInput(cv){
       var t = w2s(c, P.target[0], P.target[1]);
       if (Math.hypot(X - t[0], Y - t[1]) < 34 * S.dpr){ drag = { k:'aim', dx:t[0] - X, dy:t[1] - Y }; return; }
     }
-    drag = { k:'pow', x0:X, y0:Y }; P.pow = 0;
+    drag = { k:'pow', x0:X, y0:Y }; P.pow = 0; P.pull = null;
   };
   cv.onpointermove = move;
   cv.onpointerup = up;
@@ -10558,6 +10654,7 @@ function frame(){
     if (P.shot.qk && P.shot.qk.length){ var qkk = P.shot.qk, qj = 0; while (qj < qkk.length - 1 && qkk[qj + 1][0] <= el2) qj++; if (qkk[qj][0] <= el2 + 1 / 60 && el2 - qkk[qj][0] < 0.05) falling = Math.max(falling, Math.min(0.95, qkk[qj][1] * 0.95)); if (P.shot.sunk && el2 >= P.shot.t) falling = 1; }
     if (el2 > P.shot.t + (P.shot.holed ? 0.3 : 0.15)) settle();
   }
+  if (P.v3 && P.v3.cam3){ camFrame(P, C, ctx, W, H, clock, bx, by, bz, falling, hidden); readChip(P, bx, by); return; }   // the test cameras
   // the camera eases toward its target rather than jumping
   /* A real green opens on the WHOLE green, its shape and its bunkers, the way the hole view shows it,
      and then settles in on the putt: the flyover a broadcast does before a player stands over it. */
@@ -11616,7 +11713,7 @@ function imgOf(url){ S.imgs = S.imgs || {}; var im = S.imgs[url]; if (!im){ im =
 /* And when he is standing over the cup on screen he is drawn faint as well, so the hole he is
    putting at is never hidden behind him. golferCovers() is the one answer and the check reads it. */
 function drawGolfer(ctx, P, cam){
-  var V = cam.v3, at0 = P.state === 'aim' ? P.ball : P.prev, faint = golferCovers(P, cam);
+  var V = cam.v3, at0 = P.state === 'aim' ? P.ball : P.prev, faint = golferCovers(P, cam) && !(V && V.cam3 && Math.hypot(P.C.cup[0] - at0[0], P.C.cup[1] - at0[1]) > 12);
   if (!faint && V && V.hid){ var z0 = V.zAt(at0[0], at0[1]);
     faint = V.hid(at0[0], at0[1], z0 + 0.3) || V.hid(at0[0] + 0.6, at0[1], z0 + 0.8) || V.hid(at0[0] - 0.6, at0[1], z0 + 0.8); }
   if (faint){ ctx.save(); ctx.globalAlpha = 0.4; drawGolfer0(ctx, P, cam); ctx.restore(); return; }
@@ -11656,6 +11753,8 @@ function drawGolfer0(ctx, P, cam, measure){
 function holeOut(picked){
   var P = S.play, R = S.round, C = P.C, s = picked ? P.cap : P.strokes, par = C.par;
   if (R.mode === 'ppt'){ P.state = 'done'; return tourOut(true); }
+  if (R.mode === 'camtest'){ P.state = 'done'; var ct = el('<div class="pt-pop"><div class="k">HOLE ' + R.n + '</div><div class="t">' + esc(picked ? 'Picked up' : scoreName(s, par)) + '</div><div class="s">' + s + (s === 1 ? ' stroke' : ' strokes') + ', par ' + par + '. Practice: nothing is saved.</div><div class="row"><button class="pt-go" data-a>Play it again</button><button class="pt-bt" data-n>Next hole</button></div></div>');
+    ct.style.zIndex = 4; S.stage.appendChild(ct); ct.querySelector('[data-a]').onclick = function(){ camPractice(R.n); }; ct.querySelector('[data-n]').onclick = function(){ camPractice(R.n + 1); }; return; }
   if (R.mode === 'pdaily'){ P.state = 'done'; return dailyFinish(s, par, picked ? null : dailyMs(P)); }
   R.cards.push({ s:s, p:par, n:(R.i + 1), name:C.kind === 'real' ? C.sub : (R.holes[R.i].name || C.name) });
   var label = picked ? 'Picked up' : (C.kind === 'real' ? (s === 1 ? 'One putt' : s === 2 ? 'Two putts' : s + ' putts') : scoreName(s, par));
@@ -11700,6 +11799,7 @@ RTT_PUTT.livesRefresh = function(host){ HOSTX = host || HOSTX; return livesSync(
 RTT_PUTT.LIVES_BUY = LIVES_BUY; RTT_PUTT.buyLabel = buyLabel; RTT_PUTT.LIVES_MAX = livesMax;
 RTT_PUTT.open = open; RTT_PUTT.close = close; RTT_PUTT.paintCourse = paintCourse; RTT_PUTT.SKIN = SKIN;
 RTT_PUTT._state = function(){ return S; };
+if (CAMT.on){ RTT_PUTT._cam = camSet; RTT_PUTT._camHole = camPractice; }
 RTT_PUTT.LIVES = { free:LIVES_FREE, pass:LIVES_PASS };
 RTT_PUTT.heart = function(n){ return heartSvg(n == null ? PER_HEART : n); };   // the three-band heart, for the page's double lives pitch
 RTT_PUTT._walkTo = function(n, tid){ return walkTo(n, tid || 'main'); };
