@@ -4,7 +4,7 @@
 import { CONFIG, GAME } from './config.js?v=87';
 import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, traySize } from './sim.js?v=103';
 import { createStore } from './store.js?v=96';
-import { createRenderer, wearOpts } from './render.js?v=156';
+import { createRenderer, wearOpts } from './render.js?v=157';
 import { isLate, newModels, loadNew, holdNew } from './room.js?v=102';
 import { late } from './late.js?v=1';
 import { createSound } from './sound.js?v=29';
@@ -46,7 +46,7 @@ const lateIn = (b, ms) => !hasLate(b) || newModels(true) ? Promise.resolve() : a
 /* WHAT A NIGHT NEEDS (`play.js`): the HUD, the chips, the cards, the shop, and its half of the styles (`playstyle.js`). (WHY.md) */
 let play = null, playComing = null, setOutNow = false;
 const needPlay = () => {
-  if (!playComing) { for (const f of ['./guide.js?v=11', './icons.js?v=30', './playstyle.js?v=11', './juice.js?v=1', './bot.js?v=101', './tomorrow.js?v=47', './living.js?v=8', './cast.js?v=8', './touch.js?v=1']) late(f); playComing = late('./play.js?v=11').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest
+  if (!playComing) { for (const f of ['./guide.js?v=11', './icons.js?v=30', './playstyle.js?v=11', './juice.js?v=1', './bot.js?v=101', './tomorrow.js?v=47', './living.js?v=8', './cast.js?v=8', './touch.js?v=1']) late(f); playComing = late('./play.js?v=12').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest
   return playComing;
 };
 const hub = {
@@ -132,7 +132,7 @@ let openingDecided = false, holdOpen = true;
 /* The studio (snap.js) is asked for with the first picture somebody opens, not at the start. A key names a picture. */
 const snap = (() => {
   let real = null, coming = null; const waiting = new Set();
-  const load = () => (coming = coming || late('./snap.js?v=130').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
+  const load = () => (coming = coming || late('./snap.js?v=131').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
   /* pictures by name, made before they are shown */
   const ready = (keys, slow) => load().then(() => real.ready(keys, slow));
   return {

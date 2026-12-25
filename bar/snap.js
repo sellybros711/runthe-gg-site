@@ -11,7 +11,7 @@ import { createPeople, peopleReady } from './people.js?v=58';
 import { studio, chrome } from './look.js?v=36';
 import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=102';
 import { createBottleSet, stockOf } from './bottles.js?v=30';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=156';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=157';
 import { buildMap, defaultLayout } from './map.js?v=51';
 import { late } from './late.js?v=1';
 

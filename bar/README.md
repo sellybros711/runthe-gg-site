@@ -38,7 +38,8 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `piece.js`, `gift.js` | one piece's own page in the shop with the back wall's list, and what the gift panel shows. Loaded late too |
 | `wardrobe.js` | the wardrobe shop, on the home's Look panel and the shop's Look page. Loaded late |
 | `ready.js` | what the next view needs, made before it is shown: shaders asked for and shapes sent to the card in small steps, so the first pour does not freeze |
-| `pov.js` | the pour up close, as liquid: the drink is clipped flat at its level in the world (so a tilted pint keeps a level surface), a surface that ripples where the stream lands and sloshes as the glass comes upright, a head of foam, rising bubbles, a stream that arcs from a bottle under gravity, splashes and drips; the fill is smoothed between the sim's ticks. A pint starts tilted under the tap. A finished drink slides onto the tray beside the glass |
+| `pov.js` | the pour up close: the set, the tap, the bottles, the glass, the rings, the guests across the bar and the tray |
+| `liquid.js` | what is in the glass, a kind at a time: the stream, the surface, the foam, the bubbles, the ice, the small drinks on the tray and the paint a glass wears in the room. Loads late with `pov.js` |
 | `sound.js` | every sound, synthesized with Web Audio (no files): the pour, glasses, the register, the bells, the crowd, the jukebox's band. Starts on the first tap; mute is in the menu |
 | `main.js`, `index.html` | the boot, the account, the home screen and the loop, with the home's styles |
 | `play.js`, `playstyle.js` | what a night needs: the HUD, the overlays (the signs over what glows, patrons' bubbles and buzz tags), what a tap on the room means, the pour sheet, the cards, the opening, the shop, and their styles. Loaded once the home is up |
