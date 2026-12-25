@@ -232,6 +232,14 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(first.title === 'Run The Pub', name + ': the title is "' + first.title + '"');
 
   /* a tap on the ice tile walks there and fills it; then the sign */
+  /* what is wrong with the top bar, with this sum on it: a plaque over another or off the screen, a number out of its plaque or too small, a small line cut short */
+  const topBar = (sum) => page.evaluate((v) => {
+    const out = [], E = ['clockPlq', 'takePill', 'starPlq', 'menuBtn'].map(i => document.getElementById(i)), R = E.map(e => e.getBoundingClientRect());
+    if (document.getElementById('take').textContent !== '$' + v) out.push('it says ' + document.getElementById('take').textContent);
+    R.forEach((r, i) => { if (!r.width || r.left < 0 || r.right > innerWidth) out.push(E[i].id + ' is not whole'); if (i && r.left < R[i - 1].right - 0.1) out.push(E[i].id + ' is over ' + E[i - 1].id); });
+    E.slice(0, 3).forEach((e, i) => { const b = e.querySelector('b'), q = document.createRange(); q.selectNodeContents(b); const w = q.getBoundingClientRect(); if (w.right > R[i].right - 4 || w.left < R[i].left + 4) out.push('the words of ' + e.id + ' run out of it'); if (parseFloat(getComputedStyle(b).fontSize) < 15) out.push(e.id + ' is too small to read'); });
+    for (const e of E.slice(0, 3)) { const m = e.querySelector('small'), q = document.createRange(); q.selectNodeContents(m); if (q.getBoundingClientRect().width > m.getBoundingClientRect().width + 0.02) out.push('"' + m.textContent + '" is cut short'); }
+    return out; }, sum);
   /* a tap that cannot land mid-animation: it waits for the element to stop moving and to be the thing
      under its own centre, then taps. With `done`, it checks the tap took and tries again (a slow runner
      can drop a tap while a sheet slides). Every tap here is one a player could repeat safely. */
@@ -702,12 +710,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       for (const sum of [9, 13231, 1323100]) {
         const had = await page.evaluate((v) => { const S = window.__bar.state(), had = S.bank; S.bank += v - window.__bar.summary().cash; return had; }, sum);
         await page.waitForFunction(v => document.getElementById('take').textContent === '$' + v, sum, { timeout: 60000, polling: 100 }).catch(() => {});
-        const bad = await page.evaluate((v) => {
-          const out = [], E = ['clockPlq', 'takePill', 'starPlq', 'menuBtn'].map(i => document.getElementById(i)), R = E.map(e => e.getBoundingClientRect());
-          if (document.getElementById('take').textContent !== '$' + v) out.push('it says ' + document.getElementById('take').textContent);
-          R.forEach((r, i) => { if (!r.width || r.left < 0 || r.right > innerWidth) out.push(E[i].id + ' is not whole'); if (i && r.left < R[i - 1].right - 0.1) out.push(E[i].id + ' is over ' + E[i - 1].id); });
-          E.slice(0, 3).forEach((e, i) => { const b = e.querySelector('b'), q = document.createRange(); q.selectNodeContents(b); const w = q.getBoundingClientRect(); if (w.right > R[i].right - 4 || w.left < R[i].left + 4) out.push('the words of ' + e.id + ' run out of it'); if (parseFloat(getComputedStyle(b).fontSize) < 15) out.push(e.id + ' is too small to read'); });
-          return out; }, sum);
+        const bad = await topBar(sum);
         ok(!bad.length, name + ': the top bar at ' + width + ' wide with $' + sum + ': ' + bad.join(', '));
         await page.evaluate(b => { window.__bar.state().bank = b; }, had);
       }
@@ -1046,6 +1049,18 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     };
     { const a = await line(4), b = await line(5); ok(a.out && !a.q && !b.out && b.q >= 44, name + ': the goal line is not up to night 4 and quiet from night 5 (' + JSON.stringify([a, b]) + ')'); }
     await page.evaluate(() => { const S = window.__bar.state(); window.__no = S.no; S.no = 9; }); await tap('#askQ', () => getComputedStyle(document.getElementById('goalText')).visibility === 'visible'); await page.evaluate(() => { window.__bar.state().no = window.__no; });
+    /* A LONG NIGHT ON A SMALL PHONE: a three digit night and a five figure goal, with next to nothing taken and with a fortune */
+    if (vp.hasTouch) {
+      const had = await page.evaluate(() => { const S = window.__bar.state(); window.__bar.scale(0); return [S.no, S.goal, S.take]; }); let no = 128;
+      for (const [width, height] of [[390, 844], [360, 640], [320, 568]]) for (const [goal, sum] of [[1480, 9], [12400, 9], [12400, 1323100]]) {
+        await page.setViewportSize({ width, height });   // each on a night of its own, so the sum is there at once and the bar starts whole
+        await page.evaluate(([no, goal, take]) => Object.assign(window.__bar.state(), { no, goal, take }), [++no, goal, sum]);
+        await page.waitForFunction(([no, goal, sum]) => document.getElementById('take').textContent === '$' + sum && document.getElementById('goalOf').textContent === '$' + goal && document.getElementById('nightLabel').textContent.includes(no), [no, goal, sum], { timeout: 30000, polling: 100 }).catch(() => {});
+        await page.setViewportSize({ width: width + 40, height }); await page.waitForTimeout(400); await page.setViewportSize({ width, height }); await page.waitForTimeout(400);
+        const bad = await topBar(sum); ok(!bad.length, name + ': the top bar on night ' + no + ' at ' + width + ' wide, $' + sum + ' of $' + goal + ': ' + bad.join(', '));
+      }
+      await page.evaluate(([no, goal, take]) => { Object.assign(window.__bar.state(), { no, goal, take }); window.__bar.scale(1); }, had); await page.setViewportSize(vp.viewport); await page.waitForTimeout(500);
+    }
     /* THE STATION BUTTONS, for whoever wants them: a switch in the menu, off, that brings the bar back and is remembered */
     await tap('#menuBtn', () => document.getElementById('menu').classList.contains('on')); ok(await page.evaluate(() => document.getElementById('railBtn').getAttribute('aria-pressed') === 'false' && /Station buttons/.test(document.getElementById('railBtn').textContent)), name + ': the menu has no Station buttons switch, or it starts on');
     await tap('#railBtn', () => document.getElementById('railBtn').getAttribute('aria-pressed') === 'true'); await tap('#closeMenu', () => !document.getElementById('menu').classList.contains('on'));
