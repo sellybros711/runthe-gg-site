@@ -507,11 +507,13 @@ function step(st, input){
   var T = defTargets(st), scr = st.screen;
   for (var i = 0; i < 5; i++) {
     var d = st.def[i];
+    /* a man who was beaten has to gather himself before he can come back */
+    if (d.bite > 0) d.late = 0.5; else if (d.late > 0) d.late -= DT;
     if (d.bite > 0 || d.air > 0) { d.vx *= 0.7; d.vy *= 0.7; d.x += d.vx * DT; d.y += d.vy * DT; continue; }
     /* backed down, he gives ground at your pace: he stays on your chest */
     if (i === 0 && st.backing) { var g0 = guardSpot(you, 2.3), f0 = frameOf(you); g0.x += f0.rx * d.lean * 1.1; g0.y += f0.ry * d.lean * 1.1; d.vx = (g0.x - d.x) / DT * 0.5; d.vy = (g0.y - d.y) / DT * 0.5; d.x += (g0.x - d.x) * 0.5; d.y += (g0.y - d.y) * 0.5; continue; }
     /* a big switched onto you is a step slow; a man running into a screen is hung up on it */
-    var spd = 13 * (1 + st.dq * 0.1) * (i === st.on ? (st.on !== 0 ? 0.92 : 1.02) * (d.reach > 0 ? 0.6 : 1) : 0.95);
+    var spd = 13 * (1 + st.dq * 0.1) * (i === st.on ? (st.on !== 0 ? 0.92 : 1.02) * (d.reach > 0 ? 0.6 : 1) * (d.late > 0 ? 0.6 : 1) : 0.95);
     var hung = scr && scr.phase === 'set' && i === st.on && i !== scr.k && scr.hang < hangOf(st) && dist(d, st.off[scr.k]) < 3.4;
     if (hung) { scr.hang += DT; spd *= 0.35; }
     /* off the ball he follows a beat late and never quite stands still */
@@ -548,7 +550,7 @@ function step(st, input){
     if (was > 0.1 && on.reach <= 0.1) {
       if (st.ball.at === 0 && !st.move && dist(on, you) < 3.6 && dist(on, RIM) < dist(you, RIM) + 0.5) {
         var gone = (you.vx * (you.x - on.x) + you.vy * (you.y - on.y)) > 6;
-        if (r() < clamp(0.075 * (1 + st.dq) * (1 - (st.handle - 50) / 100) * (gone ? 0.45 : 1) * (st.backing ? 0.4 : st.role === 'big' ? 0.6 : 1) * (st.sprinting ? 1.3 : 1) * (st.tired ? 1.4 : 1), 0.015, 0.4)) { finish(st, { kind: 'turnover', how: 'stripped', by: on.k, after: 'dribble' }); return st; }
+        if (r() < clamp(0.05 * (1 + st.dq) * (1 - (st.handle - 50) / 100) * (gone ? 0.45 : 1) * (st.backing ? 0.4 : st.role === 'big' ? 0.6 : 1) * (st.sprinting ? 1.3 : 1) * (st.tired ? 1.4 : 1), 0.01, 0.4)) { finish(st, { kind: 'turnover', how: 'stripped', by: on.k, after: 'dribble' }); return st; }
       }
       on.bite = Math.max(on.bite, 0.22);
     }
@@ -870,7 +872,7 @@ function moveOf(st, id, sx, dir){
     /* back away from him: off his chest and away from the rim */
     var from = d0 && dist(d0, you) < 7 ? d0 : RIM, ax = you.x - from.x, ay = you.y - from.y, n = Math.hypot(ax, ay) || 1;
     ev.bit = !!(near && d0.bite === 0 && r() < biteP(st, read, st.handle + 6));
-    if (ev.bit) { d0.bite = Math.max(d0.bite, 0.4); if (breaks(st, d0, S, read, true, st.handle)) ev.broke = true; }
+    if (ev.bit) { d0.bite = Math.max(d0.bite, read === 'right' ? 0.65 : 0.4); if (breaks(st, d0, S, read, true, st.handle)) ev.broke = true; }
     /* he was coming at the ball: he comes with you */
     else if (near && read === 'wrong') { d0.vx += ax / n * 12; d0.vy += ay / n * 12; }
     st.move = { id: id, t: 0, dur: 0.3, vx: ax / n * 14, vy: ay / n * 14, bit: ev.bit };
@@ -1113,7 +1115,7 @@ var BOARD = 0.5;
 function crasher(st, who){ var you = st.def[0], b = who, bd = dist(st.off[who], you) + 3; for (var i = 0; i < 5; i++) { if (i === who) continue; var d = dist(st.off[i], you); if (d < bd) { bd = d; b = i; } } return b; }
 function beginShot(st, k, zone, fake){
   var layup = zone === 'rim';
-  st.shot = { who: k, t: 0, dur: layup ? 0.32 : 0.5, fake: !!fake, zone: zone };
+  st.shot = { who: k, t: 0, dur: layup ? (st.side === 'def' && st.kind !== 'block' ? 0.4 : 0.32) : 0.5, fake: !!fake, zone: zone };
   st.events.push({ t: st.t, kind: 'windup', who: k, zone: zone });
 }
 /* THE MAN WITH THE BALL. He sizes you up, goes where you are not, counters

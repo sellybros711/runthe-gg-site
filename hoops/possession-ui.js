@@ -179,7 +179,7 @@ var CSS = [
 '.ps.rich .ps-mv2{right:96px;bottom:calc(141px + env(safe-area-inset-bottom,0px));}',
 '.ps-call-scr{right:156px;bottom:calc(144px + env(safe-area-inset-bottom,0px));width:60px;height:46px;border-radius:14px;background:#b9a7ff;font-size:8px;}','.ps-call-scr.gone{visibility:hidden;}',
 /* the stick says it can do more than move */
-'.ps-base b{position:absolute;left:50%;top:100%;transform:translate(-50%,6px);white-space:nowrap;font:400 8px/1.3 var(--pixel,"Press Start 2P",monospace);color:#cdd6f4;opacity:.75;text-transform:uppercase;text-shadow:1px 1px 0 #05070d;}','.ps-zone.fast .ps-base{box-shadow:inset 0 0 0 3px #ff9f6b;}','.ps-zone.on .ps-base b{opacity:0;}',
+'.ps-base b{position:absolute;left:0;right:0;top:100%;margin-top:5px;text-align:center;font:400 8px/1.3 var(--pixel,"Press Start 2P",monospace);color:#cdd6f4;opacity:.75;text-transform:uppercase;text-shadow:1px 1px 0 #05070d;}','.ps-zone.fast .ps-base{box-shadow:inset 0 0 0 3px #ff9f6b;}','.ps-zone.on .ps-base b{opacity:0;}',
 '.ps.desk.rich .ps-zone{width:44%;}.ps.desk.rich .ps-btns{width:420px;}','.ps.desk .ps-disc{right:112px;bottom:8px;width:150px;height:146px;}','.ps.desk .ps-disc .ps-seg{width:56px;height:44px;right:auto;bottom:auto;}','.ps.desk .ps-disc .ps-seg.sg-left,.ps.desk .ps-disc .ps-seg.sg-right{top:51px;}','.ps.desk .ps-disc .ps-seg.sg-right{right:0;}','.ps.desk .ps-disc .ps-seg.sg-up,.ps.desk .ps-disc .ps-seg.sg-down{left:47px;}','.ps.desk .ps-disc .ps-seg.sg-down{bottom:1px;}','.ps.desk .ps-base b{display:none;}','.ps.desk .ps-disc .ps-seg.sg-mid{left:57px;top:51px;width:36px;height:44px;}','.ps.desk .ps-disc .ps-k{position:relative;z-index:1;font-size:9px;opacity:1;}','.ps.desk .ps-disc i{display:none;}',
 '.ps.desk.rich .ps-shoot{width:82px;height:82px;right:16px;bottom:14px;}','.ps.desk.rich .ps-pass{right:14px;bottom:106px;width:86px;height:84px;}','.ps.desk .ps-pass em .ps-k{font-size:9px;opacity:.85;}','.ps.desk.rich .ps-mv2{right:276px;bottom:14px;width:60px;height:60px;}','.ps.desk .ps-call-scr{right:272px;bottom:88px;width:68px;height:50px;}',
 /* the guide: behind a button, always */
@@ -468,8 +468,6 @@ var CALLS = {
   contact: ['THROUGH HIM!', 'STRONG FINISH!', 'HE COULD NOT STOP IT!'], euro: ['AROUND HIM!', 'SO SMOOTH!'], oop: ['THE LOB. YES!', 'UP TOP. THROWS IT IN!'],
   dbite: ['BACKDOOR'], dfoul: ['FOUL'], dlet: ['TWO FOR THEM'], ddouble: ['THE DOUBLE WORKS!'], dkick: ['THE OPEN MAN HITS'],
 };
-/* the man who is broken down: his own pose the day courtman.js has one */
-var DOWN = CM.POSES && CM.POSES.fall ? 'fall' : 'sad2';
 var MOVE_WORD = { cross: 'Crossover', spin: 'Spin move', hesi: 'Hesitation', stepback: 'Step back', drop: 'Drop step', fake: 'Pump fake' };
 /* WHY IT DID NOT WORK, in the fewest words: the move against what he was doing */
 var WRONG = { cross: { reach: 'His hand was out', lean: 'Into his lean' }, stepback: { reach: 'He came with you' }, spin: { back: 'He waited on it' }, hesi: { lean: 'He was already going' }, drop: { lean: 'Wrong shoulder', back: 'He gave ground' }, fake: { lean: 'He never looked' } };
@@ -938,7 +936,7 @@ function play(host, o){
          first frame of each was the browser meeting that view cold, and on a slow
          phone it was fifty milliseconds in the middle of a play. */
       if (W.tex().ready && PRE < 8 && !REDUCED) { var s0 = st.off[0], pv = PRE & 1 ? 1 : -1; W.begin(PRE < 4 ? sideCamera({ x: s0.x * 0.5, y: 8 + PRE * 3 }, 25, pv) : W3.wide([{ x: s0.x, y: s0.y }, { x: pv * 21, y: 6 }], shape()), { t: PRE, up: PRE & 2 ? 0.8 : 0 }); PRE++; }
-      if (readyT <= 0 && W.tex().ready && (TOGO <= MORE || readyT < -1.2)) { phase = 'play'; callEl.textContent = ''; }
+      if (!HELD && readyT <= 0 && W.tex().ready && (TOGO <= MORE || readyT < -1.2)) { phase = 'play'; callEl.textContent = ''; }
     } else if (phase === 'play' && !HELD) {
       if (BREAK > 0) { BREAK -= dt; dt *= 0.4; }
       if (IN.holding) {
@@ -1112,13 +1110,14 @@ function play(host, o){
       a.threw = Math.max(0, (a.threw || 0) - dt);
       a.sp = sp;
     }); });
-    if (st.ball.fly && st.ball.fly !== animate.f) { animate.f = st.ball.fly; anim.off[st.ball.fly.from].threw = 0.24; }
+    if (st.ball.fly && st.ball.fly !== animate.f) { animate.f = st.ball.fly; anim.off[st.ball.fly.from].threw = 0.24; anim.off[st.ball.fly.from].how = st.ball.fly.how; }
     IN.reach = Math.max(0, (IN.reach || 0) - dt);
     /* the dribble, a little quicker on the run */
     if (live) IN.dribble += dt * (2.15 + (bm ? hyp(bm.vx || 0, bm.vy || 0) : 0) * 0.045);
   }
   /* a shot is up: for a beat everybody goes to the glass */
   function crashing(){ return !!(out && out.e.kind === 'shot' && (phase === 'result' || phase === 'end') && resT < 0.9); }
+  function playing0(){ return phase === 'play'; }
   function leg(a, n){ return ((Math.floor(a.ph * n) % n) + n) % n; }
   /* down is how far the dribble is to the floor, 0 in the hand, 1 on the boards */
   function bounce(){ var u = IN.dribble % 1; return 1 - Math.abs(1 - 2 * u); }
@@ -1155,7 +1154,9 @@ function play(host, o){
       if (DEFM && phase === 'play' && i === 0 && st.swing && st.swing.faked && !st.swing.thrown && st.t - st.swing.fakeAt < 0.3) return 'pass0';
       if (st.board && i === st.board.end.who) return st.board.t < 0.28 ? 'shot3' : 'shot4';
       if (st.board && i === st.board.k) return run;
-      if (a.threw > 0) return 'pass1';
+      if (a.threw > 0) return a.how === 'lob' ? 'lob1' : a.how === 'bounce' ? 'bnc1' : 'pass1';
+      /* he shows you a side before he goes the other one: his right is your left */
+      if (DEFM && phase === 'play' && st.ai && st.ai.who === i && st.ai.tell) return st.ai.tell.dir > 0 ? 'jab' : 'jab-';
       /* a gather is the last step, and then he is up */
       if (i === 0 && IN.holding && st.gather && st.gather.st > 0) return 'cross2' + (st.gather.side < 0 ? '-' : '');   /* the long step around him */
       if (i === 0 && IN.holding && st.gather) return IN.pos < 0.3 ? 'lay0' : IN.pos < 0.62 ? 'dunk1' : 'lay1';
@@ -1183,12 +1184,15 @@ function play(host, o){
     /* a man who bit: off his feet on a fake, on his heels on a cross */
     if (m.air > 0) return 'block2';
     /* you, on defense: in the air, reaching, or lunging */
-    if (DEFM && i === 0 && phase === 'play') { if (st.board) return st.boxed ? 'screen' : st.jump > 0 ? 'block2' : 'block3'; if (st.shook && st.froze > 0) return 'stumble'; if (st.jump > 0) return 'block2'; if (IN.reach > 0 || st.froze > 0) return 'reach'; }
+    if (DEFM && i === 0 && phase === 'play') { if (st.board) return st.boxed ? 'box' : st.jump > 0 ? 'block2' : 'block3'; if (st.shook && st.froze > 0) return 'stumble'; if (st.jump > 0) return 'block2'; if (IN.reach > 0 || st.froze > 0) return 'reach'; }
     /* down is down; a man who only leaned the wrong way is on his heels; a hand out is a hand out */
-    if (m.down > 0.15) return DOWN;
+    if (m.down > 0.15) return m.down > 1.3 ? 'fall0' : 'fall';
     if (m.reach > 0) return 'reach';
     if (m.bite > 0) return 'stumble';
     if (crashing()) return run;
+    /* and before he bites, what he is doing is in his whole body: the lean, his
+       heels, his weight on your back. He faces you, so your right is his left. */
+    if (OWN && !DEFM && i === st.on && playing0() && haveBall() && !IN.holding) { var S = P.stanceOf(st); if (S.id === 'lean') return S.dir > 0 ? 'lean1-' : 'lean1'; if (S.id === 'push') return 'push'; if (S.id === 'back') return leg(a, 4) === 2 ? 'slide2' : 'heels'; }
     if (!DEFM && i === st.on && IN.holding && hyp(m.x - st.off[0].x, m.y - st.off[0].y) < 6) return 'block1';
     return a.sp > 9 ? run : a.sp > 1.5 ? 'slide' + leg(a, 4) : 'block0';
   }
@@ -1423,9 +1427,9 @@ function play(host, o){
     if (playing && !DEFM) for (var j = 1; j < 5; j++) { var d = drawn['off' + j]; if (d && (OWN ? P.passLook(st, j) : P.openOf(st, st.off[j])) > 0.3) { var u1 = W.u, e = Math.max(2 * u1, Math.round(d.h / 14)); W.rect(d.x - e / 2 - u1, d.top - e - 3 * u1, e + 2 * u1, e + 2 * u1, '#120c1a'); W.rect(d.x - e / 2, d.top - e - 2 * u1, e, e, '#3ecf8e'); } }
     /* WHAT THE MAN ON YOU IS DOING, over his head: an arrow the way he leans, ! for
        a hand at the ball, up as he backs off, down as he pushes back */
-    if (OWN && playing && !DEFM && haveBall() && !IN.holding) { var S = P.stanceOf(st), dd = drawn['def' + st.on]; if (dd) mark(S.id, S.dir, dd.x, dd.top - 4); root.setAttribute('data-stance', S.id); }
+    if (OWN && playing && !DEFM && haveBall() && !IN.holding) { var S = P.stanceOf(st), dd = drawn['def' + st.on]; if (dd) mark(S.id, S.dir, dd.x, dd.top - 4 * W.u); root.setAttribute('data-stance', S.id); }
     /* on defense: the beat the ball is there to be had */
-    if (DEFM && playing && st.kind === 'stop' && st.ai && st.ai.exposed > 0 && !st.shot && drawn.off0) mark('reach', 0, drawn.off0.x, drawn.off0.top - 4);
+    if (DEFM && playing && st.kind === 'stop' && st.ai && st.ai.exposed > 0 && !st.shot && drawn.off0) mark('reach', 0, drawn.off0.x, drawn.off0.top - 4 * W.u);
     if (md && playing && OWN) legs(md);
     /* the arrow goes while a shot is up: the ball is where it was */
     if (md && playing && !IN.holding) W.tri(md.x, md.top - 3 * W.u + (REDUCED ? 0 : Math.round(Math.sin(performance.now() / 180) * W.u)), 5, '#ffd166');
@@ -1445,21 +1449,24 @@ function play(host, o){
   }
   /* a mark over a man's head, a few whole pixels, dark round the edge */
   function mark(id, dir, x, y){
-    var n = Math.max(4, Math.round(Ly.man / 13)), i, c = { lean: '#ff9f6b', reach: '#ff4b4b', back: '#8ff0c2', push: '#ffd166' }[id];
+    var u = W.u, n = 6, i, c = { lean: '#ff9f6b', reach: '#ff4b4b', back: '#8ff0c2', push: '#ffd166' }[id];
     if (!c) return;
-    x = Math.round(x); y = Math.round(Math.max(Ly.top / Ly.cell + n * 2 + 2, y));
-    if (id === 'reach') { W.rect(x - 2, y - n * 2 - 1, 5, n * 2 + 2, '#120c1a'); W.rect(x - 1, y - n * 2, 3, n + 1, c); W.rect(x - 1, y - 3, 3, 3, c); return; }
-    if (id === 'push') { W.tri(x, y, n, c); return; }
-    if (id === 'back') { for (i = -1; i <= n; i++) W.rect(x - i - 1, y - n + i - 1, i * 2 + 3, 1, '#120c1a'); W.rect(x - n - 1, y - 1, n * 2 + 3, 2, '#120c1a'); for (i = 0; i < n; i++) W.rect(x - i, y - n + i, i * 2 + 1, 1, c); return; }
-    /* a lean: the arrow is on the side he is going to */
-    x += dir * n; for (i = -1; i <= n; i++) W.rect(dir > 0 ? x + n - i - 1 : x - n + i, y - n - i - 1, 2, i * 2 + 3, '#120c1a'); W.rect(dir > 0 ? x - 1 : x, y - n * 2 - 1, 2, n * 2 + 3, '#120c1a');
-    for (i = 0; i < n; i++) W.rect(dir > 0 ? x + n - 1 - i : x - n + 1 + i, y - n - i, 1, i * 2 + 1, c);
+    x = Math.round(x); y = Math.round(Math.max(Ly.top / Ly.cell + n * 2.4 * u, y));
+    /* rows (or columns) of one arrow, the dark ones first and a pixel bigger */
+    var r = function(a0, b0, w, h, col){ W.rect(x + a0 * u, y + b0 * u, w * u, h * u, col); };
+    if (id === 'reach') { r(-2, -n * 2 - 1, 5, n * 2 + 2, '#120c1a'); r(-1, -n * 2, 3, n + 1, c); r(-1, -3, 3, 3, c); return; }
+    for (var k = 0; k < 2; k++) for (i = k ? 0 : -1; i < (k ? n : n + 1); i++) {
+      var g = k ? 0 : 1, col = k ? c : '#120c1a', half = i + g;
+      if (id === 'back') r(-half, i - n, half * 2 + 1, 1, col);
+      else if (id === 'push') r(-half, -i - 1, half * 2 + 1, 1, col);
+      else r(dir * (n * 2 - 1 - i), -n - half, 1, half * 2 + 1, col);
+    }
   }
   /* THE LEGS, under your feet, while they are not full: green, gold, then red */
   function legs(md){
     var v = st.stamina; if (v == null || v > 0.97) return;
-    var w = Math.max(16, Math.round(md.h * 0.42)), x = Math.round(md.x - w / 2), y = Math.round(Math.min(md.fy + 5, Ly.h - 4));
-    W.rect(x - 1, y - 1, w + 2, 4, '#120c1a'); W.rect(x, y, Math.max(1, Math.round(w * v)), 2, st.tired || v < 0.25 ? '#ff4b4b' : v < 0.55 ? '#ffd166' : '#3ecf8e');
+    var u = W.u, w = Math.round(md.h * 0.42), x = Math.round(md.x - w / 2), y = Math.round(Math.min(md.fy + 5 * u, Ly.h - 4 * u));
+    W.rect(x - u, y - u, w + 2 * u, 4 * u, '#120c1a'); W.rect(x, y, Math.max(u, Math.round(w * v)), 2 * u, st.tired || v < 0.25 ? '#ff4b4b' : v < 0.55 ? '#ffd166' : '#3ecf8e');
   }
   /* which side of you the meter goes: the one with fewer men behind it, picked
      as the shot goes up and kept to the end, so it never hops across you */
