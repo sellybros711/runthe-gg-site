@@ -1697,7 +1697,10 @@ function warmList(K, DEFM, h){
     add(K.me, ST.concat(['block1', 'block2', 'reach']), [4, 3, 5], [0.8]); add(K.def, DR.concat(DRUN), [0, 1, 7], [1]);
     add(K.def, ['stand', 'ready'].concat(JOG), [4, 3, 5], far); add(mate, ST.concat(RUN.slice(0, 3)), [4, 5, 3], far);
   } else {
-    add(K.me, DR.concat(DRUN), [0], [1]); add(K.def, ST, [4], [0.8]); add(K.me, ['shot0', 'shot1', 'shot2', 'cross0', 'cross1', 'cross2'], [0], [1, 1.16]); add(K.me, ['shot3', 'shot4'], [0], [1.25]);
+    add(K.me, DR.concat(DRUN), [0], [1]); add(K.def, ST, [4], [0.8]);
+    /* what he shows you is painted before he shows it */
+    add(K.def, ['lean1', 'lean1-', 'heels', 'reach', 'stumble', 'push'], [4, 3, 5], [0.8]);
+    add(K.me, ['shot0', 'shot1', 'shot2', 'cross0', 'cross1', 'cross2'], [0], [1, 1.16]); add(K.me, ['shot3', 'shot4'], [0], [1.25]);
     /* what everybody else is in for most of it: the defense in its stance and
        on the run, your side jogging to its spots */
     add(K.def, ST, [4, 3, 5], [0.8, 0.52, 0.42, 0.62]); add(mate, ['stand', 'ready'].concat(JOG), [4, 3, 5], [0.52, 0.42, 0.34]); add(K.me, DRUN.slice(0, 6), [1, 7, 2, 6], [1]); add(K.def, RUN, [4, 3, 5, 0], [0.42, 0.52, 0.8]); add(mate, RUN, [0, 1, 7], [0.42, 0.52]);

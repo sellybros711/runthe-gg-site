@@ -2961,8 +2961,8 @@
       "sha": "f327e6ecb93f162a"
     },
     "/hoops/possession-ui.js": {
-      "v": "32",
-      "sha": "6927e69f04f8621f"
+      "v": "33",
+      "sha": "ef05cd566c3f92d0"
     },
     "ui.js": {
       "v": "7",
@@ -3583,8 +3583,8 @@
       "sha": "5a2305858ec2988c"
     },
     "possession-ui.js": {
-      "v": "32",
-      "sha": "6927e69f04f8621f"
+      "v": "33",
+      "sha": "ef05cd566c3f92d0"
     },
     "ticker.js": {
       "v": "5",
