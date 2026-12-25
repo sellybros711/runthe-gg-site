@@ -48,12 +48,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
+import { launch } from './build/browser.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
-const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
-const pw = createRequire('/opt/node22/lib/node_modules/')('playwright');
 
 const failures = [];
 let passed = 0;
@@ -113,7 +111,7 @@ const geom = (page) => page.evaluate(() => {
   };
 });
 
-const browser = await pw.chromium.launch({ executablePath: CHROME });
+const browser = await launch();
 
 // ── 1. the wide layout is football's shape ──────────────────────────────────
 section('1. a desktop gets picture left, wheel right, board full width');

@@ -1630,8 +1630,8 @@ function controls(spec, st){
       label(o.rn, o.tip || 'Press when he goes', o.btn);
       bar.hidden = true; cue.hidden = false; cue.classList.remove('now'); cueTx.textContent = o.wait || 'Read him';
       arm('react');
-      var t0 = performance.now(), cueAt = null, faked = 0;
-      (o.fakes || []).forEach(function(ms, i){ timers.push(setTimeout(function(){ faked++; if (o.onFake) o.onFake(i); S.cue('squeak'); }, ms)); });
+      var t0 = performance.now(), cueAt = null;
+      (o.fakes || []).forEach(function(ms, i){ timers.push(setTimeout(function(){ if (o.onFake) o.onFake(i); S.cue('squeak'); }, ms)); });
       timers.push(setTimeout(function(){
         cueAt = performance.now();
         if (o.onCue) o.onCue();
@@ -1641,7 +1641,8 @@ function controls(spec, st){
       }, o.at));
       cur.press = function(timeout){
         if (timeout === true) return finish(-0.7, 'Too late', 'b');
-        if (cueAt == null) return finish(-0.8, faked ? 'Bit on the fake' : 'Too early', 'b');
+        /* when, not how it went: "Bit on the fake" was said over a lob he then threw down */
+        if (cueAt == null) return finish(-0.8, 'Too early', 'b');
         var ms = performance.now() - cueAt + (REDUCED ? -200 : 0);
         var q = reactTouch(ms, o.rating || 60);
         var gr = grade(q);

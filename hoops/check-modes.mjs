@@ -28,6 +28,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { pageSource } from './build/page-source.mjs';
+import { launch } from './build/browser.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
@@ -767,8 +768,6 @@ section('6. the copy and the SQL agree with the constants');
 // ── 7. the page ─────────────────────────────────────────────────────────────
 if (!QUICK) {
   section('7. the page, all three modes, the board stood in for');
-  const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
-  const pw = createRequire('/opt/node22/lib/node_modules/')('playwright');
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
   const posts = [];
   const escaped = [];
@@ -813,7 +812,7 @@ if (!QUICK) {
     return route.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream',
       body: fs.readFileSync(f) });
   }
-  const browser = await pw.chromium.launch({ executablePath: CHROME });
+  const browser = await launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   await ctx.addInitScript(() => {
     try { localStorage.setItem('rtf.guide.v1', '1'); } catch (e) {}

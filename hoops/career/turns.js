@@ -12,6 +12,10 @@ let GREEN = null;
    The draw is still made, so the stream does not move. Only the possession
    sets it, and the simulator sends nothing. */
 let LOST = false;
+/* HOW IT ENDED, in the possession's word (extra.how): a steal, a charge, the
+   clock, a foul, or a man who shot before the double got to him. It picks the
+   words (LOST_SAY, season.js) and moves no draw. */
+let HOW = null;
 /* WHAT THE PLAYED SHOT WAS WORTH. extra.pts is the possession's (possession.js
    PTS, off the zone it went up from), so a line that says the points says the
    ones the court played. Only the possession sets it; with nothing sent, the
@@ -33,7 +37,9 @@ function choose(L, i, extra) {
     ? extra.touches.map((t) => clamp(+t, -1, 1)) : null;
   const rng = rngAt(L, 'pick:' + card.key + ':' + i);
   TRADED = null;
+  RESET = null;
   LOST = !!(extra && extra.lost === true);
+  HOW = extra && typeof extra.how === 'string' ? extra.how : null;
   PTS_PLAYED = extra && (extra.pts === 2 || extra.pts === 3) ? extra.pts : null;
   GREEN = extra && (extra.green === true || Array.isArray(extra.greens)) ? { one: extra.green === true && touch >= 1, ft: Array.isArray(extra.greens) ? extra.greens.map((g, j) => g === true && touches && touches[j] >= 1) : null } : null;
   const before = snapshot(L);
@@ -70,7 +76,7 @@ function choose(L, i, extra) {
   /* A Game 7 closes its series here, not in a step. */
   if (card.id === 'clutch') dealBeats(L, 'po');
   text = say(L, text);
-  tradeBeat(L, beats, card.id === 'deadline' ? 'deadline' : card.id);
+  tradeBeat(L, beats, card.id === 'deadline' ? 'deadline' : card.id, before.m.trust);
   headlines(L, beats);
   sayAll(L, beats);
   const after = snapshot(L, before.m.morale);
@@ -86,8 +92,10 @@ function choose(L, i, extra) {
   if (made != null) res.made = made;
   if (won != null) res.won = won;
   if (shots) res.shots = shots;
+  if (LOST) res.lost = true;
   /* A lost ball is this answer's alone. */
   LOST = false;
+  HOW = null;
   PTS_PLAYED = null;
   L.last = { title: card.title, label: opt.label, text, tone, diff: res.diff };
   return res;
@@ -128,6 +136,7 @@ function step(L) {
   if (L.retired) return { beats: [] };
   if (L.pending.length) return { beats: [], blocked: true };
   TRADED = null;
+  RESET = null;
   const beats = [];
   L.steps++;
   switch (L.phase) {
@@ -535,6 +544,7 @@ function act(L, id) {
   if (!L.flags.acts || L.flags.acts.y !== L.year) L.flags.acts = { y: L.year };
   L.flags.acts[id] = 1;
   const before = snapshot(L);
+  RESET = null;
   if (open.cost) L.cash = round2(L.cash - open.cost);
   if (open.cost >= 0.5) tw(L).spent = (tw(L).spent || 0) + 1;
   const text = say(L, a.run(L, rngAt(L, 'act:' + id)));
@@ -542,5 +552,9 @@ function act(L, id) {
   sayAll(L);
   const res = { title: nm, label: nm, text, tone: '', diff: diffOf(before, snapshot(L, before.m.morale)), also: alsoOf(before, snapshot(L)) };
   L.last = res;
-  return res;
+  /* a move that takes him to a new club says the coach starts over, like any
+     signing. On what is handed back only: what is saved is as it was. */
+  const beats = [];
+  resetBeat(L, beats, before.m.trust);
+  return beats.length ? Object.assign({}, res, { beats }) : res;
 }

@@ -412,8 +412,8 @@ function coachCarousel(L, beats) {
       beats && beats.push({ kind: 'coach', text: txt, tone: '' });
       logIt(L, txt, '');
       const was = L.m.trust;
-      L.m.trust = 50;
-      if (beats && was !== 50) beats.push(whyBeat('trust', 'Coach trust', was, 50, dot('You start fresh with ' + m.in.n)));
+      L.m.trust = TRUST_START;
+      if (beats && was !== TRUST_START) beats.push(whyBeat('trust', 'Coach trust', was, TRUST_START, dot('You start fresh with ' + m.in.n)));
     }
   }
   const wire = moves.filter((m) => m.c !== L.team);

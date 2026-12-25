@@ -688,7 +688,8 @@ function frontOf(st, m){
    Your shot's touch is the release and how open you were; a teammate's is
    how open the man you found was. A ball that never got to a shot is lost.
    A shot also says what it was worth (extra.pts, off PTS), so the card's
-   words say the number the court played: a pull-up three is never "two". */
+   words say the number the court played: a pull-up three is never "two". A
+   lost ball says how it was lost (extra.how), for the same reason. */
 var PTS = { three: 3, mid: 2, rim: 2 };
 function answerOf(card, st){
   if (st.side === 'def') return answerDef(card, st);
@@ -720,7 +721,7 @@ function answerOf(card, st){
   if (e.kind === 'shot' && e.who === 0 && e.fin === 'floater') touch = clamp(touch - 0.1, -1, 1);
   var extra = { touch: green ? 1 : touch };
   if (green) extra.green = true;
-  if (lost) extra.lost = true;
+  if (lost) { extra.lost = true; extra.how = e.kind === 'clock' ? 'clock' : e.how; }
   if (e.kind === 'shot' && PTS[e.zone]) extra.pts = PTS[e.zone];
   return { i: i, extra: extra, end: e };
 }
@@ -1033,7 +1034,9 @@ function answerDef(card, st){
   var extra = {};
   if (kind === 'block' && i === 1) return { i: 1, extra: extra, end: e };
   extra.touch = lost ? -1 : clamp(touch, -1, 1);
-  if (lost) extra.lost = true;
+  if (lost) { extra.lost = true; extra.how = e.how; }
+  /* the double was sent and he shot before it got there */
+  else if (st.doubled && !e.doubled) extra.how = 'solo';
   return { i: i, extra: extra, end: e };
 }
 /* bots for the checks: a defender who does it right, and ones who do not */
