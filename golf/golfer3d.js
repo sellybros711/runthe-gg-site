@@ -1719,11 +1719,11 @@
         HP.brim(H*0.3,H*1.8,0.8,felt,{r0:rh,curl:(L,u)=>-H*0.2*u*u,tex:TEX.stars(felt,star)})],
         {tilt:0.1,R:H*2.8,cy:H*1.2}) ]; },
     // a party hat: a striped cone on top of the head with a pompom
-    party(M,c){ const H=M.hr, y=cx(c,0,'#f2c53d'), w=cx(c,1,'#e8e8e8'), b=cx(c,2,'#3a9bd9'), pk=cx(c,3,'#ec5aa8');
+    party(M,c){ const H=M.hr, y=cx(c,0,'#f2c53d'), w=cx(c,1,'#e8e8e8'), b=cx(c,2,'#3a9bd9'), pk=cx(c,3,'#ec5aa8'), up=M.hairStyle==='afro'?H*0.42:0;   // on an afro it sits on the hair, not down in it
       return [hatSolid(M,[
-        HP.crown(H*0.6,H*2.3,H*0.8,H*0.05,y,{rr:0.3,tex:L=>{ const v=((Math.floor((L.th/Math.PI*3+L.y*0.35)%3)+3)%3); return [[y,b,pk][v],0]; }}),
-        HP.ball(0,H*2.33,0,1.8,w,{k:0.5})],
-        {tilt:-0.15,R:H*2.0,cy:H*1.4}) ]; },
+        HP.crown(H*0.6+up,H*2.3+up,H*0.8,H*0.05,y,{rr:0.3,tex:L=>{ const v=((Math.floor((L.th/Math.PI*3+L.y*0.35)%3)+3)%3); return [[y,b,pk][v],0]; }}),
+        HP.ball(0,H*2.33+up,0,1.8,w,{k:0.5})],
+        {tilt:-0.15,R:H*2.0,cy:H*1.4+up}) ]; },
     // an elf's hat: a soft cone flopping back to a bell, over a folded cuff cut in points
     elf(M,c){ const H=M.hr, rh=hairR(M), gr=cx(c,0,'#39b56b'), cuff=cx(c,2,'#f2ecd6');
       return [hatSolid(M,[
@@ -1760,6 +1760,7 @@
     beret(M,c){ const H=M.hr, rh=hairR(M), wool=cx(c,0,'#d23a34'), dk=cx(c,1,'#1a1a1f');
       return [hatSolid(M,[
         HP.egg(-H*0.05,H*0.78,H*0.2,H*1.28,H*0.32,H*1.3,wool,{}),
+        HP.egg(0,0,0,rh+0.3,rh+0.3,rh+0.1,wool,{cut:L=>H*0.46-L.y}),   // the cloth from the band up to the crown, so the head never shows between them
         HP.band(H*0.48,rh*0.98,0.75,wool,{k:1.6}),
         HP.stick(0,H*1.05,H*0.2,0,H*1.25,H*0.2,0.45,dk,{})],
         {tilt:0.12,R:H*1.9}) ]; },
@@ -2144,6 +2145,7 @@
       const roofD=L=>(Math.abs(L.s)+(L.y-ya))*0.7071, sway=L=>0.5*Math.sin(L.s*2.4);
       return [hatSolid(M,[
         HP.crown(H*0.28,H*0.7,rh,rh*0.98,gb,{rr:0.8}),
+        HP.egg(0,0,0,H*1.05,H*1.09,H*1.05,gb,{cut:L=>H*0.5-L.y}),   // the ground the house stands on, over the top of the head
         HP.band(H*0.62,rh*0.96,0.8,ice,{}),
         wcP(gb,[0,(y0+ya)/2,0,10],L=>Math.max(Math.abs(L.a)-ha,Math.abs(L.s)-hs,y0-L.y,roofD(L))-0.2,{}),
         wcP(ice,[0,ya-3,0,11],L=>Math.max(roofD(L)-1.1,-roofD(L)-0.2,Math.abs(L.a)-ha-0.9,(ya-hs-1.4+sway(L))-L.y),{}),
@@ -2586,8 +2588,11 @@
       const d=norm(sub(p,prev)), sd=norm(cross(d,look)); out.push(ellipsoid(sc(add(p,prev),0.5),[d,sd,norm(cross(d,sd))],[hr*0.09+0.5,w,0.4],X(j>6?(P.F||'#ff9a78'):(P.R||'#e8402e')),{gloss:2}));
       out.push(capsule(prev,p,0.2,X(P.D||'#a02018'),{noCast:1})); prev=p; }
     return out; }
-  // the course golfer's lining under a cone hat, from the brim up: [which of the hat's own colours, from, to] on the head
-  const HAT_LINING={ santa:[[0,0.3,0.62],[1,0.62,9]], elf:[[0,0.33,0.44],[2,0.44,0.66],[0,0.66,9]] };
+  // the course golfer's lining under a hat that sits on the hair, from the brim up: [which of the hat's own colours, from, to]
+  // on the head, and for the party hat's three stripes from, to across it
+  const HAT_LINING={ santa:[[0,0.3,0.62],[1,0.62,9]], elf:[[0,0.33,0.44],[2,0.44,0.66],[0,0.66,9]],
+    wizard:[[1,0.28,0.46],[0,0.46,9]], witch:[[0,0.3,0.76],[3,0.76,0.87],[0,0.87,9]], beret:[[0,0.12,0.22],[1,0.22,0.33],[0,0.33,0.985],[1,0.985,9]],
+    party:[[0,0.55,0.62],[1,0.62,0.72],[2,0.72,9,-9,-0.13],[0,0.72,9,-0.13,0.34],[3,0.72,9,0.34,9]] };
   function draw(look,aimDeg,kind,poseKey){
     if(kind==='walk'){ setEl(MO?MO.EL:WALK_EL); try{ return draw0(look,aimDeg,kind,poseKey); } finally{ setEl(26); } }
     return draw0(look,aimDeg,kind,poseKey); }
@@ -2613,15 +2618,17 @@
     if(MO&&novel==='knight') M.noHair=true;   // the great helm covers every hair
     const parts=M.parts.concat(hairHat(M,L,closed));
     if(novel){ const cfg=HAT3D[novel]||{}, pal=PXG_HERITAGE_HAT_PAL[novel]||null;
-      if((MO||HAT_COURSE[novel])&&HAT_MODEL[novel]) parts.push(...HAT_MODEL[novel](M,hatColours(PXG_HATS[novel],pal,P),pal||{}));
+      if((MO||HAT_COURSE[novel])&&HAT_MODEL[novel]) { parts.push(...HAT_MODEL[novel](M,hatColours(PXG_HATS[novel],pal,P),pal||{}));
+        // the course hair stops short of the gingerbread hat's ledge behind, and a strip of bare head showed: the hair runs up under it
+        if(!MO&&novel==='gingerhouse'){ const {hc,look:g,hup,Lf,hr}=M; parts.push(ellipsoid(hc,[g,hup,Lf],[hr*1.03,hr*1.05,hr*1.03],'hair',{gloss:1,bias:-.08,cut:l=>l[0]<0.22&&l[1]>0.05&&l[1]<0.34})); } }
       else if(cfg.ring) parts.push(...haloParts(M,Object.assign({},P,pal||{})));
       else { const hv=hull(PXG_HATS[novel],ch=>{ if('sjxhi'.indexOf(ch)>=0&&!(pal&&pal[ch])) return null;   // the face and hair under a brim are the model's own
           return roleFor(ch,pal,P,false); },M,cfg); parts.push(hv);
-        // the Santa and Elf Hats' art has no cloth at some sides, so the hair stood through them: a lining in the hat's own
+        // these hats' art has no cloth at some sides, and is no wider than a plain head, so the hair stood through them: a lining in the hat's own
         // colours, just over the hair and under the hat, shows there instead, and a tuft (a swoop, spikes) lies flat under it
         if(HAT_LINING[novel]){ const {hc,look:g,hup,Lf,hr}=M, k=hr*(Math.max(1.055,M.hairK)+0.03), col=hatColours(PXG_HATS[novel],pal,P);
           for(let i=parts.length-1;i>M.parts.length;i--) if(parts[i].k==='e'&&parts[i].mat==='hair') parts.splice(i,1);   // the first is the head of hair itself
-          for(const [c,lo,hi] of HAT_LINING[novel]) parts.push(ellipsoid(hc,[g,hup,Lf],[k,k*1.02,k],col[c],{gloss:1,cut:l=>l[1]>lo&&l[1]<=hi})); }
+          for(const [c,lo,hi,s0,s1] of HAT_LINING[novel]) parts.push(ellipsoid(hc,[g,hup,Lf],[k,k*1.02,k],col[c],{gloss:1,cut:l=>l[1]>lo&&l[1]<=hi&&(s0==null||(l[2]>s0&&l[2]<=s1))})); }
         // the profile head is a little shorter than the model's, so a closed hat's crown is domed over the top
         if(closed&&hv.crownRole&&!cfg.flat){ const {hc,look:g,hup,Lf,hr}=M, cut=Math.max(-0.2,hv.brimU/(hr*1.07));
           parts.push(ellipsoid(add(hc,sc(hup,0.3)),[g,hup,Lf],[hr*1.07,hr*1.07,hr*1.06],hv.crownRole.m,{dt:hv.crownRole.dt||0,gloss:1,cut:l=>l[1]>cut})); } } }
