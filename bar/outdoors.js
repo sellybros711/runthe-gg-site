@@ -2,7 +2,7 @@
  *
  * The owner, 2026-12-22: "We need alot more detail and refined furniture and decorations", and of the street before it:
  * "the scenery needs to have the exact same design treatment as the bar". (WHY.md) */
-import { WOOD, PLAIN, CROSS, STONE } from './props.js?v=53';
+import { WOOD, PLAIN, CROSS, STONE } from './props.js?v=54';
 
 const Q = Math.PI / 2, IRON = 0x1c1d21, STEEL = 0xaab0b8;
 
