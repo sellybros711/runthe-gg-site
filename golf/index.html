@@ -37396,7 +37396,7 @@ function p18Hero(key){
    name can run, and where the flag goes, which is always the gap between the golfer and the card. p18Scene then paints
    the hole AROUND those places, in the golfer's own pixels and the course's biome colours, so nothing ever covers the
    flag. It is a picture, not a hole: it decides nothing about the round. Nothing here runs on a phone. */
-const P18_BIG_MAX=2.2, P18_CARD_W=464;
+const P18_BIG_MAX=2.2, P18_CARD_W=464, P18_SIG_MAX=264;   // P18_SIG_MAX: the tallest a signature hole picture gets
 function p18Wide(){ return innerWidth>=900; }
 function p18Layout(){
   let ad=0; try{ if(document.body.classList.contains('rtg-sticky-on')) ad=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-ad-h'))||0; }catch(e){}
@@ -37538,8 +37538,15 @@ function p18Stage(){
   v('--p18nf','100px'); v('--p18sig','104px'); const w=name.offsetWidth/100||1, x=Math.max(28,L.W*.045), card=root.querySelector('.p18card').getBoundingClientRect(), cardT=innerHeight-L.ad-L.H*.032-card.height, y=root.querySelector('.p18ht').offsetTop;
   let nf=Math.min(L.H*.135,(L.W-x-L.pad-Math.min(1.5,L.k)*48-Math.max(20,L.W*.018))/w); if(y+30*Math.min(1.4,L.k)+nf>cardT-14) nf=Math.min(L.H*.135,(L.cardL-x-30)/w);
   v('--p18nf',Math.floor(nf)+'px');
-  // a tall window (or a guest, who has no streak row) gives its spare height to the signature hole pictures
-  v('--p18sig',Math.round(104+Math.max(0,Math.min(96,(cardT-y-nf-L.k*110)/L.k)))+'px'); v('--p18nx',Math.round(x)+'px');
+  // the card's spare height goes to the signature hole pictures. Under a long name the card stops at the name. A short name
+  // (Gale Harbor) ends left of the card and leaves the sky over it empty, so there the card climbs to just under the ?,
+  // and a short window shows the pictures too (.p18up) when there is room for them
+  const gap=14*L.k; let room=(cardT-y-nf-L.k*110)/L.k;
+  root.classList.remove('p18up');
+  if(x+w*nf<=L.cardL-gap){ root.classList.add('p18up');
+    room=(innerHeight-L.ad-L.H*.032-root.querySelector('.p18card').getBoundingClientRect().height-root.querySelector('.p18help').getBoundingClientRect().bottom-gap)/L.k;
+    if(room<0) root.classList.remove('p18up'); }
+  v('--p18sig',Math.round(104+Math.max(0,Math.min(P18_SIG_MAX-104,room)))+'px'); v('--p18nx',Math.round(x)+'px');
   let cv; try{ cv=p18Scene(key,L); }catch(e){ console.warn('Play 18 picture failed', e); return; }   // a picture never takes the screen down
   const box=root.querySelector('.p18wide'); box.textContent=''; box.appendChild(cv); box.insertAdjacentHTML('beforeend',p18Live(key,L)); }
 // a resize is laid out once it settles, as a new size paints a new picture
@@ -37667,8 +37674,9 @@ function p18StyleOnce(){ if(document.getElementById('p18-css')) return; const st
   .p18card{display:block;padding:14px 14px 10px;border-radius:28px;background:rgba(5,18,13,.74);border:1px solid rgba(244,232,214,.18);box-shadow:0 24px 60px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
   .p18card .p18goal{margin-top:0} .p18card .p18lab{margin:12px 4px 7px} .p18watch{margin:10px 4px 0;color:rgba(244,232,214,.82)}
   .p18sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  /* the pictures are 630 x 762: past 215px tall they grow with the button, so none runs out before its foot */
   .p18sigs button{position:relative;height:var(--p18sig,104px);border-radius:14px;overflow:hidden;border:1px solid rgba(244,232,214,.22);padding:0;background:#17301f;color:#fff;cursor:pointer}
-  .p18sigs i{position:absolute;inset:0;background-size:128% auto;background-position:50% 6%;image-rendering:pixelated;transition:transform .2s}
+  .p18sigs i{position:absolute;inset:0;background-size:max(128%,calc(var(--p18sig,104px)*.86)) auto;background-position:50% 6%;image-rendering:pixelated;transition:transform .2s}
   .p18sigs button:hover i{transform:scale(1.07)} .p18sigs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .p18sigs span{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:baseline;justify-content:space-between;padding:16px 9px 5px;font:800 12px var(--body);background:linear-gradient(180deg,rgba(4,14,9,0),rgba(4,14,9,.85))}
   .p18sigs b{font:400 23px/1 var(--display);color:var(--gold)} .p18sigt{display:none!important}
@@ -37679,7 +37687,7 @@ function p18StyleOnce(){ if(document.getElementById('p18-css')) return; const st
   .card:has(>.scr-dailyprev)+.foot{position:relative;z-index:2;width:max-content;max-width:94vw;margin:24px auto 0;padding:12px 22px;border-radius:20px;background:rgba(5,18,13,.84)}
   .p18sbox{zoom:var(--p18k,1);max-height:calc(86vh/var(--p18k,1))}
 }
-@media(min-width:900px) and (max-height:779px){ .p18sigs{display:none} .p18sigt{display:flex!important} }
+@media(min-width:900px) and (max-height:779px){ .p18:not(.p18up) .p18sigs{display:none} .p18:not(.p18up) .p18sigt{display:flex!important} }
 @keyframes p18wave{50%{transform:translateY(1px)}}
 @media(prefers-reduced-motion:reduce){ .p18flag g{animation:none} }
 @media(max-height:760px){ .p18hero{height:196px} .p18name{font-size:30px} .p18goal>*{padding:9px 14px} .p18gv{font-size:30px} .p18lab{margin:10px 2px 6px} .p18stk{padding:8px 12px 10px} .p18stkh{margin-bottom:6px} .p18foot{padding-top:8px} .p18sub{margin-top:6px} }
