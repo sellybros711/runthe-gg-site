@@ -1,10 +1,12 @@
 /* Run The Floor: the men on the court, as a retro sprite set.
  *
  * THE OWNER'S CALL (2026-12-24): the players on the court should look a lot
- * more like a retro video game. The rig in baller.js still draws every room,
- * the front page, the Locker and the shop, and nothing here touches it. This
- * file draws the same men for the court: a possession (possession-ui.js) and
- * the court moments (court.js), through the camera in court3p.js.
+ * more like a retro video game. This file draws them for the court: a
+ * possession (possession-ui.js) and the court moments (court.js), through the
+ * camera in court3p.js. roomman.js draws the same man off it, in the rooms, on
+ * the front page and in the Locker (the owner, 2026-12-24): street clothes, a
+ * suit, the idles. It hands its poses and its clothes in through poseOf and
+ * wearer(), and nothing here changes for a man who is on the court.
  *
  * WHAT MADE THE OLD MEN NOT READ AS RETRO, on the court:
  *   - the proportions of a mannequin: a small head and thin arms, so at 60
@@ -235,6 +237,7 @@ function cycle(names, half){
 /* a pose with a dash after it is that pose the other way round (run0- is his
    left): the ball changes hands on a crossover */
 function poseOf(name){
+  if (name && typeof name === 'object') return name;   /* a pose worked out by roomman.js, in the same numbers */
   if (POSES[name]) return POSES[name];
   var s = String(name || '');
   if (s.indexOf('>') > 0) { var ab = s.split('>'); return POSES[name] = mix(poseOf(ab[0]), poseOf(ab[1]), 0.5); }
@@ -304,6 +307,7 @@ function kit(look, o){
   /* the sole and the stripe stand off the shoe: pale on a dark one, the club's on a pale one */
   add('sole', cc('cshoes', 1, lum(rgb(shoe)) > 0.62 ? (lum(rgb(c1)) > 0.7 ? trim : c1) : '#f0efe8'));
   add('sock', cc('csocks', 0, '#ecebe4'));
+  if (o.room && cw && cw.cshoes) add('strim', cc('cshoes', 1, '#16181f')), R.sole = R.strim, add('sole2', cc('cshoes', 2, '#e8e2d4'));
   var gear = { sock: cw && cw.csocks ? { high: 0.34, crew: 0.6, low: 0.84 }[cw.csocks.k] || 0.6 : 0.6, top: cw && cw.cshoes ? cw.cshoes.k : 'sneaker' };
   if (face) {
     var band = cw && cw.band ? cc('band', 0, '#f2f2f0') : L.band !== 'none' ? (L.band === 'club' ? trim : fixed[L.band]) : null;
@@ -316,8 +320,12 @@ function kit(look, o){
     if (cw && cw.wrist) { add('wrist', cc('wrist', 0, '#f2f2f0')); gear.wrist = 1; }
     if (cw && cw.under) { add('under', cc('under', 0, '#1d1f24')); gear.under = cw.under.k; }
     if (cw && cw.ankle) { add('ankle', cc('ankle', 0, '#1d1f24')); gear.ankle = 1; }
-    if (cw && cw.goggles) { add('glass', cc('goggles', 0, '#1d1f24')); gear.goggles = 1; }
+    if (cw && cw.goggles) { add('glass', cc('goggles', 0, '#1d1f24')); gear.goggles = 1; if (o.room) add('lens', cc('goggles', 1, '#b9d8f0')); }
+    if (cw && cw.tape) { add('tape', cc('tape', 0, '#f4f2ec')); gear.tape = 1; }
+    if (cw && cw.guard) { add('guard', cc('guard', 0, '#f4f2ec')); gear.guard = 1; }
   }
+  /* what he wears off the court (roomman.js): a colour to a row, by name */
+  if (o.rows) for (var rn in o.rows) add(rn, o.rows[rn]);
   var ink = pal.length; pal.push(pack(INK));
   var halo = pal.length; pal.push(pack([255, 226, 150]));
   /* how the shirt is cut: a panel down the side, two lines of piping, or a
@@ -326,6 +334,8 @@ function kit(look, o){
   var bd = { lean: -0.09, standard: 0, strong: 0.13 }[L.build] || 0, ht = L.ht || 79, wt = L.wt ? clamp((L.wt - (195 + (ht - 75) * 8)) / 120, -0.25, 0.35) : 0;
   var K = { id: ++KITS, key: '', look: L, S: S, pal: pal, R: R, ink: ink, halo: halo, hero: !!o.hero, cut: ch % 3, gear: gear, faceless: !face, num: String(o.num == null || o.num === 0 && !face ? '' : o.num), beard: face ? L.beard : 'none', hair: face ? L.hair : 'bald',
     tall: ht / 79, wide: (1 + bd + wt * 0.5) * S.wide, limb: 1 + bd * 0.9 + wt * 0.35 };
+  if (o.st) K.st = o.st;
+  if (o.room) K.room = 1;
   K.key = JSON.stringify([L, c1, c2, K.num, o.faceless ? 1 : 0, o.age >= 33 ? o.age : 0, face ? cw : null, o.hero ? 1 : 0]);
   return K;
 }
@@ -350,14 +360,16 @@ function bones(K, name){
   var y = function(v){ return v > 40 ? 40 * lg + (v - 40) * t : v * lg; };   /* a longer leg lifts everything over it */
   var hip = [p.hip[0], p.hip[1] * lg, p.hip[2]], a = p.lean * Math.PI / 180, b = p.side * Math.PI / 180;
   var up = [Math.sin(b), Math.cos(a) * Math.cos(b), Math.sin(a)], along = function(k){ return plus(hip, up, k); };
-  var TL = 20.5 * t, neck = along(TL + 1.4), sh = 8.3 * w, tilt = Math.sin(b) * 0.6;
+  var TL = 20.5 * t + (p.rise || 0), neck = along(TL + 1.4), sh = 8.3 * w, tilt = Math.sin(b) * 0.6;
   var head = [neck[0] + up[0] * S.head * 0.9, neck[1] + S.head * 0.98 - (p.nod || 0) * 0.35, neck[2] + up[2] * S.head * 0.5 + 0.6 + (p.nod || 0) * 0.7];
-  var J = { hip: hip, up: up, neck: neck, head: head, arms: {}, legs: {}, TL: TL, ball: p.ball || 0, open: !p.ball && !!p.open, mood: p.mood || 0, ph: p.ph || 0, puff: p.puff || 0 };
+  var J = { hip: hip, up: up, neck: neck, head: head, arms: {}, legs: {}, TL: TL, ball: p.ball || 0, open: !p.ball && !!p.open, mood: p.mood || 0, blink: p.blink || 0, ph: p.ph || 0, puff: p.puff || 0 };
   [1, -1].forEach(function(s){
-    var h = s > 0 ? p.rh : p.lh, f = s > 0 ? p.rf : p.lf, top = along(TL * 0.93), so = [top[0] + s * sh, top[1] - s * tilt * sh * 0.5, top[2]];
+    var h = s > 0 ? p.rh : p.lh, f = s > 0 ? p.rf : p.lf, top = along(TL * 0.93 - (K.slope || 0)), so = [top[0] + s * sh, top[1] - s * tilt * sh * 0.5, top[2]];
     /* a hand that goes up lifts the shoulder with it */
     var hy = y(h[1]) + (hip[1] - y(p.hip[1])); if (hy > so[1] + 6) so = [so[0] - s * 0.8, so[1] + 1.8, so[2]];
     var A = bend(so, [h[0] * (0.6 + 0.4 * w), hy, h[2]], 10.6 * t, 10.4 * t, hy > so[1] + 4 ? [s * 1, 0.1, 0.25] : [s * 0.75, -0.5, -0.8]);
+    /* an arm given joint by joint (an idle, roomman.js), from the shoulder */
+    var X = p.arm && p.arm[s]; if (X) { if (X.up) so = [so[0] - s * 0.8, so[1] + 1.8, so[2]]; A = { mid: plus(so, X.el, 1), end: plus(so, X.hand, 1) }; }
     J.arms[s] = { sh: so, el: A.mid, hand: A.end };
     var ho = [hip[0] + s * 4.1 * w, hip[1] - 1, hip[2]], ft = [f[0], f[1] * lg + 3.4 * S.foot, f[2]];
     var G2 = bend(ho, ft, 15 * lg, 14.6 * lg, [s * 0.28, 0, 1]);
@@ -402,6 +414,7 @@ function paint(K, name, dir, h){
   dir = ((dir % 8) + 8) % 8; h = Math.min(h, MAXH);
   var J = bones(K, name), s = h / S.top, sn = SIN[dir], cs = COS[dir], R = K.R, gear = K.gear, lm = K.limb, i;
   var ax = Math.ceil(35 * s) + 4, w = Math.min(MW, ax * 2 + 1), ay = Math.min(MH - Math.ceil(16 * s) - 4, Math.ceil(104 * s) + 4), hh = Math.min(MH, ay + Math.ceil(15 * s) + 4), n = w * hh, bx0 = w, bx1 = 0, by0 = hh, by1 = 0;
+  if (sn === undefined) { sn = Math.sin(dir * Math.PI / 4); cs = Math.cos(dir * Math.PI / 4); }   /* between two of the eight: the rooms' corner */
   G.fill(0, 0, n);   /* a depth is only read where something has been drawn */
   var fine = s > 1.15;
   /* his own space to the screen's: x right, y down in pixels, z to us */
@@ -447,6 +460,29 @@ function paint(K, name, dir, h){
       } }
   };
 
+  /* a stack of slices from A to B2, each an oval as deep as he is: a shirt that
+     hangs, a jacket, a coat's skirt. prof(t) is half its width, half its depth
+     and how far in front of what is under it it is held; mat(X, F, t, front) its colour, X across his back and F to his
+     front; fold the push on the light. The jersey below is one written out. */
+  var slab = function(A, B2, prof, mat, g, fold, near){
+    var a = V(A), b = V(B2), rows = Math.max(1, a[1] - b[1]), y0 = Math.max(1, Math.floor(b[1])), y1 = Math.min(hh - 2, Math.ceil(a[1]));
+    for (var y = y0; y <= y1; y++) {
+      var t = clamp((a[1] - y - 0.5) / rows, 0, 1), q2 = prof(t), hw = q2[0], hd = q2[1], hs = Math.sqrt(hw * hw * cs * cs + hd * hd * sn * sn), half = hs * s, mid = a[0] + (b[0] - a[0]) * t, zc = a[2] + (b[2] - a[2]) * t, dep = Math.sqrt(hd * hd * cs * cs + hw * hw * sn * sn) * s, ea = hw * cs / hs, eb = hd * sn / hs;
+      var x0 = Math.max(1, Math.floor(mid - half)), x1 = Math.min(w - 2, Math.ceil(mid + half));
+      for (var x = x0; x <= x1; x++) {
+        var u = (x + 0.5 - mid) / half; if (u <= -1 || u >= 1) continue;
+        var q = Math.sqrt(1 - u * u), X = hw * (u * ea + q * eb), F = hd * (u * eb - q * ea), k = y * w + x, z = zc + q * dep + ((near || 0) + (q2[2] || 0)) * s; if (G[k] && z <= Z[k]) continue;
+        var c = mat(X, F, t, F > 0); if (c < 0) continue;
+        var d = u * LX + (t > 0.86 ? 0.5 : 0.05) * LY + q * LZ; if (fold) d += fold(X, F, t, F > 0);
+        Z[k] = z; G[k] = g; C[k] = c + toneOf(d);
+        if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y;
+      }
+    }
+  };
+
+  /* off the court he is dressed by roomman.js, with the same solids */
+  var W = K.st && WEARER ? WEARER({ K: K, J: J, V: V, R: R, s: s, cs: cs, sn: sn, fine: fine, limb: limb, ball: ball, slab: slab, over: null }) : null;
+  if (W) { W.body(); arms(K, J, limb, ball, s, fine); W.arms(); } else {
   legs(K, J, limb, ball, s, cs, sn, fine);
 
   /* THE SHIRT: a stack of slices from his waist to his shoulders, each an oval
@@ -488,10 +524,13 @@ function paint(K, name, dir, h){
     }
   }
   arms(K, J, limb, ball, s, fine);
+  }
   /* what is drawn on him after everything: a face. Only where the part it is on
      is what we see, so an arm across it covers it */
   var over = function(x, y, c, g){ x = Math.round(x); y = Math.round(y); if (x > 0 && y > 0 && x < w - 1 && y < hh - 1 && G[y * w + x] === g) C[y * w + x] = c; };
   head(K, J, V, limb, ball, over, s, cs, sn, R, fine);
+  if (W) W.head(over);
+  if (K.extra) K.extra({ K: K, J: J, V: V, R: R, s: s, cs: cs, sn: sn, fine: fine, limb: limb, ball: ball });   /* a ball or a trophy in his hands */
 
   /* THE SECOND PASS, once over the box he fills */
   var out = OUT, pal = K.pal, ink = pal[K.ink], th = 1.7 * s, cast = Math.max(1, Math.round(1.1 * s)), cs1 = Math.max(1, Math.round(0.55 * s)), rimw = s > 2.9 ? 2 : 1, rim = s > 0.8;
@@ -549,7 +588,7 @@ function legs(K, J, limb, ball, s, cs, sn, fine){
       }
       return R.shoe;
     }, g + 2, null, fine ? function(t, ex, ey){ return t > 0.78 ? 0.1 : ey < -0.2 && t > 0.3 && t < 0.4 ? -0.3 : 0; } : null);
-    limb(plus(plus(heel, dn, 1.05 * fo), f, -0.15), plus(plus(toe, dn, 0.95 * fo), f, 0.3), 2.7 * fo, 2.5 * fo, function(t, ex, ey){ return R.sole; }, g + 2, null, function(t, ex, ey){ return 0.25; }, false, -1.2);
+    limb(plus(plus(heel, dn, 1.05 * fo), f, -0.15), plus(plus(toe, dn, 0.95 * fo), f, 0.3), 2.7 * fo, 2.5 * fo, function(t, ex, ey){ return R.sole2 || R.sole; }, g + 2, null, function(t, ex, ey){ return 0.25; }, false, -1.2);
     /* the short: it hangs from the hip and swings behind the leg it is on */
     var kx = plus(plus(L.hip, [L.kn[0] - L.hip[0], L.kn[1] - L.hip[1], L.kn[2] - L.hip[2]], 0.9), [sd * 0.6, J.puff * 1.2, L.sway], 1), side = sd * cs, ph = J.ph * 2 + sd;
     limb(L.hip, kx, 5.2 * lm, 6 * lm + J.puff * 0.9, function(t, ex, ey, q){
@@ -578,6 +617,7 @@ function arms(K, J, limb, ball, s, fine){
     /* the hand */
     var ref = Math.abs(f[0]) < 0.8 ? [1, 0, 0] : [0, 1, 0], along = f[0] * ref[0] + f[1] * ref[1] + f[2] * ref[2], ac = unit(plus(ref, f, -along)), pm = plus(A.hand, f, 1.2);
     A.grip = plus(A.hand, f, 1.4);
+    if (gear.tape) skin = function(t){ return (t * 2.5 & 1) ? R.tape : R.skin; };
     limb(A.hand, pm, 1.55 * lm, 1.8 * lm, skin, g);
     if (J.open && fine) for (var i = 0; i < 4; i++) { var k = (i - 1.5), o = plus(pm, ac, k * 0.95); limb(o, plus(plus(o, f, 3.5 - Math.abs(k) * 0.4), ac, k * 0.95), 0.62, 0.5, skin, g); }
     else limb(pm, plus(plus(pm, f, 1.8), [0, -0.3, 0.3], 1), 1.7 * lm, 1.25 * lm, skin, g, null, fine ? function(t, ex, ey){ return t > 0.25 && Math.abs(Math.abs(ex) - 0.36) < 0.16 ? -0.45 : 0; } : null);
@@ -633,19 +673,23 @@ function head(K, J, V, limb, ball, over, s, cs, sn, R, fine){
   var side = Math.abs(cs) < 0.1, far = !side && Math.abs(sn) > 0.3 ? (sn > 0 ? -1 : 1) : 0, px = Math.max(1, Math.round(s * 0.42));
   if (fine) ball(at(0, -0.1, 0.86), r * 0.15, r * 0.24, R.skin, P_HEAD, function(ex, ey){ return ey > 0.45 ? -0.7 : 0.12; }, 0, 0.35);
   var mark = function(rt, up, k, wd, ht, c, dx, dy){ var v = V(at(rt, up, k)), x0 = Math.round(v[0] - wd / 2) + (dx || 0), y0 = Math.round(v[1]) + (dy || 0); for (var a = 0; a < wd; a++) for (var b = 0; b < ht; b++) over(x0 + a, y0 + b, c, P_HEAD); };
-  var dark = R.hair + 1, lid = K.ink, mood = J.mood;
+  var dark = R.hair + 1, lid = K.ink, mood = J.mood, shut = J.blink, room = K.room && far && !side;
   [-1, 1].forEach(function(e){
     if (side && e * sn < 0) return;
     var turned = far === e * -1 ? 0 : 0, rt = side ? e * 0.3 : e * 0.37, k = side ? 0.82 : 0.86, ew = Math.max(1, Math.round(1.35 * s) - (side || far && e * sn > 0 ? 1 : 0)), eh = Math.max(1, Math.round(0.8 * s));
     if (!fine) { mark(rt, 0.06, k, 1, Math.max(1, Math.round(s)), lid); return; }
+    if (glass && R.lens) mark(rt, 0.08, k, ew + 3, eh + 3, R.lens + BASE, 0, -2);
     /* white, then the eye itself on the side he looks to, a lid over it, a brow over that */
-    mark(rt, 0.08, k, ew, eh, R.eye + BASE); mark(rt, 0.08, k, Math.max(1, ew >> 1), eh, lid, side ? (sn > 0 ? 1 : -1) * (ew >> 2) : far ? (sn > 0 ? 1 : -1) * (ew > 2 ? 1 : 0) : 0);
+    /* the far eye, seen from the rooms' corner, is the eye and not the white of it */
+    if (shut) mark(rt, 0.08, k, ew, eh, R.skin + 1); else if (room && e === far) mark(rt + 0.06, 0.08, k, Math.max(1, ew - 1), eh, lid); else { mark(rt, 0.08, k, ew, eh, R.eye + BASE); mark(rt, 0.08, k, Math.max(1, ew >> 1), eh, lid, side ? (sn > 0 ? 1 : -1) * (ew >> 2) : far ? (sn > 0 ? 1 : -1) * (ew > 2 ? 1 : 0) : 0); }
     mark(rt, 0.08, k, ew + (side ? 0 : 1), px, lid, 0, -px);
     mark(rt, 0.08, k, ew + 1, px, dark, 0, -px - Math.max(2, Math.round(0.85 * s)) + (mood > 0 ? -1 : 0));
+    if (shut) mark(rt, 0.08, k, ew, px, lid, 0, eh - px);
     if (glass) { var gw = ew + 3, gh = eh + 3; mark(rt, 0.08, k, gw, 1, R.glass + 2, 0, -2); mark(rt, 0.08, k, gw, 1, R.glass + 2, 0, eh + 1); mark(rt, 0.08, k, 1, gh, R.glass + 2, -(gw >> 1), -2); mark(rt, 0.08, k, 1, gh, R.glass + 2, gw - 1 - (gw >> 1), -2); }
   });
   var mw = Math.max(2, Math.round((side ? 1.3 : 2.5) * s)), my = -0.52, mk = side ? 0.74 : 0.84;
   if (!fine) { mark(0, my, mk, Math.max(1, mw), 1, R.skin + LINE); return; }
+  if (K.gear.guard) { mark(0, my, mk, mw + 2, Math.max(3, Math.round(1.5 * s)), lid, 0, -px); mark(0, my, mk, mw, Math.max(2, Math.round(1.1 * s)), R.guard + BASE); mark(0, my, mk, mw, px, R.guard + BASE + 1); return; }
   if (mood > 0) { mark(0, my, mk, mw, Math.max(2, Math.round(0.95 * s)), lid); mark(0, my, mk, Math.max(1, mw - 1), px, R.eye + BASE); }   /* a shout, teeth and all */
   else { mark(0, my, mk, mw, px, R.skin + LINE); mark(0, my, mk, Math.max(1, mw - 2), px, R.lip + BASE, 0, px); if (mood < 0) { mark(0, my, mk, 1, px, R.skin + LINE, -(mw >> 1) - 1, 1); mark(0, my, mk, 1, px, R.skin + LINE, mw >> 1, 1); } }
 }
@@ -705,8 +749,12 @@ function apart(o){
   return Object.assign({}, o, { oc2: o.oc || '#3a4566', oc: ROAD_WHITE });
 }
 
+/* who dresses a man off the court: roomman.js, once it is here */
+var WEARER = null;
+function wearer(f){ WEARER = f; }
+
 var SRC = typeof document !== 'undefined' && document.currentScript && document.currentScript.src || '';
-var api = { API_VERSION: 1, SRC: SRC, next: next, apart: apart, ALIKE: ALIKE, kit: kit, paint: paint, hand: hand, poseOf: poseOf, has: has, between: between, plain: plain, POSES: POSES, MAXH: MAXH, MAX_COLORS: MAX_COLORS, tones: tones, pack: pack, paints: function(){ return PAINTS; } };
+var api = { API_VERSION: 1, SRC: SRC, next: next, apart: apart, ALIKE: ALIKE, kit: kit, wearer: wearer, bones: bones, SPACE: { DOWN: DOWN, top: S.top, head: S.head, foot: S.foot }, wave: wave, paint: paint, hand: hand, poseOf: poseOf, has: has, between: between, plain: plain, POSES: POSES, MAXH: MAXH, MAX_COLORS: MAX_COLORS, tones: tones, pack: pack, paints: function(){ return PAINTS; } };
 if (ROOT) ROOT.RTF_COURTMAN = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
