@@ -21,7 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { serve } from '../test/serve.mjs';
 import { CONFIG } from '../config.js';
-import { startNight, step, makeCtx, upgradeBar, usualUp, weatherOf } from '../sim.js';
+import { startNight, step, makeCtx, upgradeBar, usualUp, weatherOf, minutesIn } from '../sim.js';
 import { makeBot } from '../bot.js';
 const require = createRequire(import.meta.url);
 let chromium = null;
@@ -120,6 +120,8 @@ async function record(page, name, secs, clip, during, lead = 0) {
   return (at) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(dir, 'f' + String(Math.min(n - 1, Math.round(at * FPS))).padStart(3, '0') + '.png'), '-vf', 'scale=' + W + ':' + H + ':flags=lanczos', '-pix_fmt', 'yuvj420p', '-q:v', '5', path.join(OUT, name + '.jpg')]);
 }
 
+/* no rush is called out in the 6 seconds before now or the 12 after: its banner would hang over the picture */
+const noBanner = (S) => { const m = minutesIn(S, CONFIG), a = m / S.t; return CONFIG.arrive.rushes.every(r => r.from < m - 6 * a || r.from > m + 12 * a); };
 const strangers = (S) => !S.patrons.some(p => p.who);   // a regular's hello can run off the edge of the picture
 const seated = (S) => S.patrons.filter(p => p.seat >= 0 && p.state !== 'in').length;
 /* the pour, the shop and a card fill the screen, so those are filmed on a shorter phone: all that matters is in the picture */
@@ -167,7 +169,7 @@ const JOBS = {
   },
   /* a round on the tray, handed over the bar, and carried back to the table */
   async serve() {
-    const page = await openAt(EARLY, (S) => S.player.tray.length >= 2 && !S.player.at && S.player.task && S.player.task.k === 'p' && S.player.walking && strangers(S) && S.patrons.some(p => p.id === S.player.task.id && p.round && p.round.length <= S.player.tray.length), true, SHORT);
+    const page = await openAt(EARLY, (S) => noBanner(S) && S.player.tray.length >= 2 && !S.player.at && S.player.task && S.player.task.k === 'p' && S.player.walking && strangers(S) && S.patrons.some(p => p.id === S.player.task.id && p.round && p.round.length <= S.player.tray.length && Math.abs(p.y - S.player.y) > 2.5), true, SHORT);
     (await record(page, 'serve', 4.5, FLOOR, null, 1200))(1);
     return page;
   },
