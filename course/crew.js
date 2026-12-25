@@ -18,7 +18,7 @@
  * TRUE, from the sim: who is at a station and how far through the job they are, the green being cut or mended and what it will
  * be, a check in and how many paid, a group sent off, keys handed over and how many carts, food and drinks sold, the baskets
  * left, the caddies that are out. FOR THE EYE ONLY: the way they walk, what they do between jobs (a counter wiped, a
- * cart cleaned, a bunker raked, balls picked), which golfer off the sheet the Teaching Pro has, and the General Manager's rounds.
+ * cart cleaned, a bunker raked, balls picked, a rack put straight, a teacher's own practice), when in the day a pupil has the lesson the sim gave them, and the General Manager's rounds.
  *
  * COST: two instanced meshes (the machines, as plain boxes, and the mown stripes). The people are the sheets already up, and
  * what they hold is in the bits' one draw call.
@@ -27,7 +27,7 @@
  * front) or 'wave', and what they hold goes where the hand is in that picture (HANDS). THE SECOND BEVERAGE CART is drawing only: with
  * all eighteen open the one driver hired has a mate with a cart of their own. It is in no count: state() lists it apart, as `bevs`. */
 
-import { createGuests } from './guests.js?v=1';   // the golfers, using what stands
+import { createGuests } from './guests.js?v=2';   // the golfers, using what stands
 
 export const HANDS = {
   ro: [[20, 29], [20, 25], [16, 23], [20, 27], [-20, 24], [-20, 27], [-16, 23], [-20, 25]], rh: [[16, 22], [15, 19], [11, 18], [15, 22], [-16, 19], [-15, 22], [-11, 18], [-15, 19]], co: [[0, 22], [7, 21], [10, 18], [7, 15], [0, 14], [-7, 15], [-10, 18], [-7, 21]],
@@ -55,6 +55,10 @@ export function createCrew(K) {
     grill: [[-0.36, 0, 0, 0.1, 0.1, 0.62, C.dark], [0.36, 0, 0, 0.1, 0.1, 0.62, C.dark], [0, 0, 0.6, 1.0, 0.66, 0.34, 0xc23a2e], [0, 0, 0.94, 0.86, 0.52, 0.05, C.dark], [-0.16, 0.05, 0.98, 0.18, 0.18, 0.07, 0x7a4a26], [0.18, -0.06, 0.98, 0.18, 0.18, 0.07, 0x7a4a26], [0.74, 0, 0.8, 0.42, 0.5, 0.07, 0xe8d8b0]],
     /* a guest's car on the move (a parked one is a picture): -1 is its own colour */
     car: WHEELS(0.76, 0.95, -0.95, 0.56).concat([[0, 0, 0.26, 1.66, 3.1, 0.56, -1], [0, -0.16, 0.82, 1.42, 1.62, 0.5, 0x34424c], [0, -0.16, 1.3, 1.36, 1.3, 0.08, -1], [0, 1.54, 0.5, 1.3, 0.06, 0.18, 0xfff3c4], [0, -1.54, 0.5, 1.3, 0.06, 0.18, 0xe5483b]]),
+    /* THE PRO SHOP'S RACKS, out in front while somebody runs it: a table of folded shirts, a rail of them, and (a shop built up) a stand of caps and bags */
+    table: [[-0.7, 0, 0, 0.1, 0.5, 0.6, 0x8a5a34], [0.7, 0, 0, 0.1, 0.5, 0.6, 0x8a5a34], [0, 0, 0.6, 1.7, 0.66, 0.08, 0xd9b36a], ...[0x3d7fd9, 0xf4f1e6, 0xe5483b, 0x35c26b].map((c, i) => [-0.6 + i * 0.4, 0, 0.68, 0.32, 0.46, i % 2 ? 0.14 : 0.22, c])],
+    rail: [[-0.8, 0, 0, 0.08, 0.5, 0.08, C.dark], [0.8, 0, 0, 0.08, 0.5, 0.08, C.dark], [-0.8, 0, 0, 0.07, 0.07, 1.16, C.dark], [0.8, 0, 0, 0.07, 0.07, 1.16, C.dark], [0, 0, 1.12, 1.66, 0.07, 0.07, C.dark], ...[0xe5483b, 0xf4f1e6, 0x2f6fd0, 0xf2c230, 0x2fa89a, 0xf4f1e6].map((c, i) => [-0.62 + i * 0.25, 0, 0.46, 0.17, 0.46, 0.64, c])],
+    stand: [[0, 0, 0, 1.5, 0.6, 0.5, 0x8a5a34], [0, 0.16, 0.5, 1.5, 0.28, 0.32, 0x8a5a34], ...[0xe5483b, 0xf4f1e6, 0x2f6fd0].map((c, i) => [-0.48 + i * 0.48, -0.14, 0.5, 0.28, 0.26, 0.14, c]), ...[0x35c26b, 0xf2c230, 0xe5483b].map((c, i) => [-0.48 + i * 0.48, 0.16, 0.82, 0.28, 0.26, 0.14, c])],
     basket: [[0, 0, 0, 0.52, 0.52, 0.42, C.accentDark], [0, 0, 0.42, 0.44, 0.44, 0.1, 0xffffff]]
   };
   function solid(name, x, y, dx, dy, lift, own) {
@@ -389,24 +393,39 @@ export function createCrew(K) {
     if (g.st === 'queue') return S.queue[0] === g.id && on('clerk', 0.55) ? near('clerk', 1, 6) : null; if (g.st === 'keys') return on('attendant', 0.4) ? near('attendant', 1, 7) : null; if (g.st === 'snack') return on('cook', 0.6) ? near('cook', 2, 6) : null;
     return g.st === 'teeWait' && on('driver', 0.35) ? near('driver', 2, 6) || near('mate', 2, 6) : null; }
 
-  /* THE TEACHING PRO gives lessons at the range all day: a pupil comes down from the gate, hits balls while the pro watches and shows
-     them how, and goes home. (The money is the sim's, paid each morning. The pupil is a golfer off today's sheet, picked by the picture: guests.js pupil.
-     A swing is timed on the eye's clock, so it is a swing however fast the day runs.) */
-  const pupil = { a: null, n: 0 };
-  function pro(a) {
-    const up = S.pads.driving_range && S.pads.driving_range.st === 'done', bx = RG.x + RG.w / 2 - 0.75, my = RG.y + RG.d / 2 - 2.6, facingX = -1; a.hold = null; a.pose = ''; let q = pupil.a; a.busy = false;
-    const post = up ? { x: bx + 2.6, y: my + 0.9 } : { x: map.gardens.x - 3, y: map.gardens.y + 3 };
-    if (up && S.phase === 'open' && !q && T > (pupil.next || 0)) { const who = guests.pupil(); pupil.next = T + 5; if (who) { pupil.n++; q = pupil.a = actor('pupil', 420, GATE.x + 1, GATE.y); q.look = () => lookA(who.look); q.who = who; q.until = T + 58; q.st = 'in'; } }
-    if (q) {
-      const mat = { x: bx + 0.75, y: my }; q.pose = ''; q.arm = '';
-      if (q.st === 'in') { go(q, mat.x, mat.y); if (move(q, 4.4)) { to(q, 'hit'); q.e0 = E; } }
-      else if (q.st === 'hit') { const c = (E - q.e0) % 5.2; a.lead = c > 3.2 && Math.floor((E - q.e0) / 5.2) % 3 === 2; q.want = Math.atan2(facingX, 0); const u = a.lead ? 9 : c / 1.5; if (u < 1) shotAt(q, u); if (T > q.until || S.phase !== 'open') to(q, 'out'); }
-      else { go(q, GATE.x, GATE.y); if (move(q, 4.4)) { pupil.a = null; pupil.next = T + 5; q = null; } }
-      if (q) set(q); }
-    const teach = q && q.st === 'hit', p = teach && a.lead ? { x: bx + 0.75, y: my + 1.9 } : teach ? { x: bx + 2.2, y: my + 0.9 } : post; go(a, p.x, p.y); if (!move(a, 3)) return;
-    const beat = teach ? E - q.e0 : 0;
-    if (teach && a.lead) { shotAt(a, (beat % 5.2 - 3.6) / 1.4); if (a.pose !== 'swing') a.want = Math.atan2(facingX, 0); a.busy = true; } else if (teach) { look(a, q.x, q.y); a.busy = true; holds(a, 'carry', board); a.write = beat % 5.2 > 2.4; if (beat % 5.2 < 1.4 && Math.floor(beat / 5.2) % 3 === 0) holds(a, 'out', null); } else if (q && q.st === 'in' && Math.hypot(q.x - a.x, q.y - a.y) < 14) { look(a, q.x, q.y); a.arm = 'wave'; } else { look(a, up ? RG.x : map.clubhouse.x, up ? RG.y : map.clubhouse.y); }
+  /* THE SHOPKEEPER runs the racks in front of the shop, from behind them: what a group bought (the sim's sale, guests.js) is held out across
+     the rack to each of them, and a coin comes back. Nobody buying: a rack is put straight, or more is fetched from the counter. */
+  const RACKY = CH.y - 7.55, KEEPY = RACKY + 0.72, RACKS = [{ kind: 'table', x: CH.x - 2.9, y: RACKY }, { kind: 'rail', x: CH.x - 0.8, y: RACKY }, { kind: 'stand', x: CH.x - 4.95, y: RACKY }];
+  const racks = () => (S && NOW.shop.open ? RACKS.slice(0, (S.levels.shop || 1) >= 5 ? 3 : 2) : RACKS.slice(0, 0));
+  const ware = v => inHand(v.buy === 'cap' ? CELL.newcap : CELL.shopbag, v.buy === 'cap' ? 3 : -4, K.club());
+  function seller(a) {
+    const q = guests.buyers(), v = q.includes(a.cust) ? a.cust : q[0]; a.busy = !!v; if (v !== a.cust) { a.cust = v; a.hand = 0; }
+    if (rt < a.gave && a.last) { look(a, a.last.x, a.last.y); a.arm = 'out'; if (!v || !v.there) return; }
+    if (v) { const l = go(a, v.slot.x, KEEPY); if (!move(a, pace(l, 0.6, 4, 8, 0.8))) return; look(a, v.a.x, v.a.y); a.st = '';
+      if (!v.there) { if (Math.hypot(v.a.x - a.x, v.a.y - a.y) < 8) a.arm = 'wave'; return; }
+      if (!a.hand) a.hand = T; holds(a, 'give', ware(v)); if (T - a.hand > 0.4) { v.got = T; a.last = { x: v.a.x, y: v.a.y }; a.gave = rt + 0.4; a.hand = 0; a.cust = null; toss(CELL.coin, v.a.x, v.a.y, 1.1, a.x, a.y, 1.1, 0.45, 0.1); } return; }
+    if (!a.st || age(a) > 6) to(a, ['tidy', 'gaze', 'front', 'stock'][a.n % 4]);
+    const R = racks(), r = R[a.n % (R.length || 1)] || RACKS[0], folds = () => holds(a, 'out', p => { const h = p.pt || [side(p) * 8, 17]; put(p, CELL.cloth, h[0] + Math.round(Math.sin(rt * 5) * 3), h[1] - 2, 1, 0x3d7fd9); });
+    if (a.st === 'tidy') { go(a, r.x + Math.sin(T * 0.8) * 0.5, KEEPY); if (move(a, 1.8)) { look(a, a.x, RACKY); folds(); } return; }
+    if (a.st === 'front') { go(a, r.x + 0.2, RACKY - 0.9); if (move(a, 2.6)) { look(a, a.x, RACKY); folds(); } return; }
+    if (a.st === 'stock') { const u = age(a) > 2.4; go(a, u ? r.x : CH.x + 0.5, KEEPY); if (u) holds(a, 'carry', both(CELL.shopbag)); if (move(a, 2.6)) look(a, u ? a.x : CT.x, u ? RACKY : shopY); return; }
+    go(a, r.x, KEEPY); if (move(a, 2)) look(a, CT.x - 4 + Math.sin(T * 0.7) * 6, CT.y - 6);
   }
+
+  /* THE TEACHERS (the Swing Coach at the top of the range, the Putting Coach on the practice green) have the golfers the sim gave a lesson to, before
+     their round or after it (guests.js). They stand by each pupil in turn with a board, point, and on the range show the whole class how. Nobody in the class:
+     whoever is coming is waved to, and they practise themselves. A swing is timed on the eye's clock, so it is a swing however fast the day runs. */
+  const teacher = role => a => {
+    const swing = role === 'pro', c = guests.lesson(role), on = c.on, post = postOf(role); a.hold = null; a.pose = ''; a.busy = on.length > 0; let lead = null; const mine = a.mine || (a.mine = { id: swing ? 9001 : 9002, beat: 0, in: false, helped: true });
+    if (on.length) {
+      if (!on.includes(a.who) || E - a.e0 > 15.6) { a.who = on[(on.indexOf(a.who) + 1) % on.length]; a.e0 = E; a.e1 = 0; } const s = a.who.slot, q = a.who.a, u = (E - a.e0) / 5.2, k = u % 1;
+      if (swing && u >= 2) { const p = { x: s.x, y: RG.y + RG.d / 2 - 0.35 }; go(a, p.x, p.y); if (move(a, 3.4)) { if (!a.e1) a.e1 = E; if (E - a.e1 > 2.1) { a.hit = false; look(a, q.x, q.y); holds(a, 'out', null); } else { a.want = Math.atan2(-1, 0); shotAt(a, (E - a.e1 - 0.3) / 1.4, 9001); } }   /* a swing, then a word about it */ lead = a; }
+      else { let x = s.x + 1.45, y = s.y + 1.15; if (!swing) { const dx = s.bx - s.cx, dy = s.by - s.cy, l = Math.hypot(dx, dy) || 1; x = s.bx + dx / l * 1.25; y = s.by + dy / l * 1.25; }
+        go(a, x, y); if (move(a, 3)) { look(a, q.x, q.y); if (k < 0.3) holds(a, 'out', null); else { holds(a, 'carry', board); a.write = k > 0.5; } } }
+    } else if (c.due && Math.hypot(c.due.a.x - a.x, c.due.a.y - a.y) < 16) { const s = c.due.slot; go(a, s.x + (swing ? 1.45 : s.x - s.bx), s.y + (swing ? 1.15 : (s.y - s.by) * 1.5)); if (move(a, 3)) { look(a, c.due.a.x, c.due.a.y); a.arm = 'wave'; } }
+    else { if (a.st !== 'own' || age(a) > 14) to(a, 'own'); const s = c.slots[a.n % (c.slots.length || 1)]; go(a, s ? s.x : post.x, s ? s.y : post.y); if (move(a, 3)) { if (!s) look(a, swing ? RG.x : map.puttingGreen.x, swing ? RG.y : map.puttingGreen.y); else if (swing) { a.want = Math.atan2(-1, 0); shotAt(a, (E % 4.6) / 1.4, 9001); } else guests.putts(mine, a, s); } }
+    c.lead(lead);
+  };
   /* a full swing down the range, u from 0 to 1, with the ball away at the strike. It comes down out on the range and lies there a while */
   function shotAt(a, u, n) { if (u < 0 || u >= 1) { a.hit = false; return; } a.pose = 'swing'; a.t = u; a.r = rowTo(a, a.x - 9, a.y); if (u > 0.6 && !a.hit) { a.hit = true; if (a.near) { const g0 = hAt(a.x, a.y) + 0.2, w = hash((n || 7) * 3 + Math.floor(E * 2)), vx = -10 - w * 8, vy = (hash((n || 3) + Math.floor(E * 3)) - 0.5) * 3, up = 4.6 + w, sec = up / 3.5, x = Math.max(RG.x - RG.w / 2 + 1, a.x + vx * sec), y = Math.max(RG.y - RG.d / 2 + 0.6, Math.min(RG.y + RG.d / 2 - 0.6, a.y + vy * sec));
       for (let k = 0; k < 4; k++) spawn(CELL.bit, a.x, a.y + 0.5, g0, (x - a.x) / sec, (y - a.y - 0.5) / sec, up, 7, 0, 1.05 - k * 0.2, 0.75 - k * 0.12, sec, 0.95 - k * 0.2, 4, 0xffffff, k * 0.045); spawn(CELL.puff, x, y, hAt(x, y) + 0.1, 0, 0, 0.5, 0, 1, 0.2, 0.6, 0.35, 0.6, 2, 0xdfeec0, sec); spawn(CELL.bit, x, y, hAt(x, y) + 0.12, 0, 0, 0, 0, 0, 0.6, 0.6, 9, 1, 1, 0xffffff, sec); } } if (u < 0.5) a.hit = false; }
@@ -451,27 +470,27 @@ export function createCrew(K) {
   }
 
   /* ---- the golfers, at what stands (guests.js) ---- */
-  const NOW = { S: null, ctx: null, T: 0, E: 0, ds: 0 };
-  const guests = createGuests(K, { now: NOW, actor, go, move, halt, look, set, holds, both, put, toss, solid, rowTo, shotAt, stepsUp: g => stepsUp(g), stack: STACK, free: (x, y) => { if (!gridUp) grid(); return !shutAt(x, y); }, clear: (x0, y0, x1, y1) => { if (!gridUp) grid(); return clear(x0, y0, x1, y1); } });
+  const NOW = { S: null, ctx: null, T: 0, E: 0, ds: 0, shop: { open: false, to: [] }, lessons: [] };
+  const guests = createGuests(K, { now: NOW, actor, go, move, halt, look, set, holds, both, put, toss, solid, rowTo, shotAt, stepsUp: g => stepsUp(g), stack: STACK, racks: () => racks(), free: (x, y) => { if (!gridUp) grid(); return !shutAt(x, y); }, clear: (x0, y0, x1, y1) => { if (!gridUp) grid(); return clear(x0, y0, x1, y1); } });
 
   /* ---- the day: they come in at dawn, one after another, and go home when it is over ---- */
-  const JOBS = { clerk, starter, attendant, cook, greenskeeper: keeper, range_hand: rangeHand, driver: (a, w) => driver(a, w, 0), mate: (a, w) => driver(a, w, 1), pro }, IN = {};
-  const postOf = r => (r === 'clerk' ? till() : r === 'starter' ? teeBy(ctx.route.plan[0]) : r === 'attendant' ? { x: BARN.x + 3.4, y: BARN.y + 1.6 } : r === 'cook' ? HATCH : r === 'greenskeeper' ? SHED : r === 'range_hand' ? { x: STACK.x - 1.5, y: STACK.y - 0.5 } : r === 'driver' || r === 'mate' ? { x: DEPOT(r === 'mate' ? 1 : 0).x + 1.3, y: DEPOT(r === 'mate' ? 1 : 0).y - 1 } : r === 'gm' ? { x: CT.x + 3.8, y: CT.y - 4.2 } : { x: RG.x + RG.w / 2 + 1.2, y: RG.y + RG.d / 2 - 1.7 });
+  const JOBS = { clerk, starter, attendant, cook, greenskeeper: keeper, range_hand: rangeHand, driver: (a, w) => driver(a, w, 0), mate: (a, w) => driver(a, w, 1), pro: teacher('pro'), putter: teacher('putter'), seller }, IN = {};
+  const postOf = r => (r === 'clerk' ? till() : r === 'starter' ? teeBy(ctx.route.plan[0]) : r === 'attendant' ? { x: BARN.x + 3.4, y: BARN.y + 1.6 } : r === 'cook' ? HATCH : r === 'greenskeeper' ? SHED : r === 'range_hand' ? { x: STACK.x - 1.5, y: STACK.y - 0.5 } : r === 'driver' || r === 'mate' ? { x: DEPOT(r === 'mate' ? 1 : 0).x + 1.3, y: DEPOT(r === 'mate' ? 1 : 0).y - 1 } : r === 'gm' ? { x: CT.x + 3.8, y: CT.y - 4.2 } : r === 'seller' ? { x: RACKS[0].x + 0.8, y: KEEPY } : r === 'putter' ? { x: map.puttingGreen.x + 1.4, y: map.puttingGreen.y - map.puttingGreen.r - 0.7 } : { x: RG.x + RG.w / 2 + 1.2, y: RG.y + RG.d / 2 - 1.7 });
   function enter(a, p) { go(a, p.x, p.y); return move(a, 5); }
   function leaves(a) { go(a, GATE.x, GATE.y); return move(a, 4.6); }
   function worker(role, i, fresh, late) {
     let a = ACT.get(role); const p = postOf(role), early = role === 'greenskeeper';
-    if (!a) { ACT.set(role, a = actor(role, 231 + i, p.x, p.y)); a.look = role === 'gm' ? () => lookA(4310, K.suit) : role === 'mate' ? () => lookA(947, UNIFORM) : () => lookA(S.crew && S.crew[role] ? S.crew[role].look : 901 + i, UNIFORM); a.r = 4;
+    if (!a) { ACT.set(role, a = actor(role, 231 + i, p.x, p.y)); a.look = role === 'gm' ? () => lookA(4310, K.suit) : role === 'mate' ? () => lookA(947, UNIFORM) : () => lookA(S.crew && S.crew[role] ? S.crew[role].look : 901 + i, K.wear(role)); a.r = 4;
       if (fresh && !early) { a.x = GATE.x + (i % 3 - 1) * 0.8; a.y = GATE.y - (i % 2) * 0.8; a.in = T + i * 0.7; a.on = false; } else if (late) a.on = false; else if (S.phase === 'after') a.go = T + 3; }
     return a;
   }
   function people(S1, ctx1, alpha, time) {
     S = S1; ctx = ctx1; rt = time; const t = (S.tick + alpha) / TICK, d = S.seed + ':' + S.no + ':' + (S.land || '');
-    if (d !== day) { day = d; ACT.clear(); UP2.clear(); RUN[0] = RUN[1] = null; runAt = -1; CADS.clear(); was = []; owed = []; lawn = null; pupil.a = null; pupil.next = 0; T = t; for (const k in DONE) delete DONE[k]; seenDay = false; }
+    if (d !== day) { day = d; ACT.clear(); UP2.clear(); RUN[0] = RUN[1] = null; runAt = -1; CADS.clear(); was = []; owed = []; lawn = null; T = t; for (const k in DONE) delete DONE[k]; seenDay = false; }
     ds = Math.max(0, Math.min(4, t - T)); rd = K.dt(); T = Math.max(t, T); if (ds > 0) E += rd;
-    nBox = nStr = nHeld = 0; if (!gridUp) grid(); K.work(S, ctx, WK);
+    nBox = nStr = nHeld = 0; NOW.shop = K.shop(S); NOW.lessons = K.lessons(S, ctx.cfg); if (!gridUp) grid(); K.work(S, ctx, WK);
     const fresh = !seenDay && S.phase === 'dawn' && S.tick < 60, late = !seenDay && S.phase === 'after'; events(seenDay);
-    one('mate', 9, S.staff.driver && S.open.length >= 18, fresh, late); let i = -1; for (const role in cfg.economy.staff) { i++; one(role, i, S.staff[role], fresh, late); } one('gm', ++i, S.gm > 0, fresh, late);
+    one('mate', 20, S.staff.driver && S.open.length >= 18, fresh, late); let i = -1; for (const role in cfg.economy.staff) { i++; one(role, i, S.staff[role], fresh, late); } one('gm', ++i, S.gm > 0, fresh, late);
     seenDay = true;
     /* run fast, a frame is a good part of a second: they are walked through it in slices, so nobody cuts a corner */
     { const all = ds, end = T, n = Math.max(1, Math.ceil(ds / 0.2)); NOW.S = S; NOW.ctx = ctx; NOW.E = E; ds = NOW.ds = all / n; for (let q = 1; q <= n; q++) { T = NOW.T = end - all + ds * q; guests.step(); } ds = all; T = end; guests.draw(); }
@@ -482,10 +501,11 @@ export function createCrew(K) {
     if (lawn && lawn.k0 >= 0) mown(lawn, lawn.q); for (const ord in DONE) if ((!lawn || lawn.ord !== +ord)) { const g = ctx.route.holes[ord]; if (g && inView(g.green.x, g.green.y, 4)) mown(DONE[ord], 1e9); }
     if (S.staff.cook && S.pads.snack_shack && S.pads.snack_shack.st === 'done' && inView(GRILL.x, GRILL.y, 3)) solid('grill', GRILL.x, GRILL.y, 0, 1, 0);
     if (S.pads.driving_range && S.pads.driving_range.st === 'done' && inView(STACK.x, STACK.y, 3)) for (let b = 0; b < Math.min(12, S.baskets); b++) solid('basket', STACK.x + (b % 4) * 0.62, STACK.y + (b % 4 % 2) * 0.1, 0, 1, Math.floor(b / 4) * 0.5);
+    if (!K.mapOn()) for (const r of racks()) if (inView(r.x, r.y, 3)) { solid(r.kind, r.x, r.y, 0, 1, 0); shadow(r.x, r.y, 0.85); }
     box.count = nBox; stripes.count = K.mapOn() ? 0 : nStr; for (const m of [box, stripes]) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
   }
   function one(role, i, hired, fresh, late) {
-    if (!hired) { const a = ACT.get(role); if (a) ACT.delete(role); if (role === 'pro') pupil.a = null; return; }
+    if (!hired) { const a = ACT.get(role); if (a) ACT.delete(role); return; }
     const a = worker(role, i, fresh, late), w = WK[role === 'mate' ? 'driver' : role] || (IN[role] = IN[role] || { at: false, k: 0, left: 9 }); a.moving = false; a.busy = false; a.hold = null; a.pose = ''; a.arm = '';
     if (!a.kit && (role === 'driver' || role === 'mate')) { const p = DEPOT(role === 'mate' ? 1 : 0); a.kit = machine('bev', p.x, p.y, -0.8, 0.6); }   // parked by the shack from the first light
     if (!a.on) { if (a.in && T >= a.in) { a.on = true; } else { if (a.kit) drive(a.kit); if (role !== 'range_hand' || !w.at) return; a.on = true; a.in = 0; } }

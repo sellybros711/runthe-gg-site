@@ -9,7 +9,7 @@
  * The people: Walt, who sold you the course, and Mayor Dee. Every number in a line comes from the config or
  * the day. Presentation only: nothing here reaches the sim or the server. */
 
-import { the, bareName } from './sim.js?v=63';
+import { the, bareName } from './sim.js?v=64';
 
 const WALT = 'Walt', MAYOR = 'Mayor Dee';
 /* the rival's owner speaks from config (rival.owner) */
@@ -18,17 +18,19 @@ const money = v => '$' + Math.round(v).toLocaleString('en-US');
 /* the milestones a day can reach, each found from before and after */
 export function beatsOf(before, after, r, cfg) {
   const out = [], eco = cfg.economy;
-  if (r.no === 1) out.push({ who: WALT, lines: ["Keys are yours, kid. It's a little muni and it needs love.", 'Keep the greens cut and the folks moving. They\'ll come back.'] });
+  const crew = c => (c && c.crew) || {}, raw = c => Object.keys(crew(c)).filter(k => crew(c)[k].raw), first = who => who.name.split(' ')[0];
+  if (r.no === 1) { const n = raw(before).map(k => first(crew(before)[k]));
+    out.push({ who: WALT, lines: ["Keys are yours, kid. It's a little muni and it needs love.", n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] + ' come with it. Train them up.' : 'Keep the greens cut and the folks moving. They\'ll come back.'] }); }
   for (const id in eco.pads) {
     const p = eco.pads[id];
     if (p.kind !== 'unlock' || before.unlocks[id] === 'done' || after.unlocks[id] !== 'done') continue;
     const first = !Object.keys(eco.pads).some(k => eco.pads[k].kind === 'unlock' && before.unlocks[k] === 'done');
     out.push({ who: WALT, lines: first ? ['A ' + p.name + '! I never could afford one of those.', "Folks notice when a place gets better. You'll see."] : ['The ' + p.name + ' looks sharp. The old place is coming back.'] });
   }
-  if (!Object.keys(before.staff || {}).length && Object.keys(after.staff || {}).length) {
-    const id = Object.keys(after.staff)[0];
-    out.push({ who: WALT, lines: ['You hired a ' + eco.staff[id].name + '? Look at you, running a real business.', 'Now go find the next thing that needs your hands.'] });
-  }
+  /* the first of the people you started with to be trained, and the first person hired for the shop */
+  { const had = raw(before), start = Object.keys(eco.training.raw.crew), done = start.find(k => had.includes(k) && crew(after)[k] && !crew(after)[k].raw && crew(after)[k].name === crew(before)[k].name);
+    if (done && start.every(k => had.includes(k))) out.push({ who: WALT, lines: [first(crew(after)[done]) + ' is trained up? I never had the patience.', 'Now go find who is holding you up next.'] });
+    if ((after.staff || {}).seller && !(before.staff || {}).seller && !(crew(before).clerk && crew(before).clerk.both)) out.push({ who: WALT, lines: ['You hired a ' + eco.staff.seller.name + '? Look at you, running a real business.', 'That shop sat dark my whole last year.'] }); }
   for (const ord of r.opened || []) {
     const n = after.holes.filter(h => h.open).length, pub = eco.tiers.public;
     out.push({ who: MAYOR, lines: n === after.holes.length ? [n + ' holes. A full course, right here in town.', "I'm booking my tee time now."]
@@ -66,6 +68,7 @@ export function paperOf(before, after, r, cfg, castOf) {
   else if (r.rival && r.stars0 >= r.rival && r.stars < r.rival) head = cfg.rival.short + ' pulls ahead of ' + us;
   else if (r.no === cfg.rival.fromDay) head = cfg.rival.name + ' opens across the road';
   else if (r.event === 'sale') head = r.goalMet ? cfg.rival.short + " sale can't stop " + us : cfg.rival.short + ' sale steals the crowd';
+  else if (r.duds >= 3) head = r.duds + ' golfers say a lesson at ' + us + ' was no help';
   else if (r.walkOffs >= 3) head = r.walkOffs + ' groups walk off at ' + us;
   else if (r.event === 'rain') head = r.goalMet ? 'Rain or not, the course hits its goal' : 'Rain washes out the day';
   else if (r.event === 'outing') head = r.goalMet ? 'Big outing, big day' : 'Outing swamps the course';

@@ -25,7 +25,7 @@
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from './vendor/three-start-42X5EEDR.js';
 import { createLand, tiled } from './land.js?v=13';
-import { createCrew } from './crew.js?v=3';
+import { createCrew } from './crew.js?v=4';
 import { createLook, softDraw, createMist, sunAt, gradeAt, costOf, GLSL as FX } from './look.js?v=2';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
@@ -635,6 +635,9 @@ export function createRenderer(canvas, map, cfg) {
   const CLUBCAPS = new Map(); function clubCap() { let u = CLUBCAPS.get(club); if (!u) CLUBCAPS.set(club, u = { k: 'cap' + club, golfer: true, v: { hat: 'cap', hatC: hue(club), band: false } }); return u; }
   const dressed = look => lookA(look, STAFF.guests.wears(look));   // a golfer, in what they came in and what they have bought
   const WORKWEAR = { k: 'works', v: Object.assign({}, UNIFORM.v, { shirt: hue(0xff8a1f), top: 'stripe', topC: hue(0xfff2b0), hatC: hue(0xf2c230), pants: PANTS[5] }) };   // the crew that rebuilds a hole
+  /* the Shop Attendant in a green waistcoat over a cream shirt, and the two who teach in cream with the staff's green: the same club, and told apart from across the plaza */
+  const SHOPWEAR = { k: 'shop', v: Object.assign({}, UNIFORM.v, { shirt: cTrim, top: 'vest', topC: cStaff, hat: 'none' }) }, TEACHWEAR = { k: 'teach', v: Object.assign({}, UNIFORM.v, { shirt: cTrim, topC: cStaff, hat: 'visor', pants: PANTS[1] }) };
+  const wearOf = role => (role === 'seller' ? SHOPWEAR : role === 'putter' || role === 'pro' ? TEACHWEAR : UNIFORM);
   const SUIT = { k: 'gm', v: Object.assign({}, UNIFORM.v, { shirt: hue(0x1f3f7a), topC: cTrim, hat: 'none', pants: PANTS[1], shoe: SHOES[3] }) };   // the General Manager
   const BOOTS = [0xfdfbf4, 0xb98a5a, 0x7a4a26, 0x2c2f36, 0xe9b93a].map(hue);   // sneakers, tan, brown leather, black, gold
   let gearKey = '', gearNow = null;
@@ -2841,9 +2844,9 @@ export function createRenderer(canvas, map, cfg) {
   const clampv = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   /* stations() lives in the sim; the renderer is handed it so this file imports nothing from the game */
-  let stationsOf = () => [], looksOf = () => ({}), netOf = () => null, crewOf = (S, ctx, out) => out, trapsOf = () => [], sigNameOf = () => '';
+  let stationsOf = () => [], looksOf = () => ({}), netOf = () => null, crewOf = (S, ctx, out) => out, trapsOf = () => [], sigNameOf = () => '', shopOf = () => ({ open: false, to: [] }), lessonsOf = () => [];
   /* the staff, handed the tools they are drawn with */
-  const STAFF = createCrew({ THREE, scene, map, cfg, hAt, figure, lookA, UNIFORM, suit: SUIT, bib: () => caddieWear(false), gcart: (x, y, dx, dy) => { const n = nGCart; gcart(x, y, dx, dy); nCrewCart += nGCart - n; }, lay, spawn, shadow, inView, hash, clip, ROOM, SCREEN: { UPX, UPY, RTX, RTY, CE: Math.cos(ELEV), SE: Math.sin(ELEV) }, C, CELL, instanced, lam, yardAt, orderOf, ride: RIDE,
+  const STAFF = createCrew({ THREE, scene, map, cfg, hAt, figure, lookA, UNIFORM, wear: wearOf, suit: SUIT, shop: S => shopOf(S), lessons: (S, c) => lessonsOf(S, c), bib: () => caddieWear(false), gcart: (x, y, dx, dy) => { const n = nGCart; gcart(x, y, dx, dy); nCrewCart += nGCart - n; }, lay, spawn, shadow, inView, hash, clip, ROOM, SCREEN: { UPX, UPY, RTX, RTY, CE: Math.cos(ELEV), SE: Math.sin(ELEV) }, C, CELL, instanced, lam, yardAt, orderOf, ride: RIDE,
     unit: () => (pxTarget ? pxUnit * pplScale.value : 0), dt: () => frameDt, mapOn: () => !!wsOver.value, club: () => club, legs: () => cartLegs, wants: () => WS.want, traps: (l, m) => trapsOf(l, m), work: (S, ctx, out) => crewOf(S, ctx, out), drawn: () => { const c = PPL.col; PPL.col = -1; return c; }, shore: land.coast ? land.shoreD : null, hidden: hiddenAt,
     /* and what the guests use (guests.js) */
     ball: (x, y, h) => ball(x, y, h), cap: clubCap, empty: EMPTY, beds: () => BEDS, bays: () => BAYS, lot: lotShow, lotUp, stand: () => rebuilt, tables: k => SEATS[k] || [],
@@ -2895,7 +2898,7 @@ export function createRenderer(canvas, map, cfg) {
   /* THE PICTURES BEFORE THE FIRST LOOK: the home screen asks for them as it shows (main.js). It shows once the first tick has run and
      the loading screen is up, so none of this is in the way of the start; asked any sooner, it waits for that (draw asks again at tick 3). */
   function preload() { if (!pxTarget || !lastS || lastS.tick < 1) return false; wsStart(); PPL.go = true;
-    pplSheet(pplId(gearOf(lastS))); let k = 0; for (const role in cfg.economy.staff) { k++; if (lastS.staff[role]) pplSheet(pplId(lookA(lastS.crew && lastS.crew[role] ? lastS.crew[role].look : 900 + k, UNIFORM))); }
+    pplSheet(pplId(gearOf(lastS))); let k = 0; for (const role in cfg.economy.staff) { k++; if (lastS.staff[role]) pplSheet(pplId(lookA(lastS.crew && lastS.crew[role] ? lastS.crew[role].look : 900 + k, wearOf(role)))); }
     for (let i = 0; i < lastS.groups.length && i < 3; i++) for (let m = 0; m < lastS.groups[i].size; m++) pplSheet(pplId(lookA(lastS.groups[i].look + m)));
     return true; }
   return { rebuild, relabel, capture, snapshot, draw, resize, pick, frame, project, artReady, preload,
@@ -2908,7 +2911,7 @@ export function createRenderer(canvas, map, cfg) {
     party(x, y, n, up) { party(x, y, n || 24, up); },
     twinkle(x, y, r, n) { twinkle(x, y, r || 1.6, n || 12); },
     onSeen(fn) { tell = fn; },   // what the picture shows that the page wants to hear: 'hit', 'plop', 'snip', 'start', 'hammer', 'land', 'poof'
-    setHelpers(st, lk, nt, cw, tr, sn) { if (sn) sigNameOf = sn; stationsOf = st; looksOf = lk; if (nt) netOf = nt; if (cw) crewOf = cw; if (tr) trapsOf = tr; },
+    setHelpers(st, lk, nt, cw, tr, sn, sh, ls) { if (sh) shopOf = sh; if (ls) lessonsOf = ls; if (sn) sigNameOf = sn; stationsOf = st; looksOf = lk; if (nt) netOf = nt; if (cw) crewOf = cw; if (tr) trapsOf = tr; },
     signs: () => ({ gate: gateSign, captured: capturedSign }),
     /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
     portrait(seed, uniform, size, full, feel) { return portrait(seed | 0, !!uniform, size, !!full, feel | 0); },

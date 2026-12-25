@@ -7,16 +7,16 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button on the You page. */
-import { CONFIG, GAME } from './config.js?v=56';
+import { CONFIG, GAME } from './config.js?v=57';
 import { MAP } from './map.js?v=22';
-import { the, usualNext, tourneyPay, tomorrowOf, whatIf, lossOf, opensAt, staffingOf, tierRank, crewed, handsFree, crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=63';
+import { the, usualNext, tourneyPay, tomorrowOf, whatIf, lossOf, opensAt, staffingOf, tierRank, crewed, handsFree, isRaw, runs, crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonDeal, shopBy, shopNow, shopDeal, lessonsNow, TEACH, teaches, jobsOf, placeOfJob, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=64';
 import { holeGeom, playRounds } from './shot.js?v=4';
-import { makeBot } from './bot.js?v=58';
-import { createStore } from './store.js?v=63';
+import { makeBot } from './bot.js?v=59';
+import { createStore } from './store.js?v=64';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=4';
-import { createRenderer } from './render.js?v=94';
-import { paperOf, beatsOf } from './story.js?v=8';
+import { createRenderer } from './render.js?v=95';
+import { paperOf, beatsOf } from './story.js?v=9';
 import './land.js?v=13';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=5';   // and the second property beside map.js, which carries it
 
@@ -177,6 +177,7 @@ function fx(type, x, y, n, it) {
   else if (type === 'up') { burst(x, y); analytics.track('upgrade', { id: n, level: S.levels[n] }); buzz(20); if (R) R.rebuild(S, ctx); pin = null; }
   else if (type === 'sig') { burst(x, y); analytics.track('upgrade', { id: 'sig_' + n, level: it.n + 1 }); buzz([20, 40, 40]); if (R) R.rebuild(S, ctx); pin = null; }
   else if (type === 'built' || type === 'cleared') { if (R) R.rebuild(S, ctx); if (R) { if (type === 'built') { const f = R.fresh(); R.party(f ? f.x : x, f ? f.y : y, 44); } else R.party(x, y, 24); } buzz([20, 40, 40]); }
+  else if (type === 'came') { const c = S.crew[n]; if (c) tell(c.name.split(' ')[0] + ' comes with it. In training.', 2800, 'good', TODAY); }
   else if (type === 'walkoff') { buzz([10, 60, 10]); walkedOff(S.groups[n - 1]); }
   else if (type === 'deco' || type === 'undeco') { if (R) { R.rebuild(S, ctx); R.dust(x, y, 1.2); } }
   else if (type === 'land') { burst(x, y); tell('The land is yours. Travel from You, Your clubs.', 3000, 'good', TODAY); analytics.track('pad_buy', { id: 'land_' + n }); buzz(30); }
@@ -186,7 +187,7 @@ function fx(type, x, y, n, it) {
 }
 /* A WALK OFF IS NEWS: who left and why, in the line. What went back to them shows under the purse. */
 const OFF_WHY = { counter: 'Nobody checked them in.', tee: 'They waited too long to tee off.', course: 'They waited too long out there.' };
-const offSay = (n, why) => (n === 1 ? '1 golfer' : n + ' golfers') + ' left. ' + (OFF_WHY[why] || '');
+const offSay = (n, why) => (n === 1 ? '1 golfer' : n + ' golfers') + ' left. ' + (why === 'counter' && isRaw(S, 'clerk') ? firstName('clerk') + ' was too slow.' : why === 'tee' && isRaw(S, 'starter') ? firstName('starter') + ' was too slow.' : OFF_WHY[why] || '');
 function walkedOff(g) {
   const last = S.notes[S.notes.length - 1]; if (!g) return;
   tell(offSay(g.size, last && last.why), 3000, 'bad');
@@ -287,7 +288,7 @@ const EVENT = { outing: ['Outing', 'An outing is booked. Busy day.'], rain: ['Ra
   sale: [cfg.rival.short + ' sale', cfg.rival.short + ' is running a sale. Fewer groups today.'],
   tourney: ['Tournament', 'Tournament day. Every review counts ' + (cfg.tourney.weight === 2 ? 'double' : cfg.tourney.weight + ' times') + '.'] };
 const SAID = { great: 'Great day out.', plain: 'It was fine.', greens: 'The greens were shaggy.', pace: 'Slow going out there.', wait: 'Waited too long to get going.',
-  keys: 'Nobody had our cart keys.', snack: 'Nobody was at the Snack Shack.', counter: 'Gave up at the counter.', tee: 'Gave up waiting on tee 1.', course: 'Gave up waiting on the course.', price: 'Too pricey for what it was.' };
+  keys: 'We never got our cart keys.', snack: 'We never got our snack.', counter: 'Gave up at the counter.', tee: 'Gave up waiting on tee 1.', course: 'Gave up waiting on the course.', price: 'Too pricey for what it was.', lesson: 'The lesson was no help.' };
 const whoOf = n => (n.critic ? 'The critic' : n.reg ? castOf(cfg, n.reg).name : cfg.golfers.types[n.type].name);
 
 /* a signature hole's own name (sim.js sigName), and when the closed one opens */
@@ -343,14 +344,14 @@ function begin() {
   keptAt = S.tick; keptLog = S.log.length;
   acc = 0; ended = false; goalKey = ''; goalAt = ''; stickH = sentH = -1; bot = null; pin = null; trip = asked = ''; cardFor = null; standing = null; standT = 0; sitOff = false; tip = null; nightAt = '';
   hide('place');
-  if (R) { R.setHelpers(stations, looksOf, netOf, crewWork, trapsOf, sigName); R.rebuild(S, ctx); R.snapshot(S); }
+  if (R) { R.setHelpers(stations, looksOf, netOf, crewWork, trapsOf, sigName, shopNow, lessonsNow); R.rebuild(S, ctx); R.snapshot(S); }
   $('dayLabel').textContent = 'Day ' + S.no;
   hide('results'); lookAt = null;
   /* an old course on its first morning with three steps (sim.js toSteps): one line, said once */
   const over = course.news, moved = over ? (over.merged ? (over.steps ? 'Training and upgrades have' : 'Upgrades have') + ' fewer, bigger steps now. ' : over.steps ? 'Training has three steps now. ' : '') + (over.gone ? 'The ' + cfg.economy.training.was.job + ' has retired. ' : '') + (over.back ? money(over.back) + ' came back to you.' : '') : '';
   hush();
   /* WHAT THE NIGHT BROUGHT is kept on Your course, behind the one button. The line says the day, its event and a hole that opens. */
-  morning = [S.tally.gate ? ['At the gates', money(S.tally.gate)] : 0, S.tally.lessons ? ['Lessons booked', money(S.tally.lessons)] : 0, S.tally.dues ? [some(S.members, 'member', 'members') + ' paid', money(S.tally.dues)] : 0, S.tally.events ? ['Private event', money(S.tally.events)] : 0, S.full > 0 ? ['Found no tee time', some(S.full, 'group', 'groups')] : 0].concat(newPlaces().map(t => [t, ''])).filter(Boolean);
+  morning = [S.tally.gate ? ['At the gates', money(S.tally.gate)] : 0, S.tally.dues ? [some(S.members, 'member', 'members') + ' paid', money(S.tally.dues)] : 0, S.tally.events ? ['Private event', money(S.tally.events)] : 0, S.full > 0 ? ['Found no tee time', some(S.full, 'group', 'groups')] : 0].concat(newPlaces().map(t => [t, ''])).filter(Boolean);
   if (back) tell('Day ' + S.no + '. Picked up where you left off.', 3000, 'day');
   else if (!bot) {
     play('dawn');
@@ -363,7 +364,7 @@ function begin() {
     if (S.shut) tell('Hole ' + S.shut + ' is closed. ' + reopens(), 2800, 'day', TODAY);
     if (moved) tell(moved, 3000, 'good', TODAY);
     /* somebody's first morning: one passing line, whoever it is (they walk in at the gate: crew.js) */
-    const first = Object.keys(S.staff).filter(r => S.staff[r] && S.crew[r] && !(course.work && course.work[r]) && !worked.includes(r));   // (hired in the morning, they started that day)
+    const first = Object.keys(S.staff).filter(r => S.staff[r] && S.crew[r] && S.no > 1 && !(course.work && course.work[r]) && !worked.includes(r));   // (hired in the morning, they started that day)
     if (first.length) tell(first.length > 1 ? first.length + ' new hires start today.' : S.crew[first[0]].name + ' starts today as your ' + cfg.economy.staff[first[0]].name + '.', 2200, 'day');
   }
   opened = []; sigNew = stepped = ''; worked = [];
@@ -456,6 +457,8 @@ function dayCard() {
   { const el = $('resGreens'), g = r.greens; el.hidden = !(g.wore >= cfg.economy.turf.say || g.rough || g.shy) || !r.rounds;
     el.textContent = 'Greens: ' + some(Math.round(g.golfers), 'golfer', 'golfers') + ' wore each one down ' + some(Math.round(g.wore), 'point', 'points') + '. ' + (g.mended >= 1 ? 'Your crew mended ' + Math.round(g.mended) + '. ' : '')
       + 'They closed at ' + Math.round(g.close) + '.' + (g.rough ? ' ' + (g.rough === 1 ? '1 was' : g.rough + ' were') + ' not cut at dawn.' : '') + (g.shy ? ' ' + some(g.shy, 'group', 'groups') + " did not show up after last night's greens." : ''); }
+  /* WHAT THE LESSONS DID, in the sim's own counts */
+  { const el = $('resTaught'); el.hidden = !r.pupils; el.className = r.duds > 1 ? 'bad' : ''; el.textContent = r.pupils ? 'Lessons: ' + some(r.pupils, 'pupil', 'pupils') + ' paid ' + money(r.lessons) + '. ' + (r.duds ? r.duds + (r.duds === 1 ? ' said it was' : ' said the lesson was') + ' no help.' : 'They all liked it.') : ''; }
   /* what they said: the worst reviews of the day first, and the best one last */
   const said = $('resSaid'), notes = S.notes.slice().sort((a, b) => a.stars - b.stars || a.id - b.id), pickN = notes.length > 4 ? notes.slice(0, 3).concat(notes[notes.length - 1]) : notes;
   said.textContent = '';
@@ -506,17 +509,20 @@ function nextGoal(end) {
    put by. Tap it and it takes you there. With nothing you can act on, nothing is said. */
 let tip = null;
 const FIX = { counter: ['clerk', 'shop'], wait: ['clerk', 'starter', 'shop'], tee: ['starter'], pace: ['cart_barn', 'driver', 'practice'], course: ['cart_barn', 'driver', 'practice'],
-  greens: ['greenskeeper', 'shed', 'irrigation', 'fleet'], shy: ['greenskeeper', 'shed', 'irrigation', 'fleet'], keys: ['attendant'], snack: ['cook'], price: ['fee'], full: ['cart_barn'] };
+  greens: ['greenskeeper', 'shed', 'irrigation', 'fleet'], shy: ['greenskeeper', 'shed', 'irrigation', 'fleet'], keys: ['attendant'], snack: ['cook'], price: ['fee'], full: ['cart_barn'], lesson: ['teacher'], shop: ['seller'], putter: ['putter'], pro: ['pro'] };
 const COMPLAINT = { counter: n => n + ' left before check in.', tee: n => n + ' got tired of waiting to tee off and left.', course: n => n + ' got tired of waiting on the course and left.', wait: n => n + ' waited too long to start.',
-  pace: n => n + ' said it was slow out there.', greens: n => n + ' said the greens were shaggy.', keys: n => n + ' got no cart keys.', snack: n => n + ' got no snack.', price: n => n + ' said it cost too much.', full: () => fullSay(S.full), shy: n => n + " stayed away after last night's greens." };
+  pace: n => n + ' said it was slow out there.', greens: n => n + ' said the greens were shaggy.', keys: n => n + ' got no cart keys.', snack: n => n + ' got no snack.', price: n => n + ' said it cost too much.', full: () => fullSay(S.full), shy: n => n + " stayed away after last night's greens.",
+  lesson: () => some(S.tally.duds, 'pupil', 'pupils') + ' said the lesson was no help.', shop: () => some(S.tally.golfers, 'golfer', 'golfers') + ' found nobody in the shop.', putter: () => 'Nobody gives putting lessons.', pro: () => 'Nobody gives lessons at the range.' };
 function fixFor(f) {
   if (f === 'fee') { const now = feeOpen() && !S.travel ? priceList(S, ctx).find(x => x.on) : null; return now && now.step > 0 ? { say: 'Set a lower fee at the Pro Shop.', pid: 'shop', fee: true } : null; }
   const owe = owedOf(S, ctx);
+  if (f === 'teacher') { const k = S.taughtBad[1] > S.taughtBad[0] ? 1 : 0, role = TEACH[k]; return S.staff[role] ? { say: 'Take ' + firstName(role) + ' off lessons, or hire a coach.', staff: true } : null; }
   if (cfg.economy.staff[f]) {
     const j = staffRoster(S, ctx).find(v => v.role === f), name = cfg.economy.staff[f].name; if (!j || j.hidden || !j.open) return null;
     if (S.pools[f]) return S.pools[f].c.some(c => c.fee <= S.cash) ? { say: 'Hire a ' + name + ' in Staff.', staff: true } : null;
     if (S.posts[f]) return null;                                                        // on the way already
-    if (S.staff[f]) { const t = j.items.find(i => i.kind === 'train'); return t && t.can && t.cost + owe <= S.cash ? { say: 'Train your ' + name + '.', staff: true } : null; }
+    if (S.staff[f]) { const t = j.items.find(i => i.kind === 'train'); return t && t.can && t.cost + owe <= S.cash ? { say: t.raw ? 'Train ' + firstName(f) + ' for ' + money(t.cost) + '.' : 'Train your ' + name + '.', staff: true }
+      : t && t.done && S.crew[f] && topOf(S.crew[f], cfg) < STEPS.length && j.items.some(i => i.kind === 'post' && i.can && i.cost + owe + asksOf(S, ctx, f, i.id.slice(f.length + 1)) <= S.cash) ? { say: firstName(f) + ' can go no further. Advertise for somebody better.', staff: true } : null; }
     return j.items.some(i => i.kind === 'post' && i.can && i.cost + owe + asksOf(S, ctx, f, i.id.slice(f.length + 1)) <= S.cash) ? { say: 'Advertise for a ' + name + '.', staff: true } : null;
   }
   if (!shown(S, cfg, f)) return null;
@@ -538,10 +544,27 @@ function beThere(why) {
 function lessonOfDay() {
   const by = {}, fee = S.entry || feeOf(S, ctx), add = (why, stars, cash) => { const b = by[why] || (by[why] = { n: 0, stars: 0, cash: 0 }); b.n++; b.stars += stars; b.cash += cash; };
   for (const n of S.notes) if (FIX[n.why]) add(n.why, 5 - n.stars, n.why === 'counter' || n.why === 'tee' || n.why === 'course' ? fee * n.size : 0);
+  if (S.tally.duds > 1) by.lesson = { n: S.tally.duds, stars: S.tally.duds * cfg.pro.bad * 4, cash: 0 };   // pupils speak for themselves, whatever the rest of their group thought
+  if (!shopBy(S) && S.tally.golfers) by.shop = { n: S.tally.golfers, stars: 0, cash: S.tally.golfers * cfg.economy.shop.base * cfg.economy.tiers[S.tierDay].fee };
+  for (const r of TEACH) if (jobOpen(S, cfg, r) && !S.staff[r]) { const d = lessonDeal(S, cfg, r, { hcp: cfg.pro.maxHcp, cha: 3 }, 1); if (d.pupils) by[r] = { n: d.pupils, stars: 0, cash: d.pay }; }
   if (S.full > 0) { const size = S.notes.length ? S.notes.reduce((a, n) => a + n.size, 0) / S.notes.length : 2; by.full = { n: S.full, stars: 0, cash: S.full * size * fee }; }
   const list = Object.keys(by).map(why => ({ why, n: by[why].n, cost: by[why].stars / (5 * Math.max(1, S.notes.length)) + by[why].cash / Math.max(1, S.goal) })).sort((a, b) => b.cost - a.cost);
-  for (const l of list) for (const f of ['', ...FIX[l.why]]) { const x = f ? fixFor(f) : beThere(l.why); if (x) return Object.assign({ why: l.why, n: l.n, text: COMPLAINT[l.why](some(l.n, 'group', 'groups')) + ' ' + x.say }, x); }
-  return null;
+  const all = [], gaps = ['shop'].concat(TEACH); for (const l of list) if (!gaps.includes(l.why)) for (const f of ['', ...FIX[l.why]]) { const x = f ? fixFor(f) : beThere(l.why); if (x) all.push(Object.assign({ why: l.why, n: l.n, key: f || 'be' + l.why, text: COMPLAINT[l.why](some(l.n, 'group', 'groups')) + ' ' + x.say }, x)); }
+  /* nobody complained, and somebody at a station is still a trainee: the slowest of them is what to put right first */
+  for (const f of ['clerk', 'starter']) { const x = isRaw(S, f) ? fixFor(f) : null; if (x) all.push(Object.assign({ why: 'raw', n: 0, key: f, text: firstName(f) + ' takes ' + Math.round(rawTakes(f)) + ' seconds a group. ' + x.say }, x)); }
+  /* and last, a job nobody holds: it costs nothing but what it could bring */
+  for (const l of list) if (gaps.includes(l.why)) { const x = fixFor(FIX[l.why][0]); if (x) all.push(Object.assign({ why: l.why, n: l.n, key: FIX[l.why][0], text: COMPLAINT[l.why]() + ' ' + x.say }, x)); }
+  return turnOf(all);
+}
+/* THE SAME LESSON IS NOT SAID NIGHT AFTER NIGHT (a tester, 2026-12-24: one line on 7 of 14 results). One that was shown and not acted on gives way to the next
+   biggest cause for LESSON_REST days; with nothing else to say, the one said longest ago comes back. Kept on this device: it is only words. */
+const TOLD = 'rtc_lessons_v1', LESSON_REST = 3;
+function turnOf(all) {
+  if (!all.length) return null;
+  let t = {}; try { t = JSON.parse(localStorage.getItem(TOLD)) || {}; } catch (e) { t = {}; } if (t.seed !== course.seed) t = { seed: course.seed, at: {} };
+  const ago = x => (t.at[x.key] && t.at[x.key] !== S.no ? S.no - t.at[x.key] : 99), one = all.find(x => t.at[x.key] === S.no) || all.find(x => ago(x) > LESSON_REST || ago(x) < 0) || all.reduce((a, b) => (ago(b) > ago(a) ? b : a));
+  t.at[one.key] = S.no; try { localStorage.setItem(TOLD, JSON.stringify(t)); } catch (e) { /* said again tomorrow, then */ }
+  return one;
 }
 /* A LOST DAY SAYS WHY, whether or not there is anything to buy for it: what cost it the most, off the sim's own counts (lossOf), and only
    with nothing at all to blame were there too few golfers. */
@@ -792,9 +815,31 @@ function goalNow() {
   goalMemo = null; goalAt = '';
   if (g.key.startsWith('park:') && Math.hypot(S.player.x - g.x, S.player.y - g.y) < 5) g.act = 'exit';   // close enough: get off and walk. (The sim's own spot is a yard wide, and people stop short of it.)
   if (g.key === 'next' && S.no === 1 && S.tick < 20) g.key = 'wait';       // your very first golfers are a step from the gate
-  const j = pace > 1 && /^(next|wait|totee)/.test(g.key) ? fastGoal() : g.key === 'next' ? quietGoal() : g.key.startsWith('closing') ? lastGoal(g) : g; j.text = sayJob(j);
+  const tr = traineeGoal(g), j = tr || (pace > 1 && /^(next|wait|totee)/.test(g.key) ? fastGoal() : g.key === 'next' ? quietGoal() : g.key.startsWith('closing') ? lastGoal(g) : g); if (!tr) j.text = sayJob(j);
   if (sitOpen() && S.tick * TICK > 3 && !urgent(j) && sitDue(j)) return { key: 'sit', text: 'Something came up.', act: 'info', open: 'sit', x: j.x, y: j.y, job: j.act && j.act !== 'buy' || j.staff ? null : j };
   return j;
+}
+/* THE TRAINEES (the owner, 2026-12-24: a basic staff from day one, and you step in where it matters). While somebody at the counter or on the tee is
+   still a trainee, the line says who has the job, and asks for you only when the sim says it is getting away from them (goalOf). Standing in their
+   ring takes the job over at your own speed; walking off gives it back. */
+const firstName = role => (S.crew[role] ? S.crew[role].name.split(' ')[0] : cfg.economy.staff[role].name), rawTakes = role => { const x = S.cx[role]; return x.delay + (role === 'clerk' ? S.fx.checkin : S.fx.sendoff) / x.pace; };
+const ASKS = { keys: ['attendant', 'want their cart keys', 'at the barn'], snack: ['cook', 'are at the Snack Shack', 'serve'], bev: ['driver', 'are waiting for drinks', 'out there'] };
+let steppedIn = 0;
+function traineeGoal(g) {
+  if (S.phase !== 'open' && S.phase !== 'dawn') return null;
+  { const a = ASKS[g.key]; if (a && isRaw(S, a[0])) { const n = S.groups.filter(v => (g.key === 'bev' ? v.st === 'teeWait' && v.hi > 0 && v.wo >= S.fx.bevMin : v.st === g.key)).length; return { key: g.key, x: g.x, y: g.y, text: S.work.id === g.key ? 'You have it. Faster than ' + firstName(a[0]) + '.' : (n > 1 ? n + ' groups ' + a[1] : 'Golfers ' + a[1]) + '. Help ' + firstName(a[0]) + ' ' + a[2] + '.' }; } }
+  const clerk = isRaw(S, 'clerk'), tee = isRaw(S, 'starter'); if (!clerk && !tee) return null;
+  const id = S.work.id, mine = { checkin: 'clerk', sendoff: 'starter', sendoff2: 'starter' }, C = ctx.map.counter, T = ctx.map.teeRing, at = (role, text) => ({ key: 'help:' + role, text, x: role === 'clerk' ? C.x : T.x, y: role === 'clerk' ? C.y : T.y }), none = text => ({ key: 'watch', text, act: 'info', open: 'rest', x: S.player.x, y: S.player.y });
+  if (S.phase === 'dawn') return S.no === 1 && clerk ? none(firstName('clerk') + ' and ' + firstName('starter') + ' run the course. They are new.') : null;
+  if (id && isRaw(S, mine[id])) { steppedIn = S.tick; const w = firstName(mine[id]); return at(mine[id], 'You have it. Much faster than ' + w + '.'); }
+  const inLine = S.queue.reduce((n, k) => n + (S.groups[k - 1].st === 'queue' ? 1 : 0), 0), onTee = S.groups.reduce((n, v) => n + (v.st === 'teeWait' && v.hi === 0 && !v.sent ? 1 : 0), 0);
+  if (g.key === 'checkin' && clerk) return Object.assign(at('clerk', (inLine > 1 ? inLine + ' groups are waiting. ' : 'They are tired of waiting. ') + 'Help ' + firstName('clerk') + ' check in.'), { key: 'checkin' });
+  if (/^sendoff/.test(g.key) && tee) return Object.assign(at('starter', (onTee > 1 ? onTee + ' groups are on the tee. ' : 'They are tired of waiting. ') + 'Help ' + firstName('starter') + ' send them off.'), { key: g.key });
+  if (!/^(next|wait|totee)/.test(g.key)) return null;
+  if (S.no === 1 && clerk && !steppedIn) return S.auto.checkin > 0 ? at('clerk', firstName('clerk') + ' is slow. Stand at Check in to help.') : S.tick < 60 * cfg.shift.tick && !S.tally.fees ? none('Golfers are coming. ' + firstName('clerk') + ' is at the counter.') : none('Paid. ' + firstName('starter') + ' sends them off.');
+  if (S.auto.checkin > 0 && clerk) return none(firstName('clerk') + ' is checking them in.');
+  if ((S.auto.sendoff > 0 || S.auto.sendoff2 > 0) && tee) return none(firstName('starter') + ' is sending them off.');
+  return null;
 }
 /* A DECISION YOU PUT OFF COMES BACK WHILE IT STILL COUNTS: as the gates open if it was put off at dawn, and after that at the first quiet
    moment SIT_QUIET seconds on, or SIT_BUSY seconds on however busy it is. (It once waited for the player to have no job at all. Without a
@@ -833,7 +878,7 @@ function lastGoal(g) {
 const CREWFAST = 'Your crew has it. Fast forward. Touch the course to slow down.';
 /* THE DAY IS RUNNING FAST (calm), and the line says who has it. No job is given here: the moment one of yours is coming the day is back at normal speed. */
 function fastGoal() {
-  const text = crewed(S) ? CREWFAST : S.phase !== 'dawn' ? 'Nobody needs you yet. Fast forward.' : (S.gkAt ? (S.crew.greenskeeper ? S.crew.greenskeeper.name : 'Your greenskeeper') + ' is on the greens.' : 'The greens are done.') + ' Fast forward.';
+  const text = crewed(S) ? CREWFAST : S.phase !== 'dawn' ? 'Nobody needs you yet. Fast forward.' : (S.gkAt ? (S.crew.greenskeeper ? firstName('greenskeeper') : 'Your greenskeeper') + (isRaw(S, 'greenskeeper') ? ' cuts ' + Math.min(S.fx.gkGreens, S.play.length) + ' of ' + S.play.length + ' greens. The mower is free.' : ' is on the greens. Fast forward.') : isRaw(S, 'greenskeeper') ? firstName('greenskeeper') + ' is done. ' + S.play.filter(o => S.greens[o] < S.fx.gkCut).length + ' greens were not cut.' : 'The greens are done. Fast forward.');
   return { key: 'crew', text, act: 'info', open: 'rest', x: S.player.x, y: S.player.y };
 }
 function quietGoal() {
@@ -854,8 +899,9 @@ function afterGoal(g) {
   if (S.plot && S.plot.left > 0) return { key: 'mower2', text: 'Mow hole ' + S.plot.ord + ' clear. It opens tomorrow.', x: S.mower.x, y: S.mower.y };
   if (S.player.mode === 'mower') return { key: 'park', text: 'Tap Leave to get off the mower.', act: 'exit', x: S.player.x, y: S.player.y };   // it is easy to walk into by accident, and no card opens while you ride it
   const picks = night(), n = nextSpend(S, ctx);
+  if (n.buy && n.buy.raw) return { key: 'staff', text: 'Train ' + firstName(n.buy.id) + ' for ' + money(n.buy.cost) + '. Open Staff.', act: 'buy', staff: true, kind: n.buy.kind, id: n.buy.id, x: S.player.x, y: S.player.y };   // a trainee comes before a price on the ground: the cheap thing next door would cost you the one that matters
   if (picks.length) return { key: 'spend', text: 'Spend tonight. Walk to a price.', act: 'buy', kind: picks[0].it.kind, id: picks[0].it.id, x: picks[0].x, y: picks[0].y };
-  if (n.buy && STAFF_KIND[n.buy.kind]) return { key: 'staff', text: n.buy.kind === 'cand' ? 'You can hire a ' + n.buy.job + '. Open Staff.' : n.buy.kind === 'post' ? 'Advertise for a ' + n.buy.job + '. Open Staff.' : 'Train ' + n.buy.name + '. Open Staff.', act: 'buy', staff: true, kind: n.buy.kind, id: n.buy.id, x: S.player.x, y: S.player.y };
+  if (n.buy && STAFF_KIND[n.buy.kind]) return { key: 'staff', text: n.buy.kind === 'cand' ? 'You can hire a ' + n.buy.job + '. Open Staff.' : n.buy.kind === 'post' ? 'Advertise for a ' + n.buy.job + '. Open Staff.' : 'Train ' + firstName(n.buy.id) + ' for ' + money(n.buy.cost) + '. Open Staff.', act: 'buy', staff: true, kind: n.buy.kind, id: n.buy.id, x: S.player.x, y: S.player.y };
   const kept = Math.min(S.cash, owedOf(S, ctx));   // promised to a hire on the way: night() never offers it, so the line says where it went
   return { key: 'end', text: kept > 0 ? 'Keep ' + money(kept) + ' for your new hire. See you in the morning.' : S.tally.spent > 0 && S.cash <= 0 ? 'All spent. See you in the morning.' : n.big && n.big.cost > S.cash ? saveFor(n.big) : 'All done. See you in the morning.', act: 'end', x: S.player.x, y: S.player.y };
 }
@@ -1151,7 +1197,7 @@ function calm() {
   /* dawn with a crew (the owner, 2026-12-24: "dawn can go faster with employees"): the greenskeeper cuts, so once the morning's question
      is answered or put off, or there is none, the wait for the gates runs fast too, whatever other jobs are open. With no greenskeeper dawn is yours to mow in. */
   if (S.phase === 'dawn') return !!S.staff.greenskeeper && !(handT > 0) && !pin && !(agent && !agent.leave) && !afoot(S.player) && !(S.sit && S.sit.pick < 0 && !sitOff);
-  if (S.phase !== 'open' || handT > 0 || pin || (agent && !agent.leave) || (S.work.id && !S.staff[JOBS[S.work.id]]) || afoot(S.player) || sitOpen()) return false;
+  if (S.phase !== 'open' || handT > 0 || pin || (agent && !agent.leave) || (S.work.id && !runs(S, JOBS[S.work.id])) || afoot(S.player) || sitOpen()) return false;
   return handsFree(S, ctx, cfg.shift.aheadS);
 }
 const DRAW = { route: false, overview: false, focus: null, job: null, way: null, pads: null, you: true, rate: 1 };
@@ -1427,9 +1473,9 @@ for (const b of $('recTabs').children) b.addEventListener('click', () => { recTa
 function guide() {
   const e = cfg.economy, R = cfg.regulars, T = cfg.tourney, rv = cfg.rival, pub = e.tiers.public, D = cfg.decor, K = cfg.clubs;
   return [
-    ['Your day', ['Dawn: mow the greens before the gates open. Walk into the mower to ride it.', 'Open: check groups in at the counter and send them off tee 1. Stand in a ring to work.',
+    ['Your day', ['Dawn: your greenskeeper cuts the greens. Take the mower if you want to help.', 'Open: your crew checks groups in and sends them off. Stand in a ring to take over. You are faster than anybody in training.',
       'The line at the bottom always says what is next.', 'Most days something comes up. Tap Decide to make the call.', 'After the last group: walk the course and spend. Then end the day.']],
-    ['Winning a day', ['Each day has a goal. Beat it to win the day and earn a bonus.', 'The goal follows your usual day. It asks for ' + pc0(e.goal.share) + ' of it, and ' + pc0(e.goal.streak) + ' more for each win in a row. A loss starts that over.', 'Groups lose patience. Keep them moving and they tip.',
+    ['Winning a day', ['Each day has a goal. Beat it to win the day and earn a bonus.', 'The goal follows your usual day. It asks for ' + pc0(e.goal.share) + ' of it, and ' + pc0(e.goal.streak) + ' more for each win in a row. A loss starts that over.', 'In your first ' + e.goal.week.length + ' days it follows the tee sheet, so every group you keep counts.', 'Groups lose patience. Keep them moving and they tip.',
       'Rush groups wait less and tip more. Tourists wait longer and spend more.', 'Check everyone in on time and the last group is in by close.']],
     ['Your greens', ['Every golfer wears a green down a little. After ' + cfg.economy.turf.rest + ' in a day, each one does more harm. Shaggy greens cost you stars, and some groups do not show up the next day.', 'A greenskeeper cuts so many greens each dawn, the worst first, and mends them by day. Training them covers more.', 'The Mower Shed cuts finer. Irrigation slows the wear. The Maintenance Barn adds a mower and mends more by day.', 'A busy course earns more and needs all of it. A quiet one can charge more and stay perfect.']],
     ['The green fee', ['From day ' + cfg.price.fromDay + ', set tomorrow\'s fee on the day card or at the Pro Shop.', 'A cheap round packs the tee sheet. Many golfers, small fees, and they spend more once they are here. That is a busy course: carts, a big lot, good upkeep.', 'A dear round brings few. That is a grand course: golfers pay your prestige on top, if it is quiet.', 'Prestige comes from stars, good greens, the Clubhouse, a pretty course and holes built up in full.', 'Pick the fee your course is built for. Without prestige, a dear round reviews harder.',
@@ -1461,8 +1507,8 @@ function guide() {
       'Holes 4, 5 and 6 come in three layouts. Change one after hours.']],
     ['Seasons', ['A season is ' + cfg.seasons.length + ' days. Its score is your average star rating.', 'Reach ' + cfg.seasons.bar.muni.toFixed(1) + ' stars as a Muni and you are Course of the Year. Every chapter asks for more, and pays more.']],
     ['Your golfer', ['You, Your golfer: pick your skin, shirt, pants, hat, glasses and vest.', 'Some pieces are earned as your course grows. The rest are sold at the Pro Shop.']],
-    ['Your staff', ['Staff has every job. Post an ad for an open one. Better ads bring better people.', 'With a hire at every station the day runs itself, and fast. Touch the course to slow it down.', 'Train your people there too. Move them between jobs, or let them go.', 'A hiring agent brings the list the next morning. The day waits while you hire or send them home. Each candidate has five skills, and maybe a strength and a weakness.', 'Every job leans on two skills. They are marked on the person.', 'Skills do more than that. A charming clerk earns bigger tips. A greenskeeper with the knack cuts finer. Each person\'s page lists what they bring to the job.', 'The whole crew counts too. A charming crew warms your regulars. A crew that knows grass makes the course look better.',
-      'Pay the one you pick. They start as a ' + STEPS[0] + '. Train them to ' + STEPS[1] + ', then ' + STEPS[2] + '. Each step says what it changes. Not everyone can go all the way.', 'Tap a person in Staff to move them to another job, or to let them go.', 'A hire with a handicap of ' + hcpText(cfg.pro.maxHcp) + ' or better can be your Teaching Pro at the Driving Range. Lessons pay every morning.']],
+    ['Your staff', ['You start with ' + Object.keys(e.training.raw.crew).length + ' people in training. Every new building brings another. They are slow until you train them.', 'An ad brings somebody better. They are trained already, and they can go further. Better ads bring better people.', 'The shop sells nothing until you hire a Shop Attendant.', 'Lessons need a coach. Hire one, or use somebody you have. A poor golfer coaches badly, and pupils say so.', 'Once everybody at a station is trained the day runs itself, and fast. Touch the course to slow it down.', 'Train your people there too. Move them between jobs, or let them go.', 'A hiring agent brings the list the next morning. The day waits while you hire or send them home. Each candidate has five skills, and maybe a strength and a weakness.', 'Every job leans on two skills. They are marked on the person.', 'Skills do more than that. A charming clerk earns bigger tips. A greenskeeper with the knack cuts finer. Each person\'s page lists what they bring to the job.', 'The whole crew counts too. A charming crew warms your regulars. A crew that knows grass makes the course look better.',
+      'Pay the one you pick. They start ' + STEPS[0] + '. Train them to ' + STEPS[1] + ', then ' + STEPS[2] + '. Each step says what it changes. Not everyone can go all the way.', 'Tap a person in Staff to move them to another job, or to let them go.', 'A coach with a handicap of ' + hcpText(cfg.pro.maxHcp) + ' or better pleases nearly every pupil.']],
     ['Records', ['Records has your course record, best day, longest run and trophies.', 'Milestones are there too: the next few big goals for your course. Each pays cash the night you reach it.']]
   ];
 }
@@ -1686,7 +1732,9 @@ function openSheet(id) { show(id); paused = true; input.release(); if (!stack.le
 function closeSheet(id) { if (id === 'place') lookAt = null; hide(id); paused = document.hidden || homeUp(); last = performance.now(); }
 const WHO = { clerk: 'Checks groups in for you.', starter: 'Sends groups off tee 1 for you.', greenskeeper: 'Cuts the greens at dawn for you.', attendant: 'Hands out cart keys for you.',
   cook: 'Serves at the Snack Shack for you.', range_hand: 'Keeps the range in balls for you.',
-  driver: 'Takes drinks to waiting groups for you.', pro: 'Gives lessons at the range.' };
+  driver: 'Takes drinks to waiting groups for you.', pro: 'Gives lessons at the range.', putter: 'Gives lessons on the putting green.', seller: 'Sells gear in the shop.' };
+/* a clerk from before the shop was a job of its own does both (sim.js toJobs) */
+const whoDoes = role => (role === 'clerk' && S.staff.clerk && S.crew.clerk && S.crew.clerk.both ? 'Checks groups in, and sells in the shop too.' : WHO[role] || '');
 const titleOf = (it, here) => (it.kind === 'gm' && !it.level ? 'Hire a General Manager' : it.kind === 'land' || it.kind === 'meet' || it.kind === 'champ' || it.kind === 'job' || it.kind === 'post' || it.kind === 'cand' || it.kind === 'pass' || it.kind === 'move' || it.kind === 'fire' || (it.kind === 'hire' && it.done) || it.kind === 'design' || it.kind === 'clear' || it.kind === 'decor' || it.kind === 'clothes' ? it.name : it.kind === 'sig' ? (here || !it.done ? 'Signature hole' : it.title) : it.kind === 'layout' ? 'Layout: ' + it.name + ' · ' + it.yards + ' yards' : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' || it.kind === 'tourney' ? it.name : it.costs ? it.name + (it.done ? '' : ' · ' + lookOf(cfg, it.id, it.level + 1)) : it.name + ' · Level ' + it.level);
 /* WHAT THE NEXT LEVEL ADDS, by name (config economy.looks): the card says it before you pay for it */
 const addsOf = it => { const n = it.kind === 'up' && !it.done && !it.costs ? lookOf(cfg, it.id, (it.level | 0) + 1) : ''; return n ? 'Adds: ' + n + '. ' : ''; };
@@ -1758,6 +1806,7 @@ function upWhat(it) {
   if (u.hole) return holeWhat(it, u);
   if (id === 'go') return it.done ? 'Nobody on the course is quicker.' : 'New shoes too. You walk and drive ' + pc0(u.speed * l) + ' faster than when you started' + (l > 1 ? ', up from ' + pc0(u.speed * (l - 1)) : '') + '.';
   if (id === 'shop') { const at = n => Math.round(iff(id, n).fx.checkin * 10) / 10, sold = n => iff(id, n).fx.shop;
+    if (!shopBy(S)) return it.done ? 'The shop sells nothing until you hire a Shop Attendant.' : 'Check in takes ' + at(k).toFixed(1) + ' seconds, not ' + at(l).toFixed(1) + '. The shop sells nothing until you hire a Shop Attendant.';
     return it.done ? 'Golfers spend about ' + each(sold(l)) + ' on gear.' : 'Check in takes ' + at(k).toFixed(1) + ' seconds, not ' + at(l).toFixed(1) + '. Golfers spend about ' + each(sold(k)) + ' on gear' + (l > 1 ? ', up from ' + n2(sold(l)) : '') + '.'; }
   if (id === 'clubhouse') return it.done ? 'Every fee is ' + pc0(u.fee * (l - 1)) + ' higher for it.' : 'The round goes from ' + n2(round$()) + ' to ' + n2(round$(iff(id, k))) + '. The best tips go up ' + pc0(iff(id, k).fx.tipMax - T.fx.tipMax) + ' of the fee.' + PRES({ clubhouse: k });
   if (id === 'gardens') { const at = o => Math.round(Math.min(1, lookNow(T, cfg, o)) * 100), a = at(), b = at({ gardens: k });
@@ -1843,7 +1892,7 @@ function tourneyWhat(it) {
    portrait, the numbers down the side, the fee and one button). Candidates for a job, or everyone on the staff. Buying
    is still a command from the place's own pad, so a page's buttons work when you are standing at that job's place. */
 let crewView = null;
-const placeOfRole = role => Object.keys(cfg.economy.places).find(pid => cfg.economy.places[pid].hire === role || cfg.economy.places[pid].pro === role);
+const placeOfRole = role => placeOfJob(cfg, role);
 const FACE = { skin: ['#f2c9a0', '#d9a273', '#a9714b', '#6b4430'], shirt: ['#ff6a13', '#2f6fd0', '#e5483b', '#2f9b45', '#8a5fd0', '#f2c230'], cap: ['#fff8e6', '#173d25', '#ffc21a', '#e5483b'] };
 function faceOf(look) {
   const k = look | 0, skin = FACE.skin[k % 4], shirt = FACE.shirt[(k >> 2) % 6], cap = FACE.cap[(k >> 5) % 4];
@@ -1854,13 +1903,26 @@ function faceOf(look) {
 /* WHAT HIRING ANYBODY DOES FOR YOU, before what this one is like: the job is off your hands, and how long they take over it against you (or against
    whoever holds it now), from the sim's own pace for them (crewFx) or its greens (greensAt) */
 const TASK = { clerk: 'Checks a group in', starter: 'Sends a group off', attendant: 'Hands out keys', cook: 'Serves a group', range_hand: 'Refills the baskets', driver: 'Serves a waiting group' };
+/* WHAT SOMEBODY DOES IN A JOB, in the sim's own numbers and before they are in it: for a move, a teacher and a candidate */
+function jobSay(role, who, step) {
+  if (TEACH.includes(role)) { const d = lessonDeal(S, cfg, role, who, step); return 'About ' + some(d.pupils, 'pupil', 'pupils') + ', ' + money(d.pay) + ' a day. ' + (d.lost ? d.lost + (d.lost === 1 ? ' says' : ' say') + ' it was no help.' : 'They like it.'); }
+  if (role === 'seller') return usd(shopDeal(S, cfg, who, step)) + ' a golfer in the shop.';
+  const T = eve().S, X = Object.assign({}, T, { staff: Object.assign({}, T.staff, { [role]: step }), crew: Object.assign({}, T.crew, { [role]: who }) });
+  if (role === 'greenskeeper') { const a = greensAt(X, eve().ctx); return 'Cuts ' + (a.cut < a.of ? a.cut + ' of ' + a.of : 'all ' + a.of) + ' greens.'; }
+  const x = crewFx(X, cfg, role), ring = role === 'clerk' ? S.fx.checkin : role === 'starter' ? S.fx.sendoff : cfg.shift.rings[cfg.economy.staff[role].station]; return TASK[role] + ' in ' + secs(x.delay + ring / x.pace) + '.';
+}
+/* a move, before it is made: what they do there, and what becomes of the job they leave */
+function moveSay(m) {
+  const who = S.crew[m.role] || null, a = who ? who.name.split(' ')[0] : 'They', other = S.staff[m.to] ? S.crew[m.to] : null, b = other ? other.name.split(' ')[0] : '';
+  return a + ': ' + jobSay(m.to, who, S.staff[m.role]) + ' ' + (S.staff[m.to] ? (b || 'The other') + ': ' + jobSay(m.role, other, S.staff[m.to]) : cfg.economy.staff[m.role].station ? 'Somebody in training takes over here.' : 'Nobody is left here.');
+}
 function gainsOfHire(c, role) {
-  const now = S.staff[role] ? S.crew[role] : null, out = [[(WHO[role] || '') + (S.staff[role] ? '' : ' The job no longer needs you.'), '']];
+  const now = S.staff[role] ? S.crew[role] : null, out = [[(WHO[role] || '') + (S.staff[role] || !cfg.economy.staff[role].station ? '' : ' The job no longer needs you.'), '']];
   const as = (who, l) => Object.assign({}, S, { staff: Object.assign({}, S.staff, { [role]: l }), crew: Object.assign({}, S.crew, { [role]: who }) });
   if (role === 'greenskeeper') { const T = eve(), a = greensAt(Object.assign({}, T.S, { staff: Object.assign({}, T.S.staff, { [role]: 1 }), crew: Object.assign({}, T.S.crew, { [role]: c }) }), T.ctx);   /* (after hours, tomorrow's greens: eve) */ out.push(['Cuts at dawn', (a.cut < a.of ? a.cut + ' of ' + a.of : 'All ' + a.of) + ' greens'], ['Mends by day', 'One every ' + cfg.economy.training.mendS[0] + 's']); return out; }
-  if (!TASK[role]) return out;
+  if (!TASK[role]) { out.push(['In this job', jobSay(role, c, 1)]); if (now) out.push([now.name.split(' ')[0] + ' now', jobSay(role, now, S.staff[role])]); return out; }
   const ring = role === 'clerk' ? S.fx.checkin : role === 'starter' ? S.fx.sendoff : cfg.shift.rings[cfg.economy.staff[role].station], took = (who, l) => { const x = crewFx(as(who, l), cfg, role); return secs(x.delay + ring / x.pace); };
-  out.push([TASK[role], took(c, 1) + '. ' + (S.staff[role] ? (now ? now.name : 'Today') + ': ' + took(now, S.staff[role]) : 'You: ' + secs(ring))]); return out;
+  out.push([TASK[role], took(c, 1) + '. ' + (S.staff[role] ? (now ? now.name.split(' ')[0] : 'Today') + ': ' + took(now, S.staff[role]) : 'You: ' + secs(ring))]); return out;
 }
 /* A strength or a flaw in one line. Two of them only move how far training can take somebody, and that is settled the day you meet them
    (topOf), so the line says what came of it, or nothing if it changed nothing. Never a chance: "more likely" stood beside "Can become Skilled". */
@@ -1887,6 +1949,10 @@ function hireFor(b, fee) { b.insertAdjacentHTML('beforeend', COIN); b.append(mon
    these are the very people the morning brings, as asksOf already read them. (It was a guess over sixty other lists, less the
    dearest and the cheapest tenth: "$75-$140", and then somebody asked $30.) */
 const SPANS = {};
+/* a fee, or the two ends of one, and never "$110-$110" */
+const spanSay = f => (f[0] === f[1] ? money(f[0]) : money(f[0]) + '-' + money(f[1]));
+/* who the cash put by is for (sim.js owedOf) */
+const heldFor = () => { const l = [...new Set(Object.keys(S.posts).concat(Object.keys(S.pools)))].filter(r => !S.staff[r]).map(r => cfg.economy.staff[r].name); return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0] || 'hire'; };
 function feeSpan(role, method) {
   const k = S.seed + ':' + role + ':' + method; if (SPANS[k]) return SPANS[k];
   const a = candidates(cfg, S.seed, S.no, role, method).map(c => c.fee); return (SPANS[k] = [Math.min(...a), Math.max(...a)]);
@@ -1924,14 +1990,14 @@ function paintCrew() {
     v.i = Math.max(0, Math.min(list.length - 1, v.i | 0)); role = list[v.i]; pid = placeOfRole(role);
     const lv = S.staff[role] | 0; c = S.crew[role] || { name: ST[role].name, look: oldLook(role), hus: 3, foc: 3, cha: 3, gro: 3, hcp: RC.golf.fresh[1], pot: 10, up: '', down: '' };
     $('crewHead').textContent = (v.i + 1) + ' of ' + list.length;
-    $('crewName').textContent = c.name; $('crewJob').textContent = ST[role].name + ' · ' + stepName(lv);
+    $('crewName').textContent = c.name; $('crewJob').textContent = ST[role].name + ' · ' + stepName(isRaw(S, role) ? 0 : lv);
     const items = (staffRoster(S, ctx).find(j => j.role === role) || { items: [] }).items, tr = items.find(i => i.kind === 'train');
-    if (tr) acts.append(crewBtn(tr.done ? 'Fully trained' : 'Train to ' + tr.next, tr.done ? '' : money(tr.cost) + ' · ' + lessonOf(role, tr.level + 1), false, () => { buy('train', role); paintCrew(); }, tr.done || !tr.can));
-    for (const m of items.filter(i => i.kind === 'move')) rest.append(crewBtn(m.name, m.swap ? 'They trade jobs' : '', true, () => { buy('move', m.id); closeCrew(); }));   // back to Staff: the next button is never under the same finger
-    const f = items.find(i => i.kind === 'fire'); if (f) { const b = crewBtn(f.name, '', true, () => sure(b, 'Sure? ' + f.name, 'Their ' + stepName(lv) + ' training goes too. No ' + ST[role].name + ' tomorrow.', () => { buy('fire', role); closeCrew(); })); rest.append(b); }
+    if (tr) acts.append(crewBtn(tr.done ? 'Fully trained' : tr.raw ? 'Train ' + firstName(role) : 'Train to ' + tr.next, tr.done ? '' : money(tr.cost) + ' · ' + lessonOf(role, tr.level + 1), false, () => { buy('train', role); paintCrew(); }, tr.done || !tr.can));
+    for (const m of items.filter(i => i.kind === 'move')) rest.append(crewBtn(m.name, moveSay(m), true, () => { buy('move', m.id); closeCrew(); }));   // back to Staff: the next button is never under the same finger
+    const f = items.find(i => i.kind === 'fire'); if (f) { const b = crewBtn(f.name, '', true, () => sure(b, 'Sure? ' + f.name, (isRaw(S, role) ? '' : 'Their training goes too. ') + (ST[role].station ? 'Somebody in training takes over.' : 'No ' + ST[role].name + ' tomorrow.'), () => { buy('fire', role); closeCrew(); })); rest.append(b); }
     /* an ad for the job they hold: whoever is hired from it takes the job over */
-    if (!S.pools[role]) for (const m of items.filter(i => i.kind === 'post' && !i.waiting)) rest.append(crewBtn('Advertise for a replacement: ' + m.name, money(m.cost) + ' · ' + m.n + ' candidates · then ' + feeSpan(role, m.id.slice(role.length + 1)).map(money).join('-') + ' to hire', true, () => { buy('post', m.id); paintCrew(); }, !m.can));
-    $('crewSay').textContent = role === 'pro' ? 'Lessons bring ' + money(lessonsOf(eve().S, cfg)) + ' every morning.' : course.work && course.work[role] ? (course.work[role] === 1 ? '1 day on the job' : course.work[role] + ' days on the job') : '';
+    if (!S.pools[role]) for (const m of items.filter(i => i.kind === 'post' && !i.waiting)) rest.append(crewBtn('Advertise for a replacement: ' + m.name, money(m.cost) + ' · ' + m.n + ' candidates · then ' + spanSay(feeSpan(role, m.id.slice(role.length + 1))) + ' to hire', true, () => { buy('post', m.id); paintCrew(); }, !m.can));
+    $('crewSay').textContent = TEACH.includes(role) || role === 'seller' ? jobSay(role, c, lv) : course.work && course.work[role] ? (course.work[role] === 1 ? '1 day on the job' : course.work[role] + ' days on the job') : '';
   }
   /* the portrait is the person as the course draws them (R.portrait); the drawn face only where that cannot be made */
   { const url = R && R.portrait ? R.portrait(c.look | 0, v.mode === 'staff', 448, true) : '', box = $('crewFace'); box.textContent = '';
@@ -1946,8 +2012,6 @@ function paintCrew() {
     const trait = (key, set) => { const say = traitSay(c, key, set); if (say) line('trait', set[key].name, say); };
     trait(c.up, RC.strengths);
     for (const p of perksOf(c, cfg, role).sort((a, b) => (b.v > 0 ? 1 : 0) - (a.v > 0 ? 1 : 0))) line(p.v > 0 ? 'up' : 'down', ...perkSay(p));
-    if (role === 'pro') { const P = cfg.pro, ch = P.charm * (c.cha - 3), st = P.stroke * Math.max(0, P.maxHcp - c.hcp);
-      if (ch) line(ch > 0 ? 'up' : 'down', 'Lessons, for their charm', pct(Math.abs(ch)) + (ch > 0 ? ' more' : ' less')); if (st) line('up', 'Lessons, for their golf', pct(st) + ' more'); }
     /* and what the whole crew adds, on a hire's page */
     if (v.mode === 'staff') for (const p of teamOf(S, cfg)) { const [what, much] = perkSay(p); line(p.v > 0 ? 'up' : 'down', what + ' (whole crew)', much); }
     trait(c.down, RC.flaws);
@@ -1956,11 +2020,16 @@ function paintCrew() {
 }
 /* TRAINING, THREE STEPS BY NAME (config economy.training), and what each one changes about how that person does that job, in
    the sim's own numbers: seconds from crewFx, tee times from sheetPlan, the greens from greensAt. */
-const STEPS = cfg.economy.training.steps, stepName = l => STEPS[Math.max(1, Math.min(STEPS.length, l | 0)) - 1], stepA = l => (/^[AEIOU]/.test(stepName(l)) ? 'an ' : l > 1 ? '' : 'a ') + stepName(l);
+const STEPS = cfg.economy.training.steps, RAW = cfg.economy.training.raw, stepName = l => l === 0 ? RAW.name : STEPS[Math.max(1, Math.min(STEPS.length, l | 0)) - 1], stepA = l => (/^[AEIOU]/.test(stepName(l)) ? 'an ' : l > 1 ? '' : 'a ') + stepName(l);
 function lessonOf(role, st) {
   const T = cfg.economy.training, R0 = cfg.shift.rings, more = pc0(T.sells[st - 1] / T.sells[st - 2] - 1);
   const ring = { clerk: S.fx.checkin, starter: S.fx.sendoff, attendant: R0.keys, cook: R0.snack, range_hand: R0.range, driver: R0.bev }[role];
   const took = l => { const x = crewFx({ staff: { [role]: l }, crew: S.crew }, cfg, role); return (Math.round((x.delay + ring / x.pace) * 10) / 10).toFixed(1); }, quick = what => what + ' in ' + took(st) + ' seconds, not ' + took(st - 1) + '. ';
+  if (role === 'seller' || TEACH.includes(role)) { const who = Object.assign({}, S.crew[role]); delete who.raw; return jobSay(role, who, st); }
+  if (st === 1) {   // a first training
+    const who = Object.assign({}, S.crew[role]); delete who.raw; const x = crewFx({ staff: { [role]: 1 }, crew: { [role]: who } }, cfg, role), a = S.cx[role], n1 = v => Math.round(v);
+    if (role === 'greenskeeper') { const T0 = eve(), b = greensAt(Object.assign({}, T0.S, { crew: Object.assign({}, T0.S.crew, { [role]: who }) }), T0.ctx), now = greensAt(T0.S, T0.ctx); return 'Cuts ' + (b.cut < b.of ? b.cut + ' of ' + b.of : 'all ' + b.of) + ' greens each dawn, not ' + now.cut + '.'; }
+    return TASK[role] + ' in ' + n1(x.delay + ring / x.pace) + ' seconds, not ' + n1(a.delay + ring / a.pace) + '.'; }
   if (role === 'clerk') return st === 2 ? quick('Checks in a group') : 'Works the phone too. ' + pc0(T.phone) + ' more groups want a tee time.';
   if (role === 'starter') { if (st === 2) return quick('Sends a group off');
     const S = eve().S, cap = k => sheetPlan(cfg, S.fx.teeGap, S.starts, S.fx.fleet, S.fx.pace, false, k, S.fx.caddies).cap, n = cap(T.slack) - cap(cfg.shift.sheetSlack); return 'Keeps the slow groups moving. ' + (n > 0 ? 'Fits ' + some(n, 'more tee time', 'more tee times') + ' in the day.' : ''); }
@@ -1968,20 +2037,20 @@ function lessonOf(role, st) {
   if (role === 'cook') return (st === 2 ? quick('Serves a group') : '') + 'Golfers spend ' + more + ' more on food.';
   if (role === 'range_hand') return 'Golfers spend ' + more + ' more at Practice.';
   if (role === 'driver') return st === 2 ? quick('Serves a waiting group') : 'Gets to a group after ' + T.bevMinS + ' seconds of waiting, not ' + cfg.economy.bevMinS + '. More drinks sold.';
-  if (role === 'pro') { const S = eve().S, pay = l => lessonsOf(Object.assign({}, S, { staff: Object.assign({}, S.staff, { pro: l }) }), cfg); return 'Lessons pay ' + money(pay(st)) + ' a morning, up from ' + money(pay(st - 1)) + '.'; }
   const a = greensAt(S, ctx, { greenskeeper: st - 1 }), b = greensAt(S, ctx, { greenskeeper: st });
   return (a.cut < a.of ? 'Cuts ' + (b.cut < b.of ? b.cut + ' of ' + b.of : 'all ' + b.of) + ' greens each dawn, not ' + a.cut + '. ' : '') + 'Mends one every ' + T.mendS[st - 1] + ' seconds, not ' + T.mendS[st - 2] + '. ' + settles(a, b);
 }
 /* the three steps drawn: where they are, and how far they can go */
 function stepsRow(level, top) {
   const el = document.createElement('div'); el.className = 'steps';
+  if (level === 0) { const b = document.createElement('i'); b.textContent = RAW.name; b.className = 'on'; el.append(b); el.style.gridTemplateColumns = 'repeat(4,1fr)'; }
   STEPS.forEach((t, i) => { const b = document.createElement('i'); b.textContent = t; b.className = i + 1 <= level ? 'on' : i + 1 > top ? 'off' : ''; el.append(b); });
   el.setAttribute('aria-label', stepName(level) + ' of ' + STEPS[top - 1]); return el;
 }
 /* how each thing a skill moves reads on a person's page: what it is, and how much better (`up`) or worse */
 const pct = v => (Math.round(v * 1000) / 10) + '%', usd = v => '$' + v.toFixed(2), secs = v => (Math.round(v * 10) / 10) + 's', n1 = v => Math.round(v * 10) / 10;
 const waits = at => (v, up) => ['Groups ' + (up ? 'wait ' : 'give up ') + at, secs(v) + (up ? ' longer' : ' sooner')], more = (what, f) => (v, up) => [what, f(v) + (up ? ' more' : ' less')], how = (what, f, a, b) => (v, up) => [what, f(v) + ' ' + (up ? a : b)];
-const PERK = { tip: more('Tips', pct), patCounter: waits('at the counter'), patTee: waits('on the tee'), patCourse: waits('on the course'),
+const PERK = { gear: more('Each golfer in the shop', usd), tip: more('Tips', pct), patCounter: waits('at the counter'), patTee: waits('on the tee'), patCourse: waits('on the course'),
   fee: more('Green fees', pct), snack: more('Each golfer at the snack shack', usd), bar: more('Each golfer at the bar', usd), rental: more('Each golfer for a cart', usd), range: more('Each golfer at the range', usd),
   practice: more('Each golfer to warm up', usd), cut: how('Greens are cut', n1, 'finer', 'rougher'), greens: how('Greens cut at dawn', n1, 'more', 'fewer'), wear: how('Greens wear', pct, 'slower', 'faster'),
   pace: how('Golfers play', pct, 'quicker', 'slower'), design: how('The course looks', pct, 'better', 'worse'), love: how('Happy regulars warm up', n1, 'more', 'less') };
@@ -2008,7 +2077,7 @@ function openStaff() { if (!S || ended) return; openTab('staff'); analytics.trac
 function paintStaff() {
   const box = $('staffList'), ST = cfg.economy.staff; box.textContent = ''; $('staffCash').textContent = money(S.cash);
   const ros = staffRoster(S, ctx).filter(j => !j.hidden), team = ros.filter(j => j.open && j.level > 0), free = ros.filter(j => j.open && !j.level), shut = ros.filter(j => !j.open), wait = ros.filter(j => j.open && S.pools[j.role]);
-  $('staffNote').textContent = team.length + ' of ' + (team.length + free.length) + ' jobs filled. Hire, train and move people.';
+  const raws = team.filter(j => isRaw(S, j.role)).length; $('staffNote').textContent = raws ? raws + ' of ' + team.length + ' in training. Train them, or advertise for somebody better.' : 'Train people, move them, or advertise for somebody better.';
   const head = t => { const h = document.createElement('h3'); h.textContent = t; box.append(h); };
   const none = t => { const p = document.createElement('p'); p.className = 'none'; p.textContent = t; box.append(p); };
   const job = (look, uniform, small, title, text, cls) => {
@@ -2029,28 +2098,25 @@ function paintStaff() {
   head('Your team');
   if (!team.length) none('Nobody yet. Post a job below.');
   for (const j of team) {
-    const who = j.who, tr = j.items.find(i => i.kind === 'train'), acts = job(who ? who.look : oldLook(j.role), true, j.name, who ? who.name : j.name, WHO[j.role] || '');
-    if (tr) { const top = topOf(who, cfg), next = document.createElement('p'); next.className = 'next'; next.textContent = !tr.done ? 'Next, ' + tr.next + ': ' + lessonOf(j.role, j.level + 1) : top < STEPS.length ? 'This is as far as they go. Better ads bring people who can become ' + stepA(STEPS.length) + '.' : 'As good as they get.'; acts.before(stepsRow(j.level, top), next); }
-    if (tr) act(acts, tr.done ? 'Fully trained' : 'Train to ' + tr.next, tr.done ? '' : money(tr.cost), tr.can, () => { staffBuy('train', j.role); paintStaff(); }, tr.done || !tr.can);
-    act(acts, 'Move or let go', '', true, () => openCrew({ mode: 'staff', role: j.role, from: 'staff' }));
+    const who = j.who, tr = j.items.find(i => i.kind === 'train'), acts = job(who ? who.look : oldLook(j.role), true, j.name, who ? who.name : j.name, TEACH.includes(j.role) || j.role === 'seller' ? jobSay(j.role, who, j.level) : whoDoes(j.role));
+    if (tr) { const top = topOf(who, cfg), next = document.createElement('p'); next.className = 'next'; next.textContent = !tr.done ? 'Next, ' + tr.next + ': ' + lessonOf(j.role, tr.level + 1) : top < STEPS.length ? 'This is as far as they go. An ad brings somebody who can go further.' : 'As good as they get.'; acts.before(stepsRow(tr.level, top), next); }
+    if (tr) act(acts, tr.done ? 'Fully trained' : tr.raw ? 'Train ' + firstName(j.role) : 'Train to ' + tr.next, tr.done ? '' : money(tr.cost), tr.can, () => { staffBuy('train', j.role); paintStaff(); }, tr.done || !tr.can);
+    act(acts, tr && (tr.raw || tr.done && topOf(who, cfg) < STEPS.length) ? 'Replace or move' : 'Move or let go', '', true, () => openCrew({ mode: 'staff', role: j.role, from: 'staff' }));
   }
   /* the jobs nobody holds */
   const open = free.filter(j => !S.pools[j.role]);
   if (open.length) head('Open jobs');
   for (const j of open) {
-    if (ST[j.role].assign) {
-      /* a job you assign: anyone on the team who can play well enough is moved into it */
-      const acts = job(null, false, j.name, 'Nobody yet', 'A job you assign. Move a hire with a handicap of ' + hcpText(cfg.pro.maxHcp) + ' or better here. Lessons pay every morning.');
-      for (const t of team) { const m = t.items.find(i => i.kind === 'move' && i.to === j.role); if (m) act(acts, 'Assign ' + (t.who ? t.who.name : t.name), 'Now ' + t.name, true, () => { staffBuy('move', m.id); paintStaff(); }); }
-      continue;
-    }
     const posts = j.items.filter(i => i.kind === 'post'), out = posts.find(i => i.waiting);
-    const acts = job(null, false, j.name, out ? 'The ad is out' : 'Nobody yet', out ? 'A hiring agent brings the candidates in the morning.' : (WHO[j.role] || '') + ' You pay for the ad, then a signing fee to whoever you hire. Better ads bring better people.');
+    const acts = job(null, false, j.name, out ? 'The ad is out' : 'Nobody yet', out ? 'A hiring agent brings the candidates in the morning.' : (WHO[j.role] || '') + (TEACH.includes(j.role) ? ' No coach, no lessons.' : j.role === 'seller' ? ' With nobody here it sells nothing.' : '') + ' Pay for an ad, then a signing fee.');
     if (!out) for (const m of posts) { const f = feeSpan(j.role, m.id.slice(j.role.length + 1)), through = S.cash - m.cost - owedOf(S, ctx) >= asksOf(S, ctx, j.role, m.id.slice(j.role.length + 1));
       act(acts, m.name, money(m.cost) + ' · ' + m.n + ' candidates', m.can && through, () => { staffBuy('post', m.id); paintStaff(); }, !m.can);
-      const sm = document.createElement('small'); sm.textContent = 'Then ' + money(f[0]) + '-' + money(f[1]) + ' to hire'; acts.lastChild.append(sm); }
+      const sm = document.createElement('small'); sm.textContent = 'Then ' + spanSay(f) + ' to hire'; acts.lastChild.append(sm); }
     if (!out && posts.length) { const m = posts[0], short = m.cost + owedOf(S, ctx) + asksOf(S, ctx, j.role, m.id.slice(j.role.length + 1)) - S.cash;
-      if (short > 0) { const p = document.createElement('p'); p.className = 'warn'; p.textContent = m.can ? 'You have ' + money(S.cash) + '. That pays for the ad but not the hire. ' + money(short) + ' more would do it.' : money(short) + ' more pays for an ad and a hire.'; acts.before(p); } }
+      if (short > 0) { const p = document.createElement('p'); p.className = 'warn'; const held = owedOf(S, ctx); p.textContent = (held > 0 ? 'You have ' + money(S.cash) + ', and ' + money(held) + ' of it is kept for the ' + heldFor() + ' on the way. ' : m.can ? 'You have ' + money(S.cash) + '. ' : '') + 'This ad and a hire come to ' + money(short + S.cash - held) + '. ' + money(short) + ' more would do it.'; acts.before(p); }
+      /* OR PUT SOMEBODY YOU HAVE INTO IT, best first: one tap, with what they would bring said before it */
+      if (TEACH.includes(j.role)) { const can = team.filter(t => t.who && !TEACH.includes(t.role)).sort((a, b) => a.who.hcp - b.who.hcp).slice(0, 3); if (can.length) { const p = document.createElement('p'); p.className = 'next'; p.textContent = 'Or put somebody you have here. Somebody in training takes the job they leave.'; acts.append(p);
+        for (const t of can) { const m = t.items.find(i => i.kind === 'move' && i.to === j.role); if (m) { act(acts, 'Use ' + t.who.name.split(' ')[0], jobSay(j.role, t.who, t.level), true, () => { staffBuy('move', m.id); paintStaff(); }); acts.lastChild.classList.add('wide'); } } } } }
   }
   /* the jobs that come with a place */
   if (shut.length) { head('Not open yet');
@@ -2288,7 +2354,7 @@ function gainsOf(it) {
   else if (it.kind === 'build') { const each$ = (E.food[id] !== undefined || E.practice[id] !== undefined) && eachSpends(S, cfg, id); if (each$) out.push(['Each golfer spends about', '', n2(Math.round(each$ * 20) / 20)]); if (it.layout) out.push([it.name + ', ' + it.yards + ' yards', '', '']); }
   else if (u.hole) { const H = E.holeSteps; add('A round here costs', n2(round$()), n2(round$(iff(id, k)))); if (l === 3) add('The green never drops under', '', H.floor); else add('It plays', '', pc0(l === 1 ? H.slow : H.lost) + (l === 1 ? ' longer' : ' longer for beginners')); }
   else if (id === 'go') add('You move', l > 1 ? '+' + pc0(u.speed * (l - 1)) : 'As now', '+' + pc0(u.speed * l));
-  else if (id === 'shop') { const at = n => iff(id, n).fx.checkin, sold = n => iff(id, n).fx.shop; add('Check in is faster', at(l).toFixed(2) + 's', at(k).toFixed(2) + 's'); add('Each golfer buys', n2(sold(l)), n2(sold(k))); }
+  else if (id === 'shop') { const at = n => iff(id, n).fx.checkin, sold = n => iff(id, n).fx.shop; add('Check in is faster', at(l).toFixed(2) + 's', at(k).toFixed(2) + 's'); if (shopBy(S)) add('Each golfer buys', n2(sold(l)), n2(sold(k))); else add('Gear', '', 'Hire a Shop Attendant'); }
   else if (id === 'clubhouse') { add('A round here costs', n2(round$()), n2(round$(iff(id, k)))); add('Prestige', pres(), pres({ clubhouse: k })); }
   else if (id === 'gardens') { const at = o => Math.round(Math.min(1, lookNow(S, cfg, o)) * 100); add('How the course looks', at(), at({ gardens: k })); add('Prestige', pres(), pres({ gardens: k })); }
   else if (id === 'parking') add('More groups want to play', '+' + pc0(u.bookings * (l - 1)), '+' + pc0(u.bookings * l));
@@ -2365,11 +2431,11 @@ function paintPlace(pid) {
   const st = card.st === 'done' ? statusOf(pid, card) : ''; if (st) { const d = document.createElement('div'); d.className = 'gain say'; d.textContent = st; box.append(d); }
   if (pid === 'shop' && feeOpen()) { box.append(feeBox(() => paintPlace(pid))); names.push('Green fee'); }
   /* THE STAFF IS NOT RUN FROM A PAD (the owner, 2026-12-11): a place with a job says who holds it and opens Staff */
-  if (card.st === 'done' && pl) for (const role of [pl.hire, pl.pro]) { if (!role || !jobOpen(S, cfg, role)) continue;
+  if (card.st === 'done' && pl) for (const role of jobsOf(pl)) { if (!jobOpen(S, cfg, role)) continue;
     const who = S.crew[role], name = cfg.economy.staff[role].name, r = row({ kind: 'hire', id: role, name, done: false }, act('Staff', '', true, openStaff), true);
     r.querySelector('h3').textContent = S.staff[role] ? (who ? who.name + ' · ' + name : name) : name + ': nobody yet';
-    r.querySelector('p').textContent = S.staff[role] ? stepName(S.staff[role]) + '. Train and move them in Staff.' : S.pools[role] ? 'Candidates are waiting in Staff.' : cfg.economy.staff[role].assign ? 'Move somebody who can play into it, in Staff.' : 'Post the job in Staff.';
-    more(r, name.replace('Shop ', '').replace('Cart ', '')); }
+    r.querySelector('p').textContent = S.staff[role] ? stepName(isRaw(S, role) ? 0 : S.staff[role]) + '. ' + (TEACH.includes(role) || role === 'seller' ? jobSay(role, who, S.staff[role]) : 'Train and move them in Staff.') : S.pools[role] ? 'Candidates are waiting in Staff.' : TEACH.includes(role) ? 'No lessons until somebody teaches. Pick one in Staff.' : role === 'seller' ? (shopBy(S) ? firstName('clerk') + ' does both jobs.' : 'The shop sells nothing until you hire one.') : 'Post the job in Staff.';
+    more(r, name.replace('Front Desk ', '').replace(/ (Clerk|Coach)$/, '').replace('Shop Attendant', 'Shop').replace('Cart ', '')); }
   for (const it of card.items) {
     if (STAFF_KIND[it.kind] || it === lead || (it.kind === 'sig' && it.done) || (it.layout && it.kind === 'build')) continue;
     const b = act(it.done || it.locked ? shutWord(it) : verbOf(it), '', it.can, () => press(b, pid, it)); if (!it.done) { const c = document.createElement('small'); c.textContent = money(it.cost); b.append(c); }
@@ -2535,7 +2601,7 @@ const RUNS = { checkin: 'clerk', sendoff: 'starter', sendoff2: 'starter', keys: 
 function atWork(pid) {
   if (S.work.id) return true;
   if ((S.phase !== 'open' && S.phase !== 'closing') || (pin && pin.id === pid) || asked === pid) return false;
-  for (const s of stationsNow()) if (!s.pad && RUNS[s.id] && !S.staff[RUNS[s.id]]) {
+  for (const s of stationsNow()) if (!s.pad && RUNS[s.id] && !runs(S, RUNS[s.id])) {
     const job = goal && goal.x === s.x && goal.y === s.y && !goal.act; if (Math.hypot(S.player.x - s.x, S.player.y - s.y) <= cfg.shift.ringR + (job ? 1.2 : 0)) return true; }
   return false;
 }

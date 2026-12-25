@@ -8,6 +8,8 @@
  *   GUESTS.draw()                       set them and their cars down
  *   GUESTS.holds(g, m)                  is golfer m of group g drawn here just now? The renderer then leaves that one out
  *   GUESTS.back(g)                      how far back in the line at a tee a group is drawn (render.js stands it there)
+ *   GUESTS.buyers()                    who is at the racks or on their way to them, for the Shop Attendant (crew.js)
+ *   GUESTS.lesson(role)                a teacher's class: the places in it, who is there and who is coming
  *   GUESTS.wears(look)                  the cap somebody bought in the shop today, or undefined
  *   GUESTS.state()                      who is drawn where, for the tests
  *
@@ -21,7 +23,8 @@
  *   after    the sim is done with them (`gone`): their balls if they did not hit them before, a drink, a look at the gardens, and the drive home
  * Nobody is at a practice place while the sim has their group out on the course.
  *
- * TRUE, from the sim: who bought in the shop and that a better shop sells to more of a group, how many baskets went to which group, the food a group was
+ * TRUE, from the sim: who bought in the shop (shopNow: with nobody running it nobody is at the racks) and that a group which spent more carries more out,
+ * who had a lesson and with which teacher (lessonsNow: the pupils drawn are those golfers, and one it did not help misses their putts), how many baskets went to which group, the food a group was
  * served, that every group which finishes pays at the 19th Hole, the putting green's condition (nobody pays to putt under practiceMinCondition,
  * and nobody does), who comes, when, and when they go. How many of a place's mats, cups and tables there are is how built up it is.
  * FOR THE EYE ONLY: which golfer of a group it is, how long they stay, where each ball goes, who rests at the shack's tables or stops by a flower
@@ -29,24 +32,26 @@
 
 export function createGuests(K, H) {
   const { map, cfg, hash, spawn, C, CELL, hAt, inView } = K, { now, actor, go, move, halt, look, set, holds: hold, both, put, toss, solid, rowTo } = H;
-  const TICK = cfg.shift.tick, WALK = 4.6, BRISK = 5.8, HURRY = 6.8, OFF = [[-0.89, 0.79], [0.89, 0.79], [-0.89, -0.84], [0.89, -0.84]];   // OFF: how a group stands (render.js OFF, at its spacing)
+  const TICK = cfg.shift.tick, WALK = 4.6, BRISK = 5.8, HURRY = 6.8, LESSON = { putts: 'putter', swings: 'pro' }, OFF = [[-0.89, 0.79], [0.89, 0.79], [-0.89, -0.84], [0.89, -0.84]];   // OFF: how a group stands (render.js OFF, at its spacing)
   const RG = map.range, PG = map.puttingGreen, SG = map.late.short_game, BAR = map.late.bar, CT = map.counter, CH = map.clubhouse, GD = map.gardens, PK = map.parking, GT = map.gate, EN = map.entrance;
   const LN = { x: CH.x - 17.6, y: CH.y - 11 };   // the Members' Lounge, as grown.js sets it
-  const V = new Map(), GS = new Map(), CARS = new Map(), WEAR = new Map(), MEM = []; let E = 0, P = {}, key = '', T = 0, S = null, was = 0, fresh = true, nextMem = 0;
+  const V = new Map(), GS = new Map(), CARS = new Map(), WEAR = new Map(), MEM = [], LEAD = { pro: null }; let E = 0, P = {}, key = '', T = 0, S = null, was = 0, fresh = true, nextMem = 0;
   const vk = (g, m) => g.id * 8 + m, done = id => !!S.pads[id] && S.pads[id].st === 'done', lvOf = id => S.levels[id] || 1;
 
   /* ---- the places, and where in each somebody stands: { x, y, fx, fy } and what they face. Laid out again when something is built ---- */
   function places() {
     const L = cfg.economy, up = L.places.practice.steps.filter(done).length, fed = L.places.food.steps.filter(done).length, step = n => Math.min(L.upgradeMax, 1 + L.looks.step * n);
-    const k = [up, fed, lvOf('shop'), lvOf('gardens'), lvOf('lounge'), lvOf('parking'), K.stand()].join(); if (k === key) return; key = k;
+    const k = [up, fed, lvOf('shop'), lvOf('gardens'), lvOf('lounge'), lvOf('parking'), K.stand(), !!S.staff.pro, !!S.staff.putter, H.racks().length].join(); if (k === key) return; key = k;
     const old = P; P = {}; const add = (id, list) => { if (list.length) P[id] = { id, slots: list.map(q => Object.assign({ who: 0 }, q)) }; };
-    if (done('driving_range') && S.fx.range > 0) { const x = RG.x + RG.w / 2, n = 4 + step(up); add('range', Array.from({ length: n }, (_, i) => ({ x, y: RG.y - RG.d / 2 + 0.85 + i * (RG.d - 2.4) / 13, fx: x - 9, i }))); if (S.staff.pro) P.range.slots.splice(-3); }   // the lesson has the top of the row
+    if (done('driving_range') && S.fx.range > 0) { const x = RG.x + RG.w / 2, n = 4 + step(up), mat = i => ({ x, y: RG.y - RG.d / 2 + 0.85 + i * (RG.d - 2.4) / 13, fx: x - 9, i }); add('range', Array.from({ length: n }, (_, i) => mat(i)).filter(q => !S.staff.pro || q.i < 11)); if (S.staff.pro) add('swings', [13, 12, 11].map(mat)); }   // the lesson has the top of the row
     /* a cup each: far enough off it to roll one, and off the next one along */
     if (done('putting_green')) { const l = []; for (let i = 0; i < 2 + step(up); i++) { const a = i * 2.4, r = PG.r * (0.35 + hash(i + 3) * 0.45), cx = PG.x + Math.cos(a) * r, cy = PG.y + Math.sin(a) * r; let best = null, bs = 1.1;
-        for (let q = 0; q < 12; q++) { const b = q * 0.5236, bx = cx + Math.cos(b) * 1.9, by = cy + Math.sin(b) * 1.9, x = bx + Math.sin(b) * 0.62, y = by - Math.cos(b) * 0.62; if (Math.hypot(x - PG.x, y - PG.y) > PG.r - 0.3) continue; let s = 9; for (const o of l) s = Math.min(s, Math.hypot(o.x - x, o.y - y)); if (s > bs) { bs = s; best = { x, y, bx, by, cx, cy, fx: bx, fy: by }; } } if (best) l.push(best); } add('green', l); }
+        for (let q = 0; q < 12; q++) { const b = q * 0.5236, bx = cx + Math.cos(b) * 1.9, by = cy + Math.sin(b) * 1.9, x = bx + Math.sin(b) * 0.62, y = by - Math.cos(b) * 0.62; if (Math.hypot(x - PG.x, y - PG.y) > PG.r - 0.3) continue; let s = 9; for (const o of l) s = Math.min(s, Math.hypot(o.x - x, o.y - y)); if (s > bs) { bs = s; best = { x, y, bx, by, cx, cy, fx: bx, fy: by }; } } if (best) l.push(best); }
+      /* a lesson has up to a third of them, side by side, on the side nearest you */
+      if (S.staff.putter && l.length > 1) { const a = l.reduce((p, q) => (q.x - q.y > p.x - p.y ? q : p)), near = l.slice().sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y)).slice(0, Math.min(3, Math.ceil(l.length / 3))); add('putts', near); for (const q of near) l.splice(l.indexOf(q), 1); } add('green', l); }
     if (done('short_game')) { const px = SG.x + 0.6, py = SG.y + 0.4; add('short', [[2.9, -3.0, 0], [4.4, -0.7, 1], [3.5, 2.7, 0], [-5.0, -1.3, 1], [-3.1, 3.3, 1], [5.4, 1.1, 0]].slice(0, 2 + step(up) / 2 | 0).map(([x, y, sand]) => ({ x: SG.x + x, y: SG.y + y, cx: px, cy: py, sand }))); }
-    /* the shop: along the racks under its windows, and at the door of the extension from the level that has one */
-    { const l = [-4.3, -2.9, -1.5].map(x => ({ x: CH.x + x, y: CH.y - 5.8, fx: CH.x + x, fy: CH.y })); if (lvOf('shop') >= 5) l.push({ x: CH.x + 6.8, y: CH.y - 5.6, fx: CH.x + 6.8, fy: CH.y }, { x: CH.x + 8.2, y: CH.y - 5.7, fx: CH.x + 7.4, fy: CH.y }); l.push(...[-3.6, -2.2].map(x => ({ x: CH.x + x, y: CH.y - 7.2, fx: CH.x + x, fy: CH.y }))); add('shop', l); }
+    /* the shop: two at each rack that is out (crew.js), and two behind them. No racks: nobody sells anything */
+    { const l = H.racks().flatMap(q => [-0.42, 0.42].map(d => ({ x: q.x + d, y: q.y - 0.95, fx: q.x + d, fy: q.y }))); if (l.length) l.push(...H.racks().slice(0, 2).map(q => ({ x: q.x, y: q.y - 1.85, fx: q.x, fy: q.y }))); add('shop', l); }
     /* the 19th Hole: two on the bench of each table, and one standing at each side of it with a glass */
     if (done('bar')) { const l = []; for (let i = 0; i < Math.min(step(fed), 8); i++) { const sd = i % 2 ? 1 : -1, x = BAR.x + sd * (5 + Math.floor(i / 4) * 2.4), y = BAR.y + 1.2 - (Math.floor(i / 2) % 2) * 2.6; l.push({ x: x - 0.38, y: y - 1.05, sit: 1, fx: x - 0.38, fy: y - 6 }, { x: x + 0.38, y: y - 1.05, sit: 1, fx: x + 0.38, fy: y - 6 }, { x: x + 0.95, y: y + 0.25, fx: x, fy: y }, { x: x - 0.95, y: y + 0.25, fx: x, fy: y }); } l.sort((p, q) => hash(p.x * 7 + p.y * 3) - hash(q.x * 7 + q.y * 3)); add('bar', l); }
     if (done('snack_shack')) { const l = []; for (const q of K.tables('snack').slice(0, step(fed))) l.push({ x: q.x + 0.9, y: q.y - 0.7, fx: q.x, fy: q.y }, { x: q.x - 1.05, y: q.y - 0.35, fx: q.x, fy: q.y }); add('shack', l); }
@@ -84,29 +89,31 @@ export function createGuests(K, H) {
   function back(g) { const v = BACK.get(g.id); return v === undefined ? 0 : v; }
   function lines() { for (const g of S.groups) { const to = g.st === 'teeWait' ? Math.max(0, (S.teeQ[g.ord] || []).indexOf(g.id)) : 0; let v = BACK.get(g.id); if (v === undefined) { if (!to) continue; v = 0; } if (g.st !== 'teeWait') { BACK.delete(g.id); continue; } const d = to - v, k = now.ds * 1.5; BACK.set(g.id, Math.abs(d) <= k ? to : v + Math.sign(d) * k); } }
   const crow = (a, x, y) => Math.hypot(a.x - x, a.y - y) * 1.18;   // a walk is a little longer than the straight way
-  /* must they put the club down now? The gates have closed, they are due at the gate, or their tee time is near */
+  /* must they put the club down now? The gates have closed, they are due at the gate, or their tee time is near.
+     (A lesson the sim has sold is given all the same, and nobody is hurried past a flower bed on the way home) */
   function late(v, s) {
-    if (s.at === 'range' || s.at === 'green' || s.at === 'short' || s.at === 'gardens' || s.at === 'shack') { if (S.phase !== 'open') return true; } else if (S.phase === 'after') return true;
+    if (s.at === 'range' || s.at === 'green' || s.at === 'short' || s.at === 'shack') { if (S.phase !== 'open') return true; } else if (S.phase === 'after') return true;
     if (v.kind === 'late') return false; const g = v.g; if (s.at === 'green' && (g.st === 'sched' || g.st === 'toQueue' || g.st === 'queue')) return false;   // one of the group has the counter: the rest putt until it is done
     if (v.kind === 'early' && s.at !== 'green') return g.st !== 'sched' || g.arrive / TICK - T < crow(v.a, GT.x, GT.y) / BRISK + 0.4;
-    if (!first(g)) return true; const h = now.ctx.route.holes[g.ord]; return s.at !== 'shop' && teeIn(g) < crow(v.a, h.wait.x, h.wait.y) / HURRY + 0.4;
+    if (!first(g)) return true; const h = now.ctx.route.holes[g.ord]; return (s.at !== 'shop' || T - v.t0 > 1.9 && v.there) && teeIn(g) < crow(v.a, h.wait.x, h.wait.y) / HURRY + 0.4;
   }
 
   /* ---- a visit ---- */
   function visit(g, m, kind, x, y, stops) { const a = actor('guest', 320 + g.id * 4 + m, x, y); a.look = () => K.lookA(g.look + m, WEAR.get(g.look + m)); a.id = 'guest'; const v = { id: vk(g, m), g, m, kind, a, stops, slot: null, n0: 0, there: false, t0: 0, home: false, carry: '', beat: hash(g.id * 5 + m) * 3 }; V.set(v.id, v); return v; }
-  function take(v, id) { const p = P[id]; if (!p) return false; if (p.max && p.slots.filter(s => s.who).length >= p.max) return false; const n = p.slots.length, from = id === 'bar' || id === 'shack' ? 0 : (Math.abs(v.id) * 5 + v.m) % n; for (let i = 0; i < n; i++) { const j = (from + i) % n, s = p.slots[j]; if (!s.who && !(p.max && K.hidden(s.x, s.y))) { /* (a flower bed behind the clubhouse is no use to anybody watching) */ s.who = v.id; v.slot = s; v.n0 = j; return true; } } return false; }
+  function take(v, id) { const p = P[id]; if (!p) return false; if (p.max && p.slots.filter(s => s.who).length >= p.max) return false; const n = p.slots.length, from = id === 'bar' || id === 'shack' || id === 'shop' || LESSON[id] ? 0 : (Math.abs(v.id) * 5 + v.m) % n; for (let i = 0; i < n; i++) { const j = (from + i) % n, s = p.slots[j]; if (!s.who && !(p.max && K.hidden(s.x, s.y))) { /* (a flower bed behind the clubhouse is no use to anybody watching) */ s.who = v.id; v.slot = s; v.n0 = j; return true; } } return false; }
   function leaves(v) { if (v.slot) v.slot.who = 0; v.slot = null; v.there = false; v.a.lift0 = 0; v.stops.shift(); halt(v.a); }
   const full = id => !P[id] || P[id].slots.every(s => s.who);
 
   /* what somebody does at a place. `e` is the eye's clock: a swing is a swing's length however fast the day runs */
   const ACT = {
     range(v, a, s, e) { const c = (e + v.beat) % 3.3; a.want = Math.atan2(-1, 0); if (c < 1.35) H.shotAt(a, c / 1.35, v.id); else a.hit = false; },
-    green(v, a, s, e) { const c = (e + v.beat) % 4.4, n = Math.floor((e + v.beat) / 4.4); look(a, c < 2 ? s.bx : s.cx, c < 2 ? s.by : s.cy); a.pose = 'putt'; a.t = Math.max(0, Math.min(1, (c - 0.7) / 1.3)); const drop = hash(v.id + n * 3) * 100 < S.pg, u = Math.max(0, Math.min(1, (c - 1.35) / 1.1)), r = drop ? u : u * 1.16, wob = Math.sin(u * 14) * (1 - S.pg / 100) * 0.22;   // a shaggy green bobbles it off line, and fewer go in
+    green(v, a, s, e) { const c = (e + v.beat) % 4.4, n = Math.floor((e + v.beat) / 4.4); look(a, c < 2 ? s.bx : s.cx, c < 2 ? s.by : s.cy); a.pose = 'putt'; a.t = Math.max(0, Math.min(1, (c - 0.7) / 1.3)); const drop = hash(v.id + n * 3) * 100 < (v.helped === undefined ? S.pg : v.helped ? 85 : 8), u = Math.max(0, Math.min(1, (c - 1.35) / 1.1)), r = drop ? u : u * 1.16, wob = Math.sin(u * 14) * (1 - S.pg / 100) * 0.22;   // a shaggy green bobbles it off line, and fewer go in
       if (c > 2.45 && drop) { if (!v.in && a.near) { v.in = true; for (let i = 0; i < 4; i++) spawn(CELL.star, s.cx, s.cy, hAt(s.cx, s.cy) + 0.25, Math.cos(i * 1.57) * 0.8, Math.sin(i * 1.57) * 0.8, 1.3, 2, 1, 0.55, 0.1, 0.5, 1, 4, 0xfff2b0); } } else { v.in = false; if (a.near) K.ball(s.bx + (s.cx - s.bx) * r + (s.cy - s.by) * wob * 0.3, s.by + (s.cy - s.by) * r - (s.cx - s.bx) * wob * 0.3, 0); } },
     short(v, a, s, e) { const c = (e + v.beat) % 4.2, n = Math.floor((e + v.beat) / 4.2), ex = s.cx + (hash(v.id + n) - 0.5) * 1.6, ey = s.cy + (hash(v.id + n * 7) - 0.5) * 1.4; look(a, s.cx, s.cy);
       if (c < 1.2) { a.pose = 'swing'; a.t = 0.22 + c / 1.2 * 0.6; a.r = rowTo(a, s.cx, s.cy); } const u = (c - 0.72) / 0.95, w = Math.max(0, Math.min(1, u)); if (u > 0 && !v.in) { v.in = true; if (a.near) for (let i = 0; i < 5; i++) spawn(s.sand ? CELL.puff : CELL.blade, a.x + (s.cx - a.x) * 0.1, a.y + (s.cy - a.y) * 0.1, hAt(a.x, a.y) + 0.2, (s.cx - a.x) * 0.25 + (hash(i + n) - 0.5), (s.cy - a.y) * 0.25 + (hash(i * 3 + n) - 0.5), 1.6, 4, 1, s.sand ? 0.35 : 0.7, s.sand ? 0.9 : 0.5, 0.6, s.sand ? 0.8 : 1, 3, s.sand ? 0xf0dfb0 : 0x7fc25a); } if (u <= 0) v.in = false;
       if (a.near) K.ball(a.x + (ex - a.x) * (0.08 + w * 0.92), a.y + (ey - a.y) * (0.08 + w * 0.92), Math.sin(Math.min(1, w * 1.25) * Math.PI) * 1.5); },
-    shop(v, a, s, e) { look(a, s.fx, s.fy); const c = T - v.t0; if (c > 0.45) hold(a, 'give', c > 1 ? goods(v) : null); },
+    shop(v, a, s, e) { look(a, s.fx, s.fy); const c = T - v.t0; if (v.got) { look(a, s.fx, s.fy + 1); hold(a, 'give', goods(v)); } else if (c > 0.45) hold(a, 'out', c > 1 && !S.staff.seller ? goods(v) : null); },   // with a Shop Attendant it is handed over (crew.js seller)
+    swings(v, a, s, e) { const l = LEAD.pro; if (l) { a.hit = false; look(a, l.x, l.y); } else ACT.range(v, a, s, e); }, putts(v, a, s, e) { ACT.green(v, a, s, e); },
     bar(v, a, s, e) { drink(v, a, s, e); }, lounge(v, a, s, e) { drink(v, a, s, e); }, shack(v, a, s, e) { drink(v, a, s, e); },
     gardens(v, a, s, e) { look(a, s.fx, s.fy); const c = (e + v.beat) % 6; if (c > 3.4 && c < 5) a.arm = 'out'; }
   };
@@ -122,9 +129,11 @@ export function createGuests(K, H) {
     if (s) {
       if (s.at === 'pile') {   // a full basket, off the pile by the range
         const q = H.stack; if (late(v, { at: 'range' }) || full('range')) { v.stops.shift(); return false; } go(a, q.x + 0.2 + (v.id % 4) * 0.6, q.y - 1.1); if (!move(a, WALK)) return false; look(a, q.x + 0.9, q.y); a.arm = 'out'; if (!v.there) { v.there = true; v.t0 = T; } if (T - v.t0 > 0.6) { v.carry = 'basket'; v.there = false; v.stops.shift(); halt(a); } return false; }
-      if (late(v, s) || !v.slot && !take(v, s.at)) { leaves(v); return false; }
+      if (!v.slot && !late(v, s) && !take(v, s.at)) { if (LESSON[s.at] && v.kind === 'late' && P[s.at] && !s.again && v.stops.length > 1) { s.again = true; v.stops.push(v.stops.shift()); } else leaves(v); return false; }   // the class is full: something else first
+      if (late(v, s)) { if (s.at === 'shop' && v.there) bought(v); leaves(v); return false; }
       if (!v.there) { go(a, v.slot.x, v.slot.y); if (v.carry) hold(a, 'carry', HOLD[v.carry](v)); if (move(a, v.kind === 'mid' ? BRISK : WALK)) { v.there = true; v.t0 = T; if (v.carry === 'basket') v.carry = ''; } return false; }
-      if (T - v.t0 > s.sec) { if (s.at === 'shop') bought(v); leaves(v); return false; }
+      if (LESSON[s.at] && T - v.t0 > 5) G(g).had.add(LESSON[s.at] + v.m);
+      if (s.at === 'shop' && S.staff.seller ? v.got ? T - v.got > 0.55 : T - v.t0 > 3.4 : T - v.t0 > s.sec) { if (s.at === 'shop') bought(v); leaves(v); return false; }
       return false;
     }
     if (v.carry) hold(a, 'carry', HOLD[v.carry](v));
@@ -152,7 +161,7 @@ export function createGuests(K, H) {
   const carS = 8.6, walkS = 3.4;
 
   /* ---- the day, read off the groups ---- */
-  const G = g => { let o = GS.get(g.id); if (!o) GS.set(g.id, o = { st: g.st, n: 0, hit: new Set(), come: null }); return o; };
+  const G = g => { let o = GS.get(g.id); if (!o) GS.set(g.id, o = { st: g.st, n: 0, hit: new Set(), had: new Set(), come: null }); return o; };
   const fit = () => S.pg >= cfg.economy.practiceMinCondition, trip = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) * 1.18 / WALK, MATS = { x: RG.x + RG.w / 2, y: RG.y };
   /* BEFORE THEY ARE DUE: where golfer m of a group goes, and how long before the group is due at the gate they get out of the car. Everyone who will be sold a
      basket hits it, but for the last of them, who would sooner putt and has theirs after the round. Whoever putts stays at it while the first of the group checks them all in. */
@@ -173,28 +182,33 @@ export function createGuests(K, H) {
       if (T < t0) continue; o.come[m] = true; const c = o.car, q = c ? c.door(m) : { x: PK.x + 1, y: PK.y }, v = visit(g, m, 'early', q.x, q.y, l.stops);
       v.walk = true; v.a.path = [{ x: q.x, y: PK.y }, { x: GT.x, y: PK.y }, { x: GT.x, y: l.stops.length ? PK.y + PK.d / 2 - 0.4 : GT.y - 0.85 * m }]; v.a.pi = 0; v.a.tx = NaN; }
   }
-  /* checked in: what the sim sold them. Its shop sells to the whole group at so much a head (fx.shop); how many carry something out is how good the shop is */
+  /* THE LESSONS golfer m of a group is down for (the sim gave them at the counter) and has not had yet */
+  const lessons = (g, o, m) => { const l = []; for (const c of now.lessons) { const at = c.role === 'pro' ? 'swings' : 'putts', q = c.pupils.find(p => p.g === g.id && p.i === m); if (q && P[at] && !o.had.has(c.role + m)) l.push({ at, sec: 16, helped: q.helped }); } return l; };
+  const placeOf = at => (at === 'swings' ? MATS : PG);
+  /* checked in: what the sim sold them. How many carry something out is how much the group spent (g.gear), against the most a golfer spends there */
   function checked(g, o) {
-    const e = lvOf('shop') - 1, top = cfg.economy.upgradeMax - 1; o.buy = S.fx.shop > 0 ? Math.max(1, Math.round(g.size * e / top)) : 0;
+    const E = cfg.economy, H0 = E.shop, spent = now.shop.to.find(q => q.g === g.id), most = (H0.base + E.upgrades.shop.sells * (E.upgradeMax - 1)) * E.tiers[S.tierDay].fee; o.buy = spent ? Math.max(1, Math.min(g.size, Math.round(spent.spent / most))) : 0;
     o.n = o.left; const spare = teeIn(g), h = now.ctx.route.holes[g.ord];
     let left = o.buy; for (let m = 0; m < g.size; m++) { if (V.has(vk(g, m))) continue; const stops = [], buys = left-- > 0; if (buys) stops.push({ at: 'shop', sec: 1.9 });
+      /* a lesson before they tee off, where there is time for one. The others have theirs after the round */
+      const less = m ? lessons(g, o, m).find(q => { const c = placeOf(q.at); return spare > (Math.hypot(c.x - g.x, c.y - g.y) + Math.hypot(c.x - h.wait.x, c.y - h.wait.y)) * 1.18 / BRISK + (buys ? 3.4 : 0) + 7; }) : null; if (less) stops.push(less);
       /* a few putts by the first tee: only where they are sold (the green is fit to putt on) and there is time to get there and back */
-      if (m && P.green && fit() && spare > (Math.hypot(PG.x - g.x, PG.y - g.y) + Math.hypot(PG.x - h.wait.x, PG.y - h.wait.y)) * 1.18 / BRISK + (buys ? 3.4 : 0) + 2) stops.push({ at: 'green', sec: 90 });
+      else if (m && P.green && fit() && spare > (Math.hypot(PG.x - g.x, PG.y - g.y) + Math.hypot(PG.x - h.wait.x, PG.y - h.wait.y)) * 1.18 / BRISK + (buys ? 3.4 : 0) + 2) stops.push({ at: 'green', sec: 90 });
       if (!stops.length) continue; const up = m ? null : H.stepsUp(g), x = g.x + (up ? up.x : 0), y = g.y - 0.85 * m + (up ? up.y : 0), v = visit(g, m, 'mid', x, y, stops); if (buys) v.buy = (g.id + m) % 3 === 1 ? 'cap' : 'bag'; }
   }
   /* the sim is done with them. The group is at the gate, their clubs go in the car, and the evening is theirs */
   function finished(g, o) {
-    for (let m = 0; m < g.size; m++) { const w = V.get(vk(g, m)); if (w) { w.kind = 'late'; w.stops = []; continue; } const stops = [], h = hash(g.id * 17 + m * 5 + S.no); if (m < o.n && !o.hit.has(m) && P.range && S.phase === 'open' && !full('range')) stops.push({ at: 'pile' }, { at: 'range', sec: 15 });
+    for (let m = 0; m < g.size; m++) { const w = V.get(vk(g, m)); if (w) { w.kind = 'late'; w.stops = []; continue; } const stops = lessons(g, o, m), h = hash(g.id * 17 + m * 5 + S.no); if (!stops.some(q => q.at === 'swings') && m < o.n && !o.hit.has(m) && P.range && S.phase === 'open' && !full('range')) stops.push({ at: 'pile' }, { at: 'range', sec: 15 });
       const bar = S.fx.bar > 0 && P.bar && (!m || h < 0.75 || !P.shack);   // most of them to the 19th Hole; a few sit down under the shack's parasols
-       if (!stops.length && P.green && fit() && h < (bar ? 0.3 : 0.5)) stops.push({ at: 'green', sec: 13 });
+      if (!stops.length && P.green && fit() && h < (bar ? 0.3 : 0.5)) stops.push({ at: 'green', sec: 13 });
       if (bar) stops.push({ at: 'bar', sec: 20 + h * 12 }); else { if (P.shack && h > 0.25) stops.push({ at: 'shack', sec: 14 + h * 8 }); }
       if (hash(g.id * 7 + m * 11 + S.no) < S.fx.design * 0.5) stops.push({ at: 'gardens', sec: 7 + h * 4 });   // more of them stop the better the course looks (the sim's own part of a review)
-      visit(g, m, 'late', g.x + OFF[m][0], g.y + OFF[m][1], stops.slice(0, 3)); }
+      visit(g, m, 'late', g.x + OFF[m][0], g.y + OFF[m][1], stops.slice(0, 4)); }
   }
   function served(g) { for (let m = 0; m < g.size; m++) if (!V.has(vk(g, m))) { const q = place(g, m), v = visit(g, m, 'mid', q.x, q.y, []); v.with = T; v.food = true; v.carry = 'food'; } }
 
   function step() {
-    S = now.S; T = now.T; const d = S.seed + ':' + S.no + ':' + (S.land || ''); if (d !== was) { was = d; V.clear(); GS.clear(); CARS.clear(); WEAR.clear(); BACK.clear(); MEM.length = 0; key = ''; P = {}; fresh = true; baskets = S.baskets; nextMem = 0; }
+    S = now.S; T = now.T; const d = S.seed + ':' + S.no + ':' + (S.land || ''); if (d !== was) { was = d; V.clear(); GS.clear(); CARS.clear(); WEAR.clear(); BACK.clear(); MEM.length = 0; LEAD.pro = null; key = ''; P = {}; fresh = true; baskets = S.baskets; nextMem = 0; }
     places(); E = now.E;
     let gone = Math.max(0, baskets - S.baskets); baskets = S.baskets;
     for (const g of S.groups) { const o = G(g), st = o.st; o.left = 0;
@@ -205,7 +219,7 @@ export function createGuests(K, H) {
       else if ((st === 'queue' || st === 'toQueue') && g.check) { o.left = Math.min(g.size, gone); gone -= o.left; checked(g, o); }
       else if (st === 'snack' && g.st === 'toNext' && !g.ms) served(g); }
     fresh = false; lines();
-    for (const [id, v] of V) if (visitStep(v)) V.delete(id); else if (v.there && v.stops[0] && v.stops[0].at === 'range') G(v.g).hit.add(v.m);
+    for (const [id, v] of V) if (visitStep(v)) V.delete(id); else if (v.there && v.stops[0] && (v.stops[0].at === 'range' || v.stops[0].at === 'swings' && v.m < G(v.g).n)) G(v.g).hit.add(v.m);
     for (const [id, c] of CARS) { const g = c.g; if (!c.b && c.st === 'in' && !c.p.length && (c.wait = (c.wait || 0) + now.ds) > 2) carGoes(c); if (g.st === 'gone' && c.st === 'in' && !c.p.length) { let n = 0; for (let m = 0; m < g.size; m++) if (V.has(vk(g, m))) n++; if (!n) carGoes(c); } if (carStep(c)) CARS.delete(id); }
     members();
   }
@@ -225,14 +239,16 @@ export function createGuests(K, H) {
     const mapOn = K.mapOn(); let up = 0; const pics = K.lotUp();
     for (const c of CARS.values()) { const parked = !c.p.length && c.b; if (parked && pics) { up |= 1 << c.b.i; continue; } if (!mapOn && T >= c.t && inView(c.x, c.y, 5)) { solid('car', c.x, c.y, c.dx, c.dy, 0, HUES[((c.b ? c.b.i : c.g.id) + S.no) % 8]); K.shadow(c.x, c.y, 1.7); } }
     K.lot(up);
-    for (const v of V.values()) { const a = v.a; if (v.ride) { a.near = false; continue; } if (v.there && v.slot && v.stops[0]) { a.near = !mapOn && inView(a.x, a.y, 4); ACT[v.stops[0].at](v, a, v.slot, E); } set(a); }
+    for (const v of V.values()) { const a = v.a; if (v.ride) { a.near = false; continue; } if (v.there && v.slot && v.stops[0]) { a.near = !mapOn && inView(a.x, a.y, 4); v.helped = v.stops[0].helped; ACT[v.stops[0].at](v, a, v.slot, E); } set(a); }
     for (const v of MEM) { const a = v.a; if (v.there && v.slot) { a.near = !mapOn && inView(a.x, a.y, 4); ACT.lounge(v, a, v.slot, E); } set(a); }
   }
-  /* THE PRO'S PUPIL is somebody off today's sheet: one who is not due for a good while, or one who has finished and has nowhere else to be */
-  function pupil() { if (!S) return null; for (const g of S.groups) if (g.st === 'sched' && g.arrive / TICK - T > 85 || g.st === 'gone' && g.tot) for (let m = g.size - 1; m >= 0; m--) if (!V.has(vk(g, m)) && !G(g)['p' + m]) { G(g)['p' + m] = 1; return { g: g.id, m, look: g.look + m }; } return null; }
 
-  return { step, draw, pupil, wears: look => WEAR.get(look),
+  return { step, draw, wears: look => WEAR.get(look),
+    buyers: () => [...V.values()].filter(v => v.buy && !v.got && v.slot && v.stops[0].at === 'shop').sort((p, q) => q.there - p.there || p.t0 - q.t0),
+    /* `lead`: the teacher shows them how, from where they stand, and everyone in the class watches. null: they carry on */
+    lesson(role) { const at = role === 'pro' ? 'swings' : 'putts', all = [...V.values()].filter(v => v.slot && v.stops[0].at === at); return { slots: P[at] ? P[at].slots : [], on: all.filter(v => v.there), due: all.find(v => !v.there) || null, lead(p) { LEAD[role] = p; } }; },
+    putts(v, a, s) { ACT.green(v, a, s, E); },
     back, holds(g, m) { const v = V.get(vk(g, m)); return !!v && !v.ride; },
-    state() { const o = []; for (const v of V.values()) o.push({ g: v.g.id, m: v.m, kind: v.kind, x: v.a.x, y: v.a.y, at: v.there && v.stops[0] && v.slot ? v.stops[0].at : '', to: v.stops[0] ? v.stops[0].at : '', pose: v.a.pose, t: v.a.t, moving: v.a.moving, arm: v.a.arm, carry: v.carry, col: v.a.near ? v.a.col : -1, with: !!v.with, ride: !!v.ride, buys: v.buy || '' });
+    state() { const o = []; for (const v of V.values()) o.push({ g: v.g.id, m: v.m, kind: v.kind, x: v.a.x, y: v.a.y, at: v.there && v.stops[0] && v.slot ? v.stops[0].at : '', to: v.stops[0] ? v.stops[0].at : '', pose: v.a.pose, t: v.a.t, moving: v.a.moving, arm: v.a.arm, carry: v.carry, col: v.a.near ? v.a.col : -1, with: !!v.with, ride: !!v.ride, buys: v.buy || '', got: !!v.got });
       return { on: o, members: MEM.filter(v => v.there).length, membersAt: MEM.map(v => ({ x: v.a.x, y: v.a.y })), cars: [...CARS.values()].map(c => ({ g: c.g.id, x: c.x, y: c.y, parked: !!c.b && !c.p.length && c.st === 'in' })), slots: Object.fromEntries(Object.keys(P).map(k => [k, P[k].slots.length])), hats: WEAR.size, sold: Object.fromEntries([...GS].filter(q => q[1].buy !== undefined).map(([id, q]) => [id, { n: q.n, buy: q.buy, hit: q.hit.size }])) }; } };
 }

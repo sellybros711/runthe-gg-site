@@ -13,7 +13,7 @@ export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo
 const holeUps = () => { const o = {}; for (let n = 1; n <= 18; n++) o['hole_' + n] = Object.assign({ name: 'Hole ' + n, hole: n, max: 4, costs: [145, 850, 2600], band: n < 4 ? 0.65 : n < 10 ? 1 : 1.5, fee: 0.25 }, n > 3 ? { needs: 'hole_' + n } : {}); return o; };
 
 export const CONFIG = {
-  version: 48,
+  version: 49,
   schema: 1,
 
   shift: {
@@ -245,24 +245,30 @@ export const CONFIG = {
        pace and noticing, every job turns its holder's skills into something the course feels. Each row is
        [skill, what it moves, how much for a point above 3]. A point below 3 costs `under` of that, so a rude clerk
        loses tips, but a cheap first hire does not sink a new course. Golf is the 1 to 5 read off the handicap. What each moves: `tip` the most a group tips (share of the fee),
-       `patCounter` `patTee` `patCourse` seconds a group will wait there, `fee` every fee (share), `snack` `range`
+       `patCounter` `patTee` `patCourse` seconds a group will wait there, `fee` every fee (share), `gear` `snack` `range`
        `practice` `rental` `bar` dollars a golfer, `cut` how fine the greens are cut, `greens` how many a dawn, `wear`
        a share off how fast the greens wear, `pace` every hole played that share faster, `design` the look part of a review. */
     under: 0.5,
     perks: {
       clerk:        [['cha', 'tip', 0.01], ['cha', 'patCounter', 2], ['golf', 'fee', 0.01]],
       starter:      [['cha', 'patTee', 2], ['golf', 'pace', 0.01]],
+      seller:       [['cha', 'gear', 0.2]],
       attendant:    [['cha', 'tip', 0.005], ['gro', 'rental', 0.15]],
       cook:         [['cha', 'snack', 0.3], ['cha', 'bar', 0.25], ['foc', 'tip', 0.004]],
       greenskeeper: [['gro', 'cut', 2], ['gro', 'greens', 1], ['foc', 'wear', 0.03], ['golf', 'design', 0.005]],
       range_hand:   [['gro', 'range', 0.25], ['golf', 'practice', 0.2]],
       driver:       [['cha', 'tip', 0.005], ['cha', 'patCourse', 1.5]],
+      putter:       [],
       pro:          []
     },
     /* THE WHOLE CREW: the average of a skill across everyone on the payroll moves these, a point above 3. `love` is
        added to what a happy round does for a regular's mood. */
     team: [['cha', 'love', 2], ['gro', 'design', 0.01]],
-    golf: { best: -4, worst: 30, per: 6, perQ: 2.2, spread: 10, fresh: [10, 28] },
+    golf: { best: -4, worst: 30, per: 6, perQ: 2.2, spread: 10, fresh: [10, 28], teach: 14 },   // teach: an ad for somebody to give lessons brings people who play that many strokes better
+    /* NO TWO CANDIDATES ALIKE (a tester, 2026-12-24: "gate candidates are near clones, and often one is plainly best"). An ad's list goes round these
+       kinds, starting anywhere: what each has over the ad's own quality, in points. `job` the two skills the job leans on, `rest` the others, `pot` how far
+       they can go. The signing fee follows from all of it, so quick today, better one day and good company are three prices for three people. */
+    kinds: [{ job: 1.2, rest: -0.8, pot: -2.5 }, { job: -1, rest: 0, pot: 2 }, { job: 0, rest: 1.6, pot: -0.5 }],
     /* what a candidate says on their page (the owner's reference, 2026-12-03: one person a page, a line at the foot) */
     hello: ['Thanks for finding me!', 'When do I start?', "I've always wanted to work at a course.", "I'm good with people. Mostly.", "I'll take good care of the place.", 'I can start tomorrow.', 'You will not regret this.', 'I know every rule of golf. Ask me.'],
     methods: [
@@ -355,7 +361,7 @@ export const CONFIG = {
     { name: 'Dear', fee: 1.25, grand: 0.6, book: 0.74, spend: 1, score: -0.06, tip: 1, pat: 0.9 },
     { name: 'Premium', fee: 1.5, grand: 0.95, book: 0.6, spend: 1, score: -0.12, tip: 1, pat: 0.8 },
     { name: 'Top dollar', fee: 2, grand: 0.8, book: 0.4, spend: 1, score: -0.2, tip: 1, pat: 0.7 }] },
-  clubs: { needTour: 1, tier: 'tour', landCost: 400000, takeBlend: 0.2, legacyFee: 0.1,
+  clubs: { needTour: 1, tier: 'tour', landCost: 400000, takeBlend: 0.3, legacyFee: 0.1,
     gm: { cost: 60000, growth: 1.6, max: 5, share: [0.5, 0.9] },
     unmanaged: { share: 0.2, fade: 0.02, slip: 0.03, floor: 3, least: 2000 },
     lands: { home: { name: 'The Home Club' }, links: { name: 'The Links', buy: 'Buy the land by the sea' } } },
@@ -462,12 +468,18 @@ export const CONFIG = {
   /* THE RIVAL (the owner, 2026-12-01: "A rival course"). Across the road from `fromDay`. Its star rating
      starts at `start` and climbs `perDay` a day to its cap for your chapter. Each star you are above it
      books `swing` more groups, up to `gain`; each star below it, `swing` fewer, down to `loss`. */
-  /* THE TEACHING PRO (the owner, 2026-12-03): a hire with a handicap of `maxHcp` or better can be moved to the job at
-     the Driving Range. Lessons pay `day` dollars every morning (by chapter, so they stay near a tenth of a day's takings: the 400 day
-     run, 2026-12-04), more a step of training (economy.training.lessons), a point of charm over 3 (`charm`) and a stroke under the bar (`stroke`), and more with the
-     putting green built (`putting`). Training anyone takes `trainHcp`
-     strokes off their handicap. */
-  pro: { maxHcp: 10, day: { muni: 100, public: 150, semi: 300, club: 400, tour: 450 }, charm: 0.1, stroke: 0.03, putting: 0.25, green: 'putting_green', trainHcp: 4 },
+  /* LESSONS (the owner, 2026-12-24: "driving range and putting green you can hire pros to give lessons or put your mediocre golfers giving
+     lessons and it will go much worse and people will complain"). Each place has a teacher's job (economy.staff `teaches`). Nobody is in it until you hire for
+     it or put somebody you have into it, and with nobody in it there are no lessons. The pupils are golfers on the day's sheet: checking in, each kind of
+     golfer asks for a lesson at a place `want` of the time, and a teacher takes up to `most` a day.
+       a full day's lessons pay `day` dollars, by chapter, `share` of it at each place. Every pupil pays their part of it, times what the teacher is worth:
+         golf   all of it at a handicap of `maxHcp`, down to `least` of it at `lostHcp`, and `stroke` more a stroke under `maxHcp`
+         charm  `charm` more a point over 3         and a step of training (economy.training.lessons), and `putting` more at the range with a putting green
+       `sure` of a teacher's pupils are happy at `maxHcp` or better, `lost` of them at `lostHcp`, and `liked` more a point of charm
+       a group rates its round `bad` lower for a lesson that was no help (its share of the group), `good` higher for one that was
+     Training anyone takes `trainHcp` strokes off their handicap. */
+  pro: { maxHcp: 10, lostHcp: 26, day: { muni: 100, public: 150, semi: 300, club: 400, tour: 450 }, share: { putter: 0.35, pro: 1 }, want: { beginner: 0.55, hacker: 0.5, average: 0.35, good: 0.15, scratch: 0 }, most: 8,
+    least: 0.15, stroke: 0.03, charm: 0.1, putting: 0.25, green: 'putting_green', sure: 0.95, lost: 0.1, liked: 0.05, bad: 0.4, good: 0.04, trainHcp: 4 },
   /* THE TOWN'S FACES: who speaks on the day's card (story.js), drawn like anyone else. And when a regular's portrait
      smiles or frowns: by how they feel about the course (regulars.love runs 0 to 100). */
   townsfolk: {
@@ -485,7 +497,7 @@ export const CONFIG = {
        club's `take`, a running average: clubs.takeBlend), and `streak` more of it for every won day in a row, up to `most` of them. A lost day
        starts that over. The usual day follows a few days behind, so what you buy tonight helps you win tomorrow before it is asked for. A
        day known to be thin or fat asks for `on` times that, and does not bend the usual day (sim.js endShift). A club with no usual day yet is asked for `first` of the fees booked. To the nearest `step` below. */
-    goal: { first: 0.6, share: 0.8, streak: 0.05, most: 10, on: { sale: 0.85, outing: 1.1, tourney: 1.8, champ: 5 }, step: 5 },
+    goal: { first: 0.6, week: [0.6, 0.8, 0.95, 1.05, 1.15, 1.2, 1.2], share: 0.8, streak: 0.05, most: 10, on: { sale: 0.85, outing: 1.1, tourney: 1.8, champ: 5 }, step: 5 },
     goalBonus: 0.1,           // a day that meets its goal pays this share of the goal on top, at the close
     startCash: 0,
     pads: {
@@ -590,7 +602,7 @@ export const CONFIG = {
       first_tee: ['Championship tee', 'Stone surround', 'Tee plinth', 'Tee stand', 'First tee board'],
       each: { cart_barn: 'More carts, and faster ones', gardens: 'More flower beds', irrigation: 'One more sprinkler', fleet: 'One more mower', pavilion: 'More lights and flowers' },
       /* what grows without being bought: how built up each building of a place looks for each step the place has taken, and the Starter's
-         box by how far its Starter is trained (nobody, Trainee, Skilled, Expert). Levels of the drawing's own ladder (sim.js looksOf) */
+         box by how far its Starter is trained (nobody, Trained, Skilled, Expert). Levels of the drawing's own ladder (sim.js looksOf) */
       step: 3, starter: [1, 3, 6, 10]
     },
     rentalBase: 2,   // dollars a rider pays at the Cart Barn's first level
@@ -602,6 +614,10 @@ export const CONFIG = {
          practice  golfers who warm up play quicker: every hole takes `quick` less a step, and the tee sends groups that much sooner */
     food: { snack_shack: 1.5, bar: 2.5, halfway: 5, fed: 0.012 },
     practice: { putting_green: 0.75, driving_range: 1.5, short_game: 1.5, quick: 0.02 },
+    /* THE SHOP SELLS ONCE SOMEBODY RUNS IT (the owner, 2026-12-24): `base` dollars a golfer, upgrades.shop.sells more a level, all times the chapter's fee,
+       the keeper's charm (recruit.perks) and `sells` for their step. Somebody in training sells `raw` of it. The front desk checks golfers in either way.
+       `both`: what a clerk from before the jobs were split goes on doing, with no change to them (sim.js toJobs, once, by the course's `rules`) */
+    shop: { base: 0.8, sells: [1, 1.15, 1.3], raw: 0.5, rules: 49, was: { name: 'Sam R.', skill: 3, hcp: 15, pot: 10 } },
     /* THREE BIG STEPS FOR A HOLE (the owner, 2026-12-22), in place of nine small ones. Each earns the hole's fee `fee` more, and:
          1 New tees           longer: the hole takes `slow` longer
          2 Bunkers and rough  harder: the sand is in play (sim.js trapsOf) and the rough leaves `narrow` of the fairway. Good golfers (`good`) rate the round up to `keen` higher, a group with a
@@ -609,14 +625,14 @@ export const CONFIG = {
          3 Tour green         that green never drops under `floor`, whoever walks on it */
     holeSteps: { slow: 0.05, keen: 0.03, good: ['scratch', 'good'], lost: 0.05, narrow: 0.55, floor: 70 },
     /* THE PLACES. One pad a place. Standing on it opens the place's card: build it, level what it
-       holds, hire who runs it. `build` names a pad above; `ups` name upgrades below; `hire` names staff. */
+       holds, hire who runs it (`jobs` every job there, when it has more than that one). `build` names a pad above; `ups` name upgrades below; `hire` names staff. */
     places: {
       /* A place with `reveal` stays hidden (no pad, no card, not in the Course Book) until its moment, so a new
          player meets a few things at a time and there is always a next one just out of reach (the owner,
          2026-12-01): `day` reached, `ups` levels bought in all, `built` that pad open, `tier` that chapter.
          Once shown, or once anything is bought there, it stays. Rough obstacles show from `obstacles.revealDay`. */
       clubhouse:     { name: 'Clubhouse',     ups: ['clubhouse', 'go', 'lounge'], tier: true },
-      shop:          { name: 'Pro Shop',      ups: ['shop', 'caddies'], hire: 'clerk' },
+      shop:          { name: 'Pro Shop',      ups: ['shop', 'caddies'], hire: 'clerk', jobs: ['clerk', 'seller'] },
       starter:       { name: 'Starter Box',   ups: ['first_tee'], hire: 'starter' },
       shed:          { name: 'Mower Shed',    ups: ['shed'], hire: 'greenskeeper' },
       parking:       { name: 'Parking Lot',   ups: ['parking'], reveal: { day: 3 } },
@@ -626,7 +642,7 @@ export const CONFIG = {
       hole_3:        { name: 'Hole 3',        ups: ['hole_3'] },
       cart_barn:     { name: 'Cart Barn',     build: 'cart_barn', ups: ['cart_barn'], hire: 'attendant', reveal: { ups: 2 } },
       /* `steps`: the place's buildings, put up one after another from the one card */
-      practice:      { name: 'Practice', steps: ['putting_green', 'driving_range', 'short_game'], ups: [], hire: 'range_hand', pro: 'pro', reveal: { built: 'cart_barn' } },
+      practice:      { name: 'Practice', steps: ['putting_green', 'driving_range', 'short_game'], ups: [], hire: 'range_hand', jobs: ['range_hand', 'putter', 'pro'], reveal: { built: 'cart_barn' } },
       food:          { name: 'Food', steps: ['snack_shack', 'bar', 'halfway'], ups: [], hire: 'cook', reveal: { built: 'putting_green' } },
       hole_4:        { name: 'Hole 4',        build: 'hole_4', ups: ['hole_4'] },
       hole_5:        { name: 'Hole 5',        build: 'hole_5', ups: ['hole_5'] },
@@ -655,14 +671,17 @@ export const CONFIG = {
        beat to notice (`staffDelayS`), so doing it yourself is always quicker. Hired once, kept. */
     staff: {
       attendant:    { name: 'Cart Attendant', cost: 100, station: 'keys', skills: ['hus', 'foc'] },
-      clerk:        { name: 'Shop Clerk',     cost: 80, station: 'checkin', skills: ['hus', 'cha'] },
+      clerk:        { name: 'Front Desk Clerk', cost: 80, station: 'checkin', skills: ['hus', 'cha'] },
       starter:      { name: 'Starter',        cost: 100, station: 'sendoff', also: 'sendoff2', skills: ['foc', 'cha'] },
       cook:         { name: 'Cook',           cost: 150, station: 'snack', at: 'snack_shack', skills: ['hus', 'cha'] },
       greenskeeper: { name: 'Greenskeeper',   cost: 120, station: 'mow', skills: ['gro', 'hus'] },
       range_hand:   { name: 'Range Hand',     cost: 200, station: 'range', at: 'driving_range', skills: ['gro', 'hus'] },
       driver:       { name: 'Cart Driver',    cost: 300, station: 'bev', skills: ['cha', 'hus'] },
-      /* a job you assign, never advertise: no station to work, and training costs from this */
-      pro:          { name: 'Teaching Pro',   cost: 350, at: 'driving_range', skills: ['golf', 'cha'], assign: true }
+      /* THE SKILLED JOBS (the owner, 2026-12-24: "the pro shop should start with nobody until you hire"). No station: nobody waits on them, so
+         nobody comes with the building. Empty, the shop sells nothing and there are no lessons. `teaches`: the place they give lessons at. */
+      pro:          { name: 'Swing Coach',  cost: 250, at: 'driving_range', skills: ['golf', 'cha'], teaches: 'driving_range' },
+      seller:       { name: 'Shop Attendant',     cost: 90, skills: ['cha', 'hus'] },
+      putter:       { name: 'Putting Coach', cost: 100, at: 'putting_green', skills: ['golf', 'cha'], teaches: 'putting_green' }
     },
     staffSpeed: 0.8, staffDelayS: 2,
     /* TRAINING IS THREE STEPS (the owner, 2026-12-22, "Yes to all three" to a plan that said: "Training adds a skill you
@@ -679,7 +698,24 @@ export const CONFIG = {
        The greenskeeper's steps are `greens` (cut each dawn), `cut` (points finer than turf.cut) and `mendS` (seconds a green mended by day). The Teaching
        Pro's lessons pay `lessons` times. A hire whose potential is under `pot` stops at Skilled. */
     training: {
-      steps: ['Trainee', 'Skilled', 'Expert'], cost: [4, 60], pot: 7,
+      steps: ['Trained', 'Skilled', 'Expert'], cost: [4, 60], pot: 7,
+      /* PEOPLE IN TRAINING (the owner, 2026-12-24: "you have a very basic staff from the beginning"; "you choose where to lend a hand today and
+         what to fix tonight"). A new course has the people in `crew`, one a job. Every basic building after that comes
+         with somebody too ("Yes": a job with a `station` never stands empty), and so does a basic job somebody leaves: `comes` is who they are,
+         skills from `skill`, one of them `knack`, a handicap from `hcp`, and how far they can go from `pots`.
+         Each is marked `raw` until their first training, which costs
+         `cost` and makes them Trained: what anybody from an ad is on their first day. Until then a job takes them `takes` seconds a
+         group, `delay` of it noticing, their skills on top; the greenskeeper cuts `greens` a dawn and takes `mend` times as long to mend one.
+         `help` is when the line asks you to step in: so many groups waiting at the station, or this share of the first one's patience gone. */
+      raw: { name: 'In training', cost: { clerk: 80, starter: 120, greenskeeper: 160, attendant: 100, cook: 120, range_hand: 120, driver: 300 }, delay: 3,
+        takes: { clerk: 18, starter: 18, attendant: 8, cook: 7, range_hand: 14, driver: 10 }, greens: 3, mend: 2, help: { line: 2, wait: 0.45 },
+        /* A CEILING (the reason for an ad): training stops at Trained for anybody whose potential is under `pot`. Nobody from an ad is, nor anybody hired before this */
+        pot: 2, comes: { skill: [1, 3], knack: 4, hcp: [18, 28], pots: [1, 1, 5] },
+        crew: {
+          clerk: { name: 'Dot P.', look: 80, hus: 2, foc: 2, cha: 4, gro: 1, hcp: 27, pot: 5, fee: 0, up: '', down: '' },
+          starter: { name: 'Ned W.', look: 179, hus: 2, foc: 2, cha: 3, gro: 2, hcp: 22, pot: 1, fee: 0, up: '', down: '' },
+          greenskeeper: { name: 'Hank B.', look: 143, hus: 2, foc: 3, cha: 2, gro: 3, hcp: 18, pot: 1, fee: 0, up: '', down: '' }
+        } },
       pace: [1, 1.15, 1.3], delay: [1, 0, 0],
       greens: [7, 12, 18], cut: [0, 3, 6], mendS: [14, 10, 7], lessons: [1, 1.7, 2.4],
       phone: 0.1, slowest: 1, slack: 1.02, carts: [0, 2, 4], sells: [1, 1.4, 2], bevMinS: 2,

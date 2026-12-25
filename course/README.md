@@ -25,7 +25,7 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 | `grown.js` | what only a grown course has (the late builds, the ladders, the cart paths' ends), handed the renderer's tools by name. `render.js` fetches it after the start, or straight away for a course that needs it |
 | `look.js` | the look pass: light and surface effects, each behind a switch, all off ("The look pass", below) |
 | `crew.js` | the staff at work, for the renderer: where each hire goes, what they ride and hold. The sim says who is at a job, for which group or green and how far through (`crewWork`); this only draws it, on the sim's clock. Its head comment says what is true and what is only for the eye. An arm out, two hands carrying and a wave are baked frames of the people's sheets, and what is held goes where the hand is in them (`HANDS`). With all eighteen open there are two beverage carts and still one driver on the books. `test/crew.test.mjs` holds it |
-| `guests.js` | the golfers using what the player built (2026-12-24), handed crew.js's walkers and hands: buyers in the shop, swings on the range, putts, chips, drinks at the 19th Hole, a car a group in the lot. A golfer is drawn away from their group only before the sim has it at the gate, between the counter and the tee (`teeIn` is the soonest the sim could send them), or once it has gone home. Its head comment says what is the sim's and what is only for the eye. `test/guests.test.mjs` holds it, on the stand-in renderer in `test/stage.mjs` |
+| `guests.js` | the golfers using what the player built (2026-12-24), handed crew.js's walkers and hands: buyers at the shop's racks, pupils with their teacher, swings on the range, putts, chips, drinks at the 19th Hole, a car a group in the lot. A golfer is drawn away from their group only before the sim has it at the gate, between the counter and the tee (`teeIn` is the soonest the sim could send them), or once it has gone home. Its head comment says what is the sim's and what is only for the eye. `test/guests.test.mjs` holds it, on the stand-in renderer in `test/stage.mjs` |
 | `art/people/`, `tools/bake-people.mjs` | the people, as picture sheets: one a head of hair under a kind of hat, 40 frames by 8 facings. The tool opens Run The Tour in a headless browser on a dev machine and draws its golfer, posed in memory (golf/ is never changed or served here). `node course/tools/bake-people.mjs [sheet]`, then bump `PEOPLE_V` in `render.js` |
 | `land.js` | the land, for the renderer: rolling ground (`H(x, y)`, level shelves under tees, greens, pads and ponds), the painted rough, crisp turf (fairways, greens, sand, water, paths) and natural trees, bushes and rocks. Drawing only: the sim plays on its flat plan |
 | `models/`, `build/models.mjs` | the art: four packs of Kenney's CC0 models (trees, cars, buildings, golf pieces), and the script that packs them from the kits. The game starts on coded shapes and swaps to the models when they land |
@@ -47,9 +47,19 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   **after hours** (no golfers and no clock: walk the property and spend, then end the day).
 - **One pad a place.** Standing on a place's pad opens its card: build it, level what it holds, hire
   who runs it. Buying is a command from the card, and only from that pad. `economy.places`.
-- **Every station has the same life:** build it, run it by hand, level it, hire someone. The
-  stations are the counter, tee 1, the greens, cart keys at the barn, the snack shack and the range
-  baskets. A hire works slower than the player (`staffSpeed`, `staffDelayS`). `economy.staff`.
+- **A basic job always has somebody** (2026-12-24, `economy.training.raw`). A new course starts with three people In training (the front desk,
+  the first tee, the greens). Every station's building brings its own (`fill`, `newcomer`), and so does a station somebody leaves. In training is
+  `crew[role].raw`; `runs(S, role)` is somebody who has the job in hand. Standing in a ring takes the job over at the player's own speed, and the
+  line asks for that only when groups pile up (`raw.help`, `goalOf`). A hire works slower than the player (`staffSpeed`, `staffDelayS`).
+- **An ad finds somebody better:** they start Trained and can go further. `raw.pot` is the ceiling on the people you start with, and `recruit.kinds`
+  keeps the people on one list different.
+- **Skilled jobs stand empty until you fill them.** The shop sells nothing without a Shop Attendant (`shopBy`, `economy.shop`). There are no lessons without
+  a teacher (`pro`, `TEACH`): pupils are golfers of the day's sheet (`takeLessons`), and a poor golfer's pupils say so in their reviews.
+  `lessonDeal` and `shopDeal` are what a card says before anybody is put there. `lessonsNow` and `shopNow` are for the picture, read only.
+- **A clerk from before 2026-12-24 does both the desk and the shop** (`crew.clerk.both`, `toJobs`, marked by `rules`).
+- **The first week's goal follows the tee sheet** (`economy.goal.week`), then the usual day.
+- **The picture follows them** (`crew.js`, `guests.js`, through `setHelpers`). The racks are out in front only while somebody runs the shop, and the buyers are the groups in `shopNow`.
+  The pupils are the golfers in `lessonsNow`, before their round where there is time and after it if not.
 - The whole structure, its chapters and the build order are in the vault: `games/course/course-structure.md`.
 - **The day's result has the whole screen** (2026-12-24, `#results`): the clubhouse behind it as the evening comes down, the day, its
   cash and one lesson on the front, everything else under The whole day, and Spend and Next day by the thumb. It closes by a choice only.
@@ -63,7 +73,7 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   bigger mends. The cards read where the greens would settle from `greensAt`; the day card reads `result.greens`.
   **Shaggy greens cost** (2026-12-23): reviews (`rateGreens`), prestige (`prestige.greens`), and the next day some groups
   with a time do not show up (`shyOf`, `S.shy`), judged on how the greens closed last night (`S.word`).
-- **Training is three steps** (2026-12-22, `economy.training`): `S.staff[role]` is 1 Trainee, 2 Skilled, 3 Expert. A save
+- **Training is three steps** (2026-12-22, `economy.training`): `S.staff[role]` is 1 Trained, 2 Skilled, 3 Expert (In training is 1 with `crew[role].raw`). A save
   from the ten levels, or with a Marshal, is brought over once by `toSteps` (the page in `migrateCourse`, the server in
   `toCourse`), marked by `rules`, with the change paid back and `news` for the first morning.
 - **Carts are a real fleet** (2026-12-22). The barn holds `golfers.fleet` carts and `upgrades.cart_barn.carts` more a

@@ -62,7 +62,7 @@ export function milestoneOf(m, c, cfg) {
   else if (m.kind === 'stars') v = Math.floor((Number(c.stars) || 0) * 100) / 100;
   else if (m.kind === 'members') v = c.members | 0;
   else if (m.kind === 'regulars') { for (const id in c.regs || {}) if ((c.regs[id].n | 0) >= R.becomeAt) v++; }
-  else if (m.kind === 'staff') v = Object.keys(c.staff || {}).filter(k => cfg.economy.staff[k]).length;
+  else if (m.kind === 'staff') v = Object.keys(c.staff || {}).filter(k => cfg.economy.staff[k] && !(c.crew && c.crew[k] && c.crew[k].raw)).length;   // somebody still in training is not one yet
   else if (m.kind === 'built') v = c.unlocks && c.unlocks[m.at] === 'done' ? 1 : 0;
   else if (m.kind === 'level') { for (const id in c.levels || {}) { const u = cfg.economy.upgrades[id]; if (u && (c.levels[id] | 0) >= (u.max || cfg.economy.upgradeMax)) v++; } }   // how many things are maxed
   const goal = typeof m.at === 'number' ? m.at : 1;
@@ -107,7 +107,7 @@ const NAME = /^[A-Za-z .']{1,24}$/;
 function personOf(v, cfg) {
   const R = cfg.recruit, n = (x, lo, hi) => (Number.isInteger(x) && x >= lo && x <= hi ? x : null);
   if (!v || typeof v !== 'object' || typeof v.name !== 'string' || !NAME.test(v.name)) return null;
-  const pot = n(v.pot, 2, 10), fee = n(v.fee, 0, 1000000), look = n(v.look, 0, 999), lk = look === null ? 0 : look;
+  const pot = n(v.pot, 1, 10), fee = n(v.fee, 0, 1000000), look = n(v.look, 0, 999), lk = look === null ? 0 : look;
   /* FIVE SKILLS (the owner, 2026-12-04): hustle, focus, charm, groundskeeping, each 1 to 5, and a golf handicap (lower
      is better). A person saved before them had speed and attention: those are their hustle and focus, and the rest
      comes from who they are (their look), so it is the same on the page and the server. */
@@ -118,7 +118,10 @@ function personOf(v, cfg) {
   if (cha === null || gro === null || hcp === null) { const G = { rng: mixSeed(4409, lk + 1) };
     const c2 = 1 + Math.floor(rngNext(G) * 5), g2 = 1 + Math.floor(rngNext(G) * 5), h2 = R.golf.fresh[0] + Math.floor(rngNext(G) * (R.golf.fresh[1] - R.golf.fresh[0] + 1));
     if (cha === null) cha = c2; if (gro === null) gro = g2; if (hcp === null) hcp = h2; }
-  return { name: v.name, look: lk, hus, foc, cha, gro, hcp, pot, fee, up: R.strengths[v.up] ? v.up : '', down: R.flaws[v.down] ? v.down : '' };
+  const who = { name: v.name, look: lk, hus, foc, cha, gro, hcp, pot, fee, up: R.strengths[v.up] ? v.up : '', down: R.flaws[v.down] ? v.down : '' };
+  if (v.raw) who.raw = 1;   // in training (config training.raw). Nobody else has the field, so an older save reads as it did
+  if (v.both) who.both = 1;  // a clerk from before the shop was a job of its own: they run it too (toJobs)
+  return who;
 }
 /* a skill of a person, 1 to 5. Golf is read off the handicap: every `per` strokes is a point. */
 export function skillOf(c, cfg, k) { if (k !== 'golf') return c[k]; const g = cfg.recruit.golf; return clamp(5 - Math.floor(c.hcp / g.per), 1, 5); }
@@ -138,10 +141,12 @@ export function candidates(cfg, seed, no, role, methodId) {
   const G = { rng: mixSeed(mixSeed(seed, 7331 + roles.indexOf(role) * 97), no * 31 + R.methods.indexOf(m)) }, ups = Object.keys(R.strengths), downs = Object.keys(R.flaws);
   const stat = q => clamp(Math.round(1 + q * 0.4 + (rngNext(G) - 0.5) * 1.6), 1, 5);
   let tries = 0;
+  const sk = skillsOf(cfg, role), turn = Math.floor(rngNext(G) * R.kinds.length);
   for (let i = 0; i < m.n; i++) {
-    const q = m.q[0] + rngNext(G) * (m.q[1] - m.q[0]), hus = stat(q), foc = stat(q), cha = stat(q), gro = stat(q);
-    const hcp = clamp(Math.round(R.golf.worst - 4 - q * R.golf.perQ + (rngNext(G) - 0.5) * R.golf.spread), R.golf.best, R.golf.worst), who = { hus, foc, cha, gro, hcp }, sk = skillsOf(cfg, role);
-    let pot = clamp(Math.round(5 + q * 0.5 + (rngNext(G) - 0.5) * 1.5), 4, 10);
+    const K = R.kinds[(turn + i) % R.kinds.length], q = m.q[0] + rngNext(G) * (m.q[1] - m.q[0]), up1 = k => (sk.includes(k) ? K.job : K.rest) / 0.4, hus = stat(q + up1('hus')), foc = stat(q + up1('foc')), cha = stat(q + up1('cha')), gro = stat(q + up1('gro'));
+    const golf = sk[0] === 'golf' ? R.golf.teach + K.job * R.golf.per / 2 : 0;   // a lesson asks for a golfer
+    const hcp = clamp(Math.round(R.golf.worst - 4 - q * R.golf.perQ - golf + (rngNext(G) - 0.5) * R.golf.spread), R.golf.best, R.golf.worst), who = { hus, foc, cha, gro, hcp };
+    let pot = clamp(Math.round(5.5 + q * 0.5 + K.pot + (rngNext(G) - 0.5) * 1.5), 4, 10);
     const up = rngNext(G) < 0.3 + 0.05 * q ? ups[Math.floor(rngNext(G) * ups.length)] : '', down = rngNext(G) < 0.75 - 0.06 * q ? downs[Math.floor(rngNext(G) * downs.length)] : '';
     pot = clamp(pot + (up ? R.strengths[up].pot || 0 : 0) + (down ? R.flaws[down].pot || 0 : 0), 2, 10);
     const fee = Math.round(cfg.economy.staff[role].cost * (0.4 + 0.12 * (skillOf(who, cfg, sk[0]) + skillOf(who, cfg, sk[1])) + 0.18 * (pot - 4)) * (1 + (down ? R.flaws[down].fee || 0 : 0)) / 5) * 5;
@@ -153,14 +158,31 @@ export function candidates(cfg, seed, no, role, methodId) {
 }
 /* THE THREE STEPS OF TRAINING (config economy.training). S.staff[role] is the step a hire is on, 1 to 3 (0: nobody). */
 export const stepOf = (S, cfg, role) => Math.min(cfg.economy.training.steps.length, S.staff[role] | 0);
+/* A TRAINEE holds the job but does not run it: they are slow, and the player may be needed. `runs`: somebody who has the job in hand */
+export const isRaw = (S, role) => !!S.staff[role] && !!S.crew && !!S.crew[role] && !!S.crew[role].raw;
+export const runs = (S, role) => !!S.staff[role] && !isRaw(S, role);
+/* the people a new course starts with */
+/* somebody new to a basic job: who they are comes from the course's own seed, the day and the job, so the page and the server meet the same person */
+function newcomer(cfg, seed, no, role, crew) {
+  const W = cfg.economy.training.raw.comes, T = cfg.tourney, keys = Object.keys(cfg.recruit.skills), G = { rng: mixSeed(mixSeed(seed, 9173 + Object.keys(cfg.economy.staff).indexOf(role) * 131), no) }, one = l => l[Math.floor(rngNext(G) * l.length)], from = r => r[0] + Math.floor(rngNext(G) * (r[1] - r[0] + 1));
+  const c = { name: '', look: Math.floor(rngNext(G) * 1000), hus: from(W.skill), foc: from(W.skill), cha: from(W.skill), gro: from(W.skill), hcp: from(W.hcp), pot: one(W.pots), fee: 0, up: '', down: '', raw: 1 };
+  c[one(keys)] = W.knack;
+  for (let i = 0; i < 20; i++) { c.name = one(T.first) + ' ' + one(T.last) + '.'; let same = false; for (const r in crew) if (crew[r] && crew[r].name.split(' ')[0] === c.name.split(' ')[0]) same = true; if (!same) break; }
+  return c;
+}
+/* A BASIC JOB IS NEVER LEFT STANDING (the owner, 2026-12-24): when its building goes up, and when somebody leaves it, somebody in training takes it */
+function fill(S, cfg, role) { if (S.staff[role] || !cfg.economy.staff[role].station) return false; S.staff[role] = 1; S.crew[role] = newcomer(cfg, S.seed0, S.no, role, S.crew); return true; }
+const comesWith = (cfg, pad) => { for (const role in cfg.economy.staff) { const h = cfg.economy.staff[role], pid = h.station ? placeOfJob(cfg, role) : null; if (pid && seatOf(cfg, cfg.economy.places[pid], role) === pad) return role; } return null; };   // whose job a building is
+function firstCrew(cfg, seed) { const W = cfg.economy.training.raw.crew, crew = {}, staff = {}; for (const role in W) { crew[role] = seed === null ? Object.assign({}, W[role], { raw: 1 }) : newcomer(cfg, seed, 0, role, crew); staff[role] = 1; } return { staff, crew }; }
 const expert = (S, cfg, role) => stepOf(S, cfg, role) === cfg.economy.training.steps.length;
 /* how a hire works: their pace and beat to notice from their step, skills and traits; `am` and `pm` are their pace by time of day */
 export function crewFx(S, cfg, role) {
   const eco = cfg.economy, G = eco.training, R = cfg.recruit, st = Math.max(0, stepOf(S, cfg, role) - 1), c = S.crew && S.crew[role];
   const u = c && c.up ? R.strengths[c.up] : null, d = c && c.down ? R.flaws[c.down] : null, k = t => (u && u[t] || 0) + (d && d[t] || 0);
   const sk = skillsOf(cfg, role), one = c ? skillOf(c, cfg, sk[0]) : 3, two = c ? skillOf(c, cfg, sk[1]) : 3;   /* the job's own two skills */
-  const pace = eco.staffSpeed * G.pace[st] * (1 + R.spd * (one - 3)) * (1 + k('pace'));
-  return { pace, am: pace * (1 + k('am')), pm: pace * (1 + k('pm')), delay: Math.max(0.2, eco.staffDelayS * G.delay[st] * (1 - R.att * (two - 3)) * (1 + k('delay'))) };
+  const raw = c && c.raw && G.raw.takes[role] ? cfg.shift.rings[eco.staff[role].station] / (G.raw.takes[role] - G.raw.delay) : 0;   // a trainee's own pace: what makes the job take them `takes`
+  const pace = (raw || eco.staffSpeed * G.pace[st]) * (1 + R.spd * (one - 3)) * (1 + k('pace'));
+  return { pace, am: pace * (1 + k('am')), pm: pace * (1 + k('pm')), delay: Math.max(0.2, (raw ? G.raw.delay : eco.staffDelayS * G.delay[st]) * (1 - R.att * (two - 3)) * (1 + k('delay'))) };
 }
 function crewSet(S, cfg) { S.crewNew = true; S.cx = {}; for (const role in cfg.economy.staff) S.cx[role] = crewFx(S, cfg, role); if (S.fx) applyLevels(S, cfg); }
 /* WHAT A HIRE BRINGS TO A JOB (config recruit.perks): each of the job's rows, as { k, stat, v }, v signed */
@@ -180,13 +202,26 @@ function crewSum(S, cfg) {
   const P = {};
   for (const role in S.staff) if (S.staff[role] && S.crew && S.crew[role]) for (const p of perksOf(S.crew[role], cfg, role)) P[p.stat] = (P[p.stat] || 0) + p.v;
   for (const p of teamOf(S, cfg)) P[p.stat] = (P[p.stat] || 0) + p.v;
+  if (!S.staff.seller && S.staff.clerk && S.crew && S.crew.clerk && S.crew.clerk.both) for (const p of perksOf(S.crew.clerk, cfg, 'seller')) P[p.stat] = (P[p.stat] || 0) + p.v;   // one person, both jobs
   return P;
 }
 const STAFFING = { post: 1, cand: 1, pass: 1, train: 1, move: 1, fire: 1 };
 /* a place's first building, and where a job is worked (a place built in steps has one of them for each) */
 export const buildOf = pl => (pl.steps ? pl.steps[0] : pl.build || null);
 const seatOf = (cfg, pl, role) => cfg.economy.staff[role].at || buildOf(pl);
-function placeOfJob(cfg, role) { const P = cfg.economy.places; for (const pid in P) if (P[pid].hire === role || P[pid].pro === role) return pid; return null; }
+/* every job at a place, and the place a job is at */
+export const jobsOf = pl => pl.jobs || (pl.hire ? [pl.hire] : []);
+export function placeOfJob(cfg, role) { const P = cfg.economy.places; for (const pid in P) if (jobsOf(P[pid]).includes(role)) return pid; return null; }
+/* WHO RUNS THE SHOP: the Shop Attendant, or a clerk from before the jobs were split, who does both. Null: nobody, and it sells nothing */
+export function shopBy(S) {
+  if (S.staff.seller) return { role: 'seller', who: S.crew.seller || null };
+  return S.staff.clerk && S.crew.clerk && S.crew.clerk.both ? { role: 'clerk', who: S.crew.clerk } : null;
+}
+/* dollars a golfer spends there, at this level with whoever that is */
+function gearOf(S, cfg, perk) {
+  const by = shopBy(S), H = cfg.economy.shop; if (!by) return 0;
+  return Math.max(0, H.base + cfg.economy.upgrades.shop.sells * extra(S, cfg, 'shop') + perk) * (by.who && by.who.raw ? H.raw : H.sells[Math.max(1, stepOf(S, cfg, by.role)) - 1]) * cfg.economy.tiers[S.tierDay].fee * priceOf(cfg, S.price).spend;
+}
 /* THE STAFF ROSTER, for the page's Staff section: every job on the course in the config's order. `open` is whether the
    job is there to be worked; `need` names the place to build when it is not. `items` are that job's choices (the same
    ones its place card holds), bought with `buy` from anywhere. */
@@ -204,27 +239,57 @@ export function staffRoster(S, ctx) {
 /* is a job there to be worked: its place shows, is built, and its chapter has come */
 export function jobOpen(S, cfg, role) {
   const eco = cfg.economy;
-  for (const pid in eco.places) { const pl = eco.places[pid]; if (pl.hire !== role && pl.pro !== role) continue;
+  for (const pid in eco.places) { const pl = eco.places[pid]; if (!jobsOf(pl).includes(role)) continue;
     const at = seatOf(cfg, pl, role); return shown(S, cfg, pid) && (!at || (S.pads[at] && S.pads[at].st === 'done')) && (!pl.chapter || tierRank(cfg, S.tierDay) >= tierRank(cfg, pl.chapter)); }
   return false;
 }
 /* how far training can take whoever holds a job */
-/* THE TEACHING PRO (the owner, 2026-12-03: "they could be like a local pro and give lessons"): a job you assign at
-   the Driving Range to somebody who can really play. What a day of lessons brings: more with their training and their
-   charm, and more again with a putting green to teach on. */
 /* a handicap as a golfer writes it: -12 gets twelve strokes, 0 is scratch, +2 gives two back */
 export const hcpText = h => (h > 0 ? '-' + h : h < 0 ? '+' + -h : '0');
-export const canTeach = (c, cfg) => !!c && c.hcp <= cfg.pro.maxHcp;
-export function lessonsOf(S, cfg) {
-  const P = cfg.pro, c = S.crew && S.crew.pro, lv = S.staff.pro | 0;
-  if (!lv || !jobOpen(S, cfg, 'pro')) return 0;
-  const green = S.pads[P.green] && S.pads[P.green].st === 'done';
-  return Math.round((P.day[S.tierDay] || P.day.muni) * cfg.economy.training.lessons[stepOf(S, cfg, 'pro') - 1] * (1 + P.charm * ((c ? c.cha : 3) - 3)) * (1 + (c ? P.stroke * Math.max(0, P.maxHcp - c.hcp) : 0)) * (green ? 1 + P.putting : 1) / 5) * 5;
+/* LESSONS (config pro). `teachers` are the jobs that give them, with somebody in them and their place standing.
+     lessonWorth what one lesson from this person is worth (`pay`, in dollars) and the share of pupils it helps (`good`)
+     lessonDeal  what a day of it would bring on today's sheet, before anybody is put in the job: `pupils`, `pay` a day, and how many of them it is `lost` on
+   A pupil is a golfer checking in (takeLessons), and each one's day is their own: the same golfer, teacher and seed is the same lesson. */
+export const TEACH = ['putter', 'pro'];
+export const teaches = (S, cfg, role) => !!S.staff[role] && jobOpen(S, cfg, role);
+export function lessonWorth(S, cfg, role, c, step) {
+  const P = cfg.pro, hcp = c ? c.hcp : P.maxHcp, cha = c ? c.cha - 3 : 0, able = clamp((P.lostHcp - hcp) / (P.lostHcp - P.maxHcp), 0, 1), green = role === 'pro' && S.pads[P.green] && S.pads[P.green].st === 'done';
+  const worth = (P.least + (1 - P.least) * able) * (1 + P.stroke * Math.max(0, P.maxHcp - hcp)) * (1 + P.charm * cha) * cfg.economy.training.lessons[Math.max(1, step | 0) - 1] * (green ? 1 + P.putting : 1);
+  return { pay: (P.day[S.tierDay] || P.day.muni) * P.share[role] / P.most * worth, good: clamp(P.lost + (P.sure - P.lost) * able + P.liked * cha, 0, 1) };
 }
+export function lessonDeal(S, cfg, role, c, step) {
+  let n = 0; for (const g of S.groups) for (const t of g.golfers) n += cfg.pro.want[t] || 0;
+  const pupils = Math.min(cfg.pro.most, Math.round(n)), one = lessonWorth(S, cfg, role, c, step), lost = Math.round(pupils * (1 - one.good));
+  return { pupils, pay: Math.round(pupils * one.pay), lost, good: one.good };
+}
+/* a group checks in: who of it wants a lesson, who gets one, whom it helps. Kept on the group as bits, one a golfer */
+function takeLessons(S, g, ctx) {
+  const cfg = ctx.cfg; let R = null;
+  for (let k = 0; k < TEACH.length; k++) {
+    const role = TEACH[k]; if (!teaches(S, cfg, role)) continue;
+    if (!R) R = { rng: mixSeed(S.seed, 6151 + g.id * 7) };
+    const one = lessonWorth(S, cfg, role, S.crew[role], stepOf(S, cfg, role)); let n = 0, took = 0, bad = 0;
+    for (let i = 0; i < g.size; i++) { const a = rngNext(R), b = rngNext(R); if (a >= (cfg.pro.want[g.golfers[i]] || 0) || S.taught[k] >= cfg.pro.most) continue; S.taught[k]++; n++; took |= 1 << i; if (b >= one.good) bad |= 1 << i; }
+    if (!n) continue;
+    if (k) { g.sp = took; g.sb = bad; } else { g.pp = took; g.pb = bad; }
+    let no = 0; for (let i = 0; i < g.size; i++) if (bad & 1 << i) no++;
+    const pay = Math.round(n * one.pay); S.tally.lessons += pay; S.tally.pupils += n; S.tally.duds += no; S.taughtBad[k] += no; extra$(S, ctx, pay, ctx.map.counter);
+  }
+}
+/* dollars a golfer the shop would take with this person in it, before anybody is hired or moved */
+export function shopDeal(S, cfg, who, step) { let n = 0; for (const p of perksOf(who, cfg, 'seller')) n += p.v; return gearOf(Object.assign({}, S, { staff: Object.assign({}, S.staff, { seller: step }), crew: Object.assign({}, S.crew, { seller: who }) }), cfg, n); }
+/* for the picture, read only: who is teaching where, and which golfers of which group are their pupils */
+export function lessonsNow(S, cfg) {
+  return TEACH.filter(r => teaches(S, cfg, r)).map(role => { const k = TEACH.indexOf(role), at = cfg.economy.staff[role].teaches, pupils = [];
+    for (const g of S.groups) { const m = k ? g.sp : g.pp, b = k ? g.sb : g.pb; for (let i = 0; i < g.size; i++) if (m & 1 << i) pupils.push({ g: g.id, i, helped: !(b & 1 << i) }); }
+    return { role, at, who: S.crew[role] || null, taught: S.taught[k], most: cfg.pro.most, pupils }; });
+}
+/* and the shop: who runs it, and what each group bought there today */
+export function shopNow(S) { const by = shopBy(S); return { open: !!by, role: by ? by.role : '', who: by ? by.who : null, sold: S.tally.gear, to: S.groups.filter(g => g.gear > 0).map(g => ({ g: g.id, spent: g.gear })) }; }
 /* the highest step a person can reach: from `training.pot` of potential they can become an Expert, else they stop one short */
-export const topOf = (c, cfg) => (c && c.pot < cfg.economy.training.pot ? cfg.economy.training.steps.length - 1 : cfg.economy.training.steps.length);
+export const topOf = (c, cfg) => (c && c.pot < cfg.economy.training.raw.pot ? 1 : c && c.pot < cfg.economy.training.pot ? cfg.economy.training.steps.length - 1 : cfg.economy.training.steps.length);
 /* what the next step costs a hire at step l */
-export function trainCost(cfg, role, l) { return Math.round(cfg.economy.staff[role].cost * (cfg.economy.training.cost[l - 1] || 0) / 5) * 5; }
+export function trainCost(cfg, role, l, who) { if (who && who.raw) return cfg.economy.training.raw.cost[role] || cfg.economy.staff[role].cost; return Math.round(cfg.economy.staff[role].cost * (cfg.economy.training.cost[l - 1] || 0) / 5) * 5; }
 /* FROM TEN LEVELS TO THREE STEPS, AND NO MARSHAL (the owner, 2026-12-22). A course from before (no `rules` mark) is brought
    over once, both clubs: what each hire's training cost buys the highest step it covers, and the change comes back in
    cash. The Marshal's job is gone, and the fee, the ad and the training paid for it come back too. `news` says so on the
@@ -281,7 +346,20 @@ export function toPlaces(c, cfg) {
   return c;
 }
 /* every step an older save takes, in order: the page (migrateCourse) and the server (functions/_course/api.js) both start here */
-export const bringForward = (c, cfg) => toPlaces(toSteps(c, cfg), cfg);
+/* THE FRONT DESK AND THE SHOP ARE TWO JOBS (the owner, 2026-12-24). A clerk hired before that did both, and goes on doing both: they are marked `both` until
+   somebody else takes either job or they move. One from before people had names gets one. No other job is filled or emptied. */
+function toJobs(c, cfg) {
+  const H = cfg.economy.shop; if ((c.rules | 0) >= H.rules) return c;
+  c.rules = H.rules;
+  for (const q of [c, c.away]) {
+    if (!q || typeof q !== 'object' || !q.staff || !q.staff.clerk) continue;
+    if (!q.crew || typeof q.crew !== 'object') q.crew = {};
+    const W = H.was, had = personOf(q.crew.clerk, cfg);
+    q.crew.clerk = Object.assign(had || { name: W.name, look: 902, hus: W.skill, foc: W.skill, cha: W.skill, gro: W.skill, hcp: W.hcp, pot: W.pot, fee: 0, up: '', down: '' }, { both: 1 });
+  }
+  return c;
+}
+export const bringForward = (c, cfg) => toJobs(toPlaces(toSteps(c, cfg), cfg), cfg);
 export function milestonesOf(c, cfg) { return cfg.milestones.list.filter(m => milestoneOf(m, c, cfg).done).map(m => m.id); }
 export function trophiesOf(rec, days, cfg) {
   return cfg.trophies.filter(t => (t.rec === 'days' ? days : rec[t.rec] || 0) >= t.at).map(t => t.id);
@@ -410,7 +488,7 @@ function onLine(h, f, out) {
 
 export function newCourse(cfg, map, seed) {
   return openStart({
-    schema: cfg.schema, rules: cfg.economy.merged.rules, seed: seed | 0, name: 'Your Course', tier: 'muni', land: map.land || 'home', gm: 0, take: 0, days: 0, legacy: 0, price: 0,
+    schema: cfg.schema, rules: cfg.economy.shop.rules, seed: seed | 0, name: 'Your Course', tier: 'muni', land: map.land || 'home', gm: 0, take: 0, days: 0, legacy: 0, price: 0,
     cash: cfg.economy.startCash, stars: cfg.stars.start, reviews: [], shiftsFiled: 0,
     unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0, big: 0, bn: 0, bl: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, records: recordsOf(null), wardrobe: wardrobeOf(null, cfg), crew: {}, pools: {}, posts: {}, sits: { seen: [] }, members: 0, miles: [], work: {}, season: { sum: 0, days: 0 }, sig: sigOf(null, cfg),
     holes: map.holes.map(h => ({ ord: h.ord, par: h.par, open: map.openAtStart.includes(h.ord),
@@ -425,6 +503,9 @@ export function openStart(c, cfg, map) {
   if (!map || !Array.isArray(c.holes)) return c;
   if (!c.unlocks || typeof c.unlocks !== 'object') c.unlocks = {};
   if (!c.layouts || typeof c.layouts !== 'object') c.layouts = {};
+  /* THE FIRST CREW (config training.raw): a course nobody has played yet has its three. Here, because an account's own new course is made in the
+     database, with nobody. A course with a day filed is given nobody and loses nobody. A second club starts with three of its own */
+  if (!(c.shiftsFiled > 0) && !(c.staff && Object.keys(c.staff).length)) Object.assign(c, firstCrew(cfg, (c.land || 'home') === 'home' ? null : c.seed));
   for (const ord of map.openAtStart) {
     const h = c.holes.find(x => x.ord === ord), id = 'hole_' + ord, pad = cfg.economy.pads[id], all = map.layouts && map.layouts[ord];
     if (!h) continue;
@@ -542,9 +623,11 @@ export function starsOf(reviews, cfg) {
 }
 /* THE DAY'S GOAL (config economy.goal): a share of the club's usual day (`take`, the running average the night keeps), and `streak` more
    of it for every won day in a row, up to `most` of them. A course with no usual day yet is asked for `first` of the fees it has booked. */
-export function goalFor(cfg, take, streak, booked, event, off) {   // off: what a closed hole takes off a usual day
+export function goalFor(cfg, take, streak, booked, event, off, no) {   // off: what a closed hole takes off a usual day
   const G = cfg.economy.goal, n = streak < G.most ? streak : G.most;
-  const v = take > 0 ? take * (G.share + G.streak * n) * (G.on[event] || 1) * (1 - (off || 0)) : booked * G.first;
+  /* THE FIRST WEEK ASKS FOR THE TEE SHEET (config economy.goal.week): a share of the fees booked today, a little more each day. What you lose at the
+     counter or on the tee is what loses the day, and a usual day of losing them is no easier to beat */
+  const v = no && no <= G.week.length ? booked * G.week[no - 1] * (event === 'tourney' || event === 'champ' ? G.on[event] : 1) : take > 0 ? take * (G.share + G.streak * n) * (G.on[event] || 1) * (1 - (off || 0)) : booked * G.first;
   return Math.max(G.step, Math.floor(v / G.step) * G.step);
 }
 /* what the day asks of itself: the Championship is a tournament, and asks for more than one (config economy.goal.on) */
@@ -630,11 +713,11 @@ export const wantedOf = S => { let n = S.full; for (const g of S.groups) if (g.s
    level or a step in place of the course's own, for a card. */
 function turfOf(S, cfg, p, o) {
   const eco = cfg.economy, T = eco.training, L = eco.late, u = eco.upgrades, lv = id => (o && o[id] !== undefined ? o[id] : levelOf(S, cfg, id)), up = id => Math.max(0, lv(id) - 1);
-  const st = Math.max(1, o && o.greenskeeper !== undefined ? o.greenskeeper : stepOf(S, cfg, 'greenskeeper')) - 1;
+  const st = Math.max(1, o && o.greenskeeper !== undefined ? o.greenskeeper : stepOf(S, cfg, 'greenskeeper')) - 1, raw = !(o && o.greenskeeper !== undefined && !o.raw) && isRaw(S, 'greenskeeper');
   return {
     cut: clamp(eco.turf.cut + u.shed.cut * up('shed') + T.cut[st] + p('cut'), 30, 100),
-    greens: Math.max(1, T.greens[st] + (lv('fleet') ? L.greens : 0) + Math.round(p('greens'))),
-    mend: eco.turf.mend + (lv('fleet') ? L.mend + u.fleet.mend * up('fleet') : 0), mendS: T.mendS[st],
+    greens: Math.max(1, (raw ? T.raw.greens : T.greens[st]) + (lv('fleet') ? L.greens : 0) + Math.round(p('greens'))),
+    mend: eco.turf.mend + (lv('fleet') ? L.mend + u.fleet.mend * up('fleet') : 0), mendS: T.mendS[st] * (raw ? T.raw.mend : 1),
     soft: Math.max(0.1, (lv('irrigation') ? 1 - L.soft - u.irrigation.soft * up('irrigation') : 1) * (1 - p('wear')))
   };
 }
@@ -713,7 +796,7 @@ function applyLevels(S, cfg) {
     worth: Math.min(1, name / cfg.economy.prestige.full) * S.quiet,
     /* the fee every golfer pays: the Clubhouse, the crew, and at a dear fee what your name is worth on a quiet course (prestigeOf) */
     feeAll: (1 + u.clubhouse.fee * e('clubhouse')) * (1 + p('fee')) * (S.mods ? S.mods.fee : 1) * (pr.fee + pr.grand * name * S.quiet),
-    spend: pr.spend, shop: u.shop.sells * e('shop') * cfg.economy.tiers[S.tierDay].fee * pr.spend,   // dollars a golfer at the Pro Shop, dearer with each chapter
+    spend: pr.spend, shop: gearOf(S, cfg, p('gear')),   // dollars a golfer at the Pro Shop, dearer with each chapter. Nothing with nobody running it
     caddies: u.caddies.each * e('caddies'), cadPace: cartPace(cfg, levelOf(S, cfg, 'cart_barn')), field: 1 + u.first_tee.field * e('first_tee'),
     rental: levelOf(S, cfg, 'cart_barn') ? plus(cfg.economy.rentalBase + u.cart_barn.rental * e('cart_barn'), 'rental') * pr.spend : 0,
     fleet: Math.max(0, fleetAt(cfg, levelOf(S, cfg, 'cart_barn')) + (levelOf(S, cfg, 'cart_barn') ? moreCarts(S, cfg) : 0) + (S.mods ? S.mods.carts : 0)), pace: cartPace(cfg, levelOf(S, cfg, 'cart_barn')),
@@ -953,9 +1036,10 @@ export function startShift(course, cfg, map, lean, plain) {
     pg: course.unlocks.putting_green === 'done' ? (course.pg || cfg.stars.greenStart) : -1, pgMow: 0, baskets: course.baskets, afterT: 0,
     land: course.land || 'home', gm: course.gm | 0, legacy: course.legacy | 0, hasAway: !!course.away, landNew: false, travel: false, price: 0, priceNext: priceIx(cfg, course.price),
     work: { id: null, t: 0 }, event: '', notes: [],
-    tally: { revSum: 0, revN: 0, dues: 0, lessons: 0, events: 0, gate: 0, bonus: 0, rounds: 0, golfers: 0, fees: 0, refunds: 0, tips: 0, spent: 0, walkOffs: 0, roundS: 0, low: 0, stuck: 0, cutOff: 0, aces: 0, upgrades: 0, extras: 0, hires: 0, rode: 0, led: 0, rodeS: 0, rentals: 0, green0: 0 },
+    tally: { revSum: 0, revN: 0, dues: 0, lessons: 0, events: 0, gate: 0, bonus: 0, rounds: 0, golfers: 0, fees: 0, refunds: 0, tips: 0, spent: 0, walkOffs: 0, roundS: 0, low: 0, stuck: 0, cutOff: 0, aces: 0, upgrades: 0, extras: 0, hires: 0, rode: 0, led: 0, rodeS: 0, rentals: 0, green0: 0, pupils: 0, duds: 0, gear: 0, came: 0 },
     log: [], pending: [], lean: !!lean && !plain, plain: !!plain, steps: [], feeBase: -1, near: -1, nextAt: 0, snackUp: false, rangeUp: false, bevUp: false, idle: 127, busyBits: 0, next: 0, out: null, due: 0, waitN: 0, crewNew: true,
     /* set below, and named here so that every shift is an object of one shape from its first line: the engine throws away what it has compiled when a shape is new to it */
+    taught: [0, 0], taughtBad: [0, 0],   // pupils at each place a lesson is given (TEACH), and how many of them it did not help
     dawnS: 0, paceK: 1, starts: 1, tee2: 0, rival: 0, tourney: null, champ: false, sheet: null, full: 0, regs: null, regDay: null, sits: null
   };
   S.rng = S.seed;
@@ -1023,13 +1107,11 @@ export function startShift(course, cfg, map, lean, plain) {
   if (S.price > 0) { S.quiet = quietAt(cfg, feetOf(S, plen)); applyLevels(S, cfg); }
   /* MEMBERS pay their dues as the gates open, played or not */
   if (S.members > 0) { const d = S.members * duesOf(S, cfg); S.cash += d; S.tally.dues = d; }
-  /* THE PRO'S LESSONS are booked for the day */
-  { const d = lessonsOf(S, cfg); if (d > 0) { S.cash += d; S.tally.lessons = d; } }
   /* THE PAVILION hosts a private event every `every` days, paid as the gates open */
   if (S.fx.event > 0 && no % cfg.economy.late.every === 0) { S.cash += S.fx.event; S.tally.events = S.fx.event; }
   let booked = 0;
-  if (!(course.take > 0)) { for (const q of S.groups) if (q.st === 'sched') booked += q.size * (q.n ? q.n / plen : 1); booked *= feeOf(S, { cfg, route: { plan: roundPlan(open, false) } }); }
-  S.goal = goalFor(cfg, course.take | 0, S.records.streak, booked, goalKind(S), S.shut ? cfg.economy.signature.off : 0);
+  if (!(course.take > 0) || no <= cfg.economy.goal.week.length) { for (const q of S.groups) if (q.st === 'sched') booked += q.size * (q.n ? q.n / plen : 1); booked *= feeOf(S, { cfg, route: { plan: roundPlan(open, false) } }); }
+  S.goal = goalFor(cfg, course.take | 0, S.records.streak, booked, goalKind(S), S.shut ? cfg.economy.signature.off : 0, S.land === 'home' ? no : 0);
   S.usual = Math.round(course.take > 0 ? course.take * (S.shut ? 1 - cfg.economy.signature.off : 1) : booked);   // a club with no usual day yet has the fees it has booked, as its goal does
   /* A TOURNAMENT DAY: the field's entry fees, shared between its golfers, and a Tour Stop's crowd at the gates */
   if (S.event === 'tourney') { const pay = tourneyPay(S, cfg, S.champ, S.usual); let n = 0; for (const q of S.groups) if (q.st === 'sched') n += q.size; S.entry = pay.entry / Math.max(1, n); S.cash += pay.gate; S.tally.gate = pay.gate; }
@@ -1056,7 +1138,8 @@ function addGroup(S, cfg, arrive) {
   const grp = { id: S.groups.length + 1, size, golfers, pace: rngPick(S, g.paceOdds), look: Math.floor(rngNext(S) * 1000),
     type: 'regular', pm: 1, critic: false, mk: 0, ms: 0,
     st: 'sched', arrive, x: 0, y: 0, path: [], pi: 0, hi: 0, ord: 0, sent: false, paid: 0,
-    s: 0, bev: -1, wc: 0, wt: 0, wo: 0, wk: 0, ws: 0, t0: 0, t1: 0, shots: null, scores: [], tot: null, check: 0, adv: arrive, si: 0, n: 0, wake: 0, hold: 0, cart: false, nc: 0, cad: false, slot: -1, reg: null };
+    s: 0, bev: -1, wc: 0, wt: 0, wo: 0, wk: 0, ws: 0, t0: 0, t1: 0, shots: null, scores: [], tot: null, check: 0, adv: arrive, si: 0, n: 0, wake: 0, hold: 0, cart: false, nc: 0, cad: false, slot: -1, reg: null,
+    pp: 0, pb: 0, sp: 0, sb: 0, gear: 0 };   // the golfers of it who had a putting or a swing lesson, whom it did not help (bits), and what it bought in the shop
   S.groups.push(grp); S.due = 0;   // a replay looks at the whole sheet again (step)
   return grp;
 }
@@ -1197,7 +1280,7 @@ function rise(S, ctx, dt) {
     const id = up[u].id, pad = up[u].pad;
     if (pad.st === 'building') {
       pad.t -= dt;
-      if (pad.t <= 0) { pad.st = 'done'; pad.t = 0; if (id === 'cart_barn') S.carts = true; if (id === 'putting_green') S.pg = cfg.stars.greenStart; applyLevels(S, cfg); S.padList = padsOf(S, cfg, ctx.map, false); if (ctx.fx) ctx.fx('built', ctx.map.pads[id].x, ctx.map.pads[id].y, id); }
+      if (pad.t <= 0) { pad.st = 'done'; pad.t = 0; if (id === 'cart_barn') S.carts = true; if (id === 'putting_green') S.pg = cfg.stars.greenStart; { const r = comesWith(cfg, id); if (r && fill(S, cfg, r)) { S.tally.came++; crewSet(S, cfg); if (ctx.fx) ctx.fx('came', ctx.map.pads[id].x, ctx.map.pads[id].y, r); } } applyLevels(S, cfg); S.padList = padsOf(S, cfg, ctx.map, false); if (ctx.fx) ctx.fx('built', ctx.map.pads[id].x, ctx.map.pads[id].y, id); }
     }
   }
 }
@@ -1313,7 +1396,7 @@ const RINGS = ['checkin', 'sendoff', 'sendoff2', 'keys', 'snack', 'range', 'bev'
    then asked properly (ringCan). Seven stations were asked every tick of a day, and most of a day most of them are empty. */
 function stationBits(S, ctx) {
   /* (`plain` asks every station that could be passed over. The counter and the range are always read here, as the tick stands when it is asked: that is the rule, not a shortcut) */
-  let b = S.plain ? 94 : S.idle;
+  let b = S.plain ? 94 : S.idle & 94;   // (127, "ask everybody again", also held the counter and the range: a basket taken in that same tick was seen a tick early)
   if (S.queue.length && S.groups[S.queue[0] - 1].st === 'queue') b |= 1;
   if (S.baskets < ctx.cfg.economy.rangeBaskets) b |= 32;
   return b;
@@ -1487,23 +1570,21 @@ export function placeCard(S, ctx, pid, noStaff) {   // noStaff: a pad's price ne
       items.push({ kind: 'up', id, name: up.name, costs: !!up.costs, level: l, max: top, cost, can: !full && S.cash >= cost, done: full });
     }
     if (/^hole_/.test(pid)) { const it = sigItem(S, cfg, +pid.slice(5)); if (it) items.push(it); }
-    if (!noStaff) for (const role of [pl.hire, pl.pro]) { if (!role || !jobOpen(S, cfg, role)) continue;
+    if (!noStaff) for (const role of jobsOf(pl)) { if (!jobOpen(S, cfg, role)) continue;
       const h = eco.staff[role], has = !!S.staff[role], who = S.crew[role] || null, pool = S.pools[role], posted = S.posts[role], R = cfg.recruit;
       /* who holds the job, and their training (bought, up to their own potential) */
       if (has) {
         items.push({ kind: 'hire', id: role, name: who ? who.name + ' · ' + h.name : h.name, cost: 0, can: false, done: true, who });
-        const l = stepOf(S, cfg, role), top = topOf(who, cfg), full = l >= top, cost = trainCost(cfg, role, l);
-        items.push({ kind: 'train', id: role, name: who ? who.name : h.name, level: l, max: top, step: eco.training.steps[l - 1], next: full ? '' : eco.training.steps[l], cost: full ? 0 : cost, locked: false, can: !full && S.cash >= cost, done: full });
+        const l = stepOf(S, cfg, role), top = topOf(who, cfg), raw = !!(who && who.raw), full = !raw && l >= top, cost = trainCost(cfg, role, l, who);
+        items.push({ kind: 'train', id: role, name: who ? who.name : h.name, level: raw ? 0 : l, max: top, raw, step: raw ? eco.training.raw.name : eco.training.steps[l - 1], next: full ? '' : eco.training.steps[raw ? 0 : l], cost: full ? 0 : cost, locked: false, can: !full && S.cash >= cost, done: full });
         /* MOVE OR LET GO (the owner, 2026-12-03): to any other job that is open on the course, swapping with whoever holds
            it; they keep their training. Or let them go, and the job is empty again. */
-        for (const r2 in eco.staff) if (r2 !== role && jobOpen(S, cfg, r2) && (!eco.staff[r2].assign || canTeach(who, cfg))) items.push({ kind: 'move', id: role + ':' + r2, name: 'Move to ' + eco.staff[r2].name, cost: 0, can: true, done: false, role, to: r2, swap: !!S.staff[r2], choice: true });
+        for (const r2 in eco.staff) if (r2 !== role && jobOpen(S, cfg, r2)) items.push({ kind: 'move', id: role + ':' + r2, name: 'Move to ' + eco.staff[r2].name, cost: 0, can: true, done: false, role, to: r2, swap: !!S.staff[r2], choice: true });
         items.push({ kind: 'fire', id: role, name: 'Let ' + (who ? who.name : 'them') + ' go', cost: 0, can: true, done: false, role, choice: true });
       }
       /* RECRUITING: candidates waiting are hired (or sent home); else an ad is out; else post the job by a method */
-      /* a job you assign (the Teaching Pro) is never advertised: somebody on the staff who can play is moved into it */
-      if (h.assign) { if (!has) items.push({ kind: 'job', id: role, name: h.name, cost: 0, can: false, done: false, role, max: cfg.pro.maxHcp, pay: 0, choice: true }); }
-      else if (pool) {
-        let low = 0; pool.c.forEach((c, k) => { if (c.fee < pool.c[low].fee) low = k; });
+      if (pool) {
+        const low = pickOf(cfg, role, pool.c);
         pool.c.forEach((c, k) => items.push({ kind: 'cand', id: role + ':' + k, name: c.name, cost: c.fee, can: S.cash >= c.fee, done: false, who: c, role, job: h.name, replaces: has, choice: has || k !== low }));
         items.push({ kind: 'pass', id: role, name: 'Send them home', cost: 0, can: true, done: false, role, choice: true });
       } else if (posted) items.push({ kind: 'post', id: role + ':' + posted, name: 'Candidates for ' + h.name, cost: 0, can: false, done: true, role, waiting: true });
@@ -1667,7 +1748,8 @@ function buy(S, ctx, kind, id) {
     applyLevels(S, cfg);
     if (ctx.fx) ctx.fx('up', card.x, card.y, id);
   } else if (kind === 'train') {
-    S.staff[id] = stepOf(S, cfg, id) + 1; S.tally.upgrades++;
+    const raw = isRaw(S, id); if (!raw) S.staff[id] = stepOf(S, cfg, id) + 1; S.tally.upgrades++;   // a trainee's first training is what makes them Trained
+    if (raw) { S.crew[id] = Object.assign({}, S.crew[id]); delete S.crew[id].raw; }
     if (S.crew[id]) S.crew[id] = Object.assign({}, S.crew[id], { hcp: Math.max(cfg.recruit.golf.best, S.crew[id].hcp - cfg.pro.trainHcp) });   /* training is time on the range too */
     if (ctx.fx) ctx.fx('train', card.x, card.y, id);
     crewSet(S, cfg);
@@ -1675,10 +1757,11 @@ function buy(S, ctx, kind, id) {
     const a = it.role, b = it.to, la = S.staff[a], lb = S.staff[b], ca = S.crew[a], cb = S.crew[b];
     if (lb) { S.staff[a] = lb; if (cb) S.crew[a] = cb; else delete S.crew[a]; } else { delete S.staff[a]; delete S.crew[a]; }
     S.staff[b] = la; if (ca) S.crew[b] = ca; else delete S.crew[b];
-    crewSet(S, cfg);
+    for (const r of [a, b]) if (S.crew[r] && S.crew[r].both) { S.crew[r] = Object.assign({}, S.crew[r]); delete S.crew[r].both; }   // whoever did both jobs takes one of them with them
+    fill(S, cfg, a); crewSet(S, cfg);
     if (ctx.fx) ctx.fx('moved', card.x, card.y, b);
   } else if (kind === 'fire') {
-    delete S.staff[it.role]; delete S.crew[it.role];
+    delete S.staff[it.role]; delete S.crew[it.role]; fill(S, cfg, it.role);
     crewSet(S, cfg);
     if (ctx.fx) ctx.fx('fired', card.x, card.y, it.role);
   } else if (kind === 'post') {
@@ -1689,6 +1772,7 @@ function buy(S, ctx, kind, id) {
   } else if (kind === 'cand') {
     /* hired: the job is theirs at level 1 (whoever held it leaves, and their training with them) */
     S.staff[it.role] = 1; S.crew[it.role] = Object.assign({}, it.who); delete S.pools[it.role]; S.tally.hires++;
+    if (it.role === 'seller' && S.crew.clerk && S.crew.clerk.both) { S.crew.clerk = Object.assign({}, S.crew.clerk); delete S.crew.clerk.both; }   // the shop is theirs now
     crewSet(S, cfg);
     if (ctx.fx) ctx.fx('hire', card.x, card.y, it.role);
   }
@@ -1993,7 +2077,8 @@ function checkIn(S, ctx) {
   /* range balls: a basket a golfer, while there are baskets */
   if (S.fx.range > 0 && S.baskets > 0) { const n = g.size < S.baskets ? g.size : S.baskets; S.baskets -= n; extra$(S, ctx, Math.round(n * S.fx.range * kind(ctx, g).spend), map.rangeRing); }
   /* the Pro Shop: a glove, a hat, a sleeve of balls */
-  if (S.fx.shop > 0) extra$(S, ctx, Math.round(g.size * S.fx.shop * kind(ctx, g).spend), { x: map.counter.x + 3, y: map.counter.y });
+  if (S.fx.shop > 0) { g.gear = Math.round(g.size * S.fx.shop * kind(ctx, g).spend); S.tally.gear += g.gear; extra$(S, ctx, g.gear, { x: map.counter.x + 3, y: map.counter.y }); }
+  if (!(S.entry > 0)) takeLessons(S, g, ctx);   // a tournament's field is here to play
   /* A CADDIE, if one is free: they carry the bags, so the group walks straight to the tee, plays as fast as one that rides, and tips
      more (settle). Nobody with a caddie takes a cart. */
   if (S.cadOut < S.fx.caddies) { S.cadOut++; g.cad = true; }
@@ -2554,7 +2639,9 @@ function settle(S, g, ctx) {
   let can = 0; if (S.fx.sand > 0) for (const t of g.golfers) if (cfg.economy.holeSteps.good.includes(t)) can++;
   const keen = cfg.economy.holeSteps.keen * S.fx.sand * can / g.size;
   const fair = clamp(w.condition * cond + w.pace * pace + w.service * service + w.design * S.fx.design - cfg.stars.missPenalty * (g.mk + g.ms) + (g.ms ? 0 : S.fx.fed) + keen, 0, 1), paid = priceOf(cfg, S.price).score * (S.price > 0 ? 1 - S.fx.worth : 1);
-  const score = clamp(fair + paid, 0, 1);
+  /* a lesson that helped, and one that did not (config pro) */
+  let lesson = 0, duds = 0; if (g.pp | g.sp) for (let i = 0; i < g.size; i++) for (let k = 0; k < 2; k++) { const b = 1 << i; if ((k ? g.sp : g.pp) & b) { if ((k ? g.sb : g.pb) & b) { lesson -= cfg.pro.bad / g.size; duds++; } else lesson += cfg.pro.good / g.size; } }
+  const score = clamp(fair + paid + lesson, 0, 1);
   const tip = Math.round(g.paid * S.fx.tipMax * score * ty.tip * (g.cad ? cfg.economy.upgrades.caddies.tip : 1) * (rc && isRegular(S, cfg, g.reg) ? 1 + cfg.regulars.tip * S.regs[g.reg].love / 100 : 1));
   /* what the review says: happy, or the worst of the day (a service they went without, if nothing else was poor) */
   let why = 'great';
@@ -2563,6 +2650,7 @@ function settle(S, g, ctx) {
     const low = cond < pace ? (cond < service ? cond : service) : (pace < service ? pace : service);
     if (low >= cfg.stars.happy || (g.mk + g.ms > 0 && low >= 0.5)) why = g.mk ? 'keys' : g.ms ? 'snack' : 'plain';
     if (fair >= cfg.stars.happy) why = 'price';   /* a fair day's round, at a fee that was not */
+    if (duds && score - lesson >= cfg.stars.happy || duds && -lesson >= 1 - fair) why = 'lesson';   /* or one a poor lesson spoiled */
   }
   S.cash += tip; S.tally.tips += tip;
   /* the 19th Hole after any round; the Halfway House at the turn of a full eighteen */
@@ -2604,7 +2692,7 @@ export function endShift(S, ctx, course) {
     upgrades: t.upgrades, hires: t.hires, walkOffs: t.walkOffs, avgRoundS: t.rounds ? Math.round(t.roundS / t.rounds * 10) / 10 : 0, low: t.low, aces: t.aces,
     event: S.event, bonus: t.bonus, tier: S.tier, opened: [], rival: S.rival,
     stars0: S.stars0, stars: S.stars, goal: S.goal, goalMet: t.fees - t.refunds + t.tips + t.extras >= S.goal,
-    stuck: t.stuck, cutOff: t.cutOff, cashAfter: S.cash, ticks: S.tick, lessons: t.lessons,
+    stuck: t.stuck, cutOff: t.cutOff, cashAfter: S.cash, ticks: S.tick, lessons: t.lessons, pupils: t.pupils, duds: t.duds, gear: t.gear,
     /* THE CARTS' DAY: groups that rode, how long they and the walkers took, what the riders paid, and who found no tee time */
     carts: S.fx.fleet, rode: t.rode, led: t.led, rodeS: t.rode ? Math.round(t.rodeS / t.rode * 10) / 10 : 0, walkedS: t.rounds > t.rode ? Math.round((t.roundS - t.rodeS) / (t.rounds - t.rode) * 10) / 10 : 0, rentals: t.rentals, times: S.sheet.cap, full: S.full,
     /* THE GREENS' DAY, a green on average: golfers over it, points they took, points mended, where it opened and closed; and how many were not cut at dawn */
@@ -2625,7 +2713,8 @@ export function endShift(S, ctx, course) {
   next.pg = S.pg < 0 ? 0 : clamp(S.pg - cfg.stars.greenDecay, 0, 100);
   next.baskets = S.staff.range_hand ? cfg.economy.rangeBaskets : S.baskets;
   next.cash = S.cash; next.reviews = S.reviews.slice(-cfg.stars.window); next.stars = S.stars; next.shiftsFiled = S.no;
-  /* a building still going up, and a hole whose plot is mown clear, are done by morning */
+  /* a building still going up, and a hole whose plot is mown clear, are done by morning. Whoever comes with it is there by then too */
+  for (const id in S.pads) if (S.pads[id].st === 'building') { const role = comesWith(cfg, id); if (role && !next.staff[role]) { next.staff[role] = 1; next.crew[role] = newcomer(cfg, S.seed0, S.no, role, next.crew); } }
   for (const id in S.pads) { const st = S.pads[id].st; if (st !== 'open') next.unlocks[id] = st === 'building' ? 'done' : st; }
   next.layouts = Object.assign({}, S.layouts); next.tier = S.tier; next.designs = Object.assign({}, S.designs); next.cleared = S.cleared.slice();
   /* THE CHAMPIONSHIP: how the day's reviews averaged, and the tour's bonus for one to remember */
@@ -2783,15 +2872,17 @@ const sayOf = (S, need, k) => SAY[need][k].replace('{tee}', S.tee2);
      asksOf    the least anybody from tonight's ad will ask (the list the morning will bring)
      owedOf    cash that is spoken for: the cheapest hire for every empty job with an ad out or a list waiting
      nextSpend { buy, big }: `buy` is what can be seen through now, `big` ({ it, cost }) the step being saved for */
+/* who of a list the line would hire: the cheapest, but for lessons the best golfer of them */
+export function pickOf(cfg, role, list) { let k = 0; const golf = cfg.economy.staff[role].teaches; for (let i = 1; i < list.length; i++) if (golf ? list[i].hcp < list[k].hcp : list[i].fee < list[k].fee) k = i; return k; }
 export function asksOf(S, ctx, role, method) {
   const memo = ctx.asks || (ctx.asks = {}), k = role + ':' + method;
-  if (memo[k] === undefined) { let n = Infinity; for (const c of candidates(ctx.cfg, S.seed, S.no, role, method)) if (c.fee < n) n = c.fee; memo[k] = n; }
+  if (memo[k] === undefined) { const l = candidates(ctx.cfg, S.seed, S.no, role, method); memo[k] = l.length ? l[pickOf(ctx.cfg, role, l)].fee : Infinity; }
   return memo[k];
 }
 export function owedOf(S, ctx) {
   let n = 0;
   for (const r in S.posts) if (!S.staff[r] && !S.pools[r]) n += asksOf(S, ctx, r, S.posts[r]);
-  for (const r in S.pools) if (!S.staff[r]) { let low = Infinity; for (const c of S.pools[r].c) if (c.fee < low) low = c.fee; if (low < Infinity) n += low; }
+  for (const r in S.pools) if (!S.staff[r]) n += S.pools[r].c[pickOf(ctx.cfg, r, S.pools[r].c)].fee;
   return n;
 }
 export function nextSpend(S, ctx) {
@@ -2799,7 +2890,7 @@ export function nextSpend(S, ctx) {
   /* the next big thing is a hire or a building. Tidying the rough and hosting a tournament are the player's choice, not a next step */
   for (const it of list) {
     if (it.kind === 'sig' && !it.done && !it.locked && !sig) sig = it;   // they all cost the same: the first will do
-    if (it.kind === 'sig' || it.done || it.locked || it.choice || it.kind === 'up' || it.kind === 'train' || it.kind === 'tourney' || it.kind === 'champ' || (it.kind === 'clear' && !it.blocks)) continue;
+    if (it.kind === 'sig' || it.done || it.locked || it.choice || it.kind === 'up' || (it.kind === 'train' && !it.raw) || it.kind === 'tourney' || it.kind === 'champ' || (it.kind === 'clear' && !it.blocks)) continue;
     steps.push({ it, cost: it.cost + (it.kind === 'cand' ? 0 : owe) + (it.kind === 'post' ? asksOf(S, ctx, it.role, it.id.slice(it.role.length + 1)) : 0) });
   }
   /* A SIGNATURE HOLE COMES LAST: only once there is no chapter, building or hire to save for, and nothing else on sale costs less */
@@ -2822,7 +2913,13 @@ export function goalOf(S, ctx) {
   /* which station needs a hand soonest? One a hire is running is theirs. */
   const head = S.queue.length ? S.groups[S.queue[0] - 1] : null;
   let need = null, left = 1e9;
-  const want = (id, role, g, l) => { if (g && !S.staff[role] && l < left) { need = id; left = l; } };
+  /* a trainee has the job, and you are asked to step in only when it is getting away from them (config training.raw.help) */
+  const H = eco.training.raw.help, late = (g, w, pat) => w >= H.wait * pat, busy = {};
+  if (isRaw(S, 'clerk') && head) { let n = 0; for (const id of S.queue) if (S.groups[id - 1].st === 'queue') n++; busy.clerk = n >= H.line || late(head, head.wc, S.fx.patCounter * head.pm); }
+  if (isRaw(S, 'starter')) { let n = 0; for (const g of S.groups) if (g.st === 'teeWait' && g.hi === 0 && !g.sent && (n++, late(g, g.wt, S.fx.patTee * g.pm))) busy.starter = true; if (n >= H.line) busy.starter = true; }
+  for (const [role, st, pat] of [['attendant', 'keys', eco.keysWaitS], ['cook', 'snack', eco.snackWaitS]]) if (isRaw(S, role)) { let n = 0; for (const g of S.groups) if (g.st === st && (n++, late(g, st === 'keys' ? g.wk : g.ws, pat))) busy[role] = n > 1; if (n >= H.line) busy[role] = true; }
+  if (isRaw(S, 'driver')) { const g = target(S); busy.driver = !!g && late(g, g.wo, S.fx.patCourse); }
+  const want = (id, role, g, l) => { if (g && (!S.staff[role] || busy[role]) && l < left) { need = id; left = l; } };
   const atC = head && head.st === 'queue' ? head : null, atT = unsent(S, ctx, 0), atT2 = unsent(S, ctx, 1), atK = waiting(S, 'keys'), atS = waiting(S, 'snack');
   want('checkin', 'clerk', atC, atC ? S.fx.patCounter * atC.pm - atC.wc : 0);
   want('sendoff', 'starter', atT, atT ? S.fx.patTee * atT.pm - atT.wt : 0);
@@ -2874,7 +2971,7 @@ export function goalOf(S, ctx) {
   if (head && !S.staff.clerk) return { key: 'wait', text: 'A group is walking in. Wait at the counter.', x: map.counter.x, y: map.counter.y };
   let next = null;
   for (const g of S.groups) if (g.st === 'sched' && (!next || g.arrive < next.arrive)) next = g;
-  if (next) return { key: 'next', text: 'Next group soon. Wait at the counter.', x: map.counter.x, y: map.counter.y };
+  if (next) return isRaw(S, 'clerk') ? { key: 'next', text: 'Your crew has it for now.', x: p.x, y: p.y } : { key: 'next', text: 'Next group soon. Wait at the counter.', x: map.counter.x, y: map.counter.y };
   /* nobody else is coming: say who is still out and how far the last of them has to go (the owner, 2026-12-06: "it says
      last golfers are finishing but there's a group only on 4") */
   let out = 0, most = 0;
@@ -2895,13 +2992,14 @@ export function goalOf(S, ctx) {
      nobody hired    as that, and every group is off its first tee or gone home, so a new player is never hurried.
    A JOB STILL TO COME ENDS IT EARLY, so speed never costs a golfer. */
 export function crewed(S) {
-  const f = S.staff;
-  return !!f.clerk && !!f.starter && !!f.greenskeeper && (!S.carts || !!f.attendant) && (!(S.fx.snack > 0) || !!f.cook) && (!S.bevUp || !!f.driver) && (!S.rangeUp || !!f.range_hand);
+  const f = S.staff;   // (a greenskeeper or a range hand in training never needs you: some greens are left, and the baskets take longer)
+  return runs(S, 'clerk') && runs(S, 'starter') && !!f.greenskeeper && (!S.carts || runs(S, 'attendant')) && (!(S.fx.snack > 0) || runs(S, 'cook')) && (!S.bevUp || runs(S, 'driver')) && (!S.rangeUp || !!f.range_hand);
 }
+const STATIONED = ['clerk', 'starter', 'greenskeeper', 'attendant', 'cook', 'driver', 'range_hand'];
 export function handsFree(S, ctx, ahead) {
   if (S.phase !== 'open') return false;
   if (!crewed(S)) {
-    const f = S.staff, any = !!(f.clerk || f.starter || f.greenskeeper || f.attendant || f.cook || f.driver || f.range_hand);
+    const any = STATIONED.some(r => runs(S, r));
     for (const g of S.groups) {
       const st = g.st; if (st === 'gone' || st === 'off' || st === 'leave') continue;
       if (!any && g.hi === 0 && st !== 'play') return false;            // still to come, or not off the first tee yet
@@ -2914,7 +3012,7 @@ export function handsFree(S, ctx, ahead) {
    (0 or under: it is there now, or you should be on your way; Infinity: nothing of yours that can be seen coming). Never later than the
    truth: ways are taken straight, a ride is taken if there might be one, and what a hire spends on the group is left out. */
 function jobIn(S, ctx, g) {
-  const sh = ctx.cfg.shift, map = ctx.map, f = S.staff, st = g.st, walk = sh.golferWalk, ride = sh.golferCart, q = map.queue, k = map.keys.spot, W = ctx.route.holes;
+  const sh = ctx.cfg.shift, map = ctx.map, f = STATIONED.some(r => isRaw(S, r)) ? Object.fromEntries(STATIONED.map(r => [r, runs(S, r)])) : S.staff, st = g.st, walk = sh.golferWalk, ride = sh.golferCart, q = map.queue, k = map.keys.spot, W = ctx.route.holes;
   const you = at => dist(S.player.x, S.player.y, at.x, at.y) / S.fx.walk, leg = v => { let n = 0, x = g.x, y = g.y; for (let i = g.pi; i < g.path.length; i++) { n += dist(x, y, g.path[i].x, g.path[i].y); x = g.path[i].x; y = g.path[i].y; } return n / v; };
   const tee = (t, x, y, v) => { if (f.starter) return Infinity; let n = Infinity; for (const s of st === 'sched' || st === 'toQueue' || st === 'queue' ? ctx.route.starts : [g.s]) { const w = W[ctx.route.plan[s]].wait; n = Math.min(n, t + dist(x, y, w.x, w.y) / v - you(s === ctx.route.starts[0] ? map.teeRing : ring2(S, map))); } return n; };
   if (st === 'sched' || st === 'toQueue' || st === 'queue') {
@@ -2999,7 +3097,7 @@ export function lossOf(S, ctx) {
   add('shy', S.shy, S.shy * size * each);
   if (S.event === 'sale') { const gone = t.rounds * (1 / (1 - cfg.events.sale.bookings) - 1); add('sale', Math.max(1, Math.round(gone)), gone * size * each); }
   if (S.shut) add('shut', S.shut, 0);
-  const ord = ['fee', 'cut', 'counter', 'tee', 'course', 'full', 'shy', 'greens', 'sale', 'wait', 'pace', 'keys', 'snack', 'price', 'late', 'shut'];
+  const ord = ['fee', 'cut', 'counter', 'tee', 'course', 'full', 'shy', 'greens', 'sale', 'wait', 'pace', 'keys', 'snack', 'price', 'late', 'shut', 'lesson'];
   return out.sort((a, b) => b.cost - a.cost || ord.indexOf(a.why) - ord.indexOf(b.why));
 }
 /* The next groups on the tee sheet, for the HUD strip. */

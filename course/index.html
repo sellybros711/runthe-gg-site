@@ -506,6 +506,7 @@ body.map .mood,body.placing .mood{display:none!important}
 .job p.next{grid-column:1 / -1;margin-top:8px;color:var(--deep);font-weight:800}
 .job .acts .go{flex:1 1 118px;min-height:48px;padding:4px 8px}
 .job .acts .go small{display:block}
+.job .acts .go.wide,.job .acts .next{flex:1 1 100%}
 .job .acts .go small::before{content:none}
 .job.shut{opacity:.62}
 /* something came up */
@@ -852,6 +853,7 @@ body.map .mood,body.placing .mood{display:none!important}
     <div class="rows" id="resRows"></div>
     <p id="resCarts" hidden></p>
     <p id="resGreens" hidden></p>
+    <p id="resTaught" hidden></p>
     <h3 id="resSaidHead">What they said</h3>
     <div id="resSaid"></div>
     <h3 id="resRegHead">Your regulars</h3>
@@ -1021,6 +1023,6 @@ body.map .mood,body.placing .mood{display:none!important}
 <link rel="modulepreload" href="vendor/three-core-MRC3I3BI.js">
 <!-- a copy of main.js with its comments and spaces gone, and it asks for the copies of the rest (build/min.mjs, README "What is served"). Bump this
      number when main.js changes, then make the copies again -->
-<script type="module" src="main.js.min.js?v=150"></script>
+<script type="module" src="main.js.min.js?v=151"></script>
 </body>
 </html>

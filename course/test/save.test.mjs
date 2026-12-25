@@ -1,6 +1,7 @@
 /* Save and load: the server route, the page's store, and the two together. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { unstaffed } from './crews.mjs';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
@@ -583,7 +584,7 @@ test('a stored course from before the three steps comes over on the server exact
   const c = toCourse(stored), again = toCourse(stored); assert.deepEqual(c, again); assert.deepEqual(stored.course.state, st, 'the row itself is not touched');
   assert.deepEqual(c.staff, { clerk: 3, starter: 1 }); assert.ok(c.cash > 40 && c.news && c.news.gone && c.news.steps); assert.ok(!c.crew.marshal && !c.pools.marshal && !c.work.marshal);
   /* the same save on a device, through the page's own reader */
-  const dev = migrateCourse(Object.assign(newCourse(CONFIG, MAP, 7), { rules: undefined, cash: 40 }, JSON.parse(JSON.stringify(st))), CONFIG, MAP); assert.equal(dev.cash, c.cash); assert.deepEqual(dev.staff, c.staff); assert.deepEqual(dev.news, c.news);
+  const dev = migrateCourse(Object.assign(unstaffed(CONFIG, MAP, 7), { rules: undefined, cash: 40 }, JSON.parse(JSON.stringify(st))), CONFIG, MAP); assert.equal(dev.cash, c.cash); assert.deepEqual(dev.staff, c.staff); assert.deepEqual(dev.news, c.news);
   /* filed once, it is kept with its mark, and the money does not come back twice */
   const p = play(c), kept = toCourse({ course: Object.assign({}, stored.course, { cash: p.end.course.cash, shifts_filed: 1, state: JSON.parse(JSON.stringify(p.end.course)) }), holes: stored.holes }); assert.equal(kept.cash, p.end.course.cash); assert.equal(kept.news, undefined); assert.deepEqual(kept.staff, p.end.course.staff);
 });
@@ -594,7 +595,7 @@ test('a stored course from before places had steps comes over on the server exac
     const st = { rules, staff: rules ? { clerk: 2 } : { clerk: 7, marshal: 4 }, levels: { boots: 4, my_cart: 2, starter: 5, shop: 6, clubhouse: 2, snack_shack: 7, putting_green: 3, driving_range: 4, hole_1: 10, hole_4: 5, hole_6: 2, shed: 3 }, shapes: { 2: '1:0' }, unlocks: { cart_barn: 'done', putting_green: 'done', snack_shack: 'done', driving_range: 'done' } };
     const stored = JSON.parse(JSON.stringify(row)); stored.course.state = JSON.parse(JSON.stringify(st)); stored.course.cash = 40;
     const c = toCourse(stored), again = toCourse(stored); assert.deepEqual(c, again); assert.deepEqual(stored.course.state, JSON.parse(JSON.stringify(st)), 'the row itself is not touched');
-    const dev = migrateCourse(Object.assign(newCourse(CONFIG, MAP, 7), { cash: 40 }, JSON.parse(JSON.stringify(Object.assign({}, st, { rules: rules || 0 })))), CONFIG, MAP);
+    const dev = migrateCourse(Object.assign(unstaffed(CONFIG, MAP, 7), { cash: 40 }, JSON.parse(JSON.stringify(Object.assign({}, st, { rules: rules || 0 })))), CONFIG, MAP);
     for (const k of ['cash', 'levels', 'staff', 'news', 'rules']) assert.deepEqual(c[k], dev[k], k); assert.equal(c.shapes, undefined); assert.equal(dev.shapes, undefined); assert.ok(c.news.merged && c.cash > 40);
     /* the same first day on both, and filed once it does not pay twice */
     const p = play(c), q = play(dev); assert.equal(p.end.result.checksum, q.end.result.checksum);

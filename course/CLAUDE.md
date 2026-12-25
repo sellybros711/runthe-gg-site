@@ -17,8 +17,9 @@ The site rules in the root `CLAUDE.md` apply too. `course/README.md` says how th
 - **Saves send only what changed:** one shift, once, when it ends. No timer, no poll, nothing while
   the tab is hidden. A new database function that rewrites jsonb goes in `scripts/save-writes.json`.
 - **The structure is the owner's** (2026-11-25; vault `games/course/course-structure.md`): a day of
-  dawn, open, close and after hours; one pad a place, opening a card; every station run by hand
-  first, then by a hire; real-time waits held off. A change against it needs the owner.
+  dawn, open, close and after hours; one pad a place, opening a card; a basic staff in training
+  from day one and with every basic building, and you step in (2026-12-24, in place of "by hand first"); the shop and lessons
+  need a hire; real-time waits held off. A change against it needs the owner.
 - **Every player command is in `FILED`** (sim.js). The server's replay refuses any other, so a new command left out
   makes every day that uses it unsaveable (it happened, 2026-12-01). A test reads `applyCommand` and fails on a
   missing one, and replays a day with each kind. A refused day stays on the device and is sent again (store.js).
