@@ -263,7 +263,7 @@ function material(blur, crop, lod, face) {
         vCap = haze(crowdPal[int((u >> 24) & 15U)]) * 2.4 * lit;
         int pk = int((u >> 28) & 3U);
         vPants = haze(pk == 0 ? vec3(0.05, 0.08, 0.16) : pk == 1 ? vec3(0.36, 0.30, 0.19) : pk == 2 ? vec3(0.03) : vec3(0.18, 0.19, 0.21)) * 1.6 * lit;
-        vAdd = 0.012 * lit;
+        vAdd = 0.03 * lit;
         ${lod ? `// the LOD: his size on screen; gone (a point, nothing drawn) under ${LOD.lo} px, dissolving to ${LOD.hi}
         vec3 cW = (modelMatrix * vec4(fanCenter, 1.0)).xyz;
         vFade = smoothstep(${LOD.lo.toFixed(1)}, ${LOD.hi.toFixed(1)}, ${FAN_VIS.toFixed(2)} * crowdLod / max(distance(cameraPosition, cW), 1.0));

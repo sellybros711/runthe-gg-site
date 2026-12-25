@@ -2,10 +2,10 @@
  * Shared by the game (stage.js) and the lab (lab/scene.js).
  */
 import * as THREE from 'three';
-import { buildField } from './field.js?v=24';
-import { buildStands } from './stands.js?v=34';
+import { buildField } from './field.js?v=25';
+import { buildStands } from './stands.js?v=35';
 import { P, FT, smooth } from './units.js?v=1';
-import { crowdLight } from './crowd.js?v=10';
+import { crowdLight } from './crowd.js?v=11';
 import { classify, sky, SKY, LIGHT } from './gfx.js?v=1';
 
 export function makeRenderer(canvas, maxDpr = 2) {
@@ -15,7 +15,7 @@ export function makeRenderer(canvas, maxDpr = 2) {
   // ACES filmic, here and in the post chain (gfx.js Post: the same fit), so a device with the chain
   // and one without it get the same curve
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.86;
+  renderer.toneMappingExposure = 0.95;
   classify(renderer);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -56,7 +56,8 @@ function addSun(scene) {
   sun.shadow.radius = 3;
   scene.add(sun, sun.target);
   crowdLight(d);
-  scene.add(new THREE.HemisphereLight(0xbcd2ff, 0x5a4a35, 0.25));
+  // (the sky's fill, a little up with the filmic curve: its toe is deeper, and a shade must never go to black)
+  scene.add(new THREE.HemisphereLight(0xbcd2ff, 0x5a4a35, 0.45));
 }
 
 /** The park itself, which needs nothing from the network but its small textures. */
@@ -77,7 +78,7 @@ export function lightFrom(scene, renderer, env) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromEquirectangular(env).texture;
   scene.environmentRotation.y = SUN.envRot;
-  scene.environmentIntensity = 0.45;
+  scene.environmentIntensity = 0.7;
   pmrem.dispose();
 }
 

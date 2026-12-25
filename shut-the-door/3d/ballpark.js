@@ -22,9 +22,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FT } from './units.js?v=1';
 import { assetUrl } from './load.js?v=12';
 import { BASE, MOUND, WALL_H, wallDist } from './inplay-plan.js?v=34';
-import { MOUND_C } from './field.js?v=24';
+import { MOUND_C } from './field.js?v=25';
 import { foulFront, frontTop, netTop, NET_TO, NET_ARC, BACKSTOP } from './foul.js?v=2';
-import { buildCrowd, crowdClub, crowdImpostor, LOD, FAN_VIS, CROWD_SUN } from './crowd.js?v=10';
+import { buildCrowd, crowdClub, crowdImpostor, LOD, FAN_VIS, CROWD_SUN } from './crowd.js?v=11';
 import { clubNamed, battingClub } from './clubs.js?v=9';
 export { MOUND_C };
 
@@ -180,7 +180,7 @@ function structure(m) {
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGfxW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vGfxW;\n${NOISE_GLSL}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-        float gfxStain = gFbm(vec2(vGfxW.x + vGfxW.z, vGfxW.y * 2.5) * 0.35);
+        float gfxStain = gFbm2(vec2(vGfxW.x + vGfxW.z, vGfxW.y * 2.5) * 0.35);
         diffuseColor.rgb *= (0.86 + 0.26 * gfxStain) * mix(0.7, 1.0, smoothstep(0.0, 1.1, vGfxW.y));`);
   };
   m.customProgramCacheKey = () => 'park-structure';

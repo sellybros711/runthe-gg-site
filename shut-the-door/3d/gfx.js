@@ -31,7 +31,8 @@ export const TIERS = [
 /* the checks' own profile (software GL, the stepped clock): the pixels and the shadows as they always
    were, no post chain (it is held by the lab's stills instead: a software frame is slow enough) */
 export const TEST_TIER = { dpr: 2, shadow: 2048, post: 0 };
-export const GFX = { cls: 'desktop', cap: 0, start: 0, lite: false, float: true, gpu: '', known: false };
+/* smooth: how many of the set's three bodies take the finer surface (smoothGeometry; the batter first) */
+export const GFX = { cls: 'desktop', cap: 0, start: 0, lite: false, float: true, gpu: '', known: false, smooth: 0 };
 
 /** What this device can afford. Read once, from the first renderer. */
 export function classify(renderer) {
@@ -60,6 +61,14 @@ export function classify(renderer) {
   else { cls = 'desktop'; start = 0; }
   if (!GFX.float) start = Math.max(start, 3);
   GFX.cls = cls; GFX.start = start; GFX.cap = start; GFX.lite = lite;
+  // (a software renderer keeps the bodies as they were: the checks measure those, and skin them on the CPU)
+  GFX.smooth = cls === 'desktop' ? 3 : cls === 'desktop-low' || cls === 'phone-high' ? 1 : 0;
+  // (a measurement can force it: the lab's ?smooth=0..3, or window.STD_GFX_SMOOTH on any page, as STD_STAGE_TIER does a tier)
+  try {
+    const q = new URLSearchParams(location.search).get('smooth');
+    if (q != null && /lab\//.test(location.pathname)) GFX.smooth = +q || 0;
+    if (Number.isFinite(window.STD_GFX_SMOOTH)) GFX.smooth = window.STD_GFX_SMOOTH | 0;
+  } catch (e) { /* no page */ }
   return GFX;
 }
 
@@ -77,6 +86,7 @@ export const NOISE_GLSL = `
   float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y); }
   float gFbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * gNoise(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; } return s; }
+  float gFbm2(vec2 p) { return 0.62 * gNoise(p) + 0.38 * gNoise(p * 2.03 + vec2(17.1, 9.2)); }
 `;
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -130,9 +140,9 @@ const once = (k, f) => { if (!made.has(k)) made.set(k, f()); return made.get(k);
 export function foldsTexture() {
   return once('folds', () => {
     const S = GFX.lite ? 128 : 256;
-    const a = tileNoise(S, 11, 3, [1, 3], true, 2), b = tileNoise(S, 29, 3, [1, 1], false, 6);
+    const a = tileNoise(S, 11, 2, [1, 4], true, 2), b = tileNoise(S, 29, 3, [1, 1], false, 5);
     const h = new Float32Array(S * S);
-    for (let i = 0; i < h.length; i++) h[i] = 0.78 * a[i] * a[i] * a[i] + 0.22 * b[i];
+    for (let i = 0; i < h.length; i++) h[i] = 0.7 * (1 - a[i] * a[i] * a[i] * a[i]) + 0.3 * b[i];   // (broad and flat, the creases thin valleys)
     return normalFrom(h, S, S / 26);
   });
 }
@@ -198,10 +208,8 @@ export function figure(m, opts = {}) {
     const t = opts.tint || [1, 1, 1];
     d.GFX_THIN = f(opts.thin); d.GFX_THIN_TINT = `vec3(${t.map(f).join(', ')})`;
   }
+  // (the defines are part of three's own program key, beside any custom key the material has)
   m.defines = d;
-  const key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-  // (the defines are in three's own program key; a custom key is kept as it was)
-  if (key) m.customProgramCacheKey = () => key;
   m.needsUpdate = true;
   return m;
 }
@@ -231,16 +239,107 @@ export const BUMP_GLSL = `
   }
 `;
 
+/* ---------------------------------------------------------------- smoother bodies --------------- */
+
+/** A skinned mesh's surface, once finer and rounder: every triangle becomes four, and each new vertex
+    (an edge's middle) is pushed out onto the curve its two ends' normals describe (Phong tessellation,
+    Boubekeur and Alexa 2008), so a shoulder or a thigh's outline is a curve, not a run of straight
+    edges. The old vertices do not move (what was measured on them still holds). A new vertex takes the
+    mean of its ends' uv and morph offsets, and their skin weights joined (the four heaviest, summing to
+    one), so it moves between them exactly as the edge did. Vertices that share a place (a uv seam)
+    share one welded normal for the push, so no seam opens. Returns a new geometry; the old one is kept
+    on userData.coarse (fielders.js builds its far bodies from it). */
+export function smoothGeometry(src, alpha = 0.7) {
+  const P = src.attributes.position, N = src.attributes.normal, ix = src.index;
+  if (!ix || !P || !N) return src;
+  const n = P.count, tris = ix.count / 3;
+  // weld by place
+  const weld = new Int32Array(n), at = new Map(); let nw = 0;
+  for (let i = 0; i < n; i++) { const k = `${P.getX(i)},${P.getY(i)},${P.getZ(i)}`; let w = at.get(k); if (w === undefined) { w = nw++; at.set(k, w); } weld[i] = w; }
+  const wn = new Float32Array(nw * 3);
+  for (let i = 0; i < n; i++) { const w = weld[i] * 3; wn[w] += N.getX(i); wn[w + 1] += N.getY(i); wn[w + 2] += N.getZ(i); }
+  for (let w = 0; w < nw * 3; w += 3) { const l = Math.hypot(wn[w], wn[w + 1], wn[w + 2]) || 1; wn[w] /= l; wn[w + 1] /= l; wn[w + 2] /= l; }
+  // the edges' middles, one per pair of vertices
+  const mid = new Map(), ea = [], eb = [];
+  const midOf = (a, b) => { const k = a < b ? a * n + b : b * n + a; let m = mid.get(k); if (m === undefined) { m = n + ea.length; mid.set(k, m); ea.push(a); eb.push(b); } return m; };
+  const out = new Uint32Array(tris * 12);
+  for (let t = 0; t < tris; t++) {
+    const a = ix.getX(t * 3), b = ix.getX(t * 3 + 1), c = ix.getX(t * 3 + 2);
+    const ab = midOf(a, b), bc = midOf(b, c), ca = midOf(c, a);
+    out.set([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca], t * 12);
+  }
+  const m = ea.length, total = n + m;
+  const g = new THREE.BufferGeometry();
+  const lin = (A) => {
+    const k = A.itemSize, o = new Float32Array(total * k);
+    for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) o[i * k + j] = A.getComponent(i, j);
+    for (let e = 0; e < m; e++) for (let j = 0; j < k; j++) o[(n + e) * k + j] = 0.5 * (o[ea[e] * k + j] + o[eb[e] * k + j]);
+    return o;
+  };
+  const pos = lin(P), nor = lin(N);
+  for (let e = 0; e < m; e++) {
+    const a = ea[e], b = eb[e], i = (n + e) * 3, wa = weld[a] * 3, wb = weld[b] * 3;
+    const mx = pos[i], my = pos[i + 1], mz = pos[i + 2];
+    const da = (mx - pos[a * 3]) * wn[wa] + (my - pos[a * 3 + 1]) * wn[wa + 1] + (mz - pos[a * 3 + 2]) * wn[wa + 2];
+    const db = (mx - pos[b * 3]) * wn[wb] + (my - pos[b * 3 + 1]) * wn[wb + 1] + (mz - pos[b * 3 + 2]) * wn[wb + 2];
+    pos[i] = mx - alpha * 0.5 * (da * wn[wa] + db * wn[wb]);
+    pos[i + 1] = my - alpha * 0.5 * (da * wn[wa + 1] + db * wn[wb + 1]);
+    pos[i + 2] = mz - alpha * 0.5 * (da * wn[wa + 2] + db * wn[wb + 2]);
+    const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l;
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  for (const [name, A] of Object.entries(src.attributes)) {
+    if (name === 'position' || name === 'normal' || name === 'skinIndex' || name === 'skinWeight') continue;
+    g.setAttribute(name, new THREE.BufferAttribute(lin(A), A.itemSize));
+  }
+  const SI = src.attributes.skinIndex, SW = src.attributes.skinWeight;
+  if (SI && SW) {
+    const si = new Uint16Array(total * 4), sw = new Float32Array(total * 4);
+    for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { si[i * 4 + j] = SI.getComponent(i, j); sw[i * 4 + j] = SW.getComponent(i, j); }
+    const bone = new Int32Array(8), wt = new Float32Array(8);
+    for (let e = 0; e < m; e++) {
+      let c = 0;
+      for (const v of [ea[e], eb[e]]) for (let j = 0; j < 4; j++) {
+        const w = sw[v * 4 + j] * 0.5, b = si[v * 4 + j];
+        if (w <= 0) continue;
+        let k = 0; while (k < c && bone[k] !== b) k++;
+        if (k === c) { bone[c] = b; wt[c] = 0; c++; }
+        wt[k] += w;
+      }
+      // the four heaviest, summing to one
+      const o = (n + e) * 4; let sum = 0;
+      for (let j = 0; j < 4; j++) {
+        let best = -1;
+        for (let k = 0; k < c; k++) if (wt[k] > 0 && (best < 0 || wt[k] > wt[best])) best = k;
+        if (best < 0) { si[o + j] = 0; sw[o + j] = 0; continue; }
+        si[o + j] = bone[best]; sw[o + j] = wt[best]; sum += wt[best]; wt[best] = -1;
+      }
+      if (sum > 0) for (let j = 0; j < 4; j++) sw[o + j] /= sum;
+    }
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  }
+  for (const [name, list] of Object.entries(src.morphAttributes || {})) g.morphAttributes[name] = list.map((A) => new THREE.BufferAttribute(lin(A), A.itemSize));
+  g.morphTargetsRelative = src.morphTargetsRelative;
+  g.setIndex(new THREE.BufferAttribute(out, 1));
+  for (const gr of src.groups) g.addGroup(gr.start * 4, gr.count * 4, gr.materialIndex);
+  if (src.boundingBox) g.boundingBox = src.boundingBox.clone();
+  if (src.boundingSphere) g.boundingSphere = src.boundingSphere.clone();
+  g.userData = { coarse: src };
+  return g;
+}
+
 /* ---------------------------------------------------------------- the sky ------------------------ */
 
 /** The sky's colours, linear: also the fog's and the haze's, so the far stands fade into the same air. */
 export const SKY = { zenith: new THREE.Color(0x2a63b6), mid: new THREE.Color(0x6f9fd6), horizon: new THREE.Color(0xaac6e0), haze: new THREE.Color(0xa9bfd2) };
 
 /** A dome round the park: blue overhead paling to a hazy horizon, the sun's glow where the light comes
-    from, and clouds drawn from noise (seeded, still). Drawn first, behind everything, never fogged. */
+    from, and clouds drawn from noise (seeded, still). Behind everything, never fogged. */
 export function sky(scene, sunDir) {
   const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+    side: THREE.BackSide, depthWrite: false, depthTest: true, depthFunc: THREE.LessEqualDepth, fog: false,
     uniforms: { uSun: { value: sunDir.clone().normalize() }, uZen: { value: SKY.zenith }, uMid: { value: SKY.mid }, uHor: { value: SKY.horizon } },
     vertexShader: `varying vec3 vDir;
       void main() { vDir = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.0); gl_Position = p.xyww; }`,
@@ -266,7 +365,9 @@ export function sky(scene, sunDir) {
       }`,
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), mat);
-  dome.name = 'sky'; dome.frustumCulled = false; dome.renderOrder = -100;
+  dome.name = 'sky'; dome.frustumCulled = false;
+  // (after everything solid, at the far plane: only the pixels nothing covers pay for the clouds)
+  dome.renderOrder = 1000;
   dome.matrixAutoUpdate = false;
   scene.add(dome);
   return dome;
@@ -331,7 +432,7 @@ const F_AO = `uniform sampler2D depth; uniform mat4 invP; uniform vec2 px; unifo
       float fi = (float(i) + 0.5) / 12.0, a = a0 + float(i) * 2.399963;
       vec2 uv = vUv + vec2(cos(a), sin(a) * aspect) * rs * sqrt(fi);
       vec3 v = vpos(uv) - p; float l = length(v);
-      occ += max(0.0, dot(n, v) / max(l, 1e-4) - 0.12) * (1.0 - smoothstep(radius * 0.6, radius * 1.6, l));
+      occ += max(0.0, dot(n, v) / max(l, 1e-4) - 0.2) * (1.0 - smoothstep(radius * 0.6, radius * 1.6, l));
     }
     o = vec4(clamp(1.0 - occ / 12.0 * 2.4, 0.0, 1.0)); }`;
 /* a 4 x 4 box over the half size occlusion (the spiral's turn repeats every few pixels), kept to the
@@ -355,7 +456,7 @@ export class Post {
     this.quad = new THREE.Mesh(tri, null);
     this.quad.frustumCulled = false;
     this.scene.add(this.quad);
-    this.rt = null; this.mips = []; this.aoRT = null;
+    this.rt = null; this.mips = []; this.aoRT = null; this.proved = false; this.noMsaa = false;
     const v2 = () => ({ value: new THREE.Vector2() });
     this.m = {
       bright: pass(F_BRIGHT, { t: { value: null }, px: v2(), thr: { value: 1.25 } }),
@@ -385,7 +486,7 @@ export class Post {
     this.free();
     this.size.copy(s);
     const gl = r.getContext();
-    const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0);
+    const samples = this.noMsaa ? 0 : Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0);
     this.rt = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, colorSpace: THREE.LinearSRGBColorSpace,
       samples, depthBuffer: true, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
     if (wantDepth) { this.rt.depthTexture = new THREE.DepthTexture(s.x, s.y, THREE.UnsignedIntType); this.rt.depthTexture.minFilter = this.rt.depthTexture.magFilter = THREE.NearestFilter; }
@@ -397,6 +498,22 @@ export class Post {
     }
     if (wantDepth) this.aoRT = new THREE.WebGLRenderTarget(Math.max(2, s.x >> 1), Math.max(2, s.y >> 1), { type: THREE.UnsignedByteType, format: THREE.RGBAFormat,
       colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
+  }
+
+  /** Can this device draw into the target it was just given (asked once, the target bound)? A float
+      target some driver will not complete is tried again without multisampling, and failing that the
+      chain is off for good and the frame is the plain draw: never a black canvas. */
+  prove() {
+    const r = this.r, gl = r.getContext();
+    const done = () => { r.setRenderTarget(null); r.setRenderTarget(this.rt); return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; };
+    let ok = false;
+    try {
+      ok = done();
+      if (!ok && this.rt.samples > 0) { this.noMsaa = true; this.free(); this.targets(); ok = done(); }
+    } catch (e) { ok = false; }
+    this.proved = true;
+    if (!ok) { this.ok = false; this.level = 0; this.free(); console.warn('post chain off: no float target here'); }
+    return ok;
   }
 
   blit(mat, target) {
@@ -414,6 +531,7 @@ export class Post {
     const auto = r.autoClear, info = r.info.autoReset;
     r.info.autoReset = false; r.info.reset();
     r.setRenderTarget(this.rt);
+    if (!this.proved && !this.prove()) { r.setRenderTarget(null); r.info.autoReset = info; r.render(scene, camera); if (over) over(); return; }
     r.autoClear = true;
     r.render(scene, camera);
     r.autoClear = false;

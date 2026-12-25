@@ -291,19 +291,21 @@ export function buildField(scene, tex, renderer) {
         float fpx = max(length(dFdx(sft)), length(dFdy(sft)));
         vec3 toEye = normalize(cameraPosition - vWPos);
         vec2 eyeFt = normalize(vec2(-toEye.x, toEye.z) + 1e-5);
-        vec3 gcol = texture2D(grassC, guv).rgb;
+        // (the texture reads stay outside the branches: a read inside one has no sure mip at the branch's edge)
+        vec3 gcol = texture2D(grassC, guv).rgb; float stripe = 0.5;
+        if (dirtK < 0.999) {
         // THE MOWER'S STRIPES: a diamond pattern, 15 ft wide. A stripe is the same grass laid over by the
         // roller, one way or the other, so it is bright looked at down the lay and dark against it: each
         // of the two crossing cuts takes its sign from which side it is seen from, as a real field does
         float s1 = sin((sft.x + sft.y) * 3.14159 / 15.0), s2 = sin((sft.x - sft.y) * 3.14159 / 15.0);
         float e1 = smoothstep(-0.12, 0.12, s1) * 2.0 - 1.0, e2 = smoothstep(-0.12, 0.12, s2) * 2.0 - 1.0;
         float lay1 = dot(eyeFt, vec2(0.7071, -0.7071)), lay2 = dot(eyeFt, vec2(0.7071, 0.7071));
-        float stripe = 0.5 + 0.25 * (e1 * (0.55 + 0.45 * lay1) + e2 * (0.55 + 0.45 * lay2));
+        stripe = 0.5 + 0.25 * (e1 * (0.55 + 0.45 * lay1) + e2 * (0.55 + 0.45 * lay2));
         gcol *= 0.74 + 0.5 * stripe;
         // the turf is never one green: broad drift, patches a touch dry, and the blades themselves near the lens
-        float drift = gFbm(sft * 0.045), patchy = gFbm(sft * 0.31 + 40.0);
+        float drift = gFbm2(sft * 0.045), patchy = gNoise(sft * 0.31 + 40.0);
         gcol *= 0.86 + 0.3 * drift;
-        gcol = mix(gcol, gcol * vec3(1.16, 1.1, 0.72), smoothstep(0.55, 0.85, patchy) * 0.35);
+        gcol = mix(gcol, gcol * vec3(1.16, 1.1, 0.72), smoothstep(0.6, 0.95, patchy) * 0.35);
         #ifndef GFX_LITE
         {
           float near = 1.0 - smoothstep(0.004, 0.03, fpx);
@@ -316,12 +318,14 @@ export function buildField(scene, tex, renderer) {
           }
         }
         #endif
+        }
         // the cut edge: where the grass meets the dirt it stands a little proud and throws a thin dark lip
         float dMix = max(smoothstep(0.35, 0.65, fm.r), max(infK, trackK));
         float lip = smoothstep(0.02, 0.3, dMix) * (1.0 - smoothstep(0.3, 0.8, dMix));
-        vec3 dcol = texture2D(dirtC, duv).rgb;
+        vec3 dcol = texture2D(dirtC, duv).rgb; float damp = 0.0;
+        if (dirtK > 0.001) {
         // THE DIRT: tone in broad clouds, dragged smooth in arcs round the infield, a fine grit near the lens
-        float cloud = gFbm(sft * 0.22 + 11.0), fineD = gFbm(sft * 2.1);
+        float cloud = gFbm2(sft * 0.22 + 11.0), fineD = gNoise(sft * 2.1);
         // (a tan clay, not a red one: a little of its colour let go, as the filmic curve deepens it)
         dcol = mix(vec3(dot(dcol, vec3(0.2126, 0.7152, 0.0722))), dcol, 0.78) * vec3(1.06, 1.08, 1.12);
         dcol *= 0.84 + 0.2 * cloud + 0.12 * fineD;
@@ -335,13 +339,14 @@ export function buildField(scene, tex, renderer) {
         }
         #endif
         // damp: where the hose and the tarp were, darker and smoother (the roughness reads it too)
-        float damp = clamp(fm.b + (1.0 - smoothstep(0.3, 0.62, cloud)) * 0.45 * (1.0 - trackK), 0.0, 1.0);
+        damp = clamp(fm.b + (1.0 - smoothstep(0.3, 0.62, cloud)) * 0.45 * (1.0 - trackK), 0.0, 1.0);
         dcol *= mix(1.0, 0.66, damp);
         dcol *= mix(1.0, 0.8, wear);                  // dug in, darker
         // the infield and the track a shade of their own (the colours their meshes had: d8c2a8, b59a80)
         dcol *= mix(mix(vec3(1.0), vec3(0.687, 0.539, 0.392), infK * (1.0 - smoothstep(0.35, 0.65, fm.r))), vec3(0.462, 0.323, 0.216), trackK);
         // the track is crushed stone, not clay: coarser, speckled
         dcol *= 1.0 + trackK * (gNoise(sft * 14.0) - 0.5) * 0.35 * (1.0 - smoothstep(0.02, 0.12, fpx));
+        }
         gRough = mix(0.8 - 0.1 * stripe, 0.97 - 0.3 * damp, dirtK);
         vec3 col = mix(gcol, dcol, dirtK);
         col *= 1.0 - 0.3 * lip;
@@ -356,7 +361,7 @@ export function buildField(scene, tex, renderer) {
         // CONTACT: the ground under a body sees less sky (the shadow map gives the sun's shadow, this the
         // soft dark right at the feet, whichever way the sun is)
         float contact = 1.0;
-        for (int i = 0; i < ${CONTACT.v.length}; i++) {
+        if (rFt < 22.0) for (int i = 0; i < ${CONTACT.v.length}; i++) {
           vec4 b = uBlob[i];
           if (b.w > 0.0) { float d = length(vWPos.xz - b.xy) / b.z; contact *= 1.0 - b.w * exp(-d * d * 2.2); }
         }

@@ -221,7 +221,7 @@ export function uniform(src, colors, opts = {}) {
     uFrontCol: { value: new THREE.Color(opts.front ? opts.front.color : 0) },
     uFrontLine: { value: new THREE.Color(opts.front && opts.front.outline ? opts.front.outline : 0) },
     // the cloth's folds (gfx.js foldsTexture: RG the slope, B the crease), tiled over the body's own uv
-    uFolds: { value: foldsTexture() }, uFoldK: { value: new THREE.Vector2(opts.foldRep ?? 4, opts.fold ?? 0.7) },
+    uFolds: { value: foldsTexture() }, uFoldK: { value: new THREE.Vector2(opts.foldRep ?? 3, opts.fold ?? 0.5) },
   };
   if (opts.front) m.userData.frontTex = opts.front.tex;
   m.userData.u = u;
@@ -269,7 +269,7 @@ export function uniform(src, colors, opts = {}) {
         col *= 0.88 + 0.24 * gfxWv;
         // the folds: a crease is darker (it sees less sky), and the normal leans down its sides below
         gfxFold = texture2D(uFolds, vUvU * uFoldK.x).rgb;
-        col *= 0.88 + 0.15 * smoothstep(0.05, 0.5, gfxFold.b);
+        col *= 0.9 + 0.11 * smoothstep(0.25, 0.75, gfxFold.b);
         diffuseColor.rgb *= col;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = gfxBump(normal, -vViewPosition, vUvU * uFoldK.x, (gfxFold.xy * 2.0 - 1.0) * uFoldK.y);`)

@@ -32,7 +32,7 @@ import { figure, LIGHT } from './gfx.js?v=1';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { twoBoneIK, wpos } from './rig.js?v=1';
 import { P, FT } from './units.js?v=1';
-import { gloveHandWeights, GLOVE_HAND_W } from './people.js?v=67';
+import { gloveHandWeights, GLOVE_HAND_W } from './people.js?v=68';
 
 const PART = { skin: 0, hair: 1, uniform: 2, trim: 3, shoes: 4, belt: 5, cap: 6, gloveL: 7, gloveR: 8, brim: 9, pants: 10 };
 const NPART = 11;
@@ -81,7 +81,8 @@ function buildTemplate(person) {
     const part = partOf(m);
     if (part == null) continue;
     const g = new THREE.BufferGeometry();
-    const src = m.geometry;
+    // (the body as loaded: the set's own may be the finer surface, gfx.js smoothGeometry)
+    const src = m.geometry.userData.coarse || m.geometry;
     // meshopt stores positions and normals quantized: read them out as plain floats
     const f32 = (a) => { const o = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { o[i * 3] = a.getX(i); o[i * 3 + 1] = a.getY(i); o[i * 3 + 2] = a.getZ(i); } return new THREE.Float32BufferAttribute(o, 3); };
     g.setAttribute('position', f32(src.attributes.position));

@@ -9,10 +9,10 @@
  */
 import * as THREE from 'three';
 import { FT } from './units.js?v=1';
-import { BACKSTOP_FT } from './field.js?v=24';
+import { BACKSTOP_FT } from './field.js?v=25';
 import { assetUrl } from './load.js?v=12';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildCrowd } from './crowd.js?v=10';
+import { buildCrowd } from './crowd.js?v=11';
 import { NOISE_GLSL } from './gfx.js?v=1';
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -34,7 +34,7 @@ export function buildStands(scene, tex, renderer) {
   const sx = seams.getContext('2d'); sx.fillStyle = '#fff'; sx.fillRect(0, 0, 1024, 8);
   sx.fillStyle = '#7a7a7a'; for (let i = 0; i < 1024; i += 1024 / 64) sx.fillRect(i, 0, 2, 8);
   const seamT = new THREE.CanvasTexture(seams);
-  const wall = new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({ map: padC, normalMap: padN, roughness: 0.5, side: THREE.BackSide, aoMap: null, lightMap: null, color: new THREE.Color(1.9, 2.2, 2.7) }));
+  const wall = new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({ map: padC, normalMap: padN, roughness: 0.5, side: THREE.BackSide, aoMap: null, lightMap: null, color: new THREE.Color(3.0, 3.5, 4.4) }));
   wall.material.onBeforeCompile = (sh) => {
     sh.uniforms.seams = { value: seamT };
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D seams; float gfxPanel;\n${NOISE_GLSL}`)
@@ -44,7 +44,7 @@ export function buildStands(scene, tex, renderer) {
         // scuffed low where balls and cleats meet it, and stands in its own shade at the dirt
         gfxPanel = fract(vMapUv.x / 40.0 * 64.0) - 0.5;
         float gfxUp = vMapUv.y / 1.5;
-        diffuseColor.rgb *= (1.0 - 0.45 * smoothstep(0.38, 0.5, abs(gfxPanel))) * mix(0.62, 1.0, smoothstep(0.0, 0.3, gfxUp)) * (1.0 - 0.3 * smoothstep(0.9, 1.0, gfxUp));
+        diffuseColor.rgb *= (1.0 - 0.35 * smoothstep(0.38, 0.5, abs(gfxPanel))) * mix(0.72, 1.0, smoothstep(0.0, 0.3, gfxUp)) * (1.0 - 0.3 * smoothstep(0.9, 1.0, gfxUp));
         diffuseColor.rgb *= 0.9 + 0.2 * gNoise(vec2(vMapUv.x * 9.0, gfxUp * 5.0));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(normal + normalize(cross(vec3(0.0, 1.0, 0.0), normal)) * sign(gfxPanel) * smoothstep(0.3, 0.5, abs(gfxPanel)) * 0.55);`);

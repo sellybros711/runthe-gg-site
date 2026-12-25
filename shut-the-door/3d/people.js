@@ -6,11 +6,11 @@
  * are our own posing laid over each capture's idle, and the umpire's strike call is blended in.
  */
 import * as THREE from 'three';
-import * as M from './materials.js?v=9';
-import { CONTACT, figure, figureAll } from './gfx.js?v=1';
+import * as M from './materials.js?v=10';
+import { CONTACT, GFX, figure, figureAll, smoothGeometry } from './gfx.js?v=1';
 import { battingClub, clubNamed } from './clubs.js?v=9';
 import { capFor, frontFor, wornHome } from './uniforms.js?v=4';
-import * as G from './gear3d.js?v=5';
+import * as G from './gear3d.js?v=6';
 import * as HG from './headgear.js?v=5';
 import { measureHead, wear, wornShade } from './headgear.js?v=5';
 import { wpos, wquat, boneBox, attach, twoBoneIK, bendWorld, rotateWorld, aimBone } from './rig.js?v=1';
@@ -628,6 +628,18 @@ export class People {
   /** Dress and place the people from their parsed glTF (load.js fetched and parsed them). */
   setup(gltfs) {
     const [b, c, u] = ['batter', 'catcher', 'umpire'].map((n) => (gltfs[n] ? loadPerson(gltfs[n], this.scene) : null));
+    // the finer, rounder surface where the device affords it (gfx.js GFX.smooth: the batter first),
+    // once per body: the cloth (jersey, trousers, undershirt, socks, the number on his back). Never the
+    // skin: the headgear is built on the head as loaded and check-fit holds it there to 6 mm, and
+    // check-deform judges the skin's edges, a finer skin's half edges reading past its limit at the
+    // catcher's neck (1.62 against 1.6, tried 2026-12-25) with the motion unchanged
+    [b, c, u].forEach((p, i) => {
+      if (!p || i >= GFX.smooth) return;
+      for (const m of p.meshes) {
+        if (!m.isSkinnedMesh || m.geometry.userData.coarse || !/^(uniform|undershirt|number|socks)$/.test(m.userData.part || '')) continue;
+        m.geometry = smoothGeometry(m.geometry);
+      }
+    });
     this.batter = b; this.catcher = c; this.umpire = u;
     const lm = this.tex.load(assetUrl('tex/leather_color.webp')); lm.colorSpace = THREE.SRGBColorSpace;
     const ln = this.tex.load(assetUrl('tex/leather_normal.webp'));
