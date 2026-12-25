@@ -16,6 +16,8 @@
  *   lock up, buy from the shop after hours (an upgrade, a level), furnish (a floor, a four-top), open tomorrow, and it is night 2
  *   a refresh keeps the bar (on the device); a party in line at the door shows on the chalk chip;
  *   cash left at a seat shows as its sum on the Clear chip
+ *   after close the five tabs stand at the bottom (a column on a sideways phone), a thumb wide and clear of the safe area at three sizes, and are not there
+ *   in a night; a tab swaps the sheet and never closes it, the open tab, Done and a pull down do; the goal line opens the tab it names
  *   every row of every page of the shop has a picture, and none is blank, one colour or cut off
  *   trouble: a Trouble bubble, the choice card, a fight won with the SWING timing, your own drinks blur the room
  *   chapter 2: happy hour shows, the kitchen window can be tapped, a rum and cola is two holds, sound switches
@@ -138,7 +140,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
         const g = document.createRange(); g.selectNodeContents(t); const b = g.getBoundingClientRect(); if (!b.width || !b.height) continue;
         out.n++; const px = parseFloat(getComputedStyle(e).fontSize), at = '"' + says.slice(0, 24) + '" in ' + (e.id || e.className || e.tagName) + ' at ' + px;
         if (px < least) out.small.add(at);
-        if (e.closest('#top, #chips, #goal, #tray, #meBtn, #decoBtn, #endNight, #decoTop, #decoVibe, .hLow, .hBtn') && (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight)) out.off.add(at);
+        if (e.closest('#top, #chips, #goal, #tray, #meBtn, #decoTabs, #endNight, #decoTop, #decoVibe, .hLow, .hBtn') && (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight)) out.off.add(at);
       }
       return { n: out.n, small: [...out.small], off: [...out.off] };
     }, LEAST_PX);
@@ -312,6 +314,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tapThing('sign', open);
   /* the walk to the door is counted in frames, and a slow runner draws few of them: give it time, and say where it got to */
   await page.waitForFunction(() => window.__bar.state().phase === 'service', null, { timeout: 40000 }).catch(() => {});
+  /* the after hours tabs are for after hours: in a night there is nothing of them */
+  const noTabs = async (when) => ok(await page.evaluate(() => { const n = document.getElementById('decoTabs'); return n.children.length === 5 && !n.getClientRects().length && getComputedStyle(document.getElementById('endNight')).display === 'none'; }), name + ': the after hours tabs show ' + when);
+  await noTabs('during a night');
   /* while you play the building's front is down and the street is at night: the cutaway room is the game */
   ok(await page.evaluate(() => { const f = window.__bar.front(); return !f.on && f.dusk === 0; }), name + ': the street view\'s front or its golden hour is still up during play');
   ok(await page.evaluate(() => window.__bar.state().phase) === 'service', name + ': the sign did not open the bar (' + await page.evaluate(() => { const S = window.__bar.state(), P = S.player; return JSON.stringify({ phase: S.phase, x: P.x, y: P.y, walking: P.walking, task: P.task }); }) + ')');
@@ -646,16 +651,45 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   if (process.env.BAR_POOR) await page.evaluate(id => { const S = window.__bar.state(); S.bank -= Math.max(0, window.__bar.summary().cash - window.__bar.ctx().cfg.economy.upgrades[id].cost + 1); }, cheap);
   const canBuy = await page.evaluate(id => window.__bar.summary().cash >= window.__bar.ctx().cfg.economy.upgrades[id].cost, cheap);
   /* THE SHOP (the owner, 2026-12-10: "The pads on the floor are hard to press accurately and hard to read. We need a new
-     way of doing this"). Nothing to buy lies on the floor and no star hangs over the room. The Upgrade your bar button opens a list:
+     way of doing this"). Nothing to buy lies on the floor and no star hangs over the room. The tabs at the bottom open a list:
      a row shows the thing's spot in the room, and the card there buys it. */
   ok(await page.evaluate(() => ![...document.querySelectorAll('.bub.lv, .spotTag')].some(e => e.style.display !== 'none')), name + ': a star or a spot is over the room before anything is picked');
-  ok(await page.evaluate(() => { const b = document.getElementById('decoBtn').getBoundingClientRect(); return document.querySelector('#decoBtn span').textContent === 'UPGRADE YOUR BAR' && !!document.querySelector('#decoBtn svg') && b.height >= 44 && b.width >= 44 && b.right <= innerWidth; }), name + ': there is no Upgrade your bar button after hours');
-  /* it, the way to tomorrow and the next step's line sit clear of each other, at every size of screen */
-  for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) { await page.setViewportSize(size); await page.waitForTimeout(500); const over = await page.evaluate(() => { const R = ['decoBtn', 'endNight', 'goalText'].map(i => [i, document.getElementById(i).getBoundingClientRect()]).filter(q => q[1].width), out = []; R.forEach(([i, a], k) => { if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight) out.push(i + ' is off the screen'); for (const [j, b] of R.slice(k + 1)) if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(i + ' is over ' + j); }); return out; }); ok(!over.length, name + ': after hours at ' + size.width + ' wide: ' + over.join(', ')); } await page.setViewportSize(vp.viewport); await page.waitForTimeout(500);
-  await tap('#decoBtn', () => document.body.classList.contains('decorating'));
+  /* the five tabs, the way to tomorrow and the next step's line: each whole on the screen, a thumb wide, clear of each other and of the phone's own
+     edges (the home indicator, the notch), at every size of screen */
+  { const cdp = await context.newCDPSession(page);
+    for (const [size, inset] of [[{ width: 390, height: 844 }, {}], [{ width: 390, height: 844 }, { top: 47, bottom: 34 }], [{ width: 844, height: 390 }, {}], [{ width: 844, height: 390 }, { left: 47, right: 47, bottom: 21 }], [{ width: 1440, height: 900 }, {}]]) {
+      const I = { top: 0, left: 0, right: 0, bottom: 0, ...inset }; await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: I }); await page.setViewportSize(size); await page.waitForTimeout(500);
+      const bad = await page.evaluate((I) => {
+        const out = [], tabs = [...document.querySelectorAll('#decoTabs button')], R = [...tabs, document.getElementById('endNight'), document.getElementById('goalText')].map(e => [e.id || e.dataset.top, e.getBoundingClientRect()]);
+        if (tabs.map(e => e.querySelector('span').textContent).join() !== 'Build,Levels,Furnish,Staff,Menu' || tabs.some(e => !e.querySelector('svg'))) out.push('the tabs are not all there');
+        R.forEach(([i, a], k) => { if (a.width < 43.9 || a.height < 43.9) out.push(i + ' is ' + Math.round(a.width) + ' by ' + Math.round(a.height)); if (a.left < I.left || a.top < I.top || a.right > innerWidth - I.right + 0.1 || a.bottom > innerHeight - I.bottom + 0.1) out.push(i + ' is off the screen or under its edge'); for (const [j, b] of R.slice(k + 1)) if (a.left < b.right - 0.1 && b.left < a.right - 0.1 && a.top < b.bottom - 0.1 && b.top < a.bottom - 0.1) out.push(i + ' is over ' + j); });
+        const at = (e) => { const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h && e.contains(h); }; if (!tabs.every(at)) out.push('something lies over a tab'); return out; }, I);
+      ok(!bad.length, name + ': after hours at ' + size.width + ' wide' + (inset.bottom ? ' with the phone\'s edges' : '') + ': ' + bad.join(', '));
+    }
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0 } }); await cdp.detach(); await page.setViewportSize(vp.viewport); await page.waitForTimeout(500);
+  }
+  const openTab = (top) => page.evaluate(t => { const b = document.querySelector('#decoTabs button[data-top="' + t + '"]'); if (!b.classList.contains('on')) b.click(); }, top);   // the open tab closes the sheet, so it is only tapped when it is not
+  await tap('#decoTabs button[data-top="build"]', () => document.body.classList.contains('decorating'));
+  /* A TAB SWAPS WHAT IS IN THE SHEET: from the first to the last it never closes, moves or goes under the tabs. The open tab closes it */
+  { await page.waitForTimeout(500);
+    const sw = await page.evaluate(async () => { const d = document.getElementById('deco'), n = document.getElementById('decoTabs'), box = () => { const r = d.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round).join(); }, A = box(), out = { shut: 0, moved: 0, wrong: 0, n: 0, tabs: n.getBoundingClientRect().top, bar: 0 };
+      const eye = new MutationObserver(() => { if (!d.classList.contains('on')) out.shut++; }); eye.observe(d, { attributes: true });
+      for (const b of [...n.children].slice(1).concat(n.children[0])) { b.click(); if (!b.classList.contains('on') || b.getAttribute('aria-expanded') !== 'true' || n.querySelectorAll('.on').length !== 1) out.wrong++; for (let i = 0; i < 6; i++) { await new Promise(requestAnimationFrame); out.n++; if (box() !== A) out.moved++; if (n.getBoundingClientRect().top !== out.tabs) out.bar++; } }
+      eye.disconnect(); const r = d.getBoundingClientRect(), t = n.getBoundingClientRect(); out.clear = r.bottom <= t.top + 1 || r.right <= t.left + 1; return out; });
+    ok(sw.n === 30 && !sw.shut && !sw.moved && !sw.wrong && !sw.bar && sw.clear, name + ': going from tab to tab closed or moved the sheet (' + JSON.stringify(sw) + ')');
+    await tap('#decoTabs button[data-top="build"]', () => !document.body.classList.contains('decorating')); ok(await page.evaluate(() => !document.querySelector('#decoTabs .on') && !document.getElementById('deco').classList.contains('on')), name + ': the open tab did not close the sheet');
+    /* pulled down by its top, where it is a sheet, it closes; a small pull leaves it be */
+    if (vp.hasTouch) { await openTab('build'); await page.waitForTimeout(500); const r = await page.evaluate(() => { const q = document.getElementById('deco').getBoundingClientRect(); return [q.left + 60, q.top + 12]; });
+      const pull = async (by) => { await page.mouse.move(r[0], r[1]); await page.mouse.down(); await page.mouse.move(r[0], r[1] + by, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(500); return page.evaluate(() => document.body.classList.contains('decorating')); };
+      ok(await pull(30) && !await pull(200), name + ': the sheet does not close when it is pulled down, or closes too easily'); }
+    /* a keyboard reaches them: Enter opens the tab it is on */
+    else { await page.focus('#decoTabs button[data-top="staff"]'); await page.keyboard.press('Enter'); await page.waitForTimeout(200); ok(await page.evaluate(() => document.body.classList.contains('decorating') && document.querySelector('#decoTabs .on').dataset.top === 'staff'), name + ': Enter on a tab did not open it'); }
+    await openTab('build'); await page.waitForTimeout(400); }
+  /* the numbers on them are what the cash in hand buys: upgrades on Build, levels on Levels, and none where the game does not count */
+  { await page.waitForTimeout(1500); const n = await page.evaluate(() => ({ b: [...document.querySelectorAll('#decoTabs b')].map(e => e.textContent), can: document.querySelectorAll('#decoList .item.buy[data-up]').length })); ok(n.b[0] === (n.can ? String(n.can) : '') && !n.b[2] && !n.b[3] && !n.b[4], name + ': the number on Build is not what you can buy (' + JSON.stringify(n) + ')'); }
   await page.waitForFunction(id => !!document.querySelector('#decoList button.item[data-up="' + id + '"]'), cheap, { timeout: 5000 }).catch(() => {});
   const rows = await page.evaluate(id => { const r = [...document.querySelectorAll('#decoList button.item[data-up], #decoList button.item[data-expand]')]; const b = document.querySelector('#decoList button.item[data-up="' + id + '"]');
-    return { n: r.length, h: Math.min(...r.map(e => e.getBoundingClientRect().height)), tabs: [...document.querySelectorAll('#decoTabs button')].map(e => e.textContent), cls: b ? b.className : '', price: b ? b.querySelector('.price').textContent : '' }; }, cheap);
+    return { n: r.length, h: Math.min(...r.map(e => e.getBoundingClientRect().height)), tabs: [...document.querySelectorAll('#decoTabs button')].map(e => e.querySelector('span').textContent), cls: b ? b.className : '', price: b ? b.querySelector('.price').textContent : '' }; }, cheap);
   ok(rows.n >= 8 && rows.h >= 44 && rows.tabs.join() === 'Build,Levels,Furnish,Staff,Menu', name + ': the shop does not open on its Build list with five tabs (' + JSON.stringify(rows) + ')');
   ok(rows.cls.includes(canBuy ? 'buy' : 'cant') && rows.price === '$' + await page.evaluate(id => window.__bar.ctx().cfg.economy.upgrades[id].cost, cheap), name + ': the cheapest upgrade is not listed with its price and whether you can pay (' + JSON.stringify(rows) + ')');
   await tap('#decoList button.item[data-up="' + cheap + '"]', () => document.getElementById('padCard').classList.contains('on'));
@@ -681,7 +715,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* a level: its row in the Levels tab opens its card and lights the piece, buying it levels the piece, the room plays
      the moment, and the card comes back for the next level */
   await page.evaluate(() => { window.__bar.state().bank += 1000; });
-  await tap('#decoBtn', () => document.body.classList.contains('decorating'));
+  await tap('#decoTabs button[data-top="build"]', () => document.body.classList.contains('decorating'));
   await tap('#decoTabs button[data-top="levels"]', () => !!document.querySelector('#decoList button.item[data-lv="stools"]'));
   ok(await page.evaluate(() => document.querySelectorAll('#decoList button.item[data-lv]').length >= 8 && /Stools · Level 1/.test(document.querySelector('#decoList button.item[data-lv="stools"]').textContent) && document.querySelectorAll('#decoList button.item[data-lv="stools"] .pips s').length === 10), name + ': the Levels tab does not list the pieces with their level');
   await tap('#decoList button.item[data-lv="stools"]', () => document.getElementById('padCard').dataset.pad === 'lv:stools');
@@ -705,12 +739,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tap('#decoClose', () => !document.body.classList.contains('decorating'));
   /* the next step is a button after hours: it opens the shop where that step is bought */
   ok(await page.evaluate(() => { const g = document.getElementById('goalText'); return g.classList.contains('go') && g.getBoundingClientRect().height >= 44; }), name + ': the next step is not a button after hours');
-  await tap('#goalText', () => document.body.classList.contains('decorating') || document.getElementById('padCard').classList.contains('on'));
-  if (await page.evaluate(() => document.getElementById('padCard').classList.contains('on'))) await tap('#padBack', () => document.body.classList.contains('decorating'));
+  const says = await page.evaluate(() => document.getElementById('goalText').textContent), names = (/(?:It is in|They are in|Go to) (\w+)\.$/.exec(says) || [])[1]; ok(!/Upgrade your bar/i.test(says), name + ': the next step still names the old button (' + says + ')');
+  await tap('#goalText', () => document.body.classList.contains('decorating'));
+  ok(await page.evaluate((n) => { const b = document.querySelector('#decoTabs .on'), r = document.querySelector('#decoList .hit'), l = document.getElementById('decoList').getBoundingClientRect(), q = r && r.getBoundingClientRect(); return !!b && (!n || b.children[1].textContent === n && !!r && q.top >= l.top - 1 && q.bottom <= l.bottom + 1); }, names), name + ': the next step did not open the tab it names, at its row (' + says + ')');
   await tap('#decoClose', () => !document.body.classList.contains('decorating'));
   /* decorate: a new floor, and a four-top placed with the ghost */
   await page.evaluate(() => { const S = window.__bar.state(); S.bank += 2000; });
-  await tap('#decoBtn', () => document.body.classList.contains('decorating'));
+  await tap('#decoTabs button[data-top="build"]', () => document.body.classList.contains('decorating'));
   await page.waitForTimeout(450);
   /* the vibe meter sits under the shop's lists (not levels, staff or events) */
   ok(await page.evaluate(() => /reads as a dive/.test(document.getElementById('decoVibe').textContent)), name + ': the vibe meter does not say the bar reads as a dive');
@@ -718,7 +753,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
      thing to buy, wear, hang or pour shows itself, whole, and never a blank, a black shape or a plain colour. */
   const shopPages = await page.evaluate(() => [...document.querySelectorAll('#decoTabs button')].map(b => b.dataset.top)), seenRows = {};
   for (const top of shopPages) {
-    await page.evaluate(t => document.querySelector('#decoTabs button[data-top="' + t + '"]').click(), top);
+    await openTab(top);
     const pages = await page.evaluate(() => { const l = [...document.querySelectorAll('#decoSub button')].map(b => b.dataset.tab); return l.length ? l : ['']; });
     for (const sub of pages) {
       if (sub) await page.evaluate(t => document.querySelector('#decoSub button[data-tab="' + t + '"]').click(), sub);
@@ -760,7 +795,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(!await page.evaluate(() => window.__gap), name + ': a rack of clothes came up in the shop before its pictures');
   /* BOUGHT, WORN, AND FREE FROM THEN ON. The words change where they stand: the pictures stay the same ones */
   {
-    await page.evaluate(() => document.querySelector('#decoTabs button[data-top="furnish"]').click()); await page.evaluate(() => document.querySelector('#decoSub button[data-tab="look"]').click()); await page.evaluate(() => document.querySelector('#decoList [data-rack="hair"]').click()); await rackUp('hair');
+    await openTab('furnish'); await page.evaluate(() => document.querySelector('#decoSub button[data-tab="look"]').click()); await page.evaluate(() => document.querySelector('#decoList [data-rack="hair"]').click()); await rackUp('hair');
     const worn = (id) => page.waitForFunction((id) => { const b = document.querySelector('#decoList [data-wear="hair:' + id + '"]'); return window.__bar.state().layout.me.hair === id && !!b && /Wearing it/.test(b.textContent); }, id, { timeout: 20000 }).then(() => true, () => false), cash = () => page.evaluate(() => window.__bar.summary().cash);
     const tapIt = (id) => page.evaluate((id) => document.querySelector('#decoList [data-wear="hair:' + id + '"]').click(), id), was = await cash(); await page.evaluate(() => { window.__same = document.querySelector('#decoList [data-wear="hair:quiff"] img'); });
     await tapIt('quiff'); ok(await worn('quiff') && was - await cash() === CONFIG.wardrobe.hair.quiff.cost, name + ': a haircut was not bought and worn');
@@ -772,7 +807,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* A PICTURE THAT IS STILL BEING MADE leaves its place as it will be, and comes up softly: never a box that grows or a thing that blinks on. Read on the
      Levels, Walls and Look pages with the pictures held back, and again with them in */
   for (const [top, sub] of [['levels', null], ['furnish', 'wall'], ['furnish', 'look']]) {
-    await page.evaluate(([top, sub]) => { document.querySelector('#decoTabs button[data-top="' + top + '"]').click(); if (sub) document.querySelector('#decoSub button[data-tab="' + sub + '"]').click(); }, [top, sub]); await page.waitForTimeout(500);
+    await openTab(top); await page.evaluate(([, sub]) => { if (sub) document.querySelector('#decoSub button[data-tab="' + sub + '"]').click(); }, [top, sub]); await page.waitForTimeout(500);
     const r = await page.evaluate(() => { const L = [...document.querySelectorAll('#decoList img[data-snap]')], box = () => L.map(i => { const q = i.getBoundingClientRect(), p = i.parentElement.getBoundingClientRect(); return [q.width, q.height, p.width, p.height].map(Math.round).join(); }), bare = [];
       const had = L.map(i => [i.getAttribute('src'), i.classList.contains('on')]), A = box(); for (const i of L) { i.removeAttribute('src'); i.classList.remove('on'); i.style.transition = 'none'; } const B = box(); for (const i of L) if (+getComputedStyle(i).opacity !== 0) bare.push(i.dataset.snap); for (const i of L) i.style.transition = ''; const soft = L.every(i => parseFloat(getComputedStyle(i).transitionDuration) > 0);
       L.forEach((i, k) => { if (had[k][0]) i.src = had[k][0]; if (had[k][1]) i.classList.add('on'); }); return { n: L.length, moved: A.filter((x, k) => x !== B[k]).length, bare: bare.length, soft }; });
@@ -784,7 +819,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     let n = 0; const odd = [];
     for (const id in CONFIG.items) {
       const d = CONFIG.items[id]; if (!d.styles) continue; if (d.given) { ok(!await page.evaluate((id) => !!document.querySelector('#decoList [data-item="' + id + '"]'), id), name + ': ' + id + ' is given, and the shop sells it'); continue; }
-      await page.evaluate(([t]) => document.querySelector('#decoTabs button[data-top="furnish"]').click() || document.querySelector('#decoSub button[data-tab="' + t + '"]').click(), [d.spot === 'back' ? 'back' : d.cat === 'seat' ? 'seats' : d.cat === 'wall' ? 'wall' : 'floor']);
+      await openTab('furnish'); await page.evaluate(([t]) => document.querySelector('#decoSub button[data-tab="' + t + '"]').click(), [d.spot === 'back' ? 'back' : d.cat === 'seat' ? 'seats' : d.cat === 'wall' ? 'wall' : 'floor']);
       await page.evaluate((id) => document.querySelector('#decoList [data-item="' + id + '"]').click(), id);
       await page.waitForFunction((k) => { const l = [...document.querySelectorAll('#decoList .fins img')]; return l.length === k && l.every(im => im.classList.contains('on') && im.naturalWidth); }, Object.keys(d.styles).length, { timeout: 120000, polling: 100 }).catch(() => {});
       const src = await page.evaluate(() => [...document.querySelectorAll('#decoList .fins img')].map(im => im.src)); n += src.length;
@@ -804,7 +839,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await page.evaluate(() => { const S = window.__bar.state(); S.bank -= 9000; S.chapter = 1; });
   }
   notes.push(name + ': the shop, ' + Object.values(seenRows).reduce((a, b) => a + b, 0) + ' rows with a picture each');
-  await page.evaluate(() => document.querySelector('#decoTabs button[data-top="build"]').click());
+  await openTab('build');
   /* the week: the Events tab books tomorrow (a Tuesday after night 1, trivia not open yet) */
   await tap('#decoTabs button[data-top="menu"]', () => !!document.querySelector('#decoSub button[data-tab="events"]'));
   await tap('#decoSub button[data-tab="events"]', () => !!document.querySelector('#decoList button.item[data-book]'));
@@ -858,6 +893,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tap('#endNight', () => window.__bar.state().no === 2);
   await page.waitForFunction(() => window.__bar.state().no === 2, null, { timeout: 8000 }).catch(() => {});
   ok(await page.evaluate(() => document.getElementById('nightLabel').textContent).then(t => /^Night 2 · Tue/.test(t)), name + ': opening tomorrow did not start night 2');
+  await noTabs('once tomorrow is open');
   ok(await page.evaluate(() => { const S = window.__bar.state(); return S.phase === 'open' && S.tick < 1200 && !S.served; }), name + ': night 2 did not start at the beginning: last night was played into it');
 
   /* a refresh keeps the bar */
@@ -1121,7 +1157,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       const LATE = ['play', 'icons', 'playstyle', 'juice', 'bot', 'tomorrow', 'pieces2', 'art2', 'pov', 'ready', 'snap', 'staff', 'acts', 'book', 'piece', 'living', 'cast', 'guide', 'wardrobe'], tries = new Map(LATE.map(f => [f, new Set()])), came = new Set(), re = /\/bar\/([a-z0-9]+)\.js\?/;
       const trip = (r) => { const u = r.request().url(), f = (re.exec(u) || [])[1], t = tries.get(f); if (!t) return r.continue(); if (!t.has(u) && t.size >= 2) { came.add(f); return r.continue(); } if (!came.has(f)) t.add(u); return t.has(u) ? r.abort() : r.continue(); };
       await p2.route(re, trip); await p2.goto(base, { waitUntil: 'commit' }); await p2.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 90000 }); await p2.evaluate(() => document.getElementById('hPlay').click());
-      const inside = await p2.waitForFunction(() => !window.__bar.home() && !!document.querySelector('#decoBtn svg'), null, { timeout: 60000 }).then(() => true, () => false), told = () => LATE.filter(f => !came.has(f)).map(f => f + ' (' + tries.get(f).size + ' addresses)').join(', ');
+      const inside = await p2.waitForFunction(() => !window.__bar.home() && !!document.querySelector('#decoTabs svg'), null, { timeout: 60000 }).then(() => true, () => false), told = () => LATE.filter(f => !came.has(f)).map(f => f + ' (' + tries.get(f).size + ' addresses)').join(', ');
       ok(inside && came.has('play') && came.has('icons'), name + ': Play did not wait for a night that failed to load. Not here: ' + told());
       for (let i = 0; i < 600 && came.size < LATE.length; i++) await p2.waitForTimeout(100);
       ok(came.size === LATE.length, name + ': a late file that failed twice never came: ' + told()); await p2.unroute(re, trip);
@@ -1172,7 +1208,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const toShop = async (tab) => {
       await page.evaluate(() => { window.__bar.auto(true); window.__bar.scale(40); }); ok(await is(() => window.__bar.state().phase === 'closed'), name + ': the entertainment night never closed'); await page.evaluate(() => { window.__bar.auto(false); window.__bar.scale(1); });
       await is(() => document.querySelector('#results.on')); };
-    const lock = async () => { await click('#lockBtn'); for (let i = 0; i < 150; i++) { if (await page.evaluate(() => { const S = window.__bar.state(), b = document.querySelector('#story.on #storyBtns [data-pick="0"]'); if (b && S.picked === null) b.click(); return !document.querySelector('#story.on') && !document.body.classList.contains('morning') && S.phase === 'after' && getComputedStyle(document.getElementById('decoBtn')).display !== 'none'; })) break; await page.waitForTimeout(200); } await click('#decoBtn'); await is(() => document.body.classList.contains('decorating')); };
+    const lock = async () => { await click('#lockBtn'); for (let i = 0; i < 150; i++) { if (await page.evaluate(() => { const S = window.__bar.state(), b = document.querySelector('#story.on #storyBtns [data-pick="0"]'); if (b && S.picked === null) b.click(); return !document.querySelector('#story.on') && !document.body.classList.contains('morning') && S.phase === 'after' && getComputedStyle(document.getElementById('decoTabs')).display !== 'none'; })) break; await page.waitForTimeout(200); } await click('#decoTabs button[data-top="build"]'); await is(() => document.body.classList.contains('decorating')); };
     await page.goto(base + '?play&noopening', { waitUntil: 'load', timeout: 90000 }); await page.waitForFunction(() => window.__bar && document.body.classList.contains('ready'), null, { timeout: 90000 });
     await page.evaluate(b => window.__bar.load(b), spec); await toShop(); await lock();
     /* the week: Gloria is a row with her price, and a tap books her */

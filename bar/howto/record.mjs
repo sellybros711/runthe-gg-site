@@ -200,7 +200,7 @@ const JOBS = {
   async shop() {
     const page = await closeUp({ ...EARLY, seed: 3, cash: 900 }, SMALL);
     (await record(page, 'shop', 6.5, WHOLE, async (i) => {
-      if (i === FADE + 3) { await tap(page, '#decoBtn'); await pictures(page, '#decoList'); }
+      if (i === FADE + 3) { await tap(page, '#decoTabs [data-top="build"]'); await pictures(page, '#decoList'); }
       if (i === FADE + 24) { await tap(page, '#decoList [data-up="jukebox"]'); await pictures(page, '#padIc'); }
       if (i === FADE + 46) await tap(page, '#buyBtn');
     }))(1.4);
@@ -209,7 +209,7 @@ const JOBS = {
   /* the next level of a piece, and the piece changing in the room */
   async level() {
     const page = await closeUp({ ...EARLY, seed: 3, cash: 3000, layout: { ...EARLY.layout, lv: { stools: 5 } } });
-    await tap(page, '#decoBtn'); await page.waitForTimeout(500); /* on a busy machine the sheet is still sliding up and the tap on its tab misses, so it is tried again */
+    await tap(page, '#decoTabs [data-top="build"]'); await page.waitForTimeout(500); /* on a busy machine the sheet is still sliding up and the tap on its tab misses, so it is tried again */
     for (let i = 0; i < 20 && !(await page.$('#decoList [data-lv="stools"]')); i++) { await tap(page, '#decoTabs [data-top="levels"]'); await page.waitForTimeout(1000); }
     await tap(page, '#decoList [data-lv="stools"]'); await page.waitForTimeout(3000);
     (await record(page, 'level', 4, LOW, async (i) => { if (i === FADE + 8) await tap(page, '#buyBtn'); }))(1.6);
@@ -232,7 +232,7 @@ async function closeUp(bar, view = SHORT) {
   await page.waitForTimeout(600); await page.evaluate(() => document.getElementById('lockBtn').click());
   await page.waitForFunction(() => document.getElementById('story').classList.contains('on'), null, { timeout: 90000 });
   await page.evaluate(() => document.querySelector('#storyBtns [data-pick="0"]').click());
-  await page.waitForFunction(() => window.__bar.visit() === 'gone' && getComputedStyle(document.getElementById('decoBtn')).display !== 'none', null, { timeout: 90000 });
+  await page.waitForFunction(() => window.__bar.visit() === 'gone' && getComputedStyle(document.getElementById('decoTabs')).display !== 'none', null, { timeout: 90000 });
   await page.waitForTimeout(2500);
   return page;
 }

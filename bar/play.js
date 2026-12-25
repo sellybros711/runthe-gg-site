@@ -6,21 +6,21 @@
  * (`hub.bar`), whether the home is up (`hub.homeOn`) and whether a card holds the clock (`hub.paused`). */
 import { CONFIG } from './config.js?v=87';
 import { canPlace, canHang, canSpot, placeOf } from './map.js?v=51';
-import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes } from './sim.js?v=103';
-import { wearOpts } from './render.js?v=157';
+import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes } from './sim.js?v=105';
+import { wearOpts } from './render.js?v=158';
 import { seasonWear } from './people.js?v=58';
 import { seasonOf } from './street.js?v=86';
 import { loadNew } from './room.js?v=102';
 import { late } from './late.js?v=1';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
-const { tomorrowOf } = await late('./tomorrow.js?v=47');
-const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt, toolsArt } = await late('./icons.js?v=30');
+const { tomorrowOf } = await late('./tomorrow.js?v=49');
+const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await late('./icons.js?v=32');
 const { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } = await late('./juice.js?v=1');
-const { makeBot } = await late('./bot.js?v=101');
-const { GUIDE } = await late('./guide.js?v=11');
-const { PLAY_CSS } = await late('./playstyle.js?v=11');
-const LIVING = await late('./living.js?v=8');
-const TOUCH = await late('./touch.js?v=1');
+const { makeBot } = await late('./bot.js?v=103');
+const { GUIDE } = await late('./guide.js?v=13');
+const { PLAY_CSS } = await late('./playstyle.js?v=13');
+const LIVING = await late('./living.js?v=10');
+const TOUCH = await late('./touch.js?v=3');
 /* the old bar of station buttons, for whoever has its switch on (the menu). Off, it is never asked for. On, it is here before the pub is */
 const RAIL_KEY = 'rtb-stations', loadRail = () => late('./rail.js?v=1');
 const wantsRail = () => { try { return localStorage.getItem(RAIL_KEY) === '1'; } catch (_) { return false; } };
@@ -30,7 +30,6 @@ export function createPlay(hub) {
 { const st = document.createElement('style'); st.textContent = PLAY_CSS; document.head.appendChild(st); document.body.classList.add('styled'); document.getElementById('how').innerHTML = GUIDE; }   // the night's parts are shown from here on
 const { $, renderer, money, sound, snap, paintAcct, ME_LOOK, begin, paintHome, KID } = hub;
 const touch = renderer.lendTouch(TOUCH);   // the light round what needs you
-$('decoBtn').insertAdjacentHTML('afterbegin', toolsArt());
 renderer.lend(LIVING);   // the cast, and how a guest stands at the dartboard
 const ICON = {
   ice: () => '<svg viewBox="0 0 24 24"><rect x="4" y="9" width="7" height="7" rx="1.5" fill="#dff3ff" stroke="#fff" stroke-width="1.2"/><rect x="12" y="6" width="7" height="7" rx="1.5" fill="#bfe6ff" stroke="#fff" stroke-width="1.2"/><rect x="11" y="13.5" width="7" height="7" rx="1.5" fill="#cfeeff" stroke="#fff" stroke-width="1.2"/></svg>',
@@ -75,11 +74,13 @@ const VIBE_WORD = { sports: 'Sports', dive: 'Dive', lounge: 'Lounge', pub: 'Pub'
 const checklist = (list) => '<span class="needs">' + list.map(n => '<i class="' + (n.ok ? 'ok' : 'no') + '">' + (n.ok ? '&#10003; ' : '&#10007; ') + n.label + '</i>').join('') + '</span>';
 /* tell the camera what the HUD covers: the top bar, the stations when they are a column on the right, the goal line */
 function fitHud() {
+  /* an iPhone's home screen app is given a page as short as its status bar, so the home indicator is already below it: no second gap for it (the owner's phone) */
+  document.body.classList.toggle('short', !!navigator.standalone && innerHeight > innerWidth && screen.height - innerHeight > 40);
   const r = rail.getBoundingClientRect(), col = r.width > 0 && r.left > innerWidth * 0.5 && r.height > r.width, t = $('top').getBoundingClientRect();
   renderer.front(deco.front());
   /* an upgrade's card or the pause card docked on the right of a sideways phone: the room is framed in what it leaves free */
   const pc = rest && rest.k === 'card' ? $('restCard') : $('padCard'), docked = pc.classList.contains('on') && innerHeight < 520 && innerWidth > innerHeight;
-  renderer.inset(0, docked ? Math.round(pc.offsetWidth + 14) : col ? Math.round(innerWidth - r.left + 6) : 0, Math.round(Math.max(0, t.bottom)), innerHeight < 520 ? (railOn() ? 44 : 10) : railOn() || hub.S.phase === 'after' ? 60 : 30);
+  renderer.inset(0, docked ? innerWidth - pc.offsetLeft + (rest ? 8 : 48) : col ? Math.round(innerWidth - r.left + 6) : 0, Math.round(Math.max(0, t.bottom)), innerHeight < 520 ? (railOn() ? 44 : 10) : railOn() || hub.S.phase === 'after' ? 60 : 30);
   /* the pour panel: the glass is framed in what it leaves free (beside it on a wide screen, above it on a tall one) */
   const pr = $('pour');
   if (pr.classList.contains('on')) {
@@ -652,7 +653,7 @@ function drawHud() {
   $('stars').textContent = st.toFixed(1);
   const g = goalOf(hub.S, hub.ctx);
   const gt = deco.open ? deco.hint() : vis && vis.phase === 'in' ? CONFIG.story.cast[vis.who].name + ' just walked in.' : g.text;
-  if (gt !== lastGoal) { lastGoal = gt; const el = $('goalText'), m = after && /^(.*\S) (Upgrade your bar, then .*)$/.exec(gt), sp = document.createElement('span'); sp.textContent = m ? m[1] + ' ' : gt; if (m) { const w = document.createElement('small'); w.textContent = m[2]; sp.appendChild(w); } el.replaceChildren(...(gt ? [sp] : [])); el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 200); }
+  if (gt !== lastGoal) { lastGoal = gt; const el = $('goalText'), m = after && /^(.*\S) ((?:It is|They are|Go) (?:in|to) \w+\.)$/.exec(gt), sp = document.createElement('span'); sp.textContent = m ? m[1] + ' ' : gt; if (m) { const w = document.createElement('small'); w.textContent = m[2]; sp.appendChild(w); } el.replaceChildren(...(gt ? [sp] : [])); el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 200); }
   /* THE WORDS ARE FOR LEARNING. From a pub's fifth night the room's light does it, and the line comes when you have stood still a while with
      something to do, or tap the ? */
   { const quiet = hub.S.no > LEARN && (hub.S.phase === 'open' || inService()) && !railOn(), t = performance.now();
@@ -663,7 +664,7 @@ function drawHud() {
   /* after hours the next step is a button: it opens the shop where that step is bought */
   const goNow = after && !deco.open && g.act !== 'pick' && !document.body.classList.contains('morning');
   if (goNow !== goWas) { goWas = goNow; $('goalText').classList.toggle('go', goNow); }
-  if (after && !(shopTick++ % 20)) { const n = deco.count(), t = n ? String(n) : ''; if ($('shopN').textContent !== t) { $('shopN').textContent = t; $('decoBtn').setAttribute('aria-label', 'Upgrade your bar' + (n ? '. ' + n + ' you can buy' : '')); } }
+  if (after && !(shopTick++ % 20)) deco.count();
   /* THE POUR PANEL (the owner, 2026-12-07): at a station you pick what to pour. The taps show every beer on,
      the fridge and the shelf their bottles; a recipe station shows its recipes and every ingredient on hand, and
      you build the drink one ingredient at a time, then serve it. */
@@ -800,10 +801,9 @@ function drawHud() {
     card.classList.add('on');
   } else card.classList.remove('on');
   const carded = card.classList.contains('on'); if (carded !== cardWas) { cardWas = carded; document.body.classList.toggle('carded', carded); fitHud(); }
-  /* after hours the two buttons ride above the card. The goal line sits under it, so the card's own height less that gap. */
-  /* on a wide screen they already sit either side of it */
-  const beside = innerWidth - card.offsetWidth > 400;
-  const up = hub.S.phase === 'after' && card.classList.contains('on') && !beside ? Math.max(0, Math.min(card.offsetHeight - 44, innerHeight - 220)) : 0;
+  /* after hours Open tomorrow rides above the card */
+  /* on a sideways phone the card is docked on the right and the button steps out of the way */
+  const up = after && carded && innerHeight > 520 ? Math.max(0, Math.min(card.offsetHeight + 8, innerHeight - 270)) : 0;
   if (up !== cardUp) { cardUp = up; document.body.style.setProperty('--cardUp', up + 'px'); }
 }
 let cardUp = 0, cardWas = false;
@@ -934,7 +934,7 @@ function showBook(pg, from) {
 function hideBook() { $('book').classList.remove('on'); $('scrim').classList.remove('on'); hub.paused = false; }
 /* what is on its pages is its own file (book.js), asked for with the Staff page a little after the pub is up */
 let bookIn = null, bookComing = null;
-const loadBook = () => (bookComing = bookComing || late('./book.js?v=30').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive }); if ($('book').classList.contains('on')) paintBook(); }));
+const loadBook = () => (bookComing = bookComing || late('./book.js?v=32').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive }); if ($('book').classList.contains('on')) paintBook(); }));
 function paintBook() { if (bookIn) bookIn.paint(); else loadBook(); }
 $('bookTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-bk]'); if (b) { bookPage = b.dataset.bk; paintBook(); $('book').scrollTop = 0; } });
 $('bookList').addEventListener('click', (e) => { const b = e.target.closest('[data-co]'); if (!b) return; for (const x of $('bookList').querySelectorAll('.co.sel')) x.classList.remove('sel'); b.classList.add('sel'); $('coSay').textContent = bookIn.how(coasterOf(b.dataset.co)); });
@@ -952,13 +952,14 @@ function impact(ms, px) {
 }
 /* the shop's rows come in one after another when it opens or a tab is picked, and not on every redraw after a buy */
 { const fresh = () => { const l = $('decoList'); l.classList.remove('fresh'); void l.offsetWidth; l.classList.add('fresh'); clearTimeout(fresh.t); fresh.t = setTimeout(() => l.classList.remove('fresh'), 600); };
-  for (const id of ['decoBtn', 'decoTabs', 'decoSub']) { const el = $(id); if (el) el.addEventListener('click', () => requestAnimationFrame(fresh)); } }
+  for (const id of ['decoTabs', 'decoSub']) { const el = $(id); if (el) el.addEventListener('click', () => requestAnimationFrame(fresh)); } }
 $('lockBtn').addEventListener('click', () => { if (resSkip) resSkip(); command(hub.S, 'lockup'); $('results').classList.remove('on'); veil($('veil'), 600); });
 $('buyBtn').addEventListener('click', () => { const id = $('buyBtn').dataset.id, lv = $('buyBtn').dataset.lv; if (lv) { command(hub.S, 'level', lv); lvHold = pieceLevel(hub.S.layout, lv); lvQuiet = performance.now() + 4000; $('padCard').classList.remove('on'); /* the card gets out of the way: the upgrade is watched in the room */ } else if (id) command(hub.S, 'buy', id); });
 $('goalText').addEventListener('click', () => {
   if (hub.S.phase !== 'after' || deco.open || !$('goalText').classList.contains('go')) return;
   const st = nextStep(hub.S, CONFIG);
-  if (st.act === 'pad') deco.pick('up', st.id); else if (st.act === 'level') deco.pick('lv', st.id); else deco.show(st.tab || null);
+  const at = { pad: ['up', 'build'], level: ['lv', 'levels'], expand: ['expand'], glasses: ['glass'], place: ['item'], hang: ['item'], hire: ['find'] }[st.act] || [];
+  deco.show(st.tab || at[1] || null, at[0] && '[data-' + at[0] + '="' + st.id + '"]');
 });
 $('padBack').addEventListener('click', () => { const t = lvPick ? 'levels' : 'build'; lvPick = null; shopPick = null; $('padCard').classList.remove('on'); deco.show(t); });
 $('endNight').addEventListener('click', () => { deco.close(); command(hub.S, 'end'); });
@@ -1263,8 +1264,8 @@ const deco = (() => {
   let sel = null;   // the piece whose own page is open: { id, uid, fin }. No uid: one to buy, or to bring back
   let open = false, tab = 'build', mode = null, line = 'tap0', findFor = null, letGo = null;   // mode: { kind: 'place', id, gx, gy, rot, uid? } or { kind: 'hang', id, uid? }
   /* THE SHOP (the owner, 2026-12-10: "The pads on the floor are hard to press accurately and hard to read. We need a new
-     way of doing this"). Everything bought after hours is a row in one list with five tabs. A tab with more than one page
-     shows them as chips under the tabs. An upgrade or a level is picked from its row: the shop steps aside, the camera goes
+     way of doing this"). Everything bought after hours is a row in one list with five tabs, which stand at the bottom of the screen
+     after close (2026-12-25: "the 5 tabs should be at the bottom of the screen"). A tab with more than one page shows them as chips. An upgrade or a level is picked from its row: the shop steps aside, the camera goes
      to the spot, and the card there buys it. */
   const TABS = [['build', 'Build', ['build']], ['levels', 'Levels', ['levels']], ['furnish', 'Furnish', ['seats', 'floor', 'back', 'wall', 'look']], ['staff', 'Staff', ['staff']], ['menu', 'Menu', ['menu', 'events']]];
   const PAGE = { seats: 'Seats', floor: 'Decor', back: 'Back wall', wall: 'Walls', look: 'Look', menu: 'Drinks', events: 'This week' };
@@ -1285,13 +1286,23 @@ const deco = (() => {
     look: TI('<path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-.5 2-2 3-4 3s-3.5-1-4-3z"/>'),
   };
   const TITLES = { build: 'Build', levels: 'Levels', staff: 'Your staff', events: 'This week', menu: 'The menu', seats: 'Seats', floor: 'Decor', back: 'The back wall', wall: 'Walls', look: 'The look' };
-  tabs.innerHTML = TABS.map(([k, n, pages]) => '<button data-top="' + k + '" data-tab="' + pages[0] + '">' + TAB_ICON[k] + '<span>' + n + '</span></button>').join('');
+  tabs.innerHTML = TABS.map(([k, n, pages]) => '<button data-top="' + k + '" data-tab="' + pages[0] + '">' + TAB_ICON[k] + '<span>' + n + '</span><b></b></button>').join('');
   /* a tab opens on the page it was last left at */
   const lastPage = {};
   const go = (t) => { if (tab !== t) list.scrollTop = 0; tab = t; lastPage[groupOfTab(t)[0]] = t; mode = null; sel = null; render(); };
-  tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (groupOfTab(tab)[0] !== b.dataset.top) go(lastPage[b.dataset.top] || b.dataset.tab); });
+  /* a tap opens the sheet on that tab, or swaps what is in it. The open tab again closes it, or puts away a piece being placed */
+  tabs.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; const k = b.dataset.top, t = lastPage[k] || b.dataset.tab;
+    if (!open) api.show(t); else if (groupOfTab(tab)[0] !== k) go(t); else if (mode) { mode = null; render(); } else api.close();
+  });
+  const lit = () => { for (const b of tabs.children) { const on = open && b.dataset.top === groupOfTab(tab)[0]; b.classList.toggle('on', on); b.setAttribute('aria-expanded', on); } };
+  /* pulled down by its top it closes, where it is a sheet (it has a grab handle) and not a panel */
+  { let from = null, by = 0;
+    const drop = () => { if (from === null) return; from = null; el.style.transition = el.style.transform = ''; if (by > 70) api.close(); };
+    el.addEventListener('pointerdown', (e) => { if (!el.firstElementChild.offsetHeight || e.target.closest('button') || e.clientY - el.getBoundingClientRect().top > 70) return; from = e.clientY; by = 0; el.setPointerCapture(e.pointerId); el.style.transition = 'none'; });
+    el.addEventListener('pointermove', (e) => { if (from !== null) el.style.transform = 'translateY(' + (by = Math.max(0, e.clientY - from)) + 'px)'; });
+    el.addEventListener('pointerup', drop); el.addEventListener('pointercancel', drop); }
   subs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); });
-  $('decoBtn').addEventListener('click', () => api.show());
   /* picked from a row: the shop steps aside and the room shows the spot */
   function pick(kind, id) {
     api.close();
@@ -1320,7 +1331,7 @@ const deco = (() => {
      pub is up, or by whoever needs it first */
   const portrait = (look, opts, cls) => '<img class="snapImg ' + (cls || '') + '" alt="" data-snap="' + snap.personKey(look, opts) + '">';
   let staff = null, staffComing = null;
-  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=30').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
+  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=32').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
   /* YOU, and THE WARDROBE under it (wardrobe.js, the same one the home's Look panel has). Both are kept and put back each time the page is drawn, and your
      picture changes only once the new one is made, so nothing on the page goes blank when you put something on. */
   let rack = null, rackComing = null;
@@ -1330,7 +1341,7 @@ const deco = (() => {
   const loadRack = () => (rackComing = rackComing || Promise.all([hub.loadWard().then((w) => { const b = w.box('shop', { pill: pricePill }); return b.show('tops').then(() => { rack = b; }); }), youPic()]).then(() => { if (open && tab === 'look') render(); }));
   /* ---------------- the pieces to furnish with. Each one's own page is piece.js, asked for with the Staff page */
   let pages = null, pagesComing = null;
-  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=30').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
+  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=32').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
   const lvPic = (d) => d.seats && !d.styles ? pieceLevel(hub.S.layout, 'tables') : 1;
   const itemPic = (id, fin, cls) => '<img class="snapImg' + (cls ? ' ' + cls : '') + '" alt="" data-snap="i:' + id + ':' + lvPic(CONFIG.items[id]) + (fin ? ':' + fin : '') + '">';
   const placed = (id) => hub.S.layout.items.filter(o => o.id === id);
@@ -1358,7 +1369,7 @@ const deco = (() => {
   const SURF = { floor: 'Floor', walls: 'Walls', bartop: 'Bar top', stools: 'Stools', neon: 'Neon', lamps: 'Lamps' };
   function render() {
     const grp = groupOfTab(tab);
-    for (const b of tabs.children) b.classList.toggle('on', b.dataset.top === grp[0]);
+    lit();
     subs.innerHTML = grp[2].length > 1 ? grp[2].map(t => '<button data-tab="' + t + '"' + (t === tab ? ' class="on"' : '') + '>' + PAGE[t] + '</button>').join('') : '';
     $('decoCash').textContent = money(cash());
     $('decoTitle').textContent = TITLES[tab] || 'Your pub';
@@ -1601,16 +1612,17 @@ const deco = (() => {
     /* the camera steps round to dress the east wall only on the Furnish pages: a list of upgrades leaves the room as it is */
     front: () => open && groupOfTab(tab)[0] === 'furnish',
     pick,
-    /* how many upgrades and levels the cash in hand buys right now: the number on the Shop button */
+    /* how many upgrades and levels the cash in hand buys right now: the numbers on the Build and Levels tabs */
     count() {
-      const c = cash(), pads = liveMap(hub.S).pads; let n = 0;
-      for (const id of upgradeList(CONFIG)) { const u = CONFIG.economy.upgrades[id]; if (!pads[id] || hub.S.built[id] || (u.chapter || 1) > hub.S.chapter || c < u.cost) continue; if (u.unlock && needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, hub.S.no, hub.S.built, hub.S.hires, hub.S.layout, hub.S.chapter, chapLive(), hub.S.flags)).some(x => !x.ok)) continue; n++; }
-      for (const id in CONFIG.upgrade.pieces) { const d = CONFIG.upgrade.pieces[id]; if ((d.needs && !hub.S.built[d.needs]) || !lvAt(id) || levelBlock(CONFIG, hub.S.layout, hub.S.built, hub.S.chapter, id)) continue; if (c >= levelCost(CONFIG, id, pieceLevel(hub.S.layout, id))) n++; }
-      return n;
+      const c = cash(), pads = liveMap(hub.S).pads, can = { build: 0, levels: 0 };
+      for (const id of upgradeList(CONFIG)) { const u = CONFIG.economy.upgrades[id]; if (!pads[id] || hub.S.built[id] || (u.chapter || 1) > hub.S.chapter || c < u.cost) continue; if (u.unlock && needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, hub.S.no, hub.S.built, hub.S.hires, hub.S.layout, hub.S.chapter, chapLive(), hub.S.flags)).some(x => !x.ok)) continue; can.build++; }
+      for (const id in CONFIG.upgrade.pieces) { const d = CONFIG.upgrade.pieces[id]; if ((d.needs && !hub.S.built[d.needs]) || !lvAt(id) || levelBlock(CONFIG, hub.S.layout, hub.S.built, hub.S.chapter, id)) continue; if (c >= levelCost(CONFIG, id, pieceLevel(hub.S.layout, id))) can.levels++; }
+      for (const b of tabs.children) { const n = can[b.dataset.top] || '', e = b.lastChild; if (e.textContent !== String(n)) { e.textContent = n; b.setAttribute('aria-label', b.children[1].textContent + (n && '. ' + n + ' you can buy')); } }
     },
-    /* open the shop, on a page if one is named */
-    show(t) { loadNew(); hub.loadWard().then((w) => w.warm('tops', () => open)); if (t) { tab = t; lastPage[groupOfTab(t)[0]] = t; } open = true; mode = null; sel = null; el.classList.add('on'); document.body.classList.add('decorating'); render(); },
-    close() { open = false; mode = null; snap.stop(list); el.classList.remove('on', 'min'); $('placeBar').classList.remove('on'); slotsEl.innerHTML = ''; document.body.classList.remove('decorating'); },
+    /* open the shop, on a page if one is named, and at a row if one is asked for */
+    show(t, row) { lvPick = shopPick = null; loadNew(); hub.loadWard().then((w) => w.warm('tops', () => open)); if (t) { tab = t; lastPage[groupOfTab(t)[0]] = t; } open = true; mode = null; sel = null; el.classList.add('on'); document.body.classList.add('decorating'); render();
+      const r = row && list.querySelector(row); if (r) { const a = r.getBoundingClientRect(), l = list.getBoundingClientRect(); list.scrollTop += a.top - l.top - (l.height - a.height) / 2; r.classList.add('hit'); } },
+    close() { open = false; mode = null; snap.stop(list); el.classList.remove('on', 'min'); $('placeBar').classList.remove('on'); slotsEl.innerHTML = ''; document.body.classList.remove('decorating'); lit(); },
     /* a tap on the floor while decorating: move the ghost, or pick up a placed piece */
     tap(at) {
       if (!open) return false;
@@ -1785,7 +1797,7 @@ addEventListener('keydown', (e) => {
   touchedAt = performance.now();
   /* a station by its number, the one on its sign: 1 is the taps */
   { const n = /^(?:Digit|Numpad)(\d)$/.exec(e.code), t = n && !e.repeat && !hub.S.player.at && !hub.paused && !hub.homeOn && things.find(o => o.key === +n[1]); if (t && live(t)) { e.preventDefault(); act(t.id); return; } }
-  if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) {
+  if ((e.code === 'KeyE' || e.code === 'Enter' && !(hub.S.phase === 'after' && e.target.closest('button'))) && !e.repeat) {   // after close Enter presses the button you are on
     const t = reach(); if (!t) return;
     e.preventDefault();
     if (t.k === 'st') command(hub.S, 'use', 'st', t.id); else command(hub.S, 'use', 'p', t.id, t.ride ? 'cab' : null);

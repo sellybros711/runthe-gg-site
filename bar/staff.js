@@ -1,11 +1,11 @@
 /* Run The Pub: the Staff page and the hire screen. Its own file because nobody hires in the first seconds: `main.js` asks for it a little
  * after the pub is up, or as soon as the page is opened or June has a list. `lent` is what main.js lends: the night (`lent.S`, never kept,
  * it changes), the job whose ads are open, who is about to be let go, and the page's own rows and pictures. */
-import { command, crewStats, wageOf, needsOf, actNeeds, actPlace, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize } from './sim.js?v=103';
+import { command, crewStats, wageOf, needsOf, actNeeds, actPlace, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize } from './sim.js?v=105';
 import { late } from './late.js?v=1';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
-const { glassArt } = await late('./icons.js?v=30');
-const { LOOKS } = await late('./acts.js?v=30');
+const { glassArt } = await late('./icons.js?v=32');
+const { LOOKS } = await late('./acts.js?v=32');
 
 export function createStaff(lent) {
   const { $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, banner, render, juneIn } = lent;

@@ -69,7 +69,7 @@ body.home #chapCard{z-index:15}
 body.home #home{display:block}
 body.home #scrim{z-index:13}
 body.home .card{z-index:14}
-body.home #top,body.home #rail,body.home #goal,body.home #chips,body.home #tray,body.home #meBtn,body.home #decoBtn,body.home #endNight,body.home #over,body.home #pour,body.home #deco,body.home #placeBar,body.home #fight,body.home #cutMenu,body.home #sayBubble,body.home #slots,body.home .edgechip,
+body.home #top,body.home #rail,body.home #goal,body.home #chips,body.home #tray,body.home #meBtn,body.home #decoTabs,body.home #endNight,body.home #over,body.home #pour,body.home #deco,body.home #placeBar,body.home #fight,body.home #cutMenu,body.home #sayBubble,body.home #slots,body.home .edgechip,
 body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,body.home #menu,body.home #banner{visibility:hidden!important}
 #home button{border:0;background:none;padding:0;font-family:inherit;color:var(--foam)}
 #home .brass{background:var(--brassG);padding:2.5px}
@@ -397,7 +397,6 @@ body:not(.styled) [data-play]{display:none!important;visibility:hidden}
 <div id="won" data-play role="status" aria-live="polite"></div>
 <div id="chips" data-play><div class="crow"><div id="eventChip" class="chalk" style="display:none"></div><div id="hhChip" class="chalk" style="display:none">Happy hour</div><div id="wxChip" class="chalk" style="display:none"></div><div id="lineChip" class="chalk" style="display:none"></div></div><button id="asks" class="chalk" style="display:none" aria-label="Tonight's cheers"></button></div>
 <button id="endNight" data-play class="btn">Open tomorrow</button>
-<button id="decoBtn" data-play class="wood"><span>UPGRADE YOUR BAR</span><b id="shopN"></b></button>
 <div id="tray" data-play><div id="rack" aria-label="Clean glasses"></div><div id="trayRow"><div id="trayItems"></div><button id="dumpBtn">Pour<br>out</button></div></div>
 <div id="slots" data-play></div>
 <button id="meBtn" data-play class="wood">Have one</button>
@@ -416,11 +415,11 @@ body:not(.styled) [data-play]{display:none!important;visibility:hidden}
 <section id="deco" data-play class="glass" aria-label="The shop">
   <div class="grab"></div>
   <div id="decoTop"><div class="dt"><small>After hours</small><h3 id="decoTitle">Your pub</h3></div><span id="decoCash" class="cashChip"></span><button id="decoClose" aria-label="Close the shop">Done</button></div>
-  <div id="decoTabs" role="tablist"></div>
   <div id="decoSub" role="tablist"></div>
   <div id="decoList"></div>
   <div id="decoVibe"></div>
 </section>
+<nav id="decoTabs" data-play class="wood" aria-label="After hours"></nav>
 <section id="hire" data-play aria-label="Applicants">
   <div id="hireBar"><button id="hireBack" aria-label="Back">‹ Back</button><div class="ht"><h3 id="hireTitle">Hire</h3><small id="hireSub"></small></div></div>
   <div id="hireStage">
@@ -573,6 +572,6 @@ body:not(.styled) [data-play]{display:none!important;visibility:hidden}
 <script src="/arcade/auth.js?v=4"></script>
 <!-- its panel is asked for once the pub is up (main.js `authPanel`): of this type, the browser leaves it alone -->
 <script type="text/plain" id="authUi" src="/arcade/auth-ui.js?v=9"></script>
-<script type="module" src="main.js?v=183"></script>
+<script type="module" src="main.js?v=184"></script>
 </body>
 </html>
