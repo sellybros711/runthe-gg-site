@@ -3,7 +3,7 @@
  *   (nohup python3 -m http.server 8099 &)
  *   node golf/check-protour-hub.mjs
  *
- *   GOLD     one gold button on the page, and it says what the home's Pro Tour button plays (ftProPlay): Play 18 for a
+ *   GOLD     one gold button on the page, and it plays what ftProPlay says, which the home's button names: Play 18 for a
  *            guest and a new player, Continue with the career's year or the draft for a player who left one.
  *   CAREER   Career is never a row. It is the big card: the golfer, the OVR, the year and its depth for a career, the
  *            mode's own line and a Start a career button for nobody's career. When the gold button continues the
