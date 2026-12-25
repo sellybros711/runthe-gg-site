@@ -40,9 +40,14 @@ function save(st){ write(uid, st); push(); }
 /* THE READ CLOCK, KEPT. How much of a play's clock is already spent, so a reload
    or the X never gives any of it back. One play is ever open, so it is one row,
    on this device only, and it only goes up. A guest who signs in keeps it. */
-var HELD = FG.KEY + '.clock';
+var HELD = FG.KEY + '.clock', FILM = FG.KEY + '.film.clock';
 function heldRow(){ try { return JSON.parse(localStorage.getItem(HELD) || 'null') || {}; } catch (e) { return {}; } }
 function held(day, id){ var r = heldRow(); return r.day === day && r.id === id && (!r.who || r.who === uid) ? Math.max(0, +r.ms || 0) : 0; }
+/* the Film Room keeps its own, a row a scenario, so opening one never wipes the
+   clock of a daily read left half way */
+function films(){ try { return JSON.parse(localStorage.getItem(FILM) || 'null') || {}; } catch (e) { return {}; } }
+function heldFilm(id){ return Math.max(0, +films()[id] || 0); }
+function holdFilm(id, ms){ var r = films(); if (!(ms > (+r[id] || 0))) return; r[id] = Math.round(ms); try { localStorage.setItem(FILM, JSON.stringify(r)); } catch (e) {} }
 function hold(day, id, ms){ if (!(ms > held(day, id))) return; try { localStorage.setItem(HELD, JSON.stringify({ day: day, id: id, ms: Math.round(ms), who: uid })); } catch (e) {} }
 
 /* ─── the account's copy ───────────────────────────────────────────────── */
@@ -124,6 +129,6 @@ function catchUp(){
   return Promise.all([now - 1, now].filter(function(d){ var r = st.days[d]; return r && r.done && !r.board && FG.postable(d); }).map(post));
 }
 
-window.FG_ACCOUNT = { API_VERSION: 1, load: load, save: save, held: held, hold: hold, signedIn: signedIn, name: function(){ return name; }, ready: function(){ return ready; }, on: function(f){ subs.push(f); }, signIn: signIn,
+window.FG_ACCOUNT = { API_VERSION: 1, load: load, save: save, held: held, hold: hold, heldFilm: heldFilm, holdFilm: holdFilm, signedIn: signedIn, name: function(){ return name; }, ready: function(){ return ready; }, on: function(f){ subs.push(f); }, signIn: signIn,
   post: post, board: board, streaks: streaks, catchUp: catchUp };
 })();
