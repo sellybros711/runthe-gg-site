@@ -83,8 +83,13 @@ var POSES = {
 [[39, 0.5, 9], [33, 1.1, 10], [27, 1.6, 10.5], [24.5, 1.4, 10.5], [27, 1, 10], [31, 0.7, 10], [35.5, 0.5, 9.5], [38.5, 0.4, 9]].forEach(function(q, i){
   POSES['bounce' + i] = P([11.8, 32, 5], [-14.5, q[0], q[2]], { hip: [0, 31.6 - q[1], -0.5], lean: 7 + q[1] * 1.5, rf: [6.5, 0, 2.5], lf: [-6.5, 0, -1.5] });
 });
+/* a walk across a room, not the court's jog: a heel down in front, then over it,
+   and the same on the other side */
+POSES.walk0 = P([11.2, 30, -5], [-11.2, 31, 7], { hip: [0, 31.2, 0], lean: 4, rf: [4, 0.4, 8.5, -4], lf: [-4, 2.4, -8, 7], rs: 0.5, ls: -0.5, ph: 0 });
+POSES.walk1 = P([11.6, 29, 0], [-11.6, 29, 1.5], { hip: [0, 32.3, 0.5], lean: 4, rf: [4, 0, 0.5], lf: [-4, 3.6, -2.5, 5], ph: 1.5 });
+POSES.walk2 = flip(POSES.walk0); POSES.walk3 = flip(POSES.walk1);
 /* the rest are the court's own, seen from the front */
-['walk', 'cheer', 'sad', 'shot', 'dunk', 'block', 'dribble'].forEach(function(n){ for (var i = 0; i < 6; i++) if (M.has(n + i) && !POSES[n + i]) POSES[n + i] = flip(M.poseOf(n + i)); });
+['cheer', 'sad', 'shot', 'dunk', 'block', 'dribble'].forEach(function(n){ for (var i = 0; i < 6; i++) if (M.has(n + i) && !POSES[n + i]) POSES[n + i] = flip(M.poseOf(n + i)); });
 
 /* AN IDLE'S KEY TO HIS JOINTS. An arm is two angles from straight down, outward
    positive, each with how much of it is square to us: what is left of its length
