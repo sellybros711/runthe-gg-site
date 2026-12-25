@@ -37,10 +37,14 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `staff.js`, `book.js` | the Staff page with the hire screen, and the book of regulars and coasters. Loaded a little after the pub is up |
 | `piece.js`, `gift.js` | one piece's own page in the shop with the back wall's list, and what the gift panel shows. Loaded late too |
 | `wardrobe.js` | the wardrobe shop, on the home's Look panel and the shop's Look page. Loaded late |
-| `pov.js` | the pour up close, as liquid: the drink is clipped flat at its level in the world (so a tilted pint keeps a level surface), a surface that ripples where the stream lands and sloshes as the glass comes upright, a head of foam, rising bubbles, a stream that arcs from a bottle under gravity, splashes and drips; the fill is smoothed between the sim's ticks. A pint starts tilted under the tap. A finished drink slides onto the tray beside the glass |
+| `ready.js` | what the next view needs, made before it is shown: shaders asked for and shapes sent to the card in small steps, so the first pour does not freeze |
+| `pov.js` | the pour up close: the set, the tap, the bottles, the glass, the rings, the guests across the bar and the tray |
+| `liquid.js` | what is in the glass, a kind at a time: the stream, the surface, the foam, the bubbles, the ice, the small drinks on the tray and the paint a glass wears in the room. Loads late with `pov.js` |
 | `sound.js` | every sound, synthesized with Web Audio (no files): the pour, glasses, the register, the bells, the crowd, the jukebox's band. Starts on the first tap; mute is in the menu |
 | `main.js`, `index.html` | the boot, the account, the home screen and the loop, with the home's styles |
-| `play.js`, `playstyle.js` | what a night needs: the HUD, the overlays (station tiles, patrons' bubbles and buzz tags), the pour sheet, the cards, the opening, the shop, and their styles. Loaded once the home is up |
+| `play.js`, `playstyle.js` | what a night needs: the HUD, the overlays (the signs over what glows, patrons' bubbles and buzz tags), what a tap on the room means, the pour sheet, the cards, the opening, the shop, and their styles. Loaded once the home is up |
+| `touch.js` | the room as the controls: what can be tapped and where it stands, what needs you now, the outline and the light round it, how far a finger was from it. Loaded with `play.js` |
+| `rail.js` | the old bar of station buttons and its styles. Loaded only for a player who turns Station buttons on in the menu |
 | `guide.js` | the words of How it works. Loaded with `play.js` |
 | `late.js` | how a script is asked for once the page is up: tried again, by a new address, until it comes |
 | `three.min.js` | the parts of three.js the pub uses, cut from the vendored copy by `test/cut-three.mjs` |
@@ -58,7 +62,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | The card | the night's take, tips, safe rides home, stars, the goal |
 | After hours | no clock. Walk to a pad and buy. Then open tomorrow |
 
-- **The pour:** tap a tap's tile and the bartender walks there. Hold the button; let go in the green
+- **The pour:** tap a guest's order, or the taps, and the bartender walks there. Hold the button; let go in the green
   band. Perfect pours tip best; past the band it runs over and is wasted.
 - **Buzz:** chatty, loud, sloppy, done. Chatty and loud tip more; a loud patron wears on the stools
   next to them; sloppy spills. Water brings it down. The tag cuts them off.
@@ -96,7 +100,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 - **Games**: dartboards and pool tables give patrons a chance of one more drink (`games`).
 - **Rushes** (`arrive.rushes`): the after-work rush and the late crush, bigger every night, with banners.
 - **Happy hour** (`happy`): set after hours in Decorate, Room. Cheaper drinks early, more walk in.
-- **The station rail**: the station tiles sit in a fixed rail down the right edge, in the bar's order.
+- **The stations** are the things in the room: tap the taps, the washer, the phone. What needs you glows (`touch.js`).
 
 ## Trouble (2026-11-30)
 
@@ -345,9 +349,10 @@ A change to any module here is the edit, its `?v=` bump in every file that impor
 
 ## Stations and the pour panel
 
-- The rail has one button a station (`RAIL` in `main.js`): Ice, Washer, Kitchen, Taps, Cocktails, Shots, Mixers, Water,
-  Top shelf, Fridge, Phone, Sign. A pouring station is a group of lines (`config.js` `menu.groups`); its button walks
-  you to the line most owed (`lineFor`) and counts the drinks still owed from it.
+- One thing in the room a station (`thingsOf` in `touch.js`): Ice, Washer, Kitchen, Taps, Cocktails, Shots, Mixers, Water,
+  Top shelf, Fridge, Phone, Sign. A pouring station is a group of lines (`config.js` `menu.groups`); a tap on it walks
+  you to the line most owed (`lineFor`), and its sign counts the drinks still owed from it. `rail.js` is the same as buttons.
+- To see what a tap at a spot does: `__bar.tapAt(x, y)`. Everything that can be tapped now, and where: `__bar.things()`.
 - At a station the pour panel (`#pour`) shows the picks (every drink on that station's lines), and at a recipe
   station the recipe card and the well (every ingredient those recipes take). Commands: `line` picks another drink,
   `pour` holds (with the ingredient at a recipe station), `stop` lets go, `mix` serves a recipe, `leave` steps back.

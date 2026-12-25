@@ -190,11 +190,11 @@ function cssOnce(){
 var PAD_PHONE = 196, PAD_DESK = 112, HUD = 50;
 function isDesk(w){ return w >= 760 && !(window.matchMedia && window.matchMedia('(pointer:coarse)').matches); }
 /* THE PICTURE. Its pixel (a cell) is a whole number of the screen's, about
-   two and a third CSS pixels on a phone and three on a desk. The man you play
+   one and a third CSS pixels on a phone and two on a desk (court3p.js, cellOf). The man you play
    stands on the row over the controls and is about a third of what the bar and
    the controls leave. dw, dh, top and bot are the screen's own pixels. */
 function layout(w, h, dpr){
-  var desk = isDesk(w), pad = desk ? PAD_DESK : PAD_PHONE, cell = Math.max(1, Math.round((desk ? 3 : 2.33) * dpr));
+  var desk = isDesk(w), pad = desk ? PAD_DESK : PAD_PHONE, cell = W3.cellOf(desk, dpr);
   var dw = Math.max(1, Math.round(w * dpr)), dh = Math.max(1, Math.round(h * dpr)), top = Math.round((HUD + 4) * dpr), bot = dh - Math.round(pad * dpr);
   var tall = clamp((bot - top) / dpr * (desk ? 0.4 : 0.345), 60, 300) * dpr / cell;
   return { dw: dw, dh: dh, dpr: dpr, desk: desk, pad: pad, top: top, bot: bot, cell: cell, w: Math.ceil(dw / cell), h: Math.ceil(dh / cell), man: tall, feet: (bot - 8 * dpr) / cell };
@@ -446,7 +446,7 @@ function kitsOf(o){
      it does in the league (courtman.js, the same rule the one-press moments use) */
   o = CM.apart(o);
   var ours = { c1: o.c1, c2: o.c2, num: 0, faceless: true }, theirs = { c1: o.oc || '#3a4566', c2: o.oc2 || '#c9ccd6', num: 0, faceless: true };
-  var mine = { c1: me.c1 || o.c1, c2: me.c2 || o.c2, num: me.num, age: me.age, cwear: me.cwear };
+  var mine = { c1: me.c1 || o.c1, c2: me.c2 || o.c2, num: me.num, age: me.age, cwear: me.cwear, hero: true };
   var K = { o: o, me: CM.kit(me.look, mine), def: CM.kit(B.lookFor('rtf:def'), theirs), real: CM.kit(real, ours), mates: [null], opts: { me: mine, def: theirs, mates: [] } };
   for (var mi = 0; mi < 4; mi++) {
     var md = (o.mates || [])[mi] || {}, sm = o.spec.mates[mi] || {}, plain = md.faceless || sm.real || !md.look, mo = plain ? ours : { c1: o.c1, c2: o.c2, num: md.num || 0 };
@@ -682,7 +682,7 @@ function play(host, o){
     WARM = warmList(K5, DEFM, Ly.man); MORE = Math.max(0, WARM.length - 40);
     restStick();
   }
-  var WARM = [], MORE = 0;
+  var WARM = [], MORE = 0, PRE = 0, TOGO = 1e9;   /* TOGO: how many are still to be painted */
   var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
   if (ro) ro.observe(root); else window.addEventListener('resize', fit);
 
@@ -761,7 +761,7 @@ function play(host, o){
     FX.sparks.forEach(function(p){
       p.t += fdt; if (p.t >= p.life) return;
       p.vy += gr * fdt; p.x += p.vx * fdt; p.y += p.vy * fdt;
-      var sz = p.big && p.t < p.life * 0.6 ? 3 : 2;
+      var sz = (p.big && p.t < p.life * 0.6 ? 3 : 2) * W.u;
       W.rect(p.x, p.y, sz, sz, p.c);
       keep.push(p);
     });
@@ -776,8 +776,13 @@ function play(host, o){
     if (phase === 'ready') {
       readyT -= dt;
       /* the building first, a few rows a frame, then the men he starts with */
-      if (!W.tex().ready) { W.tex().step(6); SLICES++; } else warmSome(WARM, 5);
-      if (readyT <= 0 && W.tex().ready && WARM.length <= MORE) { phase = 'play'; callEl.textContent = ''; }
+      if (!W.tex().ready) { W.tex().step(6); SLICES++; } else TOGO = warmSome(WARM, 5);
+      /* THE CAMERAS IT HAS NOT USED YET, once each, under the picture: the replay's
+         from both sides, the one that backs up, the building on its feet. The
+         first frame of each was the browser meeting that view cold, and on a slow
+         phone it was fifty milliseconds in the middle of a play. */
+      if (W.tex().ready && PRE < 8 && !REDUCED) { var s0 = st.off[0], pv = PRE & 1 ? 1 : -1; W.begin(PRE < 4 ? sideCamera({ x: s0.x * 0.5, y: 8 + PRE * 3 }, 25, pv) : W3.wide([{ x: s0.x, y: s0.y }, { x: pv * 21, y: 6 }], shape()), { t: PRE, up: PRE & 2 ? 0.8 : 0 }); PRE++; }
+      if (readyT <= 0 && W.tex().ready && (TOGO <= MORE || readyT < -1.2)) { phase = 'play'; callEl.textContent = ''; }
     } else if (phase === 'play') {
       if (IN.holding) {
         IN.holdT += dt;
@@ -1160,13 +1165,25 @@ function play(host, o){
     return CAM;
   }
   /* the camera as it is drawn: a dunk and a block knock it, in whole pixels */
-  function shaken(c){ return KICK > 0 ? Object.assign({}, c, { hy: c.hy + Math.round(Math.sin(KICK * 70) * KICK * 14) }) : c; }
+  function shaken(c){ return KICK > 0 ? Object.assign({}, c, { hy: c.hy + Math.round(Math.sin(KICK * 70) * KICK * 14) * W.u }) : c; }
 
   /* ── drawing ── */
+  /* THE FRAME A POSE IS DRAWN IN. poseOf says what he is doing; this is how far
+     through it he is: the half steps of a stride and of a dribble, and for a
+     beat after he changes, the frame between the two (courtman.js, between). */
+  function frameOf(a, pose){
+    var m = /^(run|jog|slide|drun)(\d)([ud]?)(-?)$/.exec(pose), u = IN.dribble % 1;
+    if (REDUCED) return pose;
+    if (m) { var n = m[1] === 'slide' ? 4 : 6, f = ((a.ph * n) % n + n) % n, b = bounce(); pose = m[1] + m[2] + (Math.floor(f) === +m[2] && f % 1 >= 0.5 ? '.5' : '') + (m[3] && b > 0.28 && b < 0.62 ? 'm' : m[3]) + m[4]; }
+    else if (/^dribble\d/.test(pose)) pose = 'dribble' + (u < 0.06 || u > 0.94 ? '0' : u < 0.18 ? '0.5' : u < 0.3 ? '1' : u < 0.42 ? '1.5' : u < 0.58 ? '2' : u < 0.7 ? '2.5' : u < 0.82 ? '3' : '3.5') + (/-$/.test(pose) ? '-' : '');
+    /* a shot is held as long as you hold it, so its frames go by the meter */
+    else if (IN.holding && a === anim.off[0] && /^shot[012]$/.test(pose)) { var h = IN.pos; pose = h < 0.1 ? 'shot0' : h < 0.25 ? 'shot0>shot1' : h < 0.42 ? 'shot1' : h < 0.6 ? 'shot1>shot2' : 'shot2'; }
+    return CM.between(a.fr || (a.fr = {}), pose, performance.now() / 1000);
+  }
   /* who is where, in what frame, this instant */
   function menNow(){
     var men = [];
-    ['off', 'def'].forEach(function(side){ for (var i = 0; i < 5; i++) { var a = anim[side][i], pl = placeOf(side, i); men.push({ side: side, i: i, id: side + i, k: kitOf(side, i), pose: poseOf(side, i), face: a.face + (a.spin || 0), x: pl.x, y: pl.y, jump: pl.jump }); } });
+    ['off', 'def'].forEach(function(side){ for (var i = 0; i < 5; i++) { var a = anim[side][i], pl = placeOf(side, i); men.push({ side: side, i: i, id: side + i, k: kitOf(side, i), pose: frameOf(a, poseOf(side, i)), face: a.face + (a.spin || 0), x: pl.x, y: pl.y, jump: pl.jump }); } });
     return men;
   }
   /* what the basket is doing: a net that snaps, a rim that shakes, gold on a green */
@@ -1187,6 +1204,7 @@ function play(host, o){
   }
   /* the picture: the building, the marks on the floor, then everybody far to
      near with the basket and the ball at their own depth */
+  var TURN = 0;
   function paintScene(men, ball, hs, cam, marks){
     var goes = out && (out.goes != null ? out.goes : out.made) && phase !== 'play' && resT > out.fly, ours = out && phase !== 'play' && out.made && resT > (out.land || 0), wild = (goes && !DEFM || ours) && !o.road, now = performance.now() / 1000;
     W.begin(cam, { t: now, up: wild && !REDUCED ? clamp(1.2 - (resT - (out.land || 0)) * 0.18, 0.3, 1) : 0 });
@@ -1197,7 +1215,8 @@ function play(host, o){
     /* the replay is shot from the side: whoever stands between that camera and the
        man it is on would be half a body across the bottom of the picture */
     if (!marks && RP) { var sr = men.filter(function(m){ return m.id === RP.who; })[0], sd = sr ? W3.project(cam, sr.x, sr.y, 0).d : 0; men = men.filter(function(m){ return m === sr || W3.project(cam, m.x, m.y, 0).d > sd * 0.78; }); }
-    men.forEach(function(m){ drawn[m.id] = W.man(m.k, m.pose, m.x, m.y, m.jump, m.face, { big: big, id: m.id, first: m.id === ME }); });
+    /* whoever is asked first is likeliest to get a new frame painted, so it goes round */
+    var turn = TURN++ % men.length; men.slice(turn).concat(men.slice(0, turn)).forEach(function(m){ drawn[m.id] = W.man(m.k, m.pose, m.x, m.y, m.jump, m.face, { big: big, id: m.id, first: m.id === ME }); });
     /* somebody between the camera and you is seen through, a pixel in two, and
        three in four once he is so near that he would cover you whole (never the
        man you guard: you are reading him) */
@@ -1237,14 +1256,14 @@ function play(host, o){
     if (md) meAt = { x: md.x * cssOf, y: (md.top - 3) * cssOf };
     if (md && FX.wordAt && !fbk.hidden && fbk.classList.contains('rise')) wordOver(meAt);
     /* over their heads: who is open, and you */
-    if (playing && !DEFM) for (var j = 1; j < 5; j++) { var d = drawn['off' + j]; if (d && P.openOf(st, st.off[j]) > 0.3) { var e = Math.max(2, Math.round(d.h / 14)); W.rect(d.x - e / 2 - 1, d.top - e - 3, e + 2, e + 2, '#120c1a'); W.rect(d.x - e / 2, d.top - e - 2, e, e, '#3ecf8e'); } }
+    if (playing && !DEFM) for (var j = 1; j < 5; j++) { var d = drawn['off' + j]; if (d && P.openOf(st, st.off[j]) > 0.3) { var u1 = W.u, e = Math.max(2 * u1, Math.round(d.h / 14)); W.rect(d.x - e / 2 - u1, d.top - e - 3 * u1, e + 2 * u1, e + 2 * u1, '#120c1a'); W.rect(d.x - e / 2, d.top - e - 2 * u1, e, e, '#3ecf8e'); } }
     /* the arrow goes while a shot is up: the ball is where it was */
-    if (md && playing && !IN.holding) W.tri(md.x, md.top - 3 + (REDUCED ? 0 : Math.round(Math.sin(performance.now() / 180))), 5, '#ffd166');
+    if (md && playing && !IN.holding) W.tri(md.x, md.top - 3 * W.u + (REDUCED ? 0 : Math.round(Math.sin(performance.now() / 180) * W.u)), 5, '#ffd166');
     /* the man you would pass to, off the side of the picture: a flag at the edge says where */
     var td = tg && drawn['off' + tg];
     if (tg && (!td || td.x < 4 || td.x > Ly.w - 4)) {
-      var D = W3.dirs(cam), tm2 = by['off' + tg], left = (tm2.x - cam.x) * D.rx + (tm2.y - cam.y) * D.ry < 0, col2 = root.getAttribute('data-lane') || '#3ecf8e', fy = Math.round(clamp(td ? td.y - td.h * 0.5 : Ly.feet - 30, Ly.top / Ly.cell + 14, Ly.bot / Ly.cell - 14));
-      for (var z = -7; z <= 7; z++) { var ln = 8 - Math.abs(z); W.rect(left ? 2 : Ly.w - 2 - ln - 1, fy + z, ln + 1, 1, '#120c1a'); if (ln > 2) W.rect(left ? 3 : Ly.w - 2 - ln + 1, fy + z, ln - 2, 1, col2); }
+      var D = W3.dirs(cam), tm2 = by['off' + tg], left = (tm2.x - cam.x) * D.rx + (tm2.y - cam.y) * D.ry < 0, col2 = root.getAttribute('data-lane') || '#3ecf8e', fl = 7 * W.u, fy = Math.round(clamp(td ? td.y - td.h * 0.5 : Ly.feet - 30 * W.u, Ly.top / Ly.cell + fl * 2, Ly.bot / Ly.cell - fl * 2));
+      for (var z = -fl; z <= fl; z++) { var ln = fl + 1 - Math.abs(z); W.rect(left ? 2 : Ly.w - 2 - ln - 1, fy + z, ln + 1, 1, '#120c1a'); if (ln > 2) W.rect(left ? 3 : Ly.w - 2 - ln + 1, fy + z, ln - 2, 1, col2); }
       root.setAttribute('data-flag', left ? 'l' : 'r');
     } else root.removeAttribute('data-flag');
     meter(md);
@@ -1267,13 +1286,13 @@ function play(host, o){
   /* the shot meter, beside you while you hold */
   function meter(md){
     if (DEFM || !md || !(IN.holding || (phase === 'result' && resT < 0.35 && out && out.shooter === 0))) return;
-    var mh = Math.round(clamp(md.h * 0.62, 24, 90)), mw = Math.max(4, Math.round(mh / 9)), side = meterSide(md, mw), mx = Math.round(side < 0 ? md.x - md.h * 0.36 - mw : md.x + md.h * 0.36), my = Math.round(clamp(md.fy - md.h * 0.95, Ly.top / Ly.cell + 4, Ly.feet - mh)), pos = IN.holding ? IN.pos : (IN.relPos || 0), y = function(q){ return Math.round(my + mh * (1 - q)); };
-    mx = clamp(mx, 3, Ly.w - mw - 3);
-    W.rect(mx - 2, my - 2, mw + 4, mh + 4, '#120c1a'); W.rect(mx - 1, my - 1, mw + 2, mh + 2, '#f4f6fb'); W.rect(mx, my, mw, mh, '#1b2036');
+    var u2 = W.u, mh = Math.round(clamp(md.h * 0.62, 24 * u2, 90 * u2)), mw = Math.max(4, Math.round(mh / 9)), side = meterSide(md, mw), mx = Math.round(side < 0 ? md.x - md.h * 0.36 - mw : md.x + md.h * 0.36), my = Math.round(clamp(md.fy - md.h * 0.95, Ly.top / Ly.cell + 4, Ly.feet - mh)), pos = IN.holding ? IN.pos : (IN.relPos || 0), y = function(q){ return Math.round(my + mh * (1 - q)); };
+    mx = clamp(mx, 3 * u2, Ly.w - mw - 3 * u2);
+    W.rect(mx - 2 * u2, my - 2 * u2, mw + 4 * u2, mh + 4 * u2, '#120c1a'); W.rect(mx - u2, my - u2, mw + 2 * u2, mh + 2 * u2, '#f4f6fb'); W.rect(mx, my, mw, mh, '#1b2036');
     var z0 = HOLD_C - IN.zone, z1 = HOLD_C + IN.zone, c0 = HOLD_C - IN.zone * 0.3, c1 = HOLD_C + IN.zone * 0.3;
     W.rect(mx, y(pos), mw, my + mh - y(pos), '#7f8bb3');
     W.rect(mx, y(z1), mw, Math.max(1, y(z0) - y(z1)), '#3ecf8e'); W.rect(mx, y(c1), mw, Math.max(1, y(c0) - y(c1)), '#ffd166');
-    W.rect(mx - 2, y(pos) - 1, mw + 4, 3, '#120c1a'); W.rect(mx - 2, y(pos), mw + 4, 1, '#ffffff');
+    W.rect(mx - 2 * u2, y(pos) - u2, mw + 4 * u2, 3 * u2, '#120c1a'); W.rect(mx - 2 * u2, y(pos), mw + 4 * u2, u2, '#ffffff');
   }
 
   /* where the ball is this instant */
@@ -1397,13 +1416,13 @@ function play(host, o){
   /* the checks: the camera, and where it has everybody, the ball and the
      glass, in the screen's own pixels, in the frame that was just drawn. A man
      is [left, top, right, bottom, how tall in CSS pixels, the side we see (0
-     his back), how far off he is in feet]. */
+     his back), how far off he is in feet, how tall he was painted in cells]. */
   function view(){ var c = CAM || { x: 0, y: 0, f: 1, yaw: 0, h: 0 }, f0 = REDUCED ? c.f : Ly.man * W3.DIST / 6.6; return { z: c.f / f0, x: c.x, y: c.y, yaw: c.yaw, h: c.h, asked: !!ASKED, open: OPEN ? OPEN.k : 0, big: c.big || 1 }; }
   function still(){ var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.style.cssText = cv.style.cssText; try { c.getContext('2d').drawImage(cv, 0, 0); } catch (e) {} return c; }
   function look(){
     if (!SEEN) return { z: 1, x: 0, y: 0, yaw: 0, me: ME, men: {}, rim: null, hoop: null, ball: null };
     var q = Ly.cell, men = {}, s = SEEN.hp.s, S1 = SEEN;
-    Object.keys(S1.drawn).forEach(function(id){ var d = S1.drawn[id]; men[id] = d ? [(d.x - d.h * 0.16) * q, (d.fy - d.h) * q, (d.x + d.h * 0.16) * q, d.fy * q].map(Math.round).concat([d.h * q / Ly.dpr, d.dir, +d.d.toFixed(2)]) : null; });
+    Object.keys(S1.drawn).forEach(function(id){ var d = S1.drawn[id]; men[id] = d ? [(d.x - d.h * 0.16) * q, (d.fy - d.h) * q, (d.x + d.h * 0.16) * q, d.fy * q].map(Math.round).concat([d.h * q / Ly.dpr, d.dir, +d.d.toFixed(2), d.ah]) : null; });
     var g1 = W3.project(S1.cam, -3, 4, 12.7), g2 = W3.project(S1.cam, 3, 4, 9);
     return { z: view().z, x: S1.cam.x, y: S1.cam.y, yaw: S1.cam.yaw, me: ME, men: men, rim: [Math.min(g1.x, g2.x) * q, Math.min(g1.y, g2.y) * q, Math.max(g1.x, g2.x) * q, Math.max(g1.y, S1.hp.y) * q].map(Math.round), hoop: [Math.round(S1.hp.x * q), Math.round(S1.hp.y * q)], ball: S1.ball && S1.ball.px != null ? [Math.round(S1.ball.px * q), Math.round(S1.ball.py * q)] : null };
   }
@@ -1480,9 +1499,16 @@ function warmList(K, DEFM, h){
        on the run, your side jogging to its spots */
     add(K.def, ST, [4, 3, 5], [0.8, 0.52, 0.42, 0.62]); add(mate, ['stand', 'ready'].concat(JOG), [4, 3, 5], [0.52, 0.42, 0.34]); add(K.me, DRUN.slice(0, 6), [1, 7, 2, 6], [1]); add(K.def, RUN, [4, 3, 5, 0], [0.42, 0.52, 0.8]); add(mate, RUN, [0, 1, 7], [0.42, 0.52]);
   }
+  /* and then the half step after every stride in it */
+  out.slice().forEach(function(q){ var nx = CM.next(q[1]); if (nx) out.push([q[0], nx, q[2], q[3]]); });
   return out;
 }
-function warmSome(l, ms){ var t = performance.now() + ms; while (l.length) { var q = l.shift(); W3.manArt(q[0], q[1], q[2], q[3]); if (performance.now() >= t) return; } }
+/* the worker takes the whole list if there is one; gives how many are left */
+function warmSome(l, ms){
+  var n = W3.ahead(l.length ? l.splice(0) : null); if (n >= 0) return n;
+  var t = performance.now() + ms; while (l.length) { var q = l.shift(); W3.manArt(q[0], q[1], q[2], q[3]); if (performance.now() >= t) break; }
+  return l.length;
+}
 /* THE BUILDING IS PAINTED WHILE THE CARD IS READ, only in the time a frame has
    left over, a few rows at a go. The press paints what is left, if anything
    is, behind "Your ball", before the clock starts. */

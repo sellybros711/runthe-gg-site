@@ -7,7 +7,7 @@
 import * as THREE from './three.min.js?v=1';
 import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE, W, Zof } from './props.js?v=50';
 import { ART } from './art.js?v=43';
-import { canvasTex } from './room.js?v=94';
+import { canvasTex } from './room.js?v=102';
 import { wallSpot, facing } from './pieces.js?v=50';
 import { placeOf } from './map.js?v=51';
 import { late } from './late.js?v=1';
