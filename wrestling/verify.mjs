@@ -138,6 +138,11 @@ const exe = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome'].find(p=>fs.ex
 const browser = await chromium.launch(exe ? {executablePath:exe} : {});
 const fresh = async (url)=>{
   const page = await browser.newPage({viewport:{width:1200,height:900}});
+  /* The suite tests what happens, not how it looks, and both renderers stage the
+     same beats. Full resolution 3D in software WebGL roughly doubles the run, so
+     the suite draws with the pixel renderer; ring3d/check.mjs plays a real match
+     in Smooth, the default. */
+  await page.addInitScript(()=>{ window.RTR_GFX='retro'; });
   const errs = [];
   page.on('pageerror', e=>errs.push(String(e)));
   /* The page pulls its display face from fonts.googleapis.com. A sandbox with no
@@ -352,6 +357,106 @@ section('a belt never moves on a DQ or a count-out');
 }
 
 /* ---------- 4b. the first night ---------- */
+section('a new world every career (story mode)');
+{
+  const {page, errs} = await fresh(URL+'/wrestling/');
+  const r = await page.evaluate(async ()=>{
+    const snap=()=>JSON.stringify([PROMOS.map(p=>p.name+'|'+p.short), CHARS.map(c=>c.name+'|'+c.nick), BELT_CONFIG.gcw, PPV_ROTATION.cwf, BOOKERS.gcw.name]);
+    const orig=snap(), origLook=JSON.stringify(CHARS[0].look);
+    const make=(div,home,size)=>{ go('start'); doStartCreate(); $('cDiv').value=div; $('cHome').value=home; $('cSize').value=size; originLook(); finishCreate(); closeModal(); };
+    make('women','jp','cruiser'); const a=snap(), spec=JSON.stringify(G.world2), build=G.w.look.build, ae=G.w.attrs.ae;
+    const womenTops=CHARS.every(c=>['tank','crop','bodysuit','singlet','vest','jacket','hoodie','gi','harness'].includes(c.look.attire));
+    const beard=CHARS.some(c=>['beard','stache','goatee','mutton','handlebar','fullbeard'].includes(c.look.face));
+    const indieHome=PROMOS.filter(p=>p.tier==='indie').every(p=>/Japan/.test(p.region));
+    const names=new Set(CHARS.map(c=>c.name)).size===CHARS.length;
+    const pron=genderText('He threw him into his corner.');
+    save(); G=null; continueCareer(); const again=snap();
+    eraseCareer(); make('men','rust','super'); const b=snap(), build2=G.w.look.build, pron2=genderText('He threw him.');
+    // a save from before story mode has no world spec and keeps the world it began in
+    delete G.world2; save(); G=null; continueCareer(); const old=snap(), oldLook=JSON.stringify(CHARS[0].look);
+    return {changed:a!==orig, stable:a===again, differs:a!==b, spec, build, build2, ae, womenTops, beard, indieHome, names, pron, pron2,
+      restored:old===orig && oldLook===origLook};
+  });
+  r.changed ? ok('a new career builds a new world') : bad('a new career kept the shipped world');
+  r.stable ? ok('the world is the same when that career loads again') : bad('the world changed on reload');
+  r.differs ? ok('the next career gets a different world') : bad('two careers got the same world');
+  r.restored ? ok('a save from before story mode keeps the original cast and promotions') : bad('an old save lost its world');
+  r.names ? ok('every name in the cast is unique') : bad('two of the cast share a name');
+  (r.womenTops && !r.beard) ? ok('the women\'s division cast is dressed for it') : bad('women\'s division looks: tops '+r.womenTops+', beard '+r.beard);
+  r.indieHome ? ok('the first rung is in your home scene') : bad('the indies are not where you are from');
+  (r.build==='lean' && r.build2==='heavy') ? ok('size sets the build: '+r.build+', '+r.build2) : bad('size did not set the build: '+r.build+', '+r.build2);
+  (r.pron==='She threw her into her corner.' && r.pron2==='He threw him.') ? ok('the division sets the pronouns') : bad('pronouns: '+r.pron+' / '+r.pron2);
+  errs.length ? bad('page errors: '+errs.slice(0,3).join(' | ')) : ok('no page errors');
+  await page.close();
+}
+
+section('the career is told in chapters');
+{
+  const {page, errs} = await fresh(URL+'/wrestling/');
+  const r = await page.evaluate(()=>{
+    const run=(size,home)=>{ go('start'); doStartCreate(); $('cSize').value=size; $('cHome').value=home; finishCreate(); closeModal(); try{ endTour(); }catch(_){}
+      const rngBefore=RNG; const ids=[]; let first=null, bad=null;
+      for(let i=0;i<200 && !G.car.retired;i++){ bookWeek(); const bk=G.car.booking; if(bk&&bk.type==='match'){ const m=simMatch(bk.o); applyMatch(bk.o,m); } else advanceWeek(); MOMENT_Q=[];
+        const ch=G.car.chapter; if(ch){ if(!first) first=ch.id; if(ids[ids.length-1]!==ch.id+':'+ch.n) ids.push(ch.id+':'+ch.n);
+          const t=chapGoalText(ch); if(!t || /undefined|NaN/.test(t+chapLine(ch))) bad=ch.id+' '+t; } }
+      return {first, ids, bad, strip:/Chapter \d+/.test(chapStrip())}; };
+    const a=run('cruiser','rust'); eraseCareer(); const b=run('super','jp');
+    return {a,b};
+  });
+  (r.a.first==='dayone' && r.b.first==='dayone') ? ok('every career opens on Day One') : bad('first chapter: '+r.a.first+' / '+r.b.first);
+  (r.a.ids.length>=5 && r.b.ids.length>=5) ? ok('chapters keep coming: '+r.a.ids.length+' and '+r.b.ids.length+' in two careers') : bad('too few chapters: '+r.a.ids.join(',')+' | '+r.b.ids.join(','));
+  (r.a.ids.slice(1).join()!==r.b.ids.slice(1).join()) ? ok('two careers take different roads') : bad('two careers told the same story: '+r.a.ids.join(','));
+  (!r.a.bad && !r.b.bad) ? ok('every goal and line reads clean') : bad('a chapter reads wrong: '+(r.a.bad||r.b.bad));
+  (r.a.strip && r.b.strip) ? ok('the hub shows the chapter') : bad('no chapter strip on the hub');
+  errs.length ? bad('page errors: '+errs.slice(0,3).join(' | ')) : ok('no page errors');
+  await page.close();
+}
+
+section('the week plays like a TV show');
+{
+  const {page, errs} = await fresh(URL+'/wrestling/');
+  const r = await page.evaluate(async ()=>{
+    quickStart(); closeModal(); try{ endTour(); }catch(_){}
+    const out={};
+    for(let i=0;i<40 && !(G.car.booking&&G.car.booking.type==='match');i++){ advanceWeek(); bookWeek(); }
+    out.match = !!(G.car.booking && G.car.booking.type==='match');
+    // the year's briefing may already be on the air: a player taps it away first
+    for(let i=0;i<10 && document.getElementById('tvBack').classList.contains('open');i++){ document.getElementById('tvSkip').click(); await new Promise(r=>setTimeout(r,50)); }
+    const rngBefore=RNG; let ran=false;
+    tvShow('match', ()=>{ ran=true; });
+    out.open = $('tvBack').classList.contains('open');
+    out.title = $('tvT').textContent;
+    out.rngSame = RNG===rngBefore;                          // the show never rolls the career's dice
+    const card = G.car.booking._card || [];
+    out.cardN = card.length;
+    // tap through every beat; the last tap hands off to the night
+    for(let i=0;i<60 && !ran;i++){ $('tvBack').click(); await new Promise(r=>setTimeout(r,60)); }
+    // handed off, and the show itself is off the air (the year's briefing may follow it onto the hub)
+    out.handed = ran && TV_KIND!=='show';
+    out.dbg = {ran, open:$('tvBack').classList.contains('open'), kind:TV_KIND, pend:TV_PENDING, k:$('tvK').textContent, t:$('tvT').textContent, scene:$('sceneBack').classList.contains('open'), scr:G.screen};
+    // the result names the matches the open announced
+    const o=G.car.booking.o; const res=simMatch(o); applyMatch(o,res); renderMatch(o,res);
+    const html=$('mBody').innerHTML;
+    out.named = card.every(([a,b])=>html.includes(charById(a).name) && html.includes(charById(b).name));
+    // Skip ends it at once; a dark week's show ends the week
+    for(let i=0;i<10 && document.getElementById('tvBack').classList.contains('open');i++){ document.getElementById('tvSkip').click(); await new Promise(r=>setTimeout(r,50)); }
+    G.car._briefPending=false;
+    G.car.booking={type:'dark'}; let ran2=false; tvShow('dark', ()=>{ ran2=true; });
+    for(let i=0;i<20 && !ran2;i++){ $('tvSkip').click(); await new Promise(r=>setTimeout(r,60)); }
+    out.skip = ran2 && TV_KIND!=='show';
+    return out;
+  });
+  r.match ? ok('a match week came up') : bad('no match week to test');
+  (r.open && r.title) ? ok(`the show opens: "${r.title}"`) : bad('the show did not open');
+  r.rngSame ? ok('the show open draws nothing from the career stream') : bad('the show open moved the career stream');
+  (r.cardN>=1) ? ok(`tonight's card has ${r.cardN} other match(es)`) : bad('no card announced');
+  r.handed ? ok('tapping through hands off to the night') : bad('the show never handed off: '+JSON.stringify(r.dbg));
+  r.named ? ok('the result names the matches the open announced') : bad('the result named a different undercard');
+  r.skip ? ok('Skip ends the show at once') : bad('Skip did not end the show');
+  errs.length ? bad('page errors: '+errs.slice(0,3).join(' | ')) : ok('no page errors');
+  await page.close();
+}
+
 section('the first night is a show, not a sheet');
 {
   const {page, errs} = await fresh(URL+'/wrestling/');
@@ -394,6 +499,11 @@ section('the first night is a show, not a sheet');
       else break;
     }
     await new Promise(r=>setTimeout(r,1400));
+    // the debrief is a guide, so it waits behind a button on the result
+    out.autoOpened = !!(G.car.coachSeen && G.car.coachSeen.firstNight);
+    const fnb=document.querySelector('#mHead .fnbtn'); out.fnBtn=!!fnb;
+    closeModal(); if(fnb) fnb.click();
+    await new Promise(r=>setTimeout(r,300));
     out.debrief = !!(G.car.coachSeen && G.car.coachSeen.firstNight);
     out.modalTitle = (document.getElementById('modalTitle')||{}).textContent||'';
     out.modalOpen = document.getElementById('modalBack').classList.contains('open');
@@ -402,8 +512,14 @@ section('the first night is a show, not a sheet');
     out.movedStrip = !!document.querySelector('#mBody .moved');
     closeModal(); leaveResult();
     await new Promise(r=>setTimeout(r,400));
-    out.dirtTitle = (document.getElementById('modalTitle')||{}).textContent||'';
-    out.dirtHead = (document.querySelector('#modalBody .dirt-head')||{}).textContent||'';
+    // the morning after is the post-show: the pundit's headline on the show's stage
+    out.dirtOpen = document.getElementById('tvBack').classList.contains('open');
+    out.dirtTitle = (document.getElementById('tvK')||{}).textContent||'';
+    out.dirtHead = (document.getElementById('tvT')||{}).textContent||'';
+    await new Promise(r=>setTimeout(r,2500));
+    out.dirtWaits = document.getElementById('tvBack').classList.contains('open');   // words to read wait for the tap
+    document.getElementById('tvBack').click(); await new Promise(r=>setTimeout(r,200));
+    out.dirtDone = !document.getElementById('tvBack').classList.contains('open') && G.screen==='career';
     return out;
   });
   if(errs.length) bad('first night page errors: '+errs.slice(0,2).join(' | '));
@@ -414,9 +530,11 @@ section('the first night is a show, not a sheet');
     (!r.nonTitleBanner) ? ok('no non-title banner on the debut') : bad('debut sheet shows the non-title banner');
   }
   (r.sceneTag==='YOUR FIRST NIGHT') ? ok('the night-one scene plays at the curtain') : bad('night-one scene did not play: '+r.sceneTag);
-  (r.debrief && r.modalOpen && /first night/i.test(r.modalTitle)) ? ok('the first-result debrief opened') : bad('no first-result debrief: '+JSON.stringify({debrief:r.debrief, open:r.modalOpen, title:r.modalTitle, skip:r.skipErr}));
+  (!r.autoOpened && r.fnBtn) ? ok('the first-result debrief waits behind a button') : bad('the debrief opened by itself or has no button: '+JSON.stringify({auto:r.autoOpened, btn:r.fnBtn}));
+  (r.debrief && r.modalOpen && /first night/i.test(r.modalTitle)) ? ok('the button opens the first-result debrief') : bad('no first-result debrief: '+JSON.stringify({debrief:r.debrief, open:r.modalOpen, title:r.modalTitle, skip:r.skipErr}));
   (r.moved && r.movedStrip) ? ok('the result carries what moved (7 rows) and renders the strip') : bad('what-moved missing: '+JSON.stringify({moved:r.moved, strip:r.movedStrip}));
-  (/dirt sheet/i.test(r.dirtTitle) && r.dirtHead) ? ok(`Continue opens the dirt sheet: "${r.dirtHead}"`) : bad('no dirt sheet after Continue: '+JSON.stringify({title:r.dirtTitle}));
+  (r.dirtOpen && r.dirtTitle && r.dirtHead) ? ok(`Continue opens the post-show: ${r.dirtTitle}: "${r.dirtHead}"`) : bad('no post-show after Continue: '+JSON.stringify({open:r.dirtOpen,title:r.dirtTitle}));
+  (r.dirtWaits && r.dirtDone) ? ok('the headline waits for the tap, then the hub') : bad('the post-show did not wait or did not hand off: '+JSON.stringify({waits:r.dirtWaits, done:r.dirtDone}));
   await page.close();
 }
 
@@ -1730,6 +1848,7 @@ section('a keyboard reaches every choice');
     const big=[...document.querySelectorAll('#s-career button.big')].find(b=>b.offsetWidth>0); if(big) big.click();
     const t=Date.now(); let opt=null;
     while(Date.now()-t<8000){ await new Promise(r=>setTimeout(r,100)); try{ closeModal(); }catch(_){}
+      const tv=document.querySelector('#tvBack.open'); if(tv) tv.click();                    // tap through the show open
       document.getElementById('sceneBack') && document.getElementById('sceneBack').click();   // finish the typing
       opt=document.querySelector('#sceneBack.open #sceneOpts:not(.pending) .scene-opt'); if(opt) break; }
     if(!opt) return {noScene:true};

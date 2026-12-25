@@ -19,7 +19,8 @@
    the game is drawn in, and a phone draws a tenth of the pixels it would at
    full resolution. */
 import * as THREE from '../../assets/vendor/three-0.180.0/three.module.min.js';
-import { Wrestler, lookOf } from './rig.js?v=1';
+import { Wrestler, lookOf, SMOOTH } from './rig.js?v=4';
+import { RoomEnvironment } from '../../assets/vendor/three-0.180.0/addons/environments/RoomEnvironment.js';
 import { POSES, STAND, get as getPose, lerpPose, alive, ease as EASE, LYING } from './poses.js?v=1';
 import { pick } from './moves.js?v=1';
 import { HALF, POST, APRON, FLOOR, ROPES, CORNERS } from './dims.js?v=1';
@@ -60,7 +61,15 @@ class Sparks {
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
     g.setAttribute('size', new THREE.BufferAttribute(this.size, 1));
-    const m = new THREE.ShaderMaterial({
+    this.fade = new Float32Array(n); g.setAttribute('fade', new THREE.BufferAttribute(this.fade, 1));
+    /* Retro: hard square pixels. Smooth: a soft round point with a hot core that
+       fades out over its life, so a spark glints and the dust drifts away. */
+    const m = SMOOTH ? new THREE.ShaderMaterial({
+      vertexColors: true, transparent: true, depthWrite: false,
+      uniforms: { scale: { value: 300 } },
+      vertexShader: 'attribute float size; attribute float fade; varying vec3 vC; varying float vF; uniform float scale; void main(){ vC = color; vF = fade; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * 1.6 * scale / -mv.z; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'varying vec3 vC; varying float vF; void main(){ vec2 q = gl_PointCoord - 0.5; float d = length(q) * 2.0; if (d > 1.0) discard; float a = smoothstep(1.0, 0.0, d) * vF; vec3 c = mix(vC, vec3(1.0), smoothstep(0.45, 0.0, d) * 0.5); gl_FragColor = vec4(c, a); }',
+    }) : new THREE.ShaderMaterial({
       vertexColors: true, transparent: true, depthWrite: false,
       uniforms: { scale: { value: 300 } },
       vertexShader: 'attribute float size; varying vec3 vC; uniform float scale; void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * scale / -mv.z; gl_Position = projectionMatrix * mv; }',
@@ -89,9 +98,33 @@ class Sparks {
       this.vel[i * 3] *= 0.985; this.vel[i * 3 + 2] *= 0.985;
       if (this.pos[i * 3 + 1] < 0.02 && Math.abs(this.pos[i * 3]) < HALF + 1.6 && Math.abs(this.pos[i * 3 + 2]) < HALF + 1.6) { this.pos[i * 3 + 1] = 0.02; this.vel[i * 3 + 1] *= -0.3; }
       if (this.life[i] <= 0) this.size[i] = 0;
+      this.fade[i] = this.max[i] > 0 ? Math.max(0, Math.min(1, this.life[i] / this.max[i] * 1.6)) : 0;
     }
-    const g = this.points.geometry; g.attributes.position.needsUpdate = true; g.attributes.size.needsUpdate = true; g.attributes.color.needsUpdate = true;
+    const g = this.points.geometry; g.attributes.fade.needsUpdate = true; g.attributes.position.needsUpdate = true; g.attributes.size.needsUpdate = true; g.attributes.color.needsUpdate = true;
   }
+}
+
+/* A pose with life in it. On top of alive()'s breathing: the recoil of the
+   last blow (the chest and the head snap back and come home), and, for a body
+   standing on its own between moves, a weight shift, a sway and a look round,
+   with a fighter's bounce in the ready stance. All of it is a function of the
+   figure's own clock, so a frame is still the same frame every run. */
+function live(P, fig, hurt, idle) {
+  const R = alive(P, fig.phase, hurt);
+  const rc = fig.recoil || 0;
+  if (rc > 0.002) {
+    R.cr = [R.cr[0] - rc * 0.28, R.cr[1], R.cr[2] + rc * 0.06 * (fig.side || 1)];
+    R.hr = [(R.hr ? R.hr[0] : 0) - rc * 0.4, R.hr ? R.hr[1] : 0, R.hr ? R.hr[2] : 0];
+  }
+  if (idle && P.pl > 0.5 && !hurt) {
+    const ph = fig.phase + (fig.side || 1) * 1.7;
+    R.p = [R.p[0] + Math.sin(ph * 1.05) * 0.03, R.p[1], R.p[2]];
+    R.pr = [R.pr ? R.pr[0] : 0, (R.pr ? R.pr[1] : 0) + Math.sin(ph * 0.5) * 0.04, (R.pr ? R.pr[2] : 0) + Math.sin(ph * 1.05) * 0.025];
+    R.cr = [R.cr[0], R.cr[1] + Math.sin(ph * 0.6 + 1) * 0.05, R.cr[2]];
+    R.hr = [R.hr ? R.hr[0] : 0, (R.hr ? R.hr[1] : 0) + Math.sin(ph * 0.42 + 2) * 0.1, R.hr ? R.hr[2] : 0];
+    if (fig.poseName === 'ready') R.p = [R.p[0], R.p[1] - (0.5 + 0.5 * Math.sin(ph * 5.2)) * 0.014, R.p[2]];
+  }
+  return R;
 }
 
 /* ------------------------------------------------------------- a figure */
@@ -148,7 +181,7 @@ class Fig {
       }
     }
     this.cur = P;
-    this.applyNow(alive(P, this.phase, this.hurt));
+    this.applyNow(live(P, this, this.hurt, !this.from));
     /* HELD IS HELD. The engine's own routines (a triple threat steal, over the top
        in a rumble) put a body in held or vert with a height in pixels. A body
        cannot hang in the air by itself, so it hangs off whoever is lifting it:
@@ -175,6 +208,55 @@ class Fig {
   }
 }
 
+/* ------------------------------------------------------------- the finish
+   Smooth renders the scene into a high dynamic range target and finishes it in
+   three cheap passes: a bright pass at half size, a two way blur (the bloom:
+   the house lights, the screen, the flashes and the sparks glow), and a
+   composite that adds the bloom, a soft vignette and a fine film grain, then
+   tone maps (ACES) and encodes. A device that cannot keep up loses the bloom
+   before it loses resolution. */
+const FS_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+class Finish {
+  constructor(r) {
+    this.r = r;
+    const mk = (w, h, ms) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: ms || 0, depthBuffer: !!ms });
+    this.scene = mk(2, 2, 4); this.a = mk(1, 1); this.b = mk(1, 1);
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false;
+    this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.bright = new THREE.ShaderMaterial({ uniforms: { tMap: { value: null }, uThr: { value: 0.9 } }, vertexShader: FS_VS, toneMapped: false, depthTest: false, depthWrite: false,
+      fragmentShader: 'uniform sampler2D tMap; uniform float uThr; varying vec2 vUv; void main(){ vec3 c = texture2D(tMap, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(uThr, uThr + 0.6, l), 1.0); }' });
+    this.blur = new THREE.ShaderMaterial({ uniforms: { tMap: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: FS_VS, toneMapped: false, depthTest: false, depthWrite: false,
+      fragmentShader: 'uniform sampler2D tMap; uniform vec2 uDir; varying vec2 vUv; void main(){ vec3 c = texture2D(tMap, vUv).rgb * 0.227; c += (texture2D(tMap, vUv + uDir * 1.38).rgb + texture2D(tMap, vUv - uDir * 1.38).rgb) * 0.316; c += (texture2D(tMap, vUv + uDir * 3.23).rgb + texture2D(tMap, vUv - uDir * 3.23).rgb) * 0.07; gl_FragColor = vec4(c, 1.0); }' });
+    this.comp = new THREE.ShaderMaterial({ uniforms: { tMap: { value: null }, tBloom: { value: null }, uBloom: { value: 0.55 }, uTime: { value: 0 } }, vertexShader: FS_VS, toneMapped: true, depthTest: false, depthWrite: false,
+      fragmentShader: `uniform sampler2D tMap; uniform sampler2D tBloom; uniform float uBloom; uniform float uTime; varying vec2 vUv;
+        float gh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime) * 43758.5453); }
+        void main(){ vec3 c = texture2D(tMap, vUv).rgb + texture2D(tBloom, vUv).rgb * uBloom;
+          vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * 0.55;
+          gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          gl_FragColor.rgb += (gh(vUv * 913.0) - 0.5) * 0.018;
+        }` });
+    this.on = true;
+  }
+  size(w, h) { this.scene.setSize(w, h); const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1); this.a.setSize(hw, hh); this.b.setSize(hw, hh); this.hw = hw; this.hh = hh; }
+  pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qs, this.qc); }
+  render(scene, cam, t) {
+    const r = this.r;
+    r.setRenderTarget(this.scene); r.render(scene, cam); this.calls = r.info.render.calls;
+    if (this.on) {
+      this.bright.uniforms.tMap.value = this.scene.texture; this.pass(this.bright, this.a);
+      for (let i = 0; i < 2; i++) {
+        this.blur.uniforms.tMap.value = this.a.texture; this.blur.uniforms.uDir.value.set((i + 1) / this.hw, 0); this.pass(this.blur, this.b);
+        this.blur.uniforms.tMap.value = this.b.texture; this.blur.uniforms.uDir.value.set(0, (i + 1) / this.hh); this.pass(this.blur, this.a);
+      }
+    }
+    this.comp.uniforms.tMap.value = this.scene.texture; this.comp.uniforms.tBloom.value = this.a.texture;
+    this.comp.uniforms.uBloom.value = this.on ? 0.42 : 0; this.comp.uniforms.uTime.value = (t || 0) % 100;
+    this.pass(this.comp, null);
+  }
+}
+
 /* ------------------------------------------------------------- the stage */
 export class Stage {
   constructor(host, opts = {}) {
@@ -182,13 +264,25 @@ export class Stage {
     this.speed = 1; this.lines = opts.lines || 280;
     const cv = document.createElement('canvas');
     cv.className = 'r3d-canvas';
-    cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none;z-index:2;';
+    /* Retro is the pixel framebuffer scaled up hard edged. Smooth (the default)
+       draws at the screen's own resolution, antialiased, with soft shadows, a
+       filmic tone curve and the room's reflections on skin, gear and steel. */
+    this.smooth = SMOOTH;
+    cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;' + (SMOOTH ? '' : 'image-rendering:pixelated;image-rendering:crisp-edges;') + 'pointer-events:none;z-index:2;';
     host.appendChild(cv); this.canvas = cv;
-    const r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: false, powerPreference: 'high-performance' });
+    const r = new THREE.WebGLRenderer({ canvas: cv, antialias: SMOOTH, alpha: false, powerPreference: 'high-performance' });
     r.outputColorSpace = THREE.SRGBColorSpace;
-    r.shadowMap.enabled = opts.quality !== 'low'; r.shadowMap.type = THREE.BasicShadowMap; r.toneMapping = THREE.NoToneMapping;
+    if (SMOOTH) {
+      r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+      r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
+    } else { r.shadowMap.enabled = opts.quality !== 'low'; r.shadowMap.type = THREE.BasicShadowMap; r.toneMapping = THREE.NoToneMapping; }
     this.r = r;
     this.scene = new THREE.Scene();
+    if (SMOOTH) {
+      try { this.finish = new Finish(r); } catch (e) { console.warn('ring3d: no finish', e); this.finish = null; }
+      try { const pm = new THREE.PMREMGenerator(r); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.45; pm.dispose(); }
+      catch (e) { console.warn('ring3d: no environment', e); }
+    }
     this.scene.background = new THREE.Color('#0b0a10');
     this.cam = new THREE.PerspectiveCamera(34, 1, 0.5, 400);
     this.figGroup = new THREE.Group(); this.scene.add(this.figGroup);
@@ -214,8 +308,8 @@ export class Stage {
   async setArena(theme, name, opts = {}) {
     if (this.arena) { this.scene.remove(this.arena.group); this.arena.dispose(); this.arena = null; }
     try {
-      const mod = await import('./arena.js?v=1');
-      this.arena = mod.buildArena(theme, { name, cage: !!opts.cage, quality: this.opts.quality || 'high' });
+      const mod = await import('./arena.js?v=3');
+      this.arena = mod.buildArena(theme, { name, cage: !!opts.cage, quality: this.opts.quality || 'high', smooth: SMOOTH });
       this.scene.add(this.arena.group);
       this.arena.setCage(!!this.cageOn); this.arena.hangPrize(this.prize || null);
       if (this.arena.fog) { this.scene.fog = new THREE.Fog(this.arena.fog.color, this.arena.fog.near, this.arena.fog.far); this.scene.background = new THREE.Color(this.arena.fog.color); }
@@ -232,8 +326,12 @@ export class Stage {
 
   resize() {
     const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight);
-    const pr = Math.min(1, this.lines / h);
+    // Retro: about 280 lines whatever the screen. Smooth: the screen's own pixels,
+    // capped so a phone's 3x screen does not draw nine times the work
+    const dpr = (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1;
+    const pr = SMOOTH ? Math.min(dpr, this.opts.quality === 'low' ? 1.5 : 2) * (this.resScale || 1) : Math.min(1, this.lines / h);
     this.r.setPixelRatio(pr); this.r.setSize(w, h, false);
+    if (this.finish) this.finish.size(Math.max(1, Math.round(w * pr)), Math.max(1, Math.round(h * pr)));
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     this.sparks.points.material.uniforms.scale.value = h * pr / (2 * Math.tan(this.cam.fov * PI / 360));
   }
@@ -373,7 +471,7 @@ export class Stage {
     const free = (key) => job.toWorld(key.x, key.y || 0, key.z || 0);
     /* grounded keys stand on their own root; a body held or in the air has no floor */
     actor.w.floorY = (a.on || b.on || (a.y || 0) > 0.6 || (b.y || 0) > 0.6) ? -99 : 0;
-    actor.w.apply(alive(P, actor.phase, 0));
+    actor.w.apply(live(P, actor, 0, false));
     const yw = job.yawW(yaw);
     let pos;
     const attached = (key) => {
@@ -391,7 +489,7 @@ export class Stage {
     /* a blend out of a lift is on the canvas before its keys say so: once the
        body is down there, its floor comes back (the pelvis does not move, so the
        position worked out off it still holds) */
-    if (actor.w.floorY < -50 && pos.y < 0.6) { actor.w.floorY = -pos.y; actor.w.apply(alive(P, actor.phase, 0)); }
+    if (actor.w.floorY < -50 && pos.y < 0.6) { actor.w.floorY = -pos.y; actor.w.apply(live(P, actor, 0, false)); }
     actor.pos.copy(pos); actor.yaw = yw; actor.roll = 0;
     actor.cur = P;
     actor.w.root.position.copy(pos); actor.w.root.rotation.set(0, yw, 0, 'YXZ');
@@ -407,7 +505,7 @@ export class Stage {
         const k0 = keys[0], P = lerpPose(pre.pose, keyPose(k0), u);
         const tp = job.toWorld(k0.x, k0.y || 0, k0.z || 0);
         fig.pos.lerpVectors(pre.pos, tp, u); fig.yaw = angLerp(pre.yaw, job.yawW(k0.yaw), u);
-        fig.applyNow(alive(P, fig.phase, 0)); fig.cur = P;
+        fig.applyNow(live(P, fig, 0, false)); fig.cur = P;
       }
       return;
     }
@@ -447,6 +545,10 @@ export class Stage {
   /* ---------- effects ---------- */
   impactAt(fig, power = 1) {
     if (!fig || !fig.w) return;
+    fig.recoil = Math.min(1.4, (fig.recoil || 0) + 0.55 + power * 0.25);
+    /* the hit-stop: the picture all but holds for a beat as the blow lands, the
+       way a fighting game sells contact. Short, so the engine's timers never notice. */
+    if (this.timeScale > 0.2) { this.timeScale = 0.06; this.slowUntil = Math.max(this.slowUntil, this.clock + 0.05 + power * 0.025); }
     const p = fig.w.point('chest');
     const n = 10 + power * 10;
     this.sparks.emit(p, n, { colors: ['#fff6cf', '#ffd34a', '#ff8a3a', '#ffffff'], speed: 7 + power * 3, life: 0.35, size: 0.26, grav: 4 });
@@ -506,6 +608,8 @@ export class Stage {
     const c = this.cam;
     if (this.camFixed) { c.position.fromArray(this.camFixed.pos); c.lookAt(...this.camFixed.look); if (c.fov !== 34) { c.fov = 34; c.updateProjectionMatrix(); } return; }
     c.position.set(S.focus.x + Math.sin(S.yaw) * S.dist, S.focus.y + S.height, S.focus.z + Math.cos(S.yaw) * S.dist);
+    // a camera operator's hands: a slow drift, never a wobble
+    if (SMOOTH) { const t = this.clock; c.position.x += Math.sin(t * 0.53) * 0.12 + Math.sin(t * 1.31) * 0.04; c.position.y += Math.sin(t * 0.71 + 1) * 0.08; }
     if (this.shakeAmp > 0.001) {
       const a = this.shakeAmp * 0.35;
       c.position.x += (Math.random() - 0.5) * a; c.position.y += (Math.random() - 0.5) * a;
@@ -523,6 +627,18 @@ export class Stage {
        at render speed would fall behind them. Only the camera and the sparks
        take a small step, because they are the parts that jump. */
     const dt = Math.min(0.25, (now - this._last) / 1000); this._last = now;
+    /* Smooth adapts: a device that cannot hold the frame rate at full resolution
+       steps the resolution down (never below three quarters of a CSS pixel) and
+       back up when it can, so play stays fluid on a tired phone */
+    if (SMOOTH && this.canvas.isConnected && this.host.offsetWidth) {
+      this._ft = (this._ft == null ? dt : this._ft * 0.94 + dt * 0.06); this._adaptT = (this._adaptT || 0) + dt;
+      if (this._adaptT > 2) {
+        this._adaptT = 0; const rs = this.resScale || 1;
+        if (this._ft > 1 / 38 && this.finish && this.finish.on) { this.finish.on = false; }
+        else if (this._ft > 1 / 38 && rs > 0.5) { this.resScale = Math.max(0.5, rs * 0.8); this.resize(); }
+        else if (this._ft < 1 / 56 && rs < 1) { this.resScale = Math.min(1, rs * 1.15); this.resize(); }
+      }
+    }
     /* hidden: keep a move's clock running (the match is waiting on it) but draw nothing */
     if (!this.canvas.isConnected || !this.host.offsetWidth) { this.stepJob(dt * this.speed); return; }
     this.frame(dt);
@@ -532,13 +648,14 @@ export class Stage {
     const sdt = dt * this.speed * this.timeScale;
     this.clock += dt;
     this.stepJob(sdt);
-    for (const k in this.figs) this.figs[k].update(sdt);
+    for (const k in this.figs) { const f = this.figs[k]; if (f.recoil) f.recoil *= Math.exp(-dt * 7); f.update(sdt); }
     const vdt = Math.min(dt, 0.05);
     this.sparks.update(vdt);
     if (this.arena) this.arena.update(vdt, this.clock, this.mood);
     this.mood.flash *= Math.exp(-dt * 4);
     this.directCamera(vdt);
-    this.r.render(this.scene, this.cam);
+    if (this.finish) { this.finish.render(this.scene, this.cam, this.clock); this.sceneCalls = this.finish.calls; }
+    else { this.r.render(this.scene, this.cam); this.sceneCalls = this.r.info.render.calls; }
   }
 
   dispose() {
