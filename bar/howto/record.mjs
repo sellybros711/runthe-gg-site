@@ -52,13 +52,20 @@ async function open(view = VIEW) {
   await page.evaluate(async (src) => { const m = await import('/bar/' + src); window.__goal = () => m.goalOf(window.__bar.state(), window.__bar.ctx()); }, fs.readFileSync(path.join(OUT, '../main.js'), 'utf8').match(/sim\.js\?v=\d+/)[0]);
   return page;
 }
-/* the dry night, over the seeds, where `test(S, ctx)` holds soonest */
-function find(bar, test) {
+/* The dry night, over the seeds, where `test(S, ctx)` holds soonest. For a moment that is ours to act on (`arrive`) it has to hold
+   with the auto-player gone a little before it, as the page will have it, and still a second later. */
+const HANDS_OFF = 4;
+function holds(b, test, t) {
+  const ctx = makeCtx(b, CONFIG), S = startNight(b, CONFIG), bot = makeBot();
+  while (S.tick < t + 10) { if (S.tick < t - HANDS_OFF) bot(S, ctx); step(S, ctx); if (S.tick >= t && !test(S, ctx)) return false; }
+  return true;
+}
+function find(bar, test, arrive) {
   let best = null, cap = 6000;
-  for (let seed = 1; seed <= 60; seed++) {
+  for (let seed = 1; seed <= 200; seed++) {
     const b = upgradeBar({ ...structuredClone(bar), seed }, CONFIG), ctx = makeCtx(b, CONFIG), S = startNight(b, CONFIG), bot = makeBot();
     if (weatherOf(CONFIG, S.no, S.seed) !== 'clear') continue;
-    while (S.phase !== 'closed' && S.tick < cap) { bot(S, ctx); step(S, ctx); if (S.phase === 'service' && !S.trouble && !S.fight && test(S, ctx)) { best = { bar: { ...bar, seed }, tick: S.tick }; cap = S.tick; break; } }
+    while (S.phase !== 'closed' && S.tick < cap) { bot(S, ctx); step(S, ctx); if (S.phase === 'service' && !S.trouble && !S.fight && test(S, ctx) && (!arrive || holds(b, test, S.tick))) { best = { bar: { ...bar, seed }, tick: S.tick }; cap = S.tick; break; } }
   }
   if (!best) throw new Error('no night has the moment it wants');
   return best;
@@ -66,12 +73,12 @@ function find(bar, test) {
 /* the page, on that pub, held at that moment. `keep` leaves the auto-player at the bar. For a moment that
    is ours to act on (`arrive`) it steps back a little before, so it has started nothing. */
 async function openAt(bar, test, keep, view, arrive) {
-  const at = find(bar, test), page = await open(view);
-  await page.evaluate(([b, t, keep, arrive]) => {
+  const at = find(bar, test, arrive), page = await open(view);
+  await page.evaluate(([b, t, keep, arrive, off]) => {
     const B = window.__bar; B.load(b); B.auto(true); B.scale(16);
-    const look = () => { const k = B.state().tick; if (k >= t) { B.scale(0); if (!keep) B.auto(false); window.__hit = true; } else { if (k > t - 40) B.scale(1); if (arrive && k >= t - 4) B.auto(false); requestAnimationFrame(look); } };
+    const look = () => { const k = B.state().tick; if (k >= t) { B.scale(0); if (!keep) B.auto(false); window.__hit = true; } else { if (k > t - 40) B.scale(1); if (arrive && k >= t - off) B.auto(false); requestAnimationFrame(look); } };
     requestAnimationFrame(look);
-  }, [at.bar, at.tick, keep, arrive]);
+  }, [at.bar, at.tick, keep, arrive, HANDS_OFF]);
   await page.waitForFunction(() => window.__hit, null, { timeout: 600000, polling: 30 });
   return page;
 }
@@ -80,12 +87,6 @@ async function tap(page, sel) {
   const at = await page.evaluate(q => { const e = [...document.querySelectorAll(q)].find(x => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
   if (!at) throw new Error('nothing to tap at ' + sel);
   await page.touchscreen.tap(at[0], at[1]);
-}
-/* where on the screen some spots of the floor are. The crop is set round them, between the signs up top and the tray. */
-const screen = (page, spots) => page.evaluate(sp => sp.map(([x, y, h]) => window.__bar.project(x, y, h)), spots);
-function around(p, w = 300) {
-  const h = w * 4 / 3, mid = (k) => (Math.min(...p.map(q => q[k])) + Math.max(...p.map(q => q[k]))) / 2, fit = (v, n, lo, hi) => Math.max(lo, Math.min(hi - n, v - n / 2));
-  return { x: Math.round(fit(mid('x'), w, 0, VIEW.width)), y: Math.round(fit(mid('y'), h, 150, 556)), width: w, height: h };
 }
 /* The browser runs its own animations (a word floating up, a coin, a card sliding in) off the real clock, and a picture takes
    longer than a twelfth of a second to take. So each is held and moved on by hand with the rest. */
@@ -119,8 +120,6 @@ async function record(page, name, secs, clip, during, lead = 0) {
   return (at) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(dir, 'f' + String(Math.min(n - 1, Math.round(at * FPS))).padStart(3, '0') + '.png'), '-vf', 'scale=' + W + ':' + H + ':flags=lanczos', '-pix_fmt', 'yuvj420p', '-q:v', '5', path.join(OUT, name + '.jpg')]);
 }
 
-const pathLeft = (P) => { let d = 0, x = P.x, y = P.y; for (const [a, b] of P.path) { d += Math.hypot(a - x, b - y); x = a; y = b; } return d; };
-const goingTo = (S, k) => S.player.task && S.player.task.k === k && !S.player.task.verb && S.player.walking && S.player.x > 3.2 && pathLeft(S.player) > 2;   // out on the floor: the walk round the bar would be most of the clip
 const strangers = (S) => !S.patrons.some(p => p.who);   // a regular's hello can run off the edge of the picture
 const seated = (S) => S.patrons.filter(p => p.seat >= 0 && p.state !== 'in').length;
 /* the pour, the shop and a card fill the screen, so those are filmed on a shorter phone: all that matters is in the picture */
@@ -137,41 +136,57 @@ function thumb(page, from) {
     else if (down && f.fill >= f.good + 0.01) { await page.mouse.up(); down = false; done = true; }
   };
 }
-/* you, and the seat or the table you are on the way to */
-const between = (page) => page.evaluate(() => {
-  const B = window.__bar, S = B.state(), P = S.player, T = P.task, i = T.k === 'm' ? T.id : S.patrons.find(q => q.id === T.id).seat, s = B.ctx().seats[i];
-  return [[P.x, P.y, 1], s.mid ? [...s.mid, 1.6] : [s.x, s.y, 1.6]];
-});
+/* you behind the bar with nothing in hand and nothing on, and a guest across it from you */
+const free = (S) => { const P = S.player; return !P.at && !P.task && !P.walking && !P.tray.length && !P.dirty.length && !P.after && P.x < 2.2; };
+const across = (S, p, m = 2.5) => p.seat >= 0 && (p.place >= 0 || p.x < 4) && p.state === 'want' && Math.abs(p.y - S.player.y) < m;
+/* a guest's bubble, the one of its kind nearest to you, and a thing in the room by its name (`thingsOf` in touch.js) */
+async function tapNear(page, sel) {
+  const at = await page.evaluate(q => { const B = window.__bar, P = B.state().player, me = B.project(P.x, P.y, 1), E = [...document.querySelectorAll(q)].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); return E.sort((a, b) => Math.hypot(a[0] - me.x, a[1] - me.y) - Math.hypot(b[0] - me.x, b[1] - me.y))[0]; }, sel);
+  if (!at) throw new Error('nothing to tap at ' + sel);
+  await page.touchscreen.tap(at[0], at[1]);
+}
+async function tapThing(page, id) {
+  const t = await page.evaluate(id => window.__bar.things().find(t => t.id === id), id);
+  if (!t || t.x < 0 || t.y < 0 || t.x > VIEW.width || t.y > page.viewportSize().height) throw new Error('nothing on the screen called ' + id);
+  await page.touchscreen.tap(t.x, t.y);
+}
 
 const JOBS = {
-  /* on your way to a table with a hand up: the hand turns into what they want */
+  /* a hand up across the bar: a tap, and the hand turns into what they want */
   async order() {
-    const page = await openAt(EARLY, (S, ctx) => { if (!goingTo(S, 'p') || seated(S) < 4 || !strangers(S)) return false; const p = S.patrons.find(q => q.id === S.player.task.id), s = p && ctx.seats[p.seat]; return s && s.table && p.state === 'want' && S.patrons.filter(q => q.seat >= 0 && ctx.seats[q.seat].table === s.table && q.state === 'want' && !q.taken).length >= 3; });
-    (await record(page, 'order', 2.8, around(await screen(page, await between(page))), null, 1200))(1.2);
+    const page = await openAt(EARLY, (S) => free(S) && strangers(S) && seated(S) >= 3 && S.patrons.some(p => across(S, p) && !p.taken && p.place >= 0 && !S.patrons.some(q => q !== p && q.place >= 0 && Math.abs(q.y - p.y) < 2)) && S.patrons.filter(p => p.state === 'want').length === 1, false, SHORT, true);
+    (await record(page, 'order', 3, FLOOR, async (i) => { if (i === FADE + 5) await tapNear(page, '.bub.wave'); }, 1200))(0.7);
     return page;
   },
-  /* at the taps: a thumb on the button, up between the green rings */
+  /* the taps are lit: a tap on the guest, over to the tap, a thumb on the button, up between the green rings */
   async pour() {
-    const page = await openAt(EARLY, (S) => /^tap/.test(S.player.at || '') && !S.player.pouring && !S.player.tray.length && seated(S) >= 3, false, SHORT, true);
-    (await record(page, 'pour', 3.6, LOW, thumb(page, FADE + 2), 1500))(2);
+    const page = await openAt(EARLY, (S) => free(S) && strangers(S) && seated(S) >= 3 && S.patrons.some(p => across(S, p) && p.taken && !p.round && CONFIG.menu.family[CONFIG.drinks[p.want].line] === 'beer'), false, SHORT, true);
+    const pour = thumb(page, FADE + 6);
+    (await record(page, 'pour', 6, LOW, async (i) => { if (i === FADE + 5) await tapNear(page, '.bub:not(.wave):not(.tbl):not(.mess):not(.ride)'); await pour(i); }, 1200))(3.2);
     return page;
   },
-  /* a tray of drinks, walked to whoever ordered */
+  /* a round on the tray, handed over the bar, and carried back to the table */
   async serve() {
-    const page = await openAt(EARLY, (S, ctx) => S.player.tray.length >= 2 && strangers(S) && goingTo(S, 'p') && seated(S) >= 4 && (() => { const p = S.patrons.find(q => q.id === S.player.task.id); return p && p.taken && ctx.seats[p.seat] && S.player.tray.some(c => c.d === p.want); })());
-    (await record(page, 'serve', 3, around(await screen(page, await between(page))), null, 1200))(1);
+    const page = await openAt(EARLY, (S) => S.player.tray.length >= 2 && !S.player.at && S.player.task && S.player.task.k === 'p' && S.player.walking && strangers(S) && S.patrons.some(p => p.id === S.player.task.id && p.round && p.round.length <= S.player.tray.length), true, SHORT);
+    (await record(page, 'serve', 4.5, FLOOR, null, 1200))(1);
     return page;
   },
-  /* cash on a table and the empties under it, picked up in one walk */
+  /* cash on a table and the empties under it, all of it lit: a tap, and both are picked up in one walk */
   async bus() {
-    const page = await openAt(EARLY, (S, ctx) => goingTo(S, 'm') && strangers(S) && ctx.seats[S.player.task.id].table && seated(S) >= 3 && S.cash.some((c, i) => c && (i === S.player.task.id || ctx.seats[i].table === ctx.seats[S.player.task.id].table)), true);
-    (await record(page, 'bus', 3.5, around(await screen(page, await between(page))), null, 1200))(0.5);
+    let gone = 0, at = 0;   // nobody has given up on the line lately: the words for it would hang over the picture
+    const paid = (S, ctx) => ctx.seats.findIndex((s, i) => s.table && S.cash[i] && Math.hypot(s.x - S.player.x, s.y - S.player.y) < 4.2 && s.y < 7 && ctx.seats.some((q, j) => q.table === s.table && S.mess[j]));
+    const page = await openAt(EARLY, (S, ctx) => {
+      if (S.turned !== gone) { gone = S.turned; at = S.turned ? S.tick : 0; }
+      const P = S.player; return (!at || S.tick < at || S.tick - at > 50) && S.line.every(l => l.t > 8) && !P.at && !P.task && !P.walking && !P.tray.length && (P.x > 3 || P.y < 5.5) && strangers(S) && paid(S, ctx) >= 0;
+    }, false, SHORT, true);
+    const id = await page.evaluate(() => { const S = window.__bar.state(), Q = window.__bar.ctx().seats; return 't' + Q.find((s, i) => s.table && S.cash[i] && s.y < 7).table; });
+    (await record(page, 'bus', 4.5, FLOOR, async (i) => { if (i === FADE + 5) await tapThing(page, id); }, 1200))(0.6);
     return page;
   },
   /* one too many: a tap calls the cab, and they walk out to it */
   async safe() {
-    const page = await openAt(EARLY, (S) => S.patrons.some(p => p.state === 'ride' && p.y < 6.5 && Math.abs(p.x - S.player.x) < 1.6 && Math.abs(p.y - S.player.y) < 1.6) && !S.player.at && !S.player.tray.length && seated(S) >= 2);
-    (await record(page, 'safe', 2.9, FLOOR, async (i) => { if (i === FADE + 3) await tap(page, '.bub.ride'); }, 1200))(1);
+    const page = await openAt(EARLY, (S) => !S.player.at && !S.player.task && !S.player.tray.length && seated(S) >= 2 && S.patrons.some(p => p.state === 'ride' && Math.abs(p.x - S.player.x) < 4 && Math.abs(p.y - S.player.y) < 4), false, SHORT, true);
+    (await record(page, 'safe', 4, FLOOR, async (i) => { if (i === FADE + 3) await tap(page, '.bub.ride'); }, 1200))(1);
     return page;
   },
   /* a regular on their own stool, wanting the usual: one tap, pour it, and it is walked over */
@@ -181,35 +196,38 @@ const JOBS = {
     (await record(page, 'usual', 6, WHOLE, async (i) => { if (i === FADE + 4) await tap(page, '.bub.usual'); await pour(i); }, 1200))(0.3);
     return page;
   },
-  /* a drink with two things in it: each ingredient tapped, the button held to its line, then Serve */
+  /* a drink with two things in it: the lit rail tapped, each ingredient tapped, the button held to its line, then Serve */
   async mix() {
-    const page = await openAt(LOCAL, (S) => /^mix/.test(S.player.at || '') && !S.player.pouring && !S.player.tray.length, false, SHORT, true);
+    const page = await openAt(LOCAL, (S) => free(S) && S.patrons.some(p => p.state === 'want' && p.taken && !p.round && across(S, p, 4) && CONFIG.drinks[p.want].recipe), false, SHORT, true);
     let picked = '', wait = 0, down = false;
-    (await record(page, 'mix', 6, LOW, async (i) => {
-      if (i < FADE + 2 || wait-- > 0) return;
+    (await record(page, 'mix', 8.5, LOW, async (i) => {
+      if (i === FADE + 5) await tapThing(page, 'rail');
+      if (!await page.evaluate(() => !!window.__bar.state().player.at && window.__bar.pov() > 0.95) || wait-- > 0) return;
       const g = await page.evaluate(() => { const g = window.__goal(), P = window.__bar.state().player, r = document.getElementById('hold').getBoundingClientRect(); return { act: g.act, ing: g.ing, target: g.target, fill: P.fill, on: P.pouring, at: [r.x + r.width / 2, r.y + r.height / 2] }; });
       if (down) { if (g.on && g.fill >= g.target - 0.01) { await page.mouse.up(); down = false; wait = 4; } return; }
       if (g.on || (g.act === 'pour' && !g.ing)) return;
       if (g.act === 'pour' && g.ing !== picked) { picked = g.ing; await tap(page, '[data-ing="' + g.ing + '"]'); wait = 4; }
       else if (g.act === 'pour') { await page.mouse.move(...g.at); await page.mouse.down(); down = true; wait = 1; }
       else if (g.act === 'mix' && picked !== 'served') { picked = 'served'; await tap(page, '#mixBtn'); }
-    }, 1500))(3);
+    }, 1200))(5);
     return page;
   },
-  /* after close: the shop, a row, its spot in the room, and it is built */
+  /* after close: the shop, a row, its spot in the room, it is built, and the menu a tab along */
   async shop() {
     const page = await closeUp({ ...EARLY, seed: 3, cash: 900 }, SMALL);
-    (await record(page, 'shop', 6.5, WHOLE, async (i) => {
+    await tap(page, '#decoTabs [data-top="menu"]'); await page.waitForSelector('.mnu', { timeout: 60000 }); await page.waitForTimeout(1500); await tap(page, '#decoTabs [data-top="menu"]'); await page.waitForTimeout(1500);   // the menu is painted once, and its file is here
+    (await record(page, 'shop', 8.5, WHOLE, async (i) => {
       if (i === FADE + 3) { await tap(page, '#decoTabs [data-top="build"]'); await pictures(page, '#decoList'); }
       if (i === FADE + 24) { await tap(page, '#decoList [data-up="jukebox"]'); await pictures(page, '#padIc'); }
       if (i === FADE + 46) await tap(page, '#buyBtn');
+      if (i === FADE + 78) await tap(page, '#decoTabs [data-top="menu"]');
     }))(1.4);
     return page;
   },
   /* the next level of a piece, and the piece changing in the room */
   async level() {
     const page = await closeUp({ ...EARLY, seed: 3, cash: 3000, layout: { ...EARLY.layout, lv: { stools: 5 } } });
-    await tap(page, '#decoTabs [data-top="build"]'); await page.waitForTimeout(500); /* on a busy machine the sheet is still sliding up and the tap on its tab misses, so it is tried again */
+    /* on a busy machine the sheet is still sliding up and the tap on its tab misses, so it is tried again */
     for (let i = 0; i < 20 && !(await page.$('#decoList [data-lv="stools"]')); i++) { await tap(page, '#decoTabs [data-top="levels"]'); await page.waitForTimeout(1000); }
     await tap(page, '#decoList [data-lv="stools"]'); await page.waitForTimeout(3000);
     (await record(page, 'level', 4, LOW, async (i) => { if (i === FADE + 8) await tap(page, '#buyBtn'); }))(1.6);

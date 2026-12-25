@@ -263,7 +263,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 - **Recording the clips**: `node bar/howto/record.mjs` records them all from real play, and
   `node bar/howto/record.mjs pour usual` only those. It needs Playwright and an ffmpeg with libx264. It plays the same
   pub with no page first to find the night and the tick that has the moment, opens the page there, taps what a player
-  would tap, and steps the clock a twelfth of a second a picture. Each clip is a 264x352 h264 mp4 of a few seconds
+  would tap (a guest's bubble, or a lit thing in the room), and steps the clock a twelfth of a second a picture. Each clip is a 264x352 h264 mp4 of a few seconds
   whose end fades into its start. `--look DIR` keeps every frame uncropped, to check. Record again when the look of the
   game moves on, look at every clip, and bump `CLIP_V` in `main.js`.
 

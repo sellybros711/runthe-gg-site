@@ -3,8 +3,8 @@
  * The owner, 2026-12-22, of a golden hour scene another game made: "Option 3 and make no mistakes and I want maximum
  * detail". (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=105';
-import { bench, barrel, crate, wheelie, keg, basket, windowBox, swan } from './outdoors.js?v=40';
+import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=106';
+import { bench, barrel, crate, wheelie, keg, basket, windowBox, swan } from './outdoors.js?v=41';
 
 const GROUND = 3.4, TOP = 6.3, ROOF = 6.62;   // the shopfront's height, the upper floor's, the parapet's
 const IRON = 0x18181b;

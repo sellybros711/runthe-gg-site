@@ -885,6 +885,7 @@ buttons as much as we can", "We need less static visuals like the text and butto
   nothing of it and no padlock. A tab swaps the sheet and never closes it. The open tab, Done or a pull on the sheet's top closes it.
   - `--dock` is what the board takes from the bottom. The sheet, Open tomorrow, the goal line, the placing bar and an upgrade's card stand on it: a new thing at the bottom
     after hours does too. On a sideways phone it is a column on the right, `--side` wide, so it takes no height.
+    There the sheet reaches the top, so after hours the stars hang beside the cash (from the lock up, never moved as a sheet opens) and `--sheet` leaves the plaques room.
   - Open tomorrow is the one amber button. The goal line is dark so the two are not mistaken.
   - Build and Levels count what the cash in hand buys (`deco.count`). The other three have no number because the game does not count them. Never guess one.
   - Copy that sends somebody to the shop names the tab: "It is in Build.", "Go to Staff." (`where` in `nextStep`; `play.js` sets that last sentence on its own line).

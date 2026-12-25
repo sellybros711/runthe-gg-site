@@ -681,6 +681,14 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
         R.forEach(([i, a], k) => { if (a.width < 43.9 || a.height < 43.9) out.push(i + ' is ' + Math.round(a.width) + ' by ' + Math.round(a.height)); if (a.left < I.left || a.top < I.top || a.right > innerWidth - I.right + 0.1 || a.bottom > innerHeight - I.bottom + 0.1) out.push(i + ' is off the screen or under its edge'); for (const [j, b] of R.slice(k + 1)) if (a.left < b.right - 0.1 && b.left < a.right - 0.1 && a.top < b.bottom - 0.1 && b.top < a.bottom - 0.1) out.push(i + ' is over ' + j); });
         const at = (e) => { const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h && e.contains(h); }; if (!tabs.every(at)) out.push('something lies over a tab'); return out; }, I);
       ok(!bad.length, name + ': after hours at ' + size.width + ' wide' + (inset.bottom ? ' with the phone\'s edges' : '') + ': ' + bad.join(', '));
+      /* a sheet up on a sideways phone leaves the clock, the cash and the stars in sight, and the plaques do not move for it */
+      if (size.width === 844) {
+        const plaques = () => page.evaluate(() => ['clockPlq', 'takePill', 'starPlq'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map(Math.round); })), was = await plaques();
+        await page.evaluate(() => document.querySelector('#decoTabs button[data-top="build"]').click()); await page.waitForTimeout(800);
+        const now = await plaques(), d = await page.evaluate(() => { const r = document.getElementById('deco').getBoundingClientRect(); return { left: r.left, right: r.right, on: document.getElementById('deco').classList.contains('on') }; });
+        ok(d.on && d.right <= size.width && now.join() === was.join() && now.every(r => r[1] <= d.left && r[2] >= 0), name + ': the sheet on a sideways phone covers or moves the plaques (' + JSON.stringify({ was, now, d }) + ')');
+        await page.evaluate(() => document.querySelector('#decoTabs button[data-top="build"]').click()); await page.waitForTimeout(500);
+      }
     }
     if (cdp) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0 } }); await page.setViewportSize(vp.viewport); await page.waitForTimeout(500);
   }

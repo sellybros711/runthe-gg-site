@@ -810,7 +810,7 @@ body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidd
   #decoTabs::before{display:block;top:0;bottom:0;right:auto;width:4px;height:auto;border-radius:12px 0 0;background:linear-gradient(90deg,#f8dea2,#c8923f 55%,#74501f)}
   #endNight{left:auto;right:calc(var(--side,0px) + 10px);width:176px;min-height:48px;font-size:16px;bottom:calc(var(--sb) + 8px)}
   body.after #goal{left:max(10px,env(safe-area-inset-left));right:calc(var(--side) + 196px)}body.after:not(.decorating) #goal{bottom:calc(var(--sb) + 8px)}
-  body.decorating #goal{right:calc(var(--side) + min(46vw,420px) + 14px)}#placeBar{right:calc(var(--side,0px) + 8px)}
+  body.decorating #goal{right:calc(var(--side) + var(--sheet) + 14px)}#placeBar{right:calc(var(--side,0px) + 8px)}
   body:not(.after):not(.stations) #goal{left:0;right:0}body.quiet:not(.trayaway) #goal{left:44vw;right:60px}
   #goal{left:44vw;right:120px;bottom:calc(var(--sb) + 8px);padding:0}
   #goalText{font-size:13px;padding:8px 12px;border-radius:14px}
@@ -830,7 +830,10 @@ body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidd
   #countIn{padding:calc(var(--st) + 6px) 0 0;gap:6px}#countIn .mat{width:92px;height:92px}#countN{font-size:50px}#countIn small{padding:4px 11px;font-size:12px}
   body.carded #endNight{display:none}
   /* Decorate is a panel on the right, as on a computer, so the room stays in view beside it */
-  #deco{left:auto;right:calc(var(--side,0px) + 6px);bottom:6px;top:calc(var(--st) + 6px);width:min(46vw,420px);height:auto;border-radius:20px;transform:translateX(135%)}
+  /* it reaches the top of the screen, so after hours the stars hang beside the cash, and it leaves the three of them room */
+  body.after{--sheet:max(260px,min(46vw,420px,100vw - var(--side) - max(8px,env(safe-area-inset-left,0px)) - 312px))}
+  body.after #takePill{flex:0 1 auto}body.after #starPlq{margin-left:0}body.after #menuBtn{margin-left:auto}
+  #deco{left:auto;right:calc(var(--side,0px) + 6px);bottom:6px;top:calc(var(--st) + 6px);width:var(--sheet,min(46vw,420px));height:auto;border-radius:20px;transform:translateX(135%)}
   #deco.on{transform:none}
   #deco.min{transform:translateX(135%)}
   #deco .grab{display:none}
@@ -844,6 +847,8 @@ body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidd
   .gWon{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;text-align:left}.gWon .pic{width:124px;grid-row:1/5}.gWon b{font-size:20px;margin:0}.gTags{justify-content:flex-start}
 
 }
+@media (orientation:landscape) and (max-width:700px){#decoCash{display:none}}   /* the cash is on its plaque beside the sheet */
+@media (orientation:landscape) and (max-width:600px){body.after #clockPlq{display:none}}
 /* THE POUR PANEL (the owner, 2026-12-07): pick the drink, pick each ingredient, hold, serve. On a tall screen the
    picks sit over the button and the recipe under the title. On a wide one it is a panel down the right. */
 #pourTray{display:flex;justify-content:center;gap:5px;margin-top:6px}
