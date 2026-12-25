@@ -221,3 +221,8 @@ export function coasterArt(cfg, c) {
 }
 /* A HEART for a regular, full or still to come */
 export const heartArt = (on) => '<svg class="hrt' + (on ? ' on' : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + HEART + '"/></svg>';
+
+/* UPGRADE YOUR BAR: a hammer and a wrench, crossed. Thick shapes and three tones, so it reads at thumb size */
+export const toolsArt = () => svg(
+  '<g transform="rotate(45 12 12)"><path d="M10.200 8.600h3.600v12a1.800 1.800 0 0 1-3.600 0z" fill="#8c98a2"/><path d="M12 .8a5 5 0 0 0-4.900 6 5 5 0 0 0 3.100 3.700h3.600a5 5 0 0 0 1-9.200v4.100L12 7.200 9.200 5.400V1.300z" transform="translate(0 .2)" fill="#dfe6ea" stroke="#5c666e" stroke-width=".9" stroke-linejoin="round"/><circle cx="12" cy="19.900" r=".9" fill="#3c444a"/></g>'
+  + '<g transform="rotate(-45 12 12)"><rect x="10.200" y="7" width="3.600" height="15.600" rx="1.700" fill="#d9822b" stroke="#6b3510" stroke-width=".9"/><path d="M5.400 2.200h10.400q3 .2 3.600 3.200-1.900-.8-3.600 0V7.800H5.400z" fill="#ffd98a" stroke="#6b3510" stroke-width=".9" stroke-linejoin="round"/></g>');

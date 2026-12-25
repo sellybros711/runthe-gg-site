@@ -6,24 +6,31 @@
  * (`hub.bar`), whether the home is up (`hub.homeOn`) and whether a card holds the clock (`hub.paused`). */
 import { CONFIG } from './config.js?v=87';
 import { canPlace, canHang, canSpot, placeOf } from './map.js?v=51';
-import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes } from './sim.js?v=96';
-import { wearOpts } from './render.js?v=149';
-import { seasonWear } from './people.js?v=51';
-import { seasonOf } from './street.js?v=78';
-import { loadNew } from './room.js?v=94';
+import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes } from './sim.js?v=103';
+import { wearOpts } from './render.js?v=157';
+import { seasonWear } from './people.js?v=58';
+import { seasonOf } from './street.js?v=86';
+import { loadNew } from './room.js?v=102';
 import { late } from './late.js?v=1';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
-const { tomorrowOf } = await late('./tomorrow.js?v=40');
-const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await late('./icons.js?v=23');
+const { tomorrowOf } = await late('./tomorrow.js?v=47');
+const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt, toolsArt } = await late('./icons.js?v=30');
 const { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } = await late('./juice.js?v=1');
-const { makeBot } = await late('./bot.js?v=94');
-const { GUIDE } = await late('./guide.js?v=4');
-const { PLAY_CSS } = await late('./playstyle.js?v=4');
-const LIVING = await late('./living.js?v=1');
+const { makeBot } = await late('./bot.js?v=101');
+const { GUIDE } = await late('./guide.js?v=11');
+const { PLAY_CSS } = await late('./playstyle.js?v=11');
+const LIVING = await late('./living.js?v=8');
+const TOUCH = await late('./touch.js?v=1');
+/* the old bar of station buttons, for whoever has its switch on (the menu). Off, it is never asked for. On, it is here before the pub is */
+const RAIL_KEY = 'rtb-stations', loadRail = () => late('./rail.js?v=1');
+const wantsRail = () => { try { return localStorage.getItem(RAIL_KEY) === '1'; } catch (_) { return false; } };
+const RAIL0 = wantsRail() ? await loadRail() : null;
 
 export function createPlay(hub) {
 { const st = document.createElement('style'); st.textContent = PLAY_CSS; document.head.appendChild(st); document.body.classList.add('styled'); document.getElementById('how').innerHTML = GUIDE; }   // the night's parts are shown from here on
 const { $, renderer, money, sound, snap, paintAcct, ME_LOOK, begin, paintHome, KID } = hub;
+const touch = renderer.lendTouch(TOUCH);   // the light round what needs you
+$('decoBtn').insertAdjacentHTML('afterbegin', toolsArt());
 renderer.lend(LIVING);   // the cast, and how a guest stands at the dartboard
 const ICON = {
   ice: () => '<svg viewBox="0 0 24 24"><rect x="4" y="9" width="7" height="7" rx="1.5" fill="#dff3ff" stroke="#fff" stroke-width="1.2"/><rect x="12" y="6" width="7" height="7" rx="1.5" fill="#bfe6ff" stroke="#fff" stroke-width="1.2"/><rect x="11" y="13.5" width="7" height="7" rx="1.5" fill="#cfeeff" stroke="#fff" stroke-width="1.2"/></svg>',
@@ -72,7 +79,7 @@ function fitHud() {
   renderer.front(deco.front());
   /* an upgrade's card or the pause card docked on the right of a sideways phone: the room is framed in what it leaves free */
   const pc = rest && rest.k === 'card' ? $('restCard') : $('padCard'), docked = pc.classList.contains('on') && innerHeight < 520 && innerWidth > innerHeight;
-  renderer.inset(0, docked ? Math.round(pc.offsetWidth + 14) : col ? Math.round(innerWidth - r.left + 6) : 0, Math.round(Math.max(0, t.bottom)), innerHeight < 520 ? 44 : 60);
+  renderer.inset(0, docked ? Math.round(pc.offsetWidth + 14) : col ? Math.round(innerWidth - r.left + 6) : 0, Math.round(Math.max(0, t.bottom)), innerHeight < 520 ? (railOn() ? 44 : 10) : railOn() || hub.S.phase === 'after' ? 60 : 30);
   /* the pour panel: the glass is framed in what it leaves free (beside it on a wide screen, above it on a tall one) */
   const pr = $('pour');
   if (pr.classList.contains('on')) {
@@ -89,46 +96,144 @@ let seen = 0;
 
 /* ---------------------------------------------------------------- the overlays */
 const over = $('over'), rail = $('rail');
-const tiles = {};
-/* THE RAIL: one button a station (the owner, 2026-12-07). A pouring station is a group of lines (config
-   `menu.groups`): the button walks you there, and you pick what to pour once you are at it. */
+/* A STATION is one thing in the room (the owner, 2026-12-07: one a station). A pouring station is a group of lines (config `menu.groups`): a tap on it
+   walks you there, and you pick what to pour once you are at it. */
 const GROUPS = CONFIG.menu.groups;
-const RAIL = ['ice', 'wash', 'pass', 'taps', 'cocktails', 'shots', 'rail', 'sink', 'shelf', 'fridge', 'phone', 'sign'];
-/* still owed from the tray: guests whose order you took, less what is already poured */
-const owedOf = (dk) => hub.S.rules ? Math.max(0, hub.S.patrons.reduce((n, p) => n + (p.state === 'want' && p.taken && !hub.S.staff.some(V => V.claimed.includes(p.id)) && !(p.place < 0 && hub.S.staff.some(V => covers(hub.ctx, V, p))) ? owes(hub.ctx, p).filter(d => d === dk).length : 0), 0) - hub.S.player.tray.filter(c => c.d === dk).length) : Math.max(0, hub.S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && p.taken && p.want === dk && !hub.S.staff.some(V => covers(hub.ctx, V, p))).length - hub.S.player.tray.filter(c => c.d === dk).length);
+/* still owed from the tray: guests whose order you took, less what is already poured (touch.js) */
+const owedOf = (dk) => TOUCH.owedOf(hub.S, hub.ctx, dk);
 /* the line to walk to at a station: the one most owed, else its first */
 function lineFor(g) {
   const ls = groupLines(hub.ctx, g); let best = ls[0], n = 0;
   for (const id of ls) { const k = owedOf(hub.ctx.map.stations[id].drink); if (k > n) { n = k; best = id; } }
   return best;
 }
-for (const id of RAIL) {
-  const b = document.createElement('button');
-  b.className = 'tile glass';
-  b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); const to = GROUPS[id] ? lineFor(id) : id; if (to) command(hub.S, 'then', 'st', to); });
-  rail.appendChild(b); tiles[id] = b;
+
+/* ---------------------------------------------------------------- THE ROOM IS WHAT YOU TAP (the owner, 2026-12-24: "You should be able to click on the
+   different parts in the part to activate them not just the buttons"). `now` is what needs you (touch.js `needs`), and it glows. A small sign over it says
+   what it is until you know it, and after that only a count. The next step always has its name. */
+const LEARN = 4, KNOWN = 3, STUCK_S = 8, ASK_S = 6;   // nights the words stay up, times you use a thing before its name goes, seconds of standing still, seconds a ? is answered for
+const wide = matchMedia('(hover: hover) and (min-width: 900px)');   // a computer: the signs carry their keys, and the pointer names what it is over
+let things = [], thingsCtx = null, now = {}, hover = null, asking = 0;
+const taps = {}, signs = new Map(), KNOWN_KEY = 'rtb-known';
+let known = {}; try { known = JSON.parse(localStorage.getItem(KNOWN_KEY)) || {}; } catch (_) {}
+const learnt = (id) => hub.S.no > LEARN || (known[id] || 0) >= KNOWN;
+const kindOf = (t) => t.seat != null ? 'seat' : t.id;
+function learn(k) { if ((known[k] || 0) >= KNOWN) return; known[k] = (known[k] || 0) + 1; try { localStorage.setItem(KNOWN_KEY, JSON.stringify(known)); } catch (_) {} }
+const inService = () => hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
+/* may it be tapped now? The ice and the sign before you open, the rest after. A clean table is only floor */
+function live(t) {
+  if (hub.S.phase === 'open') return t.id === 'ice' || t.id === 'sign';
+  if (!inService() || t.id === 'ice' || t.id === 'sign') return false;
+  return t.seat != null ? !!now[t.id] : t.id === 'bell' ? hub.S.staff.length > 0 && !!hub.S.rules : true;
 }
-/* a tile says what its station pours tonight: the menu can change between nights */
-function labelTiles(map) {
-  for (const id in tiles) {
-    const b = tiles[id], G = GROUPS[id], s = map.stations[id];
-    const drinks = G ? groupLines(hub.ctx, id).map(l => CONFIG.drinks[map.stations[l].drink]) : [];
-    const label = G ? G.name : s.label, key = id + drinks.map(D => D.name).join();
-    if (b.dataset.key === key) continue;
-    b.dataset.key = key;
-    b.setAttribute('aria-label', label);
-    const icon = G ? stationArt(id) : id === 'ice' ? ICON.ice() : id === 'wash' ? ICON.washer() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : id === 'pass' ? ICON.kitchen() : drinkIcon(s.drink);
-    /* a phone shows the station's name; the side panel on a wide screen also says what it pours */
-    const short = id === 'wash' ? 'Washer' : label;
-    const sub = G ? '<small class="sub">' + drinks.map(D => (D.short || D.name).replace(/ /g, '\u00a0')).join(' · ') + '</small>' : '';
-    b.innerHTML = icon + '<span class="nm">' + short + '</span><span class="fn">' + label + sub + '</span><i class="badge"></i>';
+const mid = { x: 0, y: 0 }, midOf = (q) => renderer.project(q.sim[0], q.sim[1], q.sim[2], mid);
+/* WHAT A TAP ON THE ROOM MEANS: the nearest thing that makes sense. How far off a finger may be grows with how much the thing wants you, and it is
+   never less than a thumb. A guest who is asking counts too, by their body: their bubble is a button of its own and is over all of this. */
+const REACH = [14, 22, 26], PULL = [0, 10, 16];
+const la = { x: 0, y: 0 }, lb = { x: 0, y: 0 };
+function nearLine(l, x, y) { renderer.project(l[0], l[2], 0.2, la); renderer.project(l[1], l[2], 0.2, lb); const dx = lb.x - la.x, dy = lb.y - la.y, f = Math.max(0, Math.min(1, ((x - la.x) * dx + (y - la.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - la.x - dx * f, y - la.y - dy * f); }
+function pickAt(x, y, g) {
+  let best = null, bs = 1e9;
+  for (const t of things) {
+    if (!live(t)) continue; const q = touch.shape(t); if (!q) continue;
+    const k = now[t.id] ? now[t.id].k : 0, ppm = renderer.ppm(); let d = touch.away(t, x, y, midOf(q)); const on = d < 1.5, low = Math.min(q.half[0], q.half[1]) * ppm;
+    if (t.lane) for (const l of t.lane) d = Math.min(d, 3 + nearLine(l, x, y));
+    if (d > Math.max(REACH[k], 23 - low)) continue;
+    /* right on it beats anything beside it, however much that wants you. On two at once, one behind the other: the one you are nearer the middle of */
+    const far = Math.hypot(mid.x - x, mid.y - y), sc = on ? -30 - PULL[k] * 0.4 + far * 0.3 : d - PULL[k] + far * 0.03; if (sc < bs) { bs = sc; best = t; }
   }
+  for (const p of hub.S.patrons) {
+    if (!((p.seat >= 0 && (!hub.S.rules || standAt(hub.ctx, p))) || p.state === 'ride')) continue;
+    const ask = p.state === 'want' || p.state === 'ride' || p.state === 'trouble'; renderer.where('p' + p.id, p.x, p.y, gl); renderer.project(gl.x, gl.y, 1.1, pt);
+    const d = Math.hypot(pt.x - x, pt.y - y), o = ask && pats.get(p.id);
+    /* right on somebody who is asking, or where their bubble was a moment ago (they walk, and the room moves under a finger): that is them, and not the
+       window or the taps behind them, unless what is behind is lit */
+    let on = ask && d < 16; if (o && !on && o.bub.style.display !== 'none') { renderer.project(gl.x, gl.y, 2.2, pt); on = Math.hypot(pt.x - x, pt.y - 22 - y) < 27; }
+    if (!on && d > (ask ? 40 : 24)) continue;
+    const sc = (on ? -33 : Math.max(0, d - 12) - (ask ? 11 : -5)) - (g && g.k === 'p' && g.id === p.id ? 6 : 0); if (sc < bs) { bs = sc; best = p; }
+  }
+  return best;
 }
+/* a thing was tapped, by its shape, its sign, its key, the arrow at the edge or an old button */
+function act(id) {
+  const w = now[id] || {}, t = things.find(o => o.id === id); hideCut(); touchedAt = performance.now(); taps[id] = performance.now() / 1000; asking = 0;
+  if (w.k && t) learn(kindOf(t));
+  if (id === 'till') { askTill(); return; }
+  if (id === 'bell') { if (crew.ring()) buzz(8); else sound.ding(); return; }
+  if (w.go) { command(hub.S, 'then', 'p', w.go[1], 'glass'); return; }
+  if (t && t.seat != null) { command(hub.S, 'then', 'm', w.seat != null ? w.seat : t.seat); return; }
+  /* the phone is for a cab: it rings one for whoever has waited longest for a ride */
+  if (id === 'phone') { const r = hub.S.patrons.filter(p => p.state === 'ride').sort((a, b) => a.id - b.id)[0]; if (r) { command(hub.S, 'then', 'p', r.id, 'cab'); return; } }
+  const to = GROUPS[id] ? lineFor(id) : id; if (to) command(hub.S, 'then', 'st', to);
+}
+let touchedAt = 0;   // when a hand last did something: standing still for a while brings the words back
+/* HAVE ONE is on the till. The first tap asks, over the till, so a slip never costs you a drink */
+let tillT = 0;
+function askTill() { const b = $('meBtn'); tillT = performance.now(); b.classList.add('ask'); }
+const PIC = { ice: ICON.ice, wash: ICON.washer, phone: ICON.phone, sign: ICON.sign, pass: ICON.kitchen, sink: () => drinkIcon('water') }, artOf = (id) => GROUPS[id] ? stationArt(id) : (PIC[id] || ICON.empties)();
+const signBox = document.createElement('div'); over.appendChild(signBox);   // before the guests, so an order is always on top of a sign
+const way = document.createElement('button'); way.className = 'wayto'; document.body.appendChild(way);
+way.addEventListener('click', (e) => { e.stopPropagation(); const t = things.find(o => o.id === way.dataset.id), q = t && touch.shape(t); if (!q) return; renderer.look(q.sim[0], q.sim[1]); act(t.id); });
+/* the glasses that are running low, over the washer: a glass and a number each (red at none). Plenty of everything says nothing */
+function lowGlasses() {
+  const S = hub.S, used = []; if (!S.clean) return '';
+  for (const id in hub.ctx.map.stations) { const st = hub.ctx.map.stations[id], g = st.drink && stationOpen(hub.ctx, id) && glassFor(CONFIG, CONFIG.drinks[st.drink]); if (g && !used.includes(g)) used.push(g); }
+  return used.filter(g => S.clean[g] <= 3).map(g => '<i class="gl' + (S.clean[g] <= 1 ? ' low' : '') + '">' + glassArt(g) + '<b>' + S.clean[g] + '</b></i>').join('') + (S.player.dirty.length && S.washer.t > 0 ? '<i class="gl held">' + ICON.empties() + '<b>' + S.player.dirty.length + '</b></i>' : '');
+}
+/* the signs over the room, and the arrow to what is off it */
+function drawThings(g, pov) {
+  if (thingsCtx !== hub.ctx) { thingsCtx = hub.ctx; things = TOUCH.thingsOf(hub.ctx, hub.S.built, CONFIG, hub.S.layout); hover = null; }
+  /* at a station the room stays as it was, light and signs and all, until the frame that draws the pour (render.js `povShown`): the one you are at is the lit one */
+  const S = hub.S, at = S.player.at; now = at && !pov ? TOUCH.needs({ ...S, player: { ...S.player, at: null } }, hub.ctx, { act: 'use', k: 'st', id: at }) : TOUCH.needs(S, hub.ctx, g);
+  const clear = !pov && !hub.homeOn && !document.body.classList.contains('movie'); let off = null;
+  for (const t of things) {
+    const w = now[t.id], glasses = t.id === 'wash' && inService() ? lowGlasses() : '', over = hover === t.id;
+    let s = signs.get(t.id); const show = clear && t.seat == null && t.id !== 'till' && live(t) && (w || glasses || over);
+    const q = show || (clear && w && w.k === 2) ? touch.shape(t) : null;
+    if (!q) { if (s) s.el.style.display = 'none'; continue; }
+    midOf(q); const x = mid.x, y = mid.y, ppm = renderer.ppm(), m = t.seat != null ? -24 : 6, out = x < m || x > innerWidth - m || y < 60 || y > innerHeight - 30;
+    if (out && w && w.k === 2 && !off) off = { t, x, y };
+    if (!show || out) { if (s) s.el.style.display = 'none'; continue; }
+    if (!s) { const el = document.createElement('button'); el.className = 'wl'; el.dataset.id = t.id; el.addEventListener('click', (e) => { e.stopPropagation(); act(t.id); }); signBox.appendChild(el); signs.set(t.id, s = { el, key: '' }); }
+    const k = w ? w.k : 0, name = k === 2 || over || (k === 1 && (!learnt(kindOf(t)) || !(w.n || glasses))), n = w ? w.n : '', kb = wide.matches && (k > 0 || over) && t.key != null;
+    const key = k + '|' + name + '|' + n + '|' + (w && w.up ? 1 : 0) + '|' + glasses + '|' + kb;
+    if (key !== s.key) {
+      s.key = key; s.el.className = 'wl k' + (over && !k ? 1 : k) + (w && w.up ? ' up' : ''); waitEls = waitEls.filter(e => e !== s.el);
+      s.el.innerHTML = '<span>' + (kb ? '<kbd>' + t.key + '</kbd>' : '') + (name ? t.name : n && !w.up && k ? artOf(t.id) : '') + glasses + (n ? '<b>' + n + '</b>' : '') + '</span>';
+      s.el.setAttribute('aria-label', t.name + (n ? ', ' + n : '') + (w && k === 2 ? '. Next' : ''));
+    }
+    s.el.style.display = '';
+    const top = y - q.half[1] * ppm - 3, hw = Math.max(24, s.el.offsetWidth / 2 + 4), bx = Math.max(hw, Math.min(innerWidth - hw, x));
+    s.el.style.transform = 'translate(' + Math.round(bx) + 'px,' + Math.round(top) + 'px) translate(-50%,-100%)';
+    chips.push([s.el, bx, top, -1, t.id]);
+  }
+  /* a sign stays off the other things that are lit: the taps' never sits on the washer behind them */
+  if (clear) for (const t of things) { const w = now[t.id], q = w && w.k && touch.shape(t); if (!q) continue; midOf(q); const ppm = renderer.ppm(), h = Math.min(46, q.half[1] * 2 * ppm); chips.push([{ offsetWidth: Math.min(52, q.half[0] * 2 * ppm), offsetHeight: h, style: {} }, mid.x, mid.y + h / 2, 'thing', t.id]); }
+  /* the arrow, on the edge nearest the thing, clear of the plaques on top and the tray below */
+  way.classList.toggle('on', !!off);
+  if (off) {
+    const cx = innerWidth / 2, cy = innerHeight / 2, dx = off.x - cx, dy = off.y - cy, lx = innerWidth / 2 - 50, up = cy - (innerHeight < 520 ? 80 : 178), dn = innerHeight - cy - (innerHeight < 520 ? 74 : 110);
+    const f = Math.min(lx / Math.max(1, Math.abs(dx)), (dy < 0 ? up : dn) / Math.max(1, Math.abs(dy)));
+    way.style.left = Math.round(cx + dx * f) + 'px'; way.style.top = Math.round(cy + dy * f) + 'px'; way.style.setProperty('--a', Math.round(Math.atan2(dy, dx) * 180 / Math.PI) + 'deg');
+    if (way.dataset.id !== off.t.id) { way.dataset.id = off.t.id; way.innerHTML = artOf(off.t.id); way.setAttribute('aria-label', 'Go to ' + off.t.name); }
+  }
+  /* the till's question goes by itself, or when you walk off */
+  const me = $('meBtn'); if (me.classList.contains('ask')) { const t = things.find(o => o.id === 'till'), q = t && touch.shape(t); if (!q || !clear || !inService() || performance.now() - tillT > 6000) me.classList.remove('ask'); else if (!railOn()) { midOf(q); me.style.left = Math.round(Math.max(8, Math.min(innerWidth - me.offsetWidth - 8, mid.x - me.offsetWidth / 2))) + 'px'; me.style.top = Math.round(Math.max(70, mid.y - q.half[1] * renderer.ppm() - me.offsetHeight - 6)) + 'px'; } }
+}
+/* what the renderer lights this frame */
+function glowNow() { const out = {}; if (!hub.homeOn) for (const id in now) if (now[id].k) out[id] = now[id].k; if (waitAt && performance.now() - waitT > 300) out[waitAt] = 3; if (hover && !out[hover]) out[hover] = 1; return out; }
+/* THE STATION BUTTONS, back for whoever wants them: a switch in the menu, off unless it is turned on */
+let railer = null; const railOn = () => !!railer && document.body.classList.contains('stations');
+function putRail(M) { if (!railer) railer = M.createRail({ get ctx() { return hub.ctx; }, $, CONFIG, GROUPS, ICON, stationArt, drinkIcon, groupLines, stationOpen, act, now: () => now }); railer.label(hub.ctx.map); document.body.classList.add('stations'); $('meBtn').classList.remove('ask'); $('meBtn').style.left = $('meBtn').style.top = ''; fitHud(); }
+{ const b = document.createElement('button'), word = () => { const on = document.body.classList.contains('stations'); b.setAttribute('aria-pressed', String(on)); b.querySelector('small').textContent = on ? 'On' : 'Off'; };
+  b.className = 'mrow'; b.id = 'railBtn'; b.innerHTML = '<i class="mi"><svg viewBox="0 0 24 24"><rect x="3" y="13" width="5" height="7" rx="1.500"/><rect x="9.500" y="13" width="5" height="7" rx="1.500"/><rect x="16" y="13" width="5" height="7" rx="1.500"/><path d="M4 8h16"/></svg></i><span>Station buttons</span><small></small><em class="tog"><s></s></em>';
+  $('soundBtn').after(b); word();
+  b.addEventListener('click', () => { const on = !document.body.classList.contains('stations'); try { localStorage.setItem(RAIL_KEY, on ? '1' : '0'); } catch (_) {} if (!on) { document.body.classList.remove('stations'); word(); fitHud(); } else hub.wait(b, loadRail()).then((M) => { putRail(M); word(); }); }); }
 const pats = new Map(), messEls = [];
 /* the edge chips: patrons waiting off the side of the screen; a tap pans there */
 /* off the screen: past either side, or (a room taller than a sideways phone) above or below it. `edgeAt` is where the
    first such guest on each side is, so a tap on the chip looks right at them */
-const edgeAt = [null, null];
+const edgeAt = [null, null]; let edgeHot = -1;   // the side the next step is off
 const offScreen = (pt) => pt.x < 24 || pt.x > innerWidth - 24 || pt.y < 34 || pt.y > innerHeight - 34;
 const edgeOf = (pt, x, y) => { const i = pt.x < 24 ? 0 : pt.x > innerWidth - 24 ? 1 : pt.x < innerWidth / 2 ? 0 : 1; if (!edgeAt[i]) edgeAt[i] = [x, y]; return i; };
 const edgeEls = [0, 1].map(i => { const b = document.createElement('button'); b.className = 'edgechip glass ' + (i ? 'r' : 'l'); b.style.display = 'none'; b.addEventListener('click', (e) => { e.stopPropagation(); if (edgeAt[i]) renderer.look(edgeAt[i][0], edgeAt[i][1]); else renderer.pan(i ? -innerWidth * 0.6 : innerWidth * 0.6); }); document.body.appendChild(b); return b; });
@@ -146,7 +251,7 @@ function patEl(p) {
   return o;
 }
 /* A TAP ON A GUEST. A regular who knows you and wants the usual is one tap: you go and pour it, and it is walked over. */
-function tapGuest(p) { if (!hub.S.rules && usualUp(p) && hub.ctx.seats[p.seat] && hub.ctx.seats[p.seat].kind === 'stool') command(hub.S, 'then', 'u', p.id); else command(hub.S, 'then', 'p', p.id, p.state === 'ride' ? 'cab' : null); }
+function tapGuest(p) { touchedAt = performance.now(); if (!hub.S.rules && usualUp(p) && hub.ctx.seats[p.seat] && hub.ctx.seats[p.seat].kind === 'stool') command(hub.S, 'then', 'u', p.id); else command(hub.S, 'then', 'p', p.id, p.state === 'ride' ? 'cab' : null); }
 /* a regular's hearts beside their name */
 /* one of the cast wears their own small picture on the bubble until they have had a drink: it says who is asking */
 const propTag = (p) => { const a = p.cast && !p.drinks && LIVING.castArt(p.cast); return a ? '<i class="prop">' + a.icon + '</i>' : ''; };
@@ -169,17 +274,17 @@ const pt = { x: 0, y: 0, on: true };
    (`chips`: the element, its anchor on screen, and whether it must not move). Any two whose drawn chips touch are pushed
    apart, along whichever way is shorter, a few times over. The push is the CSS `translate` property, which sits beside
    the `transform` that places the chip, so nothing here animates a placed element. */
-const chips = [];
+const chips = [];   // [element, x, y, how firmly it stands: true never moves, false gives way to those, -1 (a sign over a thing) gives way to all, 'thing' is a lit thing itself, which only other things' signs keep off]
 function spread() {
-  const B = chips.map(([el, x, y, pin]) => { const w = el.offsetWidth - 6, h = el.offsetHeight - 6; return { el, x, y: y - h / 2 - 3, w, h, pin, dx: 0, dy: 0 }; });
+  const B = chips.map(([el, x, y, pin, of]) => { const w = el.offsetWidth - 6, h = el.offsetHeight - 6; return { el, x, y: y - h / 2 - 3, w, h, pin, of, dx: 0, dy: 0 }; });
   for (let pass = 0; pass < 6; pass++) {
     let moved = false;
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
-      const a = B[i], b = B[j], ex = a.x + a.dx - b.x - b.dx, ey = a.y + a.dy - b.y - b.dy;
+      const a = B[i], b = B[j]; if (a.pin === 'thing' ? b.pin !== -1 || a.of === b.of : b.pin === 'thing' && (a.pin !== -1 || a.of === b.of)) continue; const ex = a.x + a.dx - b.x - b.dx, ey = a.y + a.dy - b.y - b.dy;
       const ox = (a.w + b.w) / 2 - Math.abs(ex), oy = (a.h + b.h) / 2 - Math.abs(ey);
       if (ox <= 0 || oy <= 0) continue;
       moved = true;
-      const fa = a.pin ? 0 : b.pin ? 1 : 0.5, fb = b.pin ? 0 : a.pin ? 1 : 0.5;
+      const pa = a.pin === 'thing' ? 1 : +a.pin, pb = b.pin === 'thing' ? 1 : +b.pin, fa = pa > 0 && pb > 0 ? 0 : pa === pb ? 0.5 : pa < pb ? 1 : 0, fb = pa > 0 && pb > 0 ? 0 : 1 - fa;
       if (ox < oy) { const d = (ex > 0 || (ex === 0 && i < j) ? 1 : -1) * ox; a.dx += d * fa; b.dx -= d * fb; }
       else { const d = (ey > 0 || (ey === 0 && i < j) ? 1 : -1) * oy; a.dy += d * fa; b.dy -= d * fb; }
     }
@@ -235,33 +340,34 @@ const BYE_WX = { rain: ['Stay dry, boss.', 'Good night to be inside.', 'Still co
 const BYE = ['Night, boss.', 'See you tomorrow.', 'Good pour tonight.', 'Same time tomorrow?', 'Best seat in town.', 'Thanks for the drink.', 'Tell Earl I said hi.'], BYE_MAX = 4, byeState = new Map();
 let byeNo = 0, byeN = 0;
 const fxLater = [];
+/* THE CHANGE OF VIEW (render.js `VIEW_S`): the room goes dark as the camera drops, and the glass comes up out of it. It lies over the room and its bubbles and under
+   the buttons. The fade is the browser's own, so it goes on being smooth if a frame is late */
+const dip = document.createElement('div'); dip.id = 'dip'; dip.setAttribute('aria-hidden', 'true'); over.after(dip);
+/* at a station whose close-up is not ready yet: the thing itself is lit under your hand, and past a third of a second its light breathes. Its sign says so too, and
+   with the station buttons on its button is down and breathes as in main.js `wait` */
+let waitAt = null, waitT = 0, waitEls = [];
+function stepWait() {
+  const g = renderer.waiting() ? groupOf(CONFIG, hub.S.player.at) : null;
+  if (g !== waitAt) { for (const e of waitEls) { e.classList.remove('press', 'wait'); e.removeAttribute('aria-busy'); } waitEls = []; waitAt = g; waitT = performance.now(); }
+  if (!g) return;
+  const late = performance.now() - waitT > 300; if (!late) taps[g] = performance.now() / 1000;   // held bright, as when it was tapped
+  for (const e of [signs.has(g) ? signs.get(g).el : null, railOn() ? railer.button(g) : null]) { if (!e) continue; if (!waitEls.includes(e)) { waitEls.push(e); e.classList.add('press'); e.setAttribute('aria-busy', 'true'); } if (late) e.classList.add('wait'); }
+}
 /* are you beside them, so the glass came out of your hand and not a hire's */
 const near = (q) => { const P = hub.S.player; return Math.hypot(P.x - q.x, P.y - q.y) < 2.6; };
 const drinkByName = {}; for (const id in CONFIG.drinks) drinkByName[CONFIG.drinks[id].name] = id;
 const gl = { x: 0, y: 0 };   // where a guest is drawn this frame (render.js glides between ticks)
 function drawOverlays() {
-  const pov = renderer.pov() > 0.15;
-  document.body.classList.toggle('pov', pov);
+  const pov = renderer.povShown();   // the buttons change with the picture, in the same frame
+  document.body.classList.toggle('pov', pov); dip.classList.toggle('on', renderer.dip());
   const service = hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
   const g = goalOf(hub.S, hub.ctx);
-  for (const id in tiles) {
-    const t = tiles[id], G = GROUPS[id];
-    const show = !pov && (G ? groupLines(hub.ctx, id).length > 0 : stationOpen(hub.ctx, id)) && (hub.S.phase === 'open' ? (id === 'ice' || id === 'sign') : service && id !== 'ice' && id !== 'sign');
-    /* the station rail: fixed down the left edge, in the bar's order north to south */
-    t.style.display = show ? '' : 'none';
-    if (!show) continue;
-    t.classList.toggle('hot', g.k === 'st' && (g.id === id || (!!G && G.lines.includes(g.id))));
-    /* a pouring station counts the drinks still owed from it */
-    if (G) { let n = 0; for (const l of groupLines(hub.ctx, id)) n += owedOf(hub.ctx.map.stations[l].drink); const bd = t.querySelector('.badge'); bd.textContent = n ? String(n) : ''; bd.classList.toggle('up', n > 0); }
-    if (id === 'pass') { const n = hub.S.kitchen.filter(k => k.ready).length, c = hub.S.kitchen.length; const bd = t.querySelector('.badge'); bd.textContent = n ? n + ' up' : c ? c + ' on' : ''; bd.classList.toggle('up', n > 0); }
-    /* the washer: a clean rack waiting, the seconds left on a cycle, or the empties in its bin */
-    if (id === 'wash' && hub.S.washer) { const W = hub.S.washer, bd = t.querySelector('.badge'); bd.textContent = W.ready ? 'Clean' : W.t > 0 ? Math.ceil(W.t) + 's' : hub.S.bin.length ? hub.S.bin.length + ' in' : ''; bd.classList.toggle('up', W.ready); }
-  }
-  const live = new Set(), edges = [0, 0], tbls = new Map();
+  const here = new Set(), edges = [0, 0], tbls = new Map();
   chips.length = 0;
-  edgeAt[0] = edgeAt[1] = null;
+  drawThings(g, pov); if (railer && railOn()) railer.draw(g, pov, hub.S.phase); stepWait();
+  edgeAt[0] = edgeAt[1] = null; edgeHot = -1;
   for (const p of hub.S.patrons) {
-    live.add(p.id);
+    here.add(p.id);
     const o = patEl(p), stage = stageOf(CONFIG, p.buzz);
     /* A GOODNIGHT on the way out, from a few happy guests a night. Drawing only: the sim never hears it. */
     if (byeNo !== hub.S.no) { byeNo = hub.S.no; byeN = 0; byeState.clear(); }
@@ -311,7 +417,7 @@ function drawOverlays() {
     /* off the screen (a room wider than the phone): counted on an edge chip instead */
     renderer.where('p' + p.id, p.x, p.y, gl); renderer.project(gl.x, gl.y, 2.0, pt);
     const needs = !tbl && (p.state === 'want' || p.state === 'ride' || p.state === 'cab' || p.state === 'trouble');
-    if (offScreen(pt)) { o.el.style.visibility = 'hidden'; if (needs) edges[edgeOf(pt, p.x, p.y)]++; continue; }
+    if (offScreen(pt)) { o.el.style.visibility = 'hidden'; if (needs) { const hot = g.k === 'p' && g.id === p.id, i = edgeOf(pt, p.x, p.y); edges[i]++; if (hot) { edgeHot = i; edgeAt[i] = [p.x, p.y]; } } continue; }
     o.el.style.visibility = '';
     const shown = o.bub.style.display !== 'none';
     if (up || (seat && seat.kind === 'stool' && !(p.spot >= 0) && !afoot)) {
@@ -325,10 +431,10 @@ function drawOverlays() {
       const watch = stage === 'sloppy' || stage === 'done' || p.state === 'ride' || p.state === 'cab';
       o.el.classList.add('up'); o.el.classList.toggle('mini', !watch); place(o.el, p.x, p.y, 2.4);
     }
-    if (shown) chips.push([o.el, pt.x, pt.y, p.state === 'trouble' || p.state === 'ride']); else if (o.el.style.translate) o.el.style.translate = '';
+    if (shown) chips.push([o.el, pt.x, pt.y, p.state === 'trouble' || p.state === 'ride']); else { if (o.el.style.translate) o.el.style.translate = ''; const w = o.el.offsetWidth; if (w) chips.push([{ offsetWidth: w + 6, offsetHeight: o.el.offsetHeight + 8, style: {} }, pt.x, pt.y, 'thing', 'tag']); }   /* a name: signs keep off it */
   }
-  for (let i = 0; i < 2; i++) { const e = edgeEls[i]; e.style.display = edges[i] ? '' : 'none'; if (edges[i]) e.innerHTML = (i ? '' : '&#8592; ') + edges[i] + ' waiting' + (i ? ' &#8594;' : ''); }
-  for (const [id, o] of pats) if (!live.has(id)) { o.el.remove(); pats.delete(id); }
+  for (let i = 0; i < 2; i++) { const e = edgeEls[i]; e.classList.toggle('hot', edgeHot === i && !way.classList.contains('on')); e.style.display = edges[i] ? '' : 'none'; if (edges[i]) e.innerHTML = (i ? '' : '&#8592; ') + edges[i] + ' waiting' + (i ? ' &#8594;' : ''); }
+  for (const [id, o] of pats) if (!here.has(id)) { o.el.remove(); pats.delete(id); }
   /* THE TABLE'S CHIP (the owner, 2026-12-08: "let the tables order all together", and "so many buttons crowding the
      screen"). One a table: a hand while anyone there is ready to order, and each drink owed with its count.
      A tap walks you over, and the sim serves the whole table on that visit. */
@@ -375,7 +481,7 @@ function drawOverlays() {
     if (!on) { if (messEls[i]) messEls[i].style.display = 'none'; continue; }
     if (!messEls[i]) {
       const b = document.createElement('button'); b.className = 'bub mess glass'; b.setAttribute('aria-label', 'Clear the empties');
-      b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); command(hub.S, 'then', 'm', i); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); act(TOUCH.seatThing(hub.ctx, i)); });
       over.appendChild(b); messEls[i] = b;
     }
     const b = messEls[i], st = hub.ctx.seats[i];
@@ -383,8 +489,11 @@ function drawOverlays() {
     b.classList.toggle('hot', g.k === 'm' && g.id === i);
     b.classList.toggle('theirs', messCovered(hub.S, hub.ctx, i));
     const due = hub.S.cash[cashSeat(hub.ctx, i)] || 0;
-    if (b.dataset.due !== '' + due) { b.dataset.due = due; b.classList.toggle('paid', due > 0); b.innerHTML = due ? ICON.cash() + '<span>' + money(due) + '</span>' : ICON.empties() + '<span>Clear</span>'; b.setAttribute('aria-label', due ? 'Pick up ' + money(due) + ' and clear the empties' : 'Clear the empties'); }
+    const say = due + (learnt('seat') ? '' : 'n');
+    if (b.dataset.due !== say) { b.dataset.due = say; b.classList.toggle('paid', due > 0); b.innerHTML = due ? ICON.cash() + '<span>' + money(due) + '</span>' : ICON.empties() + (learnt('seat') ? '' : '<span>Clear</span>'); b.setAttribute('aria-label', due ? 'Pick up ' + money(due) + ' and clear the empties' : 'Clear the empties'); }
     const at = st.kind !== 'stool' && st.mid ? st.mid : [st.x, st.y];
+    /* off the side of the screen it is not here at all: if it is the next step the arrow says so */
+    renderer.project(at[0], at[1], 0.6, pt); if (pt.x < -24 || pt.x > innerWidth + 24) { b.style.display = 'none'; continue; }
     /* a table that still has guests ordering keeps its own chip above: this one drops to the table's foot, clear of it */
     place(b, st.kind === 'stool' ? hub.ctx.map.counter.x1 - 0.2 : at[0], at[1], st.kind === 'stool' ? 1.4 : tb && tbls.has(tb) ? 0.1 : 1.2);
     chips.push([b, pt.x, pt.y, false]);
@@ -494,6 +603,7 @@ function bump() { const t = $('take'); t.classList.add('bump'); setTimeout(() =>
 /* ---------------------------------------------------------------- the HUD */
 let onRound = true;
 const seatTable = (p) => p.seat >= 0 && !!hub.ctx.seats[p.seat].table;
+let stuckKey = '', stuckAt = 0;
 let lastGoal = '', selIng = null, selAt = null;
 function waitingLine() {
   const n = hub.S.patrons.filter(p => p.state === 'want' || p.state === 'ride').length;
@@ -542,16 +652,23 @@ function drawHud() {
   $('stars').textContent = st.toFixed(1);
   const g = goalOf(hub.S, hub.ctx);
   const gt = deco.open ? deco.hint() : vis && vis.phase === 'in' ? CONFIG.story.cast[vis.who].name + ' just walked in.' : g.text;
-  if (gt !== lastGoal) { lastGoal = gt; const el = $('goalText'); el.textContent = gt; el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 200); }
+  if (gt !== lastGoal) { lastGoal = gt; const el = $('goalText'), m = after && /^(.*\S) (Upgrade your bar, then .*)$/.exec(gt), sp = document.createElement('span'); sp.textContent = m ? m[1] + ' ' : gt; if (m) { const w = document.createElement('small'); w.textContent = m[2]; sp.appendChild(w); } el.replaceChildren(...(gt ? [sp] : [])); el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 200); }
+  /* THE WORDS ARE FOR LEARNING. From a pub's fifth night the room's light does it, and the line comes when you have stood still a while with
+     something to do, or tap the ? */
+  { const quiet = hub.S.no > LEARN && (hub.S.phase === 'open' || inService()) && !railOn(), t = performance.now();
+    if (!quiet || stuckKey !== g.key || hub.S.player.path.length || hub.paused || rest) { stuckKey = g.key; stuckAt = t; }
+    const stuck = g.act !== 'wait' && t - Math.max(stuckAt, touchedAt) > STUCK_S * 1000;
+    if (asking && t > asking) asking = 0;
+    document.body.classList.toggle('quiet', quiet); document.body.classList.toggle('tell', quiet && (stuck || !!asking)); }
   /* after hours the next step is a button: it opens the shop where that step is bought */
   const goNow = after && !deco.open && g.act !== 'pick' && !document.body.classList.contains('morning');
   if (goNow !== goWas) { goWas = goNow; $('goalText').classList.toggle('go', goNow); }
-  if (after && !(shopTick++ % 20)) { const n = deco.count(), t = n ? String(n) : ''; if ($('shopN').textContent !== t) { $('shopN').textContent = t; $('decoBtn').setAttribute('aria-label', n ? 'Shop. ' + n + ' you can buy' : 'Shop'); } }
+  if (after && !(shopTick++ % 20)) { const n = deco.count(), t = n ? String(n) : ''; if ($('shopN').textContent !== t) { $('shopN').textContent = t; $('decoBtn').setAttribute('aria-label', 'Upgrade your bar' + (n ? '. ' + n + ' you can buy' : '')); } }
   /* THE POUR PANEL (the owner, 2026-12-07): at a station you pick what to pour. The taps show every beer on,
      the fridge and the shelf their bottles; a recipe station shows its recipes and every ingredient on hand, and
      you build the drink one ingredient at a time, then serve it. */
   const P = hub.S.player;
-  const on = !!P.at && renderer.pov() > 0.4;
+  const on = !!P.at && renderer.povShown(), came = on && !$('pour').classList.contains('on');
   $('pour').classList.toggle('on', on);
   if (on) {
     const dk = hub.ctx.map.stations[P.at].drink, d = CONFIG.drinks[dk], gr = groupOf(CONFIG, P.at), size = traySize(CONFIG, hub.S.built);
@@ -597,13 +714,14 @@ function drawHud() {
     /* the tray, filling up */
     const tk2 = P.tray.map(c => c.d).join() + '|' + size, pt = $('pourTray');
     if (pt.dataset.k !== tk2) { pt.dataset.k = tk2; let h = ''; for (let i = 0; i < size; i++) h += P.tray[i] ? '<i class="tslot on">' + drinkIcon(P.tray[i].d) + '</i>' : '<i class="tslot"></i>'; pt.innerHTML = h; }
+    if (came) fitHud();   // while it is dark: the glass is framed in what this panel leaves, not in what the last one did
   } else document.body.classList.remove('mixing');
   crew.draw((hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing') && !hub.homeOn);
   /* THE TRAY IS FOR A ROUND (the owner, 2026-12-29): a single drink goes straight over the bar. It slides in when there is a round to fill and away after */
   const tray = $('tray'), traySz = traySize(CONFIG, hub.S.built);
   /* THE TRAY, always in view during service: a spot for every drink it holds, filled as you pour */
   const serving = hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
-  tray.classList.toggle('on', serving && renderer.pov() < 0.2);
+  tray.classList.toggle('on', serving && !renderer.povShown());
   const roundOn = !hub.S.rules || P.tray.length > 1 || hub.S.patrons.some(p => p.state === 'want' && p.taken && p.mine && hub.S.tick - p.mine < 200 && (p.round || !(p.place >= 0) && seatTable(p)));
   onRound = roundOn; tray.classList.toggle('away', !roundOn); document.body.classList.toggle('trayaway', !roundOn);
   tray.classList.toggle('full', P.tray.length >= traySz);
@@ -636,7 +754,7 @@ function drawHud() {
   }
   /* a drink for you: the button, and the room blurring as you go */
   const meSt = stageOf(CONFIG, hub.S.me.buzz), serving2 = hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
-  $('meBtn').style.display = serving2 && renderer.pov() < 0.2 ? '' : 'none';
+  $('meBtn').style.display = serving2 && !renderer.povShown() ? '' : 'none';
   $('meBtn').innerHTML = 'Have one <small>' + money(CONFIG.me.cost) + (meSt === 'chatty' || meSt === 'loud' ? ' · good company' : meSt === 'sloppy' || meSt === 'done' ? ' · you are sloppy' : '') + '</small>';
   const blur = { fresh: 0, chatty: 0, loud: 0.8, sloppy: 2, done: 3.5 }[meSt];
   $('view').style.filter = blur ? 'blur(' + blur + 'px)' : '';
@@ -816,7 +934,7 @@ function showBook(pg, from) {
 function hideBook() { $('book').classList.remove('on'); $('scrim').classList.remove('on'); hub.paused = false; }
 /* what is on its pages is its own file (book.js), asked for with the Staff page a little after the pub is up */
 let bookIn = null, bookComing = null;
-const loadBook = () => (bookComing = bookComing || late('./book.js?v=23').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive }); if ($('book').classList.contains('on')) paintBook(); }));
+const loadBook = () => (bookComing = bookComing || late('./book.js?v=30').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive }); if ($('book').classList.contains('on')) paintBook(); }));
 function paintBook() { if (bookIn) bookIn.paint(); else loadBook(); }
 $('bookTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-bk]'); if (b) { bookPage = b.dataset.bk; paintBook(); $('book').scrollTop = 0; } });
 $('bookList').addEventListener('click', (e) => { const b = e.target.closest('[data-co]'); if (!b) return; for (const x of $('bookList').querySelectorAll('.co.sel')) x.classList.remove('sel'); b.classList.add('sel'); $('coSay').textContent = bookIn.how(coasterOf(b.dataset.co)); });
@@ -850,7 +968,8 @@ $('fightBtn').addEventListener('click', () => command(hub.S, 'resolve', 'fight')
 $('fightSwing').addEventListener('pointerdown', (e) => { e.preventDefault(); command(hub.S, 'swing'); });
 $('walkBtn').addEventListener('click', () => command(hub.S, 'finish', 'walk'));
 $('keepBtn').addEventListener('click', () => command(hub.S, 'finish', 'keep'));
-$('meBtn').addEventListener('click', (e) => { e.stopPropagation(); command(hub.S, 'drink'); });
+$('meBtn').addEventListener('click', (e) => { e.stopPropagation(); tillT = performance.now(); command(hub.S, 'drink'); });
+$('askQ').addEventListener('click', (e) => { e.stopPropagation(); asking = asking ? 0 : performance.now() + ASK_S * 1000; });
 $('dumpBtn').addEventListener('click', (e) => { e.stopPropagation(); command(hub.S, 'dump'); });
 /* the chapter's tally with tonight counted, once the night is over */
 function chapLive() {
@@ -1201,7 +1320,7 @@ const deco = (() => {
      pub is up, or by whoever needs it first */
   const portrait = (look, opts, cls) => '<img class="snapImg ' + (cls || '') + '" alt="" data-snap="' + snap.personKey(look, opts) + '">';
   let staff = null, staffComing = null;
-  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=23').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
+  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=30').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
   /* YOU, and THE WARDROBE under it (wardrobe.js, the same one the home's Look panel has). Both are kept and put back each time the page is drawn, and your
      picture changes only once the new one is made, so nothing on the page goes blank when you put something on. */
   let rack = null, rackComing = null;
@@ -1211,7 +1330,7 @@ const deco = (() => {
   const loadRack = () => (rackComing = rackComing || Promise.all([hub.loadWard().then((w) => { const b = w.box('shop', { pill: pricePill }); return b.show('tops').then(() => { rack = b; }); }), youPic()]).then(() => { if (open && tab === 'look') render(); }));
   /* ---------------- the pieces to furnish with. Each one's own page is piece.js, asked for with the Staff page */
   let pages = null, pagesComing = null;
-  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=23').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
+  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=30').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
   const lvPic = (d) => d.seats && !d.styles ? pieceLevel(hub.S.layout, 'tables') : 1;
   const itemPic = (id, fin, cls) => '<img class="snapImg' + (cls ? ' ' + cls : '') + '" alt="" data-snap="i:' + id + ':' + lvPic(CONFIG.items[id]) + (fin ? ':' + fin : '') + '">';
   const placed = (id) => hub.S.layout.items.filter(o => o.id === id);
@@ -1574,6 +1693,14 @@ over.addEventListener('pointerdown', panDown);
 over.addEventListener('pointermove', panMove);
 for (const k of ['pointerup', 'pointercancel']) over.addEventListener(k, () => { if (panning) pannedAt = performance.now(); downAt = null; });
 over.addEventListener('click', (e) => { if (performance.now() - pannedAt < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+/* A PHONE GIVES A TAP TO THE NEAREST BUTTON, even one the finger only came near. Beside a guest's bubble that took taps meant for the taps or the till behind
+   it. So where the finger really was is kept, and when that is off the bubble the room is asked first. On the bubble, the bubble always has it */
+let fingerX = 0, fingerY = 0, beside = false;   // where it went down, and that it was off the button it was given to
+addEventListener('pointerdown', (e) => { fingerX = e.clientX; fingerY = e.clientY; const b = e.target.closest && e.target.closest('button'), r = b && b.getBoundingClientRect(); beside = !!r && !(fingerX >= r.left && fingerX <= r.right && fingerY >= r.top && fingerY <= r.bottom); }, true);
+over.addEventListener('click', (e) => {
+  if (!beside || !e.isTrusted || !e.detail) return; beside = false;
+  const hit = pickAt(fingerX, fingerY, goalOf(hub.S, hub.ctx)); if (hit && hit.boxes) { e.stopPropagation(); e.preventDefault(); act(hit.id); }
+}, true);
 view.addEventListener('pointerup', (e) => {
   if (!downAt) return;
   const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
@@ -1582,19 +1709,22 @@ view.addEventListener('pointerup', (e) => {
   const at = renderer.unproject(e.clientX, e.clientY);
   lvPick = null; shopPick = null;   // a tap on the room puts the shop's card away
   if (deco.open && at && deco.tap(at)) return;
-  /* a patron under the finger first: their body, not just the bubble */
-  let best = null, bd = 46;
-  for (const p of hub.S.patrons) {
-    renderer.project(p.x, p.y, 1.1, pt);
-    const d = Math.hypot(pt.x - e.clientX, pt.y - e.clientY);
-    if (d < bd) { bd = d; best = p; }
-  }
-  if (best && (best.seat >= 0 && (!hub.S.rules || standAt(hub.ctx, best)) || best.state === 'ride')) { tapGuest(best); return; }
+  touchedAt = performance.now(); asking = 0;
+  /* a thing or a guest under the finger first (`pickAt`) */
+  const hit = pickAt(e.clientX, e.clientY, goalOf(hub.S, hub.ctx));
+  if (hit && hit.boxes) { act(hit.id); return; }
+  if (hit) { tapGuest(hit); return; }
   /* the dog: a scratch behind the ears. No command and no number: it lifts its head, and the tail goes */
   const dog = renderer.dog();
   if (dog) { renderer.project(dog[0], dog[1], 0.25, pt); if (Math.hypot(pt.x - e.clientX, pt.y - e.clientY) < 28) { renderer.pat(); sound.tail(); buzz(10); sparkle(over, pt.x, pt.y - 14, 5, 34); const d = hub.S.layout.items.find(o => CONFIG.items[o.id] && CONFIG.items[o.id].pet); if (d && d.called) floatAt(dog[0], dog[1], 0.8, d.called); return; } }
   if (at) { renderer.recenter(); command(hub.S, 'goto', Math.round(at.x * 10) / 10, Math.round(at.y * 10) / 10); }
 });
+/* the pointer on a computer: it names what it is over, and shows that it can be clicked */
+view.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || e.buttons) return; const h = hub.paused || rest || hub.homeOn || deco.open || renderer.povShown() ? null : pickAt(e.clientX, e.clientY);
+  hover = h && h.boxes && h.seat == null ? h.id : null; view.style.cursor = h ? 'pointer' : '';
+});
+view.addEventListener('pointerleave', () => { hover = null; });
 /* STEP AWAY from the tap: you stay at it while someone else waits on the same drink, so this walks you off it */
 $('stepBack').addEventListener('click', () => command(hub.S, 'leave'));
 $('mixBtn').addEventListener('click', () => command(hub.S, 'mix'));
@@ -1652,6 +1782,9 @@ function reach() {
 addEventListener('keydown', (e) => {
   if (rest || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
   if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); sendSteer(); return; }
+  touchedAt = performance.now();
+  /* a station by its number, the one on its sign: 1 is the taps */
+  { const n = /^(?:Digit|Numpad)(\d)$/.exec(e.code), t = n && !e.repeat && !hub.S.player.at && !hub.paused && !hub.homeOn && things.find(o => o.key === +n[1]); if (t && live(t)) { e.preventDefault(); act(t.id); return; } }
   if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) {
     const t = reach(); if (!t) return;
     e.preventDefault();
@@ -1759,7 +1892,8 @@ function reset() {
   seen = 0; fxLater.length = 0; toasts.length = 0; toastOn = null; toastT = 0; $('won').classList.remove('on'); for (const f of hub.S.fx) seen = Math.max(seen, f.n);
   closeCards(); endRest(); deco.close(); document.body.classList.remove('after');
   $('nightLabel').textContent = 'Night ' + hub.S.no;
-  labelTiles(hub.ctx.map);
+  if (railer) railer.label(hub.ctx.map);
+  thingsCtx = null; now = {}; asking = 0; touchedAt = performance.now();
   vis = null;
   if (movie && hub.bar.night > 1) endMovie();   // the account's bar came in, further on: no opening for it
 }
@@ -1779,7 +1913,7 @@ const wantsRest = () => hub.S.phase === 'after' || hub.S.phase === 'closed' || j
 /* each frame, before the room is drawn: what moves by itself, and what the renderer should know */
 function before(dt) {
   stepVisit(dt); stepMovie(dt); stepRest(dt); stepToast(dt);
-  const ui = deco.ui(); ui.spot = shopPick; ui.held = !!rest || hub.paused || hub.homeOn; ui.visitor = visitorUi(); ui.movie = movieUi(); ui.ing = selIng; ui.round = onRound;
+  const ui = deco.ui(); ui.spot = shopPick; ui.held = !!rest || hub.paused || hub.homeOn; ui.visitor = visitorUi(); ui.movie = movieUi(); ui.ing = selIng; ui.round = onRound; ui.things = things; ui.taps = taps; ui.glow = hub.homeOn || movie ? null : glowNow();
   return ui;
 }
 /* and after it. Whoever plays tonight is said once */
@@ -1788,6 +1922,7 @@ function after(gig) {
   if (gig && gig.doing() !== 'gone' && gigSaid !== S.no) { gigSaid = S.no; const e = S.event && CONFIG.events[S.event]; banner(S.show ? CONFIG.acts.who[S.show.id].name + (CONFIG.acts.who[S.show.id].many ? ' are' : ' is') + ' on tonight.' : e.host + ' has the questions.', 2400); }
   drawOverlays(); drawHud(); drawAsks(); drawStory(); drawSay(); deco.slots();
 }
+if (RAIL0) putRail(RAIL0);   // last: it measures the page, and that asks the shop
 reset();
 return {
   reset, turned, before, after, makeBot, endRest, chapLive, showChap, showResults, restBack, startMovie, endMovie, seenOpening, soundLabel, toast,
@@ -1796,6 +1931,9 @@ return {
   /* walking in on the shop, or on June with her list: those pages are wanted at once */
   restIn: () => !wantsRest() || deco.restIn(), needRest: () => (wantsRest() ? Promise.all([deco.loadStaff(), deco.loadPages()]) : Promise.resolve()),
   faces, showChoose,
+  /* for the checks: what a tap at a spot on the screen would do, and everything that can be tapped with where it is */
+  at: (x, y) => { const h = pickAt(x, y, goalOf(hub.S, hub.ctx)); return h ? h.boxes ? h.id : 'p' + h.id : null; },
+  things: () => things.map(t => { const q = live(t) && touch.shape(t); if (!q) return null; midOf(q); const m = renderer.ppm(); return { id: t.id, k: now[t.id] ? now[t.id].k : 0, x: mid.x, y: mid.y, w: q.half[0] * 2 * m, h: q.half[1] * 2 * m }; }).filter(Boolean),
   hold: (now) => !!rest || now < hitUntil, resting: () => rest, visit: () => vis, movie: () => movie, deco,
 };
 }

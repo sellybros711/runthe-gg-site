@@ -2900,7 +2900,7 @@ export function nextStep(S, cfg) {
   const out = (o) => ({ ...o, afford: o.cost == null || cash >= o.cost, text: (o.lead || '') + o.text + tail(o), line: cap(o.text) + tail(o) });
   /* the stools the pub did not come with: cheap, and the first way to seat more */
   const stool = ['stool5', 'stool6', 'barExt'].find(id => !L[id]);
-  const stoolStep = (lead) => { const e = cfg.expand[stool]; return out({ kind: 'expand', act: 'expand', id: stool, tab: 'build', cost: e.cost, key: 'expand:' + stool, lead, text: (stool === 'barExt' ? 'a longer bar' : 'a ' + e.name.toLowerCase()) + ', $' + e.cost + '.', where: 'Shop, then Build.' }); };
+  const stoolStep = (lead) => { const e = cfg.expand[stool]; return out({ kind: 'expand', act: 'expand', id: stool, tab: 'build', cost: e.cost, key: 'expand:' + stool, lead, text: (stool === 'barExt' ? 'a longer bar' : 'a ' + e.name.toLowerCase()) + ', $' + e.cost + '.', where: 'Upgrade your bar, then Build.' }); };
   if (stool && stool !== 'barExt' && cash >= cfg.expand[stool].cost) return stoolStep('Next: ');
   /* glasses: a rack smaller than the room runs dry mid-rush (the auto-play, 2026-12-10). Pints for every seat, half
      that of the others on the menu. */
@@ -2909,30 +2909,30 @@ export function nextStep(S, cfg) {
       const g = cfg.drinks[d] && glassFor(cfg, cfg.drinks[d]); if (!g || seen.includes(g)) continue; seen.push(g);
       const G = cfg.glasses.racks[g], need = g === 'pint' ? seatsNow : seatsNow / 2;
       if (rackSize(cfg, S.built, g, S.glassBuy) >= need || (S.glassBuy[g] || 0) >= space || cash < G.cost) continue;
-      return out({ kind: 'glasses', act: 'glasses', id: g, tab: 'staff', cost: G.cost, key: 'glasses:' + g + ':' + (S.glassBuy[g] || 0), lead: 'Next: ', text: 'more ' + G.name + ', $' + G.cost + '. They run out in a rush.', where: 'Shop, then Staff.' });
+      return out({ kind: 'glasses', act: 'glasses', id: g, tab: 'staff', cost: G.cost, key: 'glasses:' + g + ':' + (S.glassBuy[g] || 0), lead: 'Next: ', text: 'more ' + G.name + ', $' + G.cost + '. They run out in a rush.', where: 'Upgrade your bar, then Staff.' });
     } }
   /* a pad that can be paid for now: the next thing to pour or play, in the order they open */
   for (const id of upgradeList(cfg)) {
     const b = cfg.economy.upgrades[id];
     if (S.built[id] || b.pick || cash < b.cost || (b.chapter || 1) > S.chapter) continue;
     if (b.unlock && needsOf(cfg, b.unlock, info).some(n => !n.ok)) continue;
-    return out({ kind: 'build', act: 'pad', id, cost: b.cost, key: 'pad:' + id, lead: 'Next: ', text: 'the ' + lowName(b.name) + ', $' + b.cost + '.', where: 'Shop, then Build.' });
+    return out({ kind: 'build', act: 'pad', id, cost: b.cost, key: 'pad:' + id, lead: 'Next: ', text: 'the ' + lowName(b.name) + ', $' + b.cost + '.', where: 'Upgrade your bar, then Build.' });
   }
   /* what the chapter asks for that is built */
   for (const id of (u.builds || []).concat(u.built ? [u.built] : [])) {
     if (S.built[id]) continue;
     const b = cfg.economy.upgrades[id];
-    return out({ kind: 'build', act: 'pad', id, cost: b.cost, key: 'pad:' + id, lead: pre, text: 'the ' + lowName(b.name) + ', $' + b.cost + '.', where: 'Shop, then Build.' });
+    return out({ kind: 'build', act: 'pad', id, cost: b.cost, key: 'pad:' + id, lead: pre, text: 'the ' + lowName(b.name) + ', $' + b.cost + '.', where: 'Upgrade your bar, then Build.' });
   }
   /* seats: a stool while there is one to add, then a four-top where one fits, then a bigger floor */
   const seat = (lead) => {
     if (stool && stool !== 'barExt') return stoolStep(lead);
     for (const id of ['table4', 'table2']) {
       const at = itemUnlocked(S, cfg, id) && freeSpot(cfg, map, L, id);
-      if (at) { const d = cfg.items[id]; return out({ kind: 'seat', act: 'place', id, gx: at.gx, gy: at.gy, tab: 'seats', cost: d.cost, key: 'place:' + id + ':' + at.gx + ',' + at.gy, lead, text: 'a ' + d.name.toLowerCase() + ', $' + d.cost + '.', where: 'Shop, then Furnish.' }); }
+      if (at) { const d = cfg.items[id]; return out({ kind: 'seat', act: 'place', id, gx: at.gx, gy: at.gy, tab: 'seats', cost: d.cost, key: 'place:' + id + ':' + at.gx + ',' + at.gy, lead, text: 'a ' + d.name.toLowerCase() + ', $' + d.cost + '.', where: 'Upgrade your bar, then Furnish.' }); }
     }
     const room = ['wide', 'wide2'].find(id => !L[id] && (!cfg.expand[id].needs || L[cfg.expand[id].needs]));
-    if (room) { const e = cfg.expand[room]; return out({ kind: 'expand', act: 'expand', id: room, tab: 'build', cost: e.cost, key: 'expand:' + room, lead, text: 'more floor for tables, $' + e.cost + '.', where: 'Shop, then Build.' }); }
+    if (room) { const e = cfg.expand[room]; return out({ kind: 'expand', act: 'expand', id: room, tab: 'build', cost: e.cost, key: 'expand:' + room, lead, text: 'more floor for tables, $' + e.cost + '.', where: 'Upgrade your bar, then Build.' }); }
     return stool ? stoolStep(lead) : null;
   };
   /* staff before more seats: a room one person cannot serve loses its stars (the auto-play, 2026-12-10) */
@@ -2951,7 +2951,7 @@ export function nextStep(S, cfg) {
       /* an ad first, then the cheapest of who applied */
       let pick = -1; if (list) list.forEach((w, i) => { if (pick < 0 || w.fee < list[pick].fee) pick = i; });
       const adCost = cfg.recruit.ads[ad].cost, cost = pick >= 0 ? list[pick].fee : adCost + h.cost;
-      return out({ kind: 'hire', act: 'hire', id: role, ad, pick, tab: 'staff', cost, key: 'hire:' + role + ':' + (pick >= 0 ? 'pick' : 'ad'), lead: hireLead, text: pick >= 0 ? 'hire a ' + h.name.toLowerCase() + '.' : 'post a ' + h.name.toLowerCase() + ' job, $' + adCost + '. Keep $' + h.cost + ' to hire.', where: 'Shop, then Staff.' });
+      return out({ kind: 'hire', act: 'hire', id: role, ad, pick, tab: 'staff', cost, key: 'hire:' + role + ':' + (pick >= 0 ? 'pick' : 'ad'), lead: hireLead, text: pick >= 0 ? 'hire a ' + h.name.toLowerCase() + '.' : 'post a ' + h.name.toLowerCase() + ' job, $' + adCost + '. Keep $' + h.cost + ' to hire.', where: 'Upgrade your bar, then Staff.' });
     }
     /* nobody can be hired yet: the first hire waits on tables */
     const st = seat(pre + 'staff need tables first. Add '); if (st) return st;
@@ -2959,7 +2959,7 @@ export function nextStep(S, cfg) {
   if (u.seats && info.seats < u.seats) { const st = seat(pre); if (st) return st; }
   if (u.tvs && info.tvs < u.tvs) {
     const slot = map.wallSlots.find(w => !canHang(map, L, cfg, 'tvwall', w.wall, w.at)), d = cfg.items.tvwall;
-    if (slot && itemUnlocked(S, cfg, 'tvwall')) return out({ kind: 'tv', act: 'hang', id: 'tvwall', wall: slot.wall, at: slot.at, tab: 'wall', cost: d.cost, key: 'hang:tvwall:' + slot.wall + slot.at, lead: pre, text: 'a ' + d.name.toLowerCase() + ', $' + d.cost + '.', where: 'Shop, then Furnish.' });
+    if (slot && itemUnlocked(S, cfg, 'tvwall')) return out({ kind: 'tv', act: 'hang', id: 'tvwall', wall: slot.wall, at: slot.at, tab: 'wall', cost: d.cost, key: 'hang:tvwall:' + slot.wall + slot.at, lead: pre, text: 'a ' + d.name.toLowerCase() + ', $' + d.cost + '.', where: 'Upgrade your bar, then Furnish.' });
   }
   /* nothing left to buy for it: the nights and the cheers */
   const nights = Math.max(0, u.nightsIn - chap.nights), cheers = Math.max(0, u.cheers - chap.cheers);
@@ -2972,7 +2972,7 @@ export function nextStep(S, cfg) {
     const c = levelCost(cfg, id, pieceLevel(L, id));
     if (c <= cash && (!lv || c < lv.cost)) lv = { id, cost: c };
   }
-  if (lv) return out({ kind: 'level', act: 'level', id: lv.id, cost: lv.cost, key: 'level:' + lv.id + ':' + pieceLevel(L, lv.id), text: 'Spare cash: ' + cfg.upgrade.pieces[lv.id].name.toLowerCase() + ' to level ' + (pieceLevel(L, lv.id) + 1) + ', $' + lv.cost + '.', where: 'Shop, then Levels.' });
+  if (lv) return out({ kind: 'level', act: 'level', id: lv.id, cost: lv.cost, key: 'level:' + lv.id + ':' + pieceLevel(L, lv.id), text: 'Spare cash: ' + cfg.upgrade.pieces[lv.id].name.toLowerCase() + ' to level ' + (pieceLevel(L, lv.id) + 1) + ', $' + lv.cost + '.', where: 'Upgrade your bar, then Levels.' });
   return out({ kind: 'play', act: 'end', key: 'end', text: play });
 }
 /* COUNTER SERVICE: the goal line on a living night. (WHY.md) */
@@ -3074,7 +3074,7 @@ export function goalOf(S, ctx) {
     const st = nextStep(S, cfg);
     if (st.act === 'pad' && st.afford) {
       const u = cfg.economy.upgrades[st.id];
-      return { text: 'Buy the ' + lowName(u.name) + ' for $' + u.cost + '. Shop, then Build.', act: 'buy', id: st.id, key: 'pad:' + st.id };
+      return { text: 'Buy the ' + lowName(u.name) + ' for $' + u.cost + '. Upgrade your bar, then Build.', act: 'buy', id: st.id, key: 'pad:' + st.id };
     }
     return st.afford && st.act !== 'pad' ? st : { text: st.text, act: 'end', key: 'end' };
   }

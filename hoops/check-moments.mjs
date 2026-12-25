@@ -732,7 +732,7 @@ async function browser() {
     const r = await page.evaluate(({ ME, kind }) => new Promise((done) => {
       const host = document.getElementById('h'); host.innerHTML = '';
       const P = CanvasRenderingContext2D.prototype, di = P.drawImage, men = []; let soft = 0;
-      P.drawImage = function (im) { const a = arguments, t = this.getTransform(); if (a.length === 5 && im.width > 6 && im.height > 40 && im.height < 120) { men.push(im.height / (a[4] * Math.abs(t.d))); if (this.imageSmoothingEnabled) soft++; } return di.apply(this, a); };
+      P.drawImage = function (im) { const a = arguments, t = this.getTransform(); if (a.length === 5 && im.width > 6 && im.height > 40 && im.height < 300) { men.push(im.height / (a[4] * Math.abs(t.d))); if (this.imageSmoothingEnabled) soft++; } return di.apply(this, a); };
       const m = window.RTF_COURT.moment(host, { kind, rating: 72, rateName: 'Shooting', room: 'nba', c1: ME.c1, c2: ME.c2, oc: '#C8102E', me: ME, bug: { home: 'MIL', away: 'CHI', clock: '0:07' }, intro: 'Go.' }, { resolve: () => ({ made: true }), done: () => {} });
       setTimeout(() => {
         P.drawImage = di;
@@ -742,7 +742,7 @@ async function browser() {
         m.stop(); done(out);
       }, 2500);
     }), { ME, kind });
-    ok(Math.abs(r.dev - Math.round(r.dev)) < 0.01 && r.px >= 2 && r.px <= 4, `${kind}: a pixel of the court is a whole number of the screen's, and big enough to see (${r.dev} of them, ${r.px.toFixed(2)} CSS pixels)`);
+    ok(Math.abs(r.dev - Math.round(r.dev)) < 0.01 && r.px >= 1 && r.px <= 2, `${kind}: a pixel of the court is a whole number of the screen's, no finer than one of the page's own and no coarser than two (${r.dev} of them, ${r.px.toFixed(2)} CSS pixels)`);
     ok(r.back === (kind === 'three') && (r.back || r.men > 20) && r.scaled === 0 && r.soft === 0 && r.thin === 0, `${kind}: nobody on it is scaled or smoothed, and no pixel is half there (${r.men} men drawn by the canvas, ${r.scaled} scaled, ${r.soft} smoothed)`);
     ok(/pixelated|crisp/.test(r.render), `${kind}: and the browser keeps the edges hard (${r.render})`);
     ok(!boom.length, 'and nothing threw (' + boom.join(' | ') + ')');
@@ -1161,7 +1161,7 @@ async function possessions() {
     ok(pile.signs > 0, `14 and there are words on the boards (${pile.signs})`);
     lay = await page.evaluate(() => { const l = window.RTF_POSS_UI.live(), L = l.layout(), k = l.look(), W3 = window.RTF_3P; return { cell: L.cell, dpr: L.dpr, h: L.h, w: L.w, me: k.men[k.me], far: Math.min(...Object.values(k.men).filter(Boolean).map((m) => m[4])), cv: document.querySelector('.ps-cv').width, css: parseFloat(document.querySelector('.ps-cv').style.width), dist: W3.DIST }; });
     ok(lay.me[4] > lay.far * 1.8, `14 near is big and far is small: you are drawn ${(lay.me[4] / lay.far).toFixed(1)} times the farthest man`);
-    ok(Number.isInteger(lay.cell) && lay.cell / lay.dpr >= 2 && lay.cv === lay.w && Math.abs(lay.css * lay.dpr / lay.cv - lay.cell) < 0.001, `14 a pixel of the picture is a whole number of the screen's, and big enough to see (${lay.cell} at ${lay.dpr}x)`);
+    ok(Number.isInteger(lay.cell) && lay.cell / lay.dpr >= 1.2 && lay.cell / lay.dpr <= 2 && lay.cv === lay.w && Math.abs(lay.css * lay.dpr / lay.cv - lay.cell) < 0.001, `14 a pixel of the picture is a whole number of the screen's, never finer than one of the page's own and no coarser than two (${lay.cell} at ${lay.dpr}x)`);
     /* Who is real is read in the page, beside the kits. It was read in node,
        where there is no window, and only reached when a teammate had a face
        (an invented one), so it threw now and then rather than checking. */
@@ -1496,23 +1496,29 @@ async function possessions() {
            millisecond each, so what is held is that the rig in baller.js
            traces nobody, here or in a worker, that a frame never paints more
            than a few, and that no man is left out of the picture for it */
-        const BL = window.RTF_BALLER, paint = BL.paint, pa = BL.paintAsync, CM = window.RTF_COURTMAN; let n = 0, drew = 0, most = 0, was = CM.paints(), less = 0, under = 0;
+        const BL = window.RTF_BALLER, paint = BL.paint, pa = BL.paintAsync, CM = window.RTF_COURTMAN; let n = 0, drew = 0, most = 0, was = CM.paints(), less = 0, under = 0, sizes = 0, flip = 0, had = window.RTF_3P.cached(); const tall = {};
         const hold = document.createElement('div'); hold.innerHTML = BL.live(BL.lookFor('under'), { c1: '#00471B', c2: '#EEE1C6', num: 7, scale: 1 }); document.body.appendChild(hold); const fig = document.querySelectorAll('canvas.rtf-live').length;
         const CP = CanvasRenderingContext2D.prototype, di = CP.drawImage; CP.drawImage = function(){ const q = window.RTF_POSS_UI.live(); if (q && q.phase() !== 'end' && this.canvas.classList.contains('rtf-live')) under++; return di.apply(this, arguments); };
         BL.paint = function(){ n++; return paint.apply(this, arguments); }; BL.paintAsync = function(){ n++; return pa.apply(this, arguments); };
         const t0 = performance.now(), look = () => {
           const l = window.RTF_POSS_UI.live(); drew++;
           const c = CM.paints(); if (l && l.phase() === 'play') most = Math.max(most, c - was); was = c;
+          /* the size each man was painted at: one that goes there and straight back is a flicker */
+          if (l && l.look && l.phase() === 'play') for (const [k, m] of Object.entries(l.look().men)) if (m) { const q = tall[k] || (tall[k] = []); q.push(m[7]); const z = q.length; if (z > 2 && q[z - 1] !== q[z - 2]) { sizes++; if (q[z - 1] === q[z - 3]) flip++; } }
           if (l && l.look && l.phase() === 'play' && Object.values(l.look().men).filter(Boolean).length < 9 && l.look().men[l.look().me] == null) less++;
           if (l && l.phase() !== 'end' && performance.now() - t0 < 40000) return requestAnimationFrame(look);
-          BL.paint = paint; BL.paintAsync = pa; CP.drawImage = di; hold.remove(); done({ n, drew, most, less, under, fig, end: !!l && l.phase() === 'end' });
+          BL.paint = paint; BL.paintAsync = pa; CP.drawImage = di; hold.remove(); done({ n, drew, sizes, flip, fresh: window.RTF_3P.cached() - had, most, less, under, fig, end: !!l && l.phase() === 'end' });
         };
         requestAnimationFrame(look);
       }));
       ok(r.end && r.n === 0, `14 ${kind}: the rig traces no man while the play is live, on the page or in a worker (${r.n} in ${r.drew} frames)`);
       /* at most: one for you, one for everybody else, one ahead of time (it was
-         ten, which with the floor to draw was a long task on a slow phone) */
-      ok(r.most > 0 && r.most <= 3 && r.less === 0, `14 ${kind}: a frame of play paints three new sprites at most, and nobody drops out of it (${r.most} at most, ${r.less} frames without you)`);
+         ten, which with the floor to draw was a long task on a slow phone). The
+         worker (court3p.js) paints everybody but you, so the page can go a whole
+         play with none: that sprites are being painted at all is read off how
+         many more there are than when it started */
+      ok(r.fresh > 20 && r.most <= 3 && r.less === 0, `14 ${kind}: a frame of play paints three new sprites at most on the page, the worker paints the rest, and nobody drops out of it (${r.most} at most, ${r.fresh} new in all, ${r.less} frames without you)`);
+      ok(r.sizes > 0 && r.flip <= Math.max(3, r.sizes * 0.05), `14 ${kind}: a man waiting on his next frame never flickers between two sizes (${r.flip} of ${r.sizes} changes went straight back)`);
       ok(r.under === 0 && r.fig > 0, `14 ${kind}: the figures on the page underneath rest while it is played (${r.under} drawn, ${r.fig} on the page)`);
       if (kind === 'buzzer') {
         const same = await o.page.evaluate(() => {

@@ -250,3 +250,15 @@ test('a tap made while you pour for somebody is kept, and done once the drink is
   const { ctx, S } = quiet(pub(77), [['regular', 1], ['regular', 1]]); assert.ok(run(S, ctx, () => S.patrons.length === 2 && S.patrons.every(p => p.state === 'want'), 900)); const [a, b] = S.patrons; for (const p of [a, b]) { p.want = 'lager'; p.pat = 999; p.stays = 1; p.goes = null; } a.taken = true; b.taken = false;
   S.player.x = 6; S.player.y = 2; command(S, 'then', 'p', a.id); command(S, 'then', 'p', b.id); step(S, ctx); assert.deepEqual(S.player.queue.map(t => t.id), [b.id]); assert.ok(run(S, ctx, () => S.player.at, 300)); pour(S, ctx); assert.ok(run(S, ctx, () => a.drinks === 1, 300)); assert.ok(run(S, ctx, () => b.taken, 300), 'the tap was lost');
 });
+
+test('trouble only starts with somebody who stays to have it out: never with a guest whose friend is up ordering for them, and a walk over always gets you the choice', () => {
+  const cfg = structuredClone(C); cfg.trouble.chancePerS = 0.2; let met = 0, waiting = 0;
+  for (let seed = 1; seed < 40; seed++) {
+    const bar = pub(seed, { night: 9 }), ctx = makeCtx(bar, cfg), S = startNight(bar, cfg); S.iced = true; S.phase = 'service';
+    /* a drunk room and nobody serving it, so people give up all the time */
+    while (!S.trouble && S.phase === 'service' && S.tick < 4000) { for (const p of S.patrons) p.buzz = Math.max(p.buzz, cfg.buzz.sloppy + 1); step(S, ctx); waiting += S.patrons.some(p => p.state === 'wait') ? 1 : 0; }
+    const p = S.patrons.find(q => q.id === S.trouble); if (!p) continue;
+    assert.ok(!p.ask && !p.round, 'trouble with a guest who is in on a round'); command(S, 'then', 'p', p.id, null); assert.ok(run(S, ctx, () => S.choice === p.id, 150), 'no choice for ' + p.name + ' (' + p.state + ')'); met++;
+  }
+  assert.ok(met > 20 && waiting > 0, met + ' met, ' + waiting);
+});

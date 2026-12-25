@@ -187,7 +187,7 @@ function painter(co){
 var BALLS = {};
 /* r cells across the middle: three oranges, two seams that turn, a dark line */
 function ballArt(r, spin){
-  r = clamp(Math.round(r * 2) / 2, 1.5, 24); spin = ((spin | 0) % 4 + 4) % 4;
+  r = clamp(Math.round(r * 2) / 2, 1.5, 34); spin = ((spin | 0) % 4 + 4) % 4;
   var k = r + '|' + spin; if (BALLS[k]) return BALLS[k];
   var n = Math.ceil(r) * 2 + 3, d = new Uint32Array(n * n), c = n / 2, a = spin * Math.PI / 4, cs = Math.cos(a), sn = Math.sin(a), O = M.tones('#ee7f2c').map(M.pack), ink = M.pack([18, 12, 26]), seam = M.pack([86, 34, 22]);
   for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
@@ -207,17 +207,76 @@ function ballArt(r, spin){
 /* Painted when first wanted and kept, oldest dropped. How tall a man is steps
    by a few pixels, and he keeps the size he has until he is well past a step, so
    one walking away is a handful of sprites and nobody flickers between two. */
-var MEN = new Map(), MAXMEN = 1500, SPENT = 0, LATE = 0;
-function stepH(h, was){ var q = h < 36 ? 2 : h < 72 ? 3 : 4; if (was && Math.abs(h - was) < q * 0.8) return was; return Math.round(h / q) * q; }
+var MEN = new Map(), HAVE = 0, MAXPX = 9e6, SPENT = 0, LATE = 0;   /* kept by how many pixels they are: 36 MB of them */
+function stepH(h, was){ var q = h < 36 ? 2 : h < 72 ? 3 : h < 124 ? 5 : 7; if (was && Math.abs(h - was) < q * 0.8) return was; return Math.round(h / q) * q; }
 function manArt(K, pose, dir, h, peek){
   var k = K.key + '|' + pose + '|' + dir + '|' + h, s = MEN.get(k);
   if (s) return s;
   if (peek) return null;
   s = M.paint(K, pose, dir, h); SPENT++;
-  MEN.set(k, s);
-  if (MEN.size > MAXMEN) MEN.delete(MEN.keys().next().value);
+  keep(k, s);
   return s;
 }
+
+/* HOW BIG A PIXEL OF THE PICTURE IS, in the screen's own: about one and a third
+   CSS pixels on a phone and two on a desk (it was two and a third, and three,
+   until the owner asked for a ton more detail, 2026-12-24). A man is about 150
+   of them tall. The possession and the one-press moments ask here, so they are
+   always the same picture. */
+function cellOf(desk, dpr){ return desk ? Math.max(1, Math.round(2 * dpr)) : Math.max(2, Math.round(1.34 * dpr)); }
+
+/* a sprite k times the size, nearest pixel: a stand in, never kept */
+function sized(s, k){
+  var w = Math.max(1, Math.round(s.w * k)), h = Math.max(1, Math.round(s.h * k)), d = new Uint32Array(w * h), at = function(p){ return p && [p[0] * k, p[1] * k, p[2] * k]; };
+  for (var y = 0; y < h; y++) { var r = Math.min(s.h - 1, (y / k) | 0) * s.w; for (var x = 0; x < w; x++) d[y * w + x] = s.d[r + Math.min(s.w - 1, (x / k) | 0)]; }
+  return { w: w, h: h, d: d, ax: s.ax * k, ay: s.ay * k, rh: at(s.rh), lh: at(s.lh), rf: at(s.rf), lf: at(s.lf) };
+}
+/* THE OTHER NINE ARE PAINTED BESIDE THE GAME (2026-12-24). A man with this much
+   on him is close to a millisecond on a desk and four on a slow phone, and a
+   stride is twelve of them. So one worker paints them (courtman.js, the same
+   paint, the same pixels) while the frame goes on without waiting: he is in the
+   nearest frame there is until his comes back, a frame or two later. What is on
+   the floor now goes first, newest first, and the list a possession reads ahead
+   goes in the gaps. No worker, or one that fails: they are painted here, a
+   couple a frame, as they always were. */
+var DRAWING = false, WK = null, WKOK = typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && !!root && !!M.SRC, SENT = {}, ASKED = {}, NOW = [], AHEAD = [], OUT_ = 0;
+function keep(k, s){ if (MEN.has(k)) return; MEN.set(k, s); HAVE += s.w * s.h; while (HAVE > MAXPX) { var o = MEN.keys().next().value, was = MEN.get(o); HAVE -= was.w * was.h; MEN.delete(o); } }
+function worker(){
+  if (WK || !WKOK) return WK;
+  try {
+    var u = URL.createObjectURL(new Blob(['importScripts(' + JSON.stringify(M.SRC) + ');var K={};onmessage=function(e){var o=[],t=[];e.data.forEach(function(q){if(q.kit)K[q.id]=q.kit;var a=RTF_COURTMAN.paint(K[q.id],q.pose,q.dir,q.h);a.k=q.k;o.push(a);t.push(a.d.buffer)});postMessage(o,t)}'], { type: 'text/javascript' }));
+    WK = new Worker(u);
+    WK.onmessage = function(e){ OUT_ = 0; e.data.forEach(function(a){ delete ASKED[a.k]; keep(a.k, a); }); if (!NOW.length) pump(); };
+    WK.onerror = function(){ WKOK = false; try { WK.terminate(); } catch (x) {} WK = null; ASKED = {}; NOW = []; OUT_ = 0; };
+  } catch (x) { WKOK = false; WK = null; }
+  return WK;
+}
+/* a message costs the page more than the sprite in it is worth, so they go a
+   handful at a time, one lot out at once: at the end of a frame, or when the
+   last lot is back and nobody on the floor is waiting */
+function pump(){
+  if (!WK || OUT_) return;
+  var out = [], n = NOW.length ? 8 : 5;
+  while (out.length < n && NOW.length) {
+    var q = NOW.pop(); if (MEN.has(q.k)) { delete ASKED[q.k]; continue; }
+    ASKED[q.k] = 1; out.push({ id: q.K.id, kit: SENT[q.K.id] ? 0 : q.K, k: q.k, pose: q.pose, dir: q.dir, h: q.h }); SENT[q.K.id] = 1;
+  }
+  var quiet = !out.length; while (quiet && out.length < n && AHEAD.length) { var z = AHEAD.shift(); if (MEN.has(z.k) || ASKED[z.k]) continue; ASKED[z.k] = 1; out.push({ id: z.K.id, kit: SENT[z.K.id] ? 0 : z.K, k: z.k, pose: z.pose, dir: z.dir, h: z.h }); SENT[z.K.id] = 1; }
+  if (out.length) { OUT_ = 1; WK.postMessage(out); }
+}
+function artKey(K, pose, dir, h){ return K.key + '|' + pose + '|' + dir + '|' + h; }
+/* ask for one (soon: after what is wanted now): true if there is somebody to ask */
+function ask(K, pose, dir, h, soon){
+  if (!worker()) return false;
+  var k = artKey(K, pose, dir, h); if (MEN.has(k) || ASKED[k]) return true;
+  ASKED[k] = 1; NOW[soon ? 'unshift' : 'push']({ k: k, K: K, pose: pose, dir: dir, h: h }); while (NOW.length > 24) delete ASKED[NOW.shift().k];
+  if (!DRAWING) pump(); return true;
+}
+/* is it painted? If not it is asked for, and whoever wants it does without */
+function ready(K, pose, dir, h){ if (MEN.has(artKey(K, pose, dir, h))) return true; ask(K, pose, dir, h); return false; }
+/* a list to paint ahead ([kit, pose, side, height] each), in its order: how many
+   are still to come, or -1 if there is no worker to give them to */
+function ahead(list){ if (!worker()) return -1; if (list) { AHEAD = list.map(function(q){ return { k: artKey(q[0], q[1], q[2], q[3]), K: q[0], pose: q[1], dir: q[2], h: q[3] }; }); pump(); } return AHEAD.length; }
 
 // ─── the camera and the picture ──────────────────────────────────────────────
 
@@ -315,13 +374,13 @@ function side8(cam, x, y, face){ var toward = Math.atan2(x - cam.x, cam.y - y), 
 
 function make(cv, colours){
   var g = cv && cv.getContext ? cv.getContext('2d') : null, W = 0, H = 0, buf = null, img = null, TX = tex(colours), cam = null, list = [];
-  var HELD = {}, yb = null, yt = null, tw = null, uw = null, which = null;
+  var HELD = {}, U = 1, yb = null, yt = null, tw = null, uw = null, which = null;
   var S = { w: 0, h: 0, cell: 1, tex: function(){ return TX; },
     /* the picture for a box of the page: a cell is `cell` of the screen's own
        pixels, a whole number, and the canvas runs a hair past the box rather
        than ever being stretched to fit it */
     size: function(cssW, cssH, dpr, cell){
-      W = S.w = Math.ceil(cssW * dpr / cell); H = S.h = Math.ceil(cssH * dpr / cell); S.cell = cell; S.dpr = dpr;
+      W = S.w = Math.ceil(cssW * dpr / cell); H = S.h = Math.ceil(cssH * dpr / cell); S.cell = cell; S.dpr = dpr; U = S.u = Math.max(1, Math.round((cssW >= 760 ? 3 : 2.33) * dpr / cell));
       if (g) { cv.width = W; cv.height = H; cv.style.width = (W * cell / dpr) + 'px'; cv.style.height = (H * cell / dpr) + 'px'; img = g.createImageData(W, H); buf = new Uint32Array(img.data.buffer); }
       else buf = new Uint32Array(W * H);
       yb = new Float32Array(W); yt = new Float32Array(W); tw = new Float32Array(W); uw = new Float32Array(W); which = new Uint8Array(W);
@@ -334,14 +393,14 @@ function make(cv, colours){
   /* the floor, the boards and the stands for a camera. up is the crowd on its
      feet: 0 to 1, and t is the time it bounces on. */
   function begin(c, o){
-    SPENT = 0; cam = c; o = o || {};
+    SPENT = 0; DRAWING = true; cam = c; o = o || {};
     list = [];
     var D = dirs(cam), f = cam.f, h = cam.h, hy = cam.hy, X = cam.x, Y = cam.y, x, y, k;
     var up = o.up || 0, tb = Math.floor((o.t || 0) * 7), CRa = TX.crowd[0], CRb = TX.crowd[1];
     /* where each column's floor stops and its wall starts */
     var lowest = 0;
     for (x = 0; x < W; x++) {
-      var l = (x + 0.5 - cam.cx) / f, dx = D.fx + D.rx * l, dy = D.fy + D.ry * l;
+      var l = (x + 0.5 - cam.cx) / f, odd = x & 1, dx = D.fx + D.rx * l, dy = D.fy + D.ry * l;
       var t1 = dy < -1e-4 ? (YB - Y) / dy : 1e6, t2 = dx > 1e-4 && X < XB ? (XB - X) / dx : dx < -1e-4 && X > -XB ? (-XB - X) / dx : 1e6, back = t1 < t2, t = back ? t1 : t2;
       tw[x] = t; which[x] = back ? 0 : 1; uw[x] = back ? X + t * dx : Y + t * dy;
       yb[x] = hy + f * h / t; yt[x] = hy + f * (h - HB) / t; if (yb[x] > lowest) lowest = yb[x];
@@ -349,16 +408,21 @@ function make(cv, colours){
       var v1 = -dy, v2 = Math.abs(dx), stop = Math.min(H, Math.ceil(yt[x] - 0.5)), a1 = h - HB + t1 * v1 * RISE, a2 = h - HB + t2 * v2 * RISE, ok1 = t1 < 1e5, ok2 = t2 < 1e5, p = x;
       /* the two slopes meet once down a column, so it is one run up each and
          one division a pixel, not two */
-      var b1 = v1 * RISE, b2 = v2 * RISE, turn = 0;
+      /* THE STANDS ARE DRAWN IN BIGGER PIXELS THAN THE MEN, two across and two
+         down: they are far off, a crowd is most of what a frame costs, and it is
+         what a man in front of it stands off */
+      var b1 = v1 * RISE, b2 = v2 * RISE, turn = 0, low = Math.min(H, stop + 2);
       if (ok1 && ok2) { var ks = (a2 * b1 - a1 * b2) / (a1 - a2 || 1e-9); turn = Math.max(0, Math.min(stop, Math.ceil(ks * f + hy - 0.5))); }
-      for (var run = 0; run < 2; run++) {
-        var y0r = run ? turn : 0, y1r = run ? stop : turn; if (y1r <= y0r) continue;
+      for (var run = odd ? 2 : 0; run < 2; run++) {
+        var y0r = run ? turn & -2 : 0, y1r = run ? low : turn & -2; if (y1r <= y0r) continue;
         var ymid = ((y0r + y1r) / 2 + 0.5 - hy) / f, m1 = ok1 && ymid + b1 > 1e-4 ? a1 / (ymid + b1) : 1e6, m2 = ok2 && ymid + b2 > 1e-4 ? a2 / (ymid + b2) : 1e6, one = m1 < m2;
         var a0 = one ? a1 : a2, b0 = one ? b1 : b2, t0 = one ? t1 : t2, vw = (one ? v1 : v2) * RW * CT, du0 = (one ? dx : dy) * CT, u00 = ((one ? X + 60 : Y + 33) + 1120) * CT;
-        for (y = y0r, p = y * W + x; y < y1r; y++, p += W) {
-          var qd = (y + 0.5 - hy) / f + b0; if (qd < 1e-4 || m1 > 9e5 && m2 > 9e5) { buf[p] = 0xff261512; continue; }
+        for (y = y0r, p = y * W + x; y < y1r; y += 2, p += W * 2) {
+          var qd = (y + 1 - hy) / f + b0, fan = 0xff261512; if (qd >= 1e-4 && (m1 <= 9e5 || m2 <= 9e5)) {
           var dd = a0 / qd, cy = ((dd - t0) * vw) | 0, cx = ((u00 + dd * du0) | 0) % CW; if (cy >= CH) cy = CH - 1; else if (cy < 0) cy = 0; if (cx < 0) cx += CW;
-          buf[p] = (up && ((ih((cx / 7) | 0, tb) & 255) < up * 200) ? CRb : CRa)[(CH - 1 - cy) * CW + cx];
+          fan = (up && ((ih((cx / 7) | 0, tb) & 255) < up * 200) ? CRb : CRa)[(CH - 1 - cy) * CW + cx]; }
+          buf[p] = fan; if (x + 1 < W) buf[p + 1] = fan;
+          if (y + 1 < H) { buf[p + W] = fan; if (x + 1 < W) buf[p + W + 1] = fan; }
         }
       }
       /* the board */
@@ -366,28 +430,49 @@ function make(cv, colours){
       p = from * W + x;
       for (y = from; y < to; y++, p += W) { var bz = (h * BT - (y + 0.5 - hy) * zs) | 0; bz = bz < 0 ? 0 : bz >= BH ? BH - 1 : bz; buf[p] = BD[(BH - 1 - bz) * BW + bu]; }
     }
-    /* the floor, a row at a time */
-    for (y = Math.max(0, Math.floor(hy) + 1); y < H; y++) {
-      var d = f * h / (y + 0.5 - hy); if (d > 220 || d <= 0) continue;
-      var s = d / f, x0 = X + D.fx * d + D.rx * s * (0.5 - cam.cx), y0 = Y + D.fy * d + D.ry * s * (0.5 - cam.cx), sx = D.rx * s, sy = D.ry * s;
-      var foot = Math.sqrt(s * T * (d * s / h) * T), lv = foot > 5 ? 2 : foot > 2.4 ? 1 : 0, FL = TX.floor[lv], TT = T / (1 << lv), fw = FW >> lv, fh = FH >> lv;
-      var u0 = (x0 - X0) * TT, w0 = (y0 - FY0) * TT, du = sx * TT, dw = sy * TT, mir = (94 - 2 * FY0) * TT;
-      p = y * W;
-      if (y >= lowest + 1) {   /* clear of the walls: nothing to ask but where it is */
-        for (x = 0; x < W; x++, p++, u0 += du, w0 += dw) {
-          var uf = u0 | 0, wf = w0 | 0; if (wf >= fh) { wf = (mir - w0) | 0; if (wf >= fh) wf = fh - 1; } if (wf < 0) wf = 0; if (uf < 0) uf = 0; else if (uf >= fw) uf = fw - 1;
-          buf[p] = FL[wf * fw + uf];
-        }
-        continue;
-      }
-      for (x = 0; x < W; x++, p++, u0 += du, w0 += dw) {
-        if (y + 0.5 < yb[x]) continue;
-        var ui = u0 | 0, wi = w0 | 0; if (wi >= fh) { wi = (mir - w0) | 0; if (wi < 0) wi = 0; if (wi >= fh) wi = fh - 1; } else if (wi < 0) wi = 0;
-        if (ui < 0) ui = 0; else if (ui >= fw) ui = fw - 1;
-        buf[p] = FL[wi * fw + ui];
-      }
-    }
+    paveUnder(lowest);
     signs();
+  }
+  /* the floor, a row at a time (its own function, so the browser warms the two up
+     apart: one that meets a camera it has not seen starts over cold) */
+  function paveUnder(lowest){
+    var D = dirs(cam), f = cam.f, h = cam.h, hy = cam.hy, y;
+    for (y = Math.max(0, Math.floor(hy) + 1); y < H; y++) {
+      /* FAR OFF, A ROW OF THE PICTURE STEPS OVER MORE FLOOR THAN A LINE IS WIDE, so
+         a line across it came and went as the camera moved. Those rows are read
+         twice, half a row apart, and the brighter of the two is kept. */
+      var far = f * h / (y + 0.5 - hy); if (far > 220 || far <= 0) continue;
+      var twice = far * far / f / h * T > 2;
+      row(D, y, twice ? y + 0.25 : y + 0.5, false, lowest); if (twice) row(D, y, y + 0.75, true, lowest);
+    }
+  }
+  function row(D, y, at, second, lowest){
+    var f = cam.f, h = cam.h, hy = cam.hy, X = cam.x, Y = cam.y, WW = W, B0 = buf, YB0 = yb, x, p;
+    var d = f * h / Math.max(0.1, at - hy), s = d / f, x0 = X + D.fx * d + D.rx * s * (0.5 - cam.cx), y0 = Y + D.fy * d + D.ry * s * (0.5 - cam.cx), sx = D.rx * s, sy = D.ry * s;
+    var foot = Math.sqrt(s * T * (d * s / h) * T), skip = d * s / h * T, lv = foot > 5 || skip > 5 ? 2 : foot > 2.4 || skip > 2 ? 1 : 0, FL = TX.floor[lv], TT = T / (1 << lv), fw = FW >> lv, fh = FH >> lv;
+    var u0 = (x0 - X0) * TT, w0 = (y0 - FY0) * TT, du = sx * TT, dw = sy * TT, mir = (94 - 2 * FY0) * TT;
+    p = y * WW;
+    if (!second && y >= lowest + 1 && s * TT < 0.55) {   /* near enough that a texel is two pixels wide: two at a time */
+      var d2 = du * 2, w2 = dw * 2, end = p + WW;
+      for (; p < end; p += 2, u0 += d2, w0 += w2) {
+        var un = u0 | 0, wn = w0 | 0; if (wn >= fh) { wn = (mir - w0) | 0; if (wn >= fh) wn = fh - 1; } if (wn < 0) wn = 0; if (un < 0) un = 0; else if (un >= fw) un = fw - 1;
+        var tx1 = FL[wn * fw + un]; B0[p] = tx1; if (p + 1 < end) B0[p + 1] = tx1;
+      }
+      return;
+    }
+    if (!second && y >= lowest + 1) {   /* clear of the walls: nothing to ask but where it is */
+      for (x = 0; x < WW; x++, p++, u0 += du, w0 += dw) {
+        var uf = u0 | 0, wf = w0 | 0; if (wf >= fh) { wf = (mir - w0) | 0; if (wf >= fh) wf = fh - 1; } if (wf < 0) wf = 0; if (uf < 0) uf = 0; else if (uf >= fw) uf = fw - 1;
+        B0[p] = FL[wf * fw + uf];
+      }
+      return;
+    }
+    for (x = 0; x < WW; x++, p++, u0 += du, w0 += dw) {
+      if (y + 0.5 < YB0[x]) continue;
+      var ui = u0 | 0, wi = w0 | 0; if (wi >= fh) { wi = (mir - w0) | 0; if (wi < 0) wi = 0; if (wi >= fh) wi = fh - 1; } else if (wi < 0) wi = 0;
+      if (ui < 0) ui = 0; else if (ui >= fw) ui = fw - 1;
+      var tx2 = FL[wi * fw + ui]; if (!second || (tx2 & 0xff00) > (B0[p] & 0xff00)) B0[p] = tx2;
+    }
   }
   /* THE WORDS ON THE BOARDS ARE SET, NOT PROJECTED (2026-12-24). They were
      painted on the boards' texture and laid out with it, and a letter five
@@ -410,7 +495,10 @@ function make(cv, colours){
       var span = Math.abs(e2.x - e1.x), tall = Math.min(e1.s, e2.s) * HB, u = Math.min(Math.floor(span / (wide + 2)), Math.floor((tall - 2) / 5), Math.max(1, Math.floor(W * 0.36 / wide)));
       /* a wall seen along its length would let the letters down like a stair */
       if (u < 1 || Math.abs(e2.y - e1.y) > span * 0.42) return;
-      var x0 = q[4] ? (e2.x > e1.x ? Math.round(m.x) + 1 : Math.round(m.x) - wide * u - 1) : Math.round(m.x - wide * u / 2), out = { word: word, u: u, x0: x0, x1: x0 + wide * u, letters: [] }, at = 0, wall = q[2] ? 0 : 1;
+      /* and clear of the stanchion, which stands five feet in front of the board
+         and so is over to one side of it from anywhere but straight on */
+      var pads = q[4] ? [[-1.5, -4.2], [1.5, -4.2], [-1.5, -6.6], [1.5, -6.6]].map(function(c){ return S.at(c[0], c[1], 1).x; }) : null, clearL = pads && Math.min(m.x, Math.min.apply(null, pads)), clearR = pads && Math.max(m.x, Math.max.apply(null, pads));
+      var x0 = q[4] ? (e2.x > e1.x ? Math.round(clearR) + 1 + U : Math.round(clearL) - wide * u - 1 - U) : Math.round(m.x - wide * u / 2), out = { word: word, u: u, x0: x0, x1: x0 + wide * u, letters: [] }, at = 0, wall = q[2] ? 0 : 1;
       for (var i = 0; i < word.length; i++) {
         var g = GLYPH[word[i]] || GLYPH[' '], gx = x0 + at * u, c = Math.round(gx + g[0].length * u / 2); at += g[0].length + 1;
         if (word[i] === ' ' || c < 0 || c >= W || which[c] !== wall) continue;
@@ -424,29 +512,32 @@ function make(cv, colours){
   /* cameras going off in the stands: a cross of white for a blink */
   function flashes(t, n){
     var b = Math.floor(t * 9); if (t * 9 - b > 0.45) return;
-    for (var i = 0; i < n; i++) { var q = ih(b, i * 7 + 1), x = 2 + q % Math.max(1, W - 4), y = 2 + (q >>> 11) % Math.max(1, Math.floor(yt[x]) - 3); if (y < yt[x] - 2) { rect(x - 1, y, 3, 1, '#ffffff'); rect(x, y - 1, 1, 3, '#ffffff'); } }
+    for (var i = 0; i < n; i++) { var q = ih(b, i * 7 + 1), x = 2 + q % Math.max(1, W - 4), y = 2 + (q >>> 11) % Math.max(1, Math.floor(yt[x]) - 3); if (y < yt[x] - 2) { rect(x - U, y, 3 * U, U, '#ffffff'); rect(x, y - U, U, 3 * U, '#ffffff'); } }
   }
 
   /* ── marks on the floor, under everybody ── */
   function dim(p, k){ var c = buf[p]; buf[p] = ((255 << 24) | ((((c >>> 16) & 255) * k) << 16) | ((((c >>> 8) & 255) * k) << 8) | ((c & 255) * k)) >>> 0; }
-  /* THE SHADOW: one hard blob, smaller the higher he is */
+  /* THE SHADOW: dark under him and soft at the edge (three steps, and the last of
+     them a pixel in two), smaller and lighter the higher he is */
   function shadow(x, y, ft, z){
     var p = S.at(x, y, 0); if (p.d < 1) return;
     var rx = Math.max(1.5, ft * p.s * Math.max(0.5, 1 - (z || 0) * 0.09)), ry = Math.max(1, rx * clamp(cam.h / p.d, 0.16, 0.8));
-    for (var j = Math.floor(-ry); j <= ry; j++) { var q = 1 - (j / ry) * (j / ry); if (q <= 0) continue; var hw = Math.round(rx * Math.sqrt(q)), Y = Math.round(p.y) + j; if (Y < 0 || Y >= H) continue;
-      for (var i = Math.max(0, Math.round(p.x) - hw); i <= Math.min(W - 1, Math.round(p.x) + hw); i++) dim(Y * W + i, 0.52); }
+    rx *= 1.12; ry *= 1.12; var X0 = Math.round(p.x), up = Math.min(0.2, (z || 0) * 0.05);
+    for (var j = Math.floor(-ry); j <= ry; j++) { var a = (j / ry) * (j / ry), q = 1 - a; if (q <= 0) continue; var hw = Math.round(rx * Math.sqrt(q)), Y = Math.round(p.y) + j; if (Y < 0 || Y >= H) continue;
+      for (var i = Math.max(-X0, -hw); i <= hw && X0 + i < W; i++) { var e = a + (i / rx) * (i / rx); if (e > 0.82 && (i + j) & 1) continue; dim(Y * W + X0 + i, (e < 0.4 ? 0.46 : e < 0.66 ? 0.58 : 0.72) + up); } }
   }
-  function plot(x, y, n, c){ x = Math.round(x - (n - 1) / 2); y = Math.round(y - (n - 1) / 2); for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) { var X = x + i, Y = y + j; if (X >= 0 && Y >= 0 && X < W && Y < H) buf[Y * W + X] = c; } }
+  function plot(x, y, n, c){ x = Math.round(x - (n - 1) / 2); y = Math.round(y - (n - 1) / 2); if (x >= W || y >= H || x + n <= 0 || y + n <= 0) return; for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) { var X = x + i, Y = y + j; if (X >= 0 && Y >= 0 && X < W && Y < H) buf[Y * W + X] = c; } }
   /* a ring round a man's feet, thick enough to see, broken when dash is set */
   function ring(x, y, ft, col, dash){
     var c = hex(col), p = S.at(x, y, 0); if (p.d < 1) return;
-    var n = Math.max(24, Math.round(ft * p.s * 7)), th = Math.max(1, Math.round(p.s * 0.17));
+    /* a man under the camera's feet would have a ring thicker than he is, and a million plots of it */
+    var n = clamp(Math.round(ft * p.s * 7), 24, 420), th = clamp(Math.round(p.s * 0.17), 1, 6);
     for (var i = 0; i < n; i++) { if (dash && Math.floor(i / n * 16) & 1) continue; var a = i / n * Math.PI * 2, q = S.at(x + Math.cos(a) * ft, y + Math.sin(a) * ft, 0); plot(q.x, q.y, th, c); }
   }
   /* a dashed line along the floor from a to b; run slides the dashes along it */
   function path(ax, ay, bx, by, col, run){
     var c = hex(col), L = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)), n = Math.ceil(L * 14);
-    for (var i = 0; i <= n; i++) { var u = i / n, m = u * L - (run || 0); if (((m % 1.8) + 1.8) % 1.8 > 1.05) continue; var q = S.at(ax + (bx - ax) * u, ay + (by - ay) * u, 0); if (q.d > 1) plot(q.x, q.y, Math.max(1, Math.round(q.s * 0.16)), c); }
+    for (var i = 0; i <= n; i++) { var u = i / n, m = u * L - (run || 0); if (((m % 1.8) + 1.8) % 1.8 > 1.05) continue; var q = S.at(ax + (bx - ax) * u, ay + (by - ay) * u, 0); if (q.d > 1) plot(q.x, q.y, clamp(Math.round(q.s * 0.16), 1, 6), c); }
   }
 
   /* ── things that stand on it, drawn far to near ── */
@@ -455,6 +546,7 @@ function make(cv, colours){
   function blit(s, x, y, mesh){
     x = Math.round(x) - Math.round(s.ax); y = Math.round(y) - Math.round(s.ay);
     var j0 = Math.max(0, -y), j1 = Math.min(s.h, H - y), i0 = Math.max(0, -x), i1 = Math.min(s.w, W - x), d = s.d;
+    if (!mesh) { for (var j2 = j0; j2 < j1; j2++) { var p2 = (y + j2) * W + x + i0, q2 = j2 * s.w + i0, e2 = j2 * s.w + i1; for (; q2 < e2; q2++, p2++) { var c2 = d[q2]; if (c2) buf[p2] = c2; } } return; }
     for (var j = j0; j < j1; j++) { var p = (y + j) * W + x + i0, q = j * s.w + i0; for (var i = i0; i < i1; i++, p++, q++) { var c = d[q]; if (c && !(mesh && (mesh === 2 ? !((i + x) & 1) || (j + y) & 1 : (i + j + x + y) & 1))) buf[p] = c; } }
   }
   /* a man at a spot, z feet off it, facing a way (the camera's own angles: 0
@@ -462,12 +554,28 @@ function make(cv, colours){
   function man(K, pose, x, y, z, face, o){
     var p = S.at(x, y, 0); if (p.d < 2) return null;
     o = o || {};
-    var big = o.big || 1, was = o.id && HELD[o.id], h = stepH(clamp(6.6 * p.s * big, 8, 170), was && was.h), dir = side8(cam, x, y, face), a = manArt(K, pose, dir, h, !!was && !o.first && SPENT > 0), fy = p.y - (z || 0) * p.s;
+    var big = o.big || 1, was = o.id && HELD[o.id], h = stepH(clamp(6.6 * p.s * big, 8, 240), was && was.h), dir = side8(cam, x, y, face), fy = p.y - (z || 0) * p.s;
     /* A FRAME PAINTS ONLY SO MANY NEW SPRITES. Ten men can all want one at
-       once (a shot goes up): past a few, the rest hold the one they are in for a
-       frame. You never do. */
-    if (!a) { a = was.K === K && Math.abs(was.h - h) < h * 0.4 ? was.a : manArt(K, pose, dir, h); LATE++; } else if (o.id) HELD[o.id] = { a: a, K: K, h: h };
-    var D = dirs(cam), m = { x: p.x, y: p.y, fy: fy, s: p.s, d: p.d, h: h, top: fy - a.ay, dir: dir, art: a, mesh: false };
+       once (a shot goes up). You always get yours, and the step after anybody's
+       is asked for ahead. Everybody else's comes from the worker (or, with none,
+       is painted here while the frame has painted fewer than two). Until it does
+       he is in the pose without its half step, or the frame he was in, or that
+       pose a size up or down, in that order: a man a frame behind is not seen,
+       and a man a size off is. */
+    var a = manArt(K, pose, dir, h, true), pl = M.plain(pose), q1 = h < 72 ? 3 : h < 124 ? 5 : 7, ah = h, nx = M.next(pose);
+    if (!a) a = manArt(K, pose, dir, h, !!was && !o.first && (ask(K, pose, dir, h) || SPENT > (Math.abs(was.ah - h) > h * 0.1 ? 2 : 1)));
+    if (nx) ask(K, nx, dir, h, true);
+    if (!a) a = manArt(K, pl, dir, h, true);
+    if (!a && was.K === K && was.ah === h) { a = was.a; LATE++; }
+    if (!a) [h - q1, h + q1].forEach(function(z2){ if (!a && (a = manArt(K, pose, dir, z2, true) || manArt(K, pl, dir, z2, true))) ah = z2; });
+    if (!a && was.K === K && Math.abs(was.ah - h) < h * 0.4) { a = was.a; ah = was.ah; LATE++; }
+    /* a cut (the replay, a camera that jumps in): everybody is a new size at
+       once. The first two are painted; the rest are the frame they were in, blown
+       up or down a pixel at a time, for the frame or two theirs takes. */
+    if (!a && was.K === K && WK && SPENT > 1) { a = sized(was.a, h / was.ah); LATE++; }
+    if (!a) a = manArt(K, pose, dir, h);
+    if (o.id) HELD[o.id] = { a: a, K: K, h: h, ah: ah };
+    var D = dirs(cam), m = { x: p.x, y: p.y, fy: fy, s: p.s, d: p.d, h: h, ah: ah, top: fy - a.ay, dir: dir, art: a, mesh: false };
     /* a hand of his (2 is between them), as a spot in the building: across from
        him and up, at his own distance. in is whether his body is in front of it. */
     m.hand = function(sd){ var q = sd === 2 ? [(a.rh[0] + a.lh[0]) / 2, (a.rh[1] + a.lh[1]) / 2, (a.rh[2] + a.lh[2]) / 2] : sd < 0 ? a.lh : a.rh, across = q[0] / p.s; return { x: x + D.rx * across, y: y + D.ry * across, z: (z || 0) - q[1] / p.s, behind: q[2] < -1.2 * p.s * big * 0.1 }; };
@@ -478,7 +586,7 @@ function make(cv, colours){
      over the man, or behind him) */
   function ball(x, y, z, spin, by, r){
     var p = S.at(x, y, z); if (p.d < 1.5) return null;
-    list.push({ d: p.d - (by == null ? 0.35 : by), go: function(){ var a = ballArt(clamp((r || 0.47) * p.s, 1.5, 24), spin); blit(a, p.x, p.y); } });
+    list.push({ d: p.d - (by == null ? 0.35 : by), go: function(){ var a = ballArt(clamp((r || 0.47) * p.s, 1.5, 34), spin); blit(a, p.x, p.y); } });
     return { x: p.x, y: p.y, s: p.s };
   }
   /* an upright panel between two spots on the floor, z0 to z1 high: solid, or
@@ -515,7 +623,7 @@ function make(cv, colours){
       panel(-1.5, 4, 1.5, 4, 13.1, 15.2, '#0b0a16');
       /* from the far end of the floor a tenth does not fit, and the box went
          black: it says the whole seconds instead */
-      if (o.clock) { var c0 = at(0, 4, 14.15), u = Math.max(1, Math.floor(3 * c0.s / 14)), say = String(o.clock), wd = widthOf(say) * u; if (wd >= 3 * c0.s && say.indexOf('.') > 0) { say = say.split('.')[0]; wd = widthOf(say) * u; } S.clockSays = wd < 3 * c0.s ? say : ''; if (wd < 3 * c0.s) digits(say, Math.round(c0.x - wd / 2), Math.round(c0.y - 2.5 * u), u, '#ff5a3c'); }
+      if (o.clock) { var c0 = at(0, 4, 14.15), say = String(o.clock), u = Math.max(1, Math.min(Math.floor(2.8 * c0.s / widthOf(say)), Math.floor(1.6 * c0.s / 5))), wd = widthOf(say) * u; if (wd >= 3 * c0.s && say.indexOf('.') > 0) { say = say.split('.')[0]; wd = widthOf(say) * u; } S.clockSays = wd < 3 * c0.s ? say : ''; if (wd < 3 * c0.s) digits(say, Math.round(c0.x - wd / 2), Math.round(c0.y - 2.5 * u), u, '#ff5a3c'); }
       loop(rim, true, o); net(o);
     } });
     list.push({ d: S.at(RIM.x, RIM.y + 0.8, 0).d - 0.01, go: function(){ if (o.through || o.snap > 1) net(o); loop(rim, false, o); } });
@@ -527,23 +635,23 @@ function make(cv, colours){
       if (backHalf) line(at(0, 4, RIMZ), at(0, RIM.y - 0.78, RIMZ), th, '#b8420f');
     }
     function net(q){
-      var D = dirs(cam), len = 1.55 * (q.snap || 1), th = 1, pt = function(a, k){ var r0 = 0.74 - 0.34 * k, lx = Math.cos(a) * r0, ly = Math.sin(a) * r0; return at(RIM.x + D.rx * lx - D.fx * ly, RIM.y + D.ry * lx - D.fy * ly, RIMZ - len * k); };
+      var D = dirs(cam), len = 1.55 * (q.snap || 1), th = Math.max(1, Math.round(rim.s * 0.055)), pt = function(a, k){ var r0 = 0.74 - 0.34 * k, lx = Math.cos(a) * r0, ly = Math.sin(a) * r0; return at(RIM.x + D.rx * lx - D.fx * ly, RIM.y + D.ry * lx - D.fy * ly, RIMZ - len * k); };
       var N = rim.s > 7 ? 6 : 4;
       for (var i = 0; i <= N; i++) { var a = Math.PI * i / N, a2 = Math.PI * Math.min(N, i + 1) / N, a0 = Math.PI * Math.max(0, i - 1) / N; line(pt(a, 0), pt(a2, 0.55), th, '#e8ecf6'); line(pt(a, 0), pt(a0, 0.55), th, '#c2c9de'); line(pt(a, 0.55), pt(a, 1), th, '#dfe4f2'); }
     }
   }
-  function flush(){ list.sort(function(a, b){ return b.d - a.d; }); for (var i = 0; i < list.length; i++) list[i].go(); list = []; }
+  function flush(){ list.sort(function(a, b){ return b.d - a.d; }); for (var i = 0; i < list.length; i++) list[i].go(); list = []; DRAWING = false; pump(); }
 
   /* ── flat things, over the picture ── */
   function rect(x, y, w, h, col){ var c = hex(col), x0 = Math.max(0, Math.round(x)), y0 = Math.max(0, Math.round(y)), x1 = Math.min(W, Math.round(x) + Math.round(w)), y1 = Math.min(H, Math.round(y) + Math.round(h)); for (var j = y0; j < y1; j++) buf.fill(c, j * W + x0, Math.max(j * W + x0, j * W + x1)); }
   /* an arrow pointing down at x, y, n rows of it, with a dark line round it */
-  function tri(x, y, n, col){ x = Math.round(x); y = Math.round(y); for (var i = -1; i <= n + 1; i++) rect(x - (n - i) - 2, y - n * 1 + i - 1, (n - i) * 2 + 5, 1, '#120c1a'); for (var j = 0; j < n; j++) rect(x - (n - 1 - j), y - n + j, (n - 1 - j) * 2 + 1, 1, col); }
+  function tri(x, y, n, col){ n *= U; x = Math.round(x); y = Math.round(y); for (var i = -U; i <= n + U; i++) rect(x - (n - i) - 1 - U, y - n * 1 + i - 1, (n - i) * 2 + 3 + 2 * U, 1, '#120c1a'); for (var j = 0; j < n; j++) rect(x - (n - 1 - j), y - n + j, (n - 1 - j) * 2 + 1, 1, col); }
   function widthOf(t){ var n = -1; String(t).split('').forEach(function(ch){ if (GLYPH[ch]) n += GLYPH[ch][0].length + 1; }); return n; }
   function digits(t, x, y, u, col){ String(t).split('').forEach(function(ch){ var gl = GLYPH[ch]; if (!gl) return; gl.forEach(function(r, j){ for (var i = 0; i < r.length; i++) if (r.charAt(i) === '1') rect(x + i * u, y + j * u, u, u, col); }); x += (gl[0].length + 1) * u; }); }
   return S;
 }
 
-var api = { API_VERSION: 1, GLYPH: GLYPH, DIST: DIST, HIGH: HIGH, LAT: LAT, behind: behind, lean: lean, hidden: hidden, wide: wide, holds: holds, keepRim: keepRim, yawAt: yawAt, side8: side8, make: make, tex: tex, project: project, dirs: dirs, ballArt: ballArt, manArt: manArt, stepH: stepH, RIM: RIM, RIMZ: RIMZ, XB: XB, YB: YB, HB: HB, made: function(){ return MADE; }, cached: function(){ return MEN.size; }, spent: function(){ return SPENT; } };
+var api = { API_VERSION: 1, GLYPH: GLYPH, DIST: DIST, HIGH: HIGH, LAT: LAT, behind: behind, lean: lean, hidden: hidden, wide: wide, holds: holds, keepRim: keepRim, yawAt: yawAt, side8: side8, make: make, tex: tex, project: project, dirs: dirs, ballArt: ballArt, manArt: manArt, ahead: ahead, ready: ready, stepH: stepH, cellOf: cellOf, RIM: RIM, RIMZ: RIMZ, XB: XB, YB: YB, HB: HB, made: function(){ return MADE; }, cached: function(){ return MEN.size; }, spent: function(){ return SPENT; }, late: function(){ return LATE; } };
 if (root) root.RTF_3P = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

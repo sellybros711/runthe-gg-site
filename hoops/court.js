@@ -178,9 +178,10 @@ var CSS = [
    canvas. The camera is off a corner, so a man going at the rim (to the right)
    is seen from his side and a little from the front; flip is the other way. */
 var SIDE_H = 62, KITS = {}, ARTS = new Map();
-function kitFor(who){
-  var k = who._ck || JSON.stringify([who.look, who.c1, who.c2, who.num, who.faceless ? 1 : 0, who.age >= 33 ? who.age : 0, who.faceless ? null : who.cwear || null]);
-  return KITS[k] || (KITS[k] = CM.kit(who.look, { c1: who.c1, c2: who.c2, num: who.num, age: who.age, faceless: who.faceless, cwear: who.cwear }));
+function kitFor(who, hero){
+  var k = who._ck || JSON.stringify([who.look, who.c1, who.c2, who.num, who.faceless ? 1 : 0, who.age >= 33 ? who.age : 0, who.faceless ? null : who.cwear || null, hero ? 1 : 0]);
+  if (who._ck && hero) k += '|hero';
+  return KITS[k] || (KITS[k] = CM.kit(who.look, { c1: who.c1, c2: who.c2, num: who.num, age: who.age, faceless: who.faceless, cwear: who.cwear, hero: hero }));
 }
 function artOf(who, pose, flip, R){
   var kt = kitFor(who), k = kt.key + '|' + pose + '|' + (flip ? 1 : 0) + '|' + R, c = ARTS.get(k);
@@ -192,7 +193,7 @@ function artOf(who, pose, flip, R){
 }
 function canvasOf(a){ if (a.cv) return a.cv; var cv = document.createElement('canvas'), c, im; cv.width = a.w; cv.height = a.h; c = cv.getContext('2d'); im = c.createImageData(a.w, a.h); new Uint32Array(im.data.buffer).set(a.d); c.putImageData(im, 0, 0); return a.cv = cv; }
 /* a dribble on the move is run, not stood through */
-function strideOf(pose, moved, t){ if (moved < 0.7) return pose; var m = /^(dribble|walk)(\d)$/.exec(pose); if (!m) return pose; var f = ((Math.floor(t) % 6) + 6) % 6; return m[1] === 'walk' ? 'run' + f : 'drun' + f + (+m[2] % 2 ? 'd' : 'u'); }
+function strideOf(pose, moved, t){ if (moved < 0.7) return pose; var m = /^(dribble|walk)(\d)$/.exec(pose); if (!m) return pose; var f = ((Math.floor(t) % 6) + 6) % 6; if (t - Math.floor(t) >= 0.5) f += '.5'; return m[1] === 'walk' ? 'run' + f : 'drun' + f + (+m[2] % 2 ? 'd' : 'u'); }
 
 function cssOnce(){
   if (document.getElementById('ct-css')) return;
@@ -349,9 +350,10 @@ function fineRes(k){
   for (var r = 4; r >= 2; r--) { var q = d / r; if (q >= 1 && Math.abs(q - Math.round(q)) < 0.01) return r; }
   return Math.max(1, Math.min(4, Math.floor(d)));
 }
-/* the court's own grid: a pixel is a cell, or half of one where a cell is so
-   big (a desk) that half is still a whole number of screen pixels over two */
-function gridRes(k){ var d = k * (window.devicePixelRatio || 1); return k >= 4 && Math.abs(d / 2 - Math.round(d / 2)) < 0.01 ? 2 : 1; }
+/* the court's own grid: as many pixels to a cell as leave one a whole number of
+   the screen's and no smaller than one of the page's (2 on a desk's own screen),
+   so a man here is as fine as he is in a possession (the owner, 2026-12-24) */
+function gridRes(k){ var dpr = window.devicePixelRatio || 1, d = k * dpr; for (var r = 4; r >= 2; r--) { var q = d / r; if (Math.abs(q - Math.round(q)) < 0.01 && q >= Math.max(1.5, dpr) - 0.01) return r; } return 1; }
 function stage(host, opts){
   cssOnce();
   opts = opts || {};
@@ -412,6 +414,8 @@ function stage(host, opts){
       return;
     }
     var k = Math.max(2, Math.min(Math.floor((H - (opts.pad || 0)) / 124), Math.floor(W / 130)));
+    /* a five pixel cell on a plain screen halves into nothing: four does */
+    if (retro && k > 3 && gridRes(k) === 1) k--;
     var cw = Math.ceil(W / k), ch = Math.floor(H / k);
     st.H = H;
     var R = retro ? gridRes(k) : fineRes(k);
@@ -481,7 +485,7 @@ function stage(host, opts){
   var FEET = [[0, 0], [12, 0.9], [26, 2.2], [34, 6], [46, 13], [54, 14.6], [58, 15.4], [70, 24.2], [82, 29], [98, 37], [130, 43]];
   function feetOut(c){ var sg = c < 0 ? -1 : 1; c = Math.abs(c); for (var i = 1; i < FEET.length; i++) if (c <= FEET[i][0] || i === FEET.length - 1) { var a = FEET[i - 1], b = FEET[i]; return sg * (a[1] + (b[1] - a[1]) * Math.min(1.2, (c - a[0]) / (b[0] - a[0]))); } return 0; }
   function backFit(W, H, keep){
-    var dpr = window.devicePixelRatio || 1, cell = Math.max(1, Math.round((W >= 760 ? 3 : 2.33) * dpr));
+    var dpr = window.devicePixelRatio || 1, cell = W3.cellOf(W >= 760, dpr);
     if (!st.W3) { st.W3 = W3.make(cv, { c1: roomC1, c2: roomC2, mine: opts.c1, theirs: opts.stands || opts.oc || '#3a4566', small: /^(hs|gl)$/.test(opts.room || '') }); }
     st.W3.size(W, H, dpr, cell); st.boxH = H;
     cv.style.left = '0'; cv.style.top = '0'; cv.style.bottom = 'auto'; cv.style.transform = 'none';
@@ -511,7 +515,7 @@ function stage(host, opts){
       var was = st.last3 && st.last3[out.length], moved = was && was.who === a.who ? Math.abs(a.x - was.cx) : 0;
       if (moved > 0) st.run3 = (st.run3 || 0) + moved * 0.06;
       var turn = /^(cheer|sad)/.test(a.pose) && mine ? !a.flip : !!a.flip;
-      out.push({ who: a.who, k: kitFor(who), a: a, cx: a.x, x: x, y: y, z: (a.jump || 0) / 8.6, pose: strideOf(a.pose, moved * 3, st.run3 * 6), face: turn ? Math.PI : x === 0 || mine ? 0 : Math.atan2(-x, 8), id: 'a' + out.length });
+      out.push({ who: a.who, k: kitFor(who, mine), a: a, cx: a.x, x: x, y: y, z: (a.jump || 0) / 8.6, pose: strideOf(a.pose, moved * 3, st.run3 * 6), face: turn ? Math.PI : x === 0 || mine ? 0 : Math.atan2(-x, 8), id: 'a' + out.length });
     });
     st.last3 = out;
     return out;
@@ -530,6 +534,9 @@ function stage(host, opts){
     if (me && b.x <= rx + 1 && b.x > me.a.x && z > 3) { var u = clamp((b.x - me.a.x) / Math.max(1, rx - me.a.x), 0, 1); return { x: 0, y: lerp(me.y, W3.RIM.y, u), z: z }; }
     return { x: (b.x - rx) * 0.05, y: W3.RIM.y + feetOut(rx - b.x), z: z };
   }
+  /* the frame between two poses, as a possession draws them (courtman.js) */
+  var FR3 = {};
+  function frame3(m, now){ return REDUCED ? m.pose : CM.between(FR3[m.id] || (FR3[m.id] = {}), m.pose, now); }
   function behindDraw(s){
     var w = st.W3, B3 = st.B3, now = performance.now() / 1000, dt = Math.min(0.1, st.t3 ? now - st.t3 : 0.016); st.t3 = now;
     if (!w.tex().ready) { w.fill('#121624'); w.end(); return; }
@@ -543,14 +550,14 @@ function stage(host, opts){
     if (!st.cam3) st.cam3 = c; else ['x', 'y', 'yaw', 'f', 'h', 'hy'].forEach(function(q){ st.cam3[q] += (c[q] - st.cam3[q]) * k; });
     var shot = Object.assign({}, st.cam3), kick = s.rimShake ? (s.rimShake % 2 ? 1 : -1) : 0;
     if (st.shake > 0.25) { kick += (Math.floor(now * 60) % 2 ? -1 : 1) * Math.round(st.shake); st.shake *= 0.8; } else st.shake = 0;
-    if (!REDUCED) shot.hy += kick;
+    if (!REDUCED) shot.hy += kick * w.u;
     var wild = s.mood && (s.mood === 'us') !== road;
     w.begin(shot, { t: now, up: wild && !REDUCED ? 0.8 : 0 });
     if (!REDUCED) w.flashes(now, s.flash ? 5 : s.loud >= 3 ? 2 : 1);
     var cast = castBack(s), drawn = {};
     men.concat(cast).forEach(function(m){ w.shadow(m.x, m.y, 1.25, m.z); });
     if (s.dust) s.dust.forEach(function(d){ w.ring(0, W3.RIM.y + feetOut(st.rim[0] - d.x), 0.6 + d.t * 0.35, '#e6d6be', true); });
-    men.concat(cast).forEach(function(m){ m.d = w.man(m.k, m.pose, m.x, m.y, m.z, m.face, { id: m.id, first: m === me }); drawn[m.id] = m.d; });
+    men.concat(cast).forEach(function(m){ m.d = w.man(m.k, frame3(m, now), m.x, m.y, m.z, m.face, { id: m.id, first: m === me }); drawn[m.id] = m.d; });
     men.forEach(function(m){ if (m !== me && m.d && me.d && m.d.d < me.d.d - 0.8 && Math.abs(m.d.x - me.d.x) < me.d.h * 0.4) m.d.mesh = true; });
     if (b) {
       var q = b, by = 0.35;
@@ -563,7 +570,7 @@ function stage(host, opts){
     st.me3 = me.d;
     if (FX.sparks.length) sparks();
     if (FX.flash > 0) { FX.flash--; FX.flashed++; }
-    if (s.confetti && !REDUCED) for (var i = 0; i < 46; i++) { var hh = B.hash('cf' + i), cx = (hh % 997) / 997 * w.w + Math.sin(now * 2 + i) * 4, cy = ((now * (22 + (hh >>> 9) % 26) + (hh >>> 4) % 900) % (w.h + 20)) - 10; w.rect(cx, cy, 2, i % 3 ? 2 : 1, [opts.c1, opts.c2, '#ffd166', '#ffffff'][i % 4]); }
+    if (s.confetti && !REDUCED) for (var i = 0; i < 46; i++) { var hh = B.hash('cf' + i), cx = (hh % 997) / 997 * w.w + Math.sin(now * 2 + i) * 4 * w.u, cy = ((now * w.u * (22 + (hh >>> 9) % 26) + (hh >>> 4) % 900) % (w.h + 20)) - 10; w.rect(cx, cy, 2 * w.u, (i % 3 ? 2 : 1) * w.u, [opts.c1, opts.c2, '#ffd166', '#ffffff'][i % 4]); }
     w.end();
     if (FX.up) carry(s);
   }
@@ -713,9 +720,9 @@ function stage(host, opts){
     var now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - FX.t) / 1000)); FX.t = now;
     FX.sparks = FX.sparks.filter(function(p){
       p.t += dt; if (p.t >= p.life) return false;
-      p.vy += 220 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      var g3 = back ? st.W3.u : 1; p.vy += 220 * dt; p.x += p.vx * dt * g3; p.y += p.vy * dt * g3;
       var z = p.big && p.t < p.life * 0.6 ? 2 : 1;
-      if (back) st.W3.rect(p.x, p.y, z + 1, z + 1, p.c); else rect(p.x, p.y, z, z, p.c);
+      if (back) { var u3 = st.W3.u; st.W3.rect(p.x, p.y, (z + 1) * u3, (z + 1) * u3, p.c); } else rect(p.x, p.y, z, z, p.c);
       return true;
     });
   }
@@ -747,7 +754,7 @@ function stage(host, opts){
     var who = a.who === 'me' ? opts.me : a.who;
     if (!who) return;
     if (retro) {
-      var fr = foot(a.x, a.y), px = fine(fr[0]), py = fine(fr[1]), art = artOf(who, strideOf(a.pose, a.moved || 0, st.tick), a.flip, st.R), up = fine(a.jump || 0);
+      var fr = foot(a.x, a.y), px = fine(fr[0]), py = fine(fr[1]), art = artOf(who, a.fr || strideOf(a.pose, a.moved || 0, st.tick), a.flip, st.R), up = fine(a.jump || 0);
       if (refl) { ctx.save(); ctx.globalAlpha = 0.13; ctx.beginPath(); ctx.rect(0, py + 1, st.cw, 18); ctx.clip(); ctx.translate(0, py * 2 + 2 + up); ctx.scale(1, -1); ctx.drawImage(art.cv, px - fine(art.ax), py - fine(art.ay), art.w, art.h); ctx.restore(); return; }
       ctx.drawImage(art.cv, px - fine(art.ax), py - fine(art.ay) - up, art.w, art.h);
       return;
@@ -819,6 +826,9 @@ function stage(host, opts){
     if (s.flash && !REDUCED && !st.floor) for (var f = 0; f < 6; f++) { var fx2 = ((st.tick * 37 + f * 53) % st.cw), fyy = ((st.tick * 11 + f * 29) % Math.round(st.ch * 0.5)); rect(fx2, fyy, 1, 1, '#fffbe8'); rect(fx2 - 1, fyy, 3, 1, 'rgba(255,251,232,.5)'); rect(fx2, fyy - 1, 1, 3, 'rgba(255,251,232,.5)'); }
     if (s.spot) { ctx.fillStyle = 'rgba(5,7,13,.55)'; ctx.fillRect(0, 0, st.cw, st.ch); }
     if (opts.hoop) hoopBack(s);
+    /* the frame between two poses, the way the possession has it, once the worker
+       has it: a clip changes pose a few times a second and he used to snap */
+    if (retro && !REDUCED) { var tnow = performance.now() / 1000; (s.actors || []).forEach(function(a, i){ var who = a.who === 'me' ? opts.me : a.who, ps = strideOf(a.pose, a.moved || 0, st.tick), id = a.who === 'me' ? 'me' : i; if (!who) return; var fr = CM.between(FR3[id] || (FR3[id] = {}), ps, tnow); a.fr = fr === ps || W3.ready(kitFor(who), fr, a.flip ? 5 : 3, SIDE_H * st.R) ? fr : ps; }); }
     var acts = (s.actors || []).concat(floorCast(s)).sort(function(a, b){ return (a.y + (a.z || 0)) - (b.y + (b.z || 0)); });
     /* how many men in this frame are still waiting on their fine trace
        (a checker reads it: a court should open with none waiting) */

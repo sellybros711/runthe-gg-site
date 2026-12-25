@@ -21,6 +21,12 @@ const ok = (c, m) => { if (c) passed++; else { failures.push(m); console.log('  
 const section = (t) => console.log('\n' + t + '\n' + '-'.repeat(t.length));
 const hash = (a) => { let h = 2166136261 >>> 0; const eat = (v) => { h = Math.imul(h ^ (v & 255), 16777619) >>> 0; h = Math.imul(h ^ ((v >>> 8) & 255), 16777619) >>> 0; h = Math.imul(h ^ ((v >>> 16) & 255), 16777619) >>> 0; }; a.d.forEach(eat); [a.w, a.h, a.ax, a.ay].forEach(eat); return h.toString(16); };
 const INK = M.pack([18, 12, 26]);
+/* the picture's shape on the two screens every claim about the camera is made on
+   (possession-ui.js, layout): how wide it is, how tall you are in it, the row you
+   stand on, and the row under the bar. The grid moved with the owner's call on
+   detail (2026-12-24), so the cell is asked for and the rest worked out from it. */
+const shape = (css, h, dpr, desk) => { const cell = W3.cellOf(desk, dpr), top = 54 * dpr, bot = h * dpr - (desk ? 112 : 196) * dpr, k = (desk ? 3 : 7 / 3) * dpr / cell; return { css, h, dpr, cell, w: Math.ceil(css * dpr / cell), man: (bot - top) / dpr * (desk ? 0.4 : 0.345) * dpr / cell, feet: (bot - 8 * dpr) / cell, top: Math.ceil(top / cell) + 2, k }; };
+const PHONE = shape(390, 844, 3, false), DESK = shape(1440, 900, 1, true);
 const LOOK = { skin: 5, hair: 'twists', hc: 0, build: 'standard', shoes: 'red', sleeve: 'white', band: 'white' };
 const me = M.kit(LOOK, { c1: '#006bb6', c2: '#ffffff', num: 23 }), real = M.kit(B.lookFor('x'), { c1: '#98002e', c2: '#f9a01b', num: 0, faceless: true });
 const NAMES = Object.keys(M.POSES);
@@ -37,21 +43,28 @@ section('1. every pose draws from every side, hard edged, in a small palette, wi
       if ((out(x - 1, y) || out(x + 1, y) || out(x, y - 1) || out(x, y + 1)) && v !== INK) open++; }
     if (cols.size > M.MAX_COLORS) many++; if (count < h * h * 0.08) thin++; if (h === 60) seen.add(hash(a)); }
     if (seen.size !== 8) same.push(p); }
-  ok(NAMES.length >= 60 && n === NAMES.length * 48, `${NAMES.length} poses, eight sides, three sizes, two men (${n} sprites)`);
+  ok(NAMES.length >= 120 && n === NAMES.length * 48, `${NAMES.length} poses, eight sides, three sizes, two men (${n} sprites)`);
   ok(soft === 0, `no pixel is half there (${soft})`);
   ok(many === 0, `no man is more than ${M.MAX_COLORS} colours (${many} over)`);
   ok(open === 0, `the dark line runs all the way round him (${open} pixels of edge without it)`);
   ok(thin === 0, `and nobody comes out empty (${thin})`);
+  ok(M.MAX_COLORS <= 64, `and the palette is still a small one (${M.MAX_COLORS} at most)`);
+  /* A TON MORE DETAIL (the owner, 2026-12-24): how big he is painted on a phone, and how many colours are on him there */
+  const near = M.paint(me, 'dribble0', 1, W3.stepH(PHONE.man)), used = new Set(near.d); used.delete(0);
+  ok(PHONE.man >= 140 && PHONE.man <= 175 && DESK.man >= 140 && DESK.man <= 175 && PHONE.cell >= 2, `you are about 150 pixels of the picture tall, on a phone and on a desk (${PHONE.man.toFixed(0)} and ${DESK.man.toFixed(0)}, a pixel ${PHONE.cell} of a phone's own)`);
+  ok(used.size >= 24, `and there are colours enough on you to shade a face, a kit and a shoe (${used.size})`);
   ok(same.length === 0, `every side of a pose is its own drawing (${same.join(', ') || 'all'})`);
 }
 
 section('2. what he is wearing shows, and a real man is nobody');
 {
-  const count = (k, col, d = 0, p = 'stand') => { const s = new Set(M.tones(col).slice(1).map(M.pack)); return M.paint(k, p, d, 90).d.reduce((n, v) => n + (s.has(v) ? 1 : 0), 0); };
+  /* how much of him is a part of what he wears, by its row of the palette */
+  const count = (k, part, d = 0, p = 'stand') => { const s = new Set(k.pal.slice(k.R[part] + 1, k.R[part] + 7)); return M.paint(k, p, d, 90).d.reduce((n, v) => n + (s.has(v) ? 1 : 0), 0); };
   const of = (l, o) => M.kit(Object.assign({}, LOOK, l), Object.assign({ c1: '#006bb6', c2: '#ffd166', num: 23 }, o));
   const diff = (a, b, d = 0, p = 'stand') => { const x = M.paint(a, p, d, 90), y = M.paint(b, p, d, 90); if (x.w !== y.w || x.h !== y.h) return 999; let n = 0; for (let i = 0; i < x.d.length; i++) if (x.d[i] !== y.d[i]) n++; return n; };
-  ok(count(of({ shoes: 'red' }), '#d13a32') > 60 && count(of({ shoes: 'gold' }), '#e8b33c') > 60, 'his shoes are the colour he picked, from behind');
-  ok(diff(of({ band: 'red' }), of({ band: 'none' })) > 25, 'a headband shows from behind');
+  const base = (hex) => M.pack([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+  ok([['red', '#d13a32'], ['gold', '#e8b33c']].every(([n, h]) => { const k = of({ shoes: n }); return count(k, 'shoe') > 60 && k.pal[k.R.shoe + 3] === base(h); }), 'his shoes are the colour he picked, from behind');
+  ok(count(of({ band: 'red' }), 'band') > 25 && diff(of({ band: 'red' }), of({ band: 'none' })) > 20, 'a headband shows from behind');
   ok(diff(of({ sleeve: 'black' }), of({ sleeve: 'none' })) > 60, 'an arm sleeve shows from behind');
   ok(diff(of({}, { cwear: { cshoes: { k: 'hitop', c: ['#7a2ee0'] } } }), of({})) > 60 && diff(of({}, { cwear: { tights: { k: 'full', c: ['#111111'] } } }), of({})) > 60, 'and the shoes and tights he owns');
   const skins = new Set(B.SKINS.map((_, i) => hash(M.paint(of({ skin: i }), 'stand', 4, 60)))); ok(skins.size === B.SKINS.length, `every skin tone is its own (${skins.size} of ${B.SKINS.length})`);
@@ -70,13 +83,13 @@ section('2. what he is wearing shows, and a real man is nobody');
 }
 
 section('3. the camera has you and the whole basket in it from anywhere on the floor');
-for (const [name, w, man, feet, top] of [['390x844', 168, 87.7, 274, 24], ['1440x900', 480, 97.9, 260, 18]]) {
+for (const [name, { w, man, feet, top, k }] of [['390x844', PHONE], ['1440x900', DESK]]) {
   let n = 0, rim = 0, you = 0, under = 0, big = 0, behind = 0; const bad = [];
   for (let x = -24; x <= 24; x += 2) for (let y = 3; y <= 46; y += 1.5) {
     if (Math.hypot(x, y - 5.25) < 1.5) continue;
     n++; const c = W3.behind(x, y, { w, man, feet }), g = [[-3, 12.7], [3, 12.7], [-3, 9], [3, 9]].map(([a, z]) => W3.project(c, a, 4, z)), m = W3.project(c, x, y, 0), r = W3.project(c, 0, 5.25, 10), head = m.y - 6.6 * m.s;
-    if (g.every((q) => q.d > 3 && q.x >= 0 && q.x <= w && q.y >= top - 14)) rim++; else bad.push(x + ',' + y);
-    if (m.x > 6 && m.x < w - 6 && m.y <= feet + 12 && m.d > 9) you++; if (r.y < head) under++; if (6.6 * m.s > man * 0.7) big++;
+    if (g.every((q) => q.d > 3 && q.x >= 0 && q.x <= w && q.y >= top - 14 * k)) rim++; else bad.push(x + ',' + y);
+    if (m.x > 6 * k && m.x < w - 6 * k && m.y <= feet + 12 * k && m.d > 9) you++; if (r.y < head) under++; if (6.6 * m.s > man * 0.7) big++;
     if (Math.hypot(x, y - 5.25) < 5 || [7, 0, 1].includes(W3.side8(c, x, y, Math.atan2(-x, y - 5.25)))) behind++;
   }
   ok(n > 600 && rim === n, `${name}: the whole glass, from every spot (${rim} of ${n}${bad.length ? ', not ' + bad.slice(0, 6).join(' ') : ''})`);
@@ -87,7 +100,7 @@ for (const [name, w, man, feet, top] of [['390x844', 168, 87.7, 274, 24], ['1440
 /* A SHOT THAT HOLDS EVERYBODY ASKED FOR (live.frame, 2026-12-24): four
    teammates out to both corners, with the man on the ball and the glass. Every
    spacing the possession starts in, and two hundred made up ones. */
-for (const [name, v] of [['390x844', { w: 168, man: 87.7, feet: 274, top: 26 }], ['1440x900', { w: 480, man: 97.9, feet: 260, top: 20 }]]) {
+for (const [name, v] of [['390x844', PHONE], ['1440x900', DESK]]) {
   let h = 7; const rnd = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; }, sets = Object.values(P.KINDS).map((k) => [k.set.you, ...k.set.mates].map(([x, y]) => ({ x, y })));
   sets.push([[0, 28], [-23, 3], [23, 3], [-22, 20], [22, 20]].map(([x, y]) => ({ x, y })), [[-20, 24], [23, 3], [-23, 4], [18, 30], [0, 8]].map(([x, y]) => ({ x, y })));
   for (let i = 0; i < 200; i++) sets.push([0, 1, 2, 3, 4].map((k) => ({ x: (rnd() - 0.5) * 46, y: k ? 3 + rnd() * 34 : 14 + rnd() * 26 })));
@@ -100,7 +113,7 @@ ok(P.RIM.x === W3.RIM.x && P.RIM.y === W3.RIM.y, `the rim is where the possessio
 section('3b. the words on the boards are whole, and your back is clear when the play starts');
 {
   const G = JSON.parse(JSON.stringify(W3.GLYPH)), INKW = M.pack([250, 244, 224]);
-  for (const [name, w, h, dpr, cell, man, feet] of [['390x844', 390, 844, 3, 7, 87.7, 274], ['1440x900', 1440, 900, 1, 3, 97.9, 260]]) for (const word of ['RUN THE FLOOR', 'SOME OTHER GAME']) {
+  for (const [name, { css: w, h, dpr, cell, man, feet }] of [['390x844', PHONE], ['1440x900', DESK]]) for (const word of ['RUN THE FLOOR', 'SOME OTHER GAME']) {
     const S = W3.make(null, { c1: '#c8102e', c2: '#ffffff', mine: '#c8102e', theirs: '#1d5fbf', boards: word }); S.tex().step(1e9); S.size(w, h, dpr, cell);
     let n = 0, letters = 0, bad = 0, steep = 0, spots = 0, whole = 0;
     for (let x = -22; x <= 22; x += 4) for (let y = 7; y <= 44; y += 4) for (const lean of [0, 0.3, -0.3]) {
@@ -116,7 +129,7 @@ section('3b. the words on the boards are whole, and your back is clear when the 
   /* THE CLOCK OVER THE GLASS (QA, 2026-12-24): from the far end of a phone's
      floor "4.6" did not fit its box and the box went black. It says the whole
      seconds then, never nothing, and the tenths whenever they fit. */
-  for (const [name, w, h, dpr, cell, man, feet] of [['390x844', 390, 844, 3, 7, 87.7, 274], ['1440x900', 1440, 900, 1, 3, 97.9, 260]]) {
+  for (const [name, { css: w, h, dpr, cell, man, feet }] of [['390x844', PHONE], ['1440x900', DESK]]) {
     const S = W3.make(null, { c1: '#c8102e', c2: '#ffffff', mine: '#c8102e', theirs: '#1d5fbf' }); S.tex().step(1e9); S.size(w, h, dpr, cell);
     let n = 0, dark = 0, tenth = 0, whole = 0;
     for (let x = -22; x <= 22; x += 4) for (let y = 7; y <= 46; y += 3) for (const dist of [W3.DIST, 24, 34]) {
@@ -125,10 +138,20 @@ section('3b. the words on the boards are whole, and your back is clear when the 
     }
     ok(n > 400 && !dark && tenth > whole, `${name}: the clock over the glass always says something (${tenth} to the tenth, ${whole} in whole seconds, ${dark} black)`);
   }
+  /* A LINE ACROSS THE FLOOR IS ALWAYS THERE (2026-12-24): from down the floor one
+     row of the picture steps over more of it than a line is wide, and the
+     baseline came and went as you moved. */
+  for (const [name, { css: w, h, dpr, cell, man, feet }] of [['390x844', PHONE], ['1440x900', DESK]]) {
+    const S = W3.make(null, { c1: '#00471B', c2: '#ffffff' }); S.tex().step(1e9); S.size(w, h, dpr, cell);
+    let n = 0, lost = 0;
+    for (let y = 12; y < 46; y += 0.5) { S.begin(W3.behind(0, y, { w: S.w, man, feet, yaw: 0 }), { t: 0 }); const b = S.buf(), red = (X, Y, r) => { const q = S.at(X, Y, 0); let v = 0; for (let j = -r; j <= r; j++) { const x = Math.round(q.x), z = Math.round(q.y) + j; if (x >= 0 && x < S.w && z >= 0 && z < S.h) v = Math.max(v, (b[z * S.w + x] >>> 16) & 255); } return v; };
+      for (const [X, Y] of [[-3, 0.13], [-6, 0.13], [6, 0.13], [-5, 19], [5, 19]]) { const q = S.at(X, Y, 0); if (q.d < 4 || q.x < 2 || q.x > S.w - 2 || q.y > S.h - 2) continue; n++; if (red(X, Y, 1) - Math.min(red(X, Y + 1.2, 0), red(X, Y - 1.2, 0)) < 25) lost++; } }
+    ok(n > 250 && lost <= n * 0.05, `${name}: the baseline and the free throw line are there from all the way down the floor (lost at ${lost} of ${n} spots)`);
+  }
   /* THE SET UP: every kind of possession, every position, forty deals: a man
      between the camera and you, or the man on you square behind you, is the
      pile the owner's first frame opened on. */
-  for (const [name, w, man, feet] of [['390x844', 168, 87.7, 274], ['1440x900', 480, 97.9, 260]]) {
+  for (const [name, { w, man, feet }] of [['390x844', PHONE], ['1440x900', DESK]]) {
     let n = 0, you = 0, him = 0, worst = 0, plain = 0, wh = 0, far = 0;
     for (const kind of Object.keys(P.KINDS)) for (const pos of ['PG', 'SF', 'C']) for (let d = 0; d < 14; d++) {
       const st = P.start({ kind, seed: 'set' + d, you: { rt: {}, pos }, mates: [1, 2, 3, 4].map((k) => ({ n: 'm' + k, ovr: 75 })), opp: 75, look: ['drop', 'switch', 'chase', 'double'][d % 4] });
@@ -150,13 +173,33 @@ section('4. a turn is a turn, and nobody flickers between two sizes');
   ok(flips === 0, `a man at the edge of a size keeps the one he has (${flips} flickers)`);
 }
 
+section('4b. the frames between, and the one you play');
+{
+  /* the owner, 2026-12-24: smoother motion. A stride is twelve frames, and there
+     is a frame between any two things he does. */
+  const at = (n) => hash(M.paint(me, n, 1, 90));
+  for (const [c, n, t] of [['run', 6, ''], ['jog', 6, ''], ['drun', 6, 'u'], ['drun', 6, 'd'], ['slide', 4, ''], ['dribble', 4, '']]) { const s = new Set(); for (let i = 0; i < n; i++) for (const h of ['', '.5']) s.add(at(c + i + h + t)); ok(s.size === n * 2, `${c}${t} is ${n * 2} drawings round (${s.size})`); }
+  const NOW = ['stand', 'ready', 'run2', 'drun1d', 'dribble2', 'shot0', 'shot1', 'shot2', 'shot3', 'shot4', 'dunk1', 'dunk2', 'dunk3', 'dunk4', 'lay0', 'lay1', 'lay2', 'pass0', 'pass1', 'block0', 'block1', 'block2', 'reach', 'cheer1', 'sad0', 'back0'];
+  let n = 0; const bad = []; for (const a of NOW) for (const b of NOW) if (a !== b) { n++; const m = at(a + '>' + b); if (m === at(a) || m === at(b)) bad.push(a + '>' + b); }
+  ok(n > 600 && !bad.length, `between any two poses is a drawing of its own (${n}, not ${bad.slice(0, 4).join(' ') || 'one the same'})`);
+  const mem = {}, seq = [[0, 'jog1'], [0.02, 'jog1.5'], [0.04, 'shot0'], [0.06, 'shot0'], [0.3, 'shot0'], [0.31, 'shot1'], [0.5, 'shot1']].map(([t, p]) => M.between(mem, p, t));
+  ok(seq.join() === 'jog1,jog1.5,jog1.5>shot0,jog1.5>shot0,shot0,shot0>shot1,shot1', `a change passes through it once, and a stride does not (${seq.join(' ')})`);
+  ok(M.plain('jog1.5>shot0') === 'shot0' && M.plain('drun3.5m-') === 'drun3m-' && M.next('run5.5') === 'run0' && M.next('drun3u-') === 'drun3.5u-' && M.next('shot1') === null, 'and it knows the pose it stands in for, and the step after it');
+  const hero = M.kit(LOOK, { c1: '#006bb6', c2: '#ffffff', num: 23, hero: true }), a = M.paint(hero, 'dribble0', 0, 150), b = M.paint(me, 'dribble0', 0, 150), gold = hero.pal[hero.halo];
+  let open = 0, halo = 0; for (let i = 0; i < a.d.length; i++) { const v = a.d[i], x = i % a.w, y = (i / a.w) | 0, out = (q, r) => q < 0 || r < 0 || q >= a.w || r >= a.h || !a.d[r * a.w + q]; if (v === gold) halo++; if (v && (out(x - 1, y) || out(x + 1, y) || out(x, y - 1) || out(x, y + 1)) && v !== gold) open++; }
+  ok(halo > 200 && open === 0 && !b.d.includes(gold), `the man you play has a pale line outside his dark one, all the way round, and nobody else does (${halo} pixels, ${open} open)`);
+  /* the painter can run where there is no page and nobody to dress: the worker (court3p.js) */
+  const vm = require('node:vm'), box = { importScripts() {}, console, Math, Uint32Array, Float32Array, Uint8Array, JSON, parseInt, String, Object }; box.self = box; vm.runInNewContext(fs.readFileSync(path.join(HERE, 'courtman.js'), 'utf8'), box);
+  const w = box.RTF_COURTMAN && box.RTF_COURTMAN.paint(JSON.parse(JSON.stringify(me)), 'run1.5', 1, 90); ok(w && hash({ d: Array.from(w.d), w: w.w, h: w.h, ax: w.ax, ay: w.ay }) === at('run1.5'), 'a worker paints the same man, pixel for pixel, from a kit it was sent');
+}
+
 section('5. the drawings are the ones the owner has seen');
 {
   const file = path.join(HERE, 'build', 'courtman-hashes.json'), now = {};
   for (const [n, k] of [['me', me], ['real', real]]) for (const p of NAMES) for (const d of [0, 1, 3, 4, 6]) now[`${n}|${p}|${d}`] = hash(M.paint(k, p, d, 87));
   if (process.argv.includes('--update')) { fs.writeFileSync(file, JSON.stringify(now, null, 0).replace(/,/g, ',\n') + '\n'); console.log('  recorded ' + Object.keys(now).length); }
   const was = JSON.parse(fs.readFileSync(file, 'utf8')), off = Object.keys(now).filter((k) => was[k] !== now[k]).concat(Object.keys(was).filter((k) => !now[k]));
-  ok(Object.keys(was).length >= 600 && off.length === 0, `${Object.keys(now).length} sprites are the ones recorded (${off.slice(0, 5).join(', ') || 'none moved'})`);
+  ok(Object.keys(was).length >= 1200 && off.length === 0, `${Object.keys(now).length} sprites are the ones recorded (${off.slice(0, 5).join(', ') || 'none moved'})`);
 }
 console.log(`\n${passed} passed${failures.length ? ', ' + failures.length + ' FAILED' : ''}`);
 for (const f of failures) console.log('  FAIL: ' + f);
