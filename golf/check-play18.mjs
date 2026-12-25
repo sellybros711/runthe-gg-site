@@ -9,6 +9,10 @@
  *                his own window among them (1310x1100): the golfer stands at least 35% of the window tall, the card
  *                misses him, neither covers the flag or the course name, the course name, golfer, card and flag
  *                fill at least 42% of the window, and no empty rectangle is over 22% of it.
+ *   ON ANY DAY   that is held for EVERY course in the game and for a spread of real days, never for today's course
+ *                alone. The course name is the biggest piece on the screen and it changes daily: this check passed on
+ *                Lakeside Athletic Club (2026-12-24) and failed the next morning on Gale Harbor, with no code change.
+ *                The browser's clock is pinned (CLOCK), so a run says the same thing on every date.
  *   REACHABLE    on a desktop nothing clear lies over a button (the card's column once covered the ?).
  *   ONE SCREEN   Tee off sits inside the first screen at 390x844, 375x667 and every desktop size, signed
  *                in (with the streak week) and as a guest, and the words on it stay under 80.
@@ -73,13 +77,22 @@ const SPACE = () => {
     for (let x = 0; x < N; x++) { let m = 1e9; for (let q = x; q < N; q++) { m = Math.min(m, up[q]); if (!m) break; gap = Math.max(gap, m * (q - x + 1)); } } }
   return { tall: P.golfer ? +((P.golfer.b - P.golfer.t) / innerHeight).toFixed(2) : 0, fill: +(full / N / N).toFixed(2), gap: +(gap / N / N).toFixed(2), flag: !!P.flag,
     flagIn: !!P.flag && P.flag.l > 0 && P.flag.r < W && P.flag.b < innerHeight,
-    over: [['card', 'golfer'], ['card', 'flag'], ['golfer', 'flag'], ['card', 'name'], ['golfer', 'name'], ['golfer', 'meta']].filter((q) => hit(P[q[0]], P[q[1]])).map((q) => q.join(' on ')), side: document.documentElement.scrollWidth > innerWidth };
+    help: hit(P.card, box('.p18help')), over: [['card', 'golfer'], ['card', 'flag'], ['golfer', 'flag'], ['card', 'name'], ['golfer', 'name'], ['golfer', 'meta']].filter((q) => hit(P[q[0]], P[q[1]])).map((q) => q.join(' on ')), side: document.documentElement.scrollWidth > innerWidth };
 };
 const DESKS = [[1440, 900], [1280, 720], [1920, 1080], [1310, 1100], [2000, 1600], [2560, 1440], [1100, 1000]];
+
+/* The day this check runs on, whatever the real date is: Gale Harbor, one of the shortest names, in the Christmas dress. */
+const CLOCK = '2026-12-25';
+/* Real days, each loaded fresh: before, inside and after the Christmas dress (Dec 20 to 27), the New Year dress, and
+   the days of the shortest and the longest course names. `dress` is what passDressNow must answer. */
+const DAYS = [['2026-12-19', null], ['2026-12-20', 'christmas'], ['2026-12-24', 'christmas'], ['2026-12-25', 'christmas'], ['2026-12-27', 'christmas'], ['2026-12-28', null], ['2026-12-31', 'newyear'],
+  ['2027-01-02', 'newyear'], ['2027-01-06', null], ['2027-01-11', null], ['2027-01-13', null], ['2027-01-15', null], ['2027-01-18', null]];
+const noon = (d) => new Date(d + 'T17:00:00Z');   // midday in New York, where the daily turns over
 
 const b = await chromium.launch();
 const page = await b.newPage({ viewport: { width: 390, height: 844 } });
 const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+await page.clock.setFixedTime(noon(CLOCK));   // Date only: timers still run
 await page.goto(HOST + '/golf/', { waitUntil: 'load' }); await page.waitForTimeout(2500);
 const E = (fn, ...a) => page.evaluate(fn, ...a);
 try {
@@ -93,17 +106,43 @@ try {
     }
   }
 
-  head('no dead space on a desktop');
+  // one screen measured: what is wrong with it, or nothing
+  const faults = (D) => [D.tall < .35 && 'golfer ' + D.tall, (!D.flag || !D.flagIn) && 'flag off screen', D.over.length && D.over.join(', '), D.help && 'card on ?', D.side && 'scrolls sideways',
+    !(D.fill >= .42) && 'filled ' + D.fill, !(D.gap <= .22) && 'gap ' + D.gap, D.go > D.vh && 'Tee off below the fold', D.words >= 80 && D.words + ' words'].filter(Boolean);
+  const pct = (n) => Math.round(n * 100) + '%';
+  const measure = async () => { const D = await E(SPACE), R = await E(READ); return { ...D, name: R.name, go: R.go ? R.go.b : 1e9, vh: R.vh, words: R.words }; };
+  const report = (who, all) => { const low = all.reduce((a, c) => c.fill < a.fill ? c : a), gap = all.reduce((a, c) => c.gap > a.gap ? c : a), wrong = all.filter((D) => faults(D).length);
+    ok(`${who}: at least ${pct(low.fill)} filled (${low.name}), the largest gap ${pct(gap.gap)} (${gap.name}), ${all.length} measured`, all.length > 0 && !wrong.length, wrong.length ? wrong.map((D) => (D.day ? D.day + ' ' : '') + D.name + ': ' + faults(D).join(', ')) : undefined); };
+
+  head('no dead space on a desktop, on every course');
+  const keys = await E(() => Object.keys(DAILY_COURSES));
   for (const [w, h] of DESKS) {
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150);
-    for (const signed of [true, false]) {
-      await E(STAGE, { signed }); await page.waitForTimeout(450);
-      const D = await E(SPACE), who = `${w}x${h} ${signed ? 'signed in' : 'guest'}`;
-      ok(`${who}: the golfer is ${Math.round(D.tall * 100)}% of the window tall`, D.tall >= .35);
-      ok(`${who}: the flag is on screen and nothing covers anything`, D.flag && D.flagIn && !D.over.length && !D.side, D);
-      ok(`${who}: ${Math.round(D.fill * 100)}% filled, the largest gap ${Math.round(D.gap * 100)}%`, D.fill >= .42 && D.gap <= .22);
+    await E(STAGE, { signed: true }); await page.waitForTimeout(450);
+    // signed in and guest back to back on each course: its picture is painted once for the pair
+    const all = { 'signed in': [], guest: [] };
+    for (const k of keys) for (const who of Object.keys(all)) {
+      await E((o) => { sbUser = o.guest ? null : { id: 'p18-rig', email: 'x@example.com' }; S.dailyCourse = o.k; render(); }, { k, guest: who === 'guest' });
+      all[who].push(await measure()); }
+    for (const who of Object.keys(all)) report(`${w}x${h} ${who}`, all[who]);
+  }
+
+  head('no dead space on a desktop, on real days');
+  const days = {};
+  for (const [d, dress] of DAYS) {
+    await page.clock.setFixedTime(noon(d)); await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1500);
+    const got = await E(() => ({ day: todayKey(), dress: passDressNow() }));
+    ok(`${d}: the game is on that day, ${dress ? 'in the ' + dress + ' dress' : 'with no dress'}`, got.day === +d.replace(/-/g, '') && (got.dress || null) === dress, got);
+    for (const [w, h] of DESKS) {
+      await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150);
+      for (const signed of [true, false]) { await E(STAGE, { signed }); await page.waitForTimeout(150);
+        const who = `${w}x${h} ${signed ? 'signed in' : 'guest'}`; (days[who] = days[who] || []).push({ ...(await measure()), day: d }); }
     }
   }
+  for (const who of Object.keys(days)) report(who, days[who]);
+  ok(`the ${DAYS.length} days are ${DAYS.length} different courses`, new Set(Object.values(days)[0].map((D) => D.name)).size === DAYS.length);
+  await page.clock.setFixedTime(noon(CLOCK)); await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(1500);
+
   // every control can be reached: the point in its middle belongs to it, not to something clear laid over it
   for (const [w, h] of DESKS) {
     await page.setViewportSize({ width: w, height: h }); await E(STAGE, { signed: true }); await page.waitForTimeout(250);
