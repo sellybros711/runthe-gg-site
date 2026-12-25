@@ -21,6 +21,8 @@ const CSS = `
 .wSegs button{flex:none;min-height:44px;padding:0 15px;border:0;border-radius:13px;background:rgba(255,230,190,.08);color:var(--ink2);font:850 15px Figtree,system-ui,sans-serif}
 .wSegs button.on{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608}
 .wNote{margin:0;font:700 14px/1.35 Figtree,system-ui,sans-serif;color:var(--ink2)}
+.wWhy{position:sticky;top:0;z-index:2;height:0;margin:0 0 -12px;pointer-events:none;opacity:0;transition:opacity .15s}.wWhy.on{opacity:1}
+.wWhy span{display:block;padding:11px 14px;border-radius:13px;background:#ffe9c4;color:#2a1608;font:800 15px/1.35 Figtree,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .wBox .wGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
 #decoList .wBox.shop .item.card2 .pic{height:96px}.wBox.shop .item.card2 i.pic img{object-fit:cover}
 .wBox.shop .wPill{margin-top:auto}.wBox.shop .item.own em.price{background:rgba(255,236,205,.16);color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(255,220,170,.4)}
@@ -59,15 +61,17 @@ export function createWardrobe(lent) {
   function state(o) {
     const { w, owned, part, id } = o, on = mine()[part] === id, cash = cashNow(lent.S);
     if (on) return { say: WORN, cls: 'on', off: true, sub: '' };
-    if (owned) return { say: 'Wear', cls: 'own', off: !canWear(), sub: w.gift ? 'From the gifts' : w.unlock ? 'You earned it' : w.cost ? 'Yours' : '' };
+    if (owned) return { say: 'Wear', cls: canWear() ? 'own' : 'own cant', off: !canWear(), sub: w.gift ? 'From the gifts' : w.unlock ? 'You earned it' : w.cost ? 'Yours' : '' };
     if (w.unlock) return { say: 'Locked', cls: 'lk', off: true, sub: CONFIG.feats[w.unlock].text };
     if (w.gift) return { say: 'Weekly gift', cls: 'lk', off: true, sub: 'Comes with a gift' };
-    return { say: 'Buy ' + money(w.cost), cls: cash < w.cost ? 'buy cant' : 'buy', off: cash < w.cost || !canWear(), sub: cash < w.cost ? money(Math.ceil(w.cost - cash)) + ' short' : '' };
+    return { say: 'Buy ' + money(w.cost), cls: cash < w.cost || !canWear() ? 'buy cant' : 'buy', off: cash < w.cost || !canWear(), sub: cash < w.cost ? money(Math.ceil(w.cost - cash)) + ' short' : '' };
   }
   const note = (rack) => {
     const me = mine(), part = RACKS[rack][1], h = WR.hair[me.hair];
-    return !canWear() ? 'Change your look before the night opens, or after close.' : rack === 'hats' && h && h.hat ? 'Pick a haircut to take your hat off.' : part === 'shirt' && me.apron !== 'none' ? 'Your apron goes on over it.' : '';
+    return !canWear() ? (lent.S.phase === 'closed' ? 'Lock up first. Then change your look.' : 'Change your look before the night opens, or after close.') : rack === 'hats' && h && h.hat ? 'Pick a haircut to take your hat off.' : part === 'shirt' && me.apron !== 'none' ? 'Your apron goes on over it.' : '';
   };
+  /* why a card does nothing when it is tapped: never silence */
+  const why = (rack, o) => { const s = state(o); return s.cls === 'on' ? '' : !canWear() ? note(rack) : s.sub && s.sub.replace(/\.?$/, '.'); };
   const drawn = (img) => (img.decode ? img.decode().catch(() => {}) : Promise.resolve());
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   /* the pictures of a rack, made before anyone sees it. It waits for as long as they keep coming, however slow the phone. A studio that cannot draw one in
@@ -85,7 +89,12 @@ export function createWardrobe(lent) {
     const segs = document.createElement('div'), say = document.createElement('p'), grid = document.createElement('div'), foot = document.createElement('div');
     segs.className = kind === 'home' ? 'hSeg' : 'wSegs'; say.className = kind === 'home' ? 'hNote' : 'wNote'; grid.className = kind === 'home' ? 'hGrid' : 'grid3'; foot.className = 'hCash';
     segs.innerHTML = Object.keys(RACKS).map(k => '<button data-rack="' + k + '">' + RACKS[k][0] + '</button>').join('');
-    el.append(segs, say, grid); if (kind === 'home') el.append(foot);
+    el.append(segs, say, grid);
+    if (kind === 'home') {
+      /* the shop's cards have the reason on them. Here a tap on one that is not to be had says it, over the top of the rack so nothing moves */
+      const told = document.createElement('div'), line = document.createElement('span'); let gone = 0; told.className = 'wWhy'; told.setAttribute('role', 'status'); told.append(line); segs.after(told); el.append(foot);
+      el.addEventListener('click', (e) => { const b = e.target.closest('[data-wear]'), o = b && b.getAttribute('aria-disabled') && list(up).find(q => q.part + ':' + q.id === b.dataset.wear), s = o ? why(up, o) : ''; clearTimeout(gone); told.classList.toggle('on', !!s); if (s) { line.textContent = s; gone = setTimeout(() => told.classList.remove('on'), 2600); } });
+    }
     let up = null, want = null, sig = '', turn = 0;
     /* the words on a card, and nothing else of it */
     function dress(b, o) {

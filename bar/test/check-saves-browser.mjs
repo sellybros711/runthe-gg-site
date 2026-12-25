@@ -13,12 +13,16 @@
  *   3. The daily gift: the button lights up, opening it puts the cash in the pub, a refresh keeps it, the seventh day's
  *      piece is on you at once, and the night it was opened in files to the same bar on the server.
  *   4. A database without the gifts, and a guest: no button for the first, a sign in for the second.
+ *   5. THE LOOK PANEL ON THE HOME, by real taps on a phone, upright and sideways (the owner, 2026-12-25: "It won't let me click on any of the
+ *      customizations for my character"). A pub before its night, and one left after close: hair, a beard and a top go on at the tap, and are still
+ *      on after a refresh. In the middle of a night nothing can be changed, and a tap says so.
  *
  *   node bar/test/check-saves-browser.mjs */
 import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
 import { CONFIG } from '../config.js';
-import { newBar } from '../sim.js';
+import { newBar, makeCtx, startNight, step } from '../sim.js';
+import { makeBot } from '../bot.js';
 import { handle } from '../../functions/_bar/api.js';
 import { memoryDb } from '../../functions/_bar/db-supabase.js';
 
@@ -38,7 +42,7 @@ const UID = 'owner-1';
 /* a signed in account, standing in for /arcade/auth.js */
 const AUTH = `window.RTG_AUTH = { state: () => ({ signedIn: true, resolved: true, userId: '${UID}', name: 'Owner' }), token: () => 'test-token', onChange: (f) => { setTimeout(() => f({ signedIn: true, resolved: true, userId: '${UID}' }), 0); return () => {}; } };`;
 async function open(db, storage, how = {}) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const context = await browser.newContext({ viewport: how.size || { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   if (storage) await context.addInitScript((kv) => { if (!sessionStorage.getItem('seeded')) { for (const k in kv) localStorage.setItem(k, kv[k]); sessionStorage.setItem('seeded', '1'); } }, storage);
   await context.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort());
   await context.route(/\/arcade\/auth-ui\.js/, r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
@@ -157,6 +161,46 @@ const asked = (page) => page.waitForFunction(() => document.getElementById('choo
   await page.waitForSelector('#hGift [data-signin], #hGift [data-gift]', { timeout: 15000 }).catch(() => {});   // what the panel shows is its own file
   ok(await page.evaluate(() => !document.querySelector('[data-gift="open"]') && !!document.querySelector('#hGift [data-signin]')), 'a guest is offered a gift to open');
   ok(!errors.length, 'page errors: ' + errors.slice(0, 3).join(' | ')); await context.close();
+}
+
+/* 5. dressing on the home, by touch */
+{
+  /* a pub as a phone keeps it: the bar, and the night so far up to `phase` */
+  const seeded = (phase) => {
+    const bar = newBar(CONFIG, 940), out = { 'rtbar.v1': JSON.stringify(bar) }; if (!phase) return out;
+    const ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(); while (S.phase !== phase && S.tick < 30000) { bot(S, ctx); step(S, ctx); }
+    if (phase === 'service') for (let i = 0; i < 300; i++) { bot(S, ctx); step(S, ctx); }
+    ok(S.phase === phase, 'the bot never got the night to ' + phase); out['rtbar.mid'] = JSON.stringify({ night: bar.night, seed: bar.seed, v: CONFIG.version, tick: S.tick, log: S.log, sum: '' }); return out;
+  };
+  const upright = { width: 390, height: 844 }, sideways = { width: 844, height: 390 };
+  for (const [what, phase, size] of [['before the night', null, upright], ['after close', 'after', upright], ['after close, sideways', 'after', sideways], ['in the middle of a night', 'service', upright]]) {
+    const { context, page, errors } = await open(memoryDb(), seeded(phase), { home: true, guest: true, size }), say = 'the Look panel ' + what + ': ';
+    const until = (f, a, ms = 60000) => page.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
+    /* a finger on the middle of it, wherever that lands: a layer over it takes the tap, as it would on a phone */
+    const tap = async (sel) => { const l = page.locator(sel); await l.scrollIntoViewIfNeeded(); await page.waitForTimeout(300); const b = await l.boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
+    const me = (part) => page.evaluate((p) => window.__bar.state().layout.me[p], part);
+    ok(await until(() => document.body.classList.contains('ready') && !document.getElementById('loading'), null, 120000), say + 'the home never came up');
+    ok(await page.evaluate((p) => window.__bar.state().phase === (p || 'open'), phase), say + 'the pub is not at that hour');
+    await tap('#hTabs [data-ht="you"]'); ok(await until(() => !!document.querySelector('#hYou [data-wear]'), null, 120000), say + 'it has nothing in it');
+    const picks = [['hair', 'hair', 'long'], ['face', 'face', 'beard'], ['tops', 'shirt', 'black']];
+    for (const [rack, part, id] of picks) {
+      await tap('#hYou [data-rack="' + rack + '"]'); ok(await until((r) => document.querySelector('#hYou .wBox').dataset.up === r, rack, 120000), say + 'a tap on ' + rack + ' did not open it');
+      const was = await me(part), tile = '#hYou [data-wear="' + part + ':' + id + '"]'; ok(was !== id && CONFIG.wardrobe[part][id].cost === 0, say + part + ' ' + id + ' is not something to change into');
+      await tap(tile);
+      if (phase !== 'service') ok(await until(([p, id, tile]) => window.__bar.state().layout.me[p] === id && /Wearing it/.test(document.querySelector(tile).textContent), [part, id, tile], 5000), say + 'a tap on ' + part + ' ' + id + ' did not put it on (' + await me(part) + ')');
+      else ok(await until(() => /before the night opens/.test((document.querySelector('#hYou .wWhy.on') || {}).textContent || ''), null, 2000) && await me(part) === was, say + 'a tap on ' + part + ' ' + id + ' did not say why nothing changed');
+    }
+    if (phase === 'after') {
+      /* one that costs: paid for once, however often it is tapped */
+      const cost = CONFIG.wardrobe.face.goatee.cost, had = await page.evaluate(() => window.__bar.summary().cash);
+      if (ok(cost > 0 && had >= cost, say + 'there is no money for a goatee (' + had + ' of ' + cost + ')')) {
+        await tap('#hYou [data-rack="face"]'); await until(() => document.querySelector('#hYou .wBox').dataset.up === 'face', null, 120000); await tap('#hYou [data-wear="face:goatee"]'); await tap('#hYou [data-wear="face:goatee"]');
+        ok(await me('face') === 'goatee' && had - await page.evaluate(() => window.__bar.summary().cash) === cost, say + 'a goatee was not bought once and put on'); await tap('#hYou [data-wear="face:beard"]');
+      }
+    }
+    if (phase !== 'service') { await page.reload({ waitUntil: 'load' }); ok(await until((L) => window.__bar && window.__bar.state() && L.every(([, p, id]) => window.__bar.state().layout.me[p] === id), picks, 120000), say + 'a refresh lost what was put on'); }
+    ok(!errors.length, say + 'page errors: ' + errors.slice(0, 3).join(' | ')); await context.close();
+  }
 }
 
 await browser.close(); s.close && s.close();
