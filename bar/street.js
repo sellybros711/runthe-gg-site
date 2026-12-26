@@ -3,7 +3,7 @@
  * The owner, 2026-12-09: "I also want the bar to be sitting on an actual street with people walking and cars driving
  * by and other establishments around you that you can pan and see around your bar. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=111';
+import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=117';
 import { pixelSurface } from './look.js?v=36';
 import { sheet } from './art.js?v=47';
 import { STONE } from './props.js?v=56';

@@ -4,9 +4,9 @@
 /* the four prices in the wardrobe shop (WHY.md) */
 const WEAR = { small: 40, good: 80, fine: 150, best: 250 };
 export const CONFIG = Object.freeze({
-  version: 49,
+  version: 50,
   /* THE RULES A NIGHT IS PLAYED BY (WHY.md) */
-  rules: 4,
+  rules: 5,
   before: {
     patrons: { settleS: [2, 4], drinkS: [13, 19], tipRate: 0.2, kinds: { party: { drinks: [4, 5] }, fans: { drinks: [3, 5] }, bach: { drinks: [4, 6] } } },
     tables: { drinkS: 1.5, tip: 1.2 }, asks: { drinks: { base: 22 } },
@@ -174,6 +174,12 @@ export const CONFIG = Object.freeze({
       fair:  { name: 'Listed', price: 1, orders: 1, patience: 1, crowd: 0, stars: 0, rounds: 0 },
       dear:  { name: 'Pricey', price: 1.25, orders: 0.7, patience: 0.85, crowd: -0.1, stars: -0.6, rounds: 0.5 },
     },
+  },
+  /* ORIGINALS (WHY.md) */
+  originals: {
+    cost: [60, 120, 200, 260, 300], nights: 3, ideas: [6, 2, 16], tasters: 3, menu: 1, hype: [16, 0.005, 0.1, 0.85],
+    /* how much a price over the listed one puts off those who ask by name: 0 not at all, 1 as it does everyone else (WHY.md) */
+    priceCools: 1,
   },
   happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
 
