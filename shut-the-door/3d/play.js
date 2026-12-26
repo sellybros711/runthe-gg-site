@@ -14,7 +14,7 @@
  *   &type=FF &cell=12 &mx=0.1 &mz=-0.1   override the pitch, the aimed cell, the miss (feet)
  *   &foul=back|pop|pulled|sliced         a foul's shape (foul.js), else picked as the game picks it
  */
-import { cellPoint } from './pitch.js?v=23';
+import { cellPoint } from './pitch.js?v=24';
 import { foulLaunch } from './foul.js?v=2';
 import { stanceOff } from './stance.js?v=1';
 

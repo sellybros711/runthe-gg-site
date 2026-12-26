@@ -455,14 +455,16 @@ export function battingHelmet(head, color, flapSide, opts = {}) {
   // the rim's height round the head: 9 mm over the brows at the front, down to just under the ear's
   // middle at the back (over the occipital bulge); the flap side down over the ear to the jaw
   // hinge, the other side up round the top of the ear
-  // (round 4: 5 mm over the brows and level across them to the temples before it falls to the back, where
-  // 9 mm and a steady fall from the nose read as a cap pushed back)
-  const yF = L.yBrow + 0.005, yB = L.earY - 0.012;
+  // (THE RIM'S LINE IS NOT TO MOVE WITHOUT A FULL check-fit. The padding's face is sampled along it
+  // (wornShell fit: theta = edge * j / ST), so a new line samples new places. Round 4 tried 5 mm over the
+  // brows and level to the temples: the new samples found the padding 6.7 mm into Aaron Judge's head at
+  // one frame of a ground ball swing (limit 3), a place the old samples never looked. The line went back;
+  // the bigger shell stands lower over the brow by itself)
+  const yF = L.yBrow + 0.009, yB = L.earY - 0.012;
   const flapAt = (ph) => (flapSide < 0 ? ph < 0 : ph > 0);
-  const lvl = (a) => { const t = THREE.MathUtils.clamp((a - 50 * D) / (110 * D), 0, 1); return t * t * (3 - 2 * t); };
   const edge = rimAtHeights(head, (ph) => {
     const a = Math.abs(ph);
-    let y = yF + (yB - yF) * lvl(a);
+    let y = yF + (yB - yF) * Math.pow(a / Math.PI, 0.9);
     if (flapAt(ph)) y = y + (Math.min(y, L.earBot - 0.01) - y) * gauss(a - L.earPh, 26 * D);
     else y = y + (Math.max(y, L.earTop + 0.002) - y) * gauss(a - L.earPh - 4 * D, 17 * D);
     return y;
