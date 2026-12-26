@@ -554,7 +554,11 @@ function make(cv, colours){
   function man(K, pose, x, y, z, face, o){
     var p = S.at(x, y, 0); if (p.d < 2) return null;
     o = o || {};
-    var big = o.big || 1, was = o.id && HELD[o.id], h = stepH(clamp(6.6 * p.s * big, 8, 240), was && was.h), dir = side8(cam, x, y, face), fy = p.y - (z || 0) * p.s;
+    var big = o.big || 1, was = o.id && HELD[o.id], h = stepH(clamp(6.6 * p.s * big, 8, 240), was && was.h), since = was ? was.n + 1 : 9, dir = side8(cam, x, y, face), fy = p.y - (z || 0) * p.s;
+    /* a size up and straight back down is a flicker: one step waits for the last
+       one to settle (a tenth of a second), and a real jump does not wait */
+    if (was && h !== was.h && since < 6 && Math.abs(h - was.h) <= (Math.max(h, was.h) < 72 ? 3 : Math.max(h, was.h) < 124 ? 5 : 7)) h = was.h;
+    if (!was || h !== was.h) since = 0;
     /* A FRAME PAINTS ONLY SO MANY NEW SPRITES. Ten men can all want one at
        once (a shot goes up). You always get yours, and the step after anybody's
        is asked for ahead. Everybody else's comes from the worker (or, with none,
@@ -574,7 +578,7 @@ function make(cv, colours){
        up or down a pixel at a time, for the frame or two theirs takes. */
     if (!a && was.K === K && WK && SPENT > 1) { a = sized(was.a, h / was.ah); LATE++; }
     if (!a) a = manArt(K, pose, dir, h);
-    if (o.id) HELD[o.id] = { a: a, K: K, h: h, ah: ah };
+    if (o.id) HELD[o.id] = { a: a, K: K, h: h, ah: ah, n: since };
     var D = dirs(cam), m = { x: p.x, y: p.y, fy: fy, s: p.s, d: p.d, h: h, ah: ah, top: fy - a.ay, dir: dir, art: a, mesh: false };
     /* a hand of his (2 is between them), as a spot in the building: across from
        him and up, at his own distance. in is whether his body is in front of it. */

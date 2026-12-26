@@ -144,6 +144,21 @@ var POSES = {
   sad0: P([0, 31, -1], 12, 0, [8.5, 32, 3], [-8.5, 32, 3], [6, 0, 1], [-6, 0, 0], { nod: 5 }),
   sad1: P([0, 32, 0], -2, 0, [5, 65, -1], [-5, 65, -1], [6, 0, 1], [-6, 0, 0], { nod: 2 }),
   sad2: P([0, 24, -5], 40, 0, [9, 18.5, 12], [-9, 18.5, 12], [8, 0, 1], [-8, 0, 1], { nod: 4 }),
+  /* WHAT THE MAN ON YOU IS DOING, in his whole body (possession.js stanceOf): his
+     weight gone to his right foot, the left dragging; giving ground on his heels;
+     a forearm in your back; going down, and down */
+  lean1: P([6.5, 21, -2], 18, 19, [23, 27, 7], [-7, 43, 9], [13.5, 0, 2], [-13, 0, -2, 4]),
+  heels: P([0, 28.5, -6], -13, 0, [15, 32, 9], [-15, 32, 9], [6, 1, 8, -5], [-6, 1, 4, -4]),
+  push: P([0, 23.5, 3], 27, 0, [5, 41, 14], [-5, 39, 14], [7, 0, 7], [-8, 0, -11, 5]),
+  fall0: P([-2, 15, -8], -30, -12, [15, 25, -12], [-17, 14, -17], [9, 8, 13, -5], [-8, 2, 10, -5]),
+  fall: P([0, 5.5, -7], -38, 0, [14, 1, -20], [-14, 1, -20], [9, 1, 21, -8], [-8, 2, 14, -4]),
+  /* the man you are guarding, showing you one side before he goes the other */
+  jab: P([5, 22.5, 0], 27, 17, [15, 26, 9], [-11, 31, 10], [14, 0, 7], [-8, 0, -4, 3], { ball: 1 }),
+  /* boxing out: low, wide, and his arms back round the man behind him */
+  box: P([0, 22, -5], 21, 0, [20, 31, -7], [-20, 31, -7], [12.5, 0, 2], [-12.5, 0, 1]),
+  /* a lob goes up off his fingers; a bounce pass is pushed at the floor */
+  lob1: P([0, 31, 1], 3, 0, [5, 73, 11], [-5, 72, 11], [5, 1, 3, 3], [-5, 1, -3, 5]),
+  bnc1: P([0, 22, 2], 33, 0, [5, 21, 20], [-4, 21, 20], [9, 0, 11], [-7, 0, -6, 4]),
 };
 /* THE RUN, six frames: a foot down in front, over it, driving off it, and the
    same on the other side. The arms go against the legs. */
@@ -214,9 +229,9 @@ function cycle(names, half){
 })();
 /* the hands that are open (nothing in them and held up or out), and what is on
    his face: 1 a shout, -1 a long mouth */
-['up', 'shot4', 'dunk4', 'pass1', 'block0', 'slide1', 'slide2', 'slide3', 'block1', 'block2', 'block3', 'reach', 'stumble', 'cheer1', 'ready'].forEach(function(n){ POSES[n].open = 1; });
+['up', 'shot4', 'dunk4', 'pass1', 'block0', 'slide1', 'slide2', 'slide3', 'block1', 'block2', 'block3', 'reach', 'stumble', 'cheer1', 'ready', 'lean1', 'heels', 'push', 'fall0', 'fall', 'box', 'lob1', 'bnc1'].forEach(function(n){ POSES[n].open = 1; });
 ['cheer0', 'cheer1', 'cheer2', 'cheer3', 'dunk3', 'dunk4'].forEach(function(n){ POSES[n].mood = 1; });
-['sad0', 'sad1', 'sad2', 'stumble'].forEach(function(n){ POSES[n].mood = -1; });
+['sad0', 'sad1', 'sad2', 'stumble', 'fall0', 'fall'].forEach(function(n){ POSES[n].mood = -1; });
 /* the names court.js and the old rig use, so a clip is the same clip */
 [['walk0', 'jog0'], ['walk1', 'jog1'], ['walk2', 'jog3'], ['walk3', 'jog4'], ['shake0', 'stand'], ['shake1', 'pass1'], ['shake2', 'pass1'], ['wave0', 'cheer0'], ['wave1', 'cheer0'], ['wave2', 'cheer0'], ['back2', 'back0'], ['back3', 'back1'], ['suit', 'stand'], ['cap', 'stand'], ['trophy', 'shot1']].forEach(function(a){ POSES[a[0]] = POSES[a[1]]; });
 /* a pose with a dash after it is that pose the other way round (run0- is his
