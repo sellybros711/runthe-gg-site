@@ -558,6 +558,8 @@ section('13. you read him');
   ok(oop > 120 && mean(oopOpen) > mean(chs) + 0.1, `a lob to a man behind his man is caught at the rim (${oop} of 200), and beats throwing it at him (${mean(oopOpen).toFixed(2)} against ${mean(chs).toFixed(2)})`);
   const gg = P.start(sp('buzzer', 'gg', 'PG')); P.step(gg, { pass: 1 }); for (let t = 0; t < 200 && !gg.end && gg.ball.at !== 1; t++) P.step(gg, {}); for (let t = 0; t < 60 && !gg.end && gg.ball.at !== 0; t++) P.step(gg, { back: true });
   ok(!gg.end && gg.ball.at === 0 && gg.events.some((e) => e.kind === 'back'), 'ask for it back and he gives it back');
+  const g2 = P.start(sp('buzzer', 'gg', 'PG')); P.step(g2, { pass: 1 }); for (let t = 0; t < 14; t++) P.step(g2, {}); const air = !!g2.ball.fly; P.step(g2, { back: true }); for (let t = 0; t < 90 && !g2.end && g2.ball.at !== 0; t++) P.step(g2, {});
+  ok(air && !g2.end && g2.ball.at === 0, 'and asked for while the pass is still in the air, it still comes back');
   let dn = 0, cut = 0; for (let i = 0; i < 80; i++) { const st = P.start(sp('buzzer', 'dn' + i, 'PG')); for (let t = 0; t < 200 && !st.end; t++) P.step(st, {}); if (st.events.some((e) => e.kind === 'deny')) { dn++; if (st.events.some((e) => e.kind === 'cut' && e.back)) cut++; } }
   ok(dn > 20 && dn < 60 && cut >= dn * 0.8, `some nights a man is denied, and goes behind his man for it (${dn} of 80, ${cut} cut)`);
 

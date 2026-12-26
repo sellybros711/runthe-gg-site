@@ -233,7 +233,7 @@ function start(spec){
     /* a shot held on the way to the rim: { t, v } while you gather */
     gather: null,
     /* a press that came a beat early, and which hand the ball is in */
-    buf: null, hand: 1, load: null, hurry: 0, back: 0,
+    buf: null, hand: 1, asked: false, load: null, hurry: 0, back: 0,
     /* the man on you: when he next goes for the ball, and which shoulder he sits on */
     reachAt: 0, shade: 0, shadeAt: 0, pushT: 0,
     /* where each teammate wants to stand right now (it moves: see matesMove) */
@@ -617,6 +617,8 @@ function step(st, input){
     return st;
   }
 
+  /* asked for while it is still on its way counts when he has it */
+  if (input.back && st.ball.at !== 0) st.asked = true; else if (st.ball.at === 0) st.asked = false;
   /* a teammate with the ball shoots: on the catch if he is open, at the rim if not */
   if (st.ball.at > 0 && st.catchAt != null) {
     var mt = st.off[st.ball.at], wait = st.t - st.catchAt, now = openOf(st, mt);
@@ -624,7 +626,7 @@ function step(st, input){
        only half counts; covered, he puts it on the floor and goes at the rim */
     /* HE GIVES IT BACK: called for (Pass again), or by himself when he is covered
        and there is time to run something else. Once. */
-    if (st.back < 1 && !st.set.run && wait > 0.12 && dist(mt, RIM) > 8 && !st.def.some(function(d){ return dist(d, you) < 2; }) && (input.back || (st.catchOpen < 0 && now < 0 && wait > 0.55 && st.clock > 2))) {
+    if (st.back < 1 && !st.set.run && wait > 0.12 && dist(mt, RIM) > 8 && !st.def.some(function(d){ return dist(d, you) < 2; }) && (st.asked || (st.catchOpen < 0 && now < 0 && wait > 0.55 && st.clock > 2))) {
       st.back++; st.ball = { at: null, fly: { from: st.ball.at, to: 0, t: 0, dur: dist(mt, you) / 40 + 0.12, pick: null, pickT: 0, how: 'chest', wild: 0 } };
       st.events.push({ t: st.t, kind: 'back', from: mt.k });
       return st;

@@ -672,7 +672,8 @@ function play(host, o){
     if (DEFM) { if (phase === 'play' && kind !== 'block') IN.steal = true; return; }
     if (phase !== 'play') return;
     /* it is in somebody else's hands: ask for it back */
-    if (OWN && st.ball.at > 0) { IN.back = true; return; }
+    /* (or on its way there: but not the second half of a nervous double tap) */
+    if (OWN && (st.ball.at > 0 || st.ball.fly && st.ball.fly.to > 0 && st.ball.fly.t > 0.18)) { IN.back = true; return; }
     if (!haveBall() || (IN.holding && !OWN)) return;
     IN.pass = target(how); IN.how = how || null;
     /* on the way up he can still give it up */
@@ -1636,7 +1637,7 @@ function play(host, o){
     clkEl.classList.toggle('hot', st.clock < 3 && phase === 'play');
     tagEl.classList.toggle('gone', !(phase === 'ready' || phase === 'play' && st.t < 2.4));
     bShoot.classList.toggle('off', DEFM ? st.cool.contest > 0 : !haveBall());
-    bPass.classList.toggle('off', DEFM ? st.cool.steal > 0 : !haveBall() && !(OWN && st.ball.at > 0 && st.back < 1));
+    bPass.classList.toggle('off', DEFM ? st.cool.steal > 0 : !haveBall() && !(OWN && st.ball.at !== 0 && st.back < 1));
     if (bScr) bScr.classList.toggle('gone', !(st.screen.phase === 'come' && !st.screen.called && haveBall()));
     if (DEFM && kind === 'stop') { var bw = st.board ? 'Box out' : SHOOT_WORD; if (bShoot._w !== bw) { bShoot._w = bw; bShoot.firstChild.nodeValue = bw; bShoot.setAttribute('aria-label', bw); } if (st.board) bShoot.classList.toggle('off', !!st.boxed); }
     bMv.forEach(function(bt){
