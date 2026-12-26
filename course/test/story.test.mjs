@@ -69,8 +69,8 @@ test('the evening always has something to save for, and about how many usual day
   { const { S, ctx } = evening(c); S.cash = 100000; S.stars = T.stars; const lit = nextSpend(S, ctx).big; assert.ok(lit.it.kind === 'tier' && !lit.it.locked, JSON.stringify(lit));
     /* a rating a hair under the bar does not turn the save off, nor let a dear level spend it */
     S.stars = T.stars - 0.05; const n = nextSpend(S, ctx); assert.ok(n.big.it.kind === 'tier' && n.big.it.locked && n.big.cost === T.cost); assert.ok(!n.buy || n.buy.cost <= T.cost * CONFIG.economy.saveShare);
-    const short = T.cost - S.cash, days = daysTo(S, CONFIG, short); assert.equal(purseDay(S, CONFIG), usualNext(S, CONFIG) + 50 * duesOf(S, CONFIG)); assert.equal(days, Math.ceil(short / purseDay(S, CONFIG)));
-    assert.equal(saveSay(n.big.it, short, days), '$250,000 more and ' + T.stars + ' stars to go ' + T.name + '. About ' + days + ' days.'); assert.equal(saveSay(n.big.it, 0, 0), 'Get to ' + T.stars + ' stars to go ' + T.name + '.');
+    const short = T.cost - S.cash, days = daysTo(S, CONFIG, short); assert.equal(purseDay(S, CONFIG), usualNext(S, CONFIG) + 50 * duesOf(S, CONFIG)); assert.equal(days, Math.ceil(short / purseDay(S, CONFIG))); assert.equal(T.cost, 200000, 'the owner, 2026-12-26'); assert.equal(short, 100000); assert.ok(sigCost(CONFIG, 0) === 100000 && sigCost(CONFIG, 1) === 110000, 'and 1.10 a signature hole');
+    assert.equal(saveSay(n.big.it, short, days), '$' + short.toLocaleString('en-US') + ' more and ' + T.stars + ' stars to go ' + T.name + '. About ' + days + ' days.'); assert.equal(saveSay(n.big.it, 0, 0), 'Get to ' + T.stars + ' stars to go ' + T.name + '.');
     assert.equal(saveSay({ kind: 'build', name: 'Cart Barn' }, 1200, 1), '$1,200 more for the Cart Barn. About 1 day.'); }
   /* the last chapter, every step taken: a level still out of reach is named, and then the next signature hole while the crew is on one */
   c.tier = 'tour';

@@ -2987,17 +2987,76 @@ export function nextSpend(S, ctx) {
   if (!steps.length && sig && !list.some(it => !it.done && !it.locked && (it.kind === 'up' || it.kind === 'train') && it.cost <= sig.cost)) steps.push({ it: sig, cost: sig.cost + owe });
   steps.sort((a, b) => a.cost - b.cost);
   const big = steps.find(v => v.it.kind === 'cand' && v.cost <= S.cash) || steps[0] || null;
-  if (big && big.cost <= S.cash) return { buy: big.it, big };
+  if (big && big.cost <= S.cash) return { buy: big.it, big, step: true };
   /* A CHAPTER THAT WAITS ONLY FOR ITS STARS. A rating a hair under the bar for one evening once turned the save for it off, and a third of it went on a level */
   const wait = steps.length ? null : list.find(it => it.kind === 'tier' && it.locked && it.have >= it.holes), hold = big || (wait ? { it: wait, cost: wait.cost + owe } : null);
   /* until then only small levels, so the cash for it is not frittered away (eco.saveShare of its price is the most a level may cost), or one that leaves the whole price of it in hand */
   const level = it => (it.kind === 'up' || it.kind === 'train') && !it.done && !it.locked, small = list.find(it => it.can && level(it) && it.cost + owe <= S.cash && (!hold || it.cost <= hold.cost * ctx.cfg.economy.saveShare || (wait && it.cost + hold.cost <= S.cash)));
-  if (hold) return { buy: small || null, big: hold };
+  if (hold) return { buy: small || null, big: hold, hold: true };
   /* every step is taken: the cheapest thing still out of reach, a level or the signature hole the crew cannot start yet */
   let far = null; const reach = it => { if (it && it.cost + owe > S.cash && (!far || it.cost + owe < far.cost)) far = { it, cost: it.cost + owe }; };
   reach(sig); reach(list.find(it => level(it) && it.cost + owe > S.cash));
   for (const o of S.open) { const it = sigItem(S, ctx.cfg, o); if (it && !it.done && (it.why === 'busy' || it.why === 'tourney')) { reach(it); break; } }
   return { buy: small || null, big: far };
+}
+/* WHAT A PURCHASE BRINGS IN A USUAL DAY, in dollars, for the evening's advice and never for a rule. Every part of it is the number its own card is worked out with (feeOf,
+   eachSpends, cartsAt, greensAt, lessonDeal, shopDeal), at the golfers of today read as a usual day. What makes golfers happier is counted in the groups a better rating books and the
+   ones shaggy greens keep away. 0: nothing that can be put in money (a faster walk, a trophy) */
+export function worthOf(S, ctx, it) {
+  const cfg = ctx.cfg, E = cfg.economy, u = E.upgrades, T = E.training, id = it.id, t = S.tally, l = it.kind === 'build' ? 0 : it.level | 0, k = l + 1;
+  const took = tookToday(S), usual = S.phase === 'after' ? usualNext(S, cfg) : S.usual, as = S.phase === 'after' && took > 0 ? usual / took : 1;
+  let golfers = 0, groups = 0; for (const g of S.groups) if (g.slot >= 0) { golfers += g.size; groups++; } if (S.phase === 'after') golfers = t.golfers;
+  golfers *= as; groups *= as; const fees = S.phase === 'after' ? Math.max(0, t.fees - t.refunds) * as : usual * 0.8, one = groups ? usual / groups : 0, W = cfg.stars.weights;
+  const stars = d => 4 * d * cfg.golfers.bookingsPerStar / Math.max(0.5, 1 + cfg.golfers.bookingsPerStar * (S.stars - cfg.stars.start)) * usual * (S.full > 0 ? E.advice.full : 1);   // `d` more of a review's score. More who want a time are worth little on a full sheet
+  const more = n => (S.full > 0 ? 0 : Math.max(0, Math.min(n, S.sheet.cap - groups / as - S.shy))) * one, times = n => Math.min(n, S.full) * one;                               // groups more who want a time; tee times more
+  const turf = (a, b) => stars(W.condition * (rateGreens(cfg, b.mean) - rateGreens(cfg, a.mean))) + (shyOf(cfg, a.mean) - shyOf(cfg, b.mean)) * usual * (S.full > 0 ? E.advice.full : 1), fee = b => fees * (b / Math.max(0.01, feeOf(S, ctx)) - 1);
+  const lost = (...why) => lossOf(S, ctx).reduce((n, v) => n + (why.includes(v.why) ? v.cost : 0), 0) * as, sold = role => (role === 'cook' ? S.fx.snack + S.fx.bar : role === 'grill' ? S.fx.halfway / 2 : role === 'range_hand' ? S.fx.practice + S.fx.range : 0) * golfers;
+  if (it.kind === 'tier') return usual * (E.tiers[id].fee / E.tiers[S.tier].fee * (1 + E.tiers[id].bookings) / (1 + E.tiers[S.tier].bookings) - 1);
+  if (it.kind === 'champ') return it.pays.entry + it.pays.gate - usual;
+  if (it.kind === 'sig') return fee(feeOf(whatIf(S, cfg, { sig: it.hole }), ctx));
+  if (it.kind === 'clear') return it.blocks ? 0 : stars(W.design * E.obstacles.design);
+  if (it.kind === 'build' && E.pads[id.split(':')[0]].kind === 'hole') return fees / S.open.length * (it.layout ? 1 + E.layouts[it.layout].fee : 1);
+  if (it.kind === 'build' && (E.food[id] !== undefined || E.practice[id] !== undefined)) return eachSpends(S, cfg, id) * golfers * (id === 'halfway' ? 0.5 : 1) + (E.food[id] !== undefined ? stars(E.food.fed) : 0);
+  if (id === 'cart_barn') { const a = cartsAt(S, ctx, l), b = cartsAt(S, ctx, k); return times(b.cap - a.cap) + golfers * (l ? Math.max(0, S.fx.rental) * (b.groups - a.groups) / Math.max(1, b.cap) + u.cart_barn.rental * Math.min(1, a.groups / Math.max(1, groups)) : E.rentalBase * Math.min(1, b.groups / Math.max(1, groups))); }
+  if (id === 'shed' || id === 'irrigation' || id === 'fleet') return S.staff.greenskeeper ? turf(greensAt(S, ctx, { [id]: l }), greensAt(S, ctx, { [id]: k })) : 0;
+  if (id === 'pavilion') return (l ? u.pavilion.pay : E.late.pay) / E.late.every;
+  if (it.kind === 'build' && id === 'bev_cart') return S.notes.filter(n => n.why === 'pace' || n.why === 'course').length * as * E.bevSpend * E.tiers[S.tierDay].fee * 2 + lost('pace', 'course') / 2;
+  if (it.kind === 'up') {
+    if (u[id].hole) return fee(feeOf(whatIf(S, cfg, { levels: { [id]: k } }), ctx));
+    if (id === 'clubhouse') { const w = whatIf(S, cfg, { levels: { [id]: k } }); return fee(feeOf(w, ctx)) + t.tips * as * (w.fx.tipMax / Math.max(0.01, S.fx.tipMax) - 1); }
+    if (id === 'shop') return (whatIf(S, cfg, { levels: { [id]: k } }).fx.shop - S.fx.shop) * golfers + lost('counter') * u.shop.checkin;
+    if (id === 'gardens') { const at = o => Math.min(1, lookNow(S, cfg, o)); return stars(W.design * (at({ gardens: k }) - at())); }
+    if (id === 'parking') { const b = u.parking.bookings; return more(groups * ((1 + b * l) / (1 + b * (l - 1)) - 1)); }
+    if (id === 'lounge') return S.members * u.lounge.dues + u.lounge.seats * duesOf(S, cfg, k);
+    if (id === 'caddies') return Math.min(groups, u.caddies.each * 3) * (golfers / Math.max(1, groups)) * feeOf(S, ctx) * S.fx.tipMax * (u.caddies.tip - 1);
+    if (id === 'first_tee') return u.first_tee.field * cfg.tourney.entry * usual / cfg.tourney.every;
+    return 0;
+  }
+  /* PEOPLE: what the job brings with them a step on, or with somebody usual from an ad (a Trained one, taken as far as whoever they replace) */
+  const role = it.kind === 'train' ? id : it.role; if (!role || !E.staff[role]) return 0;
+  const who = S.crew[role] || null, had = S.staff[role] | 0, raw = isRaw(S, role), step = it.kind === 'train' ? (raw ? 1 : had + 1) : Math.max(1, raw ? 1 : who && topOf(who, cfg) <= had ? had + 1 : had), next = it.kind === 'train' ? trainedOf(cfg, who) : it.kind === 'cand' ? it.who : null, at = Math.min(step, T.steps.length);
+  if (role === 'seller') return ((shopDeal(S, cfg, next, at)) - S.fx.shop) * golfers;
+  if (E.staff[role].teaches) { const c = next || { hcp: (cfg.pro.maxHcp + cfg.pro.lostHcp) / 2, cha: 3 }, a = had ? lessonDeal(S, cfg, role, who, had) : { pay: 0, lost: 0 }, b = lessonDeal(S, cfg, role, c, at); return b.pay - a.pay + stars((a.lost - b.lost) * cfg.pro.bad / Math.max(1, golfers)); }
+  if (role === 'greenskeeper') { const X = Object.assign({}, S, { staff: Object.assign({}, S.staff, { [role]: at }), crew: Object.assign({}, S.crew, { [role]: next }) }); return turf(greensAt(S, ctx), greensAt(X, ctx)); }
+  const gain = (T.sells[at - 1] / T.sells[Math.max(1, had) - 1] - 1) * sold(role), quick = role === 'clerk' ? lost('counter', 'wait') : role === 'starter' ? lost('tee', 'wait', 'pace') : role === 'attendant' ? lost('keys') : role === 'driver' ? lost('course', 'pace') : lost(role === 'grill' ? 'halfway' : 'snack');
+  return gain + quick * (raw || !had ? 0.6 : 0.2) + (role === 'clerk' && at === 3 && had < 3 ? more(groups * T.phone) : 0) + (role === 'starter' && at === 3 && had < 3 ? times(2) : 0) + (role === 'attendant' && had && !raw ? times(cartsAt(S, ctx, levelOf(S, cfg, 'cart_barn') + 1).cap - S.sheet.cap) : 0);
+}
+/* TONIGHT'S ONE ANSWER: what the result, the evening line, the price that stands out and Build all say to do next. nextSpend is what can be bought and what is being saved for;
+   this picks the best of it by what it earns (worthOf, config advice), where the bot takes the cheapest.
+     a chapter, a second club or a Championship that pays, the day it can be had      then a building, a hire or a first training
+     then the level that earns the most for its price, if it pays for itself in time and is not a worse buy than the building it would put off   otherwise nothing: save
+   `fix` is what the day's lesson asks for ({ kind, id, level, raw, replaces }). It is the answer when it holds up beside the rest of them (`tip`), and nothing at all when it does not. */
+export function nextBest(S, ctx, fix) {
+  const cfg = ctx.cfg, A = cfg.economy.advice, n = nextSpend(S, ctx), owe = owedOf(S, ctx), list = shopList(S, ctx).filter(it => it.can && !it.done && !it.locked && !it.waiting && it.cost + owe <= S.cash), memo = new Map();
+  const pays = it => { if (!memo.has(it)) memo.set(it, worthOf(S, ctx, it)); return memo.get(it); }, full = it => it.cost + (it.kind === 'post' ? asksOf(S, ctx, it.role, it.id.slice(it.role.length + 1)) : 0), rate = it => pays(it) / Math.max(1, full(it)), level = it => it.kind === 'up' || (it.kind === 'train' && !it.raw);
+  const out = (buy, tip) => ({ buy, big: n.big, tip: !!tip, pays: buy ? pays(buy) : 0 });
+  if (n.buy && n.buy.kind === 'cand') return out(n.buy);
+  const big = list.find(it => it.kind === 'tier') || list.find(it => it.kind === 'land') || list.find(it => it.kind === 'champ' && pays(it) > it.cost); if (big) return out(big);
+  const days = n.hold ? Math.max(A.back, daysTo(S, cfg, n.big.cost - S.cash)) : Infinity, ok = it => pays(it) > 0 && full(it) <= pays(it) * days && (!n.hold || full(it) <= Math.max(n.big.cost * cfg.economy.saveShare, S.cash - n.big.cost) && rate(it) >= bar), bar = n.hold && n.big.it.kind === 'build' ? A.near * rate(n.big.it) : 0;
+  let pick = n.step ? n.buy : list.filter(it => level(it) && ok(it)).sort((a, b) => rate(b) - rate(a) || a.cost - b.cost)[0] || (n.hold ? null : n.buy);
+  const f = fix && list.find(i => i.kind === fix.kind && i.id === fix.id && (i.level | 0) === (fix.level | 0) && !!i.raw === !!fix.raw && !!i.replaces === !!fix.replaces && full(i) + owe <= S.cash);
+  if (f && (f.raw || !pick && ok(f) || pick && (f === pick || pick.raw && ok(f) || rate(f) >= A.near * rate(pick) && pays(f) > 0))) return out(f, true);
+  return out(pick);
 }
 /* the holes a group still has to play: a closed one ahead of it is not one */
 export function leftOf(S, g, ctx) {
@@ -3005,13 +3064,27 @@ export function leftOf(S, g, ctx) {
   if (S.shut) for (let i = g.hi; i < all; i++) if (plan[(g.s + i) % plan.length] === S.shut) n--;
   return n;
 }
+/* WHERE THE GREENS WILL CLOSE TONIGHT, on average, from a dawn: the greenskeeper's cut, the golfers on the sheet (feetOf) and the mending. `mine`: with the rest cut by hand.
+   Golfers reach the greens a quarter into the day and are still on them half as long again after the gates close; the mending stops with the gates */
+export function wordOf(S, cfg, mine) {
+  const left = dawnLeft(S, cfg), G = S.play.map(o => (left.includes(o) ? (mine ? 100 : S.greens[o]) : Math.max(S.greens[o], S.fx.gkCut))), n = G.length, wear = wearOf(cfg, feetOf(S, roundPlan(S.open, false).length)) * S.fx.soft;
+  const v = Math.max(1, Math.floor(cfg.shift.openS / S.fx.mendS)), from = Math.round(v / 4), to = Math.max(from + 1, Math.round(v * 1.5)), top = Math.min(100, S.fx.gkCut + cfg.economy.turf.over);
+  for (let j = 0; j < to; j++) {
+    if (j >= from) for (let i = 0; i < n; i++) G[i] = Math.max(floorOf(S, cfg, S.play[i]), G[i] - wear / (to - from));
+    if (j < v) { let k = 0; for (let i = 1; i < n; i++) if (G[i] < G[k]) k = i; if (G[k] < top) G[k] = Math.min(top, G[k] + S.fx.mend); }
+  }
+  let t = 0; for (const g of G) t += g; return t / n;
+}
+/* the groups that keep away after greens that closed at `g` */
+export const stayAway = (S, cfg, g) => { let n = 0; for (const q of S.groups) if (q.slot >= 0) n++; return Math.round(n * shyOf(cfg, g)); };
 /* THE GREENS THE GREENSKEEPER WILL NOT GET TO, for the goal line and the page's clock, never for a rule: at dawn the ones left once they have cut as many as they have time
    for, the worst first (hires, 'mow'); once the gates are open, the ones that were still uncut then. Those are the player's, if they want them. `asked`: only the ones worth sending
    the player to. A trainee leaves half the course, so every one of theirs is. Somebody trained goes round the worst first and mends by day, so theirs is asked for only once it is shaggy
-   (config mood): otherwise one more hole than they can cut would hold every dawn at a walk. */
+   (config mood), or once it would cost you a group: cutting the rest by hand would bring back at least one that tonight's greens will keep away tomorrow (wordOf). The night's card
+   blames the uncut ones for that, so the morning has to ask (a tester, 2026-12-26). One more hole than they can cut does not hold every dawn at a walk: most of them cost nobody. */
 export function dawnLeft(S, cfg, asked) {
   if (!S.staff.greenskeeper) return [];
-  if (asked && runs(S, 'greenskeeper')) return dawnLeft(S).filter(o => S.greens[o] < cfg.mood.shaggy);
+  if (asked && runs(S, 'greenskeeper')) { const l = dawnLeft(S, cfg), bad = l.filter(o => S.greens[o] < cfg.mood.shaggy); if (bad.length || S.phase !== 'dawn' || !l.length) return bad; return stayAway(S, cfg, wordOf(S, cfg)) > stayAway(S, cfg, wordOf(S, cfg, true)) ? l : bad; }
   if (S.phase !== 'dawn') return S.rough.filter(o => S.greens[o] < S.fx.gkCut);
   return S.play.filter(o => S.greens[o] < S.fx.gkCut).sort((a, b) => S.greens[a] - S.greens[b] || S.play.indexOf(a) - S.play.indexOf(b)).slice(Math.max(0, S.fx.gkGreens - S.gkN));
 }

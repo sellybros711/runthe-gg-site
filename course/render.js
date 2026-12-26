@@ -506,7 +506,7 @@ export function createRenderer(canvas, map, cfg) {
   const ringsX = ghostOf(rings, 48, 0.8), fillsX = ghostOf(fills, 128, 0.42);
   function ghostFlat(m, op) { const g = new THREE.BufferGeometry(); g.setAttribute('position', m.geometry.attributes.position); g.setAttribute('uv', m.geometry.attributes.uv); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(m.geometry.attributes.position.count * 4).fill(1), 4)); const x = new THREE.Mesh(g, through(new THREE.MeshBasicMaterial({ map: m.material.map, vertexColors: true, opacity: op, side: THREE.DoubleSide }))); x.frustumCulled = false; x.renderOrder = -2; x.userData.flat = true; x.layers.set(1); m.add(x); m.userData.ghost = g.attributes.color; return x; }
   /* how strongly: only close by, so far pads do not hang about on the roofs */
-  const ghostNear = d => d < 8 ? 1 : d > 14 ? 0 : (14 - d) / 6;
+  const TAGP = { x: 0, y: 0 }, ghostNear = d => d < 8 ? 1 : d > 14 ? 0 : (14 - d) / 6;
   const bodies = instanced(new THREE.CapsuleGeometry(0.34, 0.5, 3, 8), lam({}), 96, scene);
   const heads = instanced(new THREE.SphereGeometry(0.4, 10, 8), lam({}), 96, scene);
   /* THE PEOPLE. One figure for everyone on the property (you, the golfers, the staff): a rounded body, a big
@@ -1184,7 +1184,7 @@ export function createRenderer(canvas, map, cfg) {
     const CW = 256, CH = 64, cols = 4, cv = document.createElement('canvas'); cv.width = CW * cols; cv.height = CH * Math.max(10, Math.ceil((stationsOf(S, ctx, [], true).length + (S.holes || map.holes).length + 5) / cols));
     const g = cv.getContext('2d'), pos = [], uv = [];
     let n = 0;
-    const fades = [];
+    const fades = [], hud = [];                             // hud: the names over the signature holes, which go away as they slide under the bar at the top (draw)
     function add(text, x, y, w, stand, dark, fade) {
       if (fade) fades.push(x, y, pos.length / 3);          // a pad's label fades out away from the player (draw)
       const cx = (n % cols) * CW, cy = Math.floor(n / cols) * CH; n++;
@@ -1224,7 +1224,7 @@ export function createRenderer(canvas, map, cfg) {
     /* a signature hole's name, over its stone by the tee; and on one being made, when it opens */
     if (GROWN && SIGKIT) for (const h of S.holes || map.holes) { const own = S.sig.own.includes(h.ord); if (!own && S.sig.ord !== h.ord) continue;
       const day = S.no + S.sig.left + (S.shut ? 0 : 1), p = own ? GROWN.nameSpot(h, SIGKIT) : { x: h.line[0].x, y: h.line[0].y };
-      add(own ? sigNameOf(cfg, S.seed0, S.land, h.ord, S.sig) : 'Opens on day ' + day, p.x, p.y, 6, true, own); }
+      hud.push(p.x, p.y, pos.length / 3); add(own ? sigNameOf(cfg, S.seed0, S.land, h.ord, S.sig) : 'Opens on day ' + day, p.x, p.y, 6, true, own); }
     /* the course's chapter, on a sign at the gate */
     const named = signName !== null ? signName : S.brand && S.brand.name;   // the share card's capture may put a cleaner sign up (capture)
     const tn = cfg.economy.tiers[S.tierDay].name, chapter = tn === 'Muni' ? 'Municipal course' : /Club|Stop/.test(tn) ? tn : tn + ' course';   /* "Country Club", not "Country Club course" */
@@ -1238,7 +1238,7 @@ export function createRenderer(canvas, map, cfg) {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, vertexColors: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }));   // in front of the painted paths (the turf is pulled forward too: a walk once ran over the Pro Shop's label)
     mesh.layers.set(1);   // words and prices are drawn sharp, over the pixel picture (draw's second pass)
-    mesh.userData.fades = fades;
+    mesh.userData.fades = fades; mesh.userData.hud = hud;
     return mesh;
   }
 
@@ -2456,7 +2456,7 @@ export function createRenderer(canvas, map, cfg) {
   const LEADS = 64, leads = (() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(LEADS * 18 * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(LEADS * 18 * 3), 3));
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, depthTest: false, depthWrite: false, toneMapped: false, transparent: true, side: THREE.DoubleSide })); m.frustumCulled = false; m.visible = false; m.renderOrder = 9; m.userData.flat = true; m.layers.set(1); scene.add(m); return m; })();
   function spread() {
-    const L = [...SPREAD.values()].slice(0, LEADS), W = viewW, H = viewH, GAP = 34; if (!L.length) { leads.visible = false; return; }
+    const L = [...SPREAD.values()].slice(0, LEADS), W = viewW, H = viewH, GAP = 46; if (!L.length) { leads.visible = false; return; }
     for (const q of L) { V.set(q.x, hAt(q.x, q.y), -q.y).project(cam); q.px = (V.x + 1) / 2 * W; q.py = (1 - V.y) / 2 * H; q.on = q.px > 0 && q.px < W && q.py > 90 && q.py < H - 70; q.sx = q.px; q.sy = q.py - 20; }
     V.set(map.clubhouse.x, hAt(map.clubhouse.x, map.clubhouse.y) + 4, -map.clubhouse.y).project(cam); const hubX = (V.x + 1) / 2 * W, hubY = (1 - V.y) / 2 * H;   // the clubhouse itself is left in sight, with the badges round it
     for (let t = 0; t < 140; t++) { const pull = t < 100 ? 0.05 : 0;
@@ -2632,6 +2632,7 @@ export function createRenderer(canvas, map, cfg) {
         const al = edit ? 1 : 0;   // a pad's name is on its card, and after hours over its price
         for (let v = f[k + 2]; v < f[k + 2] + 6; v++) { a[v * 4 + 3] = al; if (labels.userData.ghost) labels.userData.ghost.setW(v, al * (wide ? 1 : ghostNear(d))); }
       }
+      const N = labels.userData.hud; for (let k = 0; k < N.length; k += 3) { if (!mapOn) project(N[k], N[k + 1], TAGP, 3); const al = mapOn ? 1 : Math.max(0, Math.min(1, (TAGP.y - 92) / 26)); for (let v = N[k + 2]; v < N[k + 2] + 6; v++) { a[v * 4 + 3] = al; if (labels.userData.ghost) labels.userData.ghost.setW(v, al * (wide ? 1 : ghostNear(Math.hypot(N[k] - px, N[k + 1] - py)))); } }
       colr.needsUpdate = true; if (labels.userData.ghost) labels.userData.ghost.needsUpdate = true;
     }
     if (padMesh) { padMesh.geometry.attributes.color.needsUpdate = true; padMesh.userData.fill.geometry.attributes.position.needsUpdate = true; padMesh.userData.fill.geometry.attributes.color.needsUpdate = true; padsSeen = true; }

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { newCourse, startShift, makeCtx, step, endShift, replay, command, goalOf, handsFree, crewed, isRaw, runs, crewFx, topOf, trainCost, candidates, skillOf, skillsOf, staffRoster, placeCard, lessonsNow, lessonDeal, shopNow, shopDeal, shopBy, bringForward, migrateCourse, nextSpend, dawnLeft, trainedOf, asksOf, owedOf, milestoneOf, lossOf, TEACH } from '../sim.js';
+import { newCourse, startShift, makeCtx, step, endShift, replay, command, goalOf, handsFree, crewed, isRaw, runs, wordOf, stayAway, nextBest, worthOf, shopList, crewFx, topOf, trainCost, candidates, skillOf, skillsOf, staffRoster, placeCard, lessonsNow, lessonDeal, shopNow, shopDeal, shopBy, bringForward, migrateCourse, nextSpend, dawnLeft, trainedOf, asksOf, owedOf, milestoneOf, lossOf, TEACH } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { goalSay, saveSay } from '../story.js';
 import { unstaffed } from './crews.mjs';
@@ -124,6 +124,7 @@ test('a course from before: the one clerk goes on doing both jobs, nobody is giv
 test('the skilled jobs are on the Staff list, open, and nobody has them until they are hired', () => { const c = late(), l = staffRoster(startShift(c, CONFIG, MAP), makeCtx(c, CONFIG, MAP)); assert.equal(CONFIG.economy.staff.seller.name, 'Shop Attendant'); assert.ok(l.some(j => j.role === 'seller' && j.open && !j.level)); });
 
 /* ---- what a tester found on 2026-12-25 ---- */
+const grown = (seed, days) => { let c = newCourse(CONFIG, MAP, seed); for (let d = 0; d < days; d++) c = day(c, true, true).end.course; return c; };
 const watched = (seed, days) => { let c = newCourse(CONFIG, MAP, seed); for (let d = 0; d < days; d++) c = day(c).end.course; return c; };
 
 test('dawn: the greens a trainee will not get to are the player\'s, and the line sends them to the mower; with none left it does not', () => {
@@ -134,9 +135,18 @@ test('dawn: the greens a trainee will not get to are the player\'s, and the line
   const say = left.slice().sort(); go(e, s => s.gkN >= s.fx.gkGreens); assert.deepEqual(dawnLeft(S, CONFIG, true).sort(), say); assert.equal(goalOf(S, e.ctx).key, 'mower');
   S.player.mode = 'mower'; assert.ok(say.includes(+goalOf(S, e.ctx).key.split(':')[1]), 'on the mower it is one of those, and never one of theirs');
   for (const o of say) S.greens[o] = 100; assert.equal(dawnLeft(S, CONFIG, true).length, 0); assert.equal(goalOf(S, e.ctx).key, 'home'); S.player.mode = 'walk'; assert.equal(goalOf(S, e.ctx).key, 'next', 'nothing left: the day may run on');
-  /* somebody trained is only helped with a shaggy one */
+  /* somebody trained is only helped with a shaggy one, or when the ones left would cost a group tomorrow */
   const d = clone(c); delete d.crew.greenskeeper.raw; for (const h of d.holes) h.green = CONFIG.mood.shaggy + 5; const f = go(start(d), S => S.tick > 5); assert.equal(goalOf(f.S, f.ctx).key, 'next');
-  f.S.fx.gkGreens = 1; for (const o of f.S.play) f.S.greens[o] = CONFIG.mood.shaggy + 5; f.S.gkN = 0; assert.ok(dawnLeft(f.S, CONFIG).length > 0 && goalOf(f.S, f.ctx).key === 'next'); for (const o of f.S.play) f.S.greens[o] = CONFIG.mood.shaggy - 5; assert.equal(goalOf(f.S, f.ctx).key, 'mower');
+  const G = f.S, set = v => { for (const o of G.play) G.greens[o] = v; }, saves = () => stayAway(G, CONFIG, wordOf(G, CONFIG)) - stayAway(G, CONFIG, wordOf(G, CONFIG, true));
+  G.fx.gkGreens = G.play.length - 1; G.gkN = 0; set(88); G.fx.gkCut = 90; assert.equal(dawnLeft(G, CONFIG).length, 1); assert.equal(saves(), 0); assert.equal(goalOf(G, f.ctx).key, 'next', 'one green left that costs nobody: the dawn runs on');
+  G.fx.gkGreens = 1; set(CONFIG.mood.shaggy + 5); assert.ok(saves() > 0); assert.deepEqual(dawnLeft(G, CONFIG, true), dawnLeft(G, CONFIG)); assert.equal(goalOf(G, f.ctx).key, 'mower', 'they are not shaggy, but they will cost a group');
+  G.fx.gkGreens = G.play.length - 1; set(CONFIG.mood.shaggy - 5); assert.equal(goalOf(G, f.ctx).key, 'mower');
+});
+
+test('what dawn says of tonight\'s greens is about where they close, and most dawns with a trained greenskeeper still run on', () => {
+  let c = grown(541, 70), off = 0, asked = 0, n = 0; for (let d = 0; d < 20; d++) { const e = start(c), S = e.S, bot = makeBot(); let at = 0, ask = false; while (!S.done) { if (S.phase === 'dawn' && S.tick === 5) { at = wordOf(S, CONFIG); ask = dawnLeft(S, CONFIG, true).length > 0; } bot(S, e.ctx); step(S, e.ctx); }
+    const end = endShift(S, e.ctx, c); c = end.course; if (!isRaw(S, 'greenskeeper')) { n++; if (ask) asked++; else off += end.result.greens.close - at; } }
+  assert.ok(n > 15 && asked < n / 2, asked + ' of ' + n); assert.ok(Math.abs(off / (n - asked)) < 3, 'off by ' + off / (n - asked));
 });
 
 test('the preview of a training is what the training does: the handicap comes down in both, and nobody without a record breaks a number', () => {
@@ -149,21 +159,44 @@ test('the preview of a training is what the training does: the handicap comes do
   command(f.S, 'buy', 'train', 'pro'); step(f.S, f.ctx); assert.ok(f.S.staff.pro === 2 && !f.S.crew.pro);
 });
 
-test('tomorrow\'s goal: the first week says it is off the tee sheet and can still move, and it does when the crew is trained; after that it is the number you get', () => {
-  let moved = 0, spoke = 0;
-  for (const [seed, days] of [[1082, 0], [1082, 1], [1623, 4], [2705, 4], [541, 3]]) for (const buys of [0, 1]) {
-    const c = watched(seed, days); c.cash = 400; const e = evening(c), T = () => startShift(clone(endShift(Object.assign({}, e.S), e.ctx, c).course), CONFIG, MAP, true), r = endShift(Object.assign({}, e.S), e.ctx, c).result, t0 = T(), say = goalSay(t0, r, 0, CONFIG);
-    assert.ok(!/raises? it|usual day/.test(say), say); if (/^Goal tomorrow/.test(say)) { spoke++; assert.equal(say, 'Goal tomorrow: $' + t0.goal + ' so far. That is ' + Math.round(CONFIG.economy.goal.week[t0.no - 1] * 100) + '% of the fees booked. Tonight can change it.'); }
-    if (buys) for (const id of ['clerk', 'starter', 'greenskeeper']) { command(e.S, 'buy', 'train', id); step(e.S, e.ctx); } if (T().goal !== t0.goal) moved++; if (!buys) assert.equal(T().goal, t0.goal);
-  }
-  assert.ok(spoke > 4, 'it had something to say'); assert.ok(moved >= 3, 'and an evening of training does move it');
+test('tomorrow\'s goal: one shape every night, a number and one true reason, and about while tonight can still move it', () => {
+  let moved = 0; const shape = /^Goal tomorrow: (about )?\$[\d,]+\. [A-Z][^.]*\.$/;
+  for (const seed of [541, 1082, 1623]) { let c = newCourse(CONFIG, MAP, seed); for (let d = 1; d <= 16; d++) { const e = evening(c), was = c.records ? c.records.streak | 0 : 0, end = endShift(Object.assign({}, e.S), e.ctx, c), T = startShift(clone(end.course), CONFIG, MAP, true), say = goalSay(T, end.result, was, CONFIG);
+    assert.match(say, shape); assert.ok(!/%/.test(say) && say.includes('$' + T.goal.toLocaleString('en-US') + '.'), say); assert.equal(/about/.test(say), T.no <= CONFIG.economy.goal.week.length, 'day ' + T.no + ': ' + say);
+    if (T.event === 'sale' && T.goal !== end.result.goal) assert.ok(say.includes('sale'), say); if (/in a row|You won|growing|grows|More golfers/.test(say)) assert.ok(T.goal > end.result.goal, say); if (/smaller|loss|Fewer golfers/.test(say)) assert.ok(T.goal < end.result.goal, say);
+    c = day(c).end.course; } }
+  for (const [seed, days] of [[1082, 0], [1082, 1], [1623, 4], [2705, 4], [541, 3]]) { const c = watched(seed, days); c.cash = 400; const e = evening(c), T = () => startShift(clone(endShift(Object.assign({}, e.S), e.ctx, c).course), CONFIG, MAP, true).goal, t0 = T(); assert.equal(T(), t0); for (const id of ['clerk', 'starter', 'greenskeeper']) { command(e.S, 'buy', 'train', id); step(e.S, e.ctx); } if (T() !== t0) moved++; }
+  assert.ok(moved >= 2, 'an evening of training does move it: ' + moved);
   /* later: training, a level and a fee leave it where it was promised */
   const c = late(); c.cash = 9000; const e = evening(c), n = () => endShift(Object.assign({}, e.S), e.ctx, c), a = n(), T0 = startShift(a.course, CONFIG, MAP, true), say = goalSay(T0, a.result, 0, CONFIG);
-  for (const id of ['clerk', 'starter', 'greenskeeper']) { command(e.S, 'buy', 'train', id); step(e.S, e.ctx); } command(e.S, 'price', 1); step(e.S, e.ctx); assert.equal(startShift(n().course, CONFIG, MAP, true).goal, T0.goal); assert.ok(!/so far/.test(say), say);
+  for (const id of ['clerk', 'starter', 'greenskeeper']) { command(e.S, 'buy', 'train', id); step(e.S, e.ctx); } command(e.S, 'price', 1); step(e.S, e.ctx); assert.equal(startShift(n().course, CONFIG, MAP, true).goal, T0.goal); assert.ok(!/about/.test(say), say);
 });
 
 test('the evening\'s saving line: a person is trained, not bought', () => {
   assert.equal(saveSay({ kind: 'train', id: 'starter', name: 'Ned W.', raw: true }, 103), '$103 more to train Ned.'); assert.equal(saveSay({ kind: 'post', job: 'Cook', name: 'Sign' }, 5), '$5 more to hire a Cook.');
   assert.equal(saveSay({ kind: 'build', name: 'Cart Barn' }, 1200), '$1,200 more for the Cart Barn.'); assert.equal(saveSay({ kind: 'build', layout: 'classic', hole: 7, name: 'Hole 7' }, 9), '$9 more for Hole 7.');
   const c = watched(541, 1); c.cash = 0; const e = evening(c); e.S.cash = 3; const b = nextSpend(e.S, e.ctx).big; assert.ok(b.it.kind === 'train' && /^\$\d+ more to train [A-Z][a-z]+\.$/.test(saveSay(b.it, b.cost - e.S.cash)));
+});
+
+/* ---- the seventh tester (2026-12-26): one answer for the evening, and what it is worth ---- */
+test('tonight\'s one answer: something you can pay for, the same every time it is asked, and never the shop while it sells nothing', () => {
+  for (const seed of [541, 1082]) { let c = newCourse(CONFIG, MAP, seed), n = 0; for (let d = 1; d <= 24; d++) { const e = evening(c), S = e.S, b = nextBest(S, e.ctx), was = JSON.stringify([S.cash, S.levels, S.staff]);
+    assert.deepEqual(nextBest(S, e.ctx), b); assert.equal(JSON.stringify([S.cash, S.levels, S.staff]), was, 'asking changes nothing');
+    if (b.buy) { n++; assert.ok(b.buy.can && b.buy.cost + owedOf(S, e.ctx) <= S.cash, d + ' ' + b.buy.id); assert.ok(b.buy.id !== 'shop' || shopBy(S), 'day ' + d + ': the shop with nobody in it'); } else assert.ok(b.big && b.big.cost > S.cash || S.cash < 60, 'day ' + d + ': nothing to buy and nothing to save for');
+    c = day(c).end.course; } assert.ok(n > 10, String(n)); }
+});
+test('what a lesson asks for is the answer only when it earns its keep: a shed for shaggy greens gives way to a kitchen, a trainee does not', () => {
+  const c = watched(541, 8); for (const r in c.crew) delete c.crew[r].raw; Object.assign(c.unlocks, { cart_barn: 'done', putting_green: 'done' }); delete c.unlocks.snack_shack; c.cash = 0; c.pools = {}; c.posts = {}; c.staff.seller = c.staff.attendant = c.staff.putter = 1; c.levels.shed = 4; for (const h of c.holes) h.green = 80;
+  const e = evening(c), S = e.S; S.cash = 300; const it = shopList(S, e.ctx).find(i => i.kind === 'up' && i.id === 'shed'), snack = shopList(S, e.ctx).find(i => i.kind === 'build' && i.id === 'snack_shack'), fix = { kind: 'up', id: 'shed', level: it.level }; assert.ok(it.level > 3);
+  assert.ok(worthOf(S, e.ctx, snack) / snack.cost > worthOf(S, e.ctx, it) / it.cost, JSON.stringify([worthOf(S, e.ctx, snack), snack.cost, worthOf(S, e.ctx, it), it.cost]));
+  const b = nextBest(S, e.ctx, fix); assert.ok(b.buy.id === 'snack_shack' && !b.tip, b.buy.id); S.cash = 200; const save = nextBest(S, e.ctx, fix); assert.ok(!save.tip && save.big.it.id === 'snack_shack', 'and it is saved for: ' + (save.buy && save.buy.id));
+  const r = watched(541, 1), f = evening(r); f.S.cash = 133; const t = nextBest(f.S, f.ctx, { kind: 'train', id: 'clerk', raw: true, level: 0 }); assert.ok(t.tip && t.buy.kind === 'train' && t.buy.id === 'clerk');
+});
+test('an ad for an empty job is not still the answer once somebody is moved into it', () => {
+  const c = late(); delete c.staff.putter; delete c.crew.putter; c.cash = 5000; const e = evening(c), S = e.S, ad = shopList(S, e.ctx).find(i => i.kind === 'post' && i.role === 'putter' && !i.replaces); assert.ok(ad); const fix = { kind: 'post', id: ad.id, level: 0, replaces: false };
+  S.staff.putter = 1; S.crew.putter = who({ hcp: 9 }); const b = nextBest(S, e.ctx, fix); assert.ok(!b.tip && !(b.buy && b.buy.role === 'putter' && b.buy.kind === 'post'), JSON.stringify(b.buy && b.buy.id));
+});
+test('a level that takes too long to pay for itself is not advised while a chapter is being saved for', () => {
+  const c = grown(541, 90), e = evening(c), S = e.S; S.cash = 90000; const b = nextBest(S, e.ctx), n = nextSpend(S, e.ctx); if (n.hold && b.buy) assert.ok(b.buy.cost <= worthOf(S, e.ctx, b.buy) * Math.max(CONFIG.economy.advice.back, daysTo(S, CONFIG, n.big.cost - S.cash)));
+  assert.ok(n.hold, 'a save'); const slow = shopList(S, e.ctx).filter(i => i.kind === 'up' && i.can && !i.done && i.cost > worthOf(S, e.ctx, i) * 400); if (b.buy) assert.ok(!slow.some(i => i.id === b.buy.id));
 });

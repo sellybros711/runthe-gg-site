@@ -40,6 +40,7 @@ node --test course/test/*.test.mjs
 node course/headless.mjs --shifts 20
 node course/check-posture.mjs
 node course/test/check-browser.mjs
+node course/test/check-evenings.mjs
 node course/build/min.mjs
 node scripts/check-dashes.mjs course functions/_course functions/api/course
 node scripts/check-cachebust.mjs

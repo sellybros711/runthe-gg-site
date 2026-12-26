@@ -13,7 +13,7 @@ export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo
 const holeUps = () => { const o = {}; for (let n = 1; n <= 18; n++) o['hole_' + n] = Object.assign({ name: 'Hole ' + n, hole: n, max: 4, costs: [145, 850, 2600], band: n < 4 ? 0.65 : n < 10 ? 1 : 1.5, fee: 0.25 }, n > 3 ? { needs: 'hole_' + n } : {}); return o; };
 
 export const CONFIG = {
-  version: 51,
+  version: 52,
   schema: 1,
 
   shift: {
@@ -216,7 +216,7 @@ export const CONFIG = {
       { id: 'camp', need: { pad: 'driving_range' }, text: 'A junior camp wants the range all day.',
         choices: [{ label: 'Say no', say: 'The kids went home.', fx: {} }, { label: 'Host the camp', say: 'Twenty happy kids. No baskets left for anyone else.', fx: { cash: 0.15, baskets: 0 } }] },
       { id: 'birthday', need: { reg: true }, text: "It's {reg}'s birthday today.",
-        choices: [{ label: 'A card from the shop', say: '{reg} smiled at the card.', fx: { love: 5 } }, { label: 'Comp the round', cost: 0.03, say: '{reg} told everyone at the bar.', fx: { love: 25 } }] },
+        choices: [{ label: 'A card from the shop', say: '{reg} smiled at the card.', fx: { love: 5 } }, { label: 'Comp the round', cost: 0.03, say: '{reg} told everyone{bar}.', fx: { love: 25 } }] },
       { id: 'complaint', need: { reg: true }, text: '{reg} is upset about slow play last time.',
         choices: [{ label: 'Shrug it off', say: '{reg} is still grumbling.', fx: { love: -10 } }, { label: 'Free bucket of balls', cost: 0.02, say: '{reg} is happy again.', fx: { love: 15 } }] },
       { id: 'league', need: { tier: 'public' }, text: 'A Tuesday league wants a standing tee time.',
@@ -576,7 +576,7 @@ export const CONFIG = {
          that pays `gate` of the usual day at the gates. */
       club:   { name: 'Country Club', after: 'semi', cost: 75000, holes: 18, stars: 4.4, fee: 2.2, bookings: 0.4, tees: 2,
                 typeOdds: { regular: 0.5, rush: 0.1, tourist: 0.1, league: 0.3 } },
-      tour:   { name: 'Tour Stop', after: 'club', cost: 350000, holes: 18, stars: 4.6, fee: 2.6, bookings: 0.45, tees: 2, gate: 0.1,
+      tour:   { name: 'Tour Stop', after: 'club', cost: 200000, holes: 18, stars: 4.6, fee: 2.6, bookings: 0.45, tees: 2, gate: 0.1,
                 typeOdds: { regular: 0.45, rush: 0.1, tourist: 0.2, league: 0.25 } }
     },
     /* Everything that levels up. Each has its own pad. Everything starts at level 1;
@@ -731,6 +731,13 @@ export const CONFIG = {
          `ad` the cheapest one. What was paid buys the highest step it covers, and the change comes back once. */
       was: { rules: 43, train: 1.9, max: 10, marshal: 350, ad: 40, job: 'Marshal' }
     },
+    /* THE EVENING'S ADVICE (sim.js nextBest and worthOf, the page only: no rule reads them). A level is advised only when it pays for itself in `back` days, or before the
+       save it delays is done. What the day's lesson asks for is advised over the sim's own next step, and a level over the building being saved for, only when it earns at least `near` as much for each dollar.
+       A complaint is a lesson from `groups` groups up, or once it cost `matters` of the day's takings. A loss under that share is never what the result leads with.
+       A tournament's rating is sliding once the day's own reviews are `slide` under what it began with, off `heard` reviews or more, and before
+       that the line warns of `jam` groups on one tee.
+       With groups already turned away for want of a tee time, another who wants one counts for `full` of a group */
+    advice: { back: 21, near: 0.8, groups: 2, matters: 0.02, slide: 0.2, heard: 4, jam: 3, full: 0.3 },
     saveShare: 0.3,           // the goal line saves for the next hire or building: it only suggests a level that costs up to this share of it
     /* TRAFFIC WEARS THE GREENS (the owner, 2026-12-22: a busy course or a grand course is the long game). Every golfer who
        holes out takes `wear` points off that green. The first `rest` golfers of a day are what a green can stand; each one
@@ -762,7 +769,7 @@ export const CONFIG = {
          pres   prestige, which a dear fee turns into money (prestige above)
        `names` are made up: no real course and no real hole, two to four words, short enough for the stone by the tee. sim.js sigName picks from them by
        the course's own seed, `step` apart, and the name is kept on the course when the hole is bought: this list can change and no hole is renamed. */
-    signature: { tier: 'tour', cost: 100000, growth: 1.18, days: 3, off: 0.2, pays: 3, pres: 0.05, step: 7,
+    signature: { tier: 'tour', cost: 100000, growth: 1.1, days: 3, off: 0.2, pays: 3, pres: 0.05, step: 7,
       names: [
         'Seven Herons', 'Cider Press Hollow', 'The Drowned Orchard', 'Windfall Apples', 'Frost on the Ridge', 'Foxglove Stairs', 'Moth Meadow', 'The Idle Brook',
         "The Willow's Elbow", 'Fog Before Breakfast', 'Harvest Moonrise', "The Heron's Kitchen", 'Thunder at Four', "Kingfisher's Chair", 'The Flooded Lane', 'Wild Plum Corner',

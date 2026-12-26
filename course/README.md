@@ -109,9 +109,12 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   the whole day only counts all at once. Each cache in `sim.js` says CACHE and what clears it. `replay(..., true)` as its
   last word (`plain`) turns every shortcut off: a test holds the two to the same day. Anything new that changes how long a
   group waits, who works, a level, a layout or a pad must go through `applyLevels`, `crewSet` or `padsOf`, as they do now.
-- **What to spend on next** is one rule, `nextSpend` in `sim.js`. On the page the day's lesson comes first while it can be paid for (`nextBest` in `main.js`), so the result,
-  the line, the prices and Build name the same thing. The goal line, the bot and the page all read it. An ad
-  is suggested only when the cash covers the ad, its cheapest hire, and anyone already on the way.
+- **What to spend on next**: `nextSpend` in `sim.js` is what can be bought and what is being saved for, and the bot takes the cheapest of it. The player is told one thing, `nextBest` in `sim.js`:
+  the best of that by what it brings in a day for its price (`worthOf`, `economy.advice`). What the day's lesson asks for is put to it, and is the answer only when it earns its keep.
+  The result, the evening line, the price that is lit, the place's card and the top of Build all show that one answer (`nextBest` in `main.js`), and nothing on the page picks for itself. When it is
+  somebody to train or hire, they all send you to Staff. An ad is suggested only when the cash covers the ad, its cheapest hire, and anyone already on the way.
+- **Something came up** does not stop the day. Its Decide button stays beside the line, the line keeps the job, and the day holds normal speed until it is answered.
+- **Dawn asks for you** when cutting the greens your greenskeeper will not get to would keep a group from staying away tomorrow (`dawnLeft`, `wordOf`). The night only mentions uncut greens when it did.
 
 ## A day that can be won or lost (step 2, 2026-11-26)
 
