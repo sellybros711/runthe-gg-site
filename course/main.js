@@ -579,7 +579,7 @@ function beThere(why) {
   if (why === 'wait') role = slowAt();
   if (!role || S.staff[role]) return null;
   const name = cfg.economy.staff[role].name, hire = fixFor(role), be = POST[role], out = S.posts[role] || S.pools[role];
-  return { say: be + (hire ? (S.pools[role] ? ', or hire a ' : ', or advertise for a ') + name + '.' : out ? ' until your ' + name + ' starts.' : ', or save up for a ' + name + '.'), staff: !!hire, be: true, buy: hire && hire.buy };
+  return { say: be + (hire ? ', or ' + hire.say.charAt(0).toLowerCase() + hire.say.slice(1) : out ? ' until your ' + name + ' starts.' : ', or save up for a ' + name + '.'), staff: !!hire, be: true, buy: hire && hire.buy };
 }
 /* TONIGHT'S ONE ANSWER, for the result, the line, the prices and Build: the sim's (sim.js nextBest), with what the day's lesson asks for put to it. Once the result said train Dot while Build
    said Hole 1. Nothing on this page picks for itself. A dear fee to bring down is free, so it is said first, until it has been. `pid`: the place to walk to, and '' for the Staff page */
