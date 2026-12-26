@@ -488,6 +488,17 @@ function step(st, input){
     /* AROUND HIM: the stick pushed to a side on the way up is a long step that way */
     var ax0 = input.aim ? +input.aim[0] || 0 : 0;
     if (!G.side && Math.abs(ax0) > 0.5 && gd > 3.4) { G.side = ax0 > 0 ? 1 : -1; G.st = 0.2; euroOf(st, G.side); }
+    /* THROUGH HIM is decided where the bodies meet, not where the ball leaves: held to
+       the green you are at the rim by then, and he is behind you */
+    if (!G.hit && !G.side && input.aim && +input.aim[1] > 0.4) {
+      var hm = nearestFront(st);
+      if (hm && hm.bite === 0 && hm.air === 0 && dist(hm, you) < 3.4 && dist(hm, RIM) < gd - 0.4) {
+        G.hit = true;
+        /* a man already planted there takes it on the chest */
+        if (hm === st.def[st.on] && Math.hypot(hm.vx, hm.vy) < 2.5 && r() < 0.07 * (1 - powerOf(st) * 0.6)) { st.gather = null; finish(st, { kind: 'turnover', how: 'charge', by: hm.k, after: 'dribble' }); return st; }
+        st.events.push({ t: st.t, kind: 'bump', by: hm.k });
+      }
+    }
     if (G.st > 0) { G.st -= DT; var fg = frameOf(you); you.vx = fg.rx * G.side * 13 + fg.ux * 7; you.vy = fg.ry * G.side * 13 + fg.uy * 7; you.x += you.vx * DT; you.y += you.vy * DT; }
     else if (gd > 2.6) moveToward(you, { x: RIM.x + (you.x - RIM.x) / gd * 2.6, y: RIM.y + (you.y - RIM.y) / gd * 2.6 }, G.v, 40);
     else { you.vx *= 0.6; you.vy *= 0.6; }
@@ -598,13 +609,8 @@ function step(st, input){
     var toRimV = (you.vx * (RIM.x - you.x) + you.vy * (RIM.y - you.y)) / (dist(you, RIM) || 1);
     if (st.gather || (z === 'rim' && toRimV > 4)) { sh.drive = true; sh.fin = z !== 'rim' ? 'floater' : (st.finish >= 72 && !sh.front) ? 'dunk' : 'layup'; }
     /* THROUGH HIM: at the man in front, on the way up, with the stick at the rim */
-    var front = sh.fin && sh.fin !== 'floater' && sh.front ? nearestFront(st) : null, aim = input.aim || [0, 0];
     if (st.gather && st.gather.side) { sh.euro = true; if (sh.fin !== 'floater') sh.around = !!st.gather.past; }
-    else if (front && dist(front, you) < 4.2 && +aim[1] > 0.4) {
-      sh.contact = true; sh.power = clamp(((st.finish + st.strength) / 2 - 55) / 40, 0, 1);
-      /* a man already planted there takes it on the chest */
-      if (front === st.def[st.on] && Math.hypot(front.vx, front.vy) < 2.5 && front.bite === 0 && r() < 0.16 * (1 - sh.power * 0.6)) { st.gather = null; finish(st, { kind: 'turnover', how: 'charge', by: front.k, after: 'dribble' }); return st; }
-    }
+    else if (st.gather && st.gather.hit && sh.fin !== 'floater') { sh.contact = true; sh.power = powerOf(st); }
     /* and the strong ones throw it down on him */
     if (sh.contact && sh.power > 0.55 && st.finish >= 78) sh.fin = 'dunk';
     sh.legs = st.load ? st.load.legs : st.stamina;
@@ -716,13 +722,15 @@ function crossOf(st, id, sx, sy, mag, dir){
   if (!bit && dd < 3.4 && r() < (read === 'wrong' && S.id === 'reach' ? 0.24 : as === 'spin' ? 0.07 : dd < 2.6 ? 0.05 : 0) * clamp(1.4 - (st.handle - 40) / 70, 0.5, 1.4)) { finish(st, { kind: 'turnover', how: 'stripped', by: f0.k, after: 'dribble' }); return true; }
   return false;
 }
+/* how much of a hit he can take and still finish, 0 to 1 */
+function powerOf(st){ return clamp(((st.finish + st.strength) / 2 - 55) / 40, 0, 1); }
 /* AROUND THE MAN AT THE RIM: one long step to a side, on the way up */
 function euroOf(st, side){
   var f = nearestFront(st), you = st.off[0], infront = f && dist(f, you) < 6 && dist(f, RIM) < dist(you, RIM), lean = f && f === st.def[st.on] ? f.lean : 0;
   var past = !!(infront && st.rng() < clamp(0.42 + (st.finish - 60) * 0.0065 - side * lean * 0.5 - st.dq * 0.15, 0.08, 0.92));
   if (past) f.bite = Math.max(f.bite, 0.5);
   st.gather.past = past;
-  st.events.push({ t: st.t, kind: 'euro', side: side, bit: past });
+  st.events.push({ t: st.t, kind: 'euro', side: side, bit: past, on: infront ? 'him' : 'nobody' });
 }
 /* WHERE A PASS IS GOING: to where he will be when it gets there */
 function leadOf(st, k, how){

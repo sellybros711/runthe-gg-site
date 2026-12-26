@@ -642,7 +642,7 @@ function play(host, o){
     var q = Math.round(holdTouch(IN.pos, IN.zone) * 100) / 100, d = IN.pos - HOLD_C;
     var words = IN.pos >= 1 ? 'Held too long' : q >= 1 ? 'Green' : (q >= 0.4 ? 'Just ' : q < -0.5 ? 'Way ' : '') + (d < 0 ? 'early' : 'late'), why = shortWord(IN.M);
     /* the release and the look, together: what the shot was */
-    var said = words.charAt(0).toUpperCase() + words.slice(1) + ' \u00b7 ' + lookWord(P.openOf(st, st.off[0])) + (why ? '\n' + why : '');
+    var said = words.charAt(0).toUpperCase() + words.slice(1) + ' \u00b7 ' + (st.gather && st.gather.past ? 'Around him' : st.gather && st.gather.hit ? 'Through him' : lookWord(P.openOf(st, st.off[0]))) + (why ? '\n' + why : '');
     FX.green = q >= 1; FX.word = said;
     feedback(said, q >= 1 ? 'p' : q >= 0.4 ? 'g' : 'b', meAt);
     IN.shoot = { rel: q, green: q >= 1 };
@@ -866,7 +866,8 @@ function play(host, o){
       }
       else if (ev.kind === 'call') feedback('Screen coming', 'g');
       else if (ev.kind === 'cover' && COVER_WORD[ev.as]) feedback(COVER_WORD[ev.as], 'b');
-      else if (ev.kind === 'euro') feedback(ev.bit ? 'Around him' : 'He stayed with you', ev.bit ? 'g' : 'b');
+      else if (ev.kind === 'euro') feedback(ev.bit ? 'Around him' : ev.on === 'him' ? 'He stayed with you' : 'Long step', ev.bit ? 'g' : 'b');
+      else if (ev.kind === 'bump') { feedback('Through him', 'g'); SND().cue('squeak'); if (!REDUCED) KICK = Math.max(KICK, 0.1); }
       else if (ev.kind === 'back') SND().cue('swish');
       else if (ev.kind === 'screen') feedback('Screen set', 'g');
       else if (ev.kind === 'switch') feedback('They switch', 'b');
