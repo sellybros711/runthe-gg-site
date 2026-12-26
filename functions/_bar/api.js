@@ -103,12 +103,14 @@ export function claimable(bar, cfg = CONFIG) {
 function labClaim(b, cfg) {
   const L = b.lab, nights = b.night - 1, top = (v, n) => (Number.isInteger(v) && v > 0 ? Math.min(v, n) : 0);
   if (L.d.length > LAB.KEEP || L.n > nights + 1) return false;
-  b.lab = { ...L, d: L.d.map(o => {
+  b.lab = { ...L, ...(L.p ? { p: { ...L.p } } : {}), d: L.d.map(o => {
     const d = { ...o }, n = cleanName(d.nm, cfg.prices.nameMax).trim(); d.nm = n && nameOk(d.nm) ? n : 'Original';
     if (d.c !== undefined && !LAB.totalOf(d)) delete d.c;
     if (d.sold !== undefined) d.sold = top(d.sold, nights * LAB.SOLD_MOST); if (d.pf !== undefined) d.pf = top(d.pf, d.sold | 0);
     return d;
   }) };
+  /* what it is working on: no more points than its nights could have given */
+  const p = b.lab.p; if (p) { p.n = top(p.n, cfg.originals.nights); if (Array.isArray(p.x)) p.x = p.x.map(v => top(v, p.n * LAB.NIGHT_MOST)); }
   return true;
 }
 
