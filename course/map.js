@@ -10,7 +10,7 @@
  * cart paths already cover the whole site.
  *
  * A hole's `line` is its ideal line: tee, any landing nodes, green. */
-import { LINKS } from './links.js?v=2';
+import { LINKS } from './links.js?v=7';
 
 export const MAP = {
   land: 'home',
@@ -26,6 +26,8 @@ export const MAP = {
   /* WALLS (the owner, 2026-12-06: "a group just walked through the clubhouse walls"). The buildings a walk goes round:
      a straight walk that would pass through one takes the paths instead (sim.js crossesWall). */
   walls: [{ x: 0, y: 0, w: 12, d: 8 }, { x: -13, y: 8, w: 5, d: 4 }],   // the clubhouse and the shed, as they stand above and below
+  /* THE PRO SHOP'S RACKS, out in front while somebody runs the shop, each from a level of it. crew.js draws them and the player walks round them (sim.js racksOut) */
+  racks: [{ kind: 'table', x: -2.9, y: -7.55, w: 1.7, d: 0.66, level: 1 }, { kind: 'rail', x: -0.8, y: -7.55, w: 1.7, d: 0.66, level: 1 }, { kind: 'stand', x: -4.95, y: -7.55, w: 1.5, d: 0.66, level: 5 }],
   counter: { x: 3, y: -6.4 },                 // the ring the player stands in
   queue: { x: 3, y: -10.5, dx: -2.4, dy: 0 },   // groups line up from here
   shopExit: { x: -4, y: -9 },
@@ -43,30 +45,31 @@ export const MAP = {
     snack_shack: { x: 31.5, y: -16.5 },
     driving_range: { x: -24, y: -31 },
     hole_4: { x: -3, y: 25 }, hole_5: { x: -63, y: 34 }, hole_6: { x: -44, y: 61 }, bev_cart: { x: 22, y: -12 },
-    bar: { x: 22, y: -38 }, short_game: { x: -34, y: -2 }, irrigation: { x: 38, y: 29 }, halfway: { x: 150, y: 21 }, fleet: { x: -26, y: 9 }, pavilion: { x: -48, y: 6 },
+    bar: { x: 22, y: -38 }, short_game: { x: -34, y: -2 }, irrigation: { x: 38, y: 29 }, halfway: { x: 166.5, y: 5.6 }, fleet: { x: -26, y: 9 }, pavilion: { x: -48, y: 6 },
     grandstands: { x: 24.5, y: -27.5 }, tv_tower: { x: 30, y: -41 }, ropes: { x: 10, y: -33 }, hospitality: { x: 0, y: -37 }
   },
   /* one pad a place (CONFIG.economy.places), beside the place itself */
   places: {
     clubhouse: { x: -12.5, y: -3 }, shop: { x: 10, y: 1.5 }, starter: { x: 3, y: 19.5 }, shed: { x: -19, y: 3 },
     parking: { x: 1.5, y: -22.5 }, gardens: { x: -7, y: 9.5 }, hole_1: { x: 15, y: 30 }, hole_2: { x: 63, y: 45.5 }, hole_3: { x: 35, y: 12.5 },
-    cart_barn: { x: 17, y: -6 }, putting_green: { x: 25, y: 5.5 }, snack_shack: { x: 31.5, y: -16.5 }, driving_range: { x: -24, y: -31 }, hole_4: { x: -3, y: 25 },
-    hole_5: { x: -63, y: 34 }, hole_6: { x: -44, y: 61 }, bev_cart: { x: 22, y: -12 }, marshal: { x: -22, y: -4 },
+    cart_barn: { x: 17, y: -6 }, practice: { x: 25, y: 5.5 }, food: { x: 31.5, y: -16.5 }, hole_4: { x: -3, y: 25 },
+    hole_5: { x: -63, y: 34 }, hole_6: { x: -44, y: 61 }, bev_cart: { x: 22, y: -12 },
     hole_7: { x: 16, y: 57 }, hole_8: { x: 75, y: 53 }, hole_9: { x: 88, y: 28 },
     hole_10: { x: 37.5, y: -21 }, hole_11: { x: 86, y: -17 }, hole_12: { x: 117, y: -6.5 }, hole_13: { x: 125.5, y: 63 }, hole_14: { x: 183, y: 54.5 }, hole_15: { x: 182.5, y: 0.5 }, hole_16: { x: 161, y: -24.5 }, hole_17: { x: 107.5, y: -29.5 }, hole_18: { x: 81.5, y: -38.5 },
-    bar: { x: 22, y: -38 }, short_game: { x: -34, y: -2 }, irrigation: { x: 38, y: 29 }, halfway: { x: 150, y: 21 }, fleet: { x: -26, y: 9 }, pavilion: { x: -48, y: 6 },
-    grandstands: { x: 24.5, y: -27.5 }, tv_tower: { x: 30, y: -41 }, ropes: { x: 10, y: -33 }, hospitality: { x: 0, y: -37 }
+    irrigation: { x: 38, y: 29 }, fleet: { x: -26, y: 9 }, pavilion: { x: -48, y: 6 },
+    grounds: { x: 10, y: -33 },
   },
   /* the hands-on stations: the ring you stand in, and where the group stands */
   keys: { ring: { x: 12.8, y: -1.2 }, spot: { x: 10.4, y: -1.6 } },
   snack: { ring: { x: 26, y: -15.4 }, spot: { x: 23, y: -17.2 } },
+  halfway: { ring: { x: 166.5, y: 5.6 }, spot: { x: 170, y: 5 } },   // between 14 and 15 (config economy.halfway)
   rangeRing: { x: -28, y: -13.5 },
   snackShack: { x: 26, y: -12 },              // at the turn, between 9 and 10
   range: { x: -47, y: -21, w: 34, d: 18 },
   road: { y: -54, w: 5 },                     // east to west along the south edge
   backNine: { sign: { x: 47, y: -9.5 } },
-  /* where each late build stands, beside its pad: the 19th Hole by the 18th green, the Halfway House in the back nine's loop */
-  late: { bar: { x: 22, y: -43.5 }, short_game: { x: -40, y: -1 }, irrigation: { x: 41.5, y: 31 }, halfway: { x: 150, y: 26.5 }, fleet: { x: -31, y: 9 }, pavilion: { x: -48, y: 12 },
+  /* where each late build stands, beside its pad: the 19th Hole by the 18th green, the Halfway House between the 14th green and the 15th tee */
+  late: { bar: { x: 22, y: -43.5 }, short_game: { x: -40, y: -1 }, irrigation: { x: 41.5, y: 31 }, halfway: { x: 166.5, y: 9 }, fleet: { x: -31, y: 9 }, pavilion: { x: -48, y: 12 },
     /* the tournament grounds: stands by the 18th green, the tower behind it, the fan gate and the tent south of the car park */
     grandstands: { x: 30, y: -25.5 }, tv_tower: { x: 36, y: -43.5 }, ropes: { x: 10, y: -38 }, hospitality: { x: 0, y: -43 } },     // by the 10th tee: when the back nine opens
   waypoints: { toTee: [{ x: 9.5, y: -7 }, { x: 10, y: 9 }] },

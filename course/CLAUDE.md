@@ -17,15 +17,18 @@ The site rules in the root `CLAUDE.md` apply too. `course/README.md` says how th
 - **Saves send only what changed:** one shift, once, when it ends. No timer, no poll, nothing while
   the tab is hidden. A new database function that rewrites jsonb goes in `scripts/save-writes.json`.
 - **The structure is the owner's** (2026-11-25; vault `games/course/course-structure.md`): a day of
-  dawn, open, close and after hours; one pad a place, opening a card; every station run by hand
-  first, then by a hire; real-time waits held off. A change against it needs the owner.
+  dawn, open, close and after hours; one pad a place, opening a card; a basic staff in training
+  from day one and with every basic building, and you step in (2026-12-24, in place of "by hand first"); the shop and lessons
+  need a hire; real-time waits held off. A change against it needs the owner.
 - **Every player command is in `FILED`** (sim.js). The server's replay refuses any other, so a new command left out
   makes every day that uses it unsaveable (it happened, 2026-12-01). A test reads `applyCommand` and fails on a
   missing one, and replays a day with each kind. A refused day stays on the device and is sent again (store.js).
 - **More progress is never overwritten by less without asking, and a replaced course is backed up first** (2026-12-02,
   after a refresh in another game replaced a device's many nights with an account's empty new one). `store.js` backs the
   device course up before any replacement by another or a smaller one, asks which to keep when the device is ahead, and
-  Menu, Older courses restores a backup. `save.test.mjs` and `check-browser` hold it.
+  You, Older courses restores a backup. `save.test.mjs` and `check-browser` hold it.
+- **Players download the copies** (`*.js.min.js`), and the server replays with the sources. After any change to a script here: bump, `node course/build/min.mjs`,
+  `check-cachebust --update`. Never edit a copy, and never turn on the tool's `minifySyntax` (it may change a sum). README, "What is served".
 - **Buying is a command** (`buy`, `end`), valid only from the place's own pad, so the server's replay
   buys exactly what the player bought.
 - **No guide opens by itself.** The goal line is part of the HUD.
@@ -37,6 +40,8 @@ node --test course/test/*.test.mjs
 node course/headless.mjs --shifts 20
 node course/check-posture.mjs
 node course/test/check-browser.mjs
+node course/test/check-evenings.mjs
+node course/build/min.mjs
 node scripts/check-dashes.mjs course functions/_course functions/api/course
 node scripts/check-cachebust.mjs
 ```

@@ -52,7 +52,8 @@ if (INDEXED && !inSitemap) problems.push('INDEXED is true and sitemap.xml does n
    checks that list its files (dashes, copy, the cache record, the save ledger). */
 const NAMES = [/Run The Course/i, LINK, /functions\/_course|api\/course/];
 const SKIP_DIRS = new Set(['.git', 'node_modules', '.github', 'supabase', 'docs']);
-const SKIP_PATHS = new Set(['course', 'functions/_course', 'functions/api/course']);
+/* .claude/worktrees holds whole copies of the repo that agents work in. They are never committed or served */
+const SKIP_PATHS = new Set(['course', 'functions/_course', 'functions/api/course', '.claude/worktrees']);
 const SKIP_FILES = new Set(['.claude/agents/run-the-course.md', '.claude/skills/kb/SKILL.md', 'scripts/check-dashes.mjs', 'scripts/check-copy.mjs',
   'scripts/cachebust.json', 'scripts/save-writes.json']);
 function walk(dir) {

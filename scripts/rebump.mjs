@@ -19,7 +19,7 @@
  *      each pin at the higher of the two. If ANY hunk anywhere has anything else in it (a line with no
  *      pin, a side with more lines, text that differs past the numbers), nothing is written and it
  *      exits 1: that merge is a person's to resolve. scripts/cachebust.json is the exception: it is a
- *      record, rebuilt in step 3.
+ *      record, rebuilt in step 4.
  *   2. Every versioned file (a .js or .json some page or module asks for with ?v=N) whose content
  *      differs from main's record of it (main's scripts/cachebust.json; a file main's record lacks is
  *      compared with main's own copy) gets one version in every page and module that asks for it:
@@ -28,10 +28,13 @@
  *      it in its own importers: inplay.js in stage.js, then stage.js in boot.js, then boot.js in
  *      index.html, and the lab's scene.js and lab/index.html the same way (modulepreload links too).
  *      It repeats until nothing moves.
- *   3. node scripts/check-cachebust.mjs --update, then the check itself.
+ *   3. A file made from its sibling (course/sim.js.min.js: "made from sim.js" on its first line) is made again
+ *      by the script that line names, and step 2 is run once more. A conflict in one is not anybody's to
+ *      resolve, so it never refuses the merge. It moves its pin with its source's, never alone.
+ *   4. node scripts/check-cachebust.mjs --update, then the check itself.
  *
  * It only ever rewrites the number in a pin (`name.js?v=N` inside quotes); no other character of any
- * file changes. Run it once per merge, before the merge commit: the branch's version is read off HEAD.
+ * file a person writes changes. Run it once per merge, before the merge commit: the branch's version is read off HEAD.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -47,6 +50,8 @@ const val = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] :
 
 /* a pin: a quoted local path to a .js, .mjs or .json with ?v=N on it */
 const PIN = /(["'])([A-Za-z0-9_./-]+\.(?:js|mjs|json))\?v=(\d+)\1/g;
+/* a made file: its sibling source, the bytes of it, and the script that makes it (check-cachebust.mjs reads the same line) */
+const MADE = /^(?:<<<<<<< .*\n)?\/\* made from ([\w.-]+\.js) ([0-9a-f]{16}) by ([\w/.-]+\.mjs)\b/;
 const SKIP_DIRS = new Set(['.git', 'node_modules', '.claude', '.cache', 'scripts']);
 
 function git(root, args, opts = {}) {
@@ -126,7 +131,7 @@ function resolveText(text, file) {
   return { text: out.join('\n'), bad };
 }
 
-export function rebump(root, { main = 'origin/main', dry = false, log = console.log } = {}) {
+export function rebump(root, { main = 'origin/main', dry = false, log = console.log, pass = 0 } = {}) {
   const conflicted = git(root, ['diff', '--name-only', '--diff-filter=U']).split('\n').filter(Boolean);
   const RECORD = 'scripts/cachebust.json';
   const resolved = {}, bad = [];
@@ -137,6 +142,7 @@ export function rebump(root, { main = 'origin/main', dry = false, log = console.
     const text = fs.readFileSync(full, 'utf8');
     // (no markers left: resolved already, by hand or by an earlier run, and only waiting on git add)
     if (!/^<<<<<<< /m.test(text)) continue;
+    if (MADE.test(text)) { resolved[f] = showMany(root, 'HEAD', [f])[f]; continue; }   // (it is made again below)
     const r = resolveText(text, f);
     bad.push(...r.bad);
     resolved[f] = r.text;
@@ -168,6 +174,9 @@ export function rebump(root, { main = 'origin/main', dry = false, log = console.
   const mainV = pinsAt(main), oursV = pinsAt('HEAD');
   const pinned = new Set();
   for (const f of imps) for (const p of pinsIn(root, f, read(f))) pinned.add(p.file);
+  const twin = {};   // a made file and its source, each to the other
+  for (const f of pinned) { const m = MADE.exec(read(f)); if (m) { const from = path.join(path.dirname(f), m[1]); twin[f] = from; twin[from] = f; } }
+  const pair = (f) => (twin[f] ? [f, twin[f]] : [f]), most = (f, of) => Math.max(...pair(f).map((x) => of[x] || 0));
   const mainCopy = showMany(root, main, [...pinned].filter((f) => !(f in recSha)));
   const differs = (f) => {
     const now = sha(read(f));
@@ -178,10 +187,10 @@ export function rebump(root, { main = 'origin/main', dry = false, log = console.
   for (let round = 0; round < 50; round++) {
     let moved = 0;
     for (const f of [...pinned].sort()) {
-      if (!differs(f)) continue;
+      if (!pair(f).some((x) => pinned.has(x) && differs(x))) continue;
       let cur = 0;
-      for (const g of imps) for (const p of pinsIn(root, g, read(g))) if (p.file === f) cur = Math.max(cur, p.v);
-      const want = Math.max(Math.max(mainV[f] || 0, oursV[f] || 0) + 1, cur);
+      for (const g of imps) for (const p of pinsIn(root, g, read(g))) if (pair(f).includes(p.file)) cur = Math.max(cur, p.v);
+      const want = Math.max(Math.max(most(f, mainV), most(f, oursV)) + 1, cur);
       for (const g of imps) {
         const t0 = read(g);
         const t1 = t0.replace(PIN, (all, q, p, v) => (target(root, g, p) === f && +v !== want ? `${q}${p}?v=${want}${q}` : all));
@@ -199,7 +208,23 @@ export function rebump(root, { main = 'origin/main', dry = false, log = console.
   if (dry) { log(`dry run: would write ${changed.length} files: ${changed.join(', ')}`); return { ok: true, changed, bumped }; }
   for (const f of changed) fs.writeFileSync(path.join(root, f), files[f]);
 
-  /* ---- 3. the record ----------------------------------------------------------------------- */
+  /* ---- 3. the made files -------------------------------------------------------------------- */
+  const makers = new Set();
+  for (const f of pinned) {
+    const m = MADE.exec(read(f));
+    if (m && sha(fs.readFileSync(path.join(root, twin[f]))) !== m[2]) makers.add(m[3]);
+  }
+  if (makers.size && pass < 4) {
+    for (const by of makers) {
+      log(`making the files of ${by} again`);
+      try { execFileSync(process.execPath, [path.join(root, by)], { cwd: root, stdio: 'inherit' }); }
+      catch (e) { log(`node ${by} did not run. The pins are written: make its files, then run this again.`); return { ok: false, changed, bumped }; }
+    }
+    const next = rebump(root, { main, dry, log, pass: pass + 1 });
+    return { ...next, changed: [...new Set([...changed, ...(next.changed || [])])], bumped: { ...bumped, ...next.bumped } };
+  }
+
+  /* ---- 4. the record ----------------------------------------------------------------------- */
   const cb = path.join(root, 'scripts', 'check-cachebust.mjs');
   execFileSync(process.execPath, [cb, '--update'], { cwd: root, stdio: 'inherit' });
   execFileSync(process.execPath, [cb], { cwd: root, stdio: 'inherit' });
@@ -294,6 +319,27 @@ function selfTest() {
     let cli = 0;
     try { execFileSync(process.execPath, [SELF, '--main', 'main'], { cwd: tmp, stdio: 'pipe' }); } catch (e) { cli = e.status; }
     ok(cli === 1, 'the command line exits 1 on a refusal');
+    g('merge', '--abort');
+
+    // a file made from its sibling, changed on both sides: a conflict in it is no conflict, and its pins are its source's
+    g('checkout', '-q', '-f', 'main');
+    w('kit/make.mjs', "import fs from 'node:fs';\nimport crypto from 'node:crypto';\nfor (const f of ['a.js', 'b.js']) { const s = fs.readFileSync('kit/' + f, 'utf8');\n"
+      + "  fs.writeFileSync('kit/' + f + '.min.js', '/* made from ' + f + ' ' + crypto.createHash('sha256').update(s).digest('hex').slice(0, 16) + ' by kit/make.mjs */\\n' + s.replace(/\\n/g, ' ').replace('b.js?', 'b.js.min.js?')); }\n");
+    w('kit/index.html', '<script type="module" src="a.js.min.js?v=1"></script>\n');
+    w('kit/a.js', "import { b } from './b.js?v=1';\nexport const zero = 0;\nexport const half = 0.5;\nexport const one = 1;\nexport const two = 2;\nexport const three = 3;\nexport const four = b;\n");
+    w('kit/b.js', "export const b = 1;\n");
+    const make = () => execFileSync(process.execPath, ['kit/make.mjs'], { cwd: tmp, stdio: 'pipe' });
+    make(); record(); g('add', '-A'); g('commit', '-qm', 'kit');
+    g('checkout', '-q', '-b', 'kitty');
+    sub('kit/a.js', 'one = 1', 'one = 10'); sub('kit/index.html', 'v=1', 'v=2'); make(); record(); g('commit', '-qam', 'the branch: a');
+    g('checkout', '-q', 'main');
+    sub('kit/b.js', 'b = 1', 'b = 9'); sub('kit/a.js', 'b.js?v=1', 'b.js?v=2'); sub('kit/a.js', 'four = b', 'four = b + 1'); sub('kit/index.html', 'v=1', 'v=2'); make(); record(); g('commit', '-qam', 'main: b, and a for it');
+    g('checkout', '-q', 'kitty');
+    try { g('merge', '-q', '--no-edit', 'main'); } catch (e) { /* conflicts expected */ }
+    ok(/^<<<<<<< /m.test(r('kit/a.js.min.js')), 'the made file conflicts');
+    ok(rebump(tmp, { main: 'main', log: () => {} }).ok, 'and rebump runs all the same');
+    ok(r('kit/a.js.min.js').includes('one = 10') && r('kit/a.js.min.js').includes('four = b + 1') && r('kit/a.js.min.js').includes('./b.js.min.js?v=2'), 'it is made again from the merged source');
+    ok(r('kit/a.js').includes('./b.js?v=2') && r('kit/index.html').includes('a.js.min.js?v=3'), 'the page asks for it at v=3, and b.js, which is main\'s, did not move');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

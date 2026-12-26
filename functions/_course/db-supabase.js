@@ -1,5 +1,5 @@
 /* Run The Course's database calls, over Supabase's REST API with the service
- * role. The three functions are supabase/187_course.sql, granted to the
+ * role. The functions are supabase/187_course.sql and 203_course_adopt.sql, granted to the
  * service role only: no browser role can read or write a course. */
 export function supabaseDb(env, fetchFn = fetch) {
   const base = env.SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/rpc/';
@@ -11,14 +11,24 @@ export function supabaseDb(env, fetchFn = fetch) {
   }
   return {
     open: (uid, seed, holes) => rpc('course_open', { p_user: uid, p_seed: seed, p_holes: holes }),
+    /* { adopted, row }: the row is the account's course after the call, taken or not */
+    adopt: (uid, seed, holes) => rpc('course_adopt', { p_user: uid, p_seed: seed, p_holes: holes }),
     file: (uid, f) => rpc('course_shift_file', { p_user: uid, p_shift_no: f.no, p_seed: f.seed, p_config_version: f.v, p_result: f.result,
       p_cash: f.cash, p_stars: f.stars, p_state: f.state, p_conditions: f.conditions, p_checksum: f.checksum, p_verified: f.verified }),
+    /* the day the course has under this number, as the server's own replay left it ({ checksum, config_version }), or null. A read of the
+       table's primary key, by the service role (granted in 187). It writes nothing. */
+    async filed(courseId, no) {
+      const r = await fetchFn(base.replace(/rpc\/$/, '') + 'course_shifts?select=checksum,config_version&course_id=eq.' + encodeURIComponent(courseId) + '&shift_no=eq.' + (no | 0), { method: 'GET', headers: h });
+      if (!r.ok) throw new Error('db ' + r.status);
+      return (await r.json())[0] || null;
+    },
     events: (uid, device, rows) => rpc('course_events_add', { p_user: uid, p_device: device, p_rows: rows })
   };
 }
 
 /* The same interface over a map, for the tests and the dev server. It keeps
-   the rules 187 keeps: one course an account, and a shift files once, in order. */
+   the rules 187 and 203 keep: one course an account, a shift files once, in
+   order, and a course is made again from another seed only while no day is filed. */
 export function memoryDb() {
   const courses = new Map(), eventRows = [], shifts = [];
   const view = c => JSON.parse(JSON.stringify({ course: { id: c.id, name: c.name, logo: null, tier: c.tier, cash: c.cash, stars: c.stars,
@@ -34,6 +44,12 @@ export function memoryDb() {
       }
       return view(courses.get(uid));
     },
+    async adopt(uid, seed, holes) {
+      const c = courses.get(uid);
+      if (c && c.shifts_filed === 0 && c.seed !== seed) courses.delete(uid);
+      const row = await this.open(uid, seed, holes);
+      return { adopted: row.course.seed === seed && row.course.shifts_filed === 0, row };
+    },
     async file(uid, f) {
       const c = courses.get(uid);
       if (!c) return null;
@@ -43,6 +59,7 @@ export function memoryDb() {
       for (const x of f.conditions || []) { const hole = c.holes.find(v => v.ord === x.ord); if (hole) hole.condition = x.condition; }
       return { filed: true, cash: c.cash, stars: c.stars, shifts_filed: c.shifts_filed };
     },
+    async filed(courseId, no) { const f = shifts.find(x => 'c-' + x.uid === courseId && x.no === no); return f ? { checksum: f.checksum, config_version: f.v } : null; },
     async events(uid, device, rows) { eventRows.push(...rows.map(r => ({ ...r, user_id: uid, device_id: device, game: 'course' }))); return rows.length; }
   };
 }
