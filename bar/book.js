@@ -1,7 +1,7 @@
 /* Run The Pub: THE BOOK, every regular and every coaster. `main.js` opens and shuts it, and only ever by a button. It is its own file
  * because nobody opens it in the first seconds. `lent` is what main.js lends: the night and its map (never kept, they change), which page is
  * open, and the pictures and words it shares with the night card. */
-import { coastersFor, heartsOf, toNextHeart, usualOf, unlockInfo, needsOf, lineOpen, onMenu } from './sim.js?v=111';
+import { coastersFor, heartsOf, toNextHeart, usualOf, unlockInfo, needsOf, lineOpen, onMenu } from './sim.js?v=118';
 import { late } from './late.js?v=3';
 /* a late file too, so it is asked for as this one was (late.js) */
 const { coasterArt, coasterKind, keepArt } = await late('./icons.js?v=34');
