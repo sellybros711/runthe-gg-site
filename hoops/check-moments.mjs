@@ -1873,6 +1873,9 @@ async function possessions() {
     await o2.page.waitForSelector('.ps', { timeout: 30000 });
     await waitPlay(o2.page);
     const run = await o2.page.evaluate(() => new Promise((done) => {
+      /* nobody plays this one: the man on you keeps his hands down, or one time in
+         ten he has the ball before the clock is late (2026-12-24, the reach) */
+      window.RTF_POSS_UI.live().st.reachAt = 99;
       const l = window.RTF_POSS_UI.live(), S = window.RTF_SOUND; let first = null, late = null, w0 = performance.now();
       const look = () => { const c = l.st.clock, b = S.live().bed; if (first == null && l.phase() === 'play') first = { c, b }; if (c < 1 && l.phase() === 'play') late = { c, b }; if (l.phase() !== 'play' || c < 0.6 || performance.now() - w0 > 30000) return done({ first, late, end: l.st.end && l.st.end.kind }); requestAnimationFrame(look); };
       requestAnimationFrame(look);
