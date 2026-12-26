@@ -9645,7 +9645,19 @@ function courseFoot(n, tid){ var key = tid + ':' + n; if (FOOT[key] !== undefine
       T:{ carpet:T.carpet || '#2f8f4e', carpet2:T.carpet2 || '#2a8246', wall:T.wall || '#f4efe2', wallHi:T.wallHi || '#ffffff', block:T.wallLo || '#a99c7c', flag:T.flag || '#e53935' } };
   }catch(e){ return FOOT[key] = null; } }
 // a gym's id is in it: a trail's plan is fitted round its gym's room, so another gym there is another plan
-function trailKey(sp){ return sp.key + '|' + sp.halfW + '|' + (sp.gateOpen ? 1 : 0) + (sp.greet ? '|g' : '') + (sp.fine ? '|f' : '') + (sp.gym ? '|' + sp.gym : ''); }
+/* THE WALK FROM BEHIND HIM, a test by address only: ?walk=b opens the walks between holes with the camera behind the golfer
+   (trail.js slices3, cam3d.js walk), remembered for the tab, ?walk=off forgets it. A small switch shows the two on the same trail,
+   with the frame rate. &to=N opens the walk to hole N to look at: nothing found on it is kept or paid, and the hole at its
+   end is practice. A crossing between worlds is still seen from above. Without it nothing here runs. */
+var WALKT = (function(){ var o = { on:false, m:'' }; try{ if (typeof location === 'undefined') return o; var q = /[?&]walk=([a-z]+)/.exec(location.search || ''), v = q ? q[1] : sessionStorage.getItem('ppt_walk'); if (q && /^(b|today)$/.test(v)) sessionStorage.setItem('ppt_walk', v); else if (q) sessionStorage.removeItem('ppt_walk');
+    if (!/^(b|today)$/.test(v || '')) return o; o.on = true; o.m = v === 'b' ? 'b' : ''; o.bar = !/[?&]bar=0/.test(location.search || ''); var t = q && /[?&]to=(\d+)/.exec(location.search || ''); o.to = t ? +t[1] : 0; }catch(e){} return o; })();
+function walk3(sp){ return !!(WALKT.on && WALKT.m && !sp.cross && !sp.landed && window.RTT_PUTT_CAM && window.RTT_PUTT_CAM.scene && window.RTT_PUTT_CAM.ok()); }
+function trailSlices(P){ return walk3(P.spec) ? window.RTT_PUTT_TRAIL.slices3(P) : window.RTT_PUTT_TRAIL.slices(P); }
+if (WALKT.on && WALKT.to) (function wait(n){ if (n > 200) return; if (window.RTT_PUTT_CAM && window.RTT_PUTT_LAND && window.RTT_G3D && typeof window.openPutt === 'function' && document.readyState === 'complete'){ setTimeout(function(){ if (!S) window.openPutt(); if (S){ S.walkTry = true; openTrail('main', Math.max(1, Math.min(TOURS.main.levels.length, WALKT.to)) - 1); } }, 1200); return; } setTimeout(function(){ wait(n + 1); }, 100); })(0);
+function walkBar(box, again){ if (!WALKT.bar) return; var o = el('<div class="pt-cam" role="group" aria-label="Camera" style="position:absolute;left:10px;top:50%;z-index:3;display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:12px;background:rgba(8,24,16,.82);font:800 12px system-ui,sans-serif">' + [['b', 'Behind'], ['', 'Today']].map(function(q){ var on = WALKT.m === q[0]; return '<button data-w="' + q[0] + '" aria-pressed="' + on + '" style="min-width:64px;height:40px;border:0;border-radius:9px;cursor:pointer;font:inherit;color:' + (on ? '#2a1c05' : '#fff8e6') + ';background:' + (on ? '#ffd36a' : 'transparent') + '">' + q[1] + '</button>'; }).join('') + '<span data-fps style="text-align:center;padding:3px 0;font-size:11px;color:#b8d8c4"></span></div>'); box.appendChild(o);
+  o.querySelectorAll('[data-w]').forEach(function(b){ b.onclick = function(){ WALKT.m = b.getAttribute('data-w'); try{ sessionStorage.setItem('ppt_walk', WALKT.m || 'today'); }catch(e){} again(); }; });
+  var n = 0, t0 = performance.now(); (function count(){ if (!o.isConnected) return; n++; var t = performance.now(); if (t - t0 >= 1000){ o.querySelector('[data-fps]').textContent = Math.round(n * 1000 / (t - t0)) + ' fps'; n = 0; t0 = t; } requestAnimationFrame(count); })(); }
+function trailKey(sp){ return (walk3(sp) ? 'b3|' : '') + sp.key + '|' + sp.halfW + '|' + (sp.gateOpen ? 1 : 0) + (sp.greet ? '|g' : '') + (sp.fine ? '|f' : '') + (sp.gym ? '|' + sp.gym : ''); }
 // kept on the module, not on S, so a plan survives the mode being closed and opened again
 var TRP = {};
 function trailPlan(sp){ var k = trailKey(sp); if (!TRP[k]){ TRP[k] = window.RTT_PUTT_TRAIL.plan(sp); var ks = Object.keys(TRP); if (ks.length > 12) delete TRP[ks[0]]; } return TRP[k]; }
@@ -9689,7 +9701,7 @@ function trailDone(k, out){ trcPut(k, out); if (out) tidbPut(k, out); }
 function trailAhead(tid, from){
   try{ var TR = tourOf(tid); if (!trailOk() || from >= TR.levels.length || from < 0) return; var sp = trailSpec(tid, from), k = trailKey(sp);
     if (TRC[k] !== undefined || (TRJ && TRJ.k === k)) return;
-    var P = trailPlan(sp), J = TRJ = { k:k, step:window.RTT_PUTT_TRAIL.slices(P) };
+    var P = trailPlan(sp), J = TRJ = { k:k, step:trailSlices(P) };
     tidbGet(k).then(function(pic){ if (pic && TRJ === J){ TRJ = null; trcPut(k, pic); } }); }catch(e){ TRJ = null; } }
 function trailTick(ms){ var J = TRJ; if (!J || S.v3job) return;
   // while aiming a little a frame; once the hole is over and the result is up, nothing else is moving, so more
@@ -9731,11 +9743,14 @@ function openTrail(tid, from, landed){
     setTimeout(function(){ if (S && S.screen === 'trail') holeAhead(tid, to); }, 1200);
     var st0 = pload(), rec0 = (st0.trail || {})[sp.key] || {};
     var three = L ? threeOf(L) : null; banOut();
+    var at0 = S.walkAt; S.walkAt = null;
+    var tryOut = S.walkTry;   // a walk opened to look at (&to=N): what is found on it is shown and not kept
     S.trailCtl = window.RTT_PUTT_TRAIL.run(box, P, pic, {
+      lost:function(){ WALKT.m = ''; openTrail(tid, from, landed); },
       host:S.host, found:JSON.parse(JSON.stringify(rec0)), guestCoins:isGuest() ? GUEST_COINS : null, holeLabel:'Hole ' + to, greetDelay:wbn ? 2700 : 400, clouds:clouded,
       skipLabel:sp.cross && !sp.gateOpen ? 'Map' : 'Play hole ' + to,
       secret:sp.secret ? function(i, resume){ secretFound(i, resume, from); } : null,
-      pick:function(kind, id, n){ var st = pload(); st.trail = st.trail || {}; var r = st.trail[sp.key] = st.trail[sp.key] || {}, msg = '';
+      pick:function(kind, id, n){ if (tryOut) return ''; var st = pload(); st.trail = st.trail || {}; var r = st.trail[sp.key] = st.trail[sp.key] || {}, msg = '';
         if (kind === 'coin'){ r.c = r.c || []; if (r.c.indexOf(id) < 0) r.c.push(id); else n = 0; }
         else if (kind === 'brk'){ r.b = r.b || []; if (r.b.indexOf(id) < 0) r.b.push(id); else n = 0; }
         else if (kind === 'chest'){ var cn = n; n = 0; r.ch = r.ch || []; if (r.ch.indexOf(id) < 0){ r.ch.push(id); hq('ppChests', 1); var lk = chestLuck(sp.key, id, cn); msg = lk.msg; n = lk.coins; } }   // its coins are picked up off the ground; n is what they come to, and the roll may add to it
@@ -9786,14 +9801,14 @@ function openTrail(tid, from, landed){
           setTimeout(function(){ if (!door.isConnected) return; door.classList.add(open ? 'open' : 'shut');
             setTimeout(function(){ door.classList.remove('in'); setTimeout(function(){ if (door.isConnected) door.remove(); cb(open); }, 380); }, open ? 900 : 1700); }, 1000); }, 400); }); },
       landed:sp.space ? function(){ stopTrail(); openTrail(tid, from, true); } : null,
-      arrive:function(){ var tp = pload().tours[TR.id], sw = S.ov.querySelector('.pp-skipw'); if (sw) sw.remove();
+      arrive:function(){ if (tryOut){ stopTrail(); return camPractice(to, tid); } var tp = pload().tours[TR.id], sw = S.ov.querySelector('.pp-skipw'); if (sw) sw.remove();
         // a walker without the pass reaches the hole and is asked, over the trail they are standing on
         if (TR.members && !membersCanPlay()){ stopTrail(); return membersSheet({ n:to, trail:true }); }
         if (TR.id === 'main' && guestAsks(tid, to)){ stopTrail(); return guestSheet(to, tid); }
         stopTrail(); if (opened(TR, tp, to)) startLevel(to, tid); else showHub(tid); },
       // Skip keeps its button, and says what it leaves behind first: the same list the map's warning reads, off
       // the record as it stands now, so anything already picked up on this walk is not named.
-      skip:function(){ var tp = pload().tours[TR.id], play = opened(TR, tp, to) && !(sp.cross && !sp.gateOpen);
+      skip:function(){ if (tryOut){ stopTrail(); return camPractice(to, tid); } var tp = pload().tours[TR.id], play = opened(TR, tp, to) && !(sp.cross && !sp.gateOpen);
         function leave(){ stopTrail(); if (TR.id === 'main' && guestAsks(tid, to)) return guestSheet(to, tid); if (play) startLevel(to, tid); else showHub(tid); }
         var left = trailLeft(tid, to); if (!left.length || S.ov.querySelector('.pp-skipw')) return leave();
         var list = left.length === 1 ? left[0] : left.slice(0, -1).join(', ') + ' and ' + left[left.length - 1];
@@ -9803,13 +9818,14 @@ function openTrail(tid, from, landed){
         sh.querySelector('[data-skip]').onclick = function(){ sh.remove(); leave(); }; },
       sfx:function(k){ try{ S.host.sfx && S.host.sfx(k === 'coin' ? 'coin' : k); }catch(e){} }
     });
+    if (WALKT.on){ if (at0 && at0.k === sp.key) S.trailCtl.warp(at0.p[0], at0.p[1]); walkBar(box, function(){ S.walkAt = { k:sp.key, p:S.trailCtl.pos() }; openTrail(tid, from, landed); }); }
   }
   if (pic !== undefined) return go(pic);
   // not rendered yet: say so, and render it at full pace behind a bar
   box.innerHTML = '<div class="pp-tload"><b>Walking out to hole ' + to + '</b><span><u></u></span></div>';
   // a job already under way for this trail carries on where it was (it is kept on the module, so leaving and coming
   // back loses nothing), and the device's copy, if it has one, takes over the moment it answers
-  var bar = box.querySelector('u'), J = (TRJ && TRJ.k === k) ? TRJ : (TRJ = { k:k, step:window.RTT_PUTT_TRAIL.slices(P) }), n0 = 0, landed = false;
+  var bar = box.querySelector('u'), J = (TRJ && TRJ.k === k) ? TRJ : (TRJ = { k:k, step:trailSlices(P) }), n0 = 0, landed = false;
   function land(out){ if (landed || !S || S.screen !== 'trail' || !box.isConnected) return; landed = true; cancelAnimationFrame(S.trraf); box.innerHTML = ''; go(out); }
   tidbGet(k).then(function(pic){ if (!pic || landed) return; if (TRJ === J) TRJ = null; trcPut(k, pic); land(pic); });
   (function stepIt(){ if (landed || !S || S.screen !== 'trail' || !box.isConnected) return; var out = null; try{ out = J.step(14); }catch(e){ if (TRJ === J) TRJ = null; TRC[k] = null; return land(null); }

@@ -76,7 +76,7 @@ jobs:
   # the camera behind the ball: the default with nothing in the address, a hole start to finish, every fallback and the setting
   camera:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -88,6 +88,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: The camera behind the ball is what a player gets, and Classic is there when it cannot be
         run: node golf/check-putt-camera.mjs
+      - name: The walk from behind him, a test behind ?walk=b, and today's walk without it
+        run: node golf/check-putt-walk.mjs
 
   # the one status the four parts answer to, under the name the single job had
   check:

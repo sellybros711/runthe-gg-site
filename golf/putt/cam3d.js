@@ -34,14 +34,15 @@ Mesh.prototype.quad = function(a, b, c, d, col, c2){ if (this.n === this.cap){ t
   f[o] = a[0]; f[o + 1] = a[1]; f[o + 2] = a[2]; u[o + 3] = col; f[o + 4] = b[0]; f[o + 5] = b[1]; f[o + 6] = b[2]; u[o + 7] = col;
   f[o + 8] = c[0]; f[o + 9] = c[1]; f[o + 10] = c[2]; u[o + 11] = c2; f[o + 12] = d[0]; f[o + 13] = d[1]; f[o + 14] = d[2]; u[o + 15] = c2; };
 
-function builder(C){
-  var GROW = [24, 30, 24, 14], CELL = 0.25;
+// o.scene: a scene with no hole in it (a walk between holes, trail.js). o.near(x, y) is how far a point is from where he walks
+function builder(C, o){
+  o = o || {}; var SCN = !!o.scene, GROW = SCN ? [0, 0, 0, 0] : [24, 30, 24, 14], CELL = 0.25;
   var xs = C.allPts.map(function(p){ return p[0]; }), ys = C.allPts.map(function(p){ return p[1]; });
   var X0 = Math.min.apply(null, xs), X1 = Math.max.apply(null, xs), Y0 = Math.min.apply(null, ys), Y1 = Math.max.apply(null, ys);
   var B = { grow:GROW, course:false, sol:new Mesh(60000), chunks:[], out:null };
   /* how big a voxel is: the hole's own pieces fine, the land near it a little coarser, what is far off coarser still */
   B.sv = function(sv, x0, y0, z0, x1, y1, z1){ if (B.course) return Math.min(sv, 0.1);
-    var dx = Math.max(0, X0 - x1, x0 - X1), dy = Math.max(0, Y0 - y1, y0 - Y1), d = Math.hypot(dx, dy), big = Math.max(x1 - x0, y1 - y0, z1 - z0);
+    var dx = Math.max(0, X0 - x1, x0 - X1), dy = Math.max(0, Y0 - y1, y0 - Y1), d = SCN ? Math.max(0, o.near((x0 + x1) / 2, (y0 + y1) / 2) - 1) : Math.hypot(dx, dy), big = Math.max(x1 - x0, y1 - y0, z1 - z0);
     var m = big < 1.6 ? 0.125 : d < 9 ? 0.17 : d < 20 ? 0.22 : 0.28; if (d > 4 && B.sol.n > 90000) m *= 1.35;   // a jungle is a great many leaves: its later trees are a little coarser
     return Math.max(sv, m); };
   // every solid's columns, so the sun can be blocked by them and a ball can be behind them
@@ -102,7 +103,7 @@ function builder(C){
     var A8 = []; for (n = 0; n < 8; n++) A8.push([Math.cos(n * Math.PI / 4), Math.sin(n * Math.PI / 4)]);
     function occl(x, y, z){ var ao = 0; for (var a = 0; a < 8; a++) ao += clamp((hAt(x + A8[a][0] * 0.5, y + A8[a][1] * 0.5) - z) / 0.5, 0, 1) * 0.6 + clamp((hAt(x + A8[a][0] * 1.1, y + A8[a][1] * 1.1) - z) / 1.1, 0, 1) * 0.4; return 1 - Math.min(0.35, ao / 8 * 0.8); }
     var mx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2, span = Math.max(8, Math.hypot(b[2] - b[0], b[3] - b[1]) / 2);
-    function lit(q, x, y, z, a, nap){ var s = shadow(x, y, z), o = occl(x, y, z) * nap * (clamp(((x - mx) * SUN[0] + (y - my) * SUN[1]) / span, -1, 1) * (night ? 0.03 : 0.07) + 1); if (a === 0) s *= 0.35;
+    function lit(q, x, y, z, a, nap){ var s = shadow(x, y, z), o = occl(x, y, z) * nap * (clamp(((x - mx) * SUN[0] + (y - my) * SUN[1]) / span, -1, 1) * (night ? 0.03 : 0.07) + 1); if (SCN) s *= 0.62; if (a === 0) s *= 0.35;
       return graded(q[0] * (1.07 - s * 0.47) * o, q[1] * (1.05 - s * 0.31) * o, q[2] * (1 - s * 0.12) * o, a); }
     var RGB = {}, pick = function(r, t){ var c = Array.isArray(r) ? r[clamp(t, 0, 4)] : r; return RGB[c] || (RGB[c] = rgbOf(c)); };
     var WET = { haz:1, flow:1, ice:1 }, wetT = /^t:(ms)?(water|ice|sea|sea0|lagoon|jpool|river|loch|lake|pond)/;
@@ -179,7 +180,7 @@ function builder(C){
     function face(a, c, a2, c2, nx, ny, top, z0, tc){ if (tc == null) tc = top; var A = function(p, z){ return [p[0], p[1], z]; }; B.sol.quad(A(a, z0), A(c, z0), A(c, tc - 0.5), A(a, top - 0.5), rc(wallLo, nx, ny, 0, 0.72), rc(wallLo, nx, ny, 0)); B.sol.quad(A(a, top - 0.5), A(c, tc - 0.5), A(c, tc - bev), A(a, top - bev), rc(wall, nx, ny, 0)); B.sol.quad(A(a, top - bev), A(c, tc - bev), A(c2, tc), A(a2, top), rc(wall, nx * 0.7, ny * 0.7, 0.7, 1.04)); }
     // a rail is the same height all along a room, and rises with the carpet where a hill would stand over it
     function railAt(p, t){ return Math.max(D.RAIL + t, D.CARP + t + F.h(p[0], p[1]) * K + 0.42); }
-    C.edges.forEach(function(E){ var dx = E[2] - E[0], dy = E[3] - E[1], L = Math.hypot(dx, dy); if (L < 1e-6) return; dx /= L; dy /= L; var mx2 = (E[0] + E[2]) / 2, my2 = (E[1] + E[3]) / 2, n = [-dy, dx], P = window.RTT_PUTT; if (P.inAny(PSS, mx2 + n[0] * 0.06, my2 + n[1] * 0.06) >= 0) n = [dy, -dx];
+    (C.edges || []).forEach(function(E){ var dx = E[2] - E[0], dy = E[3] - E[1], L = Math.hypot(dx, dy); if (L < 1e-6) return; dx /= L; dy /= L; var mx2 = (E[0] + E[2]) / 2, my2 = (E[1] + E[3]) / 2, n = [-dy, dx], P = window.RTT_PUTT; if (P.inAny(PSS, mx2 + n[0] * 0.06, my2 + n[1] * 0.06) >= 0) n = [dy, -dx];
       var nn = Math.max(1, Math.round(L / 1.5)), prev = null; for (var s = 0; s <= nn; s++){ var last = s === nn, p0 = [E[0] + dx * L * Math.min(s, nn) / nn, E[1] + dy * L * Math.min(s, nn) / nn]; if (last) break; var p1 = [E[0] + dx * L * (s + 1) / nn, E[1] + dy * L * (s + 1) / nn], tr = D.railTier((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2), top = railAt(p0, tr), tp1 = railAt(p1, tr);
         face(p0, p1, off(p0, n, bev), off(p1, n, bev), -n[0], -n[1], top, -1.4, tp1); face(off(p0, n, RO), off(p1, n, RO), off(p0, n, RO - bev), off(p1, n, RO - bev), n[0], n[1], top, -1.4, tp1);
         var t0 = off(p0, n, bev), t1 = off(p1, n, bev), t2 = off(p1, n, RO - bev), t3 = off(p0, n, RO - bev); B.sol.quad([t0[0], t0[1], top], [t1[0], t1[1], tp1], [t2[0], t2[1], tp1], [t3[0], t3[1], top], topC);
@@ -195,12 +196,34 @@ function builder(C){
     function blocked(x, y, z, e, only){ var dx = e[0] - x, dy = e[1] - y, dz = e[2] - z, L = Math.hypot(dx, dy), nn = Math.min(260, Math.ceil(L / 0.2)); if (L < 0.4) return false;
       for (var s = 2; s < nn; s++){ var f = s / nn, zz = z + dz * f, i = Math.round((x + dx * f - b[0]) / st), j = Math.round((y + dy * f - b[1]) / st); if (zz > HMAX) return false; if (i < 0 || j < 0 || i >= HX || j >= HY) return false; var k = j * HX + i;
         if (CT[k] > zz + 0.04) return true; if (!only && (GR[k] > zz + 0.08 || (TOP[k] > zz && BOT[k] < zz))) return true; } return false; }
-    B.out = { cam3:true, C:C, sol:B.sol, chunks:B.chunks, gm:gm, landN:landN, land:{ d:land, w:GX, h:GY, x:b[0] - st / 2, y:b[1] - st / 2, s:st }, carpet:{ d:carpet, w:NX, h:NY, x:ox, y:oy, s:cs }, shade:shade, b:b, box:[X0, Y0, X1, Y1],
+    B.out = { cam3:true, C:C, sol:B.sol, chunks:B.chunks, gm:gm, landN:landN, land:{ d:land, w:GX, h:GY, x:b[0] - st / 2, y:b[1] - st / 2, s:st }, carpet:{ d:carpet, w:NX, h:NY, x:ox, y:oy, s:cs }, shade:shade, b:b, box:SCN ? b.slice() : [X0, Y0, X1, Y1],
       haze:haze, skyc:SK.sky, bgc:h0, night:night, blocked:blocked, groundAt:groundAt, zAt:D.surf, mill:D.mill, amb:{ water:[], lights:D.lights, anim:(LD && LD.anim) || null }, bg:BGC, ART:1, K:K, tris:(gm.n + B.sol.n) * 2 };
     project(B.out); return B.out; };
   return B;
 }
 function slices(C){ return window.RTT_PUTT_3D.slices(C, { mesh:builder(C), art:0.25, fx:false }); }
+// a walk between two holes as a scene of the same kind: scene is hole3d.js's own opt.scene
+function scene(C, o){ return window.RTT_PUTT_3D.slices(C, { mesh:builder(C, o), art:o.art || 0.25, tcell:o.tcell, fx:false, scene:o.scene }); }
+/* THE CAMERA BEHIND THE GOLFER (?walk=b). It stands behind him and a little over him and goes where he goes. It turns the way
+   he walks, but late, slowly and only by what is past a free angle, and not at all when he walks back toward it, so a wiggle
+   of the thumb does not swing the world. A view he chose (q.look) stays until he has walked on for a while. */
+var WK = { back:9.4, h:6.4, pitch:0.42, row:0.66, free:0.2, turn:0.6 };
+function walk(V, q){ var s = q.s, first = s.yaw == null, dt = first ? 0 : clamp(q.dt, 0, 0.05), W = q.W, H = q.H, port = H > W, k;
+  if (first){ s.v = {}; s.yaw = q.yaw0; s.aim = q.yaw0; }
+  var spd = Math.hypot(q.vx, q.vy); if (q.lookYaw != null){ s.aim = q.lookYaw; s.free = 0; } else if (!q.room && spd > 1.5 && !s.beh){ s.free = (s.free || 0) + dt; var r = wrap(Math.atan2(q.vy, q.vx) - s.yaw), a = Math.abs(r); if (s.free > (s.held ? 1.4 : 0.12)){ s.held = 0; s.aim = a > 2 || a < WK.free ? s.yaw : s.yaw + r - clamp(r, -WK.free, WK.free); } } else { s.free = 0; if (!s.held && !s.beh) s.aim = s.yaw; }
+  if (q.lookYaw != null) s.held = 1; if (q.behind != null){ s.aim = q.behind; s.held = 0; s.beh = 1; }
+  var f = port ? W * 0.98 : Math.min(W * 0.64, H * (q.low ? 0.9 : 1.2)), w = { x:q.x, y:q.y, z:q.z, back:WK.back, h:WK.h, pitch:q.low ? 0.34 : WK.pitch, row:port ? WK.row : q.low ? 0.8 : 0.7, f:f };
+  if (q.tilt){ var D0 = Math.hypot(w.back, w.h), e0 = clamp(Math.atan2(w.h, w.back) + q.tilt, 0.3, 1.1); w.pitch += (e0 - Math.atan2(w.h, w.back)) * 0.9; w.back = D0 * Math.cos(e0); w.h = D0 * Math.sin(e0); }
+  // in a gym the camera stands over the whole room, north up, as it always has
+  if (q.room){ var R = q.room, P = 1.02, cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2, D = 8, fit = function(D){ for (var c = 0; c < 8; c++){ var x = c & 1 ? R.x1 : R.x0, y = c & 2 ? R.y1 : R.y0, z = R.z + (c & 4 ? 3.4 : 0), dx = x - cx, dy = y - cy - D * Math.cos(P), dz = z - R.z - D * Math.sin(P), cz = -dy * Math.cos(P) - dz * Math.sin(P), sx = f * dx / cz, sy = f * (-dy * Math.sin(P) + dz * Math.cos(P)) / cz; if (Math.abs(sx) > R.w / 2 || Math.abs(sy) > R.h / 2) return false; } return true; }; while (D < 120 && !fit(D)) D += 0.5;
+    w = { x:cx, y:cy, z:R.z, back:D * Math.cos(P), h:D * Math.sin(P), pitch:P, row:R.cy / H, f:f }; s.aim = NORTH; }
+  // a wall or a rise between him and the camera: it stands up over it
+  else if (V.solidAt && V.blocked(q.x, q.y, q.z + 3, [q.x - Math.cos(s.yaw) * w.back, q.y - Math.sin(s.yaw) * w.back, q.z + w.h], 2)){ w.h += 2; w.pitch += 0.14; }
+  if (first || s.size !== W + 'x' + H || q.snap){ for (k in w) s[k] = w[k]; s.v = {}; s.size = W + 'x' + H; if (q.room) s.yaw = NORTH; }
+  else { var sw = s.room !== !!q.room ? (s.swAt = q.now) : s.swAt, big = q.now - (sw || -1e9) < 1200; ease(s, 'x', w.x, big ? 0.35 : 0.13, dt); ease(s, 'y', w.y, big ? 0.35 : 0.13, dt); ease(s, 'z', w.z, 0.4, dt); ['back', 'h', 'pitch', 'row', 'f'].forEach(function(n){ ease(s, n, w[n], big ? 0.4 : q.lookYaw != null ? 0.12 : 0.5, dt); });
+    var y0 = s.yaw, t = s.yaw + wrap(s.aim - s.yaw), cap = q.lookYaw != null ? 0 : s.beh || big ? 2.4 : WK.turn; ease(s, 'yaw', t, q.lookYaw != null ? 0.07 : big ? 0.4 : s.beh ? 0.35 : 0.8, dt, cap); if (cap && Math.abs(s.yaw - y0) > cap * dt) s.yaw = y0 + clamp(s.yaw - y0, -cap * dt, cap * dt); if (s.beh && Math.abs(wrap(s.aim - s.yaw)) < 0.03) s.beh = 0; }
+  s.room = !!q.room; var p = V.pc; p.W = W; p.H = H; p.yaw = s.yaw; p.pitch = s.pitch; p.f = s.f; p.e = [s.x - Math.cos(s.yaw) * s.back, s.y - Math.sin(s.yaw) * s.back, s.z + s.h]; var gnd = V.groundAt(p.e[0], p.e[1]); if (gnd > -10 && p.e[2] < gnd + 1.8) p.e[2] = gnd + 1.8;
+  p.cy = s.row - s.f * Math.tan(Math.atan2(p.e[2] - s.z, s.back) - s.pitch) / H; V.aim3(); V.ball = [q.x, q.y, q.z + 1]; V.over = !!q.room; V.see = false; }
 function render(C){ var s = slices(C), o; while (!(o = s(1e9))); return o; }
 
 /* ------------------------------------------------------------------------------- the projection */
@@ -380,5 +403,5 @@ function cutOut(ctx, V, d0, d1){ var C = V.C, L = V.cuts; if (!L){ L = V.cuts = 
 // keep what follows on the course: each room as the camera sees it, cut where it passes behind the camera
 function clipTo(ctx, V){ ctx.beginPath(); (V.C.polys || [V.C.poly]).forEach(function(pl){ var P = (pl.pts || pl).map(function(p){ return [p[0], p[1], V.zAt(p[0], p[1])]; }), Q = []; for (var i = 0; i < P.length; i++){ var a = P[i], b = P[(i + 1) % P.length], da = V.dep(a[0], a[1], a[2]) - 0.35, db = V.dep(b[0], b[1], b[2]) - 0.35; if (da >= 0) Q.push(a); if ((da >= 0) !== (db >= 0)){ var t = da / (da - db); Q.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); } }
     if (Q.length < 3) return; Q = Q.map(function(p){ return V.pr(p[0], p[1], p[2]); }); var A = 0; Q.forEach(function(p, i){ var n = Q[(i + 1) % Q.length]; A += p[0] * n[1] - n[0] * p[1]; }); if (A < 0) Q.reverse(); Q.forEach(function(p, i){ i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }); ctx.clip(); }
-window.RTT_PUTT_CAM = { canvas:function(){ return G ? G.cv : null; }, quality:function(q){ if (G) G.scale = Math.min(G.scale, q); }, cutOut:cutOut, clipTo:clipTo, API_VERSION:API, ok:ok, slices:slices, render:render, attach:attach, detach:detach, drive:drive, draw:draw, at:at, heading:heading, wrap:wrap, begin:begin, bar:bar, post:post, vane:vane, _gl:function(){ return G; } };
+window.RTT_PUTT_CAM = { scene:scene, walk:walk, canvas:function(){ return G ? G.cv : null; }, quality:function(q){ if (G) G.scale = Math.min(G.scale, q); }, cutOut:cutOut, clipTo:clipTo, API_VERSION:API, ok:ok, slices:slices, render:render, attach:attach, detach:detach, drive:drive, draw:draw, at:at, heading:heading, wrap:wrap, begin:begin, bar:bar, post:post, vane:vane, _gl:function(){ return G; } };
 })();
