@@ -1068,7 +1068,12 @@ if ((RUN_ROOMS || RUN_PAGE) && !args.includes('--no-browser')){
       fs.readFile(f, (e, d) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type':TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
     await new Promise(res => srv.listen(0, res));
     const base = 'http://127.0.0.1:' + srv.address().port;
-    const b = await chromium.launch(), pg = await b.newPage({ viewport:{ width:390, height:844 } });
+    const b = await chromium.launch();
+    /* These sections hold the Classic camera, the one that looks down on the hole: its fit, its follow and its painters. The camera
+       behind the ball, which is what a player gets, has a check of its own (golf/check-putt-camera.mjs). */
+    const classic = o => o.addInitScript(() => { try { localStorage.setItem('ppt_cam_pref', 'classic'); } catch (e) {} });
+    { const np = b.newPage.bind(b), nc = b.newContext.bind(b); b.newPage = async o => { const q = await np(o); await classic(q); return q; }; b.newContext = async o => { const c = await nc(o); await classic(c); return c; }; }
+    const pg = await b.newPage({ viewport:{ width:390, height:844 } });
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
     await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
     await pg.goto(base + '/golf/', { waitUntil:'domcontentloaded' });
