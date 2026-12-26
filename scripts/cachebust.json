@@ -2929,8 +2929,8 @@
       "sha": "304679a667efd2fb"
     },
     "/hoops/possession.js": {
-      "v": "16",
-      "sha": "1ac8f396f72339ba"
+      "v": "17",
+      "sha": "7d4ab7d04c055887"
     },
     "plays.js": {
       "v": "5",
@@ -2953,16 +2953,16 @@
       "sha": "4ace28f4e8a7713b"
     },
     "/hoops/courtman.js": {
-      "v": "8",
-      "sha": "3c2b70514e8e163b"
+      "v": "9",
+      "sha": "ec984274417350c6"
     },
     "/hoops/court3p.js": {
       "v": "6",
       "sha": "8a3d8be722b02202"
     },
     "/hoops/possession-ui.js": {
-      "v": "35",
-      "sha": "4c2428625f40a0e1"
+      "v": "36",
+      "sha": "b88792c679b5bb50"
     },
     "ui.js": {
       "v": "7",
@@ -3449,8 +3449,8 @@
       "sha": "304679a667efd2fb"
     },
     "../courtman.js": {
-      "v": "8",
-      "sha": "3c2b70514e8e163b"
+      "v": "9",
+      "sha": "ec984274417350c6"
     },
     "../roomman.js": {
       "v": "1",
@@ -3499,8 +3499,8 @@
       "sha": "b4dca09e760d1252"
     },
     "possession.js": {
-      "v": "16",
-      "sha": "1ac8f396f72339ba"
+      "v": "17",
+      "sha": "7d4ab7d04c055887"
     },
     "baller.js": {
       "v": "38",
@@ -3575,8 +3575,8 @@
       "sha": "304679a667efd2fb"
     },
     "courtman.js": {
-      "v": "8",
-      "sha": "3c2b70514e8e163b"
+      "v": "9",
+      "sha": "ec984274417350c6"
     },
     "roomman.js": {
       "v": "1",
@@ -3591,8 +3591,8 @@
       "sha": "bca9a921c239bc6f"
     },
     "possession-ui.js": {
-      "v": "35",
-      "sha": "4c2428625f40a0e1"
+      "v": "36",
+      "sha": "b88792c679b5bb50"
     },
     "ticker.js": {
       "v": "5",

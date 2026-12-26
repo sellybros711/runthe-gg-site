@@ -182,6 +182,12 @@ section('4b. the frames between, and the one you play');
   const NOW = ['stand', 'ready', 'run2', 'drun1d', 'dribble2', 'shot0', 'shot1', 'shot2', 'shot3', 'shot4', 'dunk1', 'dunk2', 'dunk3', 'dunk4', 'lay0', 'lay1', 'lay2', 'pass0', 'pass1', 'block0', 'block1', 'block2', 'reach', 'cheer1', 'sad0', 'back0'];
   let n = 0; const bad = []; for (const a of NOW) for (const b of NOW) if (a !== b) { n++; const m = at(a + '>' + b); if (m === at(a) || m === at(b)) bad.push(a + '>' + b); }
   ok(n > 600 && !bad.length, `between any two poses is a drawing of its own (${n}, not ${bad.slice(0, 4).join(' ') || 'one the same'})`);
+  /* the moves that used to wear another move's pose (round two, 2026-12-26): each is
+     its own drawing, both ways round, and none of them is one that was there before */
+  { const NEW = ['spin0', 'spin1', 'spin2', 'euro0', 'euro1', 'hit0', 'hit1', 'hit2', 'oop0', 'oop1', 'call0', 'call2', 'crun0u', 'pstep', 'pfake'], set = new Set(NEW.map(at)), old = new Set(NAMES.filter((q) => !/^(spin|euro|hit|oop|call|crun|pstep|pfake)/.test(q)).map(at)), hold = (q) => M.POSES[q].ball;
+    ok(set.size === NEW.length && ![...set].some((q) => old.has(q)) && NEW.every((q) => at(q) !== at(q + '-')), `the spin, the long step, the contact, the lob and the call for a screen are drawings of their own, both ways round (${set.size} of ${NEW.length})`);
+    ok(['spin0', 'spin1', 'spin2', 'hit0', 'hit1', 'hit2', 'call0', 'call3'].every((q) => hold(q) === 1) && ['euro0', 'euro1', 'oop1', 'pstep', 'pfake'].every((q) => hold(q) === 2) && !hold('oop0'), 'and each has the ball where the possession draws it');
+    ok(M.between({}, 'call0', 0) === 'call0' && (() => { const m = {}; M.between(m, 'call0', 0); return M.between(m, 'call1', 0.01) === 'call1'; })(), 'calling for it, the dribble goes on'); }
   const mem = {}, seq = [[0, 'jog1'], [0.02, 'jog1.5'], [0.04, 'shot0'], [0.06, 'shot0'], [0.3, 'shot0'], [0.31, 'shot1'], [0.5, 'shot1']].map(([t, p]) => M.between(mem, p, t));
   ok(seq.join() === 'jog1,jog1.5,jog1.5>shot0,jog1.5>shot0,shot0,shot0>shot1,shot1', `a change passes through it once, and a stride does not (${seq.join(' ')})`);
   ok(M.plain('jog1.5>shot0') === 'shot0' && M.plain('drun3.5m-') === 'drun3m-' && M.next('run5.5') === 'run0' && M.next('drun3u-') === 'drun3.5u-' && M.next('shot1') === null, 'and it knows the pose it stands in for, and the step after it');
