@@ -12,7 +12,7 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from './three.min.js?v=1';
-import { glow, Prop, PLAIN } from './room.js?v=109';
+import { glow, Prop, PLAIN } from './room.js?v=111';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine, isLite, after, HASH2 } from './look.js?v=36';
 import { createPeople } from './people.js?v=58';
 import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=30';
@@ -281,7 +281,7 @@ export function createPov(cfg, renderer, C, createLiquid) {
   }
   /* one of each is made and kept, out of sight. What stands on the tray is a copy of it, in the same shapes and paint */
   const unseen = new THREE.Group(); unseen.visible = false; scene.add(unseen);
-  const minis = new Map(), miniOf = (id) => { let g = minis.get(id); if (!g) { g = miniDrink(id); minis.set(id, g); unseen.add(g); } return g; };
+  const minis = new Map(), miniOf = (id) => { const D = cfg.drinks[id], k = D && D.own ? id + D.color + D.glass : id; let g = minis.get(k); if (!g) { g = miniDrink(id); minis.set(k, g); unseen.add(g); } return g; };
   const mini = SLOTS.map(([x, z]) => {
     const g = new THREE.Group(); g.position.set(x, 0.04, z); g.scale.setScalar(1.05);
     g.visible = false; tray.add(g); return { g, id: null, t0: -1, from: new THREE.Vector3() };

@@ -3,7 +3,7 @@
  * in leather. Its own file because nobody reads it in the first seconds: it comes with the Staff page. `lent` is the night (never kept) and the page's helpers.
  *
  * It sends commands and draws what they did, no more. Every rule about a price is in sim.js, every number in config.js. */
-import { menuOf, lineOpen, needsOf, unlockInfo, vibeProfile, markRange, markAll, famOf, platesOf, biteOf, nameOk, cleanName, command, cashNow } from './sim.js?v=109';
+import { menuOf, lineOpen, needsOf, unlockInfo, vibeProfile, markRange, markAll, famOf, platesOf, biteOf, nameOk, cleanName, command, cashNow } from './sim.js?v=111';
 
 /* ---------------------------------------------------------------- the chalk hand: every letter is a few strokes, so it can be written again before your eyes.
    Ten units is a capital. [width, path] */

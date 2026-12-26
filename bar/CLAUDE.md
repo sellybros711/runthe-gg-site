@@ -305,8 +305,8 @@ darts", "Tables need to be cleaned and glasses need to be collected but you shou
 - TWO SETS OF RULES, ONE `sim.js`. A night says which it is on in the first line of its log (`[0, 'rules', 2]`), and a log with no such line was begun
   before there was one and is played on 1, on the page and on the server. `CONFIG.before` holds the numbers that changed, `cfgFor` puts them back, `S.rules`
   is unset on an old night. `bar/test/old-nights.json` was played by the old game: `rules.test.mjs` wants every one the same to the checksum. RULES 3 (2026-12-25) are
-  a price for each drink, held the same way by `old-nights2.json` and `menu.test.mjs`. A change to what a night does needs `S.rules` 4 and this again. Never change
-  what 1, 2 or 3 does to a night already played. `begin` in `main.js` puts a night not begun yet on today's rules.
+  a price for each drink, held the same way by `old-nights2.json` and `menu.test.mjs`. A change to what a night does needs the next number and this again. Never change
+  what 1, 2, 3 or 4 does to a night already played. RULES 4 are Originals (`old-nights3.json`, `lab.test.mjs`). `begin` in `main.js` puts a night not begun yet on today's rules.
 - COUNTER SERVICE. A guest keeps `seat` all visit and may be away from it: `place` at the bar or the food window (`placesOf` in `map.js`), `spot` at something
   to do (`funSpots`). A stool orders from the stool. A table sends ONE up for a `round`. `standAt` is the only place that says where you serve somebody.
 - ONE TAP IS WHATEVER COMES NEXT with that guest (`meet`): take it, go and pour it, hand it over. A single drink is walked over by itself when it is poured.
@@ -462,6 +462,8 @@ fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, s
   one set of points), and the sky one. Measured on a wide screen: 84 for a new pub, 94 mid, 106 for the widest at
   level 10 and 115 with that one furnished and staffed.
 - The Look panel goes inside, because you pick clothes by looking at yourself.
+- A PUB LEFT WITH A GLASS UNDER THE TAP still has the street for its home and you in its Look panel: the pour is never drawn while the page has its own camera (`ui.movie`).
+  It is there again in the first frame back in.
 
 ## The next view is ready before you are taken to it
 
@@ -477,7 +479,8 @@ transitions so it doesn't feel glitchy". The first pour built some thirty shader
 - The change is one move: the camera drops as the room goes dark (`#dip`, faded by the browser), and the other view comes up out of it. Reduced motion keeps the fade and drops the camera move.
 - `#pour` fades and never slides. Its title is placed by the screen, and a parent with a `transform` carries it to the wrong end.
 - THE SAME GOES FOR ANYTHING NEW IN THE ROOM: a pictures' renderer waits for its shaders (`made` in `snap.js`), the shine comes off all at once when its plain twins are made (`lite`),
-  and a bought thing with a lamp in it is let in when the room's shaders for one lamp more are there (`brighter`). Knocking out a wall still builds them at once.
+  and a bought thing with a lamp in it is let in when the room's shaders for one lamp more are there (`brighter`). `lite` looks again for anything new (the pour's file, a new bottle) before the shine
+  goes. One shader taken in is something done, so a slow phone is waited for and not sent into a pour that is half made. Knocking out a wall still builds them at once.
 
 ## What is in the glass
 
@@ -532,7 +535,8 @@ that owns everything. Keep true:
   first time means running `bar/test/cut-three.mjs` (needs `bun`, fetches nothing) and bumping it: `bar/test/start.test.mjs` says so. It is not a build step.
 - The sign-in panel (`/arcade/auth-ui.js`) comes late too (`authPanel`). `auth.js` does not: who is signed in decides which pub this is.
 - `sim.js` and `config.js` stay whole. The server plays nights with the same two files. So the long comments of everything in the start are in `WHY.md`: the first
-  sentence stays in the code and ends `(WHY.md)`, the rest is there under the line it belongs to. A new long story goes there.
+  sentence stays in the code and ends `(WHY.md)`, the rest is there under the line it belongs to. A new long story goes there. In `sim.js` and `config.js` a comment past
+  about 75 characters is there whole (2026-12-25), and the code keeps its name or only `(WHY.md)`.
 
 ## Names we will not put up
 
@@ -750,6 +754,19 @@ draws it, the rules are in `sim.js` ("THE MENU'S OWN HAND"), the numbers `CONFIG
 - It loads late with the Staff page, and is there before the tab can be opened.
 - No real brands on it, or anywhere (the red bitter and the orange aperitif had real names until 2026-12-25). The ids are old and stay, saves use them.
 
+## Originals: a drink a pub made up
+
+The owner approved the design on 2026-12-25 (drinks you create, in stages, cocktails first). The ground is laid and no player can make one yet. `lab.js` has the rules,
+`bar/test/lab.test.mjs` holds them. Keep true:
+
+- AN ORIGINAL IS A ROW in the night's OWN copy of `drinks` (`cfgFor(cfg, rules, bar)`), marked `own`. Never in the shared `CONFIG`: the server plays many pubs in one process.
+- IT IS NEVER IN `layout.menu`. An older page would find a drink it has never heard of and stop. It is in `layout.house`, laid over the line by `layHouse` (`map.js`).
+- `lab.js` IS RULES, one file for the page and the server, plugged into `sim.js` (`plugLab`). It imports nothing. The server plugs it in as it starts.
+- A PUB WITH A `lab` NEVER BEGINS A NIGHT WITHOUT IT. The page waits (`needLab`), on a load behind the loading screen. `cfgFor` throws if somebody forgets.
+- RULES 4. A night on 3 or below ignores `lab` and `layout.house` whole, and carries both through. A pub with no `lab` plays the same night on 3 and on 4.
+- The page's own table of drinks gets tonight's rows and a mixed colour (`showOwn` in `main.js`), cleared before the rules read it. No rule reads those.
+- A drink this page cannot read is kept and not poured, never dropped.
+
 ## The weather dresses the night and changes no rule
 
 The owner's call (2026-12-13): "the vibe of rainy day should feel different from a sunny day and winter should have
@@ -848,6 +865,8 @@ The owner said yes to selling the rest of the hair, hats, tops, coats and glasse
 on the shop's Look page, `CONFIG.wardrobe` has the pieces and the four prices (`WEAR`), and `bar/test/wardrobe.test.mjs` holds each rule. Keep true:
 
 - THE COMMAND IS `wear`, as it was. It takes the price the first time and puts the piece on, and it is free for good after. A feat's piece and a gift's are never sold.
+- WHAT IS YOURS GOES ON AT ANY HOUR (the owner, 2026-12-25), in the middle of a night too. Buying waits: before you open, or after close. It changes how you look and
+  no rule, so it needed no new `S.rules`: no older log holds a `wear` the sim had taken mid-night.
 - A RACK IS UP ONLY ONCE EVERY PICTURE ON IT IS MADE AND READ. Until then the rack before it stays. Putting something on changes words, never a
   picture. `snap.ready` makes pictures by name, and the first rack's are made while the home is idle.
 - It loads late and costs the start nothing but its rows in `config.js`. New pieces are rows there: a number for a shape in `figure.js`, or a name in `PATTERN`.

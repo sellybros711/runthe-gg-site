@@ -35,6 +35,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `WHY.md` | The long reasons behind the files every player downloads, kept out of what a player downloads |
 | `cast.js` | the strangers and Ellie: their looks, the one thing each carries and its flat picture, and the late poses. Loaded late, by whoever draws them |
 | `staff.js`, `book.js` | the Staff page with the hire screen, and the book of regulars and coasters. Loaded a little after the pub is up |
+| `lab.js` | the rules of Originals, the drinks a pub makes up. Plugged into `sim.js` on the page and the server. Loaded late, and waited for by a pub that has one |
 | `menu.js` | the menu as it hangs in the pub, a chalkboard or a card in leather: a price for each drink, the special, the house drink, what each line pours. Loaded late |
 | `piece.js`, `gift.js` | one piece's own page in the shop with the back wall's list, and what the gift panel shows. Loaded late too |
 | `wardrobe.js` | the wardrobe shop, on the home's Look panel and the shop's Look page. Loaded late |

@@ -6,7 +6,7 @@
  *
  * NOTHING HERE FILLS IN LATE. A rack is put up only once all of its pictures are made and read (`show`). Until then the one before it stays. When you
  * put something on only the words change, so no picture is drawn twice. `lent` is what main.js lends: the night, the numbers and the picture studio. */
-import { ownsWear, cashNow } from './sim.js?v=109';
+import { ownsWear, cashNow } from './sim.js?v=111';
 
 const CSS = `
 .wBox{display:flex;flex-direction:column;gap:12px;flex:none;min-width:0}
@@ -43,7 +43,7 @@ export function createWardrobe(lent) {
   const { CONFIG, snap, money, esc, me: LOOK, wearOpts } = lent, WR = CONFIG.wardrobe, WORN = 'Wearing it';
   { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
   const mine = () => (lent.S.layout && lent.S.layout.me) || {};
-  const canWear = () => (lent.S.phase === 'open' && !lent.S.iced) || lent.S.phase === 'after';
+  const canBuy = () => (lent.S.phase === 'open' && !lent.S.iced) || lent.S.phase === 'after';   // what is yours is worn at any hour
   /* the picture of you in a piece. A top is shown without the apron over it, and a coat with your own trousers. */
   const keyOf = (rack, id) => { const [, part, , crop] = RACKS[rack]; return crop ? snap.personKey(LOOK, wearOpts(CONFIG, { ...mine(), ...(part === 'shirt' ? { apron: 'none' } : {}), [part]: id }), crop) : null; };
   /* what hangs on a rack: yours to buy or wear first, then what only a feat or a gift brings. A gift's piece is here once it is yours, and where gifts are given it is
@@ -57,21 +57,22 @@ export function createWardrobe(lent) {
     }
     return out.sort((a, b) => a.last - b.last);
   }
+  const LATER = () => lent.S.phase === 'closed' ? 'Lock up first. Then you can buy it' : 'Buy it before you open, or after close';
   /* what its button says, and whether it can be tapped */
   function state(o) {
     const { w, owned, part, id } = o, on = mine()[part] === id, cash = cashNow(lent.S);
     if (on) return { say: WORN, cls: 'on', off: true, sub: '' };
-    if (owned) return { say: 'Wear', cls: canWear() ? 'own' : 'own cant', off: !canWear(), sub: w.gift ? 'From the gifts' : w.unlock ? 'You earned it' : w.cost ? 'Yours' : '' };
+    if (owned) return { say: 'Wear', cls: 'own', off: false, sub: w.gift ? 'From the gifts' : w.unlock ? 'You earned it' : w.cost ? 'Yours' : '' };
     if (w.unlock) return { say: 'Locked', cls: 'lk', off: true, sub: CONFIG.feats[w.unlock].text };
     if (w.gift) return { say: 'Weekly gift', cls: 'lk', off: true, sub: 'Comes with a gift' };
-    return { say: 'Buy ' + money(w.cost), cls: cash < w.cost || !canWear() ? 'buy cant' : 'buy', off: cash < w.cost || !canWear(), sub: cash < w.cost ? money(Math.ceil(w.cost - cash)) + ' short' : '' };
+    return { say: 'Buy ' + money(w.cost), cls: cash < w.cost || !canBuy() ? 'buy cant' : 'buy', off: cash < w.cost || !canBuy(), sub: !canBuy() ? LATER() : cash < w.cost ? money(Math.ceil(w.cost - cash)) + ' short' : '' };
   }
   const note = (rack) => {
     const me = mine(), part = RACKS[rack][1], h = WR.hair[me.hair];
-    return !canWear() ? (lent.S.phase === 'closed' ? 'Lock up first. Then change your look.' : 'Change your look before the night opens, or after close.') : rack === 'hats' && h && h.hat ? 'Pick a haircut to take your hat off.' : part === 'shirt' && me.apron !== 'none' ? 'Your apron goes on over it.' : '';
+    return rack === 'hats' && h && h.hat ? 'Pick a haircut to take your hat off.' : part === 'shirt' && me.apron !== 'none' ? 'Your apron goes on over it.' : '';
   };
   /* why a card does nothing when it is tapped: never silence */
-  const why = (rack, o) => { const s = state(o); return s.cls === 'on' ? '' : !canWear() ? note(rack) : s.sub && s.sub.replace(/\.?$/, '.'); };
+  const why = (rack, o) => { const s = state(o); return s.cls === 'on' ? '' : s.sub && s.sub.replace(/\.?$/, '.'); };
   const drawn = (img) => (img.decode ? img.decode().catch(() => {}) : Promise.resolve());
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   /* the pictures of a rack, made before anyone sees it. It waits for as long as they keep coming, however slow the phone. A studio that cannot draw one in

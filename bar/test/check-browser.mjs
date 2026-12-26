@@ -23,6 +23,7 @@
  *   trouble: a Trouble bubble, the choice card, a fight won with the SWING timing, your own drinks blur the room
  *   chapter 2: happy hour shows, the kitchen window can be tapped, a rum and cola is two holds, sound switches
  *   the regulars: tomorrow on the night card, the book and the coasters, the usual in one tap, a new heart shown
+ *   a pub with a drink of its own waits for that drink's rules behind the loading screen, pours it, and leaves nothing of it to the next pub
  *   leaving the page stops the night: a short look away goes straight on, a longer one (or Continue on the home) gets
  *   the welcome back card with the night's own numbers, then 3, 2, 1, and only then does the clock run
  *   the room's buttons are there until the pour is drawn, and no shader is made while the view changes (view-switch.mjs)
@@ -1226,6 +1227,27 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.evaluate(() => window.__bar.scale(1));
   if (wasUp.on) ok(/Earl/.test(((await wonIs('he')) || {}).text || ''), name + ': the heart that was up when the night paused never came back');
   ok(/Dark/.test(((await wonIs('cst')) || {}).text || ''), name + ': a coaster won as the night paused was never shown');
+
+  /* A PUB WITH A DRINK OF ITS OWN (`lab.js`) waits for its rules behind the loading screen, however many tries they take, and never starts a night without them. Then
+     the drink is on its line, in its name and glass, a refresh comes back to the same night, and the next pub's table has nothing of it */
+  {
+    const c3 = await browser.newContext(vp), p3 = await c3.newPage(); await p3.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort()); p3.on('pageerror', e => errors.push('original: ' + e.message));
+    const drink = (nm, i, g) => ({ id: 'h1', nm, k: 'c', b: i[0][0], t: 'bitter', i, g, r: 'orange', c: [7, 6, 7, 7] });
+    const mine = { v: 3, seed: 5, night: 9, cash: 900, rep: 4.2, built: { tap3: 1, mixers: 1, cocktails: 1 }, hires: {}, feats: [], promo: {}, chap: { n: 2, nights: 1, cheers: 2, season: 0 }, lab: { n: 1, d: [drink('Low Embers', [['gin', 3], ['campari', 1], ['cranberry', 2]], 'coupe')] }, layout: { nextUid: 20, items: [], house: { ck1: 'h1' } } };
+    await p3.addInitScript((bar) => { try { if (!localStorage.getItem('rtbar.v2')) localStorage.setItem('rtbar.v2', JSON.stringify({ bar, queue: [], uid: null, start: { seed: bar.seed, night: bar.night }, kept: true })); } catch (e) {} }, mine);
+    let asked = 0, free = null; const held = new Promise(r => { free = r; }); await p3.route(/\/bar\/lab\.js\?/, async (r) => { if (++asked <= 2) return r.abort(); await held; return r.continue(); });
+    const up = () => p3.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: LATE_UP }), pours = () => p3.evaluate(() => { const S = window.__bar.state(), c = window.__bar.ctx(); return [S.rules, c.map.stations.ck1.drink, (c.cfg.drinks.h1 || {}).name || null, S.tick]; });
+    await p3.goto(base, { waitUntil: 'commit' }); for (let i = 0; asked < 3 && i < 600; i++) await p3.waitForTimeout(100); await p3.waitForTimeout(1500);
+    ok(asked === 3 && await p3.evaluate(() => !window.__bar && !document.body.classList.contains('ready') && !!document.getElementById('loading')), name + ': a pub with a drink of its own did not wait for its rules (asked ' + asked + ' times)');
+    free(); await up(); { const [rules, d, nm] = await pours(); ok(rules === CONFIG.rules && d === 'h1' && nm === 'Low Embers', name + ': its own drink is not on its line: ' + [rules, d, nm]); }
+    await p3.evaluate(() => window.__bar.play()); await p3.waitForFunction(() => !window.__bar.home(), null, { timeout: LATE_UP });
+    const doing = async (cmd, till) => { await p3.evaluate((c) => { window.__bar.state().queue.push(c); }, cmd); await p3.waitForFunction(till, null, { timeout: 90000 }); };
+    await doing(['use', 'st', 'ice'], () => window.__bar.state().iced); await doing(['use', 'st', 'sign'], () => window.__bar.state().phase === 'service'); await doing(['use', 'st', 'ck1'], () => window.__bar.povShown());
+    const said = await p3.evaluate(() => ({ picks: document.getElementById('picks').innerText, pour: document.getElementById('pour').innerText })); ok(/Low Embers/.test(said.picks) && /\$14/.test(said.pour) && /Cranberry/.test(said.pour), name + ': the pour does not show the drink: ' + JSON.stringify(said));
+    await doing(['leave'], () => window.__bar.state().player.at === null); await p3.waitForTimeout(3500); await p3.reload(); await up(); { const [, d, nm, tick] = await pours(); ok(d === 'h1' && nm === 'Low Embers' && tick > 0 && await p3.evaluate(() => window.__bar.state().phase === 'service'), name + ': a refresh did not come back to the night with the drink in it: ' + [d, nm, tick]); }
+    const next = await p3.evaluate(async ([a, b]) => { const out = []; for (const x of [a, b]) { await window.__bar.load(x); const c = window.__bar.ctx(); out.push(c.map.stations.ck1.drink + ' ' + ((c.cfg.drinks.h1 || {}).name || '')); await new Promise(r => setTimeout(r, 400)); } return out; }, [{ ...mine, lab: { n: 1, d: [drink('Stool Two', [['rum', 3], ['lime', 1]], 'rocks')] } }, { ...mine, lab: undefined, layout: { nextUid: 20, items: [] } }]);
+    ok(next.join() === 'h1 Stool Two,martini ', name + ': another pub was given this one\'s drink: ' + next); await c3.close();
+  }
 
   /* NOTHING IS SEEN TO TURN UP (the owner, 2026-12-24: "Everything needs to load smoothly and not look like a glitch or buggy"). A pub that owns
      late pieces has them out before the loading screen lifts, and they never change while the street is on screen. A tap whose code is still on its way is
