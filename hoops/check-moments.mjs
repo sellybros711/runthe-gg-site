@@ -1304,7 +1304,7 @@ async function possessions() {
       const what = way ? 'screen, ' + way : kind === 'steal' ? 'pass over you' : 'chase';
       ok(r.end && r.read.includes(kind === 'stop' ? 'screen' : kind === 'steal' ? 'step' : 'side') && r.said.some((t) => (kind === 'stop' ? /^Screen (left|right)\nHe wants/ : kind === 'steal' ? /Wait for it/ : /^He goes (left|right)/).test(t)), `14 the ${what}: it is marked on the floor and over a head, and said (${r.said.map((t) => t.replace('\n', ', ')).join(' | ')})`);
       ok(r.off === 0 && r.wide === 0 && r.words > 10, `14 the ${what}: and every word of it fits the screen (${r.off} frames off, ${r.wide} of ${r.words} too wide)`);
-      if (kind === 'stop') ok(['over', 'under', 'switch', 'reject'].some((k) => r.ev.includes(k)) && r.ev.includes('pset'), `14 the ${what}: the keys take you round it (${r.ev.filter((k) => ['over', 'under', 'switch', 'reject'].includes(k)).join(', ')})`);
+      if (kind === 'stop') ok(r.ev.includes(way) && r.ev.includes('pset'), `14 the ${what}: the keys take you round it (${r.ev.filter((k) => ['over', 'under', 'switch', 'reject'].includes(k)).join(', ')})`);
       ok(!o.boom.length, `14 the ${what}: no page errors (${o.boom.join(' | ') || 'none'})`);
       await o.ctx.close();
     }

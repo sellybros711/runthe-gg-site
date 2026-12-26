@@ -1165,25 +1165,29 @@ function pickPlay(st){
     return false;
   }
   var q = pickSpot(st, you);
+  /* which way you have been pushing since he came off it: at the rim is under, at the ball is over */
+  if (p.phase === 'go') p.push = (p.push || 0) + ((st.stick0[0] * p.ux - st.stick0[1] * p.uy)) * DT;
   if (p.phase === 'set') {
     a.until = Math.max(a.until, st.t + 0.3);
     if (st.t - p.setT < 0.42) return false;
     /* you jumped round it before he used it: he goes the other way, away from both of you */
     if (q.a > 0.2) { st.events.push({ t: st.t, kind: 'reject' }); p.way = 'early'; p.phase = 'done'; rollOff(st); a.mode = 'drive'; a.dir = p.side > 0 ? -1 : 1; a.burst = 0.45; a.goT = st.t; return false; }
-    p.phase = 'go'; p.goT = st.t; a.goT = st.t; st.events.push({ t: st.t, kind: 'use' });
+    p.phase = 'go'; p.goT = st.t; p.push = 0; a.goT = st.t; st.events.push({ t: st.t, kind: 'use' });
   }
   if (p.phase !== 'go') return false;
   /* off the big's outside shoulder, close enough that there is no room between them */
   moveToward(s, { x: p.pos.x + p.ax * 4.6 - p.ux * 1.3, y: p.pos.y + p.ay * 4.6 - p.uy * 1.3 }, 12.5, 48);
   if (q.a > 0.9) p.way = q.u < 0 ? 'over' : 'under';
   /* on your way round it counts: only standing on it, or going nowhere, is a switch */
-  else if (gone > 0.62) p.way = q.a > -1.6 && Math.abs(q.u) > 1.7 && you.vx * p.ax + you.vy * p.ay > 3 ? (q.u < 0 ? 'over' : 'under') : 'switch';
+  /* and so does having gone for it: a thumb a beat late is still going that way, and
+     he pays for the beat by being behind. Only a man who stood there switches */
+  else if (gone > 0.62) p.way = Math.abs(q.u) > 1.5 && Math.abs(p.push) > 0.1 ? (q.u < 0 ? 'over' : 'under') : Math.abs(p.push) > 0.2 ? (p.push < 0 ? 'over' : 'under') : 'switch';
   if (!p.way || gone < 0.34) return true;
   p.phase = 'done'; p.wayT = st.t;
   p.right = p.way === 'switch' ? null : p.way === (p.wants === 'shot' ? 'over' : 'under');
   rollOff(st); a.goT = st.t; a.slow = 0;
   if (p.way === 'over') { a.mode = 'drive'; a.dir = p.side; a.burst = p.right ? 0 : 0.4; a.forced = p.right ? a.forced + 1 : -1; p.hedge = st.t + (p.right ? 0.75 : 0.35); }
-  else if (p.way === 'under') { a.mode = 'pull'; a.dir = p.side; a.until = st.t + (p.right ? 0.7 : 0.02); a.forced = p.right ? a.forced + 1 : -1; a.quick = !p.right; }
+  else if (p.way === 'under') { a.mode = 'pull'; a.dir = p.side; a.until = st.t + (p.right ? 0.55 : 0.02); if (!p.right) a.forced = -1; a.quick = !p.right; }
   else { st.gd[0] = p.k; st.gd[p.k] = 0; a.mode = 'size'; a.until = st.t + 0.55; a.dir = p.side; p.feedT = st.t + 0.45; a.moves = 2; a.fakes = 0; }
   st.events.push({ t: st.t, kind: 'way', as: p.way, right: p.right, wants: p.wants });
   return true;
@@ -1366,6 +1370,7 @@ function stepDef(st, input){
   for (k in st.cool) st.cool[k] = Math.max(0, st.cool[k] - DT);
   st.burst = Math.max(0, st.burst - DT); st.jump = Math.max(0, st.jump - DT); st.froze = Math.max(0, st.froze - DT);
   var stick = input.stick || [0, 0], sx = clamp(+stick[0] || 0, -1, 1), sy = clamp(+stick[1] || 0, -1, 1), mag = Math.min(1, Math.hypot(sx, sy));
+  st.stick0 = [sx, sy];
   if (input.move === 'burst' && st.cool.burst === 0) { st.burst = 0.7; st.cool.burst = 2; st.events.push({ t: st.t, kind: 'burst' }); }
   var spr = !!input.sprint && !st.tired && st.stamina > 0 && mag > 0.3 && st.jump === 0;
   if (spr) { st.stamina = Math.max(0, st.stamina - DT / 2.6); if (!st.sprinting) st.events.push({ t: st.t, kind: 'burst', held: true }); if (st.stamina === 0) st.tired = true; }
@@ -1543,7 +1548,7 @@ function stepDef(st, input){
   var ps = st.pick && (st.pick.phase === 'set' || st.pick.phase === 'go') ? st.off[st.pick.k] : null;
   if (ps) {
     var pdx = you.x - ps.x, pdy = you.y - ps.y, pd = Math.hypot(pdx, pdy) || 0.01, hit = pd < 2.5;
-    if (hit) { you.x = ps.x + pdx / pd * 2.5; you.y = ps.y + pdy / pd * 2.5; you.vx *= 0.8; you.vy *= 0.8; if (!st.pick.hit && Math.hypot(sx, sy) > 0.3) { st.pick.hit = true; st.events.push({ t: st.t, kind: 'bodied' }); } }
+    if (hit) { you.x = ps.x + pdx / pd * 2.5; you.y = ps.y + pdy / pd * 2.5; /* you come off his shoulder, not to a stop: what was going into him is gone and the rest carries you round */ var into = you.vx * pdx / pd + you.vy * pdy / pd; if (into < 0) { you.vx -= pdx / pd * into; you.vy -= pdy / pd * into; } you.vx *= 0.96; you.vy *= 0.96; if (!st.pick.hit && Math.hypot(sx, sy) > 0.3) { st.pick.hit = true; st.events.push({ t: st.t, kind: 'bodied' }); } }
   }
   for (var a2 = 0; a2 < 5; a2++) for (var c2 = 0; c2 < 5; c2++) if (!(ps && st.off[a2] === ps)) separate(st.off[a2], st.def[c2], 2.2);
   st.hist.push({ x: you.x, y: you.y }); if (st.hist.length > 120) st.hist.shift();
