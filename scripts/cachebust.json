@@ -3171,16 +3171,20 @@
       "sha": "260c8dc0bc33a527"
     },
     "putt/putt.js": {
-      "v": "156",
-      "sha": "4675ac45b8a7503f"
+      "v": "157",
+      "sha": "a702731cd7560283"
     },
     "putt/land.js": {
       "v": "37",
       "sha": "95e62624b1cb56ef"
     },
     "putt/hole3d.js": {
-      "v": "24",
-      "sha": "b79c934f7da72194"
+      "v": "25",
+      "sha": "abcf8dec4cc4e243"
+    },
+    "putt/cam3d.js": {
+      "v": "1",
+      "sha": "1cc4e8b975841dc1"
     },
     "putt/trip3d.js": {
       "v": "22",
@@ -3327,8 +3331,8 @@
       "sha": "616712e11bb4fca0"
     },
     "putt/clips.js": {
-      "v": "3",
-      "sha": "3be4d90ce0bc4423"
+      "v": "4",
+      "sha": "15443c6a084cc6bb"
     },
     "golfer3d.js": {
       "v": "54",

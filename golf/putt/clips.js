@@ -105,7 +105,8 @@ function paint(P, force){
   var S = state(), src = S && S.cv; if (!src || !src.width) return;
   var x = H.rx, W = H.rc.width, Hh = H.rc.height, k = Math.min(W / src.width, Hh / src.height), w = src.width * k, hh = src.height * k;
   x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0a1a12'; x.fillRect(0, 0, W, Hh);
-  x.imageSmoothingEnabled = k < 1; x.drawImage(src, (W - w) / 2, (Hh - hh) / 2, w, hh);
+  // the camera behind the ball draws the hole on a canvas of its own, under this one
+  var gl = P.v3 && P.v3.cam3 && window.RTT_PUTT_CAM && window.RTT_PUTT_CAM.canvas && window.RTT_PUTT_CAM.canvas(); x.imageSmoothingEnabled = k < 1; if (gl) x.drawImage(gl, (W - w) / 2, (Hh - hh) / 2, w, hh); x.drawImage(src, (W - w) / 2, (Hh - hh) / 2, w, hh);
   var u = Math.max(10, Math.round(Math.min(W, Hh) / 26)), bh = Math.round(u * 3.1), y = Hh - bh;
   var g = x.createLinearGradient(0, y - u, 0, Hh); g.addColorStop(0, 'rgba(6,16,11,0)'); g.addColorStop(0.35, 'rgba(6,16,11,.72)'); g.addColorStop(1, 'rgba(6,16,11,.9)');
   x.fillStyle = g; x.fillRect(0, y - u, W, bh + u);
@@ -142,7 +143,7 @@ function step(dt){
     // (a gap over a second is the tab put away or a stall, not a slow phone, so it is not counted)
     if (dt < 1000) slow = dt > 50 ? slow + dt : Math.max(0, slow - dt);
     if (slow > 1500){ kill('the page fell under 20 frames a second'); return; }
-    paint(P, false);
+    if (!(P.v3 && P.v3.cam3)) paint(P, false);   // else putt.js asks (frame), the moment the hole is drawn
     if (now - H.cur.t0 > MAX_PUTT_MS) stopPutt();
     else if (!moving){ if (!H.cur.endAt) H.cur.endAt = now; if (now - H.cur.endAt >= TAIL_MS || P.state === 'done') stopPutt(); }
     else if (H.cur.endAt) stopPutt();   // struck again inside the last one's tail
@@ -236,6 +237,6 @@ function boot(){
 if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
 
 // for checks: what is supported, and what this hole holds right now. Nothing on the page calls it.
-window.RTT_PUTT_CLIPS = { API_VERSION:1, on:function(){ return !!mime && !off; }, mime:function(){ return mime; }, why:function(){ return why; },
+window.RTT_PUTT_CLIPS = { API_VERSION:1, frame:function(P){ try{ if (H && H.cur && H.P === P) paint(P, false); }catch(e){} }, on:function(){ return !!mime && !off; }, mime:function(){ return mime; }, why:function(){ return why; },
   now:function(){ return H ? { putts:H.putts.map(function(c){ return { n:c.n, size:c.blob.size, ms:Math.round(c.ms) }; }), full:H.fullBlob ? H.fullBlob.size : 0, fullMs:Math.round(H.fullMs), done:H.done, sunk:!!H.sunk } : null; } };
 })();

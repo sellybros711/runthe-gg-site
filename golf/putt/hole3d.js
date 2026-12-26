@@ -39,7 +39,8 @@ function* steps(C, opt){
   var P = window.RTT_PUTT, M = P.M, ART = opt.art || P.ART, SK = P.SKIN, PX = window.PXHD, LAND = window.RTT_PUTT_LAND;
   var T = C.T, F = C.field, elev = opt.elev || 42;
   var D2R = Math.PI / 180, se = Math.sin(elev * D2R), ce = Math.cos(elev * D2R);
-  var SC = opt.scene || null;   // a scene with no course in it (a trail, or one prop): its own bounds and land
+  // opt.mesh (cam3d.js, the camera behind the ball): the same hole and land handed over as heights and voxels, never painted here
+  var MESH = opt.mesh || null, SC = opt.scene || null;   // a scene with no course in it (a trail, or one prop): its own bounds and land
   /* FINE (opt.fine): a picture painted on a finer grid (opt.art, a twelfth of a foot) so a hole reads as clearly as the
      golfer does. The textures keep their size in the world, not in pixels: the land's cells (ti, tj) stay a quarter foot,
      and the carpet's tufts and the water's glints are worked out on that cell (TR pixels across) with a glint one pixel
@@ -57,9 +58,10 @@ function* steps(C, opt){
   if (SC) b = SC.b.slice();
   if (opt.aspect && !SC){ var iw = Math.max.apply(null, pxs) - Math.min.apply(null, pxs) + 13, ih = (b[3] - b[1]) * se + zMax * ce, need = opt.aspect * iw - ih;
     if (need > 0){ var ext = Math.min(need / se, 40); b[1] -= ext * 0.55; b[3] += ext * 0.45; } }
+  if (MESH) b = [b[0] - MESH.grow[0], b[1] - MESH.grow[1], b[2] + MESH.grow[2], b[3] + MESH.grow[3]];
   var W = Math.floor((b[2] - b[0]) / ART) + 1, Hh = Math.ceil(((b[3] - b[1]) * se + zMax * ce) / ART) + 4;
   var oy = zMax * ce / ART + 2 - b[1] * se / ART;
-  var S = new PX.Sprite(W, Hh), Z = new Float32Array(W * Hh).fill(-1e9);
+  var S = MESH ? null : new PX.Sprite(W, Hh), Z = MESH ? null : new Float32Array(W * Hh).fill(-1e9);
   /* THE CONSOLE PASS (opt.fx). The height of every pixel's surface and a top-down height map of the whole
      scene are kept while it is built, so once it is painted the sun can cast real shadows across it, the
      corners can darken where things meet, the far land can sit in haze and the whole picture can be graded.
@@ -93,7 +95,7 @@ function* steps(C, opt){
   }
 
   // ---- the distance to the rail, worked out once on the ground grid rather than at every question
-  var st = SC || FINE ? ART : ART / 2, GX = Math.round((b[2] - b[0]) / st) + 1, GY = Math.round((b[3] - b[1]) / st) + 1, GY0 = GY;
+  var st = SC || FINE || MESH ? ART : ART / 2, GX = Math.round((b[2] - b[0]) / st) + 1, GY = Math.round((b[3] - b[1]) / st) + 1, GY0 = GY;
   var SD = new Float32Array(GX * GY), Q = C.poly;
   // the signed distance to the course's outline: the union of its rooms, so a mouth between two is open
   var PS = C.polys || [Q], ED = C.edges;
@@ -138,7 +140,7 @@ function* steps(C, opt){
   } if ((j & 15) === 15) yield; }
   function gzI(i, j){ return GZ[Math.max(0, Math.min(GY - 1, j)) * GX + Math.max(0, Math.min(GX - 1, i))]; }
   function gz(x, y){ return gzI(Math.round((x - b[0]) / st), Math.round((y - b[1]) / st)); }
-  for (j = 0; j < GYG; j++){ if ((j & 15) === 15) yield; for (i = 0; i < GX; i++){
+  if (!MESH) for (j = 0; j < GYG; j++){ if ((j & 15) === 15) yield; for (i = 0; i < GX; i++){
     x = b[0] + i * st; y = b[1] + j * st; var kk = j * GX + i, z = GZ[kk], mm = GM[kk], zs = gzI(i, j + 1);
     var zx = (gzI(i + 1, j) - gzI(i - 1, j)) / (2 * st), zy = (gzI(i, j + 1) - gzI(i, j - 1)) / (2 * st);
     var terr = typeof mm === 'string' && mm.charAt(0) === 't';
@@ -158,6 +160,7 @@ function* steps(C, opt){
   // a generator, so a big solid is built a few rows a step (the owner, 2026-10-18: a whole solid in one step held a phone's
   // frame for 300 ms while a hole was rendered ahead during a walk). The voxels and their order are exactly as before.
   function* emit(A, nx, ny, nz, x0, y0, z0, sv){
+    if (MESH) return yield* MESH.solid(A, nx, ny, nz, x0, y0, z0, sv);
     var id = function(i, j, k){ return (k * ny + j) * nx + i; };
     var occ = function(i, j, k){ return i >= 0 && j >= 0 && k >= 0 && i < nx && j < ny && k < nz && A[id(i, j, k)] ? 1 : 0; };
     for (var k = 0; k < nz; k++) for (var j = 0; j < ny; j++){ if ((j & 3) === 3) yield; for (var i = 0; i < nx; i++){
@@ -177,14 +180,14 @@ function* steps(C, opt){
   function solid(){ var a = arguments; JOBS.push(function(){ return solidNow.apply(null, a); }); }
   function vox(){ var a = arguments; JOBS.push(function(){ return voxNow.apply(null, a); }); }
   function* solidNow(x0, y0, z0, x1, y1, z1, fn, sv){
-    sv = sv || ART / 2; if (FINE && sv > ART * 0.7) sv = ART * 0.7;
+    sv = sv || ART / 2; if (FINE && sv > ART * 0.7) sv = ART * 0.7; if (MESH) sv = MESH.sv(sv, x0, y0, z0, x1, y1, z1);
     var nx = Math.ceil((x1 - x0) / sv) + 1, ny = Math.ceil((y1 - y0) / sv) + 1, nz = Math.ceil((z1 - z0) / sv) + 1, A = new Array(nx * ny * nz);
     for (var k = 0; k < nz; k++){ for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) A[(k * ny + j) * nx + i] = fn(x0 + i * sv, y0 + j * sv, z0 + k * sv); yield; }
     yield* emit(A, nx, ny, nz, x0, y0, z0, sv);
   }
   // vox(box, draw): draw(set) writes voxels itself, so a tree is the cost of its branches rather than its box.
   function* voxNow(x0, y0, z0, x1, y1, z1, draw, sv){
-    sv = sv || ART / 2; if (FINE && sv > ART * 0.7) sv = ART * 0.7;
+    sv = sv || ART / 2; if (FINE && sv > ART * 0.7) sv = ART * 0.7; if (MESH) sv = MESH.sv(sv, x0, y0, z0, x1, y1, z1);
     var nx = Math.ceil((x1 - x0) / sv) + 1, ny = Math.ceil((y1 - y0) / sv) + 1, nz = Math.ceil((z1 - z0) / sv) + 1, A = new Array(nx * ny * nz);
     var set = function(x, y, z, c){ var i = Math.round((x - x0) / sv), j = Math.round((y - y0) / sv), k = Math.round((z - z0) / sv);
       if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) return; A[(k * ny + j) * nx + i] = c; };
@@ -222,6 +225,7 @@ function* steps(C, opt){
     });
   }
   if (LD && LD.build) LD.build(B);
+  if (MESH) JOBS.push(function(){ return (function*(){ MESH.course = true; })(); });   // what is queued from here on is the hole's own
   (C.bumpers || []).forEach(function(u){ prop(u.x, u.y, u.r * 1.05, u.skin, base(u.x, u.y) - 0.1); });
   function inTri3(P, x, y){ var sg = 0; for (var i = 0; i < 3; i++){ var a = P[i], b = P[(i + 1) % 3], c = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]); sg += c > 0 ? 1 : c < 0 ? -1 : 0; } return Math.abs(sg) === 3; }
   (C.blocks || []).forEach(function(rc){ var fn = SK[rc.skin] || SK.stone, h = rc.tri ? 1.9 : rc.low ? 0.7 : 1.5, zb = CARP;   // a jelly hedge (Jellara) stands low
@@ -262,9 +266,9 @@ function* steps(C, opt){
   for (var jb = 0; jb < JOBS.length; jb++){ var gj = JOBS[jb](); while (!gj.next().done) yield; yield; }
   // ---- paint, with the theme's colours on the golfer's ramps
   var R = PX.ramp, h3 = P.hash3;
-  var y0 = 0; while (y0 < Hh - 1 && S.g[y0].every(function(c){ return !c; })) y0++;
+  var y0 = 0; if (!MESH) while (y0 < Hh - 1 && S.g[y0].every(function(c){ return !c; })) y0++;
   if (y0 > 0){ S.g = S.g.slice(y0); S.H = Hh - y0; }
-  var cv = document.createElement('canvas'); cv.width = W; cv.height = Hh - y0; var ctx = cv.getContext('2d');
+  var cv = document.createElement('canvas'); cv.width = MESH ? 1 : W; cv.height = MESH ? 1 : Hh - y0; var ctx = cv.getContext('2d');
   if (!(SC && SC.noGround)){ ctx.fillStyle = (LD && LD.bg) || T.bg; ctx.fillRect(0, 0, W, Hh); }
   var rampOf = function(c, x, y){
     var n = h3(c.ti || x, c.tj || y, 3), m = c.m;
@@ -286,6 +290,7 @@ function* steps(C, opt){
       return R(n1 < tt[3] ? (n2 < 0.5 ? tt[1] : tt[2]) : tt[0]); }
     return '#ff00ff';
   };
+  if (MESH) return yield* MESH.done({ C:C, T:T, M:M, P:P, R:R, LD:LD, F:F, b:b, st:st, GX:GX, GY:GY, GZ:GZ, GM:GM, GE:GE, SD:SD, TCELL:TCELL, K:K, CARP:CARP, RAIL:RAIL, RW:RW, TZ:TZ, surf:surf, railTier:railTier, rampOf:rampOf, mill:mill, lights:LIGHTS });
   /* THE PAINT IS PXHD's Sprite.paint, done here into one pixel buffer rather than a fillRect a pixel. It is the
      same rules in the same order (a tone off the normal against the light, a contact shadow under a part with
      another in front of it, the inner contour, the soft outline one pixel inside the silhouette), asked once a
