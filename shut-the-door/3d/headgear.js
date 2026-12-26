@@ -16,6 +16,8 @@
  * (wornShade) to darken the skin where the shell meets it and under the brim.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { oneMesh } from './gfx.js?v=5';
 
 const NP = 96, NT = 72;                 // the map: phi bins over a turn, theta bins over a half turn
 const TAU = Math.PI * 2, D = Math.PI / 180;
@@ -170,7 +172,18 @@ export function wornShell(head, edge, opts) {
   const c0 = crown(head.map), c1 = crown(smooth);
   const rad = (m, c, ph, th) => { const k = Math.min(1, th / (12 * D)); return c + (radiusAt(m, ph, th) - c) * k * k * (3 - 2 * k); };
   const inner = (ph, th) => dirOf(ph, th).multiplyScalar(rad(head.map, c0, ph, th) + pad);
-  const outer = (ph, th) => dirOf(ph, th).multiplyScalar(Math.max(rad(smooth, c1, ph, th) + pad + thick, rad(head.map, c0, ph, th) + pad + thick * 0.6));
+  // (opts.bulge(ph, th): metres more, where the shell is molded out: a batting helmet's cup over the ear)
+  const outer = (ph, th) => dirOf(ph, th).multiplyScalar(Math.max(rad(smooth, c1, ph, th) + pad + thick, rad(head.map, c0, ph, th) + pad + thick * 0.6) + (opts.bulge ? opts.bulge(ph, th) : 0));
+  // THE LINER (opts.liner: { wall, depth, pads }). A hard hat is bigger than the head in it: the shell
+  // stands thick off the padding's face all round, the shell itself is only wall metres of it, and the
+  // rest is air with foam pads across it. So under the rim there is a cavity depth (radians up from the
+  // rim) deep: the shell's own inside, the thin comfort liner on the head (the padding's face, where it
+  // always was: what rests on the head and what check-fit measures has not moved), and the pads, blocks
+  // of foam from the liner out to the shell, each [phi, half width (degrees), from, to (radians up from
+  // the rim)]. Without it the padding's face ran out to the shell at the rim, and a helmet read as
+  // painted on the skull (the owner, 2026-12-26: "so tight on the faces and there is no padding")
+  const LN = opts.liner || null;
+  const wallAt = (ph, th) => { const q = outer(ph, th); return q.multiplyScalar(1 - (LN ? LN.wall : 0) / q.length()); };
   const SP = opts.segPhi ?? 72, ST = opts.segTheta ?? 30;
   const surf = (fn, shrink) => {
     const pos = [], idx = [];
@@ -184,18 +197,62 @@ export function wornShell(head, edge, opts) {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    // the surface closes on itself down the back of the head (the first and last column are one line)
+    // and at the crown (the first row is one point): the normals there are made one, or the gloss shows
+    // the join as a crease down the back of a helmet and a star on its top
+    const nr = g.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3();
+    for (let j = 0; j <= ST; j++) {
+      const i0 = j * (SP + 1), i1 = i0 + SP;
+      a.fromBufferAttribute(nr, i0).add(b.fromBufferAttribute(nr, i1)).normalize();
+      nr.setXYZ(i0, a.x, a.y, a.z); nr.setXYZ(i1, a.x, a.y, a.z);
+    }
+    a.set(0, 0, 0);
+    for (let i = 0; i <= SP; i++) a.add(b.fromBufferAttribute(nr, i));
+    a.normalize();
+    for (let i = 0; i <= SP; i++) nr.setXYZ(i, a.x, a.y, a.z);
     return g;
   };
   const group = new THREE.Group();
   opts.mat.side = THREE.DoubleSide; opts.padMat.side = THREE.DoubleSide;
   const shellMesh = new THREE.Mesh(surf(outer, 0), opts.mat);
-  const padMesh = new THREE.Mesh(surf(inner, 0), opts.padMat);
+  let padGeo = surf(inner, 0);
+  if (LN) {
+    const parts = [padGeo.toNonIndexed()];
+    // the shell's inside, from the rim up the cavity, and the cavity's roof across to the liner
+    {
+      const pos = [], idx = [];
+      for (let i = 0; i <= SP; i++) {
+        const ph = -Math.PI + (TAU * i) / SP, th = edge(ph), up = Math.max(1e-3, th - LN.depth);
+        for (const q of [wallAt(ph, th), wallAt(ph, up), inner(ph, up)]) pos.push(q.x, q.y, q.z);
+      }
+      for (let i = 0; i < SP; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k, b = a + 1, c = a + 3, d = c + 1; idx.push(a, b, c, b, d, c); }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+      parts.push(g.toNonIndexed());
+    }
+    for (const [phDeg, halfDeg, from, to] of LN.pads) {
+      const S = (u, v) => { const ph = (phDeg - halfDeg + 2 * halfDeg * u) * D; return inner(ph, Math.max(1e-3, edge(ph) - from - (to - from) * v)); };
+      const B = thickSheet(S, (u, v, q) => { const ph = (phDeg - halfDeg + 2 * halfDeg * u) * D; return wallAt(ph, Math.max(1e-3, edge(ph) - from - (to - from) * v)).sub(q); }, 10, 4);
+      for (const g of [B.outer, B.inner, B.walls]) parts.push(g.toNonIndexed());
+    }
+    // (a shade a vertex: the liner and the cavity dark, the pads the foam's own grey, so a pad is seen as
+    // a pad in the shade under the rim; the material multiplies it, opts.padMat with vertexColors)
+    parts.forEach((g, k) => {
+      for (const a of Object.keys(g.attributes)) if (a !== 'position') g.deleteAttribute(a);
+      const c = k < 2 ? 0.3 : 1, col = new Float32Array(g.attributes.position.count * 3).fill(c);
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    });
+    padGeo = mergeGeometries(parts);
+    padGeo.computeVertexNormals();
+  }
+  const padMesh = new THREE.Mesh(padGeo, opts.padMat);
   // the rim: a rolled band from the padding's edge round to the shell's edge
   const pos = [], idx = [];
   const ROLL = 5;
   for (let i = 0; i <= SP; i++) {
     const ph = -Math.PI + (TAU * i) / SP, th = edge(ph);
-    const a = inner(ph, th), b = outer(ph, th);
+    // (with a liner the rim is the shell's own edge, its wall thick; without, it joins the padding to the shell)
+    const a = LN ? wallAt(ph, th) : inner(ph, th), b = outer(ph, th);
     const down = dirOf(ph, th + 0.02).sub(dirOf(ph, th)).normalize();
     for (let k = 0; k <= ROLL; k++) {
       const s = k / ROLL, q = a.clone().lerp(b, s).addScaledVector(down, Math.sin(s * Math.PI) * (opts.roll ?? 0.004));
@@ -208,7 +265,8 @@ export function wornShell(head, edge, opts) {
   }
   const rg = new THREE.BufferGeometry();
   rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setIndex(idx); rg.computeVertexNormals();
-  const rimMat = opts.mat.clone(); rimMat.side = THREE.DoubleSide;
+  // (the rolled edge: the shell's own material, or an edge trim of its own, opts.rimMat)
+  const rimMat = opts.rimMat || opts.mat.clone(); rimMat.side = THREE.DoubleSide;
   const rim = new THREE.Mesh(rg, rimMat);
   for (const m of [shellMesh, padMesh, rim]) { m.castShadow = true; m.receiveShadow = true; group.add(m); }
   // what rests on the head: the padding's vertices (not the pole, not the very edge)
@@ -381,12 +439,27 @@ function thickSheet(S, inward, NU, NV) {
     vents over the crown, a short stiff bill, and when jaw is set the jaw guard on the flap. */
 export function battingHelmet(head, color, flapSide, opts = {}) {
   const L = landmarks(head);
-  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08 });
-  const padMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.95 });
+  // a hard shell under a clear coat: its own colour deep, the sun a tight highlight on it. The sky's
+  // reflection is held down (envMapIntensity): at full strength a red helmet read as pink plastic
+  // (the owner, 2026-12-25: "the helmet looks off and unrealistic"), and its edge light is low (userData.rim)
+  // (a satin finish, as most big league helmets are now: a full mirror gloss turned every face seen edge
+  // on, the bill's top above all, to the sky's white)
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.4, clearcoat: 0.65, clearcoatRoughness: 0.22, envMapIntensity: 0.38 });
+  mat.userData.rim = 0.35;
+  const padMat = new THREE.MeshStandardMaterial({ color: 0x3c3e42, roughness: 0.95, vertexColors: true });
+  padMat.userData.rim = 0.1;
   const dark = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.9 });
+  // the black rubber bead a helmet's edge is finished with, all the way round the rim
+  const trim = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.55 });
+  trim.userData.rim = 0.3;
   // the rim's height round the head: 9 mm over the brows at the front, down to just under the ear's
   // middle at the back (over the occipital bulge); the flap side down over the ear to the jaw
   // hinge, the other side up round the top of the ear
+  // (THE RIM'S LINE IS NOT TO MOVE WITHOUT A FULL check-fit. The padding's face is sampled along it
+  // (wornShell fit: theta = edge * j / ST), so a new line samples new places. Round 4 tried 5 mm over the
+  // brows and level to the temples: the new samples found the padding 6.7 mm into Aaron Judge's head at
+  // one frame of a ground ball swing (limit 3), a place the old samples never looked. The line went back;
+  // the bigger shell stands lower over the brow by itself)
   const yF = L.yBrow + 0.009, yB = L.earY - 0.012;
   const flapAt = (ph) => (flapSide < 0 ? ph < 0 : ph > 0);
   const edge = rimAtHeights(head, (ph) => {
@@ -397,38 +470,59 @@ export function battingHelmet(head, color, flapSide, opts = {}) {
     return y;
   });
   const front = edge(0);
-  const sh = wornShell(head, edge, { mat, padMat, thick: 0.015, smooth: 120 });
+  // THE SIZE (round 4, the owner: "so tight on the faces and there is no padding between the head and
+  // helmet"): the shell's outside stands 18 mm off the padding's face, 21 off the skin, all round, and
+  // over the flap side's ear it is molded out a further 12 into a cup. The shell itself is 4 mm of
+  // that; the rest is the liner (wornShell): the cavity under the rim and the foam pads across it, at
+  // the brow, the temples, behind the ears, the nape and inside the flap
+  const eS = flapSide < 0 ? -1 : 1, earDeg = L.earPh / D;
+  const bulge = (ph, th) => (flapAt(ph) ? 0.012 * gauss(Math.abs(ph) - L.earPh, 32 * D) * THREE.MathUtils.clamp((th - edge(0) * 0.75) / 0.35, 0, 1) : 0);
+  const pads = [[0, 34, 0.05, 0.27], [-62, 12, 0.05, 0.27], [62, 12, 0.05, 0.27], [-eS * 122, 15, 0.05, 0.27], [eS * 140, 10, 0.05, 0.27], [-166, 12, 0.05, 0.27], [166, 12, 0.05, 0.27],
+    [eS * earDeg, 24, 0.1, 0.5]];
+  const sh = wornShell(head, edge, { mat, padMat, rimMat: trim, thick: 0.018, roll: 0.0025, smooth: 120, bulge, liner: { wall: 0.004, depth: 0.32, pads } });
   const g = sh.group;
   const onOuter = (ph, th, lift = 0.0006) => { const q = sh.outer(ph, th); return q.addScaledVector(q.clone().normalize(), lift); };
   // vents: dark slots lying on the crown (two over the brow, two behind, one each side at the back)
+  const slots = [], lips = [];
   for (const [phDeg, thK, len, wid] of [[-14, 0.32, 0.034, 0.008], [14, 0.32, 0.034, 0.008], [-24, 0.72, 0.03, 0.007], [24, 0.72, 0.03, 0.007], [-160, 0.62, 0.026, 0.007], [160, 0.62, 0.026, 0.007]]) {
     const ph = phDeg * D, th = front * thK;
     const at = onOuter(ph, th), ahead = onOuter(ph, th - 0.05);
     const n = at.clone().normalize(), along = ahead.sub(at).normalize();
     const side = new THREE.Vector3().crossVectors(n, along).normalize();
     const v = new THREE.Mesh(new THREE.CircleGeometry(1, 16), dark);
-    v.matrix.makeBasis(side.multiplyScalar(wid / 2), along.multiplyScalar(len / 2), n).setPosition(at);
+    v.matrix.makeBasis(side.clone().multiplyScalar(wid / 2), along.clone().multiplyScalar(len / 2), n).setPosition(at);
     v.matrixAutoUpdate = false;
-    g.add(v);
+    slots.push(v);
+    // (its molded lip: a raised ring round the slot in the shell's own gloss, so it is a hole, not a mark)
+    const lipV = new THREE.Mesh(new THREE.TorusGeometry(1, 0.16, 5, 20), mat);
+    lipV.matrix.makeBasis(side.clone().multiplyScalar(wid / 2 + 0.0012), along.clone().multiplyScalar(len / 2 + 0.0012), n.clone().multiplyScalar(0.004)).setPosition(at);
+    lipV.matrixAutoUpdate = false;
+    lips.push(lipV);
   }
   // the ear hole in the flap
   const ePh = (flapSide < 0 ? -1 : 1) * L.earPh;
   const hp = onOuter(ePh, thetaAtY(head, ePh, L.earY), 0.0008);
   const hole = new THREE.Mesh(new THREE.CircleGeometry(0.0095, 16), dark);
-  hole.position.copy(hp); hole.lookAt(hp.clone().add(hp.clone().normalize())); g.add(hole);
+  hole.position.copy(hp); hole.lookAt(hp.clone().add(hp.clone().normalize()));
+  // (every slot and the ear hole one mesh, every lip another: two draws where there were thirteen)
+  slots.push(hole);
+  g.add(oneMesh(slots, dark), oneMesh(lips, mat));
   // the bill: a stiff molded visor from the shell's front edge, a little down, the sides curving
   // down with the shell, 6 mm thick, dark underneath (it was a thin plate with a ragged edge)
   {
-    const PH = 52 * D, T = 0.006, droop = 17 * D;
+    // (round 3: 5.2 cm at its middle and 12 degrees down, as a real one, where 4 cm at 17 read as a shelf
+    // over his eyes; it leaves the shell a little above the rim, so its top runs out of the dome, and it
+    // thins from 4.5 mm at the shell to 2 at its edge, the edge itself rounded by the trim's bead)
+    const PH = 54 * D, T = 0.0045, droop = 12 * D;
     const S = (u, v) => {
       const ph = -PH + 2 * PH * u, c = Math.cos(ph / PH * Math.PI / 2);
-      const base = sh.outer(ph, edge(ph) - 0.02).multiplyScalar(0.99);
-      const len = 0.004 + 0.04 * Math.pow(c, 0.9);
+      const base = sh.outer(ph, edge(ph) - 0.05).multiplyScalar(0.992);
+      const len = 0.004 + 0.052 * Math.pow(c, 0.8);
       const out = new THREE.Vector3(Math.sin(ph) * Math.cos(droop), -Math.sin(droop) - 0.35 * (1 - c), Math.cos(ph) * Math.cos(droop)).normalize();
-      return base.addScaledVector(out, len * v).add(new THREE.Vector3(0, -0.008 * v * v, 0));
+      return base.addScaledVector(out, len * v).add(new THREE.Vector3(0, -0.006 * v * v, 0));
     };
-    const B = thickSheet(S, () => new THREE.Vector3(0, -T, 0), 40, 6);
-    const top = new THREE.Mesh(B.outer, mat), under = new THREE.Mesh(B.inner, dark), lip = new THREE.Mesh(B.walls, mat);
+    const B = thickSheet(S, (u, v) => new THREE.Vector3(0, -T * (1 - 0.58 * v), 0), 40, 8);
+    const top = new THREE.Mesh(B.outer, mat), under = new THREE.Mesh(B.inner, dark), lip = new THREE.Mesh(B.walls, trim);
     for (const m of [top, under, lip]) { m.name = 'bill'; m.castShadow = true; g.add(m); }
   }
   if (opts.jaw) {
@@ -616,9 +710,13 @@ function faceCage(head, L, metal, padMat, opts) {
     frame on the face, a throat guard hanging from the chin bar. */
 export function catcherHelmet(head, color) {
   const L = landmarks(head);
-  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.15 });
-  const padMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.95 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.45, metalness: 0.6 });
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.07, envMapIntensity: 0.55 });
+  mat.userData.rim = 0.4;
+  const padMat = new THREE.MeshStandardMaterial({ color: 0x3c3e42, roughness: 0.95, vertexColors: true });
+  padMat.userData.rim = 0.1;
+  // (the cage: powder coated steel, a dull sheen on each bar)
+  const metal = new THREE.MeshStandardMaterial({ color: 0x1c1c1f, roughness: 0.38, metalness: 0.75, envMapIntensity: 0.8 });
+  metal.userData.rim = 0.25;
   // open at the face (to 6 mm over the brows), down past the ears to the jaw at the sides
   const sstep = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   // (at the back it comes up to the ear's middle, clear of the nape as the head tips back)
@@ -627,9 +725,14 @@ export function catcherHelmet(head, color) {
     const a = Math.abs(ph);
     return yF + (yLow - yF) * sstep(54 * D, 88 * D, a) + (yBack - yLow) * sstep(96 * D, 132 * D, a);
   });
-  const sh = wornShell(head, edge, { mat, padMat, thick: 0.016, smooth: 120 });
+  // (sized as the batting helmet is, round 4: 20 mm of shell and liner over the padding's face, the
+  // cavity under its rim and the pads across it)
+  const sh = wornShell(head, edge, { mat, padMat, thick: 0.02, smooth: 120,
+    liner: { wall: 0.004, depth: 0.3, pads: [[0, 30, 0.05, 0.25], [-60, 12, 0.05, 0.25], [60, 12, 0.05, 0.25], [-125, 15, 0.05, 0.25], [125, 15, 0.05, 0.25], [-166, 12, 0.05, 0.25], [166, 12, 0.05, 0.25]] } });
   const g = sh.group;
-  const cage = faceCage(head, L, metal, padMat, { top: edge(0), chin: L.earBot - 0.055, half: 58 * D, noseClr: 0.032, frameClr: 0.004, bar: 0.0052 });
+  // (the cage's own pads: a plain dark foam, the liner's material shades by vertex)
+  const cagePad = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.95 });
+  const cage = faceCage(head, L, metal, cagePad, { top: edge(0), chin: L.earBot - 0.055, half: 58 * D, noseClr: 0.032, frameClr: 0.004, bar: 0.0052 });
   g.add(cage.group);
   // the throat guard: hangs from the cage's bottom bar
   const tgAt = cage.at(0, cage.bottom, 0.012);
@@ -647,7 +750,12 @@ export function catcherHelmet(head, color) {
     the crown on the head (higher at the front panels), a curved brim. */
 export function cap(head, color, opts = {}) {
   const L = landmarks(head);
-  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.85, sheen: 1, sheenRoughness: 0.7, sheenColor: new THREE.Color(color).multiplyScalar(0.5) });
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.85, sheen: 1, sheenRoughness: 0.7, sheenColor: new THREE.Color(color).multiplyScalar(0.5), envMapIntensity: 0.4 });
+  mat.userData.rim = 0.2;
+  // the bill's own cloth: no sheen and next to no edge light. Seen along its flat top the sheen and the
+  // rim lit the whole bill grey (round 2)
+  const billMat = new THREE.MeshStandardMaterial({ color, roughness: 0.92, envMapIntensity: 0.25 });
+  billMat.userData.rim = 0.05;
   const padMat = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.95 });
   // the band: at the hair line 3 cm over the brows at the front, level round the head over the ears,
   // a little lower at the back
@@ -684,7 +792,9 @@ export function cap(head, color, opts = {}) {
     pts.push([base, tip]);
     under.push([base.clone().add(new THREE.Vector3(0, -0.003, 0)), tip.clone().add(new THREE.Vector3(0, -0.003, 0))]);
   }
-  g.add(strip(pts, mat), strip(under, new THREE.MeshStandardMaterial({ color: 0x1a2228, roughness: 0.9 })));
+  const underMat = new THREE.MeshStandardMaterial({ color: 0x1a2228, roughness: 0.9, envMapIntensity: 0.25 });
+  underMat.userData.rim = 0.05;
+  g.add(strip(pts, billMat), strip(under, underMat));
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   g.userData.fit = sh.fit;
   g.userData.edge = edge;

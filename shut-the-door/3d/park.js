@@ -2,17 +2,21 @@
  * Shared by the game (stage.js) and the lab (lab/scene.js).
  */
 import * as THREE from 'three';
-import { buildField } from './field.js?v=23';
-import { buildStands } from './stands.js?v=33';
+import { buildField } from './field.js?v=31';
+import { buildStands } from './stands.js?v=41';
 import { P, FT, smooth } from './units.js?v=1';
-import { crowdLight } from './crowd.js?v=9';
+import { crowdLight } from './crowd.js?v=17';
+import { classify, sky, SKY, LIGHT, MOOD, onMood } from './gfx.js?v=5';
 
 export function makeRenderer(canvas, maxDpr = 2) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.AgXToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  // ACES filmic, here and in the post chain (gfx.js Post: the same fit), so a device with the chain
+  // and one without it get the same curve
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.95;
+  classify(renderer);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   return renderer;
@@ -34,13 +38,19 @@ export function webglAvailable() {
 export const SUN = { u: 0.352, el: 15, az: THREE.MathUtils.degToRad(-22), lift: 22 };
 SUN.envRot = (SUN.u - 0.5) * Math.PI * 2 - SUN.az;
 
-function addSun(scene) {
+/* A tower bank's direction from the plate (world, to the light): th degrees round from centre field
+   (toward first base positive), d feet out, h feet up. ballpark.js PARK.towers stands them there. */
+const towerDir = (th, d, h) => { const a = THREE.MathUtils.degToRad(th); return new THREE.Vector3(-Math.sin(a) * d, h, Math.cos(a) * d).normalize(); };
+/* THE NIGHT'S LIGHTS: the first base side's upper deck bank is the key (it throws the shadow map's
+   shadow), the left field bank the fill, from the front, lifted a little so it reaches under a helmet's bill. */
+const NIGHT = { key: towerDir(84, 233, 175), fill: towerDir(-38, 415, 215) };
+
+function addSun(scene, renderer) {
   // the HDRI's sun is low (15 degrees); the key light is raised for a hard mid afternoon light
   const el = THREE.MathUtils.degToRad(SUN.el + SUN.lift);
   const d = new THREE.Vector3(Math.cos(SUN.az) * Math.cos(el), Math.sin(el), Math.sin(SUN.az) * Math.cos(el));
   SUN.dir = d;
   const sun = new THREE.DirectionalLight(0xffdcb8, 5.0);
-  sun.position.copy(d).multiplyScalar(40);
   sun.target.position.set(0, 0, -0.6);
   sun.castShadow = true;
   const S = 4.2;
@@ -49,17 +59,38 @@ function addSun(scene) {
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
   sun.shadow.radius = 3;
-  scene.add(sun, sun.target);
-  crowdLight(d);
-  scene.add(new THREE.HemisphereLight(0xbcd2ff, 0x5a4a35, 0.25));
+  // a second light with no shadow: by day the ground's warm bounce into the shade, at night the other bank
+  // (a hemisphere light turned to face where the fill comes from, its far side black: a soft wrapped
+  // light with no highlight of its own, a few operations a pixel where a second directional light cost
+  // the whole lit shader again on every pixel, 7% of the set's frame and 20% of the broadcast's, round 2.
+  // The sky's hemisphere goes in first: the bodies' rim reads the first one's colour, gfx.js)
+  const hemi = new THREE.HemisphereLight(0xbcd2ff, 0x5a4a35, 0.45);
+  const fill = new THREE.HemisphereLight(0xffe9cf, 0x000000, 0.5);
+  scene.add(sun, sun.target, hemi, fill);
+  // (the sky's fill, a little up with the filmic curve: its toe is deeper, and a shade must never go to black)
+  onMood((night) => {
+    const key = night ? NIGHT.key : d, fd = night ? NIGHT.fill : new THREE.Vector3(-d.x, 0.35, -d.z).normalize();
+    sun.position.copy(key).multiplyScalar(40);
+    sun.color.set(night ? 0xf4f7ff : 0xffdcb8); sun.intensity = night ? 3.4 : 5.0;
+    fill.position.copy(fd);
+    fill.color.set(night ? 0xf1f5ff : 0xffe9cf); fill.intensity = night ? 2.3 : 0.5;
+    hemi.color.set(night ? 0xa9b8dc : 0xbcd2ff); hemi.groundColor.set(night ? 0x26301f : 0x5a4a35); hemi.intensity = night ? 0.24 : 0.45;
+    LIGHT.dir.copy(key);
+    LIGHT.tails = night ? [[key.clone(), 0.62], [fd.clone(), 0.42]] : [[key.clone(), 1]];
+    crowdLight(key, night ? 0.36 : 1);
+    scene.environmentIntensity = night ? 0.14 : 0.7;
+    if (scene.fog) { scene.fog.color.set(night ? 0x05080f : SKY.haze.getHex()); scene.fog.near = night ? 140 : 80; scene.fog.far = night ? 900 : 520; }
+    if (renderer) renderer.toneMappingExposure = night ? 1.05 : 0.95;
+  });
 }
 
 /** The park itself, which needs nothing from the network but its small textures. */
 export function buildPark(scene, renderer) {
-  scene.background = new THREE.Color(0x8fa6bf);
-  scene.backgroundRotation.y = SUN.envRot;
-  scene.fog = new THREE.Fog(0xb9c2c8, 90, 420);
-  addSun(scene);
+  // the air: the far stands and the outfield fade into the sky's own horizon (gfx.js SKY)
+  scene.background = null;
+  scene.fog = new THREE.Fog(SKY.haze.getHex(), 80, 520);
+  addSun(scene, renderer);
+  sky(scene, SUN.dir);
   const tex = new THREE.TextureLoader();
   buildField(scene, tex, renderer);
   return { stands: buildStands(scene, tex, renderer) };
@@ -71,7 +102,7 @@ export function lightFrom(scene, renderer, env) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromEquirectangular(env).texture;
   scene.environmentRotation.y = SUN.envRot;
-  scene.environmentIntensity = 0.45;
+  scene.environmentIntensity = MOOD.night ? 0.14 : 0.7;
   pmrem.dispose();
 }
 

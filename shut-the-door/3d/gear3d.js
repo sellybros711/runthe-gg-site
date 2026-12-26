@@ -2,23 +2,48 @@
    mitt, the ball. Each is modelled facing +z (the way a body faces in its bind pose), sized in
    metres. The headgear is built for each head in headgear.js. */
 import * as THREE from 'three';
+import { oneMesh } from './gfx.js?v=5';
 
 const IN = 0.0254;
 
+/* The bat's grain: maple's long straight lines down the barrel, a few darker, drawn once (seeded). */
+let grainT = null;
+function grain() {
+  if (grainT) return grainT;
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f4efe6'; g.fillRect(0, 0, 128, 64);
+  let s = 77; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 70; i++) {
+    const x = r() * 128, w = 0.4 + r() * 1.6, a = 0.05 + r() * 0.16;
+    g.fillStyle = `rgba(${90 + Math.floor(r() * 40)},${58 + Math.floor(r() * 30)},${30 + Math.floor(r() * 20)},${a.toFixed(3)})`;
+    g.fillRect(x, 0, w, 64); if (x + w > 128) g.fillRect(x - 128, 0, w, 64);
+  }
+  grainT = new THREE.CanvasTexture(c);
+  grainT.colorSpace = THREE.SRGBColorSpace; grainT.wrapS = grainT.wrapT = THREE.RepeatWrapping; grainT.anisotropy = 4;
+  return grainT;
+}
+
 export function bat(woodMap) {
   // a 34 inch maple bat: knob, 0.95 in handle, taper, 2.6 in barrel, cupped end
-  const prof = [[0, 0], [0.62, 0], [0.66, 0.15], [0.56, 0.32], [0.47, 0.42], [0.47, 9], [0.5, 13], [0.62, 17], [0.9, 21], [1.18, 24],
+  const prof = [[0, 0], [0.62, 0], [0.66, 0.15], [0.56, 0.32], [0.47, 0.42], [0.47, 9], [0.48, 10.5], [0.49, 12], [0.5, 13], [0.53, 14.5], [0.57, 16], [0.62, 17], [0.68, 18], [0.9, 21], [1.0, 22], [1.03, 22.4], [1.07, 22.8], [1.18, 24],
     [1.28, 27], [1.3, 31], [1.3, 33.4], [1.2, 33.85], [0.9, 34], [0, 34]].map(([r, y]) => new THREE.Vector2(r * IN, y * IN));
   const g = new THREE.LatheGeometry(prof, 24);
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xc89a62, roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.25, map: woodMap ?? null });
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xc89a62, roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.25, map: woodMap ?? grain() });
   const mesh = new THREE.Mesh(g, m);
   mesh.castShadow = true;
   // a darker barrel end and a grip wrap, as colour on the geometry
   const col = new Float32Array(g.attributes.position.count * 3);
   for (let i = 0; i < g.attributes.position.count; i++) {
     const y = g.attributes.position.getY(i) / IN;
-    const c = y < 0.5 ? 0.25 : y < 9 ? 0.28 : y > 28 ? 0.62 : 1.0;
-    col[i * 3] = c; col[i * 3 + 1] = c * (y < 9 ? 0.95 : 1); col[i * 3 + 2] = c * (y < 9 ? 0.95 : 1);
+    let c = y < 0.5 ? 0.25 : y < 9 ? 0.28 : y > 28 ? 0.62 : 1.0, gk = 1, bk = 1;
+    if (y < 9) { gk = bk = 0.95; }
+    // pine tar: the dark, sticky smear a hitter works into the handle above his grip, heaviest at 14 in
+    // and thinning up the taper, never past the 18 in the rules allow
+    if (y >= 9 && y <= 18) { const k = Math.exp(-(((y - 13.5) / 3.2) ** 2)) * 0.62; c *= 1 - k; gk = 1 - 0.18 * k; bk = 1 - 0.36 * k; }
+    // the burned ring of the maker's band round the barrel (a line, no mark)
+    if (Math.abs(y - 22.4) < 0.45) c *= 0.5;
+    col[i * 3] = c; col[i * 3 + 1] = c * gk; col[i * 3 + 2] = c * bk;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   m.vertexColors = true;
@@ -28,7 +53,7 @@ export function bat(woodMap) {
 /** A catcher's shin guard: a hard front shell from instep to knee with a knee cup. Built along +y
     (ankle at 0, knee at len), its front toward +z. */
 export function shinGuard(color, len) {
-  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.2, side: THREE.DoubleSide });
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.18, side: THREE.DoubleSide });
   const g = new THREE.Group();
   const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.048, len * 0.9, 20, 6, true, -Math.PI * 0.6, Math.PI * 1.2), mat);
   shell.rotation.y = Math.PI / 2;   // the open side to the back
@@ -52,7 +77,7 @@ export function shinGuard(color, len) {
     setupCatcher), so the protector folds with his trunk in the crouch instead of standing off it as
     one board. Returns { mesh, h } (its height). */
 export function chestPad(color, w, h, n, i) {
-  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.55, sheen: 0.4, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x333333) });
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.62, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x3a3a3a) });   // (no grain map: on these small dark pads every bump was a white highlight a pixel wide, a sparkle at any strength tried)
   const bh = h / n + 0.008;   // each pad laps a little over the one below, as hinged pads do
   // the outline narrows toward the belly; the top band is scooped for the throat
   const u = (i + 0.5) / n, bw = w * (0.98 - 0.16 * u * u), r = Math.min(0.03, bh * 0.45);
@@ -100,8 +125,11 @@ export function mitt(leatherMap, leatherNormal) {
     if (z > 0) z -= 0.75 * Math.max(0, 1 - r2 * 1.25) * z;
     if (z < 0) z *= 0.6;
     pos.setXYZ(i, x * 0.14, y * 0.15, z * 0.075);
-    // the pocket darker, the rim lighter
-    const c = z > 0 && r2 < 0.62 ? 0.58 : 1.0;
+    // the pocket darker, the rim lighter; down the back the seams between the finger stalls, and the
+    // welt round the pocket where its halves are sewn
+    let c = z > 0 && r2 < 0.62 ? 0.58 : 1.0;
+    if (z <= 0 && y > -0.2) for (const sx of [-0.42, -0.02, 0.38]) if (Math.abs(x / (1 + 0.18 * y) - sx) < 0.035) c *= 0.55;
+    if (z > 0 && Math.abs(Math.sqrt(r2) - 0.8) < 0.035) c *= 0.7;
     col[i * 3] = c; col[i * 3 + 1] = c * 0.95; col[i * 3 + 2] = c * 0.9;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -109,7 +137,18 @@ export function mitt(leatherMap, leatherNormal) {
   g.add(new THREE.Mesh(geo, mat));
   // lacing along the rim
   const lace = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.006, 6, 48), new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.7 }));
-  lace.scale.set(1.05, 1.08, 1); lace.position.z = 0.02; g.add(lace);
+  lace.scale.set(1.05, 1.08, 1); lace.position.z = 0.02;
+  // the web between the thumb and the fingers: a small lattice of rawhide laces at the top corner, and
+  // the heel's lace along the bottom
+  const laceMat = lace.material, laces = [lace];
+  const webM = new THREE.Matrix4().makeRotationZ(-0.6).setPosition(0.082, 0.09, 0.03);
+  const put = (m) => { m.updateMatrix(); m.matrix.premultiply(webM); m.matrixAutoUpdate = false; laces.push(m); };
+  for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.07, 5), laceMat); b.rotation.z = Math.PI / 2; b.position.set(0, -0.027 + k * 0.018, 0); put(b); }
+  for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.066, 5), laceMat); b.position.set(-0.022 + k * 0.022, 0, 0.002); put(b); }
+  const heel = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.0045, 5, 20, Math.PI * 0.7), laceMat);
+  heel.rotation.z = Math.PI * 1.15; heel.position.set(0, -0.045, 0.012); laces.push(heel);
+  // (the rim's lace, the web and the heel's lace: one mesh)
+  g.add(oneMesh(laces, laceMat));
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
@@ -129,7 +168,8 @@ export function baseball() {
     x.beginPath(); x.moveTo(px - Math.cos(ang + 0.5) * 7, py - Math.sin(ang + 0.5) * 7); x.lineTo(px + Math.cos(ang - 0.5) * 7, py + Math.sin(ang - 0.5) * 7); x.stroke();
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.SphereGeometry(1.45 * IN, 24, 16), new THREE.MeshStandardMaterial({ map: t, roughness: 0.55 }));
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1.45 * IN, 24, 16), // (the stitches stand a little proud of the hide: the same drawing read as a height, the red raised)
+    new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, bumpMap: t, bumpScale: -1.2 }));
   m.castShadow = true;
   return m;
 }

@@ -59,7 +59,7 @@ function headersFor(p) {
   return out;
 }
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.hdr': 'application/octet-stream', '.png': 'image/png', '.ktx2': 'image/ktx2', '.bin': 'application/octet-stream' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.hdr': 'application/octet-stream', '.png': 'image/png', '.ktx2': 'image/ktx2', '.bin': 'application/octet-stream' };
 const TEXT = new Set(['.html', '.js', '.json']);
 let log = [];
 const brCache = new Map();

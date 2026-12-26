@@ -9,10 +9,11 @@
  */
 import * as THREE from 'three';
 import { FT } from './units.js?v=1';
-import { BACKSTOP_FT } from './field.js?v=23';
+import { BACKSTOP_FT } from './field.js?v=31';
 import { assetUrl } from './load.js?v=12';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildCrowd } from './crowd.js?v=9';
+import { buildCrowd } from './crowd.js?v=17';
+import { GFX, NOISE_GLSL } from './gfx.js?v=5';
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
@@ -33,11 +34,27 @@ export function buildStands(scene, tex, renderer) {
   const sx = seams.getContext('2d'); sx.fillStyle = '#fff'; sx.fillRect(0, 0, 1024, 8);
   sx.fillStyle = '#7a7a7a'; for (let i = 0; i < 1024; i += 1024 / 64) sx.fillRect(i, 0, 2, 8);
   const seamT = new THREE.CanvasTexture(seams);
-  const wall = new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({ map: padC, normalMap: padN, roughness: 0.55, side: THREE.BackSide, aoMap: null, lightMap: null, color: 0xffffff }));
+  const wall = new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({ map: padC, normalMap: padN, roughness: 0.5, side: THREE.BackSide, aoMap: null, lightMap: null, color: new THREE.Color(3.0, 3.5, 4.4) }));
   wall.material.onBeforeCompile = (sh) => {
     sh.uniforms.seams = { value: seamT };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D seams;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= texture2D(seams, vec2(vMapUv.x / 40.0, 0.5)).rgb;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D seams; float gfxPanel;\n${NOISE_GLSL}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb *= texture2D(seams, vec2(vMapUv.x / 40.0, 0.5)).rgb;
+        // each panel is a cushion: it rolls into its seams (darker there, and the normal turns below), is
+        // scuffed low where balls and cleats meet it, and stands in its own shade at the dirt
+        gfxPanel = fract(vMapUv.x / 40.0 * 64.0) - 0.5;
+        float gfxUp = vMapUv.y / 1.5;
+        diffuseColor.rgb *= (1.0 - 0.35 * smoothstep(0.38, 0.5, abs(gfxPanel))) * mix(0.72, 1.0, smoothstep(0.0, 0.3, gfxUp)) * (1.0 - 0.3 * smoothstep(0.9, 1.0, gfxUp));
+        diffuseColor.rgb *= 0.9 + 0.2 * gNoise(vec2(vMapUv.x * 9.0, gfxUp * 5.0));
+        // the pad's cover: a sewn seam across its middle, a row of stitches down each edge, and pale scuffs
+        // low on it where balls and spikes have met it
+        diffuseColor.rgb *= 1.0 - 0.32 * (1.0 - smoothstep(0.0, 0.01, abs(gfxUp - 0.52)));
+        float gfxStitch = (1.0 - smoothstep(0.0, 0.012, abs(abs(gfxPanel) - 0.44))) * step(0.5, fract(gfxUp * 70.0));
+        diffuseColor.rgb += vec3(0.05, 0.055, 0.06) * gfxStitch;
+        float gfxScuff = smoothstep(0.72, 0.95, gNoise(vec2(vMapUv.x * 55.0, gfxUp * 7.0))) * (1.0 - smoothstep(0.1, 0.5, gfxUp));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.5 + 0.02, gfxScuff * 0.5);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        normal = normalize(normal + normalize(cross(vec3(0.0, 1.0, 0.0), normal)) * sign(gfxPanel) * smoothstep(0.3, 0.5, abs(gfxPanel)) * 0.55);`);
   };
   wall.position.y = wallH / 2;
   wall.receiveShadow = true;
@@ -128,7 +145,8 @@ export function buildStands(scene, tex, renderer) {
     const a = it.a + (rf() - 0.5) * 0.1 / it.rad, rr = it.rad + (rf() - 0.5) * 0.08;   // not quite in the middle of his seat
     fans.push({ x: Math.sin(a) * rr, y: it.y, z: -Math.cos(a) * rr, yaw: -a + (rf() - 0.5) * 0.3, s: 0.9 + rf() * 0.2 });
   }
-  bowl.add(buildCrowd(fans, { sectors: 1, blur: 1.5, lift: 0.02 }));
+  // (each fan a bent card with real depth, crowd.js: behind the plate they are large in the pitcher's view)
+  bowl.add(buildCrowd(fans, { sectors: 1, blur: 1.5, lift: 0.02, depth: GFX.lite ? 0 : 0.1 }));
   group.userData.tick = () => {};
   return group;
 }
