@@ -1567,7 +1567,7 @@ function slices(P){ var H3 = window.RTT_PUTT_3D; if (!H3) return null; P.fx = wi
 /* THE WALK FROM BEHIND HIM (?walk=b, a test: putt.js walkB). The same plan and the same land, handed to cam3d.js as heights and
    voxels in place of being painted once from above, with the bushes standing in it: a still has no other side to look at. */
 function slices3(P){ var K = window.RTT_PUTT_CAM; if (!K || !K.scene) return null; var L = land(P), T = P.things; L.build = function(B){ T.forEach(function(t, i){ try{ (BUILD[t.k] || BUILD.rock)(B, t, i, P); }catch(e){} }); };
-  return K.scene(Object.assign(sceneC(P), { theme:P.spec.theme }), { near:function(x, y){ return P.walkD(x, y); }, tcell:TART, scene:{ b:P.b, land:L, zMax:20, clearAt:function(x, y){ return P.walkD(x, y) - PW - 0.5; } } }); }
+  return K.scene(Object.assign(sceneC(P), { theme:P.spec.cross ? P.spec.theme0 || P.spec.theme : P.spec.theme }), { near:function(x, y){ return P.walkD(x, y); }, tcell:TART, scene:{ b:P.b, land:L, zMax:20, clearAt:function(x, y){ return P.walkD(x, y) - PW - 0.5; } } }); }
 /* one dynamic thing (a chest, a crate, a gate leaf) rendered on its own, lit and outlined like the scene */
 var PROPS = {};
 // a fine walk (putt.js, FINE_WORLDS) is painted twice as finely, and its props with it, so nothing on it is coarser than the rest
@@ -1987,6 +1987,7 @@ function run(box, P, pic, api){
   function floatText(txt, x, y, z, col, big){ texts.push({ txt:txt, x:x, y:y, z:z, col:col || '#ffd23a', t0:performance.now() / 1000, big:!!big }); }
   function ring(x, y, col){ rings.push({ x:x, y:y, col:col, t0:performance.now() / 1000 }); }
   function collect(t, now, kind){ var z = pic.zAt(t.x, t.y), coin = kind === 'coin', tgt = coin ? function(){ return ui.querySelector('[data-coins]'); } : t.k === 'golden' ? function(){ var gEl = ui.querySelector('[data-gold]'); return gEl && gEl.textContent ? gEl : ui.querySelector('[data-tlist] span[data-id="' + t.id + '"]'); } : function(){ return ui.querySelector('[data-tlist] span[data-id="' + t.id + '"]'); };
+    if (V && !coin){ var tg0 = tgt; tgt = function(){ var e = tg0(); return e && e.getBoundingClientRect().width ? e : chip3; }; }
     fxs.push({ t:t, coin:coin, t0:now, z:z + (coin ? 0.8 : 1.4), tgt:tgt, up:coin ? 0.16 : 0.32, hold:coin ? 0.04 : 0.28, fly:coin ? 0.55 : 0.55, trail:[] }); if (!coin) ring(t.x, t.y, lootBeam(t) || '255,214,64'); }
   function drawPix(rows, pal, cx, by, s, sx){ var w = rows[0].length, h = rows.length, rx = cx - w * s * sx / 2, ry = by - h * s;
     for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++){ var ch = rows[yy][xx]; if (ch === '.') continue; ctx.fillStyle = pal[ch] || pal.r; ctx.fillRect(Math.round(rx + xx * s * sx), Math.round(ry + yy * s), Math.max(1, Math.ceil(s * sx)), s); } }
@@ -2085,7 +2086,7 @@ function run(box, P, pic, api){
     else if (t.k === 'ghost'){ var gz = pic.zAt(t.x, t.y) + 2 + Math.sin(tsec * 1.6 + o.ph) * 0.4; shadowAt(t.x, t.y, 1, 0.12);
       pixAt(PIX_GHOST, { g:'#eef2ff', o:'#eef2ff' }, t.x, t.y, gz, 0.36, Math.sin(o.ph * 0.5) < 0, 0.5 + 0.15 * Math.sin(tsec * 2 + o.ph)); } }
   function lifeAir(tsec){
-    if (reduce) return;
+    if (reduce || (V && api.lite && api.lite())) return;
     puffs.forEach(function(q){ if (calmHides(q.x, q.y, q.z, q.r * 1.4) || !near(q.x, q.y, q.z)) return; var p = scr(q.x, q.y, q.z), a = 0.38 * (1 - q.t / 4.5); ctx.fillStyle = 'rgba(70,62,66,' + a.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(p[0], p[1], q.r * kk * 1.4, 0, 7); ctx.fill(); });
     balloons.forEach(function(b2){ if (V && V.dep(b2.x, b2.y, b2.z) < 16) return; if (calmHides(b2.x, b2.y, b2.z + 8, 9) || calmHides(b2.x, b2.y, pic.zAt(b2.x, b2.y), 3)) return; var cs = BALLOON_COLS[b2.c], spr = prop('balloon:' + b2.c, balloonFn(cs[0], cs[1]), 6.4, 6.4, 16); shadowAt(b2.x, b2.y, 2.4, 0.1); drawSprite(spr, b2.x, b2.y, b2.z + Math.sin(tsec * 0.8 + b2.ph) * 0.6); });
     motes.forEach(function(m){ if (V && V.dep(m.x, m.y, m.z) < 7) return; var k = m.k, z = m.z + (k === 'leaf' || k === 'petal' || k === 'ash' || k === 'snow' || k === 'ember' || k === 'spark' || k === 'dust' ? 0 : pic.zAt(m.x, m.y));
@@ -2142,15 +2143,15 @@ function run(box, P, pic, api){
   function lookKey(e){ if (!alive || (gym && gym.in) || e.ctrlKey || e.metaKey) return; if (e.code === 'KeyQ' || e.code === 'KeyE'){ e.preventDefault(); if (e.type === 'keydown') turn3(e.code === 'KeyQ' ? -0.06 : 0.06); else lookYaw = null; } }
   function lookBox(e){ if (gym && gym.in) return; if (e.button === 2 || (drag && e.pointerId !== drag.id && !e.target.closest('button'))) lookDn(e); }
   function noMenu(e){ e.preventDefault(); }
-  if (V){ dial3 = document.createElement('div'); dial3.className = 'pp-look3'; dial3.style.cssText = 'position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);width:176px;z-index:3;display:flex;flex-direction:column;gap:6px;align-items:stretch';
+  if (V){ dial3 = document.createElement('div'); dial3.className = 'pp-look3'; dial3.style.cssText = 'position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);width:150px;z-index:3;display:flex;flex-direction:column;gap:6px;align-items:stretch';
     dial3.innerHTML = '<button data-behind style="visibility:hidden;height:44px;border:1px solid rgba(255,211,106,.5);border-radius:14px;background:rgba(8,24,16,.86);color:#ffd36a;font:800 13px system-ui,sans-serif">Behind me</button><button data-look aria-label="Look round" style="position:relative;height:46px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(8,24,16,.72);overflow:hidden;touch-action:none;cursor:ew-resize;padding:0"><i style="position:absolute;inset:8px 0 21px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.6) 0 2px,transparent 2px 20px);background-size:20px 100%;-webkit-mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent);mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent)"></i><b style="position:absolute;left:0;right:0;bottom:4px;font:700 11px system-ui,sans-serif;color:#fff8e6;pointer-events:none">Look round</b></button>';
     ui.appendChild(dial3); hint.style.top = 'auto'; hint.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + 190px)'; ui.style.zIndex = 2; var lk = dial3.querySelector('[data-look]'); lk.style.pointerEvents = 'auto'; dial3.querySelector('[data-behind]').style.pointerEvents = 'auto'; lk.addEventListener('pointerdown', function(e){ e.preventDefault(); try{ lk.setPointerCapture(e.pointerId); }catch(x){} lookDn(e); });
     dial3.querySelector('[data-behind]').onclick = function(){ behind3 = g.ang3 != null ? g.ang3 - Math.PI / 2 : V.pc.yaw; tilt3 = 0; };
     window.addEventListener('pointermove', lookMv); window.addEventListener('pointerup', lookUp); window.addEventListener('pointercancel', lookUp); window.addEventListener('keydown', lookKey, true); window.addEventListener('keyup', lookKey, true); box.addEventListener('pointerdown', lookBox); box.addEventListener('contextmenu', noMenu); }
-  function dialTick(){ var on = !(gym && gym.in) && !dlg, low = H / dpr < 430; put(dial3.style, 'right', low ? '212px' : '12px'); put(dial3.style, 'bottom', low ? '14px' : 'calc(78px + env(safe-area-inset-bottom, 0px))'); put(hint.style, 'bottom', low ? '70px' : 'calc(190px + env(safe-area-inset-bottom, 0px))'); if (low && !on) hint.classList.add('gone'); put(dial3.style, 'display', on ? 'flex' : 'none'); put(dial3.firstChild.style, 'visibility', CS3.held && !look3 ? 'visible' : 'hidden'); put(dial3.querySelector('i').style, 'backgroundPositionX', (-V.pc.yaw * 229.2 % 20).toFixed(1) + 'px'); }
+  function dialTick(){ var on = !(gym && gym.in) && !dlg, low = H / dpr < 430; put(dial3.style, 'right', low ? '212px' : '12px'); put(dial3.style, 'bottom', low ? '14px' : 'calc(78px + env(safe-area-inset-bottom, 0px))'); put(hint.style, 'left', low ? '320px' : '50%'); put(hint.style, 'bottom', low ? '16px' : 'calc(190px + env(safe-area-inset-bottom, 0px))'); if (low && !on) hint.classList.add('gone'); put(dial3.style, 'display', on ? 'flex' : 'none'); put(dial3.firstChild.style, 'visibility', CS3.held && !look3 ? 'visible' : 'hidden'); put(dial3.querySelector('i').style, 'backgroundPositionX', (-V.pc.yaw * 229.2 % 20).toFixed(1) + 'px'); }
   // a tap on a visitor gives their next line
   function vtap(e){ if (!alive || (gym && gym.in) || e.target.closest('button')) return; var r = box.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top, best = null, bd = 34;
-    items.forEach(function(t){ if (t.k !== 'visit') return; var z0 = pic.zAt(t.x, t.y), a = scr(t.x, t.y, z0), b2 = scr(t.x, t.y, z0 + GH), mx = a[0] / dpr, my = (a[1] + b2[1]) / 2 / dpr, d = Math.hypot(mx - cx, my - cy); if (d < bd){ bd = d; best = t; } });
+    items.forEach(function(t){ if (t.k !== 'visit' || (V && V.dep(t.x, t.y, 1) < 1.4)) return; var z0 = pic.zAt(t.x, t.y), a = scr(t.x, t.y, z0), b2 = scr(t.x, t.y, z0 + GH), mx = a[0] / dpr, my = (a[1] + b2[1]) / 2 / dpr, d = Math.hypot(mx - cx, my - cy); if (d < bd){ bd = d; best = t; } });
     if (best){ say(best.say[best.n % best.say.length], 3600, best); best.n++; } }
   box.addEventListener('click', vtap);
 
@@ -2181,9 +2182,26 @@ function run(box, P, pic, api){
      so a player always knows what they are looking for. Coins are not on it: they come out of the chest. */
   function hudList(){ var el = ui.querySelector('[data-tlist]'), fs = items.filter(function(t){ return LOOT[t.k]; });
     el.innerHTML = fs.length ? '<b>On this trail</b>' + fs.map(function(t){ var nm = t.k === 'trinket' ? t.name || 'Trinket' : t.k === 'part' ? (t.name || 'Putter part') : t.k === 'sight' ? (t.clue ? 'A clue' : 'Camera sighting') : LOOT[t.k].name;
-      if (t.k === 'chest' && t.drops) nm = 'Chest'; if (t.k === 'prize') nm = (P.puzzle && P.puzzle.name) || 'Puzzle'; if (t.k === 'vault') nm = (gym && gym.G.name) || 'Gym'; return '<span data-id="' + t.id + '" class="' + (t.done ? 'got' : '') + (t.hint ? ' near' : '') + '"><img alt="" src="' + lootIcon(t) + '">' + nm.replace(/[<>&]/g, '') + '</span>'; }).join('') : ''; }
+      if (t.k === 'chest' && t.drops) nm = 'Chest'; if (t.k === 'prize') nm = (P.puzzle && P.puzzle.name) || 'Puzzle'; if (t.k === 'vault') nm = (gym && gym.G.name) || 'Gym'; return '<span data-id="' + t.id + '" class="' + (t.done ? 'got' : '') + (t.hint ? ' near' : '') + '"><img alt="" src="' + lootIcon(t) + '">' + nm.replace(/[<>&]/g, '') + '</span>'; }).join('') : ''; hudChip(); }
+  /* FROM BEHIND HIM THE WORLD IS AHEAD OF YOU, so what lies over it is small: the list is one chip that opens on a tap, and the
+     golden ball count opens with it. */
+  var chip3 = null, obst = [], obstAt = 0;
+  function hudChip(){ if (!V) return; var el = ui.querySelector('[data-tlist]'), fs = items.filter(function(t){ return LOOT[t.k]; }), got = fs.filter(function(t){ return t.done; }).length; if (!chip3){ chip3 = document.createElement('button'); chip3.className = 'pp-t3'; chip3.setAttribute('aria-expanded', 'false'); chip3.onclick = function(){ var on = ui.classList.toggle('open3'); chip3.setAttribute('aria-expanded', on); obstAt = 0; }; ui.insertBefore(chip3, el); }
+    chip3.hidden = !fs.length; chip3.innerHTML = (fs.length ? '<img alt="" src="' + lootIcon(fs[0]) + '">' : '') + '<span>On this trail ' + got + '/' + fs.length + '</span>'; chip3.classList.toggle('near', fs.some(function(t){ return t.hint && !t.done; })); }
+  // the next hole's arrow stands clear of the buttons and the list: x, y its middle, hw, hh half its size
+  // how far an arrow and its words reach from the point they are placed at: measured, and again whenever the words change length
+  var size3 = {}; function reach3(el, x, y, n){ var k = (el === pin ? 'p' : 'w') + n, q = size3[k]; if (q) return q; var l = parseFloat(el.style.left), t = parseFloat(el.style.top); if (isNaN(l) || !el.classList.contains('on')) return { x:0, y:el === pin ? -22 : 0, w:n * 4 + 14, h:30 }; var c = box.getBoundingClientRect(), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; [el.querySelector('b'), el.querySelector('i')].forEach(function(e){ var r = e.getBoundingClientRect(); if (!r.width) return; x0 = Math.min(x0, r.left - c.left); x1 = Math.max(x1, r.right - c.left); y0 = Math.min(y0, r.top - c.top); y1 = Math.max(y1, r.bottom - c.top); });
+    if (x1 < x0) return { x:0, y:0, w:n * 4 + 14, h:30 }; return size3[k] = { x:(x0 + x1) / 2 - l, y:(y0 + y1) / 2 - t, w:(x1 - x0) / 2 + 3, h:(y1 - y0) / 2 + 3 }; }
+  function put3(el, x, y, n){ var q = reach3(el, x, y, n), c = clear3(x + q.x, y + q.y, q.w, q.h); put(el.style, 'left', Math.round(c[0] - q.x) + 'px'); put(el.style, 'top', Math.round(c[1] - q.y) + 'px'); }
+  function clear3(x, y, hw, hh){ var Wc = W / dpr, Hc = H / dpr, now = performance.now(); if (now - obstAt > 600){ obstAt = now; var c = box.getBoundingClientRect(), top = ui.closest('.pp-trail') || box; obst = [].map.call(top.querySelectorAll('.pp-tgoal,.pp-bagb,.pp-t3,.pp-tlist,.pp-thud,.pp-look3,.pp-rbar,.pp-stick,.pp-mapb'), function(e){ var r = e.getBoundingClientRect(); return r.width && getComputedStyle(e).visibility !== 'hidden' ? [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top] : null; }).filter(Boolean); }
+    x = Math.max(hw + 6, Math.min(Wc - hw - 6, x)); y = Math.max(hh + 6, Math.min(Hc - hh - 6, y));
+    for (var it = 0; it < 6; it++){ var hit = null; for (var i = 0; i < obst.length && !hit; i++){ var o = obst[i]; if (x + hw > o[0] - 4 && x - hw < o[2] + 4 && y + hh > o[1] - 4 && y - hh < o[3] + 4) hit = o; } if (!hit) break;
+      // the shortest way out that stays on the screen
+      var w = [[hit[0] - 5 - hw, y], [hit[2] + 5 + hw, y], [x, hit[3] + 5 + hh], [x, hit[1] - 5 - hh]].filter(function(p){ return p[0] >= hw + 4 && p[0] <= Wc - hw - 4 && p[1] >= hh + 4 && p[1] <= Hc - hh - 4 && !obst.some(function(o){ return p[0] + hw > o[0] - 4 && p[0] - hw < o[2] + 4 && p[1] + hh > o[1] - 4 && p[1] - hh < o[3] + 4; }); }).sort(function(a, b){ return Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y); });
+      if (w.length){ x = w[0][0]; y = w[0][1]; break; } y = hit[3] + 5 + hh; } return [x, y]; }
   function hudChests(){}
   function hudGold(){ var gd = api.golden ? api.golden() : null; ui.querySelector('[data-gold]').textContent = gd ? 'Golden balls ' + gd.have + '/' + gd.total : ''; }
+  if (V){ ui.classList.add('v3'); var tr3 = box.closest('.pp-trail'); if (tr3) tr3.classList.add('pp-w3'); }
   hudGold(); hudChests(); hudList();
   /* THE GREETER. They wait where the plan put them until you come within reach, then walk up to you, the
      way a board game host does, and talk: a box at the foot of the screen, their face in it, the words typed
@@ -2507,7 +2525,7 @@ function run(box, P, pic, api){
   var last = performance.now(), lastSafe = 0, nearNpc = false;
   function j7(t){ return Math.round(t.x * 7 + t.y * 13); }
   function step(){ if (!alive) return; requestAnimationFrame(step);
-    var now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; var tsec = now / 1000;
+    var now = performance.now(); if (V && api.pace && api.pace(now - last)) return; var dt = Math.min(0.05, (now - last) / 1000); last = now; var tsec = now / 1000;
     // where the stick asks him to go, on the screen, made a direction on the ground: up the screen is further than it looks
     var sx = 0, sy = 0, inGym = !!(gym && gym.in);
     if (!paused && !inGym){
@@ -2591,7 +2609,7 @@ function run(box, P, pic, api){
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
     /* only the part of the picture on the screen is drawn: the whole of it, blown up kk times, is many times the
        screen on a phone, every frame. The camera is on whole device pixels and kk is whole, so it is the same picture */
-    if (V){ K3.begin(); if (!K3.draw(V, { W:W, H:H, now:performance.now(), dt:dt * 1000 })){ if (api.lost) api.lost(); return; } ctx.clearRect(0, 0, W, H); near(g.x, g.y); }
+    if (V){ V.cloud = cloud ? { y:P.gate.y - 1.3, a:1 - Math.min(1, cloud.part ? (tsec - cloud.part) / 1.9 : 0) } : null; if (cloud && !V.cloud.a) cloud = null; K3.begin(); if (!K3.draw(V, { W:W, H:H, now:performance.now(), dt:dt * 1000 })){ if (api.lost) api.lost(); return; } ctx.clearRect(0, 0, W, H); near(g.x, g.y); }
     else { var cw = pic.cv.width, ch = pic.cv.height, sx0 = Math.max(0, Math.floor(-ox / kk)), sy0 = Math.max(0, Math.floor(-oy / kk)), sx1 = Math.min(cw, Math.ceil((W - ox) / kk)), sy1 = Math.min(ch, Math.ceil((H - oy) / kk));
     if (!(ox <= 0 && oy <= 0 && ox + cw * kk >= W && oy + ch * kk >= H)){ ctx.fillStyle = pic.bg || kitOf(sp.kitAs || sp.theme).g[0]; ctx.fillRect(0, 0, W, H); }
     if (sx1 > sx0 && sy1 > sy0) ctx.drawImage(pic.cv, sx0, sy0, sx1 - sx0, sy1 - sy0, ox + sx0 * kk, oy + sy0 * kk, (sx1 - sx0) * kk, (sy1 - sy0) * kk); }
@@ -2611,7 +2629,9 @@ function run(box, P, pic, api){
     if (!reduce) lifeGround(ds);
     if (V) ds.sort(function(a, c){ return V.dep(c.x, c.y, 0) - V.dep(a.x, a.y, 0); }); else ds.sort(function(a, c){ return a.y - c.y; });
     for (var i = 0; i < ds.length; i++){ var t = ds[i];
-      if (V){ if (!near(t.x, t.y)) continue; if (t.k !== 'me' && !(gym && gym.in) && hid3(t.x, t.y, LOOT[t.k] ? 2.6 : t.k === 'gate' ? 6 : 3)) continue; }
+      if (V){ ctx.globalAlpha = 1; if (cloud && t.y < P.gate.y - 1 && V.cloud.a > 0.4) continue; if (!near(t.x, t.y)) continue; if (t.k !== 'me' && !(gym && gym.in) && hid3(t.x, t.y, LOOT[t.k] ? 2.6 : t.k === 'gate' ? 6 : 3)) continue;
+        // drawn flat, and between him and the camera: it is seen through too
+        if (t.k !== 'me' && !(gym && gym.in) && V.dep(t.x, t.y, 0) < V.dep(g.x, g.y, 0) - 0.6 && Math.abs(scr(t.x, t.y)[0] - scr(g.x, g.y)[0]) < 2.6 * kk / ART) ctx.globalAlpha = 0.35; }
       if (t.k === 'me') drawMe(tsec);
       else if (t.kd) t.kd(t, tsec);
       else if (t.k === 'glever') drawSprite(SPR.lever[tsec - gym.leverAt < 0.7 ? 1 : 0], t.x, t.y, GYM_DECK);
@@ -2635,8 +2655,8 @@ function run(box, P, pic, api){
       else if (t.k === 'gate') drawSprite(gate && gate.open ? SPR.gate1 : SPR.gate0, t.x, P.gate.y, pic.zAt(t.x, P.gate.y));
       else if (t.k === 'lock'){ var ls = lockOpen ? SPR.fence1 : SPR.fence0; if (ls){ ctx.save(); drawSprite(ls.s, ls.x, ls.y, pic.zAt(ls.x, ls.y)); ctx.restore(); } } }
     if (V && gym && gym.in) near(GY.x0 + GY.w / 2, GY.y0 + GY.d / 2, GYM_DECK); if (gym && gym.in){ if (gym.marks) gymMarks(tsec, true); if (gView.over) gView.over(tsec); }
-    lifeAir(tsec); near(g.x, g.y);
-    if (cloud) drawClouds(tsec);
+    if (V) ctx.globalAlpha = 1; lifeAir(tsec); near(g.x, g.y);
+    if (cloud && !V) drawClouds(tsec);
     // bits that fly
     var s = Math.max(2, Math.round(kk * 0.8));
     parts = parts.filter(function(q){ q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vz -= 18 * dt; if (q.z < pic.zAt(q.x, q.y)){ q.z = pic.zAt(q.x, q.y); q.vz *= -0.3; q.vx *= 0.6; q.vy *= 0.6; }
@@ -2723,10 +2743,9 @@ function run(box, P, pic, api){
     if (inside && gym){ var A = gymArtRect(); if (tx > (A.x0 * kk + ox) / dpr - 40 && tx < (A.x1 * kk + ox) / dpr + 40 && ty > (A.y0 * kk + oy) / dpr - 20 && ty < (A.y1 * kk + oy) / dpr + 50) inside = false; }
     var d = Math.round(Math.max(left, Math.hypot(goal[0] - g.x, goal[1] - g.y)) * 1.5 / 3);   // trail feet are two thirds of real ones, and yards are three feet
     label = P.gate && P.gate.pad ? (P.spec.space === 'voyage' ? 'The river boat' : P.spec.space === 'seine' ? 'The night boat' : P.spec.space === 'fog' ? 'The night train' : P.spec.space === 'circus' ? 'The circus train' : P.spec.space === 'plane' || P.spec.space === 'forest' ? 'The seaplane' : P.spec.space === 'loch' ? 'The steamboat' : P.spec.space === 'beanstalk' || P.spec.space === 'river' ? 'The beanstalk' : P.spec.space === 'glass' ? 'The looking-glass' : P.spec.space === 'fall' ? 'The rabbit hole' : P.spec.space === 'ship' || P.spec.space === 'sea' ? 'The ship' : 'The rocket') : shut ? 'World door' : (api.holeLabel || 'Next hole');
-    if (inside){ cls(way, 'on', false); cls(pin, 'on', true); put(pin.style, 'left', Math.round(tx) + 'px'); put(pin.style, 'top', Math.round(ty) + 'px'); put(pinB, 'textContent', label); put(pinI, 'textContent', d > 3 ? d + ' yd' : ''); return; }
+    if (inside){ cls(way, 'on', false); cls(pin, 'on', true); if (V) put3(pin, tx, ty, label.length); else { put(pin.style, 'left', Math.round(tx) + 'px'); put(pin.style, 'top', Math.round(ty) + 'px'); } put(pinB, 'textContent', label); put(pinI, 'textContent', d > 3 ? d + ' yd' : ''); return; }
     cls(pin, 'on', false); cls(way, 'on', true); var cxs = Wc / 2, cys = Hc / 2, vx = tx - cxs, vy = ty - cys, s2 = Math.min((Wc / 2 - M) / Math.abs(vx || 1e-6), (Hc / 2 - M - 90) / Math.abs(vy || 1e-6));
-    // on a short screen he fills the middle, so from behind him the arrow stands to one side of him, under the title
-    if (V && Hc < 430){ var ax3 = vx * s2; if (Math.abs(ax3) < 120) ax3 = vx < 0 ? -120 : 120; put(way.style, 'left', Math.round(cxs + Math.max(170 - cxs, Math.min(cxs - 150, ax3))) + 'px'); put(way.style, 'top', '150px'); }
+    if (V){ var a3 = Math.round(cxs + vx * s2), b3 = Math.round(cys + vy * s2); if (Math.abs(a3 - cxs) < 70 && b3 > cys - 40) b3 = cys - 60; if (Hc < 430) b3 = Math.max(90, Math.min(b3, 160)); put3(way, a3, b3, (label + d).length); }
     else { put(way.style, 'left', Math.round(cxs + vx * s2) + 'px'); put(way.style, 'top', Math.round(cys + vy * s2) + 'px'); } put(wayI.style, 'transform', 'rotate(' + Math.round(Math.atan2(vy, vx) * 180 / Math.PI + 90) + 'deg)');
     put(wayB, 'textContent', label + ' · ' + d + ' yd'); }
   // warm every facing of the walk while the trail opens, so turning never waits on a drawing

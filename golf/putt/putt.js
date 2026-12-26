@@ -7632,6 +7632,11 @@ var ICOL = { map:['#f6dea6','#cf9a3e','#7a5212'], bag:['#d0945a','#7e4718','#3e1
 function icoUrl(n){ return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">' + ICO[n] + '</svg>') + '")'; }
 function skinCss(){
   // a chip in the icon's colour (or bare, for the glass icons), drawn as the button's ::before
+  // the walk from behind him (trail.js, V): the same buttons, small, so the way ahead is clear
+  var W3 = ['.pp-t3{display:none}.pp-tui.v3 .pp-t3:not([hidden]){display:flex;align-items:center;gap:6px;position:absolute;left:10px;top:calc(env(safe-area-inset-top,0px) + 160px);height:44px;padding:0 12px 0 8px;border:1px solid rgba(226,190,104,.55);border-radius:14px;background:rgba(13,32,22,.74);color:#fff8e6;font:800 13px system-ui,sans-serif;cursor:pointer}.pp-t3 img{width:20px;height:20px;image-rendering:pixelated}.pp-t3.near{border-color:#ffd23a;box-shadow:0 0 8px rgba(255,210,58,.6)}',
+    '.pp-tui.ingym .pp-t3:not([hidden]),.pp-tui:has(.pp-gd) .pp-t3:not([hidden]){display:none}.pt-ov .pp-tui.v3:not(.open3) .pp-tlist,.pt-ov .pp-tui.v3:not(.open3) .pp-thud [data-gold]{display:none}.pt-ov .pp-tui.v3 .pp-tlist{top:calc(env(safe-area-inset-top,0px) + 210px)}.pp-tui.v3 .pp-tlist b{display:none}',
+    '.pt-ov .pp-w3.pp-wv>.pp-bagb{width:46px;min-height:46px;height:46px;padding:4px;font-size:0;gap:0;border-radius:14px;right:10px;top:calc(env(safe-area-inset-top,0px) + 124px)}.pt-ov .pp-w3.pp-wv>.pp-bagb[data-bag]{top:calc(env(safe-area-inset-top,0px) + 176px)}.pt-ov .pp-w3.pp-wv>.pp-bagb.pp-closb{right:10px;top:calc(env(safe-area-inset-top,0px) + 228px)}',
+    '@media (max-height:430px){.pt-ov .pp-w3.pp-wv>.pp-tgoal{left:auto;right:66px;top:66px;transform:none;max-width:46vw}.pt-ov .pp-w3.pp-wv .pp-thud{top:66px}.pt-ov .pp-tui.v3 .pp-t3:not([hidden]){top:100px}.pt-ov .pp-tui.v3 .pp-tlist{top:148px}.pt-ov .pp-w3.pp-wv>.pp-bagb{top:66px}.pt-ov .pp-w3.pp-wv>.pp-bagb[data-bag]{top:118px}.pt-ov .pp-w3.pp-wv>.pp-bagb.pp-closb{top:170px}}'];
   function chip(sel, n, sz){ var c = ICOL[n], s = sz || 30;
     return sel + '::before{content:"";flex:none;width:' + s + 'px;height:' + s + 'px;border-radius:' + Math.round(s * 0.32) + 'px;background:' + icoUrl(n) + ' center/' + Math.round(s * 0.66) + 'px no-repeat' +
       (c ? ',linear-gradient(' + c[0] + ',' + c[1] + ');box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 0 ' + c[2] : '') + '}'; }
@@ -7728,7 +7733,7 @@ function skinCss(){
     '.pt-ov .pp-wxb{animation:ppWxTw 2.5s steps(1,end) infinite}@keyframes ppWxTw{0%{opacity:1}80%{opacity:.38}}',
     '@media (prefers-reduced-motion:reduce){.pt-ov .pp-wxb{animation:none}}',
     '@media (prefers-reduced-motion:reduce){.pt-ov .pt-bt,.pt-ov .pt-go,.pt-ov .pp-bagb{transition:none}}'
-  ].join('\n'); }
+  ].concat(W3).join('\n'); }
 
 
 var S = null;   // the open game, or null
@@ -9645,14 +9650,21 @@ function courseFoot(n, tid){ var key = tid + ':' + n; if (FOOT[key] !== undefine
 /* THE WALK FROM BEHIND HIM, a test by address only: ?walk=b opens the walks between holes with the camera behind the golfer
    (trail.js slices3, cam3d.js walk), remembered for the tab, ?walk=off forgets it. A small switch shows the two on the same trail,
    with the frame rate. &to=N opens the walk to hole N to look at: nothing found on it is kept or paid, and the hole at its
-   end is practice. A crossing between worlds is still seen from above. Without it nothing here runs. */
+   end is practice. Without it nothing here runs. */
 var WALKT = (function(){ var o = { on:false, m:'' }; try{ if (typeof location === 'undefined') return o; var q = /[?&]walk=([a-z]+)/.exec(location.search || ''), v = q ? q[1] : sessionStorage.getItem('ppt_walk'); if (q && /^(b|today)$/.test(v)) sessionStorage.setItem('ppt_walk', v); else if (q) sessionStorage.removeItem('ppt_walk');
     if (!/^(b|today)$/.test(v || '')) return o; o.on = true; o.m = v === 'b' ? 'b' : ''; o.bar = !/[?&]bar=0/.test(location.search || ''); var t = q && /[?&]to=(\d+)/.exec(location.search || ''); o.to = t ? +t[1] : 0; }catch(e){} return o; })();
-function walk3(sp){ return !!(WALKT.on && WALKT.m && !sp.cross && !sp.landed && window.RTT_PUTT_CAM && window.RTT_PUTT_CAM.scene && window.RTT_PUTT_CAM.ok()); }
+/* A DEVICE THAT CANNOT KEEP UP, as on a hole (camWatch): every CAM_WIN ms under SLOW_FPS costs a step. The picture goes to half its
+   size, then the life in the air is left out, and then the walk is the one from above: at once if it is crawling, from the next walk
+   if it is only slow. It is remembered on the device until Behind is picked again. */
+var WALK_SLOW = 'ppt_walk_slow', WALK_STEP = 0;
+function walkPace(w, ms, swap){ if (CAMT.hold || document.hidden || !(ms > 0) || ms > 400){ w.t = w.n = 0; w.skip = Math.max(w.skip, 600); return false; } if (w.skip > 0){ w.skip -= ms; return false; } w.t += ms; w.n++; if (w.t < CAM_WIN) return false;
+  var fps = w.n * 1000 / w.t; w.t = w.n = 0; if (fps >= SLOW_FPS || WALK_STEP > 2) return false; WALK_STEP++; w.skip = 300; if (WALK_STEP === 1){ window.RTT_PUTT_CAM.quality(0.5); return false; } if (WALK_STEP === 2) return false;
+  camLS(WALK_SLOW, String(Math.round(fps))); try{ S.host.track && S.host.track('putt_walk_slow', { fps:Math.round(fps) }); }catch(e){} if (fps < SLOW_FPS / 2){ swap(); return true; } return false; }
+function walk3(sp){ return !!(WALKT.on && WALKT.m && !camLS(WALK_SLOW) && window.RTT_PUTT_CAM && window.RTT_PUTT_CAM.scene && window.RTT_PUTT_CAM.ok()); }
 function trailSlices(P){ return walk3(P.spec) ? window.RTT_PUTT_TRAIL.slices3(P) : window.RTT_PUTT_TRAIL.slices(P); }
 if (WALKT.on && WALKT.to) (function wait(n){ if (n > 200) return; if (window.RTT_PUTT_CAM && window.RTT_PUTT_LAND && window.RTT_G3D && typeof window.openPutt === 'function' && document.readyState === 'complete'){ setTimeout(function(){ if (!S) window.openPutt(); if (S){ S.walkTry = true; openTrail('main', Math.max(1, Math.min(TOURS.main.levels.length, WALKT.to)) - 1); } }, 1200); return; } setTimeout(function(){ wait(n + 1); }, 100); })(0);
-function walkBar(box, again){ if (!WALKT.bar) return; var o = el('<div class="pt-cam" role="group" aria-label="Camera" style="position:absolute;left:10px;top:50%;z-index:3;display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:12px;background:rgba(8,24,16,.82);font:800 12px system-ui,sans-serif">' + [['b', 'Behind'], ['', 'Today']].map(function(q){ var on = WALKT.m === q[0]; return '<button data-w="' + q[0] + '" aria-pressed="' + on + '" style="min-width:64px;height:40px;border:0;border-radius:9px;cursor:pointer;font:inherit;color:' + (on ? '#2a1c05' : '#fff8e6') + ';background:' + (on ? '#ffd36a' : 'transparent') + '">' + q[1] + '</button>'; }).join('') + '<span data-fps style="text-align:center;padding:3px 0;font-size:11px;color:#b8d8c4"></span></div>'); box.appendChild(o);
-  o.querySelectorAll('[data-w]').forEach(function(b){ b.onclick = function(){ WALKT.m = b.getAttribute('data-w'); try{ sessionStorage.setItem('ppt_walk', WALKT.m || 'today'); }catch(e){} again(); }; });
+function walkBar(box, again){ if (!WALKT.bar) return; var o = el('<div class="pt-cam" role="group" aria-label="Camera" style="position:absolute;left:10px;top:50%;z-index:3;display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:12px;background:rgba(8,24,16,.82);font:800 12px system-ui,sans-serif">' + [['b', 'Behind'], ['', 'Today']].map(function(q){ var on = (camLS(WALK_SLOW) ? '' : WALKT.m) === q[0]; return '<button data-w="' + q[0] + '" aria-pressed="' + on + '" style="min-width:64px;height:40px;border:0;border-radius:9px;cursor:pointer;font:inherit;color:' + (on ? '#2a1c05' : '#fff8e6') + ';background:' + (on ? '#ffd36a' : 'transparent') + '">' + q[1] + '</button>'; }).join('') + '<span data-fps style="text-align:center;padding:3px 0;font-size:11px;color:#b8d8c4"></span></div>'); box.appendChild(o);
+  o.querySelectorAll('[data-w]').forEach(function(b){ b.onclick = function(){ WALKT.m = b.getAttribute('data-w'); if (WALKT.m){ camLS(WALK_SLOW, null); WALK_STEP = 0; } try{ sessionStorage.setItem('ppt_walk', WALKT.m || 'today'); }catch(e){} again(); }; });
   var n = 0, t0 = performance.now(); (function count(){ if (!o.isConnected) return; n++; var t = performance.now(); if (t - t0 >= 1000){ o.querySelector('[data-fps]').textContent = Math.round(n * 1000 / (t - t0)) + ' fps'; n = 0; t0 = t; } requestAnimationFrame(count); })(); }
 function trailKey(sp){ return (walk3(sp) ? 'b3|' : '') + sp.key + '|' + sp.halfW + '|' + (sp.gateOpen ? 1 : 0) + (sp.greet ? '|g' : '') + (sp.fine ? '|f' : '') + (sp.gym ? '|' + sp.gym : ''); }
 // kept on the module, not on S, so a plan survives the mode being closed and opened again
@@ -9741,9 +9753,11 @@ function openTrail(tid, from, landed){
     var st0 = pload(), rec0 = (st0.trail || {})[sp.key] || {};
     var three = L ? threeOf(L) : null; banOut();
     var at0 = S.walkAt; S.walkAt = null;
+    var pw = { t:0, n:0, skip:1500 }; function again(){ S.walkAt = { k:sp.key, p:S.trailCtl.pos() }; openTrail(tid, from, landed); }
     var tryOut = S.walkTry;   // a walk opened to look at (&to=N): what is found on it is shown and not kept
     S.trailCtl = window.RTT_PUTT_TRAIL.run(box, P, pic, {
-      lost:function(){ WALKT.m = ''; openTrail(tid, from, landed); },
+      lost:function(){ WALKT.m = ''; again(); }, lite:function(){ return WALK_STEP > 1; },
+      pace:function(ms){ return walkPace(pw, ms, again); },
       host:S.host, found:JSON.parse(JSON.stringify(rec0)), guestCoins:isGuest() ? GUEST_COINS : null, holeLabel:'Hole ' + to, greetDelay:wbn ? 2700 : 400, clouds:clouded,
       skipLabel:sp.cross && !sp.gateOpen ? 'Map' : 'Play hole ' + to,
       secret:sp.secret ? function(i, resume){ secretFound(i, resume, from); } : null,
@@ -9781,9 +9795,9 @@ function openTrail(tid, from, landed){
       met:function(th){ var st = pload(); st.met = st.met || []; if (st.met.indexOf(th) < 0){ st.met.push(th); psave(st); } if (sp.greet) sp.greet.met = true; },
       secretSeen:function(i){ return (pload().sf || []).indexOf(i) >= 0; },
       lines:function(){ return clouded || !L ? [] : sp.folk ? sp.folk.say.slice() : holeTips(to, tid, three); },
-      door:function(cb){ var tp = pload().tours[TR.id], open = opened(TR, tp, to), gw = sp.w - 1, have = starsThrough(tp, TR, gw), need = worldGate(TR, gw), T = THEMES[Wd.theme] || {};
+      door:function(cb){ var tp = pload().tours[TR.id], open = tryOut || opened(TR, tp, to), gw = sp.w - 1, have = starsThrough(tp, TR, gw), need = worldGate(TR, gw), T = THEMES[Wd.theme] || {};
         // the stars are there: this is where the clouds part, and the world gets its name
-        var hide = clouded && !open; if (clouded && open){ reveal(TR, sp.w); }
+        var hide = clouded && !open; if (clouded && open && !tryOut) reveal(TR, sp.w);
         var door = el('<div class="pp-door" data-door="' + (hide ? 'clouds' : Wd.theme) + '" style="--da:' + (hide ? '#cfd9e8' : T.acc || '#F1D04A') + ';--db:' + (hide ? '#4a5a72' : T.bg || '#20302a') + ';--dc:' + (hide ? '#6d7f99' : T.bg2 || '#34483e') + '">\
           <div class="pp-dl"></div><div class="pp-dr"></div>\
           <div class="pp-dlock"><i>' + (TR.members ? 'Members Tour' : 'World ' + (sp.w + 1)) + '</i><b>' + esc(hide ? CLOUD_NAME : Wd.name) + '</b>\
@@ -9815,7 +9829,7 @@ function openTrail(tid, from, landed){
         sh.querySelector('[data-skip]').onclick = function(){ sh.remove(); leave(); }; },
       sfx:function(k){ try{ S.host.sfx && S.host.sfx(k === 'coin' ? 'coin' : k); }catch(e){} }
     });
-    if (WALKT.on){ if (at0 && at0.k === sp.key) S.trailCtl.warp(at0.p[0], at0.p[1]); walkBar(box, function(){ S.walkAt = { k:sp.key, p:S.trailCtl.pos() }; openTrail(tid, from, landed); }); }
+    if (WALKT.on){ if (at0 && at0.k === sp.key) S.trailCtl.warp(at0.p[0], at0.p[1]); walkBar(box, again); }
   }
   if (pic !== undefined) return go(pic);
   // not rendered yet: say so, and render it at full pace behind a bar
