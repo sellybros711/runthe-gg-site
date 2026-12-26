@@ -2,11 +2,11 @@
  * Shared by the game (stage.js) and the lab (lab/scene.js).
  */
 import * as THREE from 'three';
-import { buildField } from './field.js?v=28';
-import { buildStands } from './stands.js?v=38';
+import { buildField } from './field.js?v=29';
+import { buildStands } from './stands.js?v=39';
 import { P, FT, smooth } from './units.js?v=1';
-import { crowdLight } from './crowd.js?v=14';
-import { classify, sky, SKY, LIGHT, MOOD, onMood } from './gfx.js?v=4';
+import { crowdLight } from './crowd.js?v=15';
+import { classify, sky, SKY, LIGHT, MOOD, onMood } from './gfx.js?v=5';
 
 export function makeRenderer(canvas, maxDpr = 2) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });

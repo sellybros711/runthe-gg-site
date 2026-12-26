@@ -31,7 +31,7 @@ import * as THREE from 'three';
 import { P, FT } from './units.js?v=1';
 import { assetUrl } from './load.js?v=12';
 import { BASE, MOUND } from './inplay-plan.js?v=34';
-import { GFX, NOISE_GLSL, CONTACT } from './gfx.js?v=4';
+import { GFX, NOISE_GLSL, CONTACT } from './gfx.js?v=5';
 
 const MASK_FT = 120;        // the mask covers 120 x 120 ft centred on the plate
 const MASK_PX = 2048;

@@ -16,7 +16,7 @@
  * (wornShade) to darken the skin where the shell meets it and under the brim.
  */
 import * as THREE from 'three';
-import { oneMesh } from './gfx.js?v=4';
+import { oneMesh } from './gfx.js?v=5';
 
 const NP = 96, NT = 72;                 // the map: phi bins over a turn, theta bins over a half turn
 const TAU = Math.PI * 2, D = Math.PI / 180;

@@ -322,6 +322,12 @@ export function oneMesh(pieces, material) {
     const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
     g.applyMatrix4(m.matrix);
+    // (a placing that mirrors turns every triangle to face the other way: three.js flips the face for a
+    // mesh drawn that way, baked in here it must be turned back, or a one sided piece is not drawn)
+    if (m.matrix.determinant() < 0) for (const A of Object.values(g.attributes)) {
+      const n = A.itemSize, a = A.array;
+      for (let t = 0; t < A.count; t += 3) for (let k = 0; k < n; k++) { const i1 = (t + 1) * n + k, i2 = (t + 2) * n + k, x = a[i1]; a[i1] = a[i2]; a[i2] = x; }
+    }
     m.geometry.dispose();
     return g;
   });

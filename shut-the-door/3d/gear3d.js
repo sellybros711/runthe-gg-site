@@ -2,7 +2,7 @@
    mitt, the ball. Each is modelled facing +z (the way a body faces in its bind pose), sized in
    metres. The headgear is built for each head in headgear.js. */
 import * as THREE from 'three';
-import { grainTexture, oneMesh } from './gfx.js?v=4';
+import { oneMesh } from './gfx.js?v=5';
 
 const IN = 0.0254;
 
@@ -77,8 +77,7 @@ export function shinGuard(color, len) {
     setupCatcher), so the protector folds with his trunk in the crouch instead of standing off it as
     one board. Returns { mesh, h } (its height). */
 export function chestPad(color, w, h, n, i) {
-  const gr = grainTexture(34);
-  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.62, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x3a3a3a), normalMap: gr, normalScale: new THREE.Vector2(0.28, 0.28) });   // (finer and stronger, it sparkled white: each bump a highlight a pixel wide)
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.62, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x3a3a3a) });   // (no grain map: on these small dark pads every bump was a white highlight a pixel wide, a sparkle at any strength tried)
   const bh = h / n + 0.008;   // each pad laps a little over the one below, as hinged pads do
   // the outline narrows toward the belly; the top band is scooped for the throat
   const u = (i + 0.5) / n, bw = w * (0.98 - 0.16 * u * u), r = Math.min(0.03, bh * 0.45);

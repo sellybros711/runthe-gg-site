@@ -6,13 +6,13 @@
  * are our own posing laid over each capture's idle, and the umpire's strike call is blended in.
  */
 import * as THREE from 'three';
-import * as M from './materials.js?v=13';
-import { CONTACT, GFX, figure, figureAll, smoothGeometry, oneMesh } from './gfx.js?v=4';
+import * as M from './materials.js?v=14';
+import { CONTACT, GFX, figure, figureAll, smoothGeometry, oneMesh } from './gfx.js?v=5';
 import { battingClub, clubNamed } from './clubs.js?v=9';
 import { capFor, frontFor, wornHome } from './uniforms.js?v=4';
-import * as G from './gear3d.js?v=9';
-import * as HG from './headgear.js?v=6';
-import { measureHead, wear, wornShade } from './headgear.js?v=6';
+import * as G from './gear3d.js?v=10';
+import * as HG from './headgear.js?v=7';
+import { measureHead, wear, wornShade } from './headgear.js?v=7';
 import { wpos, wquat, boneBox, attach, twoBoneIK, bendWorld, rotateWorld, aimBone } from './rig.js?v=1';
 import { P, FT, smooth, clamp01 } from './units.js?v=1';
 import { assetUrl } from './load.js?v=12';

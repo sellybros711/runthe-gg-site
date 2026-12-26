@@ -1,7 +1,7 @@
 /* Materials for the people: skin with a wrapped (subsurface-like) falloff, cloth with sheen,
    wet eyes. The glTF carries the maps; these replace the plain materials it loads with. */
 import * as THREE from 'three';
-import { figure, foldsTexture, faceTexture, FACE_RECT, BUMP_GLSL } from './gfx.js?v=4';
+import { figure, foldsTexture, faceTexture, FACE_RECT, BUMP_GLSL } from './gfx.js?v=5';
 
 const SKIN_CHUNK = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
   'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',

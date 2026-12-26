@@ -91,18 +91,18 @@ import * as THREE from 'three';
 import { preload, assetUrl } from './load.js?v=12';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { makeRenderer, buildPark, lightFrom, pitcherEye, reducedMotion } from './park.js?v=37';
-import { People } from './people.js?v=71';
-import { Pitch, releaseOf } from './pitch.js?v=21';
-import { fromResult, motion } from './play.js?v=29';
+import { makeRenderer, buildPark, lightFrom, pitcherEye, reducedMotion } from './park.js?v=38';
+import { People } from './people.js?v=72';
+import { Pitch, releaseOf } from './pitch.js?v=22';
+import { fromResult, motion } from './play.js?v=30';
 import { look } from './looks.js?v=6';
 import { P, smooth } from './units.js?v=1';
-import { InPlay } from './inplay.js?v=84';
-import { Ghost, PITCH_COLORS, TYPE_COLORS } from './preview.js?v=19';
-import { FirstPerson } from './firstperson.js?v=44';
+import { InPlay } from './inplay.js?v=85';
+import { Ghost, PITCH_COLORS, TYPE_COLORS } from './preview.js?v=20';
+import { FirstPerson } from './firstperson.js?v=45';
 import * as IDLE from './idle.js?v=2';
 import * as WALKIN from './walkin.js?v=1';
-import { TIERS, TEST_TIER, GFX, Post, MOOD, setMood, isNight } from './gfx.js?v=4';
+import { TIERS, TEST_TIER, GFX, Post, MOOD, setMood, isNight } from './gfx.js?v=5';
 
 const C = () => window.STD_CONTRACT;
 /* the quality tiers (Stage.judgeTier): the pixel ratio's cap and the sun's shadow map, best first.
