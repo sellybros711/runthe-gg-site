@@ -1495,7 +1495,27 @@ function wearKey(o){ return o && o.ctx === 'street' ? JSON.stringify(wearNorm(o.
      dress    suit or cap, for a moving frame
      parts    hand back the part in every cell instead of a colour */
 var PAINTED = 0;
+/* THE MAN EVERY SCREEN DRAWS NOW IS THE COURT'S (the owner, 2026-12-24: the new
+   court look comes to the rooms, the front page and the Locker). roomman.js
+   draws him, on this same grid with his feet on the same spot, and hands itself
+   in here. So everything in this file that puts a man on a page (img, live, url,
+   ahead, the workers) and everybody who asks it for one draws the new man, and
+   no screen changed how it asks. The rig in this file is as it was: it is what
+   check-sprite holds, what node draws, and what a page without roomman.js gets. */
+var STYLE = null;
+function use(st){
+  STYLE = st; CACHE = {}; KEYS = []; FIRSTS = {}; FKEYS = []; SETCACHE = {}; SETKEYS = [];
+  /* a worker started before now knows only the old man */
+  if (POOL.length || workerUrl) { var ok = workerOk; workerUrl = ''; workerFailed(); workerOk = ok; pump(); }
+}
+/* a man as pixels: { w, h, d }, d as an ImageData has it */
+function shot(look, o){
+  if (!STYLE) return gridData(paint(look, o));
+  PAINTED++;
+  return STYLE.shot(look, o || {});
+}
 function paint(look, opts){
+  if (STYLE) { PAINTED++; return STYLE.rows(look, opts || {}); }
   PAINTED++;
   var o = opts || {}, was = YAW;
   setYaw(o.yaw);
@@ -1679,6 +1699,7 @@ function paint0(look, o){
 
 /* Where a hand is on screen, in sprite cells, for a moving frame. */
 function handOf(pose, s, build, yaw){
+  if (STYLE) return STYLE.hand(pose, s, build, yaw);
   var was = YAW; setYaw(yaw);
   try { return handOf0(pose, s, build); } finally { setYaw(was); }
 }
@@ -1792,7 +1813,7 @@ function propCanvas(kind, opts){
 /* ─── to the screen ───────────────────────────────────────────────────── */
 
 var CACHE = {}, KEYS = [];
-function keyOf(look, o){ return JSON.stringify([normal(look), o.c1, o.c2, o.num, o.pose, o.age >= 33 ? o.age : 0, o.frame || 0, o.scale || 4, !!o.shadow, o.dress || '', o.faceless ? 1 : 0, resFor(o), o.kit || ''].concat(o.ctx === 'street' ? [wearKey(o)] : cwearKey(o) ? [cwearKey(o)] : []).concat(o.fr ? [o.fr, o.hold || ''] : [])); }
+function keyOf(look, o){ return JSON.stringify([normal(look), o.c1, o.c2, o.num, o.pose, o.age >= 33 ? o.age : 0, o.frame || 0, o.scale || 4, !!o.shadow, o.dress || '', o.faceless ? 1 : 0, resFor(o), o.kit || ''].concat(o.ctx === 'street' ? [wearKey(o)] : cwearKey(o) ? [cwearKey(o)] : []).concat(o.fr ? [o.fr, o.hold || ''] : []).concat(o.yaw != null ? ['yaw' + o.yaw] : [])); }
 /* THE BIGGER IT IS SHOWN, THE FINER IT IS TRACED. The model has no pixels of
    its own: it is volumes, so a portrait shown at 4 screen pixels a cell is
    traced at 2 sub-cells a cell and drawn 2 pixels each, and at 3 or 6 it is
@@ -1801,8 +1822,9 @@ function keyOf(look, o){ return JSON.stringify([normal(look), o.c1, o.c2, o.num,
    3D pixel sprite read as a model and not as a mosaic. A court sprite stays
    at 1, because it is drawn small and drawn often. */
 function resFor(o){
-  if (o.res) return Math.max(1, Math.min(4, Math.round(+o.res)));
+  if (o.res) return Math.max(1, Math.min(STYLE ? 5 : 4, Math.round(+o.res)));
   var s = Math.max(1, Math.round(o.scale || 4));
+  if (STYLE) return STYLE.resAt(s);   /* and the court's man as fine as he is on the court */
   /* paint() traces at most 4 fine pixels a cell, and a scale it does not
      divide would leave seams, so 5, 7 and the rest draw at 1. Asking paint
      for 5 handed back a 4x grid and canvas() read past its end: the share
@@ -1825,6 +1847,7 @@ function canvas(look, opts){
   var s = Math.max(1, Math.round(o.scale || 4));
   var cv = shadowed(s, o), ctx = cv.getContext('2d');
   var res = resFor(o), px = s / res;
+  if (STYLE) { ctx.imageSmoothingEnabled = false; ctx.drawImage(toCanvas(shot(look, Object.assign({}, o, { res: res }))), 0, 0, W * s, H * s); return cv; }
   var g = paint(look, Object.assign({}, o, { res: res }));
   for (var y = 0; y < H * res; y++) for (var x = 0; x < W * res; x++) {
     var c = g[y][x];
@@ -1841,7 +1864,14 @@ function url(look, opts){
   var o = opts || {};
   var k = keyOf(look, o);
   if (CACHE[k]) return CACHE[k];
-  return urlKeep(k, canvas(look, o));
+  return urlKeep(k, STYLE ? pictured(shot(look, Object.assign({}, o, { res: resFor(o) })), o) : canvas(look, o));
+}
+/* the court's man for an <img>: one pixel of him to one of the picture, and the
+   page blows it up in whole ones (image-rendering, the stylesheet's and liveCss) */
+function pictured(g, o){
+  var r = g.w / W, cv = shadowed(r, o), x = cv.getContext('2d');
+  x.drawImage(toCanvas(g), 0, 0); liveCss();
+  return cv;
 }
 function urlKeep(k, cv){
   var u = cv.toDataURL('image/png');
@@ -1866,10 +1896,11 @@ function ahead(look, opts, done, flat){
     (!flat && (o.pose === 'trophy' || o.still || ANIM[o.pose]) ? [0] : [0, 1]).forEach(function(n){
       var q = Object.assign({}, o, { frame: n }), k = keyOf(look, q), res = resFor(q), s = Math.max(1, Math.round(q.scale || 4));
       /* a trace that does not divide the size is left for url() to draw */
-      if (CACHE[k] || s % res) return;
+      if (CACHE[k] || !STYLE && s % res) return;
       left++;
       paintAsync(look, Object.assign({}, q, { res: res }), function(g){
-        if (g && !CACHE[k]) {
+        if (g && !CACHE[k] && STYLE) urlKeep(k, pictured(g, q));
+        else if (g && !CACHE[k]) {
           var cv = shadowed(s, q), x = cv.getContext('2d');
           x.imageSmoothingEnabled = false; x.drawImage(toCanvas(g), 0, 0, W * s, H * s);
           urlKeep(k, cv);
@@ -1946,6 +1977,7 @@ var reducedNow = function(){ return typeof window !== 'undefined' && window.matc
 /* where the held ball's centre is, in fine pixels, for a bounce frame: the
    same offset the 'ball' pose holds it at */
 function heldBall(pose, L, res){
+  if (STYLE) return STYLE.held(pose, L, res);
   var f = ANIM[pose], MX = metrics(L), J = skeleton(f, bodyOf(L.build).bw, 0, false, MX);
   var hd = J.arm[1].hand, w = [heldX(hd[0]), hd[1] + 3.2, hd[2] + 1.0], v = toView(w);
   var fl = toView([w[0], GY - 3.7, w[2]]);
@@ -1976,10 +2008,11 @@ var POOL_MAX = (function(){
 var POOL = [], workerOk = true, jobs = {}, jobN = 0, workerUrl = '';
 function spawn(){
   try {
+    if (STYLE && !STYLE.src) throw 0;
     if (!SRC || typeof Worker === 'undefined' || typeof Blob === 'undefined') throw 0;
     if (!workerUrl) {
-      var code = 'importScripts(' + JSON.stringify(SRC) + ');self.onmessage=function(e){var d=e.data,B=self.RTF_BALLER;'
-        + 'try{var g=B._gridData(B.paint(d.look,d.o));self.postMessage({id:d.id,w:g.w,h:g.h,d:g.d},[g.d.buffer]);}catch(x){self.postMessage({id:d.id,err:String(x)});}};';
+      var code = 'importScripts(' + [SRC].concat(STYLE ? STYLE.src : []).map(function(u){ return JSON.stringify(u); }).join(',') + ');self.onmessage=function(e){var d=e.data,B=self.RTF_BALLER;'
+        + 'try{var g=B._shot(d.look,d.o);self.postMessage({id:d.id,w:g.w,h:g.h,d:g.d},[g.d.buffer]);}catch(x){self.postMessage({id:d.id,err:String(x)});}};';
       workerUrl = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
     }
     var w = new Worker(workerUrl);
@@ -2065,7 +2098,7 @@ function pump(){
   if (qBusy || !QUEUE.length) return;
   var jj = QUEUE.shift();
   qBusy = true;
-  var run = function(){ var g = null; try { g = gridData(paint(jj.look, jj.o)); } catch (x) {} qBusy = false; jj.cb(g); pump(); };
+  var run = function(){ var g = null; try { g = shot(jj.look, jj.o); } catch (x) {} qBusy = false; jj.cb(g); pump(); };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 400 }); else setTimeout(run, 30);
 }
 /* the frames a live figure needs, painted once per look and shared */
@@ -2102,6 +2135,7 @@ function frameSet(look, o, mode, idle){
 }
 var BALLS = {};
 function ballArt(res, spin, sq){
+  if (STYLE) return STYLE.ball(res, spin, sq);
   var k = res + ':' + spin + ':' + sq;
   if (BALLS[k]) return BALLS[k];
   var r = 3.7 * res, n = Math.ceil(r * 2 * 1.3) + 4;
@@ -2125,7 +2159,7 @@ function live(look, opts, cls){
   var id = 'L' + (++liveN), f0 = firstOf(look, opts || {}), base = f0.base;
   /* the first frame is painted here, once per look: the career screen redraws
      on every press and must not repaint the man each time */
-  var first = FIRSTS[f0.key] || firstKeep(f0.key, gridData(paint(look, Object.assign({}, f0.o, { frame: 0 }))));
+  var first = FIRSTS[f0.key] || firstKeep(f0.key, shot(look, Object.assign({}, f0.o, { frame: 0 })));
   LIVE[id] = { look: look, o: base, mode: mode, idle: idle, res: res, still: first, el: null, born: Date.now(), next: 0, blinkAt: 0, t0: Math.random() * BOUNCE_MS };
   if (!reducedNow() && typeof document !== 'undefined') {
     /* the walk is asked for FIRST, so it is painted before the idle loop */
@@ -2151,7 +2185,7 @@ function liveCss(){
   if (cssDone || typeof document === 'undefined' || !document.head) return;
   cssDone = true;
   var st = document.createElement('style');
-  st.textContent = 'canvas.rtf-live{width:var(--lw);height:var(--lh);image-rendering:pixelated;image-rendering:crisp-edges;}';
+  st.textContent = 'img.rtf-baller{image-rendering:pixelated;image-rendering:crisp-edges;}canvas.rtf-live{width:var(--lw);height:var(--lh);image-rendering:pixelated;image-rendering:crisp-edges;}';
   document.head.insertBefore(st, document.head.firstChild);
 }
 /* A SCREEN THAT COVERS THE PAGE RESTS THE FIGURES UNDER IT (rest). They were
@@ -2290,6 +2324,8 @@ var API = {
      this, the way it pins board.js: a stale cached copy would ignore ctx and
      draw the uniform with nothing thrown. */
   /* 2: an idle (o.idle, from hoops/idles.js) plays as a live figure */
+  /* the man the screens draw (roomman.js), and a man as pixels */
+  use: use, styled: function(){ return !!STYLE; }, _shot: shot, _frames: ANIM, _still: STILL, contrastFix: function(c1, c2){ return contrast(c1, c2) < 1.4 ? inkOn(c1) : c2; },
   API_VERSION: 2, _frOf: frOf, _idleStep: idleStep, _idleStill: idleStill,
   /* for the checks: the fast lengths, and the paint pool's size */
   /* the checker's: figures traced on this thread */
