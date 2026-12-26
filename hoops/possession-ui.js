@@ -811,6 +811,7 @@ function play(host, o){
       if (kind === 'stop') { row('Screens', d ? 'Your feet' : 'Your stick', 'Go in front of it to take away the jumper. Go behind it to take away the rim. Stay put and you switch.'); row('Box out', d ? 'Space again' : 'Same button', 'The shot is up. Get a body on somebody.'); row('Double', d ? 'Q' : 'Double', 'A teammate comes. Somebody is left open.'); }
       if (kind === 'steal') row('The lane', 'On the floor', 'Green, you can reach it. Red, he sees you. Back up.');
       if (kind === 'block') row('The arrow', 'Over his head', 'The side he is going to finish on. Two bars, he stops.');
+      if (kind === 'block') row('His ring', 'On the floor', 'Green, he is in reach. Orange, get closer.');
       if (kind !== 'block') row('Steal', d ? 'J' : 'Steal', kind === 'steal' ? 'He steps before a real pass. A fake is all arms. Wait on one over the top.' : 'Go when the ! is up. Miss and he is gone.');
     } else {
       row('Shoot', d ? 'Hold Space' : 'Hold Shoot', 'Let go in the gold. Open and rested makes it bigger.');
@@ -1504,7 +1505,7 @@ function play(host, o){
         root.setAttribute('data-target', String(tg)); root.setAttribute('data-safe', safe.toFixed(2)); root.setAttribute('data-lane', col);
       } else root.removeAttribute('data-target');
       /* on defense: the man who is yours, in their colour, so you know who to stay with */
-      if (DEFM && playing) { var mm = by['off' + (st.pick && st.gd[0] === st.pick.k ? st.pick.k : st.ai ? st.ai.who : st.gd[0])]; if (mm) W.ring(mm.x, mm.y, 1.5 * big, '#ff9f6b', true); }
+      if (DEFM && playing) { var mm = by['off' + (st.pick && st.gd[0] === st.pick.k ? st.pick.k : st.ai ? st.ai.who : st.gd[0])]; if (mm) { var got = kind === 'block' && hyp(mm.x - mine.x, mm.y - mine.y) < 3.2; W.ring(mm.x, mm.y, 1.5 * big, got ? '#3ecf8e' : '#ff9f6b', !got); } }
       if (DEFM && playing) floorRead(mine);
       /* you: a gold ring on the floor */
       if (!(out && out.thief != null)) W.ring(mine.x, mine.y, 1.6 * big, '#ffd166');
