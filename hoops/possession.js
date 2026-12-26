@@ -1555,6 +1555,35 @@ function stepDef(st, input){
   if (!st.end && st.clock <= -1.5) finish(st, { kind: 'dshot', who: 0, zone: 'mid', contest: 0.5, at: { x: st.off[0].x, y: st.off[0].y } });
   return st;
 }
+/* WHAT THE COURT SAW YOU DO, in one word (extra.saw), on a play nobody lost. The
+   court has just told him he read it, or went under, or was on time, so the line
+   after it has to start from the same place (SAW_SAY, career/season.js). Read
+   off the same end the court's own words are (laneWord and chaseWord). It moves
+   nothing: null is the card's plain line. */
+function sawOf(st){
+  var e = st.end;
+  if (st.kind === 'steal' && e.kind === 'jump') {
+    if (e.when === 'early') return 'soon';
+    if (e.when === 'late' && !e.sat) return 'late';
+    return e.off > e.reach ? 'short' : 'past';
+  }
+  if (e.kind !== 'dshot' || e.doubled) return null;
+  if (st.kind === 'block') {
+    if (!e.jumped) return null;
+    if (e.flew) return 'flew';
+    if (e.d > 4.4) return e.fin === 'side' ? 'wrong' : 'far';
+    return e.when === 'early' ? 'early' : e.when === 'on' ? 'on' : null;
+  }
+  if (st.kind === 'stop') {
+    if (e.fed) return 'fed';
+    if (e.byBig) return 'big';
+    if (e.pick === 'early') return 'early';
+    if (e.pick === 'over' && e.zone === 'rim') return e.right ? 'tookshot' : 'corner';
+    if (e.pick === 'under' && e.zone !== 'rim') return e.right ? 'tookrim' : 'pullup';
+  }
+  /* the court's own line for a clean look */
+  return e.contest <= 0.3 ? 'open' : null;
+}
 /* WHAT YOU DID ON DEFENSE, AS THE CARD'S ANSWER. */
 function answerDef(card, st){
   var e = st.end, kind = st.kind, i = 0, touch = 0, lost = false;
@@ -1574,6 +1603,8 @@ function answerDef(card, st){
   if (lost) { extra.lost = true; extra.how = e.how; }
   /* the double was sent and he shot before it got there */
   else if (st.doubled && !e.doubled) extra.how = 'solo';
+  var saw = lost ? null : sawOf(st);
+  if (saw) extra.saw = saw;
   return { i: i, extra: extra, end: e };
 }
 /* bots for the checks: a defender who does it right, and ones who do not */

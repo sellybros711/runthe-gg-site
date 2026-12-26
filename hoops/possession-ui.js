@@ -473,7 +473,7 @@ var CALLS = {
   miss: ['NO GOOD', 'OFF THE IRON', 'RIMS OUT'], mateMiss: ['GOOD LOOK. NO GOOD.', 'OFF THE RIM'],
   picked: ['PICKED OFF'], stripped: ['STRIPPED'], charge: ['CHARGE'], hook: ['HOOK SHOT. GOOD!', 'SKY HOOK!'], layup: ['LAYS IT IN!', 'OFF THE GLASS!', 'AND THE FINISH!'], floater: ['THE FLOATER. GOOD!', 'TEARDROP!'], out: ['OUT OF BOUNDS'], clock: ['OUT OF TIME'],
   /* on defense: the stop, the block, the pick, and the nights it goes the other way */
-  dstop: ['LOCKED UP!', 'NO GOOD!', 'GREAT D!'], dscore: ['HE BURIES IT', 'HE GOT HIS SPOT'], dblock: ['PINNED!', 'GET THAT OUT!'], dlay: ['AND THE LAYUP'], dpick: ['PICKED OFF!', 'JUMPED IT!'],
+  dstop: ['LOCKED UP!', 'NO GOOD!', 'GREAT D!'], dopen: ['NO GOOD!'], dscore: ['HE BURIES IT', 'HE GOT HIS SPOT'], dblock: ['PINNED!', 'GET THAT OUT!'], dlay: ['AND THE LAYUP'], dpick: ['PICKED OFF!', 'JUMPED IT!'],
   contact: ['THROUGH HIM!', 'STRONG FINISH!', 'HE COULD NOT STOP IT!'], euro: ['AROUND HIM!', 'SO SMOOTH!'], oop: ['THE LOB. YES!', 'UP TOP. THROWS IT IN!'],
   dbite: ['BACKDOOR'], dfoul: ['FOUL'], dlet: ['TWO FOR THEM'], ddouble: ['THE DOUBLE WORKS!'], dkick: ['THE OPEN MAN HITS'],
 };
@@ -1059,7 +1059,7 @@ function play(host, o){
       if (kind === 'block' && meAt) feedback(chaseWord(e), e.flew ? 'b' : e.jumped && e.contest > 0.6 ? 'p' : e.jumped && e.contest > 0.3 ? 'g' : 'b', meAt);
       else if (e.byBig && meAt) feedback('Your big was on him \u00b7 ' + (e.contest > 0.45 ? 'Bothered him' : 'Clean look'), e.contest > 0.45 ? 'g' : 'b', meAt);
       else if (e.when && meAt) feedback({ on: 'On time', early: 'Jumped early', late: 'Jumped late', none: 'No hand up' }[e.when] + ' \u00b7 ' + (e.contest > 0.6 ? 'In his face' : e.contest > 0.3 ? 'Bothered him' : 'Clean look'), e.contest > 0.6 ? 'p' : e.contest > 0.3 ? 'g' : 'b', meAt);
-      out.call = let0 ? pick(CALLS.dlet) : good ? pick(out.blocked ? CALLS.dblock : e.doubled ? CALLS.ddouble : CALLS.dstop) : pick(e.doubled ? CALLS.dkick : out.layup ? CALLS.dlay : CALLS.dscore);
+      out.call = let0 ? pick(CALLS.dlet) : good ? pick(out.blocked ? CALLS.dblock : e.doubled ? CALLS.ddouble : e.contest > 0.3 ? CALLS.dstop : CALLS.dopen) : pick(e.doubled ? CALLS.dkick : out.layup ? CALLS.dlay : CALLS.dscore);
     } else if (e.kind === 'jump') {
       if (meAt) feedback(laneWord(e), e.early ? 'b' : e.q > 0.65 ? 'p' : e.q > 0.4 ? 'g' : 'b', meAt, 1300);
       if (good) { out.thief = 0; out.call = pick(CALLS.dpick); }

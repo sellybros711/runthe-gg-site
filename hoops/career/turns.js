@@ -21,6 +21,10 @@ let HOW = null;
    ones the court played. Only the possession sets it; with nothing sent, the
    card's own number stands. It moves no draw. */
 let PTS_PLAYED = null;
+/* WHAT THE COURT SAW YOU DO on defense, on a play nobody lost (extra.saw,
+   possession.js sawOf). It picks the words (SAW_SAY, season.js) and moves no
+   draw. */
+let SAW = null;
 function touched(p, touch, L, k) {
   if (LOST) return 0;
   if (touch >= 1 && GREEN && (k == null ? GREEN.one : GREEN.ft && GREEN.ft[k])) return 1;
@@ -41,6 +45,7 @@ function choose(L, i, extra) {
   LOST = !!(extra && extra.lost === true);
   HOW = extra && typeof extra.how === 'string' ? extra.how : null;
   PTS_PLAYED = extra && (extra.pts === 2 || extra.pts === 3) ? extra.pts : null;
+  SAW = extra && typeof extra.saw === 'string' ? extra.saw : null;
   GREEN = extra && (extra.green === true || Array.isArray(extra.greens)) ? { one: extra.green === true && touch >= 1, ft: Array.isArray(extra.greens) ? extra.greens.map((g, j) => g === true && touches && touches[j] >= 1) : null } : null;
   const before = snapshot(L);
   let ordinary = false;
@@ -97,6 +102,7 @@ function choose(L, i, extra) {
   LOST = false;
   HOW = null;
   PTS_PLAYED = null;
+  SAW = null;
   L.last = { title: card.title, label: opt.label, text, tone, diff: res.diff };
   return res;
 }
