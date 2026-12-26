@@ -41,9 +41,6 @@ var CUP_R_MINI = 0.24;      // a mini-golf cup is a little kinder, the way every
 var V_STIMP = 6.0;          // ft/s, the Stimpmeter's release speed
 var STOP_V = 0.05;          // ft/s
 var DROP = BALL_R * 1.25;   // how far a ball must fall before the far lip catches it
-/* THE PHYSICS TEST (?phys=1, camera test practice only). Null for everybody and everywhere else, and then every line below
-   that reads it does exactly the sum it always did. A candidate is { endV, end, wall, drop, roll }: see PHYS_TEST. */
-var PH = null;
 var MAX_T = 24;             // s, a putt that is still rolling after this has found a perpetual slope
 var V_MAX = 15;             // ft/s
 // THE HARDEST PULL. A mini hole's power bar tops out at MAX_FT; the solver, the ace search and every recorded route are
@@ -788,7 +785,7 @@ function simulate(C, x, y, vx, vy, t0){
       s.vx = rlx + dvx0 + disc.omega * disc.omega * ocx * 0.55 * DT; s.vy = rly + dvy0 + disc.omega * disc.omega * ocy * 0.55 * DT;
     } else {
     var gx = C.field.gx(s.x, s.y), gy = C.field.gy(s.x, s.y);
-    var ax = -ROLL * G * gx, ay = -ROLL * G * gy, sp = Math.hypot(s.vx, s.vy), af = fricOf(C, m); if (PH){ if (PH.roll){ ax = -PH.roll * G * gx; ay = -PH.roll * G * gy; } if (PH.end && sp < PH.endV) af *= PH.end; }
+    var ax = -ROLL * G * gx, ay = -ROLL * G * gy, sp = Math.hypot(s.vx, s.vy), af = fricOf(C, m);
     if (sz){ var skq = sz === 1 ? WEE_SLOPE : BIG_SLOPE; ax *= skq; ay *= skq; }   // a small ball is light and a big one heavy: the slope's push, scaled
     if (m === M.BELT){ var bl = beltAt(C, s.x, s.y); if (bl){ ax += bl.ax; ay += bl.ay; } }
     floating = C.floats.length > 0 && !over && !!floatAt(C, s.x, s.y); if (floating){ ax = 0; ay = 0; af = FLOAT_FRIC; }
@@ -944,7 +941,7 @@ function simulate(C, x, y, vx, vy, t0){
     if (rode){ px0 = s.x; py0 = s.y; continue; }
     if (lastPiece && Math.hypot(s.x - lastPiece.x, s.y - lastPiece.y) > 2.5) lastPiece = null;
     var hit = false, i;
-    for (i = 0; i < walls.length; i++){ var w = walls[i]; if (hitSeg(s, w[0], w[1], w[2], w[3], w[4], PH && PH.wall ? w[5] + PH.wall : w[5])) hit = true; }
+    for (i = 0; i < walls.length; i++){ var w = walls[i]; if (hitSeg(s, w[0], w[1], w[2], w[3], w[4], w[5])) hit = true; }
     // a little door stops every ball but a small one
     if (wes.length && sz !== 1) for (i = 0; i < wes.length; i++){ var wq = wes[i]; if (hitSeg(s, wq.ax, wq.ay, wq.bx, wq.by, WEE_T, 0.6)) hit = true; }
     for (i = 0; i < bums.length; i++){ var bm = bums[i]; if (hitCircle(s, bm.x, bm.y, bm.r, bm.e)){ hit = true; if (bm.e > 1){ var vv = Math.hypot(s.vx, s.vy); if (vv > V_MAX){ s.vx *= V_MAX / vv; s.vy *= V_MAX / vv; } } } }
@@ -1010,10 +1007,10 @@ function simulate(C, x, y, vx, vy, t0){
     if (d < cr && !shut && sz !== 2){   // a big ball is too big for the cup: it rolls over the hole
       if (!over){ over = true; z = 0; zv = 0; }
       zv += G * DT; z += zv * DT;
-      if (z >= (PH && PH.drop ? BALL_R * PH.drop : DROP)){ out.holed = true; out.ev.push([t, 'cup']); s.x = cx; s.y = cy; break; }
+      if (z >= DROP){ out.holed = true; out.ev.push([t, 'cup']); s.x = cx; s.y = cy; break; }
     } else if (over){
       // it crossed the hole too quickly and met the far lip: the deeper it had dropped, the harder it is turned
-      over = false; var k = clamp(z / (PH && PH.drop ? BALL_R * PH.drop : DROP), 0, 1);
+      over = false; var k = clamp(z / DROP, 0, 1);
       if (k > 0.05){ var nx = dx / d, ny = dy / d, vn = s.vx * nx + s.vy * ny, vtx = s.vx - vn * nx, vty = s.vy - vn * ny;
         s.vx = s.vx * (1 - k) + (vtx * 0.85 + nx * vn * 0.4) * k; s.vy = s.vy * (1 - k) + (vty * 0.85 + ny * vn * 0.4) * k;
         out.ev.push([t, 'lip']); }
@@ -10369,19 +10366,15 @@ function v3Tick(){
      is too slow      camWatch: under SLOW_FPS with everything already turned down (CAM_SLOW, kept until he picks the camera again)
    FOR TESTING, by address only: ?cam=b, ?cam=a (lower, north up) or ?cam=today shows a switch and the frame rate on the stage and
    is remembered for the tab, ?cam=off forgets it. &hole=N plays hole N of the Tour as practice: no lives, nothing saved. &bar=0
-   hides the switch. aim, view, feel and phys are the switches the camera was tuned with. */
+   hides the switch. aim, view and feel are the switches the camera was tuned with. */
 var CAM_PREF = 'ppt_cam_pref', CAM_SLOW = 'ppt_cam_slow', SLOW_FPS = 24, CAM_BAD = {};
 function camLS(k, v){ try{ if (v === undefined) return localStorage.getItem(k); if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){} return null; }
 function camHome(){ return camLS(CAM_PREF) === 'classic' || camLS(CAM_SLOW) ? '' : 'b'; }
-var CAMT = (function(){ var o = { on:false, m:'b', bar:false, o:{ aim:1, view:1, feel:1, phys:0 } }; try{ if (typeof location === 'undefined') return o; o.m = camHome(); var q = /[?&]cam=([a-z]+)/.exec(location.search || ''), v = q ? q[1] : sessionStorage.getItem('ppt_cam');
+var CAMT = (function(){ var o = { on:false, m:'b', bar:false, o:{ aim:1, view:1, feel:1 } }; try{ if (typeof location === 'undefined') return o; o.m = camHome(); var q = /[?&]cam=([a-z]+)/.exec(location.search || ''), v = q ? q[1] : sessionStorage.getItem('ppt_cam');
     if (q && /^(a|b|today)$/.test(v)) sessionStorage.setItem('ppt_cam', v); else if (q) sessionStorage.removeItem('ppt_cam');
     if (!/^(a|b|today)$/.test(v || '')) return o;
     o.on = true; o.bar = !/[?&]bar=0/.test(location.search || ''); o.m = v === 'today' ? '' : v; var h = q && /[?&]hole=(\d+)/.exec(location.search || ''); o.hole = h ? +h[1] : 0;
     for (var k in o.o){ var z = new RegExp('[?&]' + k + '=([012])').exec(location.search || ''), kept = !q ? sessionStorage.getItem('ppt_cam_' + k) : null; if (z) o.o[k] = +z[1]; else if (kept != null) o.o[k] = +kept; sessionStorage.setItem('ppt_cam_' + k, o.o[k]); } }catch(e){} return o; })();
-/* The two changes that measured safe: a cup that takes a slightly quicker ball (it must fall 1.1 of the ball's radius to be caught and
-   not 1.25), and a pull that is finer when it is short (power to the 1.3: the hardest pull is the same 42 ft). Livelier rails and
-   stronger slopes were measured too and broke recorded routes all over the Tour: the table is on the pull request. */
-var PHYS_TEST = { drop:1.1, curve:1.3 };
 function camOn(d){ return !!(CAMT.m && d && !d.real && window.RTT_PUTT_CAM && window.RTT_PUTT_CAM.ok() && !CAM_BAD['cam|' + [d.tpl, d.seed, d.theme, d.extra || 0].join('|')]); }
 function v3Slices(d){ return camOn(d) ? window.RTT_PUTT_CAM.slices(buildFrom(d)) : window.RTT_PUTT_3D.slices(buildFrom(d), v3Opt(d)); }
 if (CAMT.on) (function(){ if (CAMT.hole) (function wait(n){ if (n > 200) return; if (window.RTT_PUTT_CAM && window.RTT_PUTT_LAND && window.RTT_G3D && typeof window.openPutt === 'function' && document.readyState === 'complete'){ setTimeout(function(){ if (!S) window.openPutt(); if (S) camPractice(CAMT.hole); }, 300); return; } setTimeout(function(){ wait(n + 1); }, 100); })(0); })();
@@ -10414,8 +10407,8 @@ function camBar(){ var o = S.stage.querySelector('.pt-cam'); if (!o){ o = el('<d
   o.querySelectorAll('[data-c]').forEach(function(b){ b.onclick = function(){ camSet(b.getAttribute('data-c')); }; }); o.querySelector('[data-more]').onclick = function(){ camMore(); }; }
 /* THE SECOND ROUND'S SWITCHES, on the stage, so one shot can be felt both ways without a new address. */
 function camMore(){ var o = S.stage.querySelector('.pt-camo'); if (o){ o.remove(); return; } o = el('<div class="pt-camo" style="position:absolute;left:10px;top:122px;z-index:4;width:250px;padding:6px;border-radius:14px;background:rgba(8,24,16,.94);font:700 13px system-ui,sans-serif;color:#fff8e6"></div>'); S.stage.appendChild(o);
-  var rows = [['aim', 'Aim and power', 'New', 'Before'], ['view', 'Camera B stands', ['Before', 'Higher', 'Highest']], ['feel', 'Ball look', 'New', 'Before'], ['phys', 'Ball physics test', 'On', 'Off']], pr = S.round && S.round.mode === 'camtest';
-  o.innerHTML = rows.map(function(q){ var on = CAMT.o[q[0]], dis = q[0] === 'phys' && !pr; return '<button data-o="' + q[0] + '"' + (dis ? ' disabled' : '') + ' aria-pressed="' + !!on + '" style="display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;border:0;background:none;color:inherit;font:inherit;padding:0 8px;opacity:' + (dis ? 0.45 : 1) + '"><span>' + q[1] + '</span><b style="padding:5px 10px;border-radius:8px;background:' + (on ? '#ffd36a;color:#2a1c05' : 'rgba(255,255,255,.14)') + '">' + (dis ? 'Practice only' : q[2].pop ? q[2][on] : on ? q[2] : q[3]) + '</b></button>'; }).join('');
+  var rows = [['aim', 'Aim and power', 'New', 'Before'], ['view', 'Camera B stands', ['Before', 'Higher', 'Highest']], ['feel', 'Ball look', 'New', 'Before']];
+  o.innerHTML = rows.map(function(q){ var on = CAMT.o[q[0]]; return '<button data-o="' + q[0] + '"' + ' aria-pressed="' + !!on + '" style="display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;border:0;background:none;color:inherit;font:inherit;padding:0 8px;"><span>' + q[1] + '</span><b style="padding:5px 10px;border-radius:8px;background:' + (on ? '#ffd36a;color:#2a1c05' : 'rgba(255,255,255,.14)') + '">' + (q[2].pop ? q[2][on] : on ? q[2] : q[3]) + '</b></button>'; }).join('');
   o.querySelectorAll('[data-o]').forEach(function(b){ b.onclick = function(){ var k = b.getAttribute('data-o'); CAMT.o[k] = k === 'view' ? (CAMT.o[k] + 1) % 3 : CAMT.o[k] ? 0 : 1; try{ sessionStorage.setItem('ppt_cam_' + k, CAMT.o[k]); }catch(e){} if (S.play){ S.play.pull = null; S.play.ci = null; S.play.cv = null; var dl = S.stage.querySelector('.pt-dial'); if (dl) dl.remove(); if (S.play.cam3) S.play.cam3.swAt = performance.now(); } o.remove(); camMore(); }; }); }
 /* AIMING BEHIND THE BALL (switch: aim). One thumb, from anywhere.
      pull down      power is how far. The camera holds still for the whole pull, so nothing drifts under the thumb.
@@ -10783,8 +10776,8 @@ function gnow(){ return performance.now() * PLAY_RATE; }
 function maxFt(C){ return C.kind === 'real' ? 60 : MAX_FT; }
 function strike(){
   var P = S.play, C = P.C, ft = P.pow * maxFt(C), v = speedFor(C, ft), a = C.kind === 'real' ? Math.atan2(P.target[1] - P.ball[1], P.target[0] - P.ball[0]) : P.aimAng;
-  var t0 = gnow() / 1000 - P.clock0, ph = CAMT.on && CAMT.o.phys && S.round && S.round.mode === 'camtest' ? PHYS_TEST : null; if (ph){ ft = Math.pow(P.pow, ph.curve) * maxFt(C); v = speedFor(C, ft); PH = ph; }
-  try{ P.shot = simulate(C, P.ball[0], P.ball[1], Math.cos(a) * v, Math.sin(a) * v, t0); } finally { PH = null; }
+  var t0 = gnow() / 1000 - P.clock0;
+  P.shot = simulate(C, P.ball[0], P.ball[1], Math.cos(a) * v, Math.sin(a) * v, t0);
   if (onSecret(C, P.shot)) P.foundSecret = true;
   P.shotStart = gnow(); P.shotAng = a; P.strokes++; P.state = 'roll'; P.pow = 0; P.evI = 0; P.prev = P.ball.slice(); P.lastFt = ft;
   P.trail = P.shot.pts; hud(); saveCur(P, P.prev);
@@ -11962,7 +11955,6 @@ RTT_PUTT.livesRefresh = function(host){ HOSTX = host || HOSTX; return livesSync(
 RTT_PUTT.LIVES_BUY = LIVES_BUY; RTT_PUTT.buyLabel = buyLabel; RTT_PUTT.LIVES_MAX = livesMax;
 RTT_PUTT.open = open; RTT_PUTT.close = close; RTT_PUTT.paintCourse = paintCourse; RTT_PUTT.SKIN = SKIN;
 RTT_PUTT._state = function(){ return S; };
-RTT_PUTT._physTest = function(o){ PH = o || null; };   // the measuring scripts and the camera test only
 RTT_PUTT.camPref = camPref; RTT_PUTT._cam = camSet; RTT_PUTT._camHole = camPractice; RTT_PUTT._camHold = function(v){ CAMT.hold = !!v; };   // the last holds the watch off, for a check on a machine with no graphics card
 RTT_PUTT.LIVES = { free:LIVES_FREE, pass:LIVES_PASS };
 RTT_PUTT.heart = function(n){ return heartSvg(n == null ? PER_HEART : n); };   // the three-band heart, for the page's double lives pitch

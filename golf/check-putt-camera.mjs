@@ -45,6 +45,10 @@ console.log('\n1. with nothing in the address');
   if (await pg.evaluate(() => RTT_PUTT._state().screen === 'play')){ await ready(pg); claim((await st(pg)).behind, 'and the Members Tour'); } else claim(false, 'the Members Tour preview did not open');
   claim(!pg.errs.length, 'nothing thrown' + (pg.errs.length ? ': ' + pg.errs.slice(0, 3).join(' | ') : '')); await pg.context().close(); }
 
+// the owner liked the ball as it is (2026-12-26): no address turns on another physics, and a pull is worth what it always was
+{ const pg = await page(W, Hh, { q:'?cam=b&bar=0&phys=1&hole=3' }); await ready(pg); await pg.waitForTimeout(1500); const r = await pg.evaluate(() => { const P = RTT_PUTT._state().play, C = P.C, out = []; P.clock0 = performance.now() * 1.45 / 1000 - 1; const a = P.aimAng, ft = 6; RTT_PUTT._putt(a, ft); const t0 = P.shotStart / 1000 - P.clock0, v = RTT_PUTT.speedFor(C, ft); return { same:[0, 1, 2].some(() => { const q = RTT_PUTT.simulate(C, ...C.tee, Math.cos(a) * v, Math.sin(a) * v, t0); return Math.hypot(q.rest[0] - P.shot.rest[0], q.rest[1] - P.shot.rest[1]) < 0.02; }), sw:!!RTT_PUTT._physTest }; });
+  const src = fs.readFileSync(path.join(ROOT, 'golf/putt/putt.js'), 'utf8'); claim(r.same && !r.sw && !/PHYS_TEST|\bPH\b|CAMT\.o\.phys/.test(src), 'phys=1 in the address does nothing: the only physics is the live one'); await pg.context().close(); }
+
 console.log('\n2. a hole, start to finish');
 for (const [vw, vh, who] of [[390, 844, 'guest'], [390, 844, 'signed in'], [1440, 900, 'signed in'], [844, 390, 'signed in']]){
   const pg = await page(vw, vh), tag = `${vw} x ${vh}, ${who}: `; if (who !== 'guest') await signIn(pg, 'cam2', 2); const n = who === 'guest' ? 1 : 2;
