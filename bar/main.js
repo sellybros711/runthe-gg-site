@@ -1,12 +1,12 @@
 /* Run The Pub: the boot, the home screen and the loop.
  *
  * The page opens on the home, so what is here is what the home needs: the pub and its account, the scene, and the panels. (WHY.md) */
-import { CONFIG, GAME } from './config.js?v=87';
-import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, traySize } from './sim.js?v=104';
-import { createStore } from './store.js?v=97';
-import { createRenderer, wearOpts } from './render.js?v=158';
-import { isLate, newModels, loadNew, holdNew } from './room.js?v=103';
-import { late } from './late.js?v=1';
+import { CONFIG, GAME } from './config.js?v=93';
+import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, traySize, plugLab } from './sim.js?v=111';
+import { createStore } from './store.js?v=106';
+import { createRenderer, wearOpts } from './render.js?v=169';
+import { isLate, newModels, loadNew, holdNew } from './room.js?v=111';
+import { late } from './late.js?v=3';
 import { createSound } from './sound.js?v=29';
 
 const $ = (id) => document.getElementById(id);
@@ -19,6 +19,16 @@ function savedSlot() { try { const n = +localStorage.getItem(SLOT_KEY); return n
 let slot = window.RTG_AUTH ? savedSlot() : 1;
 let store = createStore({ cfg: CONFIG, auth, slot });
 let bar = store.bar(), debugPlay = false;
+/* ORIGINALS (`lab.js`): a pub with a `lab` never begins a night before its rules are here. On a load that is behind the loading screen. (WHY.md) */
+let labHere = false, labComing = null;
+const labIn = (b) => labHere || !b || !b.lab, needLab = (b) => labIn(b) ? Promise.resolve() : (labComing = labComing || late('./lab.js?v=1').then((M) => { plugLab(M); labHere = true; }));
+await needLab(bar);
+/* tonight's Originals on the page's own table of drinks, with a colour mixed from what is in them. No rule reads these. (WHY.md) */
+function showOwn(from) {
+  const D = CONFIG.drinks, I = CONFIG.ingredients; for (const d in D) if (D[d].own) delete D[d];
+  if (from) for (const d in from) if (from[d].own) { const r = from[d].recipe, R = r.reduce((a, p) => a + p[1], 0);
+    D[d] = { ...from[d], color: '#' + [1, 3, 5].map(k => Math.round(255 * Math.exp(r.reduce((a, p) => a + p[1] / R * Math.log((parseInt(I[p[0]].color.slice(k, k + 2), 16) + 4) / 259), 0))).toString(16).padStart(2, '0')).join('') }; }
+}
 /* THE ACCOUNT LINE in the menu: who is playing, and whether the bar is saved */
 function paintAcct(note) {
   const el = $('acct'); if (!el) return;
@@ -35,6 +45,7 @@ function paintAcct(note) {
 /* a night was filed (or kept): the server's bar is the bar, so a new night that has not started plays on it */
 function took() {
   const sb = store.bar();
+  if (!labIn(sb)) { needLab(sb).then(took); return; }
   if (sb !== bar && S && S.phase === 'open' && !S.iced && sb.night === bar.night) { bar = sb; begin(); }
   paintAcct();
 }
@@ -46,13 +57,13 @@ const lateIn = (b, ms) => !hasLate(b) || newModels(true) ? Promise.resolve() : a
 /* WHAT A NIGHT NEEDS (`play.js`): the HUD, the chips, the cards, the shop, and its half of the styles (`playstyle.js`). (WHY.md) */
 let play = null, playComing = null, setOutNow = false;
 const needPlay = () => {
-  if (!playComing) { for (const f of ['./guide.js?v=12', './icons.js?v=31', './playstyle.js?v=12', './juice.js?v=1', './bot.js?v=102', './tomorrow.js?v=48', './living.js?v=9', './cast.js?v=9']) late(f); playComing = late('./play.js?v=13').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest
+  if (!playComing) { for (const f of ['./guide.js?v=17', './icons.js?v=34', './playstyle.js?v=20', './juice.js?v=1', './bot.js?v=111', './tomorrow.js?v=57', './living.js?v=19', './cast.js?v=17', './touch.js?v=11'].concat(S && /^(after|closed)$/.test(S.phase) ? ['./staff.js?v=41', './piece.js?v=40', './menu.js?v=5'] : [])) late(f); playComing = late('./play.js?v=24').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest, and a pub that is shut opens on the shop
   return playComing;
 };
 const hub = {
   $, get money() { return money; }, get S() { return S; }, get ctx() { return ctx; }, get bar() { return bar; }, get store() { return store; }, get bot() { return bot; }, get scale() { return scale; }, get homeOn() { return homeOn; },
   get paused() { return paused; }, set paused(on) { paused = on; }, get movieShown() { return movieShown; }, set movieShown(n) { movieShown = n; }, set bar(b) { bar = b; },
-  get renderer() { return renderer; }, get sound() { return sound; }, get snap() { return snap; }, get ME_LOOK() { return ME_LOOK; }, loadWard: () => loadWard(), get KID() { return KID; }, paintAcct, begin, paintHome, wait, auth,
+  get renderer() { return renderer; }, get sound() { return sound; }, get snap() { return snap; }, get ME_LOOK() { return ME_LOOK; }, loadWard: () => loadWard(), needLab, get KID() { return KID; }, paintAcct, begin, paintHome, wait, auth,
 };
 /* THE SIGN-IN PANEL (`/arcade/auth-ui.js`, the site's own) is on nobody's screen until it is asked for, so it comes once the pub is up. (WHY.md) */
 const authTag = $('authUi');
@@ -68,7 +79,7 @@ function wait(el, done) { el.classList.add('press'); el.setAttribute('aria-busy'
 let lateOk = false;
 function resync() {
   /* the account's pub may have a piece whose model is not here yet: it comes first, so nothing pops in */
-  store.sync().then((res) => lateIn(store.bar(), 5000).then(() => res)).then((res) => {
+  store.sync().then((res) => Promise.all([lateIn(store.bar(), 5000), needLab(store.bar())]).then(() => res)).then((res) => {
     if (res === 'choose') { openingDecided = true; holdOpen = false; needPlay().then(() => play.showChoose()); paintAcct(); return; }   // two bars: not a new player
     const sb = store.bar();
     /* a different bar arrived (the account's): a night not started yet begins again on it */
@@ -96,13 +107,16 @@ function keepMid() {
 addEventListener('pagehide', () => { keepMid(); store.sendMid(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { keepMid(); store.sendMid(true); } });
 function begin() {
-  ctx = makeCtx(bar, CONFIG);
-  S = startNight(bar, CONFIG);
+  showOwn();   // nothing of the last pub's is left on the table when the rules read it
+  const now = { ...bar, rules: CONFIG.rules };   // a night not begun is on today's rules, whatever the pub was stored with. One under way keeps its own (`resume`)
+  ctx = makeCtx(now, CONFIG);
+  S = startNight(now, CONFIG);
   /* a night left part way through (a refresh, a closed tab) picks up where it was */
   let back = false;
   const m = store.mid();
   /* The night played again from its commands IS the night: it is what the server will play too. (WHY.md) */
   if (m) { const r = resume(bar, m.log, m.tick, CONFIG); if (r) { S = r.S; ctx = r.ctx; back = true; } else store.dropMid(); }
+  showOwn(ctx.cfg.base && ctx.cfg.drinks);
   midTick = S.tick;
   if (hasLate(bar) && !newModels(true)) holdBack(); else setOut();   // a pub whose own pieces have not come: they wait to be set out
   if (play) play.reset();   // the HUD, the cards and the chips start on it too
@@ -132,7 +146,7 @@ let openingDecided = false, holdOpen = true;
 /* The studio (snap.js) is asked for with the first picture somebody opens, not at the start. A key names a picture. */
 const snap = (() => {
   let real = null, coming = null; const waiting = new Set();
-  const load = () => (coming = coming || late('./snap.js?v=132').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
+  const load = () => (coming = coming || late('./snap.js?v=143').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
   /* pictures by name, made before they are shown */
   const ready = (keys, slow) => load().then(() => real.ready(keys, slow));
   return {
@@ -181,7 +195,7 @@ function homeUi() {
   return { cast: [{ key: full ? 'm-full' : 'm-home', x: at[0], y: at[1], yaw: at[2], mode: 'stand', look: ME_LOOK, wear: wearOpts(CONFIG, S.layout && S.layout.me) }], cam: HOME_SHOT || (full ? (wide ? HOME_FULL_WIDE : HOME_FULL) : wide ? HOME_WIDE : homeTab === 'you' ? HOME_LOOK : HOME_PHONE), lit: true, cut, front: HOME_SHOT ? !!HOME_SHOT.front : false };
 }
 /* THE HOW TO PLAY CLIPS, in the order a new player meets each thing. (WHY.md) */
-const CLIP_V = 12;
+const CLIP_V = 14;
 const CLIPS = [
   ['order', 'Take the order', 'Guests come up to the bar. A raised hand is ready to order. Tap it. A table sends one up for everyone.'],
   ['pour', 'Pour it right', 'Tap them again and you walk to the right tap. Hold the button. Let go between the green rings. Perfect pours tip the most.'],
@@ -190,7 +204,7 @@ const CLIPS = [
   ['safe', 'Get them home', 'Getting sloppy? Pour a water. Needs a ride? Tap them for a cab. Nobody drives home drunk.'],
   ['usual', 'The usual', 'Regulars who know you want the usual. Tap them once. Pour it. It goes straight over.'],
   ['mix', 'Mix a drink', 'Pick what goes in the glass. Hold each one to its line. The closer you get, the better they tip.'],
-  ['shop', 'After close, the shop', 'Pick a row to see where it goes. Buy it and watch it go up. What you build decides who walks in.'],
+  ['shop', 'After close', 'Tap Build at the bottom. Pick a row to see where it goes. Buy it and watch it go up. Tap Menu to set what you sell.'],
   ['level', 'Level it up', 'Everything has ' + CONFIG.upgrade.max + ' levels. You see each one in the room.'],
 ];
 /* the home's own icons, drawn like the rest of the house style */
@@ -274,7 +288,7 @@ function paintHome() {
 let guestGifts = false, giftWait = false, giftWon = null, giftNote = '';
 /* what is drawn on the panel is its own file (gift.js), asked for when the panel is first opened */
 let gifts = null, giftComing = null;
-const loadGifts = () => (giftComing = giftComing || needPlay().then(() => late('./gift.js?v=31')).then((M) => { gifts = M.createGifts({ get S() { return S; }, get bar() { return bar; }, get won() { return giftWon; }, get wait() { return giftWait; }, get note() { return giftNote; }, $, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, sound }); if (homeOn && homeTab === 'gift') paintHome(); }));
+const loadGifts = () => (giftComing = giftComing || needPlay().then(() => late('./gift.js?v=40')).then((M) => { gifts = M.createGifts({ get S() { return S; }, get bar() { return bar; }, get won() { return giftWon; }, get wait() { return giftWait; }, get note() { return giftNote; }, $, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, sound }); if (homeOn && homeTab === 'gift') paintHome(); }));
 function paintGift(signed, gf) { if (gifts) gifts.paint(signed, gf); else loadGifts(); }
 /* OPEN TODAY'S: the server says yes, the gift goes in the night, and then it is a moment */
 async function openGift() {
@@ -302,7 +316,7 @@ async function askGuestGifts() {
 }
 /* THE WARDROBE (wardrobe.js), after the room's own pieces when both are wanted at once. (WHY.md) */
 let ward = null, wardComing = null, homeRack = null, wardSlow = false;
-const loadWard = () => (wardComing = wardComing || late('./wardrobe.js?v=9').then((M) => { ward = M.createWardrobe({ get S() { return S; }, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, gifts: () => (auth() ? !!store.gift() : guestGifts) }); homeRack = ward.box('home', { turned: (r) => { rack = r; } }); return ward; }));
+const loadWard = () => (wardComing = wardComing || late('./wardrobe.js?v=19').then((M) => { ward = M.createWardrobe({ get S() { return S; }, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, gifts: () => (auth() ? !!store.gift() : guestGifts) }); homeRack = ward.box('home', { turned: (r) => { rack = r; } }); return ward; }));
 let wardAsked = false;
 function wardUp() {
   if (homeRack && homeRack.up) return true;
@@ -346,7 +360,7 @@ $('hOver').addEventListener('click', () => {
 /* THROUGH THE DOOR. (WHY.md) */
 const playing = () => !!(S.show || (S.event && CONFIG.events[S.event].host));
 const allIn = () => !!play && (!hasLate(bar) || !!newModels(true)) && renderer.povIn() && (!playing() || !!renderer.show()) && play.restIn();
-const goingIn = () => needPlay().then(() => Promise.all([lateIn(bar, 9000), atMost(renderer.loadPov(), 6000), playing() && atMost(renderer.loadShow(), 6000), atMost(play.needRest(), 6000)]));
+const goingIn = () => (renderer.loadPov(), needPlay()).then(() => Promise.all([lateIn(bar, 9000), atMost(renderer.loadPov(), 6000), playing() && atMost(renderer.loadShow(), 6000), atMost(play.needRest(), 6000)]));
 let going = false;
 function playFromHome() {
   const go = () => { going = false; if (!homeOn) return; setOut(); hideHome(); if (openingDecided) maybeOpening(); backToIt(); };
@@ -369,7 +383,8 @@ function useSlot(n, row) {
     paintAcct(); paintHome();
   };
   /* its own pieces first, so the street changes once */
-  if (row && hasLate(next.bar()) && !newModels(true)) wait(row, lateIn(next.bar(), 5000)).then(go); else go();
+  const nb = next.bar(), out = row && hasLate(nb) && !newModels(true);
+  if (out || !labIn(nb)) { const all = Promise.all([out && lateIn(nb, 5000), needLab(nb)]); (row ? wait(row, all) : all).then(go); } else go();
 }
 $('hPlay').addEventListener('click', playFromHome);
 $('homeBtn').addEventListener('click', showHome);
@@ -392,10 +407,13 @@ $('home').addEventListener('click', async (e) => {
   if (b.dataset.wear) {
     if (b.getAttribute('aria-disabled')) return;
     const [k, id] = b.dataset.wear.split(':');
+    const early = S.phase === 'open' && !S.iced; if (S.player.pouring) command(S, 'stop');   // no hand is on the tap here
     command(S, 'wear', k, id);
-    /* before the night opens, the change is one step of the night (no time passes) and kept for it */
-    if (S.phase === 'open') { step(S, ctx); if (S.layout.me[k] === id) store.addPre(['wear', k, id]); }
-    setTimeout(paintHome, S.phase === 'open' ? 0 : 150);
+    /* nothing steps the night on the home (`frame`), so the change takes its own step, before the night and after close alike. Without it a tap
+       after close sat in the queue and nothing happened. Before the night opens it is also kept for it,
+       and in the middle of one it is in the night: a tenth of a second goes by, and the night is kept at once. No banner for it when you go back in */
+    step(S, ctx); if (S.layout.me[k] === id && early) store.addPre(['wear', k, id]); else if (S.phase !== 'after') { S.fx = S.fx.filter(f => f.k !== 'styled'); keepMid(); }
+    setTimeout(paintHome, 0);
     return;
   }
   const act = b.dataset.act; if (!act) return;
@@ -407,7 +425,7 @@ $('home').addEventListener('click', async (e) => {
     if (!confirm('Delete this pub for good? Its nights go with it.')) return;
     const ok = await store.drop();
     if (!ok) { paintAcct('Could not reach your account. Try again in a minute.'); return; }
-    store = createStore({ cfg: CONFIG, auth, slot });
+    store = createStore({ cfg: CONFIG, auth, slot }); await needLab(store.bar());
     bar = store.bar(); begin(); homeCut = true;
     if (auth()) resync();
     loadSlots();
@@ -532,9 +550,10 @@ window.__bar = {
   where: (key, x, y) => renderer.where(key, x, y, {}),
   auto(on, all) { bot = on ? play.makeBot() : null; botAll = !!all; if (on) debugPlay = true; }, scale(n) { scale = n; },
   summary: () => ({ phase: S.phase, night: S.no, take: Math.round(S.take), result: S.result, built: { ...S.built }, cash: cashNow(S) }),
-  load(b) { bar = upgradeBar(b, CONFIG); debugPlay = true; store.debug(bar); begin(); },
+  load(b) { const go = () => { bar = upgradeBar(b, CONFIG); debugPlay = true; store.debug(bar); begin(); }; if (labIn(b)) go(); else return needLab(b).then(go); },
   late: () => !!newModels(), lateHere: () => !!newModels(true),   // the late pieces are here and set out, or only here
   /* who plays tonight, what they are doing, and where they are on the screen */
+  tapAt: (x, y) => play.at(x, y), things: () => play.things(), lit: () => renderer.lit(),
   gig: () => { const g = renderer.show(), at = g && g.spot(); if (!at) return null; const q = { x: 0, y: 0 }; renderer.project(at[0], at[1], 1, q); return { who: g.who(), doing: g.doing(), playing: g.playing(), x: q.x, y: q.y }; },
   deco: () => ({ open: !!play && play.deco.open, mode: play ? play.deco.mode() : null }),
   marker: () => fightMarker(S, CONFIG),

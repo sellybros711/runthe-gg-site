@@ -29,7 +29,7 @@ test('everything main.js asks of play.js is handed back by it', () => {
 /* a browser may remember for good that an address failed, so what comes late comes through late.js, and so does whatever only a late file needs */
 test('a late file is asked for through late.js, by one version, and never by an import line', () => {
   const late = new Set(), vs = new Map(); for (const f of files) { for (const m of src(f).matchAll(/\blate\('\.\/([a-z0-9]+\.js)\?v=(\d+)'\)/g)) late.add(m[1]); for (const m of src(f).matchAll(/'\.\/([a-z0-9.]+\.js)\?v=(\d+)'/g)) { if (!vs.has(m[1])) vs.set(m[1], new Set()); vs.get(m[1]).add(m[2]); } }
-  for (const f of ['play.js', 'pieces2.js', 'art2.js', 'pov.js', 'ready.js', 'snap.js', 'staff.js', 'acts.js', 'book.js', 'piece.js', 'gift.js', 'wardrobe.js', 'living.js', 'cast.js', 'guide.js']) assert.ok(late.has(f), f + ' does not come through late.js');
+  for (const f of ['play.js', 'pieces2.js', 'art2.js', 'pov.js', 'liquid.js', 'ready.js', 'snap.js', 'staff.js', 'acts.js', 'book.js', 'piece.js', 'gift.js', 'wardrobe.js', 'living.js', 'cast.js', 'guide.js', 'touch.js', 'rail.js', 'menu.js', 'lab.js']) assert.ok(late.has(f), f + ' does not come through late.js');
   for (const [f, v] of vs) assert.equal(v.size, 1, f + ' is asked for at ' + [...v].join(' and '));
   /* what the page has from the start: main.js and all it imports */
   const start = new Set(), walk = (f) => { if (start.has(f)) return; start.add(f); if (f !== 'three.min.js') for (const m of src(f).matchAll(/^import [^;]*? from '\.\/([a-z0-9.]+\.js)\?/gm)) walk(m[1]); }; walk('main.js');
@@ -38,8 +38,8 @@ test('a late file is asked for through late.js, by one version, and never by an 
 });
 
 test('a late file that fails is tried again by another address, and is one module for everyone who asks', async () => {
-  const { late } = await import('../late.js'), was = console.warn, wait = globalThis.setTimeout; let said = 0; console.warn = () => { said++; }; globalThis.setTimeout = (f) => wait(f, 0);
+  const { late } = await import('../late.js'), was = console.warn, wait = globalThis.setTimeout; let said = 0; console.warn = () => { said++; }; const waits = []; globalThis.setTimeout = (f, ms) => { waits.push(ms); return wait(f, 0); };
   try { const file = new URL('./tmp-late.mjs', import.meta.url); fs.rmSync(file, { force: true });
     const a = late('./test/tmp-late.mjs?v=1'), b = late('./test/tmp-late.mjs?v=1'); assert.equal(a, b); await new Promise(ok => wait(ok, 60)); assert.ok(said > 0, 'the first try did not fail');
-    fs.writeFileSync(file, 'export const by = import.meta.url;\n'); const m = await a; fs.rmSync(file, { force: true }); assert.match(m.by, /&try=\d+$/); assert.equal(await late('./test/tmp-late.mjs?v=1'), m); } finally { console.warn = was; globalThis.setTimeout = wait; }
+    fs.writeFileSync(file, 'export const by = import.meta.url;\n'); const m = await a; fs.rmSync(file, { force: true }); assert.match(m.by, /&try=\d+$/); assert.ok(waits[0] <= 300 && waits[1] >= 1000, 'a blip is not tried again at once, or a network that is down is hammered: ' + waits.slice(0, 3)); assert.equal(await late('./test/tmp-late.mjs?v=1'), m); } finally { console.warn = was; globalThis.setTimeout = wait; }
 });

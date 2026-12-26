@@ -3,9 +3,9 @@
  *
  * `cast.js` comes with it, so by the time anybody can be let in, every stranger has their own face (nobody is ever seen as somebody else first).
  * `castArt(id)` is the one place that asks who a stranger is, and `createTroupe` the one place that draws them. */
-import { command, tableService, bellFor, canBell, jobFor, covers, wageOf } from './sim.js?v=104';
-import { late } from './late.js?v=1';
-const CAST = await late('./cast.js?v=9');
+import { command, tableService, bellFor, canBell, jobFor, covers, wageOf } from './sim.js?v=111';
+import { late } from './late.js?v=3';
+const CAST = await late('./cast.js?v=17');
 
 /* WHO ONE OF THE CAST IS (`cast.js` `castOf`): { name, look, wear, people, icon, about }, or null */
 export const castArt = (id) => CAST.castOf(id);
@@ -88,7 +88,7 @@ export function createTroupe(world, put) {
 /* ---------------------------------------------------------------- THE CREW STRIP AND THE BELL */
 const CSS = `
 #crew{position:fixed;right:10px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;flex-wrap:wrap-reverse;justify-content:flex-end;gap:5px;max-width:158px;font-family:Figtree,system-ui,sans-serif}
-#crew.on{display:flex}body.pov #crew,body.after #crew,body.fighting #crew,body.home #crew,body.movie #crew{display:none}
+#crew.on{display:flex}body:not(.stations) #bell{display:none}body.pov #crew,body.after #crew,body.fighting #crew,body.home #crew,body.movie #crew{display:none}
 #crew .cw,#bell{position:relative;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 50% 30%,#6b4a30,#2c1b12);box-shadow:0 0 0 2px #d2a04e,0 5px 12px rgba(0,0,0,.5);cursor:pointer;transition:transform .09s ease-out,filter .09s}
 #crew .cw:active,#bell:active{transform:scale(.94)}
 #crew .cw .fc{position:absolute;inset:2px;border-radius:50%;overflow:hidden;display:block}#crew .cw .fc img{width:100%;height:100%;object-fit:cover;display:block}
@@ -108,7 +108,7 @@ const CSS = `
 .pat .bub{transition:opacity .25s,filter .25s}.pat.asks{z-index:3}.pat.cast.mini:not(.asks) .tag{display:flex}
 .pat .bub.multi{padding:8px 11px;gap:6px}.pat.mini .bub.multi .dk{display:flex;flex-direction:row;align-items:center;gap:1px;font:900 13px Figtree,system-ui,sans-serif}
 .pat .bub.cook{--ring:var(--amber)}.pat.cast .tag{box-shadow:0 0 0 1.5px #d2a04e,var(--lift,0 2px 6px rgba(0,0,0,.4));color:#ffe2ad}.pat.cast .tag::before{background:#ffcf5a!important}
-@media (max-width:699px){#crew{bottom:calc(var(--sb) + 156px)}}
+@media (max-width:699px){#crew{bottom:calc(var(--sb) + 74px)}}
 @media (min-width:900px) and (min-height:521px){#crew{right:18px;bottom:24px;max-width:300px;gap:8px}#crew .cw,#bell{width:54px;height:54px}#bell svg{width:31px;height:31px}#crew .cw .ct,#bell i{font-size:15px;height:22px;min-width:22px;line-height:22px}#jobs{width:270px}#jobs b{font-size:19px}#jobs small{font-size:15px}#jobs button span{font-size:17px}#jobs button em{font-size:15px}}
 @media (max-height:520px) and (orientation:landscape){#crew{right:auto;left:max(10px,env(safe-area-inset-left));bottom:auto;top:138px;flex-wrap:wrap;justify-content:flex-start;max-width:196px;gap:6px}body.crewed .edgechip.l{left:214px}#crew .cw,#bell{width:44px;height:44px}#jobs{width:226px;padding:9px}#jobs button{min-height:44px;margin-top:5px}}
 @media (prefers-reduced-motion:reduce){#jobs{transition:none}#bell.ring svg{animation:none}}`;
@@ -127,7 +127,9 @@ export function createCrew(lent) {
   el.append(bell); document.body.append(el, card);
   let open = null, shown = '';
   const nameOf = (V) => V.name || CONFIG.hires[V.role].name, close = () => { if (!open) return; open = null; card.classList.remove('on'); for (const f of faces.values()) f.b.classList.remove('sel'); };
-  bell.addEventListener('click', (e) => { e.stopPropagation(); close(); const p = bellFor(lent.S, lent.ctx); if (!p) return; command(lent.S, 'bell'); sound.ding(); bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring'); });
+  /* the brass bell on the end of the bar is the one you ring (touch.js). This button is it for whoever has the station buttons on */
+  const ring = () => { close(); const p = bellFor(lent.S, lent.ctx); if (!p) return false; command(lent.S, 'bell'); sound.ding(); bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring'); return true; };
+  bell.addEventListener('click', (e) => { e.stopPropagation(); ring(); });
   addEventListener('pointerdown', (e) => { if (open && !e.target.closest('#jobs,#crew')) close(); }, true);
   function pick(role) {
     const V = lent.S.staff.find(o => o.role === role); if (!V || open === role) { close(); return; }
@@ -169,6 +171,6 @@ export function createCrew(lent) {
   }
   /* whose colour a guest a hire has promised wears */
   const colourOf = (p) => { const V = lent.S.staff.find(o => o.claimed && o.claimed.includes(p.id)); return V ? CREW_COL[base(V.role)] : lent.S.bells && lent.S.bells.includes(p.id) ? '#d99a2b' : ''; };
-  return { draw, close, colourOf, open: () => open };
+  return { draw, close, ring, colourOf, open: () => open };
 }
 export { tableService, jobFor };

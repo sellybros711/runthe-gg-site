@@ -5,7 +5,7 @@
  *
  * THE RIG: hips, a torso, a neck and head, upper and lower arms with hands, thighs, shins and shoes, a hairstyle and
  * a face. (WHY.md) */
-import { U, HH, TH, FAMILIES, HATS, SOFT, TOPS, family, peopleMaterial, shapeAt, paintAt, faceCell, sleeveOf, warm } from './figure.js?v=17';
+import { U, HH, TH, FAMILIES, HATS, SOFT, TOPS, family, peopleMaterial, shapeAt, paintAt, faceCell, sleeveOf, warm } from './figure.js?v=16';
 
 /* the people are drawn in code, so they are ready at once (snap.js asks before it draws a portrait) */
 export const peopleReady = () => true;

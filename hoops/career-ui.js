@@ -4143,6 +4143,9 @@ function doChoose(i){
      away first, and stops there if it opened a scene */
   if (outOpen) { outOpen.close(); if (window.RTF_SCENES && RTF_SCENES.isOpen()) return; }
   if (L.stage === 'kid') return doKid(i);
+  /* a card you play is played, not rolled: however its plain answers came to
+     be pressed, the press puts it on its court */
+  if (resume()) { kbd = false; return; }
   var before = snap(L), kb = kbd || kbdFocus();
   kbd = false;
   var res = C.choose(L, i);
@@ -4166,8 +4169,20 @@ function told(before){
    decision it put on the table (a press conference, Game 7, signing day) is
    asked inside it. The screen behind is already redrawn, so a scene closed
    or skipped leaves the plain card there to answer. A card is put in a scene
-   once, and not again after a reload. */
+   once, and not again after a reload, unless it is one you play. */
 var seenCard = {};
+/* A CARD YOU PLAY IS ALWAYS PLAYED (2026-12-24). A reload with Play it up, or in
+   the middle of the possession, came back to the plain card, and its first
+   answer was rolled as if the play had been made and missed. The engine is
+   asked only at the end of a play, so nothing had been answered: the same card
+   goes back in its scene, and it is still answered once. A press conference or
+   a signing is read the same on the page, so those stay there. */
+function resume(){
+  var SC = window.RTF_SCENES, L = store().cur, c = L && !L.retired && L.pending[0];
+  if (!c || yearOpen || outOpen || !SC || !SC.on() || SC.isOpen() || !SC.plays || !SC.plays(L, c)) return false;
+  delete seenCard[c.key];
+  return scene({ beats: [] });
+}
 /* `o.moment` tells the moment and leaves the card on the table for later
    (the year summary comes between them); `o.then` runs when the scene ends. */
 function scene(res, o){
@@ -4329,7 +4344,7 @@ function doAct(id){
   closeOff();
   /* a move that leaves a card is answered on the card */
   var ask = L.pending.length > 0;
-  stage = { beats: [], result: res, draft: null, delta: before, out: outcomeOf(L, before, res), tell: !ask };
+  stage = { beats: res.beats || [], result: res, draft: null, delta: before, out: outcomeOf(L, before, res), tell: !ask };
   save();
   render();
   if (ask) scrollStage(); else openOut(res, stage.out, function(){ told(before); scrollStage(); });
@@ -5565,8 +5580,12 @@ function render(){
      the same button twice. */
   if (P.bar) P.bar(st.cur && !kid ? st.cur.name.split(' ').slice(-1)[0] + ' · ' + C.show(C.ovrOf(st.cur)) : '');
 }
-function open(){
-  if (!league()) { P.toast('The league is still loading.'); return; }
+/* Going into the career. A card you play, waiting from before a reload, is put
+   back on its court (resume, below); the Vault opens over the same screen and
+   does not want one. */
+function open(){ if (enter()) resume(); }
+function enter(){
+  if (!league()) { P.toast('The league is still loading.'); return false; }
   S = null;
   view = null;
   stage = { beats: [], result: null, draft: null };
@@ -5574,6 +5593,7 @@ function open(){
   ctab = 'now'; tab = 'log'; lastCur = null; tabMem = {}; tabTrail = [];
   P.show('s-car');
   render();
+  return true;
 }
 function goHome(){ closeOff(); unguard(); P.goHome(); }
 
@@ -5815,6 +5835,9 @@ function castSpec(n){
   var r = cast.fine ? heroRes(heroBoxH('.ch-p.s', [160, 128, 256])) : 2;
   /* scale = res keeps baller.js canvas() on whole fine pixels */
   var o = { c1: col[0], c2: col[1], num: (h >>> 12) % 55, pose: 'stand', scale: r, res: r, frame: 0 };
+  /* the man on the right is painted facing in. He was the other picture flipped
+     over, number and all, so a 38 read as a word */
+  if (n % 2) o.yaw = -35;
   return { look: look, o: o, flat: true };
 }
 function castFig(f){
@@ -6024,7 +6047,7 @@ window.RTF_CAREER_UI = {
   openCloset: function(ctx, slot){
     if (!store().cur || store().cur.retired) return false;
     if (window.RTF_CLOSET && window.RTF_CLOSET.focus) window.RTF_CLOSET.focus(ctx, slot);
-    if (!onScreen()) open();
+    if (!onScreen()) enter();
     openLook(ctx || 'street');
     return true;
   },
@@ -6039,7 +6062,7 @@ window.RTF_CAREER_UI = {
   /* check-career.mjs only: the road the start button would play, which the
      builder deliberately never shows. */
   previewRoad: function(){ return form && form.start !== 'hs' && form.start !== 'kid' && C.roadStory ? C.roadStory(preview()) : []; },
-  openVault: function(){ open(); openVault(); },
+  openVault: function(){ enter(); openVault(); },
   /* check-career.mjs only: the share card for the Hall card on screen. */
   drawCard: function(){ var l = store().last; return l ? drawCard(l) : null; },
   /* check-career only: who the player is, from the one source, for the

@@ -2,10 +2,10 @@
  * Shared by the game (stage.js) and the lab (lab/scene.js).
  */
 import * as THREE from 'three';
-import { buildField } from './field.js?v=26';
-import { buildStands } from './stands.js?v=36';
+import { buildField } from './field.js?v=27';
+import { buildStands } from './stands.js?v=37';
 import { P, FT, smooth } from './units.js?v=1';
-import { crowdLight } from './crowd.js?v=12';
+import { crowdLight } from './crowd.js?v=13';
 import { classify, sky, SKY, LIGHT, MOOD, onMood } from './gfx.js?v=1';
 
 export function makeRenderer(canvas, maxDpr = 2) {

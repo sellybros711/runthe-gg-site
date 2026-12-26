@@ -24,6 +24,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { checkLeague, CHECK_ROSTERS, CHECK_RATINGS } from './build/check-league.mjs';
+import { launch } from './build/browser.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
@@ -2268,8 +2269,6 @@ function turnYear(page) { return page.evaluate(() => { const g = document.queryS
 
 async function browser() {
   section('7. a whole career through the real page, on a phone');
-  const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
-  const pw = createRequire('/opt/node22/lib/node_modules/')('playwright');
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
   /* THE CAREER BOARD, stood in on the same origin. No request leaves the
      machine: the board is a live project, and a career filed there by a
@@ -2318,7 +2317,7 @@ async function browser() {
     if (!fs.existsSync(f)) return route.abort();
     await route.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   }
-  const b = await pw.chromium.launch({ executablePath: CHROME });
+  const b = await launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   const boom = [];
@@ -2521,6 +2520,9 @@ async function browser() {
         } else ok(true, 'the sheet opens (nothing affordable yet)');
         const shut = await page.evaluate(() => { const s = document.querySelector('#cr-sheet'); if (!s.hidden) document.querySelector('#cr-sheet-x').click(); return true; });
         ok(shut, 'and it closes');
+        /* what the action did is told on the outcome sheet, over the button this
+           loop presses next: it is read and taken away, as after any answer */
+        await passOut(page);
       }
     }
     /* Once each: a number key answers the card on top, the next action is
@@ -5897,7 +5899,7 @@ async function scenesWalk(b, serve) {
 
   const seen = {}, rooms = {}, podium = [], jobs = [], looks = [], onStage = [];
   let roomBlur = null;
-  let presses = 0, choseInScene = 0, skipHeld = false, underneath = false, pressBefore = 0, movesPlayed = 0, ticks = 0, lastX = null, years = 0, outs = 0;
+  let possWait = 0, presses = 0, choseInScene = 0, skipHeld = false, underneath = false, pressBefore = 0, movesPlayed = 0, ticks = 0, lastX = null, years = 0, outs = 0;
   /* 7f, counted on this walk because it is the one with scenes on: every
      press of Age up, the seasons that closed on one, and which board each
      live ticker was. */
@@ -5979,6 +5981,14 @@ async function scenesWalk(b, serve) {
        Press it, then let the court finish. */
     const tick = await page.evaluate(() => { const t = document.querySelector('#tkov'); if (t && !t.hidden) { window.tickers = (window.tickers || 0) + 1; document.querySelector('#tk-go').click(); return 1; } return 0; });
     if (tick) { ticks++; continue; }
+    /* A POSSESSION PLAYS ON ITS OWN CLOCK, and looking at it is not a press. The
+       loop used to spend one on every look: a press of Contest each 50ms of a
+       stop, then a tap on the stage each look through the shot and its replay.
+       A slow machine draws a possession out, so a career with a few of them ran
+       through all 1,400 and never finished (twice on 2026-12-24). It is pressed
+       once when it is live and once at its end; between those the walk waits. */
+    const poss = await page.evaluate(() => { const l = window.RTF_POSS_UI && window.RTF_POSS_UI.live(); if (!l) return ''; const ph = l.phase(); if (l.__walked === ph || (ph !== 'play' && ph !== 'end')) return 'w'; const g = document.querySelector('#scov .ct-go'); if (!g || !g.offsetParent) return 'w'; l.__walked = ph; g.click(); return ph; });
+    if (poss) { if (poss === 'w') { presses--; if (possWait++ > 6000) { lastX = { stuck: 'a possession never ended' }; break; } } else if (poss === 'end') movesPlayed++; await page.waitForTimeout(100); continue; }
     const court = await page.evaluate(() => { const g = document.querySelector('#scov .ct-go'); if (g && g.offsetParent) { g.click(); played++; return 'p'; } return document.querySelector('#scov .sc-court:not(.sc-shot)') ? 'w' : ''; }).catch(() => '');
     if (court) { if (court === 'p') movesPlayed++; await page.waitForTimeout(court === 'w' ? 250 : 50); continue; }
     if (st.open) {
@@ -6026,6 +6036,7 @@ async function scenesWalk(b, serve) {
     if (r === 'x') { lastX = await page.evaluate(() => ({ html: document.body.innerText.slice(0, 300), scov: !!document.querySelector('#scov:not([hidden])'), tk: !!document.querySelector('#tkov:not([hidden])'), court: !!document.querySelector('.sc-court') })); break; }
   }
   ok(choseInScene > 0 && outs >= choseInScene, `every decision made inside a scene is told its outcome over the room it was made in (${outs} told, ${choseInScene} decisions in scenes)`);
+  console.log(`  ${presses} presses in the scenes walk, ${possWait} looks at a possession playing`);
   if (lastX || presses >= 1400) console.log('  walk ended:', presses, JSON.stringify(lastX));
   ok(podium.length > 0 && podium.every(Boolean), `draft night is told from the podium, by the career's own commissioner (${podium.length} beats, ${Object.keys(seen).join(', ')})`);
   ok(looks.length > 0 && looks.every((l) => !l.blur) && roomBlur != null && !/blur/.test(roomBlur), `no scene room is blurred, with motion on or off: pixel art behind the cast stays crisp (${roomBlur})`);

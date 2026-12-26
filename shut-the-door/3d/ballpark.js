@@ -22,9 +22,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FT } from './units.js?v=1';
 import { assetUrl } from './load.js?v=12';
 import { BASE, MOUND, WALL_H, wallDist } from './inplay-plan.js?v=34';
-import { MOUND_C } from './field.js?v=26';
+import { MOUND_C } from './field.js?v=27';
 import { foulFront, frontTop, netTop, NET_TO, NET_ARC, BACKSTOP } from './foul.js?v=2';
-import { buildCrowd, crowdClub, crowdImpostor, LOD, FAN_VIS, CROWD_SUN, CROWD_DIM } from './crowd.js?v=12';
+import { buildCrowd, crowdClub, crowdImpostor, LOD, FAN_VIS, CROWD_SUN, CROWD_DIM } from './crowd.js?v=13';
 import { clubNamed, battingClub } from './clubs.js?v=9';
 export { MOUND_C };
 

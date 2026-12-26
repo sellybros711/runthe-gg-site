@@ -10,9 +10,9 @@
  * A NEW FACE IS A ROW HERE. Nobody gets a mesh of their own for a body or for clothes. The one thing they carry is one mesh, one draw call.
  * Units in a prop are the figure's: 2 cm. x is their left, y up, z out of their front (figure.js). */
 import * as THREE from './three.min.js?v=1';
-import { Prop, PLAIN, painted } from './room.js?v=103';
-import { U, bodyAt } from './figure.js?v=17';
-import { POSES } from './people.js?v=59';
+import { Prop, PLAIN, painted } from './room.js?v=111';
+import { U, bodyAt } from './figure.js?v=16';
+import { POSES } from './people.js?v=58';
 
 const PI = Math.PI, TAU = PI * 2, Q = PI / 2, CREAM = 0xf2ede2, WHITE = 0xfffaf0, INK = 0x2a1c18, GOLD = 0xf2c23a, BRASS = 0xe0a83a;
 const mix = (a, b, k) => a + (b - a) * k, clamp = (k) => Math.max(0, Math.min(1, k)), ease = (k) => { k = clamp(k); return k * k * (3 - 2 * k); };

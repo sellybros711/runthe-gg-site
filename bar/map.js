@@ -131,6 +131,14 @@ export function buildMap(layout) {
   return map;
 }
 
+/* AN ORIGINAL ON ITS LINE (`layout.house`), over what the line pours (WHY.md) */
+export function houseOf(cfg, L) {
+  const out = {}, H = L.house || {};
+  for (const id in cfg.menu.lines) { const d = H[id], D = d && cfg.drinks[d]; if (D && D.own && D.line === cfg.menu.lines[id] && !Object.values(out).includes(d)) out[id] = d; }
+  return out;
+}
+export function layHouse(map, cfg, L) { const H = houseOf(cfg, L); for (const id in H) map.stations[id].drink = H[id]; return map; }
+
 /* The seats a layout gives: the stools, then every table's. Needs the item catalog. */
 export function seatsOf(map, layout, items) {
   const out = map.seats.slice();

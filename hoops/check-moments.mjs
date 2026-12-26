@@ -25,6 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { launch } from './build/browser.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
 const require = createRequire(import.meta.url);
@@ -266,6 +267,76 @@ section('3c. a crowd is in the right building');
   ok(!/visitors|run a video|crowd'?,|quiet flight|quiet bus/i.test(BT), 'a night dealt home or away does not name the wrong one (your old club, the champs, the late push, the game you circled)');
 }
 
+section('3d. the words follow the score and what the court showed');
+{
+  /* QA, 2026-12-24. The bar said TIED, the shot went in, and the line was "You hit it to force
+     overtime". On the stop at home the court called NO GOOD! and the line was "They score anyway".
+     Every line a played night can end on is read here, off cards real careers were dealt, against
+     the two things the player has just seen: how the game stood, and whether the shot went in. */
+  const TIED = /^(buzzer|clutch|amclutch)$/, bad = new Set(), seen = {};
+  const judge = (k, i, r) => {
+    const t = r.text, key = k + i + (r.made ? 'M' : 'm') + (r.won ? 'W' : 'L');
+    (seen[key] = seen[key] || new Set()).add(t);
+    const no = (why) => bad.add(`${key} ${why}: ${t}`);
+    if (TIED.test(k)) {
+      if (/horn|force overtime/.test(t)) no('names a clock the court did not');
+      if (r.made && r.won && /overtime|tie it/.test(t)) no('a make in a tie is the winner');
+      if (r.made && !r.won && !(/tie it/.test(t) && /overtime/i.test(t))) no('a make in a tie leads until they answer');
+      if (!r.made && !/overtime|tips it home|puts it back/.test(t)) no('a miss in a tie is overtime or a second chance');
+    }
+    if (((k === 'buzzer' || k === 'post') && i === 1 || /clutch/.test(k) && i === 3) && /\blate\b|sails|draw two/.test(t)) no('the pass got to him and he shot it');
+    /* on defense a made key is their miss, and the court showed it miss */
+    if (k === 'stop' || (k === 'steal' && i === 1)) {
+      if (r.made ? !/miss/.test(t) || /score|buries|hits\b/.test(t) : /miss/.test(t)) no('says the shot the court did not show');
+      if (r.made && !r.won && !/tip|still win/.test(t)) no('they missed and won, and nothing says how');
+      if (/horn/.test(t)) no('names a clock the court did not');
+    }
+    if (k === 'poster' && i === 0 && !r.made && /foul/i.test(t)) no('the court showed a shot, not a whistle');
+    if (k === 'block' && i === 0 && !r.made && /and one/i.test(t)) no('the court showed a layup, not a whistle');
+    if (/\{|undefined/.test(t)) no('a token is not filled');
+  };
+  const cards = {}, HOW = { off: ['picked', 'stripped', 'out', 'charge', 'clock'], def: ['and1', 'bit', 'reach', 'fake', 'cheat', 'guess'] }, lost = { n: 0, wrong: [] };
+  const RUNS = 12;   /* a clone of a career is the slow part, so this is what sets how long 3d takes */
+  for (let k = 0; k < 400; k++) {
+    const L = C.newLife({ seed: 'wd' + k, start: k % 3 ? 'draft' : 'hs' }); let g = 0;
+    while (!L.retired && g++ < 3000) {
+      const c = L.pending[0];
+      if (!c) { C.step(L); continue; }
+      const id = c.id === 'moment' ? c.ctx.m : c.id;
+      if ((c.id === 'moment' ? c.ctx.won != null : /^(clutch|amclutch)$/.test(id) && c.ctx.look) && (cards[id] = cards[id] || 0) < RUNS) {
+        cards[id]++;
+        for (let i = 0; i < c.options.length; i++) for (let r = 0; r < 4; r++) { const a = clone(L); a.seed += ':w' + r; judge(id, i, C.choose(a, i, { touch: r % 2 ? 0.8 : -0.8 })); }
+        if (id !== 'ft' && id !== 'lob' && cards[id] <= 2) for (const how of HOW[/stop|steal|block/.test(id) ? 'def' : 'off']) {
+          const a = clone(L), b = clone(L), res = C.choose(a, 0, { touch: -1, lost: true, how }), shot = C.choose(b, 0, { touch: -1, lost: true });
+          lost.n++;
+          if (!res.lost || res.made || res.text === shot.text || /iron|rim|No good|miss|scores?\b/.test(res.text) || res.won !== shot.won || !/ (You win it anyway|A loss)\.$/.test(res.text)) lost.wrong.push(id + ' ' + how + ': ' + res.text);
+          /* the words only: nothing the engine keeps moves with them */
+          const bare = (x) => JSON.stringify(Object.assign({}, x, { last: Object.assign({}, x.last, { text: '' }) }));
+          if (bare(a) !== bare(b)) lost.wrong.push(id + ' ' + how + ' moved the career');
+        }
+      }
+      C.choose(L, (L.steps * 7 + c.key.length * 3 + L.age) % c.options.length);
+    }
+    if (Object.keys(cards).length >= 10 && Object.values(cards).every((n) => n >= RUNS)) break;
+  }
+  ok(['buzzer', 'post', 'poster', 'stop', 'steal', 'block', 'clutch', 'amclutch'].every((k) => cards[k] >= 8), `every played card was dealt (${Object.keys(cards).map((k) => k + ' ' + cards[k]).join(', ')})`);
+  const ends = ['buzzer0', 'buzzer1', 'clutch0', 'clutch3', 'amclutch0', 'amclutch3', 'stop0', 'stop1', 'steal1'].flatMap((k) => ['MW', 'ML', 'mW', 'mL'].map((e) => k + e)), miss = ends.filter((e) => !seen[e]);
+  ok(!miss.length, `and each of its ways to end came up (${miss.join(', ') || Object.keys(seen).length + ' ends'})`);
+  ok(!bad.size, `no line contradicts the score or the shot (${[...bad].slice(0, 6).join(' | ') || 'none'})`);
+  ok(lost.n >= 80 && !lost.wrong.length, `a ball that never got to a shot says how it was lost, and only the words move (${lost.n} read; ${lost.wrong.slice(0, 3).join(' | ') || 'none wrong'})`);
+  /* and the possession sends the word */
+  const PS = require('./possession.js'), sp = (kind, i) => ({ kind, side: PS.DKINDS[kind] ? 'def' : 'off', seed: 'how' + i, you: { n: 'You', rt: { sho: 70, fin: 70, pla: 70, reb: 60, def: 70, ath: 70, iq: 70 }, pos: 'SG' }, mates: [1, 2, 3, 4].map((n) => ({ n: 'M' + n, ovr: 75, real: 0 })), opp: 78, look: null, home: true });
+  const dumb = [], how = {};
+  for (const kind of Object.keys(PS.KINDS).concat(Object.keys(PS.DKINDS))) for (const bot of (PS.DKINDS[kind]
+    ? [PS.dbots.decent(0.4), () => ({ steal: true }), (s) => ({ steal: s.t > 1.1 }), () => ({ contest: true }), (s) => ({ move: s.t > 0.2 ? 'double' : null, double: true })]
+    : [PS.bots.careless(0.4), PS.bots.stall(), () => ({ stick: [1, 0] }), () => ({ stick: [0, 1], sprint: true }), () => ({ pass: 1 }), (s) => ({ move: 'drop', stick: [0, 1] })])) for (let i = 0; i < 40; i++) {
+    const st = PS.play(sp(kind, i), bot), an = PS.answerOf({ id: 'moment', ctx: { m: kind } }, st);
+    if (an.extra.lost) { how[an.extra.how] = 1; if (!HOW.off.concat(HOW.def).includes(an.extra.how)) dumb.push(kind + ' ' + JSON.stringify(an.end)); }
+    if (kind === 'stop' && an.i === 1 && !an.extra.lost && !an.end.doubled !== (an.extra.how === 'solo')) dumb.push('solo ' + JSON.stringify(an.end));
+  }
+  ok(Object.keys(how).length >= 5 && !dumb.length, `a possession says how a ball was lost, every time (${Object.keys(how).join(', ')}; ${dumb.slice(0, 2).join(' | ') || 'none silent'})`);
+}
+
 section('4. the ticker is the games the engine played');
 {
   const L = C.newLife({ seed: 'tick', start: 'draft' });
@@ -341,8 +412,7 @@ section('5. every moving frame is the rig, inside the grid');
 
 /* ── the page ─────────────────────────────────────────────────────────── */
 async function browser() {
-  const pw = createRequire('/opt/node22/lib/node_modules/')('playwright');
-  const b = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+  const b = await launch();
   const SHELL = '<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000"><div id=h style="position:relative;width:100vw;height:100vh"></div></body>';
   async function open(w, h, reduced, dpr) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr || 1, reducedMotion: reduced ? 'reduce' : 'no-preference' });
@@ -638,6 +708,16 @@ async function browser() {
       const read = await shoot('pass', 'tap', true);
       ok(read.words.length > 0 && !read.words[0].rise && read.spawned === 0 && read.flashed === 0, `${W10}: a pass is a read, not a release, and throws nothing (${say(read)})`);
     }
+    /* GOING UP ON THE PUMP SAYS WHEN, NOT HOW IT WENT (2026-12-24). It said "Bit on the fake" and
+       then he threw the lob down: the press is the player's, the make is the engine's. */
+    const pump = await page.evaluate((ME) => new Promise((done) => {
+      const host = document.getElementById('h'); host.innerHTML = ''; let got = null, word = '', hit = false; const t0 = performance.now();
+      const m = window.RTF_COURT.moment(host, { kind: 'lob', rating: 74, rateName: 'Athleticism', pressure: 0.6, c1: ME.c1, c2: ME.c2, oc: '#C8102E', me: ME, seed: 'pump', bug: { home: 'MIL', away: 'CHI', clock: '3:17' }, makeCall: 'Lob city! Slam!', missCall: 'Too high!' }, { resolve: (q) => (got = q, { made: true, won: true }), done: () => { over = true; } });
+      let over = false;
+      const see = () => { const c = host.querySelector('.ct-call'), f = host.querySelector('.ct-fbk'); if (!hit && /Pump fake/.test(c ? c.textContent : '')) { hit = true; host.querySelector('.ct-go').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); } if (hit && !word && f && f.textContent) word = f.textContent; if (over || performance.now() - t0 > 30000) { m.stop(); return done({ hit, word, touch: got && got.touch != null ? got.touch : got }); } requestAnimationFrame(see); };
+      requestAnimationFrame(see);
+    }), ME);
+    ok(pump.hit && pump.touch < 0 && /early/i.test(pump.word) && !/bit|fake/i.test(pump.word), `${W10} lob: going up on the pump is early, and never says he was fooled over a lob he throws down (${JSON.stringify(pump)})`);
     ok(boom.length === 0, `${W10}: no page errors (${boom.join(' | ') || 'none'})`);
     await ctx.close();
   }
@@ -926,8 +1006,7 @@ async function browser() {
    possession with a stick and buttons. Played the way a player plays it, with
    pointer and key events, and every answer read where it reaches C.choose. */
 async function possessions() {
-  const pw = createRequire('/opt/node22/lib/node_modules/')('playwright');
-  const b = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+  const b = await launch();
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.css': 'text/css' };
   async function serve(route) {
     const u = new URL(route.request().url());
@@ -1615,6 +1694,89 @@ async function possessions() {
         requestAnimationFrame(look);
       }));
       ok(r.frames <= 4, `14 a push on the stick moves him at once (${r.frames} frames, ${r.ticks} ticks, ${Math.round(r.ms)}ms, ${r.vx.toFixed(1)} ft/s)`);
+      await o.ctx.close();
+    }
+  }
+  {
+    section('14. practice always ends with words');
+    /* A made-up Game 7 was the first round of a season with no bracket behind it. The engine threw
+       looking for the next opponent, the page swallowed it, and the court ended on a call and no
+       text (QA, 2026-12-24: 37 of 60). Answered here as the court answers it. */
+    const o = await open(390, 844, {});
+    const t = await o.page.evaluate(() => { const C = window.RTF_CAREER, PU = window.RTF_POSS_UI, L0 = PU.practiceLife(), out = { n: 0, dumb: [], ends: {} };
+      for (const kind of PU.PRACTICE) for (let k = 0; k < (kind === 'clutch' ? 60 : 12); k++) {
+        const L = JSON.parse(JSON.stringify(L0)); L.seed += ':' + k; const card = PU.practiceCard(L, kind); card.key += ':' + k; L.pending = [card]; out.n++;
+        let r = null; try { r = C.choose(L, k % card.options.length, { touch: k % 3 ? 0.9 : -0.9 }); } catch (e) { out.dumb.push(kind + ' threw ' + e.message); continue; }
+        if (!r || !r.text || r.text.length < 8 || typeof r.made !== 'boolean') out.dumb.push(kind + ' ' + JSON.stringify(r && r.text)); else if (kind === 'clutch') out.ends[(r.made ? 'M' : 'm') + (r.won ? 'W' : 'L')] = 1;
+      } return out; });
+    ok(t.n >= 130 && !t.dumb.length && Object.keys(t.ends).length === 4, `14 every practice possession ends with a line (${t.n} answered, Game 7 ending ${Object.keys(t.ends).join(', ')}; ${t.dumb.slice(0, 3).join(' | ') || 'none without one'})`);
+    ok(!o.boom.length, `14 practice: no page errors (${o.boom.join(' | ') || 'none'})`);
+    await o.ctx.close();
+  }
+  await reloads();
+  /* A RELOAD GIVES THE POSSESSION BACK (QA, 2026-12-24). It came back as plain answers, and the first
+     one was rolled for a play nobody had played. A saved career on a card you play, opened from the
+     front page the way a player opens it: the card is on its court, the life is the one that was
+     saved, and the engine is asked once, at the end of the play. */
+  async function reloads() {
+    section('14. a reload gives the possession back');
+    for (const [w, h] of [[390, 844], [1440, 900]]) {
+      const o = await open(w, h, { init: () => { window.__asked = []; const iv = setInterval(() => { const C = window.RTF_CAREER; if (!C || C.__seen) return; C.__seen = 1; clearInterval(iv); const ch = C.choose; C.choose = function(L, i, ex){ const cur = window.RTF_CAREER_UI && window.RTF_CAREER_UI.state().cur; if (L === cur) window.__asked.push([L.pending[0] && L.pending[0].key, i, ex === undefined ? null : JSON.parse(JSON.stringify(ex))]); return ch.apply(C, arguments); }; }, 5); } });
+      const page = o.page;
+      const put = (kind, one) => page.evaluate(({ kind, one }) => {
+        const C = window.RTF_CAREER, PU = window.RTF_POSS_UI, L = PU.practiceLife(); L.pos = 'SG';
+        const card = PU.practiceCard(L, kind); card.key = 'moment:' + L.year + ':reload:' + kind; card.eyebrow = 'Game 40';
+        if (one) { card.ctx.m = 'ft'; card.ctx.plays = ['ft', null]; card.key += ':ft'; card.options = [{ label: 'Step right to the line' }, { label: 'Let them ice you' }]; }
+        L.pending = [card].concat(L.pending.filter((c) => c.id !== 'moment'));
+        window.RTF_CAREER_UI.state().cur = L;
+        localStorage.setItem(window.RTF_CAREER_UI.KEY, JSON.stringify(window.RTF_CAREER_UI.state()));
+        return card.key;
+      }, { kind, one });
+      const life = () => page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem(window.RTF_CAREER_UI.KEY)).cur));
+      const back = async () => {
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => window.RTF_PAGE && window.RTF_PAGE.data && window.RTF_PAGE.data.allPlayers && window.RTF_POSS_UI && window.RTF_SCENES && window.RTF_CAREER_UI && window.RTF_CAREER.__seen && !document.querySelector('#b-career').disabled, null, { timeout: 30000 });
+        await page.evaluate(() => document.querySelector('#b-career').click());
+        await page.waitForTimeout(300);
+      };
+      const asked = () => page.evaluate(() => window.__asked);
+      const goes = async () => { const up = await page.evaluate(() => window.RTF_SCENES.isOpen()); return up && await toChoice(page) ? page.evaluate(() => [...document.querySelectorAll('#scov .sc-ch button')].map((x) => x.textContent).join(' | ')) : 'no scene: ' + await page.evaluate(() => [...document.querySelectorAll('.cr-choice .cr-ol')].map((x) => x.textContent).join(' | ')); };
+      const W14 = `14 ${w}x${h}`;
+
+      const key = await put('stop'), was = await life();
+      await back();
+      const a = await goes();
+      ok(/^Play it/.test(a) && (await asked()).length === 0 && await life() === was, `${W14} reloaded on the offer, the card comes back with Play it, and nothing has been answered (${a})`);
+      if (/^Play it/.test(a)) {
+        await page.click('#scov .ps-go'); await waitPlay(page); await ticksOn(page, 20);
+        await back();
+        const m = await goes();
+        ok(/^Play it/.test(m) && (await asked()).length === 0 && await life() === was, `${W14} reloaded in the middle of the play, it comes back with Play it and the same life (${m})`);
+        await page.click('#scov .ps-go'); await waitPlay(page);
+        await page.waitForSelector('.ps .ps-end:not([hidden])', { timeout: 30000 });
+        const one = await asked(), txt = await page.evaluate(() => document.querySelector('.ps .ps-end p').textContent);
+        ok(one.length === 1 && one[0][0] === key && one[0][2] && one[0][2].touch !== undefined, `${W14} played, the engine is asked once, with what you did (${JSON.stringify(one)})`);
+        await page.evaluate(() => document.querySelector('.ps .ps-cont, #scov .ct-go').click());
+        await page.waitForSelector('#cr-out:not([hidden]) .cr-o-t', { timeout: 10000 });
+        const sheet = await page.evaluate(() => document.querySelector('#cr-out .cr-o-t').textContent);
+        ok(txt.length > 8 && sheet === txt, `${W14} and the outcome says what the court said ("${txt}" and "${sheet}")`);
+        const done = await life();
+        ok(!done.includes('"key":"' + key + '"'), `${W14} the card is answered and saved`);
+        await back();
+        ok((await asked()).length === 0 && !(await page.evaluate((key) => (window.RTF_CAREER_UI.state().cur.pending[0] || {}).key === key, key)) && await life() === done, `${W14} a reload after it does not ask it again or move the life`);
+      }
+      await put('buzzer');
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.RTF_CAREER_UI && window.RTF_CAREER && window.RTF_CAREER.__seen && window.RTF_SCENES && !document.querySelector('#b-career').disabled, null, { timeout: 30000 });
+      /* a way in that opens no court (the Locker opens the career under it): the plain answer is not a roll */
+      await page.evaluate(() => { window.RTF_CAREER_UI.openCloset('street'); document.querySelector('.cr-choice').click(); });
+      const p = await goes();
+      ok(/^Play it/.test(p) && (await asked()).length === 0, `${W14} the first plain answer of a card you play opens its court, and rolls nothing (${p})`);
+      await put('buzzer', true);
+      await back();
+      const f = await goes(), n0 = (await asked()).length;
+      ok(/Step right to the line/.test(f) && !/^no scene/.test(f) && n0 === 0, `${W14} a one press moment comes back on its court too (${f})`);
+      ok(!o.boom.length, `${W14} no page errors (${o.boom.join(' | ') || 'none'})`);
       await o.ctx.close();
     }
   }

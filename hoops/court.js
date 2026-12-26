@@ -750,6 +750,11 @@ function stage(host, opts){
   }
 
   var conf = [];
+  /* A MAN WHO FACES THE OTHER WAY IS PAINTED FACING IT (roomman.js, 2026-12-25).
+     He was his own picture turned over, number and all: a 35 on a teammate at the
+     title read as 2E. The old rig is still turned over. */
+  function styled(){ return !!(B.styled && B.styled()); }
+  function yawOf(flip){ return flip && styled() ? -st.yaw : st.yaw; }
   function drawActor(a, refl){
     var who = a.who === 'me' ? opts.me : a.who;
     if (!who) return;
@@ -759,19 +764,19 @@ function stage(host, opts){
       ctx.drawImage(art.cv, px - fine(art.ax), py - fine(art.ay) - up, art.w, art.h);
       return;
     }
-    var ft = foot(a.x, a.y), ax = ft[0], ay = ft[1], sp = sprite(who, a.pose, st.yaw, st.R, false, !st.settled, st);
+    var ft = foot(a.x, a.y), ax = ft[0], ay = ft[1], turned = !!a.flip && styled(), flipped = a.flip && !turned, sp = sprite(who, a.pose, yawOf(a.flip), st.R, false, !st.settled, st);
     var j = a.jump || 0, x = fine(ax) - 22, y = fine(ay - 62 - j);
     if (refl) {
       /* the floor is varnished: a faint, upside-down copy under the feet */
       ctx.save(); ctx.globalAlpha = 0.13;
       ctx.beginPath(); ctx.rect(0, ay + 1, st.cw, 20); ctx.clip();
-      ctx.translate(a.flip ? x + 44 : x, ay * 2 + 2 + j); ctx.scale(a.flip ? -1 : 1, -1);
+      ctx.translate(flipped ? x + 44 : x, ay * 2 + 2 + j); ctx.scale(flipped ? -1 : 1, -1);
       ctx.drawImage(sp, 0, fine(ay - 62), B.W, B.H);
       ctx.restore();
       return;
     }
     if (a.alpha != null) { ctx.save(); ctx.globalAlpha = a.alpha; }
-    if (a.flip) { ctx.save(); ctx.translate(x + 44, y); ctx.scale(-1, 1); ctx.drawImage(sp, 0, 0, B.W, B.H); ctx.restore(); }
+    if (flipped) { ctx.save(); ctx.translate(x + 44, y); ctx.scale(-1, 1); ctx.drawImage(sp, 0, 0, B.W, B.H); ctx.restore(); }
     else ctx.drawImage(sp, x, y, B.W, B.H);
     if (a.alpha != null) ctx.restore();
   }
@@ -832,7 +837,7 @@ function stage(host, opts){
     var acts = (s.actors || []).concat(floorCast(s)).sort(function(a, b){ return (a.y + (a.z || 0)) - (b.y + (b.z || 0)); });
     /* how many men in this frame are still waiting on their fine trace
        (a checker reads it: a court should open with none waiting) */
-    st.waiting = acts.filter(function(a){ var w = a.who === 'me' ? opts.me : a.who; return !retro && w && !fineReady(w, a.pose, st.yaw, st.R); }).length;
+    st.waiting = acts.filter(function(a){ var w = a.who === 'me' ? opts.me : a.who; return !retro && w && !fineReady(w, a.pose, yawOf(a.flip), st.R); }).length;
     if (st.floor) acts.forEach(function(a){ drawActor(a, true); });
     var ball = s.ball;
     if (!ball) trail = [];
@@ -976,7 +981,7 @@ function stage(host, opts){
     if (retro || st.R < 2 || !B.paintAsync) return;
     var want = framesOf(clips);
     if (urgent) want.reverse();
-    want.forEach(function(w){ askFine(w[0], w[1], st.yaw, st.R, urgent, st, true); });
+    want.forEach(function(w){ askFine(w[0], w[1], yawOf(w[2]), st.R, urgent, st, true); });
   };
   /* every man and pose the clips show, first tick first, and the cast's
      answer to any mood they set */
@@ -989,9 +994,9 @@ function stage(host, opts){
         var sx; try { sx = c.at(t); } catch (e) { return; }
         if (sx && sx.mood && !moods[sx.mood]) moods[sx.mood] = 1;
         (sx && sx.actors || []).forEach(function(a){
-          var who = a.who === 'me' ? opts.me : a.who, k = a.pose + '|' + (who && who.num) + '|' + (who && who.faceless ? 1 : 0) + '|' + (who && who.c1);
+          var who = a.who === 'me' ? opts.me : a.who, k = a.pose + '|' + (a.flip ? 1 : 0) + '|' + (who && who.num) + '|' + (who && who.faceless ? 1 : 0) + '|' + (who && who.c1);
           if (!who || seen[k]) return; seen[k] = 1;
-          want.push([who, a.pose]);
+          want.push([who, a.pose, a.flip]);
         });
       }
     });
@@ -1023,7 +1028,7 @@ function stage(host, opts){
   function settleFront(clip, rest){
     if (retro || !st.settled || st.R < 2 || !B.paintAsync) return;
     var keep = {};
-    framesOf([clip].concat(rest)).forEach(function(w){ keep[spriteKey(w[0], w[1], st.yaw) + '|' + st.R] = 1; });
+    framesOf([clip].concat(rest)).forEach(function(w){ keep[spriteKey(w[0], w[1], yawOf(w[2])) + '|' + st.R] = 1; });
     Object.keys(FINEPEND).forEach(function(fk){ var p = FINEPEND[fk]; if (p.owner === st && p.clip && p.rank === 2 && !keep[fk]) demote(fk); });
   }
   st.play = function(clip, done){
@@ -1630,8 +1635,8 @@ function controls(spec, st){
       label(o.rn, o.tip || 'Press when he goes', o.btn);
       bar.hidden = true; cue.hidden = false; cue.classList.remove('now'); cueTx.textContent = o.wait || 'Read him';
       arm('react');
-      var t0 = performance.now(), cueAt = null, faked = 0;
-      (o.fakes || []).forEach(function(ms, i){ timers.push(setTimeout(function(){ faked++; if (o.onFake) o.onFake(i); S.cue('squeak'); }, ms)); });
+      var t0 = performance.now(), cueAt = null;
+      (o.fakes || []).forEach(function(ms, i){ timers.push(setTimeout(function(){ if (o.onFake) o.onFake(i); S.cue('squeak'); }, ms)); });
       timers.push(setTimeout(function(){
         cueAt = performance.now();
         if (o.onCue) o.onCue();
@@ -1641,7 +1646,8 @@ function controls(spec, st){
       }, o.at));
       cur.press = function(timeout){
         if (timeout === true) return finish(-0.7, 'Too late', 'b');
-        if (cueAt == null) return finish(-0.8, faked ? 'Bit on the fake' : 'Too early', 'b');
+        /* when, not how it went: "Bit on the fake" was said over a lob he then threw down */
+        if (cueAt == null) return finish(-0.8, 'Too early', 'b');
         var ms = performance.now() - cueAt + (REDUCED ? -200 : 0);
         var q = reactTouch(ms, o.rating || 60);
         var gr = grade(q);

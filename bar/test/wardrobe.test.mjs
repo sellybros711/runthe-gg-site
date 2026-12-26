@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
-import { newBar, startNight, step, endNight, makeCtx, command, upgradeBar, cashNow, ownsWear, replay } from '../sim.js';
+import { newBar, startNight, step, endNight, makeCtx, command, upgradeBar, cashNow, ownsWear, replay, resume } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { HATS, TOPS } from '../figure.js';
 import { seasonWear } from '../people.js';
@@ -70,9 +70,26 @@ test('not without the money, and never a feat or a gift that is not yours, whate
   S.feats.push(W.shirt.gold.unlock); S.layout.owned.push('me:shirt:argyle'); for (const id of ['gold', 'argyle']) { send(S, ctx, 'wear', 'shirt', id); assert.equal(S.layout.me.shirt, id); } assert.equal(cashNow(S), 90000);
 });
 
-test('not in the middle of a night', () => {
-  const { S, ctx } = begin(rich()), bot = makeBot(); while (S.phase !== 'service' && S.tick < 5000) { bot(S, ctx); step(S, ctx); }
-  send(S, ctx, 'wear', 'shirt', 'puffer'); assert.equal(S.layout.me.shirt, 'white'); assert.equal(cashNow(S) >= 90000, true);
+test('in the middle of a night: what is yours goes on free, and nothing is sold', async () => {
+  const db = memoryDb(), call = (method, sub, body, query = {}) => handle({ method, sub, body, query, uid: 'u' }, db), own = 'me:shirt:puffer';
+  let bar = (await call('GET', 'state', null, { seed: '31' })).json.bar; bar.cash = 500; bar.layout.owned.push(own); db.bars.get('u').bar = JSON.parse(JSON.stringify(bar));
+  const plain = begin(bar), { S, ctx } = begin(bar), bots = [makeBot(), makeBot()], seen = new Set();
+  /* two of the same night, one of them changing clothes in every part of it: nothing but the clothes is different */
+  for (let i = 0; S.phase !== 'closed' && S.tick < 40000; i++) {
+    bots[0](plain.S, plain.ctx); step(plain.S, plain.ctx); bots[1](S, ctx);
+    const fresh = !seen.has(S.phase) && !(S.phase === 'open' && !S.iced), was = cashNow(S);
+    if (fresh) { command(S, 'wear', 'shirt', 'puffer'); command(S, 'wear', 'hair', 'long'); command(S, 'wear', 'face', 'goatee'); command(S, 'wear', 'shirt', 'gold'); command(S, 'wear', 'shirt', 'argyle'); }
+    step(S, ctx);
+    if (fresh) { seen.add(S.phase); assert.equal(S.layout.me.shirt, 'puffer'); assert.equal(S.layout.me.hair, 'long'); assert.equal(S.layout.me.face, bar.layout.me.face, 'a goatee was sold mid-night'); assert.equal(S.spent, plain.S.spent); command(S, 'wear', 'shirt', 'white'); command(S, 'wear', 'hair', 'short'); }
+  }
+  assert.ok(['open', 'service', 'last'].every(p => seen.has(p)), 'it was never asked in ' + [...seen]); assert.ok(!S.layout.owned.includes('me:face:goatee'));
+  assert.equal(S.result.checksum, plain.S.result.checksum, 'changing clothes changed the night');
+  send(S, ctx, 'wear', 'shirt', 'puffer'); assert.equal(S.layout.me.shirt, 'puffer', 'not with the night card up');
+  /* picked up part way, and played by the server, it is the same */
+  const at = S.log.filter(c => c[1] === 'wear')[1][0] + 1, half = resume(bar, S.log.filter(c => c[0] < at), at, CONFIG); assert.equal(half.S.layout.me.shirt, 'puffer');
+  send(S, ctx, 'lockup'); if (S.card) send(S, ctx, 'pick', 0); send(S, ctx, 'end'); const end = endNight(S, ctx, bar);
+  const r = await call('POST', 'night', { no: 1, v: CONFIG.version, checksum: S.result.checksum, log: S.log }); assert.equal(r.status, 200, JSON.stringify(r.json)); assert.equal(r.json.match, true);
+  assert.deepEqual(r.json.bar.layout.me, end.bar.layout.me); assert.equal(r.json.bar.cash, end.bar.cash); assert.equal(r.json.bar.layout.me.shirt, 'puffer');
 });
 
 test('bought and worn is kept: a replay, the server and the next night have the same clothes and the same cash', async () => {

@@ -1,8 +1,8 @@
 /* Run The Pub: the furniture and the things on the walls, each built the way the real one is.
  *
  * The owner, 2026-12-22: "We need alot more detail and refined furniture and decorations". (WHY.md) */
-import { cellsOf } from './map.js?v=51';
-import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=50';
+import { cellsOf } from './map.js?v=53';
+import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=56';
 
 const TAU = Math.PI * 2, Q = Math.PI / 2, BR = 0xc99a4a, GD = 0xffc83d, STEEL = 0xc7ccd1;
 const OAK = 0x6b3f22, WALNUT = 0x5a3420, DARK = 0x3a2114, INK = 0x1c1512, IRON = 0x2c2a2c, CREAM = 0xf0e2c0;
