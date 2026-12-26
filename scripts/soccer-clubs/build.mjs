@@ -141,13 +141,19 @@ function position(labels, wcRows) {
 }
 
 const players = [];
+const NAME_ORDER = ['es', 'pt', 'it', 'fr', 'de'];
 const dropped = { not_a_man: 0, too_old: 0, no_position: 0, no_name: 0, no_spell: 0 };
 const unknownNations = {};
 for (const [id, f] of Object.entries(RAW.people)) {
   if (f.sex !== 'Q6581097') { dropped.not_a_man++; continue; }
   const born = f.dob ? +f.dob.slice(0, 4) : null;
   if (!born || born < CFG.born_from) { dropped.too_old++; continue; }
+  // Wikidata moves many stars' names to the multilingual label and drops the English one
+  // (Lionel Messi, 2026): fall back to it, then to the first other language we pull.
+  f.name ||= f.labels?.mul || NAME_ORDER.map((l) => f.labels?.[l]).find(Boolean) || null;
   if (!f.name || /^Q\d+$/.test(f.name)) { dropped.no_name++; continue; }
+  // every club spell of his, in order, so a spell nobody closed can end where the next one starts
+  const starts = Object.values(RAW.clubs).flatMap((c) => c.spells.filter((s) => s.p === id && !s.loan).map((s) => +s.from.slice(0, 4)));
   const spells = [];
   for (const [q0, c] of Object.entries(RAW.clubs)) {
     for (const s of c.spells) {
@@ -157,8 +163,12 @@ for (const [id, f] of Object.entries(RAW.people)) {
       const fix = (CFG.spell_fix?.[id] || []).find((x) => x.club === q0 && x.from === from);
       const q = fix ? fix.to : q0;
       if (!CLUB[q]) continue;
-      if (!s.to && from < NOW - CFG.open_spell_years) continue; // an old spell nobody closed
-      const to = s.to ? +s.to.slice(0, 4) : null;
+      // a spell nobody closed: it ends where his next spell starts (Rashford's United years end at
+      // Villa). With no later spell it is his club now if it is recent or he is of playing age
+      // (Neuer at Bayern since 2011); else it is an old spell Wikidata never closed.
+      const next = s.to ? null : Math.min(...starts.filter((y) => y > from));
+      if (!s.to && !Number.isFinite(next) && from < NOW - CFG.open_spell_years && born < NOW - CFG.open_spell_age) continue;
+      const to = s.to ? +s.to.slice(0, 4) : Number.isFinite(next) ? next : null;
       const last = to ?? NOW;
       let inLeague = false;
       for (let y = from; y <= last; y++) if (CLUB[q].years.has(y)) inLeague = true;

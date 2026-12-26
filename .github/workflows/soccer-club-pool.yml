@@ -36,6 +36,8 @@ jobs:
       - name: Pull Wikidata
         run: node scripts/soccer-clubs/fetch.mjs --fresh
       - name: Build the pool
+        # bash with pipefail: under the default shell, tee hid a failing gate and the run went on to merge
+        shell: bash
         run: node scripts/soccer-clubs/build.mjs | tee /tmp/build.txt
       - name: Anything to propose?
         id: diff
@@ -49,6 +51,8 @@ jobs:
           fi
       - name: The gate (full squads, ratings, ids, nations, no shrink)
         if: steps.diff.outputs.changed == '1'
+        # bash with pipefail: under the default shell, tee hid a failing gate and the run went on to merge
+        shell: bash
         run: node scripts/soccer-clubs/check.mjs --against HEAD | tee /tmp/gate.txt
       - name: Keep the files (a dispatch with propose off)
         if: always() && steps.diff.outputs.changed == '1' && github.event_name == 'workflow_dispatch' && !inputs.propose
