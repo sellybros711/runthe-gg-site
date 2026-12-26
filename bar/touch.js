@@ -5,8 +5,8 @@
  * alone, so a test can ask it. `createGlow` finds each thing's shape as the camera sees it and draws the light round it, all of them in one draw call.
  * `play.js` asks for this file, puts the little names over the glow, and sends the commands. Nothing here changes a night. */
 import * as THREE from './three.min.js?v=1';
-import { glassFor, groupLines, groupOf, stationOpen, covers, owes, dirty, messCovered, standAt, canBell, bellFor, agentIn, cashSeat } from './sim.js?v=111';
-import { placeOf } from './map.js?v=53';
+import { glassFor, groupLines, groupOf, stationOpen, covers, owes, dirty, messCovered, standAt, canBell, bellFor, agentIn, cashSeat } from './sim.js?v=118';
+import { placeOf } from './map.js?v=60';
 
 /* still owed from the tray: guests whose order you took, less what is already poured */
 export function owedOf(S, ctx, dk) {
@@ -30,6 +30,7 @@ export function thingsOf(ctx, built, cfg, layout) {
   if (built.cocktails) add('cocktails', G.cocktails.name, [bar(st.ck0.y, 0.36)]);
   add('shots', G.shots.name, [bar(st.shot.y, 0.4, 0.46)], { bottles: ['shot'] });
   if (built.mixers) add('rail', G.rail.name, [bar(st.mix0.y, 0.36, 0.5)], { bottles: ['rail'] });
+  if (built.mixers) add('corner', 'Test corner', [[0.08, 0.68, 6.78, 7.66, 0.94, 1.45]]);
   add('sink', 'Water', [bar(st.sink.y, 0.41)]);
   if (built.shelf) add('shelf', G.shelf.name, [[0.1, 0.62, st.rocks0.y - 0.6, st.rocks0.y + 0.6, 1.5, 1.75], bar(st.rocks0.y, 0.44, 0.5)]);
   add('phone', 'Phone', [[0, 0.42, st.phone.y - 0.3, st.phone.y + 0.3, 1.452, 1.75]]);
@@ -62,6 +63,8 @@ export function needs(S, ctx, g) {
   const out = {}, cfg = ctx.cfg, P = S.player;
   const say = (id, k, n = '', more) => { const o = out[id]; if (!o) out[id] = { k, n, ...more }; else { o.k = Math.max(o.k, k); if (n) o.n = n; Object.assign(o, more); } };
   if (S.phase === 'open') { if (!agentIn(S)) say(S.iced ? 'sign' : 'ice', 2); return out; }
+  /* the test corner, after hours: a question of the crew's, or a drink that is ready for its name */
+  if (S.phase === 'after') { const p = S.lab && S.lab.p; if (p && (p.n > 2 || p.n > 0 && !p.d[p.n - 1])) say('corner', 1, p.n > 2 ? 'Ready' : '?'); return out; }
   if (S.phase !== 'service' && S.phase !== 'last' && S.phase !== 'closing') return out;
   if (P.at || S.fight || S.choice) return out;
   for (const id in cfg.menu.groups) { let n = 0; for (const l of groupLines(ctx, id)) n += owedOf(S, ctx, ctx.map.stations[l].drink); if (n) say(id, 1, String(n)); }

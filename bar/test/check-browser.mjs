@@ -24,6 +24,7 @@
  *   chapter 2: happy hour shows, the kitchen window can be tapped, a rum and cola is two holds, sound switches
  *   the regulars: tomorrow on the night card, the book and the coasters, the usual in one tap, a new heart shown
  *   a pub with a drink of its own waits for that drink's rules behind the loading screen, pours it, and leaves nothing of it to the next pub
+ *   a drink of your own is made, named, poured and judged at three sizes (originals.mjs)
  *   leaving the page stops the night: a short look away goes straight on, a longer one (or Continue on the home) gets
  *   the welcome back card with the night's own numbers, then 3, 2, 1, and only then does the clock run
  *   the room's buttons are there until the pour is drawn, and no shader is made while the view changes (view-switch.mjs)
@@ -37,6 +38,7 @@ import { createRequire } from 'node:module';
 import { gzipSync } from 'node:zlib';
 import { serve } from './serve.mjs';
 import { viewSwitch } from './view-switch.mjs';
+import { originals } from './originals.mjs';
 import { CONFIG } from '../config.js';
 import { buildMap, canPlace, canHang, canSpot } from '../map.js';
 import { coastersFor } from '../sim.js';
@@ -1373,6 +1375,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
 }
 /* the change from the room to the pour and back, on a slow phone (view-switch.mjs) */
 await viewSwitch({ browser, base, ok, notes });
+await originals({ browser, base, ok, notes });
 await browser.close(); await s.close();
 for (const n of notes) console.log('  ' + n);
 if (problems.length) { console.error('\nRun The Pub browser check: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }

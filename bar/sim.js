@@ -4,7 +4,7 @@
  * nothing else. (WHY.md) */
 import { badName } from './names.js?v=1';
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=53';
+import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=60';
 
 /* WHAT PATRONS SAY. (WHY.md) */
 export const LINES = Object.freeze({
@@ -62,7 +62,7 @@ export function rulesIn(log, cfg) { const c = Array.isArray(log) && log.find(c =
 const olds = new WeakMap();
 /* ORIGINALS (`lab.js`) plug in here, on the page and on the server (WHY.md) */
 let LAB = null;
-export function plugLab(M) { LAB = M; }
+export function plugLab(M) { LAB = M; if (M) M.lend({ rngNext, mixSeed, fx, cashNow, crewStats, handsOf, nameOk, cleanName, lineOpen, menuOf, houseOf, cfgFor, biteOf }); }
 export function cfgFor(cfgIn, rules, bar) {
   const cfg = cfgIn.base || cfgIn;
   /* a copy, never the shared one: the server plays many pubs in one process */
@@ -655,6 +655,7 @@ export function startNight(barIn, cfgIn, mapIgnored) {
     }
   }
   if (S.rules) castNight(S, ctx, bar, svc / span);
+  if (cfg.base && bar.rules > 4) LAB.begin(S, ctx, bar);
   S.arrivals.sort((p, q) => p.at - q.at || (p.kind < q.kind ? -1 : 1));
   /* SPACED AT THE DOOR (WHY.md) */
   const gap = Math.min(a.gapS, svc * 0.8 / Math.max(1, S.arrivals.length)), endAt = svc * 0.97;
@@ -944,6 +945,8 @@ function chooseWant(S, ctx, p) {
   /* a regular has the usual */
   if (p.usual) return p.usual;
   if (p.cast) { const d = castDrink(S, ctx, p); if (d) return d; }
+  /* an Original people ask for by name */
+  if (S.call && rngNext(S) < LAB.callOf(S, ctx.cfg, p.kind)) return S.call.id;
   /* WHAT KIND OF DRINK. (WHY.md) */
   const fams = drinkFamilies(ctx), O = K.orders || {};
   let sum = 0; const w = fams.map(f => { const x = (O[f.fam] || 0) * leanTo(f.drinks); sum += x; return x; });
@@ -1747,7 +1750,7 @@ function pourInto(S, ctx, p, c, st, payer) {
   if (S.show) S.show.tips = (S.show.tips || 0) + tipNow * (1 - 1 / (1 + S.show.tip));
   payer.tip += tipNow; if (c.pf && p.who) p.perf++;
   p.qSum += c.q; p.qN++; if (c.short) p.shortN++;
-  p.drinks++; S.served++; p.lastDrink = c.d;
+  p.drinks++; S.served++; p.lastDrink = c.d; if (D.own && S.lab) LAB.served(S, c);
   if (p.glass) S.glassAt[p.seat].push(p.glass);
   p.glass = c.g || null;
   addBuzz(S, ctx, p, D.buzz * K.buzz * (p.fed ? cfg.food.fedBuzz : 1));
@@ -2647,6 +2650,7 @@ function apply(S, ctx, c) {
       if (!D || !line || D.line !== line || !lineOpen(cfg, S.built, a)) return false;
       const m = menuOf(cfg, S.layout);
       if (m[a] === b || Object.keys(m).some(k => k !== a && m[k] === b && lineOpen(cfg, S.built, k))) return false;
+      if (D.own && Object.keys(houseOf(cfg, S.layout)).some(k => k !== a)) return false;   // one of your own at a time
       if (D.unlock && needsOf(cfg, D.unlock, unlockInfo(cfg, S.no, S.built, S.hires, S.layout, S.chapter, S.chap, S.flags)).some(x => !x.ok)) return false;
       const owned = S.layout.stocked || [], fresh = !!D.intro && !owned.includes(b);
       if (fresh && cashNow(S) < D.intro) return false;
@@ -2661,6 +2665,8 @@ function apply(S, ctx, c) {
       fx(S, 'menu', P.x, P.y, D.name + ' is on the menu', { line: a, d: b });
       return true;
     }
+    /* ORIGINALS (`lab.js`): start one, answer its question, name it and put it on, or let it go */
+    case 'create': case 'advise': case 'launch': case 'scrap': { if (S.rules > 4 && !LAB) throw new Error('lab.js first'); return S.rules > 4 && LAB.act(S, ctx, name, a, b, v, w, extra); }
     case 'pick': {
       if (S.phase !== 'after' || !S.card || S.picked !== null) return false;
       const c = choiceOf(cfg, S.card, a, S.flags);
@@ -2709,6 +2715,7 @@ export function step(S, ctx) {
       spawnGroup(S, ctx, a.kind, a.n, a.who, a.pal, a.cast);
     }
     if (S.line.length) stepLine(S, ctx);
+    if (S.lw && S.phase === 'service') LAB.tick(S, ctx);
     /* (WHY.md) */
     if (S.phase === 'service') for (const m of S.moments) if (!m.done && now >= m.at) moment(S, ctx, m);
     if (S.phase === 'service' && S.t >= S.serviceS) {
@@ -2781,6 +2788,7 @@ function close(S, ctx) {
   const rep = Math.round((S.rep * cfg.stars.repKeep + stars * (1 - cfg.stars.repKeep)) * 100) / 100;
   const r = { no: S.no, day: S.day, event: S.event, brideBonus, take, stock: Math.round(S.stock), rent: S.rent, rivalPull: S.rival ? S.rival.pull : 0, wages: S.wages, lawsuit: S.lawsuit, brawls: S.brawls, kicked: S.kicked, fightsWon: S.fightsWon, fightsLost: S.fightsLost, myDrinks: S.myDrinks, sales: S.sales, tips: S.tips, served: S.served, guests: S.guests, safe: S.safe, gaveUp: S.gaveUp,
     overServed: S.overServed, food: S.food, bestStreak: S.bestStreak, turned: S.turned, waste: S.waste, waters: S.waters, perfect: S.perfect, stars, goal: S.goal, goalMet, bonus, rep, stuck: S.stuck, ticks: S.tick };
+  if (S.lab) { const w = LAB.close(S, ctx); if (w.work || w.cards) r.lab = w; }
   if (S.rules) { r.yous = S.yous; r.coins = S.coins || 0; r.cast = S.cast.slice(); }
   if (S.show) r.show = { id: S.show.id, house: S.show.house, wage: S.show.wage || 0, tips: Math.round(S.show.tips || 0), n: S.show.house ? S.act.n : 0, photo: S.show.house ? hung : 0 };
   /* CHEERS: one for the goal, one for each ask met */
@@ -2824,7 +2832,7 @@ export function endNight(S, ctx, barIn) {
     flags: { ...S.flags }, later: S.later.slice(), tmr: S.tmrNext || null,
     act: S.act ? JSON.parse(JSON.stringify(S.act)) : null, actOut: S.actOut ? JSON.parse(JSON.stringify(S.actOut)) : null, actList: S.actList ? JSON.parse(JSON.stringify({ ...S.actList, agent: undefined })) : null,
     seen: S.card ? { ...bar.seen, [S.card]: bar.night } : { ...bar.seen },
-    ...(S.rules ? { jobs: { ...S.jobs }, door: S.door.slice() } : {}),
+    ...(S.rules ? { jobs: { ...S.jobs }, door: S.door.slice() } : {}), ...(S.lab ? { lab: JSON.parse(JSON.stringify(S.lab)) } : {}),
   };
   /* THE STORY'S CLOCK (WHY.md) */
   const won = r.cheers + S.cheerBonus;

@@ -134,7 +134,8 @@ export function buildMap(layout) {
 /* AN ORIGINAL ON ITS LINE (`layout.house`), over what the line pours (WHY.md) */
 export function houseOf(cfg, L) {
   const out = {}, H = L.house || {};
-  for (const id in cfg.menu.lines) { const d = H[id], D = d && cfg.drinks[d]; if (D && D.own && D.line === cfg.menu.lines[id] && !Object.values(out).includes(d)) out[id] = d; }
+  let n = 0;
+  for (const id in cfg.menu.lines) { if (n >= cfg.originals.menu) break; const d = H[id], D = d && cfg.drinks[d]; if (D && D.own && D.line === cfg.menu.lines[id] && !Object.values(out).includes(d)) { out[id] = d; n++; } }
   return out;
 }
 export function layHouse(map, cfg, L) { const H = houseOf(cfg, L); for (const id in H) map.stations[id].drink = H[id]; return map; }

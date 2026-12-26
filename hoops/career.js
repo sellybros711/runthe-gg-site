@@ -4208,7 +4208,7 @@ const DUEL_TEXT = {
   poster: { MW: 'Right on top of him. That one goes on a wall. A win.', ML: 'Right on top of him. Best moment of a bad night.',
     mW: 'He meets you at the rim. No good. You win anyway.', mL: 'He meets you at the rim. No good. A long night.' },
   layup: { MW: '{Pts} points. Nobody posts it. A win.', ML: '{Pts} points. Nobody posts it. A loss.', mW: 'It rolls off. You win anyway.', mL: 'It rolls off. A loss.' },
-  block: { MW: 'Pinned to the glass. He never saw you. A win.', ML: 'Pinned to the glass. It\'s the clip of a loss.',
+  block: { MW: 'Pinned to the glass. He thought he was home. A win.', ML: 'Pinned to the glass. It\'s the clip of a loss.',
     mW: 'A step late. He lays it in. You win anyway.', mL: 'A step late. He lays it in. A loss.' },
   letgo: { W: 'Two points for them. Nobody notices. A win.', L: 'Two points for them. Nobody notices. A loss.' },
   post: { MW: 'You go to work on him and score. A win.', ML: 'You go to work on him and score. They answer at the horn.',
@@ -4219,9 +4219,9 @@ const DUEL_TEXT = {
     mW: 'Mistimed. It sails out of bounds. A win anyway.', mL: 'Mistimed. It sails out of bounds. A loss.' },
   layin: { MW: '{dmate} lays it in. Easy two. A win.', ML: '{dmate} lays it in. Easy two. A loss.', mW: 'He misses the layup. You win anyway.', mL: 'He misses the layup. A loss.' },
   steal: { MW: 'Picked off. Coast to coast. A win.', ML: 'Picked off and slammed home. They still win it.',
-    mW: 'You bite. Backdoor layup for them. You win anyway.', mL: 'You bite. Backdoor layup for them. A loss.' },
+    mW: 'You jump it and miss. Backdoor layup for them. You win anyway.', mL: 'You jump it and miss. Backdoor layup for them. A loss.' },
   stance: { MW: 'You stay home. They miss. A win.', ML: 'You stay home. They miss. They still win it.', mW: 'They score over you. You win anyway.', mL: 'They score over you. A loss.' },
-  stop: { MW: 'You make him miss. Ballgame.', ML: 'You make him miss. They tip it back in. A loss.',
+  stop: { MW: 'You make him miss. Ballgame.', ML: 'You make him miss. Somebody else tips it back in. A loss.',
     mW: 'He gets to his spot and scores. You get one last shot, and {dmate} hits it. A win.', mL: 'He gets to his spot and scores. A loss.' },
   double: { MW: 'The double forces it out. They miss. Ballgame.', ML: 'The double forces it out. They miss, then tip it back in. A loss.',
     mW: 'They find the open man. He hits. You get one last shot, and {dmate} hits it. A win.', mL: 'They find the open man. He hits. A loss.' },
@@ -4233,14 +4233,54 @@ const LOST_SAY = {
   picked: 'The pass was picked off.', stripped: 'He took it off your dribble.', out: 'You stepped out of bounds.', charge: 'Offensive foul. He held his ground.',
   clock: 'The clock ran out before a shot went up.',
   and1: 'You got him on the arm. And one.', bit: 'You left your feet on the fake and fouled him.', reach: 'You reached. Foul.',
-  fake: 'You jumped the fake. Backdoor layup.', cheat: 'You sat in the lane. He went backdoor.', guess: 'You went before he threw it. Backdoor layup.',
+  fake: 'You bite on the fake. Backdoor layup.', cheat: 'You sat in the lane. He went backdoor.', guess: 'You went before he threw it. Backdoor layup.',
 };
 const lostLine = (won) => LOST && LOST_SAY[HOW] ? LOST_SAY[HOW] + (won ? ' You win it anyway.' : ' A loss.') : '';
+/* A PLAY ON DEFENSE THE COURT HAS JUST DESCRIBED. It said he read the pass, or
+   went under the screen, or was on time, and one line for every miss then told
+   him he bit. extra.saw is the possession's word for what he did (possession.js
+   sawOf), and the line starts from it: m is the night it did not come off, M the
+   night it did. A word with no line here is the plain one's (DUEL_TEXT). "You
+   bite" is only ever said to a man who went for a fake. */
+const SAW_SAY = {
+  steal: {
+    soon: { m: 'You went too soon. The pass goes over you. Layup for them.' },
+    late: { m: 'You went late. The pass gets there first. Layup for them.' },
+    short: { m: 'You read it right. You were too far off it. Layup for them.' },
+    past: { m: 'You read it right. It gets past your hand. Layup for them.' },
+  },
+  stance: { open: { m: 'You stay home. He gets a clean look and scores.', M: 'You stay home. He gets a clean look and misses.' } },
+  block: {
+    flew: { m: 'You bite on the fake and fly by him. He lays it in.', M: 'You bite on the fake. You still get a hand on it.' },
+    wrong: { m: 'You end up on the wrong side of him. He lays it in.' },
+    far: { m: 'You never get close enough. He lays it in.' },
+    early: { m: 'You jump too early. He lays it in.' },
+    on: { m: 'You time it right. He lays it in over your hand.' },
+  },
+  stop: {
+    early: { m: 'You went too soon. He goes the other way and scores.', M: 'You went too soon. He goes the other way and misses.' },
+    corner: { m: 'You go over the screen. He turns the corner and scores.', M: 'You go over the screen. He turns the corner and misses.' },
+    pullup: { m: 'You go under the screen. He pulls up and scores.', M: 'You go under the screen. He pulls up and misses.' },
+    tookshot: { m: 'You take the jumper away. He gets to the rim and scores.', M: 'You take the jumper away. He gets to the rim and misses.' },
+    tookrim: { m: 'You take the rim away. He pulls up and scores.', M: 'You take the rim away. He pulls up and misses.' },
+    big: { m: 'You switch. He goes at your big and scores.', M: 'You switch. He goes at your big and misses.' },
+    fed: { m: 'You switch. They find their big and he scores.', M: 'You switch. They find their big and he misses.' },
+    open: { M: 'He gets a clean look and misses.' },
+  },
+};
+/* and how the night went after it */
+const SAW_END = {
+  steal: { mW: ' You win anyway.', mL: ' A loss.' },
+  stance: { MW: ' A win.', ML: ' They still win it.', mW: ' You win anyway.', mL: ' A loss.' },
+  block: { MW: ' A win.', ML: ' A loss.', mW: ' You win anyway.', mL: ' A loss.' },
+  stop: { MW: ' Ballgame.', ML: ' Somebody else tips it back in. A loss.', mW: ' You get one last shot, and {dmate} hits it. A win.', mL: ' A loss.' },
+};
+const sawSay = (key, made) => { const s = SAW && SAW_SAY[key] && SAW_SAY[key][SAW]; return (s && s[made ? 'M' : 'm']) || ''; };
 function duelLine(L, card, key, made, won) {
   const lost = lostLine(won);
   if (lost) return lost;
-  const t = DUEL_TEXT[key];
-  const raw = typeof made === 'number' ? t[made][won ? 'W' : 'L'] : made == null ? t[won ? 'W' : 'L'] : t[(made ? 'M' : 'm') + (won ? 'W' : 'L')];
+  const t = DUEL_TEXT[key], saw = sawSay(key, made);
+  const raw = saw ? saw + SAW_END[key][(made ? 'M' : 'm') + (won ? 'W' : 'L')] : typeof made === 'number' ? t[made][won ? 'W' : 'L'] : made == null ? t[won ? 'W' : 'L'] : t[(made ? 'M' : 'm') + (won ? 'W' : 'L')];
   return raw.replace(/\{dmate\}/g, (card.ctx && card.ctx.mate) || 'A teammate')
     .replace(/\{Pts\}/g, PTS_PLAYED === 3 ? 'Three' : 'Two');
 }
@@ -4284,11 +4324,11 @@ function momentResolve(L, card, i, rng, touch, touches) {
   const T = {
     buzzer: made ? ['Good! Ballgame. The bench empties onto the floor.', 'buzzer'] : ['Off the back iron. Overtime, and the night slips away.', null],
     poster: made ? ["Right on top of him. That one's going on a wall.", 'posters'] : ['He meets you at the rim. No good.', null],
-    block: made ? ['Pinned to the glass. He never saw you coming.', 'chasedowns'] : ['A step late. He lays it in.', null],
+    block: made ? ['Pinned to the glass. He thought he was home.', 'chasedowns'] : ['A step late. He lays it in.', null],
     stop: made ? ['You make him miss. Ballgame.', 'stops'] : ['He gets to his spot and scores.', null],
     post: made ? ['You go to work on him and score. He never had a chance.', 'posts'] : ['He holds his ground and it rolls off.', null],
     lob: made ? ['Caught it at the top of the square. The bench loses it.', 'lobs'] : ['Mistimed. It sails out of bounds.', null],
-    steal: made ? ['Picked off. Coast to coast for the slam.', 'steals'] : ['You bite. Backdoor layup for them.', null],
+    steal: made ? ['Picked off. Coast to coast for the slam.', 'steals'] : ['You jump it and miss. Backdoor layup for them.', null],
   }[card.ctx.m];
   if (made) {
     /* A shot at the horn only counts as a winner when the game was won. */
@@ -4303,7 +4343,7 @@ function momentResolve(L, card, i, rng, touch, touches) {
     if (duel && won && mate && (card.ctx.m === 'buzzer' || card.ctx.m === 'stop' || card.ctx.m === 'post')) relate(L, 'tm', 8, 'He saved the night you missed.', mate);
   }
   if (duel) return { text: duelLine(L, card, card.ctx.m, made, won), tone: made ? 'gold' : 'bad', made, won };
-  return { text: T[0], tone: made ? 'gold' : 'bad', made };
+  return { text: sawSay(card.ctx.m, made) || T[0], tone: made ? 'gold' : 'bad', made };
 }
 
 /* GAME 7 IS YOURS. Tied, the ball, the last shot. The odds of each choice come
@@ -12977,6 +13017,10 @@ let HOW = null;
    ones the court played. Only the possession sets it; with nothing sent, the
    card's own number stands. It moves no draw. */
 let PTS_PLAYED = null;
+/* WHAT THE COURT SAW YOU DO on defense, on a play nobody lost (extra.saw,
+   possession.js sawOf). It picks the words (SAW_SAY, season.js) and moves no
+   draw. */
+let SAW = null;
 function touched(p, touch, L, k) {
   if (LOST) return 0;
   if (touch >= 1 && GREEN && (k == null ? GREEN.one : GREEN.ft && GREEN.ft[k])) return 1;
@@ -12997,6 +13041,7 @@ function choose(L, i, extra) {
   LOST = !!(extra && extra.lost === true);
   HOW = extra && typeof extra.how === 'string' ? extra.how : null;
   PTS_PLAYED = extra && (extra.pts === 2 || extra.pts === 3) ? extra.pts : null;
+  SAW = extra && typeof extra.saw === 'string' ? extra.saw : null;
   GREEN = extra && (extra.green === true || Array.isArray(extra.greens)) ? { one: extra.green === true && touch >= 1, ft: Array.isArray(extra.greens) ? extra.greens.map((g, j) => g === true && touches && touches[j] >= 1) : null } : null;
   const before = snapshot(L);
   let ordinary = false;
@@ -13053,6 +13098,7 @@ function choose(L, i, extra) {
   LOST = false;
   HOW = null;
   PTS_PLAYED = null;
+  SAW = null;
   L.last = { title: card.title, label: opt.label, text, tone, diff: res.diff };
   return res;
 }
