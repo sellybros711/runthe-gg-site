@@ -16,7 +16,7 @@ changes, so a saved bar knows which rules it was played under.
 Units: seconds of real time, the sim's metres (the room is about 8 by 14),
 dollars, and buzz from 0 to 100.
 
-### `rules: 4,`
+### `rules: 5,`
 
 THE RULES A NIGHT IS PLAYED BY. 2 is the living bar (the owner, 2026-12-29): counter service, guests who take a drink somewhere,
 slower ordering, one floor shared with the staff. A night begun before it finishes on 1: `before` holds the numbers it had, and
@@ -2849,15 +2849,16 @@ BIGGER TRAYS (the owner, 2026-12-07: "upgrade your tray up to 6 drinks"): each c
 
 ## Originals (the ground)
 
-### `rules: 4,`
+### `rules: 5,`
 
-4 is Originals, the drinks a pub makes up (the owner's yes to the design, 2026-12-25). A night begun on 3 finishes on 3: whatever the pub has made is ignored whole, the
-classic under it pours, and the work waits. A pub with no `lab` plays the same night on 3 and on 4, to the checksum.
+4 and 5 are Originals, the drinks a pub makes up (the owner's yes to the design, 2026-12-25). A night begun on 3 finishes on 3: whatever the pub has made is ignored whole, the
+classic under it pours, and the work waits. A pub with no `lab` plays the same night on 3, 4 and 5, to the checksum. 4 was the ground alone, live for a few days: a drink of your own could pour, and nothing
+worked on one. 5 is making them. They are two numbers so that a page left open from those days still agrees with the server.
 
 ### `let LAB = null;` (`sim.js`)
 
 `sim.js` and `config.js` are in every player's first load, and the server needs them whole. What only a pub with a drink of its own needs is `lab.js`, which plugs in here:
-as the server starts, and on the page through `late.js`. A pub with a `lab` on rules 4 and nothing plugged in is an error on purpose. Played quietly without its
+as the server starts, and on the page through `late.js`. A pub with a `lab` on rules 4 or 5 and nothing plugged in is an error on purpose. Played quietly without its
 drinks, the night would not be the one the server plays, and a night kept part way through would come back as another one.
 
 ### `export function cfgFor(cfgIn, rules, bar) {`
@@ -2880,3 +2881,182 @@ Everywhere else a pub comes in (the account's, another slot, one brought back) i
 
 Half the page reads `CONFIG.drinks` for a name, a picture or a glass, and the renderer was made with it. So tonight's Originals are put there with a colour, each part taking
 its share of the light away as in the pour, and taken out again before the next night's rules are read.
+
+## Originals (making one)
+
+### `originals: {` (`config.js`)
+
+What a project costs by chapter, how many nights it takes, how many ideas a night ([with nobody but you, more for each hire, at most]), how many thimbles, how many of your own can be on the menu, and
+the rush after the critics: a share of all orders for each point of the total over the first number, up to the third, times the fourth each night.
+
+### `priceCools: 0,` (`config.js`)
+
+As the design was written, a guest who asks for your drink by name does not look at the price. Measured, the dearest price then always paid best for a drink people keep asking for, which is so for nothing
+else on the menu. The owner's ruling (2026-12-25): fewer ask for it by name when it is priced over its listed price. 0 is the old way, 1 is the same sum as every other order (`biteOf`), more is
+stronger. Two weeks a pub, 24 pubs in Chapter 5, a 37 of 40 that one order in nine asks for all along, kept a night, give or take $9. At 0: listed $1,761, $4 over $1,783, $8 over $1,808. At 1: $1,761,
+$1,748, $1,722. At 2: $1,761, $1,727, $1,707. So 1 is enough, and at 2 even a little over costs too much.
+
+### `function thimble(S, ctx) {` (`lab.js`)
+
+Three strangers a night, of different sorts when they are in. Taken at random they were nearly all after-work people in a young pub, and every first drink came out all Twist.
+
+### `export function judge(cfg, lab, d, lc, mark) {` (`lab.js`)
+
+Four people who want different things. Points become 0 to 10 on a curve that never quite gets there, each critic takes their share of the four, then what they like and do not like, the glass they
+were handed, and a mood settled the day the work began, so opening the night again changes nothing. The first drink ever is taken warmly: Hettie gives one more, and nobody gives below three.
+
+### `/* `ui.mix` is an Original being made` (`render.js`)
+
+Making one is the pour's own close look, so what you see is what you will pour. The draft is a drink called `h0` on the page's table while the panel is up, and gone after. `going` is the way back out:
+the glass stays as it was while the camera leaves.
+
+### `const JAR = [0.42, 7.02];` (`render.js`)
+
+The jar fills as the ideas land and has the drink's colour. It is one of the room's own glasses, so it costs no draw call. The rest of the corner is in the mixers' own batches and settles with them.
+
+## `lab.js` (the short ones)
+
+What each line is for, word for word as it stood over it. The code says only `(WHY.md)` there.
+
+### `let T = null;`
+
+what sim.js lends, so this file imports nothing: its dice, its money and its names. Asked for as it is plugged in
+
+### `export const WAYS = {`
+
+THE EIGHT DIRECTIONS: who loves it, and what it makes the pub read as
+
+### `export const SPIRITS = {`
+
+THE SPIRITS: what a pour costs, how it takes each direction in that order (2 a natural, 1 good, 0 neither, -2 fights), old friends and bad blood
+
+### `export const PARTNERS = {`
+
+THE PARTNERS: what it is in a glass, its cost, its parts against 3 of spirit, what it lifts and what it fights. `as` is a second thing it is. One that is not here cannot be in an Original (yet)
+
+### `export const WORDS = [['great', 5, [1.35, 1.15, 1.1, 1.1]], ['good', 3, [1.15, 1`
+
+the word for how it all goes together, from a sum of at least that, and what it does to the four stats
+
+### `export const PRICES = [[0, 12, 9], [20, 13, 10], [26, 14, 11], [31, 15, 12], [36`
+
+the listed price goes by the critics' total: [at least, on a cocktail line, on the rail]. Before they have been in it is the first row
+
+### `export const IDEA = { base: 2, per: 0.8, you: 5, aim: 0.2, trained: 1.1, rushed:`
+
+AN IDEA: 2 and 0.8 for each point of whoever had it, times everything below. `aim` is how much likelier the stat you aimed at is than 1 in 5
+
+### `export const ASKS = [{ push: [0.85, 1, 1.6, 1], smooth: [1.3, 1, 0.7, 1], leave:`
+
+THE TWO SMALL QUESTIONS: what each answer does to the four stats from then on
+
+### `export const CRITICS = [['hettie', [0.55, 0.15, 0.1, 0.2]], ['barnaby', [0.35, 0`
+
+THE FOUR CRITICS, in the order of their cards, and how much each cares for taste, looks, kick and twist
+
+### `export const KEEP = 24, SOLD_MOST = 60, NIGHT_MOST = 400;   // points one stat c`
+
+the best this many are kept, and no night sells more of one than this (a moved pub is held to both)
+
+### `export function readable(cfg, d) {`
+
+can this game pour it? One it cannot read (made by a newer page) is kept as it is and not poured
+
+### `export function howOf(i) { const is = (r) => i.some(p => PARTNERS[p[0]] && PARTN`
+
+built over ice when it is long, shaken with a sour or espresso, else stirred
+
+### `export function rowOf(cfg, d) {`
+
+A DRINK AS A ROW OF `CONFIG.drinks`: from here on it is a drink like any other, and grading, glasses, tips, buzz, hires and crowds work as they are. `own` marks it: the coasters leave it out, and it can only be put on a line through `layout.house`
+
+### `export function rows(cfg, lab) { const out = {}; for (const d of tidy(lab).d) if`
+
+every one this pub has that can be poured, by id: what `cfgFor` lays into the night's own copy of the drinks
+
+### `export function tidy(lab) {`
+
+A LAB AS IT WAS SAVED, mended. Nothing is ever dropped for being strange: a drink from a newer page stays as it is, and so does any field this one does not know. What is not a drink at all, or has a number another one has, goes
+
+### `export function matchOf(b, t, ids) {`
+
+spirit `b`, direction `t` and the partners: how each line of it stands, the balance, the sum and the word
+
+### `export const forRail = (ids, g) => g === 'tall' && ids.length <= 2 && ids.some(i`
+
+a long drink the rail can pour: two partners at most, one of them a soft drink or a juice, in a tall glass
+
+### `export function recipeOf(p) {`
+
+THE RECIPE a project comes to, with what you answered in it: [[ingredient, parts], ...], in the order it is poured
+
+### `export function classicOf(cfg, ids) { for (const d in cfg.drinks) { const D = cf`
+
+the drink the game sells that is this one by another name, or nothing
+
+### `const CODE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ING = [...Object.keys(SPIRI`
+
+THE NOTEBOOK: a spirit or a partner against a direction, and a spirit against a partner. Two letters a line, so an ingredient's place here never moves: add to the end
+
+### `export const lineSays = (a, b) => (SPIRITS[a] ? WAYS[b] ? SPIRITS[a][1][WAY.inde`
+
+what a line says once it is known: more than nothing is a lift, less is a clash
+
+### `export const costOf = (cfg, chapter) => { const C = cfg.originals.cost; return C`
+
+the commands, after hours. True when it is done
+
+### `export function whyNot(S, cfg, b, t, ids, g, r, a) {`
+
+why this cannot be started, as a short key the page has words for, or nothing
+
+### `export const unnamed = (S) => { const d = S.lab && S.lab.d[S.lab.d.length - 1];`
+
+the newest, still to be tried by the critics: its name can change once more
+
+### `if (L.d.length >= KEEP) { const low = L.d.filter(o => !Object.values(S.layout.ho`
+
+the shelf is full: the one that scored the least, and is not pouring, makes room
+
+### `export function begin(S, ctx, bar) {`
+
+a night with it. Its dice are its own, from the pub, the night and the drink
+
+### `if (!d.c) { const g = { rng: T.mixSeed(bar.seed, 104729 + +d.id.slice(1)) }; S.l`
+
+LAUNCH NIGHT: four glasses go out by post. Their moods were settled the day the work began
+
+### `export function hypeOf(cfg, d, night) { const [from, per, top, keep] = cfg.origi`
+
+how many order it by name, as a share, on this night: a rush after the critics, and a little less each night
+
+### `export function callOf(S, cfg, kind) { const over = Math.max(0, S.layout.board.m`
+
+and tonight, for this guest: `priceCools` is how much asking over the listed price puts them off it: 1 is the sum every other order goes by
+
+### `function thimble(S, ctx) {`
+
+a thimble for a stranger: they say what they think, and it goes in the jar. Three of different sorts, when they are in. It adds no buzz and earns no tip
+
+### `export function judge(cfg, lab, d, lc, mark) {`
+
+THE FOUR SCORES. `y` is why, a few keys a critic for the page to put in words
+
+### `export function close(S, ctx) {`
+
+LAST CALL FOR IT: a night's work is done, and the cards come in. What it gives is part of the night's result, so the server and the page have to agree on it
+
+### The top of `lab.js`
+
+Run The Pub: ORIGINALS, the drinks a pub made up itself. Rules, one file, and both sides run it: the page and the server.
+
+`sim.js` has to stay small for the first load and whole for the server, so what only a pub with a `lab` needs is here and plugs in (`plugLab`). The server
+plugs it in as it starts. The page asks for it through late.js, and a pub with a `lab` never begins a night before it has come (`needLab` in main.js).
+It is as pure as the sim: no clock, no DOM, no dice of its own, sums and comparisons only. It imports nothing.
+
+`bar.lab` is { n: drinks ever started, d: [a drink, ...] } and `layout.house` is { a line: a drink's id }. A drink is
+  { id: 'h3', nm: its name, k: 'c' (a cocktail), l: 'rail' when it is a long one for the speed rail, b: the spirit, t: the direction, i: [[ingredient, parts], ...],
+    g: the glass, r: the garnish, z: 1 kick pushed, -1 smoothed out, x: [points for taste, looks, kick, twist], c: [the four critics' scores], at: their night, sold, pf }
+`p` is the one being worked on: { id, k, b, t, i: [partners], g, r, a: the stat aimed at, n: nights worked, x, d: [the two answers], paid }. `book` is what is known, two
+letters a line.
+An Original is never in `layout.menu`: a page from before this would look there, find a drink it has never heard of and stop.

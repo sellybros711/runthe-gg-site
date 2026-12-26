@@ -42,6 +42,15 @@
  * it stops the play, and nothing opens it but a press. On a keyboard: Q cross, F
  * spin, C hesitate, R step back, J pass, K lob, L bounce, X screen, H the guide.
  *
+ * ON DEFENSE THERE IS A READ ON EVERY CARD (round two, 2026-12-26). A screen set
+ * on you shows the two ways round it on the floor, and your feet pick. The
+ * passer steps before a real pass. The runner looks back, and an arrow says
+ * which side he is going. No new button: it is the stick, Contest and Steal.
+ *
+ * THE CAMERA LEADS THE DRIBBLE (lead, carry). It steps sideways so you are carried
+ * on the near side of the way you are going, with more floor ahead of you than
+ * behind. It is a step sideways and nothing else, so nobody changes size, and on defense it does nothing.
+ *
  * THE CONTROLS. A phone: a thumb stick bottom left that follows the thumb,
  * with a dead zone; Shoot, Pass and Move bottom right. Shoot is held and let
  * go: the same hold meter as court.js (holdTouch, zoneFor, HOLD_C), its touch
@@ -137,11 +146,11 @@ var CSS = [
 '@media (prefers-reduced-motion:no-preference){.ps-call{animation:psCall .3s cubic-bezier(.2,.8,.2,1) both;}}',
 '@keyframes psCall{0%{transform:translateX(-12%);opacity:0}100%{transform:none;opacity:1}}',
 /* what just happened is said over the stands: he stands where it used to be */
-'.ps-fbk{position:absolute;left:50%;top:calc(104px + env(safe-area-inset-top,0px));z-index:4;transform:translateX(-50%);padding:7px 10px;background:rgba(5,7,13,.85);box-shadow:0 0 0 2px #05070d;white-space:nowrap;font-family:var(--pixel,"Press Start 2P",monospace);font-size:12px;text-transform:uppercase;pointer-events:none;}',
+'.ps-fbk{position:absolute;left:50%;top:calc(104px + env(safe-area-inset-top,0px));z-index:4;transform:translateX(-50%);padding:7px 10px;background:rgba(5,7,13,.85);box-shadow:0 0 0 2px #05070d;white-space:pre;text-align:center;line-height:1.5;font-family:var(--pixel,"Press Start 2P",monospace);font-size:12px;text-transform:uppercase;pointer-events:none;}',
 '.ps-fbk[hidden]{display:none;}',
 '.ps-fbk.p{color:#ffd166;box-shadow:0 0 0 2px #ffd166;}.ps-fbk.g{color:#8ff0c2;}.ps-fbk.b{color:#ff8a7a;}',
 /* the release: the word comes up off the shooter, not out of a box */
-'.ps-fbk.rise{white-space:pre-line;line-height:1.5;text-align:center;transform:translate(-50%,-100%);}',
+'.ps-fbk.rise{white-space:pre;line-height:1.5;text-align:center;transform:translate(-50%,-100%);}',
 '@media (prefers-reduced-motion:no-preference){.ps-fbk.rise{animation:psRise .9s cubic-bezier(.2,.8,.2,1) both;}}',
 '@keyframes psRise{0%{transform:translate(-50%,-70%);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translate(-50%,-100%) translateY(-36px);opacity:0}}',
 '.ps-pad{position:absolute;left:0;right:0;bottom:0;z-index:5;height:var(--padh,190px);}',
@@ -464,7 +473,7 @@ var CALLS = {
   miss: ['NO GOOD', 'OFF THE IRON', 'RIMS OUT'], mateMiss: ['GOOD LOOK. NO GOOD.', 'OFF THE RIM'],
   picked: ['PICKED OFF'], stripped: ['STRIPPED'], charge: ['CHARGE'], hook: ['HOOK SHOT. GOOD!', 'SKY HOOK!'], layup: ['LAYS IT IN!', 'OFF THE GLASS!', 'AND THE FINISH!'], floater: ['THE FLOATER. GOOD!', 'TEARDROP!'], out: ['OUT OF BOUNDS'], clock: ['OUT OF TIME'],
   /* on defense: the stop, the block, the pick, and the nights it goes the other way */
-  dstop: ['LOCKED UP!', 'NO GOOD!', 'GREAT D!'], dscore: ['HE BURIES IT', 'HE GOT HIS SPOT'], dblock: ['PINNED!', 'GET THAT OUT!'], dlay: ['AND THE LAYUP'], dpick: ['PICKED OFF!', 'JUMPED IT!'],
+  dstop: ['LOCKED UP!', 'NO GOOD!', 'GREAT D!'], dopen: ['NO GOOD!'], dscore: ['HE BURIES IT', 'HE GOT HIS SPOT'], dblock: ['PINNED!', 'GET THAT OUT!'], dlay: ['AND THE LAYUP'], dpick: ['PICKED OFF!', 'JUMPED IT!'],
   contact: ['THROUGH HIM!', 'STRONG FINISH!', 'HE COULD NOT STOP IT!'], euro: ['AROUND HIM!', 'SO SMOOTH!'], oop: ['THE LOB. YES!', 'UP TOP. THROWS IT IN!'],
   dbite: ['BACKDOOR'], dfoul: ['FOUL'], dlet: ['TWO FOR THEM'], ddouble: ['THE DOUBLE WORKS!'], dkick: ['THE OPEN MAN HITS'],
 };
@@ -472,6 +481,21 @@ var MOVE_WORD = { cross: 'Crossover', spin: 'Spin move', hesi: 'Hesitation', ste
 /* WHY IT DID NOT WORK, in the fewest words: the move against what he was doing */
 var WRONG = { cross: { reach: 'His hand was out', lean: 'Into his lean' }, stepback: { reach: 'He came with you' }, spin: { back: 'He waited on it' }, hesi: { lean: 'He was already going' }, drop: { lean: 'Wrong shoulder', back: 'He gave ground' }, fake: { lean: 'He never looked' } };
 var COVER_WORD = { drop: 'Their big drops back', under: 'He goes under it', show: 'Their big shows', chase: 'He fights over it', double: 'They send two' };
+/* THE SCREEN ON YOU: how you went round it, and whether that was what he wanted */
+var WAY = { over: ['Over it. He wanted the jumper', 'Over it. He turns the corner'], under: ['Under it. The rim is shut', 'Under it. He pulls up'] };
+var WANTS = { shot: 'He wants the jumper', rim: 'He wants the rim' };
+/* the pass you went for: what you read, then where you were */
+function laneWord(e){
+  if (e.early) return { fake: 'Bit on the fake', cheat: 'He saw you leaning', guess: 'He never threw it' }[e.how];
+  if (e.how2 === 'lob') return e.when === 'early' ? 'Too soon\nIt went over you' : e.when === 'late' ? 'Too late\nHe came down with it' : e.off > e.reach ? 'On time\nToo far off it' : 'You waited\nRight under it';
+  return (e.sat ? 'Gone on his step' : e.react > 0.72 ? 'Read it' : e.react > 0.45 ? 'A beat late' : 'Too late') + '\n' + (e.off > e.reach ? 'Too far off it' : e.off > e.reach * 0.45 ? 'At full stretch' : 'Right in the lane');
+}
+/* and the shot you chased */
+function chaseWord(e){
+  if (!e.jumped) return 'You let him go';
+  if (e.flew) return 'You bit\nYou flew by him';
+  return { on: 'On time', early: 'Jumped early', late: 'Jumped late', none: 'Jumped early' }[e.when] + '\n' + (e.d > 4.4 ? e.fin === 'side' ? 'Wrong side of him' : 'Not close enough' : e.contest > 0.6 ? 'Right on it' : 'A hand up');
+}
 /* what took the most off the green, when something did (meterOf) */
 var SHORT = [['legs', 'Tired legs'], ['hurry', 'Rushed'], ['feet', 'Off balance'], ['deep', 'Too deep']];
 function shortWord(m){ var w = '', v = 0.87; SHORT.forEach(function(q){ if (m[q[0]] < v) { v = m[q[0]]; w = q[1]; } }); return w; }
@@ -630,7 +654,7 @@ function play(host, o){
     /* on defense the button is a press: you leave your feet now */
     if (DEFM) { if (phase === 'play') { IN.contest = true; SND().cue('squeak'); } return false; }
     if (phase !== 'play' || IN.holding || !haveBall()) return false;
-    IN.holding = true; IN.shotN = (IN.shotN || 0) + 1; IN.holdT = 0; IN.pos = 0; IN.zone = meterNow(); IN.side = 0;
+    IN.holding = true; IN.shotN = (IN.shotN || 0) + 1; IN.holdT = 0; IN.pos = 0; JUMP = 0; IN.zone = meterNow(); IN.side = 0;
     bShoot.classList.add('dn');
     return true;
   }
@@ -783,9 +807,12 @@ function play(host, o){
     row('Move', d ? 'WASD or arrows' : 'Left thumb', 'Up is at the rim.');
     row('Sprint', d ? 'Hold Shift' : 'Tap the stick twice and hold', 'It runs out. Tired legs shrink the green.');
     if (DEFM) {
-      row(SHOOT_WORD, d ? 'Space' : SHOOT_WORD, kind === 'block' ? 'Leave your feet as he goes up.' : 'Jump as he lets it go. Not on the fake.');
-      if (kind === 'stop') { row('Box out', d ? 'Space again' : 'Same button', 'The shot is up. Get a body on somebody.'); row('Double', d ? 'Q' : 'Double', 'A teammate comes. Somebody is left open.'); }
-      if (kind !== 'block') row('Steal', d ? 'J' : 'Steal', kind === 'steal' ? 'Jump the pass once it is thrown.' : 'Go when the ! is up. Miss and he is gone.');
+      row(SHOOT_WORD, d ? 'Space' : SHOOT_WORD, kind === 'block' ? 'Leave your feet as he goes up. Not when he stops short.' : 'Jump as he lets it go. Not on the fake.');
+      if (kind === 'stop') { row('Screens', d ? 'Your feet' : 'Your stick', 'Go in front of it to take away the jumper. Go behind it to take away the rim. Stay put and you switch.'); row('Box out', d ? 'Space again' : 'Same button', 'The shot is up. Get a body on somebody.'); row('Double', d ? 'Q' : 'Double', 'A teammate comes. Somebody is left open.'); }
+      if (kind === 'steal') row('The lane', 'On the floor', 'Green, you can reach it. Red, he sees you. Back up.');
+      if (kind === 'block') row('The arrow', 'Over his head', 'The side he is going to finish on. Two bars, he stops.');
+      if (kind === 'block') row('His ring', 'On the floor', 'Green, he is in reach. Orange, get closer.');
+      if (kind !== 'block') row('Steal', d ? 'J' : 'Steal', kind === 'steal' ? 'He steps before a real pass. A fake is all arms. Wait on one over the top.' : 'Go when the ! is up. Miss and he is gone.');
     } else {
       row('Shoot', d ? 'Hold Space' : 'Hold Shoot', 'Let go in the gold. Open and rested makes it bigger.');
       row('At the rim', d ? 'Hold Space on a drive' : 'Hold Shoot on a drive', 'Push up to go through him. Push to a side to go around.');
@@ -847,8 +874,17 @@ function play(host, o){
     for (var i = n0; i < st.events.length; i++) {
       var ev = st.events[i];
       if (DEFM) {
-        if (ev.kind === 'fake') feedback(ev.bit ? 'You bit!' : 'Pump fake', ev.bit ? 'b' : 'g');
-        else if (ev.kind === 'pfake') feedback('Pass fake', 'b');
+        if (ev.kind === 'fake' && kind !== 'block') feedback(ev.bit ? 'You bit!' : 'Pump fake', ev.bit ? 'b' : 'g');
+        else if (ev.kind === 'stayed') feedback('A fake. You stayed home', 'g');
+        else if (ev.kind === 'seen') feedback('He sees you. Back up', 'b');
+        else if (ev.kind === 'sit') { feedback('Going on his step', 'g'); IN.reach = 0.5; SND().cue('squeak'); }
+        /* a screen is coming: which side, and what the man with the ball wants off it */
+        else if (ev.kind === 'pick') { feedback('Screen ' + (ev.side > 0 ? 'right' : 'left') + '\n' + WANTS[ev.wants], 'p', null, 2100); SND().cue('squeak'); }
+        else if (ev.kind === 'way') feedback(ev.as === 'switch' ? 'Switch!\nTake their big' : WAY[ev.as][ev.right ? 0 : 1], ev.as === 'switch' ? 'p' : ev.right ? 'g' : 'b', null, 1000);
+        else if (ev.kind === 'reject') feedback('You went too soon\nHe goes the other way', 'b', null, 1000);
+        else if (ev.kind === 'bodied') { SND().cue('squeak'); if (!REDUCED) KICK = Math.max(KICK, 0.06); }
+        else if (ev.kind === 'look') { feedback(ev.as === 'stop' ? 'He is slowing down' : ev.as === 'side' ? 'He goes ' + (ev.side > 0 ? 'right' : 'left') : 'Straight up', 'p', null, 800); LOOKT = 0.75; SND().cue('squeak'); }
+        else if (ev.kind === 'fake' && kind === 'block') feedback(ev.bit ? 'You bit!' : 'You stayed down', ev.bit ? 'b' : 'g');
         else if (ev.kind === 'poke') { feedback('Poked it loose', 'g'); SND().cue('squeak'); }
         else if (ev.kind === 'double') feedback('Double coming', 'g');
         else if (ev.kind === 'cross' && ev.bit) { feedback('Crossed you up', 'b'); SND().cue('squeak'); }
@@ -856,7 +892,7 @@ function play(host, o){
         else if (ev.kind === 'board') { feedback('Box out!', 'p'); SND().cue('swish'); }
         else if (ev.kind === 'box') { feedback('Body on him', 'g'); SND().cue('squeak'); }
         else if (ev.kind === 'cross' || ev.kind === 'stepback') SND().cue('squeak');
-        else if (ev.kind === 'pass') SND().cue('swish');
+        else if (ev.kind === 'pass') { SND().cue('swish'); if (kind === 'steal' && ev.how === 'lob') feedback('Over the top\nWait for it', 'p', null, 600); else if (st.pick && st.pick.fed) feedback('To the big!', 'b'); }
       }
       else if (ev.kind === 'cross' || ev.kind === 'stepback' || ev.kind === 'drop' || ev.kind === 'fake') {
         var mid0 = ev.as || ev.kind, no = !ev.bit && ev.read === 'wrong' && WRONG[mid0] && WRONG[mid0][ev.on];
@@ -864,7 +900,7 @@ function play(host, o){
         /* the building saw it too */
         if (ev.broke) { BREAK = REDUCED ? 0 : 0.7; if (!o.road) SND().cue('roar'); if (!REDUCED) KICK = 0.12; }
       }
-      else if (ev.kind === 'call') feedback('Screen coming', 'g');
+      else if (ev.kind === 'call') { feedback('Screen coming', 'g'); anim.off[0].call = 0.62; }
       else if (ev.kind === 'cover' && COVER_WORD[ev.as]) feedback(COVER_WORD[ev.as], 'b');
       else if (ev.kind === 'euro') feedback(ev.bit ? 'Around him' : ev.on === 'him' ? 'He stayed with you' : 'Long step', ev.bit ? 'g' : 'b');
       else if (ev.kind === 'bump') { feedback('Through him', 'g'); SND().cue('squeak'); if (!REDUCED) KICK = Math.max(KICK, 0.1); }
@@ -879,11 +915,11 @@ function play(host, o){
     }
   }
   /* `at` (css pixels over a man's head) sends the word up from him; kept on the screen */
-  function feedback(t, tone, at){
+  function feedback(t, tone, at, ms){
     fbk.hidden = false; fbk.className = 'ps-fbk ' + (tone || '') + (at ? ' rise' : ''); fbk.textContent = at ? t.replace(' \u00b7 ', '\n') : t;
     if (at) { FX.wordAt = null; wordOver(at);
     } else { fbk.style.left = ''; fbk.style.top = ''; }
-    clearTimeout(fbk._t); fbk._t = setTimeout(function(){ fbk.hidden = true; }, at ? 900 : 700);
+    clearTimeout(fbk._t); fbk._t = setTimeout(function(){ fbk.hidden = true; }, ms || (at ? 900 : 700));
   }
   /* how far to step it aside so the glass, and the ball on its way there, stay clear */
   function offGlass(at, hw, hh){
@@ -994,6 +1030,7 @@ function play(host, o){
       out.fly = clamp(0.5 + dist * 0.02, 0.5, 1.15) * (out.dunk ? 0.55 : out.layup ? 0.8 : 1);
       out.rise = e.who === 0 ? (IN.relPos || 0.7) : 0.7;
       out.hook = !!(e.hook && e.who === 0);
+      out.up = e.who === 0 ? JUMP : e.oop ? 2.6 : 0;
       out.call = e.who === 0 ? (made ? pick(out.hook ? CALLS.hook : e.contact ? CALLS.contact : e.around ? CALLS.euro : out.layup ? CALLS.layup : e.fin === 'floater' ? CALLS.floater : CALLS[e.zone] || CALLS.mid) : pick(CALLS.miss)) : (made ? pick(e.oop ? CALLS.oop : CALLS.mate) : pick(CALLS.mateMiss));
       out.land = out.fly + (REDUCED ? 0.3 : 0.15);
     } else {
@@ -1019,9 +1056,12 @@ function play(host, o){
          ball goes on along the arc it is already on */
       if (st.board) { out.arc = arcOf(); out.fly = out.arc.tf - st.board.dur; out.land = out.fly + (REDUCED ? 0.3 : 0.15); }
       /* when you left your feet, and what it did to the shot */
-      if (e.when && meAt) feedback({ on: 'On time', early: 'Jumped early', late: 'Jumped late', none: 'No hand up' }[e.when] + ' \u00b7 ' + (e.contest > 0.6 ? 'In his face' : e.contest > 0.3 ? 'Bothered him' : 'Clean look'), e.contest > 0.6 ? 'p' : e.contest > 0.3 ? 'g' : 'b', meAt);
-      out.call = let0 ? pick(CALLS.dlet) : good ? pick(out.blocked ? CALLS.dblock : e.doubled ? CALLS.ddouble : CALLS.dstop) : pick(e.doubled ? CALLS.dkick : out.layup ? CALLS.dlay : CALLS.dscore);
+      if (kind === 'block' && meAt) feedback(chaseWord(e), e.flew ? 'b' : e.jumped && e.contest > 0.6 ? 'p' : e.jumped && e.contest > 0.3 ? 'g' : 'b', meAt);
+      else if (e.byBig && meAt) feedback('Your big was on him \u00b7 ' + (e.contest > 0.45 ? 'Bothered him' : 'Clean look'), e.contest > 0.45 ? 'g' : 'b', meAt);
+      else if (e.when && meAt) feedback({ on: 'On time', early: 'Jumped early', late: 'Jumped late', none: 'No hand up' }[e.when] + ' \u00b7 ' + (e.contest > 0.6 ? 'In his face' : e.contest > 0.3 ? 'Bothered him' : 'Clean look'), e.contest > 0.6 ? 'p' : e.contest > 0.3 ? 'g' : 'b', meAt);
+      out.call = let0 ? pick(CALLS.dlet) : good ? pick(out.blocked ? CALLS.dblock : e.doubled ? CALLS.ddouble : e.contest > 0.3 ? CALLS.dstop : CALLS.dopen) : pick(e.doubled ? CALLS.dkick : out.layup ? CALLS.dlay : CALLS.dscore);
     } else if (e.kind === 'jump') {
+      if (meAt) feedback(laneWord(e), e.early ? 'b' : e.q > 0.65 ? 'p' : e.q > 0.4 ? 'g' : 'b', meAt, 1300);
       if (good) { out.thief = 0; out.call = pick(CALLS.dpick); }
       else {
         /* HE GOES BACKDOOR, AND YOU SEE IT. The call used to go up with the ball
@@ -1092,6 +1132,7 @@ function play(host, o){
          you, and a screener plants himself across the man he is screening. */
       if (mine) want = side === 'off' && i === 0 && st.backing ? rim + Math.PI : sp > 5 ? go : rim;
       else if (side === 'def') want = sp > 9 ? go : wayTo(m, bm.x, bm.y);
+      else if (DEFM && st.pick && st.pick.k === i && side === 'off' && (st.pick.phase === 'set' || st.pick.phase === 'go')) want = wayTo(m, st.def[0].x, st.def[0].y);
       else if (scr && scr.k === i && scr.phase === 'set') want = wayTo(m, st.def[0].x, st.def[0].y);
       else want = sp > 6 ? go : wayTo(m, bm.x, bm.y);
       if (mine && (IN.holding || out)) want = rim;
@@ -1109,11 +1150,11 @@ function play(host, o){
       /* the ball changes hands on a crossover: he goes to the side it ends on */
       if (mv && mv.id === 'cross' && mv.as === 'cross' && a.mv !== mv) { var over = mv.vx * Math.cos(CAM ? CAM.yaw : 0) > 0 ? 1 : -1; a.from = -over; a.hand = over; a.crossed = 0; }
       a.mv = mv; if (a.crossed != null) { a.crossed += dt; if (a.crossed > 0.26) a.crossed = null; }
-      a.threw = Math.max(0, (a.threw || 0) - dt);
+      a.threw = Math.max(0, (a.threw || 0) - dt); a.call = Math.max(0, (a.call || 0) - dt);
       a.sp = sp;
     }); });
     if (st.ball.fly && st.ball.fly !== animate.f) { animate.f = st.ball.fly; anim.off[st.ball.fly.from].threw = 0.24; anim.off[st.ball.fly.from].how = st.ball.fly.how; }
-    IN.reach = Math.max(0, (IN.reach || 0) - dt);
+    IN.reach = Math.max(0, (IN.reach || 0) - dt); LOOKT = Math.max(0, LOOKT - dt);
     /* the dribble, a little quicker on the run */
     if (live) IN.dribble += dt * (2.15 + (bm ? hyp(bm.vx || 0, bm.vy || 0) : 0) * 0.045);
   }
@@ -1128,6 +1169,8 @@ function play(host, o){
     if (a.sp > 3.5 && !slow) return 'drun' + leg(a, 6) + (b < 0.4 ? 'u' : 'd') + hn;
     var u = IN.dribble % 1; return 'dribble' + (u < 0.14 || u > 0.9 ? 0 : u < 0.32 ? 1 : u < 0.66 ? 2 : 3) + hn;
   }
+  /* calling the big up: the dribble goes on, the other arm goes up */
+  function calling(a){ var hn = a.hand < 0 ? '-' : '', u = IN.dribble % 1; return a.sp > 3.5 ? 'crun' + leg(a, 6) + (bounce() < 0.4 ? 'u' : 'd') + hn : 'call' + (u < 0.14 || u > 0.9 ? 0 : u < 0.32 ? 1 : u < 0.66 ? 2 : 3) + hn; }
   function moving(a){ return (a.sp > 7 ? 'run' : 'jog') + leg(a, 6); }
   function poseOf(side, i){
     var a = anim[side][i], m = side === 'off' ? st.off[i] : st.def[i];
@@ -1146,6 +1189,8 @@ function play(host, o){
     if (side === 'off') {
       if (out && out.cut && phase === 'result') { if (i === out.cut.to) return run; if (i === 0) return cutU() < 0.3 ? 'pass0' : cutU() < 0.6 ? 'pass1' : 'stand'; }
       if (out && i === out.shooter && phase !== 'play') {
+        if (out.dunk && out.e.oop) return resT < out.fly * 0.45 ? 'oop1' : resT < out.land ? 'dunk3' : 'dunk4';
+        if (out.layup && out.e.contact) return resT < 0.14 ? 'hit1' : 'hit2';
         if (out.dunk) return resT < out.fly * 0.7 ? 'dunk2' : resT < out.land ? 'dunk3' : 'dunk4';
         if (out.hook) return resT < 0.1 ? 'hook0' : 'hook1';
         if (out.layup) return resT < 0.12 ? 'lay1' : 'lay2';
@@ -1153,14 +1198,19 @@ function play(host, o){
       }
       /* their man going up: the ball comes up, and a fake looks the same until it is not */
       if (DEFM && phase === 'play' && st.shot && st.shot.who === i) { var su = st.shot.t; return st.shot.zone === 'rim' ? (su < 0.12 ? 'lay0' : 'lay1') : su < 0.12 ? 'shot0' : su < st.shot.dur * 0.7 ? 'shot1' : 'shot2'; }
-      if (DEFM && phase === 'play' && i === 0 && st.swing && st.swing.faked && !st.swing.thrown && st.t - st.swing.fakeAt < 0.3) return 'pass0';
+      if (DEFM && phase === 'play' && i === 0 && st.swing && st.swing.step && !st.swing.thrown) return 'pstep';
+      if (DEFM && phase === 'play' && i === 0 && st.swing && st.swing.faked && !st.swing.thrown && st.t - st.swing.fakeAt < 0.34) return 'pfake';
+      if (DEFM && phase === 'play' && st.pick && st.pick.k === i && (st.pick.phase === 'set' || st.pick.phase === 'go')) return 'screen';
       if (st.board && i === st.board.end.who) return st.board.t < 0.28 ? 'shot3' : 'shot4';
       if (st.board && i === st.board.k) return run;
       if (a.threw > 0) return a.how === 'lob' ? 'lob1' : a.how === 'bounce' ? 'bnc1' : 'pass1';
       /* he shows you a side before he goes the other one: his right is your left */
       if (DEFM && phase === 'play' && st.ai && st.ai.who === i && st.ai.tell) return st.ai.tell.dir > 0 ? 'jab' : 'jab-';
       /* a gather is the last step, and then he is up */
-      if (i === 0 && IN.holding && st.gather && st.gather.st > 0) return 'cross2' + (st.gather.side < 0 ? '-' : '');   /* the long step around him */
+      /* round him: a long step out with the ball swung wide, a second one across him with it over his head */
+      if (i === 0 && IN.holding && st.gather && st.gather.side && IN.pos < 0.7) return (st.gather.st > 0.03 ? 'euro0' : 'euro1') + (st.gather.side < 0 ? '-' : '');
+      /* through him: the shoulder, then the hit in the air */
+      if (i === 0 && IN.holding && st.gather && st.gather.hit) return IN.pos < 0.6 ? 'hit0' : 'hit1';
       if (i === 0 && IN.holding && st.gather) return IN.pos < 0.3 ? 'lay0' : IN.pos < 0.62 ? 'dunk1' : 'lay1';
       if (i === 0 && IN.holding) return IN.pos < 0.18 ? 'shot0' : IN.pos < 0.52 ? 'shot1' : 'shot2';
       /* the moves, as they run */
@@ -1170,12 +1220,15 @@ function play(host, o){
         if (st.move.id === 'fake') return mu < 0.6 ? 'shot1' : 'shot0';
         if (st.move.id === 'stepback') return 'stepb';
         if (st.move.as === 'hesi') return 'hesi' + (a.hand < 0 ? '-' : '');
-        if (st.move.id === 'drop') return mu < 0.7 ? 'drun' + leg(a, 6) + 'd' : 'lay0';
+        if (st.move.id === 'drop') return mu < 0.7 ? (mu < 0.36 ? 'spin0' : 'spin2') + (st.move.side > 0 ? '-' : '') : 'lay0';
+        if (st.move.as === 'spin') return (mu < 0.3 ? 'spin0' : mu < 0.68 ? 'spin1' : 'spin2') + (st.move.side > 0 ? '-' : '');
         return 'drun' + (Math.floor(mu * 5) % 6) + 'd' + (a.hand < 0 ? '-' : '');
       }
       if (i === 0 && st.backing && phase === 'play') return 'back' + (Math.floor(IN.dribble * 2) % 2);
+      if (i === 0 && a.call > 0 && st.ball.at === 0 && !st.ball.fly) return calling(a);
       if (st.ball.at === i && !st.ball.fly) return i === 0 || DEFM ? dribbling(a) : 'ball';
-      if (st.ball.fly && st.ball.fly.to === i) return 'pass0';
+      if (lobTo(i) > 0) return 'oop0';
+      if (st.ball.fly && st.ball.fly.to === i) return a.sp > 6 && st.ball.fly.dur - st.ball.fly.t > 0.3 ? moving(a) : st.ball.fly.how === 'lob' ? 'oop0' : 'pass0';
       if (crashing()) return run;
       if (st.screen && st.screen.k === i && st.screen.phase === 'set') return 'screen';
       return a.sp > 1.4 ? moving(a) : P.openOf(st, m) > 0.3 && !DEFM ? 'ready' : 'stand';
@@ -1201,6 +1254,10 @@ function play(host, o){
   function closest(m){ var b = 0, bd = 1e9; for (var i = 0; i < 5; i++) { var d = hyp(st.def[i].x - m.x, st.def[i].y - m.y); if (d < bd) { bd = d; b = i; } } return b; }
   function kitOf(side, i){ if (DEFM) return side === 'off' ? defKit : i === 0 ? meKit : mateKits[i] || realMates; return side === 'def' ? defKit : i === 0 ? meKit : mateKits[i] || realMates; }
 
+  /* how high he was when he let it go; and how long until a lob at the rim is in his
+     hands, for the man going up to get it (0: it is not for him, or not yet) */
+  var JUMP = 0, LOOKT = 0;
+  function lobTo(i){ var f = st.ball.fly; if (!f || f.how !== 'lob' || f.to !== i || DEFM) return 0; var C2 = f.at || st.off[i], left = f.dur - f.t; return left < 0.36 && hyp(C2.x - P.RIM.x, C2.y - P.RIM.y) < 8 ? Math.max(0.001, left) : 0; }
   /* where the man the camera is on ended up: worked out once a frame */
   var SPOT = null;
   function starSpot(side, i){ if (SPOT && SPOT.t === resT && SPOT.id === side + i) return SPOT.p; var keep = STAR; STAR = ''; var p = placeOf(side, i); STAR = keep; SPOT = { t: resT, id: side + i, p: p }; return p; }
@@ -1210,8 +1267,8 @@ function play(host, o){
     if (out && phase !== 'play') {
       if (out.cut && side === 'off' && i === out.cut.to) { var uc = cutU(); x = out.cut.x0 + (out.cut.x1 - out.cut.x0) * uc; y = out.cut.y0 + (out.cut.y1 - out.cut.y0) * uc; }
       if (side === 'off' && i === out.shooter) {
-        if (out.dunk) { var u = clamp(resT / (out.fly * 0.8), 0, 1); x = m.x + (P.RIM.x - m.x) * u * 0.8; y = m.y + (P.RIM.y + 1 - m.y) * u * 0.8; jump = Math.sin(clamp(resT / out.land, 0, 1) * Math.PI) * 3.2; }
-        else if (out.layup) { var ul = clamp(resT / (out.fly * 0.9), 0, 1); x = m.x + (P.RIM.x - m.x) * ul * 0.55; y = m.y + (P.RIM.y + 1.5 - m.y) * ul * 0.55; jump = Math.sin(clamp(resT / out.land, 0, 1) * Math.PI) * 2.6; }
+        if (out.dunk) { var u = clamp(resT / (out.fly * 0.8), 0, 1); x = m.x + (P.RIM.x - m.x) * u * 0.8; y = m.y + (P.RIM.y + 1 - m.y) * u * 0.8; jump = Math.max((out.up || 0) * (1 - clamp(resT / out.land, 0, 1)), Math.sin(clamp(resT / out.land, 0, 1) * Math.PI) * 3.2); }
+        else if (out.layup) { var ul = clamp(resT / (out.fly * 0.9), 0, 1); x = m.x + (P.RIM.x - m.x) * ul * 0.55; y = m.y + (P.RIM.y + 1.5 - m.y) * ul * 0.55; jump = Math.max((out.up || 0) * (1 - clamp(resT / out.land, 0, 1)), Math.sin(clamp(resT / out.land, 0, 1) * Math.PI) * 2.6); }
         else jump = Math.max(0, 1.6 * (1 - resT / 0.4)) * out.rise;
       }
       if (side === 'def' && out.thief === i) { var t = Math.max(0, resT - 0.3); y = Math.min(52, m.y + t * 13); }
@@ -1221,8 +1278,9 @@ function play(host, o){
         var cr = hyp(P.RIM.x - m.x, P.RIM.y - m.y), ca = Math.min(side === 'def' ? 3 : 2.4, Math.max(0, cr - 5)) * clamp(resT / 0.9, 0, 1) * (cr > 20 ? 0.4 : 1);
         if (cr > 0.1) { x += (P.RIM.x - m.x) / cr * ca; y += (P.RIM.y - m.y) / cr * ca; }
       }
-    } else if (side === 'off' && i === 0 && IN.holding && st.gather) jump = IN.pos < 0.45 ? 0 : Math.sin(Math.min(1, (IN.pos - 0.45) / 0.55) * Math.PI / 2) * 2.4;
-    else if (side === 'off' && i === 0 && IN.holding) jump = Math.sin(Math.min(1, IN.pos) * Math.PI / 2) * 1.6;
+    } else if (side === 'off' && i === 0 && IN.holding && st.gather) jump = JUMP = IN.pos < 0.45 ? 0 : Math.sin(Math.min(1, (IN.pos - 0.45) / 0.55) * Math.PI / 2) * 2.4;
+    else if (side === 'off' && i === 0 && IN.holding) jump = JUMP = Math.sin(Math.min(1, IN.pos) * Math.PI / 2) * 1.6;
+    else if (side === 'off' && lobTo(i) > 0) jump = Math.sin(clamp(1 - lobTo(i) / 0.36, 0, 1) * Math.PI / 2) * 2.6;
     else if (side === 'off' && i === 0 && st.move && st.move.id === 'stepback') jump = Math.sin(clamp(st.move.t / st.move.dur, 0, 1) * Math.PI) * 0.8;
     else if (DEFM && side === 'def' && i === 0 && st.jump > 0) jump = Math.sin(clamp((0.55 - st.jump) / 0.55, 0, 1) * Math.PI) * 2.6;
     else if (DEFM && side === 'off' && st.shot && st.shot.who === i) jump = Math.sin(clamp(st.shot.t / st.shot.dur, 0, 1) * Math.PI / 2) * (st.shot.zone === 'rim' ? 2.4 : 1.8);
@@ -1255,12 +1313,13 @@ function play(host, o){
      nobody makes. So when the ball stops with a man on you and somebody is
      wide open with a clean lane, the camera backs off until he is in it. It has
      to hold for a beat first and it stays a while, so it never pumps in and out,
-     and once you go at the rim it is behind you again. */
+     and once you go at the rim it is behind you again. It is for a man who has
+     stopped: on the move the camera is leading you (carry), not looking round. */
   function smart(dt){
     var on = 0, me = st.off[0];
     if (o.smart && !DEFM && phase === 'play' && haveBall() && !IN.holding && !st.move && !st.backing && !(st.set && st.set.run) && !HID.pass && P.passTarget && P.laneSafe) {
       var k = P.passTarget(st, [0, 0]), m = st.off[k];
-      if (m && P.openOf(st, m) > 0.5 && P.laneSafe(st, k) > 0.84 && P.openOf(st, me) < 0.1 && !(st.sprinting && (me.vy || 0) < -8) && hyp(me.x - P.RIM.x, me.y - P.RIM.y) > 8) on = k;
+      if (m && P.openOf(st, m) > 0.5 && P.laneSafe(st, k) > 0.84 && P.openOf(st, me) < 0.1 && hyp(me.vx || 0, me.vy || 0) < (OPEN ? 9.5 : 6.5) && hyp(me.x - P.RIM.x, me.y - P.RIM.y) > 8) on = k;
     }
     if (on) { OPENT = Math.min(1, OPENT + dt); if (OPENT > 0.3) { if (!OPEN || OPEN.k === on || OPEN.t > 0.8) OPEN = { k: on, t: OPEN && OPEN.k === on ? OPEN.t + dt : 0 }; else OPEN.t += dt; } }
     else { OPENT = Math.max(0, OPENT - dt * 2); if (OPEN) { OPEN.t += dt; if (OPENT <= 0 && OPEN.t > 0.7 || !haveBall() || IN.holding) OPEN = null; } }
@@ -1296,10 +1355,10 @@ function play(host, o){
        he was being watched: the view never swings while the meter is up. */
     if (bm === me && !st.ball.fly) {
       if (!IN.holding) { LEANT -= dt; if (LEANT <= 0 || LEAN == null) { LEANT = 0.12; LEAN = W3.lean(me, men.filter(function(m){ return m !== me; }), v, LEAN || 0); } }
-      v.yaw = W3.yawAt(me.x, me.y) + (LEAN || 0);
+      v.yaw = W3.yawAt(me.x + (AIM ? AIM.x : 0), Math.max(P.RIM.y + 2, me.y + (AIM ? AIM.y : 0))) + (LEAN || 0);
     }
     if (!DEFM && IN.holding) { v.dist = W3.DIST * 0.86; v.lat = 2.3; return { c: W3.behind(me.x, me.y, v), rate: 5, me: me }; }
-    if (bm === me && !st.ball.fly) return { c: W3.behind(me.x, me.y, v), rate: 9, me: me };
+    if (bm === me && !st.ball.fly) return { c: W3.behind(me.x, me.y, v), rate: 9, me: me, mine: true };
     /* two men: stand far enough back for both */
     var at = mid(me, bm), yaw = W3.yawAt(at.x, at.y), c = Math.cos(yaw), s = Math.sin(yaw), wide = Math.abs((me.x - bm.x) * c + (me.y - bm.y) * s) / 2, deep = Math.abs((me.x - bm.x) * s - (me.y - bm.y) * c) / 2;
     v.dist = Math.min(34, Math.max(W3.DIST + deep, (wide + 1.6) * f / half + deep * 0.4)); v.lat = DEFM ? 0.6 + 1.6 * clamp(1 - wide / 3, 0, 1) : 0.6; v.yaw = yaw; v.h = DEFM ? 11.5 : 10.5;
@@ -1307,6 +1366,31 @@ function play(host, o){
     var two = W3.behind(at.x, at.y, v), b = W3.holds(two, [me, bm], v);
     if (!b || b.x0 < 2 || b.x1 > Ly.w - 2 || b.y1 > Ly.feet + 3) two = wideShot([me, bm]);
     return { c: two, rate: DEFM ? 6 : 4, me: me };
+  }
+  /* THE CAMERA LEADS THE DRIBBLE. It used to trail him: going across at a run put
+     you on the edge of the picture you were running at, with the floor you had
+     left behind you taking up the rest. PAN is where he is carried instead, in the
+     picture's pixels off the middle, against the way he is going: up to an eighth
+     of it. The camera steps sideways to keep him there, and a step sideways
+     changes nobody's distance, so nobody changes size. It comes up slowly, goes
+     back slower, and is gone as the camera comes in for a shot. AIM turns the view
+     with him: it looks at the rim from where he will be in a third of a second. */
+  var PAN = 0, AIM = null;
+  function lead(dt){
+    if (DEFM || REDUCED || phase !== 'play') { PAN += (0 - PAN) * Math.min(1, dt * 3); AIM = null; return; }
+    var m = st.off[0], D = W3.dirs(CAM || { yaw: 0 }), live = haveBall() && !(st.move && st.move.id !== 'burst'), v = live && !IN.holding ? (m.vx || 0) * D.rx + (m.vy || 0) * D.ry : 0;
+    /* a shot has its own place to stand (over his shoulder): the slide goes as it comes in */
+    if (IN.holding) PAN += (0 - PAN) * Math.min(1, dt * 5);
+    else { var want = Math.abs(v) < 4 ? 0 : -clamp((v - (v > 0 ? 4 : -4)) / 9, -1, 1) * Ly.w * (Ly.desk ? 0.1 : 0.125); PAN += (want - PAN) * Math.min(1, dt * (Math.abs(want) > Math.abs(PAN) ? 3.2 : 1.9)); }
+    var ax = live ? clamp(m.vx || 0, -14, 14) * 0.3 : 0, ay = live ? clamp(m.vy || 0, -14, 14) * 0.3 : 0;
+    if (!AIM) AIM = { x: 0, y: 0 }; if (!IN.holding) { var ka = Math.min(1, dt * 3.5); AIM.x += (ax - AIM.x) * ka; AIM.y += (ay - AIM.y) * ka; }
+  }
+  /* (from where the camera is looking NOW, so a turn it is still making never throws
+     him off the side, and his distance is eased on its own) */
+  function carry(m, dt, k){
+    var most = Ly.w * (Ly.desk ? 0.1 : 0.125), p = W3.project(CAM, m.x, m.y, 0), D = W3.dirs(CAM), want = Ly.w / 2 - W3.LAT * p.s * (1 - Math.min(1, Math.abs(PAN) / most)) + PAN;
+    var off = (p.x - want) / p.s * (1 - Math.exp(-16 * dt)), on = (p.d - W3.DIST) * k;
+    CAM.x = clamp(CAM.x + D.rx * off + D.fx * on, -3.5 - W3.XB, W3.XB + 3.5); CAM.y += D.ry * off + D.fy * on;
   }
   /* he and all of him in the picture, whatever the easing is behind on */
   function keepIn(m, low){
@@ -1319,13 +1403,16 @@ function play(host, o){
   function mid(a, b){ return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
   function cameraTo(men, dt){
     if (REDUCED) return CAM || (CAM = stillCamera(Ly));
+    lead(dt);
     var w = wanted(men, dt), c = w.c;
     if (!CAM) CAM = Object.assign({}, c);
     var k = 1 - Math.exp(-w.rate * dt), ky = 1 - Math.exp(-Math.min(w.rate, 4.2) * dt);
-    ['x', 'y'].forEach(function(q){ CAM[q] += (c[q] - CAM[q]) * k; });
+    var led = w.mine && !DEFM && !IN.holding && phase === 'play';
+    if (!led) ['x', 'y'].forEach(function(q){ CAM[q] += (c[q] - CAM[q]) * k; });
     ['h', 'f', 'hy', 'yaw', 'cx', 'big'].forEach(function(q){ CAM[q] += (c[q] - CAM[q]) * (c.ok ? k : ky); });
     if (phase === 'result' && w.star) keepIn(w.star, Ly.h - 5);
     if (phase === 'play' || phase === 'ready') {
+      if (led) carry(w.me, dt, k);
       CAM.yaw = W3.keepRim(CAM);
       /* and you, head to foot, inside the picture and over the controls */
       keepIn(w.me, Ly.feet + 3);
@@ -1373,7 +1460,7 @@ function play(host, o){
   }
   /* the picture: the building, the marks on the floor, then everybody far to
      near with the basket and the ball at their own depth */
-  var TURN = 0;
+  var TURN = 0, THIN = false;
   function paintScene(men, ball, hs, cam, marks){
     var goes = out && (out.goes != null ? out.goes : out.made) && phase !== 'play' && resT > out.fly, ours = out && phase !== 'play' && out.made && resT > (out.land || 0), wild = (goes && !DEFM || ours) && !o.road, now = performance.now() / 1000;
     W.begin(cam, { t: now, up: wild && !REDUCED ? clamp(1.2 - (resT - (out.land || 0)) * 0.18, 0.3, 1) : 0 });
@@ -1391,6 +1478,9 @@ function play(host, o){
        man you guard: you are reading him) */
     var me = drawn[out && phase !== 'play' && drawn[STAR] ? STAR : ME];
     if (me && marks) men.forEach(function(m){ var d = drawn[m.id]; if (d && d !== me && (d.d < me.d - 0.8 && Math.abs(d.x - me.x) < (d.h + me.h) * 0.27 || out && d.d < me.d * 0.62)) d.mesh = m.id !== ME && !(DEFM && m.side === 'off') && d.d < me.d * 0.86 ? 2 : 1; });
+    /* chasing a man down you are on the line from the camera to him: you are seen
+       through while you cover him, or there is nothing to read */
+    if (DEFM && kind === 'block' && marks && phase === 'play' && me && drawn.off0 && me.d < drawn.off0.d) { var ov = Math.abs(me.x - drawn.off0.x) / me.h; THIN = ov < (THIN ? 0.3 : 0.2); if (THIN) me.mesh = 1; }
     if (ball) { q = spot(ball, drawn); if (q) { W.shadow(q.x, q.y, 0.5 * big, q.z * 0.6); var bp = W.ball(q.x, q.y, q.z, Math.floor(now * 11), q.by, 0.47 * big); if (bp) q = { x: q.x, y: q.y, z: q.z, px: bp.x, py: bp.y, s: bp.s }; } }
     var hp = W.hoop(hs); RIMS = hp.s;
     W.flush();
@@ -1415,7 +1505,8 @@ function play(host, o){
         root.setAttribute('data-target', String(tg)); root.setAttribute('data-safe', safe.toFixed(2)); root.setAttribute('data-lane', col);
       } else root.removeAttribute('data-target');
       /* on defense: the man who is yours, in their colour, so you know who to stay with */
-      if (DEFM && playing) { var mm = by['off' + (st.ai ? st.ai.who : st.gd[0])]; if (mm) W.ring(mm.x, mm.y, 1.5 * big, '#ff9f6b', true); }
+      if (DEFM && playing) { var mm = by['off' + (st.pick && st.gd[0] === st.pick.k ? st.pick.k : st.ai ? st.ai.who : st.gd[0])]; if (mm) { var got = kind === 'block' && hyp(mm.x - mine.x, mm.y - mine.y) < 3.2; W.ring(mm.x, mm.y, 1.5 * big, got ? '#3ecf8e' : '#ff9f6b', !got); } }
+      if (DEFM && playing) floorRead(mine);
       /* you: a gold ring on the floor */
       if (!(out && out.thief != null)) W.ring(mine.x, mine.y, 1.6 * big, '#ffd166');
     });
@@ -1431,7 +1522,8 @@ function play(host, o){
        a hand at the ball, up as he backs off, down as he pushes back */
     if (OWN && playing && !DEFM && haveBall() && !IN.holding) { var S = P.stanceOf(st), dd = drawn['def' + st.on]; if (dd) mark(S.id, S.dir, dd.x, dd.top - 4 * W.u); root.setAttribute('data-stance', S.id); }
     /* on defense: the beat the ball is there to be had */
-    if (DEFM && playing && st.kind === 'stop' && st.ai && st.ai.exposed > 0 && !st.shot && drawn.off0) mark('reach', 0, drawn.off0.x, drawn.off0.top - 4 * W.u);
+    if (DEFM && playing && st.kind === 'stop' && st.ai && st.ai.exposed > 0 && !st.shot && st.gd[0] === 0 && drawn.off0) mark('reach', 0, drawn.off0.x, drawn.off0.top - 4 * W.u);
+    if (DEFM && playing) headRead(drawn);
     if (md && playing && OWN) legs(md);
     /* the arrow goes while a shot is up: the ball is where it was */
     if (md && playing && !IN.holding) W.tri(md.x, md.top - 3 * W.u + (REDUCED ? 0 : Math.round(Math.sin(performance.now() / 180) * W.u)), 5, '#ffd166');
@@ -1451,11 +1543,12 @@ function play(host, o){
   }
   /* a mark over a man's head, a few whole pixels, dark round the edge */
   function mark(id, dir, x, y){
-    var u = W.u, n = 6, i, c = { lean: '#ff9f6b', reach: '#ff4b4b', back: '#8ff0c2', push: '#ffd166' }[id];
+    var u = W.u, n = 6, i, c = { lean: '#ff9f6b', reach: '#ff4b4b', back: '#8ff0c2', push: '#ffd166', stop: '#ff4b4b', screen: '#b9a7ff' }[id];
     if (!c) return;
     x = Math.round(x); y = Math.round(Math.max(Ly.top / Ly.cell + n * 2.4 * u, y));
     /* rows (or columns) of one arrow, the dark ones first and a pixel bigger */
     var r = function(a0, b0, w, h, col){ W.rect(x + a0 * u, y + b0 * u, w * u, h * u, col); };
+    if (id === 'stop' || id === 'screen') { [-5, 2].forEach(function(q){ r(q - 1, -n * 2 + 1, 5, n * 2, '#120c1a'); r(q, -n * 2 + 2, 3, n * 2 - 2, c); }); if (id === 'screen') r(-5, -n - 2, 10, 3, c); return; }
     if (id === 'reach') { r(-2, -n * 2 - 1, 5, n * 2 + 2, '#120c1a'); r(-1, -n * 2, 3, n + 1, c); r(-1, -3, 3, 3, c); return; }
     for (var k = 0; k < 2; k++) for (i = k ? 0 : -1; i < (k ? n : n + 1); i++) {
       var g = k ? 0 : 1, col = k ? c : '#120c1a', half = i + g;
@@ -1463,6 +1556,28 @@ function play(host, o){
       else if (id === 'push') r(-half, -i - 1, half * 2 + 1, 1, col);
       else r(dir * (n * 2 - 1 - i), -n - half, 1, half * 2 + 1, col);
     }
+  }
+  /* WHAT THERE IS TO READ ON DEFENSE, on the floor. The two ways round a screen,
+     from where you stand, each with its name; and the lane a pass is going to
+     take: green when you can get a hand on it from here, gold when you cannot,
+     red when he can see you leaning. */
+  function floorRead(me){
+    var run = REDUCED ? 0 : performance.now() / 160, p = st.pick;
+    if (p && p.pos && (p.phase === 'set' || p.phase === 'go') && !p.way) ['over', 'under'].forEach(function(w){ var q = P.pickPath(st, w), c = w === 'over' ? '#ff9f6b' : '#8ff0c2'; W.path(me.x, me.y, q[0].x, q[0].y, c, run); W.path(q[0].x, q[0].y, q[1].x, q[1].y, c, run); });
+    if (kind === 'steal' && !st.ai && P.laneOf) { var ln = P.laneOf(st), A = st.off[0], M = st.off[1]; if (st.ball.fly && st.ball.fly.how === 'lob') { var u = 0.8, x = A.x + (M.x - A.x) * u, y = A.y + (M.y - A.y) * u; W.ring(x, y, 1.5, '#ffd166'); } else W.path(A.x, A.y, M.x, M.y, ln.seen > 0 ? '#ff4b4b' : ln.good ? '#3ecf8e' : '#ffd166', run); }
+  }
+  /* and over their heads: the names of the two ways, who has seen you, the step
+     before a real pass, and which way the runner is going to finish */
+  var READ = '';
+  function headRead(drawn){
+    var p = st.pick, u = W.u, r = p && p.pos && (p.phase === 'set' || p.phase === 'go') && !p.way ? 'screen' : kind === 'steal' && !st.ai ? (st.swing.cheat > 0 ? 'seen' : st.swing.step && !st.swing.thrown ? 'step' : st.ball.fly ? 'pass' : 'lane') : kind === 'block' && LOOKT > 0 ? st.ai.fin : '';
+    if (READ !== r) { READ = r; root.setAttribute('data-read', r); }
+    if (p && p.pos && (p.phase === 'set' || p.phase === 'go') && !p.way) {
+      var sd = drawn['off' + p.k]; if (sd) mark('screen', 0, sd.x, sd.top - 4 * u);
+      ['over', 'under'].forEach(function(w){ var q = P.pickPath(st, w)[1], s0 = W3.project(SEEN.cam, q.x, q.y, 0), t = w.toUpperCase(), n = t.length * 5 * u; if (s0.d < 4) return; var x = Math.round(clamp(s0.x - n / 2, 3 * u, Ly.w - n - 3 * u)), y = Math.round(s0.y + 2 * u); W.rect(x - 2 * u, y - 2 * u, n + 3 * u, 9 * u, '#120c1a'); W.digits(t, x, y, u, w === 'over' ? '#ff9f6b' : '#8ff0c2'); });
+    }
+    if (kind === 'steal' && !st.ai && drawn.off0) { if (st.swing.cheat > 0) mark('reach', 0, drawn.off0.x, drawn.off0.top - 4 * u); else if (st.swing.step && !st.swing.thrown && drawn.off1) mark('lean', drawn.off1.x > drawn.off0.x ? 1 : -1, drawn.off0.x, drawn.off0.top - 4 * u); }
+    if (kind === 'block' && LOOKT > 0 && drawn.off0) { if (st.ai.fin === 'side') mark('lean', st.ai.side, drawn.off0.x, drawn.off0.top - 4 * u); else if (st.ai.fin === 'stop') mark('stop', 0, drawn.off0.x, drawn.off0.top - 4 * u); else mark('back', 0, drawn.off0.x, drawn.off0.top - 4 * u); }
   }
   /* THE LEGS, under your feet, while they are not full: green, gold, then red */
   function legs(md){
@@ -1504,7 +1619,10 @@ function play(host, o){
       return { x: h0.x + (C2.x - h0.x) * u, y: h0.y + (C2.y - h0.y) * u, z: h0.z + (4.4 - h0.z) * u + Math.sin(u * Math.PI) * 1.1 };
     }
     var i = st.ball.at, id = 'off' + i, a = anim.off[i];
-    if (i === 0 && IN.holding) return { in: id, hand: st.gather && IN.pos >= 0.62 ? 1 : 2, top: IN.pos > 0.52 };
+    if (i === 0 && IN.holding) return { in: id, hand: st.gather && (st.gather.hit || IN.pos >= (st.gather.side ? 0.7 : 0.62)) ? 1 : 2, top: IN.pos > 0.52 };
+    /* a spin drags it round on his hip, and a drop step turns with it */
+    if (i === 0 && st.move && (st.move.as === 'spin' || st.move.id === 'drop' && st.move.t <= st.move.dur * 0.7)) return { in: id, hand: st.move.side > 0 ? -1 : 1 };
+    if (DEFM && kind === 'steal' && i === 0 && st.swing && !st.swing.thrown && (st.swing.step || st.swing.faked && st.t - st.swing.fakeAt < 0.34)) return { in: id, hand: 2 };
     if (DEFM && st.shot && st.shot.who === i) return { in: id, hand: st.shot.zone === 'rim' && st.shot.t >= 0.12 ? 1 : 2, top: true };
     if (i === 0 && st.move && (st.move.id === 'fake' || st.move.id === 'stepback' || st.move.id === 'drop' && st.move.t > st.move.dur * 0.7)) return { in: id, hand: 2 };
     if (i === 0 && a.crossed != null && a.crossed < 0.15) return a.crossed < 0.07 ? { in: id, hand: a.from, down: 0.55 } : { in: id, hand: 2, down: 0.8 };
@@ -1584,7 +1702,7 @@ function play(host, o){
       }
       if (t < fly && out.arc) return onArc(out.arc, st.board.dur + t);
       if (t < fly) {
-        if (out.dunk) return { in: 'off' + e.who, hand: 1, top: true };
+        if (out.dunk) return { in: 'off' + e.who, hand: e.oop && t < fly * 0.45 ? 2 : 1, top: true };
         u = t / fly;
         var far = hyp(F.x - RX, F.y - RY), ap = out.layup ? 1.6 : out.hook ? 4 : clamp(3 + far * 0.2, 3.5, 8.5);
         return { x: F.x + (RX - F.x) * u, y: F.y + (RY - F.y) * u, z: F.z + (RZ + 0.3 - F.z) * u + 4 * ap * u * (1 - u) };
@@ -1697,7 +1815,7 @@ function warmList(K, DEFM, h){
   var mate = K.mates[1] || K.real, far = [0.34, 0.42, 0.52, 0.62];
   if (DEFM) {
     add(K.me, ST.concat(['block1', 'block2', 'reach']), [4, 3, 5], [0.8]); add(K.def, DR.concat(DRUN), [0, 1, 7], [1]);
-    add(K.def, ['stand', 'ready'].concat(JOG), [4, 3, 5], far); add(mate, ST.concat(RUN.slice(0, 3)), [4, 5, 3], far);
+    add(K.def, ['stand', 'ready'].concat(JOG), [4, 3, 5], far); add(mate, ST.concat(RUN.slice(0, 3)), [4, 5, 3], far); add(K.def, ['screen', 'pstep', 'pfake'], [0, 1, 7, 4], [0.8, 1]);
   } else {
     add(K.me, DR.concat(DRUN), [0], [1]); add(K.def, ST, [4], [0.8]);
     /* what he shows you is painted before he shows it */
@@ -1706,6 +1824,8 @@ function warmList(K, DEFM, h){
     /* what everybody else is in for most of it: the defense in its stance and
        on the run, your side jogging to its spots */
     add(K.def, ST, [4, 3, 5], [0.8, 0.52, 0.42, 0.62]); add(mate, ['stand', 'ready'].concat(JOG), [4, 3, 5], [0.52, 0.42, 0.34]); add(K.me, DRUN.slice(0, 6), [1, 7, 2, 6], [1]); add(K.def, RUN, [4, 3, 5, 0], [0.42, 0.52, 0.8]); add(mate, RUN, [0, 1, 7], [0.42, 0.52]);
+    /* and the moves only you make: a spin is seen from all the way round */
+    add(K.me, ['spin0', 'spin0-'], [0, 1, 7], [1]); add(K.me, ['spin1', 'spin1-'], [2, 3, 4, 5, 6], [1]); add(K.me, ['spin2', 'spin2-', 'call0', 'call1', 'call2', 'call3', 'euro0', 'euro0-', 'hit0'], [0, 1, 7], [1]);
   }
   /* and then the half step after every stride in it */
   out.slice().forEach(function(q){ var nx = CM.next(q[1]); if (nx) out.push([q[0], nx, q[2], q[3]]); });
@@ -1881,6 +2001,8 @@ window.RTF_POSS_UI = {
   texWarm: function(){ return WARMING ? WARMING.progress() : 0; },
   /* the line under a card's Play it button: what you will be doing */
   how: function(card){ var k = P.kindOf(card); return P.DKINDS && P.DKINDS[k] ? (k === 'block' ? 'One possession. Sprint, then time the block.' : k === 'steal' ? 'One possession. Read the pass. Jump it or stay home.' : 'One possession. Stay in front. Get a hand up. Box out.') : 'One possession. Read your man. Beat him or find somebody.'; },
+  /* the checks: the longest things it says over a play on defense */
+  words: function(){ var l = []; for (var k in WAY) l = l.concat(WAY[k]); for (var q in WANTS) l.push('Screen right\n' + WANTS[q]); return l.concat(['You went too soon\nHe goes the other way', 'Switch!\nTake their big', 'A fake. You stayed home', 'He sees you. Back up', 'Going on his step', 'He is slowing down', 'You reached. He is by you']); },
   /* the checks: a throwaway life and a made-up card, as practice makes them */
   practiceLife: practiceLife, practiceCard: practiceCard,
 };

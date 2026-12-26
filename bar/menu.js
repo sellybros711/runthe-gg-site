@@ -3,7 +3,7 @@
  * in leather. Its own file because nobody reads it in the first seconds: it comes with the Staff page. `lent` is the night (never kept) and the page's helpers.
  *
  * It sends commands and draws what they did, no more. Every rule about a price is in sim.js, every number in config.js. */
-import { menuOf, lineOpen, needsOf, unlockInfo, vibeProfile, markRange, markAll, famOf, platesOf, biteOf, nameOk, cleanName, command, cashNow } from './sim.js?v=111';
+import { menuOf, lineOpen, needsOf, unlockInfo, vibeProfile, markRange, markAll, famOf, platesOf, biteOf, nameOk, cleanName, command, cashNow } from './sim.js?v=118';
 
 /* ---------------------------------------------------------------- the chalk hand: every letter is a few strokes, so it can be written again before your eyes.
    Ten units is a capital. [width, path] */
@@ -307,6 +307,7 @@ export function createMenu(lent) {
   const BOARD = () => lent.S.layout.board, mark = (d) => (d in wants ? wants[d] : BOARD().marks[d] || 0), price = (d) => D[d].price + mark(d);
   const on = () => { const m = menuOf(CONFIG, lent.S.layout), out = {}; for (const id in LINE) if (lineOpen(CONFIG, lent.S.built, id)) out[m[id]] = id; return out; };
   const info = () => unlockInfo(CONFIG, lent.S.no, lent.S.built, lent.S.hires, lent.S.layout, lent.S.chapter, chapLive(), lent.S.flags);
+  const ours = (d) => !!(D[d] && D[d].own);
   const isFresh = (d) => !!D[d].intro && !(lent.S.layout.stocked || []).includes(d);
   /* it is dressed for what the pub reads as when it is opened, and stays so while you read it. A new look says why, once */
   function dress(ahead) {
@@ -344,7 +345,7 @@ export function createMenu(lent) {
   const starArt = (cls = '') => chalk ? '<svg class="mstar ' + cls + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + STAR + '"/></svg>' : '<svg class="mstar ' + cls + '" viewBox="0 0 24 24" aria-hidden="true"><path fill="#d9a93a" stroke="#8a5f16" stroke-width="1" stroke-linejoin="round" d="' + STAR + '"/><path fill="#fff0b8" opacity=".75" d="M12 4l1.900 5L12 12 10.100 9z"/></svg>';
   function lineOf(d, st, where) {
     const own = BOARD().own, mine = own && own.d === d, star = BOARD().star === d, op = openId === d;
-    const small = [where, mine ? 'our ' + FULL(d) : ''].filter(Boolean).join(' · ');
+    const T0 = ours(d) && lent.ours() ? lent.ours().total(d) : 0, small = [where, mine ? 'our ' + FULL(d) : '', T0 ? T0 + ' of 40' : ''].filter(Boolean).join(' · ');
     const right = st === 'on' ? priceTag(d) : st === 'lock' ? T('Later') : T(money(price(d)));
     return '<div class="mIt ' + (st === 'on' ? '' : st === 'lock' ? 'mlk' : 'mft') + (op ? ' mop' : '') + (star ? ' mst' : '') + '" data-d="' + d + '"><button class="mL" data-open="' + d + '" aria-expanded="' + op + '"><span class="n">' + (star ? starArt(popped === 'star' ? 'pop' : '') : '') + '<span>' + T(D[d].name) + '</span></span><span class="dots"></span><span class="p' + (st === 'on' && mark(d) ? ' mk' : '') + '">' + right + '</span>' + (small ? '<span class="w">' + T(small, 'thin') + '</span>' : '') + '</button>' + (op ? detail(d, st, where) : '') + '</div>';
   }
@@ -356,17 +357,17 @@ export function createMenu(lent) {
       + (likes.length ? '<li class="all">' + T('Who likes it: ' + likes.slice(0, 3).join(', ') + '.', 'thin') + '</li>' : '') + (tags ? '<li class="all">' + T('What it says about the pub: ' + tags + '.', 'thin') + '</li>' : '') + '</ul>';
     const wrap = (h) => '<div class="mD' + (popped === 'open' ? ' in' : '') + '">' + h + '</div>';
     if (st === 'lock') return wrap('<span class="mNeeds">' + T('It opens with:', 'thin') + N.map(n => '<span>' + T((n.ok ? '+ ' : '- ') + n.label + (n.ok ? ', done' : ''), 'thin') + '</span>').join('') + '</span>' + facts(D[d].price));
-    const kind = D[d].line, lines = Object.keys(LINE).filter(l => CONFIG.menu.lines[l] === kind && lineOpen(CONFIG, lent.S.built, l)), M = menuOf(CONFIG, lent.S.layout);
+    const kind = D[d].line, held = ours(d) && Object.keys(LINE).find(l => ours(menuOf(CONFIG, lent.S.layout)[l]) && lineOpen(CONFIG, lent.S.built, l)), lines = Object.keys(LINE).filter(l => CONFIG.menu.lines[l] === kind && lineOpen(CONFIG, lent.S.built, l) && (!held || held === l)), M = menuOf(CONFIG, lent.S.layout);
     /* OFF THE MENU: which line it goes on, and what comes off for it */
     if (st === 'off') {
       const cost = isFresh(d) ? D[d].intro : 0, short = cost > cashNow(lent.S);
-      return wrap('<div class="mPick" style="margin:0"><p>' + T('Put it on. What comes off?', 'thin') + '</p>' + lines.map(l => '<button data-put="' + l + ':' + d + '"' + (short ? ' aria-disabled="true"' : '') + '><span>' + T(LINE[l] + ': ' + D[M[l]].name) + '</span><span>' + T(cost ? money(cost) : 'Free') + '</span></button>').join('') + (cost ? '<p>' + T(short ? 'The first stock is ' + money(cost) + '. You are ' + money(cost - cashNow(lent.S)) + ' short.' : 'The first stock is ' + money(cost) + '. After that it is free to swap.', 'thin') + '</p>' : '') + '</div>' + facts(price(d)));
+      return wrap('<div class="mPick" style="margin:0"><p>' + T(held ? 'One of your own at a time. ' + D[M[held]].name + ' is on ' + LINE[held] + '.' : 'Put it on. What comes off?', 'thin') + '</p>' + lines.map(l => '<button data-put="' + l + ':' + d + '"' + (short ? ' aria-disabled="true"' : '') + '><span>' + T(LINE[l] + ': ' + D[M[l]].name) + '</span><span>' + T(cost ? money(cost) : 'Free') + '</span></button>').join('') + (cost ? '<p>' + T(short ? 'The first stock is ' + money(cost) + '. You are ' + money(cost - cashNow(lent.S)) + ' short.' : 'The first stock is ' + money(cost) + '. After that it is free to swap.', 'thin') + '</p>' : '') + '</div>' + facts(price(d)));
     }
     const [lo, hi] = markRange(CONFIG, d), x = mark(d), p = price(d), B = BOARD(), star = B.star === d, mine = B.own && B.own.d === d;
-    const others = lines.length ? Object.keys(D).filter(o => D[o].line === kind && !(o in on()) && needsOf(CONFIG, D[o].unlock, info()).every(n => n.ok)) : [];
+    const others = lines.length ? Object.keys(D).filter(o => D[o].line === kind && !ours(o) && !(o in on()) && needsOf(CONFIG, D[o].unlock, info()).every(n => n.ok)) : [];
     let h = '<div class="mStep"><button data-by="-1" aria-label="A dollar less"' + (x <= lo ? ' aria-disabled="true"' : '') + '><svg viewBox="0 0 24 24"><path d="M4.500 12.300L19.500 11.800"/></svg></button><span class="now" aria-live="polite">' + T(money(p), 'fat') + '</span><button data-by="1" aria-label="A dollar more"' + (x >= hi ? ' aria-disabled="true"' : '') + '><svg viewBox="0 0 24 24"><path d="M4.500 12.200L19.500 11.900M12.200 4.500L11.800 19.500"/></svg></button></div>'
       + '<p class="mFrom">' + T((x ? 'Listed at ' + money(D[d].price) + '. ' : 'The listed price. ') + 'Go from ' + money(D[d].price + lo) + ' to ' + money(D[d].price + hi) + '.', 'thin') + '</p>' + sayOf(d) + facts(p)
-      + '<div class="mBtns"><button data-star class="' + (star ? 'on' : '') + '" aria-pressed="' + star + '">' + starArt() + T(star ? 'Special' : 'Star it') + '</button><button data-sub="name" class="' + (sub === 'name' ? 'on' : '') + '">' + T(mine ? 'Its name' : 'Name it') + '</button>' + (kind ? '<button data-sub="off" class="' + (sub === 'off' ? 'on' : '') + '">' + T('Take it off') + '</button>' : '') + '</div>';
+      + '<div class="mBtns"><button data-star class="' + (star ? 'on' : '') + '" aria-pressed="' + star + '">' + starArt() + T(star ? 'Special' : 'Star it') + '</button>' + (ours(d) ? '' : '<button data-sub="name" class="' + (sub === 'name' ? 'on' : '') + '">' + T(mine ? 'Its name' : 'Name it') + '</button>') + (kind ? '<button data-sub="off" class="' + (sub === 'off' ? 'on' : '') + '">' + T('Take it off') + '</button>' : '') + '</div>';
     if (sub === 'name') h += '<div class="mName"><p>' + T(mine ? 'Our own ' + FULL(d) + '. Clear the name to give it back.' : B.own ? 'One house drink a pub. The name moves here from the ' + FULL(B.own.d) + '.' : 'One house drink a pub. What will you call this one?', 'thin') + '</p><div><input id="houseName" aria-label="The name of your house drink" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" value="' + esc(mine ? B.own.n : '') + '"><button data-name>' + T('Save') + '</button></div>' + '<p class="no" role="alert"' + (bad ? '' : ' hidden') + '>' + T('That name won\'t do here. Try another.', 'thin') + '</p></div>';
     if (sub === 'off') h += '<div class="mPick"><p>' + T(others.length ? LINE[on()[d]] + ' has to pour something. What goes on?' : 'There is nothing else to pour here yet.', 'thin') + '</p>' + others.map(o => { const c = isFresh(o) ? D[o].intro : 0; return '<button data-put="' + on()[d] + ':' + o + '"' + (c > cashNow(lent.S) ? ' aria-disabled="true"' : '') + '><span>' + T(D[o].name) + '</span><span>' + T(c ? money(c) : 'Free') + '</span></button>'; }).join('') + '</div>';
     return wrap(h);
@@ -374,7 +375,7 @@ export function createMenu(lent) {
   /* the level every price in a section stands at, or null when they differ */
   function levelNow(f) { for (const lv in CONFIG.prices.levels) { const m = {}; markAll(CONFIG, m, (d) => famOf(CONFIG, d) === f, lv); if (Object.keys(D).every(d => famOf(CONFIG, d) !== f || (m[d] || 0) === mark(d))) return lv; } return null; }
   function section([f, name, line], few) {
-    const O = on(), I = info(), L = lent.S, ids = Object.keys(D).filter(d => famOf(CONFIG, d) === f);
+    const O = on(), I = info(), L = lent.S, ids = Object.keys(D).filter(d => famOf(CONFIG, d) === f && !ours(d));
     const lines = Object.keys(CONFIG.menu.lines).filter(l => CONFIG.menu.lines[l] === line), openLines = lines.filter(l => lineOpen(CONFIG, L.built, l));
     if (f === 'food' ? !L.built.kitchen : !openLines.length) {
       /* a section the pub does not have yet: what it needs, once that is not far off */
@@ -395,6 +396,13 @@ export function createMenu(lent) {
       + shown.slice(0, n).map(d => { const lk = locked.includes(d); return lineOf(d, lk ? 'lock' : 'off', lk ? needs(d) : isFresh(d) ? 'In the cellar, ' + money(D[d].intro) + ' to stock' : 'In the cellar'); }).join('')
       + (shown.length > n || more[f] ? '<button class="mMore" data-more="' + f + '">' + T(more[f] ? 'Show less' : ready.length ? (shown.length - n) + ' more to choose from' : (shown.length - n) + ' more to come', 'thin') + '</button>' : '') + '</section>';
   }
+  /* OURS: what the pub made up itself, and one line to start another. They are named where they are made, so nothing here offers to */
+  function mine() {
+    const L = lent.ours(), O = on(); if (!L) return ''; const ids = Object.keys(D).filter(d => ours(d) && d !== 'h0').sort((a, b) => (b in O) - (a in O) || b.slice(1) - a.slice(1)), U = CONFIG.economy.upgrades.mixers; if (!L.can() && (U.chapter || 1) > lent.S.chapter + 1) return '';
+    const n = more.ours || openId && ids.includes(openId) && !(openId in O) ? ids.length : Math.max(1, ids.filter(d => d in O).length);
+    return '<section class="mSec" data-sec="ours"><header><span class="ttl">' + T('Ours', 'fat') + '</span></header>' + ids.slice(0, n).map(d => lineOf(d, d in O ? 'on' : 'off', d in O ? LINE[O[d]] : 'In the cellar')).join('') + (ids.length > n || more.ours ? '<button class="mMore" data-more="ours">' + T(more.ours ? 'Show less' : (ids.length - n) + ' more of ours', 'thin') + '</button>' : '')
+      + '<button class="mSoon" data-ours><span class="ex">' + T(L.line() || 'Something of our own...') + '</span>' + (L.can() ? L.waits() ? '<span class="ex">' + T('It is waiting on you.', 'thin') + '</span>' : '' : '<span class="ex">' + T('Needs the ' + U.name.toLowerCase() + '.', 'thin') + '</span>') + '</button></section>';
+  }
   const clock = (m) => { const t = CONFIG.night.openMin + m, h = Math.floor(t / 60) % 24; return [(h + 11) % 12 + 1, h >= 12 ? ' PM' : ' AM']; };
   function pins() {
     const B = BOARD(), O = on(), star = B.star && (B.star in O || platesOf(lent.S.built).includes(B.star)) ? B.star : null, H = CONFIG.happy, P = lent.S.promo, a = clock(H.from), b = clock(H.to), hours = a[0] + ' to ' + b[0] + b[1], left = lent.S.gift.happy;
@@ -412,7 +420,7 @@ export function createMenu(lent) {
     el.className = 'mnu ' + (chalk ? 'mck' : 'mcd') + (fresh ? ' new' : ''); fresh = false;
     const keep = el.querySelector('#houseName'), typed = keep && sub === 'name' ? keep.value : null;
     el.innerHTML = '<div class="mHead">' + (chalk ? T(pub, 'nm fat') + '<svg class="un" viewBox="0 0 240 11" preserveAspectRatio="none" aria-hidden="true"><path d="M4 5C60 1 150 2 236 4C170 5 110 7 62 10"/></svg>' : '<svg class="orn" viewBox="0 0 128 30" aria-hidden="true"><path d="' + (ORN[type] || ORN.pub) + '"/></svg><b>' + esc(pub) + '</b><small>' + ({ wine: 'Wines, and what goes with them', cocktail: 'Cocktails and good company', lounge: 'Drinks, and no hurry' }[type] || (lent.S.built.kitchen ? 'Drinks and good food' : 'Honest drinks')) + '</small>') + '</div>'
-      + (why ? '<p class="mWhy">' + T(why, 'thin') + '</p>' : '') + pins() + SECTIONS.map(s => section(s, few)).join('')
+      + (why ? '<p class="mWhy">' + T(why, 'thin') + '</p>' : '') + pins() + SECTIONS.map(s => section(s, few)).join('') + mine()
       + '<div class="mFoot">' + T('Your pub reads as ' + an(nm) + '. It draws ' + DRAWS[v.top] + '.', 'thin') + '<span class="mBar" aria-hidden="true">' + Object.keys(v.share).map(t => '<i style="width:' + (v.share[t] * 100).toFixed(1) + '%;background:' + VIBE_COL[t] + '"></i>').join('') + '</span></div>';
     popped = null;
     const f = el.querySelector('#houseName'); if (f && typed != null) f.value = typed;
@@ -441,6 +449,7 @@ export function createMenu(lent) {
     if (q.all) { allOf = allOf === q.all ? null : q.all; render(); return; }
     if (q.level) { const [f, k] = q.level.split(':'); command(lent.S, 'marks', f, k); lent.tick(); setTimeout(() => { lent.render(); for (const p of el.querySelectorAll('[data-sec="' + f + '"] .mIt:not(.mft):not(.mlk) .p')) p.classList.add('chg'); }, 150); return; }
     if (q.more) { more[q.more] = !more[q.more]; if (!more[q.more]) openId = null; render(); return; }
+    if ('ours' in q) { lent.goOurs(); return; }
     if (q.build) { lent.build(q.build); return; }
     if (q.happy != null) { send('promo', 'happy', +q.happy); lent.tick(); setTimeout(() => lent.render(), 150); return; }
     if (q.treat != null) { command(lent.S, 'promo', 'treat', +q.treat); setTimeout(() => lent.render(), 150); }

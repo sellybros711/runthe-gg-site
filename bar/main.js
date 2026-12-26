@@ -1,11 +1,11 @@
 /* Run The Pub: the boot, the home screen and the loop.
  *
  * The page opens on the home, so what is here is what the home needs: the pub and its account, the scene, and the panels. (WHY.md) */
-import { CONFIG, GAME } from './config.js?v=93';
-import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, traySize, plugLab } from './sim.js?v=111';
-import { createStore } from './store.js?v=106';
-import { createRenderer, wearOpts } from './render.js?v=169';
-import { isLate, newModels, loadNew, holdNew } from './room.js?v=111';
+import { CONFIG, GAME } from './config.js?v=100';
+import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, traySize, plugLab } from './sim.js?v=118';
+import { createStore } from './store.js?v=113';
+import { createRenderer, wearOpts } from './render.js?v=173';
+import { isLate, newModels, loadNew, holdNew } from './room.js?v=117';
 import { late } from './late.js?v=3';
 import { createSound } from './sound.js?v=29';
 
@@ -21,13 +21,14 @@ let store = createStore({ cfg: CONFIG, auth, slot });
 let bar = store.bar(), debugPlay = false;
 /* ORIGINALS (`lab.js`): a pub with a `lab` never begins a night before its rules are here. On a load that is behind the loading screen. (WHY.md) */
 let labHere = false, labComing = null;
-const labIn = (b) => labHere || !b || !b.lab, needLab = (b) => labIn(b) ? Promise.resolve() : (labComing = labComing || late('./lab.js?v=1').then((M) => { plugLab(M); labHere = true; }));
-await needLab(bar);
+/* a night that is being kept may have started one, with no `lab` on the pub it began from yet */
+const labIn = (b, st) => labHere || !b || !(b.lab || st && (st.mid() || { log: [] }).log.some(c => c[1] === 'create')), needLab = (b, st) => labIn(b, st) ? Promise.resolve() : (labComing = labComing || late('./lab.js?v=2').then((M) => { plugLab(M); labHere = true; }));
+await needLab(bar, store);
 /* tonight's Originals on the page's own table of drinks, with a colour mixed from what is in them. No rule reads these. (WHY.md) */
+const tint = (r) => { const R = r.reduce((a, p) => a + p[1], 0); return '#' + [1, 3, 5].map(k => Math.round(255 * Math.exp(r.reduce((a, p) => a + p[1] / R * Math.log((parseInt(CONFIG.ingredients[p[0]].color.slice(k, k + 2), 16) + 4) / 259), 0))).toString(16).padStart(2, '0')).join(''); };
 function showOwn(from) {
-  const D = CONFIG.drinks, I = CONFIG.ingredients; for (const d in D) if (D[d].own) delete D[d];
-  if (from) for (const d in from) if (from[d].own) { const r = from[d].recipe, R = r.reduce((a, p) => a + p[1], 0);
-    D[d] = { ...from[d], color: '#' + [1, 3, 5].map(k => Math.round(255 * Math.exp(r.reduce((a, p) => a + p[1] / R * Math.log((parseInt(I[p[0]].color.slice(k, k + 2), 16) + 4) / 259), 0))).toString(16).padStart(2, '0')).join('') }; }
+  const D = CONFIG.drinks; for (const d in D) if (D[d].own) delete D[d];
+  if (from) for (const d in from) if (from[d].own) D[d] = { ...from[d], color: tint(from[d].recipe) };
 }
 /* THE ACCOUNT LINE in the menu: who is playing, and whether the bar is saved */
 function paintAcct(note) {
@@ -45,7 +46,7 @@ function paintAcct(note) {
 /* a night was filed (or kept): the server's bar is the bar, so a new night that has not started plays on it */
 function took() {
   const sb = store.bar();
-  if (!labIn(sb)) { needLab(sb).then(took); return; }
+  if (!labIn(sb, store)) { needLab(sb, store).then(took); return; }
   if (sb !== bar && S && S.phase === 'open' && !S.iced && sb.night === bar.night) { bar = sb; begin(); }
   paintAcct();
 }
@@ -57,13 +58,13 @@ const lateIn = (b, ms) => !hasLate(b) || newModels(true) ? Promise.resolve() : a
 /* WHAT A NIGHT NEEDS (`play.js`): the HUD, the chips, the cards, the shop, and its half of the styles (`playstyle.js`). (WHY.md) */
 let play = null, playComing = null, setOutNow = false;
 const needPlay = () => {
-  if (!playComing) { for (const f of ['./guide.js?v=17', './icons.js?v=34', './playstyle.js?v=20', './juice.js?v=1', './bot.js?v=111', './tomorrow.js?v=57', './living.js?v=19', './cast.js?v=17', './touch.js?v=11'].concat(S && /^(after|closed)$/.test(S.phase) ? ['./staff.js?v=41', './piece.js?v=40', './menu.js?v=5'] : [])) late(f); playComing = late('./play.js?v=24').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest, and a pub that is shut opens on the shop
+  if (!playComing) { for (const f of ['./guide.js?v=17', './icons.js?v=34', './playstyle.js?v=20', './juice.js?v=1', './bot.js?v=118', './tomorrow.js?v=64', './living.js?v=25', './cast.js?v=23', './touch.js?v=18'].concat(S && /^(after|closed)$/.test(S.phase) ? ['./staff.js?v=47', './piece.js?v=47', './menu.js?v=12'] : [])) late(f); playComing = late('./play.js?v=28').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest, and a pub that is shut opens on the shop
   return playComing;
 };
 const hub = {
   $, get money() { return money; }, get S() { return S; }, get ctx() { return ctx; }, get bar() { return bar; }, get store() { return store; }, get bot() { return bot; }, get scale() { return scale; }, get homeOn() { return homeOn; },
   get paused() { return paused; }, set paused(on) { paused = on; }, get movieShown() { return movieShown; }, set movieShown(n) { movieShown = n; }, set bar(b) { bar = b; },
-  get renderer() { return renderer; }, get sound() { return sound; }, get snap() { return snap; }, get ME_LOOK() { return ME_LOOK; }, loadWard: () => loadWard(), needLab, get KID() { return KID; }, paintAcct, begin, paintHome, wait, auth,
+  get renderer() { return renderer; }, get sound() { return sound; }, get snap() { return snap; }, get ME_LOOK() { return ME_LOOK; }, loadWard: () => loadWard(), needLab, tint, showOwn, get KID() { return KID; }, paintAcct, begin, paintHome, wait, auth,
 };
 /* THE SIGN-IN PANEL (`/arcade/auth-ui.js`, the site's own) is on nobody's screen until it is asked for, so it comes once the pub is up. (WHY.md) */
 const authTag = $('authUi');
@@ -79,7 +80,7 @@ function wait(el, done) { el.classList.add('press'); el.setAttribute('aria-busy'
 let lateOk = false;
 function resync() {
   /* the account's pub may have a piece whose model is not here yet: it comes first, so nothing pops in */
-  store.sync().then((res) => Promise.all([lateIn(store.bar(), 5000), needLab(store.bar())]).then(() => res)).then((res) => {
+  store.sync().then((res) => Promise.all([lateIn(store.bar(), 5000), needLab(store.bar(), store)]).then(() => res)).then((res) => {
     if (res === 'choose') { openingDecided = true; holdOpen = false; needPlay().then(() => play.showChoose()); paintAcct(); return; }   // two bars: not a new player
     const sb = store.bar();
     /* a different bar arrived (the account's): a night not started yet begins again on it */
@@ -146,7 +147,7 @@ let openingDecided = false, holdOpen = true;
 /* The studio (snap.js) is asked for with the first picture somebody opens, not at the start. A key names a picture. */
 const snap = (() => {
   let real = null, coming = null; const waiting = new Set();
-  const load = () => (coming = coming || late('./snap.js?v=143').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
+  const load = () => (coming = coming || late('./snap.js?v=147').then((M) => { real = M.createSnap(CONFIG); for (const el of waiting) real.fill(el); waiting.clear(); }));
   /* pictures by name, made before they are shown */
   const ready = (keys, slow) => load().then(() => real.ready(keys, slow));
   return {
@@ -288,7 +289,7 @@ function paintHome() {
 let guestGifts = false, giftWait = false, giftWon = null, giftNote = '';
 /* what is drawn on the panel is its own file (gift.js), asked for when the panel is first opened */
 let gifts = null, giftComing = null;
-const loadGifts = () => (giftComing = giftComing || needPlay().then(() => late('./gift.js?v=40')).then((M) => { gifts = M.createGifts({ get S() { return S; }, get bar() { return bar; }, get won() { return giftWon; }, get wait() { return giftWait; }, get note() { return giftNote; }, $, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, sound }); if (homeOn && homeTab === 'gift') paintHome(); }));
+const loadGifts = () => (giftComing = giftComing || needPlay().then(() => late('./gift.js?v=47')).then((M) => { gifts = M.createGifts({ get S() { return S; }, get bar() { return bar; }, get won() { return giftWon; }, get wait() { return giftWait; }, get note() { return giftNote; }, $, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, sound }); if (homeOn && homeTab === 'gift') paintHome(); }));
 function paintGift(signed, gf) { if (gifts) gifts.paint(signed, gf); else loadGifts(); }
 /* OPEN TODAY'S: the server says yes, the gift goes in the night, and then it is a moment */
 async function openGift() {
@@ -316,7 +317,7 @@ async function askGuestGifts() {
 }
 /* THE WARDROBE (wardrobe.js), after the room's own pieces when both are wanted at once. (WHY.md) */
 let ward = null, wardComing = null, homeRack = null, wardSlow = false;
-const loadWard = () => (wardComing = wardComing || late('./wardrobe.js?v=19').then((M) => { ward = M.createWardrobe({ get S() { return S; }, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, gifts: () => (auth() ? !!store.gift() : guestGifts) }); homeRack = ward.box('home', { turned: (r) => { rack = r; } }); return ward; }));
+const loadWard = () => (wardComing = wardComing || late('./wardrobe.js?v=25').then((M) => { ward = M.createWardrobe({ get S() { return S; }, CONFIG, snap, money, esc, me: ME_LOOK, wearOpts, gifts: () => (auth() ? !!store.gift() : guestGifts) }); homeRack = ward.box('home', { turned: (r) => { rack = r; } }); return ward; }));
 let wardAsked = false;
 function wardUp() {
   if (homeRack && homeRack.up) return true;
@@ -384,7 +385,7 @@ function useSlot(n, row) {
   };
   /* its own pieces first, so the street changes once */
   const nb = next.bar(), out = row && hasLate(nb) && !newModels(true);
-  if (out || !labIn(nb)) { const all = Promise.all([out && lateIn(nb, 5000), needLab(nb)]); (row ? wait(row, all) : all).then(go); } else go();
+  if (out || !labIn(nb, next)) { const all = Promise.all([out && lateIn(nb, 5000), needLab(nb, next)]); (row ? wait(row, all) : all).then(go); } else go();
 }
 $('hPlay').addEventListener('click', playFromHome);
 $('homeBtn').addEventListener('click', showHome);
@@ -425,7 +426,7 @@ $('home').addEventListener('click', async (e) => {
     if (!confirm('Delete this pub for good? Its nights go with it.')) return;
     const ok = await store.drop();
     if (!ok) { paintAcct('Could not reach your account. Try again in a minute.'); return; }
-    store = createStore({ cfg: CONFIG, auth, slot }); await needLab(store.bar());
+    store = createStore({ cfg: CONFIG, auth, slot }); await needLab(store.bar(), store);
     bar = store.bar(); begin(); homeCut = true;
     if (auth()) resync();
     loadSlots();

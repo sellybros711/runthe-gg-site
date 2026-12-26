@@ -295,7 +295,7 @@ section('3d. the words follow the score and what the court showed');
     if (k === 'block' && i === 0 && !r.made && /and one/i.test(t)) no('the court showed a layup, not a whistle');
     if (/\{|undefined/.test(t)) no('a token is not filled');
   };
-  const cards = {}, HOW = { off: ['picked', 'stripped', 'out', 'charge', 'clock'], def: ['and1', 'bit', 'reach', 'fake', 'cheat', 'guess'] }, lost = { n: 0, wrong: [] };
+  const dealt = {}, cards = {}, HOW = { off: ['picked', 'stripped', 'out', 'charge', 'clock'], def: ['and1', 'bit', 'reach', 'fake', 'cheat', 'guess'] }, lost = { n: 0, wrong: [] };
   const RUNS = 12;   /* a clone of a career is the slow part, so this is what sets how long 3d takes */
   for (let k = 0; k < 400; k++) {
     const L = C.newLife({ seed: 'wd' + k, start: k % 3 ? 'draft' : 'hs' }); let g = 0;
@@ -305,6 +305,7 @@ section('3d. the words follow the score and what the court showed');
       const id = c.id === 'moment' ? c.ctx.m : c.id;
       if ((c.id === 'moment' ? c.ctx.won != null : /^(clutch|amclutch)$/.test(id) && c.ctx.look) && (cards[id] = cards[id] || 0) < RUNS) {
         cards[id]++;
+        if (/^(stop|steal|block)$/.test(id) && !dealt[id]) dealt[id] = clone(L);
         for (let i = 0; i < c.options.length; i++) for (let r = 0; r < 4; r++) { const a = clone(L); a.seed += ':w' + r; judge(id, i, C.choose(a, i, { touch: r % 2 ? 0.8 : -0.8 })); }
         if (id !== 'ft' && id !== 'lob' && cards[id] <= 2) for (const how of HOW[/stop|steal|block/.test(id) ? 'def' : 'off']) {
           const a = clone(L), b = clone(L), res = C.choose(a, 0, { touch: -1, lost: true, how }), shot = C.choose(b, 0, { touch: -1, lost: true });
@@ -335,6 +336,63 @@ section('3d. the words follow the score and what the court showed');
     if (kind === 'stop' && an.i === 1 && !an.extra.lost && !an.end.doubled !== (an.extra.how === 'solo')) dumb.push('solo ' + JSON.stringify(an.end));
   }
   ok(Object.keys(how).length >= 5 && !dumb.length, `a possession says how a ball was lost, every time (${Object.keys(how).join(', ')}; ${dumb.slice(0, 2).join(' | ') || 'none silent'})`);
+
+  /* AND ON DEFENSE THE LINE SAYS THE PLAY HE MADE (2026-12-26). The court told him he read the pass
+     and the career said "You bite". Played possessions are read here, each on a dealt card, won and
+     lost, made and missed, against what the sim says happened (the end, never the word it sent). */
+  const D = PS.dbots, at = (react, f) => () => { const b = D.decent(react); return (st) => { const x = b(st); f(st, x); return x; }; };
+  const runs = {
+    steal: [() => D.decent(), () => D.decent(0.02), () => D.decent(0.2), () => D.jumpy(), () => D.stance(), () => D.statue(), at(9, (st, x) => { if (st.swing.step || st.ball.fly) x.steal = true; }), at(9, (st, x) => { if (st.ball.fly && st.ball.fly.t > st.ball.fly.dur * 0.7) x.steal = true; }), at(9, (st, x) => { if (!st.ai) x.stick = [0, 0]; if (st.ball.fly) x.steal = true; }), at(9, (st, x) => { if (st.swing.faked) x.steal = true; })],
+    block: [() => D.decent(), () => D.decent(0.02), () => D.decent(0.12), () => D.decent(0.3), () => D.statue(), at(0.12, (st, x) => { if (st.shot && st.shot.fake && st.shot.t > 0.1) x.contest = true; }), at(0.15, (st, x) => { x.sprint = false; }), at(9, (st, x) => { if (!st.shot && Math.hypot(st.off[0].x - PS.RIM.x, st.off[0].y - PS.RIM.y) < 8) x.contest = true; }), at(0.15, (st, x) => { if (st.ai.fin === 'side') x.stick = [-x.stick[0], x.stick[1]]; })],
+    stop: ['over', 'under', 'switch', 'read'].flatMap((w) => [() => D.decent(0.3, w), () => D.decent(9, w)]).concat([() => D.statue(), () => D.doubler(), () => D.jumpy(), at(0.3, (st, x) => { const p = st.pick; if (p && p.phase === 'set') { const y = st.def[0], tx = p.pos.x + p.ax * 3 - p.ux * 3, ty = p.pos.y + p.ay * 3 - p.uy * 3, n = Math.hypot(tx - y.x, ty - y.y) || 1; x.stick = [(tx - y.x) / n, (y.y - ty) / n]; x.sprint = true; } }), (() => { const mk = () => { const b = D.decent(0.3, 'switch'); return (st) => { const x = b(st); if (st.pick && st.pick.phase === 'done') x.stick = [0, 0]; return x; }; }; return mk; })()]),
+  };
+  const said = {}, off = new Set(), told = {}, moves = new Set(); let read = 0, plays = 0;
+  for (const kind of Object.keys(runs)) runs[kind].forEach((mk, bi) => { for (let i = 0; i < 60; i++) {
+    const spec0 = Object.assign(sp(kind, bi + ':' + i), kind === 'stop' ? { pick: i % 4 > 0 } : {}), st = PS.play(spec0, mk()), e = st.end, an = PS.answerOf({ id: 'moment', ctx: { m: kind } }, st), w = an.extra.saw || (an.extra.lost ? 'lost ' + an.extra.how : 'plain'), id = kind + an.i + ' ' + w;
+    plays++; told[id] = (told[id] || 0) + 1;
+    if (told[id] > 4) continue;
+    for (const won of [0, 1]) for (let r = 0; r < 4; r++) {
+      const deal = clone(dealt[kind]); deal.seed += ':saw' + i + ':' + r; deal.pending[0].ctx.won = won;
+      const a = clone(deal), res = C.choose(a, an.i, an.extra), t = res.text, no = (why) => off.add(`${id} ${why}: ${t}`); read++;
+      (said[id + (res.made ? ' M' : ' m')] = said[id + (res.made ? ' M' : ' m')] || new Set()).add(t);
+      if (/\{|undefined/.test(t)) no('a token is not filled');
+      if (!/(win|loss|Ballgame|anyway|win it)\.$/.test(t)) no('does not say how the night went');
+      /* bite is a fake's word, and only a fake's */
+      const bit = e.how === 'fake' || e.kind === 'dshot' && !!e.flew;
+      if (/\bbites?\b/i.test(t) !== bit) no(bit ? 'he went for a fake and it does not say so' : 'he never went for a fake');
+      if (kind === 'steal' && e.kind === 'jump' && !e.early && !res.made) {
+        const good = !!e.sat || e.when === 'on';
+        if (/read it/.test(t) !== good) no(good ? 'he was on time' : 'he was not on time');
+        if (/too soon/.test(t) !== (e.when === 'early') || /late/.test(t) !== (e.when === 'late' && !e.sat)) no('the wrong end of the clock');
+        if (good && /too far off/.test(t) !== e.off > e.reach) no('reach');
+        if (!/ayup for them/.test(t)) no('the court showed a layup');
+      }
+      if (kind === 'block' && an.i === 0 && !e.how) {
+        if (/saw you/.test(t)) no('he looked back');
+        if (!res.made && !e.flew && /late/.test(t) !== (e.when === 'late' && e.d <= 4.4)) no('the clock');
+        if (!res.made && !e.flew && /time it right/.test(t) !== (e.when === 'on' && e.d <= 4.4)) no('he was on time');
+        if (/wrong side/.test(t) && e.fin !== 'side') no('nobody went round him');
+      }
+      if (kind === 'stop' && e.kind === 'dshot' && !e.doubled) {
+        if (/find their big/.test(t) !== !!e.fed || /at your big/.test(t) !== (!!e.byBig && !e.fed)) no('who shot, and over whom');
+        if (/switch/.test(t) && e.pick !== 'switch') no('he never switched');
+        if (/corner/.test(t) && !(e.pick === 'over' && !e.right && e.zone === 'rim')) no('no corner was turned');
+        if (/under the screen/.test(t) && !(e.pick === 'under' && !e.right && e.zone !== 'rim')) no('he did not pull up');
+        if (/jumper away/.test(t) && !(e.pick === 'over' && e.right && e.zone === 'rim') || /rim away/.test(t) && !(e.pick === 'under' && e.right && e.zone !== 'rim')) no('that is not what he took away');
+        if (/too soon/.test(t) !== (e.pick === 'early' && !e.byBig)) no('too soon');
+        if (/You make him miss/.test(t) && !(e.contest > 0.3)) no('the court called it a clean look');
+      }
+      /* the words only: the word sent moves nothing the engine keeps */
+      if (r < 1 && an.extra.saw) {
+        const b = clone(deal), x2 = Object.assign({}, an.extra); delete x2.saw; const res2 = C.choose(b, an.i, x2), bare = (x) => JSON.stringify(Object.assign({}, x, { last: Object.assign({}, x.last, { text: '' }) }));
+        if (bare(a) !== bare(b) || res.made !== res2.made || res.won !== res2.won || res.tone !== res2.tone || JSON.stringify(res.diff) !== JSON.stringify(res2.diff)) moves.add(id);
+      }
+    }
+  } });
+  const WORDS = ['steal0 soon', 'steal0 late', 'steal0 short', 'steal0 past', 'steal0 lost fake', 'steal0 lost guess', 'steal1 open', 'block0 flew', 'block0 wrong', 'block0 far', 'block0 early', 'block0 on', 'stop0 early', 'stop0 corner', 'stop0 pullup', 'stop0 tookshot', 'stop0 tookrim', 'stop0 big', 'stop0 fed', 'stop0 open'], quiet = WORDS.filter((k) => !said[k + ' m']);
+  ok(!quiet.length, `every way a play on defense can go was played and read (${quiet.join(', ') || WORDS.length + ' ways'}, ${plays} possessions, ${read} lines)`);
+  ok(!off.size, `the line after a play on defense is the play he made: bite is only for a fake, and a pass he read says so (${[...off].slice(0, 5).join(' | ') || 'none wrong'})`);
+  ok(!moves.size, `and only the words move with it (${[...moves].slice(0, 4).join(', ') || 'nothing else'})`);
 }
 
 section('4. the ticker is the games the engine played');
@@ -1259,6 +1317,55 @@ async function possessions() {
     await page.evaluate(() => document.querySelector('#scov .ct-go').click());
     await page.keyboard.press('Escape');
 
+    /* THE CAMERA LEADS THE DRIBBLE (round two, 2026-12-26). It trailed: running
+       across a phone you were drawn at 82 hundredths of the way over, on the edge
+       you were running at. And nobody may change size for it. */
+    {
+      const o = await open(w, h, { dpr, hash: '#play=buzzer&pos=PG' });
+      await o.page.waitForSelector('.ps', { timeout: 30000 }); await waitPlay(o.page);
+      const r = await o.page.evaluate(async () => {
+        const l = window.RTF_POSS_UI.live(), s = l.st, D = l.layout(), P = window.RTF_POSSESSION, fr = () => new Promise((q) => requestAnimationFrame(q)), key = (k, t) => window.dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true, cancelable: true })), out = {};
+        s.screen.phase = 'roll'; s.screen.rolled = true;
+        for (const [k, x0, g] of [['d', -15, 1], ['a', 15, -1]]) {
+          s.off[0].x = x0; s.off[0].y = 27; s.off[0].vx = s.off[0].vy = 0; s.reachAt = 99; s.def.forEach((d, i) => { if (i === s.on) { d.x = x0 * 0.9; d.y = 22; } });
+          for (const t = performance.now(); performance.now() - t < 900;) { s.clock = 7; s.reachAt = 99; await fr(); }
+          const at = [], tall = []; key(k, 'keydown');
+          while (s.off[0].x * g < 5 && !s.end && at.length < 900) { s.clock = 7; s.reachAt = 99; await fr(); if (s.off[0].x * g > -3) { const m = l.look().men.off0; at.push((m[0] + m[2]) / 2 / D.dw); tall.push(m[7]); } }
+          key(k, 'keyup'); out[k] = { n: at.length, lo: Math.min(...at), hi: Math.max(...at), sizes: new Set(tall).size, flips: tall.filter((q, i) => i > 1 && q !== tall[i - 1] && q === tall[i - 2]).length };
+        }
+        return out;
+      });
+      ok(r.d.n > 3 && r.a.n > 3 && r.d.hi < 0.6 && r.a.lo > 0.4, `14 run across and there is more floor ahead of you than behind (you are ${(r.d.lo * 100).toFixed(0)} to ${(r.d.hi * 100).toFixed(0)}% of the way over going right, ${(r.a.lo * 100).toFixed(0)} to ${(r.a.hi * 100).toFixed(0)}% going left)`);
+      ok(r.d.sizes <= 2 && r.a.sizes <= 2 && !r.d.flips && !r.a.flips, `14 and you do not change size for it (${r.d.sizes} and ${r.a.sizes} sizes, ${r.d.flips + r.a.flips} flickers)`);
+      ok(!o.boom.length, `14 the camera: no page errors (${o.boom.join(' | ') || 'none'})`);
+      await o.ctx.close();
+    }
+    /* A READ ON EVERY DEFENSIVE CARD (round two): what there is to read is on the
+       screen while it can still be used, in words that fit, and the keys answer it */
+    for (const [kind, force, way] of [['stop', { pick: true }, 'over'], ['stop', { pick: true }, 'under'], ['stop', { pick: true }, 'switch'], ['steal', { force: { pass: 'lob' } }, null], ['block', { force: { fin: 'side' } }, null]]) {
+      const o = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG' });
+      await o.page.waitForSelector('.ps', { timeout: 30000 });
+      await o.page.evaluate(([kind, force]) => { const P = window.RTF_POSSESSION, start = P.start; P.start = (sp) => start(Object.assign({}, sp, force)); location.hash = '#play=' + kind + '&pos=SG'; }, [kind, force]);
+      await o.page.waitForFunction((k) => { const l = window.RTF_POSS_UI.live(); return l && l.st.kind === k && l.phase() === 'play'; }, kind, { timeout: 40000 });
+      const r = await o.page.evaluate((way) => new Promise((done) => {
+        const PU = window.RTF_POSS_UI, l = PU.live(), P = window.RTF_POSSESSION, bot = P.dbots.decent(0.2, way || undefined), key = (k, on) => window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true, cancelable: true })), read = {}, said = {}, t0 = performance.now(); let off = 0;
+        const go = () => {
+          if (l.phase() !== 'play' || performance.now() - t0 > 40000) { ['a', 'd', 'w', 's', 'Shift'].forEach((k) => key(k, false)); const box = document.createElement('div'); box.className = 'ps-fbk'; document.querySelector('.ps').appendChild(box); const wide = PU.words().map((t) => { box.textContent = t; const q = box.getBoundingClientRect(); return [t, q.left, q.right]; }).filter((q) => q[1] < 0 || q[2] > innerWidth); box.remove(); return done({ read: Object.keys(read), said: Object.keys(said), off, wide: wide.length, words: PU.words().length, ev: l.st.events.map((e) => e.as || e.kind), end: l.st.end && l.st.end.kind, how: l.st.end && l.st.end.how2 }); }
+          const rd = document.querySelector('.ps').getAttribute('data-read'); if (rd) read[rd] = 1; const f = document.querySelector('.ps-fbk'); if (!f.hidden) { said[f.textContent] = 1; const q = f.getBoundingClientRect(); if (q.left < 0 || q.right > innerWidth) off++; }
+          const m = bot(l.st), y0 = l.view().yaw, q = m.stick || [0, 0], s = [q[0] * Math.cos(y0) - q[1] * Math.sin(y0), q[1] * Math.cos(y0) + q[0] * Math.sin(y0)];
+          key('d', s[0] > 0.35); key('a', s[0] < -0.35); key('w', s[1] > 0.35); key('s', s[1] < -0.35); key('Shift', !!m.sprint);
+          if (m.contest) { key(' ', true); key(' ', false); } if (m.steal) { key('j', true); key('j', false); }
+          requestAnimationFrame(go);
+        };
+        requestAnimationFrame(go);
+      }), way);
+      const what = way ? 'screen, ' + way : kind === 'steal' ? 'pass over you' : 'chase';
+      ok(r.end && r.read.includes(kind === 'stop' ? 'screen' : kind === 'steal' ? 'step' : 'side') && r.said.some((t) => (kind === 'stop' ? /^Screen (left|right)\nHe wants/ : kind === 'steal' ? /Wait for it/ : /^He goes (left|right)/).test(t)), `14 the ${what}: it is marked on the floor and over a head, and said (${r.said.map((t) => t.replace('\n', ', ')).join(' | ')})`);
+      ok(r.off === 0 && r.wide === 0 && r.words > 10, `14 the ${what}: and every word of it fits the screen (${r.off} frames off, ${r.wide} of ${r.words} too wide)`);
+      if (kind === 'stop') ok(r.ev.includes(way) && r.ev.includes('pset'), `14 the ${what}: the keys take you round it (${r.ev.filter((k) => ['over', 'under', 'switch', 'reject'].includes(k)).join(', ')})`);
+      ok(!o.boom.length, `14 the ${what}: no page errors (${o.boom.join(' | ') || 'none'})`);
+      await o.ctx.close();
+    }
     /* YOU ON DEFENSE (Phase 3): the stop, the passing lane and the chase are
        possessions too. The card asks Play it or Skip, the buttons are the
        defense's, the sim's decent defender plays it on the real controls,
