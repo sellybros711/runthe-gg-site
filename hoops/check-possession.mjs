@@ -39,6 +39,11 @@
  *      three passes and two ways past a man at the rim, the screen is called,
  *      the legs run out, no press is lost, a steal is a bet, a stop needs the
  *      board, and reading beats guessing
+ *   14. a read on every defensive card (round two, 2026-12-26): a screen set
+ *      on you, and over, under or switch is where your feet go, each with its
+ *      right night and its price; a passer whose step tells a real pass from a
+ *      fake, and who throws it over a man crowding the lane; a runner who goes
+ *      round to the side you are not on, or stops short and shows it to you
  *
  *   node hoops/check-possession.mjs
  */
@@ -596,6 +601,56 @@ section('13. you read him');
   ok(b0.n > 40 && b0.t > b1.t && b1.t > b2.t && b0.t > b2.t + 0.12, `a jumper is not a stop until somebody boxes out: at once ${b0.t.toFixed(2)}, late ${b1.t.toFixed(2)}, never ${b2.t.toFixed(2)} (${b0.n} jumpers)`);
   const wh = (r) => { const c = {}; for (let i = 0; i < 120; i++) { const e = P.play(ds('wh' + i), P.dbots.decent(r)).end; if (e.when && e.zone !== 'rim') c[e.when] = (c[e.when] || 0) + 1; } return Object.keys(c).sort((a, b) => c[b] - c[a])[0]; };
   ok(wh(0) === 'early' && wh(0.24) === 'on' && wh(9) === 'none', `and it says when you jumped (${wh(0)}, ${wh(0.24)}, ${wh(9)})`);
+}
+
+section('14. a read on every defensive card');
+{
+  const DRT = { sho: 70, fin: 68, pla: 66, def: 70, reb: 64, ath: 70, iq: 70 };
+  const ds = (kind, i, o, rt) => Object.assign({ kind, side: 'def', seed: 'r2:' + kind + ':' + i, you: { n: 'You', rt: rt || DRT, pos: 'SG' }, mates: [{ ovr: 78 }, { ovr: 76 }, { ovr: 74 }, { ovr: 80 }], opp: 78, look: null }, o);
+  const touch = (kind, st) => P.answerOf(cardOf(kind), st).extra.touch, has = (st, k) => st.events.find((e) => e.kind === k);
+
+  /* THE SCREEN. Sixty cards of each want, each way round it */
+  let n = 0, dealt = 0; for (let i = 0; i < 300; i++) { n++; if (P.start(ds('stop', 'd' + i)).pick) dealt++; }
+  ok(dealt > n * 0.35 && dealt < n * 0.65, `about half the stops have a screen in them (${dealt} of ${n})`);
+  const T = {}, went = {}; let set = 0, total = 0, stood = 0;
+  for (const wants of ['shot', 'rim']) for (const way of ['over', 'under', 'switch']) { const o = []; let same = 0; for (let i = 0; o.length < 120 && i < 600; i++) { const sp = ds('stop', 'w' + i, { pick: true }); if (P.start(sp).pick.wants !== wants) continue; const st = P.play(sp, P.dbots.decent(0.28, way)); total++; if (has(st, 'pset')) set++; const w = has(st, 'way'); if (w && w.as === way) same++; o.push(touch('stop', st)); if (st.t < 3) stood++; } T[wants + ' ' + way] = mean(o); went[wants + ' ' + way] = same / o.length; }
+  console.log('  the screen, touch by what he wants and what you did: ' + Object.keys(T).map((k) => k + ' ' + T[k].toFixed(2)).join('  '));
+  ok(set > total * 0.97, `it gets set (${set} of ${total})`);
+  ok(Object.values(went).every((v) => v > 0.7), `and where your feet went is what you did: in front is over, behind is under, standing on it is a switch (${Object.keys(went).map((k) => k + ' ' + (went[k] * 100).toFixed(0) + '%').join(', ')})`);
+  ok(T['shot over'] > T['shot under'] + 0.12 && T['rim under'] > T['rim over'] + 0.12, 'over is the answer to a shooter and under is the answer to a driver, and each is wrong on the other night');
+  ok(T['shot switch'] < T['shot over'] && T['rim switch'] < T['rim under'] && Object.values(T).every((v) => v > -0.35 && v < 0.6), 'a switch is never the best of the three, and none of them is hopeless or a gift');
+  /* on a pad of keys (eight ways), a sixth of a second late, from a camera that is turned */
+  const keyed = (way) => { let hit = 0; const N = 200; for (let i = 0; i < N; i++) { const st = P.start(ds('stop', 'k' + i, { pick: true })), b = P.dbots.decent(0.28, way), late = [], a = ((i % 7) - 3) * 0.2, c = Math.cos(a), n2 = Math.sin(a); let g = 0; while (!st.end && !has(st, 'way') && g++ < 900) { const x = b(st), q = x.stick || [0, 0], on = (v) => (v > 0.35 ? 1 : v < -0.35 ? -1 : 0), kx = on(q[0] * c - q[1] * n2), ky = on(q[1] * c + q[0] * n2), m = Math.hypot(kx, ky) || 1; late.push([(kx * c + ky * n2) / m, (ky * c - kx * n2) / m]); x.stick = late.length > 10 ? late.shift() : [0, 0]; P.step(st, x); } if (has(st, 'way') && has(st, 'way').as === way) hit++; } return hit / N; };
+  const KY = ['over', 'under', 'switch'].map(keyed);
+  ok(KY.every((v) => v > 0.75), `and on keys, a sixth of a second late, what you meant is still what you did (over ${(KY[0] * 100).toFixed(0)}%, under ${(KY[1] * 100).toFixed(0)}%, switch ${(KY[2] * 100).toFixed(0)}%)`);
+  const early = (() => { let k = 0, m = 0; for (let i = 0; i < 60; i++) { const st = P.start(ds('stop', 'e' + i, { pick: true })), b = P.dbots.decent(0.28, 'over'); let g = 0; while (!st.end && g++ < 900) { const p = st.pick, inp = b(st); if (p.phase === 'come' && p.comeT && st.t - p.comeT > 0.5) { /* already on his way round as it is being set */ const y = st.def[0], h = st.home[p.k], d = Math.hypot(h.x - y.x, h.y - 3 - y.y) || 1; inp.stick = [(h.x - y.x) / d, (y.y - h.y + 3) / d]; } if (p.phase === 'set') { const y = st.def[0], at = P.pickSpot(st, y), q = P.pickPath(st, at.u < 0 ? 'over' : 'under')[at.a < -0.9 ? 0 : 1], d = Math.hypot(q.x - y.x, q.y - y.y) || 1; inp.stick = [(q.x - y.x) / d, (y.y - q.y) / d]; inp.sprint = true; } P.step(st, inp); if (has(st, 'reject') || has(st, 'way')) break; } if (has(st, 'pset')) m++; if (has(st, 'reject')) k++; } return [k, m]; })();
+  ok(early[0] > early[1] * 0.4, `jump round it before he uses it and he goes the other way (${early[0]} of ${early[1]})`);
+  let fed = 0, sw = 0, solid = 0; for (let i = 0; i < 80; i++) { const st = P.start(ds('stop', 'f' + i, { pick: true })), b = P.dbots.decent(0.28, 'switch'); let g = 0; while (!st.end && g++ < 900) { const inp = has(st, 'way') ? {} : b(st); P.step(st, inp); if (st.pick.phase === 'go' && Math.hypot(st.def[0].x - st.off[st.pick.k].x, st.def[0].y - st.off[st.pick.k].y) < 1.9) solid++; } if (has(st, 'way') && has(st, 'way').as === 'switch') { sw++; if (st.end.fed) fed++; } }
+  ok(sw > 60 && fed > sw * 0.8 && solid === 0, `switch and leave their big alone and he gets it on his way to the rim (${fed} of ${sw}), and nobody goes through a screen (${solid} ticks)`);
+  const plain = P.play(ds('stop', 'pl', { pick: false }), P.dbots.decent()); ok(!plain.pick && !has(plain, 'pick'), 'a stop with no screen has none');
+
+  /* THE LANE. The step tells the truth, and the pass over you is caught late */
+  let lied = 0, stepN = 0, fakes = 0, lobC = 0, lobF = 0;
+  for (let i = 0; i < 200; i++) { const st = P.start(ds('steal', 'l' + i)), crowd = i % 2, b = P.dbots.decent(9); let g = 0; while (!st.end && !has(st, 'pass') && g++ < 600) { const A = st.off[1], H = st.off[0], y = st.def[0], u = crowd ? 0.36 : 0.12, x = A.x + (H.x - A.x) * u, z = A.y + (H.y - A.y) * u - (crowd ? 0 : 3), d = Math.hypot(x - y.x, z - y.y); P.step(st, { stick: d > 0.4 ? [(x - y.x) / d, (y.y - z) / d] : [0, 0] }); } const p = has(st, 'pass'), q = has(st, 'pstep'); if (has(st, 'pfake')) { fakes++; if (q && q.t < has(st, 'pfake').t) lied++; } if (p) { stepN++; if (!q || p.t - q.t < 0.2 || p.t - q.t > 0.3) lied++; if (p.how === 'lob') crowd ? lobC++ : lobF++; } }
+  ok(stepN > 150 && fakes > 60 && lied === 0, `every real pass starts with a step a quarter second before it, and no fake has one (${stepN} passes, ${fakes} fakes, ${lied} lies)`);
+  ok(lobC > lobF * 2 && lobC > 10, `crowd the lane and it goes over you (${lobC} of 100, ${lobF} when you do not)`);
+  const jump = (how, at) => { const o = []; for (let i = 0; i < 100; i++) { const st = P.start(ds('steal', 'j' + i, { force: { pass: how } })), b = P.dbots.decent(9); let g = 0; while (!st.end && g++ < 900) { const inp = b(st); if (at === 'step' ? st.swing.step && !st.swing.thrown : st.ball.fly && st.ball.fly.t / st.ball.fly.dur >= at) inp.steal = true; P.step(st, inp); } o.push(touch('steal', st)); } return mean(o); };
+  const J = { step: jump('chest', 'step'), soon: jump('chest', 0.1), late: jump('chest', 0.7), lobSoon: jump('lob', 0.1), lobLate: jump('lob', 0.66), lobStep: jump('lob', 'step') };
+  console.log('  jumping it: ' + Object.keys(J).map((k) => k + ' ' + J[k].toFixed(2)).join('  '));
+  ok(J.step > J.soon && J.soon > J.late + 0.4, 'a straight one: on his step is best, then at once, and late is nothing');
+  ok(J.lobLate > 0.3 && J.lobSoon < -0.5 && J.lobStep < -0.5, 'one over the top: early is under it, and it is yours as it comes down');
+  const lean = P.start(ds('steal', 'ch', {})); lean.swing.passAt = 9; lean.swing.fakeAt = null; let warn = null; while (!lean.end && lean.t < 4) { P.step(lean, { stick: [(lean.off[0].x - lean.def[0].x) / 10, (lean.def[0].y - lean.off[0].y) / 10] }); if (warn == null && P.laneOf(lean).seen > 0) warn = lean.t; }
+  ok(lean.end && lean.end.how === 'cheat' && has(lean, 'seen') && lean.end && lean.t - warn > 0.45, `lean too far into the lane and he sees you, with half a second to get back (${lean.end && (lean.t - warn).toFixed(2)} s)`);
+
+  /* THE CHASE */
+  const chase = (fin, bot, rt) => { const o = []; let bit = 0; for (let i = 0; i < 120; i++) { const st = P.play(ds('block', 'c' + i, { force: { fin } }, rt), bot()); o.push(touch('block', st)); if (st.end.flew) bit++; } return { t: mean(o), bit }; };
+  const good = () => P.dbots.decent(0.12), bites = () => { const b = good(); return (st) => { const x = b(st); if (st.shot && st.shot.fake && st.shot.t > 0.1) x.contest = true; return x; }; }, straight = () => { const b = good(); let side = 0; return (st) => { const x = b(st); if (st.ai.fin && !side) side = -(st.ai.side || 1); if (side && !st.shot) { const f = st.off[0], d = Math.hypot(P.RIM.x - f.x, P.RIM.y - f.y) || 1, rx = -(P.RIM.y - f.y) / d, ry = (P.RIM.x - f.x) / d, tx = f.x + rx * side * 5.5, ty = f.y + ry * side * 5.5, y = st.def[0], q = Math.hypot(tx - y.x, ty - y.y) || 1; x.stick = [(tx - y.x) / q, (y.y - ty) / q]; } return x; }; };
+  const C1 = { stay: chase('stop', good), bite: chase('stop', bites), with: chase('side', good), wrong: chase('side', straight) };
+  console.log('  the chase: he stops and you stay down ' + C1.stay.t.toFixed(2) + ', you bite ' + C1.bite.t.toFixed(2) + '; he goes to a side and you go with him ' + C1.with.t.toFixed(2) + ', the other way ' + C1.wrong.t.toFixed(2));
+  ok(C1.stay.bit === 0 && C1.bite.bit > 80 && C1.stay.t > C1.bite.t + 0.5, 'he stops short: stay down and he is yours, leave your feet and you fly by him');
+  ok(C1.with.t > C1.wrong.t + 0.5, 'he goes round to the side you are not on: go with him or watch it');
+  const fins = {}; let told = 9; for (let i = 0; i < 240; i++) { const st = P.play(ds('block', 'k' + i), P.dbots.decent()); fins[st.end.fin] = (fins[st.end.fin] || 0) + 1; const l = has(st, 'look'), w = has(st, 'windup'); if (l && w) told = Math.min(told, w.t - l.t); }
+  ok(['lay', 'side', 'stop'].every((k) => fins[k] > 20) && told > 0.35, `he does all three, and always shows it first (${Object.keys(fins).map((k) => k + ' ' + fins[k]).join(', ')}; ${told.toFixed(2)} s ahead at the least)`);
 }
 
 section('9. quick enough for a phone');

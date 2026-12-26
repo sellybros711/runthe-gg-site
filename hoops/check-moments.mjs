@@ -1259,6 +1259,55 @@ async function possessions() {
     await page.evaluate(() => document.querySelector('#scov .ct-go').click());
     await page.keyboard.press('Escape');
 
+    /* THE CAMERA LEADS THE DRIBBLE (round two, 2026-12-26). It trailed: running
+       across a phone you were drawn at 82 hundredths of the way over, on the edge
+       you were running at. And nobody may change size for it. */
+    {
+      const o = await open(w, h, { dpr, hash: '#play=buzzer&pos=PG' });
+      await o.page.waitForSelector('.ps', { timeout: 30000 }); await waitPlay(o.page);
+      const r = await o.page.evaluate(async () => {
+        const l = window.RTF_POSS_UI.live(), s = l.st, D = l.layout(), P = window.RTF_POSSESSION, fr = () => new Promise((q) => requestAnimationFrame(q)), key = (k, t) => window.dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true, cancelable: true })), out = {};
+        s.screen.phase = 'roll'; s.screen.rolled = true;
+        for (const [k, x0, g] of [['d', -15, 1], ['a', 15, -1]]) {
+          s.off[0].x = x0; s.off[0].y = 27; s.off[0].vx = s.off[0].vy = 0; s.reachAt = 99; s.def.forEach((d, i) => { if (i === s.on) { d.x = x0 * 0.9; d.y = 22; } });
+          for (const t = performance.now(); performance.now() - t < 900;) { s.clock = 7; s.reachAt = 99; await fr(); }
+          const at = [], tall = []; key(k, 'keydown');
+          while (s.off[0].x * g < 5 && !s.end && at.length < 900) { s.clock = 7; s.reachAt = 99; await fr(); if (s.off[0].x * g > -3) { const m = l.look().men.off0; at.push((m[0] + m[2]) / 2 / D.dw); tall.push(m[7]); } }
+          key(k, 'keyup'); out[k] = { n: at.length, lo: Math.min(...at), hi: Math.max(...at), sizes: new Set(tall).size, flips: tall.filter((q, i) => i > 1 && q !== tall[i - 1] && q === tall[i - 2]).length };
+        }
+        return out;
+      });
+      ok(r.d.n > 3 && r.a.n > 3 && r.d.hi < 0.6 && r.a.lo > 0.4, `14 run across and there is more floor ahead of you than behind (you are ${(r.d.lo * 100).toFixed(0)} to ${(r.d.hi * 100).toFixed(0)}% of the way over going right, ${(r.a.lo * 100).toFixed(0)} to ${(r.a.hi * 100).toFixed(0)}% going left)`);
+      ok(r.d.sizes <= 2 && r.a.sizes <= 2 && !r.d.flips && !r.a.flips, `14 and you do not change size for it (${r.d.sizes} and ${r.a.sizes} sizes, ${r.d.flips + r.a.flips} flickers)`);
+      ok(!o.boom.length, `14 the camera: no page errors (${o.boom.join(' | ') || 'none'})`);
+      await o.ctx.close();
+    }
+    /* A READ ON EVERY DEFENSIVE CARD (round two): what there is to read is on the
+       screen while it can still be used, in words that fit, and the keys answer it */
+    for (const [kind, force, way] of [['stop', { pick: true }, 'over'], ['stop', { pick: true }, 'under'], ['stop', { pick: true }, 'switch'], ['steal', { force: { pass: 'lob' } }, null], ['block', { force: { fin: 'side' } }, null]]) {
+      const o = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG' });
+      await o.page.waitForSelector('.ps', { timeout: 30000 });
+      await o.page.evaluate(([kind, force]) => { const P = window.RTF_POSSESSION, start = P.start; P.start = (sp) => start(Object.assign({}, sp, force)); location.hash = '#play=' + kind + '&pos=SG'; }, [kind, force]);
+      await o.page.waitForFunction((k) => { const l = window.RTF_POSS_UI.live(); return l && l.st.kind === k && l.phase() === 'play'; }, kind, { timeout: 40000 });
+      const r = await o.page.evaluate((way) => new Promise((done) => {
+        const PU = window.RTF_POSS_UI, l = PU.live(), P = window.RTF_POSSESSION, bot = P.dbots.decent(0.2, way || undefined), key = (k, on) => window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true, cancelable: true })), read = {}, said = {}, t0 = performance.now(); let off = 0;
+        const go = () => {
+          if (l.phase() !== 'play' || performance.now() - t0 > 40000) { ['a', 'd', 'w', 's', 'Shift'].forEach((k) => key(k, false)); const box = document.createElement('div'); box.className = 'ps-fbk'; document.querySelector('.ps').appendChild(box); const wide = PU.words().map((t) => { box.textContent = t; const q = box.getBoundingClientRect(); return [t, q.left, q.right]; }).filter((q) => q[1] < 0 || q[2] > innerWidth); box.remove(); return done({ read: Object.keys(read), said: Object.keys(said), off, wide: wide.length, words: PU.words().length, ev: l.st.events.map((e) => e.as || e.kind), end: l.st.end && l.st.end.kind, how: l.st.end && l.st.end.how2 }); }
+          const rd = document.querySelector('.ps').getAttribute('data-read'); if (rd) read[rd] = 1; const f = document.querySelector('.ps-fbk'); if (!f.hidden) { said[f.textContent] = 1; const q = f.getBoundingClientRect(); if (q.left < 0 || q.right > innerWidth) off++; }
+          const m = bot(l.st), y0 = l.view().yaw, q = m.stick || [0, 0], s = [q[0] * Math.cos(y0) - q[1] * Math.sin(y0), q[1] * Math.cos(y0) + q[0] * Math.sin(y0)];
+          key('d', s[0] > 0.35); key('a', s[0] < -0.35); key('w', s[1] > 0.35); key('s', s[1] < -0.35); key('Shift', !!m.sprint);
+          if (m.contest) { key(' ', true); key(' ', false); } if (m.steal) { key('j', true); key('j', false); }
+          requestAnimationFrame(go);
+        };
+        requestAnimationFrame(go);
+      }), way);
+      const what = way ? 'screen, ' + way : kind === 'steal' ? 'pass over you' : 'chase';
+      ok(r.end && r.read.includes(kind === 'stop' ? 'screen' : kind === 'steal' ? 'step' : 'side') && r.said.some((t) => (kind === 'stop' ? /^Screen (left|right)\nHe wants/ : kind === 'steal' ? /Wait for it/ : /^He goes (left|right)/).test(t)), `14 the ${what}: it is marked on the floor and over a head, and said (${r.said.map((t) => t.replace('\n', ', ')).join(' | ')})`);
+      ok(r.off === 0 && r.wide === 0 && r.words > 10, `14 the ${what}: and every word of it fits the screen (${r.off} frames off, ${r.wide} of ${r.words} too wide)`);
+      if (kind === 'stop') ok(r.ev.includes(way) && r.ev.includes('pset'), `14 the ${what}: the keys take you round it (${r.ev.filter((k) => ['over', 'under', 'switch', 'reject'].includes(k)).join(', ')})`);
+      ok(!o.boom.length, `14 the ${what}: no page errors (${o.boom.join(' | ') || 'none'})`);
+      await o.ctx.close();
+    }
     /* YOU ON DEFENSE (Phase 3): the stop, the passing lane and the chase are
        possessions too. The card asks Play it or Skip, the buttons are the
        defense's, the sim's decent defender plays it on the real controls,

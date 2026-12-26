@@ -159,6 +159,29 @@ var POSES = {
   /* a lob goes up off his fingers; a bounce pass is pushed at the floor */
   lob1: P([0, 31, 1], 3, 0, [5, 73, 11], [-5, 72, 11], [5, 1, 3, 3], [-5, 1, -3, 5]),
   bnc1: P([0, 22, 2], 33, 0, [5, 21, 20], [-4, 21, 20], [9, 0, 11], [-7, 0, -6, 4]),
+  /* THE MOVES THAT WORE SOMETHING ELSE (round two, 2026-12-26). A spin: the foot
+     planted and the shoulder in his chest, the turn on one foot with the ball
+     dragged round behind it, the long step out with an arm still on him. (He is
+     turned all the way round as he goes: possession-ui.js.) */
+  spin0: P([1, 22, 2], 28, 13, [11, 28, -3], [-13, 40, 11], [10, 0, 9], [-8, 2, -9, 6], { ball: 1 }),
+  spin1: P([0, 25, 0], 16, -13, [13, 25, -8], [-11, 45, 9], [3, 0, 1], [-13, 8, -7, 6], { ball: 1 }),
+  spin2: P([0, 23, 4], 33, -7, [13, 23, 15], [-15, 38, -9], [7, 1, 17, -3], [-6, 4, -14, 7], { ball: 1 }),
+  /* round a man at the rim: the ball swung wide with the first step, over his
+     head and away with the second */
+  euro0: P([5, 23.5, 2], 20, 19, [18, 38, 8], [10, 42, 11], [18, 0, 7], [-9, 4, -11, 7], { ball: 2 }),
+  euro1: P([-3, 26.5, 3], 12, -17, [-3, 56, 11], [-13, 53, 8], [6, 5, -12, 7], [-15, 0, 9], { ball: 2 }),
+  /* through a man at the rim: the shoulder down and the ball on the far side of
+     it, the hit taken in the air, and up over him anyway */
+  hit0: P([0, 25, 3], 26, 13, [13, 36, 1], [-4, 48, 14], [6, 10, 10, 3], [-5, 0, -7, 6], { ball: 1 }),
+  hit1: P([0, 31, -1], -13, 12, [14, 57, 5], [-10, 47, 14], [10, 13, 9, 3], [-9, 6, -5, 7], { ball: 1 }),
+  hit2: P([0, 33, 1], -3, 15, [12, 76, 8], [-15, 46, 9], [9, 15, 7, 4], [-9, 3, -10, 8], { ball: 1 }),
+  /* going up to get a lob: both hands reaching, then it is his */
+  oop0: P([0, 33, 0], -6, -5, [6, 78, 7], [-6, 75, 8], [6, 8, -9, 7], [-6, 14, 4, 4]),
+  oop1: P([0, 33, 0], -13, 0, [6, 76, -2], [-4, 76, -1], [7, 13, -9, 6], [-7, 15, -4, 5], { ball: 2 }),
+  /* the man passing to your man: a real one starts with a step at him, and a
+     fake is all arms, his feet where they were */
+  pstep: P([0, 24.5, 5], 20, 0, [8, 41, 7], [-1, 42, 9], [6, 1, -10, 6], [-5, 0, 17, -3], { ball: 2 }),
+  pfake: P([0, 28, 0], 7, 0, [4, 47, 18], [-4, 47, 18], [7, 0, 1], [-7, 0, 0], { ball: 2 }),
 };
 /* THE RUN, six frames: a foot down in front, over it, driving off it, and the
    same on the other side. The arms go against the legs. */
@@ -186,6 +209,12 @@ var POSES = {
   [[36, 7, 23.5], [28, 9, 22.5], [21, 10, 22.5], [29, 9, 23]].forEach(function(d, i){
     POSES['dribble' + i] = P([0, d[2], -2], 24, 5, [14, d[0], d[1]], [-12, 33, 13], [9.5, 0, 0], [-8.5, 0, 5], { ball: 1 });
   });
+})();
+/* CALLING THE BIG UP: the dribble goes on and the other arm goes up, standing or on
+   the run */
+(function(){
+  for (var k = 0; k < 4; k++) { var d = POSES['dribble' + k], o = {}; for (var q in d) o[q] = d[q]; o.hip = [0, d.hip[1] + 3, -1]; o.lean = 14; o.side = 7; o.lh = [-10, 75, 4]; POSES['call' + k] = o; }
+  for (var j = 0; j < 6; j++) ['u', 'd'].forEach(function(h){ var r = POSES['drun' + j + h], o = {}; for (var q in r) o[q] = r[q]; o.lean = 17; o.lh = [-10, 75, 5]; POSES['crun' + j + h] = o; });
 })();
 /* THE FRAMES BETWEEN (the owner, 2026-12-24, on the smoother motion). A pose is
    numbers, so the one halfway between two is worked out, not drawn. mix() is a
@@ -229,8 +258,8 @@ function cycle(names, half){
 })();
 /* the hands that are open (nothing in them and held up or out), and what is on
    his face: 1 a shout, -1 a long mouth */
-['up', 'shot4', 'dunk4', 'pass1', 'block0', 'slide1', 'slide2', 'slide3', 'block1', 'block2', 'block3', 'reach', 'stumble', 'cheer1', 'ready', 'lean1', 'heels', 'push', 'fall0', 'fall', 'box', 'lob1', 'bnc1'].forEach(function(n){ POSES[n].open = 1; });
-['cheer0', 'cheer1', 'cheer2', 'cheer3', 'dunk3', 'dunk4'].forEach(function(n){ POSES[n].mood = 1; });
+['up', 'shot4', 'dunk4', 'pass1', 'block0', 'slide1', 'slide2', 'slide3', 'block1', 'block2', 'block3', 'reach', 'stumble', 'cheer1', 'ready', 'lean1', 'heels', 'push', 'fall0', 'fall', 'box', 'lob1', 'bnc1', 'oop0'].forEach(function(n){ POSES[n].open = 1; });
+['cheer0', 'cheer1', 'cheer2', 'cheer3', 'dunk3', 'dunk4', 'hit1', 'hit2', 'oop1'].forEach(function(n){ POSES[n].mood = 1; });
 ['sad0', 'sad1', 'sad2', 'stumble', 'fall0', 'fall'].forEach(function(n){ POSES[n].mood = -1; });
 /* the names court.js and the old rig use, so a clip is the same clip */
 [['walk0', 'jog0'], ['walk1', 'jog1'], ['walk2', 'jog3'], ['walk3', 'jog4'], ['shake0', 'stand'], ['shake1', 'pass1'], ['shake2', 'pass1'], ['wave0', 'cheer0'], ['wave1', 'cheer0'], ['wave2', 'cheer0'], ['back2', 'back0'], ['back3', 'back1'], ['suit', 'stand'], ['cap', 'stand'], ['trophy', 'shot1']].forEach(function(a){ POSES[a[0]] = POSES[a[1]]; });
@@ -251,7 +280,7 @@ function poseOf(name){
 var STEP = 0.066;
 var FAM = {}, NXT = {}, PLN = {};   /* asked for every man in every frame: worked out once a name */
 function family(n){ return FAM[n] || (FAM[n] = family0(n)); }
-function family0(n){ var m = /^(run|jog|slide|drun|dribble|walk|back)[\d.]+[umd]?(-?)$/.exec(n); return m ? m[1] + m[2] : n; }
+function family0(n){ var m = /^(run|jog|slide|drun|crun|call|dribble|walk|back)[\d.]+[umd]?(-?)$/.exec(n); return m ? m[1] + m[2] : n; }
 function between(mem, pose, now){
   var f = family(pose);
   if (mem.f == null || now < mem.at) { mem.f = f; mem.p = pose; mem.at = -9; }
