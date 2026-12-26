@@ -19,13 +19,13 @@
  */
 import * as THREE from 'three';
 import { preload } from '../3d/load.js?v=12';
-import { makeRenderer, buildPark, lightFrom, pitcherEye, SUN } from '../3d/park.js?v=38';
-import { People } from '../3d/people.js?v=72';
-import { Pitch } from '../3d/pitch.js?v=22';
-import { labPlay, motion, describe } from '../3d/play.js?v=30';
+import { makeRenderer, buildPark, lightFrom, pitcherEye, SUN } from '../3d/park.js?v=39';
+import { People } from '../3d/people.js?v=73';
+import { Pitch } from '../3d/pitch.js?v=23';
+import { labPlay, motion, describe } from '../3d/play.js?v=31';
 import { FT, P, smooth } from '../3d/units.js?v=1';
-import { InPlay } from '../3d/inplay.js?v=85';
-import { crowdClock } from '../3d/crowd.js?v=15';
+import { InPlay } from '../3d/inplay.js?v=86';
+import { crowdClock } from '../3d/crowd.js?v=16';
 import { TIERS, TEST_TIER, Post, setMood, isNight } from '../3d/gfx.js?v=5';
 
 const Q = new URLSearchParams(location.search);

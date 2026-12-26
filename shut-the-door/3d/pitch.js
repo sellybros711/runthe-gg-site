@@ -30,7 +30,7 @@
  */
 import * as THREE from 'three';
 import { P, FT, smooth, clamp01 } from './units.js?v=1';
-import * as G from './gear3d.js?v=10';
+import * as G from './gear3d.js?v=11';
 import { foulFlight, foulAt } from './foul.js?v=2';
 
 const G_FT = 32.17;

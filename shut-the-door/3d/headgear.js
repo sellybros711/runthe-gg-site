@@ -16,6 +16,7 @@
  * (wornShade) to darken the skin where the shell meets it and under the brim.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { oneMesh } from './gfx.js?v=5';
 
 const NP = 96, NT = 72;                 // the map: phi bins over a turn, theta bins over a half turn
@@ -171,7 +172,18 @@ export function wornShell(head, edge, opts) {
   const c0 = crown(head.map), c1 = crown(smooth);
   const rad = (m, c, ph, th) => { const k = Math.min(1, th / (12 * D)); return c + (radiusAt(m, ph, th) - c) * k * k * (3 - 2 * k); };
   const inner = (ph, th) => dirOf(ph, th).multiplyScalar(rad(head.map, c0, ph, th) + pad);
-  const outer = (ph, th) => dirOf(ph, th).multiplyScalar(Math.max(rad(smooth, c1, ph, th) + pad + thick, rad(head.map, c0, ph, th) + pad + thick * 0.6));
+  // (opts.bulge(ph, th): metres more, where the shell is molded out: a batting helmet's cup over the ear)
+  const outer = (ph, th) => dirOf(ph, th).multiplyScalar(Math.max(rad(smooth, c1, ph, th) + pad + thick, rad(head.map, c0, ph, th) + pad + thick * 0.6) + (opts.bulge ? opts.bulge(ph, th) : 0));
+  // THE LINER (opts.liner: { wall, depth, pads }). A hard hat is bigger than the head in it: the shell
+  // stands thick off the padding's face all round, the shell itself is only wall metres of it, and the
+  // rest is air with foam pads across it. So under the rim there is a cavity depth (radians up from the
+  // rim) deep: the shell's own inside, the thin comfort liner on the head (the padding's face, where it
+  // always was: what rests on the head and what check-fit measures has not moved), and the pads, blocks
+  // of foam from the liner out to the shell, each [phi, half width (degrees), from, to (radians up from
+  // the rim)]. Without it the padding's face ran out to the shell at the rim, and a helmet read as
+  // painted on the skull (the owner, 2026-12-26: "so tight on the faces and there is no padding")
+  const LN = opts.liner || null;
+  const wallAt = (ph, th) => { const q = outer(ph, th); return q.multiplyScalar(1 - (LN ? LN.wall : 0) / q.length()); };
   const SP = opts.segPhi ?? 72, ST = opts.segTheta ?? 30;
   const surf = (fn, shrink) => {
     const pos = [], idx = [];
@@ -203,13 +215,44 @@ export function wornShell(head, edge, opts) {
   const group = new THREE.Group();
   opts.mat.side = THREE.DoubleSide; opts.padMat.side = THREE.DoubleSide;
   const shellMesh = new THREE.Mesh(surf(outer, 0), opts.mat);
-  const padMesh = new THREE.Mesh(surf(inner, 0), opts.padMat);
+  let padGeo = surf(inner, 0);
+  if (LN) {
+    const parts = [padGeo.toNonIndexed()];
+    // the shell's inside, from the rim up the cavity, and the cavity's roof across to the liner
+    {
+      const pos = [], idx = [];
+      for (let i = 0; i <= SP; i++) {
+        const ph = -Math.PI + (TAU * i) / SP, th = edge(ph), up = Math.max(1e-3, th - LN.depth);
+        for (const q of [wallAt(ph, th), wallAt(ph, up), inner(ph, up)]) pos.push(q.x, q.y, q.z);
+      }
+      for (let i = 0; i < SP; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k, b = a + 1, c = a + 3, d = c + 1; idx.push(a, b, c, b, d, c); }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+      parts.push(g.toNonIndexed());
+    }
+    for (const [phDeg, halfDeg, from, to] of LN.pads) {
+      const S = (u, v) => { const ph = (phDeg - halfDeg + 2 * halfDeg * u) * D; return inner(ph, Math.max(1e-3, edge(ph) - from - (to - from) * v)); };
+      const B = thickSheet(S, (u, v, q) => { const ph = (phDeg - halfDeg + 2 * halfDeg * u) * D; return wallAt(ph, Math.max(1e-3, edge(ph) - from - (to - from) * v)).sub(q); }, 10, 4);
+      for (const g of [B.outer, B.inner, B.walls]) parts.push(g.toNonIndexed());
+    }
+    // (a shade a vertex: the liner and the cavity dark, the pads the foam's own grey, so a pad is seen as
+    // a pad in the shade under the rim; the material multiplies it, opts.padMat with vertexColors)
+    parts.forEach((g, k) => {
+      for (const a of Object.keys(g.attributes)) if (a !== 'position') g.deleteAttribute(a);
+      const c = k < 2 ? 0.3 : 1, col = new Float32Array(g.attributes.position.count * 3).fill(c);
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    });
+    padGeo = mergeGeometries(parts);
+    padGeo.computeVertexNormals();
+  }
+  const padMesh = new THREE.Mesh(padGeo, opts.padMat);
   // the rim: a rolled band from the padding's edge round to the shell's edge
   const pos = [], idx = [];
   const ROLL = 5;
   for (let i = 0; i <= SP; i++) {
     const ph = -Math.PI + (TAU * i) / SP, th = edge(ph);
-    const a = inner(ph, th), b = outer(ph, th);
+    // (with a liner the rim is the shell's own edge, its wall thick; without, it joins the padding to the shell)
+    const a = LN ? wallAt(ph, th) : inner(ph, th), b = outer(ph, th);
     const down = dirOf(ph, th + 0.02).sub(dirOf(ph, th)).normalize();
     for (let k = 0; k <= ROLL; k++) {
       const s = k / ROLL, q = a.clone().lerp(b, s).addScaledVector(down, Math.sin(s * Math.PI) * (opts.roll ?? 0.004));
@@ -403,7 +446,8 @@ export function battingHelmet(head, color, flapSide, opts = {}) {
   // on, the bill's top above all, to the sky's white)
   const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.4, clearcoat: 0.65, clearcoatRoughness: 0.22, envMapIntensity: 0.38 });
   mat.userData.rim = 0.35;
-  const padMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.95 });
+  const padMat = new THREE.MeshStandardMaterial({ color: 0x3c3e42, roughness: 0.95, vertexColors: true });
+  padMat.userData.rim = 0.1;
   const dark = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.9 });
   // the black rubber bead a helmet's edge is finished with, all the way round the rim
   const trim = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.55 });
@@ -411,18 +455,29 @@ export function battingHelmet(head, color, flapSide, opts = {}) {
   // the rim's height round the head: 9 mm over the brows at the front, down to just under the ear's
   // middle at the back (over the occipital bulge); the flap side down over the ear to the jaw
   // hinge, the other side up round the top of the ear
-  const yF = L.yBrow + 0.009, yB = L.earY - 0.012;
+  // (round 4: 5 mm over the brows and level across them to the temples before it falls to the back, where
+  // 9 mm and a steady fall from the nose read as a cap pushed back)
+  const yF = L.yBrow + 0.005, yB = L.earY - 0.012;
   const flapAt = (ph) => (flapSide < 0 ? ph < 0 : ph > 0);
+  const lvl = (a) => { const t = THREE.MathUtils.clamp((a - 50 * D) / (110 * D), 0, 1); return t * t * (3 - 2 * t); };
   const edge = rimAtHeights(head, (ph) => {
     const a = Math.abs(ph);
-    let y = yF + (yB - yF) * Math.pow(a / Math.PI, 0.9);
+    let y = yF + (yB - yF) * lvl(a);
     if (flapAt(ph)) y = y + (Math.min(y, L.earBot - 0.01) - y) * gauss(a - L.earPh, 26 * D);
     else y = y + (Math.max(y, L.earTop + 0.002) - y) * gauss(a - L.earPh - 4 * D, 17 * D);
     return y;
   });
   const front = edge(0);
-  // (11 mm from the padding's face to the outside: a shell and its liner. 15 stood the dome off the head)
-  const sh = wornShell(head, edge, { mat, padMat, rimMat: trim, thick: 0.011, roll: 0.0032, smooth: 120 });
+  // THE SIZE (round 4, the owner: "so tight on the faces and there is no padding between the head and
+  // helmet"): the shell's outside stands 18 mm off the padding's face, 21 off the skin, all round, and
+  // over the flap side's ear it is molded out a further 12 into a cup. The shell itself is 4 mm of
+  // that; the rest is the liner (wornShell): the cavity under the rim and the foam pads across it, at
+  // the brow, the temples, behind the ears, the nape and inside the flap
+  const eS = flapSide < 0 ? -1 : 1, earDeg = L.earPh / D;
+  const bulge = (ph, th) => (flapAt(ph) ? 0.012 * gauss(Math.abs(ph) - L.earPh, 32 * D) * THREE.MathUtils.clamp((th - edge(0) * 0.75) / 0.35, 0, 1) : 0);
+  const pads = [[0, 34, 0.05, 0.27], [-62, 12, 0.05, 0.27], [62, 12, 0.05, 0.27], [-eS * 122, 15, 0.05, 0.27], [eS * 140, 10, 0.05, 0.27], [-166, 12, 0.05, 0.27], [166, 12, 0.05, 0.27],
+    [eS * earDeg, 24, 0.1, 0.5]];
+  const sh = wornShell(head, edge, { mat, padMat, rimMat: trim, thick: 0.018, roll: 0.0025, smooth: 120, bulge, liner: { wall: 0.004, depth: 0.32, pads } });
   const g = sh.group;
   const onOuter = (ph, th, lift = 0.0006) => { const q = sh.outer(ph, th); return q.addScaledVector(q.clone().normalize(), lift); };
   // vents: dark slots lying on the crown (two over the brow, two behind, one each side at the back)
@@ -655,7 +710,8 @@ export function catcherHelmet(head, color) {
   const L = landmarks(head);
   const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.07, envMapIntensity: 0.55 });
   mat.userData.rim = 0.4;
-  const padMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.95 });
+  const padMat = new THREE.MeshStandardMaterial({ color: 0x3c3e42, roughness: 0.95, vertexColors: true });
+  padMat.userData.rim = 0.1;
   // (the cage: powder coated steel, a dull sheen on each bar)
   const metal = new THREE.MeshStandardMaterial({ color: 0x1c1c1f, roughness: 0.38, metalness: 0.75, envMapIntensity: 0.8 });
   metal.userData.rim = 0.25;
@@ -667,9 +723,14 @@ export function catcherHelmet(head, color) {
     const a = Math.abs(ph);
     return yF + (yLow - yF) * sstep(54 * D, 88 * D, a) + (yBack - yLow) * sstep(96 * D, 132 * D, a);
   });
-  const sh = wornShell(head, edge, { mat, padMat, thick: 0.016, smooth: 120 });
+  // (sized as the batting helmet is, round 4: 20 mm of shell and liner over the padding's face, the
+  // cavity under its rim and the pads across it)
+  const sh = wornShell(head, edge, { mat, padMat, thick: 0.02, smooth: 120,
+    liner: { wall: 0.004, depth: 0.3, pads: [[0, 30, 0.05, 0.25], [-60, 12, 0.05, 0.25], [60, 12, 0.05, 0.25], [-125, 15, 0.05, 0.25], [125, 15, 0.05, 0.25], [-166, 12, 0.05, 0.25], [166, 12, 0.05, 0.25]] } });
   const g = sh.group;
-  const cage = faceCage(head, L, metal, padMat, { top: edge(0), chin: L.earBot - 0.055, half: 58 * D, noseClr: 0.032, frameClr: 0.004, bar: 0.0052 });
+  // (the cage's own pads: a plain dark foam, the liner's material shades by vertex)
+  const cagePad = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.95 });
+  const cage = faceCage(head, L, metal, cagePad, { top: edge(0), chin: L.earBot - 0.055, half: 58 * D, noseClr: 0.032, frameClr: 0.004, bar: 0.0052 });
   g.add(cage.group);
   // the throat guard: hangs from the cage's bottom bar
   const tgAt = cage.at(0, cage.bottom, 0.012);

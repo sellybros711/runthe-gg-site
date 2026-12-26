@@ -75,7 +75,9 @@ export function skin(src, opts = {}) {
           float hg = fract(sin(dot(floor(vGearP * 1400.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
           float fade = rim.b * (below > 0.0 ? 1.0 - smoothstep(0.005, 0.03, below) : 0.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, uHairCol * (0.85 + 0.3 * hg), clamp(fade * (0.6 + 0.4 * hg), 0.0, 0.92) * near);
-          float ao = below < 0.0 ? 0.45 : 1.0 - 0.5 * exp(-below / 0.01);
+          // (inside the shell the head is in its shade, and the shade runs 2 cm out from under the rim: the
+          // head sits in the helmet, round 4)
+          float ao = below < 0.0 ? 0.36 : 1.0 - 0.6 * exp(-below / 0.02);
           ao *= 1.0 - 0.3 * rim.g * exp(-max(below, 0.0) / 0.035);   // the brim's shade on the brow and eyes
           diffuseColor.rgb *= mix(1.0, ao, near);
         }`)
