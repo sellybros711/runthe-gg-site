@@ -10370,7 +10370,10 @@ var CAM_BAD = {}, CAMT = (function(){ var o = { on:false, m:'' }; try{ if (typeo
     if (/^(a|b|today)$/.test(v || '')){ o.on = true; o.m = v === 'today' ? '' : v; var h = q && /[?&]hole=(\d+)/.exec(location.search || ''); o.hole = h ? +h[1] : 0; }
     // the second round's switches, each its own: aim (the pull, the line and the power), view (how B stands and turns: 0 as first shown, 1 a step higher, 2 two steps), feel (how the ball looks), phys (practice only, off)
     o.o = { aim:1, view:1, feel:1, phys:0 }; for (var k in o.o){ var z = new RegExp('[?&]' + k + '=([012])').exec(location.search || ''), kept = o.on && !q ? sessionStorage.getItem('ppt_cam_' + k) : null; if (z) o.o[k] = +z[1]; else if (kept != null) o.o[k] = +kept; if (o.on) sessionStorage.setItem('ppt_cam_' + k, o.o[k]); } }catch(e){} o.o = o.o || {}; return o; })();
-var PHYS_TEST = { endV:0.7, end:1.6, drop:1.1, curve:1.3 };   // see the table on the pull request
+/* The two changes that measured safe: a cup that takes a slightly quicker ball (it must fall 1.1 of the ball's radius to be caught and
+   not 1.25), and a pull that is finer when it is short (power to the 1.3: the hardest pull is the same 42 ft). Livelier rails and
+   stronger slopes were measured too and broke recorded routes all over the Tour: the table is on the pull request. */
+var PHYS_TEST = { drop:1.1, curve:1.3 };
 function camOn(d){ return !!(CAMT.on && CAMT.m && d && !d.real && window.RTT_PUTT_CAM && window.RTT_PUTT_CAM.ok() && !CAM_BAD['cam|' + [d.tpl, d.seed, d.theme, d.extra || 0].join('|')]); }
 function v3Slices(d){ return camOn(d) ? window.RTT_PUTT_CAM.slices(buildFrom(d)) : window.RTT_PUTT_3D.slices(buildFrom(d), v3Opt(d)); }
 if (CAMT.on) (function(){ try{ window.MediaRecorder = undefined; }catch(e){}   // share clips copy the stage's own canvas, which has no hole on it here: clips.js stays off for this visit
