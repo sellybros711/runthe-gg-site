@@ -245,17 +245,25 @@ ok('no menu picture has a magenta (unknown material) pixel', mn.magenta.length =
 ok('the closet tiles use the 3D pictures for a tester (hats, clubs, putters, the cape, balls, the scythe)', mn.tile === true);
 ok('the cape, the floatie, the scythe, the sword and a ball each show on the menu golfer', mn.same.length === 0, mn.same);
 
-head('5b. NOTHING OF THE HEAD SHOWS THROUGH A HAT THAT SITS ON THE HAIR');
+head('5b. NOTHING OF THE HEAD SHOWS THROUGH A HAT, AND NO BARE HEAD SHOWS BELOW ONE BEHIND');
 // A cone sweeps back, course art has gaps and is no wider than a plain head, so the forehead or the hair once stood through the cloth. Draw the
 // golfer twice, with other skin and other hair: a cell that changes is the head, and none may have the hat's cloth below it.
 // Hair that hangs behind the head (long, a mullet, a ponytail) is rightly seen past the hat, so there it must have cloth on every side.
 // Only the top half of the picture is read (a gold belt buckle is not a party hat), and the party hat only on the course: in the
-// menu it perches on top of the hair, so a tuft may stand in front of it.
-const hat = await pg.evaluate(() => { const out = { n: 0, cloth: {}, bad: [] };
+// menu it perches on top of the hair, so a tuft may stand in front of it. The creased and flat crowns (fedora, panama, cowboy, boater, tricorn,
+// scarecrow, propeller) once let the top of the scalp through in the menus. A white or cream hat is worn with a teal shirt, to tell them apart.
+// One cell is let through for the tricorn: a notch in the edge of its brim.
+// Then from behind on the course: a third golfer with other skin only tells skin from hair, and no strip of skin
+// may stand between the hat and the hair (two cells are the side of an ear).
+const hat = await pg.evaluate(() => { const out = { n: 0, cloth: {}, bad: [], bare: [] };
   // each hat's own cloth, by colour: red, green, purple, the party hat's bright stripes, gingerbread
-  const red = (r, g, b) => r > 140 && g < 115 && b < 115, purple = (r, g, b) => b > g + 20 && r > g + 8 && b > r;
+  const red = (r, g, b) => r > 140 && g < 115 && b < 115, purple = (r, g, b) => b > g + 20 && r > g + 8 && b > r,
+    pale = (r, g, b) => Math.min(r, g, b) > 100 && r >= b - 12, tan = (r, g, b) => r > g + 15 && g > b + 15;
   const HATS = { santa: red, beret: red, elf: (r, g, b) => g > 60 && g > r + 25 && g > b + 10, wizard: purple, witch: purple,
-    party: (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b) > 90, gingerhouse: (r, g, b) => r > g + 30 && g > b + 25 };
+    party: (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b) > 90, gingerhouse: (r, g, b) => r > g + 30 && g > b + 25,
+    fedora: pale, panama: pale, cowboy: tan, straw: (r, g, b) => pale(r, g, b) || (b > r + 40 && b > g + 20), scarecrow: tan, chef: pale, pptam: purple,
+    pirate: (r, g, b) => (r > 36 && r < 120 && Math.abs(r - g) < 9 && b >= r) || (r > 150 && g > 110 && b < 90),
+    propeller: (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b) > 90 };
   const px = cv => cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
   const cv = async url => { const i = new Image(); i.src = url; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); return c; };
   const test = (hat, name, A, B, tail) => { const a = px(A), b = px(B), W = A.width, H = A.height >> 1; let through = 0; out.n++;
@@ -265,13 +273,21 @@ const hat = await pg.evaluate(() => { const out = { n: 0, cloth: {}, bad: [] };
       for (let y = H - 1; y >= 0; y--) { const j = (y * W + x) * 4;
       if (a[j + 3] < 200) continue; const head = a[j] !== b[j] || a[j + 1] !== b[j + 1] || a[j + 2] !== b[j + 2];
       if (head) { if (on && (!tail || (y > top && side(x, y, -1) && side(x, y, 1)))) through++; } else if (cloth(a, j)) { on = true; out.cloth[hat] = (out.cloth[hat] || 0) + 1; } } }
-    if (through) out.bad.push({ name: hat + ' ' + name, through }); };
-  return (async () => { for (const hat of Object.keys(HATS)) for (const hs of Object.keys(PXG_HAIR)) { const L = (skinTone, hair) => Object.assign({}, DEFLOOK, { cap: true, hatStyle: hat, hairStyle: hs, skinTone, hair }), tail = /long|mullet|ponytail/.test(hs);
+    if (through > (hat === 'pirate' ? 1 : 0)) out.bad.push({ name: hat + ' ' + name, through }); };
+  // A and S differ in skin alone, A and B in skin and hair: up a column from the hair, bare skin with the hat over it is a strip of head
+  const strip = (hat, name, A, S, B) => { const a = px(A), s = px(S), b = px(B), W = A.width, H = A.height >> 1; let bare = 0;
+    const diff = (c, d, j) => c[j] !== d[j] || c[j + 1] !== d[j + 1] || c[j + 2] !== d[j + 2];
+    for (let x = 0; x < W; x++) { let hair = false, run = 0; for (let y = H - 1; y >= 0; y--) { const j = (y * W + x) * 4; if (a[j + 3] < 200) { run = 0; continue; }
+      if (diff(a, s, j)) { if (hair) run++; } else if (diff(s, b, j)) { hair = true; run = 0; } else { bare += run; run = 0; } } }
+    if (bare > 2) out.bare.push({ name: hat + ' ' + name, bare }); };
+  return (async () => { for (const hat of Object.keys(HATS)) for (const hs of Object.keys(PXG_HAIR)) { const L = (skinTone, hair) => Object.assign({}, DEFLOOK, { cap: true, polo: /fedora|panama|chef|straw/.test(hat) ? 'teal' : 'white', hatStyle: hat, hairStyle: hs, skinTone, hair }), tail = /long|mullet|ponytail/.test(hs);
       const a = L(5, 'blonde'), b = L(95, 'black');
       if (hat !== 'party') for (const p of ['fig', 'chip']) test(hat, p + ' ' + hs, await cv(RTT_G3D.pic(a, p).url), await cv(RTT_G3D.pic(b, p).url), tail);
-      for (const g of [0, 45, 90, 135, 180, 225, 270, 315]) test(hat, 'course ' + hs + ' ' + g, RTT_G3D.draw(a, g, 'walk', 'ws').cv, RTT_G3D.draw(b, g, 'walk', 'ws').cv, tail); }
+      for (const g of [0, 45, 90, 135, 180, 225, 270, 315]) test(hat, 'course ' + hs + ' ' + g, RTT_G3D.draw(a, g, 'walk', 'ws').cv, RTT_G3D.draw(b, g, 'walk', 'ws').cv, tail);
+      const s = L(95, 'blonde'); for (const [k, p, g] of [['walk', 'ws', 0], ['walk', 'ws', 45], ['walk', 'ws', 315], ['full', 'A', 270]]) strip(hat, 'behind ' + hs + ' ' + k + ' ' + g, RTT_G3D.draw(a, g, k, p).cv, RTT_G3D.draw(s, g, k, p).cv, RTT_G3D.draw(b, g, k, p).cv); }
     return out; })(); });
-ok('the menu golfer and the course golfer from every side, seven hats, every hairstyle: no skin or hair through the cloth', hat.n > 500 && Object.values(hat.cloth).filter((n) => n > 1000).length === 7 && hat.bad.length === 0, { drawn: hat.n, cloth: hat.cloth, bad: hat.bad.slice(0, 6), nBad: hat.bad.length });
+ok('the menu golfer and the course golfer from every side, sixteen hats, every hairstyle: no skin or hair through the cloth', hat.n > 1500 && Object.values(hat.cloth).filter((n) => n > 1000).length === 16 && hat.bad.length === 0, { drawn: hat.n, cloth: hat.cloth, bad: hat.bad.slice(0, 6), nBad: hat.bad.length });
+ok('from behind on the course, walking and swinging: no strip of bare head between the hat and the hair', hat.bare.length === 0, { bare: hat.bare.slice(0, 6), nBare: hat.bare.length });
 
 head('6. THE WORKER DRAWS THE SAME PICTURES: every store item and hairstyle, pixel for pixel');
 // The menus draw their 3D pictures in a worker (g3wBoot in index.html), so a long list never freezes the page.
