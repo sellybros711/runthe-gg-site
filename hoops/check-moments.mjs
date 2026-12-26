@@ -1676,6 +1676,68 @@ async function possessions() {
       ok(ev.includes('stepback'), `14 R is a guard's step back (${ev.join(',')})`);
       await o.ctx.close();
     }
+    /* EVERY ACTION, BY THUMB AND BY KEY (the owner's call, 2026-12-24: "better
+       gameplay mechanics"). A flick or a tap on the pad, a flick on Pass, the
+       Screen button and the stick tapped twice, and the key that is on each.
+       What is asked is what the simulation was told. */
+    for (const by of ['touch', 'keys']) {
+      const o = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG' });
+      await o.page.waitForSelector('.ps', { timeout: 30000 });
+      await waitPlay(o.page);
+      const got = await o.page.evaluate(async (by) => {
+        const l = window.RTF_POSS_UI.live(), P = window.RTF_POSSESSION, step = P.step, told = [], out = {}, fr = () => new Promise((q) => requestAnimationFrame(q));
+        /* the sim is held still and only listens, so one press cannot end the play before the next */
+        P.step = (st, inp) => { told.push(JSON.parse(JSON.stringify(inp))); return st; };
+        const el = (q) => document.querySelector('.ps ' + q), pt = (e, type, x, y, id) => e.dispatchEvent(new PointerEvent(type, { pointerId: id || 4, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch' }));
+        const flick = async (q, dx, dy) => { const e = el(q), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; pt(e, 'pointerdown', x, y); if (dx || dy) pt(e, 'pointermove', x + dx, y + dy); pt(e, 'pointerup', x + dx, y + dy); };
+        const key = (k, type) => window.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true })), tap = async (k) => { key(k, 'keydown'); key(k, 'keyup'); };
+        const T = by === 'touch', ask = async (name, go, has) => { told.length = 0; await go(); for (let n = 0; n < 12; n++) await fr(); out[name] = told.some(has); };
+        await ask('cross right', T ? () => flick('.ps-disc', 26, 0) : async () => { key('d', 'keydown'); await tap('q'); }, (i) => i.move === 'cross' && (T ? i.dir === 1 : i.stick[0] > 0.5));
+        if (!T) key('d', 'keyup');
+        await ask('cross left', T ? () => flick('.ps-disc', -26, 0) : async () => { key('a', 'keydown'); await tap('q'); }, (i) => i.move === 'cross' && (T ? i.dir === -1 : i.stick[0] < -0.5));
+        if (!T) key('a', 'keyup');
+        await ask('spin', T ? () => flick('.ps-disc', 0, -26) : () => tap('f'), (i) => i.move === 'spin');
+        await ask('step back', T ? () => flick('.ps-disc', 0, 26) : () => tap('r'), (i) => i.move === 'stepback');
+        await ask('hesitation', T ? () => flick('.sg-mid', 0, 0) : () => tap('c'), (i) => i.move === 'hesi');
+        if (T) await ask('a word tapped', () => flick('.sg-up', 0, 0), (i) => i.move === 'spin');
+        await ask('screen', T ? () => flick('.ps-call-scr', 0, 0) : () => tap('x'), (i) => i.call === true);
+        await ask('pass', T ? () => flick('.ps-pass', 0, 0) : () => tap('j'), (i) => i.pass > 0 && !i.how);
+        await ask('lob', T ? () => flick('.ps-pass', 0, -26) : () => tap('k'), (i) => i.pass > 0 && i.how === 'lob');
+        await ask('bounce', T ? () => flick('.ps-pass', 0, 26) : () => tap('l'), (i) => i.pass > 0 && i.how === 'bounce');
+        /* twice on the stick and held, or the key */
+        const z = el('.ps-zone'), r = z.getBoundingClientRect(), zx = r.left + r.width / 2, zy = r.top + r.height / 2;
+        await ask('sprint', T ? async () => { pt(z, 'pointerdown', zx, zy, 6); pt(z, 'pointerup', zx, zy, 6); pt(z, 'pointerdown', zx, zy, 6); pt(z, 'pointermove', zx, zy - 40, 6); for (let n = 0; n < 40; n++) await fr(); told.length = 0; } : async () => { key('Shift', 'keydown'); for (let n = 0; n < 40; n++) await fr(); told.length = 0; }, (i) => i.sprint === true);
+        if (T) pt(z, 'pointerup', zx, zy, 6); else key('Shift', 'keyup');
+        /* Shoot is held, and the thumb says how he finishes while it is */
+        await ask('hold and aim', T ? async () => { pt(z, 'pointerdown', zx, zy, 6); pt(z, 'pointermove', zx + 40, zy, 6); const b = el('.ps-shoot').getBoundingClientRect(); pt(el('.ps-shoot'), 'pointerdown', b.left + 9, b.top + 9, 8); } : async () => { key('d', 'keydown'); key(' ', 'keydown'); }, (i) => i.hold === true && i.aim && i.aim[0] > 0.5);
+        /* and a pass still comes out of it */
+        await ask('pass out of a shot', T ? () => flick('.ps-pass', 0, 0) : () => tap('j'), (i) => i.pass > 0 && !i.hold);
+        out.let = !l.hold().on;
+        if (T) pt(z, 'pointerup', zx, zy, 6); else { key('d', 'keyup'); key(' ', 'keyup'); }
+        /* the ball is in his hands: Pass asks for it back */
+        l.st.ball = { at: 1, fly: null }; await ask('ask for it back', T ? () => flick('.ps-pass', 0, 0) : () => tap('j'), (i) => i.back === true); l.st.ball = { at: 0, fly: null };
+        P.step = step;
+        return out;
+      }, by);
+      const dead = Object.keys(got).filter((k) => !got[k]);
+      ok(Object.keys(got).length >= 13 && !dead.length, `14 every action answers ${by === 'touch' ? 'a thumb' : 'its key'}: ${Object.keys(got).filter((k) => k !== 'let').join(', ')} (${dead.length ? 'dead: ' + dead.join(', ') : 'none dead'})`);
+      ok(!o.boom.length, `14 and nothing threw (${o.boom.join(' | ') || 'none'})`);
+      if (by === 'touch') {
+        /* what a control does is on the control, whole, on the screen, and nothing opened by itself */
+        const on = await o.page.evaluate(() => {
+          const l = window.RTF_POSS_UI.live(), desk = l.layout().desk, vis = (e) => { const r = e.getBoundingClientRect(); return e.offsetParent && r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5; };
+          const bs = [...document.querySelectorAll('.ps .ps-b')].filter((b) => b.offsetParent), box = bs.map((b) => { const r = b.getBoundingClientRect(); return [b.textContent, r.left, r.top, r.right, r.bottom, b.closest('.ps-disc') ? 1 : 0]; });
+          const lap = []; box.forEach((a, i) => box.slice(i + 1).forEach((b) => { const ox = Math.min(a[3], b[3]) - Math.max(a[1], b[1]), oy = Math.min(a[4], b[4]) - Math.max(a[2], b[2]); if (ox > 8 && oy > 8 && !(a[5] ^ b[5])) lap.push(a[0] + '/' + b[0]); }));
+          const lab = document.querySelector('.ps-base b');
+          return { desk, all: bs.every(vis), n: bs.length, lap, keys: [...document.querySelectorAll('.ps .ps-b .ps-k')].filter((k) => k.offsetParent && !k.hidden).map((k) => k.textContent).join(' '), stick: !lab.offsetParent ? 'none' : vis(lab), open: !document.querySelector('.ps-guide').hidden };
+        });
+        ok(on.all && on.n >= 8 && !on.lap.length && !on.open, `14 the controls are all on the screen and none sits on another, and no guide opened by itself (${on.n} buttons${on.lap.length ? ', ' + on.lap.join(' ') : ''})`);
+        ok(on.desk ? /Q/.test(on.keys) && ['F', 'C', 'R', 'X', 'J', 'K', 'L', 'Shift', 'Space'].every((k) => on.keys.includes(k)) : on.stick === true, on.desk ? `14 the key is on every control (${on.keys})` : `14 and the stick says it can sprint, whole (${on.stick})`);
+        const g = await o.page.evaluate(async () => { const l = window.RTF_POSS_UI.live(), fr = () => new Promise((q) => requestAnimationFrame(q)), P = window.RTF_POSSESSION; document.querySelector('.ps-q').click(); await fr(); const c0 = l.st.clock, open = !document.querySelector('.ps-guide').hidden, t = document.querySelector('.ps-guide').textContent; for (let i = 0; i < 20; i++) await fr(); const c1 = l.st.clock; document.querySelector('.ps-guide button').click(); for (let i = 0; i < 20; i++) await fr(); return { open, same: c0 === c1, on: l.st.clock < c1 || !!l.st.end, shut: document.querySelector('.ps-guide').hidden, names: Object.values(P.padOf(l.st)).every((id) => t.includes(P.MOVE_NAME[id])) }; });
+        ok(g.open && g.same && g.shut && g.on && g.names, `14 the guide is behind the ?, stops the clock while it is up, and names every move (${JSON.stringify(g)})`);
+      }
+      await o.ctx.close();
+    }
     /* the stick answers at once: one push, and he is moving inside two frames */
     {
       const o = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG' });
@@ -1811,6 +1873,9 @@ async function possessions() {
     await o2.page.waitForSelector('.ps', { timeout: 30000 });
     await waitPlay(o2.page);
     const run = await o2.page.evaluate(() => new Promise((done) => {
+      /* nobody plays this one: the man on you keeps his hands down, or one time in
+         ten he has the ball before the clock is late (2026-12-24, the reach) */
+      window.RTF_POSS_UI.live().st.reachAt = 99;
       const l = window.RTF_POSS_UI.live(), S = window.RTF_SOUND; let first = null, late = null, w0 = performance.now();
       const look = () => { const c = l.st.clock, b = S.live().bed; if (first == null && l.phase() === 'play') first = { c, b }; if (c < 1 && l.phase() === 'play') late = { c, b }; if (l.phase() !== 'play' || c < 0.6 || performance.now() - w0 > 30000) return done({ first, late, end: l.st.end && l.st.end.kind }); requestAnimationFrame(look); };
       requestAnimationFrame(look);
