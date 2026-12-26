@@ -462,6 +462,8 @@ fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, s
   one set of points), and the sky one. Measured on a wide screen: 84 for a new pub, 94 mid, 106 for the widest at
   level 10 and 115 with that one furnished and staffed.
 - The Look panel goes inside, because you pick clothes by looking at yourself.
+- A PUB LEFT WITH A GLASS UNDER THE TAP still has the street for its home and you in its Look panel: the pour is never drawn while the page has its own camera (`ui.movie`).
+  It is there again in the first frame back in.
 
 ## The next view is ready before you are taken to it
 
@@ -477,7 +479,8 @@ transitions so it doesn't feel glitchy". The first pour built some thirty shader
 - The change is one move: the camera drops as the room goes dark (`#dip`, faded by the browser), and the other view comes up out of it. Reduced motion keeps the fade and drops the camera move.
 - `#pour` fades and never slides. Its title is placed by the screen, and a parent with a `transform` carries it to the wrong end.
 - THE SAME GOES FOR ANYTHING NEW IN THE ROOM: a pictures' renderer waits for its shaders (`made` in `snap.js`), the shine comes off all at once when its plain twins are made (`lite`),
-  and a bought thing with a lamp in it is let in when the room's shaders for one lamp more are there (`brighter`). Knocking out a wall still builds them at once.
+  and a bought thing with a lamp in it is let in when the room's shaders for one lamp more are there (`brighter`). `lite` looks again for anything new (the pour's file, a new bottle) before the shine
+  goes. One shader taken in is something done, so a slow phone is waited for and not sent into a pour that is half made. Knocking out a wall still builds them at once.
 
 ## What is in the glass
 
@@ -862,6 +865,8 @@ The owner said yes to selling the rest of the hair, hats, tops, coats and glasse
 on the shop's Look page, `CONFIG.wardrobe` has the pieces and the four prices (`WEAR`), and `bar/test/wardrobe.test.mjs` holds each rule. Keep true:
 
 - THE COMMAND IS `wear`, as it was. It takes the price the first time and puts the piece on, and it is free for good after. A feat's piece and a gift's are never sold.
+- WHAT IS YOURS GOES ON AT ANY HOUR (the owner, 2026-12-25), in the middle of a night too. Buying waits: before you open, or after close. It changes how you look and
+  no rule, so it needed no new `S.rules`: no older log holds a `wear` the sim had taken mid-night.
 - A RACK IS UP ONLY ONCE EVERY PICTURE ON IT IS MADE AND READ. Until then the rack before it stays. Putting something on changes words, never a
   picture. `snap.ready` makes pictures by name, and the first rack's are made while the home is idle.
 - It loads late and costs the start nothing but its rows in `config.js`. New pieces are rows there: a number for a shape in `figure.js`, or a name in `PATTERN`.

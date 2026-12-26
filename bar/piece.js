@@ -1,7 +1,7 @@
 /* Run The Pub: one piece's own page in the shop, and what stands where along the back wall. Its own file because nobody furnishes in the first
  * seconds: `main.js` asks for it with the Staff page. `lent` is the night (never kept, it changes) and the page's own rows and pictures. */
-import { finishOf, liveMap, NAME_MAX } from './sim.js?v=110';
-import { canSpot } from './map.js?v=52';
+import { finishOf, liveMap, NAME_MAX } from './sim.js?v=111';
+import { canSpot } from './map.js?v=53';
 
 export function createPieces(lent) {
   const { CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE } = lent;
