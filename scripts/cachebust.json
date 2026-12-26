@@ -2929,8 +2929,8 @@
       "sha": "304679a667efd2fb"
     },
     "/hoops/possession.js": {
-      "v": "18",
-      "sha": "531866a000dfdce7"
+      "v": "19",
+      "sha": "52ea07a33c1d90c6"
     },
     "plays.js": {
       "v": "5",
@@ -2961,8 +2961,8 @@
       "sha": "8a3d8be722b02202"
     },
     "/hoops/possession-ui.js": {
-      "v": "37",
-      "sha": "0c516fac638e8e5d"
+      "v": "38",
+      "sha": "398160dd6d370db1"
     },
     "ui.js": {
       "v": "7",
@@ -3495,12 +3495,12 @@
       "sha": "814d6471760c59b4"
     },
     "career.js": {
-      "v": "91",
-      "sha": "b4dca09e760d1252"
+      "v": "92",
+      "sha": "aa25b0adbf491de9"
     },
     "possession.js": {
-      "v": "18",
-      "sha": "531866a000dfdce7"
+      "v": "19",
+      "sha": "52ea07a33c1d90c6"
     },
     "baller.js": {
       "v": "38",
@@ -3591,8 +3591,8 @@
       "sha": "bca9a921c239bc6f"
     },
     "possession-ui.js": {
-      "v": "37",
-      "sha": "0c516fac638e8e5d"
+      "v": "38",
+      "sha": "398160dd6d370db1"
     },
     "ticker.js": {
       "v": "5",
