@@ -31,7 +31,7 @@ import * as THREE from 'three';
 import { P, FT } from './units.js?v=1';
 import { assetUrl } from './load.js?v=12';
 import { BASE, MOUND } from './inplay-plan.js?v=34';
-import { GFX, NOISE_GLSL, CONTACT } from './gfx.js?v=1';
+import { GFX, NOISE_GLSL, CONTACT } from './gfx.js?v=4';
 
 const MASK_FT = 120;        // the mask covers 120 x 120 ft centred on the plate
 const MASK_PX = 2048;
@@ -232,7 +232,7 @@ export function buildField(scene, tex, renderer) {
     uBlob: { value: CONTACT.v },
   };
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 });
-  if (GFX.lite) mat.defines = { GFX_LITE: '' };
+  mat.defines = { ...(GFX.lite ? { GFX_LITE: '' } : {}), ...(GFX.fine ? { GFX_FINE: '' } : {}) };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -385,7 +385,7 @@ export function buildField(scene, tex, renderer) {
         diffuseColor.rgb *= col;
         vec3 gn = texture2D(grassN, guv).xyz * 2.0 - 1.0;
         vec3 dn = texture2D(dirtN, duv).xyz * 2.0 - 1.0;
-        #ifndef GFX_LITE
+        #ifdef GFX_FINE
         {
           // near the lens the ground has relief of its own: clods and cleat pocks in the clay, the blades'
           // lean in the turf (slopes of the same noise, gone before a pixel is wider than they are)

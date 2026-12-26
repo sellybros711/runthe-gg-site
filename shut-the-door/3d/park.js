@@ -2,11 +2,11 @@
  * Shared by the game (stage.js) and the lab (lab/scene.js).
  */
 import * as THREE from 'three';
-import { buildField } from './field.js?v=27';
-import { buildStands } from './stands.js?v=37';
+import { buildField } from './field.js?v=28';
+import { buildStands } from './stands.js?v=38';
 import { P, FT, smooth } from './units.js?v=1';
-import { crowdLight } from './crowd.js?v=13';
-import { classify, sky, SKY, LIGHT, MOOD, onMood } from './gfx.js?v=1';
+import { crowdLight } from './crowd.js?v=14';
+import { classify, sky, SKY, LIGHT, MOOD, onMood } from './gfx.js?v=4';
 
 export function makeRenderer(canvas, maxDpr = 2) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -60,17 +60,20 @@ function addSun(scene, renderer) {
   sun.shadow.normalBias = 0.02;
   sun.shadow.radius = 3;
   // a second light with no shadow: by day the ground's warm bounce into the shade, at night the other bank
-  const fill = new THREE.DirectionalLight(0xffe9cf, 0.5);
-  fill.target.position.set(0, 0, -0.6);
+  // (a hemisphere light turned to face where the fill comes from, its far side black: a soft wrapped
+  // light with no highlight of its own, a few operations a pixel where a second directional light cost
+  // the whole lit shader again on every pixel, 7% of the set's frame and 20% of the broadcast's, round 2.
+  // The sky's hemisphere goes in first: the bodies' rim reads the first one's colour, gfx.js)
   const hemi = new THREE.HemisphereLight(0xbcd2ff, 0x5a4a35, 0.45);
-  scene.add(sun, sun.target, fill, fill.target, hemi);
+  const fill = new THREE.HemisphereLight(0xffe9cf, 0x000000, 0.5);
+  scene.add(sun, sun.target, hemi, fill);
   // (the sky's fill, a little up with the filmic curve: its toe is deeper, and a shade must never go to black)
   onMood((night) => {
     const key = night ? NIGHT.key : d, fd = night ? NIGHT.fill : new THREE.Vector3(-d.x, 0.35, -d.z).normalize();
     sun.position.copy(key).multiplyScalar(40);
     sun.color.set(night ? 0xf4f7ff : 0xffdcb8); sun.intensity = night ? 3.4 : 5.0;
-    fill.position.copy(fd).multiplyScalar(40);
-    fill.color.set(night ? 0xf1f5ff : 0xffe9cf); fill.intensity = night ? 2.1 : 0.5;
+    fill.position.copy(fd);
+    fill.color.set(night ? 0xf1f5ff : 0xffe9cf); fill.intensity = night ? 2.3 : 0.5;
     hemi.color.set(night ? 0xa9b8dc : 0xbcd2ff); hemi.groundColor.set(night ? 0x26301f : 0x5a4a35); hemi.intensity = night ? 0.24 : 0.45;
     LIGHT.dir.copy(key);
     LIGHT.tails = night ? [[key.clone(), 0.62], [fd.clone(), 0.42]] : [[key.clone(), 1]];

@@ -302,7 +302,7 @@ function material(blur, crop, lod, face) {
     the plate). lod: far fans dissolve into the seats' painted crowd (LOD). chest: the figures from the waist up (where no seat backs stand in front to hide the
     legs, a whole seated figure reads as standing). lift: metres from the floor to the quad's foot.
     Returns a group. */
-export function buildCrowd(spots, { sectors = 1, blur = 0, lift = 0, chest = false, lod = false, face = false } = {}) {
+export function buildCrowd(spots, { sectors = 1, blur = 0, lift = 0, chest = false, lod = false, face = false, depth = 0 } = {}) {
   const group = new THREE.Group();
   group.name = 'crowd';
   const crop = chest ? (WAIST + 2) / CH : 1, h = FAN.h * crop;
@@ -319,20 +319,27 @@ export function buildCrowd(spots, { sectors = 1, blur = 0, lift = 0, chest = fal
   // of the same quads costs it nearly nothing, and a phone's GPU the same either way.
   for (const list of by) {
     if (!list.length) continue;
-    const n = list.length, pos = new Float32Array(n * 12), uv = new Float32Array(n * 8), cen = new Float32Array(n * 12);
-    const yaw = new Float32Array(n * 4), fid = new Float32Array(n * 4), idx = new Uint32Array(n * 6);
+    // depth (metres): a fan is not a flat card but one bent round him, four columns across, the outer two
+    // set back by depth and his head's row leaned a little toward the field. So a row has thickness as
+    // the pitcher's head moves through the delivery, a shoulder turns away from the light, and a fan in
+    // front covers the one behind as a body does. Twice the vertices, the same pixels. 0: the flat card.
+    const COLS_ = depth > 0 ? [-1, -0.36, 0.36, 1] : [-1, 1], NC = COLS_.length, NV = NC * 2, NT = (NC - 1) * 6;
+    const n = list.length, pos = new Float32Array(n * NV * 3), uv = new Float32Array(n * NV * 2), cen = new Float32Array(n * NV * 3);
+    const yaw = new Float32Array(n * NV), fid = new Float32Array(n * NV), idx = new Uint32Array(n * NT);
     list.forEach((p, i) => {
       const s = p.s || 1, cx = p.x, cy = p.y + lift * s + (h * s) / 2, cz = p.z;
       const ax = Math.cos(p.yaw), az = -Math.sin(p.yaw), hw = (FAN.w * s) / 2, hh = (h * s) / 2;
-      const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-      corners.forEach(([u, v], c) => {
-        const o = i * 4 + c;
-        pos.set([cx + ax * hw * u, cy + hh * v, cz + az * hw * u], o * 3);
+      const nx = Math.sin(p.yaw), nz = Math.cos(p.yaw);   // the way he faces
+      let o = i * NV;
+      for (const v of [-1, 1]) for (const u of COLS_) {
+        const back = depth * s * (Math.abs(u) === 1 ? 1 : 0) - depth * s * 0.45 * (v > 0 ? 1 : 0);
+        pos.set([cx + ax * hw * u - nx * back, cy + hh * v, cz + az * hw * u - nz * back], o * 3);
         uv.set([(u + 1) / 2, (v + 1) / 2], o * 2);
         cen.set([cx, cy, cz], o * 3);
         yaw[o] = p.yaw; fid[o] = p.id;
-      });
-      idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
+        o++;
+      }
+      for (let c = 0; c < NC - 1; c++) { const a0 = i * NV + c, b0 = a0 + 1, c0 = a0 + NC, d0 = c0 + 1; idx.set([a0, b0, d0, a0, d0, c0], i * NT + c * 6); }
     });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));

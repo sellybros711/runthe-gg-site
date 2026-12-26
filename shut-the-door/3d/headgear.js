@@ -16,6 +16,7 @@
  * (wornShade) to darken the skin where the shell meets it and under the brim.
  */
 import * as THREE from 'three';
+import { oneMesh } from './gfx.js?v=4';
 
 const NP = 96, NT = 72;                 // the map: phi bins over a turn, theta bins over a half turn
 const TAU = Math.PI * 2, D = Math.PI / 180;
@@ -184,6 +185,19 @@ export function wornShell(head, edge, opts) {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    // the surface closes on itself down the back of the head (the first and last column are one line)
+    // and at the crown (the first row is one point): the normals there are made one, or the gloss shows
+    // the join as a crease down the back of a helmet and a star on its top
+    const nr = g.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3();
+    for (let j = 0; j <= ST; j++) {
+      const i0 = j * (SP + 1), i1 = i0 + SP;
+      a.fromBufferAttribute(nr, i0).add(b.fromBufferAttribute(nr, i1)).normalize();
+      nr.setXYZ(i0, a.x, a.y, a.z); nr.setXYZ(i1, a.x, a.y, a.z);
+    }
+    a.set(0, 0, 0);
+    for (let i = 0; i <= SP; i++) a.add(b.fromBufferAttribute(nr, i));
+    a.normalize();
+    for (let i = 0; i <= SP; i++) nr.setXYZ(i, a.x, a.y, a.z);
     return g;
   };
   const group = new THREE.Group();
@@ -208,7 +222,8 @@ export function wornShell(head, edge, opts) {
   }
   const rg = new THREE.BufferGeometry();
   rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setIndex(idx); rg.computeVertexNormals();
-  const rimMat = opts.mat.clone(); rimMat.side = THREE.DoubleSide;
+  // (the rolled edge: the shell's own material, or an edge trim of its own, opts.rimMat)
+  const rimMat = opts.rimMat || opts.mat.clone(); rimMat.side = THREE.DoubleSide;
   const rim = new THREE.Mesh(rg, rimMat);
   for (const m of [shellMesh, padMesh, rim]) { m.castShadow = true; m.receiveShadow = true; group.add(m); }
   // what rests on the head: the padding's vertices (not the pole, not the very edge)
@@ -381,9 +396,18 @@ function thickSheet(S, inward, NU, NV) {
     vents over the crown, a short stiff bill, and when jaw is set the jaw guard on the flap. */
 export function battingHelmet(head, color, flapSide, opts = {}) {
   const L = landmarks(head);
-  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08 });
+  // a hard shell under a clear coat: its own colour deep, the sun a tight highlight on it. The sky's
+  // reflection is held down (envMapIntensity): at full strength a red helmet read as pink plastic
+  // (the owner, 2026-12-25: "the helmet looks off and unrealistic"), and its edge light is low (userData.rim)
+  // (a satin finish, as most big league helmets are now: a full mirror gloss turned every face seen edge
+  // on, the bill's top above all, to the sky's white)
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.4, clearcoat: 0.65, clearcoatRoughness: 0.22, envMapIntensity: 0.38 });
+  mat.userData.rim = 0.35;
   const padMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.95 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.9 });
+  // the black rubber bead a helmet's edge is finished with, all the way round the rim
+  const trim = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.55 });
+  trim.userData.rim = 0.3;
   // the rim's height round the head: 9 mm over the brows at the front, down to just under the ear's
   // middle at the back (over the occipital bulge); the flap side down over the ear to the jaw
   // hinge, the other side up round the top of the ear
@@ -397,38 +421,51 @@ export function battingHelmet(head, color, flapSide, opts = {}) {
     return y;
   });
   const front = edge(0);
-  const sh = wornShell(head, edge, { mat, padMat, thick: 0.015, smooth: 120 });
+  // (11 mm from the padding's face to the outside: a shell and its liner. 15 stood the dome off the head)
+  const sh = wornShell(head, edge, { mat, padMat, rimMat: trim, thick: 0.011, roll: 0.0032, smooth: 120 });
   const g = sh.group;
   const onOuter = (ph, th, lift = 0.0006) => { const q = sh.outer(ph, th); return q.addScaledVector(q.clone().normalize(), lift); };
   // vents: dark slots lying on the crown (two over the brow, two behind, one each side at the back)
+  const slots = [], lips = [];
   for (const [phDeg, thK, len, wid] of [[-14, 0.32, 0.034, 0.008], [14, 0.32, 0.034, 0.008], [-24, 0.72, 0.03, 0.007], [24, 0.72, 0.03, 0.007], [-160, 0.62, 0.026, 0.007], [160, 0.62, 0.026, 0.007]]) {
     const ph = phDeg * D, th = front * thK;
     const at = onOuter(ph, th), ahead = onOuter(ph, th - 0.05);
     const n = at.clone().normalize(), along = ahead.sub(at).normalize();
     const side = new THREE.Vector3().crossVectors(n, along).normalize();
     const v = new THREE.Mesh(new THREE.CircleGeometry(1, 16), dark);
-    v.matrix.makeBasis(side.multiplyScalar(wid / 2), along.multiplyScalar(len / 2), n).setPosition(at);
+    v.matrix.makeBasis(side.clone().multiplyScalar(wid / 2), along.clone().multiplyScalar(len / 2), n).setPosition(at);
     v.matrixAutoUpdate = false;
-    g.add(v);
+    slots.push(v);
+    // (its molded lip: a raised ring round the slot in the shell's own gloss, so it is a hole, not a mark)
+    const lipV = new THREE.Mesh(new THREE.TorusGeometry(1, 0.16, 5, 20), mat);
+    lipV.matrix.makeBasis(side.clone().multiplyScalar(wid / 2 + 0.0012), along.clone().multiplyScalar(len / 2 + 0.0012), n.clone().multiplyScalar(0.004)).setPosition(at);
+    lipV.matrixAutoUpdate = false;
+    lips.push(lipV);
   }
   // the ear hole in the flap
   const ePh = (flapSide < 0 ? -1 : 1) * L.earPh;
   const hp = onOuter(ePh, thetaAtY(head, ePh, L.earY), 0.0008);
   const hole = new THREE.Mesh(new THREE.CircleGeometry(0.0095, 16), dark);
-  hole.position.copy(hp); hole.lookAt(hp.clone().add(hp.clone().normalize())); g.add(hole);
+  hole.position.copy(hp); hole.lookAt(hp.clone().add(hp.clone().normalize()));
+  // (every slot and the ear hole one mesh, every lip another: two draws where there were thirteen)
+  slots.push(hole);
+  g.add(oneMesh(slots, dark), oneMesh(lips, mat));
   // the bill: a stiff molded visor from the shell's front edge, a little down, the sides curving
   // down with the shell, 6 mm thick, dark underneath (it was a thin plate with a ragged edge)
   {
-    const PH = 52 * D, T = 0.006, droop = 17 * D;
+    // (round 3: 5.2 cm at its middle and 12 degrees down, as a real one, where 4 cm at 17 read as a shelf
+    // over his eyes; it leaves the shell a little above the rim, so its top runs out of the dome, and it
+    // thins from 4.5 mm at the shell to 2 at its edge, the edge itself rounded by the trim's bead)
+    const PH = 54 * D, T = 0.0045, droop = 12 * D;
     const S = (u, v) => {
       const ph = -PH + 2 * PH * u, c = Math.cos(ph / PH * Math.PI / 2);
-      const base = sh.outer(ph, edge(ph) - 0.02).multiplyScalar(0.99);
-      const len = 0.004 + 0.04 * Math.pow(c, 0.9);
+      const base = sh.outer(ph, edge(ph) - 0.05).multiplyScalar(0.992);
+      const len = 0.004 + 0.052 * Math.pow(c, 0.8);
       const out = new THREE.Vector3(Math.sin(ph) * Math.cos(droop), -Math.sin(droop) - 0.35 * (1 - c), Math.cos(ph) * Math.cos(droop)).normalize();
-      return base.addScaledVector(out, len * v).add(new THREE.Vector3(0, -0.008 * v * v, 0));
+      return base.addScaledVector(out, len * v).add(new THREE.Vector3(0, -0.006 * v * v, 0));
     };
-    const B = thickSheet(S, () => new THREE.Vector3(0, -T, 0), 40, 6);
-    const top = new THREE.Mesh(B.outer, mat), under = new THREE.Mesh(B.inner, dark), lip = new THREE.Mesh(B.walls, mat);
+    const B = thickSheet(S, (u, v) => new THREE.Vector3(0, -T * (1 - 0.58 * v), 0), 40, 8);
+    const top = new THREE.Mesh(B.outer, mat), under = new THREE.Mesh(B.inner, dark), lip = new THREE.Mesh(B.walls, trim);
     for (const m of [top, under, lip]) { m.name = 'bill'; m.castShadow = true; g.add(m); }
   }
   if (opts.jaw) {
@@ -616,9 +653,12 @@ function faceCage(head, L, metal, padMat, opts) {
     frame on the face, a throat guard hanging from the chin bar. */
 export function catcherHelmet(head, color) {
   const L = landmarks(head);
-  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.15 });
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.07, envMapIntensity: 0.55 });
+  mat.userData.rim = 0.4;
   const padMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.95 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.45, metalness: 0.6 });
+  // (the cage: powder coated steel, a dull sheen on each bar)
+  const metal = new THREE.MeshStandardMaterial({ color: 0x1c1c1f, roughness: 0.38, metalness: 0.75, envMapIntensity: 0.8 });
+  metal.userData.rim = 0.25;
   // open at the face (to 6 mm over the brows), down past the ears to the jaw at the sides
   const sstep = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   // (at the back it comes up to the ear's middle, clear of the nape as the head tips back)
@@ -647,7 +687,12 @@ export function catcherHelmet(head, color) {
     the crown on the head (higher at the front panels), a curved brim. */
 export function cap(head, color, opts = {}) {
   const L = landmarks(head);
-  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.85, sheen: 1, sheenRoughness: 0.7, sheenColor: new THREE.Color(color).multiplyScalar(0.5) });
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.85, sheen: 1, sheenRoughness: 0.7, sheenColor: new THREE.Color(color).multiplyScalar(0.5), envMapIntensity: 0.4 });
+  mat.userData.rim = 0.2;
+  // the bill's own cloth: no sheen and next to no edge light. Seen along its flat top the sheen and the
+  // rim lit the whole bill grey (round 2)
+  const billMat = new THREE.MeshStandardMaterial({ color, roughness: 0.92, envMapIntensity: 0.25 });
+  billMat.userData.rim = 0.05;
   const padMat = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.95 });
   // the band: at the hair line 3 cm over the brows at the front, level round the head over the ears,
   // a little lower at the back
@@ -684,7 +729,9 @@ export function cap(head, color, opts = {}) {
     pts.push([base, tip]);
     under.push([base.clone().add(new THREE.Vector3(0, -0.003, 0)), tip.clone().add(new THREE.Vector3(0, -0.003, 0))]);
   }
-  g.add(strip(pts, mat), strip(under, new THREE.MeshStandardMaterial({ color: 0x1a2228, roughness: 0.9 })));
+  const underMat = new THREE.MeshStandardMaterial({ color: 0x1a2228, roughness: 0.9, envMapIntensity: 0.25 });
+  underMat.userData.rim = 0.05;
+  g.add(strip(pts, billMat), strip(under, underMat));
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   g.userData.fit = sh.fit;
   g.userData.edge = edge;

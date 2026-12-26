@@ -2,7 +2,7 @@
    mitt, the ball. Each is modelled facing +z (the way a body faces in its bind pose), sized in
    metres. The headgear is built for each head in headgear.js. */
 import * as THREE from 'three';
-import { grainTexture } from './gfx.js?v=1';
+import { grainTexture, oneMesh } from './gfx.js?v=4';
 
 const IN = 0.0254;
 
@@ -26,7 +26,7 @@ function grain() {
 
 export function bat(woodMap) {
   // a 34 inch maple bat: knob, 0.95 in handle, taper, 2.6 in barrel, cupped end
-  const prof = [[0, 0], [0.62, 0], [0.66, 0.15], [0.56, 0.32], [0.47, 0.42], [0.47, 9], [0.5, 13], [0.62, 17], [0.9, 21], [1.18, 24],
+  const prof = [[0, 0], [0.62, 0], [0.66, 0.15], [0.56, 0.32], [0.47, 0.42], [0.47, 9], [0.48, 10.5], [0.49, 12], [0.5, 13], [0.53, 14.5], [0.57, 16], [0.62, 17], [0.68, 18], [0.9, 21], [1.0, 22], [1.03, 22.4], [1.07, 22.8], [1.18, 24],
     [1.28, 27], [1.3, 31], [1.3, 33.4], [1.2, 33.85], [0.9, 34], [0, 34]].map(([r, y]) => new THREE.Vector2(r * IN, y * IN));
   const g = new THREE.LatheGeometry(prof, 24);
   const m = new THREE.MeshPhysicalMaterial({ color: 0xc89a62, roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.25, map: woodMap ?? grain() });
@@ -36,8 +36,14 @@ export function bat(woodMap) {
   const col = new Float32Array(g.attributes.position.count * 3);
   for (let i = 0; i < g.attributes.position.count; i++) {
     const y = g.attributes.position.getY(i) / IN;
-    const c = y < 0.5 ? 0.25 : y < 9 ? 0.28 : y > 28 ? 0.62 : 1.0;
-    col[i * 3] = c; col[i * 3 + 1] = c * (y < 9 ? 0.95 : 1); col[i * 3 + 2] = c * (y < 9 ? 0.95 : 1);
+    let c = y < 0.5 ? 0.25 : y < 9 ? 0.28 : y > 28 ? 0.62 : 1.0, gk = 1, bk = 1;
+    if (y < 9) { gk = bk = 0.95; }
+    // pine tar: the dark, sticky smear a hitter works into the handle above his grip, heaviest at 14 in
+    // and thinning up the taper, never past the 18 in the rules allow
+    if (y >= 9 && y <= 18) { const k = Math.exp(-(((y - 13.5) / 3.2) ** 2)) * 0.62; c *= 1 - k; gk = 1 - 0.18 * k; bk = 1 - 0.36 * k; }
+    // the burned ring of the maker's band round the barrel (a line, no mark)
+    if (Math.abs(y - 22.4) < 0.45) c *= 0.5;
+    col[i * 3] = c; col[i * 3 + 1] = c * gk; col[i * 3 + 2] = c * bk;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   m.vertexColors = true;
@@ -71,8 +77,8 @@ export function shinGuard(color, len) {
     setupCatcher), so the protector folds with his trunk in the crouch instead of standing off it as
     one board. Returns { mesh, h } (its height). */
 export function chestPad(color, w, h, n, i) {
-  const gr = grainTexture(90);
-  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.62, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x3a3a3a), normalMap: gr, normalScale: new THREE.Vector2(0.6, 0.6) });
+  const gr = grainTexture(34);
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.62, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x3a3a3a), normalMap: gr, normalScale: new THREE.Vector2(0.28, 0.28) });   // (finer and stronger, it sparkled white: each bump a highlight a pixel wide)
   const bh = h / n + 0.008;   // each pad laps a little over the one below, as hinged pads do
   // the outline narrows toward the belly; the top band is scooped for the throat
   const u = (i + 0.5) / n, bw = w * (0.98 - 0.16 * u * u), r = Math.min(0.03, bh * 0.45);
@@ -120,8 +126,11 @@ export function mitt(leatherMap, leatherNormal) {
     if (z > 0) z -= 0.75 * Math.max(0, 1 - r2 * 1.25) * z;
     if (z < 0) z *= 0.6;
     pos.setXYZ(i, x * 0.14, y * 0.15, z * 0.075);
-    // the pocket darker, the rim lighter
-    const c = z > 0 && r2 < 0.62 ? 0.58 : 1.0;
+    // the pocket darker, the rim lighter; down the back the seams between the finger stalls, and the
+    // welt round the pocket where its halves are sewn
+    let c = z > 0 && r2 < 0.62 ? 0.58 : 1.0;
+    if (z <= 0 && y > -0.2) for (const sx of [-0.42, -0.02, 0.38]) if (Math.abs(x / (1 + 0.18 * y) - sx) < 0.035) c *= 0.55;
+    if (z > 0 && Math.abs(Math.sqrt(r2) - 0.8) < 0.035) c *= 0.7;
     col[i * 3] = c; col[i * 3 + 1] = c * 0.95; col[i * 3 + 2] = c * 0.9;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -129,7 +138,18 @@ export function mitt(leatherMap, leatherNormal) {
   g.add(new THREE.Mesh(geo, mat));
   // lacing along the rim
   const lace = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.006, 6, 48), new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.7 }));
-  lace.scale.set(1.05, 1.08, 1); lace.position.z = 0.02; g.add(lace);
+  lace.scale.set(1.05, 1.08, 1); lace.position.z = 0.02;
+  // the web between the thumb and the fingers: a small lattice of rawhide laces at the top corner, and
+  // the heel's lace along the bottom
+  const laceMat = lace.material, laces = [lace];
+  const webM = new THREE.Matrix4().makeRotationZ(-0.6).setPosition(0.082, 0.09, 0.03);
+  const put = (m) => { m.updateMatrix(); m.matrix.premultiply(webM); m.matrixAutoUpdate = false; laces.push(m); };
+  for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.07, 5), laceMat); b.rotation.z = Math.PI / 2; b.position.set(0, -0.027 + k * 0.018, 0); put(b); }
+  for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.066, 5), laceMat); b.position.set(-0.022 + k * 0.022, 0, 0.002); put(b); }
+  const heel = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.0045, 5, 20, Math.PI * 0.7), laceMat);
+  heel.rotation.z = Math.PI * 1.15; heel.position.set(0, -0.045, 0.012); laces.push(heel);
+  // (the rim's lace, the web and the heel's lace: one mesh)
+  g.add(oneMesh(laces, laceMat));
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }

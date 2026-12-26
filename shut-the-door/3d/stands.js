@@ -9,11 +9,11 @@
  */
 import * as THREE from 'three';
 import { FT } from './units.js?v=1';
-import { BACKSTOP_FT } from './field.js?v=27';
+import { BACKSTOP_FT } from './field.js?v=28';
 import { assetUrl } from './load.js?v=12';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildCrowd } from './crowd.js?v=13';
-import { NOISE_GLSL } from './gfx.js?v=1';
+import { buildCrowd } from './crowd.js?v=14';
+import { GFX, NOISE_GLSL } from './gfx.js?v=4';
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
@@ -145,7 +145,8 @@ export function buildStands(scene, tex, renderer) {
     const a = it.a + (rf() - 0.5) * 0.1 / it.rad, rr = it.rad + (rf() - 0.5) * 0.08;   // not quite in the middle of his seat
     fans.push({ x: Math.sin(a) * rr, y: it.y, z: -Math.cos(a) * rr, yaw: -a + (rf() - 0.5) * 0.3, s: 0.9 + rf() * 0.2 });
   }
-  bowl.add(buildCrowd(fans, { sectors: 1, blur: 1.5, lift: 0.02 }));
+  // (each fan a bent card with real depth, crowd.js: behind the plate they are large in the pitcher's view)
+  bowl.add(buildCrowd(fans, { sectors: 1, blur: 1.5, lift: 0.02, depth: GFX.lite ? 0 : 0.1 }));
   group.userData.tick = () => {};
   return group;
 }

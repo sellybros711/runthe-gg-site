@@ -19,14 +19,14 @@
  */
 import * as THREE from 'three';
 import { preload } from '../3d/load.js?v=12';
-import { makeRenderer, buildPark, lightFrom, pitcherEye, SUN } from '../3d/park.js?v=36';
-import { People } from '../3d/people.js?v=70';
-import { Pitch } from '../3d/pitch.js?v=20';
-import { labPlay, motion, describe } from '../3d/play.js?v=28';
+import { makeRenderer, buildPark, lightFrom, pitcherEye, SUN } from '../3d/park.js?v=37';
+import { People } from '../3d/people.js?v=71';
+import { Pitch } from '../3d/pitch.js?v=21';
+import { labPlay, motion, describe } from '../3d/play.js?v=29';
 import { FT, P, smooth } from '../3d/units.js?v=1';
-import { InPlay } from '../3d/inplay.js?v=83';
-import { crowdClock } from '../3d/crowd.js?v=13';
-import { TIERS, TEST_TIER, Post, setMood, isNight } from '../3d/gfx.js?v=1';
+import { InPlay } from '../3d/inplay.js?v=84';
+import { crowdClock } from '../3d/crowd.js?v=14';
+import { TIERS, TEST_TIER, Post, setMood, isNight } from '../3d/gfx.js?v=4';
 
 const Q = new URLSearchParams(location.search);
 const MODE = Q.get('take') === '1' ? 'take' : 'swing';   // kept for the checks' URLs (take=1)

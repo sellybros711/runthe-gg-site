@@ -1,7 +1,7 @@
 /* Materials for the people: skin with a wrapped (subsurface-like) falloff, cloth with sheen,
    wet eyes. The glTF carries the maps; these replace the plain materials it loads with. */
 import * as THREE from 'three';
-import { figure, foldsTexture, faceTexture, FACE_RECT, BUMP_GLSL } from './gfx.js?v=1';
+import { figure, foldsTexture, faceTexture, FACE_RECT, BUMP_GLSL } from './gfx.js?v=4';
 
 const SKIN_CHUNK = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
   'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
@@ -247,12 +247,15 @@ export function uniform(src, colors, opts = {}) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vUvU;\nuniform mat3 uMaskT;\nvarying vec3 vWordP, vWordN;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvU = (uMaskT * vec3(uv, 1.0)).xy;\nvWordP = position; vWordN = normal;');
+      .replace('#include <common>', '#include <common>\nvarying vec2 vUvU;\nuniform mat3 uMaskT;\nvarying vec3 vWordP, vWordN;\n#ifdef USE_COLLAR\nattribute float aCollar; varying float vCollar;\n#endif')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvUvU = (uMaskT * vec3(uv, 1.0)).xy;\nvWordP = position; vWordN = normal;\n#ifdef USE_COLLAR\nvCollar = aCollar;\n#endif');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec2 vUvU;
         varying vec3 vWordP, vWordN;
+        #ifdef USE_COLLAR
+        varying float vCollar;
+        #endif
         uniform sampler2D uMask, uNumber, uWeave, uWords, uFront;
         uniform vec3 uBase, uTrim, uStripe, uSlot, uNumberColor, uWordCol, uFrontCol, uFrontLine;
         uniform vec4 uWordBox, uFrontBox;
@@ -276,6 +279,15 @@ export function uniform(src, colors, opts = {}) {
           float pipe = 1.0 - smoothstep(0.55 - pw, 0.55 + pw, abs(abs(px_) - 3.1));
           mk.r = mix(mk.r, pipe, zone);
         }
+        #ifdef USE_COLLAR
+        {
+          // the collar's trim: a band along the jersey's own open edge at the neck (people.js collarOf),
+          // a pixel sharp, in place of the mask's soft pixels anywhere near it
+          float cpx = max(fwidth(vCollar), 1e-4);
+          float band = 1.0 - smoothstep(0.02 - cpx, 0.02 + cpx, vCollar);
+          mk.r = mix(mk.r, band, 1.0 - smoothstep(0.11, 0.15, vCollar));
+        }
+        #endif
         vec3 col = uBase;
         col = mix(col, uStripe, mk.g);
         col = mix(col, uSlot, mk.b);
@@ -319,6 +331,7 @@ export function uniform(src, colors, opts = {}) {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = clamp(roughnessFactor + (gfxWv - 0.5) * 0.2 - (gfxFold.b - 0.5) * 0.08, 0.3, 1.0);`);
   };
+  if (opts.collar) m.defines = { ...(m.defines || {}), USE_COLLAR: '' };
   m.customProgramCacheKey = () => 'uniform';
   // cloth lets a little of the sun through from behind
   return figure(m, { rim: 1, thin: opts.thin ?? 0.45 });

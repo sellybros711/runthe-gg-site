@@ -20,6 +20,7 @@
  * devices draw the same folds, clouds and grass.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const TIERS = [
   { dpr: 2, shadow: 2048, post: 2 },
@@ -32,7 +33,7 @@ export const TIERS = [
    were, no post chain (it is held by the lab's stills instead: a software frame is slow enough) */
 export const TEST_TIER = { dpr: 2, shadow: 2048, post: 0 };
 /* smooth: how many of the set's three bodies take the finer surface (smoothGeometry; the batter first) */
-export const GFX = { cls: 'desktop', cap: 0, start: 0, lite: false, float: true, gpu: '', known: false, smooth: 0 };
+export const GFX = { cls: 'desktop', cap: 0, start: 0, lite: false, float: true, gpu: '', known: false, smooth: 0, fine: false };
 
 /** What this device can afford. Read once, from the first renderer. */
 export function classify(renderer) {
@@ -61,6 +62,10 @@ export function classify(renderer) {
   else { cls = 'desktop'; start = 0; }
   if (!GFX.float) start = Math.max(start, 3);
   GFX.cls = cls; GFX.start = start; GFX.cap = start; GFX.lite = lite;
+  // (fine: the detail only a desktop pays for, the ground's own relief near the lens. Measured on the
+  // software renderer it was most of what rounds 2 and 3 added to the set's frame, so no phone takes it)
+  GFX.fine = cls === 'desktop' || cls === 'desktop-low';
+  try { if (/[?&]fine=1/.test(location.search)) GFX.fine = true; } catch (e) { /* no page */ }
   // (a software renderer keeps the bodies as they were: the checks measure those, and skin them on the CPU)
   GFX.smooth = cls === 'desktop' ? 3 : cls === 'desktop-low' || cls === 'phone-high' ? 1 : 0;
   // (a measurement can force it: the lab's ?smooth=0..3, or window.STD_GFX_SMOOTH on any page, as STD_STAGE_TIER does a tier)
@@ -309,6 +314,23 @@ export function figure(m, opts = {}) {
   return m;
 }
 
+/** Several small rigid pieces of one material as one mesh, one draw: each piece's own placing baked into
+    its vertices (position and normal only). A helmet's vents, a buckle's bars, a mitt's laces. */
+export function oneMesh(pieces, material) {
+  const gs = pieces.map((m) => {
+    if (m.matrixAutoUpdate) m.updateMatrix();
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    g.applyMatrix4(m.matrix);
+    m.geometry.dispose();
+    return g;
+  });
+  const out = new THREE.Mesh(mergeGeometries(gs), material);
+  for (const g of gs) g.dispose();
+  out.castShadow = true;
+  return out;
+}
+
 /** Every lit material under root that is not yet a body's: gear, pads, helmets, a bat. The glossy take a
     stronger rim than the dull. */
 export function figureAll(root, opts = {}) {
@@ -316,7 +338,8 @@ export function figureAll(root, opts = {}) {
     if (!o.isMesh || !o.material) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
       if (!m.isMeshStandardMaterial || (m.defines && 'GFX_FIGURE' in m.defines)) continue;
-      figure(m, { rim: opts.rim ?? (m.roughness < 0.5 ? 1.25 : 0.8) });
+      // (a material can say its own: userData.rim)
+      figure(m, { rim: m.userData.rim ?? opts.rim ?? (m.roughness < 0.5 ? 1.25 : 0.8) });
     }
   });
 }
@@ -490,8 +513,10 @@ export function shafts(scene, heads, aim, opts = {}) {
   for (const hd of heads) {
     ax.copy(aim).sub(hd).normalize();
     const L = Math.min(len, hd.distanceTo(aim) * 1.05);
-    for (let k = 0; k < 3; k++) {
-      side.crossVectors(ax, up).normalize().applyQuaternion(q.setFromAxisAngle(ax, (k * Math.PI) / 3));
+    // (three sheets where the device affords the overdraw, two elsewhere)
+    const NS = GFX.fine ? 3 : 2;
+    for (let k = 0; k < NS; k++) {
+      side.crossVectors(ax, up).normalize().applyQuaternion(q.setFromAxisAngle(ax, (k * Math.PI) / NS));
       const o = pos.length / 3;
       for (const [t, w] of [[0, w0], [1, w1]]) for (const sg of [-1, 1]) {
         a.copy(hd).addScaledVector(ax, t * L); b.copy(a).addScaledVector(side, sg * w * 0.5);

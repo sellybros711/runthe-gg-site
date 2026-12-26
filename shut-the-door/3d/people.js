@@ -6,13 +6,13 @@
  * are our own posing laid over each capture's idle, and the umpire's strike call is blended in.
  */
 import * as THREE from 'three';
-import * as M from './materials.js?v=12';
-import { CONTACT, GFX, figure, figureAll, smoothGeometry } from './gfx.js?v=1';
+import * as M from './materials.js?v=13';
+import { CONTACT, GFX, figure, figureAll, smoothGeometry, oneMesh } from './gfx.js?v=4';
 import { battingClub, clubNamed } from './clubs.js?v=9';
 import { capFor, frontFor, wornHome } from './uniforms.js?v=4';
-import * as G from './gear3d.js?v=8';
-import * as HG from './headgear.js?v=5';
-import { measureHead, wear, wornShade } from './headgear.js?v=5';
+import * as G from './gear3d.js?v=9';
+import * as HG from './headgear.js?v=6';
+import { measureHead, wear, wornShade } from './headgear.js?v=6';
 import { wpos, wquat, boneBox, attach, twoBoneIK, bendWorld, rotateWorld, aimBone } from './rig.js?v=1';
 import { P, FT, smooth, clamp01 } from './units.js?v=1';
 import { assetUrl } from './load.js?v=12';
@@ -157,6 +157,63 @@ function frontBox(geo, at) {
   return [cx - W / 2, cy - H / 2, W, H];
 }
 
+/** How far each of the jersey's vertices is from its collar, as a share of the jersey's height (the
+    attribute aCollar): the collar is the mesh's own open edge at the neck (edges one triangle uses,
+    vertices welded by place, high on the jersey and near its middle). The shader draws the collar's
+    trim as a band along that edge, where the trim mask's few soft pixels ran in drips (rounds 1 and 2).
+    Worked out once a geometry; false where the mesh has no open edge there (the mask stays). */
+function collarOf(geo) {
+  if (geo.userData.collar != null) return geo.userData.collar;
+  const P = geo.attributes.position, ix = geo.index;
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  const b = geo.boundingBox, bh = b.max.y - b.min.y, bw = b.max.x - b.min.x, cx = (b.min.x + b.max.x) / 2;
+  const weld = new Int32Array(P.count), at = new Map(); let nw = 0;
+  for (let i = 0; i < P.count; i++) { const k = `${P.getX(i)},${P.getY(i)},${P.getZ(i)}`; let w = at.get(k); if (w === undefined) { w = nw++; at.set(k, w); } weld[i] = w; }
+  const uses = new Map();
+  for (let t = 0; t < ix.count; t += 3) for (let e = 0; e < 3; e++) {
+    const a = weld[ix.getX(t + e)], c = weld[ix.getX(t + (e + 1) % 3)]; if (a === c) continue;
+    const k = a < c ? a * nw + c : c * nw + a; uses.set(k, (uses.get(k) || 0) + 1);
+  }
+  const first = new Int32Array(nw).fill(-1);
+  for (let i = 0; i < P.count; i++) if (first[weld[i]] < 0) first[weld[i]] = i;
+  const edge = new Set();
+  for (const [k, n] of uses) if (n === 1) { edge.add(Math.floor(k / nw)); edge.add(k % nw); }
+  const pts = [];
+  for (const w of edge) { const i = first[w], x = P.getX(i), y = P.getY(i); if (y > b.min.y + 0.74 * bh && Math.abs(x - cx) < 0.2 * bw) pts.push(x, y, P.getZ(i)); }
+  if (pts.length < 18) return (geo.userData.collar = false);
+  const d = new Float32Array(P.count);
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i); let m = Infinity;
+    for (let j = 0; j < pts.length; j += 3) { const q = (x - pts[j]) ** 2 + (y - pts[j + 1]) ** 2 + (z - pts[j + 2]) ** 2; if (q < m) m = q; }
+    d[i] = Math.min(1, Math.sqrt(m) / bh);
+  }
+  geo.setAttribute('aCollar', new THREE.BufferAttribute(d, 1));
+  return (geo.userData.collar = true);
+}
+
+/** His belt's buckle: a small plated frame with its prong, at the front of the belt (the belt mesh's
+    foremost vertex in the pose he is in, which is the bind pose at setup), riding the pelvis. The belt
+    was a plain black band. Returns the group, or null where he wears no belt. */
+function buckleOn(p) {
+  const belt = p.meshes.find((m) => m.userData.part === 'belt' && m.isSkinnedMesh);
+  if (!belt || !p.bones.pelvis) return null;
+  const v = new THREE.Vector3(), front = new THREE.Vector3(0, 0, -Infinity), n = belt.geometry.attributes.position.count;
+  let y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < n; i++) { belt.getVertexPosition(i, v).applyMatrix4(belt.matrixWorld); if (v.z > front.z) front.copy(v); }
+  for (let i = 0; i < n; i++) { belt.getVertexPosition(i, v).applyMatrix4(belt.matrixWorld); if (Math.abs(v.x - front.x) < 0.03 && v.z > front.z - 0.02) { y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } }
+  if (!Number.isFinite(front.z) || !(y1 > y0)) return null;
+  const h = Math.max(0.03, (y1 - y0) * 1.12), w = h * 1.25;
+  const plate = new THREE.MeshStandardMaterial({ color: 0xc8c4b8, roughness: 0.28, metalness: 0.9 });
+  const g = new THREE.Group();
+  const bars = [];
+  const bar = (bw, bh, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.005), plate); m.position.set(x, y, 0); bars.push(m); };
+  const t = h * 0.16;
+  bar(w, t, 0, h / 2 - t / 2); bar(w, t, 0, -h / 2 + t / 2); bar(t, h, -w / 2 + t / 2, 0); bar(t, h, w / 2 - t / 2, 0); bar(w * 0.55, t * 0.7, w * 0.1, 0);
+  g.add(oneMesh(bars, plate));
+  attach(p.bones.pelvis, g, new THREE.Matrix4().makeTranslation(0, (y0 + y1) / 2, front.z + 0.004));
+  return g;
+}
+
 /** The jersey's buttons [x, the top one's y, the gap to the next, radius], in the mesh's own units: down the
     middle of the front from under the words, five of them, each about 7 mm on a 6 ft body. */
 function buttonRun(geo) {
@@ -189,7 +246,7 @@ export function dress(p, kit, numberText, weave) {
       const front = jersey && kit.front && numberText
         ? { tex: M.frontNumberTexture(String(numberText), !!kit.front.outline), box: frontBox(o.geometry, kit.front.at), color: kit.front.color, outline: kit.front.outline }
         : null;
-      o.material = M.uniform(src, { base: kit.base, trim: kit.trim, stripe: kit.stripe, slot: kit.base }, { weave, words, front, buttons: jersey ? buttonRun(o.geometry) : null });
+      o.material = M.uniform(src, { base: kit.base, trim: kit.trim, stripe: kit.stripe, slot: kit.base }, { weave, words, front, buttons: jersey ? buttonRun(o.geometry) : null, collar: jersey && collarOf(o.geometry) });
     }
     else if (part === 'number') { o.material = M.numberMaterial(numberText, kit.number, kit.base, src); o.visible = !!numberText; }
     else if (part === 'socks') o.material = M.uniform(src, { base: kit.sock, trim: kit.sock, stripe: kit.sock, slot: kit.slot }, { weave });
@@ -676,6 +733,7 @@ export class People {
       b.helmet = null;
     }
     // (his bat goes too: a new one is made for each hitter; its wood map is shared and stays)
+    if (b.buckle) { b.buckle.parent && b.buckle.parent.remove(b.buckle); b.buckle.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); b.buckle = null; }
     if (b.bat) { this.scene.remove(b.bat); b.bat.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); b.bat = null; }
     for (const [bone, pos, q] of b.bind) { bone.position.copy(pos); bone.quaternion.copy(q); }
     b.root.position.set(0, 0, 0); b.root.rotation.set(0, 0, 0); b.root.scale.setScalar(1);
@@ -787,6 +845,7 @@ export class People {
     wornShade(b, b.helmet, b.helmet.userData.edge, { brim: b.helmet.userData.brim });
     b.bat = G.bat();
     this.scene.add(b.bat);
+    b.buckle = buckleOn(b);
     figureAll(b.root); figureAll(b.bat);
     // grips: bottom hand near the knob. A left handed hitter's bottom hand is his right.
     b.bottom = lefty ? 'r' : 'l'; b.top = lefty ? 'l' : 'r';
