@@ -30,6 +30,7 @@ there are append-only: a changed decision is a new dated note that supersedes th
 node golf/putt/check-putt.mjs               physics, real greens, both tours replayed under par, dailies, the page
 node golf/putt/check-putt.mjs --quick       physics, the real greens and the page
 node golf/check-putt-camera.mjs             the camera behind the ball: the default, a hole start to finish, every fallback, the setting (serves itself; --all every hole)
+node golf/check-putt-walk.mjs               the walk from behind him, a test behind ?walk=b: every thing on a trail, a gym, the arch (--all two whole worlds)
 node golf/putt/solve.mjs --tour main        search every hole for the par it should carry (the best part of an hour)
 node golf/putt/solve.mjs --tour members --only 3,7 --write    re-solve edited holes and record their routes
 node golf/putt/ace.mjs <tour> <n>           build an ace for one hole, then verify it with robust()

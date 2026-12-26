@@ -34,14 +34,15 @@ Mesh.prototype.quad = function(a, b, c, d, col, c2){ if (this.n === this.cap){ t
   f[o] = a[0]; f[o + 1] = a[1]; f[o + 2] = a[2]; u[o + 3] = col; f[o + 4] = b[0]; f[o + 5] = b[1]; f[o + 6] = b[2]; u[o + 7] = col;
   f[o + 8] = c[0]; f[o + 9] = c[1]; f[o + 10] = c[2]; u[o + 11] = c2; f[o + 12] = d[0]; f[o + 13] = d[1]; f[o + 14] = d[2]; u[o + 15] = c2; };
 
-function builder(C){
-  var GROW = [24, 30, 24, 14], CELL = 0.25;
+// o.scene: a scene with no hole in it (a walk between holes, trail.js). o.near(x, y) is how far a point is from where he walks
+function builder(C, o){
+  o = o || {}; var SCN = !!o.scene, GROW = SCN ? [0, 0, 0, 0] : [24, 30, 24, 14], CELL = 0.25;
   var xs = C.allPts.map(function(p){ return p[0]; }), ys = C.allPts.map(function(p){ return p[1]; });
   var X0 = Math.min.apply(null, xs), X1 = Math.max.apply(null, xs), Y0 = Math.min.apply(null, ys), Y1 = Math.max.apply(null, ys);
   var B = { grow:GROW, course:false, sol:new Mesh(60000), chunks:[], out:null };
   /* how big a voxel is: the hole's own pieces fine, the land near it a little coarser, what is far off coarser still */
   B.sv = function(sv, x0, y0, z0, x1, y1, z1){ if (B.course) return Math.min(sv, 0.1);
-    var dx = Math.max(0, X0 - x1, x0 - X1), dy = Math.max(0, Y0 - y1, y0 - Y1), d = Math.hypot(dx, dy), big = Math.max(x1 - x0, y1 - y0, z1 - z0);
+    var dx = Math.max(0, X0 - x1, x0 - X1), dy = Math.max(0, Y0 - y1, y0 - Y1), d = SCN ? Math.max(0, o.near((x0 + x1) / 2, (y0 + y1) / 2) - 1) : Math.hypot(dx, dy), big = Math.max(x1 - x0, y1 - y0, z1 - z0);
     var m = big < 1.6 ? 0.125 : d < 9 ? 0.17 : d < 20 ? 0.22 : 0.28; if (d > 4 && B.sol.n > 90000) m *= 1.35;   // a jungle is a great many leaves: its later trees are a little coarser
     return Math.max(sv, m); };
   // every solid's columns, so the sun can be blocked by them and a ball can be behind them
@@ -102,7 +103,7 @@ function builder(C){
     var A8 = []; for (n = 0; n < 8; n++) A8.push([Math.cos(n * Math.PI / 4), Math.sin(n * Math.PI / 4)]);
     function occl(x, y, z){ var ao = 0; for (var a = 0; a < 8; a++) ao += clamp((hAt(x + A8[a][0] * 0.5, y + A8[a][1] * 0.5) - z) / 0.5, 0, 1) * 0.6 + clamp((hAt(x + A8[a][0] * 1.1, y + A8[a][1] * 1.1) - z) / 1.1, 0, 1) * 0.4; return 1 - Math.min(0.35, ao / 8 * 0.8); }
     var mx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2, span = Math.max(8, Math.hypot(b[2] - b[0], b[3] - b[1]) / 2);
-    function lit(q, x, y, z, a, nap){ var s = shadow(x, y, z), o = occl(x, y, z) * nap * (clamp(((x - mx) * SUN[0] + (y - my) * SUN[1]) / span, -1, 1) * (night ? 0.03 : 0.07) + 1); if (a === 0) s *= 0.35;
+    function lit(q, x, y, z, a, nap){ var s = shadow(x, y, z), o = occl(x, y, z) * nap * (clamp(((x - mx) * SUN[0] + (y - my) * SUN[1]) / span, -1, 1) * (night ? 0.03 : 0.07) + 1); if (SCN) s *= 0.62; if (a === 0) s *= 0.35;
       return graded(q[0] * (1.07 - s * 0.47) * o, q[1] * (1.05 - s * 0.31) * o, q[2] * (1 - s * 0.12) * o, a); }
     var RGB = {}, pick = function(r, t){ var c = Array.isArray(r) ? r[clamp(t, 0, 4)] : r; return RGB[c] || (RGB[c] = rgbOf(c)); };
     var WET = { haz:1, flow:1, ice:1 }, wetT = /^t:(ms)?(water|ice|sea|sea0|lagoon|jpool|river|loch|lake|pond)/;
@@ -179,7 +180,7 @@ function builder(C){
     function face(a, c, a2, c2, nx, ny, top, z0, tc){ if (tc == null) tc = top; var A = function(p, z){ return [p[0], p[1], z]; }; B.sol.quad(A(a, z0), A(c, z0), A(c, tc - 0.5), A(a, top - 0.5), rc(wallLo, nx, ny, 0, 0.72), rc(wallLo, nx, ny, 0)); B.sol.quad(A(a, top - 0.5), A(c, tc - 0.5), A(c, tc - bev), A(a, top - bev), rc(wall, nx, ny, 0)); B.sol.quad(A(a, top - bev), A(c, tc - bev), A(c2, tc), A(a2, top), rc(wall, nx * 0.7, ny * 0.7, 0.7, 1.04)); }
     // a rail is the same height all along a room, and rises with the carpet where a hill would stand over it
     function railAt(p, t){ return Math.max(D.RAIL + t, D.CARP + t + F.h(p[0], p[1]) * K + 0.42); }
-    C.edges.forEach(function(E){ var dx = E[2] - E[0], dy = E[3] - E[1], L = Math.hypot(dx, dy); if (L < 1e-6) return; dx /= L; dy /= L; var mx2 = (E[0] + E[2]) / 2, my2 = (E[1] + E[3]) / 2, n = [-dy, dx], P = window.RTT_PUTT; if (P.inAny(PSS, mx2 + n[0] * 0.06, my2 + n[1] * 0.06) >= 0) n = [dy, -dx];
+    (C.edges || []).forEach(function(E){ var dx = E[2] - E[0], dy = E[3] - E[1], L = Math.hypot(dx, dy); if (L < 1e-6) return; dx /= L; dy /= L; var mx2 = (E[0] + E[2]) / 2, my2 = (E[1] + E[3]) / 2, n = [-dy, dx], P = window.RTT_PUTT; if (P.inAny(PSS, mx2 + n[0] * 0.06, my2 + n[1] * 0.06) >= 0) n = [dy, -dx];
       var nn = Math.max(1, Math.round(L / 1.5)), prev = null; for (var s = 0; s <= nn; s++){ var last = s === nn, p0 = [E[0] + dx * L * Math.min(s, nn) / nn, E[1] + dy * L * Math.min(s, nn) / nn]; if (last) break; var p1 = [E[0] + dx * L * (s + 1) / nn, E[1] + dy * L * (s + 1) / nn], tr = D.railTier((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2), top = railAt(p0, tr), tp1 = railAt(p1, tr);
         face(p0, p1, off(p0, n, bev), off(p1, n, bev), -n[0], -n[1], top, -1.4, tp1); face(off(p0, n, RO), off(p1, n, RO), off(p0, n, RO - bev), off(p1, n, RO - bev), n[0], n[1], top, -1.4, tp1);
         var t0 = off(p0, n, bev), t1 = off(p1, n, bev), t2 = off(p1, n, RO - bev), t3 = off(p0, n, RO - bev); B.sol.quad([t0[0], t0[1], top], [t1[0], t1[1], tp1], [t2[0], t2[1], tp1], [t3[0], t3[1], top], topC);
@@ -195,12 +196,34 @@ function builder(C){
     function blocked(x, y, z, e, only){ var dx = e[0] - x, dy = e[1] - y, dz = e[2] - z, L = Math.hypot(dx, dy), nn = Math.min(260, Math.ceil(L / 0.2)); if (L < 0.4) return false;
       for (var s = 2; s < nn; s++){ var f = s / nn, zz = z + dz * f, i = Math.round((x + dx * f - b[0]) / st), j = Math.round((y + dy * f - b[1]) / st); if (zz > HMAX) return false; if (i < 0 || j < 0 || i >= HX || j >= HY) return false; var k = j * HX + i;
         if (CT[k] > zz + 0.04) return true; if (!only && (GR[k] > zz + 0.08 || (TOP[k] > zz && BOT[k] < zz))) return true; } return false; }
-    B.out = { cam3:true, C:C, sol:B.sol, chunks:B.chunks, gm:gm, landN:landN, land:{ d:land, w:GX, h:GY, x:b[0] - st / 2, y:b[1] - st / 2, s:st }, carpet:{ d:carpet, w:NX, h:NY, x:ox, y:oy, s:cs }, shade:shade, b:b, box:[X0, Y0, X1, Y1],
+    B.out = { cam3:true, C:C, sol:B.sol, chunks:B.chunks, gm:gm, landN:landN, land:{ d:land, w:GX, h:GY, x:b[0] - st / 2, y:b[1] - st / 2, s:st }, carpet:{ d:carpet, w:NX, h:NY, x:ox, y:oy, s:cs }, shade:shade, b:b, box:SCN ? b.slice() : [X0, Y0, X1, Y1],
       haze:haze, skyc:SK.sky, bgc:h0, night:night, blocked:blocked, groundAt:groundAt, zAt:D.surf, mill:D.mill, amb:{ water:[], lights:D.lights, anim:(LD && LD.anim) || null }, bg:BGC, ART:1, K:K, tris:(gm.n + B.sol.n) * 2 };
     project(B.out); return B.out; };
   return B;
 }
 function slices(C){ return window.RTT_PUTT_3D.slices(C, { mesh:builder(C), art:0.25, fx:false }); }
+// a walk between two holes as a scene of the same kind: scene is hole3d.js's own opt.scene
+function scene(C, o){ return window.RTT_PUTT_3D.slices(C, { mesh:builder(C, o), art:o.art || 0.25, tcell:o.tcell, fx:false, scene:o.scene }); }
+/* THE CAMERA BEHIND THE GOLFER (?walk=b). It stands behind him and a little over him and goes where he goes. It turns the way
+   he walks, but late, slowly and only by what is past a free angle, and not at all when he walks back toward it, so a wiggle
+   of the thumb does not swing the world. A view he chose (q.look) stays until he has walked on for a while. */
+var WK = { back:10.6, h:8.4, pitch:0.47, row:0.66, free:0.2, turn:0.6 };
+function walk(V, q){ var s = q.s, first = s.yaw == null, dt = first ? 0 : clamp(q.dt, 0, 0.05), W = q.W, H = q.H, port = H > W, k;
+  if (first){ s.v = {}; s.yaw = q.yaw0; s.aim = q.yaw0; }
+  var spd = Math.hypot(q.vx, q.vy); if (q.lookYaw != null){ s.aim = q.lookYaw; s.free = 0; } else if (!q.room && spd > 1.5 && !s.beh){ s.free = (s.free || 0) + dt; var r = wrap(Math.atan2(q.vy, q.vx) - s.yaw), a = Math.abs(r); if (s.free > (s.held ? 1.4 : 0.12)){ s.held = 0; s.aim = a > 2 || a < WK.free ? s.yaw : s.yaw + r - clamp(r, -WK.free, WK.free); } } else { s.free = 0; if (!s.held && !s.beh) s.aim = s.yaw; }
+  if (q.lookYaw != null) s.held = 1; if (q.behind != null){ s.aim = q.behind; s.held = 0; s.beh = 1; }
+  var f = port ? W * 0.98 : Math.min(W * 0.6, H * 0.68), w = { x:q.x, y:q.y, z:q.z, back:WK.back, h:WK.h, pitch:q.low ? 0.4 : WK.pitch, row:port ? WK.row : q.low ? 0.8 : 0.7, f:f };
+  if (q.tilt){ var D0 = Math.hypot(w.back, w.h), e0 = clamp(Math.atan2(w.h, w.back) + q.tilt, 0.3, 1.1); w.pitch += (e0 - Math.atan2(w.h, w.back)) * 0.9; w.back = D0 * Math.cos(e0); w.h = D0 * Math.sin(e0); }
+  // in a gym the camera stands over the whole room, north up, as it always has
+  if (q.room){ var R = q.room, P = 1.02, cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2, D = 8, fit = function(D){ for (var c = 0; c < 8; c++){ var x = c & 1 ? R.x1 : R.x0, y = c & 2 ? R.y1 : R.y0, z = R.z + (c & 4 ? 3.4 : 0), dx = x - cx, dy = y - cy - D * Math.cos(P), dz = z - R.z - D * Math.sin(P), cz = -dy * Math.cos(P) - dz * Math.sin(P), sx = f * dx / cz, sy = f * (-dy * Math.sin(P) + dz * Math.cos(P)) / cz; if (Math.abs(sx) > R.w / 2 || Math.abs(sy) > R.h / 2) return false; } return true; }; while (D < 120 && !fit(D)) D += 0.5;
+    w = { x:cx, y:cy, z:R.z, back:D * Math.cos(P), h:D * Math.sin(P), pitch:P, row:R.cy / H, f:f }; s.aim = NORTH; }
+  // a wall or a rise between him and the camera: it stands up over it
+  else if (V.solidAt && V.blocked(q.x, q.y, q.z + 3, [q.x - Math.cos(s.yaw) * w.back, q.y - Math.sin(s.yaw) * w.back, q.z + w.h], 2)){ w.h += 2; w.pitch += 0.14; }
+  if (first || s.size !== W + 'x' + H || q.snap){ for (k in w) s[k] = w[k]; s.v = {}; s.size = W + 'x' + H; if (q.room) s.yaw = NORTH; }
+  else { var sw = s.room !== !!q.room ? (s.swAt = q.now) : s.swAt, big = q.now - (sw || -1e9) < 1200; ease(s, 'x', w.x, big ? 0.35 : 0.13, dt); ease(s, 'y', w.y, big ? 0.35 : 0.13, dt); ease(s, 'z', w.z, 0.4, dt); ['back', 'h', 'pitch', 'row', 'f'].forEach(function(n){ ease(s, n, w[n], big ? 0.4 : q.lookYaw != null ? 0.12 : 0.5, dt); });
+    var y0 = s.yaw, t = s.yaw + wrap(s.aim - s.yaw), cap = q.lookYaw != null ? 0 : s.beh || big ? 2.4 : WK.turn; ease(s, 'yaw', t, q.lookYaw != null ? 0.07 : big ? 0.4 : s.beh ? 0.35 : 0.8, dt, cap); if (cap && Math.abs(s.yaw - y0) > cap * dt) s.yaw = y0 + clamp(s.yaw - y0, -cap * dt, cap * dt); if (s.beh && Math.abs(wrap(s.aim - s.yaw)) < 0.03) s.beh = 0; }
+  s.room = !!q.room; var p = V.pc; p.W = W; p.H = H; p.yaw = s.yaw; p.pitch = s.pitch; p.f = s.f; p.e = [s.x - Math.cos(s.yaw) * s.back, s.y - Math.sin(s.yaw) * s.back, s.z + s.h]; var gnd = V.groundAt(p.e[0], p.e[1]); if (gnd > -10 && p.e[2] < gnd + 1.8) p.e[2] = gnd + 1.8;
+  p.cy = s.row - s.f * Math.tan(Math.atan2(p.e[2] - s.z, s.back) - s.pitch) / H; V.aim3(); V.ball = [q.x, q.y, q.z + 1]; V.over = !!q.room; V.see = false; V.walk = true; }
 function render(C){ var s = slices(C), o; while (!(o = s(1e9))); return o; }
 
 /* ------------------------------------------------------------------------------- the projection */
@@ -291,18 +314,22 @@ function drive(V, q){ var s = q.P.cam3, first = !s; if (first){ s = q.P.cam3 = {
 var G = null, dead = false;
 var HEAD = '#version 300 es\nprecision highp float;\n', FOG = 'uniform vec3 uHaze;uniform vec2 uFog;uniform vec2 uRes;\nvec3 haze(vec3 c,float d){float f=max(0.,d-uFog.x)/uFog.y;f*=f;return mix(c,uHaze,f/(.55+f));}\nvec3 vig(vec3 c){vec2 q=gl_FragCoord.xy/uRes-vec2(.5,.48);q*=vec2(.92,.8);float v=clamp((dot(q,q)-.15)*2.2,0.,1.);return mix(c,vec3(.03,.04,.09),v*.3);}\n';
 var VS = HEAD + 'layout(location=0) in vec3 p;layout(location=1) in vec4 c;uniform mat4 uM;out vec4 vC;out vec3 vP;out float vD;void main(){gl_Position=uM*vec4(p,1.);vC=c;vP=p;vD=gl_Position.w;}';
-var FS_S = HEAD + FOG + 'in vec4 vC;in vec3 vP;in float vD;uniform vec4 uClear;uniform vec4 uTR;uniform sampler2D uShade;out vec4 o;\n' +
+/* THE NEXT WORLD UNDER CLOUD (a walk that crosses into one not opened yet): past the wall, uCut.x, the ground swells into a rolling
+   bank of cloud and what stands there is not drawn. uCut.y goes from 1 to 0 as the clouds part, and the bank sinks away. */
+var VS_G = VS.replace('out float vD;', 'out float vD;uniform vec2 uCut;uniform float uTime;out float vM;').replace('main(){', 'main(){vec3 w=p;float d=uCut.x-p.y;vM=uCut.y*smoothstep(0.,4.,d);if(uCut.y>0.)w.z+=vM*(2.6+min(7.,d*.28)+1.5*sin(p.x*.5+uTime*.22)*sin(p.y*.45)+.9*sin(p.x*1.15+1.7)*sin(p.y*1.05-uTime*.18));').replace('vec4(p,1.)', 'vec4(w,1.)').replace('vP=p', 'vP=w');
+var FS_S = HEAD + FOG + 'in vec4 vC;in vec3 vP;in float vD;uniform vec4 uClear;uniform vec4 uTR;uniform sampler2D uShade;uniform vec2 uCut;out vec4 o;\n' +
   'float bay(vec2 q){ivec2 i=ivec2(q)&3;int k=i.x+i.y*4;int m[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return (float(m[k])+.5)/16.;}\n' +
   'void main(){vec3 c=vC.rgb;float nr=1.-smoothstep(8.,34.,vD);vec3 g=floor(vP*8.+.01);g=fract(g*.1031);g+=dot(g,g.zyx+31.32);float n=fract((g.x+g.y)*g.z);c*=.985-n*.07*nr;if(vC.a<.999&&vC.a>.9)c*=texture(uShade,(vP.xy-uTR.xy)/uTR.zw).r;\n' +
   // what stands between the camera and the ball dissolves: the ball is never lost behind a tree
-  '#ifdef CLEAR\nif(uClear.w>0.){float a=smoothstep(uClear.w*.62,uClear.w*.93,vD),k=1.-uClear.z;if(uClear.y>0.)a=step(uClear.w-.25,vD);float side=smoothstep(.30*k,.52*k,abs(gl_FragCoord.x/uRes.x-uClear.x));a=max(max(a,side*smoothstep(1.5,5.,vD)),uClear.y);if(a<bay(gl_FragCoord.xy))discard;}\n#endif\n' +
+  '#ifdef CLEAR\nif(uCut.y>0.&&vP.y<uCut.x&&uCut.y>bay(gl_FragCoord.xy+2.))discard;if(uClear.w>0.){float a=smoothstep(uClear.w*.62,uClear.w*.93,vD),k=1.-uClear.z;if(uClear.y>0.)a=step(uClear.w-.25,vD);float side=smoothstep(.30*k,.52*k,abs(gl_FragCoord.x/uRes.x-uClear.x));a=max(max(a,side*smoothstep(1.5,5.,vD)),uClear.y);if(a<bay(gl_FragCoord.xy))discard;}\n#endif\n' +
   'o=vec4(vig(haze(c,vD)),1.);}';
-var FS_G = HEAD + FOG + 'in vec4 vC;in vec3 vP;in float vD;uniform sampler2D uT;uniform vec4 uTR;uniform vec4 uB;uniform vec3 uBg;uniform vec3 uSky;uniform vec3 uE;uniform float uTime;uniform float uEdge;out vec4 o;\n' +
+var FS_G = HEAD + FOG + 'in vec4 vC;in vec3 vP;in float vD;uniform sampler2D uT;uniform vec4 uTR;uniform vec4 uB;uniform vec3 uBg;uniform vec3 uSky;uniform vec3 uE;uniform float uTime;uniform float uEdge;in float vM;out vec4 o;\n' +
   'float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\n' +
   'void main(){vec4 t=texture(uT,(vP.xy-uTR.xy)/uTR.zw);vec3 c=t.rgb;float near=1.-smoothstep(9.,34.,vD);\n' +
   'c*=1.+(h2(floor(vP.xy*16.))-.5)*.075*near;\n' +
   'if(t.a<.5){vec3 v=normalize(uE-vP);float fr=.10+.55*pow(1.-clamp(v.z,0.,1.),3.);c=mix(c,uSky,fr);vec2 w=floor(vP.xy*8.)/8.;float r=sin(w.x*2.1+w.y*3.7+uTime*1.1)+sin(w.x*-3.3+w.y*2.3-uTime*1.4)+sin(w.y*5.1+uTime*.8);c*=1.+r*.022;c+=step(2.55,r)*vec3(.24,.26,.28)*(1.-smoothstep(20.,60.,vD));}\n' +
   'if(uEdge>.5){float e=min(min(vP.x-uB.x,uB.z-vP.x),min(vP.y-uB.y,uB.w-vP.y));c=mix(uBg,c,smoothstep(0.,9.,e));}\n' +
+  'if(vM>.01){vec2 q=vP.xy;vec3 n=normalize(vec3(-.75*cos(q.x*.5+uTime*.22)*sin(q.y*.45)-1.04*cos(q.x*1.15+1.7)*sin(q.y*1.05-uTime*.18),-.68*sin(q.x*.5+uTime*.22)*cos(q.y*.45)-.95*sin(q.x*1.15+1.7)*cos(q.y*1.05-uTime*.18),1.));c=mix(c,mix(vec3(.74,.80,.89),vec3(1.),clamp(n.z*.75-n.x*.35+n.y*-.25+.1,0.,1.)),smoothstep(0.,.35,vM));}\n' +
   'o=vec4(vig(haze(c,vD)),1.);}';
 var VS_K = HEAD + 'out vec2 q;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);q=p;gl_Position=vec4(p,.99999,1.);}';
 var FS_K = HEAD + FOG + 'in vec2 q;uniform vec3 uF,uR,uU,uSky,uBg;uniform vec4 uL;uniform float uNight;out vec4 o;\n' +
@@ -315,7 +342,7 @@ function skyPic(){ var W = 512, H = 128, D = new Uint8Array(W * H * 4), L = func
 function prog(gl, v, f){ var p = gl.createProgram(); [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(function(q){ var s = gl.createShader(q[0]); gl.shaderSource(s, q[1]); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }); gl.linkProgram(p);
   var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; for (var i = 0; i < n; i++){ var a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p:p, u:u }; }
 function setup(){ if (G || dead) return G; var cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { alpha:false, antialias:(window.devicePixelRatio || 1) < 2, depth:true, stencil:false, powerPreference:'high-performance' }); if (!gl){ dead = true; return null; }
-  try{ G = { cv:cv, gl:gl, S:prog(gl, VS, FS_S), L:prog(gl, VS, FS_S.replace('precision', '#define CLEAR\nprecision')), tk:gl.createTexture(), G:prog(gl, VS, FS_G), K:prog(gl, VS_K, FS_K), idx:gl.createBuffer(), idxN:0, vs:gl.createBuffer(), vg:gl.createBuffer(), vd:gl.createBuffer(), tl:gl.createTexture(), tc:gl.createTexture(), ts:gl.createTexture(), as:gl.createVertexArray(), ag:gl.createVertexArray(), ad:gl.createVertexArray(), ak:gl.createVertexArray(), scale:1, on:null }; }
+  try{ G = { cv:cv, gl:gl, S:prog(gl, VS, FS_S), L:prog(gl, VS, FS_S.replace('precision', '#define CLEAR\nprecision')), tk:gl.createTexture(), G:prog(gl, VS_G, FS_G), K:prog(gl, VS_K, FS_K), idx:gl.createBuffer(), idxN:0, vs:gl.createBuffer(), vg:gl.createBuffer(), vd:gl.createBuffer(), tl:gl.createTexture(), tc:gl.createTexture(), ts:gl.createTexture(), as:gl.createVertexArray(), ag:gl.createVertexArray(), ad:gl.createVertexArray(), ak:gl.createVertexArray(), scale:1, on:null }; }
   catch(e){ try{ console.warn('putt cameras', e); }catch(_){} dead = true; G = null; return null; }
   var kp = skyPic(); tex(G, G.tk, kp.w, kp.h, kp.d); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   cv.className = 'pt-gl'; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
@@ -346,7 +373,8 @@ function draw(V, q){ var g = setup(); if (!g) return false; var gl = g.gl, W = M
   use(g, V); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
   var m = matrix(V), c = function(a){ return [a[0] / 255, a[1] / 255, a[2] / 255]; }, hz = c(V.haze), sky = V.night ? [hz[0] * 0.5, hz[1] * 0.5, hz[2] * 0.6 + 0.05] : [0.40, 0.66, 0.92], p = V.pc, bd0 = (V.skyc && (sky = V.skyc)), bd = V.dep(V.ball[0], V.ball[1], V.ball[2] + 0.2), fog0 = bd + (V.over ? 60 : 14), bs = V.pr(V.ball[0], V.ball[1], V.ball[2]);
   var bg = [0, 1, 2].map(function(k){ return clamp(V.bgc[k] / 255, 0, 1); }), tm = q.now / 1000 % 1000;
-  function common(P){ gl.useProgram(P.p); gl.uniform3fv(P.u.uHaze, hz); gl.uniform2f(P.u.uFog, fog0, V.night ? 95 : 80); gl.uniform2f(P.u.uRes, W, H); if (P.u.uM) gl.uniformMatrix4fv(P.u.uM, false, m); if (P.u.uSky) gl.uniform3fv(P.u.uSky, sky); if (P.u.uTime) gl.uniform1f(P.u.uTime, tm); if (P.u.uBg) gl.uniform3fv(P.u.uBg, bg); }
+  var cut = V.cloud && V.cloud.a > 0 ? V.cloud : null, veil = !!V.walk && !V.over;
+  function common(P){ gl.useProgram(P.p); gl.uniform3fv(P.u.uHaze, hz); gl.uniform2f(P.u.uFog, fog0, V.night ? 95 : 80); gl.uniform2f(P.u.uRes, W, H); if (P.u.uM) gl.uniformMatrix4fv(P.u.uM, false, m); if (P.u.uSky) gl.uniform3fv(P.u.uSky, sky); if (P.u.uTime) gl.uniform1f(P.u.uTime, tm); if (P.u.uBg) gl.uniform3fv(P.u.uBg, bg); if (P.u.uCut) gl.uniform2f(P.u.uCut, cut ? cut.y : 0, cut ? cut.a : 0); }
   function chunk(a, n){ gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, a * 24); }
   gl.activeTexture(gl.TEXTURE0);
   // the hole first and the land after it, so what is hidden is never painted
@@ -358,8 +386,8 @@ function draw(V, q){ var g = setup(); if (!g) return false; var gl = g.gl, W = M
   // a piece of the hole that stands on the line from the camera to the ball
   function inWay(k){ var ax = V.ball[0], ay = V.ball[1], ex = p.e[0] - ax, ey = p.e[1] - ay, l2 = ex * ex + ey * ey || 1, t = clamp(((k.c[0] - ax) * ex + (k.c[1] - ay) * ey) / l2, 0.03, 1), dx = k.c[0] - ax - ex * t, dy = k.c[1] - ay - ey * t; return Math.abs(dx) < k.hx + 0.25 && Math.abs(dy) < k.hy + 0.25 && V.ball[2] + (p.e[2] - V.ball[2]) * t < k.c[2] + k.r + 1; }
   // 0 the hole's own, 1 the land behind the ball, 2 the land that may stand between it and the camera, which can dissolve
-  for (i = 0; i < V.chunks.length; i++){ var k = V.chunks[i]; k.on = !seen(k) ? -1 : !k.land ? (V.see && k.own && inWay(k) ? 3 : 0) : V.over || V.dep(k.c[0], k.c[1], k.c[2]) - k.r > bd ? 1 : 2; }
-  for (var ps = 0; ps < 4; ps++){ if (ps === 2) solids(g.L); if (ps === 3){ solids(g.L); gl.uniform4f(g.L.u.uClear, bs[0] / p.W, 0.3, 0.45, bd); } var a = -1, n = 0; for (i = 0; i < V.chunks.length; i++){ k = V.chunks[i]; if (k.on !== ps) continue; drawn += k.n; if (a >= 0 && a + n === k.a) n += k.n; else { if (n) chunk(a, n); a = k.a; n = k.n; } } if (n) chunk(a, n); }
+  for (i = 0; i < V.chunks.length; i++){ var k = V.chunks[i]; k.on = !seen(k) ? -1 : !k.land ? (V.see && k.own && inWay(k) ? 3 : 0) : cut && k.c[1] - k.r < cut.y ? 2 : V.over || V.dep(k.c[0], k.c[1], k.c[2]) - k.r > bd ? 1 : veil ? 3 : 2; }
+  for (var ps = 0; ps < 4; ps++){ if (ps === 2) solids(g.L); if (ps === 3){ solids(g.L); gl.uniform4f(g.L.u.uClear, bs[0] / p.W, veil ? 0.22 : 0.3, veil ? (p.H > p.W ? 0.35 : 0.72) : 0.45, bd); } var a = -1, n = 0; for (i = 0; i < V.chunks.length; i++){ k = V.chunks[i]; if (k.on !== ps) continue; drawn += k.n; if (a >= 0 && a + n === k.a) n += k.n; else { if (n) chunk(a, n); a = k.a; n = k.n; } } if (n) chunk(a, n); }
   common(g.G); gl.uniform1i(g.G.u.uT, 0); gl.uniform3fv(g.G.u.uE, p.e); gl.uniform4f(g.G.u.uB, V.b[0], V.b[1], V.b[2], V.b[3]); gl.bindVertexArray(g.ag);
   [[V.carpet, g.tc, V.landN, V.gm.n - V.landN, 0], [V.land, g.tl, 0, V.landN, 1]].forEach(function(r){ var T = r[0]; gl.uniform4f(g.G.u.uTR, T.x, T.y, T.w * T.s, T.h * T.s); gl.uniform1f(g.G.u.uEdge, r[4]); gl.bindTexture(gl.TEXTURE_2D, r[1]); if (r[3]) chunk(r[2], r[3]); });
   common(g.K); gl.uniform3fv(g.K.u.uF, V.F); gl.uniform3fv(g.K.u.uR, V.R); gl.uniform3fv(g.K.u.uU, V.U); gl.uniform4f(g.K.u.uL, hx, p.H / 2 / p.f, 1 - 2 * p.cy, 0); gl.uniform1f(g.K.u.uNight, V.night ? 1 : 0); gl.uniform1i(g.K.u.uT, 0); gl.bindTexture(gl.TEXTURE_2D, g.tk); gl.bindVertexArray(g.ak); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
@@ -380,5 +408,5 @@ function cutOut(ctx, V, d0, d1){ var C = V.C, L = V.cuts; if (!L){ L = V.cuts = 
 // keep what follows on the course: each room as the camera sees it, cut where it passes behind the camera
 function clipTo(ctx, V){ ctx.beginPath(); (V.C.polys || [V.C.poly]).forEach(function(pl){ var P = (pl.pts || pl).map(function(p){ return [p[0], p[1], V.zAt(p[0], p[1])]; }), Q = []; for (var i = 0; i < P.length; i++){ var a = P[i], b = P[(i + 1) % P.length], da = V.dep(a[0], a[1], a[2]) - 0.35, db = V.dep(b[0], b[1], b[2]) - 0.35; if (da >= 0) Q.push(a); if ((da >= 0) !== (db >= 0)){ var t = da / (da - db); Q.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); } }
     if (Q.length < 3) return; Q = Q.map(function(p){ return V.pr(p[0], p[1], p[2]); }); var A = 0; Q.forEach(function(p, i){ var n = Q[(i + 1) % Q.length]; A += p[0] * n[1] - n[0] * p[1]; }); if (A < 0) Q.reverse(); Q.forEach(function(p, i){ i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }); ctx.clip(); }
-window.RTT_PUTT_CAM = { canvas:function(){ return G ? G.cv : null; }, quality:function(q){ if (G) G.scale = Math.min(G.scale, q); }, cutOut:cutOut, clipTo:clipTo, API_VERSION:API, ok:ok, slices:slices, render:render, attach:attach, detach:detach, drive:drive, draw:draw, at:at, heading:heading, wrap:wrap, begin:begin, bar:bar, post:post, vane:vane, _gl:function(){ return G; } };
+window.RTT_PUTT_CAM = { scene:scene, walk:walk, canvas:function(){ return G ? G.cv : null; }, quality:function(q){ if (G) G.scale = Math.min(G.scale, q); }, cutOut:cutOut, clipTo:clipTo, API_VERSION:API, ok:ok, slices:slices, render:render, attach:attach, detach:detach, drive:drive, draw:draw, at:at, heading:heading, wrap:wrap, begin:begin, bar:bar, post:post, vane:vane, _gl:function(){ return G; } };
 })();
