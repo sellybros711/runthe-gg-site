@@ -469,7 +469,7 @@
       if(z.keep){ push(ellipsoid(hc,[gaze,hup,side],[hr,hr*1.04,hr*0.98],'skin',{bias:.06})); for(const s of [1,-1]) push(ellipsoid(add(hc,sc(side,hr*0.95*s),sc(gaze,-0.6)),[gaze,hup,side],[1.4,1.9,1.2],'skin')); }
       else for(const q of parts) if(q.mat==='skin') q.mat='x:'+(z.straw||z.skin);
       skinOf(push,hc,g2,u2,side,hr,z,B);
-      return {parts,hc,look:gaze,hup,Lf:side,hr,F,U,T,ball:ballAt,tc,noHair:!z.keep,noFace:true, face:{look:g3,hup:u3}}; }
+      return {parts,hc,look:gaze,hup,Lf:side,hr,F,U,T,ball:ballAt,tc,noHair:!z.keep,noFace:true, face:{look:g3,hup:u3}, brow:{look:g2,hup:u2}}; }
     push(ellipsoid(hc,[gaze,hup,side],[hr,hr*1.04,hr*0.98],'skin',{bias:.06}));
     for(const s of [1,-1]) push(ellipsoid(add(hc,sc(side,hr*0.95*s),sc(gaze,-0.6)),[gaze,hup,side],[1.4,1.9,1.2],'skin'));
     if(gear.body==='elfgolfer') for(const s of [1,-1]){ const e=add(hc,sc(side,hr*0.95*s),sc(gaze,-0.6)), m=add(e,sc(side,2.0*s),sc(hup,2.0)), t=add(e,sc(side,3.8*s),sc(hup,4.6));
@@ -538,13 +538,23 @@
       for(const k of [1,-1]){ push(ellipsoid(add(fp(-0.24,0.24*k,1.03)),AX,[1.1,1.0,2.2],wh,{gloss:1})); push(ellipsoid(add(hc,sc(gz,hr*0.2),sc(up,-hr*0.45),sc(sd,k*hr*0.8)),AX,[hr*0.34,hr*0.5,hr*0.28],wh,{paint:fluff})); }
       push(ellipsoid(fp(0.0,0,1.0),AX,[1.2,1.0,1.1],'skin',{dt:1,gloss:1})); } };
 
+  /* THE HAIRLINE, one for the menu golfer and the course golfer: how high up the head the hair starts, for a point of the head
+     (ahead, up, side). Above the brows in front, down in front of the ears, down to the nape behind. */
+  function hairline(l){ const f=l[0];
+    if(Math.abs(l[2])>0.78&&f>-0.15&&f<0.32) return -0.34;                                           // sideburns, in front of the ear
+    return f>=0?-0.12+0.56*Math.pow(Math.min(1,f/0.85),1.3):-0.12-0.62*Math.min(1,-f/0.9); }
+  // the course golfer's: the same line from the ears forward, and all of the back of the head. The camera looks down on him, so
+  // hair cut straight across the top of the head there read as a bald brow. In front it is a touch higher than the menu's, which leaves
+  // one cell of forehead over the eyes when he is seen from above, and the strap of an eyepatch in sight at the temples. The afro stands
+  // so far out from the head that it starts higher still, as the menu's does
+  const courseLine=k=>l=>l[0]>=0?l[1]>hairline(l)+k*Math.min(1,l[0]/0.2):!(l[0]>-0.3&&l[1]<-0.3), courseHair=courseLine(0.16), courseAfro=courseLine(0.26);
+  // a pumpkin's leaves and a scarecrow's straw are not hair and have no hairline: they stay on the back of the head, off the face
+  const OWN_HEAD={ pumpkinhead:1, scarecrow:1 };
   /* THE MENU GOLFER'S HAIR, seen from the front. It covers the top of the head down to a hairline: the forehead
      at the front, the temples above the ears at the sides (with short sideburns), the nape at the back. Under a cap
      or a closed hat only what is below the hat band shows. Each style is that base plus its own shape. */
   function profileHair(M,style,under,cap){ const {hc,look,hup,Lf,hr}=M, out=[], AXh=[look,hup,Lf];
-    const thr=(l)=>{ const f=l[0];   // the hairline's height on the head, as the local up coordinate
-      if(Math.abs(l[2])>0.78&&f>-0.15&&f<0.32) return -0.34;                                           // sideburns, in front of the ear
-      return f>=0?-0.12+0.56*Math.pow(Math.min(1,f/0.85),1.3):-0.12-0.62*Math.min(1,-f/0.9); };
+    const thr=hairline;
     const capTop=under?(M.hairUp||0.24):9;
     const base=(R,c,o)=>out.push(ellipsoid(c||hc,AXh,R,'hair',Object.assign({gloss:1,bias:-.08,cut:l=>l[1]>thr(l)&&l[1]<capTop},o||{})));
     const S=hr;
@@ -580,7 +590,9 @@
     const big=under?Math.min(1.06,style==='afro'?1.06:1.03):style==='afro'?1.32:style==='curly'?1.08:style==='buzz'?1.055:1.03;
     if(MO){ if(!M.noHair) out.push(...profileHair(M,style,under,!!capOn&&!visor)); }
     else if(!M.noHair){   // a body skin with a head of its own has no hair
-    out.push(ellipsoid(hc,[look,hup,Lf],[hr*big,hr*big*1.02,hr*big],'hair',{gloss:1,bias:-.08,cut:l=>l[0]<0.22+(under?0:0.15)&&(under?l[1]<0.1:true)&&!(l[0]>-0.3&&l[1]<-0.3)}));
+    const B=!under&&M.brow||M, own=!under&&OWN_HEAD[L.body];   // Santa's face is turned up to the camera, and his hairline with it
+    const shaved=style==='mohawk'&&!under;   // the sides of a mohawk are shaved, as in the menus
+    out.push(ellipsoid(hc,[B.look,B.hup,Lf],[hr*big,hr*big*1.02,hr*big],'hair',{gloss:1,bias:-.08,cut:own?l=>l[0]<0.37&&!(l[0]>-0.3&&l[1]<-0.3):under?l=>l[0]<0.22&&l[1]<0.1&&!(l[0]>-0.3&&l[1]<-0.3):shaved?l=>Math.abs(l[2])<0.2&&courseHair(l):style==='afro'?courseAfro:courseHair}));
     const hang=M.hairHang||0;   // under a hat, hair that hangs behind starts lower, or it stands up through the brim or over the back of the crown
     if(hang>5){ if(style==='long') out.push(capsule(add(hc,sc(F,-hr*0.6),sc(U,-hr*1.5)),add(hc,sc(F,-hr*0.75),sc(U,-hr*1.62)),hr*0.48,'hair',{gloss:1})); }   // under a hood only the ends of long hair show
     else { if(style==='long'||style==='mullet') out.push(capsule(add(hc,sc(F,-hr*0.75),sc(U,hr*(0.1-hang))),add(hc,sc(F,-hr*0.95),sc(U,-hr*(style==='long'?1.35:0.85))),hr*(style==='long'?0.7:0.55),'hair',{gloss:1}));
@@ -2810,7 +2822,7 @@
         if(closed&&hv.crownRole&&!cfg.flat){ const {hc,look:g,hup,Lf,hr}=HM, cut=Math.max(-0.2,hv.brimU/(hr*1.07));
           parts.push(ellipsoid(add(hc,sc(hup,0.3)),[g,hup,Lf],[hr*1.07,hr*1.07,hr*1.06],hv.crownRole.m,{dt:hv.crownRole.dt||0,gloss:1,cut:l=>l[1]>cut})); } } }
     // the course hair stops low under a closed hat, and a strip of bare head showed between them: the hair runs up under the hat
-    if(!MO&&!M.noHair&&(HAIR_UP[novel]||tipped&&(closed||worn==='cap'))){ const {hc,look:g,hup,Lf,hr}=M, hi=tipped?0.85:HAIR_UP[novel]; parts.push(ellipsoid(hc,[g,hup,Lf],[hr*1.03,hr*1.05,hr*1.03],'hair',{gloss:1,bias:-.08,cut:l=>l[0]<0.34&&l[1]>0.05&&l[1]<hi})); }
+    if(!MO&&!M.noHair&&(HAIR_UP[novel]||tipped&&(closed||worn==='cap'))){ const {hc,look:g,hup,Lf,hr}=M, hi=tipped?0.85:HAIR_UP[novel]; parts.push(ellipsoid(hc,[g,hup,Lf],[hr*1.03,hr*1.05,hr*1.03],'hair',{gloss:1,bias:-.08,cut:l=>courseHair(l)&&l[1]>0.05&&l[1]<hi})); }
     const ew=look.eyewear&&PXG_EYEWEAR&&PXG_EYEWEAR[look.eyewear]?look.eyewear:'';
     if(ew){ const map=PXG_EYEWEAR[ew], LENS='EOPQRaefry'; let mn=99,mx=-1,nL=0,nR=0,ly=99; const cnt={};
       for(let y=0;y<map.length;y++){ const row=map[y]; for(let x=0;x<row.length;x++){ const c=row[x]; if(c==='.'||c===' ') continue;
