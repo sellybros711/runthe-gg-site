@@ -9,14 +9,14 @@
  * works is behind a button on the You page. */
 import { CONFIG, GAME } from './config.js?v=60';
 import { MAP } from './map.js?v=24';
-import { the, shyOf, usualNext, tourneyPay, tomorrowOf, whatIf, lossOf, halfwayLost, opensAt, staffingOf, tierRank, crewed, handsFree, isRaw, runs, crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, dawnLeft, trainedOf, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonDeal, shopBy, racksOut, shopNow, shopDeal, lessonsNow, TEACH, teaches, jobsOf, placeOfJob, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=67';
+import { the, daysTo, shyOf, usualNext, tourneyPay, tomorrowOf, whatIf, lossOf, halfwayLost, opensAt, staffingOf, tierRank, crewed, handsFree, isRaw, runs, crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, dawnLeft, trainedOf, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonDeal, shopBy, racksOut, shopNow, shopDeal, lessonsNow, TEACH, teaches, jobsOf, placeOfJob, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=68';
 import { holeGeom, playRounds } from './shot.js?v=4';
-import { makeBot } from './bot.js?v=62';
-import { createStore } from './store.js?v=67';
+import { makeBot } from './bot.js?v=63';
+import { createStore } from './store.js?v=68';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=4';
-import { createRenderer } from './render.js?v=98';
-import { paperOf, beatsOf, saveSay, goalSay } from './story.js?v=12';
+import { createRenderer } from './render.js?v=99';
+import { paperOf, beatsOf, saveSay, goalSay } from './story.js?v=13';
 import './land.js?v=13';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=7';   // and the second property beside map.js, which carries it
 
@@ -518,7 +518,7 @@ function dayCard() {
     if (r.tourney) { el.textContent = tourneySay(r) + (why && why.why !== 'few' ? ' ' + why.text : ''); el.hidden = false; }
     if (r.shut) { el.textContent = (el.hidden ? '' : why.text + ' ') + (why && why.why === 'shut' && !el.hidden ? (opensOn(S) > S.no + 1 ? 'It opens on day ' + opensOn(S) + '.' : 'It opens tomorrow.') : opensOn(S) > S.no + 1 ? 'Hole ' + r.shut + ' is closed until day ' + opensOn(S) + '.' : 'Hole ' + r.shut + ' opens tomorrow.'); el.classList.toggle('calm', el.hidden); el.hidden = false; } else el.classList.toggle('calm', !!r.tourney && r.goalMet); }   // a lesson about the same thing has said it already
   $('resLesson').hidden = !tip; $('resLesson').textContent = tip ? tip.text : '';
-  { const n = nextBest(); $('resNext').textContent = !n.buy && n.big && n.big.cost > S.cash ? saveFor(n.big) : ''; }
+  { const n = nextBest(); $('resNext').textContent = toSave(n) ? saveFor(n.big) : ''; }
   const bad = alsoBad([tip && tip.why, r.goalMet ? '' : (whyLost() || {}).why]); $('resBad').hidden = !bad; $('resBad').textContent = bad ? bad.text : '';
   /* sales lost at the Halfway House, on the front when it is the lesson, what cost the day or the worst of the rest, and here whenever it is not */
   if (halfwayLost(S, cfg).n && !(tip && tip.why === 'halfway') && !(bad && bad.why === 'halfway') && !($('resCause').textContent.includes('Halfway House'))) { const w = $('resWhy'); w.textContent = (w.hidden ? '' : w.textContent + ' ') + COMPLAINT.halfway(); w.hidden = false; }
@@ -864,7 +864,7 @@ function hud(force) {
      after hours   spend (night, below), then end the day. */
 /* a hole is called by its number, with no 'the' before it, and a chapter is somewhere to go */
 const theOf = name => (/^Hole \d/.test(name) ? name : the(name));
-const saveFor = big => saveSay(big.it, big.cost - S.cash);
+const saveFor = big => saveSay(big.it, big.cost - S.cash, daysTo(S, cfg, big.cost - S.cash, course.away)), toSave = n => !!n.big && (n.big.cost > S.cash || !!n.big.it.locked);
 const DRAGGED = 'rtc_dragged_v1';
 let dragged = false; try { dragged = !!localStorage.getItem(DRAGGED); } catch (e) { /* asked for again on another visit */ }
 let goalMemo = null, goalAt = '';
@@ -962,10 +962,12 @@ function afterGoal(g) {
   if (S.player.mode === 'mower') return { key: 'park', text: 'Tap Leave to get off the mower.', act: 'exit', x: S.player.x, y: S.player.y };   // it is easy to walk into by accident, and no card opens while you ride it
   const picks = night(), n = nextBest(), staffLine = b => ({ key: 'staff', text: b.kind === 'cand' ? 'You can hire a ' + b.job + '. Open Staff.' : b.kind === 'post' ? 'Advertise for a ' + b.job + '. Open Staff.' : 'Train ' + firstName(b.id) + ' for ' + money(b.cost) + '. Open Staff.', act: 'buy', staff: true, kind: b.kind, id: b.id, x: S.player.x, y: S.player.y });
   if (n.buy && STAFF_KIND[n.buy.kind] && (n.tip || n.buy.raw && !(picks.length && picks[0].way === 2))) return staffLine(n.buy);   // the day's lesson first, wherever it is. Then a trainee comes before a price on the ground: the cheap thing next door would cost you the one that matters
+  /* A LONG SAVE: nothing on sale tonight is worth breaking it for, so the line says what it is for and how far off. The prices stand where they were, for whoever wants one */
+  if (picks.length && !n.buy && picks[0].way !== 2 && toSave(n)) return { key: 'end', text: saveFor(n.big), act: 'end', x: S.player.x, y: S.player.y };
   if (picks.length) return { key: 'spend', text: 'Spend tonight. Walk to a price.', act: 'buy', kind: picks[0].it.kind, id: picks[0].it.id, x: picks[0].x, y: picks[0].y };
   if (n.buy && STAFF_KIND[n.buy.kind]) return staffLine(n.buy);
   const kept = Math.min(S.cash, owedOf(S, ctx));   // promised to a hire on the way: night() never offers it, so the line says where it went
-  return { key: 'end', text: kept > 0 ? 'Keep ' + money(kept) + ' for your new hire. See you in the morning.' : S.tally.spent > 0 && S.cash <= 0 ? 'All spent. See you in the morning.' : n.big && n.big.cost > S.cash ? saveFor(n.big) : 'All done. See you in the morning.', act: 'end', x: S.player.x, y: S.player.y };
+  return { key: 'end', text: kept > 0 ? 'Keep ' + money(kept) + ' for your new hire. See you in the morning.' : toSave(n) ? saveFor(n.big) : S.tally.spent > 0 && S.cash <= 0 ? 'All spent. See you in the morning.' : 'All done. See you in the morning.', act: 'end', x: S.player.x, y: S.player.y };
 }
 /* WHAT A CARD LEADS WITH, and so what its price is: a new chapter when it can be had, then the cheapest thing you can buy there, then
    the cheapest you cannot yet, then what is locked. Everything else at the place is under More here. */

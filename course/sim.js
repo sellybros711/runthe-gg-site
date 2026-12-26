@@ -49,8 +49,31 @@ export function holesOf(map, layouts, designs, cfg) {
 export function recordsOf(v) {
   const r = v && typeof v === 'object' ? v : {}, n = k => { const x = Number(r[k]); return x >= 0 && x < 1e12 ? Math.floor(x) : 0; }, low = {};
   if (r.low && typeof r.low === 'object') for (const k in r.low) { const h = k | 0, x = Number(r.low[k]); if (h >= 1 && h <= 18 && String(h) === k && x > 0 && x < 1000) low[k] = Math.floor(x); }
-  const st = Number(r.stars);
-  return { low, cash: n('cash'), rounds: n('rounds'), golfers: n('golfers'), aces: n('aces'), wins: n('wins'), streak: n('streak'), best: n('best'), tourneys: n('tourneys'), champs: n('champs'), seasons: n('seasons'), coty: n('coty'), tour: n('tour'), stars: st > 0 && st <= 5 ? Math.round(st * 100) / 100 : 0 };
+  const st = Number(r.stars), told = Number.isInteger(r.told) && r.told >= 0 && r.told < 1024 ? { told: r.told } : null;   // (none: a save from before it was kept, toldOf)
+  return Object.assign({ low, cash: n('cash'), rounds: n('rounds'), golfers: n('golfers'), aces: n('aces'), wins: n('wins'), streak: n('streak'), best: n('best'), tourneys: n('tourneys'), champs: n('champs'), seasons: n('seasons'), coty: n('coty'), tour: n('tour'), stars: st > 0 && st <= 5 ? Math.round(st * 100) / 100 : 0 }, told);
+}
+/* THE TOWN'S SCENES THAT COULD COME ROUND AGAIN (story.js beatsOf): each is said once a course. Most remember themselves (a building stays up, a chapter stays reached, a rating
+   is in the records as the best yet). These would not, so the night writes them down in the records (`told`, a bit each):
+     tellsOf   what of it happened today, from the course before, the course after and the day's result
+     toldOf    what was said before today. A save from before this was kept is read for what it must already have heard */
+export const TELLS = { beat: 1, back: 2, shop: 4, members: 8, trained: 16 };
+export function tellsOf(before, after, r, cfg) {
+  const crew = c => (c && c.crew) || {}, staff = c => (c && c.staff) || {}, a = crew(before), b = crew(after), start = Object.keys(cfg.economy.training.raw.crew), T = TELLS; let n = 0;
+  if (r.rival && r.stars0 < r.rival && r.stars >= r.rival) n |= T.beat;
+  if (r.rival && r.stars0 >= r.rival && r.stars < r.rival) n |= T.back;
+  if (staff(after).seller && !staff(before).seller && !(a.clerk && a.clerk.both)) n |= T.shop;
+  if (!(before.members > 0) && after.members > 0) n |= T.members;
+  if (start.every(k => a[k] && a[k].raw) && start.some(k => b[k] && !b[k].raw && b[k].name === a[k].name)) n |= T.trained;
+  return n;
+}
+export function toldOf(c, cfg) {
+  const rec = c.records || {}, T = TELLS; if (Number.isInteger(rec.told)) return rec.told;
+  const crew = c.crew || {}, raw = k => !!(crew[k] && crew[k].raw); let n = 0;
+  if ((c.shiftsFiled | 0) >= cfg.rival.fromDay && rec.stars >= rivalStars(cfg, cfg.rival.fromDay, 'muni')) n |= T.beat | T.back;
+  if ((c.staff || {}).seller || ((c.work || {}).seller | 0) > 0) n |= T.shop;
+  if (c.members > 0 || tierRank(cfg, c.tier) >= tierRank(cfg, cfg.members.from)) n |= T.members;
+  if (!Object.keys(cfg.economy.training.raw.crew).every(raw)) n |= T.trained;
+  return n;
 }
 /* the trophies a course has: every one whose record has reached its mark */
 /* MILESTONES: how far a course is toward one (a number, or 0 and 1 for a chapter or a place), and whether it is there */
@@ -675,6 +698,10 @@ function takeAfter(S, cfg, cash) {
 const tookToday = S => S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras;
 /* the usual day a tournament booked now is measured against: tonight's, once the day's money is in. Before that, this morning's */
 export const usualNext = (S, cfg) => (S.phase === 'after' ? takeAfter(S, cfg, tookToday(S)) : S.usual);
+/* HOW LONG A SAVE IS (the page's evening line, and never a rule): what a usual day leaves in the purse, which is its takings, the members' dues and what the other club
+   sends (`away`, that club as the course keeps it), and the days `short` dollars are away at that. 0: no usual day yet */
+export const purseDay = (S, cfg, away) => usualNext(S, cfg) + (S.members > 0 ? S.members * duesOf(S, cfg) : 0) + (away ? awayDay(JSON.parse(JSON.stringify(away)), cfg).income : 0);
+export function daysTo(S, cfg, short, away) { const d = purseDay(S, cfg, away); return short > 0 && d > 0 ? Math.ceil(short / d) : 0; }
 /* ---- levels: everything that can be upgraded ---- */
 
 /* Everything starts at level 1. The cart barn has no level until it is built. */
@@ -2802,6 +2829,7 @@ export function endShift(S, ctx, course) {
       const cap = seatsOf(S, cfg); m = m < 0 ? 0 : m > cap ? cap : m;
     }
     next.members = m; result.members = m; result.members0 = S.members; result.dues = t.dues; result.events = t.events; result.gate = t.gate; }
+  next.records.told = toldOf(course, cfg) | tellsOf(course, next, result, cfg);
   if (S.sit) result.sit = { id: S.sit.id, pick: S.sit.pick, reg: S.sit.reg };
   next.deco = S.deco.map(d => d.slice()); next.brand = Object.assign({}, S.brand); next.wardrobe = { wear: Object.assign({}, S.wardrobe.wear), owned: S.wardrobe.owned.slice() };
   next.tourney = { next: S.tourney.next > S.no ? S.tourney.next : 0, n: S.tourney.n + (S.event === 'tourney' ? 1 : 0), last: S.event === 'tourney' ? S.no : S.tourney.last,
@@ -2932,7 +2960,8 @@ const sayOf = (S, need, k) => SAY[need][k].replace('{tee}', S.tee2);
    with candidates they cannot pay.
      asksOf    the least anybody from tonight's ad will ask (the list the morning will bring)
      owedOf    cash that is spoken for: the cheapest hire for every empty job with an ad out or a list waiting
-     nextSpend { buy, big }: `buy` is what can be seen through now, `big` ({ it, cost }) the step being saved for */
+     nextSpend { buy, big }: `buy` is what can be seen through now, `big` ({ it, cost }) the step being saved for. There is one whenever anything is left to earn:
+               a chapter that waits only for its stars is still saved for (it.locked), and with every step taken it is the cheapest level or signature hole still out of reach */
 /* who of a list the line would hire: the cheapest, but for lessons the best golfer of them */
 export function pickOf(cfg, role, list) { let k = 0; const golf = cfg.economy.staff[role].teaches; for (let i = 1; i < list.length; i++) if (golf ? list[i].hcp < list[k].hcp : list[i].fee < list[k].fee) k = i; return k; }
 export function asksOf(S, ctx, role, method) {
@@ -2959,9 +2988,16 @@ export function nextSpend(S, ctx) {
   steps.sort((a, b) => a.cost - b.cost);
   const big = steps.find(v => v.it.kind === 'cand' && v.cost <= S.cash) || steps[0] || null;
   if (big && big.cost <= S.cash) return { buy: big.it, big };
-  /* until then only small levels, so the cash for it is not frittered away (eco.saveShare of its price is the most a level may cost) */
-  const small = list.find(it => it.can && (it.kind === 'up' || it.kind === 'train') && it.cost + owe <= S.cash && (!big || it.cost <= big.cost * ctx.cfg.economy.saveShare));
-  return { buy: small || null, big };
+  /* A CHAPTER THAT WAITS ONLY FOR ITS STARS. A rating a hair under the bar for one evening once turned the save for it off, and a third of it went on a level */
+  const wait = steps.length ? null : list.find(it => it.kind === 'tier' && it.locked && it.have >= it.holes), hold = big || (wait ? { it: wait, cost: wait.cost + owe } : null);
+  /* until then only small levels, so the cash for it is not frittered away (eco.saveShare of its price is the most a level may cost), or one that leaves the whole price of it in hand */
+  const level = it => (it.kind === 'up' || it.kind === 'train') && !it.done && !it.locked, small = list.find(it => it.can && level(it) && it.cost + owe <= S.cash && (!hold || it.cost <= hold.cost * ctx.cfg.economy.saveShare || (wait && it.cost + hold.cost <= S.cash)));
+  if (hold) return { buy: small || null, big: hold };
+  /* every step is taken: the cheapest thing still out of reach, a level or the signature hole the crew cannot start yet */
+  let far = null; const reach = it => { if (it && it.cost + owe > S.cash && (!far || it.cost + owe < far.cost)) far = { it, cost: it.cost + owe }; };
+  reach(sig); reach(list.find(it => level(it) && it.cost + owe > S.cash));
+  for (const o of S.open) { const it = sigItem(S, ctx.cfg, o); if (it && !it.done && (it.why === 'busy' || it.why === 'tourney')) { reach(it); break; } }
+  return { buy: small || null, big: far };
 }
 /* the holes a group still has to play: a closed one ahead of it is not one */
 export function leftOf(S, g, ctx) {
@@ -3030,7 +3066,7 @@ export function goalOf(S, ctx) {
     const n = nextSpend(S, ctx), big = n.big;
     if (n.buy) return buyIt(n.buy);
     if (S.plot && S.plot.left > 0) return { key: 'mower2', text: 'After hours. Take the mower to hole ' + S.plot.ord + '.', x: S.mower.x, y: S.mower.y };
-    if (big) return { key: 'end', text: 'After hours. ' + money(big.cost - S.cash) + ' to go ' + (big.it.kind === 'clear' ? 'to clear the ' + big.it.name.replace(/^Clear (the )?/, '').toLowerCase() : big.it.kind === 'post' || big.it.kind === 'cand' ? 'to hire a ' + big.it.job : big.it.kind === 'train' ? 'to train ' + big.it.name.split(' ')[0] : (big.it.kind === 'sig' ? 'for a ' : 'for the ') + big.it.name) + '. End the day.', x: p.x, y: p.y, act: 'end' };
+    if (big && big.cost > S.cash) return { key: 'end', text: 'After hours. ' + money(big.cost - S.cash) + ' to go ' + (big.it.kind === 'clear' ? 'to clear the ' + big.it.name.replace(/^Clear (the )?/, '').toLowerCase() : big.it.kind === 'post' || big.it.kind === 'cand' ? 'to hire a ' + big.it.job : big.it.kind === 'train' ? 'to train ' + big.it.name.split(' ')[0] : (big.it.kind === 'sig' ? 'for a ' : 'for the ') + big.it.name) + '. End the day.', x: p.x, y: p.y, act: 'end' };
     return { key: 'end', text: 'After hours. End the day.', x: p.x, y: p.y, act: 'end' };
   }
   if (S.plot && S.plot.left > 0 && S.phase === 'dawn') return { key: 'mower2', text: 'Take the mower to hole ' + S.plot.ord + '.', x: S.mower.x, y: S.mower.y };

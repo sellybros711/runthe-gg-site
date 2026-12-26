@@ -640,8 +640,10 @@ export function createRenderer(canvas, map, cfg) {
   const WORKWEAR = { k: 'works', v: Object.assign({}, UNIFORM.v, { shirt: hue(0xff8a1f), top: 'stripe', topC: hue(0xfff2b0), hatC: hue(0xf2c230), pants: PANTS[5] }) };   // the crew that rebuilds a hole
   /* the Shop Attendant in a green waistcoat over a cream shirt, and the two who teach in cream with the staff's green: the same club, and told apart from across the plaza */
   const SHOPWEAR = { k: 'shop', v: Object.assign({}, UNIFORM.v, { shirt: cTrim, top: 'vest', topC: cStaff, hat: 'none' }) }, TEACHWEAR = { k: 'teach', v: Object.assign({}, UNIFORM.v, { shirt: cTrim, topC: cStaff, hat: 'visor', pants: PANTS[1] }) };
+  /* the Front Desk Clerk in a navy waistcoat and tan trousers beside the shop's green one, and the Halfway Attendant in a butter polo with the staff's green collar and cap, so the window is not a second Snack Shack */
+  const DESKWEAR = { k: 'desk', v: Object.assign({}, SHOPWEAR.v, { topC: hue(0x2b4a78), pants: PANTS[1] }) }, WINDOWWEAR = { k: 'window', v: Object.assign({}, UNIFORM.v, { shirt: hue(0xf3cf72), topC: cStaff }) };
   const SUIT = { k: 'gm', v: Object.assign({}, UNIFORM.v, { shirt: hue(0x1f3f7a), topC: cTrim, hat: 'none', pants: PANTS[1], shoe: SHOES[3] }) };   // the General Manager
-  const wearOf = role => (role === 'gm' ? SUIT : role === 'seller' ? SHOPWEAR : role === 'putter' || role === 'pro' ? TEACHWEAR : UNIFORM);
+  const wearOf = role => (role === 'gm' ? SUIT : role === 'seller' ? SHOPWEAR : role === 'clerk' ? DESKWEAR : role === 'grill' ? WINDOWWEAR : role === 'putter' || role === 'pro' ? TEACHWEAR : UNIFORM);
   const BOOTS = [0xfdfbf4, 0xb98a5a, 0x7a4a26, 0x2c2f36, 0xe9b93a].map(hue);   // sneakers, tan, brown leather, black, gold
   let gearKey = '', gearNow = null;
   function gearOf(S) {
