@@ -12,7 +12,7 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from './three.min.js?v=1';
-import { glow, Prop, PLAIN } from './room.js?v=111';
+import { glow, Prop, PLAIN } from './room.js?v=117';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine, isLite, after, HASH2 } from './look.js?v=36';
 import { createPeople } from './people.js?v=58';
 import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=30';
@@ -273,7 +273,7 @@ export function createPov(cfg, renderer, C, createLiquid) {
     }
     if (kind === 'highball') {
       for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), iceMat); c.position.set(Math.sin(i * 2.1) * 0.025, S.top - 0.03 - i * 0.05, Math.cos(i * 2.1) * 0.025); c.rotation.set(i, i * 0.6, 0.3); g.add(c); }
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 16, 1, false, 0, Math.PI), lime); w.rotation.set(Math.PI / 2, 0, 0.4); w.position.set(S.r1 - 0.01, S.top + 0.03, 0); g.add(w);
+      if (!D.own) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 16, 1, false, 0, Math.PI), lime); w.rotation.set(Math.PI / 2, 0, 0.4); w.position.set(S.r1 - 0.01, S.top + 0.03, 0); g.add(w); }
     }
     if (kind === 'rocks' && (D.ice || D.kind === 'cocktail')) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.075), iceMat); c.position.set(0, S.top - 0.03, 0); c.rotation.set(0.1, 0.6, 0); g.add(c); }
     if (kind === 'shot') { const top = new THREE.Mesh(new THREE.CircleGeometry(S.r1, 20), new THREE.MeshStandardMaterial({ color: col.clone().lerp(new THREE.Color(0xffffff), 0.2), roughness: 0.1 })); top.rotation.x = -Math.PI / 2; top.position.y = S.top; g.add(top); }
@@ -281,7 +281,8 @@ export function createPov(cfg, renderer, C, createLiquid) {
   }
   /* one of each is made and kept, out of sight. What stands on the tray is a copy of it, in the same shapes and paint */
   const unseen = new THREE.Group(); unseen.visible = false; scene.add(unseen);
-  const minis = new Map(), miniOf = (id) => { const D = cfg.drinks[id], k = D && D.own ? id + D.color + D.glass : id; let g = minis.get(k); if (!g) { g = miniDrink(id); minis.set(k, g); unseen.add(g); } return g; };
+  function miniTrim(g, D) { const S = SHAPES[miniKind(D)], [r, y] = S.bowl ? S.bowl[S.bowl.length - 1] : S.glass[S.glass.length - 1], k = D.trim, m = trimOf(k).clone(); m.visible = true; m.scale.setScalar(k === 'salt' ? r : 0.42); m.position.set(k === 'salt' || k === 'coffee' ? 0 : r * 0.72, k === 'coffee' ? S.top + 0.004 : y, k === 'salt' || k === 'coffee' ? 0 : r * 0.69); g.add(m); }
+  const minis = new Map(), miniOf = (id) => { const D = cfg.drinks[id], k = D && D.own ? id + D.color + D.glass + D.trim : id; let g = minis.get(k); if (!g) { g = miniDrink(id); if (D && D.own && TRIM[D.trim]) miniTrim(g, D); minis.set(k, g); unseen.add(g); } return g; };
   const mini = SLOTS.map(([x, z]) => {
     const g = new THREE.Group(); g.position.set(x, 0.04, z); g.scale.setScalar(1.05);
     g.visible = false; tray.add(g); return { g, id: null, t0: -1, from: new THREE.Vector3() };
@@ -333,6 +334,27 @@ export function createPov(cfg, renderer, C, createLiquid) {
     for (let i = 1; i < b.length; i++) if (h <= b[i][1]) { const k = (h - b[i - 1][1]) / (b[i][1] - b[i - 1][1]); return b[i - 1][0] + (b[i][0] - b[i - 1][0]) * k; }
     return b[b.length - 1][0];
   };
+
+  /* THE GARNISH on an Original: eight small shapes, one mesh and one call each, in the wares' own paint. On the rim, round it (salt), or on top (beans) */
+  const trimMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), trims = new Map(); let worn = null;
+  const wheel = (p, rind, flesh, pale) => { p.push(0, 0.04, 0, Math.PI / 2, 0, 0).lathe([[0, -0.012], [0.1, -0.012], [0.105, 0], [0.1, 0.012], [0, 0.012]], 18, rind); p.disc(0, 0.0135, 0, 0.09, pale, null, 18); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2, b = a + 0.62; p.tri([Math.cos(a) * 0.016, 0.0145, Math.sin(a) * 0.016], [Math.cos(b) * 0.08, 0.0145, Math.sin(b) * 0.08], [Math.cos(a) * 0.08, 0.0145, Math.sin(a) * 0.08], flesh); } p.pop(); };
+  const curl = (p, r, w, c, turns) => { const pts = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * Math.PI * 2 * turns; pts.push([Math.cos(a) * r - r * 0.6, 0.05 - i * 0.012, Math.sin(a) * r]); } p.tube(pts, pts.map((_, i) => w * (0.5 + Math.min(1, i / 3, (18 - i) / 3) * 0.5)), c, 5); };
+  const TRIM = {
+    lime: (p) => wheel(p, 0x4f9a3a, 0xa8d860, 0xeaf6c8), lemon: (p) => curl(p, 0.055, 0.02, 0xf6d23a, 1.6), orange: (p) => curl(p, 0.08, 0.034, 0xf08a24, 0.9),
+    cherry: (p) => { p.ball(0, 0.03, 0, 0.055, 0xb0182a, 12, 8); p.tube([[0, 0.08, 0], [0.01, 0.14, 0], [0.05, 0.2, 0]], 0.006, 0x4a5a24, 5); },
+    mint: (p) => { p.rod([0, -0.1, 0], [0, 0.1, 0], 0.007, 0x4a8a3a, 5); for (let i = 0; i < 9; i++) { const a = i * 2.4, y = 0.02 + i * 0.016, l = 0.12 - i * 0.007; p.leaf([0, y, 0], [Math.cos(a) * l, y + 0.05, Math.sin(a) * l], 0.036, i % 2 ? 0x5fb04a : 0x48983a, 0x3a7a30, 0.03); } },
+    salt: (p) => { p.hoop(0, 0, 0, 1, 0.055, 0xfbfaf4, 40, 5); for (let i = 0; i < 40; i++) p.ball(Math.cos(i * 0.157) * 1.02, 0.02, Math.sin(i * 0.157) * 1.02, 0.045, 0xffffff, 4, 2); },
+    cinnamon: (p) => { for (const [x, c] of [[-0.018, 0x8a4a22], [0.018, 0x9a5628]]) p.rod([x - 0.1, -0.34, -0.03], [x + 0.06, 0.24, 0.02], 0.02, c, 7); },
+    coffee: (p) => { for (const [x, z, a] of [[0, 0.045, 0.3], [-0.045, -0.02, 2.2], [0.045, -0.025, 1.1]]) { p.push(x, 0.006, z, 0, a, 0, 1, 0.6, 1.4).ball(0, 0, 0, 0.026, 0x3a1e10, 8, 5).pop(); p.push(x, 0.022, z, 0, a).bx(-0.003, 0.003, 0, 0.002, -0.028, 0.028, 0x1a0c06, { r: 0 }).pop(); } },
+  };
+  function trimOf(k) { let m = trims.get(k); if (!m && TRIM[k]) { const p = new Prop(400); p.go(4, 7).as(PLAIN); TRIM[k](p); m = p.mesh(trimMat); m.visible = false; m.renderOrder = 6; if (env) shine(m, env, 1); pivotG.add(m); trims.set(k, m); } return m; }
+  /* `level` is how high the drink stands: the beans lie on it, everything else is at the rim */
+  let fell = 0;
+  function wearTrim(k, level, dt) {
+    const m = k ? trimOf(k) : null; if (worn !== m) { if (worn) worn.visible = false; worn = m; fell = 0; } if (!m) return; fell = Math.min(1, fell + dt * 4); const up = (1 - fell) * (1 - fell) * 0.35;   // it drops on by itself
+    const R = radiusAt(S0.h), on = k === 'salt', top = k === 'coffee'; m.visible = !top || level > 0.06; m.scale.setScalar(on ? R : 1);
+    if (on) m.position.set(0, S0.h + up, 0); else if (top) m.position.set(0, level + up, 0); else m.position.set(R * 0.72, S0.h - (k === 'cinnamon' ? 0.05 : 0) + up, R * 0.69);
+  }
 
   function setStation(drink, barTopCol, green) {
     const D = cfg.drinks[drink], kind = glassOf(D);
@@ -407,6 +429,8 @@ export function createPov(cfg, renderer, C, createLiquid) {
     } else {
       rings.forEach((r, i) => { r.material = i === rings.length - 1 ? overMat : ringMat; ringAt(r, at(i === 0 ? cfg.pour.good : i === 1 ? cfg.pour.full : cfg.pour.over), i < 2 || i === rings.length - 1); });
     }
+    if (o.still) for (const r of rings) r.visible = false;
+    wearTrim(o.trim, h, dt);
     const inBand = mixed ? o.target != null && Math.abs(f - o.target) < 0.03 : f >= cfg.pour.good && f <= cfg.pour.full;
     ringMat.color.set(inBand ? 0xb8ffcf : 0x5fd38a);
 
@@ -476,6 +500,7 @@ export function createPov(cfg, renderer, C, createLiquid) {
   /* the picker panel covers part of the screen: `free` is the share left ([x0, y0, x1, y1], 0 to 1), and the
      glass is framed in the middle of it */
   let free = [0, 0, 1, 1], lastAspect = 1;
+  /* a fifth number is the glass alone, with nothing over it to pour from: it is seen closer */
   function frame(f) { if (!(f[3] - f[1] > 0.12 && f[2] - f[0] > 0.2)) return; if (f.join() === free.join()) return; free = f.slice(); resize(lastAspect); }
   function resize(aspect) {
     lastAspect = aspect;
@@ -485,7 +510,8 @@ export function createPov(cfg, renderer, C, createLiquid) {
     camera.fov = aspect < 0.8 ? 54 : 38;
     const fw = Math.max(0.3, free[2] - free[0]), fh = Math.max(0.2, free[3] - free[1]), T = Math.tan(camera.fov * Math.PI / 360);
     const d = Math.min(9.5, Math.max(3.3, 2.35 / (2 * T * fh * 0.94), 1.7 / (2 * T * aspect * fw * 0.94)));
-    lookY = 1.0; camY = lookY + d * 0.36; camera.position.z = -0.1 + d * 0.93;
+    if (free[4]) { const near = Math.min(6, Math.max(2, 1.25 / (2 * T * fh * 0.94), 1.05 / (2 * T * aspect * fw * 0.94))); lookY = 0.42; camY = lookY + near * 0.36; camera.position.z = -0.1 + near * 0.93; } else {
+    lookY = 1.0; camY = lookY + d * 0.36; camera.position.z = -0.1 + d * 0.93; }
     const W = 1000 * aspect, H = 1000;
     camera.setViewOffset(W, H, (0.5 - (free[0] + free[2]) / 2) * W, (0.5 - (free[1] + free[3]) / 2) * H, W, H);
     camera.updateProjectionMatrix();
@@ -515,6 +541,7 @@ export function createPov(cfg, renderer, C, createLiquid) {
       if (kind && kind !== 'pint' && !D.recipe) { bottleOf(d, false); yield; }
       miniOf(d); yield; }
     miniOf('empties'); yield;
+    for (const k in TRIM) { trimOf(k).sent = true; yield; }
     if (drinks.some(d => (cfg.drinks[d] || {}).recipe)) for (const i in cfg.ingredients) if (!cfg.ingredients[i].gun) { bottleOf(i, true); yield; }
   }
   /* the menu changed: the new bottles and the new things for the tray */

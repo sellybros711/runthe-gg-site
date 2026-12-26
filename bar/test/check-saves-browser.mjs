@@ -13,15 +13,17 @@
  *   3. The daily gift: the button lights up, opening it puts the cash in the pub, a refresh keeps it, the seventh day's
  *      piece is on you at once, and the night it was opened in files to the same bar on the server.
  *   4. A database without the gifts, and a guest: no button for the first, a sign in for the second.
- *   5. THE LOOK PANEL ON THE HOME, by real taps on a phone, upright and sideways (the owner, 2026-12-25: "It won't let me click on any of the
+ *   6. THE LOOK PANEL ON THE HOME, by real taps on a phone, upright and sideways (the owner, 2026-12-25: "It won't let me click on any of the
  *      customizations for my character"). A pub before its night, and one left after close: hair, a beard and a top go on at the tap, and are still
  *      on after a refresh. In the middle of a night nothing can be changed, and a tap says so.
+ *
+ *   5. A pub with a drink of its own waits for that drink's rules at sign in, on another slot, when an older pub is brought back, and on a kept night.
  *
  *   node bar/test/check-saves-browser.mjs */
 import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
 import { CONFIG } from '../config.js';
-import { newBar, makeCtx, startNight, step } from '../sim.js';
+import { newBar, makeCtx, startNight, step, command, midSum } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { handle } from '../../functions/_bar/api.js';
 import { memoryDb } from '../../functions/_bar/db-supabase.js';
@@ -54,6 +56,7 @@ async function open(db, storage, how = {}) {
     const r = await handle({ method: req.method(), sub, query: Object.fromEntries(u.searchParams), body: req.postData() ? JSON.parse(req.postData()) : null, uid: auth === 'Bearer test-token' ? UID : null }, db);
     await route.fulfill({ status: r.status, contentType: 'application/json', body: r.json === null ? '' : JSON.stringify(r.json) });
   });
+  if (how.route) await how.route(context);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e.message)));
@@ -163,7 +166,35 @@ const asked = (page) => page.waitForFunction(() => document.getElementById('choo
   ok(!errors.length, 'page errors: ' + errors.slice(0, 3).join(' | ')); await context.close();
 }
 
-/* 5. dressing on the home, by touch */
+/* 5. A PUB WITH A DRINK OF ITS OWN (`lab.js`) waits for that drink's rules wherever it comes in: the account's at sign in, another slot, an older pub brought back, the
+   choice between two, and a kept night that started one. Until they are here the pub before it stays, and the new one never begins without its drink */
+{
+  const mine = (seed, night) => { const b = { ...newBar(CONFIG, seed), night, cash: 700, built: { tap3: 1, mixers: 1, cocktails: 1 }, lab: { n: 1, d: [{ id: 'h1', nm: 'Low Embers', k: 'c', b: 'gin', t: 'bitter', i: [['gin', 3], ['campari', 1], ['cranberry', 2]], g: 'coupe', r: 'orange', c: [7, 6, 7, 7], x: [60, 40, 40, 40], at: 3, sold: 4, pf: 1 }] } }; b.layout.house = { ck1: 'h1' }; return b; };
+  const kept = (bar) => JSON.stringify({ bar, queue: [], uid: null, start: { seed: bar.seed, night: bar.night }, kept: true });
+  /* `lab.js` fails twice and then is held until `free`. The page tells how it stands at each moment */
+  const gate = async (how) => { let free, asked = 0; const held = new Promise(r => { free = r; }); how.route = async (context) => context.route(/\/bar\/lab\.js\?/, async (r) => { if (++asked <= 2) return r.abort(); await held; return r.continue(); }); return { free: () => free(), asked: () => asked }; };
+  const now = (page) => page.evaluate(() => { const c = window.__bar.ctx(); return { no: window.__bar.state().no, d: c.map.stations.ck1.drink, slot: window.__bar.slot(), rules: window.__bar.state().rules }; });
+  const pours = (page, no) => page.waitForFunction((no) => window.__bar && window.__bar.state().no === no && window.__bar.ctx().map.stations.ck1.drink === 'h1' && window.__bar.ctx().cfg.drinks.h1.name === 'Low Embers', no, { timeout: 60000 }).then(() => true, () => false);
+  const waited = async (g, page) => { for (let i = 0; g.asked() < 3 && i < 300; i++) await page.waitForTimeout(100); await page.waitForTimeout(1200); return g.asked() === 3; };
+  const db = memoryDb(), put = async (slot, bar) => { await handle({ method: 'GET', sub: 'state', query: { seed: String(bar.seed), slot: String(slot) }, uid: UID }, db); const r = db.bars.get(slot === 1 ? UID : UID + '#' + slot); r.bar = JSON.parse(JSON.stringify(bar)); r.filed = bar.night - 1; };
+  await put(1, mine(930, 6));
+  { const how = {}, g = await gate(how), { context, page, errors } = await open(db, null, how); ok(await waited(g, page), 'at sign in the rules of a drink were not asked for (' + g.asked() + ')'); const n = await now(page); ok(n.no === 1 && n.d === 'martini', 'at sign in the pub came in before its drink could: ' + JSON.stringify(n)); g.free(); ok(await pours(page, 6), 'at sign in the pub with a drink never came: ' + JSON.stringify(await now(page))); ok(!errors.length, 'sign in: ' + errors.join(' | ')); await context.close(); }
+  await put(1, { ...newBar(CONFIG, 931), night: 4, cash: 300 }); await put(2, mine(932, 7));
+  for (const here of [true, false]) { const how = { home: true }, g = await gate(how), { context, page, errors } = await open(db, here ? { 'rtbar.v2.s2': JSON.stringify({ bar: mine(932, 7), queue: [], uid: UID, start: { seed: 932, night: 7 }, kept: true }) } : null, how), what = here ? 'a slot this phone knows' : 'a slot this phone has not seen';
+    await page.waitForFunction(() => window.__bar.state().no === 4 && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 60000 }).catch(() => {}); await page.click('[data-ht="pubs"]'); await page.waitForFunction(() => document.querySelector('#hSlots [data-slot="2"]') && !document.querySelector('#hSlots [data-slot="2"]').disabled, null, { timeout: 30000 }).catch(() => {}); await page.click('#hSlots [data-slot="2"]');
+    ok(await waited(g, page), what + ': the rules were not asked for'); const n = await now(page); ok(n.d !== 'h1' && n.no !== 7, what + ': the pub came in before its drink could: ' + JSON.stringify(n)); g.free(); ok(await pours(page, 7), what + ': the pub never came: ' + JSON.stringify(await now(page))); ok((await now(page)).slot === 2, what + ': not on slot 2'); ok(!errors.length, what + ': ' + errors.join(' | ')); await context.close(); }
+  /* an older pub, further on, that this phone still holds: brought back from the menu */
+  { const how = { guest: true }, g = await gate(how), { context, page, errors } = await open(memoryDb(), { 'rtbar.v2': kept({ ...newBar(CONFIG, 940), night: 3 }), 'rtbar.v1': JSON.stringify(mine(941, 9)) }, how); await page.waitForFunction(() => document.body.classList.contains('ready') && !document.getElementById('loading') && document.getElementById('olderBtn'), null, { timeout: 60000 });
+    await page.evaluate(() => { document.getElementById('menuBtn').click(); document.getElementById('olderBtn').click(); }); ok(await asked(page), 'an older pub was not offered back'); await page.click('#chooseBtns [data-keep="mine"]'); ok(await waited(g, page), 'bringing one back did not ask for the rules'); ok((await now(page)).no === 3, 'the older pub came in before its drink could'); g.free(); ok(await pours(page, 9), 'the older pub never came back: ' + JSON.stringify(await now(page))); ok(!errors.length, 'older: ' + errors.join(' | ')); await context.close(); }
+  /* two pubs at sign in, and the one with the drink is kept */
+  { const d2 = memoryDb(); await handle({ method: 'GET', sub: 'state', query: { seed: '950' }, uid: UID }, d2); d2.bars.get(UID).bar = { ...newBar(CONFIG, 950), night: 2 }; d2.bars.get(UID).filed = 1;
+    const how = {}, { context, page, errors } = await open(d2, { 'rtbar.v1': JSON.stringify(mine(951, 9)) }, how); ok(await asked(page), 'two pubs, and no question'); await page.click('#chooseBtns [data-keep="mine"]'); ok(await pours(page, 9), 'the one kept lost its drink'); ok(d2.bars.get(UID).bar.lab.d[0].nm === 'Low Embers' && d2.bars.get(UID).bar.layout.house.ck1 === 'h1', 'the account took it without its drink'); ok(!errors.length, 'two pubs: ' + errors.join(' | ')); await context.close(); }
+  /* a kept night, after hours, in which the first one was started: the pub it began from has no lab at all */
+  { const bar = { ...newBar(CONFIG, 960), night: 8, cash: 2000, built: { tap3: 1, mixers: 1, cocktails: 1 }, chap: { n: 3, nights: 1, cheers: 1, season: 0 } }, ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(); while (S.phase !== 'closed') { bot(S, ctx); step(S, ctx); } for (const c of [['lockup'], ['create', 'c', 'rum', 'tropical', 'lime+syrup', 'coupe:lime:taste']]) { command(S, ...c); step(S, ctx); } if (!S.lab) ok(false, 'the check could not start one');
+    const how = { guest: true }, { context, page, errors } = await open(memoryDb(), { 'rtbar.v2': kept(bar), 'rtbar.mid': JSON.stringify({ night: 8, seed: 960, v: CONFIG.version, tick: S.tick, log: S.log, sum: midSum(S) }) }, how); const p = await page.evaluate(() => (window.__bar.state().lab || {}).p || null); ok(p && p.b === 'rum' && await page.evaluate(() => window.__bar.state().phase) === 'after', 'a refresh lost the drink that was started tonight: ' + JSON.stringify(p)); ok(!errors.length, 'kept night: ' + errors.join(' | ')); await context.close(); }
+}
+
+/* 6. dressing on the home, by touch */
 {
   /* a pub as a phone keeps it: the bar, and the night so far up to `phase` */
   const seeded = (phase) => {
@@ -239,5 +270,5 @@ const asked = (page) => page.waitForFunction(() => document.getElementById('choo
 
 await browser.close(); s.close && s.close();
 if (problems.length) { console.error('Run The Pub saves in the browser: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }
-console.log('Run The Pub saves in the browser: signed in, a phone further on is never swapped (refresh included), the choice moves it into the account, and an account further on loads on a new phone. The daily gift opens once, survives a refresh, and is offered only where there are gifts.');
+console.log('Run The Pub saves in the browser: signed in, a phone further on is never swapped (refresh included), the choice moves it into the account, and an account further on loads on a new phone. The daily gift opens once, survives a refresh, and is offered only where there are gifts. A pub with a drink of its own waits for its rules wherever it comes in.');
 process.exit(0);

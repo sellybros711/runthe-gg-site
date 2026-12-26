@@ -1067,6 +1067,20 @@ function answerOf(card, st){
    A STOP ENDS WITH THE BALL. His jumper goes up, and for half a second
    (st.board) the same button is Box out: find a body, and the miss is yours.
 
+   ROUND TWO (2026-12-26), a read on every card:
+   THE SCREEN ON YOU (st.pick, about half the stops). Their big comes up and
+   sets it beside you. Your bench says what the man with the ball wants, and
+   where your feet go is the answer: in front of the screen is over it, behind
+   it is under it, and standing on it is a switch, so the big who set it is
+   yours now. Each has a right night and a price (pickPlay).
+   THE PASSER'S FEET (st.swing). A fake is all arms. A real one starts with a
+   step (st.swing.step), so there is something to go on. He may throw it over
+   you when you crowd the lane, and that one is caught late, as it comes down.
+   Lean too far into the lane and he sees you, and says so before it costs you.
+   WHAT THE RUNNER DOES WITH YOU BEHIND HIM (st.ai.fin). He looks back, and
+   then he goes to the side you are not on, or stops short and shows you the
+   ball. Both show before he does them.
+
    IT DECIDES NOTHING THE ENGINE DECIDES, the same as on offense. The sim
    ends at the decisive instant (his release, your jump at the pass) and says
    how well you did it as a touch. The engine rolls whether the shot missed,
@@ -1106,10 +1120,91 @@ function startDef(spec){
     else g = guardSpot(o, i === 0 ? (spec.kind === 'steal' ? 5 : 3.5) : 5);
     st.def.push(man(g.x, g.y, 'def', i));
   }
+  /* (each card's own new business is drawn from its own stream, so a stop with no
+     screen in it is the stop it always was) */
+  var rq = st.rq = rngOf(spec.seed + ':read');
+  if (spec.kind === 'stop' && (spec.pick == null ? rq() < PICK_ODDS : spec.pick)) st.pick = { k: 4, side: rq() < 0.75 ? (side > 0 ? 1 : -1) : (side > 0 ? -1 : 1), phase: 'wait', at: 0.2 + rq() * 0.35, wants: rq() < 0.5 ? 'shot' : 'rim', way: null };
   if (spec.kind === 'stop') st.ai = { who: 0, mode: 'size', until: 0.5 + r() * 0.7, dir: r() < 0.5 ? -1 : 1, moves: 0, fakes: r() < 0.3 ? 1 : 0, slow: 0, forced: 0, burst: 0, exposed: 0 };
-  if (spec.kind === 'steal') { var fk = r() < 0.55 ? 0.7 + r() * 0.6 : null; st.swing = { fakeAt: fk, passAt: fk != null ? fk + 0.7 + r() * 0.7 : 0.9 + r() * 1.1, faked: false, thrown: false, cheat: 0 }; }
-  if (spec.kind === 'block') { st.off[0].vy = -14; st.def[0].vy = -11; st.ai = { who: 0, mode: 'run', veer: (r() - 0.5) * 5 }; }
+  if (spec.kind === 'steal') { var fk = r() < 0.55 ? 0.7 + r() * 0.6 : null; st.swing = { fakeAt: fk, passAt: fk != null ? fk + 0.7 + r() * 0.7 : 0.9 + r() * 1.1, faked: false, thrown: false, cheat: 0, how: 'chest', step: false, seen: false }; }
+  if (spec.kind === 'block') { st.off[0].vy = -14; st.def[0].vy = -11; st.ai = { who: 0, mode: 'run', veer: (r() - 0.5) * 5, fin: null, look: 0, side: 0 }; }
   return st;
+}
+
+/* ── A SCREEN SET ON YOU ──────────────────────────────────────────────────── */
+var PICK_ODDS = 0.5;
+/* who has the man with the ball: you, until you switched (st.gd) */
+function onBall(st){ var w = st.ai ? st.ai.who : 0, i = st.gd.indexOf(w); return i < 0 ? 0 : i; }
+/* where you are against the screen: a is along the way he is coming off it (past
+   the big's far shoulder is over 1), u is toward the rim (in front of the screen
+   is less than nothing, behind it is more) */
+function pickSpot(st, m){ var p = st.pick; if (!p || !p.pos) return null; var dx = m.x - p.pos.x, dy = m.y - p.pos.y; return { a: dx * p.ax + dy * p.ay, u: dx * p.ux + dy * p.uy }; }
+/* the two ways round it, as spots on the floor: the court draws them and the bots run them */
+function pickPath(st, way){
+  var p = st.pick, w = way === 'under' ? 1 : -1, at = function(a, u){ return { x: p.pos.x + p.ax * a + p.ux * u, y: p.pos.y + p.ay * a + p.uy * u }; };
+  return [at(-0.5, w * 2.8), at(1.9, w * 2.7), at(3.6, w * 1.2)];
+}
+function pickOff(st){ var p = st.pick; if (p.phase === 'off') return; p.phase = 'off'; st.home[p.k] = { x: p.home.x, y: p.home.y }; }
+/* ONE TICK OF IT. True while it is the man with the ball's business, so scorer()
+   leaves him alone. What each way costs:
+     over    you are on his hip and there is no jumper. He turns the corner.
+     under   you are waiting for him at the rim side of it. He has the jumper.
+     switch  your big has him and you have theirs, who is on his way to the rim.
+   The one that is right is the one that takes away what he wants (p.wants). */
+function pickPlay(st){
+  var p = st.pick, a = st.ai, s = st.off[0], b = st.off[p.k], you = st.def[0], f = frameOf(s), gone = st.t - (p.goT || st.t);
+  if (p.phase === 'off' || p.phase === 'done') return false;
+  if (!p.home) p.home = { x: st.home[p.k].x, y: st.home[p.k].y };
+  if (st.doubled || st.shot || st.board || a.mode === 'recover' || (a.mode === 'drive' && p.phase !== 'go')) { pickOff(st); return false; }
+  if (p.phase === 'wait') { if (st.t >= p.at) { p.phase = 'come'; p.comeT = st.t; st.events.push({ t: st.t, kind: 'pick', side: p.side, wants: p.wants, who: p.k }); } a.until = Math.max(a.until, st.t + 0.3); return false; }
+  if (p.phase === 'come') {
+    /* beside the man on the ball's man, square to the way he is going */
+    var sp = { x: s.x + f.ux * 3 + f.rx * p.side * 2.9, y: s.y + f.uy * 3 + f.ry * p.side * 2.9 };
+    st.home[p.k] = sp; a.until = Math.max(a.until, st.t + 0.3);
+    if (dist(b, sp) < 1.2) { p.phase = 'set'; p.setT = st.t; p.pos = { x: b.x, y: b.y }; p.ax = f.rx * p.side; p.ay = f.ry * p.side; p.ux = f.ux; p.uy = f.uy; st.events.push({ t: st.t, kind: 'pset', side: p.side, wants: p.wants }); }
+    else if (st.t - p.comeT > 2.8 || st.clock < 2.6) pickOff(st);
+    return false;
+  }
+  var q = pickSpot(st, you);
+  /* which way you have been pushing since he came off it: at the rim is under, at the ball is over */
+  if (p.phase === 'go') p.push = (p.push || 0) + ((st.stick0[0] * p.ux - st.stick0[1] * p.uy)) * DT;
+  if (p.phase === 'set') {
+    a.until = Math.max(a.until, st.t + 0.3);
+    if (st.t - p.setT < 0.42) return false;
+    /* you jumped round it before he used it: he goes the other way, away from both of you */
+    if (q.a > 0.2) { st.events.push({ t: st.t, kind: 'reject' }); p.way = 'early'; p.phase = 'done'; rollOff(st); a.mode = 'drive'; a.dir = p.side > 0 ? -1 : 1; a.burst = 0.45; a.goT = st.t; return false; }
+    p.phase = 'go'; p.goT = st.t; p.push = 0; a.goT = st.t; st.events.push({ t: st.t, kind: 'use' });
+  }
+  if (p.phase !== 'go') return false;
+  /* off the big's outside shoulder, close enough that there is no room between them */
+  moveToward(s, { x: p.pos.x + p.ax * 4.6 - p.ux * 1.3, y: p.pos.y + p.ay * 4.6 - p.uy * 1.3 }, 12.5, 48);
+  if (q.a > 0.9) p.way = q.u < 0 ? 'over' : 'under';
+  /* on your way round it counts: only standing on it, or going nowhere, is a switch */
+  /* and so does having gone for it: a thumb a beat late is still going that way, and
+     he pays for the beat by being behind. Only a man who stood there switches */
+  else if (gone > 0.62) p.way = Math.abs(q.u) > 1.5 && Math.abs(p.push) > 0.1 ? (q.u < 0 ? 'over' : 'under') : Math.abs(p.push) > 0.2 ? (p.push < 0 ? 'over' : 'under') : 'switch';
+  if (!p.way || gone < 0.34) return true;
+  p.phase = 'done'; p.wayT = st.t;
+  p.right = p.way === 'switch' ? null : p.way === (p.wants === 'shot' ? 'over' : 'under');
+  rollOff(st); a.goT = st.t; a.slow = 0;
+  if (p.way === 'over') { a.mode = 'drive'; a.dir = p.side; a.burst = p.right ? 0 : 0.4; a.forced = p.right ? a.forced + 1 : -1; p.hedge = st.t + (p.right ? 0.75 : 0.35); }
+  else if (p.way === 'under') { a.mode = 'pull'; a.dir = p.side; a.until = st.t + (p.right ? 0.55 : 0.02); if (!p.right) a.forced = -1; a.quick = !p.right; }
+  else { st.gd[0] = p.k; st.gd[p.k] = 0; a.mode = 'size'; a.until = st.t + 0.55; a.dir = p.side; p.feedT = st.t + 0.45; a.moves = 2; a.fakes = 0; }
+  st.events.push({ t: st.t, kind: 'way', as: p.way, right: p.right, wants: p.wants });
+  return true;
+}
+/* he has done his job: he rolls to the rim, and the ball may find him */
+function rollOff(st){ var p = st.pick; p.roll = true; st.home[p.k] = { x: (st.off[0].x >= 0 ? -1 : 1) * 2.6, y: 7.6 }; st.events.push({ t: st.t, kind: 'roll', who: p.k }); }
+/* after a switch: the big is loose on his way to the rim unless you are on him, and
+   he throws it to him the moment he sees it */
+function pickFeed(st){
+  var p = st.pick, b = st.off[p.k], you = st.def[0], s = st.off[0], db = dist(b, RIM);
+  if (st.gd[0] !== p.k || p.fed || st.shot || st.t < p.feedT || st.clock < 0.9) return false;
+  var loose = dist(you, b) > 4.2 || dist(you, RIM) > db + 0.6;
+  p.loose = loose ? (p.loose || 0) + DT : 0;
+  if (!(p.loose > 0.12 && db < 15)) return false;
+  p.fed = true; st.ball = { at: null, fly: { from: 0, to: p.k, t: 0, dur: dist(s, b) / 34 + 0.16, how: 'bounce' } };
+  st.events.push({ t: st.t, kind: 'pass', to: p.k, how: 'bounce' });
+  return true;
 }
 /* how well you got to his shot, 0 (nowhere near) to 1 (a hand in his face at the top of your jump) */
 function contestOf(st, s, reach){
@@ -1126,12 +1221,13 @@ function crasher(st, who){ var you = st.def[0], b = who, bd = dist(st.off[who], 
 function beginShot(st, k, zone, fake){
   var layup = zone === 'rim';
   st.shot = { who: k, t: 0, dur: layup ? (st.side === 'def' && st.kind !== 'block' ? 0.4 : 0.32) : 0.5, fake: !!fake, zone: zone };
+  if (st.ai && st.ai.quick && k === st.ai.who && !layup) { st.shot.dur = 0.34; st.shot.fake = false; st.ai.quick = false; }
   st.events.push({ t: st.t, kind: 'windup', who: k, zone: zone });
 }
 /* THE MAN WITH THE BALL. He sizes you up, goes where you are not, counters
    when you cut him off, and takes what the clock leaves him. */
 function scorer(st){
-  var a = st.ai, s = st.off[a.who], you = st.def[0], r = st.rng, dR = dist(s, RIM), sv = 13.6 + st.dq * 2;
+  var a = st.ai, s = st.off[a.who], mineI = onBall(st), you = st.def[mineI], r = st.rng, dR = dist(s, RIM), sv = 13.6 + st.dq * 2, pk = st.pick;
   a.exposed = Math.max(0, a.exposed - DT); a.burst = Math.max(0, a.burst - DT);
   if (st.shot) {
     var sh = st.shot;
@@ -1139,19 +1235,20 @@ function scorer(st){
     if (sh.fake && sh.t >= 0.26) {
       /* a pump fake: if you left your feet he is by you, and on your way down you foul him */
       st.shot = null; a.fakes = 0; st.events.push({ t: st.t, kind: 'fake', bit: st.jump > 0 });
-      if (st.jump > 0 && dist(you, s) < 3.2 && r() < 0.55) { finish(st, { kind: 'foul', how: 'bit' }); return; }
+      if (st.jump > 0 && mineI === 0 && dist(you, s) < 3.2 && r() < 0.55) { finish(st, { kind: 'foul', how: 'bit' }); return; }
       a.mode = 'drive'; a.until = st.t + 9; a.forced++;
       return;
     }
     if (sh.t >= sh.dur) {
-      var c = contestOf(st, s), late = st.jumpAt != null && st.t - st.jumpAt < 0.75 ? st.t - (st.jumpAt + 0.22) : null;
-      var shotEnd = { when: late == null ? 'none' : late > 0.12 ? 'early' : late < -0.12 ? 'late' : 'on', kind: 'dshot', who: a.who, zone: sh.zone, contest: c.c, q: c.q, close: c.close, up: c.up, front: c.front, forced: a.forced, at: { x: s.x, y: s.y } };
+      var c = contestOf(st, s), mc = mineI === 0 ? 0 : clamp((6.2 - dist(you, s)) / 4.2, 0, 1) * 0.56, late = st.jumpAt != null && st.t - st.jumpAt < 0.75 ? st.t - (st.jumpAt + 0.22) : null;
+      var shotEnd = { when: late == null ? 'none' : late > 0.12 ? 'early' : late < -0.12 ? 'late' : 'on', kind: 'dshot', who: a.who, zone: sh.zone, contest: Math.max(c.c, mc), byBig: mc > c.c, pick: pk ? pk.way : null, right: pk ? pk.right : null, q: c.q, close: c.close, up: c.up, front: c.front, forced: a.forced, at: { x: s.x, y: s.y } };
       /* a jumper is up: now somebody has to get the ball. A layup is over at the rim. */
       if (st.kind === 'stop' && sh.zone !== 'rim') { st.board = { t: 0, dur: BOARD, end: shotEnd, k: crasher(st, a.who) }; st.shot = null; st.ball = { at: a.who, fly: null }; st.events.push({ t: st.t, kind: 'board', who: st.board.k }); return; }
       finish(st, shotEnd);
     }
     return;
   }
+  if (pk && pickPlay(st)) return;
   /* the clock decides it for him */
   if (st.clock < 1.25) { beginShot(st, a.who, zoneOf(s), false); return; }
   /* where you are to him: between him and the rim, and how far off his line */
@@ -1164,7 +1261,7 @@ function scorer(st){
     if (tl.t >= 0.24) {
       a.tell = null; a.dir = -tl.dir; a.burst = 0.35; a.exposed = 0.36; a.mode = tl.then; a.goT = st.t; if (tl.then === 'pull') a.until = st.t + 0.55;
       /* gone the way he showed you, your feet are crossed */
-      var fell = st.lean * tl.dir > 0.45 && dist(you, s) < 7;
+      var fell = mineI === 0 && st.lean * tl.dir > 0.45 && dist(you, s) < 7;
       if (fell) { st.shook++; st.froze = Math.max(st.froze, 0.42); st.lean = 0; }
       st.events.push({ t: st.t, kind: 'cross', who: a.who, bit: fell });
     }
@@ -1199,7 +1296,9 @@ function scorer(st){
   var tx = RIM.x, ty = RIM.y;
   if (inWay) { tx = you.x + -uy * a.dir * 4.2 + ux * 2; ty = Math.max(RIM.y - 0.5, you.y + ux * a.dir * 4.2 + uy * 2); }
   var before = dR;
-  moveToward(s, { x: tx, y: ty }, sv * (a.burst > 0 ? 1.25 : 1), 55);
+  /* your big steps out into his way for a beat as he turns the corner */
+  var hedged = pk && pk.hedge > st.t && dist(st.def[pk.k], s) < 6 && dist(st.def[pk.k], RIM) < dR;
+  moveToward(s, { x: tx, y: ty }, sv * (a.burst > 0 ? 1.25 : 1) * (hedged ? 0.72 : 1), 55);
   /* cut off: he is getting nowhere. A change of direction, then a shot over you. */
   a.slow = (before - dist(s, RIM)) < 4 * DT && inWay ? a.slow + DT : Math.max(0, a.slow - DT * 2);
   if (a.slow > 0.28) {
@@ -1217,6 +1316,11 @@ function othersDef(st){
     var mo = st.mo[j], h = st.home[j];
     if (st.kind === 'block') { moveToward(o, { x: h.x, y: Math.max(26, h.y - st.t * 9) }, 11, 30); continue; }
     if (st.t >= mo.next) { mo.next = st.t + 0.7 + st.rm() * 1.1; mo.x = (st.rm() * 2 - 1) * 2; mo.y = (st.rm() * 2 - 1) * 2; }
+    /* the big who sets the screen on you stands there, and then he rolls */
+    var pj = st.pick && j === st.pick.k ? st.pick : null;
+    if (pj && (pj.phase === 'set' || pj.phase === 'go')) { o.vx = 0; o.vy = 0; continue; }
+    if (pj && pj.phase === 'come') { moveToward(o, h, 15.5, 60); continue; }
+    if (pj && pj.roll) { moveToward(o, st.ball.fly && st.ball.fly.to === j ? { x: o.x + (RIM.x - o.x) * 0.2, y: o.y + (RIM.y - o.y) * 0.2 } : h, 12.5, 40); continue; }
     moveToward(o, { x: h.x + mo.x, y: h.y + mo.y }, 7, 30);
   }
   for (j = 1; j < 5; j++) {
@@ -1225,6 +1329,8 @@ function othersDef(st){
     var tg;
     if (st.doubled && j === 1 && st.ball.at === 0) tg = guardSpot(st.off[0], 2.2);
     else if (st.doubled && j === 2 && st.gd[1] === ballK && st.ball.at !== 0) tg = guardSpot(st.off[ballK], 2.5);
+    /* his man is setting it: he comes up with him, and steps out when you go over */
+    else if (st.pick && j === st.pick.k && st.pick.hedge > st.t && st.gd[j] !== 0) tg = guardSpot(st.off[0], 3.4);
     else {
       tg = guardSpot(o, st.gd[j] === ballK ? 3 : 5.5);
       var bm = st.off[ballK], db = dist(o, bm);
@@ -1233,6 +1339,26 @@ function othersDef(st){
     }
     moveToward(d, tg, 12.6, 38);
   }
+}
+/* OVER THE TOP OF YOU. Go early and it is over your hand; it is yours as it comes
+   down, over the last half of the way */
+var LOB = { from: 0.42, best: 0.68 };
+function lungeLob(st){
+  var f = st.ball.fly, you = st.def[0], A = st.off[f.from], B2 = st.off[f.to], u0 = clamp(f.t / f.dur, 0, 1), u = Math.max(0.78, u0);
+  var cx = A.x + (B2.x - A.x) * u, cy = A.y + (B2.y - A.y) * u, d = Math.hypot(you.x - cx, you.y - cy), reach = 7 + (st.dR - 60) * 0.05;
+  var time = u0 < LOB.from ? 0 : clamp(1 - Math.abs(u0 - LOB.best) / 0.34, 0, 1), near = clamp((reach - d) / reach * 1.5, 0, 1);
+  st.jumped = true; st.events.push({ t: st.t, kind: 'lunge', early: false });
+  finish(st, { kind: 'jump', early: false, q: time > 0 && near > 0 ? clamp(0.1 + time * 0.36 + near * 0.28, 0, 1) : 0, at: { x: cx, y: cy }, reach: reach, off: d, react: 1 - u0, how2: 'lob', when: u0 < LOB.from ? 'early' : u0 > 0.9 ? 'late' : 'on' });
+  return st;
+}
+/* HOW YOU SIT IN THE LANE, before he throws it: how far off the ball's path you are,
+   how near he is to seeing you (0 to 1), and whether you could get a hand on a
+   straight one from here. The court draws the lane in it. */
+var CHEAT = { far: 9.5, t: 0.6 };
+function laneOf(st){
+  var A = st.off[0], M = st.off[1], you = st.def[0], lx = M.x - A.x, ly = M.y - A.y, ll = lx * lx + ly * ly || 1, u = clamp(((you.x - A.x) * lx + (you.y - A.y) * ly) / ll, 0, 1);
+  var off = Math.hypot(you.x - A.x - lx * u, you.y - A.y - ly * u), far = dist(you, M);
+  return { off: off, far: far, seen: clamp(st.swing.cheat / CHEAT.t, 0, 1), good: off < 4.2 && u > 0.4 && far < CHEAT.far, crowd: off < 2.6 && far > 4.4 };
 }
 /* ONE TICK ON DEFENSE. input: { stick, sprint, contest: true on the press,
    steal: true on the press, move: 'double' | 'burst' }. */
@@ -1244,6 +1370,7 @@ function stepDef(st, input){
   for (k in st.cool) st.cool[k] = Math.max(0, st.cool[k] - DT);
   st.burst = Math.max(0, st.burst - DT); st.jump = Math.max(0, st.jump - DT); st.froze = Math.max(0, st.froze - DT);
   var stick = input.stick || [0, 0], sx = clamp(+stick[0] || 0, -1, 1), sy = clamp(+stick[1] || 0, -1, 1), mag = Math.min(1, Math.hypot(sx, sy));
+  st.stick0 = [sx, sy];
   if (input.move === 'burst' && st.cool.burst === 0) { st.burst = 0.7; st.cool.burst = 2; st.events.push({ t: st.t, kind: 'burst' }); }
   var spr = !!input.sprint && !st.tired && st.stamina > 0 && mag > 0.3 && st.jump === 0;
   if (spr) { st.stamina = Math.max(0, st.stamina - DT / 2.6); if (!st.sprinting) st.events.push({ t: st.t, kind: 'burst', held: true }); if (st.stamina === 0) st.tired = true; }
@@ -1254,7 +1381,10 @@ function stepDef(st, input){
   /* your feet: in the air you go where you were going, lunging you are stuck */
   if (st.jump > 0) { you.vx *= 0.97; you.vy *= 0.97; you.x += you.vx * DT * 0.6; you.y += you.vy * DT * 0.6; }
   else {
-    var vm = st.vmax * (st.burst > 0 || spr ? 1.35 : 1) * (st.froze > 0 ? 0.25 : 1);
+    /* level with the man you are chasing you shorten your stride, or quick legs only
+       carry you past him */
+    var past = st.kind === 'block' && st.ai.fin && dist(you, RIM) < dist(st.off[0], RIM) - 0.4;
+    var vm = st.vmax * (st.burst > 0 || spr ? 1.35 : 1) * (st.froze > 0 ? 0.25 : 1) * (past ? 0.6 : 1);
     moveToward(you, { x: you.x + sx * vm, y: you.y - sy * vm }, vm * Math.max(mag, 0.0001) || 0.0001, 62);
     if (mag < 0.05 && st.kind !== 'block') { you.vx *= 0.7; you.vy *= 0.7; }
   }
@@ -1267,22 +1397,26 @@ function stepDef(st, input){
   else if (!st.board && input.contest && st.jump === 0 && st.cool.contest === 0 && st.froze === 0) { st.jump = 0.55; st.jumpAt = st.t; st.cool.contest = 0.95; if (st.kind === 'block') st.jumped = true; st.events.push({ t: st.t, kind: 'jump' }); }
 
   var bh = st.ball.at != null ? st.off[st.ball.at] : null;
-  /* STEAL */
-  if (input.steal && st.cool.steal === 0 && st.jump === 0 && !st.board) {
+  /* STEAL (and one pressed on his step goes the moment the ball does) */
+  if ((input.steal || st.swing && st.swing.go && !st.jumped) && st.cool.steal === 0 && st.jump === 0 && !st.board) {
     st.cool.steal = 1.2;
-    if (st.kind === 'steal' && st.ball.at === 0) {
+    /* gone on the step, before it leaves his hand: the best read there is (the
+       ball comes, and you are already moving) */
+    if (st.kind === 'steal' && st.ball.at === 0 && st.swing.step && !st.swing.sat) { st.swing.sat = true; st.events.push({ t: st.t, kind: 'sit' }); return st; }
+    if (st.kind === 'steal' && st.ball.at === 0 && !st.swing.sat) {
       /* a jump at a pass that was never thrown: he saw you go, and your man is gone backdoor */
       st.jumped = true; st.events.push({ t: st.t, kind: 'lunge', early: true });
       finish(st, { kind: 'jump', early: true, how: st.swing.faked && st.t - st.swing.fakeAt < 0.6 ? 'fake' : 'guess' }); return st;
     }
     if (st.kind === 'steal' && st.ball.fly) {
+      if (st.ball.fly.how === 'lob') return lungeLob(st);
       var f = st.ball.fly, A = st.off[f.from], B2 = st.off[f.to], u0 = clamp(f.t / f.dur, 0, 1);
       var bx = A.x + (B2.x - A.x) * u0, by = A.y + (B2.y - A.y) * u0, lx = B2.x - bx, ly = B2.y - by, ll = lx * lx + ly * ly || 1;
       var u = clamp(((you.x - bx) * lx + (you.y - by) * ly) / ll, 0, 1), cx = bx + lx * u, cy = by + ly * u, dL = Math.hypot(you.x - cx, you.y - cy);
       var tl = (f.dur - f.t) * Math.max(u, 0.15), reach = Math.min(5.5 + (st.dR - 60) * 0.05, 22 * tl + 1.5), react = 1 - u0;
       var Q = dL <= reach ? clamp((reach - dL) / reach * 0.6 + react * 0.6 - 0.1, 0, 1) : 0.1 * react;
       st.jumped = true; st.events.push({ t: st.t, kind: 'lunge', early: false });
-      finish(st, { kind: 'jump', early: false, q: Q, at: { x: cx, y: cy }, reach: reach, off: dL, react: react }); return st;
+      finish(st, { kind: 'jump', early: false, q: Q, at: { x: cx, y: cy }, reach: reach, off: dL, react: react, how2: f.how || 'chest', sat: !!st.swing.sat, when: react > 0.72 ? 'on' : 'late' }); return st;
     }
     /* a poke at the dribble: sometimes it knocks it loose, sometimes it is a foul, and a miss leaves you reaching */
     if (bh) {
@@ -1314,16 +1448,28 @@ function stepDef(st, input){
   else if (st.kind === 'steal' && !st.ai) {
     var sw = st.swing, hd = st.off[0], mine = st.off[1];
     if (sw.fakeAt != null && !sw.faked && st.t >= sw.fakeAt) { sw.faked = true; st.events.push({ t: st.t, kind: 'pfake' }); }
+    /* you did not go for it: he brings it back down */
+    if (sw.faked && !sw.held && !sw.thrown && st.t >= sw.fakeAt + 0.42) { sw.held = true; st.events.push({ t: st.t, kind: 'stayed' }); }
+    /* THE REAL ONE STARTS WITH A STEP. Crowd the lane and it goes over you. */
+    if (!sw.step && !sw.thrown && st.t >= sw.passAt - 0.24) {
+      sw.step = true; var ln = laneOf(st), hq = st.rq();
+      sw.how = (st.spec.force || {}).pass || (hq < (ln.crowd ? 0.26 : 0.06) ? 'lob' : hq > 0.85 ? 'bounce' : 'chest');
+      st.events.push({ t: st.t, kind: 'pstep', how: sw.how });
+    }
     /* cheat too far into the lane before it is thrown and he reads it */
     if (!sw.thrown) {
-      sw.cheat = dist(you, mine) > 9.5 ? sw.cheat + DT : 0;
-      if (sw.cheat > 0.45) { st.jumped = true; finish(st, { kind: 'jump', early: true, how: 'cheat' }); return st; }
+      sw.cheat = dist(you, mine) > CHEAT.far ? sw.cheat + DT : 0;
+      if (sw.cheat > 0 && !sw.seen) { sw.seen = true; st.events.push({ t: st.t, kind: 'seen' }); }
+      if (sw.cheat === 0) sw.seen = false;
+      if (sw.cheat > CHEAT.t) { st.jumped = true; finish(st, { kind: 'jump', early: true, how: 'cheat' }); return st; }
       moveToward(hd, { x: st.home[0].x + Math.sin(st.t * 2.4) * 1.6, y: st.home[0].y }, 4, 30);
     }
     if (!sw.thrown && st.t >= sw.passAt) {
       sw.thrown = true;
-      st.ball = { at: null, fly: { from: 0, to: 1, t: 0, dur: dist(hd, mine) / 36 + 0.1 } };
-      st.events.push({ t: st.t, kind: 'pass', to: 1 });
+      st.ball = { at: null, fly: { from: 0, to: 1, t: 0, dur: sw.how === 'lob' ? dist(hd, mine) / 40 + 0.42 : dist(hd, mine) / (sw.how === 'bounce' ? 33 : 36) + (sw.how === 'bounce' ? 0.12 : 0.1), how: sw.how } };
+      st.events.push({ t: st.t, kind: 'pass', to: 1, how: sw.how });
+      /* already going when it left: you are there */
+      if (sw.sat) { st.cool.steal = 0; sw.go = true; }
     }
     if (st.ball.fly) {
       var fl = st.ball.fly; fl.t += DT;
@@ -1337,18 +1483,32 @@ function stepDef(st, input){
   } else if (st.kind === 'block') {
     var s = st.off[0];
     if (st.shot) {
-      st.shot.t += DT; s.vx *= 0.9; s.vy *= 0.9; s.x += s.vx * DT; s.y += s.vy * DT;
-      if (st.shot.t >= st.shot.dur) {
-        var c = contestOf(st, s, 4.6);
+      st.shot.t += DT; var slowK = st.shot.fake ? 0.8 : 0.9; s.vx *= slowK; s.vy *= slowK; s.x += s.vx * DT; s.y += s.vy * DT;
+      /* he stopped and showed it to you. In the air, you go by him, and there is
+         nobody left. On the floor, you have him. */
+      if (st.shot.fake && st.shot.t >= 0.34) {
+        var flew = st.jump > 0; st.events.push({ t: st.t, kind: 'fake', bit: flew }); st.ai.pumped = true; st.ai.flew = flew; st.ai.again = st.t + (flew ? 0.1 : 0.26); st.shot = null; if (flew) { you.vx *= 1.1; you.vy *= 1.1; }
+      } else if (st.shot.t >= st.shot.dur) {
+        var c = contestOf(st, s, 4.6), bw = !st.jumped || st.jumpAt == null ? 'none' : st.t - st.jumpAt >= 0.75 ? 'early' : st.t - (st.jumpAt + 0.22) > 0.12 ? 'early' : st.t - (st.jumpAt + 0.22) < -0.12 ? 'late' : 'on';
         if (!st.jumped) finish(st, { kind: 'dshot', who: 0, zone: 'rim', jumped: false, contest: 0, at: { x: s.x, y: s.y } });
         else if (c.d < 1.5 && c.q < 0.45) finish(st, { kind: 'foul', how: 'and1' });
-        else finish(st, { kind: 'dshot', who: 0, zone: 'rim', jumped: true, contest: c.c, q: c.q, close: c.close, up: c.up, at: { x: s.x, y: s.y } });
+        else finish(st, { kind: 'dshot', who: 0, zone: 'rim', jumped: true, contest: c.c, q: c.q, close: c.close, up: c.up, when: bw, d: c.d, fin: st.ai.fin, flew: !!st.ai.flew, at: { x: s.x, y: s.y } });
         return st;
       }
     } else {
-      var dr = dist(s, RIM);
-      if (dr < 6.5) beginShot(st, 0, 'rim', false);
-      else moveToward(s, { x: RIM.x + st.ai.veer * clamp((dr - 8) / 20, 0, 1), y: RIM.y }, 15.2 + st.dq * 1.5, 40);
+      var dr = dist(s, RIM), ai = st.ai;
+      /* HE LOOKS BACK, a third of the way from home, and does something about you:
+         round to the side you are not on, or he stops and shows it to you */
+      if (!ai.fin && dr < 17.5) {
+        var fk0 = frameOf(s), ys = (you.x - s.x) * fk0.rx + (you.y - s.y) * fk0.ry, bh2 = dist(you, s), h2 = st.rq(), want = (st.spec.force || {}).fin;
+        ai.fin = want || (bh2 > 6 ? 'lay' : h2 < 0.24 ? 'stop' : h2 < 0.62 ? 'side' : 'lay');
+        ai.side = ai.fin === 'side' ? (Math.abs(ys) > 0.4 ? (ys > 0 ? -1 : 1) : st.rq() < 0.5 ? -1 : 1) : 0; ai.look = st.t;
+        st.events.push({ t: st.t, kind: 'look', as: ai.fin, side: ai.side });
+      }
+      if (ai.pumped) { s.vx *= 0.86; s.vy *= 0.86; s.x += s.vx * DT; s.y += s.vy * DT; if (st.t >= ai.again) { beginShot(st, 0, 'rim', false); st.shot.dur = 0.36; } }
+      else if (ai.fin === 'stop' && dr < 8.8) { beginShot(st, 0, 'rim', true); st.shot.dur = 0.5; }
+      else if (dr < 6.5) beginShot(st, 0, 'rim', false);
+      else { var fk = frameOf(s), wide = ai.fin === 'side' ? ai.side * 3.6 * clamp((dr - 4) / 7, 0, 1) : 0; moveToward(s, { x: RIM.x + st.ai.veer * clamp((dr - 8) / 20, 0, 1) + fk.rx * wide, y: RIM.y + fk.ry * wide }, (15.2 + st.dq * 1.5) * (ai.fin && st.t - ai.look < 0.3 ? 0.88 : 1), ai.fin === 'side' ? 60 : 40); }
     }
   } else if (st.ai) {
     /* the double has come: he gives it up to the man it left */
@@ -1360,7 +1520,7 @@ function stepDef(st, input){
     }
     if (st.ball.fly) {
       var f2 = st.ball.fly; f2.t += DT;
-      if (f2.t >= f2.dur) { st.ball = { at: f2.to, fly: null }; st.catchAt = st.t; st.events.push({ t: st.t, kind: 'catch', who: f2.to }); beginShot(st, f2.to, zoneOf(st.off[f2.to]), false); st.shot.dur = 0.42; }
+      if (f2.t >= f2.dur) { st.ball = { at: f2.to, fly: null }; st.catchAt = st.t; st.events.push({ t: st.t, kind: 'catch', who: f2.to }); beginShot(st, f2.to, zoneOf(st.off[f2.to]), false); st.shot.dur = st.kick ? 0.42 : 0.46; }
     } else if (st.kick && st.shot) {
       st.shot.t += DT;
       if (st.shot.t >= st.shot.dur) {
@@ -1370,14 +1530,59 @@ function stepDef(st, input){
         finish(st, { kind: 'dshot', who: st.shot.who, zone: st.shot.zone, contest: best, trap: st.kick.trap, doubled: true, at: { x: sm.x, y: sm.y } });
         return st;
       }
-    } else scorer(st);
+    } else if (st.pick && st.pick.fed && st.shot) {
+      /* the big has it at the rim, and he was yours */
+      var fb2 = st.off[st.shot.who]; st.shot.t += DT; fb2.vx *= 0.86; fb2.vy *= 0.86;
+      if (st.shot.t >= st.shot.dur) {
+        var cf = contestOf(st, fb2), lf = st.jumpAt != null && st.t - st.jumpAt < 0.75 ? st.t - (st.jumpAt + 0.22) : null, mf = 0;
+        for (k = 1; k < 5; k++) mf = Math.max(mf, clamp((5 - dist(st.def[k], fb2)) / 4, 0, 1) * 0.35);
+        finish(st, { kind: 'dshot', who: st.shot.who, zone: st.shot.zone, contest: Math.max(cf.c, mf), byBig: mf > cf.c, q: cf.q, close: cf.close, up: cf.up, front: cf.front, forced: 0, fed: true, pick: 'switch', right: null, when: lf == null ? 'none' : lf > 0.12 ? 'early' : lf < -0.12 ? 'late' : 'on', at: { x: fb2.x, y: fb2.y } });
+        return st;
+      }
+    } else if (st.pick && !st.ball.fly && pickFeed(st)) { /* it is in the air */ }
+    else scorer(st);
     if (st.end) return st;
   }
   othersDef(st);
-  for (var a2 = 0; a2 < 5; a2++) for (var c2 = 0; c2 < 5; c2++) separate(st.off[a2], st.def[c2], 2.2);
+  /* nobody runs through a set screen, and one you ran into takes a beat off you */
+  var ps = st.pick && (st.pick.phase === 'set' || st.pick.phase === 'go') ? st.off[st.pick.k] : null;
+  if (ps) {
+    var pdx = you.x - ps.x, pdy = you.y - ps.y, pd = Math.hypot(pdx, pdy) || 0.01, hit = pd < 2.5;
+    if (hit) { you.x = ps.x + pdx / pd * 2.5; you.y = ps.y + pdy / pd * 2.5; /* you come off his shoulder, not to a stop: what was going into him is gone and the rest carries you round */ var into = you.vx * pdx / pd + you.vy * pdy / pd; if (into < 0) { you.vx -= pdx / pd * into; you.vy -= pdy / pd * into; } you.vx *= 0.96; you.vy *= 0.96; if (!st.pick.hit && Math.hypot(sx, sy) > 0.3) { st.pick.hit = true; st.events.push({ t: st.t, kind: 'bodied' }); } }
+  }
+  for (var a2 = 0; a2 < 5; a2++) for (var c2 = 0; c2 < 5; c2++) if (!(ps && st.off[a2] === ps)) separate(st.off[a2], st.def[c2], 2.2);
   st.hist.push({ x: you.x, y: you.y }); if (st.hist.length > 120) st.hist.shift();
   if (!st.end && st.clock <= -1.5) finish(st, { kind: 'dshot', who: 0, zone: 'mid', contest: 0.5, at: { x: st.off[0].x, y: st.off[0].y } });
   return st;
+}
+/* WHAT THE COURT SAW YOU DO, in one word (extra.saw), on a play nobody lost. The
+   court has just told him he read it, or went under, or was on time, so the line
+   after it has to start from the same place (SAW_SAY, career/season.js). Read
+   off the same end the court's own words are (laneWord and chaseWord). It moves
+   nothing: null is the card's plain line. */
+function sawOf(st){
+  var e = st.end;
+  if (st.kind === 'steal' && e.kind === 'jump') {
+    if (e.when === 'early') return 'soon';
+    if (e.when === 'late' && !e.sat) return 'late';
+    return e.off > e.reach ? 'short' : 'past';
+  }
+  if (e.kind !== 'dshot' || e.doubled) return null;
+  if (st.kind === 'block') {
+    if (!e.jumped) return null;
+    if (e.flew) return 'flew';
+    if (e.d > 4.4) return e.fin === 'side' ? 'wrong' : 'far';
+    return e.when === 'early' ? 'early' : e.when === 'on' ? 'on' : null;
+  }
+  if (st.kind === 'stop') {
+    if (e.fed) return 'fed';
+    if (e.byBig) return 'big';
+    if (e.pick === 'early') return 'early';
+    if (e.pick === 'over' && e.zone === 'rim') return e.right ? 'tookshot' : 'corner';
+    if (e.pick === 'under' && e.zone !== 'rim') return e.right ? 'tookrim' : 'pullup';
+  }
+  /* the court's own line for a clean look */
+  return e.contest <= 0.3 ? 'open' : null;
 }
 /* WHAT YOU DID ON DEFENSE, AS THE CARD'S ANSWER. */
 function answerDef(card, st){
@@ -1398,27 +1603,42 @@ function answerDef(card, st){
   if (lost) { extra.lost = true; extra.how = e.how; }
   /* the double was sent and he shot before it got there */
   else if (st.doubled && !e.doubled) extra.how = 'solo';
+  var saw = lost ? null : sawOf(st);
+  if (saw) extra.saw = saw;
   return { i: i, extra: extra, end: e };
 }
 /* bots for the checks: a defender who does it right, and ones who do not */
+/* where a man goes to get round the screen the way he means to, or null when there
+   is nothing to get round. On a switch he waits, and then it is the big he guards. */
+function pickRun(st, way){
+  var p = st.pick, you = st.def[0]; if (!p || p.phase !== 'go' && !(p.phase === 'set' && st.t - p.setT > 0.28)) return null;
+  if (way === 'switch') return { x: you.x, y: you.y };
+  if (p.phase === 'set') return { x: p.pos.x - p.ax * 1.9 + p.ux * (way === 'under' ? 1.9 : -1.6), y: p.pos.y - p.ay * 1.9 + p.uy * (way === 'under' ? 1.9 : -1.6) };
+  var path = pickPath(st, way), q = pickSpot(st, you); return q.a < -1 ? path[0] : q.a < 1.3 ? path[1] : path[2];
+}
 var dbots = {
-  decent: function(react){ return function(st){
-    var you = st.def[0], inp = {}, m = st.kind === 'steal' && !st.ai ? st.off[1] : st.off[st.ai ? st.ai.who : 0], go = function(tx, ty){ var dx = tx - you.x, dy = you.y - ty, n = Math.hypot(dx, dy); inp.stick = n > 0.4 ? [dx / n, dy / n] : [0, 0]; };
-    if (st.kind === 'block') { var s = st.off[0]; go(s.x + (RIM.x - s.x) * 0.12, s.y + (RIM.y - s.y) * 0.12 - 1); inp.sprint = true; if (st.shot && st.shot.t >= (react == null ? 0.17 : react)) inp.contest = true; return inp; }
+  /* way: 'over', 'under', 'switch' or 'read' (the one that takes away what he
+     wants). Left out he picks one, the same one for the same card */
+  decent: function(react, way){ return function(st){
+    var you = st.def[0], inp = {}, pw = !st.pick ? null : way === 'read' ? (st.pick.wants === 'shot' ? 'over' : 'under') : way || ['over', 'under', 'switch'][hash(st.spec.seed + ':way') % 3], m = st.kind === 'steal' && !st.ai ? st.off[1] : st.off[st.pick && st.gd[0] === st.pick.k ? st.pick.k : st.ai ? st.ai.who : 0], go = function(tx, ty){ var dx = tx - you.x, dy = you.y - ty, n = Math.hypot(dx, dy); inp.stick = n > 0.4 ? [dx / n, dy / n] : [0, 0]; };
+    if (st.kind === 'block') { var s = st.off[0]; go(s.x + (RIM.x - s.x) * 0.12, s.y + (RIM.y - s.y) * 0.12 - 1); inp.sprint = true; if (st.shot && !st.shot.fake && st.shot.t >= (react == null ? 0.17 : react)) inp.contest = true; return inp; }
     if (st.kind === 'steal' && !st.ai) {
       var h = st.off[0], px = m.x + (h.x - m.x) * 0.2, py = m.y + (h.y - m.y) * 0.2, g = guardSpot({ x: px, y: py }, 2);
       go(g.x, g.y);
-      if (st.ball.fly && st.ball.fly.t >= (react == null ? 0.24 : react)) inp.steal = true;
+      /* one over the top he waits on: it is his when it comes down */
+      if (st.ball.fly && st.ball.fly.t >= (react == null ? 0.24 : react) && !(st.ball.fly.how === 'lob' && st.ball.fly.t < st.ball.fly.dur * 0.58 + (react == null ? 0.24 : react) * 0.25)) inp.steal = true;
       return inp;
     }
+    var pr = pw ? pickRun(st, pw) : null;
+    if (pr) { go(pr.x, pr.y); return inp; }
     var gs = guardSpot(m, 2.7); go(gs.x, gs.y);
     if (st.board) return st.board.t > (react == null ? 0.3 : react) * 0.8 ? { contest: true } : {};
     if (dist(you, gs) > 4) inp.sprint = true;
-    if (st.shot && st.shot.who === (st.ai ? st.ai.who : 0) && st.shot.t >= (react == null ? 0.3 : react) && dist(you, m) < 7) inp.contest = true;
+    if (st.shot && st.off[st.shot.who] === m && st.shot.t >= (react == null ? 0.3 : react) && dist(you, m) < 7) inp.contest = true;
     return inp;
   }; },
   /* reads him: sits down when he shows a move, and goes for the ball only while it changes hands */
-  sharp: function(react){ var d = dbots.decent(react == null ? 0.24 : react), poked = false; return function(st){
+  sharp: function(react){ var d = dbots.decent(react == null ? 0.24 : react, 'read'), poked = false; return function(st){
     var b = d(st), a = st.ai, you = st.def[0];
     if (st.kind === 'stop' && a && a.tell && b.stick) b.stick = [b.stick[0] * 0.25, b.stick[1] * 0.25];
     if (st.kind === 'stop' && a && !st.shot && !poked && a.exposed > 0 && a.exposed < 0.22 && dist(you, st.off[a.who]) < 2.8 && st.dR > 75) { poked = true; b.steal = true; }
@@ -1496,7 +1716,7 @@ function play(spec, bot, cap){
   return st;
 }
 
-var api = { DKINDS: DKINDS, DMOVES: DMOVES, dbots: dbots, contestOf: contestOf, defTargets: defTargets, stanceOf: stanceOf, readOf: readOf, meterOf: meterOf, leadOf: leadOf, passLook: passLook, hangOf: hangOf, padOf: padOf, PAD: PAD, MOVE_NAME: MOVE_NAME, BEATS: BEATS, PASSES: PASSES, COVERS: COVERS, nearestFront: nearestFront, lanes: lanes, laneSafe: laneSafe, passTarget: passTarget, ROLES: ROLES, MOVES: MOVES, roleOf: roleOf, movesOf: movesOf, KINDS: KINDS, kindOf: kindOf, specOf: specOf, start: start, step: step, answerOf: answerOf, PTS: PTS, bots: bots, play: play, zoneOf: zoneOf, openOf: openOf, RIM: RIM, DT: DT };
+var api = { pickSpot: pickSpot, pickPath: pickPath, laneOf: laneOf, onBall: onBall, LOB: LOB, DKINDS: DKINDS, DMOVES: DMOVES, dbots: dbots, contestOf: contestOf, defTargets: defTargets, stanceOf: stanceOf, readOf: readOf, meterOf: meterOf, leadOf: leadOf, passLook: passLook, hangOf: hangOf, padOf: padOf, PAD: PAD, MOVE_NAME: MOVE_NAME, BEATS: BEATS, PASSES: PASSES, COVERS: COVERS, nearestFront: nearestFront, lanes: lanes, laneSafe: laneSafe, passTarget: passTarget, ROLES: ROLES, MOVES: MOVES, roleOf: roleOf, movesOf: movesOf, KINDS: KINDS, kindOf: kindOf, specOf: specOf, start: start, step: step, answerOf: answerOf, PTS: PTS, bots: bots, play: play, zoneOf: zoneOf, openOf: openOf, RIM: RIM, DT: DT };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (root) root.RTF_POSSESSION = api;
 })(typeof window !== 'undefined' ? window : null);

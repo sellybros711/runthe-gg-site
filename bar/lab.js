@@ -1,39 +1,56 @@
-/* Run The Pub: ORIGINALS, the drinks a pub made up itself. Rules, one file, and both sides run it: the page and the server.
- *
- * `sim.js` has to stay small for the first load and whole for the server, so what only a pub with a `lab` needs is here and plugs in (`plugLab`). The server
- * plugs it in as it starts. The page asks for it through late.js, and a pub with a `lab` never begins a night before it has come (`needLab` in main.js).
- * It is as pure as the sim: no clock, no DOM, no dice of its own, sums and comparisons only. It imports nothing.
- *
- * `bar.lab` is { n: drinks ever started, d: [a drink, ...] } and `layout.house` is { a line: a drink's id }. A drink is
- *   { id: 'h3', nm: its name, k: 'c' (a cocktail), l: 'rail' when it is a long one for the speed rail, b: the spirit, t: the direction, i: [[ingredient, parts], ...],
- *     g: the glass, r: the garnish, z: 1 kick pushed, -1 smoothed out, c: [the four critics' scores], sold, pf, at }
- * An Original is never in `layout.menu`: a page from before this would look there, find a drink it has never heard of and stop. */
+/* Run The Pub: ORIGINALS, the drinks a pub made up itself. Rules, one file, and both sides run it: the page and the server. Pure as the sim. It imports nothing. (WHY.md) */
 
-/* what a pour of each costs, and what it is in a glass. An ingredient that is not here cannot be in an Original (yet) */
-export const SPIRITS = { vodka: 1, gin: 1, rum: 1, tequila: 1, whiskey: 1, bourbon: 1, rye: 1 };
-export const PARTNERS = {
-  lime: ['sour', 0.2], lemon: ['sour', 0.2], cranberry: ['sour', 0.2], syrup: ['sweet', 0.1], triplesec: ['sweet', 0.5], coffee: ['sweet', 0.6], sweetverm: ['sweet', 0.4],
-  dryverm: ['bitter', 0.4], campari: ['bitter', 0.5], aperol: ['bitter', 0.5], bitters: ['bitter', 0.1], espresso: ['bitter', 0.4],
-  cola: ['long', 0.2], soda: ['long', 0.1], tonic: ['long', 0.2], gingerale: ['long', 0.2], gingerbeer: ['long', 0.3], bubbly: ['long', 0.8],
-};
-/* the eight directions: who loves it, and what it makes the pub read as */
+/* (WHY.md) */
+let T = null;
+export function lend(tools) { T = tools; }
+
+/* THE EIGHT DIRECTIONS (WHY.md) */
 export const WAYS = {
   bright: [['date', 'bach'], 'cocktail'], garden: [['date', 'wine'], 'wine'], tropical: [['bach', 'party'], 'party'], sweet: [['party', 'date'], 'party'],
   bitter: [['cocktail', 'wine'], 'cocktail'], spiced: [['regular', 'afterwork'], 'pub'], smoky: [['cocktail', 'regular'], 'dive'], midnight: [['cocktail', 'party'], 'lounge'],
 };
-export const GLASSES = ['rocks', 'tall', 'mug', 'martini', 'coupe', 'wine'];
-/* the listed price goes by the critics' total: [at least, on a cocktail line, on the rail]. Before they have been in it is the first row */
+const WAY = Object.keys(WAYS);
+/* THE SPIRITS (WHY.md) */
+export const SPIRITS = {
+  vodka: [1, [2, 1, 1, 1, 0, 0, -2, 2], ['espresso', 'cranberry', 'coffee'], ['sweetverm', 'campari']], gin: [1, [2, 2, 0, -2, 2, 0, 0, -2], ['tonic', 'campari', 'dryverm'], ['cola', 'coffee']],
+  rum: [1, [1, 0, 2, 2, -2, 1, 0, 1], ['lime', 'cola'], ['dryverm', 'campari']], tequila: [1, [2, 1, 2, 0, 0, 0, 1, -2], ['lime', 'triplesec'], ['cola', 'sweetverm']],
+  whiskey: [1, [1, 0, -2, 1, 0, 2, 1, 0], ['lemon', 'gingerale'], ['cranberry', 'tonic']], bourbon: [1, [0, 0, -2, 2, 1, 2, 1, 1], ['bitters', 'sweetverm'], ['tonic', 'lime']],
+  rye: [1, [0, -2, -2, 0, 2, 2, 1, 1], ['sweetverm', 'bitters', 'campari'], ['cranberry']],
+};
+/* THE PARTNERS (WHY.md) */
+export const PARTNERS = {
+  lime: ['sour', 0.2, 1, ['bright', 'tropical'], ['midnight']], lemon: ['sour', 0.2, 1, ['bright', 'garden'], ['midnight']], cranberry: ['sour', 0.2, 2, ['bright'], ['smoky']],
+  syrup: ['sweet', 0.1, 1, ['sweet'], ['bitter']], triplesec: ['sweet', 0.5, 1, ['bright', 'sweet'], []], coffee: ['sweet', 0.6, 1, ['midnight', 'sweet'], ['bright', 'tropical']], sweetverm: ['sweet', 0.4, 1, ['spiced', 'bitter'], ['tropical']],
+  dryverm: ['bitter', 0.4, 1, ['garden'], ['tropical', 'sweet']], campari: ['bitter', 0.5, 1, ['bitter', 'smoky'], ['sweet']], aperol: ['bitter', 0.5, 1, ['bitter', 'bright'], ['midnight']], bitters: ['bitter', 0.1, 0.5, ['spiced', 'bitter'], []], espresso: ['bitter', 0.4, 2, ['midnight', 'smoky'], ['bright', 'tropical', 'garden']],
+  cola: ['long', 0.2, 3, ['midnight', 'spiced'], ['garden'], 'sweet'], soda: ['long', 0.1, 3, ['bright', 'garden'], ['sweet']], tonic: ['long', 0.2, 3, ['garden', 'bitter'], ['sweet', 'midnight'], 'bitter'],
+  gingerale: ['long', 0.2, 3, ['sweet', 'spiced'], [], 'sweet'], gingerbeer: ['long', 0.3, 3, ['spiced', 'smoky'], ['garden'], 'sweet'], bubbly: ['long', 0.8, 3, ['garden', 'midnight'], ['smoky']],
+};
+export const GLASSES = ['rocks', 'tall', 'mug', 'martini', 'coupe', 'wine'], LONG = ['tall', 'mug', 'wine'];
+export const GARNISH = { lime: ['bright', 'tropical'], lemon: ['bright', 'garden', 'bitter'], orange: ['bitter', 'spiced'], cherry: ['sweet', 'midnight'], mint: ['garden', 'tropical'], salt: ['bright', 'smoky'], cinnamon: ['spiced', 'smoky'], coffee: ['midnight'] };
+export const STATS = ['taste', 'looks', 'kick', 'twist'];
+/* (WHY.md) */
+export const WORDS = [['great', 5, [1.35, 1.15, 1.1, 1.1]], ['good', 3, [1.15, 1.05, 1.05, 1]], ['fine', 1, [1, 1, 1, 1]], ['odd', -99, [0.7, 0.9, 1, 1.4]]];
+const POURS = { 2: 1, 3: 1.1, 4: 1.2 };
+/* (WHY.md) */
 export const PRICES = [[0, 12, 9], [20, 13, 10], [26, 14, 11], [31, 15, 12], [36, 16, 13]];
-export const RULES = { pour: 0.8, buzz: { shaker: 20, rail: 18 }, like: { base: 0.8, per: 25, love: 0.6, max: 3 }, tag: { shaker: 2, rail: 1 }, parts: 8 };
-
-/* the best this many are kept, and no night sells more of one than this (a moved pub is held to both) */
-export const KEEP = 24, SOLD_MOST = 60;
+export const RULES = { pour: 0.8, spirit: 3, buzz: { shaker: 20, rail: 18 }, like: { base: 0.8, per: 25, love: 0.6, max: 3 }, tag: { shaker: 2, rail: 1 }, parts: 8 };
+/* AN IDEA (WHY.md) */
+export const IDEA = { base: 2, per: 0.8, you: 5, aim: 0.2, trained: 1.1, rushed: 0.6, flow: 1.25, streak: 3, dress: [0.8, 1, 1.2], again: 0.6, taste: 3 };
+/* THE TWO SMALL QUESTIONS (WHY.md) */
+export const ASKS = [{ push: [0.85, 1, 1.6, 1], smooth: [1.3, 1, 0.7, 1], leave: [1, 1, 1, 1] }, { dress: [1, 1.6, 1, 1], odd: [0.8, 1, 1, 1.6], simple: [1.15, 1, 1, 1] }];
+/* THE FOUR CRITICS (WHY.md) */
+export const CRITICS = [['hettie', [0.55, 0.15, 0.1, 0.2]], ['barnaby', [0.35, 0.05, 0.45, 0.15]], ['odette', [0.25, 0.5, 0.05, 0.2]], ['iggy', [0.2, 0.15, 0.15, 0.5]]];
+const JUDGE = { curve: [10.3, 50], cup: 0.5, mood: 1.6, cosy: 0.5, oddOff: -0.5, cheap: 0.5, dear: -1, gap: 2, dressed: 1, bare: -1, newTry: 0.5, odd: 1, copy: -2, last: 3, first: 1, floor: 3 };
+/* what a stranger's thimble adds to, by who they are */
+const TASTER = { regular: 0, date: 1, wine: 1, fans: 2, party: 2, bach: 2, afterwork: 3, cocktail: 3 };
+/* (WHY.md) */
+export const KEEP = 24, SOLD_MOST = 60, NIGHT_MOST = 400;   // points one stat can get in a night
 
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k), cents = (n) => Math.round(n * 100) / 100;
 /* the critics' total out of 40, 0 before they have been in */
 export const totalOf = (d) => (Array.isArray(d.c) && d.c.length === 4 && d.c.every(n => Number.isInteger(n) && n >= 1 && n <= 10) ? d.c.reduce((a, b) => a + b, 0) : 0);
 
-/* can this game pour it? One it cannot read (made by a newer page) is kept as it is and not poured */
+/* (WHY.md) */
 export function readable(cfg, d) {
   if (d.k !== 'c' || typeof d.nm !== 'string' || !d.nm || !has(WAYS, d.t) || !GLASSES.includes(d.g) || !Array.isArray(d.i) || d.i.length < 2 || d.i.length > 4) return false;
   const seen = [];
@@ -43,27 +60,208 @@ export function readable(cfg, d) {
   }
   return true;
 }
-/* built over ice when it is long, shaken with a sour or espresso, else stirred */
+/* (WHY.md) */
 export function howOf(i) { const is = (r) => i.some(p => PARTNERS[p[0]] && PARTNERS[p[0]][0] === r); return is('long') ? 'build' : is('sour') || i.some(p => p[0] === 'espresso') ? 'shake' : 'stir'; }
 
-/* A DRINK AS A ROW OF `CONFIG.drinks`: from here on it is a drink like any other, and grading, glasses, tips, buzz, hires and crowds work as they are.
-   `own` marks it: the coasters leave it out, and it can only be put on a line through `layout.house` */
+/* A DRINK AS A ROW OF (WHY.md) */
 export function rowOf(cfg, d) {
   const line = d.l === 'rail' ? 'rail' : 'shaker', T = totalOf(d), R = RULES, [love, vibe] = WAYS[d.t], likes = {}, tags = { cocktail: R.tag[line] };
   let price = 0; for (const p of PRICES) if (T >= p[0]) price = p[line === 'rail' ? 2 : 1];
-  let cost = R.pour + SPIRITS[d.i[0][0]]; for (const p of d.i.slice(1)) cost += PARTNERS[p[0]][1];
+  let cost = R.pour + SPIRITS[d.i[0][0]][0]; for (const p of d.i.slice(1)) cost += PARTNERS[p[0]][1];
   for (const k in cfg.patrons.kinds) likes[k] = cents(Math.min(R.like.max, R.like.base + T / R.like.per + (love.includes(k) ? R.like.love : 0)));
   tags[vibe] = (tags[vibe] || 0) + 1;
   return { name: d.nm, recipe: d.i.map(p => [p[0], p[1]]), how: howOf(d.i), glass: line === 'rail' ? 'tall' : d.g, price, buzz: R.buzz[line] + (d.z === 1 ? 1 : d.z === -1 ? -1 : 0),
-    kind: line === 'rail' ? 'mixed' : 'cocktail', line, cost: cents(cost), likes, tags, own: 1 };
+    kind: line === 'rail' ? 'mixed' : 'cocktail', line, cost: cents(cost), likes, tags, own: 1, trim: d.r };
 }
-/* every one this pub has that can be poured, by id: what `cfgFor` lays into the night's own copy of the drinks */
+/* (WHY.md) */
 export function rows(cfg, lab) { const out = {}; for (const d of tidy(lab).d) if (readable(cfg, d)) out[d.id] = rowOf(cfg, d); return out; }
 
-/* A LAB AS IT WAS SAVED, mended. Nothing is ever dropped for being strange: a drink from a newer page stays as it is, and so does any field this one does not know.
-   What is not a drink at all, or has a number another one has, goes */
+/* A LAB AS IT WAS SAVED (WHY.md) */
 export function tidy(lab) {
   const seen = new Set(), d = (Array.isArray(lab.d) ? lab.d : []).filter(o => o && typeof o === 'object' && /^h[1-9]\d{0,5}$/.test(o.id) && !seen.has(o.id) && seen.add(o.id));
   let n = Number.isInteger(lab.n) && lab.n > 0 ? lab.n : 0; for (const o of d) n = Math.max(n, +o.id.slice(1));
-  return { ...lab, n, d };
+  const out = { ...lab, n, d };
+  if (!lab.p || typeof lab.p !== 'object' || !/^h[1-9]\d{0,5}$/.test(lab.p.id)) delete out.p;
+  if (typeof lab.book !== 'string') delete out.book; else out.book = (lab.book.match(/../g) || []).filter((k, i, a) => a.indexOf(k) === i).join('');
+  return out;
+}
+
+/* ---------------------------------------------------------------- what goes with what */
+const roleIs = (id, r) => { const P = PARTNERS[id]; return P[0] === r || P[5] === r; };
+/* (WHY.md) */
+export function matchOf(b, t, ids) {
+  const S = SPIRITS[b], k = WAY.indexOf(t); let sum = S[1][k];
+  for (const id of ids) { const P = PARTNERS[id]; sum += (P[3].includes(t) ? 1 : P[4].includes(t) ? -1 : 0) + (S[2].includes(id) ? 1 : S[3].includes(id) ? -1 : 0); }
+  const n = (r) => ids.filter(id => (r === 'sour' || r === 'long' ? PARTNERS[id][0] === r : roleIs(id, r))).length, sour = n('sour'), sweet = n('sweet'), bitter = n('bitter'), long = n('long');
+  /* the worst of these that is true, and only that one */
+  const bal = sour > 1 || long > 1 || sweet > 2 || bitter > 2 ? -2 : sour && !sweet && !long ? -1 : sweet && (sour || bitter) ? 1 : 0;
+  sum += bal; return { sum, bal, word: WORDS.find(w => sum >= w[1])[0] };
+}
+export const isLong = (ids) => ids.some(id => PARTNERS[id] && PARTNERS[id][0] === 'long');
+/* how many of the glass and the garnish are right for it: 0, 1 or 2 */
+export function dressOf(d) { const ids = d.i.map(p => Array.isArray(p) ? p[0] : p); return (LONG.includes(d.g) === isLong(ids) ? 1 : 0) + (GARNISH[d.r] && GARNISH[d.r].includes(d.t) ? 1 : 0); }
+/* (WHY.md) */
+export const forRail = (ids, g) => g === 'tall' && ids.length <= 2 && ids.some(id => /long|sour/.test(PARTNERS[id][0]));
+const ROLES = ['sour', 'bitter', 'sweet', 'long'], inOrder = (ids) => ids.slice().sort((a, b) => ROLES.indexOf(PARTNERS[a][0]) - ROLES.indexOf(PARTNERS[b][0]) || ids.indexOf(a) - ids.indexOf(b));
+/* THE RECIPE (WHY.md) */
+export function recipeOf(p) {
+  const [one, two] = p.d || [], out = [[p.b, RULES.spirit + (one === 'push' ? 1 : 0)], ...inOrder(p.i).map(id => [id, PARTNERS[id][2]])];
+  if (one === 'smooth') { let k = 1; for (let i = 2; i < out.length; i++) if (out[i][1] > out[k][1]) k = i; out[k][1]++; }
+  if (two === 'simple' && out.length === 4) { let k = 1; for (let i = 2; i < out.length; i++) if (out[i][1] <= out[k][1]) k = i; out.splice(k, 1); }
+  return out;
+}
+const idsOf = (d) => d.i.map(p => p[0]), sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+/* (WHY.md) */
+export function classicOf(cfg, ids) { for (const d in cfg.drinks) { const D = cfg.drinks[d]; if (!D.own && D.recipe && sameSet(D.recipe.map(r => r[0]), ids)) return d; } return null; }
+/* one of your own with the same pours in it */
+export const madeBefore = (lab, ids) => (lab && lab.d || []).some(d => d.k === 'c' && sameSet(idsOf(d), ids));
+
+/* THE NOTEBOOK (WHY.md) */
+const CODE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ING = [...Object.keys(SPIRITS), ...Object.keys(PARTNERS)];
+const keyOf = (a, b) => CODE[ING.indexOf(a)] + (WAYS[b] ? 'abcdefgh'[WAY.indexOf(b)] : CODE[ING.indexOf(b)]);
+export function linesOf(b, t, ids) { return [keyOf(b, t), ...ids.flatMap(id => [keyOf(id, t), keyOf(b, id)])]; }
+export const knows = (lab, a, b) => !!(lab && lab.book && (lab.book.match(/../g) || []).includes(keyOf(a, b)));
+/* (WHY.md) */
+export const lineSays = (a, b) => (SPIRITS[a] ? WAYS[b] ? SPIRITS[a][1][WAY.indexOf(b)] : SPIRITS[a][2].includes(b) ? 1 : SPIRITS[a][3].includes(b) ? -1 : 0 : PARTNERS[a][3].includes(b) ? 1 : PARTNERS[a][4].includes(b) ? -1 : 0);
+
+/* (WHY.md) */
+export const costOf = (cfg, chapter) => { const C = cfg.originals.cost; return C[Math.max(0, Math.min(C.length, chapter) - 1)]; };
+/* (WHY.md) */
+export function whyNot(S, cfg, b, t, ids, g, r, a) {
+  if (!S.built.mixers && !S.built.cocktails) return 'mixers';
+  if (S.lab && S.lab.p) return 'busy';
+  if (!has(SPIRITS, b)) return 'spirit';
+  if (!ids.length) return 'partner';
+  if (ids.length > (S.built.cocktails ? 3 : 2)) return 'many';
+  if (ids.some((id, i) => !has(PARTNERS, id) || !has(cfg.ingredients, id) || ids.indexOf(id) !== i)) return 'partner';
+  if (!has(WAYS, t)) return 'way';
+  if (!S.built.cocktails && !ids.some(id => /long|sour/.test(PARTNERS[id][0]))) return 'long';
+  if (!GLASSES.includes(g) || !S.built.cocktails && g !== 'tall') return 'glass';
+  if (!has(GARNISH, r)) return 'garnish';
+  if (!STATS.includes(a)) return 'aim';
+  if (T.cashNow(S) < costOf(cfg, S.chapter)) return 'cash';
+  return '';
+}
+export const ready = (S, cfg) => !!(S.lab && S.lab.p && S.lab.p.n >= cfg.originals.nights);
+/* the question that waits tonight: 1 or 2, or 0 */
+export const asking = (S, cfg) => { const p = S.lab && S.lab.p, n = p ? p.n : 0; return S.phase === 'after' && p && n >= 1 && n <= 2 && n < cfg.originals.nights && !p.d[n - 1] && canWork(cfg, p) ? n : 0; };
+/* (WHY.md) */
+export const unnamed = (S) => { const d = S.lab && S.lab.d[S.lab.d.length - 1]; return d && !d.c && !d.rn ? d : null; };
+/* why it cannot go on that line, or nothing */
+export function lineNot(S, cfg, ids, g, line) {
+  const kind = cfg.menu.lines[line]; if (kind !== 'shaker' && kind !== 'rail' || !T.lineOpen(cfg, S.built, line)) return 'closed';
+  if (kind === 'rail' && !forRail(ids, g)) return 'rail';
+  return Object.keys(T.houseOf(cfg, S.layout)).filter(l => l !== line).length >= cfg.originals.menu ? 'full' : '';
+}
+/* a name nothing else on any board has */
+export function nameTaken(S, cfg, n, id) { const k = n.toLowerCase(); return Object.keys(cfg.drinks).some(d => d !== id && (cfg.drinks[d].name.toLowerCase() === k || (cfg.drinks[d].short || '').toLowerCase() === k)) || !!(S.lab && S.lab.d.some(o => o.id !== id && o.nm.toLowerCase() === k)); }
+const canWork = (cfg, p) => p.k === 'c' && has(SPIRITS, p.b) && has(WAYS, p.t) && Array.isArray(p.i) && p.i.length > 0 && p.i.length < 4 && p.i.every(id => has(PARTNERS, id) && has(cfg.ingredients, id)) && Array.isArray(p.x) && p.x.length === 4 && p.x.every(v => Number.isFinite(v) && v >= 0) && Array.isArray(p.d) && Number.isInteger(p.n);
+
+export function act(S, ctx, name, a, b, v, w, x) {
+  const cfg = ctx.cfg; if (S.phase !== 'after' || !(S.rules > 4)) return false;
+  if (name === 'create') {
+    const ids = String(w || '').split('+'), [g, r, aim] = String(x || '').split(':');
+    if (a !== 'c' || whyNot(S, cfg, b, v, ids, g, r, aim)) return false;
+    if (!S.lab) S.lab = { n: 0, d: [] };
+    const paid = costOf(cfg, S.chapter); S.spent += paid;
+    S.lab.p = { id: 'h' + (S.lab.n + 1), k: 'c', b, t: v, i: inOrder(ids), g, r, a: aim, n: 0, x: [0, 0, 0, 0], d: [null, null], paid };
+    return true;
+  }
+  const L = S.lab, p = L && L.p;
+  if (name === 'advise') { if (!a || a !== asking(S, cfg) || !has(ASKS[a - 1], b)) return false; p.d[a - 1] = b; return true; }
+  if (name === 'scrap') { if (!p) return false; if (!p.n) S.spent -= Math.floor((p.paid || 0) / 2); delete L.p; return true; }
+  if (name !== 'launch') return false;
+  const n = T.cleanName(a, cfg.prices.nameMax).trim(); if (!n || !T.nameOk(a)) return false;
+  if (!ready(S, cfg)) { const d = unnamed(S); if (!d || d.nm === n || nameTaken(S, cfg, n, d.id)) return false; d.nm = n; d.rn = 1; ctx.cfg = T.cfgFor(cfg, 4, { lab: L }); return true; }
+  const i = recipeOf(p), ids = i.slice(1).map(q => q[0]); if (nameTaken(S, cfg, n) || lineNot(S, cfg, ids, p.g, b)) return false;
+  const d = { id: p.id, nm: n, k: 'c', ...(cfg.menu.lines[b] === 'rail' ? { l: 'rail' } : {}), b: p.b, t: p.t, i, g: p.g, r: p.r, a: p.a, x: p.x.slice(), ...(p.d[0] === 'push' ? { z: 1 } : p.d[0] === 'smooth' ? { z: -1 } : {}), sold: 0, pf: 0 };
+  /* (WHY.md) */
+  if (L.d.length >= KEEP) { const low = L.d.filter(o => !Object.values(S.layout.house || {}).includes(o.id)).sort((o, q) => totalOf(o) - totalOf(q))[0]; if (low) L.d = L.d.filter(o => o !== low); }
+  const was = T.menuOf(cfg, S.layout)[b]; if (S.layout.board.star === was) S.layout.board.star = null;
+  L.d.push(d); L.n = Math.max(L.n, +d.id.slice(1)); delete L.p;
+  const know = L.book ? L.book.match(/../g) : []; for (const k of linesOf(d.b, d.t, ids)) if (!know.includes(k)) know.push(k); L.book = know.join('');
+  S.layout.house = { ...S.layout.house, [b]: d.id };
+  ctx.cfg = T.cfgFor(cfg, 4, { lab: L });   // it is a drink from now on: it can be priced and starred this same evening
+  return true;
+}
+
+/* (WHY.md) */
+export function begin(S, ctx, bar) {
+  const cfg = ctx.cfg, L = S.lab = JSON.parse(JSON.stringify(bar.lab)), p = L.p;
+  if (p && p.n < cfg.originals.nights && canWork(cfg, p)) S.lw = { rng: T.mixSeed(S.seed, 7919 + +p.id.slice(1)), k: 0, n: 0, tk: 0, heard: [], got: [0, 0, 0, 0] };
+  const H = T.houseOf(cfg, S.layout);
+  for (const line in H) {
+    if (!T.lineOpen(cfg, S.built, line)) continue;
+    const d = L.d.find(o => o.id === H[line]);
+    /* LAUNCH NIGHT (WHY.md) */
+    if (!d.c) { const g = { rng: T.mixSeed(bar.seed, 104729 + +d.id.slice(1)) }; S.lc = { id: d.id, cups: [], mood: CRITICS.map(() => (T.rngNext(g) - 0.5) * JUDGE.mood) }; }
+    else { const rate = hypeOf(cfg, d, S.no); if (rate > 0) S.call = { id: d.id, rate }; }
+  }
+}
+/* (WHY.md) */
+export function hypeOf(cfg, d, night) { const [from, per, top, keep] = cfg.originals.hype, T0 = totalOf(d); let r = Math.max(0, Math.min(top, (T0 - from) * per)); if (!T0 || !Number.isInteger(d.at)) return 0; for (let n = d.at + 1; n < night && r > 0.0005; n++) r *= keep; return r > 0.0005 ? r : 0; }
+/* (WHY.md) */
+export function callOf(S, cfg, kind) { const over = Math.max(0, S.layout.board.marks[S.call.id] || 0), c = cfg.originals.priceCools; return c && over ? S.call.rate / (1 + c * cfg.prices.bite.orders * T.biteOf(cfg, kind, S.call.id, over)) : S.call.rate; }
+
+/* who has ideas: you, then everyone on shift */
+function team(S, cfg) {
+  const out = [{ who: 'you', r: {}, you: 1 }]; for (const V of S.staff) out.push({ who: V.role, r: V.st || {}, tr: V.trained });
+  if (S.hires.cook) out.push({ who: 'cook', r: T.crewStats(cfg, S.crew, 'cook'), tr: S.hires.cook > 1 });
+  return out;
+}
+export const ideasFor = (cfg, hands) => { const [base, each, most] = cfg.originals.ideas; return Math.min(most, base + each * hands); };
+/* everything a point is times, whoever had it */
+export function timesOf(lab, cfg, p) {
+  const ids = recipeOf(p).slice(1).map(q => q[0]), m = WORDS.find(w => w[0] === matchOf(p.b, p.t, ids).word)[2].slice(), one = ASKS[0][p.d[0]], two = ASKS[1][p.d[1]], pours = POURS[ids.length + 1] || 1;
+  for (let i = 0; i < 4; i++) m[i] *= pours * (one ? one[i] : 1) * (two ? two[i] : 1);
+  m[1] *= IDEA.dress[dressOf(p)]; if (madeBefore(lab, [p.b, ...ids])) m[3] *= IDEA.again;
+  return m;
+}
+function add(S, i, n) { S.lab.p.x[i] += n; S.lw.got[i] += n; }
+function idea(S, ctx) {
+  const cfg = ctx.cfg, w = S.lw, p = S.lab.p, all = team(S, cfg), g = all[w.k % all.length], K = IDEA, aim = STATS.indexOf(p.a), of = (k) => (typeof g.r[k] === 'number' ? g.r[k] : K.you);
+  let r = T.rngNext(w), i = 0; for (; i < 3; i++) { const q = 0.2 + (i === aim ? K.aim : 0); if (r < q) break; r -= q; }
+  const rate = [of('skill'), (of('skill') + of('charm')) / 2, of('speed'), of('charm')][i];
+  const late = S.patrons.filter(q => q.state === 'want' && q.pat < q.patMax * 0.5).length > T.handsOf(cfg, S.hires);
+  const n = Math.max(1, Math.round((K.base + K.per * rate) * timesOf(S.lab, cfg, p)[i] * (g.tr ? K.trained : 1) * (late ? K.rushed : g.you && S.streak >= K.streak ? K.flow : 1)));
+  add(S, i, n); w.k++;
+  const V = S.staff.find(o => o.role === g.who), at = V ? [V.x, V.y] : g.you ? [S.player.x, S.player.y] : [ctx.map.stations.pass.x, ctx.map.stations.pass.y];
+  T.fx(S, 'idea', at[0], at[1], STATS[i], { v: n, who: g.who });
+}
+/* (WHY.md) */
+function thimble(S, ctx) {
+  const w = S.lw, says = (q) => TASTER[q.kind] || 0, all = S.patrons.filter(q => !q.who && !q.cast && !q.cut && /^(drink|rest|settle|want|play)$/.test(q.state)), others = all.filter(q => !w.heard.includes(says(q))), from = others.length ? others : all;
+  const r = T.rngNext(w), q = from[Math.floor(r * from.length)], i = q ? says(q) : Math.floor(r * 4);
+  w.tk++; w.heard.push(i); add(S, i, IDEA.taste); if (q) T.fx(S, 'thimble', q.x, q.y, STATS[i], { id: q.id, v: IDEA.taste });
+}
+/* every tick of service. They are spread evenly through it */
+export function tick(S, ctx) {
+  const w = S.lw, O = ctx.cfg.originals; if (!w.n) w.n = ideasFor(ctx.cfg, team(S, ctx.cfg).length - 1);
+  if (w.k < w.n && S.t >= S.serviceS * (w.k + 0.5) / w.n) idea(S, ctx); else if (w.tk < O.tasters && S.t >= S.serviceS * (w.tk + 0.7) / O.tasters) thimble(S, ctx);
+}
+/* one of them is in a guest's hand */
+export function served(S, c) { const d = S.lab && S.lab.d.find(o => o.id === c.d); if (!d) return; d.sold = (d.sold | 0) + 1; if (c.pf) d.pf = (d.pf | 0) + 1; if (S.lc && S.lc.id === c.d && S.lc.cups.length < 4) S.lc.cups.push(c.pf ? 1 : c.short ? -1 : 0); }
+
+/* THE FOUR SCORES (WHY.md) */
+export function judge(cfg, lab, d, lc, mark) {
+  const J = JUDGE, st = (Array.isArray(d.x) && d.x.length === 4 && d.x.every(v => v >= 0) ? d.x : [0, 0, 0, 0]).map(v => Math.min(10, J.curve[0] * v / (v + J.curve[1]))), ids = idsOf(d), word = matchOf(d.b, d.t, ids.slice(1)).word, dress = dressOf({ ...d, i: ids.slice(1) });
+  const before = lab.d.filter(o => o !== d && o.k === 'c'), first = !before.some(o => o.c), copy = !!classicOf(cfg, ids) || before.slice(-J.last).some(o => sameSet(idsOf(o), ids));
+  const y = CRITICS.map(() => []), up = [0, 0, 0, 0], say = (i, n, k) => { up[i] += n; y[i].push(k); };
+  if (d.t === 'sweet' || d.t === 'spiced') say(0, J.cosy, 'cosy'); if (word === 'odd') { say(0, J.oddOff, 'oddbad'); say(3, J.odd, 'odd'); }
+  if (mark <= -J.gap) say(1, J.cheap, 'cheap'); else if (mark >= J.gap) say(1, J.dear, 'dear');
+  if (dress === 2) say(2, J.dressed, 'dressed'); else if (!dress) say(2, J.bare, 'bare');
+  if (!before.some(o => o.b === d.b && o.t === d.t)) say(3, J.newTry, 'new'); if (copy) say(3, J.copy, 'copy');
+  const c = CRITICS.map(([, share], i) => {
+    const cup = lc.cups[i] || 0; if (cup) y[i].push(cup > 0 ? 'cup' : 'cupbad');
+    const v = share.reduce((n, q, k) => n + q * st[k], 0) + up[i] + cup * J.cup + lc.mood[i] + (first && !i ? J.first : 0);
+    return Math.max(first ? J.floor : 1, Math.min(10, Math.round(v)));
+  });
+  return { c, y, st };
+}
+/* LAST CALL FOR IT (WHY.md) */
+export function close(S, ctx) {
+  const L = S.lab, w = S.lw, out = {};
+  if (w) { if (!w.n) w.n = ideasFor(ctx.cfg, team(S, ctx.cfg).length - 1); while (w.k < w.n) idea(S, ctx); while (w.tk < ctx.cfg.originals.tasters) thimble(S, ctx); L.p.n++; out.work = { id: L.p.id, n: L.p.n, got: w.got.slice(), x: L.p.x.slice() }; }
+  if (S.lc) { const d = L.d.find(o => o.id === S.lc.id), j = judge(ctx.cfg, L, d, S.lc, S.layout.board.marks[d.id] || 0); d.c = j.c; d.at = S.no; S.lc.y = j.y; S.lc.st = j.st; out.cards = { id: d.id, c: j.c }; }
+  return out;
 }
