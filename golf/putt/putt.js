@@ -9728,7 +9728,8 @@ function openTrail(tid, from, landed){
   S.trailTo = { tid:tid, to:to };
   var b0 = balStr(), wlab = TR.lab ? 'Lab' : TR.members ? 'Members Tour' : 'World ' + (sp.w + 1), seen = S.wban === TR.id + ':' + sp.w;
   // walking up to a world still under cloud: nothing on screen names it or its hole until the door opens on it
-  var clouded = sp.cross && !revealed(TR, sp.w); if (clouded) seen = true; else S.wban = TR.id + ':' + sp.w;
+  // (the walk from behind him shows the next world standing there past its door, so it is named too)
+  var clouded = sp.cross && !revealed(TR, sp.w) && !walk3(sp), unseen = sp.cross && !revealed(TR, sp.w); if (clouded) seen = true; else S.wban = TR.id + ':' + sp.w;
   function goalHtml(){ return clouded ? '<i>' + esc(wlab) + ' · ' + CLOUD_NAME + '</i><b>Hole ' + to + ' · Beyond the clouds</b>' : '<i>' + esc(wlab) + ' · ' + esc(Wd.name) + '</i><b>Hole ' + to + ' · ' + esc(levelName(to, tid)) + ' · Par ' + (L ? L.par : 3) + '</b>'; }
   function banHtml(){ return '<div class="pp-wban" style="--wa:' + ((THEMES[Wd.theme] || {}).acc || '#F1D04A') + '"><i>' + esc(wlab) + '</i><b>' + esc(Wd.name) + '</b><span>' + esc((Wd.haz || []).join(' · ')) + '</span></div>'; }
   S.ov.innerHTML = '<div class="pp-trail pp-wv" data-wv="' + (clouded ? sp.theme0 : Wd.theme) + '">' + hdr((b0 !== '' ? '<span class="pp-cpill" data-bal>' + b0 + '</span>' : '') + '<button class="pp-mapb" data-mapb aria-label="Open the map"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4l5-2 6 2 5-2v14l-5 2-6-2-5 2z" fill="#f6ead2" stroke="#3a2a14" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 2v14M13 4v14" stroke="#3a2a14" stroke-width="1.4"/><circle cx="10" cy="9" r="1.8" fill="#e5483a"/></svg><b>Map</b></button>') +
@@ -9797,7 +9798,7 @@ function openTrail(tid, from, landed){
       lines:function(){ return clouded || !L ? [] : sp.folk ? sp.folk.say.slice() : holeTips(to, tid, three); },
       door:function(cb){ var tp = pload().tours[TR.id], open = tryOut || opened(TR, tp, to), gw = sp.w - 1, have = starsThrough(tp, TR, gw), need = worldGate(TR, gw), T = THEMES[Wd.theme] || {};
         // the stars are there: this is where the clouds part, and the world gets its name
-        var hide = clouded && !open; if (clouded && open && !tryOut) reveal(TR, sp.w);
+        var hide = clouded && !open; if (unseen && open && !tryOut) reveal(TR, sp.w);
         var door = el('<div class="pp-door" data-door="' + (hide ? 'clouds' : Wd.theme) + '" style="--da:' + (hide ? '#cfd9e8' : T.acc || '#F1D04A') + ';--db:' + (hide ? '#4a5a72' : T.bg || '#20302a') + ';--dc:' + (hide ? '#6d7f99' : T.bg2 || '#34483e') + '">\
           <div class="pp-dl"></div><div class="pp-dr"></div>\
           <div class="pp-dlock"><i>' + (TR.members ? 'Members Tour' : 'World ' + (sp.w + 1)) + '</i><b>' + esc(hide ? CLOUD_NAME : Wd.name) + '</b>\

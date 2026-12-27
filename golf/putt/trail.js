@@ -1304,7 +1304,7 @@ function ringFence(B, F, th){ var n = 40, kx = kitOf(th), pal = fencePal(th), po
 /* --------------------------------------------- landmarks, built at two thirds of their real size */
 function box(B, x, y, w, d, h, fn, sv){ var zb = B.gz(x, y); B.solid(x - w / 2, y - d / 2, zb - 0.3, x + w / 2, y + d / 2, zb + h, function(px, py, pz){ return fn(px - x, py - y, pz - zb); }, sv || 0.25); }
 function gable(B, x, y, w, d, wh, rh, wall, roof, door){ box(B, x, y, w + 0.8, d + 0.8, wh + rh + 0.2, function(dx, dy, t){
-  if (Math.abs(dx) < w / 2 && Math.abs(dy) < d / 2 && t < wh){ if (dy > d / 2 - 0.3 && Math.abs(dx) < 1 && t < 4.4) return door || '#4a2e1c';
+  if (Math.abs(dx) < w / 2 && Math.abs(dy) < d / 2 && t < wh){ if (dy > d / 2 - 0.3 && Math.abs(dx) < (B.human ? 0.85 : 1) && t < (B.human ? 3.2 : 4.4)) return door || '#4a2e1c';
     if (dy > d / 2 - 0.3 && Math.abs(Math.abs(dx) - w * 0.3) < 0.8 && t > 2.4 && t < 4.2) return Math.abs(t - 3.3) < 0.1 || Math.abs(Math.abs(dx) - w * 0.3) < 0.08 ? '#ffffff' : '#9fd0e8'; return wall(dx, dy, t); }
   if (t >= wh && Math.abs(dx) < w / 2 + 0.4){ var rr = (t - wh) / rh; if (rr < 1 && Math.abs(dy) < (d / 2 + 0.4) * (1 - rr)) return roof(dx, dy, t); } return null; }); }
 BUILD.shed = function(B, t){ gable(B, t.x, t.y, t.w - 1, t.d - 1, 6.5, 3.6, function(dx, dy, tt){ return (tt * 1.6 | 0) % 2 ? '#f6f3ea' : '#ebe6d8'; }, function(dx){ return (Math.floor(dx * 1.4 + 20) % 2) ? '#2f6b3e' : '#2a6038'; }, '#2f5d3a'); };
@@ -1564,17 +1564,65 @@ function sceneC(P){ var T = P.spec.T || {}; return { T:T, field:{ h:function(){ 
   bumpers:[], blocks:[], ramps:[], loops:[], movers:[] }; }
 function slices(P){ var H3 = window.RTT_PUTT_3D; if (!H3) return null; P.fx = window.RTT_PUTT_FX !== 'off';
   return H3.slices(sceneC(P), { elev:ELEV, art:artOf(P), fine:!!P.spec.fine, tcell:TART, fx:P.fx, scene:{ b:P.b, land:land(P), zMax:20, clearAt:function(x, y){ return P.walkD(x, y) - PW - 0.5; } } }); }
-/* THE WALK FROM BEHIND HIM (?walk=b, a test: putt.js walkB). The same plan and the same land, handed to cam3d.js as heights and
-   voxels in place of being painted once from above, with the bushes standing in it: a still has no other side to look at. */
-function slices3(P){ var K = window.RTT_PUTT_CAM; if (!K || !K.scene) return null; var L = land(P), T = P.things; L.build = function(B){ T.forEach(function(t, i){ try{ (BUILD[t.k] || BUILD.rock)(B, t, i, P); }catch(e){} }); };
-  return K.scene(Object.assign(sceneC(P), { theme:P.spec.cross ? P.spec.theme0 || P.spec.theme : P.spec.theme }), { near:function(x, y){ return P.walkD(x, y); }, tcell:TART, scene:{ b:P.b, land:L, zMax:20, clearAt:function(x, y){ return P.walkD(x, y) - PW - 0.5; } } }); }
+/* THE WALK FROM BEHIND HIM (?walk=b, a test: putt.js walk3). The same plan and the same land, handed to cam3d.js as heights and
+   voxels in place of being painted once from above, with the bushes standing in it: a still has no other side to look at.
+
+   HUMAN SCALE. From above a big golfer reads well; from behind him he was as tall as a front door and a half. Here people are GH3 feet
+   tall, so a story of a house, a tree and a gate stand over them as they should, and nothing has to move. HUMAN mends the pieces that
+   were still out of step, as [across, deep, up] about where each one stands: a door a head taller than he is, a barrel to his waist,
+   and the houses and signs that were built a slab deep (nobody saw round them) as deep as a building is. A piece only grows as far as
+   the path, the finds and its neighbours leave room for (fit3), and where it is solid it stops him. */
+var GH3 = 2.5, HUMAN = { pin:[0.8, 0.8, 0.72], ndHouseLm:[1.15, 1.7, 1.3], ldShopLm:[1.1, 2, 1.3], ldTerraceLm:[1, 2.4, 1.1], ndPortalLm:[1.1, 2.2, 1.15], mcGateLm:[1, 2, 1], lnCroft:[1, 1.25, 1.25], msHouse:[1.1, 1.15, 1.25], fhClockLm:[1, 1.5, 1], marsHab:[1, 1, 1.25], ndStallLm:[1.35, 1.5, 1.45],
+  undGate:[1, 1.8, 1], lgHedgeArch:[1, 1.6, 1], lgMantel:[1, 1.6, 1], hmTentLm:[1.2, 1.2, 1.3], btWagonLm:[1.1, 1.3, 1.1], tiStockadeLm:[1, 1.6, 1], ruin:[1, 1.9, 1], columns:[1, 1.5, 1], cabinets:[0.75, 1.5, 0.68], cab:[0.8, 1, 0.72], sign:[1, 2.6, 0.9], canes:[1, 2.4, 1], tusks:[1, 2, 1],
+  kite:[1, 4, 1], lgSignpost:[1, 3, 0.9], btPosterLm:[1, 3.5, 1], wonCard:[1, 1.4, 0.72], longneck:[1, 1.6, 1], mammoth:[1, 1.4, 1], dinoskel:[1, 1.3, 1], msFenceLm:[1, 1, 0.65], lnPeats:[1, 1.2, 0.9], sheep:[1.05, 1.5, 1], tomb:[1, 2.2, 0.85], cactus:[1, 1.5, 1], corn:[1, 1.5, 1], basalt:[1, 1.3, 1],
+  barrels:[0.65, 0.65, 0.58], tiChestLm:[0.8, 1.2, 0.75], bench:[0.9, 1, 0.8], cart:[0.9, 1, 0.8], scarecrow:[0.8, 1, 0.62], ozStraw:[0.8, 1, 0.62], fence:[1, 1, 0.66], pen:[1, 1, 0.66], fenceyard:[1, 1, 0.85], graves:[1, 1.2, 0.85], hay:[0.9, 1.1, 0.85], pumpkin:[0.8, 0.9, 0.8], swings:[1, 1.1, 0.85],
+  ndbasketlow:[0.85, 0.85, 0.85], msbarrellow:[0.9, 0.9, 0.9], ldbarrellow:[0.95, 0.95, 1], mcarmourlow:[1, 1, 1.1], fhsledlow:[1.2, 1.6, 1.2], btpinslow:[1, 1.3, 1], broad:[1.06, 1.06, 1.12], pine:[1.05, 1.05, 1.1] };
+// the same builder with everything about one point drawn wider, deeper or taller
+function sized(B, cx, cy, k){ var z0 = B.gz(cx, cy), a = k[0], d = k[1], u = k[2], X = function(x){ return cx + (x - cx) * a; }, Y = function(y){ return cy + (y - cy) * d; }, Z = function(z){ return z0 + (z - z0) * u; }, x_ = function(x){ return cx + (x - cx) / a; }, y_ = function(y){ return cy + (y - cy) / d; }, z_ = function(z){ return z0 + (z - z0) / u; }, m = Math.max(a, d, u);
+  var S = Object.create(B); S.human = true; S.gz = function(x, y){ return z_(B.gz(X(x), Y(y))); }; S.light = function(x, y, z, c){ if (B.light) B.light(X(x), Y(y), Z(z), c); };
+  // read at the dots the piece was drawn for, so a thin beam stays a beam at any size
+  S.solid = function(x0, y0, zz0, x1, y1, z1, fn, sv){ var g = Math.max(0.125, sv || 0.125), sn = function(v, o){ return o + Math.round((v - o) / g) * g; }; B.solid(X(x0), Y(y0), Z(zz0), X(x1), Y(y1), Z(z1), function(x, y, z){ return fn(sn(x_(x), x0), sn(y_(y), y0), sn(z_(z), zz0)); }, sv); };
+  S.vox = function(x0, y0, zz0, x1, y1, z1, draw, sv){ B.vox(X(x0), Y(y0), Z(zz0), X(x1), Y(y1), Z(z1), function(set){ var w = function(x, y, z, c){ set(X(x), Y(y), Z(z), c); }; w.st = set.st / m; draw(w); }, sv); }; return S; }
+function deepOf(t){ var h = HUMAN[t.k]; return h ? h.slice() : null; }
+/* how far each piece may grow here: its whole size if its ground is clear, else a part of it. Also where it now stops him. */
+function fit3(P){ if (P.v3) return P.v3; var M = P.v3 = { k:new Map(), box:[] }; P.things.forEach(function(t){ var h = deepOf(t); if (!h) return; if (t.w && (h[0] > 1 || h[1] > 1)){ var ok = function(u){ var a = t.w / 2 * (1 + (Math.max(1, h[0]) - 1) * u), d = t.d / 2 * (1 + (Math.max(1, h[1]) - 1) * u), i;
+        for (i = 0; i <= 8; i++){ var f = i / 4 - 1; if (Math.min(P.walkD(t.x + a * f, t.y - d), P.walkD(t.x + a * f, t.y + d), P.walkD(t.x - a, t.y + d * f), P.walkD(t.x + a, t.y + d * f)) < PW + 1) return false; }
+        for (i = 0; i < P.items.length; i++){ var q = P.items[i], far = q.k === 'coin' ? 1 : 2.6; if (Math.abs(q.x - t.x) < a + far && Math.abs(q.y - t.y) < d + far) return false; if (q.drops) for (var n = 0; n < q.drops.length; n++) if (Math.abs(q.drops[n][0] - t.x) < a + 1 && Math.abs(q.drops[n][1] - t.y) < d + 1) return false; }
+        for (i = 0; i < P.things.length; i++){ var o = P.things[i]; if (o === t || PLANT[o.k] || o.k === 'arch') continue; var rw = (o.w || (o.r || 0.5) * 2) / 2, rd = (o.d || (o.r || 0.5) * 2) / 2; if (Math.abs(o.x - t.x) < a + rw && Math.abs(o.y - t.y) < d + rd && !(Math.abs(o.x - t.x) < t.w / 2 + rw && Math.abs(o.y - t.y) < t.d / 2 + rd)) return false; }
+        return !(P.gate && Math.abs(P.gate.y - t.y) < d + 2.5) && t.y - d > 1.5; }, u = 1; while (u > 0 && !ok(u)) u -= 0.25; u = Math.max(0, u); [0, 1].forEach(function(i){ if (h[i] > 1) h[i] = 1 + (h[i] - 1) * u; }); }
+    M.k.set(t, h); }); P.things.forEach(function(t){ if (!t.w || t.k === 'gym' || !(t.h > 3)) return; var h = M.k.get(t) || [1, 1, 1]; M.box.push({ x0:t.x - t.w / 2 * h[0], x1:t.x + t.w / 2 * h[0], y0:t.y - t.d / 2 * h[1], y1:t.y + t.d / 2 * h[1], z:t.h * h[2] }); }); return M; }
+/* THE LAND PAST ITS EDGE. The plan's own ground says what is out there (its noise, its sea, its themes go on for ever), rising into
+   hills a good way off. */
+function beyond(P, L){ var b = P.b, sea = P.sea, sd = P.seed + 9; function out(x, y){ return Math.hypot(Math.max(0, b[0] - x, x - b[2]), Math.max(0, b[1] - y, y - b[3])); }
+  return { out:out, mat:L.mat, h:function(x, y){ var d = out(x, y), z = L.h(x, y); if (d < 12 || P.seaAt(x, y)) return z; var u = Math.min(1, (d - 12) / 150); u = u * u * (3 - 2 * u); if (sea){ var e = P.seaEdge(y) - sea.side * x; u *= Math.max(0, Math.min(1, e / 40)); } return z + u * Math.max(0, fbm(x * 0.012, y * 0.012, sd) * 1.9 - 0.45) * 34; } }; }
+// not buildings: their front stays the only one they have
+var ROUND3 = /cave|den$|skull|head|crag|falls|cliff|peak|nut|idol|guard|tiki|statue|garg|serpent|stone$|rock|rex|snowman|scarecrow|straw|card|bluff|butte|portal$|cannon|target|bays|cars|bus$|truck|train|steam|ship|boat|rover|swings|goal|hen/i;
+function slices3(P){ var K = window.RTT_PUTT_CAM; if (!K || !K.scene) return null; var L = land(P), T = P.things, F = fit3(P), E = beyond(P, L), b = P.b, C3 = Object.assign(sceneC(P), { theme:P.spec.theme });
+  var kitAt = function(y){ return P.themeAt(y); }, H4 = function(x, y, n){ return hash(Math.round(x * 7), Math.round(y * 7), (P.seed & 1023) + n); };
+  // what grows out there: the trees of the world, or its rocks where there are none
+  function wild(x, y, dens){ if (P.seaAt(x, y) || L.h(x, y) < -0.4) return null; var th = kitAt(y), kx = kitOf(th), q = H4(x, y, 31), tr = kx.tree && kx.tree.length ? kx.tree[(H4(x, y, 32) * kx.tree.length) | 0] : null; if (q > dens * (kx.dens ? Math.max(0.5, Math.min(1.3, kx.dens)) : 1)) return null; if (!tr){ var lk = kx.low[(H4(x, y, 33) * kx.low.length) | 0]; return { k:lk, th:th, x:x, y:y, r:LOWR[lk] || 0.8, h:LOWH[lk] || 1.4, low:1 }; } return { k:tr, th:th, x:x, y:y, r:1, cr:TREEH[tr][2], h:TREEH[tr][0] + H4(x, y, 34) * TREEH[tr][1] }; }
+  var edge = []; for (var gx = b[0] - 26; gx < b[2] + 26; gx += 5.4) for (var gy = b[1] - 26; gy < b[3] + 26; gy += 5.4){ var x = gx + (H4(gx, gy, 35) - 0.5) * 4, y = gy + (H4(gx, gy, 36) - 0.5) * 4, d = E.out(x, y); if (d < 1 || d > 25 || (y < 0 && Math.abs(x - P.arch.x) < 9 && y > b[1] - 6)) continue; var t = wild(x, y, 0.4); if (t) edge.push(t); }
+  L.build = function(B){ var G = Object.create(B); G.human = true; T.forEach(function(t, i){ var h = F.k.get(t), P2 = P; if (t.k === 'wall'){ P2 = Object.create(P); P2.b = [b[0] - 40, b[1], b[2] + 40, b[3]]; } var rnd = t.w && ROUND3.test(t.k) && t.k !== 'ndPortalLm'; if (rnd) B.vox(0, 0, 0, 0.2, 0.2, 0.2, function(){ K.skin(false); }); try{ (BUILD[t.k] || BUILD.rock)(h ? sized(B, t.x, t.y, h) : G, t, i, P2); }catch(e){} if (rnd) B.vox(0, 0, 0, 0.2, 0.2, 0.2, function(){ K.skin(true); }); });
+    var O = Object.create(B); O.gz = E.h; edge.forEach(function(t, i){ var h = HUMAN[t.k]; try{ (BUILD[t.k] || BUILD.rock)(h ? sized(O, t.x, t.y, h) : O, t, i, P); }catch(e){} }); };
+  // the far herd: a few trees and houses of the world, each built once and roughly, stood out there again and again
+  var todo = [], herd = {}, lim = { x0:1e9 }; function put(key, make, x, y, s, yaw){ var q = herd[key] || (herd[key] = { make:make, at:[] }); q.at.push([x, y, E.h(x, y) - 0.15, s, yaw]); }
+  function kindly(t, v, sv){ var key = 'far|' + t.th + '|' + t.k + '|' + v + '|' + sv; return [key, function(){ var h = HUMAN[t.k] || [1, 1, 1], w = (t.w || (t.cr || t.r || 1) * 2 + 3) * Math.max(1, h[0]) + 1, dd = (t.d || (t.cr || t.r || 1) * 2 + 3) * Math.max(1, h[1]) + 1; return K.model(key, C3, function(B){ (BUILD[t.k] || BUILD.rock)(sized(B, 0, 0, h), Object.assign({}, t, { x:0, y:0 }), v * 7 + 3, P); }, w, dd, t.h * h[2] + 3, sv); }]; }
+  for (var ring = 0; ring < 3; ring++){ var st = [7.5, 15, 27][ring], d0 = [25, 70, 150][ring], d1 = [70, 150, 300][ring]; for (gx = b[0] - d1; gx < b[2] + d1; gx += st) for (gy = b[1] - d1; gy < b[3] + d1; gy += st){ x = gx + (H4(gx, gy, 37) - 0.5) * st * 0.8; y = gy + (H4(gx, gy, 38) - 0.5) * st * 0.8; d = E.out(x, y); if (d < d0 || d >= d1) continue; t = wild(x, y, [0.5, 0.66, 0.7][ring]); if (!t) continue; var v = (H4(x, y, 39) * 2) | 0, big = t.low ? 2 + H4(x, y, 40) * 3.5 : [1, 1.12, 1.5][ring] * (0.85 + H4(x, y, 40) * 0.35); t.h = t.low ? t.h : TREEH[t.k][0] + (v + 0.5) / 2 * TREEH[t.k][1]; var kk3 = kindly(t, v, t.low ? 0.4 : [0.85, 1.15, 1.7][ring]); put(kk3[0], kk3[1], x, y, big, t.low ? 0 : H4(x, y, 41) * 6.283); } }
+  // and its landmarks, the ones that stand up: a village, a mast, a hill of ruins on the skyline
+  var seen = 0; for (var a = 0; a < 26 && seen < 11; a++){ var an = a * 2.39996 + (P.seed % 7), rd = 34 + (a % 5) * 17 + H4(a, 3, 42) * 10; x = (b[0] + b[2]) / 2 + Math.cos(an) * ((b[2] - b[0]) / 2 + rd); y = (b[1] + b[3]) / 2 + Math.sin(an) * ((b[3] - b[1]) / 2 + rd); if (E.out(x, y) < 24 || P.seaAt(x, y) || L.h(x, y) < -0.4) continue; var th = kitAt(y), ls = (kitOf(th).lm || []).filter(function(k){ return LMSIZE[k] && LMSIZE[k][2] >= 5 && k !== 'kite' && k !== 'balloon' && k !== 'lamps'; }); if (!ls.length) break; var k = ls[a % ls.length], z = LMSIZE[k]; kk3 = kindly({ k:k, th:th, x:0, y:0, r:z[0] / 2, w:z[0], d:z[1], h:z[2] }, 0, 0.42); put(kk3[0], kk3[1], x, y, 1.1, (H4(x, y, 43) * 4 | 0) * 1.5708); seen++; }
+  Object.keys(herd).forEach(function(k){ todo.push(function(){ herd[k].m = herd[k].make(); }); });
+  var go = K.scene(C3, { near:function(x, y){ return P.walkD(x, y); }, ext:E, tcell:TART, scene:{ b:b, land:L, zMax:20, clearAt:function(x, y){ return P.walkD(x, y) - PW - 0.5; } } });
+  return function(ms){ if (todo.length){ todo.shift()(); return null; } var V = go(ms); if (!V) return V; V.ext = E; V.bld = F.box;
+    // bunched by compass and distance, so a bunch behind the camera is one test and no triangles
+    var all = [], cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, B = [], D; Object.keys(herd).forEach(function(k){ var q = herd[k], g = {}; q.at.forEach(function(p){ var a = Math.floor((Math.atan2(p[1] - cy, p[0] - cx) + Math.PI) / 6.2832 * 14), c = a + ',' + (E.out(p[0], p[1]) > 90 ? 1 : 0); (g[c] = g[c] || []).push(p); }); for (var c in g){ var L2 = g[c], n = L2.length, m = [0, 0, 0], R = 0; L2.forEach(function(p){ m[0] += p[0] / n; m[1] += p[1] / n; m[2] += p[2] / n; }); L2.forEach(function(p){ R = Math.max(R, Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2]) + 20 * p[3]); }); B.push({ m:q.m, a:all.length, n:n, c:m, r:R }); L2.forEach(function(p){ all.push(p); }); } });
+    D = new Float32Array(all.length * 8); all.forEach(function(p, i){ D.set([p[0], p[1], p[2], p[3], Math.cos(p[4]), Math.sin(p[4]), 1, 1], i * 8); }); V.herd = { d:D, b:B }; return V; }; }
 /* one dynamic thing (a chest, a crate, a gate leaf) rendered on its own, lit and outlined like the scene */
 var PROPS = {};
 // a fine walk (putt.js, FINE_WORLDS) is painted twice as finely, and its props with it, so nothing on it is coarser than the rest
 function artOf(P){ return P.spec.fine ? TART / 2 : TART; }
 function propSprite(key, P, buildFn, w, d, h){ if (P.spec.fine) key += '|fine'; if (PROPS[key] !== undefined) return PROPS[key]; var H3 = window.RTT_PUTT_3D; if (!H3) return null;
   var b = [-w / 2 - 1, -d / 2 - 1, w / 2 + 1, d / 2 + 1], land0 = { build:function(B){ buildFn(B); }, mats:{}, h:function(){ return 0; }, mat:function(){ return ['g']; } };
-  try{ var r = H3.render(sceneC(P), { elev:ELEV, art:artOf(P), fine:!!P.spec.fine, tcell:TART, scene:{ b:b, land:land0, zMax:h + 1, noGround:true } }); var o = r.pr(0, 0, 0); PROPS[key] = { cv:r.cv, ax:o[0], ay:o[1] }; }catch(e){ PROPS[key] = null; }
+  try{ var r = H3.render(sceneC(P), { elev:ELEV, art:artOf(P), fine:!!P.spec.fine, tcell:TART, scene:{ b:b, land:land0, zMax:h + 1, noGround:true } }); var o = r.pr(0, 0, 0); PROPS[key] = { cv:r.cv, ax:o[0], ay:o[1], src:{ key:key, fn:buildFn, w:w, d:d, h:h } }; }catch(e){ PROPS[key] = null; }
   return PROPS[key]; }
 var BRK = {
   crate:function(B, x, y){ box(B, x, y, 1.6, 1.6, 1.6, function(dx, dy, tt){ var e = Math.abs(dx) > 0.62 || Math.abs(dy) > 0.62 || tt > 1.4 || tt < 0.2, cr = Math.abs(Math.abs(dx) - Math.abs(tt - 0.8)) < 0.14; if (Math.abs(dx) > 0.75 || Math.abs(dy) > 0.75 || tt > 1.55) return null; return e || cr ? '#8a5a2a' : '#c08a4e'; }, 0.125); },
@@ -1677,8 +1725,14 @@ function run(box, P, pic, api){
   /* V: the walk is seen from behind him (slices3, cam3d.js walk). Then the land is drawn by the graphics card on a canvas under
      this one, and what moves is drawn here as it always was: scr() asks the camera, and near(), before each thing, sets kk to
      the size an art pixel has at that thing's own distance. */
-  var V = pic.cam3 ? pic : null, K3 = V ? window.RTT_PUTT_CAM : null, SMOOTH = P.spec.smooth && !V, CS3 = {}, lookYaw = null, tilt3 = 0, behind3 = null, HID = null;
+  var V = pic.cam3 ? pic : null, K3 = V ? window.RTT_PUTT_CAM : null, SMOOTH = P.spec.smooth && !V, CS3 = {}, lookYaw = null, tilt3 = 0, behind3 = null, IT3 = [], SH3 = [], PP3 = [], GHV = V ? GH3 : GH, C3V = V ? sceneC(P) : null;
   function near(x, y, z){ if (!V) return true; var d = V.dep(x, y, z == null ? pic.zAt(x, y) + 1 : z); if (d < 1.4 || d > 95) return false; kk = V.pc.f / d * ART; return true; }
+  /* A SOLID IN ITS PLACE: the voxels a sprite was painted from (propSprite's src) as a model, or null in a gym, whose room is painted
+     flat from straight over it as it always was. SC3 is the human scale of what is drawn this way, across and up. */
+  var SC3 = [[/^chest/, 0.62, 0.62], [/^brk/, 0.74, 0.74], [/^folk:/, 0.66, 0.66], [/^fgate/, 1, 0.66], [/^balloon/, 1.15, 1.15]];
+  function flat3(){ return !V || !!(gym && gym.in); }
+  function solid3(sp3, x, y, z, k, yaw, up){ if (flat3() || !sp3 || !sp3.src) return false; var q = sp3.src, m = K3.model(q.key, C3V, q.fn, q.w, q.d, q.h); if (!m.sol.n) return false; var h = [1, 1]; for (var i = 0; i < SC3.length; i++) if (SC3[i][0].test(q.key)){ h = [SC3[i][1], SC3[i][2]]; break; } IT3.push({ m:m, x:x, y:y, z:z, s:h[0] * (k || 1), sz:h[1] / h[0] * (up || 1), yaw:yaw || 0 }); return true; }
+  function shade3(x, y, r, a){ SH3.push({ x:x, y:y, z:V.groundAt(x, y) + 0.04, s:r, a:a }); }
   // hidden from the camera: two of three points up it are behind the land (a tree between him and the camera has dissolved, so it hides nothing)
   function hid3(x, y, h){ if (!V) return false; var z = pic.zAt(x, y), n = 0; for (var i = 0; i < 3; i++) if (V.hid(x, y, z + h * (0.2 + i * 0.3))) n++; return n > 1; }
   if (SMOOTH) pic = up2(pic);
@@ -1694,7 +1748,7 @@ function run(box, P, pic, api){
   // he stands just inside the start, facing the way the walk leaves it (it may set off sideways, not up the screen)
   var g0 = P.atS ? P.atS(2) : [P.start.x, P.start.y - 2], t0 = P.tanS ? P.tanS(4) : [0, -1], a00 = Math.round(Math.atan2(t0[0], -t0[1]) / (Math.PI / 4)) * Math.PI / 4;
   var g = { x:g0[0], y:g0[1], vx:0, vy:0, face:[Math.sin(a00), -Math.cos(a00)], dist:0, safe:[g0[0], g0[1]], moving:false };
-  var gate = P.gate ? { open:!!sp.gateOpen, asked:false } : null, cloud = api.clouds && P.gate ? { part:0 } : null, lockOpen = !P.fence || !!found.key;
+  var gate = P.gate ? { open:!!sp.gateOpen, asked:false } : null, cloud = api.clouds && P.gate && !V ? { part:0 } : null, lockOpen = !P.fence || !!found.key;
   /* A chest is open if this account opened it (found.ch); the clearing's chest also counts as open on a record
      from before chests held coins (found.k), and those coins were paid then, so none drop. The coins of an open
      chest that were not picked up are still lying where they landed. */
@@ -1728,6 +1782,7 @@ function run(box, P, pic, api){
   // the tile of the room at a point on the ground, or -1
   function gymTile(x, y){ var Q = GY.Q, c = Math.floor((x - GY.x0) / GY.T), r = Math.floor((y - GY.y0) / GY.T); return c < 0 || r < 0 || c >= Q.W || r >= Q.H ? -1 : r * Q.W + c; }
   var parts = [], bubble = null, flash = 0, snapAt = 0, paused = false, ended = false;
+  if (V) P.things.forEach(function(t){ var h = fit3(P).k.get(t); if (h && t.w) P.cols.forEach(function(c){ if (c.w && Math.abs(c.x - t.x) < 0.01 && Math.abs(c.y - t.y) < 0.01){ c.w3 = c.w * h[0]; c.d3 = c.d * h[1]; } }); });   // a piece that is wider here is solid where it now stands
   // the colliders, on a coarse grid
   var GRID = {}; function gk(x, y){ return (x / 6 | 0) + ',' + (y / 6 | 0); }
   P.cols.forEach(function(c){ for (var x = c.x - c.r - (c.w || 0) / 2 - 6; x <= c.x + c.r + (c.w || 0) / 2 + 6; x += 6) for (var y = c.y - c.r - (c.d || 0) / 2 - 6; y <= c.y + c.r + (c.d || 0) / 2 + 6; y += 6){ var k = gk(x, y); (GRID[k] = GRID[k] || []).push(c); } });
@@ -1735,7 +1790,7 @@ function run(box, P, pic, api){
     if (x < P.b[0] + 2.5 || x > P.b[2] - 2.5 || y > P.b[3] - 2 || y < -1.2) return true;
     var o = P.poolAt(x, y); if (o && o.k === 'water') return true; if (P.seaAt(x, y)) return true;
     var cs = GRID[gk(x, y)] || []; for (var i = 0; i < cs.length; i++){ var c = cs[i];
-      if (c.w){ if (Math.abs(x - c.x) < c.w / 2 + R && Math.abs(y - c.y) < c.d / 2 + R) return true; } else if (Math.hypot(x - c.x, y - c.y) < c.r + R) return true; }
+      if (c.w){ if (Math.abs(x - c.x) < (V && c.w3 || c.w) / 2 + R && Math.abs(y - c.y) < (V && c.d3 || c.d) / 2 + R) return true; } else if (Math.hypot(x - c.x, y - c.y) < c.r + R) return true; }
     if (gate && Math.abs(y - P.gate.y) < 0.9 + R && !(gate.open && Math.abs(x - P.gate.x) < PW + 0.3)) return true;
     if (P.fence){ var d = Math.hypot(x - P.fence.x, y - P.fence.y); if (Math.abs(d - P.fence.r) < R + 0.15){ var a = Math.atan2(y - P.fence.y, x - P.fence.x), da = Math.abs(Math.atan2(Math.sin(a - P.fence.a), Math.cos(a - P.fence.a))); if (!(lockOpen && da < P.fence.half)) return true; } }
     for (var j = 0; j < items.length; j++){ var t = items[j]; if ((t.k === 'chest' || t.k === 'npc' || t.k === 'civ') && Math.hypot(x - t.x, y - t.y) < (t.k === 'chest' ? 1.3 : 1.0) + R) return true;
@@ -1781,7 +1836,7 @@ function run(box, P, pic, api){
     for (var ay = b0; ay <= b1; ay++){ var z = z0 + (foot - ay - 0.5) * ART / CE; if (z < z0) z = z0; var dp = y * CE + z * SE, row = (ay + pic.zy0) * pic.ZW;
       for (var ax = a0; ax <= a1; ax++) if (pic.Z[row + ax] > dp + 0.35){ var si = (ay * cw + ax) * 4, di = ((ay - b0) * w + (ax - a0)) * 4; d[di] = picPx[si]; d[di + 1] = picPx[si + 1]; d[di + 2] = picPx[si + 2]; d[di + 3] = picPx[si + 3]; any = true; } }
     if (!any) return false; var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(id, 0, 0); return c; }
-  function drawSprite(sp2, x, y, z, k2, noOcc){ if (!sp2) return; if (V && !near(x, y, z + 1)) return; k2 = k2 || 1; var p = scr(x, y, z), w = sp2.cv.width * kk * k2, h = sp2.cv.height * kk * k2, rx = Math.round(p[0] - sp2.ax * kk * k2), ry = Math.round(p[1] - sp2.ay * kk * k2);
+  function drawSprite(sp2, x, y, z, k2, noOcc){ if (!sp2) return; if (V && !near(x, y, z + 1)) return; if (V && solid3(sp2, x, y, z, k2)) return; k2 = k2 || 1; var p = scr(x, y, z), w = sp2.cv.width * kk * k2, h = sp2.cv.height * kk * k2, rx = Math.round(p[0] - sp2.ax * kk * k2), ry = Math.round(p[1] - sp2.ay * kk * k2);
     ctx.drawImage(sp2.cv, rx, ry, w, h); if (!noOcc) occlude(rx, ry, w, h, x, y, z); }
   var brkKind = function(t){ return kitOf(t.th || sp.theme).brk; };
   function prop(name, fn, w, d, h){ return propSprite(name, P, fn, w, d, h); }
@@ -1837,14 +1892,17 @@ function run(box, P, pic, api){
   // one of the folk of Oz (FOLK3D) stands there instead: a little model of their own, facing the path like the local does
   function drawFolk(t){ var f = t.x < P.near(t.x, t.y)[0] ? 1 : -1; folkAt(P.spec.folk.id, f, t.x, t.y); }
   function folkSprite(id, f){ var F = FOLK3D[id]; if (!F) return null; var key = 'folk:' + id + ':' + f, k = F.k || 1; return big(key, prop(key, folkFn(id, f), 2 * F.r * k + 0.4, 2 * F.r * k + 0.4, F.h * k)); }
-  function folkAt(id, f, x, y){ var sp0 = folkSprite(id, f); if (sp0) drawSprite(sp0, x, y, pic.zAt(x, y)); }
+  // the folk are solid all round: they turn to him as he comes near, and otherwise look the way they always did
+  function folkAt(id, f, x, y){ var sp0 = folkSprite(id, V ? 1 : f); if (sp0 && !flat3()){ var F0 = Math.atan2(0.8, 0.6), nearHim = Math.hypot(g.x - x, g.y - y) < 14, to = nearHim ? Math.atan2(g.y - y, g.x - x) : Math.atan2(0.8, 0.6 * f); shade3(x, y, 0.55, 0.28); if (solid3(sp0, x, y, pic.zAt(x, y), 1, to - F0)) return; } if (sp0) drawSprite(sp0, x, y, pic.zAt(x, y)); }
   var IMG = {}; function img(u){ var im = IMG[u]; if (!im){ im = IMG[u] = new Image(); im.src = u; } return im; }
   /* A frame not yet decoded is never a blank: who drew a frame last keeps it on screen until the new one is ready,
      or the golfer blinks out for a frame every time his foot or his facing changes. */
   var lastFig = {};
   function drawFigure(f, x, y, see, who, z){ if (!f || !f.url){ if (!who || !lastFig[who]) return null; f = lastFig[who].f; }
     var im = img(f.url); if (!im.complete || !im.naturalWidth){ var lf = who && lastFig[who]; if (!lf) return null; f = lf.f; im = lf.im; } else if (who) lastFig[who] = { f:f, im:im };
-    if (V && !near(x, y)) return null; var hgt = GH * (V ? 0.97 : CE) / ART * kk, k2 = hgt / f.fig, p = scr(x, y, z), rx = Math.round(p[0] - f.ball[0] * k2), ry = Math.round(p[1] - f.ball[1] * k2), rw = Math.round(f.W * k2), rh = Math.round(f.H * k2);
+    if (V && !near(x, y)) return null; var hgt = GHV * (V ? 0.97 : CE) / ART * kk, k2 = hgt / f.fig, p = scr(x, y, z), rx = Math.round(p[0] - f.ball[0] * k2), ry = Math.round(p[1] - f.ball[1] * k2), rw = Math.round(f.W * k2), rh = Math.round(f.H * k2);
+    // from behind him people stand in the depth of the world: the drawing of the 3D golfer, always the side of them this camera sees
+    if (!flat3()){ shade3(x, y, 0.62, 0.3); var glow = false; if (who === 'me') try{ glow = !!(api.host.aura && api.host.aura()); }catch(e){} if (!glow){ PP3.push({ im:im, x:rx, y:ry, w:rw, h:rh, d:V.dep(x, y, z + 0.8) }); return [rx, ry, rw, rh]; } }
     ctx.save(); ctx.imageSmoothingEnabled = false; if (who === 'me') meGlow(k2); ctx.drawImage(im, rx, ry, rw, rh); ctx.restore();
     if (!(who === 'me' && calmFloor(x, y))) occlude(rx, ry, rw, rh, x, y, pic.zAt(x, y), see); return [rx, ry, rw, rh]; }
   /* IN A CALM ROOM (a kind with calm:true) only a wall can stand in front of him: the near wall, or an inner wall one row
@@ -1858,7 +1916,10 @@ function run(box, P, pic, api){
     var u = still ? 0.5 : 0.5 - 0.5 * Math.cos(performance.now() / 1000 / 2.4 * 2 * Math.PI);
     ctx.shadowColor = a; ctx.shadowBlur = Math.max(2, (1 + 3 * u) * k); ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; }
   // a coin is drawn at the scene's own pixel size, so it sits in it
+  var COIN3 = ['.rrr.', 'rhhrr', 'rhrrr', 'rhrrd', 'rrrdd', '.rdd.'], CPAL3 = { r:'#ffd23a', h:'#fff3a8', d:'#c8920e' };
+  function coin3(x, y, z, now, k){ IT3.push({ m:K3.puffed('coin', COIN3, CPAL3, 0.125, 2), x:x, y:y, z:z, s:k || 1, yaw:now * 3.2 + x }); }
   function drawCoin(t, now){ var f = t.fly;
+    if (!flat3()){ if (f && now < f.t0) return; if (f && now < f.t0 + f.dur){ var u3 = (now - f.t0) / f.dur; coin3(f.x0 + (t.x - f.x0) * u3, f.y0 + (t.y - f.y0) * u3, f.z0 + (pic.zAt(t.x, t.y) + 0.4 - f.z0) * u3 + Math.sin(u3 * Math.PI) * 3.2, now * 3); return; } shade3(t.x, t.y, 0.3, 0.25); coin3(t.x, t.y, pic.zAt(t.x, t.y) + 0.45 + Math.sin(now * 3 + t.x) * 0.1, now); return; }
     if (f && now < f.t0 + f.dur){ if (now < f.t0) return; var u = (now - f.t0) / f.dur, fx = f.x0 + (t.x - f.x0) * u, fy = f.y0 + (t.y - f.y0) * u, fz = f.z0 + (pic.zAt(t.x, t.y) + 0.4 - f.z0) * u + Math.sin(u * Math.PI) * 3.2;
       var fp = scr(fx, fy, fz), fs = Math.max(2, Math.round(kk)), fw = Math.max(1, Math.round(Math.abs(Math.cos(now * 14 + t.x)) * 5));
       ctx.fillStyle = '#7a5200'; ctx.fillRect(Math.round(fp[0] - (fw / 2 + 1) * fs), Math.round(fp[1] - 6 * fs), (fw + 2) * fs, 6 * fs); ctx.fillStyle = '#ffd23a'; ctx.fillRect(Math.round(fp[0] - fw / 2 * fs), Math.round(fp[1] - 5 * fs), fw * fs, 4 * fs); return; }
@@ -1881,7 +1942,9 @@ function run(box, P, pic, api){
       ctx.fillStyle = 'rgba(' + bc + ',' + (0.35 + 0.15 * pu).toFixed(2) + ')'; ctx.fillRect(Math.round(shp[0] - s), Math.round(shp[1] - bh), 2 * s, bh);
       ctx.beginPath(); ctx.ellipse(shp[0], shp[1], 7 * s, 2.6 * s, 0, 0, 7); ctx.fill(); ctx.restore(); }
     var rx = Math.round(p[0] - w * s / 2), ry = Math.round(p[1] - h * s);
-    for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++){ var ch = rows[yy][xx]; if (ch === '.') continue; ctx.fillStyle = pal[ch] || pal.r; ctx.fillRect(rx + xx * s, ry + yy * s, s, s); }
+    // a find is a thing with a front, a back and a thickness, turning slowly in its light
+    if (!flat3()) IT3.push({ m:K3.puffed('loot:' + t.k + ':' + (t.clue ? 'clue' : '') + (t.col || ''), rows, pal, 0.125, 5), x:t.x, y:t.y, z:z - 0.3, s:1, yaw:now * 1.1 + t.x });
+    else for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++){ var ch = rows[yy][xx]; if (ch === '.') continue; ctx.fillStyle = pal[ch] || pal.r; ctx.fillRect(rx + xx * s, ry + yy * s, s, s); }
     sparkle(p[0], ry, now, s); occlude(rx, ry, w * s, h * s, t.x, t.y, pic.zAt(t.x, t.y)); }
   /* THE GLIMPSE at a camera sighting (Loch Ness): a little way past the camera a pool of dark water, and in it what the sighting
      is of, rising and sinking on its own slow clock: three humps in a line, a neck out of the mist, a wake with nothing making it,
@@ -1974,7 +2037,7 @@ function run(box, P, pic, api){
     // a shut chest behind a tree shows through it faintly, the way the golfer does: tucked away, never invisible
     // (in a calm room nothing stands in front of the vault, and the floor in front of it, which is where the kind draws
     // its tiles, is not to be painted back over them)
-    ctx.drawImage(sp2.cv, rx, ry, w, h2); if (!(frs && gym && GK.calm)) occlude(rx, ry, w, h2, t.x, t.y, z, e < 0);
+    if (!flat3()) solid3(sp2, t.x + ox2 / Math.max(1, kk) * ART, t.y, z, 1, 0, sy); else ctx.drawImage(sp2.cv, rx, ry, w, h2); if (!(frs && gym && GK.calm)) occlude(rx, ry, w, h2, t.x, t.y, z, e < 0);
     if (e < 0){ var gl = (now * 0.7 + t.x * 0.13) % 1; if (gl < 0.22){ var gu = gl / 0.22, gs = Math.max(2, Math.round(kk)), gp = scr(t.x - 0.9 + gu * 1.8, t.y + 0.9, z + 1.25 + Math.sin(gu * Math.PI) * 0.3);
       ctx.fillStyle = 'rgba(255,255,255,' + Math.sin(gu * Math.PI).toFixed(2) + ')'; ctx.fillRect(Math.round(gp[0] - gs / 2), Math.round(gp[1] - 2 * gs), gs, 4 * gs); ctx.fillRect(Math.round(gp[0] - 2 * gs), Math.round(gp[1] - gs / 2), 4 * gs, gs); } } }
 
@@ -2062,7 +2125,7 @@ function run(box, P, pic, api){
   function pixAt(rows, pal, x, y, z, sz, flip, a){ if (!near(x, y, z)) return [0, 0, 0, 0]; var p = scr(x, y, z), s = px2(sz), w = rows[0].length, h = rows.length, rx = Math.round(p[0] - w * s / 2), ry = Math.round(p[1] - h * s / 2);
     if (a != null) ctx.globalAlpha = a; for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++){ var ch = rows[yy][flip ? w - 1 - xx : xx]; if (ch === '.') continue; ctx.fillStyle = pal[ch] || pal.o; ctx.fillRect(rx + xx * s, ry + yy * s, s, s); }
     if (a != null) ctx.globalAlpha = 1; return [rx, ry, w * s, h * s]; }
-  function shadowAt(x, y, r, a){ if (!near(x, y)) return; var p = scr(x, y); ctx.fillStyle = 'rgba(0,0,0,' + a + ')'; ctx.beginPath(); ctx.ellipse(p[0], p[1], r * kk / ART, r * 0.4 * kk / ART, 0, 0, 7); ctx.fill(); }
+  function shadowAt(x, y, r, a){ if (!near(x, y)) return; if (!flat3()) return shade3(x, y, r, a); var p = scr(x, y); ctx.fillStyle = 'rgba(0,0,0,' + a + ')'; ctx.beginPath(); ctx.ellipse(p[0], p[1], r * kk / ART, r * 0.4 * kk / ART, 0, 0, 7); ctx.fill(); }
   /* A CALM ROOM (a kind with calm:true, gyms.js KINDS README; every kind on the page asks for it): while he is in its
      gym, nothing of the world's life is drawn over the room as it stands on the screen. Not what flies, drifts or floats
      (birds, balloons, puffs, motes), and not what roams the ground or sails past (tumbleweeds, ghosts, ships), so
@@ -2151,7 +2214,7 @@ function run(box, P, pic, api){
   function dialTick(){ var on = !(gym && gym.in) && !dlg, low = H / dpr < 430; put(dial3.style, 'right', low ? '212px' : '12px'); put(dial3.style, 'bottom', low ? '14px' : 'calc(78px + env(safe-area-inset-bottom, 0px))'); put(hint.style, 'left', low ? '320px' : '50%'); put(hint.style, 'bottom', low ? '16px' : 'calc(190px + env(safe-area-inset-bottom, 0px))'); if (low && !on) hint.classList.add('gone'); put(dial3.style, 'display', on ? 'flex' : 'none'); put(dial3.firstChild.style, 'visibility', CS3.held && !look3 ? 'visible' : 'hidden'); put(dial3.querySelector('i').style, 'backgroundPositionX', (-V.pc.yaw * 229.2 % 20).toFixed(1) + 'px'); }
   // a tap on a visitor gives their next line
   function vtap(e){ if (!alive || (gym && gym.in) || e.target.closest('button')) return; var r = box.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top, best = null, bd = 34;
-    items.forEach(function(t){ if (t.k !== 'visit' || (V && V.dep(t.x, t.y, 1) < 1.4)) return; var z0 = pic.zAt(t.x, t.y), a = scr(t.x, t.y, z0), b2 = scr(t.x, t.y, z0 + GH), mx = a[0] / dpr, my = (a[1] + b2[1]) / 2 / dpr, d = Math.hypot(mx - cx, my - cy); if (d < bd){ bd = d; best = t; } });
+    items.forEach(function(t){ if (t.k !== 'visit' || (V && V.dep(t.x, t.y, 1) < 1.4)) return; var z0 = pic.zAt(t.x, t.y), a = scr(t.x, t.y, z0), b2 = scr(t.x, t.y, z0 + GHV), mx = a[0] / dpr, my = (a[1] + b2[1]) / 2 / dpr, d = Math.hypot(mx - cx, my - cy); if (d < bd){ bd = d; best = t; } });
     if (best){ say(best.say[best.n % best.say.length], 3600, best); best.n++; } }
   box.addEventListener('click', vtap);
 
@@ -2536,6 +2599,8 @@ function run(box, P, pic, api){
     else if (mag > 0.05){ var wx = sx, wy = sy / SE, wl = Math.hypot(wx, wy); tvx = wx / wl * sp2 * mag; tvy = wy / wl * sp2 * mag; } else { tvx = 0; tvy = 0; }
     var acc = ice ? 2.2 : 26; g.vx += (tvx - g.vx) * Math.min(1, acc * dt); g.vy += (tvy - g.vy) * Math.min(1, acc * dt);
     if (PZ && PZ.crate && !paused) pushCrate(dt, now);
+    // the end of the land is a soft wall nobody sees: he slows into it over its last few feet and slides along it
+    if (V && !inGym){ var soft = function(v, room){ return v > 0 ? v * Math.min(1, Math.max(0, room / 1.6)) : v; }; g.vx = g.vx > 0 ? soft(g.vx, P.b[2] - 2.55 - g.x) : -soft(-g.vx, g.x - P.b[0] - 2.55); if (g.vy > 0) g.vy = soft(g.vy, P.b[3] - 2.05 - g.y); }
     var nx = g.x + g.vx * dt, ny = g.y + g.vy * dt, moved = 0;
     if (inGym){ g.vx = g.vy = 0; moved = paused ? 0 : gymTick(tsec, dt); gymLineTick(now); }
     else if (!blocked(nx, ny)){ moved = Math.hypot(nx - g.x, ny - g.y); g.x = nx; g.y = ny; }
@@ -2609,7 +2674,7 @@ function run(box, P, pic, api){
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
     /* only the part of the picture on the screen is drawn: the whole of it, blown up kk times, is many times the
        screen on a phone, every frame. The camera is on whole device pixels and kk is whole, so it is the same picture */
-    if (V){ V.cloud = cloud ? { y:P.gate.y - 1.3, a:1 - Math.min(1, cloud.part ? (tsec - cloud.part) / 1.9 : 0) } : null; if (cloud && !V.cloud.a) cloud = null; K3.begin(); if (!K3.draw(V, { W:W, H:H, now:performance.now(), dt:dt * 1000 })){ if (api.lost) api.lost(); return; } ctx.clearRect(0, 0, W, H); near(g.x, g.y); }
+    if (V){ IT3 = []; SH3 = []; PP3 = []; ctx.clearRect(0, 0, W, H); near(g.x, g.y); }
     else { var cw = pic.cv.width, ch = pic.cv.height, sx0 = Math.max(0, Math.floor(-ox / kk)), sy0 = Math.max(0, Math.floor(-oy / kk)), sx1 = Math.min(cw, Math.ceil((W - ox) / kk)), sy1 = Math.min(ch, Math.ceil((H - oy) / kk));
     if (!(ox <= 0 && oy <= 0 && ox + cw * kk >= W && oy + ch * kk >= H)){ ctx.fillStyle = pic.bg || kitOf(sp.kitAs || sp.theme).g[0]; ctx.fillRect(0, 0, W, H); }
     if (sx1 > sx0 && sy1 > sy0) ctx.drawImage(pic.cv, sx0, sy0, sx1 - sx0, sy1 - sy0, ox + sx0 * kk, oy + sy0 * kk, (sx1 - sx0) * kk, (sy1 - sy0) * kk); }
@@ -2627,11 +2692,10 @@ function run(box, P, pic, api){
     if (hs) ds.push({ k:'hostfig', x:hs.x, y:hs.y });
     if (!V) for (var pi = 0; pi < plants.length; pi++) ds.push({ k:'plant', x:plants[pi].x, y:plants[pi].y, q:plants[pi] });
     if (!reduce) lifeGround(ds);
-    if (V) ds.sort(function(a, c){ return V.dep(c.x, c.y, 0) - V.dep(a.x, a.y, 0); }); else ds.sort(function(a, c){ return a.y - c.y; });
+    var veiled = false; if (V) ds.sort(function(a, c){ return V.dep(c.x, c.y, 0) - V.dep(a.x, a.y, 0); }); else ds.sort(function(a, c){ return a.y - c.y; });
     for (var i = 0; i < ds.length; i++){ var t = ds[i];
-      if (V){ ctx.globalAlpha = 1; if (cloud && t.y < P.gate.y - 1 && V.cloud.a > 0.4) continue; if (!near(t.x, t.y)) continue; if (t.k !== 'me' && !(gym && gym.in) && hid3(t.x, t.y, LOOT[t.k] ? 2.6 : t.k === 'gate' ? 6 : 3)) continue;
-        // drawn flat, and between him and the camera: it is seen through too
-        if (t.k !== 'me' && !(gym && gym.in) && V.dep(t.x, t.y, 0) < V.dep(g.x, g.y, 0) - 0.6 && Math.abs(scr(t.x, t.y)[0] - scr(g.x, g.y)[0]) < 2.6 * kk / ART) ctx.globalAlpha = 0.35; }
+      // hidden behind the land: what is painted flat of it (a beam, a glow, a flame) is held back; its solid is drawn and the depth decides
+      if (V){ if (!near(t.x, t.y)) continue; if (veiled) ctx.restore(); veiled = t.k !== 'me' && !(gym && gym.in) && hid3(t.x, t.y, LOOT[t.k] ? 2.6 : t.k === 'gate' ? 6 : 3); if (veiled){ ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 0, 0); ctx.clip(); } }
       if (t.k === 'me') drawMe(tsec);
       else if (t.kd) t.kd(t, tsec);
       else if (t.k === 'glever') drawSprite(SPR.lever[tsec - gym.leverAt < 0.7 ? 1 : 0], t.x, t.y, GYM_DECK);
@@ -2649,13 +2713,14 @@ function run(box, P, pic, api){
       else if (t.k === 'npc'){ if (P.spec.folk) drawFolk(t); else drawFigure(npcFrame(t), t.x, t.y); }
       else if (t.k === 'visit') folkAt(t.fid, t.x < P.near(t.x, t.y)[0] ? 1 : -1, t.x, t.y);
       else if (t.k === 'ship' || t.k === 'tumble' || t.k === 'ghost') drawLifeThing(t, tsec);
-      else if (t.k === 'hostfig'){ var hp = scr(t.x, t.y); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(hp[0], hp[1], 5 * kk, 2 * kk, 0, 0, 7); ctx.fill(); if (greet.folk && FOLK3D[greet.folk]) folkAt(greet.folk, hs.face[0] >= 0 ? 1 : -1, t.x, t.y); else drawFigure(hostFrame(), t.x, t.y, false, 'host');
-        if (hs.ph === 'wait'){ var ep = scr(t.x, t.y, pic.zAt(t.x, t.y) + GH + 1.4 + Math.sin(tsec * 4) * 0.25), es = Math.max(2, Math.round(kk)); ctx.fillStyle = '#3a2a14'; ctx.fillRect(Math.round(ep[0] - 2 * es), Math.round(ep[1] - 7 * es), 4 * es, 9 * es); ctx.fillRect(Math.round(ep[0] - 2 * es), Math.round(ep[1] + 3 * es), 4 * es, 4 * es);
+      else if (t.k === 'hostfig'){ var hp = scr(t.x, t.y); if (flat3()){ ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(hp[0], hp[1], 5 * kk, 2 * kk, 0, 0, 7); ctx.fill(); } if (greet.folk && FOLK3D[greet.folk]) folkAt(greet.folk, hs.face[0] >= 0 ? 1 : -1, t.x, t.y); else drawFigure(hostFrame(), t.x, t.y, false, 'host');
+        if (hs.ph === 'wait'){ var ep = scr(t.x, t.y, pic.zAt(t.x, t.y) + GHV + (V ? 0.8 : 1.4) + Math.sin(tsec * 4) * 0.25), es = Math.max(2, Math.round(kk)); ctx.fillStyle = '#3a2a14'; ctx.fillRect(Math.round(ep[0] - 2 * es), Math.round(ep[1] - 7 * es), 4 * es, 9 * es); ctx.fillRect(Math.round(ep[0] - 2 * es), Math.round(ep[1] + 3 * es), 4 * es, 4 * es);
           ctx.fillStyle = '#ffd24a'; ctx.fillRect(Math.round(ep[0] - es), Math.round(ep[1] - 6 * es), 2 * es, 7 * es); ctx.fillRect(Math.round(ep[0] - es), Math.round(ep[1] + 4 * es), 2 * es, 2 * es); } }
       else if (t.k === 'gate') drawSprite(gate && gate.open ? SPR.gate1 : SPR.gate0, t.x, P.gate.y, pic.zAt(t.x, P.gate.y));
       else if (t.k === 'lock'){ var ls = lockOpen ? SPR.fence1 : SPR.fence0; if (ls){ ctx.save(); drawSprite(ls.s, ls.x, ls.y, pic.zAt(ls.x, ls.y)); ctx.restore(); } } }
     if (V && gym && gym.in) near(GY.x0 + GY.w / 2, GY.y0 + GY.d / 2, GYM_DECK); if (gym && gym.in){ if (gym.marks) gymMarks(tsec, true); if (gView.over) gView.over(tsec); }
-    if (V) ctx.globalAlpha = 1; lifeAir(tsec); near(g.x, g.y);
+    if (veiled) ctx.restore(); lifeAir(tsec); near(g.x, g.y);
+    if (V){ K3.begin(); if (!K3.draw(V, { W:W, H:H, now:performance.now(), dt:dt * 1000, items:IT3, shadows:SH3, people:PP3 })){ if (api.lost) api.lost(); return; } }
     if (cloud && !V) drawClouds(tsec);
     // bits that fly
     var s = Math.max(2, Math.round(kk * 0.8));
@@ -2673,7 +2738,7 @@ function run(box, P, pic, api){
      off never drags it along over the golfer; anything the walk says itself sits over the golfer. And on a trail with a
      gym it never sits on the gym: the bubble goes above the speaker, below them, or to either side, whichever first
      keeps it off the room and its gate, and always inside the screen (its whole width, never squeezed at an edge). */
-  function bubPlace(){ var sp0 = bubble.who || g, z0 = pic.zAt(sp0.x, sp0.y), hp = scr(sp0.x, sp0.y, z0 + GH + 0.6);
+  function bubPlace(){ var sp0 = bubble.who || g, z0 = pic.zAt(sp0.x, sp0.y), hp = scr(sp0.x, sp0.y, z0 + GHV + 0.4);
     // from behind him: at its own full width, and always inside the screen, clear of the column of buttons and the header
     if (V){ put(bubEl.style, 'transform', 'none'); put(bubEl.style, 'width', 'max-content'); var bw3 = bubEl.offsetWidth, bh3 = bubEl.offsetHeight; put(bubEl.style, 'left', Math.round(Math.max(10, Math.min(W / dpr - 84 - bw3, hp[0] / dpr - bw3 / 2))) + 'px'); put(bubEl.style, 'top', Math.round(Math.max(H / dpr < 430 ? 110 : 160, Math.min(H / dpr - bh3 - (H / dpr < 430 ? 70 : 200), hp[1] / dpr - bh3 - 4))) + 'px'); return; }
     if (!gym){ put(bubEl.style, 'left', (hp[0] / dpr) + 'px'); put(bubEl.style, 'top', (hp[1] / dpr) + 'px'); return; }
@@ -2722,8 +2787,8 @@ function run(box, P, pic, api){
     try{ if (h.golferWalkHas(fv[0], fv[1], i)) f = h.golferWalk(fv[0], fv[1], i);
       else { for (var j = 8; j >= 0 && !f; j--) if (h.golferWalkHas(fv[0], fv[1], j)) f = h.golferWalk(fv[0], fv[1], j); if (!f) f = h.golferWalk(fv[0], fv[1], i); } }catch(e){ f = null; }
     if (!f) f = lastFace; else lastFace = f;
-    var shp = scr(g.x, g.y), s = kk; ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(shp[0], shp[1], 5 * s, 2 * s, 0, 0, 7); ctx.fill();
-    drawFigure(f, g.x, g.y, true, 'me', mh && g.moving ? pic.zAt(g.x, g.y) + Math.abs(Math.sin(g.dist / st * Math.PI)) * 1.1 : null); }
+    var shp = scr(g.x, g.y), s = kk; if (flat3()){ ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(shp[0], shp[1], 5 * s, 2 * s, 0, 0, 7); ctx.fill(); }
+    drawFigure(f, g.x, g.y, true, 'me', mh && g.moving ? pic.zAt(g.x, g.y) + (V ? 0.7 : 1) * Math.abs(Math.sin(g.dist / st * Math.PI)) * 1.1 : null); }
   /* A WRITE TO THE PAGE ONLY WHEN IT CHANGES. The waypoint and the speech bubble are asked every frame, and writing
      the same text or the same position back each time still makes the browser restyle and lay the page out again,
      and fires every observer on the page (the game's own watches every node added), sixty times a second. */
@@ -2759,7 +2824,7 @@ function run(box, P, pic, api){
     // the locked gate's sprite measured on screen, in feet, against the box it was built in (a half size one is the bug it fixes)
     lockFt:function(){ var L = SPR.fence0 || SPR.pen0, F = P.fence || P.pen; if (!L || !F) return null; var a = scr(0, 0, 0), b = scr(1, 0, 0), ppf = Math.hypot(b[0] - a[0], b[1] - a[1]);
       return { ft:L.s.cv.width * kk / ppf, box:3 * fenceGap(F).w / 2 + 1.2 + 2, gap:fenceGap(F).w }; },
-    cam3:function(){ return V ? { yaw:V.pc.yaw, e:V.pc.e.slice(), s:CS3 } : null; }, ground:function(X, Y){ var r = box.getBoundingClientRect(); return groundAt(X / dpr + r.left, Y / dpr + r.top); }, look:function(y, t){ lookYaw = y; if (t != null) tilt3 = t; }, pos:function(){ return [g.x, g.y]; }, warp:function(x, y){ g.x = x; g.y = y; g.vx = g.vy = 0; }, fx:function(){ return fxs.length; }, stick:function(vx, vy){ stickV = [vx, vy]; },
+    people:function(){ return GHV; }, cam3:function(){ return V ? { yaw:V.pc.yaw, e:V.pc.e.slice(), s:CS3 } : null; }, ground:function(X, Y){ var r = box.getBoundingClientRect(); return groundAt(X / dpr + r.left, Y / dpr + r.top); }, look:function(y, t){ lookYaw = y; if (t != null) tilt3 = t; }, pos:function(){ return [g.x, g.y]; }, warp:function(x, y){ g.x = x; g.y = y; g.vx = g.vy = 0; }, fx:function(){ return fxs.length; }, stick:function(vx, vy){ stickV = [vx, vy]; },
     plan:function(){ return P; }, gate:function(){ return gate; }, clouds:function(){ return cloud ? (cloud.part ? 'parting' : 'on') : 'off'; }, life:function(){ return { theme:sp.theme, ships:ships.map(function(s1){ var y1 = shipY(s1); return { x:shipX(y1), y:y1 }; }), flyers:flyers.length, motes:motes.length, balloons:balloons.length, tumbles:tumbles.length, ghosts:ghosts.length, puffs:puffs.length, smoke:smokeSrc.length }; }, host:function(){ return hs ? { x:hs.x, y:hs.y, ph:hs.ph, talking:!!dlg } : null; }, items:function(){ return items; }, goTo:function(x, y){ g.x = x; g.y = y; }, blocked:function(x, y){ return blocked(x, y); }, pz:function(){ return PZ; }, gym:function(){ return gym; }, gymStep:function(d){ if (gym && gym.in && !gym.anim) gymGo(d, performance.now() / 1000); }, gymBusy:function(){ return !!(gym && gym.anim); }, gymXY:function(i){ return gT(i); },
     // the frame, for the checks: a tap on a tile, Undo, Restart, Leave, what the panel says, and where everything is on the screen
     gymTap:function(i){ if (gym && gym.in && !gym.anim) gymApply(GL.tap(gym.G, gym.s, i), performance.now() / 1000); }, gymUndo:function(){ return gymUndo(); },
