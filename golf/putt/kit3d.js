@@ -77,6 +77,8 @@ function* mesh(G, out, turned){ var nx = G.nx, ny = G.ny, nz = G.nz, A = G.a, X 
   return out; }
 function Faces(n){ this.cap = n || 1024; this.buf = new ArrayBuffer(this.cap * 64); this.f = new Float32Array(this.buf); this.u = new Uint32Array(this.buf); this.n = 0; }
 Faces.prototype.four = function(Q){ if (this.n === this.cap){ this.cap *= 2; var b = new ArrayBuffer(this.cap * 64); new Uint8Array(b).set(new Uint8Array(this.buf)); this.buf = b; this.f = new Float32Array(b); this.u = new Uint32Array(b); } var o = this.n++ * 16; for (var i = 0; i < 4; i++, o += 4){ this.f[o] = Q[i][0]; this.f[o + 1] = Q[i][1]; this.f[o + 2] = Q[i][2]; this.u[o + 3] = Q[i][3]; } };
+// no bigger than what is in it, once it is done
+Faces.prototype.trim = function(){ this.cap = Math.max(1, this.n); this.buf = this.buf.slice(0, this.cap * 64); this.f = new Float32Array(this.buf); this.u = new Uint32Array(this.buf); };
 // half the detail: a block of eight is there if enough of it was, in the colour most of its outside had
 function coarser(G, need){ var c = Object.create(GP), nx = Math.ceil(G.nx / 2), ny = Math.ceil(G.ny / 2), nz = Math.ceil(G.nz / 2); c.nx = nx; c.ny = ny; c.nz = nz; c.ox = G.ox / 2; c.oy = G.oy / 2; c.oz = G.oz / 2; c.u = G.u * 2; c.a = new Uint16Array(nx * ny * nz);
   for (var k = 0; k < nz; k++) for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++){ var n = 0, top = 0, best = 0, seen = {}; for (var q = 7; q >= 0; q--){ var x = i * 2 + (q & 1), y = j * 2 + (q >> 1 & 1), z = k * 2 + (q >> 2); if (x >= G.nx || y >= G.ny || z >= G.nz) continue; var v = G.a[(z * G.ny + y) * G.nx + x]; if (!v) continue; n++; seen[v] = (seen[v] || 0) + 1; if (seen[v] > top){ top = seen[v]; best = v; } } if (n >= need) c.a[(k * ny + j) * nx + i] = best; } return c; }
@@ -85,9 +87,12 @@ var KEPT = {}, KN = 0;
 /* a model in the making, a little at a time: call step() until it answers. o: { turned, need } */
 function making(key, make){ if (KEPT[key]) return function(){ return KEPT[key]; }; var it = (function*(){ var q = make(), G = q.grid || q, o = q.grid ? q : {}, L = [], g = G, top = 0, cols = [], i, j, k, n = 1; yield;
     for (j = 0; j < G.ny; j += n) for (i = 0; i < G.nx; i += n){ var lo = -1, hi = -1; for (k = G.oz; k < G.nz; k++) if (G.a[(k * G.ny + j) * G.nx + i]){ if (lo < 0) lo = k; hi = k; } if (hi >= 0){ cols.push((i + 0.5 - G.ox) * U, (j + 0.5 - G.oy) * U, (lo - G.oz) * U, (hi + 1 - G.oz) * U); top = Math.max(top, hi + 1 - G.oz); } } yield;
-    for (var l = 0; l < 4; l++){ if (l){ g = coarser(g, l === 1 ? (o.need || 3) : 3); yield; } var F = new Faces(l ? 512 : 4096); yield* mesh(g, F, o.turned); L.push({ id:++KN, sol:F, gl:null }); }
-    return KEPT[key] = { id:++KN, key:key, lod:L, r:Math.hypot(G.nx, G.ny) * U / 2, h:top * U, hx:G.nx * U / 2, hy:G.ny * U / 2, cols:cols, turned:!!o.turned }; })(), done = null;
+    for (var l = 0; l < 4; l++){ if (l){ g = coarser(g, l === 1 ? (o.need || 3) : 3); yield; } var F = new Faces(l ? 512 : 4096); yield* mesh(g, F, o.turned); F.trim(); L.push({ id:++KN, sol:F, gl:null }); }
+    return KEPT[key] = { id:++KN, key:key, lod:L, r:Math.hypot(G.nx, G.ny) * U / 2, h:top * U, hx:G.nx * U / 2, hy:G.ny * U / 2, cols:new Float32Array(cols), turned:!!o.turned }; })(), done = null;
   return function(){ if (done) return done; var r = it.next(); if (r.done) done = r.value; return done; }; }
+/* a new walk is on: once a good many models are kept, those it does not use go. free(mesh) gives back what the card holds of one. A walk
+   still in hand keeps its own models alive, and they are sent to the card again if it is walked again */
+function sweep(used, free){ var K = Object.keys(KEPT); if (K.length < 70) return; var keep = {}; used.forEach(function(a){ keep[a.key] = 1; }); K.forEach(function(k){ if (keep[k] || /chest|crate|barrel|\|own\|/.test(k)) return; KEPT[k].lod.forEach(free); delete KEPT[k]; }); }
 function get(key, make){ var s = making(key, make), m; while (!(m = s())); return m; }
 
 /* ================================================================================== archetypes
@@ -344,5 +349,5 @@ function own(fn, w, d, h){ var g = new Grid(ft(w) + 4, ft(d) + 4, ft(h) + 3, 4),
     vox:function(x0, y0, z0, x1, y1, z1, draw){ var set = function(x, y, z, c){ if (c) g.set(x / U, y / U, z / U, c.charAt(0) === '#' ? c : '#888888'); }; set.st = U * 0.8; draw(set); },
     tube:function(set, ax, ay, az, bx, by, bz, r0, r1, col){ var s = set.st, R = Math.max(r0, r1), dx = bx - ax, dy = by - ay, dz = bz - az, L = dx * dx + dy * dy + dz * dz || 1e-9; for (var z = Math.min(az, bz) - R; z <= Math.max(az, bz) + R; z += s) for (var y = Math.min(ay, by) - R; y <= Math.max(ay, by) + R; y += s) for (var x = Math.min(ax, bx) - R; x <= Math.max(ax, bx) + R; x += s){ var t = clamp(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / L, 0, 1), r = Math.max(s * 0.6, r0 + (r1 - r0) * t); if (Math.pow(x - ax - dx * t, 2) + Math.pow(y - ay - dy * t, 2) + Math.pow(z - az - dz * t, 2) < r * r) set(x, y, z, typeof col === 'function' ? col(t, z) : col); } },
     blob:function(set, cx, cy, cz, rx, ry, rz, col){ var s = set.st; for (var z = cz - rz; z <= cz + rz; z += s) for (var y = cy - ry; y <= cy + ry; y += s) for (var x = cx - rx; x <= cx + rx; x += s) if (Math.pow((x - cx) / rx, 2) + Math.pow((y - cy) / ry, 2) + Math.pow((z - cz) / rz, 2) < 1) set(x, y, z, typeof col === 'function' ? col(x, y, z) : col); } }; try{ fn(B); }catch(e){} return g; }
-window.RTT_PUTT_KIT = { hole:hole, API_VERSION:API, U:U, own:own, SUN:SUNK, has:has, of:of, get:get, making:making, scatter:scatter, kept:function(){ return KEPT; }, thing:thing };
+window.RTT_PUTT_KIT = { sweep:sweep, hole:hole, API_VERSION:API, U:U, own:own, SUN:SUNK, has:has, of:of, get:get, making:making, scatter:scatter, kept:function(){ return KEPT; }, thing:thing };
 })();
