@@ -2809,6 +2809,8 @@
      size and camera height: a swing is as many frames as it needs, not four. kind is full, chip, putt or walk (standing,
      for a reaction); pose is a POSES row, or one between two. Nothing is kept here: the caller keeps its frames. */
   function swing(look,aimDeg,kind,pose,o){ HD_={K:o.K||2,EL:o.EL!=null?o.EL:16};
-    try{ const f=draw(look,aimDeg,kind,pose), K=HD_.K; return {cv:f.cv,ball:[f.ball[0]*K,f.ball[1]*K],foot:[OX*K,OY*K],head:f.head?[f.head[0]*K,f.head[1]*K]:null,fig:f.fig*K,W:GW*K,H:GH*K,K}; } finally{ HD_=null; } }
+    try{ const f=draw(look,aimDeg,kind,pose), K=HD_.K, W=GW*K, H=GH*K, d=f.cv.getContext('2d').getImageData(0,0,W,H).data; let x0=W, y0=H, x1=0, y1=0;
+      for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(d[(y*W+x)*4+3]){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }   // only the part with him in it: a swing is a hundred of these
+      const cv=crop(f.cv,x0,y0,x1-x0+1,y1-y0+1), at=p=>p&&[p[0]*K-x0,p[1]*K-y0]; return {cv,ball:at(f.ball),foot:at([OX,OY]),head:at(f.head),fig:f.fig*K,W:cv.width,H:cv.height,K}; } finally{ HD_=null; } }
   window.RTT_G3D={API_VERSION:2, swing, POSES, set, warm, draw, frame, has, warmAim, WALK_N, pic, cached};
 })();

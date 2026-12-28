@@ -140,7 +140,7 @@ void main(){vec3 r=normalize(X*(u.x-SH.x)*F.x+Y*(u.y-SH.y)*F.y+Z);float el=asin(
       const tG=tex(); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,GN,GN,0,gl.RGBA,gl.UNSIGNED_BYTE,GD);
       // the cards: trees and what stands by the green. z is [wide, foot's place across, top wide, top long]
       const L=[...C.trees.map(t=>({x:t.x,y:t.y,z:t.z,h:t.h,s:'t'+t.k,o:'o'+t.k})),...C.props.filter(p=>P.at[p.id]).map(p=>({x:p.x,y:p.y,z:p.z,h:p.h,s:p.id,o:null}))], CV=new Float32Array(L.length*4*17), CI=new Uint16Array(L.length*6);
-      L.sort((a,b)=>a.y-b.y); L.forEach((t,i)=>{ const a=P.at[t.s], b=t.o&&P.at[t.o]||a, wide=t.h*a[2]/a[3], aw=[a[0]/P.W,a[1]/P.H,a[2]/P.W,a[3]/P.H], bw2=[b[0]/P.W,b[1]/P.H,b[2]/P.W,b[3]/P.H], tw=t.o?wide*b[2]/a[2]:wide*.8, tl=tw*b[3]/b[2]*(t.o?1:.5);
+      L.sort((a,b)=>a.y-b.y); L.forEach((t,i)=>{ const a=P.at[t.s]||P.at.t1, b=t.o&&(P.at[t.o]||P.at.o1)||a, wide=t.h*a[2]/a[3], aw=[a[0]/P.W,a[1]/P.H,a[2]/P.W,a[3]/P.H], bw2=[b[0]/P.W,b[1]/P.H,b[2]/P.W,b[3]/P.H], tw=t.o?wide*b[2]/a[2]:wide*.8, tl=tw*b[3]/b[2]*(t.o?1:.5);
         [[0,0],[1,0],[0,1],[1,1]].forEach((c,k)=>CV.set([t.x,t.y,t.z-(a[3]-a[5]>0?(a[3]-a[5])/a[3]*t.h:0),c[0],c[1],wide,a[4]/a[2],tw,tl,...aw,...bw2],(i*4+k)*17)); CI.set([i*4,i*4+1,i*4+2,i*4+1,i*4+3,i*4+2],i*6); });
       H={C,vb:buf(V),ib:buf(I,gl.ELEMENT_ARRAY_BUFFER),n:I.length,tS,tA,tG,cb:buf(CV),ci:buf(CI,gl.ELEMENT_ARRAY_BUFFER),cn:CI.length,GB:[gx0,gy0,gs,gs],B:[C.X0,C.Y0,bw,bh],ms:performance.now()-t0}; return H.ms; }
     const clampv=(v,a,b)=>v<a?a:v>b?b:v;
@@ -188,7 +188,7 @@ void main(){vec3 r=normalize(X*(u.x-SH.x)*F.x+Y*(u.y-SH.y)*F.y+Z);float el=asin(
       flushRaw();
       // the golfer
       const fg=s.fig; if(fg&&fg.f&&fg.f.img){ const f=fg.f; if(figImg!==f.img){ gl.bindTexture(gl.TEXTURE_2D,figT); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,f.img); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); figImg=f.img; }
-        const k=fg.h/f.fig, a=fg.anchor==='foot'?f.foot:(fg.ball||f.ball), r=norm([cam.x[0],cam.x[1],0]), z0=fg.z, P2=(u,v)=>{ const ox=(u*f.W-a[0])*k, oz=(a[1]-v*f.H)*k; const q=clip(fg.x+r[0]*ox,fg.y+r[1]*ox,z0+oz*1.02); return q; };
+        const k=fg.h/(fg.size||f.fig), of=fg.off||[0,0], a=[f.foot[0]+of[0],f.foot[1]+of[1]], r=norm([cam.x[0],cam.x[1],0]), z0=fg.z, P2=(u,v)=>{ const ox=(u*f.W-a[0])*k, oz=(a[1]-v*f.H)*k; const q=clip(fg.x+r[0]*ox,fg.y+r[1]*ox,z0+oz*1.02); return q; };
         const v=[]; [[0,1],[1,1],[0,0],[1,0]].forEach(c=>{ const q=P2(c[0],c[1]); v.push(q[0],q[1],q[2]-.002*q[3],q[3],c[0],c[1]); }); const {p,U,A}=pF; gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER,dynF); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW); bind(dynF,A,[['p',4,0],['t',2,4]],6); gl.bindTexture(gl.TEXTURE_2D,figT); gl.uniform1i(U.I,0); vec(U.LT,K.snow?[.96,.97,1.05]:[1.04,1.01,.95]); gl.uniform1f(U.A,fg.a==null?1:fg.a); gl.depthMask(false);
         // the aura he wears: his own shape in its colour, a little bigger, breathing (hvsw-glow on the other screens)
         if(fg.glow){ const c=hx(fg.glow), al=.16+.10*Math.sin(s.t*2.6); for(let i=0;i<8;i++){ const an=i*.785, o=i%2?3.4:2.2, w=v.slice(); for(let j=0;j<4;j++){ w[j*6]+=Math.cos(an)*o*2/cam.w*w[j*6+3]; w[j*6+1]+=Math.sin(an)*o*2/cam.h*w[j*6+3]; w[j*6+2]+=.004*w[j*6+3]; } gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(w),gl.DYNAMIC_DRAW); gl.uniform4f(U.GLW,c[0],c[1],c[2],al); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); } gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW); }

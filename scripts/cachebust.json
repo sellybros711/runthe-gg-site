@@ -3266,7 +3266,7 @@
     },
     "golfer3d.js": {
       "v": "52",
-      "sha": "9bfb2712da81d7c7"
+      "sha": "68b3b2479306b17b"
     },
     "tracer3d.js": {
       "v": "2",
@@ -3282,15 +3282,15 @@
     },
     "play/view.js": {
       "v": "1",
-      "sha": "02b387da35823bd8"
+      "sha": "4f99f33dfd26493a"
     },
     "play/golfer.js": {
       "v": "1",
-      "sha": "75fb5202263dcdfa"
+      "sha": "b69640c8774e9f98"
     },
     "play/round.js": {
       "v": "1",
-      "sha": "4a2e611f1b5b5eb1"
+      "sha": "62828a8eb49d13e5"
     },
     "/assets/rtg-privacy.js": {
       "v": "2",
