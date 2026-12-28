@@ -1929,7 +1929,8 @@ function run(box, P, pic, api){
   // the local is the 3D golfer model, in the world's own clothes, standing and facing the path
   // a figure in the round: who, which way (radians round from down the land's -y) and which step, or null to be drawn as a picture
   var FLAT9 = false; try{ FLAT9 = /[?&]body=0/.test(location.search || ''); }catch(e){}
-  function round3(look, ang, i){ var KT = window.RTT_PUTT_KIT; if (!V || FLAT9 || !look || !KT || !KT.body) return null; var m = KT.body(look, i === 8 ? 'ws' : 'w' + i, true) || KT.body(look, 'ws'); return m ? { solid:m, ang:ang } : null; }
+  // (in a gym the camera looks steeply down on him, where a body is mostly the top of a hat: the picture made for that view is used)
+  function round3(look, ang, i){ var KT = window.RTT_PUTT_KIT; if (!V || FLAT9 || (gym && gym.in) || !look || !KT || !KT.body) return null; var m = KT.body(look, i === 8 ? 'ws' : 'w' + i, true) || KT.body(look, 'ws'); return m ? { solid:m, ang:ang } : null; }
   function npcFrame(t){ if (V){ var near9 = Math.hypot(g.x - t.x, g.y - t.y) < 14, a9 = near9 ? Math.atan2(g.x - t.x, -(g.y - t.y)) : (t.x < P.near(t.x, t.y)[0] ? 1.5708 : -1.5708); t.a9 = t.a9 == null ? a9 : t.a9 + Math.atan2(Math.sin(a9 - t.a9), Math.cos(a9 - t.a9)) * 0.08; var r9 = round3(localLook(t), t.a9, 8); if (r9) return r9; }
     var G = window.RTT_G3D; if (!G || !G.frame) return null; var face = t.x < P.near(t.x, t.y)[0] ? 90 : -90; try{ return G.frame(Object.assign({ shoes:'white', club:'driver', lefty:false }, kitOf(t.th).npc), seen(face), 'walk', 8); }catch(e){ return null; } }
   // one of the folk of Oz (FOLK3D) stands there instead: a little model of their own, facing the path like the local does
@@ -1946,7 +1947,7 @@ function run(box, P, pic, api){
     var im = img(f.url); if (!im.complete || !im.naturalWidth){ var lf = who && lastFig[who]; if (!lf) return null; f = lf.f; im = lf.im; } else if (who) lastFig[who] = { f:f, im:im };
     if (V && !near(x, y)) return null; var hgt = GHV * (V ? 0.97 : CE) / ART * kk, k2 = hgt / f.fig, p = scr(x, y, z), rx = Math.round(p[0] - f.ball[0] * k2), ry = Math.round(p[1] - f.ball[1] * k2), rw = Math.round(f.W * k2), rh = Math.round(f.H * k2);
     // from behind him people stand in the depth of the world: the drawing of the 3D golfer, always the side of them this camera sees
-    if (!flat3()){ shade3(x, y, 0.62, 0.3); var glow = false; if (who === 'me') try{ glow = !!(api.host.aura && api.host.aura()); }catch(e){} if (!glow){ PP3.push({ im:im, x:rx, y:ry, w:rw, h:rh, d:V.dep(x, y, z + 0.8) }); return [rx, ry, rw, rh]; } }
+    if (!flat3()){ shade3(x, y, 0.62, 0.3); var glow = false; if (who === 'me') try{ glow = !!(api.host.aura && api.host.aura()); }catch(e){} if (!glow){ PP3.push({ im:im, x:rx, y:ry, w:rw, h:rh, d:V.dep(x, y, (z == null ? pic.zAt(x, y) : z) + 0.8) }); return [rx, ry, rw, rh]; } }
     ctx.save(); ctx.imageSmoothingEnabled = false; if (who === 'me') meGlow(k2); ctx.drawImage(im, rx, ry, rw, rh); ctx.restore();
     if (!(who === 'me' && calmFloor(x, y))) occlude(rx, ry, rw, rh, x, y, pic.zAt(x, y), see); return [rx, ry, rw, rh]; }
   /* IN A CALM ROOM (a kind with calm:true) only a wall can stand in front of him: the near wall, or an inner wall one row
@@ -2003,7 +2004,7 @@ function run(box, P, pic, api){
   function seekTick(now){ var n = items.filter(function(t){ return LOOT[t.k] && t.done; }).length; if (n !== SEEK.n){ SEEK.n = n; SEEK.last = now; SEEK.t = null; SEEK.up = 0; } var t = (gym && gym.in) || dlg || paused ? null : nextFind(), on = false, el = SEEK.el; SEEK.t = t;
     if (!el){ el = SEEK.el = document.createElement('div'); el.className = 'pp-seek'; el.innerHTML = '<i></i><b><img alt=""><span></span></b>'; ui.appendChild(el); }
     if (t && (now - SEEK.last > 6 || now < SEEK.up)){ var w = findAt(t), z = pic.zAt(w[0], w[1]) + 1.4, p = V.dep(w[0], w[1], z) > 1.5 ? scr(w[0], w[1], z) : null, Wc = W / dpr, Hc = H / dpr; on = !p || p[0] < 14 * dpr || p[0] > W - 14 * dpr || p[1] > H - 60 * dpr;
-      if (on){ var r = Math.atan2(w[1] - g.y, w[0] - g.x) - V.pc.yaw; r = Math.atan2(Math.sin(r), Math.cos(r)); var right = r > 0, low = Hc < 430; put(el.style, 'left', (right ? Wc - 40 : 40) + 'px'); put(el.style, 'top', Math.round(low ? Hc * 0.56 : Hc * 0.4) + 'px'); put(el.firstChild.style, 'transform', 'rotate(' + Math.round(r * 180 / Math.PI) + 'deg)'); var im = el.querySelector('img'), u = lootIcon(t); if (im.src !== u) im.src = u; put(el.querySelector('span'), 'textContent', Math.max(1, Math.round(Math.hypot(w[0] - g.x, w[1] - g.y) / 2)) + ' yd'); } }
+      if (on){ var r = Math.atan2(w[1] - g.y, w[0] - g.x) - V.pc.yaw; r = Math.atan2(Math.sin(r), Math.cos(r)); var right = r > 0, low = Hc < 430; put(el.style, 'left', (right ? Wc - 40 : 40) + 'px'); var ty9 = low ? Hc * 0.56 : Hc * 0.4; [way, pin].forEach(function(e){ if (!e.classList.contains('on')) return; var lx = parseFloat(e.style.left), ly = parseFloat(e.style.top) - (e === pin ? 28 : 0); if (Math.abs(lx - (right ? Wc - 40 : 40)) < 116 && Math.abs(ly - ty9) < 62) ty9 = ly + (low ? -62 : 64); }); put(el.style, 'top', Math.round(ty9) + 'px'); put(el.firstChild.style, 'transform', 'rotate(' + Math.round(r * 180 / Math.PI) + 'deg)'); var im = el.querySelector('img'), u = lootIcon(t); if (im.src !== u) im.src = u; put(el.querySelector('span'), 'textContent', Math.max(1, Math.round(Math.hypot(w[0] - g.x, w[1] - g.y) / 2)) + ' yd'); } }
     cls(el, 'on', on); }
   /* a find: its own picture, bigger than a coin, bobbing over a pool of its colour, in a column of its own light
      that shows over the trees, so you can see what it is and where it is from a long way off */
@@ -2874,7 +2875,7 @@ function run(box, P, pic, api){
   function seen(d){ return V ? ((Math.round((d - (V.pc.yaw + Math.PI / 2) * 57.29578) / 45) * 45) % 360 + 540) % 360 - 180 : d; }
   var me3 = 0; function face3(){ var sp3 = Math.hypot(g.vx, g.vy); if (sp3 > 0.4) g.ang3 = Math.atan2(g.vx, -g.vy); else if (g.ang3 == null || (gym && gym.in)) g.ang3 = Math.atan2(g.face[0], -g.face[1]); var a = g.ang3 - V.pc.yaw - Math.PI / 2, d = a - me3 * Math.PI / 4; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > Math.PI / 8 + 0.16) me3 = Math.round(a / (Math.PI / 4)); return [Math.sin(me3 * Math.PI / 4), -Math.cos(me3 * Math.PI / 4)]; }
   function drawMe(tsec){ var h = api.host, f = null, fv = V ? face3() : g.face, mh = moonHere(), st = mh ? STRIDE * 1.6 : STRIDE, i = g.moving ? Math.floor(g.dist / st * 8) % 8 : 8;
-    try{ if (V && !FLAT9 && h.golferLook && window.RTT_PUTT_KIT && window.RTT_PUTT_KIT.body(h.golferLook(), 'ws')){} else if (h.golferWalkHas(fv[0], fv[1], i)) f = h.golferWalk(fv[0], fv[1], i);
+    try{ if (V && !FLAT9 && !(gym && gym.in) && h.golferLook && window.RTT_PUTT_KIT && window.RTT_PUTT_KIT.body(h.golferLook(), 'ws')){} else if (h.golferWalkHas(fv[0], fv[1], i)) f = h.golferWalk(fv[0], fv[1], i);
       else { for (var j = 8; j >= 0 && !f; j--) if (h.golferWalkHas(fv[0], fv[1], j)) f = h.golferWalk(fv[0], fv[1], j); if (!f) f = h.golferWalk(fv[0], fv[1], i); } }catch(e){ f = null; }
     if (!f) f = lastFace; else lastFace = f;
     if (V){ // he turns to the way he is going, not from one picture to the next
