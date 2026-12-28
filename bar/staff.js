@@ -1,11 +1,11 @@
 /* Run The Pub: the Staff page and the hire screen. Its own file because nobody hires in the first seconds: `main.js` asks for it a little
  * after the pub is up, or as soon as the page is opened or June has a list. `lent` is what main.js lends: the night (`lent.S`, never kept,
  * it changes), the job whose ads are open, who is about to be let go, and the page's own rows and pictures. */
-import { command, crewStats, wageOf, needsOf, actNeeds, actPlace, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize } from './sim.js?v=118';
+import { command, crewStats, wageOf, needsOf, actNeeds, actPlace, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize } from './sim.js?v=119';
 import { late } from './late.js?v=3';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
 const { glassArt } = await late('./icons.js?v=34');
-const { LOOKS } = await late('./acts.js?v=47');
+const { LOOKS } = await late('./acts.js?v=48');
 
 export function createStaff(lent) {
   const { $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, banner, render, juneIn } = lent;
@@ -28,8 +28,8 @@ export function createStaff(lent) {
   }).join('') + '</div>';
   function staffRows() {
     const out = [], ch = lent.S.chapter, L = lent.S.applicants;
-    out.push('<p class="note">Post a job tonight. The hiring agent brings the list tomorrow, before you open. A better ad brings better people.</p>');
-    if (Object.keys(lent.S.hires).length) out.push('<p class="note">Got a full crew? One more hire makes the night easier. It adds less money.</p>');
+    out.push('<p class="note">Post a job tonight. The hiring agent brings you a list tomorrow before you open. Better ads bring better people.</p>');
+    if (Object.keys(lent.S.hires).length) out.push('<p class="note">Got a full crew? One more hire makes the night easier, but it won\'t make you much more.</p>');
     /* a second pair of hands sits right under the job it doubles */
     const jobs = Object.keys(CONFIG.hires).filter(k => !CONFIG.hires[k].same).flatMap(k => [k, ...Object.keys(CONFIG.hires).filter(j => CONFIG.hires[j].same === k)]);
     for (const id of jobs) {
@@ -43,11 +43,11 @@ export function createStaff(lent) {
         /* THE DOOR is paid for the nights it is ticked, as a house act is */
         if (id === 'security' && lent.S.rules) {
           out.push('<div class="gigs" role="group" aria-label="Nights on the door">' + CONFIG.week.days.map((d, i) => '<button class="gig' + (lent.S.door.includes(i) ? ' on' : '') + '" data-gig="' + i + '" data-door="1" aria-pressed="' + lent.S.door.includes(i) + '" aria-label="' + d + '">' + dayShort(i) + '</button>').join('') + '</div>');
-          out.push('<p class="note">' + (lent.S.door.length ? 'Tips are better with a friendly face on the door. It pays best on a busy night.' : 'Tick a night to have them on the door.') + '</p>');
+          out.push('<p class="note">' + (lent.S.door.length ? 'A friendly face on the door means better tips. Best on a busy night.' : 'Tick the nights you want them on the door.') + '</p>');
         }
         const T = CONFIG.train[id], acts = [];
         if (T) { const done = lent.S.hires[id] > 1; acts.push(row(done ? 'Trained' : 'Train ' + (c ? c.name : 'them'), T.blurb, done ? 'Trained' : money(T.cost), 'data-train="' + id + '"', done || cash() < T.cost)); }
-        acts.push(row(lent.letGo === id ? 'Tap again to let them go' : 'Let ' + (c ? c.name : 'them') + ' go', 'Frees the job. The fee is not paid back.', lent.letGo === id ? 'Sure?' : 'Let go', 'data-fire="' + id + '"', false));
+        acts.push(row(lent.letGo === id ? 'Tap again to let them go' : 'Let ' + (c ? c.name : 'them') + ' go', 'Opens the job up again. You won\'t get the hiring fee back.', lent.letGo === id ? 'Sure?' : 'Let go', 'data-fire="' + id + '"', false));
         out.push('<div class="acts">' + acts.join('') + '</div>');
         continue;
       }
@@ -59,7 +59,7 @@ export function createStaff(lent) {
       if (shut) continue;
       const list_ = L && L.role === job && !L.agent ? L.list : null;
       /* an ad is out: the agent brings its list in the morning, and one ad is out at a time */
-      if (lent.S.adOut || lent.S.actOut) { const O = lent.S.adOut || {}; out.push(row(O.role === job ? 'Ad posted' : 'Post a job', O.role === job ? R.ads[O.ad].name + '. The hiring agent brings the list tomorrow.' : 'One ad at a time. The agent comes tomorrow.', O.role === job ? 'Posted' : 'Post', 'data-none="1"', true)); continue; }
+      if (lent.S.adOut || lent.S.actOut) { const O = lent.S.adOut || {}; out.push(row(O.role === job ? 'Ad posted' : 'Post a job', O.role === job ? R.ads[O.ad].name + '. The hiring agent brings the list tomorrow.' : 'The agent comes tomorrow. One ad at a time.', O.role === job ? 'Posted' : 'Post', 'data-none="1"', true)); continue; }
       if (list_) out.push('<button class="item see buy" data-see="' + id + '"><span><b>See ' + list_.length + ' applicant' + (list_.length > 1 ? 's' : '') + '</b><small>From the ' + R.ads[L.ad].name.toLowerCase() + '.</small></span>' + pricePill('Open', 'buy') + '</button>');
       out.push(row(lent.find === id ? 'Close' : list_ ? 'Post a new ad' : 'Post a job', 'Pick where to post it. The agent brings the list tomorrow.', lent.find === id ? 'Close' : 'Post', 'data-find="' + id + '"', false));
       if (lent.find === id) {
@@ -72,10 +72,10 @@ export function createStaff(lent) {
     const space = glassSpace(CONFIG, lent.S.layout), kinds = [];
     for (const d of onMenu(CONFIG, lent.S.built, lent.S.layout)) { const g = CONFIG.drinks[d] && glassFor(CONFIG, CONFIG.drinks[d]); if (g && !kinds.includes(g)) kinds.push(g); }
     out.push('<h4>Glasses</h4>');
-    out.push('<p class="note">Your shelves hold ' + space + ' extra sets of each glass. Every room you add holds ' + CONFIG.glasses.buy.perRoom + ' more.</p>');
+    out.push('<p class="note">You can buy ' + space + ' extra sets of each glass. Every room you add fits ' + CONFIG.glasses.buy.perRoom + ' more.</p>');
     for (const g of kinds) {
       const G = CONFIG.glasses.racks[g], n = lent.S.glassBuy[g] || 0, full = n >= space;
-      out.push(row(G.one, rackSize(CONFIG, lent.S.built, g, lent.S.glassBuy) + ' on the rack. ' + (full ? 'The shelf is full.' : n + ' of ' + space + ' extra sets.') + '<span class="meter">' + '<i></i>'.repeat(n) + '<u></u>'.repeat(Math.max(0, space - n)) + '</span>', full ? 'Full' : '+' + CONFIG.glasses.buy.n + ' · ' + money(G.cost), 'data-glass="' + g + '"', full || cash() < G.cost, glassArt(g)));
+      out.push(row(G.one, rackSize(CONFIG, lent.S.built, g, lent.S.glassBuy) + ' on the rack. ' + (full ? 'The shelf\'s full.' : n + ' of ' + space + ' extra sets.') + '<span class="meter">' + '<i></i>'.repeat(n) + '<u></u>'.repeat(Math.max(0, space - n)) + '</span>', full ? 'Full' : '+' + CONFIG.glasses.buy.n + ' · ' + money(G.cost), 'data-glass="' + g + '"', full || cash() < G.cost, glassArt(g)));
     }
     return out;
   }
@@ -88,19 +88,19 @@ export function createStaff(lent) {
       const w = A.who[a.id], kind = A.kinds[w.kind], gone = !actPlace(cfg, S.layout, w.kind), left = A.photoAt - a.n;
       out.push('<div class="staff on"><div class="sPic">' + portrait(...LOOKS[a.id]) + '</div><div class="sMain"><small class="role">' + J.name + ' · ' + kind.name + '</small><b>' + w.name + '</b><span class="wage">' + money(a.wage) + ' a night they play</span>' + barsOf(J.stats, a.st) + '</div></div>');
       out.push('<div class="gigs" role="group" aria-label="Nights they play">' + cfg.week.days.map((d, i) => '<button class="gig' + (a.days.includes(i) ? ' on' : '') + '" data-gig="' + i + '" aria-pressed="' + a.days.includes(i) + '" aria-label="' + d + '">' + dayShort(i) + '</button>').join('') + '</div>');
-      out.push('<p class="note">' + (gone ? 'Needs ' + missing(w.kind) + '. No show, and no wage, until then.' : a.days.length ? 'A full room tips best. Book something else and they have the night off, unpaid.' : 'Tick a night for them to play.') + (a.photo ? (S.layout.items.some(o => o.id === 'frame' && o.fin === a.id) ? ' Their photo is on the wall.' : ' Their photo is put away.') : left > 0 ? ' ' + (a.n ? a.n + (a.n === 1 ? ' night' : ' nights') + ' in. ' : '') + left + ' more and their photo goes on the wall.' : ' Their photo needs a free place on the wall.') + '</p>');
-      out.push('<div class="acts">' + row(sure ? 'Tap again to let them go' : 'Let ' + w.name + ' go', 'Frees the job. The fee is not paid back.', sure ? 'Sure?' : 'Let go', 'data-gigfire="1"', false) + '</div>');
+      out.push('<p class="note">' + (gone ? 'Needs ' + missing(w.kind) + '. They can\'t play until then, so you don\'t pay them.' : a.days.length ? 'Busy nights bring the best tips. If you book something else, they get the night off, unpaid.' : 'Tick the nights you want them to play.') + (a.photo ? (S.layout.items.some(o => o.id === 'frame' && o.fin === a.id) ? ' Their photo is on the wall.' : ' Their photo is put away.') : left > 0 ? ' ' + (a.n ? a.n + (a.n === 1 ? ' night' : ' nights') + ' in. ' : '') + left + ' more and their photo goes on the wall.' : ' Clear a spot on the wall for their photo.') + '</p>');
+      out.push('<div class="acts">' + row(sure ? 'Tap again to let them go' : 'Let ' + w.name + ' go', 'Opens the job up again. You won\'t get the hiring fee back.', sure ? 'Sure?' : 'Let go', 'data-gigfire="1"', false) + '</div>');
       return out;
     }
     const kinds = Object.keys(A.kinds).filter(k => kindNeeds(k).every(n => n.ok)), late = J.chapter > S.chapter, list = S.actList;
     out.push('<div class="staff open' + (late || !kinds.length ? ' shut' : '') + '"><div class="sPic empty">' + lent.icon + '</div><div class="sMain"><small class="role">Open job</small><b>' + J.name + '</b><small>' + (late ? 'Opens in Chapter ' + J.chapter + '.' : !kinds.length ? 'Needs a piano or a stage in the pub.' : J.blurb + ' ' + R.names.talent + ' ' + J.does.talent + '. ' + R.names.charm + ' ' + J.does.charm + '.') + '</small></div></div>');
     if (late || !kinds.length) return out;
-    if (S.actOut || S.adOut) { out.push(row(S.actOut ? 'Ad posted' : 'Post a job', S.actOut ? R.ads[S.actOut.ad].name + '. The hiring agent brings the list tomorrow.' : 'One ad at a time. The agent comes tomorrow.', S.actOut ? 'Posted' : 'Post', 'data-none="1"', true)); return out; }
+    if (S.actOut || S.adOut) { out.push(row(S.actOut ? 'Ad posted' : 'Post a job', S.actOut ? R.ads[S.actOut.ad].name + '. The hiring agent brings the list tomorrow.' : 'The agent comes tomorrow. One ad at a time.', S.actOut ? 'Posted' : 'Post', 'data-none="1"', true)); return out; }
     if (list) out.push(row('See ' + list.list.length + (list.list.length === 1 ? ' act' : ' acts'), 'From the ' + R.ads[list.ad].name.toLowerCase() + '.', 'Open', 'data-see="act"', false));
     out.push(row(find ? 'Close' : list ? 'Post a new ad' : 'Post a job', 'Pick where to post it. The agent brings the list tomorrow.', find ? 'Close' : 'Post', 'data-find="act"', false));
     if (find) {
       /* the acts this pub is not ready for, and what each asks: an ad never brings one of them, so it is said before you pay */
-      const shut = Object.keys(A.kinds).filter(k => !kinds.includes(k)); if (shut.length) out.push('<p class="note">An ad brings only acts your pub has room for. Not yet:</p>', ...shut.map(k => '<div class="nextch"><b>' + A.kinds[k].name + '</b>' + checklist(kindNeeds(k)) + '</div>'));
+      const shut = Object.keys(A.kinds).filter(k => !kinds.includes(k)); if (shut.length) out.push('<p class="note">Ads only bring acts your pub has room for. Not yet:</p>', ...shut.map(k => '<div class="nextch"><b>' + A.kinds[k].name + '</b>' + checklist(kindNeeds(k)) + '</div>'));
       out.push(adCards('act'));
     }
     return out;

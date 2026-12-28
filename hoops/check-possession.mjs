@@ -44,6 +44,10 @@
  *      right night and its price; a passer whose step tells a real pass from a
  *      fake, and who throws it over a man crowding the lane; a runner who goes
  *      round to the side you are not on, or stops short and shows it to you
+ *   15. the big on the poster card is planted in the lane (the owner's call,
+ *      2026-12-28: "Yes"). A straight sprint does not get by him, he shows the
+ *      side he is cheating to, reading it pays and guessing it wrong does not,
+ *      there is a way past him for every kind of player, and mashing earns less
  *
  *   node hoops/check-possession.mjs
  */
@@ -651,6 +655,32 @@ section('14. a read on every defensive card');
   ok(C1.with.t > C1.wrong.t + 0.5, 'he goes round to the side you are not on: go with him or watch it');
   const fins = {}; let told = 9; for (let i = 0; i < 240; i++) { const st = P.play(ds('block', 'k' + i), P.dbots.decent()); fins[st.end.fin] = (fins[st.end.fin] || 0) + 1; const l = has(st, 'look'), w = has(st, 'windup'); if (l && w) told = Math.min(told, w.t - l.t); }
   ok(['lay', 'side', 'stop'].every((k) => fins[k] > 20) && told > 0.35, `he does all three, and always shows it first (${Object.keys(fins).map((k) => k + ' ' + fins[k]).join(', ')}; ${told.toFixed(2)} s ahead at the least)`);
+}
+
+section('15. the big is planted in the lane');
+{
+  const at = (v) => ({ sho: v, fin: v, pla: v, def: v, reb: v - 6, ath: v, iq: v }), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), R = P.RIM;
+  const at1 = (i, v) => ({ kind: 'poster', seed: 'pl' + i, you: { n: 'You', rt: at(v), pos: ['PG', 'SG', 'SF'][i % 3] }, mates: [{ ovr: 78 }, { ovr: 76 }, { ovr: 74 }, { ovr: 80 }], opp: 78, look: null });
+  /* the card's own odds (career/season.js), so a read is worth what the career says it is */
+  const odds = (i, v) => (i ? 0.8 : Math.max(0.2, Math.min(0.75, 0.34 + (v - 60) * 0.008))), pays = (st, v) => { const a = P.answerOf(cardOf('poster'), st); return a.extra.lost ? 0 : Math.max(0.05, Math.min(0.9, odds(a.i, v) + a.extra.touch * 0.2)); };
+  const go = (st) => { const y = st.off[0], d = dist(y, R) || 1; return [-y.x / d, (y.y - R.y) / d]; }, rel = 0.75;
+  const drive = (aim) => () => { let lean = 0; return (st) => { const y = st.off[0], s = P.stanceOf(st); if (s.dir && !st.gather) lean = s.dir; const a = dist(y, st.def[0]) < 5 ? aim(lean) : [0, 0]; return st.gather ? (st.gather.t > 0.6 ? { shoot: { rel }, aim: a } : { hold: true, aim: a }) : { stick: go(st), sprint: true, hold: dist(y, R) < 11 }; }; };
+  const BOT = { straight: drive(() => [0, 0]), through: drive(() => [0, 1]), open: drive((l) => [-l || 1, 0]), wrong: drive((l) => [l || 1, 0]),
+    pull: () => { let h = 0; return (st) => { if (h || dist(st.off[0], R) < 16) { h += 1 / 60; return h > 0.75 ? { shoot: { rel } } : { hold: h > 0.05, stick: [0, 0] }; } return { stick: go(st), sprint: true }; }; },
+    wing: () => (st) => { if (st.ball.at !== 0) return {}; let b = null, bv = 0.15; for (const k of [1, 2]) for (const how of ['chest', 'bounce', 'lob']) { if (dist(st.off[k], R) > 13) continue; const v = P.passLook(st, k, how) * P.laneSafe(st, k, how); if (v > bv) { bv = v; b = { pass: k, how }; } } const d = dist(st.off[0], R); return b || (d > 12 ? { stick: go(st), sprint: d > 20 } : { stick: [0, 0] }); },
+    back: () => (st) => (st.t > 0.7 && st.ball.at === 0 ? { pass: 1 } : { stick: [0, 1], sprint: true }) };
+  const G = {}, by = {}; for (const b in BOT) G[b] = [52, 70, 88].map((v) => { let s = 0; for (let i = 0; i < 300; i++) { const st = P.play(at1(i, v), BOT[b]()); s += pays(st, v); if (v === 70 && st.end.front === false && st.end.who === 0) by[b] = (by[b] || 0) + 1; } return s / 300; });
+  console.log('  what each way at him is worth at 52, 70 and 88: ' + Object.keys(G).map((k) => k + ' ' + G[k].map((v) => (v * 100).toFixed(0)).join('/')).join('  '));
+  /* he waits where the card says he does, and you do not run past him */
+  let far = 0, met = 9, past = 0, told = 9, sides = { '-1': 0, 1: 0 };
+  for (let i = 0; i < 200; i++) { const st = P.start(at1(i, 70)); let g = 0, saw = 0; while (!st.end && st.t < 2 && g++ < 200) { P.step(st, { stick: go(st), sprint: true }); const b = st.def[0], y = st.off[0]; far = Math.max(far, dist(b, R)); if (dist(y, R) < dist(b, R)) past++; met = Math.min(met, dist(y, b)); const s = P.stanceOf(st); if (s.id === 'lean' && !saw) { saw = 1; told = Math.min(told, dist(y, b)); sides[s.dir]++; } } }
+  ok(far < 7 && past === 0 && met < 3, `he stands in the lane and a straight sprint runs into him (never more than ${far.toFixed(1)} feet from the rim, ${past} ticks past him)`);
+  ok(told > 4.5 && sides[-1] > 60 && sides[1] > 60, `and he shows the side he is cheating to while there is time to use it (${told.toFixed(1)} feet off at the latest, ${sides[-1]} one way and ${sides[1]} the other)`);
+  ok(!by.straight && !by.through && by.open > (by.wrong || 0) + 60, `a man who does not read him has him in his face (${by.open} of 300 clear of him to the open side, ${by.wrong || 0} to the other)`);
+  ok([0, 1, 2].every((k) => G.open[k] > G.wrong[k] + 0.07 && G.open[k] > G.straight[k] + 0.07), 'round him to the side he is not on is worth more than guessing wrong or running at him, for everybody');
+  ok(G.through[2] > G.straight[2] && G.through[0] < G.straight[0], `through him is for the strong (${(G.through[2] * 100).toFixed(0)} against ${(G.straight[2] * 100).toFixed(0)} at 88, ${(G.through[0] * 100).toFixed(0)} against ${(G.straight[0] * 100).toFixed(0)} at 52)`);
+  ok([0, 1, 2].every((k) => Math.max(G.open[k], G.pull[k], G.wing[k]) > 0.6) && G.pull[0] > 0.6 && G.wing[1] > 0.6, 'and there is always a way: pull up, or hold him and find the man running with you');
+  ok([0, 1, 2].every((k) => G.back[k] < 0.5), `a pass thrown back into the men chasing is not one of them (${(G.back[1] * 100).toFixed(0)})`);
 }
 
 section('9. quick enough for a phone');

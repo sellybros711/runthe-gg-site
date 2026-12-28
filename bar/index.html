@@ -478,9 +478,9 @@ body:not(.styled) [data-play]{display:none!important;visibility:hidden}
   <div id="mvCard"></div>
   <button id="mvSkip" class="glass">Skip</button>
 </section>
-<section id="choose" data-play class="card glass" aria-label="Which bar to keep">
+<section id="choose" data-play class="card glass" aria-label="Which pub to keep">
   <h2>Two pubs found</h2>
-  <p>This phone has a pub your account does not. Which one do you keep?</p>
+  <p>This phone has a pub your account doesn't. Which one do you want to keep?</p>
   <div class="btns" id="chooseBtns"></div>
 </section>
 <section id="story" data-play class="card glass sheet" aria-label="The morning">
@@ -519,7 +519,7 @@ body:not(.styled) [data-play]{display:none!important;visibility:hidden}
   <p id="acct" class="acct"></p>
   <div class="btns">
     <button class="btn" id="signBtn" data-rtg-signin>Sign in to save your pub</button>
-    <button class="btn ghost" id="olderBtn" style="display:none">Bring back an earlier pub</button>
+    <button class="btn ghost" id="olderBtn" style="display:none">Bring back an older pub</button>
   </div>
   <div class="mlist">
     <button class="mrow" id="pauseBtn" hidden><i class="mi"><svg viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></svg></i><span>Pause</span><b class="chev">›</b></button>
@@ -572,6 +572,6 @@ body:not(.styled) [data-play]{display:none!important;visibility:hidden}
 <script src="/arcade/auth.js?v=4"></script>
 <!-- its panel is asked for once the pub is up (main.js `authPanel`): of this type, the browser leaves it alone -->
 <script type="text/plain" id="authUi" src="/arcade/auth-ui.js?v=9"></script>
-<script type="module" src="main.js?v=199"></script>
+<script type="module" src="main.js?v=201"></script>
 </body>
 </html>

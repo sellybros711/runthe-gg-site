@@ -4,7 +4,7 @@
  * nothing else. (WHY.md) */
 import { badName } from './names.js?v=1';
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=60';
+import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=61';
 
 /* WHAT PATRONS SAY. (WHY.md) */
 export const LINES = Object.freeze({
@@ -20,32 +20,32 @@ export const LINES = Object.freeze({
   moan_bartop: ['That bar top has seen better days.', 'Sticky bar. Good chat though.'],
   moan_taps: ['Those taps look tired.', 'The taps could use a shine.'],
   moan_shelf: ['Bit bare behind the bar.', 'That back shelf needs some love.'],
-  moan_lamps: ['It is a bit dim in here.', 'Could barely see my pint.'],
-  moan_tables: ['Our table rocked a bit.', 'That table has had a hard life.'],
+  moan_lamps: ['It\'s a bit dim in here.', 'Could barely see my pint.'],
+  moan_tables: ['Our table rocked a bit.', 'That table\'s had a hard life.'],
   moan_floor: ['My shoes stuck to the floor.', 'The floor is a bit rough.'],
   moan_door: ['I nearly walked past the place.', 'Hard to spot from the street.'],
-  moan_open: ['Was not sure you were open.', 'That sign is easy to miss.'],
+  moan_open: ['Wasn\'t sure you were open.', 'That sign is easy to miss.'],
   moan_washer: ['My glass had a smudge.', 'The glasses took a while.'],
   moan_jukebox: ['The jukebox sounds a bit tinny.', 'The jukebox skipped again.'],
-  moan_tv: ['Could not see the score from my seat.', 'That TV is a bit small.'],
+  moan_tv: ['Couldn\'t see the score from my seat.', 'That TV is a bit small.'],
   moan_pass: ['The food took its time.', 'The kitchen looked swamped.'],
   moan_nojukebox: ['Bit quiet in here.', 'Some music would be nice.'],
   moan_notv: ['Nowhere to watch the game.'],
-  moan_nokitchen: ['I would stay longer if you did food.'],
+  moan_nokitchen: ['I\'d stay longer if you did food.'],
   wrong: ["That's not mine."],
   cutoff: ['Fair enough.', 'Aw, come on.', 'Yeah. Good call.'],
   rude: ["I've had one!"],
   spill: ['Whoops.', 'My bad!'],
-  trouble: ['Who you looking at?', 'I can take anybody in here!', 'That is MY stool!', 'Fight me, jukebox!', 'Say that again!'],
+  trouble: ['Who you looking at?', 'I can take anybody in here!', 'That\'s MY stool!', 'Fight me, jukebox!', 'Say that again!'],
   kicked: ['Fine. FINE.', 'I was leaving anyway.', 'This place stinks. Love you.'],
   order: ['{d}, please.', "I'll have {an}.", 'Can I get {an}?', '{D} for me.'],
   usual: ['The usual.', 'You know mine.', 'Same again.'],
   /* a regular who knows you, sitting down to their first */
   hello: ['The usual?', 'You know mine.', 'The usual, please.'],
-  food: ['Ooh, wings!', 'Now we are talking.', 'You read my mind.', 'Carbs. Yes.'],
+  food: ['Ooh, wings!', 'Now we\'re talking.', 'You read my mind.', 'Carbs. Yes.'],
   /* counter service, and what guests get up to with a drink in hand */
   you: ['And one for yourself.', 'Keep the change, boss.', 'Get yourself one.'],
-  round: ['Same again for the table.', 'This round is mine.', 'Got a tray?'],
+  round: ['Same again for the table.', 'This round\'s mine.', 'Got a tray?'],
   dart: ['Did you see that?', 'Bullseye! Nearly.', 'Best of three?'], pool: ['Corner pocket.', 'I meant that.', 'Rack them up.'], jukebox: ['Oh, this one!', 'My song!', 'Who picked this?'],
   won: ['YES! Come on!', 'Get IN!'], lost: ['Oh, come ON.', 'My slip is confetti.'],
 });
@@ -1386,7 +1386,7 @@ function stepGuest(S, ctx, p) {
     case 'play': {
       p.t -= dt; if (p.t > 0 && S.phase === 'service') break;
       const id = ctx.fun[p.spot].id, F = cfg.fun; S.take += F.spots[id].coin; S.sales += F.spots[id].coin; S.coins = (S.coins || 0) + F.spots[id].coin; p.tip *= 1 + F.tip; p.plays = (p.plays || 0) + 1;
-      if (id === 'pool' && p.cast === 'eddie') { const q = S.patrons.find(o => o !== p && o.spot >= 0 && ctx.fun[o.spot].id === 'pool'); if (q) { q.plan++; say(S, p, 'Lucky shot. Next one is on me.'); } }
+      if (id === 'pool' && p.cast === 'eddie') { const q = S.patrons.find(o => o !== p && o.spot >= 0 && ctx.fun[o.spot].id === 'pool'); if (q) { q.plan++; say(S, p, 'Lucky shot. Next one\'s on me.'); } }
       letSpot(S, ctx, p); setState(S, p, 'back'); goHome(ctx, p); break;
     }
     case 'back': if (walk(p, V.walk, dt)) { done(); if (next()) setState(S, p, 'rest', between(S, cfg.patrons.restS)); } break;
@@ -1633,7 +1633,7 @@ function arrive(S, ctx, task) {
     if (id === 'pass') { atPass(S, ctx, P); return; }
     if (id === 'wash') {
       const r = washerVisit(S, ctx, P);
-      fx(S, 'note', P.x, P.y, r.racked ? 'Racked ' + r.racked + ' clean glasses.' + (r.started ? ' Washer is running.' : '') : r.started ? 'Washer is running.' : r.dropped ? 'Empties in the bin.' : washerBusy(S) ? 'Still washing.' : 'Nothing to wash.');
+      fx(S, 'note', P.x, P.y, r.racked ? 'Racked ' + r.racked + ' clean glasses.' + (r.started ? ' Washer\'s running.' : '') : r.started ? 'Washer\'s running.' : r.dropped ? 'Empties in the bin.' : washerBusy(S) ? 'Still washing.' : 'Nothing to wash.');
       return;
     }
     if (P.tray.length >= traySize(cfg, S.built)) { fx(S, 'note', P.x, P.y, 'Tray is full.'); return; }
@@ -1647,7 +1647,7 @@ function arrive(S, ctx, task) {
   if (task.verb === 'cab') {
     if (p.state === 'ride') {
       setState(S, p, 'cab', cfg.ride.cabS);
-      fx(S, 'note', P.x, P.y, 'Cab is on the way.');
+      fx(S, 'note', P.x, P.y, 'Cab\'s on the way.');
     }
     return;
   }
@@ -2566,7 +2566,7 @@ function apply(S, ctx, c) {
     case 'finish': {
       const F = S.fight; if (!F || !F.down) return false;
       const p = patronById(S, F.id); S.fight = null; S.fightsWon++;
-      if (a === 'keep') { S.lawsuit += cfg.trouble.fight.lawsuit; fx(S, 'lawsuit', p.x, p.y, 'That one is going to cost you.'); }
+      if (a === 'keep') { S.lawsuit += cfg.trouble.fight.lawsuit; fx(S, 'lawsuit', p.x, p.y, 'That one\'s going to cost you.'); }
       else { for (const q of S.patrons) if (q !== p && q.seat >= 0) q.cheered = true; fx(S, 'cheer', p.x, p.y, 'The bar cheers.'); }
       walkOut(S, ctx, p, null);
       return true;
@@ -2708,7 +2708,7 @@ export function step(S, ctx) {
     const now = minutesIn(S, cfg);
     if (S.phase === 'service') {
       for (const r of cfg.arrive.rushes) if (before < r.from && now >= r.from) fx(S, 'rush', 4, 8, r.name + '!');
-      if (happyOn(S.promo) && before < cfg.happy.to && now >= cfg.happy.to) fx(S, 'rush', 4, 8, 'Happy hour is over.');
+      if (happyOn(S.promo) && before < cfg.happy.to && now >= cfg.happy.to) fx(S, 'rush', 4, 8, 'Happy hour\'s over.');
     }
     while (S.arrivals.length && S.phase === 'service' && S.arrivals[0].at <= S.t) {
       const a = S.arrivals.shift();
@@ -2948,7 +2948,7 @@ export function nextStep(S, cfg) {
   const out = (o) => ({ ...o, afford: o.cost == null || cash >= o.cost, text: (o.lead || '') + o.text + tail(o), line: cap(o.text) + tail(o) });
   /* (WHY.md) */
   const stool = ['stool5', 'stool6', 'barExt'].find(id => !L[id]);
-  const stoolStep = (lead) => { const e = cfg.expand[stool]; return out({ kind: 'expand', act: 'expand', id: stool, tab: 'build', cost: e.cost, key: 'expand:' + stool, lead, text: (stool === 'barExt' ? 'a longer bar' : 'a ' + e.name.toLowerCase()) + ', $' + e.cost + '.', where: 'It is in Build.' }); };
+  const stoolStep = (lead) => { const e = cfg.expand[stool]; return out({ kind: 'expand', act: 'expand', id: stool, tab: 'build', cost: e.cost, key: 'expand:' + stool, lead, text: (stool === 'barExt' ? 'a longer bar' : 'a ' + e.name.toLowerCase()) + ', $' + e.cost + '.', where: 'It\'s in Build.' }); };
   if (stool && stool !== 'barExt' && cash >= cfg.expand[stool].cost) return stoolStep('Next: ');
   /* (WHY.md) */
   { const seen = [], space = glassSpace(cfg, L), seatsNow = info.seats;
@@ -2956,30 +2956,30 @@ export function nextStep(S, cfg) {
       const g = cfg.drinks[d] && glassFor(cfg, cfg.drinks[d]); if (!g || seen.includes(g)) continue; seen.push(g);
       const G = cfg.glasses.racks[g], need = g === 'pint' ? seatsNow : seatsNow / 2;
       if (rackSize(cfg, S.built, g, S.glassBuy) >= need || (S.glassBuy[g] || 0) >= space || cash < G.cost) continue;
-      return out({ kind: 'glasses', act: 'glasses', id: g, tab: 'staff', cost: G.cost, key: 'glasses:' + g + ':' + (S.glassBuy[g] || 0), lead: 'Next: ', text: 'more ' + G.name + ', $' + G.cost + '. They run out in a rush.', where: 'They are in Staff.' });
+      return out({ kind: 'glasses', act: 'glasses', id: g, tab: 'staff', cost: G.cost, key: 'glasses:' + g + ':' + (S.glassBuy[g] || 0), lead: 'Next: ', text: 'more ' + G.name + ', $' + G.cost + '. They run out in a rush.', where: 'They\'re in Staff.' });
     } }
   /* (WHY.md) */
   for (const id of upgradeList(cfg)) {
     const b = cfg.economy.upgrades[id];
     if (S.built[id] || b.pick || cash < b.cost || (b.chapter || 1) > S.chapter) continue;
     if (b.unlock && needsOf(cfg, b.unlock, info).some(n => !n.ok)) continue;
-    return out({ kind: 'build', act: 'pad', id, cost: b.cost, key: 'pad:' + id, lead: 'Next: ', text: 'the ' + lowName(b.name) + ', $' + b.cost + '.', where: 'It is in Build.' });
+    return out({ kind: 'build', act: 'pad', id, cost: b.cost, key: 'pad:' + id, lead: 'Next: ', text: 'the ' + lowName(b.name) + ', $' + b.cost + '.', where: 'It\'s in Build.' });
   }
   /* what the chapter asks for that is built */
   for (const id of (u.builds || []).concat(u.built ? [u.built] : [])) {
     if (S.built[id]) continue;
     const b = cfg.economy.upgrades[id];
-    return out({ kind: 'build', act: 'pad', id, cost: b.cost, key: 'pad:' + id, lead: pre, text: 'the ' + lowName(b.name) + ', $' + b.cost + '.', where: 'It is in Build.' });
+    return out({ kind: 'build', act: 'pad', id, cost: b.cost, key: 'pad:' + id, lead: pre, text: 'the ' + lowName(b.name) + ', $' + b.cost + '.', where: 'It\'s in Build.' });
   }
   /* (WHY.md) */
   const seat = (lead) => {
     if (stool && stool !== 'barExt') return stoolStep(lead);
     for (const id of ['table4', 'table2']) {
       const at = itemUnlocked(S, cfg, id) && freeSpot(cfg, map, L, id);
-      if (at) { const d = cfg.items[id]; return out({ kind: 'seat', act: 'place', id, gx: at.gx, gy: at.gy, tab: 'seats', cost: d.cost, key: 'place:' + id + ':' + at.gx + ',' + at.gy, lead, text: 'a ' + d.name.toLowerCase() + ', $' + d.cost + '.', where: 'It is in Furnish.' }); }
+      if (at) { const d = cfg.items[id]; return out({ kind: 'seat', act: 'place', id, gx: at.gx, gy: at.gy, tab: 'seats', cost: d.cost, key: 'place:' + id + ':' + at.gx + ',' + at.gy, lead, text: 'a ' + d.name.toLowerCase() + ', $' + d.cost + '.', where: 'It\'s in Furnish.' }); }
     }
     const room = ['wide', 'wide2'].find(id => !L[id] && (!cfg.expand[id].needs || L[cfg.expand[id].needs]));
-    if (room) { const e = cfg.expand[room]; return out({ kind: 'expand', act: 'expand', id: room, tab: 'build', cost: e.cost, key: 'expand:' + room, lead, text: 'more floor for tables, $' + e.cost + '.', where: 'It is in Build.' }); }
+    if (room) { const e = cfg.expand[room]; return out({ kind: 'expand', act: 'expand', id: room, tab: 'build', cost: e.cost, key: 'expand:' + room, lead, text: 'more floor for tables, $' + e.cost + '.', where: 'It\'s in Build.' }); }
     return stool ? stoolStep(lead) : null;
   };
   /* staff before more seats (WHY.md) */
@@ -3006,7 +3006,7 @@ export function nextStep(S, cfg) {
   if (u.seats && info.seats < u.seats) { const st = seat(pre); if (st) return st; }
   if (u.tvs && info.tvs < u.tvs) {
     const slot = map.wallSlots.find(w => !canHang(map, L, cfg, 'tvwall', w.wall, w.at)), d = cfg.items.tvwall;
-    if (slot && itemUnlocked(S, cfg, 'tvwall')) return out({ kind: 'tv', act: 'hang', id: 'tvwall', wall: slot.wall, at: slot.at, tab: 'wall', cost: d.cost, key: 'hang:tvwall:' + slot.wall + slot.at, lead: pre, text: 'a ' + d.name.toLowerCase() + ', $' + d.cost + '.', where: 'It is in Furnish.' });
+    if (slot && itemUnlocked(S, cfg, 'tvwall')) return out({ kind: 'tv', act: 'hang', id: 'tvwall', wall: slot.wall, at: slot.at, tab: 'wall', cost: d.cost, key: 'hang:tvwall:' + slot.wall + slot.at, lead: pre, text: 'a ' + d.name.toLowerCase().replace('tv', 'TV') + ', $' + d.cost + '.', where: 'It\'s in Furnish.' });
   }
   /* nothing left to buy for it: the nights and the cheers */
   const nights = Math.max(0, u.nightsIn - chap.nights), cheers = Math.max(0, u.cheers - chap.cheers);
@@ -3019,7 +3019,7 @@ export function nextStep(S, cfg) {
     const c = levelCost(cfg, id, pieceLevel(L, id));
     if (c <= cash && (!lv || c < lv.cost)) lv = { id, cost: c };
   }
-  if (lv) return out({ kind: 'level', act: 'level', id: lv.id, cost: lv.cost, key: 'level:' + lv.id + ':' + pieceLevel(L, lv.id), text: 'Spare cash: ' + cfg.upgrade.pieces[lv.id].name.toLowerCase() + ' to level ' + (pieceLevel(L, lv.id) + 1) + ', $' + lv.cost + '.', where: 'Go to Levels.' });
+  if (lv) return out({ kind: 'level', act: 'level', id: lv.id, cost: lv.cost, key: 'level:' + lv.id + ':' + pieceLevel(L, lv.id), text: 'Got spare cash? Take the ' + lowName(cfg.upgrade.pieces[lv.id].name) + ' to level ' + (pieceLevel(L, lv.id) + 1) + ', $' + lv.cost + '.', where: 'Go to Levels.' });
   return out({ kind: 'play', act: 'end', key: 'end', text: play });
 }
 /* COUNTER SERVICE (WHY.md) */
@@ -3049,7 +3049,7 @@ function goalLive(S, ctx) {
     return { text: P.tray.length ? 'Step back. Hand it over.' : 'Nothing to pour here. Step back.', act: 'leave', key: 'leave:' + S.tick };
   }
   if (S.fight) return S.fight.down ? { text: 'Walk them out, or keep swinging?', act: 'finish', key: 'finish' } : { text: 'Swing when the marker is in the middle.', act: 'fight', key: 'fight' };
-  if (P.stun > 0) return { text: 'You are seeing stars. Hang on.', act: 'wait', key: 'stun', x: P.x, y: P.y };
+  if (P.stun > 0) return { text: 'You\'re seeing stars. Hang on.', act: 'wait', key: 'stun', x: P.x, y: P.y };
   if (S.choice) { const c = patronById(S, S.choice); if (c && c.state === 'trouble') return { text: 'Kick ' + c.name + ' out, let them stay, or fight?', act: 'choose', key: 'choose:' + c.id }; }
   if (S.trouble && !doorOn(S)) { const c = patronById(S, S.trouble); if (c && c.seat >= 0) return { text: c.name + ' is starting trouble. Deal with it.', ...pat(c, 'x') }; }
   const near = (p) => { const a = standAt(ctx, p); return dist(P.x, P.y, a[0], a[1]); };
@@ -3093,11 +3093,11 @@ function goalLive(S, ctx) {
   if (P.dirty.length || !messCovered(S, ctx, 0) && (W.ready || !W.t && S.bin.length)) return { text: W.ready ? 'The glasses are clean. Rack them.' : P.dirty.length ? 'Drop the empties at the washer.' : 'Run the glass washer.', ...st('wash') };
   const rest = { act: 'wait', key: 'wait', x: 1.4, y: 9 };
   /* everyone who is left wants a glass that is in the wash */
-  { const p = pool.find(p => p.taken && lacking(S, ctx, P, p).some(dry)); if (p) return { text: 'Out of ' + cfg.glasses.racks[glassFor(cfg, cfg.drinks[lacking(S, ctx, P, p).find(dry)])].name + '. The washer is on it.', ...rest }; }
-  if (S.kitchen.length) return { text: 'The kitchen is on it.', ...rest };
+  { const p = pool.find(p => p.taken && lacking(S, ctx, P, p).some(dry)); if (p) return { text: 'Out of ' + cfg.glasses.racks[glassFor(cfg, cfg.drinks[lacking(S, ctx, P, p).find(dry)])].name + '. The washer\'s on it.', ...rest }; }
+  if (S.kitchen.length) return { text: 'The kitchen\'s on it.', ...rest };
   if (S.phase === 'closing') return { text: 'Lights are up. Get everyone home.', ...rest };
   if (S.phase === 'last') return { text: 'Last call. One more round.', ...rest };
-  return { text: S.patrons.some(p => p.spot >= 0) ? 'Everybody is happy. Enjoy it.' : S.patrons.length ? 'Keep an eye on the bar.' : 'Watch the door. Here they come.', ...rest };
+  return { text: S.patrons.some(p => p.spot >= 0) ? 'Everybody\'s happy. Enjoy it.' : S.patrons.length ? 'Keep an eye on the bar.' : 'Watch the door. Here they come.', ...rest };
 }
 export function goalOf(S, ctx) {
   const cfg = ctx.cfg, P = S.player, map = ctx.map;
@@ -3121,7 +3121,7 @@ export function goalOf(S, ctx) {
     const st = nextStep(S, cfg);
     if (st.act === 'pad' && st.afford) {
       const u = cfg.economy.upgrades[st.id];
-      return { text: 'Buy the ' + lowName(u.name) + ' for $' + u.cost + '. It is in Build.', act: 'buy', id: st.id, key: 'pad:' + st.id };
+      return { text: 'Buy the ' + lowName(u.name) + ' for $' + u.cost + '. It\'s in Build.', act: 'buy', id: st.id, key: 'pad:' + st.id };
     }
     return st.afford && st.act !== 'pad' ? st : { text: st.text, act: 'end', key: 'end' };
   }
@@ -3157,7 +3157,7 @@ export function goalOf(S, ctx) {
     if (S.fight.down) return { text: 'Walk them out, or keep swinging?', act: 'finish', key: 'finish' };
     return { text: 'Swing when the marker is in the middle.', act: 'fight', key: 'fight' };
   }
-  if (P.stun > 0) return { text: 'You are seeing stars. Hang on.', act: 'wait', key: 'stun', x: P.x, y: P.y };
+  if (P.stun > 0) return { text: 'You\'re seeing stars. Hang on.', act: 'wait', key: 'stun', x: P.x, y: P.y };
   if (S.choice) { const c = patronById(S, S.choice); if (c && c.state === 'trouble') return { text: 'Kick ' + c.name + ' out, let them stay, or fight?', act: 'choose', key: 'choose:' + c.id }; }
   if (S.trouble && !S.staff.some(V => V.role === 'security')) { const c = patronById(S, S.trouble); if (c && c.seat >= 0) return { text: c.name + ' is starting trouble. Deal with it.', ...pat(c) }; }
   const ride = S.patrons.filter(p => p.state === 'ride').sort((a, b) => a.id - b.id)[0];
@@ -3246,7 +3246,7 @@ export function goalOf(S, ctx) {
     if (S.washer.ready) return { text: 'The glasses are clean. Rack them.', ...st('wash') };
     if (!S.washer.t && (P.dirty.length || S.bin.length)) return { text: 'Run the glass washer.', ...st('wash') };
   }
-  if (S.kitchen.length) return { text: 'The kitchen is on it.', act: 'wait', key: 'wait', x: 1.4, y: 11.5 };
+  if (S.kitchen.length) return { text: 'The kitchen\'s on it.', act: 'wait', key: 'wait', x: 1.4, y: 11.5 };
   if (S.phase === 'closing') return { text: 'Lights are up. Get everyone home.', act: 'wait', key: 'wait', x: 1.4, y: 6 };
   if (S.phase === 'last') return { text: 'Last call. One more round.', act: 'wait', key: 'wait', x: 1.4, y: 8.4 };
   return { text: seated.length ? 'Keep an eye on your seats.' : 'Watch the door. Here they come.', act: 'wait', key: 'wait', x: 1.4, y: 8.4 };

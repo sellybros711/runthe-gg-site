@@ -123,8 +123,8 @@ var KINDS = {
     set: { you: [0, 30], mates: [[-17, 24], [17, 24], [-22, 4], [7, 17]], screen: 4 } },
   /* Down one on the left block, back to the rim. 0 is your shot, 1 the kick out. */
   post: { clock: 8, set: { you: [-8, 8], mates: [[0, 28], [-18, 22], [17, 22], [22, 3]] } },
-  /* A runout with one man back. 0 is going at him (a shot at the rim with him in
-     front), 1 is the layup or the pass. */
+  /* A runout with one man back, and he is planted in the lane (PLANT). 0 is going at him
+     (a shot at the rim with him in front), 1 is the layup past him, the pull up or the pass. */
   poster: { clock: 6, set: { you: [0, 38], mates: [[-14, 42], [14, 44], [-20, 46], [20, 46]], run: true } },
   /* Game 7 or a tournament tie: four plays (the three, the drive, the fadeaway,
      the open man), read off what you did. */
@@ -255,7 +255,7 @@ function start(spec){
   /* a defender on every man; on a runout only one is back, the rest trail */
   for (var i = 0; i < 5; i++) {
     var o = st.off[i], g;
-    if (S.run) g = i === 0 ? { x: 0, y: 10 } : { x: o.x * 0.8, y: Math.min(H, o.y + 4) };
+    if (S.run) g = i === 0 ? { x: 0, y: RIM.y + PLANT.off } : { x: o.x * 0.8, y: Math.min(H, o.y - 2) };
     else g = guardSpot(o, i === 0 ? 3 : 5);
     st.def.push(man(g.x, g.y, 'def', i));
   }
@@ -290,7 +290,7 @@ function stanceOf(st){
   if (!d) return { id: 'off', dir: 0, q: 0 };
   var gap = dist(d, you);
   if (d.bite > 0 || d.air > 0) return { id: 'beat', dir: 0, q: 1 };
-  if (gap > 7.5) return { id: 'off', dir: 0, q: 0 };
+  if (gap > (st.set.run ? PLANT.read : 7.5)) return { id: 'off', dir: 0, q: 0 };
   if (dist(d, RIM) > dist(you, RIM) + 0.8) return { id: 'beat', dir: 0, q: 0.5 };
   if (d.reach > 0) return { id: 'reach', dir: 0, q: 1 };
   if (Math.abs(d.lean) > 0.5) return { id: 'lean', dir: d.lean > 0 ? 1 : -1, q: clamp((Math.abs(d.lean) - 0.5) * 2, 0, 1) };
@@ -332,6 +332,20 @@ function lagged(st){
 }
 function spec_react(st){ return st.spec.look === 'chase' ? 0.1 : REACT - st.dq * 0.08; }
 
+/* THE BIG IS PLANTED IN THE LANE (the owner's call, 2026-12-28: "Yes", to a big who
+   stands where the poster card says he does). He used to run out to half court to
+   meet you, and a straight sprint was past him at 20 feet. Now he waits `off` feet in
+   front of the rim on the line you are coming down, slides across it on slow feet,
+   and leaves it only for a man who has pulled up inside `out`. From `read` feet he
+   shows the side he is cheating to (readMan). */
+var PLANT = { off: 4.4, wide: 5.5, slide: 7.5, out: 17, read: 15, body: 2.6, back: 11.4 };
+function plantSpot(st){
+  var you = st.off[0], d = dist(you, RIM) || 1, fr = frameOf(you);
+  if (st.load && !st.gather && d < PLANT.out) return guardSpot(you, 3);
+  var off = Math.min(PLANT.off, d * 0.7), l = st.def[0].lean * 0.5;
+  return { x: clamp(RIM.x + (you.x - RIM.x) / d * off + fr.rx * l, -PLANT.wide, PLANT.wide), y: Math.max(RIM.y - 1, RIM.y + (you.y - RIM.y) / d * off + fr.ry * l) };
+}
+
 /* Who is guarding whom this tick, and where each defender wants to be. */
 function defTargets(st){
   var you = st.off[0], ballMan = st.off[st.ball.at == null ? 0 : st.ball.at] || you;
@@ -355,7 +369,10 @@ function defTargets(st){
       var dBall = dist(o, ballMan);
       tg = { x: tg.x + (ballMan.x - tg.x) * clamp(dBall / 60, 0, 0.35), y: tg.y + (ballMan.y - tg.y) * clamp(dBall / 60, 0, 0.35) };
     }
-    if (st.set.run && j !== 0 && st.t < 2.5) tg = { x: o.x * 0.8, y: Math.min(H, o.y + 3) };
+    /* a runout: the big waits in the lane, and the rest of them run back, on the ball side
+       of your teammates, so a pass behind you is through them */
+    if (st.set.run && j === 0 && st.ball.at === 0) tg = plantSpot(st);
+    if (st.set.run && j !== 0 && st.t < 2.5) tg = { x: o.x * 0.76, y: Math.min(H, o.y - 4) };
     if (j === helper) tg = { x: you.x + (RIM.x - you.x) * 0.25, y: you.y + (RIM.y - you.y) * 0.25 };
     if (look === 'double' && j === 1 && st.ball.at === 0 && you.y < 32) tg = { x: you.x + 2.5, y: you.y - 1.5 };
     if (look === 'drop' && j === 4 && j !== on) tg = { x: 0, y: 9 };
@@ -468,11 +485,13 @@ function step(st, input){
      You pick the ball up and keep going at the rim while the meter fills. */
   var hold = !!input.hold && st.ball.at === 0 && !st.ball.fly;
   /* how he went up: his feet and his legs, the moment the ball came off the dribble */
-  if (hold && !st.load) st.load = { sp: Math.hypot(you.vx, you.vy), legs: st.stamina, tired: st.tired };
+  if (hold && !st.load) st.load = { sp: Math.hypot(you.vx, you.vy), legs: st.stamina, tired: st.tired, far: dist(you, RIM) > 13 };
   if (!hold && !input.shoot) st.load = null;
   if (hold && !st.gather && !st.move && !st.backing) {
     var gR = dist(you, RIM), gv = (you.vx * (RIM.x - you.x) + you.vy * (RIM.y - you.y)) / (gR || 1);
-    if (gR < 13 && gR > 3 && gv > 5) { st.gather = { t: 0, v: Math.max(9, gv), side: 0, st: 0 }; st.events.push({ t: st.t, kind: 'gather' }); }
+    /* (stopped by the big in the lane he still goes up: the finish is through him or around him.
+       And on a break a shot started outside with the stick let go is a pull up, however fast he was coming) */
+    if (!(st.set.run && st.load.far && !(input.aim && +input.aim[1] > 0.3)) && gR < 13 && gR > 3 && (gv > 5 || st.set.run && dist(st.def[0], you) < 3.2)) { st.gather = { t: 0, v: Math.max(9, gv), side: 0, st: 0 }; st.events.push({ t: st.t, kind: 'gather' }); }
   }
   if (st.gather && !hold && !input.shoot) st.gather = null;
   if (st.move) {
@@ -487,7 +506,8 @@ function step(st, input){
     G.t += DT;
     /* AROUND HIM: the stick pushed to a side on the way up is a long step that way */
     var ax0 = input.aim ? +input.aim[0] || 0 : 0;
-    if (!G.side && Math.abs(ax0) > 0.5 && gd > 3.4) { G.side = ax0 > 0 ? 1 : -1; G.st = 0.2; euroOf(st, G.side); }
+    /* (on a break it waits for the big: a side asked for early is taken when he is there) */
+    if (!G.side && Math.abs(ax0) > 0.5 && gd > 3.4 && !(st.set.run && dist(st.def[0], you) > 5.2 && dist(st.def[0], RIM) < gd)) { G.side = ax0 > 0 ? 1 : -1; G.st = 0.2; euroOf(st, G.side); }
     /* THROUGH HIM is decided where the bodies meet, not where the ball leaves: held to
        the green you are at the rim by then, and he is behind you */
     if (!G.hit && !G.side && input.aim && +input.aim[1] > 0.4) {
@@ -495,7 +515,7 @@ function step(st, input){
       if (hm && hm.bite === 0 && hm.air === 0 && dist(hm, you) < 3.4 && dist(hm, RIM) < gd - 0.4) {
         G.hit = true;
         /* a man already planted there takes it on the chest */
-        if (hm === st.def[st.on] && Math.hypot(hm.vx, hm.vy) < 2.5 && r() < 0.07 * (1 - powerOf(st) * 0.6)) { st.gather = null; finish(st, { kind: 'turnover', how: 'charge', by: hm.k, after: 'dribble' }); return st; }
+        if (hm === st.def[st.on] && Math.hypot(hm.vx, hm.vy) < 2.5 && r() < (st.set.run ? 0.1 : 0.07) * (1 - powerOf(st) * 0.6)) { st.gather = null; finish(st, { kind: 'turnover', how: 'charge', by: hm.k, after: 'dribble' }); return st; }
         st.events.push({ t: st.t, kind: 'bump', by: hm.k });
       }
     }
@@ -527,6 +547,7 @@ function step(st, input){
     var spd = 13 * (1 + st.dq * 0.1) * (i === st.on ? (st.on !== 0 ? 0.92 : 1.02) * (d.reach > 0 ? 0.6 : 1) * (d.late > 0 ? 0.6 : 1) : 0.95);
     var hung = scr && scr.phase === 'set' && i === st.on && i !== scr.k && scr.hang < hangOf(st) && dist(d, st.off[scr.k]) < 3.4;
     if (hung) { scr.hang += DT; spd *= 0.35; }
+    if (st.set.run) spd = i ? Math.min(spd, PLANT.back) : st.ball.at === 0 ? Math.min(spd, PLANT.slide) : spd;
     /* off the ball he follows a beat late and never quite stands still */
     var tgI = T[i];
     /* (a man chasing a cutter or a roller has no time for that: he runs with him) */
@@ -545,6 +566,8 @@ function step(st, input){
     if (sdd > 0 && sdd < 2.6) { dm.x = sm.x + sdx / sdd * 2.6; dm.y = sm.y + sdy / sdd * 2.6; }
   }
   matesMove(st);
+  /* (a planted man does not give: you come off him, he does not come off you) */
+  if (st.set.run) { var bg = st.def[0], bx = you.x - bg.x, by = you.y - bg.y, bd = Math.hypot(bx, by) || 0.01; if (bd < PLANT.body && !bg.bite && !(st.gather && (st.gather.hit || st.gather.side))) { you.x = bg.x + bx / bd * PLANT.body; you.y = bg.y + by / bd * PLANT.body; var bi = (you.vx * bx + you.vy * by) / bd; if (bi < 0) { you.vx -= bx / bd * bi; you.vy -= by / bd * bi; } } }
   for (var a = 0; a < 5; a++) for (var c = 0; c < 5; c++) separate(st.off[a], st.def[c], 2.2);
 
   /* out of bounds is a turnover, when he was sent there. Carried to the line with
@@ -601,7 +624,7 @@ function step(st, input){
   if (input.shoot && st.ball.at === 0 && !st.ball.fly) {
     var rel = clamp(+input.shoot.rel || 0, -1, 1), z = zoneOf(you), op = openOf(st, you);
     /* let go inside nine feet on a gather, the last steps carry you to the rim */
-    if (st.gather && dist(you, RIM) < 9.5) z = 'rim';
+    if ((st.gather || st.set.run) && dist(you, RIM) < 9.5) z = 'rim';
     var sh = { kind: 'shot', who: 0, zone: z, open: op, rel: rel, green: !!input.shoot.green, at: { x: you.x, y: you.y }, front: frontOf(st, you) };
     /* a big's shot from the post is a hook: it goes up over the man, not through him */
     /* a shot on the way to the rim is a finish: a layup, a dunk when nobody is
@@ -679,6 +702,12 @@ function readMan(st, d){
       if (st.cover === 'chase' && st.screen && st.screen.phase === 'set' && !st.screen.used && !want) want = st.screen.side * 0.7;
     }
   }
+  /* THE BIG IN THE LANE has to guess a side too. He cheats to one as you come, and to
+     the way you are going when you go across: the other one is open */
+  if (st.set.run && d === st.def[0] && mine && d.bite === 0 && !st.move && !st.gather && gap < PLANT.read && dist(d, RIM) < dist(you, RIM)) {
+    if (!st.shade) st.shade = st.rm() < 0.5 ? -1 : 1;
+    want = Math.abs(across) > 6 ? clamp(across / 9, -0.8, 0.8) : st.shade * 0.72;
+  } else if (st.set.run && st.gather) want = d.lean;
   if (st.move) { d.lean *= 0.97; return; }
   d.lean += (want - d.lean) * Math.min(1, DT * (Math.abs(want) > Math.abs(d.lean) ? 6.5 : 4.5));
   d.heels += (heel - d.heels) * Math.min(1, DT * (heel > d.heels ? 5.5 : 4));
@@ -714,7 +743,7 @@ function crossOf(st, id, sx, sy, mag, dir){
     st.move = { id: 'cross', as: as, t: 0, dur: 0.18, vx: you.vx * 0.25, vy: you.vy * 0.25, bit: bit, side: 0 };
   } else {
     /* he leans the way you were going, and you are gone the other way */
-    if (bit) { f0.bite = Math.max(f0.bite, 0.6); f0.x -= fr.rx * side * 1.2; f0.y -= fr.ry * side * 1.2; }
+    if (bit) { f0.bite = Math.max(f0.bite, st.set.run ? 1 : 0.6); f0.x -= fr.rx * side * 1.2; f0.y -= fr.ry * side * 1.2; }
     st.move = { id: 'cross', as: as, t: 0, dur: 0.16, vx: fr.rx * side * 15 + fr.ux * 2, vy: fr.ry * side * 15 + fr.uy * 2, bit: bit, side: side };
     st.hand = side;
   }
@@ -727,8 +756,9 @@ function powerOf(st){ return clamp(((st.finish + st.strength) / 2 - 55) / 40, 0,
 /* AROUND THE MAN AT THE RIM: one long step to a side, on the way up */
 function euroOf(st, side){
   var f = nearestFront(st), you = st.off[0], infront = f && dist(f, you) < 6 && dist(f, RIM) < dist(you, RIM), lean = f && f === st.def[st.on] ? f.lean : 0;
-  var past = !!(infront && st.rng() < clamp(0.42 + (st.finish - 60) * 0.0065 - side * lean * 0.5 - st.dq * 0.15, 0.08, 0.92));
-  if (past) f.bite = Math.max(f.bite, 0.5);
+  var past = !!(infront && st.rng() < clamp(0.42 + (st.finish - 60) * 0.0065 - side * lean * 0.5 - st.dq * 0.15 - (st.set.run ? 0.4 : 0), 0.08, 0.92));
+  /* (there is nobody behind the big on a break: past him is past him) */
+  if (past) f.bite = Math.max(f.bite, st.set.run ? 1 : 0.5);
   st.gather.past = past;
   st.events.push({ t: st.t, kind: 'euro', side: side, bit: past, on: infront ? 'him' : 'nobody' });
 }
@@ -847,6 +877,8 @@ function matesMove(st){
     o = st.off[j]; h = st.home[j - 1];
     if (sc && j === sc.k && sc.phase === 'set' && mine) { o.vx = 0; o.vy = 0; continue; }
     var tgt = { x: h.x, y: S.run ? Math.max(14, h.y - st.t * 8) : h.y }, jog = false;
+    /* the two wings run with you, and all the way: hold the big and one of them is behind him */
+    if (S.run && j < 3) { tgt.y = Math.max(RIM.y + 2, h.y - st.t * 14); tgt.x = (h.x < 0 ? -1 : 1) * (6 + 8 * clamp((o.y - 10) / 14, 0, 1)); }
     if (!S.run && !(sc && j === sc.k && sc.phase === 'come')) {
       /* working to get open: a step in and a pop back out, a shuffle along the arc */
       var mo = st.mo[j - 1], out = dist(h, RIM) > 14;
@@ -866,7 +898,7 @@ function matesMove(st){
     /* a pass in the air is led to a spot, and he goes and gets it */
     if (st.ball.fly && st.ball.fly.to === j && st.ball.fly.at) { moveToward(o, st.ball.fly.at, 16, 60); continue; }
     if (st.ball.at === j && st.catchAt != null && st.t - st.catchAt > 0.45 && openOf(st, o) < 0) { tgt = { x: o.x * 0.7, y: Math.max(6, o.y - 8) }; jog = false; }
-    moveToward(o, tgt, st.deny && j === st.deny.k && st.deny.cut && !st.deny.done ? 16 : (sc && j === sc.k) || j === st.cutter ? 14 : jog ? 7 : 12, 35);
+    moveToward(o, tgt, st.deny && j === st.deny.k && st.deny.cut && !st.deny.done ? 16 : (sc && j === sc.k) || j === st.cutter || S.run && j < 3 ? 14 : jog ? 7 : 12, 35);
   }
 }
 
@@ -931,7 +963,7 @@ function passLook(st, k, how){
    (it closes as a man gets out to him), his legs, his feet, how deep. A page
    with its own play (a driver) gets the plain window. */
 function meterOf(st){
-  var you = st.off[0], rt = st.spec.you.rt || {}, z = zoneOf(you);
+  var you = st.off[0], rt = st.spec.you.rt || {}, z = !st.driver && st.set.run && dist(you, RIM) < 9.5 ? 'rim' : zoneOf(you);
   var rate = z === 'rim' ? ((rt.fin || 60) + (rt.ath || 60)) / 2 : z === 'mid' ? ((rt.sho || 60) + (rt.iq || 60)) / 2 : (rt.sho || 60);
   if (st.driver || st.side === 'def') return { rate: rate, k: 1, zone: z, open: 1, legs: 1, feet: 1, deep: 1, hurry: 1 };
   var op = openOf(st, you), L = st.load || { sp: Math.hypot(you.vx, you.vy), legs: st.stamina, tired: st.tired }, lm = st.lastMove, d = dist(you, RIM), rim = !!st.gather || z === 'rim';
@@ -982,7 +1014,7 @@ function lanes(st, toK, how){
     var px = from.x + (to.x - from.x) * u, py = from.y + (to.y - from.y) * u, off = Math.hypot(dq.x - px, dq.y - py);
     /* over the top only the men under the end of it matter, and his own man only
        if he is between him and the rim */
-    if (lob ? off < T.rad && u > 0.72 : off < T.rad && u > 0.15 && u < 0.92) out.push({ k: q, u: Math.min(u, 0.94), p: T.p * (1 - off / T.rad) * (1 + st.dq) * (q === toK && !lob ? 0.4 : lob && dist(dq, RIM) > dist(tm, RIM) + 0.5 ? 0.3 : 1) });
+    if (lob ? off < T.rad && u > 0.72 : off < T.rad && u > 0.15 && u < 0.92) out.push({ k: q, u: Math.min(u, 0.94), p: T.p * (1 - off / T.rad) * (1 + st.dq) * (q === toK && !lob && !st.set.run ? 0.4 : lob && dist(dq, RIM) > dist(tm, RIM) + 0.5 ? 0.3 : 1) });
   }
   return out;
 }
@@ -990,7 +1022,7 @@ function lanes(st, toK, how){
 function laneSafe(st, toK, how){ var p = 1; lanes(st, toK, how).forEach(function(l){ p *= 1 - l.p; }); return p; }
 /* Is a defender in front of him at the rim (for the poster: going at the big)? */
 function frontOf(st, m){
-  for (var i = 0; i < 5; i++) { var d = st.def[i]; if (!d.air && !(d.bite > 0 && st.gather && st.gather.past) && dist(d, m) < 4.5 && dist(d, RIM) < dist(m, RIM)) return true; }
+  for (var i = 0; i < 5; i++) { var d = st.def[i]; if (!d.air && !(d.bite > 0 && (st.set.run || st.gather && st.gather.past)) && dist(d, m) < 4.5 && dist(d, RIM) < dist(m, RIM)) return true; }
   return false;
 }
 
@@ -1029,7 +1061,10 @@ function answerOf(card, st){
   else i = passed ? 1 : 0;
   var touch = lost ? -1 : e.who > 0 ? mateT() : shotT();
   /* a runout is for the rim: pulling up from out there is a bad shot whatever the release */
-  if (kind === 'poster' && e.kind === 'shot' && e.who === 0 && e.zone !== 'rim') touch = clamp(touch - 0.8, -1, 1);
+  if (kind === 'poster' && e.kind === 'shot' && e.zone !== 'rim') touch = clamp(touch - (e.zone === 'three' ? 1.2 : 0.8), -1, 1);
+  /* the planted big still in front of you has the shot in his hands: strength takes it
+     back, and a long step to the side he was on gives him all of it */
+  if (kind === 'poster' && e.who === 0 && e.front && e.zone === 'rim') touch = clamp(touch - (e.contact ? 0.4 - 0.5 * e.power : e.euro ? 0.55 : 0.4), -1, 1);
   /* a step back buys space and costs balance: the jumper off it is a harder one */
   if (e.kind === 'shot' && e.who === 0 && e.off === 'stepback') touch = clamp(touch - (e.bit ? 0.05 : 0.15), -1, 1);
   if (e.kind === 'shot' && e.who === 0 && e.fin === 'floater') touch = clamp(touch - 0.1, -1, 1);
@@ -1069,7 +1104,8 @@ function answerOf(card, st){
 
    ROUND TWO (2026-12-26), a read on every card:
    THE SCREEN ON YOU (st.pick, about half the stops). Their big comes up and
-   sets it beside you. Your bench says what the man with the ball wants, and
+   sets it beside you. What the man with the ball wants (st.pick.wants) is in how he
+   carries it (possession-ui.js, carryOf), never in words before you go, and
    where your feet go is the answer: in front of the screen is over it, behind
    it is under it, and standing on it is a switch, so the big who set it is
    yours now. Each has a right night and a price (pickPlay).

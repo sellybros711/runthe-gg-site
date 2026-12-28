@@ -4,23 +4,23 @@
  *
  * `hub` is what main.js lends. What changes is read through it each time and never kept: the night (`hub.S`), its map (`hub.ctx`), the pub
  * (`hub.bar`), whether the home is up (`hub.homeOn`) and whether a card holds the clock (`hub.paused`). */
-import { CONFIG } from './config.js?v=100';
-import { canPlace, canHang, canSpot, placeOf } from './map.js?v=60';
-import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes } from './sim.js?v=118';
-import { wearOpts } from './render.js?v=173';
+import { CONFIG } from './config.js?v=101';
+import { canPlace, canHang, canSpot, placeOf } from './map.js?v=61';
+import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes } from './sim.js?v=119';
+import { wearOpts } from './render.js?v=174';
 import { seasonWear } from './people.js?v=58';
-import { seasonOf } from './street.js?v=101';
-import { loadNew } from './room.js?v=117';
+import { seasonOf } from './street.js?v=102';
+import { loadNew } from './room.js?v=118';
 import { late } from './late.js?v=3';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
-const { tomorrowOf } = await late('./tomorrow.js?v=64');
+const { tomorrowOf } = await late('./tomorrow.js?v=65');
 const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await late('./icons.js?v=34');
 const { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } = await late('./juice.js?v=1');
-const { makeBot } = await late('./bot.js?v=118');
-const { GUIDE } = await late('./guide.js?v=17');
+const { makeBot } = await late('./bot.js?v=119');
+const { GUIDE } = await late('./guide.js?v=18');
 const { PLAY_CSS } = await late('./playstyle.js?v=20');
-const LIVING = await late('./living.js?v=25');
-const TOUCH = await late('./touch.js?v=18');
+const LIVING = await late('./living.js?v=26');
+const TOUCH = await late('./touch.js?v=19');
 /* the old bar of station buttons, for whoever has its switch on (the menu). Off, it is never asked for. On, it is here before the pub is */
 const RAIL_KEY = 'rtb-stations', loadRail = () => late('./rail.js?v=1');
 const wantsRail = () => { try { return localStorage.getItem(RAIL_KEY) === '1'; } catch (_) { return false; } };
@@ -162,7 +162,7 @@ function act(id) {
   if (w.k && t) learn(kindOf(t));
   if (id === 'till') { askTill(); return; }
   /* the test corner: the page it is made on after hours, and one line while you serve */
-  if (id === 'corner') { if (hub.S.phase === 'after') { labp.open(); deco.show('originals'); } else { const [x, y] = renderer.jarAt; floatAt(x, y, 2.2, labp.line() || 'Nothing on the go. Come back after close.', 'say'); } return; }
+  if (id === 'corner') { if (hub.S.phase === 'after') { labp.open(); deco.show('originals'); } else { const [x, y] = renderer.jarAt; floatAt(x, y, 2.2, labp.line() || 'No drink in the works. Come back after close.', 'say'); } return; }
   if (id === 'bell') { if (crew.ring()) buzz(8); else sound.ding(); return; }
   if (w.go) { command(hub.S, 'then', 'p', w.go[1], 'glass'); return; }
   if (t && t.seat != null) { command(hub.S, 'then', 'm', w.seat != null ? w.seat : t.seat); return; }
@@ -671,7 +671,7 @@ function drawHud() {
   $('stars').textContent = st.toFixed(1); fitTop();
   const g = goalOf(hub.S, hub.ctx);
   const gt = deco.open ? deco.hint() : vis && vis.phase === 'in' ? CONFIG.story.cast[vis.who].name + ' just walked in.' : g.text;
-  if (gt !== lastGoal) { lastGoal = gt; const el = $('goalText'), m = after && /^(.*\S) ((?:It is|They are|Go) (?:in|to) \w+\.)$/.exec(gt), sp = document.createElement('span'); sp.textContent = m ? m[1] + ' ' : gt; if (m) { const w = document.createElement('small'); w.textContent = m[2]; sp.appendChild(w); } el.replaceChildren(...(gt ? [sp] : [])); el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 200); }
+  if (gt !== lastGoal) { lastGoal = gt; const el = $('goalText'), m = after && /^(.*\S) ((?:It's|They're|Go) (?:in|to) \w+\.)$/.exec(gt), sp = document.createElement('span'); sp.textContent = m ? m[1] + ' ' : gt; if (m) { const w = document.createElement('small'); w.textContent = m[2]; sp.appendChild(w); } el.replaceChildren(...(gt ? [sp] : [])); el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 200); }
   /* THE WORDS ARE FOR LEARNING. From a pub's fifth night the room's light does it, and the line comes when you have stood still a while with
      something to do, or tap the ? */
   { const quiet = hub.S.no > LEARN && (hub.S.phase === 'open' || inService()) && !railOn(), t = performance.now();
@@ -714,7 +714,7 @@ function drawHud() {
       card.dataset.k = rk;
       card.innerHTML = rec ? '<b class="rcT">' + d.name + '</b>' + rec.map(r => { const k = share(r);
         return '<span class="' + (k >= 0.85 ? 'done' : k > 0 ? 'now' : '') + '">' + ingArt(CONFIG, r.ing) + CONFIG.ingredients[r.ing].name + ' <b>' + r.n + '</b><u style="width:' + Math.round(k * 100) + '%"></u></span>'; }).join('')
-        + extra.map(a => '<span class="bad">' + ingArt(CONFIG, a[0]) + CONFIG.ingredients[a[0]].name + ' is not in it</span>').join('') : '';
+        + extra.map(a => '<span class="bad">' + ingArt(CONFIG, a[0]) + CONFIG.ingredients[a[0]].name + ' isn\'t in it</span>').join('') : '';
       card.style.display = rec ? '' : 'none';
     }
     /* THE WELL: everything on hand at this station. You pick, then hold. */
@@ -727,7 +727,7 @@ function drawHud() {
     const how = d.how === 'shake' ? 'Shake and serve' : d.how === 'stir' ? 'Stir and serve' : 'Serve';
     const mb = $('mixBtn'); mb.style.display = rec ? '' : 'none'; mb.textContent = how; mb.classList.toggle('off', !P.stage || P.pouring); mb.classList.toggle('hot', !!rec && P.stage > 0 && !nextIng(CONFIG, d, P.parts) && !P.pouring);
     $('hold').classList.toggle('off', noGlass || (!!rec && !selIng));
-    $('pourHint').innerHTML = noGlass ? 'No clean ' + CONFIG.glasses.racks[g].name + '. Hit the washer.'
+    $('pourHint').innerHTML = noGlass ? 'No clean ' + CONFIG.glasses.racks[g].name + '. Run the washer.'
       : rec ? (selIng ? 'Hold to pour the ' + CONFIG.ingredients[selIng].name.toLowerCase() + '. Let go at its <i>line</i>.' : P.stage ? 'Pick the next ingredient, or serve it.' : 'Pick an ingredient. Follow the recipe.')
       : lines.length > 1 ? 'Pick a drink. Hold. Let go between the <i>green rings</i>.' : 'Hold. Let go between the <i>green rings</i>.';
     /* the tray, filling up */
@@ -769,12 +769,12 @@ function drawHud() {
     $('fightZone').style.left = ((0.5 - T.zone / 2) * 100) + '%'; $('fightZone').style.width = (T.zone * 100) + '%';
     $('fightPips').textContent = 'Hits ' + F.hits + ' of ' + T.hitsToWin + ' · Misses ' + F.misses + ' of ' + T.missesToLose;
     $('fightSwing').style.display = F.down ? 'none' : ''; $('fightEnd').style.display = F.down ? '' : 'none';
-    $('fightTitle').textContent = F.down ? 'They are down.' : 'Swing when the marker is in the green.';
+    $('fightTitle').textContent = F.down ? 'They\'re down.' : 'Swing when the marker is in the green.';
   }
   /* a drink for you: the button, and the room blurring as you go */
   const meSt = stageOf(CONFIG, hub.S.me.buzz), serving2 = hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
   $('meBtn').style.display = serving2 && !renderer.povShown() ? '' : 'none';
-  $('meBtn').innerHTML = 'Have one <small>' + money(CONFIG.me.cost) + (meSt === 'chatty' || meSt === 'loud' ? ' · good company' : meSt === 'sloppy' || meSt === 'done' ? ' · you are sloppy' : '') + '</small>';
+  $('meBtn').innerHTML = 'Have one <small>' + money(CONFIG.me.cost) + (meSt === 'chatty' || meSt === 'loud' ? ' · good company' : meSt === 'sloppy' || meSt === 'done' ? ' · you\'re sloppy' : '') + '</small>';
   const blur = { fresh: 0, chatty: 0, loud: 0.8, sloppy: 2, done: 3.5 }[meSt];
   $('view').style.filter = blur ? 'blur(' + blur + 'px)' : '';
 
@@ -798,11 +798,11 @@ function drawHud() {
     const lk = snap.levelKey(lvPick, top ? lv : lv + 1, hub.S.layout.styles);
     card.dataset.pad = 'lv:' + lvPick; padPic(lk);
     $('padMore').innerHTML = '<div class="lvRow"><span><small>Now</small><b>Level ' + lv + '</b><i>' + tn.name + '</i><em>+' + pct(lv) + '%</em></span>'
-      + (top ? '<span class="nx"><small>Top</small><b>Legend</b><i>Nothing finer</i></span>' : '<u></u><span class="nx"><small>Next</small><b>Level ' + (lv + 1) + '</b><i>' + tx.name + '</i><em>+' + pct(lv + 1) + '%</em></span>') + '</div>'
+      + (top ? '<span class="nx"><small>Top</small><b>Legend</b><i>Doesn\'t get better</i></span>' : '<u></u><span class="nx"><small>Next</small><b>Level ' + (lv + 1) + '</b><i>' + tx.name + '</i><em>+' + pct(lv + 1) + '%</em></span>') + '</div>'
       + (block === 'chapter' ? checklist([{ ok: false, label: tx.name + ' opens in chapter ' + tx.chapter }]) : '');
     const stt = top ? 'done' : block ? 'lock' : cash >= cost ? 'buy' : 'cant';
     $('padPrice').outerHTML = '<em id="padPrice" class="price ' + stt + '">' + (stt === 'lock' ? SVG_LOCK : '') + '<span>' + (top ? 'Level ' + lv : money(cost)) + '</span></em>';
-    const b = $('buyBtn'); b.textContent = top ? 'As good as it gets' : block ? 'Not yet' : cash >= cost ? 'Upgrade for ' + money(cost) : 'Need ' + money(cost) + '. You have ' + money(cash) + '.';
+    const b = $('buyBtn'); b.textContent = top ? 'Maxed out' : block ? 'Not yet' : cash >= cost ? 'Upgrade for ' + money(cost) : 'Need ' + money(cost) + '. You have ' + money(cash) + '.';
     b.disabled = top || !!block || cash < cost; b.dataset.id = ''; b.dataset.lv = lvPick;
     card.classList.add('on');
   } else if (pad) {
@@ -839,7 +839,7 @@ function showResults() {
   $('resEb').textContent = dayName(CONFIG, r.no) + ' · Night ' + r.no + (r.event ? ' · ' + CONFIG.events[r.event].name : '');
   $('resTitle').textContent = r.goalMet ? 'Goal met' : 'Goal missed';
   $('results').classList.toggle('won', !!r.goalMet);
-  $('resLine').textContent = r.goalMet ? 'You earned the ' + money(r.bonus) + ' bonus.' : 'Short by ' + money(r.goal - r.take) + '. Tomorrow is another night.';
+  $('resLine').textContent = r.goalMet ? 'You got the ' + money(r.bonus) + ' bonus.' : 'You were ' + money(r.goal - r.take) + ' short. You\'ll get it tomorrow.';
   /* the take against the goal, and the stars the guests gave */
   const full = Math.floor(r.stars), half = r.stars - full >= 0.5;
   $('resHero').innerHTML = '<div class="hero"><div class="big"><small>Tonight\'s take</small><b>' + money(r.take) + '</b>' +
@@ -853,8 +853,8 @@ function showResults() {
   ];
   const more = [
     ...(r.rivalPull ? [[CONFIG.rival.name + ' kept', Math.round(r.rivalPull * 100) + '% of your crowd']] : []), ...(r.food ? [['Plates of food', r.food]] : []),
-    ...(r.kicked ? [['Trouble walked out', r.kicked]] : []), ...(r.brawls ? [['Brawls', r.brawls]] : []),
-    ...(r.fightsWon || r.fightsLost ? [['Fights won and lost', r.fightsWon + ' and ' + r.fightsLost]] : []), ...(r.myDrinks ? [['Your own drinks', r.myDrinks]] : []), ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned],
+    ...(r.kicked ? [['Troublemakers kicked out', r.kicked]] : []), ...(r.brawls ? [['Brawls', r.brawls]] : []),
+    ...(r.fightsWon || r.fightsLost ? [['Fights won and lost', r.fightsWon + ' and ' + r.fightsLost]] : []), ...(r.myDrinks ? [['Drinks you had', r.myDrinks]] : []), ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned],
   ];
   /* CHEERS: the goal and the night's two asks */
   const lines = [{ text: 'Hit ' + money(r.goal), ok: r.goalMet }, ...r.asks];
@@ -864,13 +864,13 @@ function showResults() {
     '<small>' + chapterLabel(CONFIG, hub.S.chap) + '. ' + cl.cheers + ' of ' + nx.unlock.cheers + ' cheers. ' + cl.nights + ' of ' + nx.unlock.nightsIn + ' nights.</small>';
   /* the queue you lost: guests the pub had no seat for */
   const lost = $('resLost'); lost.hidden = !r.turned;
-  if (r.turned) lost.textContent = r.turned + (r.turned === 1 ? ' guest' : ' guests') + ' walked on. No seat for them.';
+  if (r.turned) lost.textContent = r.turned + (r.turned === 1 ? ' guest' : ' guests') + ' left. You had no free seats.';
   $('resCheers').insertAdjacentHTML('beforeend', '<button id="resChap"><span>See what ' + (nx.season ? nx.name : 'Chapter ' + nx.n) + ' needs</span><b>›</b></button>');
   $('resChap').addEventListener('click', showChap);
   $('resRows').innerHTML = rows.map(([k, v]) => '<span>' + k + '</span><b>' + v + '</b>').join('');
   $('resMoreRows').innerHTML = more.map(([k, v]) => '<span>' + k + '</span><b>' + v + '</b>').join('');
   /* who played, what they cost and what they brought in */
-  const sh = r.show, shown = sh ? '<div class="feat gigCard"><i class="fi">♪</i><div><b>' + CONFIG.acts.who[sh.id].name + ' played</b><span>' + (sh.house ? 'Paid ' + money(sh.wage) : 'Booked for ' + money(CONFIG.events[sh.id].cost)) + '. The room tipped ' + money(sh.tips) + ' more for it.' + (sh.photo ? ' ' + sh.n + ' nights in, and their photo is on the wall.' : '') + '</span></div></div>' : '';
+  const sh = r.show, shown = sh ? '<div class="feat gigCard"><i class="fi">♪</i><div><b>' + CONFIG.acts.who[sh.id].name + ' played</b><span>' + (sh.house ? 'Paid ' + money(sh.wage) : 'Booked for ' + money(CONFIG.events[sh.id].cost)) + '. Guests tipped ' + money(sh.tips) + ' more.' + (sh.photo ? ' ' + sh.n + ' nights in, and their photo is on the wall.' : '') + '</span></div></div>' : '';
   $('resFeats').innerHTML = shown + (r.feats || []).map(id => {
     const f = CONFIG.feats[id];
     return '<div class="feat"><i class="fi">★</i><div><b>' + f.name + '</b><span>' + f.text + ' Unlocked: ' + unlockOf(id) + '.</span></div></div>';
@@ -921,7 +921,7 @@ const coasterName = (c) => c.kind === 'drink' ? CONFIG.drinks[c.of].name : c.kin
 function paintMet(r) {
   const rows = (r.met || []).filter(m => m.now > m.was).map(m => {
     const h0 = heartsOf(CONFIG, m.was), h1 = heartsOf(CONFIG, m.now), up = h1 > h0, left = toNextHeart(CONFIG, m.now);
-    return '<div class="metRow' + (up ? ' up' : '') + '"><span class="cPic">' + facePic(m.id) + '</span><span><b>' + REGS.list[m.id].name + '</b><small>' + (up ? gives(m.id, h1) : left && left <= visitMax(CONFIG) ? 'One good night from a new heart.' : 'Had a good night.') + '</small></span>' + hearts5(h1) + '</div>';
+    return '<div class="metRow' + (up ? ' up' : '') + '"><span class="cPic">' + facePic(m.id) + '</span><span><b>' + REGS.list[m.id].name + '</b><small>' + (up ? gives(m.id, h1) : left && left <= visitMax(CONFIG) ? 'One good night away from a new heart.' : 'Had a good night.') + '</small></span>' + hearts5(h1) + '</div>';
   });
   const won = r.coasters || [];
   $('resMet').innerHTML = (rows.length ? '<h4>Your regulars</h4>' : '') + rows.join('') +
@@ -932,11 +932,11 @@ const WX_IC = { clear: '<svg viewBox="0 0 24 24"><path d="M15.5 3.500a8.700 8.70
 const WX_TOM = { clear: 'A clear night', rain: 'Rain', snow: 'Snow' };
 function paintTomorrow() {
   const T = tomorrowOf(CONFIG, hub.bar, hub.S), el = $('resTom'), ev = T.big && CONFIG.events[T.big];
-  const note = (d) => d.near ? 'Close to heart\u00a0' + d.near : d.hearts >= REGS.hearts.length ? 'An old friend' : hub.S.regs[d.id] ? 'Due in' : 'A new face';
+  const note = (d) => d.near ? 'Close to heart\u00a0' + d.near : d.hearts >= REGS.hearts.length ? 'An old friend' : hub.S.regs[d.id] ? 'Coming in' : 'A new face';
   el.innerHTML = '<div class="tomTop"><i>' + WX_IC[T.weather] + '</i><span><small>Tomorrow</small><b>' + T.day + '</b></span></div>' +
     '<div class="tomTags"><i>' + T.crowd + '</i><i>' + WX_TOM[T.weather] + '</i>' + (T.rent ? '<i>Rent is due</i>' : '') + '</div>' +
     (ev ? '<div class="tomBig">' + coasterArt(CONFIG, { kind: 'night', of: T.big }) + '<span><b>' + ev.name + '</b><small>' + ev.blurb + '</small></span></div>'
-      : T.short ? '<div class="tomBig short">' + coasterArt(CONFIG, { kind: 'night', of: T.short.id }) + '<span><b>' + T.short.name + ' could be tomorrow</b><small>It still needs ' + T.short.needs.map(n => n.charAt(0).toLowerCase() + n.slice(1)).join(', ') + '.</small></span></div>'
+      : T.short ? '<div class="tomBig short">' + coasterArt(CONFIG, { kind: 'night', of: T.short.id }) + '<span><b>' + T.short.name + ' could be tomorrow</b><small>You still need ' + T.short.needs.map(n => n.charAt(0).toLowerCase() + n.slice(1)).join(', ') + '.</small></span></div>'
       : T.book.length ? '<div class="tomBook">You can book ' + T.book.filter(id => !hub.S.act || hub.S.act.id !== id).map(id => CONFIG.events[id].name).join(', ').replace(/, ([^,]*)$/, ' or $1') + ' in the shop.</div>' : '') +
     (T.due.length ? '<div class="tomDue">' + T.due.map(d => '<div class="due' + (d.near ? ' near' : '') + '"><span class="cPic">' + facePic(d.id, hub.S.no + 1) + '</span><b>' + d.name + '</b>' + hearts5(d.hearts) + '<small>' + (d.friend ? 'With a friend' : note(d)) + '</small></div>').join('') + '</div>' : '') +
     '<button id="resBook" class="lnk"><span>See all your regulars</span><b>›</b></button>';
@@ -955,7 +955,7 @@ function showBook(pg, from) {
 function hideBook() { $('book').classList.remove('on'); $('scrim').classList.remove('on'); hub.paused = false; }
 /* what is on its pages is its own file (book.js), asked for with the Staff page a little after the pub is up */
 let bookIn = null, bookComing = null;
-const loadBook = () => (bookComing = bookComing || late('./book.js?v=47').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive }); if ($('book').classList.contains('on')) paintBook(); }));
+const loadBook = () => (bookComing = bookComing || late('./book.js?v=48').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive }); if ($('book').classList.contains('on')) paintBook(); }));
 function paintBook() { if (bookIn) bookIn.paint(); else loadBook(); }
 $('bookTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-bk]'); if (b) { bookPage = b.dataset.bk; paintBook(); $('book').scrollTop = 0; } });
 $('bookList').addEventListener('click', (e) => { const b = e.target.closest('[data-co]'); if (!b) return; for (const x of $('bookList').querySelectorAll('.co.sel')) x.classList.remove('sel'); b.classList.add('sel'); $('coSay').textContent = bookIn.how(coasterOf(b.dataset.co)); });
@@ -1029,7 +1029,7 @@ function fxChips(c) {
   if (T.tips) out.push('<i class="' + (T.tips > 1 ? 'up' : 'down') + '">' + (T.tips > 1 ? 'Better' : 'Worse') + ' tips tomorrow</i>');
   if (T.patience) out.push('<i class="' + (T.patience > 1 ? 'up' : 'down') + '">' + (T.patience > 1 ? 'More' : 'Less') + ' patience tomorrow</i>');
   if (T.goal) out.push('<i>' + (T.goal > 1 ? 'Higher' : 'Lower') + ' goal tomorrow</i>');
-  if (c.later) out.push('<i>This comes back</i>');
+  if (c.later) out.push('<i>Comes back later</i>');
   if (c.rentUp) out.push('<i class="down">Rent +' + money(c.rentUp) + ' a week</i>');
   if (c.rival) out.push('<i class="' + (c.rival < 0 ? 'up' : 'down') + '">' + CONFIG.rival.name + (c.rival < 0 ? ' loses ground' : ' gains ground') + '</i>');
   if (c.late) out.push('<i class="down">A late fee</i>');
@@ -1252,9 +1252,9 @@ soundBtn.addEventListener('click', () => { sound.setMuted(!sound.muted); soundLa
 $('howBtn').addEventListener('click', () => { $('menu').classList.remove('on'); const h = $('how'); h.hidden = false; requestAnimationFrame(() => h.classList.add('on')); });
 $('howClose').addEventListener('click', () => { $('how').classList.remove('on'); $('how').hidden = true; $('scrim').classList.remove('on'); hub.paused = false; });
 $('resetBtn').addEventListener('click', async () => {
-  if (!confirm('Start over from night one? Your pub and cash go back to the start.')) return;
+  if (!confirm('Start over from night one? You\'ll lose your pub and your cash.')) return;
   const b = await hub.store.reset();
-  if (!b) { paintAcct('Could not reach your account. Try again in a minute.'); return; }
+  if (!b) { paintAcct('Couldn\'t reach your account. Try again in a minute.'); return; }
   hub.bar = b; begin(); hub.paused = false; closeCards(); paintAcct();
   /* starting over is a first night again: from the home screen, the opening plays on Play */
   if (hub.homeOn) { try { localStorage.removeItem(SEEN_KEY); } catch (_) {} paintHome(); } else { hub.movieShown++; startMovie(); }
@@ -1290,7 +1290,7 @@ function christen() {
 }
 /* ORIGINALS (labpage.js): the drinks the pub makes up. Here before the first look inside for a pub that has one, and with the shop for the rest */
 let labp = null, labpComing = null;
-const loadLab = () => (labpComing = labpComing || hub.needLab({ lab: 1 }).then(() => late('./labpage.js?v=1')).then((M) => { labp = M.createLabpage({ get S() { return hub.S; }, $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint: hub.tint, over, an, KIND_WORD, calm: isCalm, render: () => deco.render(), named: () => { hub.showOwn(hub.ctx.cfg.base && hub.ctx.cfg.drinks); christen(); nameDrinks(); },
+const loadLab = () => (labpComing = labpComing || hub.needLab({ lab: 1 }).then(() => late('./labpage.js?v=3')).then((M) => { labp = M.createLabpage({ get S() { return hub.S; }, $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint: hub.tint, over, an, KIND_WORD, calm: isCalm, render: () => deco.render(), named: () => { hub.showOwn(hub.ctx.cfg.base && hub.ctx.cfg.drinks); christen(); nameDrinks(); },
   closeShop: () => deco.close(), openShop: () => { if (hub.S.phase === 'after') deco.show('originals'); }, jarAt() { const [x, y] = renderer.jarAt; renderer.project(x, y, 1.1, jarPt); jarPt.x = Math.max(24, Math.min(innerWidth - 24, jarPt.x)); jarPt.y = Math.max(80, Math.min(innerHeight - 40, jarPt.y)); return jarPt; } }); if (deco.open) deco.render(); }));
 const jarPt = { x: 0, y: 0 };
 const deco = (() => {
@@ -1319,7 +1319,7 @@ const deco = (() => {
     wall: TI('<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 16l5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="8.5" r="1.4"/>'),
     look: TI('<path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-.5 2-2 3-4 3s-3.5-1-4-3z"/>'),
   };
-  const TITLES = { build: 'Build', levels: 'Levels', staff: 'Your staff', events: 'This week', menu: 'The menu', originals: 'Our own', seats: 'Seats', floor: 'Decor', back: 'The back wall', wall: 'Walls', look: 'The look' };
+  const TITLES = { build: 'Build', levels: 'Levels', staff: 'Your staff', events: 'This week', menu: 'Menu', originals: 'Originals', seats: 'Seats', floor: 'Decor', back: 'Back wall', wall: 'Walls', look: 'Style' };
   tabs.innerHTML = TABS.map(([k, n, pages]) => '<button data-top="' + k + '" data-tab="' + pages[0] + '">' + TAB_ICON[k] + '<span>' + n + '</span><b></b></button>').join('');
   /* a tab opens on the page it was last left at */
   const lastPage = {};
@@ -1356,7 +1356,7 @@ const deco = (() => {
   function vibeMeter() {
     const v = vibeProfile(CONFIG, hub.S.built, hub.S.layout);
     const nm = CONFIG.vibes.names[v.top].toLowerCase();
-    return '<div class="vibe"><p>Your pub reads as ' + an(nm).slice(0, -nm.length) + '<b>' + nm + '</b>. It draws ' + DRAWS[v.top] + '.</p>' +
+    return '<div class="vibe"><p>Your pub feels like ' + an(nm).slice(0, -nm.length) + '<b>' + nm + '</b>. It brings in ' + DRAWS[v.top] + '.</p>' +
       '<div class="vbar">' + Object.keys(CONFIG.vibes.names).map(t => '<i style="width:' + (v.share[t] * 100).toFixed(1) + '%;background:' + VCOL[t] + '"></i>').join('') + '</div>' +
       '<div class="vkey">' + Object.keys(CONFIG.vibes.names).map(t => '<span style="--c:' + VCOL[t] + '">' + VSHORT[t] + ' ' + Math.round(v.share[t] * 100) + '%</span>').join('') + '</div></div>';
   }
@@ -1365,20 +1365,20 @@ const deco = (() => {
      pub is up, or by whoever needs it first */
   const portrait = (look, opts, cls) => '<img class="snapImg ' + (cls || '') + '" alt="" data-snap="' + snap.personKey(look, opts) + '">';
   let staff = null, staffComing = null;
-  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=47').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
+  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=48').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
   /* YOU, and THE WARDROBE under it (wardrobe.js, the same one the home's Look panel has). Both are kept and put back each time the page is drawn, and your
      picture changes only once the new one is made, so nothing on the page goes blank when you put something on. */
   let rack = null, rackComing = null;
   const you = document.createElement('div'), youKey = () => snap.personKey(ME_LOOK, wearOpts(CONFIG, hub.S.layout.me));
-  you.className = 'youCard'; you.innerHTML = '<img class="snapImg youPic" alt=""><span><small>Behind the bar</small><b>You</b><small>Change what you wear. Guests see it.</small></span>';
+  you.className = 'youCard'; you.innerHTML = '<img class="snapImg youPic" alt=""><span><small>Behind the bar</small><b>You</b><small>Pick what to wear. Your guests will see it.</small></span>';
   const youPic = async () => { const k = youKey(), im = you.firstChild; if (im.dataset.snap === k) return; await snap.ready([k]); const u = snap.get(k); if (!u || k !== youKey()) return; const n = new Image(); n.src = u; await n.decode().catch(() => {}); im.src = u; im.dataset.snap = k; im.classList.add('on'); };
   const loadRack = () => (rackComing = rackComing || Promise.all([hub.loadWard().then((w) => { const b = w.box('shop', { pill: pricePill }); return b.show('tops').then(() => { rack = b; }); }), youPic()]).then(() => { if (open && tab === 'look') render(); }));
   /* ---------------- the pieces to furnish with. Each one's own page is piece.js, asked for with the Staff page */
   let pages = null, pagesComing = null;
-  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=47').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
+  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=48').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
   /* ---------------- the menu. It is dressed for what the pub reads as each time it is come to */
   let board = null, boardComing = null;
-  const loadMenu = () => (boardComing = boardComing || late('./menu.js?v=12').then((M) => { board = M.createMenu({ get S() { return hub.S; }, CONFIG, sheet: el, money, money2, drinkIcon, KIND_WORD, VIBE_WORD, VIBE_COL: VCOL, DRAWS, an, chapLive, slot: () => '.' + hub.bar.seed, tick: () => sound.tick(), calm: isCalm, render, named: christen, ours: () => labp, goOurs: () => go('originals'), real: (d) => christened && christened.d === d ? christened.was.name : CONFIG.drinks[d].name, build: (id) => { go('build'); const r = list.querySelector('[data-up="' + id + '"]'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('hit'); } } }); const now = open && groupOfTab(tab)[0] === 'menu'; board.dress(!now); if (now) render(); }));
+  const loadMenu = () => (boardComing = boardComing || late('./menu.js?v=14').then((M) => { board = M.createMenu({ get S() { return hub.S; }, CONFIG, sheet: el, money, money2, drinkIcon, KIND_WORD, VIBE_WORD, VIBE_COL: VCOL, DRAWS, an, chapLive, slot: () => '.' + hub.bar.seed, tick: () => sound.tick(), calm: isCalm, render, named: christen, ours: () => labp, goOurs: () => go('originals'), real: (d) => christened && christened.d === d ? christened.was.name : CONFIG.drinks[d].name, build: (id) => { go('build'); const r = list.querySelector('[data-up="' + id + '"]'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('hit'); } } }); const now = open && groupOfTab(tab)[0] === 'menu'; board.dress(!now); if (now) render(); }));
   const dress = (t) => { if (board && groupOfTab(t)[0] === 'menu') { board.dress(); list.scrollTop = 0; } };
   const lvPic = (d) => d.seats && !d.styles ? pieceLevel(hub.S.layout, 'tables') : 1;
   const itemPic = (id, fin, cls) => '<img class="snapImg' + (cls ? ' ' + cls : '') + '" alt="" data-snap="i:' + id + ':' + lvPic(CONFIG.items[id]) + (fin ? ':' + fin : '') + '">';
@@ -1386,7 +1386,7 @@ const deco = (() => {
   /* why it cannot be bought yet, or nothing */
   const lockOf = (id) => { const d = CONFIG.items[id]; return isAway(hub.S.layout, id) || itemUnlocked(hub.S, CONFIG, id) ? '' : d.unlock ? 'Locked. ' + CONFIG.feats[d.unlock].text : (d.chapter || 1) > hub.S.chapter ? 'Opens in Chapter ' + d.chapter + '.' : d.wait || 'Not yet.'; };
   /* what it does, in a few words. Every number in it is the game's own */
-  const doesOf = (id) => { const d = CONFIG.items[id]; return (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + (d.blurb ? d.blurb + ' ' : '') + (CONFIG.fun.spots[id] && !d.seats ? 'Guests take a drink to it. ' : CONFIG.games[id] ? 'Some stay for one more. ' : ''); };
+  const doesOf = (id) => { const d = CONFIG.items[id]; return (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + (d.blurb ? d.blurb + ' ' : '') + (CONFIG.fun.spots[id] && !d.seats ? 'Guests hang out here with a drink. ' : CONFIG.games[id] ? 'Some guests stay for one more. ' : ''); };
   function pieceCard(id) {
     const d = CONFIG.items[id], L = hub.S.layout, here = placed(id), full = d.max && here.length >= d.max, lock = here.length ? '' : lockOf(id), away = isAway(L, id);
     const fin = d.styles ? finishOf(d, here[0] || L.away.find(o => o.id === id)) : null, price = lock ? 'Locked' : full ? (d.styles ? 'Yours' : 'Placed') : away ? 'Yours' : d.cost ? money(d.cost) : 'Free';
@@ -1443,7 +1443,7 @@ const deco = (() => {
     } else if (tab === 'levels') {
       /* every piece you can upgrade (the owner, 2026-12-09: "upgrade everything in their bar"): its level, what it does, the price */
       const U = CONFIG.upgrade;
-      out.push('<p class="note">Each level makes the piece a little better, and you see it change in the room.</p>');
+      out.push('<p class="note">Every level makes it better. You\'ll see it change in the room.</p>');
       for (const id in U.pieces) {
         const d = U.pieces[id]; if (d.needs && !hub.S.built[d.needs]) continue;
         if (!lvAt(id)) continue;
@@ -1470,10 +1470,10 @@ const deco = (() => {
       out.push('<div class="weekline">Rent is ' + money(rentNow) + ', every ' + CONFIG.week.days[CONFIG.rent.day] + '. ' + (dueIn === 0 ? 'Due tomorrow night.' : 'Due in ' + (dueIn + 1) + ' nights.') + '</div>');
       if (hub.bar.flags.rivalOpen || hub.S.flags.rivalOpen) {
         const rv = hub.bar.rival, mine = hub.S.result ? hub.S.result.rep : hub.bar.rep;
-        out.push('<div class="weekline">' + CONFIG.rival.name + ' is across the street. Their rep ' + rv.rep.toFixed(1) + ', yours ' + mine.toFixed(1) + '. They keep ' + Math.round(rv.pull * 100) + '% of your crowd. ' + (mine >= rv.rep ? 'You are winning people back.' : 'They are winning.') + '</div>');
+        out.push('<div class="weekline">' + CONFIG.rival.name + ' is across the street. Their rep is ' + rv.rep.toFixed(1) + '. Yours is ' + mine.toFixed(1) + '. They take ' + Math.round(rv.pull * 100) + '% of your crowd. ' + (mine >= rv.rep ? 'You\'re winning people back.' : 'They\'re winning.') + '</div>');
       }
       out.push('<h4>Tomorrow is ' + dayName(CONFIG, tm) + '</h4>');
-      { const due = dueOn(CONFIG, tm, hub.S.regs); if (due.length) out.push('<div class="weekline">Due in: ' + due.map(d => REGS.list[d.id].name + (d.friend ? ' and a friend' : '')).join(', ') + '.</div>'); }
+      { const due = dueOn(CONFIG, tm, hub.S.regs); if (due.length) out.push('<div class="weekline">Coming in: ' + due.map(d => REGS.list[d.id].name + (d.friend ? ' and a friend' : '')).join(', ') + '.</div>'); }
       { const off = actOff(CONFIG, hub.S.act, hub.S.layout, dayOf(tm), big || hub.S.booking), who = hub.S.act && CONFIG.acts.who[hub.S.act.id], w = who && who.name; if (hub.S.act && !off) out.push('<div class="weekline">' + w + (who.many ? ' play' : ' plays') + ' tomorrow. ' + money(hub.S.act.wage) + ' for the night.</div>'); else if (off === 'event') out.push('<div class="weekline">' + w + (who.many ? ' have' : ' has') + ' the night off, unpaid.</div>'); }
       if (big) out.push(row(CONFIG.events[big].name, 'A big night. ' + CONFIG.events[big].blurb, 'Coming', '', true));
       for (const e of eventsFor(CONFIG, info, tm)) {
@@ -1586,7 +1586,7 @@ const deco = (() => {
     } else if (m.kind === 'stand') {
       /* a big piece: the spots it can take. What stands in one goes in the back room, or takes this one's place */
       const spots = map.spots.filter(s => !canSpot(map, CONFIG, m.id, s.id)), from = m.uid && hub.S.layout.items.find(o => o.uid === m.uid);
-      $('placeText').textContent = m.uid ? 'Tap where it should stand.' : spots.some(s => hub.S.layout.items.some(o => o.spot === s.id)) ? 'Tap a spot. What is there now goes in the back room, and stays yours.' : spots.length > 1 ? 'Tap a spot.' : !hub.S.layout.wide && d.spot === 'back' && hub.S.built.jukebox ? 'Tap the spot. The jukebox moves along.' : 'Tap the spot.';
+      $('placeText').textContent = m.uid ? 'Tap where you want it.' : spots.some(s => hub.S.layout.items.some(o => o.spot === s.id)) ? 'Tap a spot. What\'s there now goes to the back room. It\'s still yours.' : spots.length > 1 ? 'Tap a spot.' : !hub.S.layout.wide && d.spot === 'back' && hub.S.built.jukebox ? 'Tap the spot. The jukebox moves along.' : 'Tap the spot.';
       $('placeOk').style.display = 'none'; $('placeTurn').style.display = 'none';
       for (const s of spots) {
         const o = hub.S.layout.items.find(q => q.spot === s.id); if (from && from.spot === s.id) continue;
@@ -1627,7 +1627,7 @@ const deco = (() => {
       for (const id of upgradeList(CONFIG)) { const u = CONFIG.economy.upgrades[id]; if (!pads[id] || hub.S.built[id] || (u.chapter || 1) > hub.S.chapter || c < u.cost) continue; if (u.unlock && needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, hub.S.no, hub.S.built, hub.S.hires, hub.S.layout, hub.S.chapter, chapLive(), hub.S.flags)).some(x => !x.ok)) continue; can.build++; }
       for (const id in CONFIG.upgrade.pieces) { const d = CONFIG.upgrade.pieces[id]; if ((d.needs && !hub.S.built[d.needs]) || !lvAt(id) || levelBlock(CONFIG, hub.S.layout, hub.S.built, hub.S.chapter, id)) continue; if (c >= levelCost(CONFIG, id, pieceLevel(hub.S.layout, id))) can.levels++; }
       for (const b of tabs.children) { const n = can[b.dataset.top] || '', e = b.lastChild; if (e.textContent !== String(n)) { e.textContent = n; b.setAttribute('aria-label', b.children[1].textContent + (n && '. ' + n + ' you can buy')); } }
-      { const b = tabs.querySelector('[data-top="menu"]'), w = !!labp && labp.waits(); if (b.classList.contains('due') !== w) { b.classList.toggle('due', w); b.setAttribute('aria-label', 'Menu' + (w ? '. A drink of yours is waiting' : '')); } }
+      { const b = tabs.querySelector('[data-top="menu"]'), w = !!labp && labp.waits(); if (b.classList.contains('due') !== w) { b.classList.toggle('due', w); b.setAttribute('aria-label', 'Menu' + (w ? '. Your drink needs you' : '')); } }
     },
     /* open the shop, on a page if one is named, and at a row if one is asked for */
     show(t, row) { lvPick = shopPick = null; loadNew(); hub.loadWard().then((w) => w.warm('tops', () => open)); if (t) { tab = t; lastPage[groupOfTab(t)[0]] = t; } dress(tab); open = true; mode = null; sel = null; el.classList.add('on'); document.body.classList.add('decorating'); render();
@@ -1667,7 +1667,7 @@ const deco = (() => {
         b.style.left = Math.round(pt.x) + 'px'; b.style.top = Math.round(pt.y) + 'px';
       }
     },
-    hint() { return mode ? (mode.kind === 'place' ? 'Tap the floor to place it.' : mode.kind === 'stand' ? 'Pick a spot.' : 'Pick a wall spot.') : tab === 'build' || tab === 'levels' ? 'Tap a row to see it in the room.' : 'Make it yours.'; },
+    hint() { return mode ? (mode.kind === 'place' ? 'Tap the floor to place it.' : mode.kind === 'stand' ? 'Pick a spot.' : 'Pick a wall spot.') : tab === 'build' || tab === 'levels' ? 'Tap one to see it in the room.' : 'Make it yours.'; },
     mode: () => mode,
     render,
     /* the hiring agent's list, opened by the agent reaching the bar */
@@ -1892,10 +1892,10 @@ function showChoose(fromMenu) {
   if (!c) { el.classList.remove('on'); return; }
   const line = (b) => 'Night ' + b.night + ' · ' + money(b.cash) + (b.name ? ' · ' + b.name : '');
   const signed = !!hub.auth();
-  $('choose').querySelector('h2').textContent = fromMenu ? 'An earlier bar' : 'Two bars found';
-  $('choose').querySelector('p').textContent = fromMenu ? 'This phone kept a pub that got further than this one.' : 'This phone has a pub your account does not. Which one do you keep?';
-  $('chooseBtns').innerHTML = '<button class="btn" data-keep="mine"><span>' + (fromMenu ? 'Bring it back' : 'Keep this phone\'s bar') + '</span><small>' + line(c.mine) + '</small></button>' +
-    '<button class="btn ghost" data-keep="server"><span>' + (fromMenu ? 'Keep the one I am playing' : signed ? 'Use my account\'s bar' : 'Keep the one I am playing') + '</span><small>' + line(c.server) + '</small></button>';
+  $('choose').querySelector('h2').textContent = fromMenu ? 'An earlier pub' : 'Two pubs found';
+  $('choose').querySelector('p').textContent = fromMenu ? 'This phone has an older pub that got further than this one.' : 'This phone has a pub your account doesn\'t. Which one do you want to keep?';
+  $('chooseBtns').innerHTML = '<button class="btn" data-keep="mine"><span>' + (fromMenu ? 'Bring it back' : 'Keep this phone\'s pub') + '</span><small>' + line(c.mine) + '</small></button>' +
+    '<button class="btn ghost" data-keep="server"><span>' + (fromMenu ? 'Keep the one I\'m playing' : signed ? 'Use my account\'s pub' : 'Keep the one I\'m playing') + '</span><small>' + line(c.server) + '</small></button>';
   endRest(); el.classList.add('on'); hub.paused = true;
 }
 $('olderBtn').addEventListener('click', () => { if (hub.store.offerOlder()) { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); showChoose(true); } });
@@ -1904,7 +1904,7 @@ $('chooseBtns').addEventListener('click', async (e) => {
   for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = true;
   await hub.needLab({ lab: 1 });   // either of them may have drinks of its own
   const got = await hub.store.choose(b.dataset.keep);
-  if (!got) { for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = false; paintAcct('Could not reach your account. Try again in a minute.'); return; }
+  if (!got) { for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = false; paintAcct('Couldn\'t reach your account. Try again in a minute.'); return; }
   $('choose').classList.remove('on'); hub.paused = false;
   hub.bar = got; begin(); restBack(); paintAcct();
 });

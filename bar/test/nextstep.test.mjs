@@ -41,7 +41,7 @@ test('a new pub is pointed at a stool first, and told what it has when it cannot
 
 /* the after hours tabs are the way into the shop: a step ends by naming the one it is bought in, in words play.js can set on their own line */
 const TAB = { pad: 'Build', expand: 'Build', glasses: 'Staff', hire: 'Staff', place: 'Furnish', hang: 'Furnish', level: 'Levels' };
-const names = (st) => { const m = /(?:It is in|They are in|Go to) (\w+)\.$/.exec(st.text); return m && m[1] === TAB[st.act]; };
+const names = (st) => { const m = /(?:It's in|They're in|Go to) (\w+)\.$/.exec(st.text); return m && m[1] === TAB[st.act]; };
 
 test('every step is one the game accepts, and following them meets what the chapters ask of money', () => {
   const bar = newBar(CONFIG, 6); bar.cash = 60000;
