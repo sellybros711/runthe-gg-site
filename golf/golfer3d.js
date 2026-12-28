@@ -27,6 +27,10 @@
   // MO is set only while menu() draws: the menu golfer (profileModel) at K cells a unit, camera EL degrees,
   // breathing phase, and only one item when only is 'hat', 'ew', 'club' or 'shoe'. Null draws the course golfer.
   let MO=null;
+  /* FINE is set only while fine() draws: the course golfer again, the same model and colours, at K cells a unit and only the rows asked
+     for, handed over as cells and not painted (the walk from behind him lights them itself, golf/putt/fig3d.js). Null everywhere else,
+     so no other picture changes by a pixel. */
+  let FINE=null;
   let ce=Math.cos(26*D2R), se=Math.sin(26*D2R);
   const setEl=d=>{ce=Math.cos(d*D2R);se=Math.sin(d*D2R)};
   const cam=p=>[p[0],-p[1]*ce+p[2]*se,p[1]*se+p[2]*ce], camv=cam;
@@ -2844,14 +2848,14 @@
           const cq=capsule(a,b,0.5,frR.m,{gloss:2,noCast:1}); tagEw(cq); parts.push(cq); } } } }
     const ONLY=MO?MO.only:''; if(ONLY){ const hatSet=new Set(parts.slice(M.parts.length));
       for(let i=parts.length-1;i>=0;i--){ const q=parts[i], keep=ONLY==='hat'?(hatSet.has(q)&&q.mat!=='hair'&&q.mat!=='skin'&&!(q.o&&q.o.item==='ew')):ONLY==='ew'?(q.o&&q.o.item==='ew'):ONLY==='club'?(q.o&&q.o.item==='club'):(ONLY==='top'||ONLY==='leg'||ONLY==='shirt'||ONLY==='pants')?(q.o&&q.o.item===ONLY&&q.mat!=='skin'&&q.mat!=='glove'&&q.mat.indexOf('x:#d8b04e')<0):(q.o&&q.o.item==='shoe'&&q.o.side===1); if(!keep) parts.splice(i,1); } }
-    const K=MO?MO.K:1; const s=new PQ.Sprite(GW*K,GH*K);
+    const K=MO?MO.K:FINE?FINE.K:1; const s=new PQ.Sprite(GW*K,GH*K);
     // each part's box on the screen, so a cell only tests the parts that can reach it
     for(const p of parts){ if(p.k==='e'){ const m=Math.max(...p.r); p.bb=[p.c[0]-m,p.c[1]-m,p.c[0]+m,p.c[1]+m]; }
       else if(p.k==='v') p.bb=p.bb2;
       else if(p.k==='f'){ p.bb=p.box?p.box.slice(0,4):[p.c[0]-p.R,p.c[1]-p.R,p.c[0]+p.R,p.c[1]+p.R];
         if(p.o.pts){ const q=p.o.pts.map(cam); p.bb=[Math.min(...q.map(v=>v[0])),Math.min(...q.map(v=>v[1])),Math.max(...q.map(v=>v[0])),Math.max(...q.map(v=>v[1]))]; } }
       else p.bb=[Math.min(p.a[0],p.b[0])-p.r,Math.min(p.a[1],p.b[1])-p.r,Math.max(p.a[0],p.b[0])+p.r,Math.max(p.a[1],p.b[1])+p.r]; }
-    for(let y=0;y<GH*K;y++){ const Y=(y+.5)/K-OY, row=parts.filter(p=>Y>=p.bb[1]&&Y<=p.bb[3]); if(!row.length) continue;
+    for(let y=FINE?FINE.y0:0,y9=FINE?Math.min(GH*K,FINE.y1):GH*K;y<y9;y++){ const Y=(y+.5)/K-OY, row=parts.filter(p=>Y>=p.bb[1]&&Y<=p.bb[3]); if(!row.length) continue;
      for(let x=0;x<GW*K;x++){ const X=(x+.5)/K-OX; let best=null,bp=null;
       for(const p of row){ if(p.k==='v'||X<p.bb[0]||X>p.bb[2]) continue; const h=p.k==='e'?hitE(p,X,Y):p.k==='f'?hitF(p,X,Y):hitC(p,X,Y); if(h&&(!best||h.D>best.D)){best=h;bp=p} }
       for(const p of row){ if(p.k!=='v'||X<p.bb[0]||X>p.bb[2]) continue; const h=hitV(p,X,Y,best?best.D:null); if(h&&(!best||h.D>best.D)){best=h;bp=p} }
@@ -2869,8 +2873,8 @@
         put(onFace(-3.9,4.9*sd),'blush',K,K,-(K>>1),0); }
       put(onFace(-4.9,0),'mouth',mw,mh,-(mw>>1),0); }
     else if(!MO&&!M.noFace) for(const sd of [1,-1]){ const e=add(hc,sc(lk,hr*0.93),sc(Lf,hr*0.36*sd),sc(hup,-hr*0.1));   // the course golfer, at one cell
-      put(e,'pupil'); put(add(e,sc(hup,-1)),'pupil'); put(add(e,sc(hup,1.9)),'brow'); }
-    if(!MO&&!M.noFace) for(const k of [-1,0,1]) put(add(hc,sc(lk,hr*0.9),sc(Lf,k),sc(hup,-hr*0.48)),'mouth');
+      put(e,'pupil',K,K); put(add(e,sc(hup,-1)),'pupil',K,K); put(add(e,sc(hup,1.9)),'brow',K,K); }
+    if(!MO&&!M.noFace) for(const k of [-1,0,1]) put(add(hc,sc(lk,hr*0.9),sc(Lf,k),sc(hup,-hr*0.48)),'mouth',K,K);
     const bc=cam(M.ball);
     const cv=document.createElement('canvas'); cv.width=GW*K; cv.height=GH*K; const ctx=cv.getContext('2d'); ctx.save(); ctx.scale(K,K);
     if(!ONLY){ ctx.fillStyle='rgba(0,0,0,.20)'; ctx.beginPath(); ctx.ellipse(OX+1,OY+.5,kind==='putt'?11:kind==='walk'?9:13,kind==='walk'?3.6:4.5,0,0,7); ctx.fill(); } ctx.restore();
@@ -2893,7 +2897,7 @@
       glove:ramp('#f7f8f5',{spread:.8}),hair:PQ.hairRamp(av.hairHex),sole:ramp('#e8e2d4'),polo:ramp(av.shirtHex),saddle:ramp(shoes)};
     const fixed={socket:mix(R.skin[3]||R.skin[2],'#141410',.55),pupil:av.pupilHex||mix(R.hair[0],'#1a1018',.6),brow:R.hair[0],mouth:av.mouthHex||mix(R.skin[1],'#7a2a34',.30),glint:'#fbfaf2',blush:mix(R.skin[2],'#e0586a',.22),lace:mix(ramp(shoes)[1],'#000000',.25)};
     const rc=new Map(), rampOf=h=>{ let r=rc.get(h); if(!r){ r=ramp(h); rc.set(h,r); } return r; };
-    const PK=Math.max(1,Math.round(K/2));
+    const PK=FINE?K:Math.max(1,Math.round(K/2));
     // THE MENU'S PATTERNS WRAP THE CLOTH. A cell is turned back into its point on the body, and the pattern is read
     // by the distance round the torso (its angle times its girth) and the height, so stripes run round the body and
     // down the sleeves rather than lying flat on the picture. PC is a pattern cell, in units.
@@ -2905,18 +2909,23 @@
     let dens=0; if(patFn&&MO){ let n=0; for(let y=20;y<44;y++) for(let x=10;x<34;x++){ n++; if(patFn(x,y)) dens++; } dens/=n; }
     const PC=dens>0&&dens<0.15?1.5:1.0, wrapAt=(x0,y0,z)=>{ const w=cam([(x0+.5)/K-OX,(y0+.5)/K-OY,z]), q=sub(w,M.tc);
       return [Math.max(0,Math.floor(22+Math.atan2(dot(q,M.T),dot(q,M.F))*7.4/PC)), Math.max(0,Math.floor(24+(33.6-w[1])/PC))]; };
-    s.paint(ctx,1,(c,x0,y0)=>{const m=c.m, x=Math.floor(x0/PK), y=Math.floor(y0/PK);
+    const colourOf=(c,x0,y0)=>{const m=c.m, x=Math.floor(x0/PK), y=Math.floor(y0/PK);
       if((m==='shirt'||m==='polo')&&patFn&&!(m==='shirt'&&top&&top!=='duckfloatie'&&top!=='cape')){ const uv=MO?wrapAt(x0,y0,c.z):[x,y], h=patFn(uv[0],uv[1]); if(h) return rampOf(h); }
       if(m==='plaid'){ const uv=MO?wrapAt(x0,y0,c.z):[x,y], a=(uv[0]%5===0), b=(uv[1]%5===0); return rampOf(a&&b?plaidC[2]:(a||b)?plaidC[1]:plaidC[0]); }
       if(m.startsWith('k:')){ const h=m.slice(2), uv=MO?wrapAt(x0,y0,c.z):[x,y]; return rampOf(uv[0]%2?h:pxShade(h,-18)); }   // knit, in ribs
       if(m==='legcheck'){ const a=x%4===0, b=y%4===0; return rampOf(lp.k?(a&&b?lp.k:a||b||x%4===1&&y%4===1?lp['2']:lp['1']):(a&&b?lp['4']:a||b?lp['2']:lp['1'])); }   // tartan and flannel, on the course
       if(m==='sock'){ const d=((x+y)%4===0)||(((x-y)%4+4)%4===0); return rampOf(d?(lp['4']||'#9a4436'):(y%5===0?(lp['5']||lp['3']):(lp['3']||'#ded3b4'))); }
-      if(R[m])return R[m]; if(fixed[m])return fixed[m]; if(m.startsWith('x:'))return rampOf(m.slice(2)); return '#ff00ff'});
+      if(R[m])return R[m]; if(fixed[m])return fixed[m]; if(m.startsWith('x:'))return rampOf(m.slice(2)); return '#ff00ff'};
+    if(FINE) return {s,colourOf,K,W:GW*K,H:GH*K,ball:[(bc[0]+OX)*K,(bc[1]+OY)*K],fig:(OY+2-Math.floor(cam(hc)[1]+OY-hr*HEADTOP))*K};
+    s.paint(ctx,1,colourOf);
     // the figure's height in cells, so the page can size it to the old sprite's figure
     // read off the head rather than the top pixel, so a tall hat never shrinks the golfer
     const y0=Math.floor(cam(hc)[1]+OY-hr*HEADTOP);
     return {cv,ball:[bc[0]+OX,bc[1]+OY],fig:OY+2-y0};
   }
+
+  /* one pose of the walk as cells, any aim (degrees round), K cells a unit, rows y0 to y1. s.g[y][x]: { m, n(), z, dt, gloss, bias, t } */
+  function fine(look,aimDeg,poseKey,K,y0,y1){ FINE={K,y0:y0||0,y1:y1||1e9}; try{ return draw(look,aimDeg,'walk',poseKey); } finally{ FINE=null; } }
 
   const KEYS={full:['A','B','D','C'],chip:['A','chipB','D','chipC'],putt:['pA','pB','pC'],walk:['w0','w1','w2','w3','w4','w5','w6','w7','ws']};   // ws (index 8) is standing still, for the roam
   const cache=new Map();
@@ -2998,5 +3007,5 @@
     s.paint(cv.getContext('2d'),1,c=>{ const h=c.m.slice(2); let r=rc.get(h); if(!r){ r=PQ.ramp(h); rc.set(h,r); } return r; });
     return {url:cv.toDataURL('image/png'),w:cv.width,h:cv.height}; }
   function cached(look,part){ return pcache.has(picKey(look,part)); }
-  window.RTT_G3D={API_VERSION:2, set, warm, draw, frame, has, warmAim, WALK_N, pic, cached};
+  window.RTT_G3D={API_VERSION:2, set, warm, draw, frame, has, warmAim, WALK_N, pic, cached, fine};
 })();

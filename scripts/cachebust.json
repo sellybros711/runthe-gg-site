@@ -3171,8 +3171,8 @@
       "sha": "260c8dc0bc33a527"
     },
     "putt/putt.js": {
-      "v": "163",
-      "sha": "31ae62e96e3a541e"
+      "v": "164",
+      "sha": "a305a0713d081730"
     },
     "putt/land.js": {
       "v": "37",
@@ -3183,16 +3183,20 @@
       "sha": "abcf8dec4cc4e243"
     },
     "putt/cam3d.js": {
-      "v": "9",
-      "sha": "0f826d0ad5706cdd"
+      "v": "10",
+      "sha": "b1461a3dd8661d3b"
     },
     "putt/kit3d.js": {
-      "v": "4",
-      "sha": "5fce343f162fda5c"
+      "v": "5",
+      "sha": "6e5be332665127e2"
     },
     "putt/kitw1.js": {
       "v": "1",
       "sha": "a7d65727c1be2244"
+    },
+    "putt/fig3d.js": {
+      "v": "1",
+      "sha": "1bd5abfe0bfb6d8b"
     },
     "putt/trip3d.js": {
       "v": "22",
@@ -3331,8 +3335,8 @@
       "sha": "ada21cf4617ec17e"
     },
     "putt/trail.js": {
-      "v": "86",
-      "sha": "6f1b3b10c6c7dbca"
+      "v": "87",
+      "sha": "c4450ae86ba656b2"
     },
     "putt/mapland.js": {
       "v": "29",
@@ -3343,8 +3347,8 @@
       "sha": "15443c6a084cc6bb"
     },
     "golfer3d.js": {
-      "v": "56",
-      "sha": "d4033100075f6485"
+      "v": "57",
+      "sha": "61f40ebc67e2f2fb"
     },
     "tracer3d.js": {
       "v": "2",
