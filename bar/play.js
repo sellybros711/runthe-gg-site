@@ -4,7 +4,7 @@
  *
  * `hub` is what main.js lends. What changes is read through it each time and never kept: the night (`hub.S`), its map (`hub.ctx`), the pub
  * (`hub.bar`), whether the home is up (`hub.homeOn`) and whether a card holds the clock (`hub.paused`). */
-import { CONFIG } from './config.js?v=101';
+import { CONFIG } from './config.js?v=103';
 import { canPlace, canHang, canSpot, placeOf } from './map.js?v=61';
 import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes } from './sim.js?v=119';
 import { wearOpts } from './render.js?v=174';
@@ -18,7 +18,7 @@ const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await l
 const { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } = await late('./juice.js?v=1');
 const { makeBot } = await late('./bot.js?v=119');
 const { GUIDE } = await late('./guide.js?v=18');
-const { PLAY_CSS } = await late('./playstyle.js?v=20');
+const { PLAY_CSS } = await late('./playstyle.js?v=22');
 const LIVING = await late('./living.js?v=26');
 const TOUCH = await late('./touch.js?v=19');
 /* the old bar of station buttons, for whoever has its switch on (the menu). Off, it is never asked for. On, it is here before the pub is */
@@ -336,6 +336,8 @@ function floatAt(x, y, h, text, cls) {
   const el = document.createElement('div'); el.className = 'float ' + (cls || ''); el.textContent = text;
   el.style.left = Math.round(Math.max(40, Math.min(innerWidth - 40, pt.x))) + 'px'; el.style.top = Math.round(pt.y) + 'px';
   over.appendChild(el); setTimeout(() => el.remove(), 2500);
+  /* a line somebody says is never cut off by the side of the screen */
+  if (cls === 'say') { const w = el.offsetWidth / 2 + 6; el.style.left = Math.round(Math.max(w, Math.min(innerWidth - w, pt.x))) + 'px'; }
 }
 
 const WX_SAY = { rain: 'Rain tonight', snow: 'Snow tonight' };
@@ -540,7 +542,7 @@ function drawOverlays() {
     spotEl.style.display = offScreen(pt) ? 'none' : '';
     place(spotEl, sp.x, sp.y, 1.1);
   } else spotEl.style.display = 'none';
-  spread();
+  spread(); if (bookIn) bookIn.listen(!pov && !rest && !hub.paused && !hub.homeOn);
   /* a serve or a tab that landed behind the pour view is shown as the room comes back, not lost */
   const due = !pov && fxLater.length ? fxLater.splice(0) : null;
   const nDue = due ? due.length : 0, fresh = hub.S.fx.filter(f => f.n > seen);
@@ -862,9 +864,9 @@ function showResults() {
   const cl = chapLive(), nx = nextChapter(CONFIG, hub.S.chap);
   $('resCheers').innerHTML = '<h4>' + r.cheers + (r.cheers === 1 ? ' cheer' : ' cheers') + ' tonight</h4>' + checklist(lines.map(l => ({ label: l.text, ok: l.ok }))) +
     '<small>' + chapterLabel(CONFIG, hub.S.chap) + '. ' + cl.cheers + ' of ' + nx.unlock.cheers + ' cheers. ' + cl.nights + ' of ' + nx.unlock.nightsIn + ' nights.</small>';
-  /* the queue you lost: guests the pub had no seat for */
-  const lost = $('resLost'); lost.hidden = !r.turned;
-  if (r.turned) lost.textContent = r.turned + (r.turned === 1 ? ' guest' : ' guests') + ' left. You had no free seats.';
+  /* the queue you lost: guests the pub had no seat for. And the price they grumbled about most, if they did (book.js) */
+  const lost = $('resLost'), dear = bookIn ? bookIn.worst() : ''; lost.hidden = !r.turned && !dear;
+  lost.textContent = (r.turned ? r.turned + (r.turned === 1 ? ' guest' : ' guests') + ' left. You had no free seats.' + (dear && '\n') : '') + dear;
   $('resCheers').insertAdjacentHTML('beforeend', '<button id="resChap"><span>See what ' + (nx.season ? nx.name : 'Chapter ' + nx.n) + ' needs</span><b>›</b></button>');
   $('resChap').addEventListener('click', showChap);
   $('resRows').innerHTML = rows.map(([k, v]) => '<span>' + k + '</span><b>' + v + '</b>').join('');
@@ -955,7 +957,8 @@ function showBook(pg, from) {
 function hideBook() { $('book').classList.remove('on'); $('scrim').classList.remove('on'); hub.paused = false; }
 /* what is on its pages is its own file (book.js), asked for with the Staff page a little after the pub is up */
 let bookIn = null, bookComing = null;
-const loadBook = () => (bookComing = bookComing || late('./book.js?v=48').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive }); if ($('book').classList.contains('on')) paintBook(); }));
+const loadBook = () => (bookComing = bookComing || late('./book.js?v=50').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive,
+  key: () => '.' + hub.bar.seed, idOf: (n) => drinkByName[n], clear: (p) => (renderer.project(p.x + 0.3, p.y, 3.0, pt), !offScreen(pt)), say: (p, t) => floatAt(p.x + 0.3, p.y, 3.0, t, 'say') }); if ($('book').classList.contains('on')) paintBook(); }));
 function paintBook() { if (bookIn) bookIn.paint(); else loadBook(); }
 $('bookTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-bk]'); if (b) { bookPage = b.dataset.bk; paintBook(); $('book').scrollTop = 0; } });
 $('bookList').addEventListener('click', (e) => { const b = e.target.closest('[data-co]'); if (!b) return; for (const x of $('bookList').querySelectorAll('.co.sel')) x.classList.remove('sel'); b.classList.add('sel'); $('coSay').textContent = bookIn.how(coasterOf(b.dataset.co)); });
@@ -1955,7 +1958,7 @@ return {
   /* the parts nobody opens in the first seconds are files of their own */
   loadRest() { deco.loadStaff(); deco.loadPages(); deco.loadMenu(); loadLab(); loadBook(); },
   /* walking in on the shop, or on June with her list: those pages are wanted at once */
-  restIn: () => (!hub.S.lab || !!labp) && (!wantsRest() || deco.restIn()), needRest: () => Promise.all([hub.S.lab && loadLab(), ...(wantsRest() ? [deco.loadStaff(), deco.loadPages(), deco.loadMenu(), loadLab()] : [])]),
+  restIn: () => (!hub.S.lab || !!labp) && (!wantsRest() || deco.restIn()), needRest: () => Promise.all([hub.S.lab && loadLab(), ...(wantsRest() ? [deco.loadStaff(), deco.loadPages(), deco.loadMenu(), loadLab(), loadBook()] : [])]),
   faces, showChoose,
   /* for the checks: what a tap at a spot on the screen would do, and everything that can be tapped with where it is */
   at: (x, y) => { const h = pickAt(x, y, goalOf(hub.S, hub.ctx)); return h ? h.boxes ? h.id : 'p' + h.id : null; },
