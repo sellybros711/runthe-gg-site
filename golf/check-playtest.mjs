@@ -6,6 +6,9 @@
  *   GATE     without the switch the page asks for none of its files, and no link or button on the site names it
  *   HOLES    each hole: the pin is on the green near nothing steep, no sand or water on the green, the suggested shots reach it
  *   ROUND    three holes played tee to cup by a thumbless player: no error, a card at the end, the same strokes the card shows
+ *   SWING    the three taps: dead on is pure, early is early and late is late, a short top is a short shot, no second tap costs nothing
+ *   SETUP    a drag on the zone moves it, on the flight bends it, on the ground only looks round; a locked club keeps its range
+ *   SOUND    every sound has its file and its line in CREDITS.md, all CC0, and none plays before a touch
  *   SAVES    nothing it does writes to a server or to the wallet, the boards or the saves
  */
 import { chromium } from 'playwright';
@@ -32,8 +35,8 @@ const H = await p.evaluate(() => [0, 1, 2].map((i) => { const C = RTT_PLAY_COURS
 for (const h of H) { ok(h.name + ': the pin is on the green, four yards in or more', h.pin === 'green' && h.in >= 4, h); ok('  a green a ball can stop on', h.steep < .13 && h.near < .045, h); ok('  no sand or water on it', !h.wet, h); ok('  the first shot offered finds grass, past every tree', !h.block && ['fw', 'cut', 'green', 'fringe'].includes(h.first), h); }
 
 console.log('\nROUND');
-const keys = await p.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => !/resume_view|sess|visit|ts$/.test(k)).map((k) => [k, localStorage[k]])));
-await p.evaluate(() => { RTT_PLAY.start({ fast: true }); RTT_PLAY.test.R.pin = 1; RTT_PLAY.test.R.scale = .3; window.dispatchEvent(new Event('resize')); });
+const keys = await p.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => !/resume_view|sess|visit|ts$|^rtt_play_/.test(k)).map((k) => [k, localStorage[k]])));
+await p.evaluate(() => { RTT_PLAY.start({ fast: true }); RTT_PLAY.test.R.pin = 1; RTT_PLAY.test.R.scale = .2; RTT_PLAY.test.R.V.detail(.12); window.dispatchEvent(new Event('resize')); });
 const T0 = Date.now(); let last = null; const seen = new Set();
 while (Date.now() - T0 < 240000) { const s = await p.evaluate(() => { const T = RTT_PLAY.test, R = T.R; if (!R) return { mode: 'gone' }; if (R.mode === 'intro') T.skip(); const o = { mode: R.mode, hi: R.hi, n: R.strokes, cards: R.cards.map((c) => c && c.n), lie: R.st && R.st.lie };
     if (R.mode === 'ready' && !R.dip.classList.contains('on')) { if (R.P.putt) { const a0 = R.B.toPin(R.st), d = R.B.puttPace(R.st); let best = null; for (let k = -30; k <= 30; k++) { const a = a0 + k * .015, e = RTT_SHOT.run(R.C, R.st.x, R.st.y, a, d, { putt: 1 }), m = e.lie === 'hole' ? 0 : Math.hypot(e.x - R.C.pin[0], e.y - R.C.pin[1]), w = m * 10 + Math.abs(k) * .02; if (!best || w < best.w) best = { w, a }; } R.tx = R.st.x + Math.sin(best.a) * d; R.ty = R.st.y + Math.cos(best.a) * d; T.replan(); } T.swing((Math.random() - .5) * .12); }
@@ -42,8 +45,28 @@ ok('three holes, tee to cup', last && last.mode === 'card' && last.hi === 2 && l
 ok('the card adds up', await p.evaluate(() => { const t = [...document.querySelectorAll('.rp-tb .s td')].map((e) => e.textContent.trim()); return +t[4] === (+t[1]) + (+t[2]) + (+t[3]); }));
 ok('no errors', !p.errs.length, p.errs);
 
+console.log('\nSWING');
+{ await p.evaluate(() => { RTT_PLAY.start({}); RTT_PLAY.test.R.pin = 1; RTT_PLAY.test.R.scale = .2; RTT_PLAY.test.R.V.detail(.12); window.dispatchEvent(new Event('resize')); }); await p.waitForFunction(() => RTT_PLAY.test.R.mode === 'intro', null, { timeout: 60000 }); await p.evaluate(() => RTT_PLAY.test.skip()); await p.waitForFunction(() => RTT_PLAY.test.R.mode === 'ready', null, { timeout: 30000 });
+  // the clock is held still, so a slow machine cannot move a tap
+  const sw = (r, g) => p.evaluate(([r, g]) => { const T = RTT_PLAY.test, R = T.R, real = performance.now; T.place(0, 235, 'fw', 1); R.rng = () => .5; let t = real.call(performance); performance.now = () => t; try { T.tap(t / 1000); const s = R.sw, full = R.P.d; t = (s.t1 + s.up * g) * 1000; T.tap(t / 1000); const at = s.imp; t = at * 1000 + r * s.gold; T.tap(t / 1000); return { how: R.shot.how, d: Math.hypot(R.shot.lx, R.shot.ly - 235), side: R.shot.lx, full, gold: s.gold, late: R.impactAt - at }; } finally { performance.now = real; } }, [r, g]);
+  const a = await sw(0, 1), e = await sw(-.8, 1), l = await sw(.8, 1), f = await sw(-2, 1), th = await sw(2, 1), q = await sw(0, .75), o = await sw(0, 1.1);
+  ok('dead on is pure, and struck on the light', a.how === 'pure' && Math.abs(a.late) < .001, a); ok('inside the gold is good either side', e.how === 'good' && l.how === 'good', [e, l]); ok('early goes left, late goes right', e.side < a.side && l.side > a.side, [e.side, a.side, l.side]); ok('very early is fat and short, very late is thin', f.how === 'fat' && th.how === 'thin' && f.d < a.d * .9, [f, th]);
+  ok('three quarters up is three quarters of the carry', Math.abs(q.d / a.d - .75) < .05, [q.d, a.d]); ok('past the top is a narrower gold', o.gold < a.gold * .95, [o.gold, a.gold]); ok('the gold is a human one', a.gold > 45 && a.gold < 110, a.gold);
+  const c = await p.evaluate(async () => { const T = RTT_PLAY.test, R = T.R; T.place(0, 235, 'fw', 1); const n = R.strokes; T.tap(performance.now() / 1000 - 9); await new Promise((r) => { const i = setInterval(() => { if (!R.sw) { clearInterval(i); r(); } }, 40); setTimeout(r, 6000); }); return [n, R.strokes, R.mode, !!R.sw]; }); ok('no second tap: he stands off, and it costs nothing', c[0] === c[1] && c[2] === 'ready' && !c[3], c); }
+
+console.log('\nSETUP');
+{ const at = (w) => p.evaluate((w) => { const R = RTT_PLAY.test.R; if (w === 'arc') return R.grip.slice(0, 2); if (w === 'ground') return [70, 640]; const q = R.V.at(R.tx, R.ty, R.C.h(R.tx, R.ty) + .05); return [q[0], q[1]]; }, w), st = () => p.evaluate(() => { const R = RTT_PLAY.test.R; return { x: R.tx, y: R.ty, s: R.sel.shape, h: R.sel.hgt, yaw: R.look.yaw, club: R.sel.club, w: R.P.aL + R.P.aR, n: R.strokes, sw: !!R.sw }; });
+  const drag = async (w, dx, dy) => { const [x, y] = await at(w); await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(x + dx * i / 8, y + dy * i / 8); await p.waitForTimeout(40); } await p.mouse.up(); await p.waitForTimeout(300); };
+  await p.evaluate(() => RTT_PLAY.test.place(0, 235, 'fw', 1)); await p.waitForTimeout(900); const s0 = await st(); await drag('zone', 40, 18); const s1 = await st(); ok('the zone goes where it is dragged', s1.x > s0.x + 2 && Math.hypot(s1.x, s1.y - 235) < Math.hypot(s0.x, s0.y - 235) - 2, [s0, s1]); await p.waitForTimeout(1500);
+  await drag('arc', 60, -30); const s2 = await st(); ok('the flight bends and rises', s2.s < -.3 && s2.h > .1, s2); ok('and the zone says what it costs', s2.w > s1.w * 1.02, [s1.w, s2.w]); await drag('ground', 90, 0); const s3 = await st(); ok('the ground only turns the camera', Math.abs(s3.x - s2.x) < .01 && s3.yaw !== s2.yaw && !s3.sw, [s2, s3]);
+  const k = await p.evaluate(() => { const T = RTT_PLAY.test, R = T.R; document.querySelector('.rp-strip [data-c="9"]').click(); const a = Math.hypot(R.tx - R.st.x, R.ty - R.st.y), m = R.B.rc(R.st, R.sel, 9, R.P.dir).max; R.ty += 200; T.replan(); return [a, m, Math.hypot(R.tx - R.st.x, R.ty - R.st.y), R.sel.club]; }); ok('a club he picks keeps the zone in its range', k[3] === 9 && k[2] <= k[1] + 2, k); }
+
+console.log('\nSOUND');
+{ const dir = path.join(ROOT, 'golf/play/sounds'), have = fs.readdirSync(dir).filter((f) => /mp3$/.test(f)).map((f) => f.slice(0, -4)).sort(), names = await p.evaluate(() => RTT_PLAY_SOUND.NAMES.slice().sort()), cr = fs.readFileSync(path.join(dir, 'CREDITS.md'), 'utf8').split('\n'); ok('every sound has its file', JSON.stringify(have) === JSON.stringify(names), [have, names]);
+  ok('and its line, public domain', names.every((n) => cr.some((l) => l.includes('`' + n + '.mp3`') && /freesound\.org\/people/.test(l) && /CC0 1\.0/.test(l)))); const q = await open('?playtest=1'); await q.waitForFunction(() => window.RTT_PLAY && RTT_PLAY.on(), null, { timeout: 60000 }); await q.waitForTimeout(1500); ok('nothing is decoded before a touch', await q.evaluate(() => RTT_PLAY_SOUND.ready() === 0)); await q.context().close(); }
+
 console.log('\nSAVES');
-const after = await p.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => !/resume_view|sess|visit|ts$/.test(k)).map((k) => [k, localStorage[k]]))); ok('what this browser keeps is untouched', keys === after);
+const after = await p.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => !/resume_view|sess|visit|ts$|^rtt_play_/.test(k)).map((k) => [k, localStorage[k]]))); ok('what this browser keeps is untouched', keys === after);
 ok('no server was written to', !p.reqs.some((r) => r[0] !== 'GET' && /supabase|\/api\//.test(r[1])), p.reqs.filter((r) => r[0] !== 'GET').slice(0, 5));
 await p.evaluate(() => RTT_PLAY.exit()); await p.waitForTimeout(600); ok('leaving goes home, and home is whole', await p.evaluate(() => !document.querySelector('.rp') && S.screen === 'title' && !/playtest/.test(location.search) && !!document.querySelector('#app .screen')));
 await b.close(); console.log(bad ? '\n' + bad + ' failed' : '\nplaytest ok'); process.exit(bad ? 1 : 0);

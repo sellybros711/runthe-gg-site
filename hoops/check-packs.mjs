@@ -32,6 +32,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { launch } from './build/browser.mjs';
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const QUICK = process.argv.includes('--quick');
@@ -237,8 +238,6 @@ for (const id of ['street', 'league', 'hof']) {
 
 /* 12 */
 async function browser(){
-  const pw = (() => { try { return require('playwright'); } catch (e) { return createRequire('/opt/node22/lib/node_modules/')('playwright'); } })();
-  const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css', '.woff2': 'font/woff2' };
   const out = [];
   /* THE SHELF HANGS ON THE DATE: a live drop adds the seasonal pack. So the
@@ -259,7 +258,7 @@ async function browser(){
     if (!fs.existsSync(f)) return route.abort();
     await route.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   }
-  const b = await pw.chromium.launch(fs.existsSync(CHROME) ? { executablePath: CHROME } : {});
+  const b = await launch();
   const ctx = await b.newContext({ viewport: { width: 375, height: 812 }, reducedMotion: 'reduce' });
   const page = await ctx.newPage(), boom = [];
   page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));

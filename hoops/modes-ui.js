@@ -64,24 +64,34 @@ function rawGet(k){ try { var v = localStorage.getItem(k); return v ? JSON.parse
 function rawPut(k, v){
   try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
 }
-function modePush(key, slot){
-  if (!P.cloudMode || !P.cloudMode.ready()) return;
-  var CLm = modeCL();
+/* `wait` IS FOR A CALLER WHO TELLS THE PLAYER HOW IT WENT (Delete career). It
+   answers with what the shelf said to THIS write, and null when it said
+   nothing. The transport settles everybody waiting on a slot when the write in
+   flight lands, so a write queued behind another hears the other one's answer.
+   One that did not go out at once asks again until it has its own. Asking
+   again sends nothing when the bytes are up already. Who wins is not touched. */
+function modePush(key, slot, wait){
+  if (!P.cloudMode || !P.cloudMode.ready()) return null;
+  var CLm = modeCL(), out = false;
   var sent = P.cloudMode.push(slot, function(){
+    out = true;
     var payload = { rev: revs()[slot] || 0, v: rawGet(key) };
     return { payload: payload, progress: CLm.modeProgress(slot, payload) };
   });
-  if (sent && sent.then) sent.then(function(res){
+  if (!sent || !sent.then) return null;
+  var own = out;
+  return sent.then(function(res){
     /* REFUSED: the shelf is further along. Take what it holds. */
     if (res && res.ok === false) modeAdopt(key, slot, res, true);
+    return wait && !own ? modePush(key, slot, true) : res;
   });
 }
-function syncWrite(k){
+function syncWrite(k, wait){
   var CLm = modeCL();
   var slot = CLm && CLm.MODE_KEYS[k];
-  if (!slot) return;
+  if (!slot) return null;
   if (CLm.modeKind(slot) === 'clock') setRev(slot, (revs()[slot] || 0) + 1);
-  modePush(k, slot);
+  return modePush(k, slot, wait);
 }
 /* Which screen a key's record is on screen in. A record is never swapped out
    from under somebody playing it: the device keeps its own and its next write,
@@ -3475,7 +3485,7 @@ window.RTF_MODES_UI = {
   cloudAdopt: cloudAdopt,
   /* A key some other file keeps (Career's), sent to the shelf the same way
      this file's own records are. */
-  write: function(k){ syncWrite(k); },
+  write: function(k, wait){ return syncWrite(k, wait); },
   /* Whether this account owns Run The Floor Pro, for the arenas. */
   pro: function(){ return proOwned; },
   /* Whether Pro's doors are open: owning it, or PRO_LIVE off. Career asks this. */

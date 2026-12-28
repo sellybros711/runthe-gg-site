@@ -4,27 +4,25 @@
  * bar, the stations, stools, pendants, the neon, the door and the patio) in
  * the layout's styles; buildDecor() bakes every placed piece into three
  * meshes (matte, shiny and glowing), so a room full of decor is still a
- * handful of draw calls. Both are rebuilt when the layout changes, which only
- * happens after hours. Metal is chrome, the bar top and the vinyl are lacquered and the bottles are glass, and
- * all of it reflects the studio in look.js, the light the brand mark was rendered in.
- *
- * Coordinates: the sim's x (west to east) and y (south to north) on the
- * floor; three's X = x - 4, Z = 7 - y, Y up. */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { cellsOf } from './map.js?v=28';
-import { chrome, lacquer, handleGeometry, pixelSurface } from './look.js?v=6';
-import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=17';
-import { sheet } from './art.js?v=17';
-import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=17';
+ * handful of draw calls. (WHY.md) */
+import * as THREE from './three.min.js?v=1';
+import { cellsOf } from './map.js?v=61';
+import { chrome, lacquer, handleGeometry, pixelSurface, prints, backlit } from './look.js?v=36';
+import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=56';
+import { late } from './late.js?v=3';
+import { sheet } from './art.js?v=47';
+import { reliefOf, reliefed } from './relief.js?v=1';
+import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=66';
 
 /* the bench's things, for the files that have always had them from here */
-/* THE PIECES THAT COME LATER (`pieces2.js`, with its own half of the painted sheet): a new pub has none, so it does not load them.
-   One that has any waits for them behind the loading screen (main.js). Everyone else gets them once the pub is up and quiet, or when
-   the shop opens. What has finishes (`styles`) is one of them. */
-let NEW = null, coming = null;
+/* THE PIECES THAT COME LATER (`pieces2.js`, with its own half of the painted sheet): a new pub has none, so it does not load them. (WHY.md) */
+let NEW = null, coming = null, held = false;
 export const isLate = (def) => !!(def && def.styles);
-export const newModels = () => NEW;
-export function loadNew() { return NEW ? Promise.resolve(NEW) : (coming = coming || import('./pieces2.js?v=8').then((N) => (NEW = N), () => (coming = null))); }
+/* `held`: they are here and not set out yet. While the home is up nothing in the room changes behind the glass (main.js `goIn`) */
+export const holdNew = (on) => { held = !!on; };
+export const newModels = (any) => (held && !any ? null : NEW);
+export const lateHeld = () => held;
+export function loadNew() { if (!coming) { late('./art2.js?v=47'); coming = late('./pieces2.js?v=64').then((N) => (NEW = N)); } return coming; }
 
 export { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CLOTH, setTableLevel };
 const TAU = Math.PI * 2, Q = Math.PI / 2;
@@ -36,9 +34,7 @@ export const LOOK = {
   lamps: { green: 0x1e3a2a, copper: 0xb8673a, red: 0x8a1f1f, milk: 0xf2efe6 },
 };
 
-/* SEVERAL SHAPES IN ONE MESH, so a row of taps or lamps is one draw call and not one a piece. `list` is
-   [[geometry, matrix], ...]. A normal is turned but not made one long again: the card would not have done it either, so
-   the shading comes out the same as when each shape was a mesh of its own. */
+/* SEVERAL SHAPES IN ONE MESH, so a row of taps or lamps is one draw call and not one a piece. (WHY.md) */
 export function fuse(list) {
   const p = [], n = [], uv = [], ix = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
   for (const [geo, m] of list) {
@@ -92,8 +88,7 @@ export function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
   /* PIXEL ART (the owner, 2026-12-07: "Yes pixel"): every painted surface in the room (floor, walls, signs) is
-     shrunk to big pixels in a short palette and shown with hard edges, to match the people. Lettering (512 wide
-     and up) keeps more pixels so it still reads; tiny swatches are left alone. */
+     shrunk to big pixels in a short palette and shown with hard edges, to match the people. (WHY.md) */
   const K = w >= 512 ? 2 : w >= 128 ? 4 : 0;
   if (K) {
     const sw = Math.max(1, w / K | 0), sh = Math.max(1, h / K | 0), sm = document.createElement('canvas'); sm.width = sw; sm.height = sh;
@@ -148,13 +143,13 @@ const WALLS = {
   chalk: (g, w, h, r) => { g.fillStyle = '#26302b'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.25)'; for (let k = 0; k < 24; k++) { g.beginPath(); const x = r() * w, y = r() * h; g.moveTo(x, y); g.lineTo(x + 10 + r() * 30, y + (r() - 0.5) * 6); g.stroke(); } },
   gold: (g, w, h, r) => { g.fillStyle = '#b8902f'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) { g.fillStyle = 'hsla(44,' + (60 + r() * 20) + '%,' + (45 + r() * 20) + '%,.7)'; g.fillRect(x, y, 15, 15); } },
 };
-const texCache = new Map();
+const texCache = new Map(), reliefs = new Map();   // one relief a painting, however it repeats
 function surfTex(kind, id, repeat) {
   const key = kind + ':' + id + ':' + repeat.join('x');
   if (texCache.has(key)) return texCache.get(key);
   const fn = (kind === 'floor' ? FLOORS : WALLS)[id] || (kind === 'floor' ? FLOORS.oldwood : WALLS.brick);
-  const t = canvasTex(256, kind === 'floor' ? 256 : 128, (g, w, h) => fn(g, w, h, grain(id.length * 977 + kind.length)), repeat);
-  texCache.set(key, t);
+  const t = canvasTex(256, kind === 'floor' ? 256 : 128, (g, w, h) => { fn(g, w, h, grain(id.length * 977 + kind.length)); if (!reliefs.has(kind + id)) reliefs.set(kind + id, reliefOf(g.canvas, kind === 'floor' ? 0.55 : 0.85)); }, repeat);
+  texCache.set(key, t); t.userData.relief = reliefs.get(kind + id);
   return t;
 }
 /* a square of a floor or a wall on its own, for its picture in the shop (`snap.js`): the paint the room wears */
@@ -171,6 +166,10 @@ export function glow(color, size, opacity = 0.8) {
   s.scale.set(size, size, 1); return s;
 }
 
+/* a glow that lies on a wall: 'n' the back wall, 'w' the one behind the shelf (halo.js) */
+export function spill(color, w, h, opacity, on) { const g = glow(color, 1, opacity); g.scale.set(w, h, 1); g.userData.on = on; return g; }
+/* a painted surface with its relief (relief.js) */
+const hewn = (o, ground) => reliefed(new THREE.MeshStandardMaterial(o), o.map.userData.relief, ground);
 /* ---------------------------------------------------------------- the shell */
 /* `opt` is for the upgrade moment (`render.js` `leveled`): `skip` builds the room without one piece, `only` returns that
    piece alone, and `lv` overrides a piece's level, so the old one can stand in the room while the new one is on its way. */
@@ -184,6 +183,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   const padd = (id, ...os) => { for (const o of os) { o.userData.piece = id; group.add(o); } return os[0]; };
   const st = layout.styles, W8 = map.w;
   const flat = painted({ roughness: 0.66, metalness: 0.05 }), shiny = polished(), varnish = pixelSurface(lacquer({ vertexColors: true, map: sheet(canvasTex), roughness: 0.42 }));
+  varnish.userData.old = [0, 1, 0.75, 0.6][lvOf('bartop')] || 0.3;   // the better the bar top, the fewer dents and rings are left in it
   const chromeMat = chrome();
   const out = { group, mats: [flat, shiny, varnish, chromeMat] };
 
@@ -191,7 +191,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   /* the floor: dull and scuffed, then clean, polished, skirting boards, a runner at the door, a dark border, a brass line
      in it, a runner along the bar, a medallion, and gold in the border */
   const lf = lvOf('floor');
-  const fw = W8 + 0.4, floor = new THREE.Mesh(new THREE.PlaneGeometry(fw, 14.4), new THREE.MeshStandardMaterial({ map: surfTex('floor', st.floor, [fw / 2 / K, 7.2 / K]), color: lf >= 2 ? 0xffffff : 0x9c9288, roughness: lf >= 3 ? 0.24 : lf >= 2 ? 0.38 : 0.72, metalness: 0.05 }));
+  const fw = W8 + 0.4, floor = new THREE.Mesh(new THREE.PlaneGeometry(fw, 14.4), hewn({ map: surfTex('floor', st.floor, [fw / 2 / K, 7.2 / K]), color: lf >= 2 ? 0xffffff : 0x9c9288, roughness: lf >= 3 ? 0.24 : lf >= 2 ? 0.38 : 0.72, metalness: 0.05 }, opt.ground || null));
   floor.scale.set(1 / K, 1 / K, 1); floor.rotation.x = -Math.PI / 2; floor.position.set(W(fw / 2), 0, Zof(7)); floor.receiveShadow = true; padd('floor', floor);
   /* the sidewalk in front of the door, below the cutaway south wall */
   const pw = fw + (map.patio ? 4.8 : 0), slabs = canvasTex(256, 256, (g, w, h) => {
@@ -201,10 +201,10 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   const walk = new THREE.Mesh(new THREE.PlaneGeometry(pw, 2.4), new THREE.MeshStandardMaterial({ map: slabs, color: 0x45433f, roughness: 0.95 }));
   walk.scale.set(1 / K, 1 / K, 1); walk.rotation.x = -Math.PI / 2; walk.position.set(W(pw / 2), -0.01, Zof(-1.2)); group.add(walk);
   const wallH = 3.4, wt = surfTex('walls', st.walls, [Math.max(2, fw / 2) / K, 2]);
-  const wallMat = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.9 });
+  const wallMat = hewn({ map: wt, roughness: 0.78 });
   const back = new THREE.Mesh(new THREE.PlaneGeometry(fw, wallH), wallMat); back.scale.x = 1 / K; back.position.set(W(fw / 2), wallH / 2, Zof(14.2)); back.receiveShadow = true; group.add(back);
   const sideTex = surfTex('walls', st.walls, [6 / K, 2]);
-  const sideMat = new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.9 });
+  const sideMat = hewn({ map: sideTex, roughness: 0.78 });
   const lit = [], unlit = [[new THREE.PlaneGeometry(14.4, wallH), placed(W(-0.2), wallH / 2, Zof(7), 0, Math.PI / 2, 0, 1 / K)]];   // the pieces that take a shadow, and those that do not
   /* the east wall, with a wide opening to the patio when there is one */
   const eastPart = (y0, y1) => lit.push([new THREE.PlaneGeometry(y1 - y0, wallH), placed(W(W8 + 0.2), wallH / 2, Zof((y0 + y1) / 2), 0, -Math.PI / 2, 0, 1 / K)]);
@@ -216,13 +216,10 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   const cn = map.counter, S = map.stations;
   const [topCol, topMetal] = LOOK.bartop[st.bartop] || LOOK.bartop.walnut;
   const tagAll = (id) => { for (const b of [B, M, G, T]) b.tag(id); };
-  /* stand at a spot with the painted, the metal and the glowing batch together. `facing east` is what the bar and the back
-     shelf do, so there x runs north along them and z comes out over the floor */
+  /* stand at a spot with the painted, the metal and the glowing batch together. (WHY.md) */
   const stand = (x, y, turn = 0, h = 0) => { for (const b of all) { b.go(x, y, turn, h); b.as(WOOD); } }, leave = () => { for (const b of all) { b.go(); b.as(WOOD); } };
   const EAST = Q, len = (a, b) => (b - a) / K;
-  /* EVERY LEVEL IS SEEN (`CONFIG.upgrade`): each of a piece's ten levels adds one thing you can point at, and keeps the rest.
-     The bar top: a scuffed narrow board, then the full top, a brass edge, an apron under the lip, panels on the front, an
-     arm rail, an inlay, corbels, a glow under the lip, and at the top all of its metal turns to gold. */
+  /* EVERY LEVEL IS SEEN (`CONFIG.upgrade`): each of a piece's ten levels adds one thing you can point at, and keeps the rest. (WHY.md) */
   const lb = lvOf('bartop'), btrim = lb >= 10 ? GD : BR, cy = (cn.y0 + cn.y1) / 2, HL = len(cn.y0, cn.y1) / 2, wooden = topMetal <= 0.5 && st.bartop !== 'marble';
   const topBatch = topMetal > 0.5 ? M : T, over = lb >= 2 ? 0.18 : 0.06;
   /* the carcass: matchboard along the front, booted and scuffed in a dive, on a dark kick board */
@@ -292,12 +289,11 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   if (ls >= 5) { B.bx(-SL - 0.08, SL + 0.08, 2.62, 2.7, 0, 0.5, 0x3a2014, { r: 0.012, under: true }); B.bx(-SL - 0.12, SL + 0.12, 2.7, 2.77, 0, 0.56, 0x54301c, { r: 0.022, under: true }); for (let x = -SL + 0.1; x < SL; x += 0.36) B.bx(x - 0.05, x + 0.05, 2.575, 2.625, 0.3, 0.49, 0x54301c, { r: 0 }); }
   if (ls >= 6) { for (const h of [1.025, 2.56]) M.rod([-SL + 0.2, h, 0.04], [SL - 0.2, h, 0.04], 0.022, strim, 5); }
   if (ls >= 7) { pillar(-SL / 3); pillar(SL / 3); }
-  if (ls >= 8) for (const h of [1.4, 1.95]) G.bx(-SL + 0.12, SL - 0.12, h - 0.022, h - 0.004, 0.33, 0.385, 0xffd9a0, { r: 0 });
+  if (ls >= 8) for (const h of [1.4, 1.95]) { G.bx(-SL + 0.12, SL - 0.12, h - 0.022, h - 0.004, 0.33, 0.385, 0xffd9a0, { r: 0 }); const s = spill(0xffb060, SL * 2.1, 0.9, 0.5, 'w'); s.position.set(W(0.12), h - 0.14, Zof(sy)); padd('shelf', s); }
   if (ls >= 9) { B.sawn([[-1.4, 2.76], [-1.4, 2.86], [-1.05, 2.9], [-0.7, 3.0], [-0.42, 3.03], [-0.36, 3.1], [0.36, 3.1], [0.42, 3.03], [0.7, 3.0], [1.05, 2.9], [1.4, 2.86], [1.4, 2.76]], 0.02, 0.44, 0x4a2816, { side: 0x6a3f26 }); B.push(0, 2.93, 0.442, Q).disc(0, 0, 0, 0.1, 0x7a1f1f, null, 14).pop(); M.push(0, 2.93, 0.44, Q).lathe([[0.13, 0], [0.125, 0.02], [0.1, 0.012]], 14, strim).pop(); M.push(0, 3.1, 0.25).lathe([[0.06, 0], [0.05, 0.02], [0.025, 0.04], [0.06, 0.085], [0.045, 0.13], [0.012, 0.16], [0, 0.19]], 10, strim).pop(); }
   if (ls >= 10) M.bx(-SL - 0.125, SL + 0.125, 2.755, 2.785, 0.0, 0.565, GD, { r: 0.012 });
   leave(); tagAll();
-  /* the bottles on it are your stock (bottles.js, placed by render.js): a new pub's shelves are bare. What does live on the
-     counter below them is the bar's own: folded towels, the old radio, a jar of pickled eggs, a knife and a board */
+  /* the bottles on it are your stock (bottles.js, placed by render.js): a new pub's shelves are bare. (WHY.md) */
   stand(0.36, 10.55, EAST, 0.95); B.as(CLOTH); [0x2f7a80, 0xf0e8d8, 0xb8483a].forEach((c, i) => { B.bx(-0.13 + i * 0.006, 0.13 - i * 0.004, i * 0.045, i * 0.045 + 0.043, -0.1, 0.1, c, { r: 0.018 }); B.patch(-0.075, -0.05, i * 0.045 + 0.006, i * 0.045 + 0.037, 0.1015, 0xc0392b); });
   stand(0.32, 9.45, EAST, 0.95); B.as(PLAIN).bx(-0.19, 0.19, 0, 0.22, -0.08, 0.08, 0xb8442e, { r: 0.03, top: 0xd05a3c }); B.pic(-0.165, 0.02, 0.035, 0.185, 0.0815, 'grille'); B.push(0.1, 0.125, 0.081, Q).disc(0, 0, 0, 0.055, 0xf4e8c8, null, 12).pop(); B.push(0.1, 0.125, 0.084, 0, 0, 0.5).patch(-0.004, 0.004, 0, 0.05, 0, 0xc0261f).pop(); for (const x of [0.06, 0.14]) M.push(x, 0.045, 0.08, Q).lathe([[0.018, 0], [0.016, 0.02], [0, 0.022]], 8, BR).pop(); M.rod([0.14, 0.2, -0.04], [0.3, 0.52, -0.06], 0.006, STEEL, 4); M.tube([[-0.13, 0.215, 0], [-0.12, 0.265, 0], [0.12, 0.265, 0], [0.13, 0.215, 0]], 0.01, BR, 5);
   stand(0.36, 7.15, EAST, 0.95); B.as(PLAIN).lathe([[0.075, 0], [0.085, 0.02], [0.085, 0.17], [0.06, 0.2], [0.066, 0.205, 0xb03a2a], [0.066, 0.24, 0xb03a2a], [0, 0.245, 0xb03a2a]], 11, 0xc8d4b0); for (const [x, y, z] of [[0.05, 0.05, 0.056], [-0.03, 0.07, 0.07], [0.02, 0.12, 0.072], [-0.055, 0.13, 0.048]]) B.ball(x, y, z, 0.026, 0xfff4e0, 6, 4); B.pic(-0.04, 0.04, 0.075, 0.13, 0.0865, 'label');
@@ -364,6 +360,12 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   B.push(0, 0, 0, 0, Math.PI); B.pic(-0.24, 0.24, 0.13, 0.36, 0.2405, 'panel', 0xd8a050); B.pop();
   M.rod([0.31, 0.2, 0.0], [0.36, 0.2, 0.0], 0.012, STEEL, 5); M.rod([0.36, 0.2, 0], [0.36, 0.3, 0.08], 0.011, STEEL, 5); B.ball(0.36, 0.31, 0.088, 0.024, 0x1a1412, 6, 4);
   leave();
+  /* THE BELL on the end of the bar, for your crew (touch.js `BELL_Y`): a brass dome on a dark foot with a button on top */
+  stand(cn.x0 + 0.28, 3.45, 0, 1.1); B.lathe([[0.13, 0], [0.13, 0.02], [0.11, 0.035]], 14, 0x2a1810); M.lathe([[0.112, 0.035], [0.108, 0.07], [0.082, 0.118], [0.03, 0.142], [0.014, 0.146], [0.014, 0.168], [0.03, 0.176], [0, 0.186]], 14, BR);
+  leave();
+  /* TONIGHT'S SPECIAL (`layout.board.star`): a slate tent on the bar, and the board out front says it too */
+  const spec = layout.board && layout.board.star;
+  if (spec) { stand(cn.x0 + 0.62, layout.barExt ? 3.15 : 3.95, 0, 1.1); for (const t of [Q, -Q]) B.push(0, 0, 0, 0, t).push(0, 0.35, 0.11, -0.28).bx(-0.27, 0.27, -0.37, 0.37, -0.015, 0.01, 0x9a6238, { r: 0.008 }).pic(-0.235, 0.235, -0.32, 0.32, 0.012, 'special').pop().pop(); leave(); }
   /* THE PHONE on the shelf behind: a dial, a cradle, the handset and its curly cord */
   stand(0.2, S.phone.y, EAST, 1.45); B.as(PLAIN); B.push(0, 0, 0, 0, -Q).sawn([[-0.11, 0], [-0.11, 0.05], [0.0, 0.13], [0.09, 0.13], [0.09, 0]].map(([a, b]) => [-a, b]), -0.12, 0.12, 0x1c1c20, { back: true, side: 0x2c2c32 }).pop();
   B.push(0, 0.092, 0.058, Q - 0.62).disc(0, 0.004, 0, 0.062, 0xffffff, 'phone', 12).pop(); for (const x of [-0.07, 0.07]) B.bx(x - 0.012, x + 0.012, 0.13, 0.16, -0.06, 0.0, 0x26262a, { r: 0.004 });
@@ -425,14 +427,14 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   leave(); tagAll();
   /* THE SIDEWALK BOARD: two slates in timber leaning on each other, hinged at the top, a chain between them */
   { const sg = S.sign; stand(sg.x, sg.y - 0.15); B.foot = true;
-    for (const t of [0, Math.PI]) { B.push(0, 0, 0, 0, t).push(0, 0.92, 0.02, -0.24); B.as(CROSS); for (const x of [-0.29, 0.29]) B.bx(x - 0.028, x + 0.028, -0.95, 0.02, -0.02, 0.02, 0x7a4a2a, { r: 0.008 }); B.as(WOOD); for (const y of [-0.04, -0.82]) B.bx(-0.27, 0.27, y - 0.03, y + 0.03, -0.016, 0.016, 0x7a4a2a, { r: 0 }); B.as(PLAIN).bx(-0.262, 0.262, -0.8, -0.06, -0.01, 0.006, 0x22302a, { r: 0, tc: 0xffffff, t: { front: 'sidewalk' } }); B.pop().pop(); }
+    for (const t of [0, Math.PI]) { B.push(0, 0, 0, 0, t).push(0, 0.92, 0.02, -0.24); B.as(CROSS); for (const x of [-0.29, 0.29]) B.bx(x - 0.028, x + 0.028, -0.95, 0.02, -0.02, 0.02, 0x7a4a2a, { r: 0.008 }); B.as(WOOD); for (const y of [-0.04, -0.82]) B.bx(-0.27, 0.27, y - 0.03, y + 0.03, -0.016, 0.016, 0x7a4a2a, { r: 0 }); B.as(PLAIN).bx(-0.262, 0.262, -0.8, -0.06, -0.01, 0.006, 0x22302a, { r: 0, tc: 0xffffff, t: { front: spec ? 'special' : 'sidewalk' } }); B.pop().pop(); }
     for (const x of [-0.18, 0.18]) M.push(x, 0.93, 0).bx(-0.035, 0.035, -0.012, 0.014, -0.035, 0.035, BR, { r: 0.006 }).pop();
     M.tube([[0.3, 0.35, 0.15], [0.3, 0.3, 0], [0.3, 0.35, -0.15]], 0.006, STEEL, 4); B.foot = false; leave(); }
   /* the patio: pavers, a fence, string lights overhead */
   if (map.patio) {
     const pb = map.patioBox;
-    const pav = canvasTex(128, 128, (g, w, h) => { const r = grain(3); g.fillStyle = '#4a3a30'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16 % 2) * 16; x < w; x += 32) { g.fillStyle = 'hsl(12,' + (25 + r() * 15) + '%,' + (28 + r() * 10) + '%)'; g.fillRect(x + 1, y + 1, 30, 14); } }, [3, 6]);
-    const pf = new THREE.Mesh(new THREE.PlaneGeometry(pb.x1 - pb.x0 + 0.8, pb.y1 - pb.y0 + 0.6), new THREE.MeshStandardMaterial({ map: pav, roughness: 0.9 }));
+    const pav = canvasTex(128, 128, (g, w, h) => { const r = grain(3); g.fillStyle = '#4a3a30'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16 % 2) * 16; x < w; x += 32) { g.fillStyle = 'hsl(12,' + (25 + r() * 15) + '%,' + (28 + r() * 10) + '%)'; g.fillRect(x + 1, y + 1, 30, 14); } if (!reliefs.has('pavers')) reliefs.set('pavers', reliefOf(g.canvas, 0.8)); }, [3, 6]); pav.userData.relief = reliefs.get('pavers');
+    const pf = new THREE.Mesh(new THREE.PlaneGeometry(pb.x1 - pb.x0 + 0.8, pb.y1 - pb.y0 + 0.6), hewn({ map: pav, roughness: 0.85 }, null));
     pf.scale.set(1 / K, 1 / K, 1); pf.rotation.x = -Math.PI / 2; pf.position.set(W((pb.x0 + pb.x1) / 2 + 0.1), 0.005, Zof((pb.y0 + pb.y1) / 2)); pf.receiveShadow = true; group.add(pf);
     /* THE FENCE: pointed pickets on two rails, a capped post every fourth, a flower box on the long side */
     const fence = (x, y, turn, L) => {
@@ -486,8 +488,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
     if (lf >= 10) ring(M, 0.03, 0.05, 0.009, GD);
   }
   tagAll();
-  /* the frames round the panes in the east wall. Flat, and facing in only: that wall is cut away while you play, and anything
-     with a back to it would hang in the air */
+  /* the frames round the panes in the east wall. (WHY.md) */
   for (const y of map.patio ? [3.2, 12] : [5.5, 9.5]) { stand(W8 + 0.12, y, -Q); const c = 0x5e3a22, d = 0x3a2014; for (const [x0, x1, y0, y1, k] of [[-1.09, 1.09, 2.5, 2.62, c], [-1.09, 1.09, 1.18, 1.3, c], [-1.09, -0.97, 1.3, 2.5, c], [0.97, 1.09, 1.3, 2.5, c], [-0.025, 0.025, 1.3, 2.5, d], [-0.97, 0.97, 1.93, 1.98, d], [-1.16, 1.16, 1.12, 1.18, 0x7a4e30]]) B.patch(x0, x1, y0, y1, 0, k); leave(); }
   /* what the neon hangs from: a black channel behind it, its transformer and the lead */
   stand(2.6, 14.15); B.as(PLAIN); for (const h of [2.56, 2.94]) B.bx(-1.7, 1.7, h - 0.012, h + 0.012, 0, 0.018, 0x17130f, { r: 0 }); B.bx(1.62, 1.8, 2.38, 2.5, 0, 0.07, 0x1c1a18, { r: 0.012 }); B.tube([[1.7, 2.5, 0.03], [1.68, 2.55, 0.02], [1.66, 2.6, 0.02]], 0.008, 0x0c0a08, 4); leave();
@@ -495,7 +496,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   const bm = cut(B).mesh(flat), mm = cut(M).mesh(shiny);
   thinShadow(bm); thinShadow(mm); bm.castShadow = mm.castShadow = true; bm.receiveShadow = mm.receiveShadow = true;
   if (opt.only) bm.userData.piece = mm.userData.piece = opt.only;
-  group.add(bm, mm);
+  group.add(bm, mm); out.solid = [bm, mm];
   if (cut(T).n) { const m = cut(T).mesh(varnish); m.castShadow = m.receiveShadow = true; if (opt.only) m.userData.piece = opt.only; group.add(m); }
   if (cut(G).n) { const m = cut(G).mesh(glowing()); if (opt.only) m.userData.piece = opt.only; group.add(m); }
   /* the windows on the east wall: night outside, headlights sweeping by */
@@ -503,14 +504,14 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   out.wins = []; const panes = [];
   for (const y of map.patio ? [3.2, 12] : [5.5, 9.5]) {
     panes.push([new THREE.PlaneGeometry(2.0, 1.3), placed(W(W8 + 0.15), 1.9, Zof(y), 0, -Math.PI / 2)]);
-    const sweep = glow(0xfff2c8, 1.1, 0); sweep.position.set(W(W8 + 0.1), 1.7, Zof(y)); group.add(sweep); out.wins.push({ y, sweep });
+    const sweep = spill(0xfff2c8, 1.6, 1.2, 0, 'w'); sweep.position.set(W(W8 + 0.1), 1.7, Zof(y)); group.add(sweep); out.wins.push({ y, sweep });
   }
   group.add(new THREE.Mesh(fuse(panes), winMat));
   /* the pendants over the bar, one every three and a bit metres */
-  const shadeMat = lacquer({ color: LOOK.lamps[st.lamps] || LOOK.lamps.green, roughness: 0.4, metalness: st.lamps === 'copper' ? 0.85 : 0.2, side: THREE.DoubleSide, emissive: st.lamps === 'milk' ? 0x8a7a5a : 0x000000 });
+  const shadeMat = backlit(lacquer({ color: LOOK.lamps[st.lamps] || LOOK.lamps.green, roughness: 0.4, metalness: st.lamps === 'copper' ? 0.85 : 0.2, side: THREE.DoubleSide, emissive: st.lamps === 'milk' ? 0x8a7a5a : 0x000000 }), 5, 2.585, 2.72);
   const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe0a8 });
   const shades = [], bulbs = [], cone = new THREE.LatheGeometry([[0.328, -0.165], [0.32, -0.142], [0.29, -0.115], [0.215, -0.01], [0.12, 0.085], [0.07, 0.16]].map(q => new THREE.Vector2(...q)), 16), globe = new THREE.SphereGeometry(0.09, 8, 6), gs = ll >= 7 ? 1.6 : 1;
-  out.pendants = []; out.lampGain = ll >= 9 ? 9 : 7;
+  out.lampAt = lampAt; out.pendants = []; out.lampGain = ll >= 9 ? 9 : 7;
   lampAt.forEach(([x, y], i) => {
     const bar = x < 10, L = new THREE.PointLight(0xffa860, bar ? out.lampGain : out.lampGain - 1, bar ? 7.5 : 8, 1.4); L.position.set(W(x), 2.55, Zof(y)); group.add(L);
     if (ll >= 2) shades.push([cone, placed(W(x), 2.75, Zof(y), 0, 0, 0, lampWide, ll >= 3 ? 1 : 0.8, lampWide)]);
@@ -534,6 +535,8 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   }));
   out.neon = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9), new THREE.MeshBasicMaterial({ map: neonTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   out.neon.position.set(W(2.6), 2.75, Zof(14.15)); group.add(out.neon);
+  /* and what it throws on the bricks */
+  { const g = spill(LOOK.neon[st.neon] || LOOK.neon.pink, 5, 2.1, 0.5, 'n'); g.position.set(W(2.6), 2.75, Zof(14.1)); group.add(g); out.neonGlow = g; }
   out.neonLight = new THREE.PointLight(LOOK.neon[st.neon] || LOOK.neon.pink, 3, 6, 1.5); out.neonLight.position.set(W(2.6), 2.6, Zof(13.5)); group.add(out.neonLight);
   out.rainbow = st.neon === 'rainbow';
   /* THE PUB SIGN (the owner, 2026-12-03: "a little bit more of a pub feel"): the name painted in gold on a
@@ -559,9 +562,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   }));
   const sx = W(map.doorIn[0] - 1.9), sz = Zof(0.55);
   /* THE SIGNS BELONG TO THE BUILDING (the owner, 2026-12-09: "they need to be at the right perspective and angle to fit into
-     the scene"). Turned to the camera they read well but floated like stickers. So each lies on one of the room's own axes,
-     as every wall does: the name hangs out from the front wall on its bracket, the way a pub's sign hangs over the street,
-     and OPEN sits square in the wall over the door. They are big enough to read at that slant. */
+     the scene"). (WHY.md) */
   const hang = (x, y, z, turn, id) => { const G = new THREE.Group(); G.rotation.y = turn; G.position.set(x, y, z); return padd(id, G); };
   const nameG = hang(sx, 2.75, sz, Math.PI / 2, 'door'); out.nameG = nameG;
   const sign = new THREE.Mesh(boardGeometry(2.5, 1.17, 0.06), [new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.7 }), new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 })]);
@@ -574,11 +575,8 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   if (ld >= 4) { const signLamp = glow(0xffc070, 1.2, 0.35); signLamp.position.set(0, 0.3, 0.3); nameG.add(signLamp); for (const x of [-0.6, 0.6]) bracket.push([new THREE.BoxGeometry(0.035, 0.035, 0.36), placed(x, 0.88, 0.17)]); bracket.push([new THREE.CylinderGeometry(0.075, 0.075, 1.7, 6), placed(0, 0.84, 0.36, 0, 0, Math.PI / 2)]); }   // a trough lamp reaching out over the board, which is painted lit from the top
   nameG.add(new THREE.Mesh(fuse(bracket), iron));
   /* OPEN, over the door (the owner, 2026-12-09: "I want the open sign to look like a true open sign"): the neon sign every
-     bar has in its window. A black board in a frame, OPEN in red tube and a blue tube round it. The tubes are there, cold and
-     grey, when the pub is shut; flipping the sign lights them (`openSign` is the lit layer, faded in by the renderer). */
-  /* IT GROWS WITH ITS LEVEL, through the signs in the owner's photos. It starts as the boxed sign the owner approved, then:
-     a green box, an oval on chains, a double oval, an oval of LED dots, LED dots in two colours, a tall blade sign, a blade
-     with an arrow down to the door, a pink marquee ringed with bulbs, and at the top a bigger marquee with a third ring. */
+     bar has in its window. (WHY.md) */
+  /* IT GROWS WITH ITS LEVEL, through the signs in the owner's photos. (WHY.md) */
   const lo = lvOf('open');
   const OPEN = [null, ['box', 1.45, 0.65, 512, 224], ['box2', 1.45, 0.65, 512, 224], ['oval', 1.5, 0.8, 512, 272], ['oval2', 1.6, 0.85, 512, 272], ['led', 1.6, 0.85, 512, 272], ['led2', 1.7, 0.9, 512, 272],
     ['tall', 0.5, 1.46, 512, 1493], ['arrow', 0.5, 1.82, 512, 1856], ['marquee', 1.95, 1.0, 512, 264], ['marquee2', 2.35, 1.2, 512, 264]][Math.min(10, lo)];
@@ -600,9 +598,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
     if (okind === 'led2') tube(BLUE[0], BLUE[1], 9, () => { edge(44); g.stroke(); }, 18);
     if (/marquee/.test(okind)) tube(PINK[0], PINK[1], 6, () => { edge(46); g.stroke(); });
     if (okind === 'marquee2') tube(BLUE[0], BLUE[1], 5, () => { edge(60); g.stroke(); }, 14);
-    /* the letters are bent tube, one line each, the way a real neon OPEN is made (the owner's reference photos, 2026-12-09).
-       No font: a font's outline closes up at this size. Each is drawn into the box it is given, so the word can run across
-       or stack down a blade. */
+    /* the letters are bent tube, one line each, the way a real neon OPEN is made (the owner's reference photos, 2026-12-09). (WHY.md) */
     const LET = {
       O: (x, y, a, b) => { g.moveTo(x + a, y + b / 2); g.ellipse(x + a / 2, y + b / 2, a / 2, b / 2, 0, 0, TAU); },
       P: (x, y, a, b) => { g.moveTo(x, y + b); g.lineTo(x, y); g.lineTo(x + a * 0.5, y); g.bezierCurveTo(x + a * 1.12, y, x + a * 1.12, y + b * 0.54, x + a * 0.5, y + b * 0.54); g.lineTo(x, y + b * 0.54); },
@@ -653,7 +649,7 @@ export function drinkSpot(seat) {
 /* THE THREE SURFACES everything in the room is made of: painted (the sheet in `art.js`, with the grain in the shader),
    polished metal, and what glows. One of each a mesh, whatever stands in it. */
 export const painted = (o) => pixelSurface(new THREE.MeshStandardMaterial({ vertexColors: true, map: sheet(canvasTex), ...o }));
-export const polished = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 });
+export const polished = () => prints(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 }));
 export const glowing = () => new THREE.MeshBasicMaterial({ vertexColors: true, map: sheet(canvasTex) });
 /* Every placed piece, baked. `skip` leaves one out (it is drawn on its own while it rises in). */
 export function buildDecor(map, layout, cfg, skip) {
@@ -664,7 +660,7 @@ export function buildDecor(map, layout, cfg, skip) {
     if (it.uid === skip) continue;
     const def = cfg.items[it.id]; if (def && !isLate(def)) drawPiece(B, M, G, map, it, def);
   }
-  const more = NEW && NEW.addNew({ B, M, G }, map, layout.items.filter(it => it.uid !== skip && isLate(cfg.items[it.id])), cfg), on = [];
+  const more = newModels() && NEW.addNew({ B, M, G }, map, layout.items.filter(it => it.uid !== skip && isLate(cfg.items[it.id])), cfg), on = [];
   const mats = [painted({ roughness: 0.62 }), polished(), glowing()];
   [B, M, G].forEach((b, i) => { if (!b.n) return; const m = on[i] = b.mesh(mats[i]); if (i < 2) thinShadow(m); m.castShadow = i < 2; m.receiveShadow = i === 0; group.add(m); });
   if (more) { more.bind(...on); if (more.floor) group.add(more.floor); group.userData.more = more; }
@@ -694,10 +690,7 @@ export function buildPiece(map, it, cfg, ghostColor) {
 }
 
 /* ---------------------------------------------------------------- what the regulars left, and the coaster board
-   (the owner's cozy plan: a keepsake "that hangs on your wall", and coasters "on a board on the wall"). Both hang by
-   themselves on the wall behind the bar, the one wall that is on every screen: the keepsakes in a row over the back
-   shelf, each over the stool of whoever left it, and the board in the corner past the shelf's end. Flat shapes on the
-   wall in one batch, so all of it is one draw call. `u` runs along the wall (right as you look at it), `v` is up. */
+   (the owner's cozy plan: a keepsake "that hangs on your wall", and coasters "on a board on the wall"). (WHY.md) */
 const KEEPS = {
   glove: (q) => { q.poly([[-.2, -.02], [-.15, -.17], [-.02, -.23], [.12, -.19], [.21, -.05], [.2, .05], [.12, .02], [-.12, .04]], .05, 0xa8622c); for (const [u, h] of [[-.17, .1], [-.085, .2], [.005, .215], [.095, .17]]) q.slab(u - .036, u + .036, -.05, h, .05, .075, 0xb06a32); q.slab(.13, .2, -.06, .09, .05, .075, 0x9a5826); q.disc(.02, -.07, .085, .08, 0xfff3df); q.rect(-.02, -.008, -.12, -.02, .084, 0xd8302a); q.rect(.048, .06, -.12, -.02, .084, 0xd8302a); },
   dart: (q) => { for (const [r, c, d] of [[.25, 0x1a1412, .05], [.215, 0xf6e7c0, .055], [.16, 0x1f8a3a, .06], [.11, 0xf6e7c0, .065], [.055, 0xc0262b, .07]]) q.disc(0, 0, r, d, c, 20); q.poly([[-.012, 0], [.012, -.02], [.17, .13], [.145, .155]], .09, 0xffd24a); q.poly([[.12, .13], [.16, .11], [.27, .2], [.2, .26]], .095, 0xb59ad6); },

@@ -15,6 +15,7 @@
  *   6. a mark pays nothing, is no line in the history, is never folded away,
  *      and merged against a payment can only make the wallet pay LESS
  *   7. the game asks it in the right places, and earn.js loads after the wallet
+ *   8. two payouts close together are both read off the pop, and pay what they paid
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -149,6 +150,25 @@ const out = (p, s, c) => ({ madePlayoffs: p, seriesWon: s, champion: c });
   ok(/function save\(\)\{[\s\S]{0,300}RTF_EARN\.career\(S\.cur\)/.test(cu) && /RTF_EARN\.finish\(L, f\.ending && f\.ending\.tier\)/.test(cu), '7 a career asks on every save and at the finish');
   const ew = at(page, 'src="wardrobe.js'), ee = at(page, 'src="earn.js');
   ok(ew > 0 && ee > ew && ee < at(page, 'src="modes-ui.js'), '7 earn.js loads after the wallet and before the screens that ask it');
+}
+
+/* 8. ONE PAYOUT NEVER WRITES OVER ANOTHER (2026-12-24): +50 a tenth of a second after +2,400 replaced
+   it in the one pill. The pill is read every 20ms on a stood in page, with no kit, so it times itself.
+   check-polish asks the same of the real page. */
+{
+  device();
+  EN._use({ econ: X, wallet: W.wallet, badges: BD, signedIn: () => signed, notify: null });
+  const el = () => { const s = new Set(); return { style: {}, classList: { add: (c) => s.add(c), remove: (c) => s.delete(c), contains: (c) => s.has(c) }, setAttribute() {}, appendChild(k) { k.isConnected = true; k.parentNode = this; if (k.id === 'rtf-coinpop') pill = k; }, isConnected: false, innerHTML: '', textContent: '' }; };
+  let pill = null;
+  global.window = {}; global.document = { createElement: el, head: el(), body: el() };
+  const b0 = bal(), up = {}, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  EN.pay('pop:big', 2400, 'x'); await wait(110); EN.pay('pop:small', 50, 'x'); await wait(110); EN.pay('pop:third', 25, 'x');
+  let last = Date.now();
+  for (let i = 0; i < 260; i++) { const now = Date.now(); if (pill && pill.classList.contains('on')) { const t = pill.innerHTML.replace(/<[^>]*>/g, ''); up[t] = (up[t] || 0) + now - last; } last = now; await wait(20); }
+  const seen = Object.keys(up), sum = seen.reduce((a, t) => a + Number(t.replace(/\D/g, '')), 0);
+  ok(up['+2,400 coins'] >= 1500, '8 the first payout stays up long enough to read (' + JSON.stringify(up) + ')');
+  ok(seen.every((t) => up[t] >= 1500) && sum === 2475 && bal() - b0 === 2475, '8 and what comes after it gets its own turn: the pops add up to the coins paid (' + sum + ' said, ' + (bal() - b0) + ' paid)');
+  delete global.window; delete global.document;
 }
 
 console.log(passes + ' passed' + (fails ? ', ' + fails + ' FAILED' : ''));

@@ -24,6 +24,7 @@ on:
   pull_request:
     paths:
       - 'golf/putt/**'
+      - 'golf/check-putt-camera.mjs'
       - 'golf/index.html'
       - 'supabase/1[3-5][0-9]_putt_lives*.sql'
       - 'supabase/test/putt_lives_*.sql'
@@ -32,6 +33,7 @@ on:
     branches: [main]
     paths:
       - 'golf/putt/**'
+      - 'golf/check-putt-camera.mjs'
       - 'golf/index.html'
       - 'supabase/1[3-5][0-9]_putt_lives*.sql'
       - 'supabase/test/putt_lives_*.sql'
@@ -71,9 +73,25 @@ jobs:
       - name: The physics, the greens, every hole played to par (${{ matrix.part }})
         run: node golf/putt/check-putt.mjs --days 14 --part ${{ matrix.part }}
 
+  # the camera behind the ball: the default with nothing in the address, a hole start to finish, every fallback and the setting
+  camera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: The camera behind the ball is what a player gets, and Classic is there when it cannot be
+        run: node golf/check-putt-camera.mjs
+
   # the one status the four parts answer to, under the name the single job had
   check:
-    needs: part
+    needs: [part, camera]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -81,7 +99,9 @@ jobs:
       - name: Every part of check-putt passed
         run: |
           echo "parts: ${{ needs.part.result }}"
+          echo "camera: ${{ needs.camera.result }}"
           test "${{ needs.part.result }}" = "success"
+          test "${{ needs.camera.result }}" = "success"
 
   lives:
     runs-on: ubuntu-24.04

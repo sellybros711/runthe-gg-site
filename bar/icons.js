@@ -5,6 +5,8 @@
  * copper mug (the owner, 2026-12-07: "graphics and imagery for each drink and food is very clear and visually
  * identifiable"). The glass is the drink's real glass, the colour is the drink's colour from config, and the
  * garnish is what sets it apart from its neighbours. Nothing loads: it is all drawn. */
+import { COASTER_COL, coasterKind } from './coasters.js?v=1';
+export { coasterKind };
 
 const O = '#fff3df';                       // the outline every glass shares
 const svg = (inner) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + inner + '</svg>';
@@ -203,8 +205,7 @@ const KEEP = {
 export const keepArt = (id) => svg(KEEP[id] ? KEEP[id]() : '');
 
 /* THE COASTERS: a round board of pulp with a printed face. The colour of the face is the kind of drink; a regular's is
-   pink with a heart, a big night's is gold. The room's board (`COASTER_COL` below, room.js) uses the same colours. */
-export const COASTER_COL = { beer: '#2f6b3f', shot: '#9a3a1e', mixed: '#1f6a86', wine: '#7a1f3c', rocks: '#7a4a1c', cocktail: '#553a8a', regular: '#c8407a', night: '#c98a1c' };
+   pink with a heart, a big night's is gold. The room's board (`COASTER_COL` in coasters.js) uses the same colours. */
 const NIGHT = {
   playoff:   () => '<g transform="rotate(-35 12 12)"><ellipse cx="12" cy="12" rx="9" ry="5.400" fill="#8a4a1e" stroke="#fff3df" stroke-width="1.200"/></g>' + line('M9 14.200l6-4.400M10 11.800l1.500 2M12.200 10.300l1.500 2', 1, '#fff3df'),
   bach:      () => '<circle cx="12" cy="14.500" r="5.500" fill="none" stroke="#fff3df" stroke-width="2.200"/>' + fill('M8.500 5h7l2 2.800L12 12 6.500 7.800z', '#9fe8ff') + line('M6.500 7.800h11M10.500 5L9.800 7.800 12 12l2.200-4.200L13.500 5', 0.7, '#ffffff'),
@@ -212,8 +213,6 @@ const NIGHT = {
   stpat:     () => dot(12, 7.600, 3.500, '#5fd36a') + dot(8, 12.600, 3.500, '#5fd36a') + dot(16, 12.600, 3.500, '#5fd36a') + line('M12 11.500q.2 5 2.600 8', 1.800, '#5fd36a'),
 };
 const HEART = 'M12 20.500S3.500 15 3.500 9.200A4.600 4.600 0 0 1 12 6.800a4.600 4.600 0 0 1 8.500 2.400C20.500 15 12 20.500 12 20.500z';
-/* the kind of coaster: the family of the drink, or 'regular', or 'night' */
-export const coasterKind = (cfg, c) => c.kind === 'drink' ? cfg.menu.family[cfg.drinks[c.of].line] : c.kind;
 export function coasterArt(cfg, c) {
   const D = cfg.drinks[c.of], col = COASTER_COL[coasterKind(cfg, c)];
   const pic = c.kind === 'drink' ? (DRINK[c.of] ? DRINK[c.of](D.color) : fallback(D)) : c.kind === 'regular' ? KEEP[cfg.regulars.list[c.of].keep.id]() : NIGHT[c.of]();

@@ -7,8 +7,8 @@
      thin   next to nothing
    Publishes RTT_PLAY_TURF. No drawing here: cells() answers small coloured quads for view.js. */
 (function(){
-  const CUT={ pure:{n:12,len:.98,wide:.150,thick:.012,v:[5.2,3.55],lift:2.3,crumbs:16,scar:[.02,.62,.085]}, good:{n:8,len:.56,wide:.140,thick:.014,v:[4.6,3.0],lift:1.8,crumbs:14,scar:[.0,.42,.08]},
-    toe:{n:7,len:.42,wide:.105,thick:.012,v:[4.4,2.7],lift:1.5,crumbs:10,scar:[.0,.34,.06]}, fat:{n:6,len:.46,wide:.255,thick:.052,v:[3.6,2.9],lift:1.1,crumbs:46,scar:[-.30,.36,.14]}, thin:{n:3,len:.14,wide:.07,thick:.008,v:[4.8,2.2],lift:.8,crumbs:4,scar:[.02,.10,.035]} };
+  const CUT={ pure:{n:14,len:1.42,wide:.270,thick:.034,v:[4.3,4.5],lift:2.5,crumbs:16,scar:[.02,.86,.125]}, good:{n:9,len:.80,wide:.230,thick:.034,v:[4.0,3.8],lift:2.0,crumbs:14,scar:[.0,.56,.11]},
+    toe:{n:7,len:.52,wide:.170,thick:.030,v:[4.0,3.2],lift:1.6,crumbs:10,scar:[.0,.42,.08]}, fat:{n:6,len:.66,wide:.420,thick:.095,v:[3.1,3.5],lift:1.1,crumbs:46,scar:[-.42,.44,.20]}, thin:{n:3,len:.18,wide:.10,thick:.01,v:[4.8,2.2],lift:.8,crumbs:4,scar:[.02,.10,.035]} };
   const h1=(a,b)=>{ const n=Math.sin(a*127.1+b*311.7)*43758.5453; return n-Math.floor(n); };
   /* k: how much of a swing (0 to 1). small: a wedge takes a deeper, shorter one than a long iron */
   function make(C,x,y,dir,how,k,small,rnd){ const q=CUT[how]||CUT.good, f=[Math.sin(dir),Math.cos(dir)], s=[f[1],-f[0]], n=q.n, len=q.len*(.55+.45*k)*(small?.86:1), seg=len/(n-1), z=C.h(x,y), pt=[], at0=how==='fat'?-.16:.03, tw=(rnd()-.5)*.5, sd=(rnd()-.5)*.7;
@@ -23,9 +23,9 @@
     let e=0; for(const p of P) e=Math.max(e,Math.hypot(p.vx,p.vy,p.vz)); D.roll+=dt*(D.hit?0:2.6*D.tw); if(D.t>.6&&e<.35) D.rest+=dt*4; else D.rest=Math.max(0,D.rest-dt); if(D.t>4) D.rest=2; }
   function join(a,b,L,k){ const dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z, d=Math.hypot(dx,dy,dz)||1e-6, m=(d-L)/d*.5*k; a.x+=dx*m; a.y+=dy*m; a.z+=dz*m; b.x-=dx*m; b.y-=dy*m; b.z-=dz*m; }
   /* the strip as cells: [4 corners, colour], in a grid along and across it, a darker edge of soil round it. K: {grass:[..], soil:[..]} as rgb. eye: where it is seen from */
-  function cells(D,K,eye,out){ const P=D.pt, X=4; for(let i=1;i<P.length;i++){ const a=P[i-1], b=P[i]; let tx=b.x-a.x, ty=b.y-a.y, tz=b.z-a.z; const L=Math.hypot(tx,ty,tz)||1; tx/=L; ty/=L; tz/=L; const c=Math.cos(D.roll), n=Math.sin(D.roll); let sx=D.s[0]*c, sy=D.s[1]*c, sz=n; const dt=sx*tx+sy*ty+sz*tz; sx-=tx*dt; sy-=ty*dt; sz-=tz*dt; const m=Math.hypot(sx,sy,sz)||1; sx/=m; sy/=m; sz/=m;
+  function cells(D,K,eye,out){ const P=D.pt, X=5; for(let i=1;i<P.length;i++){ const a=P[i-1], b=P[i]; let tx=b.x-a.x, ty=b.y-a.y, tz=b.z-a.z; const L=Math.hypot(tx,ty,tz)||1; tx/=L; ty/=L; tz/=L; const c=Math.cos(D.roll), n=Math.sin(D.roll); let sx=D.s[0]*c, sy=D.s[1]*c, sz=n; const dt=sx*tx+sy*ty+sz*tz; sx-=tx*dt; sy-=ty*dt; sz-=tz*dt; const m=Math.hypot(sx,sy,sz)||1; sx/=m; sy/=m; sz/=m;
       const nx=sy*tz-sz*ty, ny=sz*tx-sx*tz, nz=sx*ty-sy*tx, up=(eye[0]-a.x)*nx+(eye[1]-a.y)*ny+(eye[2]-a.z)*nz>0, lit=.74+.34*Math.abs(nz)+(up?0:-.06);   // the grass side is the one its own up faces
-      for(let q=0;q<X;q++){ const u0=q/X*2-1, u1=(q+1)/X*2-1, e=(w,p,o)=>[p.x+sx*w*p.w*.5+nx*o,p.y+sy*w*p.w*.5+ny*o,p.z+sz*w*p.w*.5+nz*o], r=h1(i*7+q+D.seed,q*3+1), pal=up?K.grass:K.soil, col=pal[Math.min(pal.length-1,Math.floor(r*pal.length))], ed=(q===0||q===X-1)&&up?.86:1; out.push([e(u0,a,0),e(u1,a,0),e(u0,b,0),e(u1,b,0),col.map(v=>v*lit*ed)]);
+      for(let q=0;q<X;q++){ const u0=q/X*2-1, u1=(q+1)/X*2-1, e=(w,p,o)=>[p.x+sx*w*p.w*.5+nx*o,p.y+sy*w*p.w*.5+ny*o,p.z+sz*w*p.w*.5+nz*o], r=h1(i*7+q+D.seed,q*3+1), pal=up?K.grass:K.soil, col=pal[Math.min(pal.length-1,Math.floor(r*pal.length))], ed=(q===0||q===X-1)?.62:up&&(q+i)%2?1.12:1; out.push([e(u0,a,0),e(u1,a,0),e(u0,b,0),e(u1,b,0),col.map(v=>v*lit*ed)]);
         if(D.thick>.02){ const t=-D.thick, cs=K.soil[Math.floor(r*K.soil.length)]; if(q===0||q===X-1){ const w=q?1:-1; out.push([e(w,a,0),e(w,b,0),e(w,a,t),e(w,b,t),cs.map(v=>v*.82)]); } out.push([e(u0,a,t),e(u1,a,t),e(u0,b,t),e(u1,b,t),cs.map(v=>v*.7)]); } } } }
   // the mark it leaves: where it starts and ends along the shot, and half how wide
   const scar=(x,y,dir,how,k,small)=>{ const q=(CUT[how]||CUT.good).scar, l=.6+.4*k; return {x:x+Math.sin(dir)*(q[0]+q[1])*.5*l,y:y+Math.cos(dir)*(q[0]+q[1])*.5*l,dir,len:(q[1]-q[0])*.5*l,wide:q[2]*(small?1.08:1)}; };

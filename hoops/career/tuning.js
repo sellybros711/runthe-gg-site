@@ -147,3 +147,19 @@ const NARR_GAP = 3;
    scenes off passes no touch, which is a touch of nought: the odds the card
    always had. */
 const TOUCH = 0.12, TOUCH_DUEL = 0.2;
+/* Where a coach's trust starts, on a new life and with every new coach. */
+const TRUST_START = 50;
+/* What a stretch he sat out all of costs his health, as a share of what playing
+   it would have. The owner, 2026-12-24, asked if it should cost any: "No?" It
+   was 1. Put that back and the old careers come back with it. */
+const SAT_OUT_WEAR = 0;
+
+// ── the season's beats (beats) ──
+
+/* MORE IN EVERY SEASON (the owner's call, 2026-12-23). pre is the chance of a
+   beat before opening night. Every stretch of the season deals one, and two is
+   the chance of a second. po is the chance of one
+   after each series. gap is how many seasons a beat rests before it can
+   come back, and full is how many cards can be waiting before a stretch deals
+   one beat and no more. Measured by build/season-shape.mjs. */
+const BEAT_PACE = { pre: 0.35, two: { early: 0.15, mid: 0.15, late: 0.2 }, gap: 3, full: 5, po: 0.9 };

@@ -65,11 +65,18 @@ function save(){
   /* A season pays the moment it is filed, keyed on the career and the year,
      so this is asked on every save and pays each season once. */
   if (S && S.cur && window.RTF_EARN) { try { window.RTF_EARN.career(S.cur); } catch (e) {} }
+  keep();
+}
+/* The write itself, here and on the account. `wait` hands back the account's
+   answer to it, or null for a guest (modes-ui.js modePush). Delete career and
+   New career call this directly: they need the answer, and with nobody left in
+   `cur` there is no season to pay. */
+function keep(wait){
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   /* the player card republishes who he is when the career moves (debounced) */
   if (window.RTF_CARD && window.RTF_CARD.changed) { try { window.RTF_CARD.changed(); } catch (e) {} }
   var M = window.RTF_MODES_UI;
-  if (M && M.write) M.write(KEY);
+  return M && M.write ? M.write(KEY, wait) : null;
 }
 /* After a pull from the shelf, what is in memory was read from the old copy. */
 function reload(){
@@ -255,6 +262,14 @@ var CSS = [
 '.cr-o-r.up .d{color:#06170e;background:#3ecf8e;}.cr-o-r.down .d{color:#fff;background:#c43c3c;}',
 '.cr-o-r .g{grid-column:1/-1;position:relative;height:6px;background:#1b2340;}',
 '.cr-o-r .g i{position:absolute;left:0;top:0;bottom:0;background:#8fa0d6;}.cr-o-r.up .g .m{background:#3ecf8e;}.cr-o-r.down .g .m{background:#c43c3c;}',
+/* what else it moved: no meter on the page, slower to move, so quieter than a row */
+'.cr-o-al{display:grid;gap:5px;}.cr-o-al p{margin:0;font:800 11px/1.2 var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);}',
+'.cr-also{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px 14px;}',
+'.cr-also li{display:inline-flex;align-items:center;gap:6px;font:600 13px/1.3 var(--k-f-text);color:var(--k-ink-3);white-space:nowrap;}',
+'.cr-also i,.cr-also em{font-style:normal;color:var(--k-ink-2);}.cr-also b{font:800 13px/1.3 var(--k-f-text);}.cr-also b.up{color:var(--k-good);}.cr-also b.down{color:var(--k-bad);}',
+'#s-car .cr-result .cr-also{display:flex;gap:4px 14px;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(143,160,214,.18);}#s-car .cr-result .cr-also li{display:inline-flex;padding:0;border:0;font-size:12px;background:none;box-shadow:none;}#s-car .cr-result .cr-also b{font:800 12px/1.3 var(--k-f-text);}',
+/* the night a game was: the round and the game */
+'.cr-o-when{flex:1 0 100%;margin-top:-4px;font:800 13px/1.25 var(--k-f-text);}.cr-res-n{font:700 12px/1.3 var(--k-f-text);color:var(--k-ink-2);}',
 '.cr-o-more{margin:0;font:600 12px/1.3 var(--k-f-text);color:var(--k-ink-3);}',
 '.cr-o-ft{position:sticky;bottom:0;z-index:4;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--k-panel);}',
 '.cr-o-ft .k-btn{flex-direction:column;gap:4px;}.cr-o-ft small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 12px/1.2 var(--k-f-text);letter-spacing:.02em;text-transform:none;text-shadow:none;}',
@@ -417,7 +432,7 @@ var CSS = [
 '.cr-rot li.you .who b{font-weight:800;}',
 '.cr-rot li.dnp{opacity:.6;}',
 '.cr-rot li.cr-rot-h,.cr-rot li.cr-rot-sep{background:none;padding-top:8px;padding-bottom:2px;font:800 10px var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);}',
-'.cr-rot li.cr-rot-sep{display:block;}',
+'.cr-rot li.cr-rot-sep{display:block;}.cr-rot li.cr-rot-sep .v{display:none;}',
 '.cr-rot-line{margin:10px 0 0;}',
 /* six tabs are two rows of three on a phone */
 '@media (max-width:519px){.cr-tabs.k-tabs:not(.k-itabs){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}}',
@@ -745,6 +760,10 @@ var CSS = [
 '#s-car .cr-beats li.cr-big:before{display:none;}',
 '#s-car .cr-beats li.cr-big > .k-ico{position:absolute;left:8px;top:50%;width:18px;height:18px;margin-top:-9px;z-index:1;}',
 '#s-car .cr-beats li:not(.cr-big):not(.gold):not(.good):not(.bad):not(.cr-fold){color:var(--k-ink-2);font-size:13.5px;}',
+/* the season was filed and a meter fell: its own icon in place of the dot, and the size at the end (drawn, so the line stays the engine's) */
+'#s-car .cr-beats li.cr-filed{font-weight:600;box-shadow:inset 3px 0 0 var(--k-good);}#s-car .cr-beats li.cr-filed.down{box-shadow:inset 3px 0 0 var(--k-bad);}',
+'#s-car .cr-beats li.cr-filed:before{display:none;}#s-car .cr-beats li.cr-filed > .k-ico{position:absolute;left:10px;top:50%;translate:0 -50%;z-index:1;}',
+'#s-car .cr-beats li.cr-filed > span:after{content:attr(data-d);margin-left:8px;font-weight:800;color:var(--k-good);}#s-car .cr-beats li.cr-filed.down > span:after{color:var(--k-bad);}',
 '#s-car .cr-beats.k-in li.cr-big{animation:cr-big-in 300ms var(--k-e-move) both;}',
 '@keyframes cr-big-in{0%{opacity:0;transform:translateX(-12px);background-color:var(--cr-bt-a);}55%{opacity:1;transform:translateX(2px);}100%{transform:none;background-color:rgba(0,0,0,0);}}',
 '@media (prefers-reduced-motion:reduce){#s-car .cr-beats.k-in li.cr-big{animation:none;}}',
@@ -1163,8 +1182,9 @@ var CSS = [
 '@media (max-width:919px){#s-car.cr-app[data-ctab="now"] .cr-id{display:none;}',
 '  #s-car.cr-app[data-ctab="now"] .cr-grid{display:flex;flex-direction:column;}',
 '  #s-car.cr-app[data-ctab="now"] .cr-main{display:contents;}',
-'  #s-car.cr-app[data-ctab="now"] .cr-shades{order:0;}#s-car.cr-app[data-ctab="now"] .cr-stage{order:2;}#s-car.cr-app[data-ctab="now"] .cr-facts{order:3;}',
-'  #s-car.cr-app[data-ctab="now"] .cr-side{order:4;}#s-car.cr-app[data-ctab="now"] .cr-tabsec{order:5;}#s-car.cr-app[data-ctab="now"] .cr-dock{order:6;}}',
+'  #s-car.cr-app[data-ctab="now"] .cr-shades{order:0;}#s-car.cr-app[data-ctab="now"] .cr-stage{order:2;}#s-car.cr-app[data-ctab="now"] .cr-facts{order:4;}',
+  /* the meters before the season's figures: what a press moved is what has to be seen over Age up */
+'  #s-car.cr-app[data-ctab="now"] .cr-side{order:3;}#s-car.cr-app[data-ctab="now"] .cr-tabsec{order:5;}#s-car.cr-app[data-ctab="now"] .cr-dock{order:6;}}',
 '#s-car.cr-app[data-ctab="team"] .cr-grid > :not(.cr-main),#s-car.cr-app[data-ctab="legacy"] .cr-grid > :not(.cr-main){display:none;}',
 '#s-car.cr-app[data-ctab="team"] .cr-main > :not(.cr-tabsec):not(.cr-pageh),#s-car.cr-app[data-ctab="legacy"] .cr-main > :not(.cr-tabsec):not(.cr-pageh){display:none;}',
 '#s-car.cr-app[data-ctab="team"] .cr-pageh,#s-car.cr-app[data-ctab="legacy"] .cr-pageh{display:block;}',
@@ -1188,8 +1208,23 @@ var CSS = [
 '@keyframes cr-tabin{from{opacity:.25;}to{opacity:1;}}',
 '#cr-sheet.cr-flat .k-sheet{animation:cr-tabin 140ms var(--k-e-quick) both;}',
 '@media (prefers-reduced-motion:reduce){#cr-body > .cr-grid.cr-tabin,#cr-sheet.cr-flat .k-sheet{animation:none;}}',
-'@media (min-width:920px){#cr-sheet.cr-flat{left:88px;}#cr-sheet.cr-flat .k-sheet{max-width:960px;padding-left:24px;padding-right:24px;}',
+/* on a desktop it stands in the column every other tab stands in (.wrap, above): the same left edge, the same width */
+'@media (min-width:920px){#cr-sheet.cr-flat{left:88px;}#cr-sheet.cr-flat .k-sheet{width:auto;max-width:1040px;margin:0 0 0 calc(max(104px,(100vw - 1040px) / 2) - 88px);padding:20px 16px 24px;}',
 '  #cr-sheet.cr-flat .cr-mvlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}}',
+'@media (min-width:1240px){#cr-sheet.cr-flat .k-sheet{max-width:1160px;margin-left:calc(max(104px,(100vw - 1160px) / 2) - 88px);}}',
+/* DESKTOP SPACING (2026-12-23), each a fault a 1440px window showed:
+   the rotation put 700px between a name and his numbers, so the bench stands
+   beside the starters; a heading runs edge to edge like every other panel's;
+   the last fact of an odd number takes the row; two things for sale in a row
+   are one height. check-career 7d holds them. */
+'@media (min-width:920px){#s-car.cr-app .cr-tabsec .cr-rot{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;column-gap:16px;align-items:start;}',
+'  #s-car.cr-app .cr-tabsec .cr-rot > li{grid-column:1;}#s-car.cr-app .cr-tabsec .cr-rot > .cr-rot-sep,#s-car.cr-app .cr-tabsec .cr-rot > .cr-rot-sep ~ li{grid-column:2;}',
+'  #s-car.cr-app .cr-tabsec .cr-rot > .cr-rot-sep{display:grid;margin-top:0;color:var(--k-ink-3);}#s-car.cr-app .cr-tabsec .cr-rot > .cr-rot-sep .v{display:block;}',
+'  #s-car.cr-app .cr-tabsec > .cr-feedh{margin:0 calc(var(--k-s-4)*-1) 12px;}#s-car.cr-app .cr-me > .k-eyebrow{margin:-12px -4px 8px;}',
+'  #s-car .cr-spec > div:last-child:nth-child(odd){grid-column:1 / -1;}',
+'  #s-car .cr-wlist > li{display:grid;}}',
+/* a folded panel's heading is as wide as its panel: the strip's own margins are for a panel 16px in, and a fold is 10 */
+'#s-car details.cr-sec.k-fold > summary.k-eyebrow{margin:-8px -10px;}#s-car details.cr-sec.k-fold[open] > summary.k-eyebrow{margin-bottom:12px;}',
 /* AGE UP: the word, and under it what comes first */
 '#s-car .cr-age{flex-direction:column;gap:6px;padding-top:11px;padding-bottom:10px;}',
 '#s-car .cr-age .cr-age-w{display:inline-flex;align-items:center;gap:10px;font-size:20px;line-height:1;letter-spacing:.12em;}',
@@ -1222,6 +1257,21 @@ var CSS = [
 '.cr-yr-ovr .cr-yr-d{margin-top:3px;font-size:13px;}',
 '.cr-yr-moved{margin:0;font:700 14.5px/1.35 var(--k-f-text);color:var(--k-ink);}',
 '.cr-yr-moved .up{color:var(--k-good);}.cr-yr-moved .down{color:var(--k-bad);}',
+/* why a meter moved when the season was filed */
+'.cr-yr-why{list-style:none;margin:0;padding:0;display:grid;gap:4px;}',
+'.cr-yr-why li{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:1px 8px;padding:5px 9px;background:rgba(143,160,214,.08);box-shadow:inset 3px 0 0 var(--k-ink-3);font:700 13.5px/1.25 var(--k-f-text);color:var(--k-ink);}',
+'.cr-yr-why li.up{box-shadow:inset 3px 0 0 var(--k-good);}.cr-yr-why li.down{box-shadow:inset 3px 0 0 var(--k-bad);}',
+'.cr-yr-why i,.cr-yr-why em{font-style:normal;color:var(--k-ink-2);}.cr-yr-why li > b{font:800 13.5px/1 var(--k-f-text);}.cr-yr-why li.up > b{color:var(--k-good);}.cr-yr-why li.down > b{color:var(--k-bad);}',
+'.cr-yr-why small{grid-column:1 / -1;font:500 12.5px/1.3 var(--k-f-text);color:var(--k-ink-2);}',
+'.cr-yr-why .cr-yr-aft{color:var(--k-ink);}',
+'@media (min-width:640px){.cr-yr-why li{grid-template-columns:auto auto auto minmax(0,1fr) auto;}.cr-yr-why small{grid-column:4;grid-row:1;}.cr-yr-why .cr-yr-aft{grid-row:2;}.cr-yr-why li > b{grid-column:5;}}',
+/* THE SUMMARY ON A DESKTOP (2026-12-23). With the closing rows on it the sheet
+   ran 50 to 130px past a 900px window, the money and the meters under
+   Continue, and 440px of empty window each side. It is two columns there. */
+'.cr-yr-cols,.cr-yr-cols > div{display:contents;}',
+'@media (min-width:920px){#cr-sheet .k-sheet.cr-yr:has(.cr-yr-cols){max-width:900px;}',
+'  .cr-yr-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin-top:4px;}.cr-yr-cols > div{display:flex;flex-direction:column;gap:10px;min-width:0;}',
+'  .cr-yr-cols .cr-yr-why li{grid-template-columns:auto auto minmax(0,1fr) auto;}.cr-yr-cols .cr-yr-why small{grid-column:1 / -1;grid-row:auto;}.cr-yr-cols .cr-yr-why li > b{grid-column:4;}}',
 '.cr-yr-line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}',
 '.cr-yr-line.sm{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}',
 '.cr-yr-st{display:flex;flex-direction:column;align-items:center;min-width:0;padding:8px 2px 6px;background:rgba(143,160,214,.08);box-shadow:inset 0 2px 0 0 var(--k-team-ring);}',
@@ -1283,7 +1333,7 @@ var CSS = [
 '.cr-sm .cr-sm-b{min-height:44px;min-width:0;padding:0 12px;font-size:12px;letter-spacing:.08em;}',
 '#cr-sheet .cr-yr .cr-sm{margin:0;}',
 '#cr-sheet .cr-yr .cr-yr-foot .cr-sm{margin:0 0 8px;background:#0f2a24;}',
-'.cr-smp .k-h1{margin:6px 0 12px;}',
+'#cr-sheet .cr-smp .k-h1{margin:6px 0 14px;}',
 '.cr-smp .k-opts{margin:0 0 12px;}',
 '.cr-smp-o .cr-smp-on{align-self:center;font:800 10px/1.2 var(--k-f-text);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;}',
 '#cr-sheet .cr-yr .cr-smp{padding:var(--k-s-4) 0;}',
@@ -2032,7 +2082,7 @@ function snap(L){
     /* where the board has him, the class ranking, his minutes, and how he
        stands with the people he knows: all the engine's own */
     pick: board ? C.projectedPick(L) : col ? C.projectedPick(L, a.stock || 0) : null, rank: a && a.level === 'hs' && L.stage !== 'nba' ? a.rank : null,
-    min: v ? v.min : null, pp: pp, per: C.personaOf ? C.personaOf(L) : '' };
+    min: v ? v.min : null, rk: v ? v.rank : null, pp: pp, per: C.personaOf ? C.personaOf(L) : '' };
 }
 /* WHAT MOVED (the owner, 2026-11-30). A meter, the bank or the overall that a
    press moved wears a small signed delta in its direction, and its figure
@@ -2256,7 +2306,9 @@ function cardHtml(L, c, fresh){
   var icon = c.kind === 'clutch' ? 'ball' : hv ? hv.icon : end ? end.icon : mv ? MOVE_ICON[mv] : sceneIcon(scene);
   /* A card a move left wears the move's colour and says so, so the step
      from the moves screen to the card reads as one decision. */
-  var tagline = hv ? '<p class="cr-eye cr-hveye">' + esc(hv.eye) + '</p>' : end ? '<p class="cr-eye">' + esc(end.eye) + '</p>' : mg ? '<p class="cr-eye cr-mvtag">Your move · ' + esc(mg[1]) + '</p>' : deal ? '<p class="cr-eye cr-dealtag">Endorsements · pick one or none</p>' : '';
+  var tagline = hv ? '<p class="cr-eye cr-hveye">' + esc(hv.eye) + '</p>' : end ? '<p class="cr-eye">' + esc(end.eye) + '</p>' : mg ? '<p class="cr-eye cr-mvtag">Your move · ' + esc(mg[1]) + '</p>' : deal ? '<p class="cr-eye cr-dealtag">Endorsements · pick one or none</p>'
+    /* a goal card can be titled one word ("WHY?"), so it says what is being picked */
+    : c.id === 'goal' ? '<p class="cr-eye cr-goaltag">Your goal this season · pick one</p>' : '';
   return '<div class="k-panel k-decision cr-card' + cls + motion + '" id="cr-card" role="group" aria-labelledby="cr-card-h"' + (mg ? ' style="--cr-edge:' + mg[3] + ';--cr-edge-ink:#120b04"' : '') + '>'
     + '<span class="cr-grip" aria-hidden="true"></span>'
     + '<div class="cr-band">' + K.iconHtml(icon, 2) + '<span class="cr-scene">' + esc(scene) + '</span>' + (c.scene ? '<span class="cr-when">' + esc(when) + '</span>' : '') + '</div>'
@@ -2340,6 +2392,8 @@ function feedOf(list){
     head.forEach(function(b, i){ if (b.kind === 'summer') keep.push(i); });
     /* and so is every big beat (BIG_BEAT): an award never folds under the record */
     head.forEach(function(b, i){ if (keep.indexOf(i) < 0 && BIG_BEAT[b.kind]) keep.push(i); });
+    /* and why a meter fell (kind filed) */
+    head.forEach(function(b, i){ if (b.kind === 'filed') keep.push(i); });
     head.forEach(function(b, i){ if (keep.indexOf(i) < 0 && (b.tone || b.kind === 'record' || b.kind === 'year')) keep.push(i); });
     head.forEach(function(b, i){ if (keep.indexOf(i) < 0) keep.push(i); });
     keep = keep.slice(0, FEED_MAX);
@@ -2363,6 +2417,11 @@ var BIG_BEAT = { award: 'trophy', champ: 'ring', finals_loss: 'trophy', trade: '
   summer: 'dumbbell', cut: 'paper', retire: 'home', sign: 'moneybag', draft: 'star' };
 function beatLi(b, i){
   var big = BIG_BEAT[b.kind] || null;
+  /* the season was filed and a meter fell: its icon, the engine's line, the size */
+  if (b.kind === 'filed' && METER_ICON[b.k]) {
+    var fd = b.now - b.was;
+    return '<li class="cr-filed ' + (fd > 0 ? 'up' : 'down') + '" data-k="filed" style="animation-delay:' + (REDUCED ? 0 : i * 90) + 'ms">' + K.iconHtml(METER_ICON[b.k], 2) + '<span data-d="' + signed(fd) + '">' + esc(b.text) + '</span></li>';
+  }
   return '<li class="' + (b.tone || '') + (big ? ' cr-big' : '') + '" data-k="' + esc(b.kind || '') + '" style="animation-delay:' + (REDUCED ? 0 : i * 90) + 'ms">'
     + (big ? K.iconHtml(big, 2) : '') + '<span>' + esc(b.text) + '</span></li>';
 }
@@ -2389,8 +2448,19 @@ function beatsHtml(list, fresh){
                  the one thing it does not hear (ARM_MS)
    The word is read off what the engine says, never guessed: a played moment by
    its game and its shot, a contest by its place, then the engine's tone, and
-   an answer the engine gives no tone by the balance of what it moved. */
+   an answer the engine gives no tone by the balance of what it moved.
+   Under the rows, quieter, is what has no meter (alsoRows). */
 var OUT_WORD = { gold: 'Huge', good: 'That worked', bad: 'That hurt', mixed: 'Give and take', flat: 'Locked in', paid: 'Money spent' };
+/* A TRADE OFF SAYS WHICH WAY IT LEANED (2026-12-23). Half of what a season asks
+   gives with one hand and takes with the other, and half of all sheets said the
+   same three words. When it gave more than it took the word is the biggest thing
+   it gave; when it took more it says so; only an even one is give and take. */
+var OUT_LEAD = { trust: 'Coach likes it', fame: 'People notice', morale: 'Feels good', health: 'Good for the body', bond: 'Closer now', cash: 'Money in', min: 'More minutes', pick: 'Stock is up', rank: 'Rank is up' };
+function outLean(rows, up, down){
+  if (down > up) return 'It costs you';
+  var top = up > down ? rows.filter(function(r){ return r.up; })[0] : null;
+  return top ? OUT_LEAD[top.k] || 'You got better' : OUT_WORD.mixed;
+}
 var OUT_ICON = { gold: 'trophy', good: 'up', bad: 'down', mixed: 'arrow', flat: 'check', paid: 'cash' };
 /* how much one point of a thing is worth against another, for the balance and
    the size of the sheet. Drawing only: nothing here is shown or saved. */
@@ -2417,19 +2487,43 @@ function outRows(L, b, res){
   for (var id in L.people || {}) if (b.pp && b.pp[id] != null) add('bond', 'With ' + L.people[id].n, b.pp[id], L.people[id].rel, { bar: 1, ic: 'people', w: OUT_WT.bond });
   return out.sort(function(x, y){ return y.w - x.w; });
 }
+/* WHAT ELSE IT MOVED (2026-12-23). The engine's `also` rows: fans, respect,
+   work ethic, durability, a club's interest before the draft. No meter shows
+   them, so nothing else on the page says they moved. Its own was and now. */
+var ALSO_ICON = { fans: 'mic', resp: 'shield', eth: 'dumbbell', dur: 'bandage', club: 'shirt' };
+function alsoRows(res){
+  return (res.also || []).map(function(x){ return { k: x.k, label: x.label, was: x.was, now: x.now, up: x.d > 0, d: (x.d > 0 ? '+' : '-') + Math.abs(x.d), ic: ALSO_ICON[x.k] || 'check' }; });
+}
+function alsoHtml(rows){
+  return rows.length ? '<ul class="cr-also">' + rows.map(function(r){
+    return '<li data-k="' + esc(r.k) + '">' + K.iconHtml(r.ic, 1) + '<span>' + esc(r.label) + '</span><i>' + r.was + ' <em aria-label="to">&gt;</em> ' + r.now + '</i><b class="' + (r.up ? 'up' : 'down') + '">' + esc(r.d) + '</b></li>';
+  }).join('') + '</ul>' : '';
+}
+/* Which night a card is: a playoff night by its round and its game (ctx.po, or
+   a Game 7's own round), a night of the season by its number. */
+function nightOf(c){
+  var x = c && c.ctx;
+  if (!x || (c.kind !== 'moment' && c.id !== 'clutch')) return c && c.eyebrow || '';
+  var g = c.id === 'clutch' ? { round: x.round, n: 7 } : x.po;
+  var t = g ? (C.ROUNDS[g.round] ? C.ROUNDS[g.round] + ' · ' : '') + 'Game ' + g.n : x.g ? 'Game ' + x.g : '';
+  return !t ? c.eyebrow || '' : t + (x.opp ? (x.home === undefined ? ' against the ' : x.home ? ' vs ' : ' at ') + (E.TEAM_NAMES[x.opp] || x.opp) : '');
+}
 function outcomeOf(L, b, res){
   if (!res) return null;
   var rows = outRows(L, b, res), up = 0, down = 0, pay = 0;
   rows.forEach(function(r){ if (r.k === 'cash' && !r.up) pay += r.w; else if (r.up) up += r.w; else down += r.w; });
-  var most = rows.length ? rows[0].w : 0, o = { rows: rows, tone: '', word: '', play: null, big: false, lines: [] };
+  var also = alsoRows(res), aUp = also.some(function(r){ return r.up; }), aDn = also.some(function(r){ return !r.up; });
+  var most = rows.length ? rows[0].w : 0, o = { rows: rows, also: also, night: res.won != null ? nightOf(res.card) : '', tone: '', word: '', play: null, big: false, lines: [] };
   var ct = res.contest && res.contest.rows ? res.contest.rows.filter(function(x){ return x.you; })[0] : null;
   var made = typeof res.made === 'number' ? res.made : null, hit = res.made != null && res.tone !== '' && (made != null ? made === 2 : !!res.made), miss = res.made != null && res.tone === 'bad';
   if (res.won != null) {
     /* a played moment: the game is the team's, the play is yours */
     o.word = res.won ? 'You win' : 'You lose';
     o.tone = res.won ? (hit && res.tone === 'gold' ? 'gold' : 'good') : 'bad';
+    /* a night a card only asks about has a game and no play of yours: the same
+       words, said at the size of any other answer */
     o.play = made != null ? { t: made + ' of 2 at the line', up: made > 0 } : hit ? { t: 'Your play worked', up: true } : miss ? { t: 'Your play missed', up: false } : null;
-    o.big = true;
+    o.big = res.made != null;
   } else if (res.made != null && (hit || miss || made != null)) {
     o.word = made != null ? made + ' for 2' : hit ? 'You made it' : 'You missed';
     o.tone = hit ? 'gold' : miss ? 'bad' : 'mixed'; o.big = true;
@@ -2437,8 +2531,12 @@ function outcomeOf(L, b, res){
     o.word = ct.place === 1 ? 'You won it' : ct.place ? 'You finish ' + C.ordinal(ct.place) : OUT_WORD.mixed;
     o.tone = ct.place === 1 ? 'gold' : 'mixed'; o.big = ct.place === 1;
   } else {
-    o.tone = OUT_WORD[res.tone] ? res.tone : !rows.length ? 'flat' : !up && !down ? 'paid' : up >= down * 3 && up >= pay ? 'good' : down >= up * 4 ? 'bad' : 'mixed';
-    o.word = most && most <= 3 && !res.tone ? (o.tone === 'good' ? 'A little help' : o.tone === 'bad' ? 'A small hit' : OUT_WORD[o.tone]) : OUT_WORD[o.tone];
+    o.tone = OUT_WORD[res.tone] ? res.tone : /* only slow things moved: they say which way */ !rows.length ? (aUp && aDn ? 'mixed' : aUp ? 'good' : aDn ? 'bad' : 'flat') : !up && !down ? 'paid' : up >= down * 3 && up >= pay ? 'good' : down >= up * 4 ? 'bad' : 'mixed';
+    o.word = (most ? most <= 3 : also.length) && !res.tone ? (o.tone === 'good' ? 'A little help' : o.tone === 'bad' ? 'A small hit' : OUT_WORD[o.tone]) : OUT_WORD[o.tone];
+    if (o.tone === 'mixed') o.word = outLean(rows, up, down + pay);
+    /* an answer that puts the ball in your hands has not gone well or badly yet */
+    var pb = L.pending[0], cb = res.card && res.card.ctx && res.card.ctx.b;
+    if (cb && pb && pb.kind === 'moment' && pb.ctx && pb.ctx.b === cb) { o.tone = 'flat'; o.word = 'Your play'; }
     /* a deal is a signature, whatever the size of it */
     if (o.tone === 'gold' && res.card && res.card.kind === 'fa') o.word = 'Signed';
     o.big = o.tone === 'gold' || most >= 8;
@@ -2446,6 +2544,10 @@ function outcomeOf(L, b, res){
   /* what else the answer set off, in the engine's lines: an injury, a trade */
   o.lines = (res.beats || []).filter(function(x){ return BIG_BEAT[x.kind]; }).slice(0, 2).map(function(x){ return { ic: BIG_BEAT[x.kind], t: x.text, tone: x.tone || '' }; });
   if (o.lines.length) o.big = true;
+  /* minutes are a place on the club, so a small thing can be worth a lot of
+     them when it carries you past somebody: then it says that is why */
+  var rk = rows.some(function(r){ return r.k === 'min'; }) && L.team === b.team ? C.roleOf(L).rank : null;
+  if (rk && b.rk && rk !== b.rk) o.lines.push({ ic: 'clock', t: (rk < b.rk ? 'You move up' : 'You slide down') + ' the depth chart, ' + C.ordinal(b.rk) + ' to ' + C.ordinal(rk) + '.', tone: rk < b.rk ? 'good' : 'bad' });
   var per = C.personaOf ? C.personaOf(L) : '';
   if (b.per != null && per && per !== b.per && per !== 'Still writing it') o.lines.push({ ic: 'mic', t: 'Around the league now: ' + per + '.', tone: '' });
   return o;
@@ -2462,12 +2564,13 @@ function outRowHtml(r, i){
 function outHtml(L, res, o){
   var rest = o.rows.length - OUT_MAX, nx = L.pending[0];
   return '<div class="cr-o-top"><span class="cr-o-rays" aria-hidden="true"></span>' + K.iconHtml(OUT_ICON[o.tone], o.big ? 4 : 3, null) + '<h3 id="cr-o-w">' + esc(o.word) + '</h3>'
-    + (o.play ? '<span class="cr-o-play ' + (o.play.up ? 'up' : 'down') + '">' + K.iconHtml(o.play.up ? 'check' : 'close', 2) + esc(o.play.t) + '</span>' : '') + '</div>'
+    + (o.play ? '<span class="cr-o-play ' + (o.play.up ? 'up' : 'down') + '">' + K.iconHtml(o.play.up ? 'check' : 'close', 2) + esc(o.play.t) + '</span>' : '') + (o.night ? '<span class="cr-o-when">' + esc(o.night) + '</span>' : '') + '</div>'
     + '<div class="cr-o-in"><p class="cr-o-you"><span>You chose</span> ' + esc(res.label) + '</p><p class="cr-o-t">' + esc(res.text) + '</p>'
     + (o.lines.length ? '<ul class="cr-o-ls">' + o.lines.map(function(x){ return '<li class="' + x.tone + '">' + K.iconHtml(x.ic, 2) + '<span>' + esc(x.t) + '</span></li>'; }).join('') + '</ul>' : '')
     + (o.rows.length ? '<ul class="cr-o-rs">' + o.rows.slice(0, OUT_MAX).map(outRowHtml).join('') + '</ul>' + (rest > 0 ? '<p class="cr-o-more">' + rest + ' more on your screen.</p>' : '') : '')
+    + (o.also.length ? '<div class="cr-o-al"><p>Also</p>' + alsoHtml(o.also) + '</div>' : '')
     + contestHtml(res.contest) + '</div>'
-    + '<div class="cr-o-ft"><button class="k-btn k-block k-big" id="cr-o-go" type="button" disabled><span>Continue</span>' + (nx ? '<small>Next: ' + esc(nx.scene || nx.eyebrow || nx.title) + '</small>' : '') + '</button></div>';
+    + '<div class="cr-o-ft"><button class="k-btn k-block k-big" id="cr-o-go" type="button" disabled><span>Continue</span>' + (nx ? '<small>Next: ' + esc(nx.kind === 'moment' ? nightOf(nx) : nx.scene || nx.eyebrow || nx.title) + '</small>' : '') + '</button></div>';
 }
 var outOpen = null;
 function openOut(res, o, then){
@@ -2509,11 +2612,11 @@ function outChips(o){
 /* The receipt: what you chose, what happened, and what it moved. */
 function resultHtml(r, fresh){
   if (!r) return '';
-  var o = stage.out || { rows: [], tone: r.tone || 'flat', word: OUT_WORD[r.tone] || OUT_WORD.flat };
+  var o = stage.out || { rows: [], also: alsoRows(r), night: '', tone: r.tone || 'flat', word: OUT_WORD[r.tone] || OUT_WORD.flat };
   return '<div class="k-panel k-receipt cr-result ' + o.tone + (fresh ? ' k-in' : '') + '" aria-live="polite">'
-    + '<div class="cr-res-h"><b class="cr-res-w">' + K.iconHtml(OUT_ICON[o.tone], 2) + esc(o.word) + '</b><span class="cr-you">You: ' + esc(r.label) + '</span></div><p class="k-what">' + esc(r.text) + '</p>'
+    + '<div class="cr-res-h"><b class="cr-res-w">' + K.iconHtml(OUT_ICON[o.tone], 2) + esc(o.word) + '</b><span class="cr-you">You: ' + esc(r.label) + '</span>' + (o.night ? '<span class="cr-res-n">' + esc(o.night) + '</span>' : '') + '</div><p class="k-what">' + esc(r.text) + '</p>'
     + (r.more && r.more.length ? '<ul class="cr-wd-more">' + r.more.map(function(t){ return '<li>' + K.iconHtml('flame', 2) + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul>' : '')
-    + contestHtml(r.contest) + outChips(o) + '</div>';
+    + contestHtml(r.contest) + outChips(o) + alsoHtml(o.also) + '</div>';
 }
 /* A Saturday contest: who was in it, round one, the final, and where you
    finished. Out in round one is a hyphen in the final column. */
@@ -2634,7 +2737,7 @@ function teamHtml(L){
   var line = esc(teamName(R.club)) + (s && s.gp ? ' · ' + s.w + '-' + s.l : '') + (pg ? ' · You: ' + pg.pts + ' points, ' + pg.reb + (pg.reb === 1 ? ' rebound, ' : ' rebounds, ') + pg.ast + (pg.ast === 1 ? ' assist' : ' assists') : '');
   var rows = R.list.map(function(x, i){
     var pts = x.you ? (pg ? pg.pts : '-') : x.min > 0 ? x.pts : '-';
-    var sep = i === 5 ? '<li class="cr-rot-sep" aria-hidden="true">Bench</li>' : '';
+    var sep = i === 5 ? '<li class="cr-rot-sep" aria-hidden="true"><span class="n"></span><span class="who">Bench</span><span class="v">Ovr</span><span class="v pay">Pay</span><span class="v">Min</span><span class="v">Pts</span></li>' : '';
     var at = x.slot && x.slot !== x.pos ? x.pos + ', playing ' + x.slot : x.pos || '';
     return sep + '<li class="cr-rot-r' + (x.you ? ' you' : '') + (x.min <= 0 ? ' dnp' : '') + '"><span class="n">' + (x.slot || i + 1) + '</span>'
       + '<span class="who"><b>' + esc(x.you ? x.n + ' (you)' : x.n) + '</b><small>' + esc(at) + ' · ' + x.age + (x.pg ? ' · Pot ' + x.pg : '') + (x.yrs != null ? ' · ' + (x.yrs <= 1 ? 'expiring' : x.yrs + ' yrs') : '') + ' · ' + esc(x.role) + '</small></span>'
@@ -3840,15 +3943,28 @@ function yearHtml(yr){
   var champ = s.playoffs === 'Champion';
   var chip = function(d, unit){ return d ? '<b class="cr-yr-d ' + (d > 0 ? 'up' : 'down') + '">' + K.iconHtml(d > 0 ? 'up' : 'down', 2) + (unit === '$' ? money(Math.abs(d)) : Math.abs(d)) + '</b>' : ''; };
   /* what moved, in words, biggest first: the overall, then the meter that
-     fell furthest and the one that rose furthest */
+     fell furthest and the one that rose furthest. Over the closing rows
+     (filed, below) it is headed as the whole year and says where each ended,
+     so a year that rose 14 does not read against a close that took 3. */
+  var closed = !!(s.filed && s.filed.length), to = function(v){ return (closed ? ' to ' + v : '') + '.'; };
   var moved = [];
-  if (dOvr) moved.push({ t: 'Overall ' + (dOvr > 0 ? 'up ' : 'down ') + Math.abs(dOvr) + '.', c: dOvr > 0 ? 'up' : 'down' });
+  if (dOvr) moved.push({ t: 'Overall ' + (dOvr > 0 ? 'up ' : 'down ') + Math.abs(dOvr) + to(ovr), c: dOvr > 0 ? 'up' : 'down' });
   var md = base ? YR_METERS.map(function(m){ return { k: m[0], n: m[1], d: s.meters[m[0]] - base.m[m[0]] }; }) : [];
   var fell = md.filter(function(x){ return x.d < 0; }).sort(function(a, b){ return a.d - b.d; })[0];
   var rose = md.filter(function(x){ return x.d > 0; }).sort(function(a, b){ return b.d - a.d; })[0];
-  if (fell) moved.push({ t: fell.n + ' down ' + Math.abs(fell.d) + '.', c: 'down' });
-  if (rose) moved.push({ t: rose.n + ' up ' + rose.d + '.', c: 'up' });
+  if (fell) moved.push({ t: fell.n + ' down ' + Math.abs(fell.d) + to(s.meters[fell.k]), c: 'down' });
+  if (rose) moved.push({ t: rose.n + ' up ' + rose.d + to(s.meters[rose.k]), c: 'up' });
   var dCash = base ? Math.round((s.cash - base.cash) * 10) / 10 : 0;
+  /* WHY (2026-12-23): what filing the season did to fame, morale and the coach,
+     with the engine's reason for each. A save from before has none (null).
+     The summer's answers come after the close and before this screen, and most
+     years they move a meter again. A row that is not where the meter stands now
+     says where it went, so the rows always end on the headline's figure. */
+  var why = (s.filed || []).map(function(r){
+    return '<li class="' + (r.d > 0 ? 'up' : 'down') + '" data-k="' + esc(r.k) + '">' + K.iconHtml(METER_ICON[r.k], 2) + '<span>' + esc(r.label) + '</span><i>' + r.was + ' <em aria-label="to">&gt;</em> ' + r.now + '</i><b>' + signed(r.d) + '</b>'
+      + (r.why ? '<small>' + esc(r.why) + '</small>' : '')
+      + (s.meters[r.k] !== r.now ? '<small class="cr-yr-aft">After the offseason: ' + s.meters[r.k] + '.</small>' : '') + '</li>';
+  }).join('');
   var stat = function(k, v, big){ return '<div class="cr-yr-st' + (big ? ' big' : '') + '"><b>' + v + '</b><span>' + k + '</span></div>'; };
   var one = function(n){ return n == null ? '-' : n; };
   var aw = (s.awards || []).map(function(a){ return tag(C.AWARD_NAME[a] || a, 'k-gold'); }).join('');
@@ -3864,9 +3980,14 @@ function yearHtml(yr){
     + '<div class="cr-yr-ovr" role="img" aria-label="Overall ' + ovr + (dOvr ? ', ' + (dOvr > 0 ? 'up ' : 'down ') + Math.abs(dOvr) : '') + '"><b id="cr-yr-ovr">' + ovr + '</b><small>OVR</small>' + chip(dOvr) + '</div></div>'
     /* "A steady year" is only said when the engine marked where the year
        began and nothing moved: with no mark, the line is left out */
-    + (moved.length || base ? '<p class="cr-yr-moved" id="cr-yr-moved">' + (moved.length ? moved.map(function(x){ return '<span class="' + x.c + '">' + esc(x.t) + '</span>'; }).join(' ') : '<span>A steady year.</span>') + '</p>' : '')
+    /* two columns on a desktop, one on a phone in this same order (.cr-yr-cols) */
+    + (closed ? '<div class="cr-yr-cols"><div>' : '')
+    + (closed && (moved.length || base) ? '<div class="cr-yr-wh"><small class="k-eyebrow" id="cr-yr-whole">The whole year</small>' : '')
+    + (moved.length || base ? '<p class="cr-yr-moved" id="cr-yr-moved">' + (moved.length ? moved.map(function(x){ return '<span class="' + x.c + '">' + esc(x.t) + '</span>'; }).join(' ') : '<span>A steady year.</span>') + '</p>' : '') + (closed && (moved.length || base) ? '</div>' : '')
+    + (why ? '<div class="cr-yr-wh"><small class="k-eyebrow">When the season closed</small><ul class="cr-yr-why" id="cr-yr-why">' + why + '</ul></div>' : '')
     + '<div class="cr-yr-line" id="cr-yr-line">' + stat('PTS', one(ln.pts), 1) + stat('REB', one(ln.reb), 1) + stat('AST', one(ln.ast), 1) + '</div>'
     + '<div class="cr-yr-line sm">' + stat('GP', one(s.gp)) + stat('MIN', one(ln.min)) + stat('STL', one(ln.stl)) + stat('BLK', one(ln.blk)) + stat('FG%', one(ln.fgp)) + stat('3P%', one(ln.tpp)) + stat('FT%', one(ln.ftp)) + '</div>'
+    + (closed ? '</div><div>' : '')
     + '<div class="cr-yr-rec' + (champ ? ' champ' : '') + '"><div><small>Record' + (s.seed ? ' <span>' + C.ordinal(s.seed) + ' seed</span>' : '') + '</small><b id="cr-yr-rec">' + s.record[0] + '-' + s.record[1] + '</b></div>'
     + '<div><small>Playoffs</small><b id="cr-yr-po" class="w">' + (champ ? K.iconHtml('trophy', 2) : '') + esc(s.playoffsText || '-') + '</b></div></div>'
     + (aw ? '<div class="cr-yr-aw" id="cr-yr-aw">' + aw + '</div>' : '')
@@ -3876,6 +3997,7 @@ function yearHtml(yr){
     + '<div class="cr-yr-cash two"><div><small>Net worth</small><b id="cr-yr-worth">' + money(s.worth) + '</b></div>'
     + '<div><small>Upkeep a year</small><b id="cr-yr-upkeep">' + money(s.upkeep) + '</b></div></div>'
     + '<div class="cr-yr-meters" id="cr-yr-meters">' + meters + '</div>'
+    + (closed ? '</div></div>' : '')
     /* the summer the engine is holding for the year that just opened */
     /* THE HELD SUMMER rides in the foot, above Continue: the foot is sticky,
        and a line drawn above it in the column ended under it whenever the
@@ -4021,6 +4143,9 @@ function doChoose(i){
      away first, and stops there if it opened a scene */
   if (outOpen) { outOpen.close(); if (window.RTF_SCENES && RTF_SCENES.isOpen()) return; }
   if (L.stage === 'kid') return doKid(i);
+  /* a card you play is played, not rolled: however its plain answers came to
+     be pressed, the press puts it on its court */
+  if (resume()) { kbd = false; return; }
   var before = snap(L), kb = kbd || kbdFocus();
   kbd = false;
   var res = C.choose(L, i);
@@ -4044,8 +4169,20 @@ function told(before){
    decision it put on the table (a press conference, Game 7, signing day) is
    asked inside it. The screen behind is already redrawn, so a scene closed
    or skipped leaves the plain card there to answer. A card is put in a scene
-   once, and not again after a reload. */
+   once, and not again after a reload, unless it is one you play. */
 var seenCard = {};
+/* A CARD YOU PLAY IS ALWAYS PLAYED (2026-12-24). A reload with Play it up, or in
+   the middle of the possession, came back to the plain card, and its first
+   answer was rolled as if the play had been made and missed. The engine is
+   asked only at the end of a play, so nothing had been answered: the same card
+   goes back in its scene, and it is still answered once. A press conference or
+   a signing is read the same on the page, so those stay there. */
+function resume(){
+  var SC = window.RTF_SCENES, L = store().cur, c = L && !L.retired && L.pending[0];
+  if (!c || yearOpen || outOpen || !SC || !SC.on() || SC.isOpen() || !SC.plays || !SC.plays(L, c)) return false;
+  delete seenCard[c.key];
+  return scene({ beats: [] });
+}
 /* `o.moment` tells the moment and leaves the card on the table for later
    (the year summary comes between them); `o.then` runs when the scene ends. */
 function scene(res, o){
@@ -4207,7 +4344,7 @@ function doAct(id){
   closeOff();
   /* a move that leaves a card is answered on the card */
   var ask = L.pending.length > 0;
-  stage = { beats: [], result: res, draft: null, delta: before, out: outcomeOf(L, before, res), tell: !ask };
+  stage = { beats: res.beats || [], result: res, draft: null, delta: before, out: outcomeOf(L, before, res), tell: !ask };
   save();
   render();
   if (ask) scrollStage(); else openOut(res, stage.out, function(){ told(before); scrollStage(); });
@@ -4229,7 +4366,13 @@ function scrollStage(){
     /* When a receipt and the beats stand above the card, the stage top is
        further up than the answers can afford: the answers win. */
     var to = low ? Math.max(window.scrollY + r.top - bar - 10, window.scrollY + cr.bottom - window.innerHeight * 0.7) : window.scrollY + r.top - bar - 10;
-    window.scrollTo({ top: Math.max(0, to), behavior: REDUCED ? 'auto' : 'smooth' });
+    /* A PRESS NEVER LEAVES THE NEXT ONE UNDER THE BAR (2026-12-23). Pressed
+       from down the page, the fresh screen was drawn with its first answer
+       behind the fixed bar and glided out from under it for 100 to 250ms, so
+       a quick click landed on the bar. When what to press starts up there the
+       page is simply there; it glides only when nothing is hidden by it. */
+    var next = document.querySelector('#cr-stage .cr-choice') || $('cr-next'), under = next && next.getBoundingClientRect().top < bar;
+    window.scrollTo({ top: Math.max(0, to), behavior: REDUCED || under ? 'auto' : 'smooth' });
   }
 }
 
@@ -5437,8 +5580,12 @@ function render(){
      the same button twice. */
   if (P.bar) P.bar(st.cur && !kid ? st.cur.name.split(' ').slice(-1)[0] + ' · ' + C.show(C.ovrOf(st.cur)) : '');
 }
-function open(){
-  if (!league()) { P.toast('The league is still loading.'); return; }
+/* Going into the career. A card you play, waiting from before a reload, is put
+   back on its court (resume, below); the Vault opens over the same screen and
+   does not want one. */
+function open(){ if (enter()) resume(); }
+function enter(){
+  if (!league()) { P.toast('The league is still loading.'); return false; }
   S = null;
   view = null;
   stage = { beats: [], result: null, draft: null };
@@ -5446,6 +5593,7 @@ function open(){
   ctab = 'now'; tab = 'log'; lastCur = null; tabMem = {}; tabTrail = [];
   P.show('s-car');
   render();
+  return true;
 }
 function goHome(){ closeOff(); unguard(); P.goHome(); }
 
@@ -5501,6 +5649,7 @@ function renderHero(){
   }
   go.disabled = !league();
   go.onclick = open;
+  frontActs(L && !L.retired ? L : null, go.disabled);
   /* The card answers a press anywhere on it, the way the puzzle cards do. The
      button stays the one focusable control, so a keyboard and a screen reader
      meet a single door rather than a button nested in a button. */
@@ -5513,6 +5662,126 @@ function renderHero(){
       open();
     };
   }
+}
+
+/* NEW CAREER AND DELETE CAREER, ON THE FRONT PAGE (the owner, 2026-12-23: "there
+   should be a way on the home page to start a new career or delete the one that
+   pops up"). Two quiet buttons under a career in progress (#ch-acts in
+   index.html), and neither is there without one.
+   ONE CAREER AT A TIME: `cur` is one life in one slot, so a new one takes the
+   place of the one on the card. Both buttons therefore lose him, both ask
+   first, and both say who. The way to safety is the first button and has the
+   focus, so Enter, Escape and a tap outside all keep him.
+   WHAT GOES is the career in progress and nothing else. The finished careers
+   (hof, arc, the Vault), the coins, the closet, the packs, the badges Floor Rep
+   counts, the daily and the streak are other records, and none is written here.
+   ON THE ACCOUNT it is the slot's own rule (hoops/cloud.js): a clearing is a
+   write like any other, so keep() with nobody in `cur` takes him off every
+   device that has not played him further. Deleting the row instead would let a
+   second device put him back.
+   THE ACCOUNT CAN SAY NO: another device played him further, so its save wins
+   and comes back here. Nothing is called deleted until the account has
+   answered, and a no is told in the same sheet, over the newer save, with the
+   same question once more (`no`). A guest has no account to ask. */
+var frontDlg = null;
+function frontActs(L, off){
+  var box = $('ch-acts'), nw = $('b-newcareer'), del = $('b-delcareer');
+  if (!box || !nw || !del) return;
+  box.hidden = !L;
+  nw.disabled = del.disabled = !!off;
+  nw.onclick = function(){ frontAsk(true); };
+  del.onclick = function(){ frontAsk(false); };
+}
+/* who he is, in one line, off the save: the season, his age, his overall */
+function frontWho(L){
+  if (L.stage === 'kid') return 'Growing up · Age ' + L.age;
+  var y = L.season ? L.season.year : L.year;
+  return (y ? seasonTag(y) + ' · ' : '') + 'Age ' + L.age + ' · ' + C.show(C.view(L).ovr) + ' OVR';
+}
+function frontAsk(fresh, no){
+  var L = store().cur;
+  if (!L || L.retired || !league()) return;
+  var seed = String(L.seed), sh = $('rtf-front');
+  if (!sh) {
+    sh = document.createElement('div');
+    sh.className = 'k-scrim k-root'; sh.id = 'rtf-front'; sh.hidden = true;
+    sh.innerHTML = '<div class="k-sheet in"></div>';
+    document.body.appendChild(sh);
+  }
+  var h = no ? (fresh ? 'Not replaced' : 'Not deleted') : fresh ? 'Start a new career?' : 'Delete this career?', box = sh.querySelector('.in');
+  box.innerHTML = '<h3 class="k-h1">' + h + '</h3>'
+    + '<div class="fr-who"><b id="fr-name">' + esc(L.name) + '</b><span id="fr-line">' + esc(frontWho(L)) + '</span></div>'
+    + '<div id="fr-say">' + (no ? '<p id="fr-no-why">' + (no === seed ? 'He was played further on another device. This is the newer save.' : 'Another device started a different career. This is it.') + '</p>' : '')
+    + (fresh ? '<p>You get one career at a time. A new one replaces ' + esc(L.name) + '.</p>' : '')
+    + '<p><b>This cannot be undone.</b> He will not go in your Hall of Fame.</p>'
+    + '<p>Your coins, closet, packs, Floor Rep, streak and finished careers stay.</p></div>'
+    + '<div class="fr-btns"><button class="k-btn k-sec" id="fr-no" type="button">Keep him</button>'
+    + '<button class="k-btn fr-bad" id="fr-yes" type="button">' + (fresh ? 'Replace him' : 'Delete career') + '</button></div>';
+  box.setAttribute('aria-describedby', 'fr-name fr-line fr-say');
+  $('fr-no').onclick = function(){ if (frontDlg) frontDlg.close(); };
+  $('fr-yes').onclick = function(){
+    /* A pull or another tab can put a different man on the card while this is
+       open. What was asked about is what goes, or nothing does. */
+    if (!onScreen()) S = null;
+    var st = store(), him = st.cur && !st.cur.retired && String(st.cur.seed) === seed;
+    if (him) {
+      st.cur = null;
+      if (fresh) { st.last = null; st.rest = null; form = null; }
+      var said = keep(true);
+      if (said && said.then) {
+        var free = frontHold(fresh);
+        said.then(function(res){ free(); frontDone(fresh, seed, res); }, function(){ free(); frontDone(fresh, seed, null); });
+        return;
+      }
+    }
+    frontDone(fresh, him ? seed : null, him ? { ok: true } : null);
+  };
+  frontDlg = K.dialog(sh, { label: h, onClose: function(){ frontDlg = null; } });
+}
+/* The answer is on its way: the sheet stays, and no key or tap does anything
+   until it lands. The transport gives up on its own, so this always ends. */
+function frontHold(fresh){
+  var box = $('rtf-front').querySelector('.in'), yes = $('fr-yes');
+  var stop = function(e){ e.preventDefault(); e.stopPropagation(); };
+  yes.textContent = fresh ? 'Replacing' : 'Deleting';
+  yes.disabled = $('fr-no').disabled = true;
+  box.setAttribute('aria-busy', 'true');
+  box.setAttribute('tabindex', '-1');
+  box.focus({ preventScroll: true });
+  window.addEventListener('keydown', stop, true);
+  window.addEventListener('click', stop, true);
+  return function(){
+    window.removeEventListener('keydown', stop, true);
+    window.removeEventListener('click', stop, true);
+    box.removeAttribute('aria-busy');
+  };
+}
+/* What happened, read off the save as it now stands: a refused write has
+   already put the account's newer one in its place. `seed` is null when the
+   man asked about was not on the card any more. */
+function frontDone(fresh, seed, res){
+  S = null;
+  var L = store().cur, still = !!L && !L.retired, late = !!res && res.ok === false;
+  if (frontDlg) frontDlg.close();
+  if (seed && !still && !late && fresh) {
+    open(); window.scrollTo(0, 0);
+    if (!res) P.toast('Your account did not answer. He could come back.');
+    return;
+  }
+  renderHero();
+  /* what else on the front page draws him: the daily strip and the Floor Pass */
+  try { if (window.RTF_DAILY_UI) window.RTF_DAILY_UI.render(); } catch (e) {}
+  try { if (window.RTF_PASS_UI) window.RTF_PASS_UI.render(); } catch (e) {}
+  if (seed && still) {
+    /* the sheet hands focus back to the button that asks the same thing */
+    $(fresh ? 'b-newcareer' : 'b-delcareer').focus({ preventScroll: true });
+    frontAsk(fresh, String(L.seed) === seed ? seed : 'other');
+    return;
+  }
+  P.toast(!seed ? 'That career has changed. Nothing was deleted.' : late ? 'That career is already over on your account.'
+    : res ? 'Career deleted.' : 'Deleted here. Your account did not answer.');
+  var go = $('b-career');
+  if (go) go.focus({ preventScroll: true });
 }
 
 /* THE CAST ON THE FRONT PAGE'S STAGE. In the middle, yours: the career in
@@ -5566,6 +5835,9 @@ function castSpec(n){
   var r = cast.fine ? heroRes(heroBoxH('.ch-p.s', [160, 128, 256])) : 2;
   /* scale = res keeps baller.js canvas() on whole fine pixels */
   var o = { c1: col[0], c2: col[1], num: (h >>> 12) % 55, pose: 'stand', scale: r, res: r, frame: 0 };
+  /* the man on the right is painted facing in. He was the other picture flipped
+     over, number and all, so a 38 read as a word */
+  if (n % 2) o.yaw = -35;
   return { look: look, o: o, flat: true };
 }
 function castFig(f){
@@ -5775,7 +6047,7 @@ window.RTF_CAREER_UI = {
   openCloset: function(ctx, slot){
     if (!store().cur || store().cur.retired) return false;
     if (window.RTF_CLOSET && window.RTF_CLOSET.focus) window.RTF_CLOSET.focus(ctx, slot);
-    if (!onScreen()) open();
+    if (!onScreen()) enter();
     openLook(ctx || 'street');
     return true;
   },
@@ -5790,7 +6062,7 @@ window.RTF_CAREER_UI = {
   /* check-career.mjs only: the road the start button would play, which the
      builder deliberately never shows. */
   previewRoad: function(){ return form && form.start !== 'hs' && form.start !== 'kid' && C.roadStory ? C.roadStory(preview()) : []; },
-  openVault: function(){ open(); openVault(); },
+  openVault: function(){ enter(); openVault(); },
   /* check-career.mjs only: the share card for the Hall card on screen. */
   drawCard: function(){ var l = store().last; return l ? drawCard(l) : null; },
   /* check-career only: who the player is, from the one source, for the

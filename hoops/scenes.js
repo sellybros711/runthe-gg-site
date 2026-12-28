@@ -114,7 +114,7 @@ var CSS = [
 '@keyframes scIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}',
 '.sc-front{position:absolute;inset:0;z-index:4;pointer-events:none;}',
 '.sc-hud{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px;background:linear-gradient(180deg,rgba(0,0,0,.6),transparent);}',
-'.sc-out{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto;font-family:var(--k-f-pixel,monospace);font-size:8px;text-transform:uppercase;padding:7px 8px;background:#05070d;color:#fff;box-shadow:0 -2px 0 0 var(--oc,#888),0 2px 0 0 var(--oc,#888),-2px 0 0 0 var(--oc,#888),2px 0 0 0 var(--oc,#888);}',
+'.sc-out{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto;font-family:var(--k-f-pixel,monospace);font-size:10px;text-transform:uppercase;padding:7px 8px;background:#05070d;color:#fff;box-shadow:0 -2px 0 0 var(--oc,#888),0 2px 0 0 var(--oc,#888),-2px 0 0 0 var(--oc,#888),2px 0 0 0 var(--oc,#888);}',
 '.sc-out i{width:6px;height:6px;background:#ff4b4b;box-shadow:0 0 8px #ff4b4b;animation:scLive 1.4s ease-in-out infinite;}',
 '@keyframes scLive{50%{opacity:.35}}',
 '.sc-when{flex:1 1 auto;min-width:0;font-size:11.5px;color:rgba(255,255,255,.75);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
@@ -123,7 +123,7 @@ var CSS = [
 '.sc-cap{position:relative;z-index:5;flex:0 0 auto;max-height:52vh;overflow:auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--k-panel,#111629);box-shadow:0 -3px 0 0 var(--oc,#f0782d),0 -6px 0 0 #05070d;}',
 '.sc-who{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 6px;}',
 '.sc-who b{font-family:var(--k-f-display,var(--display,Impact));font-weight:400;font-size:19px;letter-spacing:.02em;text-transform:uppercase;color:var(--oc,#fff);}',
-'.sc-who span{font-family:var(--k-f-pixel,monospace);font-size:8px;letter-spacing:.02em;text-transform:uppercase;color:var(--k-ink-3,#8fa0d6);}',
+'.sc-who span{font-family:var(--k-f-pixel,monospace);font-size:10px;letter-spacing:.02em;text-transform:uppercase;color:var(--k-ink-3,#8fa0d6);}',
 '.sc-tx{font-size:16.5px;line-height:1.5;min-height:3em;margin:0;}',
 '.sc-tx .q{font-style:italic;}',
 '.sc-caret{display:inline-block;margin-left:1px;animation:scLive .8s steps(1) infinite;color:var(--oc,#fff);}',
@@ -136,7 +136,7 @@ var CSS = [
 '.sc-ch button{text-align:left;background:var(--k-panel-2,#18203a);border:0;color:#fff;padding:12px 13px;margin:2px;border-radius:0;font-weight:700;font-size:15px;line-height:1.35;min-height:52px;box-shadow:0 -2px 0 0 var(--k-panel-3,#202a4a),0 2px 0 0 var(--k-panel-3,#202a4a),-2px 0 0 0 var(--k-panel-3,#202a4a),2px 0 0 0 var(--k-panel-3,#202a4a);}',
 '.sc-ch button:hover{background:var(--k-panel-3,#202a4a);}','.sc-ch button:focus-visible{outline:2px solid var(--k-gold,#ffd166);outline-offset:3px;}',
 '.sc-ch button small{display:block;font-weight:500;font-size:12.5px;color:rgba(255,255,255,.6);margin-top:2px;}',
-'.sc-ch button .tone{display:inline-block;font-family:var(--k-f-pixel,monospace);font-size:8px;text-transform:uppercase;color:#0b0f18;background:var(--oc,#f0782d);padding:4px 6px;margin:0 0 6px;}',
+'.sc-ch button .tone{display:inline-block;font-family:var(--k-f-pixel,monospace);font-size:10px;text-transform:uppercase;color:#0b0f18;background:var(--oc,#f0782d);padding:4px 6px;margin:0 0 6px;}',
 '.sc-feed{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:7px;}',
 '.sc-feed li{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:8px 10px;font-size:14px;line-height:1.4;animation:scIn .35s ease-out both;}',
 '.sc-feed li b{display:block;font-size:12px;color:rgba(255,255,255,.6);font-weight:800;margin-bottom:1px;}',
@@ -305,6 +305,22 @@ function castPlan(ov){
   best.bottom = bottom;
   return best;
 }
+/* A wide screen fills the window with a 3D room, the caption over its foot; a
+   playable moment keeps the stage above the caption, where its meter is. */
+function wideRoom(ov){ return !!ov.querySelector('.sc-3d') && !ov._mom && (window.innerWidth || 0) >= 760; }
+/* THE OBSERVER NEVER RESIZES WHAT IT WATCHES (2026-12-24). .sc-full takes the
+   stage out of the column, so switching it changes the size of the very box
+   the observer reports on. When a court moment ended, nothing refitted the
+   scene until the observer did, inside its own callback, and the browser
+   called the loop an error: a red banner across the foot of every desktop
+   career. Whoever changes the layout refits it there and then (playMoment);
+   if a turned or dragged window still gets here first, the switch waits for
+   the next frame, outside the callback. */
+function seenResize(ov){
+  if (ov.hidden) return;
+  if (ov.classList.contains('sc-full') === wideRoom(ov)) return fitPix(ov);
+  requestAnimationFrame(function(){ if (!ov.hidden) fitPix(ov); });
+}
 /* The set is drawn at the stage's own shape, so a tall phone gets a tall room
    rather than a wide one blown up and cropped. One cell is a whole number of
    pixels, about a hundredth of the short side, close to the sprite's own. */
@@ -312,9 +328,7 @@ function fitPix(ov){
   var st = ov.querySelector('.sc-stage'), set = ov.querySelector('.sc-pset');
   if (!st) return;
   ov.classList.toggle('s3', !!ov.querySelector('.sc-3d'));
-  /* a 3D room on a wide screen fills the window, the caption over its foot;
-     a playable moment keeps the stage above the caption, where its meter is */
-  ov.classList.toggle('sc-full', !!ov.querySelector('.sc-3d') && !ov._mom && (window.innerWidth || 0) >= 760);
+  ov.classList.toggle('sc-full', wideRoom(ov));
   if (fit3(ov)) return;
   var W = st.clientWidth, H = st.clientHeight;
   if (!W || !H) return;
@@ -411,6 +425,12 @@ function plan3(ov){
        tallest caption there can be (52vh) plus a row, so its foot is room */
     below: full ? Math.ceil((vh * 0.52 + 24) / best.k) : 0 };
 }
+/* A MAN IS NEVER COARSER THAN HE IS ON THE COURT (2026-12-25). A desk's room is
+   traced at one pixel a cell, six of the screen's, because a finer one takes
+   seconds; a man cut that coarse has no eyes and no number. He costs nothing, so
+   he has the court's own pixel, and the room behind him is the coarser one, as
+   the stands are behind him on the floor. */
+function figRes(pl){ var RM = window.RTF_ROOMMAN; return RM && pl.k ? Math.max(pl.r, RM.resAt(pl.k)) : pl.r; }
 function fit3(ov){
   var rm = ov.querySelector('.sc-3d'), S = S3();
   if (!rm || !S) return false;
@@ -747,27 +767,27 @@ var SCENES = {
   g7_make: [
     { who: 'vance', room: 'arena', pic: 'me', pose: 'up', loud: true, board: function(c){ return c.single ? 'WINNERS' : 'GAME 7'; },
       tx: function(c){ return c.single ? vary(['BANG! At the buzzer! They advance!', 'Rises, fires... GOT IT! Ballgame!', 'He did it! Survive and advance!'])(c) : vary(['BANG! At the buzzer! Series over!', 'Rises, fires... GOT IT! Ballgame! Series!', 'For the series... GOOD! Pandemonium!'])(c); } },
-    { who: 'hollis', room: 'studio', pic: null, tx: vary([function(c){ return 'Every kid in a driveway counts down from three. ' + c.last + ' just did it for real.'; },
+    { who: 'hollis', room: 'studio', pic: null, tx: function(c){ return c.passed ? 'Everybody in the building thought ' + c.last + ' was shooting it. He found the open man.' : vary([function(c){ return 'Every kid in a driveway counts down from three. ' + c.last + ' just did it for real.'; },
       function(c){ return 'They knew it was going to him. He knew they knew. Didn\'t matter.'; },
-      function(c){ return 'Pressure is a privilege. ' + c.last + ' just cashed it in.'; }]) },
+      function(c){ return 'Pressure is a privilege. ' + c.last + ' just cashed it in.'; }])(c); } },
   ],
   g7_make_lost: [
     { who: 'vance', room: 'arena', pic: 'me', pose: 'up', loud: true, board: 'GAME 7',
       tx: vary(['GOT IT! He hit it! ...Wait. They are pushing it up the floor.', 'Rises, fires, GOOD! And the other bench is already sprinting.']) },
     { who: 'vance', room: 'arena', pic: 'me', pose: 'stand', board: 'FINAL',
-      tx: function(c){ return 'At the horn, from the other end. ' + c.last + ' did his job. It wasn\'t enough.'; } },
-    { who: 'hollis', room: 'studio', pic: null, tx: function(c){ return 'Nobody will remember the shot he made. He will. That one is his.'; } },
+      tx: function(c){ return 'They got one last shot, and it tied it. Then overtime got away. ' + c.last + ' did his job. It wasn\'t enough.'; } },
+    { who: 'hollis', room: 'studio', pic: null, tx: function(c){ return c.passed ? 'Nobody will remember that pass. He will. That one is his.' : 'Nobody will remember the shot he made. He will. That one is his.'; } },
   ],
   g7_miss_won: [
     { who: 'vance', room: 'arena', pic: 'me', pose: 'stand', board: 'GAME 7',
       tx: function(c){ return 'Off the rim! Loose ball! ' + (c.mate ? c.mate.split(' ').pop() : 'A teammate') + ' flies in... TIPS IT IN AT THE HORN!'; } },
     { who: 'bell', room: 'arena', pic: 'me', pose: 'up', loud: true, board: 'WINNERS',
-      tx: function(c){ return c.last + ' is the first one to reach ' + (c.mate ? c.mate.split(' ')[0] : 'him') + '. He missed the shot. He will buy dinner for a year.'; } },
+      tx: function(c){ return c.last + ' is the first one to reach ' + (c.mate ? c.mate.split(' ')[0] : 'him') + '. He owes him dinner for a year.'; } },
   ],
   g7_miss: [
     { who: 'vance', room: 'arena', pic: 'me', pose: 'stand', board: 'GAME 7',
-      tx: 'Off the rim. The horn. The building goes quiet all at once.' },
-    { who: 'coach', room: 'locker', pic: 'me', pose: 'stand', tx: vary(['I would give you that shot again tomorrow. Every time.', 'Look at me. That was the right shot. Some nights it doesn\'t fall.', 'We don\'t get here without you. Remember that before you remember the miss.']) },
+      tx: function(c){ return c.home === false || c.home === 0 ? 'Off the rim. Overtime goes the other way. Their building erupts all at once.' : 'Off the rim. Overtime goes the other way. The building goes quiet all at once.'; } },
+    { who: 'coach', room: 'locker', pic: 'me', pose: 'stand', tx: function(c){ return c.lost ? 'You lost the ball. It happens to everybody who ever had it that late. We don\'t get here without you.' : c.passed ? 'That was the right pass. Every time. Some nights it doesn\'t fall.' : vary(['I would give you that shot again tomorrow. Every time.', 'Look at me. That was the right shot. Some nights it doesn\'t fall.', 'We don\'t get here without you. Remember that before you remember the miss.'])(c); } },
   ],
   mvp: [
     { who: 'hollis', room: 'studio', pic: null, tx: function(c){ return 'It is official. ' + c.name + ' is the Most Valuable Player.'; } },
@@ -935,16 +955,22 @@ var MOMENT_SETUP = {
     tx: { buzzer: 'A whiteboard, five guys, one play. Every arrow on it ends with you.', stop: 'The coach draws one name on the board. Yours.', post: 'The play is simple. Get it to you on the block. Go to work.', ft: 'Nobody says a word to you. That is the plan.' }[k] || 'One play drawn up. Everybody knows who it is for.' }; },
   studio: function(k){ return { who: 'hollis', room: 'studio', pic: null,
     tx: { post: 'He has had his way down low all night. Watch the block.', lob: 'When this team runs, look up. Somebody is going to the rim.', steal: 'They have run that swing pass all night. Somebody is going to jump it.', block: 'Never give up on a play. Watch the trailer.', poster: 'Their big man wants to take a charge. Bold.', stop: 'Their best scorer wants the last shot. Who guards him?' }[k] || 'This is the moment you play for.' }; },
-  sideline: function(k){ return { who: 'bell', room: 'arena', pic: 'me', pose: 'ball', board: 'LIVE',
-    tx: { ft: 'They are waving everything they have behind that basket.', buzzer: 'Both benches are on their feet. Nobody is sitting.', lob: 'He told me before the game he wanted to get up tonight.', steal: 'He was in the film room until midnight this week.' }[k] || 'You can feel it down here. The floor is shaking.' }; },
+  sideline: function(k, road){ return { who: 'bell', room: 'arena', pic: 'me', pose: 'ball', board: 'LIVE',
+    tx: { ft: road ? 'They are waving everything they have behind that basket.' : 'Nobody in this building is breathing. They want this one for him.', buzzer: 'Both benches are on their feet. Nobody is sitting.', lob: 'He told me before the game he wanted to get up tonight.', steal: 'He was in the film room until midnight this week.' }[k] || 'You can feel it down here. The floor is shaking.' }; },
 };
 var MOMENT_SETUPS = { buzzer: ['huddle', 'sideline', 'studio'], ft: ['huddle', 'sideline'], stop: ['huddle', 'studio'], post: ['huddle', 'studio'], poster: ['studio'], block: ['studio'], lob: ['studio', 'sideline'], steal: ['studio', 'sideline'] };
 CARD_INTROS.moment = function(card, c){
   var k = card.ctx && card.ctx.m, ways = MOMENT_SETUPS[k] || [], h = B.hash(String(card.key || '') + ':setup');
-  var live = { who: 'vance', room: 'arena', pic: 'me', pose: 'ball', loud: true, board: 'LIVE', tx: card.text || 'It comes down to this.' };
+  /* a playoff night says which game it is on the board, the way a Game 7 does.
+     A phone's shot does not reach the board, so the plate says it too. */
+  var po = card.ctx && card.ctx.po, board = po ? 'GAME ' + po.n : 'LIVE', set = null;
+  var live = { who: 'vance', room: 'arena', pic: 'me', pose: 'ball', loud: true, board: board, tx: card.text || 'It comes down to this.' };
+  if (po) live.role = (C.ROUNDS[po.round] ? C.ROUNDS[po.round] + ' · ' : '') + 'Game ' + po.n;
   /* About one moment in four goes straight to the call. */
   if (!ways.length || h % 4 === 0) return [live];
-  return [MOMENT_SETUP[ways[h % ways.length]](k), live];
+  set = MOMENT_SETUP[ways[h % ways.length]](k, !!card.ctx && card.ctx.home === 0);
+  if (set.board) set.board = board;
+  return [set, live];
 };
 /* YOUR CLUB'S MOMENTS (the tm_ cards in career.js). The engine wrote down
    what the summer, the deadline or the season did to your club, and the card
@@ -1035,6 +1061,15 @@ CARD_INTROS.wp_rocket = function(card, c){ return [
 CARD_INTROS.wp_wrestle = function(card, c){ return [
   { who: 'narr', room: 'arena', pic: 'me', pose: 'stand', name: 'Pro wrestling', role: 'Backstage', board: 'LIVE',
     tx: 'Pyro, a fog machine, and a man in a cape asking if you are ready to bleed. Kidding. Mostly.' }]; };
+/* THE SEASON'S BEATS (career/beats.js). The few a season is remembered by are
+   put to you in a room: the studio, the podium, the locker room with the door
+   shut. The line is the card's own, so nothing here can disagree with it. */
+var BEAT_POSE = { ringnight: 'trophy', reunion: 'ball', sunday: 'ball', roytalk: 'suit', mvptalk: 'suit', snub: 'suit' };
+CARD_INTROS.beat_room = function(card, c){
+  var x = card.ctx || {};
+  return [{ who: 'narr', room: x.room || 'arena', pic: 'me', pose: BEAT_POSE[x.b] || 'stand',
+    name: card.scene || 'This season', role: card.eyebrow || '', tx: card.text }];
+};
 var PRESENTABLE = Object.keys(CARD_INTROS);
 /* What the analyst sees in the defense on a duel career's last possession:
    the read the card asks for, said in the booth's words. */
@@ -1051,16 +1086,17 @@ var LOOK_SAY = {
    on the meter is a touch handed to the engine with it, and what the court
    shows next is what the engine said. */
 var PLAY_CLOCK = { buzzer: ['Q4', '0:08'], ft: ['Q4', '0:02'], stop: ['Q4', '0:12'], poster: ['Q3', '4:51'], block: ['Q3', '1:38'], post: ['Q4', '0:21'], lob: ['Q2', '3:17'], steal: ['Q4', '1:05'] };
-/* What the booth says, several ways, picked by the moment's seed. */
+/* What the booth says, several ways, picked by the moment's seed. A line about
+   the building is a function of whose it is (road). */
 var CALLS = {
   three: [['BANG! From way downtown!', 'Rises, fires... GOT IT!', 'Splash! Nothing but nylon!', 'From the parking lot! Good!', 'Cash money from deep!'], ['Off the rim.', 'Rattles out.', 'Front iron.', 'Halfway down and out!', 'Long. Off the back.']],
   mid: [['Fadeaway... GOT IT!', 'Pull-up, money!', 'Over the top. Good!', 'Elbow jumper. Wet!', 'Shoulder fake, rise... yes!'], ['Short.', 'In and out!', 'Too strong.', 'Off the side of the rim.', 'Rimmed out.']],
   drive: [['HAMMER DOWN!', 'Throws it DOWN!', 'Finishes through contact!', 'Euro step... and the finish!', 'Under and up the other side! Reverse!'], ['Rolls off.', 'Can\'t finish!', 'Hangs on the rim and out.', 'Spun it too hard.', 'Off the glass and out.']],
   pass: [['The open man... YES!', 'Found him! Splash!', 'What a pass!', 'Threaded the needle!', 'Look-away dime! Bucket!'], ['Off the rim.', 'Rushed it.', 'Can\'t get it to go.', 'Wide open, and he misses.', 'Good pass. No finish.']],
   buzzer: [['At the horn! BANG!', 'He got it off... GOOD!', 'Answer the bell! At the buzzer!', 'Red light. Ball in. Ballgame!', 'BUZZER BEATER!'], ['Off the back iron.', 'No good at the horn.', 'Long. That\'s the buzzer.', 'Short at the horn.', 'Rims out. Overtime.']],
-  ft: [['Two for two. Ice.', 'Both down. Cold blooded.', 'Nothing but net. Twice.', 'Ice water in the veins.'], ['Both off.', 'Two misses. Ouch.', 'Front rim. Both of them.', 'The building got to him.']],
+  ft: [['Two for two. Ice.', 'Both down. Cold blooded.', 'Nothing but net. Twice.', 'Ice water in the veins.'], ['Both off.', 'Two misses. Ouch.', 'Front rim. Both of them.', function(road){ return road ? 'The building got to him.' : 'All that quiet got to him.'; }]],
   poster: [['ON HIS HEAD!', 'Posterized!', 'Put him in the frame!', 'Oh, he did NOT just do that!', 'That one goes on a wall!'], ['Offensive foul.', 'He took the charge.', 'Stonewalled at the rim.', 'Charge. Big man held his spot.']],
-  block: [['PINNED!', 'Get that outta here!', 'Off the glass, block!', 'From behind! Swatted!', 'Not in this house!'], ['A step late.', 'And one.', 'Couldn\'t get there.', 'Foul on the way up.']],
+  block: [['PINNED!', 'Get that outta here!', 'Off the glass, block!', 'From behind! Swatted!', function(road){ return road ? 'Not tonight!' : 'Not in this house!'; }], ['A step late.', 'And one.', 'Couldn\'t get there.', 'Foul on the way up.']],
   stop: [['STOP! Ballgame!', 'Locked up!', 'Big-time defense!', 'Stayed in front! No good!', 'Shut the door!'], ['He buries it.', 'Too quick. Bucket.', 'Got a step and scored.', 'Contested, and it goes!']],
   post: [['Baby hook... GOOD!', 'Drop step, two hands!', 'Turnaround, money!', 'Bullied him! Bucket!', 'Old-school post move. Good!'], ['Rolls around and out.', 'He held his ground.', 'Off the front of the rim.', 'Too much traffic.', 'Blocked at the rim!']],
   lob: [['ALLEY-OOP!', 'From the clouds!', 'Caught it at the top of the square!', 'Lob city! Slam!', 'Threw it up, he threw it down!'], ['Too high!', 'Mistimed it.', 'Out of bounds.', 'Off his fingertips.', 'Overthrown.']],
@@ -1072,7 +1108,7 @@ var INTRO = {
   drive: ['Clock running.', 'He sees a lane.', 'Attack mode.', 'Downhill.', 'Heading for the rim.'],
   pass: ['Clock running.', 'Eyes up.', 'They are loading up on him.', 'Two coming at him.', 'Somebody is open.'],
   buzzer: ['Eight seconds.', 'Nobody\'s sitting.', 'Last shot.', 'Inbound. Clock starts on the catch.', 'This is it.'],
-  ft: ['Two shots.', 'Two shots. Quiet in here.', 'The whole building is waving.', 'They called timeout to ice him.', 'Deep breath.'],
+  ft: ['Two shots.', function(road){ return road ? 'Two shots. Loud in here.' : 'Two shots. Quiet in here.'; }, function(road){ return road ? 'The whole building is waving.' : 'The whole building is holding its breath.'; }, 'They called timeout to ice him.', 'Deep breath.'],
   poster: ['Fast break!', 'Off and running!', 'He\'s got a head of steam.', 'One man back.', 'Runout!'],
   stop: ['Here he comes.', 'Clear out. One on one.', 'Get a stop.', 'Their best scorer has it.', 'Everybody on their feet.'],
   block: ['Breakaway!', 'He\'s gone. Or is he?', 'Turnover. Run!', 'Somebody chase him!', 'Wide-open layup coming.'],
@@ -1102,9 +1138,10 @@ function playSpec(card, n, c){
   var room = c.level === 'College' ? 'col' : c.level === 'High school' ? 'hs' : c.level === 'Pro' ? 'gl' : 'nba';
   var seed = (L.seed || '') + ':' + card.key + ':' + n;
   var vs = B.hash(seed);
-  var calls = CALLS[kind] || CALLS.mid;
   /* a road game is played in the other building, in their colours */
   var road = cx.home === 0 || cx.home === false;
+  var venue = function(x){ return typeof x === 'function' ? x(road) : x; };
+  var calls = CALLS[kind] || CALLS.mid;
   var mate = cx.mate ? { look: B.lookFor('mate:' + cx.mate), num: String(B.hash(cx.mate) % 40 + 1), name: cx.mate, faceless: !!cx.mateReal } : null;
   var pressure = card.id === 'moment' ? 0.4 : 1;
   var morale = L.m ? L.m.morale : 60;
@@ -1115,8 +1152,17 @@ function playSpec(card, n, c){
     me: dressMe({ look: c.look, c1: c.c1, c2: c.c2, num: c.num, age: c.age }, 'court'),
     bug: { home: home || 'YOU', away: opp || 'OPP', period: clock[0], clock: clock[1] },
     pressure: pressure,
-    intro: (INTRO[kind] || INTRO.mid)[vs % (INTRO[kind] || INTRO.mid).length],
-    makeCall: calls[0], missCall: calls[1], halfCall: 'One of two.' };
+    intro: venue((INTRO[kind] || INTRO.mid)[vs % (INTRO[kind] || INTRO.mid).length]),
+    makeCall: calls[0].map(venue), missCall: calls[1].map(venue), halfCall: 'One of two.' };
+}
+/* Is this card one you play, a possession or a press on the court, rather than
+   one you read? career-ui.js asks when a career is opened with one waiting. */
+function plays(L, card){
+  var PK = window.RTF_POSSESSION, PU = window.RTF_POSS_UI;
+  if (PK && PU && PU.ok() && PK.kindOf(card)) return true;
+  if (card.id !== 'moment' && card.id !== 'clutch' && card.id !== 'amclutch') return false;
+  var c = ctxOf(L, null);
+  return card.options.some(function(o, n){ return !!playSpec(card, n, c); });
 }
 function clamp01(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
 
@@ -1187,7 +1233,7 @@ function pickScene(res, L){
     /* a duel career: the shot and the game are two answers */
     if (res.won != null) {
       var pre = made ? (res.won ? 'g7_make' : 'g7_make_lost') : (res.won ? 'g7_miss_won' : 'g7_miss');
-      var gx = { mate: res.card.ctx && res.card.ctx.mate, single: res.card.id === 'amclutch' };
+      var gx = { home: res.card.ctx && res.card.ctx.home, mate: res.card.ctx && res.card.ctx.mate, single: res.card.id === 'amclutch', passed: res.picked === 3, lost: !!res.lost };
       if (champ && res.card.id === 'clutch') return { id: champ.ring > 1 ? 'ring2' : 'title', pre: pre, x: { ring: champ.ring, fmvp: champ.fmvp, mate: gx.mate, single: false } };
       if (champ && champ.level === 'ncaa') return { id: 'ncaa', pre: pre, x: gx };
       if (champ && champ.level === 'hs') return { id: 'state', pre: pre, x: gx };
@@ -1196,7 +1242,7 @@ function pickScene(res, L){
     if (champ && res.card.id === 'clutch') return { id: champ.ring > 1 ? 'ring2' : 'title', pre: made ? 'g7_make' : null, x: { ring: champ.ring, fmvp: champ.fmvp } };
     if (champ && champ.level === 'ncaa') return { id: 'ncaa', pre: made ? 'g7_make' : null };
     if (champ && champ.level === 'hs') return { id: 'state', pre: made ? 'g7_make' : null };
-    return { id: made ? 'g7_make' : 'g7_miss' };
+    return { id: made ? 'g7_make' : 'g7_miss', x: { home: res.card.ctx && res.card.ctx.home } };
   }
   var b;
   if ((b = has('champ'))) {
@@ -1248,7 +1294,7 @@ function play(beats, ctx, opts){
     /* On a wide screen the stage is the whole window and keeps its size while
        the caption over it grows, so the caption is watched too: the framing
        keeps everyone above it. */
-    if (window.ResizeObserver) { var ro3 = new ResizeObserver(function(){ if (!ov.hidden) fitPix(ov); }); ro3.observe(stg); ro3.observe(ov.querySelector('.sc-cap')); }
+    if (window.ResizeObserver) { var ro3 = new ResizeObserver(function(){ seenResize(ov); }); ro3.observe(stg); ro3.observe(ov.querySelector('.sc-cap')); }
     else window.addEventListener('resize', function(){ if (ov && !ov.hidden) fitPix(ov); });
   }
   ov.hidden = false;
@@ -1371,7 +1417,7 @@ function play(beats, ctx, opts){
     /* the figures on the stage are live (baller.js): the ball is dribbled,
        the chest breathes a pixel, the eyes blink. A cached baller.js older
        than live() still draws them the old way. */
-    var fig = B.live || B.img, cres = (castPlan(ov) || { res: 2 }).res;
+    var fig = B.live || B.img, cp = castPlan(ov) || { res: 2 }, cres = figRes({ r: cp.res, k: cp.h / 64 });
     var me = function(){ return fig(ctx.look, dressMe({ c1: old ? ctx.fc1 : ctx.c1, c2: old ? ctx.fc2 : ctx.c2, num: ctx.num, pose: bt.pose || 'stand', age: ctx.age, scale: 6, res: cres, enter: enter }, lookCtx), enter ? '' : 'in'); };
     var rv = function(){
       var r = ctx.rival, last = r && r.seasons && r.seasons[r.seasons.length - 1];
@@ -1411,7 +1457,7 @@ function play(beats, ctx, opts){
     var enter = !walked && !!B.live && who.some(function(w){ return w[1] === 'me'; });
     if (enter) walked = true;
     castKey = k;
-    var fig = B.live || B.img, cres = (plan3(ov) || { r: 2 }).r;
+    var fig = B.live || B.img, cres = figRes(plan3(ov) || { r: 2 });
     var slot = function(html, sl){ return html.replace(/^<(canvas|img)/, '<$1 data-slot="' + sl + '"'); };
     var html = '';
     who.forEach(function(w){
@@ -1654,7 +1700,7 @@ function play(beats, ctx, opts){
       moment = null;
       castKey = ''; room = null;
       /* the court said the result and its text; what follows is the engine's */
-      var tail = told(res).concat(opts.follow && res ? opts.follow(res) || [] : []);
+      var tail = told(res).concat(seen(opts.follow && res ? opts.follow(res) || [] : []));
       list.splice.apply(list, [i + 1, 0].concat(tail));
       advance();
     };
@@ -1685,13 +1731,17 @@ function play(beats, ctx, opts){
         if (host.parentNode) host.parentNode.removeChild(host);
         ov._mom = false;
         $('.sc-cast').style.visibility = '';
+        fitPix(ov);
         castKey = ''; room = null;
-        var tail = aftermath(card, card.options[n], res).concat(opts.follow && res ? opts.follow(res) || [] : []);
+        var tail = aftermath(card, card.options[n], res).concat(seen(opts.follow && res ? opts.follow(res) || [] : []));
         list.splice.apply(list, [i + 1, 0].concat(tail));
         advance();
       },
     });
   }
+  /* a play you played was seen on the court and told on the outcome: the booth
+     does not call it a third time. What people say about it still plays. */
+  function seen(tail){ return opts.tell ? tail.filter(function(b){ return !b.call; }) : tail; }
   function told(res){ return res && opts.tell ? [{ outcome: res }] : []; }
   function aftermath(card, opt, res){
     var out = [];
@@ -1761,7 +1811,8 @@ function build(L, pick, card){
   var beats = [];
   if (pick && pick.pre && SCENES[pick.pre]) beats = beats.concat(SCENES[pick.pre]);
   if (pick && SCENES[pick.id]) beats = beats.concat(SCENES[pick.id]);
-  /* how many of them call the play itself (g7_make and the rest) */
+  /* where the play itself is told (g7_make and the rest): the booth's lines
+     in it are the call, everybody else's are what it meant */
   var calls = !pick ? 0 : pick.pre && SCENES[pick.pre] ? SCENES[pick.pre].length : /^g7_/.test(pick.id) && SCENES[pick.id] ? SCENES[pick.id].length : 0;
   if (pick && pick.then && SCENES[pick.then]) beats = beats.concat(SCENES[pick.then]);
   if (card && CARD_INTROS[card.id]) {
@@ -1772,7 +1823,7 @@ function build(L, pick, card){
      scene chained onto another (the title after a Game 7 winner) tells its
      own facts rather than the first scene's. */
   c.vseed = B.hash(L.seed + ':' + L.year + ':' + c.sceneId) % 997;
-  beats = beats.map(function(b, bi){ var o = {}; for (var k in b) o[k] = b[k]; if (bi < calls) o.call = 1; o.tx = T(b.tx, c); o.board = T(b.board, c); if (b.feed) o.feed = T(b.feed, c);
+  beats = beats.map(function(b, bi){ var o = {}; for (var k in b) o[k] = b[k]; if (bi < calls && b.who === 'vance') o.call = 1; o.tx = T(b.tx, c); o.board = T(b.board, c); if (b.feed) o.feed = T(b.feed, c);
     /* the name plate too: a trade's GMs are named off this moment's facts
        (oldgm, fromNick), which the scene's opening context does not carry, and
        read there the plate said "General manager, undefined" over no name */
@@ -1799,7 +1850,7 @@ function chain(L, res, seen){
 
 window.RTF_SCENES = {
   CAST: CAST, OUTLETS: OUTLETS, SCENES: SCENES, CARD_INTROS: CARD_INTROS, PRESENTABLE: PRESENTABLE,
-  on: on, pickScene: pickScene, build: build, chain: chain, play: play, ctxOf: ctxOf, feedFor: feedFor,
+  on: on, plays: plays, playSpec: playSpec, pickScene: pickScene, build: build, chain: chain, play: play, ctxOf: ctxOf, feedFor: feedFor,
   isOpen: function(){ return !!(ov && !ov.hidden); },
   /* paint the walk-on ahead of the first scene, with the scene's own colours */
   warm: function(L){ if (!on() || !B.warm || !L) return; var c = ctxOf(L); B.warm(c.look, { c1: c.c1, c2: c.c2, num: c.num, age: c.age, scale: 6 }); },
