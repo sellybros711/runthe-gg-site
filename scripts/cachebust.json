@@ -3363,16 +3363,16 @@
       "sha": "973192eb0aad6d17"
     },
     "play/view.js": {
-      "v": "4",
-      "sha": "08a518d4a60458fa"
+      "v": "5",
+      "sha": "a600f25aea2e3827"
     },
     "play/golfer.js": {
       "v": "4",
       "sha": "b9b2ad95587c78d7"
     },
     "play/round.js": {
-      "v": "6",
-      "sha": "c81f603006af2a64"
+      "v": "7",
+      "sha": "c03f3254f2bb000b"
     },
     "/assets/rtg-privacy.js": {
       "v": "2",

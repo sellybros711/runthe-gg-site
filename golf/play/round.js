@@ -65,7 +65,7 @@
   let R=null;   // the round on screen, or null
   const LIE={tee:'On the tee',fw:'Fairway',cut:'First cut',rough:'Rough',sand:'Bunker',trees:'Trees',green:'Green',fringe:'Fringe'};
   const NAME=(d,n)=>n===1?'Ace':d<=-3?'Albatross':d===-2?'Eagle':d===-1?'Birdie':d===0?'Par':d===1?'Bogey':d===2?'Double bogey':d===3?'Triple bogey':'+'+d;
-  const par=n=>n===0?'E':n>0?'+'+n:''+n, shapeNm=s=>!s?'Straight':(s<0)!==!!(R&&R.M.lefty)?'Draw':'Fade', flightNm=s=>{ const h=Z.hNum(s.hgt), a=Math.abs(s.shape||0), H=h>.12?'High':h<-.12?'Low':'', B=!a?'':a<.36?'soft ':a>.8?'big ':'', n=shapeNm(s.shape).toLowerCase(), w=(H?H+' ':'')+(a?B+n:H?'':'straight'); return (w[0].toUpperCase()+w.slice(1)).trim(); };
+  const par=n=>n===0?'E':n>0?'+'+n:''+n, shapeNm=s=>!s?'Straight':(s<0)!==!!(R&&R.M.lefty)?'Draw':'Fade', flightNm=s=>{ const h=Z.hNum(s.hgt), a=Math.abs(s.shape||0), H=h>.12?'High':h<-.12?'Low':'', B=!a?'':a<.36?'soft ':a>.8?'big ':'', n=shapeNm(s.shape).toLowerCase(), w=(a?B+(H?H.toLowerCase()+' ':'')+n:H?H+', straight':'straight'); return (w[0].toUpperCase()+w.slice(1)).trim(); };
   const far=v=>v<20?(v*3<1?'inches':yd(v*3)+' ft'):yd(v)+' yds';
 
   function start(opt){ if(R) stop(true); opt=opt||{}; styleOnce(); try{ tkStyleOnce(); }catch(e){}
