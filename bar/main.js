@@ -1,7 +1,7 @@
 /* Run The Pub: the boot, the home screen and the loop.
  *
  * The page opens on the home, so what is here is what the home needs: the pub and its account, the scene, and the panels. (WHY.md) */
-import { CONFIG, GAME } from './config.js?v=101';
+import { CONFIG, GAME } from './config.js?v=103';
 import { weatherOf, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, clockOf, cashNow, upgradeList, chapterLabel, fightMarker, dayName, unlockInfo, needsOf, traySize, plugLab } from './sim.js?v=119';
 import { createStore } from './store.js?v=114';
 import { createRenderer, wearOpts } from './render.js?v=174';
@@ -58,7 +58,7 @@ const lateIn = (b, ms) => !hasLate(b) || newModels(true) ? Promise.resolve() : a
 /* WHAT A NIGHT NEEDS (`play.js`): the HUD, the chips, the cards, the shop, and its half of the styles (`playstyle.js`). (WHY.md) */
 let play = null, playComing = null, setOutNow = false;
 const needPlay = () => {
-  if (!playComing) { for (const f of ['./guide.js?v=18', './icons.js?v=34', './playstyle.js?v=20', './juice.js?v=1', './bot.js?v=119', './tomorrow.js?v=65', './living.js?v=26', './cast.js?v=24', './touch.js?v=19'].concat(S && /^(after|closed)$/.test(S.phase) ? ['./staff.js?v=48', './piece.js?v=48', './menu.js?v=14'] : [])) late(f); playComing = late('./play.js?v=30').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest, and a pub that is shut opens on the shop
+  if (!playComing) { for (const f of ['./guide.js?v=18', './icons.js?v=34', './playstyle.js?v=22', './juice.js?v=1', './bot.js?v=119', './tomorrow.js?v=65', './living.js?v=26', './cast.js?v=24', './touch.js?v=19'].concat(S && /^(after|closed)$/.test(S.phase) ? ['./staff.js?v=48', './piece.js?v=48', './menu.js?v=14'] : [])) late(f); playComing = late('./play.js?v=32').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest, and a pub that is shut opens on the shop
   return playComing;
 };
 const hub = {

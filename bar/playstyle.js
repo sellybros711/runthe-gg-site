@@ -682,7 +682,7 @@ body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidd
 #countN{display:block;font:900 72px/1 Fraunces,Georgia,serif;font-variant-numeric:lining-nums;color:#3a2217}
 #countIn small{font:850 13px Figtree,system-ui,sans-serif;padding:7px 14px;border-radius:99px;background:rgba(24,14,10,.8)}
 /* the guests the pub had no seat for (the night's card), and the chapter card: what the next chapter asks for, ticked off */
-#resLost{margin:8px 0 0;padding:9px 12px;border-radius:14px;background:rgba(255,138,61,.12);box-shadow:inset 0 0 0 1px rgba(255,138,61,.3);color:var(--ink);font-weight:800;font-size:13.5px}
+#resLost{white-space:pre-line;margin:8px 0 0;padding:9px 12px;border-radius:14px;background:rgba(255,138,61,.12);box-shadow:inset 0 0 0 1px rgba(255,138,61,.3);color:var(--ink);font-weight:800;font-size:13.5px}
 #resChap{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border:0;border-radius:12px;background:rgba(255,230,190,.08);color:var(--amber2);font:800 13px system-ui,sans-serif;text-align:left}
 #chapCard{z-index:10}
 

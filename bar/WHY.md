@@ -99,6 +99,15 @@ door. Tips are the lever: a pub that is full sells all it can pour, so losing or
 Measured with the auto-player, 80 nights a row: see `games/bar/` in the knowledge base. `draw` is how many times likelier the special is to be picked. It also pulls its
 kind of drink by the same sum. `nameMax` is how long the house drink's name may be, short enough for a tap handle.
 
+### `/* WHAT A GUEST SAYS ABOUT IT (WHY.md) */`
+
+THE ROOM SAYS IT (the owner approved it as the follow-up to the menu): a steep price took orders away and nobody in the room said why. Now a guest who was just handed something steep
+now and then says so in a speech bubble (`createGripes` in `book.js`). `steep` is where the menu's own words turn to "is steep" (`SAYS` in `menu.js`, and a test holds the two together):
+there about three guests in ten who would have had it pick something else. `kind` is where they turn to "a fair price". `perNight` and `kindNight` are the most in one night,
+`kindEvery` how many nights apart a kind word can come, `gapS` the seconds of service between two, `oneIn` and `kindIn` how few of those who feel it speak up, `waitS` the
+sip they take first. Measured with the auto-player: one steep drink gets one or two lines a night, a whole steep menu two or three.
+It is the page's and not the sim's, on purpose. It reads what the night keeps already, so there is no new state, no new number of rules, and an old night replays as it did.
+
 ### `/* what rules 1 and 2 had: one setting a group (WHY.md) */`
 
 ONE SETTING A GROUP (the owner, 2026-12-09: "I like 1 also"; 2026-12-10: one setting "each" for beer, mixed drinks and food). It is what rules 1 and 2 play. A level changed

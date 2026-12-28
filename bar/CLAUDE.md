@@ -748,6 +748,9 @@ draws it, the rules are in `sim.js` ("THE MENU'S OWN HAND"), the numbers `CONFIG
   orders, tips, patience, stars and rounds (`priceMood`), and nothing jumps. At the listed price every one of them is exactly what it was before.
 - NO SETTING WINS. Listed is a fine menu. The cheapest and the dearest both lose. Moving a number in `bite` or `feel` means running both kinds of pub again: early and late.
 - WHAT THE GUESTS SAY about a price on the menu is worked out with the same `biteOf` the night uses. Never write a line that is not.
+- THE ROOM SAYS A PRICE IS STEEP (`createGripes` in `book.js`, numbers `CONFIG.prices.talk`, `bar/test/gripes.test.mjs`). Words only: it reads the night and never touches it, so nothing in `sim.js`
+  knows of it. A few a night at most, one a guest, never while anybody else is talking, and never about a price a happy hour has taken back down. Warm, never mean. The eight regulars have their own lines.
+  The night card names the one grumbled about most in the same box as the guests with no seat (`#resLost`).
 - THE HOUSE NAME IS THE PAGE'S (`christen` in `play.js`): it is put on `CONFIG.drinks` here, so every label has it. No rule reads a name. It goes through `nameOk` where the
   command is applied and in `claimable`, like the pub's own.
 - The special is seen in the room: a slate tent on the bar and the board out front (`room.js`). No draw call.
