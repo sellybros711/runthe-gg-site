@@ -41,13 +41,13 @@ export const ASKS = [{ push: [0.85, 1, 1.6, 1], smooth: [1.3, 1, 0.7, 1], leave:
 /* THE FOUR CRITICS (WHY.md) */
 export const CRITICS = [['hettie', [0.55, 0.15, 0.1, 0.2]], ['barnaby', [0.35, 0.05, 0.45, 0.15]], ['odette', [0.25, 0.5, 0.05, 0.2]], ['iggy', [0.2, 0.15, 0.15, 0.5]]];
 const JUDGE = { curve: [10.3, 50], cup: 0.5, mood: 1.6, cosy: 0.5, oddOff: -0.5, cheap: 0.5, dear: -1, gap: 2, dressed: 1, bare: -1, newTry: 0.5, odd: 1, copy: -2, last: 3, first: 1, floor: 3 };
-/* what a stranger's thimble adds to, by who they are */
+/* (WHY.md) */
 const TASTER = { regular: 0, date: 1, wine: 1, fans: 2, party: 2, bach: 2, afterwork: 3, cocktail: 3 };
 /* (WHY.md) */
 export const KEEP = 24, SOLD_MOST = 60, NIGHT_MOST = 400;   // points one stat can get in a night
 
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k), cents = (n) => Math.round(n * 100) / 100;
-/* the critics' total out of 40, 0 before they have been in */
+/* (WHY.md) */
 export const totalOf = (d) => (Array.isArray(d.c) && d.c.length === 4 && d.c.every(n => Number.isInteger(n) && n >= 1 && n <= 10) ? d.c.reduce((a, b) => a + b, 0) : 0);
 
 /* (WHY.md) */
@@ -66,7 +66,7 @@ export function howOf(i) { const is = (r) => i.some(p => PARTNERS[p[0]] && PARTN
 /* A DRINK AS A ROW OF (WHY.md) */
 export function rowOf(cfg, d) {
   const line = d.l === 'rail' ? 'rail' : 'shaker', T = totalOf(d), R = RULES, [love, vibe] = WAYS[d.t], likes = {}, tags = { cocktail: R.tag[line] };
-  let price = 0; for (const p of PRICES) if (T >= p[0]) price = p[line === 'rail' ? 2 : 1];
+  const F = cfg.originals.fame, rail = line === 'rail' ? 1 : 0; let price = 0; if (d.w && F) price = F.price[rungOf(d)][rail]; else for (const p of PRICES) if (T >= p[0]) price = p[rail + 1];
   let cost = R.pour + SPIRITS[d.i[0][0]][0]; for (const p of d.i.slice(1)) cost += PARTNERS[p[0]][1];
   for (const k in cfg.patrons.kinds) likes[k] = cents(Math.min(R.like.max, R.like.base + T / R.like.per + (love.includes(k) ? R.like.love : 0)));
   tags[vibe] = (tags[vibe] || 0) + 1;
@@ -93,12 +93,12 @@ export function matchOf(b, t, ids) {
   const S = SPIRITS[b], k = WAY.indexOf(t); let sum = S[1][k];
   for (const id of ids) { const P = PARTNERS[id]; sum += (P[3].includes(t) ? 1 : P[4].includes(t) ? -1 : 0) + (S[2].includes(id) ? 1 : S[3].includes(id) ? -1 : 0); }
   const n = (r) => ids.filter(id => (r === 'sour' || r === 'long' ? PARTNERS[id][0] === r : roleIs(id, r))).length, sour = n('sour'), sweet = n('sweet'), bitter = n('bitter'), long = n('long');
-  /* the worst of these that is true, and only that one */
+  /* (WHY.md) */
   const bal = sour > 1 || long > 1 || sweet > 2 || bitter > 2 ? -2 : sour && !sweet && !long ? -1 : sweet && (sour || bitter) ? 1 : 0;
   sum += bal; return { sum, bal, word: WORDS.find(w => sum >= w[1])[0] };
 }
 export const isLong = (ids) => ids.some(id => PARTNERS[id] && PARTNERS[id][0] === 'long');
-/* how many of the glass and the garnish are right for it: 0, 1 or 2 */
+/* (WHY.md) */
 export function dressOf(d) { const ids = d.i.map(p => Array.isArray(p) ? p[0] : p); return (LONG.includes(d.g) === isLong(ids) ? 1 : 0) + (GARNISH[d.r] && GARNISH[d.r].includes(d.t) ? 1 : 0); }
 /* (WHY.md) */
 export const forRail = (ids, g) => g === 'tall' && ids.length <= 2 && ids.some(id => /long|sour/.test(PARTNERS[id][0]));
@@ -147,11 +147,13 @@ export const ready = (S, cfg) => !!(S.lab && S.lab.p && S.lab.p.n >= cfg.origina
 export const asking = (S, cfg) => { const p = S.lab && S.lab.p, n = p ? p.n : 0; return S.phase === 'after' && p && n >= 1 && n <= 2 && n < cfg.originals.nights && !p.d[n - 1] && canWork(cfg, p) ? n : 0; };
 /* (WHY.md) */
 export const unnamed = (S) => { const d = S.lab && S.lab.d[S.lab.d.length - 1]; return d && !d.c && !d.rn ? d : null; };
+/* how many of its own this pub can pour at once */
+export const capOf = (S, cfg) => { const O = cfg.originals, C = O.menuBy; return Math.min(O.menu, C[Math.max(0, Math.min(C.length, S.chapter) - 1)]); };
 /* why it cannot go on that line, or nothing */
 export function lineNot(S, cfg, ids, g, line) {
   const kind = cfg.menu.lines[line]; if (kind !== 'shaker' && kind !== 'rail' || !T.lineOpen(cfg, S.built, line)) return 'closed';
   if (kind === 'rail' && !forRail(ids, g)) return 'rail';
-  return Object.keys(T.houseOf(cfg, S.layout)).filter(l => l !== line).length >= cfg.originals.menu ? 'full' : '';
+  return Object.keys(T.houseOf(cfg, S.layout)).filter(l => l !== line).length >= capOf(S, cfg) ? 'full' : '';
 }
 /* a name nothing else on any board has */
 export function nameTaken(S, cfg, n, id) { const k = n.toLowerCase(); return Object.keys(cfg.drinks).some(d => d !== id && (cfg.drinks[d].name.toLowerCase() === k || (cfg.drinks[d].short || '').toLowerCase() === k)) || !!(S.lab && S.lab.d.some(o => o.id !== id && o.nm.toLowerCase() === k)); }
@@ -172,16 +174,16 @@ export function act(S, ctx, name, a, b, v, w, x) {
   if (name === 'scrap') { if (!p) return false; if (!p.n) S.spent -= Math.floor((p.paid || 0) / 2); delete L.p; return true; }
   if (name !== 'launch') return false;
   const n = T.cleanName(a, cfg.prices.nameMax).trim(); if (!n || !T.nameOk(a)) return false;
-  if (!ready(S, cfg)) { const d = unnamed(S); if (!d || d.nm === n || nameTaken(S, cfg, n, d.id)) return false; d.nm = n; d.rn = 1; ctx.cfg = T.cfgFor(cfg, 4, { lab: L }); return true; }
+  if (!ready(S, cfg)) { const d = unnamed(S); if (!d || d.nm === n || nameTaken(S, cfg, n, d.id)) return false; d.nm = n; d.rn = 1; ctx.cfg = T.cfgFor(cfg, S.rules, { lab: L }); return true; }
   const i = recipeOf(p), ids = i.slice(1).map(q => q[0]); if (nameTaken(S, cfg, n) || lineNot(S, cfg, ids, p.g, b)) return false;
-  const d = { id: p.id, nm: n, k: 'c', ...(cfg.menu.lines[b] === 'rail' ? { l: 'rail' } : {}), b: p.b, t: p.t, i, g: p.g, r: p.r, a: p.a, x: p.x.slice(), ...(p.d[0] === 'push' ? { z: 1 } : p.d[0] === 'smooth' ? { z: -1 } : {}), sold: 0, pf: 0 };
+  const d = { id: p.id, nm: n, k: 'c', ...(cfg.menu.lines[b] === 'rail' ? { l: 'rail' } : {}), b: p.b, t: p.t, i, g: p.g, r: p.r, a: p.a, x: p.x.slice(), ...(S.rules > 5 ? { w: 1 } : {}), ...(p.d[0] === 'push' ? { z: 1 } : p.d[0] === 'smooth' ? { z: -1 } : {}), sold: 0, pf: 0 };
   /* (WHY.md) */
-  if (L.d.length >= KEEP) { const low = L.d.filter(o => !Object.values(S.layout.house || {}).includes(o.id)).sort((o, q) => totalOf(o) - totalOf(q))[0]; if (low) L.d = L.d.filter(o => o !== low); }
+  if (L.d.length >= KEEP) { const low = L.d.filter(o => !Object.values(S.layout.house || {}).includes(o.id)).sort((o, q) => (S.rules > 5 ? rungOf(o) - rungOf(q) : 0) || totalOf(o) - totalOf(q))[0]; if (low) L.d = L.d.filter(o => o !== low); }
   const was = T.menuOf(cfg, S.layout)[b]; if (S.layout.board.star === was) S.layout.board.star = null;
   L.d.push(d); L.n = Math.max(L.n, +d.id.slice(1)); delete L.p;
   const know = L.book ? L.book.match(/../g) : []; for (const k of linesOf(d.b, d.t, ids)) if (!know.includes(k)) know.push(k); L.book = know.join('');
   S.layout.house = { ...S.layout.house, [b]: d.id };
-  ctx.cfg = T.cfgFor(cfg, 4, { lab: L });   // it is a drink from now on: it can be priced and starred this same evening
+  ctx.cfg = T.cfgFor(cfg, S.rules, { lab: L });   // it is a drink from now on: it can be priced and starred this same evening
   return true;
 }
 
@@ -189,19 +191,51 @@ export function act(S, ctx, name, a, b, v, w, x) {
 export function begin(S, ctx, bar) {
   const cfg = ctx.cfg, L = S.lab = JSON.parse(JSON.stringify(bar.lab)), p = L.p;
   if (p && p.n < cfg.originals.nights && canWork(cfg, p)) S.lw = { rng: T.mixSeed(S.seed, 7919 + +p.id.slice(1)), k: 0, n: 0, tk: 0, heard: [], got: [0, 0, 0, 0] };
-  const H = T.houseOf(cfg, S.layout);
+  const H = T.houseOf(cfg, S.layout), on = [];
   for (const line in H) {
     if (!T.lineOpen(cfg, S.built, line)) continue;
     const d = L.d.find(o => o.id === H[line]);
     /* LAUNCH NIGHT (WHY.md) */
-    if (!d.c) { const g = { rng: T.mixSeed(bar.seed, 104729 + +d.id.slice(1)) }; S.lc = { id: d.id, cups: [], mood: CRITICS.map(() => (T.rngNext(g) - 0.5) * JUDGE.mood) }; }
+    if (!d.c) { if (S.lc && S.rules > 5) continue; const g = { rng: T.mixSeed(bar.seed, 104729 + +d.id.slice(1)) }; S.lc = { id: d.id, cups: [], mood: CRITICS.map(() => (T.rngNext(g) - 0.5) * JUDGE.mood) }; }
+    else if (S.rules > 5) on.push(d);
     else { const rate = hypeOf(cfg, d, S.no); if (rate > 0) S.call = { id: d.id, rate }; }
   }
+  if (on.length) { const all = callsOf(cfg, on, S.no); if (all.length) S.call = all; }
 }
 /* (WHY.md) */
 export function hypeOf(cfg, d, night) { const [from, per, top, keep] = cfg.originals.hype, T0 = totalOf(d); let r = Math.max(0, Math.min(top, (T0 - from) * per)); if (!T0 || !Number.isInteger(d.at)) return 0; for (let n = d.at + 1; n < night && r > 0.0005; n++) r *= keep; return r > 0.0005 ? r : 0; }
 /* (WHY.md) */
-export function callOf(S, cfg, kind) { const over = Math.max(0, S.layout.board.marks[S.call.id] || 0), c = cfg.originals.priceCools; return c && over ? S.call.rate / (1 + c * cfg.prices.bite.orders * T.biteOf(cfg, kind, S.call.id, over)) : S.call.rate; }
+export function callOf(S, cfg, kind, C = S.call) { const over = Math.max(0, S.layout.board.marks[C.id] || 0), c = cfg.originals.priceCools; return c && over ? C.rate / (1 + c * cfg.prices.bite.orders * T.biteOf(cfg, kind, C.id, over)) : C.rate; }
+/* (WHY.md) */
+export function asked(S, cfg, kind, roll) { for (const C of [].concat(S.call)) { roll -= callOf(S, cfg, kind, C); if (roll < 0) return C.id; } return null; }
+
+/* THE LADDER (WHY.md) */
+export const rungOf = (d) => (Number.isInteger(d.f) && d.f > 0 && d.f < 5 && totalOf(d) ? d.f : 0);
+/* (WHY.md) */
+export function asksOf(cfg, lab, d, k) {
+  const [score, sold, pf, on, low] = cfg.originals.fame.rungs[k - 1], out = [['score', totalOf(d), score], ['sold', d.sold | 0, sold], ['pf', d.pf | 0, pf], ['on', d.on | 0, on]];
+  if (low) out.push(['low', totalOf(d) ? Math.min(...d.c) : 0, low]);
+  if (k === 4) out.push(['new', lab.d.some(o => o !== d && o.b === d.b && rungOf(o) === 4) ? 0 : 1, 1]);
+  return out;
+}
+/* (WHY.md) */
+export const listOn = (cfg, k, night) => { const n = cfg.originals.fame.rungs[k - 1][5]; return Math.ceil(night / n) * n; };
+/* (WHY.md) */
+export function standOf(cfg, d, night) { const F = cfg.originals.fame, [after, every, by, keep] = F.ease, c = F.call[rungOf(d)]; return Math.max(c * keep, c - by * Math.max(0, Math.ceil((night - (d.fa | 0) - after) / every))); }
+export const rateOf = (cfg, d, night) => Math.max(hypeOf(cfg, d, night), standOf(cfg, d, night));
+/* (WHY.md) */
+export function callsOf(cfg, on, night) { const out = on.map(d => ({ id: d.id, rate: rateOf(cfg, d, night) })).filter(c => c.rate > 0), all = out.reduce((n, c) => n + c.rate, 0), top = cfg.originals.fame.most; if (all > top) for (const c of out) c.rate *= top / all; return out; }
+/* (WHY.md) */
+function climb(S, cfg) {
+  const L = S.lab, up = [], H = T.houseOf(cfg, S.layout); for (const l in H) if (T.lineOpen(cfg, S.built, l)) { const d = L.d.find(o => o.id === H[l]); d.on = (d.on | 0) + 1; }
+  for (let k = 4; k; k--) {
+    if (listOn(cfg, k, S.no) !== S.no) continue;
+    const who = L.d.filter(d => rungOf(d) === k - 1 && !up.some(u => u.id === d.id) && asksOf(cfg, L, d, k).every(a => a[1] >= a[2]));
+    for (const d of k < 3 ? who : who.sort((a, b) => totalOf(b) - totalOf(a) || b.sold - a.sold).slice(0, 1)) up.push({ id: d.id, to: k });
+  }
+  for (const u of up) { const d = L.d.find(o => o.id === u.id); d.f = u.to; d.fa = S.no; }
+  return up.reverse();
+}
 
 /* who has ideas: you, then everyone on shift */
 function team(S, cfg) {
@@ -234,7 +268,7 @@ function thimble(S, ctx) {
   const r = T.rngNext(w), q = from[Math.floor(r * from.length)], i = q ? says(q) : Math.floor(r * 4);
   w.tk++; w.heard.push(i); add(S, i, IDEA.taste); if (q) T.fx(S, 'thimble', q.x, q.y, STATS[i], { id: q.id, v: IDEA.taste });
 }
-/* every tick of service. They are spread evenly through it */
+/* (WHY.md) */
 export function tick(S, ctx) {
   const w = S.lw, O = ctx.cfg.originals; if (!w.n) w.n = ideasFor(ctx.cfg, team(S, ctx.cfg).length - 1);
   if (w.k < w.n && S.t >= S.serviceS * (w.k + 0.5) / w.n) idea(S, ctx); else if (w.tk < O.tasters && S.t >= S.serviceS * (w.tk + 0.7) / O.tasters) thimble(S, ctx);
@@ -263,5 +297,6 @@ export function close(S, ctx) {
   const L = S.lab, w = S.lw, out = {};
   if (w) { if (!w.n) w.n = ideasFor(ctx.cfg, team(S, ctx.cfg).length - 1); while (w.k < w.n) idea(S, ctx); while (w.tk < ctx.cfg.originals.tasters) thimble(S, ctx); L.p.n++; out.work = { id: L.p.id, n: L.p.n, got: w.got.slice(), x: L.p.x.slice() }; }
   if (S.lc) { const d = L.d.find(o => o.id === S.lc.id), j = judge(ctx.cfg, L, d, S.lc, S.layout.board.marks[d.id] || 0); d.c = j.c; d.at = S.no; S.lc.y = j.y; S.lc.st = j.st; out.cards = { id: d.id, c: j.c }; }
+  if (S.rules > 5) { const up = climb(S, ctx.cfg); if (up.length) out.fame = up; }
   return out;
 }

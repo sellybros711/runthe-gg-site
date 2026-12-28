@@ -4,8 +4,8 @@
  *
  * Nothing here opens by itself. The way in is the menu, or the test corner on the back counter. */
 import { late } from './late.js?v=3';
-import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf } from './sim.js?v=119';
-const R = await late('./lab.js?v=2');
+import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf } from './sim.js?v=123';
+const R = await late('./lab.js?v=6');
 
 const SV = (d, w = 1.8) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 /* one colour and one picture a stat, everywhere: a cherry, an eye, a flame, a twist of lemon */
@@ -65,6 +65,18 @@ export const CRITICS = {
 };
 /* why a score is what it is, from the keys the rules left (`judge` in lab.js) */
 export const WHY = { cosy: 'Loves this flavor.', oddbad: 'Odd mixes worry her.', cheap: 'A fair price won him over.', dear: 'It cost more than the listed price.', dressed: 'Right glass. Right garnish.', bare: 'Wrong glass. Wrong garnish.', new: 'A new spirit and flavor together.', copy: 'It\'s been done before.', odd: 'Loves an odd mix.', cup: 'The pour was spot on.', cupbad: 'The pour was off.' };
+/* THE LADDER, four rungs, all made up: what you are, who says so, and the card that tells you. `{n}` is the drink. The numbers are `CONFIG.originals.fame` */
+const FI = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+export const RUNGS = [null,
+  { name: 'Neighborhood favorite', prize: '', art: FI('<path d="M4 4.500l15-1.500 1.500 17L6 21.500z" fill="#f6ecd2" stroke="#8a6a3a" stroke-width="1.200" stroke-linejoin="round"/><path d="M7 8.500l9.500-.9M8.500 17.500l8.500-.8M8.300 15.300l5-.5" stroke="#5a4a38" stroke-width="1.500" stroke-linecap="round"/><path d="M7.600 11l4.500-.4.300 2.600-4.500.4z" fill="#c98a4a"/><circle cx="12" cy="4" r="2.100" fill="#d8402f"/>'),
+    head: '{n} is a neighborhood favorite!', body: 'The whole street\'s talking.' },
+  { name: 'Best in the city', prize: '', art: FI('<ellipse cx="12" cy="6" rx="7.500" ry="2.800" fill="#f0a468" stroke="#8a4420" stroke-width="1.200"/><path d="M4.500 6v2c0 1.500 3.400 2.800 7.500 2.800s7.500-1.300 7.500-2.800V6" fill="#c8693a" stroke="#8a4420" stroke-width="1.200"/><path d="M8 11l-2.500 10M16 11l2.500 10M12 11v9M6.500 17h11" stroke="#c8693a" stroke-width="2" stroke-linecap="round"/>'),
+    head: '{n} is the best in the city!', body: 'People are crossing town for it.' },
+  { name: 'State pick', prize: '', art: FI('<path d="M8 13l-3 9 4-1.500L11 24l1-8zM16 13l3 9-4-1.500L13 24l-1-8z" fill="#2f5fa8"/><circle cx="12" cy="9" r="8" fill="#3f7fd0" stroke="#24457a" stroke-width="1.200"/><circle cx="12" cy="9" r="5.300" fill="#f6ecd2"/><path d="M10.500 13.500L11.400 5h1.200l.9 8.500z" fill="#5a5148"/>'),
+    head: '{n} is a state pick!', body: 'Folks are driving in with a map.' },
+  { name: 'Nationally recognized', prize: 'the brass lantern', art: FI('<path d="M9 4.500a3 3 0 0 1 6 0" fill="none" stroke="#b07a1e" stroke-width="1.500"/><path d="M7 7.500l2-3h6l2 3z" fill="#e8b23c" stroke="#8a5f16" stroke-width="1"/><path d="M7.500 7.500h9v10.500h-9z" fill="#ffdf8a" stroke="#b07a1e" stroke-width="1.400"/><path d="M12 9.500c2.300 2.600 2.600 4 1.800 5.500a2.200 2.200 0 0 1-3.600 0c-.8-1.500-.5-2.900 1.800-5.500z" fill="#ff8a2a"/><path d="M6 18h12v2.500H6z" fill="#e8b23c" stroke="#8a5f16" stroke-width="1"/>'),
+    head: '{n} wins the brass lantern!', body: 'One drink in the whole country, and it came out of your pub! The lantern\'s going up on your wall, and it never goes out.' },
+];
 export const critic = (i) => CRITICS[R.CRITICS[i][0]];
 const band = (n) => (n <= 4 ? 0 : n <= 7 ? 1 : 2);
 
@@ -121,6 +133,17 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
 #resCards .sum{margin:10px 2px 0;font-weight:800;font-size:16px;text-align:center;line-height:1.35;color:#fff3df}#resCards .sum small{display:block;font-weight:600;font-size:14px;opacity:.9;margin-top:2px}
 @media (min-width:900px){#resCards .h span{font-size:16px}#resCards .h small,#resCards .y,#resCards .sum small{font-size:15px}#resCards .q{font-size:16px}#resCards .sum{font-size:18px}#resCards button{min-height:190px}}
 @media (prefers-reduced-motion:reduce){#resCards .in{transform:none!important;transition:none}#mk,.stats u s{transition:none!important}}
+/* THE LADDER on its page, and the card for a rung on the night card */
+.og .rungs{display:flex;gap:6px;align-items:center}.og .rungs i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,currentColor 9%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 28%,transparent)}.og .rungs svg{width:27px;height:27px;opacity:.28;filter:grayscale(1)}
+.og .rungs i.got{background:#fff3d4;box-shadow:inset 0 0 0 2px #e0962a,0 2px 5px rgba(0,0,0,.25)}.og .rungs i.got svg{opacity:1;filter:none}.og .rungs u{flex:1;height:3px;border-radius:2px;max-width:34px;background:color-mix(in srgb,currentColor 24%,transparent)}.og .rungs u.got{background:#e0962a}
+.og .want{list-style:none;margin:0;padding:0;display:grid;gap:5px}.og .want li{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:baseline;font-weight:700}.og .want li::before{content:"○";font-weight:900;text-align:center}.og .want li.ok::before{content:"✓";color:#2c9a50}#deco.mck .og .want li.ok::before{color:#7fe0a0}.og .want em{font-style:normal;font-weight:600;opacity:.88;text-align:right}
+.og .old{display:flex;align-items:center;gap:12px}.og .old i.m{flex:none;width:32px;height:32px;display:grid;place-items:center}.og .old i.m svg{width:30px;height:30px}
+#resCards .wg{display:flex;align-items:center;gap:13px;margin:12px 0 0;padding:13px 14px;border-radius:16px;color:#2a1608;background:linear-gradient(180deg,#fdf3da,#f0dcb0);box-shadow:inset 0 0 0 2px #d9a24a,0 3px 10px rgba(0,0,0,.4)}
+#resCards .wg svg{flex:none;width:52px;height:52px}#resCards .wg small{display:block;font:800 14px/1.2 Figtree,system-ui,sans-serif;color:#8a4a12}#resCards .wg b{display:block;font:900 20px/1.15 Fraunces,Georgia,serif;margin:2px 0 4px;text-wrap:balance}#resCards .wg p{margin:0;color:#3a2412;font:600 15px/1.32 Figtree,system-ui,sans-serif}
+#resCards .wg.top{flex-direction:column;text-align:center;padding:20px 18px 18px;color:#fff3df;background:radial-gradient(circle at 50% 24%,#8a5414 0,#4a2a10 46%,#2a170c 100%);box-shadow:inset 0 0 0 3px #ffcf6a,0 0 34px rgba(255,170,60,.5)}
+#resCards .wg.top svg{width:104px;height:104px;filter:drop-shadow(0 0 16px #ffb040)}#resCards .wg.top small{color:#ffd98f;font-size:16px}#resCards .wg.top b{font-size:28px;color:#ffe9b8}#resCards .wg.top p{font-size:16px;color:#ffeccb}#resCards .wg span{white-space:nowrap}
+@media (max-height:520px){#resCards .wg.top{flex-direction:row;text-align:left;padding:14px 16px}#resCards .wg.top svg{width:66px;height:66px}#resCards .wg.top b{font-size:22px}}
+@media (min-width:900px){#resCards .wg small{font-size:16px}#resCards .wg b{font-size:23px}#resCards .wg p{font-size:17px}#resCards .wg.top b{font-size:34px}}
 /* a token hopping to the jar */
 .tok{position:fixed;z-index:5;pointer-events:none;display:flex;align-items:center;gap:3px;font:900 16px Figtree,system-ui,sans-serif;color:#1c100a;background:var(--c);border-radius:999px;padding:3px 9px 3px 5px;box-shadow:0 2px 7px rgba(0,0,0,.5),inset 0 0 0 1.5px rgba(255,255,255,.5);white-space:nowrap}.tok svg{width:20px;height:20px}
 #decoTabs button.due::after{content:"";position:absolute;top:5px;right:calc(50% - 22px);width:11px;height:11px;border-radius:50%;background:#ff7a4a;box-shadow:0 0 0 2px #2a170c}
@@ -129,6 +152,7 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
 
 export function createLabpage(lent) {
   const { $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
+  late('./lantern.js?v=1');   // here before a win can need it
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
   const el = document.createElement('div'); el.className = 'og';
   const mk = document.createElement('div'); mk.id = 'mk'; mk.setAttribute('role', 'dialog'); mk.setAttribute('aria-label', 'Create your own drink');
@@ -153,17 +177,33 @@ export function createLabpage(lent) {
   const jar = (col, k) => '<svg class="jar" viewBox="0 0 56 74" aria-hidden="true"><path d="M10 12h36v50a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z" fill="rgba(210,230,240,.2)" stroke="currentColor" stroke-width="2"/><path d="M12.500 ' + (67 - 50 * k) + 'h31V62a6 6 0 0 1-6 6h-19a6 6 0 0 1-6-6z" fill="' + col + '"/><rect x="8" y="4" width="40" height="9" rx="3" fill="#c99a5a" stroke="currentColor" stroke-width="1.500"/></svg>';
   const stats = (x) => '<div class="stats">' + R.STATS.map((k, i) => '<div style="--c:' + STAT[k][1] + '">' + STAT[k][2] + '<span>' + STAT[k][0] + '</span><u><s style="width:' + Math.round(Math.min(100, 103 * x[i] / (x[i] + 50))) + '%"></s></u><em>' + x[i] + '</em></div>').join('') + '</div>';
   const recipeLine = (i) => i.map(([id, n]) => nm(id) + ' ' + n).join(', ');
-  const called = (d) => { const r = R.hypeOf(CONFIG, d, S().no + 1); return r > 0.075 ? 'Famous' : r > 0.045 ? 'Popular' : r > 0.012 ? 'Known' : 'Quiet'; };
+  const called = (d) => { const r = R.rateOf(CONFIG, d, S().no + 1); return r > 0.055 ? 'Famous' : r > 0.029 ? 'Popular' : r > 0.012 ? 'Known' : 'Quiet'; };
   function question(k) {
     const p = L().p, four = R.recipeOf(p).length === 4, Q = k === 1 ? ['First taste', 'You try a spoonful. What does it need?', [['push', 'Push the kick', 'More Kick, a little less Taste. One more part of ' + low(p.b) + '.'], ['smooth', 'Smooth it out', 'More Taste, less Kick. One more part of its biggest mix-in.'], ['leave', 'Leave it', 'It\'s good as it is.']]]
       : ['Last touch', 'One more night. How does it end?', [['dress', 'Dress it up', 'Much more Looks.'], ['odd', 'Try something odd', 'Much more Twist, a little less Taste.'], ['simple', 'Keep it simple', 'A little more Taste.' + (four ? ' The smallest pour goes.' : '')]]];
     return '<div class="box" data-q="' + k + '"><b class="t">' + Q[0] + '</b><p>' + Q[1] + '</p>' + Q[2].map(([id, t, s]) => '<button data-advise="' + k + ':' + id + '">' + t + '<small>' + s + '</small></button>').join('') + '<p>You can skip this one. It\'ll stay as it is.</p></div>';
   }
   const houses = () => { const H = S().layout.house || {}; return Object.keys(H).filter(l => L().d.some(d => d.id === H[l]) && lineOpen(CONFIG, S().built, l)).slice(0, O.menu); };
+  /* how many it can sell at once, and when that grows */
+  const cap = () => R.capOf(S(), CONFIG), many = (n) => (n === 1 ? 'one original' : n + ' originals');
+  const capSays = () => { const n = cap(), k = O.menuBy.findIndex((m, i) => i >= S().chapter && Math.min(m, O.menu) > n); return 'You can sell ' + many(n) + ' at a time' + (k < 0 ? '.' : ' until Chapter ' + (k + 1) + '.'); };
+  /* WHERE IT STANDS: the four medals, and what the next one asks, from the very numbers the rules ask */
+  const ladder = (k) => '<div class="rungs" role="img" aria-label="' + (k ? RUNGS[k].name + '. Award ' + k + ' of 4' : 'No awards yet') + '">' + [1, 2, 3, 4].map(i => (i > 1 ? '<u class="' + (i <= k ? 'got' : '') + '"></u>' : '') + '<i class="' + (i <= k ? 'got' : '') + '">' + RUNGS[i].art + '</i>').join('') + '</div>';
+  const ASK = {
+    score: (h, n) => [n + ' of 40 from the critics', h ? 'Got ' + h : 'Not in yet'], sold: (h, n) => [n + ' sold', h + ' so far'], pf: (h, n) => [n + ' perfect pours by you', h + ' so far'], on: (h, n) => [n + ' nights on the menu', h + ' so far'],
+    low: (h, n) => ['No critic under ' + n, h ? 'Lowest was ' + h : 'Not in yet'], new: (h, n, d) => ['Your first ' + low(d.b) + ' winner', h ? 'Yes' : nm(d.b) + ' won already'],
+  };
+  function stands(d) {
+    const k = R.rungOf(d); if (k === 4) return ladder(4) + '<p>It won on night ' + d.fa + '. The lantern\'s on your wall for good.</p>';
+    const T = R.totalOf(d), asks = R.asksOf(CONFIG, L(), d, k + 1), n = O.fame.rungs[k][5], ok = asks.every(a => a[1] >= a[2]), when = R.listOn(CONFIG, k + 1, S().no + 1), stuck = T && asks.some(a => /score|low|new/.test(a[0]) && a[1] < a[2]);
+    return ladder(k) + '<b class="t">' + (k ? 'Next up: ' : 'First up: ') + RUNGS[k + 1].name + '</b>' + (RUNGS[k + 1].prize ? '<p>It wins ' + RUNGS[k + 1].prize + '.</p>' : '') + '<ul class="want">' + asks.map(([w, h, q]) => { const [a, b] = ASK[w](h, q, d); return '<li class="' + (h >= q ? 'ok' : '') + '"><span>' + a + '</span><em>' + b + '</em></li>'; }).join('') + '</ul>'
+      + (stuck ? '<p>' + (asks.some(a => a[0] === 'new' && !a[1]) ? 'Each spirit can win once. Try a different one.' : 'Critics only score a drink once. Make a better one to go further.') + '</p>' : n > 1 ? '<p>' + (ok ? 'It\'s got everything! ' : '') + 'One drink gets picked every ' + n + ' nights. The next pick is night ' + when + '.</p>' : ok && !d.on ? '' : ok ? '<p>It should get there tomorrow night.</p>' : '');
+  }
+  const TOP = 5; let all = false;
   function launchBox(p) {
     const i = R.recipeOf(p), ids = i.slice(1).map(q => q[0]), three = [0, 1, 2].map(k => NAMES[p.t][(sugg * 3 + k + p.id.slice(1) * 3) % NAMES[p.t].length]), M = menuOf(CONFIG, S().layout), not = (l) => R.lineNot(S(), CONFIG, ids, p.g, l);
     const open = lines.filter(l => not(l) !== 'closed'); if (!lineSel || not(lineSel)) lineSel = open.filter(l => !not(l)).sort((a, b) => (CONFIG.menu.lines[a] === 'rail') - (CONFIG.menu.lines[b] === 'rail') || (houses().includes(b) - houses().includes(a)) || (b > a ? 1 : -1))[0] || null;
-    const other = houses()[0], why = { rail: 'The rail only takes tall drinks. Two mix-ins at most, and one has to be a juice or a soft drink.', full: other ? CONFIG.drinks[M[other]].name + ' is on ' + LINE[other] + '. You can only sell one original at a time.' : '' };
+    const why = { rail: 'The rail only takes tall drinks. Two mix-ins at most, and one has to be a juice or a soft drink.', full: capSays() + ' Swap one out instead.' };
     const full = L().d.length >= R.KEEP;
     return '<div class="box"><b class="t">Name your drink</b><input id="ogName" aria-label="Drink name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" placeholder="' + esc(three[0]) + '" value="' + esc(typed || '') + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p>'
       + '<div class="names">' + three.map(n => '<button data-name="' + esc(n) + '">' + esc(n) + '</button>').join('') + '<button data-more>More names</button></div>'
@@ -185,7 +225,12 @@ export function createLabpage(lent) {
       out.push('<div class="box"><div class="row">' + jar('#e8a23a', 0.34) + '<span><b class="t">Create your own drink</b>Pick a spirit, some mix-ins and a flavor. Your crew needs ' + O.nights + ' nights to get it right.</span></div>'
         + (can() ? '<button class="go" data-make' + (short > 0 ? ' aria-disabled="true"' : '') + '>Create a drink · ' + money(cost) + '</button>' + (short > 0 ? '<p>You\'re ' + money(short) + ' short.</p>' : '') : '<span class="needs"><i class="no">&#10007; ' + CONFIG.economy.upgrades.mixers.name + '</i></span><p>It\'s in Build.</p>') + '</div>');
     }
-    for (const h of houses()) { const d = l.d.find(o => o.id === s.layout.house[h]), T = R.totalOf(d), t = (d.sold | 0); if (d === fresh) continue; out.push('<h4>On the menu now</h4><div class="box"><div class="row"><i class="pic" style="width:44px;height:44px">' + drinkArt(CONFIG, d.id) + '</i><span><b class="t">' + esc(d.nm) + '</b>' + LINE[h] + (T ? ' · ' + T + ' of 40 · ' + called(d) : '') + '<br>' + t + ' sold so far.</span></div></div>'); }
+    const H = houses().map(h => [h, l.d.find(o => o.id === s.layout.house[h])]).filter(([, d]) => d !== fresh);
+    if (H.length) out.push('<h4>On the menu now</h4><p>' + capSays() + '</p>');
+    for (const [h, d] of H) { const T = R.totalOf(d), k = R.rungOf(d); out.push('<div class="box" data-own="' + d.id + '"><div class="row"><i class="pic" style="width:44px;height:44px">' + drinkArt(CONFIG, d.id) + '</i><span><b class="t">' + esc(d.nm) + '</b>' + (k ? RUNGS[k].name + '<br>' : '') + LINE[h] + (T ? ' · ' + T + ' of 40 · ' + called(d) : '') + '<br>' + (d.sold | 0) + ' sold so far.</span></div>' + stands(d) + '</div>'); }
+    /* the rest of them, best known first */
+    const rest = l.d.filter(d => d !== fresh && !H.some(q => q[1] === d) && CONFIG.drinks[d.id]).sort((a, b) => R.rungOf(b) - R.rungOf(a) || R.totalOf(b) - R.totalOf(a));
+    if (rest.length) out.push('<h4>In the cellar</h4>' + rest.slice(0, all ? rest.length : TOP).map(d => { const k = R.rungOf(d), T = R.totalOf(d); return '<div class="old"><i class="m">' + (k ? RUNGS[k].art : '') + '</i><span><b class="t">' + esc(d.nm) + '</b>' + (k ? RUNGS[k].name + '. ' : '') + (T ? T + ' of 40. ' : '') + (d.sold | 0) + ' sold.</span></div>'; }).join('') + '<p>Put one back on from the Drinks page.</p>' + (rest.length > TOP ? '<button class="link" data-all>' + (all ? 'Show less' : 'Show all ' + rest.length) + '</button>' : ''));
     out.push('<button data-view="book">Your notebook<small>See what mixes well.</small></button>');
     return out.join('');
   }
@@ -213,6 +258,7 @@ export function createLabpage(lent) {
     if (q.advise) { const [k, a] = q.advise.split(':'); sound.tick(); send('advise', +k, a); return; }
     if (q.name) { const f = el.querySelector('#ogName'); f.value = typed = q.name; refused = ''; render(); return; }
     if ('more' in q) { sugg++; render(); return; }
+    if ('all' in q) { all = !all; render(); return; }
     if (q.line) { lineSel = q.line; render(); return; }
     if ('launch' in q || 'rename' in q) {
       const f = el.querySelector('#ogName'), fresh = 'rename' in q ? R.unnamed(S()) : null, t = f.value || (fresh ? '' : f.placeholder), no = nameSays(t, fresh && fresh.id); if (no) { refuse(no); return; } if (fresh && cleanName(t, CONFIG.prices.nameMax).trim() === fresh.nm) return;
@@ -282,8 +328,12 @@ export function createLabpage(lent) {
       out.mix = { d: 'h0', key: g, parts: r.map(([i, n]) => [i, fill * n / sum]), fill, trim: D && D.r, going: !making };
     } else if (CONFIG.drinks.h0) { delete CONFIG.drinks.h0; fill = 0; }
     if (known(p)) { const c = tint(R.recipeOf(p)); if (jarC !== c) { jarC = c; jarInk = renderer.ink(c); } out.jar = { ink: jarInk, fill: Math.max(0.12, Math.min(1, (p.n + (S().lw && S().lw.n ? S().lw.k / S().lw.n : 0) * (S().result ? 0 : 1)) / O.nights)) }; }
+    /* THE NIGHT IT WINS: the lantern waits for the night card to go, drops onto its hook and lights. The room says it once */
+    const won = L().d.find(d => R.rungOf(d) === 4 && d.fa === S().no);
+    if (won) { const k = S().seed + ':' + won.id; if (hungFor !== k && S().phase === 'after' && !(S().card && S().picked === null) && lent.clear()) { hungFor = k; setTimeout(() => { sound.goal(); sound.cheer(); }, 1100); setTimeout(() => lent.banner('It\'s lit! And it stays lit.', 3200), 3400); } /* the words after the light: they would cover it */ out.lamp = hungFor === k ? 1 : 0; }
     return out;
   }
+  let hungFor = null;
   let jarC = null, jarInk = null;
   function frame() { const r = $('mkP').getBoundingClientRect(), W = innerWidth, H = innerHeight, t = $('mkT').getBoundingClientRect(); if (r.left > W * 0.2) renderer.povFrame([0, Math.min(0.3, t.bottom / H), r.left / W, 0.97, 1]); else renderer.povFrame([0, t.bottom / H, 1, r.top / H, 1]); }
 
@@ -301,17 +351,23 @@ export function createLabpage(lent) {
   const sip = (f) => SIPS[f.text][(f.id + S().no) % 3];
 
   /* ---------------------------------------------------------------- LAUNCH NIGHT on the night card: four cards, face down, that turn one at a time */
+  /* what it brings, in the numbers it is played with */
+  const gains = (k, d) => { const F = O.fame, i = d.l === 'rail' ? 1 : 0, by = d.w ? F.price[k][i] - F.price[k - 1][i] : 0, on = houses().map(h => L().d.find(o => o.id === S().layout.house[h])).filter(o => o.c), mine = R.callsOf(CONFIG, on.includes(d) ? on : [d], S().no + 1).find(c => c.id === d.id); return ' About ' + Math.round(mine.rate * 100) + ' in 100 orders will ask for it by name.' + (by ? ' The listed price goes up ' + money(by) + '.' : ''); };
   function cards(r) {
-    const c = r.lab && r.lab.cards, d = c && L().d.find(o => o.id === c.id); if (!d) return null;
-    const T = c.c.reduce((a, b) => a + b, 0), y = S().lc && S().lc.y || [[], [], [], []], st = S().lc && S().lc.st || [0, 0, 0, 0], first = L().d.filter(o => o.c).length === 1, row = R.rowOf(CONFIG, d), hype = R.hypeOf(CONFIG, d, r.no + 1) > 0;
-    const say = first && T < 26 ? 'Your first drink! People finished it. That\'s a start.' : T < 20 ? 'Not a hit. You\'ll know more next time.' : T < 26 ? 'Pretty good. People liked it.' : T < 31 ? 'That\'s a really good drink.' : T < 36 ? 'The critics love it!' : 'A masterpiece! They\'re speechless.';
+    const c = r.lab && r.lab.cards, d = c && L().d.find(o => o.id === c.id), up = (r.lab && r.lab.fame || []).map(u => [u.to, L().d.find(o => o.id === u.id)]).filter(u => u[1] && RUNGS[u[0]]).sort((a, b) => b[0] - a[0]); if (!d && !up.length) return null;
     const box = document.createElement('div'); box.id = 'resCards';
-    box.innerHTML = '<h4>The critics on ' + esc(d.nm) + '</h4><div class="four">' + c.c.map((n, i) => { const C = critic(i), care = R.CRITICS[i][1], best = [0, 1, 2, 3].sort((a, b) => care[b] - care[a])[0], reason = 'Cares most about ' + STAT[R.STATS[best]][0] + '. Yours was ' + (st[best] >= 7 ? 'strong' : st[best] >= 4.5 ? 'okay' : 'weak') + '. ' + y[i].map(k => WHY[k]).join(' ');
+    /* WORD GETS AROUND: a card for each rung somebody climbed tonight, the biggest first */
+    const told = up.length ? '<h4>Word gets around</h4>' + up.map(([k, o]) => { const G = RUNGS[k]; return '<div class="wg' + (k === 4 ? ' top' : '') + '" data-rung="' + k + '">' + G.art + '<div><small>' + G.name + (k === 4 ? '!' : '') + '</small><b>' + esc(G.head.replace('{n}', o.nm)).replace('brass lantern', '<span>brass lantern</span>') + '</b><p>' + G.body + gains(k, o) + '</p></div></div>'; }).join('') : '';
+    if (!d) { box.innerHTML = told; return box; }
+    const T = c.c.reduce((a, b) => a + b, 0), y = S().lc && S().lc.y || [[], [], [], []], st = S().lc && S().lc.st || [0, 0, 0, 0], first = L().d.filter(o => o.c).length === 1, row = R.rowOf(CONFIG, d), hype = R.rateOf(CONFIG, d, r.no + 1) > 0;
+    const say = first && T < 26 ? 'Your first drink! People finished it. That\'s a start.' : T < 20 ? 'Not a hit. You\'ll know more next time.' : T < 26 ? 'Pretty good. People liked it.' : T < 31 ? 'That\'s a really good drink.' : T < 36 ? 'The critics love it!' : 'A masterpiece! They\'re speechless.';
+    box.innerHTML = told + '<h4>The critics on ' + esc(d.nm) + '</h4><div class="four">' + c.c.map((n, i) => { const C = critic(i), care = R.CRITICS[i][1], best = [0, 1, 2, 3].sort((a, b) => care[b] - care[a])[0], reason = 'Cares most about ' + STAT[R.STATS[best]][0] + '. Yours was ' + (st[best] >= 7 ? 'strong' : st[best] >= 4.5 ? 'okay' : 'weak') + '. ' + y[i].map(k => WHY[k]).join(' ');
       return '<button data-c="' + i + '" aria-label="' + C.name + ', ' + C.paper + ': ' + n + ' of 10. ' + C.says[band(n)][(+d.id.slice(1) + i) % 3] + '"><span class="in"><span class="k"></span><span class="f"><span class="h"><svg viewBox="0 0 48 48" aria-hidden="true">' + C.art + '</svg><span>' + C.name + '<small>' + C.paper + '</small></span><em>' + n + '</em></span><span class="q">' + C.says[band(n)][(+d.id.slice(1) + i) % 3] + '</span><span class="y" hidden>' + reason + '</span></span></span></button>'; }).join('')
       + '</div><p class="sum">' + T + ' of 40. ' + say + '<small>The listed price is ' + money(row.price) + ' from tomorrow.' + (hype ? ' Some guests will ask for it by name.' : '') + ' Tap a card to see why.</small></p>';
     box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !b.classList.contains('up')) return; const a = b.querySelector('.q'), w = b.querySelector('.y'); w.hidden = !w.hidden; a.hidden = !w.hidden; });
     return box;
   }
   return { el, render, ui, token, sip, cards, line, waits, can, open: () => { view = 'home'; }, making: () => making || !!going, up: () => up, close() { if (making || going) { making = false; going = 0; up = false; mk.classList.remove('on'); document.body.classList.remove('making'); } D = null; typed = null; refused = ''; lineSel = null; view = 'home'; },
+    cap, capSays, fame: (id) => { const d = L().d.find(o => o.id === id); return d ? RUNGS[R.rungOf(d)] : null; },
     total: (id) => { const d = L().d.find(o => o.id === id); return d ? R.totalOf(d) : 0; }, houses, draft: () => D };
 }

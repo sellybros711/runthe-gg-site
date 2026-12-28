@@ -3069,3 +3069,505 @@ It is as pure as the sim: no clock, no DOM, no dice of its own, sums and compari
 `p` is the one being worked on: { id, k, b, t, i: [partners], g, r, a: the stat aimed at, n: nights worked, x, d: [the two answers], paid }. `book` is what is known, two
 letters a line.
 An Original is never in `layout.menu`: a page from before this would look there, find a drink it has never heard of and stop.
+
+## `render.js` (the short ones)
+
+What each line is for, word for word as it stood over it. The code says only `(WHY.md)` there.
+
+### `const shirtOf = (p) => p.kind === 'fans' ? ((p.look >>> 4) & 1 ? 0x1f4a8a : 0xc0`
+
+a patron's shirt for the night: team colours for the fans, white for the bride, pink for her party
+
+### `const outfitOf = (p) => p.kind === 'fans' ? ((p.look >>> 6) % 3 ? 6 : 0) : p.bri`
+
+and what it is: a team jersey on most of the fans, a dress on the bride. Everyone else is dealt one by people.js.
+
+### `export const wellOfLine = (w, cn) => ({ shot: [cn.x0 + 0.2, 0.98, 0.15], rail: [`
+
+where a line's open bottles stand: [x, base height, spacing]. The wine fridge has two shelves.
+
+### `b.go(x, y); m.go(x, y);`
+
+THE JUKEBOX: a round shouldered cabinet with a tube of light bent over it (the tube is what changes colour), a record on the deck under the dome, the song cards, a row of keys and the coin slot
+
+### `{ const jl = lvOf('jukebox'), jt = jl >= 10 ? 0xffc83d : jl >= 6 ? 0xc99a4a : 0x`
+
+its levels: a kick plate, pipes, a grille, a plinth, brass, speakers, a brighter glow, a topper, and gold
+
+### `{ const kl = lvOf('pass'), kt = kl >= 10 ? 0xffc83d : kl >= 6 ? 0xc99a4a : 0xc7c`
+
+its levels: a steel sill, a ticket rail, tickets, a third heat lamp, brass, a hood, plates, trim on the hood, gold
+
+### `const s = S.rocks0, y0 = s.y - 0.55, y1 = s.y + 0.55;`
+
+THE TOP SHELF: a lit glass shelf on the back wall behind the lane, good bottles, a rocks glass and a bucket of big cubes
+
+### `b.go(cn.x0 + 0.22, s.y, EAST, 1.1); m.go(cn.x0 + 0.22, s.y, EAST, 1.1);`
+
+on the bar: a little tray with rocks glasses upside down on a cloth, and the bucket of big cubes with its tongs
+
+### `const s = S.wine0, y0 = s.y - 0.5, y1 = s.y + 0.5;`
+
+THE WINE FRIDGE: a glass-front cold case under the bar, racked bottles, stemware hung upside down above
+
+### `const y = S.wash.y;`
+
+EXTRA GLASSWARE: racks of clean glasses stacked on the back counter by the washer, upside down
+
+### `const n = id === 'tray4' ? 0 : id === 'tray5' ? 1 : 2, y = S.shot.y + 0.5;`
+
+A BIGGER TRAY: each one bought is another on the stack on the back counter by the shots, a size up
+
+### `b.go(x, 14.18); m.go(x, 14.18); const vl = lvOf('tv'), vt = vl >= 10 ? 0xffc83d`
+
+THE TV, on an arm off the wall: a thin bezel, a chin with its badge and its standby light, vents and a lead
+
+### `if (vl >= 2) m.mould(0, 2.45, [[TW + 0.03, 0.6, 0.09], [TW + 0.03, 0.6, 0.155],`
+
+its levels: a trim bar, a sound bar, a wooden surround, pennants, a brass top, a shelf with a trophy, more trophies, banners, and gold
+
+### `let prep = null, prepComing = null, bareWant = false, hiddenKey = 0;`
+
+what the next view needs is made ready a little at a time (ready.js): the pour, what is hidden in the room, and the look with no shine
+
+### `const hemi = new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55); scene.add(hemi`
+
+the fill light is the weather's: warm on a clear night, cooler and lower when it rains so the lamps do the work, a pale cold light when it snows
+
+### `const SKY = { clear: [0x8a6a58, 0.55, 0xffc48a, 1, 0x120c0b], rain: [0x58607a, 0`
+
+[the fill's colour and strength, the big warm light's colour and share, the dark beyond the street]
+
+### `const skyFill = new THREE.DirectionalLight(0xb4acd8, 0); skyFill.position.set(22`
+
+and the sky's own cool light on what the sun does not reach, so the shaded side is blue brick and not a black wall
+
+### `const BOUGHT = { jukebox: 'jukebox', tv: 'tv', pass: 'kitchen' };`
+
+the tables are in the decor and these three are bought upgrades, so each is lifted out of where it is drawn
+
+### `was.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(was);`
+
+a long piece (the row of stools, the bar top) gets its dust and its stars along its whole length
+
+### `const HANG_WAIT = 2.4;   // after the card up top that says what it is (main.js`
+
+WHAT THE REGULARS LEFT and the coaster board (`buildMemory` in room.js): one mesh, built again only when there is something new on the wall. A keepsake that has just come drops onto its nail on its own first.
+
+### `function shadeOf(L) {`
+
+what stands still on the floor and how much shade it makes: [x, y, how wide, how tall, how dark], in metres
+
+### `function lightRoom(H, time) {`
+
+the lights for this minute of this night. The weather still reads: rain lets no sun in and dulls the sky, snow pales it.
+
+### `sunlight.sun(sunK, H.low, 0.09, H.sunC, calm ? 0 : time, sharp * 2);`
+
+a little of it reaches every south face whatever the panes do, so the shaded side of a guest still has a warm edge
+
+### `const JAR = [0.42, 7.02];`
+
+THE TEST CORNER, on the back counter once there are mixers: a tin tray, two jars, the notebook and its pencil. What is being made stands in the first jar, drawn with the room's own glasses (`ui.jar`)
+
+### `let spotLines = null, spotKey = '';`
+
+the spots along the back wall and by the door, drawn on the floor while a big piece is being picked
+
+### `bill: part(new THREE.BoxGeometry(0.36, 0.014, 0.18), new THREE.MeshStandardMater`
+
+cash left where a guest sat: a fan of notes and a few coins (drawn bigger than life, to read on a phone)
+
+### `function putCash(x, y, z, amt, seed) {`
+
+a pile of cash on a bar or a table: more notes for more money, each turned a little, and three coins beside them
+
+### `const regWear = (who) => seasonWear(cfg.regulars.list[who].wear, seasonOf(cfg, t`
+
+a regular dresses for the season: it is the night's number, so tonight they look the same however often it is opened
+
+### `const passer = (look) => { const w = street.season === 'winter' ? 'snow' : weath`
+
+whoever walks by outside is out in it: a coat and trousers in the rain, and all winter, when the ground is white on a clear night too
+
+### `let ns = 0; const sA = new THREE.Vector3(), sB = new THREE.Vector3(), sQ = new T`
+
+STICKS: a box a time, any size and colour, in one call that is only made when there is one: a plate, a napkin left behind, a mat on a kept stool
+
+### `function mucky(x, y, z, i) { const a = i * 1.7; sQ.setFromAxisAngle(UP, a); putB`
+
+a seat somebody left: a screwed up napkin, crumbs and a ring or two, so it reads across the room
+
+### `const SEE_STREET = 3.5;   // how far past the room a drag can look, in metres on`
+
+what the room covers on the screen, in metres along R and U, and how much of that the screen shows
+
+### `const doing = { wx: 'clear', full: 0, open: false, greet: null, game: null }, he`
+
+WHAT IS GOING ON, for the pieces that show it (`pieces2.js`): the weather, how full it is, whether the pub is open, when the dog last heard somebody it knows, and which table has a board game out. Worked out from the night. Nothing in the sim reads it.
+
+### `const STAGE_DRUNK = { fresh: 0, chatty: 0.2, loud: 0.5, sloppy: 0.85, done: 1 };`
+
+how drunk a stage looks, 0 to 1 (people.js draws it: a flushed face, heavy lids, hiccups, bubbles over the head)
+
+### `const bottleSet = createBottleSet(env, true); world.add(bottleSet.group);`
+
+THE STOCK (bottles.js) The open bottle of everything you pour stands where it is poured and goes down as you pour it; the full spares stand on the back bar, near their station. Rebuilt only when the stock or a level changes.
+
+### `const slots = [];`
+
+the back bar's two shelves, a slot every 16 cm; each spare takes the free slot nearest its station
+
+### `const glassShelf = new THREE.Group(); world.add(glassShelf);`
+
+BOUGHT GLASSES (the owner, 2026-12-03: "buy more glasses to raise your capacity"): every set you buy stands on the open shelf over the washer, upside down, a row per kind. One shelf plank, one instanced draw for the glass.
+
+### `let facade = null, frontOpt = null;`
+
+THE FRONT OF THE BUILDING (front.js): built the first time the street view asks for it, shown only then
+
+### `if (canvas.clientWidth !== sizedW || canvas.clientHeight !== sizedH) resize();`
+
+a phone that is turned can fire its resize before the page has its new shape, or not at all, and the picture was then drawn for the old shape and stretched to the new one. So the canvas is measured every frame.
+
+### `weather = weatherOf(cfg, S.no, S.seed);`
+
+THE STREET OUTSIDE: built for this room's width and this season, and built again when either changes
+
+### `{ const fr = !!(ui && ui.movie && ui.movie.front), cutNow = !!(ui && ui.movie &&`
+
+the street view stands at golden hour: the sun comes up to strength, the street warms, the sky shows
+
+### `const H = hour, e = dusk > 0.5 ? 0 : (1 - H.night) * (1 - ((cfg.light.weather[we`
+
+the evening's own light over the weather's: all of it at 6 PM on a clear night, none of it by dark
+
+### `const mv = ui && ui.movie;`
+
+THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night
+
+### `if (S.mess) for (let i = 0; i < S.mess.length; i++) {`
+
+BUSSING: a seat a guest left keeps their empties, two glasses on the bar or the table, until cleared
+
+### `const at = p.place >= 0 ? ctx.places && ctx.places[p.place] : p.spot >= 0 ? ctx.`
+
+away from their seat: on the way somewhere, asking at the bar, or at something to do with a drink in hand
+
+### `let g = gest.get(p.id);`
+
+THE SMALL GESTURES (people.js "guests settle in"): what this guest is doing now against a moment ago
+
+### `if (seated && weather === 'snow' && fireAt && p.state !== 'want' && Math.hypot(x`
+
+a cold night by the fire: whoever sits near it and has a hand free holds them out to it (looks only: the weather changes no number)
+
+### `if (p.state === 'drink' || p.state === 'rest') {`
+
+whoever sits beside them: the next stool, or anyone at their table. They turn to each other and laugh together.
+
+### `if (S.cashN) for (let i = 0; i < S.cash.length; i++) {`
+
+CASH ON THE TABLE: what a guest left when they went, on the bar by their stool or in the middle of their table
+
+### `{ const inside = !(ui && ui.movie), on = S.show || S.booking || S.event && cfg.e`
+
+whoever plays tonight. Asked for as soon as you are in the pub, so their things are on the stage before the doors open
+
+### `room.openSign.visible = room.openGlow.visible = m0.opacity > 0.002; }`
+
+light that adds nothing is not drawn: the sign while the pub is shut, and the headlights between two cars
+
+### `if (!u.piv.visible && prep && !(ui && ui.settle) && (built || (ui && ui.spot ===`
+
+a thing with a lamp of its own is got ready while its card is up, and comes in when the room is ready for the light (ready.js `brighter`)
+
+### `function povGuests(S, d) {`
+
+who sits across the bar in the close-up: the ones waiting on this drink first, then anyone else waiting
+
+### `const cameIn = away && !mv; away = !!mv; if (mv) povBlend = povHold = 0;`
+
+the home, the Look panel and the opening have their own camera: a glass left under the tap waits, and is there again in the first frame back in
+
+### `if (pov && hiddenKey !== hiddenDone && !prep.busy('room')) { hiddenDone = hidden`
+
+THE POUR IS READY BEFORE THE CAMERA GOES (ready.js). At a station that is not, you stand there, the room and its buttons stay, and the work is hurried
+
+### `const swoop = !calm && povBlend > 0 && povBlend < 0.5 ? Math.min(1, povBlend * 2`
+
+a shot can ask for a wider lens (the home screen's portrait of you); back to the room's lens after
+
+the room is drawn through the long lens; the opening's shots and the swoop into a pour use a normal one
+
+### `const [a, l] = [mv.cam.at, mv.cam.look], k = mv.cut ? 1 : Math.min(1, frameDt *`
+
+the opening's camera: placed by the scene in the room's metres [x, y, height], easing from shot to shot
+
+### `const lk = new THREE.Vector3(WX(l[0]), l[2] * K, WZ(l[1])), ps = new THREE.Vecto`
+
+people are K of their old size, so the camera stands K of its old distance from what it looks at: the same picture
+
+### `const ing = pd.recipe ? (P.pouring ? P.ing : ui && ui.ing) || null : null;`
+
+a recipe: the ingredient being poured, or the one picked on the panel, and the level its line sits at
+
+### `povShown: () => shown, dip: () => there < 2, waiting: () => waitAt >= 0, prep: (`
+
+the pour is what is on the screen: the room's buttons go with the frame that draws it, never before. `dip` is the dark between the two views, `waiting` says you are at a station whose close-up is still being made ready
+
+### `light: () => ({ golden: hour.golden, blue: hour.blue, night: hour.night, lamps:`
+
+the hour in play, for the checks: how much of it is golden, blue and night, and what the lights are at. `panes` is how hard the sun comes in through the shopfront
+
+### `frontOn: () => !!(facade && facade.group.visible), dusk: () => dusk, frontOpt: (`
+
+is the building's front up (the street view), and how far golden hour is on (0 while you play)
+
+### `lite() { sunlight.lite(); halos.lite(); bareWant = true; loadPrep(); renderer.se`
+
+A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit.
+
+### `pan(dxPixels, dyPixels) {`
+
+a drag moves the look by what the finger moved, across and up the screen, from where the camera is
+
+### `look(x, y) {`
+
+look at a spot in the room (trouble starting, a guest waiting off the edge): it holds until you walk
+
+## `room.js` (the short ones)
+
+What each line is for, word for word as it stood over it. The code says only `(WHY.md)` there.
+
+### `export const holdNew = (on) => { held = !!on; };`
+
+`held`: they are here and not set out yet. While the home is up nothing in the room changes behind the glass (main.js `goIn`)
+
+### `function boardGeometry(w, h, d) { const g = new THREE.BoxGeometry(w, h, d); g.cl`
+
+a signboard: a plain edge and a painted front and back, in two draw calls (a box asks for one a side)
+
+### `const turned = (p, n) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(..`
+
+A TAP on the bar: a chrome column and arm, a nozzle over the drip line, and a lacquered handle in the drink's colour with a gold band. Used for the two starting taps and the third.
+
+### `export function tapRow(taps, chromeMat, lv = 2) {`
+
+a few towers at once, [[x, y, colour], ...]: all their metal is one mesh and all their bands another, and each handle is its own, for its own colour
+
+### `oldwood: (g, w, h, r) => {`
+
+worn old planks: long boards of uneven tone, staggered seams, grain, a knot here and there, nail heads
+
+### `export const patch = (kind, id, m = kind === 'floor' ? 2 : 3) => new THREE.Mesh(`
+
+a square of a floor or a wall on its own, for its picture in the shop (`snap.js`): the paint the room wears
+
+### `export function buildRoom(map, layout, cfg, opt = {}) {`
+
+`opt` is for the upgrade moment (`render.js` `leveled`): `skip` builds the room without one piece, `only` returns that piece alone, and `lv` overrides a piece's level, so the old one can stand in the room while the new one is on its way.
+
+### `const lf = lvOf('floor');`
+
+the floor: dull and scuffed, then clean, polished, skirting boards, a runner at the door, a dark border, a brass line in it, a runner along the bar, a medallion, and gold in the border
+
+### `const frail = lb >= 3 ? BR : 0x8a6c3e;`
+
+the foot rail on its brackets, a ball at each end. It is tarnished until the bar top is looked after
+
+### `{ const h = 1.1, my = (S.tap0.y + S.tap1.y) / 2; B.go(2.66, my, EAST).mat(-0.5,`
+
+WHAT STANDS ON IT: a mat at the taps, a coaster at every stool, and between the stools a bowl of nuts, napkins in a chrome holder, a card in its stand and a jar for tips. Nothing here is stock
+
+### `map.stools.forEach((y, i) => B.go(cn.x1 + 0.01, y).disc(0, 1.103, 0, 0.108, 0x14`
+
+they are made to be read from the game's own camera, where a hand's width is three dots: a size up, in strong colours, each on a dark ring so it stands off the wood
+
+### `const ls = lvOf('shelf'), strim = ls >= 10 ? GD : BR, board = ls >= 2 ? 0x6a4226`
+
+the back shelf: two rough boards, then a mirror, brackets, end pillars, a cornice, a brass frame, more pillars, lights under the boards, a crown, and gold
+
+### `const lt = lvOf('taps'), tcol = lt >= 10 ? GD : lt >= 6 ? BR : 0xc7ccd1, ttop =`
+
+the taps: dull steel, then chrome, a brass rim on the tray, a taller tower, a rail joining them, brass, a badge on the rail, taller again, the badge lit, and gold
+
+### `const rail = (y, half, col = 0x5a5f64) => { stand(cn.x0 + 0.2, y, EAST, 1.1); co`
+
+THE SPEED RAIL at the shot well: a dark channel in the top with a steel lip round it, the bottles standing in it
+
+### `const lw = lvOf('washer'), wy = S.wash.y, ww = (lw >= 5 ? 0.38 : 0.3) / K, wtrim`
+
+the glass washer: a dull box, then bright steel and a rack, a window, a green light, a wider machine, brass, a second light and a panel, a taller machine with a lid, a lit window, and gold
+
+### `stand(cn.x0 + 0.29, S.sink.y, EAST, 1.1);`
+
+THE SINK: a rolled steel edge round the basin, a swan neck tap with its two handles, a sponge and a brush
+
+### `stand(cn.x0 + 0.34, S.phone.y, -Q, 1.1); B.as(PLAIN);`
+
+THE TILL: an old brass faced register, its keys to you and its sale flag up to the room, the drawer under it
+
+### `stand(cn.x0 + 0.28, 3.45, 0, 1.1); B.lathe([[0.13, 0], [0.13, 0.02], [0.11, 0.03`
+
+THE BELL on the end of the bar, for your crew (touch.js `BELL_Y`): a brass dome on a dark foot with a button on top
+
+### `const spec = layout.board && layout.board.star;`
+
+TONIGHT'S SPECIAL (`layout.board.star`): a slate tent on the bar, and the board out front says it too
+
+### `const lst = lvOf('stools'), smet = lst >= 10 ? GD : lst >= 8 ? BR : 0xc7ccd1, sr`
+
+the stools: a wooden post and a thin seat, then chrome, a foot plate, a padded seat, brass on the plate, a back rest, a trim ring, a brass post, a taller back, and gold with a button on the seat
+
+### `const ld = lvOf('door'), dtrim = ld >= 10 ? GD : BR, dcol = ld >= 3 ? 0x1f4230 :`
+
+the door and its sign: a bare frame and a plain board, then a gold border on the sign, a green frame and a red mat with a brass sill, a lamp on the sign, a header board, lanterns, a finer sign, planters, a wide frame with kick plates, and gold
+
+### `{ const sg = S.sign; stand(sg.x, sg.y - 0.15); B.foot = true;`
+
+THE SIDEWALK BOARD: two slates in timber leaning on each other, hinged at the top, a chain between them
+
+### `const fence = (x, y, turn, L) => {`
+
+THE FENCE: pointed pickets on two rails, a capped post every fourth, a flower box on the long side
+
+### `const ll = lvOf('lamps'), ltrim = ll >= 10 ? GD : BR, lampWide = ll >= 5 ? 1.25`
+
+the lamps: a bare bulb on a cord, then a small shade, a full one, a brass cap and chain, a wider shade, a second tier, a globe, a brass rim, a brighter light, and gold hung with crystal
+
+### `const signTex = temp(canvasTex(512, 240, (g, w, h) => {`
+
+THE PUB SIGN (the owner, 2026-12-03: "a little bit more of a pub feel"): the name painted in gold on a dark green board, hung from an iron bracket by the door, the way a pub's name hangs over its street
+
+### `const words = name.split(' '); let lines = [name];`
+
+THE NAME FITS THE BOARD (the owner, 2026-12-09: "The name gets cut off on the bar sign"): a long name breaks into two lines at the space nearest its middle, and the letters shrink until the widest line is inside the gold border
+
+### `{ const curl = new THREE.TorusGeometry(0.11, 0.014, 5, 14, Math.PI * 1.5), knob`
+
+a scroll of iron under the arm at each end, a ball on its tip, and eyes where the chain meets the board
+
+### `const dark = openArt(false);`
+
+unlit on purpose: a shiny black board picks up the studio's reflections and goes grey. An oval is cut out of its board.
+
+### `{ const L = new THREE.PointLight(0xffb878, 5, 5.5, 1.4); L.position.set(W(map.do`
+
+a lamp inside the door, over where the line waits: the lamps over the bar do not reach this far
+
+### `export const painted = (o) => pixelSurface(new THREE.MeshStandardMaterial({ vert`
+
+THE THREE SURFACES everything in the room is made of: painted (the sheet in `art.js`, with the grain in the shader), polished metal, and what glows. One of each a mesh, whatever stands in it.
+
+### `export function buildMemory(map, cfg, mem, only) {`
+
+`mem` is { keeps: [regular ids], coasters: [colours or null, one a coaster there is] }; `only` builds one keepsake alone
+
+### `q.slab(-0.37, 0.37, -0.34, 0.34, 0, 0.045, 0x3a2014); q.bevel(0.37, 0.34, 0.045,`
+
+a frame with a bevel and a gilt slip, a felt mount, its brass plate engraved, hung by a wire from a nail
+
+### `const q = pen(13.68, 2.42), n = mem.coasters.length, cols = 7, rows = Math.ceil(`
+
+the board: cork in a wood frame, a place for every coaster there is, the ones you have in their colours
+
+## Word gets around (Originals, stage 2)
+
+The owner's yes of 2026-12-25: a ladder of four rungs, the top one named once every 28 nights, a brass lantern that never goes out, modest money (about 9% more a night with
+two national drinks), up to four on the menu. Rules 6, `CONFIG.version` 51. No SQL and no new command: a drink climbs at last call, from what is on it already.
+
+### `fame:` (`config.js`)
+
+A rung is [the critics' total, sold, poured perfect by you, nights on the menu, no critic under, named every so many nights]. The design asked for 20, 26, 31 and 36 of 40, counting on
+levels, better bottles and guest makers, which are not built. Measured without them (24 tries a crew, the best answers, a great match, the right glass and garnish): five hires at 5 score 31
+in the middle, at 8 they score 33, at 10 they score 34, and 36 came up 3 times in 24. So the rungs are 20, 25, 29 and 33. If a later stage adds levels, move them back up.
+
+`pf` counts only what YOU pour perfectly, not a hire's: it is the one thing on the ladder a crew cannot do for you. About 1.5 a night gets there in time.
+
+`call` is the share of orders that go straight to it. `most` is the cap on all of a pub's together. `ease` is [nights before it starts, a step every so many nights, how much a step, never under this share].
+
+`price` is [shaker, rail] for each rung. THE MONEY. A late pub (Chapter 5, eight pubs grown by the auto-player at a person's pace, 14 nights each, against Manhattan, Old Fashioned, Margarita
+and Gin and Tonic) with the price going by the score, as stage 1 had it, and up to four on the menu: four drinks at 37 with no fame at all were worth 25% more a night, four at 27 were worth 15%, and two
+nationals (the design's 11% each, capped at 18%) 25%. Nearly all of it was the $16 against a $12 classic. So a drink made since stage 2 lists as a classic does and earns its dollar with the state list. The same pubs then: four at 17 with no rung
++4%, four at 37 with no rung +4%, four of the city's best +6%, one national +6%, two nationals +9.3%, four nationals +11.8%. Moving any of `call`, `price` or `most` means running that again.
+
+### `before: { menu: 1, fame: null }` (`config.js`)
+
+What a night on rules 4 or 5 had instead, put back by `cfgFor`: one on the menu, and the price by the score. An older page's night is played so here too, whatever the pub holds.
+
+### `w` on a drink (`lab.js`)
+
+Made since stage 2: its price goes by its rung. One from stage 1 has none and keeps the price its score gave it, whatever it climbs to. No player's price fell.
+
+### THE LADDER (`lab.js`)
+
+`f` is its rung, `fa` the night it got there, `on` the nights it was on the menu. They are not on a drink that has none, so a pub from stage 1 needs nothing done to it, and its nights count from the first
+one on rules 6. The lists go from the top down, so a drink cannot climb two on one night, and each rung is told. `asksOf` is read by the rules and printed by the page, so the page cannot promise what the
+rules do not keep. A tie on score goes to the one that sold more. A spirit wins the top once: seven to win, and room for seven plates under the lantern.
+
+### `standOf` and the call (`lab.js`)
+
+More guests are no prize in a late pub, which turns away fifty a night. So fame moves the orders of guests already in. One roll an order however many could be asked for, and the roll is only made with a drink
+that has a call: a pub with one Original and no rung plays the same night on 5 and 6, to the checksum (`fame.test.mjs`).
+
+### Two waiting for the critics
+
+With four on the menu, two can be unjudged on one night. The critics judge one a night. The other keeps its line and is judged the night after.
+
+### `lantern.js`
+
+THE NEVER-OUT LANTERN. Its own file, for a pub that has won one: about 2 KB behind the loading screen (`lampIn` in `main.js`), and nothing for anybody else. `labpage.js` asks for it too, long before a win
+can need it. No lamp in it (`PointLight`): the number of lamps is in every shader, and one more on the night of the win would stop the room while all of them were made again. What it throws on the wall and
+in the air are glows, which the room draws in one call for all of them. It is about twice as big as a real one and hangs out from the wall, to be read on a phone.
+
+It is up when `fa` is an earlier night. On the night itself it waits for `ui.lamp`: the page says 0 until the night card, the story and the shop are off the room, then 1, and it drops onto its hook and lights.
+With reduced motion it is simply there, lit. A plate hangs under it for each win.
+
+### `labIn`, `lampIn` (`main.js`)
+
+The lantern has to be there at the first look, so it comes with the rules, wherever a pub comes in.
+
+## `lab.js` (the short ones)
+
+What each line is for, word for word as it stood over it. The code says only `(WHY.md)` there.
+
+### `const TASTER = { regular: 0, date: 1, wine: 1, fans: 2, party: 2, bach: 2, after`
+
+what a stranger's thimble adds to, by who they are
+
+### `export const totalOf = (d) => (Array.isArray(d.c) && d.c.length === 4 && d.c.eve`
+
+the critics' total out of 40, 0 before they have been in
+
+### `const bal = sour > 1 || long > 1 || sweet > 2 || bitter > 2 ? -2 : sour && !swee`
+
+the worst of these that is true, and only that one
+
+### `export function dressOf(d) { const ids = d.i.map(p => Array.isArray(p) ? p[0] :`
+
+how many of the glass and the garnish are right for it: 0, 1 or 2
+
+### `export function asked(S, cfg, kind, roll) { for (const C of [].concat(S.call)) {`
+
+one roll an order, however many they could ask for
+
+### `export function asksOf(cfg, lab, d, k) {`
+
+what a rung asks of a drink: [what, how far it is, how far it has to be]
+
+### `export const listOn = (cfg, k, night) => { const n = cfg.originals.fame.rungs[k`
+
+the next night its list comes out, tonight counted
+
+### `export function callsOf(cfg, on, night) { const out = on.map(d => ({ id: d.id, r`
+
+the calls of all that are on the menu, together under the cap
+
+### `function climb(S, cfg) {`
+
+who climbs tonight: one rung a drink, and one drink a list
+
+### `export function tick(S, ctx) {`
+
+every tick of service. They are spread evenly through it

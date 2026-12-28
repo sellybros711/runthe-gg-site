@@ -4,9 +4,9 @@
 /* the four prices in the wardrobe shop (WHY.md) */
 const WEAR = { small: 40, good: 80, fine: 150, best: 250 };
 export const CONFIG = Object.freeze({
-  version: 51,
+  version: 52,
   /* THE RULES A NIGHT IS PLAYED BY (WHY.md) */
-  rules: 5,
+  rules: 6,
   before: {
     patrons: { settleS: [2, 4], drinkS: [13, 19], tipRate: 0.2, kinds: { party: { drinks: [4, 5] }, fans: { drinks: [3, 5] }, bach: { drinks: [4, 6] } } },
     tables: { drinkS: 1.5, tip: 1.2 }, asks: { drinks: { base: 22 } },
@@ -179,9 +179,12 @@ export const CONFIG = Object.freeze({
   },
   /* ORIGINALS (WHY.md) */
   originals: {
-    cost: [60, 120, 200, 260, 300], nights: 3, ideas: [6, 2, 16], tasters: 3, menu: 1, hype: [16, 0.005, 0.1, 0.85],
+    cost: [60, 120, 200, 260, 300], nights: 3, ideas: [6, 2, 16], tasters: 3, menu: 4, menuBy: [1, 1, 2, 3, 4], hype: [16, 0.005, 0.1, 0.85],
+    before: { menu: 1, fame: null },   // a night on rules 4 or 5
     /* how much a price over the listed one puts off those who ask by name: 0 not at all, 1 as it does everyone else (WHY.md) */
     priceCools: 1,
+    /* WORD GETS AROUND (WHY.md). A rung: [the critics' total, sold, poured perfect by you, nights poured, no critic under, named every so many nights] */
+    fame: { rungs: [[20, 30, 5, 3, 0, 1], [25, 120, 15, 7, 0, 1], [29, 260, 30, 14, 6, 7], [33, 420, 50, 21, 6, 28]], call: [0, 0.02, 0.03, 0.04, 0.06], price: [[12, 9], [12, 9], [12, 9], [13, 10], [13, 10]], most: 0.12, ease: [21, 7, 0.01, 0.5] },
   },
   happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
 
@@ -947,7 +950,7 @@ export const CONFIG = Object.freeze({
     rides:     { name: 'Designated hero', text: 'Get 10 people home safe.', stat: 'safe', at: 10 },
     pints:     { name: 'Perfect pints', text: 'Pour 100 perfect drinks.', stat: 'perfect', at: 100 },
     clean:     { name: 'Nobody waits', text: 'Serve 30 in a night. Nobody gives up waiting.', stat: 'clean', at: 1 },
-    beloved:   { name: 'Neighborhood favorite', text: 'Get your reputation to 4.5 stars.', stat: 'rep', at: 4.5 },
+    beloved:   { name: 'Loved around here', text: 'Get your reputation to 4.5 stars.', stat: 'rep', at: 4.5 },
     bigNight:  { name: 'Big night', text: 'Take in $500 in one night.', stat: 'bestTake', at: 500 },
     tenNights: { name: 'Ten nights in', text: 'Run the pub for 10 nights.', stat: 'nights', at: 10 },
   },

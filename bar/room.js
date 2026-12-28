@@ -15,14 +15,14 @@ import { reliefOf, reliefed } from './relief.js?v=1';
 import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=66';
 
 /* the bench's things, for the files that have always had them from here */
-/* THE PIECES THAT COME LATER (`pieces2.js`, with its own half of the painted sheet): a new pub has none, so it does not load them. (WHY.md) */
+/* THE PIECES THAT COME LATER (WHY.md) */
 let NEW = null, coming = null, held = false;
 export const isLate = (def) => !!(def && def.styles);
-/* `held`: they are here and not set out yet. While the home is up nothing in the room changes behind the glass (main.js `goIn`) */
+/* (WHY.md) */
 export const holdNew = (on) => { held = !!on; };
 export const newModels = (any) => (held && !any ? null : NEW);
 export const lateHeld = () => held;
-export function loadNew() { if (!coming) { late('./art2.js?v=47'); coming = late('./pieces2.js?v=64').then((N) => (NEW = N)); } return coming; }
+export function loadNew() { if (!coming) { late('./art2.js?v=47'); coming = late('./pieces2.js?v=68').then((N) => (NEW = N)); } return coming; }
 
 export { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CLOTH, setTableLevel };
 const TAU = Math.PI * 2, Q = Math.PI / 2;
@@ -34,7 +34,7 @@ export const LOOK = {
   lamps: { green: 0x1e3a2a, copper: 0xb8673a, red: 0x8a1f1f, milk: 0xf2efe6 },
 };
 
-/* SEVERAL SHAPES IN ONE MESH, so a row of taps or lamps is one draw call and not one a piece. (WHY.md) */
+/* SEVERAL SHAPES IN ONE MESH (WHY.md) */
 export function fuse(list) {
   const p = [], n = [], uv = [], ix = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
   for (const [geo, m] of list) {
@@ -54,11 +54,10 @@ export function fuse(list) {
 /* where a shape goes: its place, its turn and its size, as a mesh would have them */
 const spot = new THREE.Object3D();
 export const placed = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { spot.position.set(x, y, z); spot.rotation.set(rx, ry, rz); spot.scale.set(sx, sy, sz); spot.updateMatrix(); return spot.matrix.clone(); };
-/* a signboard: a plain edge and a painted front and back, in two draw calls (a box asks for one a side) */
+/* (WHY.md) */
 function boardGeometry(w, h, d) { const g = new THREE.BoxGeometry(w, h, d); g.clearGroups(); g.addGroup(0, 24, 0); g.addGroup(24, 12, 1); return g; }
 
-/* A TAP on the bar: a chrome column and arm, a nozzle over the drip line, and a lacquered handle in the drink's
-   colour with a gold band. Used for the two starting taps and the third. */
+/* A TAP (WHY.md) */
 const turned = (p, n) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), n);
 const tapParts = { col: turned([[0.088, -0.2], [0.088, -0.188], [0.07, -0.178], [0.056, -0.15], [0.05, -0.06], [0.046, 0.12], [0.056, 0.128], [0.056, 0.15], [0.046, 0.158], [0.048, 0.19], [0.036, 0.212], [0, 0.224]], 11), arm: new THREE.CylinderGeometry(0.03, 0.03, 0.15, 10), noz: turned([[0.017, -0.05], [0.021, -0.05], [0.024, -0.01], [0.03, 0.0], [0.03, 0.02], [0.024, 0.045]], 12), collar: new THREE.CylinderGeometry(0.04, 0.045, 0.05, 12), band: new THREE.TorusGeometry(0.043, 0.008, 5, 14), handle: handleGeometry(14) };
 const gold = new THREE.MeshStandardMaterial({ color: 0xffb43d, metalness: 0.7, roughness: 0.25 });
@@ -66,8 +65,7 @@ const tapMetal = { dull: new THREE.MeshStandardMaterial({ color: 0x7c8286, metal
 /* how tall a tap stands at a level: the towers grow twice on the way up */
 export const tapRise = (lv) => lv >= 8 ? 1.35 : lv >= 4 ? 1.18 : 1;
 export const tapTower = (x, y, color, chromeMat, lv = 2) => tapRow([[x, y, color]], chromeMat, lv);
-/* a few towers at once, [[x, y, colour], ...]: all their metal is one mesh and all their bands another, and each handle is
-   its own, for its own colour */
+/* (WHY.md) */
 export function tapRow(taps, chromeMat, lv = 2) {
   const g = new THREE.Group(), rise = tapRise(lv), metal = [], bands = [];
   chromeMat = lv >= 10 ? tapMetal.gold : lv >= 6 ? tapMetal.brass : lv >= 2 ? chromeMat : tapMetal.dull;
@@ -87,8 +85,7 @@ export function tapRow(taps, chromeMat, lv = 2) {
 export function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
-  /* PIXEL ART (the owner, 2026-12-07: "Yes pixel"): every painted surface in the room (floor, walls, signs) is
-     shrunk to big pixels in a short palette and shown with hard edges, to match the people. (WHY.md) */
+  /* PIXEL ART (WHY.md) */
   const K = w >= 512 ? 2 : w >= 128 ? 4 : 0;
   if (K) {
     const sw = Math.max(1, w / K | 0), sh = Math.max(1, h / K | 0), sm = document.createElement('canvas'); sm.width = sw; sm.height = sh;
@@ -109,7 +106,7 @@ function grain(seed) { let s = seed | 0; return () => { s = (s + 0x6D2B79F5) | 0
 
 /* ---------------------------------------------------------------- surface textures */
 const FLOORS = {
-  /* worn old planks: long boards of uneven tone, staggered seams, grain, a knot here and there, nail heads */
+  /* (WHY.md) */
   oldwood: (g, w, h, r) => {
     const rowH = 32;
     for (let y = 0; y < h; y += rowH) {
@@ -152,7 +149,7 @@ function surfTex(kind, id, repeat) {
   texCache.set(key, t); t.userData.relief = reliefs.get(kind + id);
   return t;
 }
-/* a square of a floor or a wall on its own, for its picture in the shop (`snap.js`): the paint the room wears */
+/* (WHY.md) */
 export const patch = (kind, id, m = kind === 'floor' ? 2 : 3) => new THREE.Mesh(new THREE.PlaneGeometry(m, m), new THREE.MeshBasicMaterial({ map: surfTex(kind, id, kind === 'floor' ? [m / 2, m / 2] : [m / 2, m / 1.7]) }));
 /* the street outside paints its walls with the pub's own bricks (`street.js`) */
 export const paintWall = (g, w, h, id, seed) => (WALLS[id] || WALLS.brick)(g, w, h, grain(seed || 977));
@@ -171,8 +168,7 @@ export function spill(color, w, h, opacity, on) { const g = glow(color, 1, opaci
 /* a painted surface with its relief (relief.js) */
 const hewn = (o, ground) => reliefed(new THREE.MeshStandardMaterial(o), o.map.userData.relief, ground);
 /* ---------------------------------------------------------------- the shell */
-/* `opt` is for the upgrade moment (`render.js` `leveled`): `skip` builds the room without one piece, `only` returns that
-   piece alone, and `lv` overrides a piece's level, so the old one can stand in the room while the new one is on its way. */
+/* (WHY.md) */
 export function buildRoom(map, layout, cfg, opt = {}) {
   const group = new THREE.Group();
   const lvOf = (id) => opt.lv && opt.lv[id] != null ? opt.lv[id] : Math.max(1, (layout.lv && layout.lv[id]) | 0);
@@ -188,8 +184,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   const out = { group, mats: [flat, shiny, varnish, chromeMat] };
 
   /* the floor, the patio's pavers */
-  /* the floor: dull and scuffed, then clean, polished, skirting boards, a runner at the door, a dark border, a brass line
-     in it, a runner along the bar, a medallion, and gold in the border */
+  /* (WHY.md) */
   const lf = lvOf('floor');
   const fw = W8 + 0.4, floor = new THREE.Mesh(new THREE.PlaneGeometry(fw, 14.4), hewn({ map: surfTex('floor', st.floor, [fw / 2 / K, 7.2 / K]), color: lf >= 2 ? 0xffffff : 0x9c9288, roughness: lf >= 3 ? 0.24 : lf >= 2 ? 0.38 : 0.72, metalness: 0.05 }, opt.ground || null));
   floor.scale.set(1 / K, 1 / K, 1); floor.rotation.x = -Math.PI / 2; floor.position.set(W(fw / 2), 0, Zof(7)); floor.receiveShadow = true; padd('floor', floor);
@@ -216,10 +211,10 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   const cn = map.counter, S = map.stations;
   const [topCol, topMetal] = LOOK.bartop[st.bartop] || LOOK.bartop.walnut;
   const tagAll = (id) => { for (const b of [B, M, G, T]) b.tag(id); };
-  /* stand at a spot with the painted, the metal and the glowing batch together. (WHY.md) */
+  /* (WHY.md) */
   const stand = (x, y, turn = 0, h = 0) => { for (const b of all) { b.go(x, y, turn, h); b.as(WOOD); } }, leave = () => { for (const b of all) { b.go(); b.as(WOOD); } };
   const EAST = Q, len = (a, b) => (b - a) / K;
-  /* EVERY LEVEL IS SEEN (`CONFIG.upgrade`): each of a piece's ten levels adds one thing you can point at, and keeps the rest. (WHY.md) */
+  /* EVERY LEVEL IS SEEN (WHY.md) */
   const lb = lvOf('bartop'), btrim = lb >= 10 ? GD : BR, cy = (cn.y0 + cn.y1) / 2, HL = len(cn.y0, cn.y1) / 2, wooden = topMetal <= 0.5 && st.bartop !== 'marble';
   const topBatch = topMetal > 0.5 ? M : T, over = lb >= 2 ? 0.18 : 0.06;
   /* the carcass: matchboard along the front, booted and scuffed in a dive, on a dark kick board */
@@ -227,7 +222,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   stand(cn.x1, cy, EAST);
   { const n = Math.round(HL * 2 / 1.02), w = HL * 2 / n; for (let i = 0; i < n; i++) B.pic(-HL + i * w, -HL + (i + 1) * w, 0.12, 1.02, 0.006, lb >= 3 ? 'matchclean' : 'match', lb >= 3 ? 0x9a5c36 : 0x92583a); }
   B.bx(-HL, HL, 0, 0.13, 0, 0.035, 0x2a1810, { r: 0.012 }); if (lb < 4) B.bx(-HL, HL, 0.95, 1.02, 0, 0.022, 0x4a2a18, { r: 0.008 });
-  /* the foot rail on its brackets, a ball at each end. It is tarnished until the bar top is looked after */
+  /* (WHY.md) */
   const frail = lb >= 3 ? BR : 0x8a6c3e;
   M.rod([-HL + 0.02, 0.245, 0.3], [HL - 0.02, 0.245, 0.3], 0.03, frail, 8); for (const k of [-1, 1]) M.ball(k * (HL - 0.01), 0.245, 0.3, 0.042, frail, 8, 4);
   for (let x = -HL + 0.7; x < HL; x += 1.7) { M.tube([[x, 0.2, 0.03], [x, 0.195, 0.2], [x, 0.225, 0.3]], 0.016, frail, 5); M.push(x, 0.2, 0.036, Q).lathe([[0.045, 0], [0.04, 0.012], [0, 0.014]], 8, frail).pop(); }
@@ -251,11 +246,9 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   if (lb >= 8) for (let x = -HL + 0.02; x < HL; x += 2) { B.push(x + 0.02, 0, 0, 0, -Q).sawn([[0, 0.14], [0.05, 0.14], [0.06, 0.5], [0.085, 0.66], [0.17, 0.78], [0.19, 0.92], [0, 0.92]], -0.045, 0.045, 0x4a2816, { back: true, side: 0x5e3520 }).pop(); M.bx(x - 0.04, x + 0.08, 0.885, 0.935, 0.0, 0.205, btrim, { r: 0.008, under: true }); M.ball(x + 0.02, 0.62, 0.085, 0.022, btrim, 6, 3); }
   if (lb >= 9) G.bx(-L2, L2, 0.945, 0.972, oz - 0.031, oz - 0.018, 0xffc878, { r: 0, under: true });   // on the face of the apron: tucked up under the lip nobody would ever see it
   leave(); tagAll();
-  /* WHAT STANDS ON IT: a mat at the taps, a coaster at every stool, and between the stools a bowl of nuts, napkins in a
-     chrome holder, a card in its stand and a jar for tips. Nothing here is stock */
+  /* WHAT STANDS ON IT (WHY.md) */
   { const h = 1.1, my = (S.tap0.y + S.tap1.y) / 2; B.go(2.66, my, EAST).mat(-0.5, 0.5, -0.16, 0.16, h + 0.005, 'barmat'); B.go(2.66, S.shot.y, EAST).mat(-0.36, 0.36, -0.1, 0.1, h + 0.005, 'barmat'); }
-  /* they are made to be read from the game's own camera, where a hand's width is three dots: a size up, in strong colours, each
-     on a dark ring so it stands off the wood */
+  /* (WHY.md) */
   map.stools.forEach((y, i) => B.go(cn.x1 + 0.01, y).disc(0, 1.103, 0, 0.108, 0x140a06, null, 10).disc(0, 1.106, 0, 0.092, 0xffffff, i % 2 ? 'coaster2' : 'coaster', 10, 1, 0.4 + i));
   map.stools.slice().sort((a, b) => b - a).forEach((y, i, L) => {
     if (i + 1 >= L.length) return; const q = (y + L[i + 1]) / 2; if (Math.abs(q - S.phone.y) < 0.6) return; stand(2.8, q, 0, 1.1); B.as(PLAIN).disc(0, 0.003, 0, 0.15, 0x140a06, null, 10);
@@ -266,8 +259,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   });
   leave();
   /* the back bar, its mirror and its bottles */
-  /* the back shelf: two rough boards, then a mirror, brackets, end pillars, a cornice, a brass frame, more pillars, lights
-     under the boards, a crown, and gold */
+  /* (WHY.md) */
   const ls = lvOf('shelf'), strim = ls >= 10 ? GD : BR, board = ls >= 2 ? 0x6a4226 : 0x4a3626;
   tagAll('shelf');
   const sy = (cn.y0 + 13) / 2, SL = len(cn.y0, 13) / 2;
@@ -293,7 +285,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   if (ls >= 9) { B.sawn([[-1.4, 2.76], [-1.4, 2.86], [-1.05, 2.9], [-0.7, 3.0], [-0.42, 3.03], [-0.36, 3.1], [0.36, 3.1], [0.42, 3.03], [0.7, 3.0], [1.05, 2.9], [1.4, 2.86], [1.4, 2.76]], 0.02, 0.44, 0x4a2816, { side: 0x6a3f26 }); B.push(0, 2.93, 0.442, Q).disc(0, 0, 0, 0.1, 0x7a1f1f, null, 14).pop(); M.push(0, 2.93, 0.44, Q).lathe([[0.13, 0], [0.125, 0.02], [0.1, 0.012]], 14, strim).pop(); M.push(0, 3.1, 0.25).lathe([[0.06, 0], [0.05, 0.02], [0.025, 0.04], [0.06, 0.085], [0.045, 0.13], [0.012, 0.16], [0, 0.19]], 10, strim).pop(); }
   if (ls >= 10) M.bx(-SL - 0.125, SL + 0.125, 2.755, 2.785, 0.0, 0.565, GD, { r: 0.012 });
   leave(); tagAll();
-  /* the bottles on it are your stock (bottles.js, placed by render.js): a new pub's shelves are bare. (WHY.md) */
+  /* (WHY.md) */
   stand(0.36, 10.55, EAST, 0.95); B.as(CLOTH); [0x2f7a80, 0xf0e8d8, 0xb8483a].forEach((c, i) => { B.bx(-0.13 + i * 0.006, 0.13 - i * 0.004, i * 0.045, i * 0.045 + 0.043, -0.1, 0.1, c, { r: 0.018 }); B.patch(-0.075, -0.05, i * 0.045 + 0.006, i * 0.045 + 0.037, 0.1015, 0xc0392b); });
   stand(0.32, 9.45, EAST, 0.95); B.as(PLAIN).bx(-0.19, 0.19, 0, 0.22, -0.08, 0.08, 0xb8442e, { r: 0.03, top: 0xd05a3c }); B.pic(-0.165, 0.02, 0.035, 0.185, 0.0815, 'grille'); B.push(0.1, 0.125, 0.081, Q).disc(0, 0, 0, 0.055, 0xf4e8c8, null, 12).pop(); B.push(0.1, 0.125, 0.084, 0, 0, 0.5).patch(-0.004, 0.004, 0, 0.05, 0, 0xc0261f).pop(); for (const x of [0.06, 0.14]) M.push(x, 0.045, 0.08, Q).lathe([[0.018, 0], [0.016, 0.02], [0, 0.022]], 8, BR).pop(); M.rod([0.14, 0.2, -0.04], [0.3, 0.52, -0.06], 0.006, STEEL, 4); M.tube([[-0.13, 0.215, 0], [-0.12, 0.265, 0], [0.12, 0.265, 0], [0.13, 0.215, 0]], 0.01, BR, 5);
   stand(0.36, 7.15, EAST, 0.95); B.as(PLAIN).lathe([[0.075, 0], [0.085, 0.02], [0.085, 0.17], [0.06, 0.2], [0.066, 0.205, 0xb03a2a], [0.066, 0.24, 0xb03a2a], [0, 0.245, 0xb03a2a]], 11, 0xc8d4b0); for (const [x, y, z] of [[0.05, 0.05, 0.056], [-0.03, 0.07, 0.07], [0.02, 0.12, 0.072], [-0.055, 0.13, 0.048]]) B.ball(x, y, z, 0.026, 0xfff4e0, 6, 4); B.pic(-0.04, 0.04, 0.075, 0.13, 0.0865, 'label');
@@ -306,8 +298,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   for (const [x, z, t, u] of [[-0.3, -0.1, 0.3, 0.2], [-0.12, 0.08, 1, 0.3], [0.02, -0.14, 0.5, -0.2], [-0.36, 0.13, 1.3, 0.25], [0.12, 0.13, 0.2, 0.3], [-0.16, -0.2, 0.9, 0.1], [-0.22, 0.02, 0.6, 0.35], [0.0, 0.02, 1.2, -0.3]]) B.push(x, 0.085, z, u, t, u).bx(-0.042, 0.042, 0, 0.075, -0.042, 0.042, 0xe4f2fa, { r: 0.01, top: 0xffffff }).pop();
   M.push(0.27, 0.13, -0.02, 0, 0.5, 0.1); M.push(0, 0, 0, 0, 0, Q).lathe([[0.05, 0.1], [0.07, 0.02], [0.065, -0.1]], 9, STEEL, { a0: 0, a1: 0.5, ph: Q }).pop(); M.rod([-0.1, 0.02, 0], [-0.25, 0.05, 0], 0.013, STEEL, 6); M.pop();
   leave();
-  /* the taps: dull steel, then chrome, a brass rim on the tray, a taller tower, a rail joining them, brass, a badge on the
-     rail, taller again, the badge lit, and gold */
+  /* (WHY.md) */
   const lt = lvOf('taps'), tcol = lt >= 10 ? GD : lt >= 6 ? BR : 0xc7ccd1, ttop = 1.1 + 0.4 * tapRise(lt), tmid = (S.tap0.y + S.tap1.y) / 2, tHalf = len(S.tap0.y, S.tap1.y) / 2;
   padd('taps', tapRow(['tap0', 'tap1'].map(id => [cn.x0, S[id].y, new THREE.Color(cfg.drinks[S[id].drink].color)]), chromeMat, lt));
   tagAll('taps');
@@ -320,12 +311,11 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   if (lt >= 7) { M.push(0, ttop + 0.15, 0, Q).lathe([[0.02, -0.022], [0.15, -0.022], [0.155, 0], [0.145, 0.022], [0.12, 0.026]], 16, tcol).pop(); M.rod([0, ttop, 0], [0, ttop + 0.05, 0], 0.02, tcol, 6);
     const f = lt >= 9 ? G : B; for (const t of [0, Math.PI]) { f.push(0, ttop + 0.15, 0, 0, t); f.as(PLAIN); f.push(0, 0, 0.024, Q).disc(0, 0, 0, 0.123, lt >= 9 ? 0xffd070 : 0x7a1f1f, null, 14).pop(); f.patch(-0.03, 0.02, -0.06, 0.035, 0.0262, lt >= 9 ? 0xb8501a : 0xf0b84a); f.patch(-0.034, 0.024, 0.035, 0.055, 0.0262, 0xffffff); f.patch(0.02, 0.045, -0.04, 0.02, 0.0258, lt >= 9 ? 0xb8501a : 0xf0b84a); f.pop(); } }
   leave(); tagAll();
-  /* THE SPEED RAIL at the shot well: a dark channel in the top with a steel lip round it, the bottles standing in it */
+  /* THE SPEED RAIL (WHY.md) */
   const rail = (y, half, col = 0x5a5f64) => { stand(cn.x0 + 0.2, y, EAST, 1.1); const a = half / K; B.lay(-a, a, -0.17, 0.17, 0.003, 0x141416); for (const z of [-0.17, 0.17]) M.bx(-a - 0.02, a + 0.02, 0, 0.05, z - 0.012, z + 0.012, col, { r: 0.005 }); for (const x of [-a - 0.01, a + 0.01]) M.bx(x - 0.012, x + 0.012, 0, 0.05, -0.17, 0.17, col, { r: 0.005 }); leave(); };
   rail(S.shot.y, 0.37, 0xaab2b8);
   /* THE GLASS WASHER under the bar at its station: a steel box with a door, and a rack on top */
-  /* the glass washer: a dull box, then bright steel and a rack, a window, a green light, a wider machine, brass, a second
-     light and a panel, a taller machine with a lid, a lit window, and gold */
+  /* (WHY.md) */
   const lw = lvOf('washer'), wy = S.wash.y, ww = (lw >= 5 ? 0.38 : 0.3) / K, wtrim = lw >= 10 ? GD : lw >= 6 ? BR : 0xc7ccd1, wh = lw >= 8 ? 0.93 : 0.85, wf = 0.27;
   tagAll('washer');
   stand(0.835, wy, EAST);
@@ -343,13 +333,13 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   M.bx(-0.37, 0.37, 0, 0.012, -0.34, 0.34, 0xa9b0b5, { r: 0.005 }); for (let k = -3; k <= 3; k++) B.lay(-0.33, 0.33, k * 0.09 - 0.008, k * 0.09 + 0.008, 0.0135, 0x5a6268);
   if (lw >= 2) { for (const z of [-0.28, 0.28]) M.rod([-0.33, 0.05, z], [0.33, 0.05, z], 0.009, 0xdfe5ea, 5); for (let k = -2; k <= 2; k++) M.tube([[k * 0.14, 0.012, -0.3], [k * 0.14, 0.055, -0.28], [k * 0.14, 0.055, 0.28], [k * 0.14, 0.012, 0.3]], 0.008, 0xdfe5ea, 5); }
   leave(); tagAll();
-  /* THE SINK: a rolled steel edge round the basin, a swan neck tap with its two handles, a sponge and a brush */
+  /* THE SINK (WHY.md) */
   stand(cn.x0 + 0.29, S.sink.y, EAST, 1.1);
   M.bx(-0.5, 0.5, 0, 0.022, -0.33, 0.33, 0xb8c0c5, { r: 0.01 }); B.as(PLAIN).mat(-0.45, 0.45, -0.29, 0.29, 0.0245, 'basin');
   M.push(0.3, 0.02, 0.24); M.lathe([[0.04, 0], [0.036, 0.02], [0.02, 0.03]], 10, STEEL); M.tube([[0, 0.02, 0], [0, 0.27, 0], [0, 0.34, -0.03], [0, 0.365, -0.09], [0, 0.34, -0.15], [0, 0.27, -0.17]], 0.018, STEEL, 8); for (const s of [-1, 1]) { M.push(s * 0.085, 0, 0).lathe([[0.022, 0], [0.014, 0.03], [0.014, 0.05], [0, 0.055]], 8, STEEL).rod([-0.04, 0.05, 0], [0.04, 0.05, 0], 0.009, STEEL, 5).ball(0.045, 0.05, 0, 0.012, s < 0 ? 0xc0392b : 0x3a7ad8, 6, 3).pop(); } M.pop();
   B.bx(-0.43, -0.33, 0.024, 0.06, 0.23, 0.3, 0xf0c83a, { r: 0.01, top: 0x3f8a4a }); B.bx(-0.28, -0.12, 0.024, 0.05, 0.24, 0.29, 0xa87444, { r: 0.008 }); B.bx(-0.27, -0.18, 0.05, 0.075, 0.245, 0.285, 0xf4ecd8, { r: 0 });
   leave();
-  /* THE TILL: an old brass faced register, its keys to you and its sale flag up to the room, the drawer under it */
+  /* THE TILL (WHY.md) */
   stand(cn.x0 + 0.34, S.phone.y, -Q, 1.1); B.as(PLAIN);
   B.bx(-0.33, 0.33, 0, 0.1, -0.25, 0.25, 0x4a2a18, { r: 0.014 }); B.pic(-0.28, 0.28, 0.015, 0.09, 0.2515, 'drawer', 0xc89058);
   B.push(0, 0, 0, 0, -Q).sawn([[-0.22, 0.1], [-0.2, 0.15], [-0.04, 0.24], [0.02, 0.26], [0.05, 0.34], [0.1, 0.4], [0.2, 0.4], [0.24, 0.33], [0.24, 0.1]].map(([a, b]) => [-a, b]), -0.29, 0.29, 0x2f2a2a, { back: true, side: 0x453c3a }).pop();
@@ -360,10 +350,10 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   B.push(0, 0, 0, 0, Math.PI); B.pic(-0.24, 0.24, 0.13, 0.36, 0.2405, 'panel', 0xd8a050); B.pop();
   M.rod([0.31, 0.2, 0.0], [0.36, 0.2, 0.0], 0.012, STEEL, 5); M.rod([0.36, 0.2, 0], [0.36, 0.3, 0.08], 0.011, STEEL, 5); B.ball(0.36, 0.31, 0.088, 0.024, 0x1a1412, 6, 4);
   leave();
-  /* THE BELL on the end of the bar, for your crew (touch.js `BELL_Y`): a brass dome on a dark foot with a button on top */
+  /* THE BELL on the end of the bar (WHY.md) */
   stand(cn.x0 + 0.28, 3.45, 0, 1.1); B.lathe([[0.13, 0], [0.13, 0.02], [0.11, 0.035]], 14, 0x2a1810); M.lathe([[0.112, 0.035], [0.108, 0.07], [0.082, 0.118], [0.03, 0.142], [0.014, 0.146], [0.014, 0.168], [0.03, 0.176], [0, 0.186]], 14, BR);
   leave();
-  /* TONIGHT'S SPECIAL (`layout.board.star`): a slate tent on the bar, and the board out front says it too */
+  /* TONIGHT'S SPECIAL (WHY.md) */
   const spec = layout.board && layout.board.star;
   if (spec) { stand(cn.x0 + 0.62, layout.barExt ? 3.15 : 3.95, 0, 1.1); for (const t of [Q, -Q]) B.push(0, 0, 0, 0, t).push(0, 0.35, 0.11, -0.28).bx(-0.27, 0.27, -0.37, 0.37, -0.015, 0.01, 0x9a6238, { r: 0.008 }).pic(-0.235, 0.235, -0.32, 0.32, 0.012, 'special').pop().pop(); leave(); }
   /* THE PHONE on the shelf behind: a dial, a cradle, the handset and its curly cord */
@@ -371,8 +361,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   B.push(0, 0.092, 0.058, Q - 0.62).disc(0, 0.004, 0, 0.062, 0xffffff, 'phone', 12).pop(); for (const x of [-0.07, 0.07]) B.bx(x - 0.012, x + 0.012, 0.13, 0.16, -0.06, 0.0, 0x26262a, { r: 0.004 });
   B.tube([[-0.16, 0.15, -0.03], [-0.13, 0.185, -0.03], [0, 0.195, -0.03], [0.13, 0.185, -0.03], [0.16, 0.15, -0.03]], [0.034, 0.022, 0.018, 0.022, 0.034], 0x1c1c20, 6); { const c = []; for (let k = 0; k < 14; k++) c.push([-0.17 - (k % 2) * 0.022, 0.13 - k * 0.0085, 0.02 + (k % 2) * 0.012]); B.tube(c, 0.006, 0x101012, 3); }
   leave();
-  /* the stools: a wooden post and a thin seat, then chrome, a foot plate, a padded seat, brass on the plate, a back rest,
-     a trim ring, a brass post, a taller back, and gold with a button on the seat */
+  /* (WHY.md) */
   const lst = lvOf('stools'), smet = lst >= 10 ? GD : lst >= 8 ? BR : 0xc7ccd1, sring = lst >= 10 ? GD : lst >= 5 ? BR : 0xc7ccd1, backTop = lst >= 9 ? 1.18 : 1.02;
   const vinyl = lst >= 2 ? LOOK.stools[st.stools] || LOOK.stools.red : dim(LOOK.stools[st.stools] || LOOK.stools.red, 0.7), spotted = st.stools === 'leopard', seatR = lst >= 4 ? 0.265 : 0.225, seatTop = lst >= 4 ? 0.86 : 0.805, pipe = lst >= 4 ? new THREE.Color(vinyl).lerp(new THREE.Color(0xfff0d8), 0.55).getHex() : dim(vinyl, 0.6), key = 'stool' + lst + st.stools;
   tagAll('stools');
@@ -396,8 +385,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
     if (lst >= 6) B.stamp(key + 'r', (p) => { const a = []; for (let k = -2; k <= 2; k++) a.push([Math.cos(k * 0.36) * 0.376, backTop - 0.016, Math.sin(k * 0.36) * 0.376]); p.as(PLAIN).tube(a, 0.009, pipe, 3); p.tube(a.map(([x, , z]) => [x, 0.878, z]), 0.009, pipe, 3); });
   }
   leave(); T.go(); tagAll();
-  /* the door and its sign: a bare frame and a plain board, then a gold border on the sign, a green frame and a red mat with
-     a brass sill, a lamp on the sign, a header board, lanterns, a finer sign, planters, a wide frame with kick plates, and gold */
+  /* (WHY.md) */
   const ld = lvOf('door'), dtrim = ld >= 10 ? GD : BR, dcol = ld >= 3 ? 0x1f4230 : 0x4a2e1c, dlit = ld >= 3 ? 0x2f5c44 : 0x5e3c26, dw = ld >= 9 ? 0.24 : 0.15, dx = map.doorIn[0];
   tagAll('door'); stand(dx, -0.05); B.foot = true;
   for (const k of [-1, 1]) {   // each post is a boxed pilaster: a plinth, a sunk panel, a cap
@@ -425,7 +413,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   if (ld >= 3) { B.bx(-0.72, 0.72, 0, 0.016, -0.5, 0.45, 0x5a1f1f, { r: 0.006 }); B.mat(-0.7, 0.7, -0.43, 0.43, 0.018, 'welcome'); for (const t of [0, Math.PI]) B.push(0, 0, 0, 0, t).mat(-0.7, 0.7, 0.45, 0.5, 0.012, 'fringe').pop(); M.bx(-0.75, 0.75, 0, 0.022, 0.55, 0.66, dtrim, { r: 0.008 }); }
   else { B.bx(-0.62, 0.62, 0, 0.018, -0.42, 0.42, 0x3a2c1c, { r: 0.006 }); B.mat(-0.6, 0.6, -0.4, 0.4, 0.02, 'doormat'); B.as(WOOD).bx(-0.62, 0.62, 0, 0.022, 0.58, 0.72, 0x5a4634, { r: 0.008 }); }
   leave(); tagAll();
-  /* THE SIDEWALK BOARD: two slates in timber leaning on each other, hinged at the top, a chain between them */
+  /* THE SIDEWALK BOARD (WHY.md) */
   { const sg = S.sign; stand(sg.x, sg.y - 0.15); B.foot = true;
     for (const t of [0, Math.PI]) { B.push(0, 0, 0, 0, t).push(0, 0.92, 0.02, -0.24); B.as(CROSS); for (const x of [-0.29, 0.29]) B.bx(x - 0.028, x + 0.028, -0.95, 0.02, -0.02, 0.02, 0x7a4a2a, { r: 0.008 }); B.as(WOOD); for (const y of [-0.04, -0.82]) B.bx(-0.27, 0.27, y - 0.03, y + 0.03, -0.016, 0.016, 0x7a4a2a, { r: 0 }); B.as(PLAIN).bx(-0.262, 0.262, -0.8, -0.06, -0.01, 0.006, 0x22302a, { r: 0, tc: 0xffffff, t: { front: spec ? 'special' : 'sidewalk' } }); B.pop().pop(); }
     for (const x of [-0.18, 0.18]) M.push(x, 0.93, 0).bx(-0.035, 0.035, -0.012, 0.014, -0.035, 0.035, BR, { r: 0.006 }).pop();
@@ -436,7 +424,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
     const pav = canvasTex(128, 128, (g, w, h) => { const r = grain(3); g.fillStyle = '#4a3a30'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16 % 2) * 16; x < w; x += 32) { g.fillStyle = 'hsl(12,' + (25 + r() * 15) + '%,' + (28 + r() * 10) + '%)'; g.fillRect(x + 1, y + 1, 30, 14); } if (!reliefs.has('pavers')) reliefs.set('pavers', reliefOf(g.canvas, 0.8)); }, [3, 6]); pav.userData.relief = reliefs.get('pavers');
     const pf = new THREE.Mesh(new THREE.PlaneGeometry(pb.x1 - pb.x0 + 0.8, pb.y1 - pb.y0 + 0.6), hewn({ map: pav, roughness: 0.85 }, null));
     pf.scale.set(1 / K, 1 / K, 1); pf.rotation.x = -Math.PI / 2; pf.position.set(W((pb.x0 + pb.x1) / 2 + 0.1), 0.005, Zof((pb.y0 + pb.y1) / 2)); pf.receiveShadow = true; group.add(pf);
-    /* THE FENCE: pointed pickets on two rails, a capped post every fourth, a flower box on the long side */
+    /* THE FENCE (WHY.md) */
     const fence = (x, y, turn, L) => {
       stand(x, y, turn); B.foot = true; const n = Math.round(L / 0.31);
       for (const h of [0.38, 0.92]) B.bx(-L / 2, L / 2, h - 0.04, h + 0.04, -0.05, -0.015, 0x6b4a2a, { r: 0 });
@@ -452,8 +440,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
       B.go(pb.x1 + 0.4, y).as(PLAIN).rod([0, 0, 0], [0, 2.76, 0], 0.028, 0x2a2c2e, 6).ball(0, 2.78, 0, 0.04, BR, 6, 4).go(); }
     out.patioLight = new THREE.PointLight(0xffc27a, 6, 9, 1.4); out.patioLight.position.set(W((pb.x0 + pb.x1) / 2), 2.4, Zof(8.5)); group.add(out.patioLight);
   }
-  /* the lamps: a bare bulb on a cord, then a small shade, a full one, a brass cap and chain, a wider shade, a second tier,
-     a globe, a brass rim, a brighter light, and gold hung with crystal */
+  /* (WHY.md) */
   const ll = lvOf('lamps'), ltrim = ll >= 10 ? GD : BR, lampWide = ll >= 5 ? 1.25 : ll >= 3 ? 1 : 0.7, lcol = LOOK.lamps[st.lamps] || LOOK.lamps.green;
   const lampAt = (map.barExt ? [3.2, 6.4, 9.4, 12.0] : [4.6, 8.0, 11.4]).map(y => [2.5, y]);
   for (let x = 10; x < W8; x += 4) for (const y of [4.5, 10]) lampAt.push([x, y]);
@@ -539,8 +526,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   { const g = spill(LOOK.neon[st.neon] || LOOK.neon.pink, 5, 2.1, 0.5, 'n'); g.position.set(W(2.6), 2.75, Zof(14.1)); group.add(g); out.neonGlow = g; }
   out.neonLight = new THREE.PointLight(LOOK.neon[st.neon] || LOOK.neon.pink, 3, 6, 1.5); out.neonLight.position.set(W(2.6), 2.6, Zof(13.5)); group.add(out.neonLight);
   out.rainbow = st.neon === 'rainbow';
-  /* THE PUB SIGN (the owner, 2026-12-03: "a little bit more of a pub feel"): the name painted in gold on a
-     dark green board, hung from an iron bracket by the door, the way a pub's name hangs over its street */
+  /* THE PUB SIGN (WHY.md) */
   const signTex = temp(canvasTex(512, 240, (g, w, h) => {
     g.fillStyle = '#1d3a2a'; g.fillRect(0, 0, w, h);
     if (ld >= 4) { const L = g.createLinearGradient(0, 0, 0, h); L.addColorStop(0, 'rgba(255,206,120,.26)'); L.addColorStop(0.6, 'rgba(255,190,100,.03)'); g.fillStyle = L; g.fillRect(0, 0, w, h); }
@@ -548,8 +534,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
     if (ld >= 2) { g.strokeStyle = leaf; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.lineWidth = 2; g.strokeRect(20, 20, w - 40, h - 40); }
     if (ld >= 7) { g.fillStyle = leaf; for (const [x, y] of [[32, 32], [w - 32, 32], [32, h - 32], [w - 32, h - 32]]) { g.beginPath(); g.moveTo(x, y - 11); g.lineTo(x + 11, y); g.lineTo(x, y + 11); g.lineTo(x - 11, y); g.fill(); } g.lineWidth = 2; g.strokeStyle = leaf; g.strokeRect(27, 27, w - 54, h - 54); }
     if (ld >= 10) { g.fillStyle = leaf; for (const dx2 of [-34, 0, 34]) { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 5 : 12, a = i / 10 * TAU - Math.PI / 2; g.lineTo(w / 2 + dx2 + Math.cos(a) * r, 50 + Math.sin(a) * r); } g.fill(); } }
-    /* THE NAME FITS THE BOARD (the owner, 2026-12-09: "The name gets cut off on the bar sign"): a long name breaks into two
-       lines at the space nearest its middle, and the letters shrink until the widest line is inside the gold border */
+    /* THE NAME FITS THE BOARD (WHY.md) */
     const words = name.split(' '); let lines = [name];
     if (name.length > 11 && words.length > 1) {
       let best = 1; for (let k = 1; k < words.length; k++) if (Math.abs(words.slice(0, k).join(' ').length - name.length / 2) < Math.abs(words.slice(0, best).join(' ').length - name.length / 2)) best = k;
@@ -561,8 +546,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
     lines.forEach((l, k) => { const y = h / 2 + (ld >= 10 ? 12 : 0) + (k - (lines.length - 1) / 2) * size * 1.08; g.fillStyle = '#3a2a10'; g.fillText(l, w / 2 + 2, y + 3); g.fillStyle = '#e8c56a'; g.fillText(l, w / 2, y); });
   }));
   const sx = W(map.doorIn[0] - 1.9), sz = Zof(0.55);
-  /* THE SIGNS BELONG TO THE BUILDING (the owner, 2026-12-09: "they need to be at the right perspective and angle to fit into
-     the scene"). (WHY.md) */
+  /* THE SIGNS BELONG TO THE BUILDING (WHY.md) */
   const hang = (x, y, z, turn, id) => { const G = new THREE.Group(); G.rotation.y = turn; G.position.set(x, y, z); return padd(id, G); };
   const nameG = hang(sx, 2.75, sz, Math.PI / 2, 'door'); out.nameG = nameG;
   const sign = new THREE.Mesh(boardGeometry(2.5, 1.17, 0.06), [new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.7 }), new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 })]);
@@ -570,13 +554,12 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   const iron = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.6, roughness: 0.5 });
   const bracket = [[new THREE.BoxGeometry(2.7, 0.05, 0.05), placed(0, 0.88, 0)]];
   for (const dx of [-0.95, 0.95]) bracket.push([new THREE.CylinderGeometry(0.014, 0.014, 0.3, 6), placed(dx, 0.73, 0)]);
-  /* a scroll of iron under the arm at each end, a ball on its tip, and eyes where the chain meets the board */
+  /* (WHY.md) */
   { const curl = new THREE.TorusGeometry(0.11, 0.014, 5, 14, Math.PI * 1.5), knob = new THREE.SphereGeometry(0.045, 8, 6), eye = new THREE.TorusGeometry(0.03, 0.009, 5, 10); for (const s of [-1, 1]) { bracket.push([curl, placed(s * 1.18, 0.74, 0, 0, s > 0 ? 0 : Math.PI, 0.4)], [knob, placed(s * 1.38, 0.88, 0)], [eye, placed(s * 0.95, 0.6, 0)]); } }
   if (ld >= 4) { const signLamp = glow(0xffc070, 1.2, 0.35); signLamp.position.set(0, 0.3, 0.3); nameG.add(signLamp); for (const x of [-0.6, 0.6]) bracket.push([new THREE.BoxGeometry(0.035, 0.035, 0.36), placed(x, 0.88, 0.17)]); bracket.push([new THREE.CylinderGeometry(0.075, 0.075, 1.7, 6), placed(0, 0.84, 0.36, 0, 0, Math.PI / 2)]); }   // a trough lamp reaching out over the board, which is painted lit from the top
   nameG.add(new THREE.Mesh(fuse(bracket), iron));
-  /* OPEN, over the door (the owner, 2026-12-09: "I want the open sign to look like a true open sign"): the neon sign every
-     bar has in its window. (WHY.md) */
-  /* IT GROWS WITH ITS LEVEL, through the signs in the owner's photos. (WHY.md) */
+  /* OPEN (WHY.md) */
+  /* IT GROWS WITH ITS LEVEL (WHY.md) */
   const lo = lvOf('open');
   const OPEN = [null, ['box', 1.45, 0.65, 512, 224], ['box2', 1.45, 0.65, 512, 224], ['oval', 1.5, 0.8, 512, 272], ['oval2', 1.6, 0.85, 512, 272], ['led', 1.6, 0.85, 512, 272], ['led2', 1.7, 0.9, 512, 272],
     ['tall', 0.5, 1.46, 512, 1493], ['arrow', 0.5, 1.82, 512, 1856], ['marquee', 1.95, 1.0, 512, 264], ['marquee2', 2.35, 1.2, 512, 264]][Math.min(10, lo)];
@@ -598,7 +581,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
     if (okind === 'led2') tube(BLUE[0], BLUE[1], 9, () => { edge(44); g.stroke(); }, 18);
     if (/marquee/.test(okind)) tube(PINK[0], PINK[1], 6, () => { edge(46); g.stroke(); });
     if (okind === 'marquee2') tube(BLUE[0], BLUE[1], 5, () => { edge(60); g.stroke(); }, 14);
-    /* the letters are bent tube, one line each, the way a real neon OPEN is made (the owner's reference photos, 2026-12-09). (WHY.md) */
+    /* (WHY.md) */
     const LET = {
       O: (x, y, a, b) => { g.moveTo(x + a, y + b / 2); g.ellipse(x + a / 2, y + b / 2, a / 2, b / 2, 0, 0, TAU); },
       P: (x, y, a, b) => { g.moveTo(x, y + b); g.lineTo(x, y); g.lineTo(x + a * 0.5, y); g.bezierCurveTo(x + a * 1.12, y, x + a * 1.12, y + b * 0.54, x + a * 0.5, y + b * 0.54); g.lineTo(x, y + b * 0.54); },
@@ -613,7 +596,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   }));
   /* a blade sign stands up from over the door; the others hang square in the wall over it */
   const openG = hang(W(map.doorIn[0]), 2.68 + oh / 2, Zof(-0.05), 0, 'open'); out.openG = openG; out.openSize = [ow, oh];
-  /* unlit on purpose: a shiny black board picks up the studio's reflections and goes grey. An oval is cut out of its board. */
+  /* (WHY.md) */
   const dark = openArt(false);
   const face = new THREE.PlaneGeometry(ow, oh), twoSided = (z) => fuse([[face, placed(0, 0, z)], [face, placed(0, 0, -z, 0, Math.PI)]]);   // one seen from the street, one from the room
   if (oOval) openG.add(new THREE.Mesh(twoSided(0.02), new THREE.MeshBasicMaterial({ map: dark, alphaTest: 0.5, transparent: false })));
@@ -623,7 +606,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   const litArt = openArt(true);
   out.openSign.add(new THREE.Mesh(twoSided(0.035), new THREE.MeshBasicMaterial({ map: litArt, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false })));
   openG.add(out.openSign);
-  /* a lamp inside the door, over where the line waits: the lamps over the bar do not reach this far */
+  /* (WHY.md) */
   { const L = new THREE.PointLight(0xffb878, 5, 5.5, 1.4); L.position.set(W(map.doorIn[0] - 1.2), 2.3, Zof(0.15)); group.add(L); }
   out.openGlow = glow(0xff5a4a, 1.4, 0); out.openGlow.position.set(0, 0, 0.15); openG.add(out.openGlow);
   out.neon.userData.piece = 'neon';
@@ -646,8 +629,7 @@ export function drinkSpot(seat) {
   return [seat.x + d[0], seat.y + d[1], seat.stand ? 1.14 : seat.kind === 'picnic' ? 0.8 : 0.84];
 }
 
-/* THE THREE SURFACES everything in the room is made of: painted (the sheet in `art.js`, with the grain in the shader),
-   polished metal, and what glows. One of each a mesh, whatever stands in it. */
+/* THE THREE SURFACES (WHY.md) */
 export const painted = (o) => pixelSurface(new THREE.MeshStandardMaterial({ vertexColors: true, map: sheet(canvasTex), ...o }));
 export const polished = () => prints(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 }));
 export const glowing = () => new THREE.MeshBasicMaterial({ vertexColors: true, map: sheet(canvasTex) });
@@ -689,8 +671,7 @@ export function buildPiece(map, it, cfg, ghostColor) {
   return group;
 }
 
-/* ---------------------------------------------------------------- what the regulars left, and the coaster board
-   (the owner's cozy plan: a keepsake "that hangs on your wall", and coasters "on a board on the wall"). (WHY.md) */
+/* (WHY.md) */
 const KEEPS = {
   glove: (q) => { q.poly([[-.2, -.02], [-.15, -.17], [-.02, -.23], [.12, -.19], [.21, -.05], [.2, .05], [.12, .02], [-.12, .04]], .05, 0xa8622c); for (const [u, h] of [[-.17, .1], [-.085, .2], [.005, .215], [.095, .17]]) q.slab(u - .036, u + .036, -.05, h, .05, .075, 0xb06a32); q.slab(.13, .2, -.06, .09, .05, .075, 0x9a5826); q.disc(.02, -.07, .085, .08, 0xfff3df); q.rect(-.02, -.008, -.12, -.02, .084, 0xd8302a); q.rect(.048, .06, -.12, -.02, .084, 0xd8302a); },
   dart: (q) => { for (const [r, c, d] of [[.25, 0x1a1412, .05], [.215, 0xf6e7c0, .055], [.16, 0x1f8a3a, .06], [.11, 0xf6e7c0, .065], [.055, 0xc0262b, .07]]) q.disc(0, 0, r, d, c, 20); q.poly([[-.012, 0], [.012, -.02], [.17, .13], [.145, .155]], .09, 0xffd24a); q.poly([[.12, .13], [.16, .11], [.27, .2], [.2, .26]], .095, 0xb59ad6); },
@@ -703,7 +684,7 @@ const KEEPS = {
 };
 /* where each keepsake hangs along the wall: over its stool's place in the row, north to south */
 export const keepAt = (map, i) => { const a = 12.35, b = map.counter.y0 + 0.75; return a - (a - b) * i / 7; };
-/* `mem` is { keeps: [regular ids], coasters: [colours or null, one a coaster there is] }; `only` builds one keepsake alone */
+/* (WHY.md) */
 export function buildMemory(map, cfg, mem, only) {
   const B = new Prop(1200), X0 = W(-0.2), group = new THREE.Group(), ids = Object.keys(cfg.regulars.list);
   const pen = (y, v0, k = 1) => {
@@ -723,13 +704,13 @@ export function buildMemory(map, cfg, mem, only) {
   for (const id of mem.keeps) {
     if (only && only !== id) continue;
     const q = pen(keepAt(map, ids.indexOf(id)), 2.96, 1.24), r = cfg.regulars.list[id];
-    /* a frame with a bevel and a gilt slip, a felt mount, its brass plate engraved, hung by a wire from a nail */
+    /* (WHY.md) */
     q.slab(-0.37, 0.37, -0.34, 0.34, 0, 0.045, 0x3a2014); q.bevel(0.37, 0.34, 0.045, 0.335, 0.305, 0.058, 0x7a4a2a); q.bevel(0.335, 0.305, 0.058, 0.32, 0.29, 0.04, 0xc99a4a); q.rect(-0.32, 0.32, -0.29, 0.29, 0.04, 0x5a3a26); q.rect(-0.3, 0.3, -0.27, 0.27, 0.042, 0x6b4630);
     q.rect(-0.1, 0.1, -0.268, -0.222, 0.046, 0xd8b24a); q.rect(-0.07, 0.07, -0.25, -0.242, 0.048, 0x7a5a18); for (const s of [-1, 1]) q.poly([[s * 0.24, 0.34], [s * 0.24 + 0.012, 0.34], [0.006, 0.425], [-0.006, 0.425]], 0.02, 0xb8bec4); q.disc(0, 0.425, 0.016, 0.03, 0xffd070, 6);
     KEEPS[r.keep.id](q);
   }
   if (!only && mem.coasters.some(c => c)) {
-    /* the board: cork in a wood frame, a place for every coaster there is, the ones you have in their colours */
+    /* (WHY.md) */
     const q = pen(13.68, 2.42), n = mem.coasters.length, cols = 7, rows = Math.ceil(n / cols), cw = 0.158, ch = 0.158, w = cols * cw / 2 + 0.04, h = rows * ch / 2 + 0.04;
     q.slab(-w - 0.07, w + 0.07, -h - 0.07, h + 0.07, 0, 0.055, 0x3a2014); q.bevel(w + 0.07, h + 0.07, 0.055, w + 0.03, h + 0.03, 0.068, 0x7a4a2a); q.bevel(w + 0.03, h + 0.03, 0.068, w, h, 0.0555, 0x5a3420); q.rect(-w, w, -h, h, 0.056, 0xb98a56);
     for (let k = 0; k < 40; k++) { const u = ((k * 53) % 97 / 97 - 0.5) * w * 1.94, v = ((k * 31) % 89 / 89 - 0.5) * h * 1.94; q.rect(u, u + 0.012, v, v + 0.012, 0.0575, k % 2 ? 0x9a6f40 : 0xd0a26a); }   // the cork's own flecks
