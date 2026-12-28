@@ -9663,15 +9663,26 @@ function walkPace(w, ms, swap){ if (CAMT.hold || document.hidden || !(ms > 0) ||
 /* WHICH BUILD THIS IS. A tester is never left guessing: the panel says the build and which way the walk was made ("kit", "old", or "above")
    with the reason when it is not the kit. walk-build.json holds the same number and is never cached: a page that is behind it drops the
    kept page (golf/sw.js) and loads again, once. Bump both together: check-putt-walk.mjs holds them to each other. */
-var WALK_BUILD = '6.0', WALK_NEWER = '', WALK_LOST = 0;
+var WALK_BUILD = '7.0', WALK_NEWER = '', WALK_LOST = 0;
 // the page itself may be the old one while this file is the new one (a kept page asks for old addresses and the host answers with new files)
 function walkFiles(F){ for (var k in F || {}) if (!document.querySelector('script[src*="putt/' + k + '?v=' + F[k] + '"]')) return false; return true; }
 function walkFresh(){ try{ fetch('putt/walk-build.json?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if (!j || !j.build || (j.build === WALK_BUILD && walkFiles(j.files))) return; WALK_NEWER = String(j.build); if (sessionStorage.getItem('ppt_walk_got') === WALK_NEWER) return; sessionStorage.setItem('ppt_walk_got', WALK_NEWER);
     var go = function(){ location.reload(); }; if (!window.caches) return go(); caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.open(k).then(function(c){ return c.delete('./index.html'); }); })); }).then(go, go); }).catch(function(){}); }catch(e){} }
 if (WALKT.on) walkFresh();
 function walkStamp(){ var b = S && S.trailCtl && S.trailCtl.built ? S.trailCtl.built() : { by:'above', why:'' }, C = window.RTT_PUTT_CAM, why = b.why; if (b.by === 'above' && (WALKT.m || WALK_LOST)) why = camLS(WALK_SLOW) ? 'slow device, ' + camLS(WALK_SLOW) + ' fps' : !C ? 'cam3d.js not on this page' : C.why ? C.why() : ''; return { t:'build ' + WALK_BUILD + ' · ' + b.by + (WALK_NEWER ? ' · old page, ' + WALK_NEWER + ' is out: close the tab and open it again' : ''), why:why }; }
+/* THE WALK'S MODELS come down only for whoever has the test on: nobody else's page asks for them. In order, one behind the other. A walk
+   opened before they are here waits for them (a few seconds at most, then it is made the old way and the panel says so). */
+var WALK_LOAD = { n:0, t:0 };
+function late(u){ if (typeof document === 'undefined') return; WALK_LOAD.n++; WALK_LOAD.t = WALK_LOAD.t || Date.now(); var s = document.createElement('script'), done = function(){ WALK_LOAD.n--; }; s.src = 'putt/' + u.slice(2); s.async = false; s.onload = done; s.onerror = done; document.head.appendChild(s); }
+if (WALKT.on){
+  late('./kit3d.js?v=6');
+  late('./kitw1.js?v=2');
+  late('./kitw2.js?v=1');
+  late('./fig3d.js?v=2');
+}
 function walk3(sp){ return !!(WALKT.on && WALKT.m && !camLS(WALK_SLOW) && window.RTT_PUTT_CAM && window.RTT_PUTT_CAM.scene && window.RTT_PUTT_CAM.ok()); }
-function trailSlices(P){ return walk3(P.spec) ? window.RTT_PUTT_TRAIL.slices3(P, { me:S && S.host && S.host.golferLook ? S.host.golferLook() : null }) : window.RTT_PUTT_TRAIL.slices(P); }
+function trailSlices(P){ if (!walk3(P.spec)) return window.RTT_PUTT_TRAIL.slices(P); var go = null; return function(ms){ if (WALK_LOAD.n > 0 && Date.now() - WALK_LOAD.t < 15000) return null; go = go || slices9(P); return go(ms); }; }
+function slices9(P){ return walk3(P.spec) ? window.RTT_PUTT_TRAIL.slices3(P, { me:S && S.host && S.host.golferLook ? S.host.golferLook() : null }) : window.RTT_PUTT_TRAIL.slices(P); }
 if (WALKT.on && WALKT.to) (function wait(n){ if (n > 200) return; if (window.RTT_PUTT_CAM && window.RTT_PUTT_LAND && window.RTT_G3D && typeof window.openPutt === 'function' && document.readyState === 'complete'){ setTimeout(function(){ if (!S) window.openPutt(); if (S){ S.walkTry = true; openTrail('main', Math.max(1, Math.min(TOURS.main.levels.length, WALKT.to)) - 1); } }, 1200); return; } setTimeout(function(){ wait(n + 1); }, 100); })(0);
 function walkBar(box, again){ if (!WALKT.bar) return; var o = el('<div class="pt-cam" role="group" aria-label="Camera" style="position:absolute;left:10px;top:50%;z-index:3;display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:12px;background:rgba(8,24,16,.82);font:800 12px system-ui,sans-serif">' + [['b', 'Behind'], ['', 'Today']].map(function(q){ var on = (camLS(WALK_SLOW) ? '' : WALKT.m) === q[0]; return '<button data-w="' + q[0] + '" aria-pressed="' + on + '" style="min-width:64px;height:40px;border:0;border-radius:9px;cursor:pointer;font:inherit;color:' + (on ? '#2a1c05' : '#fff8e6') + ';background:' + (on ? '#ffd36a' : 'transparent') + '">' + q[1] + '</button>'; }).join('') + '<span data-fps style="text-align:center;padding:3px 0 0;font-size:11px;color:#b8d8c4"></span><span data-build style="text-align:center;padding:0 2px 3px;font-size:10px;max-width:92px;color:#b8d8c4"></span></div>');
   function stamp(){ var q = walkStamp(), e = o.querySelector('[data-build]'), t = q.t + (q.why ? '. ' + q.why : ''); if (e.textContent === t) return; e.textContent = t; e.style.color = q.why ? '#ffd36a' : '#b8d8c4'; if (q.why && !/yet$/.test(q.why)) try{ console.warn('putt walk:', t); S.host.track && S.host.track('putt_walk_kit', { why:t.slice(0, 90) }); }catch(_){} } setTimeout(stamp, 60); box.appendChild(o);

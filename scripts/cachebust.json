@@ -3171,8 +3171,8 @@
       "sha": "260c8dc0bc33a527"
     },
     "putt/putt.js": {
-      "v": "164",
-      "sha": "a305a0713d081730"
+      "v": "165",
+      "sha": "3d9d2d7cffbf31af"
     },
     "putt/land.js": {
       "v": "37",
@@ -3183,20 +3183,8 @@
       "sha": "abcf8dec4cc4e243"
     },
     "putt/cam3d.js": {
-      "v": "10",
-      "sha": "b1461a3dd8661d3b"
-    },
-    "putt/kit3d.js": {
-      "v": "5",
-      "sha": "6e5be332665127e2"
-    },
-    "putt/kitw1.js": {
-      "v": "1",
-      "sha": "a7d65727c1be2244"
-    },
-    "putt/fig3d.js": {
-      "v": "1",
-      "sha": "1bd5abfe0bfb6d8b"
+      "v": "11",
+      "sha": "af876d911caae91b"
     },
     "putt/trip3d.js": {
       "v": "22",
@@ -3335,8 +3323,8 @@
       "sha": "ada21cf4617ec17e"
     },
     "putt/trail.js": {
-      "v": "87",
-      "sha": "c4450ae86ba656b2"
+      "v": "88",
+      "sha": "fbaf68660b8016cc"
     },
     "putt/mapland.js": {
       "v": "29",
@@ -4153,6 +4141,24 @@
     "sound.js": {
       "v": "1",
       "sha": "f82dea30ef804439"
+    }
+  },
+  "golf/putt/putt.js": {
+    "kit3d.js": {
+      "v": "6",
+      "sha": "e7feeb0610d4da3d"
+    },
+    "kitw1.js": {
+      "v": "2",
+      "sha": "6452da20c65fbae3"
+    },
+    "kitw2.js": {
+      "v": "1",
+      "sha": "469066a509d10bdf"
+    },
+    "fig3d.js": {
+      "v": "2",
+      "sha": "160472f6e27b856a"
     }
   },
   "mythiball/proto3d/main.js": {
