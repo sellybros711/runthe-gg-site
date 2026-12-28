@@ -306,7 +306,7 @@ darts", "Tables need to be cleaned and glasses need to be collected but you shou
   before there was one and is played on 1, on the page and on the server. `CONFIG.before` holds the numbers that changed, `cfgFor` puts them back, `S.rules`
   is unset on an old night. `bar/test/old-nights.json` was played by the old game: `rules.test.mjs` wants every one the same to the checksum. RULES 3 (2026-12-25) are
   a price for each drink, held the same way by `old-nights2.json` and `menu.test.mjs`. A change to what a night does needs the next number and this again. Never change
-  what 1 to 5 does to a night already played. RULES 4 and 5 are Originals (`old-nights3.json`, `lab.test.mjs`). `begin` in `main.js` puts a night not begun yet on today's rules.
+  what 1 to 6 does to a night already played. RULES 4, 5 and 6 are Originals (`old-nights3.json` and `lab.test.mjs`, `old-nights4.json` and `fame.test.mjs`). `begin` in `main.js` puts a night not begun yet on today's rules.
 - COUNTER SERVICE. A guest keeps `seat` all visit and may be away from it: `place` at the bar or the food window (`placesOf` in `map.js`), `spot` at something
   to do (`funSpots`). A stool orders from the stool. A table sends ONE up for a `round`. `standAt` is the only place that says where you serve somebody.
 - ONE TAP IS WHATEVER COMES NEXT with that guest (`meet`): take it, go and pour it, hand it over. A single drink is walked over by itself when it is poured.
@@ -760,22 +760,31 @@ draws it, the rules are in `sim.js` ("THE MENU'S OWN HAND"), the numbers `CONFIG
 ## Originals: a drink a pub made up
 
 The owner approved the design on 2026-12-25 (drinks you create, in stages, cocktails first). Stage 1 is a cocktail of your own, start to finish. `lab.js` has the rules,
-`labpage.js` draws it, the numbers a player reads are `CONFIG.originals`, `bar/test/lab.test.mjs` and `bar/test/originals.mjs` hold it. Keep true:
+`labpage.js` draws it, the numbers a player reads are `CONFIG.originals`, `bar/test/lab.test.mjs`, `fame.test.mjs` and `originals.mjs` hold it. Stage 2 is the ladder of fame. Keep true:
 
 - AN ORIGINAL IS A ROW in the night's OWN copy of `drinks` (`cfgFor(cfg, rules, bar)`), marked `own`. Never in the shared `CONFIG`: the server plays many pubs in one process.
 - IT IS NEVER IN `layout.menu`. An older page would find a drink it has never heard of and stop. It is in `layout.house`, laid over the line by `layHouse` (`map.js`).
 - `lab.js` IS RULES, one file for the page and the server, plugged into `sim.js` (`plugLab`), which lends it what it needs. It imports nothing. The server plugs it in as it starts.
 - A PUB WITH A `lab` NEVER BEGINS A NIGHT WITHOUT IT. The page waits (`needLab`) wherever a pub comes in, and for a kept night with a `create` in it. `cfgFor` throws if somebody forgets.
 - RULES. A night on 3 or below ignores `lab` and `layout.house` whole, and carries both through. 4 was a few days of the ground alone: one pours and nothing else. 5 is stage 1. A pub
-  with no `lab` plays the same night on all three. The next stage that changes a night takes 6.
+  with no `lab` plays the same night on all of them. 6 is stage 2, the ladder: what 4 and 5 had instead is `originals.before`, put back by `cfgFor`. The next stage that changes a night takes 7.
 - THE COMMANDS are `create`, `advise`, `launch` (named again once, before the critics), `scrap`, and the menu's own `menu`, `mark`, `marks`, `star`. `dub` never takes one.
 - THE WORK HAS ITS OWN DICE (`S.lw`), from the pub, the night and the drink. A night with a project is the same night to the dollar. Only the call rate rolls the night's dice.
 - THREE NIGHTS, two small questions, and no answer is a fine answer. No idea is ever lost: what is left at last call lands then.
 - THE TABLES NEVER CHANGE AND ARE THE SAME IN EVERY PUB. An odd mix is said before money moves, and is a real choice (Taste down, Twist up). No dice decide a word.
 - THE FOUR CRITICS judge the first four glasses of it handed over on launch night (stage 4 brings them in). A low line is about the glass, never about the player. Every score says why.
-- ONE OF YOUR OWN ON THE MENU (`originals.menu`), in the rules and on the page. It is listed under Originals, never twice. It is named where it is made: the menu never offers to.
+- UP TO FOUR OF YOUR OWN ON THE MENU (`originals.menu`, and `menuBy` a chapter: 1, 1, 2, 3, 4), in the rules (`capOf`) and on the page. Each is listed under Originals, never twice. It is
+  named where it is made: the menu never offers to.
 - A PRICE OVER THE LISTED ONE COOLS THE CALL (the owner, 2026-12-25): fewer ask for it by name, by `originals.priceCools` times the sum every other order goes by. 1 makes the listed price, or a
   little over, the sensible spot. At 0 the dearest price was always the best one. Moving it means measuring that again. Asking less than listed brings nobody extra by name.
+- THE LADDER (`originals.fame`, the owner's four rungs): Neighborhood favorite, Best in the city, State pick, Nationally recognized. A rung asks for the critics' total, how many sold, perfect
+  pours by YOU, nights on the menu, and high up no critic under a number. `asksOf` is the only list of them: the rules climb by it and the page prints it. One rung a night, never lost.
+- A STATE PICK is named every 7 nights and a national one every 28, one drink each, the best score. A spirit wins the top once, so there are seven to win and seven plates.
+- FAME IS PEOPLE ASKING FOR IT BY NAME, all of a pub's together under `fame.most`, and one roll an order. It eases after three weeks, to half. THE MONEY IS THE OWNER'S: about 9% more a night with two
+  national drinks, four of them never over 12%, and four with no rung about level with four classics. Moving `call`, `price` or `most` means measuring that again (WHY.md, "Word gets around").
+- THE LISTED PRICE OF A DRINK MADE SINCE STAGE 2 (`w`) GOES BY ITS RUNG, not its score. One from stage 1 keeps the price its score gave it. Nobody's price fell.
+- THE NEVER-OUT LANTERN (`lantern.js`) is the top rung in the room: drawing only, its own late file, no light of its own (a lamp more is a new shader for the whole room), two draw calls. A pub that has
+  won has the file before the first look (`lampIn` in `main.js`), so it never pops in. The night it wins it stays down until the night card has gone (`ui.lamp`), then drops onto its hook and lights.
 - WHAT YOU DESIGNED IS WHAT YOU POUR: the draft is seen in the pour's own set (`ui.mix`), with the same colour and the same garnish (`TRIM` in `pov.js`). A new garnish is a shape there and a row
   in `GARNISH`. No shader is made on the way in.
 - The page's own table of drinks gets tonight's rows and a mixed colour (`showOwn` in `main.js`), cleared before the rules read it. No rule reads those.

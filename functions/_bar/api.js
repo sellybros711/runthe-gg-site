@@ -107,8 +107,17 @@ function labClaim(b, cfg) {
     const d = { ...o }, n = cleanName(d.nm, cfg.prices.nameMax).trim(); d.nm = n && nameOk(d.nm) ? n : 'Original';
     if (d.c !== undefined && !LAB.totalOf(d)) delete d.c;
     if (d.sold !== undefined) d.sold = top(d.sold, nights * LAB.SOLD_MOST); if (d.pf !== undefined) d.pf = top(d.pf, d.sold | 0);
+    if (d.on !== undefined) d.on = top(d.on, nights); if (d.fa !== undefined) d.fa = top(d.fa, nights);
     return d;
   }) };
+  /* the rungs it climbed: worked out again from the score, the pours and the nights, one drink a list. No more of the top one than there have been lists */
+  const won = {}, lists = [0, 1, 2, 3, 4].map(k => (k > 2 ? Math.floor(nights / cfg.originals.fame.rungs[k - 1][5]) : LAB.KEEP));
+  const said = new Map(b.lab.d.filter(d => d.f !== undefined).map(d => [d, top(d.f, 4)])); for (const d of said.keys()) d.f = 0;
+  for (const d of [...said.keys()].sort((x, y) => LAB.totalOf(y) - LAB.totalOf(x))) {
+    let k = 0;
+    while (k < said.get(d) && (won[k + 1] | 0) < lists[k + 1] && LAB.asksOf(cfg, b.lab, d, k + 1).every(a => a[1] >= a[2])) { d.f = ++k; won[k] = (won[k] | 0) + 1; }
+    if (!k) { delete d.f; delete d.fa; }
+  }
   /* what it is working on: no more points than its nights could have given */
   const p = b.lab.p; if (p) { p.n = top(p.n, cfg.originals.nights); if (Array.isArray(p.x)) p.x = p.x.map(v => top(v, p.n * LAB.NIGHT_MOST)); }
   return true;

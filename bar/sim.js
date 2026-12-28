@@ -69,7 +69,7 @@ export function cfgFor(cfgIn, rules, bar) {
   if (rules > 3 && bar && bar.lab) {
     if (!LAB) throw new Error('lab.js first: this pub has drinks of its own');
     const drinks = {}; for (const d in cfg.drinks) if (!cfg.drinks[d].own) drinks[d] = cfg.drinks[d];
-    return { ...cfg, base: cfg, drinks: Object.assign(drinks, LAB.rows(cfg, bar.lab)) };
+    const own = rules > 5 ? cfg : { ...cfg, originals: { ...cfg.originals, ...cfg.originals.before } }; return { ...own, base: cfg, drinks: Object.assign(drinks, LAB.rows(own, bar.lab)) };
   }
   if (rules !== 1 || !cfg.before) return cfg;
   let o = olds.get(cfg); if (o) return o;
@@ -146,7 +146,7 @@ export function upgradeBar(bar, cfg) {
   if (!b.lab || typeof b.lab !== 'object' || Array.isArray(b.lab)) delete b.lab; else if (LAB) b.lab = LAB.tidy(b.lab);
   if (!b.layout.house || typeof b.layout.house !== 'object' || Array.isArray(b.layout.house)) delete b.layout.house;
   /* (WHY.md) */
-  { const pr = {}; if (b.prices && typeof b.prices === 'object') for (const g in cfg.prices.groups) if (cfg.prices.levels[b.prices[g]] && b.prices[g] !== 'fair') pr[g] = b.prices[g]; b.prices = pr; b.layout.board = tidyBoard(LAB && b.lab ? cfgFor(cfg, 4, b) : cfg, b.layout.board, pr); }
+  { const pr = {}; if (b.prices && typeof b.prices === 'object') for (const g in cfg.prices.groups) if (cfg.prices.levels[b.prices[g]] && b.prices[g] !== 'fair') pr[g] = b.prices[g]; b.prices = pr; b.layout.board = tidyBoard(LAB && b.lab ? cfgFor(cfg, cfg.rules, b) : cfg, b.layout.board, pr); }
   if (typeof b.pushover !== 'number') b.pushover = 0;
   if (!b.booked || typeof b.booked !== 'object') b.booked = {};
   /* (WHY.md) */
@@ -946,7 +946,7 @@ function chooseWant(S, ctx, p) {
   if (p.usual) return p.usual;
   if (p.cast) { const d = castDrink(S, ctx, p); if (d) return d; }
   /* an Original people ask for by name */
-  if (S.call && rngNext(S) < LAB.callOf(S, ctx.cfg, p.kind)) return S.call.id;
+  if (S.call) { const d = LAB.asked(S, ctx.cfg, p.kind, rngNext(S)); if (d) return d; }
   /* WHAT KIND OF DRINK. (WHY.md) */
   const fams = drinkFamilies(ctx), O = K.orders || {};
   let sum = 0; const w = fams.map(f => { const x = (O[f.fam] || 0) * leanTo(f.drinks); sum += x; return x; });
@@ -2650,7 +2650,7 @@ function apply(S, ctx, c) {
       if (!D || !line || D.line !== line || !lineOpen(cfg, S.built, a)) return false;
       const m = menuOf(cfg, S.layout);
       if (m[a] === b || Object.keys(m).some(k => k !== a && m[k] === b && lineOpen(cfg, S.built, k))) return false;
-      if (D.own && Object.keys(houseOf(cfg, S.layout)).some(k => k !== a)) return false;   // one of your own at a time
+      if (D.own && Object.keys(houseOf(cfg, S.layout)).filter(k => k !== a).length >= LAB.capOf(S, cfg)) return false;
       if (D.unlock && needsOf(cfg, D.unlock, unlockInfo(cfg, S.no, S.built, S.hires, S.layout, S.chapter, S.chap, S.flags)).some(x => !x.ok)) return false;
       const owned = S.layout.stocked || [], fresh = !!D.intro && !owned.includes(b);
       if (fresh && cashNow(S) < D.intro) return false;
@@ -2788,7 +2788,7 @@ function close(S, ctx) {
   const rep = Math.round((S.rep * cfg.stars.repKeep + stars * (1 - cfg.stars.repKeep)) * 100) / 100;
   const r = { no: S.no, day: S.day, event: S.event, brideBonus, take, stock: Math.round(S.stock), rent: S.rent, rivalPull: S.rival ? S.rival.pull : 0, wages: S.wages, lawsuit: S.lawsuit, brawls: S.brawls, kicked: S.kicked, fightsWon: S.fightsWon, fightsLost: S.fightsLost, myDrinks: S.myDrinks, sales: S.sales, tips: S.tips, served: S.served, guests: S.guests, safe: S.safe, gaveUp: S.gaveUp,
     overServed: S.overServed, food: S.food, bestStreak: S.bestStreak, turned: S.turned, waste: S.waste, waters: S.waters, perfect: S.perfect, stars, goal: S.goal, goalMet, bonus, rep, stuck: S.stuck, ticks: S.tick };
-  if (S.lab) { const w = LAB.close(S, ctx); if (w.work || w.cards) r.lab = w; }
+  if (S.lab) { const w = LAB.close(S, ctx); if (w.work || w.cards || w.fame) r.lab = w; }
   if (S.rules) { r.yous = S.yous; r.coins = S.coins || 0; r.cast = S.cast.slice(); }
   if (S.show) r.show = { id: S.show.id, house: S.show.house, wage: S.show.wage || 0, tips: Math.round(S.show.tips || 0), n: S.show.house ? S.act.n : 0, photo: S.show.house ? hung : 0 };
   /* CHEERS: one for the goal, one for each ask met */
