@@ -3171,8 +3171,8 @@
       "sha": "260c8dc0bc33a527"
     },
     "putt/putt.js": {
-      "v": "167",
-      "sha": "8d75cde56c84e9b4"
+      "v": "168",
+      "sha": "d833b274de4a5501"
     },
     "putt/land.js": {
       "v": "37",
@@ -4145,8 +4145,8 @@
   },
   "golf/putt/putt.js": {
     "kit3d.js": {
-      "v": "7",
-      "sha": "aca6524216829afd"
+      "v": "8",
+      "sha": "4d539a6d98a7367a"
     },
     "kitw1.js": {
       "v": "2",
@@ -4163,6 +4163,10 @@
     "kitw4.js": {
       "v": "1",
       "sha": "59573a341efd7cae"
+    },
+    "kitw5.js": {
+      "v": "1",
+      "sha": "1f08702825196b17"
     },
     "fig3d.js": {
       "v": "2",
