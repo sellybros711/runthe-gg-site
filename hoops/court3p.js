@@ -542,11 +542,19 @@ function make(cv, colours){
 
   /* ── things that stand on it, drawn far to near ── */
   /* mesh: 1 lets half of what is behind him through, a pixel in two, and 2 three
-     quarters of it, for a man so near the camera that he is most of the picture */
-  function blit(s, x, y, mesh){
+     quarters of it, for a man so near the camera that he is most of the picture.
+     under: a man already drawn (what man() gave). He is only let through where he is
+     standing, and the one in front is solid everywhere else: there is something in
+     how that one stands that you have to see */
+  function blit(s, x, y, mesh, under){
     x = Math.round(x) - Math.round(s.ax); y = Math.round(y) - Math.round(s.ay);
     var j0 = Math.max(0, -y), j1 = Math.min(s.h, H - y), i0 = Math.max(0, -x), i1 = Math.min(s.w, W - x), d = s.d;
     if (!mesh) { for (var j2 = j0; j2 < j1; j2++) { var p2 = (y + j2) * W + x + i0, q2 = j2 * s.w + i0, e2 = j2 * s.w + i1; for (; q2 < e2; q2++, p2++) { var c2 = d[q2]; if (c2) buf[p2] = c2; } } return; }
+    if (under) {
+      var U2 = under.art, ux = x - Math.round(under.x) + Math.round(U2.ax), uy = y - Math.round(under.fy) + Math.round(U2.ay);
+      for (var j3 = j0; j3 < j1; j3++) for (var i3 = i0, p3 = (y + j3) * W + x + i0, q3 = j3 * s.w + i0; i3 < i1; i3++, p3++, q3++) { var c3 = d[q3], a3 = i3 + ux, b3 = j3 + uy; if (c3 && !((i3 + j3 + x + y) & 1 && a3 >= 0 && b3 >= 0 && a3 < U2.w && b3 < U2.h && U2.d[b3 * U2.w + a3])) buf[p3] = c3; }
+      return;
+    }
     for (var j = j0; j < j1; j++) { var p = (y + j) * W + x + i0, q = j * s.w + i0; for (var i = i0; i < i1; i++, p++, q++) { var c = d[q]; if (c && !(mesh && (mesh === 2 ? !((i + x) & 1) || (j + y) & 1 : (i + j + x + y) & 1))) buf[p] = c; } }
   }
   /* a man at a spot, z feet off it, facing a way (the camera's own angles: 0
@@ -583,7 +591,7 @@ function make(cv, colours){
     /* a hand of his (2 is between them), as a spot in the building: across from
        him and up, at his own distance. in is whether his body is in front of it. */
     m.hand = function(sd){ var q = sd === 2 ? [(a.rh[0] + a.lh[0]) / 2, (a.rh[1] + a.lh[1]) / 2, (a.rh[2] + a.lh[2]) / 2] : sd < 0 ? a.lh : a.rh, across = q[0] / p.s; return { x: x + D.rx * across, y: y + D.ry * across, z: (z || 0) - q[1] / p.s, behind: q[2] < -1.2 * p.s * big * 0.1 }; };
-    list.push({ d: p.d, go: function(){ blit(a, p.x, fy, m.mesh); } });
+    list.push({ d: p.d, go: function(){ blit(a, p.x, fy, m.mesh, m.under); } });
     return m;
   }
   /* the ball: by is how much nearer than its spot it is drawn (a hand's ball is
