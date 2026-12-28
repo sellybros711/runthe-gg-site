@@ -481,9 +481,11 @@ var MOVE_WORD = { cross: 'Crossover', spin: 'Spin move', hesi: 'Hesitation', ste
 /* WHY IT DID NOT WORK, in the fewest words: the move against what he was doing */
 var WRONG = { cross: { reach: 'His hand was out', lean: 'Into his lean' }, stepback: { reach: 'He came with you' }, spin: { back: 'He waited on it' }, hesi: { lean: 'He was already going' }, drop: { lean: 'Wrong shoulder', back: 'He gave ground' }, fake: { lean: 'He never looked' } };
 var COVER_WORD = { drop: 'Their big drops back', under: 'He goes under it', show: 'Their big shows', chase: 'He fights over it', double: 'They send two' };
-/* THE SCREEN ON YOU: how you went round it, and whether that was what he wanted */
-var WAY = { over: ['Over it. He wanted the jumper', 'Over it. He turns the corner'], under: ['Under it. The rim is shut', 'Under it. He pulls up'] };
-var WANTS = { shot: 'He wants the jumper', rim: 'He wants the rim' };
+/* THE SCREEN ON YOU: how you went round it, and what he was after. It is said once
+   you have gone, so the next one can be read: before that it is in how he carries
+   the ball (carryOf) and nowhere in words. The owner's call, 2026-12-28, asked if
+   the callout should tell you or you should have to work it out: "Work it out". */
+var WAY = { over: ['Over it. He wanted the jumper', 'Over it. He wanted the rim'], under: ['Under it. He wanted the rim', 'Under it. He wanted the jumper'] };
 /* the pass you went for: what you read, then where you were */
 function laneWord(e){
   if (e.early) return { fake: 'Bit on the fake', cheat: 'He saw you leaning', guess: 'He never threw it' }[e.how];
@@ -808,13 +810,14 @@ function play(host, o){
     row('Sprint', d ? 'Hold Shift' : 'Tap the stick twice and hold', 'It runs out. Tired legs shrink the green.');
     if (DEFM) {
       row(SHOOT_WORD, d ? 'Space' : SHOOT_WORD, kind === 'block' ? 'Leave your feet as he goes up. Not when he stops short.' : 'Jump as he lets it go. Not on the fake.');
-      if (kind === 'stop') { row('Screens', d ? 'Your feet' : 'Your stick', 'Go in front of it to take away the jumper. Go behind it to take away the rim. Stay put and you switch.'); row('Box out', d ? 'Space again' : 'Same button', 'The shot is up. Get a body on somebody.'); row('Double', d ? 'Q' : 'Double', 'A teammate comes. Somebody is left open.'); }
+      if (kind === 'stop') { row('Screens', d ? 'Your feet' : 'Your stick', 'Go in front of it to take away the jumper. Go behind it to take away the rim. Stay put and you switch.'); row('What he wants', 'Watch his body', 'Standing tall with a slow, high dribble? The jumper. Down low with a shoulder dropped? The rim.'); row('Box out', d ? 'Space again' : 'Same button', 'The shot is up. Get a body on somebody.'); row('Double', d ? 'Q' : 'Double', 'A teammate comes. Somebody is left open.'); }
       if (kind === 'steal') row('The lane', 'On the floor', 'Green, you can reach it. Red, he sees you. Back up.');
       if (kind === 'block') row('The arrow', 'Over his head', 'The side he is going to finish on. Two bars, he stops.');
       if (kind === 'block') row('His ring', 'On the floor', 'Green, he is in reach. Orange, get closer.');
       if (kind !== 'block') row('Steal', d ? 'J' : 'Steal', kind === 'steal' ? 'He steps before a real pass. A fake is all arms. Wait on one over the top.' : 'Go when the ! is up. Miss and he is gone.');
     } else {
       row('Shoot', d ? 'Hold Space' : 'Hold Shoot', 'Let go in the gold. Open and rested makes it bigger.');
+      if (st.set.run) row('The big', 'In the lane', 'He waits there. He leans to one side. Go around the other one, pull up, or find a man running with you.');
       row('At the rim', d ? 'Hold Space on a drive' : 'Hold Shoot on a drive', 'Push up to go through him. Push to a side to go around.');
       ['left', 'up', 'down', 'mid'].forEach(function(k){ var id = PADS && PADS[k]; if (!id) return; row(P.MOVE_NAME[id], d ? PKEY[id] : { left: 'Flick to a side', up: 'Flick up', down: 'Flick down', mid: 'Tap the middle' }[k], 'When ' + P.BEATS[id].beats.map(function(b){ return SEES[b]; }).join(', or ') + '.'); });
       row('Pass', d ? 'J, K lob, L bounce' : 'Tap. Flick up or down', 'Lob it over the top. Bounce it past a hand. Press again to get it back.');
@@ -878,8 +881,8 @@ function play(host, o){
         else if (ev.kind === 'stayed') feedback('A fake. You stayed home', 'g');
         else if (ev.kind === 'seen') feedback('He sees you. Back up', 'b');
         else if (ev.kind === 'sit') { feedback('Going on his step', 'g'); IN.reach = 0.5; SND().cue('squeak'); }
-        /* a screen is coming: which side, and what the man with the ball wants off it */
-        else if (ev.kind === 'pick') { feedback('Screen ' + (ev.side > 0 ? 'right' : 'left') + '\n' + WANTS[ev.wants], 'p', null, 2100); SND().cue('squeak'); }
+        /* a screen is coming, and which side. What he wants off it is yours to see */
+        else if (ev.kind === 'pick') { feedback('Screen ' + (ev.side > 0 ? 'right' : 'left'), 'p', null, 1400); SND().cue('squeak'); }
         else if (ev.kind === 'way') feedback(ev.as === 'switch' ? 'Switch!\nTake their big' : WAY[ev.as][ev.right ? 0 : 1], ev.as === 'switch' ? 'p' : ev.right ? 'g' : 'b', null, 1000);
         else if (ev.kind === 'reject') feedback('You went too soon\nHe goes the other way', 'b', null, 1000);
         else if (ev.kind === 'bodied') { SND().cue('squeak'); if (!REDUCED) KICK = Math.max(KICK, 0.06); }
@@ -1156,7 +1159,7 @@ function play(host, o){
     if (st.ball.fly && st.ball.fly !== animate.f) { animate.f = st.ball.fly; anim.off[st.ball.fly.from].threw = 0.24; anim.off[st.ball.fly.from].how = st.ball.fly.how; }
     IN.reach = Math.max(0, (IN.reach || 0) - dt); LOOKT = Math.max(0, LOOKT - dt);
     /* the dribble, a little quicker on the run */
-    if (live) IN.dribble += dt * (2.15 + (bm ? hyp(bm.vx || 0, bm.vy || 0) : 0) * 0.045);
+    if (live) IN.dribble += dt * (2.15 + (bm ? hyp(bm.vx || 0, bm.vy || 0) : 0) * 0.045) * (PACE[carryOf()] || 1);
   }
   /* a shot is up: for a beat everybody goes to the glass */
   function crashing(){ return !!(out && out.e.kind === 'shot' && (phase === 'result' || phase === 'end') && resT < 0.9); }
@@ -1164,12 +1167,18 @@ function play(host, o){
   function leg(a, n){ return ((Math.floor(a.ph * n) % n) + n) % n; }
   /* down is how far the dribble is to the floor, 0 in the hand, 1 on the boards */
   function bounce(){ var u = IN.dribble % 1; return 1 - Math.abs(1 - 2 * u); }
-  function dribbling(a, slow){
+  function dribbling(a, as){
     var hn = a.hand < 0 ? '-' : '', b = bounce();
-    if (a.sp > 3.5 && !slow) return 'drun' + leg(a, 6) + (b < 0.4 ? 'u' : 'd') + hn;
-    var u = IN.dribble % 1; return 'dribble' + (u < 0.14 || u > 0.9 ? 0 : u < 0.32 ? 1 : u < 0.66 ? 2 : 3) + hn;
+    if (a.sp > 3.5 && !as) return 'drun' + leg(a, 6) + (b < 0.4 ? 'u' : 'd') + hn;
+    var u = IN.dribble % 1; return (as || 'dribble') + (u < 0.14 || u > 0.9 ? 0 : u < 0.32 ? 1 : u < 0.66 ? 2 : 3) + hn;
   }
   /* calling the big up: the dribble goes on, the other arm goes up */
+  /* WHAT THE MAN COMING OFF THE SCREEN IS AFTER is in how he carries it, from the
+     moment the big is on his way until he goes: stood up tall with a slow, high
+     dribble he wants the jumper, down over a quick, low one he wants the rim. It is
+     always the truth. '' is his plain dribble. */
+  function carryOf(){ var p = st.pick; return DEFM && phase === 'play' && p && st.ball.at === 0 && !st.shot && !(st.ai && st.ai.tell) && (p.phase === 'come' || p.phase === 'set') ? (p.wants === 'shot' ? 'tall' : 'low') : ''; }
+  var PACE = { tall: 0.74, low: 1.42 };
   function calling(a){ var hn = a.hand < 0 ? '-' : '', u = IN.dribble % 1; return a.sp > 3.5 ? 'crun' + leg(a, 6) + (bounce() < 0.4 ? 'u' : 'd') + hn : 'call' + (u < 0.14 || u > 0.9 ? 0 : u < 0.32 ? 1 : u < 0.66 ? 2 : 3) + hn; }
   function moving(a){ return (a.sp > 7 ? 'run' : 'jog') + leg(a, 6); }
   function poseOf(side, i){
@@ -1226,7 +1235,7 @@ function play(host, o){
       }
       if (i === 0 && st.backing && phase === 'play') return 'back' + (Math.floor(IN.dribble * 2) % 2);
       if (i === 0 && a.call > 0 && st.ball.at === 0 && !st.ball.fly) return calling(a);
-      if (st.ball.at === i && !st.ball.fly) return i === 0 || DEFM ? dribbling(a) : 'ball';
+      if (st.ball.at === i && !st.ball.fly) return i === 0 || DEFM ? dribbling(a, i === 0 ? carryOf() : '') : 'ball';
       if (lobTo(i) > 0) return 'oop0';
       if (st.ball.fly && st.ball.fly.to === i) return a.sp > 6 && st.ball.fly.dur - st.ball.fly.t > 0.3 ? moving(a) : st.ball.fly.how === 'lob' ? 'oop0' : 'pass0';
       if (crashing()) return run;
@@ -1336,6 +1345,22 @@ function play(host, o){
     WIDE = { key: key, w: Ly, c: c, at: list.map(function(m){ return [m.x, m.y]; }) };
     return c;
   }
+  /* THE PASSING LANE HAS A PLACE OF ITS OWN TO STAND (the owner's call, 2026-12-28,
+     asked for a closer camera on a phone that is still behind the ball: "yes"). The
+     two men camera stood off the lane and turned to the rim, which put the passer,
+     the lane and you in a strip across the middle of a phone, and your man off the
+     side of it. This one is over the passer's shoulder, turned along the lane: him
+     close, then the lane going away from you to your man, and the glass past them.
+     It is worked out from where they start and holds still until somebody has the
+     ball, so nobody changes size but by walking. A desk is wide enough to look
+     across the lane, so there it stands round the other way, with your man in it. */
+  var LANECAM = { phone: { x: -8.1, y: 43.1, yaw: 0.55, h: 10.5, wide: 1.0, big: 1.24, slide: -0.013 }, desk: { x: 10, y: 38, yaw: -0.3, h: 10.5, wide: 0.33, big: 1.06, slide: 0 } };
+  function laneCam(){
+    var q = LANECAM[Ly.desk ? 'desk' : 'phone'], s = st.sideX, a = st.home[0], b = st.home[1], c = { x: q.x * s, y: q.y, h: q.h, yaw: q.yaw * s, f: Math.min(Ly.man * W3.DIST / 6.6, Ly.w * q.wide), hy: 0, cx: Ly.w * (0.5 + q.slide * s), w: Ly.w, big: q.big };
+    /* (room for him to drift two feet nearer and still have his feet over the controls) */
+    c.hy = Ly.feet - 2 - Math.max(W3.project(c, a.x, a.y + 2, 0).y, W3.project(c, b.x, b.y + 2, 0).y);
+    return c;
+  }
   function wanted(men, dt){
     var by = {}; men.forEach(function(m){ by[m.side + m.i] = m; });
     var me = by[ME], v = { w: Ly.w, man: Ly.man, feet: Ly.feet }, bk = st.ball.at != null ? st.ball.at : st.ball.fly ? st.ball.fly.to : 0, bm = by['off' + bk] || me, half = Ly.w * 0.38, f = Ly.man * W3.DIST / 6.6;
@@ -1350,6 +1375,7 @@ function play(host, o){
     }
     var see = ASKED || smart(dt);
     if (see) { var l = [me], put = function(m){ if (m && l.indexOf(m) < 0) l.push(m); }; put(bm); see.forEach(function(k){ put(by[idOf(k)]); }); return { c: wideShot(l), rate: !ASKED ? 4.5 : CAM && inShot(CAM, l, shape()) ? 6 : 13, me: me }; }
+    if (kind === 'steal' && !st.ai && phase !== 'result' && phase !== 'end') return { c: laneCam(), rate: 6, me: me };
     /* round him far enough that his back is clear and the man on him shows beside
        him, worked out against everybody on the floor. A shot is taken from where
        he was being watched: the view never swings while the meter is up. */
@@ -1365,7 +1391,7 @@ function play(host, o){
     /* and if that does not hold you both, the one that does */
     var two = W3.behind(at.x, at.y, v), b = W3.holds(two, [me, bm], v);
     if (!b || b.x0 < 2 || b.x1 > Ly.w - 2 || b.y1 > Ly.feet + 3) two = wideShot([me, bm]);
-    return { c: two, rate: DEFM ? 6 : 4, me: me };
+    return { c: two, rate: DEFM && kind !== 'steal' ? 6 : 4, me: me };
   }
   /* THE CAMERA LEADS THE DRIBBLE. It used to trail him: going across at a run put
      you on the edge of the picture you were running at, with the floor you had
@@ -1415,6 +1441,7 @@ function play(host, o){
       if (led) carry(w.me, dt, k);
       CAM.yaw = W3.keepRim(CAM);
       /* and you, head to foot, inside the picture and over the controls */
+      if (kind === 'steal' && st.ai && st.ball.at === 1) keepIn(men[1], Ly.feet + 3);
       keepIn(w.me, Ly.feet + 3);
     }
     if (KICK > 0) KICK = Math.max(0, KICK - dt);
@@ -1431,7 +1458,7 @@ function play(host, o){
     var m = /^(run|jog|slide|drun)(\d)([ud]?)(-?)$/.exec(pose), u = IN.dribble % 1;
     if (REDUCED) return pose;
     if (m) { var n = m[1] === 'slide' ? 4 : 6, f = ((a.ph * n) % n + n) % n, b = bounce(); pose = m[1] + m[2] + (Math.floor(f) === +m[2] && f % 1 >= 0.5 ? '.5' : '') + (m[3] && b > 0.28 && b < 0.62 ? 'm' : m[3]) + m[4]; }
-    else if (/^dribble\d/.test(pose)) pose = 'dribble' + (u < 0.06 || u > 0.94 ? '0' : u < 0.18 ? '0.5' : u < 0.3 ? '1' : u < 0.42 ? '1.5' : u < 0.58 ? '2' : u < 0.7 ? '2.5' : u < 0.82 ? '3' : '3.5') + (/-$/.test(pose) ? '-' : '');
+    else if (m = /^(dribble|tall|low)\d/.exec(pose)) pose = m[1] + (u < 0.06 || u > 0.94 ? '0' : u < 0.18 ? '0.5' : u < 0.3 ? '1' : u < 0.42 ? '1.5' : u < 0.58 ? '2' : u < 0.7 ? '2.5' : u < 0.82 ? '3' : '3.5') + (/-$/.test(pose) ? '-' : '');
     /* a shot is held as long as you hold it, so its frames go by the meter */
     else if (IN.holding && a === anim.off[0] && /^shot[012]$/.test(pose)) { var h = IN.pos; pose = h < 0.1 ? 'shot0' : h < 0.25 ? 'shot0>shot1' : h < 0.42 ? 'shot1' : h < 0.6 ? 'shot1>shot2' : 'shot2'; }
     return CM.between(a.fr || (a.fr = {}), pose, performance.now() / 1000);
@@ -1475,9 +1502,9 @@ function play(host, o){
     var turn = TURN++ % men.length; men.slice(turn).concat(men.slice(0, turn)).forEach(function(m){ drawn[m.id] = W.man(m.k, m.pose, m.x, m.y, m.jump, m.face, { big: big, id: m.id, first: m.id === ME }); });
     /* somebody between the camera and you is seen through, a pixel in two, and
        three in four once he is so near that he would cover you whole (never the
-       man you guard: you are reading him) */
+       man you guard: you are reading him, and he is solid but for where you are) */
     var me = drawn[out && phase !== 'play' && drawn[STAR] ? STAR : ME];
-    if (me && marks) men.forEach(function(m){ var d = drawn[m.id]; if (d && d !== me && (d.d < me.d - 0.8 && Math.abs(d.x - me.x) < (d.h + me.h) * 0.27 || out && d.d < me.d * 0.62)) d.mesh = m.id !== ME && !(DEFM && m.side === 'off') && d.d < me.d * 0.86 ? 2 : 1; });
+    if (me && marks) men.forEach(function(m){ var d = drawn[m.id]; if (d && d !== me && (d.d < me.d - 0.8 && Math.abs(d.x - me.x) < (d.h + me.h) * 0.27 || out && d.d < me.d * 0.62)) d.mesh = m.id !== ME && !(DEFM && m.side === 'off') && d.d < me.d * 0.86 ? 2 : 1; if (d && d.mesh === 1 && DEFM && m.side === 'off' && phase === 'play') d.under = me; });
     /* chasing a man down you are on the line from the camera to him: you are seen
        through while you cover him, or there is nothing to read */
     if (DEFM && kind === 'block' && marks && phase === 'play' && me && drawn.off0 && me.d < drawn.off0.d) { var ov = Math.abs(me.x - drawn.off0.x) / me.h; THIN = ov < (THIN ? 0.3 : 0.2); if (THIN) me.mesh = 1; }
@@ -1795,7 +1822,7 @@ function play(host, o){
   var api = { st: st, root: root, stop: stop, phase: function(){ return phase; }, answer: function(){ return ans; }, result: function(){ return res; }, layout: function(){ return Ly; }, view: view, look: look, frame: frameOn, still: still, hide: hide, word: function(t){ root.querySelector('.ps-bug .cx').textContent = t || ''; }, target: target, stick: function(s){ return turned(s); }, clear: function(){ var l = menNow(), m = l.filter(function(q){ return q.id === ME; })[0]; return W3.hidden(CAM, m, l.filter(function(q){ return q !== m; })); }, signs: function(){ return W.signs(); }, painted: function(){ return CM.paints(); }, texPaints: function(){ return W3.made() - MADE0; }, texSlices: function(){ return SLICES; }, texReady: function(){ return !!(W && W.tex().ready); },
     fx: function(){ return { green: FX.green, spawned: FX.spawned, flashed: FX.flashed, word: FX.word, wordAt: FX.wordAt, me: meAt, rise: fbk.classList.contains('rise') }; },
     hold: function(){ return { on: IN.holding, pos: IN.pos, zone: IN.zone, m: IN.M }; },
-    guide: function(on){ if (on != null) guide(on); return HELD; },
+    guide: function(on){ if (on != null) guide(on); return HELD; }, carry: carryOf,
     kits: function(){ return K5.opts; } };
   LIVE = api;
   if (B.rest) B.rest(true);
@@ -1815,7 +1842,7 @@ function warmList(K, DEFM, h){
   var mate = K.mates[1] || K.real, far = [0.34, 0.42, 0.52, 0.62];
   if (DEFM) {
     add(K.me, ST.concat(['block1', 'block2', 'reach']), [4, 3, 5], [0.8]); add(K.def, DR.concat(DRUN), [0, 1, 7], [1]);
-    add(K.def, ['stand', 'ready'].concat(JOG), [4, 3, 5], far); add(mate, ST.concat(RUN.slice(0, 3)), [4, 5, 3], far); add(K.def, ['screen', 'pstep', 'pfake'], [0, 1, 7, 4], [0.8, 1]);
+    add(K.def, ['stand', 'ready'].concat(JOG), [4, 3, 5], far); add(mate, ST.concat(RUN.slice(0, 3)), [4, 5, 3], far); add(K.def, ['screen', 'pstep', 'pfake'], [0, 1, 7, 4], [0.8, 1]); add(K.def, ['tall0', 'tall1', 'tall2', 'tall3', 'low0', 'low1', 'low2', 'low3'], [0, 1, 7], [1]);
   } else {
     add(K.me, DR.concat(DRUN), [0], [1]); add(K.def, ST, [4], [0.8]);
     /* what he shows you is painted before he shows it */
@@ -2002,7 +2029,7 @@ window.RTF_POSS_UI = {
   /* the line under a card's Play it button: what you will be doing */
   how: function(card){ var k = P.kindOf(card); return P.DKINDS && P.DKINDS[k] ? (k === 'block' ? 'One possession. Sprint, then time the block.' : k === 'steal' ? 'One possession. Read the pass. Jump it or stay home.' : 'One possession. Stay in front. Get a hand up. Box out.') : 'One possession. Read your man. Beat him or find somebody.'; },
   /* the checks: the longest things it says over a play on defense */
-  words: function(){ var l = []; for (var k in WAY) l = l.concat(WAY[k]); for (var q in WANTS) l.push('Screen right\n' + WANTS[q]); return l.concat(['You went too soon\nHe goes the other way', 'Switch!\nTake their big', 'A fake. You stayed home', 'He sees you. Back up', 'Going on his step', 'He is slowing down', 'You reached. He is by you']); },
+  words: function(){ var l = []; for (var k in WAY) l = l.concat(WAY[k]); return l.concat(['Screen right', 'Screen left', 'You went too soon\nHe goes the other way', 'Switch!\nTake their big', 'A fake. You stayed home', 'He sees you. Back up', 'Going on his step', 'He is slowing down', 'You reached. He is by you']); },
   /* the checks: a throwaway life and a made-up card, as practice makes them */
   practiceLife: practiceLife, practiceCard: practiceCard,
 };

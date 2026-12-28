@@ -210,6 +210,19 @@ var POSES = {
     POSES['dribble' + i] = P([0, d[2], -2], 24, 5, [14, d[0], d[1]], [-12, 33, 13], [9.5, 0, 0], [-8.5, 0, 5], { ball: 1 });
   });
 })();
+/* WHAT A MAN COMING OFF A SCREEN IS AFTER, in how he carries it (the owner's call,
+   2026-12-28, on whether the court should say it: "Work it out"). One who wants the
+   jumper stands tall, his back straight and the ball up at his hip, his eyes on the rim. One who
+   wants the rim is down over it, a shoulder dropped, the ball at his knee and the
+   other arm out in front of it. */
+(function(){
+  [[46, 5, 31], [39, 7, 30.4], [31, 8, 30.2], [40, 7, 30.6]].forEach(function(d, i){
+    POSES['tall' + i] = P([0, d[2], 0], 3, 0, [15, d[0], d[1]], [-12, 29, 3], [6, 0, 1], [-6, 0, -1], { ball: 1 });
+  });
+  [[25, 9, 18.6], [19, 11, 17.4], [14, 12, 17.2], [20, 11, 17.8]].forEach(function(d, i){
+    POSES['low' + i] = P([1, d[2], -4], 41, 13, [18, d[0], d[1]], [-19, 35, 13], [14.5, 0, -3], [-11, 0, 8], { ball: 1, nod: 2 });
+  });
+})();
 /* CALLING THE BIG UP: the dribble goes on and the other arm goes up, standing or on
    the run */
 (function(){
@@ -250,7 +263,7 @@ function cycle(names, half){
   six.forEach(function(k){ var u = POSES['drun' + k + 'u'], d = POSES['drun' + k + 'd'], m = {}; for (var q in u) m[q] = u[q]; m.rh = lerpA(u.rh, d.rh, 0.5); POSES['drun' + k + 'm'] = m; });
   cycle(six.map(function(k){ return 'run' + k; }), add(0)); cycle(six.map(function(k){ return 'jog' + k; }), add(0));
   ['u', 'm', 'd'].forEach(function(h){ cycle(six.map(function(k){ return 'drun' + k + h; }), add(1)); });
-  cycle(['dribble0', 'dribble1', 'dribble2', 'dribble3'], add(0));
+  ['dribble', 'tall', 'low'].forEach(function(c){ cycle([0, 1, 2, 3].map(function(k){ return c + k; }), add(0)); });
   POSES.slide0 = {}; for (var q in POSES.block0) POSES.slide0[q] = POSES.block0[q];
   cycle(['slide0', 'slide1', 'slide2', 'slide3'], add(0));
   /* coming down, and hanging in the air: the shorts fill */
@@ -280,7 +293,7 @@ function poseOf(name){
 var STEP = 0.066;
 var FAM = {}, NXT = {}, PLN = {};   /* asked for every man in every frame: worked out once a name */
 function family(n){ return FAM[n] || (FAM[n] = family0(n)); }
-function family0(n){ var m = /^(run|jog|slide|drun|crun|call|dribble|walk|back)[\d.]+[umd]?(-?)$/.exec(n); return m ? m[1] + m[2] : n; }
+function family0(n){ var m = /^(run|jog|slide|drun|crun|call|dribble|tall|low|walk|back)[\d.]+[umd]?(-?)$/.exec(n); return m ? m[1] + m[2] : n; }
 function between(mem, pose, now){
   var f = family(pose);
   if (mem.f == null || now < mem.at) { mem.f = f; mem.p = pose; mem.at = -9; }
@@ -291,7 +304,7 @@ function between(mem, pose, now){
 function has(n){ return !!POSES[n] || !!POSES[String(n).replace(/-$/, '')]; }
 /* the step after this one in a stride or a dribble, or null: painted ahead */
 function next(n){ var q = NXT[n]; return q === undefined ? NXT[n] = next0(n) : q; }
-function next0(n){ var m = /^(run|jog|slide|drun|dribble)(\d)(\.5)?([umd]?)(-?)$/.exec(n); if (!m) return null; var c = m[1] === 'slide' || m[1] === 'dribble' ? 4 : 6; return m[1] + (m[3] ? (+m[2] + 1) % c : m[2] + '.5') + m[4] + m[5]; }
+function next0(n){ var m = /^(run|jog|slide|drun|dribble|tall|low)(\d)(\.5)?([umd]?)(-?)$/.exec(n); if (!m) return null; var c = m[1] === 'run' || m[1] === 'jog' || m[1] === 'drun' ? 6 : 4; return m[1] + (m[3] ? (+m[2] + 1) % c : m[2] + '.5') + m[4] + m[5]; }
 /* the plain pose a frame between stands in for */
 function plain(n){ return PLN[n] || (PLN[n] = plain0(n)); }
 function plain0(n){ n = String(n); var k = n.indexOf('>'); if (k > 0) n = n.slice(k + 1); return n.replace('.5', ''); }
