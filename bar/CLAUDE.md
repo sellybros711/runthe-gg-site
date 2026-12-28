@@ -770,7 +770,7 @@ The owner approved the design on 2026-12-25 (drinks you create, in stages, cockt
 - THREE NIGHTS, two small questions, and no answer is a fine answer. No idea is ever lost: what is left at last call lands then.
 - THE TABLES NEVER CHANGE AND ARE THE SAME IN EVERY PUB. An odd mix is said before money moves, and is a real choice (Taste down, Twist up). No dice decide a word.
 - THE FOUR CRITICS judge the first four glasses of it handed over on launch night (stage 4 brings them in). A low line is about the glass, never about the player. Every score says why.
-- ONE OF YOUR OWN ON THE MENU (`originals.menu`), in the rules and on the page. It is listed under Ours, never twice. It is named where it is made: the menu never offers to.
+- ONE OF YOUR OWN ON THE MENU (`originals.menu`), in the rules and on the page. It is listed under Originals, never twice. It is named where it is made: the menu never offers to.
 - A PRICE OVER THE LISTED ONE COOLS THE CALL (the owner, 2026-12-25): fewer ask for it by name, by `originals.priceCools` times the sum every other order goes by. 1 makes the listed price, or a
   little over, the sensible spot. At 0 the dearest price was always the best one. Moving it means measuring that again. Asking less than listed brings nobody extra by name.
 - WHAT YOU DESIGNED IS WHAT YOU POUR: the draft is seen in the pour's own set (`ui.mix`), with the same colour and the same garnish (`TRIM` in `pov.js`). A new garnish is a shape there and a row
