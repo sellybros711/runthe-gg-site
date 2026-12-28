@@ -215,7 +215,7 @@ void main(){if(th>.02){vec2 pc=floor(gl_FragCoord.xy);if(fract(52.9829*fract(dot
       const flushRaw=()=>{ if(!raw.length) return; const {p,A}=pR; gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER,dyn); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(raw),gl.DYNAMIC_DRAW); bind(dyn,A,[['p',4,0],['c',4,4]],8); gl.drawArrays(gl.TRIANGLES,0,raw.length/8); unbind(A); raw.length=0; };
       if(s.arc&&s.arc.pts.length>1){ const q=s.arc.pts, n=q.length; for(let i=1;i<n;i++){ const a0=q[i-1], b0=q[i], ua=(i-1)/(n-1), ub=i/(n-1), c=s.arc.col, w0=.02+.13*ua, w1=.02+.13*ub, P=(p,w)=>clip(p[0]+(p[0]-s.arc.c[0])*w,p[1]+(p[1]-s.arc.c[1])*w,p[2]+(p[2]-s.arc.c[2])*w); four(P(a0,-w0),P(a0,w0*.2),P(b0,-w1),P(b0,w1*.2),[c[0],c[1],c[2],s.arc.a*ub*ub*.8]); } }
       // turf in the air and lying about: flat cells, lit already
-      if(s.cells&&top<.5) for(const q of s.cells){ const c=q[4], l=[1.04,1.0,.93], A=clip(...q[0]), B=clip(...q[1]), D2=clip(...q[2]), E2=clip(...q[3]); if(A[3]<.3||B[3]<.3||D2[3]<.3||E2[3]<.3) continue; four(A,B,D2,E2,[c[0]*l[0],c[1]*l[1],c[2]*l[2],1]); }
+      if(s.cells&&top<.5) for(const q of s.cells){ const c=q[4], l=[1.04,1.0,.93], A=clip(...q[0]), B=clip(...q[1]), D2=clip(...q[2]), E2=clip(...q[3]); if(A[3]<.3||B[3]<.3||D2[3]<.3||E2[3]<.3) continue; for(const v of [A,B,D2,E2]) v[2]-=.0016*v[3]; four(A,B,D2,E2,[c[0]*l[0],c[1]*l[1],c[2]*l[2],q[5]||1]); }
       flushRaw();
       // the golfer
       const fg=s.fig; if(fg&&fg.f&&fg.f.img){ const f=fg.f; if(figImg!==f.img){ gl.bindTexture(gl.TEXTURE_2D,figT); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,f.img); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); figImg=f.img; }

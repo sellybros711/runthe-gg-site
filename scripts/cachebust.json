@@ -3351,28 +3351,28 @@
       "sha": "575ce9f89852c3ef"
     },
     "play/sound.js": {
-      "v": "1",
-      "sha": "e053281b6361b76c"
+      "v": "2",
+      "sha": "d79f6a3f43c16d87"
     },
     "play/turf.js": {
-      "v": "1",
-      "sha": "33b04c72bf766f23"
+      "v": "2",
+      "sha": "3df46f04f37d5701"
     },
     "play/kit.js": {
       "v": "1",
       "sha": "973192eb0aad6d17"
     },
     "play/view.js": {
-      "v": "3",
-      "sha": "23a20f5ac05ce820"
+      "v": "4",
+      "sha": "08a518d4a60458fa"
     },
     "play/golfer.js": {
-      "v": "3",
-      "sha": "cdb39179a4e6b8ec"
+      "v": "4",
+      "sha": "b9b2ad95587c78d7"
     },
     "play/round.js": {
-      "v": "5",
-      "sha": "910cd16bf75dbad0"
+      "v": "6",
+      "sha": "c81f603006af2a64"
     },
     "/assets/rtg-privacy.js": {
       "v": "2",

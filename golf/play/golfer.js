@@ -78,7 +78,7 @@
   const sets=new Map(), Q=[]; let wk=null, wkState=0, fly=0, onReady=null;
   const setKey=(look,aim,move,iron)=>move+'|'+(iron?1:0)+'|'+aim+'|'+JSON.stringify(look);
   const KEEP=5;   // sets held at once (a set is about a hundred pictures): the oldest gives its memory back
-  function want(look,aim,move,iron,o,front){ o=o||{K:3,EL:14}; const key=setKey(look,aim,move,iron); let s=sets.get(key); if(s){ sets.delete(key); sets.set(key,s); return s; }
+  function want(look,aim,move,iron,o,front){ o=o||{K:3,EL:14}; const key=setKey(look,aim,move,iron); let s=sets.get(key); if(s){ sets.delete(key); sets.set(key,s); if(front) rush(s); return s; }
     if(!ACT[move]) for(const [k2,q] of sets){ if([...sets.values()].filter(v=>!v.act).length<KEEP) break; if(q.act) continue; sets.delete(k2); q.gone=1; for(const p in q.frames) q.frames[p].forEach(f=>{ if(f&&f.img&&f.img.close) f.img.close(); }); for(let i=Q.length-1;i>=0;i--) if(Q[i].s===q) Q.splice(i,1); }
     const L=ACT[move]?actList(move):list(move,iron); s={key,frames:{},need:L.length,have:0,K:o.K,act:!!ACT[move]}; sets.set(key,s);
     const jobs=L.map(q=>({s,part:q[0],i:q[1],args:[look,aim,q[2],q[3],o]}));
