@@ -141,7 +141,9 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
 - **A themed hole is played from behind the ball** (`cam3d.js`, 2026-12-26). It is only how a hole is drawn and how a pull becomes a
   direction: nothing in it may touch `simulate`, and a putt lands where it always did. Classic (`hole3d.js`'s still) stays as the
   menu's setting and the fallback (no WebGL 2, a lost context, a device under `SLOW_FPS`), so a change to a hole's look goes in both.
-  A pull never turns the camera on its own. `golf/check-putt-camera.mjs` holds it.
+  A pull never turns the camera on its own. Every other move it makes while a putt waits is a pan, timed by `PAN` in cam3d.js (the owner,
+  2026-12-28: "much much faster"): half a circle in a third of a second, and a pull never waits for one.
+  `golf/check-putt-camera.mjs` holds it.
 - `LIGHT` in `hole3d.js` is copied from PXHD: change one and change both.
 - **When the picture changes, bump the `?v=` of putt.js, trail.js or hole3d.js**, or a returning player
   sees the old cached trail. A renderer speedup must match the old render pixel for pixel: hash the
