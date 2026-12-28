@@ -3343,8 +3343,8 @@
       "sha": "f7a56d5883d63d55"
     },
     "play/shot.js": {
-      "v": "2",
-      "sha": "9dc1e69d8c7a4c98"
+      "v": "3",
+      "sha": "61cd33cc9ac94d64"
     },
     "play/course.js": {
       "v": "1",
@@ -3371,8 +3371,8 @@
       "sha": "b9b2ad95587c78d7"
     },
     "play/round.js": {
-      "v": "8",
-      "sha": "9c7b3a1907de416e"
+      "v": "9",
+      "sha": "1fa49a1b32f0d3b6"
     },
     "/assets/rtg-privacy.js": {
       "v": "2",

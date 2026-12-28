@@ -68,7 +68,7 @@
   const par=n=>n===0?'E':n>0?'+'+n:''+n, shapeNm=s=>!s?'Straight':(s<0)!==!!(R&&R.M.lefty)?'Draw':'Fade', flightNm=s=>{ const h=Z.hNum(s.hgt), a=Math.abs(s.shape||0), H=h>.12?'High':h<-.12?'Low':'', B=!a?'':a<.36?'soft ':a>.8?'big ':'', n=shapeNm(s.shape).toLowerCase(), w=(a?B+(H?H.toLowerCase()+' ':'')+n:H?H+', straight':'straight'); return (w[0].toUpperCase()+w.slice(1)).trim(); };
   const far=v=>v<20?(v*3<1?'inches':yd(v*3)+' ft'):yd(v)+' yds';
 
-  function start(opt){ if(R) stop(true); opt=opt||{}; styleOnce(); try{ tkStyleOnce(); }catch(e){}
+  function start(opt){ if(R) stop(true); opt=opt||{}; try{ Z.timing(opt.timing||new URLSearchParams(location.search).get('timing')); }catch(e){} styleOnce(); try{ tkStyleOnce(); }catch(e){}
     const root=document.createElement('div'); root.className='tk rp'; root.setAttribute('role','application'); root.setAttribute('aria-label','Pro Tour playable test');
     root.innerHTML=`<canvas class="rp-w"></canvas><canvas class="rp-o"></canvas><div class="rp-vig"></div><div class="rp-hud"></div><div class="rp-dock"></div><div class="rp-pop" aria-live="polite"></div><div class="rp-dip"></div><div class="rp-load"><b>${esc('Mowing the greens')}</b><i></i></div>`;
     document.body.appendChild(root); document.body.classList.add('rp-on');
@@ -104,7 +104,7 @@
   function setup(quiet){ const st=R.st; R.lock=false; const s=R.B.offer(st); R.sel=s.sel; R.tx=s.tx; R.ty=s.ty; R.lay=s.lay; R.view='hit'; R.held=false; R.sw=null; R.needle=-1; R.fl=null; R.act=null; R.act2=null; R.trace=null; R.divot=null; R.PS=null; R.shot=null; R.grab=null; R.mv=null; R.look=LOOK0(); R.lift=0; R.shotT=now(); calc(); R.camDir=R.P.dir; const mv=moveFor(); R.set=setFor(mv[0],mv[1]); R.move=mv[0]; R.setIron=mv[1]; R.anim={part:'idle',t:0,at:now()}; R.gripAt=now(); if(!quiet){ R.mode='ready'; ui(); } }
   const LOOK0=()=>({yaw:0,pitch:0,zoom:1,pan:0,vy:0,vp:0});
   const moveFor=()=>{ const P=R.P; if(P.putt) return [P.d<3.4?'tap':'putt',false]; const wood=R.sel.club<3, pw=P.d/Math.max(1,R.G.carry(R.sel.club)); if(R.st.lie==='sand'&&P.d<70) return ['bunker',true]; if(P.d<34) return ['chip',true]; return [!wood&&(P.d<74||pw<.72)?'pitch':'full',!wood]; };
-  function calc(){ const st=R.st; R.P=Z.plan(R.G,st,R.sel,R.tx,R.ty,R.wind); R.gold=R.P.gold; R.gms=Z.goldMs(R.P,st,R.sel.club,0); const L=R.B.look(st,R.P); R.end=L.end; R.pts=L.pts; R.block=L.block; }
+  function calc(){ const st=R.st; R.P=Z.plan(R.G,st,R.sel,R.tx,R.ty,R.wind); R.gold=R.P.gold; R.gms=Z.windows(R.P,st,R.sel.club,0); const L=R.B.look(st,R.P); R.end=L.end; R.pts=L.pts; R.block=L.block; }
   // everything that follows from a change of aim, club, flight or spin. live: a hand is still on it, so his new pose can wait.
   function replan(live){ const was=R.sel.club; R.B.keep(R.st,R,R.lock); calc(); if(!live) pose(); if(R.sel.club!==was) R.clubAt=now(); liveUI(); }
   function pose(){ const mv=moveFor(); if(mv[0]!==R.move||R.setIron!==mv[1]){ R.set=setFor(mv[0],mv[1]); R.move=mv[0]; } R.setIron=mv[1]; }
@@ -114,20 +114,20 @@
      A light leaves the ball and runs up a ring round him; his club goes with it. Tap one starts it, tap two is the top, and it
      comes back down; tap three is the strike. Where the light is at any moment comes from the clock alone, and a tap is judged by
      the time it was made and not by the frame that noticed it. */
-  const SW=()=>T.SWING, wood=()=>R.sel.club<3&&!R.P.putt, tapT=e=>{ const n=now(), t=e&&e.timeStamp?e.timeStamp/1000:n; return t>n-.25&&t<=n+.02?t:n; };
-  const overMax=()=>R.P.putt?SW().OVER_PUTT:SW().OVER, hush=()=>{ const s=R.sw; R.sw=null; R.root.classList.remove('rp-swinging'); return s; };
+  const SW=()=>T.SWING, tapT=e=>{ const n=now(), t=e&&e.timeStamp?e.timeStamp/1000:n, L=SW().LAG; return (t>n-.25&&t<=n+.02?t:n)-(L[e&&e.pointerType||(e&&/^key/.test(e.type)?'key':'mouse')]||0); };
+  const snapOf=p=>p?SW().SNAP_PUTT:SW().SNAP, overMax=()=>R.P.putt?SW().OVER_PUTT:SW().OVER, hush=()=>{ const s=R.sw; R.sw=null; R.root.classList.remove('rp-swinging'); return s; };
   // how far up the ring the light is: 0 at the ball, 1 at the full mark, less than 0 once it is past the ball
   function lightAt(t){ const s=R.sw; if(!s) return 0; if(s.t2==null) return clamp((t-s.t1)/s.up,0,1+overMax()); return s.g-(Math.min(t,s.t3!=null?Math.max(s.t3,s.imp):t)-s.t2)/s.down; }
   function tap(ts){ const r=R; if(!r) return; if(r.mode==='intro'){ r.introT=-99; return; } if(r.mode_!=='three'){ if(r.held){ if(r.mode_==='tap') fire(); } else press(); return; } const s=r.sw; if(s){ if(s.t2==null) top(ts); else if(s.t3==null) face(ts); return; } if(r.mode!=='ready') return;
     // tap one. If he was looking somewhere else the camera comes home first, so the swing is never made blind.
-    const away=r.view!=='hit'||Math.abs(r.look.yaw)>.2||r.look.zoom>1.3||Math.abs(r.look.pan)>4||r.lift>.3; pose(); if(away) goHome(.55); const W=wood(), S=SW(); r.camDir=r.P.dir; r.grab=null; r.sw={t1:ts+(away?.60:0),up:r.P.putt?S.UP_PUTT:W?S.UP_WOOD:S.UP,down:r.P.putt?S.DOWN_PUTT:S.DOWN,gold:r.gms}; r.anim={part:'back',t:0,at:r.sw.t1}; r.root.classList.add('rp-swinging'); RTT_PLAY_SOUND.wake(); snd('tick'); ui(); }
+    const away=r.view!=='hit'||Math.abs(r.look.yaw)>.2||r.look.zoom>1.3||Math.abs(r.look.pan)>4||r.lift>.3; pose(); if(away) goHome(.55); const V=Z.pace(r.sel.club,r.st.lie,r.P.putt); r.camDir=r.P.dir; r.grab=null; r.sw={t1:ts+(away?.60:0),up:V.up,down:V.down,gold:r.gms.gold,pure:r.gms.pure}; r.anim={part:'back',t:0,at:r.sw.t1}; r.root.classList.add('rp-swinging'); RTT_PLAY_SOUND.wake(); snd('tick'); ui(); }
   // tap two: the top. Near the full mark is the shot he planned. Early is a shorter one, past it is an overswing.
-  function top(ts){ const r=R, s=r.sw, S=SW(), g=lightAt(ts); if(g<.12) return; const P=r.P, full=Math.abs(g-1)<=S.SNAP; s.t2=ts; s.g=g; s.pw=full?1:g; s.over=full?0:Math.max(0,g-1); s.imp=ts+g*s.down; let Q=P;
-    if(!full){ const d=P.putt?P.d*g:g<1?P.d*Math.max(S.LEAST,g):P.d*(1+s.over*S.OVER_CARRY); Q=Z.plan(r.G,r.st,r.sel,r.st.x+Math.sin(P.dir)*d,r.st.y+Math.cos(P.dir)*d,r.wind); if(s.over&&!P.putt){ const w=1+s.over*S.OVER_WIDE; Q.aL*=w; Q.aR*=w; Q.bS*=1+s.over*2; } }
-    r.PS=Q; s.gold=Z.goldMs(Q,r.st,r.sel.club,P.putt?0:s.over); const F=RTT_PLAY_GOLFER, ph=F.pose(F.MOVES[r.move].back,clamp(g,0,1)).phi; let d0=0; for(let i=0;i<=40;i++) if(F.pose(F.MOVES[r.move].down,i/40).phi>=ph) d0=i/40; s.d0=Math.min(d0,.8);
+  function top(ts){ const r=R, s=r.sw, S=SW(), g=lightAt(ts); if(g<.12) return; const P=r.P, full=Math.abs(g-1)<=snapOf(P.putt); s.t2=ts; s.g=g; s.pw=full?1:g; s.over=full?0:Math.max(0,g-1); s.imp=ts+g*s.down; let Q=P;
+    if(!full){ const d=P.putt?P.d*g:g<1?P.d*Math.max(S.LEAST,g):P.d*(1+s.over*S.OVER_CARRY); Q=Z.plan(r.G,r.st,r.sel,r.st.x+Math.sin(P.dir)*d,r.st.y+Math.cos(P.dir)*d,r.wind); if(s.over&&!P.putt){ const w=1+s.over*S.OVER_WIDE; Q.aL*=w; Q.aR*=w; Q.bS*=1+s.over*2; Q.over=s.over; } }
+    r.PS=Q; { const w=Z.windows(Q,r.st,r.sel.club,P.putt?0:s.over); s.gold=w.gold; s.pure=w.pure; } const F=RTT_PLAY_GOLFER, ph=F.pose(F.MOVES[r.move].back,clamp(g,0,1)).phi; let d0=0; for(let i=0;i<=40;i++) if(F.pose(F.MOVES[r.move].down,i/40).phi>=ph) d0=i/40; s.d0=Math.min(d0,.8);
     r.anim={part:'down',t:s.d0,at:ts}; r.downA=r.anim; r.impactAt=s.imp; if(!P.putt&&r.move!=='chip') RTT_PLAY_SOUND.play('swish',{pw:clamp(Q.d/Math.max(1,r.G.carry(r.sel.club)),.35,1)},s.imp-now()); snd(full?'mark':'tick'); hum(full?10:5); }
   // tap three: the strike. Early is the heel of the hand over it, late leaves the face open, in proportion.
-  function face(ts){ const r=R, s=r.sw; if(ts-s.t2<.10) return; const ms=(ts-s.imp)*1000, tee=r.st.lie==='tee', q=Z.strike(ms,s.gold,tee), P=r.PS, u=clamp(ms,-3*s.gold,3*s.gold); s.t3=ts; s.ms=ms; s.how=q.how; r.shot=Z.hit(P,(r.M.lefty?-1:1)*u,r.rng,s.gold,q.how); r.shot.ms=ms; r.impactAt=Math.max(s.imp,ts); strikeSound(q.how,P,r.impactAt-now()); }
+  function face(ts){ const r=R, s=r.sw; if(ts-s.t2<.10) return; const ms=(ts-s.imp)*1000, tee=r.st.lie==='tee', q=Z.strike(ms,s.gold,s.pure,tee), P=r.PS, u=clamp(ms,-3*s.gold,3*s.gold); s.t3=ts; s.ms=ms; s.how=q.how; r.shot=Z.hit(P,(r.M.lefty?-1:1)*u,r.rng,s.gold,q.how); r.shot.ms=ms; r.impactAt=Math.max(s.imp,ts); strikeSound(q.how,P,r.impactAt-now()); }
   const famOf=P=>P.putt?'putt':R.st.lie==='sand'?'sand':R.move==='chip'?'chip':R.sel.club===0?'driver':R.sel.club<3?'wood':R.sel.club>8?'wedge':'iron';
   function strikeSound(how,P,inS){ const L=R.st.lie; RTT_PLAY_SOUND.play('strike',{fam:famOf(P),how,pw:P.putt?clamp(P.d/14,.25,1):clamp(P.d/Math.max(1,R.G.carry(R.sel.club)),.3,1),rough:L==='rough'||L==='trees'?1:0},inS); }
   // he thought better of it: the club goes back to the ball and it costs nothing
@@ -145,7 +145,7 @@
   const SEC=k=>RTT_PLAY_GOLFER.SECS[R.move][k], isPutt=()=>R.move==='putt'||R.move==='tap';
   function drop(){ if(R.sw){ if(R.sw.t2==null) settle(); return; } R.held=false; R.root.classList.remove('rp-swinging'); R.anim={part:'back',t:R.anim.t,at:now(),rev:1}; ui(); }
   // u: how far off the middle of the gold, -1 to 1 of the bar. how is worked out from it the same way a third tap is.
-  function fire(u,how){ const t=now()-R.heldAt; if(u==null&&t<.22){ drop(); return; } const g=goldNow(t), early=(needleAt(t+.02)-needleAt(t))*needleAt(t)<0; u=u==null?Math.abs(needleAt(t))*(early?-1:1):u; R.held=false; R.PS=R.P; R.needle=u; const q=Z.strike(u,g,R.st.lie==='tee'); R.goldAt=g; R.shot=Z.hit(R.P,(R.M.lefty?-1:1)*u,R.rng,g,how||q.how);
+  function fire(u,how){ const t=now()-R.heldAt; if(u==null&&t<.22){ drop(); return; } const g=goldNow(t), early=(needleAt(t+.02)-needleAt(t))*needleAt(t)<0; u=u==null?Math.abs(needleAt(t))*(early?-1:1):u; R.held=false; R.PS=R.P; R.needle=u; const q=Z.strike(u,g,g*T.PURE,R.st.lie==='tee'); R.goldAt=g; R.shot=Z.hit(R.P,(R.M.lefty?-1:1)*u,R.rng,g,how||q.how);
     const s=R.sw={t1:now()-1,t2:now(),g:1,pw:1,over:0,up:1,down:SEC('down'),gold:g,old:1}, bk=clamp((now()-R.anim.at)/SEC('back'),0,1), F=RTT_PLAY_GOLFER, ph=F.pose(F.MOVES[R.move].back,bk).phi; let d0=0; for(let i=0;i<=40;i++) if(F.pose(F.MOVES[R.move].down,i/40).phi>=ph) d0=i/40; s.d0=Math.min(d0,.7); s.imp=s.t2+SEC('down')*(1-s.d0); s.t3=s.t2; s.how=R.shot.how;
     R.anim={part:'down',t:s.d0,at:s.t2}; R.impactAt=s.imp; R.downA=R.anim; if(!isPutt()&&R.move!=='chip') RTT_PLAY_SOUND.play('swish',{},s.imp-now()); strikeSound(R.shot.how,R.P,s.imp-now()); }
 
@@ -159,7 +159,7 @@
       hum(BUZZ[how]); burst(from,P,how); }
     const wait=calm()?0:P.putt?0:STOP[how]; R.kick=P.putt||calm()?null:{at:now(),k:KICK[how]*(.4+.6*clamp(P.d/120,0,1))}; R.quality=how; R.swL=R.sw; R.P=P;
     R.fl={from,P,far:Math.hypot(end.x-C.pin[0],end.y-C.pin[1])>30,path,nf,end,clip,hits,S:S0,at:now(),wait,i:0,done:0,hitN:0}; R.mode='fly'; R.anim=R.thruA={part:'thru',t:0,at:now()+wait}; R.gripAt=now(); R.camF={e:R.cam.e.slice(),l:R.cam.l.slice(),f:R.cam.f,sx:R.cam.sx,sy:R.cam.sy}; R.swDone=R.sw&&!R.sw.old?Object.assign({off:now()},R.sw):null; R.sw=null; if(!R.seen.swing){ R.seen.swing=1; seenSave(); }
-    if(!clip&&WORD[how]&&!(P.putt&&how!=='pure')) later(P.putt?.05:.20,()=>{ if(R.mode==='fly') call(WORD[how],how==='pure'?.75:.9); }); ui(); }
+    if(!clip&&WORD[how]&&!(P.putt&&how!=='pure')) later(P.putt?.05:.20,()=>{ if(R.mode==='fly'){ const w=WORD[how], l=(S0.ms||0)<0; call(how==='pure'?w:[w[0],(l?'Early, ':'Late, ')+(l!==!!R.M.lefty?'left':'right'),w[2]],how==='pure'?.75:1.1); } }); ui(); }
   function under75(P){ return Z.hNum(P.sel.hgt)<-.6&&Math.abs(P.sel.shape||0)<.25&&P.d<=T.UNDER; }
 
   /* the ball comes to rest: where is it, what does he say, whose shot is it */
@@ -277,7 +277,7 @@
     if(r.mode==='load'||!r.C){ return; }
     // the needle
     if(r.held){ const h=t-r.heldAt; r.needle=needleAt(h); const p=passes(h); if(p!==r.lastPass){ r.lastPass=p; } meter(goldNow(h)); if(h>9){ drop(); } }
-    { const s=r.sw; if(s&&!s.old&&r.mode==='ready'){ if(s.t2==null){ if(t>s.t1+s.up*(1+overMax())+.30) settle(); else if(!s.rang&&lightAt(t)>=1){ s.rang=1; hum(4); } } else if(s.t3==null&&t>s.imp+T.SWING.LATE) face(s.imp+T.SWING.LATE); } if(r.sw&&r.sw.t3!=null&&t>=r.impactAt) impact(); }
+    { const s=r.sw; if(s&&!s.old&&r.mode==='ready'){ if(s.t2==null){ if(t>s.t1+s.up*(1+overMax())+.30) settle(); else if(!s.rang&&lightAt(t)>=1){ s.rang=1; hum(4); } } else if(s.t3==null&&t>s.imp+T.SWING.LATE+.03) face(s.imp+T.SWING.LATE); } if(r.sw&&r.sw.t3!=null&&t>=r.impactAt) impact(); }
     if(!R) return; if(r.mode==='ready'&&!r.act){ keysStep(dt); drift(dt); if(r.dq&&!r.sw&&!r.held){ r.dq=0; replan(!!r.grab||(r.keys&&r.keys.size>0)); } }
     if(!R) return;
     if(r.fl&&r.mode==='fly'&&t-r.fl.at>r.fl.wait){ const F=r.fl, sp=60*(r.P.putt?1.15:F.i>F.nf+50&&F.far?1.7:1)*(r.quick?2.4:1)*(r.fast?6:1), was=F.i; F.i=Math.min(F.path.length-1,F.i+dt*sp);
@@ -343,17 +343,17 @@
      Gold round the ball is a good strike and white is a pure one: wider for a better golfer, narrower from a poor lie. */
   function ringGeo(){ const r=R, st=r.fl?r.fl.from:r.st, lf=r.M.lefty?-1:1, q=g3(st.x,st.y,.05), I0=r.set&&r.set.frames.idle&&r.set.frames.idle.find(Boolean); if(!q) return null; const off=I0?(I0.foot[0]-I0.ball[0])*FIG_H/I0.fig:-.95*lf, X=r.V.cam.x, c=r.V.at(st.x+X[0]*off,st.y+X[1]*off,r.C.h(st.x,st.y)+1.02); if(!c) return null; let dx=q[0]-c[0], dy=q[1]-c[1], d=Math.hypot(dx,dy)||1; const rad=clamp(d*1.06,74,Math.min(innerWidth*.40,innerHeight*.30)); dx/=d; dy/=d; return {x:q[0]-dx*rad,y:q[1]-dy*rad,r:rad,a:Math.atan2(dy,dx),s:-lf,span:r.P.putt?2.35:3.55}; }
   function swingRing(t,s,al){ const r=R, x=r.ox, G=ringGeo(); if(!G) return; const P=r.P, putt=P.putt||(r.fl&&r.fl.P.putt), S=T.SWING, over=putt?S.OVER_PUTT:S.OVER, an=g=>G.a+G.s*g*G.span, at=(g,o)=>[G.x+Math.cos(an(g))*(G.r+(o||0)),G.y+Math.sin(an(g))*(G.r+(o||0))];
-    const arc=(a,b,w,c,cap)=>{ x.beginPath(); x.arc(G.x,G.y,G.r,an(a),an(b),G.s*(b-a)<0); x.lineWidth=w; x.strokeStyle=c; x.lineCap=cap||'butt'; x.stroke(); }; const gw=s.gold/1000/s.down, pw=gw*T.PURE, L=s.t3!=null?s.g-(s.t3-s.t2)/s.down:lightAt(t), down=s.t2!=null;
-    x.globalAlpha=al; arc(-S.LATE/s.down-.02,1+over,17,'rgba(8,16,42,.62)','round'); arc(0,1+over,8,'rgba(255,255,255,.16)','round'); if(!down) arc(1+S.SNAP,1+over,8,putt?'rgba(255,255,255,.16)':'rgba(255,110,84,.55)','round');
+    const arc=(a,b,w,c,cap)=>{ x.beginPath(); x.arc(G.x,G.y,G.r,an(a),an(b),G.s*(b-a)<0); x.lineWidth=w; x.strokeStyle=c; x.lineCap=cap||'butt'; x.stroke(); }; const gw=s.gold/1000/s.down, pw=s.pure/1000/s.down, SN=putt?S.SNAP_PUTT:S.SNAP, L=s.t3!=null?s.g-(s.t3-s.t2)/s.down:lightAt(t), down=s.t2!=null;
+    x.globalAlpha=al; arc(-S.LATE/s.down-.02,1+over,17,'rgba(8,16,42,.62)','round'); arc(0,1+over,8,'rgba(255,255,255,.16)','round'); if(!down) arc(1+SN,1+over,8,putt?'rgba(255,255,255,.16)':'rgba(255,110,84,.55)','round');
     // the strike: gold is good, white is pure
     arc(-gw,gw,down?14:11,'#E9BE2F'); arc(-pw,pw,down?14:11,'#FFFDF2'); { const a=at(0,-13), b=at(0,13); dash([a,b],2.4,'#0b1638'); }
     // the top: how far each part of the way carries, and the mark for all of it
     const lab=(g,s1,big)=>{ const p=at(g,big?27:22); x.textAlign='center'; x.lineJoin='round'; if(big) x.font="400 21px Anton,Impact,sans-serif"; else small('800 14px'); x.lineWidth=4; x.strokeStyle='rgba(8,16,42,.85)'; const X=clamp(p[0],24,innerWidth-24); x.strokeText(s1,X,p[1]+(big?7:5)); x.fillStyle=big?'#F1D04A':'#F4E8D6'; x.fillText(s1,X,p[1]+(big?7:5)); };
     if(!down||s.t3==null){ for(const g of putt?[.5]:[.5,.75]) if(g*P.d>=(putt?.6:12)){ const a=at(g,-7), b=at(g,7); dash([a,b],2.4,'rgba(244,232,214,.85)'); if(!down) lab(g,''+yd(P.d*g*(putt?3:1))); } }
-    arc(1-S.SNAP,1+S.SNAP,down?9:14,'#E9BE2F'); if(!down) lab(1,yd(P.d*(putt?3:1))+(putt?' ft':''),1);
+    arc(1-SN,1+SN,down?9:14,'#E9BE2F'); if(!down) lab(1,yd(P.d*(putt?3:1))+(putt?' ft':''),1);
     // how far he has come, the light itself, and where each tap was
     if(!down) arc(0,Math.max(0,L),8,'rgba(255,255,255,.92)','round'); else { arc(Math.max(0,L),s.g,8,'rgba(143,214,255,.75)','round'); const a=at(s.g,-10), b=at(s.g,10); dash([a,b],3.4,'#fff'); }
-    const p=at(L), col=down?(Math.abs(L)<=pw?'#ffffff':Math.abs(L)<=gw?'#F1D04A':'#8fd6ff'):Math.abs(L-1)<=S.SNAP?'#F1D04A':L>1&&!putt?'#ff7a5c':'#ffffff'; if(s.t3==null){ x.globalAlpha=al*.32; dot(p,17,col); x.globalAlpha=al; dot(p,9.5,col,'#0b1638',2.6); } else { const k=Math.min(1,(t-Math.max(s.t3,s.imp))/.25); dot(p,8+Math.max(0,k)*2,s.how==='pure'?'#F1D04A':Math.abs(s.ms)<=s.gold?'#fff':'#ff8f6e','#0b1638',2.8); if(Math.abs(s.ms)>s.gold*T.PURE&&r.fl) lab(L-(s.ms<0?-.055:.055),s.ms<0?'Early':'Late'); }
+    const p=at(L), col=down?(Math.abs(L)<=pw?'#ffffff':Math.abs(L)<=gw?'#F1D04A':'#8fd6ff'):Math.abs(L-1)<=SN?'#F1D04A':L>1&&!putt?'#ff7a5c':'#ffffff'; if(s.t3==null){ x.globalAlpha=al*.32; dot(p,17,col); x.globalAlpha=al; dot(p,9.5,col,'#0b1638',2.6); } else { const k=Math.min(1,(t-Math.max(s.t3,s.imp))/.25); dot(p,8+Math.max(0,k)*2,s.how==='pure'?'#F1D04A':Math.abs(s.ms)<=s.gold?'#fff':'#ff8f6e','#0b1638',2.8); if(Math.abs(s.ms)>s.pure&&r.fl) lab(L-(s.ms<0?-.055:.055),s.ms<0?'Early':'Late'); }
     if(!r.seen.swing){ if(!down) { const q=at(1,27); say(q[0],q[1]-26,'Tap at the top','c',.55+.45*sm(.2,.7,L)); } else if(s.t3==null){ const q=at(0,34); say(q[0],q[1],'Tap at the ball','c'); } }
     x.globalAlpha=1; if(!down&&L>.1){ const d=P.d*(putt?L:Math.max(S.LEAST,Math.min(L,1.04))), a=P.dir, X=r.st.x+Math.sin(a)*d, Y=r.st.y+Math.cos(a)*d, q=g3(X,Y,.05); if(q){ if(putt){ const w=.55, e=g3(X+Math.cos(a)*w,Y-Math.sin(a)*w,.03), f=g3(X-Math.cos(a)*w,Y+Math.sin(a)*w,.03); dash([e,f],4,'#F1D04A'); } else dot(q,4.5,'#F1D04A','#0b1638',1.8); } } }
   const ringPts=(q,r)=>{ const o=[]; for(let i=0;i<=24;i++){ const a=i/24*6.283; o.push([q[0]+Math.cos(a)*r,q[1]+Math.sin(a)*r*(R.cam.top?1:.42)]); } return o; };
