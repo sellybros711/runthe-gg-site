@@ -44,6 +44,7 @@ jobs:
           - { check: check-putthub, minutes: 15 }
           - { check: check-play18, minutes: 15 }
           - { check: check-play18-draft, minutes: 15 }
+          - { check: check-playtest, minutes: 15 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

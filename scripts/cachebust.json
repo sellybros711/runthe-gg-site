@@ -3265,12 +3265,32 @@
       "sha": "3be4d90ce0bc4423"
     },
     "golfer3d.js": {
-      "v": "51",
-      "sha": "f50d8afed67ec52e"
+      "v": "52",
+      "sha": "9bfb2712da81d7c7"
     },
     "tracer3d.js": {
       "v": "2",
       "sha": "f7a56d5883d63d55"
+    },
+    "play/shot.js": {
+      "v": "1",
+      "sha": "7fc54673a832da2f"
+    },
+    "play/course.js": {
+      "v": "1",
+      "sha": "575ce9f89852c3ef"
+    },
+    "play/view.js": {
+      "v": "1",
+      "sha": "02b387da35823bd8"
+    },
+    "play/golfer.js": {
+      "v": "1",
+      "sha": "75fb5202263dcdfa"
+    },
+    "play/round.js": {
+      "v": "1",
+      "sha": "4a2e611f1b5b5eb1"
     },
     "/assets/rtg-privacy.js": {
       "v": "2",

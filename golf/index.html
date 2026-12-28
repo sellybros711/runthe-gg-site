@@ -104,8 +104,16 @@
 <!-- Share clips of a hole's putts from the card after it (reads putt.js, never changes it). -->
 <script defer src="putt/clips.js?v=3"></script>
 <!-- The course golfer in the profile style, asked through g3dOn(). -->
-<script defer src="golfer3d.js?v=51"></script>
+<script defer src="golfer3d.js?v=52"></script>
 <script defer src="tracer3d.js?v=2"></script>
+<!-- THE PLAYABLE ROUND, a private test (golf/play). A template never runs: scrPlaytest loads these, and only at ?playtest=1. -->
+<template id="playtest-src">
+<script src="play/shot.js?v=1"></script>
+<script src="play/course.js?v=1"></script>
+<script src="play/view.js?v=1"></script>
+<script src="play/golfer.js?v=1"></script>
+<script src="play/round.js?v=1"></script>
+</template>
 <!-- Google Consent Mode v2 defaults. Advertising storage is denied until the certified CMP (loaded by
      the AdSense tag below) records the user's choice; the CMP then updates these signals automatically,
      including tightening analytics where local law requires it. Analytics storage defaults to granted so
@@ -13106,6 +13114,7 @@ function render(){
   _rendering=true;
   try{
   tkKitLink();   // ?tkkit=1 only
+  ptLink();      // ?playtest=1 only
   app.classList.remove('has-cupbar');   // CS298: cleared each render; only the team-cup reveal re-adds it (reserves space for the fixed control bar)
   app.classList.remove('has-roundbar'); // CS513: cleared each render; scrDailyRound re-adds it when the fixed round-control bar is shown
   app.classList.remove('has-brbar');    // cleared each render; scrBracket re-adds it for the fortnight's fixed control bar
@@ -13265,7 +13274,7 @@ function render(){
   else {
   HV_FULL=null;   // the full-screen tracer is the round screen's to claim, per render (see hvFullFrame)
   try{
-    ({title:scrTitle,protour:scrProTour,putthub:scrPuttHub,me:scrMe,setup:scrSetup,draft:scrDraft,build:scrBuild,offseason:scrOffseason,qschool:scrQSchool,entry:scrEntry,season:scrSeason,summary:scrSummary,recap:scrRecap,careerend:scrCareerEnd,circuitend:scrCircuitEnd,rules:scrRules,dailyintro:scrDailyIntro,dailyprev:scrDailyPreview,dailyround:scrDailyRound,dailyresult:scrDailyResult,playoffwatch:scrPlayoffWatch,h2hhome:scrH2HHome,h2hlobby:scrH2HLobby,h2hdraft:scrH2HDraft,h2hplay:scrH2HPlay,h2hpreview:scrH2HPreview,h2hwatch:scrH2HWatch,h2hresult:scrH2HResult,h2hboard:scrH2HBoard,tkkit:scrTkKit})[S.screen]();
+    ({title:scrTitle,playtest:scrPlaytest,protour:scrProTour,putthub:scrPuttHub,me:scrMe,setup:scrSetup,draft:scrDraft,build:scrBuild,offseason:scrOffseason,qschool:scrQSchool,entry:scrEntry,season:scrSeason,summary:scrSummary,recap:scrRecap,careerend:scrCareerEnd,circuitend:scrCircuitEnd,rules:scrRules,dailyintro:scrDailyIntro,dailyprev:scrDailyPreview,dailyround:scrDailyRound,dailyresult:scrDailyResult,playoffwatch:scrPlayoffWatch,h2hhome:scrH2HHome,h2hlobby:scrH2HLobby,h2hdraft:scrH2HDraft,h2hplay:scrH2HPlay,h2hpreview:scrH2HPreview,h2hwatch:scrH2HWatch,h2hresult:scrH2HResult,h2hboard:scrH2HBoard,tkkit:scrTkKit})[S.screen]();
   }catch(err){
     HV_FULL=null;
     console.error('[RunTheTour] screen render failed:', S.screen, err);
@@ -13327,7 +13336,7 @@ function render(){
   // CS483, 'summary' hidden too: the season-summary screen is a tabbed results modal with its OWN action
   // buttons (Continue / Leaderboard / Exit / Retire in .sumacts), so the persistent nav was redundant AND
   // ate ~48px of vertical room on every tab, forcing scrolling. Home + the rest stay in the ≡ menu.
-  const NAV_HIDE=['dailyintro','dailyprev','dailyround','dailyresult','playoffwatch','h2hwatch','h2hpreview','h2hplay','h2hdraft','h2hlobby','setup','draft','build','offseason','summary'];
+  const NAV_HIDE=['playtest','dailyintro','dailyprev','dailyround','dailyresult','playoffwatch','h2hwatch','h2hpreview','h2hplay','h2hdraft','h2hlobby','setup','draft','build','offseason','summary'];
   // the team cup and the Cup Finale fortnight both run their own pinned control bar at the bottom of the
   // viewport, and the tab bar would sit straight on top of it; Home stays one tap away in the ≡ menu
   const showNav = !NAV_HIDE.includes(S.screen) && !app.classList.contains('has-cupbar') && !app.classList.contains('has-brbar');
@@ -17098,7 +17107,7 @@ function tkStage(look,o){ o=o||{}; const tag=o.tap?'button':'div';
    tkTop(), .tk-hold (name and number), tkStage() and .tk-dock (panel and gold button): a column on a phone, golfer left and
    panel right sideways, three columns on a desktop. Its S.screen goes in TK_FULL, so the old header and footer stay off.
    .tk-hide1 then .tk-hide2 name what a short phone drops first. .tk-scroll is a list, the only thing that may scroll. */
-const TK_FULL=['tkkit'];
+const TK_FULL=['tkkit','playtest'];
 function tkOn(){ return TK_FULL.includes(S.screen); }
 function tkScreen(name,cls){ return $(`<div class="tk tk-screen ${name?'tks-'+name:''} ${cls||''}"></div>`); }
 
@@ -17317,6 +17326,16 @@ body.tkmode #app{padding:0}body.tkmode .topmask{display:none}
 function tkKitOk(){ try{ return /[?&]tkkit=1\b/.test(location.search) || passTester(); }catch(e){ return false; } }
 let _tkKitWent=false;
 function tkKitLink(){ if(!_tkKitWent && S.screen==='title' && /[?&]tkkit=1\b/.test(location.search||'')){ _tkKitWent=true; S.screen='tkkit'; S.overlay=null; } }
+/* THE PLAYABLE ROUND (golf/play), the owner's private test: three holes as your own golfer. Only ?playtest=1 opens it. No screen
+   links to it, and without the switch none of its files are asked for. It lives on <body> over an empty screen, saves
+   nothing, pays nothing and posts nothing. The switch is read once a page load, so leaving it goes home like any screen. */
+let _ptWent=false;
+function ptLink(){ if(_ptWent) return; _ptWent=true; if(/[?&]playtest=1\b/.test(location.search||'')){ S.screen='playtest'; S.overlay=null; } }
+function scrPlaytest(){ if(window._ptLoad) return; window._ptLoad=true; const T=document.getElementById('playtest-src'), L=T?[...T.content.querySelectorAll('script')].map(s=>s.getAttribute('src')):[];
+  const fail=()=>{ window._ptLoad=false; S.screen='title'; render(); toast('The test did not load. Try again.'); };
+  const next=()=>{ const u=L.shift(); if(!u){ const go=()=>{ if(S.screen==='playtest'&&!RTT_PLAY.on()) RTT_PLAY.start(); }; return (document.fonts&&document.fonts.load?Promise.race([Promise.all(['400 20px Anton',"800 14px 'Barlow Semi Condensed'"].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(go,go); }
+    const s=document.createElement('script'); s.src=u; s.onload=next; s.onerror=fail; document.head.appendChild(s); };
+  const ready=()=>{ if(window.RTT_G3D&&RTT_G3D.swing) next(); else if((ready.n=(ready.n||0)+1)<200) setTimeout(ready,60); else fail(); }; ready(); }
 function scrTkKit(){
   if(!tkKitOk()){ S.screen='title'; setTimeout(render,0); return; }
   _tkForce=TK_SEASONS[S.tkSeason]?S.tkSeason:null; tkSeasonSet();
@@ -25615,6 +25634,8 @@ ${o.pxhd}
 ${o.body}
 importScripts(${JSON.stringify(g3url)});
 self.onmessage=async function(ev){ const m=ev.data; try{
+    if(m.swing){ const f=self.RTT_G3D.swing(...m.swing), bmp=f.cv.transferToImageBitmap();   // the playable round's frames (golf/play/golfer.js)
+      postMessage({id:m.id,bmp,ball:f.ball,foot:f.foot,head:f.head,fig:f.fig,W:f.W,H:f.H},[bmp]); return; }
     const r=self.RTT_G3D&&self.RTT_G3D.pic(m.look,m.part);
     if(!r){ postMessage({id:m.id,none:1}); return; }
     const cv=__cvs.get(r.url); if(!cv) throw new Error('no canvas');

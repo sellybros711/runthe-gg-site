@@ -27,6 +27,9 @@
   // MO is set only while menu() draws: the menu golfer (profileModel) at K cells a unit, camera EL degrees,
   // breathing phase, and only one item when only is 'hat', 'ew', 'club' or 'shoe'. Null draws the course golfer.
   let MO=null;
+  // HD is set only while swing() draws (the playable round, golf/play): the course golfer at K cells a unit from camera
+  // EL, in any pose. Null leaves the course golfer exactly as he was.
+  let HD_=null;
   let ce=Math.cos(26*D2R), se=Math.sin(26*D2R);
   const setEl=d=>{ce=Math.cos(d*D2R);se=Math.sin(d*D2R)};
   const cam=p=>[p[0],-p[1]*ce+p[2]*se,p[1]*se+p[2]*ce], camv=cam;
@@ -320,17 +323,20 @@
     /* WALKING the golfer faces the way he goes (F), so T is his carrying side, and the frame's phase (pose.ph,
        0 to 1 over two steps) swings the legs, the arms and the hips and lifts the body at each passing step */
     const walk=kind==='walk', ph=walk?pose.ph*2*Math.PI:0, cyc=pose.stand?0:Math.cos(ph), syc=pose.stand?0:Math.sin(ph);   // ws stands, feet together
-    const yb=walk?0.75*Math.abs(syc)-0.3:0;
+    const yb=walk?0.75*Math.abs(syc)-0.3+(pose.y||0):(pose.y||0);
+    // the playable round's rig (swing()): sway moves his weight along the line over still feet, y sinks and lifts him, up
+    // straightens him out of his posture, ht is how far the head goes round with the chest. A POSES row has none of them.
+    const sway=walk?0:(pose.sway||0);
     const U=V(0,1,0);
     let T,F; if(walk){ F=norm(aimV); T=lefty?norm(cross(U,F)):norm(cross(F,U)); }
     else { T=norm(aimV); F=lefty?norm(cross(U,T)):norm(cross(T,U)); }   // the chest. A righty's lead shoulder points down the line.
     const P0=(f,u,t)=>add(sc(F,f),sc(U,u),sc(T,t));
-    const P=(f,u,t)=>P0(f,u>8?u+yb:u,t);
+    const P=(f,u,t)=>P0(f,u>8?u+yb:u,sway&&u>8?t+sway*Math.min(1,(u-8)/6):t);
     // the swing's coordinates above the hips assume a forward bend; walking is nearly upright
     const Pu=walk?(f,u,t)=>P(f-(u-23)*0.44,u,t):P;
     const parts=[]; const push=p=>parts.push(p);
-    const club=kind==='putt'?CLUBS.putter:kind==='chip'?CLUBS.iron:CLUBS.driver;
-    const lean=(walk?5:kind==='putt'?22:28)*D2R, spine=norm(add(sc(F,Math.sin(lean)),sc(U,Math.cos(lean))));
+    const ck=pose.ck||kind, club=ck==='putt'?CLUBS.putter:ck==='chip'?CLUBS.iron:CLUBS.driver;   // pose.ck: the club, when it is not the kind's own (an iron, swung full)
+    const lean=(walk?5:(kind==='putt'?22:28)-(pose.up||0))*D2R, spine=norm(add(sc(F,Math.sin(lean)),sc(U,Math.cos(lean))));
     // a turn moves the chest away from the target: pick the sign that does
     const sgn=dot(rot(F,U,0.1),T)<0?1:-1, turnA=a=>a*D2R*sgn;
     // legs, hips, shoes. A leg bends at the knee, which is where plus fours end.
@@ -397,15 +403,15 @@
       push(capsule(add(rp,sc(U,1.2)),hd,1.45,'x:'+tpal['1'],{gloss:1})); push(ellipsoid(hd,[out,U,norm(cross(out,U))],[2.9,2.7,2.7],'x:'+tpal['1'],{gloss:1}));
       push(ellipsoid(add(hd,sc(out,2.9),sc(U,-0.5)),[out,U,norm(cross(out,U))],[1.7,0.7,1.1],'x:'+tpal['4'],{gloss:1}));
       for(const s of [1,-1]) push(ellipsoid(add(hd,sc(out,2.1),sc(U,0.9),sc(norm(cross(out,U)),1.35*s)),[out,U,T],[0.55,0.6,0.55],'x:'+tpal['5'])); }
-    let head0=null;
+    let head0=null, headW=null;
     if(walk){
       // the arms swing against the legs, and the putter rides in the carrying hand, its head off the grass
-      for(const s of [1,-1]){ const carry=s>0, ang=-s*cyc*(carry?0.32:0.55), sh=tp(Pu(2.2,27.6,6.2*s));
-        const hand=add(sh,rot(sc(U,-12.2),T,ang),sc(T,s*0.9)), elb=add(sc(add(sh,hand),0.5),sc(F,-0.7+Math.max(0,ang)*1.6),sc(T,s*0.5));
+      for(const s of [1,-1]){ const carry=s>0, ang=-s*cyc*(carry?0.32:0.55), sh=tp(Pu(2.2,27.6,6.2*s)), pa=pose.arms&&pose.arms[carry?0:1];   // pose.arms: a reaction's own hands and elbows
+        const hand=pa?tp(Pu(pa[0],pa[1],pa[2]*s)):add(sh,rot(sc(U,-12.2),T,ang),sc(T,s*0.9)), elb=pa?tp(Pu(pa[3],pa[4],pa[5]*s)):add(sc(add(sh,hand),0.5),sc(F,-0.7+Math.max(0,ang)*1.6),sc(T,s*0.5));
         push(capsule(sh,elb,2.6,body)); push(capsule(elb,hand,1.75,top==='ppspacesuit'?body:'skin'));
         if(puffy){ puffArm(sh,elb,3.1,2); puffArm(elb,add(elb,sc(sub(hand,elb),0.8)),2.5,2); }
         push(ellipsoid(hand,[F,U,T],[2.1,2.1,2.1],carry&&top!=='ppspacesuit'?'skin':'glove'));
-        if(carry){ const cdir=norm(rot(norm(add(sc(U,-0.86),sc(F,0.5))),T,ang*0.8)), head=add(hand,sc(cdir,14.2));
+        if(carry){ const cdir=pose.cdir?norm(P0(...pose.cdir)):norm(rot(norm(add(sc(U,-0.86),sc(F,0.5))),T,ang*0.8)), head=add(hand,sc(cdir,14.2));
           clubParts(push,add(hand,sc(cdir,0.6)),cdir,F,head,'putt',gear.club||'',gear.clubPal||{}); } }
     } else {
     // the swing plane holds the address club and the target line
@@ -413,7 +419,7 @@
       let ax=norm(cross(sub(head0,hand0),T)); if(dot(rot(sub(head0,hand0),ax,0.1),T)>dot(sub(head0,hand0),T)) ax=sc(ax,-1);
       const handsW=rotAbout(rotAbout(P(club.hand[0],club.hand[1]+26.4,0),P(3.4,26.4,0),ax,pose.phi*D2R),tc,spine,turnA(pose.turn)*0.35);
       const cvec=rot(rot(sub(head0,hand0),ax,(pose.phi+pose.hinge)*D2R),spine,turnA(pose.turn)*0.35);
-      const head=add(handsW,cvec), cdir=norm(cvec);
+      const head=add(handsW,cvec), cdir=norm(cvec); headW=head;
       for(const s of [1,-1]){ const sh=tp(P(2.2,27.6,6.6*s)); const toH=sub(handsW,sh);
         const elb=add(sh,sc(toH,.5),sc(norm(cross(toH,spine)),-1.0*s));
         push(capsule(sh,elb,2.6,body)); push(capsule(elb,add(handsW,sc(cdir,-1.2*s)),1.75,top==='ppspacesuit'?body:'skin'));
@@ -421,11 +427,11 @@
       push(ellipsoid(add(handsW,sc(cdir,-1.0)),[F,U,T],[2.4,2.4,2.4],'glove'));
       push(ellipsoid(add(handsW,sc(cdir,1.2)),[F,U,T],[2.1,2.1,2.1],'skin'));
       const face=norm(rot(T,ax,(pose.phi+pose.hinge)*D2R));
-      clubParts(push,handsW,cdir,face,head,kind,gear.club||'',gear.clubPal||{});
+      clubParts(push,handsW,cdir,face,head,ck,gear.club||'',gear.clubPal||{});
     }
     // head
-    const hc=tp(Pu(kind==='putt'?6.2:5.4,34.2,0));
-    let gaze=walk?norm(add(F,sc(U,-0.14))):norm(add(sc(F,.72),sc(U,kind==='putt'?-.69:-.6)));
+    const hc=pose.ht!=null&&!walk?rotAbout(Pu((kind==='putt'?6.2:5.4)-(pose.up||0)*0.13,34.2+(pose.up||0)*0.03,0),tc,spine,turnA(pose.ht)):tp(Pu(kind==='putt'?6.2:5.4,34.2,0));
+    let gaze=walk?norm(add(F,sc(U,pose.look!=null?pose.look:-0.14))):norm(add(sc(F,.72),sc(U,kind==='putt'?-.69:-.6)));
     if(pose.head) gaze=norm(rot(gaze,U,-turnA(pose.head)));
     if(pose.head>30) gaze=norm(add(gaze,sc(U,.55)));
     const hup=norm(cross(cross(gaze,U),gaze)), side=norm(cross(hup,gaze)), hr=8.3;
@@ -433,8 +439,8 @@
     for(const s of [1,-1]) push(ellipsoid(add(hc,sc(side,hr*0.95*s),sc(gaze,-0.6)),[gaze,hup,side],[1.4,1.9,1.2],'skin'));
     if(gear.body==='elfgolfer') for(const s of [1,-1]){ const e=add(hc,sc(side,hr*0.95*s),sc(gaze,-0.6)), m=add(e,sc(side,2.0*s),sc(hup,2.0)), t=add(e,sc(side,3.8*s),sc(hup,4.6));
       push(capsule(e,m,1.15,'skin')); push(capsule(m,t,0.55,'skin')); }   // the Elf's pointed ears, on the course too
-    const head0Ball=walk?V(0,0,0):add(head0,sc(T,kind==='putt'?4.3:kind==='chip'?3.3:5.0),sc(U,kind==='putt'?0.6:0));
-    return {parts,hc,look:gaze,hup,Lf:side,hr,F,U,T,ball:head0Ball,tc};
+    const head0Ball=walk?V(0,0,0):add(head0,sc(T,ck==='putt'?4.3:ck==='chip'?3.3:5.0),sc(U,kind==='putt'?0.6:0));
+    return {parts,hc,look:gaze,hup,Lf:side,hr,F,U,T,ball:head0Ball,tc,headW};
   }
 
 
@@ -2589,6 +2595,7 @@
   // the course golfer's lining under a cone hat, from the brim up: [which of the hat's own colours, from, to] on the head
   const HAT_LINING={ santa:[[0,0.3,0.62],[1,0.62,9]], elf:[[0,0.33,0.44],[2,0.44,0.66],[0,0.66,9]] };
   function draw(look,aimDeg,kind,poseKey){
+    if(HD_){ setEl(HD_.EL); try{ return draw0(look,aimDeg,kind,poseKey); } finally{ setEl(26); } }
     if(kind==='walk'){ setEl(MO?MO.EL:WALK_EL); try{ return draw0(look,aimDeg,kind,poseKey); } finally{ setEl(26); } }
     return draw0(look,aimDeg,kind,poseKey); }
   function draw0(look,aimDeg,kind,poseKey){
@@ -2605,7 +2612,7 @@
     const gear={top, topPal:top?PXG_TOP_PAL[top]:null, leg:legw, legPal:legw?PXG_LEG_PAL[legw]:null, cleats,
       club:PXG_CLUBS[cid]?cid:'driver', clubPal:Object.assign({},PXG_CLUB_PAL[cid]||{})};
     { gear.lefty=!!look.lefty; gear.fx=look.fx||''; gear.body=look.body||''; gear.bodyPal=(look.body&&typeof BODY_SKINS!=='undefined'&&BODY_SKINS[look.body])||null; const bpal=look.ball&&typeof PXG_BALL_PAL!=='undefined'&&PXG_BALL_PAL[look.ball]; gear.ballC=bpal?(bpal.C||null):null; gear.ballId=bpal&&BALL_PP[look.ball]?look.ball:''; const sh=cleats?cleats.main:av.shoesHex; gear.saddleHex=cleats&&cleats.acc?cleats.acc:(PQ.lum(sh)>0.6?'#2c3a58':mix(sh,'#ffffff',0.55)); }
-    const M=MO?profileModel(aim,gear):model(aim,!!look.lefty,kind,kind==='walk'?walkPose(poseKey):POSES[poseKey],gear);
+    const M=MO?profileModel(aim,gear):model(aim,!!look.lefty,kind,typeof poseKey==='object'?poseKey:kind==='walk'?walkPose(poseKey):POSES[poseKey],gear);
     const P=Object.assign({k:PXG_FIX.k,l:PXG_FIX.l,g:PXG_FIX.g,n:PXG_FIX.n,G:PXG_FIX.G,H:PXG_FIX.H,F:PXG_FIX.F,E:'#20242c',S:'#e8ebf0'},typeof PXG_NOV!=='undefined'?PXG_NOV:{});
     // the menu's modelled cone hats, the beret and Santa's hat go over the hair, as real hats do (the flat art perches them)
     const closed=!!novel&&(!(typeof PXG_HAT_OPEN!=='undefined'&&PXG_HAT_OPEN[novel])||!!(MO&&HAT_MODEL[novel]&&HAT_OVER_HAIR[novel]));
@@ -2645,7 +2652,7 @@
           const cq=capsule(a,b,0.5,frR.m,{gloss:2,noCast:1}); tagEw(cq); parts.push(cq); } } } }
     const ONLY=MO?MO.only:''; if(ONLY){ const hatSet=new Set(parts.slice(M.parts.length));
       for(let i=parts.length-1;i>=0;i--){ const q=parts[i], keep=ONLY==='hat'?(hatSet.has(q)&&q.mat!=='hair'&&q.mat!=='skin'&&!(q.o&&q.o.item==='ew')):ONLY==='ew'?(q.o&&q.o.item==='ew'):ONLY==='club'?(q.o&&q.o.item==='club'):(ONLY==='top'||ONLY==='leg'||ONLY==='shirt'||ONLY==='pants')?(q.o&&q.o.item===ONLY&&q.mat!=='skin'&&q.mat!=='glove'&&q.mat.indexOf('x:#d8b04e')<0):(q.o&&q.o.item==='shoe'&&q.o.side===1); if(!keep) parts.splice(i,1); } }
-    const K=MO?MO.K:1; const s=new PQ.Sprite(GW*K,GH*K);
+    const K=MO?MO.K:HD_?HD_.K:1; const s=new PQ.Sprite(GW*K,GH*K);
     // each part's box on the screen, so a cell only tests the parts that can reach it
     for(const p of parts){ if(p.k==='e'){ const m=Math.max(...p.r); p.bb=[p.c[0]-m,p.c[1]-m,p.c[0]+m,p.c[1]+m]; }
       else if(p.k==='v') p.bb=p.bb2;
@@ -2670,8 +2677,8 @@
         put(onFace(-3.9,4.9*sd),'blush',K,K,-(K>>1),0); }
       put(onFace(-4.9,0),'mouth',mw,mh,-(mw>>1),0); }
     else if(!MO) for(const sd of [1,-1]){ const e=add(hc,sc(lk,hr*0.93),sc(Lf,hr*0.36*sd),sc(hup,-hr*0.1));   // the course golfer, at one cell
-      put(e,'pupil'); put(add(e,sc(hup,-1)),'pupil'); put(add(e,sc(hup,1.9)),'brow'); }
-    if(!MO) for(const k of [-1,0,1]) put(add(hc,sc(lk,hr*0.9),sc(Lf,k),sc(hup,-hr*0.48)),'mouth');
+      put(e,'pupil',K,K); put(add(e,sc(hup,-1)),'pupil',K,K); put(add(e,sc(hup,1.9)),'brow',K,K); }
+    if(!MO) for(const k of [-1,0,1]) put(add(hc,sc(lk,hr*0.9),sc(Lf,k),sc(hup,-hr*0.48)),'mouth',K,Math.max(1,K>>1));
     const bc=cam(M.ball);
     const cv=document.createElement('canvas'); cv.width=GW*K; cv.height=GH*K; const ctx=cv.getContext('2d'); ctx.save(); ctx.scale(K,K);
     if(!ONLY){ ctx.fillStyle='rgba(0,0,0,.20)'; ctx.beginPath(); ctx.ellipse(OX+1,OY+.5,kind==='putt'?11:kind==='walk'?9:13,kind==='walk'?3.6:4.5,0,0,7); ctx.fill(); } ctx.restore();
@@ -2694,7 +2701,7 @@
       glove:ramp('#f7f8f5',{spread:.8}),hair:PQ.hairRamp(av.hairHex),sole:ramp('#e8e2d4'),polo:ramp(av.shirtHex),saddle:ramp(shoes)};
     const fixed={socket:mix(R.skin[3]||R.skin[2],'#141410',.55),pupil:av.pupilHex||mix(R.hair[0],'#1a1018',.6),brow:R.hair[0],mouth:av.mouthHex||mix(R.skin[1],'#7a2a34',.30),glint:'#fbfaf2',blush:mix(R.skin[2],'#e0586a',.22),lace:mix(ramp(shoes)[1],'#000000',.25)};
     const rc=new Map(), rampOf=h=>{ let r=rc.get(h); if(!r){ r=ramp(h); rc.set(h,r); } return r; };
-    const PK=Math.max(1,Math.round(K/2));
+    const PK=HD_?K:Math.max(1,Math.round(K/2));
     // THE MENU'S PATTERNS WRAP THE CLOTH. A cell is turned back into its point on the body, and the pattern is read
     // by the distance round the torso (its angle times its girth) and the height, so stripes run round the body and
     // down the sleeves rather than lying flat on the picture. PC is a pattern cell, in units.
@@ -2715,7 +2722,7 @@
     // the figure's height in cells, so the page can size it to the old sprite's figure
     // read off the head rather than the top pixel, so a tall hat never shrinks the golfer
     const y0=Math.floor(cam(hc)[1]+OY-hr*HEADTOP);
-    return {cv,ball:[bc[0]+OX,bc[1]+OY],fig:OY+2-y0};
+    const hw=M.headW&&cam(M.headW); return {cv,ball:[bc[0]+OX,bc[1]+OY],fig:OY+2-y0,head:hw?[hw[0]+OX,hw[1]+OY]:null};
   }
 
   const KEYS={full:['A','B','D','C'],chip:['A','chipB','D','chipC'],putt:['pA','pB','pC'],walk:['w0','w1','w2','w3','w4','w5','w6','w7','ws']};   // ws (index 8) is standing still, for the roam
@@ -2798,5 +2805,10 @@
     s.paint(cv.getContext('2d'),1,c=>{ const h=c.m.slice(2); let r=rc.get(h); if(!r){ r=PQ.ramp(h); rc.set(h,r); } return r; });
     return {url:cv.toDataURL('image/png'),w:cv.width,h:cv.height}; }
   function cached(look,part){ return pcache.has(picKey(look,part)); }
-  window.RTT_G3D={API_VERSION:2, set, warm, draw, frame, has, warmAim, WALK_N, pic, cached};
+  /* THE PLAYABLE ROUND'S GOLFER (golf/play). swing(look, aimDeg, kind, pose, {K, EL}) draws one frame in any pose, at any
+     size and camera height: a swing is as many frames as it needs, not four. kind is full, chip, putt or walk (standing,
+     for a reaction); pose is a POSES row, or one between two. Nothing is kept here: the caller keeps its frames. */
+  function swing(look,aimDeg,kind,pose,o){ HD_={K:o.K||2,EL:o.EL!=null?o.EL:16};
+    try{ const f=draw(look,aimDeg,kind,pose), K=HD_.K; return {cv:f.cv,ball:[f.ball[0]*K,f.ball[1]*K],foot:[OX*K,OY*K],head:f.head?[f.head[0]*K,f.head[1]*K]:null,fig:f.fig*K,W:GW*K,H:GH*K,K}; } finally{ HD_=null; } }
+  window.RTT_G3D={API_VERSION:2, swing, POSES, set, warm, draw, frame, has, warmAim, WALK_N, pic, cached};
 })();
