@@ -1601,7 +1601,10 @@ function beyond(P, L){ var b = P.b, sea = P.sea, sd = P.seed + 9; function out(x
 function kitWalk(P, K, KIT, L, F, E, C3, wild){ var b = P.b, all = [], need = {}, order = [], left = [], S = KIT.SUN, h0 = Math.hypot(S[0], S[1]), G = {};
   function kitAt(th){ return G[th] || (G[th] = (function(k){ return { leaves:k.leaves, snow:!!k.snow, kit:k }; })(kitOf(th))); }
   function add(q, x, y, z, s){ if (!q) return false; if (!need[q.key]){ need[q.key] = q.make; order.push(q.key); } all.push({ key:q.key, x:x, y:y, z:z, yaw:q.yaw || 0, s:(q.s || 1) * (s || 1), m:null }); return true; }
-  P.things.forEach(function(t, i){ var h = F.k.get(t) || [1, 1, 1], q = KIT.of(t, P, kitAt(t.th), h, i); if (!q){ left.push([t, i]); return; } add(q, t.x, t.y, L.h(t.x, t.y) - (t.k === 'bridge' ? 0.47 : 0)); });
+  P.things.forEach(function(t, i){ if (t.k === 'wall'){ var w9 = kitOf(P.spec.kitAs || P.spec.theme).wall, put9 = function(kind, x, yaw, up){ var q = KIT.wallBit(kind, w9[0], w9[1]); q.yaw = yaw; add(q, x, t.y, (up == null ? E.h(x, t.y) : up)); }; [-1, 1].forEach(function(s){ put9('post', t.gx + s * (PW + 0.95), 0); for (var x9 = t.gx + s * (PW + 5.5); x9 > b[0] - 44 && x9 < b[2] + 44; x9 += s * 8) put9('seg', x9, 0); }); put9('top', t.gx, 0, L.h(t.gx, t.y) + 8.1); return; }
+    var h = F.k.get(t) || [1, 1, 1], q = KIT.of(t, P, kitAt(t.th), h, i); if (!q){ left.push([t, i]); return; } add(q, t.x, t.y, q.z != null ? q.z : L.h(t.x, t.y) - (t.k === 'bridge' ? 0.47 : 0)); });
+  // the path has an edge: a kerb or a border laid along both sides of it, a foot at a time
+  for (var s9 = 1; s9 < P.SL - 1; s9 += 1) [-1, 1].forEach(function(sd){ var a = P.atS(s9), v = P.tanS(s9), n = Math.hypot(v[0], v[1]) || 1, x = a[0] - v[1] / n * sd * (PW + 0.08), y = a[1] + v[0] / n * sd * (PW + 0.08); if (P.walkD(x, y) < PW - 0.35 || P.inClear(x, y, 0) || P.deckAt(x, y) || P.poolAt(x, y) || P.seaAt(x, y) || (P.gate && Math.abs(y - P.gate.y) < 1.6) || (P.creek && P.creekD(x, y) < 1)) return; var q = KIT.kerb(P.themeAt(y) === P.spec.theme && P.spec.kitAs || P.themeAt(y), s9 & 1); if (q) add({ key:q.key, make:q.make, yaw:Math.atan2(v[1], v[0]) }, x, y, L.h(x, y) - 0.02); });
   // the two holes' rails and blocks are built, so the ground under them lies flat, and the old painted flower beds give way to flowers
   P.feet.forEach(function(o, i){ add({ key:'kit|hole' + P.spec.key + i, make:function(){ return KIT.hole(o.f); } }, o.X0 + (o.f.W * 0.25) / 2, o.Y0 + (o.f.H * 0.25) / 2, 0.05); }); var h1 = L.h, m1 = L.mat; L.h = function(x, y){ var fc = P.footAt(x, y); return fc && (fc.c === 10 || fc.c === 11) ? 0.05 : h1(x, y); }; L.mat = function(x, y){ var q = m1(x, y); if (q[1] && q[1].fl) delete q[1].fl; return q; };
   var H4 = function(x, y, n){ return hash(Math.round(x * 7), Math.round(y * 7), (P.seed & 1023) + n); }, x, y, d, t, gx, gy;
@@ -1610,6 +1613,8 @@ function kitWalk(P, K, KIT, L, F, E, C3, wild){ var b = P.b, all = [], need = {}
   var ls = (kitOf(P.spec.kitAs || P.spec.theme).lm || []).concat(kitOf(P.spec.theme).lm || []).filter(function(k, i, A){ return LMSIZE[k] && LMSIZE[k][2] >= 5 && k !== 'lamps' && A.indexOf(k) === i; }), n = 0; for (var a = 0; a < 30 && n < 11 && ls.length; a++){ var an = a * 2.39996 + (P.seed % 7), rd = 32 + (a % 5) * 17 + H4(a, 3, 42) * 10; x = (b[0] + b[2]) / 2 + Math.cos(an) * ((b[2] - b[0]) / 2 + rd); y = (b[1] + b[3]) / 2 + Math.sin(an) * ((b[3] - b[1]) / 2 + rd); if (E.out(x, y) < 22 || P.seaAt(x, y) || L.h(x, y) < -0.4) continue; var k = ls[a % ls.length], z = LMSIZE[k], th = P.themeAt(y), hh = HUMAN[k] || [1, 1, 1]; t = { k:k, th:th, x:x, y:y, w:z[0], d:z[1], h:z[2] }; if (add(KIT.of(t, P, kitAt(th), hh, a), x, y, E.h(x, y))) n++; }
   // the small things that grow on open ground, thicker beside the path
   for (gx = b[0] - 3; gx < b[2] + 3; gx += 2.1) for (gy = b[1]; gy < b[3] + 3; gy += 2.1){ x = gx + (H4(gx, gy, 51) - 0.5) * 1.9; y = gy + (H4(gx, gy, 52) - 0.5) * 1.9; d = P.walkD(x, y); if (H4(x, y, 53) > (d < 12 ? 0.32 : 0.16) || d < PW + 0.5 || F.box.some(function(k){ return x > k.x0 - 1.4 && x < k.x1 + 1.4 && y > k.y0 - 1.4 && y < k.y1 + 2.4; })) continue; var m9 = L.mat(x, y)[0]; if (m9 !== 'g' && m9 !== 'g0') continue; add(KIT.scatter(P, x, y, kitAt(P.themeAt(y))), x, y, L.h(x, y)); }
+  // and round the foot of everything built: grass and stones up against it, so it stands in the ground and not on it
+  P.things.forEach(function(t, i){ if (!t.w || t.k === 'gym' || t.h < 2.2 || t.k === 'cluCars') return; var h = F.k.get(t) || [1, 1, 1], a = t.w / 2 * h[0] - 0.1, d = t.d / 2 * h[1] - 0.1, per = 4 * (a + d); for (var u = 0; u < per; u += 0.85){ if (hash(i, Math.round(u * 9), 61) < 0.42) continue; var v = u % per, x = v < 2 * a ? -a + v : v < 2 * a + 2 * d ? a : v < 4 * a + 2 * d ? a - (v - 2 * a - 2 * d) : -a, y = v < 2 * a ? d : v < 2 * a + 2 * d ? d - (v - 2 * a) : v < 4 * a + 2 * d ? -d : -d + (v - 4 * a - 2 * d); if (v < 2 * a && Math.abs(x) < 1.4) continue; x += t.x + (hash(i, u * 7 | 0, 62) - 0.5) * 0.4; y += t.y + (hash(i, u * 7 | 0, 63) - 0.5) * 0.4; if (P.walkD(x, y) < PW + 0.2 || P.poolAt(x, y)) continue; add(KIT.scatter(P, x, y, kitAt(P.themeAt(y)), 1), x, y, L.h(x, y), 0.95); } });
   L.build = function(B){ left.forEach(function(q){ try{ (BUILD[q[0].k] || BUILD.rock)(B, q[0], q[1], P); }catch(e){} }); };
   // what the models shade: their columns, turned and put where they stand
   function casts(){ var out = []; all.forEach(function(a){ if (E.out(a.x, a.y) > 6 || a.m.h < 0.5) return; var c = a.m.cols, C = Math.cos(a.yaw) * a.s, S2 = Math.sin(a.yaw) * a.s; for (var i = 0; i < c.length; i += 4) out.push(a.x + c[i] * C - c[i + 1] * S2, a.y + c[i] * S2 + c[i + 1] * C, a.z + c[i + 2] * a.s, a.z + c[i + 3] * a.s); }); return out; }
@@ -1617,9 +1622,12 @@ function kitWalk(P, K, KIT, L, F, E, C3, wild){ var b = P.b, all = [], need = {}
   return function(ms){ var t0 = performance.now(), V; while (at < order.length){ st = st || KIT.making(order[at], need[order[at]]); if (st()){ at++; st = null; } if (performance.now() - t0 >= (ms || 0)) return null; } if (!all[0] || !all[all.length - 1].m) all.forEach(function(a){ a.m = KIT.get(a.key); }); V = go(ms); if (!V) return V; V.ext = E; V.bld = F.box; V.kit = all; V.sun3 = S; V.unit = KIT.U; return V; }; }
 // not buildings: their front stays the only one they have
 var ROUND3 = /cave|den$|skull|head|crag|falls|cliff|peak|nut|idol|guard|tiki|statue|garg|serpent|stone$|rock|rex|snowman|scarecrow|straw|card|bluff|butte|portal$|cannon|target|bays|cars|bus$|truck|train|steam|ship|boat|rover|swings|goal|hen/i;
+/* cast: { me: the player's look, ... } the figures to have ready as solid bodies when the walk opens (kit3d.js body) */
+function slices3(P, cast){ var go = made3(P), KIT = window.RTT_PUTT_KIT, V = null; if (!go || !KIT || !KIT.body) return go; var asked = false; return function(ms){ if (!V){ V = go(ms); if (V){ V.kit = V.kit || []; V.sun3 = V.sun3 || KIT.SUN; V.unit = V.unit || KIT.U; } return null; } if (!asked){ asked = true; if (cast && cast.me) ['ws', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'].forEach(function(p){ KIT.body(cast.me, p); }); P.items.forEach(function(t){ if (t.k === 'npc' && !P.spec.folk) KIT.body(localLook(t), 'ws'); }); } try{ return KIT.work(ms || 8) ? null : V; }catch(e){ V.why = V.why || 'bodies: ' + String(e && e.message || e).slice(0, 90); return V; } }; }
+function localLook(t){ return Object.assign({ shoes:'white', club:'driver', lefty:false }, kitOf(t.th).npc); }
 /* The kit's walk, or the older way when there is no kit for the world, or it is missing, or it stops part way. Never quietly: the walk
    says which of the two it is and why (V.by, V.why), and the test's panel shows it (putt.js walkBar). */
-function slices3(P){ var KIT = window.RTT_PUTT_KIT, old = !KIT ? 'kit3d.js: ' + (window.RTT_PUTT_KITERR || 'not on this page') : !KIT.has(P.spec.theme) ? 'no kit for this world yet' : '', go;
+function made3(P){ var KIT = window.RTT_PUTT_KIT, old = !KIT ? 'kit3d.js: ' + (window.RTT_PUTT_KITERR || 'not on this page') : !KIT.has(P.spec.theme) ? 'no kit for this world yet' : '', go;
   function fail(e){ old = 'kit stopped: ' + String(e && e.message || e).slice(0, 120); try{ console.error('putt walk kit', e); }catch(_){} go = scene3(P, old); }
   try{ go = scene3(P, old); }catch(e){ if (old) throw e; fail(e); } if (!go) return null;
   return function(ms){ var V; try{ V = go(ms); }catch(e){ if (old) throw e; fail(e); return null; } if (V){ V.by = old ? 'old' : 'kit'; V.why = old; } return V; }; }
@@ -1752,14 +1760,17 @@ function run(box, P, pic, api){
   /* V: the walk is seen from behind him (slices3, cam3d.js walk). Then the land is drawn by the graphics card on a canvas under
      this one, and what moves is drawn here as it always was: scr() asks the camera, and near(), before each thing, sets kk to
      the size an art pixel has at that thing's own distance. */
-  var V = pic.cam3 ? pic : null, K3 = V ? window.RTT_PUTT_CAM : null, SMOOTH = P.spec.smooth && !V, CS3 = {}, lookYaw = null, tilt3 = 0, behind3 = null, IT3 = [], SH3 = [], PP3 = [], GHV = V ? GH3 : GH, C3V = V ? sceneC(P) : null;
+  var V = pic.cam3 ? pic : null, K3 = V ? window.RTT_PUTT_CAM : null, SMOOTH = P.spec.smooth && !V, CS3 = {}, lookYaw = null, tilt3 = 0, behind3 = null, hold3 = 0, IT3 = [], SH3 = [], PP3 = [], GHV = V ? GH3 : GH, C3V = V ? sceneC(P) : null;
   function near(x, y, z){ if (!V) return true; var d = V.dep(x, y, z == null ? pic.zAt(x, y) + 1 : z); if (d < 1.4 || d > 95) return false; kk = V.pc.f / d * ART; return true; }
   /* A SOLID IN ITS PLACE: the voxels a sprite was painted from (propSprite's src) as a model, or null in a gym, whose room is painted
      flat from straight over it as it always was. SC3 is the human scale of what is drawn this way, across and up. */
   var SC3 = [[/^chest/, 0.62, 0.62], [/^brk/, 0.74, 0.74], [/^folk:/, 0.66, 0.66], [/^fgate/, 1, 0.66], [/^balloon/, 1.15, 1.15]];
-  function flat3(){ return !V || !!(gym && gym.in); }
+  function flat3(){ return !V; }
   function solid3(sp3, x, y, z, k, yaw, up){ if (flat3() || !sp3 || !sp3.src) return false; var q = sp3.src; if (V.kit && !/^folk/.test(q.key)){ var KT = window.RTT_PUTT_KIT, mk = KT.thing(q.key, q.fn, q.w, q.d, q.h); if (!mk.lod[0].sol.n) return false; IT3.push({ m:mk, x:x, y:y, z:z, s:(/^chest/.test(q.key) ? 0.86 : 1) * (k || 1), sz:(/^fgate/.test(q.key) ? 0.66 : 1) * (up || 1), yaw:yaw || 0 }); return true; }
     var m = K3.model(q.key, C3V, q.fn, q.w, q.d, q.h); if (!m.sol.n) return false; var h = [1, 1]; for (var i = 0; i < SC3.length; i++) if (SC3[i][0].test(q.key)){ h = [SC3[i][1], SC3[i][2]]; break; } IT3.push({ m:m, x:x, y:y, z:z, s:h[0] * (k || 1), sz:h[1] / h[0] * (up || 1), yaw:yaw || 0 }); return true; }
+  /* IN A GYM some kinds paint their floor and their pieces by hand. What has been painted by the time he is drawn lies on the floor or
+     stands beyond him: it is lifted off this canvas and handed to the card as one picture, to go under the models. */
+  var LAY9 = null, layCv = null; function layer3(){ var A = gymArtRect(), x0 = Math.max(0, Math.floor(A.x0 * kk + ox) - 8), y0 = Math.max(0, Math.floor(A.y0 * kk + oy) - 8), x1 = Math.min(W, Math.ceil(A.x1 * kk + ox) + 8), y1 = Math.min(H, Math.ceil(A.y1 * kk + oy) + 8), w = x1 - x0, h = y1 - y0; if (w < 8 || h < 8) return; var q = Math.min(1, 1100 / w); layCv = layCv || document.createElement('canvas'); var cw = Math.round(w * q), chh = Math.round(h * q); if (layCv.width !== cw || layCv.height !== chh){ layCv.width = cw; layCv.height = chh; } var c = layCv.getContext('2d'); c.clearRect(0, 0, cw, chh); c.drawImage(cv, x0, y0, w, h, 0, 0, cw, chh); ctx.clearRect(x0, y0, w, h); LAY9 = { cv:layCv, x:x0, y:y0, w:w, h:h }; }
   function shade3(x, y, r, a){ SH3.push({ x:x, y:y, z:V.groundAt(x, y) + 0.04, s:r * 1.35, a:Math.min(0.9, a * 2.3) }); }
   // hidden from the camera: two of three points up it are behind the land (a tree between him and the camera has dissolved, so it hides nothing)
   function hid3(x, y, h){ if (!V) return false; var z = pic.zAt(x, y), n = 0; for (var i = 0; i < 3; i++) if (V.hid(x, y, z + h * (0.2 + i * 0.3))) n++; return n > 1; }
@@ -1836,7 +1847,7 @@ function run(box, P, pic, api){
     tx = iw > W ? Math.max(W - iw, Math.min(0, tx)) : Math.round((W - iw) / 2); ty = ih > H ? Math.max(H - ih, Math.min(0, ty)) : Math.round((H - ih) / 2);
     if (snap){ ox = tx; oy = ty; } else { ox += Math.round((tx - ox) * 0.14); oy += Math.round((ty - oy) * 0.14); } }
   function cam3(snap){ var now = performance.now(), dt = snap ? 0 : Math.min(0.05, (now - (CS3.t || now)) / 1000); CS3.t = now; var room = null; if (gym && gym.in){ var F = gymFree(); room = { x0:GY.x0, y0:GY.y0, x1:GY.x0 + GY.w, y1:GY.y0 + GY.d, z:GYM_DECK, w:(F.x1 - F.x0) * 0.96, h:(F.y1 - F.y0) * 0.94, cy:(F.y0 + F.y1) / 2 }; }
-    var f0 = P.tanS ? P.tanS(4) : [0, -1]; K3.walk(V, { s:CS3, W:W, H:H, low:H / dpr < 430, now:now, dt:dt, x:g.x, y:g.y, z:pic.zAt(g.x, g.y), vx:g.vx, vy:g.vy, yaw0:Math.atan2(f0[1], f0[0]), lookYaw:lookYaw, tilt:tilt3, behind:behind3, room:room, snap:false }); behind3 = null; ox = oy = 0; near(g.x, g.y); }
+    var f0 = P.tanS ? P.tanS(4) : [0, -1]; K3.walk(V, { s:CS3, W:W, H:H, low:H / dpr < 430, now:now, dt:dt, x:g.x, y:g.y, z:pic.zAt(g.x, g.y), vx:g.vx, vy:g.vy, yaw0:Math.atan2(f0[1], f0[0]), lookYaw:lookYaw, tilt:tilt3, behind:behind3, hold:hold3, room:room, snap:false }); behind3 = null; hold3 = 0; ox = oy = 0; near(g.x, g.y); }
   camAim(true);
   // anything that moves is drawn, then the scene is drawn back over it wherever the scene stands nearer the camera
   /* see: the golfer. What stands in front of him is drawn back at half strength, so he shows through a tree
@@ -1916,7 +1927,11 @@ function run(box, P, pic, api){
     occlude(rx - 8 * kk, ry, w + 16 * kk, h, q.x, q.y, z); }
   function brkSprite(t){ var k = brkKind(t); return prop('brk:' + k, function(B){ (BRK[k] || BRK.crate)(B, 0, 0); }, 1.8, 1.8, 2); }
   // the local is the 3D golfer model, in the world's own clothes, standing and facing the path
-  function npcFrame(t){ var G = window.RTT_G3D; if (!G || !G.frame) return null; var face = t.x < P.near(t.x, t.y)[0] ? 90 : -90; try{ return G.frame(Object.assign({ shoes:'white', club:'driver', lefty:false }, kitOf(t.th).npc), seen(face), 'walk', 8); }catch(e){ return null; } }
+  // a figure in the round: who, which way (radians round from down the land's -y) and which step, or null to be drawn as a picture
+  var FLAT9 = false; try{ FLAT9 = /[?&]body=0/.test(location.search || ''); }catch(e){}
+  function round3(look, ang, i){ var KT = window.RTT_PUTT_KIT; if (!V || FLAT9 || !look || !KT || !KT.body) return null; var m = KT.body(look, i === 8 ? 'ws' : 'w' + i, true) || KT.body(look, 'ws'); return m ? { solid:m, ang:ang } : null; }
+  function npcFrame(t){ if (V){ var near9 = Math.hypot(g.x - t.x, g.y - t.y) < 14, a9 = near9 ? Math.atan2(g.x - t.x, -(g.y - t.y)) : (t.x < P.near(t.x, t.y)[0] ? 1.5708 : -1.5708); t.a9 = t.a9 == null ? a9 : t.a9 + Math.atan2(Math.sin(a9 - t.a9), Math.cos(a9 - t.a9)) * 0.08; var r9 = round3(localLook(t), t.a9, 8); if (r9) return r9; }
+    var G = window.RTT_G3D; if (!G || !G.frame) return null; var face = t.x < P.near(t.x, t.y)[0] ? 90 : -90; try{ return G.frame(Object.assign({ shoes:'white', club:'driver', lefty:false }, kitOf(t.th).npc), seen(face), 'walk', 8); }catch(e){ return null; } }
   // one of the folk of Oz (FOLK3D) stands there instead: a little model of their own, facing the path like the local does
   function drawFolk(t){ var f = t.x < P.near(t.x, t.y)[0] ? 1 : -1; folkAt(P.spec.folk.id, f, t.x, t.y); }
   function folkSprite(id, f){ var F = FOLK3D[id]; if (!F) return null; var key = 'folk:' + id + ':' + f, k = F.k || 1; return big(key, prop(key, folkFn(id, f), 2 * F.r * k + 0.4, 2 * F.r * k + 0.4, F.h * k)); }
@@ -1926,7 +1941,8 @@ function run(box, P, pic, api){
   /* A frame not yet decoded is never a blank: who drew a frame last keeps it on screen until the new one is ready,
      or the golfer blinks out for a frame every time his foot or his facing changes. */
   var lastFig = {};
-  function drawFigure(f, x, y, see, who, z){ if (!f || !f.url){ if (!who || !lastFig[who]) return null; f = lastFig[who].f; }
+  function drawFigure(f, x, y, see, who, z){ if (f && f.solid){ shade3(x, y, 0.62, 0.3); IT3.push({ m:f.solid, x:x, y:y, z:z == null ? pic.zAt(x, y) : z, s:1, yaw:f.ang, who:who }); return null; }
+    if (!f || !f.url){ if (!who || !lastFig[who]) return null; f = lastFig[who].f; }
     var im = img(f.url); if (!im.complete || !im.naturalWidth){ var lf = who && lastFig[who]; if (!lf) return null; f = lf.f; im = lf.im; } else if (who) lastFig[who] = { f:f, im:im };
     if (V && !near(x, y)) return null; var hgt = GHV * (V ? 0.97 : CE) / ART * kk, k2 = hgt / f.fig, p = scr(x, y, z), rx = Math.round(p[0] - f.ball[0] * k2), ry = Math.round(p[1] - f.ball[1] * k2), rw = Math.round(f.W * k2), rh = Math.round(f.H * k2);
     // from behind him people stand in the depth of the world: the drawing of the 3D golfer, always the side of them this camera sees
@@ -1956,6 +1972,39 @@ function run(box, P, pic, api){
     var rx = Math.round(p[0] - w * s / 2), ry = Math.round(p[1] - h * s); ctx.fillStyle = '#7a5200'; ctx.fillRect(rx - s, ry, (w + 2) * s, h * s); ctx.fillRect(rx, ry - s, w * s, (h + 2) * s);
     ctx.fillStyle = '#ffd23a'; ctx.fillRect(rx, ry, w * s, h * s); ctx.fillStyle = '#fff3a8'; if (w > 2) ctx.fillRect(rx + s, ry + s, s, (h - 2) * s);
     occlude(rx - s, ry - s, (w + 2) * s, (h + 2) * s, t.x, t.y, pic.zAt(t.x, t.y)); }
+  /* WHAT THERE IS TO FIND IS EASY TO SPOT (from behind him): a shaft of its own light, a glint and a small jewel bobbing over it, from about
+     thirty yards off, and through whatever stands in the way: there its picture shows too, outlined, as it does through a window.
+     The light is drawn over the picture, so no wall and no tree ever hides it. at: where its light stands, lifted clear of anything the
+     find is tucked in under (the find itself is not moved). */
+  var FIND_FT = 62, SEEK = { t:null, at:null, last:0, n:-1, el:null, up:0 }, BCN = {};
+  function pzSpot(){ var Z = P.puzzle; if (!Z || !PZ || PZ.solved || prizeShown()) return null; if (Z.k === 'plate' && Z.plate) return [Z.plate.x, Z.plate.y]; if (Z.k === 'dig') return Z.spot; if (Z.crate) return [Z.crate.x, Z.crate.y]; var b9 = null, d9 = 1e9; items.forEach(function(q){ if (q.k !== 'fire' || PZ.lit[q.id]) return; var d = Math.hypot(q.x - g.x, q.y - g.y); if (d < d9){ d9 = d; b9 = [q.x, q.y]; } }); return b9; }
+  function findAt(t){ if (t.k === 'vault') return gym && !gym.solved && !gym.in ? [GY.ax, GY.ay] : null; if (t.k === 'prize' && !prizeShown()) return pzSpot(); return [t.x, t.y]; }
+  function findCol(t){ var L = t.clue ? LOOT.clue : LOOT[t.k]; return (L && lootBeam(t)) || (t.k === 'prize' ? '120,200,255' : t.k === 'vault' ? '205,150,255' : '255,206,84'); }
+  function toFind(){ return items.filter(function(t){ return LOOT[t.k] && !t.done && findAt(t); }); }
+  function icon9(t){ var k = 'b9' + t.k + (t.col || '') + (t.clue ? 'c' : ''); if (BCN[k]) return BCN[k]; var L = t.clue ? LOOT.clue : LOOT[t.k], R = L.rows, pal = lootPal(t), c = document.createElement('canvas'), w = R[0].length, h = R.length; c.width = w + 2; c.height = h + 2; var x9 = c.getContext('2d'); for (var q = 0; q < 2; q++) for (var y = 0; y < h; y++) for (var x = 0; x < w; x++){ var ch = R[y][x]; if (ch === '.') continue; if (!q){ x9.fillStyle = '#ffffff'; x9.fillRect(x, y + 1, 3, 1); x9.fillRect(x + 1, y, 1, 3); } else { x9.fillStyle = pal[ch] || pal.r; x9.fillRect(x + 1, y + 1, 1, 1); } } return BCN[k] = c; }
+  function lift9(x, y, z){ var k = Math.round(x * 4) + ',' + Math.round(y * 4); if (BCN[k] != null) return BCN[k]; var h = 0; while (h < 9 && V.blocked(x, y, z + 0.6 + h, [x + 0.6, y + 0.6, z + 1.2 + h]) && V.blocked(x, y, z + 0.6 + h, [x - 0.6, y - 0.6, z + 1.2 + h]) && V.blocked(x, y, z + 0.6 + h, [x + 0.6, y - 0.6, z + 1.2 + h])) h += 0.5; return BCN[k] = h > 3 ? 0 : h; }
+  function beacons(now){ if (gym && gym.in) return; var L = toFind(), i; L.sort(function(a, c){ return V.dep(c.x, c.y, 0) - V.dep(a.x, a.y, 0); });
+    for (i = 0; i < L.length; i++){ var t = L[i], w = findAt(t), d = Math.hypot(w[0] - g.x, w[1] - g.y), fl = t.fl && now < t.fl ? Math.min(1, (t.fl - now) / 0.8) : 0, A = Math.max(fl, Math.min(1, (FIND_FT - d) / 16)) * Math.min(1, 0.25 + Math.max(0, d - 2) / 6); if (A <= 0.02) continue;
+      var z = pic.zAt(w[0], w[1]), up9 = lift9(w[0], w[1], z), flat = t.k === 'chest' || t.k === 'prize' || t.k === 'vault', mid = z + up9 + (flat ? 0.8 : 1.6); if (V.dep(w[0], w[1], mid) < 1.5) continue; near(w[0], w[1], mid);
+      var b = scr(w[0], w[1], z + up9), top = scr(w[0], w[1], z + up9 + 8.5), m = scr(w[0], w[1], mid), px = kk / ART, c = findCol(t), pu = reduce ? 0.6 : 0.5 + 0.5 * Math.sin(now * 2.6 + t.x), hidden = V.hid(w[0], w[1], mid) && V.hid(w[0], w[1], mid + 0.6), hw = Math.max(1.5 * dpr, Math.min(px * 0.34, 9 * dpr)), gr; A *= Math.min(1, V.dep(w[0], w[1], mid) / 7);
+      ctx.save(); gr = ctx.createLinearGradient(0, top[1], 0, b[1]); gr.addColorStop(0, 'rgba(' + c + ',0)'); gr.addColorStop(1, 'rgba(' + c + ',' + (A * (0.5 + 0.16 * pu + 0.25 * fl)).toFixed(2) + ')'); ctx.fillStyle = gr; ctx.fillRect(b[0] - hw, top[1], hw * 2, b[1] - top[1]); ctx.globalCompositeOperation = 'lighter'; ctx.fillRect(b[0] - hw * 0.4, top[1], hw * 0.8, b[1] - top[1]);
+      var hr = Math.max(9 * dpr, px * 1.5); gr = ctx.createRadialGradient(m[0], m[1], 0, m[0], m[1], hr); gr.addColorStop(0, 'rgba(' + c + ',' + (A * (0.42 + 0.2 * pu)).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)'); ctx.fillStyle = gr; ctx.fillRect(m[0] - hr, m[1] - hr, hr * 2, hr * 2); ctx.restore();
+      if (hidden){ var ic = icon9(t), sz = Math.max(20 * dpr, Math.min(px * 1.5, 46 * dpr)) / Math.max(ic.width, ic.height); ctx.globalAlpha = A; ctx.drawImage(ic, Math.round(m[0] - ic.width * sz / 2), Math.round(m[1] - ic.height * sz / 2), ic.width * sz, ic.height * sz); ctx.globalAlpha = 1; }
+      // the jewel over it, bobbing, and a glint running off it now and then
+      var jz = scr(w[0], w[1], z + up9 + (flat ? 2.7 : 3.3) + (reduce ? 0 : Math.sin(now * 2.4 + t.x) * 0.16)), js = Math.max(4.5 * dpr, Math.min(px * 0.26, 9 * dpr)); ctx.globalAlpha = A; ctx.beginPath(); ctx.moveTo(jz[0], jz[1] - js * 1.25); ctx.lineTo(jz[0] + js, jz[1]); ctx.lineTo(jz[0], jz[1] + js * 1.25); ctx.lineTo(jz[0] - js, jz[1]); ctx.closePath(); ctx.lineWidth = 2 * dpr; ctx.strokeStyle = 'rgba(28,18,8,.8)'; ctx.stroke(); ctx.fillStyle = 'rgb(' + c + ')'; ctx.fill(); ctx.beginPath(); ctx.moveTo(jz[0], jz[1] - js * 1.25); ctx.lineTo(jz[0], jz[1]); ctx.lineTo(jz[0] - js, jz[1]); ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fill();
+      var gt = (now * 0.45 + t.y * 0.17) % 1; if (gt < 0.2 && !reduce){ var gs = js * 2.2 * Math.sin(gt / 0.2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fillRect(jz[0] - gs, jz[1] - js * 0.6 - dpr, gs * 2, 2 * dpr); ctx.fillRect(jz[0] - dpr, jz[1] - js * 0.6 - gs, 2 * dpr, gs * 2); } ctx.globalAlpha = 1; }
+    // and whoever has something to say, until he has been heard: three small dots over his head
+    items.forEach(function(t){ if (t.k !== 'npc' && t.k !== 'visit') return; var d = Math.hypot(t.x - g.x, t.y - g.y); if (d < 3.4) t.met9 = true; if (t.met9 || d > 44) return; var z = pic.zAt(t.x, t.y) + (P.spec.folk ? 4.2 : 3.4); if (V.dep(t.x, t.y, z) < 1.5) return; near(t.x, t.y, z); var p = scr(t.x, t.y, z), r = Math.max(1.8 * dpr, Math.min(kk / ART * 0.09, 3.4 * dpr)); ctx.globalAlpha = Math.min(1, (44 - d) / 10); ctx.fillStyle = 'rgba(16,24,20,.78)'; ctx.fillRect(p[0] - r * 5.4, p[1] - r * 2.4, r * 10.8, r * 4.8); ctx.fillStyle = '#fff8e6'; for (var j = -1; j < 2; j++) ctx.fillRect(p[0] + j * r * 3 - r, p[1] - r + (reduce ? 0 : Math.sin(now * 4 + j) * r * 0.5), r * 2, r * 2); ctx.globalAlpha = 1; }); }
+  function nextFind(){ var b9 = null, d9 = 1e9; toFind().forEach(function(t){ var w = findAt(t), d = Math.hypot(w[0] - g.x, w[1] - g.y) - (t === SEEK.t ? 4 : 0); if (d < d9){ d9 = d; b9 = t; } }); return b9; }
+  // the chip was tapped: the view turns to the nearest one left and it flares, wherever it is
+  function showNext(){ var t = nextFind(); if (!t || (gym && gym.in)) return; var w = findAt(t), now = performance.now() / 1000; SEEK.t = t; SEEK.up = now + 7; t.fl = now + 5; lookYaw = null; behind3 = Math.atan2(w[1] - g.y, w[0] - g.x); hold3 = 1; }
+  /* and one he has walked past: after a few seconds with nothing found, a small arrow at the side of the screen points at the nearest one left
+     when it is out of the picture, with how far it is */
+  function seekTick(now){ var n = items.filter(function(t){ return LOOT[t.k] && t.done; }).length; if (n !== SEEK.n){ SEEK.n = n; SEEK.last = now; SEEK.t = null; SEEK.up = 0; } var t = (gym && gym.in) || dlg || paused ? null : nextFind(), on = false, el = SEEK.el; SEEK.t = t;
+    if (!el){ el = SEEK.el = document.createElement('div'); el.className = 'pp-seek'; el.innerHTML = '<i></i><b><img alt=""><span></span></b>'; ui.appendChild(el); }
+    if (t && (now - SEEK.last > 6 || now < SEEK.up)){ var w = findAt(t), z = pic.zAt(w[0], w[1]) + 1.4, p = V.dep(w[0], w[1], z) > 1.5 ? scr(w[0], w[1], z) : null, Wc = W / dpr, Hc = H / dpr; on = !p || p[0] < 14 * dpr || p[0] > W - 14 * dpr || p[1] > H - 60 * dpr;
+      if (on){ var r = Math.atan2(w[1] - g.y, w[0] - g.x) - V.pc.yaw; r = Math.atan2(Math.sin(r), Math.cos(r)); var right = r > 0, low = Hc < 430; put(el.style, 'left', (right ? Wc - 40 : 40) + 'px'); put(el.style, 'top', Math.round(low ? Hc * 0.56 : Hc * 0.4) + 'px'); put(el.firstChild.style, 'transform', 'rotate(' + Math.round(r * 180 / Math.PI) + 'deg)'); var im = el.querySelector('img'), u = lootIcon(t); if (im.src !== u) im.src = u; put(el.querySelector('span'), 'textContent', Math.max(1, Math.round(Math.hypot(w[0] - g.x, w[1] - g.y) / 2)) + ' yd'); } }
+    cls(el, 'on', on); }
   /* a find: its own picture, bigger than a coin, bobbing over a pool of its colour, in a column of its own light
      that shows over the trees, so you can see what it is and where it is from a long way off */
   function drawLoot(t, now){ var L = t.clue ? LOOT.clue : LOOT[t.k], rows = L.rows, pal = lootPal(t), bc = lootBeam(t), z = pic.zAt(t.x, t.y) + 1.4 + Math.sin(now * 2.2 + t.x) * 0.2, p = scr(t.x, t.y, z),
@@ -1964,7 +2013,7 @@ function run(box, P, pic, api){
        no beam ever crosses a room (the golden ball's did) */
     var bh0 = Math.round(H * 0.45); if (bc && GY){ var GA = gymArtRect(), gx0 = GA.x0 * kk + ox, gx1 = GA.x1 * kk + ox, gy0 = GA.y0 * kk + oy, gy1 = GA.y1 * kk + oy;
       if (shp[0] + 4.5 * s > gx0 && shp[0] - 4.5 * s < gx1 && shp[1] > gy0) bh0 = Math.max(0, Math.min(bh0, Math.round(shp[1] - gy1))); }
-    if (bc && bh0 > 0){ var bw = 9 * s, bh = bh0, gr = ctx.createLinearGradient(0, shp[1] - bh, 0, shp[1]);
+    if (bc && bh0 > 0 && !V){ var bw = 9 * s, bh = bh0, gr = ctx.createLinearGradient(0, shp[1] - bh, 0, shp[1]);
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       gr.addColorStop(0, 'rgba(' + bc + ',0)'); gr.addColorStop(0.6, 'rgba(' + bc + ',' + (0.18 + 0.08 * pu).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(' + bc + ',' + (0.4 + 0.15 * pu).toFixed(2) + ')'); ctx.fillStyle = gr; ctx.fillRect(Math.round(shp[0] - bw / 2), Math.round(shp[1] - bh), bw, bh);
       ctx.fillStyle = 'rgba(' + bc + ',' + (0.35 + 0.15 * pu).toFixed(2) + ')'; ctx.fillRect(Math.round(shp[0] - s), Math.round(shp[1] - bh), 2 * s, bh);
@@ -2175,9 +2224,20 @@ function run(box, P, pic, api){
     else if (t.k === 'tumble'){ var z0 = pic.zAt(t.x, t.y), bz = Math.abs(Math.sin(o.ph * 0.9)) * 1.1; shadowAt(t.x, t.y, 1.1, 0.18);
       for (var q = 0; q < 14; q++){ var a = o.ph + q * 0.449, rr2 = q % 2 ? 1.2 : 0.8; sq(t.x + Math.cos(a) * rr2, t.y, z0 + 1.2 + bz + Math.sin(a) * rr2, 0.3, q % 3 ? '#a8864e' : '#7a5a30'); } }
     else if (t.k === 'ghost'){ var gz = pic.zAt(t.x, t.y) + 2 + Math.sin(tsec * 1.6 + o.ph) * 0.4; shadowAt(t.x, t.y, 1, 0.12);
+      if (V){ IT3.push({ m:K3.puffed('ghost', PIX_GHOST, { g:'#eef2ff', o:'#eef2ff', r:'#eef2ff' }, 0.17, 6), x:t.x, y:t.y, z:gz - 1, s:1, yaw:Math.atan2(g.y - t.y, g.x - t.x) + 1.5708 }); return; }
       pixAt(PIX_GHOST, { g:'#eef2ff', o:'#eef2ff' }, t.x, t.y, gz, 0.36, Math.sin(o.ph * 0.5) < 0, 0.5 + 0.15 * Math.sin(tsec * 2 + o.ph)); } }
+  // a mote, a spark or a bit of something as a grain of the world's own voxels
+  function dot3(x, y, z, w, col){ IT3.push({ m:window.RTT_PUTT_KIT.dot(col), x:x, y:y, z:z, s:w / window.RTT_PUTT_KIT.U, yaw:x + y }); }
+  function lifeAir3(tsec){ var KT = window.RTT_PUTT_KIT, inG = gym && gym.in;
+    puffs.forEach(function(q){ if (calmHides(q.x, q.y, q.z, q.r * 1.4)) return; var s = q.r * (1 - q.t / 4.8) * 1.5; dot3(q.x, q.y, q.z, s, '#8a8488'); dot3(q.x + q.r * 0.6, q.y + 0.2, q.z + q.r * 0.4, s * 0.7, '#9c969a'); });
+    balloons.forEach(function(b2){ if (calmHides(b2.x, b2.y, b2.z + 8, 9) || calmHides(b2.x, b2.y, pic.zAt(b2.x, b2.y), 3)) return; var cs = BALLOON_COLS[b2.c]; shadowAt(b2.x, b2.y, 2.4, 0.1); drawSprite(prop('balloon:' + b2.c, balloonFn(cs[0], cs[1]), 6.4, 6.4, 16), b2.x, b2.y, b2.z + Math.sin(tsec * 0.8 + b2.ph) * 0.6); });
+    motes.forEach(function(m){ var k = m.k, fall = /leaf|petal|ash|snow|ember|spark|dust/.test(k), z = m.z + (fall ? 0 : pic.zAt(m.x, m.y)); if (calmHides(m.x, m.y, z, 1) || V.dep(m.x, m.y, z) < 2.5) return;
+      if (k === 'butter'){ var bt = Math.floor(m.life * 9 + m.ph) % 2, va = Math.atan2(m.vy || Math.cos(m.life + m.ph), m.vx || Math.sin(m.life * 0.8 + m.ph)); IT3.push({ m:KT.flutter(m.c, bt), x:m.x, y:m.y, z:z, s:1, yaw:va }); return; }
+      if (k === 'firefly'){ var gl = Math.max(0, Math.sin(m.life * 2.2 + m.ph)); if (gl > 0.05){ near(m.x, m.y, z); var fp9 = scr(m.x, m.y, z), fr9 = kk / ART * 0.42, fg9 = ctx.createRadialGradient(fp9[0], fp9[1], 0, fp9[0], fp9[1], fr9); fg9.addColorStop(0, 'rgba(226,255,130,' + (gl * 0.5).toFixed(2) + ')'); fg9.addColorStop(1, 'rgba(220,255,120,0)'); ctx.fillStyle = fg9; ctx.fillRect(fp9[0] - fr9, fp9[1] - fr9, fr9 * 2, fr9 * 2); dot3(m.x, m.y, z, 0.12, '#f4ff9a'); } return; }
+      var sz = k === 'snow' ? 0.13 : k === 'ash' ? 0.13 : k === 'ember' ? 0.14 * Math.max(0, 1 - m.z / 9) : k === 'spark' ? 0.15 * (Math.sin(m.life * 9 + m.ph) + 1) / 2 : k === 'leaf' ? 0.19 : k === 'petal' ? 0.14 : 0.1; if (sz > 0.02) dot3(m.x, m.y, z, sz, k === 'snow' ? '#ffffff' : k === 'ash' ? '#9a9094' : k === 'ember' ? '#ff8a2a' : k === 'dust' ? '#f0d8b0' : m.c); });
+    flyers.forEach(function(f){ var C = FLY_PAL[f.kind], gz = pic.zAt(f.x, f.y), z = gz + f.z; if (calmHides(f.x, f.y, z, 2) || calmHides(f.x + 1, f.y + 1, gz, 2) || V.dep(f.x, f.y, z) < 5) return; var slow = f.kind === 'vulture' || f.kind === 'ptero', b = [0, 1, 2, 1][Math.floor(tsec * (slow ? 5 : 13) + (f.ph || 0)) % 4]; if (slow && Math.sin(tsec * 0.7 + (f.ph || 0)) > 0) b = 1; shade3(f.x, f.y, 0.5 * C.sz, 0.16); IT3.push({ m:KT.fly(f.kind, C, b), x:f.x, y:f.y, z:z, s:C.sz * 0.95, yaw:Math.atan2(f.vy || 0, f.vx || 1) }); }); }
   function lifeAir(tsec){
-    if (reduce || (V && api.lite && api.lite())) return;
+    if (reduce || (V && api.lite && api.lite())) return; if (V && window.RTT_PUTT_KIT) return lifeAir3(tsec);
     puffs.forEach(function(q){ if (calmHides(q.x, q.y, q.z, q.r * 1.4) || !near(q.x, q.y, q.z)) return; var p = scr(q.x, q.y, q.z), a = 0.38 * (1 - q.t / 4.5); ctx.fillStyle = 'rgba(70,62,66,' + a.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(p[0], p[1], q.r * kk * 1.4, 0, 7); ctx.fill(); });
     balloons.forEach(function(b2){ if (V && V.dep(b2.x, b2.y, b2.z) < 16) return; if (calmHides(b2.x, b2.y, b2.z + 8, 9) || calmHides(b2.x, b2.y, pic.zAt(b2.x, b2.y), 3)) return; var cs = BALLOON_COLS[b2.c], spr = prop('balloon:' + b2.c, balloonFn(cs[0], cs[1]), 6.4, 6.4, 16); shadowAt(b2.x, b2.y, 2.4, 0.1); drawSprite(spr, b2.x, b2.y, b2.z + Math.sin(tsec * 0.8 + b2.ph) * 0.6); });
     motes.forEach(function(m){ if (V && V.dep(m.x, m.y, m.z) < 7) return; var k = m.k, z = m.z + (k === 'leaf' || k === 'petal' || k === 'ash' || k === 'snow' || k === 'ember' || k === 'spark' || k === 'dust' ? 0 : pic.zAt(m.x, m.y));
@@ -2228,18 +2288,19 @@ function run(box, P, pic, api){
      The view stays where it was put until he has walked on for a while, or Behind me is tapped. */
   var dial3 = null, look3 = null;
   function turn3(da, dt){ lookYaw = (lookYaw == null ? V.pc.yaw : lookYaw) + da; tilt3 = Math.max(-0.12, Math.min(0.5, tilt3 + (dt || 0))); }
-  function lookDn(e){ look3 = { id:e.pointerId, x:e.clientX, y:e.clientY }; lookYaw = V.pc.yaw; }
-  function lookMv(e){ if (!look3 || e.pointerId !== look3.id) return; turn3(-(e.clientX - look3.x) * 0.0065, (e.clientY - look3.y) * 0.004); look3.x = e.clientX; look3.y = e.clientY; }
-  function lookUp(e){ if (!look3 || (e && e.pointerId != null && e.pointerId !== look3.id)) return; look3 = null; lookYaw = null; }
+  // the dial turns fast enough to look all the way round in two pulls, runs on a little when it is flicked, and stays where it was left
+  function lookDn(e, fast){ look3 = { id:e.pointerId, x:e.clientX, y:e.clientY, k:fast ? 1 / 76.394 : 0.0085, v:0, at:performance.now() }; lookYaw = V.pc.yaw; }
+  function lookMv(e){ if (!look3 || e.pointerId !== look3.id) return; var dx3 = -(e.clientX - look3.x) * look3.k, n3 = performance.now(), dt3 = Math.max(8, n3 - look3.at) / 1000; look3.v += (dx3 / dt3 - look3.v) * Math.min(1, dt3 / 0.05); look3.at = n3; turn3(dx3, (e.clientY - look3.y) * 0.004); look3.x = e.clientX; look3.y = e.clientY; }
+  function lookUp(e){ if (!look3 || (e && e.pointerId != null && e.pointerId !== look3.id)) return; var v3 = performance.now() - look3.at < 80 ? look3.v : 0; if (Math.abs(v3) > 0.8 && !reduce && lookYaw != null){ behind3 = lookYaw + Math.max(-1.2, Math.min(1.2, v3 * 0.22)); hold3 = 1; } look3 = null; lookYaw = null; }
   function lookKey(e){ if (!alive || (gym && gym.in) || e.ctrlKey || e.metaKey) return; if (e.code === 'KeyQ' || e.code === 'KeyE'){ e.preventDefault(); if (e.type === 'keydown') turn3(e.code === 'KeyQ' ? -0.06 : 0.06); else lookYaw = null; } }
   function lookBox(e){ if (gym && gym.in) return; if (e.button === 2 || (drag && e.pointerId !== drag.id && !e.target.closest('button'))) lookDn(e); }
   function noMenu(e){ e.preventDefault(); }
   if (V){ dial3 = document.createElement('div'); dial3.className = 'pp-look3'; dial3.style.cssText = 'position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);width:150px;z-index:3;display:flex;flex-direction:column;gap:6px;align-items:stretch';
     dial3.innerHTML = '<button data-behind style="visibility:hidden;height:44px;border:1px solid rgba(255,211,106,.5);border-radius:14px;background:rgba(8,24,16,.86);color:#ffd36a;font:800 13px system-ui,sans-serif">Behind me</button><button data-look aria-label="Look round" style="position:relative;height:46px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(8,24,16,.72);overflow:hidden;touch-action:none;cursor:ew-resize;padding:0"><i style="position:absolute;inset:8px 0 21px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.6) 0 2px,transparent 2px 20px);background-size:20px 100%;-webkit-mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent);mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent)"></i><b style="position:absolute;left:0;right:0;bottom:4px;font:700 11px system-ui,sans-serif;color:#fff8e6;pointer-events:none">Look round</b></button>';
-    ui.appendChild(dial3); hint.style.top = 'auto'; hint.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + 190px)'; ui.style.zIndex = 2; var lk = dial3.querySelector('[data-look]'); lk.style.pointerEvents = 'auto'; dial3.querySelector('[data-behind]').style.pointerEvents = 'auto'; lk.addEventListener('pointerdown', function(e){ e.preventDefault(); try{ lk.setPointerCapture(e.pointerId); }catch(x){} lookDn(e); });
+    ui.appendChild(dial3); hint.style.top = 'auto'; hint.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + 190px)'; ui.style.zIndex = 2; var lk = dial3.querySelector('[data-look]'); lk.style.pointerEvents = 'auto'; dial3.querySelector('[data-behind]').style.pointerEvents = 'auto'; lk.addEventListener('pointerdown', function(e){ e.preventDefault(); try{ lk.setPointerCapture(e.pointerId); }catch(x){} lookDn(e, true); });
     dial3.querySelector('[data-behind]').onclick = function(){ behind3 = g.ang3 != null ? g.ang3 - Math.PI / 2 : V.pc.yaw; tilt3 = 0; };
     window.addEventListener('pointermove', lookMv); window.addEventListener('pointerup', lookUp); window.addEventListener('pointercancel', lookUp); window.addEventListener('keydown', lookKey, true); window.addEventListener('keyup', lookKey, true); box.addEventListener('pointerdown', lookBox); box.addEventListener('contextmenu', noMenu); }
-  function dialTick(){ var on = !(gym && gym.in) && !dlg, low = H / dpr < 430; put(dial3.style, 'right', low ? '212px' : '12px'); put(dial3.style, 'bottom', low ? '14px' : 'calc(78px + env(safe-area-inset-bottom, 0px))'); put(hint.style, 'left', low ? '320px' : '50%'); put(hint.style, 'bottom', low ? '16px' : 'calc(190px + env(safe-area-inset-bottom, 0px))'); if (low && !on) hint.classList.add('gone'); put(dial3.style, 'display', on ? 'flex' : 'none'); put(dial3.firstChild.style, 'visibility', CS3.held && !look3 ? 'visible' : 'hidden'); put(dial3.querySelector('i').style, 'backgroundPositionX', (-V.pc.yaw * 229.2 % 20).toFixed(1) + 'px'); }
+  function dialTick(){ var on = !(gym && gym.in) && !dlg, low = H / dpr < 430; put(dial3.style, 'right', low ? '212px' : '12px'); put(dial3.style, 'bottom', low ? '14px' : 'calc(78px + env(safe-area-inset-bottom, 0px))'); put(hint.style, 'left', low ? '320px' : '50%'); put(hint.style, 'bottom', low ? '16px' : 'calc(190px + env(safe-area-inset-bottom, 0px))'); if (low && !on) hint.classList.add('gone'); put(dial3.style, 'display', on ? 'flex' : 'none'); put(dial3.firstChild.style, 'visibility', CS3.held && !look3 ? 'visible' : 'hidden'); put(dial3.querySelector('i').style, 'backgroundPositionX', (-V.pc.yaw * 76.394 % 20).toFixed(1) + 'px'); }
   // a tap on a visitor gives their next line
   function vtap(e){ if (!alive || (gym && gym.in) || e.target.closest('button')) return; var r = box.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top, best = null, bd = 34;
     items.forEach(function(t){ if (t.k !== 'visit' || (V && V.dep(t.x, t.y, 1) < 1.4)) return; var z0 = pic.zAt(t.x, t.y), a = scr(t.x, t.y, z0), b2 = scr(t.x, t.y, z0 + GHV), mx = a[0] / dpr, my = (a[1] + b2[1]) / 2 / dpr, d = Math.hypot(mx - cx, my - cy); if (d < bd){ bd = d; best = t; } });
@@ -2277,7 +2338,7 @@ function run(box, P, pic, api){
   /* FROM BEHIND HIM THE WORLD IS AHEAD OF YOU, so what lies over it is small: the list is one chip that opens on a tap, and the
      golden ball count opens with it. */
   var chip3 = null, obst = [], obstAt = 0;
-  function hudChip(){ if (!V) return; var el = ui.querySelector('[data-tlist]'), fs = items.filter(function(t){ return LOOT[t.k]; }), got = fs.filter(function(t){ return t.done; }).length; if (!chip3){ chip3 = document.createElement('button'); chip3.className = 'pp-t3'; chip3.setAttribute('aria-expanded', 'false'); chip3.onclick = function(){ var on = ui.classList.toggle('open3'); chip3.setAttribute('aria-expanded', on); obstAt = 0; }; ui.insertBefore(chip3, el); }
+  function hudChip(){ if (!V) return; var el = ui.querySelector('[data-tlist]'), fs = items.filter(function(t){ return LOOT[t.k]; }), got = fs.filter(function(t){ return t.done; }).length; if (!chip3){ chip3 = document.createElement('button'); chip3.className = 'pp-t3'; chip3.setAttribute('aria-expanded', 'false'); chip3.onclick = function(){ var on = ui.classList.toggle('open3'); chip3.setAttribute('aria-expanded', on); obstAt = 0; if (on) showNext(); }; ui.insertBefore(chip3, el); }
     chip3.hidden = !fs.length; chip3.innerHTML = (fs.length ? '<img alt="" src="' + lootIcon(fs[0]) + '">' : '') + '<span>On this trail ' + got + '/' + fs.length + '</span>'; chip3.classList.toggle('near', fs.some(function(t){ return t.hint && !t.done; })); }
   // the next hole's arrow stands clear of the buttons and the list: x, y its middle, hw, hh half its size
   // how far an arrow and its words reach from the point they are placed at: measured, and again whenever the words change length
@@ -2301,7 +2362,7 @@ function run(box, P, pic, api){
   var greet = sp.greet, hs = null, hostIt = items.filter(function(t){ return t.k === 'host'; })[0], talkB = ui.querySelector('[data-talk]'), dlg = null;
   if (greet && hostIt){ hs = { x:hostIt.x, y:hostIt.y, ph:greet.met ? 'idle' : 'wait', face:[0, 1], dist:0, moving:false, at:performance.now() + (api.greetDelay || 0) }; talkB.textContent = 'Talk to ' + greet.name;
     try{ var G0 = window.RTT_G3D; if (G0 && G0.warmAim){ var a0 = Math.atan2(g.x - hs.x, -(g.y - hs.y)) * 180 / Math.PI; G0.warmAim(greet.look, a0, 'walk'); G0.warmAim(greet.look, 180, 'walk'); } }catch(e){} }
-  function hostFrame(){ var G = window.RTT_G3D; if (!G || !G.frame || !hs) return null; var i = hs.moving ? Math.floor(hs.dist / STRIDE * 8) % 8 : 8;
+  function hostFrame(){ var G = window.RTT_G3D; if (!G || !G.frame || !hs) return null; var i = hs.moving ? Math.floor(hs.dist / STRIDE * 8) % 8 : 8, r9 = round3(greet.look, Math.atan2(hs.face[0], -hs.face[1]), i); if (r9) return r9;
     try{ return G.frame(greet.look, Math.atan2(hs.face[0], -hs.face[1]) * 180 / Math.PI, 'walk', i); }catch(e){ return null; } }
   function talk(){ if (!hs || dlg) return; hs.ph = 'talk'; hs.moving = false; paused = true; pup(); keys = {}; g.vx = g.vy = 0;
     hs.face = [g.x - hs.x, g.y - hs.y]; g.face = [hs.x - g.x, hs.y - g.y]; g.aimI = null; talkB.hidden = true;
@@ -2544,7 +2605,7 @@ function run(box, P, pic, api){
       var l = scr(ex - T, y + T * 0.7, z), m = scr(ex, y, z), r = scr(ex + T, y + T * 0.7, z);
       [['rgba(40,26,8,0.6)', lw + Math.max(2, Math.round(kk))], ['#ffd23a', lw]].forEach(function(st){ ctx.globalAlpha = 0.2 + 0.8 * al; ctx.strokeStyle = st[0]; ctx.lineWidth = st[1]; ctx.beginPath(); ctx.moveTo(l[0], l[1]); ctx.lineTo(m[0], m[1]); ctx.lineTo(r[0], r[1]); ctx.stroke(); }); }
     ctx.restore(); }
-  function civFrame(t){ var G3 = window.RTT_G3D; if (!G3 || !G3.frame || !gym) return null; var a = Math.round(Math.atan2(g.x - t.x, -(g.y - t.y)) / (Math.PI / 4)) * 45;
+  function civFrame(t){ var G3 = window.RTT_G3D; if (!G3 || !G3.frame || !gym) return null; var r9 = round3(Object.assign({ shoes:'white', club:'driver', lefty:false }, gym.G.who.look), Math.atan2(g.x - t.x, -(g.y - t.y)), 8); if (r9) return r9; var a = Math.round(Math.atan2(g.x - t.x, -(g.y - t.y)) / (Math.PI / 4)) * 45;
     try{ return G3.frame(Object.assign({ shoes:'white', club:'driver', lefty:false }, gym.G.who.look), a, 'walk', 8); }catch(e){ return null; } }
   /* PUSHING THE CRATE: walking into its side along x shoves it along with him, as far as its track allows. Toward the
      rock it jams after a little; from the rock's side it goes all the way across and clears the gap. Left half
@@ -2696,7 +2757,7 @@ function run(box, P, pic, api){
     if (g.y < 1.2 && Math.abs(g.x - P.arch.x) < 3.6 && !ended){ ended = true; api.arrive(); return; }
     if (bubble && now > bubble.until){ bubble = null; bubEl.hidden = true; }
     camAim(false);
-    stepPlants(dt); draw(tsec, dt);
+    stepPlants(dt); if (V && window.RTT_PUTT_KIT) window.RTT_PUTT_KIT.work(3); draw(tsec, dt);
   }
   function draw(tsec, dt){
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -2720,11 +2781,11 @@ function run(box, P, pic, api){
     if (hs) ds.push({ k:'hostfig', x:hs.x, y:hs.y });
     if (!V) for (var pi = 0; pi < plants.length; pi++) ds.push({ k:'plant', x:plants[pi].x, y:plants[pi].y, q:plants[pi] });
     if (!reduce) lifeGround(ds);
-    var veiled = false; if (V) ds.sort(function(a, c){ return V.dep(c.x, c.y, 0) - V.dep(a.x, a.y, 0); }); else ds.sort(function(a, c){ return a.y - c.y; });
+    var veiled = false; LAY9 = null; if (V) ds.sort(function(a, c){ return V.dep(c.x, c.y, 0) - V.dep(a.x, a.y, 0); }); else ds.sort(function(a, c){ return a.y - c.y; });
     for (var i = 0; i < ds.length; i++){ var t = ds[i];
       // hidden behind the land: what is painted flat of it (a beam, a glow, a flame) is held back; its solid is drawn and the depth decides
       if (V){ if (!near(t.x, t.y)) continue; if (veiled) ctx.restore(); veiled = t.k !== 'me' && !(gym && gym.in) && hid3(t.x, t.y, LOOT[t.k] ? 2.6 : t.k === 'gate' ? 6 : 3); if (veiled){ ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 0, 0); ctx.clip(); } }
-      if (t.k === 'me') drawMe(tsec);
+      if (t.k === 'me'){ if (V && gym && gym.in) layer3(); drawMe(tsec); }
       else if (t.kd) t.kd(t, tsec);
       else if (t.k === 'glever') drawSprite(SPR.lever[tsec - gym.leverAt < 0.7 ? 1 : 0], t.x, t.y, GYM_DECK);
       else if (t.k === 'vault') drawChest(t, tsec, SPR.vault);
@@ -2746,19 +2807,20 @@ function run(box, P, pic, api){
           ctx.fillStyle = '#ffd24a'; ctx.fillRect(Math.round(ep[0] - es), Math.round(ep[1] - 6 * es), 2 * es, 7 * es); ctx.fillRect(Math.round(ep[0] - es), Math.round(ep[1] + 4 * es), 2 * es, 2 * es); } }
       else if (t.k === 'gate') drawSprite(gate && gate.open ? SPR.gate1 : SPR.gate0, t.x, P.gate.y, pic.zAt(t.x, P.gate.y));
       else if (t.k === 'lock'){ var ls = lockOpen ? SPR.fence1 : SPR.fence0; if (ls){ ctx.save(); drawSprite(ls.s, ls.x, ls.y, pic.zAt(ls.x, ls.y)); ctx.restore(); } } }
+    if (V && veiled){ ctx.restore(); veiled = false; } if (V) beacons(tsec);
     if (V && gym && gym.in) near(GY.x0 + GY.w / 2, GY.y0 + GY.d / 2, GYM_DECK); if (gym && gym.in){ if (gym.marks) gymMarks(tsec, true); if (gView.over) gView.over(tsec); }
     if (veiled) ctx.restore(); lifeAir(tsec); near(g.x, g.y);
-    if (V){ K3.begin(); var ok9 = false; try{ ok9 = K3.draw(V, { W:W, H:H, now:performance.now(), dt:dt * 1000, items:IT3, shadows:SH3, people:PP3 }); }catch(e){ K3.why('draw: ' + String(e && e.message || e).slice(0, 90)); try{ console.error('putt walk draw', e); }catch(_){} } if (!ok9){ if (api.lost) api.lost(); return; } }
     if (cloud && !V) drawClouds(tsec);
     // bits that fly
     var s = Math.max(2, Math.round(kk * 0.8));
     parts = parts.filter(function(q){ q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vz -= 18 * dt; if (q.z < pic.zAt(q.x, q.y)){ q.z = pic.zAt(q.x, q.y); q.vz *= -0.3; q.vx *= 0.6; q.vy *= 0.6; }
-      if (V){ if (!near(q.x, q.y, q.z)) return q.t < 1.1; s = Math.max(1, kk * 0.8); } var p = scr(q.x, q.y, q.z), qs = q.sz ? Math.round(s * q.sz) : s; ctx.fillStyle = q.c; ctx.globalAlpha = Math.max(0, 1 - q.t / 1.1); ctx.fillRect(Math.round(p[0] - qs / 2), Math.round(p[1] - qs / 2), qs, qs); ctx.globalAlpha = 1; return q.t < 1.1; });
+      if (V && window.RTT_PUTT_KIT){ if (/^#/.test(q.c)) dot3(q.x, q.y, q.z, 0.17 * (q.sz || 1) * Math.max(0.1, 1 - q.t / 1.1), q.c); return q.t < 1.1; } if (V){ if (!near(q.x, q.y, q.z)) return q.t < 1.1; s = Math.max(1, kk * 0.8); } var p = scr(q.x, q.y, q.z), qs = q.sz ? Math.round(s * q.sz) : s; ctx.fillStyle = q.c; ctx.globalAlpha = Math.max(0, 1 - q.t / 1.1); ctx.fillRect(Math.round(p[0] - qs / 2), Math.round(p[1] - qs / 2), qs, qs); ctx.globalAlpha = 1; return q.t < 1.1; });
+    if (V){ K3.begin(); var ok9 = false; try{ ok9 = K3.draw(V, { W:W, H:H, now:performance.now(), dt:dt * 1000, layer:LAY9, still:reduce, items:IT3, shadows:SH3, people:PP3 }); }catch(e){ K3.why('draw: ' + String(e && e.message || e).slice(0, 90)); try{ console.error('putt walk draw', e); }catch(_){} } if (!ok9){ if (api.lost) api.lost(); return; } }
     near(g.x, g.y); if (pic.bg && !V) fxScreen();
     drawFx(tsec);
     if (snapAt && !reduce){ var sf = 1 - (tsec - snapAt) / 0.45; if (sf > 0){ ctx.fillStyle = 'rgba(255,255,255,' + (sf * 0.85).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); } else snapAt = 0; }
     if (flash > 0){ ctx.fillStyle = 'rgba(255,120,40,' + (flash * 0.5).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 2); }
-    waypoint(); if (V) dialTick();
+    waypoint(); if (V){ dialTick(); seekTick(tsec); }
     // the bubble, over whoever said it (bubPlace); in a gym the panel has it instead
     if (bubble && !(gym && gym.in)) bubPlace();
   }
@@ -2812,9 +2874,11 @@ function run(box, P, pic, api){
   function seen(d){ return V ? ((Math.round((d - (V.pc.yaw + Math.PI / 2) * 57.29578) / 45) * 45) % 360 + 540) % 360 - 180 : d; }
   var me3 = 0; function face3(){ var sp3 = Math.hypot(g.vx, g.vy); if (sp3 > 0.4) g.ang3 = Math.atan2(g.vx, -g.vy); else if (g.ang3 == null || (gym && gym.in)) g.ang3 = Math.atan2(g.face[0], -g.face[1]); var a = g.ang3 - V.pc.yaw - Math.PI / 2, d = a - me3 * Math.PI / 4; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > Math.PI / 8 + 0.16) me3 = Math.round(a / (Math.PI / 4)); return [Math.sin(me3 * Math.PI / 4), -Math.cos(me3 * Math.PI / 4)]; }
   function drawMe(tsec){ var h = api.host, f = null, fv = V ? face3() : g.face, mh = moonHere(), st = mh ? STRIDE * 1.6 : STRIDE, i = g.moving ? Math.floor(g.dist / st * 8) % 8 : 8;
-    try{ if (h.golferWalkHas(fv[0], fv[1], i)) f = h.golferWalk(fv[0], fv[1], i);
+    try{ if (V && !FLAT9 && h.golferLook && window.RTT_PUTT_KIT && window.RTT_PUTT_KIT.body(h.golferLook(), 'ws')){} else if (h.golferWalkHas(fv[0], fv[1], i)) f = h.golferWalk(fv[0], fv[1], i);
       else { for (var j = 8; j >= 0 && !f; j--) if (h.golferWalkHas(fv[0], fv[1], j)) f = h.golferWalk(fv[0], fv[1], j); if (!f) f = h.golferWalk(fv[0], fv[1], i); } }catch(e){ f = null; }
     if (!f) f = lastFace; else lastFace = f;
+    if (V){ // he turns to the way he is going, not from one picture to the next
+      var to9 = g.ang3 == null ? Math.atan2(g.face[0], -g.face[1]) : g.ang3; if (gym && gym.in) to9 = Math.atan2(g.face[0], -g.face[1]); g.a9 = g.a9 == null ? to9 : g.a9 + Math.atan2(Math.sin(to9 - g.a9), Math.cos(to9 - g.a9)) * 0.3; var r9 = round3(h.golferLook && h.golferLook(), g.a9, i); if (r9){ f = r9; var au = null; try{ au = h.aura && h.aura(); }catch(e){} if (au){ var ap = scr(g.x, g.y, pic.zAt(g.x, g.y) + 1.2), ar = 1.9 * kk / ART, ag = ctx.createRadialGradient(ap[0], ap[1], ar * 0.2, ap[0], ap[1], ar); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3 + 0.12 * Math.sin(tsec * 2.6); ag.addColorStop(0, au); ag.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(ap[0], ap[1], ar, 0, 7); ctx.fill(); ctx.restore(); } } }
     var shp = scr(g.x, g.y), s = kk; if (flat3()){ ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(shp[0], shp[1], 5 * s, 2 * s, 0, 0, 7); ctx.fill(); }
     drawFigure(f, g.x, g.y, true, 'me', mh && g.moving ? pic.zAt(g.x, g.y) + (V ? 0.7 : 1) * Math.abs(Math.sin(g.dist / st * Math.PI)) * 1.1 : null); }
   /* A WRITE TO THE PAGE ONLY WHEN IT CHANGES. The waypoint and the speech bubble are asked every frame, and writing
@@ -2842,7 +2906,7 @@ function run(box, P, pic, api){
     else { put(way.style, 'left', Math.round(cxs + vx * s2) + 'px'); put(way.style, 'top', Math.round(cys + vy * s2) + 'px'); } put(wayI.style, 'transform', 'rotate(' + Math.round(Math.atan2(vy, vx) * 180 / Math.PI + 90) + 'deg)');
     put(wayB, 'textContent', label + ' · ' + d + ' yd'); }
   // warm every facing of the walk while the trail opens, so turning never waits on a drawing
-  try{ var hh = api.host; if (hh && hh.golferWalkWarm) for (var q = 0; q < 8; q++){ var a = q * Math.PI / 4; hh.golferWalkWarm(Math.sin(a), -Math.cos(a)); } }catch(e){}
+  try{ var hh = api.host; if (hh && hh.golferWalkWarm && !V) for (var q = 0; q < 8; q++){ var a = q * Math.PI / 4; hh.golferWalkWarm(Math.sin(a), -Math.cos(a)); } }catch(e){}
   requestAnimationFrame(step);
   var ctl = {
     stop:function(){ alive = false; if (V){ K3.detach(); window.removeEventListener('pointermove', lookMv); window.removeEventListener('pointerup', lookUp); window.removeEventListener('pointercancel', lookUp); window.removeEventListener('keydown', lookKey, true); window.removeEventListener('keyup', lookKey, true); box.removeEventListener('pointerdown', lookBox); box.removeEventListener('contextmenu', noMenu); } if (dlg && dlg.kill) dlg.kill(); window.removeEventListener('resize', onRs); box.removeEventListener('click', vtap); box.removeEventListener('pointerdown', pdn); window.removeEventListener('pointermove', pmv); window.removeEventListener('pointerup', pup);
