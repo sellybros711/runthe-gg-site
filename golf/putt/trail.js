@@ -1601,7 +1601,7 @@ function beyond(P, L){ var b = P.b, sea = P.sea, sd = P.seed + 9; function out(x
 function kitWalk(P, K, KIT, L, F, E, C3, wild){ var b = P.b, all = [], need = {}, order = [], left = [], S = KIT.SUN, h0 = Math.hypot(S[0], S[1]), G = {};
   function kitAt(th){ return G[th] || (G[th] = (function(k){ return { leaves:k.leaves, snow:!!k.snow, kit:k }; })(kitOf(th))); }
   function add(q, x, y, z, s){ if (!q) return false; if (!need[q.key]){ need[q.key] = q.make; order.push(q.key); } all.push({ key:q.key, x:x, y:y, z:z, yaw:q.yaw || 0, s:(q.s || 1) * (s || 1), m:null }); return true; }
-  P.things.forEach(function(t, i){ var h = F.k.get(t) || [1, 1, 1], q = KIT.of(t, P, kitAt(t.th), h, i); if (!q){ left.push([t, i]); return; } add(q, t.x, t.y, L.h(t.x, t.y) - (t.k === 'bridge' ? 0.63 : 0)); });
+  P.things.forEach(function(t, i){ var h = F.k.get(t) || [1, 1, 1], q = KIT.of(t, P, kitAt(t.th), h, i); if (!q){ left.push([t, i]); return; } add(q, t.x, t.y, L.h(t.x, t.y) - (t.k === 'bridge' ? 0.47 : 0)); });
   // the two holes' rails and blocks are built, so the ground under them lies flat, and the old painted flower beds give way to flowers
   P.feet.forEach(function(o, i){ add({ key:'kit|hole' + P.spec.key + i, make:function(){ return KIT.hole(o.f); } }, o.X0 + (o.f.W * 0.25) / 2, o.Y0 + (o.f.H * 0.25) / 2, 0.05); }); var h1 = L.h, m1 = L.mat; L.h = function(x, y){ var fc = P.footAt(x, y); return fc && (fc.c === 10 || fc.c === 11) ? 0.05 : h1(x, y); }; L.mat = function(x, y){ var q = m1(x, y); if (q[1] && q[1].fl) delete q[1].fl; return q; };
   var H4 = function(x, y, n){ return hash(Math.round(x * 7), Math.round(y * 7), (P.seed & 1023) + n); }, x, y, d, t, gx, gy;
