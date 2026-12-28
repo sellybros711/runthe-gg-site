@@ -5,6 +5,7 @@ description: What's hidden on the trails in Putt Putt Tour, from chests and gold
 game: golf
 play_url: /golf/
 published: 2026-10-24
+updated: 2026-12-28
 ---
 
 In Putt Putt Tour you don't just play holes. You walk a trail from one hole to the next, and the trail is full of things to find. Most players walk straight down the path. This guide is for the ones who wander off it.
@@ -44,7 +45,7 @@ The rarest finds sit furthest off the path. They're in the same place for every 
 
 - **Trinkets:** three in each world. Collect a world's three for **300 coins** and a named reward.
 - **Putter parts:** three special putters are built from parts found across the worlds. Each one changes how you putt:
-  - **Scope Putter:** the aim line reaches four feet further.
+  - **Scope Putter:** the aim line shows the whole putt.
   - **Bank Shot Putter:** the aim line bends off the walls the way the ball will.
   - **Lifeguard Putter:** once a hole, water or out of bounds costs no penalty stroke.
 
