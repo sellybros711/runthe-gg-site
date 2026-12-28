@@ -34,6 +34,16 @@
   const T={
     // the swing bar: how much of it is gold, and the white middle of the gold that counts as pure
     GOLD_FULL:[.200,.275], GOLD_PUTT:[.225,.295], PURE:.42,
+    /* THE THREE TAPS. A marker leaves the ball, goes up to the top and comes back to the ball, at one steady speed each way.
+       UP and DOWN are seconds from the ball to the full mark and back. SNAP: how near the full mark counts as full (a share of the
+       way up). OVER: how far past it the marker can go, and what that costs the zone and adds to the carry. GOLD_MS: how early or
+       late the third tap may be and still land in the zone, in milliseconds a side, by rating, then by club and lie. The middle
+       PURE share of it is a pure strike. LATE: how long he waits at the ball for a tap that never comes,
+       and REACH how far short of it the club hangs while he does. */
+    SWING:{ UP:.98, UP_WOOD:.92, UP_PUTT:.84, DOWN:.68, DOWN_PUTT:.66, SNAP:.045, OVER:.13, OVER_PUTT:.5, OVER_WIDE:6, OVER_CARRY:.35, LEAST:.28,
+      GOLD_MS:[60,88], GOLD_MS_PUTT:[68,98], WOOD_MS:.93, LIE_MS:{rough:.80,sand:.84,trees:.74}, OVER_MS:2.2, LATE:.16, REACH:.026 },
+    // how it was struck, by how far outside the gold the third tap was (1 is the edge of it): off the toe, then fat if early and thin if late
+    MISHIT:1.45, FAT_KEEP:[.84,.55], THIN:{keep:.93,apex:.40,run:2.1,plus:5}, TOE_KEEP:.95, FACE_CURVE:.016,
     // the needle: a full sway there and back in seconds, and how long he takes to start it
     NEEDLE_PERIOD:1.5, NEEDLE_DELAY:.36, NEEDLE_FADE_AFTER:2, NEEDLE_FADE:.15, NEEDLE_FADE_MIN:.5,
     // the zone: half width in degrees (or a share of the distance) and half length as a share of the distance
@@ -67,15 +77,18 @@
     G.total=c=>CLUBS[c].total*(1+(sc-1)*(c<3?1:.5)); G.carry=c=>G.total(c)-CLUBS[c].run; return G; }
   const headOf=(w,dir)=>w?w.head*Math.cos(dir)-w.cross*Math.sin(dir):0, crossOf=(w,dir)=>w?w.cross*Math.cos(dir)+w.head*Math.sin(dir):0;
   // how far a club carries from here: {max, min}
-  function reach(G,st,c,hgt,wind,dir){ const H=T.HEIGHT[hgt||'mid'], L=T.LIE[st.lie], rq=st.lie==='sand'?G.sand:G.recover;
+  // how high: -1 low, 0 as it comes, 1 high, or anything between
+  const hNum=h=>h==='low'?-1:h==='high'?1:h==='mid'||h==null?0:clamp(h,-1,1), heightOf=h=>{ h=hNum(h); const A=T.HEIGHT.mid, B=h<0?T.HEIGHT.low:T.HEIGHT.high, k=Math.abs(h), o={}; for(const q in A) o[q]=A[q]+(B[q]-A[q])*k; return o; };
+  function reach(G,st,c,hgt,wind,dir){ const H=heightOf(hgt), L=T.LIE[st.lie], rq=st.lie==='sand'?G.sand:G.recover;
     const m=H.carry*(L?mix(L.keep,rq):1)*(1-headOf(wind,dir||0)*(wind?wind.mph:0)*(c<3?WIND_WOOD:WIND_IRON)*H.wind), max=G.carry(c)*m; return {max,min:max*CLUBS[c].min}; }
 
-  /* A PLAN: everything there is to show before the swing. sel is {club, shape -1 draw 0 1 fade, hgt, spin -1 back 0 1 top}.
+  /* A PLAN: everything there is to show before the swing. sel is {club, shape -1 all draw to 1 all fade, hgt -1 low to 1 high,
+     spin -1 all back to 1 all top}, each anywhere between. rag: how ragged the zone's edge is (a big shape in unsure hands).
      Out: the zone's four half sizes (aL, aR across, bS, bL along), the bend, the roll after landing, the height, the gold. */
   function plan(G,st,sel,tx,ty,wind){ const dx=tx-st.x, dy=ty-st.y, d=Math.hypot(dx,dy)||.01, dir=Math.atan2(dx,dy), c=sel.club, P={d,dir,tx,ty,sel,x:st.x,y:st.y};
     if(st.lie==='green'){ const p=G.Q.put; P.putt=1; P.stat='Putting'; P.q=p; P.gold=mix(T.GOLD_PUTT,p);
       P.aL=P.aR=Math.max(.04,d*Math.tan(mix(T.PUTT_WIDE,p)/57.3)); P.bS=P.bL=Math.max(.10,d*mix(T.PUTT_LONG,p)); P.bend=0; P.roll=0; return P; }
-    const H=T.HEIGHT[sel.hgt||'mid'], L=T.LIE[st.lie], short=d<T.SHORT_GAME&&c>8, bad=st.lie==='rough'||st.lie==='trees'; let Q,w,l;
+    const H=heightOf(sel.hgt), hk=Math.abs(hNum(sel.hgt)), sk=Math.abs(sel.shape||0), pk=Math.abs(sel.spin||0), L=T.LIE[st.lie], short=d<T.SHORT_GAME&&c>8, bad=st.lie==='rough'||st.lie==='trees'; let Q,w,l;
     if(short&&st.lie==='sand'){ Q=G.sand; P.stat='Bunker'; w=d*mix(T.SAND_WIDE,Q); l=d*mix(T.SAND_LONG,Q); }
     else if(short){ Q=bad?G.recover:G.chip; P.stat=bad?'Scrambling':'Short Game'; w=d*mix(T.CHIP_WIDE,Q); l=d*mix(T.CHIP_LONG,Q); }
     else if(c<3){ Q=G.Q.acc; P.stat='Accuracy'; w=d*Math.tan(mix(T.DRV_WIDE,Q)/57.3); l=d*mix(T.DRV_LONG,Q); }
@@ -83,30 +96,37 @@
     P.q=Q; P.short=short; P.gold=mix(T.GOLD_FULL,Q); w=Math.max(w,.5); l=Math.max(l,.8); let skew=1; const rq=st.lie==='sand'?G.sand:G.recover;
     if(L&&!(short&&st.lie==='sand')){ const m=mix(L.size,rq); w*=m; l*=m; skew=mix(L.skew,rq); } else if(short&&st.lie==='sand') skew=mix(L.skew,rq);
     const hd=headOf(wind,dir), cr=crossOf(wind,dir), mph=wind?wind.mph:0, un=1-clamp(Q,0,1);
-    l*=1+(hd>0?T.WIND_LONG:-.005)*hd*mph*H.wind; const hold=sel.shape&&sel.shape*cr<0?.4:1; w*=1+T.WIND_WIDE*Math.abs(cr)*mph*H.wind*hold;
-    if(sel.hgt==='low'||sel.hgt==='high'){ w*=1+.10*un; l*=1+.18*un; }
+    l*=1+(hd>0?T.WIND_LONG:-.005)*hd*mph*H.wind; const hold=sel.shape*cr<0?1-.6*sk:1; w*=1+T.WIND_WIDE*Math.abs(cr)*mph*H.wind*hold;
+    w*=1+.10*un*hk; l*=1+.18*un*hk;
     const ls=T.SPIN_LIE[st.lie]==null?1:T.SPIN_LIE[st.lie]; P.have=CLUBS[c].back*ls; P.haveTop=CLUBS[c].top*Math.max(.5,ls);
-    P.spin=(sel.spin<0?P.have:sel.spin>0?P.haveTop:0)*mix(T.SPIN_GET,Q); if(short) P.spin*=.55+.45*clamp(d/45,0,1);
-    if(sel.spin) l*=1.04+.16*un; P.spinVary=mix(T.SPIN_VARY,Q);
+    P.spin=(sel.spin<0?P.have:sel.spin>0?P.haveTop:0)*pk*mix(T.SPIN_GET,Q); if(short) P.spin*=.55+.45*clamp(d/45,0,1);
+    l*=1+(.04+.16*un)*pk; P.spinVary=mix(T.SPIN_VARY,Q);
     const pw=clamp(d/Math.max(1,G.carry(c)),0,1), base=CLUBS[c].run*(short?.9+d*.045:(.45+.55*pw))*H.run*(st.lie==='rough'?1.35:st.lie==='sand'?1.15:1); P.rollN=base;
     P.roll=sel.spin<0?base-P.spin*(T.BACK_YDS[0]+T.BACK_YDS[1]*Math.min(1,d/90)):sel.spin>0?base+P.spin*(T.TOP_YDS[0]+d*T.TOP_YDS[1]):base;
     P.bend=(sel.shape||0)*-1*d*mix(T.BEND,Q)*(short?.35:1)*(ls<.5?.5:1);   // a draw starts out to the right
-    P.aL=P.aR=w; if(sel.shape){ const g=1+mix(T.BEND_COST,Q)*.6, o=1+mix(T.BEND_SKEW,Q); P.aL*=g*(sel.shape<0?o:1); P.aR*=g*(sel.shape>0?o:1); }
+    P.aL=P.aR=w; P.rag=sk*mix([.34,.05],Q); if(sel.shape){ const g=1+mix(T.BEND_COST,Q)*.6*sk, o=1+mix(T.BEND_SKEW,Q)*sk; P.aL*=g*(sel.shape<0?o:1); P.aR*=g*(sel.shape>0?o:1); }
     P.bS=l*skew; P.bL=l/Math.sqrt(skew); P.drift=cr*mph*T.WIND_DRIFT*d/18*H.wind;
     P.apex=(short?1.5+d*.27:(c<3?20+d*.045:24+d*.055)*clamp(d/90,.55,1))*H.apex; P.t=short?1.35+d/34:2.5+d/88; return P; }
 
   function gauss(r){ let u=0,v=0; while(!u) u=r(); while(!v) v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185*v); }
   /* THE SWING. u is where the needle was let go, -1 to 1. The same plan, needle and rng always give the same shot, which is
      what a server replay would need. */
-  function hit(P,u,rng,gold){ const g=gold||P.gold, r=u/g, ex=Math.max(0,Math.abs(r)-1);
+  function hit(P,u,rng,gold,how){ const g=gold||P.gold, r=u/g, ex=Math.max(0,Math.abs(r)-1);
     const px=clamp(T.HANDS*r+T.OWN_WIDE*gauss(rng)+Math.sign(r)*ex*T.MISS_WIDE,-3.2,3.2), py=clamp(T.OWN_LONG*gauss(rng)-ex*T.MISS_SHORT,-2,1.6);
     const X=px*(px>0?P.aR:P.aL), Y=py*(py>0?P.bL:P.bS), s=Math.sin(P.dir), c=Math.cos(P.dir);
     const sp=clamp(1+gauss(rng)*(P.spinVary||0),.1,1.7)*(ex>0?Math.max(.25,1-ex*.6):1), rv=gauss(rng);
     const roll=P.putt?0:P.sel.spin?P.rollN+(P.roll-P.rollN)*sp:P.rollN*(1+.18*rv);
-    return { r, pure:Math.abs(r)<=T.PURE, good:Math.abs(r)<=1, px, py, lx:P.tx+c*X+s*Y, ly:P.ty-s*X+c*Y, roll, bend:P.bend*(1+(P.sel.shape?px*(P.sel.shape>0?1:-1)*.22:0)) }; }
+    let lx=P.tx+c*X+s*Y, ly=P.ty-s*X+c*Y, rl=roll, ak=1, bend=P.bend*(1+(P.sel&&P.sel.shape?px*Math.sign(P.sel.shape)*.22:0)); const a=Math.abs(r);
+    if(how&&!P.putt){ // the face: off line is also bent off line. Then what a poor strike does to the ball.
+      bend-=clamp(r,-2.4,2.4)*P.d*T.FACE_CURVE; const cut=k=>{ lx=P.x+(lx-P.x)*k; ly=P.y+(ly-P.y)*k; };
+      if(how==='fat'){ const k=clamp((a-T.MISHIT)/1.6,0,1); cut(T.FAT_KEEP[0]+(T.FAT_KEEP[1]-T.FAT_KEEP[0])*k); rl=Math.max(.4,Math.abs(rl)*.4); ak=.85; } else if(how==='thin'){ cut(T.THIN.keep); rl=Math.abs(rl)*T.THIN.run+T.THIN.plus*clamp(P.d/80,.2,1); ak=T.THIN.apex; } else if(how==='toe') cut(T.TOE_KEEP); }
+    return { r, how:how||null, pure:how?how==='pure':a<=T.PURE, good:a<=1, px, py, lx, ly, roll:rl, bend, apexK:ak }; }
+  /* THE THIRD TAP, judged. ms: how early (-) or late (+). gold: the edge of the gold in ms. tee: up on a peg, so no ground to find first. */
+  const goldMs=(P,st,club,over)=>{ const S=T.SWING, p=mix(P.putt?S.GOLD_MS_PUTT:S.GOLD_MS,P.q); return p*(P.putt?1:(club<3?S.WOOD_MS:1)*(S.LIE_MS[st.lie]||1))/(1+(over||0)*S.OVER_MS); };
+  const strike=(ms,gold,tee)=>{ const r=ms/gold, a=Math.abs(r); return { r, how:a<=T.PURE?'pure':a<=1?'good':a<=T.MISHIT||tee&&r<0?'toe':r<0?'fat':'thin' }; };
   /* THE FLIGHT as n+1 points, evenly spaced in time: quick off the face, slowing, and dropping steeper than it climbed. */
   function flight(P,L,z0,z1,n){ const o=[], dx=L.lx-P.x, dy=L.ly-P.y, d=Math.hypot(dx,dy)||1, rx=dy/d, ry=-dx/d, off=(L.bend||0)-(P.drift||0)*.55, K=P.short?.35:.85, e=1-Math.exp(-K);
-    for(let i=0;i<=n;i++){ const u=i/n, t=(1-Math.exp(-K*u))/e, k=t*(1-t)*4*(1.12-.24*t), h=4*u*(1-u); o.push([P.x+dx*t+rx*off*k,P.y+dy*t+ry*off*k,z0+(z1-z0)*t+P.apex*h]); } return o; }
+    for(let i=0;i<=n;i++){ const u=i/n, t=(1-Math.exp(-K*u))/e, k=t*(1-t)*4*(1.12-.24*t), h=4*u*(1-u); o.push([P.x+dx*t+rx*off*k,P.y+dy*t+ry*off*k,z0+(z1-z0)*t+P.apex*(L.apexK||1)*h]); } return o; }
 
   /* ON THE GROUND: bounces, then a roll that feels the slope. C is the course (golf/play/course.js: mat, h, grad, pin).
      yds is the run it would have on flat ground of this kind, negative to spin back. One rule for a putt, a run out and a
@@ -135,5 +155,5 @@
   function treeHit(C,pts){ const s=pts[0]; for(let i=1;i<pts.length;i++){ const p=pts[i]; if((p[0]-s[0])**2+(p[1]-s[1])**2<16) continue;
       for(const t of C.near(p[0],p[1])){ const dx=p[0]-t.x, dy=p[1]-t.y, z=p[2]-t.z; if(z>t.h*.98||z<t.h*.06) continue; const r=t.r*(1-z/t.h*.8); if(dx*dx+dy*dy<r*r) return i; } } return 0; }
 
-  root.RTT_SHOT={ T, CLUBS, PUTTER, PUTT_REACH, DT, q, mix, clamp, gauss, golfer, reach, plan, hit, flight, run, treeHit, headOf, crossOf };
+  root.RTT_SHOT={ T, CLUBS, PUTTER, PUTT_REACH, DT, q, mix, clamp, gauss, golfer, reach, plan, hNum, goldMs, strike, hit, flight, run, treeHit, headOf, crossOf };
 })(typeof window!=='undefined'?window:globalThis);

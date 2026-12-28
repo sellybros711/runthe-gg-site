@@ -84,6 +84,9 @@
     const jobs=L.map(q=>({s,part:q[0],i:q[1],args:[look,aim,q[2],q[3],o]}));
     // the address first, then the rest: he can stand there while his swing is still being drawn
     if(front) Q.unshift(...jobs); else Q.push(...jobs); pump(); return s; }
+  /* one picture of him standing there, seen from anywhere: for when the camera is walked round him. The last few are kept. */
+  const stills=new Map(); let lastStill=null;
+  function still(look,aim,move,iron,o){ const key=setKey(look,aim,move,iron)+o.EL; let s=stills.get(key); if(!s){ const j=list(move,iron)[0]; s={key,frames:{},need:1,have:0,K:o.K,act:true}; stills.set(key,s); Q.unshift({s,part:'idle',i:0,args:[look,aim,j[2],j[3],o]}); pump(); if(stills.size>40){ const [k0,q]=stills.entries().next().value; stills.delete(k0); q.gone=1; const f=q.frames.idle&&q.frames.idle[0]; if(f&&f!==lastStill&&f.img&&f.img.close) f.img.close(); } } const f=s.frames.idle&&s.frames.idle[0]; if(f){ f.still=1; lastStill=f; return f; } return lastStill&&stills.has(key)&&[...stills.values()].some(q=>q.frames.idle&&q.frames.idle[0]===lastStill)?lastStill:null; }
   // it is wanted now: what is left of a set goes to the head of the line
   function rush(s){ if(!s||s.have>=s.need) return; const a=[], b=[]; for(const j of Q) (j.s===s?a:b).push(j); Q.length=0; Q.push(...a,...b); pump(); }
   function put(j,f){ if(j.s.gone){ if(f.img.close) f.img.close(); return; } (j.s.frames[j.part]=j.s.frames[j.part]||[])[j.i]=f; j.s.have++; if(onReady) onReady(j.s); }
@@ -108,5 +111,5 @@
   // the frame for a part at t 0 to 1, or the nearest drawn one, never nothing once the address is drawn
   function at(s,part,t){ if(!s) return null; const L=s.frames[part]; if(L&&L.length){ const n=(ACT[part]?ACT_N:L.length)-1, i=Math.max(0,Math.min(n,Math.round(t*n))); for(let d=0;d<=n;d++){ if(L[i-d]) return L[i-d]; if(L[i+d]) return L[i+d]; } }
     const I=s.frames.idle; return I&&I.find(Boolean)||null; }
-  window.RTT_PLAY_GOLFER={ want, at, rush, MOVES, COUNT, SECS, ACT, list, actList, pose, state:()=>({wk:wkState,left:Q.length+jobsOut.size}), drop:()=>{ sets.clear(); Q.length=0; }, stop:()=>{ Q.length=0; try{ wk&&wk.terminate(); }catch(e){} wk=null; wkState=0; bootWait=true; fly=0; jobsOut.clear(); sets.clear(); } };
+  window.RTT_PLAY_GOLFER={ want, still, at, rush, MOVES, COUNT, SECS, ACT, list, actList, pose, state:()=>({wk:wkState,left:Q.length+jobsOut.size}), drop:()=>{ sets.clear(); Q.length=0; }, stop:()=>{ Q.length=0; try{ wk&&wk.terminate(); }catch(e){} wk=null; wkState=0; bootWait=true; fly=0; jobsOut.clear(); sets.clear(); stills.clear(); lastStill=null; } };
 })();
