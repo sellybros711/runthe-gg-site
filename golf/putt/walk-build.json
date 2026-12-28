@@ -1,1 +1,1 @@
-{ "build": "7.3", "files": { "putt.js": 168, "cam3d.js": 12, "kit3d.js": 8, "kitw1.js": 2, "kitw2.js": 1, "kitw3.js": 1, "kitw4.js": 1, "kitw5.js": 1, "fig3d.js": 2, "trail.js": 90 } }
+{ "build": "7.4", "files": { "putt.js": 169, "cam3d.js": 12, "kit3d.js": 8, "kitw1.js": 2, "kitw2.js": 1, "kitw3.js": 1, "kitw4.js": 1, "kitw5.js": 1, "kitw6.js": 1, "fig3d.js": 2, "trail.js": 91 } }
