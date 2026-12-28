@@ -85,18 +85,16 @@
 
   /* the golfer's frames. EL is how far the camera looks down on him, so he is drawn from where it stands. */
   const FK=()=>2;   // two cells a unit: his pixels are then about the size of the voxels round him
-  /* HOW HE IS BUILT, on this screen only: longer in the leg and arm, slimmer, his head a smaller share of him (golfer3d.js model(), BUILD).
-     b is the one played with, about four and a half heads tall. a is nearer the closet's golfer and c is taller still: ?playtest=1&build=a
-     shows the others. The closet, the menus and every other game draw him as they always did. */
-  const BUILDS={ a:{leg:4,tor:1.5,wide:.88,limb:.92,head:.78,tall:2}, b:{leg:8.5,tor:3.2,wide:.82,limb:.90,head:.63,tall:4}, c:{leg:10,tor:4,wide:.80,limb:.86,head:.57,tall:4}, none:null }, BUILD=()=>{ let k='b'; try{ k=new URLSearchParams(location.search).get('build')||'b'; }catch(e){} return k in BUILDS?BUILDS[k]:BUILDS.b; };
+  /* He is the home screen's golfer, swinging: the menu golfer's own measurements (golfer3d.js model(), HM), not the squatter course
+     figure's. EL is how far down the camera is drawn as looking. It is less than the camera really does, so he is never squashed. */
   // he is seen from a little to his right, so the club shows on both sides of the swing
-  function setFor(move,iron){ const M=R.M, pt=move==='putt'||move==='tap'; return RTT_PLAY_GOLFER.want(pt?M.put:M.look,(pt?22:18)*(M.lefty?-1:1),move,iron,{K:FK(),EL:pt?18:11,build:BUILD()},true); }
-  function warmPutt(){ const M=R.M; for(const m of ['putt','tap']) RTT_PLAY_GOLFER.want(M.put,22*(M.lefty?-1:1),m,false,{K:FK(),EL:18,build:BUILD()},false); }
+  function setFor(move,iron){ const M=R.M, pt=move==='putt'||move==='tap'; return RTT_PLAY_GOLFER.want(pt?M.put:M.look,(pt?22:18)*(M.lefty?-1:1),move,iron,{K:FK(),EL:pt?11:7,home:true},true); }
+  function warmPutt(){ const M=R.M; for(const m of ['putt','tap']) RTT_PLAY_GOLFER.want(M.put,22*(M.lefty?-1:1),m,false,{K:FK(),EL:11,home:true},false); }
   function warm(move,iron){ return setFor(move,iron); }
-  const actFor=k=>RTT_PLAY_GOLFER.want(R.M.put,180,k,false,{K:FK(),EL:10,build:BUILD()},false);
+  const actFor=k=>RTT_PLAY_GOLFER.want(R.M.put,180,k,false,{K:FK(),EL:6,home:true},false);
 
   // looked at from somewhere else he is drawn from there, standing at the ball: one picture for each step of the way round
-  function stillAt(t){ const r=R; if(r.sw||r.held||r.fl||r.mode!=='ready'||!r.cam) return null; const c=r.cam, st=r.st, a=Math.atan2(st.x-c.e[0],st.y-c.e[1]), d=Math.hypot(st.x-c.e[0],st.y-c.e[1]), yaw=Math.atan2(Math.sin(a-r.P.dir),Math.cos(a-r.P.dir))*57.3, el=Math.atan2(c.e[2]-r.C.h(st.x,st.y)-1,d)*57.3; const base=(r.P.putt?22:18)*(r.M.lefty?-1:1), e0=r.P.putt?18:11; if(Math.abs(yaw)<9&&Math.abs(el-e0)<9) return null; const q=Math.round(yaw/12)*12, E=el<8?6:el<20?13:el<34?27:42; return RTT_PLAY_GOLFER.still(r.P.putt?r.M.put:r.M.look,base+q*YAW_SIGN,r.move,r.setIron,{K:FK(),EL:E,build:BUILD()}); }
+  function stillAt(t){ const r=R; if(r.sw||r.held||r.fl||r.mode!=='ready'||!r.cam) return null; const c=r.cam, st=r.st, a=Math.atan2(st.x-c.e[0],st.y-c.e[1]), d=Math.hypot(st.x-c.e[0],st.y-c.e[1]), yaw=Math.atan2(Math.sin(a-r.P.dir),Math.cos(a-r.P.dir))*57.3, el=Math.atan2(c.e[2]-r.C.h(st.x,st.y)-1,d)*57.3; const base=(r.P.putt?22:18)*(r.M.lefty?-1:1), e0=r.P.putt?18:11; if(Math.abs(yaw)<9&&Math.abs(el-e0)<9) return null; const q=Math.round(yaw/12)*12, E=el<8?4:el<20?9:el<34?20:32; return RTT_PLAY_GOLFER.still(r.P.putt?r.M.put:r.M.look,base+q*YAW_SIGN,r.move,r.setIron,{K:FK(),EL:E,home:true}); }
   const YAW_SIGN=-1;
   function build(i){ return R.holes[i]||(R.holes[i]=RTT_PLAY_COURSE.hole(i)); }
   function hole(i){ const C=build(i); R.hi=i; R.C=C; R.map=null; R.V.load(C); R.wind=C.wind; R.B=brain(C,R.G,R.wind); R.strokes=0; R.pen=0; R.putts=0; R.stats=R.stats||{fir:0,fa:0,gir:0,ga:0,putts:0,long:0,near:null}; R.gir=null; R.parts.length=0; R.divots.length=R.pegs.length=R.scars.length=0; R.rip=null; R.trace=null; R.act=null; R.hideFlag=0;
