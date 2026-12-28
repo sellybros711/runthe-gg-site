@@ -14,6 +14,7 @@
  *  - at three screens every button is reachable, the list is one chip, and the next hole's arrow is never under any of it;
  *  - every thing in the worlds built from the model kit (kit3d.js) has a model there; a house's four walls stop him, stands three golfers tall or more, and the land runs on past its edge;
  *  - a tap on a visitor speaks, a crossing's next world stands past a door that opens, and a slow device ends in the walk from above;
+ *  - the panel says which build it is and whether the kit drew the walk, and why when it did not (putt/walk-build.json);
  *  - a walk opened to look at (&to=N) keeps nothing.
  */
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { execSync } from 'node:child_process';
@@ -111,6 +112,13 @@ console.log('\n3g. solid, to scale, and no end to the land');
   // every world opens this way with nothing thrown: its first trail and its middle one
   const all = await pg.evaluate(async full => { const bad = [], T = RTT_PUTT_TRAIL; let most = 0, n = 0; for (const tid of ['main', 'members']){ const N = RTT_PUTT.TOURS[tid].levels.length; for (let f = 1; f < N; f += full ? 3 : 18){ const P = RTT_PUTT._trailPlan(f, tid), s = T.slices3(P); let v = null, c = 0; const w = console.warn; try { while (!v && c++ < 1e5) v = s(1e9); } catch (e) { bad.push(tid + ' ' + f + ': ' + e.message); continue; } n++; if (!v || !(v.sol.n || v.kit) || !v.far.n) bad.push(tid + ' ' + f + ' empty'); else most = Math.max(most, v.sol.n * 2); await zz(0); } } return { bad, most, n }; }, ALL);
   claim(!all.bad.length, `${all.n} trails over every world build, none more than ${Math.round(all.most / 1000)} thousand faces` + (all.bad.length ? ', NOT ' + all.bad.slice(0, 4).join(', ') : '')); clean(pg); await pg.context().close(); }
+
+console.log('\n3h. which build is on the screen');
+{ const J = JSON.parse(fs.readFileSync(new URL('./putt/walk-build.json', import.meta.url))), H = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8'), P = fs.readFileSync(new URL('./putt/putt.js', import.meta.url), 'utf8');
+  claim(P.includes(`WALK_BUILD = '${J.build}'`), 'walk-build.json and putt.js name the same build'); const off = Object.keys(J.files).filter(k => !H.includes(`putt/${k}?v=${J.files[k]}"`)); claim(!off.length, 'walk-build.json lists the versions the page loads' + (off.length ? ': ' + off.join(', ') + ' off' : ''));
+  const read = async (pg, n) => { await pg.evaluate(async n => goTrail(n), n); await pg.waitForTimeout(300); return pg.evaluate(() => (document.querySelector('[data-build]') || {}).textContent); };
+  let pg = await page('?walk=b'); let t = await read(pg, 546); claim(t === `build ${J.build} \u00b7 kit`, 'the panel names the build and the kit: ' + t);
+  await pg.evaluate(() => { RTT_PUTT_KIT.making = () => { throw new Error('a test of the net'); }; }); t = await read(pg, 547); claim(/· old\. kit stopped: a test of the net/.test(t || ''), 'a kit that throws is walked the old way, and says why: ' + t); await pg.context().close(); }
 
 console.log('\n4. a gym on the way');
 { const pg = await page('?walk=b&bar=0'); let n = 0; for (const q of [9, 549]){ const has = await pg.evaluate(async q => { await goTrail(q); return !!RTT_PUTT._trail().gym(); }, q); if (!has){ claim(false, 'no gym on the walk to hole ' + q); continue; } n++;

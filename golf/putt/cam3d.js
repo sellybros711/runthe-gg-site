@@ -409,12 +409,14 @@ function skyPic(){ var W = 512, H = 128, D = new Uint8Array(W * H * 4), L = func
   return { w:W, h:H, d:new Uint32Array(D.buffer) }; }
 function prog(gl, v, f){ var p = gl.createProgram(); [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(function(q){ var s = gl.createShader(q[0]); gl.shaderSource(s, q[1]); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }); gl.linkProgram(p);
   var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; for (var i = 0; i < n; i++){ var a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p:p, u:u }; }
-function setup(){ if (G || dead) return G; var cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { alpha:false, antialias:(window.devicePixelRatio || 1) < 2, depth:true, stencil:false, powerPreference:'high-performance' }); if (!gl){ dead = true; return null; }
+// why a walk was not drawn as it should have been, for the test's panel (putt.js walkBar): a file that did not load or parse, a shader refused
+var WHY = ''; try{ window.addEventListener('error', function(e){ var u = e.filename || (e.target && e.target.src) || ''; if (/putt\/kit3d/.test(u)) window.RTT_PUTT_KITERR = e.message ? e.message + ' (line ' + e.lineno + ')' : 'did not download'; }, true); }catch(e){}
+function setup(){ if (G || dead) return G; var cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { alpha:false, antialias:(window.devicePixelRatio || 1) < 2, depth:true, stencil:false, powerPreference:'high-performance' }); if (!gl){ WHY = 'no WebGL2'; dead = true; return null; }
   try{ G = { cv:cv, gl:gl, S:prog(gl, VS, FS_S), L:prog(gl, VS, FS_S.replace('precision', '#define CLEAR\nprecision')), tk:gl.createTexture(), G:prog(gl, VS, FS_G), K:prog(gl, VS_K, FS_K), F:null, vf:gl.createBuffer(), af:gl.createVertexArray(), vi:gl.createBuffer(), vq:gl.createBuffer(), aq:gl.createVertexArray(), pic:new Map(), idx:gl.createBuffer(), idxN:0, vs:gl.createBuffer(), vg:gl.createBuffer(), vd:gl.createBuffer(), tl:gl.createTexture(), tc:gl.createTexture(), ts:gl.createTexture(), as:gl.createVertexArray(), ag:gl.createVertexArray(), ad:gl.createVertexArray(), ak:gl.createVertexArray(), scale:1, on:null }; }
-  catch(e){ try{ console.warn('putt cameras', e); }catch(_){} dead = true; G = null; return null; }
+  catch(e){ WHY = String(e && e.message || e).slice(0, 90); try{ console.warn('putt cameras', e); }catch(_){} dead = true; G = null; return null; }
   var kp = skyPic(); tex(G, G.tk, kp.w, kp.h, kp.d); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   cv.className = 'pt-gl'; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
-  cv.addEventListener('webglcontextlost', function(e){ e.preventDefault(); dead = true; G = null; if (cv.parentNode) cv.parentNode.removeChild(cv); }); return G; }
+  cv.addEventListener('webglcontextlost', function(e){ e.preventDefault(); WHY = 'the picture was lost (webglcontextlost)'; dead = true; G = null; if (cv.parentNode) cv.parentNode.removeChild(cv); }); return G; }
 function ok(){ return !dead && !!setup(); }
 function attach(stage){ var g = setup(); if (!g || !stage) return; if (g.cv.parentNode !== stage) stage.insertBefore(g.cv, stage.firstChild); }   // behind everything on the stage. putt.js already has hold of its own canvas
 function detach(){ if (G && G.cv.parentNode) G.cv.parentNode.removeChild(G.cv); }
@@ -499,6 +501,8 @@ function draw(V, q){ var q9 = q, g = setup(); if (!g) return false; g.dprK = win
   V.drawn = drawn * 2 + V.gm.n * 2;
   // a device that cannot hold the rate is given fewer pixels, never fewer frames
   if (q.dt > 0 && q.dt < 200 && !q.fixed){ g.avg = (g.avg || 16) * 0.93 + q.dt * 0.07; g.cnt = (g.cnt || 0) + 1; if (g.cnt > 40 && g.avg > 25 && g.scale > 0.5){ g.scale = Math.max(0.5, g.scale * 0.82); g.cnt = 0; g.avg = 16; } }
+  // asked twice only, since asking makes the card stop and answer: did it refuse anything it was given?
+  if (V.kit && (V.fr9 = (V.fr9 || 0) + 1) && (V.fr9 === 1 || V.fr9 === 40)){ var er9 = gl.getError(); if (er9 && !gl.isContextLost()) V.glerr = 'gl error ' + er9; }
   return true; }
 /* WHAT LIES FLAT ON THE CARPET IS PAINTED OVER THE PICTURE, so the rails and the blocks are cut back out of it: a raft or a
    river then passes behind the rail, as it should. Anything low on the ground that a standing thing covers is behind it. */
@@ -513,5 +517,5 @@ function cutOut(ctx, V, d0, d1){ var C = V.C, L = V.cuts; if (!L){ L = V.cuts = 
 // keep what follows on the course: each room as the camera sees it, cut where it passes behind the camera
 function clipTo(ctx, V){ ctx.beginPath(); (V.C.polys || [V.C.poly]).forEach(function(pl){ var P = (pl.pts || pl).map(function(p){ return [p[0], p[1], V.zAt(p[0], p[1])]; }), Q = []; for (var i = 0; i < P.length; i++){ var a = P[i], b = P[(i + 1) % P.length], da = V.dep(a[0], a[1], a[2]) - 0.35, db = V.dep(b[0], b[1], b[2]) - 0.35; if (da >= 0) Q.push(a); if ((da >= 0) !== (db >= 0)){ var t = da / (da - db); Q.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); } }
     if (Q.length < 3) return; Q = Q.map(function(p){ return V.pr(p[0], p[1], p[2]); }); var A = 0; Q.forEach(function(p, i){ var n = Q[(i + 1) % Q.length]; A += p[0] * n[1] - n[0] * p[1]; }); if (A < 0) Q.reverse(); Q.forEach(function(p, i){ i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }); ctx.clip(); }
-window.RTT_PUTT_CAM = { skin:function(on){ NOSKIN = !on; }, scene:scene, model:model, puffed:puffed, walk:walk, canvas:function(){ return G ? G.cv : null; }, quality:function(q){ if (G) G.scale = Math.min(G.scale, q); }, cutOut:cutOut, clipTo:clipTo, API_VERSION:API, ok:ok, slices:slices, render:render, attach:attach, detach:detach, drive:drive, draw:draw, at:at, heading:heading, wrap:wrap, begin:begin, bar:bar, post:post, vane:vane, _gl:function(){ return G; } };
+window.RTT_PUTT_CAM = { why:function(w){ if (w) WHY = w; return WHY; }, skin:function(on){ NOSKIN = !on; }, scene:scene, model:model, puffed:puffed, walk:walk, canvas:function(){ return G ? G.cv : null; }, quality:function(q){ if (G) G.scale = Math.min(G.scale, q); }, cutOut:cutOut, clipTo:clipTo, API_VERSION:API, ok:ok, slices:slices, render:render, attach:attach, detach:detach, drive:drive, draw:draw, at:at, heading:heading, wrap:wrap, begin:begin, bar:bar, post:post, vane:vane, _gl:function(){ return G; } };
 })();
