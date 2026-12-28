@@ -14,14 +14,21 @@ const CACHE = 'runtour-v8';   // v8: the new mark, so a cached icon is not serve
 // network still won and nobody ever got the fast path. 1200ms means a decent connection is still served
 // fresh (desktop lands in ~200ms) while a slow one opens instantly and picks the new build up next load.
 const HTML_WAIT_MS = 1200;
+// The Pro Tour playtest only (?playtest=1, golf/play): always the page from the network, the kept one only when offline. A tester
+// was handed round one's page, whole and working, on a link to round three, because the page took longer than HTML_WAIT_MS.
+const PLAY_TEST = /[?&]playtest=1(&|$|#)/;
 
-self.addEventListener('install', () => { self.skipWaiting(); });
+let replaced = false;   // this worker took over from an older one (not a first visit)
+self.addEventListener('install', () => { replaced = !!self.registration.active; self.skipWaiting(); });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)));
     await self.clients.claim();
+    // A tab open on the playtest may have been handed the old page by the old worker: this one loads it again, once. Nobody else's
+    // tab is touched.
+    if (replaced) (await self.clients.matchAll({ type: 'window' })).forEach(c => { if (PLAY_TEST.test(c.url)) c.navigate(c.url).catch(() => {}); });
   })());
 });
 
@@ -32,8 +39,13 @@ self.addEventListener('fetch', (e) => {
   try { url = new URL(req.url); } catch (_) { return; }
   if (url.origin !== self.location.origin) return;   // never touch cross-origin
 
+  if (/\/play\/build\.json$/.test(url.pathname)) return;   // the playtest's version file is never kept
+  // the playtest's own files: asked for every time, and the kept copy only when offline
+  if (/\/golf\/play\//.test(url.pathname)) { e.respondWith((async () => { const c = await caches.open(CACHE); try { const r = await fetch(req.url, { cache: 'no-cache' }); if (r && r.ok) c.put(req, r.clone()); return r; } catch (_) { return (await c.match(req)) || Response.error(); } })()); return; }
+
   const isHTML = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
 
+  if (isHTML && PLAY_TEST.test(url.search)) { e.respondWith(fetch(req).catch(async () => (await caches.match('./index.html')) || Response.error())); return; }
   if (isHTML) {
     // CS430: network-first WITH a fast cache fallback. A healthy network still wins (fresh deploys land
     // immediately), but if the network is slow/flaky we serve the cached copy after a short timeout so the

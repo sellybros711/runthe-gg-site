@@ -68,9 +68,11 @@
   const par=n=>n===0?'E':n>0?'+'+n:''+n, shapeNm=s=>!s?'Straight':(s<0)!==!!(R&&R.M.lefty)?'Draw':'Fade', flightNm=s=>{ const h=Z.hNum(s.hgt), a=Math.abs(s.shape||0), H=h>.12?'High':h<-.12?'Low':'', B=!a?'':a<.36?'soft ':a>.8?'big ':'', n=shapeNm(s.shape).toLowerCase(), w=(a?B+(H?H.toLowerCase()+' ':'')+n:H?H+', straight':'straight'); return (w[0].toUpperCase()+w.slice(1)).trim(); };
   const far=v=>v<20?(v*3<1?'inches':yd(v*3)+' ft'):yd(v)+' yds';
 
+  // the corner: which build, and which way it was opened when that is not the usual one
+  const BUILD='4.0'; function stamp(){ let q=new URLSearchParams(''), page=BUILD, newer=''; try{ q=new URLSearchParams(location.search); page=PT_BUILD; newer=PT_NEWER; }catch(e){} const t=q.get('timing'), k=q.get('trunk'); return 'playtest '+BUILD+(t==='easy'||t==='hard'?' · timing '+t:'')+(k==='1'||k==='3'?' · trunk '+k:'')+(R&&R.mode_&&R.mode_!=='three'?' · swing set to '+(R.mode_==='hold'?'hold and let go':'tap, tap')+' in the ? panel':'')+(newer?' · old page, '+newer+' is out. Close the tab and open it again':page!==BUILD?' · mixed with page '+page+'. Close the tab and open it again':''); }
   function start(opt){ if(R) stop(true); opt=opt||{}; try{ Z.timing(opt.timing||new URLSearchParams(location.search).get('timing')); }catch(e){} styleOnce(); try{ tkStyleOnce(); }catch(e){}
     const root=document.createElement('div'); root.className='tk rp'; root.setAttribute('role','application'); root.setAttribute('aria-label','Pro Tour playable test');
-    root.innerHTML=`<canvas class="rp-w"></canvas><canvas class="rp-o"></canvas><div class="rp-vig"></div><div class="rp-hud"></div><div class="rp-dock"></div><div class="rp-pop" aria-live="polite"></div><div class="rp-dip"></div><div class="rp-load"><b>${esc('Mowing the greens')}</b><i></i></div>`;
+    root.innerHTML=`<canvas class="rp-w"></canvas><canvas class="rp-o"></canvas><div class="rp-vig"></div><div class="rp-hud"></div><div class="rp-dock"></div><div class="rp-pop" aria-live="polite"></div><div class="rp-dip"></div><div class="rp-load"><b>${esc('Mowing the greens')}</b><i></i></div><div class="rp-build">${esc(stamp())}</div>`;
     document.body.appendChild(root); document.body.classList.add('rp-on');
     const cv=$id(root,'.rp-w'), ov=$id(root,'.rp-o'); let V=null; try{ V=RTT_PLAY_VIEW.make(cv,tkSeason()==='winter'?'winter':'summer'); }catch(e){ console.error('[playtest]',e); }
     if(!V){ root.innerHTML=''; const p=document.createElement('div'); p.className='tk-glass rp-sorry'; p.innerHTML='<h2 class="tk-h2">No 3D here</h2><p class="tk-p">This browser would not draw the course. Try another one.</p>'; p.appendChild(tkGo({label:'Back to home',icon:'home',on:()=>exit()})); root.appendChild(p); R={root,stop(){}}; return; }
@@ -84,17 +86,19 @@
   function exit(){ stop(); try{ history.replaceState(null,'',location.pathname+location.hash); }catch(e){} S.overlay=null; S.screen='title'; render(); }
 
   /* the golfer's frames. EL is how far the camera looks down on him, so he is drawn from where it stands. */
-  const FK=()=>2;   // two cells a unit: his pixels are then about the size of the voxels round him
-  /* He is the home screen's golfer, swinging: the menu golfer's own measurements (golfer3d.js model(), HM), not the squatter course
-     figure's. EL is how far down the camera is drawn as looking. It is less than the camera really does, so he is never squashed. */
+  const FK=()=>innerWidth>=900?4:3;
+  /* He is round one's golfer, the course figure drawn big: his head, legs and height are the game's own. Only the trunk is his own
+     here, a chest over a waist where the course figure has a ball (golfer3d.js TRUNK). ?trunk=1 is a slighter taper, 3 a stronger.
+     EL is how far the camera looks down on him, so he is drawn from where it stands. */
+  const TRUNK=()=>{ try{ const k=new URLSearchParams(location.search).get('trunk'); return k==='1'||k==='3'?+k:2; }catch(e){ return 2; } };
   // he is seen from a little to his right, so the club shows on both sides of the swing
-  function setFor(move,iron){ const M=R.M, pt=move==='putt'||move==='tap'; return RTT_PLAY_GOLFER.want(pt?M.put:M.look,(pt?22:18)*(M.lefty?-1:1),move,iron,{K:FK(),EL:pt?11:7,home:true},true); }
-  function warmPutt(){ const M=R.M; for(const m of ['putt','tap']) RTT_PLAY_GOLFER.want(M.put,22*(M.lefty?-1:1),m,false,{K:FK(),EL:11,home:true},false); }
+  function setFor(move,iron){ const M=R.M, pt=move==='putt'||move==='tap'; return RTT_PLAY_GOLFER.want(pt?M.put:M.look,(pt?22:18)*(M.lefty?-1:1),move,iron,{K:FK(),EL:pt?18:14,trunk:TRUNK()},true); }
+  function warmPutt(){ const M=R.M; for(const m of ['putt','tap']) RTT_PLAY_GOLFER.want(M.put,22*(M.lefty?-1:1),m,false,{K:FK(),EL:18,trunk:TRUNK()},false); }
   function warm(move,iron){ return setFor(move,iron); }
-  const actFor=k=>RTT_PLAY_GOLFER.want(R.M.put,180,k,false,{K:FK(),EL:6,home:true},false);
+  const actFor=k=>RTT_PLAY_GOLFER.want(R.M.put,180,k,false,{K:FK(),EL:10,trunk:TRUNK()},false);
 
   // looked at from somewhere else he is drawn from there, standing at the ball: one picture for each step of the way round
-  function stillAt(t){ const r=R; if(r.sw||r.held||r.fl||r.mode!=='ready'||!r.cam) return null; const c=r.cam, st=r.st, a=Math.atan2(st.x-c.e[0],st.y-c.e[1]), d=Math.hypot(st.x-c.e[0],st.y-c.e[1]), yaw=Math.atan2(Math.sin(a-r.P.dir),Math.cos(a-r.P.dir))*57.3, el=Math.atan2(c.e[2]-r.C.h(st.x,st.y)-1,d)*57.3; const base=(r.P.putt?22:18)*(r.M.lefty?-1:1), e0=r.P.putt?18:11; if(Math.abs(yaw)<9&&Math.abs(el-e0)<9) return null; const q=Math.round(yaw/12)*12, E=el<8?4:el<20?9:el<34?20:32; return RTT_PLAY_GOLFER.still(r.P.putt?r.M.put:r.M.look,base+q*YAW_SIGN,r.move,r.setIron,{K:FK(),EL:E,home:true}); }
+  function stillAt(t){ const r=R; if(r.sw||r.held||r.fl||r.mode!=='ready'||!r.cam) return null; const c=r.cam, st=r.st, a=Math.atan2(st.x-c.e[0],st.y-c.e[1]), d=Math.hypot(st.x-c.e[0],st.y-c.e[1]), yaw=Math.atan2(Math.sin(a-r.P.dir),Math.cos(a-r.P.dir))*57.3, el=Math.atan2(c.e[2]-r.C.h(st.x,st.y)-1,d)*57.3; const base=(r.P.putt?22:18)*(r.M.lefty?-1:1), e0=r.P.putt?18:11; if(Math.abs(yaw)<9&&Math.abs(el-e0)<9) return null; const q=Math.round(yaw/12)*12, E=el<8?6:el<22?14:el<34?28:42; return RTT_PLAY_GOLFER.still(r.P.putt?r.M.put:r.M.look,base+q*YAW_SIGN,r.move,r.setIron,{K:FK(),EL:E,trunk:TRUNK()}); }
   const YAW_SIGN=-1;
   function build(i){ return R.holes[i]||(R.holes[i]=RTT_PLAY_COURSE.hole(i)); }
   function hole(i){ const C=build(i); R.hi=i; R.C=C; R.map=null; R.V.load(C); R.wind=C.wind; R.B=brain(C,R.G,R.wind); R.strokes=0; R.pen=0; R.putts=0; R.stats=R.stats||{fir:0,fa:0,gir:0,ga:0,putts:0,long:0,near:null}; R.gir=null; R.parts.length=0; R.divots.length=R.pegs.length=R.scars.length=0; R.rip=null; R.trace=null; R.act=null; R.hideFlag=0;
@@ -372,7 +376,7 @@
   function hudTop(){ const C=R.C, D=R.B.dist(R.st), P=R.P, w=R.wind, f=R.fl, tp=toPar(), a=R.P?R.P.dir:0, rel=Math.atan2(Z.crossOf(w,a),-Z.headOf(w,a))*57.3, lie=R.st.lie; const n=R.strokes+R.pen+(f||R.mode==='holed'?0:1);
     return `<div class="rp-top"><div class="rp-hole"><b>${R.hi+1}</b><span>Par ${C.par}<small>${C.yds} yds</small></span></div><div class="rp-sc" aria-label="Score to par"><b class="${tp<0?'up':tp>0?'dn':''}">${par(tp)}</b><small>Shot ${n}</small></div><span class="rp-sp"></span><button type="button" class="tk-x" data-a="help" aria-label="How it works">${tkI('q')}</button><button type="button" class="tk-x" data-a="exit" aria-label="Leave the test">${ico('x')}</button></div>
       <div class="rp-row2"><span class="rp-chip"><b>${far(D)}</b> to pin</span>${P&&P.putt?`<span class="rp-chip rp-read">${esc(readGreen())}</span>`:`<span class="rp-chip" aria-label="Wind ${w.mph} miles an hour">${`<svg class="tk-i" viewBox="0 0 24 24" style="transform:rotate(${yd(rel)}deg)" aria-hidden="true">${I.wind}</svg>`}<b>${w.mph}</b> mph</span><span class="rp-chip rp-lie ${lie}"><i></i>${LIE[lie]}</span>`}</div>`; }
-  function ui(){ if(!R||!R.C) return; const r=R, m=r.mode; r.root.dataset.mode=m; r.root.dataset.view=r.view; if(m==='intro'||m==='load') return; r.hud.innerHTML=(m==='holed'||m==='card')?'':hudTop(); if(m==='ready'){ if(!r.sw&&!r.held) dockHTML(); } else if(m!=='card') r.dock.innerHTML=''; measure(); }
+  function ui(){ if(!R||!R.C) return; const r=R, m=r.mode, bl=$id(r.root,'.rp-build'); if(bl) bl.textContent=stamp(); r.root.dataset.mode=m; r.root.dataset.view=r.view; if(m==='intro'||m==='load') return; r.hud.innerHTML=(m==='holed'||m==='card')?'':hudTop(); if(m==='ready'){ if(!r.sw&&!r.held) dockHTML(); } else if(m!=='card') r.dock.innerHTML=''; measure(); }
   function measure(){ const p=$id(R.dock,'.rp-bot'); R.lay_={dh:p?innerHeight-p.getBoundingClientRect().top:0}; }
   const BALL_DOT=s=>-s*30;   // topspin is struck above the middle, so the dot goes up
   /* the controls: the club and its strip, the ball to put spin on, one gold button. The shot itself is out on the course. */
@@ -470,6 +474,7 @@ body.rp-on{overflow:hidden;overscroll-behavior:none;touch-action:none}
 .rp-vig{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,12,38,.30),rgba(6,12,38,0) 15%,rgba(6,12,38,0) 68%,rgba(6,12,38,.62) 95%);transition:opacity .3s}
 .rp[data-mode="fly"] .rp-vig,.rp[data-mode="rest"] .rp-vig,.rp[data-mode="holed"] .rp-vig,.rp-swinging .rp-vig{opacity:.35}
 .rp-introing .rp-vig{background:linear-gradient(180deg,rgba(6,12,38,.74),rgba(6,12,38,.46) 34%,rgba(6,12,38,0) 56%,rgba(6,12,38,0) 80%,rgba(6,12,38,.55))}
+.rp-build{position:absolute;z-index:6;left:calc(10px + env(safe-area-inset-left,0px));right:10px;bottom:calc(1px + env(safe-area-inset-bottom,0px));font:700 10.5px/12px var(--tk-body);color:#dfe8ff;opacity:.8;text-shadow:0 1px 3px rgba(4,8,30,.95);pointer-events:none}
 .rp-hud,.rp-dock,.rp-pop{position:absolute;left:0;right:0;pointer-events:none}.rp-hud{top:0;padding:var(--t) var(--r) 0 var(--l)}.rp-hud button,.rp-dock button,.rp-ball,.rp-strip,.rp-panel{pointer-events:auto}
 .rp-hud,.rp-dock{transition:opacity .2s}.rp-introing .rp-hud,.rp-introing .rp-dock,.rp[data-mode="fly"] .rp-hud,.rp[data-mode="rest"] .rp-hud,.rp[data-mode="holed"] .rp-hud,.rp-swinging .rp-hud,.rp-swinging .rp-bot,.rp-swinging .rp-views{opacity:0}.rp[data-mode="fly"] .rp-hud *,.rp[data-mode="rest"] .rp-hud *,.rp-swinging .rp-hud *,.rp-swinging .rp-dock *{pointer-events:none!important}
 .rp-bot,.rp-views{transition:opacity .18s}.rp-grab .rp-views{opacity:.25}
