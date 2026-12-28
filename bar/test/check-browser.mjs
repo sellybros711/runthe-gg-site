@@ -42,6 +42,7 @@ import { originals } from './originals.mjs';
 import { CONFIG } from '../config.js';
 import { buildMap, canPlace, canHang, canSpot } from '../map.js';
 import { coastersFor } from '../sim.js';
+import { GRIPES } from '../book.js';
 const require = createRequire(import.meta.url);
 let chromium = null;
 try { ({ chromium } = require('playwright')); }
@@ -49,6 +50,8 @@ catch (_) { for (const p of ['/opt/node22/lib/node_modules/playwright', '/root/n
 if (!chromium) { console.error('playwright is not installed'); process.exit(2); }
 
 const problems = [], notes = [];
+/* the words of every line about a steep price, without what goes in its gaps */
+const GRIPE_BITS = [...GRIPES.any, ...GRIPES.drink, ...Object.values(GRIPES.who).flat()].map(l => l.split(/\{\w\}/).sort((a, b) => b.length - a.length)[0]);
 /* A LATE PUB, the most there is to draw: every wall knocked out, every upgrade bought, every piece at level 10, one of
    each thing to furnish with, a full crew, every regular's keepsake and every coaster on the wall */
 const LATE_MAX = 130;
@@ -1246,7 +1249,11 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const doing = async (cmd, till) => { await p3.evaluate((c) => { window.__bar.state().queue.push(c); }, cmd); await p3.waitForFunction(till, null, { timeout: 90000 }); };
     await doing(['use', 'st', 'ice'], () => window.__bar.state().iced); await doing(['use', 'st', 'sign'], () => window.__bar.state().phase === 'service'); await doing(['use', 'st', 'ck1'], () => window.__bar.povShown());
     const said = await p3.evaluate(() => ({ picks: document.getElementById('picks').innerText, pour: document.getElementById('pour').innerText })); ok(/Low Embers/.test(said.picks) && /\$14/.test(said.pour) && /Cranberry/.test(said.pour), name + ': the pour does not show the drink: ' + JSON.stringify(said));
-    await doing(['leave'], () => window.__bar.state().player.at === null); await p3.waitForTimeout(3500); await p3.reload(); await up(); { const [, d, nm, tick] = await pours(); ok(d === 'h1' && nm === 'Low Embers' && tick > 0 && await p3.evaluate(() => window.__bar.state().phase === 'service'), name + ': a refresh did not come back to the night with the drink in it: ' + [d, nm, tick]); }
+    await doing(['leave'], () => window.__bar.state().player.at === null);
+    /* A STEEP PRICE IS SAID OUT LOUD (book.js): a guest handed a dear lager says so a sip later, all of it on the screen. Said to the page alone: the log has none of it, so the refresh below is the true night */
+    await p3.waitForFunction(() => { const b = window.__bar, S = b.state(), q = S.patrons.find(p => p.seat >= 0 && !p.cast && p.state !== 'in'); if (!q || b.povShown()) return false; b.look(q.x, q.y); S.layout.board.marks.lager = 3; q.state = 'drink'; q.t = 60; q.since = S.tick; q.buzz = 5; q.drinks = (q.id * 7 + S.no * 5) % 2 ? 1 : 2; S.fx.push({ n: ++S.fxN, tick: S.tick, k: 'serve', x: q.x, y: q.y, text: b.ctx().cfg.drinks.lager.name, id: q.id }); window.__gripe = q.id; return true; }, null, { timeout: 90000, polling: 200 });
+    { const g = await p3.waitForFunction((all) => { for (const e of document.querySelectorAll('.float.say')) if (all.some(l => e.textContent.includes(l))) { const r = e.getBoundingClientRect(); return { t: e.textContent, on: r.left >= 0 && r.right <= innerWidth && r.top >= 0 }; } return false; }, GRIPE_BITS, { timeout: 30000, polling: 50 }).then(h => h.jsonValue(), () => null); ok(g && g.on, name + ': nobody said a word about an $8 lager, or it ran off the screen: ' + JSON.stringify(g)); }
+    await p3.waitForTimeout(3500); await p3.reload(); await up(); { const [, d, nm, tick] = await pours(); ok(d === 'h1' && nm === 'Low Embers' && tick > 0 && await p3.evaluate(() => window.__bar.state().phase === 'service'), name + ': a refresh did not come back to the night with the drink in it: ' + [d, nm, tick]); }
     const next = await p3.evaluate(async ([a, b]) => { const out = []; for (const x of [a, b]) { await window.__bar.load(x); const c = window.__bar.ctx(); out.push(c.map.stations.ck1.drink + ' ' + ((c.cfg.drinks.h1 || {}).name || '')); await new Promise(r => setTimeout(r, 400)); } return out; }, [{ ...mine, lab: { n: 1, d: [drink('Stool Two', [['rum', 3], ['lime', 1]], 'rocks')] } }, { ...mine, lab: undefined, layout: { nextUid: 20, items: [] } }]);
     ok(next.join() === 'h1 Stool Two,martini ', name + ': another pub was given this one\'s drink: ' + next); await c3.close();
   }

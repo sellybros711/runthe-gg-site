@@ -4,7 +4,7 @@
 /* the four prices in the wardrobe shop (WHY.md) */
 const WEAR = { small: 40, good: 80, fine: 150, best: 250 };
 export const CONFIG = Object.freeze({
-  version: 50,
+  version: 51,
   /* THE RULES A NIGHT IS PLAYED BY (WHY.md) */
   rules: 5,
   before: {
@@ -167,6 +167,8 @@ export const CONFIG = Object.freeze({
     bite: { orders: 1.7, tip: 2, patience: 0.6, stars: [1.4, 1.9], rounds: [1.2, 1.7], crowd: 1.2 },
     feel: { regular: { all: 1.3, beer: 1.6 }, afterwork: { all: 1.2 }, date: { all: 1 }, fans: { all: 1.3, beer: 1.4 }, bach: { all: 0.9 }, party: { all: 1.3 }, wine: { all: 1.3, wine: 0.8 }, cocktail: { all: 1.3, cocktail: 0.8 } },
     draw: 2, nameMax: 16,
+    /* WHAT A GUEST SAYS ABOUT IT (WHY.md) */
+    talk: { steep: 0.27, kind: -0.09, perNight: 3, kindNight: 1, kindEvery: 3, gapS: 40, oneIn: 2, kindIn: 5, waitS: 2.5 },
     /* what rules 1 and 2 had: one setting a group (WHY.md) */
     groups: { beer: 1, mixed: 1, food: 1 },
     levels: {
