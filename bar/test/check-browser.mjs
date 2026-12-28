@@ -791,7 +791,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tap('#decoClose', () => !document.body.classList.contains('decorating'));
   /* the next step is a button after hours: it opens the shop where that step is bought */
   ok(await page.evaluate(() => { const g = document.getElementById('goalText'); return g.classList.contains('go') && g.getBoundingClientRect().height >= 44; }), name + ': the next step is not a button after hours');
-  const says = await page.evaluate(() => document.getElementById('goalText').textContent), names = (/(?:It is in|They are in|Go to) (\w+)\.$/.exec(says) || [])[1]; ok(!/Upgrade your bar/i.test(says), name + ': the next step still names the old button (' + says + ')');
+  const says = await page.evaluate(() => document.getElementById('goalText').textContent), names = (/(?:It's in|They're in|Go to) (\w+)\.$/.exec(says) || [])[1]; ok(!/Upgrade your bar/i.test(says), name + ': the next step still names the old button (' + says + ')'); ok(!names || await page.evaluate(() => !!document.querySelector('#goalText small')), name + ': where the next step is bought is not on its own line (' + says + ')');
   await tap('#goalText', () => document.body.classList.contains('decorating'));
   ok(await page.evaluate((n) => { const b = document.querySelector('#decoTabs .on'), r = document.querySelector('#decoList .hit'), l = document.getElementById('decoList').getBoundingClientRect(), q = r && r.getBoundingClientRect(); return !!b && (!n || b.children[1].textContent === n && !!r && q.top >= l.top - 1 && q.bottom <= l.bottom + 1); }, names), name + ': the next step did not open the tab it names, at its row (' + says + ')');
   await tap('#decoClose', () => !document.body.classList.contains('decorating'));
@@ -800,7 +800,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tap('#decoTabs button[data-top="build"]', () => document.body.classList.contains('decorating'));
   await page.waitForTimeout(450);
   /* the vibe meter sits under the shop's lists (not levels, staff or events) */
-  ok(await page.evaluate(() => /reads as a dive/.test(document.getElementById('decoVibe').textContent)), name + ': the vibe meter does not say the bar reads as a dive');
+  ok(await page.evaluate(() => /feels like a dive/.test(document.getElementById('decoVibe').textContent)), name + ': the vibe meter does not say the bar feels like a dive');
   /* EVERY ROW HAS ITS PICTURE. Each page of each tab is opened and its pictures waited for. Then what is on them is read: a
      thing to buy, wear, hang or pour shows itself, whole, and never a blank, a black shape or a plain colour. */
   const shopPages = await page.evaluate(() => [...document.querySelectorAll('#decoTabs button')].map(b => b.dataset.top)), seenRows = {};
@@ -918,7 +918,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const board = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__bar.state().layout.board)));
   const thin = async (where) => { const l = await page.evaluate(() => [...document.querySelectorAll('.mnu button, .mnu input')].filter(b => b.offsetWidth && (b.offsetHeight < 44 || b.offsetWidth < 44)).map(b => (b.textContent || b.id).slice(0, 30) + ' ' + b.offsetWidth + 'x' + b.offsetHeight)); ok(!l.length, name + ': too small to tap on the menu ' + where + ': ' + l.join(', ')); };
   { const r = await page.evaluate(() => ({ chalk: document.querySelector('.mnu').classList.contains('mck'), head: document.querySelector('.mHead').textContent, foot: document.querySelector('.mFoot').textContent, wide: document.querySelector('.mnu').scrollWidth - document.querySelector('.mnu').clientWidth, soon: document.querySelectorAll('.mSec.soon').length })), lager = await row('lager'), pils = await row('pils');
-    ok(r.chalk && r.head.includes(await page.evaluate(() => window.__bar.state().layout.name)) && /reads as a dive/.test(r.foot) && r.soon > 0, name + ': the menu of a dive is not its chalkboard (' + JSON.stringify(r) + ')'); ok(r.wide <= 1, name + ': the menu is wider than its sheet by ' + r.wide);
+    ok(r.chalk && r.head.includes(await page.evaluate(() => window.__bar.state().layout.name)) && /feels like a dive/.test(r.foot) && r.soon > 0, name + ': the menu of a dive is not its chalkboard (' + JSON.stringify(r) + ')'); ok(r.wide <= 1, name + ': the menu is wider than its sheet by ' + r.wide);
     ok(lager && /Lager/.test(lager.t) && lager.t.includes('$' + CONFIG.drinks.lager.price) && /Tap 1/.test(lager.t), name + ': the menu does not say what tap 1 pours, and for how much (' + JSON.stringify(lager) + ')');
     ok(pils && /mlk/.test(pils.cls) && /Needs the TV/.test(pils.t), name + ': a beer that is still to come does not say what it needs (' + JSON.stringify(pils) + ')'); }
   await thin('closed');
@@ -946,7 +946,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* the pub reads as something else: a printed card in leather the next time it is opened, with one line to say why */
   await page.evaluate(() => { const S = window.__bar.state(); window.__was = S.built; S.built = { ...S.built, wine: 1, boards: 1 }; S.layout.menu = { ...(S.layout.menu || {}), wine0: 'cab', wine1: 'pinot' }; document.getElementById('decoClose').click(); }); await page.waitForTimeout(400);
   await openTab('menu'); await page.evaluate(() => document.querySelector('#decoSub button[data-tab="menu"]').click()); await page.waitForTimeout(700);
-  { const r = await page.evaluate(() => ({ card: document.querySelector('.mnu').classList.contains('mcd'), why: (document.querySelector('.mWhy') || {}).textContent, wide: document.querySelector('.mnu').scrollWidth - document.querySelector('.mnu').clientWidth })); ok(r.card && /reads as a wine bar now/.test(r.why || '') && r.wide <= 1, name + ': a wine bar did not get its card (' + JSON.stringify(r) + ')'); }
+  { const r = await page.evaluate(() => ({ card: document.querySelector('.mnu').classList.contains('mcd'), why: (document.querySelector('.mWhy') || {}).textContent, wide: document.querySelector('.mnu').scrollWidth - document.querySelector('.mnu').clientWidth })); ok(r.card && /feels like a wine bar now/.test(r.why || '') && r.wide <= 1, name + ': a wine bar did not get its card (' + JSON.stringify(r) + ')'); }
   await tap('.mL[data-open="amber"]', () => !!document.querySelector('.mIt[data-d="amber"] .mD')); await thin('on the card'); await words('on the card, a drink open');
   await page.evaluate(() => { const S = window.__bar.state(); S.built = window.__was; delete S.layout.menu.wine0; delete S.layout.menu.wine1; window.__bar.state().layout.board.own = null; document.getElementById('decoClose').click(); }); await page.waitForTimeout(400); await openTab('menu');
   await tap('#decoTabs button[data-top="furnish"]', () => !!document.querySelector('#decoSub button[data-tab="look"]'));
@@ -1167,7 +1167,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* the menu's sound switch */
   await tap('#menuBtn');
   /* the menu says who is playing and where the bar is kept, with a way to sign in */
-  ok(await page.evaluate(() => /Playing as a guest/.test(document.getElementById('acct').textContent) && getComputedStyle(document.getElementById('signBtn')).display !== 'none'), name + ': the menu does not say the bar is on this device, or there is no Sign in');
+  ok(await page.evaluate(() => /playing as a guest/.test(document.getElementById('acct').textContent) && getComputedStyle(document.getElementById('signBtn')).display !== 'none'), name + ': the menu does not say the bar is on this device, or there is no Sign in');
   await page.waitForTimeout(400);
   const s0 = await page.evaluate(() => document.getElementById('soundBtn').textContent);
   await tap('#soundBtn');

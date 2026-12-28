@@ -14,7 +14,7 @@ export const CONFIG = Object.freeze({
     buzz: { decayPerS: 0.06, chatty: 22, loud: 48, sloppy: 70, done: 90 },
     games: { dart: 0.15, pool: 0.3, arcade: 0.1, pinball: 0.1, shuffle: 0.2 },
     arrive: { regular: { nPerNight: 0.1 }, afterwork: { nPerNight: 0.2 }, party: { nPerNight: 0.3 }, gapS: 7,
-      rushes: [{ name: 'After-work rush', kind: 'afterwork', from: 20, to: 75, n: 3, nPerNight: 0.35, group: [2, 3] }, { name: 'The late crush', kind: 'party', from: 270, to: 330, n: 4, nPerNight: 0.45, group: [2, 4] }] },
+      rushes: [{ name: 'After-work rush', kind: 'afterwork', from: 20, to: 75, n: 3, nPerNight: 0.35, group: [2, 3] }, { name: 'Late-night rush', kind: 'party', from: 270, to: 330, n: 4, nPerNight: 0.45, group: [2, 4] }] },
     economy: { goal: { base: 210, perNight: 30, max: 380, seatCap: 1.9, seatFloor: 0.7, perHand: 6 }, upgrades: { jukebox: { drinks: 1 } } },
     hires: { server: { speed: 0.8, think: 0.6, wage: 50 }, bartender: { speed: 0.8, think: 0.6, wage: 70 }, server2: { speed: 0.8, think: 0.6, wage: 50 }, bartender2: { speed: 0.8, think: 0.6, wage: 70 }, barback: { speed: 0.85, think: 1.0, wage: 25 }, cook: { wage: 40 }, security: { wage: 60 } },
   },
@@ -97,7 +97,7 @@ export const CONFIG = Object.freeze({
     start: { tap0: 'lager', tap1: 'amber', tap2: 'dark', shot: 'shot', mix0: 'rumcoke', mix1: 'vodsoda', wine0: 'housered', wine1: 'housewhite', rocks0: 'bourbon', rocks1: 'scotch', ck0: 'oldfash', ck1: 'martini' },
     needs: { tap2: 'tap3', mix0: 'mixers', mix1: 'mixers', wine0: 'wine', wine1: 'wine', rocks0: 'shelf', rocks1: 'shelf', ck0: 'cocktails', ck1: 'cocktails' },
     family: { tap: 'beer', shot: 'shot', rail: 'mixed', wine: 'wine', rocks: 'rocks', shaker: 'cocktail' },
-    flags: { gusFriend: 'Gus has to trust you' },
+    flags: { gusFriend: 'A friend in Gus' },
     /* THE STATIONS (WHY.md) */
     groups: {
       taps:      { name: 'Taps', lines: ['tap0', 'tap1', 'tap2'] },
@@ -234,47 +234,47 @@ export const CONFIG = Object.freeze({
     crowd: [0.75, 0.8, 0.85, 0.95, 1.25, 1.35, 0.9],
     goalBase: 0.55, goalCrowd: 0.45,
     /* (WHY.md) */
-    says: [{ from: 1.2, text: 'The room fills up' }, { from: 0.9, text: 'A steady crowd' }, { from: 0, text: 'An easy one' }],
+    says: [{ from: 1.2, text: 'Busy night' }, { from: 0.9, text: 'Steady night' }, { from: 0, text: 'Quiet night' }],
   },
 
   /* EVENTS. (WHY.md) */
   events: {
-    trivia:    { name: 'Trivia Tuesday', host: 'Ellie', days: [1], cost: 40, unlock: { nights: 7, tables: 3 }, blurb: 'Regulars come in teams and stay for every round. Ellie asks the questions.',
+    trivia:    { name: 'Trivia Tuesday', host: 'Ellie', days: [1], cost: 40, unlock: { nights: 7, tables: 3 }, blurb: 'Teams come in and stay for every round. Ellie asks the questions.',
                  waves: [{ kind: 'regular', n: 6, from: 50, to: 110, group: [2, 4] }], stay: 1,
                  moments: [{ at: 150, text: 'Trivia, round two!', kinds: ['regular'] }, { at: 270, text: 'Final round!', kinds: ['regular'] }] },
-    watch:     { name: 'Watch party', days: [0, 3, 6], cost: 20, unlock: { tvs: 2, seats: 12 }, blurb: 'The game is on. Fans pack in, and every score sends them to the bar.',
+    watch:     { name: 'Watch party', days: [0, 3, 6], cost: 20, unlock: { tvs: 2, seats: 12 }, blurb: 'The game\'s on. Fans pack in and drink to every score.',
                  waves: [{ kind: 'fans', n: 8, from: 40, to: 140, group: [2, 4] }],
                  moments: [{ at: 180, text: 'TOUCHDOWN!', kinds: ['fans'] }, { at: 280, text: 'Field goal!', kinds: ['fans'] }, { at: 360, text: 'They won it!', kinds: ['fans'] }] },
-    karaoke:   { name: 'Karaoke night', days: [3], cost: 60, unlock: { built: 'jukebox', stage: 1 }, blurb: 'The loud ones take the mic. The crowd buys rounds.',
+    karaoke:   { name: 'Karaoke night', days: [3], cost: 60, unlock: { built: 'jukebox', stage: 1 }, blurb: 'The loud ones grab the mic. Everyone buys rounds.',
                  waves: [{ kind: 'party', n: 6, from: 150, to: 300, group: [2, 3] }],
-                 moments: [{ at: 220, text: 'Someone is singing!', kinds: null }, { at: 330, text: 'Encore!', kinds: null }] },
-    gloria:    { name: 'Gloria Vance', act: 'gloria', days: [0, 1, 2, 3, 4, 5, 6], cost: 60, unlock: { chapter: 2, piano: 1 }, blurb: 'Plays the pub piano, all the old ones. Couples and regulars come for her.',
+                 moments: [{ at: 220, text: 'Someone\'s singing!', kinds: null }, { at: 330, text: 'Encore!', kinds: null }] },
+    gloria:    { name: 'Gloria Vance', act: 'gloria', days: [0, 1, 2, 3, 4, 5, 6], cost: 60, unlock: { chapter: 2, piano: 1 }, blurb: 'Plays the old favorites on the pub piano. Couples and regulars love her.',
                  waves: [{ kind: 'regular', n: 2, from: 30, to: 150, group: [1, 2] }, { kind: 'date', n: 2, from: 60, to: 200, group: [2, 2] }],
                  moments: [{ at: 105, text: 'Gloria takes a bow!', kinds: ['date'] }, { at: 230, text: 'One more, Gloria!', kinds: ['regular', 'date'] }] },
-    teddy:     { name: 'Teddy Marsh', act: 'teddy', days: [0, 1, 2, 3, 4, 5, 6], cost: 70, unlock: { chapter: 2, stage: 1 }, blurb: 'One guitar and a stool. Regulars and the after-work folks stay to listen.',
+    teddy:     { name: 'Teddy Marsh', act: 'teddy', days: [0, 1, 2, 3, 4, 5, 6], cost: 70, unlock: { chapter: 2, stage: 1 }, blurb: 'Just a guitar and a stool. Regulars and the after-work crowd stick around for him.',
                  waves: [{ kind: 'regular', n: 2, from: 30, to: 150, group: [1, 2] }, { kind: 'afterwork', n: 1, from: 20, to: 120, group: [2, 2] }],
                  moments: [{ at: 105, text: 'Teddy tips his hat!', kinds: ['afterwork'] }, { at: 230, text: 'Encore for Teddy!', kinds: ['regular', 'afterwork'] }] },
-    halfpast:  { name: 'DJ Half Past', act: 'halfpast', days: [0, 1, 2, 3, 4, 5, 6], cost: 110, unlock: { chapter: 2, stage: 1 }, blurb: 'Two decks and a steady beat. The party crowd turns up for him. Best on a Friday or a Saturday.',
+    halfpast:  { name: 'DJ Half Past', act: 'halfpast', days: [0, 1, 2, 3, 4, 5, 6], cost: 110, unlock: { chapter: 2, stage: 1 }, blurb: 'Big beats for the party crowd. Best on a Friday or Saturday.',
                  waves: [{ kind: 'party', n: 5, from: 60, to: 240, group: [2, 3] }],
                  moments: [{ at: 110, text: 'Hands up for Half Past!', kinds: ['party'] }, { at: 235, text: 'One more tune!', kinds: ['party'] }] },
-    nora:      { name: 'Nora Quick', act: 'nora', days: [0, 1, 2, 3, 4, 5, 6], cost: 120, unlock: { chapter: 3, stage: 1 }, blurb: 'Stand-up, one stool and a microphone. The whole room laughs, then orders.',
+    nora:      { name: 'Nora Quick', act: 'nora', days: [0, 1, 2, 3, 4, 5, 6], cost: 120, unlock: { chapter: 3, stage: 1 }, blurb: 'Stand-up comedy. The whole room laughs, then orders another.',
                  waves: [{ kind: 'afterwork', n: 2, from: 20, to: 120, group: [2, 2] }, { kind: 'date', n: 2, from: 60, to: 200, group: [2, 2] }],
                  moments: [{ at: 110, text: 'Nora brings the house down!', kinds: null }, { at: 235, text: 'They want one more joke!', kinds: null }] },
-    wetcoats:  { name: 'The Wet Coats', act: 'wetcoats', days: [0, 1, 2, 3, 4, 5, 6], cost: 180, unlock: { chapter: 3, stage: 1, seats: 24 }, blurb: 'A four piece in raincoats: drums, bass, guitar and a singer. Everybody comes.',
+    wetcoats:  { name: 'The Wet Coats', act: 'wetcoats', days: [0, 1, 2, 3, 4, 5, 6], cost: 180, unlock: { chapter: 3, stage: 1, seats: 24 }, blurb: 'A four piece band in raincoats. Everybody comes.',
                  waves: [{ kind: 'party', n: 4, from: 60, to: 220, group: [2, 2] }, { kind: 'afterwork', n: 2, from: 20, to: 120, group: [2, 2] }, { kind: 'regular', n: 2, from: 30, to: 150, group: [2, 2] }],
                  moments: [{ at: 110, text: 'The Wet Coats raise the roof!', kinds: null }, { at: 235, text: 'Encore!', kinds: null }, { at: 365, text: 'One last song!', kinds: null }] },
     playoff:   { name: 'Playoff night', big: true, day: 3, unlock: { chapter: 2, tvs: 2, seats: 16 }, blurb: 'Win or go home. Overtime runs past last call.',
                  waves: [{ kind: 'fans', n: 12, from: 30, to: 150, group: [2, 4] }], crowd: 1.1, goal: 1.3, overtimeS: 30,
                  moments: [{ at: 200, text: 'TOUCHDOWN!', kinds: ['fans'] }, { at: 330, text: 'OVERTIME!', kinds: ['fans'] }] },
-    bach:      { name: 'Bachelorette party', big: true, day: 5, unlock: { chapter: 2, table: 4 }, blurb: 'A big group, a lot of shots. Get the bride home safe.',
+    bach:      { name: 'Bachelorette party', big: true, day: 5, unlock: { chapter: 2, table: 4 }, blurb: 'Big group. Lots of shots. Get the bride home safe.',
                  waves: [{ kind: 'bach', n: 6, from: 30, to: 31, group: [6, 6] }], goal: 1.2, brideBonus: 100,
                  moments: [{ at: 240, text: 'Shots for the bride!', kinds: ['bach'] }] },
     superbowl: { name: 'Big Game Sunday', big: true, day: 6, unlock: { chapter: 2, tvs: 3, seats: 24, hires: 1 }, blurb: 'The biggest game of the year. Everybody comes.',
                  waves: [{ kind: 'fans', n: 18, from: 0, to: 120, group: [2, 4] }], crowd: 1.3, goal: 1.6,
                  moments: [{ at: 150, text: 'Kickoff!', kinds: ['fans'] }, { at: 240, text: 'Halftime!', kinds: null }, { at: 360, text: 'TOUCHDOWN!', kinds: ['fans'] }] },
-    stpat:     { name: "St. Patrick's Day", big: true, day: 4, unlock: { chapter: 2, built: 'kitchen', taps: 3, vibe: { pub: 0.25 } }, blurb: 'Green beer. The doors open early and the line never ends.',
+    stpat:     { name: "St. Patrick's Day", big: true, day: 4, unlock: { chapter: 2, built: 'kitchen', taps: 3, vibe: { pub: 0.25 } }, blurb: 'Green beer. Doors open early. The line never ends.',
                  waves: [{ kind: 'party', n: 10, from: 0, to: 390, group: [2, 4] }, { kind: 'afterwork', n: 8, from: 0, to: 120, group: [2, 4] }], crowd: 1.3, goal: 1.5, green: true, beerUp: 1,
-                 moments: [{ at: 210, text: 'Everybody is Irish tonight!', kinds: null }] },
+                 moments: [{ at: 210, text: 'Everybody\'s Irish tonight!', kinds: null }] },
   },
   bigOrder: ['playoff', 'bach', 'superbowl', 'stpat'],
 
@@ -284,7 +284,7 @@ export const CONFIG = Object.freeze({
       dj: { name: 'DJ', place: 'stage', tip: 1.7, pay: 1.6, room: [0.5, 0.55, 0.6, 0.8, 1.6, 1.7, 0.65] },
       comic: { name: 'Stand-up', place: 'stage', chapter: 3, tip: 1.8, pay: 1.7, room: [0.7, 0.75, 0.8, 0.9, 1.4, 1.4, 0.85] },
       band: { name: 'Four piece band', place: 'stage', chapter: 3, seats: 24, tip: 2.8, pay: 2.4 } },
-    job: { name: 'House act', blurb: 'Plays the nights you pick. Paid only for those.', cost: 60, stats: ['talent', 'charm'], pay: { base: 5, talent: 1, charm: 4.5 }, does: { talent: 'keeps guests for one more', charm: 'brings bigger tips' }, chapter: 2 },
+    job: { name: 'House act', blurb: 'Plays the nights you pick. You only pay for those.', cost: 60, stats: ['talent', 'charm'], pay: { base: 5, talent: 1, charm: 4.5 }, does: { talent: 'keeps guests for one more', charm: 'brings bigger tips' }, chapter: 2 },
     stay: [0.1, 0.2], tip: 0.35, room: [0.5, 0.55, 0.6, 0.75, 1.5, 1.5, 0.7], booked: { gloria: { talent: 9, charm: 9 }, teddy: { talent: 8, charm: 10 }, halfpast: { talent: 8, charm: 10 }, nora: { talent: 10, charm: 9 }, wetcoats: { talent: 10, charm: 10 } }, days: [4, 5], photoAt: 10,
     sets: [[45, 110], [165, 235], [300, 365]],
     who: {
@@ -402,15 +402,15 @@ export const CONFIG = Object.freeze({
       vince: { name: 'Vince', role: 'Owns The Velvet, across the street', shirt: 0x5a1a6a, pants: 0x111111 },
       /* THE HIRING AGENT (WHY.md) */
       agent: { name: 'June', role: 'The hiring agent', shirt: 0x2c4a6e, pants: 0x23262e,
-        hand: 'Here is who answered your ad.', bye: 'Good pick. They start tonight.', none: 'No hard feelings. Post again any time.' },
+        hand: 'Here\'s who answered your ad.', bye: 'Good pick. They start tonight.', none: 'No hard feelings. Post another ad any time.' },
     },
     visit: { speed: 1.7, sayS: 3.5 },   // how fast they walk in, and how long their answer stays up
     cards: {
       /* THE DOG (WHY.md) */
-      dog: { who: 'dot', once: 1, chapter: 2, text: 'There is a dog at the door. Dot says it followed her here. It seems to like the place.',
+      dog: { who: 'dot', once: 1, chapter: 2, text: 'There\'s a dog at the door. Dot says it followed her here. It likes you already.',
         choices: [
           { label: 'Let it stay', say: 'A tail thumps. Now it needs a basket.', flag: 'dog', opens: 'dog' },
-          { label: 'Not just yet', say: 'Dot will feed it for a few days. It will be back.', later: { card: 'dog', in: 3 } },
+          { label: 'Not just yet', say: 'Dot will feed it for a few days. It\'ll be back.', later: { card: 'dog', in: 3 } },
         ] },
       /* chapter 1 */
       earlTab: { who: 'earl', beat: 1, text: 'Earl says your uncle let him run a tab. For twenty years.',
@@ -418,12 +418,12 @@ export const CONFIG = Object.freeze({
           { label: 'Earl drinks on a tab', say: 'Earl raises a glass to you.', flag: 'earlTab', tomorrow: { kinds: { regular: 2 } }, later: { card: 'earlPays', in: 5 } },
           { label: 'Cash only, Earl', say: 'Earl grumbles. He tells his friends.', rep: -0.1, tomorrow: { kinds: { regular: -1 } } },
         ] },
-      gusKegs: { who: 'gus', beat: 1, text: 'Gus has a pallet of kegs he cannot explain. Half price.',
+      gusKegs: { who: 'gus', beat: 1, text: 'Gus has a pallet of kegs he can\'t explain. Half price.',
         choices: [
-          { label: 'Take the kegs', say: 'Cheap beer. Nobody asks.', cash: 120, flag: 'hotKegs', later: { card: 'haleKegs', in: 4 } },
+          { label: 'Take the kegs', say: 'Cheap beer. Don\'t ask.', cash: 120, flag: 'hotKegs', later: { card: 'haleKegs', in: 4 } },
           { label: 'No thanks, Gus', say: 'Gus nods. He respects that.', rep: 0.05, flag: 'gusFriend' },
         ] },
-      leak: { who: 'land', beat: 1, text: 'The roof leaks over the tables. Mrs. Petrakis says that is your problem.',
+      leak: { who: 'land', beat: 1, text: 'The roof leaks over the tables. Mrs. Petrakis says that\'s your problem.',
         choices: [
           { label: 'Fix it right', say: 'Dry as a bone.', cash: -150, flag: 'roofFixed' },
           { label: 'Put a bucket under it', say: 'Drip. Drip. Drip.', tomorrow: { tips: 0.9 }, flag: 'leak', later: { card: 'leakWorse', in: 5 } },
@@ -438,10 +438,10 @@ export const CONFIG = Object.freeze({
           { label: 'Give Tommy a night', say: 'Tommy brings every friend he has.', cash: -40, tomorrow: { crowd: 1.15, patience: 0.95 } },
           { label: 'Not tonight, Tommy', say: 'Tommy tells your aunt.', rep: -0.02 },
         ] },
-      paper: { who: 'ruth', text: 'Ruth from the paper wants to write about the pub. She asks what makes it special.',
+      paper: { who: 'ruth', text: 'Ruth from the paper is writing about your pub. What makes it special?',
         choices: [
           { label: 'The regulars', say: 'Ruth loves it. So do the regulars.', tomorrow: { kinds: { regular: 3 } }, rep: 0.05 },
-          { label: 'The cheap drinks', say: 'A line forms. They are thirsty.', tomorrow: { crowd: 1.2, tips: 0.9 } },
+          { label: 'The cheap drinks', say: 'There\'s a line out the door. They\'re thirsty.', tomorrow: { crowd: 1.2, tips: 0.9 } },
           { label: 'Nothing yet', say: 'Ruth writes three sentences. One is about the smell.', rep: -0.05 },
         ] },
       darts: { who: 'dot', text: 'The darts league lost its bar. Dot says they need a new home.',
@@ -456,7 +456,7 @@ export const CONFIG = Object.freeze({
         ] },
       chili: { who: 'land', text: 'Mrs. Petrakis judges the block chili cookoff. She wants your entry.',
         choices: [
-          { label: 'Enter Gus\'s family recipe', test: ['gusFriend'], pass: { say: 'First place. Mrs. Petrakis almost smiles.', rep: 0.1, cheer: 1 }, fail: { say: 'Gus will not share it with you. You enter canned chili.', rep: -0.03 } },
+          { label: 'Enter Gus\'s family recipe', test: ['gusFriend'], pass: { say: 'First place. Mrs. Petrakis almost smiles.', rep: 0.1, cheer: 1 }, fail: { say: 'Gus won\'t share it. You enter canned chili.', rep: -0.03 } },
           { label: 'Sit this one out', say: 'Next year.' },
         ] },
       puppies: { who: 'earl', text: 'Earl\'s dog had puppies. He wants to bring them by.',
@@ -464,16 +464,16 @@ export const CONFIG = Object.freeze({
           { label: 'Puppies at the bar', say: 'Nobody has ever been this happy.', tomorrow: { crowd: 1.1, tips: 1.1 } },
           { label: 'Health code, Earl', say: 'Earl shows you pictures instead.', test: ['honest', 'clean'], pass: { say: 'Hale hears about it. Hale approves.', rep: 0.05 }, fail: { say: 'Earl shows you pictures instead.' } },
         ] },
-      band: { who: 'ruth', chapter: 2, text: 'A local band wants to play for tips. They are loud. They are okay.',
+      band: { who: 'ruth', chapter: 2, text: 'A local band wants to play for tips. They\'re loud. They\'re okay.',
         choices: [
           { label: 'Let them play', say: 'Their friends all come. Their friends drink.', tomorrow: { walkIn: { party: 6 }, patience: 0.95 } },
-          { label: 'Jukebox only', say: 'The jukebox does not ask for a cut.' },
+          { label: 'Jukebox only', say: 'The jukebox doesn\'t ask for a cut.' },
         ] },
       /* RENT (WHY.md) */
       lease: { who: 'land', beat: 1, chapter: 2, text: 'Mrs. Petrakis says the lease is up. The rent goes up with it.',
         choices: [
           { label: 'Sign it', say: 'She almost smiles. Almost.', rentUp: 100 },
-          { label: 'Ask for a better deal', test: ['roofFixed', 'honest'], pass: { say: 'You kept the place up. She meets you halfway.', rentUp: 50 }, fail: { say: 'She does not like being asked.', rentUp: 150, rep: -0.03 } },
+          { label: 'Ask for a better deal', test: ['roofFixed', 'honest'], pass: { say: 'You kept the place up. She meets you halfway.', rentUp: 50 }, fail: { say: 'She doesn\'t like being asked.', rentUp: 150, rep: -0.03 } },
         ] },
       leaseThree: { who: 'land', beat: 1, chapter: 3, text: 'Mrs. Petrakis has seen the crowds. She has a new lease.',
         choices: [
@@ -483,7 +483,7 @@ export const CONFIG = Object.freeze({
       /* THE RIVAL: Vince and The Velvet */
       velvet: { who: 'vince', beat: 2, chapter: 2, text: 'Vince opened The Velvet across the street. Velvet ropes. Sixteen dollar cocktails. He came to say hi.',
         choices: [
-          { label: 'Buy him a beer', say: 'Vince drinks it. He says it is cute in here.', flag: 'rivalOpen', rival: -0.02, cash: -5 },
+          { label: 'Buy him a beer', say: 'Vince drinks it. He says it\'s cute in here.', flag: 'rivalOpen', rival: -0.02, cash: -5 },
           { label: 'Tell him to get out', say: 'He laughs all the way across the street.', flag: 'rivalOpen', rival: 0.02, rep: 0.02 },
         ] },
       poach: { who: 'vince', chapter: 2, flag: 'rivalOpen', text: 'Vince is handing out free shot cards to your regulars on the sidewalk.',
@@ -491,7 +491,7 @@ export const CONFIG = Object.freeze({
           { label: 'A free round for the regulars', say: 'They stay. They remember.', cash: -80, rival: -0.04, tomorrow: { kinds: { regular: 2 } } },
           { label: 'Let them go', say: 'A few go. A few come back.', rival: 0.03 },
         ] },
-      vinceHire: { who: 'vince', chapter: 3, flag: 'rivalOpen', text: 'Vince tried to hire away your staff. They told you about it.',
+      vinceHire: { who: 'vince', chapter: 3, flag: 'rivalOpen', text: 'Vince tried to steal your staff. They told you all about it.',
         choices: [
           { label: 'Give them a raise', say: 'They stay. Vince sulks.', cash: -150, rival: -0.03 },
           { label: 'Wish them luck', test: ['team', 'clean'], pass: { say: 'They stay anyway. They like it here.', rival: -0.02 }, fail: { say: 'Nobody leaves. Everybody asks for more.', tomorrow: { patience: 0.9 } } },
@@ -502,7 +502,7 @@ export const CONFIG = Object.freeze({
           { label: 'Throw him out', say: 'Earl holds the door.', rival: -0.04, rep: 0.03 },
         ] },
       /* follow ups: a choice comes back */
-      rentShort: { who: 'land', follow: true, text: 'Mrs. Petrakis came for the rent. You are short.',
+      rentShort: { who: 'land', follow: true, text: 'Mrs. Petrakis came for the rent. You\'re short.',
         choices: [
           { label: 'Pay what you have, the rest late', say: 'She writes it in a little book. With a fee.', late: true },
           { label: 'Borrow from Tommy', say: 'Tommy pays her. Tommy will remember.', cash: 300, later: { card: 'tommyCollects', in: 5 } },
@@ -519,11 +519,11 @@ export const CONFIG = Object.freeze({
       haleKegs: { who: 'hale', follow: true, text: 'Inspector Hale wants to know where your kegs came from.',
         choices: [
           { label: 'Tell the truth', say: 'A fine. But Hale trusts you now.', cash: -150, flag: 'honest' },
-          { label: 'Talk your way out', test: ['honest', 'roofFixed'], pass: { say: 'Hale lets it go. This time.', rep: -0.05 }, fail: { say: 'Hale does not buy it. A bigger fine.', cash: -300, rep: -0.15 } },
+          { label: 'Talk your way out', test: ['honest', 'roofFixed'], pass: { say: 'Hale lets it go. This time.', rep: -0.05 }, fail: { say: 'Hale doesn\'t buy it. The fine gets bigger.', cash: -300, rep: -0.15 } },
         ] },
-      leakWorse: { who: 'land', follow: true, text: 'The bucket overflowed. The ceiling tile came down on a table.',
+      leakWorse: { who: 'land', follow: true, text: 'The bucket overflowed. A ceiling tile came down on a table.',
         choices: [
-          { label: 'Fix it now', say: 'Fixed. It cost more now.', cash: -300, flag: 'roofFixed' },
+          { label: 'Fix it now', say: 'Fixed. It\'d have been cheaper the first time.', cash: -300, flag: 'roofFixed' },
           { label: 'Comp their drinks', say: 'They laugh about it. Mostly.', cash: -80, rep: -0.1 },
         ] },
       /* chapter 2 */
@@ -545,7 +545,7 @@ export const CONFIG = Object.freeze({
       rehearsal: { who: 'ruth', chapter: 2, text: 'A couple met at your pub. They want their rehearsal dinner here.',
         choices: [
           { label: 'Say yes', say: 'There are speeches. Somebody cries.', tomorrow: { walkIn: { date: 6 }, goal: 1.1 } },
-          { label: 'We are not that kind of place', say: 'They book the steakhouse.', rep: -0.03 },
+          { label: 'We\'re not that kind of place', say: 'They book the steakhouse.', rep: -0.03 },
         ] },
       viral: { who: 'tommy', chapter: 2, text: 'Tommy filmed Earl dancing. Half the city has seen it.',
         choices: [
@@ -555,7 +555,7 @@ export const CONFIG = Object.freeze({
       cooler: { who: 'gus', chapter: 2, text: 'The keg cooler is dying. Gus knows a guy.',
         choices: [
           { label: 'New cooler', say: 'Cold beer. Cold bill.', cash: -250 },
-          { label: 'Gus\'s guy', test: ['gusFriend'], pass: { say: 'Gus\'s guy is good. Gus is a friend.', cash: -60 }, fail: { say: 'Gus\'s guy is not good. Warm beer all night.', cash: -60, tomorrow: { tips: 0.8 } } },
+          { label: 'Gus\'s guy', test: ['gusFriend'], pass: { say: 'Gus\'s guy is good. Gus is a friend.', cash: -60 }, fail: { say: 'Gus\'s guy isn\'t good. Warm beer all night.', cash: -60, tomorrow: { tips: 0.8 } } },
         ] },
       /* chapter 3 and on: bigger asks */
       bus: { who: 'tommy', chapter: 3, text: 'A tour bus broke down out front. Forty thirsty people.',
@@ -563,15 +563,15 @@ export const CONFIG = Object.freeze({
           { label: 'Open early for them', say: 'Forty people. One of you.', tomorrow: { walkIn: { party: 10 }, patience: 0.9, goal: 1.15 } },
           { label: 'Point them down the street', say: 'They wave from the bus.', rep: -0.02 },
         ] },
-      raise: { who: 'dot', chapter: 3, text: 'Dot says your staff are tired. A bonus would go a long way.',
+      raise: { who: 'dot', chapter: 3, text: 'Dot says your staff are worn out. A bonus would help.',
         choices: [
           { label: 'Pay a bonus', say: 'Everybody moves a little faster.', cash: -150, tomorrow: { patience: 1.1 } },
-          { label: 'Maybe next month', say: 'Nobody says anything. That is worse.', tomorrow: { tips: 0.9 } },
+          { label: 'Maybe next month', say: 'Nobody says anything. That\'s worse.', tomorrow: { tips: 0.9 } },
         ] },
       critic: { who: 'ruth', chapter: 3, text: 'Ruth says a big food and drink writer is coming tomorrow.',
         choices: [
           { label: 'Get ready', say: 'Every glass is polished. Twice.', cash: -80, tomorrow: { tips: 1.15, goal: 1.1 } },
-          { label: 'Treat them like anyone', say: 'That is the pub they come for.', rep: 0.05 },
+          { label: 'Treat them like anyone else', say: 'That\'s the pub they came for.', rep: 0.05 },
         ] },
       blackout: { who: 'land', chapter: 4, text: 'The block lost power. Mrs. Petrakis has candles.',
         choices: [
@@ -638,7 +638,7 @@ export const CONFIG = Object.freeze({
                  look: 51877, wear: { shirt: 0xe0604a, pants: 0x2f4f7f, body: 'medium', hair: 1, hairColor: 0x2b1d14, skin: 0xd9a47a, face: 'clean', glasses: false, outfit: 4 } },
       sully:   { name: 'Sully', about: 'Fishes all morning. Tells you about it all night.', stool: 4, days: [2, 5, 6], usual: ['ipa', 'amber'], keep: { id: 'wheel', name: 'The wheel off his old boat' },
                  look: 640233, wear: { shirt: 0x24476a, pants: 0x3a3a3a, body: 'medium', hair: 11, hairColor: 0xa04a22, skin: 0xf2c9a1, face: 'beard', glasses: false, outfit: 7 } },
-      hank:    { name: 'Hank', about: 'Says he is retired. Nobody knows from what.', stool: 5, days: [1, 3, 6], goes: 'pool', usual: ['bourbon', 'shot'], keep: { id: 'shoe', name: 'A lucky horseshoe' },
+      hank:    { name: 'Hank', about: 'Says he\'s retired. Nobody knows from what.', stool: 5, days: [1, 3, 6], goes: 'pool', usual: ['bourbon', 'shot'], keep: { id: 'shoe', name: 'A lucky horseshoe' },
                  look: 90411, wear: { shirt: 0x4f7a3a, pants: 0x5b4a36, body: 'broad', hair: 12, hairColor: 0x9a9a9a, skin: 0xf2c9a1, face: 'stache', glasses: false, outfit: 10 } },
       ruth:    { name: 'Ruth', about: 'Runs the neighborhood paper. Misses nothing.', stool: 6, days: [2, 4], usual: ['martini', 'gintonic', 'amber'], keep: { id: 'page', name: 'Your front page' },
                  look: 9976958, wear: { shirt: 0x2f8a8a, pants: 0x4a3a2a, body: 'medium', hair: 7, hairColor: 0x2b1d14, skin: 0x7a4b2e, face: 'clean', glasses: 'glasses', outfit: 13 } },
@@ -658,9 +658,9 @@ export const CONFIG = Object.freeze({
       eddie:    { names: ['Slow Eddie'], full: 'Slow Eddie Marsh', kind: 'regular', needs: 'pool', goes: 'pool', tip: 1.3, say: 'I hardly ever play. Honest.' },
       goldie:   { names: ['Goldie Bell'], kind: 'afterwork', round: 4, tip: 2, say: 'These are all on me!' },
       pillow:   { names: ['Mr. Pillow'], kind: 'regular', seat: 'fire', plan: 1, nap: [35, 50], calm: 1, say: 'Just resting my eyes.' },
-      bea:      { names: ['Birthday Bea', 'Moe', 'Fern', 'Gil'], kind: 'party', toast: 1, plan: 3, tip: 1.2, say: 'It is my birthday!' },
+      bea:      { names: ['Birthday Bea', 'Moe', 'Fern', 'Gil'], kind: 'party', toast: 1, plan: 3, tip: 1.2, say: 'It\'s my birthday!' },
       quentin:  { names: ['Quentin Sharp'], kind: 'regular', needs: 'trivia', plan: 4, tip: 1.3, from: 20, to: 60, say: 'Pencils sharp. Minds sharper.' },
-      joan:     { names: ['Biscuit Joan'], kind: 'regular', needs: 'dog', seat: 'dog', tip: 1.3, say: 'Who is a good dog?' },
+      joan:     { names: ['Biscuit Joan'], kind: 'regular', needs: 'dog', seat: 'dog', tip: 1.3, say: 'Who\'s a good dog?' },
       lucien:   { names: ['Lucien Vane'], kind: 'cocktail', hard: 1, plan: 2, say: 'Surprise me. With the difficult one.' },
       tessmilo: { names: ['Tess', 'Milo'], kind: 'date', seat: 'two', same: 1, say: 'Oh! I was going to get that.' },
       alfreg:   { names: ['Alf', 'Reg'], kind: 'regular', needs: 'dart', goes: 'dart', say: 'Loser buys. As usual.' },
@@ -669,12 +669,12 @@ export const CONFIG = Object.freeze({
       dev:      { names: ['Dev Okoro'], kind: 'afterwork', plan: 1, calm: 1, gift: 12, from: 300, to: 360, say: 'Just off shift. A quiet one.' },
       inky:     { names: ['Inky Lowe'], kind: 'regular', slow: 1.4, gift: 6, say: 'Hold that pose.', bye: 'I drew you a little something.' },
       tilt:     { names: ['Tilt Tanaka'], kind: 'party', needs: 'pinball', goes: 'pinball', tip: 1.2, say: 'New high score tonight.' },
-      gus:      { names: ['Gus from Away'], kind: 'afterwork', local: 1, tip: 1.3, say: 'What is local?' },
+      gus:      { names: ['Gus from Away'], kind: 'afterwork', local: 1, tip: 1.3, say: 'What\'s local?' },
       viv:      { names: ['Big Voice Viv'], kind: 'party', goes: 'song', tip: 1.2, say: 'This is my song!' },
       len:      { names: ['Lucky Len'], kind: 'regular', lucky: 1, say: 'I can feel it. This is the one.', bye: 'I WON! Drinks on me, boss!' },
       mabel:    { names: ['Mabel Rainey'], kind: 'regular', wet: 2, calm: 1, seat: 'window', say: 'Look at it come down.' },
       newface:  { names: ['The New Face'], kind: 'regular', often: 1, say: 'Nice place. Is it always like this?' },
-      jordan:   { names: ['Jordan'], kind: 'fans', needs: 'tv', seat: 'tv', plan: 4, fan: 1, say: 'I have a good feeling about this one.' },
+      jordan:   { names: ['Jordan'], kind: 'fans', needs: 'tv', seat: 'tv', plan: 4, fan: 1, say: 'I\'ve got a good feeling about this one.' },
     },
   },
   /* COASTERS (WHY.md) */
@@ -690,7 +690,7 @@ export const CONFIG = Object.freeze({
     /* RUSHES (WHY.md) */
     rushes: [
       { name: 'After-work rush', kind: 'afterwork', from: 20, to: 75, n: 3, nPerNight: 0.12, group: [2, 3] },
-      { name: 'The late crush', kind: 'party', from: 270, to: 330, n: 4, nPerNight: 0.16, group: [2, 4] },
+      { name: 'Late-night rush', kind: 'party', from: 270, to: 330, n: 4, nPerNight: 0.16, group: [2, 4] },
     ],
   },
 
@@ -718,28 +718,28 @@ export const CONFIG = Object.freeze({
   expand: {
     stool5: { name: 'Fifth stool', blurb: 'One more seat at the bar.', cost: 120 },
     stool6: { name: 'Sixth stool', blurb: 'One more seat at the bar.', cost: 160, needs: 'stool5' },
-    barExt: { name: 'Longer bar', blurb: 'The bar runs further. Two more stools.', cost: 800, needs: 'stool6' },
-    wide:   { name: 'Knock out the wall', blurb: 'Four more meters of floor to the east.', cost: 1200 },
-    patio:  { name: 'Back patio', blurb: 'A courtyard out the side, string lights and all.', cost: 2000, needs: 'wide' },
+    barExt: { name: 'Longer bar', blurb: 'A longer bar with two more stools.', cost: 800, needs: 'stool6' },
+    wide:   { name: 'Knock out the wall', blurb: 'A bigger room. Four more meters of floor.', cost: 1200 },
+    patio:  { name: 'Back patio', blurb: 'Seats outside, under string lights.', cost: 2000, needs: 'wide' },
     /* (WHY.md) */
-    wide2:  { name: 'Take the shop next door', blurb: 'Four more meters of floor again.', cost: 3500, needs: 'wide' },
+    wide2:  { name: 'Take the shop next door', blurb: 'Even bigger. Four more meters of floor.', cost: 3500, needs: 'wide' },
   },
 
   /* HIRES. (WHY.md) */
   /* (WHY.md) */
   hires: {
-    server:    { name: 'Server', blurb: 'Turns on table service. Takes, pours and carries.', cost: 300, wage: 55, speed: 1.25, pourQ: 0.9, think: 0.3, works: 'tables', jobs: ['tables', 'bar', 'buss'], unlock: { tables: 2 },
+    server:    { name: 'Server', blurb: 'Serves your tables. Takes orders, pours and carries.', cost: 300, wage: 55, speed: 1.25, pourQ: 0.9, think: 0.3, works: 'tables', jobs: ['tables', 'bar', 'buss'], unlock: { tables: 2 },
       stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
-    bartender: { name: 'Bartender', blurb: 'Runs the stools. Helps with the line at the bar.', cost: 600, wage: 75, speed: 1.0, pourQ: 0.9, think: 0.3, works: 'stools', jobs: ['bar', 'tables', 'buss'], chapter: 2, unlock: { stools: 6 },
+    bartender: { name: 'Bartender', blurb: 'Serves the stools and helps with the line at the bar.', cost: 600, wage: 75, speed: 1.0, pourQ: 0.9, think: 0.3, works: 'stools', jobs: ['bar', 'tables', 'buss'], chapter: 2, unlock: { stools: 6 },
       stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
-    security:  { name: 'Door host', blurb: 'Greets the room, calls the cabs, walks trouble out. Paid for the nights you tick.', cost: 700, wage: 65, speed: 0.9, works: 'trouble', jobs: ['door'], chapter: 2,
+    security:  { name: 'Door host', blurb: 'Walks trouble out and calls the cabs. You only pay for the nights you tick.', cost: 700, wage: 65, speed: 0.9, works: 'trouble', jobs: ['door'], chapter: 2,
       stats: ['speed', 'charm'], does: { speed: 'gets there', charm: 'calms the room' } },
-    cook:      { name: 'Cook', blurb: 'Takes the food orders at the window. Two more plates at a time, so more guests eat.', cost: 500, wage: 45, needs: 'kitchen', chapter: 2,
+    cook:      { name: 'Cook', blurb: 'Takes food orders at the window. Cooks two more plates at a time.', cost: 500, wage: 45, needs: 'kitchen', chapter: 2,
       stats: ['speed', 'skill'], does: { speed: 'cooks fast', skill: 'food tips' } },
     barback:   { name: 'Barback', blurb: 'Clears the tables, fetches the glasses, runs the washer.', cost: 250, wage: 30, speed: 1.0, think: 0.4, works: 'mess', jobs: ['buss'],
       stats: ['speed', 'skill'], does: { speed: 'walks', skill: 'thinks ahead' } },
     /* A SECOND PAIR OF HANDS (WHY.md) */
-    server2:   { name: 'Server', same: 'server', blurb: 'A second server. One cannot run a full floor.', cost: 400, wage: 55, speed: 1.25, pourQ: 0.9, think: 0.3, works: 'tables', jobs: ['tables', 'bar', 'buss'], unlock: { tables: 4 },
+    server2:   { name: 'Server', same: 'server', blurb: 'A second server. One can\'t cover a full room.', cost: 400, wage: 55, speed: 1.25, pourQ: 0.9, think: 0.3, works: 'tables', jobs: ['tables', 'bar', 'buss'], unlock: { tables: 4 },
       stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
     bartender2: { name: 'Bartender', same: 'bartender', blurb: 'A second bartender for a long bar.', cost: 600, wage: 75, speed: 1.0, pourQ: 0.9, think: 0.3, works: 'stools', jobs: ['bar', 'tables', 'buss'], chapter: 3, unlock: { stools: 8 },
       stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
@@ -747,10 +747,10 @@ export const CONFIG = Object.freeze({
   /* RECRUITING (WHY.md) */
   recruit: {
     ads: {
-      sign:   { name: 'Help wanted sign', blurb: 'Taped in the window. Whoever walks by.', cost: 20, n: 2, lo: 1, hi: 6 },
+      sign:   { name: 'Help wanted sign', blurb: 'Tape it in the window. See who walks in.', cost: 20, n: 2, lo: 1, hi: 6 },
       paper:  { name: 'Local paper', blurb: 'A small ad in the classifieds.', cost: 80, n: 3, lo: 2, hi: 7 },
-      online: { name: 'Job site', blurb: 'More people see it. Better ones apply.', cost: 180, n: 4, lo: 3, hi: 8 },
-      agency: { name: 'Hospitality recruiter', blurb: 'A pro brings you the best in town.', cost: 450, n: 3, lo: 5, hi: 10, chapter: 2 },
+      online: { name: 'Job site', blurb: 'More people see it. Better people apply.', cost: 180, n: 4, lo: 3, hi: 8 },
+      agency: { name: 'Hospitality recruiter', blurb: 'A pro finds you the best in town.', cost: 450, n: 3, lo: 5, hi: 10, chapter: 2 },
     },
     mid: 5, speed: 0.07, skill: 0.07, charm: 0.05,
     fee: [0.4, 0.12], wage: [0.6, 0.08],
@@ -760,20 +760,20 @@ export const CONFIG = Object.freeze({
     goodAt: 8, badAt: 3,
     /* (WHY.md) */
     says: {
-      speed: ['I move fast. You will see.', 'Point me at it. It is done.', 'Busy nights are my favorite.'],
-      skill: ['I have done this a long time.', 'Give me a rush. I like a rush.', 'I keep a tidy station.'],
+      speed: ['I move fast. You\'ll see.', 'Point me at it. It\'s done.', 'Busy nights are my favorite.'],
+      skill: ['I\'ve done this a long time.', 'Give me a rush. I like a rush.', 'I keep a tidy station.'],
       charm: ['People like me. Tips follow.', 'I know half the town by name.', 'I can talk anyone down.'],
       talent: ['Give me a warm room and a glass of water.', 'I know what they want to hear.', 'I played a boat once. It was a good boat.'],
-      green: ['Thanks for calling me back!', 'I learn fast. Promise.', 'This would be my first real job.'],
+      green: ['Thanks for calling me back!', 'I learn fast. Promise.', 'It\'d be my first real job.'],
     },
   },
   /* TRAINING (WHY.md) */
   train: {
-    server:    { cost: 350, speed: 1.15, bus: true, blurb: 'Quicker on their feet and at the taps.' },
-    bartender: { cost: 450, speed: 1.15, bus: true, blurb: 'Quicker on their feet and at the taps.' },
-    barback:   { cost: 200, speed: 1.3, blurb: 'Quicker on their feet.' },
-    server2:   { cost: 350, speed: 1.15, bus: true, blurb: 'Quicker on their feet and at the taps.' },
-    bartender2: { cost: 450, speed: 1.15, bus: true, blurb: 'Quicker on their feet and at the taps.' },
+    server:    { cost: 350, speed: 1.15, bus: true, blurb: 'Walks faster. Pours faster.' },
+    bartender: { cost: 450, speed: 1.15, bus: true, blurb: 'Walks faster. Pours faster.' },
+    barback:   { cost: 200, speed: 1.3, blurb: 'Walks faster.' },
+    server2:   { cost: 350, speed: 1.15, bus: true, blurb: 'Walks faster. Pours faster.' },
+    bartender2: { cost: 450, speed: 1.15, bus: true, blurb: 'Walks faster. Pours faster.' },
   },
   /* BUSSING (WHY.md) */
   bus: { slots: 1, stack: 3 },   // stack: this many glasses on a table somebody is still at, and it wants a visit too
@@ -786,7 +786,7 @@ export const CONFIG = Object.freeze({
   /* WHAT THE WARDROBE SHOP SELLS (WHY.md) */
   wardrobe: {
     order: ['body', 'skin', 'hair', 'hairColor', 'face', 'eyes', 'glasses', 'shirt', 'bottom', 'shoes', 'apron'],
-    names: { body: 'Build', skin: 'Skin', hair: 'Hair', hairColor: 'Hair colour', face: 'Face', eyes: 'Eyes', glasses: 'Glasses', shirt: 'Top', bottom: 'Legs', shoes: 'Shoes', apron: 'Apron' },
+    names: { body: 'Build', skin: 'Skin', hair: 'Hair', hairColor: 'Hair color', face: 'Face', eyes: 'Eyes', glasses: 'Glasses', shirt: 'Top', bottom: 'Legs', shoes: 'Shoes', apron: 'Apron' },
     body: { medium: { name: 'Medium build', cost: 0 }, slim: { name: 'Slim build', cost: 0 }, broad: { name: 'Broad build', cost: 0 }, heavy: { name: 'Big build', cost: 0 } },
     skin: { s1: { name: 'Fair', cost: 0, color: '#f6d7b8' }, s2: { name: 'Light', cost: 0, color: '#f2c9a1' }, s3: { name: 'Tan', cost: 0, color: '#d9a47a' }, s4: { name: 'Brown', cost: 0, color: '#a86f48' }, s5: { name: 'Deep', cost: 0, color: '#7a4b2e' } },
     hair: { short: { name: 'Short', cost: 0 }, long: { name: 'Long', cost: 0 }, bun: { name: 'Bun', cost: 0 }, buzzed: { name: 'Buzzed', cost: 0 }, curly: { name: 'Curly', cost: 0 }, bald: { name: 'Shaved', cost: 0 }, cap: { name: 'Pub cap', cost: 60, color: '#1f4a2f', hat: 'cap' },
@@ -915,9 +915,9 @@ export const CONFIG = Object.freeze({
     beer:    { name: 'Neon beer sign', cat: 'wall', cost: 200, vibe: 3, tags: { dive: 2 } },
     fireplace: { name: 'Fireplace', cat: 'floor', cost: 1400, vibe: 7, w: 2, d: 1, spot: 'back', tall: true, max: 1, chapter: 3, tags: { pub: 2, lounge: 2 },
       styles: { brick: 'Red brick', stone: 'Field stone', marble: 'White marble', tile: 'Painted tile' } },
-    piano:   { name: 'Upright piano', cat: 'floor', cost: 1200, vibe: 5, w: 2, d: 1, spot: 'back', max: 1, chapter: 2, patience: 1.05, blurb: 'Everyone waits a little longer.', tags: { pub: 1, lounge: 2 },
+    piano:   { name: 'Upright piano', cat: 'floor', cost: 1200, vibe: 5, w: 2, d: 1, spot: 'back', max: 1, chapter: 2, patience: 1.05, blurb: 'Everyone\'s a little more patient.', tags: { pub: 1, lounge: 2 },
       styles: { walnut: 'Walnut', ebony: 'Ebony', cream: 'Cream and gold', barn: 'Saloon red', teal: 'Painted teal' } },
-    sofa:    { name: 'Chesterfield sofa', cat: 'seat', cost: 600, vibe: 4, w: 2, d: 2, spot: 'back', max: 1, chapter: 2, seats: 2, soft: 1.25, blurb: 'Whoever sits here waits longer.', tags: { lounge: 3 },
+    sofa:    { name: 'Chesterfield sofa', cat: 'seat', cost: 600, vibe: 4, w: 2, d: 2, spot: 'back', max: 1, chapter: 2, seats: 2, soft: 1.25, blurb: 'Guests who sit here are more patient.', tags: { lounge: 3 },
       styles: { oxblood: 'Oxblood', bottle: 'Bottle green', tan: 'Tobacco tan', navy: 'Midnight blue', rose: 'Dusty rose' } },
     books:   { name: 'Bookshelf and games', cat: 'floor', cost: 350, vibe: 3, w: 1, d: 1, spot: 'back', tall: true, max: 1, chapter: 2, tags: { pub: 1, wine: 1 },
       styles: { walnut: 'Walnut', pine: 'Pine', black: 'Black', sage: 'Sage paint' } },
@@ -929,7 +929,7 @@ export const CONFIG = Object.freeze({
       styles: { goat: 'Moon Goat', kraken: 'Kraken Cove', noodle: 'Neon Noodle', moth: 'Moth Manor' } },
     coats:   { name: 'Coat stand', cat: 'floor', cost: 140, vibe: 2, w: 1, d: 1, spot: 'door', max: 1, tags: { pub: 1 },
       styles: { bent: 'Bentwood', black: 'Black iron', white: 'White paint', brass: 'Brass' } },
-    dog:     { name: 'Pub dog', cat: 'floor', cost: 250, vibe: 3, w: 1, d: 1, max: 1, pet: true, flag: 'dog', blurb: 'A basket, a bowl and a good vet.', wait: 'It has not found you yet.', tags: { pub: 2 },
+    dog:     { name: 'Pub dog', cat: 'floor', cost: 250, vibe: 3, w: 1, d: 1, max: 1, pet: true, flag: 'dog', blurb: 'Pays for a basket, a bowl and the vet.', wait: 'It hasn\'t found you yet.', tags: { pub: 2 },
       styles: { golden: 'Golden retriever', collie: 'Border collie', beagle: 'Beagle', frenchie: 'French bulldog', scruff: 'Scruffy terrier', lab: 'Black lab' } },
     parasol: { name: 'Umbrella and heater', cat: 'floor', cost: 450, vibe: 3, w: 2, d: 1, patio: true, tags: { party: 1, lounge: 1 },
       styles: { red: 'Red and cream', green: 'Garden green', navy: 'Navy stripe', sunset: 'Sunset' } },
@@ -944,8 +944,8 @@ export const CONFIG = Object.freeze({
   feats: {
     rides:     { name: 'Designated hero', text: 'Get 10 people home safe.', stat: 'safe', at: 10 },
     pints:     { name: 'Perfect pints', text: 'Pour 100 perfect drinks.', stat: 'perfect', at: 100 },
-    clean:     { name: 'Nobody waits', text: 'Serve 30 in a night with nobody giving up.', stat: 'clean', at: 1 },
-    beloved:   { name: 'Neighborhood favorite', text: 'Reach 4.5 stars of reputation.', stat: 'rep', at: 4.5 },
+    clean:     { name: 'Nobody waits', text: 'Serve 30 in a night. Nobody gives up waiting.', stat: 'clean', at: 1 },
+    beloved:   { name: 'Neighborhood favorite', text: 'Get your reputation to 4.5 stars.', stat: 'rep', at: 4.5 },
     bigNight:  { name: 'Big night', text: 'Take in $500 in one night.', stat: 'bestTake', at: 500 },
     tenNights: { name: 'Ten nights in', text: 'Run the pub for 10 nights.', stat: 'nights', at: 10 },
   },
@@ -956,18 +956,18 @@ export const CONFIG = Object.freeze({
     goalBonus: 50,
     /* After hours: one pad a place. Each rises into the bar when bought. */
     upgrades: {
-      tap3:    { name: 'Third tap', blurb: 'A Dark beer on tap.', cost: 300, order: 1, arrive: 1.1, tags: { pub: 1 } },
-      jukebox: { name: 'Jukebox', blurb: 'Someone always has a song to put on.', cost: 300, order: 2, patience: 1.2, drinks: 0, tip: 1.05, tags: { party: 2, dive: 1 } },
-      tv:      { name: 'TV', blurb: 'The game is on. More walk in.', cost: 350, order: 3, arrive: 1.2, tags: { sports: 3 } },
-      mixers:  { name: 'Mixers', blurb: 'A soda gun and a speed rail. Rum and cola, vodka soda.', cost: 500, order: 4, chapter: 2, tags: { lounge: 2 } },
-      kitchen: { name: 'Kitchen', blurb: 'Wings and fries. Food sells, and it slows the buzz.', cost: 900, order: 5, chapter: 2, tags: { sports: 1, pub: 1 } },
+      tap3:    { name: 'Third tap', blurb: 'Adds a dark beer on tap.', cost: 300, order: 1, arrive: 1.1, tags: { pub: 1 } },
+      jukebox: { name: 'Jukebox', blurb: 'Guests get more patient and tip a little more.', cost: 300, order: 2, patience: 1.2, drinks: 0, tip: 1.05, tags: { party: 2, dive: 1 } },
+      tv:      { name: 'TV', blurb: 'The game\'s on. More guests walk in.', cost: 350, order: 3, arrive: 1.2, tags: { sports: 3 } },
+      mixers:  { name: 'Mixers', blurb: 'Pour mixed drinks. Starts with rum and cola and vodka soda.', cost: 500, order: 4, chapter: 2, tags: { lounge: 2 } },
+      kitchen: { name: 'Kitchen', blurb: 'Sell wings and fries. Food slows the buzz too.', cost: 900, order: 5, chapter: 2, tags: { sports: 1, pub: 1 } },
       /* WHAT YOU POUR DECIDES WHAT YOU ARE (WHY.md) */
-      shelf:     { name: 'Top shelf', blurb: 'Good bottles and a big cube of ice. Bourbon on the rocks, scotch neat.', cost: 400, order: 6, pick: true, tags: { lounge: 1 } },
-      wine:      { name: 'Wine fridge', blurb: 'A cold case and real stemware. A house red and a house white.', cost: 450, order: 7, pick: true, tags: { wine: 5 } },
-      cocktails: { name: 'Cocktail station', blurb: 'Shakers, bitters, fresh limes. An Old Fashioned and a Martini.', cost: 650, order: 8, chapter: 2, pick: true, tags: { cocktail: 6 } },
+      shelf:     { name: 'Top shelf', blurb: 'Pour the good stuff. Starts with bourbon on the rocks and scotch neat.', cost: 400, order: 6, pick: true, tags: { lounge: 1 } },
+      wine:      { name: 'Wine fridge', blurb: 'Pour wine. Starts with a house red and a house white.', cost: 450, order: 7, pick: true, tags: { wine: 5 } },
+      cocktails: { name: 'Cocktail station', blurb: 'Shake and stir cocktails. Starts with an Old Fashioned and a Martini.', cost: 650, order: 8, chapter: 2, pick: true, tags: { cocktail: 6 } },
       /* more glasses in every rack, so the washer can wait (`glasses.more`) */
-      glassware: { name: 'Extra glassware', blurb: 'Another rack of every glass. The washer can wait.', cost: 250, order: 10, pick: true, tags: {} },
-      boards:    { name: 'Charcuterie boards', blurb: 'Meats, cheese and bread. The wine crowd orders them.', cost: 350, order: 9, chapter: 2, pick: true, tags: { wine: 2 }, unlock: { builds: ['kitchen', 'wine'], vibe: { wine: 0.2 } } },
+      glassware: { name: 'Extra glassware', blurb: 'More of every glass, so you don\'t run out.', cost: 250, order: 10, pick: true, tags: {} },
+      boards:    { name: 'Charcuterie boards', blurb: 'Meat, cheese and bread. The wine crowd loves them.', cost: 350, order: 9, chapter: 2, pick: true, tags: { wine: 2 }, unlock: { builds: ['kitchen', 'wine'], vibe: { wine: 0.2 } } },
       /* BIGGER TRAYS (WHY.md) */
       tray4: { name: 'Bigger tray', blurb: 'Carries 4 drinks.', cost: 350, order: 11, pick: true, tray: 1, tags: {} },
       tray5: { name: 'Server tray', blurb: 'Carries 5 drinks.', cost: 600, order: 12, pick: true, tray: 1, tags: {}, unlock: { built: 'tray4' } },
@@ -989,18 +989,18 @@ export const CONFIG = Object.freeze({
       { name: 'Legend', from: 10, chapter: 5 },
     ],
     pieces: {
-      stools: { name: 'Stools', does: 'Bar guests wait longer.', fx: 'patStool', base: 150, grow: 1.58 },
+      stools: { name: 'Stools', does: 'Bar guests are more patient.', fx: 'patStool', base: 150, grow: 1.58 },
       bartop: { name: 'Bar top', does: 'Bigger tips at the bar.', fx: 'tipStool', base: 220, grow: 1.58 },
-      taps:   { name: 'Taps', does: 'Bigger tips all round.', fx: 'tip', base: 220, grow: 1.6 },
-      shelf:  { name: 'Back shelf', does: 'Everyone waits a little longer.', fx: 'patience', base: 190, grow: 1.6 },
-      lamps:  { name: 'Lamps', does: 'Table guests wait longer.', fx: 'patTable', base: 150, grow: 1.58 },
+      taps:   { name: 'Taps', does: 'Bigger tips everywhere.', fx: 'tip', base: 220, grow: 1.6 },
+      shelf:  { name: 'Back shelf', does: 'Everyone\'s a little more patient.', fx: 'patience', base: 190, grow: 1.6 },
+      lamps:  { name: 'Lamps', does: 'Table guests are more patient.', fx: 'patTable', base: 150, grow: 1.58 },
       tables: { name: 'Tables', does: 'Bigger tips at tables.', fx: 'tipTable', base: 190, grow: 1.58 },
-      floor:  { name: 'Floor', does: 'More walk in.', fx: 'arrive', base: 190, grow: 1.6 },
-      door:   { name: 'Door and sign', does: 'More walk in.', fx: 'arrive', base: 190, grow: 1.6 },
-      open:   { name: 'OPEN sign', does: 'More walk in.', fx: 'arrive', base: 150, grow: 1.58 },
+      floor:  { name: 'Floor', does: 'More guests walk in.', fx: 'arrive', base: 190, grow: 1.6 },
+      door:   { name: 'Door and sign', does: 'More guests walk in.', fx: 'arrive', base: 190, grow: 1.6 },
+      open:   { name: 'OPEN sign', does: 'More guests walk in.', fx: 'arrive', base: 150, grow: 1.58 },
       washer: { name: 'Glass washer', does: 'Glasses wash faster.', fx: 'wash', base: 190, grow: 1.58 },
-      jukebox: { name: 'Jukebox', does: 'Everyone waits a little longer.', fx: 'patience', base: 220, grow: 1.6, needs: 'jukebox' },
-      tv:     { name: 'TV', does: 'More walk in.', fx: 'arrive', base: 260, grow: 1.6, needs: 'tv' },
+      jukebox: { name: 'Jukebox', does: 'Everyone\'s a little more patient.', fx: 'patience', base: 220, grow: 1.6, needs: 'jukebox' },
+      tv:     { name: 'TV', does: 'More guests walk in.', fx: 'arrive', base: 260, grow: 1.6, needs: 'tv' },
       pass:   { name: 'Kitchen pass', does: 'Food comes out faster.', fx: 'cook', base: 220, grow: 1.6, needs: 'kitchen' },
     },
   },

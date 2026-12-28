@@ -4,7 +4,7 @@
  *
  * Nothing here opens by itself. The way in is the menu, or the test corner on the back counter. */
 import { late } from './late.js?v=3';
-import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf } from './sim.js?v=118';
+import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf } from './sim.js?v=119';
 const R = await late('./lab.js?v=2');
 
 const SV = (d, w = 1.8) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
@@ -49,22 +49,22 @@ export const NAMES = {
 };
 /* what a stranger says over a thimble of it */
 export const SIPS = {
-  taste: ['Ooh. What is in that?', 'That is lovely, that is.', 'I would have a whole one.'], looks: ['Look at the color of it.', 'Too pretty to drink. Nearly.', 'Hold it up to the lamp.'],
-  kick: ['Oof. There it is.', 'That will wake the dog.', 'It says hello, that one.'], twist: ['Never had that before.', 'That is a funny one. Good funny.', 'Where did you learn that?'],
+  taste: ['Ooh. What\'s in that?', 'That\'s lovely, that is.', 'I\'d have a whole one.'], looks: ['Look at the color of it.', 'Too pretty to drink. Nearly.', 'Hold it up to the lamp.'],
+  kick: ['Oof. There it is.', 'That\'ll wake the dog.', 'It says hello, that one.'], twist: ['Never had that before.', 'That\'s a funny one. Good funny.', 'Where did you learn that?'],
 };
 /* THE FOUR CRITICS, all made up: a face, their paper, what they want, and three lines for a low, a middling and a high score. A low one is always about the glass */
 export const CRITICS = {
   hettie: { name: 'Hettie Plumb', paper: 'The Sunday Sip', wants: 'Comfort', art: '<circle cx="24" cy="27" r="13" fill="#f2c9a1"/><path d="M10 24C10 8 38 8 38 24z" fill="#a8483a"/><path d="M9 25h30" stroke="#f3e3c8" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="9" r="4" fill="#f3e3c8"/><circle cx="18.500" cy="29" r="4.500" fill="#fff6e0" stroke="#4a3020" stroke-width="1.800"/><circle cx="29.500" cy="29" r="4.500" fill="#fff6e0" stroke="#4a3020" stroke-width="1.800"/><circle cx="18.500" cy="29.500" r="1.500" fill="#3a2416"/><circle cx="29.500" cy="29.500" r="1.500" fill="#3a2416"/><path d="M19 36c3 2.500 7 2.500 10 0" stroke="#8a3a2a" stroke-width="1.800" fill="none" stroke-linecap="round"/>',
-    says: [['Bless you for trying. I finished it. Slowly.', 'It needs a hug. So did I, after.', 'Like a coat with one sleeve. Nearly warm.'], ['A nice glass for a wet Tuesday.', 'Good company. Not a love letter yet.', 'I would have it again. With a biscuit.'], ['I rang my sister. She is on the train.', 'Put this on my tab and my gravestone.', 'It was like coming in from the rain.']] },
+    says: [['Bless you for trying. I finished it. Slowly.', 'It needs a hug. So did I, after.', 'Like a coat with one sleeve. Nearly warm.'], ['A nice glass for a wet Tuesday.', 'Good company. Not a love letter yet.', 'I\'d have it again. With a biscuit.'], ['I rang my sister. She\'s on the train.', 'Put this on my tab and my gravestone.', 'It was like coming in from the rain.']] },
   barnaby: { name: 'Barnaby Stokes', paper: 'Fair Measure', wants: 'His money\'s worth', art: '<path d="M4 48C6 36 14 35 24 35s18 1 20 13z" fill="#4a4a3a"/><circle cx="24" cy="23" r="13" fill="#e6b48a"/><path d="M11 20C11 8 37 8 37 20c-3-5-23-5-26 0z" fill="#8a8478"/><path d="M15 28c4-3 14-3 18 0-3 4-15 4-18 0z" fill="#8a8478"/><circle cx="19" cy="22" r="1.600" fill="#2a1a10"/><circle cx="29" cy="22" r="1.600" fill="#2a1a10"/><path d="M15.500 18.500l6 1M32.500 18.500l-6 1" stroke="#6a6458" stroke-width="2" stroke-linecap="round"/><path d="M38 33l5-13" stroke="#f0c040" stroke-width="3" stroke-linecap="round"/>',
-    says: [['Wet. That is what I have.', 'My tea had more to say.', 'Short drink. Long face.'], ['Fair drink. Fair glass. Fair enough.', 'Does the job. Goes home.', 'I have paid more for less.'], ['I paid for two. I am not a man who does that.', 'Full marks. Do not tell the others I smiled.', 'Worth the bus fare. Both ways.']] },
+    says: [['It\'s wet. That\'s all I\'ve got.', 'My tea had more to say.', 'Short drink. Long face.'], ['Fair drink. Fair glass. Fair enough.', 'Does the job. Goes home.', 'I\'ve paid more for less.'], ['I paid for two. I\'m not a man who does that.', 'Full marks. Don\'t tell the others I smiled.', 'Worth the bus fare. Both ways.']] },
   odette: { name: 'Odette Vale', paper: 'The Good Glass', wants: 'Beauty', art: '<path d="M8 40C6 14 14 6 24 6s18 8 16 34c-5 2-8-2-8-8H16c0 6-3 10-8 8z" fill="#c8ccd4"/><path d="M24 12c8 0 11 7 11 14s-5 13-11 13-11-6-11-13 3-14 11-14z" fill="#f0cdb0"/><path d="M12 22C14 10 34 10 36 22 30 17 20 17 12 22z" fill="#dfe3ea"/><path d="M17 26c2-1.500 4-1.500 5.500 0M25.500 26c2-1.500 4-1.500 5.500 0" stroke="#3a2a3a" stroke-width="1.900" fill="none" stroke-linecap="round"/><path d="M21 33.500c2-1.500 4-1.500 6 0-2 2-4 2-6 0z" fill="#a81c3a"/>',
-    says: [['Somebody dressed it in the dark.', 'The glass and the drink have not met.', 'It arrived. That is all I can say for it.'], ['Pretty. It knows it, a little.', 'Good bones. Give it a better hat.', 'I looked twice. The second time was kinder.'], ['I did not want to drink it. Then I did. Then I sighed.', 'Hold it to the lamp. There. That is the review.', 'I have asked for it to be painted.']] },
+    says: [['Somebody dressed it in the dark.', 'The glass and the drink haven\'t met.', 'It arrived. That\'s all I can say for it.'], ['Pretty. It knows it, a little.', 'Good bones. Give it a better hat.', 'I looked twice. The second time was kinder.'], ['I didn\'t want to drink it. Then I did. Then I sighed.', 'Hold it to the lamp. There. That\'s the review.', 'I\'ve asked someone to paint it.']] },
   iggy: { name: 'Iggy Thorn', paper: 'Strange Sips', wants: 'A surprise', art: '<path d="M8 22L4 14l8 1-1-9 8 5 5-9 4 9 8-5-1 9 8-1-4 8z" fill="#3a9a8a"/><circle cx="24" cy="26" r="13" fill="#c98a5a"/><path d="M12 22c4-6 20-6 24 0z" fill="#3a9a8a"/><circle cx="18.500" cy="26" r="3.400" fill="#fff"/><circle cx="29.500" cy="26" r="2.600" fill="#fff"/><circle cx="19" cy="26" r="1.700" fill="#1a1a1a"/><circle cx="29.200" cy="26" r="1.400" fill="#1a1a1a"/><path d="M17 33c4 4 11 3 13-1" stroke="#5a2a1a" stroke-width="2" fill="none" stroke-linecap="round"/>',
-    says: [['I have had this. You have had this. My dog has had this.', 'No notes. That is the problem.', 'I fell asleep in the middle of the sip.'], ['Ooh. Nearly weird. Go on, be weird.', 'One foot off the path. Try both.', 'It winked at me. I want it to shout.'], ['I do not know what happened and I want it again.', 'Stop the tape. No. Start the tape!', 'My socks match now. Explain that.']] },
+    says: [['I\'ve had this. You\'ve had this. My dog\'s had this.', 'No notes. That\'s the problem.', 'I fell asleep in the middle of the sip.'], ['Ooh. Nearly weird. Go on, be weird.', 'One foot off the path. Try both.', 'It winked at me. I want it to shout.'], ['I don\'t know what happened and I want it again.', 'Stop the tape. No. Start the tape!', 'My socks match now. Explain that.']] },
 };
 /* why a score is what it is, from the keys the rules left (`judge` in lab.js) */
-export const WHY = { cosy: 'Loves this direction.', oddbad: 'Odd mixes worry her.', cheap: 'A fair price won him over.', dear: 'You asked more than it is listed at.', dressed: 'The right glass and the right garnish.', bare: 'Wrong glass. Wrong garnish.', new: 'A spirit and direction you never tried.', copy: 'It has been done before.', odd: 'An odd mix is a treat.', cup: 'The glass was poured spot on.', cupbad: 'The glass was poured badly.' };
+export const WHY = { cosy: 'Loves this flavor.', oddbad: 'Odd mixes worry her.', cheap: 'A fair price won him over.', dear: 'It cost more than the listed price.', dressed: 'Right glass. Right garnish.', bare: 'Wrong glass. Wrong garnish.', new: 'A new spirit and flavor together.', copy: 'It\'s been done before.', odd: 'Loves an odd mix.', cup: 'The pour was spot on.', cupbad: 'The pour was off.' };
 export const critic = (i) => CRITICS[R.CRITICS[i][0]];
 const band = (n) => (n <= 4 ? 0 : n <= 7 ? 1 : 2);
 
@@ -131,7 +131,7 @@ export function createLabpage(lent) {
   const { $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
   const el = document.createElement('div'); el.className = 'og';
-  const mk = document.createElement('div'); mk.id = 'mk'; mk.setAttribute('role', 'dialog'); mk.setAttribute('aria-label', 'Make a drink of your own');
+  const mk = document.createElement('div'); mk.id = 'mk'; mk.setAttribute('role', 'dialog'); mk.setAttribute('aria-label', 'Create your own drink');
   mk.innerHTML = '<div id="mkT"><b></b><span></span></div><button id="mkX" aria-label="Close">✕</button><div id="mkP"><div id="mkS" role="group" aria-label="Steps"></div><div id="mkB"></div><div id="mkF"><span aria-live="polite"></span><button class="go"></button></div></div>';
   document.body.appendChild(mk);
   const S = () => lent.S, L = () => S().lab || { n: 0, d: [] }, esc = (t) => String(t).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -139,9 +139,9 @@ export function createLabpage(lent) {
   const lines = Object.keys(CONFIG.menu.lines).filter(l => /shaker|rail/.test(CONFIG.menu.lines[l])), LINE = { mix0: 'Rail 1', mix1: 'Rail 2', ck0: 'Cocktail 1', ck1: 'Cocktail 2' };
   const calling = (p) => 'The ' + WAY[p.t].toLowerCase() + ' ' + low(p.b) + ' one';
   const known = (p) => p && p.k === 'c' && WAY[p.t] && CONFIG.ingredients[p.b] && R.SPIRITS[p.b] && Array.isArray(p.i) && p.i.every(i => R.PARTNERS[i]) && Array.isArray(p.x);
-  const progress = (p) => p.n >= O.nights ? 'Ready for a name.' : p.n ? 'Night ' + p.n + ' of ' + O.nights + ' is done.' : 'Work starts tomorrow.';
+  const progress = (p) => p.n >= O.nights ? 'Ready to name!' : p.n ? 'Night ' + p.n + ' of ' + O.nights + ' is done.' : 'Work starts tomorrow.';
   /* one line about it, for the room and the menu */
-  const line = () => { const p = L().p; return !p ? '' : !known(p) ? 'Something new is being made.' : calling(p) + '. ' + (inNight() && p.n < O.nights ? 'Night ' + (p.n + 1) + ' of ' + O.nights + '.' : progress(p)); };
+  const line = () => { const p = L().p; return !p ? '' : !known(p) ? 'Something new is in the works.' : calling(p) + '. ' + (inNight() && p.n < O.nights ? 'Night ' + (p.n + 1) + ' of ' + O.nights + '.' : progress(p)); };
   const inNight = () => /^(service|last|closing)$/.test(S().phase);
   const can = () => !!(S().built.mixers || S().built.cocktails);
   const waits = () => S().phase === 'after' && (R.asking(S(), CONFIG) > 0 || R.ready(S(), CONFIG));
@@ -153,40 +153,40 @@ export function createLabpage(lent) {
   const jar = (col, k) => '<svg class="jar" viewBox="0 0 56 74" aria-hidden="true"><path d="M10 12h36v50a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z" fill="rgba(210,230,240,.2)" stroke="currentColor" stroke-width="2"/><path d="M12.500 ' + (67 - 50 * k) + 'h31V62a6 6 0 0 1-6 6h-19a6 6 0 0 1-6-6z" fill="' + col + '"/><rect x="8" y="4" width="40" height="9" rx="3" fill="#c99a5a" stroke="currentColor" stroke-width="1.500"/></svg>';
   const stats = (x) => '<div class="stats">' + R.STATS.map((k, i) => '<div style="--c:' + STAT[k][1] + '">' + STAT[k][2] + '<span>' + STAT[k][0] + '</span><u><s style="width:' + Math.round(Math.min(100, 103 * x[i] / (x[i] + 50))) + '%"></s></u><em>' + x[i] + '</em></div>').join('') + '</div>';
   const recipeLine = (i) => i.map(([id, n]) => nm(id) + ' ' + n).join(', ');
-  const called = (d) => { const r = R.hypeOf(CONFIG, d, S().no + 1); return r > 0.075 ? 'Everywhere' : r > 0.045 ? 'Asked for' : r > 0.012 ? 'Known' : 'Quiet'; };
+  const called = (d) => { const r = R.hypeOf(CONFIG, d, S().no + 1); return r > 0.075 ? 'Famous' : r > 0.045 ? 'Popular' : r > 0.012 ? 'Known' : 'Quiet'; };
   function question(k) {
-    const p = L().p, four = R.recipeOf(p).length === 4, Q = k === 1 ? ['First taste', 'You try a spoonful. What does it need?', [['push', 'Push the kick', 'More Kick, a little less Taste. One more part of ' + low(p.b) + '.'], ['smooth', 'Smooth it out', 'More Taste, less Kick. One more part of its biggest partner.'], ['leave', 'Leave it', 'It is on its way.']]]
+    const p = L().p, four = R.recipeOf(p).length === 4, Q = k === 1 ? ['First taste', 'You try a spoonful. What does it need?', [['push', 'Push the kick', 'More Kick, a little less Taste. One more part of ' + low(p.b) + '.'], ['smooth', 'Smooth it out', 'More Taste, less Kick. One more part of its biggest mix-in.'], ['leave', 'Leave it', 'It\'s good as it is.']]]
       : ['Last touch', 'One more night. How does it end?', [['dress', 'Dress it up', 'Much more Looks.'], ['odd', 'Try something odd', 'Much more Twist, a little less Taste.'], ['simple', 'Keep it simple', 'A little more Taste.' + (four ? ' The smallest pour goes.' : '')]]];
-    return '<div class="box" data-q="' + k + '"><b class="t">' + Q[0] + '</b><p>' + Q[1] + '</p>' + Q[2].map(([id, t, s]) => '<button data-advise="' + k + ':' + id + '">' + t + '<small>' + s + '</small></button>').join('') + '<p>No answer is fine. Then it stays as it is.</p></div>';
+    return '<div class="box" data-q="' + k + '"><b class="t">' + Q[0] + '</b><p>' + Q[1] + '</p>' + Q[2].map(([id, t, s]) => '<button data-advise="' + k + ':' + id + '">' + t + '<small>' + s + '</small></button>').join('') + '<p>You can skip this one. It\'ll stay as it is.</p></div>';
   }
   const houses = () => { const H = S().layout.house || {}; return Object.keys(H).filter(l => L().d.some(d => d.id === H[l]) && lineOpen(CONFIG, S().built, l)).slice(0, O.menu); };
   function launchBox(p) {
     const i = R.recipeOf(p), ids = i.slice(1).map(q => q[0]), three = [0, 1, 2].map(k => NAMES[p.t][(sugg * 3 + k + p.id.slice(1) * 3) % NAMES[p.t].length]), M = menuOf(CONFIG, S().layout), not = (l) => R.lineNot(S(), CONFIG, ids, p.g, l);
     const open = lines.filter(l => not(l) !== 'closed'); if (!lineSel || not(lineSel)) lineSel = open.filter(l => !not(l)).sort((a, b) => (CONFIG.menu.lines[a] === 'rail') - (CONFIG.menu.lines[b] === 'rail') || (houses().includes(b) - houses().includes(a)) || (b > a ? 1 : -1))[0] || null;
-    const other = houses()[0], why = { rail: 'The rail is for a tall drink with two partners at most, one of them a juice or a soft drink.', full: other ? CONFIG.drinks[M[other]].name + ' is on ' + LINE[other] + '. One of your own at a time.' : '' };
+    const other = houses()[0], why = { rail: 'The rail only takes tall drinks. Two mix-ins at most, and one has to be a juice or a soft drink.', full: other ? CONFIG.drinks[M[other]].name + ' is on ' + LINE[other] + '. You can only sell one original at a time.' : '' };
     const full = L().d.length >= R.KEEP;
-    return '<div class="box"><b class="t">What will you call it?</b><input id="ogName" aria-label="Its name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" placeholder="' + esc(three[0]) + '" value="' + esc(typed || '') + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p>'
-      + '<div class="names">' + three.map(n => '<button data-name="' + esc(n) + '">' + esc(n) + '</button>').join('') + '<button data-more>More</button></div>'
-      + '<b class="t">Where does it go?</b>' + open.filter(l => not(l) !== 'rail').sort((a, b) => !!not(a) - !!not(b)).map(l => { const w = not(l), pr = R.PRICES[0][CONFIG.menu.lines[l] === 'rail' ? 2 : 1]; return '<button data-line="' + l + '" class="' + (l === lineSel ? 'on' : '') + '" aria-pressed="' + (l === lineSel) + '"' + (w ? ' aria-disabled="true"' : '') + '>' + LINE[l] + ' · ' + money(pr) + '<small>' + (w ? why[w] || '' : 'In place of ' + CONFIG.drinks[M[l]].name + '.') + '</small></button>'; }).join('')
-      + (open.some(l => not(l) === 'rail') ? '<p>' + why.rail + '</p>' : '') + (full ? '<p>Your shelf holds ' + R.KEEP + '. The one that scored least makes room.</p>' : '') + '<button class="go" data-launch>Put it on the menu</button><p>Tomorrow four critics each get a glass.</p></div>';
+    return '<div class="box"><b class="t">Name your drink</b><input id="ogName" aria-label="Drink name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" placeholder="' + esc(three[0]) + '" value="' + esc(typed || '') + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p>'
+      + '<div class="names">' + three.map(n => '<button data-name="' + esc(n) + '">' + esc(n) + '</button>').join('') + '<button data-more>More names</button></div>'
+      + '<b class="t">Pick its spot</b>' + open.filter(l => not(l) !== 'rail').sort((a, b) => !!not(a) - !!not(b)).map(l => { const w = not(l), pr = R.PRICES[0][CONFIG.menu.lines[l] === 'rail' ? 2 : 1]; return '<button data-line="' + l + '" class="' + (l === lineSel ? 'on' : '') + '" aria-pressed="' + (l === lineSel) + '"' + (w ? ' aria-disabled="true"' : '') + '>' + LINE[l] + ' · ' + money(pr) + '<small>' + (w ? why[w] || '' : 'Replaces ' + CONFIG.drinks[M[l]].name + '.') + '</small></button>'; }).join('')
+      + (open.some(l => not(l) === 'rail') ? '<p>' + why.rail + '</p>' : '') + (full ? '<p>You can keep ' + R.KEEP + ' originals. Your lowest score gets dropped.</p>' : '') + '<button class="go" data-launch>Put it on the menu</button><p>Four critics try it tomorrow.</p></div>';
   }
   function home() {
     const s = S(), l = L(), p = l.p, out = [];
     /* the newest, before the critics have been: its name can change once more */
-    const fresh = R.unnamed(s); if (fresh && !R.ready(s, CONFIG) && CONFIG.drinks[fresh.id]) out.push('<div class="box"><b class="t">' + esc(fresh.nm) + ' is on the menu</b><p>The critics try it tomorrow. You can change its name once before then.</p><input id="ogName" aria-label="Its name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" value="' + esc(typed == null ? fresh.nm : typed) + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p><button data-rename>Change the name</button></div>');
+    const fresh = R.unnamed(s); if (fresh && !R.ready(s, CONFIG) && CONFIG.drinks[fresh.id]) out.push('<div class="box"><b class="t">' + esc(fresh.nm) + ' is on the menu</b><p>The critics try it tomorrow. You can rename it once before then.</p><input id="ogName" aria-label="Drink name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" value="' + esc(typed == null ? fresh.nm : typed) + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p><button data-rename>Rename it</button></div>');
     if (p && known(p)) {
       const i = R.recipeOf(p), ask = R.asking(s, CONFIG), rdy = R.ready(s, CONFIG);
       if (ask) out.push(question(ask)); if (rdy) out.push(launchBox(p));   // what waits on you is first
       out.push('<div class="box"><div class="row">' + jar(tint(i), Math.max(0.05, Math.min(1, p.n / O.nights))) + '<span><b class="t">' + calling(p) + '</b>' + progress(p) + '<br>' + recipeLine(i) + '.</span></div>' + stats(p.x) + '</div>');
-      if (!rdy) out.push('<button class="link" data-scrap>' + (sure ? 'Yes, let it go' : 'Let it go') + '<small>' + (p.n ? 'Nothing comes back for it now.' : 'You get ' + money(Math.floor((p.paid || 0) / 2)) + ' back.') + '</small></button>');
-    } else if (p) out.push('<div class="box"><b class="t">Something new is being made</b><p>This page is too old to show it. Refresh to see it.</p></div>');
+      if (!rdy) out.push('<button class="link" data-scrap>' + (sure ? 'Yes, scrap it' : 'Scrap it') + '<small>' + (p.n ? 'You won\'t get your money back.' : 'You get ' + money(Math.floor((p.paid || 0) / 2)) + ' back.') + '</small></button>');
+    } else if (p) out.push('<div class="box"><b class="t">Something new is in the works</b><p>Refresh the page to see it.</p></div>');
     else {
       const cost = R.costOf(CONFIG, s.chapter), short = cost - cashNow(s);
-      out.push('<div class="box"><div class="row">' + jar('#e8a23a', 0.34) + '<span><b class="t">Something of our own</b>Pick a spirit, what goes with it and a direction. Your crew works on it for ' + O.nights + ' nights while you serve.</span></div>'
-        + (can() ? '<button class="go" data-make' + (short > 0 ? ' aria-disabled="true"' : '') + '>Make a drink · ' + money(cost) + '</button>' + (short > 0 ? '<p>You are ' + money(short) + ' short.</p>' : '') : '<span class="needs"><i class="no">&#10007; ' + CONFIG.economy.upgrades.mixers.name + '</i></span><p>It is in Build.</p>') + '</div>');
+      out.push('<div class="box"><div class="row">' + jar('#e8a23a', 0.34) + '<span><b class="t">Create your own drink</b>Pick a spirit, some mix-ins and a flavor. Your crew needs ' + O.nights + ' nights to get it right.</span></div>'
+        + (can() ? '<button class="go" data-make' + (short > 0 ? ' aria-disabled="true"' : '') + '>Create a drink · ' + money(cost) + '</button>' + (short > 0 ? '<p>You\'re ' + money(short) + ' short.</p>' : '') : '<span class="needs"><i class="no">&#10007; ' + CONFIG.economy.upgrades.mixers.name + '</i></span><p>It\'s in Build.</p>') + '</div>');
     }
-    for (const h of houses()) { const d = l.d.find(o => o.id === s.layout.house[h]), T = R.totalOf(d), t = (d.sold | 0); if (d === fresh) continue; out.push('<h4>Pouring now</h4><div class="box"><div class="row"><i class="pic" style="width:44px;height:44px">' + drinkArt(CONFIG, d.id) + '</i><span><b class="t">' + esc(d.nm) + '</b>' + LINE[h] + (T ? ' · ' + T + ' of 40 · ' + called(d) : '') + '<br>' + t + ' sold so far.</span></div></div>'); }
-    out.push('<button data-view="book">The notebook<small>What goes with what, as far as you know.</small></button>');
+    for (const h of houses()) { const d = l.d.find(o => o.id === s.layout.house[h]), T = R.totalOf(d), t = (d.sold | 0); if (d === fresh) continue; out.push('<h4>On the menu now</h4><div class="box"><div class="row"><i class="pic" style="width:44px;height:44px">' + drinkArt(CONFIG, d.id) + '</i><span><b class="t">' + esc(d.nm) + '</b>' + LINE[h] + (T ? ' · ' + T + ' of 40 · ' + called(d) : '') + '<br>' + t + ' sold so far.</span></div></div>'); }
+    out.push('<button data-view="book">Your notebook<small>See what mixes well.</small></button>');
     return out.join('');
   }
   /* THE NOTEBOOK. A tick is a lift, a cross is a clash, a pencil dash is neither. A dot is a line you have not tried */
@@ -194,8 +194,8 @@ export function createLabpage(lent) {
     const l = L(), W = Object.keys(R.WAYS), sp = Object.keys(R.SPIRITS), pt = Object.keys(R.PARTNERS); let n = 0, all = 0;
     const cell = (a, b) => { all++; if (!R.knows(l, a, b)) return '<td class="q">·</td>'; n++; const v = R.lineSays(a, b); return '<td class="' + (v > 0 ? 'u' : v < 0 ? 'd' : '') + '" aria-label="' + (v > 0 ? 'goes well' : v < 0 ? 'clashes' : 'neither') + '">' + (v > 1 ? '✓✓' : v > 0 ? '✓' : v < 0 ? '✕' : '-') + '</td>'; };
     const table = (head, rows, cols, nmC) => '<h4>' + head + '</h4><div class="nb"><table><thead><tr><td style="border:0"></td>' + cols.map(c => '<th scope="col">' + nmC(c) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr><th scope="row">' + nm(r) + '</th>' + cols.map(c => cols === sp ? cell(c, r) : cell(r, c)).join('') + '</tr>').join('') + '</tbody></table></div>';
-    const t = table('Spirits and directions', sp, W, (w) => WAY[w]) + table('Partners and directions', pt, W, (w) => WAY[w]) + table('Partners and spirits', pt, sp, nm);
-    return '<button data-view="home">Back</button><div class="box"><b class="t">The notebook</b><p>' + (n ? n + ' of ' + all + ' lines so far. ' : 'Empty so far. ') + 'Every drink you finish writes down what was in it.</p><p>✓ goes well. ✓✓ is a natural. ✕ clashes. A dash is neither.</p></div>' + t;
+    const t = table('Spirits and flavors', sp, W, (w) => WAY[w]) + table('Mix-ins and flavors', pt, W, (w) => WAY[w]) + table('Mix-ins and spirits', pt, sp, nm);
+    return '<button data-view="home">Back</button><div class="box"><b class="t">Your notebook</b><p>' + (n ? n + ' of ' + all + ' found. ' : 'Nothing here yet. ') + 'Every drink you finish fills in more.</p><p>✓ good together. ✓✓ great together. ✕ they clash. A dash means neither.</p></div>' + t;
   }
   function render() {
     const f = el.querySelector('#ogName'), had = f && document.activeElement === f, at = had && f.selectionStart; if (f) typed = f.value;
@@ -203,7 +203,7 @@ export function createLabpage(lent) {
     const q = el.querySelector('#ogName'); if (q && had) { q.focus({ preventScroll: true }); try { q.setSelectionRange(at, at); } catch (e) {} }
   }
   /* a name we will not put up says so in one line, before it is sent. The rules ask again */
-  function nameSays(t, id) { const n = cleanName(t, CONFIG.prices.nameMax).trim(); return !n ? 'It needs a name.' : !nameOk(t) ? 'That one will not go on the board.' : R.nameTaken(S(), CONFIG, n, id) ? 'There is a drink called that already.' : ''; }
+  function nameSays(t, id) { const n = cleanName(t, CONFIG.prices.nameMax).trim(); return !n ? 'Give it a name first.' : !nameOk(t) ? 'You can\'t use that name. Try another.' : R.nameTaken(S(), CONFIG, n, id) ? 'There\'s already a drink called that.' : ''; }
   const refuse = (t) => { refused = t; render(); const f = el.querySelector('#ogName'); if (f) f.focus(); };
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.getAttribute('aria-disabled')) return; const q = b.dataset;
@@ -225,7 +225,7 @@ export function createLabpage(lent) {
   el.addEventListener('pointerdown', (e) => { if (e.target.id === 'ogName') e.stopPropagation(); });
 
   /* ---------------------------------------------------------------- making one: the empty glass up close, filling in its real proportions as you pick */
-  const STEPS = [['spirit', 'Spirit'], ['with', 'Partners'], ['way', 'Direction'], ['glass', 'Glass'], ['aim', 'Aim']];
+  const STEPS = [['spirit', 'Spirit'], ['with', 'Mix-ins'], ['way', 'Flavor'], ['glass', 'Glass'], ['aim', 'Aim']];
   let making = false, up = false, going = 0, step = 0, D = null, fill = 0;
   const fresh = () => ({ b: null, ids: [], t: null, g: 'tall', gl: false, r: null, a: null });
   const why = () => R.whyNot(S(), CONFIG, D.b, D.t, D.ids, D.g, D.r, D.a);
@@ -233,7 +233,7 @@ export function createLabpage(lent) {
   function open() { if (making) return; D = D || fresh(); if (!S().built.cocktails) D.g = 'tall'; step = 0; making = true; going = 0; draw(); lent.closeShop(); }
   function shut(done) { making = false; going = 1; if (done) D = null; setTimeout(() => lent.openShop(), lent.calm() ? 60 : 420); }
   const parts = () => D && D.b ? R.recipeOf({ b: D.b, i: D.ids, d: [] }) : null;
-  const SAY = { spirit: 'Pick a spirit.', partner: 'Pick what goes with it.', way: 'Pick a direction.', glass: 'Pick a glass.', garnish: 'Pick a garnish.', aim: 'Pick what to aim for.', long: 'With no cocktail station it is a long drink. Add a juice or a soft drink.', many: 'That is too many.', busy: 'One at a time.', mixers: 'It needs the mixers.' };
+  const SAY = { spirit: 'Pick a spirit.', partner: 'Pick a mix-in.', way: 'Pick a flavor.', glass: 'Pick a glass.', garnish: 'Pick a garnish.', aim: 'Pick what to aim for.', long: 'No cocktail station yet. Add a juice or a soft drink.', many: 'That\'s too many.', busy: 'One at a time.', mixers: 'You need the Mixers first.' };
   const doneStep = (k) => [!!D.b, D.ids.length > 0, !!D.t, !!D.r && (D.gl || !S().built.cocktails), !!D.a][k];
   function crewSays() {
     if (!D.b || !D.t || !D.ids.length) return '';
@@ -242,23 +242,23 @@ export function createLabpage(lent) {
   }
   function draw() {
     const c = S().built.cocktails, n = D.ids.length + 1, cost = R.costOf(CONFIG, S().chapter), r = parts(), cl = r && D.ids.length && R.classicOf(CONFIG, r.map(q => q[0]));
-    $('mkT').querySelector('b').textContent = D.b ? (D.t ? WAY[D.t] + ' ' + low(D.b) : nm(D.b)) : 'Something of our own';
+    $('mkT').querySelector('b').textContent = D.b ? (D.t ? WAY[D.t] + ' ' + low(D.b) : nm(D.b)) : 'Create your own drink';
     $('mkT').querySelector('span').textContent = r ? recipeLine(r) + (n > 1 ? ' · ' + HARD[n] : '') : 'Pick a spirit to start.';
     $('mkS').innerHTML = STEPS.map(([, t], i) => '<button data-step="' + i + '" class="' + (i === step ? 'on ' : '') + (doneStep(i) ? 'done' : '') + '" aria-pressed="' + (i === step) + '">' + t + '</button>').join('');
     let k = 0; const pick = (attr, art, t, on, off, more = '') => '<button ' + attr + ' class="' + (on ? 'on' : '') + '" aria-pressed="' + !!on + '"' + (off ? ' aria-disabled="true"' : '') + '>' + (++k < 10 ? '<kbd>' + k + '</kbd>' : '') + art + '<span>' + t + '</span>' + more + '</button>';
     const mark = (a, b) => { if (!R.knows(L(), a, b)) return ''; const v = R.lineSays(a, b); return '<i class="mark ' + (v > 0 ? 'u' : v < 0 ? 'd' : '') + '" aria-label="' + (v > 0 ? 'goes well' : v < 0 ? 'clashes' : 'neither') + '">' + (v > 1 ? '✓✓' : v > 0 ? '✓' : v < 0 ? '✕' : '-') + '</i>'; };
     let h = '';
     if (step === 0) h = Object.keys(R.SPIRITS).map(i => pick('data-b="' + i + '"', ingArt(CONFIG, i), nm(i), D.b === i)).join('');
-    else if (step === 1) h = '<p>' + (c ? 'One to three partners.' : 'One or two partners. One is a juice or a soft drink.') + '</p>' + Object.keys(R.PARTNERS).map(i => pick('data-i="' + i + '"', ingArt(CONFIG, i), nm(i), D.ids.includes(i), !D.ids.includes(i) && D.ids.length >= maxP(), D.b ? mark(D.b, i) : '')).join('');
-    else if (step === 2) h = Object.keys(R.WAYS).map(i => pick('data-t="' + i + '"', WAY_ART[i], WAY[i], D.t === i, false, D.b ? mark(D.b, i) : '')).join('') + (D.t ? '<p>' + 'Who loves it: ' + R.WAYS[D.t][0].map(x => lent.KIND_WORD[x]).join(' and ') + '.</p>' : '');
+    else if (step === 1) h = '<p>' + (c ? 'Pick one to three.' : 'Pick one or two. One has to be a juice or a soft drink.') + '</p>' + Object.keys(R.PARTNERS).map(i => pick('data-i="' + i + '"', ingArt(CONFIG, i), nm(i), D.ids.includes(i), !D.ids.includes(i) && D.ids.length >= maxP(), D.b ? mark(D.b, i) : '')).join('');
+    else if (step === 2) h = Object.keys(R.WAYS).map(i => pick('data-t="' + i + '"', WAY_ART[i], WAY[i], D.t === i, false, D.b ? mark(D.b, i) : '')).join('') + (D.t ? '<p>' + 'Loved by ' + R.WAYS[D.t][0].map(x => lent.KIND_WORD[x]).join(' and ') + '.</p>' : '');
     else if (step === 3) {
       const M = menuOf(CONFIG, S().layout), rack = glassFor(CONFIG, { kind: 'cocktail', glass: D.g }), sh = lines.filter(l => CONFIG.menu.lines[l] === (c ? 'shaker' : 'rail') && lineOpen(CONFIG, S().built, l)).map(l => CONFIG.drinks[M[l]]).filter(d => d && !d.own && glassFor(CONFIG, d) === rack);
-      h = (c ? '<h5>The glass</h5>' + R.GLASSES.map(g => pick('data-g="' + g + '"', GLASS[g][1], GLASS[g][0], D.gl && D.g === g)).join('') : '<p>The rail pours into a tall glass.</p>') + ((D.gl || !c) && sh.length ? '<p class="warn">Shares ' + rackSize(CONFIG, S().built, rack, S().glassBuy) + ' glasses with the ' + sh.map(d => d.name).join(' and the ') + '.</p>' : '') + '<h5>The garnish</h5>' + Object.keys(R.GARNISH).map(g => pick('data-r="' + g + '"', trimArt(g), TRIM[g][0], D.r === g)).join('');
-    } else h = '<p>Ideas lean the way you aim.</p>' + R.STATS.map(a => pick('data-a="' + a + '" style="--c:' + STAT[a][1] + '"', '<span style="color:' + STAT[a][1] + '">' + STAT[a][2] + '</span>', STAT[a][0], D.a === a)).join('') + '<p>Hettie wants comfort. Barnaby wants his money\'s worth. Odette wants beauty. Iggy wants a surprise.</p>';
+      h = (c ? '<h5>The glass</h5>' + R.GLASSES.map(g => pick('data-g="' + g + '"', GLASS[g][1], GLASS[g][0], D.gl && D.g === g)).join('') : '<p>Rail drinks come in a tall glass.</p>') + ((D.gl || !c) && sh.length ? '<p class="warn">Shares ' + rackSize(CONFIG, S().built, rack, S().glassBuy) + ' glasses with the ' + sh.map(d => d.name).join(' and the ') + '.</p>' : '') + '<h5>The garnish</h5>' + Object.keys(R.GARNISH).map(g => pick('data-r="' + g + '"', trimArt(g), TRIM[g][0], D.r === g)).join('');
+    } else h = '<p>Pick one. Your crew will push it the most.</p>' + R.STATS.map(a => pick('data-a="' + a + '" style="--c:' + STAT[a][1] + '"', '<span style="color:' + STAT[a][1] + '">' + STAT[a][2] + '</span>', STAT[a][0], D.a === a)).join('') + '<p>Hettie wants comfort. Barnaby wants his money\'s worth. Odette wants beauty. Iggy wants a surprise.</p>';
     const top = $('mkB').scrollTop, same = $('mkB').dataset.s === String(step); $('mkB').innerHTML = h; $('mkB').dataset.s = step; $('mkB').scrollTop = same ? top : 0;
     const w = why(), last = !w || w === 'cash', go = $('mkF').querySelector('button');
-    $('mkF').querySelector('span').innerHTML = crewSays() + (cl ? 'That is ' + an(CONFIG.drinks[cl].name) + ' by another name.' : last ? w === 'cash' ? 'You are ' + money(cost - cashNow(S())) + ' short.' : O.nights + ' nights of work.' : SAY[w] || '');
-    go.textContent = last ? 'Start work · ' + money(cost) : 'Next'; go.dataset.do = last ? 'start' : 'next'; if (w === 'cash') go.setAttribute('aria-disabled', 'true'); else go.removeAttribute('aria-disabled');
+    $('mkF').querySelector('span').innerHTML = crewSays() + (cl ? 'That\'s just ' + an(CONFIG.drinks[cl].name) + '.' : last ? w === 'cash' ? 'You\'re ' + money(cost - cashNow(S())) + ' short.' : O.nights + ' nights to make.' : SAY[w] || '');
+    go.textContent = last ? 'Make it · ' + money(cost) : 'Next'; go.dataset.do = last ? 'start' : 'next'; if (w === 'cash') go.setAttribute('aria-disabled', 'true'); else go.removeAttribute('aria-disabled');
   }
   mk.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.getAttribute('aria-disabled') || !making) return; const q = b.dataset;
@@ -304,11 +304,11 @@ export function createLabpage(lent) {
   function cards(r) {
     const c = r.lab && r.lab.cards, d = c && L().d.find(o => o.id === c.id); if (!d) return null;
     const T = c.c.reduce((a, b) => a + b, 0), y = S().lc && S().lc.y || [[], [], [], []], st = S().lc && S().lc.st || [0, 0, 0, 0], first = L().d.filter(o => o.c).length === 1, row = R.rowOf(CONFIG, d), hype = R.hypeOf(CONFIG, d, r.no + 1) > 0;
-    const say = first && T < 26 ? 'A first drink, and people finished it. Everybody starts somewhere.' : T < 20 ? 'A quiet one. The next will know more.' : T < 26 ? 'People will remember it.' : T < 31 ? 'That is a proper good drink.' : T < 36 ? 'They are writing about it.' : 'They have run out of words.';
+    const say = first && T < 26 ? 'Your first drink! People finished it. That\'s a start.' : T < 20 ? 'Not a hit. You\'ll know more next time.' : T < 26 ? 'Pretty good. People liked it.' : T < 31 ? 'That\'s a really good drink.' : T < 36 ? 'The critics love it!' : 'A masterpiece! They\'re speechless.';
     const box = document.createElement('div'); box.id = 'resCards';
-    box.innerHTML = '<h4>The critics on ' + esc(d.nm) + '</h4><div class="four">' + c.c.map((n, i) => { const C = critic(i), care = R.CRITICS[i][1], best = [0, 1, 2, 3].sort((a, b) => care[b] - care[a])[0], reason = 'Cares most for ' + STAT[R.STATS[best]][0] + '. Yours was ' + (st[best] >= 7 ? 'strong' : st[best] >= 4.5 ? 'fair' : 'thin') + '. ' + y[i].map(k => WHY[k]).join(' ');
+    box.innerHTML = '<h4>The critics on ' + esc(d.nm) + '</h4><div class="four">' + c.c.map((n, i) => { const C = critic(i), care = R.CRITICS[i][1], best = [0, 1, 2, 3].sort((a, b) => care[b] - care[a])[0], reason = 'Cares most about ' + STAT[R.STATS[best]][0] + '. Yours was ' + (st[best] >= 7 ? 'strong' : st[best] >= 4.5 ? 'okay' : 'weak') + '. ' + y[i].map(k => WHY[k]).join(' ');
       return '<button data-c="' + i + '" aria-label="' + C.name + ', ' + C.paper + ': ' + n + ' of 10. ' + C.says[band(n)][(+d.id.slice(1) + i) % 3] + '"><span class="in"><span class="k"></span><span class="f"><span class="h"><svg viewBox="0 0 48 48" aria-hidden="true">' + C.art + '</svg><span>' + C.name + '<small>' + C.paper + '</small></span><em>' + n + '</em></span><span class="q">' + C.says[band(n)][(+d.id.slice(1) + i) % 3] + '</span><span class="y" hidden>' + reason + '</span></span></span></button>'; }).join('')
-      + '</div><p class="sum">' + T + ' of 40. ' + say + '<small>It lists at ' + money(row.price) + ' from tomorrow.' + (hype ? ' Some will ask for it by name.' : '') + ' Tap a card to see why.</small></p>';
+      + '</div><p class="sum">' + T + ' of 40. ' + say + '<small>The listed price is ' + money(row.price) + ' from tomorrow.' + (hype ? ' Some guests will ask for it by name.' : '') + ' Tap a card to see why.</small></p>';
     box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !b.classList.contains('up')) return; const a = b.querySelector('.q'), w = b.querySelector('.y'); w.hidden = !w.hidden; a.hidden = !w.hidden; });
     return box;
   }

@@ -3,9 +3,9 @@
  *
  * `cast.js` comes with it, so by the time anybody can be let in, every stranger has their own face (nobody is ever seen as somebody else first).
  * `castArt(id)` is the one place that asks who a stranger is, and `createTroupe` the one place that draws them. */
-import { command, tableService, bellFor, canBell, jobFor, covers, wageOf } from './sim.js?v=118';
+import { command, tableService, bellFor, canBell, jobFor, covers, wageOf } from './sim.js?v=119';
 import { late } from './late.js?v=3';
-const CAST = await late('./cast.js?v=23');
+const CAST = await late('./cast.js?v=24');
 
 /* WHO ONE OF THE CAST IS (`cast.js` `castOf`): { name, look, wear, people, icon, about }, or null */
 export const castArt = (id) => CAST.castOf(id);
@@ -165,7 +165,7 @@ export function createCrew(lent) {
     for (const [r, f] of faces) if (!live.has(r)) { f.b.remove(); faces.delete(r); if (open === r) close(); }
     const can = canBell(S, ctx), next = can && S.bells.length < CONFIG.share.bells ? bellFor(S, ctx) : null, q = S.bells.length;
     bell.style.display = can ? '' : 'none'; if (bell.disabled !== !next) bell.disabled = !next;
-    const say = next ? 'Ring the bell. ' + next.name + ' goes to the next free hire' : 'The bell. Nobody is waiting on you'; if (bell.getAttribute('aria-label') !== say) bell.setAttribute('aria-label', say);
+    const say = next ? 'Ring the bell. ' + next.name + ' goes to the next free hire' : 'The bell. Nobody\'s waiting on you'; if (bell.getAttribute('aria-label') !== say) bell.setAttribute('aria-label', say);
     const num = bell.querySelector('i'), nt = q ? String(q) : ''; if (num.textContent !== nt) num.textContent = nt;
     if (open) paint();
   }
