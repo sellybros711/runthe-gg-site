@@ -1,6 +1,6 @@
 /* Run The Pub: THE NEVER-OUT, the brass lantern a nationally recognized drink brings home. Drawing only. A pub without one never loads it. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { K, W, Zof, Prop, WOOD, polished, glowing, glow, spill } from './room.js?v=122';
+import { K, W, Zof, Prop, WOOD, polished, glowing, glow, spill } from './room.js?v=123';
 
 const BR = 0xd9a23c, GD = 0xffd070, DK = 0x8a5f1e, IRON = 0x3a3430, TAU = Math.PI * 2;
 /* how far along the back bar it hangs, from the near end to the far one: between two of the regulars' keepsakes */

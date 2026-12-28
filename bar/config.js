@@ -184,7 +184,7 @@ export const CONFIG = Object.freeze({
     /* how much a price over the listed one puts off those who ask by name: 0 not at all, 1 as it does everyone else (WHY.md) */
     priceCools: 1,
     /* WORD GETS AROUND (WHY.md). A rung: [the critics' total, sold, poured perfect by you, nights poured, no critic under, named every so many nights] */
-    fame: { rungs: [[20, 30, 5, 3, 0, 1], [25, 120, 15, 7, 0, 1], [29, 260, 30, 14, 6, 7], [33, 420, 50, 21, 6, 28]], call: [0, 0.02, 0.03, 0.04, 0.06], price: [[12, 9], [12, 9], [12, 9], [13, 10], [13, 10]], most: 0.12, ease: [21, 7, 0.01, 0.5] },
+    fame: { rungs: [[20, 30, 5, 3, 0, 1], [25, 120, 15, 7, 0, 1], [29, 260, 30, 14, 6, 7], [36, 420, 50, 21, 6, 28]], call: [0, 0.02, 0.03, 0.04, 0.06], price: [[12, 9], [12, 9], [12, 9], [13, 10], [13, 10]], most: 0.12, ease: [21, 7, 0.01, 0.5] },
   },
   happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
 
@@ -836,8 +836,8 @@ export const CONFIG = Object.freeze({
     bottom: { trousers: { name: 'Black trousers', cost: 0, color: '#22252b', cut: 0 }, jeans: { name: 'Blue jeans', cost: 0, color: '#2f4f7f', cut: 1 }, chinos: { name: 'Tan chinos', cost: 0, color: '#a88a5a', cut: 0 },
       shorts: { name: 'Shorts', cost: 0, color: '#4a5a44', cut: 2 }, skirt: { name: 'Black skirt', cost: 0, color: '#22252b', cut: 3 },
       rust: { name: 'Rust trousers', gift: 1, cost: 0, color: '#a0522d', cut: 0 }, forest: { name: 'Forest jeans', gift: 1, cost: 0, color: '#2e5a41', cut: 1 }, plum: { name: 'Plum trousers', gift: 1, cost: 0, color: '#643058', cut: 0 } },
-    shoes: { trainers: { name: 'White trainers', cost: 0, color: '#e8e4dc', kind: 0 }, black: { name: 'Black trainers', cost: 0, color: '#1a1a1a', kind: 0 }, boots: { name: 'Brown boots', cost: 0, color: '#5a3a22', kind: 1 }, smart: { name: 'Smart shoes', cost: 0, color: '#1a1a1a', kind: 2 },
-      cherry: { name: 'Cherry trainers', gift: 1, cost: 0, color: '#c4303a', kind: 0 }, oxblood: { name: 'Oxblood boots', gift: 1, cost: 0, color: '#7a2a2a', kind: 1 }, sand: { name: 'Sand smart shoes', gift: 1, cost: 0, color: '#c79a62', kind: 2 } },
+    shoes: { trainers: { name: 'White sneakers', cost: 0, color: '#e8e4dc', kind: 0 }, black: { name: 'Black sneakers', cost: 0, color: '#1a1a1a', kind: 0 }, boots: { name: 'Brown boots', cost: 0, color: '#5a3a22', kind: 1 }, smart: { name: 'Smart shoes', cost: 0, color: '#1a1a1a', kind: 2 },
+      cherry: { name: 'Cherry sneakers', gift: 1, cost: 0, color: '#c4303a', kind: 0 }, oxblood: { name: 'Oxblood boots', gift: 1, cost: 0, color: '#7a2a2a', kind: 1 }, sand: { name: 'Sand smart shoes', gift: 1, cost: 0, color: '#c79a62', kind: 2 } },
     apron: { black: { name: 'Black apron', cost: 0, color: '#1b1b1b' }, none: { name: 'No apron', cost: 0 }, green: { name: 'Green apron', cost: 90, color: '#1f4a2f' },
       leather: { name: 'Leather apron', cost: 220, color: '#6a3f22' }, white: { name: 'Big night whites', cost: 0, unlock: 'bigNight', color: '#f0ece0' },
       barn: { name: 'Barn red apron', gift: 1, cost: 0, color: '#96302b' }, indigo: { name: 'Indigo apron', gift: 1, cost: 0, color: '#34508c' }, mustard: { name: 'Mustard apron', gift: 1, cost: 0, color: '#c9912b' }, copper: { name: 'Copper apron', gift: 1, cost: 0, color: '#b0623a' } },
