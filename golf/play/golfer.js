@@ -72,7 +72,7 @@
     one('idle',0); for(const [st,of] of [[4,0],[4,2],[2,1]]) for(const part of ['back','down','thru','idle']) for(let i=of;i<C[part];i+=st) if(part!=='idle'||i) one(part,i);
     for(const part of ['down','thru','back']) if(!out.some(q=>q[0]===part&&q[1]===C[part]-1)) one(part,C[part]-1);
     return out; }
-  function actList(name){ const out=[]; for(let i=0;i<ACT_N;i++) out.push([name,i,'walk',actPose(ACT[name],i/(ACT_N-1))]); return out; }
+  function actList(name){ const out=[], one=i=>out.push([name,i,'walk',actPose(ACT[name],i/(ACT_N-1))]); for(const [st,of] of [[4,0],[4,2],[2,1]]) for(let i=of;i<ACT_N;i+=st) one(i); return out; }
 
   /* THE FRAMES. want(key, look, aim, move, iron) asks for a set; get(key) is the set so far. A set is {frames:{part:[]}, need, have, K}. */
   const sets=new Map(), Q=[]; let wk=null, wkState=0, fly=0, onReady=null;
@@ -84,6 +84,8 @@
     const jobs=L.map(q=>({s,part:q[0],i:q[1],args:[look,aim,q[2],q[3],o]}));
     // the address first, then the rest: he can stand there while his swing is still being drawn
     if(front) Q.unshift(...jobs); else Q.push(...jobs); pump(); return s; }
+  // it is wanted now: what is left of a set goes to the head of the line
+  function rush(s){ if(!s||s.have>=s.need) return; const a=[], b=[]; for(const j of Q) (j.s===s?a:b).push(j); Q.length=0; Q.push(...a,...b); pump(); }
   function put(j,f){ if(j.s.gone){ if(f.img.close) f.img.close(); return; } (j.s.frames[j.part]=j.s.frames[j.part]||[])[j.i]=f; j.s.have++; if(onReady) onReady(j.s); }
   function pageDraw(j){ try{ const f=RTT_G3D.swing(...j.args); put(j,{img:f.cv,ball:f.ball,foot:f.foot,head:f.head,fig:f.fig,W:f.W,H:f.H}); }catch(e){ j.s.have++; j.s.bad=String(e&&e.message||e); } }
   const idle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:120}):f=>setTimeout(()=>f({timeRemaining:()=>9}),16);
@@ -106,5 +108,5 @@
   // the frame for a part at t 0 to 1, or the nearest drawn one, never nothing once the address is drawn
   function at(s,part,t){ if(!s) return null; const L=s.frames[part]; if(L&&L.length){ const n=(ACT[part]?ACT_N:L.length)-1, i=Math.max(0,Math.min(n,Math.round(t*n))); for(let d=0;d<=n;d++){ if(L[i-d]) return L[i-d]; if(L[i+d]) return L[i+d]; } }
     const I=s.frames.idle; return I&&I.find(Boolean)||null; }
-  window.RTT_PLAY_GOLFER={ want, at, MOVES, COUNT, SECS, ACT, list, actList, pose, state:()=>({wk:wkState,left:Q.length+jobsOut.size}), drop:()=>{ sets.clear(); Q.length=0; }, stop:()=>{ Q.length=0; try{ wk&&wk.terminate(); }catch(e){} wk=null; wkState=0; bootWait=true; fly=0; jobsOut.clear(); sets.clear(); } };
+  window.RTT_PLAY_GOLFER={ want, at, rush, MOVES, COUNT, SECS, ACT, list, actList, pose, state:()=>({wk:wkState,left:Q.length+jobsOut.size}), drop:()=>{ sets.clear(); Q.length=0; }, stop:()=>{ Q.length=0; try{ wk&&wk.terminate(); }catch(e){} wk=null; wkState=0; bootWait=true; fly=0; jobsOut.clear(); sets.clear(); } };
 })();
