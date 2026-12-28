@@ -122,7 +122,7 @@
       if(clip){ path=path.slice(0,clip); const p=path[clip-1], n=Math.max(12,Math.round(Math.sqrt(Math.max(.5,p[2]-C.h(p[0],p[1]))/4.6)*60)), gx=p[0]+(R.rng()-.5)*5, gy=p[1]-1-R.rng()*3; for(let i=1;i<=n;i++){ const u=i/n; path.push([lerp(p[0],gx,u),lerp(p[1],gy,u),lerp(p[2],C.h(gx,gy),u*u)]); } nf=path.length; const e=C.open(gx,gy); const m=C.mat(e[0],e[1]); for(let i=1;i<=14;i++) path.push([lerp(gx,e[0],ease(i/14)),lerp(gy,e[1],ease(i/14)),C.h(lerp(gx,e[0],ease(i/14)),lerp(gy,e[1],ease(i/14)))+Math.sin(i/14*3.14)*.25]); end={x:e[0],y:e[1],lie:m==='water'?'rough':m}; hits=[[0,'trees']]; }
       else { nf=path.length; const m=C.mat(S0.lx,S0.ly); if(m==='water'||m==='sand'){ end={x:S0.lx,y:S0.ly,lie:m}; hits=[[0,m]]; } else { const r=Z.run(C,S0.lx,S0.ly,Math.atan2(S0.lx-st.x,S0.ly-st.y),S0.roll,{apex:P.apex}); path=path.concat(r.tr); end=r; hits=r.hits; } if(end.lie==='water') nf=Math.min(nf,path.length); }
       snd(st.lie==='sand'?'sand':R.sel.club<3?'wood':'iron'); hum(S0.pure?[12,30,18]:12); burst(from,P); }
-    R.fl={from,path,nf,end,clip,hits,S:S0,at:now(),wait:P.putt?0:.035,i:0,done:0,hitN:0}; R.mode='fly'; R.anim=R.thruA={part:'thru',t:0,at:now()+(P.putt?0:.035)}; R.gripAt=now(); R.camF={e:R.cam.e.slice(),l:R.cam.l.slice(),f:R.cam.f,sx:R.cam.sx,sy:R.cam.sy}; if(!P.putt&&!clip) call(S0.pure?['Pure','','gold']:S0.good?null:[S0.early?'Early':'Late',S0.r<0?'It leaks left':'It leaks right','down'],S0.pure?.7:1.0); ui(); }
+    R.fl={from,far:Math.hypot(end.x-C.pin[0],end.y-C.pin[1])>30,path,nf,end,clip,hits,S:S0,at:now(),wait:P.putt?0:.035,i:0,done:0,hitN:0}; R.mode='fly'; R.anim=R.thruA={part:'thru',t:0,at:now()+(P.putt?0:.035)}; R.gripAt=now(); R.camF={e:R.cam.e.slice(),l:R.cam.l.slice(),f:R.cam.f,sx:R.cam.sx,sy:R.cam.sy}; if(!P.putt&&!clip) call(S0.pure?['Pure','','gold']:S0.good?null:[S0.early?'Early':'Late',S0.r<0?'It leaks left':'It leaks right','down'],S0.pure?.7:1.0); ui(); }
 
   /* the ball comes to rest: where is it, what does he say, whose shot is it */
   function rest(){ const f=R.fl, e=f.end, C=R.C, P=R.P, pin=C.pin, st0=f.from, wasPutt=P.putt; R.mode='rest'; let D=Math.hypot(e.x-pin[0],e.y-pin[1]);
@@ -177,7 +177,7 @@
     const C0=R.cam; if(!C0||R.snap){ R.snap=0; R.cam={e:c.e.slice(),l:c.l.slice(),up:c.up.slice(),f:c.f,sx:c.sx||0,sy:c.sy||0,top:c.top?1:0}; }
     else { const q=1-Math.exp(-k*dt); C0.e=lerp3(C0.e,c.e,q); C0.l=lerp3(C0.l,c.l,q); C0.f=lerp(C0.f,c.f,q); C0.sx=lerp(C0.sx,c.sx||0,q); C0.sy=lerp(C0.sy,c.sy||0,q);
       // up to the top view and down again he only tips forward or back. up follows the way it is looking.
-      const dx=C0.l[0]-C0.e[0], dy=C0.l[1]-C0.e[1], dz=C0.l[2]-C0.e[2], hz=Math.hypot(dx,dy), steep=clamp(-dz/Math.hypot(hz,dz,1e-6),0,1), wantTop=c.top?1:0, a=c.top?Math.atan2(c.up[0],c.up[1]):R.P?R.P.dir:0; C0.up=steep>.9?[Math.sin(a)*(steep-.9)*10,Math.cos(a)*(steep-.9)*10,(1-steep)*10]:[0,0,1]; C0.top=steep>.965&&wantTop?1:0; }
+      const dx=C0.l[0]-C0.e[0], dy=C0.l[1]-C0.e[1], dz=C0.l[2]-C0.e[2], hz=Math.hypot(dx,dy), steep=clamp(-dz/Math.hypot(hz,dz,1e-6),0,1), wantTop=c.top?1:0, a=c.top?Math.atan2(c.up[0],c.up[1]):R.P?R.P.dir:0; C0.up=steep>.9?[Math.sin(a)*(steep-.9)*10,Math.cos(a)*(steep-.9)*10,(1-steep)*10]:[0,0,1]; C0.top=steep>.965&&wantTop?1:0; C0.steep=sm(.16,.5,steep); }
     if(R.shake>0){ R.shake=Math.max(0,R.shake-dt*4); }
     R.V.aim(R.cam); }
 
@@ -203,7 +203,7 @@
     if(r.held){ const h=t-r.heldAt; r.needle=needleAt(h); const p=passes(h); if(p!==r.lastPass){ r.lastPass=p; } meter(goldNow(h)); if(h>9){ drop(); } }
     if(r.mode==='swing'&&t>=r.impactAt) impact();
     if(!R) return;
-    if(r.fl&&r.mode==='fly'&&t-r.fl.at>r.fl.wait){ const F=r.fl, sp=60*(r.P.putt?1.15:1)*(r.quick?2.4:1)*(r.fast?6:1), was=F.i; F.i=Math.min(F.path.length-1,F.i+dt*sp);
+    if(r.fl&&r.mode==='fly'&&t-r.fl.at>r.fl.wait){ const F=r.fl, sp=60*(r.P.putt?1.15:F.i>F.nf+50&&F.far?1.7:1)*(r.quick?2.4:1)*(r.fast?6:1), was=F.i; F.i=Math.min(F.path.length-1,F.i+dt*sp);
       if(!r.P.putt){ while(F.hitN<F.hits.length&&F.i>=F.nf-1+F.hits[F.hitN][0]){ const h=F.hits[F.hitN], p=F.path[Math.min(F.path.length-1,F.nf-1+h[0])]; landed(p[0],p[1],h[1],F.hitN?.4:1); F.hitN++; } if(F.clip&&was<F.clip&&F.i>=F.clip){ const p=F.path[F.clip-1]; spray(p[0],p[1],p[2],40,r.V.K.puff.concat(['#2f6f4d']),{s:2,up:1.6,r:.16,life:1.2}); snd('tree'); hum(20); call(['Tree','','down'],.9); } }
       else if(F.end.lip&&!F.lipped){ const p=ballAt(F.i); if(Math.hypot(p[0]-r.C.pin[0],p[1]-r.C.pin[1])<.13){ F.lipped=1; snd('lip'); hum(10); } }
       if(F.i>=F.path.length-1){ if(F.end.lie==='hole'&&!F.sink){ F.sink=t; snd('lip'); } F.done+=dt*(r.fast?8:1); if(F.done>(F.end.lie==='hole'?.42:F.end.lie==='water'?.9:.55)) rest(); } }
@@ -225,7 +225,7 @@
     const zn=!F&&!r.act&&(r.mode==='ready'||r.mode==='swing')?{x:P.tx,y:P.ty,dir:P.dir,aL:P.aL,aR:P.aR,bS:P.bS,bL:P.bL,a:(r.mode==='swing'?.5:1)*(r.view==='aim'?1:P.putt?.95:.85),col:r.block||r.end.lie==='water'?'#ff8f6e':'#F1D04A'}:F&&!P.putt&&F.i>F.nf*.45&&!r.act?{x:P.tx,y:P.ty,dir:P.dir,aL:P.aL,aR:P.aR,bS:P.bS,bL:P.bL,a:.6*sm(.45,.7,F.i/F.nf)*(1-sm(0,50,F.i-F.nf)),col:'#F1D04A'}:null;
     let tr=null; if(F&&!r.act){ const n=Math.floor(F.i), step=P.putt?2:Math.max(1,Math.floor(F.path.length/110)), a=[]; for(let i=P.putt?Math.max(0,n-70):0;i<=n;i+=step) a.push([F.path[i][0],F.path[i][1],F.path[i][2]+.04]); const b=ballAt(F.i); a.push([b[0],b[1],b[2]+.04]); const g=F.S.pure, bad=!F.S.good; tr={pts:a,col:g?[1,.86,.36]:bad?[1,.62,.50]:[.80,.93,1],glow:g?[1,.72,.16]:bad?[.95,.35,.25]:[.45,.72,1],a:P.putt?.5:1-.92*sm(12,75,F.i-F.nf)}; }
     const g=P.putt&&!r.act&&(!F||r.mode==='fly')?{x:(st.x+C.pin[0])/2,y:(st.y+C.pin[1])/2,r:Math.max(4.6,Math.hypot(C.pin[0]-st.x,C.pin[1]-st.y)/2+3),a:F?.35:1,dir:r.B.toPin(F?F.from:st),ox:st.x,oy:st.y}:null;
-    const lift=0; r.V.draw({t,top,zone:zn,grid:g,ball,rip:r.rip?{x:r.rip.x,y:r.rip.y,t:t-r.rip.at,a:clamp(1.6-(t-r.rip.at)*.7,0,1)}:null,flag:(r.hideFlag&&r.act)||(P.putt&&!r.act)?r.flagA:1,tracer:tr,arc,pts,fig,snow:top?0:1,near:r.act?Math.hypot(r.cam.e[0]-r.act.x,r.cam.e[1]-r.act.y)+1:F?clamp(ball?Math.hypot(r.cam.e[0]-ball.x,r.cam.e[1]-ball.y)-1:12,6,26):Math.hypot(r.cam.e[0]-st.x,r.cam.e[1]-st.y)+4}); }
+    const lift=0; r.V.draw({t,top,steep:r.cam.steep||0,zone:zn,grid:g,ball,rip:r.rip?{x:r.rip.x,y:r.rip.y,t:t-r.rip.at,a:clamp(1.6-(t-r.rip.at)*.7,0,1)}:null,flag:(r.hideFlag&&r.act)||(P.putt&&!r.act)?r.flagA:1,tracer:tr,arc,pts,fig,snow:top?0:1,near:r.act?Math.hypot(r.cam.e[0]-r.act.x,r.cam.e[1]-r.act.y)+1:F?clamp(ball?Math.hypot(r.cam.e[0]-ball.x,r.cam.e[1]-ball.y)-1:12,6,26):Math.hypot(r.cam.e[0]-st.x,r.cam.e[1]-st.y)+4}); }
 
   /* ================================================================ THE LINES DRAWN OVER IT, at the screen's own sharpness */
   function size(){ const r=R, w=innerWidth, h=innerHeight, d=Math.min(3,window.devicePixelRatio||1); r.V.size(w,h,Math.min(1,(w>=900?.80:1)*r.scale)); if(r.ov.width!==Math.round(w*d)||r.ov.height!==Math.round(h*d)){ r.ov.width=Math.round(w*d); r.ov.height=Math.round(h*d); } r.d=d; }
@@ -411,5 +411,5 @@ body.rp-on{overflow:hidden;overscroll-behavior:none;touch-action:none}
 
   window.RTT_PLAY={ start, stop, exit, brain, me, on:()=>!!R,
     // for golf/check-playtest.mjs and the stills: look at the round, put the ball somewhere, swing without a thumb
-    test:{ get R(){ return R; }, place(x,y,lie,n){ R.st={x,y,lie:lie||R.C.mat(x,y)}; if(n!=null) R.strokes=n; R.timers=[]; R.pop.innerHTML=''; R.root.classList.remove('rp-introing'); R.dip.classList.remove('on'); R.fl=null; R.act=null; R.cardUp=0; setup(); R.snap=1; }, view:setView, swing(u){ R.held=true; R.heldAt=now()-1; R.anim={part:'back',t:1,at:now()-1}; fire(u==null?0:u); }, replan, press, release, skip(){ if(R.mode==='intro') R.introT=-99; } } };
+    test:{ get R(){ return R; }, place(x,y,lie,n){ R.st={x,y,lie:lie||R.C.mat(x,y)}; if(n!=null) R.strokes=n; R.timers=[]; R.pop.innerHTML=''; R.root.classList.remove('rp-introing'); R.dip.classList.remove('on'); R.fl=null; R.act=null; R.cardUp=0; setup(); R.snap=1; }, view:setView, swing(u){ R.held=true; R.heldAt=now()-1; R.anim={part:'back',t:1,at:now()-1}; fire(u==null?0:u); }, replan, press, release, skip(){ if(R.mode==='intro') R.introT=-99; }, intro } };
 })();

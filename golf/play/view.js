@@ -164,7 +164,7 @@ void main(){vec3 r=normalize(X*(u.x-SH.x)*F.x+Y*(u.y-SH.y)*F.y+Z);float el=asin(
 
     /* one frame. s: {t, top, zone, grid, ball, rip, flag, tracer, parts, fig} */
     function draw(s){ if(!H||!atlasOk||gl.isContextLost()) return false; const C=H.C, m=cam.M, top=s.top||0; gl.viewport(0,0,W,Hh); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); { const r=hx(K.rough[0]); gl.clearColor(r[0]*.93,r[1]*.95,r[2]*1.04,1); } gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
-      const FD=[150,820];
+      const hi=s.steep||0, FD=[150+hi*4000,820+hi*9000];   // looking down there is no far off, so no haze: the way up to the map stays clear
       // ground
       { const {p,U,A}=pG; gl.useProgram(p); bind(H.vb,A,[['p',3,0],['n',3,3]],6); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,H.ib); gl.uniformMatrix4fv(U.M,false,m); gl.uniform3fv(U.E,cam.e); [['S',H.tS],['A',H.tA],['G',H.tG]].forEach(([n,t],i)=>{ gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D,t); gl.uniform1i(U[n],i); }); gl.activeTexture(gl.TEXTURE0);
         gl.uniform4fv(U.B,H.B); gl.uniform4fv(U.GB,H.GB); vec(U.L,norm(K.dir)); vec(U.LC,K.light); vec(U.SC,K.shade); vec(U.FOG,K.fog); gl.uniform2fv(U.FD,FD); gl.uniform1f(U.T,s.t%1000); gl.uniform1f(U.SNOW,K.snow); gl.uniform1f(U.TOP,top);

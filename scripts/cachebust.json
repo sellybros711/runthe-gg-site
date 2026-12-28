@@ -3281,16 +3281,16 @@
       "sha": "575ce9f89852c3ef"
     },
     "play/view.js": {
-      "v": "1",
-      "sha": "4f99f33dfd26493a"
+      "v": "2",
+      "sha": "34bf1a1ec68466d8"
     },
     "play/golfer.js": {
       "v": "1",
       "sha": "b69640c8774e9f98"
     },
     "play/round.js": {
-      "v": "1",
-      "sha": "62828a8eb49d13e5"
+      "v": "2",
+      "sha": "3e9cdfdbb1a7c274"
     },
     "/assets/rtg-privacy.js": {
       "v": "2",
