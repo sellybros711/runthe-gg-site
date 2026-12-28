@@ -135,7 +135,7 @@ function view(R){ var Q = R.Q, T = R.T, Z = R.DECK + 0.015, rocks = Q.rock0.slic
     ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(c[0], c[1], rx, ry, 0, 0, 7); ctx.fill(); if (line){ ctx.strokeStyle = line; ctx.lineWidth = Math.max(1, R.kk() * 0.5); ctx.stroke(); } }
   // a rock: a small grey ball standing on the deck, lit from the upper left, two craters; the moon rock glows cyan
   // gravity is off in the bay, so every rock floats a little off the deck and bobs, its shadow left on the floor beneath it
-  function rock(x, y, moon, tsec){ var ctx = R.ctx, rad = T * 0.34, bob = R.reduce ? T * 0.12 : T * (0.08 + 0.08 * Math.sin((tsec || 0) * 1.7 + x * 1.3 + y * 0.7)), z = R.DECK + rad + bob, c = P(x, y, z), e = P(x + rad, y, z), px = Math.max(2, Math.abs(e[0] - c[0]));
+  function rock(x, y, moon, tsec){ if (R.kit && R.kit('mrock', x, y, R.DECK + (R.reduce ? T * 0.12 : T * (0.08 + 0.08 * Math.sin((tsec || 0) * 1.7 + x * 1.3 + y * 0.7))), { v:moon ? 1 : 0 })) return; var ctx = R.ctx, rad = T * 0.34, bob = R.reduce ? T * 0.12 : T * (0.08 + 0.08 * Math.sin((tsec || 0) * 1.7 + x * 1.3 + y * 0.7)), z = R.DECK + rad + bob, c = P(x, y, z), e = P(x + rad, y, z), px = Math.max(2, Math.abs(e[0] - c[0]));
     disc(x + T * 0.06, y + T * 0.08, Z, rad * 0.9, 'rgba(0,0,0,0.3)');
     if (moon){ var g = 0.35 + 0.15 * Math.sin((tsec || 0) * 3); ctx.fillStyle = 'rgba(127,216,255,' + g + ')'; ctx.beginPath(); ctx.arc(c[0], c[1], px * 1.45, 0, 7); ctx.fill(); }
     var gr = ctx.createRadialGradient(c[0] - px * 0.35, c[1] - px * 0.35, px * 0.1, c[0], c[1], px);
@@ -150,7 +150,7 @@ function view(R){ var Q = R.Q, T = R.T, Z = R.DECK + 0.015, rocks = Q.rock0.slic
     var v = ARROW[d], L = T * 0.26, w = T * 0.14, tip = P(q[0] + v[0] * L, q[1] + v[1] * L), l = P(q[0] - v[0] * L * 0.4 - v[1] * w, q[1] - v[1] * L * 0.4 + v[0] * w), r = P(q[0] - v[0] * L * 0.4 + v[1] * w, q[1] - v[1] * L * 0.4 - v[0] * w);
     ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(tip[0], tip[1]); ctx.lineTo(l[0], l[1]); ctx.lineTo(r[0], r[1]); ctx.closePath(); ctx.fill(); }
   // the airlock door: a bar across the doorway when shut, slid into the wall when open
-  function door(t, op){ var q = R.at(t), ctx = R.ctx, hw = T * 0.5, y0 = q[1] - T * 0.12, y1 = q[1] + T * 0.12, sx = op ? T * 0.42 : 0;
+  function door(t, op){ if (R.kit && R.kit('mdoor', R.at(t)[0] + (op ? T * 0.42 : 0), R.at(t)[1], R.DECK, { v:op ? 1 : 0 })) return; var q = R.at(t), ctx = R.ctx, hw = T * 0.5, y0 = q[1] - T * 0.12, y1 = q[1] + T * 0.12, sx = op ? T * 0.42 : 0;
     var a = P(q[0] - hw + sx, y0, R.DECK + 0.6), b = P(q[0] + hw + sx, y1, R.DECK + 0.6); ctx.fillStyle = op ? '#5a6680' : '#eef2f8'; ctx.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
     ctx.fillStyle = op ? '#3df2c2' : '#ff5577'; var m = P(q[0] + sx, q[1], R.DECK + 0.6); ctx.fillRect(m[0] - R.kk(), a[1], 2 * R.kk(), b[1] - a[1]); }
   return {

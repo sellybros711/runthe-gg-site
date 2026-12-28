@@ -123,13 +123,13 @@ function mats(){ return {
 function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, s0 = null, sq = {};
   function P(x, y, z){ return R.scr(x, y, z == null ? DECK + 0.015 : z); }
   // a jelly pad: a pink dome on its plate, a shine on it, squashed for a moment as it throws
-  function pad(x, y, tsec, i){ var c = P(x, y, DECK + 0.02), e = P(x + T * 0.38, y), rx = Math.max(3, Math.abs(e[0] - c[0])), q = sq[i] || 0, wob = R.reduce ? 0 : Math.sin(tsec * 5 + i) * 0.06;
+  function pad(x, y, tsec, i){ if (R.kit && R.kit('pad', x, y, DECK, { sz:1 - (sq[i] || 0) * 0.4 })) return; var c = P(x, y, DECK + 0.02), e = P(x + T * 0.38, y), rx = Math.max(3, Math.abs(e[0] - c[0])), q = sq[i] || 0, wob = R.reduce ? 0 : Math.sin(tsec * 5 + i) * 0.06;
     var ry = rx * (0.55 + wob - q * 0.25), top = P(x, y, DECK + T * (0.22 - q * 0.12));
     ctx.fillStyle = '#c8408a'; ctx.beginPath(); ctx.ellipse(c[0], c[1], rx, rx * 0.5, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#ff5fb8'; ctx.beginPath(); ctx.ellipse(top[0], (top[1] + c[1]) / 2, rx * (0.92 + q * 0.12), ry, 0, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(255,230,245,0.9)'; ctx.beginPath(); ctx.ellipse(top[0] - rx * 0.35, top[1] + ry * 0.2, rx * 0.22, ry * 0.3, -0.4, 0, 7); ctx.fill(); }
   // a jelly bean standing on end, in its colour, a shine down one side
-  function beanAt(x, y, tsec, j){ var c = P(x, y, DECK + T * 0.3), e = P(x + T * 0.2, y, DECK + T * 0.3), px = Math.max(2, Math.abs(e[0] - c[0]));
+  function beanAt(x, y, tsec, j){ if (R.kit && R.kit('bean', x, y, DECK + T * 0.06, { v:j % 4, yaw:R.reduce ? 0 : tsec * 0.9 + j })) return; var c = P(x, y, DECK + T * 0.3), e = P(x + T * 0.2, y, DECK + T * 0.3), px = Math.max(2, Math.abs(e[0] - c[0]));
     var g = R.reduce ? 0 : Math.sin(tsec * 2.6 + j) * px * 0.15; ctx.fillStyle = BEAN[j % BEAN.length]; ctx.strokeStyle = '#14302c'; ctx.lineWidth = Math.max(1, R.kk() * 0.5);
     ctx.beginPath(); ctx.ellipse(c[0], c[1] + g, px * 0.8, px * 1.3, 0.25, 0, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.ellipse(c[0] - px * 0.3, c[1] + g - px * 0.4, px * 0.18, px * 0.45, 0.25, 0, 7); ctx.fill(); }

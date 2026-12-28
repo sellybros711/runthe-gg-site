@@ -1914,6 +1914,8 @@ function run(box, P, pic, api){
   if (gym){ gView = GK.view({ G:gym.G, Q:GY.Q, T:GY.T, DECK:GYM_DECK, x0:GY.x0, y0:GY.y0, at:gT, tile:gymTile, scr:scr, ctx:ctx, kk:function(){ return kk; }, get reduce(){ return reduce; },
       sprite:function(key, fn, w, d, h){ return big(key, prop(key, fn, w, d, h)); }, drawSprite:drawSprite, BRK:BRK, burst:function(x, y, z, cols, n, sz, pow){ burst(x, y, z, cols, n, sz, pow); },
       sfx:function(n){ if (api.sfx) api.sfx(n); }, say:function(t, ms){ say(t, ms); }, ground:groundAt, busy:function(){ return gymBusy(); },
+      // from behind the golfer a piece the kit has a model of stands there as one (kitg.js), and the kind draws nothing for it
+      kit:V && V.kit && window.RTT_PUTT_KIT && RTT_PUTT_KIT.piece ? function(name, x, y, z, o){ o = o || {}; var q = RTT_PUTT_KIT.piece(name, GY.T, o); if (!q) return false; IT3.push({ m:RTT_PUTT_KIT.get(q.key, q.make), x:x, y:y, z:z == null ? GYM_DECK : z, s:1, sz:o.sz || 1, yaw:o.yaw || 0 }); return true; } : null,
       commit:function(s1, ev, mv){ gymApply({ s:s1, ev:ev || 'move', moves:mv || [] }, performance.now() / 1000); } });
     gView.lay(gym.s); }
   function fireSprite(t){ return prop('pzfire:' + t.th, brazierFn(t.th), 1.6, 1.6, 2.2); }

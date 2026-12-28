@@ -138,12 +138,12 @@ function mats(){ return {
 function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, s0 = null, turnT = -1, glare = null;
   function P(x, y, z){ return R.scr(x, y, z == null ? DECK + 0.015 : z); }
   // a sheep: a woolly white body, a dark face and legs
-  function sheep(x, y, tsec, j){ var k = R.kk(), c = P(x, y, DECK + T * 0.32), e = P(x + T * 0.34, y, DECK + T * 0.32), rx = Math.max(3, Math.abs(e[0] - c[0])), bob = R.reduce ? 0 : Math.sin(tsec * 1.8 + j) * k * 0.4;
+  function sheep(x, y, tsec, j){ if (R.kit && R.kit('sheep', x, y, DECK, { yaw:j * 2.1 })) return; var k = R.kk(), c = P(x, y, DECK + T * 0.32), e = P(x + T * 0.34, y, DECK + T * 0.32), rx = Math.max(3, Math.abs(e[0] - c[0])), bob = R.reduce ? 0 : Math.sin(tsec * 1.8 + j) * k * 0.4;
     ctx.fillStyle = '#2a221e'; ctx.fillRect(Math.round(c[0] - rx * 0.6), Math.round(c[1] + rx * 0.3), Math.max(2, Math.round(k)), Math.round(rx * 0.5)); ctx.fillRect(Math.round(c[0] + rx * 0.4), Math.round(c[1] + rx * 0.3), Math.max(2, Math.round(k)), Math.round(rx * 0.5));
     ctx.fillStyle = '#ece6d6'; ctx.beginPath(); ctx.ellipse(c[0], c[1] + bob, rx, rx * 0.66, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(c[0] - rx * 0.2, c[1] - rx * 0.18 + bob, rx * 0.6, rx * 0.4, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#2a221e'; ctx.beginPath(); ctx.ellipse(c[0] + rx * 0.9, c[1] - rx * 0.1 + bob, rx * 0.3, rx * 0.36, 0, 0, 7); ctx.fill(); }
   // a cheese: a round yellow wheel with its rind
-  function cheese(x, y, tsec, j){ var c = P(x, y, DECK + T * 0.12), e = P(x + T * 0.22, y, DECK + T * 0.12), rx = Math.max(2, Math.abs(e[0] - c[0])), g = R.reduce ? 0 : Math.sin(tsec * 2.4 + j) * rx * 0.1;
+  function cheese(x, y, tsec, j){ if (R.kit && R.kit('cheese', x, y, DECK)) return; var c = P(x, y, DECK + T * 0.12), e = P(x + T * 0.22, y, DECK + T * 0.12), rx = Math.max(2, Math.abs(e[0] - c[0])), g = R.reduce ? 0 : Math.sin(tsec * 2.4 + j) * rx * 0.1;
     ctx.fillStyle = '#c89a30'; ctx.beginPath(); ctx.ellipse(c[0], c[1] + rx * 0.25 + g, rx, rx * 0.5, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.ellipse(c[0], c[1] + g, rx, rx * 0.5, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#a87a20'; ctx.lineWidth = Math.max(1, R.kk() * 0.5); ctx.stroke(); }
   // the eye in the far wall: a big round white, a brown iris turned along the line it looks down, a shaggy dark brow

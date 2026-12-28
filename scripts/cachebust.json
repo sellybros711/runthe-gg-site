@@ -3171,8 +3171,8 @@
       "sha": "260c8dc0bc33a527"
     },
     "putt/putt.js": {
-      "v": "169",
-      "sha": "51daebd130fc9ff0"
+      "v": "170",
+      "sha": "bd938f42701ddacd"
     },
     "putt/land.js": {
       "v": "37",
@@ -3239,52 +3239,52 @@
       "sha": "f26b59472d5c52f8"
     },
     "putt/gymkinds/gravity.js": {
-      "v": "2",
-      "sha": "f8150b243149bfd5"
+      "v": "3",
+      "sha": "bb95f65c67fee76f"
     },
     "putt/gymkinds/air.js": {
-      "v": "2",
-      "sha": "eb860639372dec7f"
+      "v": "3",
+      "sha": "37d9743098abcc54"
     },
     "putt/gymkinds/orbit.js": {
-      "v": "2",
-      "sha": "4a1979aa73837e84"
+      "v": "3",
+      "sha": "512b38309316675e"
     },
     "putt/gymkinds/tint.js": {
-      "v": "2",
-      "sha": "3a050619c1f47f63"
+      "v": "3",
+      "sha": "2dc3947f4c73cb4c"
     },
     "putt/gymkinds/hop.js": {
-      "v": "1",
-      "sha": "9352b4b52ceb5f6f"
+      "v": "2",
+      "sha": "de610376a1a96e25"
     },
     "putt/gymkinds/twister.js": {
-      "v": "1",
-      "sha": "19f07000d9625bf8"
+      "v": "2",
+      "sha": "7df1502a8f32c33c"
     },
     "putt/gymkinds/gaze.js": {
-      "v": "1",
-      "sha": "764d3445d8012c5c"
+      "v": "2",
+      "sha": "d94cec59a7aec3c3"
     },
     "putt/gymkinds/stone.js": {
-      "v": "1",
-      "sha": "ebe989b3c9cfb314"
+      "v": "2",
+      "sha": "05fcec3fa0e62b36"
     },
     "putt/gymkinds/obol.js": {
-      "v": "1",
-      "sha": "df224b98881b021f"
+      "v": "2",
+      "sha": "e856ce49f609bcab"
     },
     "putt/gymkinds/herald.js": {
-      "v": "1",
-      "sha": "84adcd9b8f7e54c2"
+      "v": "2",
+      "sha": "40d12d447e63675b"
     },
     "putt/gymkinds/grow.js": {
-      "v": "1",
-      "sha": "8fa340a0940090d6"
+      "v": "2",
+      "sha": "017529b5befbc3a6"
     },
     "putt/gymkinds/knight.js": {
-      "v": "1",
-      "sha": "d0fa659dba98d3d0"
+      "v": "2",
+      "sha": "fecf4e63c61d970b"
     },
     "putt/gymkinds/giant.js": {
       "v": "1",
@@ -3323,8 +3323,8 @@
       "sha": "ada21cf4617ec17e"
     },
     "putt/trail.js": {
-      "v": "91",
-      "sha": "a799e5a973c6cace"
+      "v": "92",
+      "sha": "70cd096c14f3f0d4"
     },
     "putt/mapland.js": {
       "v": "29",
@@ -4171,6 +4171,14 @@
     "kitw6.js": {
       "v": "1",
       "sha": "5c67e63968f51c39"
+    },
+    "kitw7.js": {
+      "v": "1",
+      "sha": "71183f1149243322"
+    },
+    "kitg.js": {
+      "v": "1",
+      "sha": "1dcd6b16b0c1da37"
     },
     "fig3d.js": {
       "v": "2",

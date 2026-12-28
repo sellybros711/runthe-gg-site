@@ -148,17 +148,17 @@ function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, s0 = null, turnT = null, fl
     var w = R.reduce ? 0 : Math.sin(tsec * 2 + i) * 0.5 + 0.5; quad(i, DECK - 0.2, w > 0.7 ? '#4a8ab0' : '#3a7aa0');
     var cc = R.at(i), q = P(cc[0] + (w - 0.5) * T * 0.4, cc[1] - T * 0.15, DECK - 0.2); ctx.fillStyle = 'rgba(232,242,246,.6)'; ctx.fillRect(Math.round(q[0]), Math.round(q[1]), Math.max(2, Math.round(R.kk() * 2)), Math.max(1, Math.round(R.kk() * 0.6))); }
   // an owl coin: a silver disc with the owl stamped on it
-  function coin(x, y, tsec, j){ var c = P(x, y, DECK + T * 0.14), e = P(x + T * 0.2, y, DECK + T * 0.14), rx = Math.max(2, Math.abs(e[0] - c[0])), g = R.reduce ? 0 : Math.sin(tsec * 2.4 + j) * rx * 0.12;
+  function coin(x, y, tsec, j){ if (R.kit && R.kit('drachma', x, y, DECK + T * 0.04)) return; var c = P(x, y, DECK + T * 0.14), e = P(x + T * 0.2, y, DECK + T * 0.14), rx = Math.max(2, Math.abs(e[0] - c[0])), g = R.reduce ? 0 : Math.sin(tsec * 2.4 + j) * rx * 0.12;
     ctx.fillStyle = '#8a8a94'; ctx.beginPath(); ctx.ellipse(c[0], c[1] + rx * 0.2 + g, rx, rx * 0.55, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#e8e8f0'; ctx.beginPath(); ctx.ellipse(c[0], c[1] + g, rx, rx * 0.55, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = '#a8a8b4'; ctx.lineWidth = Math.max(1, rx * 0.12); ctx.beginPath(); ctx.ellipse(c[0], c[1] + g, rx * 0.7, rx * 0.38, 0, 0, 7); ctx.stroke(); ctx.fillStyle = '#ffd860'; ctx.fillRect(Math.round(c[0] - rx * 0.2), Math.round(c[1] + g - rx * 0.1), Math.max(1, Math.round(rx * 0.12)), Math.max(1, Math.round(rx * 0.12))); ctx.fillRect(Math.round(c[0] + rx * 0.1), Math.round(c[1] + g - rx * 0.1), Math.max(1, Math.round(rx * 0.12)), Math.max(1, Math.round(rx * 0.12))); }
   // a statue of an earlier visitor: a grey figure on a round base
-  function statue(x, y){ var b = P(x, y, DECK), t = P(x, y, DECK + T * 1.3), e = P(x + T * 0.3, y, DECK), rx = Math.max(3, Math.abs(e[0] - b[0]));
+  function statue(x, y){ if (R.kit && R.kit('statue', x, y, DECK)) return; var b = P(x, y, DECK), t = P(x, y, DECK + T * 1.3), e = P(x + T * 0.3, y, DECK), rx = Math.max(3, Math.abs(e[0] - b[0]));
     ctx.fillStyle = '#d8d4cc'; ctx.beginPath(); ctx.ellipse(b[0], b[1], rx * 1.2, rx * 0.5, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#a8a49a'; ctx.beginPath(); ctx.moveTo(b[0] - rx * 0.6, b[1]); ctx.lineTo(b[0] + rx * 0.6, b[1]); ctx.lineTo(t[0] + rx * 0.35, t[1] + rx * 0.6); ctx.lineTo(t[0] - rx * 0.35, t[1] + rx * 0.6); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#b8b4aa'; ctx.beginPath(); ctx.arc(t[0], t[1] + rx * 0.2, rx * 0.4, 0, 7); ctx.fill(); }
   // a bronze shield on its rim, turned the way it bends her gaze
-  function shield(i){ var c = R.at(i), sl = Q.mir[i] === '/' ? 1 : -1, h = T * 0.42, a = P(c[0] - h, c[1] + h * sl, DECK + T * 0.35), b = P(c[0] + h, c[1] - h * sl, DECK + T * 0.35);
+  function shield(i){ if (R.kit && R.kit('mirror', R.at(i)[0], R.at(i)[1], DECK, { v:Q.mir[i] === '/' ? 1 : 0 })) return; var c = R.at(i), sl = Q.mir[i] === '/' ? 1 : -1, h = T * 0.42, a = P(c[0] - h, c[1] + h * sl, DECK + T * 0.35), b = P(c[0] + h, c[1] - h * sl, DECK + T * 0.35);
     ctx.lineCap = 'round'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = Math.max(6, Math.abs(b[0] - a[0]) * 0.32); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
     ctx.strokeStyle = '#e8b860'; ctx.lineWidth = Math.max(3, Math.abs(b[0] - a[0]) * 0.2); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
   // Medusa's head on its plinth: olive snakes for hair, a pale green face, her eyes turned the way she looks

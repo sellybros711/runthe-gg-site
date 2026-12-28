@@ -131,17 +131,17 @@ function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, s0 = null, ride = null, fla
     ctx.strokeStyle = '#4a4636'; ctx.lineWidth = Math.max(1, R.kk() * 0.6); ctx.beginPath(); pts.forEach(function(q, k){ var p = P(c[0] + q[0] * h, c[1] + q[1] * h); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
     var b0 = P(c[0] - 0.2 * h, c[1] + 0.1 * h), b1 = P(c[0] - 0.1 * h, c[1] + 0.9 * h); ctx.moveTo(b0[0], b0[1]); ctx.lineTo(b1[0], b1[1]); ctx.stroke(); }
   // an obol: a small silver coin, a little bob
-  function coin(x, y, tsec, j){ var c = P(x, y, DECK + T * 0.12), e = P(x + T * 0.17, y, DECK + T * 0.12), rx = Math.max(2, Math.abs(e[0] - c[0])), g = R.reduce ? 0 : Math.sin(tsec * 2.4 + j) * rx * 0.12;
+  function coin(x, y, tsec, j){ if (R.kit && R.kit('obol', x, y, DECK + T * 0.04)) return; var c = P(x, y, DECK + T * 0.12), e = P(x + T * 0.17, y, DECK + T * 0.12), rx = Math.max(2, Math.abs(e[0] - c[0])), g = R.reduce ? 0 : Math.sin(tsec * 2.4 + j) * rx * 0.12;
     ctx.fillStyle = '#7a7a88'; ctx.beginPath(); ctx.ellipse(c[0], c[1] + rx * 0.2 + g, rx, rx * 0.55, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#e4e4ee'; ctx.beginPath(); ctx.ellipse(c[0], c[1] + g, rx, rx * 0.55, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#a8a8b8'; ctx.beginPath(); ctx.ellipse(c[0], c[1] + g, rx * 0.45, rx * 0.25, 0, 0, 7); ctx.fill(); }
   // a rock of the cavern
-  function rock(x, y){ var b = P(x, y, DECK), t = P(x, y, DECK + T * 0.7), e = P(x + T * 0.4, y, DECK), rx = Math.max(3, Math.abs(e[0] - b[0]));
+  function rock(x, y){ if (R.kit && R.kit('urock', x, y, DECK)) return; var b = P(x, y, DECK), t = P(x, y, DECK + T * 0.7), e = P(x + T * 0.4, y, DECK), rx = Math.max(3, Math.abs(e[0] - b[0]));
     ctx.fillStyle = '#5a5868'; ctx.beginPath(); ctx.ellipse(b[0], (b[1] + t[1]) / 2, rx * 1.1, (b[1] - t[1]) / 2 + rx * 0.2, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#7a788c'; ctx.beginPath(); ctx.ellipse(b[0] + rx * 0.3, (b[1] + t[1]) / 2 + rx * 0.1, rx * 0.5, rx * 0.4, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#9a98aa'; ctx.beginPath(); ctx.ellipse(b[0] - rx * 0.25, (b[1] + t[1]) / 2 - rx * 0.2, rx * 0.45, rx * 0.35, 0, 0, 7); ctx.fill(); }
   // Cerberus asleep: a great black dog lying down, three heads resting on his paws, a slow breath
-  function dog(x, y, tsec){ var b = P(x, y, DECK), e = P(x + T * 0.5, y, DECK), rx = Math.max(5, Math.abs(e[0] - b[0])), br = R.reduce ? 0 : Math.sin(tsec * 1.3) * rx * 0.04;
+  function dog(x, y, tsec){ if (R.kit && R.kit('dog', x, y, DECK)) return; var b = P(x, y, DECK), e = P(x + T * 0.5, y, DECK), rx = Math.max(5, Math.abs(e[0] - b[0])), br = R.reduce ? 0 : Math.sin(tsec * 1.3) * rx * 0.04;
     ctx.fillStyle = '#16141c'; ctx.beginPath(); ctx.ellipse(b[0], b[1] - rx * 0.35, rx * 0.95, rx * 0.42 + br, 0, 0, 7); ctx.fill();
     [-0.62, 0, 0.62].forEach(function(o, k){ var hx = b[0] + o * rx, hy = b[1] - rx * (k === 1 ? 0.62 : 0.5);
       ctx.fillStyle = '#22202a'; ctx.beginPath(); ctx.ellipse(hx, hy, rx * 0.26, rx * 0.2, 0, 0, 7); ctx.fill();
@@ -149,7 +149,7 @@ function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, s0 = null, ride = null, fla
       ctx.strokeStyle = '#5a5870'; ctx.lineWidth = Math.max(1, rx * 0.04); ctx.beginPath(); ctx.moveTo(hx - rx * 0.12, hy); ctx.lineTo(hx + rx * 0.02, hy + rx * 0.02); ctx.stroke(); });
     if (!R.reduce){ var zz = (tsec * 0.5) % 1; ctx.fillStyle = 'rgba(220,220,240,' + (0.7 * (1 - zz)).toFixed(2) + ')'; ctx.font = 'bold ' + Math.round(rx * 0.4) + 'px sans-serif'; ctx.fillText('z', b[0] + rx * 0.6, b[1] - rx * (0.9 + zz * 0.6)); } }
   // Charon's skiff, long and dark, Charon in the stern in his hooded cloak, his pole held up
-  function boat(x, y, rot){ var e = P(x + T * 0.5, y, DECK), b = P(x, y, DECK - 0.1), rx = Math.max(6, Math.abs(e[0] - b[0])), w = rot ? rx * 0.6 : rx * 1.5, h = rot ? rx * 1.5 : rx * 0.6;
+  function boat(x, y, rot){ if (R.kit && R.kit('boat', x, y, DECK - 0.2, { yaw:rot ? Math.PI / 2 : 0 })) return; var e = P(x + T * 0.5, y, DECK), b = P(x, y, DECK - 0.1), rx = Math.max(6, Math.abs(e[0] - b[0])), w = rot ? rx * 0.6 : rx * 1.5, h = rot ? rx * 1.5 : rx * 0.6;
     ctx.fillStyle = '#2a1a12'; ctx.beginPath(); ctx.ellipse(b[0], b[1], w, h * 0.55, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#8a6a4a'; ctx.beginPath(); ctx.ellipse(b[0], b[1] - rx * 0.03, w * 0.94, h * 0.5, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#5a3a2a'; ctx.beginPath(); ctx.ellipse(b[0], b[1] - rx * 0.06, w * 0.86, h * 0.42, 0, 0, 7); ctx.fill();
     var sx = b[0] + (rot ? 0 : w * 0.55), sy = b[1] - (rot ? -h * 0.4 : 0) - rx * 0.1;
     ctx.fillStyle = '#2a2836'; ctx.beginPath(); ctx.moveTo(sx - rx * 0.2, sy); ctx.lineTo(sx + rx * 0.2, sy); ctx.lineTo(sx + rx * 0.12, sy - rx * 0.75); ctx.lineTo(sx - rx * 0.12, sy - rx * 0.75); ctx.closePath(); ctx.fill();

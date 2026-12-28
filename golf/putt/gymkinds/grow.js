@@ -126,17 +126,17 @@ function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, s0 = null, puff = {};
   function P(x, y, z){ return R.scr(x, y, z == null ? DECK + 0.015 : z); }
   function W0(x, y){ var b = P(x, y, DECK), e = P(x + T * 0.5, y, DECK); return [b, Math.max(4, Math.abs(e[0] - b[0]))]; }
   function rect(x, y, w, h, c){ ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); }
-  function hedge(x, y){ var q = W0(x, y), b = q[0], rx = q[1]; rect(b[0] - rx, b[1] - rx * 1.1, rx * 2, rx * 1.1, '#2e6a2e'); rect(b[0] - rx, b[1] - rx * 1.4, rx * 2, rx * 0.4, '#4a9a46');
+  function hedge(x, y){ if (R.kit && R.kit('hedge', x, y, DECK)) return; var q = W0(x, y), b = q[0], rx = q[1]; rect(b[0] - rx, b[1] - rx * 1.1, rx * 2, rx * 1.1, '#2e6a2e'); rect(b[0] - rx, b[1] - rx * 1.4, rx * 2, rx * 0.4, '#4a9a46');
     for (var k = 0; k < 6; k++) rect(b[0] - rx + k * rx * 0.34, b[1] - rx * (0.5 + (k % 2) * 0.3), rx * 0.18, rx * 0.16, '#1e4a22'); }
-  function narrow(x, y){ var q = W0(x, y), b = q[0], rx = q[1], h = rx * 3; [-1, 1].forEach(function(sd){ rect(b[0] + sd * rx * 0.3 - (sd < 0 ? rx * 0.7 : 0), b[1] - h, rx * 0.7, h, '#b8283a');
+  function narrow(x, y){ if (R.kit && R.kit('narrow', x, y, DECK)) return; var q = W0(x, y), b = q[0], rx = q[1], h = rx * 3; [-1, 1].forEach(function(sd){ rect(b[0] + sd * rx * 0.3 - (sd < 0 ? rx * 0.7 : 0), b[1] - h, rx * 0.7, h, '#b8283a');
       for (var k = 0; k < 4; k++) rect(b[0] + sd * rx * 0.3 - (sd < 0 ? rx * 0.7 : 0) + k * rx * 0.18, b[1] - h, rx * 0.06, h, '#8a1a2a'); }); rect(b[0] - rx * 1.05, b[1] - h - rx * 0.2, rx * 2.1, rx * 0.25, '#c8a050'); }
-  function door(x, y, locked, open){ var q = W0(x, y), b = q[0], rx = q[1], h = rx * 1.4;
+  function door(x, y, locked, open){ if (R.kit && R.kit('wdoor', x, y, DECK, { v:open ? 2 : locked ? 1 : 0 })) return; var q = W0(x, y), b = q[0], rx = q[1], h = rx * 1.4;
     rect(b[0] - rx * 0.8, b[1] - h, rx * 1.6, h, '#c8a050'); ctx.fillStyle = '#c8a050'; ctx.beginPath(); ctx.arc(b[0], b[1] - h, rx * 0.8, Math.PI, 0); ctx.fill();
     if (open){ rect(b[0] - rx * 0.6, b[1] - h, rx * 1.2, h, '#2a1a10'); rect(b[0] + rx * 0.5, b[1] - h * 1.05, rx * 0.25, h * 1.05, '#7a4a24'); return; }
     rect(b[0] - rx * 0.6, b[1] - h, rx * 1.2, h, '#7a4a24'); ctx.fillStyle = '#7a4a24'; ctx.beginPath(); ctx.arc(b[0], b[1] - h, rx * 0.6, Math.PI, 0); ctx.fill();
     rect(b[0] - rx * 0.03, b[1] - h * 1.3, rx * 0.06, h * 1.3, '#4a2a12'); ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(b[0] + rx * 0.35, b[1] - h * 0.5, rx * (locked ? 0.16 : 0.1), 0, 7); ctx.fill();
     if (locked) rect(b[0] + rx * 0.32, b[1] - h * 0.46, rx * 0.06, rx * 0.16, '#1a0e06'); }
-  function table(x, y, has, tsec){ var q = W0(x, y), b = q[0], rx = q[1];
+  function table(x, y, has, tsec){ if (R.kit && R.kit('wtable', x, y, DECK, { v:has ? 1 : 0 })) return; var q = W0(x, y), b = q[0], rx = q[1];
     [-0.6, 0.6].forEach(function(o){ rect(b[0] + o * rx - rx * 0.04, b[1] - rx * 1.6, rx * 0.08, rx * 1.6, '#bfe0f4'); });
     ctx.fillStyle = 'rgba(214,236,248,.85)'; ctx.beginPath(); ctx.ellipse(b[0], b[1] - rx * 1.6, rx * 0.9, rx * 0.32, 0, 0, 7); ctx.fill();
     if (has){ var g = R.reduce ? 0 : Math.sin(tsec * 3) * rx * 0.04; rect(b[0] - rx * 0.3, b[1] - rx * 1.72 + g, rx * 0.42, rx * 0.1, '#ffd84a'); ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(b[0] + rx * 0.18, b[1] - rx * 1.67 + g, rx * 0.12, 0, 7); ctx.fill(); } }
@@ -154,7 +154,7 @@ function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, s0 = null, puff = {};
         ds.push({ x:w[0], y:w[1], kd:function(e, ts){ ts = ts || tsec;
           if (ch === 'h') hedge(w[0], w[1]); else if (ch === 'n') narrow(w[0], w[1]); else if (ch === 'o') door(w[0], w[1], false, s.z === 1); else if (ch === 'O') door(w[0], w[1], true, s.z === 1 && !!s.k);
           else if (ch === 'k') table(w[0], w[1], !s.k, ts);
-          else { var q = W0(w[0], w[1]); if (ch === 'b') bottle(q[0][0], q[0][1], q[1] * 0.7); else cake(q[0][0], q[0][1], q[1] * 0.8); } } }); })(i); }
+          else { if (R.kit && R.kit(ch === 'b' ? 'bottle' : 'cake', w[0], w[1], DECK)) return; var q = W0(w[0], w[1]); if (ch === 'b') bottle(q[0][0], q[0][1], q[1] * 0.7); else cake(q[0][0], q[0][1], q[1] * 0.8); } } }); })(i); }
       // his size, riding over him: the bottle over a small one, the cake over a big one; the key once he has it
       if (s.z || s.k){ var me = R.at(s.p); ds.push({ x:me[0], y:me[1] + T * 0.3, kd:function(e, ts){ var c = P(me[0], me[1] + T * 0.3, DECK + T * 1.5), e2 = P(me[0] + T * 0.3, me[1], DECK), rx = Math.max(3, Math.abs(e2[0] - c[0])), g = R.reduce ? 0 : Math.sin((ts || tsec) * 3) * rx * 0.1;
         if (s.z === 1) bottle(c[0] - rx * 0.5, c[1] + g, rx * 0.8); else if (s.z === 2) cake(c[0] - rx * 0.5, c[1] + g, rx); if (s.k){ rect(c[0] + rx * 0.3, c[1] - rx * 0.6 + g, rx * 0.5, rx * 0.12, '#ffd84a'); } } }); } },
