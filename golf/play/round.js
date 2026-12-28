@@ -128,7 +128,8 @@
   function rest(){ const f=R.fl, e=f.end, C=R.C, P=R.P, pin=C.pin, st0=f.from, wasPutt=P.putt; R.mode='rest'; let D=Math.hypot(e.x-pin[0],e.y-pin[1]);
     if(e.lie==='hole') return holed();
     if(wasPutt&&D<.5){ // inside a foot and a half: he taps it in
-      R.strokes++; R.putts++; R.tap=1; call(['Tap in','','up'],.9); later(.75,()=>{ holed(true); }); return; }
+      R.strokes++; R.putts++; call(['Tap in','','up'],.6); const L=f.path, n=Math.max(10,Math.round(D*36)), z=C.h(e.x,e.y); for(let i=0;i<34;i++) L.push([e.x,e.y,z]); for(let i=1;i<=n;i++) L.push([lerp(e.x,pin[0],i/n),lerp(e.y,pin[1],i/n),C.h(lerp(e.x,pin[0],i/n),lerp(e.y,pin[1],i/n))]);
+      f.end={x:pin[0],y:pin[1],lie:'hole',tr:[]}; f.done=0; R.mode='fly'; return; }
     const trav=Math.hypot(e.x-st0.x,e.y-st0.y); let msg=null, dl=1.35;
     if(!wasPutt&&st0.lie==='tee'&&C.par>3){ R.stats.fa++; if(e.lie==='fw') R.stats.fir++; if(trav>R.stats.long&&e.lie!=='water') R.stats.long=trav; }
     if(R.gir==null&&!wasPutt&&(e.lie==='green'||R.strokes+R.pen>=C.par-2)){ R.gir=e.lie==='green'&&R.strokes+R.pen<=C.par-2; R.stats.ga++; if(R.gir) R.stats.gir++; }
@@ -142,9 +143,9 @@
     call(msg,dl); later(dl+.05,()=>dip(()=>{ R.st=R.next; setup(); })); }
   function dropAt(o,path){ const C=R.C; let last=[o.x,o.y]; for(const p of path){ if(C.sW(p[0],p[1])>-2.2) break; last=p; } // back along the line it flew, to dry land
     let wet=null; for(let i=path.length-1;i>=0;i--){ if(C.sW(path[i][0],path[i][1])<-2.4){ wet=path[i]; break; } } const q=wet||last, m=C.mat(q[0],q[1]); if(m==='sand'||m==='trees') return C.open(q[0],q[1]-6); return [q[0],q[1]]; }
-  function holed(tap){ const C=R.C, n=R.strokes+R.pen, d=n-C.par; R.mode='holed'; if(tap){ R.fl=null; } snd('hop'); const putt0=R.P.putt; pin2(n===1?'Ace':!putt0&&!tap?'Jarred it':NAME(d,n),d<0?'gold':d>0?'down':''); try{ sfx(d<0?'holeGood':'hole'); }catch(e){} hum(d<0?[20,40,20,40,40]:16); R.cards[R.hi]={n,par:C.par,putts:R.putts,yds:C.yds}; R.stats.putts+=R.putts;
+  function holed(){ const C=R.C, n=R.strokes+R.pen, d=n-C.par; R.mode='holed'; snd('hop'); const putt0=R.P.putt; pin2(n===1?'Ace':!putt0?'Jarred it':NAME(d,n),d<0?'gold':d>0?'down':''); try{ sfx(d<0?'holeGood':'hole'); }catch(e){} hum(d<0?[20,40,20,40,40]:16); R.cards[R.hi]={n,par:C.par,putts:R.putts,yds:C.yds}; R.stats.putts+=R.putts;
     const act=n===1||d<=-2?'raise':d===-1?'pump':d===0?'nod':'slump'; const s=actFor(act);
-    later(tap?1.0:1.45,()=>dip(()=>{ R.pop.innerHTML=''; // cut to him, from the hole side
+    later(1.45,()=>dip(()=>{ R.pop.innerHTML=''; // cut to him, from the hole side
       const st=R.fl?R.fl.from:R.st, a=Math.atan2(C.pin[0]-st.x,C.pin[1]-st.y), near=R.P.putt; let gx=st.x, gy=st.y; const D=Math.hypot(C.pin[0]-gx,C.pin[1]-gy); if(!near||D>5){ gx=C.pin[0]-Math.sin(a)*2.2; gy=C.pin[1]-Math.cos(a)*2.2; } R.act={k:act,s,x:gx,y:gy,a,at:now()}; R.fl=null; R.trace=null; R.hideFlag=1; R.snap=1; R.anim=null; if(d<0) confetti(gx,gy,d<=-2||n===1?150:80);
       if(d<=-2||n===1) try{ sfx('win'); }catch(e){} later(d<0?2.3:1.9,()=>{ R.hi<2?between():card(); }); })); ui(); }
 
@@ -214,7 +215,7 @@
     // he has it out for a putt he can see the cup on, and in for a long one until the ball is on its way
     { const want=r.act?0:P.putt&&(r.B.dist(st)<5||F)?0:1; r.flagA=r.snap?want:lerp(r.flagA==null?1:r.flagA,want,1-Math.exp(-6*dt)); if(r.act) r.flagA=0; }
     if(!r.act){ if(F){ const p=ballAt(F.i); let z=p[2]+.03, hide=false; if(F.sink){ z-=ease((t-F.sink)/.2)*.22; hide=t-F.sink>.2; } if(F.end.lie==='water'&&F.i>=F.path.length-1){ z-=(F.done||0)*1.2; hide=F.done>.12; } ball={x:p[0],y:p[1],z,r:P.putt?.036:.042,min:P.putt?2.6:F.i>=F.nf?2.7:2.1,spin:F.i*.33,hide}; }
-      else if(!top) ball={x:st.x,y:st.y,z:C.h(st.x,st.y)+(st.lie==='tee'?.05:.028),r:P.putt?.036:.042,min:2.6}; if(r.tap&&!F) ball=null; }
+      else if(!top) ball={x:st.x,y:st.y,z:C.h(st.x,st.y)+(st.lie==='tee'?.05:.028),r:P.putt?.036:.042,min:2.6}; }
     let fig=null; const an=r.anim; if(r.act){ const u=clamp((t-r.act.at-.15)/1.5,0,1); fig={f:RTT_PLAY_GOLFER.at(r.act.s,r.act.k,u),x:r.act.x,y:r.act.y,z:C.h(r.act.x,r.act.y),h:2.02,size:(r.act.s.frames[r.act.k]||[])[0]&&r.act.s.frames[r.act.k][0].fig,glow:r.M.glow}; }
     else if(an&&r.mode!=='intro'||r.mode==='intro'&&r.set){ const o=F?F.from:st, a=an||{part:'idle',at:t}; let part=a.part, u=0; const e=t-a.at;
       if(part==='idle') u=(Math.max(0,t-r.gripAt)/SEC('idle'))%1; else if(part==='back'){ u=a.rev?clamp(a.t-e/.35,0,1):clamp(e/SEC('back'),0,1); a.t=u; if(a.rev&&u<=0){ r.anim={part:'idle',at:t}; r.gripAt=t; } } else if(part==='down') u=clamp(lerp(a.from,1,(t-a.at)/Math.max(.01,r.impactAt-a.at)),0,1); else if(part==='thru') u=clamp(e/SEC('thru'),0,1);
