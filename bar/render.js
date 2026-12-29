@@ -3,21 +3,21 @@
  * The room and the decor are built from the layout (room.js) and rebuilt
  * only when it changes, which is after hours. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, glowTex, spill, fuse, placed, isLate, newModels, loadNew, lateHeld } from './room.js?v=132';
+import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, glowTex, spill, fuse, placed, isLate, newModels, loadNew, lateHeld } from './room.js?v=133';
 import { createPeople, seasonWear } from './people.js?v=58';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=30';
 import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=36';
-import { buildMap, layHouse, cellsOf, placeOf, seatsOf } from './map.js?v=61';
-import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=130';
+import { buildMap, layHouse, cellsOf, placeOf, seatsOf } from './map.js?v=62';
+import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=131';
 import { COASTER_COL, coasterKind } from './coasters.js?v=1';
-import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=98';
-import { minuteOf, lightAt } from './dusk.js?v=81';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=99';
+import { minuteOf, lightAt } from './dusk.js?v=82';
 import { late } from './late.js?v=3';
 import { createGround } from './relief.js?v=1';
 import { RIM } from './figure.js?v=16';
 import { createHalos } from './halo.js?v=1';
-import { patchSun, createSunlight } from './sunlight.js?v=95';
-import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=116';
+import { patchSun, createSunlight } from './sunlight.js?v=96';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=117';
 
 patchSun();   // before the first material is made
 
@@ -265,13 +265,13 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* (WHY.md) */
   let prep = null, prepComing = null, bareWant = false, hiddenKey = 0;
   const loadPrep = () => (prepComing = prepComing || late('./ready.js?v=6').then((M) => { prep = M.createReady(renderer); }));
-  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || Promise.all([late('./pov.js?v=157'), late('./liquid.js?v=1'), loadPrep()]).then(([M, L]) => { const p = M.createPov(cfg, renderer, C, L.createLiquid); prep.add('room', L.roomGlass(prep, P_.glass, DRINK_COL, cfg, scene, camera, () => P_.glass.count && !shown)); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
+  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || Promise.all([late('./pov.js?v=158'), late('./liquid.js?v=1'), loadPrep()]).then(([M, L]) => { const p = M.createPov(cfg, renderer, C, L.createLiquid); prep.add('room', L.roomGlass(prep, P_.glass, DRINK_COL, cfg, scene, camera, () => P_.glass.count && !shown)); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
 
   /* THE ENTERTAINMENT is its own file too (acts.js): asked for by the first night with an act on */
   let show = null, showComing = null;
   /* the light round what needs you, and what a tap lands on (touch.js). play.js brings it */
   let touch = null;
-  const loadShow = () => showComing = showComing || late('./acts.js?v=62').then((M) => { show = M.createShow(cfg, world); });
+  const loadShow = () => showComing = showComing || late('./acts.js?v=63').then((M) => { show = M.createShow(cfg, world); });
 
   /* THE WORLD (WHY.md) */
   const world = new THREE.Group(); world.scale.setScalar(K); scene.add(world);
@@ -390,7 +390,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (t >= 1.7) m.done = true;
   }
   /* WHAT HANGS FOR THE AWARDS (lantern.js), for a pub that has won one. main.js has it here before the first look (WHY.md) */
-  let lamp = null, lampComing = null; const loadLamp = () => (lampComing = lampComing || late('./lantern.js?v=8').then((M) => { lamp = M.createLantern(world); }));
+  let lamp = null, lampComing = null; const loadLamp = () => (lampComing = lampComing || late('./lantern.js?v=9').then((M) => { lamp = M.createLantern(world); }));
   function sync(L, time, settle, S, say) {
     if (moment && moment.done) endMoment();
     const sh = shellKey(L), sk = sh + JSON.stringify(L.lv || {}) + (moment && ROOM_PIECES.has(moment.id) ? moment.id : '') + (!L.wide && L.items.some(o => o.spot === 'corner') ? 'corner' : '');   // the jukebox moves along for it
@@ -474,6 +474,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   }
 
   /* ---------------------------------------------------------------- the upgrades */
+  /* the speed rail and the test corner are there from the first night (rules 9) */
+  const upNow = (id) => !!S.built[id] || id === 'mixers' && !map.stations.mix0.needs;
   const flat = painted({ roughness: 0.78, metalness: 0.05 }), shiny = polished();
   const chromeMat = chrome();
   const ups = {};
@@ -941,7 +943,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       if (street) { street.update(time); street.lampsAt(hour.lamps); } }
     const P = S.player;
     ng = 0; nt = 0; nb = 0; nc = 0; ns = 0; people.near(!!(ui && ui.movie && !ui.movie.front)); people.begin(); if (troupe) troupe.begin(); const body = troupe ? troupe.posed : putFigure; sunlight.begin();   // the Look panel and the opening stand close to people
-    if (ui && ui.jar && S.built.mixers) putGlass(W(JAR[0]), 1.05, Zof(JAR[1]), ui.jar.ink, ui.jar.fill, 0, 0, 1.6);
+    if (ui && ui.jar && upNow('mixers')) putGlass(W(JAR[0]), 1.05, Zof(JAR[1]), ui.jar.ink, ui.jar.fill, 0, 0, 1.6);
     /* THE OPENING (WHY.md) */
     const mv = ui && ui.movie;
     { const want = !!(mv && mv.front) && !!map;
@@ -1115,7 +1117,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     let rush = false;
     /* upgrades: shown when built; a new one rises with a little overshoot and a ring of dust */
     for (const id in ups) {
-      const u = ups[id], built = !!S.built[id];
+      const u = ups[id], built = upNow(id);
       /* (WHY.md) */
       if (!u.piv.visible && prep && !(ui && ui.settle) && (built || (ui && ui.spot === id)) && lampIn(u) && lampsNow() !== u.readyAt && !(u.want > 0 && time - u.want > 6)) {
         if (built && !(u.want > 0)) u.want = time;

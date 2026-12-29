@@ -4,7 +4,7 @@
  * nothing else. (WHY.md) */
 import { badName } from './names.js?v=1';
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=61';
+import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=62';
 
 /* WHAT PATRONS SAY. (WHY.md) */
 export const LINES = Object.freeze({
@@ -63,18 +63,25 @@ const olds = new WeakMap();
 /* ORIGINALS (`lab.js`) plug in here, on the page and on the server (WHY.md) */
 let LAB = null;
 export function plugLab(M) { LAB = M; if (M) M.lend({ rngNext, mixSeed, fx, cashNow, crewStats, handsOf, shopNow, nameOk, cleanName, lineOpen, menuOf, houseOf, cfgFor, biteOf }); }
+/* rules 8 and before, put back over today's. A null row is one there was not */
+const over = (a, b) => { const out = { ...a }; for (const k in b) if (b[k] === null && a[k] && a[k].name) delete out[k]; else out[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? over(a[k] || {}, b[k]) : b[k]; return out; };
+function wasFor(cfg, rules) {
+  if (rules > 8 || !cfg.was8) return cfg;
+  let o = olds.get(cfg); if (!o) olds.set(cfg, o = [{ ...over(cfg, cfg.was8), now: cfg }]);
+  return rules > 1 || !cfg.before ? o[0] : o[1] || (o[1] = over(o[0], cfg.before));
+}
+/* night one: three drinks to learn, and the second tap comes the next day */
+const FIRST = new WeakMap();
+function firstOf(cfg) { let o = FIRST.get(cfg); if (!o) FIRST.set(cfg, o = { ...cfg, now: cfg, menu: { ...cfg.menu, needs: { ...cfg.menu.needs, tap1: 'keg' } } }); return o; }
 export function cfgFor(cfgIn, rules, bar) {
-  const cfg = cfgIn.base || cfgIn;
+  const now = cfgIn.now || cfgIn, cfg = bar && bar.night === 1 && rules > 8 && now.calm ? firstOf(now) : wasFor(now, rules);
   /* a copy, never the shared one: the server plays many pubs in one process */
   if (rules > 3 && bar && bar.lab) {
     if (!LAB) throw new Error('lab.js first: this pub has drinks of its own');
     const drinks = {}; for (const d in cfg.drinks) if (!cfg.drinks[d].own) drinks[d] = cfg.drinks[d];
-    const own = rules > 5 ? cfg : { ...cfg, originals: { ...cfg.originals, ...cfg.originals.before } }; return { ...own, base: cfg, drinks: Object.assign(drinks, LAB.rows(own, bar.lab)) };
+    const own = rules > 5 ? cfg : { ...cfg, originals: { ...cfg.originals, ...cfg.originals.before } }; return { ...own, now, base: 1, drinks: Object.assign(drinks, LAB.rows(own, bar.lab)) };
   }
-  if (rules !== 1 || !cfg.before) return cfg;
-  let o = olds.get(cfg); if (o) return o;
-  const over = (a, b) => { const out = { ...a }; for (const k in b) out[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? over(a[k] || {}, b[k]) : b[k]; return out; };
-  olds.set(cfg, o = over(cfg, cfg.before)); olds.set(o, o); return o;
+  return cfg;
 }
 /* THE DARTBOARD (WHY.md) */
 const FREE = 9001;
@@ -98,6 +105,8 @@ function settle(b, cfg) {
   if (!b.lived) { giveBoard(b, cfg); b.lived = 1; }
   b.cast = castOf(cfg, b.seed, Math.min(Object.keys(cfg.cast.list).length, cfg.cast.first + cfg.cast.perChapter * (Math.max(1, b.chap.n) - 1)), b.cast);
   const jobs = {}; for (const r in b.jobs || {}) if (cfg.hires[r] && (cfg.hires[r].jobs || []).includes(b.jobs[r])) jobs[r] = b.jobs[r]; b.jobs = jobs;
+  /* RULES 9, once: a pub that could make its own already keeps every part it could use, and the drinks on its rail */
+  if (b.rules > 8 && !b.nine) { const had = b.built || {}; b.nine = 1; if (had.mixers || had.cocktails) b.all = 1; if (had.mixers) b.layout = { ...b.layout, menu: { mix0: 'rumcoke', mix1: 'vodsoda', ...(b.layout.menu || {}) } }; }
   b.door = Array.isArray(b.door) ? [0, 1, 2, 3, 4, 5, 6].filter(d => b.door.includes(d)) : cfg.doorman.days.slice();
   return b;
 }
@@ -236,7 +245,7 @@ function coaster(S, ctx, id) {
   fx(S, 'coaster', S.player.x, S.player.y, id);
 }
 export function makeCtx(barIn, cfgIn, mapIgnored) {
-  const bar = cfgIn.rules > 1 && (!barIn.rules || !barIn.layout || barIn.rules === 1 && barIn.layout.items.some(o => o.free)) ? upgradeBar(barIn, cfgIn) : barIn, cfg = cfgFor(cfgIn, bar.rules, bar);
+  const bar = cfgIn.rules > 1 && (!barIn.rules || barIn.rules > 8 && !barIn.nine || !barIn.layout || barIn.rules === 1 && barIn.layout.items.some(o => o.free)) ? upgradeBar(barIn, cfgIn) : barIn, cfg = cfgFor(cfgIn, bar.rules, bar);
   const layout = bar.layout || defaultLayout();
   const map = layHouse(buildMap(layout), cfg, layout);
   const ctx = { cfg, map, dt: 1 / cfg.tickHz, built: { ...bar.built }, layout, vibe: vibeOf(layout, cfg), rules: bar.rules || 1 };
@@ -332,7 +341,7 @@ const STEM = { rocks: 'rocks', tall: 'tall', mug: 'mug', martini: 'stem', coupe:
 export function glassFor(cfg, D) {
   if (!D) return null;
   switch (D.kind) {
-    case 'beer': return 'pint'; case 'shot': return 'shot'; case 'mixed': return 'tall'; case 'wine': return 'stem'; case 'rocks': return 'rocks';
+    case 'beer': return 'pint'; case 'shot': return 'shot'; case 'mixed': return D.own && STEM[D.glass] || 'tall'; case 'wine': return 'stem'; case 'rocks': return 'rocks';
     case 'cocktail': return STEM[D.glass] || 'rocks';
   }
   return null;
@@ -569,6 +578,7 @@ export function startNight(barIn, cfgIn, mapIgnored) {
   /* THE LIVING BAR (WHY.md) */
   if (bar.rules > 1) {
     S.rules = bar.rules; S.log.push([0, 'rules', bar.rules]); S.pub = bar.seed;
+    if (bar.all && bar.rules > 8) S.all = 1;
     S.jobs = { ...bar.jobs }; S.door = bar.door.slice(); S.bells = []; S.yous = 0; S.cast = [];
   }
   S.bin = []; S.washer = { in: [], t: 0, ready: false };
@@ -687,9 +697,9 @@ function fitOut(S, ctx) {
 /* BOUGHT BEFORE YOU OPEN: the room, the crew and the menu are tonight's at once (WHY.md) */
 function refit(S, ctx) {
   S.early = 1;
-  Object.assign(ctx, makeCtx({ rules: S.rules, built: S.built, layout: JSON.parse(JSON.stringify(S.layout)), lab: S.lab }, ctx.cfg.base || ctx.cfg));
+  Object.assign(ctx, makeCtx({ nine: 1, night: S.no, rules: S.rules, built: S.built, layout: JSON.parse(JSON.stringify(S.layout)), lab: S.lab }, ctx.cfg));
   fitOut(S, ctx);
-  if (S.lab) { S.lw = S.lc = S.call = undefined; LAB.begin(S, ctx, { lab: S.lab, seed: S.pub }); }
+  if (S.lab) { S.lw = S.lc = S.call = undefined; if (S.rules > 8) S.lw2 = undefined; LAB.begin(S, ctx, { lab: S.lab, seed: S.pub }); }
   const P = S.player; [P.x, P.y] = clampRoom(ctx.map, P.x, P.y);
   if (P.path.length) P.path = route(ctx.map, P.x, P.y, ...P.path[P.path.length - 1]);
 }
@@ -981,6 +991,7 @@ function chooseWant(S, ctx, p) {
     for (let i = 0; i < ids.length; i++) { r -= w[i]; if (r < 0) return ids[i]; }
     return ids[ids.length - 1];
   };
+  if (S.no === 1 && S.rules > 8 && ctx.cfg.calm) { S.first = (S.first | 0) + 1; if (S.first <= ctx.cfg.calm.beers) return taps[0]; if (S.first === ctx.cfg.calm.beers + 1) return ctx.map.stations.mix0.drink; }
   const plates = platesOf(ctx.built);
   if (plates.length && !p.ate && !p.fired && rngNext(S) < K.food * (S.rules && S.hires.cook ? ctx.cfg.food.cookSells : 1) * leanTo(plates) * (p.buzz >= ctx.cfg.buzz.loud ? 2 : 1)) return pick(plates);
   /* a regular has the usual */
@@ -2691,12 +2702,13 @@ function apply(S, ctx, c) {
       /* put a drink on a line. (WHY.md) */
       if (!shop) return false;
       const D = cfg.drinks[b], line = cfg.menu.lines[a];
-      if (!D || !line || D.line !== line || !lineOpen(cfg, S.built, a)) return false;
+      if (!D || !line || D.line !== line || !lineOpen(cfg.now || cfg, S.built, a)) return false;
       const m = menuOf(cfg, S.layout);
       if (m[a] === b || Object.keys(m).some(k => k !== a && m[k] === b && lineOpen(cfg, S.built, k))) return false;
       if (D.own && Object.keys(houseOf(cfg, S.layout)).filter(k => k !== a).length >= LAB.capOf(S, cfg)) return false;
-      if (D.unlock && needsOf(cfg, D.unlock, unlockInfo(cfg, played(S), S.built, S.hires, S.layout, S.chapter, S.chap, S.flags)).some(x => !x.ok)) return false;
-      const owned = S.layout.stocked || [], fresh = !!D.intro && !owned.includes(b);
+      const found = S.rules > 8 && S.lab && (S.lab.cl || []).includes(b);   // a classic you found is yours to sell
+      if (!found && D.unlock && needsOf(cfg, D.unlock, unlockInfo(cfg, played(S), S.built, S.hires, S.layout, S.chapter, S.chap, S.flags)).some(x => !x.ok)) return false;
+      const owned = S.layout.stocked || [], fresh = !!D.intro && !found && !owned.includes(b);
       if (fresh && cashNow(S) < D.intro) return false;
       if (fresh) { S.spent += D.intro; S.layout.stocked = owned.concat(b); }
       if (S.layout.board.star === m[a]) S.layout.board.star = null;
@@ -2710,6 +2722,7 @@ function apply(S, ctx, c) {
       return true;
     }
     /* ORIGINALS (`lab.js`): start one, answer its question, name it and put it on, or let it go */
+    case 'testmix': if (!(S.rules > 8)) return false;
     case 'create': case 'advise': case 'launch': case 'scrap': { if (S.rules > 4 && !LAB) throw new Error('lab.js first'); return S.rules > 4 && LAB.act(S, ctx, name, a, b, v, w, extra); }
     case 'pick': {
       if (S.phase !== 'after' || !S.card || S.picked !== null) return false;
@@ -2759,7 +2772,7 @@ export function step(S, ctx) {
       spawnGroup(S, ctx, a.kind, a.n, a.who, a.pal, a.cast);
     }
     if (S.line.length) stepLine(S, ctx);
-    if (S.lw && S.phase === 'service') LAB.tick(S, ctx);
+    if ((S.lw || S.lw2) && S.phase === 'service') LAB.tick(S, ctx);
     /* (WHY.md) */
     if (S.phase === 'service') for (const m of S.moments) if (!m.done && now >= m.at) moment(S, ctx, m);
     if (S.phase === 'service' && S.t >= S.serviceS) {
@@ -2833,7 +2846,7 @@ function close(S, ctx) {
   const rep = Math.round((S.rep * cfg.stars.repKeep + stars * (1 - cfg.stars.repKeep)) * 100) / 100;
   const r = { no: S.no, day: S.day, event: S.event, brideBonus, take, stock: Math.round(S.stock), rent: S.rent, rivalPull: S.rival ? S.rival.pull : 0, wages: S.wages, lawsuit: S.lawsuit, brawls: S.brawls, kicked: S.kicked, fightsWon: S.fightsWon, fightsLost: S.fightsLost, myDrinks: S.myDrinks, sales: S.sales, tips: S.tips, served: S.served, guests: S.guests, safe: S.safe, gaveUp: S.gaveUp,
     overServed: S.overServed, food: S.food, bestStreak: S.bestStreak, turned: S.turned, waste: S.waste, waters: S.waters, perfect: S.perfect, stars, goal: S.goal, goalMet, bonus, rep, stuck: S.stuck, ticks: S.tick };
-  if (S.lab) { const w = LAB.close(S, ctx); if (w.work || w.cards || w.fame) r.lab = w; }
+  if (S.lab) { const w = LAB.close(S, ctx); if (w.work || w.cards || w.fame || w.work2 || w.open) r.lab = w; }
   if (S.rules) { r.yous = S.yous; r.coins = S.coins || 0; r.cast = S.cast.slice(); }
   if (S.show) r.show = { id: S.show.id, house: S.show.house, wage: S.show.wage || 0, tips: Math.round(S.show.tips || 0), n: S.show.house ? S.act.n : 0, photo: S.show.house ? hung : 0 };
   /* CHEERS: one for the goal, one for each ask met */
@@ -2867,7 +2880,7 @@ export function featsFor(stats, cfg, have) {
 
 /* The night is over: the bar as it stands for tomorrow. */
 export function endNight(S, ctx, barIn) {
-  const bar = upgradeBar(barIn, ctx.cfg);
+  const now = ctx.cfg.now || ctx.cfg, bar = upgradeBar(barIn, now);
   const r = S.result;
   const next = {
     ...bar, night: bar.night + 1, cash: cashNow(S), built: { ...S.built }, best: Math.max(bar.best || 0, r.take),
@@ -2897,7 +2910,7 @@ export function endNight(S, ctx, barIn) {
     next.rival = rv;
   }
   /* the next night is on today's rules, whichever this one was on */
-  if (ctx.cfg.rules > 1) { next.rules = ctx.cfg.rules; next.layout.items = next.layout.items.slice(); settle(next, cfgFor(ctx.cfg, next.rules)); }
+  if (ctx.cfg.rules > 1) { next.rules = ctx.cfg.rules; next.layout.items = next.layout.items.slice(); settle(next, now); }
   return { bar: next, result: { ...r, spent: S.spent, bought: S.bought.slice(), cashAfter: next.cash, feats: S.newFeats.slice(), cheersWon: won, chap, chapterUp: up, card: S.card, picked: S.picked, said: S.said } };
 }
 

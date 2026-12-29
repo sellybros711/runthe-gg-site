@@ -138,7 +138,10 @@ export function houseOf(cfg, L) {
   for (const id in cfg.menu.lines) { if (n >= cfg.originals.menu) break; const d = H[id], D = d && cfg.drinks[d]; if (D && D.own && D.line === cfg.menu.lines[id] && !Object.values(out).includes(d)) { out[id] = d; n++; } }
   return out;
 }
-export function layHouse(map, cfg, L) { const H = houseOf(cfg, L); for (const id in H) map.stations[id].drink = H[id]; return map; }
+export function layHouse(map, cfg, L) {
+  /* what each line pours to start with, and what opens it, are the rules' own */
+  for (const l in cfg.menu.lines) { const s = map.stations[l]; if (!s) continue; s.needs = cfg.menu.needs[l] || undefined; if (!(L.menu && L.menu[l])) s.drink = cfg.menu.start[l]; }
+  const H = houseOf(cfg, L); for (const id in H) map.stations[id].drink = H[id]; return map; }
 
 /* The seats a layout gives: the stools, then every table's. Needs the item catalog. */
 export function seatsOf(map, layout, items) {

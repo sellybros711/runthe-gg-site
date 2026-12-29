@@ -94,12 +94,13 @@ export function claimable(bar, cfg = CONFIG) {
   { const n = cleanName(b.layout.name); b.layout.name = n && nameOk(b.layout.name) ? n : newBar(cfg, b.seed).layout.name; }
   for (const o of b.layout.items.concat(b.layout.away)) if (o && o.called != null) { const n = cleanName(o.called); if (n && nameOk(o.called)) o.called = n; else delete o.called; }
   { const B = b.layout.board, o = B.own, n = o && cleanName(o.n, cfg.prices.nameMax).trim(); if (o) B.own = n && nameOk(o.n) && famOf(cfg, o.d) ? { d: o.d, n } : null; }   // and the house drink's
+  if (b.all && (b.night < cfg.claim.allFrom || !(b.built.mixers || b.built.cocktails))) delete b.all;   // everything open is for a pub that had its mixers before rules 9
   if (b.lab && !labClaim(b, cfg)) return null;
   if (!b.chap || !Number.isInteger(b.chap.n) || b.chap.n < 1 || b.chap.n > cfg.chapters[cfg.chapters.length - 1].n) return null;
   return b;
 }
 
-/* the drinks a moved pub made up: a name is asked about as if it was typed here (one we will not keep is called Original), a score is four whole numbers from
+/* the drinks a moved pub made up: a name is asked about as if it was typed here (one we will not keep is called House drink), a score is four whole numbers from
    1 to 10, and what it sold is no more than a pub can pour in the nights it has played. More than one a night is not a real pub */
 function labClaim(b, cfg) {
   const L = b.lab, nights = b.night - 1, top = (v, n) => (Number.isInteger(v) && v > 0 ? Math.min(v, n) : 0);
@@ -108,6 +109,7 @@ function labClaim(b, cfg) {
     const d = { ...o }, n = cleanName(d.nm, cfg.prices.nameMax).trim(); d.nm = n && nameOk(d.nm) ? n : 'House drink';
     if (d.c !== undefined && !LAB.totalOf(d)) delete d.c;
     if (d.sold !== undefined) d.sold = top(d.sold, nights * LAB.SOLD_MOST); if (d.pf !== undefined) d.pf = top(d.pf, d.sold | 0);
+    if (d.h !== undefined && !LAB.TECHS.includes(d.h)) delete d.h;
     if (d.on !== undefined) d.on = top(d.on, nights); if (d.fa !== undefined) d.fa = top(d.fa, nights);
     return d;
   }) };
@@ -120,7 +122,10 @@ function labClaim(b, cfg) {
     if (!k) { delete d.f; delete d.fa; }
   }
   /* what it is working on: no more points than its nights could have given */
-  const p = b.lab.p; if (p) { p.n = top(p.n, cfg.originals.nights); if (Array.isArray(p.x)) p.x = p.x.map(v => top(v, p.n * LAB.NIGHT_MOST)); }
+  for (const q of ['p', 'q']) if (b.lab[q]) { const p = b.lab[q] = { ...b.lab[q] }; p.n = top(p.n, Array.isArray(p.i) ? LAB.nightsOf(cfg, p) : cfg.originals.nights); if (Array.isArray(p.x)) p.x = p.x.map(v => top(v, p.n * LAB.NIGHT_MOST)); }
+  /* the classics it found: one a night at most, and each only from parts that were open by then. The levels are worked out from the drinks, so they need nothing */
+  if (b.lab.cl) { const say = b.lab.cl; b.lab.cl = []; for (let i = 0; i < Math.min(nights, say.length); i++) { const c = LAB.mixable(cfg, b).find(c => say.includes(c)); if (!c) break; b.lab.cl.push(c); } b.lab.cl.sort((x, y) => say.indexOf(x) - say.indexOf(y)); if (!b.lab.cl.length) delete b.lab.cl; }
+  if (b.lab.tm !== undefined && !(Number.isInteger(b.lab.tm) && b.lab.tm > 0 && b.lab.tm <= b.night)) delete b.lab.tm;
   return true;
 }
 

@@ -55,7 +55,7 @@ const ALL = [
   ['happy hour', {}, [['promo', 'happy', 1]], (n) => assert.ok(n.S.arrivals.some(a => a.by === 'h'))],
   ['happy hour called off', { promo: { happy: 1 } }, [['promo', 'happy', 0]], (n) => assert.ok(!n.S.arrivals.some(a => a.by === 'h'))],
   ['the one on the house', {}, [['promo', 'treat', 1]], (n) => assert.ok(n.S.arrivals.some(a => a.by === 'h'))],
-  ['a drink of your own, begun', {}, [['create', 'c', 'whiskey', 'bright', 'lemon+soda', 'tall:lemon:taste']], (n) => assert.ok(n.S.lw, 'it is not worked on tonight')],
+  ['a drink of your own, begun', { lab: { n: 1, d: [] } }, [['create', 'c', 'whiskey', 'bright', 'lemon+soda', 'tall:lemon:taste']], (n) => assert.ok(n.S.lw, 'it is not worked on tonight')],
   ['its question', { lab: { n: 0, d: [], p: { ...WORK, n: 1, x: [30, 30, 30, 30] } } }, [['advise', 1, 'push']], (n) => assert.equal(n.S.lab.p.d[0], 'push')],
   ['it is scrapped', { lab: { n: 0, d: [], p: { ...WORK, n: 1, x: [30, 30, 30, 30] } } }, [['scrap']], (n) => assert.ok(!n.S.lw)],
   ['it is named and on the menu', { lab: { n: 0, d: [], p: { ...WORK, n: 3, x: [90, 90, 90, 90] } } }, [['launch', 'Low Embers', 'ck1'], ['launch', 'Late Embers']], (n) => { assert.equal(n.S.lc && n.S.lc.id, 'h1', 'tonight is not launch night'); assert.equal(n.ctx.map.stations.ck1.drink, 'h1'); assert.equal(n.ctx.cfg.drinks.h1.name, 'Late Embers'); }],

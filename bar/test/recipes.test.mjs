@@ -13,7 +13,7 @@ import { memoryDb, supabaseDb } from '../../functions/_bar/db-supabase.js';
 import { pack, unpack, FEW } from '../../functions/_bar/shelf.js';
 
 plugLab(LAB);
-const OLD = JSON.parse(fs.readFileSync(new URL('./old-nights6.json', import.meta.url), 'utf8')), copy = (x) => JSON.parse(JSON.stringify(x)), F = CONFIG.originals.fame, SEVEN = { ...CONFIG, rules: 7 };
+const OLD = JSON.parse(fs.readFileSync(new URL('./old-nights6.json', import.meta.url), 'utf8')), copy = (x) => JSON.parse(JSON.stringify(x)), F = CONFIG.originals.fame, SEVEN = { ...CONFIG, rules: 7 }, EIGHT = { ...CONFIG, rules: 8 };
 const cmd = (n, ...c) => { command(n.S, ...c); step(n.S, n.ctx); }, did = (n, ...c) => { const k = n.S.log.length; cmd(n, ...c); return n.S.log.length > k; };
 const MADE = [['gin', 'bitter', [['gin', 3], ['campari', 1], ['syrup', 1]], 'coupe'], ['vodka', 'midnight', [['vodka', 3], ['coffee', 1], ['soda', 3]], 'tall'], ['whiskey', 'spiced', [['whiskey', 3], ['lemon', 1], ['gingerale', 3]], 'tall', 'rail'], ['rum', 'tropical', [['rum', 3], ['lime', 1], ['cola', 3]], 'tall', 'rail'], ['rye', 'spiced', [['rye', 4], ['sweetverm', 1], ['bitters', 0.5]], 'rocks']];
 const H = (i, over) => { const [b, t, r, g, l] = MADE[(i - 1) % MADE.length]; return { id: 'h' + i, nm: 'Glass ' + i, k: 'c', ...(l ? { l } : {}), b, t, i: copy(r), g, r: 'lemon', a: 'taste', x: [60, 50, 40, 60], w: 1, sold: 0, pf: 0, c: [7, 7, 6, 7], at: 4, ...over }; };
@@ -41,7 +41,7 @@ test('AN OLDER PUB brings every drink it finished, with all that is known of eac
 });
 
 test('WITH NOTHING NEW TO DECIDE a night is the same on 7 and 8, with drinks of its own or none', () => {
-  for (const b of [pub(), pub({ lab: { n: 5, d: many(5, { 1: { sold: 90, pf: 12, on: 6 } }) } }, { ck0: 'h1', mix0: 'h3' })]) { const a = night({ ...copy(b), rules: 7 }, [], [], SEVEN), c = night(copy(b)); assert.equal(a.S.rules, 7); assert.equal(c.S.rules, 8); assert.equal(a.S.result.checksum, c.S.result.checksum); assert.deepEqual(a.bar.lab, c.bar.lab); }
+  for (const b of [pub(), pub({ lab: { n: 5, d: many(5, { 1: { sold: 90, pf: 12, on: 6 } }) } }, { ck0: 'h1', mix0: 'h3' })]) { const a = night({ ...copy(b), rules: 7 }, [], [], SEVEN), c = night({ ...copy(b), rules: 8 }, [], [], EIGHT); assert.equal(a.S.rules, 7); assert.equal(c.S.rules, 8); assert.equal(a.S.result.checksum, c.S.result.checksum); assert.deepEqual(a.bar.lab, c.bar.lab); }
 });
 
 test('OFF THE MENU IT IS KEPT, counts, awards, price and all, and goes on from there when it is back', () => {
@@ -61,8 +61,8 @@ test('NEVER LOST: twenty five, forty, and every new one, whatever they scored', 
 
 test('FULL: another is refused, a swap on the same line is one command, and off one line and on another is two', () => {
   const at = (n) => ({ n, nights: 0, cheers: 0, season: 0 }), b = () => pub({ chap: at(3), lab: { n: 5, d: many(5) } }, { ck0: 'h1', mix0: 'h3' }); assert.equal(LAB.capOf({ chapter: 3 }, CONFIG), 2);
-  const r = night(b(), [], [['menu', 'ck1', 'h2'], ['menu', 'ck0', 'h2'], ['menu', 'mix0', 'rumcoke'], ['menu', 'ck1', 'h5']]); assert.deepEqual(r.took, [false, true, true, true]); assert.deepEqual(r.bar.layout.house, { ck0: 'h2', ck1: 'h5' }); assert.equal(r.bar.lab.d.length, 5);
-  /* both in the one tick, as the page sends them */ const n = toShut(begin(b())); command(n.S, 'menu', 'mix0', 'rumcoke'); command(n.S, 'menu', 'ck1', 'h2'); step(n.S, n.ctx); assert.deepEqual(n.S.layout.house, { ck0: 'h1', ck1: 'h2' }); done(n);
+  const r = night(b(), [], [['menu', 'ck1', 'h2'], ['menu', 'ck0', 'h2'], ['menu', 'mix0', 'whiskeycola'], ['menu', 'ck1', 'h5']]); assert.deepEqual(r.took, [false, true, true, true]); assert.deepEqual(r.bar.layout.house, { ck0: 'h2', ck1: 'h5' }); assert.equal(r.bar.lab.d.length, 5);
+  /* both in the one tick, as the page sends them */ const n = toShut(begin(b())); command(n.S, 'menu', 'mix0', 'whiskeycola'); command(n.S, 'menu', 'ck1', 'h2'); step(n.S, n.ctx); assert.deepEqual(n.S.layout.house, { ck0: 'h1', ck1: 'h2' }); done(n);
 });
 
 test('BEFORE YOU OPEN it counts tonight, and while the doors are open nothing moves', () => {
@@ -107,6 +107,6 @@ test('THE BOOK COMES LATE, sends only the menu\'s own command, and what it calls
   const src = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), rb = src('recipes.js'); assert.deepEqual([...new Set([...rb.matchAll(/command\(lent\.S, '([a-z]+)'/g)].map(m => m[1]))], ['menu']);
   for (const f of ['main.js', 'play.js', 'lab.js', 'menu.js']) assert.ok(!/recipes\.js/.test(src(f)), f + ' asks for the book: it is not to be in a start'); assert.match(src('labpage.js'), /const warm = \(\) => \(rbComing = rbComing \|\| late\('\.\/recipes\.js\?v=\d+'\)/);
   const dash = new RegExp('[' + String.fromCharCode(8211, 8212) + ']'); assert.ok(!dash.test(rb)); assert.ok(!/['> ]rungs?[ <.']/i.test(rb.replace(/\/\*[\s\S]*?\*\//g, '').replace(/rungOf|RUNGS/g, '')));
-  /* the drinks a line starts with cost nothing and wait on nothing, and there is one a line: a line that loses yours is never left without */ const M = CONFIG.menu; for (const l in M.lines) if (/shaker|rail/.test(M.lines[l])) { const d = CONFIG.drinks[M.start[l]]; assert.ok(d && !d.intro && !d.unlock && d.line === M.lines[l], l); }
+  /* the drinks a line starts with cost nothing and wait on nothing, and there is one a line: a line that loses yours is never left without */ const M = CONFIG.menu; for (const l in M.lines) if (/shaker|rail/.test(M.lines[l])) { const d = CONFIG.drinks[M.start[l]]; assert.ok(d && !d.intro && (!d.unlock || d.unlock.built === M.needs[l]) && d.line === M.lines[l], l); }
   assert.equal(menuOf(CONFIG, pub().layout).ck0, 'oldfash');
 });

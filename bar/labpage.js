@@ -4,8 +4,8 @@
  *
  * Nothing here opens by itself. The way in is the menu, or the test corner on the back counter. */
 import { late } from './late.js?v=3';
-import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf, shopNow } from './sim.js?v=130';
-const R = await late('./lab.js?v=16');
+import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf, shopNow } from './sim.js?v=131';
+const R = await late('./lab.js?v=17');
 
 const SV = (d, w = 1.8) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 /* one colour and one picture a stat, everywhere: a cherry, an eye, a flame, a twist of lemon */
@@ -153,7 +153,7 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
 
 export function createLabpage(lent) {
   const { $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
-  late('./lantern.js?v=8');   // here before a win can need it
+  late('./lantern.js?v=9');   // here before a win can need it
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
   const el = document.createElement('div'); el.className = 'og';
   const mk = document.createElement('div'); mk.id = 'mk'; mk.setAttribute('role', 'dialog'); mk.setAttribute('aria-label', 'Create your own drink');
@@ -164,13 +164,13 @@ export function createLabpage(lent) {
   const lines = Object.keys(CONFIG.menu.lines).filter(l => /shaker|rail/.test(CONFIG.menu.lines[l])), LINE = { mix0: 'Rail 1', mix1: 'Rail 2', ck0: 'Cocktail 1', ck1: 'Cocktail 2' };
   const calling = (p) => 'The ' + WAY[p.t].toLowerCase() + ' ' + low(p.b) + ' one';
   const known = (p) => p && p.k === 'c' && WAY[p.t] && CONFIG.ingredients[p.b] && R.SPIRITS[p.b] && Array.isArray(p.i) && p.i.every(i => R.PARTNERS[i]) && Array.isArray(p.x);
-  const progress = (p) => p.n >= O.nights ? 'Ready to name!' : p.n ? 'Night ' + p.n + ' of ' + O.nights + ' is done.' : 'Work starts ' + next() + '.';
+  const progress = (p) => p.n >= R.nightsOf(CONFIG, p) ? 'Ready to name!' : p.n ? 'Night ' + p.n + ' of ' + R.nightsOf(CONFIG, p) + ' is done.' : 'Work starts ' + next() + '.';
   /* one line about it, for the room and the menu */
-  const line = () => { const p = L().p; return !p ? '' : !known(p) ? 'Something new is in the works.' : calling(p) + '. ' + (inNight() && p.n < O.nights ? 'Night ' + (p.n + 1) + ' of ' + O.nights + '.' : progress(p)); };
+  const line = () => { const p = L().p; return !p ? '' : !known(p) ? 'Something new is in the works.' : calling(p) + '. ' + (inNight() && p.n < R.nightsOf(CONFIG, p) ? 'Night ' + (p.n + 1) + ' of ' + R.nightsOf(CONFIG, p) + '.' : progress(p)); };
   /* before you open, the night all this waits for is tonight */
   const open_ = () => S().phase === 'open', next = () => (open_() ? 'tonight' : 'tomorrow'), nextNo = () => S().no + (open_() ? 0 : 1);
   const inNight = () => /^(service|last|closing)$/.test(S().phase);
-  const can = () => !!(S().built.mixers || S().built.cocktails);
+  const can = () => (S().rules > 8 ? S().no >= O.from : !!(S().built.mixers || S().built.cocktails));
   const waits = () => shopNow(S()) && (R.asking(S(), CONFIG) > 0 || R.ready(S(), CONFIG));
 
   /* ---------------------------------------------------------------- the page */
@@ -206,7 +206,7 @@ export function createLabpage(lent) {
   function launchBox(p) {
     const i = R.recipeOf(p), ids = i.slice(1).map(q => q[0]), three = [0, 1, 2].map(k => NAMES[p.t][(sugg * 3 + k + p.id.slice(1) * 3) % NAMES[p.t].length]), M = menuOf(CONFIG, S().layout), not = (l) => R.lineNot(S(), CONFIG, ids, p.g, l);
     const open = lines.filter(l => not(l) !== 'closed'); if (!lineSel || not(lineSel)) lineSel = open.filter(l => !not(l)).sort((a, b) => (CONFIG.menu.lines[a] === 'rail') - (CONFIG.menu.lines[b] === 'rail') || (houses().includes(b) - houses().includes(a)) || (b > a ? 1 : -1))[0] || null;
-    const why = { rail: 'The rail only takes tall drinks. Two mix-ins at most, and one has to be a juice or a soft drink.', full: capSays() + ' Swap one out instead.' };
+    const why = { rail: 'The rail takes two mix-ins at most, in a tall glass, a rocks glass or a mug.', full: capSays() + ' Swap one out instead.' };
     const full = S().rules < 8 && L().d.length >= R.KEEP;   // a night begun before the book was for good
     return '<div class="box"><b class="t">Name your drink</b><input id="ogName" aria-label="Drink name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" placeholder="' + esc(three[0]) + '" value="' + esc(typed || '') + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p>'
       + '<div class="names">' + three.map(n => '<button data-name="' + esc(n) + '">' + esc(n) + '</button>').join('') + '<button data-more>More names</button></div>'
@@ -220,13 +220,13 @@ export function createLabpage(lent) {
     if (p && known(p)) {
       const i = R.recipeOf(p), ask = R.asking(s, CONFIG), rdy = R.ready(s, CONFIG);
       if (ask) out.push(question(ask)); if (rdy) out.push(launchBox(p));   // what waits on you is first
-      out.push('<div class="box"><div class="row">' + jar(tint(i), Math.max(0.05, Math.min(1, p.n / O.nights))) + '<span><b class="t">' + calling(p) + '</b>' + progress(p) + '<br>' + recipeLine(i) + '.</span></div>' + stats(p.x) + '</div>');
+      out.push('<div class="box"><div class="row">' + jar(tint(i), Math.max(0.05, Math.min(1, p.n / R.nightsOf(CONFIG, p)))) + '<span><b class="t">' + calling(p) + '</b>' + progress(p) + '<br>' + recipeLine(i) + '.</span></div>' + stats(p.x) + '</div>');
       if (!rdy) out.push('<button class="link" data-scrap>' + (sure ? 'Yes, scrap it' : 'Scrap it') + '<small>' + (p.n ? 'You won\'t get your money back.' : 'You get ' + money(Math.floor((p.paid || 0) / 2)) + ' back.') + '</small></button>');
     } else if (p) out.push('<div class="box"><b class="t">Something new is in the works</b><p>Refresh the page to see it.</p></div>');
     else {
-      const cost = R.costOf(CONFIG, s.chapter), short = cost - cashNow(s);
-      out.push('<div class="box"><div class="row">' + jar('#e8a23a', 0.34) + '<span><b class="t">Create your own drink</b>Pick a spirit, some mix-ins and a flavor. Your crew needs ' + O.nights + ' nights to get it right.</span></div>'
-        + (can() ? '<button class="go" data-make' + (short > 0 ? ' aria-disabled="true"' : '') + '>Create a drink · ' + money(cost) + '</button>' + (short > 0 ? '<p>You\'re ' + money(short) + ' short.</p>' : '') : '<span class="needs"><i class="no">&#10007; ' + CONFIG.economy.upgrades.mixers.name + '</i></span><p>It\'s in Build.</p>') + '</div>');
+      const cost = R.costFor(s, CONFIG), short = cost - cashNow(s);
+      out.push('<div class="box"><div class="row">' + jar('#e8a23a', 0.34) + '<span><b class="t">Create your own drink</b>Pick a spirit, some mix-ins and a flavor. Your crew needs ' + O.simple + ' or ' + O.nights + ' nights to get it right.</span></div>'
+        + (can() ? '<button class="go" data-make' + (short > 0 ? ' aria-disabled="true"' : '') + '>Create a drink · ' + (cost ? money(cost) : 'Free') + '</button>' + (short > 0 ? '<p>You\'re ' + money(short) + ' short.</p>' : '') : '<p>You can make one from night ' + O.from + '.</p>') + '</div>');
     }
     out.push('<button class="bk" data-view="book">' + BOOK + '<span><b>Recipe book</b>' + (l.d.length ? l.d.length + (l.d.length === 1 ? ' drink. ' : ' drinks. ') : '') + 'Every drink you finish goes in here.</span></button>');
     const H = houses().map(h => [h, l.d.find(o => o.id === s.layout.house[h])]).filter(([, d]) => d !== fresh);
@@ -236,7 +236,7 @@ export function createLabpage(lent) {
   }
   /* THE RECIPE BOOK (recipes.js): every drink the pub finished, for good. Asked for with the first look at this page, so it is here before it is tapped */
   let RB = null, rbComing = null;
-  const warm = () => (rbComing = rbComing || late('./recipes.js?v=1').then((M) => { RB = M.createRecipes({ ...lent, get S() { return lent.S; }, R, el, STAT, WAY, WAY_ART, GLASS, TRIM, CRITICS, RUNGS, LINE, lines, L, nm, low, esc, recipeLine, stands, houses, cap, capSays, next }); }));
+  const warm = () => (rbComing = rbComing || late('./recipes.js?v=2').then((M) => { RB = M.createRecipes({ ...lent, get S() { return lent.S; }, R, el, STAT, WAY, WAY_ART, GLASS, TRIM, CRITICS, RUNGS, LINE, lines, L, nm, low, esc, recipeLine, stands, houses, cap, capSays, next }); }));
   function toBook(id, b) { const go = () => { view = 'book'; RB.open(id); render(); if (el.parentElement) el.parentElement.scrollTop = 0; }; if (RB) { go(); return Promise.resolve(); } return (b ? lent.wait(b, warm()) : warm()).then(go); }
   function render() {
     const f = el.querySelector('#ogName'), had = f && document.activeElement === f, at = had && f.selectionStart; if (f) typed = f.value;
@@ -276,7 +276,8 @@ export function createLabpage(lent) {
   function open() { if (making) return; D = D || fresh(); if (!S().built.cocktails) D.g = 'tall'; step = 0; making = true; going = 0; draw(); lent.closeShop(); }
   function shut(done) { making = false; going = 1; if (done) D = null; setTimeout(() => lent.openShop(), lent.calm() ? 60 : 420); }
   const parts = () => D && D.b ? R.recipeOf({ b: D.b, i: D.ids, d: [] }) : null;
-  const SAY = { spirit: 'Pick a spirit.', partner: 'Pick a mix-in.', way: 'Pick a flavor.', glass: 'Pick a glass.', garnish: 'Pick a garnish.', aim: 'Pick what to aim for.', long: 'No cocktail station yet. Add a juice or a soft drink.', many: 'That\'s too many.', busy: 'One at a time.', mixers: 'You need the Mixers first.' };
+  const SAY = { spirit: 'Pick a spirit.', partner: 'Pick a mix-in.', way: 'Pick a flavor.', glass: 'Pick a glass.', garnish: 'Pick a garnish.', aim: 'Pick what to aim for.', long: 'No cocktail station yet. Add a juice or a soft drink.', many: 'That\'s too many.', busy: 'One at a time.', early: 'You can make one from night ' + O.from + '.', tech: 'Pick how it\'s made.', follow: 'Change one part of it.' };
+  const has = (k, i) => S().rules < 9 || R.openOf(CONFIG, S())[k].includes(i);
   const doneStep = (k) => [!!D.b, D.ids.length > 0, !!D.t, !!D.r && (D.gl || !S().built.cocktails), !!D.a][k];
   function crewSays() {
     if (!D.b || !D.t || !D.ids.length) return '';
@@ -284,24 +285,24 @@ export function createLabpage(lent) {
     return skill >= 7 ? 'The crew says: <b>' + WORD[w] + '</b>. ' : w === 'odd' ? (any ? 'The crew shakes its head. <b>Odd.</b> ' : 'Your gut says no. <b>Odd.</b> ') : any ? 'The crew nods along. ' : 'It could work. ';
   }
   function draw() {
-    const c = S().built.cocktails, n = D.ids.length + 1, cost = R.costOf(CONFIG, S().chapter), r = parts(), cl = r && D.ids.length && R.classicOf(CONFIG, r.map(q => q[0]));
+    const c = S().built.cocktails, n = D.ids.length + 1, cost = R.costFor(S(), CONFIG), r = parts(), cl = r && D.ids.length && R.classicOf(CONFIG, r.map(q => q[0]));
     $('mkT').querySelector('b').textContent = D.b ? (D.t ? WAY[D.t] + ' ' + low(D.b) : nm(D.b)) : 'Create your own drink';
     $('mkT').querySelector('span').textContent = r ? recipeLine(r) + (n > 1 ? ' · ' + HARD[n] : '') : 'Pick a spirit to start.';
     $('mkS').innerHTML = STEPS.map(([, t], i) => '<button data-step="' + i + '" class="' + (i === step ? 'on ' : '') + (doneStep(i) ? 'done' : '') + '" aria-pressed="' + (i === step) + '">' + t + '</button>').join('');
     let k = 0; const pick = (attr, art, t, on, off, more = '') => '<button ' + attr + ' class="' + (on ? 'on' : '') + '" aria-pressed="' + !!on + '"' + (off ? ' aria-disabled="true"' : '') + '>' + (++k < 10 ? '<kbd>' + k + '</kbd>' : '') + art + '<span>' + t + '</span>' + more + '</button>';
     const mark = (a, b) => { if (!R.knows(L(), a, b)) return ''; const v = R.lineSays(a, b); return '<i class="mark ' + (v > 0 ? 'u' : v < 0 ? 'd' : '') + '" aria-label="' + (v > 0 ? 'goes well' : v < 0 ? 'clashes' : 'neither') + '">' + (v > 1 ? '✓✓' : v > 0 ? '✓' : v < 0 ? '✕' : '-') + '</i>'; };
     let h = '';
-    if (step === 0) h = Object.keys(R.SPIRITS).map(i => pick('data-b="' + i + '"', ingArt(CONFIG, i), nm(i), D.b === i)).join('');
-    else if (step === 1) h = '<p>' + (c ? 'Pick one to three.' : 'Pick one or two. One has to be a juice or a soft drink.') + '</p>' + Object.keys(R.PARTNERS).map(i => pick('data-i="' + i + '"', ingArt(CONFIG, i), nm(i), D.ids.includes(i), !D.ids.includes(i) && D.ids.length >= maxP(), D.b ? mark(D.b, i) : '')).join('');
-    else if (step === 2) h = Object.keys(R.WAYS).map(i => pick('data-t="' + i + '"', WAY_ART[i], WAY[i], D.t === i, false, D.b ? mark(D.b, i) : '')).join('') + (D.t ? '<p>' + 'Loved by ' + R.WAYS[D.t][0].map(x => lent.KIND_WORD[x]).join(' and ') + '.</p>' : '');
+    if (step === 0) h = Object.keys(R.SPIRITS).filter(i => has('spirits', i)).map(i => pick('data-b="' + i + '"', ingArt(CONFIG, i), nm(i), D.b === i)).join('');
+    else if (step === 1) h = '<p>' + (c ? 'Pick one to three.' : 'Pick one or two.') + '</p>' + Object.keys(R.PARTNERS).filter(i => has('mixins', i)).map(i => pick('data-i="' + i + '"', ingArt(CONFIG, i), nm(i), D.ids.includes(i), !D.ids.includes(i) && D.ids.length >= maxP(), D.b ? mark(D.b, i) : '')).join('');
+    else if (step === 2) h = Object.keys(R.WAYS).filter(i => has('flavors', i)).map(i => pick('data-t="' + i + '"', WAY_ART[i], WAY[i], D.t === i, false, D.b ? mark(D.b, i) : '')).join('') + (D.t ? '<p>' + 'Loved by ' + R.WAYS[D.t][0].map(x => lent.KIND_WORD[x]).join(' and ') + '.</p>' : '');
     else if (step === 3) {
       const M = menuOf(CONFIG, S().layout), rack = glassFor(CONFIG, { kind: 'cocktail', glass: D.g }), sh = lines.filter(l => CONFIG.menu.lines[l] === (c ? 'shaker' : 'rail') && lineOpen(CONFIG, S().built, l)).map(l => CONFIG.drinks[M[l]]).filter(d => d && !d.own && glassFor(CONFIG, d) === rack);
-      h = (c ? '<h5>The glass</h5>' + R.GLASSES.map(g => pick('data-g="' + g + '"', GLASS[g][1], GLASS[g][0], D.gl && D.g === g)).join('') : '<p>Rail drinks come in a tall glass.</p>') + ((D.gl || !c) && sh.length ? '<p class="warn">Shares ' + rackSize(CONFIG, S().built, rack, S().glassBuy) + ' glasses with the ' + sh.map(d => d.name).join(' and the ') + '.</p>' : '') + '<h5>The garnish</h5>' + Object.keys(R.GARNISH).map(g => pick('data-r="' + g + '"', trimArt(g), TRIM[g][0], D.r === g)).join('');
+      h = (c ? '<h5>The glass</h5>' + R.GLASSES.filter(g => has('glasses', g)).map(g => pick('data-g="' + g + '"', GLASS[g][1], GLASS[g][0], D.gl && D.g === g)).join('') : '<p>Rail drinks come in a tall glass.</p>') + ((D.gl || !c) && sh.length ? '<p class="warn">Shares ' + rackSize(CONFIG, S().built, rack, S().glassBuy) + ' glasses with the ' + sh.map(d => d.name).join(' and the ') + '.</p>' : '') + '<h5>The garnish</h5>' + Object.keys(R.GARNISH).filter(g => has('garnish', g)).map(g => pick('data-r="' + g + '"', trimArt(g), TRIM[g][0], D.r === g)).join('');
     } else h = '<p>Pick one. Your crew will push it the most.</p>' + R.STATS.map(a => pick('data-a="' + a + '" style="--c:' + STAT[a][1] + '"', '<span style="color:' + STAT[a][1] + '">' + STAT[a][2] + '</span>', STAT[a][0], D.a === a)).join('') + '<p>Hettie wants comfort. Barnaby wants his money\'s worth. Odette wants beauty. Iggy wants a surprise.</p>';
     const top = $('mkB').scrollTop, same = $('mkB').dataset.s === String(step); $('mkB').innerHTML = h; $('mkB').dataset.s = step; $('mkB').scrollTop = same ? top : 0;
     const w = why(), last = !w || w === 'cash', go = $('mkF').querySelector('button');
-    $('mkF').querySelector('span').innerHTML = crewSays() + (cl ? 'That\'s just ' + an(CONFIG.drinks[cl].name) + '.' : last ? w === 'cash' ? 'You\'re ' + money(cost - cashNow(S())) + ' short.' : O.nights + ' nights to make.' : SAY[w] || '');
-    go.textContent = last ? 'Make it · ' + money(cost) : 'Next'; go.dataset.do = last ? 'start' : 'next'; if (w === 'cash') go.setAttribute('aria-disabled', 'true'); else go.removeAttribute('aria-disabled');
+    $('mkF').querySelector('span').innerHTML = crewSays() + (cl ? 'That\'s just ' + an(CONFIG.drinks[cl].name) + '.' : last ? w === 'cash' ? 'You\'re ' + money(cost - cashNow(S())) + ' short.' : R.nightsOf(CONFIG, { i: D.ids }) + ' nights to make.' : SAY[w] || '');
+    go.textContent = last ? cost ? 'Make it · ' + money(cost) : 'Make it. It\'s free!' : 'Next'; go.dataset.do = last ? 'start' : 'next'; if (w === 'cash') go.setAttribute('aria-disabled', 'true'); else go.removeAttribute('aria-disabled');
   }
   mk.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.getAttribute('aria-disabled') || !making) return; const q = b.dataset;
@@ -324,7 +325,7 @@ export function createLabpage(lent) {
       CONFIG.drinks.h0 = { name: 'h0' + g, recipe: r, how: R.howOf(r), glass: g, kind: 'cocktail', color: tint(r), own: 1, line: 'none', price: 0 };
       out.mix = { d: 'h0', key: g, parts: r.map(([i, n]) => [i, fill * n / sum]), fill, trim: D && D.r, going: !making };
     } else if (CONFIG.drinks.h0) { delete CONFIG.drinks.h0; fill = 0; }
-    if (known(p)) { const c = tint(R.recipeOf(p)); if (jarC !== c) { jarC = c; jarInk = renderer.ink(c); } out.jar = { ink: jarInk, fill: Math.max(0.12, Math.min(1, (p.n + (S().lw && S().lw.n ? S().lw.k / S().lw.n : 0) * (S().result ? 0 : 1)) / O.nights)) }; }
+    if (known(p)) { const c = tint(R.recipeOf(p)); if (jarC !== c) { jarC = c; jarInk = renderer.ink(c); } out.jar = { ink: jarInk, fill: Math.max(0.12, Math.min(1, (p.n + (S().lw && S().lw.n ? S().lw.k / S().lw.n : 0) * (S().result ? 0 : 1)) / R.nightsOf(CONFIG, p))) }; }
     /* THE NIGHT IT WINS: what hangs for it waits for the night card to go, then drops onto its hook. The lantern lights, and the room says it once */
     const won = L().d.find(d => R.rungOf(d) === 4 && d.fa === S().no);
     if (won || R.hangs(L(), S().no).includes(0)) { const k = S().seed + ':' + S().no; if (hungFor !== k && S().phase === 'after' && !(S().card && S().picked === null) && lent.clear()) { hungFor = k; if (won) { setTimeout(() => { sound.goal(); sound.cheer(); }, 1100); setTimeout(() => lent.banner('It\'s lit! And it stays lit.', 3200), 3400); } else setTimeout(() => sound.knock(2), 380); } /* the words after the light: they would cover it */ out.lamp = hungFor === k ? 1 : 0; }

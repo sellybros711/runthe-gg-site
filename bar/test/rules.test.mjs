@@ -46,15 +46,15 @@ test('an old night can be finished by the auto-player on this page, and the serv
 });
 
 test('a night begun now is on the new rules, says so in the first line of its log, and replays', () => {
-  assert.equal(CONFIG.rules, 8);
-  const bar = newBar(CONFIG, 5); assert.equal(bar.rules, 8);
+  assert.equal(CONFIG.rules, 9);
+  const bar = newBar(CONFIG, 5); assert.equal(bar.rules, 9);
   const S = startNight(bar, CONFIG);
-  assert.equal(S.rules, 8); assert.deepEqual(S.log, [[0, 'rules', 8]]);
+  assert.equal(S.rules, 9); assert.deepEqual(S.log, [[0, 'rules', 9]]);
   assert.ok(cleanLog(S.log), 'the server would refuse the line');
-  assert.equal(rulesIn(S.log, CONFIG), 8); assert.equal(rulesIn([[3, 'goto', 1, 1]], CONFIG), 1); assert.equal(rulesIn([[0, 'rules', 99]], CONFIG), 8, 'a number from the future is not today\'s');
+  assert.equal(rulesIn(S.log, CONFIG), 9); assert.equal(rulesIn([[3, 'goto', 1, 1]], CONFIG), 1); assert.equal(rulesIn([[0, 'rules', 99]], CONFIG), 9, 'a number from the future is not today\'s');
   /* a pub saved before there was a number starts its next night on the new ones */
   const old = copy(OLD[1].bar); assert.equal(old.rules, undefined);
-  assert.equal(startNight(old, CONFIG).rules, 8);
+  assert.equal(startNight(old, CONFIG).rules, 9);
   runNights({ nights: 6, seed: 9, check: true });
 });
 
@@ -70,7 +70,8 @@ test('a new night left part way through comes back the same', () => {
 test('the numbers of the old rules are the ones the old game had', () => {
   const c = cfgFor(CONFIG, 1);
   assert.deepEqual([c.patrons.drinkS, c.patrons.settleS, c.patrons.tipRate, c.buzz.sloppy, c.games.pool, c.arrive.gapS, c.hires.server.wage, c.economy.goal.max, c.economy.upgrades.jukebox.drinks], [[13, 19], [2, 4], 0.2, 70, 0.3, 7, 50, 380, 1]);
-  assert.equal(c.patrons.kinds.party.food, CONFIG.patrons.kinds.party.food); assert.equal(cfgFor(CONFIG, 2), CONFIG);
+  assert.equal(c.patrons.kinds.party.food, CONFIG.patrons.kinds.party.food); assert.equal(cfgFor(CONFIG, 9), CONFIG);
+  const e = cfgFor(CONFIG, 8); assert.equal(cfgFor(CONFIG, 2), e); assert.ok(!e.drinks.whiskeycola && e.menu.start.mix0 === 'rumcoke' && e.menu.needs.mix0 === 'mixers' && e.economy.upgrades.mixers.cost === 500 && !e.originals.unlock && !e.calm && !e.drinks.rumcoke.unlock); assert.equal(e.rules, 9);
 });
 
 /* the server, with the same database double the server tests use: one row an account */
