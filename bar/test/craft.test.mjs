@@ -9,8 +9,10 @@ import * as LAB from '../lab.js';
 import { CLASSICS } from '../lore.js';
 import { makeBot } from '../bot.js';
 import { runNights } from '../headless.mjs';
-import { claimable, cleanLog } from '../../functions/_bar/api.js';
+import { claimable, cleanLog, handle } from '../../functions/_bar/api.js';
 import { pack, unpack } from '../../functions/_bar/shelf.js';
+import { memoryDb } from '../../functions/_bar/db-supabase.js';
+import { carryFrom } from '../../functions/_bar/carry.js';
 
 const OLD = JSON.parse(fs.readFileSync(new URL('./old-nights7.json', import.meta.url), 'utf8')), copy = (x) => JSON.parse(JSON.stringify(x)), O = CONFIG.originals, U = O.unlock;
 const begin = (bar) => ({ ctx: makeCtx(bar, CONFIG), S: startNight(bar, CONFIG), bar });
@@ -237,4 +239,52 @@ test('THREE GOOD ANSWERS for the same guest and they are a regular: in every oth
 
 test('A HOSTILE CLAIM keeps no more pleased guests than its nights had', () => {
   const lab = { ...booked().lab, ch: Object.fromEntries(Object.keys(O.choice.who).map(i => [i, 99])) }; assert.equal(claimable({ ...booked(), night: 3, lab }, CONFIG).lab.ch, undefined); const c = claimable({ ...booked(), night: 5, lab: { ...lab, ch: { ...lab.ch, ghost: 3 } } }, CONFIG).lab.ch; assert.equal(Object.values(c).reduce((a, b) => a + b, 0), 4); assert.ok(!c.ghost);
+});
+
+test('A NO. 2: same spirit, same flavor, something changed, one each, from 26, and judged against the first', () => {
+  const one = H(1, { c: [7, 7, 6, 6], l: 'rail' }), b = (d, over) => second({ all: 1, night: 9, cash: 900, lab: { n: 1, d: [d] }, ...over }), C = (over = {}) => { const o = { b: 'whiskey', t: 'bright', i: 'lemon+syrup', of: 'h1', ...over }; return ['create', 'c', o.b, o.t, o.i, 'rocks:lemon:taste:shake:' + o.of]; };
+  assert.deepEqual(night(b(one), [C({ i: 'lemon' }), C({ b: 'rye' }), C({ t: 'sweet' }), C({ of: 'h7' }), C()]).took, [false, false, false, false, true]); assert.deepEqual(night(b(H(1, { c: [6, 6, 6, 7] })), [C()]).took, [false]);
+  const a = night(b(one), [C()]).bar; assert.equal(a.lab.p.o, 'h1'); assert.ok(!LAB.canFollow(CONFIG, a.lab, a.lab.d[0])); a.lab.p.n = 3; const c = night(a, [['launch', LAB.followName(CONFIG, 'Glass 1'), 'mix0']]).bar; assert.equal(c.lab.d[1].o, 'h1'); assert.equal(c.lab.d[1].nm, 'Glass 1 No. 2');
+  assert.ok(!LAB.canFollow(CONFIG, { d: [one, H(2, { o: 'h1', c: [8, 8, 8, 8] })] }, H(2, { o: 'h1', c: [8, 8, 8, 8] })), 'never a No. 3'); assert.ok(LAB.followName(CONFIG, 'Porch Light Down').length <= CONFIG.prices.nameMax);
+  const two = H(2, { o: 'h1', i: [['whiskey', 4], ['lemon', 1], ['syrup', 1]], c: undefined }), lc = { cups: [], mood: [0, 0, 0, 0] }, J = (x) => LAB.judge(CONFIG, { d: [one, two] }, { ...two, x }, lc, 0), plain = (x) => LAB.judge(CONFIG, { d: [one, two] }, { ...two, x, o: undefined }, lc, 0), T4 = (j) => j.c.reduce((p, q) => p + q);
+  const hi = [120, 110, 100, 110], lo = [10, 10, 10, 10]; assert.ok(J(hi).y[0].includes('beat') && T4(J(hi)) === T4(plain(hi)) + O.follow.beat); assert.ok(J(lo).y[0].includes('short') && T4(J(lo)) === T4(plain(lo)));
+  const d = H(3, { c: [8, 8, 7, 7], at: 8 }); assert.equal(LAB.rateOf(CONFIG, { ...d, o: 'h1' }, 9), LAB.rateOf(CONFIG, d, 9) * O.follow.call);
+});
+
+test('AWARDS NIGHT is every twenty eighth: a trophy and half the takings, a number to beat, or a nudge', () => {
+  const at = (c, over = {}) => second({ night: 28, cash: 100, rep: 4, lab: { n: 1, d: [H(1, { c, at: 20 })] }, ...over }), A = O.awards;
+  const w = night(at([10, 10, 10, 10])), r = w.S.result.awards; assert.equal(r.won, 1); assert.equal(r.pay, Math.round(w.S.result.take * A.pay)); assert.equal(r.rivals.length, 4); assert.ok(r.rivals.every(q => A.bars.includes(q.name) && q.c <= 38) && new Set(r.rivals.map(q => q.name)).size === 4); assert.deepEqual(w.bar.lab.tr, [28]);
+  const l = night(at([4, 4, 4, 4])); assert.equal(l.S.result.awards.won, 0); assert.ok(l.S.result.awards.beat >= A.from); assert.ok(!l.bar.lab.tr); assert.equal(w.bar.cash - l.bar.cash, r.pay, 'nothing but the prize is different');
+  assert.deepEqual(night(at([10, 10, 10, 10], { lab: { n: 1, d: [H(1, { c: [10, 10, 10, 10], at: undefined })] } })).S.result.awards, { none: 1 }, 'one from another pub, or another season'); assert.deepEqual(night(second({ night: 28 })).S.result.awards, { none: 1 }); assert.ok(!night(at([9, 9, 9, 9], { night: 27 })).S.result.awards); assert.equal(night(w.bar).bar.lab.tr.length, 1);
+  let won = 0; for (let s = 0; s < 60; s++) { const g = begin({ ...at([8, 8, 8, 8]), seed: s }); g.S.phase = 'x'; won += LAB.awards(g.S, CONFIG, 100).won; } assert.ok(won > 12 && won < 42, 'a 32 wins ' + won + ' of 60');
+});
+
+test('THE NEXT PUB on an account starts with the book, the classics and the levels of the others, and none of the counts', async () => {
+  const db = memoryDb(), call = (method, sub, body, query = {}) => handle({ method, sub, query, body, uid: 'u1' }, db), first = await call('GET', 'state', null, { slot: 1, seed: 5 }); assert.ok(!first.json.bar.lab, 'the first has nobody to ask'); assert.equal(db.bars.size, 1);
+  const lab = { n: 5, d: [H(1, { c: [9, 8, 8, 8], sold: 80, pf: 9, f: 2, fa: 4, on: 9 }), H(2, { nm: 'Half Done', c: undefined, at: undefined }), H(4, { nm: 'Glass 1 No. 2', o: 'h1', i: [['whiskey', 4], ['lemon', 1], ['syrup', 1]], c: [7, 7, 6, 6] })], cl: ['vodsoda'], ch: { nell: 3 }, tr: [28], book: 'EaEH', p: PJ('h5') };
+  db.bars.get('u1').bar = pack({ ...db.bars.get('u1').bar, night: 30, lab }); db.bars.get('u1').filed = 29;
+  const r = await call('GET', 'state', null, { slot: 2, seed: 6 }), L = r.json.bar.lab; assert.equal(r.json.bar.night, 1); assert.equal(r.json.bar.cash, newBar(CONFIG, 6).cash); assert.deepEqual(L.d.map(d => [d.id, d.nm, d.sold, d.pf, d.f, d.at, d.o]), [['h1', 'Glass 1', 0, 0, undefined, undefined, undefined], ['h2', 'Glass 1 No. 2', 0, 0, undefined, undefined, 'h1']]);
+  assert.deepEqual(L.cl, ['vodsoda']); assert.ok(!L.ch && !L.tr && !L.p); assert.equal(L.from, 2); assert.deepEqual(LAB.pointsOf(CONFIG, L), LAB.pointsOf(CONFIG, { d: [lab.d[0], lab.d[2]] })); assert.deepEqual((await call('GET', 'state', null, { slot: 2, seed: 9 })).json.bar, r.json.bar, 'asked again it is the same pub'); assert.equal(db.bars.size, 2);
+  /* its first night is any first night, its first drink is still on the house, and the server files both */
+  let bar = r.json.bar; const plain = { ...bar }; delete plain.lab; const n1 = toShut(begin(bar)); assert.equal(n1.S.result.take, toShut(begin(plain)).S.result.take); bar = done(n1); const f = await call('POST', 'night', { slot: 2, no: 1, v: CONFIG.version, checksum: n1.S.result.checksum, log: n1.S.log }); assert.ok(f.json.match); assert.deepEqual(copy(f.json.bar), copy(bar));
+  assert.equal(LAB.costFor(startNight({ ...bar }, CONFIG), CONFIG), 0); const n2 = night(bar, [['create', 'c', 'whiskey', 'bright', 'lemon', 'rocks:lemon:taste:shake'], ['menu', 'mix0', 'h1']]); assert.equal(n2.took[0], true); assert.equal(n2.bar.lab.p.id, 'h3');
+  const again = await call('POST', 'reset', { slot: 2, seed: 8 }); assert.equal(again.json.bar.night, 1); assert.equal(again.json.bar.lab.d.length, 2);
+  assert.equal(carryFrom(CONFIG, [{ n: 300, d: Array.from({ length: 300 }, (_, i) => H(i + 1, { nm: 'D' + i })) }]).d.length, O.carry);
+  const broke = { ...db, slots: async () => { throw new Error('down'); } }; const t = await handle({ method: 'GET', sub: 'state', query: { slot: 3, seed: 2 }, uid: 'u1' }, broke); assert.equal(t.status, 200); assert.ok(!t.json.bar.lab);
+});
+
+test('A PUB MOVED IN cannot hand itself a book, levels, trophies or a No. 2 it never made', async () => {
+  const fake = Array.from({ length: 40 }, (_, i) => H(i + 1, { nm: 'Fake ' + i, c: [10, 10, 10, 10], at: undefined })), b = { ...second(), night: 4, lab: { n: 40, from: 40, d: fake, cl: ['vodsoda', 'mojito'], tr: [28, 56] } }, c = claimable(copy(b), CONFIG); assert.equal(c.lab.d.length, 0); assert.ok(!c.lab.tr); assert.deepEqual(LAB.pointsOf(CONFIG, c.lab), {}); assert.ok((c.lab.cl || []).length <= 1);
+  assert.equal(claimable({ ...copy(b), lab: { ...b.lab, from: undefined } }, CONFIG), null, 'forty drinks in three nights');
+  assert.equal(claimable({ ...copy(b), night: 60, lab: { n: 1, d: [H(1, { c: [4, 4, 4, 4], at: 27 })], tr: [28, 56, 9000, 13] } }, CONFIG).lab.tr, undefined); assert.deepEqual(claimable({ ...copy(b), night: 60, lab: { n: 1, d: [H(1, { c: [8, 8, 8, 8], at: 27 })], tr: [28, 56] } }, CONFIG).lab.tr, [28]);
+  const o = claimable({ ...copy(b), night: 60, lab: { n: 4, d: [H(1, { c: [4, 4, 4, 4] }), H(2, { o: 'h1' }), H(3, { c: [8, 8, 8, 8] }), H(4, { o: 'h3' }), H(5, { o: 'h3' })] } }, CONFIG).lab.d; assert.deepEqual(o.map(d => d.o), [undefined, undefined, undefined, 'h3', undefined]);
+  /* and one that really did start with a book keeps it when this phone's pub is the one chosen */
+  const db = memoryDb(), call = (method, sub, body, query = {}) => handle({ method, sub, query, body, uid: 'u2' }, db); await call('GET', 'state', null, { slot: 1, seed: 5 }); db.bars.get('u2').bar = { ...db.bars.get('u2').bar, night: 9, lab: { n: 1, d: [H(1)] } }; db.bars.get('u2').filed = 8;
+  const mine = (await call('GET', 'state', null, { slot: 2, seed: 6 })).json.bar; assert.equal(mine.lab.from, 1); const kept = await call('POST', 'replace', { slot: 2, bar: { ...mine, night: 3, lab: { ...mine.lab, from: 2, n: 2, d: [...mine.lab.d, H(2, { nm: 'Slipped In', c: [10, 10, 10, 10] })] } } }); assert.equal(kept.status, 200); assert.deepEqual(kept.json.bar.lab.d.map(d => d.nm), ['Glass 1']);
+});
+
+test('A PUB WITH EVERYTHING stays under what its table takes', () => {
+  const ids = Object.keys(O.choice.who), J = Object.keys(CONFIG.careers.jobs), b = { ...second(), night: 200, all: 1, built: Object.fromEntries(Object.keys(CONFIG.economy.upgrades).map(k => [k, 1])), hires: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, 2])), crew: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, { name: 'Bartholomew', look: 1048575, wage: 100, st: { speed: 10, skill: 10, charm: 10 } }])), career: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, { j: 'host', p: Object.fromEntries(J.map(j => [j, 26])) }])),
+    lab: { n: 142, from: 100, d: Array.from({ length: 140 }, (_, i) => H(i + 1, { nm: 'Sixteen Long ' + i, i: [['whiskey', 4], ['lemon', 1], ['syrup', 1], ['soda', 3]], sold: 4000, pf: 900, h: 'muddle', x: [180, 180, 180, 180], ...(i > 100 ? { o: 'h' + (i - 90) } : {}) })), cl: LAB.classicsOf(CONFIG), ch: Object.fromEntries(ids.map(i => [i, 3])), tr: [28, 56, 84, 112, 140, 168, 196], book: 'EaEH'.repeat(60), p: PJ('h141', { x: [400, 400, 400, 400] }), q: PJ('h142', { x: [400, 400, 400, 400] }) } };
+  const s = JSON.stringify(pack(upgradeBar(b, CONFIG))).length; assert.ok(s < 32000 - 6000, s + ' bytes'); assert.deepEqual(unpack(pack(b)).lab.d, b.lab.d);
 });

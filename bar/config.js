@@ -26,7 +26,7 @@ export const CONFIG = Object.freeze({
     menu: { start: { mix0: 'rumcoke', mix1: 'vodsoda' }, needs: { mix0: 'mixers' }, groups: { rail: { lines: ['mix0', 'mix1'] } } },
     economy: { goal: { base: 195, perNight: 33 }, upgrades: { mixers: { cost: 500 }, jukebox: { cost: 300 }, tv: { cost: 350 } } },
     early: [{ crowd: 0.5, len: 0.7, goal: 0.65 }, { crowd: 0.7, len: 0.8, goal: 0.8 }, { crowd: 0.85, len: 0.9, goal: 0.9 }],
-    originals: { simple: null, unlock: null, pair: null, tech: null, burst: null, choice: null, ideas: [6, 2, 16] },
+    originals: { simple: null, unlock: null, pair: null, tech: null, burst: null, choice: null, follow: null, awards: null, ideas: [6, 2, 16] },
     calm: null, careers: null,
   },
   tickHz: 10,
@@ -203,6 +203,12 @@ export const CONFIG = Object.freeze({
        `staffS`: how long the crew leave it to you. `hits` make a regular of them, who then comes every `every` nights and tips `regular` times more */
     choice: { from: 3, two: 0.5, at: [0.1, 0.45], tip: 2, book: 0.8, but: 0.5, butFrom: 3, staffS: 20, patience: 1.5, hits: 3, every: 2, regular: 1.25,
       who: { nell: 'Nell Harker', banjo: 'Banjo Banks', ines: 'Ines Fontaine', walt: 'Walt Pickering', dolly: 'Dolly Sparks', hugo: 'Hugo Nightingale' } },
+    /* A NO. 2 (WHY.md): from what score a drink can have one, how much more it is asked for, and what beating the first is worth */
+    follow: { from: 26, call: 1.5, beat: 1 },
+    /* AWARDS NIGHT (WHY.md): every so many nights, against four bars that are made up. What they score: a floor, a bit more every season to a point, and a roll. `pay` of the night's takings for a win */
+    awards: { every: 28, from: 25, more: 1, most: 4, roll: 9, pay: 0.5, bars: ['The Crooked Lantern', 'Mother Magpie\'s', 'The Damp Fiddle', 'Sal\'s Second Try', 'The Brass Turnip', 'Old Nick\'s Porch', 'The Velvet Badger', 'Twelve Steps Down'] },
+    /* A NEW PUB on an account with others: how many of their drinks it starts with, the best ones */
+    carry: 100,
     burst: { base: 0.012, per: 0.006, level: 0.15, n: [3, 5] }, pours: 10,
     /* what a pairing is worth to each critic, how much each level adds to the points, and the right or wrong technique [points, critic] */
     pair: { great: 1.15, good: 0.5, fine: -0.15, odd: -1.45 }, tech: { good: [1.02, 0.4], bad: [0.92, -1] },

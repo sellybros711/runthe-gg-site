@@ -3,7 +3,7 @@
  * page (`labpage.js`), which asks for this file the first time it is looked at and lends it all it needs (`lent`).
  *
  * It keeps nothing of its own: the book is `lab.d`, and `lab.book` is the pairs that were tried. It sends the menu's own command and draws what that did. */
-import { command, menuOf, lineOpen, needsOf, unlockInfo, played } from './sim.js?v=133';
+import { command, menuOf, lineOpen, needsOf, unlockInfo, played } from './sim.js?v=134';
 
 const CSS = String.raw`
 /* a leather cover, its pages, and a row of tabs cut into the edge */

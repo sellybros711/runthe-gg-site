@@ -4,7 +4,7 @@
  * nothing else. (WHY.md) */
 import { badName } from './names.js?v=1';
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=64';
+import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=65';
 
 /* WHAT PATRONS SAY. (WHY.md) */
 export const LINES = Object.freeze({
@@ -2798,7 +2798,7 @@ function apply(S, ctx, c) {
   }
   return false;
 }
-export function cashNow(S) { return S.bank + (S.result ? S.result.take + S.result.bonus - S.result.wages - S.result.lawsuit - S.result.stock - S.result.rent : S.take - Math.round(S.stock)) - S.spent; }
+export function cashNow(S) { return S.bank + (S.prize || 0) + (S.result ? S.result.take + S.result.bonus - S.result.wages - S.result.lawsuit - S.result.stock - S.result.rent : S.take - Math.round(S.stock)) - S.spent; }
 
 /* ---------------------------------------------------------------- the tick */
 export function step(S, ctx) {
@@ -2903,6 +2903,7 @@ function close(S, ctx) {
   /* A SHIFT IS WORTH A POINT, and more with a drink in the works */
   if (S.career) { const up = [], K = cfg.careers; for (const role in S.career) if (role === 'cook' || S.staff.some(V => V.role === role)) { const C = S.career[role], was = careerOf(S, cfg, role), top = K.at[K.at.length - 1], open = jobsFor(cfg, C); C.p[C.j] = Math.min(top, (C.p[C.j] || 0) + K.shift + (S.lw || S.lw2 ? K.craft : 0)); const now = careerOf(S, cfg, role); if (now.level > was.level) up.push({ role, job: C.j, level: now.level, opens: jobsFor(cfg, C).filter(j => !open.includes(j)) }); } if (up.length) r.careers = up; }
   if (S.lab) { const w = LAB.close(S, ctx); if (w.work || w.cards || w.fame || w.work2 || w.open || w.choice) r.lab = w; }
+  if (S.rules > 8 && cfg.originals.awards && S.no % cfg.originals.awards.every === 0) r.awards = S.lab ? LAB.awards(S, cfg, take) : { none: 1 };
   if (S.rules) { r.yous = S.yous; r.coins = S.coins || 0; r.cast = S.cast.slice(); }
   if (S.show) r.show = { id: S.show.id, house: S.show.house, wage: S.show.wage || 0, tips: Math.round(S.show.tips || 0), n: S.show.house ? S.act.n : 0, photo: S.show.house ? hung : 0 };
   /* CHEERS: one for the goal, one for each ask met */
