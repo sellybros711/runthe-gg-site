@@ -4,7 +4,7 @@
    things (people, cars, flags, lights) are drawn each frame, and each is tested against the picture's own depth, so a man walks
    behind a wall and out the other side. The camera is the site's golf tycoon's, so its trees and cars can stand here too. */
 (function () {
-const { cv, rgb, mix } = PPL, EL = .66, SE = Math.sin(EL), CE = Math.cos(EL), Q = Math.SQRT1_2, S = 23.26;
+const { cv, rgb, mix, blit } = PPL, EL = .66, SE = Math.sin(EL), CE = Math.cos(EL), Q = Math.SQRT1_2, S = 23.26;
 /* a camera: right, up and toward the eye */
 const ISO = { r: [Q, -Q, 0], u: [-Q * SE, -Q * SE, CE], f: [Q * CE, Q * CE, SE] };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -68,19 +68,32 @@ function bake(list, props, lamps, hour, W, H, ox, oy, G) {
 }
 const at = (B, x, y, z) => [B.ox + (x - y) * Q * S, B.oy + (x + y) * Q * SE * S - (z || 0) * CE * S];
 
-/* A PERSON OR A THING SET DOWN IN A BAKED SCENE, hidden where something in the picture is nearer. Most of the time nothing is near him, and the
-   picture's own coarse map of depths says so at once: then he is one ready picture, in the hour's light. Only a man behind something is cut out by hand.
-   o: noshade, lamp (light on him), raw (his own colours), alpha */
-const MW = 80, MH = 112, scr = cv(MW, MH), sg = scr.getContext('2d'), out = sg.createImageData(MW, MH), data = new WeakMap(), lit = new WeakMap(), pix = c => { let d = c.pix || data.get(c); if (!d) data.set(c, d = c.getContext('2d').getImageData(0, 0, c.width, c.height)); return d; };
-const coarse = B => { const T = 8, w = Math.ceil(B.W / T), h = Math.ceil(B.H / T), m = new Float32Array(w * h).fill(-1e9); for (let y = 0; y < B.H; y++) for (let x = 0; x < B.W; x++) { const i = (y >> 3) * w + (x >> 3), v = B.z[y * B.W + x]; if (v > m[i]) m[i] = v; } B.tw = w; B.th = h; return B.tz = m; };
-const inLight = (B, spr, lamp, raw) => { let l = lit.get(spr); if (!l) lit.set(spr, l = {}); const k = B.hour + lamp + (raw ? 'r' : ''); if (l[k]) return l[k]; const t = raw ? [1, 1, 1] : B.L.tint, s = pix(spr), c = cv(spr.width, spr.height), g = c.getContext('2d'), im = g.createImageData(spr.width, spr.height), a = s.data, b = im.data; for (let i = 0; i < a.length; i += 4) { if (a[i + 3] < 128) continue; b[i] = Math.min(255, a[i] * (t[0] + lamp)); b[i + 1] = Math.min(255, a[i + 1] * (t[1] + lamp * .8)); b[i + 2] = Math.min(255, a[i + 2] * (t[2] + lamp * .45)); b[i + 3] = 255; } g.putImageData(im, 0, 0); c.pix = im; return l[k] = c; };
-let dark = null; const shade0 = () => { dark = cv(24, 11); const g = dark.getContext('2d'); g.fillStyle = 'rgba(16,14,40,.30)'; for (let j = -5; j <= 5; j++) { const r = Math.round(11.5 * Math.sqrt(1 - j * j / 30)); g.fillRect(12 - r, j + 5, r * 2, 1); } return dark; };
-function stand(g, B, spr, ax, ay, x, y, o) {
-  const n = g.fine || 1, [fx, fy] = at(B, x, y, (o && o.z) || 0), X = Math.round(fx - ax), Y = Math.round(fy - ay), w = spr.width, h = spr.height; if (X > B.W || Y > B.H || X + w < 0 || Y + h < 0) return; const px = Math.round((fx - ax) * n) / n, py = Math.round((fy - ay - (o && o.up || 0)) * n) / n, d = (x + y) * Q * CE + .3, pic = inLight(B, spr, o && o.lamp || 0, o && o.raw), tz = B.tz || coarse(B); let clear = true;
-  for (let b = Math.max(0, Y >> 3); clear && b <= Math.min(B.th - 1, (Y + h - 1) >> 3); b++) for (let a = Math.max(0, X >> 3); a <= Math.min(B.tw - 1, (X + w - 1) >> 3); a++) if (tz[b * B.tw + a] > d + Math.max(0, ay - ((b << 3) + 7 - Y)) / S * SE / CE * .8) { clear = false; break; }
-  if (o && o.alpha != null) g.globalAlpha = o.alpha; const sx0 = Math.round(fx), sy0 = Math.round(fy); if (!(o && o.noshade) && sx0 >= 0 && sy0 >= 0 && sx0 < B.W && sy0 < B.H && B.z[sy0 * B.W + sx0] <= d + .05) g.drawImage(dark || shade0(), px + ax - 10, Math.round((fy - 5) * n) / n);
-  if (clear) g.drawImage(pic, px, py); else { const a = pic.pix.data, b = out.data; b.fill(0); let any = 0; for (let j = 0; j < h; j++) { const sy = Y + j; if (sy < 0 || sy >= B.H) continue; const lim = d + Math.max(0, ay - j) / S * SE / CE * .8; for (let i = 0; i < w; i++) { const k = (j * w + i) * 4; if (!a[k + 3]) continue; const sx = X + i; if (sx < 0 || sx >= B.W || B.z[sy * B.W + sx] > lim) continue; const q = (j * MW + i) * 4; b[q] = a[k]; b[q + 1] = a[k + 1]; b[q + 2] = a[k + 2]; b[q + 3] = 255; any = 1; } } if (any) { sg.putImageData(out, 0, 0, 0, 0, w, h); g.drawImage(scr, 0, 0, w, h, px, py, w, h); } }
-  g.globalAlpha = 1;
+/* A PERSON OR A THING SET DOWN IN A BAKED SCENE, hidden where something in the picture is nearer. His picture is made once for the hour's light and the
+   size he is drawn, in the screen's own pixels, and never touched again. The part of him that shows is drawn straight from it in a few oblongs.
+   It used to be cut out on one scratch canvas that every hidden man shared. A browser may hold a drawImage back and do it later (Safari on a phone
+   does its drawing in another process), and by then the scratch held somebody else. So: NEVER draw from a canvas that is written to again.
+   o: k (his size against his picture), noshade, lamp (light on him), raw (his own colours), alpha, up (off the floor) */
+const data = new WeakMap(), ready = new WeakMap(), pix = c => { let d = c.pix || data.get(c); if (!d) data.set(c, d = c.getContext('2d').getImageData(0, 0, c.width, c.height)); return d; };
+/* spr at k screen pixels to one of its own, cut close. x, y: where the picture's corner is from the spot (ax, ay) in it that is put down. Each new pixel is the mean of what it covers */
+function sized(spr, ax, ay, k, t, key) {
+  let l = ready.get(spr); if (!l) ready.set(spr, l = {}); key += '/' + k; if (l[key]) return l[key]; const s = pix(spr), a = s.data, w = spr.width, h = spr.height; let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] >= 128) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; if (y >= y1) y1 = y + 1; }
+  if (x1 <= x0) return l[key] = { c: null, x: 0, y: 0, w: 0, h: 0 }; const X = Math.floor((x0 - ax) * k), Y = Math.floor((y0 - ay) * k), W = Math.max(1, Math.ceil((x1 - ax) * k) - X), H = Math.max(1, Math.ceil((y1 - ay) * k) - Y), c = cv(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), b = im.data;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const u0 = ax + (X + i) / k, u1 = u0 + 1 / k, v0 = ay + (Y + j) / k, v1 = v0 + 1 / k; let r = 0, e = 0, q = 0, n = 0; for (let y = Math.max(0, Math.floor(v0)); y < Math.min(h, v1 - 1e-6); y++) for (let x = Math.max(0, Math.floor(u0)); x < Math.min(w, u1 - 1e-6); x++) { const o = (y * w + x) * 4; if (a[o + 3] < 128) continue; const m = (Math.min(u1, x + 1) - Math.max(u0, x)) * (Math.min(v1, y + 1) - Math.max(v0, y)); r += a[o] * m; e += a[o + 1] * m; q += a[o + 2] * m; n += m; }
+    if (n * k * k < .36) continue; const o = (j * W + i) * 4; b[o] = Math.min(255, r / n * t[0]); b[o + 1] = Math.min(255, e / n * t[1]); b[o + 2] = Math.min(255, q / n * t[2]); b[o + 3] = 255; }
+  g.putImageData(im, 0, 0); return l[key] = { c, x: X, y: Y, w: W, h: H };
 }
-window.R3 = { box, hull, gable, ball, can, vault, bake, at, stand, hash, GLOW, C, shade, HOURS, ISO, S, Q, SE, CE, raster };
+/* the same small picture in its own colours, its middle on x, y */
+function chip(g, spr, x, y, k) { const n = g.fine || 1, p = sized(spr, spr.width / 2, spr.height / 2, k * n, [1, 1, 1], 'raw'); if (p.c) blit(g, p.c, 0, 0, p.w, p.h, (Math.round(x * n) + p.x) / n, (Math.round(y * n) + p.y) / n, p.w / n, p.h / n); }
+const darks = {}; function shade0(k) { if (darks[k]) return darks[k]; const r = Math.max(2, 11.5 * k), q = Math.max(1, Math.round(5 * k)), w = Math.ceil(r) * 2, c = cv(w, q * 2 + 1), g = c.getContext('2d'); g.fillStyle = 'rgba(16,14,40,.34)'; for (let j = -q; j <= q; j++) { const e = Math.round(r * Math.sqrt(1 - j * j / ((q + .5) * (q + .5)))); g.fillRect(w / 2 - e, j + q, e * 2, 1); } return darks[k] = c; }
+function stand(g, B, spr, ax, ay, x, y, o) {
+  o = o || {}; const n = g.fine || 1, k = (o.k || 1) * n, [fx, fy] = at(B, x, y, o.z || 0), l = o.lamp || 0, t = o.raw ? [1, 1, 1] : [B.L.tint[0] + l, B.L.tint[1] + l * .8, B.L.tint[2] + l * .45], p = sized(spr, ax, ay, k, t, o.raw ? 'raw' : B.hour + l); if (!p.c || !isFinite(fx + fy)) return;
+  const d = (x + y) * Q * CE + .3, X = Math.round(fx * n) + p.x, Y = Math.round((fy - (o.up || 0)) * n) + p.y, m = g.getTransform(); if (X >= B.W * n || Y >= B.H * n || X + p.w <= 0 || Y + p.h <= 0) return;
+  g.setTransform(1, 0, 0, 1, m.e, m.f); if (o.alpha != null) g.globalAlpha = o.alpha;
+  const sx = Math.round(fx), sy = Math.round(fy); if (!o.noshade && sx >= 0 && sy >= 0 && sx < B.W && sy < B.H && B.z[sy * B.W + sx] <= d + .05) { const s = shade0(k); g.drawImage(s, Math.round(fx * n + 2 * k - s.width / 2), Math.round(fy * n - s.height / 2)); }
+  /* row by row of the scene, which stretches of him nothing is in front of. Rows that read the same go down as one piece */
+  let was = [], wk = '', from = 0; const a0 = Math.max(0, Math.floor(X / n)), a1 = Math.min(B.W, Math.ceil((X + p.w) / n)), b0 = Math.max(0, Math.floor(Y / n)), b1 = Math.min(B.H, Math.ceil((Y + p.h) / n)), put = to => { const v0 = Math.max(Y, from * n), v1 = Math.min(Y + p.h, to * n); for (let i = 0; i < was.length; i += 2) { const u0 = Math.max(X, was[i] * n), u1 = Math.min(X + p.w, was[i + 1] * n); blit(g, p.c, u0 - X, v0 - Y, u1 - u0, v1 - v0, u0, v0, u1 - u0, v1 - v0); } };
+  for (let b = b0; b < b1; b++) { const lim = d + Math.max(0, fy - b) / S * SE / CE * .8, r = []; let on = false; for (let a = a0, i = b * B.W + a0; a < a1; a++, i++) { const v = B.z[i] <= lim; if (v !== on) { r.push(a); on = v; } } if (on) r.push(a1); const rk = r.join(); if (rk !== wk || b === b0) { if (b > b0) put(b); was = r; wk = rk; from = b; } } if (b1 > b0) put(b1);
+  g.setTransform(m); g.globalAlpha = 1;
+}
+window.R3 = { box, hull, gable, ball, can, vault, bake, at, stand, chip, hash, GLOW, C, shade, HOURS, ISO, S, Q, SE, CE, raster };
 })();

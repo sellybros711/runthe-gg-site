@@ -27,6 +27,11 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
   steps out of position unless the roster forces it.
 - **The cap is called the wage line.** A page with a wage on it takes the class `w` (this season) or
   `wn` (next season) and gets the strip under the top bar.
+- **Never draw from a canvas that is written to again.** A phone may hold a `drawImage` back, and
+  then it shows what the canvas holds later. One picture, one canvas, made once. A piece of a
+  picture is drawn with `PPL.blit`, which stays inside it.
+- **People on the street are to scale.** 20 scene pixels beside a door of 24 (`FOLK` and `MEN` in
+  `home.js`). What they hold goes by the same share.
 - **Files own one thing.** Rules: `sim.js`, `flow.js`, `ui.js`. Motion and drawing: `rig.js`,
   `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
@@ -38,6 +43,7 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
 node tools/check-looks.mjs     every man resolves, values in range
 node tools/play.js             a scripted run by touch, ten seasons into season 11
 node tools/jitter.mjs          motion numbers for practice and the big night
+node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
 node tools/best-five.js        the Best five button against every five there is, and nobody left out of position
 node tools/audit.js            bots: careless, sensible, youth, stars, fan. Titles and Decade Score
 ```

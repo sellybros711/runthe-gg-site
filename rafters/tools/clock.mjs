@@ -1,4 +1,4 @@
-/* A page whose time is ours: every frame is exactly 1/60 of a second, so any scene can be stepped, measured and filmed, the same way
+/* A page whose time is ours: every frame is exactly 1/60 of a second (or __ms), so any scene can be stepped, measured and filmed, the same way
    every run. Used by jitter.mjs, film.mjs and poses.mjs. */
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright');
 const INIT = () => {
@@ -6,8 +6,8 @@ const INIT = () => {
   performance.now = () => now; Date.now = () => 1.7e12 + now; Math.random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
   window.requestAnimationFrame = f => (raf.set(++id, f), id); window.cancelAnimationFrame = i => raf.delete(i);
   window.setTimeout = (f, ms, ...a) => (tm.set(++id, { f, at: now + (ms || 0), a }), id); window.clearTimeout = i => tm.delete(i); window.setInterval = (f, ms) => (tm.set(++id, { f, at: now + ms, ev: Math.max(1, ms), a: [] }), id); window.clearInterval = i => tm.delete(i);
-  window.__cost = []; window.__seed = n => { seed = n; };
-  window.__tick = async (n, each) => { for (let k = 0; k < n; k++) { now += 1000 / 60; for (const [i, t] of [...tm].sort((a, b) => a[1].at - b[1].at)) if (t.at <= now && tm.has(i)) { if (t.ev) t.at += t.ev; else tm.delete(i); t.f(...t.a); } const l = [...raf]; raf.clear(); const t0 = real(); for (const [, f] of l) f(now); __cost.push(real() - t0); await null; await null; await null; if (each) each(); } for (const a of document.getAnimations()) { a.pause(); const e = a.effect.getComputedTiming().endTime; a.currentTime = Math.min(e === Infinity ? 1e9 : e, (a.currentTime || 0) + n * 1000 / 60); if (a.currentTime >= e) a.finish(); } return now; };
+  window.__cost = []; window.__seed = n => { seed = n; }; window.__away = ms => { now += ms; };
+  window.__tick = async (n, each) => { for (let k = 0; k < n; k++) { now += window.__ms || 1000 / 60; for (const [i, t] of [...tm].sort((a, b) => a[1].at - b[1].at)) if (t.at <= now && tm.has(i)) { if (t.ev) t.at += t.ev; else tm.delete(i); t.f(...t.a); } const l = [...raf]; raf.clear(); const t0 = real(); for (const [, f] of l) f(now); __cost.push(real() - t0); await null; await null; await null; if (each) each(); } for (const a of document.getAnimations()) { a.pause(); const e = a.effect.getComputedTiming().endTime; a.currentTime = Math.min(e === Infinity ? 1e9 : e, (a.currentTime || 0) + n * 1000 / 60); if (a.currentTime >= e) a.finish(); } return now; };
 };
 export async function open(url, o = {}) {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: o.w || 390, height: o.h || 844 }, deviceScaleFactor: o.dpr || 2, reducedMotion: o.calm ? 'reduce' : 'no-preference' }), errs = []; p.on('pageerror', e => errs.push(String(e.stack).slice(0, 500))); p.on('console', m => /error|warning/.test(m.type()) && errs.push(m.text()));
