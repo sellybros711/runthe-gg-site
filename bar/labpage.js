@@ -4,8 +4,8 @@
  *
  * Nothing here opens by itself. The way in is the menu, or the test corner on the back counter. */
 import { late } from './late.js?v=3';
-import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf } from './sim.js?v=126';
-const R = await late('./lab.js?v=11');
+import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf, shopNow } from './sim.js?v=129';
+const R = await late('./lab.js?v=14');
 
 const SV = (d, w = 1.8) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 /* one colour and one picture a stat, everywhere: a cherry, an eye, a flame, a twist of lemon */
@@ -152,7 +152,7 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
 
 export function createLabpage(lent) {
   const { $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
-  late('./lantern.js?v=3');   // here before a win can need it
+  late('./lantern.js?v=6');   // here before a win can need it
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
   const el = document.createElement('div'); el.className = 'og';
   const mk = document.createElement('div'); mk.id = 'mk'; mk.setAttribute('role', 'dialog'); mk.setAttribute('aria-label', 'Create your own drink');
@@ -163,12 +163,14 @@ export function createLabpage(lent) {
   const lines = Object.keys(CONFIG.menu.lines).filter(l => /shaker|rail/.test(CONFIG.menu.lines[l])), LINE = { mix0: 'Rail 1', mix1: 'Rail 2', ck0: 'Cocktail 1', ck1: 'Cocktail 2' };
   const calling = (p) => 'The ' + WAY[p.t].toLowerCase() + ' ' + low(p.b) + ' one';
   const known = (p) => p && p.k === 'c' && WAY[p.t] && CONFIG.ingredients[p.b] && R.SPIRITS[p.b] && Array.isArray(p.i) && p.i.every(i => R.PARTNERS[i]) && Array.isArray(p.x);
-  const progress = (p) => p.n >= O.nights ? 'Ready to name!' : p.n ? 'Night ' + p.n + ' of ' + O.nights + ' is done.' : 'Work starts tomorrow.';
+  const progress = (p) => p.n >= O.nights ? 'Ready to name!' : p.n ? 'Night ' + p.n + ' of ' + O.nights + ' is done.' : 'Work starts ' + next() + '.';
   /* one line about it, for the room and the menu */
   const line = () => { const p = L().p; return !p ? '' : !known(p) ? 'Something new is in the works.' : calling(p) + '. ' + (inNight() && p.n < O.nights ? 'Night ' + (p.n + 1) + ' of ' + O.nights + '.' : progress(p)); };
+  /* before you open, the night all this waits for is tonight */
+  const open_ = () => S().phase === 'open', next = () => (open_() ? 'tonight' : 'tomorrow'), nextNo = () => S().no + (open_() ? 0 : 1);
   const inNight = () => /^(service|last|closing)$/.test(S().phase);
   const can = () => !!(S().built.mixers || S().built.cocktails);
-  const waits = () => S().phase === 'after' && (R.asking(S(), CONFIG) > 0 || R.ready(S(), CONFIG));
+  const waits = () => shopNow(S()) && (R.asking(S(), CONFIG) > 0 || R.ready(S(), CONFIG));
 
   /* ---------------------------------------------------------------- the page */
   let view = 'home', typed = null, sugg = 0, refused = '', lineSel = null, sure = false, due = 0;
@@ -177,7 +179,7 @@ export function createLabpage(lent) {
   const jar = (col, k) => '<svg class="jar" viewBox="0 0 56 74" aria-hidden="true"><path d="M10 12h36v50a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z" fill="rgba(210,230,240,.2)" stroke="currentColor" stroke-width="2"/><path d="M12.500 ' + (67 - 50 * k) + 'h31V62a6 6 0 0 1-6 6h-19a6 6 0 0 1-6-6z" fill="' + col + '"/><rect x="8" y="4" width="40" height="9" rx="3" fill="#c99a5a" stroke="currentColor" stroke-width="1.500"/></svg>';
   const stats = (x) => '<div class="stats">' + R.STATS.map((k, i) => '<div style="--c:' + STAT[k][1] + '">' + STAT[k][2] + '<span>' + STAT[k][0] + '</span><u><s style="width:' + Math.round(Math.min(100, 103 * x[i] / (x[i] + 50))) + '%"></s></u><em>' + x[i] + '</em></div>').join('') + '</div>';
   const recipeLine = (i) => i.map(([id, n]) => nm(id) + ' ' + n).join(', ');
-  const called = (d) => { const r = R.rateOf(CONFIG, d, S().no + 1); return r > 0.055 ? 'Famous' : r > 0.029 ? 'Popular' : r > 0.012 ? 'Known' : 'Quiet'; };
+  const called = (d) => { const r = R.rateOf(CONFIG, d, nextNo()); return r > 0.055 ? 'Famous' : r > 0.029 ? 'Popular' : r > 0.012 ? 'Known' : 'Quiet'; };
   function question(k) {
     const p = L().p, four = R.recipeOf(p).length === 4, Q = k === 1 ? ['First taste', 'You try a spoonful. What does it need?', [['push', 'Push the kick', 'More Kick, a little less Taste. One more part of ' + low(p.b) + '.'], ['smooth', 'Smooth it out', 'More Taste, less Kick. One more part of its biggest mix-in.'], ['leave', 'Leave it', 'It\'s good as it is.']]]
       : ['Last touch', 'One more night. How does it end?', [['dress', 'Dress it up', 'Much more Looks.'], ['odd', 'Try something odd', 'Much more Twist, a little less Taste.'], ['simple', 'Keep it simple', 'A little more Taste.' + (four ? ' The smallest pour goes.' : '')]]];
@@ -195,9 +197,9 @@ export function createLabpage(lent) {
   };
   function stands(d) {
     const k = R.rungOf(d); if (k === 4) return ladder(4) + '<p>It won on night ' + d.fa + '. The lantern\'s on your wall for good.</p>';
-    const T = R.totalOf(d), asks = R.asksOf(CONFIG, L(), d, k + 1), n = O.fame.rungs[k][5], ok = asks.every(a => a[1] >= a[2]), when = R.listOn(CONFIG, k + 1, S().no + 1), stuck = T && asks.some(a => /score|low|new/.test(a[0]) && a[1] < a[2]);
+    const T = R.totalOf(d), asks = R.asksOf(CONFIG, L(), d, k + 1), n = O.fame.rungs[k][5], ok = asks.every(a => a[1] >= a[2]), when = R.listOn(CONFIG, k + 1, nextNo()), stuck = T && asks.some(a => /score|low|new/.test(a[0]) && a[1] < a[2]);
     return ladder(k) + (k ? '<p>' + RUNGS[Math.min(k, 2)].on + '</p>' : '') + '<b class="t">' + (k ? 'Next up: ' : 'First up: ') + RUNGS[k + 1].name + '</b>' + (RUNGS[k + 1].prize ? '<p>It wins ' + RUNGS[k + 1].prize + '.</p>' : '') + '<ul class="want">' + asks.map(([w, h, q]) => { const [a, b] = ASK[w](h, q, d); return '<li class="' + (h >= q ? 'ok' : '') + '"><span>' + a + '</span><em>' + b + '</em></li>'; }).join('') + '</ul>'
-      + (stuck ? '<p>' + (asks.some(a => a[0] === 'new' && !a[1]) ? 'Each spirit can win once. Try a different one.' : 'Critics only score a drink once. Make a better one to go further.') + '</p>' : n > 1 ? '<p>' + (ok ? 'It\'s got everything! ' : '') + 'One drink gets picked every ' + n + ' nights. The next pick is night ' + when + '.</p>' : ok && !d.on ? '' : ok ? '<p>It should get there tomorrow night.</p>' : '');
+      + (stuck ? '<p>' + (asks.some(a => a[0] === 'new' && !a[1]) ? 'Each spirit can win once. Try a different one.' : 'Critics only score a drink once. Make a better one to go further.') + '</p>' : n > 1 ? '<p>' + (ok ? 'It\'s got everything! ' : '') + 'One drink gets picked every ' + n + ' nights. The next pick is night ' + when + '.</p>' : ok && !d.on ? '' : ok ? '<p>It should get there ' + (open_() ? 'tonight' : 'tomorrow night') + '.</p>' : '');
   }
   const TOP = 5; let all = false;
   function launchBox(p) {
@@ -208,12 +210,12 @@ export function createLabpage(lent) {
     return '<div class="box"><b class="t">Name your drink</b><input id="ogName" aria-label="Drink name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" placeholder="' + esc(three[0]) + '" value="' + esc(typed || '') + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p>'
       + '<div class="names">' + three.map(n => '<button data-name="' + esc(n) + '">' + esc(n) + '</button>').join('') + '<button data-more>More names</button></div>'
       + '<b class="t">Pick its spot</b>' + open.filter(l => not(l) !== 'rail').sort((a, b) => !!not(a) - !!not(b)).map(l => { const w = not(l), pr = R.PRICES[0][CONFIG.menu.lines[l] === 'rail' ? 2 : 1]; return '<button data-line="' + l + '" class="' + (l === lineSel ? 'on' : '') + '" aria-pressed="' + (l === lineSel) + '"' + (w ? ' aria-disabled="true"' : '') + '>' + LINE[l] + ' · ' + money(pr) + '<small>' + (w ? why[w] || '' : 'Replaces ' + CONFIG.drinks[M[l]].name + '.') + '</small></button>'; }).join('')
-      + (open.some(l => not(l) === 'rail') ? '<p>' + why.rail + '</p>' : '') + (full ? '<p>You can keep ' + R.KEEP + ' originals. Your lowest score gets dropped.</p>' : '') + '<button class="go" data-launch>Put it on the menu</button><p>Four critics try it tomorrow.</p></div>';
+      + (open.some(l => not(l) === 'rail') ? '<p>' + why.rail + '</p>' : '') + (full ? '<p>You can keep ' + R.KEEP + ' originals. Your lowest score gets dropped.</p>' : '') + '<button class="go" data-launch>Put it on the menu</button><p>Four critics try it ' + next() + '.</p></div>';
   }
   function home() {
     const s = S(), l = L(), p = l.p, out = [];
     /* the newest, before the critics have been: its name can change once more */
-    const fresh = R.unnamed(s); if (fresh && !R.ready(s, CONFIG) && CONFIG.drinks[fresh.id]) out.push('<div class="box"><b class="t">' + esc(fresh.nm) + ' is on the menu</b><p>The critics try it tomorrow. You can rename it once before then.</p><input id="ogName" aria-label="Drink name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" value="' + esc(typed == null ? fresh.nm : typed) + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p><button data-rename>Rename it</button></div>');
+    const fresh = R.unnamed(s); if (fresh && !R.ready(s, CONFIG) && CONFIG.drinks[fresh.id]) out.push('<div class="box"><b class="t">' + esc(fresh.nm) + ' is on the menu</b><p>The critics try it ' + next() + '. You can rename it once before then.</p><input id="ogName" aria-label="Drink name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" value="' + esc(typed == null ? fresh.nm : typed) + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p><button data-rename>Rename it</button></div>');
     if (p && known(p)) {
       const i = R.recipeOf(p), ask = R.asking(s, CONFIG), rdy = R.ready(s, CONFIG);
       if (ask) out.push(question(ask)); if (rdy) out.push(launchBox(p));   // what waits on you is first

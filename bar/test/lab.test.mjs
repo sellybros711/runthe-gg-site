@@ -33,12 +33,12 @@ const db = (bar) => { const row = { bar: copy(bar), nights_filed: bar.night - 1,
 const file = (d, bar, S, v = CONFIG.version) => handle({ method: 'POST', sub: 'night', query: {}, body: { no: bar.night, v, checksum: S.result.checksum, log: copy(S.log) }, uid: 'u' }, d, CONFIG);
 
 test('a night played on rules 3 replays to the same checksum, take, cash and menu', () => {
-  assert.equal(CONFIG.rules, 6); assert.ok(OLD.length >= 4); assert.ok(OLD.some(o => o.bar.layout.board.star) && OLD.some(o => o.bar.layout.board.own) && OLD.some(o => o.bar.layout.menu));
+  assert.equal(CONFIG.rules, 7); assert.ok(OLD.length >= 4); assert.ok(OLD.some(o => o.bar.layout.board.star) && OLD.some(o => o.bar.layout.board.own) && OLD.some(o => o.bar.layout.menu));
   for (const o of OLD) {
     assert.equal(rulesIn(o.log, CONFIG), 3);
     const r = replay(copy(o.bar), copy(o.log), CONFIG); assert.ok(r, 'night ' + o.bar.night + ' would be refused');
     assert.equal(r.S.rules, 3); assert.equal(r.result.checksum, o.checksum, 'night ' + o.bar.night + ' came out different'); assert.equal(r.result.take, o.take);
-    const { bar } = endNight(r.S, r.ctx, upgradeBar(copy(o.bar), CONFIG)); assert.equal(bar.cash, o.cash); assert.deepEqual(bar.layout.board, o.board); assert.equal(bar.rules, 6, 'the next night is not on the new rules');
+    const { bar } = endNight(r.S, r.ctx, upgradeBar(copy(o.bar), CONFIG)); assert.equal(bar.cash, o.cash); assert.deepEqual(bar.layout.board, o.board); assert.equal(bar.rules, 7, 'the next night is not on the new rules');
     assert.ok(!('lab' in bar) && !('house' in bar.layout), 'a pub that never made a drink was given a lab');
   }
 });
@@ -90,7 +90,7 @@ test('every ingredient, glass, crowd and tag an Original can have is one the gam
 
 test('A NIGHT WITH ONE ON THE MENU is ordered, poured and paid for, and replays', () => {
   const orig = own(), a = play(orig), sold = (r) => r.S.used.lemon || 0;
-  let b = orig, n = 0; for (let i = 0; i < 5; i++) { const r = play(b); n += sold(r); b = r.bar; } assert.ok(n >= 5, 'five nights and hardly one was sold: ' + n); assert.equal(a.S.stuck, 0); assert.equal(a.S.rules, 6);
+  let b = orig, n = 0; for (let i = 0; i < 5; i++) { const r = play(b); n += sold(r); b = r.bar; } assert.ok(n >= 5, 'five nights and hardly one was sold: ' + n); assert.equal(a.S.stuck, 0); assert.equal(a.S.rules, 7);
   assert.ok(!a.S.used.dryverm, 'the drink under it was poured too');
   assert.equal(replay(copy(orig), copy(a.S.log), CONFIG).result.checksum, a.S.result.checksum);
   assert.deepEqual({ ...a.bar.lab.d[0], sold: 0, pf: 0 }, { ...orig.lab.d[0], sold: 0, pf: 0, on: 1 }); assert.deepEqual(a.bar.layout.house, { ck1: 'h1' }); assert.ok(!a.bar.coasters.includes('d:h1'));
@@ -117,7 +117,7 @@ test('A NIGHT ON RULES 3 IGNORES ALL OF IT: the classic pours, and the lab is ca
   const three = { ...CONFIG, rules: 3 }, ctx = makeCtx({ ...plain, rules: 3 }, three), S = startNight({ ...plain, rules: 3 }, three), bot = makeBot(); while (!S.done) { bot(S, ctx); step(S, ctx); }
   assert.deepEqual(S.log[0], [0, 'rules', 3]);
   const r = replay(copy(bar), copy(S.log), CONFIG); assert.equal(r.result.checksum, S.result.checksum); assert.equal(r.ctx.map.stations.ck1.drink, 'martini'); assert.equal(r.ctx.cfg, CONFIG);
-  const f = await file(db(bar), bar, S, 49); assert.ok(f.json.match); assert.deepEqual(f.json.bar.lab, bar.lab); assert.deepEqual(f.json.bar.layout.house, bar.layout.house); assert.equal(f.json.bar.rules, 6);
+  const f = await file(db(bar), bar, S, 49); assert.ok(f.json.match); assert.deepEqual(f.json.bar.lab, bar.lab); assert.deepEqual(f.json.bar.layout.house, bar.layout.house); assert.equal(f.json.bar.rules, 7);
   /* and rules 1 */
   assert.equal(cfgFor(CONFIG, 1, bar).drinks.h1, undefined);
 });
@@ -217,7 +217,7 @@ test('THREE NIGHTS OF WORK, the two questions, a name, launch night and the four
   assert.deepEqual(bar.layout.house, { ck1: 'h1' }); assert.ok(!bar.lab.p); assert.equal(bar.lab.n, 1); assert.equal(bar.lab.d[0].nm, 'First Light'); assert.deepEqual(bar.lab.d[0].i, [['whiskey', 4], ['lime', 1], ['soda', 3]]); assert.equal(bar.lab.d[0].z, 1);
   assert.equal(makeCtx(bar, CONFIG).cfg.drinks.h1.price, 12);
   const L = await step_([]); assert.equal(L.S.result.lab.cards.c.length, 4); assert.ok(L.S.lc.cups.length > 0, 'nobody poured one on launch night'); assert.deepEqual(bar.lab.d[0].c, L.S.result.lab.cards.c); assert.equal(bar.lab.d[0].at, bar.night - 1); assert.ok(bar.lab.d[0].sold > 0);
-  const after = await step_([]); assert.ok(!after.S.result.lab, 'the critics came twice'); assert.equal(rulesIn(after.S.log, CONFIG), 6);
+  const after = await step_([]); assert.ok(!after.S.result.lab, 'the critics came twice'); assert.equal(rulesIn(after.S.log, CONFIG), 7);
 });
 
 test('a night with work in it comes back the same from every phase, and so does the evening it is named', () => {
@@ -320,7 +320,7 @@ test('WHAT THE PAGE SAYS: names to start from that the filter takes, four critic
 test('A NIGHT ON RULES 4 (the few days between the ground and the drinks): one pours, and nothing is worked on, scored or asked for by name', () => {
   const bar = own([H('h1', { c: undefined, x: [50, 50, 50, 50] })]); bar.lab.p = P({ id: 'h2' }); const four = { ...CONFIG, rules: 4 }, ctx = makeCtx({ ...bar, rules: 4 }, four), S = startNight({ ...bar, rules: 4 }, four), bot = makeBot(); while (S.phase !== 'closed') { bot(S, ctx); step(S, ctx); } cmd(S, ctx, 'lockup'); if (S.card) cmd(S, ctx, 'pick', 0); assert.ok(!did(S, ctx, 'scrap')); cmd(S, ctx, 'end');
   assert.deepEqual(S.log[0], [0, 'rules', 4]); assert.ok(!S.lab && !S.lw && !S.lc && !S.call && !S.result.lab); const r = replay(copy(bar), copy(S.log), CONFIG); assert.equal(r.S.rules, 4); assert.equal(r.ctx.map.stations.ck1.drink, 'h1'); assert.equal(r.result.checksum, S.result.checksum);
-  const next = endNight(r.S, r.ctx, bar).bar; assert.deepEqual(next.lab, bar.lab); assert.equal(next.rules, 6);
+  const next = endNight(r.S, r.ctx, bar).bar; assert.deepEqual(next.lab, bar.lab); assert.equal(next.rules, 7);
 });
 
 test('lab.js is behind the loading screen for a pub that has one, so it stays small: with it the biggest pub still starts inside its limit', () => {

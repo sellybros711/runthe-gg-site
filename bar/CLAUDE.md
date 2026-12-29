@@ -188,7 +188,7 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   and "I double tapped a few times and the game scrolled out of screen and I can't get it back"). The body is fixed. The
   second tap of a quick pair is sent on as a plain click, a pinch is refused, and a page that moved is put back (`play.js`).
   An element placed by its own `transform` (the Clear chip) never takes an animation of `transform`: pulse what is inside it.
-- **After hours, everything is bought from the shop** (the owner, 2026-12-10: "The pads on the floor are hard to press
+- **After hours, and before you open, everything is bought from the shop** (the owner, 2026-12-10: "The pads on the floor are hard to press
   accurately and hard to read. We need a new way of doing this"). Nothing to buy lies on the floor and no badge hangs
   over the room. Five tabs open one sheet: Build, Levels, Furnish, Staff, Menu (`TABS` in `play.js`; where they stand is under "The room is
   what you tap"; a tab with more than one page shows them as chips, `#decoSub`). A row for an upgrade or a level closes the shop, turns
@@ -309,7 +309,7 @@ darts", "Tables need to be cleaned and glasses need to be collected but you shou
   before there was one and is played on 1, on the page and on the server. `CONFIG.before` holds the numbers that changed, `cfgFor` puts them back, `S.rules`
   is unset on an old night. `bar/test/old-nights.json` was played by the old game: `rules.test.mjs` wants every one the same to the checksum. RULES 3 (2026-12-25) are
   a price for each drink, held the same way by `old-nights2.json` and `menu.test.mjs`. A change to what a night does needs the next number and this again. Never change
-  what 1 to 6 does to a night already played. RULES 4, 5 and 6 are Originals (`old-nights3.json` and `lab.test.mjs`, `old-nights4.json` and `fame.test.mjs`). `begin` in `main.js` puts a night not begun yet on today's rules.
+  what 1 to 6 does to a night already played. RULES 4, 5 and 6 are Originals (`old-nights3.json` and `lab.test.mjs`, `old-nights4.json` and `fame.test.mjs`). RULES 7 (2026-12-29) are the shop before you open (`old-nights5.json` and `early.test.mjs`). `begin` in `main.js` puts a night not begun yet on today's rules.
 - COUNTER SERVICE. A guest keeps `seat` all visit and may be away from it: `place` at the bar or the food window (`placesOf` in `map.js`), `spot` at something
   to do (`funSpots`). A stool orders from the stool. A table sends ONE up for a `round`. `standAt` is the only place that says where you serve somebody.
 - ONE TAP IS WHATEVER COMES NEXT with that guest (`meet`): take it, go and pour it, hand it over. A single drink is walked over by itself when it is poured.
@@ -797,6 +797,24 @@ The owner approved the design on 2026-12-25 (drinks you create, in stages, cockt
 - A drink or a project this page cannot read is kept and not poured, never dropped. An ingredient's place in `ING` is its letter in the notebook: add to the end.
 - The test corner is part of the mixers in the room and glows only after hours, when something waits. In a night a tap on it says one line.
 
+## The shop before you open
+
+The owner, 2026-12-29: "I want to be able to see the tabs before I open the bar as well." The same five tabs, the same sheet and the same commands as after close, up to the
+moment the sign is flipped. Held by `bar/test/early.test.mjs` and `early-browser.mjs`. Keep true:
+
+- `shopNow(S)` IS THE ONLY PLACE THAT SAYS WHEN: after close, or phase 'open' on rules 7 and up. A new shop command asks it. The page's `shopOn()` adds "and June is not standing there". Filling the
+  ice locks nothing. The first thing a guest sees is the sign, so that is the line.
+- BOUGHT BEFORE OPENING IS BOUGHT THE EVENING BEFORE. After each command `refit` makes the room, the seats, the glasses, the crew, the act and the menu again, by the same `fitOut` a night starts
+  with. A command that changes none of those goes in `STILL`. Anything new that `startNight` works out from the pub goes in `fitOut` or `crowdOf`, never beside them.
+- WHAT THE NIGHT HAD SETTLED STAYS: the event or big night, the weather, the goal, the asks, the card, June's visit, who of the cast is due. Every one of them was on a screen already.
+- WHOEVER WAS COMING STILL COMES (`reopen`, as the sign goes round). `crowdOf` counts how many each reason brings, and only the difference is added or let go, on dice of its own. The night's own
+  dice never move, and a night with nothing bought is the night it was on rules 6.
+- FOR TOMORROW WHENEVER YOU ASK: an ad (June comes the next day) and a booking. The page says so. What asks for nights counts the ones behind you (`played`).
+- An act booked for tonight with its piano or stage gone is paid back at the sign, not before, so moving a piano costs nothing. A booking that a big night takes over is paid back at close.
+- It is kept as a night in progress is (`keepMid`), so a refresh and another phone have it. When the account's pub comes in and is the very same pub (`flat` in `main.js`), nothing begins again
+  and an open shop stays open.
+- The plaque is the goal, and your cash while you shop. A tab whose file is still coming waits by itself (`wait`): Play never waits for the shop's pages.
+
 ## The weather dresses the night and changes no rule
 
 The owner's call (2026-12-13): "the vibe of rainy day should feel different from a sunny day and winter should have
@@ -929,7 +947,7 @@ buttons as much as we can", "We need less static visuals like the text and butto
 - The goal line is up for a pub's first four nights (`LEARN`). After that it comes when you are stuck, or for the `?`. After hours it is as it was.
 - HAVE ONE is on the till, and the first tap only asks. The bell is the brass one on the end of the bar. The glasses are counted over the washer once a kind runs low.
 - The bar of station buttons is `rail.js`: the menu's "Station buttons" switch, off, and not asked for until it is on. Both ways send the same commands.
-- THE FIVE TABS ARE THE WAY INTO THE SHOP (the owner, 2026-12-25: "I feel like the 5 tabs should be at the bottom of the screen always but menu should be locked until
+- THE FIVE TABS ARE THERE BEFORE YOU OPEN TOO (since 2026-12-29, see "The shop before you open"). THE FIVE TABS ARE THE WAY INTO THE SHOP (the owner, 2026-12-25: "I feel like the 5 tabs should be at the bottom of the screen always but menu should be locked until
   after hours", then "After hours only"). After close `#decoTabs` stands at the bottom, over the home indicator, and the sheet opens on top of it. In a night there is
   nothing of it and no padlock. A tab swaps the sheet and never closes it. The open tab, Done or a pull on the sheet's top closes it.
   - `--dock` is what the board takes from the bottom. The sheet, Open tomorrow, the goal line, the placing bar and an upgrade's card stand on it: a new thing at the bottom

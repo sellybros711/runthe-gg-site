@@ -38,7 +38,7 @@ test('MARK: one drink a dollar at a time, inside its range, after hours, and it 
   assert.ok(did(S, ctx, 'mark', 'amber', -1)); assert.ok(did(S, ctx, 'mark', 'wings', 3)); assert.ok(did(S, ctx, 'mark', 'dark', 1)); assert.ok(did(S, ctx, 'mark', 'dark', 0)); assert.ok(!('dark' in M()));
   const next = shut(t); assert.deepEqual(next.layout.board.marks, { lager: 2, amber: -1, wings: 3 });
   const N = startNight(next, CONFIG); assert.equal(priceOf(N, CONFIG, 'lager'), D.lager.price + 2); assert.equal(priceOf(N, CONFIG, 'amber'), D.amber.price - 1); assert.equal(priceOf(N, CONFIG, 'wings'), D.wings.price + 3);
-  const c = makeCtx(next, CONFIG); assert.ok(!did(N, c, 'mark', 'lager', 1), 'a price changed before closing time');
+  const c = makeCtx(next, CONFIG); N.phase = 'service'; assert.ok(!did(N, c, 'mark', 'lager', 1), 'a price changed before closing time');
   /* the food is really paid for at that price */
   const paid = (m) => { const b = { ...newBar(CONFIG, 12), night: 9, rep: 4.4, built: { kitchen: 1, tap3: 1 }, chap: { n: 2, nights: 0, cheers: 0, season: 0 } }; b.layout.board.marks = m; const { results } = runNights({ nights: 1, bar: b, check: true }); return results[0]; };
   assert.ok(paid({ wings: 3, fries: 3 }).food > 0);

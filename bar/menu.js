@@ -3,7 +3,7 @@
  * in leather. Its own file because nobody reads it in the first seconds: it comes with the Staff page. `lent` is the night (never kept) and the page's helpers.
  *
  * It sends commands and draws what they did, no more. Every rule about a price is in sim.js, every number in config.js. */
-import { menuOf, lineOpen, needsOf, unlockInfo, vibeProfile, markRange, markAll, famOf, platesOf, biteOf, nameOk, cleanName, command, cashNow } from './sim.js?v=126';
+import { menuOf, lineOpen, needsOf, unlockInfo, vibeProfile, markRange, markAll, famOf, platesOf, biteOf, nameOk, cleanName, command, cashNow, played } from './sim.js?v=129';
 
 /* ---------------------------------------------------------------- the chalk hand: every letter is a few strokes, so it can be written again before your eyes.
    Ten units is a capital. [width, path] */
@@ -307,7 +307,7 @@ export function createMenu(lent) {
   const ring = (box) => chalk ? '<svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none">' + box.replace(/<path/g, '<path vector-effect="non-scaling-stroke"') + '</svg>' : '';
   const BOARD = () => lent.S.layout.board, mark = (d) => (d in wants ? wants[d] : BOARD().marks[d] || 0), price = (d) => D[d].price + mark(d);
   const on = () => { const m = menuOf(CONFIG, lent.S.layout), out = {}; for (const id in LINE) if (lineOpen(CONFIG, lent.S.built, id)) out[m[id]] = id; return out; };
-  const info = () => unlockInfo(CONFIG, lent.S.no, lent.S.built, lent.S.hires, lent.S.layout, lent.S.chapter, chapLive(), lent.S.flags);
+  const info = () => unlockInfo(CONFIG, played(lent.S), lent.S.built, lent.S.hires, lent.S.layout, lent.S.chapter, chapLive(), lent.S.flags);
   const ours = (d) => !!(D[d] && D[d].own);
   const isFresh = (d) => !!D[d].intro && !(lent.S.layout.stocked || []).includes(d);
   /* it is dressed for what the pub reads as when it is opened, and stays so while you read it. A new look says why, once */
@@ -407,11 +407,11 @@ export function createMenu(lent) {
   const clock = (m) => { const t = CONFIG.night.openMin + m, h = Math.floor(t / 60) % 24; return [(h + 11) % 12 + 1, h >= 12 ? ' PM' : ' AM']; };
   function pins() {
     const B = BOARD(), O = on(), star = B.star && (B.star in O || platesOf(lent.S.built).includes(B.star)) ? B.star : null, H = CONFIG.happy, P = lent.S.promo, a = clock(H.from), b = clock(H.to), hours = a[0] + ' to ' + b[0] + b[1], left = lent.S.gift.happy;
-    let h = '<button class="mSpec ' + (star ? '' : 'none') + '" data-open="' + (star || '') + '">' + ring('<path d="M3 6C30 2 70 3 98 5C99 35 98 70 97 95C65 98 32 97 2 96C1 60 2 30 3 4"/>') + (star && !chalk ? '<svg class="foil' + (popped === 'star' ? ' pop' : '') + '" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#d9a93a" stroke="#8a5f16"/><path fill="#fff3c4" d="' + STAR + '" transform="translate(4 3.800) scale(.67)"/></svg>' : '') + '<span class="sm">' + T('Tomorrow\'s special') + '</span>'
+    let h = '<button class="mSpec ' + (star ? '' : 'none') + '" data-open="' + (star || '') + '">' + ring('<path d="M3 6C30 2 70 3 98 5C99 35 98 70 97 95C65 98 32 97 2 96C1 60 2 30 3 4"/>') + (star && !chalk ? '<svg class="foil' + (popped === 'star' ? ' pop' : '') + '" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#d9a93a" stroke="#8a5f16"/><path fill="#fff3c4" d="' + STAR + '" transform="translate(4 3.800) scale(.67)"/></svg>' : '') + '<span class="sm">' + T(lent.S.phase === 'open' ? 'Tonight\'s special' : 'Tomorrow\'s special') + '</span>'
       + (star ? '<span class="big' + (popped === 'star' ? ' pop' : '') + '">' + T(D[star].name + ' ' + money(price(star)), 'fat') + '</span><span class="sm">' + T('More people will order it', 'thin') + '</span>' : '<span class="sm">' + T('Tap a drink, then star it.', 'thin') + '</span>') + '</button>'
       + '<button class="mHappy ' + (P.happy ? 'on' : '') + '" data-happy="' + (P.happy ? 0 : 1) + '" aria-pressed="' + !!P.happy + '">' + ring('<path d="M50 -3L58 7L69 -1L73 9L88 5L88 18L100 21L93 34L103 41L94 50L103 59L92 65L99 78L88 82L88 96L74 92L69 102L58 94L50 104L42 93L31 101L26 91L11 97L11 83L-0 79L8 65L-3 59L5 50L-3 41L8 35L1 22L12 18L10 3L26 9L31 -2L42 6Z"/>') + '<span class="big">' + T('Happy hour', P.happy ? 'fat' : '') + '</span><span class="sm">' + T(hours, 'thin') + '</span><span class="sm st">' + T(P.happy ? 'On' : 'Off') + '</span></button>';
     if (P.happy) h += '<span class="wide" style="min-height:0;padding:2px 6px 0"><span class="sm">' + T('Cheaper drinks from ' + hours + '. More guests walk in.', 'thin') + '</span></span>';
-    if (P.treat || left) h += '<button class="mHappy wide ' + (P.treat ? 'on' : '') + '" data-treat="' + (P.treat ? 0 : 1) + '">' + ring('<path d="M1 8C30 3 70 5 99 7C100 40 99 70 98 93C65 97 32 96 2 95C1 60 2 30 1 6"/>') + '<span class="big">' + T('Happy hour on the house') + '</span><span class="sm">' + T(P.treat ? 'On for tomorrow, at full price. Tap to save it for later.' : 'You have ' + left + '. Full price, one night. Tap to use one.', 'thin') + '</span></button>';
+    if (P.treat || left) h += '<button class="mHappy wide ' + (P.treat ? 'on' : '') + '" data-treat="' + (P.treat ? 0 : 1) + '">' + ring('<path d="M1 8C30 3 70 5 99 7C100 40 99 70 98 93C65 97 32 96 2 95C1 60 2 30 1 6"/>') + '<span class="big">' + T('Happy hour on the house') + '</span><span class="sm">' + T(P.treat ? 'On for ' + (lent.S.phase === 'open' ? 'tonight' : 'tomorrow') + ', at full price. Tap to save it for later.' : 'You have ' + left + '. Full price, one night. Tap to use one.', 'thin') + '</span></button>';
     return '<div class="mPins">' + h + '</div>';
   }
   const ORN = { pub: 'M8 15H44M84 15H120M52 8H71V24A3 3 0 0 1 68 27H55A3 3 0 0 1 52 24ZM71 12H75A3 3 0 0 1 78 15V19A3 3 0 0 1 75 22H71M52 13H71M57 17V23M61.500 17V23M66 17V23', lounge: 'M6 15H40M88 15H122M46 15C52 6 58 6 64 15C70 24 76 24 82 15M46 15C52 24 58 24 64 15C70 6 76 6 82 15', wine: 'M6 15H42M86 15H122M64 3V8M64 6C68 1 74 2 75 6C71 9 67 8 64 6M57 11A3.500 3.500 0 1 0 57.100 11M64 11A3.500 3.500 0 1 0 64.100 11M71 11A3.500 3.500 0 1 0 71.100 11M60.500 17A3.500 3.500 0 1 0 60.600 17M67.500 17A3.500 3.500 0 1 0 67.600 17M64 23A3.200 3.200 0 1 0 64.100 23', cocktail: 'M4 15H42M10 11H42M10 19H42M86 15H124M86 11H118M86 19H118M50 5H78L64 18ZM64 18V26M57 27H71M55 9H73' };

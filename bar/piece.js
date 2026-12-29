@@ -1,6 +1,6 @@
 /* Run The Pub: one piece's own page in the shop, and what stands where along the back wall. Its own file because nobody furnishes in the first
  * seconds: `main.js` asks for it with the Staff page. `lent` is the night (never kept, it changes) and the page's own rows and pictures. */
-import { finishOf, liveMap, NAME_MAX } from './sim.js?v=126';
+import { finishOf, liveMap, NAME_MAX } from './sim.js?v=129';
 import { canSpot } from './map.js?v=61';
 
 export function createPieces(lent) {
@@ -24,7 +24,7 @@ export function createPieces(lent) {
     out.push('<h4>' + (d.given ? 'Who it is' : d.pet ? (fixed ? (called ? called + ' is a' : 'Your dog') : 'Pick your dog') : id === 'pinball' ? 'Which machine' : 'Finish') + '</h4>');
     /* what it answers to: asked when it moves in, and changed here any time */
     if (d.pet && it) out.splice(2, 0, '<div class="rename"><label for="petName">' + (called ? 'Its name' : 'What\'ll you call it?') + '</label><div><input id="petName" maxlength="' + NAME_MAX + '" autocomplete="off" placeholder="A good name" value="' + (it.called || '').replace(/&/g, '&amp;') + '"><button id="petBtn">Save</button></div>' + NOPE + '</div>');
-    if (!fixed) out.push('<p class="note">' + (d.pet ? 'Choose carefully. This one\'s here for good.' : it || away ? 'Change it for free any time after close.' : 'Pick any. Changing it later is free.') + '</p>');
+    if (!fixed) out.push('<p class="note">' + (d.pet ? 'Choose carefully. This one\'s here for good.' : it || away ? 'Change it for free any time you\'re closed.' : 'Pick any. Changing it later is free.') + '</p>');
     out.push('<div class="grid3 fins">' + Object.keys(d.styles).filter(f => !fixed || f === fin).map(f => itemCard(d.styles[f], '', f === fin ? (it || away ? 'On' : 'Picked') : it || away ? 'Free' : 'Pick', 'data-fin="' + f + '"', false, itemPic(id, f)).replace('class="item', 'class="' + (f === fin ? 'on ' : '') + 'item')).join('') + '</div>');
     if (it) {
       if (!(d.spot && liveMap(lent.S).spots.filter(s => !canSpot(liveMap(lent.S), CONFIG, id, s.id)).length < 2)) act('move', 'Move it', d.spot ? 'Swap places with another, or take an empty spot.' : 'Somewhere else in the pub.', 'Move');

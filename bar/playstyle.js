@@ -82,6 +82,7 @@ export const PLAY_CSS = String.raw`
 .bub.solo{padding:8px;justify-content:center}
 .pat.quiet .tag{display:none}
 /* a piece's level, after hours: a brass star and a number, in the tier's colour */
+.bub.lv.hot{animation:none}.bub.lv.hot::before,.bub.lv.hot::after,.bub.lv.hot>*{animation:beat 1.2s ease-in-out infinite}
 .bub.lv{position:absolute;left:0;top:0;padding:8px 10px;gap:2px;justify-content:center;color:var(--ring);font:900 13px Figtree,system-ui,sans-serif;transition:filter .09s}
 .bub.lv svg{width:15px;height:15px}.bub.lv b{color:#fff3df}
 .bub.lv.hot::before{box-shadow:0 0 0 2px #fff3df,var(--lift)}
@@ -120,7 +121,7 @@ body.pov .edgechip,body.after .edgechip{display:none!important}
 #goalText.pop{transform:translateY(-4px) scale(1.04)}
 /* WHILE YOU PLAY it is a quiet line and not a bar of amber (the owner, 2026-12-24: "We need less static visuals like the text and buttons at the bottom").
    The room says what to do by lighting it. The words are up for the first nights of a pub. After that they come when you are stuck, or ask with the ? */
-body:not(.stations) #goalText,body.after #goalText{background:rgba(30,18,11,.84);color:#ffe9c4;font-size:14px;font-weight:800;padding:8px 14px;border-radius:15px;box-shadow:inset 0 0 0 1px rgba(255,210,140,.22),0 4px 12px rgba(0,0,0,.35);max-width:min(480px,calc(100vw - 132px));transition:opacity .25s,transform .25s cubic-bezier(.2,.9,.3,1.3)}
+body:not(.stations) #goalText,body.shop #goalText{background:rgba(30,18,11,.84);color:#ffe9c4;font-size:14px;font-weight:800;padding:8px 14px;border-radius:15px;box-shadow:inset 0 0 0 1px rgba(255,210,140,.22),0 4px 12px rgba(0,0,0,.35);max-width:min(480px,calc(100vw - 132px));transition:opacity .25s,transform .25s cubic-bezier(.2,.9,.3,1.3)}
 body.quiet:not(.tell) #goalText{opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s,transform .25s,visibility 0s .25s}
 #askQ{position:fixed;right:6px;bottom:calc(var(--sb) + 4px);z-index:6;width:48px;height:48px;border:0;padding:0;background:none;display:none}
 #askQ i{display:block;width:32px;height:32px;margin:8px;border-radius:50%;background:rgba(30,18,11,.8);box-shadow:inset 0 0 0 1.5px rgba(255,210,140,.5);color:#ffe2ad;font:900 17px/32px Figtree,system-ui,sans-serif;font-style:normal;text-align:center}
@@ -252,10 +253,11 @@ body.fighting #goal,body.fighting #tray,body.fighting #meBtn{display:none!import
 /* THE WAY INTO THE SHOP (the owner, 2026-12-25: "the 5 tabs should be at the bottom of the screen always but menu should be locked until after
    hours", then "After hours only"): a walnut board under a brass rail, like the top bar's. --dock is how much of the screen's bottom it takes, and
    the sheet, Open tomorrow, the goal line and the cards stand on it. On a sideways phone it is a column on the right, --side wide */
-body.after{--dock:68px;--side:0px}
-body.after.short:not(.home){--sb:0px}
+body.shop{--dock:68px;--side:0px}
+body.shop.short:not(.home){--sb:0px}
 #decoTabs{position:fixed;left:0;right:0;bottom:0;z-index:9;display:none;gap:3px;height:calc(var(--sb) + 68px);padding:9px max(6px,50% - 310px) calc(var(--sb) + 5px);box-shadow:0 -6px 16px rgba(0,0,0,.4)}
-body.after #decoTabs{display:flex}
+body.shop #decoTabs,#decoTabs.off{display:flex}#decoTabs.rise{animation:dock .28s cubic-bezier(.2,.9,.3,1)}#decoTabs.off{animation:dock .26s ease-in reverse forwards;pointer-events:none}@keyframes dock{from{translate:var(--dockX,0) var(--dockY,110%)}}
+@media (prefers-reduced-motion:reduce){#decoTabs.rise,#decoTabs.off{animation:none}#decoTabs.off{display:none}}
 #decoTabs::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(180deg,#f8dea2,#c8923f 55%,#74501f)}
 #decoTabs::after{content:"";position:absolute;left:0;right:0;top:100%;height:90px;background:#3a2217}
 #decoTabs button{flex:1 1 0;min-width:0;min-height:44px;position:relative;border:0;border-radius:11px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;color:#ffe2ad;font:850 12px Figtree,system-ui,sans-serif}
@@ -327,6 +329,7 @@ div.cand.on{background:rgba(95,211,138,.1);box-shadow:inset 0 0 0 1px rgba(95,21
 .slot{position:absolute;left:0;top:0;margin:-24px 0 0 -24px;pointer-events:auto;width:48px;height:48px;border-radius:50%;border:3px dashed var(--amber2);background:rgba(255,191,92,.28);color:#fff3df;font:900 26px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 10px rgba(0,0,0,.45);animation:beat 1.2s ease-in-out infinite}
 .slot span{margin-top:-2px}
 @media (prefers-reduced-motion:reduce){.slot{animation:none}}
+body.decorating #chips,body.decorating #askQ,body.carded #askQ{display:none!important}
 body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
 .feat{margin:0 0 10px;padding:10px 12px;border-radius:16px;background:linear-gradient(180deg,rgba(255,207,122,.22),rgba(255,179,71,.12));box-shadow:inset 0 0 0 1px rgba(255,207,122,.35)}
 .feat b{display:block;color:var(--amber2)}
@@ -514,7 +517,7 @@ body.carded #endNight{min-height:46px;font-size:16px;background:#4a2d1d;color:#f
 #hireDots i{width:8px;height:8px;border-radius:4px;background:rgba(255,230,190,.25);transition:width .2s}
 #hireDots i.on{width:22px;background:var(--amber)}
 @media (min-width:900px){
-  body.after{--dock:88px}
+  body.shop{--dock:88px}
   #decoTabs{bottom:12px;width:640px;margin:0 auto;height:76px;padding:8px;border-radius:16px;gap:5px;box-shadow:inset 0 0 0 1.5px #e3b468,inset 0 0 0 3px rgba(26,14,8,.7),0 5px 14px rgba(0,0,0,.5)}
   #decoTabs::before,#decoTabs::after{display:none}
   #placeBar{max-width:640px;margin:0 auto}
@@ -541,7 +544,8 @@ body.carded #endNight{min-height:46px;font-size:16px;background:#4a2d1d;color:#f
 #endNight{position:fixed;left:0;right:0;margin:0 auto;width:calc(100% - 24px);max-width:420px;bottom:calc(var(--sb) + var(--dock,0px) + 12px);translate:0 calc(var(--cardUp,0px) * -1);z-index:6;display:none;min-height:56px;font-size:18px;transition:translate .25s}
 body.after #endNight{display:block}
 body.after:not(.decorating) #goal{bottom:calc(var(--sb) + var(--dock) + 78px)}
-body.after #padCard{bottom:calc(var(--sb) + var(--dock) + 10px)}
+body.early:not(.decorating) #goal{bottom:calc(var(--sb) + var(--dock) + 12px)}body.early #askQ{bottom:calc(var(--sb) + var(--dock) + 6px)}
+body.shop #padCard{bottom:calc(var(--sb) + var(--dock) + 10px)}
 /* under the plaques, the pub's CHALKBOARDS: tonight's event, happy hour, and the cheers */
 #chips{position:fixed;left:10px;top:calc(var(--st) + 70px);z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 90px);font-family:Figtree,system-ui,sans-serif}
 .chalk{background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.07),transparent 60%),linear-gradient(180deg,#2e3d37,#1e2925);box-shadow:inset 0 0 0 3px #7c5232,inset 0 0 0 4px rgba(0,0,0,.45),0 4px 10px rgba(0,0,0,.45);border-radius:7px;color:#f6f1e4}
@@ -806,19 +810,19 @@ body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidd
   #trayItems{padding:4px 19px}#dumpBtn{width:40px;height:40px;font-size:9.5px}
   #rack .gl svg{width:18px;height:18px}#rack .gl b{font-size:12px}#rack{padding:3px 6px 1px}
   body.stations #meBtn{left:max(8px,env(safe-area-inset-left));bottom:calc(var(--sb) + 96px);min-height:38px;padding:4px 10px}
-  body.after{--dock:0px;--side:calc(68px + env(safe-area-inset-right,0px))}
-  #decoTabs{left:auto;top:calc(var(--st) + 58px);bottom:0;width:var(--side);height:auto;margin:0;flex-direction:column;border-radius:12px 0 0;padding:6px calc(4px + env(safe-area-inset-right,0px)) max(6px,var(--sb)) 8px;gap:3px;box-shadow:-5px 0 14px rgba(0,0,0,.4)}
+  body.shop{--dock:0px;--side:calc(68px + env(safe-area-inset-right,0px))}
+  #decoTabs{--dockX:110%;--dockY:0;left:auto;top:calc(var(--st) + 58px);bottom:0;width:var(--side);height:auto;margin:0;flex-direction:column;border-radius:12px 0 0;padding:6px calc(4px + env(safe-area-inset-right,0px)) max(6px,var(--sb)) 8px;gap:3px;box-shadow:-5px 0 14px rgba(0,0,0,.4)}
   #decoTabs button+button::before{display:none}#decoTabs b{margin-left:4px}
   #decoTabs::before{display:block;top:0;bottom:0;right:auto;width:4px;height:auto;border-radius:12px 0 0;background:linear-gradient(90deg,#f8dea2,#c8923f 55%,#74501f)}
   #endNight{left:auto;right:calc(var(--side,0px) + 10px);width:176px;min-height:48px;font-size:16px;bottom:calc(var(--sb) + 8px)}
-  body.after #goal{left:max(10px,env(safe-area-inset-left));right:calc(var(--side) + 196px)}body.after:not(.decorating) #goal{bottom:calc(var(--sb) + 8px)}
+  body.after #goal{left:max(10px,env(safe-area-inset-left));right:calc(var(--side) + 196px)}body.early #goal{left:max(10px,env(safe-area-inset-left));right:calc(var(--side) + 10px)}body.early #askQ{right:calc(var(--side) + 6px)}body.shop:not(.decorating) #goal{bottom:calc(var(--sb) + 8px)}
   body.decorating #goal{right:calc(var(--side) + var(--sheet) + 14px)}#placeBar{right:calc(var(--side,0px) + 8px)}
-  body:not(.after):not(.stations) #goal{left:0;right:0}body.quiet:not(.trayaway) #goal{left:44vw;right:60px}
+  body:not(.shop):not(.stations) #goal{left:0;right:0}body.quiet:not(.trayaway):not(.shop) #goal{left:44vw;right:60px}
   #goal{left:44vw;right:120px;bottom:calc(var(--sb) + 8px);padding:0}
   #goalText{font-size:13px;padding:8px 12px;border-radius:14px}
   /* an upgrade's card sits on the right, clear of the spot the camera is showing */
-  body.after #padCard{left:auto;right:calc(var(--side) + 6px);bottom:6px;width:min(40vw,400px);transform:translateX(135%)}
-  body.after #padCard.on{transform:none}
+  body.shop #padCard{left:auto;right:calc(var(--side) + 6px);bottom:6px;width:min(40vw,400px);transform:translateX(135%)}
+  body.shop #padCard.on{transform:none}
   /* the pause card docks there too, so the room and the guests are seen beside it */
   #restCard{left:auto;right:max(6px,env(safe-area-inset-right));bottom:6px;width:min(46vw,400px);max-height:calc(100% - 12px);transform:translateX(115%);padding-top:12px}
   #restCard.on{transform:none}
@@ -833,8 +837,8 @@ body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidd
   body.carded #endNight{display:none}
   /* Decorate is a panel on the right, as on a computer, so the room stays in view beside it */
   /* it reaches the top of the screen, so after hours the stars hang beside the cash, and it leaves the three of them room */
-  body.after{--sheet:max(260px,min(46vw,420px,100vw - var(--side) - max(8px,env(safe-area-inset-left,0px)) - 312px))}
-  body.after #takePill{flex:0 1 auto}body.after #starPlq{margin-left:0}body.after #menuBtn{margin-left:auto}
+  body.shop{--sheet:max(260px,min(46vw,420px,100vw - var(--side) - max(8px,env(safe-area-inset-left,0px)) - 312px))}
+  #takePill{flex:0 1 auto}#starPlq{margin-left:0}#menuBtn{margin-left:auto}
   #deco{left:auto;right:calc(var(--side,0px) + 6px);bottom:6px;top:calc(var(--st) + 6px);width:var(--sheet,min(46vw,420px));height:auto;border-radius:20px;transform:translateX(135%)}
   #deco.on{transform:none}
   #deco.min{transform:translateX(135%)}
@@ -850,7 +854,7 @@ body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidd
 
 }
 @media (orientation:landscape) and (max-width:700px){#decoCash{display:none}}   /* the cash is on its plaque beside the sheet */
-@media (orientation:landscape) and (max-width:600px){body.after #clockPlq{display:none}}
+@media (orientation:landscape) and (max-width:600px){body.shop #clockPlq{display:none}}
 /* THE POUR PANEL (the owner, 2026-12-07): pick the drink, pick each ingredient, hold, serve. On a tall screen the
    picks sit over the button and the recipe under the title. On a wide one it is a panel down the right. */
 #pourTray{display:flex;justify-content:center;gap:5px;margin-top:6px}
@@ -1009,7 +1013,7 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
   #meBtn{font-size:var(--t3);padding:8px 14px}#meBtn small{font-size:var(--t2)}
   body #meBtn{bottom:calc(var(--sb) + 222px)}
   #endNight{font-size:var(--t4)}#decoTabs button,#decoTabs b{font-size:var(--t1)}body.after #goalText small{font-size:var(--t1)}
-  body:not(.stations) #goalText,body.after #goalText{font-size:var(--t2);padding:10px 18px;max-width:560px}#askQ{right:14px;bottom:14px}
+  body:not(.stations) #goalText,body.shop #goalText{font-size:var(--t2);padding:10px 18px;max-width:560px}#askQ{right:14px;bottom:14px}
   .wl>span{font-size:var(--t1);height:28px;padding:0 11px;border-radius:9px}.wl b{height:21px;line-height:21px;min-width:21px;border-radius:11px}.wl kbd{font-size:15px;line-height:19px;min-width:19px}.wl.k0>span{height:25px}.wl svg{width:20px;height:20px}
   #placeBar p,#placeBtns button{font-size:var(--t2)}
   /* the pour */

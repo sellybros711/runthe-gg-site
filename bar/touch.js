@@ -5,7 +5,7 @@
  * alone, so a test can ask it. `createGlow` finds each thing's shape as the camera sees it and draws the light round it, all of them in one draw call.
  * `play.js` asks for this file, puts the little names over the glow, and sends the commands. Nothing here changes a night. */
 import * as THREE from './three.min.js?v=1';
-import { glassFor, groupLines, groupOf, stationOpen, covers, owes, dirty, messCovered, standAt, canBell, bellFor, agentIn, cashSeat } from './sim.js?v=126';
+import { glassFor, groupLines, groupOf, stationOpen, covers, owes, dirty, messCovered, standAt, canBell, bellFor, agentIn, cashSeat, shopNow } from './sim.js?v=129';
 import { placeOf } from './map.js?v=61';
 
 /* still owed from the tray: guests whose order you took, less what is already poured */
@@ -62,9 +62,9 @@ const thingFor = (ctx, d) => { if (d === 'water') return 'sink'; for (const id i
 export function needs(S, ctx, g) {
   const out = {}, cfg = ctx.cfg, P = S.player;
   const say = (id, k, n = '', more) => { const o = out[id]; if (!o) out[id] = { k, n, ...more }; else { o.k = Math.max(o.k, k); if (n) o.n = n; Object.assign(o, more); } };
-  if (S.phase === 'open') { if (!agentIn(S)) say(S.iced ? 'sign' : 'ice', 2); return out; }
-  /* the test corner, after hours: a question of the crew's, or a drink that is ready for its name */
-  if (S.phase === 'after') { const p = S.lab && S.lab.p; if (p && (p.n > 2 || p.n > 0 && !p.d[p.n - 1])) say('corner', 1, p.n > 2 ? 'Ready' : '?'); return out; }
+  if (S.phase === 'open' && !agentIn(S)) say(S.iced ? 'sign' : 'ice', 2);
+  /* the test corner, while the shop is open: a question of the crew's, or a drink that is ready for its name */
+  if (shopNow(S)) { const p = S.lab && S.lab.p; if (p && (p.n > 2 || p.n > 0 && !p.d[p.n - 1])) say('corner', 1, p.n > 2 ? 'Ready' : '?'); return out; }
   if (S.phase !== 'service' && S.phase !== 'last' && S.phase !== 'closing') return out;
   if (P.at || S.fight || S.choice) return out;
   for (const id in cfg.menu.groups) { let n = 0; for (const l of groupLines(ctx, id)) n += owedOf(S, ctx, ctx.map.stations[l].drink); if (n) say(id, 1, String(n)); }
