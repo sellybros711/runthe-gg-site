@@ -159,7 +159,7 @@ test('THE MENU COMMANDS take one: put on a line, priced, the special, and a clas
 
 test('A PUB MOVED IN FROM A DEVICE: names are asked about, scores are scores, and nobody sold more than a pub can', () => {
   const bar = own([H('h1', { nm: 'shit' }), H('h2', { nm: '  <b>Fine</b>  ', c: [10, 10, 10, 99], sold: 1e6, pf: 1e9 }), H('h3', { nm: 7 })]), b = claimable(bar, CONFIG); assert.ok(b);
-  assert.equal(b.lab.d[0].nm, 'Original'); assert.ok(!/[<>]/.test(b.lab.d[1].nm) && b.lab.d[1].nm.length <= CONFIG.prices.nameMax); assert.equal(b.lab.d[1].c, undefined); assert.equal(b.lab.d[1].sold, 12 * LAB.SOLD_MOST); assert.ok(b.lab.d[1].pf <= b.lab.d[1].sold); assert.equal(b.lab.d[2].nm, '7'); assert.deepEqual(b.lab.d[0].c, [7, 6, 7, 7]);
+  assert.equal(b.lab.d[0].nm, 'House drink'); assert.ok(!/[<>]/.test(b.lab.d[1].nm) && b.lab.d[1].nm.length <= CONFIG.prices.nameMax); assert.equal(b.lab.d[1].c, undefined); assert.equal(b.lab.d[1].sold, 12 * LAB.SOLD_MOST); assert.ok(b.lab.d[1].pf <= b.lab.d[1].sold); assert.equal(b.lab.d[2].nm, '7'); assert.deepEqual(b.lab.d[0].c, [7, 6, 7, 7]);
   assert.equal(claimable(own(Array.from({ length: LAB.KEEP + 1 }, (_, i) => H('h' + (i + 1)))), CONFIG), null); assert.equal(claimable(own([H('h999')]), CONFIG), null);
   assert.ok(!('lab' in claimable(pub(), CONFIG)));
   /* and what it was working on is worked on by nobody but the pub */
