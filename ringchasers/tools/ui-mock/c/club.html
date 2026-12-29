@@ -1,0 +1,30 @@
+<!doctype html><meta name="robots" content="noindex,nofollow">
+<html lang="en" data-when="mar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>C. The club, on the inside of your locker door</title><link rel="stylesheet" href="c.css">
+<style>
+body { background: #0b4d53; }
+#door { position: absolute; left: 0; top: 0; }
+/* a print from the drugstore, taped up */
+.photo { position: absolute; background: #fbfaf6; padding: 8px 8px 0; box-shadow: 0 0 0 1px #0002, 4px 6px 0 #04292d77; } .photo .im { position: relative; overflow: hidden; } .photo p { padding: 5px 2px 6px; font-size: 22px; color: var(--bl); } .photo::before { content: ''; position: absolute; z-index: 3; left: 50%; top: -13px; width: 88px; height: 25px; margin-left: -54px; transform: rotate(-5deg); background: repeating-linear-gradient(90deg, #0000 0 3px, #8f887714 3px 4px), #f3eedfe8; }
+.photo .im canvas { position: absolute; }
+.strip { position: absolute; z-index: 5; } .strip .tape { display: flex; align-items: center; gap: 12px; padding: 5px 20px 5px 13px; } .strip b { font-weight: 400; font-size: 88px; line-height: .76; } .strip span span { font-size: 27px; line-height: .92; } .strip small { display: block; font-size: 21px; color: var(--gr); }
+.note { position: absolute; z-index: 4; padding: 13px 12px 9px 14px; font-size: 23px; line-height: .95; } .note small { display: block; font-size: 19px; margin-top: 3px; }
+.env { background: linear-gradient(168deg, #0000 40%, #0001 40.6%), #d8b27a; box-shadow: 3px 5px 0 #04292d77; } .env::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 24px; background: #c49a5e; clip-path: polygon(0 0, 100% 0, 56% 100%, 44% 100%); }
+.mail { background: #fff; box-shadow: 6px -6px 0 -1px #f7c9c4, 11px -11px 0 -2px #cfe3ff, 3px 5px 0 #04292d77; } .cal { background: #fff; box-shadow: 3px 5px 0 #04292d77; border-top: 13px solid var(--rd); }
+.pin { position: absolute; z-index: 6; width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9d90 0 18%, #d0312a 20%); box-shadow: 1px 3px 0 #0004; left: 48%; top: -8px; }
+.me { position: absolute; z-index: 9; }
+.wipe { left: 12px; right: 12px; bottom: 5px; }
+</style></head><body><div id="door"></div>
+<button class="photo" id="ph"><div class="im" id="im"></div><p>Home. 13,669 come to see it.</p></button>
+<div class="strip stuck" id="ov"><span class="tape"><b></b><span>Runners<small>known for it</small></span></span></div>
+<div id="stuff"></div><i class="me" data-m="us:Harper" data-p="sad" data-f="4" data-z="2" id="har"></i>
+<div class="big"><button class="wipe">Set practice<small>4 of 4, then Boston</small></button></div>
+<script src="../shared/boot.js"></script><script src="c.js"></script><script>
+MOCK.ready(S => { const M = MOCK, $ = q => document.querySelector(q), W = Math.min(430, innerWidth), H = innerHeight, small = H < 740; $('#ov b').textContent = S.us.o; $('#ph p').textContent = `${M.num(S.fans)} fans`;
+  /* the door: bent steel, vents, a hinge side in the dark, and the edge of the next one */
+  { const w = Math.ceil(W / 2), h = Math.ceil(H / 2), c = PPL.cv(w, h), g = c.getContext('2d'), R = (x, y, a, b, f) => { g.fillStyle = f; g.fillRect(x, y, a, b); }; R(0, 0, w, h, '#17868a'); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = Math.sin(x * 12.9 + y * 78.2) * 43758.5; if (q - Math.floor(q) > .93) R(x, y, 1, 1, (x + y) % 3 ? '#137a7e' : '#23969a'); } R(0, 0, 13, h, '#07373c'); R(13, 0, 2, h, '#52babb'); R(15, 0, 3, h, '#0f6a70'); R(w - 9, 0, 2, h, '#0a4a50'); R(w - 7, 0, 7, h, '#0f6a70'); R(w - 11, 0, 2, h, '#52babb'); for (let i = 0; i < 6; i++) { R(w - 84, 12 + i * 7, 58, 3, '#07373c'); R(w - 84, 15 + i * 7, 58, 1, '#52babb'); } for (const y of [30, h - 90]) { R(4, y, 12, 26, '#9aa6aa'); R(4, y, 12, 1, '#eef4f5'); R(4, y + 25, 12, 1, '#4c585c'); for (const k of [5, 18]) R(9, y + k, 3, 3, '#4c585c'); } for (const [x, y, l] of [[46, 178, 14], [120, 300, 21], [60, 356, 11], [150, 240, 9]]) for (let i = 0; i < l; i++) { R(x + i, y - (i >> 1), 1, 1, '#0c5c61'); R(x + i, y - (i >> 1) + 1, 1, 1, '#52babb'); } c.style.cssText = `width:${w * 2}px;height:${h * 2}px`; $('#door').append(c); }
+  const pw = small ? 232 : 272, ph = small ? 176 : 262, T = HOME.scene(RUN.mar.club, { arena: 1, gym: 1, scout: 0 }, 0, 'dusk').c, c = PPL.cv(T.width, T.height); c.getContext('2d').drawImage(T, 0, 0); $('#ph').style.cssText = `left:44px;top:${small ? 28 : 40}px;width:${pw + 16}px;transform:rotate(-3deg)`; $('#im').style.height = ph + 'px'; c.style.cssText = `width:${T.width}px;left:${(pw - T.width) / 2 + 24}px;top:-${small ? 118 : 88}px`; $('#im').append(c);
+  const y0 = small ? 232 : 340; $('#ov').style.cssText = `right:-9px;top:${y0 - 30}px;transform:rotate(2.5deg)`;
+  const put = (cls, x, y, w, r, t, sub) => `<button class="note ${cls}" style="left:${x}px;top:${y}px;width:${w}px;transform:rotate(${r}deg)"><i class="pin"></i>${t}<small>${sub}</small></button>`;
+  $('#stuff').innerHTML = put('cal', 40, y0 + (small ? 8 : 36), 122, -4, `<span style="font-size:37px">${S.W}-${S.L}</span>`, '7th of 26') + put('env', small ? 186 : 178, y0 + (small ? 74 : 104), small ? 160 : 176, 3, `<br><span style="font-size:34px">${M.usd(S.cash)}</span>`, 'in the bank') + put('mail', 46, y0 + (small ? 122 : 176), 118, 2.500, 'Phone', '2 clubs called') + put('mail', small ? 192 : 196, y0 + (small ? 184 : 246), 138, -2, 'The book', '23 of 73 drills');
+  $('#har').dataset.h = small ? 0 : 118; $('#har').style.cssText = small ? 'display:none' : `left:52px;bottom:66px`; if (!small) $('#stuff').insertAdjacentHTML('beforeend', `<p style="position:absolute;z-index:9;left:142px;bottom:78px;font-size:22px;color:#fff;line-height:.95">Harper is worn out.<br>So is Thorpe.</p>`); });
+</script></body></html>

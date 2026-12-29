@@ -1,0 +1,143 @@
+# Run The Rafters: Basketball GM Game
+
+A prototype, unlisted. You run an expansion basketball club that joins the real league in an era
+you pick. Its notes live in the knowledge base under `games/ringchasers/`.
+
+## Rules a change must keep
+
+- **Unlisted until the owner launches it.** `noindex,nofollow`, not in the sitemap, not on the home
+  page, not in `games.json`, no ads.
+- **Its own game.** Own name, art, words and layout. It imitates no other game's screens, sprites,
+  fonts, characters or text.
+- **Real players: facts only.** Name, position, seasons, ratings, jersey number, height and weight
+  are data. Skin tone, hair, facial hair and gear are set by hand in `tools/looks-hand.txt`. The
+  face is one generic face for everyone. No photos, no team or league logos. A look that is not
+  known stays null and draws the neutral part. Never guess one for a real man.
+- **The Decade Score is struck after season 10 and never changes after.** Play goes on without
+  limit. After the last real season, invented rookies arrive.
+- **Nothing opens by itself.** Every guide is behind a button. One sheet at a time. The one exception is a person with news
+  ("You are the GM", below), who is never a guide.
+- **Numbers in copy come from the engine.**
+- **Say what a number is, right where it is.** A player reads the same everywhere: name, position and
+  season, OVR (now), POT (could be), the four skills in their own colours, then the wage. Use the
+  helpers in `ui.js` (`ovr`, `op`, `potB`, `bars`, `mini`, `dealOf`, `roomAfter`). A jersey number has a `#`.
+- **Never show a future rating.** A card shows POT, a range until he is known. The true number is
+  `m.pt` and only `X.pot(S, m)` may turn it into something to read. Growth is one model, stated at
+  "HOW A PLAYER GROWS" in `sim.js`. Do not add a second one.
+- **Every automatic five goes through `pickFive`** (`bestFive`, `mend`, `slotIn`). Nobody plays two
+  steps out of position unless the roster forces it.
+- **Practice builds who the team is.** Drills work at a way to play (`S.sys`, hidden, 0 to 10), the five hold it down (`caps`), and the best of them becomes the club's
+  name (`S.id`, `look()` in `sim.js`): Runners, Bombers, The wall. A name has three steps, Forming, Known for it, Feared. The player sees the name, the stripes, the team
+  shape and words. **Never a level, a bar with a number, or points a night, anywhere.** No per stretch targets, no grades.
+- **Eight categories, one set for everything:** Shooting, Inside, Plays, Running, Defense, Glass, Legs, Clutch (`CATS` in `drills.js`). A drill belongs to the one it builds
+  the most (`cat`, and maybe a `minor`), a skill, a name and a man's best side each belong to one. Their colors and pictures are in `board.js` (`COL`, `PX`) and nowhere else.
+- **What a step does is a rule on the floor.** The words are in `SYS` (`drills.js`), the rule and its size are `PERK` in `game.js`, and nowhere else. A step changes a trip (a break, a
+  kick to the corner, a turnover) and the trip says so (`b.pk`, `T.log`). Never pay a name in points. After a change to one run `node tools/perks.js`, and `SOLVE=1` to size them again.
+- **Every point of a margin has a name.** `nights()` adds up the men, how drilled they are (`drilled`), the building and the bounces. That is `edge`. What a name did is counted in `at.log`: how many,
+  and what they were worth against the same trips without it. A game it won is one won by no more than that (`swung`). A page says counts, never points.
+- **Every club has a name too** (`SIM.who(S, team)`), each season, from its real men. A name has two that answer it (`ans`), and they take some of it.
+- **One thing to change before a big night and in a series:** play our game, or take away theirs (`choice`, `away`, `COST`). It costs something real, homework makes it better, and it works less once seen.
+- **Team OVR is `SIM.overall`**: the best eight, whole numbers, and what they play like on tired legs. Show it wherever two clubs are compared.
+- **Every game is played by one set of odds.** `trip()` in `game.js` plays every trip of every game the club is in: the calendar, a series, the
+  night you watch. `sim.js` hands it one number, points a night, and it only spends that. Who shoots, who is fouled and who makes his free throws moves points
+  between men and minutes and never adds any. The one thing that does is a club's name (`PERK`). Never decide a result in `night.js`, `flow.js` or the booth. After a change to a shot, a set or a foul run `node tools/games.js`:
+  simmed, close and watched have to agree, 12 points of edge in has to be about 12 out, and the year has to look like the year (`YEARS`).
+- **How well a team runs something is asked in one place**, `SIM.runs(S, team, key)`, 0 to 1 (`SIM.runsAll` for all of it at once). The odds, how sharp a set looks and what the booth says all come from it.
+- **Late fouls, timeouts and who is on the floor are rules, not theater.** They live in `game.js`: the bonus, five fouls and he sits, six and he is out, who gets fouled on purpose, when to hold the ball, two for one.
+- **`night.js` makes it look like basketball and changes nothing.** A new set is a script in `RUN` with a place for all five men (`SPOT`). A new shot is an entry in `SHOT` and `GETS`, poses in `rig.js`,
+  a clip in `motion.js`, and a way to finish. Then add it to `NIGHT` in `tools/jitter.mjs`. Nobody is ever set down somewhere: he walks, also on and off the bench.
+- **The officials show a call, they never make one** (`refs.js`). `game.js` says what happened, `night.js` tells it, and `C.on` turns it into a signal from the nearest of them. A signal is one still
+  shape (`SHOW`, poses `ref...` in `rig.js`). Three of them since 1988 and in 1978, two before (`KITS.crewSize`). Stripes until 1995, grey after, never near either club's shirt (`tools/kits.mjs`).
+- **A dead ball goes through an official's hands**: `inbound()`, `line()`, `jump()` in `night.js`, and `getBall()` for whoever fetches it. After a made basket it does not. After a timeout, and when the page
+  opens, he is standing on the side with it (`G.fresh`). A held ball is one strip in four (`TIED`), still a turnover in the book, and thrown up again in every year: the arrow is the college rule.
+- **They give way, players do not.** An official is not in `room()`. He dodges on his own (`dodge`) and is `heavy` .04, so he takes the whole of any push.
+- **Nobody shares a spot.** `room()` leans two men apart before they meet and `apart()` in `motion.js` keeps them there. Two who belong together for a moment (a handoff, a jump) are `with_` each other.
+  A man who goes up at another comes down `beside` him. `tools/bodies.mjs` holds it.
+- **The floor is a true one**, 94 by 50 feet at `FT`, and both corners of the arc have room for a man. The camera shows the whole end being attacked at 390 and 375 wide. `tools/spacing.mjs` holds it.
+- **The booth never makes a number up.** Every line is in `booth.js`, ours, with slots that the game fills. It names no level and no points a night: it talks basketball. What a way to play is called up there is `CALLED`, and what it says when a name shows on a trip is `SHOWS`.
+  Two people a run, out of ten. No real broadcaster, no real catchphrase. A line stays up long enough to read, and at higher speed there are fewer lines, not faster ones.
+- **The bench is asked, never made to play.** `B.ask()` says when: one timeout, and at most two questions at the end (who takes it, or foul or not). The odds on a foul question are the game played out from there many times.
+- **A deciding night is watched**: the first game somebody can win the series in, and the last game there can be (`SIM.watched`). The score goes in the book the moment it is over.
+- **All training is drills.** `work()` feeds the one growth model. No second way to train a man.
+- **Practice has no timed input.** Watch it, speed it up or skip it. The men on the floor are the men the drill works (`PLAYS.worked`, which asks `SIM.inGroup`), filled up with others only when the drill takes more. A man on fire earns more by himself.
+- **Nobody gives a clue about a combo** (the owner's call). Not the book, not the preview, not the coach, not a near miss. They are found by trying drills together. The book shows the
+  ones found and a count of the rest. Enough of them are pairs a fan would try (the last lists of `C1`): run `node tools/combos.js` after a change.
+- **What carries between runs:** combos found, known clashes, and a name that went into the walls (`rtr_combos`). Drills are learned again.
+- **There is always something left to earn** (`HONORS`): they count seasons, not stretches, and `strike()` gives them out once a year.
+- **The practice screen stays compact:** small slots, small drill rows, small locked tiles, eight small bars.
+- **The library is `drills.js`.** A drill needs a source, a mode for the gym floor (`MODE` in `flow.js`) and a picture in the little
+  chalk language that `board.js` draws. Most combos are in every run. `WILD` of the second list are picked by the seed.
+- **The cap is called the wage line.** A page with a wage on it takes the class `w` (this season) or
+  `wn` (next season) and gets the strip under the top bar.
+- **Never draw from a canvas that is written to again.** A phone may hold a `drawImage` back, and
+  then it shows what the canvas holds later. One picture, one canvas, made once. A piece of a
+  picture is drawn with `PPL.blit`, which stays inside it.
+- **People on the street are to scale.** 20 scene pixels beside a door of 24 (`FOLK` and `MEN` in
+  `home.js`). What they hold goes by the same share.
+- **Two clubs on one floor never look alike.** `kits.js` has every club's home (light), away and alternate, by year, and one
+  picker, `KITS.tonight(host, guest, year)`. A game, a bench, a chip on the board or a card about a game wears what it says. Outside a
+  game a man wears his home shirt. How far apart is far enough is `RULE`, in that file and nowhere else. Plain colors, no logos.
+- **Pictures of men are painted by a worker** (`rig-worker.js`, the same `rig.js` on another core) and put on a canvas once. No worker, and they are made in idle time as before. A new pose needs nothing for it,
+  but `rig.js` may use only `kits.js` and `people.js`, and no page. `tools/holds.mjs` says whether anybody stands stiff on a slow phone. The frame stepping tools switch the worker off (`clock.mjs`).
+- **The head coach has one wardrobe**, `KITS.coat`, by the year. `PPL.bossOf` dresses him for the sideline and for when he talks. In the gym he wears the club's polo.
+- **Anybody who talks moves his mouth** (`PPL.talk`, `PPL.lips`): three shapes painted on the one face, over the picture, so no pose needs a second picture.
+- **What he wears is painted on him.** Every pixel of a man is asked where on his body it lies, and the cloth and the number are
+  painted by that (`make` in `rig.js`). A new pose is a line in `POSE` and nothing else. Never lay a number on top of him.
+- **A shirt covers him.** The neck ends just under the collarbone on every cut: a V, a round neck and a wishbone differ by their trim,
+  never by depth. Straps are wide. From 1995 to 2014 a shirt hangs loose over the shorts, before and after it is tucked in (`ERAS`, `cloth`).
+- **A cut is ours.** `CUTS` in `kits.js` is our own set and a club's pick is seeded. Never copy a real shirt's design. A number
+  always lies on the plain shirt (`cloth` and `NUM`, held by `tools/kits.mjs`).
+- **A man is drawn at the size he is shown** (`fineOf` for a stage, `real` in `ui.js` for a card), never stretched. `PPL.person` does
+  the same for a coach or a fan.
+- **A playoff crowd comes in the host's color** (`KITS.crowd`, the last argument of `COURT.arena`). Any other night it is mixed.
+- **You are the GM. People in your club tell you what happened** (`voices.js`, the owner's ask): your head coach (practice and the
+  court), the club owner (money and the town, one of four tempers per run) and your star (the room). The scout, the trainer and the
+  writers, now and then. Our frame, our people, our words.
+  - **A message needs a tap, a ticker does not.** A message comes up only on the club page and awards night. Never over a choice, a
+    sheet or a watched game, never two without the player doing something between. `BUDGET` says how many. The rest goes in the log.
+  - **Nobody from the club speaks while a game is on**, the horn and the title with it: the booth has the floor. A night you watch is
+    saved at the horn, and the coach's line for it waits for the series page (`playing` and `GO.event` in `voices.js`).
+  - **In the spring the coach talks after every night you watched**, and otherwise at most `BUDGET.series` times a round and `BUDGET.spring` in all. The rest goes in the log. What kind of night it was
+    (`c.s.*`) comes before how the series stands.
+  - **Every line is set off by a fact of the run and every number in it is a slot filled from the engine.** A line has no digit of its
+    own. A new trigger is a row in `voices.js` (test, weight, wait, where) and its lines in `voices-lines.js`, three or more.
+  - **The star is a real name with an athlete's voice.** Never a quote, never his real life, family or history.
+  - **What you answer him does only what the button says** (`ASKS`, sizes in `EFFECT`). A promise is watched (`keep`) and he brings it
+    up again. How you kept your word is `m.glad`, and it moves one thing: what he asks for when his deal is up (`GLAD` in `sim.js`).
+  - **Two calls hook it in**, both in `ui.js`: `VOICES.screen` in `show()` and `VOICES.event` in `save()`. It reads the rest by comparing
+    the run with what it saw last. What it remembers is `S.vox`, and a run without one starts one.
+  - The look is `voices.css` and nothing else. `?voices=off` is for tools that film the street.
+- **Files own one thing.** Rules: `sim.js`, `flow.js`, `ui.js`. The library: `drills.js`. The schedule, the report, the night
+  before a big one and the book, and the small parts a name is drawn with (`nameTag`, `stripes`, `bars8`): `board.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. What they wear: `kits.js`. The odds of every trip: `game.js`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
+  `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
+  `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
+  after `data.js` changes, because ids rely on the order of men in `data.js`.
+
+## Checks (run from `ringchasers/`)
+
+```
+node tools/check-looks.mjs     every man resolves, values in range
+node tools/games.js            the games simmed and watched, side by side: points, fouls, shots, sets, late fouls, and a point of edge
+node tools/spacing.mjs <url>   room to play in: three men in 8 feet, both corners filled, and every spot on the floor and on the screen (run it at 390x844 and 375x667)
+node tools/booth.mjs <url>     twenty nights of the booth: how many lines, repeats, time to read, and every line set in the strip with the longest names
+node tools/decider.mjs <url>    a finals game seven by touch at both sizes, left in the middle and come back to
+node tools/court-sheet.mjs <url> <out.png>   a picture of every shot, every set, the line, the questions and a title
+node tools/film.mjs <out.webm> <seconds> court|playoff <url>   the last four minutes of a close night, or a game seven and a title
+node tools/kits.mjs            what every two clubs of every year wear against each other: far apart, clear of the floor, numbers that read. Prints the closest pair
+node tools/bodies.mjs <url>    does everybody have a spot of his own: players on players, officials on players, in a passing lane, or in front of the man with the name
+node tools/holds.mjs <url>     a phone four times slower, the first 20 seconds of a night: what a frame costs and who stood stiff (alone on the machine)
+node tools/refs-sheet.mjs <url> <out.png>   the officials: each crew, the jump, the handoff, a free throw, every signal, and the coach's wardrobe
+node tools/number.mjs <url>    the number turns, leans and narrows with the shirt in every pose, all eight ways round, and no trim runs into it
+node tools/shirt.mjs <url>     no bare chest on any cut in any time or pose, straps wide, and loose shirts that look loose beside today's
+node tools/play.js             a scripted run by touch, ten seasons into season 11
+node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it, and a night with every shot, set and whistle in it, and the name over the ball
+node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
+node tools/best-five.js        the Best five button against every five there is, and nobody left out of position
+node tools/audit.js            bots: how the roster is run and how the gym is run, apart. Titles, Decade Score, drills, combos, who they became and when, and the name switched off
+node tools/perks.js            what each step of each name is worth in 1974, 1995 and 2019. SOLVE=1 sizes them. FEEL=1 counts what you would see
+node tools/voices.mjs <url>    everybody who talks, 20 seasons from three start years: how much, who, what is never said, and every number checked against the run
+node tools/combos.js           how fast combos are found with no clues, by an ordinary hand and by a hunter, and how long they last
+```
+
+The scripts are not cache versioned yet. Add `?v=` and the record before this is linked from
+anywhere.

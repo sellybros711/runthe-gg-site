@@ -1,0 +1,35 @@
+<!doctype html><meta name="robots" content="noindex,nofollow">
+<html lang="en" data-when="may"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>C. The series, on the board</title><link rel="stylesheet" href="c.css">
+<style>
+.board { left: 10px; right: -16px; top: 26px; bottom: 148px; }
+.in { position: absolute; inset: 0; }
+.t { position: absolute; white-space: nowrap; } .t.tm { font-size: 30px; line-height: .8; } .t small { font-size: 20px; }
+.n { position: absolute; z-index: 5; font-size: 57px; line-height: .8; padding: 7px 15px 6px 13px; }
+.plan { position: absolute; z-index: 6; min-height: 44px; padding: 10px 14px; font-size: 23px; white-space: nowrap; color: var(--bl); } .plan svg { display: none; } .plan[aria-pressed=true] svg { display: block; } .plan[aria-pressed=true] { font-size: 27px; color: var(--rd); }
+/* how hard: a line on the lower wall, and a magnet you push along it */
+.push { position: absolute; z-index: 8; left: 0; right: 0; bottom: 68px; height: 78px; }
+.push button { position: absolute; top: 0; height: 78px; width: 33.3%; color: #d9efe9; font-size: 24px; line-height: .85; padding: 32px 0 0; text-align: center; } .push button small { display: block; font-size: 18px; margin-top: 5px; color: #9ccac4; } .push button[aria-pressed=true] { color: #fff; } .push button[aria-pressed=true] small { color: #ffd35a; }
+.puck { position: absolute; z-index: 9; top: -5px; width: 38px; height: 38px; margin-left: -19px; transition: left .18s cubic-bezier(.3, 1.6, .6, 1); filter: drop-shadow(1px 4px 0 #06303488); } .puck canvas { width: 38px !important; height: 38px !important; }
+.wipe { left: 12px; right: 12px; bottom: 5px; }
+.coach { position: absolute; z-index: 7; right: -4px; bottom: 146px; }
+</style></head><body>
+<div class="board"><div class="in" id="in"></div></div><div class="tray" style="left:0;right:0;bottom:140px" id="tray"><i class="mk" style="--c:#1c51b4;left:26px;top:-9px"></i><i class="mk" style="--c:#d0312a;left:118px;top:-9px"></i></div>
+<button class="shut"><span class="stuck"><span class="tape">out</span></span></button><i class="coach" data-folk="coach" data-fr="10" data-f="6" data-h="104"></i>
+<div class="push" id="push"><svg class="pen ink" id="rail" width="100%" height="40" style="stroke:#e9f7f3"></svg><button aria-pressed="true" style="left:0">Ride the five<small>costs you their legs</small></button><button aria-pressed="false" style="left:33.3%">Straight<small>costs nothing</small></button><button aria-pressed="false" style="left:66.6%">Go deep<small>Harper sits</small></button><div class="puck" id="puck"></div></div>
+<div class="big"><button class="wipe">Hands in<small>Game 5, in L.A.</small></button></div>
+<script src="../shared/boot.js"></script><script src="c.js"></script><script>
+MOCK.ready(S => { const M = MOCK, $ = q => document.querySelector(q), us = S.us, la = S.of('LAL'), P = S.post; C.wall({ at: .82 });
+  const I = $('#in'), W = Math.min(I.clientWidth - 17, 392), H = I.clientHeight, small = H < 480, y1 = small ? 44 : 58, y2 = small ? 104 : 142, cy = small ? 160 : 232, cH = H - cy - 14, cW = W * .98, bx = W * .63;
+  /* the bracket: two names, two lines, one way out */
+  const tally = (x, y, n, col) => Array.from({ length: n }, (_, i) => `<path style="stroke:${col}" d="M${x + i * 11} ${y - 17}l${-3 + i} 18"/>`).join('');
+  let h = `<svg class="pen ink" width="${W}" height="${H}"><path d="M10 ${y1 + 7}H${bx}V${y2 + 7}H10M${bx} ${(y1 + y2) / 2 + 7}H${W * .93}"/>${tally(bx - 24, y1 - 2, P.x, 'var(--gr)')}${tally(bx - 24, y2 - 2, P.y, 'var(--gr)')}<g transform="translate(${W * .01} ${cy})" style="stroke:#5d6b72;stroke-width:3">${C.court(cW, cH)}</g><g id="play"></g></svg>`;
+  h += `<div class="t tm" style="left:64px;top:${y1 - 22}px;color:var(--gr)">Port Calder</div><div class="t tm" style="left:64px;top:${y2 - 22}px;color:#5a2f9a">Los Angeles</div><div class="t" style="left:${bx + 12}px;top:${(y1 + y2) / 2 - 17}px;font-size:21px">then Atlanta</div>`;
+  h += `<div class="stuck"><span class="tape n" style="left:-13px;top:${y1 - 35}px;transform:rotate(-3deg)">${us.o}</span><span class="tape n" style="left:-13px;top:${y2 - 35}px;transform:rotate(2deg)">${la.o}</span></div>`;
+  h += `<div class="t" style="left:62px;top:${y1 + 13}px;font-size:19px;color:var(--gr)">Runners. Known for it.</div><div class="t" style="left:62px;top:${y2 + 13}px;font-size:19px;color:#5a2f9a">Closers. Feared.</div><div class="t" style="right:20px;top:${small ? 8 : 12}px;font-size:21px;line-height:.95;color:var(--rd);text-align:right;transform:rotate(-3deg)">only ${M.tonight(us.men)} on<br>these legs!</div>`;
+  if (!small) h += `<div class="t" style="left:10px;top:${y2 + 40}px;font-size:23px;color:var(--bl)">They own the last two minutes.<br>Be up before then.</div>`;
+  const R = small ? 50 : 60, px = u => W * .01 + cW * u, py = v => cy + cH * v, five = [['Jackson', .47, .83], ['Harper', .15, .52], ['McMillan', .84, .5], ['Thorpe', .3, .23], ['Petersen', .69, .22]];
+  h += five.map(([n, u, v]) => C.mag('us', n, px(u), py(v), R, { p: M.man('us', n).en < 40 ? 'sad' : 'idle' })).join('') + C.mag('LAL', 'Worthy', px(.31), py(.55), R * .82, { ring: '#5a2f9a', f: 4 });
+  h += [['Run on every miss', .37, .665], ['Harper on Worthy', .0, .95], ['Slow it down', .5, .95]].map(([t, u, v], i) => `<button class="plan" aria-pressed="${!i}" style="left:${i === 0 ? px(.36) : i === 1 ? -2 : px(.53)}px;top:${py(v) - 22}px">${C.loop([205, 172, 134][i], 46)}${t}</button>`).join(''); I.innerHTML = h;
+  const PLAY = [C.arrow(`M${px(.45)} ${py(.6)}Q${px(.38)} ${py(.4)} ${px(.47)} ${py(.2)}`, px(.47), py(.2), -1.1, 'var(--rd)') + C.arrow(`M${px(.87)} ${py(.38)}Q${px(.86)} ${py(.1)} ${px(.6)} ${py(.1)}`, px(.6), py(.1), 3.1, 'var(--rd)') + C.arrow(`M${px(.13)} ${py(.38)}Q${px(.12)} ${py(.09)} ${px(.4)} ${py(.09)}`, px(.4), py(.09), 0, 'var(--rd)'), C.arrow(`M${px(.17)} ${py(.63)}Q${px(.24)} ${py(.74)} ${px(.3)} ${py(.66)}`, px(.3), py(.66), -1, 'var(--rd)'), C.arrow(`M${px(.56)} ${py(.75)}Q${px(.74)} ${py(.8)} ${px(.8)} ${py(.61)}`, px(.8), py(.61), -1.3, 'var(--rd)', 1) + C.arrow(`M${px(.78)} ${py(.42)}L${px(.72)} ${py(.34)}`, px(.72), py(.34), -2.2, 'var(--rd)', 1)], play = i => { $('#play').innerHTML = PLAY[i]; }; play(0); M.pick('.plan', play);
+  const w = innerWidth > 430 ? 430 : innerWidth; $('#rail').innerHTML = `<path d="M${w * .1} 15H${w * .9}M${w * .167} 6V24M${w * .5} 6V24M${w * .833} 6V24"/>`; M.put($('#puck'), PPL.ball(3, 1)); const go = i => { $('#puck').style.left = [16.7, 50, 83.3][i] + '%'; }; go(0); M.pick('.push button', go); });
+</script></body></html>
