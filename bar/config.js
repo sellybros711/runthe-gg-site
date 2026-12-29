@@ -4,9 +4,9 @@
 /* the four prices in the wardrobe shop (WHY.md) */
 const WEAR = { small: 40, good: 80, fine: 150, best: 250 };
 export const CONFIG = Object.freeze({
-  version: 52,
+  version: 53,
   /* THE RULES A NIGHT IS PLAYED BY (WHY.md) */
-  rules: 6,
+  rules: 7,
   before: {
     patrons: { settleS: [2, 4], drinkS: [13, 19], tipRate: 0.2, kinds: { party: { drinks: [4, 5] }, fans: { drinks: [3, 5] }, bach: { drinks: [4, 6] } } },
     tables: { drinkS: 1.5, tip: 1.2 }, asks: { drinks: { base: 22 } },

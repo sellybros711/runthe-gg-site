@@ -144,7 +144,7 @@ export function whyNot(S, cfg, b, t, ids, g, r, a) {
 }
 export const ready = (S, cfg) => !!(S.lab && S.lab.p && S.lab.p.n >= cfg.originals.nights);
 /* the question that waits tonight: 1 or 2, or 0 */
-export const asking = (S, cfg) => { const p = S.lab && S.lab.p, n = p ? p.n : 0; return S.phase === 'after' && p && n >= 1 && n <= 2 && n < cfg.originals.nights && !p.d[n - 1] && canWork(cfg, p) ? n : 0; };
+export const asking = (S, cfg) => { const p = S.lab && S.lab.p, n = p ? p.n : 0; return T.shopNow(S) && p && n >= 1 && n <= 2 && n < cfg.originals.nights && !p.d[n - 1] && canWork(cfg, p) ? n : 0; };
 /* (WHY.md) */
 export const unnamed = (S) => { const d = S.lab && S.lab.d[S.lab.d.length - 1]; return d && !d.c && !d.rn ? d : null; };
 /* how many of its own this pub can pour at once */
@@ -160,7 +160,7 @@ export function nameTaken(S, cfg, n, id) { const k = n.toLowerCase(); return Obj
 const canWork = (cfg, p) => p.k === 'c' && has(SPIRITS, p.b) && has(WAYS, p.t) && Array.isArray(p.i) && p.i.length > 0 && p.i.length < 4 && p.i.every(id => has(PARTNERS, id) && has(cfg.ingredients, id)) && Array.isArray(p.x) && p.x.length === 4 && p.x.every(v => Number.isFinite(v) && v >= 0) && Array.isArray(p.d) && Number.isInteger(p.n);
 
 export function act(S, ctx, name, a, b, v, w, x) {
-  const cfg = ctx.cfg; if (S.phase !== 'after' || !(S.rules > 4)) return false;
+  const cfg = ctx.cfg; if (!T.shopNow(S) || !(S.rules > 4)) return false;
   if (name === 'create') {
     const ids = String(w || '').split('+'), [g, r, aim] = String(x || '').split(':');
     if (a !== 'c' || whyNot(S, cfg, b, v, ids, g, r, aim)) return false;

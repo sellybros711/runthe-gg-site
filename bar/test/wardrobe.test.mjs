@@ -78,7 +78,7 @@ test('in the middle of a night: what is yours goes on free, and nothing is sold'
   for (let i = 0; S.phase !== 'closed' && S.tick < 40000; i++) {
     bots[0](plain.S, plain.ctx); step(plain.S, plain.ctx); bots[1](S, ctx);
     const fresh = !seen.has(S.phase) && !(S.phase === 'open' && !S.iced), was = cashNow(S);
-    if (fresh) { command(S, 'wear', 'shirt', 'puffer'); command(S, 'wear', 'hair', 'long'); command(S, 'wear', 'face', 'goatee'); command(S, 'wear', 'shirt', 'gold'); command(S, 'wear', 'shirt', 'argyle'); }
+    if (fresh) { command(S, 'wear', 'shirt', 'puffer'); command(S, 'wear', 'hair', 'long'); if (S.phase !== 'open') { command(S, 'wear', 'face', 'goatee'); command(S, 'wear', 'shirt', 'gold'); command(S, 'wear', 'shirt', 'argyle'); } }   // the shop is still open until the sign is flipped
     step(S, ctx);
     if (fresh) { seen.add(S.phase); assert.equal(S.layout.me.shirt, 'puffer'); assert.equal(S.layout.me.hair, 'long'); assert.equal(S.layout.me.face, bar.layout.me.face, 'a goatee was sold mid-night'); assert.equal(S.spent, plain.S.spent); command(S, 'wear', 'shirt', 'white'); command(S, 'wear', 'hair', 'short'); }
   }

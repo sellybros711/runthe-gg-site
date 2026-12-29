@@ -18,7 +18,7 @@
  *   a refresh keeps the bar (on the device); a party in line at the door shows on the chalk chip;
  *   cash left at a seat shows as its sum on the Clear chip
  *   after close the five tabs stand at the bottom (a column on a sideways phone), a thumb wide and clear of the safe area at three sizes, and are not there
- *   in a night; a tab swaps the sheet and never closes it, the open tab, Done and a pull down do; the goal line opens the tab it names
+ *   in a night, and they are there again before the next one opens (early-browser.mjs has the rest of that); a tab swaps the sheet and never closes it, the open tab, Done and a pull down do; the goal line opens the tab it names
  *   every row of every page of the shop has a picture, and none is blank, one colour or cut off
  *   trouble: a Trouble bubble, the choice card, a fight won with the SWING timing, your own drinks blur the room
  *   chapter 2: happy hour shows, the kitchen window can be tapped, a rum and cola is two holds, sound switches
@@ -39,6 +39,7 @@ import { gzipSync } from 'node:zlib';
 import { serve } from './serve.mjs';
 import { viewSwitch } from './view-switch.mjs';
 import { originals } from './originals.mjs';
+import { early } from './early-browser.mjs';
 import { CONFIG } from '../config.js';
 import { buildMap, canPlace, canHang, canSpot } from '../map.js';
 import { coastersFor } from '../sim.js';
@@ -340,8 +341,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tapThing('sign', open);
   /* the walk to the door is counted in frames, and a slow runner draws few of them: give it time, and say where it got to */
   await page.waitForFunction(() => window.__bar.state().phase === 'service', null, { timeout: 40000 }).catch(() => {});
-  /* the after hours tabs are for after hours: in a night there is nothing of them */
+  /* the tabs are up before you open and after close: in a night there is nothing of them */
   const noTabs = async (when) => ok(await page.evaluate(() => { const n = document.getElementById('decoTabs'); return n.children.length === 5 && !n.getClientRects().length && getComputedStyle(document.getElementById('endNight')).display === 'none'; }), name + ': the after hours tabs show ' + when);
+  await page.waitForFunction(() => !document.getElementById('decoTabs').classList.contains('off'), null, { timeout: 15000 }).catch(() => {});   // they slide off as the sign goes round
   await noTabs('during a night');
   /* while you play the building's front is down and the street is at night: the cutaway room is the game */
   ok(await page.evaluate(() => { const f = window.__bar.front(); return !f.on && f.dusk === 0; }), name + ': the street view\'s front or its golden hour is still up during play');
@@ -1002,7 +1004,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tap('#endNight', () => window.__bar.state().no === 2);
   await page.waitForFunction(() => window.__bar.state().no === 2, null, { timeout: 8000 }).catch(() => {});
   ok(await page.evaluate(() => document.getElementById('nightLabel').textContent).then(t => /^Night 2 · Tue/.test(t)), name + ': opening tomorrow did not start night 2');
-  await noTabs('once tomorrow is open');
+  await noTabs('while the hiring agent is on her way in');
   ok(await page.evaluate(() => { const S = window.__bar.state(); return S.phase === 'open' && S.tick < 1200 && !S.served; }), name + ': night 2 did not start at the beginning: last night was played into it');
 
   /* a refresh keeps the bar */
@@ -1031,6 +1033,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   if (await page.evaluate(() => !!document.querySelector('#hire.on'))) await tap('#hireBack', () => !document.querySelector('#hire.on'));
   await page.waitForFunction(() => !document.querySelector('#hire.on') && !window.__bar.state().applicants, null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => !document.querySelector('#hire.on') && !window.__bar.state().applicants && window.__bar.state().phase === 'open'), name + ': closing the list did not send the agent off');
+  /* and once she has gone, the shop is open before the pub is */
+  ok(await page.waitForFunction(() => document.body.classList.contains('early') && document.querySelectorAll('#decoTabs button').length === 5 && document.getElementById('decoTabs').getClientRects().length && getComputedStyle(document.getElementById('endNight')).display === 'none', null, { timeout: 60000 }).then(() => true, () => false), name + ': the tabs are not there before you open, once the agent has gone');
   const after = await page.evaluate(id => ({ night: window.__bar.state().no, built: !!window.__bar.state().built[id], floor: window.__bar.state().layout.styles.floor, table: window.__bar.state().layout.items.some(o => o.id === 'table4') }), cheap);
   ok(after.floor === 'tile' && after.table, name + ': a refresh lost the decor (' + JSON.stringify(after) + ')');
   ok(after.night === 2, name + ': a refresh lost the bar (night ' + after.night + ')');
@@ -1410,6 +1414,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
 /* the change from the room to the pour and back, on a slow phone (view-switch.mjs) */
 await viewSwitch({ browser, base, ok, notes });
 await originals({ browser, base, ok, notes });
+await early({ browser, base, ok, notes });
 await browser.close(); await s.close();
 for (const n of notes) console.log('  ' + n);
 if (problems.length) { console.error('\nRun The Pub browser check: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }

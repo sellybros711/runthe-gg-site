@@ -16,11 +16,11 @@ changes, so a saved bar knows which rules it was played under.
 Units: seconds of real time, the sim's metres (the room is about 8 by 14),
 dollars, and buzz from 0 to 100.
 
-### `rules: 5,`
+### `rules: 7,`
 
 THE RULES A NIGHT IS PLAYED BY. 2 is the living bar (the owner, 2026-12-29): counter service, guests who take a drink somewhere,
 slower ordering, one floor shared with the staff. A night begun before it finishes on 1: `before` holds the numbers it had, and
-sim.js keeps its rules. 3 is a price for each drink (2026-12-25), and a night begun on 2 finishes on the one setting a group. A night says which it is on in the first line of its log (`rules`), so the server plays the same ones.
+sim.js keeps its rules. 3 is a price for each drink (2026-12-25), and a night begun on 2 finishes on the one setting a group. A night says which it is on in the first line of its log (`rules`), so the server plays the same ones. 7 is the shop before you open (2026-12-29).
 
 ### `night: {`
 
@@ -2858,7 +2858,7 @@ BIGGER TRAYS (the owner, 2026-12-07: "upgrade your tray up to 6 drinks"): each c
 
 ## Originals (the ground)
 
-### `rules: 5,`
+### `rules: 7,`
 
 4 and 5 are Originals, the drinks a pub makes up (the owner's yes to the design, 2026-12-25). A night begun on 3 finishes on 3: whatever the pub has made is ignored whole, the
 classic under it pours, and the work waits. A pub with no `lab` plays the same night on 3, 4 and 5, to the checksum. 4 was the ground alone, live for a few days: a drink of your own could pour, and nothing
@@ -3586,3 +3586,31 @@ who climbs tonight: one rung a drink, and one drink a list
 ### `export function tick(S, ctx) {`
 
 every tick of service. They are spread evenly through it
+
+### `function crowdOf(S, ctx) {`
+
+HOW MANY A PUB BRINGS IN, a row for each reason: the three kinds that come every night, the rushes, a happy hour, the walk-ins of a
+vibe, an event's waves and what a story brought. It was part of `startNight` until rules 7. The order of the rows is the order the
+dice are rolled in, so a row is never moved: an older night would come out different. `k` is the row's name and is on each arrival as `by`.
+
+### `export const shopNow = (S) => S.phase === 'after' || S.phase === 'open' && S.rules > 6;`
+
+THE SHOP IS OPEN after close, and before the sign is flipped (the owner, 2026-12-29: "I want to be able to see the tabs before I open the
+bar as well"). Somebody who comes back the next day lands before opening with cash in hand, and there was nothing to do with it until that
+night was over. The line is the sign and not the ice: the ice is a chore behind the bar, no guest has seen the room yet, and a
+player who fills it first would be locked out for no reason they could see. A night begun on 6 or below keeps its shop shut.
+
+### `function refit(S, ctx) {`
+
+BOUGHT BEFORE YOU OPEN. The room is made again from what the pub is now, with the same function a night starts with, so there is one
+way a crew, a rack or a seat comes to be. It costs about a quarter of a millisecond. `S.early` says that `reopen` has work to do.
+
+### `function reopen(S, ctx) {`
+
+THE SIGN GOES ROUND on a pub that was changed today. Two ways were open. Beginning the night again from the same seed gives
+exactly the list the evening before would have, but one more guest moves every roll after it, so everybody who was coming
+would come at another time. Leaving the list alone would have let you put prices up after a cheap menu had filled the door. So each reason is
+counted again, as many as the evening before would have brought, and only the difference is added or let go. The last on the list go
+first, and nobody with a name. New ones have dice of their own and are spaced at the door with the rest, so a full evening can move
+somebody back a little. Never forward.
+The goal is not worked out again. It was on the home and on the plaque already, and hiring from June's list before opening never moved it either.

@@ -1,11 +1,11 @@
 /* Run The Pub: the Staff page and the hire screen. Its own file because nobody hires in the first seconds: `main.js` asks for it a little
  * after the pub is up, or as soon as the page is opened or June has a list. `lent` is what main.js lends: the night (`lent.S`, never kept,
  * it changes), the job whose ads are open, who is about to be let go, and the page's own rows and pictures. */
-import { command, crewStats, wageOf, needsOf, actNeeds, actPlace, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize } from './sim.js?v=126';
+import { command, crewStats, wageOf, needsOf, actNeeds, actPlace, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize, played } from './sim.js?v=129';
 import { late } from './late.js?v=3';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
 const { glassArt } = await late('./icons.js?v=34');
-const { LOOKS } = await late('./acts.js?v=57');
+const { LOOKS } = await late('./acts.js?v=60');
 
 export function createStaff(lent) {
   const { $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, banner, render, juneIn } = lent;
@@ -28,7 +28,7 @@ export function createStaff(lent) {
   }).join('') + '</div>';
   function staffRows() {
     const out = [], ch = lent.S.chapter, L = lent.S.applicants;
-    out.push('<p class="note">Post a job tonight. The hiring agent brings you a list tomorrow before you open. Better ads bring better people.</p>');
+    out.push('<p class="note">' + (lent.S.phase === 'open' ? 'Post a job now. The hiring agent brings you a list tomorrow, not tonight.' : 'Post a job tonight. The hiring agent brings you a list tomorrow before you open.') + ' Better ads bring better people.</p>');
     if (Object.keys(lent.S.hires).length) out.push('<p class="note">Got a full crew? One more hire makes the night easier, but it won\'t make you much more.</p>');
     /* a second pair of hands sits right under the job it doubles */
     const jobs = Object.keys(CONFIG.hires).filter(k => !CONFIG.hires[k].same).flatMap(k => [k, ...Object.keys(CONFIG.hires).filter(j => CONFIG.hires[j].same === k)]);
@@ -52,7 +52,7 @@ export function createStaff(lent) {
         continue;
       }
       const later_ = (h.chapter || 1) > ch, needs = h.needs && !lent.S.built[h.needs];
-      const hn = needsOf(CONFIG, h.unlock, unlockInfo(CONFIG, lent.S.no, lent.S.built, lent.S.hires, lent.S.layout, lent.S.chapter, chapLive())), short = hn.some(n => !n.ok);
+      const hn = needsOf(CONFIG, h.unlock, unlockInfo(CONFIG, played(lent.S), lent.S.built, lent.S.hires, lent.S.layout, lent.S.chapter, chapLive())), short = hn.some(n => !n.ok);
       const shut = later_ || needs || short;
       const why = later_ ? 'Opens in Chapter ' + h.chapter + ': ' + chapterName(CONFIG, h.chapter) + '.' : needs ? 'Needs the ' + CONFIG.economy.upgrades[h.needs].name.toLowerCase() + '.' : h.blurb + checklist(hn);
       out.push('<div class="staff open' + (shut ? ' shut' : '') + '"><div class="sPic empty">' + lent.icon + '</div><div class="sMain"><small class="role">Open job' + (h.same ? ' · a second one' : '') + '</small><b>' + h.name + '</b><small>' + (shut ? why : h.blurb + ' ' + does(id)) + '</small></div></div>');
@@ -80,7 +80,7 @@ export function createStaff(lent) {
     return out;
   }
   /* THE ENTERTAINMENT: the house act, the nights they play, and the job when it is open */
-  const kindNeeds = (kind) => actNeeds(CONFIG, kind, unlockInfo(CONFIG, lent.S.no, lent.S.built, lent.S.hires, lent.S.layout, lent.S.chapter, chapLive()));
+  const kindNeeds = (kind) => actNeeds(CONFIG, kind, unlockInfo(CONFIG, played(lent.S), lent.S.built, lent.S.hires, lent.S.layout, lent.S.chapter, chapLive()));
   const missing = (kind) => kindNeeds(kind).filter(n => !n.ok).map(n => n.label.replace(/^A /, 'a ')).join(' and ');
   function actRows() {
     const S = lent.S, cfg = CONFIG, find = lent.find === 'act', sure = lent.letGo === 'act', A = cfg.acts, J = A.job, a = S.act, out = ['<h4>Entertainment</h4>'];

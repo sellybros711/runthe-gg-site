@@ -4,7 +4,7 @@
  * Have one in its corner and the goal line always up. Nothing loads this file until the switch is on, and it is on the page before the pub is then. */
 const CSS = `
 #rail{position:fixed;right:8px;top:calc(var(--st) + 74px);z-index:5;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - var(--st) - 170px);flex-wrap:wrap;align-content:flex-start}
-body.pov #rail,body.after #rail,body.home #rail{display:none}
+body.pov #rail,body.after #rail,body.home #rail,body.decorating #rail,body.carded #rail{display:none}
 .tile:active{transform:scale(.95);filter:brightness(1.12)}
 .tile{position:relative;pointer-events:auto;border:0;width:52px;height:50px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
   font:800 9.5px system-ui,sans-serif;letter-spacing:.02em;transition:opacity .2s,box-shadow .2s;will-change:transform}
@@ -21,6 +21,7 @@ body.pov #rail,body.after #rail,body.home #rail{display:none}
   #rail{left:8px;right:8px;top:auto;bottom:calc(var(--sb) + 64px);max-height:none;flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;
     padding:22px 8px 8px;border-radius:20px;background:rgba(20,12,9,.72);box-shadow:inset 0 0 0 1px rgba(255,230,190,.1);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   #rail::-webkit-scrollbar{display:none}
+  body.early #rail{bottom:calc(var(--sb) + var(--dock) + 64px)}
   #railHead{display:block;position:absolute;left:14px;top:6px}
   .tile{flex:1 0 54px;max-width:78px;height:50px;font-size:10.5px;gap:1px}
   .tile svg{width:22px;height:22px}
@@ -57,6 +58,7 @@ body.pov #rail,body.after #rail,body.home #rail{display:none}
 @media (orientation:landscape) and (max-height:520px){
   #rail{left:auto;right:max(6px,env(safe-area-inset-right));top:calc(var(--st) + 50px);bottom:auto;max-height:calc(100% - var(--st) - 58px);flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-start;gap:4px;
     overflow:visible;padding:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  body.early #rail{right:calc(var(--side) + 6px)}
   #railHead{display:none}
   .tile{flex:none;width:50px;max-width:none;height:42px;border-radius:12px;flex-direction:column;justify-content:center;gap:1px;padding:0;font-size:9px;text-align:center}
   .tile svg{width:20px;height:20px}
