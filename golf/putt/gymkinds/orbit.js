@@ -152,13 +152,13 @@ function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, G = Q.G, s0 = null, swing =
       ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke(); }
     var hub = P(c[0], c[1]); ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(hub[0], hub[1], Math.max(2, R.kk() * 1.6), 0, 7); ctx.fill(); }
   // a bulkhead: a white block standing on its section, a gold band round it
-  function bulk(x, y){ var hw = T * 0.44, b0 = P(x - hw, y + hw), b1 = P(x + hw, y + hw), t0 = P(x - hw, y + hw, DECK + WH), top0 = P(x - hw, y - hw, DECK + WH), top1 = P(x + hw, y - hw, DECK + WH), t1 = P(x + hw, y + hw, DECK + WH);
+  function bulk(x, y){ if (R.kit && R.kit('bulk', x, y, DECK)) return; var hw = T * 0.44, b0 = P(x - hw, y + hw), b1 = P(x + hw, y + hw), t0 = P(x - hw, y + hw, DECK + WH), top0 = P(x - hw, y - hw, DECK + WH), top1 = P(x + hw, y - hw, DECK + WH), t1 = P(x + hw, y + hw, DECK + WH);
     ctx.fillStyle = '#d8dcec'; ctx.fillRect(b0[0], t0[1], b1[0] - b0[0], b0[1] - t0[1]);
     var band = P(x - hw, y + hw, DECK + WH * 0.55); ctx.fillStyle = '#ffd34d'; ctx.fillRect(b0[0], band[1] - R.kk(), b1[0] - b0[0], Math.max(2, R.kk() * 2));
     ctx.fillStyle = '#f4f6fc'; ctx.beginPath(); ctx.moveTo(top0[0], top0[1]); ctx.lineTo(top1[0], top1[1]); ctx.lineTo(t1[0], t1[1]); ctx.lineTo(t0[0], t0[1]); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#4a4470'; ctx.lineWidth = Math.max(1, R.kk() * 0.5); ctx.stroke(); ctx.strokeRect(b0[0], t0[1], b1[0] - b0[0], b0[1] - t0[1]); }
   // a ring shard: a pale blue ice crystal, glinting
-  function shard(x, y, tsec, j){ var c = P(x, y, DECK + T * 0.35), e = P(x + T * 0.3, y, DECK + T * 0.35), px = Math.max(2, Math.abs(e[0] - c[0]));
+  function shard(x, y, tsec, j){ if (R.kit && R.kit('shard', x, y, DECK + T * 0.06, { yaw:R.reduce ? 0 : tsec * 0.8 + j })) return; var c = P(x, y, DECK + T * 0.35), e = P(x + T * 0.3, y, DECK + T * 0.35), px = Math.max(2, Math.abs(e[0] - c[0]));
     var g = R.reduce ? 0.35 : 0.3 + 0.15 * Math.sin(tsec * 2.6 + j); ctx.fillStyle = 'rgba(190,230,255,' + g.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(c[0], c[1], px * 1.6, 0, 7); ctx.fill();
     ctx.fillStyle = '#9fd8ff'; ctx.strokeStyle = '#2a4a7a'; ctx.lineWidth = Math.max(1, R.kk() * 0.5);
     ctx.beginPath(); ctx.moveTo(c[0], c[1] - px * 1.4); ctx.lineTo(c[0] + px * 0.7, c[1]); ctx.lineTo(c[0], c[1] + px * 0.6); ctx.lineTo(c[0] - px * 0.7, c[1]); ctx.closePath(); ctx.fill(); ctx.stroke();

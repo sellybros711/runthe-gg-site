@@ -14,14 +14,19 @@ const CACHE = 'runtour-v8';   // v8: the new mark, so a cached icon is not serve
 // network still won and nobody ever got the fast path. 1200ms means a decent connection is still served
 // fresh (desktop lands in ~200ms) while a slow one opens instantly and picks the new build up next load.
 const HTML_WAIT_MS = 1200;
+const WALK_TEST = /[?&]walk=b(&|$|#)/;   // the Putt Putt walk test only: always the page from the network, the cached one only when offline
 
-self.addEventListener('install', () => { self.skipWaiting(); });
+let replaced = false;   // this worker took over from an older one (not a first visit)
+self.addEventListener('install', () => { replaced = !!self.registration.active; self.skipWaiting(); });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)));
     await self.clients.claim();
+    // A tab open on the Putt Putt walk test (?walk=b, golf/putt/putt.js WALKT) may have been handed the old page by the old
+    // worker: it is loaded again, once, by this one. Nobody else's tab is touched.
+    if (replaced) (await self.clients.matchAll({ type: 'window' })).forEach(c => { if (WALK_TEST.test(c.url)) c.navigate(c.url).catch(() => {}); });
   })());
 });
 
@@ -32,8 +37,11 @@ self.addEventListener('fetch', (e) => {
   try { url = new URL(req.url); } catch (_) { return; }
   if (url.origin !== self.location.origin) return;   // never touch cross-origin
 
+  if (/\/putt\/walk-build\.json$/.test(url.pathname)) return;   // the walk test's own version file is never kept
+
   const isHTML = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
 
+  if (isHTML && WALK_TEST.test(url.search)) { e.respondWith(fetch(req).catch(async () => (await caches.match('./index.html')) || Response.error())); return; }
   if (isHTML) {
     // CS430: network-first WITH a fast cache fallback. A healthy network still wins (fresh deploys land
     // immediately), but if the network is slow/flaky we serve the cached copy after a short timeout so the

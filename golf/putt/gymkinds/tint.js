@@ -125,19 +125,19 @@ function mats(){ return {
 function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, s0 = null, glow = null;
   function P(x, y, z){ return R.scr(x, y, z == null ? DECK + 0.015 : z); }
   // a block of coloured crystal standing up: a tinted box with a white facet down its face
-  function block(x, y, t){ var hw = T * 0.46, b0 = P(x - hw, y + hw), b1 = P(x + hw, y + hw), t0 = P(x - hw, y + hw, DECK + WH), top0 = P(x - hw, y - hw, DECK + WH), top1 = P(x + hw, y - hw, DECK + WH), t1 = P(x + hw, y + hw, DECK + WH);
+  function block(x, y, t){ if (R.kit && R.kit('tint', x, y, DECK, { v:t })) return; var hw = T * 0.46, b0 = P(x - hw, y + hw), b1 = P(x + hw, y + hw), t0 = P(x - hw, y + hw, DECK + WH), top0 = P(x - hw, y - hw, DECK + WH), top1 = P(x + hw, y - hw, DECK + WH), t1 = P(x + hw, y + hw, DECK + WH);
     ctx.fillStyle = DARK[t]; ctx.fillRect(b0[0], t0[1], b1[0] - b0[0], b0[1] - t0[1]);
     ctx.fillStyle = HUE[t]; ctx.beginPath(); ctx.moveTo(top0[0], top0[1]); ctx.lineTo(top1[0], top1[1]); ctx.lineTo(t1[0], t1[1]); ctx.lineTo(t0[0], t0[1]); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(1, R.kk() * 0.7); ctx.beginPath(); ctx.moveTo(b0[0] + (b1[0] - b0[0]) * 0.25, b0[1]); ctx.lineTo(b0[0] + (b1[0] - b0[0]) * 0.45, t0[1]); ctx.stroke();
     ctx.strokeStyle = '#1a1036'; ctx.lineWidth = Math.max(1, R.kk() * 0.5); ctx.strokeRect(b0[0], t0[1], b1[0] - b0[0], b0[1] - t0[1]); }
   // a filter: a little prism standing on its plate, in its colour
-  function filter(x, y, f, tsec){ var c = P(x, y, DECK + 0.05), e = P(x + T * 0.3, y), px = Math.max(3, Math.abs(e[0] - c[0])), top = P(x, y, DECK + T * 0.55);
+  function filter(x, y, f, tsec){ if (R.kit && R.kit('filter', x, y, DECK, { v:f })) return; var c = P(x, y, DECK + 0.05), e = P(x + T * 0.3, y), px = Math.max(3, Math.abs(e[0] - c[0])), top = P(x, y, DECK + T * 0.55);
     ctx.fillStyle = HUE[f]; ctx.strokeStyle = '#1a1036'; ctx.lineWidth = Math.max(1, R.kk() * 0.5);
     ctx.beginPath(); ctx.moveTo(c[0] - px, c[1]); ctx.lineTo(c[0] + px, c[1]); ctx.lineTo(top[0], top[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.moveTo(c[0] - px * 0.6, c[1] - 1); ctx.lineTo(top[0] - 1, top[1] + px * 0.4); ctx.lineTo(top[0], top[1]); ctx.closePath(); ctx.fill();
     if (!R.reduce){ var g = 0.25 + 0.15 * Math.sin(tsec * 2.4 + x); ctx.fillStyle = 'rgba(255,255,255,' + g.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(top[0], top[1], px * 0.5, 0, 7); ctx.fill(); } }
   // a light shard: a glinting white crystal
-  function shard(x, y, tsec, j){ var c = P(x, y, DECK + T * 0.35), e = P(x + T * 0.3, y, DECK + T * 0.35), px = Math.max(2, Math.abs(e[0] - c[0]));
+  function shard(x, y, tsec, j){ if (R.kit && R.kit('shard', x, y, DECK + T * 0.06, { v:1, yaw:R.reduce ? 0 : tsec * 0.8 + j })) return; var c = P(x, y, DECK + T * 0.35), e = P(x + T * 0.3, y, DECK + T * 0.35), px = Math.max(2, Math.abs(e[0] - c[0]));
     var g = R.reduce ? 0.35 : 0.3 + 0.15 * Math.sin(tsec * 2.6 + j); ctx.fillStyle = 'rgba(220,250,255,' + g.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(c[0], c[1], px * 1.6, 0, 7); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#3a2a6a'; ctx.lineWidth = Math.max(1, R.kk() * 0.5);
     ctx.beginPath(); ctx.moveTo(c[0], c[1] - px * 1.4); ctx.lineTo(c[0] + px * 0.7, c[1]); ctx.lineTo(c[0], c[1] + px * 0.6); ctx.lineTo(c[0] - px * 0.7, c[1]); ctx.closePath(); ctx.fill(); ctx.stroke(); }

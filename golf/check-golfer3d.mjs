@@ -308,7 +308,7 @@ const EXC = {
 // read standing and walking, as on the trail and the map.
 const hook = src => { const put = (a, b) => { if (!src.includes(a)) throw new Error('5c cannot find its place in golfer3d.js: ' + a); src = src.replace(a, b); };
   put('const ew=look.eyewear&&PXG_EYEWEAR', 'const _n0=parts.length; const ew=look.eyewear&&PXG_EYEWEAR');
-  put('const K=MO?MO.K:1; const s=new PQ.Sprite(GW*K,GH*K);', "const _nb=M.parts.length; parts.forEach((p,i)=>{ p._c=ONLY?'item':i<_nb?p.mat:i>=_n0?'ew':p.mat==='hair'?'hair':'hat'; }); if(window.__drop) for(let i=parts.length-1;i>=0;i--) if(window.__drop===parts[i]._c) parts.splice(i,1); const K=MO?MO.K:1; const s=new PQ.Sprite(GW*K,GH*K); const _who=window.__who=new Array(GW*K*GH*K).fill(''), _gw=window.__gw=GW*K, _mat=window.__mat=new Array(GW*K*GH*K).fill('');");
+  put('const K=MO?MO.K:FINE?FINE.K:1; const s=new PQ.Sprite(GW*K,GH*K);', "const _nb=M.parts.length; parts.forEach((p,i)=>{ p._c=ONLY?'item':i<_nb?p.mat:i>=_n0?'ew':p.mat==='hair'?'hair':'hat'; }); if(window.__drop) for(let i=parts.length-1;i>=0;i--) if(window.__drop===parts[i]._c) parts.splice(i,1); const K=MO?MO.K:FINE?FINE.K:1; const s=new PQ.Sprite(GW*K,GH*K); const _who=window.__who=new Array(GW*K*GH*K).fill(''), _gw=window.__gw=GW*K, _mat=window.__mat=new Array(GW*K*GH*K).fill('');");
   put('if(best){ const n=best.n, o=bp.o;', 'if(best){ const n=best.n, o=bp.o; _who[y*GW*K+x]=bp._c; _mat[y*GW*K+x]=best.m||bp.mat;');
   put('s.set(x,y,m,0,{noCast:1,z:g.z}); } };', 's.set(x,y,m,0,{noCast:1,z:g.z}),_face.push([m,x,y]); } }; const _face=window.__face=[];');   // the eyes and brows that were drawn
   return src; };

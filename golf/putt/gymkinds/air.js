@@ -124,7 +124,7 @@ function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, s0 = null, anim = {};
   function disc(x, y, z, rad, fill, line){ var c = P(x, y, z), e = P(x + rad, y, z), f = P(x, y + rad, z), rx = Math.max(1, Math.abs(e[0] - c[0])), ry = Math.max(1, Math.abs(f[1] - c[1]));
     ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(c[0], c[1], rx, ry, 0, 0, 7); ctx.fill(); if (line){ ctx.strokeStyle = line; ctx.lineWidth = Math.max(1, R.kk() * 0.5); ctx.stroke(); } }
   // an oxygen tank standing on the floor: a white cylinder, a green band and a valve; grey and slumped once it is used
-  function tank(i, used, tsec){ var q = R.at(i), x = q[0], y = q[1], w = T * 0.22, h = T * 0.85, b = P(x, y), t = P(x, y, DECK + h), e = P(x + w, y), px = Math.max(2, Math.abs(e[0] - b[0]));
+  function tank(i, used, tsec){ if (R.kit && R.kit('tank', R.at(i)[0], R.at(i)[1], DECK, { v:used ? 1 : 0 })) return; var q = R.at(i), x = q[0], y = q[1], w = T * 0.22, h = T * 0.85, b = P(x, y), t = P(x, y, DECK + h), e = P(x + w, y), px = Math.max(2, Math.abs(e[0] - b[0]));
     disc(x + T * 0.05, y + T * 0.06, null, w * 1.1, 'rgba(0,0,0,0.3)');
     ctx.fillStyle = used ? '#7a7a84' : '#f4f4f8'; ctx.fillRect(b[0] - px, t[1], px * 2, b[1] - t[1]);
     ctx.fillStyle = used ? '#5a5a62' : '#c8c8d0'; ctx.fillRect(b[0] + px * 0.4, t[1], px * 0.6, b[1] - t[1]);
@@ -133,13 +133,13 @@ function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, s0 = null, anim = {};
     ctx.fillStyle = '#2a2a32'; ctx.fillRect(t[0] - px * 0.25, t[1] - px * 0.7, px * 0.5, px * 0.6);
     if (!used && !R.reduce){ var g = 0.25 + 0.2 * Math.sin(tsec * 3 + i); ctx.fillStyle = 'rgba(120,255,170,' + g.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(t[0], t[1] - px * 0.9, px * 0.8, 0, 7); ctx.fill(); } }
   // a rock sample: a small red rock split open on a blue crystal, glowing until picked up
-  function sample(i, tsec){ var q = R.at(i), x = q[0], y = q[1], c = P(x, y, DECK + T * 0.3), e = P(x + T * 0.4, y, DECK + T * 0.3), px = Math.max(2, Math.abs(e[0] - c[0]));
+  function sample(i, tsec){ if (R.kit && R.kit('sample', R.at(i)[0], R.at(i)[1], DECK)) return; var q = R.at(i), x = q[0], y = q[1], c = P(x, y, DECK + T * 0.3), e = P(x + T * 0.4, y, DECK + T * 0.3), px = Math.max(2, Math.abs(e[0] - c[0]));
     var g = R.reduce ? 0.35 : 0.3 + 0.15 * Math.sin(tsec * 2.6 + i); ctx.fillStyle = 'rgba(120,210,255,' + g.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(c[0], c[1], px * 1.5, 0, 7); ctx.fill();
     ctx.fillStyle = '#5a1a0a'; ctx.beginPath(); ctx.moveTo(c[0] - px, c[1] + px * 0.5); ctx.lineTo(c[0] - px * 0.6, c[1] - px * 0.4); ctx.lineTo(c[0] + px * 0.7, c[1] - px * 0.5); ctx.lineTo(c[0] + px, c[1] + px * 0.5); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#3fb8ff'; ctx.strokeStyle = '#0a2a4a'; ctx.lineWidth = Math.max(1, R.kk() * 0.5); ctx.beginPath(); ctx.moveTo(c[0] - px * 0.45, c[1]); ctx.lineTo(c[0] - px * 0.1, c[1] - px * 1.3); ctx.lineTo(c[0] + px * 0.5, c[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#e6f8ff'; ctx.fillRect(c[0] - px * 0.08, c[1] - px * 0.8, Math.max(1, px * 0.16), px * 0.5); }
   // a boulder: rust red, lit from the upper left
-  function boulder(i){ var q = R.at(i), x = q[0], y = q[1], rad = T * 0.42, c = P(x, y, DECK + rad * 0.8), e = P(x + rad, y, DECK + rad * 0.8), px = Math.max(2, Math.abs(e[0] - c[0]));
+  function boulder(i){ if (R.kit && R.kit('boulder', R.at(i)[0], R.at(i)[1], DECK)) return; var q = R.at(i), x = q[0], y = q[1], rad = T * 0.42, c = P(x, y, DECK + rad * 0.8), e = P(x + rad, y, DECK + rad * 0.8), px = Math.max(2, Math.abs(e[0] - c[0]));
     disc(x + T * 0.06, y + T * 0.08, null, rad, 'rgba(0,0,0,0.3)');
     var gr = ctx.createRadialGradient(c[0] - px * 0.35, c[1] - px * 0.35, px * 0.1, c[0], c[1], px); gr.addColorStop(0, '#e8865a'); gr.addColorStop(0.7, '#b84a26'); gr.addColorStop(1, '#5a1a0a');
     ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(c[0], c[1], px, px * 0.85, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#3a0e06'; ctx.lineWidth = Math.max(1, R.kk() * 0.5); ctx.stroke(); }

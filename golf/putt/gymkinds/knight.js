@@ -130,7 +130,7 @@ function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, s0 = null;
   function P(x, y, z){ return R.scr(x, y, z == null ? DECK + 0.015 : z); }
   function W0(x, y){ var b = P(x, y, DECK), e = P(x + T * 0.5, y, DECK); return [b, Math.max(4, Math.abs(e[0] - b[0]))]; }
   function rect(x, y, w, h, c){ ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); }
-  function hedge(x, y){ var q = W0(x, y), b = q[0], rx = q[1]; rect(b[0] - rx, b[1] - rx * 1.1, rx * 2, rx * 1.1, '#2e6e34'); rect(b[0] - rx, b[1] - rx * 1.4, rx * 2, rx * 0.4, '#4e9a48');
+  function hedge(x, y){ if (R.kit && R.kit('hedge', x, y, DECK)) return; var q = W0(x, y), b = q[0], rx = q[1]; rect(b[0] - rx, b[1] - rx * 1.1, rx * 2, rx * 1.1, '#2e6e34'); rect(b[0] - rx, b[1] - rx * 1.4, rx * 2, rx * 0.4, '#4e9a48');
     for (var k = 0; k < 6; k++) rect(b[0] - rx + k * rx * 0.34, b[1] - rx * (0.5 + (k % 2) * 0.3), rx * 0.18, rx * 0.16, '#1a4022'); }
   function pawn(cx, cy, rx, c, dk){ rect(cx - rx * 0.55, cy - rx * 0.25, rx * 1.1, rx * 0.25, dk); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(cx - rx * 0.4, cy - rx * 0.25); ctx.lineTo(cx + rx * 0.4, cy - rx * 0.25); ctx.lineTo(cx + rx * 0.16, cy - rx * 1.05); ctx.lineTo(cx - rx * 0.16, cy - rx * 1.05); ctx.closePath(); ctx.fill();
     rect(cx - rx * 0.32, cy - rx * 1.15, rx * 0.64, rx * 0.12, dk); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cx, cy - rx * 1.42, rx * 0.3, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(cx - rx * 0.1, cy - rx * 1.52, rx * 0.09, 0, 7); ctx.fill(); }
@@ -149,7 +149,7 @@ function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, s0 = null;
       if (m[0] === 'egg'){ R.burst(w[0], w[1], DECK + 0.4, ['#ffffff', '#f4ecd8', '#ffd84a'], 10, 0.7, 0.6); R.sfx('blip'); } },
     things:function(ds, tsec){ if (!s0) return; var s = s0;
       for (var i = 0; i < Q.cell.length; i++){ (function(i){ var ch = Q.cell[i]; if ('hpQe'.indexOf(ch) < 0) return; var w = R.at(i);
-        ds.push({ x:w[0], y:w[1], kd:function(e, ts){ ts = ts || tsec; var q = W0(w[0], w[1]);
+        ds.push({ x:w[0], y:w[1], kd:function(e, ts){ ts = ts || tsec; if (R.kit && ch !== 'h'){ if (ch === 'p' && (s.m >> Q.pawns.indexOf(i) & 1) || ch === 'e' && s.p === i) return; if (R.kit(ch === 'p' ? 'pawn' : ch === 'Q' ? 'crown' : 'egg', w[0], w[1], DECK, { v:ch === 'e' && (s.x >> Q.eggs.indexOf(i) & 1) ? 1 : 0 })) return; } var q = W0(w[0], w[1]);
           if (ch === 'h') hedge(w[0], w[1]);
           else if (ch === 'p'){ if (!(s.m >> Q.pawns.indexOf(i) & 1)) pawn(q[0][0], q[0][1], q[1] * 0.75, '#c8283a', '#8a1424'); }
           else if (ch === 'Q') crown(q[0][0], q[0][1], q[1] * 0.8, ts);

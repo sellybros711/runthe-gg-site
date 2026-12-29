@@ -128,27 +128,27 @@ function mats(){ return {
 function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, s0 = null, fl = {};
   function P(x, y, z){ return R.scr(x, y, z == null ? DECK + 0.015 : z); }
   // a bank of cloud: soft white lobes, blue grey beneath
-  function cloud(x, y, tsec, i){ var b = P(x, y, DECK), e = P(x + T * 0.45, y, DECK), rx = Math.max(4, Math.abs(e[0] - b[0])), dr = R.reduce ? 0 : Math.sin(tsec * 0.8 + i) * rx * 0.04;
+  function cloud(x, y, tsec, i){ if (R.kit && R.kit('cloud', x, y, DECK, { v:i % 3 })) return; var b = P(x, y, DECK), e = P(x + T * 0.45, y, DECK), rx = Math.max(4, Math.abs(e[0] - b[0])), dr = R.reduce ? 0 : Math.sin(tsec * 0.8 + i) * rx * 0.04;
     [[-0.5, -0.3, 0.55, '#c8d6ee'], [0.5, -0.3, 0.55, '#c8d6ee'], [-0.45, -0.55, 0.5, '#ffffff'], [0.45, -0.55, 0.5, '#ffffff'], [0, -0.8, 0.6, '#ffffff'], [0.15, -0.95, 0.3, '#f8fbff']].forEach(function(q){
       ctx.fillStyle = q[3]; ctx.beginPath(); ctx.arc(b[0] + q[0] * rx + dr, b[1] + q[1] * rx, q[2] * rx, 0, 7); ctx.fill(); }); }
   // a god's seat: a white throne on the gold dais, a ribbon of the god's colour, lit once the message is given
-  function seat(x, y, j, given){ var b = P(x, y, DECK), e = P(x + T * 0.4, y, DECK), rx = Math.max(4, Math.abs(e[0] - b[0]));
+  function seat(x, y, j, given){ if (R.kit && R.kit('seat', x, y, DECK, { v:j + (given ? 3 : 0) })) return; var b = P(x, y, DECK), e = P(x + T * 0.4, y, DECK), rx = Math.max(4, Math.abs(e[0] - b[0]));
     if (given){ ctx.fillStyle = 'rgba(255,240,180,0.45)'; ctx.beginPath(); ctx.ellipse(b[0], b[1] - rx * 0.6, rx * 1.1, rx * 1.3, 0, 0, 7); ctx.fill(); }
     ctx.fillStyle = '#d8d4ca'; ctx.fillRect(Math.round(b[0] - rx * 0.6), Math.round(b[1] - rx * 1.5), Math.round(rx * 1.2), Math.round(rx * 1.1));
     ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(b[0] - rx * 0.7), Math.round(b[1] - rx * 0.6), Math.round(rx * 1.4), Math.round(rx * 0.45));
     ctx.fillStyle = GOD[j]; ctx.fillRect(Math.round(b[0] - rx * 0.6), Math.round(b[1] - rx * 1.5), Math.round(rx * 1.2), Math.max(1, Math.round(rx * 0.2))); }
   // a bronze door: two leaves in its frame, while it is shut
-  function door(x, y, j){ var b = P(x, y, DECK), e = P(x + T * 0.5, y, DECK), rx = Math.max(4, Math.abs(e[0] - b[0])), h = rx * 1.8;
+  function door(x, y, j){ if (R.kit && R.kit('odoor', x, y, DECK, { v:j })) return; var b = P(x, y, DECK), e = P(x + T * 0.5, y, DECK), rx = Math.max(4, Math.abs(e[0] - b[0])), h = rx * 1.8;
     ctx.fillStyle = '#7a4a1a'; ctx.fillRect(Math.round(b[0] - rx), Math.round(b[1] - h), Math.round(rx * 2), Math.round(h));
     ctx.fillStyle = '#d8963c'; ctx.fillRect(Math.round(b[0] - rx * 0.9), Math.round(b[1] - h * 0.94), Math.round(rx * 0.86), Math.round(h * 0.9)); ctx.fillRect(Math.round(b[0] + rx * 0.04), Math.round(b[1] - h * 0.94), Math.round(rx * 0.86), Math.round(h * 0.9));
     ctx.fillStyle = GOD[j]; ctx.beginPath(); ctx.arc(b[0], b[1] - h * 0.55, rx * 0.22, 0, 7); ctx.fill(); }
   // a scroll lying on the floor (or in his hand): rolled parchment tied with the god's colour
-  function scroll(x, y, z, j, tsec){ var c = P(x, y, z), e = P(x + T * 0.3, y, z), rx = Math.max(3, Math.abs(e[0] - c[0])), g = R.reduce ? 0 : Math.sin(tsec * 2.4 + j) * rx * 0.08;
+  function scroll(x, y, z, j, tsec){ if (R.kit && R.kit('scroll', x, y, z, { v:j })) return; var c = P(x, y, z), e = P(x + T * 0.3, y, z), rx = Math.max(3, Math.abs(e[0] - c[0])), g = R.reduce ? 0 : Math.sin(tsec * 2.4 + j) * rx * 0.08;
     ctx.fillStyle = '#c8b48a'; ctx.beginPath(); ctx.ellipse(c[0], c[1] + g + rx * 0.1, rx, rx * 0.32, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#f4ead0'; ctx.beginPath(); ctx.ellipse(c[0], c[1] + g, rx, rx * 0.3, 0, 0, 7); ctx.fill();
     ctx.fillStyle = GOD[j]; ctx.fillRect(Math.round(c[0] - rx * 0.12), Math.round(c[1] + g - rx * 0.32), Math.max(1, Math.round(rx * 0.24)), Math.max(1, Math.round(rx * 0.66))); }
   // the winged sandals: a pair of gold sandals, a white wing at each heel, fluttering
-  function sandals(x, y, tsec, i){ var c = P(x, y, DECK + 0.02), e = P(x + T * 0.4, y), rx = Math.max(3, Math.abs(e[0] - c[0])), q = fl[i] || 0, wf = R.reduce ? 0.2 : 0.2 + Math.sin(tsec * 6 + i) * 0.15 + q * 0.4;
+  function sandals(x, y, tsec, i){ if (R.kit && R.kit('sandals', x, y, DECK)) return; var c = P(x, y, DECK + 0.02), e = P(x + T * 0.4, y), rx = Math.max(3, Math.abs(e[0] - c[0])), q = fl[i] || 0, wf = R.reduce ? 0.2 : 0.2 + Math.sin(tsec * 6 + i) * 0.15 + q * 0.4;
     [-0.35, 0.35].forEach(function(o){ ctx.fillStyle = '#b8963a'; ctx.beginPath(); ctx.ellipse(c[0] + o * rx, c[1], rx * 0.22, rx * 0.5, 0, 0, 7); ctx.fill();
       ctx.fillStyle = '#e8c860'; ctx.beginPath(); ctx.ellipse(c[0] + o * rx, c[1] - rx * 0.04, rx * 0.16, rx * 0.42, 0, 0, 7); ctx.fill();
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(c[0] + o * rx, c[1] + rx * 0.3); ctx.lineTo(c[0] + o * rx + Math.sign(o) * rx * 0.55, c[1] + rx * (0.1 - wf)); ctx.lineTo(c[0] + o * rx + Math.sign(o) * rx * 0.2, c[1] + rx * 0.38); ctx.closePath(); ctx.fill(); }); }

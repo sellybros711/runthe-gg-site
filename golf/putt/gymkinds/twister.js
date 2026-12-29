@@ -148,7 +148,7 @@ function view(R){ var Q = R.Q, T = R.T, ctx = R.ctx, s0 = null, tw = {}, whirl =
     var la = sp * 0.8, lp = P(x + Math.cos(la) * T * 0.3, y + Math.sin(la) * T * 0.15, DECK + H * (0.5 + 0.3 * Math.sin(la))); ctx.fillStyle = j % 2 ? '#e8262a' : '#5a9a3a';
     ctx.fillRect(Math.round(lp[0]), Math.round(lp[1]), Math.max(2, Math.round(k)), Math.max(2, Math.round(k))); }
   // a tin oil can with its long spout, a shine down its side
-  function oil(x, y, tsec, j){ var c = P(x, y, DECK + T * 0.22), e = P(x + T * 0.16, y, DECK + T * 0.22), px = Math.max(2, Math.abs(e[0] - c[0])), g = R.reduce ? 0 : Math.sin(tsec * 2.4 + j) * px * 0.12;
+  function oil(x, y, tsec, j){ if (R.kit && R.kit('oil', x, y, DECK, { yaw:j })) return; var c = P(x, y, DECK + T * 0.22), e = P(x + T * 0.16, y, DECK + T * 0.22), px = Math.max(2, Math.abs(e[0] - c[0])), g = R.reduce ? 0 : Math.sin(tsec * 2.4 + j) * px * 0.12;
     ctx.fillStyle = '#9aa0ae'; ctx.strokeStyle = '#3a3e48'; ctx.lineWidth = Math.max(1, R.kk() * 0.5);
     ctx.beginPath(); ctx.ellipse(c[0], c[1] + g, px, px * 1.1, 0, 0, 7); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(c[0] + px * 0.5, c[1] + g - px * 0.6); ctx.lineTo(c[0] + px * 1.8, c[1] + g - px * 1.9); ctx.lineWidth = Math.max(1.5, R.kk() * 0.9); ctx.strokeStyle = '#7a808e'; ctx.stroke();
