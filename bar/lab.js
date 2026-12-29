@@ -211,8 +211,8 @@ export function asked(S, cfg, kind, roll) { for (const C of [].concat(S.call)) {
 
 /* THE LADDER (WHY.md) */
 export const rungOf = (d) => (Number.isInteger(d.f) && d.f > 0 && d.f < 5 && totalOf(d) ? d.f : 0);
-/* WHAT HANGS IN THE ROOM: the clipping and the plaque. -1 not won, 0 won tonight, 1 won before (WHY.md) */
-export const hangs = (lab, night) => [1, 2].map(k => { const on = lab.d.filter(d => rungOf(d) >= k); return on.length ? +on.some(d => rungOf(d) > k || d.fa !== night) : -1; });
+/* WHAT HANGS IN THE ROOM: the clipping, the plaque and its ribbon. -1 not won, 0 won tonight, 1 won before (WHY.md) */
+export const hangs = (lab, night) => [1, 2, 3].map(k => { const on = lab.d.filter(d => rungOf(d) >= k); return on.length ? +on.some(d => rungOf(d) > k || d.fa !== night) : -1; });
 /* (WHY.md) */
 export function asksOf(cfg, lab, d, k) {
   const [score, sold, pf, on, low] = cfg.originals.fame.rungs[k - 1], out = [['score', totalOf(d), score], ['sold', d.sold | 0, sold], ['pf', d.pf | 0, pf], ['on', d.on | 0, on]];

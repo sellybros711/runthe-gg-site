@@ -3517,7 +3517,7 @@ With four on the menu, two can be unjudged on one night. The critics judge one a
 
 ### `lantern.js`
 
-WHAT HANGS FOR THE AWARDS: a clipping, a plaque and THE NEVER-OUT LANTERN. Its own file, for a pub that has won any of them: about 4 KB behind the loading screen (`lampIn` in `main.js`), and nothing for anybody else. `labpage.js` asks for it too, long before a win
+WHAT HANGS FOR THE AWARDS: a clipping, a plaque, the blue ribbon on it and THE NEVER-OUT LANTERN. Its own file, for a pub that has won any of them: about 4 KB behind the loading screen (`lampIn` in `main.js`), and nothing for anybody else. `labpage.js` asks for it too, long before a win
 can need it. No lamp in it (`PointLight`): the number of lamps is in every shader, and one more on the night of the win would stop the room while all of them were made again. What it throws on the wall and
 in the air are glows, which the room draws in one call for all of them. It is about twice as big as a real one and hangs out from the wall, to be read on a phone.
 
@@ -3534,10 +3534,23 @@ can hang something on, or off a phone's screen. The lantern hangs in the gap bet
 
 The plaque is painted brass, not polished: a flat polished face at that height only mirrors the dark.
 
+THE RIBBON (the owner: "Blue ribbon on the plaque") is what State pick puts up: a rosette and two tails on the plaque's bottom corner, clear of the cup. It is a mesh of its own, so it can drop onto a plaque
+that has been up for a while. It is never drawn without the plaque. A pub has one, however many drinks get that far. It weighs about half a KB as sent.
+
+### `stepSays` (`play.js`)
+
+A line follows its guest (the owner, 2026-12-29: "It should always remain over the person who said it"). Before that it was put once and stood still, so a drag of the view left it over somebody else.
+
+Its place is kept as so far from the guest's face (`L.o`). Each frame that is added to where the face is now and held inside the screen, so the line moves with the guest exactly and nothing lags. A new place is
+looked for when the old one lies on something, and four times a second, but a place that is only a little better (`SAY_STAY`, and more for one further off) is left alone, or lines would hop about. Going from one place to the next eases.
+
+Of two lines the older keeps its place, and the ground between a line and its guest (`L.way`) is closed to a newer one, or the tail would point into somebody else's words. The tail ends at the guest's own chip,
+which is over their head already, and stops short of anybody else's. A line said by somebody off the screen is not shown, and one whose guest goes off it fades early: at the edge it would have nobody to point at.
+
 ### `hangs` (`lab.js`)
 
-For the clipping and the plaque: -1 not won, 0 won tonight and never before, 1 up already. A drink climbs one award a night, so one at the second award had the first on an earlier night. It is worked out from
-`f` and `fa`, which every pub with an award has, so an older save has both up on its next load. Nothing new is saved and no rule reads it.
+For the clipping, the plaque and its ribbon: -1 not won, 0 won tonight and never before, 1 up already. A drink climbs one award a night, so one at the second award had the first on an earlier night. It is worked out from
+`f` and `fa`, which every pub with an award has, so an older save has all it won up on its next load. Nothing new is saved and no rule reads it.
 
 ### `labIn`, `lampIn` (`main.js`)
 

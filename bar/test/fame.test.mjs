@@ -126,19 +126,22 @@ test('WHAT THE PAGE SAYS: a name, a prize, a picture and a card for every rung, 
   const dash = new RegExp('[' + String.fromCharCode(8211, 8212) + ']'); for (const g of PAGE.RUNGS.slice(1)) { assert.ok(g.name && g.prize != null && g.art.includes('<svg') && g.head.includes('{n}') && g.body); for (const t of [g.name, g.prize, g.head, ...g.body.split(/[.!] /)]) assert.ok(t.length < 70 && !dash.test(t), t); } assert.equal(PAGE.RUNGS[4].name, 'Nationally recognized'); assert.equal(new Set(PAGE.RUNGS.slice(1).map(g => g.head)).size, 4);
 });
 
-test('WHAT HANGS ON THE WALL: a clipping from the first award, a plaque from the second, one of each for the pub, never before the night it is won is told', () => {
+test('WHAT HANGS ON THE WALL: a clipping from the first award, a plaque from the second, a ribbon on it from the third, one of each for the pub, never before the night it is won is told', () => {
   const at = (d, night = 20) => LAB.hangs({ n: 9, d }, night).join(), won = (id, f, fa = 9) => H(id, { f, fa });
-  assert.equal(at([]), '-1,-1'); assert.equal(at([H('h1')]), '-1,-1', 'a drink with no award');
-  assert.deepEqual([1, 2, 3, 4].map(f => at([won('h1', f)])), ['1,-1', '1,1', '1,1', '1,1']); assert.deepEqual([1, 2, 3, 4].map(f => at([won('h1', f, 20)])), ['0,-1', '1,0', '1,1', '1,1'], 'what was won tonight waits, what was won before does not');
-  assert.equal(at([won('h1', 1), won('h2', 1, 20)]), '1,-1', 'a second favorite has the clipping up already'); assert.equal(at([won('h1', 1, 20), won('h2', 1, 20)]), '0,-1'); assert.equal(at([won('h1', 2, 20), won('h2', 3)]), '1,1'); assert.equal(at([won('h1', 1, 20), won('h2', 2, 20)]), '1,0');
-  assert.equal(at([H('h1', { f: 1, fa: 9, c: undefined })]), '-1,-1', 'never judged'); assert.equal(at([won('h1', 9)]), '-1,-1');
+  assert.equal(at([]), '-1,-1,-1'); assert.equal(at([H('h1')]), '-1,-1,-1', 'a drink with no award');
+  assert.deepEqual([1, 2, 3, 4].map(f => at([won('h1', f)])), ['1,-1,-1', '1,1,-1', '1,1,1', '1,1,1']); assert.deepEqual([1, 2, 3, 4].map(f => at([won('h1', f, 20)])), ['0,-1,-1', '1,0,-1', '1,1,0', '1,1,1'], 'what was won tonight waits, what was won before does not');
+  assert.equal(at([won('h1', 1), won('h2', 1, 20)]), '1,-1,-1', 'a second favorite has the clipping up already'); assert.equal(at([won('h1', 1, 20), won('h2', 1, 20)]), '0,-1,-1'); assert.equal(at([won('h1', 2, 20), won('h2', 3)]), '1,1,1'); assert.equal(at([won('h1', 1, 20), won('h2', 2, 20)]), '1,0,-1'); assert.equal(at([won('h1', 3, 20), won('h2', 3)]), '1,1,1', 'a second state pick has the ribbon up already'); assert.equal(at([won('h1', 3, 20), won('h2', 4)]), '1,1,1');
+  assert.equal(at([H('h1', { f: 1, fa: 9, c: undefined })]), '-1,-1,-1', 'never judged'); assert.equal(at([won('h1', 9)]), '-1,-1,-1');
   for (const [k, s] of [[1, 'clipping'], [2, 'plaque']]) { const G = PAGE.RUNGS[k]; assert.ok(G.up.includes('The ' + s + "'s going up") && G.on.includes('The ' + s + "'s on")); }
+  assert.equal(PAGE.RUNGS[3].name, 'State pick'); assert.equal(PAGE.RUNGS[3].up, " The ribbon's going up on your plaque."); assert.equal(PAGE.RUNGS[3].on, "The ribbon's on your plaque.");
+  /* the ribbon is never up without the plaque it is pinned to, whatever is saved */
+  for (const f of [0, 1, 2, 3, 4, 9]) for (const g of [0, 1, 2, 3, 4]) for (const fa of [9, 20, undefined]) { const [, p, r] = LAB.hangs({ n: 9, d: [H('h1', { f, fa }), won('h2', g)] }, 20); assert.ok(r < 0 || p >= 0 && (r === 1 || p === 1), [f, g, fa, p, r].join()); }
 });
 
 test('AN OLDER PUB with awards already won has them up on its next load, and night by night they go up once and stay', () => {
-  const b = upgradeBar({ ...copy(OLD.at(-1).bar), v: 51 }, CONFIG); Object.assign(b.lab.d[0], { f: 2, fa: b.night - 1 }); const S = startNight(upgradeBar(copy(b), CONFIG), CONFIG); assert.deepEqual(LAB.hangs(S.lab, S.no), [1, 1]);
+  const b = upgradeBar({ ...copy(OLD.at(-1).bar), v: 51 }, CONFIG); Object.assign(b.lab.d[0], { f: 2, fa: b.night - 1 }); const S = startNight(upgradeBar(copy(b), CONFIG), CONFIG); assert.deepEqual(LAB.hangs(S.lab, S.no), [1, 1, -1]); for (const [f, ago, want] of [[3, 1, 1], [3, 9, 1], [4, 1, 1], [3, 0, 0]]) { const o = copy(b); Object.assign(o.lab.d[0], { f, fa: b.night - ago }); const T = startNight(upgradeBar(o, CONFIG), CONFIG); assert.deepEqual(LAB.hangs(T.lab, T.no), [1, 1, want], 'award ' + f + ' won ' + ago + ' nights back'); }
   let n = own([H('h1', { sold: 400, pf: 60 })], { ck1: 'h1' }); const seen = []; for (let i = 0; i < 8; i++) { const S0 = startNight(n, CONFIG), r = go(n); seen.push(LAB.hangs(S0.lab, S0.no).join() + '>' + LAB.hangs(r.S.lab, r.S.no).join()); n = r.bar; }
-  const order = seen.join(' ').split(/[ >]/).filter((x, i, a) => x !== a[i - 1]); assert.deepEqual(order, ['-1,-1', '0,-1', '1,-1', '1,0', '1,1'], seen.join(' '));
+  const order = seen.join(' ').split(/[ >]/).filter((x, i, a) => x !== a[i - 1]); assert.deepEqual(order, ['-1,-1,-1', '0,-1,-1', '1,-1,-1', '1,0,-1', '1,1,-1'], seen.join(' '));
 });
 
 test('A PUB WITH NO AWARD never asks for the file they are drawn in, and one with any waits for it', () => {

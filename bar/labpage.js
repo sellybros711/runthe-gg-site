@@ -5,7 +5,7 @@
  * Nothing here opens by itself. The way in is the menu, or the test corner on the back counter. */
 import { late } from './late.js?v=3';
 import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf, shopNow } from './sim.js?v=130';
-const R = await late('./lab.js?v=15');
+const R = await late('./lab.js?v=16');
 
 const SV = (d, w = 1.8) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 /* one colour and one picture a stat, everywhere: a cherry, an eye, a flame, a twist of lemon */
@@ -75,7 +75,7 @@ export const RUNGS = [null,
   { name: 'Best in the city', prize: '', art: FI('<ellipse cx="12" cy="6" rx="7.500" ry="2.800" fill="#f0a468" stroke="#8a4420" stroke-width="1.200"/><path d="M4.500 6v2c0 1.500 3.400 2.800 7.500 2.800s7.500-1.300 7.500-2.800V6" fill="#c8693a" stroke="#8a4420" stroke-width="1.200"/><path d="M8 11l-2.500 10M16 11l2.500 10M12 11v9M6.500 17h11" stroke="#c8693a" stroke-width="2" stroke-linecap="round"/>'),
     head: '{n} is the best in the city!', body: 'People are crossing town for it.', up: ' The plaque\'s going up on your wall.', on: 'The plaque\'s on your wall.' },
   { name: 'State pick', prize: '', art: FI('<path d="M8 13l-3 9 4-1.500L11 24l1-8zM16 13l3 9-4-1.500L13 24l-1-8z" fill="#2f5fa8"/><circle cx="12" cy="9" r="8" fill="#3f7fd0" stroke="#24457a" stroke-width="1.200"/><circle cx="12" cy="9" r="5.300" fill="#f6ecd2"/><path d="M10.500 13.500L11.400 5h1.200l.9 8.500z" fill="#5a5148"/>'),
-    head: '{n} is a state pick!', body: 'Folks are driving in with a map.' },
+    head: '{n} is a state pick!', body: 'Folks are driving in with a map.', up: ' The ribbon\'s going up on your plaque.', on: 'The ribbon\'s on your plaque.' },
   { name: 'Nationally recognized', prize: 'the brass lantern', art: FI('<path d="M9 4.500a3 3 0 0 1 6 0" fill="none" stroke="#b07a1e" stroke-width="1.500"/><path d="M7 7.500l2-3h6l2 3z" fill="#e8b23c" stroke="#8a5f16" stroke-width="1"/><path d="M7.500 7.500h9v10.500h-9z" fill="#ffdf8a" stroke="#b07a1e" stroke-width="1.400"/><path d="M12 9.500c2.300 2.600 2.600 4 1.800 5.500a2.200 2.200 0 0 1-3.600 0c-.8-1.500-.5-2.900 1.800-5.500z" fill="#ff8a2a"/><path d="M6 18h12v2.500H6z" fill="#e8b23c" stroke="#8a5f16" stroke-width="1"/>'),
     head: '{n} wins the brass lantern!', body: 'One drink in the whole country, and it came out of your pub! The lantern\'s going up on your wall, and it never goes out.' },
 ];
@@ -153,7 +153,7 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
 
 export function createLabpage(lent) {
   const { $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
-  late('./lantern.js?v=7');   // here before a win can need it
+  late('./lantern.js?v=8');   // here before a win can need it
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
   const el = document.createElement('div'); el.className = 'og';
   const mk = document.createElement('div'); mk.id = 'mk'; mk.setAttribute('role', 'dialog'); mk.setAttribute('aria-label', 'Create your own drink');
@@ -200,7 +200,7 @@ export function createLabpage(lent) {
     const k = R.rungOf(d); if (k === 4) return ladder(4) + '<p>It won on night ' + d.fa + '. The lantern\'s on your wall for good.</p>';
     const T = R.totalOf(d), asks = R.asksOf(CONFIG, L(), d, k + 1), n = O.fame.rungs[k][5], ok = asks.every(a => a[1] >= a[2]), when = R.listOn(CONFIG, k + 1, nextNo()), stuck = T && asks.some(a => /score|low|new/.test(a[0]) && a[1] < a[2]);
     const off = !houses().some(h => S().layout.house[h] === d.id);
-    return ladder(k) + (k ? '<p>' + RUNGS[Math.min(k, 2)].on + '</p>' : '') + '<b class="t">' + (k ? 'Next up: ' : 'First up: ') + RUNGS[k + 1].name + '</b>' + (RUNGS[k + 1].prize ? '<p>It wins ' + RUNGS[k + 1].prize + '.</p>' : '') + '<ul class="want">' + asks.map(([w, h, q]) => { const [a, b] = ASK[w](h, q, d); return '<li class="' + (h >= q ? 'ok' : '') + '"><span>' + a + '</span><em>' + b + '</em></li>'; }).join('') + '</ul>'
+    return ladder(k) + (k ? '<p>' + RUNGS[k].on + '</p>' : '') + '<b class="t">' + (k ? 'Next up: ' : 'First up: ') + RUNGS[k + 1].name + '</b>' + (RUNGS[k + 1].prize ? '<p>It wins ' + RUNGS[k + 1].prize + '.</p>' : '') + '<ul class="want">' + asks.map(([w, h, q]) => { const [a, b] = ASK[w](h, q, d); return '<li class="' + (h >= q ? 'ok' : '') + '"><span>' + a + '</span><em>' + b + '</em></li>'; }).join('') + '</ul>'
       + (off && T && !stuck ? '<p>Only a drink on the menu that night can win.</p>' : stuck ? '<p>' + (asks.some(a => a[0] === 'new' && !a[1]) ? 'Each spirit can win once. Try a different one.' : 'Critics only score a drink once. Make a better one to go further.') + '</p>' : n > 1 ? '<p>' + (ok ? 'It\'s got everything! ' : '') + 'One drink gets picked every ' + n + ' nights. The next pick is night ' + when + '.</p>' : ok && !d.on ? '' : ok ? '<p>It should get there ' + (open_() ? 'tonight' : 'tomorrow night') + '.</p>' : '');
   }
   function launchBox(p) {
@@ -354,7 +354,7 @@ export function createLabpage(lent) {
     const c = r.lab && r.lab.cards, d = c && L().d.find(o => o.id === c.id), up = (r.lab && r.lab.fame || []).map(u => [u.to, L().d.find(o => o.id === u.id)]).filter(u => u[1] && RUNGS[u[0]]).sort((a, b) => b[0] - a[0]); if (!d && !up.length) return null;
     const box = document.createElement('div'); box.id = 'resCards';
     /* WORD GETS AROUND: a card for each rung somebody climbed tonight, the biggest first */
-    const told = up.length ? '<h4>Word gets around</h4>' + up.map(([k, o]) => { const G = RUNGS[k]; return '<div class="wg' + (k === 4 ? ' top' : '') + '" data-rung="' + k + '">' + G.art + '<div><small>' + G.name + (k === 4 ? '!' : '') + '</small><b>' + esc(G.head.replace('{n}', o.nm)).replace('brass lantern', '<span>brass lantern</span>') + '</b><p>' + G.body + (k < 3 && R.hangs(L(), S().no)[k - 1] === 0 && up.find(u => u[0] === k)[1] === o ? G.up : '') + gains(k, o) + '</p></div></div>'; }).join('') : '';
+    const told = up.length ? '<h4>Word gets around</h4>' + up.map(([k, o]) => { const G = RUNGS[k]; return '<div class="wg' + (k === 4 ? ' top' : '') + '" data-rung="' + k + '">' + G.art + '<div><small>' + G.name + (k === 4 ? '!' : '') + '</small><b>' + esc(G.head.replace('{n}', o.nm)).replace('brass lantern', '<span>brass lantern</span>') + '</b><p>' + G.body + (k < 4 && R.hangs(L(), S().no)[k - 1] === 0 && up.find(u => u[0] === k)[1] === o ? G.up : '') + gains(k, o) + '</p></div></div>'; }).join('') : '';
     if (!d) { box.innerHTML = told; return box; }
     const T = c.c.reduce((a, b) => a + b, 0), y = S().lc && S().lc.y || [[], [], [], []], st = S().lc && S().lc.st || [0, 0, 0, 0], first = L().d.filter(o => o.c).length === 1, row = R.rowOf(CONFIG, d), hype = R.rateOf(CONFIG, d, r.no + 1) > 0;
     const say = first && T < 26 ? 'Your first drink! People finished it. That\'s a start.' : T < 20 ? 'Not a hit. You\'ll know more next time.' : T < 26 ? 'Pretty good. People liked it.' : T < 31 ? 'That\'s a really good drink.' : T < 36 ? 'The critics love it!' : 'A masterpiece! They\'re speechless.';
