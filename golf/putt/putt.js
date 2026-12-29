@@ -7654,7 +7654,6 @@ function skinCss(){
     // the header over the map and the trail: glass pieces on a soft shade
     '.pt-ov .pp-hdr{background:linear-gradient(rgba(4,12,8,.55),rgba(4,12,8,0))}',
     '.pt-ov .pp-hearts{' + glass + ';border-radius:999px;padding:5px 8px;gap:2px;align-items:center}',
-    '@media (max-width:430px){.pt-ov .pp-hdr{gap:6px;padding-left:10px;padding-right:10px}.pt-ov .pp-hdr .pp-h,.pt-ov .pp-hdr .pp-h svg{width:14px;height:14px}.pt-ov .pp-mapb{font-size:0;gap:0;padding:4px}.pt-ov .pp-hdr .pp-cpill{padding:5px 9px;font-size:13px}}',
     '.pt-ov .pp-cpill{' + glass + ';border-radius:999px;font-family:var(--display,inherit);letter-spacing:.02em}',
     '.pt-ov .pp-av{border-color:#e7c66c;box-shadow:0 2px 0 rgba(0,0,0,.35)}',
     '.pt-ov .pp-cx,.pt-ov .pt-x{width:44px;height:44px;border-radius:50%;' + glass + ';font-size:0;padding:0;display:grid;place-items:center;cursor:pointer}',
@@ -7684,8 +7683,20 @@ function skinCss(){
     chip('.pt-ov .pp-rb[data-skip]', 'flag', 36),
     '.pt-ov .pp-rb[data-skip]::before{background-color:rgba(255,255,255,.45);border-radius:12px}',
     '.pt-ov .pp-talkb{background:' + G + '!important}', chip('.pt-ov .pp-talkb', 'talk', 32),
-    // a phone is narrow for the hub header: the Home and Close buttons stay on the screen (the owner, 2026-10-19)
-    '@media (max-width:430px){.pt-ov .pp-hdr{gap:3px;padding-left:6px;padding-right:6px}.pt-ov .pp-x2{padding:4px 6px;font-size:11px;gap:3px}.pt-ov .pp-av{width:34px;height:34px}.pt-ov .pp-home,.pt-ov .pp-cx{width:30px;height:30px}}@media (max-width:380px){.pt-ov .pp-hdr{padding-right:4px}.pt-ov .pp-hdr .pp-cpill{padding:5px 6px}.pt-ov .pp-x2{padding:4px 4px}}',
+    // the header's coins stand right of the gap on a wide screen, before the map button
+    '.pt-ov .pp-hl{display:contents}.pt-ov .pp-hdr .pp-sp{order:1}.pt-ov .pp-hl .pp-cpill{order:2}.pt-ov .pp-hdr .pp-sp~*{order:3}',
+    // A PHONE IS NARROW FOR THE HEADER: Map, Home and Close stay on the screen (the owner, 2026-10-19). Hearts and coins
+    // share the first line and Get more lives has the second, both inside the row's own height, above the goal plate.
+    '@media (max-width:700px){.pt-ov .pp-hdr{gap:3px;padding-left:6px;padding-right:6px}.pt-ov .pp-hdr .pp-sp{display:none}' +
+      '.pt-ov .pp-hdr .pp-hl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 3px;flex:1 1 0;min-width:0;pointer-events:none}.pt-ov .pp-hl>*{pointer-events:auto;flex:none}' +
+      '.pt-ov .pp-hl .pp-hearts,.pt-ov .pp-hl .pp-cpill{box-sizing:border-box;height:22px;padding-top:0;padding-bottom:0}.pt-ov .pp-hdr .pp-h,.pt-ov .pp-hdr .pp-h svg{width:14px;height:14px}' +
+      '.pt-ov .pp-hl .pp-cpill{order:0;padding-left:7px;padding-right:7px;gap:4px;font-size:12px}.pt-ov .pp-hl .pp-cpill:before{width:10px;height:10px}' +
+      '.pt-ov .pp-x2,.pt-ov .pp-hl .pp-hclock{order:1;box-sizing:border-box;height:21px;padding:0 7px;font-size:11px;line-height:21px}.pt-ov .pp-x2{gap:3px}.pt-ov .pp-x2 .pp-x2h{margin:0}' +
+      '.pt-ov .pp-av{width:34px;height:34px}.pt-ov .pp-home,.pt-ov .pp-cx{flex:none;width:30px;height:30px}' +
+      '.pt-ov .pp-mapb{flex:none;gap:5px;padding:3px 9px 3px 5px;font-size:12px}.pt-ov .pp-mapb::before{width:28px;height:28px}.pt-ov .pp-toworld{flex:none;gap:4px;padding:0 8px 0 6px;font-size:12px}}' +
+      // the narrowest phones: the button's own heart goes (the hearts are right above it), then the words on Map and World
+      '@media (max-width:380px){.pt-ov .pp-x2 .pp-x2h{display:none}.pt-ov .pp-hl .pp-hearts,.pt-ov .pp-hl .pp-cpill{padding-left:5px;padding-right:5px}}' +
+      '@media (max-width:340px){.pt-ov .pp-mapb{gap:0;padding:3px 7px;font-size:0}.pt-ov .pp-toworld b{display:none}.pt-ov .pp-toworld{padding:0 8px}}',
     '.pt-ov .pp-stick{border-color:rgba(248,239,214,.6);background:rgba(13,32,22,.35)}',
     '.pt-ov .pp-stick i{border-color:#2a1c05;background:radial-gradient(circle at 38% 34%,#fff6d6,#ffe07a 55%,#c98e14)}',
     '.pt-ov .pp-rhint{' + glass + ';border-radius:999px}',
@@ -8220,10 +8231,12 @@ function balStr(){ if (isGuest()) return '';   // a guest sees no coin count (th
   try{ if (S.host.balance) return Number(S.host.balance()).toLocaleString(); }catch(e){} return ''; }
 /* THE HEADER FLOATS OVER THE MAP, as the mockup drew it: your golfer in a gold ring, your hearts,
    the refill clock when one is running, your coins and a close button. */
-function hdr(right){ var b = balStr();
-  return '<div class="pp-hdr">' + avRing() + '<span class="pp-hearts" data-hearts>' + hearts(pload()) + '</span>' +
-    (membersOpen() ? '' : '<button class="pp-x2" data-pass aria-label="' + esc(passLivesLine()) + '"><i class="pp-x2h">' + heartSvg(PER_HEART) + '</i>2× lives</button>') + '<span class="pp-hclock" data-clock></span><span class="pp-sp"></span>' +
-    (right != null ? right : (b !== '' ? '<span class="pp-cpill" data-bal>' + b + '</span>' : '')) + homeBtn() + '<button class="pp-cx" data-x aria-label="Close">✕</button></div>'; }
+// pp-hl is what may take two lines on a phone: hearts and coins, then the Get more lives button. On a wide screen it is
+// no box at all, and the coins sit on the right. right is the buttons (or the Daily's streak), noBal leaves the coins off.
+function hdr(right, noBal){ var b = noBal ? '' : balStr();
+  return '<div class="pp-hdr">' + avRing() + '<span class="pp-hl"><span class="pp-hearts" data-hearts>' + hearts(pload()) + '</span>' +
+    (membersOpen() ? '' : '<button class="pp-x2" data-pass aria-label="Get more lives. ' + esc(passLivesLine()) + '"><i class="pp-x2h">' + heartSvg(PER_HEART) + '</i>Get more lives</button>') + '<span class="pp-hclock" data-clock></span>' +
+    (b !== '' ? '<span class="pp-cpill" data-bal>' + b + '</span>' : '') + '</span><span class="pp-sp"></span>' + (right || '') + homeBtn() + '<button class="pp-cx" data-x aria-label="Close">✕</button></div>'; }
 // a small top view of a hole, off the flat painter, for the Daily card
 var THUMBS = {};
 function thumb(box, d, key){ if (!box) return; var c = THUMBS[key];
@@ -9702,12 +9715,12 @@ function openTrail(tid, from, landed){
   stopTrail(); cancelAnimationFrame(S.raf); clearInterval(S.tick); S.play = null; S.screen = 'trail';
   var sp = trailSpec(tid, from, landed), k = trailKey(sp), to = sp.to, L = TR.levels[to - 1], Wd = TR.worlds[sp.w];
   S.trailTo = { tid:tid, to:to };
-  var b0 = balStr(), wlab = TR.lab ? 'Lab' : TR.members ? 'Members Tour' : 'World ' + (sp.w + 1), seen = S.wban === TR.id + ':' + sp.w;
+  var wlab = TR.lab ? 'Lab' : TR.members ? 'Members Tour' : 'World ' + (sp.w + 1), seen = S.wban === TR.id + ':' + sp.w;
   // walking up to a world still under cloud: nothing on screen names it or its hole until the door opens on it
   var clouded = sp.cross && !revealed(TR, sp.w); if (clouded) seen = true; else S.wban = TR.id + ':' + sp.w;
   function goalHtml(){ return clouded ? '<i>' + esc(wlab) + ' · ' + CLOUD_NAME + '</i><b>Hole ' + to + ' · Beyond the clouds</b>' : '<i>' + esc(wlab) + ' · ' + esc(Wd.name) + '</i><b>Hole ' + to + ' · ' + esc(levelName(to, tid)) + ' · Par ' + (L ? L.par : 3) + '</b>'; }
   function banHtml(){ return '<div class="pp-wban" style="--wa:' + ((THEMES[Wd.theme] || {}).acc || '#F1D04A') + '"><i>' + esc(wlab) + '</i><b>' + esc(Wd.name) + '</b><span>' + esc((Wd.haz || []).join(' · ')) + '</span></div>'; }
-  S.ov.innerHTML = '<div class="pp-trail pp-wv" data-wv="' + (clouded ? sp.theme0 : Wd.theme) + '">' + hdr((b0 !== '' ? '<span class="pp-cpill" data-bal>' + b0 + '</span>' : '') + '<button class="pp-mapb" data-mapb aria-label="Open the map"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4l5-2 6 2 5-2v14l-5 2-6-2-5 2z" fill="#f6ead2" stroke="#3a2a14" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 2v14M13 4v14" stroke="#3a2a14" stroke-width="1.4"/><circle cx="10" cy="9" r="1.8" fill="#e5483a"/></svg><b>Map</b></button>') +
+  S.ov.innerHTML = '<div class="pp-trail pp-wv" data-wv="' + (clouded ? sp.theme0 : Wd.theme) + '">' + hdr('<button class="pp-mapb" data-mapb aria-label="Open the map"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4l5-2 6 2 5-2v14l-5 2-6-2-5 2z" fill="#f6ead2" stroke="#3a2a14" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 2v14M13 4v14" stroke="#3a2a14" stroke-width="1.4"/><circle cx="10" cy="9" r="1.8" fill="#e5483a"/></svg><b>Map</b></button>') +
     '<div class="pp-tbox" data-tbox></div>' +
     '<div class="pp-tgoal">' + goalHtml() + '</div>' +
     '<button class="pp-bagb" data-dly aria-label="Today\'s Daily Hole">Daily</button>' +
@@ -10264,7 +10277,7 @@ function dailyResult(got, dk){
   if (!rec) return showHub();
   var label = rec.s >= rec.par + 3 ? 'Picked up' : scoreName(rec.s, rec.par);
   cancelAnimationFrame(S.raf); S.screen = 'card';
-  S.ov.innerHTML = hdr('<span class="pp-strk">Streak ' + (st.streak.n || 1) + '</span>') + '<div class="pt-menu" style="padding-top:4px">\
+  S.ov.innerHTML = hdr('<span class="pp-strk">Streak ' + (st.streak.n || 1) + '</span>', true) + '<div class="pt-menu" style="padding-top:4px">\
     <div class="pp-dres"><div class="k">Daily Hole · ' + monthDay(dk) + '</div><div class="nm">' + esc(dh.name) + '</div><div class="m" style="opacity:.8">' + esc(T.name) + '</div><span class="th" data-th></span>\
       <div class="sc"><b>' + rec.s + '</b><span>' + (rec.s === 1 ? 'stroke' : 'strokes') + '<br>par ' + rec.par + '</span>' + (rec.ms != null ? '<b class="pp-tm">' + clockTxt(rec.ms) + '</b><span>time</span>' : '') + '</div>\
       <div class="m" style="color:#ffd9a8;font-weight:800">' + esc(label) + (rec.s < rec.par ? ' · beat par' : '') + (st.streak.best > 1 ? ' · best streak ' + st.streak.best : '') + '</div>' + (got ? (isGuest() ? '<div class="m">' + GUEST_COINS + '</div>' : '<div class="pp-coins">+' + got + ' coins</div>') : '') + '</div>\
