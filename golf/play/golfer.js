@@ -81,22 +81,26 @@
   /* THE FRAMES. want(key, look, aim, move, iron) asks for a set; get(key) is the set so far. A set is {frames:{part:[]}, need, have, K}. */
   const sets=new Map(), Q=[]; let wk=null, wkState=0, fly=0, onReady=null;
   const setKey=(look,aim,move,iron)=>move+'|'+(iron?1:0)+'|'+aim+'|'+JSON.stringify(look);
+  let pins=[]; const inUse=s=>pins.includes(s);   // the sets he is standing in right now. They are never given back, however many are asked for
   const KEEP=5;   // sets held at once (a set is about a hundred pictures): the oldest gives its memory back
   function want(look,aim,move,iron,o,front){ o=o||{K:3,EL:14}; const key=setKey(look,aim,move,iron); let s=sets.get(key); if(s){ sets.delete(key); sets.set(key,s); if(front) rush(s); return s; }
-    if(ACT[move]) for(const [k2,q] of sets){ if([...sets.values()].filter(v=>v.act).length<3) break; if(!q.act) continue; sets.delete(k2); q.gone=1; for(const p in q.frames) q.frames[p].forEach(f=>{ if(f&&f.img&&f.img.close) f.img.close(); }); for(let i=Q.length-1;i>=0;i--) if(Q[i].s===q) Q.splice(i,1); }
-    if(!ACT[move]) for(const [k2,q] of sets){ if([...sets.values()].filter(v=>!v.act).length<KEEP) break; if(q.act) continue; sets.delete(k2); q.gone=1; for(const p in q.frames) q.frames[p].forEach(f=>{ if(f&&f.img&&f.img.close) f.img.close(); }); for(let i=Q.length-1;i>=0;i--) if(Q[i].s===q) Q.splice(i,1); }
+    if(ACT[move]) for(const [k2,q] of sets){ if([...sets.values()].filter(v=>v.act).length<3) break; if(!q.act||inUse(q)) continue; sets.delete(k2); q.gone=1; for(const p in q.frames) q.frames[p].forEach(f=>{ if(f&&f.img&&f.img.close) f.img.close(); }); for(let i=Q.length-1;i>=0;i--) if(Q[i].s===q) Q.splice(i,1); }
+    if(!ACT[move]) for(const [k2,q] of sets){ if([...sets.values()].filter(v=>!v.act).length<KEEP) break; if(q.act||inUse(q)) continue; sets.delete(k2); q.gone=1; for(const p in q.frames) q.frames[p].forEach(f=>{ if(f&&f.img&&f.img.close) f.img.close(); }); for(let i=Q.length-1;i>=0;i--) if(Q[i].s===q) Q.splice(i,1); }
     const L=ACT[move]?actList(move):list(move,iron); s={key,frames:{},need:L.length,have:0,K:o.K,act:!!ACT[move]}; sets.set(key,s);
-    const jobs=L.map(q=>({s,part:q[0],i:q[1],args:[look,aim,q[2],q[3],o]}));
+    const jobs=L.map((q,n)=>({s,n,part:q[0],i:q[1],args:[look,aim,q[2],q[3],o]}));
     // the address first, then the rest: he can stand there while his swing is still being drawn
     if(front) Q.unshift(...jobs); else Q.push(...jobs); pump(); return s; }
   /* HIM AT THE BALL, FROM ALL ROUND: a picture every STEP degrees at two heights, all asked for at once and drawn before the camera may
      turn (ready), so there is never an angle he is missing from and never one that changes after it is seen. */
   const STEP=10, HIGH=[14,36], rounds=new Map();
   function round(look,base,move,iron,o){ const key=setKey(look,base,move,iron); let s=rounds.get(key); if(s){ rounds.delete(key); rounds.set(key,s); return s; }
-    while(rounds.size>2){ const [k0,q]=rounds.entries().next().value; rounds.delete(k0); q.gone=1; for(const p in q.frames) q.frames[p].forEach(f=>{ if(f&&f.img&&f.img.close) f.img.close(); }); for(let i=Q.length-1;i>=0;i--) if(Q[i].s===q) Q.splice(i,1); }
+    for(const [k0,q] of [...rounds]){ if(rounds.size<3) break; if(inUse(q)) continue; rounds.delete(k0); q.gone=1; for(const p in q.frames) q.frames[p].forEach(f=>{ if(f&&f.img&&f.img.close) f.img.close(); }); for(let i=Q.length-1;i>=0;i--) if(Q[i].s===q) Q.splice(i,1); }
     const j=list(move,iron)[0], n=360/STEP; s={key,frames:{},need:n*HIGH.length,have:0,K:o.K,act:true,at(yaw,el){ const L=s.frames[el>25?1:0], i=((Math.round(yaw/STEP)%n)+n)%n; const f=L&&L[i]||null; if(f) f.still=1; return f; }}; rounds.set(key,s);
-    const jobs=[]; HIGH.forEach((EL,h)=>{ for(let i=0;i<n;i++) jobs.push({s,part:h,i,args:[look,base+i*STEP,j[2],j[3],Object.assign({},o,{EL})]}); }); Q.splice(Q[0]&&Q[0].part==='idle'&&!Q[0].s.act?1:0,0,...jobs); pump(); return s; }
+    const jobs=[]; HIGH.forEach((EL,h)=>{ for(let i=0;i<n;i++) jobs.push({s,n:h*n+i,part:h,i,args:[look,base+i*STEP,j[2],j[3],Object.assign({},o,{EL})]}); }); Q.splice(Q[0]&&Q[0].part==='idle'&&!Q[0].s.act?1:0,0,...jobs); pump(); return s; }
   const ready=s=>!!s&&s.have>=s.need;
+  /* WHAT COMES FIRST. Him at the ball, then a swing with a quarter of its pictures, then him from all round at the height the camera starts
+     at, then the rest of both. Whatever he has moved on from waits behind all of it, so changing his mind never keeps him waiting. */
+  function first(s,t){ const rank=j=>j.s===s?(j.n===0?0:j.n<s.need/4?1:4):t&&j.s===t?(j.n<t.need/2?2:3):9; const a=Q.map((j,i)=>[rank(j),i,j]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]); Q.length=0; for(const q of a) Q.push(q[2]); pump(); }
   // it is wanted now: what is left of a set goes to the head of the line
   function rush(s){ if(!s||s.have>=s.need) return; const a=[], b=[]; for(const j of Q) (j.s===s?a:b).push(j); Q.length=0; Q.push(...a,...b); pump(); }
   function put(j,f){ if(j.s.gone){ if(f.img.close) f.img.close(); return; } (j.s.frames[j.part]=j.s.frames[j.part]||[])[j.i]=f; j.s.have++; if(onReady) onReady(j.s); }
@@ -121,5 +125,5 @@
   // the frame for a part at t 0 to 1, or the nearest drawn one, never nothing once the address is drawn
   function at(s,part,t){ if(!s) return null; const L=s.frames[part]; if(L&&L.length){ const n=(ACT[part]?ACT_N:L.length)-1, i=Math.max(0,Math.min(n,Math.round(t*n))); for(let d=0;d<=n;d++){ if(L[i-d]) return L[i-d]; if(L[i+d]) return L[i+d]; } }
     const I=s.frames.idle; return I&&I.find(Boolean)||null; }
-  window.RTT_PLAY_GOLFER={ want, round, ready, actU, at, rush, MOVES, COUNT, SECS, ACT, list, actList, pose, state:()=>({wk:wkState,left:Q.length+jobsOut.size}), drop:()=>{ sets.clear(); Q.length=0; }, stop:()=>{ Q.length=0; try{ wk&&wk.terminate(); }catch(e){} wk=null; wkState=0; bootWait=true; fly=0; jobsOut.clear(); sets.clear(); rounds.clear(); } };
+  window.RTT_PLAY_GOLFER={ want, round, first, pin:L=>{ pins=L.filter(Boolean); }, ready, actU, at, rush, MOVES, COUNT, SECS, ACT, list, actList, pose, state:()=>({wk:wkState,left:Q.length+jobsOut.size}), drop:()=>{ sets.clear(); Q.length=0; }, stop:()=>{ Q.length=0; try{ wk&&wk.terminate(); }catch(e){} wk=null; wkState=0; bootWait=true; fly=0; jobsOut.clear(); sets.clear(); rounds.clear(); pins=[]; } };
 })();

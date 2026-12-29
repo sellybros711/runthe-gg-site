@@ -94,14 +94,14 @@
      EL is how far the camera looks down on him, so he is drawn from where it stands. */
   const TRUNK=()=>{ try{ const k=new URLSearchParams(location.search).get('trunk'); return k==='1'||k==='3'?+k:2; }catch(e){ return 2; } };
   // he is seen from a little to his right, so the club shows on both sides of the swing
-  function setFor(move,iron){ const M=R.M, pt=move==='putt'||move==='tap'; return RTT_PLAY_GOLFER.want(pt?M.put:M.look,(pt?22:18)*(M.lefty?-1:1),move,iron,{K:FK(),EL:pt?18:14,trunk:TRUNK()},true); }
+  function setFor(move,iron){ pinned(); const M=R.M, pt=move==='putt'||move==='tap'; return RTT_PLAY_GOLFER.want(pt?M.put:M.look,(pt?22:18)*(M.lefty?-1:1),move,iron,{K:FK(),EL:pt?18:14,trunk:TRUNK()},true); }
   function warmPutt(){ const M=R.M; for(const m of ['putt','tap']) RTT_PLAY_GOLFER.want(M.put,22*(M.lefty?-1:1),m,false,{K:FK(),EL:18,trunk:TRUNK()},false); }
   function warm(move,iron){ return setFor(move,iron); }
-  const actFor=k=>RTT_PLAY_GOLFER.want(R.M.put,150,k,false,{K:FK(),EL:10,trunk:TRUNK()},false);
+  const actFor=k=>(pinned(),RTT_PLAY_GOLFER.want(R.M.put,150,k,false,{K:FK(),EL:10,trunk:TRUNK()},false));
 
   /* looked at from somewhere else he is drawn from there, standing at the ball. Every angle is drawn before the camera may turn
      (lockLook), so he is never missing and never changes after he is seen. */
-  const YAW_SIGN=-1, roundFor=()=>R.P.putt?null:RTT_PLAY_GOLFER.round(R.M.look,18*(R.M.lefty?-1:1),R.move,R.setIron,{K:FK(),trunk:TRUNK()}), lockLook=()=>!!R.turn&&!RTT_PLAY_GOLFER.ready(R.turn);
+  const YAW_SIGN=-1, pinned=()=>RTT_PLAY_GOLFER.pin([R.set,R.turn,R.turnN,R.act&&R.act.s]), roundFor=()=>R.P.putt?null:(pinned(),RTT_PLAY_GOLFER.round(R.M.look,18*(R.M.lefty?-1:1),R.move,R.setIron,{K:FK(),trunk:TRUNK()})), lockLook=()=>!!R.turn&&!RTT_PLAY_GOLFER.ready(R.turn);
   function stillAt(){ const r=R; if(r.sw||r.fl||r.mode!=='ready'||!r.cam||!r.turn) return null; const c=r.cam, st=r.st, a=Math.atan2(st.x-c.e[0],st.y-c.e[1]), d=Math.hypot(st.x-c.e[0],st.y-c.e[1]), yaw=Math.atan2(Math.sin(a-r.P.dir),Math.cos(a-r.P.dir))*57.3, el=Math.atan2(c.e[2]-r.C.h(st.x,st.y)-1,d)*57.3; if(Math.abs(yaw)<5&&el<25) return null; return r.turn.at(yaw*YAW_SIGN,el); }
   function build(i){ return R.holes[i]||(R.holes[i]=RTT_PLAY_COURSE.hole(i)); }
   function hole(i){ const C=build(i); R.hi=i; R.C=C; R.map=null; R.V.load(C); R.wind=C.wind; R.B=brain(C,R.G,R.wind); R.strokes=0; R.pen=0; R.putts=0; R.stats=R.stats||{fir:0,fa:0,gir:0,ga:0,putts:0,long:0,near:null}; R.gir=null; R.parts.length=0; R.divots.length=R.pegs.length=R.scars.length=0; R.rip=null; R.trace=null; R.act=null;
@@ -114,7 +114,7 @@
   function tune(cb){ const r=R, med=L=>L.sort((a,b)=>a-b)[L.length>>1]; let L=[], last=0, on=0, n=0; r.tuned=1; if(r.pin||r.fast) return cb(); const step=t=>{ if(R!==r) return; if(last) L.push(t-last); last=t; if(on){ r.snap=1; camera(.016); draw(now(),.016); } if(L.length>=(on?11:9)){ const m=med(L.slice(2)); L=[]; last=0; if(!on){ r.base=clamp(m,8,40); on=1; } else if(m>Math.max(19,r.base*1.3)&&n<5){ n++; r.scale=Math.max(.5,r.scale*(m>r.base*2.2?.7:.84)); r.fine=Math.max(.5,(r.fine||1)*.85); r.V.detail(r.fine); size(); } else { r.ms=m; r.cam=null; return cb(); } } requestAnimationFrame(step); }; requestAnimationFrame(step); }
 
   /* ================================================================ A SHOT, FROM ADDRESS TO REST */
-  function setup(quiet){ const st=R.st; R.lock=false; const s=R.B.offer(st); R.sel=s.sel; R.tx=s.tx; R.ty=s.ty; R.lay=s.lay; R.view='hit'; R.sw=null; R.fl=null; R.act=null; R.act2=null; R.trace=null; R.divot=null; R.PS=null; R.shot=null; R.grab=null; R.mv=null; R.look=LOOK0(); R.lift=0; R.shotT=now(); calc(); R.aim=null; R.camDir=R.P.putt?R.B.toPin(st):R.P.dir; const mv=moveFor(); R.set=setFor(mv[0],mv[1]); R.move=mv[0]; R.setIron=mv[1]; R.turn=R.turnN=roundFor(); if(R.P.putt) warmActs(); R.anim={part:'idle',t:0,at:now()}; R.gripAt=now(); if(!quiet){ R.mode='ready'; ui(); } }
+  function setup(quiet){ const st=R.st; R.lock=false; const s=R.B.offer(st); R.sel=s.sel; R.tx=s.tx; R.ty=s.ty; R.lay=s.lay; R.view='hit'; R.sw=null; R.fl=null; R.act=null; R.act2=null; R.trace=null; R.divot=null; R.PS=null; R.shot=null; R.grab=null; R.mv=null; R.look=LOOK0(); R.lift=0; R.shotT=now(); calc(); R.aim=null; R.camDir=R.P.putt?R.B.toPin(st):R.P.dir; const mv=moveFor(); R.set=setFor(mv[0],mv[1]); R.move=mv[0]; R.setIron=mv[1]; R.turn=R.turnN=roundFor(); if(R.P.putt) warmActs(); RTT_PLAY_GOLFER.first(R.set,R.turn); R.anim={part:'idle',t:0,at:now()}; R.gripAt=now(); if(!quiet){ R.mode='ready'; ui(); } }
   const LOOK0=()=>({yaw:0,pitch:0,zoom:1,pan:0,vy:0,vp:0});
   const moveFor=()=>{ const P=R.P; if(P.putt) return [P.d<3.4?'tap':'putt',false]; const wood=R.sel.club<3, pw=P.d/Math.max(1,R.G.carry(R.sel.club)); if(R.st.lie==='sand'&&P.d<70) return ['bunker',true]; if(P.d<34) return ['chip',true]; return [!wood&&(P.d<74||pw<.72)?'pitch':'full',!wood]; };
   // P is the shot the day will give him, and never drawn. N is the shot he means, and all that is.
@@ -131,7 +131,7 @@
   function aimText(){ const e=$id(R.dock,'#rp-ai'); if(!e) return; const st=R.st, a=R.P.dir-R.B.toPin(st), i=Math.round(Math.tan(Math.atan2(Math.sin(a),Math.cos(a)))*R.B.dist(st)*36), n=Math.abs(i); e.textContent=n<1?'At the middle':(n<24?n+' in ':(n/12).toFixed(1)+' ft ')+(i<0?'left':'right'); }
   // everything that follows from a change of aim, club, flight or spin. live: a hand is still on it, so his new pose can wait.
   function replan(live){ const was=R.sel.club; R.B.keep(R.st,R,R.lock); calc(); if(!live) pose(); if(R.sel.club!==was) R.clubAt=now(); liveUI(); }
-  function pose(){ const mv=moveFor(); if(mv[0]!==R.move||R.setIron!==mv[1]){ R.set=setFor(mv[0],mv[1]); const club=R.setIron!==mv[1]; R.move=mv[0]; R.setIron=mv[1]; const n=roundFor(); if(club||!R.turn) R.turn=n; R.turnN=n; } }
+  function pose(){ const mv=moveFor(); if(mv[0]!==R.move||R.setIron!==mv[1]){ R.set=setFor(mv[0],mv[1]); const club=R.setIron!==mv[1]; R.move=mv[0]; R.setIron=mv[1]; const n=roundFor(); if(club||!R.turn) R.turn=n; R.turnN=n; RTT_PLAY_GOLFER.first(R.set,n); } }
   // the next shot's pictures, asked for while the ball is in the air
   function ahead(e){ if(e.lie==='hole'||e.lie==='water') return; const k={st:R.st,sel:R.sel,P:R.P,N:R.N,tx:R.tx,ty:R.ty,pts:R.pts,block:R.block,wet:R.wet,move:R.move,setIron:R.setIron,turn:R.turn}; try{ const lie=e.lie==='sand'?'sand':R.C.mat(e.x,e.y); R.st={x:e.x,y:e.y,lie:lie==='tee'?'cut':lie==='water'?'rough':lie}; const q=R.B.offer(R.st); R.sel=q.sel; R.tx=q.tx; R.ty=q.ty; calc(); const mv=moveFor(); R.move=mv[0]; R.setIron=mv[1]; roundFor(); setFor(mv[0],mv[1]); }catch(x){} Object.assign(R,k); }
   // how he will take it: the two scores he can still make from here
