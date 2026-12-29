@@ -7,7 +7,7 @@ const CATS = { shoot: { n: 'Shooting', sk: 'S' }, inside: { n: 'Inside', sk: 'I'
    n: the name. s: a short one. a: what they do, in the middle of a sentence. is: what people say they are. work: what you do more of. side: O attack, D defense, G the glass, C the end of games, L legs. men: who it takes. ans: the teams who have an answer to it
    perks: what each step puts on the court, [the line, what is counted: one, many]. A line with two versions is [before the three point line, after it]. What each one does to a trip is in game.js (PERK), and nowhere else
    away: how the bench takes it away for a night: [the button, what it costs you, what kind of cost] */
-const STEPS = ['Still looking', 'Forming', 'Known for it', 'Feared'];
+const STEPS = ['Not formed yet', 'Forming', 'Known for it', 'Feared'];
 const SYS = {
   brk: { n: 'Runners', s: 'Break', a: 'the fast break', is: 'a running team', work: 'running', cat: 'run', side: 'O', ans: ['man', 'reb'], men: 'five men who can run', perks: [['The guards take off on every miss.', 'basket on the break', 'baskets on the break'], [['The last man up gets an open jumper.', 'The last man up shoots the three.'], 'shot by the last man up', 'shots by the last man up'], ['They run when you score, too.', 'break after a basket', 'breaks after a basket']], away: ['Send two men back', 'Fewer second chances for you', 'orb'] },
   half: { n: 'Clockwork', s: 'Sets', a: 'the passing game', is: 'a passing team', work: 'passing', cat: 'plays', side: 'O', ans: ['zone', 'deep'], men: 'Running and Shooting in all five', perks: [['One more pass, one better shot.', 'basket off the extra pass', 'baskets off the extra pass'], ['They do not throw it away.', 'turnover saved', 'turnovers saved'], ['The back door is always open.', 'back door cut', 'back door cuts']], away: ['Switch everything', 'Small men end up on their big ones', 'rim'] },
@@ -26,11 +26,11 @@ const SYS = {
 /* WHAT IS STILL OUT THERE. Things a club earns once, by being somebody for a long time. need: what it takes, in seasons (sim.js counts them) */
 const HONORS = {
   set: { n: 'A set of your own', say: 'It is named after the club. They run it when it matters.', how: 'Be feared at the end of {n} seasons.', need: ['fear', 2] },
-  roots: { n: 'Second nature', say: 'The summer takes half as much of what you are known for.', how: 'Be known for one thing {n} seasons in a row.', need: ['row', 4] },
-  many: { n: 'Quick study', say: 'Changing who you are goes a lot faster.', how: 'Be known for {n} different things.', need: ['kinds', 3] },
-  two: { n: 'Two ways to beat you', say: 'Your second side can reach its second step.', how: 'Be feared at the end of {n} seasons.', need: ['fear', 5] },
+  roots: { n: 'Second nature', say: 'The summer takes half as much of your identity.', how: 'Keep one identity at Known for it or better, {n} seasons in a row.', need: ['row', 4] },
+  many: { n: 'Quick study', say: 'Changing your identity goes a lot faster.', how: 'Reach Known for it with {n} different identities.', need: ['kinds', 3] },
+  two: { n: 'Two ways to beat you', say: 'Your second play style can reach its second step.', how: 'Be feared at the end of {n} seasons.', need: ['fear', 5] },
   walls: { n: 'In the walls', say: 'Your next club starts with some of this in its bones.', how: 'Be feared at the end of {n} seasons.', need: ['fear', 8] },
-  all: { n: 'No weakness', say: 'Your second side can reach its last step.', how: 'Be feared for {n} different things.', need: ['fears', 3] }
+  all: { n: 'No weakness', say: 'Your second play style can reach its last step.', how: 'Reach Feared with {n} different identities.', need: ['fears', 3] }
 };
 const LINE_YEAR = 1979, ZONE_YEAR = 2001;
 const ERA = { brk: [[1974, 1.24], [1990, 1], [2005, 1.05]], half: [[1974, 1]], pnr: [[1974, .75], [1985, .85], [1994, .95], [2005, 1.03]], post: [[1974, 1.15], [1995, 1.1], [2005, .95], [2015, .85]], three: [[1974, .45], [LINE_YEAR, .6], [1987, .75], [1995, .9], [2005, 1], [2014, 1.04]], man: [[1974, 1.08], [ZONE_YEAR, 1]], zone: [[1974, .4], [ZONE_YEAR, .97]], press: [[1974, 1.18], [1990, 1]], reb: [[1974, 1.1], [2005, .95]], clu: [[1974, 1]], deep: [[1974, 1]] };
