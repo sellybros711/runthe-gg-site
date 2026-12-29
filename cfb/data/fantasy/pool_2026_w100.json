@@ -244,8 +244,8 @@
    "id": "401874299",
    "kick": "2026-12-31T00:30Z",
    "neutral": true,
-   "spread": 1.5,
-   "total": 60.5,
+   "spread": -1.5,
+   "total": 62.5,
    "tv": [
     "TNT"
    ],
@@ -341,8 +341,8 @@
    "id": "401874321",
    "kick": "2027-01-02T01:00Z",
    "neutral": true,
-   "spread": 3,
-   "total": 46.5,
+   "spread": 3.5,
+   "total": 43.5,
    "tv": [
     "ESPN"
    ],
