@@ -17,6 +17,16 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
   limit. After the last real season, invented rookies arrive.
 - **Nothing opens by itself.** Every guide is behind a button. One sheet at a time.
 - **Numbers in copy come from the engine.**
+- **Say what a number is, right where it is.** A player reads the same everywhere: name, position and
+  season, OVR (now), POT (could be), the four skills in their own colours, then the wage. Use the
+  helpers in `ui.js` (`ovr`, `op`, `potB`, `bars`, `mini`, `dealOf`, `roomAfter`). A jersey number has a `#`.
+- **Never show a future rating.** A card shows POT, a range until he is known. The true number is
+  `m.pt` and only `X.pot(S, m)` may turn it into something to read. Growth is one model, stated at
+  "HOW A PLAYER GROWS" in `sim.js`. Do not add a second one.
+- **Every automatic five goes through `pickFive`** (`bestFive`, `mend`, `slotIn`). Nobody plays two
+  steps out of position unless the roster forces it.
+- **The cap is called the wage line.** A page with a wage on it takes the class `w` (this season) or
+  `wn` (next season) and gets the strip under the top bar.
 - **Files own one thing.** Rules: `sim.js`, `flow.js`, `ui.js`. Motion and drawing: `rig.js`,
   `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
@@ -28,7 +38,8 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
 node tools/check-looks.mjs     every man resolves, values in range
 node tools/play.js             a scripted run by touch, ten seasons into season 11
 node tools/jitter.mjs          motion numbers for practice and the big night
-node tools/audit.js            bots: careless, sensible, youth, stars
+node tools/best-five.js        the Best five button against every five there is, and nobody left out of position
+node tools/audit.js            bots: careless, sensible, youth, stars, fan. Titles and Decade Score
 ```
 
 The scripts are not cache versioned yet. Add `?v=` and the record before this is linked from

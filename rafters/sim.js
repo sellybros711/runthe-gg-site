@@ -3,32 +3,65 @@
 (function (root) {
 /* THE LEAGUE, any year of it. RAW holds every real season from 1974 to 2025, named by the year it starts in. DATA is the one being played:
    its men, its clubs, and the rookies of the summer after it. After 2025 the league goes on by itself, from the run's own seed: the men
-   still in it grow old, and each summer's class is invented (made up names, and the ratings and careers of some real class, shuffled a little). */
+   still in it grow old, and each summer's class is invented (made up names, and the first ratings and peaks of some real class, shuffled a little).
+   Only his first rating in a run comes from the file. From there on he grows by the one model below, so the same man has a different career in every run. */
 const RAW = root.RAW, A62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', POS = ['PG', 'SG', 'SF', 'PF', 'C'], LAST = 2025, FIRST = 1974, DATA = root.DATA = { men: [], clubs: {}, rookies: [], year: 0 };
 const shirtNo = n => { let h = 7; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 54 + 1; };
-const REAL = RAW.men.map(([n, dr, col, q], k) => { const r = {}; let first = 9999; for (let i = 0; i < q.length; i += 17) { const v = a => +q.slice(i + a, i + a + 2), y = FIRST + A62.indexOf(q[i]); first = Math.min(first, y); r[y] = { t: RAW.T[A62.indexOf(q[i + 1])][0], p: POS[q[i + 2]], o: v(3), D: v(5), P: v(7), S: v(9), I: v(11), pts: +q.slice(13 + i, 16 + i) / 10, a: q[i + 16] === 'm' ? 'mvp star' : q[i + 16] === 's' ? 'star' : '' }; } return { i: 'r' + k, n, dr, col: RAW.col[col], no: shirtNo(n), first, r }; });
+const REAL = RAW.men.map(([n, dr, col, q], id) => { const r = {}; let first = 9999; for (let i = 0; i < q.length; i += 17) { const v = a => +q.slice(i + a, i + a + 2), y = FIRST + A62.indexOf(q[i]); first = Math.min(first, y); const at = A62.indexOf(q[i + 2]), k = at % 5, b = at / 5 | 0; r[y] = { t: RAW.T[A62.indexOf(q[i + 1])][0], p: POS[k], also: [b & 1 && POS[k - 1], b & 2 && POS[k + 1]].filter(Boolean), o: v(3), D: v(5), P: v(7), S: v(9), I: v(11), pts: +q.slice(13 + i, 16 + i) / 10, a: q[i + 16] === 'm' ? 'mvp star' : q[i + 16] === 's' ? 'star' : '' }; } return { i: 'r' + id, n, dr, col: RAW.col[col], no: shirtNo(n), first, r }; });
 const CITY = Object.fromEntries(RAW.T.map(([c, city, name]) => [c, { city, name }]));
 const FN = 'Abel Ansel Arlo Augie Barrett Beau Boone Bram Calvin Cassius Clem Colby Corbin Cyrus Dashiell Dell Desmond Dov Easton Eben Emmett Enzo Ezra Felix Fenn Gideon Grady Hollis Ike Ivo Jabari Jasper Joss Kellen Kip Lamar Leif Linus Lonzell Lucius Mace Malachi Merritt Milo Moses Nico Odell Orrin Osric Percy Quill Rafe Remy Roscoe Rufus Sable Silas Sterling Tavish Teo Thaddeus Tobin Ulric Virgil Wendell Wiley Xavi Yusuf Zeke Zion'.split(' '), LN = 'Abernott Ashgrove Banbury Beckworth Birdsong Blackmoor Bramwell Bristow Calloway Carrick Castellan Coldwater Copperfield Cresswell Dunmore Eastlake Fairweather Farrow Featherstone Finch Fontaine Garrow Goodfellow Greenlaw Halloran Harkaway Hartwell Hathaway Hightower Hollowell Holloway Ironside Kettering Kingsley Lachance Larkspur Lattimore Locksley Longacre Loveday Lyle Mayweather Merriweather Middlebrook Moonan Nightingale Northcote Oakes Okonjo Oldfield Pemberton Penhallow Pettibone Quickley Radcliffe Rainwater Redfern Ridgeway Rookwood Sandoval Silverton Somerset Stillwater Stonebridge Strickland Summerfield Swift Tallman Thackeray Thornbury Tremaine Underhill Vandermeer Wainwright Weatherby Westbrooke Whitlock Winterbourne Wolfe Yarborough'.split(' '), COLL = ['Lakeside State', 'Fort Dunn', 'Easton Tech', 'Marlow', 'Pine Harbor', 'Granite State', 'Old Mill', 'Bayview', 'North Prairie', 'St. Alban'];
 /* the years to come, for one seed. Made once and added to as they are needed */
 const worlds = {}; function world(seed) {
-  if (worlds[seed]) return worlds[seed]; const W = { men: REAL, extra: [], made: LAST }, taken = new Set(REAL.map(m => m.n)), over = {};
-  for (const m of REAL) { const b = m.r[LAST]; if (!b) continue; const r = rng(seed + ':age' + m.i), rows = {}; let p = b; for (let y = LAST + 1; ; y++) { const e = y - Math.min(m.first, m.dr || 9999), d = (e < 4 ? 1.7 : e < 7 ? .5 : e < 10 ? -.6 : e < 13 ? -2 : -3.6) + r.n() * 2.2, o = Math.round(Math.min(97, p.o + d)), k = o - p.o; if (o < 62 && e > 3 || e > 20 || e > 14 && r() < .3) break; p = { t: b.t, p: b.p, o, a: '', pts: Math.max(2, p.pts + k * .6) }; for (const q of 'DPSI') p[q] = clamp((rows[y - 1] || b)[q] + k, 40, 99); rows[y] = p; } over[m.i] = rows; }
-  W.row = (m, y) => m.r[y] || (y > LAST && over[m.i] ? over[m.i][y] : undefined);
+  if (worlds[seed]) return worlds[seed]; const W = { men: REAL, extra: [], made: LAST }, taken = new Set(REAL.map(m => m.n)); W.row = (m, y) => m.r[y];
   /* the class that first plays in year y */
-  W.grow = y => { while (W.made < y) { const Y = ++W.made, r = rng(seed + ':class' + Y), from = 1976 + Math.floor(r() * 36), donors = REAL.filter(m => m.first === from), q = {}; for (const m of W.all(Y - 1)) (q[m.r.t] = q[m.r.t] || []).push(m.r); const order = Object.keys(q).sort((a, b) => quality(q[a]) - quality(q[b]));
+  W.grow = y => { while (W.made < y) { const Y = ++W.made, r = rng(seed + ':class' + Y), from = 1976 + Math.floor(r() * 36), donors = REAL.filter(m => m.first === from), order = r.shuf([...new Set(REAL.filter(m => m.r[LAST]).map(m => m.r[LAST].t))]);
     donors.sort((a, b) => b.r[from].o - a.r[from].o).forEach((d, k) => { let n; do n = r.pick(FN) + ' ' + r.pick(LN); while (taken.has(n)); taken.add(n); const j = Math.round(r.n() * 1.6), rows = {}; for (const y0 in d.r) { const b = d.r[y0], o = clamp(b.o + j, 56, 97); rows[+y0 - from + Y] = { ...b, a: '', o, D: clamp(b.D + j, 40, 99), P: clamp(b.P + j, 40, 99), S: clamp(b.S + j, 40, 99), I: clamp(b.I + j, 40, 99), t: order[k % order.length] }; } W.extra.push({ i: 'n' + Y + '_' + k, n, dr: Y, col: r.pick(COLL), no: shirtNo(n), first: Y, r: rows, made: 1 }); }); } };
-  W.all = y => [...REAL, ...W.extra].map(m => ({ m, r: W.row(m, y) })).filter(x => x.r); W.get = i => i[0] === 'r' ? REAL[+i.slice(1)] : W.extra.find(m => m.i === i); return worlds[seed] = W;
+  W.get = i => i[0] === 'r' ? REAL[+i.slice(1)] : W.extra.find(m => m.i === i); return worlds[seed] = W;
 }
-const flat = (W, m, y, r) => ({ i: m.i, n: m.n, no: m.no, col: m.col, ...r, c: Array.from({ length: 16 }, (_, k) => (W.row(m, y + k) || { o: 0 }).o), old: !m.dr && m.first === FIRST ? 1 : 0, y: Math.max(1, y - Math.min(m.dr || 9999, m.first) + 1) + (!m.dr && m.first === FIRST ? 6 : 0) });   // old: the file does not say when he came in, only that it was before it begins
+/* HOW A PLAYER GROWS. The one model, for your men and everybody else's.
+   Everybody has a POTENTIAL, the rating he could reach. It is set once per run, from the best season he really had plus a seeded swing: wide for a rookie, nothing for a veteran, who is what he is.
+   Each summer: a share of the gap to his potential (SHARE, by seasons in the league), times his minutes, times your teacher, less for time he was hurt; minus what age takes (AGE), less with a trainer; plus a little luck.
+   A kid keeps what he learned in the gym, as far as his potential goes. A veteran's training wears off. Men on other clubs grow the same way with the middle inputs.
+   He leaves the league the summer he really did, give or take one, or when he falls under END. A man having a better career here than he really had stays on. */
+const SHARE = [0, .4, .34, .3, .26, .22, .16, .1, .05], AGE = [0, 0, 0, 0, 0, 0, .1, .4, .8, 1.2, 1.5, 1.8, 2, 2.3, 2.6, 3], LUCK = 1.7, MINUTES = [.5, .85, 1.15, 1.5, 1.7], TEACH = .25, LEGS = .2, MISSED = .15, BACK_TO = .6, PROUD = .8, END = 60;
+const SWING = [4.5, 4.5, 4, 3.5, 3, 2.5, 2, 1, .5], BUST = .08, BOOM = .04, TRIM = 1.5, THIN_AIR = 86, PRIME = 9, GOOD = 75, at_ = (l, e) => l[Math.min(l.length - 1, Math.max(0, e))];
+/* in: k scales the climb, d scales the drop, x is a bonus, off is training that wears off. No luck: what to expect */
+function grow(m, pot, inp, luck) { const o = m.o - (inp.off || 0), gap = pot - o, up = m.y >= PRIME ? 0 : gap > 0 ? gap * (at_(SHARE, m.y) || 0) * inp.k + (inp.x || 0) : gap * (1 - BACK_TO), down = at_(AGE, m.y) * inp.d; return { up, down, luck: luck || 0, o: clamp(o + up - down + (luck || 0), 50, 97) }; }
+const EVEN = { k: .65, d: 1.25 }, outlook = (m, pot, n) => { const l = []; let q = { o: m.o, y: Math.max(1, m.y) }; for (let i = 0; i < (n || 3); i++) { q = { o: grow(q, Math.max(pot, q.y >= PRIME ? 0 : pot), EVEN).o, y: q.y + 1 }; l.push(q.o); } return l; };
+/* what a man was seen doing the year he came into this run, and what he could become */
+const seasonOf = (m, y) => Math.max(1, y - Math.min(m.dr || 9999, m.first) + 1) + (!m.dr && m.first === FIRST ? 6 : 0), lastOf = m => Math.max(...Object.keys(m.r).map(Number)), shown = (m, y) => { if (m.r[y]) return m.r[y]; const l = Object.keys(m.r).map(Number), b = l.filter(q => q < y); return m.r[b.length ? Math.max(...b) : Math.min(...l)]; }, realPeak = (m, y) => Math.max(...Object.keys(m.r).filter(q => +q >= y).map(q => m.r[q].o), 0);
+/* a lucky swing counts for less up where only a few have ever been (THIN_AIR) */
+const ceiling = (pk, up) => up <= 0 ? pk + up : pk + Math.min(up, Math.max(0, THIN_AIR - pk)) + Math.max(0, up - Math.max(0, THIN_AIR - pk)) * .4;
+/* a kid still climbing in the last real season: his best is not in the file yet */
+const unseen = m => !m.made && lastOf(m) === LAST ? Math.max(0, 6 - seasonOf(m, LAST)) * 1.5 : 0;
+function arrive(S, m, y) { const b = shown(m, y), e = seasonOf(m, y), r = rng(S.seed + ':pot' + m.i), swing = r.n() * at_(SWING, e), x = r(), z = r(), odd = e > 3 ? 0 : x < BUST ? -6 - 8 * z : x > 1 - BOOM ? 4 + 6 * z : 0; return [b.o, e >= PRIME ? b.o : clamp(Math.round(ceiling(realPeak(m, y) - TRIM + unseen(m), swing + odd)), b.o, 97), b.D, b.P, b.S, b.I, b.pts]; }
+/* WHAT YOU CAN SEE OF IT. The true number is never shown until you know him. The range is wide for a rookie and nothing for a veteran, tighter with a scout, tighter for your own, and tighter every season he is with you. The truth is always inside it */
+const WIDE = [11, 11, 10, 8.5, 7, 5.5, 4, 3, 2], EYE = [1, .6, .35], OWN = .7, YEARLY = .55;
+function pot(S, m) { const e = m.y, w = e >= PRIME ? 0 : at_(WIDE, e), h = w * EYE[S.scout] * (m.mine ? OWN * Math.pow(YEARLY, Math.max(0, (m.with || 1) - 1)) : 1), c = m.pt + m.eye * .8 * h, lo = Math.max(m.o, Math.round(h < 1 ? m.pt : c - h)), hi = Math.max(lo, Math.min(97, Math.round(h < 1 ? m.pt : c + h))); return { lo, hi, mid: (lo + hi) / 2, known: lo === hi }; }
+/* the middle of what everybody can see, which is what he is paid on. A club sees its own men clearly */
+const pub = (m, e) => Math.max(m.o, Math.round(m.pt + m.eye * .8 * (e >= PRIME ? 0 : at_(WIDE, e)))), eyes = m => m.mine ? m.pp : m.pt;
+/* WHEN HE GOES */
+const goes = (S, m) => { const l = lastOf(m), r = rng(S.seed + ':end' + m.i); if (l < LAST || m.made) return l + r.pick([-1, 0, 0, 1]); return Math.max(LAST + 1, m.first + Math.round(10 + (realPeak(m, 0) - 78) * .25 + r.n() * 2.5)); };
+const leaves = (S, i, o, e, y) => o < END && e > 4 || y > goes(S, world(S.seed).get(i)) && !(e < 10 && o >= GOOD);
+function endOdds(S, m) { const w = world(S.seed).get(m.i), l = lastOf(w), y = S.year, low = m.y > 4 && m.o - at_(AGE, m.y) < END + 1 ? .6 : 0; if (m.y < 10 && m.o >= GOOD) return 0; return Math.max(low, l < LAST || w.made ? y < l - 1 ? 0 : y === l - 1 ? .25 : y === l ? .67 : 1 : m.y > 15 ? .6 : m.y > 12 ? .35 : .1); }
+const nearEnd = (S, m) => m.y >= PRIME && endOdds(S, m) >= .5;
+/* one man of this season, from the run's own record of him: S.lg[id] = [rating, potential, four skills, points] */
+const flat = (S, m, y, g) => { const b = shown(m, y), e = seasonOf(m, y), f = { i: m.i, n: m.n, no: m.no, col: m.col, t: b.t, p: b.p, also: b.also, o: g[0], pt: g[1], D: g[2], P: g[3], S: g[4], I: g[5], pts: g[6], a: '', old: !m.dr && m.first === FIRST ? 1 : 0, y: e, eye: rng(S.seed + ':eye' + m.i)() * 2 - 1 }; f.pp = pub(f, e); return f; };   // old: the file does not say when he came in, only that it was before it begins
+const noted = m => [m.o, m.pt, m.D, m.P, m.S, m.I, Math.round(m.pts * 10) / 10], moved = (g, o) => { const k = o - g[0], q = v => clamp(v + k, 40, 99); return [o, g[1], q(g[2]), q(g[3]), q(g[4]), q(g[5]), Math.max(2, Math.round((g[6] + k * .6) * 10) / 10)]; };
+/* a summer for everybody who is not yours. 0 in the record: he is out of the league for good */
+function summerFor(S, mine) { const W = world(S.seed), y = S.year; for (const i in S.lg) { const g = S.lg[i]; if (!g || mine.has(i)) continue; const m = W.get(i), e = seasonOf(m, y); if (!m.r[y] && y < lastOf(m)) continue; const o = Math.round(grow({ o: g[0], y: e }, g[1], EVEN, rng(S.tag + ':grow' + i).n() * LUCK).o); S.lg[i] = leaves(S, i, o, e, y + 1) ? 0 : moved(g, o); if (S.lg[i] && e + 1 >= PRIME) S.lg[i][1] = o; } }
 const ENOUGH = 9;
 /* set DATA to this run's year. A man a rival drafted ahead of you stays where he was drafted */
 function load(S) {
-  const W = world(S.seed), y = S.year, near = W.grow(y + 1), L = W.all(y), codes = [...new Set(L.map(x => x.r.t))]; DATA.year = y; DATA.clubs = Object.fromEntries(codes.map(t => [t, CITY[t]]));
-  DATA.men = L.map(({ m, r }) => { const f = flat(W, m, y, r), t = S.at && S.at[m.i]; if (t && DATA.clubs[t]) { f.rt = f.t; f.t = t; } return f; }).sort((a, b) => b.o - a.o);
+  const W = world(S.seed), y = S.year; S.lg = S.lg || {}; W.grow(y + 1); const everyone = [...REAL, ...W.extra], codes = [...new Set((y <= LAST ? REAL.filter(m => m.r[y]).map(m => m.r[y].t) : REAL.filter(m => m.r[LAST]).map(m => m.r[LAST].t)))]; DATA.year = y; DATA.clubs = Object.fromEntries(codes.map(t => [t, CITY[t]]));
+  for (const m of everyone) if (m.r[y] && !(m.i in S.lg)) S.lg[m.i] = arrive(S, m, y);
+  DATA.men = everyone.filter(m => S.lg[m.i] && (m.r[y] || y > lastOf(m))).map(m => { const f = flat(S, m, y, S.lg[m.i]), t = S.at && S.at[m.i]; if (!DATA.clubs[f.t]) f.t = codes[Math.floor(rng(S.seed + ':home' + m.i)() * codes.length)]; if (t && DATA.clubs[t]) { f.rt = f.t; f.t = t; } return f; }).sort(byO);
+  /* honours: the real ones in the first season. After that, whoever is best here */
+  if (S.n === 1 && y <= LAST) for (const f of DATA.men) f.a = (W.get(f.i).r[y] || {}).a || ''; else DATA.men.slice(0, 24).forEach((f, k) => f.a = k ? 'star' : 'mvp star');
   /* a club the drafts have drained gets men back: first the ones who really played there, then the last man off the deepest bench */
   { const by = t => DATA.men.filter(m => m.t === t && !(S.gone || {})[m.i]); for (const t of codes) for (let n = by(t).length; n < ENOUGH; n++) { const m = DATA.men.filter(m => m.rt === t && m.t !== t && !(S.gone || {})[m.i] && by(m.t).length > ENOUGH).pop() || by(codes.slice().sort((a, b) => by(b).length - by(a).length)[0]).pop(); if (S.at) delete S.at[m.i]; m.t = t; if (m.rt !== t && S.at) S.at[m.i] = t; } }
-  /* the class of the summer after: the best of it first, by what he became as much as what he was. (1984 is in its real order) */
-  const cls = [...REAL, ...W.extra].filter(m => m.first === y + 1 && (m.dr === y + 1 || m.made)), pk = y === 1983 ? RAW.pick : null, r = rng('board' + y); DATA.rookies = cls.map(m => { const b = W.row(m, y + 1), f = flat(W, m, y, b); f.y = 0; f.c[0] = 0; f.pick = pk && pk[m.n]; f.w = -(f.pick ? 900 - f.pick : Math.max(...f.c) * .62 + b.o * .38 + r.n() * 3.5); return f; }).sort((a, b) => a.w - b.w).slice(0, 24); DATA.rookies.forEach((m, k) => m.rank = m.pick || k + 1);
+  /* the class of the summer after, in the order the scouts have it: what he is, and what they think he could be. They are wrong about some. (1984 is in its real order) */
+  const cls = everyone.filter(m => m.first === y + 1 && (m.dr === y + 1 || m.made)), pk = y === 1983 ? RAW.pick : null, r = rng(S.seed + ':board' + y); DATA.rookies = cls.map(m => { const f = flat(S, m, y + 1, arrive(S, m, y + 1)); f.y = 0; f.pick = pk && pk[m.n]; f.w = -(f.pick ? 900 - f.pick : f.pp * .62 + f.o * .38 + r.n() * 1.5); return f; }).sort((a, b) => a.w - b.w).slice(0, 24); DATA.rookies.forEach((m, k) => m.rank = m.pick || k + 1);
 }
 /* for the era cards: who is a rookie or in his first years then, and who waits in the first draft */
 function era(y) { const top = (l, n) => l.sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]), peak = m => Math.max(...Object.values(m.r).map(r => r.o)) + Object.values(m.r).filter(r => r.o >= 90).length; return { clubs: new Set(REAL.filter(m => m.r[y]).map(m => m.r[y].t)).size, young: top(REAL.filter(m => m.r[y] && (m.dr || m.first > FIRST) && y - Math.min(m.dr || m.first, m.first) < 3).map(m => [m, peak(m)]), 3), rookies: top(REAL.filter(m => m.r[y] && m.first === y && (m.dr || (y > FIRST ? y : 0)) >= y - 1).map(m => [m, peak(m)]), 2), draft: top(REAL.filter(m => m.first === y + 1 && m.dr === y + 1).map(m => [m, peak(m)]), 2) }; }
@@ -50,7 +83,7 @@ const CLUBS = [
   { city: 'Copper Falls', name: 'Foxes', c: '#b8441f', d: '#8a2f12', t: '#ffe2a8', mark: 'fox' },
   { city: 'Northgate', name: 'Owls', c: '#5b3f92', d: '#412a6d', t: '#ffc21a', mark: 'owl' }
 ];
-const GYM = [1, 1.09, 1.18], GYM$ = [400, 900], SEATS = [9000, 12000, 15000], SEAT$ = [420, 1100], UPKEEP = { arena: [0, 45, 110], gym: [0, 25, 60] }, FLOOR$ = 70, YEARS = 10, NEED_UP = .045, BACK = .45, DEEP = 3, PROVE = 74.6, SAVE = 4;
+const GYM = [1, 1.09, 1.18], GYM$ = [400, 900], SEATS = [9000, 12000, 15000], SEAT$ = [420, 1100], UPKEEP = { arena: [0, 45, 110], gym: [0, 25, 60] }, FLOOR$ = 70, YEARS = 10, NEED_UP = .045, BACK = .45, DEEP = 3, PROVE = 74.6, SAVE = 5;
 const GATE = 4.8, GATE_UP = .45;   // tickets get dearer slower than players do, so a full house is not enough for ever
  const TIX = [{ n: 'Cheap', g: .74, f: 420 }, { n: 'Fair', g: 1, f: 0 }, { n: 'Steep', g: 1.28, f: -460 }];
 
@@ -59,12 +92,16 @@ const GATE = 4.8, GATE_UP = .45;   // tickets get dearer slower than players do,
    The league gets dearer: 4.5% a year, on the line and on every new deal. A deal already signed stays what it was, which is what makes a long one worth having. */
 const LINE = 2150, HOLD = [.6, .8, .92], TAX = 2, r5 = v => Math.max(40, Math.round(v / 5) * 5), dear = S => 1 + .045 * (S.n - 1), market = o => 100 * Math.exp((o - 70) / 11);
 const lineOf = S => Math.round(LINE * dear(S) * (HOLD[S.n - 1] || 1) / 10) * 10, payroll = S => S.roster.reduce((a, m) => a + (m.out ? 0 : m.pay || 0), 0), room = S => lineOf(S) - payroll(S), tax = S => Math.round(Math.max(0, -room(S)) * TAX);
+/* the line if you add this much a year: now, or for next season. tax is what the extra costs you a year, on top of the wages */
+const lineIf = (S, add, next) => { const pay = (next ? nextPay(S) : payroll(S)) + (add || 0), line = next ? nextLine(S) : lineOf(S), left = line - pay; return { pay, line, room: left, over: Math.max(0, -left), tax: Math.round(Math.max(0, -left) * TAX), near: left >= 0 && left < line * NEAR }; }, NEAR = .08;
+/* every deal you hold, dearest first: this season, and next. A man whose deal runs out counts for nothing next season until you keep him */
+function wageRows(S) { const over = S.phase === 'over', up = over ? dealsUp(S) : [], rk = S.rookies || []; return S.roster.map(m => { const kid = rk.includes(m.i), u = up.find(q => q.m === m), k = (S.keep || {})[m.i], now = kid || m.out ? 0 : m.pay, next = u ? k ? u.ask[k > 1 ? 1 : 0] : 0 : kid || m.yrs > 1 ? m.pay : 0; return { m, kid, now, next, left: m.yrs - (kid ? 0 : 1), kept: u ? k || 0 : 0 }; }).sort((a, b) => Math.max(b.now, b.next) - Math.max(a.now, a.next) || byO(a.m, b.m)); }
 /* the people who are not players. Paid by level, from the bank, and never under the line */
 const STAFF$ = [0, 90, 190, 320], staffPay = S => ['head', 'trainer', 'teacher', 'scouts'].reduce((a, k) => a + ((S.staff[k] || {}).pay || 0), 0);
 const upkeep = S => Math.round((UPKEEP.arena[S.arena] + UPKEEP.gym[S.gym]) * dear(S)), wages = S => Math.round((payroll(S) + tax(S) + staffPay(S)) / 4) + upkeep(S);
 /* what a man asks for. He knows a little of what is coming, so a long deal for a riser costs more now, and less than waiting */
-const comes = m => { const l = m.c.slice(1, 4).filter(Boolean); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : m.o - 6; };
-const ask = (S, m, yrs, k) => r5(market(yrs > 1 ? Math.max(m.o, m.o + .6 * (comes(m) - m.o)) : m.o) * dear(S) * (yrs > 1 ? .95 : 1.08) * (m.y > 11 ? .88 : 1) * (k || 1));
+const comes = (m, p) => { const l = outlook(m, p == null ? eyes(m) : p); return l.reduce((a, b) => a + b, 0) / l.length; };
+const ask = (S, m, yrs, k) => r5(market(yrs > 1 ? Math.max(m.o, m.o + .6 * (comes(m, m.pp) - m.o)) : m.o) * dear(S) * (yrs > 1 ? .95 : 1.08) * (m.y > 11 ? .88 : 1) * (k || 1));
 /* the three drills. Each moves the points toward two of the four meters; a scrimmage feeds them all */
 const DRILLS = { L: { n: 'Shooting line', w: [2.1, .4, .4, 1.8], m: [0, 3] }, G: { n: 'Scrimmage', w: [1, 1, 1, 1], m: [0, 1, 2, 3] }, S: { n: 'Slides', w: [.4, 2.1, 1.8, .4], m: [1, 2] } };
 
@@ -85,15 +122,20 @@ const byO = (a, b) => b.o - a.o || (a.i < b.i ? -1 : 1);
 /* a club's quality: its five, the best of them counting most, and a third of the next three. The same sum for you and for them */
 const WT = [1.4, 1.15, 1, .8, .65], BW = .35, weigh = (f, b) => { f.sort((a, c) => c - a); b.sort((a, c) => c - a); let t = 0, w = 0; for (let k = 0; k < 5; k++) { t += WT[k] * (f[k] == null ? 60 : f[k]); w += WT[k]; } for (let k = 0; k < 3; k++) { t += BW * (b[k] == null ? 60 : b[k]); w += BW; } return t / w; };
 function quality(men) { const l = men.map(m => m.o).sort((a, b) => b - a); return weigh(l.slice(0, 5), l.slice(5, 8)); }
-const spotOff = (m, k) => Math.max(0, Math.abs(SPOTS.indexOf(m.p) - k) - 1);          // one spot over is fine
+/* WHERE A MAN CAN PLAY. p is his position that season, also is any other he really played in it. steps: how far a spot is from the nearest of those.
+   His own spot costs nothing, the next one a little, and two or more a lot. The page shows the same number */
+const OFF = [0, 2, 6, 12, 18], away = (p, k) => Math.abs(SPOTS.indexOf(p) - k), steps = (m, k) => (m.also || []).reduce((a, p) => Math.min(a, away(p, k)), away(m.p, k)), offPts = (m, k) => OFF[steps(m, k)];
+const spotOff = (m, k) => Math.max(0, steps(m, k) - 1);          // in practice one spot over is fine
+/* two steps or more is a strain. The office never picks more of it than the roster forces, whatever the ratings say. His listed position breaks a tie, so a forward goes to center before a guard who also plays forward */
+const strain = (m, k) => steps(m, k) < 2 ? 0 : 10 * spotOff(m, k) + away(m.p, k), strainOf = (S, ids) => ids.reduce((a, i, k) => a + strain(man(S, i), k), 0);
 
 /* no two men in one shirt number (the numbers are ours, not the real ones) */
-const shirt = (S, m) => { while (S.roster.some(q => q.no === m.no)) m.no = m.no % 54 + 1; return m; };
+const shirt = (S, m) => { while (S.roster.some(q => q.no === m.no)) m.no = m.no % 54 + 1; m.mine = 1; return m; };
 
 /* THE EXPANSION DRAFT. Every club of the season locks in its 8 best by rating. Everyone else is left open, and a new club fills its
    roster from them, one spot at a time, from three names. A name you pass on goes back in, and may be read out again. */
 const KEEP = 8, START = 8, XSPOT = [...SPOTS, 'Bench', 'Bench', 'Bench'], KIND = { vet: 'Ready now', kid: 'Could grow', one: 'One big skill' };
-const SK = ['D', 'P', 'S', 'I'], topSkill = m => SK.slice().sort((a, b) => m[b] - m[a])[0], soon = m => Math.max(...m.c.slice(1, 6)), rises = m => m.c[1] >= m.o && soon(m) >= m.o + 5;
+const SK = ['D', 'P', 'S', 'I'], topSkill = m => SK.slice().sort((a, b) => m[b] - m[a])[0], CLIMB = 6, rises = m => m.y <= KID && m.pp >= m.o + CLIMB;   // what the room can see: a kid with a long way to go
 function openExpansion(S) {
   const by = {}; for (const m of DATA.men) (by[m.t] = by[m.t] || []).push(m); const pool = []; for (const t in by) pool.push(...by[t].sort(byO).slice(KEEP).map(m => m.i));   // a club of 8 or fewer opens nobody
   const top = pool.map(i => DATA.men.find(m => m.i === i)).sort(byO).slice(0, 16), depth = top.reduce((a, m) => a + m.o, 0) / Math.max(1, top.length);
@@ -102,21 +144,21 @@ function openExpansion(S) {
 }
 /* three names for the spot being filled: a steady hand, a kid on the way up, and a man with one big skill */
 function three(S) {
-  const x = S.xp, r = rng(S.tag + ':xp' + x.k), at = SPOTS.indexOf(XSPOT[x.k]), D = new Map(DATA.men.map(m => [m.i, m])), left = x.pool.filter(i => !S.gone[i]).map(i => D.get(i)), out = [];
-  const fits = left.filter(m => at < 0 || spotOff(m, at) === 0), own = fits.filter(m => at < 0 || m.p === XSPOT[x.k]), base = own.length >= 6 ? own : fits.length >= 3 ? fits : left;
+  const x = S.xp, r = rng(S.tag + ':xp' + x.k), at = SPOTS.indexOf(XSPOT[x.k]), D = new Map(DATA.men.map(m => [m.i, m])), all = x.pool.filter(i => !S.gone[i]).map(i => D.get(i)), left = at < 0 ? all : all.sort((a, b) => steps(a, at) - steps(b, at)), out = [];   // the nearest to the spot first
+  const fits = left.filter(m => at < 0 || steps(m, at) < 2), own = fits.filter(m => at < 0 || !steps(m, at)), base = own.length >= 6 ? own : fits.length >= 3 ? fits : left.slice(0, 3);
   /* now and then a name you passed on comes up again */
   const seen = base.filter(m => x.passed[m.i]), back = seen.length && r() < BACK ? r.pick(seen) : null, fresh = base.filter(m => !x.passed[m.i] || m === back), src = fresh.length >= 3 ? fresh : base;
-  const slot = { vet: [l => l.filter(m => m.y >= 6 && soon(m) <= m.o + 2), m => m.o + (m.c[1] ? 2 : 0)], kid: [l => l.filter(m => m.y <= 4 && rises(m)), m => m.y <= 4 ? soon(m) * .6 + m.c[1] * .4 : 0], one: [l => l.filter(m => !rises(m)), m => m[topSkill(m)] - m.o * .4 + (m.c[1] ? 4 : 0)] };
+  const slot = { vet: [l => l.filter(m => m.y >= 6), m => m.o - (nearEnd(S, m) ? 2 : 0)], kid: [l => l.filter(rises), m => m.y <= KID ? m.pp * .6 + m.o * .4 : 0], one: [l => l.filter(m => !rises(m)), m => m[topSkill(m)] - m.o * .4 - (nearEnd(S, m) ? 4 : 0)] };
   const take = (kind, m) => { if (m && !out.some(q => q.m === m)) out.push({ kind, m, back: !!x.passed[m.i] }); };
-  if (back) take(rises(back) && back.y <= 4 ? 'kid' : back.y >= 6 && back.o >= 66 ? 'vet' : 'one', back);
+  if (back) take(rises(back) ? 'kid' : back.y >= 6 && back.o >= 66 ? 'vet' : 'one', back);
   for (const kind of ['vet', 'kid', 'one']) { if (out.some(q => q.kind === kind)) continue; const [f, v] = slot[kind], free = src.filter(m => !out.some(q => q.m === m)); let l = f(free); const vet = out.find(q => q.kind === 'vet'); if (kind === 'kid' && vet) { const low = l.filter(m => m.o <= vet.m.o - 2); if (low.length) l = low; } if (!l.length) l = free.length ? free : left.filter(m => !out.some(q => q.m === m)); l.sort((a, b) => v(b) - v(a)); take(kind, r.pick(l.slice(0, kind === 'kid' ? 2 : Math.max(DEEP, Math.ceil(l.length * .22))))); }
-  for (const q of out) if (q.kind === 'kid' && !(q.m.y <= 4 && rises(q.m))) q.kind = q.m.y >= 6 ? 'vet' : 'one'; return out.sort((a, b) => 'vko'.indexOf(a.kind[0]) - 'vko'.indexOf(b.kind[0]));
+  for (const q of out) if (q.kind === 'kid' && !rises(q.m)) q.kind = q.m.y >= 6 ? 'vet' : 'one'; return out.sort((a, b) => 'vko'.indexOf(a.kind[0]) - 'vko'.indexOf(b.kind[0]));
 }
 /* the deal he brings with him from his old club */
 const xdeal = (S, m) => { const r = rng(S.tag + ':xd' + m.i); return { pay: r5(market(m.o) * (.8 + r() * .35)), yrs: m.y <= 4 ? 2 + Math.floor(r() * 2) : 1 + Math.floor(r() * 2) }; };
-function takeOne(S, m, seen) { const x = S.xp; for (const q of seen) if (q.m !== m) x.passed[q.m.i] = 1; S.gone[m.i] = 1; S.roster.push(shirt(S, { ...m, ...xdeal(S, m), from: m.t, f: flair(m), en: 100, pop: 0, with: 1 })); x.k++; if (x.k >= START) { S.five = S.roster.slice(0, 5).map(m => m.i); S.offers = offers(S); openPhone(S); } }
+function takeOne(S, m, seen) { const x = S.xp; for (const q of seen) if (q.m !== m) x.passed[q.m.i] = 1; S.gone[m.i] = 1; S.roster.push(shirt(S, { ...m, ...xdeal(S, m), from: m.t, f: flair(m), en: 100, pop: 0, with: 1 })); x.k++; if (x.k >= START) { S.five = bestFive(S); S.offers = offers(S); openPhone(S); } }
 /* the office's own picks. auto: the best now, with an eye on next year. now: the best rated. kid: the fewest years in the league */
-const LEAN = { auto: m => m.o * .94 + soon(m) * .06, now: m => m.o, kid: m => -m.y * 100 + soon(m) };
+const LEAN = { auto: m => m.o * .94 + m.pp * .06, now: m => m.o, kid: m => -m.y * 100 + m.pp };
 const autoOf = l => l.map((q, i) => i).sort((a, b) => LEAN.auto(l[b].m) - LEAN.auto(l[a].m))[0];
 function autoDraft(S, how) { if (!S.xp) openExpansion(S); const v = LEAN[how || 'auto']; while (S.xp.k < START) { const l = three(S); takeOne(S, l.slice().sort((a, b) => v(b.m) - v(a.m))[0].m, l); } return S; }
 function newRun(seed, club, year, known) {
@@ -131,7 +173,7 @@ function newRun(seed, club, year, known) {
 }
 /* STAFF. Four jobs, one clear thing each. Three years with you and a man goes up a level, and his pay does not */
 const HEADS = { 'Lou Prentiss': 'G', 'Bea Tully': 'M', 'Walt Okoro': 'O', 'Nell Vance': 'R' }, JOBS = { head: 'Head coach', trainer: 'Trainer', teacher: 'Teacher', scouts: 'Scout' }, HELP = 'Ada Finch,Moe Castell,Ines Roy,Gil Marsh,Dee Ocampo,Sam Yarrow,Ola Brandt,Rex Tilley,Fay Moreno,Hugh Lowry,Tess Albright,Ike Dunbar'.split(',');
-const TOLL = 20, CARE = 4, SAFE = .25, SEES = [0, 1, 3], BROKEN = .07;   // a trainer's level is worth this much energy a stretch, and this much less risk. SEES: seasons ahead, by scout
+const TOLL = 20, CARE = 4, SAFE = .25, BROKEN = .07;   // a trainer's level is worth this much energy a stretch, and this much less risk.
 const lvl = (S, k) => (S.staff[k] || {}).lv || 0;
 function learnStyle(S) { for (const f of FOCUS) { const k = f[0] + S.staff.head.st; S.book[k] = { ...(S.book[k] || {}), n: (S.book[k] || {}).n || 0, told: 1 }; } }
 /* who is out there this year for one job: somebody you can afford, and somebody good */
@@ -151,10 +193,27 @@ const ROLE = [['D', 'Stopper'], ['P', 'Leader'], ['S', 'Shooter'], ['I', 'Big ma
 function covered(men) { const c = ROLE.map(([k]) => men.map((m, i) => i).filter(i => men[i][k] >= ROLE_AT).sort((a, b) => men[b][k] - men[a][k])); let best = null, bn = -1; const go = (r, used, got) => { if (r === 4) { const n = got.filter(x => x != null).length; if (n > bn) { bn = n; best = got.slice(); } return; } if (bn === 4) return; for (const i of c[r]) if (!used.includes(i)) go(r + 1, [...used, i], [...got, i]); go(r + 1, used, [...got, null]); }; go(0, [], []); return best; }
 const mates = {}, FAM = {}; for (const [n, l] of RAW.fam || []) for (const a of l) for (const b of l) if (a !== b) FAM['r' + a + 'r' + b] = n;
 function link(S, a, b) { const f = FAM[a.i + b.i]; if (f) return f; if ((a.with || 0) > 1 && (b.with || 0) > 1) return 'with you ' + Math.min(a.with, b.with) + ' seasons'; const k = a.i + b.i + S.year; if (!(k in mates)) { const A = world(S.seed).get(a.i), B = world(S.seed).get(b.i); let n = 0, t = ''; if (A && B) for (const y in A.r) if (+y < S.year && B.r[y] && B.r[y].t === A.r[y].t) { n++; t = A.r[y].t; } mates[k] = n > 1 ? `${n} years in ${CITY[t].city}` : ''; } return mates[k]; }
-function chem(S, men) { men = men || five(S); const jobs = covered(men), links = []; for (let i = 0; i < men.length; i++) for (let j = i + 1; j < men.length; j++) { const why = link(S, men[i], men[j]); if (why) links.push({ a: men[i], b: men[j], why }); } const hog = Math.max(0, men.filter(m => m.pts >= HOG).length - 3), v = (4 - jobs.filter(x => x != null).length) * -MISS + Math.min(LINKS, links.length) * LINK - hog * .8 + 1; return { jobs, links, hog, v }; }
-const effO = (S, m, k) => m.o + lift(S, m) - (k == null ? 0 : spotOff(m, k) * 4) - tired(m);
+const hogs = men => Math.max(0, men.filter(m => m.pts >= HOG).length - 3), fitPts = (jobs, links, hog) => (4 - jobs.filter(x => x != null).length) * -MISS + Math.min(LINKS, links) * LINK - hog * .8 + 1;
+function chem(S, men) { men = men || five(S); const jobs = covered(men), links = []; for (let i = 0; i < men.length; i++) for (let j = i + 1; j < men.length; j++) { const why = link(S, men[i], men[j]); if (why) links.push({ a: men[i], b: men[j], why }); } const hog = hogs(men); return { jobs, links, hog, v: fitPts(jobs, links.length, hog) }; }
+const effO = (S, m, k) => m.o + lift(S, m) - (k == null ? 0 : offPts(m, k)) - tired(m);
 const benchQ = S => { const b = bench(S).slice(0, 3).map(m => effO(S, m)); while (b.length < 3) b.push(60); return b.reduce((a, c) => a + c, 0) / 3; };
 const myQ = S => { const f = five(S); return weigh(f.map((m, k) => effO(S, m, k)), bench(S).slice(0, 3).map(m => effO(S, m))) + chem(S, f).v; };
+/* THE BEST FIVE. Every five the roster can make, in every order, by the same sum the games are played with (myQ), and nobody two steps out of position unless
+   the roster forces it. The likeliest fives are tried first, and it stops when no five left could beat the best one, so nothing is guessed.
+   o.must: men who stay in. o.lock: men who stay where they stand. o.from: choose from these men only */
+const PERM = (() => { const l = [], go = (a, r) => r.length ? r.forEach((x, i) => go([...a, x], r.filter((_, j) => j !== i))) : l.push(a); go([], [0, 1, 2, 3, 4]); return l; })();
+function pickFive(S, o) {
+  o = o || {}; let P = o.from || S.roster.filter(fit); if (P.length < 5) P = [...P, ...S.roster.filter(m => !m.out && !P.includes(m)).sort(byO)].slice(0, Math.max(5, P.length)); if (P.length < 5) P = [...P, ...S.roster.filter(m => !P.includes(m))].slice(0, 5);
+  const n = P.length, E = P.map(m => SPOTS.map((_, k) => effO(S, m, k))), T = P.map(m => Math.max(...E[P.indexOf(m)])), R = P.map(m => SPOTS.map((_, k) => strain(m, k))), L = P.map((a, i) => P.map((b, j) => i < j && link(S, a, b) ? 1 : 0)), must = (o.must || []).map(i => P.findIndex(m => m.i === i)), rest = S.roster.filter(fit).sort(byO), sets = [];
+  const go = (i, s) => { if (s.length === 5) { if (must.some(x => !s.includes(x))) return; const men = s.map(x => P[x]); let links = 0; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) links += L[s[a]][s[b]]; const c = fitPts(covered(men), links, hogs(men)), b = rest.filter(m => !men.includes(m)).slice(0, 3).map(m => effO(S, m)); sets.push({ s, c, b, top: weigh(s.map(x => T[x]), b) + c }); return; } if (n - i < 5 - s.length) return; go(i + 1, [...s, i]); go(i + 1, s); };
+  go(0, []); sets.sort((a, b) => b.top - a.top); let best = null; for (const { s, c, b, top } of sets) { if (best && !best.bad && top <= best.v) break; for (const q of PERM) { if (o.lock && o.lock.some((id, k) => id && P[s[q[k]]].i !== id)) continue; let bad = 0, far = 0; for (let k = 0; k < 5; k++) { const x = s[q[k]]; bad += R[x][k]; far += away(P[x].p, k) + (S.five[k] === P[x].i ? 0 : .1); } if (best && bad > best.bad) continue; const v = weigh(q.map((x, k) => E[s[x]][k]), b) + c - far * 1e-6; if (!best || bad < best.bad || v > best.v) best = { v, bad, ids: q.map(x => P[s[x]].i) }; } } return best.ids;
+}
+const bestFive = S => pickFive(S);
+/* how far the five on the floor is from the best one, in the team's own number, and who would move. from and to are places in the five, or -1 for the bench */
+function lineup(S) { const best = bestFive(S), now = myQ(S), top = myQ({ ...S, five: best }), all = [...new Set([...S.five, ...best])]; return { best, now, top, gap: strainOf(S, S.five) > strainOf(S, best) ? Math.max(.1, top - now) : Math.max(0, top - now), moves: all.map(i => ({ m: man(S, i), from: S.five.indexOf(i), to: best.indexOf(i) })).filter(x => x.from !== x.to) }; }
+const setBest = S => { const l = lineup(S); S.five = l.best; S.mine = 0; return l; };
+/* why a man stands where he does not belong: none (nobody plays that spot), hurt, yours (you put him there), best (the five is stronger for it), or loose (Best five would fix it) */
+function whyOff(S, k) { const own = S.roster.filter(m => !steps(m, k)); return !own.length ? 'none' : !own.some(fit) ? 'hurt' : lineup(S).gap < .05 ? 'best' : S.mine ? 'yours' : 'loose'; }
 /* what a five does well, against the skills of the men around it: its shape, not its level */
 const shape = men => { const v = {}; for (const k of SK) v[k] = men.reduce((a, m) => a + m[k], 0) / men.length; const mean = SK.reduce((a, k) => a + v[k], 0) / 4; for (const k of SK) v[k] = v[k] - mean; return v; };
 /* what a club does best, off its real five. And what beats it: guard the shooters, shoot over the stoppers, run on the big men, pound the runners */
@@ -285,7 +344,7 @@ function bigNight(S, P, before) {
     const k = B.n++, us = k % 2 === 1, last = k === 9; let m, x;
     if (us) {
       m = pick || mine[r.w(wMine)]; const kind = r.w([2 + m.I / 40, 2 + m.S / 40, P.key[0] === 'P' ? 3 : 1]);
-      const three = pick ? !!wide : last ? B.need() === 3 : r() < .07, made = r() < (plan ? plan.p : B.chance(m, three, last)), n = made ? three ? 3 : 2 : 0; B.s[0] += n; if (plan && plan.id === 'kid' && made) { m.tr = (m.tr || 0) + 1; m.proud = 1; }
+      const three = pick ? !!wide : last ? B.need() === 3 : r() < .07, made = r() < (plan ? plan.p : B.chance(m, three, last)), n = made ? three ? 3 : 2 : 0; B.s[0] += n; if (plan && plan.id === 'kid' && made) m.proud = (m.proud || 0) + 1;
       x = { us, m, made, n, kind: three ? 'three' : ['drive', 'jumper', 'break'][kind], how: made ? 'made' : r() < .3 ? 'stolen' : 'miss' };
     } else {
       m = theirs[r.w(wTh)]; const p = clamp(.5 - (n * .5 + Math.min(4, E.D)) / 45 + (m.o - 84) / 90 + pull(false) + mad, .12, .85), made = r() < p; B.s[1] += made ? 2 : 0;
@@ -298,7 +357,7 @@ function bigNight(S, P, before) {
   };
   return B;
 }
-const nm = m => m.n.replace(/^(\S+) (?=\S+ Jr\.?$)/, '').replace(/^\S+ /, '');
+const nm = m => m.n.replace(/^\S+ /, '');
 let lastSay = '';
 function say(x, r) {
   const a = nm(x.m), b = x.by && nm(x.by), one = l => { const f = l.filter(q => q !== lastSay); lastSay = r.pick(f.length ? f : l); return lastSay.replace('A_', a).replace('B_', b); };
@@ -330,13 +389,13 @@ function closeStretch(S, P, V) {
   const r = rng(S.tag + ':table' + S.stretch), G = V.W + V.L, codes = Object.keys(DATA.clubs), q = codes.map(t => clubQ(S, t)), mean = q.reduce((a, b) => a + b, 0) / q.length;
   codes.forEach((t, k) => { const w = Math.round(clamp(G * (.51 + (q[k] - mean) * .045) + r.n() * 1.7, 1, G - 1)); S.table[t].W += w; S.table[t].L += G - w; });
   /* legs. Starters tire and the bench rests, and a man on tired legs may get hurt */
-  S.news = []; const tr = lvl(S, 'trainer'); S.roster.forEach(m => { if (m.out) return; const on = S.five.includes(m.i); if (m.hurt) { m.hurt--; m.en = Math.min(100, m.en + 34); if (!m.hurt) S.news.push(`${m.n} is healthy again.`); return; } m.en = clamp(m.en + (on ? -TOLL + tr * CARE : 30 + tr * CARE), 10, 100); if (on && r() < hurtRisk(S, m)) { m.hurt = r() < .3 ? 2 : 1; S.news.unshift(`${m.n} is hurt. He is out ${m.hurt === 1 ? 'one stretch' : 'two stretches'}.`); } });
+  S.news = []; const tr = lvl(S, 'trainer'); S.roster.forEach(m => { if (m.out) return; const on = S.five.includes(m.i); if (m.hurt) { m.miss = (m.miss || 0) + 1; m.hurt--; m.en = Math.min(100, m.en + 34); if (!m.hurt) S.news.push(`${m.n} is healthy again.`); return; } m.en = clamp(m.en + (on ? -TOLL + tr * CARE : 30 + tr * CARE), 10, 100); if (on && r() < hurtRisk(S, m)) { m.hurt = r() < .3 ? 2 : 1; S.news.unshift(`${m.n} is hurt. He is out ${m.hurt === 1 ? 'one stretch' : 'two stretches'}.`); } });
   mend(S); S.offers = offers(S);
 }
 /* the chance a starter gets hurt over a stretch */
 const hurtRisk = (S, m) => clamp(.012 + Math.max(0, 60 - m.en) / 190 + (m.y > 11 ? .03 : 0), 0, .3) * (1 - SAFE * lvl(S, 'trainer'));
-/* nobody hurt, gone or away starts */
-function mend(S) { S.five = S.five.map((id, k) => { const m = man(S, id); return m && fit(m) ? id : null; }); S.five.forEach((id, k) => { if (id) return; const b = S.roster.filter(m => fit(m) && !S.five.includes(m.i)).sort((a, c) => c.o - tired(c) - spotOff(c, k) * 6 - (a.o - tired(a) - spotOff(a, k) * 6))[0] || S.roster.find(m => !m.out && !S.five.includes(m.i)); S.five[k] = b.i; }); }
+/* nobody hurt, gone or away starts. The men still standing stay in the five, and in a five you set yourself they stay in their places. If that leaves a man far out of position, the office sets the best five */
+function mend(S) { const lock = S.five.map(id => { const m = man(S, id); return m && fit(m) ? id : null; }), must = lock.filter(Boolean); if (S.five.length === 5 && must.length === 5 && (S.mine || strainOf(S, S.five) <= strainOf(S, bestFive(S)))) return; const all = S.roster.filter(fit).length < 5; let f = all ? bestFive(S) : pickFive(S, { must, lock: S.mine ? lock : null }); if (!all && strainOf(S, f) > strainOf(S, bestFive(S))) { f = bestFive(S); S.mine = 0; } S.five = f; }
 const standings = S => [...Object.keys(S.table).map(t => ({ t, city: DATA.clubs[t].city, name: DATA.clubs[t].name, ...S.table[t], q: clubQ(S, t) })), { me: 1, city: S.club.city, name: S.club.name, W: S.W, L: S.L, q: myQ(S) }].sort((a, b) => b.W - a.W || b.q - a.q);
 
 /* THE OFFICE. Free agents are real men of this season. That their clubs let them go is made up. The good ones sign in the summer. In the season you get who is left */
@@ -351,11 +410,14 @@ const canSign = (S, m, yrs) => !full(S) && m.ask[yrs > 1 ? 1 : 0] <= room(S);
 function sign(S, m, yrs) {
   if (!canSign(S, m, yrs)) return null; const n = join(S, m, m.ask[yrs > 1 ? 1 : 0], yrs > 1 ? 3 : 1); n.fresh = S.year; return slotIn(S, n);
 }
-function slotIn(S, n) { let k = SPOTS.indexOf(n.p), old = man(S, S.five[k]), j = S.five.indexOf(n.i); if (old && old.o < n.o && !n.hurt) { if (j >= 0) S.five[j] = old.i; S.five[k] = n.i; return { k, old }; } return { k: -1 }; }
+/* a new man starts if the team is better for it, and the five sorts itself around him */
+function slotIn(S, n) { if (!fit(n) || S.five.includes(n.i)) return { k: -1 }; const f = pickFive(S, { from: [...five(S), n], must: [n.i] }), a = strainOf(S, f) - strainOf(S, S.five), old = five(S).find(m => !f.includes(m.i)); if (a > 0 || !a && myQ({ ...S, five: f }) <= myQ(S) + .01) return { k: -1 }; S.five = f; return { k: f.indexOf(n.i), old }; }
 /* let a man go. You still owe him two fifths of the deal, out of the bank, and his pay comes off the line */
 const waive$ = m => r5(m.pay * m.yrs * .4);
 function waive(S, id) { const m = man(S, id); if (!m || S.roster.length <= MIN || S.cash < waive$(m)) return false; S.cash -= waive$(m); drop(S, m); mend(S); return true; }
-const drop = (S, m) => { S.roster.splice(S.roster.indexOf(m), 1); delete S.gone[m.i]; };
+const drop = (S, m) => { S.roster.splice(S.roster.indexOf(m), 1); release(S, m); };
+/* he is on the market again, as he is now, not as he came */
+const release = (S, m, t) => { delete S.gone[m.i]; S.lg[m.i] = noted(m); if (t) S.at[m.i] = t; const d = DATA.men.find(q => q.i === m.i); if (d) { for (const k of ['o', 'D', 'P', 'S', 'I', 'pts']) d[k] = m[k]; if (t) d.t = t; } };
 
 /* TRAINING. The gym has so many places a stretch, and that is what you run out of. A kid keeps it for good. A veteran gets a season out of it */
 const slotsOf = S => 1 + S.gym + (lvl(S, 'teacher') > 1 ? 1 : 0), train$ = S => r5(40 * dear(S)), KID = 4, isKid = m => m.y <= KID, gain = m => isKid(m) ? { o: 2, s: 8 } : { o: 2, s: 6 }, TIRE = 10;
@@ -365,8 +427,8 @@ function nextStretch(S) { S.stretch++; openStretch(S); }
 
 /* TRADES. Every club on the phone wants something you can read, and it prices your men by that. A club that is winning pays for men who win now, a club that is
    losing pays for kids and picks, a club that pays too much wants the money off its books, and some just need a center. The same man is worth more in one city than the next.
-   They see what a man is and how long he has been in the league, and they guess at the rest. What really happens to him, you may know better */
-const worth = x => 100 * Math.exp((x - 70) / 9), guess = m => m.o + (m.y < 3 ? 4 : m.y < 5 ? 2 : m.y < 9 ? 0 : m.y < 12 ? -2 : -4) + .35 * (comes(m) - m.o), WANT = { now: 'men who win now', kids: 'kids and picks', wages: 'wages off their books' };
+   They know their own men, so a kid with a high ceiling costs more than he looks. Yours they judge by what everybody can see */
+const worth = x => 100 * Math.exp((x - 70) / 9), guess = m => comes(m), WANT = { now: 'men who win now', kids: 'kids and picks', wages: 'wages off their books' };
 const bargain = m => clamp((market(m.o) - m.pay) * .35 * Math.min(3, m.yrs), -160, 200), DEADLINE = 3, TRADES = 3, tradeOpen = S => S.stretch < DEADLINE && S.phase !== 'over' && (S.moves || 0) < TRADES;
 function value(m, want) { const n = worth(m.o), f = worth(guess(m)), k = want === 'kids' ? (m.y <= 4 ? .1 * n + 1.05 * f : .22 * n + .6 * f) : want === 'now' ? .95 * n + .1 * f : .62 * n + .38 * f; return Math.max(8, (m.p === want ? 1.35 : 1) * k + bargain(m)) * (m.hurt ? .7 : 1); }
 /* a club's own man carries the deal his club gave him */
@@ -402,7 +464,7 @@ function shop(S, id) {
 }
 /* shake on it. Your men go to that club and stay there. They are cool on you for a year */
 function swap(S, t, out, picks, him, got) {
-  if (!tradeOpen(S)) return null; for (const m of out) { S.roster.splice(S.roster.indexOf(m), 1); delete S.gone[m.i]; S.at[m.i] = t; const d = DATA.men.find(q => q.i === m.i); if (d) d.t = t; } for (const p of picks) S.picks.find(q => q.y === p.y && q.t === p.t && q.h === 'me').h = t; for (const p of got || []) S.picks.push({ ...p, h: 'me' });
+  if (!tradeOpen(S)) return null; for (const m of out) { S.roster.splice(S.roster.indexOf(m), 1); release(S, m, t); } for (const p of picks) S.picks.find(q => q.y === p.y && q.t === p.t && q.h === 'me').h = t; for (const p of got || []) S.picks.push({ ...p, h: 'me' });
   let n = null; if (him) { S.gone[him.i] = 1; n = shirt(S, { ...him, t: undefined, f: flair(him), en: him.en || 100, pop: 0, st: 0, with: 1 }); S.roster.push(n); } S.cool[t] = S.year; S.moves = (S.moves || 0) + 1; mend(S); if (n) slotIn(S, n); S.phone = S.phone.filter(p => p.t !== t); return n;
 }
 
@@ -449,34 +511,33 @@ function draft(S, T) {
   D.board = () => D.left.slice(0, 6).map(m => ({ ...m, f: flair(m), en: 100, pop: 0, pay: rookiePay(S, D.at), yrs: ROOKIE_YRS }));
   D.take = m => { const slot = D.slots[D.k++], n = pick(S, m); D.left.splice(D.left.findIndex(q => q.i === m.i), 1); D.picks.push({ t: 'me', m: n, k: D.k, from: slot.t }); return n; }; return D;
 }
-/* how far you bend a real career this year: your training, the minutes you gave him, and a teacher if you have one. A kid keeps it. A veteran mostly does not */
-const bend = (m, S) => isKid(m) ? (m.tr || 0) * .75 + ((m.st || 0) >= 3 ? 1.7 : m.st === 2 ? .7 : m.st ? 0 : -1) + (S ? lvl(S, 'teacher') * .8 : 0) : (m.tr || 0) * .35 + ((m.st || 0) >= 3 ? .4 : 0);
-/* what next year holds for each of yours. Real life first, then the bend, and most of last year's bend stays with him */
-function ahead(S) { const W = world(S.seed); W.grow(S.year + 2); return S.roster.map(m => { const base = W.get(m.i), y = S.year + 1, row = W.row(base, y), later = !row && Array.from({ length: 4 }, (_, k) => W.row(base, y + 1 + k)).some(Boolean), bd = (S.rookies || []).includes(m.i) ? 0 : clamp(Math.round((m.bd || 0) * .75 + bend(m, S)), -2, 7); return { m, row, later, bd, o: row ? clamp(row.o + bd, 56, 97) : 0 }; }); }
-/* WHOSE DEAL IS UP. He asks by what he will be next year. A man who started for you takes a little less, and a man who grew up here takes a lot less. Keep him, one year or three, or let him walk */
+/* a summer for your own: minutes, the gym, the staff, time on the table, and a little luck. Seeded, so it can be looked at before the year turns. why: the biggest reason, in a few words */
+function inputs(S, m) { const kid = isKid(m); return { k: at_(MINUTES, m.st || 0) * (1 + TEACH * lvl(S, 'teacher')) * Math.max(.4, 1 - MISSED * (m.miss || 0)), d: 1 - LEGS * lvl(S, 'trainer'), x: kid ? (m.proud || 0) * PROUD : 0, off: kid ? 0 : (m.tr || 0) * gain(m).o }; }
+function ahead(S) { const W = world(S.seed), y = S.year + 1; return S.roster.map(m => { const w = W.get(m.i), later = !w.r[y] && y < lastOf(w); if ((S.rookies || []).includes(m.i)) return { m, row: 1, o: m.o, d: 0, why: 'Your rookie' }; const q = inputs(S, m), g = grow(m, m.pt, q, m.out ? 0 : rng(S.tag + ':grow' + m.i).n() * LUCK), o = m.out ? m.o : Math.round(g.o), gone = !later && leaves(S, m.i, o, m.y, y); return { m, row: later || gone ? 0 : 1, later, o, d: o - m.o, why: because(S, m, g, q, o - m.o), real: (w.r[y] || {}).o || 0 }; }); }
+function because(S, m, g, q, d) { const st = m.st || 0, l = d > 0 ? [[g.luck, 'It clicked this summer'], [g.up * (st > 2 ? .9 : .5), st ? `Started ${st} of ${GAMES.length} stretches` : 'Learned from the bench'], [lvl(S, 'teacher') && isKid(m) ? g.up * .25 * lvl(S, 'teacher') : 0, S.staff.teacher ? `${S.staff.teacher.n.split(' ')[0]} taught him well` : ''], [(m.proud || 0) * PROUD, 'Hit a big shot and grew']] : [[-g.luck, 'A bad summer'], [g.down, 'Lost a step'], [q.off, 'His training wore off'], [g.up < 0 ? -g.up : 0, 'Came back to earth'], [m.y < PRIME && !st && m.pt - m.o > 3 ? 2.2 : 0, 'Sat too much'], [m.miss ? m.miss * 1.2 : 0, 'Hurt too long']]; if (!d) return m.y >= PRIME ? 'Held on' : m.pt - m.o < 2 ? 'This is what he is' : 'Stood still'; return l.sort((a, b) => b[0] - a[0])[0][1]; }
+/* WHOSE DEAL IS UP. He asks by what he is and what people think he could be. A man who started for you takes a little less, and a man who grew up here takes a lot less. Keep him, one year or three, or let him walk */
 const HOMER = .72, loyal = m => m.home ? HOMER : (m.st || 0) >= 3 ? .93 : 1;
-function dealsUp(S) { const next = { ...S, n: S.n + 1 }; return ahead(S).filter(a => a.m.yrs <= 1 && a.row && !(S.rookies || []).includes(a.m.i)).map(a => { const q = { ...a.m, o: a.o, y: a.m.y + 1, c: a.m.c.slice(1) }, k = loyal(a.m); return { ...a, ask: [ask(next, q, 1, k), ask(next, q, 3, k)] }; }).sort((a, b) => b.o - a.o); }
-const nextLine = S => lineOf({ ...S, n: S.n + 1 }), nextPay = S => { const up = dealsUp(S), A = ahead(S); return A.reduce((t, a) => { const u = up.find(q => q.m === a.m), k = (S.keep || {})[a.m.i]; return t + (u ? k ? u.ask[k > 1 ? 1 : 0] : 0 : a.row && (a.m.yrs > 1 || (S.rookies || []).includes(a.m.i)) ? a.m.pay : 0); }, 0); };
-const bestFive = S => { const out = [], left = S.roster.filter(fit).map(m => m); while (left.length < 5) left.push(S.roster.find(m => !m.out && !left.includes(m))); for (const k of [4, 0, 2, 1, 3]) { const m = left.sort((a, b) => b.o - tired(b) - spotOff(b, k) * 9 - (a.o - tired(a) - spotOff(a, k) * 9))[0]; out[k] = m.i; left.splice(left.indexOf(m), 1); } return out; };
+function dealsUp(S) { const next = { ...S, n: S.n + 1 }; return ahead(S).filter(a => a.m.yrs <= 1 && a.row && !(S.rookies || []).includes(a.m.i)).map(a => { const q = a.m, k = loyal(a.m); return { ...a, ask: [ask(next, q, 1, k), ask(next, q, 3, k)] }; }).sort((a, b) => b.m.o - a.m.o); }
+const nextLine = S => lineOf({ ...S, n: S.n + 1 }), nextPay = S => { const up = dealsUp(S); return S.roster.reduce((t, m) => { const u = up.find(q => q.m === m), k = (S.keep || {})[m.i]; return t + (u ? k ? u.ask[k > 1 ? 1 : 0] : 0 : m.yrs > 1 || (S.rookies || []).includes(m.i) ? m.pay : 0); }, 0); };   // who retires is not known until the summer
 /* he is yours: off everyone else's list, and in one of your shirts */
 function pick(S, m) { S.gone[m.i] = 1; delete S.at[m.i]; const n = shirt(S, { ...m, with: 0, home: 1 }); S.roster.push(n); S.rookie = n; (S.rookies = S.rookies || []).push(n.i); return n; }
 /* THE SUMMER: a year goes by. Deals run down, the men you did not keep walk, and if you are short of men some come to camp */
 function nextSeason(S) {
-  const A = ahead(S), up = dealsUp(S), keep = S.keep || {}, rk = S.rookies || []; S.year++; S.n++; S.tag = S.seed + ':' + S.year; load(S); const stay = [];
-  for (const { m, row, later, bd, o } of A) { const u = up.find(q => q.m === m), k = keep[m.i], yrs = rk.includes(m.i) ? m.yrs : m.yrs - 1; if (!row && !(later && yrs > 0) || u && !k) { if (row) delete S.gone[m.i]; delete S.at[m.i]; continue; } const d = u ? { pay: u.ask[k > 1 ? 1 : 0], yrs: k > 1 ? 3 : 1 } : { pay: m.pay, yrs }, z = { en: 100, pop: 0, st: 0, tr: 0, tr1: 0, hurt: 0, proud: 0, with: (m.with || 0) + 1, ...d }; if (!row) { stay.push({ ...m, ...z, out: 1, bd: 0 }); continue; } const f = DATA.men.find(q => q.i === m.i) || m, n = { ...m, ...row, t: undefined, o, c: f.c, y: f.y, bd, out: 0, ...z }; for (const s of SK) n[s] = clamp(row[s] + bd * 2, 40, 99); n.f = flair(n); stay.push(n); }
+  const A = ahead(S), up = dealsUp(S), keep = S.keep || {}, rk = S.rookies || []; for (const { m, o, row, later } of A) { S.lg[m.i] = row || later ? moved(noted(m), o) : 0; if (S.lg[m.i] && m.y + 1 >= PRIME) S.lg[m.i][1] = o; } summerFor(S, new Set(S.roster.map(m => m.i))); S.year++; S.n++; S.tag = S.seed + ':' + S.year; load(S); const stay = [];
+  for (const { m, row, later } of A) { const u = up.find(q => q.m === m), k = keep[m.i], yrs = rk.includes(m.i) ? m.yrs : m.yrs - 1; if (!row && !(later && yrs > 0) || u && !k) { delete S.gone[m.i]; delete S.at[m.i]; continue; } const d = u ? { pay: u.ask[k > 1 ? 1 : 0], yrs: k > 1 ? 3 : 1 } : { pay: m.pay, yrs }, z = { en: 100, pop: 0, st: 0, tr: 0, tr1: 0, hurt: 0, miss: 0, proud: 0, with: (m.with || 0) + 1, was: m.o, ...d }; if (!row) { stay.push({ ...m, ...z, out: 1 }); continue; } const f = DATA.men.find(q => q.i === m.i) || m, n = { ...m, ...f, t: undefined, no: m.no, out: 0, ...z }; n.f = flair(n); stay.push(n); }
   S.roster = stay; S.tickets = Math.round((60 + Math.min(20000, S.fans) * .012) * dear(S)); const owed = Math.min(S.debt, S.tickets); S.debt -= owed; S.paidBack = owed; S.cash = Math.max(S.cash + S.tickets - owed, FLOOR$);
   S.roster.sort(byO); while (S.roster.length > MOST) { const m = S.roster.pop(); delete S.gone[m.i]; }
   S.camp = []; const r = rng(S.tag + ':camp'), ok = () => S.roster.filter(m => !m.out); for (const p of SPOTS) while (ok().filter(m => m.p === p).length < 1 || p === 'C' && ok().length < 8) { const l = DATA.men.filter(m => !S.gone[m.i] && m.o <= 70 && m.o >= 60 && (ok().some(q => q.p === p) || m.p === p)), m = r.pick(l.length ? l : DATA.men.filter(q => !S.gone[q.i] && q.o < 78)); if (S.roster.length >= MOST) { const w = S.roster.slice().reverse().find(q => ok().filter(z => z.p === q.p).length > 1); drop(S, w); } S.gone[m.i] = 1; S.camp.push(m.n); S.roster.push(shirt(S, { ...m, f: flair(m), en: 100, pop: 0, with: 1, pay: r5(50 * dear(S)), yrs: 1 })); }
   /* three years on the job and somebody on your staff gets better */
   S.grew = []; for (const k in S.staff) { const w = S.staff[k]; if (w && ++w.with % GROW === 0 && w.lv < (k === 'scouts' ? 2 : 3)) { w.lv++; S.grew.push(w.n); if (k === 'scouts') S.scout = w.lv; } }
   for (const t in S.cool) if (S.cool[t] < S.year - 1) delete S.cool[t]; S.picks = S.picks.filter(p => p.y > S.year); if (!S.picks.some(p => p.t === 'me' && p.y === S.year + 2)) S.picks.push({ y: S.year + 2, t: 'me', h: 'me' });
-  Object.assign(S, { five: bestFive(S), W: 0, L: 0, stretch: 0, hist: [], big: [], last: null, rookie: null, rookies: [], keep: {}, extra: 0, promise: null, news: [], moves: 0, hired: 0, po: null, table: {}, tip: null, lastE: null }); for (const t in DATA.clubs) S.table[t] = { W: 0, L: 0 }; for (const t in S.rival) if (!DATA.clubs[t]) delete S.rival[t]; S.phase = 'plan'; openStretch(S); S.offers = offers(S);
+  Object.assign(S, { five: bestFive(S), mine: 0, W: 0, L: 0, stretch: 0, hist: [], big: [], last: null, rookie: null, rookies: [], keep: {}, extra: 0, promise: null, news: [], moves: 0, hired: 0, po: null, table: {}, tip: null, lastE: null }); for (const t in DATA.clubs) S.table[t] = { W: 0, L: 0 }; for (const t in S.rival) if (!DATA.clubs[t]) delete S.rival[t]; S.phase = 'plan'; openStretch(S); S.offers = offers(S);
 }
 /* the season goes in the record. After ten of them the Decade Score is struck, and nothing later can move it */
 function closeSeason(S) { keepPromise(S); const po = S.po, sc = seasonScore(S, po), title = !!po.champ.me; if (title) S.titles++; if (po.made) S.banners++; S.years.push({ y: S.year, W: S.W, L: S.L, all: sc.all, rank: po.rank, made: po.made, title, won: po.rounds.filter(x => x.won).length }); if (S.years.length === YEARS) { const t = S.years.filter(y => y.title).length; S.decade = { score: S.years.reduce((a, y) => a + y.all, 0) + t * TITLE, titles: t, W: S.years.reduce((a, y) => a + y.W, 0), L: S.years.reduce((a, y) => a + y.L, 0), made: S.years.filter(y => y.made).length, from: S.years[0].y, to: S.year, fans: S.fans, best: S.years.slice().sort((a, b) => b.all - a.all)[0] }; } return sc; }
 const TITLE = 500;
 const seasonScore = (S, po) => { const w = S.W * 10, v = Math.round(S.hist.reduce((a, h) => a + h.avg, 0) / S.hist.length * 20), f = Math.round(Math.min(40000, S.fans) / 100), p = po.rounds.length * 60 + po.rounds.filter(x => x.won).length * 60; return { w, v, f, p, all: w + v + f + p }; };
 
-root.SIM = { STALE, MIN, YOUNG, GROW, CARE, SAFE, SEES, BROKEN, MOST, SAVE, lift, KEEP, START, XSPOT, KIND, topSkill, openExpansion, three, takeOne, xdeal, autoOf, autoDraft, pick, wages, dear, load, era, ERAS, FIRST, LAST, cut, ahead, dealsUp, loyal, HOMER, nextLine, nextPay, nextSeason, closeSeason, bestFive, TITLE, world, CITY, DRILLS, FLOOR$, YEARS, bend, DATA, FOCUS, STYLE, METERS, SPOTS, GRADE, MULT, GAMES, WHEN, CLUBS, CHOICES, WRITERS, GYM, GYM$, SEATS, SEAT$, TIX, rng, clamp, spotOff, shirt, newRun, man, five, bench, benchQ, clubMen, clubQ, myQ, practice, edge, nights, bigNight, verdict, closeStretch, standings, sign, canSign, full, waive, waive$, train, train$, gain, isKid, KID, TIRE, upgrade, nextStretch, openPost, tweaks, playTwo, endSeries, donePost, autoTweak, playoffs, RIDE_EN, DEEP_EN, draft, GIFT, rookiePay, seasonScore, nm, byO,
+root.SIM = { summerFor, pot, pub, grow, outlook, nearEnd, endOdds, realPeak, inputs, EYE, WIDE, PRIME, SHARE, AGE, LUCK, END, OFF, steps, offPts, strain, strainOf, pickFive, lineup, setBest, whyOff, lineIf, wageRows, effO, STALE, MIN, YOUNG, GROW, CARE, SAFE, BROKEN, MOST, SAVE, lift, KEEP, START, XSPOT, KIND, topSkill, openExpansion, three, takeOne, xdeal, autoOf, autoDraft, pick, wages, dear, load, era, ERAS, FIRST, LAST, cut, ahead, dealsUp, loyal, HOMER, nextLine, nextPay, nextSeason, closeSeason, bestFive, TITLE, world, CITY, DRILLS, FLOOR$, YEARS, DATA, FOCUS, STYLE, METERS, SPOTS, GRADE, MULT, GAMES, WHEN, CLUBS, CHOICES, WRITERS, GYM, GYM$, SEATS, SEAT$, TIX, rng, clamp, spotOff, shirt, newRun, man, five, bench, benchQ, clubMen, clubQ, myQ, practice, edge, nights, bigNight, verdict, closeStretch, standings, sign, canSign, full, waive, waive$, train, train$, gain, isKid, KID, TIRE, upgrade, nextStretch, openPost, tweaks, playTwo, endSeries, donePost, autoTweak, playoffs, RIDE_EN, DEEP_EN, draft, GIFT, rookiePay, seasonScore, nm, byO,
   lineOf, payroll, room, tax, TAX, market, ask, HEADS, JOBS, STAFF$, staffPay, upkeep, UPKEEP, lvl, hirable, hire, fire, fit, hurtRisk, chem, ROLE, ROLE_AT, LINKS, knownFor, BEATS, versus, UPSIDE, DOWNSIDE, shape, suits, homeStyle, gradeOf, knows, WANT, tradeOpen, DEADLINE, TRADES, value, guess, comes, myPicks, pickWorth, slotGuess, theirs, prices, shop, swap, promises, promiseAt, kidStarts, keepPromise, mend, quality };
 })(typeof window !== 'undefined' ? window : globalThis);
