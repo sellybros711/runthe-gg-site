@@ -10425,7 +10425,7 @@ var AIM_ASIDE = 1.05, AIM_ARM = 110, AIM_DEAD = 18, AIM_FULL = 220, AIM_WIDE = 1
 function camOrbit(P, da, dt){ var W = window.RTT_PUTT_CAM.wrap, c = P.cv || (P.cv = { yaw:P.aimAng, tilt:0 }); c.yaw = W(c.yaw + da); c.tilt = clamp(c.tilt + dt, -0.12, 0.5); P.aimAng = c.yaw; P.lookT = performance.now(); }
 function camLook(P, X, Y, id){ var I = P.ci; if (!I) return; P.pow = 0; if (I.mode === 'pull') P.aimAng = I.aim0; I.mode = CAMT.m === 'b' && !P.overview ? 'look' : ''; I.id = id; I.x = X; I.y = Y; }
 function camDown(P, X, Y, id){ var d = S.dpr, room = (window.innerHeight - S.cv.getBoundingClientRect().top) * d - Y - 14 * d; P.pow = 0; P.pull = null;
-  P.ci = { id:id, x0:X, y0:Y, x:X, y:Y, vx:0, vy:0, mode:'', aim0:P.aimAng, yaw0:P.v3.pc.yaw, want:P.aimAng, full:clamp(room, 130 * d, AIM_FULL * d), hist:[], sx:X, sy:Y, st:performance.now(), fine:false }; }
+  P.ci = { id:id, x0:X, y0:Y, x:X, y:Y, vx:0, vy:0, mode:'', aim0:P.aimAng, yaw0:window.RTT_PUTT_CAM.facing(P), want:P.aimAng, full:clamp(room, 130 * d, AIM_FULL * d), hist:[], sx:X, sy:Y, st:performance.now(), fine:false }; }
 function camMove(P, X, Y){ var I = P.ci, d = S.dpr; if (!I) return; var dx = X - I.x0, dy = Y - I.y0, L = Math.hypot(dx, dy), mx = X - I.x, my = Y - I.y, now = performance.now(), b = CAMT.m === 'b'; I.x = X; I.y = Y;
   if (I.mode === 'look'){ camOrbit(P, -mx / d * LOOK_RAD, my / d * 0.004); return; }
   if (!I.mode){ if (L < 12 * d) return; I.mode = 'pull'; I.vx = dx; I.vy = dy; mx = my = 0; }

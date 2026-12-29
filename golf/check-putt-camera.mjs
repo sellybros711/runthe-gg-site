@@ -9,6 +9,7 @@
  *  - with nothing in the address a hole is drawn from behind the ball, and none of the testing switches show;
  *  - a hole is played start to finish with a real pull at three screens, guest and signed in, and the strokes, the lives, the
  *    View button, the dial, Face the cup, the Reset button and the result all answer;
+ *  - the camera is round to face the hole in the times PAN sets (cam3d.js), and a pull never waits for it (--pans prints them);
  *  - the putt it strikes is the one the simulation gives: a camera never moves a ball;
  *  - no WebGL, a context lost in the middle of a hole, and a device that cannot keep up each end in the Classic camera,
  *    with the ball and the strokes where they were and nothing thrown;
@@ -68,6 +69,26 @@ for (const [vw, vh, who] of [[390, 844, 'guest'], [390, 844, 'signed in'], [1440
   for (let i = 1; i < rt.length; i++){ await pg.evaluate(([a, ft, t]) => { const P = RTT_PUTT._state().play; P.clock0 = performance.now() * 1.45 / 1000 - t; RTT_PUTT._putt(a, ft); }, rt[i]); await settle(pg); }
   await pg.waitForSelector('.pt-pop, .pp-sheet', { timeout:20000 }); await pg.waitForTimeout(500); const card = await pg.evaluate(() => (document.querySelector('.pt-pop') || document.querySelector('.pp-sheet')).innerText.replace(/\s+/g, ' ').slice(0, 120)); claim(/hole in one|eagle|birdie|par|under|sign|star/i.test(card), tag + 'the result comes up (' + card.slice(0, 60) + ')'); await shot(pg, `result-${vw}-${who.replace(' ', '-')}`);
   claim(await pg.evaluate(h => { const e = document.querySelector('.pp-hearts'); return !e || e.innerHTML === h; }, lives0), tag + 'a won hole costs no life'); claim(!pg.errs.length, tag + 'nothing thrown' + (pg.errs.length ? ': ' + pg.errs.slice(0, 3).join(' | ') : '')); await pg.context().close(); }
+
+console.log('\n2b. the camera gets round to face the hole at once');
+/* Every pan is worked with a clock of its own, 60 frames a second, so a slow runner cannot change the answer. The times are from the
+   frame the ball stops (or the hole opens, or the button is pressed) until the view is within a degree of its mark and stays. */
+{ const pg = await page(W, Hh); await signIn(pg, 'cam9', 5); await pg.evaluate(() => { openPutt(); RTT_PUTT._level(5); }); await ready(pg); await pg.waitForTimeout(1500);
+  const m = await pg.evaluate(() => { const K = RTT_PUTT_CAM, S = RTT_PUTT._state(), V = S.play.v3, C = S.play.C, step = 1000 / 60, out = {}, was = S.play.cam3;
+    const rig = () => { const P = { strokes:1, aimAng:0, v3:V }; let now = 5e6; const o = { P, q:{ P, mode:'b', W:S.cv.width, H:S.cv.height, ball:C.tee.slice(), gz:0, bz:0, cup:C.cup, shot:null, el:0, view:1, aim2:1, look:false, cv:null, state:'aim', aim:-Math.PI / 2, held:false, drag:false, pow:0, overview:false }, go(ms){ for (let t = 0; t < ms; t += step){ now += step; o.q.now = now; P.aimAng = o.q.aim; K.drive(V, o.q); } },
+      time(mark){ const log = []; for (let i = 0; i < 480; i++){ o.go(step / 2); log.push(P.cam3); log[i] = [P.cam3.yaw, P.cam3.back, P.cam3.x, P.cam3.y]; } const e = log[479]; if (Math.abs(K.wrap(e[0] - mark)) > 0.0175) return 1e9; let n = 480; while (n > 0 && Math.abs(log[n - 1][0] - e[0]) < 0.0175 && Math.abs(log[n - 1][1] - e[1]) < 0.15 && Math.hypot(log[n - 1][2] - e[2], log[n - 1][3] - e[3]) < 0.15) n--; o.log = log; return Math.round((n + 1) * step); } }; return o; };
+    for (const d of [15, 45, 90, 135, 180]){ const r = rig(), a = -Math.PI / 2 + d / 57.29578; r.go(3000); r.q.state = 'cheer'; r.go(100); r.q.state = 'aim'; r.q.aim = a; out['turn ' + d] = r.time(a); if (d === 180){ let jump = 0; for (let i = 1; i < r.log.length; i++) jump = Math.max(jump, Math.abs(r.log[i][0] - r.log[i - 1][0]) * 57.3); out.jump = Math.round(jump); } }
+    { const r = rig(); r.go(3000); r.q.state = 'cheer'; r.q.ball = [C.tee[0], C.tee[1] - 25]; r.go(3000); r.q.state = 'aim'; r.q.ball = C.tee.slice(); out['back after water, 25 ft'] = r.time(-Math.PI / 2); }
+    { const r = rig(); r.go(3000); r.q.cv = { yaw:-Math.PI / 2 + 2, tilt:0 }; r.go(4000); r.q.cv = null; out['Face the cup, 115 degrees'] = r.time(-Math.PI / 2); }
+    { const r = rig(); r.P.strokes = 0; r.q.now = 5e6; out['a hole opens'] = r.time(-Math.PI / 2); }
+    { const r = rig(); r.go(3000); r.q.overview = true; r.go(4000); r.q.overview = false; out['out of View'] = r.time(-Math.PI / 2); }
+    S.play.cam3 = was; return out; });
+  if (process.argv.includes('--pans')) console.log(JSON.stringify(m, null, 1));
+  const lim = { 'turn 15':250, 'turn 45':250, 'turn 90':280, 'turn 135':330, 'turn 180':370, 'back after water, 25 ft':280, 'Face the cup, 115 degrees':330, 'a hole opens':850, 'out of View':500 }; for (const k in lim) claim(m[k] <= lim[k], `${k}: ${m[k]} ms (at most ${lim[k]})`); claim(m.jump <= 30, `half a circle is a turn and not a cut: at most ${m.jump} degrees in a frame`);
+  // a thumb down while the camera is still going round: the pull is aimed where the camera is going, and the camera gets there
+  await pg.waitForTimeout(1500); await rest(pg); const p = await pg.evaluate(async () => { const P = RTT_PUTT._state().play, cv = RTT_PUTT._state().cv, K = RTT_PUTT_CAM, fr = () => new Promise(r => requestAnimationFrame(r)), r = cv.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height * 0.5, ev = (t, dy) => (t === 'pointermove' ? window : cv).dispatchEvent(new PointerEvent(t, { pointerId:1, pointerType:'touch', isPrimary:true, bubbles:true, clientX:x, clientY:y + dy, buttons:1 })), aim = P.aimAng;
+    P.cam3.yaw += 2.5; await fr(); await fr(); const mid = !!P.cam3.pan; ev('pointerdown', 0); ev('pointermove', 30); ev('pointermove', 120); const at = performance.now(); while (performance.now() - at < 1500) await fr(); const o = { mid, pow:P.pow, aim:Math.abs(K.wrap(P.aimAng - aim)) * 57.3, cam:Math.abs(K.wrap(P.v3.pc.yaw - aim)) * 57.3 }; ev('pointerup', 120); await fr(); o.struck = P.strokes; return o; });
+  claim(p.mid && p.pow > 0.1 && p.aim < 1 && p.cam < 1 && p.struck === 1, `a pull begun while it turns is not held up, aims at the hole and is struck (${JSON.stringify(p)})`); claim(!pg.errs.length, 'and nothing thrown' + (pg.errs.length ? ': ' + pg.errs[0] : '')); await pg.context().close(); }
 
 console.log('\n3. keys on a computer, and Reset');
 { const pg = await page(1440, 900); await signIn(pg, 'cam3', 3); await pg.evaluate(() => { openPutt(); RTT_PUTT._level(3); }); await ready(pg); await pg.waitForTimeout(2500); const y0 = await pg.evaluate(() => RTT_PUTT._state().play.v3.pc.yaw); for (let i = 0; i < 6; i++) await pg.keyboard.press('ArrowRight'); for (let i = 0; i < 20; i++) await pg.keyboard.press('ArrowUp'); await pg.waitForTimeout(1200);
