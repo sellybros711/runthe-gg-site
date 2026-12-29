@@ -1,3 +1,3 @@
 /* what the first eight are worth by themselves as the years go by, with nobody signed: node tools/eight.js [years...] */
-globalThis.window = globalThis; require('../data.js'); require('../drills.js'); require('../sim.js'); const X = SIM;
+globalThis.window = globalThis; require('../data.js'); require('../drills.js'); require('../looks-data.js'); require('../looks.js'); require('../game.js'); require('../sim.js'); const X = SIM;
 for (const y of (process.argv.slice(2).map(Number).length ? process.argv.slice(2).map(Number) : [1974, 1995, 2019])) for (const how of ['auto', 'now', 'kid']) { const T = [0, 0, 0, 0, 0, 0, 0, 0], N = 200; for (let n = 0; n < N; n++) { const S = X.autoDraft(X.newRun('b' + n, 0, y), how); for (let k = 0; k < 8; k++) { const o = S.roster.map(m => m.c[k] || 55).sort((a, b) => b - a); T[k] += (o[0] + o[1] + o[2] + o[3] + o[4]) / 5 / N; } } console.log(y, how.padEnd(4), 'best five, year 1 to 8:', T.map(v => v.toFixed(1)).join(' ')); }

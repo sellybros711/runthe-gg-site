@@ -30,6 +30,19 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
   plus that, and nothing else. No meters, no per stretch targets, no grades.
 - **Every point of a margin has a name.** `nights()` adds up the men, each system, what they run and the bounces. The verdict
   and the calendar say it. A new effect on a game goes in that sum or it does not go in.
+- **Every game is played by one set of odds.** `trip()` in `game.js` plays every trip of every game the club is in: the calendar, a series, the
+  night you watch. `sim.js` hands it one number, points a night, and it only spends that. Who shoots, who is fouled and who makes his free throws moves points
+  between men and minutes and never adds any. Never decide a result in `night.js`, `flow.js` or the booth. After a change to a shot, a set or a foul run `node tools/games.js`:
+  simmed, close and watched have to agree, 12 points of edge in has to be about 12 out, and the year has to look like the year (`YEARS`).
+- **How well a team runs something is asked in one place**, `SIM.runs(S, team, key)`, 0 to 1 (`SIM.runsAll` for all of it at once). The odds, how sharp a set looks and what the booth says all come from it.
+- **Late fouls, timeouts and who is on the floor are rules, not theater.** They live in `game.js`: the bonus, five fouls and he sits, six and he is out, who gets fouled on purpose, when to hold the ball, two for one.
+- **`night.js` makes it look like basketball and changes nothing.** A new set is a script in `RUN` with a place for all five men (`SPOT`). A new shot is an entry in `SHOT` and `GETS`, poses in `rig.js`,
+  a clip in `motion.js`, and a way to finish. Then add it to `NIGHT` in `tools/jitter.mjs`. Nobody is ever set down somewhere: he walks, also on and off the bench.
+- **The floor is a true one**, 94 by 50 feet at `FT`, and both corners of the arc have room for a man. The camera shows the whole end being attacked at 390 and 375 wide. `tools/spacing.mjs` holds it.
+- **The booth never makes a number up.** Every line is in `booth.js`, ours, with slots that the game fills. It names no level and no points a night: it talks basketball. What a system is called up there is `CALLED`.
+  Two people a run, out of ten. No real broadcaster, no real catchphrase. A line stays up long enough to read, and at higher speed there are fewer lines, not faster ones.
+- **The bench is asked, never made to play.** `B.ask()` says when: one timeout, and at most two questions at the end (who takes it, or foul or not). The odds on a foul question are the game played out from there many times.
+- **A deciding night is watched**: the first game somebody can win the series in, and the last game there can be (`SIM.watched`). The score goes in the book the moment it is over.
 - **All training is drills.** `work()` feeds the one growth model. No second way to train a man.
 - **Practice has no timed input.** Watch it, speed it up or skip it. A man on fire earns more by himself.
 - **A combo nobody has found is never named, in the preview or anywhere.** The clue is all a player gets, and what nearly clicked.
@@ -54,7 +67,7 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
   the same for a coach or a fan.
 - **A playoff crowd comes in the host's color** (`KITS.crowd`, the last argument of `COURT.arena`). Any other night it is mixed.
 - **Files own one thing.** Rules: `sim.js`, `flow.js`, `ui.js`. The library: `drills.js`. The schedule, the report, the game
-  plan and the book: `board.js`. What they wear: `kits.js`. Motion and drawing: `rig.js`,
+  plan and the book: `board.js`. What they wear: `kits.js`. The odds of every trip: `game.js`. Who goes where on the big night: `night.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
   `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
   after `data.js` changes, because ids rely on the order of men in `data.js`.
@@ -63,10 +76,16 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
 
 ```
 node tools/check-looks.mjs     every man resolves, values in range
+node tools/games.js            the games simmed and watched, side by side: points, fouls, shots, sets, late fouls, and a point of edge
+node tools/spacing.mjs <url>   room to play in: three men in 8 feet, both corners filled, and every spot on the floor and on the screen (run it at 390x844 and 375x667)
+node tools/booth.mjs <url>     twenty nights of the booth: how many lines, repeats, time to read, and every line set in the strip with the longest names
+node tools/decider.mjs <url>    a finals game seven by touch at both sizes, left in the middle and come back to
+node tools/court-sheet.mjs <url> <out.png>   a picture of every shot, every set, the line, the questions and a title
+node tools/film.mjs <out.webm> <seconds> court|playoff <url>   the last four minutes of a close night, or a game seven and a title
 node tools/kits.mjs            what every two clubs of every year wear against each other: far apart, clear of the floor, numbers that read. Prints the closest pair
 node tools/number.mjs <url>    the number turns, leans and narrows with the shirt in every pose, all eight ways round, and no trim runs into it
 node tools/play.js             a scripted run by touch, ten seasons into season 11
-node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it and the big night
+node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it, and a night with every shot, set and whistle in it, and the name over the ball
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
 node tools/best-five.js        the Best five button against every five there is, and nobody left out of position
 node tools/audit.js            bots: how the roster is run and how the gym is run, apart. Titles, Decade Score, drills, combos, and the systems switched off

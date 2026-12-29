@@ -16,12 +16,18 @@ const CLIP = {
   shot: [['gather', .12, .05], ['rise', .11, 0], ['release', .06, .12], ['follow', .08, .14], ['land', .07, .08], ['idle', .16, 0]],
   layup: [['plant', .06, .05], ['layupA', .09, .03], ['layup', .08, .08], ['layupB', .07, .12], ['land', .07, .09], ['idle', .14, 0]],
   dunk: [['load', .07, .07], ['cock', .1, .1], ['dunk', .06, .04], ['hang', .05, .1], ['hangB', .1, .1], ['hang', .09, .04], ['land', .1, .12], ['idle', .16, 0]],
+  finger: [['plant', .06, .05], ['fingerA', .09, .03], ['finger', .08, .08], ['fingerB', .07, .12], ['land', .07, .09], ['idle', .14, 0]], reverse: [['plant', .06, .05], ['revA', .09, .03], ['rev', .08, .08], ['revB', .07, .12], ['land', .07, .09], ['idle', .14, 0]],
+  dunkT: [['load', .07, .07], ['cockT', .1, .1], ['dunkT', .06, .04], ['hang', .05, .1], ['hangB', .1, .1], ['hang', .09, .04], ['land', .1, .12], ['idle', .16, 0]], mill: [['load', .07, .04], ['millA', .06, 0], ['millB', .06, 0], ['cock', .06, .05], ['dunk', .06, .04], ['hang', .05, .1], ['hangB', .1, .1], ['hang', .09, .04], ['land', .1, .12], ['idle', .16, 0]],
+  oop: [['load', .08, .08], ['oopA', .14, .18], ['cockT', .08, .02], ['dunkT', .06, .04], ['hang', .05, .1], ['hangB', .1, .08], ['land', .1, .12], ['idle', .16, 0]], tip: [['crouch', .08, .05], ['oopA', .1, .07], ['tip', .07, .14], ['land', .08, .08], ['idle', .14, 0]],
+  floater: [['plant', .06, .05], ['layupA', .09, .03], ['floatA', .07, .04], ['floatB', .06, .14], ['land', .08, .08], ['idle', .14, 0]], hook: [['gather', .1, .05], ['hookA', .1, .02], ['hookB', .11, .03], ['hookC', .08, .14], ['land', .09, .08], ['idle', .14, 0]],
+  fade: [['gather', .12, .05], ['fadeA', .11, 0], ['fadeB', .06, .16], ['land', .14, .1], ['idle', .16, 0]], cross: [['crossR', .12, .03], ['crossM', .1, 0], ['crossL', .1, .06]], crossB: [['crossR', .12, .03], ['crossM', .1, 0], ['crossL', .1, .02], ['crossM', .1, 0], ['crossR', .1, .04]],
+  fall: [['slip', .16, .06], ['down', .18, .7], ['crouch', .28, .06], ['defA', .16, 0]], hit: [['hit', .07, .18], ['land', .1, .1], ['idle', .18, 0]], scoop: [['scoop', .1, .04], ['chest', .14, .02]], low: [['reach', .07, .16], ['idle', .18, 0]],
   block: [['crouch', .08, .05], ['block', .1, .06], ['swat', .06, .16], ['land', .08, .09], ['idle', .14, 0]], contest: [['crouch', .07, .03], ['contest', .1, .22], ['land', .08, .06], ['defA', .1, 0]],
   board: [['crouch', .08, .05], ['jumpup', .1, .1], ['grab', .06, .16], ['rip', .09, .16]], steal: [['reach', .08, .16], ['defA', .14, 0]],
   land: [['land', .04, .07], ['idle', .12, 0]], pump: [['pumpA', .1, .1], ['pump', .08, .34], ['idle', .16, 0]], flex: [['flex', .12, .5], ['idle', .18, 0]], woe: [['woe', .16, .6], ['idle', .2, 0]], slap: [['slap', .1, .1], ['defA', .1, 0]], hop: [['crouch', .05, .02], ['cheerB', .06, .12], ['idle', .1, 0]]
 };
 /* the standing poses breathe: each has another a hair away */
-const ALT = { idle: ['idleB', .95], ready: ['readyB', .42], sad: ['sadB', .7], defA: ['defC', .3], hips: ['hips', 1], stand: ['stand', 1] }, still = n => !/\d$/.test(n) || n.includes('~');
+const ALT = { idle: ['idleB', .95], ready: ['readyB', .42], sad: ['sadB', .7], defA: ['defC', .3], hips: ['hips', 1], stand: ['stand', 1], sit: ['sitB', 1.3] }, still = n => !/\d$/.test(n) || n.includes('~');
 const name = {}; for (const [k, n] of [['walk', 8], ['run', 8], ['sprint', 8], ['amble', 8], ['dash', 8], ['bolt', 8], ['carry', 8], ['carryS', 8], ['slide', 6], ['dr', 8]]) name[k] = Array.from({ length: n }, (_, i) => k + i);
 
 class Man {
@@ -35,7 +41,7 @@ class Man {
   /* off the floor: so high, for so long. to: where he comes down. hang: how long he stays up there, holding on */
   leap(h, s, o) { this.j = { h, s, t: 0, hang: 0, ...o }; }
   jump(h, s, pose, after) { this.leap(h, s); this.act = pose; this.after = after || null; }
-  play(c, then) { this.c = { L: CLIP[c] || c, i: 0, t: 0, from: this.p, then }; this.act = null; return this; }
+  play(c, then) { const L = CLIP[c] || c; this.c = { L, i: 0, t: 0, from: this.p, then }; this.act = null; if (PPL.soon) { const l = []; let a = this.p; for (const [b] of L) { for (let t = .3; t < 1; t += .2) { const q = tween(a, b, t); if (!l.includes(q)) l.push(q); } l.push(b); a = b; } PPL.soon(this.kit, l, this.f); } return this; }
   step(h, DP) {
     this.DP = DP; this.px = this.x; this.pd = this.d; this.pup = this.up; this.t += h; const K = DP * this.K, j = this.j; let wx = 0, wy = 0, lim;
     if (j) { const r = Math.max(h, j.s + j.hang - j.t); if (j.x != null) { const up = Math.max(h, j.s * .5 - j.t); const q = j.t < j.s * .5 ? up : r; wx = (j.x - this.x) / q; wy = (j.d - this.d) * K / q; } else { wx = this.vx * .985; wy = this.vy * .985; } lim = 1500; }
@@ -100,11 +106,11 @@ class Ball {
   step(h) {
     this.px = this.x; this.pd = this.d; this.ph = this.h; this.sp += this.spin * h; const E = this.env, m = this.man;
     if (m) {
-      const s = E.sc(m.d), dr = m.has === 1, q = hand(m.kit, m.p, m.f, dr ? 'd' : 'a'), k = this.k = Math.min(dr ? .4 : .55, this.k + h * 2.4); this.behind = q[3]; this.spin = dr ? m.vx > 0 ? 7 : m.vx < 0 ? -7 : 5 : 0; this.o[0] += (q[0] - this.o[0]) * k * (dr ? .5 : 1); this.o[1] += (q[1] * SE - this.o[1]) * k * (dr ? .5 : 1);
+      const s = E.sc(m.d), dr = m.has === 1, q = hand(m.kit, m.p, m.f, dr ? 'd' : 'a'), k = this.k = Math.min(dr ? .4 : .31, this.k + h * 2.4); this.behind = q[3]; this.spin = dr ? m.vx > 0 ? 7 : m.vx < 0 ? -7 : 5 : 0; this.o[0] += (q[0] - this.o[0]) * k * (dr ? .5 : 1); this.o[1] += (q[1] * SE - this.o[1]) * k * (dr ? .5 : 1);
       let up = q[2] * CE; if (dr) { this.dr = Math.min(1, this.dr + h * 7); const p = m.ph - Math.floor(m.ph), a = p > .5 ? 1 - p : p, top = Math.max(16, hand(m.kit, 'dr0', m.f, 'd')[2] * CE), lo = top - 6.6; if (a < .2) up = lo + (top - lo) * Math.pow(Math.cos(a / .2 * Math.PI / 2), .8); else { const u = (.5 - a) / .3; up = 4 + (lo - 4) * (1.4 * u - .4 * u * u); if (u < .08 && !this.hit) { this.hit = 1; E.on && E.on('bounce', this, 1); } else if (u > .3) this.hit = 0; } this.o[2] += (up - this.o[2]) * (this.dr < 1 ? .3 + .7 * this.dr : 1); } else { this.dr = 0; this.o[2] += (up - this.o[2]) * k; }
       this.x = m.x + this.o[0] / s; this.d = m.d + this.o[1] / E.DP; this.h = this.o[2] + m.up; return;
     }
-    const f = this.fl; if (f) { f.t += h; const q = Math.min(1, f.t / f.T), z = f.to, M = z instanceof Man; let tx, td, th; if (M) { const p = hand(z.kit, z.mv ? 'chest' : 'catch', z.f, 'a'); tx = z.x + p[0] / E.sc(z.d); td = z.d + p[1] * SE / E.DP; th = p[2] * CE + z.up; } else { tx = z[0]; td = z[1]; th = z[2]; } this.x = f.x + (tx - f.x) * q; this.d = f.d + (td - f.d) * q; this.h = f.h + (th - f.h) * q + 4 * f.arc * q * (1 - q); if (q >= 1) { this.fl = null; if (M) this.give(z); this.vx = this.vd = this.vh = 0; const g = f.then; if (g) g(); } return; }
+    const f = this.fl; if (f) { f.t += h; const q = Math.min(1, f.t / f.T), z = f.to, M = z instanceof Man; let tx, td, th; if (M) { const p = hand(z.kit, z.mv ? 'chest' : 'catch', z.f, 'a'); const o = f.s || (f.s = [p[0], p[1] * SE, p[2] * CE]); /* his hands turn when he does: the throw follows them, a little at a time */ o[0] += (p[0] - o[0]) * .16; o[1] += (p[1] * SE - o[1]) * .16; o[2] += (p[2] * CE - o[2]) * .16; tx = z.x + o[0] / E.sc(z.d); td = z.d + o[1] / E.DP; th = o[2] + z.up; } else { tx = z[0]; td = z[1]; th = z[2]; } this.x = f.x + (tx - f.x) * q; this.d = f.d + (td - f.d) * q; this.h = f.h + (th - f.h) * q + 4 * f.arc * q * (1 - q); if (q >= 1) { this.fl = null; if (M) this.give(z); this.vx = this.vd = this.vh = 0; const g = f.then; if (g) g(); } return; }
     if (this.net) { this.nt += h; const q = this.nt / .17; this.x += (this.nx - this.x) * .3; this.d += (this.nd - this.d) * .3; this.h -= (this.nt < .05 ? 150 : 95) * h; if (q >= 1) { this.net = 0; this.vh = -95; this.vx = 0; this.vd = .02; } return; }
     /* loose: it falls, bounces lower each time, rolls and stops */
     this.vh -= GRAV * h; this.x += this.vx * h; this.d += this.vd * h; this.h += this.vh * h; if (this.h < 4) { this.h = 4; if (this.vh < -34) { E.on && E.on('bounce', this, Math.min(1, -this.vh / 160)); this.vh *= -.66; this.vx *= .86; this.vd *= .86; } else { this.vh = 0; const e = Math.exp(-1.1 * h); this.vx *= e; this.vd *= e; this.spin = this.vx / 5; } }

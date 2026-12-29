@@ -303,84 +303,82 @@ function practice(S, list) {
 
 /* THE NIGHTS. The men, the systems, the building and the bounce of the ball. Every point of a margin has a name, and the page can say it */
 const net = (S, t) => (myQ(S) - clubQ(S, t)) * .9, showOf = by => clamp((by.brk || 0) + (by.three || 0) + (by.press || 0) * .6 - 2, -3, 3.5);
-const line = (r, m) => { const mid = 107 + r.n() * 7, lo = Math.round(mid - Math.abs(m) / 2), hi = lo + Math.abs(m); return m > 0 ? [hi, lo] : [lo, hi]; };
+/* HOW WELL DOES THIS TEAM RUN THAT TONIGHT, 0 to 1. The one place it is asked: the game (game.js), how sharp a set looks (night.js) and what the booth says (booth.js) all come here.
+   team: 'me' or a club. key: a system, a set, or a defense. Change what it is made of and all of them follow */
+const RUNS_ON = { break: 'brk', pnr: 'pnr', horns: 'half', flex: 'half', give: 'half', back: 'half', iso: 'half', inb: 'half', kick: 'three', pindown: 'three' };
+function runsAll(S, team) { const v = team === 'me' ? levels(S) : clubSys(S, team), o = {}; for (const k of SY) o[k] = clamp((v[k] || 0) / 10, 0, 1); return o; }   // every system at once, for a game about to start
+const runs = (S, team, key) => runsAll(S, team)[RUNS_ON[key] || key] || 0;
+/* the clubs as they come to a game. game.js plays it, and the sum above is all it is told about how good they are */
+const GM = root.GAME, bestD = (S, v) => SY.filter(s => SYS[s].side === 'D').sort((a, b) => v[b] * BK.era(b, S.year) - v[a] * BK.era(a, S.year))[0], usFor = (S, lean) => { const can = runsAll(S, 'me'); return { men: [...five(S), ...bench(S).slice(0, 3)], can, lean, def: (lean || []).find(s => SYS[s].side === 'D') || bestD(S, can) }; };
+function themFor(S, t, lean) { const l = clubMen(S, t).sort(byO).slice(0, 8), used = []; if (l.length < 5) l.push(...DATA.men.filter(m => !S.gone[m.i] && m.t !== t && m.o < 68).slice(0, 5 - l.length)); /* short of men: they borrow */ const top = l.slice(0, 5); SPOTS.forEach((_, k) => { const m = top.filter(q => !used.includes(q)).sort((a, b) => steps(a, k) - steps(b, k) || b.o - a.o)[0]; used.push(m); }); const can = runsAll(S, t); return { men: [...used, ...l.slice(5)], can, lean, def: bestD(S, can) }; }
+const playOne = (S, tag, us, th, edge, clu) => { const G = GM.play(GM.open(rng(tag), S.year, BK.era, us, th, edge, clu)); return { G, s: [G.T[0].pts, G.T[1].pts], m: G.T[0].pts - G.T[1].pts, clu: G.clu }; };
 function nights(S, P) {
-  const r = rng(S.tag + ':games' + S.stretch + P.ids.join()), out = [], lv = levels(S), at = { men: 0, by: Object.fromEntries(SY.map(s => [s, 0])), them: 0, luck: 0, n: S.now.opp.length, wins: {} }, show = showOf(run(lv, S.year).by);
+  const tag = S.tag + ':games' + S.stretch + P.ids.join(), r = rng(tag), out = [], lv = levels(S), at = { men: 0, by: Object.fromEntries(SY.map(s => [s, 0])), them: 0, luck: 0, n: S.now.opp.length, wins: {} }, show = showOf(run(lv, S.year).by), us = usFor(S);
   S.now.opp.forEach((t, k) => {
-    const home = k % 2 === 0, men = net(S, t), R = run(lv, S.year, clubSys(S, t)), them = oppRun(S, t), dice = r.n() * 11 + (home ? 3 + show * .3 : -3), by = { ...R.by }; let m = men + R.total - them + dice; const tight = Math.abs(m) < 6; m += by.clu * (tight ? 1 : -.75); by.clu *= tight ? 2 : .25;
-    const w0 = m; m = Math.round(m) || (r() * 9 + by.clu > 4.5 ? 2 : -2); at.men += men; at.them -= them; at.luck += dice + m - w0; for (const s of SY) at.by[s] += by[s]; const g = { t, home, s: line(r, m), w: m > 0 }; if (g.w && m <= SY.reduce((a, s) => a + by[s], 0)) { /* without what you run, this one is lost */ const s = SY.slice().sort((a, b) => by[b] - by[a])[0]; if (by[s] > .6) { g.sys = s; at.wins[s] = (at.wins[s] || 0) + 1; } } out.push(g);
+    const home = k % 2 === 0, men = net(S, t), R = run(lv, S.year, clubSys(S, t)), them = oppRun(S, t), floor = home ? 3 + show * .3 : -3, by = { ...R.by }, g_ = playOne(S, tag + k, us, themFor(S, t), men + R.total - R.by.clu - them + floor, R.by.clu), m = g_.m; by.clu = g_.clu;
+    at.men += men; at.them -= them; for (const s of SY) at.by[s] += by[s]; const tot = SY.reduce((a, s) => a + by[s], 0); at.luck += m - men + them - tot; const g = { t, home, s: g_.s, w: m > 0, ot: g_.G.ot || 0, top: g_.G.T[0].P.slice().sort((a, b) => b.pts - a.pts)[0] }; if (g.w && m <= tot) { /* without what you run, this one is lost */ const s = SY.slice().sort((a, b) => by[b] - by[a])[0]; if (by[s] > .6) { g.sys = s; at.wins[s] = (at.wins[s] || 0) + 1; } } out.push(g);
   });
   for (const k of ['men', 'them', 'luck']) at[k] /= at.n; for (const s of SY) at.by[s] /= at.n;
   /* the few worth a word: an upset, a rout, a last second, a game a system won, a big night for one man, a run */
-  let go = 0, best = -1, told = 0; const q0 = myQ(S), men = five(S); out.forEach((g, k) => {
+  let go = 0, best = -1, told = 0; const q0 = myQ(S); out.forEach((g, k) => {
     go = g.w ? go + 1 : 0; const d = Math.abs(g.s[0] - g.s[1]), c = DATA.clubs[g.t].city, dq = clubQ(S, g.t) - q0;
     if (g.w && dq > 5.5 && best < 0) { g.kind = 'upset'; g.say = `Upset! You beat ${c}.`; best = k; } else if (d >= 21) { g.kind = g.w ? 'rout' : 'bad'; g.say = g.w ? `A rout. ${c} went home early.` : `${c} ran you off the floor.`; } else if (g.sys && told < 3 && r() < .5) { told++; g.kind = 'sys'; g.say = `Your ${SYS[g.sys].a} won that one.`; } else if (d === 1) { g.kind = g.w ? 'close' : 'bad'; g.say = g.w ? `By one point, against ${c}!` : `One point short against ${c}.`; } else if (go === 5) { g.kind = 'run'; g.say = 'Five in a row.'; }
-    else if (r() < .14) { const m = r.pick(men), pts = Math.round(m.pts + 9 + r() * 12); if (pts >= Math.max(26, m.pts * 1.5)) { g.kind = 'star'; g.who = m.i; g.say = `${nm(m)} drops ${pts} on ${c}.`; } } });
+    else if (g.top.pts >= Math.max(27, g.top.m.pts * 1.45) && r() < .6) { g.kind = 'star'; g.who = g.top.m.i; g.say = `${nm(g.top.m)} drops ${g.top.pts} on ${c}.`; } }); for (const g of out) delete g.top;
   return { at, show, list: out };
 }
-/* THE BIG NIGHT: the last two minutes, ten possessions, theirs first and yours last. The score coming in is held within
-   three, and a side that falls behind shoots better and one that leads shoots worse, so there is something to watch. Those are the two thumbs on the scale. */
+/* THE BIG NIGHT: you watch the last WATCH seconds. All of it is played by game.js, from the tip. What is arranged is only which night you came on:
+   of many nights these two clubs could have, one that is close with four minutes left (CLOSE_AT). A better club still comes in ahead more often, and what each side
+   is good at counts for more in the end than it does over a night (BIG_K). From there every trip is what it is */
+const WATCH = 240, CLOSE_AT = 5, BIG_K = 3.4, BIG_IN = .42, BIG_LUCK = 2.8, ASKS = 2, LAST_OT = 75;
 function bigNight(S, P, before, plan) {
-  const t = S.now.big, r = rng(S.tag + ':big' + S.stretch + P.ids.join()), lv = levels(S), th_ = clubSys(S, t), lean = plan || autoPlan(S, t), R = run(lv, S.year, th_, leanFrom(lean)), them = oppBig(S, t), of = s => SYS[s].side, sum = side => SY.filter(s => of(s) === side).reduce((a, s) => a + R.by[s], 0), n = clamp(net(S, t), -7, 5), line3 = S.year >= BK.LINE_YEAR;
-  const E = { O: clamp(sum('O') + sum('G') / 2 - them * .47, -3.5, 5), D: clamp(sum('D') + sum('G') / 2 - them * .47, -3.5, 5), C: clamp(R.by.clu * 2.6 - 1.6, -3, 3.5) };
-  const d = Math.round(clamp((n + E.O + E.D + 3) * .5 + r.n() * 3, -3, 3)), s = line(r, d || 0), mine = five(S), theirs = clubMen(S, t).sort(byO).slice(0, 5); if (theirs.length < 5) theirs.push(...DATA.men.filter(m => !S.gone[m.i] && m.t !== t && m.o < 68).slice(0, 5 - theirs.length));   // short of men: they borrow
-  if (!d) s[1] = s[0];
-  lastSay = ''; const B = { t, s, start: s.slice(), n: 0, theirs, mine, beats: [], lean, E, by: R.by };
-  /* what each side runs, possession by possession: more of what it is good at, and most of what you chose to lean on */
-  const OFFS = SY.filter(s => of(s) === 'O'), mix = (v, lean) => OFFS.map(s => Math.pow(Math.max(.2, v[s] * BK.era(s, S.year)), 1.7) * (lean && lean.includes(s) ? 3.2 : 1)), wS = mix(lv, lean), wT = mix(th_), dMine = (lean || []).find(s => of(s) === 'D') || 'man', dTheirs = SY.filter(s => of(s) === 'D').sort((a, b) => th_[b] * BK.era(b, S.year) - th_[a] * BK.era(a, S.year))[0]; B.def = dMine; B.defT = dTheirs;
-  const wMine = mine.map(m => Math.max(1, m.o - 60) * (.6 + m.f / 100)), wTh = theirs.map(m => Math.max(1, m.o - 55)), skillFor = { brk: 'P', half: 'S', pnr: 'I', post: 'I', three: 'S' }, whoFor = (l, w, s) => l[r.w(l.map((m, k) => w[k] * Math.pow(Math.max(5, m[skillFor[s]] - 45) / 30, 2)))], kindOf = (s, m) => s === 'brk' ? 'break' : s === 'three' ? line3 ? 'three' : 'jumper' : s === 'post' ? 'post' : s === 'pnr' ? r() < .72 ? 'pnr' : 'jumper' : r() < .45 ? 'drive' : 'jumper';
-  B.odds = m => clamp(.5 + (n * .5 + Math.min(4.5, E.O)) / 45 + (m.o - 76) / 90, .22, .8);
-  /* what the last ball needs, or null when the game is settled */
-  B.need = () => { const d = B.s[1] - B.s[0]; return d >= 0 && d <= (line3 ? 3 : 2) ? d : null; };
-  const pull = us => { const d = us ? B.s[1] - B.s[0] : B.s[0] - B.s[1], late = B.n > 5 ? 1.35 : 1; return (d >= 5 ? .36 : d >= 3 ? .2 : d >= 2 ? .06 : d <= -5 ? -.36 : d <= -3 ? -.24 : d <= -2 ? -.1 : 0) * late; }, mad = S.now.old && S.now.old.won ? .04 : 0;
-  B.chance = (m, three, last) => clamp(B.odds(m) + (last ? E.C / 60 - .06 : pull(true)) - (three ? .2 - (m.S - 60) / 300 : 0), .12, .85);
+  const t = S.now.big, tag = S.tag + ':big' + S.stretch + P.ids.join(), lean = plan || autoPlan(S, t), R = run(levels(S), S.year, clubSys(S, t), leanFrom(lean)), them = oppBig(S, t), n = net(S, t), edge = clamp(n + R.total - R.by.clu - them + 3 - (S.now.old && S.now.old.won ? 1.5 : 0), -14, 13);
+  return onCourt(S, { t, tag, ids: P.ids, lean, R, n, them, edge, boost: BIG_K, want: r => clamp(edge * BIG_IN + r.n() * BIG_LUCK, -CLOSE_AT, CLOSE_AT), home: true });
+}
+/* A NIGHT YOU SIT AND WATCH, a big one or a deciding one. o.edge: points a night, from the same sum as any other game */
+function onCourt(S, o) {
+  const { t, tag, lean, R, n, them, edge } = o, r = rng(tag), line3 = S.year >= BK.LINE_YEAR, E = { C: clamp(R.by.clu * 2.6 - 1.6, -3, 3.5) }, P = { ids: o.ids };
+  const us = usFor(S, lean), th = themFor(S, t, autoLean(S, t)), want = Math.round(o.want(r)); let G = null; for (let k = 0, off = 99; k < 36 && off > (k > 8 ? 1 : 0); k++) { const g = GM.play(GM.open(rng(tag + 'n' + k), S.year, BK.era, us, th, edge, R.by.clu), q => q.q > 3 && q.t <= WATCH), d = Math.abs(g.T[0].pts - g.T[1].pts - want); if (d < off && !g.over) { off = d; G = g; } }
+  G.boost = o.boost; G.slack = G.T[0].pts - G.T[1].pts - G.edge * (2880 - G.t) / 2880; const mine = us.men.slice(0, 5), theirs = th.men.slice(0, 5), s0 = [G.T[0].pts, G.T[1].pts];
+  const B = { t, s: s0, start: s0.slice(), t0: G.t, n: 0, theirs, mine, home: o.home, beats: [], lean, leanT: th.lean, E, by: R.by, can: k => us.can[RUNS_ON[k] || k] || 0, canT: k => th.can[RUNS_ON[k] || k] || 0, def: us.def, defT: th.def, G, edge, over: false, year: S.year, asked: { timeout: 0, late: 0 } }, floor = () => G.T[0].on.map(p => p.m);
+  /* the man with the most tonight, on either side */
+  B.top = k => G.T[k].P.slice().sort((a, b) => b.pts - a.pts || (a.m.i < b.m.i ? -1 : 1))[0];
+  B.odds = m => clamp(.47 + (n * .5 + R.total - them) / 60 + (m.o - 76) / 90, .22, .8);
+  /* what the last ball needs, or null when this is not it */
+  B.need = () => { const d = G.T[1].pts - G.T[0].pts; return !G.over && G.s === 0 && G.q > 3 && G.t <= 26 && d >= 0 && d <= (line3 ? 3 : 2) ? d : null; };
+  B.chance = (m, three, last) => clamp(B.odds(m) + (last ? E.C / 60 - .06 : 0) - (three ? .2 - (m.S - 60) / 300 : 0), .12, .85);
   /* WHO TAKES THE BALL, AND HOW. Your best man on his own is always one answer. The rest are plays: the systems you can really run, best first, and any last shot drill you ran
      this stretch. A kid may not make it, and grows if he does. A two may only tie it, and extra time leans on how well you close */
-  B.extra = () => .5 + E.C / 18; B.close = E.C;
+  let xt = null; B.extra = () => { if (xt == null) { const C = GM.copy(G); C.q = G.q + 1; C.t = 300; C.over = 0; C.T[0].pts = C.T[1].pts; xt = GM.odds(C, null, 160, rng(tag + 'x' + B.n)); } return xt; }; B.close = E.C;
   B.options = last => {
-    const need = last ? B.need() : 0, all3 = need === 3, o = [], add = (id, m, three, p, play, why, sys) => { if (m && !o.some(q => q.m === m && q.play === play)) o.push({ id, m, three: !!three && line3, p: clamp(p, .08, .88), play, why, sys }); }, by = k => mine.slice().sort((a, b) => b[k] - a[k]), top = mine.slice().sort((a, b) => b.o - a.o), ready = s => clamp((lv[s] - 3.2) / 55, -.05, .11), ran = id => P.ids.includes(id), drilled = id => ran(id) ? .05 : has(S, id) ? .02 : 0;
-    add('star', top[0], all3, B.chance(top[0], all3, last) + drilled('iso') + (last ? drilled('last') - .08 : 0), 'Clear out', last ? ran('last') ? 'You drilled this shot' : 'They know it is coming' : 'Your best man, alone');
-    const special = [ran('hammer') && ['three', 'Hammer cut', 'S', 'hammer'], ran('lob') && ['pnr', 'Lob at the rim', 'I', 'lob']].filter(q => q && !(all3 && q[0] !== 'three')); for (const [s, play, k, d] of special) { const m = by(k)[0], w = s === 'three' && line3; add('play', m, w, B.chance(m, w, last) + ready(s) + drilled(d) + .02, play, 'Fresh from practice', s); }
-    const NAME = { brk: 'Push it', half: 'Back door', pnr: 'Pick and roll', post: 'Into the post', three: line3 ? 'Shot off a screen' : 'Outside shot' }, l = OFFS.filter(s => (!last || s !== 'brk') && (!all3 || s === 'three')).sort((a, b) => lv[b] * BK.era(b, S.year) - lv[a] * BK.era(a, S.year));
-    const kid = last && mine.filter(q => q.y <= 3).sort((a, b) => b.o - a.o)[0]; for (const s of l) { if (kid && o.length > 1 && !o.some(q => q.m === kid)) add('kid', kid, all3, B.chance(kid, all3, last), 'Trust the kid', 'He grows if he makes it'); if (o.length > 2) break; const k = skillFor[s], m = by(k).find(q => q !== top[0]) || top[0], w = s === 'three'; if (last && need !== 3 && w && !line3) continue; add('play', m, w, B.chance(m, w && line3, last) + ready(s) + (w && line3 && !all3 && !last ? .02 : 0) + clamp((m[k] - 78) / 220, -.05, .08), NAME[s], lv[s] >= LEARNED ? `Level ${lv[s].toFixed(1)}` : 'Barely practiced', s); }
-    if (kid && o.length < 3 && !o.some(q => q.m === kid)) add('kid', kid, all3, B.chance(kid, all3, last), 'Trust the kid', 'He grows if he makes it'); return o;
+    const need = last ? B.need() : 0, all3 = need === 3, men = floor(), o = [], add = (id, m, three, p, play, why, sys, set) => { if (m && !o.some(q => q.m === m && q.play === play)) o.push({ id, m, three: !!three && line3, p: clamp(p, .08, .88), play, why, sys, set }); }, by = k => men.slice().sort((a, b) => b[k] - a[k]), top = men.slice().sort((a, b) => b.o - a.o), can = us.can, ready = s => clamp((can[s] - .32) / 5.5, -.05, .11), knows = v => v >= .75 ? 'They have it cold' : v >= .5 ? 'Well drilled' : v >= .3 ? 'They know this one' : v >= LEARNED / 10 ? 'Still learning it' : 'Barely practiced', ran = id => P.ids.includes(id), drilled = id => ran(id) ? .05 : has(S, id) ? .02 : 0;
+    add('star', top[0], all3, B.chance(top[0], all3, last) + drilled('iso') + (last ? drilled('last') - .08 : 0), 'Clear out', last ? ran('last') ? 'You drilled this shot' : 'They know it is coming' : 'Your best man, alone', 'half', 'iso');
+    const special = [ran('hammer') && ['three', 'Hammer cut', 'S', 'hammer', 'kick'], ran('lob') && ['pnr', 'Lob at the rim', 'I', 'lob', 'pnr']].filter(q => q && !(all3 && q[0] !== 'three')); for (const [s, play, k, d, set] of special) { const m = by(k)[0], w = s === 'three' && line3; add('play', m, w, B.chance(m, w, last) + ready(s) + drilled(d) + .02, play, 'Fresh from practice', s, set); }
+    const NAME = { brk: 'Push it', half: 'Horns', pnr: 'Pick and roll', post: 'Into the post', three: line3 ? 'Shot off a screen' : 'Outside shot' }, SETS = { brk: 'break', half: 'horns', pnr: 'pnr', post: 'post', three: 'pindown' }, skillFor = { brk: 'P', half: 'S', pnr: 'I', post: 'I', three: 'S' }, l = GM.OFFS.filter(s => (!last || s !== 'brk') && (!all3 || s === 'three')).sort((a, b) => can[b] * BK.era(b, S.year) - can[a] * BK.era(a, S.year));
+    const kid = last && men.filter(q => q.y <= 3).sort((a, b) => b.o - a.o)[0]; for (const s of l) { if (kid && o.length > 1 && !o.some(q => q.m === kid)) add('kid', kid, all3, B.chance(kid, all3, last), 'Trust the kid', 'He grows if he makes it', 'half', 'iso'); if (o.length > 2) break; const k = skillFor[s], m = by(k).find(q => q !== top[0]) || top[0], w = s === 'three'; if (last && need !== 3 && w && !line3) continue; add('play', m, w, B.chance(m, w && line3, last) + ready(s) + (w && line3 && !all3 && !last ? .02 : 0) + clamp((m[k] - 78) / 220, -.05, .08), NAME[s], knows(can[s]), s, SETS[s]); }
+    if (kid && o.length < 3 && !o.some(q => q.m === kid)) add('kid', kid, all3, B.chance(kid, all3, last), 'Trust the kid', 'He grows if he makes it', 'half', 'iso'); if (all3 && o.length < 3) { const m = by('S').find(q => !o.some(z => z.m === q)); add('play', m, true, B.chance(m, true, last) + ready('three'), 'Drive and kick', knows(can.three), 'three', 'kick'); } return o;
   };
-  const KIND = { brk: 'break', half: 'drive', pnr: 'pnr', post: 'post', three: 'three' };
-  B.next = (pick, wide, plan) => {
-    const k = B.n++, us = k % 2 === 1, last = k === 9; let m, x;
-    if (us) {
-      const sys = plan ? plan.sys || 'half' : OFFS[r.w(wS)]; m = pick || whoFor(mine, wMine, sys); let kind = plan ? plan.sys ? KIND[plan.sys] : 'drive' : kindOf(sys, m);
-      const three = pick ? !!wide : last ? B.need() === 3 : kind === 'three', made = r() < (plan ? plan.p : B.chance(m, three, last)), n = made ? three ? 3 : 2 : 0; if (three) kind = 'three'; else if (kind === 'three') kind = 'jumper'; B.s[0] += n; if (plan && plan.id === 'kid' && made) m.proud = (m.proud || 0) + 1;
-      x = { us, m, made, n, sys, kind, def: dTheirs, play: plan && plan.play, how: made ? 'made' : r() < (dTheirs === 'press' ? .42 : .26) ? 'stolen' : r() < .16 ? 'blocked' : 'miss' }; if (x.how === 'blocked') x.by = theirs.slice().sort((a, b) => b.I - a.I)[0];
-    } else {
-      const sys = OFFS[r.w(wT)]; m = whoFor(theirs, wTh, sys); let kind = kindOf(sys, m); if (kind === 'three' && r() < .7) kind = 'jumper'; const three = kind === 'three', p = clamp(.5 - (n * .5 + Math.min(4.5, E.D)) / 45 + (m.o - 84) / 90 + pull(false) + mad - (three ? .15 : 0), .12, .85), made = r() < p, v = made ? three ? 3 : 2 : 0; B.s[1] += v;
-      const dm = mine.slice().sort((a, b) => b.D - a.D)[r.w([5, 3, 2, 1, 1])];
-      x = { us, m, made, n: v, sys, kind, def: dMine, how: made ? 'made' : ['stolen', 'blocked', 'miss'][r.w(dMine === 'press' ? [2.4, .6, 1] : dMine === 'zone' ? [.7, 1.4, 1.4] : [1, 1.2, 1.3])], by: dm };
-    }
-    x.s = B.s.slice(); x.last = last; x.say = say(x, r); B.beats.push(x);
-    if (last && B.s[0] === B.s[1]) { const up = r() < B.extra(); const a = 5 + Math.floor(r() * 5), b = a + 1 + Math.floor(r() * 5); B.s[0] += up ? b : a; B.s[1] += up ? a : b; B.ot = true; }
-    return x;
+  /* THE BENCH IS ASKED, a timeout in the middle and at most ASKS times at the end: who takes it, or, when they have the ball, whether to foul. p is how often each ends in a win, played out from here */
+  const guard = (k, l) => l.map(([d, play, why]) => ({ id: k, d, play, why, p: GM.odds(G, { d }, 160, rng(tag + d + B.n)) }));
+  B.ask = () => {
+    if (B.over || G.q < 4) return null; const d = G.T[0].pts - G.T[1].pts, a = B.asked; if (G.s === 0 && !G.orb) { if (B.need() != null && G.t > 1.5) return a.late < ASKS ? { kind: 'last', need: B.need(), opts: B.options(true) } : null; if (!a.timeout && G.t <= 170 && G.t > 45 && G.T[0].to > 0 && G.dead) return { kind: 'timeout', need: 0, opts: B.options(false) }; return null; }
+    if (G.s !== 1 || G.orb || a.late >= ASKS) return null; const f = GM.bonus(G, G.T[0]) ? 'Two free throws' : 'A foul to give';
+    if (d === 3 && line3 && G.t <= 20 && G.t > 3) return { kind: 'up3', need: 3, opts: guard('up3', [['foul', 'Foul him', f], ['line', 'Guard the line', 'Give up a two'], ['play', 'Play it straight', 'Trust the defense']]) };
+    if (d < 0 && d >= -3 && G.t <= 34 && G.t > 20) return { kind: 'chase', need: -d, opts: guard('chase', [['foul', 'Foul now', f], ['trap', 'Trap the ball', 'Go for the steal'], ['play', 'Get a stop', 'One stand, no foul']]) }; return null;
   };
+  /* one trip. Tied at the horn, they play on, and you are back in your seat for the last LAST_OT seconds of it */
+  B.next = o => { const q0 = G.q, b = GM.trip(G, o ? o.d ? { d: o.d } : { ...o, timeout: B.asked.late ? 0 : 1 } : null); b.k = B.n++; b.m = b.sh && b.sh.m; b.play = o && o.play; if (o && o.id === 'kid' && b.made) b.m.proud = (b.m.proud || 0) + 1; B.beats.push(b); if (!G.over && G.q > q0) { b.more = 1; B.ot = (B.ot || 0) + 1; B.asked.late = 0; GM.play(G, g => g.t <= LAST_OT); G.slack = G.T[0].pts - G.T[1].pts - G.edge; } if (G.over) B.over = true; b.final = B.over; B.s[0] = G.T[0].pts; B.s[1] = G.T[1].pts; return b; };
+  B.answer = (ask, o) => { B.asked[ask.kind === 'timeout' ? 'timeout' : 'late']++; return B.next(o); };
   return B;
 }
+const autoLean = (S, t) => { const v = clubSys(S, t), top = k => SY.filter(s => SYS[s].side === k).sort((a, b) => v[b] * BK.era(b, S.year) - v[a] * BK.era(a, S.year))[0]; return [top('O'), top('D')]; };
 const nm = m => m.n.replace(/^\S+ /, '');
-let lastSay = '';
-/* the caller names the play. A_ has the ball, B_ stopped it */
-const CALL = { brk: ['Fast break. A_ beats them down the floor.', 'Here they come. A_ on the break. Two.', 'A_ runs out. Easy two.'], half: ['Back cut. A_ is all alone.', 'Nice set. A_ finds the seam.', 'They run it to the end. A_ scores.'], pnr: ['Pick and roll. A_ dives. Two.', 'High screen. A_ rolls home.', 'Pick and roll again. A_ finishes.'], post: ['Into the post. A_ turns and scores.', 'A_ backs him down. Good.', 'Dump it in to A_. Two.'], three: ['Off the screen. A_ for three. Good!', 'Kick it out. A_. Bang!', 'A_ from way out. Good!'] }, CALLJ = { half: ['The set gets A_ a look. Good.', 'Off a screen. A_ from 15 feet.'], pnr: ['Off the high screen. A_ pulls up. Good.'], three: ['A_ from way outside. Good.', 'Long one from A_. Good.'] }, DEF = { man: ['Man to man. B_ picks A_ clean!', 'B_ jumps the pass!'], zone: ['The zone was waiting. B_ takes it.', 'A_ throws it right into the zone.'], press: ['Here comes the press. A_ loses it!', 'The press gets them! B_ has it.'] }, SENT = { man: ['B_ stays with him. Blocked!', 'B_ sends A_ back!'], zone: ['The zone closes. B_ blocks A_!', 'B_ was standing right there. Blocked!'], press: ['B_ blocks A_!', 'B_ chases him down. Blocked!'] };
-function say(x, r) {
-  const a = nm(x.m), b = x.by && nm(x.by), one = l => { const f = l.filter(q => q !== lastSay); lastSay = r.pick(f.length ? f : l); return lastSay.replace('A_', a).replace('B_', b || 'Somebody'); };
-  if (x.how === 'made') return x.play ? `${x.play}. ${a} ${x.kind === 'three' ? 'for three' : 'gets it'}. Good!` : one(x.kind === 'jumper' && CALLJ[x.sys] || CALL[x.sys]);
-  if (x.how === 'blocked') return one(SENT[x.def] || SENT.man);
-  if (x.how === 'stolen') return one(x.us ? x.def === 'press' ? ['Their press gets A_. Gone.', 'A_ throws it away against the press.'] : ['A_ loses the ball.', 'A_ throws it away.', 'A_ gets stripped.'] : DEF[x.def] || DEF.man);
-  const why = { brk: 'A_ rushes the break. No good.', half: 'Good set. A_ rims it out.', pnr: 'Pick and roll. A_ misses short.', post: 'A_ in the post. Off the iron.', three: 'A_ from outside. No good.' }[x.sys]; return one(['A_ misses. Short.', 'A_ hits the back iron.', why, why]);
-}
 
 /* THE VERDICT: Dot reads results, Gus wants a show, Mina watches the group */
 const WRITERS = [{ n: 'Dot Marlow', p: 'The Ledger', w: 'Wants wins' }, { n: 'Gus Pell', p: 'Radio 88', w: 'Wants a show' }, { n: 'Mina Hart', p: 'The Weekly', w: 'Wants a team' }];
 function verdict(S, P, N, B) {
   const r = rng(S.tag + ':verdict' + S.stretch + P.ids.join()), w = N.list.filter(g => g.w).length, won = B.s[0] > B.s[1], W = w + (won ? 1 : 0), G = N.list.length + 1, pct = W / G, A = N.at, F = N.show, C = B.E.C, opp = DATA.clubs[B.t];
   const want = [.26, .32, .38, .42][S.stretch], prev = S.hist.length ? S.hist[S.hist.length - 1].pct : null, sc = x => Math.round(clamp(x, 1, 10));
-  const top = P.men || five(S), hero = B.beats.filter(x => x.us && x.made).map(x => x.m)[0] || top.slice().sort(byO)[0];
+  const top = P.men || five(S), hero = B.top(0).m;
   const dot = sc(5.4 + (pct - want) * 15 + (won ? .8 : -.4)), gus = sc(5.4 + F * .75 + P.hots * .3 + (won ? 1 : 0) + r.n() * .4), mina = sc(4.8 + chem(S, top).v * .45 + C * .35 + Math.min(3, P.combos.length) * .6 + (prev == null ? 0 : (pct - prev) * 5));
   const q = (s, hi, ok, lo) => r.pick(s >= 8 ? hi : s >= 5 ? ok : lo), side = k => SY.filter(s => SYS[s].side === k).reduce((a, s) => a + A.by[s], 0), low = side('D') < side('O') ? 'defense' : 'offense';
   const quotes = [
@@ -389,7 +387,7 @@ function verdict(S, P, N, B) {
     q(mina, ['They cover for each other now.', P.combos.length ? `You can see the ${BK.combos[P.combos[0]].n.toLowerCase()} work.` : 'Somebody has been practicing.'], ['They are still learning names.', 'I like the group. Give it time.'], ['Five men. Five different plays.', 'Nobody passes to anybody. Fix that.'])];
   const avg = (dot + gus + mina) / 3, home = Math.ceil(G / 2), T = TIX[S.tix], draw = Math.min(SEATS[S.arena], Math.round((S.fans * .9 + 2200 + F * 160) * (S.tix === 2 ? .93 : S.tix === 0 ? 1.08 : 1))), gate = Math.round(draw * home * GATE / 1000 * T.g * Math.pow(dear(S), GATE_UP) * (1 + .05 * Math.min(4, S.streak)) + 20), pay = wages(S);
   const fans = Math.round(Math.max(-S.fans * .2, ((avg - 4.6) * 330 + W * 45 + F * 60 + T.f) * clamp(1.25 - S.fans / 40000, .15, 1)));
-  const lead = (us) => { const pt = {}; B.beats.filter(x => x.us === us && x.made).forEach(x => pt[x.m.n] = (pt[x.m.n] || 0) + x.n); const k = Object.keys(pt).sort((a, b) => pt[b] - pt[a])[0]; return k || (us ? hero.n : B.theirs[0].n); };
+  const lead = us => B.top(us ? 0 : 1).m.n;
   return { W, L: G - W, at: A, hero: lead(won), big: B.s.slice(), pct, won, scores: [dot, gus, mina], quotes, avg, gate, wages: pay, draw, home, sold: draw === SEATS[S.arena], fans, seats: SEATS[S.arena] };
 }
 function closeStretch(S, P, V) {
@@ -489,7 +487,7 @@ function openPost(S) {
   const CUT = cut(S), T = standings(S), rank = T.findIndex(x => x.me) + 1; S.roster.forEach(m => { if (!m.out) { m.en = Math.min(100, m.en + START_REST); } }); mend(S);
   S.post = { cut: CUT, rank, made: rank <= CUT, T, field: T.slice(0, CUT).map((x, k) => ({ ...x, seed: k + 1 })), rounds: [], now: null, n: 0 }; ready(S); return S.post;
 }
-const hosts = (a, b, k) => (k % 2 === 0) === (a.seed < b.seed), gameMargin = (a, b, k, r) => (a.q - b.q) * .9 + (hosts(a, b, k) ? 1.5 : -1.5) + r.n() * 11;   // the better seed has the first game at home, then turn about
+const hosts = (a, b, k) => (k % 2 === 0) === (a.seed < b.seed), gameMean = (a, b, k) => (a.q - b.q) * .9 + (hosts(a, b, k) ? 1.5 : -1.5), gameMargin = (a, b, k, r) => gameMean(a, b, k) + r.n() * 11;   // the better seed has the first game at home, then turn about. gameMargin: two other clubs, only who won
 function ready(S) { const p = S.post; while (p.field.length > 1) { const L = p.field.length, need = L === p.cut && p.cut === 16 ? 3 : 4, i = p.field.findIndex(x => x.me); if (i >= 0) { const opp = p.field[L - 1 - i]; p.now = { left: L, need, opp, id: knownFor(S, opp.t), g: [], x: 0, y: 0, used: {}, plays: [], lean: autoPlan(S, opp.t, {}) }; return; } settle(S, null); } p.champ = p.field[0]; }
 /* every other series of this round, and mine if it is over */
 function settle(S, me) { const p = S.post, r = rng(S.tag + ':post' + p.field.length + S.W), nx = [], L = p.field.length, need = L === p.cut && p.cut === 16 ? 3 : 4; for (let k = 0; k < L / 2; k++) { const a = p.field[k], b = p.field[L - 1 - k]; if (me && (a.me || b.me)) { nx.push(me.won ? a.me ? a : b : a.me ? b : a); continue; } let x = 0, y = 0; while (x < need && y < need) gameMargin(a, b, x + y, r) > 0 ? x++ : y++; nx.push(x > y ? a : b); } p.field = nx.sort((a, b) => a.seed - b.seed); p.now = null; }
@@ -497,12 +495,20 @@ function settle(S, me) { const p = S.post, r = rng(S.tag + ':post' + p.field.len
    only do one thing runs out of answers. Riding the starters costs legs you may want next round. Going deep is as good as your bench */
 const RIDE = 3.2, RIDE_EN = 13, DEEP_EN = 9, REST_EN = 4;
 function tweaks(S) { const n = S.post.now, tb = clubMen(S, n.opp.t).sort(byO).slice(5, 8), t = tb.length ? tb.reduce((a, m) => a + m.o, 0) / tb.length : 60; return { ride: { v: RIDE }, even: { v: 0 }, deep: { v: Math.round(clamp((benchQ(S) - t) * .3, -2.5, 2.8) * 10) / 10 } }; }
-/* play two, or as many as are left */
-function playTwo(S, how, lean) {
-  const p = S.post, n = p.now, l = lean || n.lean, v = tweaks(S)[how].v, r = rng(S.tag + ':ser' + n.left + '.' + n.g.length + how), me = p.field.find(x => x.me), out = [], R = run(levels(S), S.year, clubSys(S, n.opp.t), leanFrom(l, n.used)), edge = R.total - oppBig(S, n.opp.t); n.lean = l; n.plays.push(how); n.edge = edge; for (const s of l) n.used[s] = (n.used[s] || 0) + 1; for (const s in n.used) if (!l.includes(s)) n.used[s] = Math.max(0, n.used[s] - .5);
-  for (let k = 0; k < 2 && n.x < n.need && n.y < n.need; k++) { me.q = myQ(S); let q = gameMargin({ ...me }, n.opp, n.g.length, r) + v + edge; if (Math.abs(q) < 6) q += R.by.clu; const m = Math.round(q) || (r() < .5 ? 1 : -1); m > 0 ? n.x++ : n.y++; const g = { s: line(r, m), w: m > 0, how, lean: l }; n.g.push(g); out.push(g); const f = 1 - .15 * lvl(S, 'trainer'); five(S).forEach(q => q.en = clamp(q.en - (how === 'ride' ? RIDE_EN : how === 'deep' ? -DEEP_EN / 2 : REST_EN) * f, 10, 100)); }
-  if (n.x === n.need || n.y === n.need) { n.won = n.x > n.y; n.done = 1; } return out;
+/* what a game of this series comes to in points, with what you chose: the men, the building, how hard you ride them, and what each side leans on */
+function serEdge(S, n, how, l) { const me = S.post.field.find(x => x.me); me.q = myQ(S); const R = run(levels(S), S.year, clubSys(S, n.opp.t), leanFrom(l, n.seen_ || n.used)), them = oppBig(S, n.opp.t); return { R, them, sys: R.total - them, all: gameMean(me, n.opp, n.g.length) + tweaks(S)[how].v + R.total - them - R.by.clu }; }
+/* A NIGHT THAT CAN END IT. You watch the first game either club can win the series in, and the last game there can be. No more than two a series */
+const DECIDED = 7, canEnd = n => n.x === n.need - 1 || n.y === n.need - 1, watched = n => !n.done && canEnd(n) && (!n.saw || n.x === n.y);
+/* one game in the book: the score, and what it took out of the five */
+function chalk(S, n, how, l, s) { const w = s[0] > s[1], g = { s: s.slice(), w, how, lean: l }, f = 1 - .15 * lvl(S, 'trainer'); w ? n.x++ : n.y++; n.g.push(g); five(S).forEach(q => q.en = clamp(q.en - (how === 'ride' ? RIDE_EN : how === 'deep' ? -DEEP_EN / 2 : REST_EN) * f, 10, 100)); if (n.x === n.need || n.y === n.need) { n.won = n.x > n.y; n.done = 1; } return g; }
+/* play two, or as many as are left. stop: put it down in front of a game somebody wants to watch (n.hold), and finish that one with courtNight and courtDone */
+function playTwo(S, how, lean, stop) {
+  const n = S.post.now, l = lean || n.lean, out = []; n.lean = l; n.plays.push(how); n.seen_ = { ...n.used }; n.edge = serEdge(S, n, how, l).sys; for (const s of l) n.used[s] = (n.used[s] || 0) + 1; for (const s in n.used) if (!l.includes(s)) n.used[s] = Math.max(0, n.used[s] - .5);
+  for (let k = 0; k < 2 && !n.done; k++) { if (stop && watched(n)) { n.hold = { how, l }; return out; } const e = serEdge(S, n, how, l); out.push(chalk(S, n, how, l, playOne(S, S.tag + ':ser' + n.left + '.' + n.g.length + how, usFor(S, l), themFor(S, n.opp.t, autoLean(S, n.opp.t)), e.all, e.R.by.clu).s)); } return out;
 }
+/* the deciding night itself. It comes in as close as DECIDED, and worth to each club just what the whole game would have been: the better one is ahead by that much more often */
+function courtNight(S) { const n = S.post.now, { how, l } = n.hold, me = S.post.field.find(x => x.me), e = serEdge(S, n, how, l); return onCourt(S, { t: n.opp.t, tag: S.tag + ':ser' + n.left + '.' + n.g.length + how, ids: S.lastP || [], lean: l, R: e.R, n: net(S, n.opp.t), them: e.them, edge: e.all, boost: 1, want: r => clamp(e.all * .45 + r.n() * 2.8, -DECIDED, DECIDED), home: hosts(me, n.opp, n.g.length) }); }
+function courtDone(S, B) { const n = S.post.now, { how, l } = n.hold; n.hold = null; n.saw = 1; return chalk(S, n, how, l, B.s); }
 function endSeries(S) { const p = S.post, n = p.now; p.rounds.push(n); if (!n.won) S.foe = n.opp.t; else S.roster.forEach(m => m.en = Math.min(100, m.en + ROUND_REST + lvl(S, 'trainer') * 3)); settle(S, n); ready(S); return p.champ; }
 function donePost(S) { const p = S.post, po = { rank: p.rank, made: p.made, cut: p.cut, gap: p.T[p.cut - 1].W - S.W, rounds: p.rounds, champ: p.champ, T: p.T }; if (!p.made || po.champ.me) S.foe = null; if (p.made) S.mile.made = 1; if (po.rounds.some(x => x.won)) S.mile.round = 1; if (po.champ.me) S.mile.title = 1; learn(S); S.po = po; delete S.post; return po; }
 /* the bench coach plays it for you: lean on what they have seen least, ride when it is worth the legs, go deep when they are gone */
@@ -548,6 +554,6 @@ function closeSeason(S) { keepPromise(S); const po = S.po, sc = seasonScore(S, p
 const TITLE = 500;
 const seasonScore = (S, po) => { const w = S.W * 10, v = Math.round(S.hist.reduce((a, h) => a + h.avg, 0) / S.hist.length * 20), f = Math.round(Math.min(40000, S.fans) / 100), p = po.rounds.length * 60 + po.rounds.filter(x => x.won).length * 60; return { w, v, f, p, all: w + v + f + p }; };
 
-root.SIM = { hosts, summerFor, pot, pub, grow, outlook, nearEnd, endOdds, realPeak, inputs, EYE, WIDE, PRIME, SHARE, AGE, LUCK, END, OFF, steps, offPts, strain, strainOf, pickFive, lineup, setBest, whyOff, lineIf, wageRows, effO, MIN, YOUNG, GROW, CARE, SAFE, BROKEN, MOST, SAVE, lift, KEEP, START, XSPOT, KIND, topSkill, openExpansion, three, takeOne, xdeal, autoOf, autoDraft, pick, wages, dear, load, era, ERAS, FIRST, LAST, cut, ahead, dealsUp, loyal, HOMER, nextLine, nextPay, nextSeason, closeSeason, bestFive, TITLE, world, CITY, FLOOR$, YEARS, DATA, SPOTS, GAMES, WHEN, CLUBS, WRITERS, GYM, GYM$, SEATS, SEAT$, TIX, rng, clamp, spotOff, shirt, newRun, man, five, bench, benchQ, clubMen, clubQ, myQ, practice, nights, slotsOf, MOST_SLOTS, LEG, KNOW, inGroup, suitedTo, caps, levels, clubSys, run, oppRun, par, sysEdge, readOf, plans, autoPlan, offered, LEARNED, preview, clicks, fights, clashKey, wearOf, WEAR, legsOf, heavy, HEAVY_K, FIGHT, IDLE, live, knownC, ready: ready_, metNeed, unlock, learn, has, count, teaches, teachers, stoppers, SY, SYS, likes, showOf, CHANGE, GOT, HOT_MAN, bigNight, verdict, closeStretch, standings, sign, canSign, full, waive, waive$, isKid, KID, upgrade, nextStretch, openPost, tweaks, playTwo, endSeries, donePost, autoTweak, playoffs, RIDE_EN, DEEP_EN, draft, GIFT, rookiePay, seasonScore, nm, byO,
+root.SIM = { GAME: GM, hosts, summerFor, pot, pub, grow, outlook, nearEnd, endOdds, realPeak, inputs, EYE, WIDE, PRIME, SHARE, AGE, LUCK, END, OFF, steps, offPts, strain, strainOf, pickFive, lineup, setBest, whyOff, lineIf, wageRows, effO, MIN, YOUNG, GROW, CARE, SAFE, BROKEN, MOST, SAVE, lift, KEEP, START, XSPOT, KIND, topSkill, openExpansion, three, takeOne, xdeal, autoOf, autoDraft, pick, wages, dear, load, era, ERAS, FIRST, LAST, cut, ahead, dealsUp, loyal, HOMER, nextLine, nextPay, nextSeason, closeSeason, bestFive, TITLE, world, CITY, FLOOR$, YEARS, DATA, SPOTS, GAMES, WHEN, CLUBS, WRITERS, GYM, GYM$, SEATS, SEAT$, TIX, rng, clamp, spotOff, shirt, newRun, man, five, bench, benchQ, clubMen, clubQ, myQ, practice, nights, slotsOf, MOST_SLOTS, LEG, KNOW, inGroup, suitedTo, caps, levels, clubSys, run, oppRun, par, sysEdge, runs, runsAll, readOf, plans, autoPlan, offered, LEARNED, preview, clicks, fights, clashKey, wearOf, WEAR, legsOf, heavy, HEAVY_K, FIGHT, IDLE, live, knownC, ready: ready_, metNeed, unlock, learn, has, count, teaches, teachers, stoppers, SY, SYS, likes, showOf, CHANGE, GOT, HOT_MAN, bigNight, WATCH, playOne, themFor, usFor, verdict, closeStretch, standings, sign, canSign, full, waive, waive$, isKid, KID, upgrade, nextStretch, openPost, tweaks, playTwo, watched, canEnd, courtNight, courtDone, endSeries, donePost, autoTweak, playoffs, RIDE_EN, DEEP_EN, draft, GIFT, rookiePay, seasonScore, nm, byO,
   lineOf, payroll, room, tax, TAX, market, ask, HEADS, JOBS, STAFF$, staffPay, upkeep, UPKEEP, lvl, hirable, hire, fire, fit, hurtRisk, chem, ROLE, ROLE_AT, LINKS, knownFor, WANT, tradeOpen, DEADLINE, TRADES, value, guess, comes, myPicks, pickWorth, slotGuess, theirs, prices, shop, swap, promises, promiseAt, kidStarts, keepPromise, mend, quality };
 })(typeof window !== 'undefined' ? window : globalThis);

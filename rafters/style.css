@@ -203,4 +203,15 @@ canvas,img{image-rendering:pixelated}
 .dy em{opacity:0}.dy.on em{opacity:1}
 
 /* a playoff night: the building itself, live. The stage is taller than its window, because the floor runs on under the page */
-.poster.ply{margin-top:0;height:228px}.ply .st{position:absolute;left:0;right:0;top:0;height:381px}.ply .tx2{position:absolute;left:0;right:0;bottom:0;padding:34px 14px 10px;background:linear-gradient(rgba(20,14,46,0),rgba(20,14,46,.92) 58%)}@media(max-height:720px){.poster.ply{height:204px}}
+.poster.ply{margin-top:0;height:228px}.ply .st{position:absolute;left:0;right:0;top:0;height:300px}.ply .tx2{position:absolute;left:0;right:0;bottom:0;padding:34px 14px 10px;background:linear-gradient(rgba(20,14,46,0),rgba(20,14,46,.92) 58%)}@media(max-height:720px){.poster.ply{height:204px}}
+
+/* THE BOOTH. Two at a table: the one who is talking is lit, named, and his mouth moves. The words keep two lines whoever has them */
+.booth{flex:none;display:grid;grid-template-columns:58px 1fr 58px;gap:9px;align-items:stretch;height:84px;padding:7px 8px 6px;background:linear-gradient(#2a2452,#1f1a40);border-top:3px solid #0d0a20;box-shadow:inset 0 2px 0 #4b4380}
+.bp{position:relative;border-radius:9px;background:#17122f;overflow:hidden;box-shadow:inset 0 0 0 2px #3a3368}.bp canvas{position:absolute;left:2px;bottom:12px;display:block;filter:brightness(.5) saturate(.6)}.bp canvas.tk{visibility:hidden}.bp b{position:absolute;left:0;right:0;bottom:0;font:800 11px/15px var(--t);text-align:center;background:#0d0a20;color:#a79fd0;white-space:nowrap}
+.bp.lit{background:#4b3f86;box-shadow:inset 0 0 0 2px var(--amber)}.bp.lit canvas{filter:none}.bp.lit b{background:var(--amber);color:#1a1636}.bp.lit canvas.tk{animation:tk .34s steps(1) 7}@keyframes tk{0%{visibility:visible}50%{visibility:hidden}}
+.bl{min-width:0;display:flex;flex-direction:column;justify-content:center}.bl small{font:700 11.5px/14px var(--t);color:#b9b0de;white-space:nowrap;letter-spacing:.02em}.bl small b{color:var(--amber);font-weight:800}.bl p{font:700 16px/20px var(--t);height:40px;color:#fff;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.bl p.sm{font-size:13.5px;line-height:20px;letter-spacing:-.01em}.bl.r{text-align:right}.bl p.new{animation:fade .16s}
+.nf{display:flex;align-items:baseline;gap:8px}.sb>div:last-child .nf{flex-direction:row-reverse}.nf i{font:800 12px/1 var(--t);color:#b9b0de;white-space:nowrap}.nf i.bon{color:var(--amber)}
+.tag.askt{top:14px;font-size:22px;color:#fff6e2;text-shadow:0 2px 0 #17112e,0 0 10px #17112e}.tag.fin.low{top:auto;bottom:26px;font-size:46px}
+@media(max-height:720px){.booth{height:78px;padding-top:5px;padding-bottom:4px}.live.crt .sb{padding-bottom:5px}}
+@media(prefers-reduced-motion:reduce){.bp.lit canvas.tk,.bl p.new{animation:none!important}}
+.ln{font-style:normal;font-size:.8em;letter-spacing:-.02em}.vs>div,.xc .nm,.pro b{min-width:0}
