@@ -17,6 +17,7 @@
  *      customizations for my character"). A pub before its night, and one left after close: hair, a beard and a top go on at the tap, and are still
  *      on after a refresh. In the middle of a night nothing can be changed, and a tap says so.
  *
+ *   7. What is bought before opening follows the account to another phone, that night is filed with it, and the answer never shuts a shop that is open.
  *   5. A pub with a drink of its own waits for that drink's rules at sign in, on another slot, when an older pub is brought back, and on a kept night.
  *
  *   node bar/test/check-saves-browser.mjs */
@@ -268,7 +269,28 @@ const asked = (page) => page.waitForFunction(() => document.getElementById('choo
   ok(!errors.length, 'left mid-pour: page errors: ' + errors.slice(0, 3).join(' | ')); await context.close();
 }
 
+/* 7. the shop before you open, signed in: bought on one phone, put away, and there on another before that one opens. That night is filed and the server has all of it. The answer
+      comes while the next night's shop is already open, and the shop stays open. */
+{
+  const db = memoryDb(); await handle({ method: 'GET', sub: 'state', query: { seed: '970' }, uid: UID }, db);
+  db.bars.get(UID).bar = { ...newBar(CONFIG, 970), night: 6, cash: 9000, chap: { n: 2, nights: 1, cheers: 1, season: 0 } }; db.bars.get(UID).filed = 5;
+  const A = await open(db, null, { size: { width: 390, height: 844 } }), until = (P, f, a, ms = 120000) => P.page.waitForFunction(f, a, { timeout: ms, polling: 50 }).then(() => true, () => false), tap = async (P, sel) => ok(await P.page.locator(sel).first().click({ timeout: 60000 }).then(() => true, () => false), 'before opening: could not tap ' + sel);
+  const inShop = async (P) => { ok(await until(P, () => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading') && !window.__bar.home() && document.body.classList.contains('early')), 'before opening: the tabs never came up'); };
+  await inShop(A); ok(await night(A.page) === 6, 'before opening: not the account\'s pub'); await tap(A, '#decoTabs [data-top="furnish"]'); await tap(A, '#decoList [data-item="table4"]'); await until(A, () => window.__bar.deco().mode); await A.page.waitForTimeout(400); await tap(A, '#placeOk'); await until(A, () => window.__bar.state().layout.items.some(o => o.id === 'table4'));
+  await A.page.waitForTimeout(500); await tap(A, '#decoTabs [data-top="build"]'); await tap(A, '#decoList [data-expand="wide"]'); await until(A, () => window.__bar.state().layout.wide === 1); const had = await A.page.evaluate(() => ({ cash: window.__bar.summary().cash, seats: window.__bar.ctx().seats.length, wide: window.__bar.state().layout.wide, owned: window.__bar.state().spent }));
+  ok(had.owned > 0 && had.wide === 1 && had.cash === 9000 - had.owned, 'before opening: nothing was paid for'); await A.page.evaluate(() => dispatchEvent(new Event('pagehide'))); for (let i = 0; i < 100 && !(db.mids && db.mids.size); i++) await A.page.waitForTimeout(100);
+  await A.page.reload({ waitUntil: 'load' }); ok(await until(A, (h) => window.__bar && window.__bar.state() && window.__bar.summary().cash === h.cash && window.__bar.ctx().seats.length === h.seats, had), 'before opening: a refresh lost what was bought'); ok(!A.errors.length, 'before opening: page errors: ' + A.errors.slice(0, 3).join(' | ')); await A.context.close();
+  /* the other phone. Nobody serves: it is a bad night, and it is filed */
+  let hold = null; const B = await open(db, null, { route: (c) => c.route(/\/api\/bar\/night/, async (r) => { await new Promise(d => { hold = d; }); await r.fallback(); }) });
+  ok(await until(B, (h) => window.__bar.state().no === 6 && window.__bar.state().phase === 'open' && window.__bar.summary().cash === h.cash && window.__bar.ctx().seats.length === h.seats, had), 'before opening: another phone does not have what was bought'); await inShop(B);
+  await B.page.evaluate(() => window.__bar.state().queue.push(['use', 'st', 'ice'])); await until(B, () => window.__bar.state().iced); await B.page.evaluate(() => window.__bar.state().queue.push(['use', 'st', 'sign'])); ok(await until(B, () => window.__bar.state().phase === 'service'), 'before opening: the other phone could not open');
+  await B.page.evaluate(() => { window.__bar.scale(40); const go = () => { const S = window.__bar.state(); if (S.no !== 6) { window.__bar.scale(1); return; } if (S.choice) S.queue.push(['resolve', 'kick']); for (const p of S.patrons) if (p.state === 'ride' && !S.player.path.length) S.queue.push(['use', 'p', p.id, 'cab']); if (S.phase === 'closed') { document.getElementById('results').classList.remove('on'); S.queue.push(['lockup']); } if (S.phase === 'after') { if (S.card && S.picked === null) S.queue.push(['pick', 0]); S.queue.push(['end']); } setTimeout(go, 100); }; go(); });
+  ok(await until(B, () => window.__bar.state().no === 7, null, 400000), 'before opening: the night never ended'); for (let i = 0; i < 200 && !hold; i++) await B.page.waitForTimeout(100); await inShop(B); await tap(B, '#decoTabs [data-top="levels"]'); ok(await until(B, () => window.__bar.deco().open), 'before opening: the next night\'s shop did not open');
+  const cash = await B.page.evaluate(() => window.__bar.summary().cash); if (hold) hold(); for (let i = 0; i < 200 && db.bars.get(UID).bar.night !== 7; i++) await B.page.waitForTimeout(100); await B.page.waitForTimeout(1500);
+  const sb = db.bars.get(UID).bar; ok(sb.night === 7 && sb.layout.items.some(o => o.id === 'table4') && sb.cash === cash && sb.layout.wide === had.wide, 'before opening: the server has another pub: ' + JSON.stringify([sb.night, sb.cash, cash])); ok(await B.page.evaluate(() => window.__bar.deco().open && window.__bar.state().no === 7), 'before opening: the server\'s answer shut the shop in your face'); ok(!B.errors.length, 'before opening: page errors: ' + B.errors.slice(0, 3).join(' | ')); await B.context.close();
+}
+
 await browser.close(); s.close && s.close();
 if (problems.length) { console.error('Run The Pub saves in the browser: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }
-console.log('Run The Pub saves in the browser: signed in, a phone further on is never swapped (refresh included), the choice moves it into the account, and an account further on loads on a new phone. The daily gift opens once, survives a refresh, and is offered only where there are gifts. A pub with a drink of its own waits for its rules wherever it comes in.');
+console.log('Run The Pub saves in the browser: signed in, a phone further on is never swapped (refresh included), the choice moves it into the account, and an account further on loads on a new phone. The daily gift opens once, survives a refresh, and is offered only where there are gifts. A pub with a drink of its own waits for its rules wherever it comes in. What is bought before opening is on every phone and in the filed night.');
 process.exit(0);

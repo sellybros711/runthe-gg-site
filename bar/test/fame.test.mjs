@@ -29,7 +29,7 @@ test('OLD NIGHTS: a pub with a drink of its own, played on rules 5 by the game a
   assert.ok(OLD.length >= 10 && OLD.some(o => o.log.some(c => c[1] === 'launch')) && OLD.some(o => o.log.some(c => c[1] === 'menu')) && OLD.some(o => o.bar.lab && o.bar.lab.d.some(d => d.sold > 80)));
   for (const o of OLD) {
     assert.equal(rulesIn(o.log, CONFIG), 5); const r = replay(copy(o.bar), copy(o.log), CONFIG); assert.ok(r, 'night ' + o.bar.night + ' would be refused'); assert.equal(r.S.rules, 5); assert.equal(r.result.checksum, o.checksum, 'night ' + o.bar.night); assert.equal(r.result.take, o.take);
-    const { bar } = endNight(r.S, r.ctx, upgradeBar(copy(o.bar), CONFIG)); assert.equal(bar.cash, o.cash); assert.deepEqual(bar.lab, o.lab); assert.deepEqual(bar.layout.house || null, o.house); assert.equal(bar.rules, 6);
+    const { bar } = endNight(r.S, r.ctx, upgradeBar(copy(o.bar), CONFIG)); assert.equal(bar.cash, o.cash); assert.deepEqual(bar.lab, o.lab); assert.deepEqual(bar.layout.house || null, o.house); assert.equal(bar.rules, 7);
     const m = resume(upgradeBar(copy(o.bar), CONFIG), copy(o.log.slice(0, o.mid.n)), o.mid.tick, CONFIG); assert.equal(midSum(m.S), o.mid.sum); assert.equal(m.S.rules, 5);
   }
 });

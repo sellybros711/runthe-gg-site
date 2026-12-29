@@ -6,7 +6,7 @@
  *
  * NOTHING HERE FILLS IN LATE. A rack is put up only once all of its pictures are made and read (`show`). Until then the one before it stays. When you
  * put something on only the words change, so no picture is drawn twice. `lent` is what main.js lends: the night, the numbers and the picture studio. */
-import { ownsWear, cashNow } from './sim.js?v=126';
+import { ownsWear, cashNow, shopNow } from './sim.js?v=129';
 
 const CSS = `
 .wBox{display:flex;flex-direction:column;gap:12px;flex:none;min-width:0}
@@ -43,7 +43,7 @@ export function createWardrobe(lent) {
   const { CONFIG, snap, money, esc, me: LOOK, wearOpts } = lent, WR = CONFIG.wardrobe, WORN = 'Wearing it';
   { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
   const mine = () => (lent.S.layout && lent.S.layout.me) || {};
-  const canBuy = () => (lent.S.phase === 'open' && !lent.S.iced) || lent.S.phase === 'after';   // what is yours is worn at any hour
+  const canBuy = () => (lent.S.phase === 'open' && !lent.S.iced) || shopNow(lent.S);   // what is yours is worn at any hour
   /* the picture of you in a piece. A top is shown without the apron over it, and a coat with your own trousers. */
   const keyOf = (rack, id) => { const [, part, , crop] = RACKS[rack]; return crop ? snap.personKey(LOOK, wearOpts(CONFIG, { ...mine(), ...(part === 'shirt' ? { apron: 'none' } : {}), [part]: id }), crop) : null; };
   /* what hangs on a rack: yours to buy or wear first, then what only a feat or a gift brings. A gift's piece is here once it is yours, and where gifts are given it is

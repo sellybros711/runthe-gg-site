@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { playRounds, playHole, testCourse, holeGeom } from '../shot.js';
+import { playRounds, playHole, holeStrokes, testCourse, holeGeom } from '../shot.js';
+import { rngNormal, rngNormals } from '../rng.js';
 
 const clone = o => JSON.parse(JSON.stringify(o));
 
@@ -65,4 +66,13 @@ test('one putt from d feet is the constant over d, capped', () => {
 test('nobody takes more than the stroke cap', () => {
   const g = testCourse(CONFIG), S = { rng: 2 };
   for (let i = 0; i < 2000; i++) assert.ok(playHole(S, g[i % 18], CONFIG.shot.tiers.beginner, CONFIG).strokes <= CONFIG.shot.maxStrokes + 3);
+});
+
+test('a pair of normals is two normals, and the strokes alone are the hole\'s: same numbers, same draws', () => {
+  for (const seed of [1, -7, 20261222, 2147483647]) {
+    const A = { rng: seed }, B = { rng: seed, n1: 0, n2: 0 };
+    for (let i = 0; i < 500; i++) { rngNormals(B); assert.equal(B.n1, rngNormal(A)); assert.equal(B.n2, rngNormal(A)); assert.equal(B.rng, A.rng); }
+  }
+  const A = { rng: 9 }, B = { rng: 9 }, g = testCourse(CONFIG);
+  for (let i = 0; i < 900; i++) { const t = Object.values(CONFIG.shot.tiers)[i % 5]; assert.equal(holeStrokes(B, g[i % 18], t, CONFIG, null, null), playHole(A, g[i % 18], t, CONFIG).strokes); assert.equal(A.rng, B.rng); }
 });
