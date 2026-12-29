@@ -151,9 +151,12 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
   distance"). One solid arrow in the colour of the pull (`aimPaint`), never shorter than its floor and never faint. Its length comes from the
   pull alone (`lineFt`), the same on every hole, and it is straight: it never asks `simulate` or `pullFt`. The putter shows its share, `AIM_SHOWN`, and every line of copy reads `aimShare`.
   Only the Bank Shot Putter's comes off a wall (`bankLine`). `golf/check-putt-aim.mjs` holds it.
-- **A pull becomes feet in one place, `pullFt`** (putt.js): only the strike reads it. The curve is `POWER` (the owner,
-  2026-12-29: a much softer bottom, the same top, `MAX_FT`). `?power=a` is the old straight pull, to compare. The Daily Hole
-  takes the curve from the day `POWER.day`, whatever the address says, so no board is played on two.
+- **A pull becomes feet in one place, `pullFt`** (putt.js): only the strike reads it. `POWER.sets` is how it is pulled and `POWER.live` the set
+  players have (c). Every set has the same full pull, `MAX_FT`. **The travel must fit under any thumb** (202 px): a longer one made the same
+  pull worth more or less by where he touched the glass, and putting stopped feeling intuitive (the owner, 2026-12-29). `?power=a|b|c`,
+  `?rel=0|1` and `?fine=0|1` are to compare. The Daily Hole takes the live set from the day `POWER.day`, whatever the address says, so no
+  board is played on two. Change the live set after that day and it has to change at a day boundary too.
+- **Where the camera stands is `STANDS` in cam3d.js** (the owner, 2026-12-29: "The camera angle is too low"). `?cam=low|high` compare.
 - **A slope is drawn as a slope and a bridge lands on the floor** (the owner, 2026-12-29). What joins two heights (a ramp lane, a
   river down a level) is a piece with `z(x, y)` that `C.slopeAt` answers, never a room at a height between. A bridge's corners are read off
   the floor past each end (`deckZ`). The ball is drawn on what is drawn under it (`zAt`). `golf/check-putt-slopes.mjs` holds it.

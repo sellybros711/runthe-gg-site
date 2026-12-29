@@ -46,25 +46,26 @@ var V_MAX = 15;             // ft/s
 // THE HARDEST PULL. A mini hole's power bar tops out at MAX_FT; the solver, the ace search and every recorded route are
 // held to it too (the owner, 2026-10-19: a route at 44 ft showed an ace on Double Loop that full power could not make).
 var MAX_FT = 42;
-/* HOW FAR A PULL SENDS THE BALL (the owner, 2026-12-29: "we do not need to increase the max power, we just need to make the minimum
-   power alot less", and the day before, "It's just a little hard to control"). The pull used to be a straight share of MAX_FT, so a
-   tenth of one was already four feet. ?power=a brings that back, to compare. A full pull is MAX_FT either way. This is:
-     min, n   min + (MAX_FT - min) p^n feet, p the share of a full pull: a real tap at the bottom, and most of the travel for the soft
-              and middle putts
-     travel   the thumb goes this many px for a full pull (202 before), or as far as the screen lets it
-     hold     ms the thumb rests before fine aim, which slows the power and the line to a quarter (380 before)
-     still    px the thumb may shake before the power moves, so a number can be held
-     from, to a release hits the average of the pull this many ms before it, so a thumb that rolls as it lifts changes nothing
-     day      the first Daily Hole played on this curve. A board is never played on two, so the Daily goes by its own date and never
-              by the address: every day before this one keeps the straight pull. It has to be later than the day this reaches players.
-   pullFt is the one place a pull becomes feet, and only the strike asks it: the aim line is a gauge of the pull, never the feet (AIM_GAUGE). A real green keeps the straight pull. */
-var POWER = { on:true, min:0.4, n:1.6, travel:360, hold:220, still:1.5, from:170, to:50, day:'2027-01-01' };
-var POWER_OLD = typeof location !== 'undefined' && /[?&]power=a(&|$)/.test(location.search || '');
+/* HOW FAR A PULL SENDS THE BALL, AND HOW IT IS HELD. A full pull is MAX_FT in every set. The pull players knew was a straight share of it
+   (set a). The owner, 2026-12-29: "we do not need to increase the max power, we just need to make the minimum power alot less". The first
+   answer was b, and he found that "the putting simply doesn't feel intuitive anymore". Two things in b did most of it: its travel was
+   longer than the room under most thumbs, so the same pull meant another power each time he touched the glass, and a middling putt took
+   far more pull than his thumb knew. c is the answer to both: the old travel, a gentler curve, and a line that grows in step with it.
+     min, n    min + (MAX_FT - min) p^n feet, p the share of a full pull
+     travel    the px of thumb for a full pull, or as far as the screen lets it (AIM_FULL less AIM_DEAD is the old one)
+     line      how the aim line grows, as a power of p: 1 is in step with the pull (lineFt)
+     rel       1: a release hits the average of the pull from POWER.from to POWER.to ms before it. 0: the one frame 90 ms before
+     fine      1: fine aim begins after POWER.hold ms of a still thumb. 0: after the old AIM_HOLD
+   POWER.still is the px a thumb may shake before the power moves (b and c). ?power=a|b|c, ?rel=0|1 and ?fine=0|1 try each on its own.
+   THE DAILY HOLE goes by its own date and never by the address: set a to the day before POWER.day, and POWER.live from it, so no board is
+   played on two pulls. No Daily was ever on b, as long as this reaches players before POWER.day.
+   pullFt is the one place a pull becomes feet, and only the strike asks it. A real green keeps the straight pull. */
+var POWER = { live:'c', day:'2027-01-01', still:1.5, hold:220, from:170, to:50, sets:{ b:{ min:0.4, n:1.6, travel:360, line:0.55, rel:1, fine:1 }, c:{ min:0.4, n:1.3, travel:202, line:1, rel:1, fine:0 } } };
+var PULL_ASK = (function(){ var o = {}; if (typeof location === 'undefined') return o; [['power', '[abc]'], ['rel', '[01]'], ['fine', '[01]']].forEach(function(k){ var m = new RegExp('[?&]' + k[0] + '=(' + k[1] + ')(&|$)').exec(location.search || ''); if (m) o[k[0]] = m[1]; }); return o; })();
 /* the aim line, a power gauge (aimNow, aimPaint). AIM_GAUGE, in feet of carpet: floor is the arrow before a pull and the least the line
-   ever is, max a full pull with all of the gauge showing, and n under 1 makes the first bit of pull count the most (it is no distance, so
-   it can). AIM_SHOWN is the share of the gauge each putter shows at a full pull, by its reach, and the Scope Putter's perk. AIM_SOFT is
+   ever is, and max a full pull with all of the gauge showing. It grows in step with the pull (POWER's line). AIM_SHOWN is the share of the gauge each putter shows at a full pull, by its reach, and the Scope Putter's perk. AIM_SOFT is
    where along the body it begins to soften, and AIM_LEAST how far: a lesser putter's line is shorter, never fainter. */
-var AIM_GAUGE = { floor:3, max:16, n:0.55 }, AIM_SHOWN = { tier:[0.4, 0.55, 0.75, 0.9], scope:1 }, AIM_SOFT = 0.82, AIM_LEAST = 0.45;
+var AIM_GAUGE = { floor:3, max:16 }, AIM_SHOWN = { tier:[0.4, 0.55, 0.75, 0.9], scope:1 }, AIM_SOFT = 0.82, AIM_LEAST = 0.45;
 var TGT_R = 0.4;            // a trick shot target (a bottle and its coaster): what the ball has to touch to knock it over
 var TGT_KEEP = 0.7;         // one that topples keeps the ball going at this share of its speed
 var TGT_E = 0.55;           // and one hit out of order rings and stays up: the ball bounces off it this hard
@@ -10476,8 +10477,8 @@ var AIM_ASIDE = 1.05, AIM_ARM = 110, AIM_DEAD = 18, AIM_FULL = 220, AIM_WIDE = 1
    and the next ones on the hole, and the putt goes straight away from it, until Face the cup. A pull never turns it. */
 function camOrbit(P, da, dt){ var W = window.RTT_PUTT_CAM.wrap, c = P.cv || (P.cv = { yaw:P.aimAng, tilt:0 }); c.yaw = W(c.yaw + da); c.tilt = clamp(c.tilt + dt, -0.12, 0.5); P.aimAng = c.yaw; P.lookT = performance.now(); }
 function camLook(P, X, Y, id){ var I = P.ci; if (!I) return; P.pow = 0; if (I.mode === 'pull') P.aimAng = I.aim0; I.mode = CAMT.m === 'b' && !P.overview ? 'look' : ''; I.id = id; I.x = X; I.y = Y; }
-function camDown(P, X, Y, id){ var d = S.dpr, room = (window.innerHeight - S.cv.getBoundingClientRect().top) * d - Y - 14 * d; P.pow = 0; P.pull = null;
-  P.ci = { id:id, x0:X, y0:Y, x:X, y:Y, vx:0, vy:0, mode:'', aim0:P.aimAng, yaw0:window.RTT_PUTT_CAM.facing(P), want:P.aimAng, full:clamp(room, 130 * d, (newPull(P.C) ? AIM_DEAD + POWER.travel : AIM_FULL) * d), curve:newPull(P.C), hist:[], sx:X, sy:Y, st:performance.now(), fine:false }; }
+function camDown(P, X, Y, id){ var d = S.dpr, room = (window.innerHeight - S.cv.getBoundingClientRect().top) * d - Y - 14 * d; var H = pullHow(P.C); P.pow = 0; P.pull = null;
+  P.ci = { id:id, x0:X, y0:Y, x:X, y:Y, vx:0, vy:0, mode:'', aim0:P.aimAng, yaw0:window.RTT_PUTT_CAM.facing(P), want:P.aimAng, full:clamp(room, 130 * d, (H.set ? AIM_DEAD + H.set.travel : AIM_FULL) * d), curve:!!H.set, rel:H.rel, hold:H.fine ? POWER.hold : AIM_HOLD, hist:[], sx:X, sy:Y, st:performance.now(), fine:false }; }
 function camMove(P, X, Y){ var I = P.ci, d = S.dpr; if (!I) return; var dx = X - I.x0, dy = Y - I.y0, L = Math.hypot(dx, dy), mx = X - I.x, my = Y - I.y, now = performance.now(), b = CAMT.m === 'b'; I.x = X; I.y = Y;
   if (I.mode === 'look'){ camOrbit(P, -mx / d * LOOK_RAD, my / d * 0.004); return; }
   if (!I.mode){ if (L < 12 * d) return; I.mode = 'pull'; I.vx = dx; I.vy = dy; mx = my = 0; }
@@ -10502,11 +10503,11 @@ function camAimTick(P, now, dt){ var I = P.ci, K = window.RTT_PUTT_CAM, h = S.ov
   if (!dial && CAMT.m === 'b'){ dial = camDial(); dial._h = S.stage.clientHeight < 340; } if (dial){ var vis = on ? '1' : '0'; if (dial.style.opacity !== vis){ dial.style.opacity = vis; dial.style.pointerEvents = on ? 'auto' : 'none'; } var tk = dial.querySelector('i'), bx = (-P.v3.pc.yaw * 57.2958 * 4 % 20).toFixed(1); if (tk._x !== bx){ tk._x = bx; tk.style.backgroundPositionX = bx + 'px'; }
     var rb = dial.querySelector('.pt-rec'), off = on && (P.cv || Math.abs(K.wrap(P.aimAng - Math.atan2(P.C.cup[1] - P.ball[1], P.C.cup[0] - P.ball[0]))) > 0.05), rv = off ? 'visible' : 'hidden'; if (rb.style.visibility !== rv) rb.style.visibility = rv; }
   if (!I || I.mode !== 'pull' || P.state !== 'aim') return; var d = S.dpr;
-  if (!I.fine && !I.off && now - I.st > (I.curve ? POWER.hold : AIM_HOLD)){ I.fine = true; I.slip = I.curve && I.lp != null ? I.lp - Math.hypot(I.vx, I.vy) : 0; I.fx = I.x; I.fy = I.y; try{ S.host.buzz && S.host.buzz(8); }catch(e){} }
-  P.aimAng += K.wrap(I.want - P.aimAng) * (1 - Math.exp(-dt / (I.fine ? 60 : 38))); I.hist.push([now, P.aimAng, P.pow, I.x, I.y]); while (I.hist.length > 2 && now - I.hist[0][0] > (I.curve ? POWER.from : 90)) I.hist.shift(); }
+  if (!I.fine && !I.off && now - I.st > I.hold){ I.fine = true; I.slip = I.curve && I.lp != null ? I.lp - Math.hypot(I.vx, I.vy) : 0; I.fx = I.x; I.fy = I.y; try{ S.host.buzz && S.host.buzz(8); }catch(e){} }
+  P.aimAng += K.wrap(I.want - P.aimAng) * (1 - Math.exp(-dt / (I.fine ? 60 : 38))); I.hist.push([now, P.aimAng, P.pow, I.x, I.y]); while (I.hist.length > 2 && now - I.hist[0][0] > (I.rel ? POWER.from : 90)) I.hist.shift(); }
 function camUp(P, fire){ var I = P.ci, d = S.dpr; P.ci = null; if (!I || I.mode !== 'pull') { P.pow = 0; return; }
   if (!fire || I.off || P.pow <= 0.004){ P.pow = 0; P.aimAng = I.aim0; return; }
-  var q = I.hist[0]; if (q && q[2] > 0.004 && Math.hypot(I.x - q[3], I.y - q[4]) < 16 * d){ P.aimAng = q[1]; P.pow = q[2]; if (I.curve) camHeld(P, I); } else P.aimAng = I.want; P.pow = Math.max(P.pow, 0.021); strike(); }
+  var q = I.hist[0]; if (q && q[2] > 0.004 && Math.hypot(I.x - q[3], I.y - q[4]) < 16 * d){ P.aimAng = q[1]; P.pow = q[2]; if (I.rel) camHeld(P, I); } else P.aimAng = I.want; P.pow = Math.max(P.pow, 0.021); strike(); }
 /* THE LINE LIES ON THE CARPET AND GROWS WITH THE PULL (aimNow): a power gauge, straight the way he is aimed, never bent for a slope, never
    stopped by a wall and never the length of the putt. aimPaint draws it, here through the camera behind the ball. */
 function camLine(ctx, P, C, base, now){ var V = P.v3; aimPaint(ctx, P, now, function(x, y){ var z = V.zAt(x, y, 1) + 0.03, dp = V.dep(x, y, z); return { s:V.pc.f / dp, h:V.hid(x, y, z + 0.08), ok:dp > 0.8 }; }, function(x, y){ return V.pr(x, y, V.zAt(x, y, 1) + 0.03); }); }
@@ -10826,10 +10827,12 @@ function onKey(e){
 var PLAY_RATE = 1.45;
 function gnow(){ return performance.now() * PLAY_RATE; }
 function maxFt(C){ return C.kind === 'real' ? 60 : MAX_FT; }
-function newPull(C){ var R = S && S.round; if (!POWER.on || C.kind === 'real') return false; return R && R.mode === 'pdaily' ? String(R.day) >= POWER.day : !POWER_OLD; }
-function curveFt(p){ return POWER.min + (MAX_FT - POWER.min) * Math.pow(p, POWER.n); }
-function pullFt(C, p){ return newPull(C) ? curveFt(clamp(p, 0, 1)) : p * maxFt(C); }
-function ftPull(C, ft){ if (!newPull(C)) return ft / maxFt(C); var a = 0, b = 1; for (var i = 0; i < 40; i++){ var m = (a + b) / 2; if (curveFt(m) < ft) a = m; else b = m; } return (a + b) / 2; }
+// the set this hole is pulled with (null is a, the straight pull), and how it is let go and held: { set, rel, fine }
+function pullSet(C){ var R = S && S.round, L = POWER.sets; if (C.kind === 'real') return null; if (R && R.mode === 'pdaily') return String(R.day) >= POWER.day ? L[POWER.live] : null; return PULL_ASK.power === 'a' ? null : L[PULL_ASK.power || POWER.live]; }
+function pullHow(C){ var R = S && S.round, s = pullSet(C), q = R && R.mode === 'pdaily' ? {} : PULL_ASK; return { set:s, rel:q.rel != null ? +q.rel : s ? s.rel : 0, fine:q.fine != null ? +q.fine : s ? s.fine : 0 }; }
+function curveFt(p, s){ s = s || POWER.sets[POWER.live]; return s.min + (MAX_FT - s.min) * Math.pow(p, s.n); }
+function pullFt(C, p){ var s = pullSet(C); return s ? curveFt(clamp(p, 0, 1), s) : p * maxFt(C); }
+function ftPull(C, ft){ var s = pullSet(C); if (!s) return ft / maxFt(C); var a = 0, b = 1; for (var i = 0; i < 40; i++){ var m = (a + b) / 2; if (curveFt(m, s) < ft) a = m; else b = m; } return (a + b) / 2; }
 function strike(){
   var P = S.play, C = P.C, ft = pullFt(C, P.pow), v = speedFor(C, ft), a = C.kind === 'real' ? Math.atan2(P.target[1] - P.ball[1], P.target[0] - P.ball[0]) : P.aimAng;
   var t0 = gnow() / 1000 - P.clock0;
@@ -11876,7 +11879,7 @@ function drawTrail(ctx, cam, pts){
    feet of carpet on every hole, whatever the slope, the surface or the walls. It is not how far the ball rolls: nothing here may ask
    simulate or pullFt for it. The putter shows a share of it (AIM_SHOWN: tier is the closet putter's reach, 0 to 3, host.putter, and the
    Scope Putter's perk shows it all). A guest putts with the starter. The page's own copy reads aimShare too. */
-function lineFt(p, share){ return AIM_GAUGE.floor + (AIM_GAUGE.max * share - AIM_GAUGE.floor) * Math.pow(clamp(p, 0, 1), AIM_GAUGE.n); }
+function lineFt(p, share, n){ return AIM_GAUGE.floor + (AIM_GAUGE.max * share - AIM_GAUGE.floor) * Math.pow(clamp(p, 0, 1), n || POWER.sets[POWER.live].line); }
 function aimShare(t, perk){ return perk === 'scope' ? AIM_SHOWN.scope : AIM_SHOWN.tier[clamp(t | 0, 0, 3)]; }
 function aimPutter(){ var h = S.host || {}, t = 0; try{ if (h.signedIn && !h.signedIn()) return { share:aimShare(0), bank:false }; t = h.putter ? h.putter() | 0 : 0; }catch(e){ t = 0; }
   var pk = puttEquipped(); return { share:aimShare(t, pk), bank:pk === 'bank' }; }
@@ -11885,7 +11888,7 @@ function aimFade(u){ return u <= AIM_SOFT ? 1 : 1 - (1 - AIM_LEAST) * Math.min(1
 // the line this frame: { len, bank }. It eases to the pull, and with the power held still it does not move
 function aimNow(P, now){ var A = P.aimLn || (P.aimLn = { len:AIM_GAUGE.floor, at:now, p:null, bank:null }), dt = clamp(now - A.at, 0, 100), on = P.pow > 0; A.at = now;
   if (!on || !A.p || !A.on) A.p = aimPutter(); A.on = on;   // the putter is read as a pull begins
-  A.len += ((on ? lineFt(P.pow, A.p.share) : AIM_GAUGE.floor) - A.len) * (1 - Math.exp(-dt / 45));
+  A.len += ((on ? lineFt(P.pow, A.p.share, (pullSet(P.C) || POWER.sets.c).line) : AIM_GAUGE.floor) - A.len) * (1 - Math.exp(-dt / 45));
   A.bank = A.p.bank ? bankLine(P, AIM_GAUGE.max * A.p.share) : null; return A; }
 // the place f feet along it: straight on from the ball, but for the Bank Shot Putter's. Null past the end of that one's roll
 function aimSpot(P, f){ var A = P.aimLn; return A && A.bank ? alongPts(A.bank, Math.max(0.02, f)) : [P.ball[0] + Math.cos(P.aimAng) * f, P.ball[1] + Math.sin(P.aimAng) * f]; }
@@ -11912,7 +11915,7 @@ function aimPaint(ctx, P, now, at, pr){ var A = aimNow(P, now), d = S.dpr, p = P
   var px = function(n, w, along){ return pr(n.x - n.uy * w + n.ux * (along || 0), n.y + n.ux * w + n.uy * (along || 0)); };
   // the body in runs of one strength: the last of it softens in steps, and what is behind something is fainter
   var fs = [from, neck]; for (f = from + 0.5; f < neck - 0.1; f += 0.5) fs.push(f); for (i = 0; i < 3; i++) fs.push(neck * (AIM_SOFT + (1 - AIM_SOFT) * i / 3)); fs = fs.filter(function(v){ return v >= from; }).sort(function(a, b){ return a - b; });
-  var runs = [], run = null, prev = null; fs.forEach(function(f){ var n = node(f); if (!n) return; if (prev){ var al = Math.max(0.36, aimFade((prev.f + f) / 2 / neck) * (n.h ? 0.5 : 1)); if (!run || run.al !== al) runs.push(run = { al:al, n:[prev] }); run.n.push(n); } prev = n; });
+  var runs = [], run = null, prev = null; fs.forEach(function(f){ var n = node(f); if (!n) return; if (prev){ var al = Math.max(0.4, aimFade((prev.f + f) / 2 / neck) * (n.h ? 0.5 : 1)); if (!run || run.al !== al) runs.push(run = { al:al, n:[prev] }); run.n.push(n); } prev = n; });
   var ribbon = function(grow, scale, col, a, dy){ ctx.fillStyle = col; runs.forEach(function(r){ ctx.globalAlpha = r.al * a; ctx.beginPath(); var L = r.n, m; for (m = 0; m < L.length; m++){ var q = px(L[m], wide(L[m]) * scale + grow * d / L[m].s); m ? ctx.lineTo(q[0], q[1] + dy) : ctx.moveTo(q[0], q[1] + dy); } for (m = L.length - 1; m >= 0; m--){ q = px(L[m], -wide(L[m]) * scale - grow * d / L[m].s); ctx.lineTo(q[0], q[1] + dy); } ctx.closePath(); ctx.fill(); }); };
   var head = function(col, a, line, dy){ var t = pr(N1.x, N1.y), l = px(NK, headW, -headL * 0.12), r = px(NK, -headW, -headL * 0.12), c = px(NK, 0, headL * 0.12); ctx.globalAlpha = a * (N1.h ? 0.7 : 1); ctx.beginPath(); ctx.moveTo(t[0], t[1] + dy); ctx.lineTo(r[0], r[1] + dy); ctx.lineTo(c[0], c[1] + dy); ctx.lineTo(l[0], l[1] + dy); ctx.closePath(); ctx.fillStyle = ctx.strokeStyle = col; if (line){ ctx.lineWidth = line * d; ctx.stroke(); } ctx.fill(); };
   ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; head(ink, 0.22, 2.6, 2 * d);
@@ -12051,7 +12054,7 @@ RTT_PUTT._holeTips = function(n, tid){ var L = tourOf(tid || 'main').levels[n - 
 RTT_PUTT._loot = trailLoot; RTT_PUTT._merge = pmerge; RTT_PUTT._prog = cloudProg; RTT_PUTT._bag = function(){ bagSheet(); }; RTT_PUTT._closet = function(){ closetSheet(); }; RTT_PUTT._foot = courseFoot; RTT_PUTT._left = trailLeft;
 RTT_PUTT._putt = function(ang, ft){ var P = S && S.play; if (!P || P.state !== 'aim') return false; P.aimAng = ang; P.pow = ftPull(P.C, ft); strike(); return true; };
 RTT_PUTT._aimSpot = function(f){ return aimSpot(S.play, f); };
-RTT_PUTT._pull = function(ft){ var C = S.play.C; return { on:newPull(C), ft:pullFt(C, S.play.pow), share:ft == null ? null : ftPull(C, ft) }; };
+RTT_PUTT._pull = function(ft){ var C = S.play.C, h = pullHow(C); return { on:!!h.set, set:h.set, rel:h.rel, fine:h.fine, ft:pullFt(C, S.play.pow), share:ft == null ? null : ftPull(C, ft) }; };
 RTT_PUTT._covers = function(){ var P = S.play; return P && P.camNow ? golferCovers(P, P.camNow) : null; };
 RTT_PUTT._lose = function(){ loseLife(pload()); }; RTT_PUTT._livesSheet = function(){ livesSheet(); }; RTT_PUTT._outOfLives = function(){ outOfLives(); }; RTT_PUTT._passBtn = passBtn;
 RTT_PUTT._chestRoll = chestRoll; RTT_PUTT._chestLuck = chestLuck; RTT_PUTT._keeperBlocks = function(n){ return keeperBlocks(pload(), n, 'main'); };

@@ -10,7 +10,7 @@
  *  - it is not how far the ball rolls: the code that sets it asks neither the physics nor the pull's feet, and on the page the same pull
  *    is the same length on the flat, on a hill, on ice and in sand, while the ball itself rolls different distances;
  *  - it is straight on a sloped hole, and only the Bank Shot Putter's comes off a wall;
- *  - it is one arrow that is never shorter than its floor, whatever the putter, and grows the most in the first bit of the pull;
+ *  - it is one arrow that is never shorter than its floor, whatever the putter, and grows in step with it;
  *  - it is solid: only the last of the body softens, never under 35%, in the sum and in the page's own canvas calls, and the tip is whole;
  *  - with a mouse and a thumb at three screens it follows a real pull, holds still when the thumb only shakes, and a guest gets the
  *    starter's.
@@ -28,7 +28,7 @@ console.log('\n2. the length is the pull, and not the putt');
 { const G = P.AIM_GAUGE, g = Array.from({ length:101 }, (_, i) => P.lineFt(i / 100, 1)), at = (p, k) => P.lineFt(p, k[1]);
   claim(KINDS.every(k => Array.from({ length:101 }, (_, i) => at(i / 100, k)).every((v, i, a) => v >= G.floor && (!i || v > a[i - 1]))), `every putter's line is longer with every bit of pull, and never under ${G.floor} ft of carpet`);
   claim(KINDS.every(k => Math.abs(at(1, k) - k[1] * G.max) < 1e-9) && [0.05, 0.15, 0.5, 1].every(p => KINDS.every((k, i) => !i || at(p, k) > at(p, KINDS[i - 1]))), `a full pull shows each putter's share of ${G.max} ft, and a better one shows more at any pull`);
-  claim(KINDS.every(k => at(0.15, k) - at(0, k) > 0.3 * (at(1, k) - at(0, k))), 'the first 15% of the pull is a third of the growth'); claim(P.lineFt(0.05, 0.4) > G.floor * 1.15, `a tap with the starter shows: ${G.floor} ft to ${P.lineFt(0.05, 0.4).toFixed(1)} at 5% and ${P.lineFt(0.15, 0.4).toFixed(1)} at 15%`);
+  claim(KINDS.every(k => [0.1, 0.25, 0.5, 0.75].every(p => Math.abs((at(p, k) - at(0, k)) / (at(1, k) - at(0, k)) - p) < 1e-9)), 'it grows in step with the pull: half the pull is half the growth');
   const near = []; for (const t of ['main', 'members']) for (let n = 1; n <= P.TOURS[t].levels.length; n++){ const C = P.buildLevel(n, t); near.push(Math.hypot(C.cup[0] - C.tee[0], C.cup[1] - C.tee[1])); } const past = near.filter(d => d > g[100]).length; claim(past > near.length * 0.95, `the whole of it is short of the cup from the tee on ${past} of ${near.length} holes`);
   const r = [10, 25, 50, 75, 100].map(i => P.curveFt(i / 100) / g[i]); claim(Math.max(...r) > Math.min(...r) * 4, `and is no fixed share of the roll (the ball goes ${r.map(v => v.toFixed(1)).join(', ')} times as far at 10, 25, 50, 75 and 100%)`);
   const src = fs.readFileSync(path.join(ROOT, 'golf/putt/putt.js'), 'utf8'), fn = n => { const a = src.indexOf('function ' + n + '('), b = src.indexOf('\nfunction ', a + 1); if (a < 0) throw new Error('no ' + n); return src.slice(a, b); }; claim(['lineFt', 'aimNow', 'aimSpot', 'aimPaint', 'camLine'].every(n => !/simulate\(|pullFt\(|curveFt\(|speedFor\(/.test(fn(n))), 'nothing that sets or draws it asks how far the ball rolls'); }
