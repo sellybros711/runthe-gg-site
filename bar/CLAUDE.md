@@ -225,6 +225,9 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   and it is the picture alone: a hand, or the drink, with the face. Words stay only for a ride home and for trouble. Every
   chip over the room is listed each frame (`chips` in `play.js`) and `spread` pushes apart any two that touch, with the CSS
   `translate` property. A new chip over the room joins that list. The browser check counts overlaps and wants none.
+- **What a guest says can be read** (the owner, 2026-12-28: "speech bubbles drawn on top of the hand and drink chips"). `speak` in `play.js` puts each line once,
+  in the nearest place clear of the lines already up, their own chip and what is fixed to the screen (`SAY_CLEAR`: a new fixed thing joins it). Then it holds still,
+  over every chip, and takes no tap. A new line goes through `floatAt(..., 'say', id)`.
 - **A full bar has a line at the door** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). A
   party with nowhere to sit waits inside the door (`S.line`, `joinLine`, `stepLine`; `config.js` `door`) and is no longer
   turned away on the spot. One figure holds each party's place (`lineSpot`, along the front wall and clear of the sidewalk
