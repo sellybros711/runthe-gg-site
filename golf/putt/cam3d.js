@@ -225,8 +225,9 @@ function builder(C){
       for (var s = 2; s < nn; s++){ var f = s / nn, zz = z + dz * f, i = Math.round((x + dx * f - b[0]) / st), j = Math.round((y + dy * f - b[1]) / st); if (zz > HMAX) return false; if (i < 0 || j < 0 || i >= HX || j >= HY) return false; var k = j * HX + i;
         if (CT[k] > zz + 0.04) return true; if (!only && (GR[k] > zz + 0.08 || (TOP[k] > zz && BOT[k] < zz))) return true; } return false; }
     /* THE HEIGHT THE BALL IS DRAWN AT IS THE HEIGHT OF WHAT IS DRAWN UNDER IT. On a jump's ramp that is the ramp, on a bridge that is down
-       (V.clk, the hole's clock) its deck. floorAt is the carpet and the water alone. */
-    function zAt(x, y){ var q, i, h = 0; for (i = 0; i < decks.length; i++){ q = decks[i].b; if (x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1 && (B.out.clk == null || DK.bridgeDown(q, B.out.clk))){ var e = decks[i].z, u = (x - q.x0) / (q.x1 - q.x0), v = (y - q.y0) / (q.y1 - q.y0); return (e[0] * (1 - u) + e[1] * u) * (1 - v) + (e[2] * (1 - u) + e[3] * u) * v; } }
+       (V.clk, the hole's clock) its deck. floorAt is the carpet and the water alone, and down asks for a bridge's deck as if it were
+       down, which is where the aim line lies: a gauge does not jump as a bridge lifts. */
+    function zAt(x, y, down){ var q, i, h = 0; for (i = 0; i < decks.length; i++){ q = decks[i].b; if (x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1 && (down || B.out.clk == null || DK.bridgeDown(q, B.out.clk))){ var e = decks[i].z, u = (x - q.x0) / (q.x1 - q.x0), v = (y - q.y0) / (q.y1 - q.y0); return (e[0] * (1 - u) + e[1] * u) * (1 - v) + (e[2] * (1 - u) + e[3] * u) * v; } }
       for (i = 0; i < wedges.length; i++) h = Math.max(h, wedges[i].on(x, y)); return D.surf(x, y) + h; }
     B.out = { cam3:true, C:C, sol:B.sol, chunks:B.chunks, gm:gm, landN:landN, land:{ d:land, w:GX, h:GY, x:b[0] - st / 2, y:b[1] - st / 2, s:st }, carpet:{ d:carpet, w:NX, h:NY, x:ox, y:oy, s:cs }, shade:shade, b:b, box:[X0, Y0, X1, Y1],
       haze:haze, skyc:SK.sky, bgc:h0, night:night, blocked:blocked, groundAt:groundAt, zAt:zAt, floorAt:D.surf, deck:deck, clk:null, mill:D.mill, amb:{ water:[], lights:D.lights, anim:(LD && LD.anim) || null }, bg:BGC, ART:1, K:K, tris:(gm.n + B.sol.n) * 2 };
@@ -308,14 +309,36 @@ function frameB(V, q, s, yaw0, near){ var W = q.W, H = q.H, port = H > W, f = po
   // the player's own tilt: round the ball at the same distance, never lower than a rail's height over the carpet
   if (q.cv && q.cv.tilt){ var D = Math.hypot(back, hh), el = clamp(Math.atan2(hh, back) + q.cv.tilt, 0.34, 1.15); pitch += (el - Math.atan2(hh, back)) * 0.9; back = D * Math.cos(el); hh = D * Math.sin(el); }
   return { x:q.ball[0], y:q.ball[1], z:q.gz + (q.bz || 0) * 0.5, yaw:yaw, back:back, h:hh, pitch:pitch, row:row, f:f }; }
-function drive(V, q){ var s = q.P.cam3, first = !s; if (first){ s = q.P.cam3 = { v:{}, born:q.now, head:q.aim, yaw0:q.aim }; }
-  s.over = !!q.overview || (q.now - s.born < 1500 && q.state === 'aim' && !q.held && !q.P.strokes && !q.skipIntro);
-  var po = q.mode === 'b' ? poseB(V, q, s) : poseA(V, q, s), w = s.over ? whole(V, q.W, q.H) : po, dt = first ? 0 : clamp((q.now - s.last) / 1000, 0, 0.05), k; s.last = q.now;
-  if (first || s.size !== q.W + 'x' + q.H){ for (k = 0; k < KEYS.length; k++) s[KEYS[k]] = w[KEYS[k]]; s.v = {}; s.size = q.W + 'x' + q.H; }
+/* THE CAMERA GETS ROUND TO FACE THE HOLE AT ONCE (the owner, 2026-12-28: "The automatic panning to get you to face the hole needs
+   to be much much faster"). Every move it makes on its own while a putt is waiting goes through panTo: in from the look at the whole
+   hole, round to the cup once the ball has stopped (or gone back after water), Face the cup, a pull called off, and in and out of
+   View. These are all its times, in ms on the clock, so a slow phone is no slower to turn:
+     hold    the whole hole is shown this long as a hole starts, or starts again
+     sweep   down from there to the ball, and in and out of View
+     least   the smallest move, and turn is added for half a circle (330 in all), far for a ball PAN_FAR ft away or more
+   It leaves softly and lands without a stop. It holds nothing up: a pull begun part way is measured from where the camera is going
+   (facing), and the pan finishes under it. The roll is still followed by TURN_ROLL, and a pull still turns it by TURN_LINE. */
+var PAN = { hold:350, sweep:450, least:120, turn:210, far:120 }, PAN_FAR = 20;
+function panMs(turn, dist, sweep){ return sweep ? PAN.sweep : PAN.least + Math.max(PAN.turn * Math.min(1, Math.abs(turn) / Math.PI), PAN.far * Math.min(1, dist / PAN_FAR)); }
+function panEase(u){ var o = 1 - Math.pow(1 - clamp(u, 0, 1), 1.5); return o * o * (3 - 2 * o); }
+function facing(P){ var s = P.cam3; return s && s.pan ? s.pan.yaw : s && s.over && !P.overview ? P.aimAng : P.v3.pc.yaw; }
+// one frame of a pan, begun here if there is one to make: true while it has the camera
+function panTo(s, w, q){ var A = s.pan, k, swung = s.was !== undefined && s.was !== s.over;
+  if (q.state !== 'aim' || (q.look && !s.over)){ s.pan = null; return false; }
+  if (swung || (!A && !s.over && (s.st !== 'aim' || (!q.held && Math.abs(wrap(w.yaw - s.yaw)) > 0.02)))){ A = s.pan = { t0:s.last0, sweep:swung, from:{}, yaw:q.held && q.P.ci ? q.P.ci.yaw0 : w.yaw }; for (k = 0; k < KEYS.length; k++) A.from[KEYS[k]] = s[KEYS[k]]; s.v = {}; }
+  if (!A) return false; if (!q.held || s.over) A.yaw = w.yaw;
+  var turn = wrap(A.yaw - A.from.yaw), u = (q.now - A.t0) / panMs(turn, Math.hypot(w.x - A.from.x, w.y - A.from.y), A.sweep), e = panEase(u);
+  for (k = 0; k < KEYS.length; k++) s[KEYS[k]] = A.from[KEYS[k]] + (w[KEYS[k]] - A.from[KEYS[k]]) * e; s.yaw = A.from.yaw + turn * e;
+  if (u >= 1) s.pan = null; return true; }
+function drive(V, q){ var s = q.P.cam3, first = !s; if (first){ s = q.P.cam3 = { v:{}, born:q.now, head:q.aim, yaw0:q.aim }; } if (q.held) s.born = -1e9;   // a touch ends the opening look for good
+  s.over = !!q.overview || (q.now - s.born < (q.mode === 'b' && q.view ? PAN.hold : 1500) && q.state === 'aim' && !q.held && !q.P.strokes && !q.skipIntro);
+  var po = q.mode === 'b' ? poseB(V, q, s) : poseA(V, q, s), w = s.over ? whole(V, q.W, q.H) : po, dt = first ? 0 : clamp((q.now - s.last) / 1000, 0, 0.05), k; s.last0 = first ? q.now : Math.max(s.last, q.now - 34); s.last = q.now;
+  if (first || s.size !== q.W + 'x' + q.H){ for (k = 0; k < KEYS.length; k++) s[KEYS[k]] = w[KEYS[k]]; s.v = {}; s.pan = null; s.size = q.W + 'x' + q.H; }
+  else if (q.mode === 'b' && q.view && s.wasM === q.mode && panTo(s, w, q)){}
   else { var turn = s.yaw + wrap(w.yaw - s.yaw), sw = q.now - (s.swAt || -1e9) < 1300; if (s.was !== undefined && (s.was !== s.over || s.wasM !== q.mode)) s.swAt = q.now, sw = true;
     var ft = sw ? 0.42 : q.shot ? (q.mode === 'b' ? 0.2 : 0.26) : 0.34; ease(s, 'x', w.x, ft, dt); ease(s, 'y', w.y, ft, dt); ease(s, 'z', w.z, 0.35, dt); if (q.view && q.mode === 'b' && !s.over && !sw){ var y0 = s.yaw; ease(s, 'yaw', turn, s.tau, dt, s.cap); if (s.cap){ var ym = s.cap * dt; if (Math.abs(s.yaw - y0) > ym){ s.yaw = y0 + clamp(s.yaw - y0, -ym, ym); s.v.yaw = clamp(s.v.yaw, -s.cap, s.cap); } } } else ease(s, 'yaw', turn, sw ? 0.45 : q.look ? 0.09 : q.held ? 0.3 : 0.5, dt, q.look ? 0 : q.view ? 1.6 : 2.6);
     for (k = 4; k < KEYS.length; k++) ease(s, KEYS[k], w[KEYS[k]], sw ? 0.45 : q.look ? 0.1 : 0.6, dt); }
-  s.was = s.over; s.wasM = q.mode;
+  s.was = s.over; s.wasM = q.mode; s.st = q.state;
   var p = V.pc; p.W = q.W; p.H = q.H; p.yaw = s.yaw; p.pitch = s.pitch; p.f = s.f; p.e = [s.x - Math.cos(s.yaw) * s.back, s.y - Math.sin(s.yaw) * s.back, s.z + s.h];
   var gnd = V.groundAt(p.e[0], p.e[1]); if (gnd > -10 && p.e[2] < gnd + 1.6) p.e[2] = gnd + 1.6;   // never under a hill
   p.cy = s.row - s.f * Math.tan(Math.atan2(p.e[2] - s.z, s.back) - s.pitch) / q.H; V.aim3(); V.ball = [q.ball[0], q.ball[1], q.gz]; V.over = s.over; V.see = !!q.view && q.mode === 'b' && !s.over; }
@@ -417,5 +440,5 @@ function cutOut(ctx, V, d0, d1){ var C = V.C, L = V.cuts; if (!L){ L = V.cuts = 
 // keep what follows on the course: each room as the camera sees it, cut where it passes behind the camera
 function clipTo(ctx, V){ ctx.beginPath(); (V.C.polys || [V.C.poly]).forEach(function(pl){ var P = (pl.pts || pl).map(function(p){ return [p[0], p[1], V.zAt(p[0], p[1])]; }), Q = []; for (var i = 0; i < P.length; i++){ var a = P[i], b = P[(i + 1) % P.length], da = V.dep(a[0], a[1], a[2]) - 0.35, db = V.dep(b[0], b[1], b[2]) - 0.35; if (da >= 0) Q.push(a); if ((da >= 0) !== (db >= 0)){ var t = da / (da - db); Q.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); } }
     if (Q.length < 3) return; Q = Q.map(function(p){ return V.pr(p[0], p[1], p[2]); }); var A = 0; Q.forEach(function(p, i){ var n = Q[(i + 1) % Q.length]; A += p[0] * n[1] - n[0] * p[1]; }); if (A < 0) Q.reverse(); Q.forEach(function(p, i){ i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }); ctx.clip(); }
-window.RTT_PUTT_CAM = { canvas:function(){ return G ? G.cv : null; }, quality:function(q){ if (G) G.scale = Math.min(G.scale, q); }, cutOut:cutOut, clipTo:clipTo, API_VERSION:API, ok:ok, slices:slices, render:render, attach:attach, detach:detach, drive:drive, draw:draw, at:at, heading:heading, wrap:wrap, begin:begin, bar:bar, post:post, vane:vane, _gl:function(){ return G; } };
+window.RTT_PUTT_CAM = { canvas:function(){ return G ? G.cv : null; }, quality:function(q){ if (G) G.scale = Math.min(G.scale, q); }, cutOut:cutOut, clipTo:clipTo, API_VERSION:API, ok:ok, slices:slices, render:render, attach:attach, detach:detach, drive:drive, facing:facing, PAN:PAN, panMs:panMs, draw:draw, at:at, heading:heading, wrap:wrap, begin:begin, bar:bar, post:post, vane:vane, _gl:function(){ return G; } };
 })();

@@ -2121,7 +2121,7 @@ if ((RUN_ROOMS || RUN_PAGE) && !args.includes('--no-browser')){
       claim(hs.length === 3 && hs[0] === '3 of 3' && hs[1] === '3 of 3' && hs[2] === '2 of 3', `nine lives are three hearts of three, the last heart emptying from the top (${hs.join(', ')})`); }
     await pg.click('.pp-pop [data-a="again"]');
     const [pw, pa] = await pg.evaluate(() => { const P = window.RTT_PUTT._state().play, C = P.C, a0 = Math.atan2(C.cup[1] - P.ball[1], C.cup[0] - P.ball[0]);
-      for (let da = 0; da <= 0.6; da += 0.004) for (const a of [a0 + da, a0 - da]) for (let p = 0.1; p < 1; p += 0.005){ const v = window.RTT_PUTT.speedFor(C, p * 42); if (window.RTT_PUTT.simulate(C, P.ball[0], P.ball[1], Math.cos(a) * v, Math.sin(a) * v, 0).holed) return [p, a]; } return [null, null]; });
+      for (let da = 0; da <= 0.6; da += 0.004) for (const a of [a0 + da, a0 - da]) for (let p = 0.1; p < 1; p += 0.005){ const v = window.RTT_PUTT.speedFor(C, p * 42); if (window.RTT_PUTT.simulate(C, P.ball[0], P.ball[1], Math.cos(a) * v, Math.sin(a) * v, 0).holed) return [window.RTT_PUTT._pull(p * 42).share, a]; } return [null, null]; });
     claim(pw != null, 'the first hole can be aced');
     await putt(pw, pa); await pg.waitForSelector('.pp-pop');
     const r1 = await rec();
