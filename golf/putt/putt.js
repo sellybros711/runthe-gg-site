@@ -9663,7 +9663,7 @@ function walkPace(w, ms, swap){ if (CAMT.hold || document.hidden || !(ms > 0) ||
 /* WHICH BUILD THIS IS. A tester is never left guessing: the panel says the build and which way the walk was made ("kit", "old", or "above")
    with the reason when it is not the kit. walk-build.json holds the same number and is never cached: a page that is behind it drops the
    kept page (golf/sw.js) and loads again, once. Bump both together: check-putt-walk.mjs holds them to each other. */
-var WALK_BUILD = '7.6', WALK_NEWER = '', WALK_LOST = 0;
+var WALK_BUILD = '8.0', WALK_NEWER = '', WALK_LOST = 0;
 // the page itself may be the old one while this file is the new one (a kept page asks for old addresses and the host answers with new files)
 function walkFiles(F){ for (var k in F || {}) if (!document.querySelector('script[src*="putt/' + k + '?v=' + F[k] + '"]')) return false; return true; }
 function walkFresh(){ try{ fetch('putt/walk-build.json?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if (!j || !j.build || (j.build === WALK_BUILD && walkFiles(j.files))) return; WALK_NEWER = String(j.build); if (sessionStorage.getItem('ppt_walk_got') === WALK_NEWER) return; sessionStorage.setItem('ppt_walk_got', WALK_NEWER);
