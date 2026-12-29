@@ -151,7 +151,8 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
   distance"). It is the dashes players knew (the same day, of a solid arrow: "The original line we had was much easier to gauge"), as long as
   the pull is hard: in step with it, the same on every hole, straight, never asking `simulate` or `pullFt` (`aimDash`, `lineFt`). A dash is
   always the same bit of carpet. The putter shows its share, `AIM_SHOWN`, and every line of copy reads `aimShare`. Only the Bank Shot
-  Putter's comes off a wall (`bankLine`). `?line=old|arrow` compare. `golf/check-putt-aim.mjs` holds it.
+  Putter's comes off a wall (`bankLine`). `?line=old|arrow` compare. `?line=true`, the level
+  distance itself, is a test the owner asked for and never the default without his word. `golf/check-putt-aim.mjs` holds it.
 - **A pull becomes feet in one place, `pullFt`** (putt.js): only the strike reads it. `POWER.sets` is how it is pulled and `POWER.live` the
   set players have (b). Every set has the same full pull, `MAX_FT`. `?power=a|b|c`, `?rel=0|1` and `?fine=0|1` compare. The Daily Hole takes
   the live set from the day `POWER.day`, whatever the address says, so no board is played on two. A change of the live set after that day
