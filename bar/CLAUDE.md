@@ -784,7 +784,10 @@ The owner approved the design on 2026-12-25 (drinks you create, in stages, cockt
   national drinks, four of them never over 12%, and four with no rung about level with four classics. Moving `call`, `price` or `most` means measuring that again (WHY.md, "Word gets around").
 - THE LISTED PRICE OF A DRINK MADE SINCE STAGE 2 (`w`) GOES BY ITS RUNG, not its score. One from stage 1 keeps the price its score gave it. Nobody's price fell.
 - THE NEVER-OUT LANTERN (`lantern.js`) is the top rung in the room: drawing only, its own late file, no light of its own (a lamp more is a new shader for the whole room), two draw calls. A pub that has
-  won has the file before the first look (`lampIn` in `main.js`), so it never pops in. The night it wins it stays down until the night card has gone (`ui.lamp`), then drops onto its hook and lights.
+  won any award has the file before the first look (`lampIn` in `main.js`), so nothing pops in. One with none does not wait for it. The night it wins it stays down until the night card has gone (`ui.lamp`), then drops onto its hook and lights.
+- THE FIRST TWO AWARDS ARE ON THE WALL (the owner: "a framed clipping and plaque in the room for the lower awards"): a framed clipping, then a brass plaque, in the same file (`lantern.js`), one draw
+  call each. ONE OF EACH FOR THE PUB, however many drinks win. `hangs` in `lab.js` is the only rule, read from the awards already saved. Same timing as the lantern: never before the card has been read.
+  They have the two places at the kitchen end of the keepsakes' row (`keepAt`), which stay free. No name is on them: a phone cannot read one there, so do not paint one.
 - WHAT YOU DESIGNED IS WHAT YOU POUR: the draft is seen in the pour's own set (`ui.mix`), with the same colour and the same garnish (`TRIM` in `pov.js`). A new garnish is a shape there and a row
   in `GARNISH`. No shader is made on the way in.
 - The page's own table of drinks gets tonight's rows and a mixed colour (`showOwn` in `main.js`), cleared before the rules read it. No rule reads those.
