@@ -148,14 +148,14 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
   2026-12-28: "much much faster"): half a circle in a third of a second, and a pull never waits for one.
   `golf/check-putt-camera.mjs` holds it.
 - **The aim line is a power gauge, never the answer** (the owner, 2026-12-29: "keep the putt putt line as a gauge, not the true
-  distance"). One solid arrow in the colour of the pull (`aimPaint`), never shorter than its floor and never faint. Its length comes from the
-  pull alone (`lineFt`), the same on every hole, and it is straight: it never asks `simulate` or `pullFt`. The putter shows its share, `AIM_SHOWN`, and every line of copy reads `aimShare`.
-  Only the Bank Shot Putter's comes off a wall (`bankLine`). `golf/check-putt-aim.mjs` holds it.
-- **A pull becomes feet in one place, `pullFt`** (putt.js): only the strike reads it. `POWER.sets` is how it is pulled and `POWER.live` the set
-  players have (c). Every set has the same full pull, `MAX_FT`. **The travel must fit under any thumb** (202 px): a longer one made the same
-  pull worth more or less by where he touched the glass, and putting stopped feeling intuitive (the owner, 2026-12-29). `?power=a|b|c`,
-  `?rel=0|1` and `?fine=0|1` are to compare. The Daily Hole takes the live set from the day `POWER.day`, whatever the address says, so no
-  board is played on two. Change the live set after that day and it has to change at a day boundary too.
+  distance"). It is the dashes players knew (the same day, of a solid arrow: "The original line we had was much easier to gauge"), as long as
+  the pull is hard: in step with it, the same on every hole, straight, never asking `simulate` or `pullFt` (`aimDash`, `lineFt`). A dash is
+  always the same bit of carpet. The putter shows its share, `AIM_SHOWN`, and every line of copy reads `aimShare`. Only the Bank Shot
+  Putter's comes off a wall (`bankLine`). `?line=old|arrow` compare. `golf/check-putt-aim.mjs` holds it.
+- **A pull becomes feet in one place, `pullFt`** (putt.js): only the strike reads it. `POWER.sets` is how it is pulled and `POWER.live` the
+  set players have (b). Every set has the same full pull, `MAX_FT`. `?power=a|b|c`, `?rel=0|1` and `?fine=0|1` compare. The Daily Hole takes
+  the live set from the day `POWER.day`, whatever the address says, so no board is played on two. A change of the live set after that day
+  has to come in at a day boundary of its own.
 - **Where the camera stands is `STANDS` in cam3d.js** (the owner, 2026-12-29: "The camera angle is too low"). `?cam=low|high` compare.
 - **A slope is drawn as a slope and a bridge lands on the floor** (the owner, 2026-12-29). What joins two heights (a ramp lane, a
   river down a level) is a piece with `z(x, y)` that `C.slopeAt` answers, never a room at a height between. A bridge's corners are read off

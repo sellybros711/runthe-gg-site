@@ -46,26 +46,29 @@ var V_MAX = 15;             // ft/s
 // THE HARDEST PULL. A mini hole's power bar tops out at MAX_FT; the solver, the ace search and every recorded route are
 // held to it too (the owner, 2026-10-19: a route at 44 ft showed an ace on Double Loop that full power could not make).
 var MAX_FT = 42;
-/* HOW FAR A PULL SENDS THE BALL, AND HOW IT IS HELD. A full pull is MAX_FT in every set. The pull players knew was a straight share of it
-   (set a). The owner, 2026-12-29: "we do not need to increase the max power, we just need to make the minimum power alot less". The first
-   answer was b, and he found that "the putting simply doesn't feel intuitive anymore". Two things in b did most of it: its travel was
-   longer than the room under most thumbs, so the same pull meant another power each time he touched the glass, and a middling putt took
-   far more pull than his thumb knew. c is the answer to both: the old travel, a gentler curve, and a line that grows in step with it.
+/* HOW FAR A PULL SENDS THE BALL, AND HOW IT IS HELD. A full pull is MAX_FT in every set. The pull players first knew was a straight
+   share of it (set a). b is what they have now (the owner, 2026-12-29: "we do not need to increase the max power, we just need to make the
+   minimum power alot less"). c is there to try: a gentler curve on the first pull's own travel, which fits under any thumb, where b's 360
+   px is as much as the room below the thumb allows, so a pull begun lower on the glass is worth more.
      min, n    min + (MAX_FT - min) p^n feet, p the share of a full pull
-     travel    the px of thumb for a full pull, or as far as the screen lets it (AIM_FULL less AIM_DEAD is the old one)
-     line      how the aim line grows, as a power of p: 1 is in step with the pull (lineFt)
+     travel    the px of thumb for a full pull, or as far as the screen lets it (AIM_FULL less AIM_DEAD is a's)
+     line      how the solid arrow grows (?line=arrow), as a power of p. The dashes always grow in step with the pull (lineFt)
      rel       1: a release hits the average of the pull from POWER.from to POWER.to ms before it. 0: the one frame 90 ms before
      fine      1: fine aim begins after POWER.hold ms of a still thumb. 0: after the old AIM_HOLD
    POWER.still is the px a thumb may shake before the power moves (b and c). ?power=a|b|c, ?rel=0|1 and ?fine=0|1 try each on its own.
    THE DAILY HOLE goes by its own date and never by the address: set a to the day before POWER.day, and POWER.live from it, so no board is
-   played on two pulls. No Daily was ever on b, as long as this reaches players before POWER.day.
+   played on two pulls. Changing POWER.live after that day would split that day's board: it needs a day of its own.
    pullFt is the one place a pull becomes feet, and only the strike asks it. A real green keeps the straight pull. */
-var POWER = { live:'c', day:'2027-01-01', still:1.5, hold:220, from:170, to:50, sets:{ b:{ min:0.4, n:1.6, travel:360, line:0.55, rel:1, fine:1 }, c:{ min:0.4, n:1.3, travel:202, line:1, rel:1, fine:0 } } };
+var POWER = { live:'b', day:'2027-01-01', still:1.5, hold:220, from:170, to:50, sets:{ b:{ min:0.4, n:1.6, travel:360, line:0.55, rel:1, fine:1 }, c:{ min:0.4, n:1.3, travel:202, line:1, rel:1, fine:0 } } };
 var PULL_ASK = (function(){ var o = {}; if (typeof location === 'undefined') return o; [['power', '[abc]'], ['rel', '[01]'], ['fine', '[01]']].forEach(function(k){ var m = new RegExp('[?&]' + k[0] + '=(' + k[1] + ')(&|$)').exec(location.search || ''); if (m) o[k[0]] = m[1]; }); return o; })();
-/* the aim line, a power gauge (aimNow, aimPaint). AIM_GAUGE, in feet of carpet: floor is the arrow before a pull and the least the line
-   ever is, and max a full pull with all of the gauge showing. It grows in step with the pull (POWER's line). AIM_SHOWN is the share of the gauge each putter shows at a full pull, by its reach, and the Scope Putter's perk. AIM_SOFT is
-   where along the body it begins to soften, and AIM_LEAST how far: a lesser putter's line is shorter, never fainter. */
-var AIM_GAUGE = { floor:3, max:16 }, AIM_SHOWN = { tier:[0.4, 0.55, 0.75, 0.9], scope:1 }, AIM_SOFT = 0.82, AIM_LEAST = 0.45;
+/* the aim line, a power gauge (aimNow). AIM_LOOK is how it is drawn: dash, the dashes and the small tip players knew, now growing with the
+   pull (aimDash); arrow, the solid arrow of site PR 1560 (aimPaint); old, the dashes exactly as they were, a fixed length that never grew
+   (camLineOld). ?line=old|arrow try the others. AIM_GAUGE, in feet of carpet: floor is the line before a pull and the least it ever is,
+   max a full pull with all of the gauge showing (13 is the longest the old line was, the Scope Putter's). AIM_SHOWN is the share of the
+   gauge each putter shows at a full pull, by its reach, and the Scope Putter's perk: a lesser putter's line is shorter, never fainter.
+   AIM_SOFT and AIM_LEAST are the arrow's: where along its body it softens, and how far. */
+var AIM_LOOK = (typeof location !== 'undefined' && (/[?&]line=(old|arrow)(&|$)/.exec(location.search || '') || [])[1]) || 'dash';
+var AIM_GAUGE = AIM_LOOK === 'arrow' ? { floor:3, max:16 } : { floor:2.5, max:13 }, AIM_SHOWN = { tier:[0.4, 0.55, 0.75, 0.9], scope:1 }, AIM_SOFT = 0.82, AIM_LEAST = 0.45;
 var TGT_R = 0.4;            // a trick shot target (a bottle and its coaster): what the ball has to touch to knock it over
 var TGT_KEEP = 0.7;         // one that topples keeps the ball going at this share of its speed
 var TGT_E = 0.55;           // and one hit out of order rings and stays up: the ball bounces off it this hard
@@ -6231,7 +6234,7 @@ var RTT_PUTT = {
   M:M, BALL_R:BALL_R, CUP_R:CUP_R, CUP_R_MINI:CUP_R_MINI, V_MAX:V_MAX, MAX_FT:MAX_FT, V_STIMP:V_STIMP, ART:ART, HOP_MAX:HOP_MAX, CYC_TOP:CYC_TOP,
   THEMES:THEMES, TEMPLATES:TEMPLATES, COURSE_ORDER:COURSE_ORDER, DAILY_POOL:DAILY_POOL,
   hstr:hstr, mulberry:mulberry, hash3:hash3,
-  simulate:simulate, POWER:POWER, curveFt:curveFt, AIM_GAUGE:AIM_GAUGE, AIM_SHOWN:AIM_SHOWN, aimShare:aimShare, lineFt:lineFt, aimFade:aimFade, eyeSees:eyeSees, eyeAng:eyeAng, gazePath:gazePath, gazeOn:gazeOn, letheAt:letheAt, letheAng:letheAng, LETHE_KEEP:LETHE_KEEP, boltAt:boltAt, boltPh:boltPh, boltFalls:boltFalls, sizerAt:sizerAt, sizeAtT:sizeAtT, glassFlip:glassFlip, glassCross:glassCross, stalkLen:stalkLen, stalkDeck:stalkDeck, raftAt:raftAt, raftsOf:raftsOf, driftNear:driftNear, driftWet:driftWet, RAFT_LOST:RAFT_LOST, humpAt:humpAt, wakePush:wakePush, wakePrep:wakePrep, yetiPrep:yetiPrep, printDepth:printDepth, printPull:printPull, printsAt:printsAt, skidPrep:skidPrep, logsAt:logsAt, skidReach:skidReach, LOG_E:LOG_E, LOG_RISE:LOG_RISE, LOG_R:LOG_R, tidePrep:tidePrep, bellPrep:bellPrep, bellAt:bellAt, quickPrep:quickPrep, quickIn:quickIn, quickAt:quickAt, quickEdge:quickEdge, quickRing:quickRing, QS_F:QS_F, QS_GRIP:QS_GRIP, QS_V:QS_V, QS_SINK:QS_SINK, QS_SHAKE:QS_SHAKE, bellNear:bellNear, bellReach:bellReach, BELL_E:BELL_E, BELL_CLEAR:BELL_CLEAR, tideAt:tideAt, tideShore:tideShore, tideH:tideH, tideLevel:tideLevel, tideWait:tideWait, tideUV:tideUV, tideBay:tideBay, TIDE_WOB:TIDE_WOB, TIDE_LO:TIDE_LO, TIDE_HI:TIDE_HI, TIDE_P:TIDE_P, wirePrep:wirePrep, wireMount:wireMount, WIRE_CATCH:WIRE_CATCH, WIRE_ANG:WIRE_ANG, WIRE_F:WIRE_F, WIRE_MIN:WIRE_MIN, WIRE_Z:WIRE_Z, PRINT_D:PRINT_D, PRINT_STOMP:PRINT_STOMP, PRINT_DRAG:PRINT_DRAG, HUMP_E:HUMP_E, HUMP_RISE:HUMP_RISE, WAKE_A:WAKE_A, WEE_R:WEE_R, BIG_R:BIG_R, WEE_SLOPE:WEE_SLOPE, BIG_SLOPE:BIG_SLOPE, BOLT_WARN:BOLT_WARN, BOLT_FLY:BOLT_FLY, BOLT_ROLL:BOLT_ROLL, speedFor:speedFor, feetFor:feetFor, inBlock:inBlock, starsOf:starsOf, threeOf:threeOf, frontier:frontier, opened:opened, revealed:revealed, allAccess:allAccess, worldGate:worldGate, worldStars:worldStars, starsThrough:starsThrough, fricOf:fricOf, moverAt:moverAt,
+  simulate:simulate, POWER:POWER, curveFt:curveFt, AIM_GAUGE:AIM_GAUGE, AIM_LOOK:AIM_LOOK, aimFeet:aimFeet, AIM_SHOWN:AIM_SHOWN, aimShare:aimShare, lineFt:lineFt, aimFade:aimFade, eyeSees:eyeSees, eyeAng:eyeAng, gazePath:gazePath, gazeOn:gazeOn, letheAt:letheAt, letheAng:letheAng, LETHE_KEEP:LETHE_KEEP, boltAt:boltAt, boltPh:boltPh, boltFalls:boltFalls, sizerAt:sizerAt, sizeAtT:sizeAtT, glassFlip:glassFlip, glassCross:glassCross, stalkLen:stalkLen, stalkDeck:stalkDeck, raftAt:raftAt, raftsOf:raftsOf, driftNear:driftNear, driftWet:driftWet, RAFT_LOST:RAFT_LOST, humpAt:humpAt, wakePush:wakePush, wakePrep:wakePrep, yetiPrep:yetiPrep, printDepth:printDepth, printPull:printPull, printsAt:printsAt, skidPrep:skidPrep, logsAt:logsAt, skidReach:skidReach, LOG_E:LOG_E, LOG_RISE:LOG_RISE, LOG_R:LOG_R, tidePrep:tidePrep, bellPrep:bellPrep, bellAt:bellAt, quickPrep:quickPrep, quickIn:quickIn, quickAt:quickAt, quickEdge:quickEdge, quickRing:quickRing, QS_F:QS_F, QS_GRIP:QS_GRIP, QS_V:QS_V, QS_SINK:QS_SINK, QS_SHAKE:QS_SHAKE, bellNear:bellNear, bellReach:bellReach, BELL_E:BELL_E, BELL_CLEAR:BELL_CLEAR, tideAt:tideAt, tideShore:tideShore, tideH:tideH, tideLevel:tideLevel, tideWait:tideWait, tideUV:tideUV, tideBay:tideBay, TIDE_WOB:TIDE_WOB, TIDE_LO:TIDE_LO, TIDE_HI:TIDE_HI, TIDE_P:TIDE_P, wirePrep:wirePrep, wireMount:wireMount, WIRE_CATCH:WIRE_CATCH, WIRE_ANG:WIRE_ANG, WIRE_F:WIRE_F, WIRE_MIN:WIRE_MIN, WIRE_Z:WIRE_Z, PRINT_D:PRINT_D, PRINT_STOMP:PRINT_STOMP, PRINT_DRAG:PRINT_DRAG, HUMP_E:HUMP_E, HUMP_RISE:HUMP_RISE, WAKE_A:WAKE_A, WEE_R:WEE_R, BIG_R:BIG_R, WEE_SLOPE:WEE_SLOPE, BIG_SLOPE:BIG_SLOPE, BOLT_WARN:BOLT_WARN, BOLT_FLY:BOLT_FLY, BOLT_ROLL:BOLT_ROLL, speedFor:speedFor, feetFor:feetFor, inBlock:inBlock, starsOf:starsOf, threeOf:threeOf, frontier:frontier, opened:opened, revealed:revealed, allAccess:allAccess, worldGate:worldGate, worldStars:worldStars, starsThrough:starsThrough, fricOf:fricOf, moverAt:moverAt,
   makeField:makeField, finishCourse:finishCourse, inPoly:inPoly, _spaceTrip:spaceTrip, ROLLS:ROLLS,
   greenCharacter:greenCharacter, buildReal:buildReal, spotFor:spotFor, fromHost:fromHost,
   CAL_THEMES:CAL_THEMES, HOLIDAY_FOLK:HOLIDAY_FOLK, holidayFolk:holidayFolk, easterDay:easterDay, buildMini:buildMini, buildFrom:buildFrom, LEVELS:LEVELS, WORLDS:WORLDS, TOURS:TOURS, PER:PER, buildLevel:buildLevel, worldOf:worldOf, lvHelpers:{ hole:hole, rm:rm, pg:pg }, lvKit:{ bowl:bowl, board:board, blk:blk, bumps:bumps, climb:climb, secret:secret, ferry:ferry }, tourDesc:tourDesc, levelName:levelName, TGT_R:TGT_R, TGT_KEEP:TGT_KEEP, themedCourse:themedCourse, dailyHole:dailyHole, dailyLevel:dailyLevel, themeForDay:themeForDay, scoreName:scoreName
@@ -10509,8 +10512,17 @@ function camUp(P, fire){ var I = P.ci, d = S.dpr; P.ci = null; if (!I || I.mode 
   if (!fire || I.off || P.pow <= 0.004){ P.pow = 0; P.aimAng = I.aim0; return; }
   var q = I.hist[0]; if (q && q[2] > 0.004 && Math.hypot(I.x - q[3], I.y - q[4]) < 16 * d){ P.aimAng = q[1]; P.pow = q[2]; if (I.rel) camHeld(P, I); } else P.aimAng = I.want; P.pow = Math.max(P.pow, 0.021); strike(); }
 /* THE LINE LIES ON THE CARPET AND GROWS WITH THE PULL (aimNow): a power gauge, straight the way he is aimed, never bent for a slope, never
-   stopped by a wall and never the length of the putt. aimPaint draws it, here through the camera behind the ball. */
-function camLine(ctx, P, C, base, now){ var V = P.v3; aimPaint(ctx, P, now, function(x, y){ var z = V.zAt(x, y, 1) + 0.03, dp = V.dep(x, y, z); return { s:V.pc.f / dp, h:V.hid(x, y, z + 0.08), ok:dp > 0.8 }; }, function(x, y){ return V.pr(x, y, V.zAt(x, y, 1) + 0.03); }); }
+   stopped by a wall and never the length of the putt. Drawn here through the camera behind the ball. */
+function camLine(ctx, P, C, base, now){ if (AIM_LOOK === 'old') return camLineOld(ctx, P, C, base, now); var V = P.v3; (AIM_LOOK === 'arrow' ? aimPaint : aimDash)(ctx, P, now, function(x, y){ var z = V.zAt(x, y, 1) + 0.03, dp = V.dep(x, y, z); return { s:V.pc.f / dp, h:V.hid(x, y, z + 0.08), ok:dp > 0.8 }; }, function(x, y){ return V.pr(x, y, V.zAt(x, y, 1) + 0.03); }); }
+// ?line=old: the line as it was before site PR 1560, kept as it was written
+function camLineOld(ctx, P, C, base, now){ var V = P.v3, GL = aimFeet(), bp = puttEquipped() === 'bank' ? bankLine(P, GL) : null, ux = Math.cos(P.aimAng), uy = Math.sin(P.aimAng), d = S.dpr, fine = P.ci && P.ci.fine, held = P.ci && P.ci.mode === 'pull' && !P.ci.off, col = fine ? '255,211,106' : '255,255,255';
+  var pt = function(f){ var a = bp ? alongPts(bp, Math.max(0.02, f)) : [P.ball[0] + ux * f, P.ball[1] + uy * f]; if (!a) return null; var z = V.zAt(a[0], a[1]) + 0.03; return [a[0], a[1], z, V.dep(a[0], a[1], z)]; };
+  var piece = function(f0, f1, w0, w1){ var a = pt(f0), b = pt(f1); if (!a || !b || a[3] < 0.8 || b[3] < 0.8) return null; var dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; w0 = Math.max(w0, 1.1 * d * a[3] / V.pc.f); w1 = Math.max(w1, w1 && 1.1 * d * b[3] / V.pc.f); return { q:[V.pr(a[0] + nx * w0, a[1] + ny * w0, a[2]), V.pr(b[0] + nx * w1, b[1] + ny * w1, b[2]), V.pr(b[0] - nx * w1, b[1] - ny * w1, b[2]), V.pr(a[0] - nx * w0, a[1] - ny * w0, a[2])], h:V.hid((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2] + 0.08) }; };
+  var fill = function(p, c, a){ if (!p) return; ctx.fillStyle = 'rgba(' + c + ',' + (p.h ? a * 0.35 : a).toFixed(3) + ')'; ctx.beginPath(); p.q.forEach(function(q, i){ i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fill(); };
+  var head = GL - 0.55, f, step = 0.75, run = held ? (now / 1000 * 1.3) % step : 0; ctx.save();
+  for (f = 0.3; f < head; f += 0.5) fill(piece(f, Math.min(head, f + 0.5), 0.085, 0.085), '10,30,18', 0.3);   // a soft bed, so it reads on any carpet
+  for (f = run - step + 0.3; f < head; f += step){ var a = Math.max(0.3, f), b = Math.min(head, f + 0.45); if (b - a > 0.04) fill(piece(a, b, 0.055, 0.055), col, held ? 0.95 : 0.7); }
+  fill(piece(head - 0.05, GL, 0.24, 0), '10,30,18', 0.3); fill(piece(head, GL - 0.06, 0.18, 0), col, held ? 1 : 0.8); ctx.restore(); }
 // the pull as it was held just before the thumb began to lift: the average of the frames between POWER.from and POWER.to ms ago
 function camHeld(P, I){ var t = performance.now(), n = 0, p = 0, a = 0, a0 = I.hist[0][1], W = window.RTT_PUTT_CAM.wrap; I.hist.forEach(function(h){ if (t - h[0] < POWER.to || h[2] <= 0.004) return; n++; p += h[2]; a += W(h[1] - a0); }); if (n){ P.pow = p / n; P.aimAng = a0 + a / n; } }
 // what the thumb is doing, drawn round the thumb: how hard, where to let go for nothing, and that fine aim is on
@@ -10638,7 +10650,11 @@ function camGolfer(ctx, P, cam){ var yaw = cam.v3.pc.yaw + Math.PI / 2, a0 = P.a
   var K = window.RTT_PUTT_CAM, now = performance.now(), dt = Math.min(60, now - (P.asT || now)); P.asT = now; P.as = P.as == null ? 1 : P.as + ((P.state === 'aim' ? 1 : 0) - P.as) * (1 - Math.exp(-dt / (P.state === 'aim' ? 160 : 28)));
   var at0 = P.state === 'aim' ? P.ball : P.prev, an0 = P.state === 'aim' ? a0 : b0 || 0, sb = AIM_ASIDE * P.as, z0 = cam.v3.zAt(at0[0], at0[1]), p0 = cam.v3.pr(at0[0], at0[1], z0), p1 = cam.v3.pr(at0[0] + Math.sin(an0) * sb, at0[1] - Math.cos(an0) * sb, z0); cam = { v3:cam.v3, k:1, ox:p1[0] - p0[0], oy:p1[1] - p0[1], s:cam.s, d:cam.d };
   try{ var k = P.state === 'aim' ? 'aimAng' : 'shotAng'; if (drawGolfer0(null, P, cam, true)) P.gq = P[k]; else if (P.gq != null) P[k] = P.gq; drawGolfer(ctx, P, cam); } finally { P.aimAng = a0; P.shotAng = b0; } }
-function camAim(ctx, P, C, base){ camLine(ctx, P, C, base, performance.now()); if (P.pow > 0 || S.held) drawPowerMeter(ctx, P.pow); }
+function camAim(ctx, P, C, base){ if (AIM_LOOK === 'old') return camAimOld(ctx, P, C, base); camLine(ctx, P, C, base, performance.now()); if (P.pow > 0 || S.held) drawPowerMeter(ctx, P.pow); }
+function camAimOld(ctx, P, C, base){ var K = window.RTT_PUTT_CAM, V = P.v3, ux = Math.cos(P.aimAng), uy = Math.sin(P.aimAng), GL = aimFeet(), bp = puttEquipped() === 'bank' ? bankLine(P, GL) : null, d = S.dpr;
+  for (var f = 0.75; f <= GL + 1e-6; f += 0.75){ var at = bp ? alongPts(bp, f) : [P.ball[0] + ux * f, P.ball[1] + uy * f]; if (!at) break; var z = V.zAt(at[0], at[1]) + 0.05, dp = V.dep(at[0], at[1], z); if (dp < 1) continue;
+    var p = V.pr(at[0], at[1], z), r = clamp(V.pc.f / dp * 0.075, 1.6 * d, 5 * d), h = V.hid(at[0], at[1], z + 0.05); ctx.globalAlpha = h ? 0.4 : 1; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(p[0], p[1], r * 1.45, r * 1.2, 0, 0, 6.29); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.beginPath(); ctx.ellipse(p[0], p[1], r, r * 0.82, 0, 0, 6.29); ctx.fill(); }
+  ctx.globalAlpha = 1; if (P.pow > 0 || S.held) drawPowerMeter(ctx, P.pow); }
 // the chevrons that say which way the carpet falls, each at its own distance, and none far off or behind something
 function camRead(ctx, C, base, t, clock){ var V = base.v3, b = C.bounds, st = 2, tds = C.tides && C.tides.length, f = V.pc.f; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff';
   for (var y = b[1] + 1; y < b[3]; y += st) for (var x = b[0] + 1; x < b[2]; x += st){ var m = C.mats.at(x, y); if (m !== M.GREEN && m !== M.FRINGE) continue; var gx = C.field.gx(x, y), gy = C.field.gy(x, y), g = Math.hypot(gx, gy); if (g < 0.003) continue; var z = V.zAt(x, y), dp = V.dep(x, y, z); if (dp < 2.5 || dp > 60) continue;
@@ -11879,7 +11895,7 @@ function drawTrail(ctx, cam, pts){
    feet of carpet on every hole, whatever the slope, the surface or the walls. It is not how far the ball rolls: nothing here may ask
    simulate or pullFt for it. The putter shows a share of it (AIM_SHOWN: tier is the closet putter's reach, 0 to 3, host.putter, and the
    Scope Putter's perk shows it all). A guest putts with the starter. The page's own copy reads aimShare too. */
-function lineFt(p, share, n){ return AIM_GAUGE.floor + (AIM_GAUGE.max * share - AIM_GAUGE.floor) * Math.pow(clamp(p, 0, 1), n || POWER.sets[POWER.live].line); }
+function lineFt(p, share, n){ return AIM_GAUGE.floor + (AIM_GAUGE.max * share - AIM_GAUGE.floor) * Math.pow(clamp(p, 0, 1), n || 1); }
 function aimShare(t, perk){ return perk === 'scope' ? AIM_SHOWN.scope : AIM_SHOWN.tier[clamp(t | 0, 0, 3)]; }
 function aimPutter(){ var h = S.host || {}, t = 0; try{ if (h.signedIn && !h.signedIn()) return { share:aimShare(0), bank:false }; t = h.putter ? h.putter() | 0 : 0; }catch(e){ t = 0; }
   var pk = puttEquipped(); return { share:aimShare(t, pk), bank:pk === 'bank' }; }
@@ -11888,8 +11904,8 @@ function aimFade(u){ return u <= AIM_SOFT ? 1 : 1 - (1 - AIM_LEAST) * Math.min(1
 // the line this frame: { len, bank }. It eases to the pull, and with the power held still it does not move
 function aimNow(P, now){ var A = P.aimLn || (P.aimLn = { len:AIM_GAUGE.floor, at:now, p:null, bank:null }), dt = clamp(now - A.at, 0, 100), on = P.pow > 0; A.at = now;
   if (!on || !A.p || !A.on) A.p = aimPutter(); A.on = on;   // the putter is read as a pull begins
-  A.len += ((on ? lineFt(P.pow, A.p.share, (pullSet(P.C) || POWER.sets.c).line) : AIM_GAUGE.floor) - A.len) * (1 - Math.exp(-dt / 45));
-  A.bank = A.p.bank ? bankLine(P, AIM_GAUGE.max * A.p.share) : null; return A; }
+  A.len += ((on ? lineFt(P.pow, A.p.share, AIM_LOOK === 'arrow' ? (pullSet(P.C) || POWER.sets.c).line : 1) : AIM_GAUGE.floor) - A.len) * (1 - Math.exp(-dt / 45));
+  A.bank = A.p.bank ? bankLine(P, AIM_LOOK === 'arrow' ? AIM_GAUGE.max * A.p.share : aimFeet()) : null; return A; }
 // the place f feet along it: straight on from the ball, but for the Bank Shot Putter's. Null past the end of that one's roll
 function aimSpot(P, f){ var A = P.aimLn; return A && A.bank ? alongPts(A.bank, Math.max(0.02, f)) : [P.ball[0] + Math.cos(P.aimAng) * f, P.ball[1] + Math.sin(P.aimAng) * f]; }
 /* THE BANK SHOT PUTTER: the aim line is the ball's own path off the walls, from the real physics, at a pace
@@ -11922,6 +11938,23 @@ function aimPaint(ctx, P, now, at, pr){ var A = aimNow(P, now), d = S.dpr, p = P
   ribbon(1.3, 1, ink, 0.22, 2 * d); ribbon(1, 1, ink, 0.9, 0); ribbon(0, 1, body, 1, 0); ribbon(0, 0.36, core, 0.9, 0);
   head(ink, 0.95, 2, 0); head(body, 1, 0, 0);
   ctx.restore(); }
+/* THE DASHES. The line players knew (?line=old), the same dashes, bed, tip and colours, white and then gold in fine aim, but as long as the
+   pull is hard. A dash is always the same bit of carpet, so more pull is more dashes. The last of them soften a little and the tip never
+   does. at(x, y) gives a place on the carpet as { s: px a foot there, h: behind something, ok: in the picture } and pr(x, y) its pixel, so
+   both cameras draw the same line. */
+function aimDash(ctx, P, now, at, pr){ var A = aimNow(P, now), GL = A.len, d = S.dpr, fine = P.ci && P.ci.fine, held = P.pow > 0, col = fine ? '255,211,106' : '255,255,255';
+  while (GL > 1 && !aimSpot(P, GL)) GL -= 0.25;   // the Bank Shot Putter's roll can stop short
+  var piece = function(f0, f1, w0, w1){ var a = aimSpot(P, f0), b = aimSpot(P, f1); if (!a || !b) return null; var ga = at(a[0], a[1]), gb = at(b[0], b[1]); if (!ga.ok || !gb.ok) return null; var dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; w0 = Math.max(w0, 1.1 * d / ga.s); w1 = Math.max(w1, w1 && 1.1 * d / gb.s);
+    return { q:[pr(a[0] + nx * w0, a[1] + ny * w0), pr(b[0] + nx * w1, b[1] + ny * w1), pr(b[0] - nx * w1, b[1] - ny * w1), pr(a[0] - nx * w0, a[1] - ny * w0)], h:at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2).h }; };
+  var fill = function(p, c, a){ if (!p) return; ctx.fillStyle = 'rgba(' + c + ',' + (p.h ? a * 0.35 : a).toFixed(3) + ')'; ctx.beginPath(); p.q.forEach(function(q, i){ i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fill(); };
+  var head = GL - 0.55, f, step = 0.75, run = held ? (now / 1000 * 1.3) % step : 0, soft = function(f){ return 1 - 0.3 * clamp((f - (head - 1.5)) / 1.5, 0, 1); }; ctx.save();
+  for (f = 0.3; f < head; f += 0.5) fill(piece(f, Math.min(head, f + 0.5), 0.085, 0.085), '10,30,18', 0.3);   // a soft bed, so it reads on any carpet
+  for (f = run - step + 0.3; f < head; f += step){ var a = Math.max(0.3, f), b = Math.min(head, f + 0.45); if (b - a > 0.04) fill(piece(a, b, 0.055, 0.055), col, 0.95 * soft((a + b) / 2)); }
+  fill(piece(head - 0.05, GL, 0.24, 0), '10,30,18', 0.3); fill(piece(head, GL - 0.06, 0.18, 0), col, 1); ctx.restore(); }
+// the old line's length in feet, off the putter's reach (0 to 3), and four more with the Scope Putter. It never grew with the pull
+var AIM_FEET = [5, 7, 9, 11];
+function aimFeet(){ var t = 0; try{ t = S.host && S.host.putter ? S.host.putter() | 0 : 0; }catch(e){ t = 0; }
+  return AIM_FEET[Math.max(0, Math.min(3, t))] + (puttEquipped() === 'scope' ? 4 : 0); }
 function drawAim(ctx, P, cam){
   var C = P.C, b = w2s(cam, P.ball[0], P.ball[1]), d = S.dpr;
   if (C.kind === 'real'){
@@ -11932,7 +11965,15 @@ function drawAim(ctx, P, cam){
     ctx.beginPath(); ctx.moveTo(t[0] - 16 * d, t[1]); ctx.lineTo(t[0] - 6 * d, t[1]); ctx.moveTo(t[0] + 6 * d, t[1]); ctx.lineTo(t[0] + 16 * d, t[1]);
     ctx.moveTo(t[0], t[1] - 16 * d); ctx.lineTo(t[0], t[1] - 6 * d); ctx.moveTo(t[0], t[1] + 6 * d); ctx.lineTo(t[0], t[1] + 16 * d); ctx.stroke();
   } else {
-    aimPaint(ctx, P, performance.now(), function(x, y){ return { s:cam.s, h:false, ok:true }; }, function(x, y){ return w2s(cam, x, y); });
+    if (AIM_LOOK === 'old'){
+    var ux = Math.cos(P.aimAng), uy = Math.sin(P.aimAng), GL = aimFeet(), step = 0.75, bp = puttEquipped() === 'bank' ? bankLine(P, GL) : null;
+    for (var f = step; f <= GL + 1e-6; f += step){
+      var at = bp ? alongPts(bp, f) : null; if (bp && !at) break;
+      var q = at ? w2s(cam, at[0], at[1]) : w2s(cam, P.ball[0] + ux * f, P.ball[1] + uy * f);
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.arc(q[0], q[1], 3 * d, 0, 6.29); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.arc(q[0], q[1], 2 * d, 0, 6.29); ctx.fill();
+    }
+    } else (AIM_LOOK === 'arrow' ? aimPaint : aimDash)(ctx, P, performance.now(), function(x, y){ return { s:cam.s, h:false, ok:true }; }, function(x, y){ return w2s(cam, x, y); });
   }
   if (P.pow > 0 || S.held) drawPowerMeter(ctx, P.pow);
 }

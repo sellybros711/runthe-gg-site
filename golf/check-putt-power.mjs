@@ -6,13 +6,12 @@
  *   node golf/check-putt-power.mjs --thumb        without the holes
  *
  * WHICH CURVE IS LIVE IS PINNED HERE (and in check-putt-camera): with nothing in the address a pull is the soft curve. Change it on
- * purpose or not at all. The live set is c (POWER.sets): the travel players knew, a gentle curve, a line in step with it. Also held:
+ * purpose or not at all. The live set is b (POWER.sets). Also held:
  *  - the curve rises all the way, its softest is a tap of under half a foot, and a full pull is MAX_FT to the last digit, so nothing a
  *    player could reach or not reach has changed at the top;
  *  - every recorded route is inside it, so every hole can still be finished and every star still earned;
  *  - the softest tap beside a cup drops, and on every hole a tap comes to rest: none creeps on to the time limit;
- *  - ?power=a is the old pull to the last digit, with the old travel, release and fine aim, and ?power=b, ?rel= and ?fine= do what they say;
- *  - a pull is worth the same wherever the thumb lands, as far as a phone has room under it;
+ *  - ?power=a is the old pull to the last digit, with the old travel, release and fine aim, and ?power=c, ?rel= and ?fine= do what they say;
  *  - the Daily Hole goes by its own date: the old pull up to the day before POWER.day and the new one from it, whatever the address;
  *  - a thumb that shakes and rolls as it lifts gets the putt it was holding, and is as good with this pull as with the old one.
  */
@@ -23,8 +22,8 @@ const top = P.curveFt(1), C1 = P.buildLevel(1, 'main');
 
 console.log('\n1. the curve');
 { const f = Array.from({ length:1001 }, (_, i) => P.curveFt(i / 1000)); claim(f.every((v, i) => !i || v > f[i - 1]), 'every bit more pull is a longer putt'); claim(f.every((v, i) => !i || v - f[i - 1] < 0.17), 'and it never jumps');
-  claim(f[0] >= 0.3 && f[0] <= 0.5 && f[100] >= 2 && f[100] <= 2.6 && f[500] >= 17 && f[500] <= 18, `the softest is ${f[0].toFixed(1)} ft and a tenth of a pull ${f[100].toFixed(1)} ft (it was ${(P.MAX_FT * 0.1).toFixed(1)}), and half is ${f[500].toFixed(1)}`); claim(top === P.MAX_FT && P.MAX_FT === 42, `a full pull is ${top} ft, ${P.speedFor(C1, top).toFixed(1)} ft/s, exactly what it was`);
-  claim(W.live === 'c' && Object.values(W.sets).every(s => P.curveFt(1, s) === P.MAX_FT), 'set c is the pull players have, and every set has the same full pull'); claim(/^20\d\d-\d\d-\d\d$/.test(W.day), `the Daily Hole takes it from ${W.day}`);
+  claim(f[0] >= 0.3 && f[0] <= 0.5 && f[100] >= 1 && f[100] <= 1.5 && f[500] >= 13.5 && f[500] <= 14.5, `the softest is ${f[0].toFixed(1)} ft and a tenth of a pull ${f[100].toFixed(1)} ft (it was ${(P.MAX_FT * 0.1).toFixed(1)}), and half is ${f[500].toFixed(1)}`); claim(top === P.MAX_FT && P.MAX_FT === 42, `a full pull is ${top} ft, ${P.speedFor(C1, top).toFixed(1)} ft/s, exactly what it was`);
+  claim(W.live === 'b' && Object.values(W.sets).every(s => P.curveFt(1, s) === P.MAX_FT), 'set b is the pull players have, and every set has the same full pull'); claim(/^20\d\d-\d\d-\d\d$/.test(W.day), `the Daily Hole takes it from ${W.day}`);
   if (new Date().toISOString().slice(0, 10) >= W.day) console.log('  note the Daily Hole is on this curve. If that is not live yet, move POWER.day past the day it will be'); }
 
 console.log('\n2. the holes, and the softest taps');
@@ -68,12 +67,12 @@ for (const q of ['?power=a', '']) for (const [vw, vh, low] of [[390, 844], [390,
     claim(got.every(Boolean), tag + `the Daily Hole of ${key(-1)} has the old pull, ${key(0)} and after the new one`); }
   await cx.close(); }
 // the switches, what a Daily makes of them, and the travel by where the thumb lands
-for (const [q, want, day] of [['?power=a', [null, 0, 0, 202], [null, 'c']], ['?power=b', ['b', 1, 1, 360], [null, 'c']], ['', ['c', 1, 0, 202], [null, 'c']], ['?rel=0&fine=1', ['c', 0, 1, 202], [null, 'c']], ['?power=a&rel=1', [null, 1, 0, 202], [null, 'c']]]){ const cx = await b.newContext({ viewport:{ width:390, height:844 } }), pg = await cx.newPage(); await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort()); await pg.goto('http://127.0.0.1:' + srv.address().port + '/golf/' + q, { waitUntil:'domcontentloaded' }); await pg.waitForFunction(() => window.RTT_PUTT && window.RTT_PUTT_3D && window.RTT_PUTT_CAM && window.RTT_G3D && document.readyState === 'complete', null, { timeout:60000 }); await pg.waitForTimeout(1500);
+for (const [q, want] of [['?power=a', [null, 0, 0, 202]], ['', ['b', 1, 1, 360]], ['?power=c', ['c', 1, 0, 202]], ['?rel=0&fine=0', ['b', 0, 0, 360]], ['?power=a&rel=1', [null, 1, 0, 202]]]){ const cx = await b.newContext({ viewport:{ width:390, height:844 } }), pg = await cx.newPage(); await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort()); await pg.goto('http://127.0.0.1:' + srv.address().port + '/golf/' + q, { waitUntil:'domcontentloaded' }); await pg.waitForFunction(() => window.RTT_PUTT && window.RTT_PUTT_3D && window.RTT_PUTT_CAM && window.RTT_G3D && document.readyState === 'complete', null, { timeout:60000 }); await pg.waitForTimeout(1500);
   const got = await pg.evaluate(async W => { RTT_PUTT._camHold(true); openPutt(); const S = RTT_PUTT._state, say = () => { const p = RTT_PUTT._pull(), k = Object.keys(W.sets).find(k => W.sets[k].n === (p.set || {}).n) || null; return [k, p.rel, p.fine]; }, ready = async () => { for (let i = 0; i < 6000 && !(S().play && S().play.v3 && S().play.camNow); i++) await new Promise(r => setTimeout(r, 10)); };
     RTT_PUTT._level(1); await ready(); const o = { set:say(), px:[] }, cv = S().cv, r = cv.getBoundingClientRect(), ev = (t, y) => (t === 'pointermove' ? window : cv).dispatchEvent(new PointerEvent(t, { pointerId:1, pointerType:'touch', isPrimary:true, bubbles:true, clientX:r.x + 200, clientY:y, buttons:t === 'pointerup' ? 0 : 1 })); for (const u of [0.3, 0.5, 0.65]){ const y = r.y + r.height * u; ev('pointerdown', y); ev('pointermove', y + 40); o.px.push(Math.round(S().play.ci.full / S().dpr) - 18); o.hold = S().play.ci.hold; ev('pointermove', y + 2); ev('pointerup', y + 2); }
     o.day = []; for (const k of [-1, 0]){ const d = new Date(Date.parse(W.day + 'T12:00:00Z') + k * 864e5).toISOString().slice(0, 10); RTT_PUTT.close(); const h = puttHost(); h.todayKey = () => d; RTT_PUTT.open(h, { go:'daily' }); await ready(); o.day.push(S().round.mode === 'pdaily' && S().round.day === d ? say() : 'not the Daily'); } return o; }, W);
   claim(JSON.stringify(got.set) === JSON.stringify(want.slice(0, 3)) && got.hold === (want[2] ? W.hold : 380) && got.px[0] === want[3] && (want[0] === 'b' || got.px.every(v => v === want[3])), `${q || 'no address'}: set ${got.set[0] || 'a'}, release ${got.set[1]}, fine aim after ${got.hold} ms, a full pull is ${got.px.join(', ')} px from the top, the middle and the ball`);
-  claim(JSON.stringify(got.day) === JSON.stringify([[null, 0, 0], ['c', 1, 0]]), `${q || 'no address'}: and a Daily takes no notice of the address`); await cx.close(); }
+  claim(JSON.stringify(got.day) === JSON.stringify([[null, 0, 0], ['b', 1, 1]]), `${q || 'no address'}: and a Daily takes no notice of the address`); await cx.close(); }
 { const n = score.new390.rows, l = score.live390.rows; const all = a => Math.round(a.slice(1).reduce((t, o) => t + o.in1, 0) / 3);
   // it is a thumb of dice: a figure off one length swings by ten in a hundred between runs, so the three longer putts are taken together
   claim(n[0].in1 >= l[0].in1 - 5 && all(n) >= all(l) - 16, `on a phone the made up thumb is as good with it as with the old pull: within a foot on ${n[0].in1}% of taps (${l[0].in1}%) and ${all(n)}% of the rest (${all(l)}%)`); claim(n.every(o => o.slip < 0.6), 'and the lift hardly moves it'); }
