@@ -132,7 +132,7 @@
       "want": 300
     },
     {
-      "say": "the aim line shows the whole power gauge",
+      "say": "the aim line shows the whole roll",
       "file": "golf/putt/putt.js",
       "re": "AIM_SHOWN = \\{ tier:\\[[^\\]]*\\], scope:(\\d+) \\}",
       "want": 1
