@@ -1,0 +1,11 @@
+<body style="margin:0;background:#8a9a78"><canvas id=c width=900 height=700 style="image-rendering:pixelated;width:1800px"></canvas>
+<script src="../assets/props.js"></script><script src="../people.js"></script><script src="../rig.js"></script><script>
+const _s=SHEETS; const O=Image; window.INLINE={}; for(const s of [..._s.flatMap(s=>[s+'.png',s+'_p.png']),'props.png'])INLINE['assets/'+s]='../assets/'+s;
+PPL.load().then(()=>{const x=c.getContext('2d');let i=0;const ks=Object.keys(PPL.POSE);const t0=performance.now();
+ks.forEach((p,k)=>PPL.put(x,{p:['PG','SG','SF','PF','C'][k%5],no:[7,24,33,50,11][k%5],c:k%2?'#0f7f86':'#c8302b',t:'#ffd35a'},p,[4,3,2,5,6][k%5],40+(k%16)*54,90+Math.floor(k/16)*95));console.log((performance.now()-t0)/ks.length);
+for(let f=0;f<8;f++)PPL.put(x,{p:'SF',no:23,c:'#5b3f92',t:'#ffc21a'},'stand',f,40+f*50,380);
+for(let f=0;f<8;f++)PPL.put(x,{p:'C',no:50,c:'#33405c',t:'#d94f4f',suit:1},'stand',f,460+f*50,380);
+for(let k=0;k<20;k++)x.drawImage(PPL.folk(PPL.someone(k),[8,2,21,9][k%4],[4,3,5][k%3]),k*44,400);
+for(let k=0;k<10;k++)x.drawImage(PPL.portrait(PPL.someone(k),k%4),k*76,480);
+x.drawImage(PPL.card({p:'C',no:50,c:'#0f7f86',t:'#ffd35a'},'hold',3,2),780,480);
+document.title='ok'})</script>
