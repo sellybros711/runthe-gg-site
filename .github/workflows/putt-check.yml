@@ -27,6 +27,7 @@ on:
       - 'golf/check-putt-camera.mjs'
       - 'golf/check-putt-aim.mjs'
       - 'golf/check-putt-power.mjs'
+      - 'golf/check-putt-slopes.mjs'
       - 'golf/index.html'
       - 'supabase/1[3-5][0-9]_putt_lives*.sql'
       - 'supabase/test/putt_lives_*.sql'
@@ -38,6 +39,7 @@ on:
       - 'golf/check-putt-camera.mjs'
       - 'golf/check-putt-aim.mjs'
       - 'golf/check-putt-power.mjs'
+      - 'golf/check-putt-slopes.mjs'
       - 'golf/index.html'
       - 'supabase/1[3-5][0-9]_putt_lives*.sql'
       - 'supabase/test/putt_lives_*.sql'
@@ -96,6 +98,8 @@ jobs:
         run: node golf/check-putt-aim.mjs
       - name: The pull that is live, its curve, and every hole at its full pull
         run: node golf/check-putt-power.mjs
+      - name: Every slope is drawn smooth and every bridge lands on the floor
+        run: node golf/check-putt-slopes.mjs
 
   # the one status the four parts answer to, under the name the single job had
   check:

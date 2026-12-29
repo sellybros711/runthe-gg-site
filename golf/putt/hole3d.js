@@ -105,7 +105,9 @@ function* steps(C, opt){
       t = Math.max(0, Math.min(1, ((x - p[0]) * ex + (y - p[1]) * ey) / l2)), dx = x - p[0] - ex * t, dy = y - p[1] - ey * t, dd = dx * dx + dy * dy; if (dd < d) d = dd; }
     return (P.inPoly(Q, x, y) ? -1 : 1) * Math.sqrt(d); }
   // a rail stands on whichever room it borders: the highest tier within a short reach of it
-  function railTier(x, y){ var z = TZ(x, y); for (var a = 0; a < 8; a++){ var ang = a * Math.PI / 4, v = TZ(x + Math.cos(ang) * 0.75, y + Math.sin(ang) * 0.75); if (v > z) z = v; } return z; }
+  // beside a slope (a ramp lane, a river that runs down a level) it is as high as the slope is right there, so the rail runs with it
+  var slopeAt = C.slopeAt || function(){ return null; };
+  function railTier(x, y){ var z = -1e9; for (var a = -1; a < 8; a++){ var ang = a * Math.PI / 4, px = a < 0 ? x : x + Math.cos(ang) * 0.75, py = a < 0 ? y : y + Math.sin(ang) * 0.75, sl = slopeAt(px, py), v = sl ? sl.z(x, y) : TZ(px, py); if (v > z) z = v; } return z; }
   // exact every 8th point; between them read it off the coarse grid, unless it is near the rail where it has to be exact
   var CS = 8, CX = Math.ceil(GX / CS) + 1, CY = Math.ceil(GY / CS) + 1, CD = new Float32Array(CX * CY);
   if (SC){ SD.fill(20); CY = 0; GY0 = GY; GY = 0; }
@@ -234,7 +236,8 @@ function* steps(C, opt){
       if (rc.rot){ var q = rc.rot, dx = x - q.cx, dy = y - q.cy, a = dx * q.c + dy * q.s; if (Math.abs(a) > q.hl || Math.abs(-dx * q.s + dy * q.c) > q.hw) return null; u = a / q.hl; }   // a bank board: only the voxels inside the turned board
       return fn(u * 0.7, v * 0.9) || fn(0, 0.4) || T.wallLo; }); });
   // a ramp: a wedge rising to its lip, striped like a kicker
-  (C.ramps || []).forEach(function(rp){ var zb = base(rp.x - rp.dx * 0.3, rp.y - rp.dy * 0.3), L = rp.len, hw = rp.w / 2, hh = rp.h;
+  if (MESH) (C.ramps || []).forEach(function(rp){ var tz = TZ(rp.x - rp.dx * rp.len / 2, rp.y - rp.dy * rp.len / 2); MESH.wedge(rp, function(x, y){ return CARP + F.h(x, y) * K + tz; }, T.kicker || '#e5483a'); });   // behind the ball it is one smooth plane (cam3d.js)
+  else (C.ramps || []).forEach(function(rp){ var zb = base(rp.x - rp.dx * 0.3, rp.y - rp.dy * 0.3), L = rp.len, hw = rp.w / 2, hh = rp.h;
     var xs4 = [rp.x, rp.x - rp.dx * L], ys4 = [rp.y, rp.y - rp.dy * L];
     solid(Math.min(xs4[0], xs4[1]) - hw - 0.3, Math.min(ys4[0], ys4[1]) - hw - 0.3, zb - 0.05, Math.max(xs4[0], xs4[1]) + hw + 0.3, Math.max(ys4[0], ys4[1]) + hw + 0.3, zb + hh + 0.05, function(x, y, z){
       var a = (x - rp.x) * rp.dx + (y - rp.y) * rp.dy, sd = -(x - rp.x) * rp.dy + (y - rp.y) * rp.dx; if (a > 0 || a < -L || Math.abs(sd) > hw) return null;
