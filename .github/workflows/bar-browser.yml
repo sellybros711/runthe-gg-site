@@ -5,7 +5,10 @@ name: Run The Pub browser
 # loads or this check changes, so it never runs on another game's PR. The
 # site-wide posture check stays unfiltered in bar-checks.yml.
 #
-# Locally: node bar/test/check-browser.mjs
+# In parts, side by side, each on its own machine: in one piece it took three hours.
+# The parts are PARTS in check-browser.mjs, and bar/test/parts.test.mjs fails if one is missing here.
+#
+# Locally: node bar/test/check-browser.mjs (all of it), or with the names of parts
 
 on:
   pull_request:
@@ -30,8 +33,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  browser:
+  part:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [phone, desktop, switch, originals, early, saves]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,7 +48,18 @@ jobs:
         run: |
           npm install --no-save playwright@1.49.1
           npx playwright install --with-deps chromium
-      - name: A whole night at 390x844 and 1440x900
-        run: node bar/test/check-browser.mjs
+      - name: In a real browser
+        if: matrix.part != 'saves'
+        run: node bar/test/check-browser.mjs ${{ matrix.part }}
       - name: Saves signed in, refresh included (a bar further on is never swapped)
+        if: matrix.part == 'saves'
         run: node bar/test/check-saves-browser.mjs
+
+  # one answer for all of them: green only when every part is
+  browser:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every part passed
+        run: test "${{ needs.part.result }}" = success

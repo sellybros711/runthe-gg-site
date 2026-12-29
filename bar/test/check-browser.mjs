@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* Run The Pub in a real browser: a whole night, on a phone and a desktop.
  *
- *   node bar/test/check-browser.mjs
+ *   node bar/test/check-browser.mjs                  all of it
+ *   node bar/test/check-browser.mjs phone early      only these parts. CI runs each part on its own machine, side by side (.github/workflows/bar-browser.yml)
  *
  * Chromium, 390x844 and 1440x900, against test/serve.mjs. It holds what only
  * a browser can:
@@ -50,6 +51,10 @@ try { ({ chromium } = require('playwright')); }
 catch (_) { for (const p of ['/opt/node22/lib/node_modules/playwright', '/root/node-tools/node_modules/playwright']) { try { ({ chromium } = require(p)); break; } catch (e) {} } }
 if (!chromium) { console.error('playwright is not installed'); process.exit(2); }
 
+/* THE PARTS. None needs another. A name that is not here is an error, and parts.test.mjs holds the workflow to this list, so none can be left out without a test failing */
+const PARTS = ['phone', 'desktop', 'switch', 'originals', 'early'], asked = process.argv.slice(2), odd = asked.filter(a => !PARTS.includes(a));
+if (odd.length) { console.error('no such part: ' + odd.join(', ') + '. The parts: ' + PARTS.join(', ')); process.exit(2); }
+const parts = asked.length ? PARTS.filter(p => asked.includes(p)) : PARTS, does = (p) => parts.includes(p);
 const problems = [], notes = [];
 /* the words of every line about a steep price, without what goes in its gaps */
 const GRIPE_BITS = [...GRIPES.any, ...GRIPES.drink, ...Object.values(GRIPES.who).flat()].map(l => l.split(/\{\w\}/).sort((a, b) => b.length - a.length)[0]);
@@ -137,7 +142,7 @@ async function lineStays(page, here, size, how) {
   ok(r.n > 5 && r.face > 8 && r.box > 4 && !r.bad, here + ', ' + how + ': the line did not stay over who said it (' + JSON.stringify(r) + ')'); notes.push(here + ', ' + how + ': over ' + r.n + ' frames the guest moved ' + r.face + ', the line ' + r.box + ', its tip ' + r.tip);
 }
 
-for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['desktop 1440x900', { viewport: { width: 1440, height: 900 } }]]) {
+for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['desktop 1440x900', { viewport: { width: 1440, height: 900 } }]].filter(([name]) => does(name.split(' ')[0]))) {
   const context = await browser.newContext(vp);
   const page = await context.newPage();
   const errors = [];
@@ -1469,10 +1474,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await context.close();
 }
 /* the change from the room to the pour and back, on a slow phone (view-switch.mjs) */
-await viewSwitch({ browser, base, ok, notes });
-await originals({ browser, base, ok, notes });
-await early({ browser, base, ok, notes });
+if (does('switch')) await viewSwitch({ browser, base, ok, notes });
+if (does('originals')) await originals({ browser, base, ok, notes });
+if (does('early')) await early({ browser, base, ok, notes });
 await browser.close(); await s.close();
 for (const n of notes) console.log('  ' + n);
 if (problems.length) { console.error('\nRun The Pub browser check: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }
-console.log('Run The Pub browser check: a whole night on a phone and a desktop, ok.');
+console.log('Run The Pub browser check, ' + parts.join(', ') + ': ok.');
