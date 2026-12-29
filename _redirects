@@ -50,8 +50,8 @@
 # /functions/, so this catches nothing else.
 /functions/* /404.html 404
 
-# Ring Chasers answers at /ringchasers (the owner's working name, 2026-12-29).
-# The game's files still live at /rafters/ while it is being built, so this is
-# an alias (302), like /basketball above. It is unlisted either way.
-/ringchasers /rafters/ 302
-/ringchasers/* /rafters/:splat 302
+# Ring Chasers lives at /ringchasers/ (the owner's working name, 2026-12-29).
+# It was built in a folder called rafters, and early test links used that
+# address, so the old one still lands on the game. It was never public.
+/rafters /ringchasers/ 302
+/rafters/* /ringchasers/:splat 302

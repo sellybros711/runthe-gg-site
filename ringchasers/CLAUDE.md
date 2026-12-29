@@ -1,7 +1,7 @@
 # Run The Rafters: Basketball GM Game
 
 A prototype, unlisted. You run an expansion basketball club that joins the real league in an era
-you pick. Its notes live in the knowledge base under `games/rafters/`.
+you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 
 ## Rules a change must keep
 
@@ -113,7 +113,7 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
   after `data.js` changes, because ids rely on the order of men in `data.js`.
 
-## Checks (run from `rafters/`)
+## Checks (run from `ringchasers/`)
 
 ```
 node tools/check-looks.mjs     every man resolves, values in range
