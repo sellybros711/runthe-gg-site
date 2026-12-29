@@ -72,7 +72,7 @@ const at = (B, x, y, z) => [B.ox + (x - y) * Q * S, B.oy + (x + y) * Q * SE * S 
    size he is drawn, in the screen's own pixels, and never touched again. The part of him that shows is drawn straight from it in a few oblongs.
    It used to be cut out on one scratch canvas that every hidden man shared. A browser may hold a drawImage back and do it later (Safari on a phone
    does its drawing in another process), and by then the scratch held somebody else. So: NEVER draw from a canvas that is written to again.
-   o: k (his size against his picture), noshade, lamp (light on him), raw (his own colours), alpha, up (off the floor) */
+   o: k (his size against his picture), noshade, lamp (light on him), raw (his own colours), alpha, up (off the floor), big (his size for the shadow, when his picture was drawn at this size already) */
 const data = new WeakMap(), ready = new WeakMap(), pix = c => { let d = c.pix || data.get(c); if (!d) data.set(c, d = c.getContext('2d').getImageData(0, 0, c.width, c.height)); return d; };
 /* spr at k screen pixels to one of its own, cut close. x, y: where the picture's corner is from the spot (ax, ay) in it that is put down. Each new pixel is the mean of what it covers */
 function sized(spr, ax, ay, k, t, key) {
@@ -89,7 +89,7 @@ function stand(g, B, spr, ax, ay, x, y, o) {
   o = o || {}; const n = g.fine || 1, k = (o.k || 1) * n, [fx, fy] = at(B, x, y, o.z || 0), l = o.lamp || 0, t = o.raw ? [1, 1, 1] : [B.L.tint[0] + l, B.L.tint[1] + l * .8, B.L.tint[2] + l * .45], p = sized(spr, ax, ay, k, t, o.raw ? 'raw' : B.hour + l); if (!p.c || !isFinite(fx + fy)) return;
   const d = (x + y) * Q * CE + .3, X = Math.round(fx * n) + p.x, Y = Math.round((fy - (o.up || 0)) * n) + p.y, m = g.getTransform(); if (X >= B.W * n || Y >= B.H * n || X + p.w <= 0 || Y + p.h <= 0) return;
   g.setTransform(1, 0, 0, 1, m.e, m.f); if (o.alpha != null) g.globalAlpha = o.alpha;
-  const sx = Math.round(fx), sy = Math.round(fy); if (!o.noshade && sx >= 0 && sy >= 0 && sx < B.W && sy < B.H && B.z[sy * B.W + sx] <= d + .05) { const s = shade0(k); g.drawImage(s, Math.round(fx * n + 2 * k - s.width / 2), Math.round(fy * n - s.height / 2)); }
+  const sx = Math.round(fx), sy = Math.round(fy); if (!o.noshade && sx >= 0 && sy >= 0 && sx < B.W && sy < B.H && B.z[sy * B.W + sx] <= d + .05) { const s = shade0(o.big || k); g.drawImage(s, Math.round(fx * n + 2 * (o.big || k) - s.width / 2), Math.round(fy * n - s.height / 2)); }
   /* row by row of the scene, which stretches of him nothing is in front of. Rows that read the same go down as one piece */
   let was = [], wk = '', from = 0; const a0 = Math.max(0, Math.floor(X / n)), a1 = Math.min(B.W, Math.ceil((X + p.w) / n)), b0 = Math.max(0, Math.floor(Y / n)), b1 = Math.min(B.H, Math.ceil((Y + p.h) / n)), put = to => { const v0 = Math.max(Y, from * n), v1 = Math.min(Y + p.h, to * n); for (let i = 0; i < was.length; i += 2) { const u0 = Math.max(X, was[i] * n), u1 = Math.min(X + p.w, was[i + 1] * n); blit(g, p.c, u0 - X, v0 - Y, u1 - u0, v1 - v0, u0, v0, u1 - u0, v1 - v0); } };
   for (let b = b0; b < b1; b++) { const lim = d + Math.max(0, fy - b) / S * SE / CE * .8, r = []; let on = false; for (let a = a0, i = b * B.W + a0; a < a1; a++, i++) { const v = B.z[i] <= lim; if (v !== on) { r.push(a); on = v; } } if (on) r.push(a1); const rk = r.join(); if (rk !== wk || b === b0) { if (b > b0) put(b); was = r; wk = rk; from = b; } } if (b1 > b0) put(b1);

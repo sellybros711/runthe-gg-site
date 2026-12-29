@@ -46,6 +46,12 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
 - **Two clubs on one floor never look alike.** `kits.js` has every club's home (light), away and alternate, by year, and one
   picker, `KITS.tonight(host, guest, year)`. A game, a bench, a chip on the board or a card about a game wears what it says. Outside a
   game a man wears his home shirt. How far apart is far enough is `RULE`, in that file and nowhere else. Plain colors, no logos.
+- **What he wears is painted on him.** Every pixel of a man is asked where on his body it lies, and the cloth and the number are
+  painted by that (`make` in `rig.js`). A new pose is a line in `POSE` and nothing else. Never lay a number on top of him.
+- **A cut is ours.** `CUTS` in `kits.js` is our own set and a club's pick is seeded. Never copy a real shirt's design. A number
+  always lies on the plain shirt (`cloth` and `NUM`, held by `tools/kits.mjs`).
+- **A man is drawn at the size he is shown** (`fineOf` for a stage, `real` in `ui.js` for a card), never stretched. `PPL.person` does
+  the same for a coach or a fan.
 - **A playoff crowd comes in the host's color** (`KITS.crowd`, the last argument of `COURT.arena`). Any other night it is mixed.
 - **Files own one thing.** Rules: `sim.js`, `flow.js`, `ui.js`. The library: `drills.js`. The schedule, the report, the game
   plan and the book: `board.js`. What they wear: `kits.js`. Motion and drawing: `rig.js`,
@@ -58,6 +64,7 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
 ```
 node tools/check-looks.mjs     every man resolves, values in range
 node tools/kits.mjs            what every two clubs of every year wear against each other: far apart, clear of the floor, numbers that read. Prints the closest pair
+node tools/number.mjs <url>    the number turns, leans and narrows with the shirt in every pose, all eight ways round, and no trim runs into it
 node tools/play.js             a scripted run by touch, ten seasons into season 11
 node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it and the big night
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens

@@ -1,6 +1,6 @@
 <!doctype html><meta name="robots" content="noindex,nofollow">
 <body style="margin:0;background:#8a9a78"><canvas id=c width=900 height=700 style="image-rendering:pixelated;width:1800px"></canvas>
-<script src="../assets/props.js"></script><script src="../people.js"></script><script src="../rig.js"></script><script>
+<script src="../assets/props.js"></script><script src="../kits.js"></script><script src="../people.js"></script><script src="../rig.js"></script><script>
 const _s=SHEETS; const O=Image; window.INLINE={}; for(const s of [..._s.flatMap(s=>[s+'.png',s+'_p.png']),'props.png'])INLINE['assets/'+s]='../assets/'+s;
 PPL.load().then(()=>{const x=c.getContext('2d');let i=0;const ks=Object.keys(PPL.POSE);const t0=performance.now();
 ks.forEach((p,k)=>PPL.put(x,{p:['PG','SG','SF','PF','C'][k%5],no:[7,24,33,50,11][k%5],c:k%2?'#0f7f86':'#c8302b',t:'#ffd35a'},p,[4,3,2,5,6][k%5],40+(k%16)*54,90+Math.floor(k/16)*95));console.log((performance.now()-t0)/ks.length);

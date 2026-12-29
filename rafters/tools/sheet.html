@@ -1,6 +1,6 @@
 <!doctype html><meta name="robots" content="noindex,nofollow">
 <!doctype html><body style="margin:0;background:#3a3358"><canvas id=c></canvas>
-<script src="../assets/props.js"></script><script src="../people.js"></script><script src="../rig.js"></script><script src="../looks-stub.js"></script><script>
+<script src="../assets/props.js"></script><script src="../kits.js"></script><script src="../people.js"></script><script src="../rig.js"></script><script src="../looks-stub.js"></script><script>
 /* two sheets, drawn by the rig itself: sheet.html?s=looks and sheet.html?s=poses. tools/sheets.mjs takes the pictures */
 const x = c.getContext('2d'), q = new URLSearchParams(location.search).get('s') || 'looks', W = 1600, K = { p: 'SF', no: 23, c: '#0f7f86', t: '#ffd35a' }, base = { num: 23, h: 79, w: 215, tone: 2, hair: 'short', hairColor: 'black', beard: 'none', gear: [] };
 c.width = W; c.height = q === 'poses' ? 5200 : 6400; let y = 0; const bg = (h, f) => { x.fillStyle = f || '#c98a4b'; x.fillRect(0, y, W, h); }, say = (t, X, Y, s, col) => { x.fillStyle = col || '#fff6e2'; x.font = `700 ${s || 17}px Arial`; x.fillText(t, X, Y); }, head = t => { x.fillStyle = '#1a1636'; x.fillRect(0, y, W, 34); say(t, 14, y + 24, 19, '#ffc24a'); y += 34; };

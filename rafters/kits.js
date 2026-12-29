@@ -1,7 +1,7 @@
 /* RUN THE RAFTERS: WHAT THEY WEAR. Every club has three uniforms, and two clubs on one floor can never look alike.
    Plain colors and one cut of our own. Nothing here is a logo, a wordmark or a copy of a shirt. No page in here: tools/kits.mjs runs it in node.
 
-     a uniform   { c, t, n, s }        body, trim, number, shorts. rig.js reads these off a man's kit
+     a uniform   { c, t, n, s, st }    body, trim, number, shorts, and the cut (below). rig.js reads these off a man's kit
      KITS.of(club, year)               { home, away, alt, main }     home is white or the club's light one, away its dark one, alt its second color. main paints its floor
      KITS.tonight(host, guest, year)   { home, away, how }           what the two of them wear on the host's floor. The one way a game is dressed
      KITS.crowd(club, year)            the one color a playoff crowd comes in
@@ -21,6 +21,42 @@ const RULE = { pair: 45, light: 30, floor: 30, number: 4.5 };
 
 const WHITE = '#fdfbf5', INK = '#1b1a26', ink = (on, ...l) => l.find(c => c && contrast(c, on) >= RULE.number) || (contrast(WHITE, on) > contrast(INK, on) ? WHITE : INK);
 const uni = (c, t, ...n) => ({ c, t, n: ink(c, ...n), s: c });
+
+/* THE CUT: what is sewn on, and how the times wore it. The set is ours and a club's pick from it is a seeded one, the same every time: no
+   shirt here is a copy of a shirt.
+     st  { id, d, o, a, len, loose, strap, sock, shoe }     d: one of CUTS. o: the number's outline. a: the color on his shoes.
+         len: how far down the thigh the shorts go (past 1 is past the knee). loose: how much cloth. strap: how wide the shirt is at the shoulder
+   A cut: neck and arm piping (how thick), v (a V neck), side and leg (what runs down the shirt and down the shorts), hem, waist, and yoke, pins, belt */
+const CUTS = {
+  plain: { neck: 1, arm: 1, hem: 1 }, stripe: { neck: 1, arm: 1, side: 'stripe', leg: 'stripe', waist: 1 }, double: { neck: 1, arm: 1, side: 'double', leg: 'double' }, panel: { neck: 1, side: 'panel', leg: 'panel' }, split: { neck: 1, arm: 1, side: 'split', leg: 'split', waist: 1 },
+  yoke: { yoke: 1, hem: 2, waist: 1 }, pins: { neck: 1, arm: 1, pins: 1, hem: 1, waist: 1 }, vee: { v: 1, neck: 2, arm: 2, hem: 2 }, belt: { neck: 1, arm: 1, belt: 1, leg: 'stripe', hem: 1 }, notch: { v: 1, neck: 1, arm: 1, side: 'panel', leg: 'notch', hem: 1 }, bold: { neck: 2, arm: 2, leg: 'panel', hem: 1, waist: 1 }, vline: { v: 1, neck: 1, side: 'stripe', leg: 'notch', waist: 1 }
+};
+const ERAS = [
+  { to: 1980, len: .5, loose: -.15, strap: .68, sock: 'tube', shoe: 'high', d: ['plain', 'stripe', 'double', 'belt', 'vee', 'bold'] },
+  { to: 1991, len: .6, loose: 0, strap: .7, sock: 'crew', shoe: 'high', d: ['stripe', 'double', 'panel', 'yoke', 'vee', 'bold', 'belt', 'plain'] },
+  { to: 1995, len: .82, loose: .4, strap: .75, sock: 'crew', shoe: 'high', d: ['panel', 'pins', 'yoke', 'double', 'split', 'vee', 'vline'] },
+  { to: 2009, len: 1.1, loose: .95, strap: .8, sock: 'crew', shoe: 'high', d: ['panel', 'pins', 'yoke', 'split', 'notch', 'vline', 'double', 'bold'] },
+  { to: 2015, len: 1.05, loose: .65, strap: .78, sock: 'low', shoe: 'mid', d: ['panel', 'split', 'notch', 'vline', 'bold', 'pins', 'plain'] },
+  { to: 9999, len: .9, loose: .15, strap: .72, sock: 'crew', shoe: 'low', d: ['plain', 'panel', 'notch', 'split', 'vee', 'belt', 'vline', 'stripe'] }];
+const eraAt = y => ERAS.findIndex(e => y < e.to), seed = s => { let h = 2166136261; for (const x of String(s)) h = Math.imul(h ^ x.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1540483477) >>> 0; return (h ^ h >>> 15) >>> 0; };
+/* the line round a number: the trim, or if the number is in the trim already, the club's other color, or the next thing that shows against it: on a light shirt a pale shade of the number itself */
+const edge = (u, other) => { const deep = hex(mix(rgb(u.c), [8, 6, 20], .62)), pale = hex(mix(rgb(u.c), rgb(u.n), .36)); return [u.t, other || u.t, ...(lab(u.c)[0] > 70 ? [pale] : [WHITE, deep]), INK].find(o => far(o, u.n) >= 32 && far(o, u.c) >= 12) || INK; };
+const cut = (u, e, d, other) => { const E = ERAS[e]; return { ...u, st: { id: d + e, d, o: edge(u, other), a: far(u.t, WHITE) > 30 ? u.t : far(u.n, WHITE) > 30 ? u.n : u.c, len: E.len, loose: E.loose, strap: E.strap, sock: E.sock, shoe: E.shoe } }; };
+/* where a number may lie on a shirt: its middle and its height, chest and back. t runs from the hips (0) to the shoulders (1), tall is in court pixels, wide is the share of the chest it may fill */
+const NUM = { chest: { t: .51, tall: 7.4 }, back: { t: .54, tall: 8.6 }, wide: .66, from: .27, to: .81 };
+/* WHAT COLOR IS THE SHIRT HERE: 0 body, 1 trim, 2 his own skin, 3 shorts, 4 a pinstripe. x: across him, -1 to 1 at his sides. t: up him. lx: across in court pixels.
+   rig.js paints with this and tools/kits.mjs holds it to the rule that a number always lies on the plain shirt */
+function cloth(st, x, t, lx, back) {
+  const c = st.c || CUTS[st.d] || CUTS.plain, a = Math.abs(x), w = Math.abs(lx); if (t < .1) return c.waist && t > .045 ? 1 : 3;
+  /* the neck, then the arm holes */
+  const nw = back ? 4 : 4.3; if (w < nw + 1.6) { const dip = back ? .045 : c.v ? .175 * (1 - w / nw) : .14 * (1 - w * w / nw / nw), e = .975 - dip - (w > nw ? (nw - w) * .02 : 0); if (t > e && w < nw) return 2; if (c.neck && t > e - .034 * c.neck - .016) return 1; }
+  if (t > .7) { const e = .98 - Math.min(1, (t - .7) / .17) * (.98 - st.strap - .04); if (a > e) return 2; if (c.arm && a > e - .062 * c.arm) return 1; }
+  if (c.yoke && t > .835 + a * .02) return 1; if (c.belt && t > .15 && t < .225) return 1;
+  if (c.side && a > .8) { if (c.side === 'panel') return a > .835 ? 1 : 0; if (c.side === 'stripe') return a > .84 && a < .945 ? 1 : 0; if (c.side === 'double') return a > .815 && a < .865 || a > .925 && a < .975 ? 1 : 0; return a > .9 || a < .85 ? 1 : 0; }
+  if (c.pins && !(a < NUM.wide + .04 && t > NUM.from && t < NUM.to) && ((w + 1.3) % 2.6) < .62) return 4; return 0;
+}
+/* and the shorts: t down the leg to the hem (1), out: round to his outside (1) or his inside (-1), fwd: round to the front (1) or the back (-1) */
+function leg(st, t, out, fwd) { const c = st.c || CUTS[st.d] || CUTS.plain, f = Math.abs(fwd); if (c.hem && t > 1 - .062 * c.hem - .03) return 1; if (!c.leg || out < 0) return 0; if (c.leg === 'panel') return f < .74 ? 1 : 0; if (c.leg === 'stripe') return f < .5 ? 1 : 0; if (c.leg === 'double') return f < .2 || f > .46 && f < .74 ? 1 : 0; if (c.leg === 'split') return f < .3 || f > .62 && f < .8 ? 1 : 0; return f < (t - .42) * 1.45 ? 1 : 0; }
 
 /* YOUR THREE: away, its trim, alternate, its trim */
 const OWN = { Herons: ['#0f7f86', '#ffd35a', '#8f3a24', '#ffd35a'], Foxes: ['#b8441f', '#ffe2a8', '#3b2630', '#f0a04a'], Owls: ['#5b3f92', '#ffc21a', '#1a5a48', '#ffc21a'] };
@@ -77,25 +113,28 @@ const SPARE = [['#1c7048', '#f0b13a', '#24262e'], ['#22438f', '#f0803a', '#7a243
 /* worn when neither of a visitor's own will do. The two are so far from each other that no one floor is near both */
 const SAFE = [uni('#2b2d38', '#e9e4d6'), uni('#8f2436', '#f3e2c4')];
 
-const made = {}, eraOf = (k, y) => { const l = CLUB[k]; let e = l[0]; for (const q of l) if (y >= q[0]) e = q; return e; };
+const made = {}, safes = {}, eraOf = (k, y) => { const l = CLUB[k]; let e = l[0]; for (const q of l) if (y >= q[0]) e = q; return e; };
 function of(club, year) {
-  const k = typeof club === 'string' ? club : club.name, e = CLUB[k] ? eraOf(k, year) : null, id = e ? k + e[0] : k + (club.c || '') + (club.t || ''); if (made[id]) return made[id];
+  const k = typeof club === 'string' ? club : club.name, e = CLUB[k] ? eraOf(k, year) : null, E = eraAt(year == null || isNaN(year) ? 1984 : +year), id = (e ? k + e[0] : k + (club.c || '') + (club.t || '')) + '~' + E; if (made[id]) return made[id];
   let q = e ? e.slice(1) : OWN[k]; if (!q) { let h = 7; for (const x of String(k)) h = h * 31 + x.charCodeAt(0) >>> 0; const p = SPARE[h % SPARE.length]; q = [club.c || p[0], club.t || p[1], p[2], club.t || p[1]]; }
   const x = f => { const v = q.slice(4).find(s => s[0] === f); return v && v.slice(1); }, main = x('m') || q[0], h = x('h') || WHITE;
-  return made[id] = { home: uni(h, contrast(main, h) > 2 ? main : q[2], main, q[0]), away: uni(q[0], q[1], q[1], WHITE), alt: uni(q[2], q[3], q[3], WHITE), main, from: e ? e[0] : 0 };
+  /* home and away are one cut in two colors, as they are sewn. The alternate is another */
+  const D = ERAS[E].d, i = seed(k + (e ? e[0] : 0) + ERAS[E].to) % D.length, j = (i + 1 + seed(k + 'alt' + E) % (D.length - 1)) % D.length;
+  return made[id] = { home: cut(uni(h, contrast(main, h) > 2 ? main : q[2], main, q[0]), E, D[i], q[1]), away: cut(uni(q[0], q[1], q[1], WHITE), E, D[i]), alt: cut(uni(q[2], q[3], q[3], WHITE), E, D[j]), main, from: e ? e[0] : 0 };
 }
 /* THE FLOOR they stand on: the boards, the lane, which is the host's main color with the wood showing through, and the circle in the middle, which is that color plain (court.js paints them the same way).
    A black or navy club paints its lane a shade up, so a man in dark never sinks into it. No host: a floor of plain boards */
 const WOOD = ['#e0a562', '#a9652f'], BOARDS = hex(mix(rgb(WOOD[0]), rgb(WOOD[1]), .1)), paint = main => { let c = main; for (let k = .04; lab(c)[0] < 33 && k < 1; k += .04) c = hex(mix(rgb(main), [255, 255, 255], k)); return c; }, lane = main => hex(mix(mix(rgb(paint(main)), [255, 255, 255], .06), rgb(BOARDS), .22)), floor = (host, year) => host ? [BOARDS, lane(of(host, year).main), paint(of(host, year).main)] : [BOARDS];
+const safe = year => { const E = eraAt(+year || 1984); return safes[E] || (safes[E] = SAFE.map((u, i) => cut(u, E, ['plain', 'vee'][i]))); };
 const clear = (u, F) => F.every(f => far(u.c, f) >= RULE.floor), apart = (a, b) => far(a.c, b.c) >= RULE.pair && gap(a.c, b.c) >= RULE.light;
 /* THE PICKER. Home wears home. The visitor wears the first of these that is far from the home shirt, the boards and the paint: away, alternate, the two safe ones. neutral: nobody's floor */
 function tonight(host, guest, year, neutral) {
-  const home = of(host, year).home, g = of(guest, year), F = floor(neutral ? null : host, year), L = [['away', g.away], ['alt', g.alt], ['safe', SAFE[0]], ['safe', SAFE[1]]], [how, away] = L.find(([, u]) => apart(u, home) && clear(u, F)) || L[2]; return { home, away, how, floor: F };
+  const home = of(host, year).home, g = of(guest, year), F = floor(neutral ? null : host, year), Z = safe(year), L = [['away', g.away], ['alt', g.alt], ['safe', Z[0]], ['safe', Z[1]]], [how, away] = L.find(([, u]) => apart(u, home) && clear(u, F)) || L[2]; return { home, away, how, floor: F };
 }
 /* a crowd all in black is a hole in the picture: then it is the club's other color, or white */
 const crowd = (club, year) => { const k = of(club, year); return [k.main, k.away.c, k.alt.c].find(c => lab(c)[0] >= 30) || k.home.c; };
 /* somebody else's building: its lane, its seats and its boards. Only the town is written on it */
 const house = (code, city, year) => { const k = of(code, year); return { city, name: city, c: paint(k.main), t: [k.away.t, k.away.n, WHITE].find(t => contrast(t, paint(k.main)) > 1.8) || WHITE }; };
-const api = { of, tonight, crowd, house, floor, paint, far, gap, contrast, lab, apart, clear, RULE, WOOD, CLUB, OWN, SAFE, main: (club, year) => of(club, year).main };
+const api = { of, tonight, crowd, house, floor, paint, far, gap, contrast, lab, apart, clear, RULE, WOOD, CLUB, OWN, SAFE, CUTS, ERAS, NUM, cloth, leg, cut, uni, main: (club, year) => of(club, year).main };
 root.KITS = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
