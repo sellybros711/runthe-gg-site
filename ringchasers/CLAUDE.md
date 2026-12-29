@@ -19,9 +19,9 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   ("You are the GM", below), who is never a guide.
 - **Numbers in copy come from the engine.**
 - **Say what a number is, right where it is.** A player reads the same everywhere: name, position and
-  season, OVR (now), POT (could be), the four skills in their own colours, then the wage. Use the
-  helpers in `ui.js` (`ovr`, `op`, `potB`, `bars`, `mini`, `dealOf`, `roomAfter`). A jersey number has a `#`.
-- **Never show a future rating.** A card shows POT, a range until he is known. The true number is
+  season, OVR (now), "Could be" (never the letters POT), the four skills in their own colours, then the wage. Use the
+  helpers in `ui.js` (`ovr`, `potB`, `bars`, `mini`, `team8`). A jersey number has a `#`.
+- **Never show a future rating.** A card shows what he could be, a range until he is known. The true number is
   `m.pt` and only `X.pot(S, m)` may turn it into something to read. Growth is one model, stated at
   "HOW A PLAYER GROWS" in `sim.js`. Do not add a second one.
 - **Every automatic five goes through `pickFive`** (`bestFive`, `mend`, `slotIn`). Nobody plays two
@@ -69,7 +69,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **The library is `drills.js`.** A drill needs a source, a mode for the gym floor (`MODE` in `flow.js`) and a picture in the little
   chalk language that `parts.js` draws. Most combos are in every run. `WILD` of the second list are picked by the seed.
 - **The cap is called the wage line.** A page with a wage on it takes the class `w` (this season) or
-  `wn` (next season) and gets the strip under the top bar. The roster says the room in its own bar, and the wages are a tap away.
+  `wn` (next season) and gets the strip under the top bar. `UI.capDraw(add)` shows it with a man you are only looking at. The roster says the room in its own bar, and the wages are a tap away.
 - **Never draw from a canvas that is written to again.** A phone may hold a `drawImage` back, and
   then it shows what the canvas holds later. One picture, one canvas, made once. A piece of a
   picture is drawn with `PPL.blit`, which stays inside it.
@@ -103,12 +103,13 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - **Every line is set off by a fact of the run and every number in it is a slot filled from the engine.** A line has no digit of its
     own. A new trigger is a row in `voices.js` (test, weight, wait, where) and its lines in `voices-lines.js`, three or more.
   - **The star is a real name with an athlete's voice.** Never a quote, never his real life, family or history.
+  - **A tap past a question is not an answer.** He waits: the log and its key say so, and it is asked again from there (`later_`). When the stretch turns, it lapses.
   - **What you answer him does only what the button says** (`ASKS`, sizes in `EFFECT`). A promise is watched (`keep`) and he brings it
     up again. How you kept your word is `m.glad`, and it moves one thing: what he asks for when his deal is up (`GLAD` in `sim.js`).
   - **Two calls hook it in**, both in `ui.js`: `VOICES.screen` in `show()` and `VOICES.event` in `save()`. It reads the rest by comparing
     the run with what it saw last. What it remembers is `S.vox`, and a run without one starts one.
   - The look is `voices.css` and nothing else. `?voices=off` is for tools that film the street.
-- **Files own one thing.** Rules: `sim.js`, `flow.js`, `ui.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
+- **Files own one thing.** Rules: `sim.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
   before a big one and what you know (who you are, the years, drills, combos): `board.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. What they wear: `kits.js`. The odds of every trip: `game.js`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
   `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
@@ -128,11 +129,13 @@ The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built fro
 - **The overall is a patch** (`PARTS.ovp`) in the club's color, wherever two clubs are compared. Who a team is is a pill with stripes (`idp`), its shape is `strip`, `line8`, `rows8` or `duel`, always the eight in one order.
 - **Type:** Graduate for a title, a big moment and a number sewn on. Bulbs only on a scoreboard. Everything you read or tap is Archivo, 13px or more. No pixel letters outside the art.
 - **Calm.** One idea a screen, one choice at a time, the rest behind a tap in the one sheet (`UI.open`). A word that needs no answer is a `toast`.
-- **No banners.** One goes up when you win a title, and won ones hang on the beam on the club page (`beam`). The town's flags for them are titles too, not playoff years.
+- **No banners.** One goes up the night you win a title (`FLOW.champs`, the only page with one), and won ones hang on the beam on the club page (`beam`). Not on the court, not on awards night. The town's flags for them are titles too, not playoff years.
 - **Motion is short and optional:** a press, a count (`PARTS.count`), a small pop on something won. Reduced motion turns all of it off. The orange key and the rooms never move when a page changes.
 - What you can tap is 44px either way, if need be by a wider hold (`::after`) than it looks.
-- **Still to be rebuilt (phase two).** They wear the parts and keep the old layout: the title and the year, the expansion draft, the rookie draft, the phone, trades, free agents, staff, deals, the summer, awards, the
-  Decade Score, the title moment, the GM page, and the drills, combos, who we are and years pages.
+- **A first look is one tap, yes is the orange key.** The first draft, the rookie draft, a signing, a hire, a trade and a deal all work so: tap to look, and the key says who and what it costs.
+- **A trade is two sides**: who comes and who goes, both overalls after it, and what each side gains by category (`team8`, the men's own ratings through `SIM.suitedTo`, before and after).
+- **The end of a year is a few pages, one idea each** (`yearend.js`): the banner (only after a title, `FLOW.champs`), awards night, what the season was worth, the Decade Score as a front page, the draft, one man a page for the deals, the summer.
+- **A place is painted once** (`places.js`): the posters, the league's office, your office, the town hall, the awards stage. Men are put in front of it by the page.
 
 ## Checks (run from `ringchasers/`)
 
