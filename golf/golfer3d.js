@@ -486,7 +486,7 @@
         /* TK: each wrist stands off the grip on its own side, so the two forearms are two and cross where they really do. In the finish the elbows are held up and
            out, either side of his chest. The lead arm is
            as straight as the reach asks, the trail elbow drops toward the hip and folds as the hands come to him at the top. */
-        const wrT=TK?add(handsW,sc(cdir,-1.25*s),sc(norm(sub(sh,handsW)),1.5)):null, elb=TK?elbowOf(sh,wrT,add(sc(U,-1),sc(T,s*.4),sc(F,s>0?.1:-.35),sc(TAX[2],s*2.2*clamp01((-pose.phi-60)/60)))):add(sh,sc(toH,.5),sc(norm(cross(toH,spine)),-1.0*s));
+        const wrT=TK?add(handsW,sc(cdir,-1.25*s),sc(norm(sub(sh,handsW)),1.5)):null, elb=TK?elbowOf(sh,wrT,add(sc(U,-1),sc(T,s*.4),sc(F,s>0?.1:-.35),sc(TAX[2],s*.75*clamp01((-pose.phi-60)/60)))):add(sh,sc(toH,.5),sc(norm(cross(toH,spine)),-1.0*s));
         if(TK){ armParts(push,sh,elb,wrT,upper,fore); hands.push([wrT,elb]); }
         else { push(capsule(sh,elb,2.6,upper)); push(capsule(elb,add(handsW,sc(cdir,-1.2*s)),1.75,fore)); hands.push([add(handsW,sc(cdir,-1.2*s)),elb]); }
         if(puffy){ const wr=add(handsW,sc(cdir,-1.2*s)); puffArm(sh,elb,3.1,2); puffArm(elb,add(elb,sc(sub(wr,elb),0.8)),2.5,2); } }   // a space suit's sleeves run to the gloves
