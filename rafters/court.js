@@ -50,7 +50,7 @@ function arena(st, S, full, seed) {
     const d = (y - yF) / DP, s = sc(d), X = (x - cx) / s, ax = Math.abs(X), dy = (d - .5) * DP / .72, inb = ax < HALF && d > .045 && d < .955;
     let k = wood(X + 400, d * 21, A, Bw); const edge = Math.abs(ax - HALF) < 1.4 && d > .04 && d < .96 || (Math.abs(d - .05) < .007 || Math.abs(d - .95) < .007) && ax < HALF;
     if (!inb && !edge) k = mix(J, [16, 10, 40], .18 + (hash(Math.floor(X / 3), Math.floor(d * 60)) > .9 ? .05 : 0));
-    else { const q = HALF - ax, pk = Math.abs(dy) < 33 && q < 96; if (pk) k = mix(mix(J, [255, 255, 255], .06), k, .22); const rr = Math.hypot(ax - RIM, dy), L = Math.abs; if (edge || L(X) < 1.2 || L(Math.hypot(X, dy) - 34) < 1.3 || pk && (L(L(dy) - 32) < 1.4 || L(q - 95) < 1.4) || L(Math.hypot(q - 95, dy) - 30) < 1.2 && q > 95 || (L(rr - 128) < 1.4 && q > 14 && L(dy) < 88 || q <= 14 && L(L(dy) - 88) < 1.3 && false)) k = [255, 247, 226]; else if (Math.hypot(X, dy) < 33) { k = J; if (word(S.club.name[0], (X + 9), dy + 15, 6)) k = T; } }
+    else { const q = HALF - ax, pk = Math.abs(dy) < 33 && q < 96; if (pk) k = mix(mix(J, [255, 255, 255], .06), k, .22); const rr = Math.hypot(ax - RIM, dy), L = Math.abs; if (edge || L(X) < 1.2 || L(Math.hypot(X, dy) - 34) < 1.3 || pk && (L(L(dy) - 32) < 1.4 || L(q - 95) < 1.4) || L(Math.hypot(q - 95, dy) - 30) < 1.2 && q > 95 || S.year >= 1979 && L(rr - 128) < 1.4 && q > 14 && L(dy) < 88) k = [255, 247, 226]; else if (Math.hypot(X, dy) < 33) { k = J; if (word(S.club.name[0], (X + 9), dy + 15, 6)) k = T; } }
     /* the lights lie on a polished floor */
     const gl = Math.pow(Math.max(0, 1 - Math.abs(((X + 90) % 180 + 180) % 180 - 90) / 34), 2) * (.16 + .1 * hash(x, y >> 1)) * (1 - Math.abs(d - .4)); const vg = 1 - Math.pow(Math.abs(X) / 420, 3) * .5 - (d < .05 ? .1 : 0); return shadeC(mix(k, [255, 250, 225], clamp(gl, 0, .4)), vg);
   });
@@ -116,7 +116,7 @@ function gym(st, S) {
       if (nice && x > W / 2 - 30 && x < W / 2 + 30 && v > 118 && v < 140) { const u = x - W / 2 + 30, q = 140 - v; if (u < 2 || u > 58 || q < 2 || q > 19) return [40, 34, 62]; return word(lv > 1 ? 'GYM 3' : 'GYM 2', u - (60 - wordW('GYM 2', 2)) / 2, q - 6, 2) ? [255, 196, 90] : [26, 20, 44]; }
       return shadeC(wall(x, y), 1 - clamp((v - 60) / 260, 0, .3)); }
     const d = (y - yF) / DP, s = sc(d), X = (x - cx) / s, Y = d * DP * 1.15, r = Math.hypot(X, Y - 14), L = Math.abs; let k = wood(Y * 1.2 + 90, X / 9 + 40, A, Bw);
-    const pk = L(X) < 40 && Y < 118; if (pk) k = mix(J, k, .16); if (pk && L(L(X) - 39) < 1.2 || L(Y - 117) < 1.2 && L(X) < 40 || L(Math.hypot(X, Y - 118) - 39) < 1.2 && Y > 118 || L(r - 176) < 1.4 && Y > 20 || Y < 20 && L(L(X) - 176) < 1 || L(X) > 124 && L(X) < 126) k = [255, 247, 226];
+    const pk = L(X) < 40 && Y < 118; if (pk) k = mix(J, k, .16); if (pk && L(L(X) - 39) < 1.2 || L(Y - 117) < 1.2 && L(X) < 40 || L(Math.hypot(X, Y - 118) - 39) < 1.2 && Y > 118 || S.year >= 1979 && (L(r - 176) < 1.4 && Y > 20 || Y < 20 && L(L(X) - 176) < 1) || L(X) > 124 && L(X) < 126) k = [255, 247, 226];
     /* the windows lie across the floor, and the wall's shade along its top */
     for (const a of [-96, 66]) { const q = X - a - Y * .42; if (Y > 26 && Y < 150 && q > 0 && q < 52 && q % 17 > 2 && L(Y - 86) > 2) k = mix(k, [255, 236, 178], .34); }
     if (nice) { const g = Math.pow(Math.max(0, 1 - L(X - 6) / 60), 2) * .16 * lv; k = mix(k, [255, 250, 230], g * (1 - d)); } return shadeC(k, d < .05 ? .72 : 1 - Math.pow(L(X) / 190, 4) * .3); });
@@ -128,7 +128,7 @@ function gym(st, S) {
   const O = { pj, DP, W, H, yF, sc, rim: [cx, rimY], rh: yF - rimY, t: 0, shake: 0, nets: { t: 0 }, rat: 0, bits: new Bits() }, ck = clock(), order = []; O.net = brush => { O.nets.l = brush ? BRUSH : SWISH; O.nets.t = 0; }; O.rattle = () => { O.rat = .3; O.net(1); };
   const tick_ = h => { O.t += h; O.nets.t += h; O.rat = Math.max(0, O.rat - h); O.shake = Math.max(0, O.shake - h * 3.4); O.bits.step(h); };
   O.draw = (dt, men, balls, extra) => {
-    const g = st.g, n = st.fine; ck.run(dt, tick_); const kn = O.shake > 0 && !MOTION.calm ? [0, 2, -1, 1, 0, 0, 0][Math.min(6, Math.floor((1 - O.shake) * 9))] || 0 : 0; st.at(0, kn); g.drawImage(bg, 0, 0); if (kn > 0) g.drawImage(bg, 0, 0, W, 1, 0, -kn, W, kn);
+    const g = st.g, n = st.fine; ck.run(dt, tick_); const kn = O.shake > 0 && !MOTION.calm ? [0, 2, -1, 1, 0, 0, 0][Math.min(6, Math.floor((1 - O.shake) * 9))] || 0 : 0; st.at(0, kn); g.drawImage(bg, 0, 0); if (kn > 0) g.drawImage(bg, 0, 0, W, 1, 0, -kn, W, kn); if (O.props) O.props(g);
     /* dust in the light */
     g.fillStyle = 'rgba(255,246,214,.5)'; for (let i = 0; i < 14; i++) g.fillRect(st.snap((i * 53 + O.t * (3 + i % 3)) % W), st.snap(yF - 60 + ((i * 37 + O.t * 4) % 150)), 1, 1);
     const ry = O.rat > 0 ? [1, 0, -1, 0, 1][Math.floor(O.rat * 30) % 5] : 0, ball = b => { const [x, y] = pj(b.rx, b.rd); g.drawImage(PPL.ball(1, b.turn), st.snap(x - 5), st.snap(y - b.rh - 5)); }, under = b => !b.man && b.rd < .075 && (b.net || b.fl && b.rh > O.rh - 6);

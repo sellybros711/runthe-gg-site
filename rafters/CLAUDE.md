@@ -25,6 +25,17 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
   "HOW A PLAYER GROWS" in `sim.js`. Do not add a second one.
 - **Every automatic five goes through `pickFive`** (`bestFive`, `mend`, `slotIn`). Nobody plays two
   steps out of position unless the roster forces it.
+- **Practice builds systems, and there is one model of strength.** Drills raise levels (`S.sys`), the five hold them down (`caps`),
+  and `run()` in `sim.js` turns levels into points a night against what the other club runs. Team strength is the men (`myQ`)
+  plus that, and nothing else. No meters, no per stretch targets, no grades.
+- **Every point of a margin has a name.** `nights()` adds up the men, each system, what they run and the bounces. The verdict
+  and the calendar say it. A new effect on a game goes in that sum or it does not go in.
+- **All training is drills.** `work()` feeds the one growth model. No second way to train a man.
+- **Practice has no timed input.** Watch it, speed it up or skip it. A man on fire earns more by himself.
+- **A combo nobody has found is never named, in the preview or anywhere.** The clue is all a player gets, and what nearly clicked.
+- **What carries between runs:** combos found, half found clues and known clashes (`rtr_combos`). Drills are learned again.
+- **The library is `drills.js`.** A drill needs a source, a mode for the gym floor (`MODE` in `flow.js`) and a picture in the little
+  chalk language that `board.js` draws. Most combos are in every run. `WILD` of the second list are picked by the seed.
 - **The cap is called the wage line.** A page with a wage on it takes the class `w` (this season) or
   `wn` (next season) and gets the strip under the top bar.
 - **Never draw from a canvas that is written to again.** A phone may hold a `drawImage` back, and
@@ -32,7 +43,8 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
   picture is drawn with `PPL.blit`, which stays inside it.
 - **People on the street are to scale.** 20 scene pixels beside a door of 24 (`FOLK` and `MEN` in
   `home.js`). What they hold goes by the same share.
-- **Files own one thing.** Rules: `sim.js`, `flow.js`, `ui.js`. Motion and drawing: `rig.js`,
+- **Files own one thing.** Rules: `sim.js`, `flow.js`, `ui.js`. The library: `drills.js`. The schedule, the report, the game
+  plan and the book: `board.js`. Motion and drawing: `rig.js`,
   `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
   after `data.js` changes, because ids rely on the order of men in `data.js`.
@@ -42,10 +54,11 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
 ```
 node tools/check-looks.mjs     every man resolves, values in range
 node tools/play.js             a scripted run by touch, ten seasons into season 11
-node tools/jitter.mjs          motion numbers for practice and the big night
+node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it and the big night
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
 node tools/best-five.js        the Best five button against every five there is, and nobody left out of position
-node tools/audit.js            bots: careless, sensible, youth, stars, fan. Titles and Decade Score
+node tools/audit.js            bots: how the roster is run and how the gym is run, apart. Titles, Decade Score, drills, combos, and the systems switched off
+node tools/combos.js           how many seasons the combos last a player who hunts them
 ```
 
 The scripts are not cache versioned yet. Add `?v=` and the record before this is linked from

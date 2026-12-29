@@ -15,10 +15,12 @@ export async function open(url, o = {}) {
 }
 /* straight to a scene, with the same club, the same practice and the same night every time */
 export const SCENE = {
-  base: `(()=>{UI.S=SIM.autoDraft(SIM.newRun('m1',0,1984));UI.S.phase='plan';UI.setYear&&0;const S=UI.S;window.__S=S;document.documentElement.style.setProperty('--club',S.club.c);UI.plan={f:'S',s:'M'}})()`,
-  practice: `(()=>{const S=UI.S;S.five=SIM.bestFive(S);FLOW.practice()})()`,
-  toNight: `(()=>{const S=UI.S;S.five=SIM.bestFive(S);const P=UI.P=SIM.practice(S,'S','M');while(!P.done){P.step();if(P.hot)P.tap(P.hot.k)}UI.N=SIM.nights(S,P);S.phase='big'})()`,
+  base: `(()=>{UI.S=SIM.autoDraft(SIM.newRun('m1',0,1984));UI.S.phase='plan';UI.setYear&&0;const S=UI.S;window.__S=S;document.documentElement.style.setProperty('--club',S.club.c);for(const i in BOOK.D)S.lib[i]=1})()`,
+  practice: `(()=>{const S=UI.S;S.five=SIM.bestFive(S);S.gym=2;FLOW.practice(['cone','lanes','feed','box','sprint'])})()`,
+  /* one drill, on a day of its own */
+  drill: id => `(()=>{const S=UI.S;S.five=SIM.bestFive(S);S.stretch=0;FLOW.practice(['${id}'])})()`,
+  toNight: `(()=>{const S=UI.S;S.five=SIM.bestFive(S);const P=UI.P=SIM.practice(S,['shell','five0','spot']);UI.N=SIM.nights(S,P);S.phase='big'})()`,
   night: `FLOW.bigNight()`,
   /* a night of our own choosing: the plays in this order, whatever the dice say */
-  script: list => `(()=>{const real=SIM.bigNight;SIM.bigNight=(S,P,N)=>{const B=real(S,P,N),nx=B.next,L=${JSON.stringify(list)};B.s=[96,96];B.next=(a,w,o)=>{const k=B.n,x=nx(a,w,o),q=L[k];if(q){const[kind,how]=q;x.kind=kind;x.how=how;x.made=how==='made';const d=x.n;x.n=x.made?kind==='three'?3:2:0;B.s[x.us?0:1]+=x.n-d;x.s=B.s.slice();B.ot=false;if(!x.by&&how==='blocked')x.by=x.us?B.theirs[4]:B.mine[4]}return x};return B}})()`
+  script: list => `(()=>{const real=SIM.bigNight;SIM.bigNight=(S,P,N)=>{const B=real(S,P,N),nx=B.next,L=${JSON.stringify(list)};B.s=[96,96];B.next=(a,w,o)=>{const k=B.n,x=nx(a,w,o),q=L[k];if(q){const[kind,how,def,sys]=q;x.kind=kind;x.how=how;x.def=def||'man';x.sys=sys||x.sys;x.made=how==='made';const d=x.n;x.n=x.made?kind==='three'?3:2:0;B.s[x.us?0:1]+=x.n-d;x.s=B.s.slice();B.ot=false;if(!x.by&&how==='blocked')x.by=x.us?B.theirs[4]:B.mine[4]}return x};return B}})()`
 };

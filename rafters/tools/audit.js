@@ -1,5 +1,6 @@
 /* the audit: node tools/audit.js [runs] [start years...]
-   Ten seasons with each pair of hands in tools/bot.js, from each start year. It prints wins, titles per decade and the Decade Score.
-   What we want: careless near 0 titles, sensible under 1, the skilled ones 1 to 3, no one style best in every era, and the fan ahead by a little. */
-const { spawnSync } = require('child_process'), [,, runs = '24', ...years] = process.argv;
-spawnSync(process.execPath, [__dirname + '/bot.js', runs, '10', ...(years.length ? years : ['1974', '1995', '2019'])], { stdio: 'inherit', env: { HANDS: 'careless,sensible,youth,stars,fan', ...process.env } });
+   Ten seasons with each pair of hands in tools/bot.js, from each start year, one process a year. It prints wins, titles per decade, the Decade Score, drills and combos.
+   What we want: careless near 0 titles, sensible under 1, the skilled ones 1 to 3, two programs or more in it and none best in every era, the same roster moves with a careless
+   schedule well behind, and with the systems switched off (NOSYS) further behind still. */
+const { spawn } = require('child_process'), [,, runs = '24', ...years] = process.argv, HANDS = process.env.HANDS || 'careless:careless,sensible:sensible,youth:run,youth:set,stars:run,stars:set,stars:shoot,stars:fit,stars:careless,stars:hunt', one = (y, env) => new Promise(ok => { let t = ''; const c = spawn(process.execPath, [__dirname + '/bot.js', runs, '10', y], { env: { ...process.env, HANDS, ...env } }); c.stdout.on('data', d => t += d); c.stderr.on('data', d => t += d); c.on('close', () => ok(t)); });
+(async () => { const Y = years.length ? years : ['1974', '1995', '2019'], a = await Promise.all(Y.map(y => one(y, {}))); console.log(a.join('')); if (!process.env.HANDS) { const b = await Promise.all(Y.map(y => one(y, { NOSYS: '1', HANDS: 'stars:run,stars:set' }))); console.log('with the systems switched off\n' + b.join('')); } })();

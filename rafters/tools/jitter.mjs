@@ -37,11 +37,12 @@ export function judge(log, night) {
   R.slip = R.slipN ? R.slip / R.slipN : 0; return R;
 }
 let POSES = null; export const setPoses = p => { POSES = p; };
-export const NIGHT = [['drive', 'made'], ['three', 'made'], ['drive', 'blocked'], ['break', 'made'], ['jumper', 'stolen'], ['drive', 'made'], ['jumper', 'miss'], ['jumper', 'made'], ['drive', 'miss'], ['three', 'made']];
+/* every sort of play, against every sort of defense: [kind, how it ends, what they are in, the system it comes from] */
+export const NIGHT = [['post', 'made', 'zone', 'post'], ['pnr', 'made', 'man', 'pnr'], ['drive', 'blocked', 'zone', 'half'], ['break', 'made', 'man', 'brk'], ['jumper', 'stolen', 'press', 'half'], ['three', 'made', 'press', 'three'], ['pnr', 'miss', 'man', 'pnr'], ['post', 'made', 'zone', 'post'], ['drive', 'miss', 'press', 'half'], ['three', 'made', 'zone', 'three']];
 export async function measure(url, scene, o = {}) {
   const { b, p, errs } = await open(url, o); await p.evaluate(SCENE.base); await p.evaluate(SPY); const legs = [];
   const leg = async (name, n, js, stop) => { if (js) await p.evaluate(js); await p.evaluate(() => { __log.length = 0; __cost.length = 0; }); await run(p, n, stop); setPoses(await p.evaluate(() => { const o = {}; for (const k in PPL.POSE) o[k] = { fl: PPL.POSE[k].fl, fr: PPL.POSE[k].fr }; return o; })); const [log, cost] = await p.evaluate(() => [__log, __cost]); const c = cost.slice().sort((x, y) => x - y); legs.push({ name, ...judge(log, name === 'big night'), cost: c.reduce((x, y) => x + y, 0) / c.length, p99: c[Math.floor(c.length * .99)], slow: c.filter(v => v > 8).length }); if (o.keep) legs.at(-1).log = log; };
-  if (scene !== 'night') for (const [n, k] of [['scrimmage', 'G'], ['shooting', 'L'], ['slides', 'S']]) { await p.evaluate(SCENE.practice); await p.evaluate(() => __tick(20)); await p.evaluate(`document.querySelector('.page:last-child [data-d=${k}]').click()`); await leg('practice: ' + n, 540); }
+  if (scene !== 'night') { for (const [n, k] of [['shooting', 'spot'], ['slides', 'shell'], ['scrimmage', 'five0'], ['handles', 'cone'], ['passing', 'eyes'], ['layups', 'lanes'], ['post', 'feed'], ['glass', 'box'], ['sprints', 'sprint'], ['free throws', 'ft'], ['talk', 'tape']]) { await p.evaluate(SCENE.drill(k)); await p.evaluate(() => __tick(20)); await leg('practice: ' + n, 420, '', `!document.querySelector('.page:last-child.live')`); } await p.evaluate(SCENE.practice); await p.evaluate(() => __tick(20)); await leg('a whole day of it', 1900, '', `!document.querySelector('.page:last-child.live')`); }
   if (scene !== 'practice') { await p.evaluate(SCENE.toNight); await p.evaluate(SCENE.script(NIGHT)); await p.evaluate(SCENE.night); await p.evaluate(() => __tick(20)); await leg('big night', 7200, '', `document.querySelector('.page:last-child [data-next]')`); }
   await b.close(); return { legs, errs };
 }
