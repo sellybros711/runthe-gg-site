@@ -1,4 +1,4 @@
-# Run The Rafters: Basketball GM Game
+# Ring Chasers: Basketball GM Game
 
 A prototype, unlisted. You run an expansion basketball club that joins the real league in an era
 you pick. Its notes live in the knowledge base under `games/ringchasers/`.
@@ -30,7 +30,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   name (`S.id`, `look()` in `sim.js`): Runners, Bombers, The wall. A name has three steps, Forming, Known for it, Feared. The player sees the name, the stripes, the team
   shape and words. **Never a level, a bar with a number, or points a night, anywhere.** No per stretch targets, no grades.
 - **Eight categories, one set for everything:** Shooting, Inside, Plays, Running, Defense, Glass, Legs, Clutch (`CATS` in `drills.js`). A drill belongs to the one it builds
-  the most (`cat`, and maybe a `minor`), a skill, a name and a man's best side each belong to one. Their colors and pictures are in `board.js` (`COL`, `PX`) and nowhere else.
+  the most (`cat`, and maybe a `minor`), a skill, a name and a man's best side each belong to one. Their colors and pictures are in `parts.js` (`COL`, `PX`) and nowhere else, and a color never shows without its picture or its name.
 - **What a step does is a rule on the floor.** The words are in `SYS` (`drills.js`), the rule and its size are `PERK` in `game.js`, and nowhere else. A step changes a trip (a break, a
   kick to the corner, a turnover) and the trip says so (`b.pk`, `T.log`). Never pay a name in points. After a change to one run `node tools/perks.js`, and `SOLVE=1` to size them again.
 - **Every point of a margin has a name.** `nights()` adds up the men, how drilled they are (`drilled`), the building and the bounces. That is `edge`. What a name did is counted in `at.log`: how many,
@@ -64,11 +64,12 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   ones found and a count of the rest. Enough of them are pairs a fan would try (the last lists of `C1`): run `node tools/combos.js` after a change.
 - **What carries between runs:** combos found, known clashes, and a name that went into the walls (`rtr_combos`). Drills are learned again.
 - **There is always something left to earn** (`HONORS`): they count seasons, not stretches, and `strike()` gives them out once a year.
-- **The practice screen stays compact:** small slots, small drill rows, small locked tiles, eight small bars.
+- **The practice screen stays compact** (approved as it is): small slots, one line of eight marks, one line from the coach, drill rows two to a row, small lockers (one row a kind on All, the last one
+  says how many more). At least four drills can be seen at 375x667 before a thumb moves, on day one too.
 - **The library is `drills.js`.** A drill needs a source, a mode for the gym floor (`MODE` in `flow.js`) and a picture in the little
-  chalk language that `board.js` draws. Most combos are in every run. `WILD` of the second list are picked by the seed.
+  chalk language that `parts.js` draws. Most combos are in every run. `WILD` of the second list are picked by the seed.
 - **The cap is called the wage line.** A page with a wage on it takes the class `w` (this season) or
-  `wn` (next season) and gets the strip under the top bar.
+  `wn` (next season) and gets the strip under the top bar. The roster says the room in its own bar, and the wages are a tap away.
 - **Never draw from a canvas that is written to again.** A phone may hold a `drawImage` back, and
   then it shows what the canvas holds later. One picture, one canvas, made once. A piece of a
   picture is drawn with `PPL.blit`, which stays inside it.
@@ -107,15 +108,36 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - **Two calls hook it in**, both in `ui.js`: `VOICES.screen` in `show()` and `VOICES.event` in `save()`. It reads the rest by comparing
     the run with what it saw last. What it remembers is `S.vox`, and a run without one starts one.
   - The look is `voices.css` and nothing else. `?voices=off` is for tools that film the street.
-- **Files own one thing.** Rules: `sim.js`, `flow.js`, `ui.js`. The library: `drills.js`. The schedule, the report, the night
-  before a big one and the book, and the small parts a name is drawn with (`nameTag`, `stripes`, `bars8`): `board.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. What they wear: `kits.js`. The odds of every trip: `game.js`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
+- **Files own one thing.** Rules: `sim.js`, `flow.js`, `ui.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
+  before a big one and what you know (who you are, the years, drills, combos): `board.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. What they wear: `kits.js`. The odds of every trip: `game.js`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
   `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
   after `data.js` changes, because ids rely on the order of men in `data.js`.
 
+## How it looks: raised means tap, sunk means read
+
+The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built from `parts.js` and THE PARTS in `style.css`. A new look is a change there, never on one page.
+
+- **A key is raised** (`.k`): a light top edge, a fat bottom lip, and it presses down. What you only read is flat, or sits in a well. A flat strip in a list may open a sheet.
+- **One orange key a screen** (`.go`, `PARTS.go`), always right above the rooms, saying what happens next. In a room with nothing of its own to do it is the club's next step (`UI.nextUp`, `foot`, `onward`).
+  Cream (`.k`) is anything else you can do, club colored (`.k.quiet`, `place()`) a place to go, red (`.k.bad`) is for good.
+- **Gold is chosen, or yours.** Gray is not now, and says why, in the small words on the key.
+- **The bar on top** is the crest (the GM, his seasons, the settings), the record, the money and the date. **The rooms:** Club, Roster, Gym, League, Office. While something has to be finished they are gray and say so (`flow('lock')`).
+  There are none before there is a club and while a floor is on (`flow(true)`).
+- **Panels take the club's color** (`PARTS.wear`: `--mat`, `--mat2`, `--deep`, `--line`, `--mute`). Orange, gold and cream never change. `--fg`, `--mut`, `--okc`, `--badc`, `--hair` and `--well` follow the ground a thing is on, dark page or paper.
+- **The overall is a patch** (`PARTS.ovp`) in the club's color, wherever two clubs are compared. Who a team is is a pill with stripes (`idp`), its shape is `strip`, `line8`, `rows8` or `duel`, always the eight in one order.
+- **Type:** Graduate for a title, a big moment and a number sewn on. Bulbs only on a scoreboard. Everything you read or tap is Archivo, 13px or more. No pixel letters outside the art.
+- **Calm.** One idea a screen, one choice at a time, the rest behind a tap in the one sheet (`UI.open`). A word that needs no answer is a `toast`.
+- **No banners.** One goes up when you win a title, and won ones hang on the beam on the club page (`beam`). The town's flags for them are titles too, not playoff years.
+- **Motion is short and optional:** a press, a count (`PARTS.count`), a small pop on something won. Reduced motion turns all of it off. The orange key and the rooms never move when a page changes.
+- What you can tap is 44px either way, if need be by a wider hold (`::after`) than it looks.
+- **Still to be rebuilt (phase two).** They wear the parts and keep the old layout: the title and the year, the expansion draft, the rookie draft, the phone, trades, free agents, staff, deals, the summer, awards, the
+  Decade Score, the title moment, the GM page, and the drills, combos, who we are and years pages.
+
 ## Checks (run from `ringchasers/`)
 
 ```
+node tools/ui-check.mjs <url>  every screen at both phone sizes against the rules above: taps, the one orange key, type, colors, banners, the sides, stacked sheets, and drills in sight (add a size and `list` to watch it go)
 node tools/check-looks.mjs     every man resolves, values in range
 node tools/games.js            the games simmed and watched, side by side: points, fouls, shots, sets, late fouls, and a point of edge
 node tools/spacing.mjs <url>   room to play in: three men in 8 feet, both corners filled, and every spot on the floor and on the screen (run it at 390x844 and 375x667)
