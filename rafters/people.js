@@ -1,5 +1,5 @@
 /* RUN THE RAFTERS: EVERYONE.
-   1. Invented people (coach, staff, writers, fans, you) are Run The Course's pixel people: its picture sheets, coloured here the way
+   1. Invented people (coach, staff, writers, fans, you) are the site's golf tycoon pixel people: its picture sheets, coloured here the way
       course/render.js colours them (pplCols, pRamp). A sheet's pixels are codes, slot and shade, and a person is a palette.
    2. The players are in rig.js: a posed figure whose look comes in with the call. */
 (function () {

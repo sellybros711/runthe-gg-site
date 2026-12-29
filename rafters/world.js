@@ -2,7 +2,7 @@
    Solid shapes (blocks, roofs, barrels, balls) are set down in three dimensions and drawn once by the little renderer here: a depth buffer,
    real cast shadows from the hour's sun, lit windows and lamps after dark, five bit colour steps. That picture is kept; only the living
    things (people, cars, flags, lights) are drawn each frame, and each is tested against the picture's own depth, so a man walks
-   behind a wall and out the other side. The camera is Run The Course's, so its trees and cars can stand here too. */
+   behind a wall and out the other side. The camera is the site's golf tycoon's, so its trees and cars can stand here too. */
 (function () {
 const { cv, rgb, mix } = PPL, EL = .66, SE = Math.sin(EL), CE = Math.cos(EL), Q = Math.SQRT1_2, S = 23.26;
 /* a camera: right, up and toward the eye */
