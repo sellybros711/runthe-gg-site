@@ -41,7 +41,11 @@
  * unsent nights than a device keeps). It is taken once, into an account with no bar yet, checked against
  * the game's limits and marked as claimed rather than replayed. */
 import { CONFIG } from '../../bar/config.js';
-import { newBar, upgradeBar, replay, endNight, visitMax, giftOf, cleanName, nameOk } from '../../bar/sim.js';
+import { newBar, upgradeBar, replay, endNight, visitMax, giftOf, cleanName, nameOk, famOf, plugLab } from '../../bar/sim.js';
+import * as LAB from '../../bar/lab.js';
+
+/* a pub's own drinks (Originals) are rules too: in before any night is played here */
+plugLab(LAB);
 
 export const MAX_BODY = 400000;
 export const MAX_LOG = 20000;
@@ -88,8 +92,35 @@ export function claimable(bar, cfg = CONFIG) {
   /* the names on it, as if they had been typed here: one we will not keep is the name a new pub has, or no name for the dog */
   { const n = cleanName(b.layout.name); b.layout.name = n && nameOk(b.layout.name) ? n : newBar(cfg, b.seed).layout.name; }
   for (const o of b.layout.items.concat(b.layout.away)) if (o && o.called != null) { const n = cleanName(o.called); if (n && nameOk(o.called)) o.called = n; else delete o.called; }
+  { const B = b.layout.board, o = B.own, n = o && cleanName(o.n, cfg.prices.nameMax).trim(); if (o) B.own = n && nameOk(o.n) && famOf(cfg, o.d) ? { d: o.d, n } : null; }   // and the house drink's
+  if (b.lab && !labClaim(b, cfg)) return null;
   if (!b.chap || !Number.isInteger(b.chap.n) || b.chap.n < 1 || b.chap.n > cfg.chapters[cfg.chapters.length - 1].n) return null;
   return b;
+}
+
+/* the drinks a moved pub made up: a name is asked about as if it was typed here (one we will not keep is called Original), a score is four whole numbers from
+   1 to 10, and what it sold is no more than a pub can pour in the nights it has played. Too many to have been made is not a real pub */
+function labClaim(b, cfg) {
+  const L = b.lab, nights = b.night - 1, top = (v, n) => (Number.isInteger(v) && v > 0 ? Math.min(v, n) : 0);
+  if (L.d.length > LAB.KEEP || L.n > nights + 1) return false;
+  b.lab = { ...L, ...(L.p ? { p: { ...L.p } } : {}), d: L.d.map(o => {
+    const d = { ...o }, n = cleanName(d.nm, cfg.prices.nameMax).trim(); d.nm = n && nameOk(d.nm) ? n : 'Original';
+    if (d.c !== undefined && !LAB.totalOf(d)) delete d.c;
+    if (d.sold !== undefined) d.sold = top(d.sold, nights * LAB.SOLD_MOST); if (d.pf !== undefined) d.pf = top(d.pf, d.sold | 0);
+    if (d.on !== undefined) d.on = top(d.on, nights); if (d.fa !== undefined) d.fa = top(d.fa, nights);
+    return d;
+  }) };
+  /* the rungs it climbed: worked out again from the score, the pours and the nights, one drink a list. No more of the top one than there have been lists */
+  const won = {}, lists = [0, 1, 2, 3, 4].map(k => (k > 2 ? Math.floor(nights / cfg.originals.fame.rungs[k - 1][5]) : LAB.KEEP));
+  const said = new Map(b.lab.d.filter(d => d.f !== undefined).map(d => [d, top(d.f, 4)])); for (const d of said.keys()) d.f = 0;
+  for (const d of [...said.keys()].sort((x, y) => LAB.totalOf(y) - LAB.totalOf(x))) {
+    let k = 0;
+    while (k < said.get(d) && (won[k + 1] | 0) < lists[k + 1] && LAB.asksOf(cfg, b.lab, d, k + 1).every(a => a[1] >= a[2])) { d.f = ++k; won[k] = (won[k] | 0) + 1; }
+    if (!k) { delete d.f; delete d.fa; }
+  }
+  /* what it is working on: no more points than its nights could have given */
+  const p = b.lab.p; if (p) { p.n = top(p.n, cfg.originals.nights); if (Array.isArray(p.x)) p.x = p.x.map(v => top(v, p.n * LAB.NIGHT_MOST)); }
+  return true;
 }
 
 /* THE GIFT RECORD of an account, and what the pub in this slot is owed. Null when the database has none (202 not run yet).

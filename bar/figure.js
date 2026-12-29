@@ -545,21 +545,26 @@ export function family(THREE, name, near) {
   if (F.face) F.paint.forEach((_, i) => { if (!paint.done.has(i)) cell(i); });   // a face changes all night: have them all
   if (F.face) paint.t.needsUpdate = true;
   q = { F, verts, id, idx: new Uint16Array(idx), sheet, paint, tris: idx.length / 3, need(s, c) { if (!done.has(s) || kept.has(s)) { if (!done.has(s)) shape(s); kept.clear(); sheet.needsUpdate = true; } if (!paint.done.has(c) || paint.kept.has(c)) { if (!paint.done.has(c)) cell(c); paint.kept.clear(); paint.t.needsUpdate = true; } },
+    /* one shape or one painting, made ahead of the frame that shows it (pov.js), then the lot sent */
+    has: (s, c) => done.has(s) && paint.done.has(c), make(s, c) { if (s != null && !done.has(s)) { shape(s); kept.add(s); } if (c != null && !paint.done.has(c)) { cell(c); paint.kept.add(c); } }, send() { if (kept.size) { kept.clear(); sheet.needsUpdate = true; } if (paint.kept.size) { paint.kept.clear(); paint.t.needsUpdate = true; } },
     fill(i, last) { if (i < F.shapes && !done.has(i)) { shape(i); kept.add(i); } if (i < F.paint.length && !paint.done.has(i)) { cell(i); paint.kept.add(i); } if (last) { kept.clear(); paint.kept.clear(); sheet.needsUpdate = paint.t.needsUpdate = true; } } };
   made.set(key, q); return q;
 }
+
+/* how strong the warm edge on people is */
+export const RIM = new Float32Array([0.12]);
 
 /* ---------------------------------------------------------------- one shader dresses everyone. (WHY.md) */
 export function peopleMaterial(THREE, q, spare) {
   const F = q.F, m = new THREE.MeshStandardMaterial({ roughness: 0.84, envMapIntensity: 0.5, side: F.both ? THREE.DoubleSide : THREE.FrontSide, ...spare });
   const rep = (s, a, b) => { if (!s.includes(a)) throw new Error('no ' + a); return s.replace(a, b); }, VARY = ['vec3 vA', 'vec3 vB', 'vec3 vC', 'vec3 vD', 'vec3 vPix', 'float vAo', ...(F.face ? ['vec4 vFeat', 'vec4 vMood', 'float vRed'] : [])].map(v => 'varying ' + v + ';\n').join('');
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { shp: { value: q.sheet }, pix: { value: q.paint.t }, dim: { value: new THREE.Vector3(F.w, F.h, q.verts) } });
+    Object.assign(sh.uniforms, { shp: { value: q.sheet }, pix: { value: q.paint.t }, dim: { value: new THREE.Vector3(F.w, F.h, q.verts) }, uRim: { value: RIM } });
     let v = sh.vertexShader, f = sh.fragmentShader;
     v = rep(v, '#include <common>', '#include <common>\nuniform highp sampler2D shp;\nuniform vec3 dim;\nattribute vec3 palA, palB, palC, palD;\nattribute vec4 ins;\n' + (F.face ? 'attribute vec4 feat, mood;\n' : '') + VARY + `vec4 sheetAt(int k) { int n = (int(ins.y + 0.5) * int(dim.z) + int(position.x + 0.5)) * 3 + k; return texelFetch(shp, ivec2(n % ${SHEET_W}, n / ${SHEET_W}), 0); }`);
     v = rep(v, '#include <beginnormal_vertex>', 'vec4 sN = sheetAt(1); vec3 objectNormal = sN.xyz;');
     v = rep(v, '#include <begin_vertex>', 'vec4 sP = sheetAt(0), sF = sheetAt(2); vec3 transformed = sP.xyz + sF.xyz * ins.x;\nvA = palA; vB = palB; vC = palC; vD = palD; vPix = vec3(sP.w, sN.w, ins.z); vAo = sF.w;' + (F.face ? ' vFeat = feat; vMood = mood; vRed = ins.w;' : ''));
-    f = rep(f, '#include <common>', '#include <common>\nuniform sampler2D pix;\nuniform vec3 dim;\n' + VARY + `
+    f = rep(f, '#include <common>', '#include <common>\nuniform sampler2D pix;\nuniform vec3 dim;\nuniform float uRim[1];\n' + VARY + `
 float shine = 0.0;
 /* one pixel of the sheet, in this person's colours. No alpha: clear. */
 vec4 inkAt(vec2 p, float cell) {
@@ -596,7 +601,7 @@ vec4 look(vec2 P) {
   diffuseColor.rgb = px.rgb / px.a * vAo;`);
     f = rep(f, '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.22, clamp(shine, 0.0, 1.0));');
     /* a soft light round the edge, so nobody sinks into a dark room, and it is warm on skin */
-    f = rep(f, '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  { float e = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += diffuseColor.rgb * (e * e * e * 0.3 + 0.03)' + (F.face ? ' * vec3(1.25, 0.95, 0.85)' : '') + '; }');
+    f = rep(f, '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  { float e = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += diffuseColor.rgb * (e * e * e * 0.3 + 0.03)' + (F.face ? ' * vec3(1.25, 0.95, 0.85)' : '') + ';\n    float up = dot(normal, viewMatrix[1].xyz); totalEmissiveRadiance += (diffuseColor.rgb * 0.7 + 0.1) * vec3(1.0, 0.6, 0.28) * 3.0 * uRim[0] * smoothstep(0.35, 0.95, e) * smoothstep(-0.5, 0.6, up); }');
     sh.vertexShader = v; sh.fragmentShader = f;
   };
   m.customProgramCacheKey = () => 'folk' + (F.face ? 'f' : ''); return m;

@@ -42,11 +42,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { launch } from './build/browser.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
-const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
-const pw = createRequire('/opt/node22/lib/node_modules/')('playwright');
 
 const failures = [];
 let passed = 0;
@@ -131,7 +130,7 @@ section('0. the share preview leads with Career, in the hero\'s own words');
   ok(/<meta name="robots" content="noindex, nofollow">/.test(html), 'the page is still noindexed');
 }
 
-const browser = await pw.chromium.launch({ executablePath: CHROME });
+const browser = await launch();
 
 // ── 1. the front page fits ──────────────────────────────────────────────────
 section('1. the front page is under two screens, on the widths that bind');

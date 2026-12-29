@@ -10,9 +10,9 @@
  * A NEW FACE IS A ROW HERE. Nobody gets a mesh of their own for a body or for clothes. The one thing they carry is one mesh, one draw call.
  * Units in a prop are the figure's: 2 cm. x is their left, y up, z out of their front (figure.js). */
 import * as THREE from './three.min.js?v=1';
-import { Prop, PLAIN, painted } from './room.js?v=94';
-import { U, bodyAt } from './figure.js?v=9';
-import { POSES } from './people.js?v=51';
+import { Prop, PLAIN, painted } from './room.js?v=127';
+import { U, bodyAt } from './figure.js?v=16';
+import { POSES } from './people.js?v=58';
 
 const PI = Math.PI, TAU = PI * 2, Q = PI / 2, CREAM = 0xf2ede2, WHITE = 0xfffaf0, INK = 0x2a1c18, GOLD = 0xf2c23a, BRASS = 0xe0a83a;
 const mix = (a, b, k) => a + (b - a) * k, clamp = (k) => Math.max(0, Math.min(1, k)), ease = (k) => { k = clamp(k); return k * k * (3 - 2 * k); };
@@ -232,11 +232,11 @@ const CAST = {
 export const CAST_IDS = Object.keys(CAST);
 /* one short line about each, for a tap on their name */
 const ABOUT = {
-  bullseye: 'Never misses. Says the board owes him.', agnes: 'One drink a chapter. She reads fast.', coby: 'Pockets full of quarters. All for the jukebox.', bram: 'Went to sea once. Has never stopped telling it.',
-  pipwren: 'One plate. Two forks. One scarf.', eddie: 'Says he hardly ever plays. Do not bet him.', goldie: 'Rings her bell and buys for her whole table.', pillow: 'Has a drink. Has a nap. Tips well for the quiet.',
-  bea: 'It is always her birthday. Nobody has checked.', quentin: 'Comes for Trivia. Early, with a sharp pencil.', joan: 'Here to see the dog. Always has a treat.', lucien: 'Writes about bars. Orders the hard one.',
-  tessmilo: 'First date. They keep ordering the same thing.', alfreg: 'Best friends. Have not agreed since school.', roxy: 'Knows every word. Sings the loudest.', wendy: 'Great arm. No aim at all.',
-  dev: 'Just off a late shift. Wants a seat and some peace.', inky: 'Draws everyone who sits still. Tips you a sketch.', tilt: 'Holds the high score. Will tell you so.', gus: 'Has a map. Is lost anyway.',
+  bullseye: 'Never misses. Says the board owes him.', agnes: 'One drink a chapter. She reads fast.', coby: 'Pockets full of quarters. All for the jukebox.', bram: 'Went to sea once. Never stops talking about it.',
+  pipwren: 'One plate. Two forks. One scarf.', eddie: 'Says he hardly ever plays. Don\'t bet him.', goldie: 'Rings her bell and buys for her whole table.', pillow: 'Has a drink. Has a nap. Tips well for the quiet.',
+  bea: 'It\'s always her birthday. Nobody\'s checked.', quentin: 'Comes for Trivia. Early, with a sharp pencil.', joan: 'Here to see the dog. Always has a treat.', lucien: 'Writes about bars. Orders the hard one.',
+  tessmilo: 'First date. They keep ordering the same thing.', alfreg: 'Best friends. Haven\'t agreed since school.', roxy: 'Knows every word. Sings the loudest.', wendy: 'Great arm. No aim at all.',
+  dev: 'Just off a late shift. Wants a seat and some peace.', inky: 'Draws everyone who sits still. Tips you a sketch.', tilt: 'Holds the high score. Won\'t let you forget it.', gus: 'Has a map. Still lost.',
   viv: 'Big voice. Bigger scarf. Never needs the mic.', len: 'His luck turns tonight. He says it every night.', mabel: 'Loves the rain. Dressed for it on dry nights too.', newface: 'New in town. Likes it here already.',
   jordan: 'Has a good feeling about this one. He always does.', ellie: 'Asks the questions. Knows all the answers.',
 };

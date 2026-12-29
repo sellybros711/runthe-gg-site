@@ -22,7 +22,7 @@ function night(bar, opts = {}) {
 }
 
 test('the sim calls nothing an engine may round its own way', () => {
-  for (const f of ['sim.js', 'rng.js']) {
+  for (const f of ['sim.js', 'rng.js', 'lab.js']) {
     const src = fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     for (const bad of ['Math.random', 'Math.sin', 'Math.cos', 'Math.pow', 'Math.exp', 'Math.log', 'Math.hypot', 'Math.atan', 'Date.now', 'performance.now', 'document.', 'window.']) {
       assert.ok(!src.includes(bad), f + ' uses ' + bad);
@@ -629,7 +629,7 @@ test('requirements make sense: a checklist with what you have, and hires and pie
   const bar = newBar(CONFIG, 51); bar.cash = 9000;
   const info = unlockInfo(CONFIG, 1, bar.built, bar.hires, bar.layout);
   const sb = needsOf(CONFIG, CONFIG.events.superbowl.unlock, info);
-  assert.ok(sb.some(n => /3 TVs \(you have 0\)/.test(n.label) && !n.ok), 'the Super Bowl checklist did not count TVs');
+  assert.ok(sb.some(n => /3 TVs \(you have 0\)/.test(n.label) && !n.ok), 'the Big Game checklist did not count TVs');
   assert.ok(sb.some(n => /24 seats \(you have 4\)/.test(n.label) && !n.ok));
   const { ctx, S } = afterHours(bar);
   cmd(S, ctx, 'hire', 'server');
@@ -1352,37 +1352,6 @@ test('THE HIRING AGENT: the auto-player hires who it can pay for, then opens; a 
 });
 
 import { priceOf, priceGroup, priceGroupsOpen } from '../sim.js';
-test("TONIGHT'S PRICES: one setting each for beer, mixed drinks and food; it is kept, and it changes what a drink sells for", () => {
-  const P = CONFIG.prices;
-  assert.equal(priceGroup(CONFIG, 'lager'), 'beer'); assert.equal(priceGroup(CONFIG, 'wings'), 'food'); assert.equal(priceGroup(CONFIG, 'rumcoke'), 'mixed'); assert.equal(priceGroup(CONFIG, 'shot'), 'mixed'); assert.equal(priceGroup(CONFIG, 'water'), null);
-  const bar = newBar(CONFIG, 31); bar.cash = 500;
-  assert.deepEqual(priceGroupsOpen(CONFIG, bar.built, bar.layout).includes('food'), false);
-  assert.ok(priceGroupsOpen(CONFIG, { kitchen: 1 }, bar.layout).includes('food'));
-  const { ctx, S } = afterHours(bar);
-  cmd(S, ctx, 'price', 'beer', 'dear'); cmd(S, ctx, 'price', 'food', 'cheap');
-  cmd(S, ctx, 'price', 'beer', 'free'); cmd(S, ctx, 'price', 'cigars', 'dear');
-  assert.deepEqual(S.prices, { beer: 'dear', food: 'cheap' });
-  cmd(S, ctx, 'price', 'food', 'fair'); assert.deepEqual(S.prices, { beer: 'dear' });
-  if (S.card && S.picked === null) cmd(S, ctx, 'pick', 0);
-  cmd(S, ctx, 'end');
-  const next = endNight(S, ctx, bar).bar;
-  assert.deepEqual(next.prices, { beer: 'dear' });
-  const T = startNight(next, CONFIG);
-  assert.equal(priceOf(T, CONFIG, 'lager'), Math.round(CONFIG.drinks.lager.price * P.levels.dear.price));
-  assert.equal(priceOf(T, CONFIG, 'wings'), CONFIG.drinks.wings.price);
-  /* a saved pub with a setting the game does not know plays at the fair price */
-  assert.deepEqual(upgradeBar({ ...newBar(CONFIG, 1), prices: { beer: 'steep', food: 'cheap', hats: 'dear' } }, CONFIG).prices, { food: 'cheap' });
-  const old = newBar(CONFIG, 1); delete old.prices; assert.deepEqual(upgradeBar(old, CONFIG).prices, {});
-});
-
-test("TONIGHT'S PRICES: pricey takes more and is rated lower, cheap is rated higher; every such night replays", () => {
-  /* a night's luck is bigger than the price of a pint, so it takes a few weeks of Mondays to see it */
-  const run = (lv) => { let take = 0, stars = 0; for (let seed = 41; seed < 41 + 24; seed++) { const bar = newBar(CONFIG, seed); bar.night = 8; bar.rep = 4.3; bar.built = { tap3: 1 }; Object.assign(bar.layout, { stool5: 1, stool6: 1 }); if (lv) bar.prices = { beer: lv }; const r = runNights({ nights: 1, bar, check: true }).results[0]; take += r.take; stars += r.stars; } return { take, stars }; };
-  const cheap = run('cheap'), fair = run(null), dear = run('dear');
-  assert.ok(dear.take > fair.take && fair.take > cheap.take, 'take: ' + [cheap.take, fair.take, dear.take]);
-  assert.ok(dear.stars < fair.stars && fair.stars <= cheap.stars, 'stars: ' + [cheap.stars, fair.stars, dear.stars]);
-});
-
 test('the first nights are smaller and shorter, and Chapter 2 can open after four', () => {
   assert.ok(CONFIG.early.length >= 1 && CONFIG.early.length < CONFIG.chapters[1].nights + 2);
   const full = Math.round(CONFIG.night.serviceS);

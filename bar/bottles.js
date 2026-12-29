@@ -2,6 +2,7 @@
  *
  * The owner, 2026-12-03: "The bottles on the bar and around the scene don't look realistic at all. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
+import { backlit } from './look.js?v=36';
 
 /* a profile is [radius, height] from the base up, for a bottle one unit tall; `seg` is how many sides it
    is turned with (4 is square, 6 is hexagonal), `top` is where the glass ends and the cap begins, `body` is
@@ -139,18 +140,25 @@ function meshOf(acc, mat) {
   return new THREE.Mesh(g, mat);
 }
 
-/* A set of bottles drawn as four meshes (glass, liquid, caps, labels), whatever how many there are.
-   set(list) takes [{ style, name, color, red, level, x, y, z, yaw, s }] in world units and rebuilds. */
-export function createBottleSet(env, low) {
-  const group = new THREE.Group();
+/* what they are made of. Every bottle that stands alone shares one lot: the pour keeps thirty of them */
+const paints = new Map();
+function paint(env) {
   const glassMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.05, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.22, depthWrite: false, envMapIntensity: 2.6, side: THREE.DoubleSide });
   const darkMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.9, envMapIntensity: 2 });
-  const liqMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.12, clearcoat: 1, transparent: true, opacity: 0.88, emissive: 0x2a1404, emissiveIntensity: 0.3 });
+  const liqMat = backlit(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.12, clearcoat: 1, transparent: true, opacity: 0.88, emissive: 0x2a1404, emissiveIntensity: 0.3 }), 0.9, -99, 101);
   const capMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.45 });
-  const can = document.createElement('canvas'); can.width = can.height = 1024;
+  if (env) for (const m of [glassMat, darkMat]) m.envMap = env;
+  return { glassMat, darkMat, liqMat, capMat };
+}
+
+/* A set of bottles drawn as four meshes (glass, liquid, caps, labels), whatever how many there are.
+   set(list) takes [{ style, name, color, red, level, x, y, z, yaw, s }] in world units and rebuilds. */
+export function createBottleSet(env, low, one) {
+  const group = new THREE.Group(), PX = one ? 128 : 1024;   // one bottle has one label: a picture of its own size, not a sheet for sixty four
+  const { glassMat, darkMat, liqMat, capMat } = (one && paints.get(env)) || paint(env); if (one) paints.set(env, { glassMat, darkMat, liqMat, capMat });
+  const can = document.createElement('canvas'); can.width = can.height = PX;
   const tex = new THREE.CanvasTexture(can); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const labMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, side: THREE.DoubleSide });
-  if (env) for (const m of [glassMat, darkMat]) m.envMap = env;
   let meshes = [];
   function set(list) {
     for (const m of meshes) { group.remove(m); m.geometry.dispose(); }
@@ -158,7 +166,7 @@ export function createBottleSet(env, low) {
     if (!list.length) return;
     const acc = () => ({ p: [], n: [], c: [], uv: [] });
     const G = acc(), Dk = acc(), L = acc(), C = acc(), Lb = acc();
-    const g2 = can.getContext('2d'); g2.clearRect(0, 0, 1024, 1024);
+    const g2 = can.getContext('2d'); g2.clearRect(0, 0, PX, PX);
     const cells = new Map(), col = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(), at = new THREE.Vector3();
     for (const b of list) {
       const pr = parts(b.style, low), s = pr.s, k = b.s || s.h;
@@ -168,10 +176,10 @@ export function createBottleSet(env, low) {
       pushGeo(C, pr.cap, m, col.setHex(b.style === 'wine' ? (b.red ? 0x7a1424 : 0xc9a24a) : s.cap[2]));
       /* one label cell per name, 8 by 8 in the atlas */
       const lk = b.style + ':' + b.name;
-      if (!cells.has(lk) && cells.size < 64) {
+      if (!cells.has(lk) && cells.size < (one ? 1 : 64)) {
         const i = cells.size, cx = (i % 8) * 128, cy = Math.floor(i / 8) * 128;
         drawLabel(g2, cx, cy, 128, 128, b);
-        cells.set(lk, [cx / 1024, 1 - (cy + 128) / 1024, 128 / 1024]);
+        cells.set(lk, [cx / PX, 1 - (cy + 128) / PX, 128 / PX]);
       }
       const cell = cells.get(lk) || [0, 0, 0];
       pushGeo(Lb, pr.label, m, col.setHex(0xffffff), cell);
@@ -189,7 +197,7 @@ export function createBottleSet(env, low) {
 /* One bottle as its own group, for the pour view: the same glass, liquid, cap and label, with its own
    small label, so it can tip. Its base sits at y 0. */
 export function oneBottle(env) {
-  const set = createBottleSet(env);
+  const set = createBottleSet(env, false, true);
   let key = '';
   function show(b) {
     const k = b.style + b.name + b.color + (b.level || 1).toFixed(2);

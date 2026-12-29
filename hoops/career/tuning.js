@@ -147,6 +147,12 @@ const NARR_GAP = 3;
    scenes off passes no touch, which is a touch of nought: the odds the card
    always had. */
 const TOUCH = 0.12, TOUCH_DUEL = 0.2;
+/* Where a coach's trust starts, on a new life and with every new coach. */
+const TRUST_START = 50;
+/* What a stretch he sat out all of costs his health, as a share of what playing
+   it would have. The owner, 2026-12-24, asked if it should cost any: "No?" It
+   was 1. Put that back and the old careers come back with it. */
+const SAT_OUT_WEAR = 0;
 
 // ── the season's beats (beats) ──
 

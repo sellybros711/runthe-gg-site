@@ -29,6 +29,10 @@ there are append-only: a changed decision is a new dated note that supersedes th
 ```
 node golf/putt/check-putt.mjs               physics, real greens, both tours replayed under par, dailies, the page
 node golf/putt/check-putt.mjs --quick       physics, the real greens and the page
+node golf/check-putt-camera.mjs             the camera behind the ball: the default, a hole start to finish, every fallback, the setting (serves itself; --all every hole)
+node golf/check-putt-aim.mjs                the aim line: a gauge of the pull, straight and the same on every hole, faded, more of it for a better putter (serves itself)
+node golf/check-putt-power.mjs              the pull: which curve is live, every hole at its full pull, the Daily Hole's day, a made up thumb (serves itself)
+node golf/check-putt-slopes.mjs             every slope drawn smooth, every bridge down on its floor, the ball on both (serves itself, every hole, three minutes)
 node golf/putt/solve.mjs --tour main        search every hole for the par it should carry (the best part of an hour)
 node golf/putt/solve.mjs --tour members --only 3,7 --write    re-solve edited holes and record their routes
 node golf/putt/ace.mjs <tour> <n>           build an ace for one hole, then verify it with robust()
@@ -137,6 +141,22 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
   Over par card and the Lives sheet the hearts open (`buyRow`, `wireBuy`, `livesSheet`). The switch, `LIVES_BUY`,
   `LIVES_EXTRA_MAX` and the server's `PUTT_LIVES` move together: `node scripts/stripe/check-putt-lives.mjs`.
   **Re-running 146 after 151 undoes 151.**
+- **A themed hole is played from behind the ball** (`cam3d.js`, 2026-12-26). It is only how a hole is drawn and how a pull becomes a
+  direction: nothing in it may touch `simulate`, and a putt lands where it always did. Classic (`hole3d.js`'s still) stays as the
+  menu's setting and the fallback (no WebGL 2, a lost context, a device under `SLOW_FPS`), so a change to a hole's look goes in both.
+  A pull never turns the camera on its own. Every other move it makes while a putt waits is a pan, timed by `PAN` in cam3d.js (the owner,
+  2026-12-28: "much much faster"): half a circle in a third of a second, and a pull never waits for one.
+  `golf/check-putt-camera.mjs` holds it.
+- **The aim line is a power gauge, never the answer** (the owner, 2026-12-29: "keep the putt putt line as a gauge, not the true
+  distance"). One solid arrow in the colour of the pull (`aimPaint`), never shorter than its floor and never faint. Its length comes from the
+  pull alone (`lineFt`), the same on every hole, and it is straight: it never asks `simulate` or `pullFt`. The putter shows its share, `AIM_SHOWN`, and every line of copy reads `aimShare`.
+  Only the Bank Shot Putter's comes off a wall (`bankLine`). `golf/check-putt-aim.mjs` holds it.
+- **A pull becomes feet in one place, `pullFt`** (putt.js): only the strike reads it. The curve is `POWER` (the owner,
+  2026-12-29: a much softer bottom, the same top, `MAX_FT`). `?power=a` is the old straight pull, to compare. The Daily Hole
+  takes the curve from the day `POWER.day`, whatever the address says, so no board is played on two.
+- **A slope is drawn as a slope and a bridge lands on the floor** (the owner, 2026-12-29). What joins two heights (a ramp lane, a
+  river down a level) is a piece with `z(x, y)` that `C.slopeAt` answers, never a room at a height between. A bridge's corners are read off
+  the floor past each end (`deckZ`). The ball is drawn on what is drawn under it (`zAt`). `golf/check-putt-slopes.mjs` holds it.
 - `LIGHT` in `hole3d.js` is copied from PXHD: change one and change both.
 - **When the picture changes, bump the `?v=` of putt.js, trail.js or hole3d.js**, or a returning player
   sees the old cached trail. A renderer speedup must match the old render pixel for pixel: hash the

@@ -31,9 +31,15 @@
  * 12. Two devices, one account: nobody loses a day and nobody gets two goes.
  * 13. The board on the page: signed out, before it is open, signed in, a day that
  *     finished signed out, a second device, and two players on one phone.
+ * 14. THE FILM ROOM (real.js). Every fact a real game gives has a source that says it,
+ *     every number in the copy is one of them, the picture agrees with the grade,
+ *     every option runs, and none of it reaches a day, the streak or the board.
+ *     In the browser: it opens only by its button, plays, tells what happened after
+ *     the grade and never before, keeps the first answer, and posts nothing.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
@@ -284,6 +290,100 @@ function memory(){
   ok(JSON.stringify(FG.pack(big)).length < 16000 && Object.keys(FG.pack(big).days).length === 3, '12 two years of days is a small save');
 }
 
+/* 14 */
+/* the plays, their order and what they deal, as one fingerprint. Adding, taking out or
+   moving a play changes everybody's day (CLAUDE.md), so it is a deliberate edit here */
+const DEAL = '6766d5083227e06d';
+const REALBOOK = require('./real.js'), SRC = JSON.parse(fs.readFileSync(path.join(HERE, 'real-sources.json'), 'utf8'));
+const inPlay = (r) => new Set(r.o.map((o) => o.k + (o.to && o.k === 'pass' ? o.to : '')));
+{
+  const print = () => createHash('sha256').update(JSON.stringify([PLAYS.map((p) => p.id), Array.from({ length: 420 }, (_, i) => FG.deal(20811 + i))])).digest('hex').slice(0, 16);
+  const bare = print();
+  ok(bare === DEAL, `14 the playbook deals the days it always has (${bare})`);
+  FG.shelve(REALBOOK);
+  delete require.cache[require.resolve('./engine.js')];
+  const fresh = require('./engine.js'); fresh.shelve(REALBOOK);
+  ok(createHash('sha256').update(JSON.stringify([fresh.PLAYS.map((p) => p.id), Array.from({ length: 420 }, (_, i) => fresh.deal(20811 + i))])).digest('hex').slice(0, 16) === DEAL, '14 and with the real games loaded it deals the very same ones');
+  const R = FG.REAL, RO = R.flatMap((sc) => sc.o.map((o, i) => ({ sc, o, i, id: `${sc.id} ${o.k}${o.k === 'pass' ? o.to : ''}` })));
+  ok(R.length >= 12, `14 at least twelve real games (${R.length})`);
+  ok(new Set(R.map((r) => r.id)).size === R.length && !R.some((r) => PLAYS.some((p) => p.id === r.id)), '14 each with an id of its own, none of them a daily play\'s');
+  ok(new Set(R.map((r) => r.d8.slice(0, 3))).size >= 5 && new Set(R.map((r) => r.us)).size >= 8, '14 from five decades or more, and eight teams');
+  /* the fields, and somebody who vouches for each */
+  const DAY8 = /^(19|20)\d\d-\d\d-\d\d$/, NEED = ['date', 'game', 'at', 'fin', 'score', 'clock', 'who', 'no', 'did'];
+  all(R, (r) => !(DAY8.test(r.d8) && r.gm && r.at && r.at.length === 3 && REALBOOK.TEAMS[r.us] && REALBOOK.TEAMS[r.op] && r.us !== r.op && r.q && r.s.length === 2 && r.fin.length === 2 && r.fin[0] !== r.fin[1] && r.who && Number.isInteger(r.no) && r.o[r.did] && ['said', 'near'].includes(r.ck) && r.real) && r.id, '14 every one has its date, its game, its building, its teams, both scores, its clock, its man and what he did');
+  all(R, (r) => { const e = SRC.scenes[r.id]; return !(e && e.placed && e.sources.length && e.sources.every((s) => /^https:\/\/(en\.wikipedia\.org\/w\/index\.php\?title=[^&]+&oldid=\d{6,}|www\.wikidata\.org\/|archive\.org\/)/.test(s.url) && s.title && Object.keys(s.gives).length)) && r.id; }, '14 every one has its sources, each a page as it was read, and says which spots are ours');
+  const says = (r, k) => SRC.scenes[r.id].sources.map((s) => s.gives[k]).filter(Boolean).join(' | ');
+  all(R.flatMap((r) => NEED.concat(Object.keys(r.x || {})).map((k) => [r, k])), ([r, k]) => !says(r, k) && `${r.id} ${k}`, '14 and a source for every field and every number');
+  all(Object.keys(SRC.scenes), (id) => !R.some((r) => r.id === id) && id, '14 and no source for a game that is not here');
+  const nums = (t) => (t.match(/\d+(\.\d+)?/g) || []).map(Number), has = (t, n) => nums(t).includes(n);
+  all(R, (r) => { const M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], [y, m, d] = r.d8.split('-'); return !(says(r, 'date').includes(`${M[+m - 1]} ${+d}`) && r.gm.includes(y) && SRC.scenes[r.id].sources.some((s) => (s.title + s.gives.date).includes(y) || s.url.includes('Shot'))) && r.id; }, '14 the date is the date the source gives');
+  all(R, (r) => { const f = says(r, 'fin'), a = REALBOOK.TEAMS[r.us], b = REALBOOK.TEAMS[r.op]; return !(f.includes(`${a[0]} ${a[1]} ${r.fin[0]}`) && f.includes(`${b[0]} ${b[1]} ${r.fin[1]}`) && !!r.ot === /overtime/.test(f)) && `${r.id} ${f}`; }, '14 the final score is the source\'s, team by team, and so is the overtime');
+  all(R, (r) => { const t = says(r, 'score'), [a, b] = r.s; return !(has(t, a) && has(t, b)) && `${r.id} ${t}`; }, '14 and the score when you have to decide');
+  const WORDS = { 5: 'five', 7: 'seven' };
+  all(R, (r) => { const t = says(r, 'clock'), n = nums(t); return !(r.ck === 'said' ? has(t, r.clock) || (WORDS[r.clock] && t.includes(WORDS[r.clock])) : n.length && Math.min(...n) <= r.clock && r.clock - Math.min(...n) <= 8 && (n.length < 2 || r.clock <= Math.max(...n))) && `${r.id} ${r.clock}: ${t}`; }, '14 the clock is the source\'s number, or "about" one it brackets');
+  all(R, (r) => !(has(says(r, 'no'), r.no) && says(r, 'at').toLowerCase().includes(r.at[1].toLowerCase().split(' ')[0])) && r.id, '14 and so are his number and the town');
+  all(R.flatMap((r) => Object.entries(r.x || {}).map(([k, v]) => [r, k, v])), ([r, k, v]) => !has(says(r, k), v) && `${r.id} ${k} ${v}: ${says(r, k)}`, '14 and every number told afterwards');
+  /* the copy */
+  const texts = (r) => [r.b, r.n, r.why, r.real].concat(r.o.flatMap((o) => [o.t, o.w, o.tag || '', o.rl || '']));
+  all(R.flatMap((r) => texts(r).map((t) => [r, t])), ([r, t]) => /\d/.test(t) && `${r.id}: ${t}`, '14 no number is typed into the copy');
+  all(R.flatMap((r) => texts(r).map((t) => [r, FG.say(r, t)])), ([r, t]) => /[{}]/.test(t) && `${r.id}: ${t}`, '14 and every token is filled');
+  all(R, (r) => { const t = texts(r).join(' '); return Object.keys(r.x || {}).some((k) => !t.includes(`{${k}}`)) && r.id; }, '14 and no number is kept that nothing says');
+  all(R.flatMap((r) => [r.b].concat(r.o.filter((o) => o.tag).map((o) => o.tag))), (t) => /\bopen\b|\bcovered\b|\bbest\b/i.test(t) && t, '14 nothing before the decision says who is open');
+  all(R, (r) => { const n = (r.real.replace(/J\. R\./, 'JR').match(/[.?!](\s|$)/g) || []).length; return (n < 2 || n > 4) && `${r.id} ${n}`; }, '14 what happened is a few short sentences');
+  all(R, (r) => { return !r.who.split(' ').some((w) => r.real.includes(w)) && r.id; }, '14 and it says his name');
+  all(RO.filter((x) => x.o.p !== 1), (x) => /\b(scored|(it|that) (went in|dropped)|easy two|tied it)\b/i.test(x.o.w) && x.id, '14 no line says your shot went in when it might not have');
+  all(R, (r) => { const b = r.at[2]; return (!/^[A-Z ]{3,16}$/.test(b)) && b; }, '14 the words on the boards fit on them');
+  /* the grade */
+  all(R, (r) => (r.o.length < 3 || r.o.length > 4 || inPlay(r).size !== r.o.length || r.o.filter((o) => o.g === 'best').length !== 1 || r.o.some((o) => !FG.GRADES.includes(o.g) || !o.w || !o.t) || r.o.some((o) => o.tag && o.tag.length > 12)) && r.id, '14 three or four options, exactly one best read');
+  const kinds = {}; R.forEach((r) => { const k = r.o[FG.bestOf(r)].k; kinds[k] = (kinds[k] || 0) + 1; });
+  ok(['pass', 'shoot', 'drive', 'hold'].every((k) => kinds[k] >= 2), '14 the right answer is not always the same press ' + JSON.stringify(kinds));
+  ok(R.some((r) => r.o[r.did].g !== 'best'), '14 and what the great man did is not always it');
+  /* the picture, held to what section 2 holds a play to */
+  all(R, (p) => { const Q = FG.spots(p), a = Q.off.concat(Q.def); let bad = ''; a.forEach((m, i) => { if (Math.abs(m[0]) > 25 || m[1] < 0 || m[1] > 47) bad = 'off the floor'; a.forEach((n, j) => { if (j > i && D(m, n) < 2) bad = `${i} on ${j}`; }); }); return bad && p.id + ' ' + bad; }, '14 ten men on the floor and nobody standing on anybody');
+  all(RO.filter((x) => x.o.g === 'best' && x.o.k === 'pass'), (x) => { const f = facts(x), clear = f.at != null ? Math.max(f.at, f.gap) : f.gap; return (f.lane < 1.8 || clear < (x.o.at ? 3.4 : 9)) && `${x.id} lane ${f.lane.toFixed(1)} clear ${clear.toFixed(1)}`; }, '14 the best pass has a lane and a man nobody is on');
+  all(RO.filter((x) => x.o.g === 'best' && x.o.k === 'shoot'), (x) => { const f = facts(x); return (x.o.tight ? f.gap > 5.5 || f.gap < 2 : f.gap < 6) && `${x.id} ${f.gap.toFixed(1)}`; }, '14 the best shot is open, or says that the real one was not');
+  all(RO.filter((x) => x.o.tight), (x) => (x.o.g !== 'best' || x.sc.clock > 5 || x.sc.o.some((o, i) => o.k === 'pass' && !o.sit && facts({ sc: x.sc, o }).gap > 5.5)) && x.id, '14 and that is only late, with nobody any freer to throw it to');
+  all(RO.filter((x) => x.o.g === 'best' && x.o.k === 'drive'), (x) => { const f = facts(x); return f.path < 3.3 && `${x.id} ${f.path.toFixed(1)}`; }, '14 the best drive has a clear path');
+  all(RO.filter((x) => (x.o.g === 'poor' || x.o.g === 'bad') && x.o.k === 'pass'), (x) => { const f = facts(x); return !(x.o.sit || x.o.by != null || f.gap <= 5.5 || f.lane < 1.8) && `${x.id} gap ${f.gap.toFixed(1)}`; }, '14 a pass marked down is covered, in traffic, or wrong for the clock');
+  all(RO.filter((x) => (x.o.g === 'poor' || x.o.g === 'bad') && x.o.k === 'shoot'), (x) => { const f = facts(x); return !(x.o.sit || f.gap <= 5.5) && `${x.id} ${f.gap.toFixed(1)}`; }, '14 and so is a shot');
+  all(RO.filter((x) => (x.o.g === 'poor' || x.o.g === 'bad') && x.o.k === 'drive'), (x) => !(x.o.sit || x.o.by != null) && x.id, '14 and a drive marked down has a man who stops it');
+  all(RO.filter((x) => /\bthree\b/i.test(x.o.t) && x.o.k !== 'hold'), (x) => facts(x).zone !== 'three' && x.id, '14 an option called a three is behind the line');
+  all(R.filter((p) => p.s[0] - p.s[1] === -3), (p) => facts({ sc: p, o: p.o[FG.bestOf(p)] }).zone !== 'three' && p.id, '14 down three late, the best read is a three');
+  all(R.filter((r) => r.x && r.x.dist && /^(shoot|pass)$/.test(r.o[r.did].k)), (r) => { const Q = FG.spots(r), o = r.o[r.did], d = D(Q.off[o.k === 'pass' ? o.to : 0], RIM); return Math.abs(d - r.x.dist) > 1.5 && `${r.id} ${d.toFixed(1)} of ${r.x.dist}`; }, '14 a shot whose length is on record is taken from that far out');
+  all(R.filter((r) => r.s[0] > r.s[1]), (r) => (r.o[FG.bestOf(r)].k !== 'hold' || r.o.some((o) => o.k === 'shoot' && o.g !== 'bad')) && r.id, '14 with the lead, the read is to keep it');
+  /* it runs */
+  const runs = RO.map((x) => ({ x, r: runIt(x.sc, x.i) }));
+  all(runs, ({ x, r }) => (!r.done || r.off || r.secs > 4.2) && `${x.id} ${r.how} ${r.off} ${r.secs.toFixed(1)}`, '14 every option of every real game runs to an end');
+  all(runs.filter(({ x }) => x.o.g === 'best'), ({ x, r }) => /turnover|clock/.test(r.how) && `${x.id} ${r.how}`, '14 the best read never ends in a turnover');
+  all(runs.filter(({ x }) => x.o.by != null), ({ x, r }) => r.how !== 'turnover:' + (x.o.how || 'picked') && `${x.id} ${r.how}`, '14 a man who should take it takes it');
+  all(runs.filter(({ x }) => x.o.e === 'vio'), ({ x, r }) => r.how !== 'clock:clock' && x.id, '14 holding it with no time runs the clock out');
+  all(R, (p) => { const r = runIt(p, -1); return (!r.done || r.st.choice !== -1 || r.how !== 'turnover:stripped') && p.id; }, '14 and making no call ends it too');
+  all(R, (p) => { const s = P.start(FG.specFor(p, 3, { flip: 1 })); while (s.phase !== 'read') P.step(s, {}); return s.clock !== p.clock && p.id; }, '14 the clock you decide on is the one in the brief');
+  all(R, (p) => { const m = P.movesOf(P.start(FG.specFor(p, 3))).map((x) => x.id), d = m.indexOf('burst'), h = m.indexOf('hold'), any = (k) => p.o.some((o) => o.k === k); return (d !== (any('drive') ? 0 : -1) || h !== (any('hold') ? 1 : -1)) && p.id; }, '14 on the same keys as the daily');
+  /* the record */
+  const day = 20811, a = R[0].id, was = FG.file(null, day, FG.deal(day)[0], 0, 900).st; let st = FG.fileReal(was, a, 0, 900, 5, 100).st;
+  ok(FG.stable(st.days) === FG.stable(was.days) && FG.stable(st.log) === FG.stable(was.log) && FG.filmOf(st).seen === 1, '14 an answer is kept, and the day and the streak never hear of it');
+  ok(FG.fileReal(st, a, 1, 900).err === 'done' && FG.fileReal(st, PLAYS[0].id, 0, 900).err === 'scene' && FG.fileReal(st, R[1].id, 9, 900).err === 'option' && FG.file(st, day, a, 0, 900).err === 'order', '14 the first answer stands, a daily play cannot be filed here, nor one of these in a day');
+  const two = FG.fileReal(FG.fileReal(null, a, 2, 900, 5, 50).st, R[1].id, 0, 900, 5, 60).st, m1 = FG.merge(st, two), m2 = FG.merge(two, st);
+  ok(FG.stable(m1) === FG.stable(m2) && m1.film[a][0] === 2 && Object.keys(m1.film).length === 2 && FG.progress(m1) >= Math.max(FG.progress(st), FG.progress(two)) && FG.stable(FG.pack(m1).film) === FG.stable(m1.film) && !FG.empty(two), '14 two devices agree on it, and the account carries it');
+  /* history: its own mark and its own points, and the read is still the read */
+  const H = FG.HISTORY, score = (r, i, ms) => FG.realPoints(r, i, ms, FG.thinkOf(r)) + (FG.madeHistory(r, i) ? H : 0), slow = 1e6, off = R.filter((r) => r.o[r.did].g !== 'best'), low = Math.min(...R.map((r) => score(r, FG.bestOf(r), slow)));
+  ok(Number.isInteger(H) && H >= 3 && off.length === 6, `14 history is worth ${H}, and on ${off.length} of them it was not the best read`);
+  all(off, (r) => { const g = FG.READ[r.o[r.did].g]; return [0, 1000, 2500, slow].some((ms) => { const s = score(r, r.did, ms); return s !== g + H || s >= score(r, FG.bestOf(r), slow) || s <= FG.points(r.o[r.did].g, ms, FG.thinkOf(r)); }) && `${r.id} ${score(r, r.did, 0)}`; }, '14 there it beats the same grade without it, and the fastest is still under the slowest best read');
+  ok(FG.GRADES.filter((g) => g !== 'best').every((g) => FG.READ[g] + H < FG.READ.best) && low >= FG.READ.best, '14 and that holds for any grade there is');
+  all(R.filter((r) => r.o[r.did].g === 'best'), (r) => score(r, r.did, 0) !== FG.READ.best + FG.SPEED + H && r.id, '14 where history was the best read he gets both');
+  all(RO, (x) => { const m = FG.marksOf(FG.fileReal(null, x.sc.id, x.i, 900, 5, 1).st, x.sc.id); return ((m.history === 'first') !== (x.i === x.sc.did) || (m.best === 'first') !== (x.o.g === 'best') || m.pts !== score(x.sc, x.i, 900) || FG.gradeOf([x.sc.id, x.i]) !== x.o.g) && x.id; }, '14 the mark is there when the call is his and only then, and no grade moves for it');
+  ok(R.every((r) => { const m = FG.marksOf(FG.fileReal(null, r.id, -1, 900, 5, 1).st, r.id); return !m.best && !m.history && m.pts === 0; }), '14 no call is no mark and no points');
+  { const r = off[0], bi = FG.bestOf(r), other = r.o.findIndex((o, i) => i !== bi && i !== r.did), s0 = FG.fileReal(null, r.id, other, 900, 5, 1).st, p0 = FG.filmOf(s0).pts;
+    const s1 = FG.replayReal(s0, r.id, r.did), s2 = FG.replayReal(s1.st, r.id, bi), s3 = FG.replayReal(s2.st, r.id, bi), m = FG.marksOf(s2.st, r.id);
+    ok(s1.got === FG.MARK.history && s2.got === FG.MARK.best && !s3.got && m.best === 'replay' && m.history === 'replay' && m.first === other && FG.filmOf(s2.st).pts === p0 && FG.stable(s2.st.film[r.id].slice(0, 4)) === FG.stable(s0.film[r.id].slice(0, 4)), '14 a replay picks up the marks he is missing, never a point, and the first answer is not moved');
+    ok(FG.replayReal(null, r.id, bi).err && FG.replayReal(s0, r.id, 9).err && !FG.replayReal(s0, r.id, other).got, '14 and only on one he has answered, for a call that earns it');
+    ok(FG.progress(s0) < FG.progress(s1.st) && FG.progress(s1.st) < FG.progress(s2.st) && FG.progress({ film: Object.fromEntries(R.map((q) => [q.id, [0, 1, 1, 1, 3]])) }) === R.length * 3 && R.length * 3 <= 63, '14 the account knows a mark is further on');
+    const a2 = s1.st, b2 = FG.replayReal(s0, r.id, bi).st, ab = FG.merge(a2, b2), c2 = FG.fileReal(null, r.id, r.did, 900, 5, 9).st, late2 = FG.merge(s0, c2);
+    ok(FG.stable(ab) === FG.stable(FG.merge(b2, a2)) && FG.marksOf(ab, r.id).best === 'replay' && FG.marksOf(ab, r.id).history === 'replay' && FG.stable(late2) === FG.stable(FG.merge(c2, s0)) && FG.marksOf(late2, r.id).first === other && FG.marksOf(late2, r.id).history === 'replay' && FG.filmOf(late2).pts === p0 && FG.stable(FG.merge(ab, ab)) === FG.stable(ab), '14 two devices keep every mark, and the first answer is the one that scores'); }
+  ok(FG.boardOf(day, FG.deal(day).map((id, i) => [i ? id : a, 0])) === null && !/real\.js|shelve/.test(fs.readFileSync(path.join(ROOT, 'functions/_floor-general/api.js'), 'utf8')), '14 the board\'s server has never heard of them and takes none');
+}
+
 /* 10 */
 if (!QUICK) {
   const pw = (() => { try { return require('playwright'); } catch (e) { return createRequire('/opt/node22/lib/node_modules/')('playwright'); } })();
@@ -405,6 +505,82 @@ if (!QUICK) {
     ok(!boom.length && !miss.length && !out.length, T(`nothing threw, nothing was missing, nothing left the site (${[...boom, ...miss, ...out].join(' | ')})`));
     await ctx.close();
   }
+  /* 14, on the page */
+  for (const [w, h] of [[390, 844], [1440, 900]]) {
+    const T = (m) => `14 ${w}: ${m}`, phone = w < 800, ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone }), page = await ctx.newPage(), boom = [], asked = [];
+    page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+    await page.route('**/*', async (r) => {
+      const u = new URL(r.request().url()); if (u.hostname !== 'local.test' || r.request().method() !== 'GET') { if (!/cdn\.jsdelivr/.test(u.hostname)) asked.push(r.request().method() + ' ' + u.href); return r.abort(); }
+      let f = path.join(ROOT, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html';
+      return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+    });
+    await page.addInitScript(() => { const t0 = Date.UTC(2026, 11, 24, 12), r0 = Date.now(); const now = Date.now.bind(Date); Date.now = () => t0 + (now() - r0); });
+    const load = async () => { await page.goto('http://local.test/floor-general/'); await page.waitForSelector('#app [data-first]'); }, text = (q) => page.evaluate((k) => (document.querySelector(k) || {}).textContent || '', q);
+    const rec = () => page.evaluate(() => JSON.parse(localStorage.getItem(FG.KEY) || 'null')), screen = () => page.evaluate(() => FG_UI._state().screen);
+    const fits = () => page.evaluate(() => { const n = []; document.querySelectorAll('#app *').forEach((e) => { if (e.closest('.fg-court') || e.matches('canvas')) return; const r = e.getBoundingClientRect(), s = getComputedStyle(e); if (r.width && (r.right > innerWidth + 1 || r.left < -1)) n.push('wide ' + e.className); if ([...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) && r.width && parseFloat(s.fontSize) < 10) n.push('small ' + e.textContent.slice(0, 12)); if (e.tagName === 'BUTTON' && r.height && r.height < 36) n.push('short ' + e.textContent.slice(0, 12)); }); return n.join(); });
+    const toRead = async () => { await page.waitForSelector('.fg-brief [data-go]'); await page.click('.fg-brief [data-go]'); await page.waitForFunction(() => { const s = FG_UI._state(); return s.live && s.live.st.phase === 'read' && s.live.st.free; }, null, { timeout: 30000 }); };
+    const call = (i) => page.evaluate((k) => { FG_UI._state().live.st.spec.pick = k; }, i);
+    await load(); await page.waitForTimeout(1500);
+    ok(await screen() === 'door' && !(await page.$('.fg-shelf')) && (await page.$$('[data-film]')).length === 1, T('it does not open by itself: one button on the door does'));
+    const day0 = await page.evaluate(() => FG.dayOf()), set0 = await page.evaluate(() => FG.today(FG_ACCOUNT.load(), FG.dayOf()).set.join());
+    ok(set0 === FG.deal(day0).join() && !set0.split(',').some((id) => FG.REAL.some((r) => r.id === id)), T('the day on the page is the day it was'));
+    /* leave a daily read half way, and see that a real game does not wipe its clock */
+    await page.click('[data-go]'); await toRead(); await page.waitForTimeout(400); await page.click('#app>.fg-x'); await page.waitForSelector('.fg-door');
+    const heldAt = await page.evaluate(() => FG_ACCOUNT.held(FG.dayOf(), FG.deal(FG.dayOf())[0]));
+    await page.click('[data-film]');
+    ok((await page.$$('[data-scene]')).length === FG.REAL.length && !(await fits()), T('the shelf has every one, and fits ' + await fits()));
+    ok(await page.evaluate(() => { const t = document.querySelector('.fg-shelf').textContent; return FG.REAL.every((r) => t.includes(r.who) && t.includes(r.gm)) && !FG.REAL.some((r) => t.includes(r.n) || t.includes(FG.say(r, r.real)) || r.o.some((o) => t.includes(o.t))); }), T('it says whose shoes and which game, and gives nothing away'));
+    const pass = FG.REAL.find((r) => r.o[FG.bestOf(r)].k === 'pass' && r.o[r.did].g === 'best' && !r.inb), miss = FG.REAL.find((r) => r.o[r.did].g === 'bad');
+    for (const [sc, i] of [[pass, FG.bestOf(pass)], [miss, FG.bestOf(miss)]]) {
+      if (await screen() !== 'shelf') { await page.click('[data-shelf]'); }
+      await page.click(`[data-scene="${sc.id}"]`);
+      const br = await text('.fg-brief');
+      ok(br.includes(sc.who) && br.includes(sc.gm) && br.includes(sc.at[0]) && br.includes(`${sc.mine.city} ${sc.s[0]}, ${sc.them.city} ${sc.s[1]}`) && br.includes(FG.say(sc, sc.b)) && !br.includes(sc.n) && !sc.o.some((o) => br.includes(o.t)) && !br.includes(String(sc.fin.join())) && !(await fits()), T(`${sc.id}: the brief has the game, the building and the score, and not the read`));
+      await toRead(); await page.waitForTimeout(150);
+      const court = await page.evaluate(() => ({ bug: document.querySelector('.ps-bug').textContent, tags: [...document.querySelectorAll('.fg-tag')].filter((e) => !e.hidden).map((e) => { const r = e.getBoundingClientRect(); return [e.textContent, r.left, r.right]; }) }));
+      ok(court.bug.includes(sc.mine.k) && court.bug.includes(sc.them.k) && court.bug.includes(FG.bugWord(sc)) && court.tags.length === sc.o.filter((o) => o.k === 'pass').length && court.tags.every((t) => t[1] >= -1 && t[2] <= w + 1), T(`${sc.id}: the court has both teams, and the names he can throw to`));
+      ok(!(await page.$('.fg-tell')), T(`${sc.id}: nothing is told before the call`));
+      await call(i); await page.waitForSelector('.fg-sheet', { timeout: 30000 });
+      const gr = await text('.fg-sheet');
+      ok(gr.includes(FG.GRADE_WORD.best) && gr.includes(FG.say(sc, sc.why)) && !gr.includes(FG.say(sc, sc.real)) && (await rec()).film[sc.id][0] === i, T(`${sc.id}: graded on the read and saved, and still not told`));
+      await page.waitForFunction(() => document.querySelector('.fg-sheet').getAnimations().every((x) => x.playState === 'finished'));
+      ok(await page.evaluate(() => document.querySelector('.fg-sheet [data-go]').getBoundingClientRect().bottom <= innerHeight + 1), T(`${sc.id}: its button is on the screen`));
+      await page.click('.fg-sheet [data-go]');
+      await page.waitForFunction(() => document.querySelector('.fg-tell').getAnimations().every((x) => x.playState === 'finished'));
+      const tell = await text('.fg-tell');
+      ok(await screen() === 'reveal' && tell.includes(FG.say(sc, sc.real)) && tell.includes(`${sc.mine.city} ${sc.fin[0]}, ${sc.them.city} ${sc.fin[1]}`) && tell.includes(sc.d8.slice(0, 4)) && tell.includes(sc.o[sc.did].t) && !(await fits()), T(`${sc.id}: then what really happened, with the date and the score`));
+      ok(await page.evaluate(() => { const r = document.querySelector('.fg-tell').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top >= 0; }), T(`${sc.id}: all of it on the screen`));
+      const his = i === sc.did, hg = await page.evaluate(() => { const e = document.querySelector('.fg-hist'); return e && e.textContent; });
+      ok(his ? /Made history/.test(hg) && hg.includes('+' + FG.HISTORY) : hg === null && /pick up the history mark/.test(tell), T(`${sc.id}: ${his ? 'his call is marked, with its points' : 'a call that was not his is not marked, and it says the mark is still there'}`));
+    }
+    /* again: the first answer stands */
+    const was = JSON.stringify(await rec());
+    await page.click('[data-shelf]'); await page.click(`[data-scene="${pass.id}"]`);
+    ok(/first answer stands/.test(await text('.fg-brief')) && !!(await page.$('[data-tell]')), T('one you have played says so, and will tell it again'));
+    await toRead(); await call(FG.bestOf(pass) ? 0 : 1); await page.waitForSelector('.fg-sheet', { timeout: 30000 });
+    ok(JSON.stringify(await rec()) === was, T('playing it again changes nothing'));
+    await page.click('.fg-sheet [data-go]'); await page.keyboard.press('Escape');
+    ok(await screen() === 'shelf' && /2 of \d+ played/.test(await text('.fg-shelf')), T('Escape goes back to the shelf, which has kept count'));
+    /* go back and make the call he made */
+    const tiles = (id) => page.evaluate((k) => [...document.querySelectorAll(`[data-scene="${k}"] .fg-m`)].map((e) => e.getAttribute('aria-label')).join(' | '), id);
+    ok(await tiles(pass.id) === 'Best read | Made history' && await tiles(miss.id) === 'Best read | Made history, not yet' && (await text('.fg-shelf')).includes(FG.HISTORY + ' points'), T(`the shelf shows both marks for each, and what history is worth (${await tiles(miss.id)})`));
+    ok(await page.evaluate((k) => { const q = (n) => { const e = document.querySelector(`[data-scene="${k[n]}"] .fg-m:nth-of-type(2)`), c = getComputedStyle(e); return c.backgroundColor + getComputedStyle(e.firstElementChild).fill; }; return q(0) !== q(1); }, [pass.id, miss.id]), T('and one he has does not look like one he has not'));
+    const ptsWas = FG.filmOf(await rec()).pts;
+    await page.click(`[data-scene="${miss.id}"]`); await toRead(); await call(miss.did); await page.waitForSelector('.fg-sheet', { timeout: 30000 });
+    ok((await text('.fg-sheet')).includes(FG.GRADE_WORD[miss.o[miss.did].g]), T('his call is graded what it is graded'));
+    await page.click('.fg-sheet [data-go]'); await page.waitForFunction(() => document.querySelector('.fg-tell').getAnimations().every((x) => x.playState === 'finished'));
+    const hx = await text('.fg-hist');
+    ok(/Made history/.test(hx) && hx.includes('still ' + FG.GRADE_WORD[miss.o[miss.did].g]) && /No points on a replay/.test(hx) && !hx.includes('+') && !(await fits()) && await page.evaluate(() => document.querySelector('.fg-tell').getBoundingClientRect().top >= 0), T('a replay picks up history, says the read is what it was, and pays nothing'));
+    await page.click('[data-shelf]');
+    ok(await tiles(miss.id) === 'Best read | Made history, on a replay' && FG.filmOf(await rec()).pts === ptsWas && (await rec()).film[miss.id][0] === FG.bestOf(miss), T('and the shelf has it, with the first answer where it was'));
+    const third = FG.REAL.find((r) => r !== pass && r !== miss); await page.click(`[data-scene="${third.id}"]`); await toRead(); await page.waitForTimeout(400); await page.click('#app>.fg-x'); await page.waitForSelector('.fg-shelf');
+    ok(await page.evaluate((id) => FG_ACCOUNT.heldFilm(id) >= 300, third.id) && !(await rec()).film[third.id], T('the X on one gives no time back, and answers nothing'));
+    const at = await rec();
+    ok(!Object.keys(at.days).length && !Object.keys(at.log).length && await page.evaluate(() => FG_ACCOUNT.held(FG.dayOf(), FG.deal(FG.dayOf())[0])) === heldAt && heldAt >= 300, T('the day has not been touched, nor the clock of the read he left'));
+    await page.click('[data-back]'); await page.waitForSelector('.fg-door');
+    ok(await page.evaluate(() => FG.today(FG_ACCOUNT.load(), FG.dayOf()).set.join()) === set0 && !boom.length && !asked.length, T(`the door is as it was, nothing threw and nothing was posted (${[...boom, ...asked].join(' | ')})`));
+    await ctx.close();
+  }
   /* 13. The site's own account library with a stand-in behind it, and the board's
      own server code (section 11) over a table in memory. Nothing leaves the machine. */
   const CDN = `window.supabase = { createClient: function(){ var s = JSON.parse(localStorage.getItem('test.session') || 'null'); var q = { select: function(){ return q; }, eq: function(){ return q; }, maybeSingle: function(){ return Promise.resolve({ data: s && { username: s.user.name } }); } };
@@ -478,6 +654,9 @@ if (!QUICK) {
     ok(/1bankshot3012/.test(await d.text('.fg-rows ol li')), T('the streaks are the other tab')); await shot(d, '6-streaks');
     await d.page.waitForFunction(() => window.RTG_SAVE.idle());
     ok(shelf.lefty && shelf.lefty.payload.log[day] === (await d.rec('lefty')).log[day] && writes.every((x) => x[1] === 'floor_general' && x[2] === 'daily'), T('the account has a copy'));
+    /* a real game answered here goes with the account, and nowhere near the board */
+    { const sent = db.sent.length, id = FG.REAL[0].id; await d.page.evaluate((k) => FG_ACCOUNT.save(FG.fileReal(FG_ACCOUNT.load(), k, 0, 900).st), id); await d.page.waitForFunction(() => window.RTG_SAVE.idle());
+      ok(shelf.lefty.payload.film[id][0] === 0 && db.sent.length === sent && shelf.lefty.payload.log[day] === (await d.rec('lefty')).log[day], T('a real game he played is saved to the account, and the board is sent nothing')); }
     const n0 = writes.length, sent0 = db.rows.length; await d.load(); await d.page.waitForFunction(() => FG_ACCOUNT.ready()); await d.page.waitForTimeout(500);
     ok(writes.length === n0 && db.rows.length === sent0, T('opening the page again writes nothing'));
 
@@ -485,6 +664,7 @@ if (!QUICK) {
     const e = await device(as('lefty'));
     await e.page.waitForSelector('.fg-result'); await e.page.waitForFunction(() => /2nd of 4/.test(document.querySelector('[data-place]').textContent));
     ok(/3days straight/.test(await e.text('.fg-tiles')) && !(await e.page.$('[data-go]')), T('on a second device today is done and the streak is there'));
+    await e.page.click('[data-film]'); ok(/1 of \d+ played/.test(await e.text('.fg-shelf')), T('and so is the real game he played'));
     await e.ctx.close();
     /* a third, half way through its own go when the account answers late */
     const f = await device(as('lefty'), { ['floor-general.who']: 'lefty', [FG.KEY + ':lefty']: JSON.stringify((() => { let s = FG.clean(null); answers(5).slice(0, 2).forEach((p) => { s = FG.file(s, day, p[0], p[1], 900).st; }); return s; })()) });

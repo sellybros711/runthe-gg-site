@@ -1273,7 +1273,19 @@ const HEAD = {
 /* A trade made by a card or a step becomes one beat, with where you came
    from, where you are going, who went the other way and when it happened,
    so the scene can tell you the way it would really reach you. */
-function tradeBeat(L, beats, how) {
+/* A new club is a new coach, and his trust starts over: one line, the shape a
+   coach hired over the summer already has (whyBeat). The name is read here, not
+   at the signing, so a coach who went in the same press is not the one named. `from` is the
+   trust before the answer, which is where its receipt starts counting. */
+function resetBeat(L, beats, from) {
+  const was = RESET == null || from == null ? RESET : from;
+  RESET = null;
+  if (was == null || was === TRUST_START || !beats || !L.team || L.retired) return;
+  const co = coachOf(L, L.team);
+  beats.push(whyBeat('trust', 'Coach trust', was, TRUST_START, dot(co ? 'New club. You start fresh with ' + co.n : 'New club. You start fresh')));
+}
+function tradeBeat(L, beats, how, trust) {
+  resetBeat(L, beats, trust);
   const t = TRADED;
   TRADED = null;
   if (!t || !beats || beats.some((b) => b.kind === 'trade')) return;

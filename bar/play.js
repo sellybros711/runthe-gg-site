@@ -4,26 +4,32 @@
  *
  * `hub` is what main.js lends. What changes is read through it each time and never kept: the night (`hub.S`), its map (`hub.ctx`), the pub
  * (`hub.bar`), whether the home is up (`hub.homeOn`) and whether a card holds the clock (`hub.paused`). */
-import { CONFIG } from './config.js?v=87';
-import { canPlace, canHang, canSpot, placeOf } from './map.js?v=51';
-import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes } from './sim.js?v=96';
-import { wearOpts } from './render.js?v=149';
-import { seasonWear } from './people.js?v=51';
-import { seasonOf } from './street.js?v=78';
-import { loadNew } from './room.js?v=94';
-import { late } from './late.js?v=1';
+import { CONFIG } from './config.js?v=108';
+import { canPlace, canHang, canSpot, placeOf } from './map.js?v=61';
+import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes } from './sim.js?v=126';
+import { wearOpts } from './render.js?v=183';
+import { seasonWear } from './people.js?v=58';
+import { seasonOf } from './street.js?v=111';
+import { loadNew } from './room.js?v=127';
+import { late } from './late.js?v=3';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
-const { tomorrowOf } = await late('./tomorrow.js?v=40');
-const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await late('./icons.js?v=23');
+const { tomorrowOf } = await late('./tomorrow.js?v=74');
+const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await late('./icons.js?v=34');
 const { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } = await late('./juice.js?v=1');
-const { makeBot } = await late('./bot.js?v=94');
-const { GUIDE } = await late('./guide.js?v=4');
-const { PLAY_CSS } = await late('./playstyle.js?v=4');
-const LIVING = await late('./living.js?v=1');
+const { makeBot } = await late('./bot.js?v=128');
+const { GUIDE } = await late('./guide.js?v=18');
+const { PLAY_CSS } = await late('./playstyle.js?v=24');
+const LIVING = await late('./living.js?v=35');
+const TOUCH = await late('./touch.js?v=28');
+/* the old bar of station buttons, for whoever has its switch on (the menu). Off, it is never asked for. On, it is here before the pub is */
+const RAIL_KEY = 'rtb-stations', loadRail = () => late('./rail.js?v=1');
+const wantsRail = () => { try { return localStorage.getItem(RAIL_KEY) === '1'; } catch (_) { return false; } };
+const RAIL0 = wantsRail() ? await loadRail() : null;
 
 export function createPlay(hub) {
 { const st = document.createElement('style'); st.textContent = PLAY_CSS; document.head.appendChild(st); document.body.classList.add('styled'); document.getElementById('how').innerHTML = GUIDE; }   // the night's parts are shown from here on
 const { $, renderer, money, sound, snap, paintAcct, ME_LOOK, begin, paintHome, KID } = hub;
+const touch = renderer.lendTouch(TOUCH);   // the light round what needs you
 renderer.lend(LIVING);   // the cast, and how a guest stands at the dartboard
 const ICON = {
   ice: () => '<svg viewBox="0 0 24 24"><rect x="4" y="9" width="7" height="7" rx="1.5" fill="#dff3ff" stroke="#fff" stroke-width="1.2"/><rect x="12" y="6" width="7" height="7" rx="1.5" fill="#bfe6ff" stroke="#fff" stroke-width="1.2"/><rect x="11" y="13.5" width="7" height="7" rx="1.5" fill="#cfeeff" stroke="#fff" stroke-width="1.2"/></svg>',
@@ -68,11 +74,13 @@ const VIBE_WORD = { sports: 'Sports', dive: 'Dive', lounge: 'Lounge', pub: 'Pub'
 const checklist = (list) => '<span class="needs">' + list.map(n => '<i class="' + (n.ok ? 'ok' : 'no') + '">' + (n.ok ? '&#10003; ' : '&#10007; ') + n.label + '</i>').join('') + '</span>';
 /* tell the camera what the HUD covers: the top bar, the stations when they are a column on the right, the goal line */
 function fitHud() {
+  /* an iPhone's home screen app is given a page as short as its status bar, so the home indicator is already below it: no second gap for it (the owner's phone) */
+  document.body.classList.toggle('short', !!navigator.standalone && innerHeight > innerWidth && screen.height - innerHeight > 40);
   const r = rail.getBoundingClientRect(), col = r.width > 0 && r.left > innerWidth * 0.5 && r.height > r.width, t = $('top').getBoundingClientRect();
   renderer.front(deco.front());
   /* an upgrade's card or the pause card docked on the right of a sideways phone: the room is framed in what it leaves free */
   const pc = rest && rest.k === 'card' ? $('restCard') : $('padCard'), docked = pc.classList.contains('on') && innerHeight < 520 && innerWidth > innerHeight;
-  renderer.inset(0, docked ? Math.round(pc.offsetWidth + 14) : col ? Math.round(innerWidth - r.left + 6) : 0, Math.round(Math.max(0, t.bottom)), innerHeight < 520 ? 44 : 60);
+  renderer.inset(0, docked ? innerWidth - pc.offsetLeft + (rest ? 8 : 48) : col ? Math.round(innerWidth - r.left + 6) : 0, Math.round(Math.max(0, t.bottom)), innerHeight < 520 ? (railOn() ? 44 : 10) : railOn() || hub.S.phase === 'after' ? 60 : 30);
   /* the pour panel: the glass is framed in what it leaves free (beside it on a wide screen, above it on a tall one) */
   const pr = $('pour');
   if (pr.classList.contains('on')) {
@@ -89,46 +97,147 @@ let seen = 0;
 
 /* ---------------------------------------------------------------- the overlays */
 const over = $('over'), rail = $('rail');
-const tiles = {};
-/* THE RAIL: one button a station (the owner, 2026-12-07). A pouring station is a group of lines (config
-   `menu.groups`): the button walks you there, and you pick what to pour once you are at it. */
+/* A STATION is one thing in the room (the owner, 2026-12-07: one a station). A pouring station is a group of lines (config `menu.groups`): a tap on it
+   walks you there, and you pick what to pour once you are at it. */
 const GROUPS = CONFIG.menu.groups;
-const RAIL = ['ice', 'wash', 'pass', 'taps', 'cocktails', 'shots', 'rail', 'sink', 'shelf', 'fridge', 'phone', 'sign'];
-/* still owed from the tray: guests whose order you took, less what is already poured */
-const owedOf = (dk) => hub.S.rules ? Math.max(0, hub.S.patrons.reduce((n, p) => n + (p.state === 'want' && p.taken && !hub.S.staff.some(V => V.claimed.includes(p.id)) && !(p.place < 0 && hub.S.staff.some(V => covers(hub.ctx, V, p))) ? owes(hub.ctx, p).filter(d => d === dk).length : 0), 0) - hub.S.player.tray.filter(c => c.d === dk).length) : Math.max(0, hub.S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && p.taken && p.want === dk && !hub.S.staff.some(V => covers(hub.ctx, V, p))).length - hub.S.player.tray.filter(c => c.d === dk).length);
+/* still owed from the tray: guests whose order you took, less what is already poured (touch.js) */
+const owedOf = (dk) => TOUCH.owedOf(hub.S, hub.ctx, dk);
 /* the line to walk to at a station: the one most owed, else its first */
 function lineFor(g) {
   const ls = groupLines(hub.ctx, g); let best = ls[0], n = 0;
   for (const id of ls) { const k = owedOf(hub.ctx.map.stations[id].drink); if (k > n) { n = k; best = id; } }
   return best;
 }
-for (const id of RAIL) {
-  const b = document.createElement('button');
-  b.className = 'tile glass';
-  b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); const to = GROUPS[id] ? lineFor(id) : id; if (to) command(hub.S, 'then', 'st', to); });
-  rail.appendChild(b); tiles[id] = b;
+
+/* ---------------------------------------------------------------- THE ROOM IS WHAT YOU TAP (the owner, 2026-12-24: "You should be able to click on the
+   different parts in the part to activate them not just the buttons"). `now` is what needs you (touch.js `needs`), and it glows. A small sign over it says
+   what it is until you know it, and after that only a count. The next step always has its name. */
+const LEARN = 4, KNOWN = 3, STUCK_S = 8, ASK_S = 6;   // nights the words stay up, times you use a thing before its name goes, seconds of standing still, seconds a ? is answered for
+const wide = matchMedia('(hover: hover) and (min-width: 900px)');   // a computer: the signs carry their keys, and the pointer names what it is over
+let things = [], thingsCtx = null, now = {}, hover = null, asking = 0;
+const taps = {}, signs = new Map(), KNOWN_KEY = 'rtb-known';
+let known = {}; try { known = JSON.parse(localStorage.getItem(KNOWN_KEY)) || {}; } catch (_) {}
+const learnt = (id) => hub.S.no > LEARN || (known[id] || 0) >= KNOWN;
+const kindOf = (t) => t.seat != null ? 'seat' : t.id;
+function learn(k) { if ((known[k] || 0) >= KNOWN) return; known[k] = (known[k] || 0) + 1; try { localStorage.setItem(KNOWN_KEY, JSON.stringify(known)); } catch (_) {} }
+const inService = () => hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
+/* may it be tapped now? The ice and the sign before you open, the rest after. A clean table is only floor */
+function live(t) {
+  if (hub.S.phase === 'open') return t.id === 'ice' || t.id === 'sign';
+  if (t.id === 'corner') return !!labp && !labp.making() && (inService() || hub.S.phase === 'after' && !deco.open);
+  if (!inService() || t.id === 'ice' || t.id === 'sign') return false;
+  return t.seat != null ? !!now[t.id] : t.id === 'bell' ? hub.S.staff.length > 0 && !!hub.S.rules : true;
 }
-/* a tile says what its station pours tonight: the menu can change between nights */
-function labelTiles(map) {
-  for (const id in tiles) {
-    const b = tiles[id], G = GROUPS[id], s = map.stations[id];
-    const drinks = G ? groupLines(hub.ctx, id).map(l => CONFIG.drinks[map.stations[l].drink]) : [];
-    const label = G ? G.name : s.label, key = id + drinks.map(D => D.name).join();
-    if (b.dataset.key === key) continue;
-    b.dataset.key = key;
-    b.setAttribute('aria-label', label);
-    const icon = G ? stationArt(id) : id === 'ice' ? ICON.ice() : id === 'wash' ? ICON.washer() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : id === 'pass' ? ICON.kitchen() : drinkIcon(s.drink);
-    /* a phone shows the station's name; the side panel on a wide screen also says what it pours */
-    const short = id === 'wash' ? 'Washer' : label;
-    const sub = G ? '<small class="sub">' + drinks.map(D => (D.short || D.name).replace(/ /g, '\u00a0')).join(' · ') + '</small>' : '';
-    b.innerHTML = icon + '<span class="nm">' + short + '</span><span class="fn">' + label + sub + '</span><i class="badge"></i>';
+const mid = { x: 0, y: 0 }, midOf = (q) => renderer.project(q.sim[0], q.sim[1], q.sim[2], mid);
+/* WHAT A TAP ON THE ROOM MEANS: the nearest thing that makes sense. How far off a finger may be grows with how much the thing wants you, and it is
+   never less than a thumb. A guest who is asking counts too, by their body: their bubble is a button of its own and is over all of this. */
+const REACH = [14, 22, 26], PULL = [0, 10, 16];
+const la = { x: 0, y: 0 }, lb = { x: 0, y: 0 };
+function nearLine(l, x, y) { renderer.project(l[0], l[2], 0.2, la); renderer.project(l[1], l[2], 0.2, lb); const dx = lb.x - la.x, dy = lb.y - la.y, f = Math.max(0, Math.min(1, ((x - la.x) * dx + (y - la.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - la.x - dx * f, y - la.y - dy * f); }
+function pickAt(x, y, g) {
+  let best = null, bs = 1e9;
+  for (const t of things) {
+    if (!live(t)) continue; const q = touch.shape(t); if (!q) continue;
+    const k = now[t.id] ? now[t.id].k : 0, ppm = renderer.ppm(); let d = touch.away(t, x, y, midOf(q)); const on = d < 1.5, low = Math.min(q.half[0], q.half[1]) * ppm;
+    if (t.lane) for (const l of t.lane) d = Math.min(d, 3 + nearLine(l, x, y));
+    if (d > Math.max(REACH[k], 23 - low)) continue;
+    /* right on it beats anything beside it, however much that wants you. On two at once, one behind the other: the one you are nearer the middle of */
+    const far = Math.hypot(mid.x - x, mid.y - y), sc = on ? -30 - PULL[k] * 0.4 + far * 0.3 : d - PULL[k] + far * 0.03; if (sc < bs) { bs = sc; best = t; }
   }
+  for (const p of hub.S.patrons) {
+    if (!((p.seat >= 0 && (!hub.S.rules || standAt(hub.ctx, p))) || p.state === 'ride')) continue;
+    const ask = p.state === 'want' || p.state === 'ride' || p.state === 'trouble'; renderer.where('p' + p.id, p.x, p.y, gl); renderer.project(gl.x, gl.y, 1.1, pt);
+    const d = Math.hypot(pt.x - x, pt.y - y), o = ask && pats.get(p.id);
+    /* right on somebody who is asking, or where their bubble was a moment ago (they walk, and the room moves under a finger): that is them, and not the
+       window or the taps behind them, unless what is behind is lit */
+    let on = ask && d < 16; if (o && !on && o.bub.style.display !== 'none') { renderer.project(gl.x, gl.y, 2.2, pt); on = Math.hypot(pt.x - x, pt.y - 22 - y) < 27; }
+    if (!on && d > (ask ? 40 : 24)) continue;
+    const sc = (on ? -33 : Math.max(0, d - 12) - (ask ? 11 : -5)) - (g && g.k === 'p' && g.id === p.id ? 6 : 0); if (sc < bs) { bs = sc; best = p; }
+  }
+  return best;
 }
+/* a thing was tapped, by its shape, its sign, its key, the arrow at the edge or an old button */
+function act(id) {
+  const w = now[id] || {}, t = things.find(o => o.id === id); hideCut(); touchedAt = performance.now(); taps[id] = performance.now() / 1000; asking = 0;
+  if (w.k && t) learn(kindOf(t));
+  if (id === 'till') { askTill(); return; }
+  /* the test corner: the page it is made on after hours, and one line while you serve */
+  if (id === 'corner') { if (hub.S.phase === 'after') { labp.open(); deco.show('originals'); } else { const [x, y] = renderer.jarAt; floatAt(x, y, 2.2, labp.line() || 'No drink in the works. Come back after close.', 'say'); } return; }
+  if (id === 'bell') { if (crew.ring()) buzz(8); else sound.ding(); return; }
+  if (w.go) { command(hub.S, 'then', 'p', w.go[1], 'glass'); return; }
+  if (t && t.seat != null) { command(hub.S, 'then', 'm', w.seat != null ? w.seat : t.seat); return; }
+  /* the phone is for a cab: it rings one for whoever has waited longest for a ride */
+  if (id === 'phone') { const r = hub.S.patrons.filter(p => p.state === 'ride').sort((a, b) => a.id - b.id)[0]; if (r) { command(hub.S, 'then', 'p', r.id, 'cab'); return; } }
+  const to = GROUPS[id] ? lineFor(id) : id; if (to) command(hub.S, 'then', 'st', to);
+}
+let touchedAt = 0;   // when a hand last did something: standing still for a while brings the words back
+/* HAVE ONE is on the till. The first tap asks, over the till, so a slip never costs you a drink */
+let tillT = 0;
+function askTill() { const b = $('meBtn'); tillT = performance.now(); b.classList.add('ask'); }
+const PIC = { ice: ICON.ice, wash: ICON.washer, phone: ICON.phone, sign: ICON.sign, pass: ICON.kitchen, corner: () => '<svg viewBox="0 0 24 24"><path d="M6 8h12v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" fill="#cfe2ea" stroke="#1c100a" stroke-width="1.400"/><path d="M7 13h10v6a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z" fill="#f0a030"/><path d="M6.500 4h11v4h-11z" fill="#c99a5a" stroke="#1c100a" stroke-width="1.400"/></svg>', sink: () => drinkIcon('water') }, artOf = (id) => GROUPS[id] ? stationArt(id) : (PIC[id] || ICON.empties)();
+const signBox = document.createElement('div'); over.appendChild(signBox);   // before the guests, so an order is always on top of a sign
+const way = document.createElement('button'); way.className = 'wayto'; document.body.appendChild(way);
+way.addEventListener('click', (e) => { e.stopPropagation(); const t = things.find(o => o.id === way.dataset.id), q = t && touch.shape(t); if (!q) return; renderer.look(q.sim[0], q.sim[1]); act(t.id); });
+/* the glasses that are running low, over the washer: a glass and a number each (red at none). Plenty of everything says nothing */
+function lowGlasses() {
+  const S = hub.S, used = []; if (!S.clean) return '';
+  for (const id in hub.ctx.map.stations) { const st = hub.ctx.map.stations[id], g = st.drink && stationOpen(hub.ctx, id) && glassFor(CONFIG, CONFIG.drinks[st.drink]); if (g && !used.includes(g)) used.push(g); }
+  return used.filter(g => S.clean[g] <= 3).map(g => '<i class="gl' + (S.clean[g] <= 1 ? ' low' : '') + '">' + glassArt(g) + '<b>' + S.clean[g] + '</b></i>').join('') + (S.player.dirty.length && S.washer.t > 0 ? '<i class="gl held">' + ICON.empties() + '<b>' + S.player.dirty.length + '</b></i>' : '');
+}
+/* the signs over the room, and the arrow to what is off it */
+function drawThings(g, pov) {
+  if (thingsCtx !== hub.ctx) { thingsCtx = hub.ctx; things = TOUCH.thingsOf(hub.ctx, hub.S.built, CONFIG, hub.S.layout); hover = null; }
+  /* at a station the room stays as it was, light and signs and all, until the frame that draws the pour (render.js `povShown`): the one you are at is the lit one */
+  const S = hub.S, at = S.player.at; now = at && !pov ? TOUCH.needs({ ...S, player: { ...S.player, at: null } }, hub.ctx, { act: 'use', k: 'st', id: at }) : TOUCH.needs(S, hub.ctx, g);
+  const clear = !pov && !hub.homeOn && !document.body.classList.contains('movie'); let off = null;
+  for (const t of things) {
+    const w = now[t.id], glasses = t.id === 'wash' && inService() ? lowGlasses() : '', over = hover === t.id;
+    let s = signs.get(t.id); const show = clear && t.seat == null && t.id !== 'till' && live(t) && (w || glasses || over);
+    const q = show || (clear && w && w.k === 2) ? touch.shape(t) : null;
+    if (!q) { if (s) s.el.style.display = 'none'; continue; }
+    midOf(q); const x = mid.x, y = mid.y, ppm = renderer.ppm(), m = t.seat != null ? -24 : 6, out = x < m || x > innerWidth - m || y < 60 || y > innerHeight - 30;
+    if (out && w && w.k === 2 && !off) off = { t, x, y };
+    if (!show || out) { if (s) s.el.style.display = 'none'; continue; }
+    if (!s) { const el = document.createElement('button'); el.className = 'wl'; el.dataset.id = t.id; el.addEventListener('click', (e) => { e.stopPropagation(); act(t.id); }); signBox.appendChild(el); signs.set(t.id, s = { el, key: '' }); }
+    const k = w ? w.k : 0, name = k === 2 || over || (k === 1 && (!learnt(kindOf(t)) || !(w.n || glasses))), n = w ? w.n : '', kb = wide.matches && (k > 0 || over) && t.key != null;
+    const key = k + '|' + name + '|' + n + '|' + (w && w.up ? 1 : 0) + '|' + glasses + '|' + kb;
+    if (key !== s.key) {
+      s.key = key; s.el.className = 'wl k' + (over && !k ? 1 : k) + (w && w.up ? ' up' : ''); waitEls = waitEls.filter(e => e !== s.el);
+      s.el.innerHTML = '<span>' + (kb ? '<kbd>' + t.key + '</kbd>' : '') + (name ? t.name : n && !w.up && k ? artOf(t.id) : '') + glasses + (n ? '<b>' + n + '</b>' : '') + '</span>';
+      s.el.setAttribute('aria-label', t.name + (n ? ', ' + n : '') + (w && k === 2 ? '. Next' : ''));
+    }
+    s.el.style.display = '';
+    const top = y - q.half[1] * ppm - 3, hw = Math.max(24, s.el.offsetWidth / 2 + 4), bx = Math.max(hw, Math.min(innerWidth - hw, x));
+    s.el.style.transform = 'translate(' + Math.round(bx) + 'px,' + Math.round(top) + 'px) translate(-50%,-100%)';
+    chips.push([s.el, bx, top, -1, t.id]);
+  }
+  /* a sign stays off the other things that are lit: the taps' never sits on the washer behind them */
+  if (clear) for (const t of things) { const w = now[t.id], q = w && w.k && touch.shape(t); if (!q) continue; midOf(q); const ppm = renderer.ppm(), h = Math.min(46, q.half[1] * 2 * ppm); chips.push([{ offsetWidth: Math.min(52, q.half[0] * 2 * ppm), offsetHeight: h, style: {} }, mid.x, mid.y + h / 2, 'thing', t.id]); }
+  /* the arrow, on the edge nearest the thing, clear of the plaques on top and the tray below */
+  way.classList.toggle('on', !!off);
+  if (off) {
+    const cx = innerWidth / 2, cy = innerHeight / 2, dx = off.x - cx, dy = off.y - cy, lx = innerWidth / 2 - 50, up = cy - (innerHeight < 520 ? 80 : 178), dn = innerHeight - cy - (innerHeight < 520 ? 74 : 110);
+    const f = Math.min(lx / Math.max(1, Math.abs(dx)), (dy < 0 ? up : dn) / Math.max(1, Math.abs(dy)));
+    way.style.left = Math.round(cx + dx * f) + 'px'; way.style.top = Math.round(cy + dy * f) + 'px'; way.style.setProperty('--a', Math.round(Math.atan2(dy, dx) * 180 / Math.PI) + 'deg');
+    if (way.dataset.id !== off.t.id) { way.dataset.id = off.t.id; way.innerHTML = artOf(off.t.id); way.setAttribute('aria-label', 'Go to ' + off.t.name); }
+  }
+  /* the till's question goes by itself, or when you walk off */
+  const me = $('meBtn'); if (me.classList.contains('ask')) { const t = things.find(o => o.id === 'till'), q = t && touch.shape(t); if (!q || !clear || !inService() || performance.now() - tillT > 6000) me.classList.remove('ask'); else if (!railOn()) { midOf(q); me.style.left = Math.round(Math.max(8, Math.min(innerWidth - me.offsetWidth - 8, mid.x - me.offsetWidth / 2))) + 'px'; me.style.top = Math.round(Math.max(70, mid.y - q.half[1] * renderer.ppm() - me.offsetHeight - 6)) + 'px'; } }
+}
+/* what the renderer lights this frame */
+function glowNow() { const out = {}; if (!hub.homeOn) for (const id in now) if (now[id].k) out[id] = now[id].k; if (waitAt && performance.now() - waitT > 300) out[waitAt] = 3; if (hover && !out[hover]) out[hover] = 1; return out; }
+/* THE STATION BUTTONS, back for whoever wants them: a switch in the menu, off unless it is turned on */
+let railer = null; const railOn = () => !!railer && document.body.classList.contains('stations');
+function putRail(M) { if (!railer) railer = M.createRail({ get ctx() { return hub.ctx; }, $, CONFIG, GROUPS, ICON, stationArt, drinkIcon, groupLines, stationOpen, act, now: () => now }); railer.label(hub.ctx.map); document.body.classList.add('stations'); $('meBtn').classList.remove('ask'); $('meBtn').style.left = $('meBtn').style.top = ''; fitHud(); }
+{ const b = document.createElement('button'), word = () => { const on = document.body.classList.contains('stations'); b.setAttribute('aria-pressed', String(on)); b.querySelector('small').textContent = on ? 'On' : 'Off'; };
+  b.className = 'mrow'; b.id = 'railBtn'; b.innerHTML = '<i class="mi"><svg viewBox="0 0 24 24"><rect x="3" y="13" width="5" height="7" rx="1.500"/><rect x="9.500" y="13" width="5" height="7" rx="1.500"/><rect x="16" y="13" width="5" height="7" rx="1.500"/><path d="M4 8h16"/></svg></i><span>Station buttons</span><small></small><em class="tog"><s></s></em>';
+  $('soundBtn').after(b); word();
+  b.addEventListener('click', () => { const on = !document.body.classList.contains('stations'); try { localStorage.setItem(RAIL_KEY, on ? '1' : '0'); } catch (_) {} if (!on) { document.body.classList.remove('stations'); word(); fitHud(); } else hub.wait(b, loadRail()).then((M) => { putRail(M); word(); }); }); }
 const pats = new Map(), messEls = [];
 /* the edge chips: patrons waiting off the side of the screen; a tap pans there */
 /* off the screen: past either side, or (a room taller than a sideways phone) above or below it. `edgeAt` is where the
    first such guest on each side is, so a tap on the chip looks right at them */
-const edgeAt = [null, null];
+const edgeAt = [null, null]; let edgeHot = -1;   // the side the next step is off
 const offScreen = (pt) => pt.x < 24 || pt.x > innerWidth - 24 || pt.y < 34 || pt.y > innerHeight - 34;
 const edgeOf = (pt, x, y) => { const i = pt.x < 24 ? 0 : pt.x > innerWidth - 24 ? 1 : pt.x < innerWidth / 2 ? 0 : 1; if (!edgeAt[i]) edgeAt[i] = [x, y]; return i; };
 const edgeEls = [0, 1].map(i => { const b = document.createElement('button'); b.className = 'edgechip glass ' + (i ? 'r' : 'l'); b.style.display = 'none'; b.addEventListener('click', (e) => { e.stopPropagation(); if (edgeAt[i]) renderer.look(edgeAt[i][0], edgeAt[i][1]); else renderer.pan(i ? -innerWidth * 0.6 : innerWidth * 0.6); }); document.body.appendChild(b); return b; });
@@ -146,7 +255,7 @@ function patEl(p) {
   return o;
 }
 /* A TAP ON A GUEST. A regular who knows you and wants the usual is one tap: you go and pour it, and it is walked over. */
-function tapGuest(p) { if (!hub.S.rules && usualUp(p) && hub.ctx.seats[p.seat] && hub.ctx.seats[p.seat].kind === 'stool') command(hub.S, 'then', 'u', p.id); else command(hub.S, 'then', 'p', p.id, p.state === 'ride' ? 'cab' : null); }
+function tapGuest(p) { touchedAt = performance.now(); if (!hub.S.rules && usualUp(p) && hub.ctx.seats[p.seat] && hub.ctx.seats[p.seat].kind === 'stool') command(hub.S, 'then', 'u', p.id); else command(hub.S, 'then', 'p', p.id, p.state === 'ride' ? 'cab' : null); }
 /* a regular's hearts beside their name */
 /* one of the cast wears their own small picture on the bubble until they have had a drink: it says who is asking */
 const propTag = (p) => { const a = p.cast && !p.drinks && LIVING.castArt(p.cast); return a ? '<i class="prop">' + a.icon + '</i>' : ''; };
@@ -169,17 +278,17 @@ const pt = { x: 0, y: 0, on: true };
    (`chips`: the element, its anchor on screen, and whether it must not move). Any two whose drawn chips touch are pushed
    apart, along whichever way is shorter, a few times over. The push is the CSS `translate` property, which sits beside
    the `transform` that places the chip, so nothing here animates a placed element. */
-const chips = [];
+const chips = [];   // [element, x, y, how firmly it stands: true never moves, false gives way to those, -1 (a sign over a thing) gives way to all, 'thing' is a lit thing itself, which only other things' signs keep off]
 function spread() {
-  const B = chips.map(([el, x, y, pin]) => { const w = el.offsetWidth - 6, h = el.offsetHeight - 6; return { el, x, y: y - h / 2 - 3, w, h, pin, dx: 0, dy: 0 }; });
+  const B = chips.map(([el, x, y, pin, of]) => { const w = el.offsetWidth - 6, h = el.offsetHeight - 6; return { el, x, y: y - h / 2 - 3, w, h, pin, of, dx: 0, dy: 0 }; });
   for (let pass = 0; pass < 6; pass++) {
     let moved = false;
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
-      const a = B[i], b = B[j], ex = a.x + a.dx - b.x - b.dx, ey = a.y + a.dy - b.y - b.dy;
+      const a = B[i], b = B[j]; if (a.pin === 'thing' ? b.pin !== -1 || a.of === b.of : b.pin === 'thing' && (a.pin !== -1 || a.of === b.of)) continue; const ex = a.x + a.dx - b.x - b.dx, ey = a.y + a.dy - b.y - b.dy;
       const ox = (a.w + b.w) / 2 - Math.abs(ex), oy = (a.h + b.h) / 2 - Math.abs(ey);
       if (ox <= 0 || oy <= 0) continue;
       moved = true;
-      const fa = a.pin ? 0 : b.pin ? 1 : 0.5, fb = b.pin ? 0 : a.pin ? 1 : 0.5;
+      const pa = a.pin === 'thing' ? 1 : +a.pin, pb = b.pin === 'thing' ? 1 : +b.pin, fa = pa > 0 && pb > 0 ? 0 : pa === pb ? 0.5 : pa < pb ? 1 : 0, fb = pa > 0 && pb > 0 ? 0 : 1 - fa;
       if (ox < oy) { const d = (ex > 0 || (ex === 0 && i < j) ? 1 : -1) * ox; a.dx += d * fa; b.dx -= d * fb; }
       else { const d = (ey > 0 || (ey === 0 && i < j) ? 1 : -1) * oy; a.dy += d * fa; b.dy -= d * fb; }
     }
@@ -222,11 +331,26 @@ function place(el, x, y, h, how) {
   el.classList.toggle('edge', edge);
   return pt;
 }
-function floatAt(x, y, h, text, cls) {
+function floatAt(x, y, h, text, cls, id) {
   renderer.project(x, y, h, pt);
   const el = document.createElement('div'); el.className = 'float ' + (cls || ''); el.textContent = text;
   el.style.left = Math.round(Math.max(40, Math.min(innerWidth - 40, pt.x))) + 'px'; el.style.top = Math.round(pt.y) + 'px';
   over.appendChild(el); setTimeout(() => el.remove(), 2500);
+  if (cls === 'say') speak(el, id);
+}
+/* A LINE SOMEBODY SAYS CAN BE READ, ALL OF IT, FOR AS LONG AS IT IS UP. It is drawn over every chip and name (`.float.say`), and it is put once, as it is said, in the
+   nearest place to their head that is on the screen and clear of the words already up, their own chip and what is fixed to the screen. Then it holds still. It takes no tap */
+const SAY_CLEAR = '.float.say,#top,#chips,#goalText,#askQ,#tray,#crew,#rail,#meBtn,.edgechip,.wayto,#won.on,#banner.on', SAY_GAP = 5, SAY_EDGE = 6;
+function speak(el, id) {
+  const w = el.offsetWidth, h = el.offsetHeight, p = id && hub.S.patrons.find(q => q.id === id), st = p && hub.ctx.seats[p.seat], own = [pats.get(id), st && tblEls.get(st.table)].map(o => o && o.el);
+  const B = [...document.querySelectorAll(SAY_CLEAR), ...own].filter(e => e && e !== el && getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect()).filter(b => b.width);
+  /* the nearest clear place is always flush with the edge of something, so those are the only ones to try. Over a head reads better than under it */
+  const fit = (v, most) => Math.round(Math.max(SAY_EDGE, Math.min(most - SAY_EDGE, v))), x0 = fit(pt.x - w / 2, innerWidth - w), y0 = fit(pt.y - h, innerHeight - h); let x = x0, y = y0, best = 1e9;
+  for (const x1 of [x0, ...B.flatMap(b => [b.left - w - SAY_GAP, b.right + SAY_GAP])]) for (const y1 of [y0, ...B.flatMap(b => [b.top - h - SAY_GAP, b.bottom + SAY_GAP])]) {
+    const a = fit(x1, innerWidth - w), c = fit(y1, innerHeight - h), far = Math.abs(a - x0) + Math.abs(c - y0) * (c > y0 ? 2 : 1);
+    if (far < best && !B.some(b => a < b.right && a + w > b.left && c < b.bottom && c + h > b.top)) { best = far; x = a; y = c; }
+  }
+  el.style.left = x + 'px'; el.style.top = y + 'px';
 }
 
 const WX_SAY = { rain: 'Rain tonight', snow: 'Snow tonight' };
@@ -235,39 +359,40 @@ const BYE_WX = { rain: ['Stay dry, boss.', 'Good night to be inside.', 'Still co
 const BYE = ['Night, boss.', 'See you tomorrow.', 'Good pour tonight.', 'Same time tomorrow?', 'Best seat in town.', 'Thanks for the drink.', 'Tell Earl I said hi.'], BYE_MAX = 4, byeState = new Map();
 let byeNo = 0, byeN = 0;
 const fxLater = [];
+/* THE CHANGE OF VIEW (render.js `VIEW_S`): the room goes dark as the camera drops, and the glass comes up out of it. It lies over the room and its bubbles and under
+   the buttons. The fade is the browser's own, so it goes on being smooth if a frame is late */
+const dip = document.createElement('div'); dip.id = 'dip'; dip.setAttribute('aria-hidden', 'true'); over.after(dip);
+/* at a station whose close-up is not ready yet: the thing itself is lit under your hand, and past a third of a second its light breathes. Its sign says so too, and
+   with the station buttons on its button is down and breathes as in main.js `wait` */
+let waitAt = null, waitT = 0, waitEls = [];
+function stepWait() {
+  const g = renderer.waiting() ? groupOf(CONFIG, hub.S.player.at) : null;
+  if (g !== waitAt) { for (const e of waitEls) { e.classList.remove('press', 'wait'); e.removeAttribute('aria-busy'); } waitEls = []; waitAt = g; waitT = performance.now(); }
+  if (!g) return;
+  const late = performance.now() - waitT > 300; if (!late) taps[g] = performance.now() / 1000;   // held bright, as when it was tapped
+  for (const e of [signs.has(g) ? signs.get(g).el : null, railOn() ? railer.button(g) : null]) { if (!e) continue; if (!waitEls.includes(e)) { waitEls.push(e); e.classList.add('press'); e.setAttribute('aria-busy', 'true'); } if (late) e.classList.add('wait'); }
+}
 /* are you beside them, so the glass came out of your hand and not a hire's */
 const near = (q) => { const P = hub.S.player; return Math.hypot(P.x - q.x, P.y - q.y) < 2.6; };
-const drinkByName = {}; for (const id in CONFIG.drinks) drinkByName[CONFIG.drinks[id].name] = id;
+let drinkByName = {}; const nameDrinks = () => { drinkByName = {}; for (const id in CONFIG.drinks) drinkByName[CONFIG.drinks[id].name] = id; }; nameDrinks();
 const gl = { x: 0, y: 0 };   // where a guest is drawn this frame (render.js glides between ticks)
 function drawOverlays() {
-  const pov = renderer.pov() > 0.15;
-  document.body.classList.toggle('pov', pov);
+  const pov = renderer.povShown();   // the buttons change with the picture, in the same frame
+  document.body.classList.toggle('pov', pov); dip.classList.toggle('on', renderer.dip());
   const service = hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
   const g = goalOf(hub.S, hub.ctx);
-  for (const id in tiles) {
-    const t = tiles[id], G = GROUPS[id];
-    const show = !pov && (G ? groupLines(hub.ctx, id).length > 0 : stationOpen(hub.ctx, id)) && (hub.S.phase === 'open' ? (id === 'ice' || id === 'sign') : service && id !== 'ice' && id !== 'sign');
-    /* the station rail: fixed down the left edge, in the bar's order north to south */
-    t.style.display = show ? '' : 'none';
-    if (!show) continue;
-    t.classList.toggle('hot', g.k === 'st' && (g.id === id || (!!G && G.lines.includes(g.id))));
-    /* a pouring station counts the drinks still owed from it */
-    if (G) { let n = 0; for (const l of groupLines(hub.ctx, id)) n += owedOf(hub.ctx.map.stations[l].drink); const bd = t.querySelector('.badge'); bd.textContent = n ? String(n) : ''; bd.classList.toggle('up', n > 0); }
-    if (id === 'pass') { const n = hub.S.kitchen.filter(k => k.ready).length, c = hub.S.kitchen.length; const bd = t.querySelector('.badge'); bd.textContent = n ? n + ' up' : c ? c + ' on' : ''; bd.classList.toggle('up', n > 0); }
-    /* the washer: a clean rack waiting, the seconds left on a cycle, or the empties in its bin */
-    if (id === 'wash' && hub.S.washer) { const W = hub.S.washer, bd = t.querySelector('.badge'); bd.textContent = W.ready ? 'Clean' : W.t > 0 ? Math.ceil(W.t) + 's' : hub.S.bin.length ? hub.S.bin.length + ' in' : ''; bd.classList.toggle('up', W.ready); }
-  }
-  const live = new Set(), edges = [0, 0], tbls = new Map();
+  const here = new Set(), edges = [0, 0], tbls = new Map();
   chips.length = 0;
-  edgeAt[0] = edgeAt[1] = null;
+  drawThings(g, pov); if (railer && railOn()) railer.draw(g, pov, hub.S.phase); stepWait();
+  edgeAt[0] = edgeAt[1] = null; edgeHot = -1;
   for (const p of hub.S.patrons) {
-    live.add(p.id);
+    here.add(p.id);
     const o = patEl(p), stage = stageOf(CONFIG, p.buzz);
     /* A GOODNIGHT on the way out, from a few happy guests a night. Drawing only: the sim never hears it. */
     if (byeNo !== hub.S.no) { byeNo = hub.S.no; byeN = 0; byeState.clear(); }
     { const was = byeState.get(p.id);
       if (was !== p.state) { byeState.set(p.id, p.state);
-        if (p.state === 'out' && was && was !== 'in' && p.lastDrink && !pov && byeN < BYE_MAX && (p.id + hub.S.no) % 3 === 0 && stage !== 'done' && stage !== 'sloppy' && !hub.S.fx.some(f => f.id === p.id && f.k === 'say' && hub.S.tick - f.tick < 40)) { byeN++; const wxl = BYE_WX[weatherOf(CONFIG, hub.S.no, hub.S.seed)], line = wxl && byeN % 2 ? wxl[(p.id + hub.S.no) % wxl.length] : BYE[(p.id * 5 + hub.S.no) % BYE.length]; floatAt(p.x + 0.3, p.y, 2.6, line, 'say'); } } }
+        if (p.state === 'out' && was && was !== 'in' && p.lastDrink && !pov && byeN < BYE_MAX && (p.id + hub.S.no) % 3 === 0 && stage !== 'done' && stage !== 'sloppy' && !hub.S.fx.some(f => f.id === p.id && f.k === 'say' && hub.S.tick - f.tick < 40)) { byeN++; const wxl = BYE_WX[weatherOf(CONFIG, hub.S.no, hub.S.seed)], line = wxl && byeN % 2 ? wxl[(p.id + hub.S.no) % wxl.length] : BYE[(p.id * 5 + hub.S.no) % BYE.length]; floatAt(p.x + 0.3, p.y, 2.6, line, 'say', p.id); } } }
     const seat = p.seat >= 0 ? hub.ctx.seats[p.seat] : null;
     /* AT A TABLE the order and the drinks owed are the table's: one chip for all of it (below), none a guest */
     /* counter service: at the bar or the food window a guest wears a chip of their own, and a round is one chip with all of it on */
@@ -311,7 +436,7 @@ function drawOverlays() {
     /* off the screen (a room wider than the phone): counted on an edge chip instead */
     renderer.where('p' + p.id, p.x, p.y, gl); renderer.project(gl.x, gl.y, 2.0, pt);
     const needs = !tbl && (p.state === 'want' || p.state === 'ride' || p.state === 'cab' || p.state === 'trouble');
-    if (offScreen(pt)) { o.el.style.visibility = 'hidden'; if (needs) edges[edgeOf(pt, p.x, p.y)]++; continue; }
+    if (offScreen(pt)) { o.el.style.visibility = 'hidden'; if (needs) { const hot = g.k === 'p' && g.id === p.id, i = edgeOf(pt, p.x, p.y); edges[i]++; if (hot) { edgeHot = i; edgeAt[i] = [p.x, p.y]; } } continue; }
     o.el.style.visibility = '';
     const shown = o.bub.style.display !== 'none';
     if (up || (seat && seat.kind === 'stool' && !(p.spot >= 0) && !afoot)) {
@@ -325,10 +450,10 @@ function drawOverlays() {
       const watch = stage === 'sloppy' || stage === 'done' || p.state === 'ride' || p.state === 'cab';
       o.el.classList.add('up'); o.el.classList.toggle('mini', !watch); place(o.el, p.x, p.y, 2.4);
     }
-    if (shown) chips.push([o.el, pt.x, pt.y, p.state === 'trouble' || p.state === 'ride']); else if (o.el.style.translate) o.el.style.translate = '';
+    if (shown) chips.push([o.el, pt.x, pt.y, p.state === 'trouble' || p.state === 'ride']); else { if (o.el.style.translate) o.el.style.translate = ''; const w = o.el.offsetWidth; if (w) chips.push([{ offsetWidth: w + 6, offsetHeight: o.el.offsetHeight + 8, style: {} }, pt.x, pt.y, 'thing', 'tag']); }   /* a name: signs keep off it */
   }
-  for (let i = 0; i < 2; i++) { const e = edgeEls[i]; e.style.display = edges[i] ? '' : 'none'; if (edges[i]) e.innerHTML = (i ? '' : '&#8592; ') + edges[i] + ' waiting' + (i ? ' &#8594;' : ''); }
-  for (const [id, o] of pats) if (!live.has(id)) { o.el.remove(); pats.delete(id); }
+  for (let i = 0; i < 2; i++) { const e = edgeEls[i]; e.classList.toggle('hot', edgeHot === i && !way.classList.contains('on')); e.style.display = edges[i] ? '' : 'none'; if (edges[i]) e.innerHTML = (i ? '' : '&#8592; ') + edges[i] + ' waiting' + (i ? ' &#8594;' : ''); }
+  for (const [id, o] of pats) if (!here.has(id)) { o.el.remove(); pats.delete(id); }
   /* THE TABLE'S CHIP (the owner, 2026-12-08: "let the tables order all together", and "so many buttons crowding the
      screen"). One a table: a hand while anyone there is ready to order, and each drink owed with its count.
      A tap walks you over, and the sim serves the whole table on that visit. */
@@ -375,7 +500,7 @@ function drawOverlays() {
     if (!on) { if (messEls[i]) messEls[i].style.display = 'none'; continue; }
     if (!messEls[i]) {
       const b = document.createElement('button'); b.className = 'bub mess glass'; b.setAttribute('aria-label', 'Clear the empties');
-      b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); command(hub.S, 'then', 'm', i); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); act(TOUCH.seatThing(hub.ctx, i)); });
       over.appendChild(b); messEls[i] = b;
     }
     const b = messEls[i], st = hub.ctx.seats[i];
@@ -383,8 +508,11 @@ function drawOverlays() {
     b.classList.toggle('hot', g.k === 'm' && g.id === i);
     b.classList.toggle('theirs', messCovered(hub.S, hub.ctx, i));
     const due = hub.S.cash[cashSeat(hub.ctx, i)] || 0;
-    if (b.dataset.due !== '' + due) { b.dataset.due = due; b.classList.toggle('paid', due > 0); b.innerHTML = due ? ICON.cash() + '<span>' + money(due) + '</span>' : ICON.empties() + '<span>Clear</span>'; b.setAttribute('aria-label', due ? 'Pick up ' + money(due) + ' and clear the empties' : 'Clear the empties'); }
+    const say = due + (learnt('seat') ? '' : 'n');
+    if (b.dataset.due !== say) { b.dataset.due = say; b.classList.toggle('paid', due > 0); b.innerHTML = due ? ICON.cash() + '<span>' + money(due) + '</span>' : ICON.empties() + (learnt('seat') ? '' : '<span>Clear</span>'); b.setAttribute('aria-label', due ? 'Pick up ' + money(due) + ' and clear the empties' : 'Clear the empties'); }
     const at = st.kind !== 'stool' && st.mid ? st.mid : [st.x, st.y];
+    /* off the side of the screen it is not here at all: if it is the next step the arrow says so */
+    renderer.project(at[0], at[1], 0.6, pt); if (pt.x < -24 || pt.x > innerWidth + 24) { b.style.display = 'none'; continue; }
     /* a table that still has guests ordering keeps its own chip above: this one drops to the table's foot, clear of it */
     place(b, st.kind === 'stool' ? hub.ctx.map.counter.x1 - 0.2 : at[0], at[1], st.kind === 'stool' ? 1.4 : tb && tbls.has(tb) ? 0.1 : 1.2);
     chips.push([b, pt.x, pt.y, false]);
@@ -427,7 +555,7 @@ function drawOverlays() {
     spotEl.style.display = offScreen(pt) ? 'none' : '';
     place(spotEl, sp.x, sp.y, 1.1);
   } else spotEl.style.display = 'none';
-  spread();
+  spread(); if (bookIn) bookIn.listen(!pov && !rest && !hub.paused && !hub.homeOn);
   /* a serve or a tab that landed behind the pour view is shown as the room comes back, not lost */
   const due = !pov && fxLater.length ? fxLater.splice(0) : null;
   const nDue = due ? due.length : 0, fresh = hub.S.fx.filter(f => f.n > seen);
@@ -438,6 +566,7 @@ function drawOverlays() {
     if (sfx && !late) sound[sfx]();
     /* a regular's new heart, or a coaster won: a small card up top, over the room or the pour alike */
     if (f.k === 'coaster') { if (hub.S.phase !== 'closed') toast(coasterArt(CONFIG, coasterOf(f.text)), 'A new coaster', coasterName(coasterOf(f.text)), 'cst'); continue; }
+    if (f.k === 'idea' || f.k === 'thimble') { if (pov) { if (f.k === 'idea' && fxLater.length < 8) fxLater.push(f); } else if (labp) { const q = f.id ? hub.S.patrons.find(p => p.id === f.id) : null; renderer.project(q ? q.x : f.x, q ? q.y : f.y, 1.9, pt); if (f.k === 'thimble' && q) floatAt(q.x + 0.3, q.y, 3.0, labp.sip(f), 'say', q.id); if (!offScreen(pt)) labp.token(f, { x: pt.x, y: pt.y }); } continue; }
     if (f.k === 'heart' && f.up) toast(heartArt(true), CONFIG.regulars.list[f.who].name + ' · ' + f.up + (f.up === 1 ? ' heart' : ' hearts'), gives(f.who, f.up), 'he');
     if (pov && f.k !== 'pour') { if ((f.k === 'serve' || f.k === 'cash' || f.k === 'hand') && fxLater.length < 8) fxLater.push(f); continue; }
     const cls = { say: 'say', cash: 'cash', pour: f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '', over: 'bad', spill: 'bad', safe: 'good', turned: 'bad' }[f.k] || '';
@@ -465,7 +594,7 @@ function drawOverlays() {
     /* a visit that went well: a heart floats up as they get their coat */
     else if (f.k === 'heart') { floatAt(x, y, 3.7, '', 'heart' + (f.up ? ' up' : '')); over.lastChild.innerHTML = heartArt(true); if (f.up) { renderer.project(x, y, 2.2, pt); sparkle(over, pt.x, pt.y, 10, 46); buzz([10, 50, 14]); } }
     else if (f.k === 'story') { /* said back in the visitor's bubble */ }
-    else floatAt(x, y, f.k === 'say' ? 3.0 : 2.6, f.text, cls);
+    else floatAt(x, y, f.k === 'say' ? 3.0 : 2.6, f.text, cls, f.id);
   }
 }
 /* A SMALL CARD UP TOP for something won: a picture, a line, a smaller line. One at a time, no tap needed, none takes one. */
@@ -494,6 +623,7 @@ function bump() { const t = $('take'); t.classList.add('bump'); setTimeout(() =>
 /* ---------------------------------------------------------------- the HUD */
 let onRound = true;
 const seatTable = (p) => p.seat >= 0 && !!hub.ctx.seats[p.seat].table;
+let stuckKey = '', stuckAt = 0;
 let lastGoal = '', selIng = null, selAt = null;
 function waitingLine() {
   const n = hub.S.patrons.filter(p => p.state === 'want' || p.state === 'ride').length;
@@ -501,6 +631,20 @@ function waitingLine() {
 }
 let takeShown = 0, takeKey = '', takeText = null, goalNo = 0, goalSaid = true;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+/* THE PLAQUES FIT, however big the sum: the clock's dial goes first, then the star's medal, then the pint, then the words are a size smaller. Looked at only when
+   something there changes its length, and nothing comes back before the night turns or the screen does, so no plaque flickers as the money moves */
+let fitKey = '', fitFor = '', fit = 0;
+/* are its words wider than it is? To the fraction: half a dot short and the browser already ends them in dots */
+const cut = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width > e.getBoundingClientRect().width + 0.02; };
+function fitTop() {
+  const after = document.body.classList.contains('after'), base = innerWidth + ',' + innerHeight + after + document.fonts.status, key = base + [takeText, $('clock').dataset.k, $('nightLabel').textContent].map(t => String(t).length) + $('goalOf').textContent.length;
+  if (key === fitKey) return; fitKey = key; if (base !== fitFor) { fitFor = base; fit = 0; }
+  const top = $('top'), t = $('take'), c = $('clock'), star = $('starPlq'), d = $('deco');
+  for (;; fit++) {
+    top.dataset.fit = '1 2 3 4'.slice(0, fit * 2);
+    if (fit > 3 || ![t, c, $('goalOf').parentElement, $('nightLabel')].some(cut) && $('menuBtn').offsetLeft + $('menuBtn').offsetWidth <= innerWidth && !(after && innerHeight < 521 && innerWidth > innerHeight && star.offsetLeft + star.offsetWidth > d.offsetLeft - 4)) return;
+  }
+}
 function drawHud() {
   const ck = clockOf(hub.S, CONFIG), hm = /(\d+):(\d+)/.exec(ck);
   if ($('clock').dataset.k !== ck) {
@@ -537,21 +681,28 @@ function drawHud() {
   /* THE GOAL IS MET: once a night, as the take crosses it. A night picked up past its goal says nothing. */
   { const met = !after && hub.S.phase !== 'closed' && take >= hub.S.goal;
     if (goalNo !== hub.S.no) { goalNo = hub.S.no; goalSaid = met || after || hub.S.phase === 'closed'; }
-    else if (met && !goalSaid) { goalSaid = true; const r = $('goalBar').getBoundingClientRect(); sound.goal(); sparkle(document.body, r.left + r.width / 2, r.top + 4, 10, 40); buzz([12, 60, 12]); impact(60, 3); const tp = $('takePill'); tp.classList.add('made'); setTimeout(() => tp.classList.remove('made'), 1300); } }
+    else if (met && !goalSaid) { goalSaid = true; const r = $($('goalBar').offsetWidth ? 'goalBar' : 'takePill').getBoundingClientRect(); sound.goal(); sparkle(document.body, r.left + r.width / 2, r.top + 4, 10, 40); buzz([12, 60, 12]); impact(60, 3); const tp = $('takePill'); tp.classList.add('made'); setTimeout(() => tp.classList.remove('made'), 1300); } }
   const st = hub.S.scores.length ? hub.S.scores.reduce((a, b) => a + b, 0) / hub.S.scores.length : hub.bar.rep;
-  $('stars').textContent = st.toFixed(1);
+  $('stars').textContent = st.toFixed(1); fitTop();
   const g = goalOf(hub.S, hub.ctx);
   const gt = deco.open ? deco.hint() : vis && vis.phase === 'in' ? CONFIG.story.cast[vis.who].name + ' just walked in.' : g.text;
-  if (gt !== lastGoal) { lastGoal = gt; const el = $('goalText'); el.textContent = gt; el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 200); }
+  if (gt !== lastGoal) { lastGoal = gt; const el = $('goalText'), m = after && /^(.*\S) ((?:It's|They're|Go) (?:in|to) \w+\.)$/.exec(gt), sp = document.createElement('span'); sp.textContent = m ? m[1] + ' ' : gt; if (m) { const w = document.createElement('small'); w.textContent = m[2]; sp.appendChild(w); } el.replaceChildren(...(gt ? [sp] : [])); el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 200); }
+  /* THE WORDS ARE FOR LEARNING. From a pub's fifth night the room's light does it, and the line comes when you have stood still a while with
+     something to do, or tap the ? */
+  { const quiet = hub.S.no > LEARN && (hub.S.phase === 'open' || inService()) && !railOn(), t = performance.now();
+    if (!quiet || stuckKey !== g.key || hub.S.player.path.length || hub.paused || rest) { stuckKey = g.key; stuckAt = t; }
+    const stuck = g.act !== 'wait' && t - Math.max(stuckAt, touchedAt) > STUCK_S * 1000;
+    if (asking && t > asking) asking = 0;
+    document.body.classList.toggle('quiet', quiet); document.body.classList.toggle('tell', quiet && (stuck || !!asking)); }
   /* after hours the next step is a button: it opens the shop where that step is bought */
   const goNow = after && !deco.open && g.act !== 'pick' && !document.body.classList.contains('morning');
   if (goNow !== goWas) { goWas = goNow; $('goalText').classList.toggle('go', goNow); }
-  if (after && !(shopTick++ % 20)) { const n = deco.count(), t = n ? String(n) : ''; if ($('shopN').textContent !== t) { $('shopN').textContent = t; $('decoBtn').setAttribute('aria-label', n ? 'Shop. ' + n + ' you can buy' : 'Shop'); } }
+  if (after && !(shopTick++ % 20)) deco.count();
   /* THE POUR PANEL (the owner, 2026-12-07): at a station you pick what to pour. The taps show every beer on,
      the fridge and the shelf their bottles; a recipe station shows its recipes and every ingredient on hand, and
      you build the drink one ingredient at a time, then serve it. */
   const P = hub.S.player;
-  const on = !!P.at && renderer.pov() > 0.4;
+  const on = !!P.at && renderer.povShown(), came = on && !$('pour').classList.contains('on');
   $('pour').classList.toggle('on', on);
   if (on) {
     const dk = hub.ctx.map.stations[P.at].drink, d = CONFIG.drinks[dk], gr = groupOf(CONFIG, P.at), size = traySize(CONFIG, hub.S.built);
@@ -578,7 +729,7 @@ function drawHud() {
       card.dataset.k = rk;
       card.innerHTML = rec ? '<b class="rcT">' + d.name + '</b>' + rec.map(r => { const k = share(r);
         return '<span class="' + (k >= 0.85 ? 'done' : k > 0 ? 'now' : '') + '">' + ingArt(CONFIG, r.ing) + CONFIG.ingredients[r.ing].name + ' <b>' + r.n + '</b><u style="width:' + Math.round(k * 100) + '%"></u></span>'; }).join('')
-        + extra.map(a => '<span class="bad">' + ingArt(CONFIG, a[0]) + CONFIG.ingredients[a[0]].name + ' is not in it</span>').join('') : '';
+        + extra.map(a => '<span class="bad">' + ingArt(CONFIG, a[0]) + CONFIG.ingredients[a[0]].name + ' isn\'t in it</span>').join('') : '';
       card.style.display = rec ? '' : 'none';
     }
     /* THE WELL: everything on hand at this station. You pick, then hold. */
@@ -591,19 +742,20 @@ function drawHud() {
     const how = d.how === 'shake' ? 'Shake and serve' : d.how === 'stir' ? 'Stir and serve' : 'Serve';
     const mb = $('mixBtn'); mb.style.display = rec ? '' : 'none'; mb.textContent = how; mb.classList.toggle('off', !P.stage || P.pouring); mb.classList.toggle('hot', !!rec && P.stage > 0 && !nextIng(CONFIG, d, P.parts) && !P.pouring);
     $('hold').classList.toggle('off', noGlass || (!!rec && !selIng));
-    $('pourHint').innerHTML = noGlass ? 'No clean ' + CONFIG.glasses.racks[g].name + '. Hit the washer.'
+    $('pourHint').innerHTML = noGlass ? 'No clean ' + CONFIG.glasses.racks[g].name + '. Run the washer.'
       : rec ? (selIng ? 'Hold to pour the ' + CONFIG.ingredients[selIng].name.toLowerCase() + '. Let go at its <i>line</i>.' : P.stage ? 'Pick the next ingredient, or serve it.' : 'Pick an ingredient. Follow the recipe.')
       : lines.length > 1 ? 'Pick a drink. Hold. Let go between the <i>green rings</i>.' : 'Hold. Let go between the <i>green rings</i>.';
     /* the tray, filling up */
     const tk2 = P.tray.map(c => c.d).join() + '|' + size, pt = $('pourTray');
     if (pt.dataset.k !== tk2) { pt.dataset.k = tk2; let h = ''; for (let i = 0; i < size; i++) h += P.tray[i] ? '<i class="tslot on">' + drinkIcon(P.tray[i].d) + '</i>' : '<i class="tslot"></i>'; pt.innerHTML = h; }
+    if (came) fitHud();   // while it is dark: the glass is framed in what this panel leaves, not in what the last one did
   } else document.body.classList.remove('mixing');
   crew.draw((hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing') && !hub.homeOn);
   /* THE TRAY IS FOR A ROUND (the owner, 2026-12-29): a single drink goes straight over the bar. It slides in when there is a round to fill and away after */
   const tray = $('tray'), traySz = traySize(CONFIG, hub.S.built);
   /* THE TRAY, always in view during service: a spot for every drink it holds, filled as you pour */
   const serving = hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
-  tray.classList.toggle('on', serving && renderer.pov() < 0.2);
+  tray.classList.toggle('on', serving && !renderer.povShown());
   const roundOn = !hub.S.rules || P.tray.length > 1 || hub.S.patrons.some(p => p.state === 'want' && p.taken && p.mine && hub.S.tick - p.mine < 200 && (p.round || !(p.place >= 0) && seatTable(p)));
   onRound = roundOn; tray.classList.toggle('away', !roundOn); document.body.classList.toggle('trayaway', !roundOn);
   tray.classList.toggle('full', P.tray.length >= traySz);
@@ -632,12 +784,12 @@ function drawHud() {
     $('fightZone').style.left = ((0.5 - T.zone / 2) * 100) + '%'; $('fightZone').style.width = (T.zone * 100) + '%';
     $('fightPips').textContent = 'Hits ' + F.hits + ' of ' + T.hitsToWin + ' · Misses ' + F.misses + ' of ' + T.missesToLose;
     $('fightSwing').style.display = F.down ? 'none' : ''; $('fightEnd').style.display = F.down ? '' : 'none';
-    $('fightTitle').textContent = F.down ? 'They are down.' : 'Swing when the marker is in the green.';
+    $('fightTitle').textContent = F.down ? 'They\'re down.' : 'Swing when the marker is in the green.';
   }
   /* a drink for you: the button, and the room blurring as you go */
   const meSt = stageOf(CONFIG, hub.S.me.buzz), serving2 = hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
-  $('meBtn').style.display = serving2 && renderer.pov() < 0.2 ? '' : 'none';
-  $('meBtn').innerHTML = 'Have one <small>' + money(CONFIG.me.cost) + (meSt === 'chatty' || meSt === 'loud' ? ' · good company' : meSt === 'sloppy' || meSt === 'done' ? ' · you are sloppy' : '') + '</small>';
+  $('meBtn').style.display = serving2 && !renderer.povShown() ? '' : 'none';
+  $('meBtn').innerHTML = 'Have one <small>' + money(CONFIG.me.cost) + (meSt === 'chatty' || meSt === 'loud' ? ' · good company' : meSt === 'sloppy' || meSt === 'done' ? ' · you\'re sloppy' : '') + '</small>';
   const blur = { fresh: 0, chatty: 0, loud: 0.8, sloppy: 2, done: 3.5 }[meSt];
   $('view').style.filter = blur ? 'blur(' + blur + 'px)' : '';
 
@@ -661,11 +813,11 @@ function drawHud() {
     const lk = snap.levelKey(lvPick, top ? lv : lv + 1, hub.S.layout.styles);
     card.dataset.pad = 'lv:' + lvPick; padPic(lk);
     $('padMore').innerHTML = '<div class="lvRow"><span><small>Now</small><b>Level ' + lv + '</b><i>' + tn.name + '</i><em>+' + pct(lv) + '%</em></span>'
-      + (top ? '<span class="nx"><small>Top</small><b>Legend</b><i>Nothing finer</i></span>' : '<u></u><span class="nx"><small>Next</small><b>Level ' + (lv + 1) + '</b><i>' + tx.name + '</i><em>+' + pct(lv + 1) + '%</em></span>') + '</div>'
+      + (top ? '<span class="nx"><small>Top</small><b>Legend</b><i>Doesn\'t get better</i></span>' : '<u></u><span class="nx"><small>Next</small><b>Level ' + (lv + 1) + '</b><i>' + tx.name + '</i><em>+' + pct(lv + 1) + '%</em></span>') + '</div>'
       + (block === 'chapter' ? checklist([{ ok: false, label: tx.name + ' opens in chapter ' + tx.chapter }]) : '');
     const stt = top ? 'done' : block ? 'lock' : cash >= cost ? 'buy' : 'cant';
     $('padPrice').outerHTML = '<em id="padPrice" class="price ' + stt + '">' + (stt === 'lock' ? SVG_LOCK : '') + '<span>' + (top ? 'Level ' + lv : money(cost)) + '</span></em>';
-    const b = $('buyBtn'); b.textContent = top ? 'As good as it gets' : block ? 'Not yet' : cash >= cost ? 'Upgrade for ' + money(cost) : 'Need ' + money(cost) + '. You have ' + money(cash) + '.';
+    const b = $('buyBtn'); b.textContent = top ? 'Maxed out' : block ? 'Not yet' : cash >= cost ? 'Upgrade for ' + money(cost) : 'Need ' + money(cost) + '. You have ' + money(cash) + '.';
     b.disabled = top || !!block || cash < cost; b.dataset.id = ''; b.dataset.lv = lvPick;
     card.classList.add('on');
   } else if (pad) {
@@ -682,10 +834,9 @@ function drawHud() {
     card.classList.add('on');
   } else card.classList.remove('on');
   const carded = card.classList.contains('on'); if (carded !== cardWas) { cardWas = carded; document.body.classList.toggle('carded', carded); fitHud(); }
-  /* after hours the two buttons ride above the card. The goal line sits under it, so the card's own height less that gap. */
-  /* on a wide screen they already sit either side of it */
-  const beside = innerWidth - card.offsetWidth > 400;
-  const up = hub.S.phase === 'after' && card.classList.contains('on') && !beside ? Math.max(0, Math.min(card.offsetHeight - 44, innerHeight - 220)) : 0;
+  /* after hours Open tomorrow rides above the card */
+  /* on a sideways phone the card is docked on the right and the button steps out of the way */
+  const up = after && carded && innerHeight > 520 ? Math.max(0, Math.min(card.offsetHeight + 8, innerHeight - 270)) : 0;
   if (up !== cardUp) { cardUp = up; document.body.style.setProperty('--cardUp', up + 'px'); }
 }
 let cardUp = 0, cardWas = false;
@@ -703,7 +854,7 @@ function showResults() {
   $('resEb').textContent = dayName(CONFIG, r.no) + ' · Night ' + r.no + (r.event ? ' · ' + CONFIG.events[r.event].name : '');
   $('resTitle').textContent = r.goalMet ? 'Goal met' : 'Goal missed';
   $('results').classList.toggle('won', !!r.goalMet);
-  $('resLine').textContent = r.goalMet ? 'You earned the ' + money(r.bonus) + ' bonus.' : 'Short by ' + money(r.goal - r.take) + '. Tomorrow is another night.';
+  $('resLine').textContent = r.goalMet ? 'You got the ' + money(r.bonus) + ' bonus.' : 'You were ' + money(r.goal - r.take) + ' short. You\'ll get it tomorrow.';
   /* the take against the goal, and the stars the guests gave */
   const full = Math.floor(r.stars), half = r.stars - full >= 0.5;
   $('resHero').innerHTML = '<div class="hero"><div class="big"><small>Tonight\'s take</small><b>' + money(r.take) + '</b>' +
@@ -717,8 +868,8 @@ function showResults() {
   ];
   const more = [
     ...(r.rivalPull ? [[CONFIG.rival.name + ' kept', Math.round(r.rivalPull * 100) + '% of your crowd']] : []), ...(r.food ? [['Plates of food', r.food]] : []),
-    ...(r.kicked ? [['Trouble walked out', r.kicked]] : []), ...(r.brawls ? [['Brawls', r.brawls]] : []),
-    ...(r.fightsWon || r.fightsLost ? [['Fights won and lost', r.fightsWon + ' and ' + r.fightsLost]] : []), ...(r.myDrinks ? [['Your own drinks', r.myDrinks]] : []), ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned],
+    ...(r.kicked ? [['Troublemakers kicked out', r.kicked]] : []), ...(r.brawls ? [['Brawls', r.brawls]] : []),
+    ...(r.fightsWon || r.fightsLost ? [['Fights won and lost', r.fightsWon + ' and ' + r.fightsLost]] : []), ...(r.myDrinks ? [['Drinks you had', r.myDrinks]] : []), ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned],
   ];
   /* CHEERS: the goal and the night's two asks */
   const lines = [{ text: 'Hit ' + money(r.goal), ok: r.goalMet }, ...r.asks];
@@ -726,19 +877,21 @@ function showResults() {
   const cl = chapLive(), nx = nextChapter(CONFIG, hub.S.chap);
   $('resCheers').innerHTML = '<h4>' + r.cheers + (r.cheers === 1 ? ' cheer' : ' cheers') + ' tonight</h4>' + checklist(lines.map(l => ({ label: l.text, ok: l.ok }))) +
     '<small>' + chapterLabel(CONFIG, hub.S.chap) + '. ' + cl.cheers + ' of ' + nx.unlock.cheers + ' cheers. ' + cl.nights + ' of ' + nx.unlock.nightsIn + ' nights.</small>';
-  /* the queue you lost: guests the pub had no seat for */
-  const lost = $('resLost'); lost.hidden = !r.turned;
-  if (r.turned) lost.textContent = r.turned + (r.turned === 1 ? ' guest' : ' guests') + ' walked on. No seat for them.';
+  /* the queue you lost: guests the pub had no seat for. And the price they grumbled about most, if they did (book.js) */
+  const lost = $('resLost'), dear = bookIn ? bookIn.worst() : ''; lost.hidden = !r.turned && !dear;
+  lost.textContent = (r.turned ? r.turned + (r.turned === 1 ? ' guest' : ' guests') + ' left. You had no free seats.' + (dear && '\n') : '') + dear;
   $('resCheers').insertAdjacentHTML('beforeend', '<button id="resChap"><span>See what ' + (nx.season ? nx.name : 'Chapter ' + nx.n) + ' needs</span><b>›</b></button>');
   $('resChap').addEventListener('click', showChap);
   $('resRows').innerHTML = rows.map(([k, v]) => '<span>' + k + '</span><b>' + v + '</b>').join('');
   $('resMoreRows').innerHTML = more.map(([k, v]) => '<span>' + k + '</span><b>' + v + '</b>').join('');
   /* who played, what they cost and what they brought in */
-  const sh = r.show, shown = sh ? '<div class="feat gigCard"><i class="fi">♪</i><div><b>' + CONFIG.acts.who[sh.id].name + ' played</b><span>' + (sh.house ? 'Paid ' + money(sh.wage) : 'Booked for ' + money(CONFIG.events[sh.id].cost)) + '. The room tipped ' + money(sh.tips) + ' more for it.' + (sh.photo ? ' ' + sh.n + ' nights in, and their photo is on the wall.' : '') + '</span></div></div>' : '';
+  const sh = r.show, shown = sh ? '<div class="feat gigCard"><i class="fi">♪</i><div><b>' + CONFIG.acts.who[sh.id].name + ' played</b><span>' + (sh.house ? 'Paid ' + money(sh.wage) : 'Booked for ' + money(CONFIG.events[sh.id].cost)) + '. Guests tipped ' + money(sh.tips) + ' more.' + (sh.photo ? ' ' + sh.n + ' nights in, and their photo is on the wall.' : '') + '</span></div></div>' : '';
   $('resFeats').innerHTML = shown + (r.feats || []).map(id => {
     const f = CONFIG.feats[id];
     return '<div class="feat"><i class="fi">★</i><div><b>' + f.name + '</b><span>' + f.text + ' Unlocked: ' + unlockOf(id) + '.</span></div></div>';
   }).join('');
+  /* LAUNCH NIGHT: the four critics' cards, under the take */
+  { const was = $('resCards'); if (was) was.remove(); const box = r.lab && labp && labp.cards(r); if (box) $('resHero').after(box); }
   $('results').scrollTop = 0; $('resMore').open = false;
   $('results').classList.add('on');
   /* THE CARD COUNTS UP: the take, then the stars, the tiles, the cheers and the money, a line at a time. A tap shows
@@ -751,6 +904,10 @@ function showResults() {
   at = 950;
   R.querySelectorAll('.hero .stars i').forEach((st, k) => { if (st.className) { steps.push([st, at, (quick) => { if (!quick) sound.tick(); }]); at += 110; } });
   at += 120;
+  if ($('resCards')) for (const b of $('resCards').querySelectorAll('h4,.wg,.four button,.sum')) {
+    const rung = +b.dataset.rung, card = b.tagName === 'BUTTON';
+    steps.push([b, at, rung || card ? (quick) => { if (card) b.classList.add('up'); if (quick) return; if (rung) { sound.goal(); if (rung === 4) { sound.cheer(); const q = b.getBoundingClientRect(); sparkle(document.body, q.left + q.width / 2, q.top + 70, 26, 170); } } else sound.ding(); } : null]); at += rung === 4 ? 1500 : rung ? 900 : card ? 620 : 230;
+  }
   for (const t of $('resTiles').children) { steps.push([t, at, null]); at += 70; }
   for (const el of [$('resLost'), ...$('resFeats').children, ...$('resMet').children]) if (el && !el.hidden) { steps.push([el, at, null]); at += 120; }
   steps.push([$('resCheers').querySelector('h4'), at, null]); at += 140;
@@ -782,7 +939,7 @@ const coasterName = (c) => c.kind === 'drink' ? CONFIG.drinks[c.of].name : c.kin
 function paintMet(r) {
   const rows = (r.met || []).filter(m => m.now > m.was).map(m => {
     const h0 = heartsOf(CONFIG, m.was), h1 = heartsOf(CONFIG, m.now), up = h1 > h0, left = toNextHeart(CONFIG, m.now);
-    return '<div class="metRow' + (up ? ' up' : '') + '"><span class="cPic">' + facePic(m.id) + '</span><span><b>' + REGS.list[m.id].name + '</b><small>' + (up ? gives(m.id, h1) : left && left <= visitMax(CONFIG) ? 'One good night from a new heart.' : 'Had a good night.') + '</small></span>' + hearts5(h1) + '</div>';
+    return '<div class="metRow' + (up ? ' up' : '') + '"><span class="cPic">' + facePic(m.id) + '</span><span><b>' + REGS.list[m.id].name + '</b><small>' + (up ? gives(m.id, h1) : left && left <= visitMax(CONFIG) ? 'One good night away from a new heart.' : 'Had a good night.') + '</small></span>' + hearts5(h1) + '</div>';
   });
   const won = r.coasters || [];
   $('resMet').innerHTML = (rows.length ? '<h4>Your regulars</h4>' : '') + rows.join('') +
@@ -793,11 +950,11 @@ const WX_IC = { clear: '<svg viewBox="0 0 24 24"><path d="M15.5 3.500a8.700 8.70
 const WX_TOM = { clear: 'A clear night', rain: 'Rain', snow: 'Snow' };
 function paintTomorrow() {
   const T = tomorrowOf(CONFIG, hub.bar, hub.S), el = $('resTom'), ev = T.big && CONFIG.events[T.big];
-  const note = (d) => d.near ? 'Close to heart\u00a0' + d.near : d.hearts >= REGS.hearts.length ? 'An old friend' : hub.S.regs[d.id] ? 'Due in' : 'A new face';
+  const note = (d) => d.near ? 'Close to heart\u00a0' + d.near : d.hearts >= REGS.hearts.length ? 'An old friend' : hub.S.regs[d.id] ? 'Coming in' : 'A new face';
   el.innerHTML = '<div class="tomTop"><i>' + WX_IC[T.weather] + '</i><span><small>Tomorrow</small><b>' + T.day + '</b></span></div>' +
     '<div class="tomTags"><i>' + T.crowd + '</i><i>' + WX_TOM[T.weather] + '</i>' + (T.rent ? '<i>Rent is due</i>' : '') + '</div>' +
     (ev ? '<div class="tomBig">' + coasterArt(CONFIG, { kind: 'night', of: T.big }) + '<span><b>' + ev.name + '</b><small>' + ev.blurb + '</small></span></div>'
-      : T.short ? '<div class="tomBig short">' + coasterArt(CONFIG, { kind: 'night', of: T.short.id }) + '<span><b>' + T.short.name + ' could be tomorrow</b><small>It still needs ' + T.short.needs.map(n => n.charAt(0).toLowerCase() + n.slice(1)).join(', ') + '.</small></span></div>'
+      : T.short ? '<div class="tomBig short">' + coasterArt(CONFIG, { kind: 'night', of: T.short.id }) + '<span><b>' + T.short.name + ' could be tomorrow</b><small>You still need ' + T.short.needs.map(n => n.charAt(0).toLowerCase() + n.slice(1)).join(', ') + '.</small></span></div>'
       : T.book.length ? '<div class="tomBook">You can book ' + T.book.filter(id => !hub.S.act || hub.S.act.id !== id).map(id => CONFIG.events[id].name).join(', ').replace(/, ([^,]*)$/, ' or $1') + ' in the shop.</div>' : '') +
     (T.due.length ? '<div class="tomDue">' + T.due.map(d => '<div class="due' + (d.near ? ' near' : '') + '"><span class="cPic">' + facePic(d.id, hub.S.no + 1) + '</span><b>' + d.name + '</b>' + hearts5(d.hearts) + '<small>' + (d.friend ? 'With a friend' : note(d)) + '</small></div>').join('') + '</div>' : '') +
     '<button id="resBook" class="lnk"><span>See all your regulars</span><b>›</b></button>';
@@ -816,7 +973,8 @@ function showBook(pg, from) {
 function hideBook() { $('book').classList.remove('on'); $('scrim').classList.remove('on'); hub.paused = false; }
 /* what is on its pages is its own file (book.js), asked for with the Staff page a little after the pub is up */
 let bookIn = null, bookComing = null;
-const loadBook = () => (bookComing = bookComing || late('./book.js?v=23').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive }); if ($('book').classList.contains('on')) paintBook(); }));
+const loadBook = () => (bookComing = bookComing || late('./book.js?v=58').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive,
+  key: () => '.' + hub.bar.seed, idOf: (n) => drinkByName[n], clear: (p) => (renderer.project(p.x + 0.3, p.y, 3.0, pt), !offScreen(pt)), say: (p, t) => floatAt(p.x + 0.3, p.y, 3.0, t, 'say', p.id) }); if ($('book').classList.contains('on')) paintBook(); }));
 function paintBook() { if (bookIn) bookIn.paint(); else loadBook(); }
 $('bookTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-bk]'); if (b) { bookPage = b.dataset.bk; paintBook(); $('book').scrollTop = 0; } });
 $('bookList').addEventListener('click', (e) => { const b = e.target.closest('[data-co]'); if (!b) return; for (const x of $('bookList').querySelectorAll('.co.sel')) x.classList.remove('sel'); b.classList.add('sel'); $('coSay').textContent = bookIn.how(coasterOf(b.dataset.co)); });
@@ -834,13 +992,14 @@ function impact(ms, px) {
 }
 /* the shop's rows come in one after another when it opens or a tab is picked, and not on every redraw after a buy */
 { const fresh = () => { const l = $('decoList'); l.classList.remove('fresh'); void l.offsetWidth; l.classList.add('fresh'); clearTimeout(fresh.t); fresh.t = setTimeout(() => l.classList.remove('fresh'), 600); };
-  for (const id of ['decoBtn', 'decoTabs', 'decoSub']) { const el = $(id); if (el) el.addEventListener('click', () => requestAnimationFrame(fresh)); } }
+  for (const id of ['decoTabs', 'decoSub']) { const el = $(id); if (el) el.addEventListener('click', () => requestAnimationFrame(fresh)); } }
 $('lockBtn').addEventListener('click', () => { if (resSkip) resSkip(); command(hub.S, 'lockup'); $('results').classList.remove('on'); veil($('veil'), 600); });
 $('buyBtn').addEventListener('click', () => { const id = $('buyBtn').dataset.id, lv = $('buyBtn').dataset.lv; if (lv) { command(hub.S, 'level', lv); lvHold = pieceLevel(hub.S.layout, lv); lvQuiet = performance.now() + 4000; $('padCard').classList.remove('on'); /* the card gets out of the way: the upgrade is watched in the room */ } else if (id) command(hub.S, 'buy', id); });
 $('goalText').addEventListener('click', () => {
   if (hub.S.phase !== 'after' || deco.open || !$('goalText').classList.contains('go')) return;
   const st = nextStep(hub.S, CONFIG);
-  if (st.act === 'pad') deco.pick('up', st.id); else if (st.act === 'level') deco.pick('lv', st.id); else deco.show(st.tab || null);
+  const at = { pad: ['up', 'build'], level: ['lv', 'levels'], expand: ['expand'], glasses: ['glass'], place: ['item'], hang: ['item'], hire: ['find'] }[st.act] || [];
+  deco.show(st.tab || at[1] || null, at[0] && '[data-' + at[0] + '="' + st.id + '"]');
 });
 $('padBack').addEventListener('click', () => { const t = lvPick ? 'levels' : 'build'; lvPick = null; shopPick = null; $('padCard').classList.remove('on'); deco.show(t); });
 $('endNight').addEventListener('click', () => { deco.close(); command(hub.S, 'end'); });
@@ -850,7 +1009,8 @@ $('fightBtn').addEventListener('click', () => command(hub.S, 'resolve', 'fight')
 $('fightSwing').addEventListener('pointerdown', (e) => { e.preventDefault(); command(hub.S, 'swing'); });
 $('walkBtn').addEventListener('click', () => command(hub.S, 'finish', 'walk'));
 $('keepBtn').addEventListener('click', () => command(hub.S, 'finish', 'keep'));
-$('meBtn').addEventListener('click', (e) => { e.stopPropagation(); command(hub.S, 'drink'); });
+$('meBtn').addEventListener('click', (e) => { e.stopPropagation(); tillT = performance.now(); command(hub.S, 'drink'); });
+$('askQ').addEventListener('click', (e) => { e.stopPropagation(); asking = asking ? 0 : performance.now() + ASK_S * 1000; });
 $('dumpBtn').addEventListener('click', (e) => { e.stopPropagation(); command(hub.S, 'dump'); });
 /* the chapter's tally with tonight counted, once the night is over */
 function chapLive() {
@@ -888,7 +1048,7 @@ function fxChips(c) {
   if (T.tips) out.push('<i class="' + (T.tips > 1 ? 'up' : 'down') + '">' + (T.tips > 1 ? 'Better' : 'Worse') + ' tips tomorrow</i>');
   if (T.patience) out.push('<i class="' + (T.patience > 1 ? 'up' : 'down') + '">' + (T.patience > 1 ? 'More' : 'Less') + ' patience tomorrow</i>');
   if (T.goal) out.push('<i>' + (T.goal > 1 ? 'Higher' : 'Lower') + ' goal tomorrow</i>');
-  if (c.later) out.push('<i>This comes back</i>');
+  if (c.later) out.push('<i>Comes back later</i>');
   if (c.rentUp) out.push('<i class="down">Rent +' + money(c.rentUp) + ' a week</i>');
   if (c.rival) out.push('<i class="' + (c.rival < 0 ? 'up' : 'down') + '">' + CONFIG.rival.name + (c.rival < 0 ? ' loses ground' : ' gains ground') + '</i>');
   if (c.late) out.push('<i class="down">A late fee</i>');
@@ -1111,9 +1271,9 @@ soundBtn.addEventListener('click', () => { sound.setMuted(!sound.muted); soundLa
 $('howBtn').addEventListener('click', () => { $('menu').classList.remove('on'); const h = $('how'); h.hidden = false; requestAnimationFrame(() => h.classList.add('on')); });
 $('howClose').addEventListener('click', () => { $('how').classList.remove('on'); $('how').hidden = true; $('scrim').classList.remove('on'); hub.paused = false; });
 $('resetBtn').addEventListener('click', async () => {
-  if (!confirm('Start over from night one? Your pub and cash go back to the start.')) return;
+  if (!confirm('Start over from night one? You\'ll lose your pub and your cash.')) return;
   const b = await hub.store.reset();
-  if (!b) { paintAcct('Could not reach your account. Try again in a minute.'); return; }
+  if (!b) { paintAcct('Couldn\'t reach your account. Try again in a minute.'); return; }
   hub.bar = b; begin(); hub.paused = false; closeCards(); paintAcct();
   /* starting over is a first night again: from the home screen, the opening plays on Play */
   if (hub.homeOn) { try { localStorage.removeItem(SEEN_KEY); } catch (_) {} paintHome(); } else { hub.movieShown++; startMovie(); }
@@ -1139,16 +1299,29 @@ function itemCard(label, sub, price, attrs, disabled, pic) {
   const st = priceState(price, disabled);
   return '<button class="item card2 ' + st + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '><i class="pic">' + (pic || '') + '</i><span><b>' + label + '</b><small>' + sub + '</small></span>' + pricePill(price, st) + '</button>';
 }
+/* THE HOUSE DRINK (`layout.board.own`): the page calls it by the name you gave it, everywhere the drink is named. CONFIG is this page's own copy, and no
+   rule reads a name, so the server needs none of this */
+let christened = null;
+function christen() {
+  if (christened) { Object.assign(CONFIG.drinks[christened.d], christened.was); christened = null; }
+  const o = hub.S && hub.S.layout.board.own, D = o && CONFIG.drinks[o.d]; if (!D) return;
+  christened = { d: o.d, was: { name: D.name, short: D.short } }; D.name = o.n; D.short = undefined;
+}
+/* ORIGINALS (labpage.js): the drinks the pub makes up. Here before the first look inside for a pub that has one, and with the shop for the rest */
+let labp = null, labpComing = null;
+const loadLab = () => (labpComing = labpComing || hub.needLab({ lab: 1 }).then(() => late('./labpage.js?v=12')).then((M) => { labp = M.createLabpage({ get S() { return hub.S; }, $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint: hub.tint, over, an, KIND_WORD, calm: isCalm, render: () => deco.render(), named: () => { hub.showOwn(hub.ctx.cfg.base && hub.ctx.cfg.drinks); christen(); nameDrinks(); },
+  banner, clear: () => !hub.paused && !rest && !(vis && /in|talk|say/.test(vis.phase)) && !deco.open && !document.querySelector('#results.on,#restCard.on,#chapCard.on,#scrim.on'), closeShop: () => deco.close(), openShop: () => { if (hub.S.phase === 'after') deco.show('originals'); }, jarAt() { const [x, y] = renderer.jarAt; renderer.project(x, y, 1.1, jarPt); jarPt.x = Math.max(24, Math.min(innerWidth - 24, jarPt.x)); jarPt.y = Math.max(80, Math.min(innerHeight - 40, jarPt.y)); return jarPt; } }); if (deco.open) deco.render(); }));
+const jarPt = { x: 0, y: 0 };
 const deco = (() => {
   const el = $('deco'), list = $('decoList'), tabs = $('decoTabs'), slotsEl = $('slots');
   let sel = null;   // the piece whose own page is open: { id, uid, fin }. No uid: one to buy, or to bring back
-  let open = false, tab = 'build', mode = null, line = 'tap0', findFor = null, letGo = null;   // mode: { kind: 'place', id, gx, gy, rot, uid? } or { kind: 'hang', id, uid? }
+  let open = false, tab = 'build', mode = null, findFor = null, letGo = null;   // mode: { kind: 'place', id, gx, gy, rot, uid? } or { kind: 'hang', id, uid? }
   /* THE SHOP (the owner, 2026-12-10: "The pads on the floor are hard to press accurately and hard to read. We need a new
-     way of doing this"). Everything bought after hours is a row in one list with five tabs. A tab with more than one page
-     shows them as chips under the tabs. An upgrade or a level is picked from its row: the shop steps aside, the camera goes
+     way of doing this"). Everything bought after hours is a row in one list with five tabs, which stand at the bottom of the screen
+     after close (2026-12-25: "the 5 tabs should be at the bottom of the screen"). A tab with more than one page shows them as chips. An upgrade or a level is picked from its row: the shop steps aside, the camera goes
      to the spot, and the card there buys it. */
-  const TABS = [['build', 'Build', ['build']], ['levels', 'Levels', ['levels']], ['furnish', 'Furnish', ['seats', 'floor', 'back', 'wall', 'look']], ['staff', 'Staff', ['staff']], ['menu', 'Menu', ['menu', 'events']]];
-  const PAGE = { seats: 'Seats', floor: 'Decor', back: 'Back wall', wall: 'Walls', look: 'Look', menu: 'Drinks', events: 'This week' };
+  const TABS = [['build', 'Build', ['build']], ['levels', 'Levels', ['levels']], ['furnish', 'Furnish', ['seats', 'floor', 'back', 'wall', 'look']], ['staff', 'Staff', ['staff']], ['menu', 'Menu', ['menu', 'originals', 'events']]];
+  const PAGE = { seats: 'Seats', floor: 'Decor', back: 'Back wall', wall: 'Walls', look: 'Look', menu: 'Drinks', originals: 'Originals', events: 'This week' };
   const groupOfTab = (t) => TABS.find(g => g[2].includes(t)) || TABS[0];
   const subs = $('decoSub');
   /* each tab has its icon and its own title over the list */
@@ -1165,14 +1338,24 @@ const deco = (() => {
     wall: TI('<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 16l5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="8.5" r="1.4"/>'),
     look: TI('<path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-.5 2-2 3-4 3s-3.5-1-4-3z"/>'),
   };
-  const TITLES = { build: 'Build', levels: 'Levels', staff: 'Your staff', events: 'This week', menu: 'The menu', seats: 'Seats', floor: 'Decor', back: 'The back wall', wall: 'Walls', look: 'The look' };
-  tabs.innerHTML = TABS.map(([k, n, pages]) => '<button data-top="' + k + '" data-tab="' + pages[0] + '">' + TAB_ICON[k] + '<span>' + n + '</span></button>').join('');
+  const TITLES = { build: 'Build', levels: 'Levels', staff: 'Your staff', events: 'This week', menu: 'Menu', originals: 'Originals', seats: 'Seats', floor: 'Decor', back: 'Back wall', wall: 'Walls', look: 'Style' };
+  tabs.innerHTML = TABS.map(([k, n, pages]) => '<button data-top="' + k + '" data-tab="' + pages[0] + '">' + TAB_ICON[k] + '<span>' + n + '</span><b></b></button>').join('');
   /* a tab opens on the page it was last left at */
   const lastPage = {};
-  const go = (t) => { if (tab !== t) list.scrollTop = 0; tab = t; lastPage[groupOfTab(t)[0]] = t; mode = null; sel = null; render(); };
-  tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (groupOfTab(tab)[0] !== b.dataset.top) go(lastPage[b.dataset.top] || b.dataset.tab); });
+  const go = (t) => { if (tab !== t) list.scrollTop = 0; if (groupOfTab(tab)[0] !== 'menu') dress(t); tab = t; lastPage[groupOfTab(t)[0]] = t; mode = null; sel = null; render(); };
+  /* a tap opens the sheet on that tab, or swaps what is in it. The open tab again closes it, or puts away a piece being placed */
+  tabs.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; const k = b.dataset.top, t = lastPage[k] || b.dataset.tab;
+    if (!open) api.show(t); else if (groupOfTab(tab)[0] !== k) go(t); else if (mode) { mode = null; render(); } else api.close();
+  });
+  const lit = () => { for (const b of tabs.children) { const on = open && b.dataset.top === groupOfTab(tab)[0]; b.classList.toggle('on', on); b.setAttribute('aria-expanded', on); } };
+  /* pulled down by its top it closes, where it is a sheet (it has a grab handle) and not a panel */
+  { let from = null, by = 0;
+    const drop = () => { if (from === null) return; from = null; el.style.transition = el.style.transform = ''; if (by > 70) api.close(); };
+    el.addEventListener('pointerdown', (e) => { if (!el.firstElementChild.offsetHeight || e.target.closest('button') || e.clientY - el.getBoundingClientRect().top > 70) return; from = e.clientY; by = 0; el.setPointerCapture(e.pointerId); el.style.transition = 'none'; });
+    el.addEventListener('pointermove', (e) => { if (from !== null) el.style.transform = 'translateY(' + (by = Math.max(0, e.clientY - from)) + 'px)'; });
+    el.addEventListener('pointerup', drop); el.addEventListener('pointercancel', drop); }
   subs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); });
-  $('decoBtn').addEventListener('click', () => api.show());
   /* picked from a row: the shop steps aside and the room shows the spot */
   function pick(kind, id) {
     api.close();
@@ -1192,7 +1375,7 @@ const deco = (() => {
   function vibeMeter() {
     const v = vibeProfile(CONFIG, hub.S.built, hub.S.layout);
     const nm = CONFIG.vibes.names[v.top].toLowerCase();
-    return '<div class="vibe"><p>Your pub reads as ' + an(nm).slice(0, -nm.length) + '<b>' + nm + '</b>. It draws ' + DRAWS[v.top] + '.</p>' +
+    return '<div class="vibe"><p>Your pub feels like ' + an(nm).slice(0, -nm.length) + '<b>' + nm + '</b>. It brings in ' + DRAWS[v.top] + '.</p>' +
       '<div class="vbar">' + Object.keys(CONFIG.vibes.names).map(t => '<i style="width:' + (v.share[t] * 100).toFixed(1) + '%;background:' + VCOL[t] + '"></i>').join('') + '</div>' +
       '<div class="vkey">' + Object.keys(CONFIG.vibes.names).map(t => '<span style="--c:' + VCOL[t] + '">' + VSHORT[t] + ' ' + Math.round(v.share[t] * 100) + '%</span>').join('') + '</div></div>';
   }
@@ -1201,24 +1384,28 @@ const deco = (() => {
      pub is up, or by whoever needs it first */
   const portrait = (look, opts, cls) => '<img class="snapImg ' + (cls || '') + '" alt="" data-snap="' + snap.personKey(look, opts) + '">';
   let staff = null, staffComing = null;
-  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=23').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
+  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=57').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
   /* YOU, and THE WARDROBE under it (wardrobe.js, the same one the home's Look panel has). Both are kept and put back each time the page is drawn, and your
      picture changes only once the new one is made, so nothing on the page goes blank when you put something on. */
   let rack = null, rackComing = null;
   const you = document.createElement('div'), youKey = () => snap.personKey(ME_LOOK, wearOpts(CONFIG, hub.S.layout.me));
-  you.className = 'youCard'; you.innerHTML = '<img class="snapImg youPic" alt=""><span><small>Behind the bar</small><b>You</b><small>Change what you wear. Guests see it.</small></span>';
+  you.className = 'youCard'; you.innerHTML = '<img class="snapImg youPic" alt=""><span><small>Behind the bar</small><b>You</b><small>Pick what to wear. Your guests will see it.</small></span>';
   const youPic = async () => { const k = youKey(), im = you.firstChild; if (im.dataset.snap === k) return; await snap.ready([k]); const u = snap.get(k); if (!u || k !== youKey()) return; const n = new Image(); n.src = u; await n.decode().catch(() => {}); im.src = u; im.dataset.snap = k; im.classList.add('on'); };
   const loadRack = () => (rackComing = rackComing || Promise.all([hub.loadWard().then((w) => { const b = w.box('shop', { pill: pricePill }); return b.show('tops').then(() => { rack = b; }); }), youPic()]).then(() => { if (open && tab === 'look') render(); }));
   /* ---------------- the pieces to furnish with. Each one's own page is piece.js, asked for with the Staff page */
   let pages = null, pagesComing = null;
-  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=23').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
+  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=57').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
+  /* ---------------- the menu. It is dressed for what the pub reads as each time it is come to */
+  let board = null, boardComing = null;
+  const loadMenu = () => (boardComing = boardComing || late('./menu.js?v=23').then((M) => { board = M.createMenu({ get S() { return hub.S; }, CONFIG, sheet: el, money, money2, drinkIcon, KIND_WORD, VIBE_WORD, VIBE_COL: VCOL, DRAWS, an, chapLive, slot: () => '.' + hub.bar.seed, tick: () => sound.tick(), calm: isCalm, render, named: christen, ours: () => labp, goOurs: () => go('originals'), real: (d) => christened && christened.d === d ? christened.was.name : CONFIG.drinks[d].name, build: (id) => { go('build'); const r = list.querySelector('[data-up="' + id + '"]'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('hit'); } } }); const now = open && groupOfTab(tab)[0] === 'menu'; board.dress(!now); if (now) render(); }));
+  const dress = (t) => { if (board && groupOfTab(t)[0] === 'menu') { board.dress(); list.scrollTop = 0; } };
   const lvPic = (d) => d.seats && !d.styles ? pieceLevel(hub.S.layout, 'tables') : 1;
   const itemPic = (id, fin, cls) => '<img class="snapImg' + (cls ? ' ' + cls : '') + '" alt="" data-snap="i:' + id + ':' + lvPic(CONFIG.items[id]) + (fin ? ':' + fin : '') + '">';
   const placed = (id) => hub.S.layout.items.filter(o => o.id === id);
   /* why it cannot be bought yet, or nothing */
   const lockOf = (id) => { const d = CONFIG.items[id]; return isAway(hub.S.layout, id) || itemUnlocked(hub.S, CONFIG, id) ? '' : d.unlock ? 'Locked. ' + CONFIG.feats[d.unlock].text : (d.chapter || 1) > hub.S.chapter ? 'Opens in Chapter ' + d.chapter + '.' : d.wait || 'Not yet.'; };
   /* what it does, in a few words. Every number in it is the game's own */
-  const doesOf = (id) => { const d = CONFIG.items[id]; return (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + (d.blurb ? d.blurb + ' ' : '') + (CONFIG.fun.spots[id] && !d.seats ? 'Guests take a drink to it. ' : CONFIG.games[id] ? 'Some stay for one more. ' : ''); };
+  const doesOf = (id) => { const d = CONFIG.items[id]; return (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + (d.blurb ? d.blurb + ' ' : '') + (CONFIG.fun.spots[id] && !d.seats ? 'Guests hang out here with a drink. ' : CONFIG.games[id] ? 'Some guests stay for one more. ' : ''); };
   function pieceCard(id) {
     const d = CONFIG.items[id], L = hub.S.layout, here = placed(id), full = d.max && here.length >= d.max, lock = here.length ? '' : lockOf(id), away = isAway(L, id);
     const fin = d.styles ? finishOf(d, here[0] || L.away.find(o => o.id === id)) : null, price = lock ? 'Locked' : full ? (d.styles ? 'Yours' : 'Placed') : away ? 'Yours' : d.cost ? money(d.cost) : 'Free';
@@ -1239,12 +1426,16 @@ const deco = (() => {
   const SURF = { floor: 'Floor', walls: 'Walls', bartop: 'Bar top', stools: 'Stools', neon: 'Neon', lamps: 'Lamps' };
   function render() {
     const grp = groupOfTab(tab);
-    for (const b of tabs.children) b.classList.toggle('on', b.dataset.top === grp[0]);
+    lit();
     subs.innerHTML = grp[2].length > 1 ? grp[2].map(t => '<button data-tab="' + t + '"' + (t === tab ? ' class="on"' : '') + '>' + PAGE[t] + '</button>').join('') : '';
     $('decoCash').textContent = money(cash());
     $('decoTitle').textContent = TITLES[tab] || 'Your pub';
     /* the vibe meter where what you pick changes it: the room, the menu and the look */
-    $('decoVibe').innerHTML = sel || tab === 'staff' || tab === 'events' || tab === 'levels' ? '' : vibeMeter();
+    $('decoVibe').innerHTML = sel || tab === 'staff' || tab === 'events' || tab === 'menu' || tab === 'originals' || tab === 'levels' ? '' : vibeMeter();
+    /* THE MENU is a thing of its own (menu.js): a chalkboard or a card in leather. This week is on the same board */
+    const onMenu = !!board && grp[0] === 'menu'; if (board) board.wear(onMenu); list.classList.toggle('wk', onMenu && (tab === 'events' || tab === 'originals'));
+    if (tab === 'originals' && labp) { list.classList.remove('grid'); if (list.firstChild !== labp.el || list.childNodes.length > 1) list.replaceChildren(labp.el); labp.render(); if (onMenu) board.letter(list); return; }
+    if (onMenu && tab === 'menu') { if (list.firstChild !== board.el || list.childNodes.length > 1) list.replaceChildren(board.el); board.render(); return; }
     list.classList.toggle('grid', !sel && /^(seats|floor|back|wall)$/.test(tab));
     const L = hub.S.layout, out = [];
     if (tab === 'build') {
@@ -1271,7 +1462,7 @@ const deco = (() => {
     } else if (tab === 'levels') {
       /* every piece you can upgrade (the owner, 2026-12-09: "upgrade everything in their bar"): its level, what it does, the price */
       const U = CONFIG.upgrade;
-      out.push('<p class="note">Each level makes the piece a little better, and you see it change in the room.</p>');
+      out.push('<p class="note">Every level makes it better. You\'ll see it change in the room.</p>');
       for (const id in U.pieces) {
         const d = U.pieces[id]; if (d.needs && !hub.S.built[d.needs]) continue;
         if (!lvAt(id)) continue;
@@ -1281,39 +1472,10 @@ const deco = (() => {
       }
     } else if (tab === 'staff') {
       if (staff) out.push(...staff.rows()); else { loadStaff(); out.push('<p class="note">One moment.</p>'); }
-    } else if (tab === 'menu') {
-      { const hp = CONFIG.happy, hon = !!hub.S.promo.happy, mins = (m) => { const t = CONFIG.night.openMin + m, h = Math.floor(t / 60) % 24; return ((h + 11) % 12 + 1) + (h >= 12 ? ' PM' : ' AM'); };
-        out.push(row('Happy hour', 'Tomorrow, ' + mins(hp.from) + ' to ' + mins(hp.to) + '. Drinks cost less. More walk in.', hon ? 'On' : 'Off', 'data-promo="' + (hon ? 0 : 1) + '"', false));
-        /* one on the house, from the daily gift: only there while you hold one */
-        const tr = hub.S.promo.treat, left = hub.S.gift.happy;
-        if (tr || left) out.push(row('Happy hour on the house', tr ? 'Tomorrow, ' + mins(hp.from) + ' to ' + mins(hp.to) + '. Drinks sell at full price. Tap to save it.' : 'You have ' + left + '. More walk in, and drinks sell at full price. For one night.', tr ? 'On' : 'Use', 'data-treat="' + (tr ? 0 : 1) + '"', false)); }
-      /* THE MENU: pick a line, then what it pours. Each drink says what it costs, who likes it and what it does to the vibe. */
-      const m = menuOf(CONFIG, hub.S.layout), LN = { tap0: 'Tap 1', tap1: 'Tap 2', tap2: 'Tap 3', shot: 'Shots', mix0: 'Rail 1', mix1: 'Rail 2', wine0: 'Wine 1', wine1: 'Wine 2', rocks0: 'Shelf 1', rocks1: 'Shelf 2', ck0: 'Cocktail 1', ck1: 'Cocktail 2' };
-      /* what you pour is what you are (the owner, 2026-12-03): what each kind of drink brings */
-      /* TONIGHT'S PRICES (the owner, 2026-12-10: one setting each for beer, mixed drinks and food). Three buttons a
-         group. The line under the name is one real drink at that price, and what the setting does. */
-      out.push('<h4>Prices for tomorrow</h4>');
-      const PR = CONFIG.prices, onNow = onMenu(CONFIG, hub.S.built, hub.S.layout);
-      for (const g of priceGroupsOpen(CONFIG, hub.S.built, hub.S.layout)) {
-        const cur = hub.S.prices[g] || 'fair', L = PR.levels[cur];
-        const eg = g === 'food' ? 'wings' : onNow.find(d => priceGroup(CONFIG, d) === g), D = CONFIG.drinks[eg];
-        out.push('<div class="prow"><span class="pt"><b>' + PR.groups[g].name + '</b><small>' + D.name + ' ' + money(Math.round(D.price * L.price)) + '. ' + L.blurb + '</small></span><span class="seg">' +
-          Object.keys(PR.levels).map(k => '<button class="sg' + (k === cur ? ' on' : '') + '" data-price="' + g + ':' + k + '" aria-pressed="' + (k === cur) + '">' + PR.levels[k].name + '</button>').join('') + '</span></div>');
-      }
-      out.push('<h4>What each line pours</h4>');
-      out.push('<p class="note">What you pour decides who walks in. Beer brings a pub or sports crowd. Wine brings the wine crowd. Cocktails bring the cocktail crowd.</p>');
-      const info = unlockInfo(CONFIG, hub.S.no, hub.S.built, hub.S.hires, hub.S.layout, hub.S.chapter, chapLive(), hub.S.flags);
-      out.push('<div class="lines">' + Object.keys(LN).map(k => '<button class="ln' + (k === line ? ' on' : '') + (lineOpen(CONFIG, hub.S.built, k) ? '' : ' shut') + '" data-line="' + k + '"><b>' + LN[k] + '</b><small>' + (lineOpen(CONFIG, hub.S.built, k) ? CONFIG.drinks[m[k]].name : 'Needs the ' + CONFIG.economy.upgrades[CONFIG.menu.needs[k]].name.toLowerCase()) + '</small></button>').join('') + '</div>');
-      const kind = CONFIG.menu.lines[line], open_ = lineOpen(CONFIG, hub.S.built, line), stocked = hub.S.layout.stocked || [];
-      for (const d in CONFIG.drinks) {
-        const D = CONFIG.drinks[d]; if (D.line !== kind) continue;
-        const elsewhere = Object.keys(m).find(k => k !== line && m[k] === d && lineOpen(CONFIG, hub.S.built, k));
-        const list = needsOf(CONFIG, D.unlock, info), short = list.some(n => !n.ok), cur = m[line] === d;
-        const fresh = !!D.intro && !stocked.includes(d);
-        const likes = D.likes ? Object.keys(D.likes).filter(k => D.likes[k] > 1).map(k => KIND_WORD[k]).join(', ') : '';
-        const sub = money(Math.round(D.price * PR.levels[hub.S.prices[priceGroup(CONFIG, d)] || 'fair'].price)) + ' a pour. Stock ' + money2(D.cost) + '.' + (likes ? ' Liked by ' + likes + '.' : '') + (D.tags ? ' ' + tagLine(D.tags) : '') + (elsewhere ? ' On ' + LN[elsewhere] + '.' : '') + (short ? checklist(list) : '');
-        out.push(row(D.name, sub, cur ? 'On' : short ? 'Locked' : fresh ? money(D.intro) : 'Free', 'data-menu="' + line + ':' + d + '"', cur || short || !!elsewhere || !open_ || (fresh && cash() < D.intro), drinkIcon(d)));
-      }
+    } else if (tab === 'menu' && !board) {
+      loadMenu(); out.push('<p class="note">One moment.</p>');
+    } else if (tab === 'originals') {
+      loadLab(); out.push('<p class="note">One moment.</p>');
     } else if (tab === 'events') {
       /* TOMORROW: the day, a big night if one is coming, and the events you can book */
       const tm = hub.S.no + 1, info = unlockInfo(CONFIG, hub.S.no, hub.S.built, hub.S.hires, hub.S.layout, hub.S.chapter, chapLive()), big = hub.S.nextBig || bigNightOn(CONFIG, info, tm);
@@ -1327,10 +1489,10 @@ const deco = (() => {
       out.push('<div class="weekline">Rent is ' + money(rentNow) + ', every ' + CONFIG.week.days[CONFIG.rent.day] + '. ' + (dueIn === 0 ? 'Due tomorrow night.' : 'Due in ' + (dueIn + 1) + ' nights.') + '</div>');
       if (hub.bar.flags.rivalOpen || hub.S.flags.rivalOpen) {
         const rv = hub.bar.rival, mine = hub.S.result ? hub.S.result.rep : hub.bar.rep;
-        out.push('<div class="weekline">' + CONFIG.rival.name + ' is across the street. Their rep ' + rv.rep.toFixed(1) + ', yours ' + mine.toFixed(1) + '. They keep ' + Math.round(rv.pull * 100) + '% of your crowd. ' + (mine >= rv.rep ? 'You are winning people back.' : 'They are winning.') + '</div>');
+        out.push('<div class="weekline">' + CONFIG.rival.name + ' is across the street. Their rep is ' + rv.rep.toFixed(1) + '. Yours is ' + mine.toFixed(1) + '. They take ' + Math.round(rv.pull * 100) + '% of your crowd. ' + (mine >= rv.rep ? 'You\'re winning people back.' : 'They\'re winning.') + '</div>');
       }
       out.push('<h4>Tomorrow is ' + dayName(CONFIG, tm) + '</h4>');
-      { const due = dueOn(CONFIG, tm, hub.S.regs); if (due.length) out.push('<div class="weekline">Due in: ' + due.map(d => REGS.list[d.id].name + (d.friend ? ' and a friend' : '')).join(', ') + '.</div>'); }
+      { const due = dueOn(CONFIG, tm, hub.S.regs); if (due.length) out.push('<div class="weekline">Coming in: ' + due.map(d => REGS.list[d.id].name + (d.friend ? ' and a friend' : '')).join(', ') + '.</div>'); }
       { const off = actOff(CONFIG, hub.S.act, hub.S.layout, dayOf(tm), big || hub.S.booking), who = hub.S.act && CONFIG.acts.who[hub.S.act.id], w = who && who.name; if (hub.S.act && !off) out.push('<div class="weekline">' + w + (who.many ? ' play' : ' plays') + ' tomorrow. ' + money(hub.S.act.wage) + ' for the night.</div>'); else if (off === 'event') out.push('<div class="weekline">' + w + (who.many ? ' have' : ' has') + ' the night off, unpaid.</div>'); }
       if (big) out.push(row(CONFIG.events[big].name, 'A big night. ' + CONFIG.events[big].blurb, 'Coming', '', true));
       for (const e of eventsFor(CONFIG, info, tm)) {
@@ -1378,6 +1540,7 @@ const deco = (() => {
       }
     }
     list.innerHTML = out.join('');
+    if (onMenu) board.letter(list);
     if ($('rackAt')) { $('rackAt').replaceWith(you, rack.el); rack.refresh(); youPic(); }
     snap.fill(list);
     /* A NAME: the pub's or the dog's. One we will not put up (sim.js `nameOk`, which the server asks too) says so, and the field stays as it is */
@@ -1391,13 +1554,10 @@ const deco = (() => {
   }
   list.addEventListener('click', (e) => {
     const gg = e.target.closest('button.gig'); if (gg) { const d = +gg.dataset.gig; if (gg.dataset.door) command(hub.S, 'door', d, hub.S.door.includes(d) ? 0 : 1); else command(hub.S, 'act', 'days', d, hub.S.act && hub.S.act.days.includes(d) ? 0 : 1); later(); return; }
-    const lb = e.target.closest('button.ln'); if (lb) { line = lb.dataset.line; render(); return; }
-    const sg = e.target.closest('button.sg'); if (sg) { const [g, k] = sg.dataset.price.split(':'); command(hub.S, 'price', g, k); later(); return; }
     const b = e.target.closest('button.item'); if (!b || b.getAttribute('aria-disabled')) return;
     if (b.dataset.up) pick('up', b.dataset.up);
     else if (b.dataset.lv) pick('lv', b.dataset.lv);
     else if (b.dataset.expand) { command(hub.S, 'expand', b.dataset.expand); later(); }
-    else if (b.dataset.menu) { const [ln, d] = b.dataset.menu.split(':'); command(hub.S, 'menu', ln, d); later(); }
     else if (b.dataset.find) { findFor = findFor === b.dataset.find ? null : b.dataset.find; render(); }
     else if (b.dataset.ad) { const [r, ad] = b.dataset.ad.split(':'); if (r === 'act') command(hub.S, 'act', 'ad', ad); else command(hub.S, 'advertise', r, ad); findFor = null; later(); banner('Ad posted. The agent comes tomorrow.', 2400); }
     else if (b.dataset.see) { staff.hire.show(b.dataset.see, 0); }
@@ -1405,8 +1565,6 @@ const deco = (() => {
     else if (b.dataset.fire) { if (letGo === b.dataset.fire) { command(hub.S, 'fire', letGo); letGo = null; later(); } else { letGo = b.dataset.fire; render(); } }
     else if (b.dataset.glass) { command(hub.S, 'glasses', b.dataset.glass); later(); }
     else if (b.dataset.train) { command(hub.S, 'train', b.dataset.train); later(); }
-    else if (b.dataset.treat != null) { command(hub.S, 'promo', 'treat', +b.dataset.treat); later(); }
-    else if (b.dataset.promo != null) { command(hub.S, 'promo', 'happy', +b.dataset.promo); later(); }
     else if (b.dataset.book != null) { if (b.dataset.book) command(hub.S, 'book', b.dataset.book); else command(hub.S, 'unbook'); later(); }
     else if (b.dataset.style) { const [k, id] = b.dataset.style.split(':'); command(hub.S, 'style', k, id); later(); }
     else if (b.dataset.wear) { const [k, id] = b.dataset.wear.split(':'); command(hub.S, 'wear', k, id); later(); }
@@ -1447,7 +1605,7 @@ const deco = (() => {
     } else if (m.kind === 'stand') {
       /* a big piece: the spots it can take. What stands in one goes in the back room, or takes this one's place */
       const spots = map.spots.filter(s => !canSpot(map, CONFIG, m.id, s.id)), from = m.uid && hub.S.layout.items.find(o => o.uid === m.uid);
-      $('placeText').textContent = m.uid ? 'Tap where it should stand.' : spots.some(s => hub.S.layout.items.some(o => o.spot === s.id)) ? 'Tap a spot. What is there now goes in the back room, and stays yours.' : spots.length > 1 ? 'Tap a spot.' : !hub.S.layout.wide && d.spot === 'back' && hub.S.built.jukebox ? 'Tap the spot. The jukebox moves along.' : 'Tap the spot.';
+      $('placeText').textContent = m.uid ? 'Tap where you want it.' : spots.some(s => hub.S.layout.items.some(o => o.spot === s.id)) ? 'Tap a spot. What\'s there now goes to the back room. It\'s still yours.' : spots.length > 1 ? 'Tap a spot.' : !hub.S.layout.wide && d.spot === 'back' && hub.S.built.jukebox ? 'Tap the spot. The jukebox moves along.' : 'Tap the spot.';
       $('placeOk').style.display = 'none'; $('placeTurn').style.display = 'none';
       for (const s of spots) {
         const o = hub.S.layout.items.find(q => q.spot === s.id); if (from && from.spot === s.id) continue;
@@ -1482,16 +1640,18 @@ const deco = (() => {
     /* the camera steps round to dress the east wall only on the Furnish pages: a list of upgrades leaves the room as it is */
     front: () => open && groupOfTab(tab)[0] === 'furnish',
     pick,
-    /* how many upgrades and levels the cash in hand buys right now: the number on the Shop button */
+    /* how many upgrades and levels the cash in hand buys right now: the numbers on the Build and Levels tabs */
     count() {
-      const c = cash(), pads = liveMap(hub.S).pads; let n = 0;
-      for (const id of upgradeList(CONFIG)) { const u = CONFIG.economy.upgrades[id]; if (!pads[id] || hub.S.built[id] || (u.chapter || 1) > hub.S.chapter || c < u.cost) continue; if (u.unlock && needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, hub.S.no, hub.S.built, hub.S.hires, hub.S.layout, hub.S.chapter, chapLive(), hub.S.flags)).some(x => !x.ok)) continue; n++; }
-      for (const id in CONFIG.upgrade.pieces) { const d = CONFIG.upgrade.pieces[id]; if ((d.needs && !hub.S.built[d.needs]) || !lvAt(id) || levelBlock(CONFIG, hub.S.layout, hub.S.built, hub.S.chapter, id)) continue; if (c >= levelCost(CONFIG, id, pieceLevel(hub.S.layout, id))) n++; }
-      return n;
+      const c = cash(), pads = liveMap(hub.S).pads, can = { build: 0, levels: 0 };
+      for (const id of upgradeList(CONFIG)) { const u = CONFIG.economy.upgrades[id]; if (!pads[id] || hub.S.built[id] || (u.chapter || 1) > hub.S.chapter || c < u.cost) continue; if (u.unlock && needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, hub.S.no, hub.S.built, hub.S.hires, hub.S.layout, hub.S.chapter, chapLive(), hub.S.flags)).some(x => !x.ok)) continue; can.build++; }
+      for (const id in CONFIG.upgrade.pieces) { const d = CONFIG.upgrade.pieces[id]; if ((d.needs && !hub.S.built[d.needs]) || !lvAt(id) || levelBlock(CONFIG, hub.S.layout, hub.S.built, hub.S.chapter, id)) continue; if (c >= levelCost(CONFIG, id, pieceLevel(hub.S.layout, id))) can.levels++; }
+      for (const b of tabs.children) { const n = can[b.dataset.top] || '', e = b.lastChild; if (e.textContent !== String(n)) { e.textContent = n; b.setAttribute('aria-label', b.children[1].textContent + (n && '. ' + n + ' you can buy')); } }
+      { const b = tabs.querySelector('[data-top="menu"]'), w = !!labp && labp.waits(); if (b.classList.contains('due') !== w) { b.classList.toggle('due', w); b.setAttribute('aria-label', 'Menu' + (w ? '. Your drink needs you' : '')); } }
     },
-    /* open the shop, on a page if one is named */
-    show(t) { loadNew(); hub.loadWard().then((w) => w.warm('tops', () => open)); if (t) { tab = t; lastPage[groupOfTab(t)[0]] = t; } open = true; mode = null; sel = null; el.classList.add('on'); document.body.classList.add('decorating'); render(); },
-    close() { open = false; mode = null; snap.stop(list); el.classList.remove('on', 'min'); $('placeBar').classList.remove('on'); slotsEl.innerHTML = ''; document.body.classList.remove('decorating'); },
+    /* open the shop, on a page if one is named, and at a row if one is asked for */
+    show(t, row) { lvPick = shopPick = null; loadNew(); hub.loadWard().then((w) => w.warm('tops', () => open)); if (t) { tab = t; lastPage[groupOfTab(t)[0]] = t; } dress(tab); open = true; mode = null; sel = null; el.classList.add('on'); document.body.classList.add('decorating'); render();
+      const r = row && list.querySelector(row); if (r) { const a = r.getBoundingClientRect(), l = list.getBoundingClientRect(); list.scrollTop += a.top - l.top - (l.height - a.height) / 2; r.classList.add('hit'); } },
+    close() { open = false; mode = null; snap.stop(list); el.classList.remove('on', 'min'); $('placeBar').classList.remove('on'); slotsEl.innerHTML = ''; document.body.classList.remove('decorating'); lit(); },
     /* a tap on the floor while decorating: move the ghost, or pick up a placed piece */
     tap(at) {
       if (!open) return false;
@@ -1526,11 +1686,11 @@ const deco = (() => {
         b.style.left = Math.round(pt.x) + 'px'; b.style.top = Math.round(pt.y) + 'px';
       }
     },
-    hint() { return mode ? (mode.kind === 'place' ? 'Tap the floor to place it.' : mode.kind === 'stand' ? 'Pick a spot.' : 'Pick a wall spot.') : tab === 'build' || tab === 'levels' ? 'Tap a row to see it in the room.' : 'Make it yours.'; },
+    hint() { return mode ? (mode.kind === 'place' ? 'Tap the floor to place it.' : mode.kind === 'stand' ? 'Pick a spot.' : 'Pick a wall spot.') : tab === 'build' || tab === 'levels' ? 'Tap one to see it in the room.' : 'Set up your pub.'; },
     mode: () => mode,
     render,
     /* the hiring agent's list, opened by the agent reaching the bar */
-    agent: () => { if (staff) staff.hire.agent(); else loadStaff(); }, loadStaff, loadPages, restIn: () => !!staff && !!pages,
+    agent: () => { if (staff) staff.hire.agent(); else loadStaff(); }, loadStaff, loadPages, loadMenu, restIn: () => !!staff && !!pages && !!board && !!labp,
   };
   return api;
 })();
@@ -1574,6 +1734,14 @@ over.addEventListener('pointerdown', panDown);
 over.addEventListener('pointermove', panMove);
 for (const k of ['pointerup', 'pointercancel']) over.addEventListener(k, () => { if (panning) pannedAt = performance.now(); downAt = null; });
 over.addEventListener('click', (e) => { if (performance.now() - pannedAt < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+/* A PHONE GIVES A TAP TO THE NEAREST BUTTON, even one the finger only came near. Beside a guest's bubble that took taps meant for the taps or the till behind
+   it. So where the finger really was is kept, and when that is off the bubble the room is asked first. On the bubble, the bubble always has it */
+let fingerX = 0, fingerY = 0, beside = false;   // where it went down, and that it was off the button it was given to
+addEventListener('pointerdown', (e) => { fingerX = e.clientX; fingerY = e.clientY; const b = e.target.closest && e.target.closest('button'), r = b && b.getBoundingClientRect(); beside = !!r && !(fingerX >= r.left && fingerX <= r.right && fingerY >= r.top && fingerY <= r.bottom); }, true);
+over.addEventListener('click', (e) => {
+  if (!beside || !e.isTrusted || !e.detail) return; beside = false;
+  const hit = pickAt(fingerX, fingerY, goalOf(hub.S, hub.ctx)); if (hit && hit.boxes) { e.stopPropagation(); e.preventDefault(); act(hit.id); }
+}, true);
 view.addEventListener('pointerup', (e) => {
   if (!downAt) return;
   const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
@@ -1582,19 +1750,22 @@ view.addEventListener('pointerup', (e) => {
   const at = renderer.unproject(e.clientX, e.clientY);
   lvPick = null; shopPick = null;   // a tap on the room puts the shop's card away
   if (deco.open && at && deco.tap(at)) return;
-  /* a patron under the finger first: their body, not just the bubble */
-  let best = null, bd = 46;
-  for (const p of hub.S.patrons) {
-    renderer.project(p.x, p.y, 1.1, pt);
-    const d = Math.hypot(pt.x - e.clientX, pt.y - e.clientY);
-    if (d < bd) { bd = d; best = p; }
-  }
-  if (best && (best.seat >= 0 && (!hub.S.rules || standAt(hub.ctx, best)) || best.state === 'ride')) { tapGuest(best); return; }
+  touchedAt = performance.now(); asking = 0;
+  /* a thing or a guest under the finger first (`pickAt`) */
+  const hit = pickAt(e.clientX, e.clientY, goalOf(hub.S, hub.ctx));
+  if (hit && hit.boxes) { act(hit.id); return; }
+  if (hit) { tapGuest(hit); return; }
   /* the dog: a scratch behind the ears. No command and no number: it lifts its head, and the tail goes */
   const dog = renderer.dog();
   if (dog) { renderer.project(dog[0], dog[1], 0.25, pt); if (Math.hypot(pt.x - e.clientX, pt.y - e.clientY) < 28) { renderer.pat(); sound.tail(); buzz(10); sparkle(over, pt.x, pt.y - 14, 5, 34); const d = hub.S.layout.items.find(o => CONFIG.items[o.id] && CONFIG.items[o.id].pet); if (d && d.called) floatAt(dog[0], dog[1], 0.8, d.called); return; } }
   if (at) { renderer.recenter(); command(hub.S, 'goto', Math.round(at.x * 10) / 10, Math.round(at.y * 10) / 10); }
 });
+/* the pointer on a computer: it names what it is over, and shows that it can be clicked */
+view.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || e.buttons) return; const h = hub.paused || rest || hub.homeOn || deco.open || renderer.povShown() ? null : pickAt(e.clientX, e.clientY);
+  hover = h && h.boxes && h.seat == null ? h.id : null; view.style.cursor = h ? 'pointer' : '';
+});
+view.addEventListener('pointerleave', () => { hover = null; });
 /* STEP AWAY from the tap: you stay at it while someone else waits on the same drink, so this walks you off it */
 $('stepBack').addEventListener('click', () => command(hub.S, 'leave'));
 $('mixBtn').addEventListener('click', () => command(hub.S, 'mix'));
@@ -1652,7 +1823,10 @@ function reach() {
 addEventListener('keydown', (e) => {
   if (rest || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
   if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); sendSteer(); return; }
-  if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) {
+  touchedAt = performance.now();
+  /* a station by its number, the one on its sign: 1 is the taps */
+  { const n = /^(?:Digit|Numpad)(\d)$/.exec(e.code), t = n && !e.repeat && !hub.S.player.at && !hub.paused && !hub.homeOn && things.find(o => o.key === +n[1]); if (t && live(t)) { e.preventDefault(); act(t.id); return; } }
+  if ((e.code === 'KeyE' || e.code === 'Enter' && !(hub.S.phase === 'after' && e.target.closest('button'))) && !e.repeat) {   // after close Enter presses the button you are on
     const t = reach(); if (!t) return;
     e.preventDefault();
     if (t.k === 'st') command(hub.S, 'use', 'st', t.id); else command(hub.S, 'use', 'p', t.id, t.ride ? 'cab' : null);
@@ -1737,18 +1911,19 @@ function showChoose(fromMenu) {
   if (!c) { el.classList.remove('on'); return; }
   const line = (b) => 'Night ' + b.night + ' · ' + money(b.cash) + (b.name ? ' · ' + b.name : '');
   const signed = !!hub.auth();
-  $('choose').querySelector('h2').textContent = fromMenu ? 'An earlier bar' : 'Two bars found';
-  $('choose').querySelector('p').textContent = fromMenu ? 'This phone kept a pub that got further than this one.' : 'This phone has a pub your account does not. Which one do you keep?';
-  $('chooseBtns').innerHTML = '<button class="btn" data-keep="mine"><span>' + (fromMenu ? 'Bring it back' : 'Keep this phone\'s bar') + '</span><small>' + line(c.mine) + '</small></button>' +
-    '<button class="btn ghost" data-keep="server"><span>' + (fromMenu ? 'Keep the one I am playing' : signed ? 'Use my account\'s bar' : 'Keep the one I am playing') + '</span><small>' + line(c.server) + '</small></button>';
+  $('choose').querySelector('h2').textContent = fromMenu ? 'An earlier pub' : 'Two pubs found';
+  $('choose').querySelector('p').textContent = fromMenu ? 'This phone has an older pub that got further than this one.' : 'This phone has a pub your account doesn\'t. Which one do you want to keep?';
+  $('chooseBtns').innerHTML = '<button class="btn" data-keep="mine"><span>' + (fromMenu ? 'Bring it back' : 'Keep this phone\'s pub') + '</span><small>' + line(c.mine) + '</small></button>' +
+    '<button class="btn ghost" data-keep="server"><span>' + (fromMenu ? 'Keep the one I\'m playing' : signed ? 'Use my account\'s pub' : 'Keep the one I\'m playing') + '</span><small>' + line(c.server) + '</small></button>';
   endRest(); el.classList.add('on'); hub.paused = true;
 }
 $('olderBtn').addEventListener('click', () => { if (hub.store.offerOlder()) { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); showChoose(true); } });
 $('chooseBtns').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-keep]'); if (!b) return;
   for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = true;
+  await hub.needLab({ lab: 1 });   // either of them may have drinks of its own
   const got = await hub.store.choose(b.dataset.keep);
-  if (!got) { for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = false; paintAcct('Could not reach your account. Try again in a minute.'); return; }
+  if (!got) { for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = false; paintAcct('Couldn\'t reach your account. Try again in a minute.'); return; }
   $('choose').classList.remove('on'); hub.paused = false;
   hub.bar = got; begin(); restBack(); paintAcct();
 });
@@ -1756,10 +1931,13 @@ $('chooseBtns').addEventListener('click', async (e) => {
 let gigSaid = -1;
 /* a night has begun, or one was picked up again: what the last one left lying about is put away */
 function reset() {
+  christen(); nameDrinks();
   seen = 0; fxLater.length = 0; toasts.length = 0; toastOn = null; toastT = 0; $('won').classList.remove('on'); for (const f of hub.S.fx) seen = Math.max(seen, f.n);
+  if (labp) labp.close();
   closeCards(); endRest(); deco.close(); document.body.classList.remove('after');
   $('nightLabel').textContent = 'Night ' + hub.S.no;
-  labelTiles(hub.ctx.map);
+  if (railer) railer.label(hub.ctx.map);
+  thingsCtx = null; now = {}; asking = 0; touchedAt = performance.now();
   vis = null;
   if (movie && hub.bar.night > 1) endMovie();   // the account's bar came in, further on: no opening for it
 }
@@ -1779,7 +1957,8 @@ const wantsRest = () => hub.S.phase === 'after' || hub.S.phase === 'closed' || j
 /* each frame, before the room is drawn: what moves by itself, and what the renderer should know */
 function before(dt) {
   stepVisit(dt); stepMovie(dt); stepRest(dt); stepToast(dt);
-  const ui = deco.ui(); ui.spot = shopPick; ui.held = !!rest || hub.paused || hub.homeOn; ui.visitor = visitorUi(); ui.movie = movieUi(); ui.ing = selIng; ui.round = onRound;
+  const ui = deco.ui(); ui.spot = shopPick; ui.held = !!rest || hub.paused || hub.homeOn; ui.visitor = visitorUi(); ui.movie = movieUi(); ui.ing = selIng; ui.round = onRound; ui.things = things; ui.taps = taps; ui.glow = hub.homeOn || movie ? null : glowNow();
+  if (labp && !hub.homeOn) Object.assign(ui, labp.ui(dt));
   return ui;
 }
 /* and after it. Whoever plays tonight is said once */
@@ -1788,14 +1967,18 @@ function after(gig) {
   if (gig && gig.doing() !== 'gone' && gigSaid !== S.no) { gigSaid = S.no; const e = S.event && CONFIG.events[S.event]; banner(S.show ? CONFIG.acts.who[S.show.id].name + (CONFIG.acts.who[S.show.id].many ? ' are' : ' is') + ' on tonight.' : e.host + ' has the questions.', 2400); }
   drawOverlays(); drawHud(); drawAsks(); drawStory(); drawSay(); deco.slots();
 }
+if (RAIL0) putRail(RAIL0);   // last: it measures the page, and that asks the shop
 reset();
 return {
   reset, turned, before, after, makeBot, endRest, chapLive, showChap, showResults, restBack, startMovie, endMovie, seenOpening, soundLabel, toast,
   /* the parts nobody opens in the first seconds are files of their own */
-  loadRest() { deco.loadStaff(); deco.loadPages(); loadBook(); },
+  loadRest() { deco.loadStaff(); deco.loadPages(); deco.loadMenu(); loadLab(); loadBook(); },
   /* walking in on the shop, or on June with her list: those pages are wanted at once */
-  restIn: () => !wantsRest() || deco.restIn(), needRest: () => (wantsRest() ? Promise.all([deco.loadStaff(), deco.loadPages()]) : Promise.resolve()),
+  restIn: () => (!hub.S.lab || !!labp) && (!wantsRest() || deco.restIn()), needRest: () => Promise.all([hub.S.lab && loadLab(), ...(wantsRest() ? [deco.loadStaff(), deco.loadPages(), deco.loadMenu(), loadLab(), loadBook()] : [])]),
   faces, showChoose,
+  /* for the checks: what a tap at a spot on the screen would do, and everything that can be tapped with where it is */
+  at: (x, y) => { const h = pickAt(x, y, goalOf(hub.S, hub.ctx)); return h ? h.boxes ? h.id : 'p' + h.id : null; },
+  things: () => things.map(t => { const q = live(t) && touch.shape(t); if (!q) return null; midOf(q); const m = renderer.ppm(); return { id: t.id, k: now[t.id] ? now[t.id].k : 0, x: mid.x, y: mid.y, w: q.half[0] * 2 * m, h: q.half[1] * 2 * m }; }).filter(Boolean),
   hold: (now) => !!rest || now < hitUntil, resting: () => rest, visit: () => vis, movie: () => movie, deco,
 };
 }

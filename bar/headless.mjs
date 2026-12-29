@@ -9,9 +9,11 @@
  * night that never closes, or a replay that disagrees. Used for balancing too. */
 import { CONFIG } from './config.js';
 import { MAP } from './map.js';
-import { newBar, startNight, step, endNight, makeCtx, replay } from './sim.js';
+import { newBar, startNight, step, endNight, makeCtx, replay, plugLab } from './sim.js';
+import * as LAB from './lab.js';
 import { makeBot } from './bot.js';
 
+plugLab(LAB);
 export function runNights({ nights = 20, seed = 1, cfg = CONFIG, map = MAP, bar = null, pourAt = null, check = false, maxTicks = 40000 } = {}) {
   let b = bar || newBar(cfg, seed);
   const out = [];

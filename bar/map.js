@@ -131,6 +131,15 @@ export function buildMap(layout) {
   return map;
 }
 
+/* AN ORIGINAL ON ITS LINE (`layout.house`), over what the line pours (WHY.md) */
+export function houseOf(cfg, L) {
+  const out = {}, H = L.house || {};
+  let n = 0;
+  for (const id in cfg.menu.lines) { if (n >= cfg.originals.menu) break; const d = H[id], D = d && cfg.drinks[d]; if (D && D.own && D.line === cfg.menu.lines[id] && !Object.values(out).includes(d)) { out[id] = d; n++; } }
+  return out;
+}
+export function layHouse(map, cfg, L) { const H = houseOf(cfg, L); for (const id in H) map.stations[id].drink = H[id]; return map; }
+
 /* The seats a layout gives: the stools, then every table's. Needs the item catalog. */
 export function seatsOf(map, layout, items) {
   const out = map.seats.slice();
@@ -151,13 +160,13 @@ export function canPlace(map, layout, cfg, id, gx, gy, rot, skipUid) {
   for (let x = gx; x < gx + c.cw; x++) for (let y = gy; y < gy + c.cd; y++) {
     const g = regionOf(map, x, y);
     if (g !== first) return 'Off the floor.';
-    if (map.reserved.includes(x + ',' + y)) return 'Keep the door clear.';
+    if (map.reserved.includes(x + ',' + y)) return 'Don\'t block the door.';
   }
   for (const o of layout.items) {
     if (o.uid === skipUid || o.gx == null) continue;
     /* a piece this page does not know (bought on a newer one) keeps at least the cell it stands on */
     const oc = cellsOf(cfg.items[o.id] || ONE, o);
-    if (gx < oc.x0 + oc.cw && gx + c.cw > oc.x0 && gy < oc.y0 + oc.cd && gy + c.cd > oc.y0) return 'Something is there.';
+    if (gx < oc.x0 + oc.cw && gx + c.cw > oc.x0 && gy < oc.y0 + oc.cd && gy + c.cd > oc.y0) return 'Something\'s there.';
   }
   if (def.wall && !(gx + c.cw >= first.gx1 || gy + c.cd >= first.gy1 || gx <= first.gx0 && first.patio)) return 'Put it against a wall.';
   return null;
@@ -165,9 +174,9 @@ export function canPlace(map, layout, cfg, id, gx, gy, rot, skipUid) {
 export function canHang(map, layout, cfg, id, wall, at, skipUid) {
   const def = cfg.items[id];
   if (!def || def.cat !== 'wall') return 'Not a wall piece.';
-  if (!map.wallSlots.some(s => s.wall === wall && s.at === at)) return 'No wall there.';
-  if (layout.items.some(o => o.uid !== skipUid && o.wall === wall && o.at === at)) return 'Something hangs there.';
-  if (wall === 'b' && layout.items.some(o => covers(map, cfg.items[o.id], o.spot, at))) return 'Something tall stands there.';
+  if (!map.wallSlots.some(s => s.wall === wall && s.at === at)) return 'There\'s no wall there.';
+  if (layout.items.some(o => o.uid !== skipUid && o.wall === wall && o.at === at)) return 'Something\'s hanging there.';
+  if (wall === 'b' && layout.items.some(o => covers(map, cfg.items[o.id], o.spot, at))) return 'Something tall is in the way.';
   return null;
 }
 /* does this piece, in this spot, stand in front of that place on the back wall? */
@@ -175,8 +184,8 @@ export function covers(map, def, spot, at) { const s = def && def.tall && map.sp
 /* May this piece stand in this spot? null when it may. What is there already does not matter: the sim makes room. */
 export function canSpot(map, cfg, id, spot) {
   const def = cfg.items[id], s = map.spots.find(q => q.id === spot);
-  if (!def || !def.spot) return 'Not for a spot.';
-  if (!s) return 'No spot there.';
+  if (!def || !def.spot) return 'That doesn\'t go there.';
+  if (!s) return 'There\'s no spot there.';
   return (s.id === 'door') === (def.spot === 'door') ? null : 'Not in that spot.';
 }
 /* what is on the wall behind a tall piece, and the free places it can move along to: [[item, wall, at]], or null when the walls

@@ -1,8 +1,8 @@
 /* Run The Pub: what the gift panel shows, the seven parcels and what was in one. Its own file because it is only drawn once somebody opens the
  * panel. `main.js` asks for it then, and it alone opens a gift. `lent` is what main.js lends: the night and the pub (never kept, they change),
  * the gift just opened, and the page's own words and pictures. */
-import { giftOf, giftPiece, cashNow } from './sim.js?v=96';
-import { late } from './late.js?v=1';
+import { giftOf, giftPiece, cashNow } from './sim.js?v=126';
+import { late } from './late.js?v=3';
 /* a late file too, so it is asked for as this one was (late.js) */
 const { buzz, coins, sparkle, countTo, isCalm } = await late('./juice.js?v=1');
 
@@ -23,7 +23,7 @@ function paint(signed, gf) {
   const G = CONFIG.gift, n = gf ? gf.n : 0, ready = !signed || (gf && gf.ready), items = gf ? gf.items : [], el = $('hGift'), pub = esc(lent.S.layout.name || 'your pub');
   if (lent.won && lent.won.item) {
     const [part] = giftPiece(CONFIG, lent.won.item), under = part === 'shirt' && lent.S.layout.me.apron !== 'none';
-    el.innerHTML = '<div class="gWon"><span class="pic">' + pieceShot(lent.won.item) + '</span><b>' + pieceName(lent.won.item) + '</b><p>' + (under ? 'You have it on now, under the apron.' : 'You have it on now.') + ' It is yours in every pub. Change it in Look.</p>' +
+    el.innerHTML = '<div class="gWon"><span class="pic">' + pieceShot(lent.won.item) + '</span><b>' + pieceName(lent.won.item) + '</b><p>' + (under ? 'You have it on now, under the apron.' : 'You have it on now.') + ' It\'s yours in every pub. Change it in Look.</p>' +
       '<div class="gTags"><i>' + money(lent.won.cash) + ' for ' + pub + '</i><i>A happy hour on the house</i></div></div>' +
       '<div class="gFoot"><button class="brass gGo" data-gift="done"><span><b>Take a look</b></span></button></div>';
     snap.fill(el); return;
@@ -37,14 +37,14 @@ function paint(signed, gf) {
   }
   const big = giftOf(CONFIG, lent.bar.chap.n, base + G.days, items), bigDone = opened === G.days, bigNow = ready && at === G.days;
   const bigHtml = '<div class="gBig' + (bigDone ? ' done' : bigNow ? ' now' : '') + '" data-day="' + G.days + '"><span class="pic">' + (!bigDone && big.item ? pieceShot(big.item) : parcelArt(G.days, bigDone)) + '</span><span class="t"><small>' + (bigNow && signed ? 'Today' : 'Day ' + G.days) + '</small>' +
-    (bigDone ? '<b>Opened</b><p>A fresh round starts with the next one.</p>' : '<b>' + (big.item ? pieceName(big.item) : 'Double cash') + '</b><p>' + money(big.cash) + ' and a happy hour on the house.' + (big.item ? '' : ' You have every piece there is.') + '</p>') + '</span></div>';
+    (bigDone ? '<b>Opened</b><p>A new week starts with your next gift.</p>' : '<b>' + (big.item ? pieceName(big.item) : 'Double cash') + '</b><p>' + money(big.cash) + ' and a happy hour on the house.' + (big.item ? '' : ' You\'ve got every piece!') + '</p>') + '</span></div>';
   const today = ready ? giftOf(CONFIG, lent.bar.chap.n, base + at, items) : null, held = lent.S.gift.happy;
   const foot = !signed ? '<button class="brass gGo" data-signin="1"><span><b>Sign in</b><small>Gifts come with an account</small></span></button>'
     : ready ? '<button class="brass gGo" data-gift="open"' + (lent.wait ? ' disabled' : '') + '><span><b>' + (lent.wait ? 'Opening' : 'Open it') + '</b><small>' + money(today.cash) + ' for ' + pub + '</small></span></button>'
-    : '<div class="gSaid"><b>' + (lent.won ? money(lent.won.cash) + ' for ' + pub : 'All opened for today') + '</b><small>The next one is ready tomorrow.</small></div>';
+    : '<div class="gSaid"><b>' + (lent.won ? money(lent.won.cash) + ' for ' + pub : 'That\'s it for today') + '</b><small>Your next one\'s ready tomorrow.</small></div>';
   el.innerHTML = '<div class="gGrid">' + days.join('') + '</div>' + bigHtml +
-    (held ? '<p class="gLine held">You have ' + held + (held === 1 ? ' happy hour' : ' happy hours') + ' on the house. Use ' + (held === 1 ? 'it' : 'one') + ' after close: Shop, then Menu.</p>' : '') +
-    '<p class="gLine">' + (!signed ? 'They are kept with your account. Sign in and the first one is ready.' : 'Skip a day and you lose nothing. They wait for you. A new day starts at midnight, ' + G.zoneName + '.') + '</p>' +
+    (held ? '<p class="gLine held">You have ' + held + (held === 1 ? ' happy hour' : ' happy hours') + ' on the house. Use ' + (held === 1 ? 'it' : 'one') + ' after close, in Menu.</p>' : '') +
+    '<p class="gLine">' + (!signed ? 'Gifts are saved to your account. Sign in and your first one\'s ready.' : 'No rush. Your gifts wait for you. A new day starts at midnight, ' + G.zoneName + '.') + '</p>' +
     '<div class="gFoot">' + (lent.note ? '<p class="gLine note" role="status">' + lent.note + '</p>' : '') + foot + '</div>';
   snap.fill(el);
 }

@@ -13,12 +13,18 @@
  *   3. The daily gift: the button lights up, opening it puts the cash in the pub, a refresh keeps it, the seventh day's
  *      piece is on you at once, and the night it was opened in files to the same bar on the server.
  *   4. A database without the gifts, and a guest: no button for the first, a sign in for the second.
+ *   6. THE LOOK PANEL ON THE HOME, by real taps on a phone, upright and sideways (the owner, 2026-12-25: "It won't let me click on any of the
+ *      customizations for my character"). A pub before its night, and one left after close: hair, a beard and a top go on at the tap, and are still
+ *      on after a refresh. In the middle of a night nothing can be changed, and a tap says so.
+ *
+ *   5. A pub with a drink of its own waits for that drink's rules at sign in, on another slot, when an older pub is brought back, and on a kept night.
  *
  *   node bar/test/check-saves-browser.mjs */
 import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
 import { CONFIG } from '../config.js';
-import { newBar } from '../sim.js';
+import { newBar, makeCtx, startNight, step, command, midSum } from '../sim.js';
+import { makeBot } from '../bot.js';
 import { handle } from '../../functions/_bar/api.js';
 import { memoryDb } from '../../functions/_bar/db-supabase.js';
 
@@ -38,7 +44,7 @@ const UID = 'owner-1';
 /* a signed in account, standing in for /arcade/auth.js */
 const AUTH = `window.RTG_AUTH = { state: () => ({ signedIn: true, resolved: true, userId: '${UID}', name: 'Owner' }), token: () => 'test-token', onChange: (f) => { setTimeout(() => f({ signedIn: true, resolved: true, userId: '${UID}' }), 0); return () => {}; } };`;
 async function open(db, storage, how = {}) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const context = await browser.newContext({ viewport: how.size || { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   if (storage) await context.addInitScript((kv) => { if (!sessionStorage.getItem('seeded')) { for (const k in kv) localStorage.setItem(k, kv[k]); sessionStorage.setItem('seeded', '1'); } }, storage);
   await context.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort());
   await context.route(/\/arcade\/auth-ui\.js/, r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
@@ -50,6 +56,7 @@ async function open(db, storage, how = {}) {
     const r = await handle({ method: req.method(), sub, query: Object.fromEntries(u.searchParams), body: req.postData() ? JSON.parse(req.postData()) : null, uid: auth === 'Bearer test-token' ? UID : null }, db);
     await route.fulfill({ status: r.status, contentType: 'application/json', body: r.json === null ? '' : JSON.stringify(r.json) });
   });
+  if (how.route) await how.route(context);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e.message)));
@@ -159,7 +166,109 @@ const asked = (page) => page.waitForFunction(() => document.getElementById('choo
   ok(!errors.length, 'page errors: ' + errors.slice(0, 3).join(' | ')); await context.close();
 }
 
+/* 5. A PUB WITH A DRINK OF ITS OWN (`lab.js`) waits for that drink's rules wherever it comes in: the account's at sign in, another slot, an older pub brought back, the
+   choice between two, and a kept night that started one. Until they are here the pub before it stays, and the new one never begins without its drink */
+{
+  const mine = (seed, night) => { const b = { ...newBar(CONFIG, seed), night, cash: 700, built: { tap3: 1, mixers: 1, cocktails: 1 }, lab: { n: 1, d: [{ id: 'h1', nm: 'Low Embers', k: 'c', b: 'gin', t: 'bitter', i: [['gin', 3], ['campari', 1], ['cranberry', 2]], g: 'coupe', r: 'orange', c: [7, 6, 7, 7], x: [60, 40, 40, 40], at: 3, sold: 4, pf: 1 }] } }; b.layout.house = { ck1: 'h1' }; return b; };
+  const kept = (bar) => JSON.stringify({ bar, queue: [], uid: null, start: { seed: bar.seed, night: bar.night }, kept: true });
+  /* `lab.js` fails twice and then is held until `free`. The page tells how it stands at each moment */
+  const gate = async (how) => { let free, asked = 0; const held = new Promise(r => { free = r; }); how.route = async (context) => context.route(/\/bar\/lab\.js\?/, async (r) => { if (++asked <= 2) return r.abort(); await held; return r.continue(); }); return { free: () => free(), asked: () => asked }; };
+  const now = (page) => page.evaluate(() => { const c = window.__bar.ctx(); return { no: window.__bar.state().no, d: c.map.stations.ck1.drink, slot: window.__bar.slot(), rules: window.__bar.state().rules }; });
+  const pours = (page, no) => page.waitForFunction((no) => window.__bar && window.__bar.state().no === no && window.__bar.ctx().map.stations.ck1.drink === 'h1' && window.__bar.ctx().cfg.drinks.h1.name === 'Low Embers', no, { timeout: 60000 }).then(() => true, () => false);
+  const waited = async (g, page) => { for (let i = 0; g.asked() < 3 && i < 300; i++) await page.waitForTimeout(100); await page.waitForTimeout(1200); return g.asked() === 3; };
+  const db = memoryDb(), put = async (slot, bar) => { await handle({ method: 'GET', sub: 'state', query: { seed: String(bar.seed), slot: String(slot) }, uid: UID }, db); const r = db.bars.get(slot === 1 ? UID : UID + '#' + slot); r.bar = JSON.parse(JSON.stringify(bar)); r.filed = bar.night - 1; };
+  await put(1, mine(930, 6));
+  { const how = {}, g = await gate(how), { context, page, errors } = await open(db, null, how); ok(await waited(g, page), 'at sign in the rules of a drink were not asked for (' + g.asked() + ')'); const n = await now(page); ok(n.no === 1 && n.d === 'martini', 'at sign in the pub came in before its drink could: ' + JSON.stringify(n)); g.free(); ok(await pours(page, 6), 'at sign in the pub with a drink never came: ' + JSON.stringify(await now(page))); ok(!errors.length, 'sign in: ' + errors.join(' | ')); await context.close(); }
+  await put(1, { ...newBar(CONFIG, 931), night: 4, cash: 300 }); await put(2, mine(932, 7));
+  for (const here of [true, false]) { const how = { home: true }, g = await gate(how), { context, page, errors } = await open(db, here ? { 'rtbar.v2.s2': JSON.stringify({ bar: mine(932, 7), queue: [], uid: UID, start: { seed: 932, night: 7 }, kept: true }) } : null, how), what = here ? 'a slot this phone knows' : 'a slot this phone has not seen';
+    await page.waitForFunction(() => window.__bar.state().no === 4 && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 60000 }).catch(() => {}); await page.click('[data-ht="pubs"]'); await page.waitForFunction(() => document.querySelector('#hSlots [data-slot="2"]') && !document.querySelector('#hSlots [data-slot="2"]').disabled, null, { timeout: 30000 }).catch(() => {}); await page.click('#hSlots [data-slot="2"]');
+    ok(await waited(g, page), what + ': the rules were not asked for'); const n = await now(page); ok(n.d !== 'h1' && n.no !== 7, what + ': the pub came in before its drink could: ' + JSON.stringify(n)); g.free(); ok(await pours(page, 7), what + ': the pub never came: ' + JSON.stringify(await now(page))); ok((await now(page)).slot === 2, what + ': not on slot 2'); ok(!errors.length, what + ': ' + errors.join(' | ')); await context.close(); }
+  /* an older pub, further on, that this phone still holds: brought back from the menu */
+  { const how = { guest: true }, g = await gate(how), { context, page, errors } = await open(memoryDb(), { 'rtbar.v2': kept({ ...newBar(CONFIG, 940), night: 3 }), 'rtbar.v1': JSON.stringify(mine(941, 9)) }, how); await page.waitForFunction(() => document.body.classList.contains('ready') && !document.getElementById('loading') && document.getElementById('olderBtn'), null, { timeout: 60000 });
+    await page.evaluate(() => { document.getElementById('menuBtn').click(); document.getElementById('olderBtn').click(); }); ok(await asked(page), 'an older pub was not offered back'); await page.click('#chooseBtns [data-keep="mine"]'); ok(await waited(g, page), 'bringing one back did not ask for the rules'); ok((await now(page)).no === 3, 'the older pub came in before its drink could'); g.free(); ok(await pours(page, 9), 'the older pub never came back: ' + JSON.stringify(await now(page))); ok(!errors.length, 'older: ' + errors.join(' | ')); await context.close(); }
+  /* two pubs at sign in, and the one with the drink is kept */
+  { const d2 = memoryDb(); await handle({ method: 'GET', sub: 'state', query: { seed: '950' }, uid: UID }, d2); d2.bars.get(UID).bar = { ...newBar(CONFIG, 950), night: 2 }; d2.bars.get(UID).filed = 1;
+    const how = {}, { context, page, errors } = await open(d2, { 'rtbar.v1': JSON.stringify(mine(951, 9)) }, how); ok(await asked(page), 'two pubs, and no question'); await page.click('#chooseBtns [data-keep="mine"]'); ok(await pours(page, 9), 'the one kept lost its drink'); ok(d2.bars.get(UID).bar.lab.d[0].nm === 'Low Embers' && d2.bars.get(UID).bar.layout.house.ck1 === 'h1', 'the account took it without its drink'); ok(!errors.length, 'two pubs: ' + errors.join(' | ')); await context.close(); }
+  /* a kept night, after hours, in which the first one was started: the pub it began from has no lab at all */
+  { const bar = { ...newBar(CONFIG, 960), night: 8, cash: 2000, built: { tap3: 1, mixers: 1, cocktails: 1 }, chap: { n: 3, nights: 1, cheers: 1, season: 0 } }, ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(); while (S.phase !== 'closed') { bot(S, ctx); step(S, ctx); } for (const c of [['lockup'], ['create', 'c', 'rum', 'tropical', 'lime+syrup', 'coupe:lime:taste']]) { command(S, ...c); step(S, ctx); } if (!S.lab) ok(false, 'the check could not start one');
+    const how = { guest: true }, { context, page, errors } = await open(memoryDb(), { 'rtbar.v2': kept(bar), 'rtbar.mid': JSON.stringify({ night: 8, seed: 960, v: CONFIG.version, tick: S.tick, log: S.log, sum: midSum(S) }) }, how); const p = await page.evaluate(() => (window.__bar.state().lab || {}).p || null); ok(p && p.b === 'rum' && await page.evaluate(() => window.__bar.state().phase) === 'after', 'a refresh lost the drink that was started tonight: ' + JSON.stringify(p)); ok(!errors.length, 'kept night: ' + errors.join(' | ')); await context.close(); }
+}
+
+/* 6. dressing on the home, by touch */
+{
+  /* a pub as a phone keeps it: the bar, and the night so far up to `phase` */
+  const seeded = (phase) => {
+    const bar = newBar(CONFIG, 940), out = { 'rtbar.v1': JSON.stringify(bar) }; if (!phase) return out;
+    const ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(); while (S.phase !== phase && S.tick < 30000) { bot(S, ctx); step(S, ctx); }
+    if (phase === 'service') for (let i = 0; i < 300; i++) { bot(S, ctx); step(S, ctx); }
+    ok(S.phase === phase, 'the bot never got the night to ' + phase); out['rtbar.mid'] = JSON.stringify({ night: bar.night, seed: bar.seed, v: CONFIG.version, tick: S.tick, log: S.log, sum: '' }); return out;
+  };
+  const upright = { width: 390, height: 844 }, sideways = { width: 844, height: 390 };
+  for (const [what, phase, size] of [['before the night', null, upright], ['after close', 'after', upright], ['after close, sideways', 'after', sideways], ['in the middle of a night', 'service', upright]]) {
+    const { context, page, errors } = await open(memoryDb(), seeded(phase), { home: true, guest: true, size }), say = 'the Look panel ' + what + ': ';
+    const until = (f, a, ms = 60000) => page.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
+    /* a finger on the middle of it, wherever that lands: a layer over it takes the tap, as it would on a phone */
+    const tap = async (sel) => { const l = page.locator(sel); await l.scrollIntoViewIfNeeded(); await page.waitForTimeout(300); const b = await l.boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
+    const me = (part) => page.evaluate((p) => window.__bar.state().layout.me[p], part);
+    ok(await until(() => document.body.classList.contains('ready') && !document.getElementById('loading'), null, 120000), say + 'the home never came up');
+    ok(await page.evaluate((p) => window.__bar.state().phase === (p || 'open'), phase), say + 'the pub is not at that hour');
+    await tap('#hTabs [data-ht="you"]'); ok(await until(() => !!document.querySelector('#hYou [data-wear]'), null, 120000), say + 'it has nothing in it');
+    const before = await page.evaluate(() => { const S = window.__bar.state(); return { spent: S.spent, tick: S.tick }; });
+    const picks = [['hair', 'hair', 'long'], ['face', 'face', 'beard'], ['tops', 'shirt', 'black']];
+    for (const [rack, part, id] of picks) {
+      await tap('#hYou [data-rack="' + rack + '"]'); ok(await until((r) => document.querySelector('#hYou .wBox').dataset.up === r, rack, 120000), say + 'a tap on ' + rack + ' did not open it');
+      const was = await me(part), tile = '#hYou [data-wear="' + part + ':' + id + '"]'; ok(was !== id && CONFIG.wardrobe[part][id].cost === 0, say + part + ' ' + id + ' is not something to change into');
+      await tap(tile);
+      ok(await until(([p, id, tile]) => window.__bar.state().layout.me[p] === id && /Wearing it/.test(document.querySelector(tile).textContent), [part, id, tile], 5000), say + 'a tap on ' + part + ' ' + id + ' did not put it on (' + await me(part) + ')');
+    }
+    if (phase === 'service') {
+      /* in the middle of a night: what is yours is free, a tap costs the night a moment and no more, and what is not yours is not sold. It says why */
+      const cost = CONFIG.wardrobe.face.goatee.cost, now = () => page.evaluate(() => { const S = window.__bar.state(); return { cash: window.__bar.summary().cash, spent: S.spent, tick: S.tick, wore: S.log.filter(c => c[1] === 'wear').length, owned: S.layout.owned.join() }; });
+      await page.evaluate((c) => { window.__bar.state().bank += c * 2; }, cost); const a = await now();
+      await tap('#hYou [data-rack="face"]'); await until(() => document.querySelector('#hYou .wBox').dataset.up === 'face', null, 120000); await tap('#hYou [data-wear="face:goatee"]');
+      ok(await until(() => /before you open, or after close/.test((document.querySelector('#hYou .wWhy.on') || {}).textContent || ''), null, 2000), say + 'a goatee that is not yours did not say why it is not to be had');
+      const b = await now(); ok(await me('face') === 'beard' && JSON.stringify(a) === JSON.stringify(b), say + 'a tap on a goatee that is not yours changed something (' + JSON.stringify([a, b]) + ')');
+      ok(a.wore === picks.length && a.spent === before.spent && a.tick - before.tick === picks.length, say + 'three taps on what is yours are not three changes for nothing (' + JSON.stringify([before, a]) + ')');
+      await page.evaluate((c) => { window.__bar.state().bank -= c * 2; }, cost);
+    }
+    if (phase === 'after') {
+      /* one that costs: paid for once, however often it is tapped */
+      const cost = CONFIG.wardrobe.face.goatee.cost, had = await page.evaluate(() => window.__bar.summary().cash);
+      if (ok(cost > 0 && had >= cost, say + 'there is no money for a goatee (' + had + ' of ' + cost + ')')) {
+        await tap('#hYou [data-rack="face"]'); await until(() => document.querySelector('#hYou .wBox').dataset.up === 'face', null, 120000); await tap('#hYou [data-wear="face:goatee"]'); await tap('#hYou [data-wear="face:goatee"]');
+        ok(await me('face') === 'goatee' && had - await page.evaluate(() => window.__bar.summary().cash) === cost, say + 'a goatee was not bought once and put on'); await tap('#hYou [data-wear="face:beard"]');
+      }
+    }
+    { await page.reload({ waitUntil: 'load' }); ok(await until((L) => window.__bar && window.__bar.state() && L.every(([, p, id]) => window.__bar.state().layout.me[p] === id), picks, 120000), say + 'a refresh lost what was put on'); ok(await page.evaluate((p) => window.__bar.state().phase === (p || 'open'), phase), say + 'a refresh lost the night'); }
+    ok(!errors.length, say + 'page errors: ' + errors.slice(0, 3).join(' | ')); await context.close();
+  }
+}
+
+/* 6. a pub left with a glass under the tap: the home and its Look panel are the street and you, never the tap. Come back to by a refresh, and left by the menu */
+{
+  const bar = newBar(CONFIG, 940), ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(); while (!(S.phase === 'service' && S.player.pouring && /^tap/.test(S.player.at || '') && S.player.fill > 0.2) && S.tick < 30000) { bot(S, ctx); step(S, ctx); }
+  ok(S.player.pouring && S.player.fill > 0.2, 'the bot never got to a pour');
+  const { context, page, errors } = await open(memoryDb(), { 'rtbar.v1': JSON.stringify(bar), 'rtbar.mid': JSON.stringify({ night: bar.night, seed: bar.seed, v: CONFIG.version, tick: S.tick, log: S.log, sum: '' }) }, { home: true, guest: true, size: { width: 390, height: 844 } });
+  const until = (f, a, ms = 60000) => page.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false), at = S.player.at;
+  ok(await until(() => document.body.classList.contains('ready') && !document.getElementById('loading'), null, 120000), 'left mid-pour: the home never came up');
+  /* the close-up's own file is here and has had time to be shown: from then on, frame by frame, it never is, and you are on the screen over the panel */
+  const you = async (how) => {
+    ok(await until((at) => window.__bar.state().player.at === at, at), how + ': the pub is not at the tap'); ok(await until(() => { const p = window.__bar.prep(); return !!p && p.ready; }, null, 180000), how + ': the close-up was never made ready');
+    const seen = () => page.evaluate(() => new Promise(done => { let n = 0, tap = 0; const look = () => { if (window.__bar.povShown() || window.__bar.pov() > 0) tap++; if (++n < 12) requestAnimationFrame(look); else done(tap); }; requestAnimationFrame(look); }));
+    ok(await seen() === 0, how + ': the home shows the tap'); await page.evaluate(() => document.querySelector('#hTabs [data-ht="you"]').click());
+    ok(await until(() => !!document.querySelector('#hYou [data-wear]') && !window.__bar.front().on, null, 120000), how + ': the Look panel never came up inside'); ok(await seen() === 0, how + ': the Look panel shows the tap and not you');
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/' + how.replace(/\W+/g, '-') + '.png' });
+    await page.evaluate(() => document.getElementById('hClose').click());
+  };
+  await you('left mid-pour and refreshed');
+  /* in you go: at the tap still, and the pour is there */
+  await page.evaluate(() => document.getElementById('hPlay').click()); ok(await until(() => !window.__bar.home() && window.__bar.pov() >= 1, null, 120000), 'back in, the pour did not come up'); ok(await page.evaluate(() => window.__bar.state().player.at) === at, 'back in, you are not at the tap');
+  await page.evaluate(() => { if (window.__bar.rest()) document.getElementById('restGo').click(); }); ok(await until(() => !window.__bar.rest()), 'back in, the welcome back card did not go'); await page.evaluate(() => { window.__bar.scale(0); });
+  await page.evaluate(() => document.getElementById('homeBtn').click()); await you('left mid-pour by the menu');
+  ok(!errors.length, 'left mid-pour: page errors: ' + errors.slice(0, 3).join(' | ')); await context.close();
+}
+
 await browser.close(); s.close && s.close();
 if (problems.length) { console.error('Run The Pub saves in the browser: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }
-console.log('Run The Pub saves in the browser: signed in, a phone further on is never swapped (refresh included), the choice moves it into the account, and an account further on loads on a new phone. The daily gift opens once, survives a refresh, and is offered only where there are gifts.');
+console.log('Run The Pub saves in the browser: signed in, a phone further on is never swapped (refresh included), the choice moves it into the account, and an account further on loads on a new phone. The daily gift opens once, survives a refresh, and is offered only where there are gifts. A pub with a drink of its own waits for its rules wherever it comes in.');
 process.exit(0);
