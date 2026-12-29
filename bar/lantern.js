@@ -1,8 +1,8 @@
 /* Run The Pub: WHAT HANGS FOR THE AWARDS. A clipping, a brass plaque, and THE NEVER-OUT, the lantern a nationally recognized drink brings home. Drawing only. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { K, W, Zof, Prop, WOOD, PLAIN, painted, polished, glowing, glow, spill, keepAt } from './room.js?v=130';
+import { K, W, Zof, Prop, WOOD, PLAIN, painted, polished, glowing, glow, spill, keepAt } from './room.js?v=131';
 import { late } from './late.js?v=3';
-const { hangs } = await late('./lab.js?v=14');
+const { hangs } = await late('./lab.js?v=15');
 
 const BR = 0xd9a23c, GD = 0xffd070, DK = 0x8a5f1e, IRON = 0x3a3430, TAU = Math.PI * 2;
 /* the lantern hangs between the fifth and the sixth of the regulars' keepsakes, whatever length the bar is */

@@ -4,8 +4,8 @@
  *
  * Nothing here opens by itself. The way in is the menu, or the test corner on the back counter. */
 import { late } from './late.js?v=3';
-import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf, shopNow } from './sim.js?v=129';
-const R = await late('./lab.js?v=14');
+import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf, shopNow } from './sim.js?v=130';
+const R = await late('./lab.js?v=15');
 
 const SV = (d, w = 1.8) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 /* one colour and one picture a stat, everywhere: a cherry, an eye, a flame, a twist of lemon */
@@ -32,6 +32,8 @@ const TRIM = {
   mint: ['Mint sprig', '<path d="M12 21V8" stroke="#4a8a3a" stroke-width="1.600"/><path d="M12 12C6 12 5 8 5 5c5 0 7 3 7 7zM12 10c0-5 3-6 7-7 0 5-2 7-7 7zM12 17c-4 0-6-2-6-4 3-1 6 0 6 4zM12 17c0-4 3-5 6-4 0 2-2 4-6 4z" fill="#5fb04a"/>'], salt: ['Salt rim', '<ellipse cx="12" cy="9" rx="8.500" ry="3.500" fill="none" stroke="#fbfaf4" stroke-width="3.200" stroke-dasharray="1.500 1"/><path d="M4 10l2 10h12l2-10" fill="none" stroke="#b8c4cc" stroke-width="1.500"/>'],
   cinnamon: ['Cinnamon stick', '<path d="M5 20L17 4M8.500 21L20 6" stroke="#9a5628" stroke-width="3.600" stroke-linecap="round"/>'], coffee: ['Coffee beans', '<g fill="#5a3018"><ellipse cx="8" cy="9" rx="3" ry="4.200" transform="rotate(30 8 9)"/><ellipse cx="16" cy="10" rx="3" ry="4.200" transform="rotate(-20 16 10)"/><ellipse cx="12" cy="17" rx="3" ry="4.200" transform="rotate(80 12 17)"/></g>'],
 };
+/* the recipe book on its shelf: a leather cover with brass corners, a ribbon, the pages down the side */
+const BOOK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 8h27v33H10z" fill="#f4e6c4" stroke="#b9a070"/><path d="M36 10v29M34 9v31" stroke="#cdb685" stroke-width=".8"/><path d="M7 6.500A2.500 2.500 0 0 1 9.500 4H33v36H9.500A2.500 2.500 0 0 1 7 37.500z" fill="#8a3426" stroke="#4a1810" stroke-width="1.200"/><path d="M7 6.500A2.500 2.500 0 0 1 9.500 4H12v36H9.500A2.500 2.500 0 0 1 7 37.500z" fill="#6e261b"/><path d="M33 4v6l-6-6zM33 40v-6l-6 6z" fill="#e0b04a"/><path d="M17 14h11l-5.500 6.500zM22.500 20.500v5M19.500 26h6" fill="none" stroke="#f3d48a" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 40v6l-2-1.800L23 46v-6z" fill="#d8402f"/></svg>';
 const trimArt = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + TRIM[k][1] + '</svg>';
 const WORD = { great: 'Great', good: 'Good', fine: 'Fine', odd: 'Odd' };
 const HARD = { 2: 'Quick', 3: 'Steady hands', 4: 'A handful' };
@@ -96,7 +98,6 @@ const CSS = String.raw`
 .og input{width:100%;min-height:50px;border-radius:12px;border:1.5px solid color-mix(in srgb,currentColor 50%,transparent);background:rgba(255,255,255,.92);color:#2a1608;font:900 20px Fraunces,Georgia,serif;padding:8px 13px}
 .og .no{color:#c22a18;font-weight:800}#deco.mck .og .no{color:#ff9d8a}
 .og .names{display:flex;flex-wrap:wrap;gap:8px}.og .names button{min-height:44px;padding:8px 12px}
-.nb{overflow-x:auto;margin:0 -4px}.nb table{border-collapse:collapse;font-size:15px;width:100%}.nb th{font-weight:800;text-align:left;padding:3px 6px 3px 2px;white-space:nowrap}.nb thead th{writing-mode:vertical-rl;rotate:180deg;padding:4px 2px;text-align:left}.nb td{text-align:center;width:30px;height:28px;border:1px solid color-mix(in srgb,currentColor 20%,transparent);font-weight:900}.nb td.u{color:#2c9a50}.nb td.d{color:#d0442c}#deco.mck .nb td.u{color:#7fe0a0}#deco.mck .nb td.d{color:#ff9d8a}.nb td.q{opacity:.3}
 /* MAKING ONE: the pour's own close look with a panel on it */
 #mk{position:fixed;inset:0;z-index:11;pointer-events:none;opacity:0;visibility:hidden;color:#fff3df;font-family:Figtree,system-ui,sans-serif}
 #mk.on{opacity:1;visibility:visible;transition:opacity .2s}
@@ -120,7 +121,7 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
 @media (orientation:landscape) and (max-height:520px){#mkS button{min-height:44px;font-size:13px}#mkP{gap:6px}#mkB button{min-height:60px}#mkF .go{min-height:46px}#mkT b{font-size:18px}#mkT span{font-size:13px}}
 @media (min-width:1100px) and (min-height:700px){#mkP{width:min(46vw,680px);padding:26px 26px 26px;gap:16px;justify-content:center}#mkB{flex:0 1 auto;max-height:62vh;gap:11px}#mkB button{min-height:96px;font-size:16px}#mkB button svg{width:42px;height:42px}#mkB button kbd{display:block;position:absolute;left:7px;top:5px;font:800 15px Figtree,system-ui;color:#e9c98f;border:0;background:none}
   #mkS button{font-size:16px;min-height:52px}#mkT{right:min(46vw,680px);padding:44px 90px 24px}#mkT b{font-size:32px}#mkT span{font-size:18px}#mkF span{font-size:17px}#mkB>p,#mkB>h5{font-size:17px}#mkX{left:24px;top:24px}
-  .stats em,.stats div,.og button small,.nb table{font-size:16px}#deco .og{font-size:16px}}
+  .stats em,.stats div,.og button small{font-size:16px}#deco .og{font-size:16px}}
 /* THE FOUR CARDS on the night card. They turn one by one */
 #resCards h4{margin:14px 0 8px}#resCards .four{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
 #resCards button{position:relative;display:block;width:100%;min-height:172px;border:0;background:none;padding:0;color:#2a1608;perspective:700px;cursor:pointer;font-family:Figtree,system-ui,sans-serif}
@@ -137,7 +138,7 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
 .og .rungs{display:flex;gap:6px;align-items:center}.og .rungs i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,currentColor 9%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 28%,transparent)}.og .rungs svg{width:27px;height:27px;opacity:.28;filter:grayscale(1)}
 .og .rungs i.got{background:#fff3d4;box-shadow:inset 0 0 0 2px #e0962a,0 2px 5px rgba(0,0,0,.25)}.og .rungs i.got svg{opacity:1;filter:none}.og .rungs u{flex:1;height:3px;border-radius:2px;max-width:34px;background:color-mix(in srgb,currentColor 24%,transparent)}.og .rungs u.got{background:#e0962a}
 .og .want{list-style:none;margin:0;padding:0;display:grid;gap:5px}.og .want li{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:baseline;font-weight:700}.og .want li::before{content:"○";font-weight:900;text-align:center}.og .want li.ok::before{content:"✓";color:#2c9a50}#deco.mck .og .want li.ok::before{color:#7fe0a0}.og .want em{font-style:normal;font-weight:600;opacity:.88;text-align:right}
-.og .old{display:flex;align-items:center;gap:12px}.og .old i.m{flex:none;width:32px;height:32px;display:grid;place-items:center}.og .old i.m svg{width:30px;height:30px}
+.og .bk{display:flex;align-items:center;gap:13px;min-height:72px}.og .bk svg{flex:none;width:52px;height:52px}.og .bk span{flex:1;min-width:0}.og .bk b{display:block;font:900 20px/1.15 Fraunces,Georgia,serif}
 #resCards .wg{display:flex;align-items:center;gap:13px;margin:12px 0 0;padding:13px 14px;border-radius:16px;color:#2a1608;background:linear-gradient(180deg,#fdf3da,#f0dcb0);box-shadow:inset 0 0 0 2px #d9a24a,0 3px 10px rgba(0,0,0,.4)}
 #resCards .wg svg{flex:none;width:52px;height:52px}#resCards .wg small{display:block;font:800 14px/1.2 Figtree,system-ui,sans-serif;color:#8a4a12}#resCards .wg b{display:block;font:900 20px/1.15 Fraunces,Georgia,serif;margin:2px 0 4px;text-wrap:balance}#resCards .wg p{margin:0;color:#3a2412;font:600 15px/1.32 Figtree,system-ui,sans-serif}
 #resCards .wg.top{flex-direction:column;text-align:center;padding:20px 18px 18px;color:#fff3df;background:radial-gradient(circle at 50% 24%,#8a5414 0,#4a2a10 46%,#2a170c 100%);box-shadow:inset 0 0 0 3px #ffcf6a,0 0 34px rgba(255,170,60,.5)}
@@ -152,7 +153,7 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
 
 export function createLabpage(lent) {
   const { $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
-  late('./lantern.js?v=6');   // here before a win can need it
+  late('./lantern.js?v=7');   // here before a win can need it
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
   const el = document.createElement('div'); el.className = 'og';
   const mk = document.createElement('div'); mk.id = 'mk'; mk.setAttribute('role', 'dialog'); mk.setAttribute('aria-label', 'Create your own drink');
@@ -198,24 +199,24 @@ export function createLabpage(lent) {
   function stands(d) {
     const k = R.rungOf(d); if (k === 4) return ladder(4) + '<p>It won on night ' + d.fa + '. The lantern\'s on your wall for good.</p>';
     const T = R.totalOf(d), asks = R.asksOf(CONFIG, L(), d, k + 1), n = O.fame.rungs[k][5], ok = asks.every(a => a[1] >= a[2]), when = R.listOn(CONFIG, k + 1, nextNo()), stuck = T && asks.some(a => /score|low|new/.test(a[0]) && a[1] < a[2]);
+    const off = !houses().some(h => S().layout.house[h] === d.id);
     return ladder(k) + (k ? '<p>' + RUNGS[Math.min(k, 2)].on + '</p>' : '') + '<b class="t">' + (k ? 'Next up: ' : 'First up: ') + RUNGS[k + 1].name + '</b>' + (RUNGS[k + 1].prize ? '<p>It wins ' + RUNGS[k + 1].prize + '.</p>' : '') + '<ul class="want">' + asks.map(([w, h, q]) => { const [a, b] = ASK[w](h, q, d); return '<li class="' + (h >= q ? 'ok' : '') + '"><span>' + a + '</span><em>' + b + '</em></li>'; }).join('') + '</ul>'
-      + (stuck ? '<p>' + (asks.some(a => a[0] === 'new' && !a[1]) ? 'Each spirit can win once. Try a different one.' : 'Critics only score a drink once. Make a better one to go further.') + '</p>' : n > 1 ? '<p>' + (ok ? 'It\'s got everything! ' : '') + 'One drink gets picked every ' + n + ' nights. The next pick is night ' + when + '.</p>' : ok && !d.on ? '' : ok ? '<p>It should get there ' + (open_() ? 'tonight' : 'tomorrow night') + '.</p>' : '');
+      + (off && T && !stuck ? '<p>Only a drink on the menu that night can win.</p>' : stuck ? '<p>' + (asks.some(a => a[0] === 'new' && !a[1]) ? 'Each spirit can win once. Try a different one.' : 'Critics only score a drink once. Make a better one to go further.') + '</p>' : n > 1 ? '<p>' + (ok ? 'It\'s got everything! ' : '') + 'One drink gets picked every ' + n + ' nights. The next pick is night ' + when + '.</p>' : ok && !d.on ? '' : ok ? '<p>It should get there ' + (open_() ? 'tonight' : 'tomorrow night') + '.</p>' : '');
   }
-  const TOP = 5; let all = false;
   function launchBox(p) {
     const i = R.recipeOf(p), ids = i.slice(1).map(q => q[0]), three = [0, 1, 2].map(k => NAMES[p.t][(sugg * 3 + k + p.id.slice(1) * 3) % NAMES[p.t].length]), M = menuOf(CONFIG, S().layout), not = (l) => R.lineNot(S(), CONFIG, ids, p.g, l);
     const open = lines.filter(l => not(l) !== 'closed'); if (!lineSel || not(lineSel)) lineSel = open.filter(l => !not(l)).sort((a, b) => (CONFIG.menu.lines[a] === 'rail') - (CONFIG.menu.lines[b] === 'rail') || (houses().includes(b) - houses().includes(a)) || (b > a ? 1 : -1))[0] || null;
     const why = { rail: 'The rail only takes tall drinks. Two mix-ins at most, and one has to be a juice or a soft drink.', full: capSays() + ' Swap one out instead.' };
-    const full = L().d.length >= R.KEEP;
+    const full = S().rules < 8 && L().d.length >= R.KEEP;   // a night begun before the book was for good
     return '<div class="box"><b class="t">Name your drink</b><input id="ogName" aria-label="Drink name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" placeholder="' + esc(three[0]) + '" value="' + esc(typed || '') + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p>'
       + '<div class="names">' + three.map(n => '<button data-name="' + esc(n) + '">' + esc(n) + '</button>').join('') + '<button data-more>More names</button></div>'
-      + '<b class="t">Pick its spot</b>' + open.filter(l => not(l) !== 'rail').sort((a, b) => !!not(a) - !!not(b)).map(l => { const w = not(l), pr = R.PRICES[0][CONFIG.menu.lines[l] === 'rail' ? 2 : 1]; return '<button data-line="' + l + '" class="' + (l === lineSel ? 'on' : '') + '" aria-pressed="' + (l === lineSel) + '"' + (w ? ' aria-disabled="true"' : '') + '>' + LINE[l] + ' · ' + money(pr) + '<small>' + (w ? why[w] || '' : 'Replaces ' + CONFIG.drinks[M[l]].name + '.') + '</small></button>'; }).join('')
-      + (open.some(l => not(l) === 'rail') ? '<p>' + why.rail + '</p>' : '') + (full ? '<p>You can keep ' + R.KEEP + ' originals. Your lowest score gets dropped.</p>' : '') + '<button class="go" data-launch>Put it on the menu</button><p>Four critics try it ' + next() + '.</p></div>';
+      + '<b class="t">Pick its spot</b>' + open.filter(l => not(l) !== 'rail').sort((a, b) => !!not(a) - !!not(b)).map(l => { const w = not(l), pr = R.PRICES[0][CONFIG.menu.lines[l] === 'rail' ? 2 : 1]; return '<button data-line="' + l + '" class="' + (l === lineSel ? 'on' : '') + '" aria-pressed="' + (l === lineSel) + '"' + (w ? ' aria-disabled="true"' : '') + '>' + LINE[l] + ' · ' + money(pr) + '<small>' + (w ? why[w] || '' : 'Replaces ' + CONFIG.drinks[M[l]].name + '.' + (CONFIG.drinks[M[l]].own ? ' It stays in your recipe book.' : '')) + '</small></button>'; }).join('')
+      + (open.some(l => not(l) === 'rail') ? '<p>' + why.rail + '</p>' : '') + (full ? '<p>You can keep ' + R.KEEP + ' drinks tonight. Your lowest score gets dropped.</p>' : '') + '<button class="go" data-launch>Put it on the menu</button><p>Four critics try it ' + next() + '.</p></div>';
   }
   function home() {
     const s = S(), l = L(), p = l.p, out = [];
     /* the newest, before the critics have been: its name can change once more */
-    const fresh = R.unnamed(s); if (fresh && !R.ready(s, CONFIG) && CONFIG.drinks[fresh.id]) out.push('<div class="box"><b class="t">' + esc(fresh.nm) + ' is on the menu</b><p>The critics try it ' + next() + '. You can rename it once before then.</p><input id="ogName" aria-label="Drink name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" value="' + esc(typed == null ? fresh.nm : typed) + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p><button data-rename>Rename it</button></div>');
+    const fresh = R.unnamed(s); if (fresh && !R.ready(s, CONFIG) && CONFIG.drinks[fresh.id]) out.push('<div class="box"><b class="t">' + esc(fresh.nm) + ' is on the menu</b><p>It\'s in your recipe book for good. The critics try it ' + next() + '. You can rename it once before then.</p><input id="ogName" aria-label="Drink name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" value="' + esc(typed == null ? fresh.nm : typed) + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p><button data-rename>Rename it</button></div>');
     if (p && known(p)) {
       const i = R.recipeOf(p), ask = R.asking(s, CONFIG), rdy = R.ready(s, CONFIG);
       if (ask) out.push(question(ask)); if (rdy) out.push(launchBox(p));   // what waits on you is first
@@ -227,26 +228,19 @@ export function createLabpage(lent) {
       out.push('<div class="box"><div class="row">' + jar('#e8a23a', 0.34) + '<span><b class="t">Create your own drink</b>Pick a spirit, some mix-ins and a flavor. Your crew needs ' + O.nights + ' nights to get it right.</span></div>'
         + (can() ? '<button class="go" data-make' + (short > 0 ? ' aria-disabled="true"' : '') + '>Create a drink · ' + money(cost) + '</button>' + (short > 0 ? '<p>You\'re ' + money(short) + ' short.</p>' : '') : '<span class="needs"><i class="no">&#10007; ' + CONFIG.economy.upgrades.mixers.name + '</i></span><p>It\'s in Build.</p>') + '</div>');
     }
+    out.push('<button class="bk" data-view="book">' + BOOK + '<span><b>Recipe book</b>' + (l.d.length ? l.d.length + (l.d.length === 1 ? ' drink. ' : ' drinks. ') : '') + 'Every drink you finish goes in here.</span></button>');
     const H = houses().map(h => [h, l.d.find(o => o.id === s.layout.house[h])]).filter(([, d]) => d !== fresh);
     if (H.length) out.push('<h4>On the menu now</h4><p>' + capSays() + '</p>');
-    for (const [h, d] of H) { const T = R.totalOf(d), k = R.rungOf(d); out.push('<div class="box" data-own="' + d.id + '"><div class="row"><i class="pic" style="width:44px;height:44px">' + drinkArt(CONFIG, d.id) + '</i><span><b class="t">' + esc(d.nm) + '</b>' + (k ? RUNGS[k].name + '<br>' : '') + LINE[h] + (T ? ' · ' + T + ' of 40 · ' + called(d) : '') + '<br>' + (d.sold | 0) + ' sold so far.</span></div>' + stands(d) + '</div>'); }
-    /* the rest of them, best known first */
-    const rest = l.d.filter(d => d !== fresh && !H.some(q => q[1] === d) && CONFIG.drinks[d.id]).sort((a, b) => R.rungOf(b) - R.rungOf(a) || R.totalOf(b) - R.totalOf(a));
-    if (rest.length) out.push('<h4>In the cellar</h4>' + rest.slice(0, all ? rest.length : TOP).map(d => { const k = R.rungOf(d), T = R.totalOf(d); return '<div class="old"><i class="m">' + (k ? RUNGS[k].art : '') + '</i><span><b class="t">' + esc(d.nm) + '</b>' + (k ? RUNGS[k].name + '. ' : '') + (T ? T + ' of 40. ' : '') + (d.sold | 0) + ' sold.</span></div>'; }).join('') + '<p>Put one back on from the Drinks page.</p>' + (rest.length > TOP ? '<button class="link" data-all>' + (all ? 'Show less' : 'Show all ' + rest.length) + '</button>' : ''));
-    out.push('<button data-view="book">Your notebook<small>See what mixes well.</small></button>');
+    for (const [h, d] of H) { const T = R.totalOf(d), k = R.rungOf(d); out.push('<div class="box" data-own="' + d.id + '"><div class="row"><i class="pic" style="width:44px;height:44px">' + drinkArt(CONFIG, d.id) + '</i><span><b class="t">' + esc(d.nm) + '</b>' + (k ? RUNGS[k].name + '<br>' : '') + LINE[h] + (T ? ' · ' + T + ' of 40 · ' + called(d) : '') + '<br>' + (d.sold | 0) + ' sold so far.</span></div>' + stands(d) + '<button class="link" data-page="' + d.id + '">See its page in the book</button></div>'); }
     return out.join('');
   }
-  /* THE NOTEBOOK. A tick is a lift, a cross is a clash, a pencil dash is neither. A dot is a line you have not tried */
-  function book() {
-    const l = L(), W = Object.keys(R.WAYS), sp = Object.keys(R.SPIRITS), pt = Object.keys(R.PARTNERS); let n = 0, all = 0;
-    const cell = (a, b) => { all++; if (!R.knows(l, a, b)) return '<td class="q">·</td>'; n++; const v = R.lineSays(a, b); return '<td class="' + (v > 0 ? 'u' : v < 0 ? 'd' : '') + '" aria-label="' + (v > 0 ? 'goes well' : v < 0 ? 'clashes' : 'neither') + '">' + (v > 1 ? '✓✓' : v > 0 ? '✓' : v < 0 ? '✕' : '-') + '</td>'; };
-    const table = (head, rows, cols, nmC) => '<h4>' + head + '</h4><div class="nb"><table><thead><tr><td style="border:0"></td>' + cols.map(c => '<th scope="col">' + nmC(c) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr><th scope="row">' + nm(r) + '</th>' + cols.map(c => cols === sp ? cell(c, r) : cell(r, c)).join('') + '</tr>').join('') + '</tbody></table></div>';
-    const t = table('Spirits and flavors', sp, W, (w) => WAY[w]) + table('Mix-ins and flavors', pt, W, (w) => WAY[w]) + table('Mix-ins and spirits', pt, sp, nm);
-    return '<button data-view="home">Back</button><div class="box"><b class="t">Your notebook</b><p>' + (n ? n + ' of ' + all + ' found. ' : 'Nothing here yet. ') + 'Every drink you finish fills in more.</p><p>✓ good together. ✓✓ great together. ✕ they clash. A dash means neither.</p></div>' + t;
-  }
+  /* THE RECIPE BOOK (recipes.js): every drink the pub finished, for good. Asked for with the first look at this page, so it is here before it is tapped */
+  let RB = null, rbComing = null;
+  const warm = () => (rbComing = rbComing || late('./recipes.js?v=1').then((M) => { RB = M.createRecipes({ ...lent, get S() { return lent.S; }, R, el, STAT, WAY, WAY_ART, GLASS, TRIM, CRITICS, RUNGS, LINE, lines, L, nm, low, esc, recipeLine, stands, houses, cap, capSays, next }); }));
+  function toBook(id, b) { const go = () => { view = 'book'; RB.open(id); render(); if (el.parentElement) el.parentElement.scrollTop = 0; }; if (RB) { go(); return Promise.resolve(); } return (b ? lent.wait(b, warm()) : warm()).then(go); }
   function render() {
     const f = el.querySelector('#ogName'), had = f && document.activeElement === f, at = had && f.selectionStart; if (f) typed = f.value;
-    el.innerHTML = view === 'book' ? book() : home();
+    warm(); el.innerHTML = view === 'book' && RB ? RB.html() : home();
     const q = el.querySelector('#ogName'); if (q && had) { q.focus({ preventScroll: true }); try { q.setSelectionRange(at, at); } catch (e) {} }
   }
   /* a name we will not put up says so in one line, before it is sent. The rules ask again */
@@ -255,12 +249,13 @@ export function createLabpage(lent) {
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.getAttribute('aria-disabled')) return; const q = b.dataset;
     if ('scrap' in q) { if (!sure) { sure = true; render(); return; } sure = false; send('scrap'); return; } sure = false;
+    if (view === 'book' && RB && RB.tap(q, b)) return;
+    if (q.view === 'book' || q.page) { toBook(q.page, b); return; }
     if (q.view) { view = q.view; render(); el.parentElement.scrollTop = 0; return; }
     if ('make' in q) { open(); return; }
     if (q.advise) { const [k, a] = q.advise.split(':'); sound.tick(); send('advise', +k, a); return; }
     if (q.name) { const f = el.querySelector('#ogName'); f.value = typed = q.name; refused = ''; render(); return; }
     if ('more' in q) { sugg++; render(); return; }
-    if ('all' in q) { all = !all; render(); return; }
     if (q.line) { lineSel = q.line; render(); return; }
     if ('launch' in q || 'rename' in q) {
       const f = el.querySelector('#ogName'), fresh = 'rename' in q ? R.unnamed(S()) : null, t = f.value || (fresh ? '' : f.placeholder), no = nameSays(t, fresh && fresh.id); if (no) { refuse(no); return; } if (fresh && cleanName(t, CONFIG.prices.nameMax).trim() === fresh.nm) return;
@@ -369,7 +364,7 @@ export function createLabpage(lent) {
     box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !b.classList.contains('up')) return; const a = b.querySelector('.q'), w = b.querySelector('.y'); w.hidden = !w.hidden; a.hidden = !w.hidden; });
     return box;
   }
-  return { el, render, ui, token, sip, cards, line, waits, can, open: () => { view = 'home'; }, making: () => making || !!going, up: () => up, close() { if (making || going) { making = false; going = 0; up = false; mk.classList.remove('on'); document.body.classList.remove('making'); } D = null; typed = null; refused = ''; lineSel = null; view = 'home'; },
+  return { el, render, ui, warm, book: toBook, token, sip, cards, line, waits, can, open: () => { view = 'home'; }, making: () => making || !!going, up: () => up, close() { if (making || going) { making = false; going = 0; up = false; mk.classList.remove('on'); document.body.classList.remove('making'); } D = null; typed = null; refused = ''; lineSel = null; view = 'home'; if (RB) RB.open(); },
     cap, capSays, fame: (id) => { const d = L().d.find(o => o.id === id); return d ? RUNGS[R.rungOf(d)] : null; },
     total: (id) => { const d = L().d.find(o => o.id === id); return d ? R.totalOf(d) : 0; }, houses, draft: () => D };
 }

@@ -178,7 +178,7 @@ export function act(S, ctx, name, a, b, v, w, x) {
   const i = recipeOf(p), ids = i.slice(1).map(q => q[0]); if (nameTaken(S, cfg, n) || lineNot(S, cfg, ids, p.g, b)) return false;
   const d = { id: p.id, nm: n, k: 'c', ...(cfg.menu.lines[b] === 'rail' ? { l: 'rail' } : {}), b: p.b, t: p.t, i, g: p.g, r: p.r, a: p.a, x: p.x.slice(), ...(S.rules > 5 ? { w: 1 } : {}), ...(p.d[0] === 'push' ? { z: 1 } : p.d[0] === 'smooth' ? { z: -1 } : {}), sold: 0, pf: 0 };
   /* (WHY.md) */
-  if (L.d.length >= KEEP) { const low = L.d.filter(o => !Object.values(S.layout.house || {}).includes(o.id)).sort((o, q) => (S.rules > 5 ? rungOf(o) - rungOf(q) : 0) || totalOf(o) - totalOf(q))[0]; if (low) L.d = L.d.filter(o => o !== low); }
+  if (S.rules < 8 && L.d.length >= KEEP) { const low = L.d.filter(o => !Object.values(S.layout.house || {}).includes(o.id)).sort((o, q) => (S.rules > 5 ? rungOf(o) - rungOf(q) : 0) || totalOf(o) - totalOf(q))[0]; if (low) L.d = L.d.filter(o => o !== low); }
   const was = T.menuOf(cfg, S.layout)[b]; if (S.layout.board.star === was) S.layout.board.star = null;
   L.d.push(d); L.n = Math.max(L.n, +d.id.slice(1)); delete L.p;
   const know = L.book ? L.book.match(/../g) : []; for (const k of linesOf(d.b, d.t, ids)) if (!know.includes(k)) know.push(k); L.book = know.join('');
@@ -229,10 +229,10 @@ export const rateOf = (cfg, d, night) => Math.max(hypeOf(cfg, d, night), standOf
 export function callsOf(cfg, on, night) { const out = on.map(d => ({ id: d.id, rate: rateOf(cfg, d, night) })).filter(c => c.rate > 0), all = out.reduce((n, c) => n + c.rate, 0), top = cfg.originals.fame.most; if (all > top) for (const c of out) c.rate *= top / all; return out; }
 /* (WHY.md) */
 function climb(S, cfg) {
-  const L = S.lab, up = [], H = T.houseOf(cfg, S.layout); for (const l in H) if (T.lineOpen(cfg, S.built, l)) { const d = L.d.find(o => o.id === H[l]); d.on = (d.on | 0) + 1; }
+  const L = S.lab, up = [], on = [], H = T.houseOf(cfg, S.layout); for (const l in H) if (T.lineOpen(cfg, S.built, l)) { const d = L.d.find(o => o.id === H[l]); d.on = (d.on | 0) + 1; on.push(d); }
   for (let k = 4; k; k--) {
     if (listOn(cfg, k, S.no) !== S.no) continue;
-    const who = L.d.filter(d => rungOf(d) === k - 1 && !up.some(u => u.id === d.id) && asksOf(cfg, L, d, k).every(a => a[1] >= a[2]));
+    const who = L.d.filter(d => (S.rules < 8 || on.includes(d)) && rungOf(d) === k - 1 && !up.some(u => u.id === d.id) && asksOf(cfg, L, d, k).every(a => a[1] >= a[2]));
     for (const d of k < 3 ? who : who.sort((a, b) => totalOf(b) - totalOf(a) || b.sold - a.sold).slice(0, 1)) up.push({ id: d.id, to: k });
   }
   for (const u of up) { const d = L.d.find(o => o.id === u.id); d.f = u.to; d.fa = S.no; }
