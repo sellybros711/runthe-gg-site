@@ -19,7 +19,34 @@ export function rngNext(S) {
 /* A standard normal: six uniforms summed have mean 3 and variance 1/2. */
 const ROOT2 = 1.4142135623730951;
 export function rngNormal(S) {
-  return (rngNext(S) + rngNext(S) + rngNext(S) + rngNext(S) + rngNext(S) + rngNext(S) - 3) * ROOT2;
+  /* rngNext six times, with the state held in hand: every shot asks for two of these, and a day has thousands of shots */
+  /* (the six are summed as whole numbers and scaled once: each is a whole number over 2^32, so the sum is exact either way) */
+  let a = S.rng, n = 0;
+  for (let i = 0; i < 6; i++) {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    n += (t ^ (t >>> 14)) >>> 0;
+  }
+  S.rng = a;
+  return (n / 4294967296 - 3) * ROOT2;
+}
+/* Two of them, one after the other, into S.n1 and S.n2: every shot asks for a pair (shot.js). The very numbers two calls of rngNormal give. */
+export function rngNormals(S) {
+  let a = S.rng, n = 0, m = 0;
+  for (let i = 0; i < 6; i++) {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    n += (t ^ (t >>> 14)) >>> 0;
+  }
+  for (let i = 0; i < 6; i++) {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    m += (t ^ (t >>> 14)) >>> 0;
+  }
+  S.rng = a; S.n1 = (n / 4294967296 - 3) * ROOT2; S.n2 = (m / 4294967296 - 3) * ROOT2;
 }
 export function rngPick(S, odds) {
   let r = rngNext(S), last = null;
