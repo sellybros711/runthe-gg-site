@@ -26,7 +26,7 @@ export const CONFIG = Object.freeze({
     menu: { start: { mix0: 'rumcoke', mix1: 'vodsoda' }, needs: { mix0: 'mixers' }, groups: { rail: { lines: ['mix0', 'mix1'] } } },
     economy: { goal: { base: 195, perNight: 33 }, upgrades: { mixers: { cost: 500 }, jukebox: { cost: 300 }, tv: { cost: 350 } } },
     early: [{ crowd: 0.5, len: 0.7, goal: 0.65 }, { crowd: 0.7, len: 0.8, goal: 0.8 }, { crowd: 0.85, len: 0.9, goal: 0.9 }],
-    originals: { simple: null, unlock: null, pair: null, tech: null, burst: null, ideas: [6, 2, 16] },
+    originals: { simple: null, unlock: null, pair: null, tech: null, burst: null, choice: null, ideas: [6, 2, 16] },
     calm: null, careers: null,
   },
   tickHz: 10,
@@ -199,6 +199,10 @@ export const CONFIG = Object.freeze({
     /* THE CRAFT (rules 9, WHY.md). `simple`: nights for a spirit and one mix-in. `from`: the first night you can make one. `hands`: how many for two at once */
     simple: 2, from: 2, hands: 4, split: 0.75,
     /* INSPIRED: the chance an idea is a run of them, by how good they are, and more for every job level. How many it is. Once a night a drink. And your perfect pours */
+    /* BARTENDER'S CHOICE (WHY.md). `two`: how often a night has a second. `tip`: times the drink's price for a fit. `book`: how often what they ask for is in your book.
+       `staffS`: how long the crew leave it to you. `hits` make a regular of them, who then comes every `every` nights and tips `regular` times more */
+    choice: { from: 3, two: 0.5, at: [0.1, 0.45], tip: 2, book: 0.8, but: 0.5, butFrom: 3, staffS: 20, patience: 1.5, hits: 3, every: 2, regular: 1.25,
+      who: { nell: 'Nell Harker', banjo: 'Banjo Banks', ines: 'Ines Fontaine', walt: 'Walt Pickering', dolly: 'Dolly Sparks', hugo: 'Hugo Nightingale' } },
     burst: { base: 0.012, per: 0.006, level: 0.15, n: [3, 5] }, pours: 10,
     /* what a pairing is worth to each critic, how much each level adds to the points, and the right or wrong technique [points, critic] */
     pair: { great: 1.15, good: 0.5, fine: -0.15, odd: -1.45 }, tech: { good: [1.02, 0.4], bad: [0.92, -1] },

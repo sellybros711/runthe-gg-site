@@ -127,6 +127,8 @@ function labClaim(b, cfg) {
   for (const q of ['p', 'q']) if (b.lab[q]) { const p = b.lab[q] = { ...b.lab[q] }; p.n = top(p.n, Array.isArray(p.i) ? LAB.nightsOf(cfg, p) : cfg.originals.nights); if (Array.isArray(p.x)) p.x = p.x.map(v => top(v, p.n * LAB.NIGHT_MOST)); }
   /* the classics it found: one a night at most, and each only from parts that were open by then. The levels are worked out from the drinks, so they need nothing */
   if (b.lab.cl) { const say = b.lab.cl; b.lab.cl = []; for (let i = 0; i < Math.min(nights, say.length); i++) { const c = LAB.mixable(cfg, b).find(c => say.includes(c)); if (!c) break; b.lab.cl.push(c); } b.lab.cl.sort((x, y) => say.indexOf(x) - say.indexOf(y)); if (!b.lab.cl.length) delete b.lab.cl; }
+  /* the guests who left it to you: two a night at most, from the third night */
+  if (b.lab.ch) { const C = cfg.originals.choice, ch = {}; let left = Math.max(0, nights - C.from + 1) * 2; for (const id in C.who) { const n = Math.min(left, top(b.lab.ch[id], C.hits)); if (n) { ch[id] = n; left -= n; } } if (Object.keys(ch).length) b.lab.ch = ch; else delete b.lab.ch; }
   if (b.lab.tm !== undefined && !(Number.isInteger(b.lab.tm) && b.lab.tm > 0 && b.lab.tm <= b.night)) delete b.lab.tm;
   return true;
 }

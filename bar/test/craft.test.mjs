@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, replay, resume, midSum, rulesIn, cashNow, goalOf, careerOf, payOf } from '../sim.js';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, replay, resume, midSum, rulesIn, cashNow, goalOf, careerOf, payOf, asksNow } from '../sim.js';
 import * as LAB from '../lab.js';
 import { CLASSICS } from '../lore.js';
 import { makeBot } from '../bot.js';
@@ -202,4 +202,39 @@ test('A LEVEL is a little better and a little dearer, never past ten or the cap,
 test('A CAREER NOBODY COULD HAVE HAD goes back to the start when a pub is moved in, and a job that is not open is not kept', () => {
   const b = { ...second({ ...crew(['bartender'], 4) }), career: { bartender: { j: 'madmix', p: { bartender: 26, cook: 26, madmix: 26 } } } }, c = claimable(copy(b), CONFIG); assert.deepEqual(c.career.bartender, { j: 'bartender', p: { bartender: 0 } });
   assert.deepEqual(claimable({ ...copy(b), night: 40, career: { bartender: { j: 'chef', p: { bartender: 9, chef: 20, boss: 9 } }, ghost: { j: 'cook', p: { cook: 1 } } } }, CONFIG).career, { bartender: { j: 'bartender', p: { bartender: 9 } } });
+});
+
+/* a pub with a small book: one on the rail, the others not */
+const booked = (over = {}) => ({ ...second(), night: 9, cash: 500, rep: 4, all: 1, layout: { ...newBar(CONFIG, 91).layout, house: { mix0: 'h1' } }, lab: { n: 3, d: [H(1, { l: 'rail' }), H(2, { b: 'rye', t: 'smoky', i: [['rye', 3], ['campari', 1]] }), H(3, { b: 'rum', t: 'sweet', i: [['rum', 3], ['syrup', 1], ['cola', 3]], g: 'tall' })] }, ...over });
+/* play it out. `on` is asked every tick */
+const run = (bar, on = () => {}) => { const n = begin(bar), bot = makeBot(), fx = [], had = new Set(); while (n.S.phase !== 'closed') { if (!on(n)) bot(n.S, n.ctx); step(n.S, n.ctx); for (const f of n.S.fx) if (!had.has(f.n)) { had.add(f.n); fx.push({ ...f }); } } did(n, 'lockup'); if (n.S.card) did(n, 'pick', 0); return { ...n, fx, bar: done(n) }; };
+
+test('BARTENDER\'S CHOICE: one or two a night from the third, only with one of your own on the menu, and a good answer earns double its price', () => {
+  let asked = 0, fits = 0, away = 0; for (let k = 0; k < 24; k++) {
+    const r = run({ ...booked(), seed: 300 + k }), log = r.S.bc.log; assert.ok(log.length <= 2); asked += log.length; assert.deepEqual(r.S.result.lab && r.S.result.lab.choice || [], log);
+    for (const c of log) { const D = r.ctx.cfg.drinks[c.d]; if (c.k === 2) { fits++; assert.equal(c.tip, D.price * O.choice.tip); assert.ok(r.bar.lab.ch[c.who] >= 1); } else if (!c.k) assert.equal(c.tip, 0); if (c.d !== 'h1' && D.own) away++; }
+    assert.ok(!r.ctx.map.stations.bc0 && !r.ctx.map.stations.bc1); assert.equal(r.S.result.stuck, 0);
+  }
+  assert.ok(asked >= 20 && fits >= asked * 0.6 && away >= 3, [asked, fits, away].join());
+  assert.equal(begin({ ...booked(), night: 2 }).S.bc, undefined); const none = booked(); delete none.layout.house; assert.equal(begin(none).S.bc, undefined, 'nothing of your own on the menu');
+});
+
+test('THE WRONG DRINK costs a tip and a laugh, never a star; the crew step in when you do not; and the command is refused when it should be', () => {
+  const find = (n) => n.S.patrons.find(p => asksNow(p) && p.state === 'want'); let wrong = 0, crewed = 0;
+  for (let k = 0; k < 14; k++) {
+    let sent = 0; const bad = run({ ...booked(), seed: 300 + k }, (n) => { const p = find(n); if (!p || p.ch.d || sent) return false; const d = ['h1', 'h2', 'h3'].find(d => LAB.fitOf(n.S, n.ctx.cfg, p.ch, d) === 0); if (!d) return false; if (!sent) { assert.ok(!did(n, 'choice', p.id, 'h9')); assert.ok(!did(n, 'choice', p.id, 'lager')); assert.ok(!did(n, 'choice', 9999, d)); const o = n.S.patrons.find(q => q !== p && !q.ch); if (o) assert.ok(!did(n, 'choice', o.id, d)); } sent = did(n, 'choice', p.id, d) ? 1 : 0; return true; });
+    for (const c of bad.S.bc.log) if (!c.k) { wrong++; assert.equal(c.tip, 0); assert.ok(!(bad.bar.lab.ch || {})[c.who]); }
+  }
+  assert.ok(wrong >= 3, 'nobody was let down');
+  for (let k = 0; k < 14; k++) { const r = run({ ...booked(crew(['bartender', 'server'], 6)), seed: 300 + k, night: 9 }, (n) => { const p = find(n); return !!p && n.S.patrons.filter(q => q.state === 'want').length === 1; }); crewed += r.S.bc.log.filter(c => c.d === 'h1' || !/^h/.test(c.d)).length; assert.equal(r.S.result.stuck, 0); }
+  assert.ok(crewed > 0, 'the crew left them standing');
+});
+
+test('THREE GOOD ANSWERS for the same guest and they are a regular: in every other night, and one of yours in hand', () => {
+  const ids = Object.keys(O.choice.who); let made = 0; for (let k = 0; k < 40 && !made; k++) { const r = run({ ...booked(), seed: 700 + k, lab: { ...booked().lab, ch: Object.fromEntries(ids.map(i => [i, 2])) } }); const m = r.S.bc.log.find(c => c.reg); if (m) { made++; assert.equal(r.bar.lab.ch[m.who], 3); assert.ok(r.fx.some(f => f.k === 'choice' && f.reg && f.who === m.who)); } } assert.ok(made);
+  const all = { ...booked().lab, ch: Object.fromEntries(ids.map(i => [i, 3])) }, n = begin({ ...booked(), lab: all }); assert.deepEqual(n.S.bc.due.map(q => q.who), ids.filter((_, i) => (9 + i) % O.choice.every === 0)); const seen = new Set(), had = new Set(), bot = makeBot(); while (n.S.phase !== 'closed') { bot(n.S, n.ctx); step(n.S, n.ctx); for (const p of n.S.patrons) if (p.ch && p.ch.reg) { seen.add(p.name); if (p.lastDrink === 'h1') had.add(p.name); } } assert.ok(seen.size && had.size);
+});
+
+test('A HOSTILE CLAIM keeps no more pleased guests than its nights had', () => {
+  const lab = { ...booked().lab, ch: Object.fromEntries(Object.keys(O.choice.who).map(i => [i, 99])) }; assert.equal(claimable({ ...booked(), night: 3, lab }, CONFIG).lab.ch, undefined); const c = claimable({ ...booked(), night: 5, lab: { ...lab, ch: { ...lab.ch, ghost: 3 } } }, CONFIG).lab.ch; assert.equal(Object.values(c).reduce((a, b) => a + b, 0), 4); assert.ok(!c.ghost);
 });

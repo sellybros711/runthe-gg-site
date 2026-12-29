@@ -45,7 +45,7 @@ test('WITH NOTHING NEW TO DECIDE a night is the same on 7 and 8, with drinks of 
 });
 
 test('OFF THE MENU IT IS KEPT, counts, awards, price and all, and goes on from there when it is back', () => {
-  const was = { sold: 88, pf: 21, on: 9, f: 1, fa: 5 }, b = pub({ lab: { n: 2, d: many(2, { 1: was }) } }, { ck0: 'h1' }); b.layout.board.marks.h1 = 2;
+  const was = { sold: 88, pf: 21, on: 9, f: 1, fa: 5 }, b = pub({ seed: 4, lab: { n: 2, d: many(2, { 1: was }) } }, { ck0: 'h1' }); b.layout.board.marks.h1 = 2;
   const off = night(b, [], [['menu', 'ck0', 'oldfash']]); assert.deepEqual(off.took, [true]); assert.ok(!off.bar.layout.house); const d1 = off.bar.lab.d[0]; assert.ok(d1.sold > 88 && d1.on === 10 && d1.f === 1, JSON.stringify(d1));
   let n = off.bar; for (let i = 0; i < 3; i++) n = night(n).bar; assert.deepEqual(n.lab.d[0], d1, 'three nights in the book changed it');
   const back = night(n, [], [['menu', 'ck1', 'h1']]); assert.deepEqual(back.took, [true]); assert.deepEqual(back.bar.lab.d[0], d1); const on = night(back.bar); assert.ok(on.bar.lab.d[0].sold > d1.sold); assert.equal(on.bar.lab.d[0].on, 11); assert.equal(on.bar.layout.board.marks.h1, 2);
@@ -66,7 +66,7 @@ test('FULL: another is refused, a swap on the same line is one command, and off 
 });
 
 test('BEFORE YOU OPEN it counts tonight, and while the doors are open nothing moves', () => {
-  const b = pub({ lab: { n: 2, d: many(2) } }), n = begin(b); while (n.S.applicants) step(n.S, n.ctx); assert.ok(did(n, 'menu', 'ck1', 'h1')); assert.equal(n.ctx.map.stations.ck1.drink, 'h1');
+  const b = pub({ seed: 5, lab: { n: 2, d: many(2) } }), n = begin(b); while (n.S.applicants) step(n.S, n.ctx); assert.ok(did(n, 'menu', 'ck1', 'h1')); assert.equal(n.ctx.map.stations.ck1.drink, 'h1');
   const bot = makeBot(); while (n.S.phase === 'open') { bot(n.S, n.ctx); step(n.S, n.ctx); } for (const c of [['menu', 'ck1', 'martini'], ['menu', 'ck0', 'h2']]) assert.ok(!did(n, ...c), 'in service: ' + c); while (n.S.phase !== 'last') { bot(n.S, n.ctx); step(n.S, n.ctx); } assert.ok(!did(n, 'menu', 'ck1', 'martini'));
   while (n.S.phase !== 'closed') { bot(n.S, n.ctx); step(n.S, n.ctx); } assert.ok(!did(n, 'menu', 'ck1', 'martini'), 'before the doors are locked'); cmd(n, 'lockup'); assert.ok(did(n, 'menu', 'ck1', 'martini')); if (n.S.card && n.S.picked === null) cmd(n, 'pick', 0); const next = done(n); assert.ok(next.lab.d[0].sold > 0 && next.lab.d[0].on === 1);
   /* on 7 and before the same command is as it was */ const o = begin({ ...pub({ lab: { n: 2, d: many(2) } }), rules: 6 }, { ...CONFIG, rules: 6 }); assert.ok(!did(o, 'menu', 'ck1', 'h1'));

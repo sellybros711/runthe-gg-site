@@ -85,6 +85,7 @@ export function tidy(lab) {
   const out = { ...lab, n, d };
   for (const q of ['p', 'q']) if (!lab[q] || typeof lab[q] !== 'object' || !/^h[1-9]\d{0,5}$/.test(lab[q].id)) delete out[q];
   if (out.q && !out.p) { out.p = out.q; delete out.q; }
+  if (lab.ch && typeof lab.ch === 'object' && !Array.isArray(lab.ch)) { out.ch = {}; for (const k in lab.ch) if (Number.isInteger(lab.ch[k]) && lab.ch[k] > 0) out.ch[k] = lab.ch[k]; } else delete out.ch;
   if (Array.isArray(lab.cl)) out.cl = lab.cl.filter((c, i, a) => typeof c === 'string' && a.indexOf(c) === i); else delete out.cl;
   if (typeof lab.book !== 'string') delete out.book; else out.book = (lab.book.match(/../g) || []).filter((k, i, a) => a.indexOf(k) === i).join('');
   return out;
@@ -120,7 +121,7 @@ export function recipeOf(p) {
   if (two === 'simple' && out.length === 4) { let k = 1; for (let i = 2; i < out.length; i++) if (out[i][1] <= out[k][1]) k = i; out.splice(k, 1); }
   return out;
 }
-const idsOf = (d) => d.i.map(p => p[0]), sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+const idsOf = (d) => (Array.isArray(d.i) ? d.i : []).map(p => p[0]), sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 /* (WHY.md) */
 export function classicOf(cfg, ids) { for (const d in cfg.drinks) { const D = cfg.drinks[d]; if (!D.own && D.recipe && sameSet(D.recipe.map(r => r[0]), ids)) return d; } return null; }
 /* one of your own with the same pours in it */
@@ -290,6 +291,47 @@ export function begin(S, ctx, bar) {
     else { const rate = hypeOf(cfg, d, S.no); if (rate > 0) S.call = { id: d.id, rate }; }
   }
   if (on.length) { const all = callsOf(cfg, on, S.no); if (all.length) S.call = all; }
+  S.bc = undefined; if (nine && cfg.originals.choice && Object.keys(H).some(l => T.lineOpen(cfg, S.built, l))) choosers(S, cfg, L);
+}
+/* BARTENDER'S CHOICE (rules 9, WHY.md): who comes in tonight and leaves it to you, on dice of their own. And the ones you made regulars of */
+const BUTS = { sweet: 'Not too sweet.', strong: 'Not too strong.', long: 'Nothing tall.' };
+const butOk = (k, d) => { const ids = idsOf(d).slice(1); return !k || (k === 'sweet' ? !ids.some(id => PARTNERS[id][0] === 'sweet') : k === 'strong' ? isLong(ids) || d.z === -1 : !isLong(ids)); };
+function choosers(S, cfg, L) {
+  const C = cfg.originals.choice, ids = Object.keys(C.who), ch = L.ch || {}, mates = ids.filter((id, i) => ch[id] >= C.hits && (S.no + i) % C.every === 0).map(id => ({ who: id, reg: 1, at: 0 })), g = { rng: T.mixSeed(S.seed, 5381) }, due = [];
+  if (S.no >= C.from) for (let k = 0, n = T.rngNext(g) < C.two ? 2 : 1; k < n; k++) {
+    /* somebody you have already pleased is likelier to be back */
+    const left = ids.filter(id => !(ch[id] >= C.hits) && !due.some(q => q.who === id)), again = left.filter(id => ch[id]), r = T.rngNext(g), from = again.length && T.rngNext(g) < 0.6 ? again : left; if (!from.length) break;
+    due.push({ who: from[Math.floor(r * from.length)], at: S.serviceS * (C.at[k] + T.rngNext(g) * 0.15) });
+  }
+  if (due.length || mates.length) S.bc = { rng: g.rng, due: due.concat(mates), log: [] };
+}
+/* the next one through the door on their own is them */
+export function comes(S, ctx, kind) { const B = S.bc, i = B ? B.due.findIndex(q => q.at <= S.t) : -1; return i < 0 || kind === 'bach' ? null : B.due.splice(i, 1)[0]; }
+/* what they feel like. Mostly something you have made */
+export function asksFor(S, ctx, p, q) {
+  const cfg = ctx.cfg, C = cfg.originals.choice, B = S.bc; p.name = C.who[q.who]; if (q.reg) { p.ch = { who: q.who, reg: 1 }; p.tipUp = (p.tipUp || 1) * C.regular; return; }
+  const can = S.lab.d.filter(d => !pickNot(S, cfg, d.id)), pick = (l) => l[Math.floor(T.rngNext(B) * l.length)], book = T.rngNext(B) < C.book, t = book && can.length ? pick(can).t : pick(openOf(cfg, S).flavors);
+  const those = can.filter(d => d.t === t), buts = Object.keys(BUTS).filter(k => those.some(d => butOk(k, d))), say = T.rngNext(B) < C.but && can.length >= C.butFrom && buts.length ? pick(buts) : '';
+  p.ch = { who: q.who, t, ...(say ? { no: say } : {}) }; if (can.length) p.ch.best = bestOf(S, cfg, p.ch, can.map(d => d.id));
+}
+export const wishOf = (ch) => 'Something ' + ch.t + '.' + (ch.no ? ' ' + BUTS[ch.no] : '') + ' You pick.';
+/* why a drink from the book cannot be poured tonight, or nothing */
+export function pickNot(S, cfg, id) { const d = S.lab && S.lab.d.find(o => o.id === id), D = d && cfg.drinks[id]; if (!D || !D.own) return 'book'; return !S.built.cocktails && (d.i.length > 3 || (cfg.originals.unlock.stem || []).includes(D.glass)) ? 'station' : ''; }
+/* how well a drink answers: 2 is it, 1 is near, 0 is not. A classic is near at best */
+export function fitOf(S, cfg, ch, id) {
+  const d = S.lab.d.find(o => o.id === id), D = cfg.drinks[id]; if (d && d.t === ch.t) return butOk(ch.no, d) ? 2 : 1;
+  const ids = d ? idsOf(d) : (D.recipe || []).map(r => r[0]); return SPIRITS[ids[0]] && ids.length > 1 && ids.slice(1).every(q => PARTNERS[q]) && matchOf(ids[0], ch.t, ids.slice(1)).sum > 2 ? 1 : 0;
+}
+/* the best answer there is in a list of drinks */
+export function bestOf(S, cfg, ch, list) { let b = null, n = -1; for (const id of list) { const d = S.lab.d.find(o => o.id === id), k = fitOf(S, cfg, ch, id) * 100 + (d ? 1 + totalOf(d) : 0); if (k > n) { n = k; b = id; } } return b; }
+const SAYS = [['Well. I drank it.', 'That is certainly a drink.', 'Bold. Wrong, but bold.', 'I asked for a drink and got a plot twist.'], ['Close! I like it.', 'Not quite, but I am not sending it back.'], ['That is the one!', 'How did you know?', 'You read my mind.']];
+/* it is in their hand: what they make of it, and what it earns */
+export function answered(S, ctx, p, d, price, tip) {
+  const C = ctx.cfg.originals.choice, ch = p.ch, k = fitOf(S, ctx.cfg, ch, d), L = S.lab, l = SAYS[k]; ch.done = 1; let made = 0;
+  if (k === 2) { const h = L.ch || (L.ch = {}); h[ch.who] = Math.min(C.hits, (h[ch.who] | 0) + 1); made = h[ch.who] === C.hits ? 1 : 0; }
+  const t = k === 2 ? price * C.tip : k ? tip : 0, hits = L.ch && L.ch[ch.who] | 0; S.bc.log.push({ who: ch.who, d, k, tip: Math.round(t), hits, ...(made ? { reg: 1 } : {}) });
+  T.say(S, p, made ? 'You always know. This is my place now.' : l[(p.id + S.no) % l.length]); T.fx(S, 'choice', p.x, p.y, p.name, { id: p.id, who: ch.who, d, fit: k, tip: Math.round(t), hits, ...(made ? { reg: 1 } : {}) });
+  return t;
 }
 /* (WHY.md) */
 export function hypeOf(cfg, d, night) { const [from, per, top, keep] = cfg.originals.hype, T0 = totalOf(d); let r = Math.max(0, Math.min(top, (T0 - from) * per)); if (!T0 || !Number.isInteger(d.at)) return 0; for (let n = d.at + 1; n < night && r > 0.0005; n++) r *= keep; return r > 0.0005 ? r : 0; }
@@ -411,5 +453,6 @@ export function close(S, ctx) {
   for (const w of works(S)) { const p = L[pq(w.q)]; count(S, ctx, w); while (w.k < w.n) idea(S, ctx, w); while (w.tk < ctx.cfg.originals.tasters) thimble(S, ctx, w); p.n++; out[w.q === 'q' ? 'work2' : 'work'] = { id: p.id, n: p.n, got: w.got.slice(), x: p.x.slice() }; }
   if (S.lc) { const nine = S.rules > 8, was = nine && flat(openOf(ctx.cfg, S)), d = L.d.find(o => o.id === S.lc.id), j = judge(ctx.cfg, L, d, S.lc, S.layout.board.marks[d.id] || 0); d.c = j.c; d.at = S.no; S.lc.y = j.y; S.lc.st = j.st; out.cards = { id: d.id, c: j.c }; if (nine) { const o = newly(S, was, ctx.cfg, [S.player.x, S.player.y]); if (o.length) out.open = o; } }
   if (S.rules > 5) { const up = climb(S, ctx.cfg); if (up.length) out.fame = up; }
+  if (S.bc && S.bc.log.length) out.choice = S.bc.log.slice();
   return out;
 }

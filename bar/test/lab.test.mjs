@@ -217,7 +217,7 @@ test('THREE NIGHTS OF WORK, the two questions, a name, launch night and the four
   assert.deepEqual(bar.layout.house, { ck1: 'h1' }); assert.ok(!bar.lab.p); assert.equal(bar.lab.n, 1); assert.equal(bar.lab.d[0].nm, 'First Light'); assert.deepEqual(bar.lab.d[0].i, [['whiskey', 4], ['lime', 1], ['soda', 3]]); assert.equal(bar.lab.d[0].z, 1);
   assert.equal(makeCtx(bar, CONFIG).cfg.drinks.h1.price, 12);
   const L = await step_([]); assert.equal(L.S.result.lab.cards.c.length, 4); assert.ok(L.S.lc.cups.length > 0, 'nobody poured one on launch night'); assert.deepEqual(bar.lab.d[0].c, L.S.result.lab.cards.c); assert.equal(bar.lab.d[0].at, bar.night - 1); assert.ok(bar.lab.d[0].sold > 0);
-  const after = await step_([]); assert.ok(!after.S.result.lab, 'the critics came twice'); assert.equal(rulesIn(after.S.log, CONFIG), 9);
+  const after = await step_([]); assert.ok(!(after.S.result.lab || {}).cards, 'the critics came twice'); assert.equal(rulesIn(after.S.log, CONFIG), 9);
 });
 
 test('a night with work in it comes back the same from every phase, and so does the evening it is named', () => {
