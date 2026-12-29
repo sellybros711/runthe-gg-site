@@ -263,7 +263,7 @@ function look(S, when) {
   const c = I.m && SYS[I.m].cat, l = I.m ? all.filter(k => k !== I.m && SYS[k].cat !== c && !(SYS[I.m].from || []).includes(k) && v(k) >= AT[1]).sort((a, b) => v(b) - v(a)) : [], keep = I.d && I.d !== I.m && SYS[I.d].cat !== c && v(I.d) >= AT[1] - SLACK * 2;
   if (!keep || when === 'practice' && l[0] && l[0] !== I.d && v(l[0]) > v(I.d) + LEAD) { const n = l[0] || null; if (n !== I.d && (when || I.d)) { I.d = n; I.ds = 0; if (n) tell('side', n, 1); } }
   I.ds = I.d ? Math.max(1, Math.min(sideMost(S), stepAt(v(I.d)))) : 0;
-  if (when) for (const e of out) { if (e.k === 'up' || e.k === 'new') { for (let s = 1; s <= e.s; s++) for (const k of SYS[e.m].from || [e.m]) Object.keys(DR).filter(i => DR[i].src === `step:${k}:${s}`).forEach(i => unlock(S, i, 'The name you made')); } }
+  if (when) for (const e of out) { if (e.k === 'up' || e.k === 'new') { for (let s = 1; s <= e.s; s++) for (const k of SYS[e.m].from || [e.m]) Object.keys(DR).filter(i => DR[i].src === `step:${k}:${s}`).forEach(i => unlock(S, i, 'Your identity')); } }
   if (out.length) S.idn = [...(S.idn || []), ...out].slice(-6); return out;
 }
 /* A CLUB YOU PLAY HAS A NAME TOO, every season, from its real men and what that year played */
@@ -273,7 +273,7 @@ const knownFor = (S, t) => clubName(S, t).m;
 const lineOfPerk = (S, m, s) => { const l = SYS[m].perks[s - 1][0]; return Array.isArray(l) ? l[S.year >= BK.LINE_YEAR ? 1 : 0] : l; };
 const perksOf = (S, m, s, most) => [1, 2, 3].slice(0, most || 3).map(k => ({ k: m + k, step: k, say: lineOfPerk(S, m, k), on: k <= s, one: SYS[m].perks[k - 1][1], many: SYS[m].perks[k - 1][2] }));
 function who(S, team) {
-  const me = team === 'me', I = me ? S.id : clubName(S, team), m = I.m, Q = SYS[m]; if (!m) return { m: null, n: 'No name yet', is: 'nobody in particular', cat: null, step: 0, stepName: STEPS[0], perks: [], side: null, ans: [], slip: 0 };
+  const me = team === 'me', I = me ? S.id : clubName(S, team), m = I.m, Q = SYS[m]; if (!m) return { m: null, n: 'No identity yet', is: 'nobody in particular', cat: null, step: 0, stepName: STEPS[0], perks: [], side: null, ans: [], slip: 0 };
   return { m, n: Q.n, a: Q.a, is: Q.is, work: Q.work, cat: Q.cat, step: I.s, stepName: STEPS[I.s], perks: perksOf(S, m, I.s), now: lineOfPerk(S, m, Math.max(1, I.s)), rare: !!Q.rare, slip: me && (I.w || skill(S, levels(S), m) < AT[I.s] - SLACK) ? 1 : 0, ans: Q.ans.map(k => ({ m: k, n: SYS[k].n, cat: SYS[k].cat })), side: I.d ? { m: I.d, n: SYS[I.d].n, a: SYS[I.d].a, cat: SYS[I.d].cat, step: I.ds, perks: perksOf(S, I.d, I.ds) } : null };
 }
 /* THE TEAM SHAPE: how good a team is in each category. step 0 to 4, and a word: Thin, Fine or Strong. Legs is how deep they are and what the best eight have left */
@@ -287,12 +287,12 @@ function overall(S, team) { if (team !== 'me') { const o = Math.round(clubQ(S, t
 /* WHAT COMES NEXT, in words. It looks ahead with the last practice you ran for it (or a fair one) and says how many more like it would do. It never promises a number of anything else */
 const FAIR = 1.7, FAR = 9;
 function progress(S, plan) {
-  const I = S.id, L = levels(S), m = I.m || ways(S).slice().sort((a, b) => skill(S, L, b) - skill(S, L, a))[0], Q = SYS[m], f = Q.from || [m], next = I.m ? I.s + 1 : 1; if (next > 3) return { m, next: 0, kind: I.w ? 'slip' : 'top', say: I.w ? `Go back to ${Q.work}, or they stop fearing you.` : `Everybody knows. Keep at it and it stays.` };
+  const I = S.id, L = levels(S), m = I.m || ways(S).slice().sort((a, b) => skill(S, L, b) - skill(S, L, a))[0], Q = SYS[m], f = Q.from || [m], next = I.m ? I.s + 1 : 1; if (next > 3) return { m, next: 0, kind: I.w ? 'slip' : 'top', say: I.w ? `Go back to ${Q.work}, or your identity loses a step.` : `Your identity is as strong as it gets. Keep at it and it stays.` };
   const T = { ...S, sys: { ...S.sys } }, C = caps(S), base = S.lastP && S.lastP.length ? S.lastP : null, one = f.reduce((a, k) => a + (plan || base || []).reduce((x, d) => x + (DR[d].sys[k] || 0) * .85, 0), 0), idle = one < .3, u = (idle ? FAIR : Math.max(.5, one)) / f.length; let n = 0;
-  if (I.w && idle) return { m, next, kind: 'slip', say: `Nobody is working on ${Q.work}. One more stretch like this and you lose a step.` };
+  if (I.w && idle) return { m, next, kind: 'slip', say: `Nobody is working on ${Q.work}. One more stretch like this and your identity loses a step.` };
   if (roof(S, m) < AT[next] - .05) return { m, next, kind: 'men', say: `This five has gone as far as it can. It takes ${Q.men}.` };
   while (n < FAR && skill(T, Object.fromEntries(SY.map(k => [k, Math.min(T.sys[k], C[k])])), m) < AT[next]) { for (const k of f) push(T, C, k, u); n++; } n = Math.max(1, n);
-  const W = ['', 'One', 'Two', 'Three', 'Four'][n], end = next === 1 ? 'they start calling you something' : next === 2 ? 'they will know you for it' : 'they will fear you for it'; return { m, next, kind: idle ? 'idle' : 'on', n, say: W ? `${W} more good ${n === 1 ? 'practice' : 'practices'} of ${Q.work} and ${end}.` : `A long way to go. Keep at ${Q.work}.` };
+  const W = ['', 'One', 'Two', 'Three', 'Four'][n], need = W ? `${W} more good ${n === 1 ? 'practice' : 'practices'} of ${Q.work}` : ''; return { m, next, kind: idle ? 'idle' : 'on', n, need: need && need + '.', say: need ? `${need} and your identity ${next === 1 ? `is ${Q.n}` : `steps up to ${STEPS[next]}`}.` : `A long way to go. Keep at ${Q.work}.` };
 }
 /* could these men be that? 2: made for it, 1: could work, 0: the wrong men */
 const suits = (S, k) => { const r = roof(S, k); return r >= AT[3] - .4 ? 2 : r >= AT[2] ? 1 : 0; };
@@ -319,7 +319,7 @@ const has = (S, id) => !!S.lib[id], count = S => Object.keys(S.lib).length;
 function unlock(S, id, why) { if (has(S, id)) return false; S.lib[id] = S.n * 10 + S.stretch; S.fresh[id] = 1; S.got.push({ id, why }); return true; }
 function learn(S, when) { const src = q => Object.keys(DR).filter(i => DR[i].src === q); if (when === 'start') { BK.START.forEach(i => unlock(S, i, '')); if (S.year >= BK.LINE_YEAR) unlock(S, 'walkb', ''); }
   const h = S.staff.head; src(`head:${h.n}:0`).forEach(i => unlock(S, i, h.n)); if (h.with >= 1) src(`head:${h.n}:1`).forEach(i => unlock(S, i, h.n)); if (S.staff.teacher && BK.ASST[S.staff.teacher.n]) unlock(S, BK.ASST[S.staff.teacher.n], S.staff.teacher.n); for (const j of ['trainer', 'scouts']) for (let k = 1; k <= lvl(S, j); k++) src(j + ':' + k).forEach(i => unlock(S, i, S.staff[j].n)); for (let k = 1; k <= S.gym; k++) src('gym:' + k).forEach(i => unlock(S, i, 'The new gym'));
-  for (const k in S.mile) if (S.mile[k]) src('mile:' + k).forEach(i => unlock(S, i, BK.MILE[k])); for (const k in S.id.best) for (let s = 1; s <= S.id.best[k]; s++) src(`step:${k}:${s}`).forEach(i => unlock(S, i, 'The name you made')); if (S.fans >= BK.MILE_FANS) { S.mile.fans = 1; src('mile:fans').forEach(i => unlock(S, i, BK.MILE.fans)); }
+  for (const k in S.mile) if (S.mile[k]) src('mile:' + k).forEach(i => unlock(S, i, BK.MILE[k])); for (const k in S.id.best) for (let s = 1; s <= S.id.best[k]; s++) src(`step:${k}:${s}`).forEach(i => unlock(S, i, 'Your identity')); if (S.fans >= BK.MILE_FANS) { S.mile.fans = 1; src('mile:fans').forEach(i => unlock(S, i, BK.MILE.fans)); }
   if (when === 'stretch' && S.taught !== S.n) { const v = teachers(S)[0]; if (v) { S.taught = S.n; unlock(S, v.id, v.m.n); } } if (when === 'summer') { const e = src0('era').filter(i => +DR[i].src.slice(4) <= S.year && !has(S, i))[0]; if (e) unlock(S, e, 'The league'); } }
 const src0 = k => Object.keys(DR).filter(i => DR[i].src.startsWith(k + ':'));
 /* the old hands of your roster who know a drill you do not. One of them speaks up a season, once he has been around a while */

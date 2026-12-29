@@ -15,6 +15,8 @@ const glyphs = {}, glyph = c => glyphs[c] || (glyphs[c] = `<svg viewBox="0 0 12 
 const chip = (c, z) => `<i class="ct" style="--c:${COL[c]};--z:${z || 18}px" role="img" aria-label="${nameOf(c)}">${glyph(c)}</i>`;
 const plusses = n => { const one = '<svg viewBox="0 0 5 5" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h1v2h2v1h-2v2h-1v-2h-2v-1h2z"/></svg>'; return n ? `<i class="ps">${one.repeat(n)}</i>` : ''; };
 const pill = (c, word, more) => `<span class="pl" style="--c:${COL[c]}">${glyph(c)}${word || nameOf(c)}${more || ''}</span>`;
+/* the same, hollow: something a team is not yet */
+const pillYet = (c, word) => `<span class="pl yet">${glyph(c)}${word}</span>`;
 const stripes = n => `<i class="stp" role="img" aria-label="${n} of 3">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</i>`;
 /* who a team is. W: SIM.who. bare: no stripes */
 const idp = (W, bare) => W.cat ? pill(W.cat, W.n, bare ? '' : stripes(W.step)) : `<span class="pl none">${W.n}</span>`;
@@ -99,5 +101,5 @@ function rays(w, h, a, b, cx, cy) { const c = mk(w, h), g = c.getContext('2d'); 
 /* WHOSE ROOM IS THIS. Every panel, tab and rail is mixed from the player's own club. Orange, gold and cream never change, so a key means the same thing in every town */
 function wear(cl) { const r = document.documentElement.style, mat = mix(cl.d, INK, .5), set = (k, v) => r.setProperty('--' + k, v); set('club', cl.c); set('clubD', cl.d); set('trim', cl.t); set('mat', mat); set('mat2', mix(cl.d, INK, .28)); set('deep', mix(cl.d, INK, .74)); set('line', mix(cl.c, mat, .45)); set('mute', mix(cl.c, '#ffffff', .76)); }
 
-window.PARTS = { INK, COL, PX, CK, mix, nameOf, glyph, chip, pill, plusses, stripes, idp, strip, line8, rows8, duel, ovp, ic, icon, tile, scene, door, go, regoing, seg, count, crest, floor, banner, rays, wear };
+window.PARTS = { INK, COL, PX, CK, mix, nameOf, glyph, chip, pill, pillYet, plusses, stripes, idp, strip, line8, rows8, duel, ovp, ic, icon, tile, scene, door, go, regoing, seg, count, crest, floor, banner, rays, wear };
 })();
