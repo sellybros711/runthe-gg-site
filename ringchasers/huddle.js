@@ -12,7 +12,7 @@ drill: {
   form: L('Close in. One hand. Fix it here, not out there.|No jumping. No hurry. Just your hand and the rim.|Hold the follow through till I say drop it.'),
   curl: L('Run him into the screen. Then turn and fire.|Tight off that shoulder. No wide turns.|Come round with your hands ready. The ball won\'t wait.'),
   elbow: L('Get to the elbow. Stop. Go straight up.|One spot. Own it. Nobody can take it from you.|Hard stop, soft shot. That\'s the whole drill.'),
-  bank: L('Pick a spot on the glass and hit it.|The board is free. Use it.|Big men, use the square. It\'s painted there for you.'),
+  bank: L('Pick a spot on the backboard and hit it.|The board is free. Use it.|Big men, use the square. It\'s painted there for you.'),
   walkb: L('Look down. Toes behind the paint.|It\'s worth more from back there. So go back there.|Know where the line is without looking.'),
   corner: L('Corners. Set your feet and don\'t step out.|Shortest long shot there is. Make it.|Be there before the ball is. Then shoot it.'),
   deep: L('A step back from where you\'re comfortable.|Use your legs. Your arms aren\'t enough from there.|Far out. Same shot. Don\'t heave it.'),
@@ -38,7 +38,7 @@ drill: {
   tip: L('Don\'t catch it. Tip it. Again. Again.|Up, down, up. Quick feet, big men.|Keep it off the floor. That\'s all I ask.'),
   bump: L('You\'re going to get hit. Make it anyway.|Finish through him, not round him.|If you wait for the whistle, you\'ll miss the shot.'),
   shell: L('When the ball moves, you move. All of you.|Talk. If it\'s quiet, somebody\'s lost.|See your man and the ball. Both.|Nobody guards alone in this gym.|Jump to the ball. Don\'t stroll.'),
-  slide: L('Backsides down. Don\'t cross your feet.|Slide. If I hear shoes click, go again.|Low man wins. It isn\'t close.'),
+  slide: L('Backsides down. Don\'t cross your feet.|Slide. If your feet touch, go again.|Low man wins. It isn\'t close.'),
   close: L('Run at him, chop your feet, hand up.|Get there under control. Don\'t fly by.|Long strides, then short ones. Then stop.'),
   deny: L('Put a hand in that lane and leave it there.|Make him catch it at half court. Or not at all.|If your man touches it, you owe me.'),
   help: L('Help, then get home. The second part counts.|One step in, one step out. Be quick about it.|Stop the ball. Then find your own man.'),
@@ -48,7 +48,7 @@ drill: {
   front: L('Get in front of him. Make them throw it over.|Beat him to the spot before the pass.|Big men, move your feet. He can\'t shoot what he can\'t catch.'),
   reads: L('His eyes tell you. Then go take it.|Don\'t guess. Read him, then jump.|Wait for the shoulder to turn. Now.'),
   charge: L('Get there, get set, sit down hard.|It hurts a little. It\'s our ball. Fair trade.|Feet still, chest out. Then fall like you mean it.'),
-  lanes: L('Lay it in. Off the glass. Every single one.|It\'s a layup. I\'d like all of them.|Full speed in. Then lay it up like an egg.|Left side too. I\'m watching the left side.|Rebound it before it hits the floor.'),
+  lanes: L('Lay it in. Off the backboard. Every single one.|It\'s a layup. I\'d like all of them.|Full speed in. Then lay it up like an egg.|Left side too. I\'m watching the left side.|Rebound it before it hits the floor.'),
   weave: L('Pass it and go behind. The ball stays off the floor.|Three men, whole floor. Don\'t run into each other.|Wide lanes. If you\'re close, you\'re wrong.'),
   outl: L('Get it, turn, throw it. Then run.|First pass goes to the side, never the middle.|Big men, land facing the sideline.'),
   eleven: L('Three come, two wait, nobody sits.|It doesn\'t stop. Neither do you.|Make up your mind quick. The next three are coming.'),
@@ -69,7 +69,7 @@ drill: {
   chalk: L('I\'ll draw it. You tell me what I drew.|Eyes on the board. There\'ll be questions.|Lines and circles. You\'re one of the circles.'),
   study: L('Old tape. Good feet. Watch his feet.|Kids, sit down front. This man knew things.|Don\'t copy the shoes. Copy the footwork.'),
   mind: L('Close your eyes. See it go in.|Quiet. Picture the last minute. Now play it.|Run it in your head till it\'s dull.'),
-  quiet: L('The old heads have the floor. I\'ll shut up.|Listen to the men who\'ve been there.|No drill. Just talk. They\'ve earned it.'),
+  quiet: L('The veterans have the floor. I\'ll shut up.|Listen to the men who\'ve been there.|No drill. Just talk. They\'ve earned it.'),
   dinner: L('Put a shirt on. We\'re going to eat.|Team dinner. Sit next to somebody new.|No whistle. Just food. Be on time.'),
   open: L('Folks are here to watch. Wave at somebody.|Doors are open. Smile a bit. Then work.|Kids in the stands. Give them something.'),
   gosig: L('Head up, throw it, go. Don\'t wait for me.|The ball goes first. Then all of us.|One look, one pass, two points.'),
@@ -88,7 +88,7 @@ drill: {
   last: L('Clock\'s running out. Get me a good one.|Everybody knows who\'s shooting. Score anyway.|Don\'t rush. There\'s more time than you think.'),
   pbrk: L('They\'ll come at you. Look middle first.|Don\'t dribble into a corner. Ever.|Pass over it, not through it.'),
   inb: L('Ball on the side. Somebody get open.|Set the screen, count one, then go.|One pass in, one good shot. No heroes.'),
-  upthree: L('We\'re ahead late. Don\'t give them the long one.|Stay on the line. Let them have two.|No fouls on a shooter. Say it back to me.'),
+  upthree: L('We\'re ahead late. Don\'t give them the long one.|Guard the long shot. Let them have two.|No fouls on a shooter. Say it back to me.'),
   lob: L('Throw it high. Let him go and get it.|Big men, roll hard and look up.|Up by the rim. Not at the rim. Up by it.'),
   twoone: L('Go early. Then we get it back.|Shoot with enough left for another.|Look at the clock before you look at the rim.'),
   hammer: L('Drive that side. Throw it to this side.|Set the back screen. Hit the corner.|Everybody watches the drive. That\'s the trick.')
@@ -97,11 +97,11 @@ drill: {
 /* one found before today that the next drill lands */
 combo: L('You know what this makes. {combo}.|Finish it off. {combo}.|This one gives us {combo}. We\'ve seen it work.|Last piece of {combo}. Do it right.|{combo} again. I wrote it down last time.|We found {combo} once. Here it is again.'),
 /* how the last one went */
-snag: L('{man}, sit this one out. You\'re gassed.|{man} is done for a bit. Get him some water.|{man}, take a seat. Everybody else, in.|Give {man} a towel. He sits this one.'),
+snag: L('{man}, sit this one out. You\'re worn out.|{man} is done for a bit. Get him some water.|{man}, take a seat. Everybody else, in.|Give {man} a towel. He sits this one.'),
 hot: L('{man}, whatever that was, keep it.|Everybody see {man} just now? Like that.|{man} was on fire. Somebody join him.|That was {man}\'s drill. Whose is this?|{man}, save some of that for the games.'),
 rose: L('{man} got better just now. I saw it.|Good work, {man}. That one showed.|{man} earned something there. Who\'s next?|I don\'t clap much. {man}, that was good.'),
-many: L('{n} men got better on that. More of that, please.|That one took. {n} of you got better.|{n} better men than before. Keep going.'),
-clicked: L('That clicked. Hold on to it. Now this.|{combo}. That\'s how it should look. Next.|Good. {combo} is in the bag. New one.'),
+many: L('{n} men got better on that. More of that, please.|That one took. {n} of you got better.|{n} of you are better than you were. Keep going.'),
+clicked: L('That worked together. Hold on to it. Now this.|{combo}. That\'s how it should look. Next.|Good. {combo} is in the bag. New one.'),
 /* the men */
 tired: L('{man} came in tired. Pace yourself.|{man}, I know. Legs. Give me what you\'ve got.|Somebody pick up {man}. He came in tired.|{man} is tired. Everybody else has no excuse.'),
 lead: L('{lead}, you run this one.|Watch {lead}. Then do that.|{lead} leads. The rest of you, keep up.|{lead}, show them how it\'s done.|This is {lead}\'s kind of drill. Copy him.|{lead}, set the pace.|Ask {lead} if you\'re lost. Not me.|{lead} goes hard at this. Match him.'),
@@ -123,7 +123,7 @@ close: L('That\'s it. Go home. Eat something.|Good. Done. Hands in, then showers
 closeHot: L('Somebody shake {man}\'s hand. Then go home.|{man}, good work. All of you, showers.|Done. {man}, I\'d like that again next time.|That\'s it. {man} showed up today.|Good day, {man}. Everybody else, close behind.|{man} had it today. Showers.|Buy {man} a sandwich. He earned it. Done.'),
 closeFoe: L('Good. {city} is out there somewhere. Rest up.|Hands in. We\'ve got {city} to think about.|That\'s it. Next stop, games. Then {city}.|Done. Start thinking about {city}.')
 };
-const WHAT = { shoot: 'shooting', inside: 'work inside', plays: 'ball work', run: 'running', def: 'defense', glass: 'work on the glass', legs: 'leg work', clutch: 'late game work' }, NUM = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen'], TIRED = 60;
+const WHAT = { shoot: 'shooting', inside: 'work inside', plays: 'ball work', run: 'running', def: 'defense', glass: 'rebounding', legs: 'leg work', clutch: 'late game work' }, NUM = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen'], TIRED = 60;
 
 /* ---------- HOW LONG. A drill, and a huddle by how many slots the day has: six of them must not feel like a meeting ---------- */
 const DAY = 8.6, TALK = [3.9, 3.9, 3.9, 3.9, 3.7, 3.4, 3.1], REST = 3.8, CLOSE = 2.6, BREAK = 1.05;

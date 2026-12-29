@@ -23,7 +23,7 @@ const idp = (W, bare) => W.cat ? pill(W.cat, W.n, bare ? '' : stripes(W.step)) :
 
 /* ---------- THE SHAPE OF A TEAM. sh: SIM.shape, eight categories in the same order everywhere, so you come to know it by sight ---------- */
 const HOW = [.09, .3, .52, .76, 1], tall = q => q.v != null ? q.v : HOW[Math.round(q.step * 4 / q.of)], said = sh => sh.map(q => `${q.n} ${q.word.toLowerCase()}`).join(', ');
-const strip = sh => `<span class="shp" role="img" aria-label="Team shape. ${said(sh)}">${sh.map(q => `<i style="--c:${COL[q.c]}"><i class="tr"><i class="lv" style="--v:${tall(q)}"></i></i><i class="gl">${glyph(q.c)}</i></i>`).join('')}</span>`;
+const strip = sh => `<span class="shp" role="img" aria-label="Team strengths. ${said(sh)}">${sh.map(q => `<i style="--c:${COL[q.c]}"><i class="tr"><i class="lv" style="--v:${tall(q)}"></i></i><i class="gl">${glyph(q.c)}</i></i>`).join('')}</span>`;
 /* one line, eight marks. add: what today puts on each, in arrows */
 const line8 = (sh, add) => sh.map(q => { const a = (add || {})[q.c] || 0; return `<i class="${a ? 'up' : ''}" style="--c:${COL[q.c]}"><i class="g">${glyph(q.c)}</i><i class="m"><u>${plusses(a)}</u><s><i style="width:${tall(q) * 100}%"></i></s></i></i>`; }).join('');
 /* the same eight with their names and a word, for a sheet */

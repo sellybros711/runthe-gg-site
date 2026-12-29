@@ -19,24 +19,24 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   ("You are the GM", below), who is never a guide.
 - **Numbers in copy come from the engine.**
 - **Say what a number is, right where it is.** A player reads the same everywhere: name, position and
-  season, OVR (now), "Could be" (never the letters POT), the four skills in their own colours, then the wage. Use the
+  season, OVR (now), "Could reach" (never the letters POT), the four skills in their own colours, then the wage. Use the
   helpers in `ui.js` (`ovr`, `potB`, `bars`, `mini`, `team8`). A jersey number has a `#`.
-- **Never show a future rating.** A card shows what he could be, a range until he is known. The true number is
+- **Never show a future rating.** A card shows what he could reach, a range until he is known (`UI.canBe`, the one place that says it: could reach, at his best, may retire soon). The true number is
   `m.pt` and only `X.pot(S, m)` may turn it into something to read. Growth is one model, stated at
   "HOW A PLAYER GROWS" in `sim.js`. Do not add a second one.
 - **Every automatic five goes through `pickFive`** (`bestFive`, `mend`, `slotIn`). Nobody plays two
   steps out of position unless the roster forces it.
 - **Practice builds who the team is.** Drills work at a way to play (`S.sys`, hidden, 0 to 10), the five hold it down (`caps`), and the best of them becomes the club's
-  name (`S.id`, `look()` in `sim.js`): Runners, Bombers, The wall. A name has three steps, Forming, Known for it, Feared. The player sees the name, the stripes, the team
-  shape and words. On screen it is the team's **identity** (or play style), never its "name": a new player reads that as the club's. Before there is one it says "No identity yet", in gray, and what is closest is hollow (`pillYet`). **Never a level, a bar with a number, or points a night, anywhere.** No per stretch targets, no grades.
-- **Eight categories, one set for everything:** Shooting, Inside, Plays, Running, Defense, Glass, Legs, Clutch (`CATS` in `drills.js`). A drill belongs to the one it builds
+  name (`S.id`, `look()` in `sim.js`): Runners, Bombers, The wall. A name has three steps, Forming, Well known, Feared. The player sees the name, the stripes, the team
+  strengths and words. On screen it is the team's **identity** (the side is its second identity), never its "name": a new player reads that as the club's. Before there is one it says "No identity yet", in gray, and what is closest is hollow (`pillYet`). **Never a level, a bar with a number, or points a night, anywhere.** No per stretch targets, no grades.
+- **Eight categories, one set for everything:** Shooting, Inside, Ball skills, Running, Defense, Rebounds, Stamina, Clutch (`CATS` in `drills.js`, what each means in `MEANS`). A drill belongs to the one it builds
   the most (`cat`, and maybe a `minor`), a skill, a name and a man's best side each belong to one. Their colors and pictures are in `parts.js` (`COL`, `PX`) and nowhere else, and a color never shows without its picture or its name.
-- **What a step does is a rule on the floor.** The words are in `SYS` (`drills.js`), the rule and its size are `PERK` in `game.js`, and nowhere else. A step changes a trip (a break, a
+- **What a step does is a rule on the floor.** The words are in `SYS` (`drills.js`) and are said of us and of a rival, so they never say you, we or they, the rule and its size are `PERK` in `game.js`, and nowhere else. A step changes a trip (a break, a
   kick to the corner, a turnover) and the trip says so (`b.pk`, `T.log`). Never pay a name in points. After a change to one run `node tools/perks.js`, and `SOLVE=1` to size them again.
 - **Every point of a margin has a name.** `nights()` adds up the men, how drilled they are (`drilled`), the building and the bounces. That is `edge`. What a name did is counted in `at.log`: how many,
   and what they were worth against the same trips without it. A game it won is one won by no more than that (`swung`). A page says counts, never points.
 - **Every club has a name too** (`SIM.who(S, team)`), each season, from its real men. A name has two that answer it (`ans`), and they take some of it.
-- **One thing to change before a big night and in a series:** play our game, or take away theirs (`choice`, `away`, `COST`). It costs something real, homework makes it better, and it works less once seen.
+- **One thing to change before a big night and in a series:** play our game, or stop their strength (`choice`, `away`, `COST`). It costs something real, homework makes it better, and it works less once seen.
 - **Team OVR is `SIM.overall`**: the best eight, whole numbers, and what they play like on tired legs. Show it wherever two clubs are compared.
 - **Every game is played by one set of odds.** `trip()` in `game.js` plays every trip of every game the club is in: the calendar, a series, the
   night you watch. `sim.js` hands it one number, points a night, and it only spends that. Who shoots, who is fouled and who makes his free throws moves points
@@ -120,6 +120,47 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
   after `data.js` changes, because ids rely on the order of men in `data.js`.
 
+## What it says: no text a new player could misread
+
+The owner's rule, after day one said "No name yet" and he read it as the club having no name: "We can't have any misleading text like what we just fixed."
+
+- **No text a new player could misread.** Read a line where it stands, as somebody who watches a game now and then and has read nothing. If it can mean something else there, it is wrong.
+- **One word for one thing**, and never one word for two. The words are the glossary below (`GLOSSARY` in `tools/copy-check.mjs`, print it with `--glossary`). A new thing gets a row there first.
+- **A button says what it does and what it costs.** One that is not to be had now says why. One that cannot be undone says so.
+- **True in every case.** One and many, home and away, a win and a loss, before 1979, no identity, nobody on the bench. A chance or a guess says so ("about", "could"). `tools/copy-truth.mjs` plays seasons and holds the words beside them.
+- **A number says of what**: OVR, energy, dollars, games, percent of what. A plus says if it is a total or a change.
+- **A term is taught once, in place**, in a short line or a sheet. Never by a popup.
+
+| Say | It is | Never |
+|---|---|---|
+| **OVR** | how good a man or a team is now, out of 100. A team: its best eight men | rating points, "a 67" |
+| **could reach** | how good a man could get. A range until you know him. At his best: no higher than now. May retire soon: about to go | could be, POT, potential, near the end |
+| **identity** | what practice makes a team: Runners, Clockwork, The wall. The second one is the second identity | name, play style, side |
+| **Forming, Well known, Feared** | the three steps of an identity | Known for it, level |
+| **team strengths** | the eight bars. In words: Weak, OK, Strong | team shape, Thin, Fine |
+| **Shooting, Inside, Ball skills, Running, Defense, Rebounds, Stamina, Clutch** | the eight, for a drill, a strength and a skill | Plays, Glass, Legs |
+| **season, stretch** | a season has four stretches: one practice, about 20 games and a big night | month, period, spell, year one |
+| **practice, drill, combo** | a practice is one session. Drills go in its slots. Drills that work together are a combo | session, day, click, trick |
+| **clash** | two drills that cost each other half | fight |
+| **big night** | the game at the end of a stretch that you watch | the big one |
+| **playoffs** | after the season. The last round is The Finals | the spring (a voice may say it as the time of year) |
+| **starters, bench** | who starts, and everybody else | the five, second unit, depth |
+| **energy** | what is left in one man, out of 100. Worn out: under 50 | legs, gas |
+| **effort** | how hard a drill is | legs |
+| **rookie, kid, veteran** | first season, first four seasons, the old ones | old hand, old head |
+| **wages, wage line, wage room** | what players are paid, the most it should come to, and what is left under it | salary, cap, the line, room (but beside the wage line) |
+| **deal** | a player's contract: a price a year and a number of years | contract. And never a trade |
+| **trade, trade calls** | swapping men with a club, and the clubs that want to | deal, the phone |
+| **release, leave, fire** | you let a player go now, a player goes when his deal ends, you let staff go | let go, walk, cut |
+| **tickets, ticket money** | what the building brings in | the gate |
+| **bills** | wages, staff and upkeep together | - |
+| **fans, crowd** | the people who follow the club, and the ones in the building tonight | the town for a number |
+| **club, team** | the business and its people, and the men on the floor | franchise, organization |
+| **play our game, stop their strength** | the one choice before a big night and in a series | take theirs away, homework |
+| **the promise** | one a season, to the town. Kept or broken | goal, pledge |
+| **Decade Score, season score** | the number after ten seasons, and what each season adds to it | the score, strike the score |
+| **start over** | delete this club and begin again | new run, restart |
+
 ## How it looks: raised means tap, sunk means read
 
 The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built from `parts.js` and THE PARTS in `style.css`. A new look is a change there, never on one page.
@@ -167,6 +208,9 @@ node tools/best-five.js        the Best five button against every five there is,
 node tools/audit.js            bots: how the roster is run and how the gym is run, apart. Titles, Decade Score, drills, combos, who they became and when, and the name switched off
 node tools/perks.js            what each step of each name is worth in 1974, 1995 and 2019. SOLVE=1 sizes them. FEEL=1 counts what you would see
 node tools/voices.mjs <url>    everybody who talks, 20 seasons from three start years: how much, who, what is never said, and every number checked against the run
+node tools/copy-check.mjs      no word that was misread before, one word for one thing, no slot nobody fills, nobody called he with no name before it. Fast: run it after every change to a word. --glossary prints the words
+node tools/copy-truth.mjs      36 seasons in three eras, and every big night with the booth: is what it says what happened (add seasons and years to watch more)
+node tools/copy-list.mjs       every string a player can read, with file and line
 node tools/combos.js           how fast combos are found with no clues, by an ordinary hand and by a hunter, and how long they last
 ```
 
