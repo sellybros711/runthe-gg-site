@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, replay, resume, midSum, rulesIn, cashNow, goalOf } from '../sim.js';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, replay, resume, midSum, rulesIn, cashNow, goalOf, careerOf, payOf } from '../sim.js';
 import * as LAB from '../lab.js';
 import { CLASSICS } from '../lore.js';
 import { makeBot } from '../bot.js';
@@ -148,3 +148,58 @@ test('it is stored small and comes back whole, how it was made with it', () => {
 });
 
 test('PLAYED BY THE AUTO-PLAYER: eight nights from nothing, every replay the same, nobody stuck', () => { const { results } = runNights({ nights: 8, seed: 5, check: true }); assert.equal(results.reduce((a, r) => a + r.stuck, 0), 0); void goalOf; });
+
+const crew = (roles, n = 5, over = {}) => ({ hires: Object.fromEntries(roles.map(r => [r, 1])), crew: Object.fromEntries(roles.map(r => [r, { name: 'Sam', look: 1, wage: 40, st: { speed: n, skill: n, charm: n } }])), ...over });
+const PJ = (id, over) => ({ id, k: 'c', b: 'whiskey', t: 'bright', i: ['lemon', 'syrup'], g: 'rocks', r: 'lemon', a: 'taste', h: 'shake', n: 0, x: [0, 0, 0, 0], d: [null, null], paid: 0, ...over });
+/* a night with everything that flew past */
+const watch = (bar) => { const n = begin(bar), bot = makeBot(), fx = [], had = new Set(); while (n.S.phase !== 'closed') { bot(n.S, n.ctx); step(n.S, n.ctx); for (const f of n.S.fx) if (!had.has(f.n)) { had.add(f.n); fx.push({ ...f }); } } n.S.result; return { ...n, fx }; };
+
+test('INSPIRED is a run of three to five, once a night a drink at most, more often with better people and better jobs, and the night itself never moves', () => {
+  const count = (over, nights = 60) => { let k = 0; for (let s = 0; s < nights; s++) { const w = watch({ ...second(over), seed: 500 + s, lab: { n: 0, d: [], p: PJ('h1') } }), hot = w.fx.filter(f => f.k === 'inspired'); assert.ok(hot.length <= 1); for (const f of hot) { assert.ok(f.run >= O.burst.n[0] && f.run <= O.burst.n[1] && LAB.STATS.includes(f.stat) && f.v >= 3 && f.who); k++; } const got = w.S.lw.got.reduce((a, b) => a + b, 0); const left = got - w.fx.filter(f => /^(idea|thimble|inspired|ppoint)$/.test(f.k)).reduce((a, f) => a + f.v, 0); assert.ok(left >= 0 && left % 3 === 0 && left <= 3 * O.tasters, 'the meters and what flew do not agree: a taster with nobody in to ask is all that flies unseen'); } return k / nights; };
+  const poor = count(crew(['server', 'bartender'], 2)), good = count(crew(['server', 'bartender'], 9)); assert.ok(good > poor && poor > 0, poor + ' ' + good);
+  const mad = count({ ...crew(['server', 'bartender'], 9), career: { bartender: { j: 'madmix', p: { bartender: 26, cook: 26, madmix: 0 } } } }); assert.ok(mad > good * 1.3, good + ' ' + mad);
+  const bar = second(crew(['server'])); assert.equal(watch(bar).S.result.take, watch({ ...bar, lab: { n: 0, d: [], p: PJ('h1') } }).S.result.take, 'its dice are the night\'s');
+});
+
+test('A PERFECT POUR BY YOU is a point where you aimed, ten a night, for the first in the works', () => {
+  const w = watch({ ...second(), night: 12, rep: 4, lab: { n: 0, d: [], p: PJ('h1', { a: 'looks' }) } }), pp = w.fx.filter(f => f.k === 'ppoint'); assert.ok(w.S.perfect > 0); assert.equal(pp.length, Math.min(O.pours, w.S.perfect)); assert.ok(pp.every(f => f.stat === 'looks' && f.v === 1)); assert.equal(watch(second()).fx.filter(f => f.k === 'ppoint').length, 0);
+});
+
+test('TWO IN THE WORKS from four hands, each at three quarters, and the second moves up when the first is done', () => {
+  const C = (b) => ['create', 'c', b, 'bright', 'lemon', 'rocks:lemon:taste:shake'], four = ['server', 'bartender', 'server2'];
+  assert.deepEqual(night(second({ ...crew(['server']), cash: 900 }), [C('whiskey'), C('vodka')]).took, [true, false]);
+  const a = night(second({ ...crew(four), cash: 1900 }), [C('whiskey'), C('vodka'), C('vodka')]); assert.deepEqual(a.took, [true, true, false]); assert.equal(a.bar.lab.p.id, 'h1'); assert.equal(a.bar.lab.q.id, 'h2'); assert.equal(a.bar.lab.p.paid, 0); assert.equal(a.bar.lab.q.paid, O.cost[0]);
+  const b = night(a.bar, [['advise', 1, 'push'], ['advise', 1, 'smooth', 'q']]); assert.deepEqual(b.took, [true, true]); assert.equal(b.bar.lab.p.n, 1); assert.equal(b.bar.lab.q.d[0], 'smooth'); assert.ok(b.S.result.lab.work2 && b.S.lw2.n < LAB.ideasFor(CONFIG, 3));
+  const c = night(b.bar, [['launch', 'Second Of Two', 'mix0', 'q'], ['launch', 'First Of Two', 'mix0'], ['launch', 'Nothing There', 'mix0', 'q']]); assert.deepEqual(c.took, [true, true, false]); const c2 = night(b.bar, [['launch', 'First Of Two', 'mix0']]).bar; assert.ok(c2.lab.p && c2.lab.p.id === 'h2' && c2.lab.p.n === 2); assert.ok(!c.bar.lab.p && !c.bar.lab.q);
+  const d = night(a.bar, [['scrap', 'q']]); assert.deepEqual(d.took, [true]); assert.ok(d.bar.lab.p && !d.bar.lab.q);
+});
+
+test('CAREERS: a point a shift, two more with a drink in the works, and twelve nights or so to the top', () => {
+  const K = CONFIG.careers; let b = second({ ...crew(['server'], 4), cash: 5000 }); b = upgradeBar(b, CONFIG); assert.deepEqual(b.career.server, { j: 'server', p: { server: 0 } });
+  const a = night(b).bar; assert.equal(a.career.server.p.server, K.shift); assert.equal(night({ ...b, lab: { n: 0, d: [], p: PJ('h1') } }).bar.career.server.p.server, K.shift + K.craft);
+  const top = K.at[K.at.length - 1]; assert.ok(Math.ceil(top / (K.shift + K.craft)) <= 12 && top / K.shift >= 12);
+  assert.equal(upgradeBar(second(crew(['server'], 6)), CONFIG).career.server.p.server, K.at[1]); assert.equal(upgradeBar(second(crew(['server'], 9)), CONFIG).career.server.p.server, K.at[2]); assert.equal(upgradeBar(second({ ...crew(['server'], 4), hires: { server: 2 } }), CONFIG).career.server.p.server, K.at[1], 'the old training is a level');
+});
+
+test('A BETTER JOB opens at the top of the one before, a second trade can be learned, and two of them open what nobody was told about', () => {
+  const at = (p, j = 'bartender') => second({ ...crew(['bartender'], 4), career: { bartender: { j, p } } }), P = (j, r = 'bartender') => ['promote', r, j];
+  assert.deepEqual(night(at({ bartender: 25 }), []).bar.career.bartender.p, { bartender: 26 });
+  assert.deepEqual(night(at({ bartender: 10 }), [P('mixologist'), P('madmix'), P('bartender'), P('bouncer'), P('cook', 'server'), P('cook')]).took, [false, false, false, false, false, true]);
+  const a = night(at({ bartender: 26 }), [P('mixologist')]); assert.deepEqual(a.took, [true]); assert.deepEqual(a.bar.career.bartender, { j: 'mixologist', p: { bartender: 26, mixologist: 0 } });
+  const b = night(at({ bartender: 26, cook: 25 }, 'cook'), [P('madmix')]); assert.deepEqual(b.took, [true]); assert.deepEqual(b.S.result.careers, [{ role: 'bartender', job: 'cook', level: 5, opens: ['chef', 'madmix'] }]);
+  const S = begin(at({ bartender: 26, cook: 0 }, 'cook')).S, c = careerOf(S, CONFIG, 'bartender'); assert.equal(c.level, 1); assert.ok(c.can.includes('mixologist') && !c.can.includes('madmix') && !c.can.includes('chef')); assert.deepEqual(c.known, [{ job: 'bartender', level: 5 }, { job: 'cook', level: 1 }]);
+  assert.deepEqual(night(at({ bartender: 3 }), [['promote', 'bartender', 'cook'], ['promote', 'bartender', 'bartender']]).took, [true, true], 'and back again');
+  for (const j in CONFIG.careers.jobs) if (CONFIG.careers.jobs[j].hidden) assert.equal(CONFIG.careers.jobs[j].from.length, 2);
+});
+
+test('A LEVEL is a little better and a little dearer, never past ten or the cap, and each better job does what it says', () => {
+  const S = (p, j = 'bartender', n = 5) => begin(second({ ...crew(['bartender'], n), career: { bartender: { j, p } } })).S, V = (s) => s.staff[0].st.skill;
+  assert.equal(V(S({ bartender: 0 })), 5); assert.ok(V(S({ bartender: 26 })) > 5.5 && V(S({ bartender: 26 })) < 6.5); assert.ok(payOf(S({ bartender: 26 }), CONFIG, 'bartender') > 40 && payOf(S({ bartender: 26 }), CONFIG, 'bartender') < 50); assert.equal(payOf(S({ bartender: 0 }), CONFIG, 'bartender'), 40);
+  assert.ok(V(S({ bartender: 26, cook: 26, chef: 26, mixologist: 26, barback: 26, madmix: 26 }, 'madmix')) <= 5 + CONFIG.careers.most); assert.equal(V(S({ bartender: 26 }, 'bartender', 10)), 10);
+  assert.equal(S({ bartender: 26, server: 26, security: 26, host: 0 }, 'host').crewTip, CONFIG.careers.jobs.host.tips); assert.equal(S({ bartender: 26, barback: 26, oneband: 0 }, 'oneband').staff[0].both, 1); assert.ok(!S({ bartender: 26 }).staff[0].both);
+});
+
+test('A CAREER NOBODY COULD HAVE HAD goes back to the start when a pub is moved in, and a job that is not open is not kept', () => {
+  const b = { ...second({ ...crew(['bartender'], 4) }), career: { bartender: { j: 'madmix', p: { bartender: 26, cook: 26, madmix: 26 } } } }, c = claimable(copy(b), CONFIG); assert.deepEqual(c.career.bartender, { j: 'bartender', p: { bartender: 0 } });
+  assert.deepEqual(claimable({ ...copy(b), night: 40, career: { bartender: { j: 'chef', p: { bartender: 9, chef: 20, boss: 9 } }, ghost: { j: 'cook', p: { cook: 1 } } } }, CONFIG).career, { bartender: { j: 'bartender', p: { bartender: 9 } } });
+});

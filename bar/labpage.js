@@ -4,8 +4,8 @@
  *
  * Nothing here opens by itself. The way in is the menu, or the test corner on the back counter. */
 import { late } from './late.js?v=3';
-import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf, shopNow } from './sim.js?v=131';
-const R = await late('./lab.js?v=17');
+import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf, shopNow } from './sim.js?v=132';
+const R = await late('./lab.js?v=18');
 
 const SV = (d, w = 1.8) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 /* one colour and one picture a stat, everywhere: a cherry, an eye, a flame, a twist of lemon */
@@ -66,7 +66,7 @@ export const CRITICS = {
     says: [['I\'ve had this. You\'ve had this. My dog\'s had this.', 'No notes. That\'s the problem.', 'I fell asleep in the middle of the sip.'], ['Ooh. Nearly weird. Go on, be weird.', 'One foot off the path. Try both.', 'It winked at me. I want it to shout.'], ['I don\'t know what happened and I want it again.', 'Stop the tape. No. Start the tape!', 'My socks match now. Explain that.']] },
 };
 /* why a score is what it is, from the keys the rules left (`judge` in lab.js) */
-export const WHY = { cosy: 'Loves this flavor.', oddbad: 'Odd mixes worry her.', cheap: 'A fair price won him over.', dear: 'It cost more than the listed price.', dressed: 'Right glass. Right garnish.', bare: 'Wrong glass. Wrong garnish.', new: 'A new spirit and flavor together.', copy: 'It\'s been done before.', odd: 'Loves an odd mix.', cup: 'The pour was spot on.', cupbad: 'The pour was off.' };
+export const WHY = { cosy: 'Loves this flavor.', oddbad: 'Odd mixes worry her.', cheap: 'A fair price won him over.', dear: 'It cost more than the listed price.', dressed: 'Right glass. Right garnish.', bare: 'Wrong glass. Wrong garnish.', new: 'A new spirit and flavor together.', copy: 'It\'s been done before.', odd: 'Loves an odd mix.', cup: 'The pour was spot on.', cupbad: 'The pour was off.', pair: 'These two belong together.', pairbad: 'Those two don\'t get along.', tech: 'Made the right way.', techbad: 'Made the wrong way.', secret: 'It shouldn\'t work. It\'s brilliant.' };
 /* THE LADDER, four rungs, all made up: what you are, who says so, and the card that tells you. `{n}` is the drink. The numbers are `CONFIG.originals.fame` */
 const FI = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
 export const RUNGS = [null,
@@ -153,7 +153,7 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
 
 export function createLabpage(lent) {
   const { $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
-  late('./lantern.js?v=9');   // here before a win can need it
+  late('./lantern.js?v=10');   // here before a win can need it
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
   const el = document.createElement('div'); el.className = 'og';
   const mk = document.createElement('div'); mk.id = 'mk'; mk.setAttribute('role', 'dialog'); mk.setAttribute('aria-label', 'Create your own drink');
@@ -236,7 +236,7 @@ export function createLabpage(lent) {
   }
   /* THE RECIPE BOOK (recipes.js): every drink the pub finished, for good. Asked for with the first look at this page, so it is here before it is tapped */
   let RB = null, rbComing = null;
-  const warm = () => (rbComing = rbComing || late('./recipes.js?v=2').then((M) => { RB = M.createRecipes({ ...lent, get S() { return lent.S; }, R, el, STAT, WAY, WAY_ART, GLASS, TRIM, CRITICS, RUNGS, LINE, lines, L, nm, low, esc, recipeLine, stands, houses, cap, capSays, next }); }));
+  const warm = () => (rbComing = rbComing || late('./recipes.js?v=3').then((M) => { RB = M.createRecipes({ ...lent, get S() { return lent.S; }, R, el, STAT, WAY, WAY_ART, GLASS, TRIM, CRITICS, RUNGS, LINE, lines, L, nm, low, esc, recipeLine, stands, houses, cap, capSays, next }); }));
   function toBook(id, b) { const go = () => { view = 'book'; RB.open(id); render(); if (el.parentElement) el.parentElement.scrollTop = 0; }; if (RB) { go(); return Promise.resolve(); } return (b ? lent.wait(b, warm()) : warm()).then(go); }
   function render() {
     const f = el.querySelector('#ogName'), had = f && document.activeElement === f, at = had && f.selectionStart; if (f) typed = f.value;

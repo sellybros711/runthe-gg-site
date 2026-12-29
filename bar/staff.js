@@ -1,11 +1,11 @@
 /* Run The Pub: the Staff page and the hire screen. Its own file because nobody hires in the first seconds: `main.js` asks for it a little
  * after the pub is up, or as soon as the page is opened or June has a list. `lent` is what main.js lends: the night (`lent.S`, never kept,
  * it changes), the job whose ads are open, who is about to be let go, and the page's own rows and pictures. */
-import { command, crewStats, wageOf, needsOf, actNeeds, actPlace, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize, played } from './sim.js?v=131';
+import { command, crewStats, payOf, needsOf, actNeeds, actPlace, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize, played } from './sim.js?v=132';
 import { late } from './late.js?v=3';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
-const { glassArt } = await late('./icons.js?v=35');
-const { LOOKS } = await late('./acts.js?v=63');
+const { glassArt } = await late('./icons.js?v=36');
+const { LOOKS } = await late('./acts.js?v=64');
 
 export function createStaff(lent) {
   const { $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, banner, render, juneIn } = lent;
@@ -39,7 +39,7 @@ export function createStaff(lent) {
       if (have) {
         const c = lent.S.crew[id], st = crewStats(CONFIG, lent.S.crew, id), nm = c ? c.name : 'Your ' + h.name.toLowerCase();
         out.push('<div class="staff on"><div class="sPic">' + portrait(c ? c.look : roleLook(id), uniform(id)) + '</div><div class="sMain"><small class="role">' + h.name + (lent.S.hires[id] > 1 ? ' · Trained' : '') + '</small><b>' + nm + '</b>' +
-          '<span class="wage">' + money(wageOf(CONFIG, lent.S.crew, id)) + (id === 'security' && lent.S.rules ? ' a night you tick' : ' a night') + '</span>' + bars(id, st) + '</div></div>');
+          '<span class="wage">' + money(payOf(lent.S, CONFIG, id)) + (id === 'security' && lent.S.rules ? ' a night you tick' : ' a night') + '</span>' + bars(id, st) + '</div></div>');
         /* THE DOOR is paid for the nights it is ticked, as a house act is */
         if (id === 'security' && lent.S.rules) {
           out.push('<div class="gigs" role="group" aria-label="Nights on the door">' + CONFIG.week.days.map((d, i) => '<button class="gig' + (lent.S.door.includes(i) ? ' on' : '') + '" data-gig="' + i + '" data-door="1" aria-pressed="' + lent.S.door.includes(i) + '" aria-label="' + d + '">' + dayShort(i) + '</button>').join('') + '</div>');

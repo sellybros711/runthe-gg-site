@@ -26,8 +26,8 @@ export const CONFIG = Object.freeze({
     menu: { start: { mix0: 'rumcoke', mix1: 'vodsoda' }, needs: { mix0: 'mixers' }, groups: { rail: { lines: ['mix0', 'mix1'] } } },
     economy: { goal: { base: 195, perNight: 33 }, upgrades: { mixers: { cost: 500 }, jukebox: { cost: 300 }, tv: { cost: 350 } } },
     early: [{ crowd: 0.5, len: 0.7, goal: 0.65 }, { crowd: 0.7, len: 0.8, goal: 0.8 }, { crowd: 0.85, len: 0.9, goal: 0.9 }],
-    originals: { simple: null, unlock: null, pair: null, tech: null },
-    calm: null,
+    originals: { simple: null, unlock: null, pair: null, tech: null, burst: null, ideas: [6, 2, 16] },
+    calm: null, careers: null,
   },
   tickHz: 10,
 
@@ -191,13 +191,15 @@ export const CONFIG = Object.freeze({
   },
   /* ORIGINALS (WHY.md) */
   originals: {
-    cost: [60, 120, 200, 260, 300], nights: 3, ideas: [6, 2, 16], tasters: 3, menu: 4, menuBy: [1, 1, 2, 3, 4], hype: [16, 0.005, 0.1, 0.85],
+    cost: [60, 120, 200, 260, 300], nights: 3, ideas: [5, 2, 14], tasters: 3, menu: 4, menuBy: [1, 1, 2, 3, 4], hype: [16, 0.005, 0.1, 0.85],
     before: { menu: 1, fame: null },   // a night on rules 4 or 5
     /* how much a price over the listed one puts off those who ask by name: 0 not at all, 1 as it does everyone else (WHY.md) */
     priceCools: 1,
     /* WORD GETS AROUND (WHY.md). A rung: [the critics' total, sold, poured perfect by you, nights poured, no critic under, named every so many nights] */
     /* THE CRAFT (rules 9, WHY.md). `simple`: nights for a spirit and one mix-in. `from`: the first night you can make one. `hands`: how many for two at once */
     simple: 2, from: 2, hands: 4, split: 0.75,
+    /* INSPIRED: the chance an idea is a run of them, by how good they are, and more for every job level. How many it is. Once a night a drink. And your perfect pours */
+    burst: { base: 0.012, per: 0.006, level: 0.15, n: [3, 5] }, pours: 10,
     /* what a pairing is worth to each critic, how much each level adds to the points, and the right or wrong technique [points, critic] */
     pair: { great: 1.15, good: 0.5, fine: -0.15, odd: -1.45 }, tech: { good: [1.02, 0.4], bad: [0.92, -1] },
     levels: { at: [0, 1, 3, 6, 10], give: [[0, 1], [26, 2], [31, 3]], add: 0.015 },
@@ -777,6 +779,22 @@ export const CONFIG = Object.freeze({
       stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
     bartender2: { name: 'Bartender', same: 'bartender', blurb: 'A second bartender for a long bar.', cost: 600, wage: 75, speed: 1.0, pourQ: 0.9, think: 0.3, works: 'stools', jobs: ['bar', 'tables', 'buss'], chapter: 3, unlock: { stools: 8 },
       stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
+  },
+  /* CAREERS (rules 9, WHY.md). Points a shift, and more on a night there is a drink in the works. What each level adds to every stat, and to the wage.
+     `start`: how good somebody has to be to come in at level 2, and at 3. A better job asks for one topped job, a hidden one for two */
+  careers: {
+    at: [0, 4, 10, 17, 26], shift: 1, craft: 2, stat: 0.2, raise: 0.03, start: [6, 8], most: 2,
+    jobs: {
+      server: { name: 'Server' }, bartender: { name: 'Bartender' }, security: { name: 'Door Host' }, cook: { name: 'Cook' }, barback: { name: 'Barback' },
+      floorlead: { name: 'Floor Lead', from: ['server'], does: 'Better tips from the whole room.', stat: 0.4, raise: 0.08, tips: 1.04 },
+      mixologist: { name: 'Mixologist', from: ['bartender'], does: 'Bright ideas come twice as often.', stat: 0.4, raise: 0.08, spark: 2 },
+      headdoor: { name: 'Head of Door', from: ['security'], does: 'Trouble thinks twice.', stat: 0.8, raise: 0.08 },
+      chef: { name: 'Chef', from: ['cook'], does: 'Faster plates. Better food tips.', stat: 0.8, raise: 0.08 },
+      cellarhand: { name: 'Cellar Hand', from: ['barback'], does: 'Never stops moving.', stat: 0.8, raise: 0.08 },
+      madmix: { name: 'Mad Mixologist', from: ['bartender', 'cook'], hidden: 1, does: 'Bright ideas all night long.', stat: 0.5, raise: 0.12, spark: 4 },
+      host: { name: 'The Host With The Most', from: ['server', 'security'], hidden: 1, does: 'Everybody tips more.', stat: 0.5, raise: 0.12, tips: 1.08 },
+      oneband: { name: 'One-Person Band', from: ['bartender', 'barback'], hidden: 1, does: 'Pours and clears.', stat: 0.5, raise: 0.12, both: 1 },
+    },
   },
   /* RECRUITING (WHY.md) */
   recruit: {

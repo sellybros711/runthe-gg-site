@@ -95,6 +95,8 @@ export function claimable(bar, cfg = CONFIG) {
   for (const o of b.layout.items.concat(b.layout.away)) if (o && o.called != null) { const n = cleanName(o.called); if (n && nameOk(o.called)) o.called = n; else delete o.called; }
   { const B = b.layout.board, o = B.own, n = o && cleanName(o.n, cfg.prices.nameMax).trim(); if (o) B.own = n && nameOk(o.n) && famOf(cfg, o.d) ? { d: o.d, n } : null; }   // and the house drink's
   if (b.all && (b.night < cfg.claim.allFrom || !(b.built.mixers || b.built.cocktails))) delete b.all;   // everything open is for a pub that had its mixers before rules 9
+  /* a career is no more than its shifts: over that, everybody is back where they would have come in */
+  if (b.career) { const K = cfg.careers, most = (b.night - 1) * (K.shift + K.craft) + K.at[3]; if (Object.values(b.career).some(c => Object.values(c.p).reduce((n, v) => n + v, 0) > most)) b.career = upgradeBar({ ...b, career: undefined }, cfg).career; }
   if (b.lab && !labClaim(b, cfg)) return null;
   if (!b.chap || !Number.isInteger(b.chap.n) || b.chap.n < 1 || b.chap.n > cfg.chapters[cfg.chapters.length - 1].n) return null;
   return b;

@@ -233,8 +233,8 @@ test('THE NIGHT\'S OWN DICE ARE NEVER TOUCHED BY THE WORK: guests, orders and mo
 });
 
 test('IDEAS: as many as there are hands, spread through service, none lost, bigger from better people, and the answers count from then on', () => {
-  const C = CONFIG.originals; assert.deepEqual([0, 1, 3, 5, 9].map(h => LAB.ideasFor(CONFIG, h)), [6, 8, 12, 16, 16]);
-  const at = [], r = go(pub({ lab: { n: 0, d: [], p: P() } }), [], (S) => { for (const f of S.fx) if ((f.k === 'idea' || f.k === 'thimble') && !at.some(q => q.n === f.n)) at.push({ ...f, t: S.t, ph: S.phase, len: S.serviceS }); });
+  const C = CONFIG.originals; assert.deepEqual([0, 1, 3, 5, 9].map(h => LAB.ideasFor(CONFIG, h)), [5, 7, 11, 14, 14]);
+  const at = [], r = go(pub({ lab: { n: 0, d: [], p: P() } }), [], (S) => { for (const f of S.fx) if (/^(idea|thimble|inspired|ppoint)$/.test(f.k) && !at.some(q => q.n === f.n)) at.push({ ...f, t: S.t, ph: S.phase, len: S.serviceS }); });
   const ideas = at.filter(f => f.k === 'idea'); assert.equal(ideas.length, C.ideas[0] + C.ideas[1]); assert.deepEqual([...new Set(ideas.map(f => f.who))].sort(), ['server', 'you']); assert.equal(at.filter(f => f.k === 'thimble').length, C.tasters); assert.equal(at.reduce((n, f) => n + f.v, 0), r.S.lw.got.reduce((a, b) => a + b));
   for (let i = 1; i < ideas.length; i++) assert.ok(Math.abs(ideas[i].t - ideas[i - 1].t - ideas[0].len / ideas.length) < 1.1, 'the ideas come in a lump');
   const crew = (n) => ({ hires: { server: 1, bartender: 1 }, crew: Object.fromEntries(['server', 'bartender'].map(k => [k, { name: 'A', look: 1, wage: 20, st: { speed: n, skill: n, charm: n } }])) }), sum = (o) => go(pub({ lab: { n: 0, d: [], p: P() }, ...o })).bar.lab.p.x.reduce((a, b) => a + b);
@@ -281,7 +281,7 @@ test('THE FOUR CRITICS: each wants something else, price and glass count, a copy
 test('THE SPREAD of three crews stays inside the design\'s table (section 5.3), the two warm rules and the bonus for a first try aside', () => {
   const crew = (k, n) => ({ hires: Object.fromEntries(k.map(r => [r, 1])), crew: Object.fromEntries(k.map(r => [r, { name: 'A', look: 1, wage: 20, st: { speed: n, skill: n, charm: n } }])) });
   /* [the pub, the drink, low, middle, high]. Since rules 9 the pairing counts */
-  const rows = [['alone, a fine mix', { hires: {} }, { b: 'gin', t: 'tropical', i: ['lime', 'syrup'], g: 'coupe', r: 'cherry' }, 16, 18, 20], ['alone, a good mix', { hires: {} }, { b: 'whiskey', t: 'bright', i: ['lime', 'soda'], g: 'tall', r: 'cherry' }, 17, 19, 20], ['two hires at 4, great', crew(['server', 'bartender'], 4), { b: 'gin', t: 'bitter', i: ['campari', 'sweetverm', 'soda'], g: 'tall', r: 'orange' }, 27, 29, 31]];
+  const rows = [['alone, a fine mix', { hires: {} }, { b: 'gin', t: 'tropical', i: ['lime', 'syrup'], g: 'coupe', r: 'cherry' }, 16, 18, 20], ['alone, a good mix', { hires: {} }, { b: 'whiskey', t: 'bright', i: ['lime', 'soda'], g: 'tall', r: 'cherry' }, 19, 21, 23], ['two hires at 4, great', crew(['server', 'bartender'], 4), { b: 'gin', t: 'bitter', i: ['campari', 'sweetverm', 'soda'], g: 'tall', r: 'orange' }, 27, 29, 31]];
   for (const [name, over, o, lo, mid, hi] of rows) {
     const all = []; for (let k = 0; k < 9; k++) { let bar = pub({ ...over, lab: { n: 1, d: [H('h1', { b: o.b, t: o.t })], p: P({ id: 'h2', ...o }) } }, 300 + k * 41); for (let i = 0; i < 3; i++) bar = go(bar).bar; const p = bar.lab.p; assert.equal(p.n, 3); const d = { ...H('h2'), ...o, i: LAB.recipeOf(p), x: p.x, c: undefined }; for (let q = 0; q < 6; q++) all.push(LAB.judge(CONFIG, { d: [bar.lab.d[0], d] }, d, { cups: [], mood: [0, 1, 2, 3].map(z => ((k * 7 + q * 5 + z * 3) % 16) / 10 - 0.75) }, 0).c.reduce((a, b) => a + b)); }
     all.sort((a, b) => a - b); const at = (q) => all[Math.floor(q * (all.length - 1))]; assert.ok(Math.abs(at(0.5) - mid) <= 2 && at(0.1) >= lo - 1 && at(0.9) <= hi + 2, name + ': ' + [at(0.1), at(0.5), at(0.9)] + ' against ' + [lo, mid, hi]);

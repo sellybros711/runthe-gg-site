@@ -3,9 +3,9 @@
  *
  * `cast.js` comes with it, so by the time anybody can be let in, every stranger has their own face (nobody is ever seen as somebody else first).
  * `castArt(id)` is the one place that asks who a stranger is, and `createTroupe` the one place that draws them. */
-import { command, tableService, bellFor, canBell, jobFor, covers, wageOf } from './sim.js?v=131';
+import { command, tableService, bellFor, canBell, jobFor, covers, payOf } from './sim.js?v=132';
 import { late } from './late.js?v=3';
-const CAST = await late('./cast.js?v=39');
+const CAST = await late('./cast.js?v=40');
 
 /* WHO ONE OF THE CAST IS (`cast.js` `castOf`): { name, look, wear, people, icon, about }, or null */
 export const castArt = (id) => CAST.castOf(id);
@@ -139,7 +139,7 @@ export function createCrew(lent) {
     const V = lent.S.staff.find(o => o.role === open); if (!V) { close(); return; }
     const h = CONFIG.hires[V.role], key = open + V.job; if (key === shown) return; shown = key;
     card.setAttribute('aria-label', nameOf(V) + ', pick a job');
-    card.innerHTML = '<b></b><small>' + h.name + ' · ' + money(wageOf(CONFIG, lent.S.crew, V.role)) + ' tonight</small>' + h.jobs.map(j => '<button data-job="' + j + '"' + (j === V.job ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + JOB_IC[j] + '<span>' + CONFIG.jobs[j].name + '<em>' + CONFIG.jobs[j].does + '</em></span></button>').join('');
+    card.innerHTML = '<b></b><small>' + h.name + ' · ' + money(payOf(lent.S, CONFIG, V.role)) + ' tonight</small>' + h.jobs.map(j => '<button data-job="' + j + '"' + (j === V.job ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + JOB_IC[j] + '<span>' + CONFIG.jobs[j].name + '<em>' + CONFIG.jobs[j].does + '</em></span></button>').join('');
     card.firstChild.textContent = nameOf(V); card.classList.add('on');
     /* above the face, or below it where the strip is at the top, and always on the screen */
     const f = faces.get(open).b.getBoundingClientRect(), w = card.offsetWidth, hh = card.offsetHeight, up = f.top - hh - 12;

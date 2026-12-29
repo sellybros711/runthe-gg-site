@@ -228,7 +228,7 @@ function whyOld(S, cfg, b, t, ids, g, r, a) {
   if (T.cashNow(S) < costOf(cfg, S.chapter)) return 'cash';
   return '';
 }
-export const ready = (S, cfg, q) => !!(S.lab && S.lab[pq(q)] && S.lab[pq(q)].n >= nightsOf(cfg, S.lab.p));
+export const ready = (S, cfg, q) => !!(S.lab && S.lab[pq(q)] && S.lab[pq(q)].n >= nightsOf(cfg, S.lab[pq(q)]));
 /* the question that waits tonight: 1 or 2, or 0 */
 /* the second one in the works is `q` */
 const pq = (q) => (q === 'q' ? 'q' : 'p');
@@ -262,7 +262,7 @@ export function act(S, ctx, name, a, b, v, w, x) {
   const L = S.lab, q = S.rules > 8 && (name === 'launch' ? v : name === 'advise' ? v : a) === 'q' ? 'q' : 'p', p = L && L[q], gone = () => { delete L[q]; if (q === 'p' && L.q) { L.p = L.q; delete L.q; } };
   if (name === 'advise') { if (!a || a !== asking(S, cfg, q) || !has(ASKS[a - 1], b)) return false; p.d[a - 1] = b; return true; }
   if (name === 'scrap') { if (!p) return false; if (!p.n) S.spent -= Math.floor((p.paid || 0) / 2); gone(); return true; }
-  if (name !== 'launch') return false;
+  if (name !== 'launch' || q === 'q' && !p) return false;
   const n = T.cleanName(a, cfg.prices.nameMax).trim(); if (!n || !T.nameOk(a)) return false;
   if (!ready(S, cfg, q)) { const d = unnamed(S); if (!d || d.nm === n || nameTaken(S, cfg, n, d.id)) return false; d.nm = n; d.rn = 1; ctx.cfg = T.cfgFor(cfg, S.rules, { lab: L }); return true; }
   const i = recipeOf(p), ids = i.slice(1).map(q => q[0]); if (nameTaken(S, cfg, n) || lineNot(S, cfg, ids, p.g, b)) return false;
@@ -331,7 +331,7 @@ function climb(S, cfg) {
 /* who has ideas: you, then everyone on shift */
 function team(S, cfg) {
   const out = [{ who: 'you', r: {}, you: 1 }]; for (const V of S.staff) out.push({ who: V.role, r: V.st || {}, tr: V.trained });
-  if (S.hires.cook) out.push({ who: 'cook', r: T.crewStats(cfg, S.crew, 'cook'), tr: S.hires.cook > 1 });
+  if (S.hires.cook) out.push({ who: 'cook', r: T.statsOf(S, cfg, 'cook'), tr: S.hires.cook > 1 });
   return out;
 }
 export const ideasFor = (cfg, hands) => { const [base, each, most] = cfg.originals.ideas; return Math.min(most, base + each * hands); };
@@ -348,6 +348,11 @@ export function timesOf(lab, cfg, p) {
   return m;
 }
 function add(S, w, i, n) { S.lab[pq(w.q)].x[i] += n; w.got[i] += n; }
+/* a perfect pour by you, with a drink in the works: a point where you aimed, so many a night */
+export function pour(S, ctx) {
+  const w = S.lw, p = S.lab.p; w.pp = w.pp || 0; if (w.pp >= ctx.cfg.originals.pours || !canWork(ctx.cfg, p)) return;
+  w.pp++; const i = STATS.indexOf(p.a); add(S, w, i, 1); T.fx(S, 'ppoint', S.player.x, S.player.y, p.a, { stat: p.a, v: 1 });
+}
 function idea(S, ctx, w) {
   const cfg = ctx.cfg, p = S.lab[pq(w.q)], all = team(S, cfg), g = all[w.k % all.length], K = IDEA, aim = STATS.indexOf(p.a), of = (k) => (typeof g.r[k] === 'number' ? g.r[k] : K.you);
   let r = T.rngNext(w), i = 0; for (; i < 3; i++) { const q = 0.2 + (i === aim ? K.aim : 0); if (r < q) break; r -= q; }
@@ -357,6 +362,10 @@ function idea(S, ctx, w) {
   add(S, w, i, n); w.k++;
   const V = S.staff.find(o => o.role === g.who), at = V ? [V.x, V.y] : g.you ? [S.player.x, S.player.y] : [ctx.map.stations.pass.x, ctx.map.stations.pass.y];
   T.fx(S, 'idea', at[0], at[1], STATS[i], { v: n, who: g.who, ...(w.q === 'q' ? { q: 1 } : {}) });
+  /* INSPIRED: on dice of its own, once a night a drink */
+  const B = cfg.originals.burst; if (!B || w.hot) return;
+  if (!w.r2) w.r2 = T.mixSeed(w.rng, 6007); const g2 = { rng: w.r2 }, C = T.careerOf(S, cfg, g.who), roll = T.rngNext(g2), more = B.n[0] + Math.floor(T.rngNext(g2) * (B.n[1] - B.n[0] + 1)); w.r2 = g2.rng;
+  if (roll < (B.base + B.per * of('skill')) * (C ? C.spark : 1)) { w.hot = 1; add(S, w, i, n * more); T.fx(S, 'inspired', at[0], at[1], STATS[i], { who: g.who, stat: STATS[i], v: n * more, run: more, ...(w.q === 'q' ? { q: 1 } : {}) }); }
 }
 /* (WHY.md) */
 function thimble(S, ctx, w) {
