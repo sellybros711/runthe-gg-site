@@ -31,6 +31,7 @@ node golf/putt/check-putt.mjs               physics, real greens, both tours rep
 node golf/putt/check-putt.mjs --quick       physics, the real greens and the page
 node golf/check-putt-camera.mjs             the camera behind the ball: the default, a hole start to finish, every fallback, the setting (serves itself; --all every hole)
 node golf/check-putt-aim.mjs                the aim line: longer with the pull, faded at its end, more of it for a better putter, no putt moved (serves itself)
+node golf/check-putt-power.mjs              the pull: which curve is live, every hole at its full pull, the Daily Hole's day, a made up thumb (serves itself)
 node golf/putt/solve.mjs --tour main        search every hole for the par it should carry (the best part of an hour)
 node golf/putt/solve.mjs --tour members --only 3,7 --write    re-solve edited holes and record their routes
 node golf/putt/ace.mjs <tour> <n>           build an ace for one hole, then verify it with robust()
@@ -149,6 +150,9 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
   that turns the ball, and the putter shows its share: `AIM_SHOWN` in putt.js is the one table, and every line of copy reads
   `aimShare`. Only the Bank Shot Putter's comes off a wall. `simulate`'s last argument (`look`) is the line's alone: a strike never
   passes one. `golf/check-putt-aim.mjs` holds it.
+- **A pull becomes feet in one place, `pullFt`** (putt.js): the strike and the aim line both read it. The curve is `POWER` (the owner,
+  2026-12-29: a much softer bottom, the same top, `MAX_FT`). `?power=a` is the old straight pull, to compare. The Daily Hole
+  takes the curve from the day `POWER.day`, whatever the address says, so no board is played on two.
 - `LIGHT` in `hole3d.js` is copied from PXHD: change one and change both.
 - **When the picture changes, bump the `?v=` of putt.js, trail.js or hole3d.js**, or a returning player
   sees the old cached trail. A renderer speedup must match the old render pixel for pixel: hash the
