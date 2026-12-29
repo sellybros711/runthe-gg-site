@@ -113,6 +113,30 @@ async function scales(page) {
   };
 }
 
+/* WHAT A GUEST SAYS, measured: where a line, its tail's tip and the face it is for are on the screen (`__line`), said by whom you like (`__say`), who can be stood anywhere (`__stand`) */
+const lineTools = (page) => page.evaluate(() => { window.__line = (e, q) => {
+  const B = window.__bar, r = e.getBoundingClientRect(), c = getComputedStyle(e), i = e.querySelector('i'), t = getComputedStyle(i), M = new DOMMatrix(t.transform), x0 = r.left + 10 + M.e, y0 = r.top + M.f, len = Math.hypot(M.c, M.d) * 100, tip = [x0 + M.c * 100, y0 + M.d * 100], P = B.where('p' + q.id, q.x, q.y), f = B.project(P.x, P.y, 1.55), off = (b, x, y) => Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
+  const over = B.project(P.x, P.y, 2.15), chip = [...document.querySelectorAll('.pat .bub,.pat .tag')].filter(e => getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect()).filter(b => b.width && off(b, over.x, over.y) < 24), turn = Math.abs(Math.atan2((f.x - x0) * M.d - (f.y - y0) * M.c, (f.x - x0) * M.c + (f.y - y0) * M.d));
+  return { box: [r.left, r.top, r.right, r.bottom], tip, face: [f.x, f.y], len, turn: +turn.toFixed(2), near: Math.min(...[Math.hypot(tip[0] - f.x, tip[1] - f.y) - 6, ...chip.map(b => off(b, ...tip))]), away: off(r, f.x, f.y), from: x0 > r.left && x0 < r.right && y0 > r.top && y0 < r.bottom, seen: off(r, ...tip), on: tip.every((n, k) => n >= 0 && n <= (k ? innerHeight : innerWidth)) && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, one: t.backgroundColor === c.backgroundColor && t.pointerEvents === 'none' && c.pointerEvents === 'none' && t.position === 'absolute' }; };
+  window.__say = async (T, two) => { const S = window.__bar.state(), wait = (ms) => new Promise(r => setTimeout(r, ms)); T.forEach((text, i) => { const q = two[i % two.length]; S.fx.push({ n: ++S.fxN, tick: S.tick, k: 'say', x: q.x, y: q.y, text, id: q.id }); }); const all = () => T.map(t => [...document.querySelectorAll('.float.say')].find(e => e.textContent === t)); for (let i = 0; i < 80 && !all().every(Boolean); i++) await wait(25); return all(); };
+  window.__two = () => { const P = window.__bar.state().patrons; return window.__talk ? window.__talk.map(t => P.find(p => p.id === t[0])).filter(Boolean) : P.filter(p => p.seat >= 0 && p.state !== 'in' && p.state !== 'out'); };
+  /* a finger on the room, moved a little each frame. Sent from inside the page: from out here each move waits for a frame, and on a slow machine the line is down before the drag is over */
+  window.__drag = async (way) => { const v = document.getElementById('view'), x = innerWidth * 0.6, y = innerHeight * 0.6, send = (t, k) => v.dispatchEvent(new PointerEvent('pointer' + t, { bubbles: true, pointerId: 1, isPrimary: true, clientX: x + way * k * 72, clientY: y + way * k * 96 }));
+    const t0 = performance.now(); send('down', 0); for (let k = 0; k < 1;) { await new Promise(r => requestAnimationFrame(r)); k = Math.min(1, (performance.now() - t0) / 500); send('move', k); } send('up', 1); };
+  /* somebody's face at this place on the screen. The view is all but flat: three points of the floor near them say where to go, and a few goes at it get there */
+  window.__stand = (q, sx, sy) => { const at = (x, y) => window.__bar.project(x, y, 1.55); for (let i = 0; i < 6; i++) { const o = at(q.x, q.y), e = at(q.x + 1, q.y), n = at(q.x, q.y + 1), a = e.x - o.x, b = n.x - o.x, c = e.y - o.y, d = n.y - o.y, u = sx - o.x, v = sy - o.y, k = a * d - b * c; q.x += (u * d - b * v) / k; q.y += (a * v - u * c) / k; } };
+});
+/* every frame that a line is up, while the view is dragged or its guest walks */
+async function lineStays(page, here, size, how) {
+  const drag = how === 'the view is dragged';
+  if (drag) { await page.evaluate(() => window.__drag(-1)); await page.evaluate(async () => { const at = () => window.__bar.project(3, 8, 0), t = performance.now(); let a = at(), b; for (let same = 0; same < 3 && performance.now() - t < 15000;) { await new Promise(r => requestAnimationFrame(r)); b = at(); same = Math.hypot(b.x - a.x, b.y - a.y) < 1 ? same + 1 : 0; a = b; } }); }   // one way first and let it come to rest, so there is room to drag it back, wherever the view was
+  await page.evaluate(async (how) => { const B = window.__bar, wait = (ms) => new Promise(r => setTimeout(r, ms)), q = window.__two()[0]; document.querySelectorAll('.float').forEach(e => e.remove()); window.__stand(q, innerWidth * 0.6, innerHeight * 0.6); await wait(500);
+    const [e] = await window.__say(['My wallet felt that one.'], [q]); window.__seen = []; window.__done = !e; if (!e) return; /* on a slow machine a line's life is three frames: it is kept up till ten have been looked at */ const t0 = performance.now(); e.remove = () => {}; e.style.animationPlayState = 'paused';
+    let n = t0; const look = () => { if (getComputedStyle(e).animationName !== 'said' || performance.now() - t0 > 1500 && window.__seen.length >= 10) { e.parentNode.removeChild(e); window.__done = true; return; } const l = window.__line(e, q); window.__seen.push(l); const t = performance.now(), d = Math.min(0.1, (t - n) / 1000); n = t; if (how === 'a guest walks') { q.x += 1.1 * d; q.y -= 0.4 * d; } requestAnimationFrame(look); }; look(); if (how === 'the view is dragged') window.__drag(1); }, how);
+  await page.waitForFunction(() => window.__done, null, { timeout: 60000 }); const r = await page.evaluate(() => { const L = window.__seen, a = L[0], z = L.at(-1); if (!a) return { n: 0 }; const by = (k) => Math.round(Math.hypot(z[k][0] - a[k][0], z[k][1] - a[k][1])); /* every frame: the tip on them, and the line by them */ const bad = L.filter(l => !(l.near <= 12 && l.turn < 0.2 && l.from && l.on && l.away < 110)); return { n: L.length, face: by('face'), box: by('box'), tip: by('tip'), bad: bad.length, worst: bad[0] }; });
+  ok(r.n > 5 && r.face > 8 && r.box > 4 && !r.bad, here + ', ' + how + ': the line did not stay over who said it (' + JSON.stringify(r) + ')'); notes.push(here + ', ' + how + ': over ' + r.n + ' frames the guest moved ' + r.face + ', the line ' + r.box + ', its tip ' + r.tip);
+}
+
 for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['desktop 1440x900', { viewport: { width: 1440, height: 900 } }]]) {
   const context = await browser.newContext(vp);
   const page = await context.newPage();
@@ -471,7 +495,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   });
   ok(crowd.overlapping === 0, name + ': chips over the room overlap (' + JSON.stringify(crowd) + ')');
   /* WHAT A GUEST SAYS CAN BE READ, and is never in the way (`speak` in play.js). Two at the bar talk at once, with a chip on each, and the first says two things: no line lies on another,
-     on its own chip or on what is fixed to the screen, and none moves. Then one is laid right over a chip: it is drawn on top, and a tap there is still the chip's */
+     on its own chip or on what is fixed to the screen, and none moves while nobody does and the view is still. Then one is laid right over a chip: it is drawn on top, and a tap there is still the chip's */
+  await lineTools(page);
   const talk = await page.evaluate(async () => {
     const B = window.__bar, S = B.state(), wait = (ms) => new Promise(r => setTimeout(r, ms)), box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
     const hits = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], seats = B.ctx().seats, at0 = (q) => q.seat >= 0 && !(q.place >= 0) && !(q.spot >= 0) && q.state !== 'in' && q.state !== 'out' && seats[q.seat].kind === 'stool';
@@ -479,15 +504,17 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const two = S.patrons.slice().sort((a, b) => at0(b) - at0(a)).slice(0, 2); if (!two.length) return null; window.__talk = two.map(q => [q.id, { ...q }]); window.__q = S.queue.length;
     for (const q of two) if (!at0(q)) { const i = seats.findIndex((s, k) => s.kind === 'stool' && !S.patrons.some(o => o.seat === k)); if (i >= 0) Object.assign(q, { seat: i, place: -1, spot: -1, x: seats[i].x, y: seats[i].y }); }
     for (const q of two) { q.state = 'want'; q.want = q.want || 'lager'; q.taken = false; } B.look(two[0].x, two[0].y); await wait(900);
+    /* a line is for somebody on the screen: the second one stands by the first if their stool is off it */
+    window.__beside = () => { const [f, g] = two.map(q => B.project(q.x, q.y, 1.55)); if (g && (g.x < 40 || g.x > innerWidth - 40 || g.y < 120 || g.y > innerHeight - 40)) window.__stand(two[1], f.x - 60, f.y + 45); }; window.__beside(); await wait(300);
     const T = ["So that's where payday went.", 'Is that a price or a phone number?', 'My wallet felt that one.'], all = () => T.map(t => [...document.querySelectorAll('.float.say')].find(e => e.textContent === t));
     T.forEach((text, i) => { const q = two[i % two.length]; S.fx.push({ n: ++S.fxN, tick: S.tick, k: 'say', x: q.x, y: q.y, text, id: q.id }); });
     for (let i = 0; i < 40 && !all().every(Boolean); i++) await wait(25); if (!all().every(Boolean)) return { said: 0 };
     const L = all(), a = L[0], at = L.map(box), fixed = ['#top', '#chips', '#goalText', '#askQ', '#tray', '.edgechip.l', '.edgechip.r'].map(k => document.querySelector(k)).filter(e => e && e.offsetWidth && getComputedStyle(e).visibility !== 'hidden').map(box);
     const P = B.project(two[0].x, two[0].y, 2.15), chip = [...document.querySelectorAll('.pat .bub.wave')].filter(e => e.offsetWidth && getComputedStyle(e).visibility !== 'hidden').sort((x, y) => { const d = (e) => { const r = box(e); return Math.hypot((r[0] + r[2]) / 2 - P.x, r[3] - P.y); }; return d(x) - d(y); })[0];
-    await wait(200); const out = { said: L.length, at, apart: !at.some((r, i) => at.some((o, j) => j > i && hits(r, o))), clear: !at.some(r => fixed.some(f => hits(r, f))), on: at.every(r => r[0] >= 0 && r[1] >= 0 && r[2] <= innerWidth && r[3] <= innerHeight), still: L.every((e, i) => !e.isConnected || String(box(e)) === String(at[i])), chip: !!chip }; if (!chip) return out;
+    await wait(200); const out = { said: L.length, at, then: L.map(box), apart: !at.some((r, i) => at.some((o, j) => j > i && hits(r, o))), clear: !at.some(r => fixed.some(f => hits(r, f))), on: at.every(r => r[0] >= 0 && r[1] >= 0 && r[2] <= innerWidth && r[3] <= innerHeight), still: L.every((e, i) => !e.isConnected || box(e).every((v, k) => Math.abs(v - at[i][k]) <= 3)), chip: !!chip }; if (!chip) return out;
     const c = box(chip), x = (c[0] + c[2]) / 2, y = (c[1] + c[3]) / 2; out.own = !hits(at[0], c);
     /* held up for the tap: one of its own, so the clock that takes the real ones away has nothing to do with it */
-    const e = a.cloneNode(true); e.id = 'heldSay'; e.style.animation = 'none'; e.style.left = Math.round(x - (at[0][2] - at[0][0]) / 2) + 'px'; e.style.top = Math.round(y - 14) + 'px'; document.getElementById('over').prepend(e);
+    const e = a.cloneNode(true); e.id = 'heldSay'; e.style.animation = e.style.transform = 'none'; e.style.left = Math.round(x - (at[0][2] - at[0][0]) / 2) + 'px'; e.style.top = Math.round(y - 14) + 'px'; document.getElementById('over').prepend(e);
     e.style.pointerEvents = 'auto'; out.top = document.elementFromPoint(x, y) === e; e.style.pointerEvents = ''; out.under = chip.contains(document.elementFromPoint(x, y)); out.tap = [x, y]; out.size = [c[2] - c[0], c[3] - c[1]]; return out;
   });
   if (ok(talk, name + ': nobody at the bar to talk')) {
@@ -495,6 +522,35 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     ok(talk.chip && talk.own && talk.top && talk.under && talk.size.every(n => n >= 44), name + ': a chip is over what its guest says, or cannot be tapped under it (' + JSON.stringify(talk) + ')');
     if (talk.tap) { await (vp.hasTouch ? page.touchscreen.tap(...talk.tap) : page.mouse.click(...talk.tap));
       ok(await page.waitForFunction(() => window.__bar.state().queue.slice(window.__q).some(c => c[0] === 'then' && c[1] === 'p'), null, { timeout: 5000, polling: 50 }).then(() => true, () => false), name + ': a tap on a chip under a speech bubble did nothing (' + JSON.stringify(await page.evaluate(() => window.__bar.state().queue)) + ')'); }
+    /* A LINE STAYS OVER WHO SAID IT, AND ITS TAIL POINTS AT THEM. The tip is worked out from what the browser draws, and has to be on their face, or against the chip or name they wear over it.
+       Three lines at once, then one guest stood against each side of the screen and up under the top bar, so the line is pushed off them. Then every frame of a drag of the view, and of a guest
+       walking, with the line up. Last, a guest who goes off the screen takes the line along. All of it at every way up */
+    for (const size of vp.hasTouch ? [vp.viewport, { width: 844, height: 390 }] : [vp.viewport]) {
+      await page.setViewportSize(size); await page.waitForTimeout(700); const here = name + ', ' + size.width + 'x' + size.height;
+      for (const where of ['three at once', 'the left edge', 'the right edge', 'the top']) {
+        const r = await page.evaluate(async (where) => {
+          const B = window.__bar, wait = (ms) => new Promise(r => setTimeout(r, ms)), two = window.__two(), T = where === 'three at once' ? ["So that's where payday went.", 'Is that a price or a phone number?', 'My wallet felt that one.'] : ['Is that a price or a phone number?'];
+          document.querySelectorAll('.float').forEach(e => e.remove());
+          if (T.length > 1) { B.look(two[0].x, two[0].y); await wait(900); window.__beside(); } else for (const ms of [600, 0]) { /* twice: the view may still be coming to rest from the last look */ window.__stand(two[0], where === 'the left edge' ? 26 : where === 'the right edge' ? innerWidth - 26 : innerWidth / 2, where === 'the top' ? document.getElementById('top').getBoundingClientRect().bottom + 14 : innerHeight * 0.7); await wait(ms); }
+          await wait(900); const E = await window.__say(T, two); if (!E.every(Boolean)) return { said: 0 }; await wait(120); const L = E.map((e, i) => window.__line(e, two[i % two.length]));
+          return { said: L.length, bad: L.filter(l => !(l.near <= 6 && l.len < 110 && l.turn < 0.12 && l.from && l.seen >= 5 && l.on && l.one)), cross: L.some((l, i) => L.some((o, j) => i !== j && l.tip[0] > o.box[0] && l.tip[0] < o.box[2] && l.tip[1] > o.box[1] && l.tip[1] < o.box[3])), at: L.map(l => l.box.map(Math.round)) };
+        }, where);
+        ok(r.said && !r.bad.length && !r.cross, here + ', ' + where + ': the tail of a line does not point at who said it (' + JSON.stringify(r) + ')');
+      }
+      for (const how of vp.hasTouch ? ['the view is dragged', 'a guest walks'] : ['a guest walks']) await lineStays(page, here, size, how);   // a small pub is all on a computer's screen, with nothing to drag: the late pub does that one, below
+      /* A GUEST WHO GOES OFF THE SCREEN TAKES THE LINE ALONG. Counted in frames, not seconds: a line lives 2.4 s, and on a slow runner all of it can pass before the guest has been moved. So here the page's
+         clock goes 16 ms a frame, and the line's own end is held back. Then the only thing that can take it away is the early fade, and one that is stuck with nobody under it stays stuck, and is caught */
+      const gone = await page.evaluate(async () => { const frames = async (n, till) => { for (let i = 0; i < n; i++) { if (till && till()) return i; await new Promise(r => requestAnimationFrame(r)); } return till && !till() ? -1 : n; }, wait = (ms) => new Promise(r => setTimeout(r, ms)), q = window.__two()[0];
+        document.querySelectorAll('.float').forEach(e => e.remove()); window.__stand(q, innerWidth * 0.5, innerHeight * 0.6); await wait(400);
+        let at = performance.now(), on = true; const tick = () => { at += 16; if (on) requestAnimationFrame(tick); }; performance.now = () => at; tick();
+        try {
+          const [e] = await window.__say(['My wallet felt that one.'], [q]); if (!e) return { up: false }; const fades = () => getComputedStyle(e).animationName === 'hush', end = e.remove; e.remove = () => { if (fades()) end.call(e); };
+          await frames(12); const up = e.isConnected && !fades(); window.__stand(q, -70, innerHeight * 0.6);
+          const early = await frames(4, () => !e.isConnected || fades()), t = Date.now(); while (e.isConnected && Date.now() - t < 10000) await wait(20); const left = e.isConnected; if (left) end.call(e); return { up, early, gone: !left };
+        } finally { on = false; delete performance.now; } });
+      ok(gone.up && gone.early >= 0 && gone.gone, here + ': the line of a guest who went off the screen stayed up (' + JSON.stringify(gone) + ')');
+    }
+    await page.setViewportSize(vp.viewport); await page.waitForTimeout(700);
     await page.evaluate(() => { const S = window.__bar.state(); S.queue.length = window.__q; const h = document.getElementById('heldSay'); if (h) h.remove(); for (const [id, was] of window.__talk) { const q = S.patrons.find(p => p.id === id); if (q) { for (const k in q) if (!(k in was)) delete q[k]; Object.assign(q, was); } } });
   }
   await words('in a night');
@@ -1347,6 +1403,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       /* counted with the biggest act mid set: four players, their instruments, the drums and the light are on the card too */
       ok(await settled(() => { const g = window.__bar.gig(); return !!g && g.playing && g.who === 'wetcoats'; }), name + ': the house act never played the late pub');
       await page.evaluate(() => window.__bar.scale(1));
+      if (!vp.hasTouch) { await page.waitForFunction(() => { if (window.__bar.povShown() || window.__bar.state().player.at) return false; window.__bar.scale(0); return true; }, null, { timeout: 120000, polling: 'raf' }); await page.evaluate(() => { window.__talk = null; window.__was = window.__bar.state().patrons.map(p => [p, p.x, p.y]); }); await lineTools(page); await lineStays(page, name + ', the late pub', vp.viewport, 'the view is dragged'); await page.evaluate(() => { for (const [p, x, y] of window.__was) { p.x = x; p.y = y; } window.__bar.scale(1); }); }
     } else ok(await settled(() => window.__bar.front().on && window.__bar.front().dusk > 0.99), name + ': the late pub\'s home never came up');
     const most = await page.evaluate(() => new Promise(done => { let top = 0, n = 0, all = 0; const look = () => { if (window.__bar.pov() < 0.5) { top = Math.max(top, window.__bar.info().calls); n++; } if (n < 40 && ++all < 400) requestAnimationFrame(look); else done(top); }; requestAnimationFrame(look); }));
     { const late = await page.evaluate(() => ({ on: window.__bar.late(), ids: window.__bar.state().layout.items.map(o => o.id) })), L = latePub().layout, map = buildMap(L), full = map.wallSlots.every(w => canHang(map, L, CONFIG, 'clock', w.wall, w.at)), miss = Object.keys(CONFIG.items).filter(id => !late.ids.includes(id) && !(full && CONFIG.items[id].cat === 'wall' && !CONFIG.items[id].styles)); ok(late.on && !miss.length, name + ': the late pub does not own everything there is room for (' + miss.join() + (late.on ? '' : ', and its late pieces are not out') + ' (' + view + ')' + ')'); }

@@ -1,0 +1,75 @@
+/* D. GAME ON. One rule holds every screen together: RAISED MEANS TAP, SUNK MEANS READ.
+   A key has a face, a light top edge and a fat bottom lip. Press it and the lip goes away. A mat is the club's own padded vinyl and never has a lip that size. A well is cut into the mat and holds a number.
+   Orange is the one big thing to do and is always in the same place. Cream is anything else you can do. Gold is what you have chosen. Flat gray is not now, and says why.
+   Every frame here is drawn by d.js, a pixel at a time, and stretched as nine pieces. */
+@font-face { font-family: Jersey; src: url(../fonts/jersey10.woff2); }
+@font-face { font-family: Body; src: url(../../../fonts/archivo.woff2); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root { --ink: #07191f; --mat: #0e3d49; --deep: #082a34; --cream: #fff3d9; --gold: #ffc83a; --go: #f2551d; --club: #0f7f86; --p: 3px; --hud: 56px; --dock: 146px; }
+html { background: #04151b; overflow-x: hidden; }
+body { position: relative; max-width: 430px; height: 100dvh; margin: 0 auto; overflow: hidden; background: var(--deep); color: var(--cream); font: 700 14px/1.22 Body, sans-serif; user-select: none; -webkit-user-select: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+canvas { display: block; image-rendering: pixelated; } h1, h2, h3, .j { font: 400 24px/.88 Jersey, sans-serif; }
+/* a frame: nine pieces behind whatever is inside. --f is the picture, --p how big one of its pixels is */
+.f { position: relative; isolation: isolate; }
+.f::before { content: ''; position: absolute; inset: 0; z-index: -1; border-style: solid; border-width: calc(4 * var(--p)) calc(4 * var(--p)) calc(6 * var(--p)); border-image: var(--f) 24 24 36 fill stretch; pointer-events: none; }
+/* KEYS */
+.k { display: flex; align-items: center; justify-content: center; min-height: 48px; min-width: 44px; padding: 5px 12px calc(5px + 2 * var(--p)); --f: var(--f-cream); --fd: var(--f-cream-d); color: var(--ink); font: 400 24px/.84 Jersey; gap: 8px; }
+.k small { display: block; font: 700 13px/1.1 Body; }
+.k:active, .k.down { padding-top: calc(5px + 2 * var(--p)); padding-bottom: 5px; } .k:active::before, .k.down::before { border-image-source: var(--fd); }
+.go { --f: var(--f-go); --fd: var(--f-go-d); color: #fff; min-height: 68px; flex: 1; font-size: 40px; text-shadow: 0 3px #8c2506; gap: 12px; --p: 3.5px; } .go small { font-size: 14px; text-shadow: 0 1px #8c2506; margin-top: 2px; } .go > span { text-align: center; }
+.go .ic { filter: none; margin: -6px 0; }
+.gold, .k[aria-pressed=true], .k[aria-selected=true] { --f: var(--f-gold); --fd: var(--f-gold-d); }
+.tool { --f: var(--f-tool); --fd: var(--f-tool-d); color: var(--cream); }
+.bad { --f: var(--f-bad); --fd: var(--f-bad-d); color: #fff; }
+.off { --f: var(--f-off); --fd: var(--f-off); color: #a5bbbd; padding-top: calc(5px + 2 * var(--p)); padding-bottom: 5px; cursor: default; }
+/* MATS and WELLS: to read, not to tap */
+.mat { --f: var(--f-mat); } .well { --f: var(--f-well); --p: 2px; } .card { --f: var(--f-paper); color: var(--ink); }
+.mat, .card { padding: 11px 12px 13px; }
+.well { display: flex; align-items: center; gap: 5px; min-height: 30px; padding: 2px 9px 4px; font: 400 23px/1 Jersey; color: var(--cream); white-space: nowrap; }
+/* the overall: a patch in the club's color, sewn on, always with its name */
+.ov { --f: var(--f-club); --p: calc(var(--s, 40px) / 19); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; flex: none; min-width: calc(var(--s, 40px) * 1.16); padding: calc(var(--s, 40px) * .12) calc(var(--s, 40px) * .1) calc(var(--s, 40px) * .16); font: 400 var(--s, 40px)/.74 Jersey; color: #fff; text-shadow: 0 max(2px, calc(var(--s, 40px) * .055)) rgba(4, 16, 22, .75); }
+.ov small { font: 400 max(13px, calc(var(--s, 40px) * .26))/.8 Jersey; letter-spacing: .5px; margin-top: calc(var(--s, 40px) * .1); text-shadow: none; color: var(--on, #ffe9a8); }
+.ov.mute { --f: var(--f-ink); }
+.flames { display: inline-flex; gap: 1px; vertical-align: -3px; } .ic { display: inline-block; flex: none; } .ic canvas { display: block; }
+.pips { display: inline-flex; gap: 2px; } .pips i { width: 9px; height: 9px; background: #041a21; box-shadow: inset 0 -2px #1c5866; } .pips i.on { background: var(--c, #59d178); box-shadow: inset 0 -2px rgba(0, 0, 0, .28); }
+.up { color: #7be495; } .dn { color: #ff9c86; }
+.badge { position: absolute; z-index: 3; right: -5px; top: -8px; min-width: 24px; height: 24px; padding: 2px 6px 0; background: #e2263c; color: #fff; font: 400 20px/1 Jersey; text-align: center; box-shadow: 0 -3px 0 -0px var(--ink), 0 3px var(--ink), 3px 0 var(--ink), -3px 0 var(--ink); }
+.rel { position: relative; }
+/* HUD: the top of the console */
+#hud { position: absolute; z-index: 30; left: 0; right: 0; top: 0; height: var(--hud); display: flex; align-items: center; gap: 13px; padding: 0 8px 5px 72px; background: var(--weave) 0 0/12px, linear-gradient(#16586a 0 3px, var(--mat) 3px); box-shadow: 0 3px #1f7183, 0 7px var(--ink); }
+#hud .crest { position: absolute; left: 7px; top: 4px; width: 58px; height: 64px; --f: var(--f-club); display: grid; place-items: center; padding-bottom: 4px; }
+#hud .well { padding-left: 21px; padding-right: 7px; margin-left: 4px; font-size: 24px; } #hud .well .ic { position: absolute; left: -9px; top: 1px; } #hud .well.no { padding-left: 8px; margin-left: -4px; } #hud .day { margin-left: auto; font: 400 20px/.8 Jersey; text-align: right; color: #a9dbe0; }
+/* DOCK: the bottom of it. The big key, then the five rooms */
+#dock { position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; background: var(--weave) 0 0/12px, var(--mat); box-shadow: 0 -3px #1f7183, 0 -7px var(--ink); padding: 7px 8px 0; }
+#dock .act { display: flex; gap: 6px; } #dock .act .k:not(.go) { width: 84px; font-size: 21px; text-align: center; line-height: .82; }
+#nav { display: flex; gap: 4px; padding: 5px 0 6px; } #nav .k { flex: 1; flex-direction: column; gap: 1px; min-height: 58px; padding: 3px 0 7px; font-size: 19px; --p: 2px; color: #d5f0ee; } #nav .k .ic { margin-top: -2px; }
+#nav .k[aria-current] { --f: var(--f-gold-d); color: var(--ink); padding-top: 6px; padding-bottom: 4px; } #nav .k[aria-current] .ic { margin-top: -15px; transform: scale(1.35); transform-origin: 50% 100%; }
+#mid { position: absolute; left: 0; right: 0; top: var(--hud); bottom: var(--dock); overflow: hidden; }
+.world { position: absolute; inset: 0; overflow: hidden; } .world canvas { position: absolute; }
+.abs { position: absolute; } .cut canvas { filter: drop-shadow(0 4px 0 rgba(4, 20, 26, .45)); }
+/* SEGMENTS: keys side by side in one well. The one you are on is down and gold */
+.seg { display: flex; gap: 3px; } .seg .k { flex: 1; min-height: 44px; font-size: 22px; --p: 2px; padding-left: 4px; padding-right: 4px; white-space: nowrap; --f: var(--f-tool); --fd: var(--f-tool-d); color: var(--cream); } .seg .k[aria-selected=true] { --f: var(--f-gold-d); color: var(--ink); padding-top: 9px; padding-bottom: 5px; }
+.stitch { font: 400 22px/.86 Jersey; text-shadow: 0 2px var(--ink); }
+/* STAMPS: a drill you can pick up, or one still sealed */
+.st { display: flex; flex-direction: column; justify-content: flex-start; position: relative; flex: none; width: 80px; height: 100px; background: var(--pic) 0 0/80px 100px no-repeat; padding: 9px 6px 0; color: #fff; font: 400 17.5px/.76 Jersey; transition: transform .07s; } .st:active { transform: translateY(5px) scale(.97); } .st svg { display: block; flex: none; width: 40px; margin: 1px auto 5px; } .st span { display: block; text-align: center; text-shadow: 0 1px rgba(0, 0, 0, .4); }
+.dr path, .dr circle, .dr rect { fill: none; stroke: #fff; stroke-width: 2; } .dr .a { stroke: #ffd968; } .dr .x { stroke: #ffc9bc; } .dr .p:not(.tip) { stroke-dasharray: 2 1.6; } .dr .b { fill: #ffd968; stroke: none; }
+.st.shut { color: #7fa8ad; cursor: default; } .st.shut:active { transform: none; } .st.shut .ic { opacity: .75; display: grid; place-items: center; height: 70px; }
+/* A VOICE: somebody at the club comes and stands in front of you. He is in the scene, not in a window. What he says hangs over his head, the thing he means is in it, and your answer is a key by his side */
+.voice { position: absolute; inset: 0; z-index: 12; cursor: pointer; } .voice::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 90% 60% at 30% 100%, rgba(4, 18, 24, .74), rgba(4, 18, 24, .34)); }
+.voice .who { position: absolute; bottom: -4px; animation: step .38s cubic-bezier(.2, 1.1, .4, 1) both; } @keyframes step { from { transform: translateX(var(--from, -110%)); } } .voice .who canvas + canvas { display: none; } .voice .who.b canvas { display: none; } .voice .who.b canvas + canvas { display: block; } .voice .who canvas { filter: drop-shadow(0 0 0 #000) drop-shadow(5px 5px 0 rgba(4, 18, 24, .5)); }
+.say { position: absolute; left: 10px; right: 10px; padding: 15px 16px 19px; --p: 3.5px; font: 700 16.5px/1.28 Body; animation: pop .3s .22s cubic-bezier(.3, 1.3, .5, 1) both; transform-origin: var(--tx, 25%) 110%; } .say h2 { font-size: 36px; line-height: .84; margin-bottom: 7px; } .say p + p { margin-top: 5px; } .say .tail { position: absolute; left: var(--tx, 25%); bottom: -23px; z-index: 2; width: 35px; } .say .tail.r { transform: scaleX(-1); }
+.say .it { display: flex; align-items: center; gap: 10px; margin-top: 12px; } .say .it .well { min-height: 40px; font-size: 27px; padding-left: 26px; } .say .it .well .ic { position: absolute; left: -7px; }
+.patch { position: absolute; z-index: 3; padding: 8px 13px 12px; font: 400 28px/.82 Jersey; } .patch small { display: block; font: 700 13px/1 Body; color: var(--gold); margin-top: 4px; }
+.reply { position: absolute; z-index: 4; display: flex; flex-direction: column; gap: 7px; animation: pop .3s .5s both; } .reply .k { font-size: 31px; min-height: 58px; } .reply .k small { font-size: 13px; line-height: 1.1; margin-top: 3px; } .reply .k > span { text-align: center; }
+/* THE TICKER: small news, sunk, nothing to tap. The key beside it is where all of it is kept */
+.tick2 { display: flex; gap: 6px; align-items: stretch; } .tick2 .well { flex: 1; min-width: 0; min-height: 36px; margin: 5px 0; padding: 0 8px 2px 42px; font: 700 13.5px/1 Body; overflow: hidden; } .tick2 .well .hd { position: absolute; left: 7px; bottom: 5px; width: 32px; height: 28px; overflow: hidden; } .tick2 .well .hd canvas { margin: 0 auto; } .tick2 .k { width: 50px; min-height: 46px; padding: 3px 0 9px; --p: 2.5px; } .tick2 .ln { display: block; white-space: nowrap; overflow: hidden; animation: tk 9s steps(1) infinite; } @keyframes tk { 0% { opacity: 1; } }
+/* MOTION: a thing lands, a number counts, a coin jumps */
+@keyframes pop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: none; } } .pop { animation: pop .42s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes slam { 0% { transform: scale(2.6) rotate(12deg); opacity: 0; } 70% { transform: scale(.94) rotate(-1deg); opacity: 1; } 100% { transform: none; } } .slam { animation: slam .34s cubic-bezier(.5, 0, .6, 1) .35s both; }
+@keyframes coin { 0% { transform: translateY(26px) scale(.4); opacity: 0; } 40% { opacity: 1; } 65% { transform: translateY(-9px) scale(1.12); } 100% { transform: none; opacity: 1; } } .coin { animation: coin .5s ease-out both; }
+@keyframes nudge { 0%, 88%, 100% { transform: none; } 92% { transform: translateY(-4px); } 96% { transform: translateY(1px); } } .nudge { animation: nudge 4s infinite; }
+@media (max-height: 740px) { :root { --dock: 132px; } .go { min-height: 60px; font-size: 35px; } #nav .k { min-height: 54px; } #nav { padding: 3px 0 4px; } }
+@media (max-width: 380px) { #hud { gap: 11px; } #hud .well { font-size: 22px; } #hud .day { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

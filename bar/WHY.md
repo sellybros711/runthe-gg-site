@@ -16,11 +16,11 @@ changes, so a saved bar knows which rules it was played under.
 Units: seconds of real time, the sim's metres (the room is about 8 by 14),
 dollars, and buzz from 0 to 100.
 
-### `rules: 7,`
+### `rules: 8,`
 
 THE RULES A NIGHT IS PLAYED BY. 2 is the living bar (the owner, 2026-12-29): counter service, guests who take a drink somewhere,
 slower ordering, one floor shared with the staff. A night begun before it finishes on 1: `before` holds the numbers it had, and
-sim.js keeps its rules. 3 is a price for each drink (2026-12-25), and a night begun on 2 finishes on the one setting a group. A night says which it is on in the first line of its log (`rules`), so the server plays the same ones. 7 is the shop before you open (2026-12-29).
+sim.js keeps its rules. 3 is a price for each drink (2026-12-25), and a night begun on 2 finishes on the one setting a group. A night says which it is on in the first line of its log (`rules`), so the server plays the same ones. 7 is the shop before you open (2026-12-29). 8 is the recipe book: a finished drink is never let go of, and only one on the menu that night can win an award.
 
 ### `night: {`
 
@@ -2858,7 +2858,7 @@ BIGGER TRAYS (the owner, 2026-12-07: "upgrade your tray up to 6 drinks"): each c
 
 ## Originals (the ground)
 
-### `rules: 7,`
+### `rules: 8,`
 
 4 and 5 are Originals, the drinks a pub makes up (the owner's yes to the design, 2026-12-25). A night begun on 3 finishes on 3: whatever the pub has made is ignored whole, the
 classic under it pours, and the work waits. A pub with no `lab` plays the same night on 3, 4 and 5, to the checksum. 4 was the ground alone, live for a few days: a drink of your own could pour, and nothing
@@ -2965,7 +2965,7 @@ THE FOUR CRITICS, in the order of their cards, and how much each cares for taste
 
 ### `export const KEEP = 24, SOLD_MOST = 60, NIGHT_MOST = 400;   // points one stat c`
 
-the best this many are kept, and no night sells more of one than this (a moved pub is held to both)
+up to rules 7 the best this many were kept (since then every one is), and no night sells more of one than this (a moved pub is held to both)
 
 ### `export function readable(cfg, d) {`
 
@@ -3023,9 +3023,9 @@ why this cannot be started, as a short key the page has words for, or nothing
 
 the newest, still to be tried by the critics: its name can change once more
 
-### `if (L.d.length >= KEEP) { const low = L.d.filter(o => !Object.values(S.layout.ho`
+### `if (S.rules < 8 && L.d.length >= KEEP) { const low = L.d.filter(o => !Object.values(S.layout.ho`
 
-the shelf is full: the one that scored the least, and is not pouring, makes room
+the shelf is full, on rules 7 and before: the one that scored the least, and is not pouring, makes room. Since rules 8 the recipe book is for good
 
 ### `export function begin(S, ctx, bar) {`
 
@@ -3517,7 +3517,7 @@ With four on the menu, two can be unjudged on one night. The critics judge one a
 
 ### `lantern.js`
 
-WHAT HANGS FOR THE AWARDS: a clipping, a plaque and THE NEVER-OUT LANTERN. Its own file, for a pub that has won any of them: about 4 KB behind the loading screen (`lampIn` in `main.js`), and nothing for anybody else. `labpage.js` asks for it too, long before a win
+WHAT HANGS FOR THE AWARDS: a clipping, a plaque, the blue ribbon on it and THE NEVER-OUT LANTERN. Its own file, for a pub that has won any of them: about 4 KB behind the loading screen (`lampIn` in `main.js`), and nothing for anybody else. `labpage.js` asks for it too, long before a win
 can need it. No lamp in it (`PointLight`): the number of lamps is in every shader, and one more on the night of the win would stop the room while all of them were made again. What it throws on the wall and
 in the air are glows, which the room draws in one call for all of them. It is about twice as big as a real one and hangs out from the wall, to be read on a phone.
 
@@ -3534,10 +3534,23 @@ can hang something on, or off a phone's screen. The lantern hangs in the gap bet
 
 The plaque is painted brass, not polished: a flat polished face at that height only mirrors the dark.
 
+THE RIBBON (the owner: "Blue ribbon on the plaque") is what State pick puts up: a rosette and two tails on the plaque's bottom corner, clear of the cup. It is a mesh of its own, so it can drop onto a plaque
+that has been up for a while. It is never drawn without the plaque. A pub has one, however many drinks get that far. It weighs about half a KB as sent.
+
+### `stepSays` (`play.js`)
+
+A line follows its guest (the owner, 2026-12-29: "It should always remain over the person who said it"). Before that it was put once and stood still, so a drag of the view left it over somebody else.
+
+Its place is kept as so far from the guest's face (`L.o`). Each frame that is added to where the face is now and held inside the screen, so the line moves with the guest exactly and nothing lags. A new place is
+looked for when the old one lies on something, and four times a second, but a place that is only a little better (`SAY_STAY`, and more for one further off) is left alone, or lines would hop about. Going from one place to the next eases.
+
+Of two lines the older keeps its place, and the ground between a line and its guest (`L.way`) is closed to a newer one, or the tail would point into somebody else's words. The tail ends at the guest's own chip,
+which is over their head already, and stops short of anybody else's. A line said by somebody off the screen is not shown, and one whose guest goes off it fades early: at the edge it would have nobody to point at.
+
 ### `hangs` (`lab.js`)
 
-For the clipping and the plaque: -1 not won, 0 won tonight and never before, 1 up already. A drink climbs one award a night, so one at the second award had the first on an earlier night. It is worked out from
-`f` and `fa`, which every pub with an award has, so an older save has both up on its next load. Nothing new is saved and no rule reads it.
+For the clipping, the plaque and its ribbon: -1 not won, 0 won tonight and never before, 1 up already. A drink climbs one award a night, so one at the second award had the first on an earlier night. It is worked out from
+`f` and `fa`, which every pub with an award has, so an older save has all it won up on its next load. Nothing new is saved and no rule reads it.
 
 ### `labIn`, `lampIn` (`main.js`)
 
@@ -3614,3 +3627,118 @@ counted again, as many as the evening before would have brought, and only the di
 first, and nobody with a name. New ones have dice of their own and are spaced at the door with the rest, so a full evening can move
 somebody back a little. Never forward.
 The goal is not worked out again. It was on the home and on the plaque already, and hiring from June's list before opening never moved it either.
+
+## `main.js` (the short ones)
+
+### `step(S, ctx); if (S.layout.me[k] === id && early) store.addPre(['wear', k, id]);`
+
+nothing steps the night on the home (`frame`), so the change takes its own step, before the night and after close alike. Without it a tap
+after close sat in the queue and nothing happened. Before the night opens it is also kept for it,
+and in the middle of one it is in the night: a tenth of a second goes by, and the night is kept at once. No banner for it when you go back in
+
+### `function theRest() {`
+
+WHAT THE HOME DID WITHOUT, once the loading screen is gone and nothing is in the way of the first look: what Play waits for, then this pub's own
+pieces if they had not come, the pour's close-up, the pictures, and last the pages of the shop
+
+### `holdNew(true);`
+
+THE LOADING SCREEN LIFTS ON A FINISHED PICTURE: the street with this pub's own pieces in it, and the lettering in its own faces (they come from
+elsewhere, so not for long). Straight into a night, it waits for the night's own things too.
+
+### `const HOME_FULL = { at: [1.6, 10.3, 2.3], look: [6, 10.3, -0.45], fov: 60 }, HOM`
+
+HOME_FULL: a part of the look that is below the bar top (a build, a top, legs, shoes, an apron) is picked out on
+the open floor, head to toe, seen from behind the bar where the light is, so you can see what you are choosing
+
+### `let homeOn = !/[?&]play\b/.test(location.search), homeTab = null, rack = 'tops',`
+
+THE HOME SCREEN comes first (the owner, 2026-12-03: "a home page for this game before the game where you can see
+your profile, customize your character, how to play gifs of gameplay with descriptions, a play button that changes
+to a continue button if you have an active game going", and three save spaces).
+
+### `function wait(el, done) { el.classList.add('press'); el.setAttribute('aria-busy'`
+
+A BUTTON WHOSE CODE IS STILL ON ITS WAY is down at once (`press`), and past a third of a second it breathes (`wait`). Then what was asked for happens
+
+### `let movieShown = 0;`
+
+WHETHER THE OPENING PLAYS is decided once a page load, and only once the bar is known: a guest's bar at once, a
+signed in player's after the account answers.
+
+### `bar = end.bar; store.dropMid(); begin(); play.turned(end.result.chapterUp);`
+
+the night just done is not one to go back into: what was kept of it goes first, or `begin` would play its commands on tomorrow
+
+### `const sheet = homeTab && (homeTab !== 'you' || wardUp() || wardSlow) && H_SHEETS`
+
+the Look panel is up once its first rack of clothes is. Until then the camera is on you, and after a moment it says so.
+
+### `async function askGuestGifts() {`
+
+a guest has no record to count on, so gifts come with an account. The home only says so where there are gifts to open.
+
+### `const authTag = $('authUi');`
+
+THE SIGN-IN PANEL (`/arcade/auth-ui.js`, the site's own) is on nobody's screen until it is asked for, so it comes once the pub is up.
+
+### `const SLOW_FPS = 28, SLOW_FOR = 3;`
+
+A PHONE THAT CANNOT KEEP UP drops the shine (render.js lite): three slow seconds in a row while the bar is open
+
+### `const homeFront = () => !HOME_SHOT && (homeTab !== 'you' || !setOutNow);   // th`
+
+THE HOME IS THE PUB FROM THE STREET, at golden hour (the owner, 2026-12-22: option 3, "maximum detail").
+
+### `const snap = (() => {`
+
+The studio (snap.js) is asked for with the first picture somebody opens, not at the start. A key names a picture.
+
+### `const tint = (r) => { const R = r.reduce((a, p) => a + p[1], 0); return '#' + [1`
+
+tonight's Originals on the page's own table of drinks, with a colour mixed from what is in them. No rule reads these.
+
+## `street.js` (the short ones)
+
+### `export const STREET_HOURS = { night: [[0.13, 0.16, 0.27], 0.5, [1, 1, 1]], dusk:`
+
+an hour is [the fill, how hard the pools show, the painted fronts' tint]. 'night' is play after dark and 'dusk' is the
+home's golden hour: leave both as they are. 'golden' and 'blue' are the evening a night of play opens in,
+and 'grey' is golden hour with the sun behind the clouds.
+
+### `const shopfront = (x, y, hw, h, o) => {`
+
+THE SHOP'S FRONT, standing out from its painting: pilasters, a cornice, the sign in its frame under two lamps, an awning,
+the window's bars, the door's frame and step. `at` turns a spot in the painting into one on the wall
+
+### `const roofKit = (x0, x1, y0, y1, h, seed) => {`
+
+ON THE ROOFS, which is most of what you see of a neighbour: a parapet with its coping, a chimney, a cooler, vents, a
+hatch with a light under it, a tank on legs on the tall ones
+
+### `const gate = parkGate(map.w); {`
+
+THE PARK ACROSS THE ROAD fills the bottom of a phone's home, so it has a shape there: a path in from the kerb between two of the trees, and a
+bench beside it.
+
+## `front.js` (the short ones)
+
+### `{ const w = 1.15; for (let y = YF + 0.1, i = 0; y < YB - 0.2; y += w, i++) { con`
+
+THE FELT on it, which a phone's home looks straight down on: strips laid side by side, each lapped over the last, with a few
+patches, a cooler with its fan, two vents and the hatch you come up by. Snow lies in drifts and leaves the kit showing
+
+### `export const STEPS = { toplights: 0.14, fascia: 0.12, trade: 0.3, boxes: 0.3, ba`
+
+THE FRONT IS YOUR PUB (the owner, 2026-12-22: "the bar exterior also matches your bar and I want it to resemble a much
+dive-ier bar to start and it should change to reflect your bar as you upgrade").
+
+### `class Bricks {`
+
+BRICK: flat pieces of wall that share one painted texture, laid by where they stand so the courses line up across
+every piece. `face` is 's' (the street front), 'e' or 'w'.
+
+### `const ob = right[0] || left[left.length - 1];`
+
+OPEN HANGS IN THE WINDOW TO THE RIGHT OF THE DOOR (the owner, 2026-12-22: "Can we put the open sign in the window to
+the right of the door").

@@ -1,8 +1,8 @@
-/* Run The Pub: WHAT HANGS FOR THE AWARDS. A clipping, a brass plaque, and THE NEVER-OUT, the lantern a nationally recognized drink brings home. Drawing only. (WHY.md) */
+/* Run The Pub: WHAT HANGS FOR THE AWARDS. A clipping, a brass plaque, the blue ribbon on it, and THE NEVER-OUT, the lantern a nationally recognized drink brings home. Drawing only. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { K, W, Zof, Prop, WOOD, PLAIN, painted, polished, glowing, glow, spill, keepAt } from './room.js?v=130';
+import { K, W, Zof, Prop, WOOD, PLAIN, painted, polished, glowing, glow, spill, keepAt } from './room.js?v=132';
 import { late } from './late.js?v=3';
-const { hangs } = await late('./lab.js?v=14');
+const { hangs } = await late('./lab.js?v=16');
 
 const BR = 0xd9a23c, GD = 0xffd070, DK = 0x8a5f1e, IRON = 0x3a3430, TAU = Math.PI * 2;
 /* the lantern hangs between the fifth and the sixth of the regulars' keepsakes, whatever length the bar is */
@@ -21,15 +21,22 @@ const FLAT = [(B) => {
   B.as(PLAIN); arch(0.46, 0.4, 0.17, 0, 0.05, 0x4a2814, 0x6e4424); arch(0.4, 0.34, 0.15, 0.05, 0.075, 0xffe49a, 0xb07a24); arch(0.355, 0.295, 0.13, 0.075, 0.077, 0xe2a634);
   for (const s of [-1, 1]) for (const h of [-0.245, 0.09]) B.ball(s * 0.31, h, 0.08, 0.026, 0xfff0c0, 6, 3);
   const Z = 0.08, C = 0x4a2a08; B.tri([-0.19, 0.2, Z], [0, -0.04, Z], [0.19, 0.2, Z], C); B.patch(-0.022, 0.022, -0.1, 0.0, Z, C); B.patch(-0.1, 0.1, -0.13, -0.095, Z, C); B.patch(-0.22, 0.22, -0.2, -0.165, Z, C); B.patch(-0.14, 0.14, -0.26, -0.23, Z, C);
+}, (B) => {
+  /* THE RIBBON, on the plaque's bottom corner, clear of the cup: two tails with a notch cut in each, a pleated rosette over them, and a cream button */
+  const ring = (r, z0, z1, c, side) => B.sawn(Array.from({ length: 16 }, (_, k) => [Math.cos(k / 16 * TAU) * r, Math.sin(k / 16 * TAU) * r]), z0, z1, c, { side });
+  B.as(PLAIN).push(0.37, -0.24, 0.08);
+  for (const s of [-1, 1]) B.push(0, 0, 0, 0, 0, s * 0.27).sawn([[-0.066, 0], [-0.066, -0.42], [0, -0.355], [0.066, -0.42], [0.066, 0]], 0, 0.018 + s * 0.006, s > 0 ? 0x2a74ee : 0x1f56cc, { side: 0x24457a }).pop();
+  ring(0.185, 0, 0.045, 0x24457a, 0x1c3560); for (let k = 0; k < 16; k++) { const p = (i) => [Math.cos(i / 16 * TAU) * 0.172, Math.sin(i / 16 * TAU) * 0.172, 0.047]; B.tri([0, 0, 0.06], p(k), p(k + 1), k % 2 ? 0x2a74ee : 0x5aa2ff); }
+  ring(0.098, 0.05, 0.068, 0x24457a); ring(0.08, 0.06, 0.074, 0xf6ecd2); ring(0.034, 0.07, 0.08, GD); B.pop();
 }];
 const HIGH = 3;
 /* down onto its hook from above, with a small bounce */
 const drop = (t) => { const f = Math.min(1, t / 0.4); return 1.2 * (1 - f * f) + (t < 1.4 && f === 1 ? Math.abs(Math.sin((t - 0.4) * 10)) * 0.08 * Math.exp(-(t - 0.4) * 5) : 0); };
 
 export function createLantern(world) {
-  let g = null, where = null, key = '', heat = null, lights = [], on = -1, from = 0, flat = [null, null], flatKey = '';
+  let g = null, where = null, key = '', heat = null, lights = [], on = -1, from = 0, flat = [], flatKey = '';
   const bin = (o) => { if (o) { world.remove(o); o.traverse(q => { if (q.geometry && !q.isSprite) q.geometry.dispose(); if (q.material) q.material.dispose(); }); } };
-  const put = (map, i) => { const b = new Prop(300), y = keepAt(map, i - 2); b.go(-0.2, y, Math.PI / 2, HIGH); FLAT[i](b); const m = b.mesh(painted(i ? { roughness: 0.34, metalness: 0.3 } : { roughness: 0.66, metalness: 0.05 })); m.receiveShadow = true; m.userData.at = [-0.2, y, HIGH]; world.add(m); return m; };
+  const put = (map, i) => { const b = new Prop(300), y = keepAt(map, (i && 1) - 2); b.go(-0.2, y, Math.PI / 2, HIGH); FLAT[i](b); const m = b.mesh(painted(i === 1 ? { roughness: 0.34, metalness: 0.3 } : { roughness: 0.66, metalness: 0.05 })); m.receiveShadow = true; m.userData.at = [-0.2, y, HIGH]; world.add(m); return m; };
   function build(map, n) {
     bin(g); g = new THREE.Group(); const y = keepAt(map, 4.5), M = new Prop(2600), G = new Prop(700);
     for (const b of [M, G]) b.go(-0.2, y, Math.PI / 2).as(WOOD);
@@ -61,9 +68,9 @@ export function createLantern(world) {
     sync(S, map, time, say, calm) {
       const wins = S.lab ? S.lab.d.filter(d => d.f === 4) : [], fresh = wins.filter(d => d.fa === S.no).length, n = say || !fresh ? wins.length : wins.length - fresh, k = n + '|' + map.counter.y0; let built = false;
       if (S.lab && S.lab.d.some(d => d.fa === S.no)) { if (say && !from) from = time; } else from = 0;
-      /* the two flat ones: up for good, or tonight once the page has told of it */
-      const up = S.lab ? hangs(S.lab, S.no) : [-1, -1]; if (flatKey !== map.counter.y0) { flat.forEach(bin); flat = [null, null]; flatKey = map.counter.y0; }
-      up.forEach((u, i) => { const o = u > 0 || u === 0 && say; if (o && !flat[i]) { flat[i] = put(map, i); built = true; } if (flat[i]) { flat[i].visible = !!o; flat[i].position.y = u || calm ? 0 : drop(time - from); } });
+      /* the flat ones: up for good, or tonight once the page has told of it. The ribbon is pinned to the plaque, so without one there is none */
+      const up = S.lab ? hangs(S.lab, S.no) : [-1, -1, -1]; if (flatKey !== map.counter.y0) { flat.forEach(bin); flat = []; flatKey = map.counter.y0; }
+      up.forEach((u, i) => { const o = (u > 0 || u === 0 && say) && (i < 2 || flat[1] && flat[1].visible); if (o && !flat[i]) { flat[i] = put(map, i); built = true; } if (flat[i]) { flat[i].visible = !!o; flat[i].position.y = u || calm ? 0 : drop(time - from); } });
       if (!n) { if (g) g.visible = false; key = ''; return built; }
       if (k !== key) { build(map, n); key = k; built = true; }
       /* THE NIGHT IT IS WON it drops onto its hook unlit, then the flame takes */
@@ -73,7 +80,7 @@ export function createLantern(world) {
       return built;
     },
     hung: () => !!g && g.visible && key !== '', lit: () => on, at: () => where,
-    /* where the clipping (0) or the plaque (1) hangs, or null while it does not */
+    /* where the clipping (0), the plaque (1) or its ribbon (2) hangs, or null while it does not */
     flat: (i) => (flat[i] && flat[i].visible ? flat[i].userData.at : null),
   };
 }

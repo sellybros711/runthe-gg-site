@@ -3,13 +3,12 @@
  * The owner, 2026-12-22, of a golden hour scene another game made: "Option 3 and make no mistakes and I want maximum
  * detail". (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=130';
+import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=132';
 import { bench, barrel, crate, wheelie, keg, basket, windowBox, swan } from './outdoors.js?v=44';
 
 const GROUND = 3.4, TOP = 6.3, ROOF = 6.62;   // the shopfront's height, the upper floor's, the parapet's
 const IRON = 0x18181b;
-/* THE FRONT IS YOUR PUB (the owner, 2026-12-22: "the bar exterior also matches your bar and I want it to resemble a much
-   dive-ier bar to start and it should change to reflect your bar as you upgrade"). (WHY.md) */
+/* THE FRONT IS YOUR PUB. (WHY.md) */
 export const STEPS = { toplights: 0.14, fascia: 0.12, trade: 0.3, boxes: 0.3, barrels: 0.3, keystones: 0.4, gold: 0.45, bench: 0.5, baskets: 0.5, dentils: 0.5, quoins: 0.5, allBaskets: 0.75, allBoxes: 0.75, marquee: 0.85 };
 const PAINTS = { dive: [0x24262a, 0x18191c], pub: [0x1d3a2a, 0x16301f], sports: [0x1e3358, 0x15264a], lounge: [0x4f1d28, 0x3a141c], party: [0x45265f, 0x331b48], wine: [0x40203a, 0x2e162a], cocktail: [0x1b1b20, 0x101014] };
 const NEONS = { dive: '#ff4f8b', pub: '#ffb84a', sports: '#5fd0ff', lounge: '#ff7a5a', party: '#c77dff', wine: '#ff5a7a', cocktail: '#5fffd0' };
@@ -45,8 +44,7 @@ function bays(x0, x1, want, pier) {
   return out;
 }
 
-/* BRICK: flat pieces of wall that share one painted texture, laid by where they stand so the courses line up across
-   every piece. `face` is 's' (the street front), 'e' or 'w'. */
+/* BRICK. `face` is 's' (the street front), 'e' or 'w'. (WHY.md) */
 class Bricks {
   constructor() { this.p = []; this.u = []; this.n = []; }
   rect(face, a0, a1, h0, h1, at) {
@@ -273,8 +271,7 @@ export function buildFront(map, layout, opt = {}) {
   /* THE ROOF and the ceiling under it. The ceiling is what you see past the lamps when you look in at the window. */
   stone.box(X0, X1, YF, YB, TOP + 0.1, TOP + 0.2, snow ? 0xe6ecf3 : 0x2c2a30);
   lit.box(X0, X1, YF + 0.02, YB, GROUND + 0.02, GROUND + 0.04, 0x1c120d);
-  /* THE FELT on it, which a phone's home looks straight down on: strips laid side by side, each lapped over the last, with a few
-     patches, a cooler with its fan, two vents and the hatch you come up by. Snow lies in drifts and leaves the kit showing */
+  /* THE FELT on it. (WHY.md) */
   { const w = 1.15; for (let y = YF + 0.1, i = 0; y < YB - 0.2; y += w, i++) { const e = Math.min(YB - 0.1, y + w), c = snow ? [0xe6ecf3, 0xdce4ee, 0xeef2f7][i % 3] : [0x2c2a30, 0x34313a, 0x2f2c35][i % 3]; stone.go((X0 + X1) / 2, (y + e) / 2, 0, TOP + 0.2); const a = (X1 - X0) / 2 / K - 0.05, b = (e - y) / 2 / K; stone.lay(-a, a, -b, b, 0.004, c).lay(-a, a, b - 0.05, b, 0.008, snow ? 0xc9d3df : 0x1c1a20); if (!snow && i % 3 === 1) stone.lay(a * (i % 2 ? -0.5 : 0.35), a * (i % 2 ? -0.5 : 0.35) + 1.1, -b * 0.6, b * 0.5, 0.011, 0x413d49); }
     const kx = X0 + (X1 - X0) * 0.64; stone.go(kx, 5.6, 0, TOP + 0.2).bx(-0.7, 0.7, 0.1, 0.82, -0.5, 0.5, 0x9aa0a6, { r: 0, off: 'back', top: snow ? 0xeef2f7 : 0xb0b6bc }); if (!snow) stone.disc(0, 0.825, 0, 0.36, 0x34383e, null, 9).ring(0, 0.83, 0, 0.32, 0.4, 0xd0d6dc, 9); for (let k = 0; k < 4; k++) stone.patch(-0.58, 0.58, 0.24 + k * 0.13, 0.29 + k * 0.13, 0.504, 0x5a6066);
     for (const [x, y] of [[X0 + 1.1, 9.2], [kx - 1.6, 3.1]]) stone.go(x, y, 0, TOP + 0.2).lathe([[0.08, 0], [0.075, 0.45], [0.17, 0.48], [0, 0.64]], 6, 0x8a9096);
@@ -417,8 +414,7 @@ export function buildFront(map, layout, opt = {}) {
   }
   update(0, 1);
   const dispose = () => { group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map !== glowTex && o.material.dispose) o.material.dispose(); }); for (const t of temps) t.dispose(); };
-  /* OPEN HANGS IN THE WINDOW TO THE RIGHT OF THE DOOR (the owner, 2026-12-22: "Can we put the open sign in the window to
-     the right of the door"). (WHY.md) */
+  /* OPEN HANGS IN THE WINDOW TO THE RIGHT OF THE DOOR. (WHY.md) */
   const ob = right[0] || left[left.length - 1];
   const openSpot = ob ? { x: (ob[0] + ob[1]) / 2, h: (SILL + HEAD) / 2, w: (ob[1] - ob[0]) - 0.24, tall: HEAD - SILL - 0.2 } : null;
   return { group, update, dispose, glassMesh, openSpot, key: frontKey(map, layout, snow, opt) };

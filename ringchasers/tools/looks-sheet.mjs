@@ -1,0 +1,3 @@
+/* Draws shots/looks.png from tools/looks-sheet.html: node tools/looks-sheet.mjs (needs playwright). Only a check that the data reads right. */
+import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; const { chromium } = createRequire(import.meta.url)(process.env.PW || 'playwright'), D = fileURLToPath(new URL('../', import.meta.url));
+const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1760, height: 1012 } }); let bad = 0; p.on('pageerror', e => { bad = 1; console.log(e.message); }); await p.goto('file://' + D + 'tools/looks-sheet.html'); await p.waitForTimeout(300); await (await p.$('#c')).screenshot({ path: D + 'shots/looks.png' }); await b.close(); process.exit(bad);

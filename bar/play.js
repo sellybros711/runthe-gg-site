@@ -4,25 +4,25 @@
  *
  * `hub` is what main.js lends. What changes is read through it each time and never kept: the night (`hub.S`), its map (`hub.ctx`), the pub
  * (`hub.bar`), whether the home is up (`hub.homeOn`) and whether a card holds the clock (`hub.paused`). */
-import { CONFIG } from './config.js?v=111';
+import { CONFIG } from './config.js?v=113';
 import { canPlace, canHang, canSpot, placeOf } from './map.js?v=61';
-import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes, shopNow, played } from './sim.js?v=129';
-import { wearOpts } from './render.js?v=186';
+import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes, shopNow, played } from './sim.js?v=130';
+import { wearOpts } from './render.js?v=188';
 import { seasonWear } from './people.js?v=58';
-import { seasonOf } from './street.js?v=114';
-import { loadNew } from './room.js?v=130';
+import { seasonOf } from './street.js?v=116';
+import { loadNew } from './room.js?v=132';
 import { late } from './late.js?v=3';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
-const { tomorrowOf } = await late('./tomorrow.js?v=77');
+const { tomorrowOf } = await late('./tomorrow.js?v=79');
 const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await late('./icons.js?v=34');
 const { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } = await late('./juice.js?v=1');
-const { makeBot } = await late('./bot.js?v=131');
-const { GUIDE } = await late('./guide.js?v=21');
-const { PLAY_CSS } = await late('./playstyle.js?v=27');
-const LIVING = await late('./living.js?v=38');
-const TOUCH = await late('./touch.js?v=31');
+const { makeBot } = await late('./bot.js?v=133');
+const { GUIDE } = await late('./guide.js?v=22');
+const { PLAY_CSS } = await late('./playstyle.js?v=29');
+const LIVING = await late('./living.js?v=40');
+const TOUCH = await late('./touch.js?v=33');
 /* the old bar of station buttons, for whoever has its switch on (the menu). Off, it is never asked for. On, it is here before the pub is */
-const RAIL_KEY = 'rtb-stations', loadRail = () => late('./rail.js?v=4');
+const RAIL_KEY = 'rtb-stations', loadRail = () => late('./rail.js?v=5');
 const wantsRail = () => { try { return localStorage.getItem(RAIL_KEY) === '1'; } catch (_) { return false; } };
 const RAIL0 = wantsRail() ? await loadRail() : null;
 
@@ -339,21 +339,77 @@ function floatAt(x, y, h, text, cls, id) {
   const el = document.createElement('div'); el.className = 'float ' + (cls || ''); el.textContent = text;
   el.style.left = Math.round(Math.max(40, Math.min(innerWidth - 40, pt.x))) + 'px'; el.style.top = Math.round(pt.y) + 'px';
   over.appendChild(el); setTimeout(() => el.remove(), 2500);
-  if (cls === 'say') speak(el, id);
+  if (cls === 'say') speak(el, x, y, h, id);
 }
-/* A LINE SOMEBODY SAYS CAN BE READ, ALL OF IT, FOR AS LONG AS IT IS UP. It is drawn over every chip and name (`.float.say`), and it is put once, as it is said, in the
-   nearest place to their head that is on the screen and clear of the words already up, their own chip and what is fixed to the screen. Then it holds still. It takes no tap */
-const SAY_CLEAR = '.float.say,#top,#chips,#goalText,#askQ,#tray,#crew,#rail,#meBtn,.edgechip,.wayto,#won.on,#banner.on', SAY_GAP = 5, SAY_EDGE = 6;
-function speak(el, id) {
-  const w = el.offsetWidth, h = el.offsetHeight, p = id && hub.S.patrons.find(q => q.id === id), st = p && hub.ctx.seats[p.seat], own = [pats.get(id), st && tblEls.get(st.table)].map(o => o && o.el);
-  const B = [...document.querySelectorAll(SAY_CLEAR), ...own].filter(e => e && e !== el && getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect()).filter(b => b.width);
-  /* the nearest clear place is always flush with the edge of something, so those are the only ones to try. Over a head reads better than under it */
-  const fit = (v, most) => Math.round(Math.max(SAY_EDGE, Math.min(most - SAY_EDGE, v))), x0 = fit(pt.x - w / 2, innerWidth - w), y0 = fit(pt.y - h, innerHeight - h); let x = x0, y = y0, best = 1e9;
-  for (const x1 of [x0, ...B.flatMap(b => [b.left - w - SAY_GAP, b.right + SAY_GAP])]) for (const y1 of [y0, ...B.flatMap(b => [b.top - h - SAY_GAP, b.bottom + SAY_GAP])]) {
-    const a = fit(x1, innerWidth - w), c = fit(y1, innerHeight - h), far = Math.abs(a - x0) + Math.abs(c - y0) * (c > y0 ? 2 : 1);
-    if (far < best && !B.some(b => a < b.right && a + w > b.left && c < b.bottom && c + h > b.top)) { best = far; x = a; y = c; }
+/* A LINE SOMEBODY SAYS STAYS OVER THEM FOR AS LONG AS IT IS UP, as they walk and as the view moves (the owner: "It should always remain over the person who said it"). It can be read, all of it: it is
+   on the screen, drawn over every chip and name, and clear of the other lines, their own chip, their face and what is fixed to the screen. It takes no tap. `stepSays` places it each frame,
+   after the room is drawn, so it is never a frame behind. It moves with their face to the dot. Only its place beside them eases, when the old one is no good any more. (WHY.md) */
+const SAY_FIXED = '#top,#chips,#goalText,#askQ,#tray,#crew,#rail,#meBtn,.edgechip,.wayto,#won.on,#banner.on', SAY_GAP = 9, SAY_EDGE = 6, SAY_HEAD = 1.55, SAY_LOOK = 250, SAY_STAY = 40, TAIL = 8;
+const says = [], sayCam = {}, sayWas = {}, sayP = {}; let sayRects = [], sayAt = 0, sayT = 0;
+const sayFit = (v, size, most) => Math.max(SAY_EDGE, Math.min(most - SAY_EDGE - size, v));
+function speak(el, x, y, h, id) {
+  const L = { el, id, x, y, h, w: el.offsetWidth, tall: el.offsetHeight, f: {}, was: {}, own: [], at: 0, born: performance.now(), o: null }; el.style.left = el.style.top = '0'; if (id) L.tail = el.appendChild(document.createElement('i'));
+  sayFace(L); if (sayOff(L)) return el.remove(); says.push(L); sayAt = 0; stepSays();
+}
+/* where their face is on the screen now. A line with nobody to it goes by the place it was said over */
+function sayFace(L) {
+  const p = L.id && hub.S.patrons.find(q => q.id === L.id); L.lost = !!L.id && !p; if (L.lost) return;
+  if (p) renderer.where('p' + L.id, p.x, p.y, sayP); else { sayP.x = L.x; sayP.y = L.y; }
+  const x = sayP.x, y = sayP.y; renderer.project(x, y, L.h, sayP); const up = sayP.y; renderer.project(x, y, p ? SAY_HEAD : L.h, L.f); L.up = up - L.f.y - L.tall;
+}
+const sayOff = (L) => L.lost || renderer.povShown() || L.f.x < 0 || L.f.y < 0 || L.f.x > innerWidth || L.f.y > innerHeight;
+/* what is on the screen is measured four times a second, never each frame. In between, a chip in the room goes along with the view, and a guest's own chip with them */
+function sayLook() {
+  sayRects = [];
+  for (const e of document.querySelectorAll(SAY_FIXED + ',#over .bub,#over .tag')) { if (getComputedStyle(e).visibility === 'hidden') continue; const r = e.getBoundingClientRect(); if (r.width) sayRects.push({ e, l: r.left, r: r.right, t: r.top, b: r.bottom, room: e.matches('.bub,.tag'), i: e.classList.contains('bub') ? 5 : 0 }); }
+  Object.assign(sayWas, sayCam); for (const L of says) { Object.assign(L.was, L.f); const p = L.id && hub.S.patrons.find(q => q.id === L.id), st = p && hub.ctx.seats[p.seat]; L.own = [pats.get(L.id), st && tblEls.get(st.table)].filter(Boolean).map(o => o.el); }
+}
+/* what this line has to mind: `hard` it may not lie on, and its tail stops at all but the ways and the face. Of two lines the older has the say, and nothing goes between a line and its guest */
+function sayBoxes(L) {
+  const B = sayRects.map(q => { const own = L.own.some(e => e.contains(q.e)), x = own ? L.f.x - L.was.x : q.room ? sayCam.x - sayWas.x : 0, y = own ? L.f.y - L.was.y : q.room ? sayCam.y - sayWas.y : 0; return { l: q.l + x, r: q.r + x, t: q.t + y, b: q.b + y, i: q.i, hard: own || !q.room, by: own ? 0 : q.room ? 2 : 4 }; });
+  for (const o of says) { if (o === L) break; if (o.box) B.push({ ...o.box, i: 0, hard: true, by: 20 }); if (o.way) B.push({ ...o.way, i: 0, hard: true, by: -1 }); }
+  if (L.id) B.push({ l: L.f.x - 9, r: L.f.x + 9, t: L.f.y - 9, b: L.f.y + 9, i: 0, hard: true, by: -1 });
+  return B;
+}
+/* THE TAIL points at the face of whoever said it, from the nearest part of the bubble at x, y. It is `n` long, from inside the bubble, and `out` of that is seen. It stops short of
+   anything that is tapped and of any other words, their own chip too: that one is over their head already. None for somebody the bubble lies right over */
+function tail(L, x, y, B) {
+  const w = L.w, h = L.tall, m = Math.min(13, h / 2), a = Math.max(x + m, Math.min(x + w - m, L.f.x)), b = Math.max(y + m, Math.min(y + h - m, L.f.y)), far = Math.hypot(L.f.x - a, L.f.y - b) || 1, u = (L.f.x - a) / far, v = (L.f.y - b) / far;
+  /* where that way goes into a box and comes out of it, along its length */
+  const on = (at, d, lo, hi) => d ? (d > 0 ? [(lo - at) / d, (hi - at) / d] : [(hi - at) / d, (lo - at) / d]) : lo < at && at < hi ? [-1e9, 1e9] : [1e9, -1e9];
+  const cross = (l, r, t, z) => { const p = on(a, u, l, r), q = on(b, v, t, z); return [Math.max(p[0], q[0]), Math.min(p[1], q[1])]; };
+  const from = Math.min(far, cross(x, x + w, y, y + h)[1]); let n = Math.min(far, Math.max(from, cross(2, innerWidth - 2, 2, innerHeight - 2)[1])), by = 1;
+  for (const q of B) if (q.by >= 0) { const [p, z] = cross(q.l + q.i, q.r - q.i, q.t + q.i, q.b - q.i), at = Math.max(p, from + TAIL); if (z > at && at < n) { n = at; by = q.by; } }
+  return { a, b, n, out: n - from, cost: n - from + (far - n) * by, turn: Math.atan2(-u, v) };
+}
+/* how good a place is, `ox`, `oy` from their face: near to right over them, on nothing, with a short tail that gets there. A tail that ends at another line would say the wrong thing.
+   The place it has may touch a thing by a few dots (`clear`), so a chip that sways does not shift it */
+function sayCost(L, ox, oy, B, best, clear) {
+  const w = L.w, h = L.tall, x = sayFit(L.f.x + ox, w, innerWidth), y = sayFit(L.f.y + oy, h, innerHeight), y0 = sayFit(L.f.y + L.up, h, innerHeight), far = Math.abs(x - sayFit(L.f.x - w / 2, w, innerWidth)) + Math.abs(y - y0) * (y > y0 ? 2 : 1); if (far >= best) return 1e9;
+  let on = 0; for (const q of B) { const m = q.hard ? clear : -q.i; if (x < q.r + m && x + w > q.l - m && y < q.b + m && y + h > q.t - m) { if (q.hard) return 1e9; on++; } }
+  return far + on * 12 + (L.id ? tail(L, x, y, B).cost : 0);
+}
+/* the nearest clear place is always flush with the edge of something, so those are the only ones to try */
+function sayPlace(L, B) {
+  const H = B.filter(q => q.hard); let best = 1e9, o = { x: -L.w / 2, y: L.up };
+  for (const x of [-L.w / 2, ...H.flatMap(q => [q.l - L.w - SAY_GAP - L.f.x, q.r + SAY_GAP - L.f.x])]) for (const y of [L.up, ...H.flatMap(q => [q.t - L.tall - SAY_GAP - L.f.y, q.b + SAY_GAP - L.f.y])]) { const c = sayCost(L, x, y, B, best, 0); if (c < best) { best = c; o = { x, y }; } }
+  return { ...o, cost: best };
+}
+function stepSays() {
+  const now = performance.now(), dt = Math.min(0.1, (now - sayT) / 1000), dot = devicePixelRatio || 1; sayT = now; for (let i = says.length; i--;) if (!says[i].el.isConnected) says.splice(i, 1);
+  if (!says.length) return;
+  renderer.project(0, 0, 0, sayCam); for (const L of says) sayFace(L); if (now - sayAt > SAY_LOOK) { sayAt = now; sayLook(); }
+  for (const L of says) {
+    /* WHOEVER SAID IT HAS GONE OFF THE SCREEN, or out of the pub: the line goes too, a little early. There is nobody left for it to be over */
+    const age = now - L.born; if (!L.gone && age > 130 && age < 2000 && sayOff(L)) { L.gone = true; L.el.style.animation = 'hush .22s linear forwards'; setTimeout(() => L.el.remove(), 240); }
+    const B = sayBoxes(L), cur = L.o ? sayCost(L, L.o.x, L.o.y, B, 1e9, -3) : 1e9;
+    if (!L.o || !L.gone && now - L.at > (cur < 1e9 ? SAY_LOOK : 90)) { L.at = L.o ? now : now - says.indexOf(L) * 80; /* not all in one frame */ const o = sayPlace(L, B); if (!L.o) L.o = L.d = o; else if (cur >= 1e9 || o.cost < cur - SAY_STAY - Math.hypot(o.x - L.o.x, o.y - L.o.y)) L.o = o; }
+    const k = 1 - Math.exp(-dt * 14); L.d = { x: L.d.x + (L.o.x - L.d.x) * k, y: L.d.y + (L.o.y - L.d.y) * k };
+    const x = Math.round(sayFit(L.f.x + L.d.x, L.w, innerWidth) * dot) / dot, y = Math.round(sayFit(L.f.y + L.d.y, L.tall, innerHeight) * dot) / dot; L.box = { l: x, r: x + L.w, t: y, b: y + L.tall };
+    const to = 'translate(' + x + 'px,' + y + 'px)'; if (L.to !== to) L.el.style.transform = L.to = to; if (!L.tail) continue;
+    const t = tail(L, x, y, B), n = t.out > 0 ? t.n : 0, s = dt * 600; L.n = L.n == null ? n : Math.max(L.n - s, Math.min(L.n + s, n)); L.way = { l: Math.min(t.a, L.f.x) - 9, r: Math.max(t.a, L.f.x) + 9, t: Math.min(t.b, L.f.y) - 9, b: Math.max(t.b, L.f.y) + 9 };
+    const tt = 'translate(' + (t.a - x - 10).toFixed(1) + 'px,' + (t.b - y).toFixed(1) + 'px) rotate(' + t.turn.toFixed(3) + 'rad) scale(1,' + (L.n / 100).toFixed(3) + ')'; if (L.tt !== tt) L.tail.style.transform = L.tt = tt;
   }
-  el.style.left = x + 'px'; el.style.top = y + 'px';
 }
 
 const WX_SAY = { rain: 'Rain tonight', snow: 'Snow tonight' };
@@ -600,6 +656,7 @@ function drawOverlays() {
     else if (f.k === 'story') { /* said back in the visitor's bubble */ }
     else floatAt(x, y, f.k === 'say' ? 3.0 : 2.6, f.text, cls, f.id);
   }
+  stepSays();
 }
 /* A SMALL CARD UP TOP for something won: a picture, a line, a smaller line. One at a time, no tap needed, none takes one. */
 const toasts = [], TOAST_S = 2.3, TOAST_GAP = 0.26; let toastOn = null, toastT = 0;
@@ -981,7 +1038,7 @@ function showBook(pg, from) {
 function hideBook() { $('book').classList.remove('on'); $('scrim').classList.remove('on'); hub.paused = false; }
 /* what is on its pages is its own file (book.js), asked for with the Staff page a little after the pub is up */
 let bookIn = null, bookComing = null;
-const loadBook = () => (bookComing = bookComing || late('./book.js?v=61').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive,
+const loadBook = () => (bookComing = bookComing || late('./book.js?v=63').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive,
   key: () => '.' + hub.bar.seed, idOf: (n) => drinkByName[n], clear: (p) => (renderer.project(p.x + 0.3, p.y, 3.0, pt), !offScreen(pt)), say: (p, t) => floatAt(p.x + 0.3, p.y, 3.0, t, 'say', p.id) }); if ($('book').classList.contains('on')) paintBook(); }));
 function paintBook() { if (bookIn) bookIn.paint(); else loadBook(); }
 $('bookTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-bk]'); if (b) { bookPage = b.dataset.bk; paintBook(); $('book').scrollTop = 0; } });
@@ -1317,7 +1374,7 @@ function christen() {
 }
 /* ORIGINALS (labpage.js): the drinks the pub makes up. Here before the first look inside for a pub that has one, and with the shop for the rest */
 let labp = null, labpComing = null;
-const loadLab = () => (labpComing = labpComing || hub.needLab({ lab: 1 }).then(() => late('./labpage.js?v=15')).then((M) => { labp = M.createLabpage({ get S() { return hub.S; }, $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint: hub.tint, over, an, KIND_WORD, calm: isCalm, render: () => deco.render(), named: () => { hub.showOwn(hub.ctx.cfg.base && hub.ctx.cfg.drinks); christen(); nameDrinks(); },
+const loadLab = () => (labpComing = labpComing || hub.needLab({ lab: 1 }).then(() => late('./labpage.js?v=17')).then((M) => { labp = M.createLabpage({ get S() { return hub.S; }, $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint: hub.tint, over, an, KIND_WORD, calm: isCalm, wait: hub.wait, render: () => deco.render(), named: () => { hub.showOwn(hub.ctx.cfg.base && hub.ctx.cfg.drinks); christen(); nameDrinks(); },
   banner, clear: () => !hub.paused && !rest && !(vis && /in|talk|say/.test(vis.phase)) && !deco.open && !document.querySelector('#results.on,#restCard.on,#chapCard.on,#scrim.on'), closeShop: () => deco.close(), openShop: () => { if (shopOn()) deco.show('originals'); }, jarAt() { const [x, y] = renderer.jarAt; renderer.project(x, y, 1.1, jarPt); jarPt.x = Math.max(24, Math.min(innerWidth - 24, jarPt.x)); jarPt.y = Math.max(80, Math.min(innerHeight - 40, jarPt.y)); return jarPt; } }); if (deco.open) deco.render(); }));
 const jarPt = { x: 0, y: 0 };
 const deco = (() => {
@@ -1395,7 +1452,7 @@ const deco = (() => {
      pub is up, or by whoever needs it first */
   const portrait = (look, opts, cls) => '<img class="snapImg ' + (cls || '') + '" alt="" data-snap="' + snap.personKey(look, opts) + '">';
   let staff = null, staffComing = null;
-  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=60').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
+  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=62').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
   /* YOU, and THE WARDROBE under it (wardrobe.js, the same one the home's Look panel has). Both are kept and put back each time the page is drawn, and your
      picture changes only once the new one is made, so nothing on the page goes blank when you put something on. */
   let rack = null, rackComing = null;
@@ -1405,10 +1462,10 @@ const deco = (() => {
   const loadRack = () => (rackComing = rackComing || Promise.all([hub.loadWard().then((w) => { const b = w.box('shop', { pill: pricePill }); return b.show('tops').then(() => { rack = b; }); }), youPic()]).then(() => { if (open && tab === 'look') render(); }));
   /* ---------------- the pieces to furnish with. Each one's own page is piece.js, asked for with the Staff page */
   let pages = null, pagesComing = null;
-  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=60').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
+  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=62').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
   /* ---------------- the menu. It is dressed for what the pub reads as each time it is come to */
   let board = null, boardComing = null;
-  const loadMenu = () => (boardComing = boardComing || late('./menu.js?v=26').then((M) => { board = M.createMenu({ get S() { return hub.S; }, CONFIG, sheet: el, money, money2, drinkIcon, KIND_WORD, VIBE_WORD, VIBE_COL: VCOL, DRAWS, an, chapLive, slot: () => '.' + hub.bar.seed, tick: () => sound.tick(), calm: isCalm, render, named: christen, ours: () => labp, goOurs: () => go('originals'), real: (d) => christened && christened.d === d ? christened.was.name : CONFIG.drinks[d].name, build: (id) => { go('build'); const r = list.querySelector('[data-up="' + id + '"]'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('hit'); } } }); const now = open && groupOfTab(tab)[0] === 'menu'; board.dress(!now); if (now) render(); }));
+  const loadMenu = () => (boardComing = boardComing || late('./menu.js?v=28').then((M) => { board = M.createMenu({ get S() { return hub.S; }, CONFIG, sheet: el, money, money2, drinkIcon, KIND_WORD, VIBE_WORD, VIBE_COL: VCOL, DRAWS, an, chapLive, slot: () => '.' + hub.bar.seed, tick: () => sound.tick(), calm: isCalm, render, named: christen, ours: () => labp, goOurs: () => go('originals'), real: (d) => christened && christened.d === d ? christened.was.name : CONFIG.drinks[d].name, build: (id) => { go('build'); const r = list.querySelector('[data-up="' + id + '"]'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('hit'); } } }); const now = open && groupOfTab(tab)[0] === 'menu'; board.dress(!now); if (now) render(); }));
   const dress = (t) => { if (board && groupOfTab(t)[0] === 'menu') { board.dress(); list.scrollTop = 0; } };
   const lvPic = (d) => d.seats && !d.styles ? pieceLevel(hub.S.layout, 'tables') : 1;
   const itemPic = (id, fin, cls) => '<img class="snapImg' + (cls ? ' ' + cls : '') + '" alt="" data-snap="i:' + id + ':' + lvPic(CONFIG.items[id]) + (fin ? ':' + fin : '') + '">';

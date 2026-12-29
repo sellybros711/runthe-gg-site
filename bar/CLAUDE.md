@@ -225,9 +225,10 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   and it is the picture alone: a hand, or the drink, with the face. Words stay only for a ride home and for trouble. Every
   chip over the room is listed each frame (`chips` in `play.js`) and `spread` pushes apart any two that touch, with the CSS
   `translate` property. A new chip over the room joins that list. The browser check counts overlaps and wants none.
-- **What a guest says can be read** (the owner, 2026-12-28: "speech bubbles drawn on top of the hand and drink chips"). `speak` in `play.js` puts each line once,
-  in the nearest place clear of the lines already up, their own chip and what is fixed to the screen (`SAY_CLEAR`: a new fixed thing joins it). Then it holds still,
-  over every chip, and takes no tap. A new line goes through `floatAt(..., 'say', id)`.
+- **What a guest says can be read** (the owner, 2026-12-28: "speech bubbles drawn on top of the hand and drink chips"). It is on the screen in full, over every chip, and takes no tap.
+  IT STAYS OVER WHO SAID IT (the owner, 2026-12-29: "It should always remain over the person who said it"): `stepSays` in `play.js` places it every frame, after the room is drawn, as they walk and as the view moves,
+  clear of the lines already up, their own chip, their face and what is fixed to the screen (`SAY_FIXED`: a new fixed thing joins it). ITS TAIL POINTS AT THEM (the owner: "a small tail on a guest's line pointing at
+  who said it"), one shape with the bubble, and short of anything that is tapped or read. Transforms only: the screen is measured four times a second, never each frame. When they go off the screen the line fades. A new line goes through `floatAt(..., 'say', id)`.
 - **A full bar has a line at the door** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). A
   party with nowhere to sit waits inside the door (`S.line`, `joinLine`, `stepLine`; `config.js` `door`) and is no longer
   turned away on the spot. One figure holds each party's place (`lineSpot`, along the front wall and clear of the sidewalk
@@ -309,7 +310,7 @@ darts", "Tables need to be cleaned and glasses need to be collected but you shou
   before there was one and is played on 1, on the page and on the server. `CONFIG.before` holds the numbers that changed, `cfgFor` puts them back, `S.rules`
   is unset on an old night. `bar/test/old-nights.json` was played by the old game: `rules.test.mjs` wants every one the same to the checksum. RULES 3 (2026-12-25) are
   a price for each drink, held the same way by `old-nights2.json` and `menu.test.mjs`. A change to what a night does needs the next number and this again. Never change
-  what 1 to 6 does to a night already played. RULES 4, 5 and 6 are Originals (`old-nights3.json` and `lab.test.mjs`, `old-nights4.json` and `fame.test.mjs`). RULES 7 (2026-12-29) are the shop before you open (`old-nights5.json` and `early.test.mjs`). `begin` in `main.js` puts a night not begun yet on today's rules.
+  what 1 to 6 does to a night already played. RULES 4, 5 and 6 are Originals (`old-nights3.json` and `lab.test.mjs`, `old-nights4.json` and `fame.test.mjs`). RULES 7 (2026-12-29) are the shop before you open (`old-nights5.json` and `early.test.mjs`). RULES 8 are the recipe book (`old-nights6.json` and `recipes.test.mjs`). `begin` in `main.js` puts a night not begun yet on today's rules.
 - COUNTER SERVICE. A guest keeps `seat` all visit and may be away from it: `place` at the bar or the food window (`placesOf` in `map.js`), `spot` at something
   to do (`funSpots`). A stool orders from the stool. A table sends ONE up for a `round`. `standAt` is the only place that says where you serve somebody.
 - ONE TAP IS WHATEVER COMES NEXT with that guest (`meet`): take it, go and pour it, hand it over. A single drink is walked over by itself when it is poured.
@@ -770,14 +771,22 @@ The owner approved the design on 2026-12-25 (drinks you create, in stages, cockt
 - `lab.js` IS RULES, one file for the page and the server, plugged into `sim.js` (`plugLab`), which lends it what it needs. It imports nothing. The server plugs it in as it starts.
 - A PUB WITH A `lab` NEVER BEGINS A NIGHT WITHOUT IT. The page waits (`needLab`) wherever a pub comes in, and for a kept night with a `create` in it. `cfgFor` throws if somebody forgets.
 - RULES. A night on 3 or below ignores `lab` and `layout.house` whole, and carries both through. 4 was a few days of the ground alone: one pours and nothing else. 5 is stage 1. A pub
-  with no `lab` plays the same night on all of them. 6 is stage 2, the ladder: what 4 and 5 had instead is `originals.before`, put back by `cfgFor`. The next stage that changes a night takes 7.
+  with no `lab` plays the same night on all of them. 6 is stage 2, the ladder: what 4 and 5 had instead is `originals.before`, put back by `cfgFor`. The recipe book is 8. The next stage that changes a night takes 9.
 - THE COMMANDS are `create`, `advise`, `launch` (named again once, before the critics), `scrap`, and the menu's own `menu`, `mark`, `marks`, `star`. `dub` never takes one.
 - THE WORK HAS ITS OWN DICE (`S.lw`), from the pub, the night and the drink. A night with a project is the same night to the dollar. Only the call rate rolls the night's dice.
 - THREE NIGHTS, two small questions, and no answer is a fine answer. No idea is ever lost: what is left at last call lands then.
 - THE TABLES NEVER CHANGE AND ARE THE SAME IN EVERY PUB. An odd mix is said before money moves, and is a real choice (Taste down, Twist up). No dice decide a word.
 - THE FOUR CRITICS judge the first four glasses of it handed over on launch night (stage 4 brings them in). A low line is about the glass, never about the player. Every score says why.
-- UP TO FOUR OF YOUR OWN ON THE MENU (`originals.menu`, and `menuBy` a chapter: 1, 1, 2, 3, 4), in the rules (`capOf`) and on the page. Each is listed under Originals, never twice. It is
+- UP TO FOUR OF YOUR OWN ON THE MENU (`originals.menu`, and `menuBy` a chapter: 1, 1, 2, 3, 4), in the rules (`capOf`) and on the page. Each is listed under Originals, never twice, and the rest are in the recipe book. It is
   named where it is made: the menu never offers to.
+- THE RECIPE BOOK (the owner, 2026-12-29: "After you make a drink, it should go into your recipe book. And you should be able to pull from your recipe book to put drinks onto the
+  menu"). It is `lab.d`: every drink that was named and launched, for good, with no limit. Off the menu it keeps its counts, its awards and its price. How many are on the menu is still `capOf`, "so
+  choosing from the book matters". Nothing may ever take one out of `lab.d`. `lab.book` is something else: the pairs that were tried, which are the book's back pages (What mixes well).
+- ONLY A DRINK ON THE MENU THAT NIGHT CAN WIN (rules 8). Before that one in the cellar could.
+- THE BOOK'S PAGE is `recipes.js`, a view of the Originals page. `labpage.js` asks for it the first time that page is looked at, never sooner: it is in no start. It sends the menu's own `menu` command and no
+  other. A line is never empty: one of yours that comes off gives its line back to a classic (`under`). A swap from the rail to the cocktails is two commands in one tick.
+- THE DATABASE TAKES 32,000 BYTES A PUB (`bar_bars_bar_ck`), and a drink in full is about 560 of them. `functions/_bar/shelf.js` writes the ones off the menu small on the way in and whole on the way out, so
+  nothing else ever sees it. It has room for about 190 drinks in a pub that owns everything, more in the rest. New words and new parts of a drink go at the END of its lists.
 - A PRICE OVER THE LISTED ONE COOLS THE CALL (the owner, 2026-12-25): fewer ask for it by name, by `originals.priceCools` times the sum every other order goes by. 1 makes the listed price, or a
   little over, the sensible spot. At 0 the dearest price was always the best one. Moving it means measuring that again. Asking less than listed brings nobody extra by name.
 - THE LADDER (`originals.fame`, the owner's four rungs): Neighborhood favorite, Best in the city, State pick, Nationally recognized. A rung asks for the critics' total, how many sold, perfect
@@ -791,6 +800,7 @@ The owner approved the design on 2026-12-25 (drinks you create, in stages, cockt
 - THE FIRST TWO AWARDS ARE ON THE WALL (the owner: "a framed clipping and plaque in the room for the lower awards"): a framed clipping, then a brass plaque, in the same file (`lantern.js`), one draw
   call each. ONE OF EACH FOR THE PUB, however many drinks win. `hangs` in `lab.js` is the only rule, read from the awards already saved. Same timing as the lantern: never before the card has been read.
   They have the two places at the kitchen end of the keepsakes' row (`keepAt`), which stay free. No name is on them: a phone cannot read one there, so do not paint one.
+- STATE PICK IS A BLUE RIBBON ON THE PLAQUE (the owner: "Blue ribbon on the plaque"): the third thing `hangs` answers for, same file, same timing, one draw call. Never drawn without the plaque.
 - WHAT YOU DESIGNED IS WHAT YOU POUR: the draft is seen in the pour's own set (`ui.mix`), with the same colour and the same garnish (`TRIM` in `pov.js`). A new garnish is a shape there and a row
   in `GARNISH`. No shader is made on the way in.
 - The page's own table of drinks gets tonight's rows and a mixed colour (`showOwn` in `main.js`), cleared before the rules read it. No rule reads those.
