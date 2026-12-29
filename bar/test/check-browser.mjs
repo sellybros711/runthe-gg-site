@@ -538,8 +538,17 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
         ok(r.said && !r.bad.length && !r.cross, here + ', ' + where + ': the tail of a line does not point at who said it (' + JSON.stringify(r) + ')');
       }
       for (const how of vp.hasTouch ? ['the view is dragged', 'a guest walks'] : ['a guest walks']) await lineStays(page, here, size, how);   // a small pub is all on a computer's screen, with nothing to drag: the late pub does that one, below
-      const gone = await page.evaluate(async () => { const wait = (ms) => new Promise(r => setTimeout(r, ms)), q = window.__two()[0]; document.querySelectorAll('.float').forEach(e => e.remove()); window.__stand(q, innerWidth * 0.5, innerHeight * 0.6); await wait(400); const [e] = await window.__say(['My wallet felt that one.'], [q]), t = performance.now(); await wait(300); const up = !!e && e.isConnected; window.__stand(q, -70, innerHeight * 0.6); let early = false; while (e && e.isConnected && performance.now() - t < 4000) { early = early || getComputedStyle(e).animationName === 'hush'; await wait(20); } return { up, early, gone: !e || !e.isConnected }; });
-      ok(gone.up && gone.early && gone.gone, here + ': the line of a guest who went off the screen stayed up (' + JSON.stringify(gone) + ')');
+      /* A GUEST WHO GOES OFF THE SCREEN TAKES THE LINE ALONG. Counted in frames, not seconds: a line lives 2.4 s, and on a slow runner all of it can pass before the guest has been moved. So here the page's
+         clock goes 16 ms a frame, and the line's own end is held back. Then the only thing that can take it away is the early fade, and one that is stuck with nobody under it stays stuck, and is caught */
+      const gone = await page.evaluate(async () => { const frames = async (n, till) => { for (let i = 0; i < n; i++) { if (till && till()) return i; await new Promise(r => requestAnimationFrame(r)); } return till && !till() ? -1 : n; }, wait = (ms) => new Promise(r => setTimeout(r, ms)), q = window.__two()[0];
+        document.querySelectorAll('.float').forEach(e => e.remove()); window.__stand(q, innerWidth * 0.5, innerHeight * 0.6); await wait(400);
+        let at = performance.now(), on = true; const tick = () => { at += 16; if (on) requestAnimationFrame(tick); }; performance.now = () => at; tick();
+        try {
+          const [e] = await window.__say(['My wallet felt that one.'], [q]); if (!e) return { up: false }; const fades = () => getComputedStyle(e).animationName === 'hush', end = e.remove; e.remove = () => { if (fades()) end.call(e); };
+          await frames(12); const up = e.isConnected && !fades(); window.__stand(q, -70, innerHeight * 0.6);
+          const early = await frames(4, () => !e.isConnected || fades()), t = Date.now(); while (e.isConnected && Date.now() - t < 10000) await wait(20); const left = e.isConnected; if (left) end.call(e); return { up, early, gone: !left };
+        } finally { on = false; delete performance.now; } });
+      ok(gone.up && gone.early >= 0 && gone.gone, here + ': the line of a guest who went off the screen stayed up (' + JSON.stringify(gone) + ')');
     }
     await page.setViewportSize(vp.viewport); await page.waitForTimeout(700);
     await page.evaluate(() => { const S = window.__bar.state(); S.queue.length = window.__q; const h = document.getElementById('heldSay'); if (h) h.remove(); for (const [id, was] of window.__talk) { const q = S.patrons.find(p => p.id === id); if (q) { for (const k in q) if (!(k in was)) delete q[k]; Object.assign(q, was); } } });
