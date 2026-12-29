@@ -60,6 +60,11 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **A deciding night is watched**: the first game somebody can win the series in, and the last game there can be (`SIM.watched`). The score goes in the book the moment it is over.
 - **All training is drills.** `work()` feeds the one growth model. No second way to train a man.
 - **Practice has no timed input.** Watch it, speed it up or skip it. The men on the floor are the men the drill works (`PLAYS.worked`, which asks `SIM.inGroup`), filled up with others only when the drill takes more. A man on fire earns more by himself.
+- **Before every drill the team huddles with the coach** (`huddle.js`, the owner's ask). The whistle, everybody in, he says what is next, hands in, and they run to where the drill starts, with no cut. A rest has a short one
+  (they sit down) and the last one ends the day. How long is in that file and nowhere else: a drill is `DAY`, a huddle `TALK` by how many slots the day has (3.9 seconds for three, 3.1 for six), so a full day of six stays under a minute and a half.
+  A tap on the floor ends a huddle. It only shows: what practice does is settled before the first whistle.
+- **What the coach says in a huddle is true** (`LINES`, `plan`): who leads, who is tired, how the last drill went, who comes next, who we are. No digit in a line. A combo he names was found before that day, and no line holds a combo's name by accident.
+  Every drill has lines of its own: a new drill needs two or more. `S.hud` is what he has said, so he says what he has not said for longest. Run `node tools/huddle.mjs` after a change.
 - **Nobody gives a clue about a combo** (the owner's call). Not the book, not the preview, not the coach, not a near miss. They are found by trying drills together. The book shows the
   ones found and a count of the rest. Enough of them are pairs a fan would try (the last lists of `C1`): run `node tools/combos.js` after a change.
 - **What carries between runs:** combos found, known clashes, and a name that went into the walls (`rtr_combos`). Drills are learned again.
@@ -110,7 +115,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
     the run with what it saw last. What it remembers is `S.vox`, and a run without one starts one.
   - The look is `voices.css` and nothing else. `?voices=off` is for tools that film the street.
 - **Files own one thing.** Rules: `sim.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
-  before a big one and what you know (who you are, the years, drills, combos): `board.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. What they wear: `kits.js`. The odds of every trip: `game.js`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
+  before a big one and what you know (who you are, the years, drills, combos): `board.js`. The huddles, the coach on the gym floor and his words there: `huddle.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. What they wear: `kits.js`. The odds of every trip: `game.js`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
   `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
   after `data.js` changes, because ids rely on the order of men in `data.js`.
@@ -150,12 +155,13 @@ node tools/court-sheet.mjs <url> <out.png>   a picture of every shot, every set,
 node tools/film.mjs <out.webm> <seconds> court|playoff <url>   the last four minutes of a close night, or a game seven and a title
 node tools/kits.mjs            what every two clubs of every year wear against each other: far apart, clear of the floor, numbers that read. Prints the closest pair
 node tools/bodies.mjs <url>    does everybody have a spot of his own: players on players, officials on players, in a passing lane, or in front of the man with the name
-node tools/holds.mjs <url>     a phone four times slower, the first 20 seconds of a night: what a frame costs and who stood stiff (alone on the machine)
+node tools/huddle.mjs <url> [<url of the build before>]   the huddles: how long a day is for 3 to 6 slots, gains the same as before, how often a line comes back, and every line held to the run
+node tools/holds.mjs <url>     a phone four times slower, the first 20 seconds of a night: what a frame costs and who stood stiff (alone on the machine). `4 46 1984 practice` does it for a practice
 node tools/refs-sheet.mjs <url> <out.png>   the officials: each crew, the jump, the handoff, a free throw, every signal, and the coach's wardrobe
 node tools/number.mjs <url>    the number turns, leans and narrows with the shirt in every pose, all eight ways round, and no trim runs into it
 node tools/shirt.mjs <url>     no bare chest on any cut in any time or pose, straps wide, and loose shirts that look loose beside today's
 node tools/play.js             a scripted run by touch, ten seasons into season 11
-node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it, and a night with every shot, set and whistle in it, and the name over the ball
+node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it, the huddles part by part (the jog in, the talk, hands, the break, a rest), and a night with every shot, set and whistle in it, and the name over the ball
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
 node tools/best-five.js        the Best five button against every five there is, and nobody left out of position
 node tools/audit.js            bots: how the roster is run and how the gym is run, apart. Titles, Decade Score, drills, combos, who they became and when, and the name switched off
