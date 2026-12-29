@@ -464,6 +464,54 @@ THE LOOK. One style per surface. The first in each list is what the bar came wit
 the bar comes with worn old planks (the owner, 2026-12-03: "The checker floor is also very distracting maybe we can start with like a rustic 
 old bar wooden floor and then you can upgrade from there")
 
+### `const WEAR = { small: 40, good: 80, fine: 150, best: 250 };`
+
+Run The Pub: every number the game plays.
+
+Nothing else in bar/ holds a tuning number.
+
+### `priceCools: 1,`
+
+how much a price over the listed one puts off those who ask by name: 0 not at all, 1 as it does everyone else
+
+### `simple: 2, from: 2, hands: 4, split: 0.75,`
+
+WORD GETS AROUND. A rung: [the critics' total, sold, poured perfect by you, nights poured, no critic under, named every so many nights]
+
+### `simple: 2, from: 2, hands: 4, split: 0.75,`
+
+THE CRAFT (rules 9, WHY.md). `simple`: nights for a spirit and one mix-in. `from`: the first night you can make one. `hands`: how many for two at once
+
+### `'staffS': how long the crew leave it to you. 'hits' make a regular of them, who then comes every 'every' night`
+
+INSPIRED: the chance an idea is a run of them, by how good they are, and more for every job level. How many it is. Once a night a drink. And your perfect pours
+
+### `choice: { from: 3, two: 0.5, at: [0.1, 0.45], tip: 2, book: 0.8, but: 0.5, butFrom: 3, staffS: 20, patience: 1`
+
+BARTENDER'S CHOICE. `two`: how often a night has a second. `tip`: times the drink's price for a fit. `book`: how often what they ask for is in your book.
+`staffS`: how long the crew leave it to you. `hits` make a regular of them, who then comes every `every` nights and tips `regular` times more
+
+### `follow: { from: 26, call: 1.5, beat: 1 },`
+
+A NO. 2: from what score a drink can have one, how much more it is asked for, and what beating the first is worth
+
+### `awards: { every: 28, from: 25, more: 1, most: 4, roll: 9, pay: 0.5, bars: ['The Crooked Lantern', 'Mother Magp`
+
+AWARDS NIGHT: every so many nights, against four bars that are made up. What they score: a floor, a bit more every season to a point, and a roll. `pay` of the night's takings for a win
+
+### `pair: { great: 1.15, good: 0.5, fine: -0.15, odd: -1.45 }, tech: { good: [1.02, 0.4], bad: [0.92, -1] },`
+
+what a pairing is worth to each critic, how much each level adds to the points, and the right or wrong technique [points, critic]
+
+### `levels: [['mixins:gingerale', 'whiskey', 2], ['garnish:orange', 'lemon', 2], ['techniques:stir', 'syrup', 2], `
+
+[what, of which ingredient or flavor, at what level]. The way round every classic, slower
+
+### `careers: {`
+
+CAREERS (rules 9, WHY.md). Points a shift, and more on a night there is a drink in the works. What each level adds to every stat, and to the wage.
+`start`: how good somebody has to be to come in at level 2, and at 3. A better job asks for one topped job, a hidden one for two
+
 ## `sim.js`
 
 ### `import { badName } from './names.js?v=1';`
@@ -931,6 +979,49 @@ THE MENU'S OWN HAND (rules 3): `layout.board` is the dollars each drink is over 
 name of yours (`own`: { d, n }). It is on the layout because the menu is part of the room, so it is copied, saved and replayed with it, and an older page carries it along
 untouched. A mark on a drink this page does not know is kept.
 
+### `import { badName } from './names.js?v=1';`
+
+Run The Pub: the simulation.
+
+One state object on a fixed tick (CONFIG.tickHz), a command queue, and
+nothing else.
+
+### `if (b.rules > 8 && !b.nine) { const had = b.built || {}; b.nine = 1; if (had.mixers || had.cocktails) b.all = `
+
+RULES 9, once: a pub that could make its own already keeps every part it could use, and the drinks on its rail
+
+### `function startCareer(cfg, crew, role, trained) { const st = crewStats(cfg, crew, role), v = Object.values(st),`
+
+who starts where: by how good they are, and a level more for the training there was before this
+
+### `export function careerOf(S, cfg, role) {`
+
+everything there is to say about one of them: the job, its level, how far to the next, what they can switch to, and what it all adds
+
+### `export function statsOf(S, cfg, role) { const st = crewStats(cfg, S.crew, role), c = careerOf(S, cfg, role); i`
+
+somebody's stats and wage tonight, with what their job adds. The same as they came with on the rules before
+
+### `function reopen(S, ctx) {`
+
+THE SIGN GOES ROUND on a pub that was changed today: whoever was coming still comes, and only the difference is added or let go
+
+### `if (p.ch && !p.ch.done) { const on = drinkFamilies(ctx).flatMap(f => f.drinks); if (!p.ch.reg) return p.ch.d |`
+
+they leave it to you: until you pick, it is the nearest thing on the menu. One you made a regular of has one of yours
+
+### `const SPARE = ['bc0', 'bc1'];`
+
+the two lines at the rail for a drink that is not on the menu: there while somebody waits for it
+
+### `case 'choice': {`
+
+BARTENDER'S CHOICE: any finished drink in the book, on the menu or not. One that is not is made at the rail, on a line of its own till it is served
+
+### `if (!shop && !((name === 'wear' || name === 'rename') && S.phase === 'open' && !S.iced)`
+
+your look and the pub's name can also change on the home screen, before the night opens.
+
 ## `map.js`
 
 ### `export function defaultLayout() {`
@@ -987,6 +1078,57 @@ WHERE A GUEST CAN GO WITH THEIR DRINK (`CONFIG.fun`): a spot to stand at each th
 A GUEST WALKS ROUND THE FURNITURE. The floor is half metre squares, and each destination has one map of the way there from
 everywhere, worked out the first time somebody heads for it. A square with furniture on it costs a lot, so it is only crossed
 when there is no other way (a chair is on its table's square). Sums and comparisons only: the server walks the same way.
+
+### `export function defaultLayout() {`
+
+Run The Pub: the room, in the sim's metres, built from the bar's layout.
+
+x runs west to east, y runs south to north (0 to 14).
+
+### `stool5: 0, stool6: 0,`
+
+the pub starts with four stools (the owner, 2026-12-10: "start with a few less barstools", six was "a little too
+hectic for the first night").
+
+### `const spots = [{ id: 'corner', x: W - 1, name: 'The corner' }];`
+
+THE CORNER AND THE BACK WALL (the owner, 2026-12-22: "I like having a main item in the corner and maybe a couple spots on the
+back wall").
+
+### `const jukeX = !L.wide && (L.items || []).some(o => o.spot === 'corner') ? 5 : 7;`
+
+in the smallest pub the corner is where the jukebox stands: it moves along under the TV when something takes the corner
+
+### `flap: [[1.45, counter.y0 - 0.65], [3.3, counter.y0 - 0.65], [W + 0.2, 8.0]],`
+
+the corners of the walk between the zones, in order: lane, south of the bar, the floor, the patio
+
+### `ck0:    { x: 1.2, y: 8.4, label: 'Old Fashioned', drink: 'oldfash', needs: 'cocktails' },`
+
+the cocktail station between the taps and the well, the top shelf and the wine fridge down the lane
+
+### `export function canSpot(map, cfg, id, spot) {`
+
+May this piece stand in this spot? null when it may. What is there already does not matter: the sim makes room.
+
+### `export function shuffleWall(map, layout, cfg, def, spot) {`
+
+what is on the wall behind a tall piece, and the free places it can move along to: [[item, wall, at]], or null when the walls
+are full. The nearest place first, on the same wall if there is one.
+
+### `stools, and then the food window at the north end. Each with where it is served from ('sx', 'sy'), behind the `
+
+---------------------------------------------------------------- COUNTER SERVICE (the owner, 2026-12-29: "People should have to go up to
+the food window to order ...
+
+### `export function placesOf(map, cfg, built) {`
+
+WHERE A GUEST STANDS TO ORDER: along the bar, one behind another down the clear length of it first, then the gaps between the
+stools, and then the food window at the north end. Each with where it is served from (`sx`, `sy`), behind the bar.
+
+### `export function funSpots(map, layout, cfg, built, seats) {`
+
+WHERE A GUEST CAN GO WITH THEIR DRINK (`CONFIG.fun`): a spot to stand at each thing the pub has, kept only where there is floor for it.
 
 ## `render.js`
 
@@ -1091,6 +1233,25 @@ the room fits the screen. A drag adds to that, out to a little of the street and
 THE POUR, up close. Swoop in when the bartender is at a tap or the rail; hold on the
 finished drink a moment after letting go; swoop back out.
 
+### `import * as THREE from './three.min.js?v=1';`
+
+Run The Pub: the renderer. three.js lives behind this file, room.js and pov.js.
+
+The room and the decor are built from the layout (room.js) and rebuilt
+only when it changes, which is after hours.
+
+### `let map = null, room = null, decor = null, roomKey = '', decorKey = '', seats = [];`
+
+---------------------------------------------------------------- the room, rebuilt from the layout
+
+### `let lamp = null, lampComing = null; const loadLamp = () => (lampComing = lampComing || late('./lantern.js?v=12`
+
+WHAT HANGS FOR THE AWARDS (lantern.js), for a pub that has won one. main.js has it here before the first look
+
+### `let ghost = null, ghostKey = '';`
+
+---------------------------------------------------------------- the placing ghost and the grid
+
 ## `main.js`
 
 ### `import { CONFIG, GAME } from './config.js?v=82';`
@@ -1186,6 +1347,80 @@ WHETHER THE OPENING PLAYS is decided once a page load, and only once the bar is 
 signed in player's after the account answers. Only a brand new bar plays it: night 1, no further-on save set
 aside on this phone, nothing done tonight yet. A device that is new to a player never plays it on an older bar.
 
+### `import { CONFIG, GAME } from './config.js?v=117';`
+
+Run The Pub: the boot, the home screen and the loop.
+
+The page opens on the home, so what is here is what the home needs: the pub and its account, the scene, and the panels.
+
+### `const auth = () => { const a = window.RTG_AUTH, s = a && a.state ? a.state() : null; return s && s.signedIn ? `
+
+signed in through the site's shared account (/arcade/auth.js): the store files each night to the account
+
+### `const SLOT_KEY = 'rtbar.slot';`
+
+THREE PUBS (the owner, 2026-12-03): signed in, a player keeps up to CONFIG.saves.slots pubs.
+
+### `let labHere = false, labComing = null;`
+
+ORIGINALS (`lab.js`): a pub with a `lab` never begins a night before its rules are here. On a load that is behind the loading screen.
+
+### `let lampHere = false; const lampIn = (b) => lampHere || !(b && b.lab && Array.isArray(b.lab.d) && b.lab.d.some`
+
+and one that has won an award has what hangs for it here too (`lantern.js`), so it is there at the first look
+
+### `const o = store.older(), ob = $('olderBtn');`
+
+a bar further on than this one is still on this phone (an older save, or one set aside): offer it back
+
+### `function took() {`
+
+a night was filed (or kept): the server's bar is the bar, so a new night that has not started plays on it
+
+### `let play = null, playComing = null, setOutNow = false;`
+
+WHAT A NIGHT NEEDS (`play.js`): the HUD, the chips, the cards, the shop, and its half of the styles (`playstyle.js`).
+
+### `store.sync().then((res) => Promise.all([lateIn(store.bar(), 5000), needLab(store.bar(), store)]).then(() => re`
+
+the account's pub may have a piece whose model is not here yet: it comes first, so nothing pops in
+
+### `const came = store.midArrived();`
+
+or the account holds this night further on than this phone does (played on another phone): pick it up
+
+### `addEventListener('pagehide', () => { keepMid(); store.sendMid(true); });`
+
+and it goes to the account when the page comes to rest (store.sendMid): hidden, closed, or the night card up
+
+### `if (m) { const r = resume(bar, m.log, m.tick, CONFIG); if (r) { S = r.S; ctx = r.ctx; back = true; } else stor`
+
+The night played again from its commands IS the night: it is what the server will play too.
+
+### `function bankGifts() {`
+
+THE DAILY GIFT GOES IN THE NIGHT, as a command, so the server plays it too (it checks each against its own record).
+
+### `let openingDecided = false, holdOpen = true;`
+
+the first night holds still until the page knows whether the opening plays (decideOpening, below)
+
+### `const HOME_LOOK = { at: [4.7, 10.3, 1.75], look: [1.3, 10.3, 0.2], fov: 56 };`
+
+HOME_LOOK: the Look panel is open on a phone, so you stand in the top of the screen, over the panel
+
+### `Promise.all([homeOn ? Promise.all([lateIn(bar, 9000), Promise.resolve().then(() => S.patrons.concat(S.line || `
+
+(a night picked up with one of the cast in it can be seen through the glass: they are waited for too)
+
+### `store.finish(end.bar, end.result, log, debugPlay).then(took).catch(() => {});`
+
+keep the night, and file it to the account: the server's bar comes back and the next night plays on it
+
+### `if (drawn < 2 && (drawn === 0 || lateOk) && ++drawn === 2) {`
+
+the room is on screen: lift the loading screen (index.html #loading). Two frames, so the first slow one has landed.
+
 ## `room.js`
 
 ### `import * as THREE from './three.min.js?v=1';`
@@ -1275,6 +1510,16 @@ themselves on the wall behind the bar, the one wall that is on every screen: the
 shelf, each over the stool of whoever left it, and the board in the corner past the shelf's end. Flat shapes on the
 wall in one batch, so all of it is one draw call. `u` runs along the wall (right as you look at it), `v` is up.
 
+### `import * as THREE from './three.min.js?v=1';`
+
+Run The Pub: the room and everything placed in it, built from a layout.
+
+Drawing only. buildRoom() makes the shell (floor, walls, the bar, the back
+bar, the stations, stools, pendants, the neon, the door and the patio) in
+the layout's styles; buildDecor() bakes every placed piece into three
+meshes (matte, shiny and glowing), so a room full of decor is still a
+handful of draw calls.
+
 ## `street.js`
 
 ### `import * as THREE from './three.min.js?v=1';`
@@ -1353,6 +1598,92 @@ thing is made of comes with its colour, as in the room (`props.js`). The cars' p
 THE CROWN is one shape: a few clumps, each lumpy, with what is buried inside another one left out. A clump is a little
 darker underneath and each has its own shade, and the tree's own colour goes over it
 
+### `import * as THREE from './three.min.js?v=1';`
+
+Run The Pub: the street outside.
+
+The owner, 2026-12-09: "I also want the bar to be sitting on an actual street with people walking and cars driving
+by and other establishments around you that you can pan and see around your bar.
+
+### `export const seasonOf = (cfg, night) => SEASONS[Math.floor((Math.max(1, night || 1) - 1) / cfg.season.nights) `
+
+a season lasts as long as one of the game's own seasons (`config.js` `season.nights`); a new pub opens in spring
+
+### `const DRESS = {`
+
+THE WEATHER is `weatherOf` in sim.js ('clear', 'rain' or 'snow', from the night and the pub's seed).
+
+### `export function setStreetHour(hour, k = 1) {`
+
+`hour` is a name, or a mix of names and their shares ({ golden: 0.6, night: 0.4 }, adding up to 1)
+
+### `const faceMat = (map, cols, shop) => {`
+
+a painted front: what is lit on it is known by its colour (warm and bright), and which window it is by where it is:
+`cols` is the first window's corner and the step to the next, in the painting's pixels.
+
+### `const HASH = (v, a, b, c) => 'fract(sin(dot(${v}, vec2(${a}, ${b}))) * ${c})';`
+
+EVERY SURFACE HAS ITS OWN GRAIN (the owner, 2026-12-14: "The surrounding scene has the same texture as the wood
+flooring.
+
+### `const face = (o) => canvasTex(512, 384, (g, w, h) => {`
+
+A FRONT, painted the way the pub's walls are: its bricks, washed with the building's own colour, then its windows and its
+name.
+
+### `box(200, h * 0.38, 42, h * 0.32, '#4a6a8a'); box(208, h * 0.46, 26, h * 0.26, '#e8e0d0'); box(210, h * 0.35, 2`
+
+the cook, in blue so he shows on a lit wall: a tall hat, a red scarf, a disc of dough turning on one hand
+
+### `const parkTrees = (x1) => { const r = rnd(7), out = []; for (let x = -21; x < x1; x += 2.6 + r() * 1.6) out.pu`
+
+where the park's trees stand (the same in every season, and for every size of pub), and the gap nearest the middle of a phone's home: its path goes there
+
+### `Rd.box(X0 - 30, X1 + 26, -46, 52, -0.3, -0.1, ROAD);`
+
+---- the ground: it runs on well past what a drag can reach, so the world never ends in a void ----
+
+### `for (const y of [-4.15, -5.35, -6.6, -7.8]) flat(Rd, X0 - 30, X1 + 26, y - 0.22, y + 0.22, -0.097, dim(ROAD, 0`
+
+the road is used: darker where the wheels run, covers, drains at the kerb, a stop line each side of the crossing
+
+### `const shopfront = (x, y, hw, h, o) => {`
+
+---- the neighbours: a roof and a body here; the faces you can see are painted brick, lit from inside ----
+
+### `Pl.go(-3.2, -1.0); for (const t of [0, Math.PI]) Pl.push(0, 0, 0, 0, t).push(0, 0.8, 0.02, -0.24).bx(-0.26, 0.`
+
+outside the slice house a board and empties by the wall, outside the book shop a cart of old ones, a tub by each door
+
+### `const LF = snow ? [0xd5dde6, 0xe6ecf3, 0xf4f7fb] : [dim(D.leaf[0], 0.62), D.leaf[1], D.leaf[2]], hedge = (x, y`
+
+the green: a path in, a low hedge along the paving, beds of flowers. All of it below the knee, so nothing hides the pub
+
+### `const car = (color, o) => { const C = new Prop(900), L = new Prop(60); C.go(4, 7); L.go(4, 7); carModel(C, L, `
+
+the car itself is `car` in outdoors.js, built round the room's own origin (4, 7), so the mesh's position is the car's
+
+### `const spots = [[-12.2, -2.1, 1], [-5.0, -2.1, 1], [east + 6, 3, 1.1], [east + 7, 9.5, 1.3], [east + 5.6, 15, 1`
+
+---- trees: instanced trunks and blobs of leaves in the pixel material, dressed for the season ----
+
+### `const blobs = snow ? [] : [[-0.05, 2.25, 0, 0.92], [0.58, 2.0, 0.22, 0.62], [-0.5, 1.88, 0.3, 0.52]];`
+
+THE CROWN is one shape: a few clumps, each lumpy, with what is buried inside another one left out.
+
+### `const lp = []; for (const [x, y] of lamps) lp.push(W(x), 3.3, Zof(y));`
+
+---- the lamps: a glow on every head, and a warm pool painted on the pavement under five of them (`POOLS`) ----
+
+### `for (const [x, y] of [[-6.5, -1.6], [door + 2.5, -1.5]]) { const L = new THREE.PointLight(0xffcf90, 60, 13, 1.`
+
+two real lamps, as the street has had since it was built: they light the people walking by, who are not painted
+
+### `const trees = spots.map(([x, y, s]) => [x, y, s]), autos = () => [[cab.position.x, cab.position.z], ...cars.ma`
+
+what stands out here and would throw a shadow, for `sunlight.js`: the trees, and the cars where they are now
+
 ## `front.js`
 
 ### `import * as THREE from './three.min.js?v=1';`
@@ -1402,6 +1733,113 @@ under the cornice, and at the top a ring of bulbs round it.
 
 OPEN HANGS IN THE WINDOW TO THE RIGHT OF THE DOOR (the owner, 2026-12-22: "Can we put the open sign in the window to
 the right of the door"). This is that pane: its middle, and the room the sign has, a little inside the frame.
+
+### `import * as THREE from './three.min.js?v=1';`
+
+Run The Pub: the front of the building, seen from the street.
+
+The owner, 2026-12-22, of a golden hour scene another game made: "Option 3 and make no mistakes and I want maximum
+detail".
+
+### `export function frontGrade(cfg, layout, built, chapter) {`
+
+how far a pub has come, 0 to 1: seven parts its levels (the pieces it has), three parts its chapter
+
+### `function paintNeon(g, w, h, vibe) {`
+
+the neon in the window, drawn for the pub's vibe: a mug, a ball, a coupe, a note, a wine glass, a martini
+
+### `function paintRoom(g, w, h, seed, on) {`
+
+a lit upstairs window from inside: curtains half drawn, a lamp, a pot plant or a cat on the sill
+
+### `const SILL = 0.72, HEAD = 2.34, LIGHT = 2.72, DH = 2.64;   // the big panes, a transom at HEAD, then small top`
+
+WHERE THE FRONT IS OPEN: the door, then the big panes left and right of it, each [x0, x1, height0, height1].
+
+### `const bare = ld < 3;`
+
+the shopfront's timber is bare and weathered until the Door and sign is painted (its level 3, as inside)
+
+### `const timber = new Prop(1500), stone = new Prop(3000), metal = stone, glass = new Prop(100), lit = new Prop(20`
+
+stone, iron and leaves share one batch: each batch is a draw call, and the street view has a budget
+
+### `const D0 = dx - 0.78, D1 = dx + 0.78, { left, right, holes } = openings(map);`
+
+the door bay is the room's own door (its frame, its mat, OPEN over it): the wall leaves it a clear opening
+
+### `stone.box(X0 - 0.06, X1 + 0.06, YF - 0.1, YF, 0, 0.14, STONE_D, STONE);`
+
+SHOPFRONT: a plinth, panelled risers under the glass, piers with capitals, glazing bars, a fascia with the name
+
+### `if (!(right.length && idx === left.length)) for (let i = 1; i < tall; i++) { const x = a + (b - a) * i / tall;`
+
+the window OPEN hangs in (the first to the right of the door) is one clear pane, so no bar crosses the sign
+
+### `if (ll < 3) { const bx = D0 - 0.5; metal.box(bx - 0.006, bx + 0.006, YF - 0.3, YF - 0.288, F1 - 0.26, F1 + 0.0`
+
+the Lamps level hangs them: one bare bulb on a flex to start, then a swan neck to every other bay, then to every bay
+
+### `bx(a - 0.1, b + 0.1, h1, h1 + 0.2, 0.05, STONE, stone); if (has('keystones')) bx((a + b) / 2 - 0.08, (a + b) /`
+
+a stone lintel with a keystone, a sill on two brackets, a white sash with one bar across and one down
+
+### `stone.box(X1 - 0.02, X1 + 0.07, YF, YB, GROUND - 0.06, GROUND + 0.12, STONE);`
+
+a band of stone between the floors, quoins up the street corner, the top cornice, the parapet and its coping
+
+### `if (has('quoins')) for (let h = GROUND + 0.2, i = 0; h < TOP - 0.3; h += 0.4, i++) { const l = i % 2 ? 0.26 : `
+
+quoins: long and short stones up the street corner, upstairs only (the shopfront has its own pier there)
+
+### `stone.box(X0, X1, YF, YB, TOP + 0.1, TOP + 0.2, snow ? 0xe6ecf3 : 0x2c2a30);`
+
+THE ROOF and the ceiling under it. The ceiling is what you see past the lamps when you look in at the window.
+
+### `{ const a = 1.2, b = map.patio ? 5.7 : Math.min(YB - 5.2, 8.2), t = tex(canvasTex(512, 256, (g, w, h) => {`
+
+---------------------------------------------------------------- the old painted sign on the east wall
+
+### `if (G < 0.3) {`
+
+a dive's side wall has been tagged, and somebody pasted bills by the corner. Paint and a scrub take them off.
+
+### `for (const [k, xs] of [['baskets', [D0 - 0.42, D1 + 0.42]], ['allBaskets', [X0 + 0.22, X1 - 0.22]]]) if (has(k`
+
+---------------------------------------------------------------- baskets, bulbs and the things on the pavement
+
+### `const swag = (x0, x1, y0, y1, h, sag, n) => { for (let i = 0; i <= n; i++) { const t = i / n; bulbs.push([x0 +`
+
+STRING LIGHTS: swags of bulbs along the cornice over the shopfront, and one line out to the lamp post
+
+### `if (ll >= 4) for (let i = 0; i + 1 < posts.length; i++) swag(posts[i], posts[i + 1], YF - 0.34, YF - 0.34, F1 `
+
+the Lamps level again: string lights from its level 4, and the line out to a post from its level 6
+
+### `if (!has('barrels')) {`
+
+out on the pavement: two barrels to stand a pint on, a bench under the long window, a bicycle against the pier
+
+### `const bx = X0 + 0.9, by = YF - 0.55;`
+
+a dive's pavement: a wheelie bin with its lid up, a stack of crates, an empty keg, weeds along the wall
+
+### `const firstBay = left[0] || right[0];`
+
+THE NEON IN THE WINDOW says what kind of place this is. A dive always has one; a smarter pub keeps it for its vibe.
+
+### `const cols = Math.min(8, Math.max(1, rooms.length)), rowsN = Math.max(1, Math.ceil(rooms.length / cols));`
+
+THE ROOMS UPSTAIRS: every window is one cell of one painted sheet, and all of them are one mesh
+
+### `const hp = new Float32Array(glows.length * 3), hc = new Float32Array(glows.length * 3);`
+
+every lamp's wash and every lit window's spill: one set of points, the strength of each in its colour
+
+### `function update(time, lit01) {`
+
+`lit` is 0 to 1: how much of the night's light is on (windows, lamps, bulbs). `time` moves what moves.
 
 ## `people.js`
 
@@ -1464,6 +1902,102 @@ GUESTS SETTLE IN (the owner, 2026-12-13: a cozy game; "guests settle in" from th
 0 to 1 as it plays: a look round on the way in, a scoot onto the seat, fingers tapping and a lean while they
 wait, a glass raised when the drink lands, a laugh with a neighbour, a wave on the way out. Drawing only.
 
+### `import { U, HH, TH, FAMILIES, HATS, SOFT, TOPS, family, peopleMaterial, shapeAt, paintAt, faceCell, sleeveOf, `
+
+Run The Pub: the people.
+
+Every person in the room (you, your staff, the patrons, the morning's visitor) is one posed rig whose
+parts are drawn as instanced meshes: nine draw calls for the whole crowd, whatever they wear (`figure.js`).
+
+THE RIG: hips, a torso, a neck and head, upper and lower arms with hands, thighs, shins and shoes, a hairstyle and
+a face.
+
+### `export const peopleReady = () => true;`
+
+the people are drawn in code, so they are ready at once (snap.js asks before it draws a portrait)
+
+### `export const POSES = {};`
+
+MORE THINGS A BODY CAN DO, taught by cast.js when it arrives (`opts.pose`). `$` strikes one and eases in and out of it
+
+### `const SKIN = [0xf2c9a1, 0xd9a47a, 0xa86f48, 0x7a4b2e, 0xf6d7b8, 0xe6b48c, 0xc48a5e, 0x8f5b3a, 0x5f3a26, 0xf0c4`
+
+---------------------------------------------------------------- the wardrobe a crowd is dealt from
+
+### `const IRIS = [0x6b4423, 0x2f86d6, 0x3fa05a, 0x4a2c16, 0xb9862f, 0x6b4423, 0x7f9bb0, 0x5fb7e6, 0x4a2c16, 0x7a8f`
+
+EYE COLOUR: browns are the most common, as they are, and every one is bright enough to read at a pixel's size
+
+### `const CALLERS = {`
+
+WHO WALKS INTO THE STORY. `CONFIG.story` gives each a shirt and trousers and no more, and they are found by those.
+
+### `const counts = new Map(), meshes = new Map();`
+
+---------------------------------------------------------------- the instanced parts, one mesh a family
+
+### `const cast = new THREE.InstancedMesh(new THREE.LatheGeometry([[0, -1], [0.92, -0.72], [0.92, 0.72], [0, 1]].ma`
+
+THE SHADOW is thrown by one plain shape stood in for a head, a body and four limbs, never by the parts: nobody can tell
+on the floor.
+
+### `const O = () => new THREE.Object3D();`
+
+---------------------------------------------------------------- the skeleton, reused for everyone
+
+### `const mem = new Map();`
+
+---------------------------------------------------------------- per person: where they are shown, and their stride
+
+### `const basis = (m, along, side) => { r1.copy(along).normalize(); r2.copy(side).addScaledVector(r1, -side.dot(r1`
+
+the arm as it is, a line to the hand and the elbow's side of it, turned onto the line it should be on
+
+### `function put(key, x, y, yaw, mode, t, sway, look, opts, dt) {`
+
+mode: 'stand' | 'walk' | 'sit' | 'head-down' | 'pour' | 'carry' | 'cheer'. opts: lift, shirt, pants,
+apron, tray (how many in hand), sip (seated with a drink: lift it now and then), talk, wave (a hand up to order), size (a kid is smaller)
+
+### `const femme = !!(K && K.her) || SOFT.has(hairStyle) && whiskers === 'clean', cut = femme ? 1 : 0;`
+
+a softer look: lashes, a finer brow, a narrower frame, and the only ones a dress or a skirt is dealt to
+
+### `const lean = Math.max(-1, Math.min(1, Math.sin(t * 0.42 + look) * 2.4)), shift = lean * 0.03 * (1 - w);`
+
+the weight goes to one leg and rests there a while: that hip rises, the other knee gives, the feet stay put
+
+### `const drunk = Math.max(0, Math.min(1, opts.drunk || 0));`
+
+DRUNK, and it shows (the owner, 2026-12-04: "I also want the characters to get visibly drunk").
+
+### `if (opts.peer && !seated) head.rotation.y = Math.sin(t * 2.3 + look) * 0.75;`
+
+GUESTS SETTLE IN (the owner, 2026-12-13: a cozy game; "guests settle in" from the cozy plan).
+
+### `const bt = (t * 0.27 + (look % 89) / 89) % 1;`
+
+THE FACE: a blink now and then, and a look for what they are doing. Eyes: 0 open, 1 heavy, 2 shut, 3 happy.
+
+### `let gx, gy; { const T = t * 0.55 + (look % 61) / 61, n = Math.floor(T), h = Math.sin(n * 12.9898 + (look % 97)`
+
+THE EYES GO FIRST: they look at a thing a moment before the head comes round, and hold. A drunk's wander.
+
+### `{ const act = opts.act || (opts.pose || s.pose) && POSES.$, f = act && act(rig, t, opts, s); if (f) { if (f.li`
+
+somebody who plays, or who listens (acts.js): it has the last word on the pose, and may give a face
+
+### `const arm = outfit === 16 ? CREAM : outfit === 19 ? under : shirt, bare = outfit === 12 || outfit === 9, sl = `
+
+the sleeves: the top's own cloth, but a waistcoat shows its shirt and a raglan its trim. A shirt's are rolled at work.
+
+### `const look = (on) => { near = on ? 1 : 0; };`
+
+the close look or the room. The renderer says before it draws a frame (the home, the Look panel and the opening are close)
+
+### `const all = () => FAMILIES.map(mesh);`
+
+before anyone is seen (pov.js): a mesh for every family of parts, and the shapes and paintings one person will take, each given to `say`
+
 ## `pieces.js`
 
 ### `import { cellsOf } from './map.js?v=46';`
@@ -1490,6 +2024,88 @@ an edge left over would hang in the air like a bent wire. What is lit stays whol
 
 ONE PLACED PIECE into the three batches. Each is worked out once and kept (its level and its turn are in its name), so
 building the room again to move a chair only sets the finished pieces down.
+
+### `import { cellsOf } from './map.js?v=65';`
+
+Run The Pub: the furniture and the things on the walls, each built the way the real one is.
+
+The owner, 2026-12-22: "We need alot more detail and refined furniture and decorations".
+
+### `let tableLv = 1;`
+
+the level of the tables being drawn (`CONFIG.upgrade.pieces.tables`), set by whoever builds the decor
+
+### `function chair(p) {`
+
+---------------------------------------------------------------- a chair, a table's foot, and what sits on a table
+
+### `function chair(p) {`
+
+A LADDER BACK CHAIR: splayed legs, stretchers, a scooped seat, two slats and a top rail. It faces out of its front
+
+### `if (tl >= 7) for (const x of [-1, 1]) for (const z of [-1, 1]) { const o = a + 0.034, i = a - 0.075; M.bx(...(`
+
+level 7 caps its corners in brass, over the collar on its post: the collar alone is under the top, out of sight
+
+### `const VINYL = 0x9a2028, VINYL2 = 0xb02a32;`
+
+ONE BOOTH BENCH, facing out of its front: a toe kick, a boxed seat, two sprung cushions, a buttoned back under a
+rolled top, and shaped ends. Its outside is panelled, because you see it from behind
+
+### `function palm(p) {`
+
+THE PALM: a glazed pot in its saucer, a ringed trunk that leans, and fronds of separate leaves. One has had it
+
+### `const dead = i === 7, a = i / F * TAU + 0.35, young = i % 3 === 0, len = young ? 0.42 : 0.6 + (i % 2) * 0.07, `
+
+the frond's own bow: up and out, then over. Down each side of it a comb of narrow leaves, longest in the middle
+
+### `function arcade(B, M, G) {`
+
+THE ARCADE CABINET: painted sides with a lit edge, a shaded screen, a sloped panel with a stick and buttons, coin doors
+
+### `function pool(B, M) {`
+
+THE POOL TABLE: turned legs, a deep apron, cushions cut at the pockets, leather pockets with nets, sights in the rail,
+a rack of balls set for the break, the cue ball, a cue laid down and the chalk
+
+### `for (const s of [-1, 1]) {`
+
+the rails, and the green cushions inside them, each cut at the ends to let a ball into the pocket
+
+### `function popcorn(B, M, G) {`
+
+THE POPCORN CART: two spoked wheels, a striped tub, a lit glass case with its kettle, a scalloped canopy and a handle
+
+### `function firepit(B, M, G) {`
+
+THE FIRE PIT: a ring of dressed stone under a flat cap, an iron bowl, crossed logs on a bed of embers, and the flames
+
+### `function stage(B, M, G) {`
+
+THE STAGE: a planked riser with a lit lip, a rug, a mic on its stand, an amp with its knobs, a guitar on a rest, a
+wedge, and a goalpost of truss holding the lights and the neon bar
+
+### `B.as(PLAIN); M.push(0.02, 0.356, 0.42); M.lathe([[0.13, 0], [0.13, 0.012], [0.03, 0.035], [0.013, 0.05]], 14, `
+
+the mic: a weighted foot, a pole with its clutch, a boom and a grille you could eat an ice cream off
+
+### `function disco(B, M, G) {`
+
+THE MIRROR BALL: flat tiles, each its own tilt of the light, on a chain from a motor in the ceiling
+
+### `function framed(B, M, y, w, h, col, { fw = 0.045, d = 0.05, wire = true, lip } = {}) {`
+
+---------------------------------------------------------------- on the walls
+Each hangs at its spot: x runs right as you look at it, y is its height, z comes off the wall.
+
+### `export function wallSpot(map, it) { const pane = it.wall === 'e' && (map.patio ? [3.2, 12] : [5.5, 9.5]).some(`
+
+where a piece hangs. Over a window it hangs off the frame: any closer to the wall and it would be behind the glass
+
+### `{ const lay = (x, z0, z1, h, c) => B.quad([-x, h - 0.004, z1], [x, h - 0.004, z1], [x, h, z0], [-x, h, z0], c)`
+
+THE THROW LINE, on the floor at a real one's distance: a rubber mat to stand on, and the line across it.
 
 ## `figure.js`
 
@@ -1586,6 +2202,130 @@ painting and how red the face is. `feat` is the face's four layers, and `mood` m
 a few samples inside the dot being drawn (four on a face, two on cloth): near, a pixel keeps its hard edge without a stair. Far off they settle into one
 tone, so nothing crawls when they walk
 
+### `class Tex {`
+
+---------------------------------------------------------------- pixels
+A cell of a paint sheet.
+
+### `const sweep = (pts, paint, o = {}) => (u, v) => {`
+
+a closed tube round a line of points: [x, y, z, r across, r deep] each. `face` turns the cross section
+
+### `const loft = (rings, paint, heavy) => (u, v, f) => {`
+
+RINGS up an axis: [y, across, deep, forward, squareness, shade]. Between two rings a steep step stays a step.
+
+### `const HP = 2.3, JAWS = [[0.03, 0.015], [0.047, 0.012], [0.014, 0.012]];`
+
+---------------------------------------------------------------- the head: 26 wide, 24 tall, 24 deep, round, with a jaw that
+narrows.
+
+### `const irisTile = faceTile((X, Y) => {`
+
+the iris and its light. Both lights are on the same side of both eyes, as one lamp would put them
+
+### `const skinTile = (k) => faceTile((X, Y) => {`
+
+what the skin wears: 1 plain, 2 freckles, 3 lines of age, 4 stubble, 5 a beauty mark, 6 painted lids, 7 age and stubble
+
+### `const hatOn = ({ rim, th, low, hair = 0.9, tall = 0 }) => (u, v) => {`
+
+a hat: under its edge the lower part of the cap is hair (or skin), and above it the hat stands off it
+
+### `const rims = (w, h, p, y, r, tilt = 0, lens = false, sag = 0) => {`
+
+---------------------------------------------------------------- glasses, and what hangs from an ear.
+0 square, 1 round, 2 shades, 3 aviators, 4 half moons low on the nose, 5 cat eye, 6 hoops, 7 studs, 8 round and tinted
+
+### `const trunk = (cut, o) => {`
+
+`o.pad` how thick the cloth is, `o.hem` how low it hangs, `o.flare` how wide it stands there, `o.puff` quilted rolls
+
+### `const collar = (cut, { gap = 0, out = 1.4, tall = 1.8, point = 0, drop = 1.6, r = 0 }) => (u, v, f) => {`
+
+a ring of cloth round the neck, shut at the back. v runs up the outside, over the top and down inside.
+
+### `const panel = (cut, y0, y1, x0, x1, t, at, lean = 0) => (u, v, f) => { const k = v, y = mix(y0, y1, v) + lean `
+
+a panel laid on the body: across `x0(k)` to `x1(k)` (units round from the middle) and up y0 to y1, standing `t` off it
+
+### `const KINDS = {`
+
+one a kind of cloth, each in two cuts: the body, the neck, a left and a right piece, and one more
+
+### `const apronShape = (c, towel, over) => [`
+
+the apron: a second body over the first. Its paint is clear where there is no cloth. A pocket and a bar towel stand off it.
+
+### `export const TOPS = ['tee', 'shirt', 'hoodie', 'tee', 'jacket', 'shirt', 'tee', 'sweater', 'blazer', 'dress', `
+
+---------------------------------------------------------------- what the tops look like, by number.
+0 a plain tee, 1 a button-up, 2 a hoodie, 3 a striped tee, 4 an open jacket over a tee, 5 a flannel, 6 a team jersey, 7 a knit
+sweater over a collar, 8 a suit and tie, 9 a dress, 10 a polo, 11 a v-neck tee, 12 a tank top, 13 a blazer over a tee
+Seven only you wear, from the daily gift (`CONFIG.gift.pieces`): 14 an argyle sweater, 15 a fair isle sweater, 16 a waistcoat
+over a shirt, 17 a gingham shirt, 18 a cardigan over a tee, 19 a raglan, 20 a shirt with small flowers.
+
+### `const WOVEN = {`
+
+cloth that is a pattern all over, on bodies and sleeves alike. They meet round the back (128 divides by each)
+
+### `const F = (x0, y0, x1, y1, c) => t.box(44 + x0, y0, 44 + x1, y1, c), B = (x0, y0, x1, y1, c) => { for (let x =`
+
+F paints the front in columns 0 to 39, the middle between 19 and 20. B the same on the back. R a ring all the way round
+
+### `const skirt = (cut, long, wide, sit) => (u, v, f) => {`
+
+---------------------------------------------------------------- below the belt. 0 trousers, 1 jeans, 2 shorts, 3 a skirt, 4 a skirt
+sat down in, 5 a dress's skirt, 6 the same sat down in. Slots: 1 the cloth, 2 the belt or the top's own hem
+
+### `const eleven = (R) => { R = R.slice(); while (R.length < 11) { let b = 0; for (let i = 1; i < R.length - 1; i+`
+
+---------------------------------------------------------------- the limbs hang from a joint.
+
+### `fore: FORE([[-9.8, 1.4, 1.4, 0, 2, 0.6], [-10, 2.35], [-8.3, 2.5], [-8.1, 2.15, 2.15, 0, 2, 0.75], [-6, 2.2], `
+
+forearms: a sleeve to a cuff, a bare arm, a sleeve rolled to the elbow, quilted, loose to a ribbed cuff
+
+### `shin: SHIN([[-11.4, 1.6, 1.6, 0, 2, 0.5], [-12.3, 3.3, 3.5, 0.2], [-11, 3.15, 3.3, 0.1], [-8, 3], [-4, 3.15], `
+
+shins: trousers that break on the shoe, a turn-up, a bare leg in a sock, and a boot to the calf
+
+### `const limbPaint = (y0, f) => (t) => t.box(0, 0, 31, 31, (x, j) => f(j / 2 + y0, x, j));`
+
+sleeves and legs, painted. `rows` gives a pixel by its height in units (from the joint, up) and its column
+
+### `const shoeRings = [`
+
+---------------------------------------------------------------- shoes: a sole that stands out from the upper, a heel, a tongue.
+0 a trainer, 1 a boot, 2 a smart shoe, 3 a high top. Slots: 1 the shoe, 2 its sole
+
+### `const SHAPES = { limb: Object.keys(LIMBS), hips: HIPS.length }, LIMB_PAINT = Object.keys(LP);`
+
+================================================================ the families: how fine the grids are (columns round, rows
+up, for each surface), the shapes, and the paint sheet
+
+### `const SHEET_W = 1024, made = new Map();`
+
+---------------------------------------------------------------- the sheets, made once a page and shared by the room, the portraits
+(snap.js) and the pour (pov.js)
+
+### `const shape = (s) => {`
+
+write one shape: where each point is, which way it faces, how the heavy body moves it, and its spot on the paint
+
+### `export function peopleMaterial(THREE, q, spare) {`
+
+---------------------------------------------------------------- one shader dresses everyone.
+
+### `f = rep(f, '#include <map_fragment>', '`
+
+a few samples inside the dot being drawn (four on a face, two on cloth): near, a pixel keeps its hard edge without a stair.
+
+### `let warming = false;`
+
+everything the room could need, made a little at a time while the home is up, so nobody new holds up a frame. Each sheet goes
+to the card once, when it is whole.
+
 ## `props.js`
 
 ### `import * as THREE from './three.min.js?v=1';`
@@ -1638,6 +2378,56 @@ sharp and a gentle one is smooth. `sx`, `sz` squash it, `a0`, `a1` cut a slice.
 A SHADOW NEEDS NO BUTTONS. A shadow is drawn from the light's side by drawing every shape a second time, into a picture
 whose dots are a couple of centimetres across. A bead, a bevel or a coaster is lost in it and costs as much as a table.
 So the big triangles of a mesh go first and the shadow is drawn from those alone. What you see is untouched.
+
+### `export const K = 0.8;`
+
+THE WORLD'S SCALE (the owner, 2026-12-08: "make the scale of everything smaller so we can fit more into the scene and
+also space it out more", then "make people smaller and make sure everything is scaled properly").
+
+### `export const WOOD = 0, PLAIN = 1, CROSS = 2, CLOTH = 3, STONE = 4;`
+
+---------------------------------------------------------------- surfaces
+What a colour is made of.
+
+### `export class Prop {`
+
+A BATCH: everything of one material, one mesh. It starts out standing in the building's own metres
+
+### `tag(t) { this.cur = t || null; return this; }`
+
+what follows belongs to one piece of the pub (`CONFIG.upgrade.pieces`); no argument ends it.
+
+### `point(q, n, col) { this.v(q[0], q[1], q[2], n[0], n[1], n[2], colOf(col), -1 - this.kind, 0.5); return this; }`
+
+one corner with a facing of its own, for a shape the bench has no name for: three make a triangle
+
+### `go(x, y, turn = 0, h = 0) { this.st.length = 0; if (x == null) this.m.copy(ID); else this.m.makeRotationY(turn`
+
+stand at a spot on the floor (or at height h), turned; no arguments goes back to the building's own metres
+
+### `stamp(key, make) { let s = stamps.get(key); if (!s) { s = new Prop(200); s.foot = this.foot; make(s); stamps.s`
+
+a part made once and set down many times: a chair, a stool, a ball. `key` names it, its colours and level and all
+
+### `put(s) {`
+
+what another batch made, set down here. It was made at the origin and its shade is in it already
+
+### `tube(pts, r, col, n = 6, loop) {`
+
+a round bar bent through these points, closed into a loop if asked. `r` is one radius or one a point
+
+### `sawn(pts, z0, z1, col, o = {}) {`
+
+a shape sawn from a board: its outline [x, y] seen from the front, and how thick. A painted front if asked.
+
+### `pic(x0, x1, y0, y1, z, cell, col = 0xffffff) { const c = colOf(col), R = ART[cell]; for (const [i, j] of [[0, `
+
+a picture facing out of the front, and one lying flat. `spin` turns it a quarter one way, -1 the other
+
+### `mould(x, y, loops, col) {`
+
+A PICTURE FRAME, or any moulding round a rectangle: [half width, half height, z] from the outside in
 
 ## `store.js`
 
@@ -1710,6 +2500,71 @@ server still has the last word when one is opened.
 The account has a pub nobody ever played (a signed-in visit made it, from another seed), and this device is in
 its own first night or has just played it. The account starts from this device's pub, so that night is not lost.
 
+### `function backup(b) {`
+
+A BAR IS NEVER REPLACED WITHOUT A COPY (the owner, 2026-12-02: a refresh after signing in "started over").
+
+### `function takeMid(m, b) {`
+
+THE NIGHT IN PROGRESS FROM THE ACCOUNT (the owner, 2026-12-13: a finished night follows you to another phone).
+
+### `function takeGift(g, b) {`
+
+what the server says of the gifts. One that knows of fewer than this device does is an old answer, come late.
+
+### `backup(d.bar); d.queue = []; d.bar = clean(r.body.bar); write(); return 'server';`
+
+the account is somewhere else (another tab, another phone): its bar wins, and these nights are not its
+
+### `has() { return !!get(K) || (!!OK && !!get(OK)); },`
+
+is anything kept for this slot on this device (a guest's slot 1 always has a pub; 2 and 3 only once made)
+
+### `mid() { let m = null; try { m = JSON.parse(get(MK)); } catch (e) { m = null; } const b = read().bar; return m `
+
+THE NIGHT IN PROGRESS, so a refresh or a closed tab picks up where it was: the commands so far and the tick, for the
+night this slot's bar is on.
+
+### `midArrived() { const c = midCame; midCame = false; return c; },`
+
+did the account just hand this device a night in progress (asked once: the page starts the night again on it)
+
+### `sendMid(leaving) {`
+
+SEND THE NIGHT IN PROGRESS TO THE ACCOUNT, at rest: the night card came up, or the tab was hidden.
+
+### `gift() { const s = who(); return gift && s && gift.uid === s.userId ? { n: gift.n, ready: gift.ready || Date.n`
+
+the gifts, for the home: null when none are offered (a guest, no signal yet, a database without them).
+
+### `owed(banked, owned) {`
+
+what this pub is owed and has not had, as commands for the night: the gifts sent to it in order, then the pieces the
+account has that this pub does not. `banked` and `owned` are the night's own.
+
+### `openGift() {`
+
+open today's. 'opened' it is in `owed` now, 'already' somebody opened it (another phone), 'moved' the pub is not the
+account's any more, 'offline' nothing was opened that we know of: asking again is safe.
+
+### `if (d.queue.length && d.queue[0].no === sb.night) return drain(d);`
+
+this account's own copy: send what is waiting, or take the server's, unless this device is further on
+
+### `if (never && !d.debug && d.kept && d.start && d.start.night === 1 && d.start.seed !== sb.seed && (d.queue.leng`
+
+The account has a pub nobody ever played (a signed-in visit made it, from another seed), and this device is in
+its own first night or has just played it.
+
+### `older() { const d = read(), m = furthest(d); return m && m !== d.bar && m.night > d.bar.night ? brief(m) : nul`
+
+an earlier bar this phone still holds that is further on than the one in play: the menu offers it back
+
+### `if (!who() || !d.uid) { backup(d.bar); d.bar = clean(c.mineBar); d.queue = []; d.kept = false; d.conflict = nu`
+
+keep this device's: signed in, the account's bar is replaced with it (the server checks it against the
+game's limits); a guest just plays it here
+
 ## `outdoors.js`
 
 ### `import { WOOD, PLAIN, CROSS, STONE } from './props.js?v=45';`
@@ -1726,6 +2581,45 @@ that faces away from the road is left off: no camera is ever behind it.
 
 A CAR, x forward, y up, z the side to the kerb. Its side is one outline with the arches cut out of it and the edge rolled
 over, the cabin another. `lamps` is the batch for what is lit. `far` drives the other way, so its other side is made.
+
+### `import { WOOD, PLAIN, CROSS, STONE } from './props.js?v=56';`
+
+Run The Pub: what stands on the street and at the pub's front, made on the same bench as the furniture (`props.js`).
+
+The owner, 2026-12-22: "We need alot more detail and refined furniture and decorations", and of the street before it:
+"the scenery needs to have the exact same design treatment as the bar".
+
+### `export function basket(s, h, snow) {`
+
+a hanging basket: a coir bowl on three chains, a mound of leaf, flowers and trailing ivy. `h` is the bracket's height
+
+### `for (let i = 0; i < n; i++) {`
+
+a row of clumps that spill over the front, not one hedge: snow lies on them in winter, flowers stand on them the rest of the year
+
+### `export function swan(s, out = 0.5) { s.as(PLAIN).bx(-0.04, 0.04, 0.28, 0.38, 0, 0.02, IRON, { r: 0, off: 'back`
+
+a swan neck lamp over a sign: a rose on the wall, a bent arm and an enamel shade. The bulb is the caller's
+
+### `export function lampPost(s, H = 3.3) {`
+
+A STREET LAMP: a fluted foot, a post with a collar, a scrolled arm each side of a four sided lantern
+
+### `export const lanternPanes = (H = 3.3) => [0, 1, 2, 3].map(i => { const P = (r, y, k) => [Math.cos(Q / 2 + (i +`
+
+the lantern's glass: four faces for the lit batch, [corner, corner, corner, corner] each, from the lamp's own foot
+
+### `export function awning(s, x0, x1, y, out, drop, c1, c2) {`
+
+A SHOP'S AWNING, from its wall out over the pavement: stripes, a scalloped hem, a pole and an arm at each end
+
+### `const cab = [[-1.42, 0.98], [-1.02, 1.4], [-0.86, 1.47], [0.42, 1.47], [0.6, 1.41], [1.2, 0.98]]; rolled(c, ca`
+
+the cabin: glass in a painted frame. The roof and its pillars are the colour, the rest is dark glass with the sky on it
+
+### `export function rolled(p, pts, h, r, col, low) {`
+
+an outline pushed out to `h` each side with its edge rolled over by `r`: the near side, the skin over the top, no far side
 
 ## `sunlight.js`
 
@@ -1765,6 +2659,40 @@ stands between the sun and the pavement there, so trees and people throw theirs 
 THE BEAMS: a few thin sheets leaning in from every pane, brightest at the glass. They are laid out in the shader, so
 they lean lower as the sun does.
 
+### `import * as THREE from './three.min.js?v=1';`
+
+Run The Pub: the low sun, coming in.
+
+In play you look down into a room with its front wall left out, so a low sun would light every plank the same.
+
+### `float bx = p.x - uRoom.y;`
+
+the bar stands in the way: past its east face, a spot whose line to the sun drops under the bar top is in its shade
+
+### `let patched = false;`
+
+once, before the first material is made: the first directional light (`sun` in render.js) goes through the openings
+
+### `float up = max(0.0, dot(geometryNormal, viewMatrix[1].xyz));`
+
+a sun this low skims a floor and hardly lights it, so what faces up is given more: the gold lies on the planks
+
+### `vec2 c = position.xz * 2.0, p; vHow = aHow;`
+
+aAt: x, z, half width, half depth (a long one: how tall it is). aHow: kind, how dark, which edge (a run), nothing
+
+### `deep(on) { uTop[3] = on ? 1 : 0; },`
+
+the dark between things (look.js DEEP) is the room's own: nothing else drawn with the same surfaces has it
+
+### `run(x0, x1, y0, y1, edge, dark) { put((x0 + x1) / 2 - 4, 7 - (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 2, d`
+
+a dark run along the floor from [x0, y0] to [x1, y1]; `edge` is the side it is darkest on: 'e', 'w', 's', 'n'
+
+### `lite() { plain = true; beams.visible = false; },`
+
+only the room asks where the sun gets in. The pour's close-up, the portraits and the street view never do.
+
 ## `art.js`
 
 ### `import * as THREE from './three.min.js?v=1';`
@@ -1782,6 +2710,30 @@ once, the first time a room is built.
 
 pictures that came later, painted on a canvas half as tall as the sheet, go in the bottom half. Everything already standing
 looks at the top, so nothing is built again.
+
+### `const WIDE = 512, HIGH = 512, MINE = 256, cells = [];`
+
+the top half is painted here. The bottom half is white until the pieces in `pieces2.js` arrive with their own pictures (`lower`)
+
+### `r: (x, y, a, c, col) => { x = Math.round(x); y = Math.round(y); a = x + Math.round(a); c = y + Math.round(c); `
+
+what touches the picture's edge runs two pixels past it, so a far off face does not pick up its neighbour
+
+### `const seat = (b, worn) => { b.all('#d4d4d4'); b.disc(16, 16, 15, '#e4e4e4'); for (const [x, y] of [[1, 0], [0,`
+
+a stool's round seat from above: a stitched ring, seams to the button, and a shine where it is sat on. Worn has a patch
+
+### `{`
+
+where each picture sits: tallest first in rows. The left edge of the sheet is white, for everything that is not painted.
+
+### `export function sheet(tex) {`
+
+the sheet. `tex` is `canvasTex`, so it is shrunk to the room's big pixels and short palette like every painted surface
+
+### `export function lower(tex, half) { const t = sheet(tex); t.image.getContext('2d').drawImage(half, 0, MINE); t.`
+
+pictures that came later, painted on a canvas half as tall as the sheet, go in the bottom half.
 
 ## `look.js`
 
@@ -1811,6 +2763,46 @@ Furniture is built from plain coloured boxes, so its pixels are painted in the s
 into 7 cm squares in the room's own space, each a touch lighter or darker, in rows like boards, a few
 steps of the same hue. The light, the shadows and the shine on top stay rendered.
 
+### `import * as THREE from './three.min.js?v=1';`
+
+Run The Pub: the rendered look (the owner, 2026-12-02, of the 3D pour mark: "I want our game to have the
+same rendered 3d look to it").
+
+Everything shiny in the game reflects one small studio: a soft box overhead, a warm card on the right, a pink
+neon wall on the left and an amber glow low behind.
+
+### `export function bare(m) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey `
+
+the same material with no shine, for its shader to be made ahead (ready.js). `clone` leaves the shader's own changes behind, so they are handed over
+
+### `export const fades = (m) => !!(m && (m.userData.shine || m.userData.relief));`
+
+what changes when the shine goes: a surface that reflects, and one whose relief is worked out in its shader
+
+### `export function asLite(f) { const was = lite; lite = true; try { return f(); } finally { lite = was; } }`
+
+for as long as `f` runs a shader asked for is the plain one: the surfaces ask `isLite` as theirs is made
+
+### `export function goLite(...roots) {`
+
+turn lite on for good: every material already shining is stripped, and everything built after starts stripped
+
+### `export function handleGeometry(segs = 28) {`
+
+A TAP HANDLE: tapered, rounded at the top, with a gold band near the top and one at the collar. Height 1, foot at 0.
+
+### `export function pixelSurface(mat, size = 14) {`
+
+PIXEL SURFACES (the owner, 2026-12-07: "Yes pixel", of the room painted in big pixels to match the people).
+
+### `float pxk = floor(-vMapUv.x - 0.5);`
+
+furniture made on the bench (props.js): a u below 0 names the grain, and a painted face has none of its own
+
+### `diffuseColor.rgb *= mix(pxt, 0.95, smoothstep(0.7, 1.6, max(fwidth(pxu.x), fwidth(pxu.y)) * 38.0));`
+
+far off a square is smaller than a dot on the screen: let it settle into its middle tone, so it never crawls
+
 ## `bottles.js`
 
 ### `import * as THREE from './three.min.js?v=1';`
@@ -1836,6 +2828,58 @@ Drawing only: the levels come from the sim's count of what was poured tonight (S
 
 What the bar has, tonight: { key: { name, color, style, where, at, used } }. `where` is the station the open
 bottle stands at (null when it is only stocked), `at` its line's y.
+
+### `import * as THREE from './three.min.js?v=1';`
+
+Run The Pub: real bottles, and the bottles your bar actually has.
+
+The owner, 2026-12-03: "The bottles on the bar and around the scene don't look realistic at all.
+
+### `export const STYLES = {`
+
+a profile is [radius, height] from the base up, for a bottle one unit tall; `seg` is how many sides it
+is turned with (4 is square, 6 is hexagonal), `top` is where the glass ends and the cap begins, `body` is
+where the shoulder starts (the liquid's full line), `cap` is [radius, height, colour], `h` its real height
+
+### `const SAME = { shot: 'whiskey', tequila: 'tequila', bourbon: 'bourbon', rye: 'rye', prosecco: 'bubbly' };`
+
+a drink or an ingredient's bottle: its shape, and the stock key it shares (the bourbon on the rocks and the
+bourbon in an Old Fashioned are one bottle)
+
+### `const geoCache = new Map(), LOW = 11;`
+
+`low` is for the room: a bottle there is a dozen dots tall, and twelve sides look as round as twenty four. The pour is up
+close and keeps them all.
+
+### `function parts(style, low) {`
+
+the glass, the liquid at a level (0 to 1 of the body), the cap, and the label, for one style, one unit tall
+
+### `const [l0, l1] = s.label, rAt = s.p.find(q => q[1] >= (l0 + l1) / 2)[0];`
+
+the label: a flat panel on a square or six sided bottle, a curved band on a round one, facing +x
+
+### `function drawLabel(g, x, y, w, h, b) {`
+
+the label art: a name on the style's label colours, with a band and a rule, drawn into one cell
+
+### `function pushGeo(acc, geo, m, col, cell) {`
+
+push one geometry's triangles, placed by a matrix, into merged arrays with a colour (and the label's cell)
+
+### `const paints = new Map();`
+
+what they are made of. Every bottle that stands alone shares one lot: the pour keeps thirty of them
+
+### `export function createBottleSet(env, low, one) {`
+
+A set of bottles drawn as four meshes (glass, liquid, caps, labels), whatever how many there are.
+set(list) takes [{ style, name, color, red, level, x, y, z, yaw, s }] in world units and rebuilds.
+
+### `export function oneBottle(env) {`
+
+One bottle as its own group, for the pour view: the same glass, liquid, cap and label, with its own
+small label, so it can tip. Its base sits at y 0.
 
 ## `sound.js`
 
@@ -3556,6 +4600,46 @@ For the clipping, the plaque and its ribbon: -1 not won, 0 won tonight and never
 
 What hangs for an award has to be there at the first look, so it comes with the rules, wherever a pub comes in.
 
+### `import * as THREE from './three.min.js?v=1';`
+
+Run The Pub: WHAT HANGS FOR THE AWARDS. A clipping, a brass plaque, the blue ribbon on it, and THE NEVER-OUT, the lantern a nationally recognized drink brings home. Drawing only.
+
+### `const OUT = 0.8, TOP = 3.12;`
+
+the lantern hangs between the fifth and the sixth of the regulars' keepsakes, whatever length the bar is
+
+### `const FLAT = [(B) => {`
+
+THE CLIPPING AND THE PLAQUE, one mesh each, in the two places the keepsakes leave free at the kitchen end (`keepAt`). No name on them: a phone could not read it
+
+### `B.push(0, 0, 0, 0, 0, 0.035).sawn([[-0.35, -0.3], [-0.1, -0.285], [0.12, -0.3], [0.345, -0.29], [0.352, 0.05],`
+
+the page, cut out by hand and not quite straight: a name across the top, a headline you could read from the street, a picture of the drink, and small print
+
+### `const arch = (w, h, r, z0, z1, c, side) => B.sawn([[-w, -h], [w, -h], [w, h - r], [w * 0.8, h - r * 0.42], [w `
+
+an arched plate on a walnut board, four studs, and cut into it a cup and two lines. Painted brass: polished, a flat face up here only mirrors the dark
+
+### `const ring = (r, z0, z1, c, side) => B.sawn(Array.from({ length: 16 }, (_, k) => [Math.cos(k / 16 * TAU) * r, `
+
+THE RIBBON, on the plaque's bottom corner, clear of the cup: two tails with a notch cut in each, a pleated rosette over them, and a cream button
+
+### `for (const b of [M, G]) b.push(0, TOP - 1.1, OUT, 0, 0, 0, 1.22);`
+
+the lantern, twice as big as life so a phone sees it: a stepped foot, a gallery, six posts, a crown with its chimney, a ring
+
+### `const X = W(-0.2) + OUT, Z = Zof(y), at = (o, x, h, was) => { o.position.set(x, h, Z); o.userData.was = was; g`
+
+what it throws: a hot heart, a wide glow, and a pool on the wall. They join the room's own glows, one call for all of them
+
+### `sync(S, map, time, say, calm) {`
+
+asked every frame. `say` is the page's: 0 while a win tonight has not been shown yet, and a time to light from once it has. Answers true when something was built
+
+### `const up = S.lab ? hangs(S.lab, S.no) : [-1, -1, -1]; if (flatKey !== map.counter.y0) { flat.forEach(bin); fla`
+
+the flat ones: up for good, or tonight once the page has told of it. The ribbon is pinned to the plaque, so without one there is none
+
 ## `lab.js` (the short ones)
 
 What each line is for, word for word as it stood over it. The code says only `(WHY.md)` there.
@@ -3742,3 +4826,223 @@ every piece. `face` is 's' (the street front), 'e' or 'w'.
 
 OPEN HANGS IN THE WINDOW TO THE RIGHT OF THE DOOR (the owner, 2026-12-22: "Can we put the open sign in the window to
 the right of the door").
+
+## `lab.js`
+
+### `let T = null;`
+
+Run The Pub: ORIGINALS, the drinks a pub made up itself. Rules, one file, and both sides run it: the page and the server. Pure as the sim. It imports nothing.
+
+### `export function pointsOf(cfg, lab) { const P = {}; for (const d of lab && lab.d || []) { const n = POINTS(cfg,`
+
+the points each spirit, mix-in and flavor has, from the drinks that were judged. Nothing else is kept, so nothing can be made up
+
+### `export function nextOf(cfg, S, n = 3) {`
+
+THE CLOSEST THINGS TO OPEN: by a level, by a classic you could find tonight, or by the cocktail station
+
+### `export function techOf(h, ids, r) { if (!h) return 0; const own = howOf(ids.map(id => [id])); return h === own`
+
+THE RIGHT TECHNIQUE: 1 right, 0 no harm, -1 wrong. A drink from before there was one is neither
+
+### `export const canFollow = (cfg, lab, d) => !!cfg.originals.follow && !!d && !d.o && totalOf(d) >= cfg.originals`
+
+A NO. 2: the same spirit and flavor as one that scored, with something in it changed. One each, and never of a No. 2
+
+### `const BUTS = { sweet: 'Not too sweet.', strong: 'Not too strong.', long: 'Nothing tall.' };`
+
+BARTENDER'S CHOICE (rules 9, WHY.md): who comes in tonight and leaves it to you, on dice of their own. And the ones you made regulars of
+
+### `export const hangs = (lab, night) => [1, 2, 3].map(k => { const on = lab.d.filter(d => rungOf(d) >= k); return`
+
+WHAT HANGS IN THE ROOM: the clipping, the plaque and its ribbon. -1 not won, 0 won tonight, 1 won before
+
+### `export function awards(S, cfg, take) {`
+
+AWARDS NIGHT: your best of the season against four bars that are made up, on dice of their own
+
+## `dusk.js`
+
+### `import { minutesIn } from './sim.js?v=134';`
+
+Run The Pub: the hour of the night, as light.
+
+A night opens at golden hour at 6 PM and fades to full night as the clock runs. This file says how far along that is:
+`minuteOf` reads the sim's clock and `lightAt` turns a minute into the numbers the renderer lights the room with. The
+curve itself is `CONFIG.light`. Drawing only: it reads the night and changes nothing, and nothing in sim.js may read
+it. It has no three.js in it, so a test can hold the curve (`test/light.test.mjs`).
+
+### `export function minuteOf(S, cfg) {`
+
+minutes after opening. Before the sign flips it is 6 PM. Once the bar has closed there is no minute: it is night.
+
+### `export function lightAt(cfg, min) {`
+
+the light at a minute: every number eased from one stop of the curve to the next. Colours come back as [r, g, b].
+
+## `art2.js`
+
+### `import { ART, brush, lower } from './art.js?v=47';`
+
+Run The Pub: the bottom half of the painted sheet, for the pieces in `pieces2.js`. Made as `art.js` is, and painted when they
+arrive, so a pub with none of them never loads it. Every name, title and picture is made up.
+
+### `art('zfret', 84, 26, (b) => {`
+
+the front board: a frame, a fretwork scroll either side and an inlaid lyre. Grey, so the wood's colour comes through
+
+### `art('zhills', 56, 32, (b) => {`
+
+the picture over the mantel: the hills behind the town, a lane, and the pub at the end of it with its lamp lit
+
+### `art('zlane', 96, 24, (b) => {`
+
+half the lane, from its middle to its end. The bands are the board's own: one, two, three, and the hanger
+
+### `export const PINS = {`
+
+---------------------------------------------------------------- pinball: four tables that never were, one painter
+
+### `art('zfield_' + id, 34, 62, (b) => {`
+
+the field, its drain at the bottom: rollover lanes, ramps, arrows, targets, and the picture in the middle
+
+### `art('zspine', 8, 24, (b) => { b.all('#e4e4e4'); b.r(0, 0, 1, 24, '#ffffff'); b.r(7, 0, 1, 24, '#9a9a9a'); for `
+
+---------------------------------------------------------------- the bookshelf: spines in grey, and four games nobody else has
+
+### `art('zweave', 16, 12, (b) => { b.all('#7a7a7a'); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { con`
+
+---------------------------------------------------------------- the basket, the heater, the glass
+
+### `{`
+
+where each picture sits: the same packing as the first sheet, and the same white edge for what is not painted
+
+## `pieces2.js`
+
+### `import * as THREE from './three.min.js?v=1';`
+
+Run The Pub: twelve more pieces, each in several finishes (the owner, 2026-12-22: "I want all 12. I want to give players as
+much opportunity to customize their bar as we can"). Made as `pieces.js` is, into the room's own three batches, plus `L`, light
+lying on the floor. Loaded only when a pub has one or somebody opens the shop (`loadNew` in room.js).
+
+A FINISH IS A ROW OF NUMBERS. One model reads it, so a new finish is a line here and its name in `CONFIG.items`, never a new model.
+WHAT MOVES COSTS NO DRAW CALL. It is a run of corners in those meshes with a pose for the time (`moves`). Drawing only.
+
+### `export const NEW_PIECES = {`
+
+`h` is how tall it stands, for its shade. The rest of a piece is in `CONFIG.items`, and its finishes are named there.
+
+### `const both = (c, f) => { for (const k of 'BMGL') f(c[k]); };`
+
+`c` is what a model is handed: the four batches, the finish `s`, and the lists of what moves and what glows. A pose and a gain are
+handed the time and `I`, what is going on in the pub (`tick`): empty for a picture in the shop
+
+### `const moving = (c, pose, make) => c.moves.push({ runs: runs(c, make), pose });`
+
+what `make` draws is held by `pose(m, t)`, which sets `m`, a matrix in the piece's own metres, for a time in seconds
+
+### `function tiled(p, x0, x1, y0, y1, z, cell, w, h, col = 0xffffff) {`
+
+a face covered with a picture laid again and again, cut where it runs out. It faces out of the front.
+
+### `function quilted(p, x0, x1, y0, y1, nx, ny, deep, col, stud) {`
+
+DEEP BUTTONING: a cushion of diamonds, each swelling between four buttons. In the front's own plane, x0 to x1 and y0 to y1.
+
+### `const MAKE = {`
+
+---------------------------------------------------------------- the models. The front of each faces the street (z out), and it stands on its own middle
+
+### `const pane = (col, pts, up = 0) => { pts.up = up; return [col, pts]; };`
+
+THE GLASS DRAWINGS: [colour, corners], x to X and y to Y either side of the middle. `up` lays a pane over the ones before it
+
+### `const kept = new Map();`
+
+---------------------------------------------------------------- one piece, then a room of them
+
+### `export function piece(id, style, east) {`
+
+a piece in a finish, worked out once: its four batches at the middle of the floor, and what moves in it. On the east wall, which is
+cut away in play, it keeps the faces that look into the room (`facing`)
+
+### `export function addNew(all, map, items, cfg) {`
+
+The pieces here that stand in the pub, set down in the room's own batches (`all`: B, M, G). Gives back what is left to do once
+those are meshes: `floor`, a mesh of the light they lay on it, `bind` to say which meshes they went in, and `tick(time, hour, I)`,
+which moves what moves. `hour` is the light's own numbers (dusk.js). `map` null is a picture in the shop: the piece alone.
+
+### `for (const n of 'BMG') { const q = mesh[n] && mesh[n].userData.order; if (q) { went[n] = new Uint32Array(q.len`
+
+a mesh that casts a thin shadow has its triangles in another order (`thinShadow`): find where each moving corner went, and the
+few stretches of the mesh they lie in
+
+## `late.js`
+
+### `const got = new Map(), WAITS = [250, 1500, 1500, 1500];`
+
+Run The Pub: a script the page asks for once it is up. `late('./x.js?v=N')` gives the module, however many tries it takes.
+
+A BROWSER REMEMBERS A MODULE THAT FAILED TO LOAD. Asked for again by the same address, many never go back to the network: the first answer
+stands for as long as the page is open. So each new try goes by a new address (`&try=1`), which is the same file to the server. A module's own
+`import` lines cannot do that, so a late file gets another late file through here as well (`await late(...)` at its top), never with
+`import ... from`. What the page already has (sim.js, room.js) is imported as usual. `bar/test/start.test.mjs` holds both.
+
+It is asked for once: everyone who wants the same file gets the same module.
+
+### `const got = new Map(), WAITS = [250, 1500, 1500, 1500];`
+
+A dropped file is mostly a blip, so the first go again is almost at once. After that it gives the network time (ms)
+
+## The craft (rules 9)
+
+The owner approved one large update to the drinks a pub makes. It is one set of rules: `S.rules` 9 and `CONFIG.version` 55. The notes below say what each part is for and what was
+measured. `bar/test/craft.test.mjs` holds every rule, `bar/headless.mjs --craft random|careful|expert|none` plays them (`craftbot.js`).
+
+### What rules 2 to 8 had instead
+
+`was8` in `config.js` takes a row out with a null, so an older night never meets the new code. Anything new in `sim.js` or `lab.js` asks for its row, or for `S.rules > 8`.
+`old-nights.json` to `old-nights6.json` hold every one to the checksum.
+
+### What is open
+
+`openOf` is the one place that says it, for the page, the rules and the server. A thing opens three ways: with the cocktail station, by finding a classic, or by a level of something you
+already pour. The levels go round every classic, slower, so a pub that never finds one still opens everything. A test plays that player. `nextOf` is the few nearest, for a hint.
+
+### The free test mix
+
+One a night number, so a refresh cannot buy another. Nothing is bought and nothing is spent. It tells the word of the pair and finds a classic, and the notebook keeps it. Over 28 nights a
+player who reads the clues finds 12 of the classics, and one who guesses finds one or two.
+
+### The right technique
+
+Juice, cream and egg are shaken, spirits are stirred, gas is built. Right is a small lift and wrong a small dent, because the pairing is meant to be the big sum: about 6 points of 40 for a
+great one, 3 for a good one, nothing for a fine one and 6 down for an odd one.
+
+### Inspired, and the second drink
+
+A run of three to five ideas at once, seldom, once a night a drink. The chance goes by how good they are and by their job. The usual ideas were cut a little to pay for it (5, 2 and 14 for 6, 2
+and 16), so a crew's mean stayed where it was. The fx says `run` and not `n`: `n` is every fx's own number. With four hands or more there can be two in the works, and the ideas are split.
+
+### Careers
+
+A level is a little of every stat and a little on the wage. It was planned as 0.2 and 3%. At 0.15 and 6% a night's profit over nights 22 to 28 is 6% over
+the old game for a pub that makes nothing (1172 for 1102, 24 seeds) and 16% over for one that makes drinks (1273). The old game was measured with no drinks made. What somebody could do when they were hired is not paid for twice: only levels above the ones they came with count. Never more than two points on a stat.
+A pub moved into an account can have no more points than its nights could have given.
+
+### Bartender's choice
+
+Who comes, when and what they ask for are on dice of their own, so the night is the same night without them. If you do not pick, the crew do, or the nearest thing on the menu is poured. A
+drink from the book that is not on the menu can be poured for them, and it counts as sold.
+
+### A No. 2, and awards night
+
+A No. 2 is the same spirit and flavor with something in it changed, one each, and never of a No. 2. The awards are your best of the last 28 nights against four bars that are made up. They
+started so low that a drink of 30 won every time (60 of 60), so they score 25 and up to 9 more, and a point more every season up to four. Over 28 nights 7 pubs of 24 won theirs. Over 70 nights with an expert it was 11 of 18.
+
+### The next pub
+
+`functions/_bar/carry.js`. A new pub on an account with others starts with their drinks (the best 100, because a stored pub has 32,000 bytes), what they found and what they had opened. No
+counts, no awards. The first one it puts on its menu is free. Only a pub on night 1 that has filed nothing and claimed nothing is given it. Starting a pub over takes from the other pubs only.

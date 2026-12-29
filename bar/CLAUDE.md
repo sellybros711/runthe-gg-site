@@ -771,8 +771,10 @@ The owner approved the design on 2026-12-25 (drinks you create, in stages, cockt
 - `lab.js` IS RULES, one file for the page and the server, plugged into `sim.js` (`plugLab`), which lends it what it needs. It imports nothing. The server plugs it in as it starts.
 - A PUB WITH A `lab` NEVER BEGINS A NIGHT WITHOUT IT. The page waits (`needLab`) wherever a pub comes in, and for a kept night with a `create` in it. `cfgFor` throws if somebody forgets.
 - RULES. A night on 3 or below ignores `lab` and `layout.house` whole, and carries both through. 4 was a few days of the ground alone: one pours and nothing else. 5 is stage 1. A pub
-  with no `lab` plays the same night on all of them. 6 is stage 2, the ladder: what 4 and 5 had instead is `originals.before`, put back by `cfgFor`. The recipe book is 8. The next stage that changes a night takes 9.
-- THE COMMANDS are `create`, `advise`, `launch` (named again once, before the critics), `scrap`, and the menu's own `menu`, `mark`, `marks`, `star`. `dub` never takes one.
+  with no `lab` plays the same night on all of them. 6 is stage 2, the ladder: what 4 and 5 had instead is `originals.before`, put back by `cfgFor`. The recipe book is 8. THE CRAFT is 9 (2026-12-29, `craft.test.mjs`, WHY.md "The craft"). The next change to a night takes 10.
+- `openOf` IS THE ONLY PLACE THAT SAYS WHAT IS OPEN, by level, by classic or with the cocktail station. Nothing a pub needs waits on a classic: levels go round every one.
+- WHAT A HIRE DOES GOES THROUGH `statsOf` AND WHAT THEY COST THROUGH `payOf` (careers, `CONFIG.careers`). `claimable` caps levels, classics and careers by the nights a pub has.
+- THE COMMANDS are `testmix`, `promote`, `choice`, `create`, `advise`, `launch` (named again once, before the critics), `scrap`, and the menu's own `menu`, `mark`, `marks`, `star`. `dub` never takes one.
 - THE WORK HAS ITS OWN DICE (`S.lw`), from the pub, the night and the drink. A night with a project is the same night to the dollar. Only the call rate rolls the night's dice.
 - THREE NIGHTS, two small questions, and no answer is a fine answer. No idea is ever lost: what is left at last call lands then.
 - THE TABLES NEVER CHANGE AND ARE THE SAME IN EVERY PUB. An odd mix is said before money moves, and is a real choice (Taste down, Twist up). No dice decide a word.

@@ -1,10 +1,7 @@
-/* Run The Pub: the simulation.
- *
- * One state object on a fixed tick (CONFIG.tickHz), a command queue, and
- * nothing else. (WHY.md) */
+/* Run The Pub: the simulation. (WHY.md) */
 import { badName } from './names.js?v=1';
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=65';
+import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=66';
 
 /* WHAT PATRONS SAY. (WHY.md) */
 export const LINES = Object.freeze({
@@ -105,7 +102,7 @@ function settle(b, cfg) {
   if (!b.lived) { giveBoard(b, cfg); b.lived = 1; }
   b.cast = castOf(cfg, b.seed, Math.min(Object.keys(cfg.cast.list).length, cfg.cast.first + cfg.cast.perChapter * (Math.max(1, b.chap.n) - 1)), b.cast);
   const jobs = {}; for (const r in b.jobs || {}) if (cfg.hires[r] && (cfg.hires[r].jobs || []).includes(b.jobs[r])) jobs[r] = b.jobs[r]; b.jobs = jobs;
-  /* RULES 9, once: a pub that could make its own already keeps every part it could use, and the drinks on its rail */
+  /* RULES 9, once (WHY.md) */
   if (b.rules > 8 && !b.nine) { const had = b.built || {}; b.nine = 1; if (had.mixers || had.cocktails) b.all = 1; if (had.mixers) b.layout = { ...b.layout, menu: { mix0: 'rumcoke', mix1: 'vodsoda', ...(b.layout.menu || {}) } }; }
   if (b.rules > 8 && cfg.careers) b.career = careersOf(cfg, b); else delete b.career;
   b.door = Array.isArray(b.door) ? [0, 1, 2, 3, 4, 5, 6].filter(d => b.door.includes(d)) : cfg.doorman.days.slice();
@@ -409,7 +406,7 @@ const lvlAt = (cfg, n) => cfg.careers.at.filter(k => (n || 0) >= k).length;
 const topped = (cfg, C, j) => lvlAt(cfg, C.p[j]) >= cfg.careers.at.length;
 /* the jobs somebody can be on: any of the five to learn, and what their topped ones opened */
 export const jobsFor = (cfg, C) => Object.keys(cfg.careers.jobs).filter(j => !cfg.careers.jobs[j].from || cfg.careers.jobs[j].from.every(f => topped(cfg, C, f)));
-/* who starts where: by how good they are, and a level more for the training there was before this */
+/* who starts where (WHY.md) */
 function startCareer(cfg, crew, role, trained) { const st = crewStats(cfg, crew, role), v = Object.values(st), avg = v.reduce((a, b) => a + b, 0) / v.length, n = 1 + cfg.careers.start.filter(k => avg >= k).length + (trained ? 1 : 0), j = jobOf(cfg, role); return { j, p: { [j]: cfg.careers.at[n - 1] } }; }
 function careersOf(cfg, b) {
   const out = {}, J = cfg.careers.jobs; for (const role in b.hires || {}) if (cfg.hires[role] && b.hires[role]) {
@@ -419,13 +416,13 @@ function careersOf(cfg, b) {
   }
   return out;
 }
-/* everything there is to say about one of them: the job, its level, how far to the next, what they can switch to, and what it all adds */
+/* everything there is to say about one of them (WHY.md) */
 export function careerOf(S, cfg, role) {
   const C = S.career && S.career[role]; if (!C || !cfg.careers) return null;
-  const base = startCareer(cfg, S.crew, role, (S.hires && S.hires[role]) > 1), K = cfg.careers, D = K.jobs[C.j], have = C.p[C.j] || 0, level = lvlAt(cfg, have); let stat = D.stat || 0; for (const j in C.p) stat += (lvlAt(cfg, C.p[j]) - 1) * K.stat * (j === C.j ? 1 : 0.5);
+  const base = startCareer(cfg, S.crew, role, (S.hires && S.hires[role]) > 1), K = cfg.careers, D = K.jobs[C.j], have = C.p[C.j] || 0, level = lvlAt(cfg, have); let stat = D.stat || 0; for (const j in C.p) stat += Math.max(0, lvlAt(cfg, C.p[j]) - lvlAt(cfg, base.p[j] || 0)) * K.stat * (j === C.j ? 1 : 0.5);
   return { job: C.j, name: D.name, level, have, need: level < K.at.length ? K.at[level] : null, can: jobsFor(cfg, C).filter(j => j !== C.j), known: Object.keys(C.p).map(j => ({ job: j, level: lvlAt(cfg, C.p[j]) })), stat: Math.min(K.most, stat), raise: C.j === base.j || D.from ? Math.max(0, level - lvlAt(cfg, base.p[C.j])) * K.raise + (D.raise || 0) : 0, spark: (D.spark || 1) * (1 + (cfg.originals.burst ? cfg.originals.burst.level : 0) * (level - 1)), tips: D.tips || 1, both: D.both || 0 };
 }
-/* somebody's stats and wage tonight, with what their job adds. The same as they came with on the rules before */
+/* somebody's stats and wage tonight, with what their job adds. (WHY.md) */
 export function statsOf(S, cfg, role) { const st = crewStats(cfg, S.crew, role), c = careerOf(S, cfg, role); if (c) for (const k in st) st[k] = Math.max(st[k], Math.min(10, st[k] + c.stat)); return st; }
 export function payOf(S, cfg, role) { const c = careerOf(S, cfg, role), w = wageOf(cfg, S.crew, role); return c ? Math.round(w * (1 + c.raise)) : w; }
 /* the applicants an ad brings. (WHY.md) */
@@ -730,7 +727,7 @@ function refit(S, ctx) {
   const P = S.player; [P.x, P.y] = clampRoom(ctx.map, P.x, P.y);
   if (P.path.length) P.path = route(ctx.map, P.x, P.y, ...P.path[P.path.length - 1]);
 }
-/* THE SIGN GOES ROUND on a pub that was changed today: whoever was coming still comes, and only the difference is added or let go (WHY.md) */
+/* THE SIGN GOES ROUND on a pub that was changed today (WHY.md) */
 function reopen(S, ctx) {
   const cfg = ctx.cfg, P = S.player, was = Object.fromEntries(S.due), dice = { rng: mixSeed(S.seed, 86028121) }; let more = false;
   { const e = S.event && cfg.events[S.event], k = e && e.act && cfg.acts.who[e.act].kind; if (k && !actPlace(cfg, S.layout, k)) { S.bank += e.cost; S.event = null; castAct(S, cfg); fx(S, 'gigoff', P.x, P.y, 'No ' + cfg.items[cfg.acts.kinds[k].place].name.toLowerCase() + ' for ' + e.name + '. You got $' + e.cost + ' back.'); } }
@@ -1018,7 +1015,7 @@ function chooseWant(S, ctx, p) {
     for (let i = 0; i < ids.length; i++) { r -= w[i]; if (r < 0) return ids[i]; }
     return ids[ids.length - 1];
   };
-  /* they leave it to you: until you pick, it is the nearest thing on the menu. One you made a regular of has one of yours */
+  /* they leave it to you: until you pick, it is the nearest thing on the menu. (WHY.md) */
   if (p.ch && !p.ch.done) { const on = drinkFamilies(ctx).flatMap(f => f.drinks); if (!p.ch.reg) return p.ch.d || LAB.bestOf(S, ctx.cfg, p.ch, on); p.ch.done = 1; const mine = on.filter(d => ctx.cfg.drinks[d].own); if (mine.length) return mine.sort((a, b) => ctx.cfg.drinks[b].price - ctx.cfg.drinks[a].price)[0]; }
   if (S.no === 1 && S.rules > 8 && ctx.cfg.calm) { S.first = (S.first | 0) + 1; if (S.first <= ctx.cfg.calm.beers) return taps[0]; if (S.first === ctx.cfg.calm.beers + 1) return ctx.map.stations.mix0.drink; }
   const plates = platesOf(ctx.built);
@@ -2014,7 +2011,7 @@ function planFood(S, ctx, V) {
 const isTable = (ctx, p) => p.seat >= 0 && ctx.seats[p.seat].kind !== 'stool';
 export function covers(ctx, V, p) { if (V.job) return p.seat >= 0 && !(p.place >= 0) && !(p.spot >= 0) && (V.job === 'tables' ? isTable(ctx, p) : V.job === 'bar' && !isTable(ctx, p)); const w = ctx.cfg.hires[V.role].works; return p.seat >= 0 && (w === 'tables' ? isTable(ctx, p) : w === 'stools' ? !isTable(ctx, p) : false); }
 /* where a drink is poured: the line it is on tonight */
-/* the two lines at the rail for a drink that is not on the menu: there while somebody waits for it */
+/* the two lines at the rail for a drink that is not on the menu (WHY.md) */
 const SPARE = ['bc0', 'bc1'];
 function spareLines(S, ctx) { const st = ctx.map.stations; for (const l of SPARE) if (st[l] && S.player.at !== l && !S.patrons.some(p => p.state === 'want' && p.want === st[l].drink)) delete st[l]; }
 function stationFor(map, d) { if (d === 'water') return 'sink'; for (const id in map.stations) if (map.stations[id].drink === d) return id; return 'sink'; }
@@ -2512,7 +2509,7 @@ function apply(S, ctx, c) {
       letGo(P); P.at = to; P.fill = 0; P.x = map.stations[to].x; P.y = map.stations[to].y;
       return true;
     }
-    /* BARTENDER'S CHOICE: any finished drink in the book, on the menu or not. One that is not is made at the rail, on a line of its own till it is served */
+    /* BARTENDER'S CHOICE: any finished drink in the book, on the menu or not. (WHY.md) */
     case 'choice': {
       const p = patronById(S, a), id = String(b); if (!p || !asksNow(p) || p.state !== 'want' || p.round || LAB.pickNot(S, cfg, id) || S.staff.some(V => V.claimed.includes(p.id)) || P.parts.length || P.tray.some(c => c.d === p.want && p.ch.d)) return false;
       p.ch.d = p.want = id; p.taken = true; p.mine = S.tick; spareLines(S, ctx);
@@ -2747,7 +2744,7 @@ function apply(S, ctx, c) {
     }
     case 'fire': { if (!shop || !S.hires[a]) return false; delete S.hires[a]; delete S.crew[a]; if (S.career) delete S.career[a]; return true; }
     case 'expand': case 'style': case 'wear': case 'place': case 'hang': case 'stand': case 'restyle': case 'stow': case 'move': case 'remove': case 'rename': case 'petname': case 'level':
-      /* your look and the pub's name can also change on the home screen, before the night opens. (WHY.md) */
+      /* your look and the pub's name can also change on the home screen (WHY.md) */
       if (!shop && !((name === 'wear' || name === 'rename') && S.phase === 'open' && !S.iced)
         && !(name === 'wear' && ownsWear(S, cfg, a, b))) return false;   // what is yours already goes on at any hour. Only buying waits
       return decorate(S, ctx, name, a, b, v, w, extra);

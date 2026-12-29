@@ -1,6 +1,4 @@
-/* Run The Pub: every number the game plays.
- *
- * Nothing else in bar/ holds a tuning number. (WHY.md) */
+/* Run The Pub: every number the game plays. (WHY.md) */
 /* the four prices in the wardrobe shop (WHY.md) */
 const WEAR = { small: 40, good: 80, fine: 150, best: 250 };
 export const CONFIG = Object.freeze({
@@ -193,24 +191,23 @@ export const CONFIG = Object.freeze({
   originals: {
     cost: [60, 120, 200, 260, 300], nights: 3, ideas: [5, 2, 14], tasters: 3, menu: 4, menuBy: [1, 1, 2, 3, 4], hype: [16, 0.005, 0.1, 0.85],
     before: { menu: 1, fame: null },   // a night on rules 4 or 5
-    /* how much a price over the listed one puts off those who ask by name: 0 not at all, 1 as it does everyone else (WHY.md) */
+    /* how much a price over the listed one puts off those who ask by name (WHY.md) */
     priceCools: 1,
-    /* WORD GETS AROUND (WHY.md). A rung: [the critics' total, sold, poured perfect by you, nights poured, no critic under, named every so many nights] */
-    /* THE CRAFT (rules 9, WHY.md). `simple`: nights for a spirit and one mix-in. `from`: the first night you can make one. `hands`: how many for two at once */
+    /* WORD GETS AROUND. (WHY.md) */
+    /* THE CRAFT (rules 9. WHY.md) */
     simple: 2, from: 2, hands: 4, split: 0.75,
-    /* INSPIRED: the chance an idea is a run of them, by how good they are, and more for every job level. How many it is. Once a night a drink. And your perfect pours */
-    /* BARTENDER'S CHOICE (WHY.md). `two`: how often a night has a second. `tip`: times the drink's price for a fit. `book`: how often what they ask for is in your book.
-       `staffS`: how long the crew leave it to you. `hits` make a regular of them, who then comes every `every` nights and tips `regular` times more */
+    /* INSPIRED (WHY.md) */
+    /* BARTENDER'S CHOICE (WHY.md) */
     choice: { from: 3, two: 0.5, at: [0.1, 0.45], tip: 2, book: 0.8, but: 0.5, butFrom: 3, staffS: 20, patience: 1.5, hits: 3, every: 2, regular: 1.25,
       who: { nell: 'Nell Harker', banjo: 'Banjo Banks', ines: 'Ines Fontaine', walt: 'Walt Pickering', dolly: 'Dolly Sparks', hugo: 'Hugo Nightingale' } },
-    /* A NO. 2 (WHY.md): from what score a drink can have one, how much more it is asked for, and what beating the first is worth */
+    /* A NO. 2: from what score a drink can have one (WHY.md) */
     follow: { from: 26, call: 1.5, beat: 1 },
-    /* AWARDS NIGHT (WHY.md): every so many nights, against four bars that are made up. What they score: a floor, a bit more every season to a point, and a roll. `pay` of the night's takings for a win */
+    /* AWARDS NIGHT: every so many nights, against four bars that are made up. (WHY.md) */
     awards: { every: 28, from: 25, more: 1, most: 4, roll: 9, pay: 0.5, bars: ['The Crooked Lantern', 'Mother Magpie\'s', 'The Damp Fiddle', 'Sal\'s Second Try', 'The Brass Turnip', 'Old Nick\'s Porch', 'The Velvet Badger', 'Twelve Steps Down'] },
     /* A NEW PUB on an account with others: how many of their drinks it starts with, the best ones */
     carry: 100,
     burst: { base: 0.012, per: 0.006, level: 0.15, n: [3, 5] }, pours: 10,
-    /* what a pairing is worth to each critic, how much each level adds to the points, and the right or wrong technique [points, critic] */
+    /* what a pairing is worth to each critic (WHY.md) */
     pair: { great: 1.15, good: 0.5, fine: -0.15, odd: -1.45 }, tech: { good: [1.02, 0.4], bad: [0.92, -1] },
     levels: { at: [0, 1, 3, 6, 10], give: [[0, 1], [26, 2], [31, 3]], add: 0.015 },
     /* the odd pairings that are secretly brilliant: a spirit, a mix-in, and what it opens */
@@ -220,7 +217,7 @@ export const CONFIG = Object.freeze({
       stem: ['martini', 'coupe', 'wine'],   // with the cocktail station
       classics: { vodsoda: ['spirits:gin', 'mixins:tonic'], sour2: ['spirits:bourbon', 'mixins:bitters'], mule: ['spirits:rum'], whiskeyginger: ['mixins:gingerbeer'], gintonic: ['mixins:dryverm'], oldfash: ['spirits:rye'], rumcoke: ['mixins:triplesec'], daiquiri: ['spirits:tequila'],
         martini: ['mixins:sweetverm'], mojito: ['garnish:mint', 'flavors:garden'], manhattan: ['mixins:campari'], margarita: ['mixins:cranberry'], negroni: ['mixins:aperol', 'mixins:bubbly'], cosmo: ['mixins:coffee', 'mixins:espresso'], espresso: ['flavors:midnight'] },
-      /* [what, of which ingredient or flavor, at what level]. The way round every classic, slower (WHY.md) */
+      /* [what, of which ingredient or flavor, at what level]. (WHY.md) */
       levels: [['mixins:gingerale', 'whiskey', 2], ['garnish:orange', 'lemon', 2], ['techniques:stir', 'syrup', 2], ['glasses:mug', 'cola', 2], ['flavors:tropical', 'lime', 2], ['flavors:garden', 'lemon', 3], ['garnish:cinnamon', 'spiced', 3], ['techniques:muddle', 'sweet', 3], ['spirits:gin', 'vodka', 3], ['spirits:bourbon', 'whiskey', 3],
         ['mixins:tonic', 'soda', 3], ['spirits:rum', 'cola', 3], ['garnish:mint', 'lime', 3], ['mixins:bitters', 'whiskey', 4], ['mixins:triplesec', 'syrup', 3], ['garnish:salt', 'bright', 4], ['techniques:flame', 'spiced', 4], ['flavors:bitter', 'tonic', 2], ['flavors:smoky', 'bourbon', 2], ['flavors:midnight', 'cola', 4], ['mixins:gingerbeer', 'gingerale', 3],
         ['spirits:rye', 'bourbon', 3], ['mixins:dryverm', 'gin', 3], ['spirits:tequila', 'rum', 3], ['mixins:cranberry', 'vodka', 4], ['mixins:sweetverm', 'bitters', 3], ['mixins:campari', 'gin', 4], ['mixins:aperol', 'campari', 3], ['mixins:bubbly', 'soda', 4], ['mixins:coffee', 'midnight', 3], ['mixins:espresso', 'coffee', 3], ['garnish:coffee', 'coffee', 2]],
@@ -790,10 +787,9 @@ export const CONFIG = Object.freeze({
     bartender2: { name: 'Bartender', same: 'bartender', blurb: 'A second bartender for a long bar.', cost: 600, wage: 75, speed: 1.0, pourQ: 0.9, think: 0.3, works: 'stools', jobs: ['bar', 'tables', 'buss'], chapter: 3, unlock: { stools: 8 },
       stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
   },
-  /* CAREERS (rules 9, WHY.md). Points a shift, and more on a night there is a drink in the works. What each level adds to every stat, and to the wage.
-     `start`: how good somebody has to be to come in at level 2, and at 3. A better job asks for one topped job, a hidden one for two */
+  /* CAREERS (rules 9. WHY.md) */
   careers: {
-    at: [0, 4, 10, 17, 26], shift: 1, craft: 2, stat: 0.2, raise: 0.03, start: [6, 8], most: 2,
+    at: [0, 4, 10, 17, 26], shift: 1, craft: 2, stat: 0.15, raise: 0.06, start: [6, 8], most: 2,
     jobs: {
       server: { name: 'Server' }, bartender: { name: 'Bartender' }, security: { name: 'Door Host' }, cook: { name: 'Cook' }, barback: { name: 'Barback' },
       floorlead: { name: 'Floor Lead', from: ['server'], does: 'Better tips from the whole room.', stat: 0.4, raise: 0.08, tips: 1.04 },

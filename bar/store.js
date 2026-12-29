@@ -1,7 +1,7 @@
 /* Run The Pub: where a bar is kept.
  *
  * SIGNED IN, THE SERVER OWNS THE BAR. (WHY.md) */
-import { newBar, upgradeBar, giftPiece } from './sim.js?v=134';
+import { newBar, upgradeBar, giftPiece } from './sim.js?v=135';
 
 export const KEY = 'rtbar.v2', OLD_KEY = 'rtbar.v1', BACKUP_KEY = 'rtbar.prev';
 export const QUEUE_MAX = 150;
@@ -38,7 +38,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
     write();
     return mem;
   }
-  /* A BAR IS NEVER REPLACED WITHOUT A COPY (the owner, 2026-12-02: a refresh after signing in "started over"). (WHY.md) */
+  /* A BAR IS NEVER REPLACED WITHOUT A COPY (the owner, 2026-12-02 (WHY.md) */
   function backup(b) {
     if (!b || b.night <= 1) return;
     let prev = null; try { prev = clean(JSON.parse(get(BK))); } catch (e) { prev = null; }
@@ -63,14 +63,14 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
   }
   /* is a night in progress kept for this bar */
   function midFor(b) { let m = null; try { m = JSON.parse(get(MK)); } catch (e) { m = null; } return !!(m && m.night === b.night && m.seed === b.seed && Array.isArray(m.log) && m.tick > 0); }
-  /* THE NIGHT IN PROGRESS FROM THE ACCOUNT (the owner, 2026-12-13: a finished night follows you to another phone). (WHY.md) */
+  /* THE NIGHT IN PROGRESS FROM THE ACCOUNT (the owner, 2026-12-13 (WHY.md) */
   function takeMid(m, b) {
     if (!m || !b || m.night !== b.night || m.seed !== b.seed || !Array.isArray(m.log) || !(m.tick > 0)) return;
     let mine = null; try { mine = JSON.parse(get(MK)); } catch (e) { mine = null; }
     if (mine && mine.night === b.night && mine.seed === b.seed && mine.tick >= m.tick) return;
     try { if (ls) ls.setItem(MK, JSON.stringify({ night: m.night, seed: m.seed, v: m.v, tick: m.tick, log: m.log, sum: m.sum })); midCame = true; midSent = m.night + ':' + m.seed + ':' + m.tick; } catch (e) {}
   }
-  /* what the server says of the gifts. One that knows of fewer than this device does is an old answer, come late. */
+  /* what the server says of the gifts. (WHY.md) */
   function takeGift(g, b) {
     if (!g || !Array.isArray(g.pays) || !Array.isArray(g.items)) { gift = null; return; }
     const uid = read().uid, had = giftKept();
@@ -108,7 +108,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
         write(); continue;
       }
       if (r.status === 409 && r.body && r.body.bar) {
-        /* the account is somewhere else (another tab, another phone): its bar wins, and these nights are not its */
+        /* the account is somewhere else (another tab, another phone) (WHY.md) */
         backup(d.bar); d.queue = []; d.bar = clean(r.body.bar); write(); return 'server';
       }
       if (r.status === 401) return 'signedout';
@@ -124,19 +124,18 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
   return {
     slot,
     bar() { return read().bar; },
-    /* is anything kept for this slot on this device (a guest's slot 1 always has a pub; 2 and 3 only once made) */
+    /* is anything kept for this slot on this device (WHY.md) */
     has() { return !!get(K) || (!!OK && !!get(OK)); },
     /* the home screen's changes for the night not yet opened: [[name, ...args], ...] */
     pre() { let p = null; try { p = JSON.parse(get(PK)); } catch (e) { p = null; } const b = read().bar; return p && p.night === b.night && p.seed === b.seed && Array.isArray(p.cmds) ? p.cmds : []; },
     addPre(cmd) { const b = read().bar, cmds = this.pre().concat([cmd]); try { if (ls) ls.setItem(PK, JSON.stringify({ night: b.night, seed: b.seed, cmds })); } catch (e) {} },
-    /* THE NIGHT IN PROGRESS, so a refresh or a closed tab picks up where it was: the commands so far and the tick, for the
-       night this slot's bar is on. (WHY.md) */
+    /* THE NIGHT IN PROGRESS, so a refresh or a closed tab picks up where it was (WHY.md) */
     mid() { let m = null; try { m = JSON.parse(get(MK)); } catch (e) { m = null; } const b = read().bar; return m && m.night === b.night && m.seed === b.seed && Array.isArray(m.log) && m.tick > 0 ? m : null; },
     keepMid(tick, log, sum) { const b = read().bar; try { if (ls) ls.setItem(MK, JSON.stringify({ night: b.night, seed: b.seed, v: cfg.version, tick, log, sum })); } catch (e) {} },
     dropMid() { try { if (ls) ls.removeItem(MK); } catch (e) {} },
-    /* did the account just hand this device a night in progress (asked once: the page starts the night again on it) */
+    /* did the account just hand this device a night in progress (asked once (WHY.md) */
     midArrived() { const c = midCame; midCame = false; return c; },
-    /* SEND THE NIGHT IN PROGRESS TO THE ACCOUNT, at rest: the night card came up, or the tab was hidden. (WHY.md) */
+    /* SEND THE NIGHT IN PROGRESS TO THE ACCOUNT, at rest (WHY.md) */
     sendMid(leaving) {
       const d = read(), s = who(), m = this.mid();
       if (!s || d.uid !== s.userId || d.debug || !d.kept || d.queue.length || !m) return Promise.resolve('skip');
@@ -153,10 +152,9 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
       try { if (ls) for (const k of [K, BK, PK, MK, GK, OK]) if (k) ls.removeItem(k); } catch (e) {}
       mem = null; gift = giftMem = null; return true;
     },
-    /* the gifts, for the home: null when none are offered (a guest, no signal yet, a database without them). (WHY.md) */
+    /* the gifts, for the home (WHY.md) */
     gift() { const s = who(); return gift && s && gift.uid === s.userId ? { n: gift.n, ready: gift.ready || Date.now() >= gift.until, items: (giftKept() || { items: [] }).items } : null; },
-    /* what this pub is owed and has not had, as commands for the night: the gifts sent to it in order, then the pieces the
-       account has that this pub does not. `banked` and `owned` are the night's own. */
+    /* what this pub is owed and has not had, as commands for the night (WHY.md) */
     owed(banked, owned) {
       const d = read(), s = who(), g = giftKept();
       if (!g || !d.uid || g.uid !== d.uid || (s && s.userId !== d.uid) || d.conflict || d.debug) return [];
@@ -164,8 +162,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
       return pays.map(p => ['gift', p.n, p.cash, p.happy, p.item])
         .concat(g.items.filter(i => giftPiece(cfg, i) && !owned.includes('me:' + i) && !coming.includes(i)).map(i => ['gift', 0, 0, 0, i]));
     },
-    /* open today's. 'opened' it is in `owed` now, 'already' somebody opened it (another phone), 'moved' the pub is not the
-       account's any more, 'offline' nothing was opened that we know of: asking again is safe. */
+    /* open today's. (WHY.md) */
     openGift() {
       if (giftBusy) return giftBusy;
       giftBusy = (async () => {
@@ -197,7 +194,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
         const server = r.body, sb = clean(server.bar), never = !server.filed && sb.night === 1 && !server.claimed;
         if (d.uid === s.userId) {
           takeGift(server.gift, sb);
-          /* this account's own copy: send what is waiting, or take the server's, unless this device is further on */
+          /* this account's own copy (WHY.md) */
           if (d.queue.length && d.queue[0].no === sb.night) return drain(d);
           const c0 = askChoice(d, sb); if (c0) return c0;
           if (d.bar.night !== sb.night || d.bar.cash !== sb.cash) backup(d.bar);
@@ -208,8 +205,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
         if (never && d.kept && d.start && d.start.seed === sb.seed && d.start.night === 1 && (d.queue.length ? d.queue[0].no === 1 : d.bar.night === 1)) {
           write(); return d.queue.length ? drain(d) : 'saved';
         }
-        /* The account has a pub nobody ever played (a signed-in visit made it, from another seed), and this device is in
-           its own first night or has just played it. (WHY.md) */
+        /* The account has a pub nobody ever played (WHY.md) */
         if (never && !d.debug && d.kept && d.start && d.start.night === 1 && d.start.seed !== sb.seed && (d.queue.length ? d.queue[0].no === 1 : d.bar.night === 1) && (d.queue.length || midFor(d.bar))) {
           const z = await call('reset', { seed: d.start.seed });
           if (z && z.status === 200 && z.body && z.body.bar && z.body.bar.seed === d.start.seed) { write(); return d.queue.length ? drain(d) : 'saved'; }
@@ -227,7 +223,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
         return 'server';
       });
     },
-    /* an earlier bar this phone still holds that is further on than the one in play: the menu offers it back */
+    /* an earlier bar this phone still holds that is further on than the one in play (WHY.md) */
     older() { const d = read(), m = furthest(d); return m && m !== d.bar && m.night > d.bar.night ? brief(m) : null; },
     /* the player asked for it from the menu: the same question as at sign in */
     offerOlder() {
@@ -242,8 +238,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
       const d = read(), c = d.conflict;
       if (!c) return null;
       if (which === 'server') { backup(c.mineBar); d.bar = clean(c.serverBar); d.queue = []; d.kept = true; d.start = { seed: d.bar.seed, night: d.bar.night }; d.conflict = null; write(); return d.bar; }
-      /* keep this device's: signed in, the account's bar is replaced with it (the server checks it against the
-         game's limits); a guest just plays it here */
+      /* keep this device's (WHY.md) */
       if (!who() || !d.uid) { backup(d.bar); d.bar = clean(c.mineBar); d.queue = []; d.kept = false; d.conflict = null; write(); return d.bar; }
       const r = await call('replace', { bar: c.mineBar });
       if (!r || r.status !== 200 || !r.body || !r.body.bar) return null;

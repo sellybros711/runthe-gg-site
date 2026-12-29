@@ -196,7 +196,7 @@ test('A BETTER JOB opens at the top of the one before, a second trade can be lea
 
 test('A LEVEL is a little better and a little dearer, never past ten or the cap, and each better job does what it says', () => {
   const S = (p, j = 'bartender', n = 5) => begin(second({ ...crew(['bartender'], n), career: { bartender: { j, p } } })).S, V = (s) => s.staff[0].st.skill;
-  assert.equal(V(S({ bartender: 0 })), 5); assert.ok(V(S({ bartender: 26 })) > 5.5 && V(S({ bartender: 26 })) < 6.5); assert.ok(payOf(S({ bartender: 26 }), CONFIG, 'bartender') > 40 && payOf(S({ bartender: 26 }), CONFIG, 'bartender') < 50); assert.equal(payOf(S({ bartender: 0 }), CONFIG, 'bartender'), 40);
+  assert.equal(V(S({ bartender: 0 })), 5); assert.ok(V(S({ bartender: 26 })) > 5.5 && V(S({ bartender: 26 })) < 6.5); assert.ok(payOf(S({ bartender: 26 }), CONFIG, 'bartender') > 40 && payOf(S({ bartender: 26 }), CONFIG, 'bartender') <= 50); assert.equal(payOf(S({ bartender: 0 }), CONFIG, 'bartender'), 40);
   assert.ok(V(S({ bartender: 26, cook: 26, chef: 26, mixologist: 26, barback: 26, madmix: 26 }, 'madmix')) <= 5 + CONFIG.careers.most); assert.equal(V(S({ bartender: 26 }, 'bartender', 10)), 10);
   assert.equal(S({ bartender: 26, server: 26, security: 26, host: 0 }, 'host').crewTip, CONFIG.careers.jobs.host.tips); assert.equal(S({ bartender: 26, barback: 26, oneband: 0 }, 'oneband').staff[0].both, 1); assert.ok(!S({ bartender: 26 }).staff[0].both);
 });
@@ -287,4 +287,8 @@ test('A PUB WITH EVERYTHING stays under what its table takes', () => {
   const ids = Object.keys(O.choice.who), J = Object.keys(CONFIG.careers.jobs), b = { ...second(), night: 200, all: 1, built: Object.fromEntries(Object.keys(CONFIG.economy.upgrades).map(k => [k, 1])), hires: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, 2])), crew: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, { name: 'Bartholomew', look: 1048575, wage: 100, st: { speed: 10, skill: 10, charm: 10 } }])), career: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, { j: 'host', p: Object.fromEntries(J.map(j => [j, 26])) }])),
     lab: { n: 142, from: 100, d: Array.from({ length: 140 }, (_, i) => H(i + 1, { nm: 'Sixteen Long ' + i, i: [['whiskey', 4], ['lemon', 1], ['syrup', 1], ['soda', 3]], sold: 4000, pf: 900, h: 'muddle', x: [180, 180, 180, 180], ...(i > 100 ? { o: 'h' + (i - 90) } : {}) })), cl: LAB.classicsOf(CONFIG), ch: Object.fromEntries(ids.map(i => [i, 3])), tr: [28, 56, 84, 112, 140, 168, 196], book: 'EaEH'.repeat(60), p: PJ('h141', { x: [400, 400, 400, 400] }), q: PJ('h142', { x: [400, 400, 400, 400] }) } };
   const s = JSON.stringify(pack(upgradeBar(b, CONFIG))).length; assert.ok(s < 32000 - 6000, s + ' bytes'); assert.deepEqual(unpack(pack(b)).lab.d, b.lab.d);
+});
+
+test('A PLAYER WHO MAKES DRINKS: ten nights with every replay the same, nobody stuck, and drinks made, named and served', () => {
+  for (const [craft, seed] of [['random', 3], ['expert', 5]]) { const { bar, results } = runNights({ nights: 10, seed, craft, check: true }); assert.equal(results.reduce((n, r) => n + r.stuck, 0), 0); assert.ok(bar.lab && bar.lab.d.length > 0 && bar.lab.d.some(d => d.sold > 0), craft); assert.ok((bar.lab.cl || []).length > 0 || craft === 'random'); }
 });

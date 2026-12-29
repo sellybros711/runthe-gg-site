@@ -1,18 +1,16 @@
-/* Run The Pub: the furniture and the things on the walls, each built the way the real one is.
- *
- * The owner, 2026-12-22: "We need alot more detail and refined furniture and decorations". (WHY.md) */
-import { cellsOf } from './map.js?v=65';
-import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=56';
+/* Run The Pub (WHY.md) */
+import { cellsOf } from './map.js?v=66';
+import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=57';
 
 const TAU = Math.PI * 2, Q = Math.PI / 2, BR = 0xc99a4a, GD = 0xffc83d, STEEL = 0xc7ccd1;
 const OAK = 0x6b3f22, WALNUT = 0x5a3420, DARK = 0x3a2114, INK = 0x1c1512, IRON = 0x2c2a2c, CREAM = 0xf0e2c0;
 
-/* the level of the tables being drawn (`CONFIG.upgrade.pieces.tables`), set by whoever builds the decor */
+/* the level of the tables being drawn (`CONFIG.upgrade.pieces.tables`) (WHY.md) */
 let tableLv = 1;
 export const setTableLevel = (lv) => { const was = tableLv; tableLv = Math.max(1, lv | 0); return was; };
 
-/* ---------------------------------------------------------------- a chair, a table's foot, and what sits on a table */
-/* A LADDER BACK CHAIR: splayed legs, stretchers, a scooped seat, two slats and a top rail. It faces out of its front */
+/* a chair, a table's foot (WHY.md) */
+/* A LADDER BACK CHAIR (WHY.md) */
 function chair(p) {
   p.as(CROSS);
   for (const s of [-1, 1]) {
@@ -67,7 +65,7 @@ function squareTable(B, M, G, tl, tm) {
   for (const s of [-1, 1]) { B.bx(-0.45, 0.45, 0.655, 0.75, s * 0.45 - 0.016, s * 0.45 + 0.016, DARK, { r: 0 }); B.as(CROSS).bx(s * 0.45 - 0.016, s * 0.45 + 0.016, 0.655, 0.75, -0.45, 0.45, DARK, { r: 0 }).as(WOOD); }
   pedestal(B, M, tl, 0.75, tm, 1.15);
   if (tl >= 6) { const I = tl >= 10 ? M : B, c = tl >= 10 ? tm : 0xd09a58, w = tl >= 10 ? 0.03 : 0.024, q = 0.47; for (const s of [-1, 1]) { I.lay(-q, q, s * q - w / 2, s * q + w / 2, h + 0.003, c); I.lay(s * q - w / 2, s * q + w / 2, -q, q, h + 0.0034, c); } for (const x of [-1, 1]) for (const z of [-1, 1]) I.disc(x * q, h + 0.004, z * q, 0.05, tl >= 10 ? tm : 0x3a2014, null, 4); }
-  /* level 7 caps its corners in brass, over the collar on its post: the collar alone is under the top, out of sight */
+  /* level 7 caps its corners in brass, over the collar on its post (WHY.md) */
   if (tl >= 7) for (const x of [-1, 1]) for (const z of [-1, 1]) { const o = a + 0.034, i = a - 0.075; M.bx(...(x > 0 ? [i, o] : [-o, -i]), 0.705, h + 0.008, ...(z > 0 ? [i, o] : [-o, -i]), tm, { r: 0.012 }); }
   if (tl >= 9) { B.as(CLOTH); for (const [z0, z1] of [[-a, 0], [0, a]]) B.mat(-0.15, 0.15, z0, z1, h + 0.006, 'runner', 0x8a2430, true); for (const s of [-1, 1]) { B.push(0, 0, 0, 0, s > 0 ? 0 : Math.PI); B.pic(-0.15, 0.15, 0.7, h + 0.006, a + 0.004, 'runner', 0x8a2430); B.pic(-0.15, 0.15, 0.665, 0.7, a + 0.004, 'fringe'); B.pop(); } B.as(WOOD); }
   if (tl >= 2) coasters(B, h + (tl >= 9 ? 0.006 : 0.001), [[-0.38, 0.05], [0.38, -0.05], [0.05, 0.38], [-0.05, -0.38]]);
@@ -83,8 +81,7 @@ function roundTable(B, M, G, tl, tm, r, h, worn) {
 }
 
 /* ---------------------------------------------------------------- the seating */
-/* ONE BOOTH BENCH, facing out of its front: a toe kick, a boxed seat, two sprung cushions, a buttoned back under a
-   rolled top, and shaped ends. Its outside is panelled, because you see it from behind */
+/* ONE BOOTH BENCH, facing out of its front (WHY.md) */
 const VINYL = 0x9a2028, VINYL2 = 0xb02a32;
 function bench(p) {
   p.as(WOOD);
@@ -137,7 +134,7 @@ function picnic(B, M) {
 }
 
 /* ---------------------------------------------------------------- the big things on the floor */
-/* THE PALM: a glazed pot in its saucer, a ringed trunk that leans, and fronds of separate leaves. One has had it */
+/* THE PALM (WHY.md) */
 function palm(p) {
   p.as(PLAIN);
   p.lathe([[0.2, 0], [0.285, 0.02], [0.295, 0.045], [0.26, 0.04], [0.2, 0.035]], 14, 0x7a3a22);
@@ -150,7 +147,7 @@ function palm(p) {
   p.as(PLAIN);
   const G = [0x3f8f45, 0x2f7a3a, 0x4fa04e, 0x35803f], F = 9, N = 8;
   for (let i = 0; i < F; i++) {
-    /* the frond's own bow: up and out, then over. Down each side of it a comb of narrow leaves, longest in the middle */
+    /* the frond's own bow: up and out, then over. (WHY.md) */
     const dead = i === 7, a = i / F * TAU + 0.35, young = i % 3 === 0, len = young ? 0.42 : 0.6 + (i % 2) * 0.07, up = dead ? 0.14 : young ? 0.98 : 0.5 + (i % 3) * 0.12, drop = dead ? 0.88 : young ? 0.62 : 0.78, c = dead ? 0xa8843c : G[i % 4], d = dead ? 0x7a5c28 : 0x235c2e, ca = Math.cos(a), sa = Math.sin(a), S = [];
     for (let k = 0; k <= N; k++) { const t = k / N; S.push([top[0] + ca * len * t, top[1] + up * t - drop * t * t, top[2] + sa * len * t]); }
     for (let k = 1; k <= N; k++) {
@@ -160,7 +157,7 @@ function palm(p) {
   }
   p.as(WOOD);
 }
-/* THE ARCADE CABINET: painted sides with a lit edge, a shaded screen, a sloped panel with a stick and buttons, coin doors */
+/* THE ARCADE CABINET (WHY.md) */
 function arcade(B, M, G) {
   const S = [[-0.32, 0], [0.3, 0], [0.3, 0.74], [0.44, 0.83], [0.42, 0.93], [0.19, 1.04], [0.12, 1.5], [0.3, 1.6], [0.28, 1.84], [-0.32, 1.84]];
   B.as(PLAIN);
@@ -180,15 +177,14 @@ function arcade(B, M, G) {
   G.patch(-0.07, -0.045, 0.45, 0.47, 0.275, 0xff6a4a); G.patch(0.045, 0.07, 0.45, 0.47, 0.275, 0xff6a4a);
   B.as(WOOD);
 }
-/* THE POOL TABLE: turned legs, a deep apron, cushions cut at the pockets, leather pockets with nets, sights in the rail,
-   a rack of balls set for the break, the cue ball, a cue laid down and the chalk */
+/* THE POOL TABLE (WHY.md) */
 function pool(B, M) {
   const X = 1.25, Z = 0.75, rail = 0x5a2f18;
   for (const x of [-1.02, 1.02]) for (const z of [-0.56, 0.56]) B.push(x, 0, z).lathe([[0.06, 0], [0.072, 0.03], [0.045, 0.1], [0.085, 0.24], [0.06, 0.42], [0.1, 0.47], [0.1, 0.62]], 8, 0x4a2612).pop();
   B.bx(-1.18, 1.18, 0.58, 0.72, -0.68, 0.68, 0x3f2010, { r: 0.01 });
   B.bx(-1.3, 1.3, 0.7, 0.84, -0.8, 0.8, rail, { r: 0.02, off: 'top' });
   B.as(CLOTH).mat(-1.2, 1.2, -0.7, 0.7, 0.842, 'felt', 0x2c8a4c).as(WOOD);
-  /* the rails, and the green cushions inside them, each cut at the ends to let a ball into the pocket */
+  /* the rails (WHY.md) */
   for (const s of [-1, 1]) {
     B.bx(-X - 0.1, X + 0.1, 0.8, 0.9, s * 0.8 - 0.075, s * 0.8 + 0.075, rail, { r: 0.022, top: 0x7a4220 });
     B.as(CROSS).bx(s * 1.3 - 0.075, s * 1.3 + 0.075, 0.8, 0.9, -Z, Z, rail, { r: 0.022, top: 0x7a4220 }).as(WOOD);
@@ -213,7 +209,7 @@ function pool(B, M) {
   for (const [x, z] of [[0.45, 0.8], [-0.5, -0.8]]) { B.bx(x - 0.02, x + 0.02, 0.9, 0.935, z - 0.02, z + 0.02, 0x2f5fb8, { r: 0.005 }); }
   B.as(WOOD);
 }
-/* THE POPCORN CART: two spoked wheels, a striped tub, a lit glass case with its kettle, a scalloped canopy and a handle */
+/* THE POPCORN CART (WHY.md) */
 function popcorn(B, M, G) {
   B.as(PLAIN);
   for (const s of [-1, 1]) {
@@ -236,7 +232,7 @@ function popcorn(B, M, G) {
   for (const [x, f] of [[0.2, 1], [0.27, 0]]) B.push(x, 0.865, 0.24).lathe([[0.012, 0], [0.034, 0.1]], 7, 0xf4ead0).lathe(f ? [[0.03, 0.095], [0.036, 0.115], [0, 0.135]] : [[0.03, 0.09], [0, 0.085]], 6, f ? 0xffe9a0 : 0x8a7a5a).pop();
   B.as(WOOD);
 }
-/* THE FIRE PIT: a ring of dressed stone under a flat cap, an iron bowl, crossed logs on a bed of embers, and the flames */
+/* THE FIRE PIT (WHY.md) */
 function firepit(B, M, G) {
   const n = 12; B.as(STONE);
   for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU; B.push(0, 0, 0, 0, -a + Q); B.pic(-0.187, 0.187, 0, 0.27, 0.695, 'ashstone', i % 2 ? 0xc4b6a6 : 0xb0a498); B.pop(); }
@@ -251,15 +247,14 @@ function firepit(B, M, G) {
   /* split logs stacked against the stone, and a toasting fork */
   B.push(-0.86, 0, 0.5, 0, 0.9); for (const [y, z] of [[0.05, -0.1], [0.05, 0], [0.05, 0.1], [0.13, -0.05], [0.13, 0.05]]) { B.tube([[-0.2, y, z], [0.2, y, z]], 0.05, 0x6a4428, 6); B.push(0.201, y, z, 0, Q).push(0, 0, 0, Q).disc(0, 0, 0, 0.049, 0xffffff, 'bark', 6).pop().pop(); } B.pop();
 }
-/* THE STAGE: a planked riser with a lit lip, a rug, a mic on its stand, an amp with its knobs, a guitar on a rest, a
-   wedge, and a goalpost of truss holding the lights and the neon bar */
+/* THE STAGE (WHY.md) */
 function stage(B, M, G) {
   B.bx(-0.95, 0.95, 0, 0.3, -0.95, 0.95, 0x241610, { r: 0 });
   B.bx(-0.97, 0.97, 0.29, 0.35, -0.97, 0.97, 0x4a2a1a, { r: 0.018, top: 0xb07a4c, t: { top: 'deck' } });
   for (const t of [0, Q]) { B.push(0, 0, 0, 0, t); for (const k of [-1, 0, 1]) B.pic(k * 0.62 - 0.29, k * 0.62 + 0.29, 0.03, 0.27, 0.953, 'panel', 0x6a3c26); B.pop(); }
   for (const [a, b] of [[[-0.96, 0.96], [0.96, 0.96]], [[0.96, 0.96], [0.96, -0.96]]]) M.rod([a[0], 0.337, a[1] + 0.012], [b[0] + (a[0] === b[0] ? 0.012 : 0), 0.337, b[1]], 0.011, BR, 4);
   B.mat(-0.62, 0.62, -0.34, 0.66, 0.356, 'rug');
-  /* the mic: a weighted foot, a pole with its clutch, a boom and a grille you could eat an ice cream off */
+  /* the mic: a weighted foot (WHY.md) */
   B.as(PLAIN); M.push(0.02, 0.356, 0.42); M.lathe([[0.13, 0], [0.13, 0.012], [0.03, 0.035], [0.013, 0.05]], 14, 0x4a4e54); M.rod([0, 0.04, 0], [0, 0.95, 0], 0.011, STEEL, 6); M.lathe([[0.02, 0.55], [0.022, 0.62], [0.012, 0.64]], 8, 0x2a2c30); M.pop();
   B.push(0.02, 1.3, 0.42).rod([0, 0, 0], [0, 0.09, 0.09], 0.016, 0x18181a, 6).ball(0, 0.115, 0.115, 0.036, 0xa8b0b6, 8, 5).pop();
   B.tube([[0.03, 0.365, 0.42], [0.25, 0.362, 0.55], [0.5, 0.362, 0.3], [0.45, 0.362, -0.2], [0.62, 0.362, -0.5]], 0.009, 0x101012, 4);
@@ -281,7 +276,7 @@ function stage(B, M, G) {
   for (const [x, c] of [[-0.6, 0xffc060], [0, 0x7ad0ff], [0.6, 0xff7ab0]]) { B.push(x, 2.5, -0.84, 0.75).lathe([[0.062, -0.07], [0.075, 0.09], [0.05, 0.11], [0, 0.11]], 9, 0x18181a).pop(); G.push(x, 2.5, -0.84, 0.75).push(0, -0.068, 0, Math.PI).disc(0, 0, 0, 0.055, c, null, 9).pop().pop(); }
   B.as(WOOD);
 }
-/* THE MIRROR BALL: flat tiles, each its own tilt of the light, on a chain from a motor in the ceiling */
+/* THE MIRROR BALL (WHY.md) */
 function disco(B, M, G) {
   const n = 16, m = 11, R = 0.24, y0 = 2.5, T = [0xf4faff, 0xc8d4e0, 0xffffff, 0xdce6f0, 0xb8c4d4];
   for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) {
@@ -330,8 +325,7 @@ function floorPiece(B, M, G, it, c) {
   B.foot = false; for (const p of [B, M, G]) { p.go(); p.kind = WOOD; }
 }
 
-/* ---------------------------------------------------------------- on the walls
-   Each hangs at its spot: x runs right as you look at it, y is its height, z comes off the wall. */
+/* on the walls Each hangs at its spot (WHY.md) */
 /* a frame with a bevel, a mount and a nail with its wire showing over the top */
 function framed(B, M, y, w, h, col, { fw = 0.045, d = 0.05, wire = true, lip } = {}) {
   B.as(WOOD).mould(0, y, [[w, h, 0], [w, h, d * 0.8], [w - fw * 0.35, h - fw * 0.35, d], [w - fw * 0.8, h - fw * 0.8, d * 0.78], [w - fw, h - fw, d * 0.45]], col);
@@ -343,7 +337,7 @@ export function bulbString(B, G, pts, r, cols) {
   B.as(PLAIN).tube(pts, 0.007, 0x14181a, 3).as(WOOD);
   pts.forEach(([x, y, z], i) => { if (i === 0 && pts.skip) return; B.push(x, y - 0.035, z).lathe([[0.017, -0.012], [0.008, 0.035]], 5, 0x1c2224).pop(); G.push(x, y - 0.05, z).lathe([[0, -r * 2.1], [r * 0.9, -r * 1.1], [r * 0.35, 0]], 6, cols[i % cols.length]).pop(); });
 }
-/* where a piece hangs. Over a window it hangs off the frame: any closer to the wall and it would be behind the glass */
+/* where a piece hangs. (WHY.md) */
 export function wallSpot(map, it) { const pane = it.wall === 'e' && (map.patio ? [3.2, 12] : [5.5, 9.5]).some(y => Math.abs(y - it.at) < 1.35); return it.wall === 'b' ? [it.at, 14.18, 0] : [map.w + (pane ? 0.115 : 0.18), it.at, -Q]; }
 function bass(B, M) {
   B.as(WOOD).sawn([[-0.36, 1.72], [-0.33, 1.64], [-0.2, 1.58], [0, 1.56], [0.2, 1.58], [0.33, 1.64], [0.36, 1.72], [0.36, 1.92], [0.3, 1.99], [0.12, 2.02], [0, 2.05], [-0.12, 2.02], [-0.3, 1.99], [-0.36, 1.92]], 0, 0.035, 0x7a4526, { side: DARK });
@@ -389,7 +383,7 @@ function wallPiece(B, M, G, it) {
       B.as(PLAIN).push(0, 1.8, 0, Q); M.push(0, 1.8, 0, Q); B.lathe([[0.3, 0.02], [0.3, 0.075], [0.275, 0.085]], 20, 0x14110f); B.disc(0, 0.0855, 0, 0.277, 0xffffff, 'dart', 20); M.hoop(0, 0.087, 0, 0.2, 0.0035, 0xd8dee2, 20, 3); M.hoop(0, 0.087, 0, 0.125, 0.0035, 0xd8dee2, 16, 3); B.pop(); M.pop();
       for (const [x, y, c] of [[0.012, 1.812, 0xffd24a], [-0.07, 1.9, 0xe04a3a], [0.1, 1.7, 0x4a9ae0]]) { M.rod([x, y, 0.08], [x + 0.01, y + 0.03, 0.17], 0.01, 0xd8dee4, 5); B.push(x + 0.013, y + 0.04, 0.2, -0.25, 0, 0.5); for (const t of [0, Q]) B.push(0, 0, t ? 0.002 : 0, 0, 0, t).patch(-0.036, 0.036, -0.008, 0.008, 0, c).pop(); B.pop(); }
       B.rod([0.24, 1.385, 0.05], [0.3, 1.385, 0.05], 0.01, 0xffffff, 5);
-      /* THE THROW LINE, on the floor at a real one's distance: a rubber mat to stand on, and the line across it. (WHY.md) */
+      /* THE THROW LINE, on the floor at a real one's distance (WHY.md) */
       { const lay = (x, z0, z1, h, c) => B.quad([-x, h - 0.004, z1], [x, h - 0.004, z1], [x, h, z0], [-x, h, z0], c); B.as(PLAIN); lay(0.4, OCHE - 0.16, OCHE + 0.62, 0.02, 0x5a4838); lay(0.375, OCHE - 0.135, OCHE + 0.595, 0.026, 0x6e2f28); lay(0.375, OCHE - 0.045, OCHE + 0.045, 0.034, 0xf2e2b8); }
       break;
     }

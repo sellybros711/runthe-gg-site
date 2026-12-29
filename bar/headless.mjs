@@ -3,6 +3,7 @@
  *
  *   node bar/headless.mjs --nights 20            twenty nights in a row, print each
  *   node bar/headless.mjs --seed 7 --json
+ *   node bar/headless.mjs --craft random         who makes the drinks: random, careful (the usual), expert, or none
  *   node bar/headless.mjs --early                the shopping is done the next day, before the sign is flipped
  *
  * The player is the goal line bot (bot.js). Every night is replayed from its
@@ -13,16 +14,17 @@ import { MAP } from './map.js';
 import { newBar, goalOf, startNight, step, endNight, makeCtx, replay, plugLab, command } from './sim.js';
 import * as LAB from './lab.js';
 import { makeBot } from './bot.js';
+import { makeCrafter } from './craftbot.js';
 
 plugLab(LAB);
-export function runNights({ nights = 20, seed = 1, cfg = CONFIG, map = MAP, bar = null, pourAt = null, check = false, early = false, maxTicks = 40000 } = {}) {
+export function runNights({ nights = 20, seed = 1, cfg = CONFIG, map = MAP, bar = null, pourAt = null, check = false, early = false, craft = null, maxTicks = 40000 } = {}) {
   let b = bar || newBar(cfg, seed);
-  const out = [];
+  const out = [], crafter = craft && makeCrafter({ how: craft, seed });
   for (let i = 0; i < nights; i++) {
-    const ctx = makeCtx(b, cfg, map), S = startNight(b, cfg, map), bot = makeBot({ pourAt });
+    const ctx = makeCtx(b, cfg, map), S = startNight(b, cfg, map), bot = makeBot({ pourAt }), made = new Set();
     /* --early: nothing is bought after close. The same auto-player reads the same goal line before it opens, as if it was still after hours */
-    if (early) { const buyer = makeBot(), later = () => ({ ...S, phase: 'after', card: null }), shops = () => !/^(end|use|pick)$/.test(goalOf(later(), ctx).act); while (S.applicants) { bot(S, ctx); step(S, ctx); } for (let k = 0; k < 40 && shops(); k++) { buyer(later(), ctx); step(S, ctx); } }
-    while (!S.done && S.tick < maxTicks) { if (early && S.phase === 'after') { if (S.card && S.picked === null) command(S, 'pick', 0); command(S, 'end'); } else bot(S, ctx); step(S, ctx); }
+    if (early) { const buyer = makeBot(), later = () => ({ ...S, phase: 'after', card: null }), shops = () => !/^(end|use|pick)$/.test(goalOf(later(), ctx).act); while (S.applicants) { bot(S, ctx); step(S, ctx); } for (let k = 0; k < 40 && shops(); k++) { buyer(later(), ctx); step(S, ctx); } if (crafter) while (crafter(S, ctx, made)) step(S, ctx); }
+    while (!S.done && S.tick < maxTicks) { if (crafter && !early && S.phase === 'after' && (!S.card || S.picked !== null) && goalOf(S, ctx).act === 'end' && crafter(S, ctx, made)) { step(S, ctx); continue; } if (early && S.phase === 'after') { if (S.card && S.picked === null) command(S, 'pick', 0); command(S, 'end'); } else bot(S, ctx); step(S, ctx); }
     if (!S.done) throw new Error('night ' + S.no + ' never ended (phase ' + S.phase + ', ' + S.patrons.length + ' patrons in)');
     const end = endNight(S, ctx, b);
     if (check) {
@@ -37,7 +39,7 @@ export function runNights({ nights = 20, seed = 1, cfg = CONFIG, map = MAP, bar 
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/^.*[\\/]/, ''))) {
   const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
-  const { bar, results } = runNights({ nights: +arg('nights', 20), seed: +arg('seed', 1), pourAt: arg('pour', null) == null ? null : +arg('pour'), check: true, early: process.argv.includes('--early') });
+  const { bar, results } = runNights({ nights: +arg('nights', 20), seed: +arg('seed', 1), pourAt: arg('pour', null) == null ? null : +arg('pour'), check: true, early: process.argv.includes('--early'), craft: arg('craft', 'careful') === 'none' ? null : arg('craft', 'careful') });
   if (process.argv.includes('--json')) console.log(JSON.stringify({ bar, results }, null, 1));
   else {
     console.log('night guests served  take  tips  goal      safe  gaveup  over  turned  waste  stars  rep   bought        cash  stuck  min  ch ✓  card');

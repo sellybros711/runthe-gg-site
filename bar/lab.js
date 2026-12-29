@@ -1,4 +1,4 @@
-/* Run The Pub: ORIGINALS, the drinks a pub made up itself. Rules, one file, and both sides run it: the page and the server. Pure as the sim. It imports nothing. (WHY.md) */
+/* Run The Pub: ORIGINALS, the drinks a pub made up itself. (WHY.md) */
 
 /* (WHY.md) */
 let T = null;
@@ -142,7 +142,7 @@ export const costOf = (cfg, chapter) => { const C = cfg.originals.cost; return C
 /* WHAT IS OPEN, the one place that says (rules 9, WHY.md). `S` is a night or a stored pub */
 const KINDS = { spirits: Object.keys(SPIRITS), mixins: Object.keys(PARTNERS), flavors: WAY, glasses: GLASSES, garnish: Object.keys(GARNISH), techniques: TECHS };
 export const POINTS = (cfg, d) => { let n = 0; const t = totalOf(d); if (t) for (const g of cfg.originals.levels.give) if (t >= g[0]) n = g[1]; return n; };
-/* the points each spirit, mix-in and flavor has, from the drinks that were judged. Nothing else is kept, so nothing can be made up */
+/* the points each spirit (WHY.md) */
 export function pointsOf(cfg, lab) { const P = {}; for (const d of lab && lab.d || []) { const n = POINTS(cfg, d); if (n) for (const id of new Set([...idsOf(d), d.t])) P[id] = (P[id] || 0) + n; } return P; }
 export const levelAt = (cfg, n) => cfg.originals.levels.at.filter(k => (n || 0) >= k).length;
 export function openOf(cfg, S) {
@@ -164,7 +164,7 @@ const newly = (S, was, cfg, at) => { const out = opened(was, openOf(cfg, S)); fo
 export const classicsOf = (cfg) => Object.keys(cfg.originals.unlock ? cfg.originals.unlock.classics : {});
 const partsOf = (cfg, c) => cfg.drinks[c].recipe.map(r => r[0]), inHand = (o, ids) => ids.every(id => o.spirits.includes(id) || o.mixins.includes(id));
 export const mixable = (cfg, S) => { const o = openOf(cfg, S), cl = S.lab && S.lab.cl || []; return classicsOf(cfg).filter(c => !cl.includes(c) && inHand(o, partsOf(cfg, c))); };
-/* THE CLOSEST THINGS TO OPEN: by a level, by a classic you could find tonight, or by the cocktail station (WHY.md) */
+/* THE CLOSEST THINGS TO OPEN (WHY.md) */
 export function nextOf(cfg, S, n = 3) {
   const O = cfg.originals, U = O.unlock; if (!U) return [];
   const o = openOf(cfg, S), on = new Set(flat(o)), P = pointsOf(cfg, S.lab), seen = new Set(), out = [];
@@ -175,7 +175,7 @@ export function nextOf(cfg, S, n = 3) {
   if (!(S.built || {}).cocktails) for (const g of U.stem) put('glasses:' + g, { how: 'station', of: 'cocktails', have: 0, need: 1 });
   return out.slice(0, n);
 }
-/* THE RIGHT TECHNIQUE (WHY.md): 1 right, 0 no harm, -1 wrong. A drink from before there was one is neither */
+/* THE RIGHT TECHNIQUE: 1 right, 0 no harm, -1 wrong. (WHY.md) */
 export function techOf(h, ids, r) { if (!h) return 0; const own = howOf(ids.map(id => [id])); return h === own || h === 'muddle' && r === 'mint' || h === 'flame' && r === 'orange' ? 1 : h === 'build' && own === 'stir' ? 0 : -1; }
 /* the one it takes when nobody picks */
 export const plainTech = (cfg, S, ids) => { const h = howOf(ids.map(id => [id])); return openOf(cfg, S).techniques.includes(h) ? h : 'build'; };
@@ -199,7 +199,7 @@ export const costFor = (S, cfg) => (S.rules > 8 && !(S.lab && (S.lab.n > (S.lab.
 /* two at once needs enough hands */
 export const benches = (S, cfg) => (S.rules > 8 && T.handsOf(cfg, S.hires) >= cfg.originals.hands ? 2 : 1);
 /* (WHY.md) */
-/* A NO. 2 (WHY.md): the same spirit and flavor as one that scored, with something in it changed. One each, and never of a No. 2 */
+/* A NO. 2: the same spirit and flavor as one that scored (WHY.md) */
 export const canFollow = (cfg, lab, d) => !!cfg.originals.follow && !!d && !d.o && totalOf(d) >= cfg.originals.follow.from && ![...lab.d, lab.p, lab.q].some(o => o && o.o === d.id);
 export const followName = (cfg, nm) => { const top = cfg.prices.nameMax, end = ' No. 2'; let w = nm.split(' '); while (w.length > 1 && (w.join(' ') + end).length > top) w.pop(); return w.join(' ').slice(0, top - end.length).trim() + end; };
 export function whyNot(S, cfg, b, t, ids, g, r, a, h, of) {
@@ -299,7 +299,7 @@ export function begin(S, ctx, bar) {
   if (on.length) { const all = callsOf(cfg, on, S.no); if (all.length) S.call = all; }
   S.bc = undefined; if (nine && cfg.originals.choice && Object.keys(H).some(l => T.lineOpen(cfg, S.built, l))) choosers(S, cfg, L);
 }
-/* BARTENDER'S CHOICE (rules 9, WHY.md): who comes in tonight and leaves it to you, on dice of their own. And the ones you made regulars of */
+/* BARTENDER'S CHOICE (rules 9. WHY.md) */
 const BUTS = { sweet: 'Not too sweet.', strong: 'Not too strong.', long: 'Nothing tall.' };
 const butOk = (k, d) => { const ids = idsOf(d).slice(1); return !k || (k === 'sweet' ? !ids.some(id => PARTNERS[id][0] === 'sweet') : k === 'strong' ? isLong(ids) || d.z === -1 : !isLong(ids)); };
 function choosers(S, cfg, L) {
@@ -348,7 +348,7 @@ export function asked(S, cfg, kind, roll) { for (const C of [].concat(S.call)) {
 
 /* THE LADDER (WHY.md) */
 export const rungOf = (d) => (Number.isInteger(d.f) && d.f > 0 && d.f < 5 && totalOf(d) ? d.f : 0);
-/* WHAT HANGS IN THE ROOM: the clipping, the plaque and its ribbon. -1 not won, 0 won tonight, 1 won before (WHY.md) */
+/* WHAT HANGS IN THE ROOM (WHY.md) */
 export const hangs = (lab, night) => [1, 2, 3].map(k => { const on = lab.d.filter(d => rungOf(d) >= k); return on.length ? +on.some(d => rungOf(d) > k || d.fa !== night) : -1; });
 /* (WHY.md) */
 export function asksOf(cfg, lab, d, k) {
@@ -456,7 +456,7 @@ export function judge(cfg, lab, d, lc, mark) {
   if (one && totalOf(one)) { if (c.reduce((n, v) => n + v, 0) > totalOf(one)) { c[0] = Math.min(10, c[0] + O.follow.beat); y[0].push('beat'); } else y[0].push('short'); }
   return { c, y, st };
 }
-/* AWARDS NIGHT (WHY.md): your best of the season against four bars that are made up, on dice of their own */
+/* AWARDS NIGHT (WHY.md) */
 export function awards(S, cfg, take) {
   const A = cfg.originals.awards, L = S.lab, no = S.no / A.every, best = (L ? L.d : []).filter(d => totalOf(d) && d.at > S.no - A.every).sort((a, b) => totalOf(b) - totalOf(a) || (b.sold | 0) - (a.sold | 0))[0]; if (!best) return { none: 1 };
   const g = { rng: T.mixSeed(S.seed, 28001) }, names = A.bars.slice(), rivals = []; for (let i = 0; i < 4; i++) rivals.push({ name: names.splice(Math.floor(T.rngNext(g) * names.length), 1)[0], c: Math.min(38, A.from + Math.min(A.most, (no - 1) * A.more) + Math.floor(T.rngNext(g) * (A.roll + 1))) });
