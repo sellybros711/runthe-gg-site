@@ -49,3 +49,9 @@
 # deploy uploads the directory as assets. No route on this site lives under
 # /functions/, so this catches nothing else.
 /functions/* /404.html 404
+
+# Ring Chasers answers at /ringchasers (the owner's working name, 2026-12-29).
+# The game's files still live at /rafters/ while it is being built, so this is
+# an alias (302), like /basketball above. It is unlisted either way.
+/ringchasers /rafters/ 302
+/ringchasers/* /rafters/:splat 302
