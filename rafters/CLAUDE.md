@@ -61,6 +61,8 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
   game a man wears his home shirt. How far apart is far enough is `RULE`, in that file and nowhere else. Plain colors, no logos.
 - **What he wears is painted on him.** Every pixel of a man is asked where on his body it lies, and the cloth and the number are
   painted by that (`make` in `rig.js`). A new pose is a line in `POSE` and nothing else. Never lay a number on top of him.
+- **A shirt covers him.** The neck ends just under the collarbone on every cut: a V, a round neck and a wishbone differ by their trim,
+  never by depth. Straps are wide. From 1995 to 2014 a shirt hangs loose over the shorts, before and after it is tucked in (`ERAS`, `cloth`).
 - **A cut is ours.** `CUTS` in `kits.js` is our own set and a club's pick is seeded. Never copy a real shirt's design. A number
   always lies on the plain shirt (`cloth` and `NUM`, held by `tools/kits.mjs`).
 - **A man is drawn at the size he is shown** (`fineOf` for a stage, `real` in `ui.js` for a card), never stretched. `PPL.person` does
@@ -84,6 +86,7 @@ node tools/court-sheet.mjs <url> <out.png>   a picture of every shot, every set,
 node tools/film.mjs <out.webm> <seconds> court|playoff <url>   the last four minutes of a close night, or a game seven and a title
 node tools/kits.mjs            what every two clubs of every year wear against each other: far apart, clear of the floor, numbers that read. Prints the closest pair
 node tools/number.mjs <url>    the number turns, leans and narrows with the shirt in every pose, all eight ways round, and no trim runs into it
+node tools/shirt.mjs <url>     no bare chest on any cut in any time or pose, straps wide, and loose shirts that look loose beside today's
 node tools/play.js             a scripted run by touch, ten seasons into season 11
 node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it, and a night with every shot, set and whistle in it, and the name over the ball
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens

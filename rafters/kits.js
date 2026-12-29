@@ -25,32 +25,37 @@ const uni = (c, t, ...n) => ({ c, t, n: ink(c, ...n), s: c });
 /* THE CUT: what is sewn on, and how the times wore it. The set is ours and a club's pick from it is a seeded one, the same every time: no
    shirt here is a copy of a shirt.
      st  { id, d, o, a, len, loose, strap, sock, shoe }     d: one of CUTS. o: the number's outline. a: the color on his shoes.
-         len: how far down the thigh the shorts go (past 1 is past the knee). loose: how much cloth. strap: how wide the shirt is at the shoulder
-   A cut: neck and arm piping (how thick), v (a V neck), side and leg (what runs down the shirt and down the shorts), hem, waist, and yoke, pins, belt */
+         len: how far down the thigh the shorts go (past 1 is past the knee). loose: how much cloth, in the shirt and in the shorts.
+         strap: how far across the shoulder the shirt goes, of his whole half width. hole: how far up him the arm hole starts. tail: where the shirt ends: .1 tucked in, under 0 hanging over the shorts
+   A cut: neck and arm piping (how thick), v (a V neck) or w (a wishbone: round, with a tab under it), side and leg (what runs down the shirt and down the shorts), hem, waist, and yoke, pins, belt */
 const CUTS = {
-  plain: { neck: 1, arm: 1, hem: 1 }, stripe: { neck: 1, arm: 1, side: 'stripe', leg: 'stripe', waist: 1 }, double: { neck: 1, arm: 1, side: 'double', leg: 'double' }, panel: { neck: 1, side: 'panel', leg: 'panel' }, split: { neck: 1, arm: 1, side: 'split', leg: 'split', waist: 1 },
-  yoke: { yoke: 1, hem: 2, waist: 1 }, pins: { neck: 1, arm: 1, pins: 1, hem: 1, waist: 1 }, vee: { v: 1, neck: 2, arm: 2, hem: 2 }, belt: { neck: 1, arm: 1, belt: 1, leg: 'stripe', hem: 1 }, notch: { v: 1, neck: 1, arm: 1, side: 'panel', leg: 'notch', hem: 1 }, bold: { neck: 2, arm: 2, leg: 'panel', hem: 1, waist: 1 }, vline: { v: 1, neck: 1, side: 'stripe', leg: 'notch', waist: 1 }
+  plain: { neck: 1, arm: 1, hem: 1 }, stripe: { neck: 1, arm: 1, side: 'stripe', leg: 'stripe', waist: 1 }, double: { neck: 1, arm: 1, side: 'double', leg: 'double' }, panel: { neck: 1, side: 'panel', leg: 'panel' }, split: { w: 1, neck: 1, arm: 1, side: 'split', leg: 'split', waist: 1 },
+  yoke: { yoke: 1, hem: 2, waist: 1 }, pins: { neck: 1, arm: 1, pins: 1, hem: 1, waist: 1 }, vee: { v: 1, neck: 2, arm: 2, hem: 2 }, belt: { neck: 1, arm: 1, belt: 1, leg: 'stripe', hem: 1 }, notch: { v: 1, neck: 1, arm: 1, side: 'panel', leg: 'notch', hem: 1 }, bold: { w: 1, neck: 2, arm: 2, leg: 'panel', hem: 1, waist: 1 }, vline: { v: 1, neck: 1, side: 'stripe', leg: 'notch', waist: 1 }
 };
 const ERAS = [
-  { to: 1980, len: .5, loose: -.15, strap: .68, sock: 'tube', shoe: 'high', d: ['plain', 'stripe', 'double', 'belt', 'vee', 'bold'] },
-  { to: 1991, len: .6, loose: 0, strap: .7, sock: 'crew', shoe: 'high', d: ['stripe', 'double', 'panel', 'yoke', 'vee', 'bold', 'belt', 'plain'] },
-  { to: 1995, len: .82, loose: .4, strap: .75, sock: 'crew', shoe: 'high', d: ['panel', 'pins', 'yoke', 'double', 'split', 'vee', 'vline'] },
-  { to: 2009, len: 1.1, loose: .95, strap: .8, sock: 'crew', shoe: 'high', d: ['panel', 'pins', 'yoke', 'split', 'notch', 'vline', 'double', 'bold'] },
-  { to: 2015, len: 1.05, loose: .65, strap: .78, sock: 'low', shoe: 'mid', d: ['panel', 'split', 'notch', 'vline', 'bold', 'pins', 'plain'] },
-  { to: 9999, len: .9, loose: .15, strap: .72, sock: 'crew', shoe: 'low', d: ['plain', 'panel', 'notch', 'split', 'vee', 'belt', 'vline', 'stripe'] }];
+  { to: 1980, len: .5, loose: -.15, strap: .72, hole: .78, tail: .1, sock: 'tube', shoe: 'high', d: ['plain', 'stripe', 'double', 'belt', 'vee', 'bold'] },
+  { to: 1991, len: .6, loose: 0, strap: .74, hole: .78, tail: .1, sock: 'crew', shoe: 'high', d: ['stripe', 'double', 'panel', 'yoke', 'vee', 'bold', 'belt', 'plain'] },
+  { to: 1995, len: .82, loose: .4, strap: .78, hole: .78, tail: .1, sock: 'crew', shoe: 'high', d: ['panel', 'pins', 'yoke', 'double', 'split', 'vee', 'vline'] },
+  { to: 2009, len: 1.2, loose: 1, strap: .84, hole: .7, tail: -.09, sock: 'crew', shoe: 'high', d: ['panel', 'pins', 'yoke', 'split', 'notch', 'vline', 'double', 'bold'] },
+  { to: 2015, len: 1.12, loose: .95, strap: .82, hole: .72, tail: -.06, sock: 'low', shoe: 'mid', d: ['panel', 'split', 'notch', 'vline', 'bold', 'pins', 'plain'] },
+  { to: 9999, len: .88, loose: .1, strap: .76, hole: .78, tail: .1, sock: 'crew', shoe: 'low', d: ['plain', 'panel', 'notch', 'split', 'vee', 'belt', 'vline', 'stripe'] }];
 const eraAt = y => ERAS.findIndex(e => y < e.to), seed = s => { let h = 2166136261; for (const x of String(s)) h = Math.imul(h ^ x.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1540483477) >>> 0; return (h ^ h >>> 15) >>> 0; };
 /* the line round a number: the trim, or if the number is in the trim already, the club's other color, or the next thing that shows against it: on a light shirt a pale shade of the number itself */
 const edge = (u, other) => { const deep = hex(mix(rgb(u.c), [8, 6, 20], .62)), pale = hex(mix(rgb(u.c), rgb(u.n), .36)); return [u.t, other || u.t, ...(lab(u.c)[0] > 70 ? [pale] : [WHITE, deep]), INK].find(o => far(o, u.n) >= 32 && far(o, u.c) >= 12) || INK; };
-const cut = (u, e, d, other) => { const E = ERAS[e]; return { ...u, st: { id: d + e, d, o: edge(u, other), a: far(u.t, WHITE) > 30 ? u.t : far(u.n, WHITE) > 30 ? u.n : u.c, len: E.len, loose: E.loose, strap: E.strap, sock: E.sock, shoe: E.shoe } }; };
+const cut = (u, e, d, other) => { const E = ERAS[e]; return { ...u, st: { id: d + e, d, o: edge(u, other), a: far(u.t, WHITE) > 30 ? u.t : far(u.n, WHITE) > 30 ? u.n : u.c, len: E.len, loose: E.loose, strap: E.strap, hole: E.hole, tail: E.tail, sock: E.sock, shoe: E.shoe } }; };
 /* where a number may lie on a shirt: its middle and its height, chest and back. t runs from the hips (0) to the shoulders (1), tall is in court pixels, wide is the share of the chest it may fill */
-const NUM = { chest: { t: .51, tall: 7.4 }, back: { t: .54, tall: 8.6 }, wide: .66, from: .27, to: .81 };
-/* WHAT COLOR IS THE SHIRT HERE: 0 body, 1 trim, 2 his own skin, 3 shorts, 4 a pinstripe. x: across him, -1 to 1 at his sides. t: up him. lx: across in court pixels.
+const NUM = { chest: { t: .52, tall: 7.8 }, back: { t: .54, tall: 8.6 }, wide: .66, from: .27, to: .81 };
+/* how far down from the shoulders to the waist a neck may ever go, on any cut */
+const NECK = .2;
+/* WHAT COLOR IS THE SHIRT HERE: 0 body, 1 trim, 2 his own skin, 3 shorts, 4 a pinstripe, 5 the inside of a wide arm hole, cloth in the shade. x: across him, -1 to 1 at his sides. t: up him. lx: across in court pixels.
    rig.js paints with this and tools/kits.mjs holds it to the rule that a number always lies on the plain shirt */
 function cloth(st, x, t, lx, back) {
-  const c = st.c || CUTS[st.d] || CUTS.plain, a = Math.abs(x), w = Math.abs(lx); if (t < .1) return c.waist && t > .045 ? 1 : 3;
-  /* the neck, then the arm holes */
-  const nw = back ? 4 : 4.3; if (w < nw + 1.6) { const dip = back ? .045 : c.v ? .175 * (1 - w / nw) : .14 * (1 - w * w / nw / nw), e = .975 - dip - (w > nw ? (nw - w) * .02 : 0); if (t > e && w < nw) return 2; if (c.neck && t > e - .034 * c.neck - .016) return 1; }
-  if (t > .7) { const e = .98 - Math.min(1, (t - .7) / .17) * (.98 - st.strap - .04); if (a > e) return 2; if (c.arm && a > e - .062 * c.arm) return 1; }
+  const c = st.c || CUTS[st.d] || CUTS.plain, a = Math.abs(x), w = Math.abs(lx); if (t < (st.tail == null ? .1 : st.tail)) return c.waist && t > .045 ? 1 : 3;
+  if (st.tail < 0 && (c.hem || c.waist) && t < st.tail + .045) return 1;
+  /* THE NECK sits just under the collarbone on every cut. What tells a V from a round one is the shape of its trim, never how deep it goes: tools/number.mjs holds the depth (NECK) */
+  const nw = 3.5; if (w < nw + 1.1) { const u = Math.min(1, w / nw), dip = back ? .01 : c.v ? .03 * (1 - u) : .035 * (1 - u * u), e = (st.neck || 1.075) - dip - (w > nw ? (nw - w) * .02 : 0); if (t > e && w < nw) return 2; if (c.neck && t > e - .034 * c.neck - .016 - (back ? 0 : c.v ? .085 * (1 - u) : c.w && w < 1.3 ? .06 : 0)) return 1; }
+  /* THE ARM HOLES end at the armpit. A wide one hangs lower, and what shows in it there is more shirt */
+  const lo = st.hole || .78; if (t > lo) { const e = 1 - Math.min(1, (t - lo) / .1) * (1 - st.strap); if (a > e) return t < .8 ? 5 : 2; if (c.arm && a > e - .062 * c.arm) return 1; }
   if (c.yoke && t > .835 + a * .02) return 1; if (c.belt && t > .15 && t < .225) return 1;
   if (c.side && a > .8) { if (c.side === 'panel') return a > .835 ? 1 : 0; if (c.side === 'stripe') return a > .84 && a < .945 ? 1 : 0; if (c.side === 'double') return a > .815 && a < .865 || a > .925 && a < .975 ? 1 : 0; return a > .9 || a < .85 ? 1 : 0; }
   if (c.pins && !(a < NUM.wide + .04 && t > NUM.from && t < NUM.to) && ((w + 1.3) % 2.6) < .62) return 4; return 0;
@@ -135,6 +140,6 @@ function tonight(host, guest, year, neutral) {
 const crowd = (club, year) => { const k = of(club, year); return [k.main, k.away.c, k.alt.c].find(c => lab(c)[0] >= 30) || k.home.c; };
 /* somebody else's building: its lane, its seats and its boards. Only the town is written on it */
 const house = (code, city, year) => { const k = of(code, year); return { city, name: city, c: paint(k.main), t: [k.away.t, k.away.n, WHITE].find(t => contrast(t, paint(k.main)) > 1.8) || WHITE }; };
-const api = { of, tonight, crowd, house, floor, paint, far, gap, contrast, lab, apart, clear, RULE, WOOD, CLUB, OWN, SAFE, CUTS, ERAS, NUM, cloth, leg, cut, uni, main: (club, year) => of(club, year).main };
+const api = { of, tonight, crowd, house, floor, paint, far, gap, contrast, lab, apart, clear, RULE, NECK, WOOD, CLUB, OWN, SAFE, CUTS, ERAS, NUM, cloth, leg, cut, uni, main: (club, year) => of(club, year).main };
 root.KITS = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
