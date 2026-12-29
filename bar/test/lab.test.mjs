@@ -33,12 +33,12 @@ const db = (bar) => { const row = { bar: copy(bar), nights_filed: bar.night - 1,
 const file = (d, bar, S, v = CONFIG.version) => handle({ method: 'POST', sub: 'night', query: {}, body: { no: bar.night, v, checksum: S.result.checksum, log: copy(S.log) }, uid: 'u' }, d, CONFIG);
 
 test('a night played on rules 3 replays to the same checksum, take, cash and menu', () => {
-  assert.equal(CONFIG.rules, 5); assert.ok(OLD.length >= 4); assert.ok(OLD.some(o => o.bar.layout.board.star) && OLD.some(o => o.bar.layout.board.own) && OLD.some(o => o.bar.layout.menu));
+  assert.equal(CONFIG.rules, 6); assert.ok(OLD.length >= 4); assert.ok(OLD.some(o => o.bar.layout.board.star) && OLD.some(o => o.bar.layout.board.own) && OLD.some(o => o.bar.layout.menu));
   for (const o of OLD) {
     assert.equal(rulesIn(o.log, CONFIG), 3);
     const r = replay(copy(o.bar), copy(o.log), CONFIG); assert.ok(r, 'night ' + o.bar.night + ' would be refused');
     assert.equal(r.S.rules, 3); assert.equal(r.result.checksum, o.checksum, 'night ' + o.bar.night + ' came out different'); assert.equal(r.result.take, o.take);
-    const { bar } = endNight(r.S, r.ctx, upgradeBar(copy(o.bar), CONFIG)); assert.equal(bar.cash, o.cash); assert.deepEqual(bar.layout.board, o.board); assert.equal(bar.rules, 5, 'the next night is not on the new rules');
+    const { bar } = endNight(r.S, r.ctx, upgradeBar(copy(o.bar), CONFIG)); assert.equal(bar.cash, o.cash); assert.deepEqual(bar.layout.board, o.board); assert.equal(bar.rules, 6, 'the next night is not on the new rules');
     assert.ok(!('lab' in bar) && !('house' in bar.layout), 'a pub that never made a drink was given a lab');
   }
 });
@@ -51,9 +51,9 @@ test('a night left part way through on rules 3 comes back the same, and is finis
   }
 });
 
-test('WITH NO LAB NOTHING CHANGED: the same commands on rules 3, 4 and 5 are the same night to the last number', () => {
+test('WITH NO LAB NOTHING CHANGED: the same commands on rules 3, 4, 5 and 6 are the same night to the last number', () => {
   for (const o of OLD) {
-    for (const n of [4, 5]) {
+    for (const n of [4, 5, 6]) {
     const on = copy(o.log); on[0] = [0, 'rules', n]; const r = replay({ ...copy(o.bar), rules: n }, on, CONFIG);
     assert.equal(r.S.rules, n); assert.equal(r.result.checksum, o.checksum); assert.equal(r.ctx.cfg, CONFIG, 'a pub with no lab was given a copy of the numbers');
     const { bar } = endNight(r.S, r.ctx, upgradeBar({ ...copy(o.bar), rules: n }, CONFIG)); assert.equal(bar.cash, o.cash); assert.ok(!('lab' in bar));
@@ -90,10 +90,10 @@ test('every ingredient, glass, crowd and tag an Original can have is one the gam
 
 test('A NIGHT WITH ONE ON THE MENU is ordered, poured and paid for, and replays', () => {
   const orig = own(), a = play(orig), sold = (r) => r.S.used.lemon || 0;
-  let b = orig, n = 0; for (let i = 0; i < 5; i++) { const r = play(b); n += sold(r); b = r.bar; } assert.ok(n >= 5, 'five nights and hardly one was sold: ' + n); assert.equal(a.S.stuck, 0); assert.equal(a.S.rules, 5);
+  let b = orig, n = 0; for (let i = 0; i < 5; i++) { const r = play(b); n += sold(r); b = r.bar; } assert.ok(n >= 5, 'five nights and hardly one was sold: ' + n); assert.equal(a.S.stuck, 0); assert.equal(a.S.rules, 6);
   assert.ok(!a.S.used.dryverm, 'the drink under it was poured too');
   assert.equal(replay(copy(orig), copy(a.S.log), CONFIG).result.checksum, a.S.result.checksum);
-  assert.deepEqual({ ...a.bar.lab.d[0], sold: 0, pf: 0 }, { ...orig.lab.d[0], sold: 0, pf: 0 }); assert.deepEqual(a.bar.layout.house, { ck1: 'h1' }); assert.ok(!a.bar.coasters.includes('d:h1'));
+  assert.deepEqual({ ...a.bar.lab.d[0], sold: 0, pf: 0 }, { ...orig.lab.d[0], sold: 0, pf: 0, on: 1 }); assert.deepEqual(a.bar.layout.house, { ck1: 'h1' }); assert.ok(!a.bar.coasters.includes('d:h1'));
   runNights({ nights: 5, bar: own(), check: true });
 });
 
@@ -117,7 +117,7 @@ test('A NIGHT ON RULES 3 IGNORES ALL OF IT: the classic pours, and the lab is ca
   const three = { ...CONFIG, rules: 3 }, ctx = makeCtx({ ...plain, rules: 3 }, three), S = startNight({ ...plain, rules: 3 }, three), bot = makeBot(); while (!S.done) { bot(S, ctx); step(S, ctx); }
   assert.deepEqual(S.log[0], [0, 'rules', 3]);
   const r = replay(copy(bar), copy(S.log), CONFIG); assert.equal(r.result.checksum, S.result.checksum); assert.equal(r.ctx.map.stations.ck1.drink, 'martini'); assert.equal(r.ctx.cfg, CONFIG);
-  const f = await file(db(bar), bar, S, 49); assert.ok(f.json.match); assert.deepEqual(f.json.bar.lab, bar.lab); assert.deepEqual(f.json.bar.layout.house, bar.layout.house); assert.equal(f.json.bar.rules, 5);
+  const f = await file(db(bar), bar, S, 49); assert.ok(f.json.match); assert.deepEqual(f.json.bar.lab, bar.lab); assert.deepEqual(f.json.bar.layout.house, bar.layout.house); assert.equal(f.json.bar.rules, 6);
   /* and rules 1 */
   assert.equal(cfgFor(CONFIG, 1, bar).drinks.h1, undefined);
 });
@@ -139,7 +139,7 @@ test('A LAB IS MENDED, NEVER EMPTIED: a drink this page cannot read is kept and 
   const odd = [H('h2', { i: [['mezcal', 3], ['lime', 1]], b: 'mezcal' }), H('h3', { i: [['gin', 3], ['pineapple', 1]] }), H('h4', { t: 'cosmic' }), H('h5', { k: 'b' }), H('h6', { i: [['gin', 3], ['gin', 1]] }), H('h7', { i: [['gin', -1], ['lime', 1]] }), H('h8', { i: 'gin' }), H('h9', { g: 'boot' }), H('h10', { i: [['gin', 3], ['constructor', 1]] })];
   const bar = own([H('h1'), ...odd], { ck1: 'h3', ck0: 'h1', tap0: 'h1', zz: 'h1' }), up = upgradeBar(copy(bar), CONFIG); assert.deepEqual(up.lab, { ...bar.lab }); assert.deepEqual(up.layout.house, bar.layout.house);
   const ctx = makeCtx(up, CONFIG); assert.deepEqual(Object.keys(ctx.cfg.drinks).filter(d => /^h\d/.test(d)), ['h1']); assert.equal(ctx.map.stations.ck1.drink, 'martini'); assert.equal(ctx.map.stations.ck0.drink, 'h1'); assert.equal(ctx.map.stations.tap0.drink, 'lager');
-  { const n = play(up).bar.lab; assert.deepEqual(n.d.slice(1), up.lab.d.slice(1)); assert.deepEqual({ ...n.d[0], sold: 0, pf: 0 }, { ...up.lab.d[0], sold: 0, pf: 0 }); }
+  { const n = play(up).bar.lab; assert.deepEqual(n.d.slice(1), up.lab.d.slice(1)); assert.deepEqual({ ...n.d[0], sold: 0, pf: 0 }, { ...up.lab.d[0], sold: 0, pf: 0, on: 1 }); }
   /* a mess is no lab, and what is not a drink goes */
   for (const bad of [5, 'x', [], true]) { const b = upgradeBar({ ...pub(), lab: bad }, CONFIG); assert.ok(!('lab' in b)); assert.ok(startNight(b, CONFIG)); }
   { const b = pub(); b.layout.house = 'ck1'; assert.ok(!('house' in upgradeBar(b, CONFIG).layout)); }
@@ -147,11 +147,11 @@ test('A LAB IS MENDED, NEVER EMPTIED: a drink this page cannot read is kept and 
 });
 
 test('THE MENU COMMANDS take one: put on a line, priced, the special, and a classic clears it. It has a name already, so it is never the house drink', () => {
-  const bar = own([H('h1'), H('h2', { nm: 'First Light' })]), ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(); while (S.phase !== 'closed') { bot(S, ctx); step(S, ctx); } cmd(S, ctx, 'lockup'); if (S.card) cmd(S, ctx, 'pick', 0);
+  const bar = { ...own([H('h1'), H('h2', { nm: 'First Light' })]), chap: { n: 2, nights: 2, cheers: 3, season: 0 } }, ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(); while (S.phase !== 'closed') { bot(S, ctx); step(S, ctx); } cmd(S, ctx, 'lockup'); if (S.card) cmd(S, ctx, 'pick', 0);
   const L = S.layout; assert.deepEqual(markRange(ctx.cfg, 'h1'), [-4, 7]);
   assert.ok(did(S, ctx, 'mark', 'h1', 3)); assert.ok(!did(S, ctx, 'mark', 'h1', 8)); assert.ok(did(S, ctx, 'star', 'h1')); assert.ok(!did(S, ctx, 'dub', 'h1', 'Nope'));
   assert.ok(!did(S, ctx, 'menu', 'ck0', 'h1'), 'one drink on two lines'); assert.ok(!did(S, ctx, 'menu', 'tap0', 'h2'), 'a cocktail on a tap'); assert.ok(!did(S, ctx, 'menu', 'ck0', 'h9'));
-  assert.ok(!did(S, ctx, 'menu', 'ck0', 'h2'), 'two of your own on the menu at once'); assert.ok(did(S, ctx, 'menu', 'ck1', 'h2')); assert.deepEqual(L.house, { ck1: 'h2' }); assert.ok(did(S, ctx, 'menu', 'ck1', 'h1')); assert.ok(did(S, ctx, 'star', 'h1')); assert.ok(!Object.values(L.menu || {}).some(d => /^h\d/.test(d)), 'an Original went in layout.menu: an older page stops on it');
+  assert.ok(!did(S, ctx, 'menu', 'ck0', 'h2'), 'two of your own on the menu at once in Chapter 2'); assert.ok(did(S, ctx, 'menu', 'ck1', 'h2')); assert.deepEqual(L.house, { ck1: 'h2' }); assert.ok(did(S, ctx, 'menu', 'ck1', 'h1')); assert.ok(did(S, ctx, 'star', 'h1')); assert.ok(!Object.values(L.menu || {}).some(d => /^h\d/.test(d)), 'an Original went in layout.menu: an older page stops on it');
   assert.ok(did(S, ctx, 'menu', 'ck1', 'martini'), 'the classic under it is one tap away'); assert.ok(!('house' in L)); assert.equal(L.menu.ck1, 'martini'); assert.equal(L.board.star, null); assert.ok(did(S, ctx, 'menu', 'ck0', 'h1')); assert.ok(did(S, ctx, 'star', 'h1'));
   cmd(S, ctx, 'end'); const next = endNight(S, ctx, bar).bar, N = startNight(next, CONFIG), c2 = makeCtx(next, CONFIG); assert.equal(priceOf(N, c2.cfg, 'h1'), 17); assert.equal(next.layout.board.star, 'h1'); assert.equal(replay(bar, S.log, CONFIG).result.checksum, S.result.checksum);
   const r = play(next); assert.equal(replay(next, r.S.log, CONFIG).result.checksum, r.S.result.checksum);
@@ -217,7 +217,7 @@ test('THREE NIGHTS OF WORK, the two questions, a name, launch night and the four
   assert.deepEqual(bar.layout.house, { ck1: 'h1' }); assert.ok(!bar.lab.p); assert.equal(bar.lab.n, 1); assert.equal(bar.lab.d[0].nm, 'First Light'); assert.deepEqual(bar.lab.d[0].i, [['whiskey', 4], ['lime', 1], ['soda', 3]]); assert.equal(bar.lab.d[0].z, 1);
   assert.equal(makeCtx(bar, CONFIG).cfg.drinks.h1.price, 12);
   const L = await step_([]); assert.equal(L.S.result.lab.cards.c.length, 4); assert.ok(L.S.lc.cups.length > 0, 'nobody poured one on launch night'); assert.deepEqual(bar.lab.d[0].c, L.S.result.lab.cards.c); assert.equal(bar.lab.d[0].at, bar.night - 1); assert.ok(bar.lab.d[0].sold > 0);
-  const after = await step_([]); assert.ok(!after.S.result.lab, 'the critics came twice'); assert.equal(rulesIn(after.S.log, CONFIG), 5);
+  const after = await step_([]); assert.ok(!after.S.result.lab, 'the critics came twice'); assert.equal(rulesIn(after.S.log, CONFIG), 6);
 });
 
 test('a night with work in it comes back the same from every phase, and so does the evening it is named', () => {
@@ -259,10 +259,10 @@ test('THE NAME: asked of the same filter as the pub\'s, never one the game sells
   const long = go(pub({ lab: { n: 0, d: [], p: P({ n: 2 }) } }), [['launch', 'The Longest Name Ever Put On A Board', 'ck1']]); assert.ok(long.bar.lab.d[0].nm.length <= CONFIG.prices.nameMax); assert.ok(long.bar.lab.d[0].nm.length > 5);
 });
 
-test('ONE OF YOUR OWN ON THE MENU, whatever is asked and whatever was saved', () => {
-  assert.equal(CONFIG.originals.menu, 1);
-  const two = own([H('h1'), H('h2', { nm: 'Two' })], { ck0: 'h1', ck1: 'h2' }), ctx = makeCtx(two, CONFIG); assert.deepEqual([ctx.map.stations.ck0.drink, ctx.map.stations.ck1.drink], ['h1', 'martini']);
-  const r = go(pub({ lab: { n: 1, d: [H('h1')], p: P({ id: 'h2', n: 2 }) }, layout: { ...pub().layout, house: { ck0: 'h1' } } }), [['launch', 'Second', 'ck1'], ['launch', 'Second', 'ck0']]); assert.deepEqual(r.took, [false, true]); assert.deepEqual(r.bar.layout.house, { ck0: 'h2' }); assert.equal(r.bar.lab.d.length, 2);
+test('AS MANY OF YOUR OWN AS THE CHAPTER GIVES, whatever is asked and whatever was saved (fame.test.mjs has the four)', () => {
+  assert.equal(CONFIG.originals.menuBy[1], 1); const early = { n: 2, nights: 2, cheers: 3, season: 0 };
+  const two = own([H('h1'), H('h2', { nm: 'Two' })], { ck0: 'h1', ck1: 'h2' }), ctx = makeCtx(two, CONFIG); assert.deepEqual([ctx.map.stations.ck0.drink, ctx.map.stations.ck1.drink], ['h1', 'h2']); { const five = makeCtx({ ...two, rules: 5 }, { ...CONFIG, rules: 5 }); assert.deepEqual([five.map.stations.ck0.drink, five.map.stations.ck1.drink], ['h1', 'martini']); }
+  const r = go(pub({ chap: early, lab: { n: 1, d: [H('h1')], p: P({ id: 'h2', n: 2 }) }, layout: { ...pub().layout, house: { ck0: 'h1' } } }), [['launch', 'Second', 'ck1'], ['launch', 'Second', 'ck0']]); assert.deepEqual(r.took, [false, true]); assert.deepEqual(r.bar.layout.house, { ck0: 'h2' }); assert.equal(r.bar.lab.d.length, 2);
   /* the shelf holds so many: the one that scored least makes room */
   const full = Array.from({ length: LAB.KEEP }, (_, i) => H('h' + (i + 1), { nm: 'No ' + (i + 1), c: i === 5 ? [3, 3, 3, 3] : [7, 7, 7, 7] })), f = go(pub({ night: 200, lab: { n: LAB.KEEP, d: full, p: P({ id: 'h' + (LAB.KEEP + 1), n: 2 }) } }), [['launch', 'One More', 'ck1']]); assert.equal(f.bar.lab.d.length, LAB.KEEP); assert.ok(!f.bar.lab.d.some(d => d.id === 'h6')); assert.equal(f.bar.lab.d.at(-1).nm, 'One More');
 });
@@ -320,7 +320,7 @@ test('WHAT THE PAGE SAYS: names to start from that the filter takes, four critic
 test('A NIGHT ON RULES 4 (the few days between the ground and the drinks): one pours, and nothing is worked on, scored or asked for by name', () => {
   const bar = own([H('h1', { c: undefined, x: [50, 50, 50, 50] })]); bar.lab.p = P({ id: 'h2' }); const four = { ...CONFIG, rules: 4 }, ctx = makeCtx({ ...bar, rules: 4 }, four), S = startNight({ ...bar, rules: 4 }, four), bot = makeBot(); while (S.phase !== 'closed') { bot(S, ctx); step(S, ctx); } cmd(S, ctx, 'lockup'); if (S.card) cmd(S, ctx, 'pick', 0); assert.ok(!did(S, ctx, 'scrap')); cmd(S, ctx, 'end');
   assert.deepEqual(S.log[0], [0, 'rules', 4]); assert.ok(!S.lab && !S.lw && !S.lc && !S.call && !S.result.lab); const r = replay(copy(bar), copy(S.log), CONFIG); assert.equal(r.S.rules, 4); assert.equal(r.ctx.map.stations.ck1.drink, 'h1'); assert.equal(r.result.checksum, S.result.checksum);
-  const next = endNight(r.S, r.ctx, bar).bar; assert.deepEqual(next.lab, bar.lab); assert.equal(next.rules, 5);
+  const next = endNight(r.S, r.ctx, bar).bar; assert.deepEqual(next.lab, bar.lab); assert.equal(next.rules, 6);
 });
 
 test('lab.js is behind the loading screen for a pub that has one, so it stays small: with it the biggest pub still starts inside its limit', () => {

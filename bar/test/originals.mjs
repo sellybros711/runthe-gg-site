@@ -6,7 +6,9 @@
  *   it is worked on for a night, and the crew's question waits with a dot on the Menu tab
  *   a name the filter refuses says so and is not sent. A good one goes on the menu, on one line, and the menu never offers to rename it
  *   what was designed is what is poured, garnish and all, and no shader is made on the way into that either
- *   launch night: four cards that turn one at a time, readable all along, and the draw calls stay under the late pub's */
+ *   launch night: four cards that turn one at a time, readable all along, and the draw calls stay under the late pub's
+ *   WORD GETS AROUND: the same drink climbs all four rungs (every one on a phone held upright, the last at the other sizes). Each has its card, its place on the page and on the menu.
+ *   The lantern is not in the room before its card has been read, then it hangs there lit, that night, the next, and the moment the loading screen goes on a fresh load */
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,7 +50,7 @@ export async function originals({ browser, base, ok, notes }, only) {
     await page_(); await fair('.og', 'the question'); await tap('[data-advise="1:push"]'); ok(await until(() => window.__bar.state().lab.p.d[0] === 'push'), name + ': the answer was not taken');
 
     /* ---- the name */
-    await page.evaluate((b) => window.__bar.load(b), { ...PUB, lab: { n: 0, d: [], p: { ...WORK, n: 2, x: [70, 30, 60, 30] } } }); await until(() => window.__bar.state().phase === 'open'); await close(); await lock(); await page_(); ok(await until(() => !!document.getElementById('ogName')), name + ': a drink that is done has no place for a name'); await fair('.og', 'the name');
+    await page.evaluate((b) => window.__bar.load(b), { ...PUB, lab: { n: 0, d: [], p: { ...WORK, n: 2, x: [900, 900, 900, 900] } } }); await until(() => window.__bar.state().phase === 'open'); await close(); await lock(); await page_(); ok(await until(() => !!document.getElementById('ogName')), name + ': a drink that is done has no place for a name'); await fair('.og', 'the name');
     await page.fill('#ogName', 'shit'); await tap('[data-launch]'); ok(await page.evaluate(() => !document.querySelector('.og .no').hidden && window.__bar.state().lab.d.length === 0 && !window.__bar.state().queue.length), name + ': a name we will not put up was not refused');
     await page.fill('#ogName', 'Low Embers'); await tap('[data-launch]'); ok(await until(() => (window.__bar.state().lab.d[0] || {}).nm === 'Low Embers' && Object.keys(window.__bar.state().layout.house || {}).length === 1), name + ': it did not go on the menu');
     await tap('#decoSub [data-tab="menu"]'); ok(await until(() => !!document.querySelector('[data-sec="ours"] [data-d="h1"]')), name + ': the menu does not list it under Ours'); ok(await page.evaluate(() => document.querySelectorAll('[data-d="h1"]').length) === 1, name + ': the menu lists it twice'); await tap('[data-sec="ours"] [data-d="h1"] .mL'); ok(await until(() => !!document.querySelector('[data-d="h1"] [data-star]')), name + ': it does not open'); ok(await page.evaluate(() => !document.querySelector('[data-d="h1"] [data-sub="name"]')), name + ': the menu offers to rename it, and the rules refuse'); await fair('[data-sec="ours"]', 'its line');
@@ -63,7 +65,32 @@ export async function originals({ browser, base, ok, notes }, only) {
     await close(); ok(await until(() => document.querySelectorAll('#resCards .four button').length === 4), name + ': the critics sent no cards'); const early = await page.evaluate(() => [...document.querySelectorAll('#resCards .four button')].map(b => b.getAttribute('aria-label'))); ok(early.length === 4 && early.every(t => /of 10\. \S/.test(t)), name + ': a card cannot be read before it turns');
     ok(await until(() => document.querySelectorAll('#resCards .up').length === 4, null, 40000), name + ': the cards never turned'); await page.evaluate(() => document.getElementById('resCards').scrollIntoView()); await fair('#resCards', 'the cards'); await tap('#resCards .four button'); ok(await page.evaluate(() => !document.querySelector('#resCards .y').hidden), name + ': a card does not say why');
     const T = await page.evaluate(() => ({ c: window.__bar.state().result.lab.cards.c, sum: document.querySelector('#resCards .sum').textContent, calls: window.__bar.info().calls })), total = T.c.reduce((a, b) => a + b); ok(T.sum.startsWith(total + ' of 40.'), name + ': the sum on the card is not the sum of the cards'); ok(T.calls < 130, name + ': ' + T.calls + ' draw calls');
-    notes.push(name + ': ' + total + ' of 40, ' + T.calls + ' draw calls'); await context.close();
+    notes.push(name + ': ' + total + ' of 40, ' + T.calls + ' draw calls');
+
+    /* ---- word gets around: the drink that was just made, up the ladder. Its sales are given to it. The climbing, the cards and the lantern are the game's own */
+    const F = CONFIG.originals.fame, lamp = () => page.evaluate(() => { const l = window.__bar.lamp(); return !!l && l.hung() ? l.lit() : -1; }), next = async () => { await page.evaluate(() => window.__bar.state().queue.push(['end'])); await until(() => window.__bar.state().phase === 'open'); };
+    ok(total >= F.rungs[3][0], name + ': a drink with every point there is scored only ' + total); await lock(); await next();
+    for (let k = vp.viewport.width === 390 ? 1 : 4; k <= 4; k++) {
+      const [, sold, pf, on] = F.rungs[k - 1], night = k < 3 ? 15 + k : 28, was = await page.evaluate(() => window.__bar.bar());
+      const rest = ['rum', 'rye', 'gin'].map((b, i) => ({ id: 'h' + (i + 2), nm: ['Loud Shirt', 'Wool Coat', 'Back Gate'][i], k: 'c', b, t: ['tropical', 'spiced', 'garden'][i], i: [[b, 3], [['lime', 'gingerale', 'tonic'][i], [1, 3, 3][i]]], g: i ? 'tall' : 'coupe', r: 'orange', a: 'taste', w: 1, x: [90, 90, 90, 90], c: [6, 6, 6, 6], at: 12, sold: 20 + i, pf: 0, ...(i ? { l: 'rail' } : {}) })), line = Object.keys(was.layout.house)[0], four = { ...was.layout, house: { [line]: 'h1', [line === 'ck0' ? 'ck1' : 'ck0']: 'h2', mix0: 'h3', mix1: 'h4' } };
+      await page.evaluate((b) => window.__bar.load(b), { ...was, night, chap: { ...was.chap, n: 5 }, layout: four, lab: { n: 4, d: [{ ...was.lab.d[0], ...(k > 1 ? { f: k - 1, fa: 9 } : {}), sold, pf, on: on - 1 }, ...rest] } });
+      await until(() => window.__bar.state().phase === 'open'); ok(await lamp() === -1, name + ': the lantern hangs there before it is won'); await close();
+      ok(await until((k) => { const w = document.querySelector('#resCards .wg'); return !!w && +w.dataset.rung === k; }, k, 20000), name + ': rung ' + k + ' has no card: ' + JSON.stringify(await page.evaluate(() => window.__bar.state().result.lab))); await fair('#resCards', 'the card for rung ' + k);
+      ok(await page.evaluate(() => { const r = document.querySelector('#resCards .wg').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && /Low Embers/.test(document.querySelector('#resCards .wg b').textContent); }), name + ': the card for rung ' + k + ' does not fit, or does not say the drink'); if (k === 4) ok(await lamp() === -1, name + ': the lantern is up behind the card that tells of it');
+      const n2 = await made(); await lock();
+      if (k === 4) {
+        ok(await until(() => { const l = window.__bar.lamp(); return !!l && l.hung() && l.lit() > 0.95; }, null, 60000), name + ': the lantern never lit'); ok(await page.evaluate(() => window.__bar.info().calls) < 130, name + ': too many draw calls with the lantern'); ok(await made() === n2, name + ': the lantern made a shader');
+        const at = await page.evaluate(() => { const s = window.__bar.project(...window.__bar.lamp().at()); return [s.x / innerWidth, s.y / innerHeight]; }); ok(at[0] > 0.02 && at[0] < 0.98 && at[1] > 0.08 && at[1] < 0.9, name + ': the lantern is off the screen: ' + at.map(v => v.toFixed(2)));
+      }
+      await page_(); ok(await until((k) => document.querySelectorAll('[data-own="h1"] .rungs i.got').length === k, k), name + ': the page does not show rung ' + k); await fair('.og', 'the page on rung ' + k); if (k < 4) ok(await page.evaluate((t) => document.querySelector('[data-own="h1"] .want').textContent.includes(t), F.rungs[k][1] + ' sold'), name + ': the page does not say what rung ' + (k + 1) + ' needs');
+      await tap('#decoSub [data-tab="menu"]'); ok(await until((k) => { const r = document.querySelector('[data-sec="ours"] [data-d="h1"]'); return !!r && !!r.querySelector('.mMed') && document.querySelectorAll('[data-sec="ours"] .mIt:not(.mft)').length === 4; }, k), name + ': the menu does not show four, and the medal on the one that climbed'); await fair('[data-sec="ours"]', 'four on the menu'); await next();
+    }
+    await until(() => window.__bar.state().phase === 'open'); ok(await lamp() === 1 || await until(() => { const l = window.__bar.lamp(); return !!l && l.hung() && l.lit() > 0.9; }, null, 5000), name + ': the lantern went out overnight');
+    /* a fresh load: it is there the first moment the room can be seen */
+    const won = await page.evaluate(() => window.__bar.bar()); await page.evaluate((b) => localStorage.setItem('rtbar.v2', JSON.stringify({ bar: b, queue: [], uid: null, start: { seed: b.seed, night: b.night }, kept: true })), won);
+    await page.addInitScript(() => { let was = false; const look = () => { const on = !!document.getElementById('loading'); if (was && !on) { const l = window.__bar && window.__bar.lamp(); window.__first = !!l && l.hung() ? l.lit() : -1; eye.disconnect(); } was = was || on; }, eye = new MutationObserver(look); eye.observe(document, { childList: true, subtree: true }); });
+    await page.goto(base + '?noopening', { waitUntil: 'load' }); await until(() => window.__first !== undefined, null, 300000); ok(await page.evaluate(() => window.__first) === 1, name + ': the lantern was not there lit when the loading screen went: ' + await page.evaluate(() => window.__first));
+    await context.close();
   }
 }
 
