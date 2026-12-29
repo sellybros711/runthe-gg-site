@@ -44,22 +44,26 @@
   const SECS={ full:{idle:5.2,back:.74,down:.25,thru:1.02}, pitch:{idle:5.2,back:.66,down:.23,thru:.84}, bunker:{idle:5.2,back:.70,down:.24,thru:.90}, chip:{idle:5,back:.56,down:.23,thru:.70}, putt:{idle:4.8,back:.62,down:.27,thru:.80}, tap:{idle:4.8,back:.54,down:.25,thru:.74} };
   // how many frames each part is: one for every frame of the screen from the takeaway to the finish
   const COUNT={}; for(const m in SECS) COUNT[m]={idle:44,back:Math.round(SECS[m].back*60),down:Math.round(SECS[m].down*60)+1,thru:Math.round(SECS[m].thru*52)};
-  /* REACTIONS. He faces the camera. Hands and elbows are [forward, up, out] with elbow after, the club hand first. */
-  const A=(t,o)=>Object.assign({t},o), REST=[2.4,15.4,7.0, 0.6,21.4,7.6], CARRY=[2.8,15.6,7.4, 0.8,21.6,7.8];
+  /* REACTIONS, at the end of a hole. He stands three quarters on, by the flag. Hands are [forward, up, out] of the middle of him, and the
+     three after say which side the elbow hangs on. The club hand first. HOLD: from there on the last of it sways to and fro, slowly. */
+  const A=(t,o)=>Object.assign({t},o), REST=[2.2,15.2,8.4, -2.4,20.4,9.6], CARRY=[2.8,15.4,8.6, -2.0,20.6,9.8];
   const ACT={
-    pump:[A(0,{arms:[CARRY,REST],turn:0,hip:0,look:-.14,y:0}),A(.16,{arms:[CARRY,[5.4,19,7.6, .2,18.4,9.6]],turn:10,hip:4,look:-.2,y:-.6}),
-      A(.32,{arms:[CARRY,[6.2,33.6,8.8, 1.4,26.4,10.8]],turn:-12,hip:-6,look:.28,y:.8}),A(.46,{arms:[CARRY,[6.4,26.5,7.4, 1.2,20.6,9.6]],turn:-4,hip:-3,look:.1,y:-.3}),
-      A(.62,{arms:[CARRY,[6.2,34,8.8, 1.4,26.6,10.8]],turn:-12,hip:-6,look:.3,y:.7}),A(.8,{arms:[CARRY,[6.2,28,7.8, 1.2,22,9.8]],turn:-6,hip:-3,look:.12,y:0}),
-      A(1,{arms:[CARRY,[6.0,29.5,8, 1.3,23,10]],turn:-7,hip:-3,look:.14,y:0})],
-    raise:[A(0,{arms:[CARRY,REST],turn:0,hip:0,look:-.14,y:0}),A(.3,{arms:[[4.2,24,10, 2,22,11],[4.2,24,10, 2,22,11]],turn:0,hip:0,look:.05,y:-.7}),
-      A(.5,{arms:[[2.6,42,9.6, 2.4,34.5,12.4],[2.6,42,9.6, 2.4,34.5,12.4]],turn:4,hip:2,look:.42,y:1.1,cd:[.1,.86,.5]}),A(.75,{arms:[[2.4,41,10.4, 2.2,34,13],[2.4,41,10.4, 2.2,34,13]],turn:-4,hip:-2,look:.4,y:.2,cd:[.1,.84,.54]}),
-      A(1,{arms:[[2.6,42,9.8, 2.4,34.5,12.6],[2.6,42,9.8, 2.4,34.5,12.6]],turn:3,hip:1,look:.4,y:.5,cd:[.1,.86,.5]})],
-    nod:[A(0,{arms:[CARRY,REST],turn:0,hip:0,look:-.14,y:0}),A(.3,{arms:[CARRY,[5.0,20,7.4, .6,20,9.4]],turn:4,hip:2,look:-.42,y:-.3}),
-      A(.55,{arms:[CARRY,[6.0,25,6.4, 1.2,20.6,9.4]],turn:2,hip:1,look:.02,y:.1}),A(.8,{arms:[CARRY,[5.8,24.4,6.6, 1.1,20.4,9.4]],turn:0,hip:0,look:-.36,y:-.2}),A(1,{arms:[CARRY,[5.9,24.7,6.5, 1.2,20.5,9.4]],turn:0,hip:0,look:-.08,y:0})],
-    slump:[A(0,{arms:[CARRY,REST],turn:0,hip:0,look:-.14,y:0,lean:0}),A(.35,{arms:[[4.6,15.2,5.6, 2.2,20.8,7.2],[4.4,14.6,5.6, 2.2,20.6,7.2]],turn:3,hip:1,look:-.62,y:-.8}),
-      A(.65,{arms:[[5.2,14.4,5.0, 2.8,20.2,6.8],[5.0,14,5.0, 2.8,20,6.8]],turn:-7,hip:0,look:-.86,y:-1.1}),A(.85,{arms:[[5.2,14.4,5.0, 2.8,20.2,6.8],[5.0,14,5.0, 2.8,20,6.8]],turn:6,hip:0,look:-.86,y:-1.1}),
-      A(1,{arms:[[5.2,14.3,5.0, 2.8,20.1,6.8],[5.0,13.9,5.0, 2.8,19.9,6.8]],turn:0,hip:0,look:-.8,y:-1.2})] };
-  const ACT_N=20, CD0=[.5,-.86,0];
+    pump:[A(0,{arms:[CARRY,REST],turn:0,hip:0,look:-.10,y:0}),A(.14,{arms:[CARRY,[6.6,17.6,7.4, -1.0,17.6,11]],turn:9,hip:4,look:-.14,y:-.7}),
+      A(.27,{arms:[CARRY,[8.4,27.2,8.8, 1.0,18.6,11.4]],turn:-10,hip:-6,look:.10,y:.7}),A(.40,{arms:[CARRY,[7.2,21.4,8.0, 0,17.4,11]],turn:-3,hip:-3,look:.02,y:-.4}),
+      A(.54,{arms:[CARRY,[8.4,27.0,8.8, 1.0,18.6,11.4]],turn:-10,hip:-6,look:.12,y:.6}),A(.72,{arms:[CARRY,[7.8,24.2,8.4, .6,18.2,11.2]],turn:-6,hip:-3,look:.06,y:0}),
+      A(1,{arms:[CARRY,[7.8,24.8,8.4, .6,18.4,11.2]],turn:-5,hip:-3,look:.08,y:.15})],
+    raise:[A(0,{arms:[CARRY,REST],turn:0,hip:0,look:-.10,y:0}),A(.20,{arms:[[5.2,21,10.6, 0,20,12],[5.2,21,10.6, 0,20,12]],turn:0,hip:0,look:.02,y:-1,cd:[.3,-.6,.5]}),
+      A(.38,{arms:[[2.4,39.4,12.8, 0,32,14.6],[2.4,39.4,12.8, 0,32,14.6]],turn:5,hip:2,look:.26,y:1.3,cd:[.1,.92,.3]}),A(.58,{arms:[[2.6,37.8,13.4, 0,31,15],[2.6,37.8,13.4, 0,31,15]],turn:-5,hip:-2,look:.24,y:0,cd:[.1,.9,.36]}),
+      A(.78,{arms:[[2.4,39.2,12.9, 0,32,14.7],[2.4,39.2,12.9, 0,32,14.7]],turn:4,hip:2,look:.25,y:.8,cd:[.1,.92,.32]}),A(1,{arms:[[2.5,38.5,13.1, 0,31.6,14.8],[2.5,38.5,13.1, 0,31.6,14.8]],turn:-2,hip:0,look:.24,y:.2,cd:[.1,.91,.34]})],
+    nod:[A(0,{arms:[CARRY,REST],turn:0,hip:0,look:-.10,y:0}),A(.22,{arms:[CARRY,[9.4,26,9.6, 3.0,20.4,12.4]],turn:3,hip:1,look:-.06,y:0}),A(.36,{arms:[CARRY,[13.0,33.4,6.0, 6.0,25,13]],turn:4,hip:2,look:-.12,y:.1}),
+      A(.52,{arms:[CARRY,[13.6,30.6,6.0, 6.0,23.4,13]],turn:3,hip:2,look:-.40,y:-.4}),A(.66,{arms:[CARRY,[13.0,33.2,6.0, 6.0,25,13]],turn:3,hip:1,look:-.10,y:0}),A(.82,{arms:[CARRY,[8.0,23,9.4, 1.0,19.8,12]],turn:1,hip:0,look:-.05,y:0}),
+      A(.93,{arms:[CARRY,REST],turn:0,hip:0,look:-.08,y:0}),A(1,{arms:[CARRY,REST],turn:0,hip:0,look:-.06,y:.12})],
+    slump:[A(0,{arms:[CARRY,REST],turn:0,hip:0,look:-.10,y:0}),A(.20,{arms:[CARRY,[5.4,20.6,12.4, -1.4,17.8,10.6]],turn:3,hip:1,look:-.02,y:.6}),A(.34,{arms:[CARRY,[5.6,21,12.6, -1.4,18,10.6]],turn:4,hip:1,look:-.05,y:.7}),
+      A(.52,{arms:[[3.4,14.8,8.0, -1.6,20,9.4],[3.0,14.2,7.8, -1.8,19.6,9.2]],turn:-6,hip:0,look:-.44,y:-.9}),A(.68,{arms:[[3.6,14.6,7.8, -1.4,19.8,9.2],[3.2,14,7.6, -1.6,19.4,9]],turn:6,hip:0,look:-.48,y:-1.1}),
+      A(.84,{arms:[[3.6,14.6,7.8, -1.4,19.8,9.2],[3.2,14,7.6, -1.6,19.4,9]],turn:-3,hip:0,look:-.46,y:-1.1}),A(1,{arms:[[3.6,14.5,7.8, -1.4,19.7,9.2],[3.2,13.9,7.6, -1.6,19.3,9]],turn:0,hip:0,look:-.42,y:-1.2})] };
+  const ACT_N=48, ACT_S=2.3, HOLD=.93, CD0=[.5,-.86,0];
+  // how far through it he is at e seconds
+  const actU=e=>{ const u=Math.max(0,e/ACT_S); return u<1?u:1-(1-HOLD)*(.5-.5*Math.cos((u-1)*ACT_S*1.5)); };
   // a smooth curve through keys (Catmull and Rom on uneven times), so nothing starts or stops dead inside a move
   const cr=(p0,p1,p2,p3,t0,t1,t2,t3,t)=>{ const u=(t-t1)/(t2-t1||1), m1=t2===t0?0:(p2-p0)/(t2-t0)*(t2-t1), m2=t3===t1?0:(p3-p1)/(t3-t1)*(t2-t1), a=u*u, b=a*u; return (2*b-3*a+1)*p1+(b-2*a+u)*m1+(-2*b+3*a)*p2+(b-a)*m2; };
   const seg=(L,t)=>{ let i=0; while(i<L.length-2&&t>L[i+1].t) i++; return [L[Math.max(0,i-1)],L[i],L[i+1],L[Math.min(L.length-1,i+2)]]; };
@@ -79,14 +83,20 @@
   const setKey=(look,aim,move,iron)=>move+'|'+(iron?1:0)+'|'+aim+'|'+JSON.stringify(look);
   const KEEP=5;   // sets held at once (a set is about a hundred pictures): the oldest gives its memory back
   function want(look,aim,move,iron,o,front){ o=o||{K:3,EL:14}; const key=setKey(look,aim,move,iron); let s=sets.get(key); if(s){ sets.delete(key); sets.set(key,s); if(front) rush(s); return s; }
+    if(ACT[move]) for(const [k2,q] of sets){ if([...sets.values()].filter(v=>v.act).length<3) break; if(!q.act) continue; sets.delete(k2); q.gone=1; for(const p in q.frames) q.frames[p].forEach(f=>{ if(f&&f.img&&f.img.close) f.img.close(); }); for(let i=Q.length-1;i>=0;i--) if(Q[i].s===q) Q.splice(i,1); }
     if(!ACT[move]) for(const [k2,q] of sets){ if([...sets.values()].filter(v=>!v.act).length<KEEP) break; if(q.act) continue; sets.delete(k2); q.gone=1; for(const p in q.frames) q.frames[p].forEach(f=>{ if(f&&f.img&&f.img.close) f.img.close(); }); for(let i=Q.length-1;i>=0;i--) if(Q[i].s===q) Q.splice(i,1); }
     const L=ACT[move]?actList(move):list(move,iron); s={key,frames:{},need:L.length,have:0,K:o.K,act:!!ACT[move]}; sets.set(key,s);
     const jobs=L.map(q=>({s,part:q[0],i:q[1],args:[look,aim,q[2],q[3],o]}));
     // the address first, then the rest: he can stand there while his swing is still being drawn
     if(front) Q.unshift(...jobs); else Q.push(...jobs); pump(); return s; }
-  /* one picture of him standing there, seen from anywhere: for when the camera is walked round him. The last few are kept. */
-  const stills=new Map(); let lastStill=null;
-  function still(look,aim,move,iron,o){ const key=setKey(look,aim,move,iron)+o.EL; let s=stills.get(key); if(!s){ const j=list(move,iron)[0]; s={key,frames:{},need:1,have:0,K:o.K,act:true}; stills.set(key,s); Q.unshift({s,part:'idle',i:0,args:[look,aim,j[2],j[3],o]}); pump(); if(stills.size>40){ const [k0,q]=stills.entries().next().value; stills.delete(k0); q.gone=1; const f=q.frames.idle&&q.frames.idle[0]; if(f&&f!==lastStill&&f.img&&f.img.close) f.img.close(); } } const f=s.frames.idle&&s.frames.idle[0]; if(f){ f.still=1; lastStill=f; return f; } return lastStill&&stills.has(key)&&[...stills.values()].some(q=>q.frames.idle&&q.frames.idle[0]===lastStill)?lastStill:null; }
+  /* HIM AT THE BALL, FROM ALL ROUND: a picture every STEP degrees at two heights, all asked for at once and drawn before the camera may
+     turn (ready), so there is never an angle he is missing from and never one that changes after it is seen. */
+  const STEP=10, HIGH=[14,36], rounds=new Map();
+  function round(look,base,move,iron,o){ const key=setKey(look,base,move,iron); let s=rounds.get(key); if(s){ rounds.delete(key); rounds.set(key,s); return s; }
+    while(rounds.size>2){ const [k0,q]=rounds.entries().next().value; rounds.delete(k0); q.gone=1; for(const p in q.frames) q.frames[p].forEach(f=>{ if(f&&f.img&&f.img.close) f.img.close(); }); for(let i=Q.length-1;i>=0;i--) if(Q[i].s===q) Q.splice(i,1); }
+    const j=list(move,iron)[0], n=360/STEP; s={key,frames:{},need:n*HIGH.length,have:0,K:o.K,act:true,at(yaw,el){ const L=s.frames[el>25?1:0], i=((Math.round(yaw/STEP)%n)+n)%n; const f=L&&L[i]||null; if(f) f.still=1; return f; }}; rounds.set(key,s);
+    const jobs=[]; HIGH.forEach((EL,h)=>{ for(let i=0;i<n;i++) jobs.push({s,part:h,i,args:[look,base+i*STEP,j[2],j[3],Object.assign({},o,{EL})]}); }); Q.splice(Q[0]&&Q[0].part==='idle'&&!Q[0].s.act?1:0,0,...jobs); pump(); return s; }
+  const ready=s=>!!s&&s.have>=s.need;
   // it is wanted now: what is left of a set goes to the head of the line
   function rush(s){ if(!s||s.have>=s.need) return; const a=[], b=[]; for(const j of Q) (j.s===s?a:b).push(j); Q.length=0; Q.push(...a,...b); pump(); }
   function put(j,f){ if(j.s.gone){ if(f.img.close) f.img.close(); return; } (j.s.frames[j.part]=j.s.frames[j.part]||[])[j.i]=f; j.s.have++; if(onReady) onReady(j.s); }
@@ -111,5 +121,5 @@
   // the frame for a part at t 0 to 1, or the nearest drawn one, never nothing once the address is drawn
   function at(s,part,t){ if(!s) return null; const L=s.frames[part]; if(L&&L.length){ const n=(ACT[part]?ACT_N:L.length)-1, i=Math.max(0,Math.min(n,Math.round(t*n))); for(let d=0;d<=n;d++){ if(L[i-d]) return L[i-d]; if(L[i+d]) return L[i+d]; } }
     const I=s.frames.idle; return I&&I.find(Boolean)||null; }
-  window.RTT_PLAY_GOLFER={ want, still, at, rush, MOVES, COUNT, SECS, ACT, list, actList, pose, state:()=>({wk:wkState,left:Q.length+jobsOut.size}), drop:()=>{ sets.clear(); Q.length=0; }, stop:()=>{ Q.length=0; try{ wk&&wk.terminate(); }catch(e){} wk=null; wkState=0; bootWait=true; fly=0; jobsOut.clear(); sets.clear(); stills.clear(); lastStill=null; } };
+  window.RTT_PLAY_GOLFER={ want, round, ready, actU, at, rush, MOVES, COUNT, SECS, ACT, list, actList, pose, state:()=>({wk:wkState,left:Q.length+jobsOut.size}), drop:()=>{ sets.clear(); Q.length=0; }, stop:()=>{ Q.length=0; try{ wk&&wk.terminate(); }catch(e){} wk=null; wkState=0; bootWait=true; fly=0; jobsOut.clear(); sets.clear(); rounds.clear(); } };
 })();

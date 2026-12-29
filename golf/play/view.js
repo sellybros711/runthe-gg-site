@@ -2,8 +2,9 @@
    everything that stands is a voxel model from the kit (kit.js), lit by the same sun, shade by face, with its corners darkened; the
    sky, the haze and the water are its camera's own sums (golf/putt/cam3d.js). The ground is one mesh, and what is on it is cut in
    cells of one voxel: twice as big each time they would be smaller than a pixel, so nothing shimmers from the air.
-   Models further off are the same models with half the detail, and half again. The golfer is his own frames (golfer.js) on a card.
-   When frames run long it draws fewer pixels, and never drops a feature the player aims by.
+   Models further off are the same models with half the detail, and half again. HOW FAR IS COUNTED FROM THE BALL (s.ref), never from the
+   eye: turn, tilt or zoom the camera and not one model changes. Only a new place changes it, and then one level melts into the next
+   over a wide band while the ball flies. At rest every model is wholly one level or the other. Everything is built, and on the card, before a hole is shown (work, send). The golfer is his own frames on a card.
    Publishes RTT_PLAY_VIEW. Nothing here knows the score or the rules. */
 (function(){
   const SD=12, FOOT=2.02/2.5, GRAIN=FOOT/6;   // SD: the furthest a distance is kept, in yards. FOOT: a foot of the kit, in yards. GRAIN: one voxel
@@ -23,7 +24,7 @@ vec3 vig(vec3 c){vec2 q=gl_FragCoord.xy/RS-vec2(.5,.48);q*=vec2(.92,.8);float v=
   const VS_GROUND=`attribute vec3 p;attribute vec3 n;uniform mat4 M;uniform vec3 E;varying vec3 w;varying vec3 N;varying float d;void main(){w=p;N=n;d=distance(p,E);gl_Position=M*vec4(p,1.);}`;
   const FS_GROUND=`#extension GL_OES_standard_derivatives : enable
 precision highp float;varying vec3 w;varying vec3 N;varying float d;
-uniform sampler2D S;uniform sampler2D A;uniform sampler2D G;uniform vec4 B;uniform vec4 GB;uniform vec3 E;uniform vec3 L;uniform float T;uniform float SNOW;uniform float TOP;uniform vec3 SKY;
+uniform sampler2D S;uniform sampler2D A;uniform vec4 B;uniform vec3 E;uniform vec3 L;uniform float T;uniform float SNOW;uniform float TOP;uniform vec3 SKY;
 uniform vec3 R0;uniform vec3 R1;uniform vec3 R2;uniform vec3 TU;uniform vec3 F0;uniform vec3 F1;uniform vec3 CU;uniform vec3 G0;uniform vec3 G1;uniform vec3 FRC;uniform vec3 T0;uniform vec3 T1;uniform vec3 S0;uniform vec3 S1;uniform vec3 LIP;uniform vec3 BK;uniform vec3 W0;uniform vec3 W1;uniform vec3 ICE;
 uniform vec2 PIN;uniform vec3 BALL;uniform float BR;uniform vec4 ZC;uniform vec4 ZA;uniform vec3 ZCOL;uniform float ZON;uniform vec4 RIP;uniform vec4 GRID;uniform vec4 SCA[6];uniform vec4 SCB[6];uniform vec3 SO0;uniform vec3 SO1;uniform float GA;uniform vec2 GO;uniform vec4 TEE;
 ${FOG}
@@ -31,9 +32,9 @@ float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){vec2 q=w.xy;vec2 fx=vec2(length(vec2(dFdx(q.x),dFdy(q.x))),length(vec2(dFdx(q.y),dFdy(q.y))));float px=max(fx.x,fx.y);
  // one cell is one voxel, or two, or four: whatever the eye can still hold still
- const float GR=${GRAIN.toFixed(5)};vec2 lv=max(vec2(0.),ceil(log2(fx*1.25/GR)));vec2 cs=GR*exp2(lv);vec2 ci=floor(q/cs);vec2 c0=(ci+.5)*cs;float lm=max(lv.x,lv.y);float nr=1.-smoothstep(1.,5.,lm);
+ const float GR=${GRAIN.toFixed(5)};vec2 lv=max(vec2(0.),ceil(log2(fx*1.25/GR)));vec2 cs=GR*exp2(lv);vec2 ci=floor(q/cs);vec2 c0=(ci+.5)*cs;vec2 lf=max(vec2(0.),log2(fx*1.25/GR));float lm=max(lf.x,lf.y);float nr=1.-smoothstep(.5,4.5,lm);vec2 lw=smoothstep(.45,1.,1.-(lv-lf));vec2 cn=floor(q/(cs*2.));float lk=max(lw.x,lw.y);
  vec2 uv=(c0-B.xy)/B.zw;vec4 s=(texture2D(S,clamp(uv,0.001,.999))-.5)*${(SD*2).toFixed(1)};vec4 a=texture2D(A,clamp(uv,0.001,.999));float inb=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);if(inb<.5){s=vec4(-12.);a=vec4(1.);}
- float r1=h(ci+lv*17.),r2=h(floor(ci*vec2(1.,.34))+lv*5.+9.);float n1=vn(c0*.055),n2=vn(c0*.31+7.),ed=(vn(c0*1.7)-.5)*.55;vec3 nn=normalize(N);
+ float r1=mix(h(ci+lv*17.),h(cn+(lv+1.)*17.),lk),r2=mix(h(floor(ci*vec2(1.,.34))+lv*5.+9.),h(floor(cn*vec2(1.,.34))+(lv+1.)*5.+9.),lk);float n1=vn(c0*.055),n2=vn(c0*.31+7.),ed=(vn(c0*1.7)-.5)*.55;vec3 nn=normalize(N);
  float gn=(floor(r1*4.)/3.-.5);   // four tones to a cell
  // off the hole
  vec3 c=mix(R0,R1,step(.52,n1+(r1-.5)*.12));c=mix(c,R2,step(.66,n2+(r1-.5)*.16)*mix(.75,.4,TOP));c*=1.+gn*mix(.10,.045,SNOW)*nr;
@@ -53,14 +54,9 @@ void main(){vec2 q=w.xy;vec2 fx=vec2(length(vec2(dFdx(q.x),dFdy(q.x))),length(ve
  float bk=step(-.95,s.a+ed*.7)*(1.-step(0.,s.a));c=mix(c,mix(BK,LIP,step(.55,r1))*(.86+.3*r2)*lit,bk);c=mix(c,c*.72,bk*step(-.22,s.a));
  if(s.a>0.){vec3 v=normalize(E-w);float dp=s.a+(n2-.5)*2.2;vec3 wc=dp<.55?mix(W1,ICE,.55):dp<1.9?W1:dp<4.4?mix(W1,W0,.45):dp<7.6?mix(W1,W0,.78):W0;float fz=.10+.55*pow(1.-clamp(v.z,0.,1.),3.);wc=mix(wc,SKY,fz*(1.-TOP*.7));vec2 wq=floor(c0/(GR*3.))*(GR*3.);float rr=sin(wq.x*2.1+wq.y*3.7+T*1.1)+sin(wq.x*-3.3+wq.y*2.3-T*1.4)+sin(wq.y*5.1+T*.8);wc*=1.+rr*.022;wc+=step(2.5,rr)*vec3(.24,.26,.28)*(1.-smoothstep(60.,170.,d));
   float fo=step(s.a+(vn(c0*1.9+T*.22)-.5)*.7,.34);wc=mix(wc,ICE,fo*.7);if(RIP.w>0.){float rd=distance(c0,RIP.xy);for(int k=0;k<3;k++){float rad=(RIP.z-float(k)*.32)*3.4;if(rad>0.)wc+=vec3(.7)*step(abs(rd-rad),.22)*exp(-rad*.32)*RIP.w;}}c=wc*mix(vec3(.80,.84,.92),vec3(1.),sh);}
- // the green's read: a net of lines a yard apart, beads running downhill, quicker and redder where it is steeper
- if(GRID.w>0.&&s.g>.05){float ca=cos(GA),sa2=sin(GA);vec2 rl=q-GO;vec2 cq=vec2(rl.x*ca-rl.y*sa2,rl.x*sa2+rl.y*ca)+.5;vec2 fq=fract(cq),cc=floor(cq)-.5;float pw=max(px*.75,.012);
-  #define SL(v) (texture2D(G,(GO+vec2((v).x*ca+(v).y*sa2,-(v).x*sa2+(v).y*ca)-GB.xy)/GB.zw).rg-.5)*.25
-  vec2 g1=SL(cc+vec2(.5,fq.y<.5?0.:1.)),g2=SL(cc+vec2(fq.x<.5?0.:1.,.5));float ex=g1.x*ca-g1.y*sa2,ey=g2.x*sa2+g2.y*ca;float dx=min(fq.y,1.-fq.y),dy=min(fq.x,1.-fq.x);
-  float ln=max(smoothstep(pw*1.6,pw*.6,dx),smoothstep(pw*1.6,pw*.6,dy));float ss=clamp(length((texture2D(G,(q-GB.xy)/GB.zw).rg-.5)*.25)/.045,0.,1.);
-  vec3 hot=mix(mix(vec3(.72,.95,1.),vec3(1.,.93,.42),smoothstep(.15,.5,ss)),vec3(1.,.46,.36),smoothstep(.55,1.,ss));
-  float b1=fract(-T*ex*26.),b2=fract(-T*ey*26.);float bz=max(.085,px*1.3);float bd=max(smoothstep(bz,bz*.45,length(vec2(min(abs(fq.x-b1),1.-abs(fq.x-b1)),dx))),smoothstep(bz,bz*.45,length(vec2(min(abs(fq.y-b2),1.-abs(fq.y-b2)),dy))));
-  float fade=1.-smoothstep(GRID.z*.72,GRID.z,distance(q,GRID.xy));fade*=GRID.w*smoothstep(.05,1.2,s.g);c=mix(c,hot,ln*.36*fade);c=mix(c,mix(hot,vec3(1.),.35),bd*.92*fade);}
+ // the green's read: a faint net of lines a yard and a half apart, bent by the ground it lies on
+ if(GRID.w>0.&&s.g>.05){float ca=cos(GA),sa2=sin(GA);vec2 rl=q-GO;vec2 cq=vec2(rl.x*ca-rl.y*sa2,rl.x*sa2+rl.y*ca)/1.5+.5;vec2 fq=fract(cq);float pw=max(px*.5,.008);float dx=min(fq.y,1.-fq.y),dy=min(fq.x,1.-fq.x);float ln=max(smoothstep(pw*1.6,pw*.6,dx),smoothstep(pw*1.6,pw*.6,dy));
+  float fade=1.-smoothstep(GRID.z*.72,GRID.z,distance(q,GRID.xy));fade*=GRID.w*smoothstep(.05,1.2,s.g);c=mix(c,vec3(.86,.97,1.),ln*.17*fade);}
  // where a club has been: soil, a torn edge, longer than it is wide
  for(int i=0;i<6;i++){vec4 a1=SCA[i];if(a1.w<=0.)continue;vec4 b1=SCB[i];vec2 e=q-a1.xy;float u=e.x*b1.y-e.y*b1.x,v=e.x*b1.x+e.y*b1.y;if(abs(v)>a1.w*1.6||abs(u)>a1.w*1.6)continue;vec2 cl=floor(vec2(u,v)/.034);float j=h(cl)*.30-.15;float rr=length(vec2(u/a1.z,v/a1.w))+j;float in1=step(rr,1.);vec3 so=mix(SO0,SO1,step(.45,h(cl+3.)))*(.72+.36*clamp(u/a1.z*.5+.6,0.,1.));if(b1.z>.5){c*=1.-.24*step(rr,1.1);}else{c=mix(c,so*lit,in1);c=mix(c,c*.72,step(rr,1.22)*(1.-in1));}}
  // the cup
@@ -80,13 +76,14 @@ void main(){vec3 r=normalize(X*(u.x-SH.x)*F.x+Y*(u.y-SH.y)*F.y+Z);float e=r.z;if
  float a1=floor(az*420.)/420.,a2=floor(az*900.)/900.;float g1=texture2D(I,vec2(a1,.5)).g*.105,g2=texture2D(I,vec2(a2*1.7+.3,.5)).g*.062+h(floor(az*900.))*.0045;g1=floor(g1*260.)/260.;g2=floor(g2*420.)/420.;if(e<g1)c=mix(HZ,HL,e>g1-.006?.20:.34);if(e<g2)c=mix(HZ,HL*.82,e>g2-.005?.44:.58);gl_FragColor=vec4(vig(c),1.);}`;
   /* THE KIT'S MODELS. The sums are Putt Putt's own (cam3d.js VS_M and KIT_FS). iA: where it stands and how big, iB: which way it is
      turned, how tall, and its half width. What stands between the camera and him is seen through. */
-  const VS_KIT=`attribute vec3 p;attribute vec4 c;attribute vec4 iA;attribute vec4 iB;uniform mat4 M;uniform vec3 SU;uniform vec3 E;uniform vec3 Z;uniform float NR;uniform float TOP;varying vec3 vC;varying vec3 vL;varying vec3 vP;varying vec3 vN;varying float vD;varying float th;void main(){vec3 w=vec3(p.x*iB.x-p.y*iB.y,p.x*iB.y+p.y*iB.x,p.z*iB.z)*iA.w+iA.xyz;gl_Position=M*vec4(w,1.);vD=distance(w,E);vP=p;float q=floor(c.a*255.+.5),f=mod(q,8.),s=mod(floor(q/8.),2.),l=floor(q/16.)/15.;vec3 n=f<.5?vec3(1.,0.,0.):f<1.5?vec3(-1.,0.,0.):f<2.5?vec3(0.,1.,0.):f<3.5?vec3(0.,-1.,0.):f<4.5?vec3(0.,0.,1.):vec3(0.,0.,-1.);vN=n;vec3 r=vec3(n.x*iB.x-n.y*iB.y,n.x*iB.y+n.y*iB.x,n.z);float d=max(0.,dot(r,SU))*s;
+  const VS_KIT=`attribute vec3 p;attribute vec4 c;attribute vec4 iA;attribute vec4 iB;attribute float iC;varying float fd;uniform mat4 M;uniform vec3 SU;uniform vec3 E;uniform vec3 Z;uniform float NR;uniform float TOP;varying vec3 vC;varying vec3 vL;varying vec3 vP;varying vec3 vN;varying float vD;varying float th;void main(){fd=iC;vec3 w=vec3(p.x*iB.x-p.y*iB.y,p.x*iB.y+p.y*iB.x,p.z*iB.z)*iA.w+iA.xyz;gl_Position=M*vec4(w,1.);vD=distance(w,E);vP=p;float q=floor(c.a*255.+.5),f=mod(q,8.),s=mod(floor(q/8.),2.),l=floor(q/16.)/15.;vec3 n=f<.5?vec3(1.,0.,0.):f<1.5?vec3(-1.,0.,0.):f<2.5?vec3(0.,1.,0.):f<3.5?vec3(0.,-1.,0.):f<4.5?vec3(0.,0.,1.):vec3(0.,0.,-1.);vN=n;vec3 r=vec3(n.x*iB.x-n.y*iB.y,n.x*iB.y+n.y*iB.x,n.z);float d=max(0.,dot(r,SU))*s;
  vec3 sky=mix(vec3(.58,.58,.60),vec3(.68,.72,.80),r.z*.5+.5)+vec3(.05,.045,.03)*r.x;vL=sky*l+vec3(1.,.90,.70)*.72*d*(.55+.45*l);vC=c.rgb;
  vec2 zh=normalize(Z.xy+vec2(1e-5));vec2 pe=iA.xy-E.xy;float al=dot(pe,zh),la=abs(pe.x*zh.y-pe.y*zh.x);th=TOP>.5||iB.w<=0.?0.:(1.-smoothstep(NR-3.,NR+1.,al))*(1.-smoothstep(iB.w*.9,iB.w+2.2,la));th=max(th,iB.w<=0.?0.:1.-smoothstep(1.2,3.2,vD));}`;
   const FS_KIT=`#extension GL_OES_standard_derivatives : enable
-precision highp float;varying vec3 vC;varying vec3 vL;varying vec3 vP;varying vec3 vN;varying float vD;varying float th;uniform float UU;uniform float SC;uniform float TOP;
+precision highp float;varying vec3 vC;varying vec3 vL;varying vec3 vP;varying vec3 vN;varying float vD;varying float th;varying float fd;uniform float UU;uniform float SC;uniform float TOP;
 ${FOG}
-void main(){if(th>.02){vec2 pc=floor(gl_FragCoord.xy);if(fract(52.9829*fract(dot(pc,vec2(.06711,.00584))))<th*1.05)discard;}
+void main(){if(fd<.995||fd>1.5){float dn=fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.00584,.06711))));if(fd<1.5?dn>=fd:dn<fd-2.)discard;}
+ if(th>.02){vec2 pc=floor(gl_FragCoord.xy);if(fract(52.9829*fract(dot(pc,vec2(.06711,.00584))))<th*1.05)discard;}
  vec3 nn=floor(vN+.5);vec3 g=floor(vP/UU-nn*.5+.001);vec3 h=fract(g*.1031);h+=dot(h,h.zyx+31.32);float n=fract((h.x+h.y)*h.z),nr=1.-smoothstep(20.,90.,vD/SC);vec3 c=vC*(1.+(n-.5)*.11*nr);vec3 q=vP/UU,w=fwidth(q);vec3 e=abs(fract(q+.5)-.5)/max(w,vec3(1e-4));e+=abs(nn)*99.;float m=min(e.x,min(e.y,e.z));c*=1.-(1.-smoothstep(.0,1.3,m))*.13*(1.-smoothstep(9.,30.,vD/SC));c*=vL;gl_FragColor=vec4(vig(TOP>.5?c:haze(c,vD)),1.);}`;
   const VS_PT=`attribute vec4 p;attribute vec4 c;uniform mat4 M;uniform float H;varying vec4 k;void main(){gl_Position=M*vec4(p.xyz,1.);gl_PointSize=clamp(p.w*H/gl_Position.w,1.,H*.016+3.);k=c;}`;
   const FS_PT=`precision highp float;varying vec4 k;uniform float SOFT;void main(){vec2 q=gl_PointCoord*2.-1.;if(SOFT>.5&&dot(q,q)>1.)discard;gl_FragColor=k;}`;
@@ -125,17 +122,29 @@ void main(){if(th>.02){vec2 pc=floor(gl_FragCoord.xy);if(fract(52.9829*fract(dot
     const want=n=>{ if(!MODELS.has(n)){ MODELS.set(n,null); QUEUE.push([n,KIT.making('tour|'+(K.snow?'w':'s')+n,BUILD[n])]); } return n; };
     // builds what is asked for, up to ms of it. True once there is nothing left.
     function work(ms){ const t0=performance.now(); while(QUEUE.length){ const m=QUEUE[0][1](); if(m){ MODELS.set(QUEUE[0][0],m); QUEUE.shift(); } if(performance.now()-t0>ms) break; } return !QUEUE.length; }
-    const sent=l=>{ if(!l.gl||l.gl.g!==gl) l.gl={g:gl,b:buf(l.sol.buf)}; return l.gl.b; };
-    /* put down a list of [x, y, z, scale, cos, sin, tall, width] by model and detail */
-    function put(groups,s){ const {p,U,A}=pK; let n=0; groups.forEach(g=>n+=g.length); if(!n) return; const D=new Float32Array(n); let o=0; const at=[]; groups.forEach((g,l)=>{ at.push([l,o,g.length/8]); D.set(g,o); o+=g.length; });
-      gl.useProgram(p); fogOn(U,s); gl.uniformMatrix4fv(U.M,false,cam.M); gl.uniform3fv(U.SU,SUN); gl.uniform3fv(U.E,cam.e); gl.uniform3fv(U.Z,cam.z); gl.uniform1f(U.NR,s.near==null?12:s.near); gl.uniform1f(U.TOP,s.top||0); gl.bindBuffer(gl.ARRAY_BUFFER,inst); gl.bufferData(gl.ARRAY_BUFFER,D,gl.DYNAMIC_DRAW); gl.enable(gl.CULL_FACE); gl.cullFace(CULL); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,qi); gl.enableVertexAttribArray(A.p); gl.enableVertexAttribArray(A.c); if(IX){ gl.enableVertexAttribArray(A.iA); gl.enableVertexAttribArray(A.iB); IX.vertexAttribDivisorANGLE(A.iA,1); IX.vertexAttribDivisorANGLE(A.iB,1); }
+    /* how much is left to build, 0 to 1, and everything built sent to the card. After both, drawing makes nothing new. */
+    const left=()=>{ let n=0; MODELS.forEach(m=>{ if(m) n++; }); return MODELS.size?n/MODELS.size:1; }, send=()=>MODELS.forEach(m=>{ if(m) m.lod.forEach(l=>{ if(l.sol.n) sent(l); }); });
+    const sent=l=>{ if(!l.gl||l.gl.g!==gl) stat.sent++,l.gl={g:gl,b:buf(l.sol.buf)}; return l.gl.b; };
+    /* put down a list of [x, y, z, scale, cos, sin, tall, width, melt] by model and detail */
+    function put(groups,s){ const {p,U,A}=pK; let n=0; groups.forEach(g=>n+=g.length); if(!n) return; const D=new Float32Array(n); let o=0; const at=[]; groups.forEach((g,l)=>{ at.push([l,o,g.length/9]); D.set(g,o); o+=g.length; });
+      gl.useProgram(p); fogOn(U,s); gl.uniformMatrix4fv(U.M,false,cam.M); gl.uniform3fv(U.SU,SUN); gl.uniform3fv(U.E,cam.e); gl.uniform3fv(U.Z,cam.z); gl.uniform1f(U.NR,s.near==null?12:s.near); gl.uniform1f(U.TOP,s.top||0); gl.bindBuffer(gl.ARRAY_BUFFER,inst); gl.bufferData(gl.ARRAY_BUFFER,D,gl.DYNAMIC_DRAW); gl.enable(gl.CULL_FACE); gl.cullFace(CULL); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,qi); gl.enableVertexAttribArray(A.p); gl.enableVertexAttribArray(A.c); if(IX){ gl.enableVertexAttribArray(A.iA); gl.enableVertexAttribArray(A.iB); gl.enableVertexAttribArray(A.iC); IX.vertexAttribDivisorANGLE(A.iC,1); IX.vertexAttribDivisorANGLE(A.iA,1); IX.vertexAttribDivisorANGLE(A.iB,1); }
       for(const [l,off,cnt] of at){ if(!l.sol.n) continue; gl.bindBuffer(gl.ARRAY_BUFFER,sent(l)); gl.vertexAttribPointer(A.p,3,gl.FLOAT,false,16,0); gl.vertexAttribPointer(A.c,4,gl.UNSIGNED_BYTE,true,16,12); gl.uniform1f(U.UU,l.u); gl.uniform1f(U.SC,l.sc||1); stat.quads+=l.sol.n*cnt; const N=Math.min(l.sol.n,DW)*6;
-        if(IX){ gl.bindBuffer(gl.ARRAY_BUFFER,inst); gl.vertexAttribPointer(A.iA,4,gl.FLOAT,false,32,off*4); gl.vertexAttribPointer(A.iB,4,gl.FLOAT,false,32,off*4+16); IX.drawElementsInstancedANGLE(gl.TRIANGLES,N,gl.UNSIGNED_INT,0,cnt); } else for(let i=0;i<cnt;i++){ const k=off+i*8; gl.vertexAttrib4f(A.iA,D[k],D[k+1],D[k+2],D[k+3]); gl.vertexAttrib4f(A.iB,D[k+4],D[k+5],D[k+6],D[k+7]); gl.drawElements(gl.TRIANGLES,N,gl.UNSIGNED_INT,0); } }
-      if(IX){ IX.vertexAttribDivisorANGLE(A.iA,0); IX.vertexAttribDivisorANGLE(A.iB,0); } unbind(A); gl.disable(gl.CULL_FACE); }
-    const CULL=gl.BACK, stat={quads:0}; let fineness=1;   // under 1 a slow machine sees the simpler models sooner
-    // which detail for how far: a voxel is never let fall under a couple of pixels
-    function sort(list,groups,many,keep){ const e=cam.e, z=cam.z, x=cam.x, y=cam.y, t=cam.t, as=cam.w/cam.h, sx=Math.abs(cam.sx||0)+1, sy=Math.abs(cam.sy||0)+1, lx=Math.sqrt(1+t*t*as*as), ly=Math.sqrt(1+t*t), big=innerWidth>=900?1.2:1; for(const a of list){ const m=MODELS.get(a[0]); if(!m) continue; const S=a[4], r=Math.hypot(m.r,m.h*.5)*S, dx=a[1]-e[0], dy=a[2]-e[1], dz=a[3]+m.h*S*.5-e[2], cz=dx*z[0]+dy*z[1]+dz*z[2]; if(cz<-r||a[9]&&(cz<(a[9]>1?5.5:6.2)||keep&&(a[1]-keep[0])**2+(a[2]-keep[1])**2<(a[9]>1?5:9))) continue; const cx=dx*x[0]+dy*x[1], cy=dx*y[0]+dy*y[1]+dz*y[2]; if(Math.abs(cx)-cz*t*as*sx>r*lx*sx||Math.abs(cy)-cz*t*sy>r*ly*sy) continue;
-        const d=Math.max(0,cz-r*.4)*t/.42/big/(S/FOOT); const w=(many?(big>1?.85:1.15):m.lod[0].sol.n>5000?4:1.9)*fineness; let l=d<17*w?0:d<46*w?1:d<110*w?2:3; while(l>0&&!m.lod[l].sol.n) l--; const L=m.lod[l]; if(!L.u){ L.u=KIT.U*(1<<l); } L.sc=S/FOOT; let g=groups.get(L); if(!g) groups.set(L,g=[]); g.push(a[1],a[2],a[3],S,a[5],a[6],a[8]||1,a[7]?a[7]:0); } return groups; }
+        if(IX){ gl.bindBuffer(gl.ARRAY_BUFFER,inst); gl.vertexAttribPointer(A.iA,4,gl.FLOAT,false,36,off*4); gl.vertexAttribPointer(A.iB,4,gl.FLOAT,false,36,off*4+16); gl.vertexAttribPointer(A.iC,1,gl.FLOAT,false,36,off*4+32); IX.drawElementsInstancedANGLE(gl.TRIANGLES,N,gl.UNSIGNED_INT,0,cnt); } else for(let i=0;i<cnt;i++){ const k=off+i*9; gl.vertexAttrib1f(A.iC,D[k+8]); gl.vertexAttrib4f(A.iA,D[k],D[k+1],D[k+2],D[k+3]); gl.vertexAttrib4f(A.iB,D[k+4],D[k+5],D[k+6],D[k+7]); gl.drawElements(gl.TRIANGLES,N,gl.UNSIGNED_INT,0); } }
+      if(IX){ IX.vertexAttribDivisorANGLE(A.iA,0); IX.vertexAttribDivisorANGLE(A.iB,0); IX.vertexAttribDivisorANGLE(A.iC,0); } unbind(A); gl.disable(gl.CULL_FACE); }
+    const CULL=gl.BACK, stat={quads:0,sent:0,log:null}; let fineness=1;   // under 1 a slow machine sees the simpler models sooner. Set behind the loading card, and never while he plays
+    /* WHICH DETAIL, by how far a thing stands from the ball (yards at full size): whole to the first, half to the next, and so on. BAND is
+       how much of that distance the melt takes. Nothing here may read the camera: that is what made the woods change as it turned. */
+    const FAR={tree:[50,130,300],big:[95,210,420],thing:[34,80,170]}, BAND=.16;
+    // kind: a row of FAR. small: grass and the like, which grows in from nothing at the edge of SEEN and is kept off the ball and the lens
+    const SEEN=46; let melting=0;
+    function sort(list,groups,kind,ref,small,keep){ const e=cam.e, z=cam.z, x=cam.x, y=cam.y, t=cam.t, as=cam.w/cam.h, sx=Math.abs(cam.sx||0)+1, sy=Math.abs(cam.sy||0)+1, lx=Math.sqrt(1+t*t*as*as), ly=Math.sqrt(1+t*t), big=(innerWidth>=900?1.25:1)*fineness;
+      for(const a of list){ const m=MODELS.get(a[0]); if(!m) continue; let S=a[4]; const rd=Math.hypot(a[1]-ref[0],a[2]-ref[1]);
+        if(keep&&a[9]&&(a[1]-keep[0])**2+(a[2]-keep[1])**2<(a[9]>1?5:9)) continue;
+        if(small){ if(rd>SEEN) continue; const ex=a[1]-e[0], ey=a[2]-e[1], ez=a[3]-e[2], ed=Math.sqrt(ex*ex+ey*ey+ez*ez), g=Math.min(1,(SEEN-rd)/9)*Math.max(0,Math.min(1,(ed-1.8)/1.6)); if(g<.06) continue; S*=g; }
+        const r=Math.hypot(m.r,m.h*.5)*S, dx=a[1]-e[0], dy=a[2]-e[1], dz=a[3]+m.h*S*.5-e[2], cz=dx*z[0]+dy*z[1]+dz*z[2]; if(cz<-r) continue; const cx=dx*x[0]+dy*x[1], cy=dx*y[0]+dy*y[1]+dz*y[2]; if(Math.abs(cx)-cz*t*as*sx>r*lx*sx||Math.abs(cy)-cz*t*sy>r*ly*sy) continue;
+        const F=FAR[kind||(m.lod[0].sol.n>5000?'big':'thing')], k=big*(kind==='tree'?1:a[4]/FOOT); let l=0; while(l<3&&rd>=F[l]*k*(1+BAND)) l++; let u=1; if(l<3&&rd>F[l]*k*(1-BAND)) { u=1-(rd-F[l]*k*(1-BAND))/(F[l]*k*2*BAND); u=u+((u>=.5?1:0)-u)*(1-melting); } if(u<.005&&l<3&&m.lod[l+1].sol.n){ l++; u=1; } while(l>0&&!m.lod[l].sol.n) l--;
+        const go=(lv,mel)=>{ const L=m.lod[lv]; if(!L.sol.n) return; if(!L.u) L.u=KIT.U*(1<<lv); L.sc=S/FOOT; let g=groups.get(L); if(!g) groups.set(L,g=[]); g.push(a[1],a[2],a[3],S,a[5],a[6],a[8]||1,a[7]||0,mel); };
+        const melt=u<.995&&l<3&&m.lod[l+1].sol.n; if(!melt) go(l,1); else { go(l,Math.max(.01,u)); go(l+1,2+Math.max(.01,u)); } if(stat.log) stat.log[a[1].toFixed(2)+','+a[2].toFixed(2)]=l+(melt?'m'+u.toFixed(3):'')+(small?'s'+S.toFixed(3):''); } return groups; }
     function fogOn(U,s){ const hi=s.steep||0; gl.uniform3fv(U.HZ,hx(K.haze)); gl.uniform2f(U.FD,150+hi*4000,430+hi*9000); gl.uniform2f(U.RS,W,Hh); }
     // a thing put down: [model, x, y, z, scale, cos, sin, half width (0: never seen through), stretch]
     const thing=(n,x,y,z,s,yaw,w,t)=>[want(n),x,y,z,s,Math.cos(yaw||0),Math.sin(yaw||0),w||0,t||1];
@@ -161,9 +170,6 @@ void main(){if(th>.02){vec2 pc=floor(gl_FragCoord.xy);if(fract(52.9829*fract(dot
       const shade=(x,y,h,w)=>{ const X2=(x-C.X0)*LS, Y2=(y-C.Y0)*LS; if(X2<-80||X2>lc.width+80) return; g.save(); g.globalCompositeOperation='multiply'; g.translate(X2,Y2); g.drawImage(foot,-w*LS*.75,-w*LS*.75,w*LS*1.5,w*LS*1.5); g.rotate(an); g.drawImage(sh,-w*LS*.18,-w*LS*.5,h*ll*.62*LS,w*LS); g.restore(); };
       for(const t of C.trees) shade(t.x,t.y,t.h*(t.k===3?.6:1),t.r*(t.k===3?3:2.3)); for(const p of C.props) shade(p.x,p.y,p.h*(p.id==='club'?.8:1),p.h*(p.id==='club'?1.4:p.id==='stand'?1.7:p.id==='lamp'?.25:1));
       const tA=tex(); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,lc);
-      // the green's slope, a quarter yard a texel, exactly what the ball feels
-      const GN=256, gs=64, gx0=C.gc[0]-gs/2, gy0=C.gc[1]-gs/2, GD=new Uint8Array(GN*GN*4); for(let j=0;j<GN;j++) for(let i=0;i<GN;i++){ const x=gx0+(i+.5)*gs/GN, y=gy0+(j+.5)*gs/GN, o=(j*GN+i)*4; let r=[0,0]; if(C.sG(x,y)>-1.5) r=C.grad(x,y); GD[o]=Math.max(0,Math.min(255,Math.round((r[0]/.25+.5)*255))); GD[o+1]=Math.max(0,Math.min(255,Math.round((r[1]/.25+.5)*255))); GD[o+3]=255; }
-      const tG=tex(); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,GN,GN,0,gl.RGBA,gl.UNSIGNED_BYTE,GD);
       /* what stands on it. Trees in the kit's own kinds at twice its grain; rocks where the water meets the bank; a lip of sods round the
          sand; the tee's furniture; the buildings, turned so the sun they were lit by is the sun out here. */
       const TREES=[], THINGS=[], h1=C.h1, two=FOOT*2; C.trees.forEach((t,i)=>{ const r=h1(i*3+1,t.k+5), kind=t.k===4?'lit'+(i%3):t.k===3&&!K.snow?'broad'+(i%4):K.trees[t.k&3]+Math.floor(r*4), hh=t.k===4?[8.8,10,11.3][i%3]:kind[0]==='p'?[12.7,9.7,14.9,11.3][+kind.slice(4)]:[9.8,8.5,11.3,9.3][+kind.slice(5)], s=clampv(t.h/hh,two*.72,two*1.30); TREES.push(thing(kind,t.x,t.y,t.z-.1,s,Math.floor(r*24)*.2618,t.r*.55,t.h/hh/s)); });
@@ -172,10 +178,13 @@ void main(){if(th>.02){vec2 pc=floor(gl_FragCoord.xy);if(fract(52.9829*fract(dot
       if(C.wbox){ const b=C.wbox; for(let x=b[0]-3;x<b[2]+3;x+=1.35) for(let y=b[1]-3;y<b[3]+3;y+=1.35){ const r=h1(x*3.1,y*1.7), X=x+(r-.5)*1.2, Y=y+(h1(y,x)-.5)*1.2, v=C.sW(X,Y); if(v<-1.5||v>.9||r<.46) continue; P1('rock'+Math.floor(r*40%4),X,Y,FOOT*(.75+h1(x,y+4)*.9),r*40,0); } }
       for(const o of C.N.sand){ const b=[1e9,1e9,-1e9,-1e9]; o.forEach(q=>{ const r=Math.max(q[2],q[3])+2; b[0]=Math.min(b[0],q[0]-r); b[1]=Math.min(b[1],q[1]-r); b[2]=Math.max(b[2],q[0]+r); b[3]=Math.max(b[3],q[1]+r); }); const got=new Set(); for(let x=b[0];x<b[2];x+=.3) for(let y=b[1];y<b[3];y+=.3){ const v=C.sB(x,y); if(v>-.10||v<-.42) continue; const k=Math.floor(x/.76)+'|'+Math.floor(y/.76); if(got.has(k)) continue; got.add(k); const gx=C.sB(x+.3,y)-C.sB(x-.3,y), gy=C.sB(x,y+.3)-C.sB(x,y-.3); P1('sod'+Math.floor(h1(x,y)*4),x,y,FOOT*(.66+h1(y,x)*.2),Math.atan2(-gx,gy),0); THINGS[THINGS.length-1][9]=2; } }
       for(let i=0;i<6;i++) want('flag'+i); for(let i=0;i<4;i++) want('tuft'+i); for(let i=0;i<3;i++) want(K.snow?'drift'+i:'flower'+i);
-      H={C,vb:buf(V),ib:buf(I,gl.ELEMENT_ARRAY_BUFFER),n:I.length,tS,tA,tG,TREES,THINGS,GB:[gx0,gy0,gs,gs],B:[C.X0,C.Y0,bw,bh],small:[],sAt:null,ms:performance.now()-t0}; return H.ms; }
-    function free(){ if(!H) return; gl.deleteBuffer(H.vb); gl.deleteBuffer(H.ib); [H.tS,H.tA,H.tG].forEach(t=>gl.deleteTexture(t)); H=null; }
-    /* what grows close by: tufts, drifts and flowers, only round where the camera is looking, the same ones every time it comes back */
-    function grow(){ const C=H.C, e=cam.e, z=cam.z, f=[e[0]+z[0]*13,e[1]+z[1]*13]; if(H.sAt&&Math.hypot(H.sAt[0]-f[0],H.sAt[1]-f[1])<4) return; H.sAt=f; const L=H.small=[], st=1.5, R=e[2]-C.h(e[0],e[1])>14?0:30; for(let i=Math.floor((f[0]-R)/st);i*st<f[0]+R;i++) for(let j=Math.floor((f[1]-R)/st);j*st<f[1]+R;j++){ const r=C.h1(i*1.7+3,j*2.3), x=(i+C.h1(i,j*3+1))*st, y=(j+C.h1(i*5+2,j))*st; if(r>.52||Math.hypot(x-f[0],y-f[1])>R) continue; const a=C.sF(x,y), g=C.sG(x,y); if(a>-4.4||g>-7||C.sB(x,y)>-.8||C.sW(x,y)>-1.4||C.sT(x,y)>-1.2) continue; const q=C.h1(i+9,j+4), k=K.snow?(q<.30?'drift'+(q*30|0)%3:'tuft'+(q*40|0)%4):(q>.88?'flower'+(q*70|0)%3:'tuft'+(q*40|0)%4); const T=thing(k,x,y,C.h(x,y)-.02,FOOT*(k[0]==='d'?.6+r*.7:.62+r*.8),r*20,0); T[9]=1; L.push(T); } }
+      H={C,vb:buf(V),ib:buf(I,gl.ELEMENT_ARRAY_BUFFER),n:I.length,tS,tA,TREES,THINGS,B:[C.X0,C.Y0,bw,bh],small:scatter(C),ms:performance.now()-t0}; return H.ms; }
+    function free(){ if(!H) return; gl.deleteBuffer(H.vb); gl.deleteBuffer(H.ib); [H.tS,H.tA].forEach(t=>gl.deleteTexture(t)); H=null; }
+    /* what grows on the rough: tufts, drifts and flowers, all put down once for the hole and kept in squares, so only the near ones are
+       gone through. The same ones, in the same places, whichever way he looks. */
+    const SQ=16; function scatter(C){ const M=new Map(), st=1.5; for(let i=Math.floor(-96/st);i*st<96;i++) for(let j=Math.floor(-44/st);j*st<C.L+92;j++){ const r=C.h1(i*1.7+3,j*2.3); if(r>.52) continue; const x=(i+C.h1(i,j*3+1))*st, y=(j+C.h1(i*5+2,j))*st, a=C.sF(x,y); if(a>-4.4||C.side(x,y)>46) continue; const g=C.sG(x,y); if(g>-7||C.sB(x,y)>-.8||C.sW(x,y)>-1.4||C.sT(x,y)>-1.2) continue;
+        const q=C.h1(i+9,j+4), k=K.snow?(q<.30?'drift'+(q*30|0)%3:'tuft'+(q*40|0)%4):(q>.88?'flower'+(q*70|0)%3:'tuft'+(q*40|0)%4), T=thing(k,x,y,C.h(x,y)-.02,FOOT*(k[0]==='d'?.6+r*.7:.62+r*.8),r*20,0); T[9]=1; const o=Math.floor(x/SQ)+'|'+Math.floor(y/SQ); (M.get(o)||M.set(o,[]).get(o)).push(T); } return M; }
+    const grass=ref=>{ const o=[], n=Math.ceil(SEEN/SQ), a=Math.floor(ref[0]/SQ), b=Math.floor(ref[1]/SQ); for(let i=-n;i<=n;i++) for(let j=-n;j<=n;j++){ const q=H.small.get((a+i)+'|'+(b+j)); if(q) for(const t of q) o.push(t); } return o; };
     const flakes=(()=>{ const n=K.flakes, a=new Float32Array(n*4); for(let i=0;i<n*4;i++) a[i]=Math.abs(Math.sin(i*91.7+3)*4375.5)%1; return {b:buf(a),n}; })();
 
     /* THE CAMERA. e where it is, l what it looks at, f its lens in degrees up and down, up only off vertical in the top view */
@@ -194,15 +203,15 @@ void main(){if(th>.02){vec2 pc=floor(gl_FragCoord.xy);if(fract(52.9829*fract(dot
     const vec=(u,c)=>gl.uniform3fv(u,typeof c==='string'?hx(c):c);
 
     /* one frame. s: {t, top, zone, grid, ball, rip, flag, tracer, pts, cells, scars, fig} */
-    function draw(s){ if(!H||gl.isContextLost()) return false; work(6); const C=H.C, m=cam.M, top=s.top||0; stat.quads=0; gl.viewport(0,0,W,Hh); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); { const r=hx(K.haze); gl.clearColor(r[0],r[1],r[2],1); } gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
+    function draw(s){ if(!H||gl.isContextLost()) return false; const C=H.C, m=cam.M, top=s.top||0; stat.quads=0; gl.viewport(0,0,W,Hh); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); { const r=hx(K.haze); gl.clearColor(r[0],r[1],r[2],1); } gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
       // what stands, nearest detail first
-      { const G=new Map(); sort(H.TREES,G,1); sort(H.THINGS,G,0,s.keep); if(top<.5){ grow(); sort(H.small,G,0,s.keep);
+      { melting=s.melt||0; const G=new Map(), ref=s.ref||[cam.e[0],cam.e[1]]; sort(H.TREES,G,'tree',ref); sort(H.THINGS,G,'',ref,0,s.keep); if(top<.5){ sort(grass(ref),G,'thing',ref,1,s.keep);
           // the flag moves in the wind. Far off it grows, so there is always something to aim at.
-          const a=s.flag==null?1:s.flag; if(a>.04){ const x=C.pin[0], y=C.pin[1], z=C.h(x,y), d=Math.hypot(cam.e[0]-x,cam.e[1]-y,cam.e[2]-z), g=Math.max(1,d/62), sg=C.wind&&C.wind.cross<0?-1:1, X=cam.x, S=FOOT*g; sort([['flag'+Math.floor(s.t*7)%6,x,y,z-.05+(1-a)*2.2,S,X[0]*sg,X[1]*sg,0,1]],G,0); } }
+          const a=s.flag==null?1:s.flag; if(a>.04){ const x=C.pin[0], y=C.pin[1], z=C.h(x,y), d=Math.hypot(cam.e[0]-x,cam.e[1]-y,cam.e[2]-z), g=Math.max(1,d/62)*(s.flagS||1), sg=C.wind&&C.wind.cross<0?-1:1, X=cam.x, S=FOOT*g; sort([['flag'+Math.floor(s.t*7)%6,x,y,z-.05+(1-a)*2.2,S,X[0]*sg,X[1]*sg,0,1]],G,'big',[x,y]); } }
         put(G,s); }
       // ground
-      { const {p,U,A}=pG; gl.useProgram(p); bind(H.vb,A,[['p',3,0],['n',3,3]],6); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,H.ib); gl.uniformMatrix4fv(U.M,false,m); gl.uniform3fv(U.E,cam.e); [['S',H.tS],['A',H.tA],['G',H.tG]].forEach(([n,t],i)=>{ gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D,t); gl.uniform1i(U[n],i); }); gl.activeTexture(gl.TEXTURE0);
-        fogOn(U,s); gl.uniform4fv(U.B,H.B); gl.uniform4fv(U.GB,H.GB); vec(U.L,norm(SUN)); vec(U.SKY,K.sky); gl.uniform1f(U.T,s.t%1000); gl.uniform1f(U.SNOW,K.snow); gl.uniform1f(U.TOP,top);
+      { const {p,U,A}=pG; gl.useProgram(p); bind(H.vb,A,[['p',3,0],['n',3,3]],6); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,H.ib); gl.uniformMatrix4fv(U.M,false,m); gl.uniform3fv(U.E,cam.e); [['S',H.tS],['A',H.tA]].forEach(([n,t],i)=>{ gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D,t); gl.uniform1i(U[n],i); }); gl.activeTexture(gl.TEXTURE0);
+        fogOn(U,s); gl.uniform4fv(U.B,H.B); vec(U.L,norm(SUN)); vec(U.SKY,K.sky); gl.uniform1f(U.T,s.t%1000); gl.uniform1f(U.SNOW,K.snow); gl.uniform1f(U.TOP,top);
         vec(U.R0,K.rough[0]); vec(U.R1,K.rough[1]); vec(U.R2,K.rough[2]); vec(U.TU,K.tuft); vec(U.F0,K.fw[0]); vec(U.F1,K.fw[1]); vec(U.CU,K.cut); vec(U.G0,K.green[0]); vec(U.G1,K.green[1]); vec(U.FRC,K.fringe); vec(U.T0,K.tee[0]); vec(U.T1,K.tee[1]); vec(U.S0,K.sand[0]); vec(U.S1,K.sand[1]); vec(U.LIP,K.lip); vec(U.BK,K.bank); vec(U.W0,K.deep); vec(U.W1,K.shallow); vec(U.ICE,K.ice);
         gl.uniform2fv(U.PIN,C.pin); gl.uniform4f(U.TEE,0,.6,C.tee[0],C.tee[1]); const b=s.ball; gl.uniform3f(U.BALL,b?b.x:0,b?b.y:0,b?Math.max(0,b.z-C.h(b.x,b.y)):0); gl.uniform1f(U.BR,b&&!b.hide?Math.max(.05,b.r||.05):0);
         const z=s.zone; gl.uniform1f(U.ZON,z?z.a:0); if(z){ gl.uniform4f(U.ZC,z.x,z.y,z.dir,z.rag||0); gl.uniform4f(U.ZA,z.aL,z.aR,z.bS,z.bL); vec(U.ZCOL,z.col); }
@@ -235,7 +244,7 @@ void main(){if(th>.02){vec2 pc=floor(gl_FragCoord.xy);if(fract(52.9829*fract(dot
       if(top<.5&&s.snow!==0){ const {p,U,A}=pN; gl.useProgram(p); bind(flakes.b,A,[['s',4,0]],4); gl.uniformMatrix4fv(U.M,false,m); gl.uniform3fv(U.E,cam.e); gl.uniform3fv(U.Z,cam.z); gl.uniform1f(U.T,s.t%1000); gl.uniform1f(U.H,HP); gl.uniform2f(U.WD,C.wind?C.wind.cross*C.wind.mph*.12:0,C.wind?-C.wind.head*C.wind.mph*.12:0); vec(U.C,K.flake); gl.depthMask(false); gl.drawArrays(gl.POINTS,0,Math.round(flakes.n*(s.snow==null?1:s.snow))); gl.depthMask(true); unbind(A); }
       gl.disable(gl.BLEND); return true; }
     function dispose(){ free(); const e=gl.getExtension('WEBGL_lose_context'); if(e) e.loseContext(); }
-    return { load, draw, size, aim, at, under, cam, dispose, K, work, stat, detail:v=>{ fineness=v; }, ready:()=>!QUEUE.length, lost:()=>gl.isContextLost(), px:()=>[W,Hh], hole:()=>H&&H.C };
+    return { load, draw, size, aim, at, under, cam, dispose, K, work, left, send, stat, finish:()=>gl.finish(), detail:v=>{ fineness=v; }, ready:()=>!QUEUE.length, lost:()=>gl.isContextLost(), px:()=>[W,Hh], hole:()=>H&&H.C };
   }
   window.RTT_PLAY_VIEW={ make, LOOK, FOOT };
 })();

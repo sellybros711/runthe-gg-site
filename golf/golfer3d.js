@@ -95,9 +95,9 @@
       let n=[0,0,0]; for(let i=0;i<3;i++) n=add(n,sc(P.u[i],l[i]/P.r[i])); return {D:1000-t,n:norm(n)}; }
     return null; }
   function hitC(P,x,y){ const ax=P.b[0]-P.a[0],ay=P.b[1]-P.a[1],L=ax*ax+ay*ay; let best=null;
-    const tryAt=t=>{ const q=[P.a[0]+t*(P.b[0]-P.a[0]),P.a[1]+t*ay,P.a[2]+t*(P.b[2]-P.a[2])]; q[1]=P.a[1]+t*ay;
-      const dx=x-q[0],dy=y-q[1],d2=dx*dx+dy*dy; if(d2>P.r*P.r) return; const dz=Math.sqrt(P.r*P.r-d2);
-      const h={D:q[2]+dz,n:[dx/P.r,dy/P.r,dz/P.r]}; if(!best||h.D>best.D) best=h; };
+    const tryAt=t=>{ const R=P.r1==null?P.r:P.r+(P.r1-P.r)*t, q=[P.a[0]+t*(P.b[0]-P.a[0]),P.a[1]+t*ay,P.a[2]+t*(P.b[2]-P.a[2])]; q[1]=P.a[1]+t*ay;
+      const dx=x-q[0],dy=y-q[1],d2=dx*dx+dy*dy; if(d2>R*R) return; const dz=Math.sqrt(R*R-d2);   // r1: narrower at its far end
+      const h={D:q[2]+dz,n:[dx/R,dy/R,dz/R]}; if(!best||h.D>best.D) best=h; };
     tryAt(Math.max(0,Math.min(1,L>1e-6?((x-P.a[0])*ax+(y-P.a[1])*ay)/L:.5))); tryAt(0); tryAt(1); return best; }
 
   // the poses. phi: arms round the swing plane (+ is away from the target). hinge: wrists. turn: shoulders.
@@ -343,6 +343,17 @@
      and half its depth (d) at the belt, the waist, the chest, the shoulders and the collar. 1 slight, 2 medium, 3 strong. */
   const TKU=[-6.4,-3.4,2.6,5.0,7.1], TKN=2.7, TRUNK={ 1:{w:[7.4,7.4,8.2,7.9,5.2],d:[5.0,5.1,5.4,4.9,3.4]}, 2:{w:[6.4,6.5,8.0,7.9,5.0],d:[4.5,4.5,5.05,4.7,3.3]}, 3:{w:[5.5,5.4,8.0,8.2,5.0],d:[4.1,4.0,4.8,4.6,3.2]} };
   const tkAt=(k,u)=>{ let i=0; while(i<3&&u>TKU[i+1]) i++; let t=(u-TKU[i])/(TKU[i+1]-TKU[i]); t=t<0?0:t>1?1:t; t=t*t*(3-2*t); return [k.w[i]+(k.w[i+1]-k.w[i])*t,k.d[i]+(k.d[i+1]-k.d[i])*t]; };
+  /* HIS ARMS IN THE PLAYABLE ROUND (golf/play), where he is drawn big. Two bones and a real elbow: the elbow is where the lengths put it,
+     and it hangs (down, a little out, a little behind). A sleeve that ends in a hem with the arm showing under it, or one that runs to a
+     cuff at the wrist; a forearm that narrows; a hand that is a hand. Every part is marked arm, and what is behind an arm is shaded
+     along its edge (draw), so a white sleeve reads on a white shirt. */
+  const ARM_L=6.75, taper=(push,a,b,r0,r1,m,o)=>push(Object.assign(capsule(a,b,r0,m,Object.assign({arm:1},o||{})),{r1}));
+  const elbowOf=(sh,wr,pole)=>{ const v=sub(wr,sh), d=Math.max(.1,Math.hypot(...v)), n=sc(v,1/d), L=Math.max(ARM_L,d/2*1.004), h=Math.sqrt(Math.max(0,L*L-d*d/4)), p=norm(sub(pole,sc(n,dot(pole,n)))); return add(sh,sc(n,d/2),sc(p,h)); };
+  const armParts=(push,sh,elb,wr,upper,fore)=>{ const at=(a,b,t)=>add(sc(a,1-t),sc(b,t)), long=fore!=='skin';
+    if(long){ taper(push,sh,elb,2.6,2.15,upper); taper(push,elb,at(elb,wr,.86),2.15,1.65,fore); push(capsule(at(elb,wr,.80),at(elb,wr,.90),1.82,fore,{arm:1,dt:-1})); push(capsule(at(elb,wr,.9),wr,1.2,'skin',{arm:1})); }
+    else { taper(push,sh,at(sh,elb,.66),2.55,2.5,upper); push(capsule(at(sh,elb,.66),at(sh,elb,.72),2.55,upper,{arm:1,dt:-1})); push(capsule(at(sh,elb,.72),elb,1.75,'skin',{arm:1})); taper(push,elb,wr,1.95,1.2,'skin'); } };
+  // a fist: the back of the hand, the knuckles and the thumb. ax: the way the forearm comes in
+  const fistParts=(push,c,ax,o1,mat)=>{ const o2=norm(cross(ax,o1)); push(ellipsoid(c,[ax,o1,o2],[1.95,1.75,1.7],mat,{arm:1})); push(ellipsoid(add(c,sc(ax,.75),sc(o1,.35)),[ax,o1,o2],[1.2,1.35,1.6],mat,{arm:1,dt:-1})); push(capsule(add(c,sc(o1,1.2),sc(ax,-.4)),add(c,sc(o1,1.25),sc(ax,.9)),.62,mat,{arm:1})); };
   function model(aimV,lefty,kind,pose,gear){
     gear=gear||{};
     /* WALKING the golfer faces the way he goes (F), so T is his carrying side, and the frame's phase (pose.ph,
@@ -457,10 +468,11 @@
     if(walk){
       // the arms swing against the legs, and the putter rides in the carrying hand, its head off the grass
       for(const s of [1,-1]){ const carry=s>0, ang=-s*cyc*(carry?0.32:0.55), sh=tp(Pu(2.2,27.6,6.2*s)), pa=pose.arms&&pose.arms[carry?0:1];   // pose.arms: a reaction's own hands and elbows
-        const hand=pa?tp(Pu(pa[0],pa[1],pa[2]*s)):add(sh,rot(sc(U,-12.2),T,ang),sc(T,s*0.9)), elb=pa?tp(Pu(pa[3],pa[4],pa[5]*s)):add(sc(add(sh,hand),0.5),sc(F,-0.7+Math.max(0,ang)*1.6),sc(T,s*0.5));
-        push(capsule(sh,elb,2.6,upper)); push(capsule(elb,hand,1.75,fore)); hands.push([hand,elb]);
+        const hand=pa?tp(Pu(pa[0],pa[1],pa[2]*s)):add(sh,rot(sc(U,-12.2),T,ang),sc(T,s*0.9)), elb=TK?elbowOf(sh,hand,pa?sub(tp(Pu(pa[3],pa[4],pa[5]*s)),sc(add(sh,hand),.5)):add(sc(F,-.8),sc(T,s*.5),sc(U,-.2))):pa?tp(Pu(pa[3],pa[4],pa[5]*s)):add(sc(add(sh,hand),0.5),sc(F,-0.7+Math.max(0,ang)*1.6),sc(T,s*0.5));
+        if(TK) armParts(push,sh,elb,hand,upper,fore); else { push(capsule(sh,elb,2.6,upper)); push(capsule(elb,hand,1.75,fore)); } hands.push([hand,elb]);
         if(puffy){ puffArm(sh,elb,3.1,2); puffArm(elb,add(elb,sc(sub(hand,elb),0.8)),2.5,2); }
-        push(ellipsoid(hand,[F,U,T],[2.1,2.1,2.1],carry&&top!=='ppspacesuit'?'skin':'glove'));
+        if(TK){ const ax=norm(sub(hand,elb)), o=Math.abs(dot(ax,F))>.9?U:F; fistParts(push,add(hand,sc(ax,.9)),ax,norm(sub(o,sc(ax,dot(o,ax)))),carry&&top!=='ppspacesuit'?'skin':'glove'); }
+        else push(ellipsoid(hand,[F,U,T],[2.1,2.1,2.1],carry&&top!=='ppspacesuit'?'skin':'glove'));
         if(carry){ const cdir=pose.cdir?norm(P0(...pose.cdir)):norm(rot(norm(add(sc(U,-0.86),sc(F,0.5))),T,ang*0.8)), head=add(hand,sc(cdir,14.2));
           clubParts(push,add(hand,sc(cdir,0.6)),cdir,F,head,'putt',gear.club||'',gear.clubPal||{}); } }
     } else {
@@ -471,11 +483,17 @@
       const cvec=rot(rot(sub(head0,hand0),ax,(pose.phi+pose.hinge)*D2R),spine,turnA(pose.turn)*0.35);
       const head=add(handsW,cvec), cdir=norm(cvec); headW=head;
       for(const s of [1,-1]){ const sh=tp(P(2.2,27.6,6.6*s)); const toH=sub(handsW,sh);
-        const elb=add(sh,sc(toH,.5),sc(norm(cross(toH,spine)),-1.0*s));
-        push(capsule(sh,elb,2.6,upper)); push(capsule(elb,add(handsW,sc(cdir,-1.2*s)),1.75,fore)); hands.push([add(handsW,sc(cdir,-1.2*s)),elb]);
+        /* TK: each wrist stands off the grip on its own side, so the two forearms are two and cross where they really do. In the finish the elbows are held up and
+           out, either side of his chest. The lead arm is
+           as straight as the reach asks, the trail elbow drops toward the hip and folds as the hands come to him at the top. */
+        const wrT=TK?add(handsW,sc(cdir,-1.25*s),sc(norm(sub(sh,handsW)),1.5)):null, elb=TK?elbowOf(sh,wrT,add(sc(U,-1),sc(T,s*.4),sc(F,s>0?.1:-.35),sc(TAX[2],s*2.2*clamp01((-pose.phi-60)/60)))):add(sh,sc(toH,.5),sc(norm(cross(toH,spine)),-1.0*s));
+        if(TK){ armParts(push,sh,elb,wrT,upper,fore); hands.push([wrT,elb]); }
+        else { push(capsule(sh,elb,2.6,upper)); push(capsule(elb,add(handsW,sc(cdir,-1.2*s)),1.75,fore)); hands.push([add(handsW,sc(cdir,-1.2*s)),elb]); }
         if(puffy){ const wr=add(handsW,sc(cdir,-1.2*s)); puffArm(sh,elb,3.1,2); puffArm(elb,add(elb,sc(sub(wr,elb),0.8)),2.5,2); } }   // a space suit's sleeves run to the gloves
-      push(ellipsoid(add(handsW,sc(cdir,-1.0)),[F,U,T],[2.4,2.4,2.4],'glove'));
-      push(ellipsoid(add(handsW,sc(cdir,1.2)),[F,U,T],[2.1,2.1,2.1],'skin'));
+      if(TK){ // the glove at the butt and the bare hand under it, both wrapped round the grip, a thumb down the shaft from each
+        for(const [s,m] of [[1,'glove'],[-1,'skin']]){ const c=add(handsW,sc(cdir,-1.3*s)), sh=tp(P(2.2,27.6,6.6*s)), v=sub(sh,c), o1=norm(sub(v,sc(cdir,dot(v,cdir)))), o2=norm(cross(cdir,o1)); push(ellipsoid(add(c,sc(o1,.25)),[cdir,o1,o2],[1.45,2.0,1.75],m,{arm:1})); push(capsule(add(c,sc(o1,-1.1),sc(o2,-.9*s)),add(c,sc(o1,-1.2),sc(cdir,1.1)),.72,m,{arm:1,dt:-1})); } }
+      else { push(ellipsoid(add(handsW,sc(cdir,-1.0)),[F,U,T],[2.4,2.4,2.4],'glove'));
+        push(ellipsoid(add(handsW,sc(cdir,1.2)),[F,U,T],[2.1,2.1,2.1],'skin')); }
       const face=norm(rot(T,ax,(pose.phi+pose.hinge)*D2R));
       clubParts(push,handsW,cdir,face,head,ck,gear.club||'',gear.clubPal||{});
     }
@@ -2880,7 +2898,9 @@
      for(let x=0;x<GW*K;x++){ const X=(x+.5)/K-OX; let best=null,bp=null;
       for(const p of row){ if(p.k==='v'||X<p.bb[0]||X>p.bb[2]) continue; const h=p.k==='e'?hitE(p,X,Y):p.k==='f'?hitF(p,X,Y):hitC(p,X,Y); if(h&&(!best||h.D>best.D)){best=h;bp=p} }
       for(const p of row){ if(p.k!=='v'||X<p.bb[0]||X>p.bb[2]) continue; const h=hitV(p,X,Y,best?best.D:null); if(h&&(!best||h.D>best.D)){best=h;bp=p} }
-      if(best){ const n=best.n, o=bp.o; s.g[y][x]={m:best.m||bp.mat,n:()=>n,z:best.D,dt:best.m?best.dt:(o.dt||0),gloss:best.m?best.gloss:(o.gloss||0),bias:o.bias||0,t:o.t!=null?o.t:null,noCast:o.noCast||0,tag:''}; } } }
+      if(best){ const n=best.n, o=bp.o; s.g[y][x]={m:best.m||bp.mat,n:()=>n,z:best.D,dt:best.m?best.dt:(o.dt||0),gloss:best.m?best.gloss:(o.gloss||0),bias:o.bias||0,t:o.t!=null?o.t:null,noCast:o.noCast||0,tag:''}; if(o.arm) s.g[y][x].arm=1; } } }
+    // the playable round: what an arm passes in front of is a shade darker along the arm's edge
+    if(HD_&&HD_.trunk){ const w=GW*K, h=GH*K, n=Math.max(1,Math.round(K*.6)), dk=[]; for(let y=n;y<h-n;y++) for(let x=n;x<w-n;x++){ const g=s.g[y][x]; if(!g||g.arm) continue; for(const [a,b] of [[n,0],[-n,0],[0,n],[0,-n]]){ const q=s.g[y+b][x+a]; if(q&&q.arm&&q.z>g.z+.5){ dk.push(g); break; } } } for(const g of dk) g.dt=(g.dt||0)-1; }
     const put=(p,m,w,h,ox,oy)=>{ w=w||1; h=h||1; const c=cam(p),x0=Math.floor((c[0]+OX)*K)+(ox|0),y0=Math.floor((c[1]+OY)*K)+(oy|0);
       for(let y=y0;y<y0+h;y++) for(let x=x0;x<x0+w;x++){ const g=s.g[y]&&s.g[y][x]; if(g&&(g.m==='skin'||g.m==='socket')&&Math.abs(g.z-c[2])<1.6) s.set(x,y,m,0,{noCast:1,z:g.z}); } };
     const {hc,look:lk,hup,Lf}=M, hr=M.hr;
