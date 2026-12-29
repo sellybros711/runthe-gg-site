@@ -1,19 +1,19 @@
 <!doctype html><meta name="robots" content="noindex,nofollow">
 <html lang="en" data-when="mar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>D. The club</title><link rel="stylesheet" href="d.css"><style>
 #beam { position: absolute; z-index: 4; left: 0; right: 0; top: 0; height: 62px; padding: 0 0 0 calc(100% - 146px); background: linear-gradient(#c5723f 0 2px, #9c4b26 2px 10px, #5b2814 10px 12px, #0000 12px); }
-#me { position: absolute; left: 14px; top: 24px; z-index: 5; justify-content: flex-start; gap: 12px; padding: 7px 16px 11px 8px; border-radius: 15px; } #me:active { padding-top: 11px; padding-bottom: 7px; } #me h1 { font-size: 21px; } #me .band { margin-top: 5px; display: inline-flex; }
+#me { position: absolute; left: 14px; top: 24px; z-index: 5; display: grid; grid-template-columns: auto auto; justify-content: start; justify-items: start; gap: 8px 11px; padding: 8px 9px 13px 8px; border-radius: 15px; } #me .shp { grid-column: 1 / -1; width: 192px; } #me small { display: block; color: var(--mute); margin-top: 6px; } #me:active { padding-top: 11px; padding-bottom: 7px; } 
 #talk { position: absolute; z-index: 5; right: 14px; top: 24px; width: 52px; min-height: 52px; padding: 2px 0 7px; }
 #need { position: absolute; z-index: 6; left: 12px; right: 12px; bottom: 16px; min-height: 112px; padding: 14px 14px 14px 122px; display: flex; flex-direction: column; justify-content: center; gap: 10px; } #need .fig { position: absolute; left: 8px; bottom: 0; width: 108px; height: 148px; overflow: hidden; } #need .fig i { position: absolute; left: -8px; top: 0; } #need h2 { font: 800 18px/1.25 var(--t); } 
 @media (max-height: 740px) { #need { min-height: 98px; bottom: 12px; } #me, #talk { top: 18px; } }
-.duo { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #e0d1b2; font: 800 19px/1.2 var(--t); } .duo small { display: block; color: #5b5262; } .sheet .band { background: var(--ink); }
+.sheet h2 .pl { height: 32px; font-size: 19px; padding: 0 11px 0 9px; gap: 8px; border-radius: 8px; } .sheet h2 .pl svg { width: 18px; height: 18px; } .sheet h2 .pl .st i { width: 6px; height: 14px; }
 </style></head><body>
 <main id="mid"><div class="world" id="town"></div><div id="beam" hidden></div><button class="k quiet" id="me"></button><button class="k" id="talk" aria-label="What they said"><i class="ic" data-ic="talk" data-z="1.6"></i><b class="badge">1</b></button>
 <section class="mat" id="need"><span class="fig"><i data-m="us:Harper" data-p="sad" data-f="3" data-z="4" data-h="216"></i></span><h2>Harper is worn out.</h2><button class="k" id="rest">Rest him</button></section></main>
 <script>if (/banner/.test(location.search)) document.documentElement.dataset.when = "may"</script><script src="../shared/boot.js"></script><script src="d.js"></script><script src="banner.js" defer></script><script>
-MOCK.ready(S => { const M = MOCK, $ = q => document.querySelector(q), us = S.us, sm = innerHeight < 740, won = D.q.has('banner'); D.shell(S, won ? { on: 'club', day: 'Jun', go: ['Next season', 'They all want what you have', 'next'] } : { on: 'club', go: ['Set practice', '4 of 4, then Boston', 'gym'] });
+MOCK.ready(S => { const M = MOCK, $ = q => document.querySelector(q), us = S.us, sh = D.shapeOf(us), sm = innerHeight < 740, won = D.q.has('banner'); D.shell(S, won ? { on: 'club', day: 'Jun', go: ['Next season', 'They all want what you have', 'next'] } : { on: 'club', go: ['Set practice', '4 of 4, then Boston', 'gym'] });
   D.town($('#town'), won ? 'dusk' : 'morning', sm ? -118 : -40);
   if (won) { $('#beam').hidden = false; const f = D.banner(26, 46, 2, 'small'); $('#beam').append(f); $('#need h2').textContent = 'Harper wants to do it again.'; $('#rest').textContent = 'Talk to him'; $('#need [data-m]').dataset.p = 'flex'; }
-  $('#me').innerHTML = `${D.ov(us.o, sm ? 40 : 46)}<span><h1>Runners</h1>${D.steps(1)}</span>`;
-  const who = () => D.sheet(`<h2>Runners ${D.steps(1)}</h2><p>${us.id.perk} People know you for it. One more stripe and they fear it.</p><div class="duo"><span><small>Attack</small>${us.a}</span><span><small>Defense</small>${us.d}</span><span><small>Fans</small>${M.num(S.fans)}</span></div>`); $('#me').onclick = who; if (D.q.has('who')) who();
+  $('#me').innerHTML = `${D.ov(us.o, sm ? 40 : 46)}<span>${D.idp(us.id)}<small>Known for it</small></span>${D.shape(sh)}`;
+  const who = () => D.sheet(`<h2>${D.idp(us.id)}</h2><p>${us.id.perk} One more stripe and they fear it.</p>${D.rowsOf(sh)}`); $('#me').onclick = who; if (D.q.has('who')) who();
   $('#talk').onclick = () => location.href = 'log.html'; $('#rest').onclick = e => { e.currentTarget.classList.add('gold'); e.currentTarget.textContent = won ? 'He is in' : 'Resting tonight'; }; D.icons(); });
 </script></body></html>

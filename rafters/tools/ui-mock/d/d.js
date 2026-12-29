@@ -35,9 +35,44 @@ D.mark = (z, w) => { const cl = w || D.club, c = mk(16, 19), g = c.getContext('2
 /* THE OVERALL: a number sewn on in a club's colors, always with its name */
 D.ov = (n, s, c, t, word) => `<b class="ov" style="--s:${s}px;--c:${c || D.club.c};--t:${t || (c ? '#ffffff' : D.club.t)}">${n}${word === 0 ? '' : `<small>${word || 'OVR'}</small>`}</b>`;
 
+/* THE EIGHT CATEGORIES. One set for the whole game: a drill, a skill, a team's name and a game plan all speak it. A color never comes without its icon, and the word next to it is always cream or ink, never colored.
+   Picked by number (tools/ui-mock/d/parts.html has the key): apart from each other as most people see and as people without red or green see, 3 to 1 or better on all three club panels, 4.5 to 1 or better under ink, and clear of orange, gold, gray and red.
+   Always in this order, so a team has a shape you come to know: the attack, the defense, then the body and the nerve */
+D.CAT = {
+  shoot: { n: 'Shooting', c: '#ffb0ca', skill: 'S', sys: ['three'], fam: ['shoot'], px: '...######...|..#......#..|.#..####..#.|#..#....#..#|#.#..##..#.#|#.#.####.#.#|#.#.####.#.#|#.#..##..#.#|#..#....#..#|.#..####..#.|..#......#..|...######...' },
+  inside: { n: 'Inside', c: '#bf93ff', skill: 'I', sys: ['post'], fam: ['post'], px: '############|#..........#|#...####...#|#...#..#...#|#...####...#|############|............|..########..|..#.#..#.#..|...#.##.#...|...##..##...|....#..#....' },
+  plays: { n: 'Plays', c: '#cdf552', skill: null, sys: ['half', 'pnr'], fam: ['ball'], px: '##..##......|.####.......|..##........|.####.......|##..##......|............|......####..|.....######.|....##....##|....##....##|.....######.|......####..' },
+  run: { n: 'Running', c: '#17c49b', skill: 'P', sys: ['brk'], fam: ['tran'], px: '............|##....##....|.##....##...|..##....##..|...##....##.|....##....##|....##....##|...##....##.|..##....##..|.##....##...|##....##....|............' },
+  def: { n: 'Defense', c: '#3f82f6', skill: 'D', sys: ['man', 'zone', 'press'], fam: ['def'], px: '.....##.....|.####..####.|.#........#.|.#..####..#.|.#..####..#.|.#..####..#.|.#..####..#.|..#.####.#..|..#..##..#..|...#....#...|....#..#....|.....##.....' },
+  glass: { n: 'Glass', c: '#8ceaff', skill: null, sys: ['reb'], fam: [], px: '....####....|...######...|...######...|...######...|#...####...#|##........##|##........##|###......###|.###....###.|.####..####.|..###..###..|..###..###..' },
+  legs: { n: 'Legs', c: '#3a9a3c', skill: null, sys: [], fam: ['cond'], px: '............|.####.......|.####.......|.#####.#....|.######.#...|.#######.#..|.##########.|.###########|.###########|............|############|.##########.' },
+  clutch: { n: 'Clutch', c: '#e63bb6', skill: null, sys: ['clu'], fam: ['film', 'spec'], px: '....####....|...######...|.....##.....|..########..|.##......##.|.#...##...#.|#....##....#|#....####..#|#....####..#|.#........#.|.##......##.|..########..' } };
+D.KEYS = Object.keys(D.CAT);
+const SYSC = D.SYSC = {}; for (const k of D.KEYS) for (const s of D.CAT[k].sys) SYSC[s] = k; const SKC = { S: 'shoot', I: 'inside', P: 'run', D: 'def' };
+/* what a drill builds, by category. The rest it gives and the wind it puts in the starters are Legs, six of either is as good as one whole drill */
+D.builds = d => { const o = {}; for (const [s, v] of Object.entries(d.sys)) o[SYSC[s]] = (o[SYSC[s]] || 0) + v; const l = ((d.x.wind || 0) + (d.x.rest || 0)) / 6; if (l) o.legs = l; return o; };
+D.sorted = o => Object.keys(o).sort((a, b) => o[b] - o[a]);
+/* ONE RULE FOR A DRILL'S COLOR: what it builds the most. Not where it was filed. Only a drill that builds nothing itself goes by its family */
+D.catOf = id => { const d = BOOK.D[id], l = D.sorted(D.builds(d)); return l[0] || D.KEYS.find(k => D.CAT[k].fam.includes(d.fam)); };
+D.best = m => SKC[Object.keys(SKC).sort((a, b) => m[b] - m[a])[0]];
+/* THE SHAPE OF A TEAM, 0 to 10: the best thing it runs in each category. Legs is what the best eight have left. (The mocks call us Runners, so the frozen run gets the level that goes with the name) */
+D.shapeOf = t => { const us = t.t === 'us', q = { ...t.sys, ...(us ? { brk: 8.1 } : {}) }, o = {}; for (const k of D.KEYS) o[k] = Math.max(0, ...D.CAT[k].sys.map(s => q[s] || 0)); const e = (t.men || []).slice().sort((a, b) => b.o - a.o).slice(0, 8); o.legs = e.reduce((s, m) => s + (m.en == null ? 65 : m.en), 0) / (e.length || 1) / 10; return o; };
+D.word = v => v >= 6.5 ? 'Strong' : v < 3 ? 'Thin' : 'Fine'; D.thin = o => D.KEYS.slice().sort((a, b) => o[a] - o[b]);
+const glyph = k => `<svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="${D.CAT[k].px.split('|').map((r, y) => [...r.matchAll(/#+/g)].map(m => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`).join('')).join('')}"/></svg>`;
+D.glyph = glyph;
+/* the chip: the icon on its color. The pill: the chip with its name, or a team's name for it */
+D.chip = (k, z, cls) => `<i class="ct ${cls || ''}" style="--c:${D.CAT[k].c};--z:${z || 18}px" role="img" aria-label="${D.CAT[k].n}">${glyph(k)}</i>`;
+D.pill = (k, word, step) => `<span class="pl" style="--c:${D.CAT[k].c}">${glyph(k)}${word || D.CAT[k].n}${step == null ? '' : `<i class="st">${[0, 1, 2].map(i => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</i>`}</span>`;
+D.idp = (id, bare) => D.pill(SYSC[id.main], id.name, bare ? null : id.step);
+/* eight bars in a row. With add (what today builds) the team goes quiet and today is bright on top of it */
+D.shape = (o, add, cls) => `<span class="shp ${cls || ''} ${add ? 'day' : ''}" role="img" aria-label="Team shape. ${D.KEYS.map(k => D.CAT[k].n + ' ' + D.word(o[k]).toLowerCase()).join(', ')}">${D.KEYS.map(k => { const a = add ? add[k] || 0 : 0; return `<i class="${a ? 'up' : ''}" style="--c:${D.CAT[k].c}"><i class="tr">${a ? `<i class="ad" style="--v:${Math.max(.18, Math.min(a, 2.4) / 4.8)}"></i>` : ''}<i class="lv" style="--v:${Math.max(.05, o[k] / 10 * (add ? .5 : 1))}"></i></i><i class="gl">${glyph(k)}</i></i>`; }).join('')}</span>`;
+/* the same eight with their names, for a sheet */
+D.rowsOf = o => `<div class="shr">${D.KEYS.map(k => `<div style="--c:${D.CAT[k].c}">${D.chip(k, 18)}<span>${D.CAT[k].n}</span><i class="tr"><i style="width:${Math.max(4, o[k] * 10)}%"></i></i><small>${D.word(o[k])}</small></div>`).join('')}</div>`;
+/* two teams, color against color */
+D.duel = (a, b, na, nb) => `<div class="duel"><div class="hd"><b>${na}</b><b>${nb}</b></div>${D.KEYS.map(k => `<div style="--c:${D.CAT[k].c}" class="${Math.abs(a[k] - b[k]) < 1 ? 'eq' : a[k] > b[k] ? 'us' : 'th'}"><i class="tr"><i style="width:${Math.max(4, a[k] * 10)}%"></i></i><span>${D.chip(k, 18)}${D.CAT[k].n}</span><i class="tr"><i style="width:${Math.max(4, b[k] * 10)}%"></i></i></div>`).join('')}</div>`;
+
 /* A DRILL, DRAWN ON A FLOOR. The game's own chalk language, a pixel at a time: hardwood for what is run, the chalkboard for what is said. w and h in the picture's own pixels. how: '' or 'ghost', the faint chalk of one you do not know */
-D.FAM = { tran: '#0c8a90', shoot: '#d3500f', def: '#2b66bd', ball: '#1d7f4a', post: '#a06c08', cond: '#b0303c', film: '#66479f', spec: '#ab2f78' };
-D.court = (id, w, h, how) => { const d = BOOK.D[id], c = mk(w, h), g = c.getContext('2d'), board = d.fam === 'film' || how, fam = D.FAM[d.fam], R = (x, y, a, b, f) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), Math.round(a), Math.round(b)); };
+D.court = (id, w, h, how) => { const d = BOOK.D[id], c = mk(w, h), g = c.getContext('2d'), board = d.fam === 'film' || how, fam = D.CAT[D.catOf(id)].c, R = (x, y, a, b, f) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), Math.round(a), Math.round(b)); };
   const u = (h - 4) / 28, ux = Math.min(u * 1.5, (w - 6) / 28), X = v => w / 2 + (v - 14) * ux, Y = v => 2 + v * u, line = board ? (how ? mix(fam, '#ffffff', .2) : '#dfe9e2') : '#fff6e2', pen = board ? (how ? mix(fam, '#ffffff', .72) : '#ffffff') : '#2a1710', px = Math.max(1, Math.round(u * .8));
   if (board) { R(0, 0, w, h, how ? mix(fam, INK, .74) : '#24463c'); if (!how) for (let i = 0; i < 9; i++) R((i * 37) % w, (i * 23) % h, 10, 1, 'rgba(255,255,255,.06)'); }
   else { for (let y = 0, r = 0; y < h; y += 5, r++) { for (let x = -((r * 13) % 22), k = 0; x < w; x += 22, k++) { R(x, y, 22, 5, ['#e2aa63', '#dca25a', '#e8b46f'][(r * 2 + k * 5) % 3]); R(x, y, 1, 5, '#c98d48'); } R(0, y, w, 1, '#cf944e'); } }
@@ -59,7 +94,7 @@ D.court = (id, w, h, how) => { const d = BOOK.D[id], c = mk(w, h), g = c.getCont
   return c; };
 D.put = r => (r || document).querySelectorAll('[data-dr]').forEach(e => { if (e.firstChild) return; const [w, h] = e.dataset.sz.split('x').map(Number), c = D.court(e.dataset.dr, w, h, e.dataset.how || ''); c.style.cssText = 'width:100%;height:100%;display:block'; e.append(c); });
 /* A LOCKER. Something is in it and it is shut */
-D.locker = fam => { const w = 26, h = 74, c = mk(w, h), g = c.getContext('2d'), f = D.FAM[fam], P = (x, y, a, b, k) => { g.fillStyle = k; g.fillRect(x, y, a, b); }; P(0, 0, w, h, INK); P(1, 1, w - 2, h - 3, mix(f, INK, .42)); P(2, 2, w - 4, 1, mix(f, '#ffffff', .22)); P(2, 2, 1, h - 6, mix(f, '#ffffff', .1)); P(w - 3, 3, 1, h - 7, mix(f, INK, .62)); for (let i = 0; i < 4; i++) { P(7, 8 + i * 3, 12, 1, mix(f, INK, .74)); P(7, 58 + i * 3, 12, 1, mix(f, INK, .74)); } P(17, 31, 4, 12, mix(f, INK, .66)); P(18, 32, 2, 5, '#c9d0d4'); P(16, 38, 6, 7, INK); P(17, 39, 4, 5, '#ffc83a'); P(18, 41, 2, 2, INK); P(17, 36, 1, 2, '#c9d0d4'); P(20, 36, 1, 2, '#c9d0d4'); return c; };
+D.locker = cat => { const w = 26, h = 74, c = mk(w, h), g = c.getContext('2d'), f = D.CAT[cat].c, P = (x, y, a, b, k) => { g.fillStyle = k; g.fillRect(x, y, a, b); }; P(0, 0, w, h, INK); P(1, 1, w - 2, h - 3, mix(f, INK, .42)); P(2, 2, w - 4, 1, mix(f, '#ffffff', .22)); P(2, 2, 1, h - 6, mix(f, '#ffffff', .1)); P(w - 3, 3, 1, h - 7, mix(f, INK, .62)); for (let i = 0; i < 4; i++) { P(7, 8 + i * 3, 12, 1, mix(f, INK, .74)); P(7, 58 + i * 3, 12, 1, mix(f, INK, .74)); } P(17, 31, 4, 12, mix(f, INK, .66)); P(18, 32, 2, 5, '#c9d0d4'); P(16, 38, 6, 7, INK); P(17, 39, 4, 5, '#ffc83a'); P(18, 41, 2, 2, INK); P(17, 36, 1, 2, '#c9d0d4'); P(20, 36, 1, 2, '#c9d0d4'); return c; };
 /* the clip that holds the plan */
 D.clip = () => { const c = mk(48, 15), g = c.getContext('2d'), P = (x, y, a, b, k) => { g.fillStyle = k; g.fillRect(x, y, a, b); }; P(15, 0, 18, 9, INK); P(16, 1, 16, 8, '#aab4ba'); P(16, 1, 16, 1, '#f0f4f5'); P(21, 3, 6, 4, INK); P(22, 4, 4, 2, '#5d3b22'); P(0, 7, 48, 8, INK); P(1, 8, 46, 6, '#c3ccd1'); P(1, 8, 46, 1, '#ffffff'); P(1, 13, 46, 1, '#7d8990'); c.style.cssText = 'width:96px;height:30px'; return c; };
 
