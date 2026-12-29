@@ -1,7 +1,7 @@
 /* RUN THE RAFTERS: THE PLAYER.
    One posed body of balls and tubes, drawn into pixels with one light, five shades and an outline. Who he is comes in with the call:
 
-     kit  { p, no, c, t, suit, look }      position, the game's number for him (worn only when his real one is not known), shirt, trim, dressed for the draft
+     kit  { p, no, c, t, n, s, suit, look }      position, the game's number for him (worn only when his real one is not known), shirt, trim, number, shorts (kits.js), dressed for the draft
      look { num, h, w, tone, hair, hairColor, beard, gear }      what is known of a real man. null: not known, so the neutral part is drawn
 
    His face is the same simple face for everyone: two eyes and a mouth, and never a feature of a real person's.
@@ -91,10 +91,10 @@ const lin = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055
 const buf = {}, PG = 256; let page = null, shx = 0, shy = 0, shh = 0, strip = null, used = 0; const pages = [], bank = new Map(), own = new WeakMap(); let made = 0;
 /* everything about a kit that does not change with his pose, worked out once */
 function dress(kit) {
-  let d = own.get(kit); if (d) return d; const l = kit.look || null, key = [kit.p, kit.no, kit.c, kit.t, kit.suit ? 1 : 0, l ? JSON.stringify(l) : ''].join('|'); d = bank.get(key); if (d) { own.set(kit, d); return d; }
+  let d = own.get(kit); if (d) return d; const l = kit.look || null, key = [kit.p, kit.no, kit.c, kit.t, kit.n, kit.s, kit.suit ? 1 : 0, l ? JSON.stringify(l) : ''].join('|'); d = bank.get(key); if (d) { own.set(kit, d); return d; }
   const J = rgb(kit.c), T = rgb(kit.t), skin = rgb(l && l.tone != null ? TONE[clamp(l.tone, 0, 4)] : NEUTRAL), hair = rgb(HAIRC[l && l.hairColor] || HAIRC.black), white = [252, 250, 244], ink = [30, 24, 44], best = (on, list) => list.find(c => contrast(c, on) > 3) || list.slice().sort((a, b) => contrast(b, on) - contrast(a, on))[0];
   const num = wears(kit.no, l), S = size(kit), R = []; const cloth = best(skin, [T, white, ink].filter(c => contrast(c, J) > 1.25 || c === white));
-  R[M.skin] = R[M.head] = ramp(skin, 1); R[M.shirt] = ramp(J); R[M.short] = ramp(kit.suit ? mix(J, [0, 0, 0], .12) : J); R[M.shoe] = ramp(kit.suit ? [44, 40, 44] : [244, 241, 234]); R[M.sock] = ramp([250, 247, 240]); R[M.trim] = ramp(T); R[M.num] = Array(5).fill(best(J, [T, white, ink])); R[M.hair] = ramp(hair, 0, 1); if (lum(hair) < .2) R[M.hair] = R[M.hair].map((c, i) => mix(c, [96, 84, 104], i * .07)); R[M.beard] = R[M.hair]; R[M.thin] = R[M.skin].map((c, i) => mix(c, R[M.hair][Math.min(i, 2)], .5)); R[M.braid] = R[M.skin].map((c, i) => mix(c, R[M.hair][i], .35));
+  R[M.skin] = R[M.head] = ramp(skin, 1); R[M.shirt] = ramp(J); R[M.short] = ramp(kit.suit ? mix(J, [0, 0, 0], .12) : kit.s ? rgb(kit.s) : J); R[M.shoe] = ramp(kit.suit ? [44, 40, 44] : [244, 241, 234]); R[M.sock] = ramp([250, 247, 240]); R[M.trim] = ramp(T); R[M.num] = Array(5).fill(kit.n ? rgb(kit.n) : best(J, [T, white, ink])); R[M.hair] = ramp(hair, 0, 1); if (lum(hair) < .2) R[M.hair] = R[M.hair].map((c, i) => mix(c, [96, 84, 104], i * .07)); R[M.beard] = R[M.hair]; R[M.thin] = R[M.skin].map((c, i) => mix(c, R[M.hair][Math.min(i, 2)], .5)); R[M.braid] = R[M.skin].map((c, i) => mix(c, R[M.hair][i], .35));
   R[M.band] = ramp(contrast(white, J) > 1.3 || contrast(T, skin) < 1.6 ? white : T); R[M.sleeve] = ramp(cloth); R[M.pad] = ramp([54, 48, 66]); R[M.mask] = R[M.skin].map((c, i) => mix(c, [226, 238, 246], .5 + i * .06)); R[M.ink] = Array(5).fill([36, 24, 30]); R[M.lens] = Array(5).fill([178, 220, 236]); R[M.frame] = Array(5).fill([28, 24, 36]); R[M.lip] = Array(5).fill(mix(R[M.skin][0], [80, 24, 30], .4));
   const G = new Set(kit.suit ? (l && l.gear || []).filter(g => g === 'glasses') : l && l.gear || []);
   d = { key, S, R, num, l: l || {}, G, ink: mix(mix(J, [20, 16, 34], .82), [20, 16, 34], .3), faces: Array.from({ length: 8 }, () => new Map()), anch: Array.from({ length: 8 }, () => new Map()) }; bank.set(key, d); own.set(kit, d); return d;

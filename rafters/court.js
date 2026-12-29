@@ -39,8 +39,11 @@ function drawNet(g, X, Y, rx, ry, k) { const [L, w, sx, b] = NET[k], n = 9; for 
 const ring = (g, X, Y, rx, ry, front) => { for (let k = 0; k < 44; k++) { const z = k / 44 * 6.283, s = Math.sin(z); if ((s > 0) !== front) continue; g.fillStyle = front ? '#ff7a2b' : '#c9501a'; g.fillRect(Math.round(X + Math.cos(z) * rx) - 1, Math.round(Y + s * ry), 2, 2); } };
 
 /* ---------- THE ARENA ---------- */
+/* thirty four people in one color. They live as long as the arena they were made for, so the clubs of a long run do not pile up */
+const inOne = col => Array.from({ length: 34 }, (_, i) => { const v = (hash(i, 77) - .5) * .3, s = hex(mix(c(col), v < 0 ? [12, 10, 26] : [255, 255, 255], Math.abs(v))); return { ...PPL.someone(300 + i), fr: null, pal: null, shirt: s, topC: s, hat: s, top: 'plain' }; });
 const HALF = 262, RIM = 226, RH = 74, TW = 720;
-function arena(st, S, full, seed) {
+/* crowd: a color. Everybody in the stands comes in it, in his own shade of it (a playoff night). None: they wear what they like, and many of them yours */
+function arena(st, S, full, seed, crowd) {
   const H = st.H, yF = H - 166, yN = H - 14, DP = yN - yF, cx = TW / 2, sc = d => .86 + .28 * d, pj = (x, d, h) => [cx + x * sc(d), yF + d * DP - (h || 0) * sc(d)], J = c(S.club.c), T = c(S.club.t), JD = mix(J, [10, 8, 40], .5), r = rnd(seed || 5);
   /* the floor, seats and walls */
   const A = c('#e0a562'), Bw = c('#a9652f'), bg = paint(TW, H, (x, y) => {
@@ -56,7 +59,7 @@ function arena(st, S, full, seed) {
   });
   /* THE CROWD. Everyone has a seat, and a picture of himself sat and one with his arms up, in his row's light. Sat still they are one picture.
      When something happens it goes round the seats as a wave: each gets up as it reaches him, and settles as it leaves */
-  const base = yF - 15, looks = Array.from({ length: 34 }, (_, i) => PPL.someone(300 + i, i % 5 < 3 ? { shirt: S.club.c, topC: S.club.t, top: ['plain', 'stripe', 'collar'][i % 3], hat: S.club.t } : {})), seats = [], sprites = {}, CW = 40, CH = 44;
+  const base = yF - 15, looks = crowd ? inOne(crowd) : Array.from({ length: 34 }, (_, i) => PPL.someone(300 + i, i % 5 < 3 ? { shirt: S.club.c, topC: S.club.t, top: ['plain', 'stripe', 'collar'][i % 3], hat: S.club.t } : {})), seats = [], sprites = {}, CW = 40, CH = 44;
   const seatPic = (i, j, up) => { const k = i * 100 + j * 3 + up; if (sprites[k]) return sprites[k]; const s = cv(CW, CH), g = s.getContext('2d'); g.drawImage(PPL.folk(looks[i], up ? 20 + up : 8, i % 6 === 4 ? 3 : i % 7 === 3 ? 5 : 4), -8, -12); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(16,10,40,${1 - Math.pow(.87, j)})`; g.fillRect(0, 0, CW, CH); return sprites[k] = s; };
   for (let j = Math.ceil(base / 17); j >= 0; j--) for (let i = 0; i < TW / 19 + 1; i++) { const X = i * 19 + (j & 1) * 9; if (j > 0 && X % 180 < 16 || r() > full) continue; const l = Math.floor(r() * 34), q = r(); seats.push({ x: X, y: base - j * 17 + 20 - 58 + 26 + 12, l, j, q, up: q < .55 ? 1 + (q * 40 | 0) % 2 : 0, keen: q < .86, still: seatPic(l, j, 0) }); }
   for (const s of seats) if (s.up) seatPic(s.l, s.j, s.up);

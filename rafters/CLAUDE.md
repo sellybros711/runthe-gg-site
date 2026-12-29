@@ -43,8 +43,12 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
   picture is drawn with `PPL.blit`, which stays inside it.
 - **People on the street are to scale.** 20 scene pixels beside a door of 24 (`FOLK` and `MEN` in
   `home.js`). What they hold goes by the same share.
+- **Two clubs on one floor never look alike.** `kits.js` has every club's home (light), away and alternate, by year, and one
+  picker, `KITS.tonight(host, guest, year)`. A game, a bench, a chip on the board or a card about a game wears what it says. Outside a
+  game a man wears his home shirt. How far apart is far enough is `RULE`, in that file and nowhere else. Plain colors, no logos.
+- **A playoff crowd comes in the host's color** (`KITS.crowd`, the last argument of `COURT.arena`). Any other night it is mixed.
 - **Files own one thing.** Rules: `sim.js`, `flow.js`, `ui.js`. The library: `drills.js`. The schedule, the report, the game
-  plan and the book: `board.js`. Motion and drawing: `rig.js`,
+  plan and the book: `board.js`. What they wear: `kits.js`. Motion and drawing: `rig.js`,
   `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
   after `data.js` changes, because ids rely on the order of men in `data.js`.
@@ -53,6 +57,7 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
 
 ```
 node tools/check-looks.mjs     every man resolves, values in range
+node tools/kits.mjs            what every two clubs of every year wear against each other: far apart, clear of the floor, numbers that read. Prints the closest pair
 node tools/play.js             a scripted run by touch, ten seasons into season 11
 node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it and the big night
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
