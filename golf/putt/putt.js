@@ -110,6 +110,10 @@ function riverAt(C, x, y){ var R = C.rivers; if (!R) return null;
       if (d < bd){ bd = d; best = { r:r, g:g, s:g.s0 + g.l * t, t:t, lat:(-(x - qx) * g.ty + (y - qy) * g.tx), qx:qx, qy:qy }; } }
     if (best && bd <= r.w / 2 && best.s > 0.001 && best.s < r.L - 0.001){ best.tx = best.g.tx; best.ty = best.g.ty; return best; } }
   return null; }
+// how high the picture draws a sloping piece: a ramp lane rises exactly where its own ridge does (climb), so the carpet and the pull agree
+function climbZ(z, y){ var w = (z.y1 - z.y0) * 0.35, m = (z.y0 + z.y1) / 2; return z.zs + (z.zn - z.zs) * sstep(-w, w, m - y); }
+function riverZ(r, x, y){ var bd = 1e9, s = 0; for (var k = 0; k < r.segs.length; k++){ var g = r.segs[k], t = clamp(((x - g.ax) * g.tx + (y - g.ay) * g.ty) / g.l, 0, 1), d = Math.hypot(x - g.ax - g.tx * g.l * t, y - g.ay - g.ty * g.l * t); if (d < bd){ bd = d; s = g.s0 + g.l * t; } }
+  return r.z0 + (r.z1 - r.z0) * clamp(s / r.L, 0, 1); }
 // a drawbridge: up (water under it) or down (a deck to roll over), on a clock
 /* pad: the material grid is a quarter foot, so a ball just short of the deck can read the water beside it;
    the physics asks with a little margin so the deck, not the grid, decides */
@@ -530,6 +534,15 @@ function bridgeDown(b, tt){ var f = ((tt / b.period + (b.phase || 0)) % 1 + 1) %
 // how far the bridge is lifted, 0 down to 1 up, for the picture: it swings over a quarter second either side of the change
 function bridgeLift(b, tt){ var f = ((tt / b.period + (b.phase || 0)) % 1 + 1) % 1, du = b.duty == null ? 0.5 : b.duty, e = 0.35 / b.period;
   if (f < du) return f > du - e ? 0 : f < e ? 1 - f / e : 0; return clamp((f - du) / e, 0, 1); }
+/* A BRIDGE'S DECK RESTS ON THE FLOOR AT BOTH ENDS (the owner, 2026-12-29: "the bridge is not landing flat on the floor it is above it").
+   Its four corners are each read off the floor just past that end, so a bridge between two decks of different heights leans from the one
+   to the other. zAt is the picture's own floor. The answer is [x0 y0, x1 y0, x0 y1, x1 y1]. For the picture only. */
+function deckZ(C, b, zAt){ return [[b.x0, b.y0, -1], [b.x1, b.y0, -1], [b.x0, b.y1, 1], [b.x1, b.y1, 1]].map(function(q){ var x = clamp(q[0], b.x0 + 0.15, b.x1 - 0.15), y = q[1], d, m;
+  for (d = 0.05; d < 1.3; d += 0.1){ m = C.mats.at(x, y + q[2] * d); if (m !== M.WATER && m !== M.OUT) break; } return zAt(x, y + q[2] * (d < 1.3 ? d : 0.6)); }); }
+function deckOf(C, b, V){ V = V.base || V; var L = V.decks || (V.decks = []), i; for (i = 0; i < L.length; i++) if (L[i].b === b) return L[i].z; L.push({ b:b, z:deckZ(C, b, V.floorAt || V.zAt) }); return L[L.length - 1].z; }
+// the four corners of the deck as it lies at tt: the two at its hinge, then the two at its free end, which swing up about it
+function deckAt(C, b, V, tt){ var dz = deckOf(C, b, V), hn = b.hinge === 's', hy = hn ? b.y1 : b.y0, L = b.y1 - b.y0, a = bridgeLift(b, tt) * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), fy = hy + (hn ? -1 : 1) * L * ca;
+  var h0 = dz[hn ? 2 : 0], h1 = dz[hn ? 3 : 1], f0 = dz[hn ? 0 : 2], f1 = dz[hn ? 1 : 3]; return [[b.x0, hy, h0], [b.x1, hy, h1], [b.x1, fy, h1 + L * sa + (f1 - h1) * ca], [b.x0, fy, h0 + L * sa + (f0 - h0) * ca]]; }
 function turnAt(C, x, y){ var T = C.turns; for (var i = 0; i < T.length; i++){ var u = T[i]; if (Math.hypot(x - u.x, y - u.y) < u.r) return u; } return null; }
 // the speed a loop of radius r needs at its entry for the ball to stay on the track over the top
 function loopNeed(L){ return L.vmin || Math.sqrt(3.4 * G * L.r); }
@@ -1636,8 +1649,16 @@ function courseFromH(H, tplName, seed, themeId, label){
   };
   /* A ROOM CAN SIT HIGHER OR LOWER than the next, for the picture only. The physics reads the green's
      own gentle slope; the drop between two rooms is crossed by a river, a jump or a ramp lane (climb). */
+  /* WHAT GOES FROM ONE HEIGHT TO ANOTHER IS A SLOPE, never a step (the owner, 2026-12-29: "Slopes need to be smooth"). A ramp lane and a
+     river that runs down a level are each a piece with z(x, y), its height at any point, on it or beside it, so a painter can ask at the
+     corners of what it draws and at the rail. slopeAt is the piece a point lies on, or null. */
+  C.climbs.forEach(function(z){ z.z = function(x, y){ return climbZ(z, y); }; });
+  rivers.forEach(function(r){ r.z = function(x, y){ return riverZ(r, x, y); }; });
+  C.slopeAt = function(x, y){ if (rivers.length){ var rv = riverAt(C, x, y); if (rv) return rv.r.z0 !== rv.r.z1 ? rv.r : null; }
+    for (var i = 0; i < C.climbs.length; i++){ var z = C.climbs[i]; if (z.zn !== z.zs && x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1) return z; } return null; };
   C.tierAt = function(x, y){
     if (rivers.length){ var rv = riverAt(C, x, y); if (rv) return rv.r.z0 + (rv.r.z1 - rv.r.z0) * clamp(rv.s / rv.r.L, 0, 1); }
+    var sl = C.climbs.length && C.slopeAt(x, y); if (sl) return sl.z(x, y);
     var z = null; for (var i = 0; i < rooms.length; i++) if (inPoly(rooms[i].pts, x, y)) z = z == null ? rooms[i].z : Math.max(z, rooms[i].z);
     return z || 0;
   };
@@ -2133,8 +2154,8 @@ function climb(H, x, y0, y1, w, a){ var zl = 0, zh = 0;
   H.polys.forEach(function(p){ var xs = p.pts.map(function(q){ return q[0]; }), ys = p.pts.map(function(q){ return q[1]; });
     var inx = x >= Math.min.apply(null, xs) && x <= Math.max.apply(null, xs);
     if (inx && Math.abs(Math.max.apply(null, ys) - y1) < 0.6) zh = p.z || 0; if (inx && Math.abs(Math.min.apply(null, ys) - y0) < 0.6) zl = p.z || 0; });
-  H.polys.push({ pts:rm(x - w / 2, y0 + 0.3, x + w / 2, y1 - 0.3).pts, z:(zl + zh) / 2 });
-  (H.climbs = H.climbs || []).push({ x0:x - w / 2, x1:x + w / 2, y0:Math.min(y0, y1), y1:Math.max(y0, y1) });
+  H.polys.push({ pts:rm(x - w / 2, y0 + 0.3, x + w / 2, y1 - 0.3).pts, z:Math.min(zl, zh) });   // where it runs on into a room it is that room's floor. In between, climbZ
+  (H.climbs = H.climbs || []).push({ x0:x - w / 2, x1:x + w / 2, y0:Math.min(y0, y1), y1:Math.max(y0, y1), zn:y0 < y1 ? zl : zh, zs:y0 < y1 ? zh : zl });
   H.comps.push({ k:'ridge', x:x, y:(y0 + y1) / 2, nx:0, ny:-1, w:Math.abs(y0 - y1) * 0.35, a:a == null ? (zh >= zl ? 0.12 : -0.12) : a }); }
 /* a kicker: a steep ramp that throws the ball, struck firmly and straight, over the next set piece. It is the
    long holes' secret line now, in plain sight: no tunnels. */
@@ -7090,7 +7111,7 @@ var SKIN = {
     if (Math.abs(v + 0.35) < 0.1 && Math.abs(Math.abs(u) - 0.22) < 0.1) return '#f1d04a'; if (Math.abs(v - 0.15) < 0.08 && Math.abs(u) < 0.3) return '#2a1a10';
     if (Math.abs(v - 0.5) < 0.05) return '#5a3818'; return u < -0.15 ? '#a0703c' : '#8a5e30'; }
 };
-RTT_PUTT.SKIN = SKIN; RTT_PUTT.riverAt = riverAt; RTT_PUTT.bridgeDown = bridgeDown; RTT_PUTT.bridgeLift = bridgeLift; RTT_PUTT.inAny = inAny; RTT_PUTT.edgeDist = edgeDist;   // hole3d.js builds a bumper's 3D shape from the same skin the flat painter uses
+RTT_PUTT.SKIN = SKIN; RTT_PUTT.riverAt = riverAt; RTT_PUTT.bridgeDown = bridgeDown; RTT_PUTT.bridgeLift = bridgeLift; RTT_PUTT.deckZ = deckZ; RTT_PUTT._deckAt = deckAt; RTT_PUTT.inAny = inAny; RTT_PUTT.edgeDist = edgeDist;   // hole3d.js builds a bumper's 3D shape from the same skin the flat painter uses
 
 function paintCourse(C){
   var mats = C.mats, nx = mats.nx, ny = mats.ny, b = C.bounds, cv = mkCanvas(nx, ny), ctx = cv.getContext('2d'), img = ctx.createImageData(nx, ny), D = img.data;
@@ -10508,6 +10529,10 @@ function camSphere(V, M, R){ var n = Math.ceil(R) * 2 + 2, c = S.camBall; if (!c
       var L = 0.62 + 0.5 * Math.max(0, -0.58 * wx - 0.45 * wy + 0.68 * wz) - 0.2 * Math.max(0, -wz), e = r2 > 0.72 ? 1 - (r2 - 0.72) * 1.1 : 1, sp = Math.pow(Math.max(0, -0.42 * u + 0.5 * v + 0.757 * w), 22) * 120; L *= e; D[o] = r * L + sp; D[o + 1] = g * L + sp; D[o + 2] = b * L + sp; D[o + 3] = 255 * clamp((1.06 - Math.sqrt(r2)) * R, 0, 1); }
   x.putImageData(im, 0, 0); return c; }
 function camTurn(M, dx, dy, r){ var l = Math.hypot(dx, dy); if (l < 1e-7) return M; var a = Math.min(l / r, 1.2), x = -dy / l, y = dx / l, c = Math.cos(a), s = Math.sin(a), t = 1 - c, R = [t * x * x + c, t * x * y, s * y, t * x * y, t * y * y + c, -s * x, -s * y, s * x, c], O = [], i, j; for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) O[i * 3 + j] = R[i * 3] * M[j] + R[i * 3 + 1] * M[3 + j] + R[i * 3 + 2] * M[6 + j]; return O; }
+/* HOW HIGH A BALL IN THE AIR IS DRAWN: over a line from the floor it left to the floor it comes down on, so it leaves a ramp's lip from the
+   lip itself and never dips where the floor under it drops to water. k is the sample it is past, f how far on to the next. */
+function airZ(V, pts, k, f){ var n = pts.length - 1, fl = V.floorAt || V.zAt, z = function(i){ var p = pts[i], a = i, b = i; if (!(p[4] > 0)) return V.zAt(p[0], p[1]);
+    while (a > 0 && pts[a][4] > 0) a--; while (b < n && pts[b][4] > 0) b++; var A = pts[a], B = pts[b], za = fl(A[0], A[1]), zb = fl(B[0], B[1]); return p[4] + za + (zb - za) * (B[2] > A[2] ? (p[2] - A[2]) / (B[2] - A[2]) : 0); }, z0 = z(k); return z0 + (z(Math.min(n, k + 1)) - z0) * f; }
 function camFeel(ctx, P, C, base, cam, bx, by, bz, el, hidden, now, dt){ var V = P.v3, d = S.dpr, sh = P.state === 'roll' ? P.shot : null, F = P.fl || (P.fl = { M:[0.8, 0.36, -0.48, 0, 0.8, 0.6, 0.6, -0.48, 0.64], x:bx, y:by }), i;
   if (sh && F.sh !== sh){ F.sh = sh; F.hi = 0; F.rat = 0; F.bits = []; camSnd('tap', 0.05 + 0.12 * Math.min(1, (P.lastFt || 10) / 42)); }
   var mv = Math.hypot(bx - F.x, by - F.y); if (mv < 2.5 && !(sh && sh.holed && el > sh.t)) F.M = camTurn(F.M, bx - F.x, by - F.y, 0.1); F.x = bx; F.y = by;
@@ -10516,7 +10541,7 @@ function camFeel(ctx, P, C, base, cam, bx, by, bz, el, hidden, now, dt){ var V =
     var hb = F.hi ? H[F.hi - 1] : null, ms = hb ? now - hb.at : 1e9; if (hb && !hb.lip && !(sh.holed && sh.t - hb.t < 0.35)){ if (ms < 210) hop = Math.min(0.17, hb.k * 0.016) * Math.sin(ms / 210 * Math.PI); if (ms < 120) sq = [hb, (1 - ms / 120) * Math.min(0.3, hb.k * 0.035)]; } if (hb && hb.lip && ms < 170) hop = -0.05 * Math.sin(ms / 170 * Math.PI);
     // how fast it goes, and the streak it leaves on the carpet
     var ix = 0; while (ix < pts.length - 1 && pts[ix + 1][2] <= el) ix++; var q0 = pts[Math.max(0, ix - 3)], q1 = pts[ix]; if (q1[2] > q0[2]) v = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) / (q1[2] - q0[2]);
-    if (!hidden && el < sh.t && v > 1.2 && CAM_STEP < 2){ var N = 12, len = clamp(v * 0.028, 0.06, 0.34), prev = null, tint = (ballArt() || {}).tint || '#ffffff'; ctx.save(); ctx.fillStyle = tint; for (i = 0; i <= N; i++){ var tt = el - len * i / N; if (tt < 0) break; var k = ix; while (k > 0 && pts[k][2] > tt) k--; var p0 = pts[k], p1 = pts[Math.min(pts.length - 1, k + 1)], f = p1[2] > p0[2] ? clamp((tt - p0[2]) / (p1[2] - p0[2]), 0, 1) : 0; if (p0[3] || p1[3]) break; var x = p0[0] + (p1[0] - p0[0]) * f, y = p0[1] + (p1[1] - p0[1]) * f, zz = V.zAt(x, y) + ((p0[4] || 0) + ((p1[4] || 0) - (p0[4] || 0)) * f) + 0.05, dp = V.dep(x, y, zz); if (dp < 1) break; var s = V.pr(x, y, zz), w = Rf * 0.85 * (1 - i / N) * V.pc.f / dp, g = [s[0], s[1], w];
+    if (!hidden && el < sh.t && v > 1.2 && CAM_STEP < 2){ var N = 12, len = clamp(v * 0.028, 0.06, 0.34), prev = null, tint = (ballArt() || {}).tint || '#ffffff'; ctx.save(); ctx.fillStyle = tint; for (i = 0; i <= N; i++){ var tt = el - len * i / N; if (tt < 0) break; var k = ix; while (k > 0 && pts[k][2] > tt) k--; var p0 = pts[k], p1 = pts[Math.min(pts.length - 1, k + 1)], f = p1[2] > p0[2] ? clamp((tt - p0[2]) / (p1[2] - p0[2]), 0, 1) : 0; if (p0[3] || p1[3]) break; var x = p0[0] + (p1[0] - p0[0]) * f, y = p0[1] + (p1[1] - p0[1]) * f, zz = (p0[4] || p1[4] ? airZ(V, pts, k, f) : V.zAt(x, y)) + 0.05, dp = V.dep(x, y, zz); if (dp < 1) break; var s = V.pr(x, y, zz), w = Rf * 0.85 * (1 - i / N) * V.pc.f / dp, g = [s[0], s[1], w];
           if (prev){ if (Math.hypot(prev[0] - g[0], prev[1] - g[1]) > r * 9) break; var ex = g[0] - prev[0], ey = g[1] - prev[1], el0 = Math.hypot(ex, ey) || 1, nx = -ey / el0, ny = ex / el0; ctx.globalAlpha = Math.min(0.5, 0.1 + v * 0.03) * (1 - i / N); ctx.beginPath(); ctx.moveTo(prev[0] + nx * prev[2], prev[1] + ny * prev[2]); ctx.lineTo(g[0] + nx * w, g[1] + ny * w); ctx.lineTo(g[0] - nx * w, g[1] - ny * w); ctx.lineTo(prev[0] - nx * prev[2], prev[1] - ny * prev[2]); ctx.fill(); } prev = g; } ctx.restore(); }
     if (sh.water && !sh.sunk && el >= sh.t && !F.sp) F.sp = [bx, by, now]; }
   if (F.bits) for (i = F.bits.length - 1; i >= 0; i--){ var B = F.bits[i], u = (now - B[4]) / 300; if (u > 1){ F.bits.splice(i, 1); continue; } var X = B[0] + B[2] * B[5] * u, Y = B[1] + B[3] * B[5] * u, Z = V.zAt(B[0], B[1]) + 0.12 + 0.5 * u - 0.7 * u * u; if (V.dep(X, Y, Z) < 1) continue; var bq = V.pr(X, Y, Z), z2 = Math.max(1.5 * d, 0.045 * cam.s); ctx.globalAlpha = 0.85 * (1 - u); ctx.fillStyle = i % 2 ? '#ffffff' : (C.T.wallHi || '#fff2c8'); ctx.fillRect(bq[0] - z2 / 2, bq[1] - z2 / 2, z2, z2); ctx.globalAlpha = 1; }
@@ -10524,6 +10549,7 @@ function camFeel(ctx, P, C, base, cam, bx, by, bz, el, hidden, now, dt){ var V =
   if (hidden || P.sunk || P.state === 'cheer' || (sh && sh.water && el >= sh.t)) return;
   var qk = 0; if (sh && sh.qk && sh.qk.length){ for (i = 0; i < sh.qk.length - 1 && sh.qk[i + 1][0] <= el; i++); if (sh.qk[i][0] <= el && el - sh.qk[i][0] < 0.05) qk = sh.qk[i][1]; }
   var gz = V.zAt(bx, by), z0 = gz + (bz || 0), cupD = null, clip = false;
+  if (sh && bz > 0){ var aP = sh.pts, ai = 0; while (ai < aP.length - 2 && aP[ai + 1][2] <= el) ai++; z0 = airZ(V, aP, ai, aP[ai + 1][3] ? 0 : clamp((el - aP[ai][2]) / ((aP[ai + 1][2] - aP[ai][2]) || 1), 0, 1)); }
   if (sh && sh.holed && el >= sh.t){ // the drop: in over the lip, round the inside if it came in quick, and down
     var du = clamp((el - sh.t) / 0.3, 0, 1), P9 = sh.pts, en = P9[Math.max(0, P9.length - 2)], en0 = P9[Math.max(0, P9.length - 5)], ox = en[0] - C.cup[0], oy = en[1] - C.cup[1], vs = en[2] > en0[2] ? Math.hypot(en[0] - en0[0], en[1] - en0[1]) / (en[2] - en0[2]) : 1, ro = Math.min(C.cupR - BALL_R, Math.hypot(ox, oy) + 0.02), side = (en[0] - en0[0]) * oy - (en[1] - en0[1]) * ox >= 0 ? 1 : -1, qs = Math.min(1, vs / 3.2), a9 = Math.atan2(oy, ox) + side * du * 5.2 * qs; ro *= 1 - du * (1 - 0.55 * qs);
     bx = C.cup[0] + Math.cos(a9) * ro; by = C.cup[1] + Math.sin(a9) * ro; z0 = gz - 0.34 * Math.pow(du, 1.5) + 0.05 * qs * Math.abs(Math.sin(du * 9)) * (1 - du); clip = true; F.M = camTurn(F.M, 0.05, 0.04 * side, 0.1); if (qs > 0.35 && F.rat < 3 && du > 0.18 + F.rat * 0.24){ F.rat++; camSnd('rattle', 0.035 * qs); } if (du >= 1) return; }
@@ -10533,19 +10559,19 @@ function camFeel(ctx, P, C, base, cam, bx, by, bz, el, hidden, now, dt){ var V =
   var im = camSphere(V, F.M, r); ctx.save(); if (clip || qk){ var cp = clip ? V.pr(C.cup[0], C.cup[1], gz) : g0, cr = clip ? Math.max(C.cupR * cam.s, 2.4 * d) : r * 1.3; ctx.beginPath(); ctx.rect(cp[0] - 60 * d, cp[1] - 200 * d, 120 * d, 200 * d); ctx.ellipse(cp[0], cp[1], cr, cr * se, 0, 0, Math.PI); ctx.clip(); }
   if (sq){ var n0 = V.pr(bx, by, z0), n1 = V.pr(bx + sq[0].nx * 0.1, by + sq[0].ny * 0.1, z0), aa = Math.atan2(n1[1] - n0[1], n1[0] - n0[0]); ctx.translate(c0[0], c0[1]); ctx.rotate(aa); ctx.scale(1 - sq[1], 1 + sq[1] * 0.6); ctx.rotate(-aa); ctx.drawImage(im, -im.width / 2, -im.height / 2); } else ctx.drawImage(im, c0[0] - im.width / 2, c0[1] - im.height / 2); ctx.restore(); }
 
-var CAM_LISTS = ['tides', 'rivers', 'turns', 'devils', 'hazes', 'hops', 'eyes', 'bolts', 'sizers', 'wees', 'wires', 'quicks', 'bells', 'skids', 'yetis', 'wakes', 'drifts', 'stalks', 'glasses', 'lethes', 'gazes', 'cyclones', 'beams', 'rings', 'floats', 'wells', 'ferries', 'bridges'];
+var CAM_LISTS = ['tides', 'rivers', 'turns', 'devils', 'hazes', 'hops', 'eyes', 'bolts', 'sizers', 'wees', 'wires', 'quicks', 'bells', 'skids', 'yetis', 'wakes', 'drifts', 'stalks', 'glasses', 'lethes', 'gazes', 'cyclones', 'beams', 'rings', 'floats', 'wells', 'ferries'];
 // each moving piece on its own, so each is painted at the size it is seen at
-function camPieces(C){ if (C._camP) return C._camP; var none = {}; CAM_LISTS.forEach(function(k){ none[k] = []; }); var out = [];
+function camPieces(C){ if (C._camP) return C._camP; var none = { bridges:[] }; CAM_LISTS.forEach(function(k){ none[k] = []; }); var out = [];
   CAM_LISTS.forEach(function(k){ (C[k] || []).forEach(function(it){ var one = Object.create(C); for (var a in none) one[a] = none[a]; one[k] = [it]; var x = it.x, y = it.y;
     if (x == null && it.x0 != null){ x = (it.x0 + it.x1) / 2; y = (it.y0 + it.y1) / 2; }
     if (x == null){ var P2 = it.poly || it.pts || (it.a && it.b && it.a.length ? [it.a, it.b] : null); if (P2 && P2.length && P2[0].length){ x = 0; y = 0; P2.forEach(function(p){ x += p[0] / P2.length; y += p[1] / P2.length; }); } }
     if (x == null || isNaN(x) || isNaN(y)){ x = (C.bounds[0] + C.bounds[2]) / 2; y = (C.bounds[1] + C.bounds[3]) / 2; }
-    out.push({ C:one, x:x, y:y, k:k, flat:!/devils|bolts|wires|bells|stalks|cyclones|glasses|eyes|yetis|wakes|floats|bridges/.test(k) }); }); });
+    out.push({ C:one, x:x, y:y, k:k, flat:!/devils|bolts|wires|bells|stalks|cyclones|glasses|eyes|yetis|wakes|floats/.test(k) }); }); });
   return C._camP = out; }
 /* ONE FRAME BEHIND THE BALL: the camera moves, the hole is drawn by the graphics card, and what moves is painted over
    it by the same painters as today, each handed the camera at its own distance. */
 function camFrame(P, C, ctx, W, H, clock, bx, by, bz, falling, hidden){
-  var K = window.RTT_PUTT_CAM, V = P.v3, now = performance.now(), dt = now - (P.camT || now); P.camT = now; if (dt < 0) dt = 16;
+  var K = window.RTT_PUTT_CAM, V = P.v3, now = performance.now(), dt = now - (P.camT || now); P.camT = now; if (dt < 0) dt = 16; V.clk = clock; V.air = bz > 0;
   var gz = V.zAt(bx, by), rolling = P.state === 'roll' && P.shot, drag = S.held && P.pull && P.pow > 0.02;
   var AIM2 = CAMT.o.aim, FEEL = CAMT.o.feel, el2 = rolling ? (gnow() - P.shotStart) / 1000 : 0; if (rolling && FEEL) el2 = camEl(P, el2);
   if (AIM2) camAimTick(P, now, dt); else if (P.state === 'aim' && drag && P.cam3) P.aimAng = K.heading(V, P.ball[0], P.ball[1], P.pull[0], P.pull[1]);
@@ -10555,6 +10581,7 @@ function camFrame(P, C, ctx, W, H, clock, bx, by, bz, falling, hidden){
   K.begin(); var T = C.T;
   C.movers.forEach(function(m){ if (m.k === 'blade') return; var h = m.mir ? 0.9 : m.k === 'spin' ? 0.45 : 0.6, top = m.mir ? '#e8b860' : m.k === 'spin' ? T.spinner : T.wall, sd = m.mir ? '#9a6a2a' : m.k === 'spin' ? '#3a2a1a' : T.wallLo;
     moverAt(m, clock).forEach(function(g){ K.bar(g[0], g[1], g[2], g[3], Math.max(m.w, 0.16), V.zAt(g[0], g[1]), V.zAt(g[2], g[3]), h, top, sd); }); if (m.k === 'spin') K.post(m.x, m.y, m.hub + 0.06, V.zAt(m.x, m.y), h + 0.08, T.wallHi, T.ink); });
+  C.bridges.forEach(function(b){ V.deck(deckAt(C, b, V, clock)); });   // in with the hole too, so its ends meet the floor and a rail hides what is behind it
   if (V.mill){ var M3 = V.mill, sp = C.movers.filter(function(m){ return m.k === 'blade'; })[0], th = sp ? sp.phase + sp.omega * clock : clock * 0.7;
     for (var a = 0; a < 4; a++){ var g = th + a * Math.PI / 2, ca = Math.cos(g), sa = Math.sin(g), at = function(u, v, y){ return [M3.x + ca * u - sa * v, M3.y + y, M3.z + sa * u + ca * v]; }, SW = M3.w || 0.85; K.vane(at(0.35, -0.08, 0), at(M3.r, -0.08, 0), at(M3.r, SW, 0), at(0.35, SW, 0), '#efe6cf');
       [[-0.14, 0], [SW - 0.02, SW + 0.1]].forEach(function(e){ K.vane(at(0, e[0], 0.03), at(M3.r, e[0], 0.03), at(M3.r, e[1], 0.03), at(0, e[1], 0.03), '#6a4426'); }); }
@@ -11680,11 +11707,10 @@ function drawPieces(ctx, C, cam, clock){
     ctx.lineWidth = Math.max(2, cam.s * 0.16); ctx.strokeStyle = C.T.wall || '#e5483a'; sides.forEach(function(e){ ctx.beginPath(); ctx.moveTo(c[e[0]][0], c[e[0]][1]); ctx.lineTo(c[e[1]][0], c[e[1]][1]); ctx.stroke(); });
     ctx.setLineDash([Math.max(3, cam.s * 0.2), Math.max(3, cam.s * 0.2)]); ctx.strokeStyle = C.T.wallHi || '#ffd36a'; ends.forEach(function(e){ ctx.beginPath(); ctx.moveTo(c[e[0]][0], c[e[0]][1]); ctx.lineTo(c[e[1]][0], c[e[1]][1]); ctx.stroke(); }); ctx.setLineDash([]); });
   C.bridges.forEach(function(b){
-    var lift = bridgeLift(b, clock), z0 = cam.v3 ? cam.v3.zAt((b.x0 + b.x1) / 2, b.y0 - 0.6) : 0, ang = lift * Math.PI / 2;
-    // the deck swings up about its hinge edge
-    var hn = b.hinge === 's', hy = hn ? b.y1 : b.y0, Ld = b.y1 - b.y0, yy = function(f){ return hy + (hn ? -1 : 1) * Ld * f * Math.cos(ang); }, zz = function(f){ return z0 + Ld * f * Math.sin(ang); };
-    var c = [w2s(cam, b.x0, yy(0), zz(0)), w2s(cam, b.x1, yy(0), zz(0)), w2s(cam, b.x1, yy(1), zz(1)), w2s(cam, b.x0, yy(1), zz(1))];
-    if (!cam.v3){ var k = 1 - lift; c = [w2s(cam, b.x0, hy), w2s(cam, b.x1, hy), w2s(cam, b.x1, hy + (hn ? -1 : 1) * Ld * k), w2s(cam, b.x0, hy + (hn ? -1 : 1) * Ld * k)]; }
+    var lift = bridgeLift(b, clock);
+    var hn = b.hinge === 's', hy = hn ? b.y1 : b.y0, Ld = b.y1 - b.y0, c;
+    if (cam.v3) c = deckAt(C, b, cam.v3, clock).map(function(p){ return w2s(cam, p[0], p[1], p[2]); });
+    else { var k = 1 - lift; c = [w2s(cam, b.x0, hy), w2s(cam, b.x1, hy), w2s(cam, b.x1, hy + (hn ? -1 : 1) * Ld * k), w2s(cam, b.x0, hy + (hn ? -1 : 1) * Ld * k)]; }
     ctx.fillStyle = '#8a6a44'; ctx.strokeStyle = '#3b2a18'; ctx.lineWidth = Math.max(1.5, d * 1.2);
     ctx.beginPath(); ctx.moveTo(c[0][0], c[0][1]); for (var q = 1; q < 4; q++) ctx.lineTo(c[q][0], c[q][1]); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = 'rgba(59,42,24,.6)'; for (var pl = 1; pl < 5; pl++){ var f = pl / 5, a = [c[0][0] + (c[3][0] - c[0][0]) * f, c[0][1] + (c[3][1] - c[0][1]) * f], e = [c[1][0] + (c[2][0] - c[1][0]) * f, c[1][1] + (c[2][1] - c[1][1]) * f];
