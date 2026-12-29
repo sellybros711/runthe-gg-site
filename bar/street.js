@@ -3,7 +3,7 @@
  * The owner, 2026-12-09: "I also want the bar to be sitting on an actual street with people walking and cars driving
  * by and other establishments around you that you can pan and see around your bar. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=130';
+import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=132';
 import { pixelSurface } from './look.js?v=36';
 import { sheet } from './art.js?v=47';
 import { STONE } from './props.js?v=56';
@@ -25,9 +25,7 @@ const POOLS = [];
 const WARM = 'vec3(1.0, 0.7, 0.4)';
 /* THE HOUR OUTSIDE. (WHY.md) */
 export const STREET_LIGHT = { fill: { value: new THREE.Vector3(0.13, 0.16, 0.27) }, pool: { value: 0.5 }, sun: { value: new THREE.Vector3() }, windows: { value: 1 }, faces: [] };
-/* an hour is [the fill, how hard the pools show, the painted fronts' tint]. 'night' is play after dark and 'dusk' is the
-   home's golden hour: leave both as they are. 'golden' and 'blue' are the evening a night of play opens in,
-   and 'grey' is golden hour with the sun behind the clouds. */
+/* an hour is [the fill, the pools, the painted fronts' tint]. (WHY.md) */
 export const STREET_HOURS = { night: [[0.13, 0.16, 0.27], 0.5, [1, 1, 1]], dusk: [[0.86, 0.66, 0.6], 0.16, [2.3, 1.7, 1.42]],
   golden: [[0.76, 0.46, 0.5], 0.03, [2.1, 1.6, 1.45]], grey: [[0.4, 0.44, 0.54], 0.06, [1.5, 1.6, 1.85]], blue: [[0.26, 0.33, 0.62], 0.34, [1.15, 1.35, 1.9]] };
 /* `hour` is a name, or a mix of names and their shares ({ golden: 0.6, night: 0.4 }, adding up to 1) */
@@ -190,8 +188,7 @@ export function buildStreet(map, season, east, weather) {
   Pl.go();
 
   /* ---- the neighbours: a roof and a body here; the faces you can see are painted brick, lit from inside ---- */
-  /* THE SHOP'S FRONT, standing out from its painting: pilasters, a cornice, the sign in its frame under two lamps, an awning,
-     the window's bars, the door's frame and step. `at` turns a spot in the painting into one on the wall */
+  /* THE SHOP'S FRONT, standing out from its painting. (WHY.md) */
   const shopfront = (x, y, hw, h, o) => {
     const u = (px) => -hw + px / 512 * hw * 2, v = (py) => h * (1 - py / 384), top = shopTop(o), t = o.trim, F = (px0, px1, py0, py1, d, col, e) => Pl.bx(u(px0), u(px1), v(py1), v(py0), 0, d, col, { r: 0, off: 'back', ...e });
     Pl.go(x, y).as(PLAIN); Pl.push(0, 0, 0.025);
@@ -206,8 +203,7 @@ export function buildStreet(map, season, east, weather) {
     Pl.rod([u(507), 0, 0.12], [u(507), v(24), 0.12], 0.04, 0x33363c, 5);
     Pl.pop(); Pl.go();
   };
-  /* ON THE ROOFS, which is most of what you see of a neighbour: a parapet with its coping, a chimney, a cooler, vents, a
-     hatch with a light under it, a tank on legs on the tall ones */
+  /* ON THE ROOFS. (WHY.md) */
   const roofKit = (x0, x1, y0, y1, h, seed) => {
     const r = rnd(seed * 13), a = (x1 - x0) / 2 / K, b = (y1 - y0) / 2 / K, C = snow ? SNOW : 0x8b8478, D2 = 0x5e5852; Pl.go((x0 + x1) / 2, (y0 + y1) / 2, 0, h).as(PLAIN);
     for (const [p, q, s, t] of [[-a - 0.12, a + 0.12, b, b + 0.14], [a - 0.02, a + 0.12, -b, b], [-a - 0.12, -a + 0.02, -b, b], [-a, a, -b - 0.14, -b]]) { Pl.bx(p, q, 0, 0.26, s, t, D2, { r: 0, off: 'back' }); Pl.bx(p - 0.03, q + 0.03, 0.26, 0.32, s - 0.03, t + 0.03, C, { r: 0 }); }
@@ -264,8 +260,7 @@ export function buildStreet(map, season, east, weather) {
   const LF = snow ? [0xd5dde6, 0xe6ecf3, 0xf4f7fb] : [dim(D.leaf[0], 0.62), D.leaf[1], D.leaf[2]], hedge = (x, y, t, L) => { Pl.go(x, y, t).as(STONE).bx(-L / 2, L / 2, 0, 0.44, -0.2, 0.2, snow ? 0xc9d3de : season === 'autumn' ? 0x6e6a30 : 0x2f6636, { r: 0.07, top: snow ? SNOW : season === 'autumn' ? 0x8a7a34 : 0x3f8044 }); Pl.go().as(PLAIN); };
   for (const y of [5.6, 9.4, 13.2]) hedge(east + 2.85, y, Math.PI / 2, 3.4); for (const x of [-9, -1.5, 5, 11.5]) hedge(x, -11.35, 0, 3.8);
   Wk.box(east + 2.4, X1 + 26, 2.6, 3.5, -0.3, -0.034, dim(WALK, 0.92));
-  /* THE PARK ACROSS THE ROAD fills the bottom of a phone's home, so it has a shape there: a path in from the kerb between two of the trees, and a
-     bench beside it. (WHY.md) */
+  /* THE PARK ACROSS THE ROAD. (WHY.md) */
   const gate = parkGate(map.w); {
     const r = rnd(83), at = (y) => gate + Math.sin((y + 11) * 0.42) * 0.55, col = snow ? 0x8d929b : dim(WALK, 0.92), q = (x, y, h) => [W(x), h, Zof(y)];
     const strip = (p, x0, x1, h, c) => { p.go(); for (let y = -11; y > -26; y -= 1) p.quad(q(at(y - 1) + x0, y - 1, h), q(at(y - 1) + x1, y - 1, h), q(at(y) + x1, y, h), q(at(y) + x0, y, h), c); };

@@ -19,7 +19,7 @@ const H = (id, over) => { const [b, t, i, g, l] = MADE[id] || MADE.h1; return { 
 const pub = (over, seed = 77) => ({ ...newBar(CONFIG, seed), night: 13, cash: 3000, rep: 4.4, built: { tap3: 1, mixers: 1, kitchen: 1, cocktails: 1 }, hires: { server: 1, bartender: 1 }, chap: { n: 5, nights: 2, cheers: 3, season: 0 }, ...over });
 const LINES = ['ck0', 'ck1', 'mix0', 'mix1'], own = (d, house, over, seed) => { const b = pub({ lab: { n: 9, d }, ...over }, seed); b.layout.house = house; return b; };
 const FOUR = () => own([H('h1'), H('h2'), H('h3'), H('h4')], { ck0: 'h1', ck1: 'h2', mix0: 'h3', mix1: 'h4' });
-function go(bar, cmds = []) { const ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(), took = []; while (S.phase !== 'closed') { bot(S, ctx); step(S, ctx); } cmd(S, ctx, 'lockup'); if (S.card) cmd(S, ctx, 'pick', 0); for (const c of cmds) took.push(did(S, ctx, ...c)); cmd(S, ctx, 'end'); assert.ok(S.done); return { S, ctx, took, bar: endNight(S, ctx, bar).bar }; }
+function go(bar, cmds = [], cfg = CONFIG) { const ctx = makeCtx(bar, cfg), S = startNight(bar, cfg), bot = makeBot(), took = []; while (S.phase !== 'closed') { bot(S, ctx); step(S, ctx); } cmd(S, ctx, 'lockup'); if (S.card) cmd(S, ctx, 'pick', 0); for (const c of cmds) took.push(did(S, ctx, ...c)); cmd(S, ctx, 'end'); assert.ok(S.done); return { S, ctx, took, bar: endNight(S, ctx, bar).bar }; }
 /* last call on a night, with nothing else in it: who climbed */
 const last = (d, no, house = {}, rules = 6) => { const S = { rules, no, lab: { n: 9, d }, layout: { house, board: { marks: {} } }, built: { mixers: 1, cocktails: 1 } }, ctx = { cfg: makeCtx(own(d, house), CONFIG).cfg }; return (LAB.close(S, ctx).fame || []).map(u => u.id + '>' + u.to).join(' '); };
 /* a drink with exactly what rung k asks, one rung under it */
@@ -29,7 +29,7 @@ test('OLD NIGHTS: a pub with a drink of its own, played on rules 5 by the game a
   assert.ok(OLD.length >= 10 && OLD.some(o => o.log.some(c => c[1] === 'launch')) && OLD.some(o => o.log.some(c => c[1] === 'menu')) && OLD.some(o => o.bar.lab && o.bar.lab.d.some(d => d.sold > 80)));
   for (const o of OLD) {
     assert.equal(rulesIn(o.log, CONFIG), 5); const r = replay(copy(o.bar), copy(o.log), CONFIG); assert.ok(r, 'night ' + o.bar.night + ' would be refused'); assert.equal(r.S.rules, 5); assert.equal(r.result.checksum, o.checksum, 'night ' + o.bar.night); assert.equal(r.result.take, o.take);
-    const { bar } = endNight(r.S, r.ctx, upgradeBar(copy(o.bar), CONFIG)); assert.equal(bar.cash, o.cash); assert.deepEqual(bar.lab, o.lab); assert.deepEqual(bar.layout.house || null, o.house); assert.equal(bar.rules, 7);
+    const { bar } = endNight(r.S, r.ctx, upgradeBar(copy(o.bar), CONFIG)); assert.equal(bar.cash, o.cash); assert.deepEqual(bar.lab, o.lab); assert.deepEqual(bar.layout.house || null, o.house); assert.equal(bar.rules, CONFIG.rules);
     const m = resume(upgradeBar(copy(o.bar), CONFIG), copy(o.log.slice(0, o.mid.n)), o.mid.tick, CONFIG); assert.equal(midSum(m.S), o.mid.sum); assert.equal(m.S.rules, 5);
   }
 });
@@ -95,9 +95,9 @@ test('TWO WAITING FOR THE CRITICS on one night: one is judged, the other the nig
   const n = (i) => { const d = H(i, { x: [60, 60, 60, 60] }); delete d.c; delete d.at; return d; }, a = go(own([n('h1'), n('h2')], { ck0: 'h1', ck1: 'h2' })); assert.deepEqual(a.bar.lab.d.map(d => !!d.c), [true, false]); const b = go(a.bar); assert.deepEqual(b.bar.lab.d.map(d => !!d.c), [true, true]);
 });
 
-test('A FULL SHELF lets go of the lowest score with no rung, never of one that climbed', () => {
+test('A FULL SHELF on rules 7 and before lets go of the lowest score with no rung, never of one that climbed (recipes.test.mjs has what there is now)', () => {
   const d = Array.from({ length: LAB.KEEP }, (_, i) => H('h' + (i + 1), { b: 'gin', c: i === 3 ? [3, 3, 3, 3] : i === 8 ? [5, 5, 4, 4] : [7, 7, 7, 7], ...(i === 3 ? { f: 1, fa: 5 } : {}) })), p = { id: 'h' + (LAB.KEEP + 1), k: 'c', b: 'rye', t: 'spiced', i: ['bitters'], g: 'rocks', r: 'cinnamon', a: 'taste', n: 2, x: [50, 50, 50, 50], d: [null, null], paid: 60 };
-  const r = go(pub({ night: 200, lab: { n: LAB.KEEP, d, p } }), [['launch', 'One More', 'ck1']]); assert.ok(r.took[0]); assert.ok(r.bar.lab.d.some(o => o.id === 'h4')); assert.ok(!r.bar.lab.d.some(o => o.id === 'h9')); assert.equal(r.bar.lab.d.length, LAB.KEEP);
+  const r = go(pub({ night: 200, rules: 7, lab: { n: LAB.KEEP, d, p } }), [['launch', 'One More', 'ck1']], { ...CONFIG, rules: 7 }); assert.ok(r.took[0]); assert.ok(r.bar.lab.d.some(o => o.id === 'h4')); assert.ok(!r.bar.lab.d.some(o => o.id === 'h9')); assert.equal(r.bar.lab.d.length, LAB.KEEP);
 });
 
 test('FROM THE SHAKER TO THE LANTERN, night by night, and the server plays every one the same', async () => {
@@ -126,19 +126,22 @@ test('WHAT THE PAGE SAYS: a name, a prize, a picture and a card for every rung, 
   const dash = new RegExp('[' + String.fromCharCode(8211, 8212) + ']'); for (const g of PAGE.RUNGS.slice(1)) { assert.ok(g.name && g.prize != null && g.art.includes('<svg') && g.head.includes('{n}') && g.body); for (const t of [g.name, g.prize, g.head, ...g.body.split(/[.!] /)]) assert.ok(t.length < 70 && !dash.test(t), t); } assert.equal(PAGE.RUNGS[4].name, 'Nationally recognized'); assert.equal(new Set(PAGE.RUNGS.slice(1).map(g => g.head)).size, 4);
 });
 
-test('WHAT HANGS ON THE WALL: a clipping from the first award, a plaque from the second, one of each for the pub, never before the night it is won is told', () => {
+test('WHAT HANGS ON THE WALL: a clipping from the first award, a plaque from the second, a ribbon on it from the third, one of each for the pub, never before the night it is won is told', () => {
   const at = (d, night = 20) => LAB.hangs({ n: 9, d }, night).join(), won = (id, f, fa = 9) => H(id, { f, fa });
-  assert.equal(at([]), '-1,-1'); assert.equal(at([H('h1')]), '-1,-1', 'a drink with no award');
-  assert.deepEqual([1, 2, 3, 4].map(f => at([won('h1', f)])), ['1,-1', '1,1', '1,1', '1,1']); assert.deepEqual([1, 2, 3, 4].map(f => at([won('h1', f, 20)])), ['0,-1', '1,0', '1,1', '1,1'], 'what was won tonight waits, what was won before does not');
-  assert.equal(at([won('h1', 1), won('h2', 1, 20)]), '1,-1', 'a second favorite has the clipping up already'); assert.equal(at([won('h1', 1, 20), won('h2', 1, 20)]), '0,-1'); assert.equal(at([won('h1', 2, 20), won('h2', 3)]), '1,1'); assert.equal(at([won('h1', 1, 20), won('h2', 2, 20)]), '1,0');
-  assert.equal(at([H('h1', { f: 1, fa: 9, c: undefined })]), '-1,-1', 'never judged'); assert.equal(at([won('h1', 9)]), '-1,-1');
+  assert.equal(at([]), '-1,-1,-1'); assert.equal(at([H('h1')]), '-1,-1,-1', 'a drink with no award');
+  assert.deepEqual([1, 2, 3, 4].map(f => at([won('h1', f)])), ['1,-1,-1', '1,1,-1', '1,1,1', '1,1,1']); assert.deepEqual([1, 2, 3, 4].map(f => at([won('h1', f, 20)])), ['0,-1,-1', '1,0,-1', '1,1,0', '1,1,1'], 'what was won tonight waits, what was won before does not');
+  assert.equal(at([won('h1', 1), won('h2', 1, 20)]), '1,-1,-1', 'a second favorite has the clipping up already'); assert.equal(at([won('h1', 1, 20), won('h2', 1, 20)]), '0,-1,-1'); assert.equal(at([won('h1', 2, 20), won('h2', 3)]), '1,1,1'); assert.equal(at([won('h1', 1, 20), won('h2', 2, 20)]), '1,0,-1'); assert.equal(at([won('h1', 3, 20), won('h2', 3)]), '1,1,1', 'a second state pick has the ribbon up already'); assert.equal(at([won('h1', 3, 20), won('h2', 4)]), '1,1,1');
+  assert.equal(at([H('h1', { f: 1, fa: 9, c: undefined })]), '-1,-1,-1', 'never judged'); assert.equal(at([won('h1', 9)]), '-1,-1,-1');
   for (const [k, s] of [[1, 'clipping'], [2, 'plaque']]) { const G = PAGE.RUNGS[k]; assert.ok(G.up.includes('The ' + s + "'s going up") && G.on.includes('The ' + s + "'s on")); }
+  assert.equal(PAGE.RUNGS[3].name, 'State pick'); assert.equal(PAGE.RUNGS[3].up, " The ribbon's going up on your plaque."); assert.equal(PAGE.RUNGS[3].on, "The ribbon's on your plaque.");
+  /* the ribbon is never up without the plaque it is pinned to, whatever is saved */
+  for (const f of [0, 1, 2, 3, 4, 9]) for (const g of [0, 1, 2, 3, 4]) for (const fa of [9, 20, undefined]) { const [, p, r] = LAB.hangs({ n: 9, d: [H('h1', { f, fa }), won('h2', g)] }, 20); assert.ok(r < 0 || p >= 0 && (r === 1 || p === 1), [f, g, fa, p, r].join()); }
 });
 
 test('AN OLDER PUB with awards already won has them up on its next load, and night by night they go up once and stay', () => {
-  const b = upgradeBar({ ...copy(OLD.at(-1).bar), v: 51 }, CONFIG); Object.assign(b.lab.d[0], { f: 2, fa: b.night - 1 }); const S = startNight(upgradeBar(copy(b), CONFIG), CONFIG); assert.deepEqual(LAB.hangs(S.lab, S.no), [1, 1]);
+  const b = upgradeBar({ ...copy(OLD.at(-1).bar), v: 51 }, CONFIG); Object.assign(b.lab.d[0], { f: 2, fa: b.night - 1 }); const S = startNight(upgradeBar(copy(b), CONFIG), CONFIG); assert.deepEqual(LAB.hangs(S.lab, S.no), [1, 1, -1]); for (const [f, ago, want] of [[3, 1, 1], [3, 9, 1], [4, 1, 1], [3, 0, 0]]) { const o = copy(b); Object.assign(o.lab.d[0], { f, fa: b.night - ago }); const T = startNight(upgradeBar(o, CONFIG), CONFIG); assert.deepEqual(LAB.hangs(T.lab, T.no), [1, 1, want], 'award ' + f + ' won ' + ago + ' nights back'); }
   let n = own([H('h1', { sold: 400, pf: 60 })], { ck1: 'h1' }); const seen = []; for (let i = 0; i < 8; i++) { const S0 = startNight(n, CONFIG), r = go(n); seen.push(LAB.hangs(S0.lab, S0.no).join() + '>' + LAB.hangs(r.S.lab, r.S.no).join()); n = r.bar; }
-  const order = seen.join(' ').split(/[ >]/).filter((x, i, a) => x !== a[i - 1]); assert.deepEqual(order, ['-1,-1', '0,-1', '1,-1', '1,0', '1,1'], seen.join(' '));
+  const order = seen.join(' ').split(/[ >]/).filter((x, i, a) => x !== a[i - 1]); assert.deepEqual(order, ['-1,-1,-1', '0,-1,-1', '1,-1,-1', '1,0,-1', '1,1,-1'], seen.join(' '));
 });
 
 test('A PUB WITH NO AWARD never asks for the file they are drawn in, and one with any waits for it', () => {

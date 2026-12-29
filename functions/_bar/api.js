@@ -43,6 +43,7 @@
 import { CONFIG } from '../../bar/config.js';
 import { newBar, upgradeBar, replay, endNight, visitMax, giftOf, cleanName, nameOk, famOf, plugLab } from '../../bar/sim.js';
 import * as LAB from '../../bar/lab.js';
+import { pack } from './shelf.js';
 
 /* a pub's own drinks (Originals) are rules too: in before any night is played here */
 plugLab(LAB);
@@ -81,7 +82,7 @@ export function claimable(bar, cfg = CONFIG) {
   const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
   if (!Number.isInteger(b.night) || b.night < 1 || b.night > cfg.claim.maxNight) return null;
   if (!num(b.cash, -cfg.claim.maxCash, cfg.claim.maxCash) || !num(b.rep, cfg.stars.min, cfg.stars.max) || !Number.isInteger(b.seed)) return null;
-  if (JSON.stringify(b).length > cfg.claim.maxBytes) return null;
+  if (JSON.stringify(pack(b)).length > cfg.claim.maxBytes) return null;   // as it will be stored: its recipe book written small
   for (const id in b.built) if (!cfg.economy.upgrades[id]) return null;
   for (const id in b.hires) if (!cfg.hires[id]) return null;
   for (const id in b.crew) { const c = b.crew[id]; if (!cfg.hires[id] || !c || typeof c !== 'object' || !num(c.wage, 0, cfg.hires[id].wage * 3)) return null; for (const k in c.st || {}) if (!num(c.st[k], 1, 10)) return null; }
@@ -99,10 +100,10 @@ export function claimable(bar, cfg = CONFIG) {
 }
 
 /* the drinks a moved pub made up: a name is asked about as if it was typed here (one we will not keep is called Original), a score is four whole numbers from
-   1 to 10, and what it sold is no more than a pub can pour in the nights it has played. Too many to have been made is not a real pub */
+   1 to 10, and what it sold is no more than a pub can pour in the nights it has played. More than one a night is not a real pub */
 function labClaim(b, cfg) {
   const L = b.lab, nights = b.night - 1, top = (v, n) => (Number.isInteger(v) && v > 0 ? Math.min(v, n) : 0);
-  if (L.d.length > LAB.KEEP || L.n > nights + 1) return false;
+  if (L.n > nights + 1) return false;
   b.lab = { ...L, ...(L.p ? { p: { ...L.p } } : {}), d: L.d.map(o => {
     const d = { ...o }, n = cleanName(d.nm, cfg.prices.nameMax).trim(); d.nm = n && nameOk(d.nm) ? n : 'Original';
     if (d.c !== undefined && !LAB.totalOf(d)) delete d.c;
@@ -111,7 +112,7 @@ function labClaim(b, cfg) {
     return d;
   }) };
   /* the rungs it climbed: worked out again from the score, the pours and the nights, one drink a list. No more of the top one than there have been lists */
-  const won = {}, lists = [0, 1, 2, 3, 4].map(k => (k > 2 ? Math.floor(nights / cfg.originals.fame.rungs[k - 1][5]) : LAB.KEEP));
+  const won = {}, lists = [0, 1, 2, 3, 4].map(k => (k > 2 ? Math.floor(nights / cfg.originals.fame.rungs[k - 1][5]) : Infinity));
   const said = new Map(b.lab.d.filter(d => d.f !== undefined).map(d => [d, top(d.f, 4)])); for (const d of said.keys()) d.f = 0;
   for (const d of [...said.keys()].sort((x, y) => LAB.totalOf(y) - LAB.totalOf(x))) {
     let k = 0;
