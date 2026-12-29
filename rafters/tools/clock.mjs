@@ -2,6 +2,7 @@
    every run. Used by jitter.mjs, film.mjs and poses.mjs. */
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright');
 const INIT = () => {
+  window.Worker = undefined;   /* the painters (rig-worker.js) keep their own time. Here every picture is made on the page, so a run is the same run every time */
   let now = 0, id = 1, seed = 7; const raf = new Map(), tm = new Map(), real = performance.now.bind(performance); window.__real = real;
   performance.now = () => now; Date.now = () => 1.7e12 + now; Math.random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
   window.requestAnimationFrame = f => (raf.set(++id, f), id); window.cancelAnimationFrame = i => raf.delete(i);

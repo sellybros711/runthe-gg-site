@@ -50,8 +50,10 @@ class Man {
       if (this.root > 0) this.root -= h; else { if (this.moving) { const q = Math.min(this.v, Math.sqrt(2 * 560 * L)); wx = ex / L * q; wy = ey / L * q; } wx += this.ox; wy += this.oy; }
       lim = wx * this.vx + wy * this.vy < this.vx * this.vx + this.vy * this.vy ? 1150 : 820;
     }
+    /* he does not walk through a man he is up against: what is left of his step goes round him */
+    if (this.wall && !j) for (const [nx, ny, s] of this.wall) { const v = wx * nx + wy * ny; if (v > 0) { wx -= nx * v * s; wy -= ny * v * s; } }
     const dx = wx - this.vx, dy = wy - this.vy, l = Math.hypot(dx, dy), m = Math.min(1, lim * h / (l || 1)); this.vx += dx * m; this.vy += dy * m; if (!j && !this.moving && Math.abs(this.vx) + Math.abs(this.vy) < 1.5) this.vx = this.vy = 0;
-    this.x += this.vx * h; this.d += this.vy * h / K; const sp = Math.hypot(this.vx, this.vy); this.sp = sp; this.mv = sp > 9;
+    this.x += (this.vx + (this.ex || 0)) * h; this.d += (this.vy + (this.ey || 0)) * h / K; const sp = Math.hypot(this.vx, this.vy); this.sp = sp; this.mv = sp > 9;
     if (j) { j.t += h; const e = j.t < j.s / 2 ? j.t : j.t < j.s / 2 + j.hang ? j.s / 2 : j.t - j.hang, p = e / j.s; if (p >= 1) { this.up = 0; this.j = null; this.dust = 1; this.gx = this.x; this.gd = this.d; if (this.act) { this.act = this.after; this.after = null; } if (j.land) j.land(); } else this.up = 4 * j.h * p * (1 - p); }
     if (this.hold > 0 && (this.hold -= h) <= 0) this.act = null;
     /* he turns, he does not flip: a direction with a speed of its own, and a dead band between the eight he is drawn in */
@@ -92,6 +94,15 @@ function room(men, h, DP) {
   for (let i = 0; i < n; i++) { const m = men[i], l = Math.hypot(m.ox, m.oy), c = 190; if (l > c) { m.ox *= c / l; m.oy *= c / l; } }
 }
 
+/* A BODY TAKES UP ROOM. room() leans two men away from each other before they meet. If they are up against each other all the same (SPOT_ apart or less, as the picture shows it), neither can go on
+   through the other, and they are eased apart: a push that grows and dies away, never a jump. The one who is planted moves least. Two who belong together (with_) are let be */
+const SPOT_ = 26, SQ = 22 / 9; function apart(men, h, DP) {
+  const n = men.length; for (const m of men) { m.wall = null; m.wx_ = m.wy_ = 0; }
+  for (let i = 0; i < n; i++) for (let k = i + 1; k < n; k++) { const a = men[i], b = men[k]; if (a.with_ === b || b.with_ === a || Math.abs(a.up - b.up) > 34) continue; const px = b.x - a.x, py = (b.d - a.d) * DP * SQ; if (Math.abs(px) > SPOT_ || Math.abs(py) > SPOT_) continue; const d = Math.hypot(px, py); if (d >= SPOT_) continue;
+    const nx = d < .5 ? 0 : px / d, ny = d < .5 ? i & 1 ? 1 : -1 : py / d, q = (SPOT_ - d) / SPOT_, s = Math.min(1, q * 3.4), wa = a.j ? 0 : 1 / (a.heavy || (a.root > 0 ? 3 : 1)), wb = b.j ? 0 : 1 / (b.heavy || (b.root > 0 ? 3 : 1)), w = wa + wb || 1, v = Math.max(0, q - .07) * 250; if (wa) { (a.wall || (a.wall = [])).push([nx, ny, s]); a.wx_ -= nx * v * wa / w; a.wy_ -= ny * v * wa / w; } if (wb) { (b.wall || (b.wall = [])).push([-nx, -ny, s]); b.wx_ += nx * v * wb / w; b.wy_ += ny * v * wb / w; } }
+  for (const m of men) { const e = 780 * h, dx = m.wx_ - (m.ex || 0), dy = m.wy_ - (m.ey || 0), l = Math.hypot(dx, dy), k = l > e ? e / l : 1; m.ex = (m.ex || 0) + dx * k; m.ey = (m.ey || 0) + dy * k; }
+}
+
 /* THE BALL. In a man's hands, under his hand, in the air, or loose. h: how high its middle is. It is never put anywhere: it goes */
 class Ball {
   constructor(x, d, h, env) { this.x = this.px = x; this.d = this.pd = d; this.h = this.ph = h; this.man = null; this.fl = null; this.vx = this.vd = this.vh = 0; this.sp = 0; this.spin = 0; this.o = [0, 0, 0]; this.k = 1; this.env = env; this.net = 0; this.behind = false; this.dr = 0; this.dead = false; }
@@ -121,5 +132,5 @@ class Ball {
 class Script { constructor(g) { this.g = g; this.w = 0; this.q = null; this.over = false; } step(h) { if (this.over) return; if (this.q) { this.left -= h; if (!this.q() && this.left > 0) return; this.q = null; } else if (this.w > 0 && (this.w -= h) > 1e-6) return; const r = this.g.next(); if (r.done) { this.over = true; return; } const v = r.value; if (typeof v === 'number') this.w = v; else if (Array.isArray(v)) { this.q = v[0]; this.left = v[1]; } else { this.q = v; this.left = 2.4; } } }
 /* a number on a board that counts up to where it is going */
 function tick(el, to) { const a = +el.textContent || 0; if (to - a < 2 || to - a > 9 || MOTION.calm) { el.textContent = to; } else { el.textContent = a + 1; let n = a + 1; const f = () => { if (!el.isConnected || +el.textContent !== n) return; el.textContent = ++n; if (n < to) setTimeout(f, 95); }; setTimeout(f, 95); } if (to !== a) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } }
-window.MOTION = { H, GRAV, clock, Glide, Man, Ball, Script, CLIP, room, tween, tick, ease, out, clamp, wrap, get calm() { return !!(mq && mq.matches); } };
+window.MOTION = { H, GRAV, clock, Glide, Man, Ball, Script, CLIP, room, apart, tween, tick, ease, out, clamp, wrap, get calm() { return !!(mq && mq.matches); } };
 })();

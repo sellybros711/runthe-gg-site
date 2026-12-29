@@ -51,7 +51,7 @@ const NECK = .2;
    rig.js paints with this and tools/kits.mjs holds it to the rule that a number always lies on the plain shirt */
 function cloth(st, x, t, lx, back) {
   const c = st.c || CUTS[st.d] || CUTS.plain, a = Math.abs(x), w = Math.abs(lx); if (t < (st.tail == null ? .1 : st.tail)) return c.waist && t > .045 ? 1 : 3;
-  if (st.tail < 0 && (c.hem || c.waist) && t < st.tail + .045) return 1;
+  if (st.tail < 0 && t < st.tail + .045) return 1;                                                     // a shirt that hangs has its hem sewn on every cut: on a dark kit it is all that parts it from the shorts
   /* THE NECK sits just under the collarbone on every cut. What tells a V from a round one is the shape of its trim, never how deep it goes: tools/number.mjs holds the depth (NECK) */
   const nw = 3.5; if (w < nw + 1.1) { const u = Math.min(1, w / nw), dip = back ? .01 : c.v ? .03 * (1 - u) : .035 * (1 - u * u), e = (st.neck || 1.075) - dip - (w > nw ? (nw - w) * .02 : 0); if (t > e && w < nw) return 2; if (c.neck && t > e - .034 * c.neck - .016 - (back ? 0 : c.v ? .085 * (1 - u) : c.w && w < 1.3 ? .06 : 0)) return 1; }
   /* THE ARM HOLES end at the armpit. A wide one hangs lower, and what shows in it there is more shirt */
@@ -138,8 +138,15 @@ function tonight(host, guest, year, neutral) {
 }
 /* a crowd all in black is a hole in the picture: then it is the club's other color, or white */
 const crowd = (club, year) => { const k = of(club, year); return [k.main, k.away.c, k.alt.c].find(c => lab(c)[0] >= 30) || k.home.c; };
+/* THE OFFICIALS. Black and white stripes until STRIPES, then a plain shirt with a dark yoke: ours, and nobody's badge on it. mean: what a shirt comes to from the seats. A plain one is the first of
+   the greys that is far enough from both clubs tonight (CREW_FAR, and tools/kits.mjs asks again). Three of them have worked a game since 1988, and for one season before it. Until then there were two */
+const STRIPES = 1995, CREW_FAR = 20, CREW = { stripe: { c: '#f3f1e8', t: '#1e1d27', mean: '#8c8b8e' }, plain: [['#a4a9b4', '#2b2d38'], ['#7f8694', '#1e2029'], ['#c3c7cf', '#2b2d38']] }, TROUSERS = '#26252f';
+const crewSize = year => year >= 1988 || year === 1978 ? 3 : 2, crew = (year, a, b) => { if (year < STRIPES) return { ref: 'stripe', c: CREW.stripe.c, t: CREW.stripe.t, s: TROUSERS, mean: CREW.stripe.mean, size: crewSize(year) }; const near = q => Math.min(far(q[0], a.c), far(q[0], b.c)), q = CREW.plain.find(q => near(q) >= CREW_FAR) || CREW.plain.slice().sort((x, y) => near(y) - near(x))[0]; return { ref: 'plain', c: q[0], t: q[1], s: TROUSERS, mean: q[0], size: crewSize(year) }; };
+/* THE HEAD COACH'S WARDROBE, wherever he is drawn as a figure: on the sideline and when he talks to you. n: which of the suits of his day. The seventies are brown and green and wide in the tie, then it is dark
+   suits with a tie in the club's color, and from 2020 the club's own warm up. In the gym he wears the club's polo, like his staff */
+const SUITS = [[1984, ['#6b4a33', '#51603f', '#7a5a38', '#3f4a5c']], [2020, ['#2f3548', '#4a4450', '#3a4a52', '#544a44']]], coat = (year, u, n) => { const l = SUITS.find(q => year < q[0]), bright = contrast(u.c, WHITE) < 2 ? u.t : u.c; return l ? { c: l[1][(n || 0) % l[1].length], t: contrast(u.t, WHITE) < 1.15 ? u.c : u.t } : { c: hex(mix(rgb(bright), [20, 18, 32], .35)), t: contrast(u.t, WHITE) < 1.15 ? u.c : u.t }; };
 /* somebody else's building: its lane, its seats and its boards. Only the town is written on it */
 const house = (code, city, year) => { const k = of(code, year); return { city, name: city, c: paint(k.main), t: [k.away.t, k.away.n, WHITE].find(t => contrast(t, paint(k.main)) > 1.8) || WHITE }; };
-const api = { of, tonight, crowd, house, floor, paint, far, gap, contrast, lab, apart, clear, RULE, NECK, WOOD, CLUB, OWN, SAFE, CUTS, ERAS, NUM, cloth, leg, cut, uni, main: (club, year) => of(club, year).main };
+const api = { crew, crewSize, coat, CREW, CREW_FAR, STRIPES, of, tonight, crowd, house, floor, paint, far, gap, contrast, lab, apart, clear, RULE, NECK, WOOD, CLUB, OWN, SAFE, CUTS, ERAS, NUM, cloth, leg, cut, uni, main: (club, year) => of(club, year).main };
 root.KITS = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
