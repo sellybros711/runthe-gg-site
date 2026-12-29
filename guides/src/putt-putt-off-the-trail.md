@@ -45,7 +45,7 @@ The rarest finds sit furthest off the path. They're in the same place for every 
 
 - **Trinkets:** three in each world. Collect a world's three for **300 coins** and a named reward.
 - **Putter parts:** three special putters are built from parts found across the worlds. Each one changes how you putt:
-  - **Scope Putter:** the aim line shows the whole putt.
+  - **Scope Putter:** the aim line shows the whole power gauge.
   - **Bank Shot Putter:** the aim line bends off the walls the way the ball will.
   - **Lifeguard Putter:** once a hole, water or out of bounds costs no penalty stroke.
 

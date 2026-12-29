@@ -30,7 +30,7 @@ there are append-only: a changed decision is a new dated note that supersedes th
 node golf/putt/check-putt.mjs               physics, real greens, both tours replayed under par, dailies, the page
 node golf/putt/check-putt.mjs --quick       physics, the real greens and the page
 node golf/check-putt-camera.mjs             the camera behind the ball: the default, a hole start to finish, every fallback, the setting (serves itself; --all every hole)
-node golf/check-putt-aim.mjs                the aim line: longer with the pull, faded at its end, more of it for a better putter, no putt moved (serves itself)
+node golf/check-putt-aim.mjs                the aim line: a gauge of the pull, straight and the same on every hole, faded, more of it for a better putter (serves itself)
 node golf/check-putt-power.mjs              the pull: which curve is live, every hole at its full pull, the Daily Hole's day, a made up thumb (serves itself)
 node golf/putt/solve.mjs --tour main        search every hole for the par it should carry (the best part of an hour)
 node golf/putt/solve.mjs --tour members --only 3,7 --write    re-solve edited holes and record their routes
@@ -146,11 +146,11 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
   A pull never turns the camera on its own. Every other move it makes while a putt waits is a pan, timed by `PAN` in cam3d.js (the owner,
   2026-12-28: "much much faster"): half a circle in a third of a second, and a pull never waits for one.
   `golf/check-putt-camera.mjs` holds it.
-- **The aim line grows with the pull and fades off** (the owner, 2026-12-28). `aimRoll` plays the real physics up to the first thing
-  that turns the ball, and the putter shows its share: `AIM_SHOWN` in putt.js is the one table, and every line of copy reads
-  `aimShare`. Only the Bank Shot Putter's comes off a wall. `simulate`'s last argument (`look`) is the line's alone: a strike never
-  passes one. `golf/check-putt-aim.mjs` holds it.
-- **A pull becomes feet in one place, `pullFt`** (putt.js): the strike and the aim line both read it. The curve is `POWER` (the owner,
+- **The aim line is a power gauge, never the answer** (the owner, 2026-12-29: "keep the putt putt line as a gauge, not the true
+  distance"). It grows with the pull and fades off. Its length comes from the pull alone (`AIM_GAUGE`), the same on every hole, and it is
+  straight: it never asks `simulate` or `pullFt`. The putter shows its share, `AIM_SHOWN`, and every line of copy reads `aimShare`.
+  Only the Bank Shot Putter's comes off a wall (`bankLine`). `golf/check-putt-aim.mjs` holds it.
+- **A pull becomes feet in one place, `pullFt`** (putt.js): only the strike reads it. The curve is `POWER` (the owner,
   2026-12-29: a much softer bottom, the same top, `MAX_FT`). `?power=a` is the old straight pull, to compare. The Daily Hole
   takes the curve from the day `POWER.day`, whatever the address says, so no board is played on two.
 - `LIGHT` in `hole3d.js` is copied from PXHD: change one and change both.
