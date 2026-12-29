@@ -15,7 +15,8 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
   known stays null and draws the neutral part. Never guess one for a real man.
 - **The Decade Score is struck after season 10 and never changes after.** Play goes on without
   limit. After the last real season, invented rookies arrive.
-- **Nothing opens by itself.** Every guide is behind a button. One sheet at a time.
+- **Nothing opens by itself.** Every guide is behind a button. One sheet at a time. The one exception is a person with news
+  ("You are the GM", below), who is never a guide.
 - **Numbers in copy come from the engine.**
 - **Say what a number is, right where it is.** A player reads the same everywhere: name, position and
   season, OVR (now), POT (could be), the four skills in their own colours, then the wage. Use the
@@ -68,8 +69,23 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
 - **A man is drawn at the size he is shown** (`fineOf` for a stage, `real` in `ui.js` for a card), never stretched. `PPL.person` does
   the same for a coach or a fan.
 - **A playoff crowd comes in the host's color** (`KITS.crowd`, the last argument of `COURT.arena`). Any other night it is mixed.
+- **You are the GM. People in your club tell you what happened** (`voices.js`, the owner's ask): your head coach (practice and the
+  court), the club owner (money and the town, one of four tempers per run) and your star (the room). The scout, the trainer and the
+  writers, now and then. Our frame, our people, our words.
+  - **A message needs a tap, a ticker does not.** A message comes up only on the club page and awards night. Never over a choice, a
+    sheet or a watched game, never two without the player doing something between. `BUDGET` says how many. The rest goes in the log.
+  - **Nobody from the club speaks while a game is on**, the horn and the title with it: the booth has the floor. A night you watch is
+    saved at the horn, and the coach's line for it waits for the series page (`playing` and `GO.event` in `voices.js`).
+  - **Every line is set off by a fact of the run and every number in it is a slot filled from the engine.** A line has no digit of its
+    own. A new trigger is a row in `voices.js` (test, weight, wait, where) and its lines in `voices-lines.js`, three or more.
+  - **The star is a real name with an athlete's voice.** Never a quote, never his real life, family or history.
+  - **What you answer him does only what the button says** (`ASKS`, sizes in `EFFECT`). A promise is watched (`keep`) and he brings it
+    up again. How you kept your word is `m.glad`, and it moves one thing: what he asks for when his deal is up (`GLAD` in `sim.js`).
+  - **Two calls hook it in**, both in `ui.js`: `VOICES.screen` in `show()` and `VOICES.event` in `save()`. It reads the rest by comparing
+    the run with what it saw last. What it remembers is `S.vox`, and a run without one starts one.
+  - The look is `voices.css` and nothing else. `?voices=off` is for tools that film the street.
 - **Files own one thing.** Rules: `sim.js`, `flow.js`, `ui.js`. The library: `drills.js`. The schedule, the report, the game
-  plan and the book: `board.js`. What they wear: `kits.js`. The odds of every trip: `game.js`. Who goes where on the big night: `night.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
+  plan and the book: `board.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. What they wear: `kits.js`. The odds of every trip: `game.js`. Who goes where on the big night: `night.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
   `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
   after `data.js` changes, because ids rely on the order of men in `data.js`.
@@ -92,6 +108,7 @@ node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a w
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
 node tools/best-five.js        the Best five button against every five there is, and nobody left out of position
 node tools/audit.js            bots: how the roster is run and how the gym is run, apart. Titles, Decade Score, drills, combos, and the systems switched off
+node tools/voices.mjs <url>    everybody who talks, 20 seasons from three start years: how much, who, what is never said, and every number checked against the run
 node tools/combos.js           how many seasons the combos last a player who hunts them
 ```
 
