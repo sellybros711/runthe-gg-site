@@ -149,7 +149,7 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
   `golf/check-putt-camera.mjs` holds it.
 - **The aim line is a power gauge, never the answer** (the owner, 2026-12-29: "keep the putt putt line as a gauge, not the true
   distance"). One solid arrow in the colour of the pull (`aimPaint`), never shorter than its floor and never faint. Its length comes from the
-  pull alone (`lineFt`), the same on every hole, and it is straight: it never asks `simulate` or `pullFt`. `?line=a|b|c` tries its looks. The putter shows its share, `AIM_SHOWN`, and every line of copy reads `aimShare`.
+  pull alone (`lineFt`), the same on every hole, and it is straight: it never asks `simulate` or `pullFt`. The putter shows its share, `AIM_SHOWN`, and every line of copy reads `aimShare`.
   Only the Bank Shot Putter's comes off a wall (`bankLine`). `golf/check-putt-aim.mjs` holds it.
 - **A pull becomes feet in one place, `pullFt`** (putt.js): only the strike reads it. The curve is `POWER` (the owner,
   2026-12-29: a much softer bottom, the same top, `MAX_FT`). `?power=a` is the old straight pull, to compare. The Daily Hole

@@ -63,11 +63,8 @@ var POWER_OLD = typeof location !== 'undefined' && /[?&]power=a(&|$)/.test(locat
 /* the aim line, a power gauge (aimNow, aimPaint). AIM_GAUGE, in feet of carpet: floor is the arrow before a pull and the least the line
    ever is, max a full pull with all of the gauge showing, and n under 1 makes the first bit of pull count the most (it is no distance, so
    it can). AIM_SHOWN is the share of the gauge each putter shows at a full pull, by its reach, and the Scope Putter's perk. AIM_SOFT is
-   where along the body it begins to soften, and AIM_LEAST how far: a lesser putter's line is shorter, never fainter.
-   AIM_LOOK is how it is drawn: a a beam, b chevrons that flow away from the ball, c a beam with a pip for every tenth of a pull. ?line=
-   tries the others. */
+   where along the body it begins to soften, and AIM_LEAST how far: a lesser putter's line is shorter, never fainter. */
 var AIM_GAUGE = { floor:3, max:16, n:0.55 }, AIM_SHOWN = { tier:[0.4, 0.55, 0.75, 0.9], scope:1 }, AIM_SOFT = 0.82, AIM_LEAST = 0.45;
-var AIM_LOOK = (typeof location !== 'undefined' && (/[?&]line=([abc])(&|$)/.exec(location.search || '') || [])[1]) || 'a';
 var TGT_R = 0.4;            // a trick shot target (a bottle and its coaster): what the ball has to touch to knock it over
 var TGT_KEEP = 0.7;         // one that topples keeps the ball going at this share of its speed
 var TGT_E = 0.55;           // and one hit out of order rings and stays up: the ball bounces off it this hard
@@ -11885,10 +11882,10 @@ function aimPutter(){ var h = S.host || {}, t = 0; try{ if (h.signedIn && !h.sig
   var pk = puttEquipped(); return { share:aimShare(t, pk), bank:pk === 'bank' }; }
 // how strong the body is at u of its length: whole, and softer over the last of it. The tip is always whole
 function aimFade(u){ return u <= AIM_SOFT ? 1 : 1 - (1 - AIM_LEAST) * Math.min(1, (u - AIM_SOFT) / (1 - AIM_SOFT)); }
-// the line this frame: { len, bank, flow }. It eases to the pull, and with the power held still it does not move
-function aimNow(P, now){ var A = P.aimLn || (P.aimLn = { len:AIM_GAUGE.floor, at:now, p:null, bank:null, flow:0 }), dt = clamp(now - A.at, 0, 100), on = P.pow > 0; A.at = now;
+// the line this frame: { len, bank }. It eases to the pull, and with the power held still it does not move
+function aimNow(P, now){ var A = P.aimLn || (P.aimLn = { len:AIM_GAUGE.floor, at:now, p:null, bank:null }), dt = clamp(now - A.at, 0, 100), on = P.pow > 0; A.at = now;
   if (!on || !A.p || !A.on) A.p = aimPutter(); A.on = on;   // the putter is read as a pull begins
-  A.len += ((on ? lineFt(P.pow, A.p.share) : AIM_GAUGE.floor) - A.len) * (1 - Math.exp(-dt / 45)); A.flow += dt / 1000 * (on ? 1.2 + 3.3 * P.pow : 0);
+  A.len += ((on ? lineFt(P.pow, A.p.share) : AIM_GAUGE.floor) - A.len) * (1 - Math.exp(-dt / 45));
   A.bank = A.p.bank ? bankLine(P, AIM_GAUGE.max * A.p.share) : null; return A; }
 // the place f feet along it: straight on from the ball, but for the Bank Shot Putter's. Null past the end of that one's roll
 function aimSpot(P, f){ var A = P.aimLn; return A && A.bank ? alongPts(A.bank, Math.max(0.02, f)) : [P.ball[0] + Math.cos(P.aimAng) * f, P.ball[1] + Math.sin(P.aimAng) * f]; }
@@ -11904,7 +11901,7 @@ function alongPts(pts, f){ var acc = 0; for (var i = 1; i < pts.length; i++){ va
    pull (the thumb's own band, white before a pull) and a light core, tapering to an arrowhead that rides out as the pull grows. at(x, y)
    gives a place on the carpet as { s: px a foot there, h: behind something, ok: in the picture } and pr(x, y) its pixel, so both cameras
    draw the same line. */
-function aimPaint(ctx, P, now, at, pr){ var A = aimNow(P, now), d = S.dpr, p = P.pow, end = A.len, look = AIM_LOOK, big = 1 + 0.1 * p, hue = (118 - 112 * p).toFixed(0), ink = '#06120b', f, k;
+function aimPaint(ctx, P, now, at, pr){ var A = aimNow(P, now), d = S.dpr, p = P.pow, end = A.len, big = 1 + 0.1 * p, hue = (118 - 112 * p).toFixed(0), ink = '#06120b', f;
   var body = p > 0 ? 'hsl(' + hue + ',92%,52%)' : '#ffffff', core = p > 0 ? 'hsl(' + hue + ',100%,86%)' : '#ffffff', from = 0.3;
   while (end > 1 && !aimSpot(P, end)) end -= 0.25;   // the Bank Shot Putter's roll can stop short
   var node = function(f){ var a = aimSpot(P, f), b = aimSpot(P, Math.max(0, f - 0.06)); if (!a || !b) return null; var g = at(a[0], a[1]); if (!g.ok) return null; var x = a[0] - b[0], y = a[1] - b[1], l = Math.hypot(x, y) || 1; return { f:f, x:a[0], y:a[1], ux:x / l, uy:y / l, s:g.s, h:g.h }; };
@@ -11919,12 +11916,8 @@ function aimPaint(ctx, P, now, at, pr){ var A = aimNow(P, now), d = S.dpr, p = P
   var ribbon = function(grow, scale, col, a, dy){ ctx.fillStyle = col; runs.forEach(function(r){ ctx.globalAlpha = r.al * a; ctx.beginPath(); var L = r.n, m; for (m = 0; m < L.length; m++){ var q = px(L[m], wide(L[m]) * scale + grow * d / L[m].s); m ? ctx.lineTo(q[0], q[1] + dy) : ctx.moveTo(q[0], q[1] + dy); } for (m = L.length - 1; m >= 0; m--){ q = px(L[m], -wide(L[m]) * scale - grow * d / L[m].s); ctx.lineTo(q[0], q[1] + dy); } ctx.closePath(); ctx.fill(); }); };
   var head = function(col, a, line, dy){ var t = pr(N1.x, N1.y), l = px(NK, headW, -headL * 0.12), r = px(NK, -headW, -headL * 0.12), c = px(NK, 0, headL * 0.12); ctx.globalAlpha = a * (N1.h ? 0.7 : 1); ctx.beginPath(); ctx.moveTo(t[0], t[1] + dy); ctx.lineTo(r[0], r[1] + dy); ctx.lineTo(c[0], c[1] + dy); ctx.lineTo(l[0], l[1] + dy); ctx.closePath(); ctx.fillStyle = ctx.strokeStyle = col; if (line){ ctx.lineWidth = line * d; ctx.stroke(); } ctx.fill(); };
   ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; head(ink, 0.22, 2.6, 2 * d);
-  if (look === 'b'){ ribbon(1, 1, ink, 0.3, 0); var gap = 1.05 - 0.35 * p, ph = A.flow % 1;
-    for (k = -1; k < 40; k++){ f = from + 0.35 + (k + ph) * gap; if (f > neck - 0.05) break; var n = node(f); if (!n || f < from) continue; var w = Math.max(0.12 * big, 3.2 * d / n.s), dp = 0.15 * Math.min(3, N0.s / n.s), a0 = px(n, w, -dp), b0 = px(n, 0, dp * 0.5), c0 = px(n, -w, -dp), lw = Math.max(1.5 * d, 0.045 * n.s); ctx.globalAlpha = aimFade(f / neck) * (n.h ? 0.45 : 1) * clamp((f - from) / 0.35, 0, 1);
-      ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b0[0], b0[1]); ctx.lineTo(c0[0], c0[1]); ctx.strokeStyle = ink; ctx.lineWidth = lw + 2 * d; ctx.stroke(); ctx.strokeStyle = body; ctx.lineWidth = lw; ctx.stroke(); } }
-  else { ribbon(1.3, 1, ink, 0.22, 2 * d); ribbon(1, 1, ink, 0.9, 0); ribbon(0, 1, body, 1, 0); if (look === 'a') ribbon(0, 0.36, core, 0.9, 0); }
+  ribbon(1.3, 1, ink, 0.22, 2 * d); ribbon(1, 1, ink, 0.9, 0); ribbon(0, 1, body, 1, 0); ribbon(0, 0.36, core, 0.9, 0);
   head(ink, 0.95, 2, 0); head(body, 1, 0, 0);
-  if (look === 'c'){ var lit = Math.floor(p * 10 + 0.05); for (k = 1; k <= lit; k++){ var m = node(from + (neck - from) * (k - 0.5) / Math.max(3, lit)); if (!m) continue; var q = pr(m.x, m.y), rx = Math.max(1.2 * d, wide(m) * m.s * 0.6), u0 = px(m, 0, 0.1), u1 = px(m, 0, -0.1), v0 = px(m, 0.1), v1 = px(m, -0.1), sq = clamp(Math.hypot(u0[0] - u1[0], u0[1] - u1[1]) / (Math.hypot(v0[0] - v1[0], v0[1] - v1[1]) || 1), 0.35, 1); ctx.globalAlpha = m.h ? 0.5 : 1; ctx.fillStyle = ink; ctx.beginPath(); ctx.ellipse(q[0], q[1], rx + 0.6 * d, rx * sq + 0.6 * d, 0, 0, 6.29); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(q[0], q[1], rx, rx * sq, 0, 0, 6.29); ctx.fill(); } }
   ctx.restore(); }
 function drawAim(ctx, P, cam){
   var C = P.C, b = w2s(cam, P.ball[0], P.ball[1]), d = S.dpr;
